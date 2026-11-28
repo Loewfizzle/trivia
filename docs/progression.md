@@ -265,11 +265,11 @@ Every daily still OFF — the owner's switch (/admin → THE DAILIES) turns them
   player is dealt in like everyone → back in the room **RESUME YOUR DAILY** above the dock → the run exactly where it was (THE PASSWORD: the same door, unsent
   letters gone; COAST CLEAR: resumed, +15 s a pause, the 3 / 20-min caps). The host sees **N PLAYERS ARE MID-DAILY** above PLAY (uids only — never a run).
   The room's way in to a daily: the ☰ menu's THE DAILIES row (outside a match).
-- **THE REWARDS (the server's, counted results only):** THE SWEEP + **+10 XP** (`SWEEP_XP`, once a day — `dailyStep`); **PERFECT WEEK** = THE SWEEP (THE GAUNTLET — the
-  player-visible name is DAILY B's) on **5 days of ONE Mon–Sun week** on the 4 am day line (FREEFALL DAILY A — the owner, Nov 26: `dl.wk = { [week]: { [day]: 1 } }`,
+- **THE REWARDS (the server's, counted results only):** THE SWEEP + **+10 XP** (`SWEEP_XP`, once a day — `dailyStep`); **PERFECT WEEK** = THE SWEEP (the player reads
+  THE GAUNTLET — FREEFALL DAILY B) on **5 days of ONE Mon–Sun week** on the 4 am day line (FREEFALL DAILY A — the owner, Nov 26: `dl.wk = { [week]: { [day]: 1 } }`,
   the two newest weeks kept, `dl.wb` = the most in one week — `progress.js#sweepWeek`; a run that crossed 4 am lands on its own day's week, in any
   order; DM2's old 7-in-a-row chain `dl.sr` / `dl.sb` is no longer written — who reached it keeps the card; `outcome.run` = the days swept that
-  week; the card `card-perfect-week` — its flavour line "Seven days…" is DAILY B's to reword); **PENTHOUSE** = rank ≤ max(1, ⌊n × 1 %⌋) AND
+  week; the card `card-perfect-week` — "5 Gauntlets in one week."); **PENTHOUSE** = rank ≤ max(1, ⌊n × 1 %⌋) AND
   n ≥ 50 (`core/daily.js#penthouseCut` — dormant below 50; the rank = 1 + the finishers strictly better, ties at the cutoff all win) → PENTHOUSE SUITE +
   `card-penthouse` — **decided at THE DAY'S CLOSE since DFIX2** (below), never at finish time.
 - **THE PRACTICE HARBOR** (docs/coastclear.md): the first COAST CLEAR open; seen once per player (`pstats/{pid}/ls/{game}` — every device).
@@ -986,3 +986,14 @@ seeds BEST QUICK RUN from the old QUICK · SOLO best (`core/board-fill.js#seedOc
 
 ## THE RULES FROM CLAUDE.md (moved Nov 25 — THE HOUSEKEEPING PASS, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - THE BIG FIVE (HIGH RISE DAILY B): 5+ dailies finished → SHARE TODAY is TEXT ONLY (each name in its ticket's ink — `ticket-art.js#TICKET_INK`, ONE ink table); a row's `liveFrom` = THE SCHEDULED GO-LIVE IN CODE → docs/progression.md.
+
+## FREEFALL DAILY B — THE GAUNTLET · SIX TICKETS · SIX FINISHED (Nov 28 2026 — docs/games/passes/freefall-daily-b.md)
+- **THE GAUNTLET** (the owner, Nov 26) = what the player reads for THE SWEEP (every live daily in one streak day): `today-logic.js#GAUNTLET` /
+  `GAUNTLET_DONE` ("GAUNTLET CLEARED" — the meter when every daily is done, SHARE TODAY's text), the XP part's label, the achievement `the-triple`,
+  the lab's THREE STARS line, /admin's line. The CODE + the STORED names stay (`sweepState`, `SWEEP_XP`, `dl.sw`, `swept`, `k: 'sweep'`, `the-triple`,
+  `emb-stars`): one display name mapped onto them, no half-rename. OVERCLOCK's MIND GAUNTLET tag is its own thing.
+- **PERFECT WEEK** = "5 Gauntlets in one week." (the card + the achievement; Mon–Sun on the 4 am line — DAILY A's server step).
+- **SIX TICKETS FIT** (`.dy-rows.is-six`: 76 pt rows, 9 between — every tap still 44): 390 × 844 + 430 × 932 with no scroll, 375 × 667 may scroll.
+- **SIX FINISHED** on SHARE TODAY (THE BIG FIVE): `FIVE.gap6` 40 between sections (5 = 16, unchanged) — a stat line no longer sits as close to the next
+  name as to its own number. The 360 floor holds.
+- `today-logic.js#MAX_ROWS` is 6: a 7th live daily needs it raised first.

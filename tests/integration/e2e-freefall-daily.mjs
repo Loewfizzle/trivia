@@ -99,10 +99,10 @@ try {
   await screen();
   const tk0 = await ticket();
   ok(tk0 && tk0.st === 'waiting' && /FREEFALL Three tries\. PLAY/.test(tk0.text) && tk0.mark, `its ticket: the mark, the hook, PLAY (${tk0 && tk0.text})`);
-  ok(await N.p.evaluate("document.querySelector('.dy-sweep-l').textContent === 'THE GAUNTLET' && document.querySelectorAll('.dy-seg').length === document.querySelectorAll('.dy-ticket').length"), 'THE GAUNTLET: its name, a segment per daily');
+  ok(await N.p.evaluate("document.querySelector('.dy-sweep-l').textContent === 'THE GAUNTLET' && document.querySelectorAll('.dy-seg').length === 6"), 'THE GAUNTLET: its name, six segments');
   await N.shot('00-today');
   ok(await N.openRun(), 'THE RUN: the dailies screen\'s overlay → the real FREEFALL stage');
-  await sleep(1500);
+  await sleep(3000);
   await N.shot('01-welcome');
   await N.drag();
   ok(await N.waitFor(`${RUN}.state() === 'count' || ${RUN}.state() === 'live'`, 20000), 'the first drag = START → the 3 · 2 · 1');
@@ -120,9 +120,9 @@ try {
   });
   const domSince = () => N.p.evaluate(() => { window.__ffMo.disconnect(); return window.__ffMut; });
   ok(await N.p.evaluate("(() => { const e = document.querySelector('.dy-ff-line'); return !!e && e.hidden && !e.querySelector('b').textContent; })()"), 'the welcome\'s words are gone before the fall');
-  await sleep(700);   // (the stage's own GO: its classes + the count are done)
+  await playTo(N, 3);   // (the opening hint — FIX A's S12 — goes with the first turn: watched from floor 3, as FIX D's own test)
   await watchDom();
-  ok(await playTo(N, 9), 'the stage\'s own hand plays (a bounce a floor, then its gap)');
+  ok(await playTo(N, 14), 'the stage\'s own hand plays (a bounce a floor, then its gap)');
   const mut0 = await domSince();
   ok(mut0.n === 0, `NOTHING IN HTML CHANGES IN A FALL: ${mut0.n} page changes in the run's overlay (${mut0.what.join(' · ') || 'none'})`);
   await N.shot('03-playing');
@@ -168,7 +168,7 @@ try {
     }
   };
   const parts = await N.p.evaluate("(() => { const c = document.querySelector('.dy-run .dy-ff-end'); return { logo: !!c.querySelector('.ff-ec-logo-img'), share: !!c.querySelector('.dy-ff-share'), kick: c.querySelector('.dy-jw-kick').textContent, note: c.querySelector('.dy-jw-note').textContent }; })()");
-  ok(parts.logo && parts.share && parts.kick === 'TRY 1 OF 3' && /^TODAY'S BEST · \d+ FLOORS?$|^NEW DAILY BEST$/.test(parts.note), `the end card: the logo · SHARE · ${parts.kick} · ${parts.note}`);
+  ok(parts.logo && parts.share && parts.kick === 'DAILY · TRY 1 OF 3' && /^TODAY'S BEST · \d+ FLOORS?$|^NEW DAILY BEST$/.test(parts.note), `the end card: the logo · SHARE · ${parts.kick} · ${parts.note}`);
   await endSizes(N, '06-end');
   await N.p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await sleep(500);

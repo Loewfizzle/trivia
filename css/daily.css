@@ -422,9 +422,9 @@ body[data-look="day"] .dy-run:has(.dy-jw-end) > .dy-back { color: #fff; }
 .dy-ff .ff-hold-t { color: #fff4e4; text-shadow: 0 0 12px color-mix(in srgb, var(--tk) 95%, transparent), 0 0 28px color-mix(in srgb, var(--tk) 55%, transparent); }
 .dy-ff .ff-hold-n { text-shadow: 0 0 2px #fff, 0 0 18px color-mix(in srgb, var(--tk) 95%, transparent), 0 0 44px color-mix(in srgb, var(--tk) 55%, transparent); }
 .dy-ff .ff-hold-l { font-weight: 700; font-size: 14px; letter-spacing: 0.2em; text-indent: 0.2em; color: rgba(255, 246, 234, 0.9); }
-/* THE LOGO's size off the stage (its own --ff-w is the stage's) + DAILY under it in the ticket's ink */
+/* THE LOGO's size off the stage (its own --ff-w is the stage's) */
 .dy-ff-pause .ff-ec-logo-img, .dy-ff-end .ff-ec-logo-img { width: clamp(190px, min(56vw, 30vh), 260px); }
-.dy-ff-pause .ff-ec-mode, .dy-ff-end .ff-ec-mode { color: color-mix(in srgb, var(--tk) 62%, #fff); text-shadow: 0 0 9px color-mix(in srgb, var(--tk) 60%, transparent), 0 1px 0 rgba(30, 14, 0, 0.8); }
+.dy-ff-pause .ff-ec-mode, .dy-ff-end .ff-ec-mode { display: none; }   /* (its word joins the try's line: DAILY · TRY 1 OF 3) */
 /* THE END CARD */
 .dy-ff-end { --jw-big: #fff8ef; position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column;
   background: linear-gradient(rgba(7, 6, 11, 0.93) 0, rgba(7, 6, 11, 0.95) 30%, rgba(7, 6, 11, 0.97) 100%); animation: dy-hr-in 0.22s ease-out both; }

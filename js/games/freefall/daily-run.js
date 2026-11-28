@@ -96,6 +96,7 @@ export function createView() {
     const b = pauseEl.lastChild;
     if (b.textContent !== text) b.textContent = text;
   }
+  const kickLine = n => `DAILY · ${tryLine(n)}`;
   const tryLine = n => `TRY ${Math.min(TRIES, n)} OF ${TRIES}`;
   /** TODAY'S BEST so far (the server's — the last card's answer, else `today`'s) as the welcome's second line | '' */
   const bestNow = () => { const t = todayNow(), s = daySoFar != null ? daySoFar : t && t.mine ? t.mine[GAME_ID] : null; return s != null ? `TODAY'S BEST · ${floorsOf(ffFloors(s))}` : ''; };
@@ -115,7 +116,7 @@ export function createView() {
     W = newWriter();
     state = 'count'; countN = -2;
     // (a resume counts on the stage's dark cover: its head says the try, the cover its own PAUSES LEFT — the foot's words stay off it)
-    pauseHead(tryLine(run.try + 1));
+    pauseHead(kickLine(run.try + 1));
     if (resume) line(''); else line(`${tryLine(run.try + 1)} · ${holdsLine(leg.holds)}`, leg.holds <= 0 ? LAST_HOLD : bestNow());
     if (document.visibilityState === 'hidden') setTimeout(away, 0);
     return resume ? { seed: run.seed, events: leg.ev, at: perfOf(run.go) } : { seed: run.seed, t0: perfOf(run.go), note: '' };
@@ -189,10 +190,10 @@ export function createView() {
   function cardShell(noteText) {
     if (card && card.el.isConnected) { card.note.textContent = noteText; return card; }
     const big = h('div.dy-jw-big.dy-ff-big', '…'), note = h('div.dy-jw-note.dy-jw-end-rec', noteText), foot = h('div.dy-jw-foot');
-    const kick = h('div.dy-jw-kick', leg ? tryLine(leg.tri + 1) : ''), cause = h('div.dy-jw-cause', { hidden: true });
-    const el = h('div.dy-jw-end.dy-ff-end', h('div.dy-jw-in', endLogo('daily'), kick, cause, big, note, foot));
+    const kick = h('div.dy-jw-kick', leg ? kickLine(leg.tri + 1) : 'DAILY'), logo = endLogo('daily'), cause = h('div.dy-jw-cause', { hidden: true });
+    const el = h('div.dy-jw-end.dy-ff-end', h('div.dy-jw-in', logo, kick, cause, big, note, foot));
     host.append(el);
-    return (card = { el, big, note, foot, kick, cause });
+    return (card = { el, big, note, foot, kick, cause, logo });
   }
   const backOnly = C => C.foot.replaceChildren(tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack() }));
   function endCard(r, why = '') {
@@ -204,7 +205,7 @@ export function createView() {
     const mine = (r && r.try) || [...tries].reverse().find(x => !x.open) || null;
     const f = mine ? Math.floor(Number(mine.f) || 0) : r && r.score != null ? ffFloors(r.score) : 0;
     const left = Math.max(0, Number(r && r.left != null ? r.left : leg ? leg.left : 0) || 0);
-    if (mine && mine.i != null) C.kick.textContent = tryLine(Number(mine.i) + 1);
+    if (mine && mine.i != null) C.kick.textContent = kickLine(Number(mine.i) + 1);
     if (why && ENDED[why]) { C.cause.textContent = ENDED[why]; C.cause.hidden = false; }
     C.big.textContent = floorsOf(f);
     C.el.dataset.floors = String(f); C.el.dataset.left = String(left); if (why) C.el.dataset.ended = why;
@@ -225,7 +226,7 @@ export function createView() {
     const share = r && r.score != null ? shareTube(r.day) : null;
     if (done) {
       if (r && r.score != null && f !== ffFloors(r.score) && !C.el.querySelector('.dy-jw-best')) C.big.after(h('div.dy-jw-best', `TODAY'S BEST · ${floorsOf(ffFloors(r.score))}`));
-      if (!C.el.querySelector('.dy-stamp')) C.big.before(h('span.dy-stamp.dy-jw-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
+      if (!C.el.querySelector('.dy-stamp')) C.logo.before(h('span.dy-stamp.dy-jw-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
       C.foot.replaceChildren(...[share, tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(true) })].filter(Boolean));
       return;
     }

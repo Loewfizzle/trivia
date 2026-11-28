@@ -1432,8 +1432,10 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   phone), a lost + a late hold chunk + the 4th hold, THE ROOM WINS, refused (ahead of the clock · another day), the abandoned try (`today` ·
   THE DAY'S CLOSE · yesterday's), THE HOLD (a script's dive held, then an honest try wins the day), THE PRUNE. Rules: `rules.test.mjs`
   "FREEFALL DAILY A".
-- `e2e-freefall-daily.mjs "<browser>" [--base …] [--shots …]` — on a `DAILY_TEST=1 DAILY_TEST_OFF=freefall node scripts/serve.mjs <port> --emu`
-  server: a real drag STARTs, the stage's own hand plays, 6 s hidden (nothing fell), back (leg 1 AT the hold's tick, the tower as it was), the
+- `e2e-freefall-daily.mjs "<browser>" [--base …] [--shots …]` — on a `DAILY_TEST=1 node scripts/serve.mjs <port> --emu` server (DAILY B: it opens FREEFALL
+  by the owner's schedule path + takes it off at the end): a real drag STARTs, the stage's own hand plays, 6 s hidden (nothing fell), back (leg 1 AT the hold's tick, the tower as it was), the
   end card = the phone = the server's replay of both legs, TRY AGAIN × 2 (ADMITTED, a 4th refused), the day look; shots at 390 / 402 / 430 /
-  1440 in both looks (`--shots Downloads\NEON\<pass>\`). With `DAILY_TEST_OFF=freefall` e2e-daily's dock count differs — run e2e-daily on a
-  server with `DAILY_TEST=1` only (HIGH RISE DAILY A's note).
+  1440 in both looks (`--shots Downloads\NEON\<pass>\`). DAILY B: GOES LIVE BY
+  ITSELF (3:59 / 4:00 am on liveFrom), the ticket, NOTHING IN HTML CHANGES IN A FALL, the end card's fit at five sizes, SHARE's inputs, the ticket's tap.
+- DAILY B unit: `tests/freefall-daily-b.test.mjs` (the inks, the mark, the ticket's words, THE GAUNTLET's words in every string, PERFECT WEEK, the
+  share, the go-live). `kit/daily-fit.mjs` runs SIX tickets. `e2e-highrise-daily-b` reads its own five dailies (never date-bound).

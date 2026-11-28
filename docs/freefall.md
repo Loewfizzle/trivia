@@ -90,9 +90,25 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
   the average, SPLASHDOWN; a second held run REJECTED: nothing moves) · `e2e-freefall-match.mjs` (THE DIVER's dive to 200 is held: XP
   paid, no win, no best, the row waits with ROCK BOTTOM).
 
-## THE DAILY (FREEFALL DAILY A — Nov 28; `docs/games/passes/freefall-daily-a.md`; the owner's decisions: `docs/games/plan.md` "THE FREEFALL DAILY") — ships HIDDEN
-`config.js#DAILIES.freefall` ships `on: false` (on the emulators: `DAILY_TEST=1 DAILY_TEST_OFF=freefall`). DAILY B = the 6th ticket (ORANGE —
-night #ffa53a, day #e0661c, FREEFALL's neon mark), the player-visible SWEEP → GAUNTLET rename, the share card, the go-live.
+## THE DAILY (FREEFALL DAILY A + B — Nov 28; `docs/games/passes/freefall-daily-a.md` · `freefall-daily-b.md`; the owner's decisions: `docs/games/plan.md` "THE FREEFALL DAILY" · "FREEFALL — DAILY B") — GOES LIVE BY ITSELF: Nov 29, 4 am Eastern
+`config.js#DAILIES.freefall` stays `on: false`; its own `liveFrom: 'd20261129'` opens it (HIGH RISE's way — `core/daily.js#schedOf`; /admin: "LIVE FROM
+… 4 AM · set by the deploy", no CANCEL; THE GO-LIVE SWITCH still gates everything). On the emulators before that day: an /admin-style schedule
+(`progress/dlive/freefall`) or `DAILY_TEST=1 DAILY_TEST_OFF=freefall`.
+**DAILY B — the screens, the ticket, the share:**
+- **THE TICKET** (the 6th): `ticket-art.js` `TICKET_INK.freefall` night `#ffa53a` · day AMBER `#c46c00` (the PLAY / day text darken themselves — DAILY
+  FIX's contrast rule); the art = FREEFALL's neon mark D (`markArt`: each tube's own width, the ball's day outline `o`, its colours kept by day;
+  `scaleD` never scales an arc's rotation + flags). JAYWALK's 3-try words; a paused try = RESUME. A finished ticket's tap = the day's card, still
+  (`end-sheet.js` — from the server's `endView`). SIX TICKETS FIT: `.dy-rows.is-six` (`kit/daily-fit.mjs`).
+- **THE SHARE:** `js/games/freefall/daily-share.js` — the section + the own card: FREEFALL (white) · N FLOORS (gold = NEW DAILY BEST) · BEST OF 3 ·
+  THREE DEPTH BARS (each try's floors against the best, cut every 10 floors; the best lit; an unplayed try an empty outline); `fiveLine` (THE BIG
+  FIVE: text only); the text "FREEFALL · BEST OF 3 · 84 FLOORS"; `prepDaily` = the end card's SHARE (the SERVER's inputs, the LINK at the tap).
+- **THE SCREENS** (`daily-run.js` + css/daily.css `.dy-ff*`; dark grounds in both looks, the NIGHT ink as the accent): the welcome + the 3 · 2 · 1 =
+  "TRY n OF 3 · n PAUSES LEFT" (TODAY'S BEST under it from try 2) on a dark band, gone 320 ms before the GO; PAUSED = the logo + DAILY · TRY n OF 3
+  over the stage's own cover; the end card = the logo · the cause · the SERVER's floors · TODAY'S BEST / the place / NEW DAILY BEST · TRY AGAIN (the
+  ticket's ink) · n TRIES LEFT · SHARE · BACK TO THE DAILIES, ADMITTED after the last. No scroll at 375 × 667 up. In a fall nothing in HTML changes
+  (`e2e-freefall-daily`: a MutationObserver over the run's overlay, 0 changes).
+
+**DAILY A — the server + the run:**
 - **THREE TRIES ALL DAY, the BEST counts** (JAYWALK J3's `allDay`): everyone the same SERVER-SEALED tower (`dailySeed('freefall', day)` →
   `f<n>` — never computable from the date); a try ends at THE BOTTOM (floor 200, MADE) or the 3:00 cap (`MODES.daily`). The ranking: the most
   floors, then the EARLIER tick (`legs.js#ffScore` — floors × 1e5 + (99999 − tick)). The day COUNTS at the FIRST finished try (the streak,
