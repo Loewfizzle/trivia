@@ -1016,3 +1016,11 @@
 - **GO-LIVE (Nov 28):** FREEFALL playable + counting ON; the city sign on SIGN_HOLD (HIGH RISE's pattern) until the CITY chat's pass installs
   the sign + billboard and lifts it; this week's featured weekly-goal pick pinned until the Monday 4 am line; the /admin HELD list + RELEASE
   button.
+
+## JAYWALK — FIXES + MATCH (Nov 28)
+- **THE BLACKBIRD SQUEEZE IS CLOSED** (Ben, Nov 28 — the player no longer sees an issue): no squeeze check, no v3. The day-trail
+  readability gap stays noted as OPTIONAL, not built.
+- **TESTS ARE NEVER DATE-BOUND:** dates come from "now" or a fixed test clock, never a hard-coded day. An expiring grace window (like the
+  Nov 27 09:00 UTC old-phone cutoff) is tested on BOTH sides with a fixed clock.
+- **JAYWALK takes FREEFALL FIX PASS B's match + stability fixes now** (S1 · S6 · S7 · S9 · S15 · the yielded duplicate tab); FIX PASS C's
+  anti-cheat (THE HOLD, THE COPYCAT, END-BURST, HOLD_MAX) is the NEXT JAYWALK pass.
