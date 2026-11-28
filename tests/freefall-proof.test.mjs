@@ -195,8 +195,8 @@ test('THE HOLDS (solo): a held run is judged through its holds — the time away
   const odd = structuredClone(P.node); odd.h[0] = 'soon';
   assert.equal(stampsOf(odd).length, 0); assert.equal(judgeNode({ seed, node: odd }).cut.why, 'hold');
   assert.equal(HOLD_STAMPS, 3);
-  // A HOLD IN A NON-SOLO RUN: refused by name — a match / the daily never holds
-  for (const mode of ['match', 'daily']) {
+  // A HOLD IN A MATCH: refused by name — a match never holds (FREEFALL DAILY A: the daily's holds are its LEGS' — js/games/freefall/legs.js, never this node)
+  for (const mode of ['match']) {
     const run = createRun({ seed, mode: 'solo' }); turn(run, 5, 40); stepTo(run, 30); hold(run, 31); turn(run, 40, 20); stepTo(run, 2000);
     const c = { 0: { s: packRun(run), at: GO + START_LEAD_MS + 2100 * MS } };
     assert.deepEqual(judgeNode({ seed, mode, node: { go: GO, c, h: { 0: GO + START_LEAD_MS + 31 * MS + 500 } } }), { ok: false, why: 'too many holds' });

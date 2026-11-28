@@ -58,7 +58,7 @@ test('THE NUMBERS: 60 ticks a second · one turn = 4096 units, 12 slices · MAX 
   assert.deepEqual([BOUNCE, FALL, FIRST], [C.bounce, C.fall, C.first]);
   assert.ok(Number.isInteger(BOUNCE) && Number.isInteger(FALL) && BOUNCE > FALL && FALL > HUMAN.react, 'a fall is shorter than a bounce — and longer than a human reaction');
   assert.deepEqual(DARK, { grace: 180, pace: 120, lead: 3, paceDeep: 160, easeFrom: 100, easeTo: 160 });   // (F3 — the owner, Nov 26: it was 240 · 150 · 6; a stopped ball has 6 s now, and the darkness is always in sight · F3B: it EASES WITH DEPTH — 8 s from floor 160)
-  assert.deepEqual(MODES, { solo: { finish: null, capTicks: 30 * 60 * 60, holds: 3 }, match: { finish: 200, capTicks: 3 * 60 * 60, holds: 0 }, daily: { finish: 200, capTicks: 3 * 60 * 60, holds: 0 } });
+  assert.deepEqual(MODES, { solo: { finish: null, capTicks: 30 * 60 * 60, holds: 3 }, match: { finish: 200, capTicks: 3 * 60 * 60, holds: 0 }, daily: { finish: 200, capTicks: 3 * 60 * 60, holds: 3, roomHolds: 3 } });   // (FREEFALL DAILY A: the daily holds — 3 a try + THE ROOM WINS' 3)
   assert.deepEqual(MODE_IDS, ['solo', 'match', 'daily']);
   assert.deepEqual(AREAS.map(a => [a.from, a.id, a.name]), [[0, 'rooftop', 'THE ROOFTOP'], [40, 'offices', 'THE OFFICES'], [80, 'speakeasy', 'THE SPEAKEASY'], [120, 'harbor', 'UNDER THE HARBOR'], [160, 'deep', 'THE DEEP'], [200, 'bottom', 'THE BOTTOM'], [201, 'trench', 'THE TRENCH']]);
   assert.deepEqual([HARBOR_FLOOR, BOTTOM_FLOOR, TERMINAL_RUN], [120, 200, 15]);
@@ -818,7 +818,7 @@ test('F2 — MOVING RED in the engine (THE TRENCH, solo): a landing reads the sl
 });
 
 test('THE HOLD = EXACT RESUME (F3 — the owner, Nov 26; SOLO only: 3 a run; a match + the daily never hold): a LOGGED event { k: "hold", t } — everything up to AND AT its tick happens, then THE WHOLE STATE IS FROZEN and resumed unchanged: the flight, the tower, the darkness; a hold never cancels or restarts a landing', () => {
-  assert.deepEqual([MODES.solo.holds, MODES.match.holds, MODES.daily.holds], [3, 0, 0]);
+  assert.deepEqual([MODES.solo.holds, MODES.match.holds, MODES.daily.holds], [3, 0, 3]);   // (FREEFALL DAILY A: the daily holds now — tests/freefall-daily.test.mjs)
   // IN A BOUNCE: nothing of the flight moves
   const run = runAt(20, { seed: 'hold' });
   const L = run.pl, nl = run.nl, dn = run.dn, dk = run.dk, a = run.a, floor = run.floor, at = run.at;
@@ -855,7 +855,8 @@ test('THE HOLD = EXACT RESUME (F3 — the owner, Nov 26; SOLO only: 3 a run; a m
   // … and a move after it never reaches back to that landing
   assert.equal(turn(edge, e0, 9), 9); assert.equal(edge.mt, e0 + 1);
   // THE CAP + THE MODES: a match never holds, a hold at / past the cap is refused
-  for (const mode of ['match', 'daily']) { const m = runAt(3, { seed: 'hold', mode }); assert.equal(hold(m, m.t + 2), false, `${mode}: no hold`); assert.equal(m.holds, 0); }
+  for (const mode of ['match']) { const m = runAt(3, { seed: 'hold', mode }); assert.equal(hold(m, m.t + 2), false, `${mode}: no hold`); assert.equal(m.holds, 0); }
+  { const d = runAt(3, { seed: 'hold', mode: 'daily' }); assert.equal(hold(d, d.t + 2), true, 'the daily holds (FREEFALL DAILY A)'); }
   assert.equal(hold(createRun({ seed: 'hold-cap' }), MODES.solo.capTicks), false, 'at the cap');
   // THE DARKNESS: a hold gives NOTHING back — a staller with three holds is out at the very tick of one with none
   const st = createRun({ seed: 'hold-stall' });
@@ -943,7 +944,7 @@ test('THE HOLD = EXACT RESUME: REPLAY = LIVE with holds at random ticks (300 ses
   const H = t => ({ k: 'hold', t });
   assert.equal(judgeRun({ seed: 'hj', mode: 'solo', log: [H(5), H(9), H(40)] }).holds, 3);
   assert.equal(why([H(5), H(9), H(40), H(41)]), 'too many holds');
-  assert.equal(why([H(5)], 'match'), 'too many holds', 'a match never holds'); assert.equal(why([H(5)], 'daily'), 'too many holds');
+  assert.equal(why([H(5)], 'match'), 'too many holds', 'a match never holds'); assert.equal(why([H(5), H(9), H(40), H(41)], 'daily'), 'too many holds', 'the daily: 3 a try');
   assert.equal(why([H(9), H(9)]), 'ticks not rising'); assert.equal(why([H(9), H(5)]), 'ticks not rising');
   assert.equal(why([{ t: 10, a: 5 }, H(9)]), 'ticks not rising', 'a hold before the move before it');
   assert.equal(why([H(9), { t: 9, a: 5 }]), 'ticks not rising', 'a move at a hold\'s own tick comes BEFORE it');

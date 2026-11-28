@@ -36,6 +36,7 @@ export function createRun({ seed, mode = 'solo', rules = RULES_DEFAULT } = {}) {
     sf: -1,                                 // the floor the LAST SHATTER dropped the ball to (−1 = none yet)
     sh: false, saves: 0, // engine#5
     holds: 0, ht: [],                       // (F2 — THE HOLD) the holds used · their ticks
+    rh: 0, rt: [],                          // (FREEFALL DAILY A) THE ROOM WINS' free holds used · their ticks (in `ht` too)
     dk: -R.dark.lead, dn: R.dark.grace + R.dark.pace,   // THE DARKNESS: the floor it has reached · the tick of its next floor down
     area: 0,                                // the area the ball's floor is in (tuning.js#AREAS)
     cause: '', end: -1,                     // out: 'red' | 'dark' · the tick the run ended
@@ -186,16 +187,18 @@ export function setAngle(run, T, a, ev) {
  * → true = held · false = refused: no hold left in this mode, the run over (or ended by what was due at T), T not a whole tick, a tick
  * the run was already stepped to, a move already counted after T, T at / past THE CAP.
  */
-export function hold(run, T, ev) {
+export function hold(run, T, ev, room = false) {
   if (!Number.isSafeInteger(T) || T < 0 || run.st !== 'live') return false;
   const M = run.R.modes[run.mode];
-  if (run.holds >= (M.holds || 0)) return false;
+  // (FREEFALL DAILY A — THE ROOM WINS: `room` = a FREE hold (the daily's `roomHolds`, outside the player's `holds`) — a mode without it has none)
+  if (room ? run.rh >= (M.roomHolds || 0) : run.holds >= (M.holds || 0)) return false;
   if (T <= run.t) return false; // engine#9
   if (T < run.mt) return false;
   if (M.capTicks != null && T >= M.capTicks) return false;
   stepTo(run, T, ev); // engine#10
   if (run.st !== 'live') return false;
-  run.holds++; run.ht.push(T + 0); run.mt = T + 1;
+  if (room) { run.rh++; run.rt.push(T + 0); } else run.holds++;
+  run.ht.push(T + 0); run.mt = T + 1;
   if (ev) ev.push({ e: 'hold', t: T });
   return true;
 }
@@ -205,10 +208,10 @@ export function logOf(run) {
   const out = [];
   let k = 0;
   for (let i = 0; i < run.lt.length; i++) {
-    while (k < run.ht.length && run.ht[k] < run.lt[i]) out.push({ k: 'hold', t: run.ht[k++] });
+    while (k < run.ht.length && run.ht[k] < run.lt[i]) { const t = run.ht[k++]; out.push(run.rh && run.rt.includes(t) ? { k: 'hold', t, r: 1 } : { k: 'hold', t }); }
     out.push({ t: run.lt[i], a: run.la[i] });
   }
-  while (k < run.ht.length) out.push({ k: 'hold', t: run.ht[k++] });
+  while (k < run.ht.length) { const t = run.ht[k++]; out.push(run.rh && run.rt.includes(t) ? { k: 'hold', t, r: 1 } : { k: 'hold', t }); }   // (FREEFALL DAILY A: a room hold says `r`)
   return out;
 }
 
@@ -226,6 +229,7 @@ export function resultOf(run) {
     made: run.st === 'made',
     bounces: run.bounces, shatters: run.shatters, blazes: run.blazes, bestRun: run.maxNb, moves: run.lt.length,
     ...(run.holds ? { holds: run.holds } : {}),
+    ...(run.rh ? { rh: run.rh } : {}),
     feats: { reachedHarbor: run.floor >= HARBOR_FLOOR, terminal: run.maxNb >= TERMINAL_RUN, reachedBottom: run.floor >= BOTTOM_FLOOR },
   };
 }

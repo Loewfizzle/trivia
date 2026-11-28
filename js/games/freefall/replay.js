@@ -12,7 +12,7 @@ export const seedProblem = seed => (typeof seed !== 'string' || seed.length > SE
 // F2 — a HOLD in a log (engine.js#hold): { k: 'hold', t: the … replay.js#3
 export const isHold = x => x !== null && typeof x === 'object' && x.k === 'hold';
 /** the most entries a `mode` run's log can hold: ONE move a tick, every tick before its cap — + the mode's holds */
-export const maxEntries = (mode, R = CLASSIC) => { const M = modeRow(mode, R); return (M && M.capTicks != null ? Math.min(M.capTicks, MAX_LOG) : MAX_LOG) + ((M && M.holds) || 0); };
+export const maxEntries = (mode, R = CLASSIC) => { const M = modeRow(mode, R); return (M && M.capTicks != null ? Math.min(M.capTicks, MAX_LOG) : MAX_LOG) + ((M && M.holds) || 0) + ((M && M.roomHolds) || 0); };
 
 const tickOk = t => typeof t === 'number' && Number.isSafeInteger(t) && t >= 0 && !Object.is(t, -0);   // (a −0 is not a tick: one log, one JSON text)
 
@@ -29,17 +29,19 @@ export function logProblem(log, mode, R = CLASSIC) {
   if (!M) return 'mode';
   if (!Array.isArray(log)) return 'log';
   if (log.length > maxEntries(mode, R)) return 'too many entries';
-  let pt = -1, pa = 0, ph = -1, held = 0;   // the last move's tick · its angle · the last hold's tick · the holds so far
+  let pt = -1, pa = 0, ph = -1, held = 0, room = 0;   // the last move's tick · its angle · the last hold's tick · the holds so far
   for (let i = 0; i < log.length; i++) {
     const e = log[i];
     if (e === null || typeof e !== 'object') return 'entry';
     const t = e.t, a = e.a;
     if (isHold(e)) {
       // (THE REVIEW, F3: exactly its two OWN keys — { k: 'hold', t, … replay.js#4
-      if (!tickOk(t) || !Object.prototype.hasOwnProperty.call(e, 'k') || Object.keys(e).length !== 2) return 'entry';
+      // (FREEFALL DAILY A: + an optional `r: 1` — THE ROOM WINS' free hold, the daily's `roomHolds`)
+      const rr = Object.prototype.hasOwnProperty.call(e, 'r');
+      if (!tickOk(t) || !Object.prototype.hasOwnProperty.call(e, 'k') || Object.keys(e).length !== (rr ? 3 : 2) || (rr && e.r !== 1)) return 'entry';
       if (t < pt || t <= ph) return 'ticks not rising';
       if (M.capTicks != null && t >= M.capTicks) return 'past the cap';
-      if (++held > (M.holds || 0)) return 'too many holds';
+      if (rr ? ++room > (M.roomHolds || 0) : ++held > (M.holds || 0)) return 'too many holds';
       ph = t;
       continue;
     }
@@ -69,7 +71,7 @@ export function replay({ seed, mode = 'solo', log = [], until = null, rules = RU
     if (until != null && e.t > until) break;
     // (a HOLD — F3: EXACT RESUME — everything up to + at its tick … replay.js#5
     if (isHold(e)) {
-      if (hold(run, e.t, ev)) { used++; continue; }
+      if (hold(run, e.t, ev, e.r === 1)) { used++; continue; }
       bad = i; why = isOver(run) ? 'past the end' : 'hold';
       break;
     }
@@ -105,7 +107,7 @@ export function judgeRun(input) {
   const r = replay({ seed, mode, log, rules: R.id, until: live ? until : null, ev: Array.isArray(ev) ? ev : null });   // (FIX C: `ev` — the server's COPYCAT check reads the landings)
   if (r.bad >= 0) return { ok: false, why: r.why };
   if (!live && !r.over) return { ok: false, why: 'never ended' }; // replay#8
-  return { ok: true, rules: R.id, floor: r.floor, tick: r.tick, end: r.end, cause: r.cause, made: r.made, bounces: r.bounces, shatters: r.shatters, blazes: r.blazes, bestRun: r.bestRun, moves: r.moves, feats: r.feats, ...(r.holds ? { holds: r.holds } : {}), ...(live ? { over: r.over } : {}) };
+  return { ok: true, rules: R.id, floor: r.floor, tick: r.tick, end: r.end, cause: r.cause, made: r.made, bounces: r.bounces, shatters: r.shatters, blazes: r.blazes, bestRun: r.bestRun, moves: r.moves, feats: r.feats, ...(r.holds ? { holds: r.holds } : {}), ...(r.rh ? { rh: r.rh } : {}), ...(live ? { over: r.over } : {}) };
 }
 
 // ---- THE PACKED LOG (F4's run node): event after event, no … replay.js#9
