@@ -377,6 +377,7 @@ export function createStage(app0, o = {}) {
   /** F4A — the GO's answer: the run is the GO's own seed's (the opening stood on a stand-in tower: the real floors take their place as the
    *  tower SPINS UP — WHIP_MS), tick 0 = `G.t0` */
   function adoptGo(G) {
+    if (G.events) { adoptHeld(G.seed, G.events); if (G.at) resumeAt(G.at); return; }   // (DAILY A: a held try goes on)
     seed = String(G.seed); run = createRun({ seed, mode: MODE }); ev = []; fed = 0;
     view.reset(run); view.setBest(tapeFloor);
     whipAt = reduceM ? -1e9 : performance.now();
@@ -576,16 +577,25 @@ export function createStage(app0, o = {}) {
   }
 
   // ---- THE HOLD: the page hidden / the phone locked holds a … stage.js#62
-  function hide() {
+  /** DAILY A — a held try rebuilt from the server's log (legs.js#standAfter's way), held at its last hold, no count until resumeAt */
+  function adoptHeld(s, list) {
+    restart(String(s)); live(performance.now()); stage.classList.remove('is-open');
+    for (const x of list) { if (isHold(x)) hold(run, x.t, ev, x.r === 1); else turn(run, x.t, angDiff(x.a, run.a), ev); }
+    fed = ev.length; prepBanner(run.floor); view.pose('play');
+    t0 = performance.now() - run.t * TICK_MS; heldT = run.t; held = true; countAt = 0; drag = null; owed = 0;
+    stage.classList.add('is-held'); holdEl.hidden = false; holdN.textContent = ''; holdL.textContent = '';
+  }
+  function resumeAt(at) { if (held) { countAt = at; countShown = 0; stamped = true; } }
+  function hide(room) {
     awake(false);
     if (snd && snd.rumble) snd.rumble(0);
     view.rest(true);
     if (held) { countAt = 0; countShown = 0; holdN.textContent = ''; return; } // stage#63
-    if (t0 == null || isOver(run) || spect) { if (t0 != null && !spect) handOn(); return; }
+    if (t0 == null || isOver(run) || spect || (o.heldWait && performance.now() < t0)) { if (t0 != null && !spect) handOn(); return; }
     const T = Math.max(0, Math.floor((performance.now() - t0) / TICK_MS));
     settle(T); stepTo(run, T, ev);
     handOn();   // (a finish that came in this very step: handed on before the page sleeps)
-    if (!isOver(run) && hold(run, Math.max(T + 1, run.mt), ev)) {
+    if (!isOver(run) && hold(run, Math.max(T + 1, run.mt), ev, room === true)) {
       held = true; heldT = run.t; countAt = 0; drag = null; owed = 0; carry = 0; keyDir = 0;
       stage.classList.add('is-held'); holdEl.hidden = false; holdN.textContent = ''; countShown = 0;
       const left = MODES[MODE].holds - run.holds;
@@ -597,7 +607,7 @@ export function createStage(app0, o = {}) {
     view.rest(false); last = 0; tiers.reset(); hudGap = -99; // stage#64
     // FIX B — S15 THE CLOCK AFTER A LOCK: a MATCH's tick 0 is the … stage.js#65
     if (match && t0 != null && o.matchT0) { const T = o.matchT0(); if (T != null && Number.isFinite(T) && Math.abs(T - t0) > 250) t0 = T; }   // (a real jump only — never the server offset's own jitter)
-    if (held && !countAt) startCount();
+    if (held && !countAt && !o.heldWait) startCount();
     if (glDown) { clearTimeout(lostTimer); lostTimer = 0; rebuild(); }
   }
   // F4A — a hold's way back went on WITHOUT its stamp (the … stage.js#66
@@ -766,7 +776,7 @@ export function createStage(app0, o = {}) {
             if (o.resume && !stamped && o.onUnstamped) unstampedNow();
             countN++; countTries = 0;
             held = false; t0 = (stamped ? countAt : now) - heldT * TICK_MS; countAt = 0; hudGap = -99; keyTick = heldT; holdEl.hidden = true; stage.classList.remove('is-held'); awakeAt = performance.now(); awake(true);
-          } else { const c = Math.ceil(left / COUNT_MS); if (c !== countShown && (c < countShown || !countShown)) countLine(c); } // stage#78
+          } else { const c = Math.min(3, Math.ceil(left / COUNT_MS)); if (c !== countShown && (c < countShown || !countShown)) countLine(c); } // stage#78
         }
       } else {
         tau = Math.max(0, (now - t0) / TICK_MS);
@@ -1016,6 +1026,7 @@ export function createStage(app0, o = {}) {
     me(rec) { rec.floor = run.floor; rec.over = isOver(run); rec.made = run.st === 'made'; rec.cause = run.st === 'made' ? 'made' : run.st === 'cap' ? 'cap' : run.cause || ''; return rec; },
     matchState: () => matchInfo(),
     start() { begin(performance.now()); },
+    holdNow: room => hide(room), resumeAt, adoptHeld,   // (DAILY A — the daily run: a room hold · the way back at the server's GO · a held try)
     // F4B — THE SHARE CARD's frame of THIS stage's run (shot.js — … stage.js#92
     shot: () => shotFor(shotKey()),
     // FIX B — S8: no run here (a phone not in the room's solo … stage.js#93

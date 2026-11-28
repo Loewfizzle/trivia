@@ -36,7 +36,7 @@ export function createRun({ seed, mode = 'solo', rules = RULES_DEFAULT } = {}) {
     sf: -1,                                 // the floor the LAST SHATTER dropped the ball to (−1 = none yet)
     sh: false, saves: 0, // engine#5
     holds: 0, ht: [],                       // (F2 — THE HOLD) the holds used · their ticks
-    rh: 0, rt: [],                          // (FREEFALL DAILY A) THE ROOM WINS' free holds used · their ticks (in `ht` too)
+    rh: 0, rt: [],                          // (DAILY A) THE ROOM WINS' holds · their ticks
     dk: -R.dark.lead, dn: R.dark.grace + R.dark.pace,   // THE DARKNESS: the floor it has reached · the tick of its next floor down
     area: 0,                                // the area the ball's floor is in (tuning.js#AREAS)
     cause: '', end: -1,                     // out: 'red' | 'dark' · the tick the run ended
@@ -190,7 +190,7 @@ export function setAngle(run, T, a, ev) {
 export function hold(run, T, ev, room = false) {
   if (!Number.isSafeInteger(T) || T < 0 || run.st !== 'live') return false;
   const M = run.R.modes[run.mode];
-  // (FREEFALL DAILY A — THE ROOM WINS: `room` = a FREE hold (the daily's `roomHolds`, outside the player's `holds`) — a mode without it has none)
+  // (DAILY A: `room` = a FREE hold — the mode's `roomHolds`)
   if (room ? run.rh >= (M.roomHolds || 0) : run.holds >= (M.holds || 0)) return false;
   if (T <= run.t) return false; // engine#9
   if (T < run.mt) return false;
@@ -211,7 +211,7 @@ export function logOf(run) {
     while (k < run.ht.length && run.ht[k] < run.lt[i]) { const t = run.ht[k++]; out.push(run.rh && run.rt.includes(t) ? { k: 'hold', t, r: 1 } : { k: 'hold', t }); }
     out.push({ t: run.lt[i], a: run.la[i] });
   }
-  while (k < run.ht.length) { const t = run.ht[k++]; out.push(run.rh && run.rt.includes(t) ? { k: 'hold', t, r: 1 } : { k: 'hold', t }); }   // (FREEFALL DAILY A: a room hold says `r`)
+  while (k < run.ht.length) { const t = run.ht[k++]; out.push(run.rh && run.rt.includes(t) ? { k: 'hold', t, r: 1 } : { k: 'hold', t }); }
   return out;
 }
 

@@ -102,7 +102,7 @@ export const RULE_SETS = Object.freeze({
     modes: {
       solo: { finish: null, capTicks: 30 * 60 * TICK_HZ, holds: 3 },
       match: { finish: 200, capTicks: 3 * 60 * TICK_HZ, holds: 0 },
-      daily: { finish: 200, capTicks: 3 * 60 * TICK_HZ, holds: 3, roomHolds: 3 },   // (FREEFALL DAILY A — THE PAUSE IN THE DAILY: 3 player holds a try + THE ROOM WINS' 3 free ones — js/games/freefall/legs.js)
+      daily: { finish: 200, capTicks: 3 * 60 * TICK_HZ, holds: 3, roomHolds: 3 },   // (DAILY A: + THE ROOM WINS' free ones — legs.js)
     },
   }),
 });

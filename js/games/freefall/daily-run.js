@@ -1,0 +1,265 @@
+// FREEFALL's DAILY — THE PHONE HALF (FREEFALL DAILY A — docs/freefall.md "THE DAILY"; the server half: api/_lib/freefall-daily.js). A DAILY RUN
+// module for js/screens/daily.js#openRun (DAILY_RUNS — never the room cartridge: nothing here is in FREEFALL's preload graph / its budget):
+//   daily.create(…) → the run's shell · createApiJudge() → THE DAILY KIT's judge (+ pause = THE ROOM WINS) · createView() → the run's screen
+// THE RUN = the REAL FREEFALL stage (stage.js — both looks, its sounds, THE GL HUD: no HTML changes during a fall) in mode 'daily' (THE BOTTOM
+// at floor 200, the 3:00 cap). THREE TRIES ALL DAY (JAYWALK J3's): the first drag = START → the day's sealed tower + the leg's GO → the 3 · 2 · 1
+// → play; every new final move goes up at once (the writer's 250 ms beat) on the leg's own node, in LOCAL ticks (legs.js#packLeg).
+// THE PAUSE (3 a try — the owner, Nov 26): hidden with a hold left = the try HELD (the stage's dark cover, the clock stands, the hold `!` goes up
+// AT ONCE) → back: ≤ 1.5 s for the last chunk to land, then START = the hold — the server says where the try goes on (its own log: the stage
+// adopts it when it differs) → the 3 · 2 · 1 to the new leg's GO → play on from that very tick. No hold left: a hide ENDS the try (`e`, FINISH
+// with keepalive). A hold the server could not count (its chunk late) = the try ENDED there: the end card says so. THE ROOM WINS = a FREE hold.
+// THE END CARD (minimal — JAYWALK's daily card classes; DAILY B restyles it): the SERVER's floors, TRY n OF 3, TRIES LEFT, the day's best so
+// far, the place once ranked (the 3rd try / ADMITTED), TRY AGAIN while tries remain, BACK TO THE DAILIES.
+import { h } from '../../ui/dom.js';
+import { tubeButton } from '../../ui/components.js';
+import { lazyImport } from '../../ui/lazy-import.js';
+import { loadSheet } from '../lazy-view.js';
+import { dbRef, set as dbSet, serverTimestamp, serverNow, want, release, expectRefusal } from '../../firebase.js';
+import { api } from '../../profile/api.js';
+import { createDailyJudge } from '../../daily/judge.js';
+import { todayNow, onToday } from '../../daily/today.js';
+import { placeLine, NEW_BEST } from '../../daily/today-logic.js';
+import { stampSvg } from '../../daily/ticket-art.js';
+import { createProofWriter } from '../kit/proof-writer.js';
+import { CLOCK, finalCount } from './proof.js';
+import { TICK_HZ } from './tuning.js';
+import { endWords } from './logic.js';
+import { logOf as runLog } from './engine.js';
+import { packLog } from './replay.js';
+import { TRIES, HOLDS, packLeg, eventsBefore, ffFloors } from './legs.js';
+
+export const GAME_ID = 'freefall';
+const WANT = 'freefall-daily';
+/** the stage's own sheets (the cartridge's: index.js) */
+const SHEETS = ['kit', 'freefall-play'];
+/** back on screen: the last chunk a moment to land before the hold's START (the server closes the leg — a later one is refused) */
+export const LAND_WAIT_MS = 1500;
+const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
+const COUNT_TXT = ['', '1', '2', '3'];
+const floorsOf = f => `${f} ${f === 1 ? 'FLOOR' : 'FLOORS'}`;
+const holdsLine = n => (n <= 0 ? 'NO PAUSE LEFT — HIDING THE APP ENDS THE TRY' : `${n} ${n === 1 ? 'PAUSE' : 'PAUSES'} LEFT THIS TRY`);
+/** how a try ended that the SERVER ended (START on a held try) — the end card's line */
+const ENDED = { hold: 'NOT PAUSED — THE TRY ENDED WHEN YOU LEFT', cut: 'THE TRY ENDED WHERE THE SIGNAL DROPPED', over: 'THE TRY HAD ENDED', bad: 'THIS TRY COULDN’T BE CHECKED', fin: '' };
+
+/** the run's shell (one player; the try's own tower comes from START) */
+export const daily = {
+  on: false,
+  create: ({ date, uid, now, daySet } = {}) => ({ id: GAME_ID, mode: 'daily', matchId: `ffd${String((daySet && daySet.day) || date || '').replace(/\D/g, '')}`, day: (daySet && daySet.day) || date, phase: 'play', playAt: 0, startedAt: now, participants: { [uid]: true } }),
+};
+
+/** THE DAILY KIT's judge: start · finish · pause (THE ROOM WINS — a FREE hold on the server: the room checked there) */
+export function createApiJudge() {
+  return createDailyJudge(GAME_ID, { moves: { pause: room => ({ room }) } });
+}
+
+export function createView() {
+  let host = null, ctx = null, S = null, gone = false, wanted = false, offToday = null, card = null, lineEl = null;
+  let leg = null;        // the leg in play: { path, T (its play tick 0), base (the run's events before it), go, holds, left, tri, day }
+  let state = 'idle';    // 'idle' (the opening) · 'starting' · 'count' (the 3 · 2 · 1) · 'live' · 'held' · 'ending' · 'done'
+  let W = null, lastChunk = Promise.resolve(), resuming = false, roomHeld = false, countN = -1, finAfter = null;
+  const perfOf = srv => performance.now() - (serverNow() - srv);
+  const playing = () => state === 'live' || state === 'count' || state === 'held' || state === 'starting';
+
+  // ---- THE CHUNKS: the new FINAL events of this leg (the writer's beat), its LOCAL ticks + angles (legs.js#packLeg)
+  function newWriter() {
+    return createProofWriter({
+      count: () => { if (!S || !leg) return 0; if (leg.base < 0) leg.base = eventsBefore(S.run(), leg.T); return Math.max(0, finalCount(S.run()) - leg.base); },
+      pack: (a, b) => packLeg(S.run(), leg.base, leg.T, a, b),
+      entriesOf: () => -1, chunkMax: CLOCK.chunkMax, chunks: CLOCK.chunks, flushMs: () => CLOCK.flushMs, pipe: true,
+      io: {
+        now: () => performance.now(), timer: (fn, ms) => setTimeout(fn, ms),
+        chunk: (i, s) => { const path = leg.path; expectRefusal(`${path}/c`, 'freefall daily: a chunk after the leg closed (a hold / the end)', 30_000, 'late-proof'); return (lastChunk = dbSet(dbRef(`${path}/c/${i}`), { s, at: serverTimestamp() })); },
+        end: () => { const path = leg.path; expectRefusal(`${path}/e`, 'freefall daily: the leg already closed (a hold / the server\'s end)', 30_000, 'late-proof'); return dbSet(dbRef(`${path}/e`), serverTimestamp()); },
+        read: () => Promise.reject(new Error('never read — the node is server-only')),
+      },
+    });
+  }
+  /** ONE line over the stage's foot (a dark halo): the try + its pauses — off while the ball falls (THE GL HUD keeps the fall's HTML still) */
+  function line(text) {
+    if (!lineEl) { lineEl = h('div.dy-ff-line', { style: { position: 'absolute', left: '16px', right: '16px', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 168px)', textAlign: 'center', pointerEvents: 'none', zIndex: '6', font: '700 15px/1.3 var(--font-ui)', letterSpacing: '0.12em', color: '#fff', textShadow: '0 0 4px #000, 0 0 12px #000, 0 1px 2px #000' } }); host.append(lineEl); }
+    if (lineEl.textContent !== (text || '')) lineEl.textContent = text || '';
+  }
+
+  // ---- START (the stage's GO — and the way back from a hold): a fresh try, a RESUME (a hold), or the try already over (its end card)
+  /** → the stage's G: { seed, t0 } (a fresh try) · { seed, events, at } (a held try — the stage adopts it, counts 3 · 2 · 1 to `at`) · never (the end card) */
+  async function go() {
+    state = 'starting';
+    let r;
+    try { r = await ctx.judge.start(); } catch (e) { state = 'idle'; showFail(e); return new Promise(() => {}); }
+    if (gone) return new Promise(() => {});
+    if (!r.run || !r.run.path) { state = 'done'; endCard(r.fin || { score: r.done, day: r.day }, r.ended || ''); return new Promise(() => {}); }
+    const run = r.run, resume = run.leg > 0;
+    leg = { n: run.leg, path: run.path, T: run.t, go: run.go, holds: Number(run.holds) || 0, left: Number(run.left) || 0, tri: run.try, day: r.day, base: resume ? -1 : 0, ev: run.ev || [] };
+    W = newWriter();
+    state = 'count'; countN = -2;
+    // (refine 2: a resume's dark cover says its own PAUSES LEFT — the line only names the try there)
+    line(resume ? `TRY ${run.try + 1} OF ${TRIES}` : `TRY ${run.try + 1} OF ${TRIES} · ${holdsLine(leg.holds)}`);
+    if (document.visibilityState === 'hidden') setTimeout(away, 0);
+    return resume ? { seed: run.seed, events: leg.ev, at: perfOf(run.go) } : { seed: run.seed, t0: perfOf(run.go), note: '' };
+  }
+  /** the way back on THIS page: the stage is held — the server's log adopted only when it differs (REPLAY = LIVE), the count to the leg's GO */
+  function goOn(G) {
+    if (!G || !S || gone) return;
+    if (!G.events) { S.restart(); return; }
+    const same = S.state().held && packLog(runLog(S.run())) === packLog(G.events);
+    if (!same) S.adoptHeld(G.seed, G.events);
+    S.resumeAt(G.at);
+  }
+
+  // ---- THE PAUSE
+  /** the stage hid (the page hidden / the phone locked): held → the hold `!` up NOW · not held (no pause left) → the try ENDS here */
+  function onHide(held) {
+    if (!S || !leg || (state !== 'live' && state !== 'count')) return;
+    if (W) W.flush(true);
+    if (held || state === 'count') { state = 'held'; return; }
+    endTry();
+  }
+  function away() { if (state === 'live' || state === 'count') { state = 'held'; if (W) W.flush(true); } }
+  /** back on screen: the last chunk a moment to land, then START again (a hold — the server says where the try goes on) */
+  function back() {
+    if (state !== 'held' || resuming || gone || roomHeld) return;
+    resuming = true;
+    Promise.race([lastChunk.catch(() => {}), new Promise(res => setTimeout(res, LAND_WAIT_MS))])
+      .then(() => go()).then(G => { resuming = false; goOn(G); }, () => { resuming = false; });
+  }
+  /** THE END on this phone with no pause left: `e` behind the last chunk, then FINISH (keepalive — the page may be going) */
+  function endTry() {
+    if (state === 'ending' || state === 'done') return;
+    state = 'ending';
+    if (W) W.end({});
+    const day = leg && leg.day;
+    api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true })
+      .then(r => { if (!gone && document.visibilityState !== 'hidden') endCard(r); else finAfter = r; }, () => { finAfter = null; });
+  }
+  // (hidden in a 3 · 2 · 1: nothing was played — held, no hold logged (the stage logs none before the leg's tick 0); hidden in play: the stage's onHide)
+  const onVis = () => { if (document.visibilityState === 'hidden') { if (state === 'count') away(); return; } if (state === 'held') back(); else if (state === 'ending' && finAfter) endCard(finAfter); };
+
+  // ---- the stage's own moments
+  function frame() {
+    if (!S || !leg) return;
+    // (leg 0's 3 · 2 · 1 + GO on THE GL HUD's count — a resume counts on the stage's own dark cover; a number, never a string a frame)
+    const left = leg.go - serverNow();
+    if (state === 'count' && left <= 0) { state = 'live'; line(''); }
+    if (leg.n === 0 && (state === 'count' || countN > -1)) {
+      const n = left > 0 ? Math.min(3, Math.ceil(left / 1000)) : left > -500 ? 0 : -1;
+      if (n !== countN) { countN = n; S.count(n > 0 ? COUNT_TXT[n] : n === 0 ? 'GO' : ''); }
+    }
+    if (W && state === 'live') W.flush(false);
+  }
+  function over() { if (W) W.flush(true); }
+  function ended(res) {
+    if (state === 'done') return {};
+    state = 'ending';
+    if (W) W.end({});
+    const C = cardShell('SCORING YOUR TRY');
+    const said = res && endWords(res);
+    if (said && C.cause) { C.cause.textContent = said; C.cause.hidden = false; }
+    const p = W ? Promise.race([lastChunk.catch(() => {}), new Promise(res2 => setTimeout(res2, LAND_WAIT_MS))]) : Promise.resolve();
+    p.then(() => ctx.judge.finish()).then(r => endCard(r), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
+    return {};   // (the stage's own card stays down: this is the daily's)
+  }
+
+  // ---- THE END CARD (the SERVER's floors) — JAYWALK's daily card classes (css/daily.css .dy-jw-end)
+  function cardShell(noteText) {
+    if (card && card.el.isConnected) { card.note.textContent = noteText; return card; }
+    const big = h('div.dy-jw-big.dy-ff-big', '…'), note = h('div.dy-jw-note.dy-jw-end-rec', noteText), foot = h('div.dy-jw-foot');
+    const kick = h('div.dy-jw-kick', leg ? `FREEFALL · TRY ${leg.tri + 1} OF ${TRIES}` : 'FREEFALL'), cause = h('div.dy-jw-cause', { hidden: true });
+    const el = h('div.dy-jw-end.dy-ff-end', h('div.dy-jw-in', kick, cause, big, note, foot));
+    host.append(el);
+    return (card = { el, big, note, foot, kick, cause });
+  }
+  const backOnly = C => C.foot.replaceChildren(tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack() }));
+  function endCard(r, why = '') {
+    if (gone) return;
+    state = 'done'; line('');
+    if (S) S.count('');
+    const C = cardShell('');
+    const tries = Array.isArray(r && r.tries) ? r.tries : [];
+    const mine = (r && r.try) || [...tries].reverse().find(x => !x.open) || null;
+    const f = mine ? Math.floor(Number(mine.f) || 0) : r && r.score != null ? ffFloors(r.score) : 0;
+    const left = Math.max(0, Number(r && r.left != null ? r.left : leg ? leg.left : 0) || 0);
+    if (mine && mine.i != null) C.kick.textContent = `FREEFALL · TRY ${Number(mine.i) + 1} OF ${TRIES}`;
+    if (why && ENDED[why]) { C.cause.textContent = ENDED[why]; C.cause.hidden = false; }
+    C.big.textContent = floorsOf(f);
+    C.el.dataset.floors = String(f); C.el.dataset.left = String(left); if (why) C.el.dataset.ended = why;
+    const gold = !!(r && r.newBest && r.best && r.best.day === r.day);
+    const bestS = r && r.best && r.best.s != null ? r.best.s : r && r.score;
+    const done = left === 0;
+    const placeNow = () => { const t = todayNow(), pl = t && t.place && t.place[GAME_ID]; return pl && pl.p ? placeLine(pl.p, Math.max(pl.n || 0, pl.p)) : ''; };
+    const setNote = () => {
+      if (r && r.counted === false) { C.note.textContent = 'YOUR SCORE COUNTS FROM TOMORROW'; return; }
+      C.note.className = `dy-jw-note dy-jw-end-rec${gold ? ' dy-gold' : ''}`;
+      C.note.textContent = gold ? NEW_BEST : done ? placeNow() || `BEST OF ${TRIES} · ${floorsOf(ffFloors(r && r.score))}` : bestS != null ? `TODAY'S BEST · ${floorsOf(ffFloors(bestS))}` : '';
+    };
+    setNote();
+    if (offToday) offToday();
+    offToday = done ? onToday(() => { if (!gone && C.note.isConnected) setNote(); }) : null;
+    if (done) {
+      if (r && r.score != null && f !== ffFloors(r.score)) C.big.after(h('div.dy-jw-best', `YOUR BEST TODAY · ${floorsOf(ffFloors(r.score))}`));
+      if (!C.el.querySelector('.dy-stamp')) C.el.prepend(h('span.dy-stamp.dy-jw-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
+      C.foot.replaceChildren(tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(true) }));
+      return;
+    }
+    const again = tubeButton('TRY AGAIN', { kind: 'main', block: true, cls: 'dy-ff-again', attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => tryAgain() });
+    const later = tubeButton('BACK TO THE DAILIES', { kind: 'secondary', block: true, cls: 'dy-ff-later', attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(false) });
+    C.foot.replaceChildren(again, h('div.dy-jw-left', `${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT`), later);
+  }
+  /** TRY AGAIN: the stage back at its opening (its scene kept warm) — the next drag STARTs the next try */
+  function tryAgain() {
+    if (gone || !S) return;
+    if (card) { card.el.remove(); card = null; }
+    leg = null; W = null; state = 'idle'; finAfter = null;
+    S.restart();
+    line(`TRY ${Math.min(TRIES, usedNow() + 1)} OF ${TRIES} · DRAG TO START`);
+  }
+  const usedNow = () => { const t = todayNow(), x = t && t.tries && t.tries[GAME_ID]; return x ? Number(x.used) || 0 : 0; };
+  function showFail(e) {
+    const left0 = e && (e.code === 'no_tries' || (e.status === 409 && /tries/i.test(String(e.message || ''))));
+    const C = cardShell(left0 ? 'NO TRIES LEFT TODAY — THEY COME BACK AT 4 AM' : e && e.code === 'busy' ? 'ONE MOMENT — TRY AGAIN' : 'THE DAILY COULDN’T START — CHECK YOUR SIGNAL');
+    C.big.textContent = '';
+    backOnly(C);
+  }
+
+  return {
+    mount(el, st) {
+      host = h('div.dy-ff', { style: { position: 'absolute', inset: '0' } }); el.append(host); ctx = st;
+      want(WANT); wanted = true;   // (THE PARKED DATABASE: the chunks need the socket while the run is open)
+      document.addEventListener('visibilitychange', onVis);
+      const stageEl = h('div.dy-ff-stage', { style: { position: 'absolute', inset: '0', display: 'flex', justifyContent: 'center' } });
+      host.append(stageEl);
+      Promise.all([lazyImport(import('./stage.js'), './stage.js'), ...SHEETS.map(loadSheet)]).then(([M]) => {
+        if (gone) return;
+        const lookNow = () => (document.body && document.body.dataset.look === 'day' ? 'day' : 'night');
+        S = M.createStage(stageEl, {
+          mode: 'daily', heldWait: true, hook: TEST ? '__ffDaily' : '', lookNow, best: { read: () => 0, write() {} },
+          go, onFrame: frame, onOver: over, onEnd: ended, onHide,
+        });
+        S.el.classList.add('ff-game');
+        if (TEST) window.__ffDailyRun = { state: () => state, leg: () => (leg ? { ...leg, ev: undefined } : null), stage: () => S, writer: () => (W ? W.state() : null) };
+        const t = todayNow(), x = t && t.tries && t.tries[GAME_ID];
+        line(x && x.open ? 'YOUR TRY IS PAUSED — DRAG TO GO ON' : `TRY ${Math.min(TRIES, (x ? Number(x.used) || 0 : 0) + 1)} OF ${TRIES} · ${HOLDS} PAUSES A TRY`);
+      }).catch(e => { console.warn('[freefall daily]', e); showFail(e); });
+    },
+    update() {},
+    /** a try in play on this phone (THE ROOM WINS reads it: the banner + the free hold) */
+    playing,
+    left: () => (leg ? leg.left : TRIES),
+    /** THE ROOM WINS (js/screens/daily.js — its pause call tells the server: a FREE hold): the try is held here at once, its hold up now */
+    roomWon() { if (S && (state === 'live' || state === 'count')) { if (state === 'live') S.holdNow(true); state = 'held'; roomHeld = true; if (W) W.flush(true); } },
+    unmount() {
+      document.removeEventListener('visibilitychange', onVis);
+      // (leaving mid-try: a pause left = the try HELD — a hold logged now, the ticket says RESUME; none left → it ENDS here)
+      if (!roomHeld && state === 'live' && S) { S.holdNow(false); if (S.state().held) { if (W) W.flush(true); } else endTry(); }
+      else if (!roomHeld && state === 'count' && W) W.flush(true);
+      gone = true;
+      if (offToday) offToday();
+      try { if (S) S.destroy(); } catch { /* fine */ }
+      S = null;
+      if (host) host.remove();
+      // (the socket a moment longer: the hold / the end just sent must land — THE PARKED DATABASE)
+      if (wanted) { wanted = false; setTimeout(() => release(WANT), 4000); }
+    },
+  };
+}
+// (the play clock: a tick in ms — the count's own maths)
+export const TICK_MS = 1000 / TICK_HZ;

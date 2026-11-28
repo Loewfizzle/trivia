@@ -99,10 +99,12 @@ function roomWins(st) {
   const r = run;
   if (r && !r.isDone()) {
     // (DAILY B — a `tries` daily (JAYWALK): the try ENDS — no hold, no RESUME — "TRY ENDED · 2 TRIES LEFT"; the server scores it as it stands)
-    if (r.tries) banner(tryEndedLine(r.left()));
+    // (FREEFALL DAILY A — a `tries` daily whose tries HOLD (the row's `holds`): THE ROOM WINS = a FREE hold, as a held run's — RESUME after the match)
+    const holds = r.tries && r.holds;
+    if (r.tries && !holds) banner(tryEndedLine(r.left()));
     else { holdRun(r.id, r.day()); banner(); }
     const asked = r.pause(st.code), id = r.id;
-    if (!r.tries && asked) asked.then(res => { const line = refusedLine(id, res); if (line) banner(line); });   // (a refused pause: the clock runs — the banner never goes on saying SAVED)
+    if ((!r.tries || holds) && asked) asked.then(res => { const line = refusedLine(id, res); if (line) banner(line); });   // (a refused pause: the clock runs — the banner never goes on saying SAVED)
   }
   if (run) { run.close(); run = null; }
   if (scr) { scr.close(); scr = null; }
@@ -239,7 +241,7 @@ function openScreen(tab0) {
     // DAILY B — THE TICKET's STATES (today-logic.js#ticketState — PURE): BEFORE (the hook or DAILY BEST in the ticket's ink) · IN PROGRESS
     // (RESUME) · BETWEEN TRIES (a `tries` daily: the last try big, DAILY BEST, TRY AGAIN + its tries left) · ADMITTED (the result + the place —
     // "2ND OF 5 PLAYERS" — or the gold NEW DAILY BEST)
-    const row = dailyRow(d.id) || {}, S = ticketState(t, { ...d, tries: d.tries || row.tries, allDay: !!(d.allDay || row.allDay), hook: d.hook || row.hook || row.tag || '', measure: d.measure || row.measure }, { lineOf, done: triesDone(d.id, t.day) });
+    const row = dailyRow(d.id) || {}, S = ticketState(t, { ...d, tries: d.tries || row.tries, allDay: !!(d.allDay || row.allDay), hook: d.hook || row.hook || row.tag || '', measure: d.measure || row.measure, holds: d.holds || row.holds }, { lineOf, done: triesDone(d.id, t.day) });
     const st = S.st;
     const art = h('span.dy-art', { html: TICKET_ART[d.ticket] || TICKET_ART[row.ticket] || TICKET_ART.star });
     const serial = h('span.dy-serial', { 'aria-hidden': 'true' }, serialOf(t.day));
@@ -628,7 +630,8 @@ async function shareToday(t) {
 // ------------------------------------------------------------------------------------------------ A RUN (+ its one-time hint)
 /** DAILY B — the dailies whose RUN is its own module (not the room cartridge): JAYWALK's tries (js/games/jaywalk/daily-run.js) · HIGH RISE's held run */
 const DAILY_RUNS = { jaywalk: () => lazyImport(import('../games/jaywalk/daily-run.js'), '../games/jaywalk/daily-run.js'),
-  highrise: () => lazyImport(import('../games/highrise/daily-run.js'), '../games/highrise/daily-run.js') };   // (HIGH RISE DAILY A — ONE SHOT, THE HELD RUN)
+  highrise: () => lazyImport(import('../games/highrise/daily-run.js'), '../games/highrise/daily-run.js'),   // (HIGH RISE DAILY A — ONE SHOT, THE HELD RUN)
+  freefall: () => lazyImport(import('../games/freefall/daily-run.js'), '../games/freefall/daily-run.js') };   // (FREEFALL DAILY A — three tries, each a HELD RUN)
 function openRun(id) {
   const O = overlay('dy-run', () => goScreen());
   const row = dailyRow(id) || {};
@@ -698,6 +701,7 @@ function openRun(id) {
     day: () => day,
     // (DAILY B — a `tries` daily: "done" = no try in play on this phone; its banner names the tries left)
     tries: !!row.tries,
+    holds: !!row.holds,   // (FREEFALL DAILY A: its tries hold — THE ROOM WINS holds the try, never ends it)
     left: () => (view && view.left ? view.left() : 0),
     isDone: () => (view && view.playing ? !view.playing() : done),
     /** THE ROOM WINS: COAST CLEAR's clock stops on the server (the room really started a game — checked there); THE PASSWORD has no clock */

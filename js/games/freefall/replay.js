@@ -36,7 +36,7 @@ export function logProblem(log, mode, R = CLASSIC) {
     const t = e.t, a = e.a;
     if (isHold(e)) {
       // (THE REVIEW, F3: exactly its two OWN keys — { k: 'hold', t, … replay.js#4
-      // (FREEFALL DAILY A: + an optional `r: 1` — THE ROOM WINS' free hold, the daily's `roomHolds`)
+      // (DAILY A: + `r: 1` — a room hold)
       const rr = Object.prototype.hasOwnProperty.call(e, 'r');
       if (!tickOk(t) || !Object.prototype.hasOwnProperty.call(e, 'k') || Object.keys(e).length !== (rr ? 3 : 2) || (rr && e.r !== 1)) return 'entry';
       if (t < pt || t <= ph) return 'ticks not rising';

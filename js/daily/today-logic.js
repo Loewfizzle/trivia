@@ -210,8 +210,10 @@ export function ticketState(today, d, { lineOf = (id, v) => String(v), done = fa
     const last = closed.length ? closed[closed.length - 1] : null;
     const bs = B && B.best ? B.best.s : mine;
     // (DAILY FIX — the owner: the big line names it — "LAST TRY · 143 LANES" — today's score is the BEST try, never the last)
-    return { st: 'between', result: last ? `${LAST_TRY} · ${lanesOf(Math.floor(Number(last.l) || 0))}` : 'TRY ENDED', line: bs != null ? { text: bestText(bs), best: true } : null,
-      act: left > 0 ? 'TRY AGAIN' : null, under: left > 0 ? `${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT` : '' };
+    // (FREEFALL DAILY A — a `floors` daily's try says its floors (`f`); a try HELD in flight (the row's `holds`) = RESUME — its look is DAILY B's)
+    const lastN = last ? Math.floor(Number(d.measure === 'floors' ? last.f : last.l) || 0) : 0, unit = n => (d.measure === 'floors' ? `${n} ${n === 1 ? 'FLOOR' : 'FLOORS'}` : lanesOf(n));
+    return { st: 'between', result: last ? `${LAST_TRY} · ${unit(lastN)}` : open && d.holds ? 'TRY PAUSED' : 'TRY ENDED', line: bs != null ? { text: bestText(bs), best: true } : null,
+      act: open && d.holds ? 'RESUME' : left > 0 ? 'TRY AGAIN' : null, under: left > 0 ? `${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT` : '' };
   }
   const st = rowState(t, id);
   if (st === 'done') return { st, result: lineOf(id, mine), line: doneLine(), act: null };

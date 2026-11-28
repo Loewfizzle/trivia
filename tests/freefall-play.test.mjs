@@ -152,9 +152,9 @@ test('THE RUN ON THE PAGE: FAIR INPUT (each move at its own event time, coalesce
   assert.match(s, /snd\.whenReady\(START_WAIT_MS\)/); assert.match(s, /export const START_WAIT_MS = 600;/);
   assert.match(s, /if \(t0 == null\) \{ if \(starting\) pre \+= units; return; \}/, 'the finger\'s moves before tick 0 are kept');
   // THE HOLD
-  assert.match(s, /if \(!isOver\(run\) && hold\(run, Math\.max\(T \+ 1, run\.mt\), ev\)\) \{/, 'the page hidden: the run is stepped to now, then HELD at the next free tick (engine.js#hold)');
+  assert.match(s, /if \(!isOver\(run\) && hold\(run, Math\.max\(T \+ 1, run\.mt\), ev, room === true\)\) \{/, 'the page hidden: the run is stepped to now, then HELD at the next free tick (engine.js#hold)');
   assert.match(s, /document\.addEventListener\('visibilitychange', \(\) => \{ if \(document\.visibilityState === 'hidden'\) hide\(\); else show\(\); \}, sig\);/);
-  assert.match(s, /if \(held && !countAt\) startCount\(\);/, 'back: 3 · 2 · 1');
+  assert.match(s, /if \(held && !countAt && !o\.heldWait\) startCount\(\);/, 'back: 3 · 2 · 1 (FREEFALL DAILY A: the daily waits for its START — o.heldWait)');
   assert.match(s, /countAt = performance\.now\(\) \+ 3 \* COUNT_MS; countShown = 0; stamped = false; countTries\+\+;\n    if \(!o\.resume\) return;/, 'F4A: the page\'s count is the same 3 × COUNT_MS — only the cartridge stamps the way back');
   assert.match(s, /held = false; t0 = \(stamped \? countAt : now\) - heldT \* TICK_MS; countAt = 0;/, '… then on from the hold\'s tick: the time away never was run time');
   assert.match(s, /\} else away = true;/, 'no hold left / a match: the run goes on unseen');
@@ -661,7 +661,7 @@ test('F3B — THE ROOF BELOW + THE BREAKTHROUGHS (static): a VIEW only (the rule
   assert.match(st, /export const END_HOLD_MADE_MS = 2600;/); assert.match(st, /if \(over && !shown && now - endedAt >= \(run\.st === 'made' \? END_HOLD_MADE_MS : END_HOLD_MS\)\) showEnd\(now\);/);
   // (the fresh-eyes review: handed on AT THE `made` EVENT — the frame it ends in, or the hide that steps into it; only the card waits)
   assert.match(st, /function handOn\(\) \{\n    if \(handed \|\| run\.st !== 'made'\) return;\n    handed = true;\n    const res = resultOf\(run\), log = logOf\(run\);\n    finished = \{ seed, mode: MODE, floor: res\.floor, tick: res\.tick, look: lookT, same: null, judged: null \};\n    if \(o\.onFinish\) \{ try \{ o\.onFinish\(finished, log\); \}/, 'the hook F4 wires the match on');
-  assert.match(st, /if \(over && !endedAt\) \{ endedAt = now; awake\(false\); handOn\(\); \}/); assert.match(st, /if \(t0 == null \|\| isOver\(run\) \|\| spect\) \{ if \(t0 != null && !spect\) handOn\(\); return; \}/); assert.match(st, /settle\(T\); stepTo\(run, T, ev\);\n    handOn\(\);/);
+  assert.match(st, /if \(over && !endedAt\) \{ endedAt = now; awake\(false\); handOn\(\); \}/); assert.match(st, /if \(t0 == null \|\| isOver\(run\) \|\| spect \|\| \(o\.heldWait && performance\.now\(\) < t0\)\) \{ if \(t0 != null && !spect\) handOn\(\); return; \}/); assert.match(st, /settle\(T\); stepTo\(run, T, ev\);\n    handOn\(\);/);
   assert.match(st, /if \(res\.made\) \{ handOn\(\); finished\.same = same; finished\.judged = verdict\.ok === true; \}/);
   // THE TRENCH's MOUTH (the fresh-eyes review — SOLO: the floor under the ball is ALWAYS in sight): the bed is open round the tower + along the cleft toward the viewer; a finish's bed is whole
   const bfx2 = read(`${FF}break-fx.js`), brk2 = read(`${FF}breaks.js`);

@@ -156,5 +156,5 @@ test('DAILY B — THE RUN\'s rules on the phone: no pause, no RESUME; (J3) NO ST
   assert.match(R, /const lanes = mine \? Math\.floor\(Number\(mine\.l\) \|\| 0\) : jwLanes\(r\.score\);/, 'the end card = the server\'s answer (its try / its score)');
   assert.doesNotMatch(R.replace(/\/\/[^\n]*/g, ''), /RESUME|holdRun|ppause/, 'never a resume, a hold or a pause (the code — its comments say so)');
   const D = read('js/screens/daily.js');
-  assert.match(D, /if \(r\.tries\) banner\(tryEndedLine\(r\.left\(\)\)\);\n\s+else \{ holdRun\(r\.id, r\.day\(\)\); banner\(\); \}/, 'THE ROOM WINS on a tries daily: TRY ENDED · n TRIES LEFT, never held');
+  assert.match(D, /if \(r\.tries && !holds\) banner\(tryEndedLine\(r\.left\(\)\)\);\n\s+else \{ holdRun\(r\.id, r\.day\(\)\); banner\(\); \}/, 'THE ROOM WINS on a tries daily: TRY ENDED · n TRIES LEFT, never held (FREEFALL DAILY A: a tries daily whose tries HOLD — the row\'s `holds` — is held)');
 });

@@ -390,6 +390,18 @@ body[data-look="day"] .dy-overlay .dy-jw-end .btn-primary { --tc: var(--tube-pin
 body[data-look="day"] .dy-overlay .dy-jw-end .btn-ghost { --tc: var(--tube-white); --tcore: var(--tube-white-core); --tg: var(--tube-white-glow); --tg2: transparent; }
 /* (the fresh-eyes review: by day the run's ‹ is navy — over the dark END CARD it vanished; there it is the card's white) */
 body[data-look="day"] .dy-run:has(.dy-jw-end) > .dy-back { color: #fff; }
+/* ---- FREEFALL DAILY A — FREEFALL's daily END CARD = HIGH RISE's (JAYWALK's card, its own dark ground over the resting tower in both looks),
+   its accent the ticket's ORANGE (the owner, Nov 26). Minimal — DAILY B restyles it. No pills (the tubes' 10 px corners). ---- */
+.dy-ff-end { --tk: #ffa53a; --jw-big: #fff8ef; position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column;
+  background: linear-gradient(rgba(7, 6, 11, 0.93) 0, rgba(7, 6, 11, 0.95) 30%, rgba(7, 6, 11, 0.97) 100%); animation: dy-hr-in 0.22s ease-out both; }
+.dy-run:has(.dy-ff-end) > .dy-back { z-index: 8; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .dy-ff-end { animation: none; } }
+.dy-ff-end .dy-jw-cause:empty, .dy-ff-end .dy-jw-cause[hidden] { display: none; }
+.dy-ff-end .btn, .dy-ff-end .btn::before, .dy-ff-end .btn::after { border-radius: 10px; }
+.dy-ff-end .dy-ff-big { white-space: nowrap; font-size: clamp(42px, 13.4vw, 64px); }
+.dy-run:has(.dy-ff-end) { background: #07060b; }
+/* (refine 2: by day the ‹ is navy — over the PAUSED cover's dark it vanished: white there, as over the card) */
+body[data-look="day"] .dy-run:has(.ff-stage.is-held) > .dy-back { color: #fff; }
 
 /* ---- J3 — THE TIME BOARDS (JAYWALK's daily — SCORES · TODAY, EVERYONE + YOUR FRIENDS): the tab row = THE NEON TABS (ui/neon-tabs.js — one
    sideways-scrolling row, the words on the glass, the chosen one lit with its line: no pills) — MOST LANES · FASTEST TO 50 · TO 100 · …; a
