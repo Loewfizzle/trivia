@@ -1024,3 +1024,11 @@
   Nov 27 09:00 UTC old-phone cutoff) is tested on BOTH sides with a fixed clock.
 - **JAYWALK takes FREEFALL FIX PASS B's match + stability fixes now** (S1 · S6 · S7 · S9 · S15 · the yielded duplicate tab); FIX PASS C's
   anti-cheat (THE HOLD, THE COPYCAT, END-BURST, HOLD_MAX) is the NEXT JAYWALK pass.
+
+## JAYWALK — ANTI-CHEAT: THE HOLD · THE COPYCAT · END-BURST + HOLD CAP · "MIA LEFT" · THE DOCKS HITCH (Nov 28)
+- **JAYWALK takes FREEFALL's anti-cheat (FIX PASS C):** THE HOLD (too perfect for a human → held: XP paid, the board row + AVERAGE + cards
+  not written, 'held' in `rejected`, released by the owner) and THE COPYCAT (a match node mirroring another → refused 'copy', still PLAYED),
+  END-BURST and HOLD_MAX. Thresholds come from JAYWALK's OWN sims: no human-like sim bot is ever held; a perfect-lookahead script always is.
+- **The owner's no-HUD test (Nov 28):** hiding JAYWALK's in-play HTML made no difference (noon ~37 / ~5 vs ~36 / ~4.5; night ~29 / ~2 vs
+  ~25 / ~3), so JAYWALK keeps its HTML HUD: NO GL HUD port.
+- **A rival who LEAVES a match gets a "LEFT" banner** (not silence).
