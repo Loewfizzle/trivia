@@ -1053,3 +1053,18 @@
   code keeps the name SWEEP until DAILY B renames what the player sees.
 - **PERFECT WEEK = 5 GAUNTLETS in one Mon–Sun week** (the 4 am day line), replacing the 7-in-a-row chain.
 - **FREEFALL's ticket is ORANGE** (night #ffa53a, day #e0661c).
+
+## FREEFALL — DAILY B (approved Nov 28) — the ticket + the gauntlet + the share + the daily goes live
+- **FREEFALL's ticket ink (the dailies chat, Nov 28):** NIGHT #ffa53a · DAY AMBER #c46c00 (replaces #e0661c; not yellow — mustard by day + it
+  sits on the gold NEW DAILY BEST). The ticket ink stays bright amber; the PLAY / day-text contrast rule (DAILY FIX: the ink darkened for its
+  TEXT to ≥ 4.5 : 1) handles the text — never darkened by hand.
+- **The ticket's words = JAYWALK's 3-try ticket exactly;** the art = FREEFALL's neon mark; "N FLOORS". Six tickets + THE GAUNTLET meter fit with
+  no scroll at 390 × 844 and 430 × 932, both looks; at 375 × 667 the list MAY scroll.
+- **SWEEP → THE GAUNTLET in every player-visible word** (OVERCLOCK's "MIND GAUNTLET" tag untouched; code names + stored ids stay). PERFECT WEEK's
+  card + text: "5 GAUNTLETS IN ONE WEEK" (Mon–Sun, the 4 am line) — no "Seven days" left anywhere.
+- **The share:** FREEFALL's own section (the name white, the big N FLOORS, BEST OF 3 (· NEW DAILY BEST), 3 DEPTH BARS — never the tower);
+  THE BIG FIVE stays TEXT ONLY; the text line "FREEFALL · BEST OF 3 · 84 FLOORS".
+- **DAILY A's open items (Ben, Nov 28):** a held first try then an honest one → that day's GAUNTLET counter unwritten = ACCEPTED (JAYWALK the
+  same) · PERFECT WEEK's card wording → this pass. DAILY A's rules ARE published (Ben, Nov 28).
+- **THE DAILY GOES LIVE BY ITSELF** at the first 4 am Eastern after this deploy (HIGH RISE's pattern: liveFrom = that turn's day; /admin lists
+  "LIVE FROM … 4 AM — set by the deploy", no switch, no CANCEL).
