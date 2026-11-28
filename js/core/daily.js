@@ -96,8 +96,8 @@ export function penthouseWinners(scores, better = 'high') {
 }
 /** DM2 — THE SWEEP BONUS: +10 XP on the day every daily is finished (on top of DAILY_XP each), once a day, counted results only */
 export const SWEEP_XP = 10;
-/** DM2 — PERFECT WEEK: THE SWEEP on this many daily-days IN A ROW (any 7 consecutive — never a weekday rule) */
-export const PERFECT_RUN = 7;
+/** PERFECT WEEK (FREEFALL DAILY A — the owner, Nov 26): THE SWEEP (THE GAUNTLET) on this many days of ONE Mon–Sun week (the 4 am day line) */
+export const PERFECT_WEEK_N = 5;
 
 /** THE SWEEP: every one of today's dailies finished (dayG = { game: 1 } — the day's COUNTED finishes); an empty list never sweeps */
 export const sweptDay = (dayG, today) => Array.isArray(today) && today.length > 0 && today.every(id => !!(dayG && dayG[id]));

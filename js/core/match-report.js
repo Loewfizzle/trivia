@@ -470,7 +470,7 @@ export const heldId = (key, pid) => `${key}_${pid}`.replace(/[.#$[\]/]/g, '-').s
 export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ pid, n: String(name || '?').slice(0, 24), t: tag == null ? null : tag, g: r.g || gid, key, at: Math.min(Number(at) || now, now),
   f: Math.floor(num(r.f)), ff: String(r.ff || ''), so: r.so ? 1 : 0, rec: now,
   ...(r.g === 'jaywalk' ? { bd: r.board || 'jaywalk-solo', hw: Math.floor(num(r.hw)), hm: Math.floor(num(r.hm)), hmd: Math.floor(num(r.hmd)), why: jwHoldWhy({ w: num(r.hw), m: num(r.hm), md: num(r.hmd) }) }
-    : { b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), why: ffHoldWhy(r) }) });
+    : { b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), why: ffHoldWhy(r), ...(r.board === 'freefall-daily' ? { bd: 'freefall-daily', dy: 1 } : {}) }) });   // (FREEFALL DAILY A: a held DAILY try — its board is no board: a RELEASE writes none)
 function freefallExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};
   if (r.bad) { out.rejected.push({ uid, board: 'freefall-solo', v: r.bad }); return; }

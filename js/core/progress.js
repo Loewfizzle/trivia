@@ -13,7 +13,7 @@ import { weekKey } from './week.js';
 import { streakDay, streakPlay, dayNum, dayOf, dayStartAt } from './streak.js';
 import { noteMatch, noteEvent, awardAll } from './achievements.js';
 import { todaysDailies, sweptDay, dailyXp, SWEEP_XP } from './daily.js';
-import { pointsStep } from './daily-points.js';
+import { pointsStep, weekOfDay } from './daily-points.js';
 import { splitBests } from './splits.js';
 import { avgStep, avgOf } from './board-avg.js';
 const prevDayKey = d => dayOf(dayNum(d) - 1);
@@ -315,8 +315,9 @@ export function eventStep(s0, ev, now, { founderOpen = false } = {}) {
  * flags (PW2 — the game's flags from the SERVER's record, keyed `<game>-<flag>` in pa.gf like a match's: THE PASSWORD's crack / safe) } →
  * { skip } | { next, items, streak: { n, ev }, dl, xp, lv: { from, to }, swept, counts }
  *   dl = { n (different days with a counted daily), last (day), day: { k, g: { game: 1 } (COUNTED finishes), x (XP credits that day), sw? (swept) },
- *          early (dailies before 8 am), ph (PENTHOUSE finishes), sw (days swept — THE SWEEP), sr: { d (the last swept day), n (swept days IN A ROW —
- *          PERFECT WEEK at 7) }, sb (the best run) }
+ *          early (dailies before 8 am), ph (PENTHOUSE finishes), sw (days swept — THE SWEEP), wk: { [week (daily-points.js#weekOfDay — Mon–Sun on
+ *          the 4 am day line)]: { [day]: 1 } } (the days swept in each of the two newest weeks — PERFECT WEEK at 5 in one week, FREEFALL DAILY A),
+ *          wb (the most swept days in one week) · sr / sb (the OLD 7-in-a-row chain — no longer written; kept for who earned it) }
  * DM2: rank = the place among the day's COUNTING finishers (PENTHOUSE — isPenthouse); a sweep adds SWEEP_XP (+10, once a day, counted only).
  * DM1: today = the LIVE dailies (core/daily.js#todaysDailies — the list, never a fixed count): THE SWEEP = all of them finished on one day; the
  * DAILY XP (core/daily.js#dailyXp, capped at one credit per daily on the list) + the level rewards it crosses. counts = THE THROWAWAY GATE
@@ -339,7 +340,7 @@ export function dailyStep(s0, { game, day, now, top = 100, rank = null, n = 0, h
   const xp = dailyXp(D.x, today);
   D.x = (D.x || 0) + 1;
   const from = s.xp || 0;
-  let swept = false, ach = [];
+  let swept = false, ach = [], weekN = 0;
   if (counts) {
     if (dl.last !== day) { dl.n += 1; dl.last = day; }
     D.g[game] = 1;
@@ -347,13 +348,13 @@ export function dailyStep(s0, { game, day, now, top = 100, rank = null, n = 0, h
     // (DM2's PENTHOUSE used to be decided HERE, at finish time, against the finishers so far — DFIX2 (finding 2 → Ben's decision 2): it is
     //  decided at THE DAY'S CLOSE against the day's FINAL counting finishers: penthouseStep below, run by api/_lib/daily-close.js)
     void top; void rank; void n;
-    // THE SWEEP: the day's last daily on the list — once a day (D.sw) — + DM2's SWEEP BONUS (+10 XP) + PERFECT WEEK's run (dl.sr = the
-    // swept days IN A ROW: { d: the last swept day, n }; any 7 consecutive daily-days — never a weekday rule)
+    // THE SWEEP (THE GAUNTLET — the player-visible name is DAILY B's): the day's last daily on the list — once a day (D.sw) — + DM2's SWEEP
+    // BONUS (+10 XP) + PERFECT WEEK's week (FREEFALL DAILY A — the owner, Nov 26: 5 swept days in ONE Mon–Sun week, the 4 am day line —
+    // replacing DM2's 7-in-a-row chain: dl.wk / dl.wb, sweepWeek below; a run that crossed 4 am lands on its own day's week, in any order)
     if (!D.sw && sweptDay(D.g, today)) {
       swept = true; D.sw = 1; dl.sw = (dl.sw || 0) + 1;
-      sweepRun(dl, day);
-      dl.sb = Math.max(dl.sb || 0, dl.sr.n);
-      delete dl.pw;                                              // (DM1's week counter — replaced by the run)
+      weekN = sweepWeek(dl, day);
+      delete dl.pw;                                              // (DM1's week counter — replaced long ago)
       xp.total += SWEEP_XP;
       xp.parts = [...xp.parts, { k: 'sweep', label: 'THE SWEEP', v: SWEEP_XP }];
     }
@@ -373,7 +374,7 @@ export function dailyStep(s0, { game, day, now, top = 100, rank = null, n = 0, h
   const streak = playDay(next, now, outage, day);   // (DFIX1: the RUN's day — a run that crossed 4 am keeps its streak day)
   items.push(...streak.items);
   if (counts) { const aw = awardAll(next, now, { founderOpen }); items.push(...aw.items); ach = aw.ach; }
-  return { next, items, ach, streak: { n: next.st.n, ev: streak.ev }, dl, xp, lv, swept, counts: !!counts, points: counts && points != null ? points : null };
+  return { next, items, ach, streak: { n: next.st.n, ev: streak.ev }, dl, xp, lv, swept, week: weekN, counts: !!counts, points: counts && points != null ? points : null };
 }
 
 /** the per-day counters with `day`'s entry (a copy — safe to write), the two newest days kept; DM1's single `dl.day` migrates in */
@@ -386,19 +387,20 @@ function dayCounters(dl, day) {
   for (const k of Object.keys(days).sort().slice(0, -2)) if (k !== day) delete days[k];
   return days;
 }
-const nextDayKey = d => dayOf(dayNum(d) + 1);
 /**
- * PERFECT WEEK's run after a sweep on `day` (DFIX2): the chain continues (yesterday's run + 1); a sweep landing OUT OF ORDER (yesterday's
- * after today's — the run that crossed 4 am) is bridged into today's run (+ the run that ended the day before it, kept as dl.sp while the gap
- * could still close); otherwise a fresh run of 1 — the old run held in dl.sp only when the gap is exactly the one day that may still sweep.
+ * PERFECT WEEK's week after a sweep on `day` (FREEFALL DAILY A — the owner, Nov 26): the day joins its Mon–Sun week's set (dl.wk — the two
+ * newest weeks kept: a run that crossed 4 am into Monday still lands on Sunday's week), dl.wb = the most swept days in one week.
+ * → the days swept in `day`'s week so far (PERFECT WEEK at core/daily.js#PERFECT_WEEK_N)
  */
-function sweepRun(dl, day) {
-  const sr = dl.sr && dl.sr.d ? dl.sr : null, sp = dl.sp && dl.sp.d ? dl.sp : null;
-  if (sr && sr.d === day) return;
-  if (sr && sr.d === prevDayKey(day)) { dl.sr = { d: day, n: (sr.n || 0) + 1 }; delete dl.sp; return; }
-  if (sr && sr.d === nextDayKey(day)) { dl.sr = { d: sr.d, n: (sr.n || 0) + 1 + (sp && sp.d === prevDayKey(day) ? sp.n || 0 : 0) }; delete dl.sp; return; }
-  if (sr && sr.d === prevDayKey(prevDayKey(day))) dl.sp = sr; else delete dl.sp;
-  dl.sr = { d: day, n: 1 };
+function sweepWeek(dl, day) {
+  const w = weekOfDay(day), wk = {};
+  for (const [k, v] of Object.entries(dl.wk || {})) if (v && typeof v === 'object') wk[k] = { ...v };
+  wk[w] = { ...(wk[w] || {}), [day]: 1 };
+  for (const k of Object.keys(wk).sort().slice(0, -2)) if (k !== w) delete wk[k];
+  dl.wk = wk;
+  const n = Object.keys(wk[w]).length;
+  dl.wb = Math.max(dl.wb || 0, n);
+  return n;
 }
 
 /**

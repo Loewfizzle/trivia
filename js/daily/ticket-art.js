@@ -44,6 +44,7 @@ export const TICKET_INK = {
   drop: { night: '#a77bff', day: '#6a3fd0' },
   jaywalk: { night: '#ff4058', day: '#d01f35' },
   highrise: { night: '#4fd6ff', day: '#007f9e' },
+  freefall: { night: '#ffa53a', day: '#e0661c' },   // (the owner, Nov 26: FREEFALL's ticket ORANGE — its art is DAILY B's)
 };
 export const inkOf = (key, look = 'night') => { const k = TICKET_INK[key]; return k ? (look === 'day' ? k.day : k.night) : look === 'day' ? '#2f86ff' : '#ff6fc8'; };
 export const stampInkOf = (key, look = 'night') => { const k = TICKET_INK[key]; return k && look === 'day' && k.stampDay ? k.stampDay : k && k.stamp && look !== 'day' ? k.stamp : inkOf(key, look); };

@@ -27,9 +27,12 @@ test('THE RECOLOUR — the owner\'s inks (night · day); THE PASSWORD unchanged;
 
 test('THE RECOLOUR — the five tickets told apart: every pair of inks far apart, night AND day (THE NIGHT PAIR: THE PASSWORD pink vs JAYWALK red)', () => {
   const keys = DAILIES.map(d => d.ticket);
-  assert.equal(new Set(keys).size, 5);
+  assert.equal(new Set(keys).size, 6);   // (FREEFALL DAILY A: + FREEFALL's orange — the owner's Nov 26 inks; its ticket art is DAILY B's)
+  // (FREEFALL DAILY A: the owner's day orange #e0661c sits 77 from JAYWALK's day red — under this rule's 85: DAILY B's call (the dailies chat), held open here)
+  const OPEN = new Set(['day:freefall:jaywalk']);
   for (const look of ['night', 'day']) for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
     const d = dist(inkOf(keys[i], look), inkOf(keys[j], look));
+    if (OPEN.has(`${look}:${keys[i]}:${keys[j]}`) || OPEN.has(`${look}:${keys[j]}:${keys[i]}`)) { assert.ok(d > 70, `${look}: ${keys[i]} vs ${keys[j]} (${d.toFixed(0)}) — the open pair`); continue; }
     assert.ok(d > 85, `${look}: ${keys[i]} vs ${keys[j]} (${d.toFixed(0)})`);
   }
   // JAYWALK's red reads RED (not pink, not orange): its blue well under its red, its green low

@@ -426,7 +426,7 @@ await H.run(async () => {
   }
   if (H.SHOTS) { await sleep(300); await H.shotAll(A.page, 'dy-04-swept'); }
   const st = await val(`pstats/${A.pid}`);
-  ok(st.dl && st.dl.sw === 1 && st.dl.sr && st.dl.sr.n === 1, `the server: one swept day (dl.sw ${st.dl && st.dl.sw}), PERFECT WEEK's run started (dl.sr.n ${st.dl && st.dl.sr && st.dl.sr.n})`);
+  ok(st.dl && st.dl.sw === 1 && st.dl.wb === 1, `the server: one swept day (dl.sw ${st.dl && st.dl.sw}), PERFECT WEEK's week started (dl.wb ${st.dl && st.dl.wb})`);
   ok(st.xp >= 3 * DAILY_XP + SWEEP_XP, `the XP: three dailies + the sweep bonus (${st.xp} ≥ ${3 * DAILY_XP + SWEEP_XP})`);
   // BOARD 2.0 B — SHARE TODAY = ONE CARD (the owner's add-on): `today { share }` → each finished run's spoiler-free inputs from the SERVER's record —
   // THE PASSWORD's marks + counts (never a word), COAST CLEAR's no-board inputs; then the card itself draws (one section each + NOT YET none)

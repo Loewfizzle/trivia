@@ -1,4 +1,4 @@
 {
- "hash": "491bc50527011526",
- "line": "RULES CHANGED: rooms/{CODE}/ff/{matchId}/{uid}/rs (FREEFALL FIX C — N7: the run's rule set, once, behind its GO, before its log) — and still pending from before: rooms/{CODE}/ff/{matchId} (FREEFALL F4A's proof node — t0 the stamp, {uid}/go, c/{i} chunks, h/{0..2} a hold's way back, e, k) + rooms/{CODE}/pt (the tree counter takes g: 'ff') · profiles/{pid}/.read (THE CITY POLISH PASS — S8) · pfr/{pid}/.read (the server only) · the Nov 22 fix pass's rooms/.read + rooms/{CODE}/.write — RE-PUBLISH database.rules.json in the Firebase console (DownloadsNEONdatabase.rules.nov27-ff-fixc.json)"
+ "hash": "4baa0757e92f22c3",
+ "line": "RULES CHANGED: dly/freefall/{day}/w/{uid}/{try}/{leg} (FREEFALL DAILY A — a try's leg nodes: own uid, append-only server-stamped chunks of the packed log, nothing before go / past z / after e; tries 0–2, legs 0–6; never read by a phone) — and still pending from before: rooms/{CODE}/ff/{matchId}/{uid}/rs + rooms/{CODE}/ff + rooms/{CODE}/pt (FREEFALL F4A / FIX C) · profiles/{pid}/.read · pfr/{pid}/.read · rooms/.read + rooms/{CODE}/.write — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.nov28-ff-daily.json)"
 }

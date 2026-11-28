@@ -86,6 +86,17 @@ function highrisePoints(score) {
   return Math.min(POINTS_MAX - 1, Math.floor(POINTS_FLOOR + (POINTS_MAX - POINTS_FLOOR) * Math.pow(floors / HR_TOP, 0.6)));
 }
 
+// ---- FREEFALL (FREEFALL DAILY A — score = floors × 1e5 + (99999 − tick): legs.js#ffScore): FLOOR + 90 × (floors / 180)^0.6, 180+ = 100 — the
+//   cap from the human-paced bot on 120 sealed towers (p10 104 · median 145 · p90 179; THE BOTTOM 4 %): 50 → 51 · 100 → 73 · 145 → 89
+export const FF_TOP = 180;
+function freefallPoints(score) {
+  const s = Number(score);
+  if (!Number.isFinite(s) || s < 0) return null;
+  const floors = Math.floor(s / 1e5);
+  if (floors >= FF_TOP) return POINTS_MAX;
+  return Math.min(POINTS_MAX - 1, Math.floor(POINTS_FLOOR + (POINTS_MAX - POINTS_FLOOR) * Math.pow(floors / FF_TOP, 0.6)));
+}
+
 /** THE TABLE — a row per daily: its score → points (+ the row's own best / worst / lost, for the docs + the tests) */
 export const POINTS = Object.freeze({
   password: { of: passwordPoints, best: 2, worstWin: 12, lost: 206, label: 'both doors in 2 · both in 12 · locked out at the first door' },
@@ -93,6 +104,7 @@ export const POINTS = Object.freeze({
   drop: { of: dropPoints, best: DROP_END_TENTHS * 1000 + 120, worstWin: 600 * 1000, lost: 0, label: 'THE END (8:00) · 1:00 survived · topped out at once', high: true },
   jaywalk: { of: jaywalkPoints, best: 30099999 - 17000, worstWin: 5099999 - 3000, lost: 99999, label: '300 lanes · 50 · none', high: true },
   highrise: { of: highrisePoints, best: 200e8 + 200e5 + 99999 - 12000, worstWin: 50e8 + 99999 - 3000, lost: 99999, label: 'THE MOTHERSHIP (200) · 50 floors · none', high: true },
+  freefall: { of: freefallPoints, best: 200e5 + 99999 - 4000, worstWin: 50e5 + 99999 - 3000, lost: 99999, label: 'THE BOTTOM (200) · 50 floors · none', high: true },
 });
 /** the dailies with a points row (the boards' list — DAILIES' order) */
 export const POINT_DAILIES = DAILIES.map(d => d.id).filter(id => POINTS[id]);

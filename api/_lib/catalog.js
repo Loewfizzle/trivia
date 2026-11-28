@@ -239,8 +239,9 @@ export const ACH_ROWS = [
   A('the-triple', 'THE SWEEP', 'dailies', 'emb-stars', 'Every daily in one day.', (s) => !!s.dl && (s.dl.sw || 0) >= 1, { dormant: 'dailies' }),
   A('early-bird', 'EARLY BIRD', 'dailies', 'emb-sunrise', 'A daily before 8 am.', (s) => !!s.dl && s.dl.early >= 1, { dormant: 'dailies' }),
   A('penthouse-suite', 'PENTHOUSE SUITE', 'dailies', 'card-penthouse', 'Top one percent of a daily.', (s) => !!s.dl && s.dl.ph >= 1, { dormant: 'dailies' }),
-  // (DM2 — PERFECT WEEK: THE SWEEP on 7 daily-days IN A ROW — progress.js#dailyStep's run dl.sr (any 7 consecutive days, never a weekday rule); counted only)
-  A('perfect-week', 'PERFECT WEEK', 'dailies', 'card-perfect-week', 'Every daily, seven days in a row.', (s) => !!s.dl && Math.max((s.dl.sr && s.dl.sr.n) || 0, s.dl.sb || 0) >= 7, { dormant: 'dailies' }),
+  // (PERFECT WEEK — FREEFALL DAILY A, the owner Nov 26: THE SWEEP on 5 days of ONE Mon–Sun week — progress.js#dailyStep's dl.wb; DM2's old
+  //  7-in-a-row chain (dl.sr / dl.sb, no longer written) still counts for who reached it; counted only)
+  A('perfect-week', 'PERFECT WEEK', 'dailies', 'card-perfect-week', 'Every daily on five days of one week.', (s) => !!s.dl && ((s.dl.wb || 0) >= 5 || Math.max((s.dl.sr && s.dl.sr.n) || 0, s.dl.sb || 0) >= 7), { dormant: 'dailies' }),
   // SPECIALS
   A('hodl', 'HODL', 'specials', 'emb-bitcoin', 'Twenty-one nights in a row.', (s) => !!s.st && Math.max(s.st.n || 0, s.st.b || 0) >= 21),
   A('many-happy-returns', 'MANY HAPPY RETURNS', 'specials', 'card-confetti', 'You played on your birthday.', (s, p) => !!p.bd, { dormant: 'birthday' }),

@@ -2023,6 +2023,49 @@ test('HIGH RISE DAILY A — the held run\'s leg nodes: own uid, append-only serv
   await assertFails(set(ref(db(null), `${D}/u1/1/c/2`), chunk('1c')), 'signed out: nothing');
 });
 
+// FREEFALL DAILY A — A TRY's LEG NODES: dly/freefall/{day}/w/{uid}/{try}/{leg} = { go, z, p (server-written at START — a fresh try's leg 0, a
+// hold's next leg), c/{i} = { s, at: the SERVER's time } (append-only, the packed log — FREEFALL's alphabet), e (closed: the phone's end, or
+// the SERVER's at the next hold / the try's end) }. Own uid only · append-only chunks · server timestamps · nothing before go / after z /
+// once e is set · tries 0 … 2, legs 0 … 6 (the try + 3 holds + THE ROOM WINS' 3 — the server opens them) · never read by a phone.
+test('FREEFALL DAILY A — a try\'s leg nodes: own uid, append-only server-stamped log chunks, nothing after e (FIN / the next hold) or past z, no leg a phone opens, no 4th try, no 8th leg', async () => {
+  const D = 'dly/freefall/d20261128/w', t0 = now() - 5000;
+  await seed({ dly: { freefall: { d20261128: { w: {
+    u1: { 0: { 0: { go: t0 - 60000, z: t0 + 300000, e: t0 - 1000, x: 'hold' }, 1: { go: t0, z: t0 + 295000 }, 2: { go: t0 - 900000, z: t0 - 500000 }, 3: { go: t0 + 60000, z: t0 + 355000 }, 7: { go: t0, z: t0 + 295000 } },
+      1: { 0: { go: t0, z: t0 + 295000 } }, 3: { 0: { go: t0, z: t0 + 295000 } } },
+    u2: { 0: { 0: { go: t0, z: t0 + 295000 } } },
+  } } } } });
+  const chunk = s => ({ s, at: serverTimestamp() });
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/1/c/0`), chunk('.2+2a')), 'a chunk on its own open leg (a move)');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/1/c/1`), chunk('-1k+5.3-2!4')), 'the next chunk (moves + the hold)');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/1/0/c/0`), chunk('+1')), 'another try\'s leg');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/1/c/1`), chunk('+2')), 'append-only: a chunk is never rewritten');
+  await assertFails(remove(ref(db('u1'), `${D}/u1/0/1/c/0`)), 'a chunk is never deleted');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/1/c/2`), { s: '+1', at: now() }), 'a CLIENT timestamp is refused (the server\'s only)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/1/c/2`), chunk('U4')), 'not the packed log\'s alphabet');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/1/c/2`), chunk('')), 'never empty');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/1/c/2`), { s: '+1', at: serverTimestamp(), f: 200 }), 'no other field (a phone never claims floors)');
+  await assertFails(set(ref(db('u1'), `${D}/u2/0/0/c/0`), chunk('+1')), 'never another player\'s node');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/0/c/0`), chunk('+1')), 'nothing on a CLOSED leg (the server closed it at the hold — a queued move from before the hold never lands)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/2/c/0`), chunk('+1')), 'past z (the leg\'s window is over)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/3/c/0`), chunk('+1')), 'before go (the 3 · 2 · 1)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/7/c/0`), chunk('+1')), 'no 8th leg (0 … 6: the try + 3 holds + 3 free room holds)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/3/0/c/0`), chunk('+1')), 'no 4th try (0 … 2)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/4/go`), serverTimestamp()), 'a phone never opens a leg (no hold of its own: the server opens it)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/2/0/go`), serverTimestamp()), 'nor a try');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/1/go`), serverTimestamp()), 'a phone never moves its GO');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/1/z`), t0 + 999999), 'nor its z');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/1/x`), 'hold'), 'nor the server\'s close');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/1/e`), now()), 'the end = a SERVER time');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/1/e`), serverTimestamp()), 'the phone ends its try (the dark, red, THE BOTTOM, the cap, a hide with no pause left)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/1/e`), serverTimestamp()), 'once');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/1/c/2`), chunk('+1')), 'nothing after FIN');
+  await assertFails(get(ref(db('u1'), `${D}/u1/0/1`)), 'never read by a phone (server-only — the rules\' default deny)');
+  await assertFails(get(ref(db('u1'), 'dly/freefall/d20261128/p')), 'the records: server-only');
+  await assertFails(set(ref(db('u1'), 'dly/freefall/d20261128/p/pAAAAAAAAAAA/t/0/room'), 1), 'a free hold is never the phone\'s (THE ROOM WINS: the server checks the room)');
+  await assertFails(set(ref(db('u1'), 'dly/freefall/d20261128/r/pAAAAAAAAAAA'), 200e5), 'the day\'s score: server-only');
+  await assertFails(set(ref(db(null), `${D}/u1/0/1/c/2`), chunk('+1')), 'signed out: nothing');
+});
+
 // HIGH RISE S4B — THE LIVE LOCK (the gap `jw` + `hr` shared — docs/highrise.md "THE LIVE LOCK"): the rule refused a delete of the LIVE
 // match's tree by looking at game/phase + game/matchId AFTER the write — but the HOST writes `game`. On a modified client: flip the phase
 // (or the match id, or the game), delete the tree, flip it back, write a new GO → a new seed; the honest phones never re-write their GO →

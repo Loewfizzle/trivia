@@ -57,7 +57,9 @@ test('the daily\'s step: the streak + DAILY BREAD / THE SWEEP / EARLY BIRD / PEN
 // ---------------------------------------------------------------- DM1 — PLUG-AND-PLAY (no fixed count anywhere)
 test('DM1 — PLUG-AND-PLAY: a FAKE 3rd + 4th daily appear in the list, the live set, THE SWEEP and the XP cap with no other change; one fewer → the sweep needs one fewer', () => {
   const ids = () => todaysDailies();
-  assert.deepEqual(dailyRows().filter(r => !r.test).map(r => r.id), ['password', 'coastclear', 'drop', 'jaywalk', 'highrise'], 'config.js#DAILIES, in order');
+  assert.deepEqual(dailyRows().filter(r => !r.test).map(r => r.id), ['password', 'coastclear', 'drop', 'jaywalk', 'highrise', 'freefall'], 'config.js#DAILIES, in order');
+  assert.equal(dailyRow('freefall').on, false, 'FREEFALL DAILY A: its row ships OFF (hidden)');
+  assert.deepEqual([dailyRow('freefall').order, dailyRow('freefall').measure, dailyRow('freefall').ticket, dailyRow('freefall').tries, dailyRow('freefall').allDay, dailyRow('freefall').holds], [6, 'floors', 'freefall', 3, true, 3], 'three tries all day, 3 holds a try');
   assert.equal(dailyRow('jaywalk').on, false, 'DAILY A: JAYWALK row ships OFF'); assert.equal(dailyRow('jaywalk').tries, 3, 'DAILY A: three tries');
   assert.equal(dailyRow('highrise').on, false, 'HIGH RISE DAILY A: its row ships OFF (hidden)'); assert.equal(dailyRow('highrise').tries, undefined, 'ONE SHOT — no tries');
   assert.deepEqual([dailyRow('highrise').order, dailyRow('highrise').measure, dailyRow('highrise').ticket, dailyRow('highrise').hook], [5, 'floors', 'highrise', 'One shot.']);
@@ -80,7 +82,7 @@ test('DM1 — PLUG-AND-PLAY: a FAKE 3rd + 4th daily appear in the list, the live
     }
     assert.equal(xp, 4 * DAILY_XP + SWEEP_XP, 'the XP cap = one credit per daily on the list (4) + the DM2 sweep bonus');
     assert.equal(r.xp.cap, 4); assert.equal(s.dl.sw, 1); assert.ok(r.ach.includes('the-triple'), 'THE SWEEP');
-    assert.equal(s.dl.sr.n, 1, 'PERFECT WEEK’s run: one swept day in a row (DM2)');
+    assert.equal(r.week, 1, 'PERFECT WEEK’s week: one swept day (FREEFALL DAILY A)'); assert.equal(s.dl.wb, 1);
     // remove one → the sweep needs one fewer (three)
     unregisterDaily('fake4'); removeDailyRow('fake4');
     assert.deepEqual(ids(), ['password', 'coastclear', 'fake3']);
@@ -127,24 +129,30 @@ test('DM2 — THE SWEEP BONUS: +10 XP once on the day every daily is finished, c
   assert.equal(g.swept, false); assert.equal(g.next.xp, 2 * DAILY_XP, 'no bonus for a non-counting profile');
 });
 
-test('DM2 — PERFECT WEEK = THE SWEEP on 7 daily-days IN A ROW (any 7 — never a weekday), once; a gap starts the run again', () => {
-  const today = ['a'], t0 = Date.UTC(2026, 10, 12, 20);   // a Thursday — not a week's start
+test('PERFECT WEEK (FREEFALL DAILY A — the owner, Nov 26) = THE SWEEP on 5 days of ONE Mon–Sun week (the 4 am day line), once; 8 in a row across two weeks is not it', () => {
+  const today = ['a'], t0 = Date.UTC(2026, 10, 12, 20);   // Thu Nov 12 2026 (the week of Mon Nov 9)
   const day = i => `d202611${String(12 + i).padStart(2, '0')}`;
   let s = null, r = null;
-  for (let i = 0; i < 6; i++) { r = dailyStep(s, { game: 'a', day: day(i), now: t0 + i * 864e5, today }); s = r.next; }
-  assert.equal(s.dl.sr.n, 6); assert.ok(!r.ach.includes('perfect-week') && !(s.it && s.it['card-perfect-week']), 'six in a row: not yet');
-  r = dailyStep(s, { game: 'a', day: day(6), now: t0 + 6 * 864e5, today }); s = r.next;
-  assert.equal(s.dl.sr.n, 7); assert.ok(r.ach.includes('perfect-week') && r.items.includes('card-perfect-week'), 'the 7th in a row: PERFECT WEEK + its card');
-  r = dailyStep(s, { game: 'a', day: day(7), now: t0 + 7 * 864e5, today }); s = r.next;
-  assert.ok(!r.ach.includes('perfect-week'), 'once only');
-  // a gap: the run starts again (a missed day) — six after a gap is not seven
+  // Thu 12 … Thu 19: EIGHT swept days in a row — 4 in the week of the 9th (Thu–Sun) + 4 in the week of the 16th (Mon–Thu): not yet
+  for (let i = 0; i < 8; i++) { r = dailyStep(s, { game: 'a', day: day(i), now: t0 + i * 864e5, today }); s = r.next; }
+  assert.equal(r.week, 4); assert.equal(s.dl.wb, 4); assert.deepEqual(Object.keys(s.dl.wk).sort(), ['w20261109', 'w20261116']);
+  assert.ok(!(s.it && s.it['card-perfect-week']), 'eight in a row over two weeks: no PERFECT WEEK (the old chain would have paid it)');
+  r = dailyStep(s, { game: 'a', day: day(8), now: t0 + 8 * 864e5, today }); s = r.next;   // Fri 20: the week's 5th
+  assert.equal(r.week, 5); assert.ok(r.ach.includes('perfect-week') && r.items.includes('card-perfect-week'), 'the 5th swept day of ONE week: PERFECT WEEK + its card');
+  r = dailyStep(s, { game: 'a', day: day(9), now: t0 + 9 * 864e5, today }); s = r.next;
+  assert.ok(!r.ach.includes('perfect-week'), 'once only'); assert.equal(s.dl.wb, 6);
+  // gaps inside the week are fine: Mon · Wed · Thu · Sat · Sun of the week of the 16th
   let u = null;
-  for (const i of [0, 1, 2, 4, 5, 6, 7, 8]) { r = dailyStep(u, { game: 'a', day: day(i), now: t0 + i * 864e5, today }); u = r.next; }
-  assert.equal(u.dl.sr.n, 5, 'the run after the gap'); assert.ok(!(u.it && u.it['card-perfect-week']), 'a gap: no PERFECT WEEK');
-  // a non-counting profile never builds the run
+  for (const d of [16, 18, 19, 21, 22]) { r = dailyStep(u, { game: 'a', day: `d202611${d}`, now: Date.UTC(2026, 10, d, 20), today }); u = r.next; }
+  assert.equal(r.week, 5); assert.ok(u.it && u.it['card-perfect-week'], 'five of one week, not in a row: PERFECT WEEK');
+  assert.equal(u.dl.sr, undefined, 'the old chain is no longer written');
+  // a non-counting profile never builds the week
   let x = null;
   for (let i = 0; i < 8; i++) { r = dailyStep(x, { game: 'a', day: day(i), now: t0 + i * 864e5, today, counts: false }); x = r.next; }
-  assert.ok(!x.dl.sr && !(x.it && x.it['card-perfect-week']), 'never for a same-day profile');
+  assert.ok(!x.dl.wk && !(x.it && x.it['card-perfect-week']), 'never for a same-day profile');
+  // DM2's chain, kept for who reached it: an old 7-in-a-row still holds the achievement
+  r = dailyStep({ dl: { n: 7, early: 0, ph: 0, sr: { d: 'd20261101', n: 7 }, sb: 7 } }, { game: 'a', day: 'd20261102', now: Date.UTC(2026, 10, 2, 20), today });
+  assert.ok(r.ach.includes('perfect-week'), 'the old 7-in-a-row still counts');
 });
 
 test('DM2 — PENTHOUSE: rank ≤ max(1, floor(n × 1 %)) AND n ≥ 50 — exact at the edges, dormant below 50', () => {
@@ -187,25 +195,23 @@ test('DFIX2 — FABLE REVIEW #2 finding 1: a run that crossed 4 am finishes on Y
   r = dailyStep(s, { game: 'test', day: A, now: atB + 5 * 60e3, today }); s = r.next;                        // the run from 3:50 finishes on ITS day
   assert.equal(r.swept, true, 'day A swept (was: dl.day replaced → no sweep for A)');
   assert.deepEqual(s.dl.days[B].g, { fa: 1, fb: 1 }, 'day B\'s finishes kept (was: wiped)');
-  assert.deepEqual(s.dl.sr, { d: A, n: 1 });
+  assert.equal(r.week, 1); assert.deepEqual(s.dl.wk, { w20261109: { [A]: 1 } });
   r = dailyStep(s, { game: 'test', day: B, now: atB + 10 * 60e3, today }); s = r.next;                       // today's test
-  assert.equal(r.swept, true, 'day B swept too'); assert.equal(s.dl.sw, 2); assert.deepEqual(s.dl.sr, { d: B, n: 2 }, 'PERFECT WEEK\'s run: two in a row');
+  assert.equal(r.swept, true, 'day B swept too'); assert.equal(s.dl.sw, 2); assert.equal(r.week, 2, 'PERFECT WEEK\'s week: two days of the week of the 9th'); assert.deepEqual(s.dl.wk, { w20261109: { [A]: 1, [B]: 1 } });
   assert.ok(Object.keys(s.m).filter(k => k.startsWith('daily_')).length === 6, 'every finish counted once');
   assert.equal(s.dl.day.k, B, 'dl.day mirrors today');
-  // THE OTHER ORDER: today sweeps first, then yesterday's late run → yesterday is bridged INTO today's run (+ the run that ended the day before)
-  const Z = 'd20261108', Y = 'd20261107';
-  let u = null;
-  for (const g of today) { r = dailyStep(u, { game: g, day: Y, now: atA - 2 * 864e5, today }); u = r.next; }   // two days back: swept (a run of 1)
-  for (const g of today) { r = dailyStep(u, { game: g, day: B, now: atB, today }); u = r.next; }               // today swept — the gap (Z … A)
-  assert.deepEqual(u.dl.sr, { d: B, n: 1 }); assert.equal(u.dl.sp, undefined, 'a two-day gap can never close: nothing held');
+  // THE OTHER ORDER: today sweeps first, then yesterday's late run → yesterday lands on ITS week (any order — a set of days)
+  const Z = 'd20261108', Y = 'd20261107';   // Sun 8 + Sat 7: the week of Mon Nov 2
   let v = null;
-  for (const g of today) { r = dailyStep(v, { game: g, day: Z, now: atA - 864e5, today }); v = r.next; }       // yesterday-but-one swept
-  for (const g of ['fa', 'fb']) { r = dailyStep(v, { game: g, day: A, now: atA, today }); v = r.next; }        // yesterday: two of three (one in flight)
-  for (const g of today) { r = dailyStep(v, { game: g, day: B, now: atB, today }); v = r.next; }               // today swept first
-  assert.deepEqual(v.dl.sr, { d: B, n: 1 }); assert.deepEqual(v.dl.sp, { d: Z, n: 1 }, 'the old run held while yesterday may still sweep');
-  r = dailyStep(v, { game: 'test', day: A, now: atB + 60e3, today }); v = r.next;                             // yesterday's late run
-  assert.equal(r.swept, true); assert.deepEqual(v.dl.sr, { d: B, n: 3 }, 'Z + A + B: bridged into one run of three'); assert.equal(v.dl.sp, undefined);
-  assert.equal(v.dl.sb, 3);
+  for (const g of today) { r = dailyStep(v, { game: g, day: Y, now: atA - 2 * 864e5, today }); v = r.next; }
+  for (const g of today) { r = dailyStep(v, { game: g, day: Z, now: atA - 864e5, today }); v = r.next; }
+  assert.equal(r.week, 2, 'Sat + Sun: two days of the week of the 2nd');
+  for (const g of ['fa', 'fb']) { r = dailyStep(v, { game: g, day: A, now: atA, today }); v = r.next; }        // Mon A: two of three (one in flight)
+  for (const g of today) { r = dailyStep(v, { game: g, day: B, now: atB, today }); v = r.next; }               // Tue B swept first
+  assert.equal(r.week, 1, 'Tue: the first of a NEW week');
+  r = dailyStep(v, { game: 'test', day: A, now: atB + 60e3, today }); v = r.next;                             // Monday's late run
+  assert.equal(r.swept, true); assert.equal(r.week, 2, 'Mon A lands on its own week, after Tue');
+  assert.deepEqual(v.dl.wk, { w20261102: { [Y]: 1, [Z]: 1 }, w20261109: { [A]: 1, [B]: 1 } }); assert.equal(v.dl.wb, 2);
   assert.deepEqual(Object.keys(v.dl.days).sort(), [A, B], 'only the two newest days are kept');
 });
 
@@ -240,10 +246,10 @@ test('DAILY A — the JAYWALK row switched on (all four live dailies): THE SWEEP
     assert.deepEqual(todaysDailies(), four, 'the live set = the four rows, in order');
     let s = null, r = null;
     for (const g of four) { r = dailyStep(s, { game: g, day, now, today: todaysDailies() }); s = r.next; assert.equal(r.swept, g === 'jaywalk', `${g}: the sweep only on the 4th`); }
-    assert.equal(r.xp.cap, 4); assert.equal(s.dl.sr.n, 1, 'PERFECT WEEK\'s run counts the swept day');
+    assert.equal(r.xp.cap, 4); assert.equal(r.week, 1, 'PERFECT WEEK\'s week counts the swept day');
     // three of four played → no sweep, no run
     let t = null;
     for (const g of four.slice(0, 3)) { r = dailyStep(t, { game: g, day, now, today: todaysDailies() }); t = r.next; }
-    assert.equal(r.swept, false); assert.ok(!t.dl.sr, 'no PERFECT WEEK day without JAYWALK');
+    assert.equal(r.swept, false); assert.ok(!t.dl.wk, 'no PERFECT WEEK day without JAYWALK');
   } finally { for (const id of four) unregisterDaily(id); }
 });

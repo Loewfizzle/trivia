@@ -61,7 +61,7 @@ import { levelOf, emblemRank } from '../js/core/levels.js';
 import { easternParts } from '../js/core/week.js';
 import { isPid } from './_lib/profiles.js';
 import { tablePids } from '../js/core/friends.js';
-import { dailyPoints } from '../js/core/daily-points.js';
+import { dailyPoints, pointsStep } from '../js/core/daily-points.js';
 import { timing, noTiming } from './_lib/timing.js';
 import { ensureTop, addTop, extraOf } from './_lib/every.js';
 import { everyView, placeIn, dropFlagged, countWithout, TOP_KEEP, TOP_SHOW } from '../js/core/every.js';
@@ -199,10 +199,16 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
       // DAILY A — A `tries` CARTRIDGE (JAYWALK): a NEW try every start (the open one closed first — condition 1 — and the day's score settled
       // from it); a 4th refused. Never a resume, never a pause.
       if (cart.tries) {
-        const r = await cart.startTry({ pid, uid, day, now, startedAt, cvs: body.cvs, cvr: body.cvr });   // (J2: `cvs` — the newest JAYWALK course version the phone knows · J2 FIX: `cvr` — its v2 numbers' revision)
+        const r = await cart.startTry({ pid, uid, day, now, startedAt, cvs: body.cvs, cvr: body.cvr, today });   // (J2: `cvs` — the newest JAYWALK course version the phone knows · J2 FIX: `cvr` — its v2 numbers' revision)
         const fin = r.prior ? await finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('try settle', e && e.code); return null; }) : null;
         if (r.prior) await creditQuiet({ pid, cart, day, now, closed: r.prior });
         const score = fin ? fin.score : done;
+        // (Nov 28 — THE HELD TRIES: a `tries` cartridge whose tries HOLD (legs): START on a try in flight RESUMES it — or, when it can't come back
+        //  (the hold did not count, none left, the run over), that try ENDED + scored here: the phone shows its end card, no new try opened)
+        if (r.ended) {
+          const view = cart.resume({ record: await val(`${base}/p/${pid}`), data: null });
+          return { day, startedAt, done: score ?? null, run: null, ended: r.ended, now, fin: { ...(fin ? { score: fin.score, counted: fin.counted, ...bestBits(fin), stand: fin.stand, outcome: fin.outcome, raised: !!fin.raised } : { score: score ?? null }), try: r.prior || null, left: view.left, tries: view.tries } };
+        }
         if (r.refused === 'no_tries') throw new ApiError(409, 'no_tries', 'No tries left today.', { day, done: score ?? null, run: r.run });
         if (r.refused === 'old_version') throw new ApiError(409, 'old_version', 'Refresh the page to play today\'s course.');
         if (r.refused) throw new ApiError(409, 'refused', 'Try that again.');
@@ -616,6 +622,16 @@ const bestBits = f => (f && f.best ? { best: f.best, newBest: !!f.newBest, first
  * THROWAWAY GATE; nothing before THE PROGRESS RESET); a refused try (`bad`) credits nothing. Never fails the caller.
  */
 async function creditTry({ pid, cart, day, now, closed }) {
+  // (Nov 28 — THE HELD TRIES: a cartridge's `heldRow`: a HELD try (THE HOLD) goes on /admin's HELD LIST — its daily tries write no board of their own,
+  //  so the row names none (a RELEASE writes nothing); every other try of such a cartridge credits nothing here)
+  if (closed && closed.hh && !closed.bad && typeof cart.heldRow === 'function') {
+    const base = `dly/${cart.id}/${day}`;
+    const [startedAt, createdAt, resetAt] = await Promise.all([val(`${base}/s/${pid}`), createdAtOf(pid), val('progress/resetAt')]);
+    if ((Number(resetAt) > 0 && Number(startedAt) < Number(resetAt)) || !countsOn(createdAt, day)) return null;
+    const { recordHeld } = await import('./_lib/held.js');
+    await recordHeld({ key: `dly_${cart.id}_${day}_${closed.i}`, ex: { gid: cart.id, rejected: [{ ...cart.heldRow(closed, pid), g: cart.id }] }, pids: { [pid]: pid }, at: Number(startedAt) || now, now });
+    return null;
+  }
   if (!closed || closed.bad || cart.id !== 'jaywalk') return null;
   const base = `dly/${cart.id}/${day}`;
   const [startedAt, createdAt, resetAt] = await Promise.all([val(`${base}/s/${pid}`), createdAtOf(pid), val('progress/resetAt')]);
@@ -666,9 +682,12 @@ async function finishTry({ pid, cart, day, now, today, why, T = noTiming }) {
  * difference: the day was already counted), the points boards re-written; a day already closed re-ranks (PENTHOUSE can only be ADDED). The
  * streak, the XP, THE SWEEP: never again (the FIRST closed try counted them).
  */
-async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, createdAt, preReset, held = false }) {
+async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, createdAt, preReset, held = false, first = false }) {
   const { ServerValue } = await import('firebase-admin/database');
-  if (counts) {
+  // (Nov 28 — THE HELD TRIES: `first` = the score it replaces was NON-COUNTING (a HELD day — THE HOLD) and this one counts: the day's FIRST
+  //  counted result — into the histogram (+1, never a bucket moved that was never counted), off the non-counting list, its FULL points)
+  if (counts && first) await ref('/').update({ [`${base}/h/${bucketOf(cart, kept)}`]: ServerValue.increment(1), [`${base}/n`]: ServerValue.increment(1), [`${base}/x/${pid}`]: null });
+  else if (counts) {
     const b0 = bucketOf(cart, was), b1 = bucketOf(cart, kept);
     if (b0 !== b1) await ref('/').update({ [`${base}/h/${b0}`]: ServerValue.increment(-1), [`${base}/h/${b1}`]: ServerValue.increment(1) });
     await addTop(cart, base, { pid, score: kept, at: now, day, now }).catch(e => console.warn('every', cart.id, e && e.message));
@@ -679,7 +698,7 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, c
     await ref(`pstats/${pid}`).transaction(cur => {
       if (cur == null) return null;
       let nx = cur, changed = false;
-      const dp = pts != null ? pointsRaise(cur.dp, { game: cart.id, day, pts }) : null;
+      const dp = pts != null ? (first ? pointsStep(cur.dp, { game: cart.id, day, pts }) : pointsRaise(cur.dp, { game: cart.id, day, pts })) : null;
       if (dp) { nx = { ...nx, dp }; changed = true; }
       const db = held ? null : bestStep(cur.db, { game: cart.id, score: kept, day, now });   // (a HELD day's score is never DAILY BEST)
       if (db) { nx = { ...nx, db }; changed = true; }
@@ -735,9 +754,12 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   // ONE official try: the first finish is the score (a retry gets the stored one back)
   // (DAILY A — a `tries` cartridge: a BETTER later try RAISES the day's score — the same transaction; `was` = the score it replaced)
   let was = null;
-  const claim = await ref(`${base}/r/${pid}`).transaction(cur => { was = cur; return cur != null ? (cart.tries && isBetter(cart.id, score, cur) && score > Number(cur) ? score : undefined) : score; });
+  // (Nov 28 — THE HELD TRIES: AN HONEST TRY ALWAYS WINS THE DAY — a `tries` day whose kept claim was a HELD one (non-counting: x/{pid}) and
+  //  that now counts takes the honest try's score, lower or higher: `swap`)
+  const swap = !!(cart.tries && counts && (await val(`${base}/x/${pid}`)));
+  const claim = await ref(`${base}/r/${pid}`).transaction(cur => { was = cur; return cur != null ? (swap || (cart.tries && isBetter(cart.id, score, cur) && score > Number(cur)) ? score : undefined) : score; });
   const kept = claim.snapshot.val();
-  if (claim.committed && was != null) return raiseRun({ pid, cart, day, now, today, base, kept, was, counts, createdAt, preReset, held });
+  if (claim.committed && was != null) return raiseRun({ pid, cart, day, now, today, base, kept, was, counts, createdAt, preReset, held, first: swap });
   if (rescued && claim.committed) {
     await ref(`${base}/p/${pid}`).update(rescued.mark || { rf: 'refused' }).catch(() => {});
     // (no id, no name — the reason + the run's shape; one entry per reason, counted: api/log.js#logServer)
@@ -803,7 +825,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   if (counts && claim.committed && day !== today) await recloseDay({ game: cart.id, day, now }).catch(e => console.warn('reclose', e && e.message));
   return { day, score: kept, again: !claim.committed, counted: counts, ...bestView((db || {})[cart.id], day), ...(rf ? { rf: true } : {}), ...(preReset ? { pre: true } : {}), ...(counts || preReset || held ? {} : { countsFrom: dayStartAt(dayOf(dayNum(streakDay(Number(createdAt) || now)) + 1)) }), ...(held ? { held: true } : {}),
     stand: { n: stand.n, pct: stand.pct, top: Math.round(stand.top * 10) / 10, band: stand.band ? stand.band.name : null },
-    outcome: res && !res.skip ? { streak: res.streak, items: res.items, ach: res.ach, xp: res.xp, lv: res.lv, swept: res.swept, run: res.swept && res.dl.sr ? res.dl.sr.n : 0, points: res.points } : null };
+    outcome: res && !res.skip ? { streak: res.streak, items: res.items, ach: res.ach, xp: res.xp, lv: res.lv, swept: res.swept, run: res.swept ? res.week || 0 : 0, points: res.points } : null };
 }
 
 /** CITY E — THE TAPPABLE SHARE CARD's two GETs (no sign-in: a link preview fetches them): ?s=<code> → the link-preview page (an unknown /
