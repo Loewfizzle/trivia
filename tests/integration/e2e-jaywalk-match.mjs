@@ -46,6 +46,7 @@ const { pages, log, ok, sleep, waitFor, evalIn, G, uids, NAMES } = H;
 const DB = 'http://127.0.0.1:9000', NS = 'ns=demo-arcade-default-rtdb', AUTH = { Authorization: 'Bearer owner' };
 const dbGet = path => fetch(`${DB}/${path}.json?${NS}`, { headers: AUTH }).then(r => r.json());
 const dbPut = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', headers: AUTH, body: JSON.stringify(v) }).then(r => r.json());
+await dbPut('testJwAntiCheat', false);   // (THE JAYWALK ANTI-CHEAT PASS: this suite's bots are COURSE-READING SCRIPTS — THE HOLD + THE COPYCAT off on the emulators for it (the two-way flip; never production); the checks themselves: server.test.mjs + tests/jaywalk-anticheat.test.mjs)
 const pidFor = async uid => { for (let i = 0; i < 80; i++) { const pid = await dbGet(`uids/${uid}`); if (pid) return pid; await sleep(250); } return null; };
 const state = p => G(p, 'window.__jwGame.state()');
 const until = async (fn, ms = 30000, step = 150) => { const end = Date.now() + ms; while (Date.now() < end) { try { const v = await fn(); if (v) return v; } catch { /* busy */ } await sleep(step); } return null; };
@@ -779,6 +780,10 @@ try {
     // ---- S6 (a) A DELIBERATE LEAVE: BOB leaves the room mid-run → his END is written at once (w: 'left'), the judge's own end of what he sent
     const b0 = await state(pages[1]);
     ok(!b0.over && b0.proven, `BOB is still in (lane ${b0.best})`);
+    // (THE ANTI-CHEAT PASS: CHARLIE — his bot off since S15 — goes out by the wall FIRST, so BOB's banner is his own, never merged with CHARLIE's OUT)
+    await until(async () => (await state(pages[2])).over, 30000, 200);
+    await sleep(1600);   // (CHARLIE's OUT banner over on ALICE's phone — BANNER_MS)
+    const bobName = String((await dbGet(`rooms/${code}/players/${uids[1]}/name`)) || 'BOB').toUpperCase();
     const xs0 = await Promise.all([host, pages[2]].map(p => p.evaluate(() => { const m = window.__jwGame.state().moments; return m ? m.xs : 0; })));
     const tL = Date.now();
     await pages[1].evaluate(() => import('/js/room.js').then(r => r.leaveRoom()));
@@ -790,7 +795,7 @@ try {
     //      same style + sound), no gravestone X for him, his list row says LEFT (a hollow ring — never the OUT cross)
     const lf = await Promise.all([host, pages[2]].map(p => until(async () => { const m = await p.evaluate(() => { const s = window.__jwGame.state(); return s.moments && s.moments.left ? { ban: s.moments.banner, left: s.moments.left, xs: s.moments.xs, lefts: s.lefts, row: [...document.querySelectorAll('.jw-order li.is-left')].map(li => li.textContent).join('|'), banEl: !!document.querySelector('.jw-ban') } : null; }); return m; }, 8000, 50)));
     if (lf[0] && lf[0].banEl) await H.shot(host, 'anticheat-bob-left');
-    ok(!!lf[0] && /^BOB LEFT · \d+ LANES? · \d LEFT$/.test(lf[0].ban) && lf.every(m => m && m.left === 1 && m.lefts === 1 && /BOB/.test(m.row) && /LEFT/.test(m.row)), `"BOB LEFT" — ALICE's banner "${lf[0] ? lf[0].ban : 'none'}" · his row says LEFT on ALICE + CHARLIE (${lf.map(m => (m ? `"${m.row}"` : 'none')).join(' / ')}; CHARLIE's own OUT card, if up, keeps his banners quiet — as for an out)`);
+    ok(!!lf[0] && new RegExp(`^${bobName} LEFT · \\d+ LANES? · \\d LEFT$`).test(lf[0].ban) && lf.every(m => m && m.left === 1 && m.lefts === 1 && m.row.includes(bobName) && /LEFT/.test(m.row)), `"${bobName} LEFT" — ALICE's banner "${lf[0] ? lf[0].ban : 'none'}" · his row says LEFT on ALICE + CHARLIE (${lf.map(m => (m ? `"${m.row}"` : 'none')).join(' / ')}; CHARLIE's own OUT card, if up, keeps his banners quiet — as for an out)`);
     ok(lf.every((m, i) => m && m.xs === xs0[i]), `… no gravestone X for a leaver (X marks ${xs0.join(' / ')} → ${lf.map(m => (m ? m.xs : '?')).join(' / ')})`);
     // ---- … ALICE + CHARLIE stop hopping: the wall has them — the podium as soon as both are out (BOB's tab — back in the city — closed: he left)
     await pages[1].close().catch(() => {}); await host.bringToFront();

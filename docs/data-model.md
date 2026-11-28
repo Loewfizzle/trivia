@@ -355,6 +355,9 @@ A run's calls name its own day (DFIX1): today's or yesterday's with a start ther
 bottom'), so (1 solo · 0 match), why, rec, st?/bt? (a RELEASE's claim) } — written by the report when THE HOLD keeps a run off; read + removed
 by /admin's RELEASE / REJECT (owner-only, audited). No client rule (the root denies). DURABLE (`api/_lib/backup-pure.js`). A RELEASE marks
 `pstats/{pid}/rl/{id}` (the last 40 kept — exactly once).
+JAYWALK's rows (THE ANTI-CHEAT PASS, Nov 28 — docs/jaywalk.md "THE ANTI-CHEAT"): `g: 'jaywalk'`, `bd: 'jaywalk-solo'` (the board a RELEASE writes),
+`f` = the lanes, `hw · hm · hmd` (the waits · how many on the commonest delay · that delay) in place of b / br; a daily try's key =
+`dly_jaywalk_<day>_<try>` (so 0). A row with no `bd` is FREEFALL's.
 
 ## gifts/ (SHELL 2.0 B2 — server only)
 ```

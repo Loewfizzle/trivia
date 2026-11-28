@@ -41,6 +41,7 @@ if (OUT) mkdirSync(OUT, { recursive: true });
 const DB = 'http://127.0.0.1:9000', NS = 'ns=demo-arcade-default-rtdb', AUTH = { Authorization: 'Bearer owner' };
 const dbGet = path => fetch(`${DB}/${path}.json?${NS}`, { headers: AUTH }).then(r => r.json());
 const dbPut = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', headers: AUTH, body: JSON.stringify(v) }).then(r => r.json());
+await dbPut('testJwAntiCheat', false);   // (THE JAYWALK ANTI-CHEAT PASS: this suite's bots are COURSE-READING SCRIPTS — THE HOLD + THE COPYCAT off on the emulators for it (the two-way flip; never production); the checks themselves: server.test.mjs + tests/jaywalk-anticheat.test.mjs)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fails = [];
 let n = 0;

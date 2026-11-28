@@ -84,6 +84,8 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
   stats and the list (the row back) re-releases as `skip: 'released'` — nothing new. REJECT refuses a row whose RELEASE is in flight.
 - The rows are written BEFORE the report seals `results/{key}` done: a failure fails the report and the resend writes them (once each).
 - **REJECT** = off the list; nothing else moves (its XP stays).
+- **JAYWALK's held runs share the list** since THE JAYWALK ANTI-CHEAT PASS (Nov 28 — docs/jaywalk.md "THE ANTI-CHEAT"): a row's `bd` names its
+  board (none = freefall-solo); /admin shows a JAYWALK row by its lanes + its waits.
 - Tests: `tests/freefall-golive.test.mjs` (the pure halves) · `server.test.mjs` (a script's run held → listed → RELEASE once: the board,
   the average, SPLASHDOWN; a second held run REJECTED: nothing moves) · `e2e-freefall-match.mjs` (THE DIVER's dive to 200 is held: XP
   paid, no win, no best, the row waits with ROCK BOTTOM).

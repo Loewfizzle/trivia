@@ -174,7 +174,11 @@ export function createView() {
   const mine = g => !!(g && g.participants && g.participants[uid]);
   const treePath = () => `rooms/${code}/jw/${matchId}`, nodePath = () => (D ? D.path : `${treePath()}/${uid}`);
   const runsNow = () => (st && st.game && st.liveKey === liveKeyFor(st.game) && st.live && st.live.runs) || null;
-  const nameOf = u => String(((st.players && st.players[u]) || {}).name || 'GHOST').toUpperCase();
+  // (THE ANTI-CHEAT PASS — "MIA LEFT": a player who LEFT is gone from players/ — the name + colour last seen are kept, so the banner + the list
+  //  name them, never "GHOST")
+  const seenP = new Map();
+  const playerOf = u => { const p = st.players && st.players[u]; if (p && p.name) seenP.set(u, p); return p || seenP.get(u) || {}; };
+  const nameOf = u => String(playerOf(u).name || 'GHOST').toUpperCase();
 
   function build(el) {
     lanesEl = h('div.jw-lanes'); setNum(lanesEl, 0); prepNums(lanesEl); markEl = h('div.jw-mark', '');
@@ -188,7 +192,7 @@ export function createView() {
     el.replaceChildren(root); document.body.classList.add('jw-on');   // (SMOOTH 3: the app's animated background stops behind a full-screen stage)
     arriveEl = createArrival(root, AREA_LOOKS);
     if (isMatch) {
-      mom = createMomentsView(root, { nameOf, colorOf: u => colorHex(((st.players && st.players[u]) || {}).color), sound: id => { if (sndOn) { try { SFX.play(id); } catch { /* silent */ } } } });
+      mom = createMomentsView(root, { nameOf, colorOf: u => colorHex(playerOf(u).color), sound: id => { if (sndOn) { try { SFX.play(id); } catch { /* silent */ } } } });
       try { const ro = new ResizeObserver(es => { const r = es[0] && es[0].contentRect; if (r && r.width) { stageW = r.width; stageH = r.height; } }); ro.observe(root); offSize = () => ro.disconnect(); } catch { /* the defaults */ }
     }
     const me = (st.players && st.players[uid]) || {};
@@ -644,7 +648,7 @@ export function createView() {
       const lanes = me ? run.best : Math.max(G ? G.run.best : 0, e ? Number(e.l) || 0 : 0);
       // (THE ANTI-CHEAT PASS — a player who LEFT (their `e` says w 'left'): the row says LEFT — a hollow ring for the dot, never the OUT cross)
       const left = !me && !!e && e.w === 'left';
-      return { u, me, lanes, left, out: !left && (me ? isOver(run) : !!e || (!!G && isOver(G.run))), name: nameOf(u), c: colorHex(((st.players && st.players[u]) || {}).color) };
+      return { u, me, lanes, left, out: !left && (me ? isOver(run) : !!e || (!!G && isOver(G.run))), name: nameOf(u), c: colorHex(playerOf(u).color) };
     }).sort((a, b) => b.lanes - a.lanes || (a.u < b.u ? -1 : 1));
     const key = rows.map(r => `${r.u}:${r.lanes}:${r.out ? 1 : r.left ? 2 : 0}:${r.u === followUid && watching ? 1 : 0}`).join('|');
     if (key === orderKey) return;

@@ -192,3 +192,14 @@ test('THE DOCKS HITCH (the owner\'s meter: one ~110–150 ms frame at lane 50): 
   assert.match(c, /\.jw-arrive\.is-warm-anim \.jw-arrive-board \{ opacity: 0\.004; \}/);
   assert.match(read('tests/integration/jaywalk-lab.mjs'), /--docks/);
 });
+
+test('"MIA LEFT" names the leaver: a player who LEFT is gone from players/ — the view keeps the name + colour last seen (never "GHOST")', () => {
+  const v = read('js/games/jaywalk/view.js');
+  assert.match(v, /const playerOf = u => \{ const p = st\.players && st\.players\[u\]; if \(p && p\.name\) seenP\.set\(u, p\); return p \|\| seenP\.get\(u\) \|\| \{\}; \};/);
+  assert.match(v, /const nameOf = u => String\(playerOf\(u\)\.name \|\| 'GHOST'\)\.toUpperCase\(\);/);
+  assert.match(v, /colorOf: u => colorHex\(playerOf\(u\)\.color\)/);
+});
+
+test('LAST ONE STANDING takes HEAD TO HEAD\'s place (seen in the "BOB LEFT" shot: a leave 2 s after an out put both big cards on screen at once)', () => {
+  assert.match(read('js/games/jaywalk/moments-view.js'), /function showLast\(lead, now\) \{\n    if \(last\) last\.remove\(\);\n    if \(h2h\) \{ h2h\.remove\(\); h2h = null; \}/);
+});

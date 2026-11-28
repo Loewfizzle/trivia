@@ -42,6 +42,8 @@ import map); the RULES are a pure engine that never knows about it.
 | SMOOTH — THE FRAME METER · THE STUTTER RULE · CHEAPER SUN SHADOWS · SMALLER LOADING STEPS | Nov 23 2026 | `docs/games/passes/jaywalk-smooth.md` | no look or rules change; the phone meter `&hud=1`, `&smooth=0` for the A/B |
 | SMOOTH 3 + WINTER READY — THE BLEND LAYER · THE WARM-UP · THE DEC 1 CHECK | Nov 23 2026 | `docs/games/passes/jaywalk-smooth3.md` | no look or rules change; the lab's `&blend=old` for the phone's A/B |
 | SMOOTH 4 — WARM START + THE MATCH-START TIMEOUT | Nov 23 2026 | `docs/games/passes/jaywalk-smooth4.md` | no look or rules change: every load + warm-up on the still screen (THE STILL SCREEN — `variety.js#STILL`), the first tap never held; `--smooth=warm` measures a cold page's first 40 s |
+| FIXES + MATCH | Nov 28 2026 | `docs/games/passes/jaywalk-fixes-match.md` | THE THREE REDS (date-bound fixtures), the lab's `&nohud=1`, FREEFALL FIX B's match fixes ported — "THE MATCH FIXES" below |
+| THE ANTI-CHEAT PASS | Nov 28 2026 | `docs/games/passes/jaywalk-anticheat.md` | THE HOLD + THE COPYCAT (FREEFALL FIX C's, from JAYWALK's own sims) · S4 a match's END-BURST · S5 nothing to cap · "MIA LEFT" · THE DOCKS HITCH — "THE ANTI-CHEAT" below |
 
 Art style: **SMOOTH STYLIZED 3D** (the owner, Nov 16 — rounded, glossy, toy-like; the target `Downloads\grok\jaywalk\concept\jaywalk-night-smooth.png`;
 this page's layout wins over the render's). The engine never cares. JAYWALK's flying hazards (THE BLACKBIRD, THE UFO, THE MOTHERSHIP) are REAL since H6A — "THE BIG MOMENTS", below.
@@ -2342,6 +2344,52 @@ the poster's hero camera (`POSTER.hero` — the owner judges the frame).
   stays (plain text, no glow, once a second, never during a 10 S TEST). The scene's own flyers (inside the play area) stay — the look.
   The live game is unchanged. FREEFALL's finding (HTML text with heavy glows over WebGL re-composited on every change: 31 → 4 hitches)
   is the reason; `jaywalk-lab.mjs --smooth=nohud` proves the switch.
+
+## THE ANTI-CHEAT (Nov 28 — THE ANTI-CHEAT PASS: FREEFALL FIX C's S2–S5 for JAYWALK — docs/games/passes/jaywalk-anticheat.md)
+Server-side only: the course rules (v1 + v2), the hits, the replay and the look are untouched; nothing new is ever written by a phone.
+- **THE HOLD** (`js/games/jaywalk/hold.js` — PURE, the server's only): the server REPLAYS a judged log and, for every hop that had to WAIT (a
+  hop at the first tick the kid could move would have died), finds THE GAP's opening — the first tick of the safe window it hopped in (that
+  hop lives through its 8 ticks + `HOLD.look` 6 idle ticks after) — and how many ticks after it the hop went. A human reacts, anticipates,
+  hesitates: the delays spread. A course-reading script goes on ONE delay (0 — the first safe tick — or a fixed offset). **THE LINE:** 20+
+  waits (`HOLD.from`) and 65 % of them on one delay (`HOLD.share`) = too perfect for a human. Read only from 40 lanes (`HOLD_MIN_LANES`).
+  - **The sims** (`scripts/jaywalk-hold-sim.mjs` + `scripts/jaywalk-humans.mjs` — five human-like skills: casual · good · great · elite ·
+    "robotic", a reaction delay + jitter, anticipation, hesitation, a flinch; five scripts: the first safe tick at look 10 / 22 / 40, + 3 / + 6
+    ticks; v2 + v1 courses, solo · match · daily): **1,500 human-like runs — 0 held** (965 long enough to judge; the highest share 46 %) ·
+    **every script run with 20+ waits held — 597 / 597** (the lowest 85 %); a script run with fewer than 20 waits went 139 lanes at most.
+  - **Wired:** `api/_lib/jaywalk.js#holdFields` puts `hw · hm · hmd` (+ `hh: 1` = held) on the server's row — solo (`jaywalkSolo`), match
+    (`jaywalkMatch`), the daily (`jaywalk-tries.js#scoreTry`). `core/match-report.js#jaywalkExtra`: a held row = XP + the streak paid (a played
+    row), NO best, splits, AVERAGE, cards, wins-board win or `sv`; `rejected` names it `'held'` → `ffheld/` (THE HELD LIST — FREEFALL's, now
+    both games: a row's `g` + `bd` (its board) — `match-report.js#heldNode`) → /admin "Held runs" (a JAYWALK row: its lanes + its waits) →
+    RELEASE writes `jaywalk-solo` (YOUR BEST + this week's, THE AVERAGE + a counted play for a solo run, the cards) exactly once.
+  - **The daily:** a held try (`hh`) is the day's kept try only when EVERY closed try is held (`bestTry` — an honest try always wins the day);
+    a held day finishes as a NON-COUNTING result (`api/daily.js#finishRun`: the XP + the streak paid; out of the histogram, the top, the
+    points, DAILY BEST — `held: true` in the answer); its try credits nothing (`creditTry`) and lands on the HELD LIST (key `dly_jaywalk_<day>_<try>`,
+    RELEASE = YOUR BEST + the cards; the day's list is not rewritten).
+- **THE COPYCAT** (`js/games/jaywalk/copycat.js` — PURE, the server's only; matches): every on-time node's HOPS from the server's replay
+  ([tick, lane, x, way] — a buffered tap starts at its landing). ALIKE = the same lane + way, the tick within 2, x within 200. A copy = 30 in a
+  row alike, or 80 % of the shorter run's 80+ hops → the node LATER on the median shared hop (`laterOf` — FREEFALL's per-landing rule) is
+  refused `'copy'`; it still PLAYED (the count + the winner's pay never shrink). **The sims:** 1,350 honest pairs on one course (near-twins
+  too) — at most 13 alike in a row, 69 % shared, 0 flagged · every copy that lived 30+ hops flagged (exact, or each hop ±1–2 ticks where it
+  still lives; the ones that weren't died within 13–29 hops — never a threat).
+- **S4 A MATCH's END-BURST** (`replay.js#END_BURST_MS` 20 s — `clockProblem`'s `endBurst`, a match only): a run that ENDS inside a dropped-
+  signal burst takes it only after ≤ 20 s of silence; else it is CUT at the first hop PLAYED during the silence (past its start + 8 s — the
+  tail a locked phone sends when it wakes is kept). A solo run + the daily keep the old rule.
+- **S5 A HOLD's LONGEST:** JAYWALK has NO holds (a run never pauses; the log's grammar is u · l · r · d; the daily has no pause move) —
+  nothing to cap; `tests/jaywalk-anticheat.test.mjs` proves it.
+- The old logic cases play the greedy bot — a SCRIPT: they switch the two checks off (`api/_lib/jaywalk.js#setAntiCheat(false)`, tests only —
+  `versions.js#setCvSwitch`'s pattern); `tests/jaywalk-anticheat.test.mjs` proves the checks themselves.
+
+## "MIA LEFT" (Nov 28 — the owner: a rival who LEAVES gets a banner, not silence)
+A deliberate LEAVE (`e` with `w: 'left'` — view.js#leaveEnd) = `moments.js`'s `left` event: the OUT banner in its LEFT form ("MIA LEFT · 87 LANES
+· 3 LEFT"; close together "MIA + LIAM LEFT"; a mix = OUT), the same style + sound + the player's colour, NO gravestone X; the list row says LEFT
+(a hollow ring in their colour — never the OUT cross); HEAD TO HEAD + LAST ONE STANDING react exactly as for an out. e2e-jaywalk-match 8e.
+
+## THE DOCKS HITCH (Nov 28 — the owner's meter: one ~110–150 ms frame as a later run reached lane 50)
+Not GL (no link, no texture near it — the per-frame instance buffers only): PAGE work at the gate. Fixed: the next sky picture STAGED on the
+band's hidden layer once decoded (`night.js#skyStage` — 0.001 opacity, never 0) · the first gate's sign drawn at the start line · the arrival
+banner's REAL entrance warmed (`.is-warm-anim`, unseen; again once the fonts land) and a gate no longer forces a layout. The rig:
+`jaywalk-lab.mjs --docks[=reps:rate]` [--webkit] — the worst frame between lanes 40 and 60, fresh browsers: Chromium 4× CPU 33–50 ms at lanes
+49–50 → 17 ms; WebKit here is software GL (its own 53–62 ms median dominates: before = after).
 
 ## THE RULES FROM CLAUDE.md (moved Nov 18)
 DAILY A made room in CLAUDE.md (its 40 KB cap) for DAILY BEST's line: these two lines moved here VERBATIM; CLAUDE.md keeps a short pointer each.

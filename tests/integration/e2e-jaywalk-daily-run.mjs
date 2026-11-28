@@ -21,6 +21,7 @@ import { dailyTestMode, DAILY_MODE_FIX } from './kit/daily-mode.mjs';
 import { ref, val } from '../../api/_lib/fb.js';
 import { streakDay } from '../../js/core/streak.js';
 import { jwLanes } from '../../js/core/daily-best.js';
+await ref('testJwAntiCheat').set(false);   // (THE JAYWALK ANTI-CHEAT PASS: this suite's bots are COURSE-READING SCRIPTS — THE HOLD + THE COPYCAT off on the emulators for it (the two-way flip; never production); the checks themselves: server.test.mjs + tests/jaywalk-anticheat.test.mjs)
 
 const H = await createHarness({ name: 'jaywalk-daily-run', slot: 'jr', sizes: [[375, 667], [390, 844], [430, 932]] });
 const { ok, log, sleep, browser, BASE } = H;

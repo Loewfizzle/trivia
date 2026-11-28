@@ -4,7 +4,8 @@
 // START, THE ROOM WINS, `today` once the try can't be in play, THE DAY'S CLOSE) — every close REPLAYS the proof node (verifyRun) and then the
 // day's score is the BEST closed try (api/daily.js#finishRun: the FIRST closed try counts the day — the streak, the XP once, THE SWEEP; a
 // better later try RAISES the score, the lists, the points, PENTHOUSE's input + DAILY BEST).
-import { ref, val } from './fb.js';
+import { ref, val, emulated } from './fb.js';
+import { setAntiCheat } from './jaywalk.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { TRIES, PROOF_DAYS, openTry, openOf, liveTry, scoreTry, closeTry, triesOf, triesView, leftOf, usedOf, dayScore, bestTry, shareOf, heldDay } from './jaywalk-tries.js';
 import { jwLanes, bestView } from '../../js/core/daily-best.js';
@@ -30,6 +31,7 @@ export const proofPath = (day, uid, i) => `dly/jaywalk/${day}/w/${uid}/${i}`;
  * → the closed try { i, l, k, s, w, … } | null (nothing open / still live / already closed by another call)
  */
 export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false }) {
+  if (emulated()) setAntiCheat((await val('testJwAntiCheat')) !== false);   // (THE ANTI-CHEAT PASS: the emulators' flip — api/report.js says why)
   const base = `dly/jaywalk/${day}`;
   const rec = await val(`${base}/p/${pid}`);
   const t = openOf(rec);

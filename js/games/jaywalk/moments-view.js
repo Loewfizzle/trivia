@@ -37,6 +37,7 @@ export function createMomentsView(root, o) {
   }
   function showLast(lead, now) {
     if (last) last.remove();
+    if (h2h) { h2h.remove(); h2h = null; }   // (THE ANTI-CHEAT PASS: LAST ONE STANDING takes HEAD TO HEAD's place — two big cards never overlap when the outs come close)
     last = h('div.jw-last', h('b', 'LAST ONE STANDING'), h('span', lastWords(lead)));
     layer.append(last); lastAt = now; count.last++;
     o.sound('last-standing');

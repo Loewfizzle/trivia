@@ -24,7 +24,7 @@ import { route, send, readBody, requireUser, clientIp, ApiError } from './_lib/h
 import { callBudget } from './_lib/budget.js';   // (THE FIX PASS — S3 b)
 import { noteSeen } from './_lib/seen.js';
 import { ref, val, emulated, adminPids } from './_lib/fb.js';
-import { jaywalkSolo, jaywalkMatch } from './_lib/jaywalk.js';
+import { jaywalkSolo, jaywalkMatch, setAntiCheat as setJwAntiCheat } from './_lib/jaywalk.js';
 import { highriseSolo, highriseMatch, HIGHRISE_COUNTS } from './_lib/highrise.js';
 import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
 import { goUids, firstGo, onTime, liveRetryMs, VERIFIED_SOLO } from '../js/core/proof.js';
@@ -229,6 +229,9 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   let ex, src = 'room';
   // JAYWALK H3: a SOLO run (one name on the record, the reporter's) is counted from the SERVER's replay of their proof node — on both paths
   const PG = PROOF_GAMES[night.g] || null;   // (HIGH RISE S4A: + HIGH RISE — the same two paths, its own node + judge)
+  // (THE JAYWALK ANTI-CHEAT PASS: the emulators' two-way flip `testJwAntiCheat` — false = THE HOLD + THE COPYCAT off for a suite whose bots are
+  //  course-reading scripts; never honoured in production — fb.js#emulated)
+  if (night.g === 'jaywalk' && emulated()) setJwAntiCheat((await val('testJwAntiCheat')) !== false);
   // THE PROOF PASS — THE FRESH-EYES REVIEW (finding 2 — THE DROPPED LEADER): the HOST names the players (game.participants · night.p), and
   // at his `final` step he left the leader out — the leader's complete, on-time node sat in the tree and was never read; the host won. The
   // TREE says who played: every uid with an ON-TIME GO (the rules took that GO only from a seated, un-kicked player the game named AT GO —

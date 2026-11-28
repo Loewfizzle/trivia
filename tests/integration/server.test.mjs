@@ -51,6 +51,7 @@ const NODES = ['pkc', 'pkx', 'pkch', 'profiles', 'uids', 'pstats', 'ppriv', 'pke
 before(async () => {
   await ref('/').update(Object.fromEntries(NODES.map(n => [n, null])));
   await ref('testReportAll').set(true);
+  await ref('testJwAntiCheat').set(false);   // (THE JAYWALK ANTI-CHEAT PASS: the JAYWALK cases play the greedy bot — a SCRIPT; its own case below turns THE HOLD + THE COPYCAT on)
   await ref('testHostTrustOff').set(null);   // (THE BEFORE-LAUNCH PASS: e2e-profiles switches HOST TRUST off for its scripted podiums — never here)   // (HE10: the frozen games' report checks keep running — an emulator-only switch, api/report.js#reportableGame)
 });
 after(async () => { await deleteApp(fb().app); });
@@ -3875,4 +3876,69 @@ test('CITY PART 1 — OVERCLOCK = ONE BOARD: a room QUICK match writes both play
     await adminAction('u-oq6', { action: 'boardsBackfill', confirm: true });
     assert.equal((await val(`pstats/${P['u-oq6']}/b/overclock-quick`)).a, 1234, 'a second run: the same');
   } finally { process.env.ADMIN_PIDS = ''; await ref('audit').remove(); }
+});
+
+test('JAYWALK — THE ANTI-CHEAT PASS: a course-reading SCRIPT\'s SOLO run is HELD (XP paid; no best, no AVERAGE, no cards) → ffheld/ (g jaywalk, bd jaywalk-solo) → /admin RELEASE writes jaywalk-solo once; an honest-like run counts as ever', async (t) => {
+  const { seedOf } = await import('../../js/games/jaywalk/logic.js');
+  const { createCourse } = await import('../../js/games/jaywalk/course.js');
+  const { createRun, step, isOver } = await import('../../js/games/jaywalk/engine.js');
+  const { packLog } = await import('../../js/games/jaywalk/replay.js');
+  const { holdStats } = await import('../../js/games/jaywalk/hold.js');
+  const { scriptBot, humanBot, playLog } = await import('../../scripts/jaywalk-humans.mjs');
+  t.after(async () => { await ref('testJwAntiCheat').set(false); });
+  await ref('testJwAntiCheat').set(null);   // (the code's own ON)
+  await ref('testReportAll').set(null);
+  await ref('progress/resetAt').set(null);
+  onV2Day(); tick(600_000);
+  const code = nextCode();
+  let mN = 0;
+  const one = async (uid, name, pid, bot, want, cap = 200) => {
+    const matchId = `ac${(mN++).toString(36)}${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12);
+    let go = clock - 240_000, seed, course, r, log;
+    for (let k = 0; ; k++) {
+      seed = seedOf(code, matchId, go); course = createCourse(seed, { cv: 2 }); r = createRun({ seed, mode: 'solo' });
+      log = playLog(r, course, bot(seed), 60 * 60 * 3, cap);
+      if (want(holdStats({ seed, mode: 'solo', log, cv: 2 }), r) || k > 60) break;
+      go += 7;
+    }
+    while (!isOver(r)) step(r, course, '');
+    const c = {};
+    let from = 0, i = 0;
+    while (from < log.length) { const edge = (Math.floor(log[from].t / 60) + 1) * 60; let to = from; while (to < log.length && log[to].t < edge) to++; c[i++] = { s: packLog(log.slice(0, to), from), at: go + Math.ceil(edge * 1000 / 60) + 150 }; from = to; }
+    await ref(`rooms/${code}`).update({
+      meta: { hostId: uid, status: 'playing', createdAt: clock - 600_000, activeAt: clock, locked: true, settings: { solo: { on: true, g: 'jaywalk' } } },
+      players: { [uid]: { name, color: 'cyan', avatar: 'bolt', joinedAt: 1, pid } },
+      game: { id: 'jaywalk', matchId, phase: 'final', mode: 'solo', seed: 'host', settings: { lives: 1 }, participants: { [uid]: true }, playAt: go - 50, phaseStartAt: clock, results: { [uid]: { l: r.best, t: r.bestT, w: r.cause, lv: 0 } } },
+      [`night/${matchId}`]: { g: 'jaywalk', at: clock, p: { [uid]: 0 }, n: { [uid]: name } },
+      [`jw/${matchId}/${uid}`]: { go, cv: 2, c, e: { l: r.best, t: r.bestT, w: r.cause } },
+    });
+    return { matchId, lanes: r.best, rep: await report(uid, { code, matchId }) };
+  };
+  const a = await ensure('u-jwac', 'JWSCRIPT');
+  // an honest-like run first (its best stands), then the script's long run
+  const H = await one('u-jwac', 'JWSCRIPT', a.pid, seed => humanBot('elite', { seed }), (s, r) => r.best >= 25, 60);
+  assert.equal(H.rep.status, 'counted'); const s0 = await stats('u-jwac');
+  assert.equal(s0.b['jaywalk-solo'].a, H.lanes, `an honest-like run counts (${H.lanes} lanes)`);
+  tick(60_000);
+  const S = await one('u-jwac', 'JWSCRIPT', a.pid, seed => scriptBot({ look: 22, seed }), (s, r) => s.w >= 30 && r.best > H.lanes);
+  assert.ok(S.lanes > H.lanes, `the script went further (${S.lanes})`);
+  const s1 = await stats('u-jwac');
+  assert.equal(S.rep.status, 'counted'); assert.ok(S.rep.outcome.xp.gain > 0, 'HELD: the XP is paid');
+  assert.ok((S.rep.rejected || []).includes('jaywalk-solo'), '… the board named in `rejected`');
+  assert.equal(s1.b['jaywalk-solo'].a, H.lanes, '… NO new best'); assert.equal(JSON.stringify(s1.av), JSON.stringify(s0.av), '… NO average');
+  const hid = `${code}_${S.matchId}_${a.pid}`, hn = await val(`ffheld/${hid}`);
+  assert.ok(hn && hn.g === 'jaywalk' && hn.bd === 'jaywalk-solo' && hn.f === S.lanes && hn.so === 1 && hn.hw >= 20 && /AFTER THE GAP OPENED/.test(hn.why), `the HELD row: ${JSON.stringify(hn)}`);
+  await ensure('u-jwboss', 'BOSS'); const bossPid = await val('uids/u-jwboss');
+  const keep = process.env.ADMIN_PIDS;
+  process.env.ADMIN_PIDS = `${bossPid}`;
+  try {
+    const L = (await adminAction('u-jwboss', { action: 'heldList' })).held;
+    assert.ok(L.some(x => x.id === hid && x.g === 'jaywalk'), '/admin: the JAYWALK row on the list');
+    const rr = await adminAction('u-jwboss', { action: 'heldRelease', id: hid });
+    const s2 = await stats('u-jwac');
+    assert.ok(!rr.held.some(x => x.id === hid), 'RELEASE: off the list');
+    assert.equal(s2.b['jaywalk-solo'].a, S.lanes, '… YOUR BEST = the run (jaywalk-solo)');
+    assert.equal(s2.xp, s1.xp, '… never XP again');
+    await rejects(adminAction('u-jwboss', { action: 'heldRelease', id: hid }), 409, 'gone');
+  } finally { process.env.ADMIN_PIDS = keep || ''; await ref('audit').remove(); }
 });
