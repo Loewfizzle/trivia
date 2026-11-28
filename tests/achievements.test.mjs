@@ -86,7 +86,7 @@ test('DAILIES (dormant until the first daily) — the contract\'s step: daily br
   assert.ok(got.includes('daily-bread') && got.includes('early-bird'));
   // (DM1 — THE SWEEP: every daily on TODAY's list — however many; was THE TRIPLE's fixed 3)
   let t = null; for (const g of ['a', 'b', 'c']) { const r = dailyStep(t, { game: g, day: 'd20261110', now: T0, today: ['a', 'b', 'c'] }); t = r.next; assert.equal(r.ach.includes('the-triple'), g === 'c'); }
-  assert.equal(ACH['the-triple'].name, 'THE SWEEP'); assert.equal(ACH['the-triple'].item, 'emb-stars');
+  assert.equal(ACH['the-triple'].name, 'THE GAUNTLET'); assert.equal(ACH['the-triple'].item, 'emb-stars');
   // (DFIX2 — PENTHOUSE is decided at THE DAY'S CLOSE, never at finish time: progress.js#penthouseStep grants it to the day's final winners)
   assert.ok(!dailyStep(null, { game: 'a', day: 'd20261110', now: T0, top: 1, n: 60 }).ach.includes('penthouse-suite'));
   assert.ok(penthouseStep(null, { game: 'a', day: 'd20261110', now: T0 }).ach.includes('penthouse-suite'));

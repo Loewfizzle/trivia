@@ -348,7 +348,7 @@ export function dailyStep(s0, { game, day, now, top = 100, rank = null, n = 0, h
     // (DM2's PENTHOUSE used to be decided HERE, at finish time, against the finishers so far — DFIX2 (finding 2 → Ben's decision 2): it is
     //  decided at THE DAY'S CLOSE against the day's FINAL counting finishers: penthouseStep below, run by api/_lib/daily-close.js)
     void top; void rank; void n;
-    // THE SWEEP (THE GAUNTLET — the player-visible name is DAILY B's): the day's last daily on the list — once a day (D.sw) — + DM2's SWEEP
+    // THE SWEEP (the player reads THE GAUNTLET — FREEFALL DAILY B; the code's names + ids stay): the day's last daily on the list — once a day (D.sw) — + DM2's SWEEP
     // BONUS (+10 XP) + PERFECT WEEK's week (FREEFALL DAILY A — the owner, Nov 26: 5 swept days in ONE Mon–Sun week, the 4 am day line —
     // replacing DM2's 7-in-a-row chain: dl.wk / dl.wb, sweepWeek below; a run that crossed 4 am lands on its own day's week, in any order)
     if (!D.sw && sweptDay(D.g, today)) {
@@ -356,7 +356,7 @@ export function dailyStep(s0, { game, day, now, top = 100, rank = null, n = 0, h
       weekN = sweepWeek(dl, day);
       delete dl.pw;                                              // (DM1's week counter — replaced long ago)
       xp.total += SWEEP_XP;
-      xp.parts = [...xp.parts, { k: 'sweep', label: 'THE SWEEP', v: SWEEP_XP }];
+      xp.parts = [...xp.parts, { k: 'sweep', label: 'THE GAUNTLET', v: SWEEP_XP }];
     }
     const gf = Object.entries(flags || {}).filter(([, v]) => v).map(([k]) => `${game}-${k}`);   // (a DASH — never a dot in a database key)
     if (gf.length) next.pa = { ...(s.pa || {}), gf: { ...((s.pa && s.pa.gf) || {}), ...Object.fromEntries(gf.map(k => [k, 1])) } };

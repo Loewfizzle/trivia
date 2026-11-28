@@ -8,8 +8,9 @@
 // AT ONCE) → back: ≤ 1.5 s for the last chunk to land, then START = the hold — the server says where the try goes on (its own log: the stage
 // adopts it when it differs) → the 3 · 2 · 1 to the new leg's GO → play on from that very tick. No hold left: a hide ENDS the try (`e`, FINISH
 // with keepalive). A hold the server could not count (its chunk late) = the try ENDED there: the end card says so. THE ROOM WINS = a FREE hold.
-// THE END CARD (minimal — JAYWALK's daily card classes; DAILY B restyles it): the SERVER's floors, TRY n OF 3, TRIES LEFT, the day's best so
-// far, the place once ranked (the 3rd try / ADMITTED), TRY AGAIN while tries remain, BACK TO THE DAILIES.
+// THE SCREENS (FREEFALL DAILY B — the dailies' look, css/daily.css `.dy-ff*`): THE LOGO + "TRY n OF 3 · n PAUSES LEFT" on the welcome, the 3 · 2 · 1
+// and PAUSED; THE END CARD: the logo, the SERVER's floors, TODAY'S BEST, the place once ranked (the 3rd try / ADMITTED), TRY AGAIN while tries
+// remain, SHARE (daily-share.js#prepDaily), BACK TO THE DAILIES. During a fall nothing in HTML changes (THE GL HUD): the words go BEFORE the GO.
 import { h } from '../../ui/dom.js';
 import { tubeButton } from '../../ui/components.js';
 import { lazyImport } from '../../ui/lazy-import.js';
@@ -24,6 +25,7 @@ import { createProofWriter } from '../kit/proof-writer.js';
 import { CLOCK, finalCount } from './proof.js';
 import { TICK_HZ } from './tuning.js';
 import { endWords } from './logic.js';
+import { endLogo } from './endscreen.js';
 import { logOf as runLog } from './engine.js';
 import { packLog } from './replay.js';
 import { TRIES, HOLDS, packLeg, ffFloors } from './legs.js';
@@ -37,7 +39,11 @@ export const LAND_WAIT_MS = 1500;
 const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
 const COUNT_TXT = ['', '1', '2', '3'];
 const floorsOf = f => `${f} ${f === 1 ? 'FLOOR' : 'FLOORS'}`;
-const holdsLine = n => (n <= 0 ? 'NO PAUSE LEFT — HIDING THE APP ENDS THE TRY' : `${n} ${n === 1 ? 'PAUSE' : 'PAUSES'} LEFT THIS TRY`);
+const holdsLine = n => (n <= 0 ? 'NO PAUSE LEFT' : `${n} ${n === 1 ? 'PAUSE' : 'PAUSES'} LEFT`);
+/** the words under the line on a try with no pause left */
+const LAST_HOLD = 'HIDING THE APP ENDS THE TRY';
+/** the welcome's words go this long before the GO (never on a frame of the fall — THE GL HUD's rule) */
+const LINE_OFF_MS = 320;
 /** how a try ended that the SERVER ended (START on a held try) — the end card's line */
 const ENDED = { hold: 'NOT PAUSED — THE TRY ENDED WHEN YOU LEFT', cut: 'THE TRY ENDED WHERE THE SIGNAL DROPPED', over: 'THE TRY HAD ENDED', bad: 'THIS TRY COULDN’T BE CHECKED', fin: '' };
 
@@ -53,10 +59,10 @@ export function createApiJudge() {
 }
 
 export function createView() {
-  let host = null, ctx = null, S = null, gone = false, wanted = false, offToday = null, card = null, lineEl = null;
+  let host = null, ctx = null, S = null, gone = false, wanted = false, offToday = null, card = null, lineEl = null, pauseEl = null;
   let leg = null;        // the leg in play: { path, T (its play tick 0), base (the run's events before it), go, holds, left, tri, day }
   let state = 'idle';    // 'idle' (the opening) · 'starting' · 'count' (the 3 · 2 · 1) · 'live' · 'held' · 'ending' · 'done'
-  let W = null, lastChunk = Promise.resolve(), resuming = false, roomHeld = false, countN = -1, finAfter = null;
+  let W = null, lastChunk = Promise.resolve(), resuming = false, roomHeld = false, countN = -1, finAfter = null, daySoFar = null;
   const perfOf = srv => performance.now() - (serverNow() - srv);
   const playing = () => state === 'live' || state === 'count' || state === 'held' || state === 'starting';
 
@@ -76,11 +82,23 @@ export function createView() {
       },
     });
   }
-  /** ONE line over the stage's foot (a dark halo): the try + its pauses — off while the ball falls (THE GL HUD keeps the fall's HTML still) */
-  function line(text) {
-    if (!lineEl) { lineEl = h('div.dy-ff-line', { style: { position: 'absolute', left: '16px', right: '16px', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 168px)', textAlign: 'center', pointerEvents: 'none', zIndex: '6', font: '700 15px/1.3 var(--font-ui)', letterSpacing: '0.12em', color: '#fff', textShadow: '0 0 4px #000, 0 0 12px #000, 0 1px 2px #000' } }); host.append(lineEl); }
-    if (lineEl.textContent !== (text || '')) lineEl.textContent = text || '';
+  /** THE WORDS over the stage's foot (a dark band): the try + its pauses, a small second line — gone before the ball falls (THE GL HUD keeps the
+   *  fall's HTML still); PAUSED's head (the logo + the same try) stands over the stage's own dark cover (css: only while it is held) */
+  function line(text, small = '') {
+    if (!lineEl) { lineEl = h('div.dy-ff-line', h('b'), h('small')); host.append(lineEl); }
+    const [b, s] = lineEl.children;
+    if (b.textContent !== (text || '')) b.textContent = text || '';
+    if (s.textContent !== (small || '')) s.textContent = small || '';
+    if (lineEl.hidden !== !text) lineEl.hidden = !text;
   }
+  function pauseHead(text) {
+    if (!pauseEl) { pauseEl = h('div.dy-ff-pause', endLogo('daily'), h('b')); host.append(pauseEl); }
+    const b = pauseEl.lastChild;
+    if (b.textContent !== text) b.textContent = text;
+  }
+  const tryLine = n => `TRY ${Math.min(TRIES, n)} OF ${TRIES}`;
+  /** TODAY'S BEST so far (the server's — the last card's answer, else `today`'s) as the welcome's second line | '' */
+  const bestNow = () => { const t = todayNow(), s = daySoFar != null ? daySoFar : t && t.mine ? t.mine[GAME_ID] : null; return s != null ? `TODAY'S BEST · ${floorsOf(ffFloors(s))}` : ''; };
 
   // ---- START (the stage's GO — and the way back from a hold): a fresh try, a RESUME (a hold), or the try already over (its end card)
   /** → the stage's G: { seed, t0 } (a fresh try) · { seed, events, at } (a held try — the stage adopts it, counts 3 · 2 · 1 to `at`) · never (the end card) */
@@ -96,8 +114,9 @@ export function createView() {
     if (W) W.close();
     W = newWriter();
     state = 'count'; countN = -2;
-    // (refine 2: a resume's dark cover says its own PAUSES LEFT — the line only names the try there)
-    line(`TRY ${run.try + 1} OF ${TRIES} · ${holdsLine(leg.holds)}`);
+    // (a resume counts on the stage's dark cover: its head says the try, the cover its own PAUSES LEFT — the foot's words stay off it)
+    pauseHead(tryLine(run.try + 1));
+    if (resume) line(''); else line(`${tryLine(run.try + 1)} · ${holdsLine(leg.holds)}`, leg.holds <= 0 ? LAST_HOLD : bestNow());
     if (document.visibilityState === 'hidden') setTimeout(away, 0);
     return resume ? { seed: run.seed, events: leg.ev, at: perfOf(run.go) } : { seed: run.seed, t0: perfOf(run.go), note: '' };
   }
@@ -108,7 +127,6 @@ export function createView() {
     const lastH = G.events.length ? G.events[G.events.length - 1] : null;
     const same = S.state().held && !(lastH && lastH.r === 1) && packLog(runLog(S.run())) === packLog(G.events);
     if (!same) S.adoptHeld(G.seed, G.events);   // (#10: a room hold the server counted — the engine's own count follows)
-    else if (leg) line(`TRY ${leg.tri + 1} OF ${TRIES}`);   // (the PAUSED cover says its own PAUSES LEFT)
     S.resumeAt(G.at);
   }
 
@@ -146,7 +164,8 @@ export function createView() {
     if (!S || !leg) return;
     // (leg 0's 3 · 2 · 1 + GO on THE GL HUD's count — a resume counts on the stage's own dark cover; a number, never a string a frame)
     const left = leg.go - serverNow();
-    if (state === 'count' && left <= 0) { state = 'live'; line(''); }
+    if (state === 'count' && left <= LINE_OFF_MS && lineEl && !lineEl.hidden) line('');   // (before the GO: nothing in HTML changes in the fall)
+    if (state === 'count' && left <= 0) state = 'live';
     if (leg.n === 0 && (state === 'count' || countN > -1)) {
       const n = left > 0 ? Math.min(3, Math.ceil(left / 1000)) : left > -500 ? 0 : -1;
       if (n !== countN) { countN = n; S.count(n > 0 ? COUNT_TXT[n] : n === 0 ? 'GO' : ''); }
@@ -170,8 +189,8 @@ export function createView() {
   function cardShell(noteText) {
     if (card && card.el.isConnected) { card.note.textContent = noteText; return card; }
     const big = h('div.dy-jw-big.dy-ff-big', '…'), note = h('div.dy-jw-note.dy-jw-end-rec', noteText), foot = h('div.dy-jw-foot');
-    const kick = h('div.dy-jw-kick', leg ? `FREEFALL · TRY ${leg.tri + 1} OF ${TRIES}` : 'FREEFALL'), cause = h('div.dy-jw-cause', { hidden: true });
-    const el = h('div.dy-jw-end.dy-ff-end', h('div.dy-jw-in', kick, cause, big, note, foot));
+    const kick = h('div.dy-jw-kick', leg ? tryLine(leg.tri + 1) : ''), cause = h('div.dy-jw-cause', { hidden: true });
+    const el = h('div.dy-jw-end.dy-ff-end', h('div.dy-jw-in', endLogo('daily'), kick, cause, big, note, foot));
     host.append(el);
     return (card = { el, big, note, foot, kick, cause });
   }
@@ -185,31 +204,43 @@ export function createView() {
     const mine = (r && r.try) || [...tries].reverse().find(x => !x.open) || null;
     const f = mine ? Math.floor(Number(mine.f) || 0) : r && r.score != null ? ffFloors(r.score) : 0;
     const left = Math.max(0, Number(r && r.left != null ? r.left : leg ? leg.left : 0) || 0);
-    if (mine && mine.i != null) C.kick.textContent = `FREEFALL · TRY ${Number(mine.i) + 1} OF ${TRIES}`;
+    if (mine && mine.i != null) C.kick.textContent = tryLine(Number(mine.i) + 1);
     if (why && ENDED[why]) { C.cause.textContent = ENDED[why]; C.cause.hidden = false; }
     C.big.textContent = floorsOf(f);
     C.el.dataset.floors = String(f); C.el.dataset.left = String(left); if (why) C.el.dataset.ended = why;
     const gold = !!(r && r.newBest && r.best && r.best.day === r.day);
-    const bestS = r && r.best && r.best.s != null ? r.best.s : r && r.score;
+    const dayS = r && r.score != null ? r.score : null;   // (DAILY B: TODAY'S BEST is the DAY's — an earlier day's DAILY BEST stays the ticket's)
     const done = left === 0;
+    if (r && r.score != null) daySoFar = r.score;
     const placeNow = () => { const t = todayNow(), pl = t && t.place && t.place[GAME_ID]; return pl && pl.p ? placeLine(pl.p, Math.max(pl.n || 0, pl.p)) : ''; };
     const setNote = () => {
       if (r && r.counted === false) { C.note.textContent = 'YOUR SCORE COUNTS FROM TOMORROW'; return; }
       C.note.className = `dy-jw-note dy-jw-end-rec${gold ? ' dy-gold' : ''}`;
-      C.note.textContent = gold ? NEW_BEST : done ? placeNow() || `BEST OF ${TRIES} · ${floorsOf(ffFloors(r && r.score))}` : bestS != null ? `TODAY'S BEST · ${floorsOf(ffFloors(bestS))}` : '';
+      C.note.textContent = gold ? NEW_BEST : done ? placeNow() || `BEST OF ${TRIES} · ${floorsOf(ffFloors(r && r.score))}` : dayS != null ? `TODAY'S BEST · ${floorsOf(ffFloors(dayS))}` : '';
     };
     setNote();
     if (offToday) offToday();
     offToday = done ? onToday(() => { if (!gone && C.note.isConnected) setNote(); }) : null;
+    // SHARE — the day's FREEFALL card (daily-share.js), drawn now from the SERVER's share inputs, sent at the tap (its link) — HIGH RISE's way
+    const share = r && r.score != null ? shareTube(r.day) : null;
     if (done) {
-      if (r && r.score != null && f !== ffFloors(r.score)) C.big.after(h('div.dy-jw-best', `YOUR BEST TODAY · ${floorsOf(ffFloors(r.score))}`));
-      if (!C.el.querySelector('.dy-stamp')) C.el.prepend(h('span.dy-stamp.dy-jw-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
-      C.foot.replaceChildren(tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(true) }));
+      if (r && r.score != null && f !== ffFloors(r.score) && !C.el.querySelector('.dy-jw-best')) C.big.after(h('div.dy-jw-best', `TODAY'S BEST · ${floorsOf(ffFloors(r.score))}`));
+      if (!C.el.querySelector('.dy-stamp')) C.big.before(h('span.dy-stamp.dy-jw-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
+      C.foot.replaceChildren(...[share, tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(true) })].filter(Boolean));
       return;
     }
     const again = tubeButton('TRY AGAIN', { kind: 'main', block: true, cls: 'dy-ff-again', attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => tryAgain() });
     const later = tubeButton('BACK TO THE DAILIES', { kind: 'secondary', block: true, cls: 'dy-ff-later', attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(false) });
-    C.foot.replaceChildren(again, h('div.dy-jw-left', `${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT`), later);
+    C.foot.replaceChildren(...[again, h('div.dy-jw-left', `${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT`), share, later].filter(Boolean));
+  }
+  function shareTube(day) {
+    let H = null, busy = false;
+    const look = document.body.dataset.look === 'day' ? 'day' : 'night';
+    const ready = lazyImport(import('./daily-share.js'), './daily-share.js').then(M => { H = M.prepDaily({ day, look }); H.warm(); return H; }).catch(() => null);
+    return tubeButton('SHARE', { kind: 'secondary', block: true, cls: 'dy-ff-share', attrs: { 'data-gesture': true }, onClick: async () => {
+      if (busy) return; busy = true;
+      try { const P = H || (await ready); if (P) await P.send(); } finally { busy = false; }   // ('ready' — the link made after the tap's activation ran out: the next tap shares it)
+    } });
   }
   /** TRY AGAIN: the stage back at its opening (its scene kept warm) — the next drag STARTs the next try */
   function tryAgain() {
@@ -218,7 +249,7 @@ export function createView() {
     if (W) W.close();
     leg = null; W = null; state = 'idle'; finAfter = null; resuming = false;   // (#3: a pause after a try the server ended goes on again)
     S.restart();
-    line(`TRY ${Math.min(TRIES, usedNow() + 1)} OF ${TRIES} · DRAG TO START`);
+    line(`${tryLine(usedNow() + 1)} · ${holdsLine(HOLDS)}`, bestNow());
   }
   const usedNow = () => { const t = todayNow(), x = t && t.tries && t.tries[GAME_ID]; return x ? Number(x.used) || 0 : 0; };
   function showFail(e) {
@@ -245,7 +276,10 @@ export function createView() {
         S.el.classList.add('ff-game');
         if (TEST) window.__ffDailyRun = { state: () => state, leg: () => (leg ? { ...leg, ev: undefined } : null), stage: () => S, writer: () => (W ? W.state() : null) };
         const t = todayNow(), x = t && t.tries && t.tries[GAME_ID];
-        line(x && x.open ? 'YOUR TRY IS PAUSED — DRAG TO GO ON' : `TRY ${Math.min(TRIES, (x ? Number(x.used) || 0 : 0) + 1)} OF ${TRIES} · ${HOLDS} PAUSES A TRY`);
+        // (a paused try — on any phone: `today`'s tries carry the open one + its holds left)
+        const op = x && Array.isArray(x.tries) ? x.tries.find(y => y.open) : null;
+        if (op) line(`${tryLine(op.i + 1)} · ${holdsLine(Number(op.hl) || 0)}`, 'PAUSED — DRAG TO GO ON');
+        else line(`${tryLine((x ? Number(x.used) || 0 : 0) + 1)} · ${holdsLine(HOLDS)}`, bestNow());
       }).catch(e => { console.warn('[freefall daily]', e); showFail(e); });
     },
     update() {},

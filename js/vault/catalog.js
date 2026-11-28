@@ -236,7 +236,7 @@ LAB.push(
   { id: 'full-card-ghost-run', kind: 'full', of: 'card-ghost-run', tier: 'rare', n: 192 },
   { id: 'emb-lighthouse', kind: 'emblem', tier: 'uncommon', n: 193, fin: 'neon' },
 );
-// DM2 — THE DAILY MODULE's rewards (the server awards both from its own record): PERFECT WEEK (THE SWEEP 7 days in a row) + PENTHOUSE's
+// DM2 — THE DAILY MODULE's rewards (the server awards both from its own record): PERFECT WEEK (5 GAUNTLETS in one Mon–Sun week) + PENTHOUSE's
 // new face (design A · THE DIAL, drawn in code — card-penthouse keeps its id + numbers 67 / 88; its LAB_V bumped below)
 LAB.push(
   { id: 'card-perfect-week', kind: 'card', tier: 'epic', n: 209 },

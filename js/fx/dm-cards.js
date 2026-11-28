@@ -2,7 +2,7 @@
 // SHARED surface (js/fx/renderer.js — never a canvas per card) through THE GL PAINTER. The art (the master) is the card's material
 // (css/vault.css .vl-s-dm-*); this draws what the reward adds over it, in ART px mapped exactly like the CSS crop (dm-specs.js#dmMap). Everything
 // 'lighter' — no plate, no black box. EPIC = two effects together. Reduced motion = a still frame (every ticket lit, the burst at rest).
-//   THE WEEK: a light runs along the fan, one ticket a beat (the seven days), then the whole fan flares together and settles (a 5.6-s loop)
+//   THE WEEK: a light runs along the fan, one ticket a beat, then the whole fan flares together and settles (a 5.6-s loop)
 //   THE BURST: the white-hot star at the middle ticket breathing, sparks drifting up out of it
 import { stamp, glow, sparkle, rng, fract, wob, smooth } from './kit.js';
 import { rrect } from './renderer.js';

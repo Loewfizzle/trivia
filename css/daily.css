@@ -70,7 +70,7 @@ body[data-look="day"] .dy-sign { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7); 
 .dy-tab.is-on { color: var(--dy-tab-on); }
 .dy-tab.is-on::after { transform: none; opacity: 1; }
 
-/* ---- THE SWEEP meter: one drawn segment per today's daily (1–6) ---- */
+/* ---- THE GAUNTLET meter (the code's `sweep`): one drawn segment per today's daily (1–6) ---- */
 .dy-sweep { position: relative; margin: 2px auto 16px; padding: 0 6px; }
 .dy-sweep-bar { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 7px; height: 12px; }
 .dy-seg { position: relative; border-radius: 4px; background: var(--dy-seg); overflow: hidden; }
@@ -156,6 +156,9 @@ body[data-look="day"] .dy-ticket[style*="--tksd"] .dy-stamp-svg rect:first-of-ty
 .dy-art .mk-svg, .dy-sec-art .mk-svg { filter: drop-shadow(0 0 1.6px color-mix(in srgb, var(--tk) 80%, transparent)) drop-shadow(0 0 7px color-mix(in srgb, var(--tk) 40%, transparent)); }
 body[data-look="day"] .dy-art .mk path, body[data-look="day"] .dy-sec-art .mk path { stroke: var(--md); }
 body[data-look="day"] .dy-art .mk-svg, body[data-look="day"] .dy-sec-art .mk-svg { filter: none; }
+/* (FREEFALL DAILY B — a tube's day OUTLINE (FREEFALL's ball): under its tube by day only) */
+.dy-art .mk-svg .mo, .dy-sec-art .mk-svg .mo { display: none; }
+body[data-look="day"] .dy-art .mk .mo, body[data-look="day"] .dy-sec-art .mk .mo { display: inline; }
 .dy-stamp-svg { display: block; width: 100%; height: 100%; overflow: visible; }
 body:not([data-look="day"]) .dy-stamp-svg { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tk) 45%, transparent)); }
 /* the ink spread under a stamp coming down (its own layer — opacity only) */
@@ -201,6 +204,13 @@ body[data-look="day"] .dy-overlay .dy-ticket .btn.dy-play.btn-ghost { --tg2: tra
 .dy-rows.is-many .dy-ticket { min-height: 86px; }
 .dy-rows.is-many .dy-info { padding-top: 10px; padding-bottom: 10px; gap: 5px; }
 .dy-today:has(.dy-rows.is-many) .dy-sweep { margin-bottom: 12px; }
+/* FREEFALL DAILY B — 6 TICKETS FIT: from 6 rows the shared ticket a step tighter again (the same parts, every tap still 44) — 390 × 844 + 430 × 932
+   show all six + THE GAUNTLET meter + SHARE TODAY + the countdown with no scroll (375 × 667 may scroll) */
+.dy-rows.is-six { gap: 9px; }
+.dy-rows.is-six .dy-ticket { min-height: 76px; }
+.dy-rows.is-six .dy-info { padding-top: 7px; padding-bottom: 7px; gap: 4px; }
+.dy-rows.is-six .dy-stub { padding: 7px 0 6px; }
+.dy-today:has(.dy-rows.is-six) .dy-sweep { margin-bottom: 10px; }
 /* THE FOIL (night): a soft light band drifting across the paper every few seconds — one layer, transform only; still while scrolling / covered / reduced motion */
 .dy-foil { display: none; position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 body:not([data-look="day"]) .dy-foil { display: block; }
@@ -209,6 +219,8 @@ body:not([data-look="day"]) .dy-foil { display: block; }
 .dy-tkw:nth-child(2) .dy-foil::before { animation-delay: -3.2s; }
 .dy-tkw:nth-child(3) .dy-foil::before { animation-delay: -5.4s; }
 .dy-tkw:nth-child(4) .dy-foil::before { animation-delay: -1.6s; }
+.dy-tkw:nth-child(5) .dy-foil::before { animation-delay: -4.3s; }
+.dy-tkw:nth-child(6) .dy-foil::before { animation-delay: -6.5s; }
 @keyframes dy-foil { 0% { transform: translateX(-130%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
 .dy-overlay.is-scrolling .dy-foil::before, body.vl-covered .dy-foil::before { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .dy-foil::before { animation: none; display: none; } .dy-stamp.is-down, .dy-stamp.is-down::after { animation: none; } }
@@ -390,15 +402,44 @@ body[data-look="day"] .dy-overlay .dy-jw-end .btn-primary { --tc: var(--tube-pin
 body[data-look="day"] .dy-overlay .dy-jw-end .btn-ghost { --tc: var(--tube-white); --tcore: var(--tube-white-core); --tg: var(--tube-white-glow); --tg2: transparent; }
 /* (the fresh-eyes review: by day the run's ‹ is navy — over the dark END CARD it vanished; there it is the card's white) */
 body[data-look="day"] .dy-run:has(.dy-jw-end) > .dy-back { color: #fff; }
-/* ---- FREEFALL DAILY A — FREEFALL's daily END CARD = HIGH RISE's (JAYWALK's card, its own dark ground over the resting tower in both looks),
-   its accent the ticket's ORANGE (the owner, Nov 26). Minimal — DAILY B restyles it. No pills (the tubes' 10 px corners). ---- */
-.dy-ff-end { --tk: #ffa53a; --jw-big: #fff8ef; position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column;
+/* ---- FREEFALL's DAILY SCREENS (DAILY B — the dailies' look: JAYWALK's + HIGH RISE's end card, the welcome's words, PAUSED). Dark grounds in both
+   looks → the ticket's NIGHT ink (--tk #ffa53a) is the accent in both; THE LOGO = the game's own end-screen header (css/freefall-play.css
+   .ff-ec-logo). No pills (the tubes' 10 px corners). ---- */
+.dy-ff { --tk: #ffa53a; --ff-teal: #27e0e6; }
+/* the welcome + the 3 · 2 · 1: the try + its pauses on a soft dark band over the tower's foot (off before the fall) */
+.dy-ff-line { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); z-index: 6; padding: 14px 16px; text-align: center; pointer-events: none;
+  display: grid; justify-items: center; gap: 6px; background: linear-gradient(180deg, transparent, rgba(7, 6, 11, 0.74) 30%, rgba(7, 6, 11, 0.74) 70%, transparent); }
+.dy-ff-line[hidden] { display: none; }
+.dy-ff-line b { font: 800 16px/1.2 var(--font-ui); letter-spacing: 0.12em; text-indent: 0.12em; color: #ffd9a3; text-shadow: 0 0 3px #000, 0 0 10px color-mix(in srgb, var(--tk) 70%, transparent); }
+.dy-ff-line small { font: 700 12px/1.2 var(--font-ui); letter-spacing: 0.14em; text-indent: 0.14em; color: rgba(255, 246, 234, 0.9); text-shadow: 0 0 3px #000; }
+.dy-ff-line small:empty { display: none; }
+/* PAUSED (the stage's own dark cover): the logo + the try above it; the cover's words in the ticket's ink */
+.dy-ff-pause { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 11%); z-index: 7; display: grid; justify-items: center; gap: 14px; text-align: center; pointer-events: none; visibility: hidden; }
+.dy-ff:has(.ff-stage.is-held) .dy-ff-pause { visibility: visible; }
+.dy-ff:has(.ff-stage.is-held) .dy-ff-line { display: none; }
+.dy-ff:has(.dy-ff-end) .dy-ff-pause { visibility: hidden; }
+.dy-ff-pause b { font: 800 14px/1.2 var(--font-ui); letter-spacing: 0.22em; text-indent: 0.22em; color: color-mix(in srgb, var(--tk) 62%, #fff); }
+.dy-ff .ff-hold-t { color: #fff4e4; text-shadow: 0 0 12px color-mix(in srgb, var(--tk) 95%, transparent), 0 0 28px color-mix(in srgb, var(--tk) 55%, transparent); }
+.dy-ff .ff-hold-n { text-shadow: 0 0 2px #fff, 0 0 18px color-mix(in srgb, var(--tk) 95%, transparent), 0 0 44px color-mix(in srgb, var(--tk) 55%, transparent); }
+.dy-ff .ff-hold-l { font-weight: 700; font-size: 14px; letter-spacing: 0.2em; text-indent: 0.2em; color: rgba(255, 246, 234, 0.9); }
+/* THE LOGO's size off the stage (its own --ff-w is the stage's) + DAILY under it in the ticket's ink */
+.dy-ff-pause .ff-ec-logo-img, .dy-ff-end .ff-ec-logo-img { width: clamp(190px, min(56vw, 30vh), 260px); }
+.dy-ff-pause .ff-ec-mode, .dy-ff-end .ff-ec-mode { color: color-mix(in srgb, var(--tk) 62%, #fff); text-shadow: 0 0 9px color-mix(in srgb, var(--tk) 60%, transparent), 0 1px 0 rgba(30, 14, 0, 0.8); }
+/* THE END CARD */
+.dy-ff-end { --jw-big: #fff8ef; position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column;
   background: linear-gradient(rgba(7, 6, 11, 0.93) 0, rgba(7, 6, 11, 0.95) 30%, rgba(7, 6, 11, 0.97) 100%); animation: dy-hr-in 0.22s ease-out both; }
-.dy-run:has(.dy-ff-end) > .dy-back { z-index: 8; color: #fff; }
+.dy-jw-end.dy-ff-end { --tk: #ffa53a; --jw-big: #fff8ef; }
+.dy-run:has(.dy-ff-end) > .dy-back { z-index: 9; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .dy-ff-end { animation: none; } }
+.dy-ff-end .dy-jw-in { padding-top: calc(var(--safe-t) + 60px); }
 .dy-ff-end .dy-jw-cause:empty, .dy-ff-end .dy-jw-cause[hidden] { display: none; }
 .dy-ff-end .btn, .dy-ff-end .btn::before, .dy-ff-end .btn::after { border-radius: 10px; }
 .dy-ff-end .dy-ff-big { white-space: nowrap; font-size: clamp(42px, 13.4vw, 64px); }
+.dy-ff-end .dy-jw-stamp { margin: 2px auto 0; }
+/* the MAIN tube in the ticket's ink (both looks: the card is dark) */
+.dy-ff-end .btn-primary, body[data-look="day"] .dy-overlay .dy-ff-end .btn-primary { --tc: var(--tk); --tcore: color-mix(in srgb, var(--tk) 22%, #fff); --tg: color-mix(in srgb, var(--tk) 55%, transparent); --tg2: color-mix(in srgb, var(--tk) 26%, transparent);
+  color: #fff; text-shadow: 0 0 10px color-mix(in srgb, var(--tk) 55%, transparent); }
+@media (max-height: 700px) { .dy-ff-end .dy-jw-in { gap: 9px; padding-bottom: calc(var(--safe-b) + 14px); } .dy-ff-end .dy-jw-foot { margin-top: 6px; gap: 8px; } .dy-ff-end .dy-jw-stamp { width: 124px; height: 46px; } .dy-ff-line { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } }
 .dy-run:has(.dy-ff-end) { background: #07060b; }
 /* (refine 2: by day the ‹ is navy — over the PAUSED cover's dark it vanished: white there, as over the card) */
 body[data-look="day"] .dy-run:has(.ff-stage.is-held) > .dy-back { color: #fff; }

@@ -19,6 +19,9 @@ export const UNCHECKED = 'THIS RUN COULDN’T BE CHECKED';
 export const ROOM_BANNER = 'GAME STARTING · YOUR DAILY IS SAVED';
 export const RESUME_CHIP = 'RESUME YOUR DAILY';
 export const MAX_ROWS = 6;
+/** FREEFALL DAILY B (the owner, Nov 26) — all the live dailies in one streak day: the player's word for what the code calls THE SWEEP (`sw`, `swept`,
+ *  the id `the-triple` — stored names never change) */
+export const GAUNTLET = 'THE GAUNTLET', GAUNTLET_DONE = 'GAUNTLET CLEARED';
 
 const list = t => (t && Array.isArray(t.dailies) ? t.dailies.slice(0, MAX_ROWS) : []);
 const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k) && o[k] != null;
@@ -88,13 +91,13 @@ export function everyoneLine(stand) {
 /** THE ROOM WINS — the host's line before START (who only: a count, never a run) */
 export const midLine = n => (n > 0 ? `${n} ${n === 1 ? 'PLAYER IS' : 'PLAYERS ARE'} MID-DAILY` : '');
 
-/** SHARE TODAY's plain line: "NEON SPEAKEASY · DAILIES · THE PASSWORD 7 guesses · COAST CLEAR 2:41 · SWEPT · neonspeakeasy.com" */
+/** SHARE TODAY's plain line: "NEON SPEAKEASY · DAILIES · THE PASSWORD 7 guesses · COAST CLEAR 2:41 · GAUNTLET CLEARED · neonspeakeasy.com" */
 export function shareTodayLine(today, lineOf, site = 'neonspeakeasy.com') {
   const ds = list(today), parts = [];
   // (DAILY B: a `tries` daily says so — "JAYWALK · BEST OF 3 · 143 lanes")
   for (const d of ds) parts.push(`${d.name}${d.tries && has(today.mine, d.id) ? ` · BEST OF ${d.tries} ·` : ''} ${has(today.mine, d.id) ? lineOf(d.id, today.mine[d.id]) : '—'}`);
   const sw = sweepState(today);
-  return ['NEON SPEAKEASY DAILIES', ...parts, sw.swept ? 'SWEPT' : `${sw.done} of ${sw.of}`, site].join(' · ');
+  return ['NEON SPEAKEASY DAILIES', ...parts, sw.swept ? GAUNTLET_DONE : `${sw.done} of ${sw.of}`, site].join(' · ');
 }
 
 // ---- DFIX2 — THE DAILIES FIX PASS (FABLE REVIEW #2)

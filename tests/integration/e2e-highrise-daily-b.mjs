@@ -70,7 +70,8 @@ try {
   const ids = async () => ((await api({ action: 'today' })).dailies || []).map(d => d.id);
   const screen = () => p.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'screen', tab: 'today' } })));
   const fresh = () => p.evaluate(() => import('/js/daily/today.js').then(m => m.loadToday({ fresh: true })));
-  const look = () => p.evaluate(() => ({ tickets: [...document.querySelectorAll('.dy-ticket')].map(t => t.dataset.id).filter(id => id !== 'test'), segs: [...document.querySelectorAll('.dy-seg')].map(s => s.dataset.id).filter(id => id !== 'test') }));
+  // (FREEFALL DAILY B: FREEFALL's daily joins by its own day — this suite reads its five, whatever the date)
+  const look = () => p.evaluate(() => ({ tickets: [...document.querySelectorAll('.dy-ticket')].map(t => t.dataset.id).filter(id => ['password', 'coastclear', 'drop', 'jaywalk', 'highrise'].includes(id)), segs: [...document.querySelectorAll('.dy-seg')].map(s => s.dataset.id).filter(id => ['password', 'coastclear', 'drop', 'jaywalk', 'highrise'].includes(id)) }));
   const hrTicket = () => p.evaluate(() => { const t = document.querySelector('.dy-ticket[data-id="highrise"]'); return t ? { st: (t.className.match(/is-(waiting|progress|done)/) || [])[1], text: t.innerText.replace(/\s+/g, ' ').trim(), act: (t.querySelector('.dy-play') || {}).textContent || '', stamp: !!t.querySelector('.dy-stamp') } : null; });
 
   // ================================================================ 2. TODAY: 4 before its day · 5 from it

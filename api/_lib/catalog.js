@@ -92,7 +92,7 @@ export const ITEM_ROWS = [
   C('card-first-ko', 'FIRST KO', 'common', '#05070d', '#bff6ff', '#2be4f0', 'You sent the rows. They went down.'),
   C('card-perfect-clear', 'PERFECT CLEAR', 'rare', '#05050c', '#eef6ff', '#b46bff', 'Not one block left standing.'),
   C('card-comeback', 'COMEBACK', 'epic', '#0a0408', '#ffd6dc', '#ff4d6d', 'Up against the red line. Then the win.'),
-  C('card-perfect-week', 'PERFECT WEEK', 'epic', '#07051a', '#ffe9ff', '#ff5fd2', 'Seven days. Every daily. Not one missed.'),
+  C('card-perfect-week', 'PERFECT WEEK', 'epic', '#07051a', '#ffe9ff', '#ff5fd2', '5 Gauntlets in one week.'),
   C('card-founder', 'FOUNDING MEMBER', 'legendary', '#0a0806', '#ffdca0', '#ff4fb8', 'Here before the doors opened.'),
   // ---- THE VAULT 2B — THE TWO DEVELOPER CARDS (ONE OF ONE · DEV — js/core/dev-cards.js): the owner's only, granted by /api/profile 'me' to
   // ADMIN_PIDS, never earnable (in no reward table); legendary in every rule, a tier above it in look
@@ -234,14 +234,14 @@ export const ACH_ROWS = [
   A('the-witness', 'THE WITNESS', 'sightings', 'card-witness', 'Every legend over the harbor, seen.', (s, p) => LEGENDARIES.every(id => p.sg && p.sg[id]), { dormant: 'sightings' }),
   // DAILIES — dormant until the first daily ships (the contract is built; the fake daily proves them)
   A('daily-bread', 'DAILY BREAD', 'dailies', 'glow-candle', 'A daily on seven different days.', (s) => !!s.dl && s.dl.n >= 7, { dormant: 'dailies' }),
-  // (DM1 — THE SWEEP: was THE TRIPLE (3 dailies); the id + emblem kept. "Every daily" = today's list — core/daily.js#todaysDailies — counted by
+  // (DM1 — THE SWEEP, shown as THE GAUNTLET since FREEFALL DAILY B: was THE TRIPLE (3 dailies); the id + emblem kept. "Every daily" = today's list — core/daily.js#todaysDailies — counted by
   //  progress.js#dailyStep into dl.sw (the days swept); a non-counting result (THE THROWAWAY GATE) never sweeps)
-  A('the-triple', 'THE SWEEP', 'dailies', 'emb-stars', 'Every daily in one day.', (s) => !!s.dl && (s.dl.sw || 0) >= 1, { dormant: 'dailies' }),
+  A('the-triple', 'THE GAUNTLET', 'dailies', 'emb-stars', 'Every daily in one day.', (s) => !!s.dl && (s.dl.sw || 0) >= 1, { dormant: 'dailies' }),
   A('early-bird', 'EARLY BIRD', 'dailies', 'emb-sunrise', 'A daily before 8 am.', (s) => !!s.dl && s.dl.early >= 1, { dormant: 'dailies' }),
   A('penthouse-suite', 'PENTHOUSE SUITE', 'dailies', 'card-penthouse', 'Top one percent of a daily.', (s) => !!s.dl && s.dl.ph >= 1, { dormant: 'dailies' }),
   // (PERFECT WEEK — FREEFALL DAILY A, the owner Nov 26: THE SWEEP on 5 days of ONE Mon–Sun week — progress.js#dailyStep's dl.wb; DM2's old
   //  7-in-a-row chain (dl.sr / dl.sb, no longer written) still counts for who reached it; counted only)
-  A('perfect-week', 'PERFECT WEEK', 'dailies', 'card-perfect-week', 'Every daily on five days of one week.', (s) => !!s.dl && ((s.dl.wb || 0) >= 5 || Math.max((s.dl.sr && s.dl.sr.n) || 0, s.dl.sb || 0) >= 7), { dormant: 'dailies' }),
+  A('perfect-week', 'PERFECT WEEK', 'dailies', 'card-perfect-week', '5 Gauntlets in one week.', (s) => !!s.dl && ((s.dl.wb || 0) >= 5 || Math.max((s.dl.sr && s.dl.sr.n) || 0, s.dl.sb || 0) >= 7), { dormant: 'dailies' }),
   // SPECIALS
   A('hodl', 'HODL', 'specials', 'emb-bitcoin', 'Twenty-one nights in a row.', (s) => !!s.st && Math.max(s.st.n || 0, s.st.b || 0) >= 21),
   A('many-happy-returns', 'MANY HAPPY RETURNS', 'specials', 'card-confetti', 'You played on your birthday.', (s, p) => !!p.bd, { dormant: 'birthday' }),

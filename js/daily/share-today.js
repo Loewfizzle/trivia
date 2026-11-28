@@ -37,6 +37,8 @@ const SECTIONS = {
   // HIGH RISE DAILY B — HIGH RISE: the player's tower (js/games/highrise/daily-share.js — the server's spoiler-free inputs: never the seed); its
   // own card = THE POSTER + the DAILY · ONE SHOT tag
   highrise: { load: () => lazyImport(import('../games/highrise/daily-share.js'), '../games/highrise/daily-share.js').then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Number.isFinite(Number(s.f)) && Array.isArray(s.w) })) },
+  // FREEFALL DAILY B — FREEFALL: its tries as three depth bars (js/games/freefall/daily-share.js — the server's spoiler-free inputs: never the tower)
+  freefall: { load: () => lazyImport(import('../games/freefall/daily-share.js'), '../games/freefall/daily-share.js').then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Array.isArray(s.t) })) },
 };
 
 // ---- HIGH RISE DAILY B — THE BIG FIVE (the owner, Nov 21): 5 OR MORE dailies FINISHED → TEXT ONLY. Each section = the NAME in its TICKET's ink
@@ -44,12 +46,13 @@ const SECTIONS = {
 // CAUGHT); no art strips, no dividers. The 196-unit box: name 70 (centre y 24) · big 126 (y 106) · stat 46 (y 178); 16 between sections; scaled
 // to fit (≈ ×0.9 at 5 — never up). The header + the foot unchanged. 4 or fewer = EXACTLY the card before it.
 export const BIG_FIVE = 5;
-export const FIVE = Object.freeze({ H: 196, gap: 16, nameY: 24, namePx: 70, bigY: 106, bigPx: 126, statY: 178, statPx: 46, COL: 150 });
+export const FIVE = Object.freeze({ H: 196, gap: 16, gap6: 40, nameY: 24, namePx: 70, bigY: 106, bigPx: 126, statY: 178, statPx: 46, COL: 150 });
 /** PURE: the BIG FIVE's layout for n sections between top and bottom → { s, ys: [each box's top] } */
 export function fiveLayout(n, top, bottom) {
-  const need = n * FIVE.H + Math.max(0, n - 1) * FIVE.gap, s = Math.min(1, (bottom - top) / need);
+  // (FREEFALL DAILY B — SIX finished: a wider breath between sections (a stat line sat as close to the next NAME as to its own number); 5 = as it was)
+  const gap = n >= 6 ? FIVE.gap6 : FIVE.gap, need = n * FIVE.H + Math.max(0, n - 1) * gap, s = Math.min(1, (bottom - top) / need);
   const y0 = top + Math.max(0, (bottom - top) - need * s) / 2;
-  return { s, ys: Array.from({ length: n }, (_, i) => y0 + i * (FIVE.H + FIVE.gap) * s) };
+  return { s, ys: Array.from({ length: n }, (_, i) => y0 + i * (FIVE.H + gap) * s) };
 }
 /** the five lines (big · stat) for a finished daily: its cartridge's fiveLine on the server's inputs, else its result line alone */
 function fiveOf(sec, M, share, today, lineOf) {

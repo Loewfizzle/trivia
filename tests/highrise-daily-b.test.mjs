@@ -27,12 +27,9 @@ test('THE RECOLOUR — the owner\'s inks (night · day); THE PASSWORD unchanged;
 
 test('THE RECOLOUR — the five tickets told apart: every pair of inks far apart, night AND day (THE NIGHT PAIR: THE PASSWORD pink vs JAYWALK red)', () => {
   const keys = DAILIES.map(d => d.ticket);
-  assert.equal(new Set(keys).size, 6);   // (FREEFALL DAILY A: + FREEFALL's orange — the owner's Nov 26 inks; its ticket art is DAILY B's)
-  // (FREEFALL DAILY A: the owner's day orange #e0661c sits 77 from JAYWALK's day red — under this rule's 85: DAILY B's call (the dailies chat), held open here)
-  const OPEN = new Set(['day:freefall:jaywalk']);
+  assert.equal(new Set(keys).size, 6);   // (+ FREEFALL's: ORANGE by night · AMBER by day — FREEFALL DAILY B: no pair held open any more)
   for (const look of ['night', 'day']) for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
     const d = dist(inkOf(keys[i], look), inkOf(keys[j], look));
-    if (OPEN.has(`${look}:${keys[i]}:${keys[j]}`) || OPEN.has(`${look}:${keys[j]}:${keys[i]}`)) { assert.ok(d > 70, `${look}: ${keys[i]} vs ${keys[j]} (${d.toFixed(0)}) — the open pair`); continue; }
     assert.ok(d > 85, `${look}: ${keys[i]} vs ${keys[j]} (${d.toFixed(0)})`);
   }
   // JAYWALK's red reads RED (not pink, not orange): its blue well under its red, its green low
@@ -90,11 +87,14 @@ import { runFromShare, HIT, NEAR, MISS } from '../js/games/password/logic.js';
 
 test('THE BIG FIVE — from 5 FINISHED: the 196-unit box (name 70 · big 126 · stat 46), 16 between, ≈ ×0.9 at 5 under the streak header — never scaled up; the 360 floor holds', () => {
   assert.equal(BIG_FIVE, 5);
-  assert.deepEqual({ ...FIVE }, { H: 196, gap: 16, nameY: 24, namePx: 70, bigY: 106, bigPx: 126, statY: 178, statPx: 46, COL: 150 });
+  assert.deepEqual({ ...FIVE }, { H: 196, gap: 16, gap6: 40, nameY: 24, namePx: 70, bigY: 106, bigPx: 126, statY: 178, statPx: 46, COL: 150 });
   const L = fiveLayout(5, HEAD.streak, 1200);
   assert.ok(L.s > 0.88 && L.s < 0.95, `×${L.s.toFixed(3)}`);
   assert.ok(L.ys[4] + FIVE.H * L.s <= 1200 + 0.01 && L.ys[0] >= HEAD.streak);
   assert.equal(fiveLayout(5, 100, 1200).s, 1, 'room to spare: never scaled up');
+  // (FREEFALL DAILY B — SIX: a wider breath between the sections, everything still on the card)
+  const L6 = fiveLayout(6, HEAD.streak, 1200);
+  assert.ok(L6.ys[5] + FIVE.H * L6.s <= 1200.01 && Math.abs(L6.ys[1] - L6.ys[0] - (FIVE.H + FIVE.gap6) * L6.s) < 1e-6);
   // THE 360 FLOOR (DAILY FIX): no name / stat line under ~10 px at a 360-px-wide downscale — 5 AND 6 finished (+ the NOT YET line's lower bottom)
   for (const [n, bottom] of [[5, 1200], [5, 1150], [6, 1200]]) {
     const s = fiveLayout(n, HEAD.streak, bottom).s;

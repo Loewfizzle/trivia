@@ -59,7 +59,7 @@ test('the everyone line, the ordinals, the host\'s line, the words', () => {
   assert.equal(COUNTS_FROM_TOMORROW, 'YOUR SCORE COUNTS FROM TOMORROW');
   assert.equal(ROOM_BANNER, 'GAME STARTING · YOUR DAILY IS SAVED'); assert.equal(RESUME_CHIP, 'RESUME YOUR DAILY');
   const line = shareTodayLine({ dailies: D('password', 'coastclear'), mine: { password: 7, coastclear: 161 } }, (id, s) => (id === 'password' ? `${s} guesses` : '2:41'));
-  assert.equal(line, 'NEON SPEAKEASY DAILIES · PASSWORD 7 guesses · COASTCLEAR 2:41 · SWEPT · neonspeakeasy.com');
+  assert.equal(line, 'NEON SPEAKEASY DAILIES · PASSWORD 7 guesses · COASTCLEAR 2:41 · GAUNTLET CLEARED · neonspeakeasy.com');
   assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(line), 'no emoji');
 });
 

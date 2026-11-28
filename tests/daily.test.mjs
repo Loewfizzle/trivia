@@ -58,7 +58,7 @@ test('the daily\'s step: the streak + DAILY BREAD / THE SWEEP / EARLY BIRD / PEN
 test('DM1 — PLUG-AND-PLAY: a FAKE 3rd + 4th daily appear in the list, the live set, THE SWEEP and the XP cap with no other change; one fewer → the sweep needs one fewer', () => {
   const ids = () => todaysDailies();
   assert.deepEqual(dailyRows().filter(r => !r.test).map(r => r.id), ['password', 'coastclear', 'drop', 'jaywalk', 'highrise', 'freefall'], 'config.js#DAILIES, in order');
-  assert.equal(dailyRow('freefall').on, false, 'FREEFALL DAILY A: its row ships OFF (hidden)');
+  assert.equal(dailyRow('freefall').on, false, 'FREEFALL DAILY B: the row itself stays OFF — only its own day (liveFrom) opens it'); assert.match(dailyRow('freefall').liveFrom, /^d\d{8}$/);
   assert.deepEqual([dailyRow('freefall').order, dailyRow('freefall').measure, dailyRow('freefall').ticket, dailyRow('freefall').tries, dailyRow('freefall').allDay, dailyRow('freefall').holds], [6, 'floors', 'freefall', 3, true, 3], 'three tries all day, 3 holds a try');
   assert.equal(dailyRow('jaywalk').on, false, 'DAILY A: JAYWALK row ships OFF'); assert.equal(dailyRow('jaywalk').tries, 3, 'DAILY A: three tries');
   assert.equal(dailyRow('highrise').on, false, 'HIGH RISE DAILY A: its row ships OFF (hidden)'); assert.equal(dailyRow('highrise').tries, undefined, 'ONE SHOT — no tries');
@@ -121,7 +121,7 @@ test('DM2 — THE SWEEP BONUS: +10 XP once on the day every daily is finished, c
   assert.equal(r.xp.total, DAILY_XP, 'the first daily: no bonus');
   r = dailyStep(r.next, { game: 'b', day, now, today });
   assert.equal(r.swept, true); assert.equal(r.xp.total, DAILY_XP + SWEEP_XP, 'the last daily: DAILY_XP + the sweep bonus');
-  assert.ok(r.xp.parts.some(p => p.k === 'sweep' && p.v === SWEEP_XP), 'the moment’s line: THE SWEEP +10');
+  assert.ok(r.xp.parts.some(p => p.k === 'sweep' && p.label === 'THE GAUNTLET' && p.v === SWEEP_XP), 'the moment’s line: THE GAUNTLET +10');
   assert.equal(r.next.xp, 2 * DAILY_XP + SWEEP_XP);
   // a same-day profile (THE THROWAWAY GATE): no sweep, no bonus
   let g = dailyStep(null, { game: 'a', day, now, today, counts: false });

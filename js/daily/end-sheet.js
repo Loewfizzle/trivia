@@ -3,6 +3,7 @@
 //   THE PASSWORD  — the word + every guess with its marks   (games/password/end-card.js — the live end screen's own builder)
 //   COAST CLEAR   — the final board as it ended             (games/coastclear/end-card.js — + this phone's buoys for the day)
 //   THE DROP      — the final board + its time / lines       (games/drop/share.js#renderShare — its share card's own picture, as a still <img>)
+//   FREEFALL      — the day's tries as depth bars            (games/freefall/daily-share.js#renderShare — the same way; FREEFALL DAILY B)
 // THE SERVER hands it out (api/daily.js `ended` — the dailies' existing function): ONLY your own run, ONLY once it's finished (409 before —
 // the ticket isn't tappable then anyway). THE SHEET (ui/sheet.js — ONE SHEET STACK). Loaded on demand from screens/daily.js.
 import { h } from '../ui/dom.js';
@@ -54,13 +55,23 @@ async function paint(id, r, uid) {
   }
   if (id === 'drop') {
     const { renderShare } = await lazyImport(import('../games/drop/share.js'), '../games/drop/share.js');
-    const cv = await renderShare({ inputs: r.run, look: look() });
-    const url = await new Promise(res => cv.toBlob(b => res(b ? URL.createObjectURL(b) : null), 'image/png'));
-    cv.width = cv.height = 0;   // (a still: the picture kept as an image, its canvas freed at once — THE LONG NIGHT's rule)
-    if (!url) throw new Error('no picture');
-    const img = h('img.dy-end-drop', { src: url, alt: 'your final board, your time and your lines', decoding: 'async' });
-    img.addEventListener('load', () => setTimeout(() => URL.revokeObjectURL(url), 0), { once: true });
-    return h('div.dy-endscr.dy-endscr-drop', img);
+    return picture(await renderShare({ inputs: r.run, look: look() }), 'your final board, your time and your lines');
+  }
+  if (id === 'freefall') {
+    // (FREEFALL DAILY B — its daily card's own picture, from the server's read-back of YOUR tries: never the tower)
+    const { renderShare } = await lazyImport(import('../games/freefall/daily-share.js'), '../games/freefall/daily-share.js');
+    const t = [null, null, null];
+    for (const x of (r.run.tries || [])) if (!x.open && x.i >= 0 && x.i < 3) t[x.i] = x.f;
+    return picture(renderShare({ inputs: { t, b: r.run.best ? r.run.best.i : -1, day: r.day }, look: look() }), 'your tries today, the best one lit');
   }
   throw new Error('no end screen');
+}
+/** a share card's picture as a STILL in the sheet (an image — its canvas freed at once: THE LONG NIGHT's rule) */
+async function picture(cv, alt) {
+  const url = await new Promise(res => cv.toBlob(b => res(b ? URL.createObjectURL(b) : null), 'image/png'));
+  cv.width = cv.height = 0;
+  if (!url) throw new Error('no picture');
+  const img = h('img.dy-end-drop', { src: url, alt, decoding: 'async' });
+  img.addEventListener('load', () => setTimeout(() => URL.revokeObjectURL(url), 0), { once: true });
+  return h('div.dy-endscr.dy-endscr-drop', img);
 }

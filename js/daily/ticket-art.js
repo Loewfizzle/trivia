@@ -4,7 +4,9 @@
 // glyph, never an emoji), the serial "Nº MMDD" (today's date — the ticket's own number, never a profile number). No pills anywhere.
 import { MARKS } from '../core/marks.js';
 /** an absolute path's numbers × k (a 100-box mark into the 24-box ticket art) */
-const scaleD = (d, k) => d.replace(/-?\d+(\.\d+)?/g, n => String(Math.round(Number(n) * k * 100) / 100));
+const num2 = (n, k) => String(Math.round(Number(n) * k * 100) / 100);
+/** (FREEFALL DAILY B — an ARC's rotation + its two flags are never scaled: 'A46 14 0 0 1 96 62' → 'A11.04 3.36 0 0 1 23.04 14.88') */
+export const scaleD = (d, k) => d.replace(/([A-Za-z])([^A-Za-z]*)/g, (m, cmd, args) => { let i = -1; return cmd + args.replace(/-?\d+(\.\d+)?/g, n => { i++; return cmd === 'A' && i % 7 >= 2 && i % 7 <= 4 ? n : num2(n, k); }); });
 const tube = (d, vb = '0 0 24 24') => `<svg viewBox="${vb}" aria-hidden="true"><g class="t">${d}</g><g class="c">${d}</g></svg>`;
 /** a near-white tube (the sneaker's sole + laces) → THE NAVY by day: a light tube vanishes on the cream paper */
 export const MARK_NAVY = '#16305c';
@@ -15,11 +17,15 @@ export const markDay = col => (/^#[0-9a-f]{6}$/i.test(col) && lum(col) > 0.75 ? 
  *  close them up), a lighter core by night (`.c`) */
 function markArt(key) {
   const M = MARKS[key], sw = Math.round((M.w || 7) * 0.243 * 100) / 100;
-  const paths = M.tubes.map(t => `<path d="${scaleD(t.d, 0.24)}" style="--mc:${t.col};--md:${markDay(t.col)}"/>`).join('');
+  // (FREEFALL DAILY B — a tube's own width `t.w` · a mark that names its day OUTLINE (`o` — FREEFALL's ball) keeps its tubes' own colours by day, the
+  //  outline under that tube: the game list's rule, ui/mark-svg.js)
+  const own = M.tubes.some(t => t.o), wOf = t => Math.round((t.w || M.w || 7) * 0.243 * 100) / 100;
+  const paths = M.tubes.map(t => (t.o ? `<path class="mo" d="${scaleD(t.d, 0.24)}" style="--md:${t.o};--msw:${Math.round(((t.w || M.w || 7) + 3) * 0.243 * 100) / 100}"/>` : '')
+    + `<path d="${scaleD(t.d, 0.24)}" style="--mc:${t.col};--md:${own ? t.col : markDay(t.col)}${t.w ? `;--msw:${wOf(t)}` : ''}"/>`).join('');
   return `<svg viewBox="0 0 24 24" aria-hidden="true" class="mk-svg" style="--msw:${sw}"><g class="mk">${paths}</g><g class="c">${paths}</g></svg>`;
 }
 /** a ticket's art by its key (config.js#DAILIES `ticket`): THE PASSWORD's door + keyhole · COAST CLEAR's lighthouse + beam · THE DROP's prism ·
- *  JAYWALK's sneaker + HIGH RISE's tower (their game marks, multi-colour) · a star */
+ *  JAYWALK's sneaker + HIGH RISE's tower + FREEFALL's ball through the floor (their game marks, multi-colour) · a star */
 export const TICKET_ART = {
   password: tube('<path d="M6.6 20.6V4.6c0-.6.5-1.1 1.1-1.1h8.6c.6 0 1.1.5 1.1 1.1v16"/><circle cx="12" cy="10.6" r="1.6"/><path d="M12 12.2v3"/><path d="M4 20.6h16"/>'),
   coastclear: tube('<path d="M9.6 20.6l1.1-10.4h2.6l1.1 10.4"/><path d="M10 10.2h4M10.5 7.7h3l-.3-2.6h-2.4z"/><path d="M14.6 6.1l5.6-2.2M14.6 7.6l5.8 1"/><path d="M3.6 20.6c2.2-1.3 4.4-1.3 6.6 0s4.4 1.3 6.6 0 2.4-1 3.6-.6"/>'),
@@ -31,6 +37,7 @@ export const TICKET_ART = {
   // HIGH RISE DAILY B (the owner, Nov 21): JAYWALK (THE SNEAKER) + HIGH RISE (THE TOWER) = the GAME'S OWN MARK in its OWN colours (markArt)
   jaywalk: markArt('jaywalk'),
   highrise: markArt('highrise'),
+  freefall: markArt('freefall'),   // (FREEFALL DAILY B — the ball ablaze through the ring floor: FREEFALL's neon mark D)
 };
 /** THE DROP B — each ticket's INK by its key (the edge, the punched holes, the stub's art, the ADMITTED stamp, its SWEEP segment, its BIG FIVE
  *  name) — night · day; a key not here = the house pink. `stamp` = the stamp's own ink when it differs from the ticket's (night); `stampDay` =
@@ -44,7 +51,7 @@ export const TICKET_INK = {
   drop: { night: '#a77bff', day: '#6a3fd0' },
   jaywalk: { night: '#ff4058', day: '#d01f35' },
   highrise: { night: '#4fd6ff', day: '#007f9e' },
-  freefall: { night: '#ffa53a', day: '#e0661c' },   // (the owner, Nov 26: FREEFALL's ticket ORANGE — its art is DAILY B's)
+  freefall: { night: '#ffa53a', day: '#c46c00' },   // (FREEFALL DAILY B — the dailies chat, Nov 28: ORANGE by night, AMBER by day — never yellow: mustard on the cream, and the gold NEW DAILY BEST sits on it)
 };
 export const inkOf = (key, look = 'night') => { const k = TICKET_INK[key]; return k ? (look === 'day' ? k.day : k.night) : look === 'day' ? '#2f86ff' : '#ff6fc8'; };
 export const stampInkOf = (key, look = 'night') => { const k = TICKET_INK[key]; return k && look === 'day' && k.stampDay ? k.stampDay : k && k.stamp && look !== 'day' ? k.stamp : inkOf(key, look); };

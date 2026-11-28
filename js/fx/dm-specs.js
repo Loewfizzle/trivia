@@ -18,7 +18,7 @@ export const DM_SPECS = Object.freeze({
     hero: [640, 160, 400, 330],          // the fan's middle tickets + the burst (the outer orange ticket runs on beside the gem)
     heroFull: [590, 140, 590, 380],      // the whole fan (the plate keeps left of it)
     burst: [884, 418],                   // the white-hot star at the middle ticket's foot (it breathes)
-    // the tickets' top corners, left → right (a light runs along the fan: one ticket a beat — the seven days — then all together)
+    // the tickets' top corners, left → right (a light runs along the fan: one ticket a beat — then all together)
     tops: [[640, 300, '255,90,210'], [702, 238, '200,110,255'], [778, 190, '120,150,255'], [902, 160, '255,236,250'], [1048, 212, '90,170,255'], [1136, 312, '255,150,70']],
     motes: [700, 160, 420, 300] },       // where the sparks drift (up from the burst, across the fan)
 });

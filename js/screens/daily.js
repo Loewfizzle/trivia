@@ -24,7 +24,7 @@ import { streakDay } from '../core/streak.js';
 import { dailyRow } from '../core/daily.js';
 import { msToTurn, fmtCountdown } from '../daily/clock.js';
 import { loadToday, todayNow, onToday, markFinished, markStarted, markLesson, heldRun, holdRun, dropHeld, turnNow, staleToday, triesDone } from '../daily/today.js';
-import { sweepState, tableFor, everyoneLine, ordinal, tableCut, cardRows, stillToPlay, allTimeRows, allTimeLine, ticketState, tryEndedLine, COUNTS_FROM_TOMORROW, ROOM_BANNER } from '../daily/today-logic.js';
+import { sweepState, tableFor, everyoneLine, ordinal, tableCut, cardRows, stillToPlay, allTimeRows, allTimeLine, ticketState, tryEndedLine, COUNTS_FROM_TOMORROW, ROOM_BANNER, GAUNTLET, GAUNTLET_DONE } from '../daily/today-logic.js';
 import { MIN_DAYS } from '../core/daily-points.js';
 import { syncMidFlag, wantFlag } from '../daily/room-flag.js';
 import { stripKit, stripFor, stripFx, markMine } from '../ui/strip-board.js';
@@ -215,10 +215,10 @@ function openScreen(tab0) {
   function paintToday(t) {
     const sw = sweepState(t);
     // DAILY B — THE SWEEP METER: one segment per LIVE daily, each lit in ITS ticket's ink as it is done (both looks) — the meter IS the count
-    // (the "1 OF 3" words are gone; THE SWEEP · SWEPT stays its name)
-    els.meter = h('div.dy-sweep', { role: 'img', 'aria-label': sw.swept ? 'The sweep: every daily done' : `The sweep: ${sw.done} of ${sw.of}` },
+    // (the "1 OF 3" words are gone) · FREEFALL DAILY B (the owner): the player reads THE GAUNTLET · GAUNTLET CLEARED; the code keeps `sweep`
+    els.meter = h('div.dy-sweep', { role: 'img', 'aria-label': sw.swept ? 'The gauntlet: every daily done' : `The gauntlet: ${sw.done} of ${sw.of}` },
       h('div.dy-sweep-bar', { style: { '--n': sw.of } }, ...sw.segs.map((s, i) => h(`span.dy-seg${s.done ? '.is-done' : ''}`, { style: { '--i': i, ...inkVars(s.id) }, dataset: { id: s.id } }))),
-      h('div.dy-sweep-l', sw.swept ? h('b', 'SWEPT') : 'THE SWEEP'));
+      h('div.dy-sweep-l', sw.swept ? h('b', GAUNTLET_DONE) : GAUNTLET));
     const rows = t.dailies.map(d => ticketRow(t, d));
     // (CITY A — EVERY TAP ACTS: every dy- button acts on its press + lift (data-press, ui/tapwatch.js) — but SHARE TODAY keeps the browser's own
     //  click: navigator.share needs Safari's real gesture, never a click dispatched by code)
@@ -228,7 +228,7 @@ function openScreen(tab0) {
     // DFIX3 — TODAY CENTRED: one box (the meter → the tickets → SHARE → the countdown) sits mid-way between the tabs and the bottom safe area; taller
     // than the space (a third daily, the gated line) → it simply scrolls from the top (an auto margin, never a flex centre that clips)
     // (DAILY B — 4 TICKETS FIT: from 4 rows the SHARED ticket goes compact — the same parts, a tighter rhythm — on a short screen: css/daily.css)
-    els.body.append(h('div.dy-today', ...[els.meter, h(`div.dy-rows${rows.length >= 4 ? '.is-many' : ''}`, { style: { '--rows': rows.length } }, ...rows), share, els.next].filter(Boolean)));
+    els.body.append(h('div.dy-today', ...[els.meter, h(`div.dy-rows${rows.length >= 4 ? '.is-many' : ''}${rows.length >= 6 ? '.is-six' : ''}`, { style: { '--rows': rows.length } }, ...rows), share, els.next].filter(Boolean)));
     tickNext();
     if (stampNext.size) { for (const id of stampNext) { const s = els.body.querySelector(`.dy-ticket[data-id="${id}"] .dy-stamp`); if (s) stampDown(s); } stampNext.clear(); }
     if (sweepNext && sw.swept) { sweepNext = false; playSweep(); }

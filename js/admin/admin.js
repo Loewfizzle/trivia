@@ -154,7 +154,7 @@ function shell() {
       h('div.ad-row', { id: 'ad-dly-row' }, h('span.ad-dim', 'Loading…')),
       h('div.ad-dly-out', { id: 'ad-dly-out' }),
       // THE DROP B — THE SCHEDULED GO-LIVE: one row per daily — LIVE / LIVE FROM <date> 4 AM (+ CANCEL) / OFF (+ GO LIVE AT THE NEXT 4 AM)
-      h('p.ad-dim', 'GO LIVE AT THE NEXT 4 AM (per daily, any time): the daily turns on by itself at the next 4 am Eastern turn — never mid-day. CANCEL works until then. From that day THE SWEEP and PERFECT WEEK need it too. (Only while the switch above is ON.)'),
+      h('p.ad-dim', 'GO LIVE AT THE NEXT 4 AM (per daily, any time): the daily turns on by itself at the next 4 am Eastern turn — never mid-day. CANCEL works until then. From that day THE GAUNTLET and PERFECT WEEK need it too. (Only while the switch above is ON.)'),
       h('div.ad-dly-golive', { id: 'ad-dly-golive' }),
       // DAILY A — THE DAILY BEST BACKFILL (api/_lib/daily-best-fill.js): every player's best per daily from the kept days — PREVIEW first, then a
       // second tap; safe to run twice (a better stored best stays)

@@ -11,7 +11,7 @@ process.env.MATCH_GAP_MS = '20000';
 process.env.ADMIN_PIDS = '';
 process.env.BOARD_MIN_MATCHES = '1';
 process.env.DAILY_TEST = '1';
-process.env.DAILY_TEST_OFF = 'freefall';     // (FREEFALL's daily row ships OFF — opened here only, on the emulators)
+process.env.DAILY_TEST_OFF = 'freefall';     // (FREEFALL's daily opens by its own day — the row's liveFrom; here it is open whatever the date)
 
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -91,7 +91,7 @@ function diveRun(seed, upTo = 300) {
 }
 
 test('FREEFALL\'s daily opens only through the test opener (its row ships OFF); START = a fresh try: the seed from THE DAILY SECRET, the server\'s GO, try 0 · leg 0 opened', async () => {
-  assert.ok(todaysDailies().includes('freefall'), 'opened by DAILY_TEST_OFF on the emulators');
+  assert.ok(todaysDailies().includes('freefall'), 'open on the emulators whatever the date (DAILY_TEST_OFF)');
   await ensure('fd-ann', 'FfAnn');
   const s = await D('fd-ann', { action: 'start', game: 'freefall' }, NOW);
   assert.ok(s.run && /^f\d+$/.test(s.run.seed), 'a seed (the HMAC of THE DAILY SECRET — never computable from the date)');
