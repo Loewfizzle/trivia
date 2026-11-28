@@ -1578,6 +1578,8 @@ test('JAYWALK H1 + H3 + H4 — the jw proof node: GO once, write-once chunks eac
   room.rooms[CODE].jw = { mm0: { host: { go: 1 }, p2: { go: 1 } } };   // (S4B — THE LIVE LOCK: the host prunes a tree by HIS OWN old GO in it)
   await seed(room);
   const N = `${R}/jw/mm1/p2`;
+  // (THE SWITCH-OVER closed Nov 27 09:00 UTC — core/proof.js#T0_SUNSET_MS: a GO needs THE STAMP first, as every phone writes it now; never date-bound — both sides of the cutoff: THE SWITCH-OVER case's LEGACY + STRICT namespaces)
+  await assertSucceeds(stampAt(db('p2'), `${R}/jw/mm1/t0`), 'THE STAMP first');
   await assertSucceeds(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO');
   await assertFails(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO is written once');
   await assertFails(set(ref(db('p2'), `${R}/jw/mm1/host/go`), serverTimestamp()), 'never another player\'s node');
@@ -1632,6 +1634,7 @@ test('JAYWALK H1 + H3 + H4 — the jw proof node: GO once, write-once chunks eac
   // GO in the last 2 s of the count is fine (the phones reach GO a moment before the host's step); earlier is not
   await assertFails(set(ref(db('p2'), `${R}/jw/mm2/p2/go`), serverTimestamp()), 'not before GO');
   await env.withSecurityRulesDisabled(ctx => update(ref(ctx.database(), `${R}/game`), { playAt: now() + 500 }));
+  await assertSucceeds(stampAt(db('p2'), `${R}/jw/mm2/t0`), 'THE STAMP of the next tree');
   await assertSucceeds(set(ref(db('p2'), `${R}/jw/mm2/p2/go`), serverTimestamp()), 'at GO');
 });
 
@@ -1649,6 +1652,8 @@ test('HIGH RISE S4A — the hr proof node: own uid + own match only, GO once, ap
   const C = x => ({ s: x, at: serverTimestamp() });   // (a chunk = its packed taps + the SERVER's time it was written)
   await assertFails(set(ref(db('p2'), `${N}/c/0`), C('1c.1k')), 'no chunk before GO');
   await assertFails(set(ref(db('p2'), `${N}/e`), { f: 3, t: 400, w: 'miss' }), 'no end before GO');
+  // (THE SWITCH-OVER closed Nov 27 09:00 UTC — core/proof.js#T0_SUNSET_MS: a GO needs THE STAMP first, as every phone writes it now; never date-bound — both sides of the cutoff: THE SWITCH-OVER case's LEGACY + STRICT namespaces)
+  await assertSucceeds(stampAt(db('p2'), `${R}/hr/mm1/t0`), 'THE STAMP first');
   await assertFails(set(ref(db('p2'), `${N}/go`), now() - 60000), 'GO is the SERVER\'s time — never one the phone chose');
   await assertSucceeds(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO');
   await assertFails(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO is written once');
@@ -2033,7 +2038,9 @@ test("HIGH RISE S4B — THE LIVE LOCK: the host never deletes a proof tree his o
       mnohost: { p2: { go: 1 } },
     };
     await seed(room);
-    const T = `${R}/${node}`, whole = async why => assert.deepEqual(Object.keys((await get(ref(db('host'), `${T}/mm1`))).val()).sort(), ['host', 'p2'], `${node}: the live tree is whole (${why})`);
+    const T = `${R}/${node}`, whole = async why => assert.deepEqual(Object.keys((await get(ref(db('host'), `${T}/mm1`))).val()).sort(), ['host', 'p2', 't0'], `${node}: the live tree is whole (${why})`);
+    // (THE SWITCH-OVER closed Nov 27 09:00 UTC — core/proof.js#T0_SUNSET_MS: a GO needs THE STAMP first, as every phone writes it now; never date-bound — both sides of the cutoff: THE SWITCH-OVER case's LEGACY + STRICT namespaces)
+    await assertSucceeds(stampAt(db('host'), `${T}/mm1/t0`), `${node}: THE STAMP first`);
     await assertSucceeds(set(ref(db('host'), `${T}/mm1/host/go`), serverTimestamp()), `${node}: the host's GO`);
     await assertSucceeds(set(ref(db('p2'), `${T}/mm1/p2/go`), serverTimestamp()), `${node}: a guest's GO`);
     // THE GAP, each way a modified host could dress it: the phase, the match id, the game id, no game at all — alone or in ONE write
@@ -2077,6 +2084,8 @@ test("HIGH RISE S4B — the proof node's `rs`: the run's rule set — own uid, o
   await seed(room);
   const N = `${R}/hr/mm1/p2`;
   await assertFails(set(ref(db('p2'), `${N}/rs`), 'classic'), 'no rule set before GO');
+  // (THE SWITCH-OVER closed Nov 27 09:00 UTC — core/proof.js#T0_SUNSET_MS: a GO needs THE STAMP first, as every phone writes it now; never date-bound — both sides of the cutoff: THE SWITCH-OVER case's LEGACY + STRICT namespaces)
+  await assertSucceeds(stampAt(db('p2'), `${R}/hr/mm1/t0`), 'THE STAMP first');
   await assertSucceeds(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO');
   for (const bad of ['', 'Classic', 'classic ', 'a_b', 'x'.repeat(17), 7, true, { a: 1 }]) await assertFails(set(ref(db('p2'), `${N}/rs`), bad), `not a rule-set id: ${JSON.stringify(bad)}`);
   await assertFails(set(ref(db('host'), `${N}/rs`), 'classic'), 'never another player\'s');
@@ -2513,7 +2522,7 @@ test('THE CONSOLE FIX — THE TREE CAP (jw + hr): the stamp only WITH the room\'
 test('JAYWALK J2 — the jw proof node\'s cv: own uid, once, 1 or 2, only after its own GO and within 3 h of it', async () => {
   const room = playingRoom('play');
   room.rooms[CODE].game = { id: 'jaywalk', matchId: 'mm1', phase: 'play', participants: { host: true, p2: true }, playAt: now() - 5000, seed: 's', mode: 'match' };
-  room.rooms[CODE].jw = { mm1: { host: { go: now() - 4 * 3600000 } } };
+  room.rooms[CODE].jw = { mm1: { host: { go: now() - 4 * 3600000 }, t0: now() } };   // (the stamp SEEDED: a tree begun is never stamped afterwards — and since the switch-over closed (Nov 27) a GO needs one; never date-bound)
   await seed(room);
   const N = `${R}/jw/mm1/p2`;
   await assertFails(set(ref(db('p2'), `${N}/cv`), 2), 'not before its own GO');

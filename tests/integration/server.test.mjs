@@ -40,6 +40,12 @@ const NOW = Date.UTC(2026, 9, 14, 23, 0, 0);       // Wed 2026-10-14, 7 pm Easte
 const DAY = 86_400_000;
 let clock = NOW;
 const tick = (ms = 60_000) => (clock += ms);
+// (JAYWALK FIXES + MATCH, Nov 28 — TESTS ARE NEVER DATE-BOUND: the HTTP case sets the clock to the REAL now, so a JAYWALK case after it
+//  played on whatever today is — the old-phone grace (versions.js#CV_GRACE_END_MS, Nov 27 09:00 UTC) closed under its unversioned nodes. A
+//  JAYWALK case pins the clock to a v2 day past the grace (never backwards) and writes the nodes a phone writes now (`cv: 2`); the grace
+//  itself is asserted on BOTH sides with a fixed clock ('JAYWALK — THE OLD-PHONE GRACE …'))
+const V2_DAY = Date.UTC(2026, 11, 1, 17, 0, 0);   // Tue 2026-12-01, noon Eastern — past CV_SWITCH_MS + CV_GRACE_END_MS
+const onV2Day = () => (clock = Math.max(clock, V2_DAY));
 const NODES = ['pkc', 'pkx', 'pkch', 'profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'errlog', 'wx', 'phonelog', 'flags', 'members', 'seats', 'progress'];
 
 before(async () => {
@@ -3211,14 +3217,14 @@ test('JAYWALK H6A — a match report: the feats from the SERVER\'s replay → th
   const P = await Promise.all(U.map(u => val(`uids/${u}`)));
   await ref('testReportAll').set(null);
   await ref(`testAdmins/${P[0]}`).set(true);
-  tick(120_000);
+  onV2Day(); tick(120_000);
   const code = nextCode(), g0 = clock - 420_000, playAt = g0 + GO_LEAD_MS;
   // the owner's run: a PACED bot (it rests on plain grass while the wall is K lanes behind) still in at the cap — tried on the courses of
   // a few match ids until one lasts the 6 minutes (≈ 1 in 60)
   let matchId = '', seed = '', own = null;
   for (let k = 0; k < 900 && !own; k++) for (const K of [2, 3, 4]) {
     matchId = `h${k.toString(36)}a${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12); seed = seedOf(code, matchId, g0);
-    const course = createCourse(seed), run = createRun({ seed, mode: 'match' }), bot = greedyBot({ seed: `ship${k}` }), log = [];
+    const course = createCourse(seed, { cv: 2 }), run = createRun({ seed, mode: 'match' }), bot = greedyBot({ seed: `ship${k}` }), log = [];
     let last = -9;
     while (!isOver(run) && run.t <= TU.MODES.match.cap + 5) {
       const L = course.lane(run.y);
@@ -3230,10 +3236,10 @@ test('JAYWALK H6A — a match report: the feats from the SERVER\'s replay → th
     if (run.st === 'taken') { own = { log, live: resultOf(run) }; break; }
   }
   assert.ok(own, 'a paced run that is still in at THE MOTHERSHIP\'s tick');
-  const course = createCourse(seed), grun = createRun({ seed, mode: 'match' }), glog = playBot(grun, course, greedyBot({ seed: seed + 'g' }), 300);
+  const course = createCourse(seed, { cv: 2 }), grun = createRun({ seed, mode: 'match' }), glog = playBot(grun, course, greedyBot({ seed: seed + 'g' }), 300);
   while (!isOver(grun)) step(grun, course, '');
   const chunks = log => { const c = {}; let from = 0, k = 0; while (from < log.length) { const edge = (Math.floor(log[from].t / 30) + 1) * 30; let to = from; while (to < log.length && log[to].t < edge) to++; c[k++] = { s: packLog(log.slice(0, to), from), at: playAt + Math.ceil(edge * 1000 / 60) + 140 }; from = to; } return c; };
-  const nodes = { [U[0]]: { go: g0, c: chunks(own.log), e: { l: own.live.lanes, t: own.live.tick, w: 'taken' } }, [U[1]]: { go: g0 + 31, ...(glog.length ? { c: chunks(glog) } : {}), e: { l: grun.best, t: grun.bestT, w: grun.cause } } };
+  const nodes = { t0: g0 - 400, [U[0]]: { go: g0, cv: 2, c: chunks(own.log), e: { l: own.live.lanes, t: own.live.tick, w: 'taken' } }, [U[1]]: { go: g0 + 31, cv: 2, ...(glog.length ? { c: chunks(glog) } : {}), e: { l: grun.best, t: grun.bestT, w: grun.cause } } };   // (the tree as a phone writes it now: THE STAMP + each node's course version)
   const participants = { [U[0]]: true, [U[1]]: true };
   await ref(`rooms/${code}`).update({
     meta: { hostId: U[0], status: 'playing', createdAt: clock - 900_000, activeAt: clock },
@@ -3670,10 +3676,11 @@ test('THE PROOF PASS — A VERIFIED SOLO RUN IS A COUNTED PLAY: a solo-only play
   const code = nextCode();
   let mN = 0;
   /** an honest JAYWALK solo run of ~`ticks` → its proof node (a chunk a second, stamped) + the live result; `forged` = the whole log uploaded at once (a log from the future) */
+  onV2Day();
   const runOf = (matchId, ticks, forged = false) => {
     let go = clock - 120_000, seed, course, run, log;
     for (let k = 0; ; k++) {
-      seed = seedOf(code, matchId, go); course = createCourse(seed); run = createRun({ seed, mode: 'solo' });
+      seed = seedOf(code, matchId, go); course = createCourse(seed, { cv: 2 }); run = createRun({ seed, mode: 'solo' });
       log = playBot(run, course, greedyBot({ seed }), ticks);
       while (!isOver(run)) step(run, course, '');
       if ((log.length >= 20 && run.best >= 8) || k > 200) break;
@@ -3682,7 +3689,7 @@ test('THE PROOF PASS — A VERIFIED SOLO RUN IS A COUNTED PLAY: a solo-only play
     const c = {};
     let from = 0, i = 0;
     while (from < log.length) { const edge = (Math.floor(log[from].t / 60) + 1) * 60; let to = from; while (to < log.length && log[to].t < edge) to++; c[i++] = { s: packLog(log.slice(0, to), from), at: forged ? go + 400 : go + Math.ceil(edge * 1000 / 60) + 150 }; from = to; }
-    return { node: { go, c, e: { l: run.best, t: run.bestT, w: run.cause } }, live: resultOf(run), go };
+    return { node: { go, cv: 2, c, e: { l: run.best, t: run.bestT, w: run.cause } }, live: resultOf(run), go };
   };
   const soloRun = async (uid, name, pid, { ticks = 1500, forged = false, noProof = false } = {}) => {
     const matchId = `s${(mN++).toString(36)}vs${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12), r = runOf(matchId, ticks, forged);
@@ -3765,6 +3772,65 @@ test('THE PROOF PASS — A VERIFIED SOLO RUN IS A COUNTED PLAY: a solo-only play
     await report('u-vs1', await soloRun('u-vs1', 'SOLOIST', pid));
     assert.equal(await cp(pid), 4);
   } finally { process.env.BOARD_MIN_MATCHES = '1'; process.env.ADMIN_PIDS = ''; await ref('testReportAll').set(true); await ref('nocount').remove(); await ref('audit').remove(); clearBoardCache(); }
+  tick();
+});
+
+// JAYWALK FIXES + MATCH (Nov 28) — THE OLD-PHONE GRACE on the SERVER, both sides, on a FIXED clock (never today's date): a node with no `cv`
+// (an old-code phone) after the v2 switch is played as v1 until versions.js#CV_GRACE_END_MS (Nov 27 09:00 UTC), refused ('version') after
+// it; a current phone's node (`cv: 2`) is counted on both sides
+test('JAYWALK — THE OLD-PHONE GRACE: an unversioned solo node is v1 until CV_GRACE_END_MS, refused after it; a cv 2 node counted on both sides (a fixed clock)', async () => {
+  const { seedOf } = await import('../../js/games/jaywalk/logic.js');
+  const { createCourse } = await import('../../js/games/jaywalk/course.js');
+  const { createRun, step, isOver } = await import('../../js/games/jaywalk/engine.js');
+  const { packLog } = await import('../../js/games/jaywalk/replay.js');
+  const { greedyBot, playBot } = await import('../../js/games/jaywalk/bot.js');
+  const { CV_SWITCH_MS, CV_GRACE_END_MS } = await import('../../js/games/jaywalk/versions.js');
+  const saved = clock, code = nextCode();
+  let mN = 0;
+  const run = async (uid, pid, at, cv) => {
+    clock = at;
+    const matchId = `g${(mN++).toString(36)}${Math.floor(at % 1e6).toString(36)}`.slice(0, 12);
+    let go = at - 120_000, seed, course, r, log;
+    for (let k = 0; ; k++) {
+      seed = seedOf(code, matchId, go); course = createCourse(seed, { cv: cv || 1 }); r = createRun({ seed, mode: 'solo' });
+      log = playBot(r, course, greedyBot({ seed }), 1500);
+      while (!isOver(r)) step(r, course, '');
+      if ((log.length >= 20 && r.best >= 8) || k > 200) break;
+      go += 7;
+    }
+    const c = {};
+    let from = 0, i = 0;
+    while (from < log.length) { const edge = (Math.floor(log[from].t / 60) + 1) * 60; let to = from; while (to < log.length && log[to].t < edge) to++; c[i++] = { s: packLog(log.slice(0, to), from), at: go + Math.ceil(edge * 1000 / 60) + 150 }; from = to; }
+    await ref(`rooms/${code}`).update({
+      meta: { hostId: uid, status: 'playing', createdAt: at - 600_000, activeAt: at, locked: true, settings: { solo: { on: true, g: 'jaywalk' } } },
+      players: { [uid]: { name: 'OLDPHONE', color: 'cyan', avatar: 'bolt', joinedAt: 1, pid } },
+      game: { id: 'jaywalk', matchId, phase: 'final', mode: 'solo', seed: 'host', settings: { lives: 1 }, participants: { [uid]: true }, playAt: go - 50, phaseStartAt: at, results: { [uid]: { l: r.best, t: r.bestT, w: r.cause, lv: 0 } } },
+      [`night/${matchId}`]: { g: 'jaywalk', at, p: { [uid]: 0 }, n: { [uid]: 'OLDPHONE' } },
+      [`jw/${matchId}/${uid}`]: { go, ...(cv ? { cv } : {}), c, e: { l: r.best, t: r.bestT, w: r.cause } },
+    });
+    return { rep: await report(uid, { code, matchId }), lanes: r.best };
+  };
+  await ref('testReportAll').set(null);
+  try {
+    const IN = CV_GRACE_END_MS - 3 * 3600e3, OUT = CV_GRACE_END_MS + 3 * 3600e3;
+    assert.ok(IN > CV_SWITCH_MS, 'the in-grace moment is past the v2 switch (the grace is what accepts an unversioned node there)');
+    clock = IN - 60_000;
+    const a = await ensure('u-grace1', 'OLDPHONE'), b = await ensure('u-grace2', 'NEWPHONE');
+    // INSIDE the grace: the old phone's run is v1 — counted
+    const o1 = await run('u-grace1', a.pid, IN, 0);
+    assert.equal(o1.rep.status, 'counted');
+    assert.ok(o1.rep.outcome && !o1.rep.outcome.skip, `in the grace: an unversioned node is played as v1 (${JSON.stringify(o1.rep.outcome).slice(0, 80)})`);
+    assert.equal((await stats('u-grace1')).b['jaywalk-solo'].a, o1.lanes, 'in the grace: its lanes are its best');
+    const n1 = await run('u-grace2', b.pid, IN + 600_000, 2);
+    assert.ok(n1.rep.outcome && !n1.rep.outcome.skip, 'in the grace: a cv 2 node counted');
+    // PAST the grace: the same kind of node is refused ('version') — nothing paid on the board; a cv 2 node still counted
+    const o2 = await run('u-grace1', a.pid, OUT, 0);
+    assert.equal(o2.rep.outcome && o2.rep.outcome.skip, 'empty', 'past the grace: an unversioned node is refused');
+    assert.deepEqual(o2.rep.rejected, ['jaywalk-solo'], '… named on its board (v: version)');
+    assert.equal((await stats('u-grace1')).b['jaywalk-solo'].a, o1.lanes, '… the best untouched');
+    const n2 = await run('u-grace2', b.pid, OUT + 600_000, 2);
+    assert.ok(n2.rep.outcome && !n2.rep.outcome.skip, 'past the grace: a cv 2 node counted');
+  } finally { await ref('testReportAll').set(true); clock = Math.max(saved, clock); clearBoardCache(); }
   tick();
 });
 

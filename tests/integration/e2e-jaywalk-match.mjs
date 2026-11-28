@@ -28,7 +28,7 @@ const { goUids, stampOf, GO_WINDOW_MS } = await import('../../js/core/proof.js')
 const OLD_RULES = process.env.OLD_RULES === '1';
 const jaywalkMatchOf = await import('../../api/_lib/jaywalk.js').then(J => (code, matchId, uids, nodes) => J.jaywalkMatch({ code, matchId, uids, nodes: nodes || {} }).game);
 // (H6A — step 8c: a scripted finished match whose owner is still in at THE MOTHERSHIP's tick — the pure engine, in Node)
-const JW = { ...(await import('../../js/games/jaywalk/logic.js')), ...(await import('../../js/games/jaywalk/course.js')), ...(await import('../../js/games/jaywalk/engine.js')), ...(await import('../../js/games/jaywalk/bot.js')), packLog: (await import('../../js/games/jaywalk/replay.js')).packLog, T: await import('../../js/games/jaywalk/tuning.js') };
+const JW = { ...(await import('../../js/games/jaywalk/logic.js')), ...(await import('../../js/games/jaywalk/course.js')), ...(await import('../../js/games/jaywalk/engine.js')), ...(await import('../../js/games/jaywalk/bot.js')), packLog: (await import('../../js/games/jaywalk/replay.js')).packLog, versionAt: (await import('../../js/games/jaywalk/versions.js')).versionAt, T: await import('../../js/games/jaywalk/tuning.js') };
 
 const PERF = process.argv.includes('--perf');
 // H4B — `--lag[=ms]`: ONE phone on a slow line (every database frame held that long, each way): CHARLIE through the first match — his GO
@@ -339,7 +339,7 @@ try {
   //  lanes ahead, and Call the Winner's window had passed by the time the script looked. He now stops on a GROUND lane: he stands
   //  until the wall takes him, as the step means. SMOOTH 4: with 4+ lanes before the wall — on the wall's own lane he was out at once, before
   //  ALICE's phone could show his ghost AWAY, and the call / watch checks after it went red with it: 1 run of 24)
-  await until(() => pages[1].evaluate(async () => { const J = window.__jwGame, s = J.state(), C = await import('/js/games/jaywalk/course.js'); if (s.st === 'idle' && s.y - s.wall >= 4 && C.createCourse(s.seed).lane(s.y).type === 'grass') { J.bot(false); return true; } return false; }), 20000, 40);
+  await until(() => pages[1].evaluate(async () => { const J = window.__jwGame, s = J.state(), C = await import('/js/games/jaywalk/course.js'); if (s.st === 'idle' && s.y - s.wall >= 4 && C.createCourse(s.seed, { cv: s.cv }).lane(s.y).type === 'grass') { J.bot(false); return true; } return false; }), 20000, 40);
   await G(pages[1], 'window.__jwGame.bot(false)'); await G(pages[1], 'window.__jwGame.clearMerged()');   // (JT2: only a merge from here on counts)
   // H5B's add-on, in the real match: BOB stands still — on ALICE's phone his ghost falls behind her: AWAY from her, itself again, its
   // own tag "BOB"; on BOB's phone ALICE + CHARLIE hop on ahead on the same squares: ONE tag — the leader's name + "+1"
@@ -566,10 +566,12 @@ try {
   {
     await H.backToLobby(host).catch(() => {});
     await waitFor(host, s => s.meta && s.meta.status === 'lobby', 'in the room (before the scripted match)', 30000);
-    const g0 = Date.now() - 420_000, { T } = JW;
+    // (JAYWALK FIXES + MATCH, Nov 28 — never date-bound: the nodes are written as a phone writes them NOW — the course version in force at
+    //  the first GO (`cv` — versions.js; an unversioned node is refused since THE GRACE ended Nov 27 09:00 UTC) + THE STAMP `t0`)
+    const g0 = Date.now() - 420_000, { T } = JW, CV = JW.versionAt(g0);
     let pick = null;
     for (let k = 0; k < 2500 && !(pick && pick.n === 4) && !(pick && k > 600); k++) for (const K of [2, 3, 4]) {
-      const matchId = `h6a${k.toString(36)}${(g0 % 1e5).toString(36)}`.slice(0, 12), S = JW.matchStart(code, matchId, { a: { go: g0 } }), course = JW.createCourse(S.seed), run = JW.createRun({ seed: S.seed, mode: 'match' }), bot = JW.greedyBot({ seed: `ship${k}` }), lg = [];
+      const matchId = `h6a${k.toString(36)}${(g0 % 1e5).toString(36)}`.slice(0, 12), S = JW.matchStart(code, matchId, { a: { go: g0 } }), course = JW.createCourse(S.seed, { cv: CV }), run = JW.createRun({ seed: S.seed, mode: 'match' }), bot = JW.greedyBot({ seed: `ship${k}` }), lg = [];
       let last = -9;
       while (!JW.isOver(run) && run.t <= T.MODES.match.cap + 5) {
         const L = course.lane(run.y);
@@ -584,13 +586,13 @@ try {
     }
     ok(!!pick, `a paced run still in at THE MOTHERSHIP's tick on this room's course (${pick ? `lane ${pick.live.lanes}, feats "${JW.featsOf(pick.live)}"` : 'none found'})`);
     const { matchId: sm, S } = pick, chunks = lg => { const c = {}; let from = 0, k = 0; while (from < lg.length) { const edge = (Math.floor(lg[from].t / 30) + 1) * 30; let to = from; while (to < lg.length && lg[to].t < edge) to++; c[k++] = { s: JW.packLog(lg.slice(0, to), from), at: S.playAt + Math.ceil(edge * 1000 / 60) + 140 }; from = to; } return c; };
-    const snodes = { [uids[0]]: { go: g0, c: chunks(pick.log), e: { l: pick.live.lanes, t: pick.live.tick, w: 'taken' } } };
+    const snodes = { t0: g0 - 400, [uids[0]]: { go: g0, cv: CV, c: chunks(pick.log), e: { l: pick.live.lanes, t: pick.live.tick, w: 'taken' } } };
     for (let i = 1; i < N; i++) {
-      const course = JW.createCourse(S.seed), run = JW.createRun({ seed: S.seed, mode: 'match' }), lg = JW.playBot(run, course, JW.greedyBot({ seed: S.seed + i }), 300 + i * 500);
+      const course = JW.createCourse(S.seed, { cv: CV }), run = JW.createRun({ seed: S.seed, mode: 'match' }), lg = JW.playBot(run, course, JW.greedyBot({ seed: S.seed + i }), 300 + i * 500);
       while (!JW.isOver(run)) JW.step(run, course, '');
-      snodes[uids[i]] = { go: g0 + i * 29, ...(lg.length ? { c: chunks(lg) } : {}), e: { l: run.best, t: run.bestT, w: run.cause } };
+      snodes[uids[i]] = { go: g0 + i * 29, cv: CV, ...(lg.length ? { c: chunks(lg) } : {}), e: { l: run.best, t: run.bestT, w: run.cause } };
     }
-    const results = Object.fromEntries(uids.slice(0, N).map(u => [u, JW.scoreNode({ seed: S.seed, mode: 'match', node: snodes[u], t0: S.playAt, from: S.g0 })]));
+    const results = Object.fromEntries(uids.slice(0, N).map(u => [u, JW.scoreNode({ seed: S.seed, mode: 'match', node: snodes[u], t0: S.playAt, from: S.g0, cv: CV })]));
     ok(results[uids[0]].x === 1 && /mothership/.test(results[uids[0]].f) && !results[uids[0]].bad, `THE JUDGE on the scripted log: ${results[uids[0]].l} lanes, still in at the cap, feats "${results[uids[0]].f}"`);
     const pidsS = await Promise.all(uids.slice(0, N).map(pidFor));
     const before = (await dbGet(`pstats/${pidsS[0]}/b/jaywalk-solo`)) || {};
