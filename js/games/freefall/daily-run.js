@@ -26,7 +26,7 @@ import { TICK_HZ } from './tuning.js';
 import { endWords } from './logic.js';
 import { logOf as runLog } from './engine.js';
 import { packLog } from './replay.js';
-import { TRIES, HOLDS, packLeg, eventsBefore, ffFloors } from './legs.js';
+import { TRIES, HOLDS, packLeg, ffFloors } from './legs.js';
 
 export const GAME_ID = 'freefall';
 const WANT = 'freefall-daily';
@@ -61,15 +61,17 @@ export function createView() {
   const playing = () => state === 'live' || state === 'count' || state === 'held' || state === 'starting';
 
   // ---- THE CHUNKS: the new FINAL events of this leg (the writer's beat), its LOCAL ticks + angles (legs.js#packLeg)
+  // (THE FRESH-EYES REVIEW #4: a writer is bound to ITS leg — a late retry of an old one never writes on the next leg / try)
   function newWriter() {
+    const L = leg, mine = () => leg === L && !!S;
     return createProofWriter({
-      count: () => { if (!S || !leg) return 0; if (leg.base < 0) leg.base = eventsBefore(S.run(), leg.T); return Math.max(0, finalCount(S.run()) - leg.base); },
-      pack: (a, b) => packLeg(S.run(), leg.base, leg.T, a, b),
+      count: () => (mine() ? Math.max(0, finalCount(S.run()) - L.base) : 0),
+      pack: (a, b) => packLeg(S.run(), L.base, L.T, a, b),
       entriesOf: () => -1, chunkMax: CLOCK.chunkMax, chunks: CLOCK.chunks, flushMs: () => CLOCK.flushMs, pipe: true,
       io: {
         now: () => performance.now(), timer: (fn, ms) => setTimeout(fn, ms),
-        chunk: (i, s) => { const path = leg.path; expectRefusal(`${path}/c`, 'freefall daily: a chunk after the leg closed (a hold / the end)', 30_000, 'late-proof'); return (lastChunk = dbSet(dbRef(`${path}/c/${i}`), { s, at: serverTimestamp() })); },
-        end: () => { const path = leg.path; expectRefusal(`${path}/e`, 'freefall daily: the leg already closed (a hold / the server\'s end)', 30_000, 'late-proof'); return dbSet(dbRef(`${path}/e`), serverTimestamp()); },
+        chunk: (i, s) => { if (!mine()) return Promise.reject(new Error('a later leg')); const path = L.path; expectRefusal(`${path}/c`, 'freefall daily: a chunk after the leg closed (a hold / the end)', 30_000, 'late-proof'); return (lastChunk = dbSet(dbRef(`${path}/c/${i}`), { s, at: serverTimestamp() })); },
+        end: () => { if (leg !== L) return Promise.resolve(); const path = L.path; expectRefusal(`${path}/e`, 'freefall daily: the leg already closed (a hold / the server\'s end)', 30_000, 'late-proof'); return dbSet(dbRef(`${path}/e`), serverTimestamp()); },
         read: () => Promise.reject(new Error('never read — the node is server-only')),
       },
     });
@@ -82,27 +84,31 @@ export function createView() {
 
   // ---- START (the stage's GO — and the way back from a hold): a fresh try, a RESUME (a hold), or the try already over (its end card)
   /** → the stage's G: { seed, t0 } (a fresh try) · { seed, events, at } (a held try — the stage adopts it, counts 3 · 2 · 1 to `at`) · never (the end card) */
-  async function go() {
+  async function go(resume0 = false) {
     state = 'starting';
     let r;
-    try { r = await ctx.judge.start(); } catch (e) { state = 'idle'; showFail(e); return new Promise(() => {}); }
+    // (THE FRESH-EYES REVIEW #2: the way back from a pause says so — the server never opens a FRESH try for it)
+    try { r = resume0 ? await api('daily', { action: 'start', game: GAME_ID, resume: 1 }) : await ctx.judge.start(); } catch (e) { state = 'idle'; resuming = false; showFail(e); return new Promise(() => {}); }
     if (gone) return new Promise(() => {});
-    if (!r.run || !r.run.path) { state = 'done'; endCard(r.fin || { score: r.done, day: r.day }, r.ended || ''); return new Promise(() => {}); }
+    if (!r.run || !r.run.path) { state = 'done'; resuming = false; endCard(r.fin || { score: r.done, day: r.day }, r.ended || ''); return new Promise(() => {}); }
     const run = r.run, resume = run.leg > 0;
-    leg = { n: run.leg, path: run.path, T: run.t, go: run.go, holds: Number(run.holds) || 0, left: Number(run.left) || 0, tri: run.try, day: r.day, base: resume ? -1 : 0, ev: run.ev || [] };
+    leg = { n: run.leg, path: run.path, T: run.t, go: run.go, holds: Number(run.holds) || 0, left: Number(run.left) || 0, tri: run.try, day: r.day, base: (run.ev || []).length, ev: run.ev || [] };   // (#8: the events before the leg = the server's log — the phone's run holds exactly those after the adopt)
+    if (W) W.close();
     W = newWriter();
     state = 'count'; countN = -2;
     // (refine 2: a resume's dark cover says its own PAUSES LEFT — the line only names the try there)
-    line(resume ? `TRY ${run.try + 1} OF ${TRIES}` : `TRY ${run.try + 1} OF ${TRIES} · ${holdsLine(leg.holds)}`);
+    line(`TRY ${run.try + 1} OF ${TRIES} · ${holdsLine(leg.holds)}`);
     if (document.visibilityState === 'hidden') setTimeout(away, 0);
     return resume ? { seed: run.seed, events: leg.ev, at: perfOf(run.go) } : { seed: run.seed, t0: perfOf(run.go), note: '' };
   }
   /** the way back on THIS page: the stage is held — the server's log adopted only when it differs (REPLAY = LIVE), the count to the leg's GO */
   function goOn(G) {
     if (!G || !S || gone) return;
-    if (!G.events) { S.restart(); return; }
-    const same = S.state().held && packLog(runLog(S.run())) === packLog(G.events);
-    if (!same) S.adoptHeld(G.seed, G.events);
+    if (!G.events) return;   // (#2: never a fresh try from the way back)
+    const lastH = G.events.length ? G.events[G.events.length - 1] : null;
+    const same = S.state().held && !(lastH && lastH.r === 1) && packLog(runLog(S.run())) === packLog(G.events);
+    if (!same) S.adoptHeld(G.seed, G.events);   // (#10: a room hold the server counted — the engine's own count follows)
+    else if (leg) line(`TRY ${leg.tri + 1} OF ${TRIES}`);   // (the PAUSED cover says its own PAUSES LEFT)
     S.resumeAt(G.at);
   }
 
@@ -120,7 +126,7 @@ export function createView() {
     if (state !== 'held' || resuming || gone || roomHeld) return;
     resuming = true;
     Promise.race([lastChunk.catch(() => {}), new Promise(res => setTimeout(res, LAND_WAIT_MS))])
-      .then(() => go()).then(G => { resuming = false; goOn(G); }, () => { resuming = false; });
+      .then(() => go(true)).then(G => { resuming = false; goOn(G); }, () => { resuming = false; });
   }
   /** THE END on this phone with no pause left: `e` behind the last chunk, then FINISH (keepalive — the page may be going) */
   function endTry() {
@@ -128,7 +134,8 @@ export function createView() {
     state = 'ending';
     if (W) W.end({});
     const day = leg && leg.day;
-    api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true })
+    // (THE FRESH-EYES REVIEW #9: the last chunk a moment to land first — a FINISH that beats it closes the leg under it)
+    Promise.race([lastChunk.catch(() => {}), new Promise(res => setTimeout(res, 1000))]).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }))
       .then(r => { if (!gone && document.visibilityState !== 'hidden') endCard(r); else finAfter = r; }, () => { finAfter = null; });
   }
   // (hidden in a 3 · 2 · 1: nothing was played — held, no hold logged (the stage logs none before the leg's tick 0); hidden in play: the stage's onHide)
@@ -208,7 +215,8 @@ export function createView() {
   function tryAgain() {
     if (gone || !S) return;
     if (card) { card.el.remove(); card = null; }
-    leg = null; W = null; state = 'idle'; finAfter = null;
+    if (W) W.close();
+    leg = null; W = null; state = 'idle'; finAfter = null; resuming = false;   // (#3: a pause after a try the server ended goes on again)
     S.restart();
     line(`TRY ${Math.min(TRIES, usedNow() + 1)} OF ${TRIES} · DRAG TO START`);
   }

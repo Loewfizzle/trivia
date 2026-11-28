@@ -99,6 +99,13 @@ export function logOf(tr, nodes) {
     if (node && overChunkCeiling({ go: L.go, c: node.c }, CHUNKS_PER_SEC)) return no('too many chunks');
     const c = keptChunks(node && node.c, L.z), P = logFromChunks(c), times = chunkTimes(c, P);
     if (!P || !times) return no('chunks');
+    // (AN EMPTY LEG — nothing landed on it: hidden / left in its 3 · 2 · 1, a START whose answer was lost — the run stands at its start: a
+    //  later leg at the SAME tick goes on from there; the last one = held there (the next START spends a hold — HIGH RISE's "a hide in the count"))
+    if (!P.log.length) {
+      out.push({ i: L.i, t: L.t, n: 0 });
+      if (next) { if (next.t !== L.t) return { events, legs: out, cut: { leg: L.i, why: 'leg', tick: next.t } }; continue; }
+      return { events, legs: out, held: { t: L.t, a: A } };
+    }
     let local = P.log, cut = null;
     const ht = [];
     for (const e of local) if (isHold(e)) ht.push(e.t);
@@ -158,7 +165,8 @@ const featsOf = v => [v.floor >= HARBOR_FLOOR ? 'harbor' : '', v.feats && v.feat
  */
 export function judgeTry({ seed, tr, nodes }) {
   const L = logOf(tr, nodes);
-  const bad = why => ({ f: 0, k: 0, s: ffScore(0, 0), w: '', h: 0, rh: 0, b: 0, br: 0, sh: 0, bl: 0, ft: '', bad: String(why || 'refused').slice(0, 24) });
+  const bad = why => ({ f: 0, k: 0, s: 0, w: '',   // (a REFUSED try scores 0 — never above an honest 0-floor try)
+    h: 0, rh: 0, b: 0, br: 0, sh: 0, bl: 0, ft: '', bad: String(why || 'refused').slice(0, 24) });
   if (L.why) return bad(L.why);
   const v = judgeRun({ seed: String(seed), mode: MODE, log: judgedLog(L.events) });
   if (!v.ok) return bad(v.why);

@@ -170,5 +170,5 @@ test('THE FRESH-EYES REVIEW — THE ROOM WINS\' FREE hold: ONE per REAL game sta
   const S = readFileSync(new URL('../api/_lib/highrise-daily.js', import.meta.url), 'utf8');
   assert.match(S, /const why = roomFree\(record, roomProof\);/);
   assert.match(S, /if \(node && Number\.isFinite\(node\.e\) && !node\.x\) \{ await endRun\(\{ pid, day, now, why: 'fin' \}\); return \{ ended: 'fin' \}; \}/, 'a START after the phone\'s own end ends the run (never a hold)');
-  assert.match(S, /await ref\(path\)\.transaction\(cur => \(cur && cur\.e != null \? undefined : \{ \.\.\.\(cur \|\| \{\}\), x: why, e: now \}\)\)/, 'x + e in ONE transaction, only on an open leg');
+  assert.match(S, /await ref\(path\)\.transaction\(cur => \(cur && cur\.e != null \? undefined : \{ \.\.\.\(cur \|\| \{\}\), x: why, e: now \}\), undefined, false\)/, 'x + e in ONE transaction, only on an open leg (FREEFALL DAILY A: applyLocally false — a concurrent call never reads its optimistic write)');
 });

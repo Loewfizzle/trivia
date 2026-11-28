@@ -380,7 +380,7 @@ test('DFIX2 finding 1 (MUST FIX): a run that crossed 4 am finishes on YESTERDAY 
     const last = await perfect('x4-ann', 'test', earlyB + 10 * 60e3);
     assert.equal(last.outcome.swept, true); assert.equal(last.outcome.run, 2, 'PERFECT WEEK\'s run: 2');
     st = await val(`pstats/${pid}`);
-    assert.equal(st.dl.sw, 2); assert.deepEqual(st.dl.sr, { d: B, n: 2 }); assert.ok(st.ac && st.ac['the-triple'], 'THE SWEEP awarded');
+    assert.equal(st.dl.sw, 2); assert.deepEqual(st.dl.wk, { w20261116: { [A]: 1, [B]: 1 } }); assert.equal(st.dl.wb, 2);   // (FREEFALL DAILY A: PERFECT WEEK = the days swept in ONE Mon–Sun week) assert.ok(st.ac && st.ac['the-triple'], 'THE SWEEP awarded');
     assert.equal(Object.keys(st.m).filter(k => k.startsWith('daily_')).length, 6, 'every finish counted once');
     assert.equal(st.xp, 6 * DAILY_XP + 2 * SWEEP_XP, 'the XP: six dailies + two sweeps');
   } finally {

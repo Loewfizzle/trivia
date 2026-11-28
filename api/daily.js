@@ -199,7 +199,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
       // DAILY A — A `tries` CARTRIDGE (JAYWALK): a NEW try every start (the open one closed first — condition 1 — and the day's score settled
       // from it); a 4th refused. Never a resume, never a pause.
       if (cart.tries) {
-        const r = await cart.startTry({ pid, uid, day, now, startedAt, cvs: body.cvs, cvr: body.cvr, today });   // (J2: `cvs` — the newest JAYWALK course version the phone knows · J2 FIX: `cvr` — its v2 numbers' revision)
+        const r = await cart.startTry({ pid, uid, day, now, startedAt, cvs: body.cvs, cvr: body.cvr, today, resume: body.resume === 1 });   // (J2: `cvs` — the newest JAYWALK course version the phone knows · J2 FIX: `cvr` — its v2 numbers' revision)
         const fin = r.prior ? await finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('try settle', e && e.code); return null; }) : null;
         if (r.prior) await creditQuiet({ pid, cart, day, now, closed: r.prior });
         const score = fin ? fin.score : done;
@@ -207,7 +207,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
         //  (the hold did not count, none left, the run over), that try ENDED + scored here: the phone shows its end card, no new try opened)
         if (r.ended) {
           const view = cart.resume({ record: await val(`${base}/p/${pid}`), data: null });
-          return { day, startedAt, done: score ?? null, run: null, ended: r.ended, now, fin: { ...(fin ? { score: fin.score, counted: fin.counted, ...bestBits(fin), stand: fin.stand, outcome: fin.outcome, raised: !!fin.raised } : { score: score ?? null }), try: r.prior || null, left: view.left, tries: view.tries } };
+          return { day, startedAt, done: score ?? null, run: null, ended: r.ended, now, fin: { ...(fin ? { score: fin.score, counted: fin.counted, ...bestBits(fin), stand: fin.stand, outcome: fin.outcome, raised: !!fin.raised } : { score: score ?? null }), try: r.prior || r.last || null, left: view.left, tries: view.tries } };
         }
         if (r.refused === 'no_tries') throw new ApiError(409, 'no_tries', 'No tries left today.', { day, done: score ?? null, run: r.run });
         if (r.refused === 'old_version') throw new ApiError(409, 'old_version', 'Refresh the page to play today\'s course.');
@@ -686,8 +686,10 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, c
   const { ServerValue } = await import('firebase-admin/database');
   // (Nov 28 — THE HELD TRIES: `first` = the score it replaces was NON-COUNTING (a HELD day — THE HOLD) and this one counts: the day's FIRST
   //  counted result — into the histogram (+1, never a bucket moved that was never counted), off the non-counting list, its FULL points)
-  if (counts && first) await ref('/').update({ [`${base}/h/${bucketOf(cart, kept)}`]: ServerValue.increment(1), [`${base}/n`]: ServerValue.increment(1), [`${base}/x/${pid}`]: null });
-  else if (counts) {
+  if (counts && first) {
+    await ref('/').update({ [`${base}/h/${bucketOf(cart, kept)}`]: ServerValue.increment(1), [`${base}/n`]: ServerValue.increment(1) });
+    await addTop(cart, base, { pid, score: kept, at: now, day, now }).catch(e => console.warn('every', cart.id, e && e.message));   // (THE FRESH-EYES REVIEW #5: EVERYONE ON SCORES too)
+  } else if (counts) {
     const b0 = bucketOf(cart, was), b1 = bucketOf(cart, kept);
     if (b0 !== b1) await ref('/').update({ [`${base}/h/${b0}`]: ServerValue.increment(-1), [`${base}/h/${b1}`]: ServerValue.increment(1) });
     await addTop(cart, base, { pid, score: kept, at: now, day, now }).catch(e => console.warn('every', cart.id, e && e.message));
@@ -756,7 +758,9 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   let was = null;
   // (Nov 28 — THE HELD TRIES: AN HONEST TRY ALWAYS WINS THE DAY — a `tries` day whose kept claim was a HELD one (non-counting: x/{pid}) and
   //  that now counts takes the honest try's score, lower or higher: `swap`)
-  const swap = !!(cart.tries && counts && (await val(`${base}/x/${pid}`)));
+  // (THE FRESH-EYES REVIEW #6: ONE winner — the call whose transaction takes x/{pid} away; a racing finish sees it gone and never swaps again)
+  let swap = false;
+  if (cart.tries && counts && (await val(`${base}/x/${pid}`))) { let had = false; const tx = await ref(`${base}/x/${pid}`).transaction(c => { had = c != null; return null; }); swap = tx.committed && had; }   // (null always: a cold cache's first pass sees null — never an abort there; the database retries on the real value)
   const claim = await ref(`${base}/r/${pid}`).transaction(cur => { was = cur; return cur != null ? (swap || (cart.tries && isBetter(cart.id, score, cur) && score > Number(cur)) ? score : undefined) : score; });
   const kept = claim.snapshot.val();
   if (claim.committed && was != null) return raiseRun({ pid, cart, day, now, today, base, kept, was, counts, createdAt, preReset, held, first: swap });

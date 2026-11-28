@@ -55,7 +55,9 @@ async function closeLeg(day, rec, now, why = 'hold') {
   const path = proofPath(day, L.u, L.i);
   // (THE FRESH-EYES REVIEW: `x` + `e` in ONE transaction, only while the leg is still open — a leg the PHONE closed (its own end: `e`, no `x`)
   //  keeps saying so; `x` before was written over it, and a START could then revive a run the fuse had ended)
-  await ref(path).transaction(cur => (cur && cur.e != null ? undefined : { ...(cur || {}), x: why, e: now })).catch(e => console.warn('hr close leg', e && e.message));
+  // (applyLocally FALSE — the FRESH-EYES REVIEW's race: a cold cache's optimistic `{ x, e }` (no chunks) was what a CONCURRENT call in the same warm
+  //  instance read: it judged an empty log — two FINISHes at once scored a try 0 floors)
+  await ref(path).transaction(cur => (cur && cur.e != null ? undefined : { ...(cur || {}), x: why, e: now }), undefined, false).catch(e => console.warn('hr close leg', e && e.message));
 }
 
 /** END the run (its open leg closed, the record's `e` + why) — once; → true = ended now or before */

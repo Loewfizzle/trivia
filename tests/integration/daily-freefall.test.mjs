@@ -95,7 +95,7 @@ test('FREEFALL\'s daily opens only through the test opener (its row ships OFF); 
   await ensure('fd-ann', 'FfAnn');
   const s = await D('fd-ann', { action: 'start', game: 'freefall' }, NOW);
   assert.ok(s.run && /^f\d+$/.test(s.run.seed), 'a seed (the HMAC of THE DAILY SECRET — never computable from the date)');
-  assert.equal(s.run.go, NOW + LEAD_MS, 'tick 0 = the start + the 3 · 2 · 1 (the SERVER\'s clock)');
+  assert.ok(s.run.go >= NOW + LEAD_MS && s.run.go < NOW + LEAD_MS + 5000, 'tick 0 = the start + the 3 · 2 · 1 (the SERVER\'s clock — taken right before the write: THE FRESH-EYES REVIEW #7)');
   assert.equal(s.run.z, legEnd(s.run.go, 0));
   assert.deepEqual([s.run.try, s.run.leg, s.run.t, s.run.holds, s.run.left, s.run.ev], [0, 0, 0, HOLDS, TRIES - 1, []]);
   assert.equal(s.run.path, `dly/freefall/${s.day}/w/fd-ann/0/0`);
@@ -185,7 +185,7 @@ test('THE HELD TRY: hidden mid-try RESUMES (a hold used) AT the hold\'s tick —
     assert.ok(r.run && r.run.path, `hold ${h}: the try goes on (${r.ended || ''})`);
     assert.equal(r.run.leg, h); assert.equal(r.run.held, 1); assert.equal(r.run.holds, HOLDS - h); assert.equal(r.run.try, 0);
     assert.equal(r.run.t, p.H, 'the new leg goes on AT the hold\'s tick (EXACT RESUME)');
-    assert.equal(r.run.go, at + LEAD_MS, 'after the 3 · 2 · 1');
+    assert.ok(r.run.go >= at + LEAD_MS && r.run.go < at + LEAD_MS + 5000, 'after the 3 · 2 · 1');
     assert.deepEqual(r.run.ev, engineLog(p.run), 'the server\'s log = the phone\'s (the hold at its end)');
     assert.equal((await val(`dly/freefall/${s.day}/w/${uid}/0/${h - 1}`)).x, 'hold', 'the old leg CLOSED by the server first (THE UNDO GUARD)');
     s = r;
@@ -212,7 +212,7 @@ test('A LOST CHUNK + THE 4th HOLD: the hold\'s chunk never landed → START ends
   const s2 = await D(u2, { action: 'start', game: 'freefall' }, NOW + 2600e3);
   const p2 = await playLeg(s2, makeBot('good', 'fin'), { floors: 7, hide: true, late: 5000 });
   const r2 = await D(u2, { action: 'start', game: 'freefall' }, p2.end + 30e3);
-  assert.equal(r2.run, null); assert.equal(r2.ended, 'cut', 'the late hold\'s chunk: cut before it');
+  assert.equal(r2.run, null); assert.equal(r2.ended, 'hold', 'the late hold\'s chunk: no pause (cut before it — the card says NOT PAUSED)');
   // THE 4th: three holds used, a 4th `!` in the log → START ends the try
   const u3 = 'fd-gil'; await ensure(u3, 'FfGil');
   const bot = makeBot('good', 'gil');
@@ -223,6 +223,42 @@ test('A LOST CHUNK + THE 4th HOLD: the hold\'s chunk never landed → START ends
   await ref(`${s3.run.path}/c/${k}`).set({ s: '!2', at: p3.end - 300 });
   const r3 = await D(u3, { action: 'start', game: 'freefall' }, p3.end + 20e3);
   assert.equal(r3.run, null); assert.equal(r3.ended, 'hold', 'no hold left: the try ENDS');
+});
+
+test('THE FRESH-EYES REVIEW: hidden in the 3 · 2 · 1 (an EMPTY leg 0) = a hold spent, the try goes on at tick 0 · the way back (resume: 1) never opens a FRESH try · a held→honest swap counted ONCE under two racing finishes', async () => {
+  const uid = 'fd-ned'; await ensure(uid, 'FfNed');
+  const s = await D(uid, { action: 'start', game: 'freefall' }, NOW + 6000e3);
+  const r = await D(uid, { action: 'start', game: 'freefall', resume: 1 }, s.run.go + 20e3);
+  assert.ok(r.run && r.run.path, `the empty leg 0 goes on (${r.ended || ''})`);
+  assert.deepEqual([r.run.leg, r.run.t, r.run.holds, r.run.ev], [1, 0, HOLDS - 1, []], 'leg 1 at tick 0, a hold spent');
+  const p = await playLeg(r, makeBot('good', 'ned'));
+  await writeEnd(r.run.path, p.end);
+  const f = await D(uid, { action: 'finish', game: 'freefall' }, p.end + 100);
+  assert.equal(f.score, scoreOf(p.run), 'REPLAY = LIVE from leg 1');
+  // the way back with no try in flight: its end card, nothing opened
+  const g = await D(uid, { action: 'start', game: 'freefall', resume: 1 }, p.end + 5000);
+  assert.equal(g.run, null); assert.equal(g.ended, 'gone'); assert.equal(g.fin.try.i, 0);
+  assert.equal((await D(uid, { action: 'today' }, p.end + 6000)).tries.freefall.used, 1, 'no fresh try opened');
+  // a HELD day, then an honest try finished TWICE at once: the swap counted once
+  const v = 'fd-oli'; await ensure(v, 'FfOli');
+  const vp = await pidOf(v);
+  const s1 = await D(v, { action: 'start', game: 'freefall' }, NOW + 6500e3);
+  const run = diveRun(s1.run.seed), all = engineLog(run), patch = {};
+  for (let a = 0, k = 0; a < all.length;) { let b = a + 1; while (b < all.length && all[b].t - all[a].t < 15 && b - a < 30) b++; patch[`${s1.run.path}/c/${k++}`] = { s: packLeg(run, 0, 0, a, b), at: Math.round(s1.run.go + all[b - 1].t * MS) + 120 }; a = b; }
+  await ref('/').update(patch);
+  const e1 = Math.round(s1.run.go + run.end * MS) + 500;
+  await writeEnd(s1.run.path, e1);
+  assert.equal((await D(v, { action: 'finish', game: 'freefall' }, e1 + 100)).counted, false);
+  const n0 = (await val(`dly/freefall/${s1.day}/n`)) || 0;
+  const s2 = await D(v, { action: 'start', game: 'freefall' }, e1 + 10e3);
+  const p2 = await playLeg(s2, makeBot('human', 'oli'));
+  await writeEnd(s2.run.path, p2.end);
+  const [fa, fb] = await Promise.all([D(v, { action: 'finish', game: 'freefall' }, p2.end + 100), D(v, { action: 'finish', game: 'freefall' }, p2.end + 120)]);
+
+  assert.equal(fa.score, scoreOf(p2.run)); assert.equal(fb.score, scoreOf(p2.run));
+  assert.equal((await val(`dly/freefall/${s1.day}/n`)) || 0, n0 + 1, 'into the day\'s finishers ONCE');
+  const top = await val(`dly/freefall/${s1.day}/t`);
+  assert.ok(top && top.rows.some(x => x.k === vp), 'on EVERYONE ON SCORES');
 });
 
 test('THE ROOM WINS: a FREE hold (the room really started a game) — none of the 3 used; a fake / lonely room refused; one free hold a game start', async () => {

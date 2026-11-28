@@ -43,7 +43,9 @@ async function nodesOf(day, tr) {
 async function closeLeg(day, tr, now, why) {
   const L = lastLeg(tr);
   if (!L) return;
-  await ref(proofPath(day, L.u, tr.i, L.i)).transaction(cur => (cur && cur.e != null ? undefined : { ...(cur || {}), x: why, e: now })).catch(e => console.warn('ff close leg', e && e.message));
+  // (applyLocally FALSE — the FRESH-EYES REVIEW's race: a cold cache's optimistic `{ x, e }` (no chunks) was what a CONCURRENT call in the same warm
+  //  instance read: it judged an empty log — two FINISHes at once scored a try 0 floors)
+  await ref(proofPath(day, L.u, tr.i, L.i)).transaction(cur => (cur && cur.e != null ? undefined : { ...(cur || {}), x: why, e: now }), undefined, false).catch(e => console.warn('ff close leg', e && e.message));
 }
 
 /** THE JUDGE's answer for a try (+ THE HOLD — too perfect for a human: `hh`, the numbers /admin's HELD LIST shows) */
@@ -69,6 +71,8 @@ export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false
   let closed = null;
   await ref(`${base(day)}/p/${pid}`).transaction(cur => {
     if (cur == null) return null;
+    // (THE FRESH-EYES REVIEW #13: the try scored is the try closed — a leg opened in between = moved on: retried by its caller)
+    if (!cur.t || !cur.t[tr.i] || legsOf(cur.t[tr.i]).length !== legsOf(tr).length) return undefined;
     const nx = closeTry(cur, tr.i, result, { now, why });
     closed = nx ? { i: tr.i, ...result } : null;
     return nx || undefined;
@@ -103,7 +107,9 @@ const legOut = ({ seed, day, uid, tri, leg, go, z, t, ev = [], rec, tr, room = f
  * START (api/daily.js `start` for a `tries` cartridge): a RESUME of the try in flight (a hold), that try CLOSED when it can't come back, or a
  * FRESH try. Tries are TODAY's (api/daily.js never resumes on yesterday's day). → { run } | { prior, ended: why } | { refused, run } | { prior, run }
  */
-export async function startTry({ pid, uid, day, now, startedAt, today = streakDay(now) }) {
+export async function startTry({ pid, uid, day, now, startedAt, today = streakDay(now), resume = false }) {
+  // (THE FRESH-EYES REVIEW #7: a leg's GO is taken right before its write — the 3 · 2 · 1 never eaten by this call's own reads)
+  const t0 = Date.now(), goNow = () => now + Math.max(0, Date.now() - t0);
   const recRef = ref(`${base(day)}/p/${pid}`);
   const [rec, { seed }] = await Promise.all([val(`${base(day)}/p/${pid}`), ffDay(day)]);
   const tr = openOf(rec);
@@ -116,7 +122,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
     await closeLeg(day, tr, now, 'hold');
     const nodes = await nodesOf(day, tr), Lg = logOf(tr, nodes);
     if (Lg.why) return end('bad');
-    if (Lg.cut) return end('cut');
+    if (Lg.cut) return end(Lg.cut.why === 'pause' ? 'hold' : 'cut');   // (a hold whose chunk came late: no pause — the card says so)
     if (!Lg.held) return end('hold');                                         // (hidden, and no hold reached the server in time: no pause)
     const kind = nextHoldKind(tr), rp = resumeProblem(seed, Lg.events, Lg.held);
     if (rp) return end('over');
@@ -125,7 +131,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
     let made = null;
     const tx = await recRef.transaction(cur => {
       if (cur == null) return null;
-      const r = addLeg(cur, tr.i, { uid, now, T, kind, n });
+      const r = addLeg(cur, tr.i, { uid, now: goNow(), T, kind, n });
       made = r;
       return r ? r.record : undefined;
     });
@@ -136,9 +142,12 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
     const ev = Lg.events.map((e, k) => (k === Lg.events.length - 1 && kind === 'room' ? { ...e, r: 1 } : e));   // (the hold it goes on from: a free one says so)
     return { run: legOut({ seed, day, uid, tri: tr.i, leg: made.leg, go: made.go, z: made.z, t: T, ev, rec: R, tr: { ...T2, i: tr.i }, room: kind === 'room' }) };
   }
+  // (THE FRESH-EYES REVIEW #2: a RESUME (the phone back from a pause) never opens a FRESH try — the try it held was closed meanwhile (`today`, the
+  //  day turned): its end card, the next try only from TRY AGAIN)
+  if (resume) { const last = triesOf(rec).filter(x => Number.isFinite(x.e)).pop() || null; return { ended: 'gone', prior: null, last: last ? { i: last.i, f: last.f || 0, w: last.w || '' } : null, run: { seed, left: leftOf(rec), tries: triesView(rec) } }; }
   let opened = null, refused = null;
   const tx = await recRef.transaction(cur => {
-    const r = openTry(cur, { uid, now, startedAt });
+    const r = openTry(cur, { uid, now: goNow(), startedAt });
     if (r.refused) { refused = r.refused; opened = null; return undefined; }
     refused = null; opened = r;
     return r.record;

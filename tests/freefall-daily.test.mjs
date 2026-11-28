@@ -218,3 +218,29 @@ test('THE LEGS\' CLOCKS: a leg ahead of its own clock = REFUSED · a leg whose h
   assert.equal(eventsBefore(run, holds[0]), engineLog(run).findIndex(e => isHold(e)) + 1);
   assert.equal(LEAD_MS, 3000);
 });
+
+test('AN EMPTY LEG (THE FRESH-EYES REVIEW #1 — hidden in a 3 · 2 · 1, a START whose answer was lost): the run stands at the leg\'s start — the last one = held there; one between = the next leg at the same tick, REPLAY = LIVE', () => {
+  // leg 0 empty: held at tick 0 (nothing played)
+  const tr0 = { l: { 0: { u: 'u', go: G0, z: legEnd(G0, 0), t: 0 } } };
+  assert.deepEqual(logOf(tr0, { 0: { go: G0, z: tr0.l[0].z } }).held, { t: 0, a: 0 });
+  assert.equal(resumeProblem('fe0', [], { t: 0 }), null);
+  // a held run whose resumed leg 1 stayed empty, then leg 2 at the SAME tick plays on: the log = the phone's
+  const { run, holds } = play('fe1', 'good', 'e', [5]);
+  assert.equal(holds.length, 1);
+  const { tr, nodes } = legsFrom(run, holds);
+  const H = holds[0], go1 = G0 + 600_000, go2 = G0 + 1_200_000;
+  tr.l[2] = { ...tr.l[1], go: go2, z: legEnd(go2, H) };
+  tr.l[1] = { u: 'uid1', go: go1, z: legEnd(go1, H), t: H };
+  nodes[2] = { ...(nodes[1] || {}), go: go2, z: tr.l[2].z };
+  if (nodes[2].c) for (const c of Object.values(nodes[2].c)) c.at += 600_000;
+  nodes[1] = { go: go1, z: tr.l[1].z, p: 'pid1' };
+  const L = logOf(tr, nodes);
+  assert.ok(!L.why && !L.cut, JSON.stringify(L.cut || L.why || ''));
+  assert.deepEqual(L.events, engineLog(run), 'the empty leg passes through');
+  same(judgeTry({ seed: 'fe1', tr, nodes }), resultOf(run), 'REPLAY = LIVE across an empty leg');
+  // the empty leg as the LAST one: held at the hold's tick again
+  delete tr.l[2]; delete nodes[2];
+  assert.equal(logOf(tr, nodes).held.t, H);
+  // a REFUSED try scores 0 (never above an honest 0-floor try)
+  assert.equal(judgeTry({ seed: 'fe1', tr: { l: { 0: tr.l[0] } }, nodes: { 0: { ...nodes[0], go: nodes[0].go + 1 } } }).s, 0);
+});
