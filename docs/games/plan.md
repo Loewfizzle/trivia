@@ -1032,3 +1032,24 @@
 - **The owner's no-HUD test (Nov 28):** hiding JAYWALK's in-play HTML made no difference (noon ~37 / ~5 vs ~36 / ~4.5; night ~29 / ~2 vs
   ~25 / ~3), so JAYWALK keeps its HTML HUD: NO GL HUD port.
 - **A rival who LEAVES a match gets a "LEFT" banner** (not silence).
+
+## THE FREEFALL DAILY (owner, Nov 26–28) — DAILY A builds the server + the run (ships HIDDEN); DAILY B the look + the go-live
+- **THREE TRIES ALL DAY, the BEST counts** — JAYWALK J3's `allDay` exactly (between tries all day, from any phone; ADMITTED only after the 3rd
+  try or the day's end). Everyone gets the same SERVER-SEALED tower (`dailySeed('freefall', day)` — never computable from the date: the repo
+  is public). Each try ends at THE BOTTOM (floor 200) or at 3:00.
+- **THE PAUSE IS ALLOWED in the daily:** 3 a try, EXACT RESUME, the dark cover, no input while held or in the 3 · 2 · 1; a hold counts only if
+  the moves before it reached the server within 2 s (FREEFALL's PAUSE GAP — `MODES.daily.holds` 0 → 3) — HIGH RISE's HELD RUN = LEGS method
+  (a hold = a new leg the server opens; the old leg closed first). **THE ROOM WINS:** a room that really starts a game mid-try = a FREE hold
+  owed (not one of the 3). Never a pause in a match.
+- **THE DAY COUNTS AT THE FIRST FINISHED TRY** (as JAYWALK): the streak, DAILY_XP once, THE GAUNTLET, THE THROWAWAY GATE count at try 1's
+  finish; a better later try raises the score / points / lists / DAILY BEST; only the PLACE / the lists wait for the 3rd try or the day's end.
+- **The anti-cheat applies to the daily** (THE HOLD: a too-perfect try → a non-counting finish, XP paid, /admin's HELD list; an honest try
+  always wins the day) — JAYWALK's daily pattern.
+- **DAILY B (next)** = the 6th ticket on the dailies screen (ORANGE — night #ffa53a, day #e0661c — FREEFALL's neon mark), the player-visible
+  SWEEP → GAUNTLET rename, the share card, the go-live of the daily — checked by the dailies chat first.
+
+## THE DAILIES — THE GAUNTLET + PERFECT WEEK (owner, Nov 26 — the dailies chat)
+- **THE SWEEP → THE GAUNTLET:** all the live dailies in one streak day — hard on purpose (OVERCLOCK's "MIND GAUNTLET" tag untouched). The
+  code keeps the name SWEEP until DAILY B renames what the player sees.
+- **PERFECT WEEK = 5 GAUNTLETS in one Mon–Sun week** (the 4 am day line), replacing the 7-in-a-row chain.
+- **FREEFALL's ticket is ORANGE** (night #ffa53a, day #e0661c).
