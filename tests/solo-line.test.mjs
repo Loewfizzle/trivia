@@ -32,6 +32,13 @@ test('the line: from the SERVER\'s count only — no count, a skipped outcome or
   assert.equal(soloXpText({ skip: 'busy', so: { n: 1, max: 4 } }), null);
   assert.equal(soloXpText({ xp: { gain: 15 }, so: { n: 3, max: 4 } }), '+15 XP · SOLO RUN · 3 OF 4 TODAY');
   assert.equal(soloXpText({ xp: { gain: 0 }, so: { n: 5, max: 4 } }), 'TODAY’S SOLO XP DONE · MORE AT 4 AM');
+  // (the owner, Nov 28 11:03 am — "DONE" ONLY WHEN IT IS: a run can pay 0 for another reason while the day's count is still under the max)
+  assert.equal(soloXpText({ xp: { gain: 15 }, so: { n: 4, max: 4 } }), '+15 XP · SOLO RUN · 4 OF 4 TODAY', 'paid: the last paid run');
+  assert.equal(soloXpText({ xp: { gain: 0 }, so: { n: 2, max: 4 } }), null, '0 on run 2 (DON’T COUNT / THE DAILY CEILING / a refused run): no line — never a wrong DONE');
+  assert.equal(soloXpText({ xp: { gain: 0 }, so: { n: 4, max: 4 } }), null, '0 on the 4th (still a paid slot): no line');
+  assert.equal(soloXpText({ so: { n: 1, max: 4 } }), null, 'no XP in the outcome, under the max: no line');
+  assert.equal(soloXpText({ xp: { gain: 0 }, so: { n: 6, max: 4 } }), 'TODAY’S SOLO XP DONE · MORE AT 4 AM', 'used up: DONE');
+  assert.equal(soloXpText({ xp: { gain: 0 }, so: {} }), null, 'no count: no line');
   // the server passes it on; the podium reads it (callouts.js) in place of the XP box
   assert.match(read('api/_lib/stats.js'), /res\.solo \? \{ so: res\.solo \}/);
   const co = read('js/profile/callouts.js');

@@ -668,7 +668,7 @@ body[data-look='day'] .fn-line.has-day.is-gold.fn-line, body[data-look='day'] .f
   font: 800 clamp(13px, 3.9vw, 15px)/1 var(--font-ui); letter-spacing: 0.2em; white-space: nowrap;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: opacity 0.2s ease;
 }
-.final-link .final-ico { color: var(--fin-ico, var(--cyan)); }   /* (a light podium — PRISM's paper — sets --fin-cue + --fin-ico: its own ink) */
+.final-link .final-ico { color: var(--fin-ico, var(--fin, var(--cyan))); }   /* (a light podium — PRISM's paper — sets --fin-cue + --fin-ico: its own ink · the owner, Nov 28 11:00 am: the SHARE + HOME / ROOM icons in the game's colour = the bar's `--fin` (ui/final.js — END_ACCENT / ACCENT); the words + the divider unchanged) */
 .final-link:active { opacity: 0.6; }
 .final-link.is-busy { opacity: 0.55; }
 .final-div { flex: none; width: 1px; height: 30px; background: var(--fin-cue, rgb(232, 246, 255)); opacity: 0.24; }
