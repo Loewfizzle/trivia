@@ -108,6 +108,7 @@ test('S6 (a) A DELIBERATE LEAVE: the end written at once is the judge\'s own end
   stepMoments(M, { ids: ['a', 'b', 'c'], me: 'a', ends: {}, lanes: {} });
   const s = stepMoments(M, { ids: ['a', 'b', 'c'], me: 'a', ends: { b: { l: 9, t: 300, w: 'left' } }, lanes: { a: 12, b: 9, c: 4 } });
   assert.deepEqual(s.events.filter(e => e.k === 'out'), [], 'no "BOB IS OUT" for a leaver');
+  assert.deepEqual(s.events, [{ k: 'left', uid: 'b', l: 9, left: 2 }, { k: 'h2h', a: 'a', b: 'c' }], 'THE ANTI-CHEAT PASS: his own LEFT moment — and HEAD TO HEAD as for an out');
   assert.deepEqual(s.alive, ['a', 'c'], '… but he is out of the count');
 });
 

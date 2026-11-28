@@ -159,3 +159,25 @@ test('S5 A HOLD\'s LONGEST: JAYWALK has NO holds — a run never pauses (no hold
   assert.equal(judgeRun({ seed: 'x', mode: 'match', log: [{ t: 10, d: 'p' }] }).why, 'entry');
   assert.match(read('api/_lib/jaywalk-daily.js'), /moves: \[\],/, 'the daily: no pause move');
 });
+
+test('"MIA LEFT" (the owner, Nov 28): a rival who LEAVES gets the OUT banner in its LEFT form — "MIA LEFT · 87 LANES · 3 LEFT", merged "MIA + LIAM LEFT", a mix = OUT; no gravestone; HEAD TO HEAD + LAST ONE STANDING react as to an out; the list row says LEFT', async () => {
+  const { createMoments, stepMoments, bannerWords } = await import('../js/games/jaywalk/moments.js');
+  assert.deepEqual(bannerWords([{ name: 'MIA', l: 87, gone: true }], 3), { head: 'MIA LEFT', sub: '87 LANES · 3 LEFT' });
+  assert.deepEqual(bannerWords([{ name: 'MIA', l: 87, gone: true }, { name: 'LIAM', l: 40, gone: true }], 2), { head: 'MIA + LIAM LEFT', sub: '2 LEFT' });
+  assert.deepEqual(bannerWords([{ name: 'MIA', l: 87, gone: true }, { name: 'LIAM', l: 40 }], 2).head, 'MIA + LIAM OUT', 'a mix = OUT');
+  assert.deepEqual(bannerWords([{ name: 'MIA', l: 87 }], 3).head, 'MIA IS OUT', 'an out is as ever');
+  // 5 players: MIA leaves (4 left) · then two out → HEAD TO HEAD · then the other leaves → LAST ONE STANDING (me)
+  const M = createMoments(), ids = ['me', 'mia', 'b', 'c', 'd'], lanes = { me: 50, mia: 87, b: 20, c: 30, d: 40 };
+  stepMoments(M, { ids, me: 'me', ends: {}, lanes });
+  let s = stepMoments(M, { ids, me: 'me', ends: { mia: { l: 87, w: 'left' } }, lanes });
+  assert.deepEqual(s.events, [{ k: 'left', uid: 'mia', l: 87, left: 4 }]);
+  s = stepMoments(M, { ids, me: 'me', ends: { mia: { l: 87, w: 'left' }, b: { l: 20, w: 'car' }, c: { l: 30, w: 'car' } }, lanes });
+  assert.deepEqual(s.events.map(e => e.k), ['out', 'out', 'h2h']);
+  s = stepMoments(M, { ids, me: 'me', ends: { mia: { l: 87, w: 'left' }, b: { l: 20, w: 'car' }, c: { l: 30, w: 'car' }, d: { l: 40, w: 'left' } }, lanes });
+  assert.deepEqual(s.events, [{ k: 'left', uid: 'd', l: 40, left: 1 }, { k: 'last', lead: -37 }], 'the last rival LEFT → LAST ONE STANDING, as for an out');
+  const v = read('js/games/jaywalk/moments-view.js'), w = read('js/games/jaywalk/view.js'), c = read('css/jaywalk.css');
+  assert.match(v, /e\.k === 'out' \|\| e\.k === 'left'/, 'the same banner + sound (showBanner)');
+  assert.match(v, /if \(e\.k === 'out'\) pendingX\.set\(e\.uid, now\); else count\.left\+\+;/, 'no gravestone X for a leaver');
+  assert.match(w, /const left = !me && !!e && e\.w === 'left';/); assert.match(w, /r\.left \? 'is-left' : ''/);
+  assert.match(c, /\.jw-order li\.is-left \.jw-order-dot \{ background: none; box-shadow: none; border: 2px solid var\(--c\)/, 'a hollow ring — a shape, never the OUT cross');
+});

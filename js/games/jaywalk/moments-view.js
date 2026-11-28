@@ -1,7 +1,7 @@
 // JAYWALK J1 — THE MATCH MOMENTS, the screen (docs/jaywalk.md "THE MATCH MOMENTS"; the rules: moments.js — PURE). All of it sits at the TOP
 // The long notes: docs/games/jaywalk-notes.md
 import { h } from '../../ui/dom.js';
-import { createMoments, stepMoments, bannerWords, lastWords, graveAhead, OUT_MERGE_MS, BANNER_MS, X_MS, H2H_STRIP_MS, H2H_MS, LAST_MS } from './moments.js';
+import { createMoments, stepMoments, bannerWords, bannerVerb, lastWords, graveAhead, OUT_MERGE_MS, BANNER_MS, X_MS, H2H_STRIP_MS, H2H_MS, LAST_MS } from './moments.js';
 
 const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
@@ -12,16 +12,16 @@ export function createMomentsView(root, o) {
   root.append(layer);
   let M = createMoments(), banner = null, bannerAt = 0, bannerList = [], h2h = null, h2hAt = 0, last = null, lastAt = 0, stripKey = '', ids0 = 0;
   const xs = [], pendingX = new Map();
-  const count = { out: 0, banners: 0, xs: 0, graves: 0, h2h: 0, last: 0, banner: '', duel: '' };
+  const count = { out: 0, left: 0, banners: 0, xs: 0, graves: 0, h2h: 0, last: 0, banner: '', duel: '' };
   const nameEl = u => h('span', { style: { color: o.colorOf(u) } }, o.nameOf(u));
 
   function showBanner(list, left, now) {
     const merge = banner && now - bannerAt < OUT_MERGE_MS;
     bannerList = merge ? [...bannerList, ...list] : list.slice();
-    const W = bannerWords(bannerList.map(x => ({ name: o.nameOf(x.uid), l: x.l })), left);
+    const W = bannerWords(bannerList.map(x => ({ name: o.nameOf(x.uid), l: x.l, gone: x.k === 'left' })), left);
     const head = h('b.jw-ban-h');
     bannerList.forEach((x, i) => { if (i) head.append(' + '); head.append(nameEl(x.uid)); });
-    head.append(bannerList.length === 1 ? ' IS OUT' : ' OUT');
+    head.append(` ${bannerVerb(bannerList.map(x => ({ gone: x.k === 'left' })))}`);
     const el = h('div.jw-ban', head, h('span.jw-ban-s', W.sub));
     if (banner) banner.remove();
     banner = el; layer.append(el); count.banner = `${W.head} · ${W.sub}`;
@@ -60,10 +60,12 @@ export function createMomentsView(root, o) {
       const now = performance.now();
       if (ids.length !== ids0) { ids0 = ids.length; }
       const S = stepMoments(M, { ids, me, ends, mine, lanes });
-      const outs = S.events.filter(e => e.k === 'out');
+      // (THE ANTI-CHEAT PASS — a LEAVER's `left` moment shares the OUT banner (its LEFT form, the same sound, merged the same way); no X:
+      //  they didn't fall)
+      const outs = S.events.filter(e => e.k === 'out' || e.k === 'left');
       if (outs.length) {
         count.out += outs.length;
-        for (const e of outs) pendingX.set(e.uid, now);
+        for (const e of outs) if (e.k === 'out') pendingX.set(e.uid, now); else count.left++;
         if (!quiet) showBanner(outs, S.alive.length, now);
       }
       for (const e of S.events) {

@@ -642,13 +642,15 @@ export function createView() {
     const rows = Object.keys(g.participants || {}).map(u => {
       const G = ghosts.get(u), me = u === uid, e = runs && runs[u] && runs[u].e;
       const lanes = me ? run.best : Math.max(G ? G.run.best : 0, e ? Number(e.l) || 0 : 0);
-      return { u, me, lanes, out: me ? isOver(run) : !!e || (!!G && isOver(G.run)), name: nameOf(u), c: colorHex(((st.players && st.players[u]) || {}).color) };
+      // (THE ANTI-CHEAT PASS — a player who LEFT (their `e` says w 'left'): the row says LEFT — a hollow ring for the dot, never the OUT cross)
+      const left = !me && !!e && e.w === 'left';
+      return { u, me, lanes, left, out: !left && (me ? isOver(run) : !!e || (!!G && isOver(G.run))), name: nameOf(u), c: colorHex(((st.players && st.players[u]) || {}).color) };
     }).sort((a, b) => b.lanes - a.lanes || (a.u < b.u ? -1 : 1));
-    const key = rows.map(r => `${r.u}:${r.lanes}:${r.out ? 1 : 0}:${r.u === followUid && watching ? 1 : 0}`).join('|');
+    const key = rows.map(r => `${r.u}:${r.lanes}:${r.out ? 1 : r.left ? 2 : 0}:${r.u === followUid && watching ? 1 : 0}`).join('|');
     if (key === orderKey) return;
     orderKey = key;
-    orderEl.replaceChildren(...rows.map(r => h('li', { class: [r.me ? 'is-me' : '', r.out ? 'is-out' : '', watching && r.u === followUid ? 'is-watched' : ''].filter(Boolean).join(' ') || null, style: { '--c': r.c } },
-      h('i.jw-order-dot', { 'aria-hidden': 'true' }), h('span.jw-order-n', r.name), h('b', String(r.lanes)), r.out ? h('span.jw-order-out', 'OUT') : null)));
+    orderEl.replaceChildren(...rows.map(r => h('li', { class: [r.me ? 'is-me' : '', r.out ? 'is-out' : '', r.left ? 'is-left' : '', watching && r.u === followUid ? 'is-watched' : ''].filter(Boolean).join(' ') || null, style: { '--c': r.c } },
+      h('i.jw-order-dot', { 'aria-hidden': 'true' }), h('span.jw-order-n', r.name), h('b', String(r.lanes)), r.out ? h('span.jw-order-out', 'OUT') : r.left ? h('span.jw-order-out', 'LEFT') : null)));
   }
   /** 3 · 2 · 1 · GO — from the match's own tick 0 once the first GO has landed (till then the count the host set) */
   function drawCount(g) {
@@ -983,7 +985,7 @@ export function createView() {
       if (TEST) globalThis.__jwGame = {
         state: () => ({ mode, waiting: waitTap, heldMs, veiled: !!root && root.classList.contains('is-veiled'), pad: !!offPad, proven, haveGo, matchId, holds: holdsRun(), liveWaited: liveWait.waited(), go, seed: course.seed, cv: course.cv || 0, t: run.t, st: run.st, x: run.x, y: run.y, wall: run.wall / FP, best: run.best, cause: run.cause, over: isOver(run), hops: log.length, sent: W ? W.state().sent : 0, chunks: W ? W.state().chunks : 0, acked: W ? W.state().acked : 0, lateGo, final: !!final, localEnd: !!localEnd, scenes: scenesMade,
           lines: { best: lines.best, friends: lines.friends.map(f => `${f.n} ${f.v}`), record, shown: lineKey, flash: lanesEl.classList.contains('is-flash'), gold: lanesEl.classList.contains('is-record') },
-          isMatch, merged: mergedSeen, watching, follow: followUid, dup: dup(), whyNot, outSrv, finalRes, leftSent, plain: !!(root && root.querySelector('.jw-fin-plain')), moments: mom ? mom.info() : null, call: !!callEl, callLine, count: countKey, watch: watchKey, order: [...orderEl.children].map(li => li.textContent), outs: [...orderEl.querySelectorAll('.is-out')].length,
+          isMatch, merged: mergedSeen, watching, follow: followUid, dup: dup(), whyNot, outSrv, finalRes, leftSent, plain: !!(root && root.querySelector('.jw-fin-plain')), moments: mom ? mom.info() : null, call: !!callEl, callLine, count: countKey, watch: watchKey, order: [...orderEl.children].map(li => li.textContent), outs: [...orderEl.querySelectorAll('.is-out')].length, lefts: [...orderEl.querySelectorAll('.is-left')].length,
           ghosts: [...ghosts.values()].map(G => ({ uid: G.uid, t: G.run.t, y: G.run.y, best: G.run.best, st: G.run.st, hops: G.log.length, tag: !!G.tag, held: G.held, done: G.done, behind: G.behind, fade: +(G.fade || 0).toFixed(2), x: G.run.x / FP, name: G.name, shown: !!G.tagKey, text: G.tagEl.textContent })),
           roster: rosterEl && rosterEl.classList.contains('is-on') ? [...rosterEl.children].map(e => e.textContent) : [],
           adopts: adopts.slice(), seen: { ...watch }, g0: st.game ? st.game.g0 || 0 : 0,

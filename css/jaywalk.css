@@ -266,6 +266,10 @@
 .jw-order li.is-out .jw-order-n, .jw-order li.is-out b { opacity: 0.72; }
 .jw-order li.is-out .jw-order-n { text-decoration-thickness: 2px; text-decoration-color: rgba(255, 64, 87, 0.9); }
 .jw-order li.is-out .jw-order-dot::before, .jw-order li.is-out .jw-order-dot::after { left: 3.75px; top: -2px; width: 2.5px; height: 14px; background: #ff4057; box-shadow: 0 0 4px rgba(255, 64, 87, 0.7); }
+/* THE ANTI-CHEAT PASS — a player who LEFT: dimmed, the dot a HOLLOW RING in their colour (a shape — never the OUT cross: nothing got them) */
+.jw-order li.is-left { color: #aab0c4; }
+.jw-order li.is-left .jw-order-n, .jw-order li.is-left b { opacity: 0.72; }
+.jw-order li.is-left .jw-order-dot { background: none; box-shadow: none; border: 2px solid var(--c); box-sizing: border-box; }
 @media (max-height: 700px) { .jw-order li { height: 20px; line-height: 20px; font-size: 13px; } .jw-order b { line-height: 20px; font-size: 14px; } }
 /* J1 — THE MATCH MOMENTS (moments-view.js): the top of the screen only, under the lane numeral; pointer-events none; transform + opacity only */
 .jw-mom { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
