@@ -143,6 +143,8 @@
 .jw-seed { position: absolute; right: 10px; top: calc(env(safe-area-inset-top) + 8px); font: 400 10px/1 var(--font-mono); color: var(--text-faint); pointer-events: none; }
 .jw-meter { will-change: transform; contain: layout paint style; position: absolute; left: 6px; top: calc(env(safe-area-inset-top) + 34px); width: 158px; box-sizing: border-box; padding: 4px 6px 5px; background: rgba(7, 6, 11, 0.8); border-left: 2px solid #3dff8b; font: 500 10px/1.4 var(--font-mono); color: #eafff0; z-index: 30; touch-action: manipulation; }
 .jw-meter.is-drop { border-left-color: #ffb02e; }
+/* JAYWALK FIXES + MATCH — THE NO-HUD SWITCH (the lab's `&nohud=1` only): nothing over the canvas but the frame meter + the end card */
+.jw-stage.is-nohud > :not(.jw-play):not(.jw-meter):not(.jw-end) { display: none !important; }
 .jw-m-big { font: 700 16px/1.1 var(--font-num); color: #fff; }
 .jw-m-l { white-space: nowrap; font-size: 9.5px; }
 .jw-m-btn { display: block; width: 100%; min-height: 44px; margin-top: 4px; background: rgba(61, 255, 139, 0.14); border: 1px solid #3dff8b; color: #eafff0; font: 700 11px/1 var(--font-ui); letter-spacing: 0.08em; touch-action: manipulation; }

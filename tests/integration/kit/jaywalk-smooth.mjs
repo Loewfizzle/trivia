@@ -86,6 +86,26 @@ export async function looksSmooth({ open, up, ok, sleep, waitFor, out, what = ''
     errs.push(...o.errs); await o.close();
   }
 
+  // nohud — JAYWALK FIXES + MATCH, THE NO-HUD SWITCH (`&nohud=1`, the lab only): nothing over the canvas but the meter (+ the end card); the
+  // lane count is never written in play; the 10 S TEST still runs; without the switch the HUD is there as ever
+  if (what === 'nohud') {
+    for (const [tod, nh] of [['noon', 1], ['noon', 0], ['night', 1]]) {
+      const o = await open(390, 844, 3, `&preview=1&seed=look3&cv=2&hud=1&tod=${tod}${nh ? '&nohud=1' : ''}`);
+      await up(o.p);
+      ok(await waitFor(o.p, "!!document.querySelector('.jw-meter') && /FPS/.test(document.querySelector('.jw-m-big').textContent)"), `nohud ${nh} · ${tod}: THE METER shows`);
+      await o.p.evaluate(() => window.__jwLab.bot(true));
+      await sleep(4000);
+      const r = await o.p.evaluate(() => { const st = document.querySelector('.jw-stage'), vis = [...st.children].filter(e => getComputedStyle(e).display !== 'none' && !e.hidden).map(e => e.className); return { vis, lanes: document.querySelector('.jw-lanes').textContent, best: window.__jwLab.state().best, glow: getComputedStyle(document.querySelector('.jw-meter')).textShadow }; });
+      if (nh) {
+        ok(r.vis.every(c => /jw-play|jw-meter|jw-end/.test(c)), `nohud · ${tod}: over the canvas only the meter (${r.vis.join(' · ')})`);
+        ok(r.best > 0 && r.lanes === '0', `nohud · ${tod}: the lane count is never written in play (the run at ${r.best} lanes, the hidden count "${r.lanes}")`);
+        ok(r.glow === 'none', `nohud · ${tod}: the meter is plain text (no glow: ${r.glow})`);
+      } else ok(r.vis.some(c => /jw-hud/.test(c)) && Number(String(r.lanes).replace(/\D/g, '')) > 0, `without &nohud=1 the HUD is there as ever (${r.lanes} lanes shown)`);
+      if (out) { const f = join(out, 'nohud', `nohud${nh}-${tod}-390.png`); mkdirSync(dirname(f), { recursive: true }); await o.p.screenshot({ path: f }); }
+      errs.push(...o.errs); await o.close();
+    }
+    return;
+  }
   // tiers — GROUP 2: 45 s of hopping at 10× / 6× / 4× CPU, the new rule against &smooth=0, every tier change logged: never a flap
   if (what === 'tiers' || what.startsWith('tiers:')) {
     const rates = what.startsWith('tiers:') ? what.slice(6).split('+').map(Number) : [10, 6, 4];

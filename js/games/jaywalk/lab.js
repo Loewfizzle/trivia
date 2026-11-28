@@ -78,6 +78,11 @@ async function mount() {
   if (Q.get('poster') === '1') { const P = await lazyImport(import('./poster.js'), './poster.js'); return P.mountPoster(app); }
   // THE NIGHT LOOK (H2 — night.js); `?gray=1` keeps H1's graybox for comparison (the same engine, the same camera — camera.js)
   const GRAY = Q.get('gray') === '1';
+  // JAYWALK FIXES + MATCH — THE NO-HUD SWITCH (`&nohud=1`, the lab only — the owner's iPhone A/B): every HTML layer over the canvas hidden
+  // (the lane count + its pop, the mode line, the start / arrival words, the bars, the seed line, the blackout's band) and nothing written to
+  // them in play — FREEFALL found HTML text with heavy glows over WebGL re-composited on every change (31 → 4 hitches). The `&hud=1` meter
+  // stays: plain text, once a second, never during a 10 S TEST (lab-hud.js). The scene's own flyers (inside the play area) stay — the look.
+  const NOHUD = Q.get('nohud') === '1';
   const [{ createGraybox, createNight, START_HOLD_MS = 500, START_HOLD_MAX = 2500 }, { greedyBot }] = await Promise.all([
     GRAY ? lazyImport(import('./graybox.js'), './graybox.js') : lazyImport(import('./night.js'), './night.js'), lazyImport(import('./bot.js'), './bot.js')]);
   let kidColor = '#00f0ff';
@@ -115,7 +120,7 @@ async function mount() {
   // (the tools' row: ZOOM + ANGLE — the graybox follows the same camera; SOUNDS sits in the top left corner, off the play)
   const tools = h('div.jw-bar.jw-bar2', h('div.jw-tabs', h('span.jw-bar-k', 'ZOOM'), ...zooms), h('div.jw-tabs', ...angles));
   const lookBar = GRAY ? null : h('div.jw-bar.jw-bar3', h('div.jw-tabs', h('span.jw-bar-k', 'LOOK'), ...looks));
-  app.replaceChildren(h(`div.jw-stage${GRAY ? '.is-gray' : ''}`, play, GRAY ? h('div.jw-sky') : null, h('div.jw-blackout'),
+  app.replaceChildren(h(`div.jw-stage${GRAY ? '.is-gray' : ''}${NOHUD ? '.is-nohud' : ''}`, play, GRAY ? h('div.jw-sky') : null, h('div.jw-blackout'),
     h('div.jw-hud', lanes, sub, mark), GRAY ? null : soundsBtn, lookBar, tools, h('div.jw-bar', h('div.jw-tabs', ...tabs), seedBtn), end, seedLine, fps));
   const arrive = createArrival(app.querySelector('.jw-stage'), AREA_LOOKS);   // (BEFORE THE FLIP — THE ARRIVAL BANNER: the game's own, arrival.js)
   const pin = /^[012]$/.test(Q.get('tier') || '') ? Number(Q.get('tier')) : null;   // (`?tier=0|1|2` pins a quality tier — the pass's measure)
@@ -194,7 +199,7 @@ async function mount() {
     const ev = [];
     if (safe && run.wall > (run.y - 5) * FP) run.wall = (run.y - 5) * FP;
     step(run, course, d, ev);
-    for (const e of ev) { if (e.e === 'landmark') { arrive.show(e.lane, look); if (snd) snd.play('area-arrive'); } if (snd) snd.onEvent(e); if (snd && (e.e === 'hop' || (e.e === 'land' && e.on === 'wood'))) { if (syncs.length >= 400) syncs.shift(); syncs.push({ e: e.e, at: performance.now() }); } }
+    for (const e of ev) { if (e.e === 'landmark') { if (!NOHUD) arrive.show(e.lane, look); if (snd) snd.play('area-arrive'); } if (snd) snd.onEvent(e); if (snd && (e.e === 'hop' || (e.e === 'land' && e.on === 'wood'))) { if (syncs.length >= 400) syncs.shift(); syncs.push({ e: e.e, at: performance.now() }); } }
     if (snd && !isOver(run)) for (const q of cuesAt(cues, run, course)) snd.onCue(q);   // (H5A — THE WORLD's SOUNDS: cues.js)
     if (snd && isOver(run)) { snd.onCue({ cue: 'bell-off' }); snd.onCue({ cue: 'tick-off' }); }   // (H5A: the area's name as its gateway shows it — THE DOCKS · LAP 2)
     steps++;
@@ -254,7 +259,7 @@ async function mount() {
     tiers.sample(now, performance.now() - t0); if (pin == null && !GRAY) tiers.tick(now);
     const M = MODES[mode];
     const key = `${run.best}|${M.cap ? Math.ceil((M.cap - run.t) / TICK_HZ) : ''}`;
-    if (key !== hudKey) {
+    if (key !== hudKey && !NOHUD) {
       if (lanes.dataset.num !== String(run.best)) { setNum(lanes, run.best); lanes.classList.remove('is-pop'); void lanes.offsetWidth; lanes.classList.add('is-pop'); }
       hudKey = key;
       // (H6B — ONE COUNTDOWN: the big red one (flyers.js) is THE MOTHERSHIP's; this line is the mode's quiet clock, gone for the warning)
