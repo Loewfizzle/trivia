@@ -1412,3 +1412,11 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   WOULD COUNT + nothing written. `e2e-freefall-match.mjs` = a PLAIN host, COUNTED for all, a held winner (THE DIVER) waits on the HELD LIST,
   a plain host's REMATCH. `server.test.mjs`'s FREEFALL blocks: the kill switch OFF first, then ON — the cards, THE AVERAGE from the 5th
   run, the public tab, THE HELD LIST end to end (RELEASE once, REJECT nothing).
+
+## TESTS ARE NEVER DATE-BOUND (the owner, Nov 28 — JAYWALK FIXES + MATCH; docs/games/plan.md)
+- A test's dates come from "now" or a FIXED test clock — never a hard-coded day that a calendar can pass. An expiring grace window (THE
+  PROOF PASS's old-phone cutoff, Nov 27 09:00 UTC: `core/proof.js#T0_SUNSET_MS` + `jaywalk/versions.js#CV_GRACE_END_MS`) is tested on BOTH
+  sides with a fixed clock: rules.test.mjs "THE SWITCH-OVER" (its LEGACY + STRICT namespaces) · server.test.mjs "JAYWALK — THE OLD-PHONE
+  GRACE". A fixture writes what a phone writes NOW (THE STAMP `t0`, the course version `cv`).
+- server.test.mjs's HTTP case moves the suite's clock to the real now: a later case that needs a day pins its own (`onV2Day` — never
+  backwards). Found the hard way: three suites went red on Nov 27 at 09:00 UTC with no code change (docs/games/passes/jaywalk-fixes-match.md).

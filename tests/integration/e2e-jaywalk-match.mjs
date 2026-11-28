@@ -206,7 +206,7 @@ try {
   for (let i = 0; i < N; i++) await pages[i].setViewport({ ...H.VIEW, deviceScaleFactor: 2 });   // (the shots at @2)
   // H5B — THE REFUSED CHAT WRITE ("set chats/*/m/*" ×2 on game:jaywalk/final): every write the rules refuse on any phone, from here on
   const refused = [];
-  pages.slice(0, N).forEach((p, i) => p.on('console', m => { const t = m.text(); if (/\[rules\] refused|permission_denied/i.test(t) && !(OLD_RULES && /\/t0 failed/.test(t)) && !/\/cv failed: permission_denied/i.test(t) && !/update at \/rooms\/[A-Z]{4} failed: permission_denied/.test(t)) refused.push(`${NAMES[i]}: ${t.slice(0, 120)}`); }));   // (THE SWITCH-OVER: on the OLD rules the stamp's refusal is EXPECTED and silent — the SDK's own warning line is not this suite's alarm)
+  pages.slice(0, N).forEach((p, i) => p.on('console', m => { const t = m.text(); if (/\[rules\] refused|permission_denied/i.test(t) && !(OLD_RULES && /\/t0 failed/.test(t)) && !/\/cv failed: permission_denied/i.test(t) && !/update at \/rooms\/[A-Z]{4} failed: permission_denied/.test(t) && !/meta\/hostId failed: permission_denied|^claim host permission_denied/i.test(t)) refused.push(`${NAMES[i]}: ${t.slice(0, 120)}`); }));   // (THE SWITCH-OVER: on the OLD rules the stamp's refusal is EXPECTED and silent — the SDK's own warning line is not this suite's alarm · JAYWALK FIXES + MATCH: two guests claiming a vanished host at once — the loser's claim is refused by the rules, EXPECTED (host.js#claimHost marks it): never this suite's alarm)
   // ---- 1. A PLAIN HOST (THE GO-LIVE PASS — JAYWALK is playable for everyone): the room's game list offers it, no TEST mark, no owner set-up
   const pids = await Promise.all(uids.slice(0, N).map(pidFor));
   ok(pids.every(Boolean), 'every phone has its profile');
@@ -695,13 +695,47 @@ try {
     await H.backToLobby(host);
     await waitFor(host, s => s.meta && s.meta.status === 'lobby', 'back in the room (after match 3)', 30000); }
 
-  // ---- 8e. JAYWALK FIXES + MATCH (FREEFALL FIX B's, ported — tests/jaywalk-fixmatch.test.mjs has the pure halves: S1 · S6 (b) · S7):
+  // ---- 9. PERFORMANCE: a 4-player match (3 ghosts), 390 × 844 @3, 4× CPU — the host's phone
+  if (PERF) {
+    await H.backToLobby(host);
+    await waitFor(host, s => s.meta && s.meta.status === 'lobby', 'back in the room', 30000);
+    await H.join(3);
+    await waitFor(host, s => Object.keys(s.players).length === 4, '4 players', 30000);
+    await host.setViewport({ width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    await start(host, 4);
+    await all(4, (p, i) => waitFor(p, s => s.game.phase === 'play' && window.__jwGame.state().mode === 'run', `${NAMES[i]}: on`, 25000));
+    await all(4, p => G(p, 'window.__jwGame.bot(true, { lazy: true })'));
+    const cdp = await host.target().createCDPSession();
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    for (const tier of [2, 1, 0]) {
+      await G(host, `window.__jwGame.setTier(${tier})`);
+      await sleep(1500);
+      await G(host, 'window.__jwGame.clearFrames()');
+      await sleep(6000);
+      const r = await host.evaluate(() => { const J = window.__jwGame, f = J.frames().slice().sort((a, b) => a - b), c = J.cost().slice().sort((a, b) => a - b), q = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))], avg = f.reduce((a, b) => a + b, 0) / f.length, s = J.state(); return { n: f.length, fps: 1000 / avg, avg, p95: q(f, 0.95), worst: f[f.length - 1], work: c.reduce((a, b) => a + b, 0) / c.length, calls: s.info.calls, dpr: s.info.dpr, tier: s.info.tier, ghosts: s.ghosts.filter(x => x.st !== 'out').length, over: s.over }; });
+      log('PERF', JSON.stringify({ tier, fps: +r.fps.toFixed(1), frame: +r.avg.toFixed(1), p95: +r.p95.toFixed(1), worst: +r.worst.toFixed(1), work: +r.work.toFixed(2), calls: r.calls, dpr: r.dpr, ghosts: r.ghosts }));
+      ok(r.tier === tier && r.n > 150 && r.fps > 50, `4 players (3 ghosts), 4× CPU, tier ${tier} (@${r.dpr}): ${r.fps.toFixed(1)} fps · ${r.avg.toFixed(1)} ms a frame (p95 ${r.p95.toFixed(1)}, worst ${r.worst.toFixed(1)}) · ${r.work.toFixed(2)} ms of work · ${r.calls} draw calls`);
+    }
+    // (LAST MILE — THE LIGHTER MATCH SYNC: the proof tree's listener on the host's phone, 4 players flushing ~8 times a second each, 4× CPU —
+    //  the whole tree rebuilt on every chunk (as before: `old`) against the mirror kept in place; the same page, the same match, the tree still growing)
+    await G(host, 'window.__jwGame.setTier(2)');
+    for (const old of [true, false]) {
+      await host.evaluate(o => { window.__nsLiveStat = { ms: 0, n: 0, old: o }; }, old);
+      await sleep(8000);
+      const r = await host.evaluate(() => { const T = window.__nsLiveStat, runs = window.__arcade.state.live.runs || {}; return { ms: T.ms, n: T.n, kb: JSON.stringify(runs).length / 1024, chunks: Object.values(runs).reduce((a, n) => a + (n.c ? Object.keys(n.c).length : 0), 0), live: Object.values(runs).filter(n => n.e == null).length }; });
+      log('LIVE SYNC', JSON.stringify({ way: old ? 'the whole tree (before)' : 'in place (after)', msPerSec: +(r.ms / 8).toFixed(2), eventsPerSec: +(r.n / 8).toFixed(1), msPerEvent: +(r.ms / Math.max(1, r.n)).toFixed(3), treeKB: +r.kb.toFixed(1), chunks: r.chunks, stillRunning: r.live }));
+    }
+    await host.evaluate(() => { delete window.__nsLiveStat; });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  }
+  // ---- 10. (8e) JAYWALK FIXES + MATCH — LAST: BOB leaves the room in it (with --perf DANA is in the room too: her idle run ends by the wall) (FREEFALL FIX B's, ported — tests/jaywalk-fixmatch.test.mjs has the pure halves: S1 · S6 (b) · S7):
   //  A YIELDED DUPLICATE TAB never writes proof, then TAKES OVER · S15 THE CLOCK AFTER A LOCK (the page's clock slept) · S6 (a) a deliberate
   //  LEAVE writes `e` at once · the podium comes once the others are out · S9 THE PODIUM's FALLBACK (CHARLIE's shared block taken away)
   if (!OLD_RULES) {
     const hideShow = (p, hd) => p.evaluate(x => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (x ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); }, hd);
     const noBlock = () => { new MutationObserver(() => { for (const e of document.querySelectorAll('.final-eb')) e.remove(); }).observe(document, { childList: true, subtree: true }); };
     await pages[2].evaluate(noBlock);
+    if (PERF) { await H.backToLobby(host).catch(() => {}); await waitFor(host, s => s.meta && s.meta.status === 'lobby', 'back in the room (after the 4-player match)', 30000); }
     await start(host, N);
     const m4 = await evalIn(host, s => s.game.matchId);
     await all(N, (p, i) => waitFor(p, s => s.game.phase === 'play' && window.__jwGame.state().mode === 'run', `${NAMES[i]}: match 4 is on`, 25000));
@@ -765,42 +799,8 @@ try {
     ok(!errs8e.length, `no page error on BOB's second tab (${errs8e.slice(0, 2).join(' | ') || 'none'})`);
     await H.backToLobby(host);
     await waitFor(host, s => s.meta && s.meta.status === 'lobby', 'back in the room (after match 4)', 30000);
-    if (PERF) { await H.join(1); await waitFor(host, s => Object.keys(s.players).length === N, 'BOB back in the room', 30000); }
   }
 
-  // ---- 9. PERFORMANCE: a 4-player match (3 ghosts), 390 × 844 @3, 4× CPU — the host's phone
-  if (PERF) {
-    await H.backToLobby(host);
-    await waitFor(host, s => s.meta && s.meta.status === 'lobby', 'back in the room', 30000);
-    await H.join(3);
-    await waitFor(host, s => Object.keys(s.players).length === 4, '4 players', 30000);
-    await host.setViewport({ width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-    await start(host, 4);
-    await all(4, (p, i) => waitFor(p, s => s.game.phase === 'play' && window.__jwGame.state().mode === 'run', `${NAMES[i]}: on`, 25000));
-    await all(4, p => G(p, 'window.__jwGame.bot(true, { lazy: true })'));
-    const cdp = await host.target().createCDPSession();
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    for (const tier of [2, 1, 0]) {
-      await G(host, `window.__jwGame.setTier(${tier})`);
-      await sleep(1500);
-      await G(host, 'window.__jwGame.clearFrames()');
-      await sleep(6000);
-      const r = await host.evaluate(() => { const J = window.__jwGame, f = J.frames().slice().sort((a, b) => a - b), c = J.cost().slice().sort((a, b) => a - b), q = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))], avg = f.reduce((a, b) => a + b, 0) / f.length, s = J.state(); return { n: f.length, fps: 1000 / avg, avg, p95: q(f, 0.95), worst: f[f.length - 1], work: c.reduce((a, b) => a + b, 0) / c.length, calls: s.info.calls, dpr: s.info.dpr, tier: s.info.tier, ghosts: s.ghosts.filter(x => x.st !== 'out').length, over: s.over }; });
-      log('PERF', JSON.stringify({ tier, fps: +r.fps.toFixed(1), frame: +r.avg.toFixed(1), p95: +r.p95.toFixed(1), worst: +r.worst.toFixed(1), work: +r.work.toFixed(2), calls: r.calls, dpr: r.dpr, ghosts: r.ghosts }));
-      ok(r.tier === tier && r.n > 150 && r.fps > 50, `4 players (3 ghosts), 4× CPU, tier ${tier} (@${r.dpr}): ${r.fps.toFixed(1)} fps · ${r.avg.toFixed(1)} ms a frame (p95 ${r.p95.toFixed(1)}, worst ${r.worst.toFixed(1)}) · ${r.work.toFixed(2)} ms of work · ${r.calls} draw calls`);
-    }
-    // (LAST MILE — THE LIGHTER MATCH SYNC: the proof tree's listener on the host's phone, 4 players flushing ~8 times a second each, 4× CPU —
-    //  the whole tree rebuilt on every chunk (as before: `old`) against the mirror kept in place; the same page, the same match, the tree still growing)
-    await G(host, 'window.__jwGame.setTier(2)');
-    for (const old of [true, false]) {
-      await host.evaluate(o => { window.__nsLiveStat = { ms: 0, n: 0, old: o }; }, old);
-      await sleep(8000);
-      const r = await host.evaluate(() => { const T = window.__nsLiveStat, runs = window.__arcade.state.live.runs || {}; return { ms: T.ms, n: T.n, kb: JSON.stringify(runs).length / 1024, chunks: Object.values(runs).reduce((a, n) => a + (n.c ? Object.keys(n.c).length : 0), 0), live: Object.values(runs).filter(n => n.e == null).length }; });
-      log('LIVE SYNC', JSON.stringify({ way: old ? 'the whole tree (before)' : 'in place (after)', msPerSec: +(r.ms / 8).toFixed(2), eventsPerSec: +(r.n / 8).toFixed(1), msPerEvent: +(r.ms / Math.max(1, r.n)).toFixed(3), treeKB: +r.kb.toFixed(1), chunks: r.chunks, stillRunning: r.live }));
-    }
-    await host.evaluate(() => { delete window.__nsLiveStat; });
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  }
   }   // (the 3-phone flow — not with --eight)
 } catch (e) { failed = true; log('THREW', e && e.stack || e); }
 const errs = H.errors || [];

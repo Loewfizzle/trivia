@@ -180,6 +180,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
   painted frame). Never write a one-off screenshot script — add a scene or crop preset to shots.mjs. "No look change" = `tests/integration/pixdiff.mjs`
   (A/B against a worktree on :5174); City 2.0's speed gate = `title-perf.mjs --ab`.
 - **Waits in tests:** wait for the actual condition (`waitFor(page, js)`), never a fixed sleep "to be safe".
+- **TESTS ARE NEVER DATE-BOUND** (Nov 28): a date comes from "now" or a FIXED test clock, never a hard-coded day; an expiring grace window is tested on BOTH sides with a fixed clock → docs/testing.md.
 - **Line endings:** LF everywhere (`.gitattributes`).
 - Run `git status` before committing: stage the files of this task only (other work may be in the tree).
 
