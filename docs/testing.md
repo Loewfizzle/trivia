@@ -1420,3 +1420,20 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   GRACE". A fixture writes what a phone writes NOW (THE STAMP `t0`, the course version `cv`).
 - server.test.mjs's HTTP case moves the suite's clock to the real now: a later case that needs a day pins its own (`onV2Day` — never
   backwards). Found the hard way: three suites went red on Nov 27 at 09:00 UTC with no code change (docs/games/passes/jaywalk-fixes-match.md).
+
+## FREEFALL DAILY A (Nov 28 2026 — docs/games/passes/freefall-daily-a.md; docs/freefall.md "THE DAILY")
+- Unit (seconds, no install): `tests/freefall-daily.test.mjs` (G1 — THE HELD TRY = LEGS: REPLAY = LIVE with 0–3 holds at random floors over 40
+  seeds × the four bots, EXACT RESUME field by field, a LOST / LATE hold chunk = cut, a hold never changes the outcome, THE BOTTOM + THE CAP,
+  the ranking, the 4th hold, room holds apart, the legs' clocks) · `tests/freefall-daily-server.test.mjs` (the pure `api/_lib/freefall-tries.js`,
+  the points curve + its cap, DAILY BEST, the ticket) · `tests/daily-held-flag.test.mjs` (the hotfix: a cart's `held` is the HELD RUN's flag —
+  the anti-cheat only through `heldDay`). PERFECT WEEK (5 in a Mon–Sun week): `tests/daily.test.mjs`.
+- `/api`: `node --test daily-freefall.test.mjs` in tests/integration — its OWN file (`DAILY_TEST_OFF=freefall` opens the OFF row): a full try,
+  three tries (the day counts at try 1, a better try raises, a 4th refused, THE THROWAWAY GATE), THE HELD TRY (3 holds across four legs = the
+  phone), a lost + a late hold chunk + the 4th hold, THE ROOM WINS, refused (ahead of the clock · another day), the abandoned try (`today` ·
+  THE DAY'S CLOSE · yesterday's), THE HOLD (a script's dive held, then an honest try wins the day), THE PRUNE. Rules: `rules.test.mjs`
+  "FREEFALL DAILY A".
+- `e2e-freefall-daily.mjs "<browser>" [--base …] [--shots …]` — on a `DAILY_TEST=1 DAILY_TEST_OFF=freefall node scripts/serve.mjs <port> --emu`
+  server: a real drag STARTs, the stage's own hand plays, 6 s hidden (nothing fell), back (leg 1 AT the hold's tick, the tower as it was), the
+  end card = the phone = the server's replay of both legs, TRY AGAIN × 2 (ADMITTED, a 4th refused), the day look; shots at 390 / 402 / 430 /
+  1440 in both looks (`--shots Downloads\NEON\<pass>\`). With `DAILY_TEST_OFF=freefall` e2e-daily's dock count differs — run e2e-daily on a
+  server with `DAILY_TEST=1` only (HIGH RISE DAILY A's note).

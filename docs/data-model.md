@@ -347,6 +347,11 @@ dly/{game}/{day}/t: { v: 1, rows: [{ k: pid, s: score, at?, e? }] }   ← DFIX5 
                                           #addTop; pure rules js/core/every.js); built once from r/ − x/ for a day that had finishers before it. Never a scan.
 dly/{game}/{day}/e/{pid}: extra        ← DFIX5 — a cartridge's EXTRA for a finished run, from the SERVER's record (COAST CLEAR: { sp: spots } — the spot icons)
 dly/{game}/{day}/x/{pid}: 1            ← DM1 — a NON-COUNTING result (THE THROWAWAY GATE / a pre-reset start): out of h/, n, t, YOUR TABLE, THE BOARD
+                                          (Nov 28 — a HELD day too: the next HONEST try of a `tries` daily swaps the claim and clears it — api/daily.js `swap`)
+dly/freefall/{day}/p/{pid}             ← FREEFALL DAILY A (docs/freefall.md "THE DAILY"): { st, n, t: { [try 0–2]: { u, l: { [leg 0–6]: { u, go, z, t, r? } },
+                                          room?, rk?, e?, why?, + the judge's f k s w h rh b br sh bl ft made? cut? bad? hh? hw? } }, e? }
+dly/freefall/{day}/w/{uid}/{try}/{leg} ← a leg's proof node: { go, z, p (server), c/{k}: { s (the packed log, LOCAL ticks), at (server) }, e?, x? (the server closed it) }
+                                          — the phone appends (database.rules.json); never read by a phone; pruned past 7 days (`pr`)
 ```
 A run's calls name its own day (DFIX1): today's or yesterday's with a start there. Never pruned yet (THE DAILY MODULE's; before ~500 players a day).
 
@@ -358,6 +363,8 @@ by /admin's RELEASE / REJECT (owner-only, audited). No client rule (the root den
 JAYWALK's rows (THE ANTI-CHEAT PASS, Nov 28 — docs/jaywalk.md "THE ANTI-CHEAT"): `g: 'jaywalk'`, `bd: 'jaywalk-solo'` (the board a RELEASE writes),
 `f` = the lanes, `hw · hm · hmd` (the waits · how many on the commonest delay · that delay) in place of b / br; a daily try's key =
 `dly_jaywalk_<day>_<try>` (so 0). A row with no `bd` is FREEFALL's.
+FREEFALL's DAILY rows (FREEFALL DAILY A): key `dly_freefall_<day>_<try>`, `bd: 'freefall-daily'` (no board — a daily try writes none: its RELEASE
+writes nothing), `dy: 1`.
 
 ## gifts/ (SHELL 2.0 B2 — server only)
 ```

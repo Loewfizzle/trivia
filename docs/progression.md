@@ -265,8 +265,11 @@ Every daily still OFF — the owner's switch (/admin → THE DAILIES) turns them
   player is dealt in like everyone → back in the room **RESUME YOUR DAILY** above the dock → the run exactly where it was (THE PASSWORD: the same door, unsent
   letters gone; COAST CLEAR: resumed, +15 s a pause, the 3 / 20-min caps). The host sees **N PLAYERS ARE MID-DAILY** above PLAY (uids only — never a run).
   The room's way in to a daily: the ☰ menu's THE DAILIES row (outside a match).
-- **THE REWARDS (the server's, counted results only):** THE SWEEP + **+10 XP** (`SWEEP_XP`, once a day — `dailyStep`); **PERFECT WEEK** = THE SWEEP on 7 daily-days
-  IN A ROW (`dl.sr = { d, n }`, the best `dl.sb` — any 7 consecutive, never a weekday; the card `card-perfect-week`); **PENTHOUSE** = rank ≤ max(1, ⌊n × 1 %⌋) AND
+- **THE REWARDS (the server's, counted results only):** THE SWEEP + **+10 XP** (`SWEEP_XP`, once a day — `dailyStep`); **PERFECT WEEK** = THE SWEEP (THE GAUNTLET — the
+  player-visible name is DAILY B's) on **5 days of ONE Mon–Sun week** on the 4 am day line (FREEFALL DAILY A — the owner, Nov 26: `dl.wk = { [week]: { [day]: 1 } }`,
+  the two newest weeks kept, `dl.wb` = the most in one week — `progress.js#sweepWeek`; a run that crossed 4 am lands on its own day's week, in any
+  order; DM2's old 7-in-a-row chain `dl.sr` / `dl.sb` is no longer written — who reached it keeps the card; `outcome.run` = the days swept that
+  week; the card `card-perfect-week` — its flavour line "Seven days…" is DAILY B's to reword); **PENTHOUSE** = rank ≤ max(1, ⌊n × 1 %⌋) AND
   n ≥ 50 (`core/daily.js#penthouseCut` — dormant below 50; the rank = 1 + the finishers strictly better, ties at the cutoff all win) → PENTHOUSE SUITE +
   `card-penthouse` — **decided at THE DAY'S CLOSE since DFIX2** (below), never at finish time.
 - **THE PRACTICE HARBOR** (docs/coastclear.md): the first COAST CLEAR open; seen once per player (`pstats/{pid}/ls/{game}` — every device).

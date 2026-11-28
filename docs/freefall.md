@@ -90,6 +90,54 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
   the average, SPLASHDOWN; a second held run REJECTED: nothing moves) · `e2e-freefall-match.mjs` (THE DIVER's dive to 200 is held: XP
   paid, no win, no best, the row waits with ROCK BOTTOM).
 
+## THE DAILY (FREEFALL DAILY A — Nov 28; `docs/games/passes/freefall-daily-a.md`; the owner's decisions: `docs/games/plan.md` "THE FREEFALL DAILY") — ships HIDDEN
+`config.js#DAILIES.freefall` ships `on: false` (on the emulators: `DAILY_TEST=1 DAILY_TEST_OFF=freefall`). DAILY B = the 6th ticket (ORANGE —
+night #ffa53a, day #e0661c, FREEFALL's neon mark), the player-visible SWEEP → GAUNTLET rename, the share card, the go-live.
+- **THREE TRIES ALL DAY, the BEST counts** (JAYWALK J3's `allDay`): everyone the same SERVER-SEALED tower (`dailySeed('freefall', day)` →
+  `f<n>` — never computable from the date); a try ends at THE BOTTOM (floor 200, MADE) or the 3:00 cap (`MODES.daily`). The ranking: the most
+  floors, then the EARLIER tick (`legs.js#ffScore` — floors × 1e5 + (99999 − tick)). The day COUNTS at the FIRST finished try (the streak,
+  DAILY_XP once, THE GAUNTLET's counted finish, THE THROWAWAY GATE); a better later try RAISES the score, the points, the lists, DAILY BEST; the
+  place waits for the 3rd try (ADMITTED) or the day's end.
+- **THE PAUSE (3 a try — `MODES.daily.holds` 0 → 3 + `roomHolds` 3):** EXACT RESUME (`engine.js#hold`), the dark cover, no input while held or
+  in the 3 · 2 · 1. **THE HELD TRY = LEGS** (`js/games/freefall/legs.js` — PURE: the phone, the server, the tests; HIGH RISE's HELD RUN method on
+  FREEFALL's own clock + log): leg 0 from START; the page hides → the hold `!` = the leg's LAST event, uploaded at once; the next START CLOSES the
+  open leg (`x` + `e` — THE UNDO GUARD: no queued chunk lands after it), reads it, and opens leg i + 1 AT the hold's tick — only if the hold
+  COUNTED: its chunk, with every move before it, landed within 2 s of the hold (THE PAUSE GAP — `proof.js#clockProblem`, the owner's "the moves
+  before it reached the server within 2 s"). A hold that did not count (late / lost) = the try ENDS there, scored as it stands (the tower then
+  stands still and the rules end it — every CUT in FREEFALL). A leg's chunks are in LOCAL ticks (the first gap from local −1) with its angles
+  from where the leg began (`packLeg`); every leg passes THE SPEED CHECK on its own clock. An EMPTY leg (hidden in its 3 · 2 · 1 — nothing played)
+  goes on at its own start (a hold spent: HIGH RISE's "a hide in the count = a hold"). The judge drops a TRAILING hold (a hold never changes the run).
+- **THE ROOM WINS = a FREE hold** (`pause { room }` — HIGH RISE DAILY B's proof of a real game start: its id, another counted player, once a
+  start, never an older one; 3 a try): the stage logs the hold as the room's (`engine.js#hold(room)` — the log's hold says `r: 1` from the leg
+  record), the ticket says RESUME after the match; the 3 player holds untouched.
+- **THE SERVER** (`api/_lib/freefall-daily.js` → `SERVER_CARTS.freefall`; the pure `api/_lib/freefall-tries.js`; `api/daily.js` stays
+  game-agnostic): START = a RESUME (the try in flight, its hold counted) · that try ENDED + scored when it can't come back (`ended`: 'hold' —
+  hidden with no counted hold / none left · 'cut' · 'over' · 'bad' · 'fin' — the phone's own end whose FINISH never came) · a FRESH try (a 4th →
+  409 no_tries); the way back from a pause sends `resume: 1` — with no try in flight it answers `ended: 'gone'` (its end card) and never opens
+  a fresh one. The leg's close is a transaction with `applyLocally: false` (a concurrent call in the same warm instance never reads its optimistic
+  write — THE FRESH-EYES REVIEW's race). FINISH = the open try closed + judged (THE HOLD: too perfect → `hh`, a non-counting finish, XP paid, /admin's HELD LIST row
+  `bd: 'freefall-daily'` — its RELEASE writes no board: a daily try writes none). `today` closes a try that can't come back (its own `e`,
+  or quiet 20 s without a counted hold, or a past day's); THE DAY'S CLOSE forces it. THE PRUNE: the leg nodes past 7 days.
+- **AN HONEST TRY ALWAYS WINS THE DAY** (`api/daily.js#finishRun` `swap` + `raiseRun({ first })` — generic): a day whose kept claim is HELD
+  (non-counting) takes the next honest try's score, lower or higher — into the histogram ONCE, off the non-counting list, its FULL points. (THE
+  GAUNTLET's counted finish for that day stays unwritten — the day's step ran at the held try: OPEN FOR BEN.)
+- **THE POINTS** (`core/daily-points.js#freefallPoints`): FLOOR + 90 × (floors / 180)^0.6, 180+ = 100 — the cap from the human-paced bot on 120
+  sealed towers: p10 104 · median 145 · p90 179 floors (THE BOTTOM 4 %: the median well under 200 → the cap ≈ the p90). 50 → 51 · 100 → 73 ·
+  145 → 89. DAILY BEST: the most floors (the earlier tick on a tie). The score line "N FLOORS" (`metas.js`). SHARE inputs (spoiler-free):
+  `{ t: [floors × 3], m: [made × 3], b, nb, day }`.
+- **THE RULES** (`dly/freefall/$day/w/$uid/$try/$leg`): own uid, append-only server-stamped chunks (FREEFALL's packed-log alphabet, ≤ 400),
+  nothing before go / past z / after e; tries 0–2, legs 0–6; go / z / p / x server-only; never read by a phone (the records + scores
+  server-only). `tests/integration/rules.test.mjs` "FREEFALL DAILY A".
+- **THE PHONE** (`js/games/freefall/daily-run.js` — `js/screens/daily.js#DAILY_RUNS.freefall`; never the cartridge: not in FREEFALL's preload
+  graph): the REAL stage in mode 'daily' (both looks, THE GL HUD — leg 0's 3 · 2 · 1 + GO on its count; a resume counts on the stage's own dark
+  cover). The stage gained (additive — solo + match unchanged): `heldWait` (a held run waits for the daily's START — no count of its own, no hold
+  before tick 0), `resumeAt(at)`, `adoptHeld(seed, events)` (a held try rebuilt from the server's log — the refresh / a log that differs),
+  `holdNow(room)`, the count capped at 3. THE END CARD (minimal — JAYWALK's daily card in the orange; DAILY B restyles it): the SERVER's floors,
+  TRY n OF 3, TRIES LEFT, TODAY'S BEST, the place + ADMITTED after the 3rd, TRY AGAIN, BACK TO THE DAILIES.
+- **Tests:** `tests/freefall-daily.test.mjs` (G1 — REPLAY = LIVE with holds over 40 seeds × 4 bots, EXACT RESUME, a lost chunk, the 4th hold) ·
+  `tests/freefall-daily-server.test.mjs` (the pure tries, the points, the ticket) · `tests/integration/daily-freefall.test.mjs` (/api, 10) ·
+  `tests/integration/e2e-freefall-daily.mjs` (the real phone: START, 6 s hidden, back, finish = the server's replay, TRY AGAIN × 2, the day look).
+
 ## THE RULES (the owner's)
 - **THE ONE RULE:** the same seed + the same INPUT LOG → the exact same run on any phone and on the server (**REPLAY = LIVE**). Integers
   only; no float, no `Date` / `Math.random` / `performance` in the rules.
