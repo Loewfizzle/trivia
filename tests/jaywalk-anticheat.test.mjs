@@ -104,7 +104,7 @@ test('THE HOLD on a DAILY try: a script\'s try is held (`hh`) — the day\'s kep
   assert.equal(heldDay(rec([t])), true, 'only held tries: the day is held');
   assert.equal(bestTry(rec([t, t2])).i, 1, 'an honest try wins the day (even if the held one went further)');
   assert.equal(heldDay(rec([t, t2])), false);
-  assert.match(read('api/_lib/jaywalk-daily.js'), /held: \(\{ record \}\) => heldDay\(record\),/, 'the daily cart names its held day');
+  assert.match(read('api/_lib/jaywalk-daily.js'), /heldDay: \(\{ record \}\) => heldDay\(record\),/, 'the daily cart names its held day');
   const d = read('api/daily.js');
   assert.ok(d.includes('const counts = countsOn(createdAt, day) && !preReset && !held;') && d.includes('const nb = held ? null : bestStep(') && d.includes('if (closed.hh) {') && d.includes('recordHeld({ key: `dly_${cart.id}_${day}_${closed.i}`'), 'the finish + the credit + the held row');
 });

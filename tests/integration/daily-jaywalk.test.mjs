@@ -40,7 +40,9 @@ import { boardId } from '../../api/_lib/lb.js';
 const NOW = Date.UTC(2026, 10, 18, 18, 0, 0);   // Wed Nov 18 2026, 1 pm Eastern
 const DAY = 86_400_000, WEEK_AGO = NOW - 30 * DAY;
 const NODES = ['profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'dly', 'dsched', 'pcount', 'streak', 'progress', 'pfr', 'seats', 'dsecret'];
-before(async () => { await ref('/').update(Object.fromEntries(NODES.map(n => [n, null]))); forgetPicks(); forgetJwDays(); clearSwitchCache(); loadDailies(); forgetClosed(); forgetSwept(); });
+before(async () => { await ref('/').update(Object.fromEntries(NODES.map(n => [n, null]))); forgetPicks(); forgetJwDays(); clearSwitchCache(); loadDailies(); forgetClosed(); forgetSwept();
+  await ref('testJwAntiCheat').set(false);   // (FREEFALL DAILY A: this suite's bots are the greedy SCRIPT — THE HOLD + THE COPYCAT off on the emulators, as every other JAYWALK suite since THE ANTI-CHEAT PASS)
+});
 after(async () => { await deleteApp(fb().app); });
 
 const ensure = (uid, name, at = WEEK_AGO) => profileAction(uid, { action: 'ensure', name, avatar: 'bolt', color: 'cyan' }, '', at);

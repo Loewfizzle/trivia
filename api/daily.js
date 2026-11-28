@@ -730,7 +730,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   // DM1 — THE THROWAWAY GATE: does this profile's result COUNT on this day?
   // (THE JAYWALK ANTI-CHEAT PASS — THE HOLD: a day whose kept try is HELD (too perfect for a human) finishes as a NON-COUNTING result: the XP
   //  + the streak are paid (dailyStep's counts: false), its row stays out of the histogram, the top, the points + DAILY BEST — /admin's HELD LIST)
-  const held = !!(cart.held && record && cart.held({ record }));
+  const held = !!(typeof cart.heldDay === 'function' && record && cart.heldDay({ record }));   // (`heldDay` — never `held`: that word is THE HELD RUN's flag (HIGH RISE: `held: true`) — the JAYWALK ANTI-CHEAT PASS's `held()` hook collided with it: every HIGH RISE daily finish threw, JAYWALK's settle took the held branch)
   const counts = countsOn(createdAt, day) && !preReset && !held;
   // ONE official try: the first finish is the score (a retry gets the stored one back)
   // (DAILY A — a `tries` cartridge: a BETTER later try RAISES the day's score — the same transaction; `was` = the score it replaced)
