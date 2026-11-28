@@ -1,7 +1,7 @@
 // JAYWALK — THE SCENE (H2 … H6B; three.js 0.160): the pure engine drawn in the smooth stylized 3D style — NIGHT + DAY are ONE scene
 // The long notes: docs/games/jaywalk-notes.md
 import * as THREE from 'three';
-import { FP, COLS, HOP_TICKS, MODES, areaIndex } from './tuning.js';
+import { FP, COLS, HOP_TICKS, MODES, areaIndex, STRETCH } from './tuning.js';
 import { moverLeft, pulseAt, pulseLeft, logUnder, ufoX, ufoY, mod, area, gateName } from './course.js';
 import { loadKenney, loadKid, KID, SCENE_MODELS, buildTree, buildTuft, buildLog, LOG, buildTruck, TRUCK, buildBarricade, build, parseGlb, parseGlbSteps } from './models.js';
 import { seasonWindow } from './season-gate.js';
@@ -295,6 +295,7 @@ export function createNight(host, o = {}) {
   const GATE_GONE = 3, GATE_FADE = 1.5, GATE_SEEN = 10;
   const fishGeo = new THREE.PlaneGeometry(2.4, 1.2);
   const G = { cv: document.createElement('canvas'), text: null, o: '' };
+  let gatePre = '';   // (THE DOCKS HITCH: the first gate's sign, drawn at the start line — see the frame)
   G.cv.width = 1024; G.cv.height = 176; G.cv.className = 'jw-gate'; G.cv.setAttribute('aria-hidden', 'true'); host.append(G.cv);
   const gateShow = v => {
     const o = v < 0.01 ? '0' : v.toFixed(2);
@@ -303,7 +304,7 @@ export function createNight(host, o = {}) {
     if (o === '0') G.text = null;   // (SMOOTH 2 — THE ONE-OFF SPIKE: a hidden sign is simply drawn again on its next approach, so a wiped canvas heals itself. It used to read a pixel back as it appeared: a synchronous GPU read in the middle of a run, 44 ms at 4× CPU)
   };
   const offLost = onCanvasLost(() => { G.text = null; });
-  try { if (document.fonts && document.fonts.load) document.fonts.load('900 88px "Orbitron"').then(() => { if (!dead) G.text = null; }, NOP); } catch { /* no font API: the fallback face */ }
+  try { if (document.fonts && document.fonts.load) document.fonts.load('900 88px "Orbitron"').then(() => { if (!dead) { G.text = null; gatePre = ''; } }, NOP); } catch { /* no font API: the fallback face */ }
   const gateInfo = { on: false, text: '', y: 0, d: 0, a: 0 };
   function writeGate(text, hex, paint) {
     const key = `${text}|${day ? 'd' : 'n'}`;
@@ -464,10 +465,21 @@ export function createNight(host, o = {}) {
     };
     skyGet(f).ok.then(go).catch(NOP);
   }
+  /** THE ANTI-CHEAT PASS — THE DOCKS HITCH: the NEXT picture is laid on the band's HIDDEN layer as soon as it has decoded (lane ~36 for a gate at
+   *  50) — painted + rasterised then, on a quiet frame; at the gate the cross-fade only moves opacity (it used to paint the new picture's
+   *  first frame in the same frame as the arrival banner). A hidden layer at opacity 0 holds 0.001 (a browser may skip painting a 0) */
+  function skyStage(f) {
+    if (dead || !f || skyS.want !== skyS.now || f === skyS.now || performance.now() < skyS.until) return;
+    const el = skyS.over ? skyUnder : skyOver, url = `url("${skyUrl(f)}")`;
+    if (el.style.backgroundImage === url) return;
+    el.style.backgroundImage = url;
+    if (el === skyOver) { skyOver.style.transition = 'none'; skyOver.style.opacity = '0.001'; }
+  }
   /** the band follows the kid: his area's picture, the next one fetched ahead. `fresh`: true = the first picture (at once) · 'look' = THE LOOK SWITCH */
   function skyFollow(lane, fresh) {
     const plan = skyPlan(lane, day ? 'day' : 'night', skyMatch), keep = skyHeld(plan);
     for (const f of keep) skyGet(f);
+    if (plan.next && fresh !== true) skyGet(plan.next).ok.then(ok => { if (ok) skyStage(plan.next); }).catch(NOP);
     for (const f of [...skyHold.keys()]) if (!keep.includes(f) && f !== skyS.now) skyHold.delete(f);
     skyShow(plan.now, fresh === true ? 0 : fresh === 'look' ? SKY_LOOK_MS : SKY_FADE_MS);
     skyBiasT = plan.bias; skyMax = plan.max; skyMin = plan.min;
@@ -1180,6 +1192,9 @@ export function createNight(host, o = {}) {
     }
     ground.done(gi);
     if (!gateSeen) { gateInfo.on = false; gateShow(0); }
+    // (THE ANTI-CHEAT PASS — THE DOCKS HITCH: the FIRST gate's sign (lane 50) is drawn while the kid is still at the start line — its canvas
+    //  hidden — so the approach at lane ~40 only fades it in; a look switch draws it again, as ever)
+    if (!gateSeen && run.t === 0) { const k = `${day ? 'd' : 'n'}`; if (gatePre !== k) { gatePre = k; writeGate(gateName(STRETCH), LOOKS[0].accent, LOOKS[0].paint); } }
     if (beam) {
       const [bx, bh, bz] = beam.at, sw = reduce ? 0.25 : Math.sin(clock / 2300) * 0.95, ang = beam.side < 0 ? sw : Math.PI - sw, len = 15;
       K.bill.put(bx, bh, bz, day ? 0.8 : 1.5, day ? 0.8 : 1.5, 1, 0, 0xfff4c0, 1, 5, beam.lt); LB(bx, bh, bz, 4.2, 3.4, 1, 0, 0xffe9a0, 1, 0, 0.5 * beam.lt);

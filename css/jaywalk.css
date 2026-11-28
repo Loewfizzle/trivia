@@ -467,6 +467,7 @@
    for the white letters; a white trim; a drop-in swing) · reduced motion: a plain fade. transform + opacity only; the glow is static */
 .jw-arrive { position: absolute; z-index: 4; left: 0; right: 0; top: min(calc(env(safe-area-inset-top) + 86px), calc(28% - 60px)); display: flex; justify-content: center; pointer-events: none; opacity: 0; visibility: hidden; }
 .jw-arrive.is-warm { visibility: visible; opacity: 0.004; }   /* (SMOOTH 2: its first paint, before anyone plays) */
+.jw-arrive.is-warm-anim .jw-arrive-board { opacity: 0.004; }   /* (THE ANTI-CHEAT PASS — THE DOCKS HITCH: the real entrance warmed, unseen) */
 .jw-arrive.is-on { visibility: visible; animation: jw-arr-neon 2.5s linear both; }
 .jw-arrive[data-look='day'].is-on { animation-name: jw-arr-sign; }
 .jw-arrive-board { display: flex; flex-direction: column; align-items: center; gap: 5px; max-width: calc(100% - 32px); padding: 8px 20px 7px; border-radius: 6px;

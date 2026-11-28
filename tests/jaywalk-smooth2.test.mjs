@@ -25,7 +25,7 @@ test('THE ONE-OFF SPIKE: the flyers\' three programs + the first banner are warm
   assert.match(fl, /jetMat = new THREE\.MeshStandardMaterial\(\{ vertexColors: true, color: 0xffffff, roughness: 0\.36, metalness: 0\.6, envMapIntensity: 1\.5, side: THREE\.DoubleSide \}\)/, 'the jet still has the settings its stand-in copies');
   assert.match(fl, /flameMat = new THREE\.MeshBasicMaterial\(\{ vertexColors: true, fog: false, toneMapped: false \}\)/, 'so does the flame');
   const a = read('js/games/jaywalk/arrival.js');
-  assert.match(a, /el\.classList\.add\('is-warm'\)/); assert.match(a, /cancelAnimationFrame\(warmF\)/);
+  assert.match(a, /el\.classList\.add\('is-warm', 'is-warm-anim', 'is-on'\)/); assert.match(a, /cancelAnimationFrame\(warmF\)/);   // (THE ANTI-CHEAT PASS — THE DOCKS HITCH: the real entrance warmed too, unseen)
   assert.match(read('css/jaywalk.css'), /\.jw-arrive\.is-warm \{ visibility: visible; opacity: 0\.004; \}/, 'all but invisible');
 });
 

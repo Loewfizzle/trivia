@@ -181,3 +181,14 @@ test('"MIA LEFT" (the owner, Nov 28): a rival who LEAVES gets the OUT banner in 
   assert.match(w, /const left = !me && !!e && e\.w === 'left';/); assert.match(w, /r\.left \? 'is-left' : ''/);
   assert.match(c, /\.jw-order li\.is-left \.jw-order-dot \{ background: none; box-shadow: none; border: 2px solid var\(--c\)/, 'a hollow ring — a shape, never the OUT cross');
 });
+
+test('THE DOCKS HITCH (the owner\'s meter: one ~110–150 ms frame at lane 50): the next sky picture STAGED on the hidden layer once decoded · the first gate\'s sign drawn at the start line · the banner\'s REAL entrance warmed (after the fonts too) and no forced layout at a gate · the rig: jaywalk-lab.mjs --docks', () => {
+  const n = read('js/games/jaywalk/night.js'), a = read('js/games/jaywalk/arrival.js'), c = read('css/jaywalk.css');
+  assert.match(n, /function skyStage\(f\) \{/); assert.match(n, /if \(plan\.next && fresh !== true\) skyGet\(plan\.next\)\.ok\.then\(ok => \{ if \(ok\) skyStage\(plan\.next\); \}\)/);
+  assert.match(n, /if \(el === skyOver\) \{ skyOver\.style\.transition = 'none'; skyOver\.style\.opacity = '0\.001'; \}/, 'a hidden top layer holds 0.001 — never painted as 0');
+  assert.match(n, /if \(!gateSeen && run\.t === 0\) \{ const k = `\$\{day \? 'd' : 'n'\}`; if \(gatePre !== k\) \{ gatePre = k; writeGate\(gateName\(STRETCH\), LOOKS\[0\]\.accent, LOOKS\[0\]\.paint\); \} \}/);
+  assert.match(a, /document\.fonts\.ready\.then\(\(\) => \{ if \(el\.isConnected\) warm\(\); \}/);
+  assert.match(a, /if \(was\) \{ el\.classList\.remove\('is-on'\); void el\.offsetWidth; \}/, 'the forced layout only for a banner still on');
+  assert.match(c, /\.jw-arrive\.is-warm-anim \.jw-arrive-board \{ opacity: 0\.004; \}/);
+  assert.match(read('tests/integration/jaywalk-lab.mjs'), /--docks/);
+});

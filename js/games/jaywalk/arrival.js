@@ -26,26 +26,36 @@ export function createArrival(parent, LOOKS) {
   const hide = () => { clearTimeout(t); if (!on) return; on = false; el.classList.remove('is-on'); };
   // SMOOTH 2 — THE ONE-OFF SPIKE: the FIRST banner of a page made the GPU build its paint (the glow, the board) at lane 50, mid-run: 83 ms here. It
   // paints once now, all but invisible, in each look for a few frames, while nobody is playing yet
+  // THE ANTI-CHEAT PASS — THE DOCKS HITCH: the warm-up runs the REAL entrance too (is-on — its animated layer built — under a board held at
+  // 0.004, .is-warm-anim) in both looks, and once more when the fonts have landed (the first one may have rastered the fallback face)
   const L0 = LOOKS[0];
-  if (L0 && typeof requestAnimationFrame === 'function') {
+  const warm = () => {
+    if (!L0 || typeof requestAnimationFrame !== 'function' || on || warmF) return;
     nameEl.textContent = 'THE DOCKS'; subEl.textContent = 'LANE 50';
     el.style.setProperty('--c', hex(L0.accent)); el.style.setProperty('--p', hex(shade(L0.paint, 0.72)));
-    el.dataset.look = 'night'; el.classList.add('is-warm');
+    el.dataset.look = 'night'; el.classList.add('is-warm', 'is-warm-anim', 'is-on');
     let k = 0;
-    const step = () => { warmF = 0; if (on) { el.classList.remove('is-warm'); return; } k++; if (k === 4) el.dataset.look = 'day'; if (k >= 8) { el.classList.remove('is-warm'); return; } warmF = requestAnimationFrame(step); };
+    const end = () => el.classList.remove('is-warm', 'is-warm-anim', 'is-on');
+    const step = () => { warmF = 0; if (on) { el.classList.remove('is-warm', 'is-warm-anim'); return; } k++; if (k === 4) el.dataset.look = 'day'; if (k >= 8) { end(); return; } warmF = requestAnimationFrame(step); };
     warmF = requestAnimationFrame(step);
-  }
+  };
+  warm();
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (el.isConnected) warm(); }, () => {}); } catch { /* no font API */ }
   return {
     el,
     show(lane, look) {
       const w = arrivalWords(lane);
       if (!w) return false;
       const L = LOOKS[w.index] || LOOKS[0];
-      if (warmF) { cancelAnimationFrame(warmF); warmF = 0; } el.classList.remove('is-warm');
+      const was = on || el.classList.contains('is-on');
+      if (warmF) { cancelAnimationFrame(warmF); warmF = 0; } el.classList.remove('is-warm', 'is-warm-anim');
       nameEl.textContent = w.name; subEl.textContent = w.sub;
       el.dataset.look = look === 'day' ? 'day' : 'night';
       el.style.setProperty('--c', hex(L.accent)); el.style.setProperty('--p', hex(shade(L.paint, 0.72)));
-      el.classList.remove('is-on'); void el.offsetWidth; el.classList.add('is-on');
+      // (THE DOCKS HITCH: a banner already off — the usual gate, 50 lanes after the last — just goes on: no forced layout of the page in the
+      //  frame; only a banner still on (or the warm-up's) is restarted the old way)
+      if (was) { el.classList.remove('is-on'); void el.offsetWidth; }
+      el.classList.add('is-on');
       on = true; clearTimeout(t); t = setTimeout(hide, ARRIVE_MS);
       return true;
     },
