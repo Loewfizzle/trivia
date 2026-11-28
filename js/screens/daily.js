@@ -671,6 +671,7 @@ function openRun(id) {
     const players = { [uid]: { name: (loadProfile() || {}).name || 'YOU', color: (loadProfile() || {}).color || 'cyan', avatar: (loadProfile() || {}).avatar || 'bolt' } };
     view = mod.createView();
     view.mount(stage, { uid, game, players, meta: { status: 'playing' }, ...(judge ? { judge } : {}), ...(hint ? { hint, onHint: hintSeen } : {}),
+      onFinish: r => heard(r),                                                                        // (FREEFALL DAILY B — a try's finish outside its judge)
       onBack: stamp => { if (stamp) stampNext.add(id); goScreen(); } });   // (DAILY B — JAYWALK's end card: BACK TO THE DAILIES · DONE (the stamp comes down))
   }
   /** the cartridge's API judge, heard: the start (IN PROGRESS), the finish (the score in at once, THE SWEEP moment, counts-from-tomorrow) */
@@ -679,20 +680,24 @@ function openRun(id) {
     w.start = async () => { const r = await j.start(); day = r.day || day; if (r.done != null) done = true; else markStarted(id); return r; };
     w.finish = async () => {
       const r = await j.finish();
-      done = true;
-      markFinished(id, r.score, r);
-      stampNext.add(id);   // (DFIX3 — the ticket's stamp comes down on the next TODAY paint)
-      if (r.outcome && r.outcome.swept) sweepNext = true;
-      if (r.counted === false) later(() => gatedLine(), 1600);
+      heard(r);
       return r;
     };
     return w;
+  }
+  function heard(r) {
+    done = true;
+    markFinished(id, r.score, r);
+    stampNext.add(id);   // (DFIX3 — the ticket's stamp comes down on the next TODAY paint)
+    if (r.outcome && r.outcome.swept) sweepNext = true;
+    if (r.counted === false) later(() => gatedLine(), 1600);
   }
   const timers = [];
   const later = (fn, ms) => timers.push(setTimeout(() => { if (!gone) fn(); }, ms));
   /** a same-day profile: ONE quiet line on its own result (the game's end screen's record line) */
   function gatedLine() {
     const rec = stage.querySelector('[class$="-end-rec"]');
+    if (id === 'freefall') return;   // (its own end card says it — a TRY AGAIN inside the delay left a line over the next fall; a HELD day says CHECKED)
     if (rec) { rec.textContent = COUNTS_FROM_TOMORROW; rec.classList.add('dy-gated-rec'); }
     else stage.append(h('p.dy-gated.dy-gated-run', COUNTS_FROM_TOMORROW));
   }

@@ -10,6 +10,7 @@ import { h } from '../ui/dom.js';
 import { openSheet } from '../ui/sheet.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { dailyEnded } from './contract.js';
+import { todayNow } from './today.js';
 
 let open = null;
 const look = () => (document.body.dataset.look === 'day' ? 'day' : 'night');
@@ -62,7 +63,7 @@ async function paint(id, r, uid) {
     const { renderShare } = await lazyImport(import('../games/freefall/daily-share.js'), '../games/freefall/daily-share.js');
     const t = [null, null, null];
     for (const x of (r.run.tries || [])) if (!x.open && x.i >= 0 && x.i < 3) t[x.i] = x.f;
-    return picture(renderShare({ inputs: { t, b: r.run.best ? r.run.best.i : -1, day: r.day }, look: look() }), 'your tries today, the best one lit');
+    return picture(renderShare({ inputs: { t, b: r.run.best ? r.run.best.i : -1, nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your tries today, the best one lit');
   }
   throw new Error('no end screen');
 }
@@ -75,3 +76,5 @@ async function picture(cv, alt) {
   img.addEventListener('load', () => setTimeout(() => URL.revokeObjectURL(url), 0), { once: true });
   return h('div.dy-endscr.dy-endscr-drop', img);
 }
+/** the ticket's own gold (a NEW DAILY BEST set today) — `today`'s answer */
+const newBestOf = (id, day) => { const t = todayNow(), B = t && t.best && t.best[id]; return !!(B && B.newBest && B.best && B.best.day === day); };

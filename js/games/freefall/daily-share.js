@@ -7,7 +7,7 @@
 //     try = an empty outline)
 //   THE BIG FIVE's line (share-today.js): { big: "84 FLOORS", stat: "BEST OF 3" } · the text line: "FREEFALL · BEST OF 3 · 84 FLOORS"
 //   ffInputs(o) — PURE (the only keys) · barsOf(inputs, w) — PURE (each bar's length + kind + its floors) · paintSection(c, …) · renderShare(…)
-import { RHYTHM, OWN, shareFrame, shareFoot, prepShare, base64Of, paintName, paintBig, paintStat } from '../../daily/share.js';
+import { RHYTHM, OWN, shareFrame, shareFoot, prepShare, base64Of, SHARE_LINK_KEY, paintName, paintBig, paintStat } from '../../daily/share.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
 
@@ -36,7 +36,7 @@ export const fiveLine = ({ inputs } = {}) => ({ big: floorsLine(bestFloors(ffInp
 export const shareLine = (inputs, site = 'neonspeakeasy.com') => `FREEFALL · BEST OF ${TRIES} · ${floorsLine(bestFloors(ffInputs(inputs)))} · ${site}`;
 /** PURE: the three bars — { len (0…w), kind: 'best' | 'try' | 'empty', f } — a played try's bar = its floors against the best (a 0-floor try a sliver) */
 export function barsOf(inputs, w = BARS_W) {
-  const I = ffInputs(inputs), top = Math.max(1, I.t.reduce((a, v) => Math.max(a, v || 0), 0));
+  const I = ffInputs(inputs), top = Math.max(1, bestFloors(I));   // (a HELD try deeper than the honest best never outgrows it)
   return I.t.map((v, i) => (v == null ? { len: w, kind: 'empty', f: 0 } : { len: Math.max(w * 0.025, Math.min(w, w * v / top)), kind: i === I.b ? 'best' : 'try', f: v }));
 }
 
@@ -84,7 +84,7 @@ export function renderShare({ inputs, look = 'night' } = {}) {
   paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120);
   paintBig(c, look, floorsLine(bestFloors(I)), W / 2, OWN.bigY, OWN.bigPx, W - 160, { gold: I.nb });
   paintStat(c, look, statOf(I), W / 2, OWN.statY, OWN.statPx, W - 120);
-  paintBars(c, look, I, W / 2, OWN.artY + 120, 300, 760);
+  paintBars(c, look, I, W / 2, OWN.artY + 70, 320, 760);
   shareFoot(c, { note: dateOf(I.day), dim: L.dim, color: day ? '#2f86ff' : inkOf('freefall', 'night'), W, look });
   return cv;
 }
@@ -102,6 +102,8 @@ export function prepDaily({ day, look = 'night' } = {}) {
       const png = await K.fitPng(half);
       if (!png) return '';
       const res = await C.dailyShareCard(r.day, ['freefall'], await base64Of(png)).catch(() => null);
+      // (THE FRESH-EYES REVIEW #2: the day has ONE link — this card just took it: SHARE TODAY's remembered link is dropped, its next tap uploads again)
+      if (res && res.path) { try { localStorage.removeItem(SHARE_LINK_KEY); } catch { /* private mode */ } }
       return res && res.path ? new URL(res.path, location.origin).href : '';
     };
     return { cv: renderShare({ inputs, look }), name: 'freefall-daily.png', line: shareLine(inputs), upload, onTap: true };

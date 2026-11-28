@@ -205,12 +205,25 @@ body[data-look="day"] .dy-overlay .dy-ticket .btn.dy-play.btn-ghost { --tg2: tra
 .dy-rows.is-many .dy-info { padding-top: 10px; padding-bottom: 10px; gap: 5px; }
 .dy-today:has(.dy-rows.is-many) .dy-sweep { margin-bottom: 12px; }
 /* FREEFALL DAILY B — 6 TICKETS FIT: from 6 rows the shared ticket a step tighter again (the same parts, every tap still 44) — 390 × 844 + 430 × 932
-   show all six + THE GAUNTLET meter + SHARE TODAY + the countdown with no scroll (375 × 667 may scroll) */
-.dy-rows.is-six { gap: 9px; }
-.dy-rows.is-six .dy-ticket { min-height: 76px; }
-.dy-rows.is-six .dy-info { padding-top: 7px; padding-bottom: 7px; gap: 4px; }
-.dy-rows.is-six .dy-stub { padding: 7px 0 6px; }
-.dy-today:has(.dy-rows.is-six) .dy-sweep { margin-bottom: 10px; }
+   show all six + THE GAUNTLET meter + SHARE TODAY + the countdown with no scroll, the installed app's safe areas too (375 × 667 may scroll); up to
+   402 pt the slimmer stub + PLAY of the small phones, and a DAILY BEST keeps one line */
+.dy-rows.is-six { gap: 7px; }
+.dy-rows.is-six .dy-ticket { min-height: 72px; }
+.dy-rows.is-six .dy-info { padding-top: 6px; padding-bottom: 6px; gap: 4px; }
+.dy-rows.is-six .dy-stub { padding: 6px 0 5px; }
+.dy-today:has(.dy-rows.is-six) .dy-sweep { margin-bottom: 8px; }
+.dy-today:has(.dy-rows.is-six) { padding-bottom: 0; }
+.dy-today:has(.dy-rows.is-six) .dy-share { margin-top: 12px; }
+.dy-today:has(.dy-rows.is-six) .dy-next { margin-top: 11px; }
+.dy-scroll:has(.dy-rows.is-six) { padding-bottom: calc(var(--safe-b) + 8px); }
+@media (max-width: 402px) {
+  .dy-rows.is-six .dy-ticket { grid-template-columns: 60px 1fr auto; }
+  .dy-rows.is-six .dy-info { padding-left: 11px; padding-right: 4px; }
+  .dy-rows.is-six .dy-act { padding-right: 10px; }
+  .dy-rows.is-six .btn.dy-play { min-width: 78px; padding: 0 12px; }
+  .dy-rows.is-six .btn.dy-play.is-long { min-width: 0; padding: 0 8px; letter-spacing: 0.06em; }
+  .dy-rows.is-six .dy-best { font-size: 11.5px; letter-spacing: 0.04em; }
+}
 /* THE FOIL (night): a soft light band drifting across the paper every few seconds — one layer, transform only; still while scrolling / covered / reduced motion */
 .dy-foil { display: none; position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 body:not([data-look="day"]) .dy-foil { display: block; }
@@ -419,6 +432,8 @@ body[data-look="day"] .dy-run:has(.dy-jw-end) > .dy-back { color: #fff; }
 .dy-ff:has(.ff-stage.is-held) .dy-ff-line { display: none; }
 .dy-ff:has(.dy-ff-end) .dy-ff-pause { visibility: hidden; }
 .dy-ff-pause b { font: 800 14px/1.2 var(--font-ui); letter-spacing: 0.22em; text-indent: 0.22em; color: color-mix(in srgb, var(--tk) 62%, #fff); }
+.dy-ff-pause small { margin-top: -4px; font: 700 13px/1.2 var(--font-ui); letter-spacing: 0.14em; text-indent: 0.14em; color: rgba(255, 246, 234, 0.9); }
+.dy-ff-pause small:empty { display: none; }
 .dy-ff .ff-hold-t { color: #fff4e4; text-shadow: 0 0 12px color-mix(in srgb, var(--tk) 95%, transparent), 0 0 28px color-mix(in srgb, var(--tk) 55%, transparent); }
 .dy-ff .ff-hold-n { text-shadow: 0 0 2px #fff, 0 0 18px color-mix(in srgb, var(--tk) 95%, transparent), 0 0 44px color-mix(in srgb, var(--tk) 55%, transparent); }
 .dy-ff .ff-hold-l { font-weight: 700; font-size: 14px; letter-spacing: 0.2em; text-indent: 0.2em; color: rgba(255, 246, 234, 0.9); }
@@ -436,6 +451,7 @@ body[data-look="day"] .dy-run:has(.dy-jw-end) > .dy-back { color: #fff; }
 .dy-ff-end .btn, .dy-ff-end .btn::before, .dy-ff-end .btn::after { border-radius: 10px; }
 .dy-ff-end .dy-ff-big { white-space: nowrap; font-size: clamp(42px, 13.4vw, 64px); }
 .dy-ff-end .dy-jw-stamp { margin: 2px auto 0; }
+.dy-ff-end .dy-jw-left { margin-bottom: 5px; }
 /* the MAIN tube in the ticket's ink (both looks: the card is dark) */
 .dy-ff-end .btn-primary, body[data-look="day"] .dy-overlay .dy-ff-end .btn-primary { --tc: var(--tk); --tcore: color-mix(in srgb, var(--tk) 22%, #fff); --tg: color-mix(in srgb, var(--tk) 55%, transparent); --tg2: color-mix(in srgb, var(--tk) 26%, transparent);
   color: #fff; text-shadow: 0 0 10px color-mix(in srgb, var(--tk) 55%, transparent); }

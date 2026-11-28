@@ -87,7 +87,7 @@ import { runFromShare, HIT, NEAR, MISS } from '../js/games/password/logic.js';
 
 test('THE BIG FIVE — from 5 FINISHED: the 196-unit box (name 70 · big 126 · stat 46), 16 between, ≈ ×0.9 at 5 under the streak header — never scaled up; the 360 floor holds', () => {
   assert.equal(BIG_FIVE, 5);
-  assert.deepEqual({ ...FIVE }, { H: 196, gap: 16, gap6: 40, nameY: 24, namePx: 70, bigY: 106, bigPx: 126, statY: 178, statPx: 46, COL: 150 });
+  assert.deepEqual({ ...FIVE }, { H: 196, gap: 16, gap6: 44, nameY: 24, nameY6: 16, namePx: 70, bigY: 106, bigPx: 126, statY: 178, statPx: 46, COL: 150 });
   const L = fiveLayout(5, HEAD.streak, 1200);
   assert.ok(L.s > 0.88 && L.s < 0.95, `×${L.s.toFixed(3)}`);
   assert.ok(L.ys[4] + FIVE.H * L.s <= 1200 + 0.01 && L.ys[0] >= HEAD.streak);

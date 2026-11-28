@@ -46,7 +46,7 @@ const SECTIONS = {
 // CAUGHT); no art strips, no dividers. The 196-unit box: name 70 (centre y 24) · big 126 (y 106) · stat 46 (y 178); 16 between sections; scaled
 // to fit (≈ ×0.9 at 5 — never up). The header + the foot unchanged. 4 or fewer = EXACTLY the card before it.
 export const BIG_FIVE = 5;
-export const FIVE = Object.freeze({ H: 196, gap: 16, gap6: 40, nameY: 24, namePx: 70, bigY: 106, bigPx: 126, statY: 178, statPx: 46, COL: 150 });
+export const FIVE = Object.freeze({ H: 196, gap: 16, gap6: 44, nameY: 24, nameY6: 16, namePx: 70, bigY: 106, bigPx: 126, statY: 178, statPx: 46, COL: 150 });
 /** PURE: the BIG FIVE's layout for n sections between top and bottom → { s, ys: [each box's top] } */
 export function fiveLayout(n, top, bottom) {
   // (FREEFALL DAILY B — SIX finished: a wider breath between sections (a stat line sat as close to the next NAME as to its own number); 5 = as it was)
@@ -120,7 +120,7 @@ export async function drawToday(today, lineOf, look = document.body.dataset.look
       const M = sec.own ? mods[sec.id] : null, ln = fiveOf(sec, M, share, today, lineOf), row = dailyRow(sec.id) || {};
       cv.sections.push({ id: sec.id, y: L5.ys[i], s: L5.s, h: F.H, five: true });
       c.save(); c.translate(0, L5.ys[i]); c.scale(L5.s, L5.s);
-      paintName(c, look, sec.name, w / 2, F.nameY, F.namePx, w - 2 * F.COL, null, inkOf(row.ticket || sec.id, look));
+      paintName(c, look, sec.name, w / 2, plan.sections.length >= 6 ? F.nameY6 : F.nameY, F.namePx, w - 2 * F.COL, null, inkOf(row.ticket || sec.id, look));
       paintBig(c, look, ln.big, w / 2, F.bigY, F.bigPx, w - 2 * F.COL);
       if (ln.stat) paintStat(c, look, ln.stat, w / 2, F.statY, F.statPx, w - 2 * F.COL);
       c.restore();

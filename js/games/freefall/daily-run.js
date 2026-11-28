@@ -14,6 +14,7 @@
 import { h } from '../../ui/dom.js';
 import { tubeButton } from '../../ui/components.js';
 import { lazyImport } from '../../ui/lazy-import.js';
+import { toast } from '../../ui/toast.js';
 import { loadSheet } from '../lazy-view.js';
 import { dbRef, set as dbSet, serverTimestamp, serverNow, want, release, expectRefusal } from '../../firebase.js';
 import { api } from '../../profile/api.js';
@@ -43,7 +44,7 @@ const holdsLine = n => (n <= 0 ? 'NO PAUSE LEFT' : `${n} ${n === 1 ? 'PAUSE' : '
 /** the words under the line on a try with no pause left */
 const LAST_HOLD = 'HIDING THE APP ENDS THE TRY';
 /** the welcome's words go this long before the GO (never on a frame of the fall — THE GL HUD's rule) */
-const LINE_OFF_MS = 320;
+const LINE_OFF_MS = 320, COUNT_OFF_MS = 60;
 /** how a try ended that the SERVER ended (START on a held try) — the end card's line */
 const ENDED = { hold: 'NOT PAUSED — THE TRY ENDED WHEN YOU LEFT', cut: 'THE TRY ENDED WHERE THE SIGNAL DROPPED', over: 'THE TRY HAD ENDED', bad: 'THIS TRY COULDN’T BE CHECKED', fin: '' };
 
@@ -62,7 +63,7 @@ export function createView() {
   let host = null, ctx = null, S = null, gone = false, wanted = false, offToday = null, card = null, lineEl = null, pauseEl = null;
   let leg = null;        // the leg in play: { path, T (its play tick 0), base (the run's events before it), go, holds, left, tri, day }
   let state = 'idle';    // 'idle' (the opening) · 'starting' · 'count' (the 3 · 2 · 1) · 'live' · 'held' · 'ending' · 'done'
-  let W = null, lastChunk = Promise.resolve(), resuming = false, roomHeld = false, countN = -1, finAfter = null, daySoFar = null;
+  let W = null, lastChunk = Promise.resolve(), resuming = false, roomHeld = false, countN = -1, finAfter = null, daySoFar = null, usedN = null, heardFin = false;
   const perfOf = srv => performance.now() - (serverNow() - srv);
   const playing = () => state === 'live' || state === 'count' || state === 'held' || state === 'starting';
 
@@ -91,10 +92,11 @@ export function createView() {
     if (s.textContent !== (small || '')) s.textContent = small || '';
     if (lineEl.hidden !== !text) lineEl.hidden = !text;
   }
-  function pauseHead(text) {
-    if (!pauseEl) { pauseEl = h('div.dy-ff-pause', endLogo('daily'), h('b')); host.append(pauseEl); }
-    const b = pauseEl.lastChild;
+  function pauseHead(text, small = '') {
+    if (!pauseEl) { pauseEl = h('div.dy-ff-pause', endLogo('daily'), h('b'), h('small')); host.append(pauseEl); }
+    const b = pauseEl.children[1], s = pauseEl.children[2];
     if (b.textContent !== text) b.textContent = text;
+    if (s.textContent !== small) s.textContent = small;
   }
   const kickLine = n => `DAILY · ${tryLine(n)}`;
   const tryLine = n => `TRY ${Math.min(TRIES, n)} OF ${TRIES}`;
@@ -105,9 +107,10 @@ export function createView() {
   /** → the stage's G: { seed, t0 } (a fresh try) · { seed, events, at } (a held try — the stage adopts it, counts 3 · 2 · 1 to `at`) · never (the end card) */
   async function go(resume0 = false) {
     state = 'starting';
+    if (resume0 && card) { card.el.remove(); card = null; }   // (STILL PAUSED: the next way back takes its card down)
     let r;
     // (THE FRESH-EYES REVIEW #2: the way back from a pause says so — the server never opens a FRESH try for it)
-    try { r = resume0 ? await api('daily', { action: 'start', game: GAME_ID, resume: 1 }) : await ctx.judge.start(); } catch (e) { state = 'idle'; resuming = false; showFail(e); return new Promise(() => {}); }
+    try { r = resume0 ? await api('daily', { action: 'start', game: GAME_ID, resume: 1 }) : await ctx.judge.start(); } catch (e) { state = resume0 ? 'held' : 'idle'; resuming = false; showFail(e, resume0); return new Promise(() => {}); }
     if (gone) return new Promise(() => {});
     if (!r.run || !r.run.path) { state = 'done'; resuming = false; endCard(r.fin || { score: r.done, day: r.day }, r.ended || ''); return new Promise(() => {}); }
     const run = r.run, resume = run.leg > 0;
@@ -116,7 +119,9 @@ export function createView() {
     W = newWriter();
     state = 'count'; countN = -2;
     // (a resume counts on the stage's dark cover: its head says the try, the cover its own PAUSES LEFT — the foot's words stay off it)
-    pauseHead(kickLine(run.try + 1));
+    // (THE FRESH-EYES REVIEW #4 + #5: a try gone on with from its ticket has no PAUSES LEFT on the cover — the head says it; with none left it warns)
+    const onCover = !!(S && S.state().held);
+    pauseHead(kickLine(run.try + 1), leg.holds <= 0 ? LAST_HOLD : onCover ? '' : holdsLine(leg.holds));
     if (resume) line(''); else line(`${tryLine(run.try + 1)} · ${holdsLine(leg.holds)}`, leg.holds <= 0 ? LAST_HOLD : bestNow());
     if (document.visibilityState === 'hidden') setTimeout(away, 0);
     return resume ? { seed: run.seed, events: leg.ev, at: perfOf(run.go) } : { seed: run.seed, t0: perfOf(run.go), note: '' };
@@ -127,7 +132,7 @@ export function createView() {
     if (!G.events) return;   // (#2: never a fresh try from the way back)
     const lastH = G.events.length ? G.events[G.events.length - 1] : null;
     const same = S.state().held && !(lastH && lastH.r === 1) && packLog(runLog(S.run())) === packLog(G.events);
-    if (!same) S.adoptHeld(G.seed, G.events);   // (#10: a room hold the server counted — the engine's own count follows)
+    if (!same) { S.adoptHeld(G.seed, G.events); if (leg && leg.holds > 0) pauseHead(kickLine(leg.tri + 1), holdsLine(leg.holds)); }   // (#10: a room hold the server counted — the engine's own count follows)
     S.resumeAt(G.at);
   }
 
@@ -163,13 +168,14 @@ export function createView() {
   // ---- the stage's own moments
   function frame() {
     if (!S || !leg) return;
-    // (leg 0's 3 · 2 · 1 + GO on THE GL HUD's count — a resume counts on the stage's own dark cover; a number, never a string a frame)
+    // (leg 0's 3 · 2 · 1 = the stage's count — a resume counts on the stage's own dark cover; a number, never a string a frame)
     const left = leg.go - serverNow();
     if (state === 'count' && left <= LINE_OFF_MS && lineEl && !lineEl.hidden) line('');   // (before the GO: nothing in HTML changes in the fall)
     if (state === 'count' && left <= 0) state = 'live';
-    if (leg.n === 0 && (state === 'count' || countN > -1)) {
-      const n = left > 0 ? Math.min(3, Math.ceil(left / 1000)) : left > -500 ? 0 : -1;
-      if (n !== countN) { countN = n; S.count(n > 0 ? COUNT_TXT[n] : n === 0 ? 'GO' : ''); }
+    // (THE FRESH-EYES REVIEW #8: the count is page DOM — off just BEFORE the GO, as a resume's: nothing in HTML changes in the fall)
+    if (leg.n === 0 && (state === 'count' || countN > 0)) {
+      const n = left > COUNT_OFF_MS ? Math.min(3, Math.ceil(left / 1000)) : 0;
+      if (n !== countN) { countN = n; S.count(COUNT_TXT[n]); }
     }
     if (W && state === 'live') W.flush(false);
   }
@@ -182,7 +188,7 @@ export function createView() {
     const said = res && endWords(res);
     if (said && C.cause) { C.cause.textContent = said; C.cause.hidden = false; }
     const p = W ? Promise.race([lastChunk.catch(() => {}), new Promise(res2 => setTimeout(res2, LAND_WAIT_MS))]) : Promise.resolve();
-    p.then(() => ctx.judge.finish()).then(r => endCard(r), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
+    p.then(() => ctx.judge.finish()).then(r => endCard(r, '', true), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
     return {};   // (the stage's own card stays down: this is the daily's)
   }
 
@@ -196,7 +202,10 @@ export function createView() {
     return (card = { el, big, note, foot, kick, cause, logo });
   }
   const backOnly = C => C.foot.replaceChildren(tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack() }));
-  function endCard(r, why = '') {
+  /** a try's finish that did not come through the judge (the keepalive FINISH · a START that ended the try): the screens hear it once, as a finish */
+  function heard(r) { if (heardFin || !r || r.score == null || !ctx || !ctx.onFinish) return; heardFin = true; try { ctx.onFinish(r); } catch { /* the screens' own */ } }
+  function endCard(r, why = '', viaJudge = false) {
+    if (viaJudge) heardFin = true; else heard(r);
     if (gone) return;
     state = 'done'; line('');
     if (S) S.count('');
@@ -213,11 +222,14 @@ export function createView() {
     const dayS = r && r.score != null ? r.score : null;   // (DAILY B: TODAY'S BEST is the DAY's — an earlier day's DAILY BEST stays the ticket's)
     const done = left === 0;
     if (r && r.score != null) daySoFar = r.score;
+    usedN = TRIES - left;
     const placeNow = () => { const t = todayNow(), pl = t && t.place && t.place[GAME_ID]; return pl && pl.p ? placeLine(pl.p, Math.max(pl.n || 0, pl.p)) : ''; };
+    // (THE FRESH-EYES REVIEW #1: the gold is the DAY's best try's — a worse later try says TODAY'S BEST, never NEW DAILY BEST under its own floors)
+    const isDay = dayS != null && f === ffFloors(dayS), heldDay = !!(r && r.counted === false && tries.some(x => x.held) && tries.filter(x => !x.open).every(x => x.held));
     const setNote = () => {
-      if (r && r.counted === false) { C.note.textContent = 'YOUR SCORE COUNTS FROM TOMORROW'; return; }
+      if (r && r.counted === false) { C.note.textContent = heldDay ? 'YOUR SCORE IS BEING CHECKED' : 'YOUR SCORE COUNTS FROM TOMORROW'; return; }
       C.note.className = `dy-jw-note dy-jw-end-rec${gold ? ' dy-gold' : ''}`;
-      C.note.textContent = gold ? NEW_BEST : done ? placeNow() || `BEST OF ${TRIES} · ${floorsOf(ffFloors(r && r.score))}` : dayS != null ? `TODAY'S BEST · ${floorsOf(ffFloors(dayS))}` : '';
+      C.note.textContent = gold ? (isDay ? NEW_BEST : `${NEW_BEST} · ${floorsOf(ffFloors(dayS))}`) : done ? placeNow() || `BEST OF ${TRIES} · ${floorsOf(ffFloors(r && r.score))}` : dayS != null ? `TODAY'S BEST · ${floorsOf(ffFloors(dayS))}` : '';
     };
     setNote();
     if (offToday) offToday();
@@ -225,7 +237,7 @@ export function createView() {
     // SHARE — the day's FREEFALL card (daily-share.js), drawn now from the SERVER's share inputs, sent at the tap (its link) — HIGH RISE's way
     const share = r && r.score != null ? shareTube(r.day) : null;
     if (done) {
-      if (r && r.score != null && f !== ffFloors(r.score) && !C.el.querySelector('.dy-jw-best')) C.big.after(h('div.dy-jw-best', `TODAY'S BEST · ${floorsOf(ffFloors(r.score))}`));
+      if (r && r.score != null && !isDay && !gold && !C.el.querySelector('.dy-jw-best')) C.big.after(h('div.dy-jw-best', `TODAY'S BEST · ${floorsOf(ffFloors(r.score))}`));
       if (!C.el.querySelector('.dy-stamp')) C.logo.before(h('span.dy-stamp.dy-jw-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
       C.foot.replaceChildren(...[share, tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(true) })].filter(Boolean));
       return;
@@ -240,7 +252,7 @@ export function createView() {
     const ready = lazyImport(import('./daily-share.js'), './daily-share.js').then(M => { H = M.prepDaily({ day, look }); H.warm(); return H; }).catch(() => null);
     return tubeButton('SHARE', { kind: 'secondary', block: true, cls: 'dy-ff-share', attrs: { 'data-gesture': true }, onClick: async () => {
       if (busy) return; busy = true;
-      try { const P = H || (await ready); if (P) await P.send(); } finally { busy = false; }   // ('ready' — the link made after the tap's activation ran out: the next tap shares it)
+      try { const P = H || (await ready), how = P ? await P.send() : 'failed'; if (how === 'failed') toast('Couldn’t draw the card', 'warn'); } catch { toast('Couldn’t draw the card', 'warn'); } finally { busy = false; }   // ('ready' — the link made after the tap's activation ran out: the next tap shares it)
     } });
   }
   /** TRY AGAIN: the stage back at its opening (its scene kept warm) — the next drag STARTs the next try */
@@ -248,14 +260,14 @@ export function createView() {
     if (gone || !S) return;
     if (card) { card.el.remove(); card = null; }
     if (W) W.close();
-    leg = null; W = null; state = 'idle'; finAfter = null; resuming = false;   // (#3: a pause after a try the server ended goes on again)
+    leg = null; W = null; state = 'idle'; finAfter = null; heardFin = false; resuming = false;   // (#3: a pause after a try the server ended goes on again)
     S.restart();
     line(`${tryLine(usedNow() + 1)} · ${holdsLine(HOLDS)}`, bestNow());
   }
-  const usedNow = () => { const t = todayNow(), x = t && t.tries && t.tries[GAME_ID]; return x ? Number(x.used) || 0 : 0; };
-  function showFail(e) {
+  const usedNow = () => { if (usedN != null) return usedN; const t = todayNow(), x = t && t.tries && t.tries[GAME_ID]; return x ? Number(x.used) || 0 : 0; };
+  function showFail(e, paused = false) {
     const left0 = e && (e.code === 'no_tries' || (e.status === 409 && /tries/i.test(String(e.message || ''))));
-    const C = cardShell(left0 ? 'NO TRIES LEFT TODAY — THEY COME BACK AT 4 AM' : e && e.code === 'busy' ? 'ONE MOMENT — TRY AGAIN' : 'THE DAILY COULDN’T START — CHECK YOUR SIGNAL');
+    const C = cardShell(left0 ? 'NO TRIES LEFT TODAY — THEY COME BACK AT 4 AM' : paused ? 'STILL PAUSED — CHECK YOUR SIGNAL' : e && e.code === 'busy' ? 'ONE MOMENT — TRY AGAIN' : 'THE DAILY COULDN’T START — CHECK YOUR SIGNAL');
     C.big.textContent = '';
     backOnly(C);
   }
@@ -279,7 +291,7 @@ export function createView() {
         const t = todayNow(), x = t && t.tries && t.tries[GAME_ID];
         // (a paused try — on any phone: `today`'s tries carry the open one + its holds left)
         const op = x && Array.isArray(x.tries) ? x.tries.find(y => y.open) : null;
-        if (op) line(`${tryLine(op.i + 1)} · ${holdsLine(Number(op.hl) || 0)}`, 'PAUSED — DRAG TO GO ON');
+        if (op) line(`${tryLine(op.i + 1)} · ${holdsLine(Math.max(0, (Number(op.hl) || 0) - (op.room ? 0 : 1)))}`, 'PAUSED — DRAG TO GO ON');   // (the pause it stands on counted — unless it was the room's)
         else line(`${tryLine((x ? Number(x.used) || 0 : 0) + 1)} · ${holdsLine(HOLDS)}`, bestNow());
       }).catch(e => { console.warn('[freefall daily]', e); showFail(e); });
     },

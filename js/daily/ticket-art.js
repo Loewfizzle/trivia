@@ -20,7 +20,7 @@ function markArt(key) {
   // (FREEFALL DAILY B — a tube's own width `t.w` · a mark that names its day OUTLINE (`o` — FREEFALL's ball) keeps its tubes' own colours by day, the
   //  outline under that tube: the game list's rule, ui/mark-svg.js)
   const own = M.tubes.some(t => t.o), wOf = t => Math.round((t.w || M.w || 7) * 0.243 * 100) / 100;
-  const paths = M.tubes.map(t => (t.o ? `<path class="mo" d="${scaleD(t.d, 0.24)}" style="--md:${t.o};--msw:${Math.round(((t.w || M.w || 7) + 3) * 0.243 * 100) / 100}"/>` : '')
+  const paths = M.tubes.map(t => (t.o ? `<path class="mo" d="${scaleD(t.d, 0.24)}" style="--md:${t.o};--msw:${Math.round(((t.w || M.w || 7) + 5) * 0.243 * 100) / 100}"/>` : '')
     + `<path d="${scaleD(t.d, 0.24)}" style="--mc:${t.col};--md:${own ? t.col : markDay(t.col)}${t.w ? `;--msw:${wOf(t)}` : ''}"/>`).join('');
   return `<svg viewBox="0 0 24 24" aria-hidden="true" class="mk-svg" style="--msw:${sw}"><g class="mk">${paths}</g><g class="c">${paths}</g></svg>`;
 }
