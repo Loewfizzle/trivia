@@ -18,6 +18,8 @@ import { verifyRun, verifyNode, jaywalkMatch } from '../api/_lib/jaywalk.js';
 import { callBonus, CALL_MS } from '../js/core/playlist.js';
 import { extractMatch } from '../js/core/match-report.js';
 import { setCvSwitch } from '../js/games/jaywalk/versions.js';
+import { setAntiCheat } from '../api/_lib/jaywalk.js';
+setAntiCheat(false);   // (THE ANTI-CHEAT PASS: these cases play the course-reading greedy bot — a SCRIPT; THE HOLD + THE COPYCAT: tests/jaywalk-anticheat.test.mjs)
 setCvSwitch(Infinity);   // (J2: these cases are the MATCH / SOLO LOGIC on v1 courses at test times past the real switch — the versions themselves: tests/jaywalk-versions.test.mjs + jaywalk-v2-agree.test.mjs)
 
 const CODE = 'ROOM', T0 = 1_800_000_000_000;

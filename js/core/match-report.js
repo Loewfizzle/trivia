@@ -12,6 +12,7 @@ import * as ocMeta from '../games/overclock/meta.js';
 import * as prismMeta from '../games/prism/meta.js';
 import * as jwMeta from '../games/jaywalk/meta.js';
 import { standings as jaywalkStandings } from '../games/jaywalk/logic.js';
+import { holdWhy as jwHoldWhy } from '../games/jaywalk/hold.js';
 import * as hiMeta from '../games/highrise/meta.js';
 import * as ffMeta from '../games/freefall/meta.js';
 import { gameStandings as freefallStandings } from '../games/freefall/logic.js';
@@ -415,6 +416,10 @@ function jaywalkExtra(game, uid, out) {
   if (r.bad) { out.rejected.push({ uid, board: 'jaywalk-solo', v: r.bad }); return; }
   if (game.sv !== 1) return;
   const solo = Object.keys(game.participants || {}).length === 1;
+  // (THE ANTI-CHEAT PASS — THE HOLD, FREEFALL FIX C's S3: `hh` = the SERVER's replay found the run too perfect for a human (api/_lib/jaywalk.js
+  //  #holdFields — js/games/jaywalk/hold.js) → HELD: the XP is paid; the best, the splits, THE AVERAGE + the cards are not written; named in
+  //  `rejected` as 'held' with what /admin's HELD LIST + its RELEASE need — the board, the lanes, the feats the replay earned, solo / match)
+  if (r.hh) { out.held = 1; out.rejected.push({ uid, board: 'jaywalk-solo', v: 'held', g: 'jaywalk', f: Math.floor(num(r.l)), ff: String(r.f || '').split(' ').filter(k => JW_FEATS.includes(k) && !(solo && k === 'mothership')).join(' '), so: solo ? 1 : 0, hw: Math.floor(num(r.hw)), hm: Math.floor(num(r.hm)), hmd: Math.floor(num(r.hmd)) }); return; }
   if (num(r.l) > 0) out.rec[solo ? 'jaywalk' : 'jaywalk-solo'] = Math.floor(num(r.l));
   for (const k of String(r.f || '').split(' ')) if (JW_FEATS.includes(k) && !(solo && k === 'mothership')) (out.f ||= {})[k] = 1;
   // (J1 — SPLIT TIMES: the run's splits from the SAME server replay → the player's best splits — core/progress.js#matchStep)
@@ -460,8 +465,12 @@ export const ffHoldWhy = r => (num(r.br) >= FF_HOLD.bestRun ? `NO BOUNCE FOR ${M
   : `${(num(r.b) / Math.max(1, num(r.f))).toFixed(2)} BOUNCES A FLOOR OVER ${Math.floor(num(r.f))} FLOORS (THE LINE: UNDER ${FF_HOLD.rate} FROM ${FF_HOLD.from})`);
 /** GO-LIVE — a held run's /admin row (ffheld/{id} — api/_lib/held.js): who, the run's numbers, why, the feats its replay earned (PURE) */
 export const heldId = (key, pid) => `${key}_${pid}`.replace(/[.#$[\]/]/g, '-').slice(0, 120);
-export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ pid, n: String(name || '?').slice(0, 24), t: tag == null ? null : tag, g: gid, key, at: Math.min(Number(at) || now, now),
-  f: Math.floor(num(r.f)), b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), ff: String(r.ff || ''), so: r.so ? 1 : 0, why: ffHoldWhy(r), rec: now });
+// (THE JAYWALK ANTI-CHEAT PASS: + `bd` — the board a RELEASE writes (none = FREEFALL's freefall-solo, every row before it) · JAYWALK's rows
+//  carry `f` = its LANES, its own measure (hw · hm · hmd — js/games/jaywalk/hold.js) + its own WHY; a FREEFALL row is unchanged)
+export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ pid, n: String(name || '?').slice(0, 24), t: tag == null ? null : tag, g: r.g || gid, key, at: Math.min(Number(at) || now, now),
+  f: Math.floor(num(r.f)), ff: String(r.ff || ''), so: r.so ? 1 : 0, rec: now,
+  ...(r.g === 'jaywalk' ? { bd: r.board || 'jaywalk-solo', hw: Math.floor(num(r.hw)), hm: Math.floor(num(r.hm)), hmd: Math.floor(num(r.hmd)), why: jwHoldWhy({ w: num(r.hw), m: num(r.hm), md: num(r.hmd) }) }
+    : { b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), why: ffHoldWhy(r) }) });
 function freefallExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};
   if (r.bad) { out.rejected.push({ uid, board: 'freefall-solo', v: r.bad }); return; }

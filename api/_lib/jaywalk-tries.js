@@ -12,7 +12,7 @@
 //   { s: the packed hops, at: the SERVER's timestamp } } (append-only), e? (the phone's own end — a server timestamp; a signal, never a score) }.
 //   Tick 0 = go (the START's time + LEAD_MS — the count-in); the rules take no chunk before go, after z (the try's last moment — the cap +
 //   GRACE_MS for THE DROPPED SIGNAL's burst), or once `e` is set; no try index past 2.
-import { verifyRun } from './jaywalk.js';
+import { verifyRun, holdFields } from './jaywalk.js';
 import { featsOf } from '../../js/games/jaywalk/logic.js';
 import { logFromChunks, chunkTimes } from '../../js/games/jaywalk/replay.js';
 import { MODES, TICK_HZ } from '../../js/games/jaywalk/tuning.js';
@@ -42,10 +42,14 @@ export const usedOf = rec => triesOf(rec).length;
 export const leftOf = rec => Math.max(0, TRIES - usedOf(rec));
 /** the best SCORED try's score | null (none closed yet) */
 export function bestTry(rec) {
-  let b = null;
-  for (const x of triesOf(rec)) if (isNum(x.e) && isNum(x.s) && (b == null || x.s > b.s)) b = x;
-  return b;
+  let b = null, h = null;
+  // (THE ANTI-CHEAT PASS: a HELD try (`hh`) is the day's score only when every closed try is held — an honest try always wins the day)
+  for (const x of triesOf(rec)) if (isNum(x.e) && isNum(x.s)) { if (x.hh) { if (h == null || x.s > h.s) h = x; } else if (b == null || x.s > b.s) b = x; }
+  return b || h;
 }
+/** THE ANTI-CHEAT PASS — the day's kept try is HELD (every closed try too perfect for a human): the finish pays the day's XP + the streak and
+ *  writes nothing else of it — counted as a NON-COUNTING result (out of the histogram, the top, the points, DAILY BEST) */
+export const heldDay = rec => { const b = bestTry(rec); return !!(b && b.hh); };
 /** what the phone sees of the tries (never a path but its own, never the seed's secret): [{ i, l, w, cut?, bad?, open? }] */
 export const triesView = rec => triesOf(rec).map(x => (isNum(x.e) ? { i: x.i, l: x.l || 0, k: x.k || 0, w: x.w || '', ...(x.cut ? { cut: 1 } : {}), ...(x.bad ? { bad: 1 } : {}), ...(x.why === 'room' ? { room: 1 } : {}) } : { i: x.i, open: 1, go: x.go, z: x.z }));
 
@@ -93,7 +97,10 @@ export function scoreTry({ seed, go, z = null, node, cv = 1 }) {
   const f = featsOf(r);
   // (J1 — SPLIT TIMES: the try keeps its splits — compact, the ticks to 50, 100 … from the replay: J3's time boards read them; lanes stay the score)
   const sp = r.splits && r.splits.length ? r.splits : null;
-  return { l: r.lanes, k: r.tick, s: jwScore(r.lanes, r.tick), w: r.cause || '', ...(f ? { f } : {}), ...(sp ? { sp } : {}), ...(v.cut ? { cut: 1 } : {}) };
+  const out = { l: r.lanes, k: r.tick, s: jwScore(r.lanes, r.tick), w: r.cause || '', ...(f ? { f } : {}), ...(sp ? { sp } : {}), ...(v.cut ? { cut: 1 } : {}) };
+  // (THE ANTI-CHEAT PASS — THE HOLD on a daily try: `hh` = too perfect for a human (api/_lib/jaywalk.js#holdFields) — the day's XP + streak
+  //  are paid, the day's row, DAILY BEST, YOUR BEST + the cards wait on /admin's HELD LIST: heldDay · api/daily.js)
+  return { ...out, ...holdFields({ seed: String(seed), mode: 'daily', log, cv: cv === 2 ? 2 : 1, row: { l: r.lanes, e: r.end }, until: v.cut ? v.cut.tick : null }) };
 }
 
 /** CLOSE a try (inside the record's transaction): its result + `e` (server time) — a try already closed is left alone → the record | null */

@@ -6,7 +6,7 @@
 // better later try RAISES the score, the lists, the points, PENTHOUSE's input + DAILY BEST).
 import { ref, val } from './fb.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
-import { TRIES, PROOF_DAYS, openTry, openOf, liveTry, scoreTry, closeTry, triesOf, triesView, leftOf, usedOf, dayScore, bestTry, shareOf } from './jaywalk-tries.js';
+import { TRIES, PROOF_DAYS, openTry, openOf, liveTry, scoreTry, closeTry, triesOf, triesView, leftOf, usedOf, dayScore, bestTry, shareOf, heldDay } from './jaywalk-tries.js';
 import { jwLanes, bestView } from '../../js/core/daily-best.js';
 import { tryVersion } from '../../js/games/jaywalk/versions.js';
 
@@ -95,6 +95,8 @@ export const JAYWALK_DAILY = {
   startTry, closeOpen,
   /** the day's score = the best CLOSED try (the record's — the phone's claim is never read) */
   verify: async (seed, result, { record } = {}) => dayScore(record),
+  /** THE ANTI-CHEAT PASS — the day's kept try is HELD (api/daily.js#finishRun: a non-counting finish, DAILY BEST untouched) */
+  held: ({ record }) => heldDay(record),
   /** what a resumed screen gets: the tries so far (a try is never resumed — an open one is closed by the next START) */
   resume: ({ record, data }) => ({ seed: data && data.seed, left: leftOf(record), tries: triesView(record), used: usedOf(record) }),
   /** DAILY B — SHARE TODAY's section inputs (spoiler-free — jaywalk-tries.js#shareOf) + NEW DAILY BEST from the player's own DAILY BEST */

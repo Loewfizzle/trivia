@@ -19,6 +19,8 @@ import { extractMatch, soloEmpty } from '../js/core/match-report.js';
 import { boardDef } from '../js/core/boards.js';
 import { OPTIONAL, META_KEYS, checkCartridge } from '../js/games/contract.js';
 import { setCvSwitch } from '../js/games/jaywalk/versions.js';
+import { setAntiCheat } from '../api/_lib/jaywalk.js';
+setAntiCheat(false);   // (THE ANTI-CHEAT PASS: these cases play the course-reading greedy bot — a SCRIPT; THE HOLD + THE COPYCAT: tests/jaywalk-anticheat.test.mjs)
 setCvSwitch(Infinity);   // (J2: these cases are the MATCH / SOLO LOGIC on v1 courses at test times past the real switch — the versions themselves: tests/jaywalk-versions.test.mjs + jaywalk-v2-agree.test.mjs)
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');

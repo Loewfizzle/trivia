@@ -89,7 +89,11 @@ export function chunkTimes(c) {
   return out;
 }
 /** … */
-export function clockProblem(go, times, { from = null } = {}) {
+// (THE ANTI-CHEAT PASS — FREEFALL FIX C's S4, A MATCH's END-BURST: `endBurst` ms — a run that ENDS inside a dropped-signal burst counts the
+//  burst only when its silence was this short at most; else it is CUT at the first hop PLAYED during the silence (past its start + CLOCK.behind
+//  — the honest tail a locked phone sends when it wakes is kept: FIX C's SHOULD 4). 0 = the old rule (a solo run, the daily))
+export const END_BURST_MS = 20 * 1000;
+export function clockProblem(go, times, { from = null, endBurst = 0 } = {}) {
   if (typeof go !== 'number' || !(go > 0)) return { why: 'go' };
   if (!Array.isArray(times)) return { why: 'chunks' };
   const tickOf = at => Math.floor((at - go) * TICK_HZ / 1000);
@@ -103,15 +107,17 @@ export function clockProblem(go, times, { from = null } = {}) {
       if (k.t1 > now + CLOCK.ahead) return { why: 'ahead' };
       if (k.t0 >= now - CLOCK.behind) drop = null;
       // (inside a burst the queued chunks arrive together: each one's lag is SMALLER than the one before — a lag that GROWS, or a burst …
-      else if (drop) { const lag = now - k.t0; if (k.at > drop.until || lag > drop.lag + CLOCK.jitter) return { why: 'behind', tick: drop.tick, hops: drop.hops }; drop.lag = lag; }
+      else if (drop) { const lag = now - k.t0; if (k.at > drop.until || lag > drop.lag + CLOCK.jitter) return { why: 'behind', tick: drop.tick, hops: drop.hops }; drop.lag = lag; if (!drop.cut && k.t0 > drop.from) drop.cut = { tick: k.t0, hops }; }
       else {
         const silence = Math.min(k.at - prev, CLOCK.drop);
         if (k.t0 < tickOf(k.at - silence) - CLOCK.behind) return { why: 'behind', tick: k.t0, hops };
-        drop = { tick: k.t0, hops, until: k.at + CLOCK.catchUp, lag: now - k.t0 };
+        const past = tickOf(k.at - silence) + CLOCK.behind;   // (the last tick a hop could have been PLAYED before the silence)
+        drop = { tick: k.t0, hops, until: k.at + CLOCK.catchUp, lag: now - k.t0, silence, from: past, cut: k.t0 > past ? { tick: k.t0, hops } : null };
       }
     }
     hops += k.n;
   }
+  if (drop && endBurst > 0 && drop.silence > endBurst && drop.cut) return { why: 'behind', tick: drop.cut.tick, hops: drop.cut.hops };
   return null;
 }
 
@@ -122,7 +128,7 @@ export function judgeRun({ seed, mode = 'solo', log, go = null, times = null, fr
   if (bad) return { ok: false, why: bad };
   let cut = null;
   if (go != null || times != null) {
-    const c = clockProblem(go, times, { from });
+    const c = clockProblem(go, times, { from, endBurst: mode === 'match' ? END_BURST_MS : 0 });
     if (c && c.why !== 'behind') return { ok: false, why: c.why === 'ahead' ? 'ahead of the clock' : c.why === 'clock' ? 'the chunks\' clock' : c.why };
     if (c) cut = { why: 'behind', tick: c.tick };
     if (c) log = log.slice(0, c.hops);

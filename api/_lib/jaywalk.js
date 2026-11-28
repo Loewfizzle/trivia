@@ -9,6 +9,8 @@ import { MODES } from '../../js/games/jaywalk/tuning.js';
 import { seedOf, matchStart, scoreNode, scoreCalls, featsOf, matchVersion, nodeVersion } from '../../js/games/jaywalk/logic.js';
 import { versionAt, setCvSwitch } from '../../js/games/jaywalk/versions.js';
 import { onTime, goOf } from '../../js/core/proof.js';
+import { holdStats, tooPerfect, HOLD_MIN_LANES } from '../../js/games/jaywalk/hold.js';
+import { hopsOf, copyPairs, laterOf } from '../../js/games/jaywalk/copycat.js';
 
 export { logFromChunks, seedOf };
 
@@ -61,6 +63,24 @@ export function verifyNode({ code, matchId, node } = {}) {
 export const serverRow = v => (v && v.ok ? { l: v.result.lanes, t: v.result.tick, w: v.result.cause || '', e: v.result.end, ...(v.result.taken ? { x: 1 } : {}), ...(featsOf(v.result) ? { f: featsOf(v.result) } : {}), ...(v.result.splits && v.result.splits.length ? { sp: v.result.splits } : {}), ...(v.cut ? { cut: 1 } : {}), ...(v.cv === 2 ? { cv: 2 } : {}) } : { l: 0, t: 0, w: '', e: -1, bad: String((v && v.why) || 'refused').slice(0, 24) });
 
 /**
+ * THE ANTI-CHEAT PASS (Nov 28 — FREEFALL FIX C's S3) — THE HOLD's fields on a judged row (js/games/jaywalk/hold.js): the replay's waits
+ * (`hw`), how many share the commonest delay after the gap opened (`hm`, that delay `hmd`), and `hh: 1` when TOO PERFECT FOR A HUMAN —
+ * core/match-report.js#jaywalkExtra then HOLDS the row (XP paid; the board row, THE AVERAGE + the cards wait on /admin's HELD LIST). Only
+ * from HOLD_MIN_LANES lanes (a shorter run can not hold HOLD.from waits — no replay spent on it); `until` = the judged run's own end (a cut
+ * run's cut) so the hops it played are the ones read. A refused row has none.
+ */
+/** THE OLD CASES' SWITCH (versions.js#setCvSwitch's pattern — tests only, never the deployed site): the unit cases of the match / solo / daily
+ *  LOGIC play the course-reading greedy bot — a SCRIPT, which THE HOLD + THE COPYCAT now catch; those cases turn the two checks off to test
+ *  what they test (tests/jaywalk-anticheat.test.mjs proves the checks themselves, on). */
+let ANTI = true;
+export const setAntiCheat = on => { ANTI = on !== false; };
+export function holdFields({ seed, mode, log, cv = 1, row, until = null }) {
+  if (!ANTI || !row || row.bad || !(Number(row.l) >= HOLD_MIN_LANES) || !Array.isArray(log)) return {};
+  const s = holdStats({ seed, mode, log, cv, until: until != null ? until : row.e >= 0 ? row.e + 1 : null });
+  return { hw: s.w, hm: s.m, hmd: s.md, ...(tooPerfect(s) ? { hh: 1 } : {}) };
+}
+
+/**
  * H3 — THE SERVER'S OWN RESULT (PURE): a SOLO run is counted ONLY from the server's replay of the player's proof node (GO's server time →
  * the course's seed; the timestamped chunks → the hop log + its clock) — never from the room's game.results (the host — the player — wrote
  * those), never from a phone's claim. → { game: the match as the server saw it (`sv` marks it: only such a match earns a record —
@@ -69,7 +89,9 @@ export const serverRow = v => (v && v.ok ? { l: v.result.lanes, t: v.result.tick
  */
 export function jaywalkSolo({ code, matchId, uid, node }) {
   const v = verifyNode({ code, matchId, node });
-  return { game: { id: 'jaywalk', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: serverRow(v) } }, v };
+  const row = serverRow(v);
+  if (v.ok) Object.assign(row, holdFields({ seed: seedOf(String(code), String(matchId), node.go), mode: 'solo', log: logFromChunks(node.c), cv: v.cv === 2 ? 2 : 1, row, until: v.cut ? v.cut.tick : null }));
+  return { game: { id: 'jaywalk', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: row } }, v };
 }
 
 /**
@@ -104,13 +126,25 @@ export function jaywalkMatch({ code, matchId, uids, nodes }) {
   const S = matchStart(String(code), String(matchId), nodes), ids = (uids || []).filter(u => typeof u === 'string');
   if (!S || ids.length < 2) return { game: null, why: S ? 'players' : 'no go' };
   if (!ids.some(u => onTime(nodes[u], S.g0) && nodes[u].c != null)) return { game: null, why: 'no hops' };
-  const results = {}, participants = {}, played = [];
+  const results = {}, participants = {}, played = [], hops = {};
   for (const u of ids) {
     participants[u] = true;
     const node = nodes && nodes[u], o = { hops: 0 };
     // (J2: every node on the MATCH's version — the one in force at THE FIRST GO — checked against its own `cv`)
     results[u] = onTime(node, S.g0) ? scoreNode({ seed: S.seed, mode: 'match', node, t0: S.playAt, from: S.g0, out: o, cv: nodeVersion(node, matchVersion(S)) }) : { l: 0, t: 0, w: '', e: -1, bad: goOf(node) ? 'late go' : 'no go' };
     if (o.hops >= JW_PLAYED_HOPS || (results[u].bad && onTime(node, S.g0) && firstChunkHops(S, node) >= JW_PLAYED_HOPS)) played.push(u);
+    // (THE ANTI-CHEAT PASS — THE HOLD's fields + the hops THE COPYCAT compares, both from the server's own replay of this node)
+    if (ANTI && !results[u].bad) {
+      const log = logFromChunks(node.c), cv = nodeVersion(node, matchVersion(S));
+      Object.assign(results[u], holdFields({ seed: S.seed, mode: 'match', log, cv, row: results[u] }));
+      hops[u] = hopsOf({ seed: S.seed, mode: 'match', log: log || [], cv, until: results[u].e >= 0 ? results[u].e + 1 : null });
+    }
+  }
+  // THE ANTI-CHEAT PASS — THE COPYCAT (FREEFALL FIX C's S2): two players whose hops are the same → the LATER-arriving node is refused
+  // 'copy' (it still PLAYED: `played` above stands — the count + the winner's pay never shrink)
+  for (const [a, b] of ANTI ? copyPairs(hops) : []) {
+    const late = laterOf(chunkTimes(nodes[a].c), chunkTimes(nodes[b].c), hops[a], hops[b]) === 'a' ? a : b;
+    results[late] = { l: 0, t: 0, w: '', e: -1, bad: 'copy' };
   }
   const game = { id: 'jaywalk', matchId, phase: 'final', mode: 'match', sv: 1, seed: S.seed, playAt: S.playAt, g0: S.g0, participants, settings: {}, results };
   const calls = scoreCalls(game, nodes, results);

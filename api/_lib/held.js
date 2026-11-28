@@ -12,7 +12,7 @@ import { founderOpen } from './founder.js';
 import { bumpOwners } from './owners.js';
 
 export const HELD_ID = /^[A-Za-z0-9_-]{4,120}$/;
-const BOARD = 'freefall-solo';
+const BOARD = 'freefall-solo';   // (a row's own `bd` names its board — JAYWALK's jaywalk-solo since the JAYWALK ANTI-CHEAT pass; none = FREEFALL's)
 /** api/report.js#credit — a counted match's held rows → ffheld/{id} (once each: a resend finds its row) */
 export async function recordHeld({ key, ex, pids, at, now }) {
   const held = (ex.rejected || []).filter(r => r && r.v === 'held' && pids[r.uid]);
@@ -35,7 +35,7 @@ export async function heldRelease(id, now = Date.now()) {
   if (!claim.committed || !claim.snapshot.val()) throw new ApiError(409, 'gone', 'Already handled.');
   const h = claim.snapshot.val(), fo = await founderOpen(now).catch(() => false);
   let res = null;
-  const tx = await ref(`pstats/${h.pid}`).transaction(cur => { res = releaseStep(cur, { id, b: BOARD, v: h.f, solo: !!h.so, ft: h.ff, gid: h.g || 'freefall', at: h.at }, now, { founderOpen: fo }); return res.skip ? undefined : res.next; });
+  const tx = await ref(`pstats/${h.pid}`).transaction(cur => { res = releaseStep(cur, { id, b: h.bd || BOARD, v: h.f, solo: !!h.so, ft: h.ff, gid: h.g || 'freefall', at: h.at }, now, { founderOpen: fo }); return res.skip ? undefined : res.next; });
   let all = false;
   if (res && !res.skip) {
     const played = playCount(tx.snapshot.val());

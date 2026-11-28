@@ -15,6 +15,8 @@ import { seedOf, matchStart, scoreRun, scoreNode, matchVersion } from '../js/gam
 import { jaywalkSolo, jaywalkMatch } from '../api/_lib/jaywalk.js';
 import { scoreTry, openTry, CAP_MS, GRACE_MS } from '../api/_lib/jaywalk-tries.js';
 import { CV_SWITCH_MS, CV_GRACE_END_MS, CV_REV, versionAt, tryVersion, setCvSwitch } from '../js/games/jaywalk/versions.js';
+import { setAntiCheat } from '../api/_lib/jaywalk.js';
+setAntiCheat(false);   // (THE ANTI-CHEAT PASS: these cases play the course-reading greedy bot — a SCRIPT; THE HOLD + THE COPYCAT: tests/jaywalk-anticheat.test.mjs)
 
 setCvSwitch(null);   // (the REAL switch: 2026-11-22 09:00 UTC)
 const CODE = 'WXYZ', AFTER = CV_SWITCH_MS + 3600e3, BEFORE = CV_SWITCH_MS - 3600e3, LATE = CV_GRACE_END_MS + 3600e3;
