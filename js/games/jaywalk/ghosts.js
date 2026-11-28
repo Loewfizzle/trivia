@@ -6,6 +6,12 @@ import { createRun, step, isOver, kidAt } from './engine.js';
 export const CATCH_MS = 110, CATCH_CELL_MS = 40, CATCH_MAX_MS = 320;
 /** a HELD ghost (it would go out, unconfirmed) is drawn standing this long (ms) — the network's beat; past it: not drawn until news of it */
 export const HELD_SHOW_MS = 900;
+/** JAYWALK FIXES + MATCH — S7 A LOST PHONE (FREEFALL FIX B's, ported): a ghost HELD this long (its run would have ended, and no end came — a
+ *  dead phone, a dropped signal) is out of "n LEFT" + LAST ONE STANDING's way (never an OUT: nothing came from that phone). It already
+ *  leaves THE LEADER + the drawing once `behind` (HELD_SHOW_MS); a network blip of a few seconds never fires the once-a-match card */
+export const LOST_OUT_MS = 8000;
+/** … (PURE) is this ghost lost for the match's moments? */
+export const lostFor = (G, now) => !!G && !G.done && G.held && now - G.heldAt > LOST_OUT_MS;
 /** the most ticks one call steps (a rejoin's long log is spread over a few frames; a ghost still this far behind is not drawn) */
 export const GHOST_STEPS = 2700;
 const BEHIND_TICKS = 30;

@@ -1,7 +1,7 @@
 // JAYWALK — THE DIRECTOR (H1 + H4 — docs/jaywalk.md "THE MATCH"): the PURE host step. count (3 · 2 · 1) → play → final. THE GAME FRAME:
 // The long notes: docs/games/jaywalk-notes.md
 import { cleanSettings, modeOf, capAt, scoreRuns, scoreCalls, matchStart, startOf, seedOf, goBeforeGiveUp, COUNT_MS, END_GRACE_MS, NO_GO_MS, DROP_WAIT_MS } from './logic.js';
-import { liveGoers } from '../../core/proof.js';
+import { liveGoers, onTime, GO_WINDOW_MS } from '../../core/proof.js';
 
 /** a kid nobody moves is out within this (the blackout: 8 lanes behind at the start + its 3 s wait — ≈ 16 s; ≤ 9 s later on) */
 export const IDLE_OUT_MS = 18000;
@@ -18,13 +18,37 @@ export function createGame({ matchId, settings, participants, now, seed }) {
   };
 }
 
+/** JAYWALK FIXES + MATCH (FREEFALL FIX B's S1, ported): the nodes whose END had landed when the podium was written (`game.ends` — a
+ *  re-score is owed when another one lands). `_`: never an empty object — the database would drop it, and with it the re-score */
+const endsOf = (ids, runs) => { const o = { _: 1 }; for (const u of ids) if (runs[u] && runs[u].e) o[u] = 1; return o; };
+
 export function finalPatch(game0, runs, now, code) {
   // (H4B — THE NODES ARE THE TRUTH: a match is scored on THE FIRST GO's course + clock, as the server's own count is; if the game ever …
   const S = game0.mode !== 'solo' ? startOf(game0, runs, code) : null, moved = !!S && (S.seed !== game0.seed || S.playAt !== game0.playAt);
   const game = moved ? { ...game0, seed: S.seed, playAt: S.playAt, g0: S.g0 } : game0;
   const results = scoreRuns(game, runs, now, code), patch = { phase: 'final', phaseStartAt: now, endAt: now, results, ...(moved ? { seed: S.seed, playAt: S.playAt, g0: S.g0 } : {}) };
-  if (game.mode !== 'solo') { const calls = scoreCalls(game, runs, results); if (Object.keys(calls).length) patch.calls = calls; }
+  if (game.mode !== 'solo') { const calls = scoreCalls(game, runs, results); if (Object.keys(calls).length) patch.calls = calls; patch.ends = endsOf(Object.keys(game.participants || {}), runs); }
   return patch;
+}
+
+/**
+ * JAYWALK FIXES + MATCH — S1 A SILENT PHONE (FREEFALL FIX B's, the owner's call: keep the idle rule + RE-SCORE): the podium was written
+ * while a phone was silent (its presence still "online" after a hard drop) — when that player's END lands AFTER the final and before the
+ * cap's grace is over, the host scores the match again from the nodes as they stand: `results` (+ the calls), written with `phase: 'final'`
+ * so the night record is written again too (host.js#roomPatch); the podium's own moment (phaseStartAt / endAt) is kept. An end that
+ * changes no row only marks itself seen. Only a podium that recorded its ends (`game.ends`) is ever re-scored — once per landing.
+ */
+export function rescore(game, runs, now, code) {
+  if (!game || game.mode === 'solo' || game.unproven || !game.ends || !game.results) return null;
+  const cap = capAt(game);
+  if (cap == null || !(now < cap + END_GRACE_MS)) return null;
+  const ids = Object.keys(game.participants || {}), fresh = ids.filter(u => runs[u] && runs[u].e && !game.ends[u]);
+  if (!fresh.length) return null;
+  const P = finalPatch({ ...game, phase: 'play' }, runs, now, code), ends = { ...game.ends };
+  for (const u of fresh) ends[u] = 1;
+  const same = ids.every(u => JSON.stringify(P.results[u] || null) === JSON.stringify(game.results[u] || null));
+  if (same) return { ends };
+  return { phase: 'final', results: P.results, ends, calls: P.calls || null, rescored: (Number(game.rescored) || 0) + 1 };
 }
 
 /** when a player's proof last moved (ms, a server time): their newest chunk's arrival, else their GO, else the match's tick 0 */
@@ -36,7 +60,12 @@ export function lastSeen(game, node) {
   return at;
 }
 /** H4: has this player's run ended, as far as the room can tell? their own `e` — or a silence long enough that the kid is out AND (offline) … */
-export const endedFor = (game, node, now, online) => !!(node && node.e) || now >= lastSeen(game, node) + IDLE_OUT_MS + (online ? 0 : DROP_WAIT_MS);
+export const endedFor = (game, node, now, online) => !!(node && node.e) || noRunFor(game, node, now) || now >= lastSeen(game, node) + IDLE_OUT_MS + (online ? 0 : DROP_WAIT_MS);
+/** JAYWALK FIXES + MATCH — S6 (b) (FREEFALL FIX B's): a phone with NO ON-TIME GO (a tab closed in the 3 · 2 · 1, a GO that came late) can
+ *  never have a run (core/proof.js#liveGoers says so): the room stops waiting for it NO_GO_END_MS after THE FIRST GO's window — never the
+ *  18 s (+ a dropped signal's wait) of a silent run */
+export const NO_GO_END_MS = 3000;
+export const noRunFor = (game, node, now) => game.g0 > 0 && !onTime(node, game.g0) && now >= game.g0 + GO_WINDOW_MS + NO_GO_END_MS;
 
 /** … */
 export function liveOf({ code, matchId, tree, now, online = null }) {
@@ -55,6 +84,7 @@ export function nextStep(game, { now, live, code = '', online = null } = {}) {
     if (S) return now >= S.playAt ? { phase: 'play', phaseStartAt: S.playAt, playAt: S.playAt, seed: S.seed, g0: S.g0 } : null;
     return now >= game.playAt + NO_GO_MS ? { phase: 'play', phaseStartAt: now, playAt: now + 800, seed: seedOf(code, game.matchId, `u${now}`), unproven: 1 } : null;
   }
+  if (game.phase === 'final') return rescore(game, runs, now, code);
   if (game.phase !== 'play') return null;
   if (game.mode === 'solo') return ids.length > 0 && ids.every(u => runs[u] && runs[u].e) ? finalPatch(game, runs, now, code) : null;
   const cap = capAt(game);

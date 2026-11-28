@@ -197,6 +197,7 @@ async function twoMatch() {
 }
 
 let failed = false;
+const errs8e = [];   // (8e: BOB's second tab's own page errors)
 try {
   if (TWO) await twoMatch(); else if (EIGHT) await eightMatch(); else {
   const N = process.argv.includes('--four') ? 4 : 3;   // (H5C — `--four`: a 4-PHONE match (DANA joins, by night); the cloud's run stays three)
@@ -693,6 +694,79 @@ try {
     await G(pages[1], 'window.__jwGame.bot(false)');
     await H.backToLobby(host);
     await waitFor(host, s => s.meta && s.meta.status === 'lobby', 'back in the room (after match 3)', 30000); }
+
+  // ---- 8e. JAYWALK FIXES + MATCH (FREEFALL FIX B's, ported — tests/jaywalk-fixmatch.test.mjs has the pure halves: S1 · S6 (b) · S7):
+  //  A YIELDED DUPLICATE TAB never writes proof, then TAKES OVER · S15 THE CLOCK AFTER A LOCK (the page's clock slept) · S6 (a) a deliberate
+  //  LEAVE writes `e` at once · the podium comes once the others are out · S9 THE PODIUM's FALLBACK (CHARLIE's shared block taken away)
+  if (!OLD_RULES) {
+    const hideShow = (p, hd) => p.evaluate(x => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (x ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); }, hd);
+    const noBlock = () => { new MutationObserver(() => { for (const e of document.querySelectorAll('.final-eb')) e.remove(); }).observe(document, { childList: true, subtree: true }); };
+    await pages[2].evaluate(noBlock);
+    await start(host, N);
+    const m4 = await evalIn(host, s => s.game.matchId);
+    await all(N, (p, i) => waitFor(p, s => s.game.phase === 'play' && window.__jwGame.state().mode === 'run', `${NAMES[i]}: match 4 is on`, 25000));
+    await all(N, p => G(p, 'window.__jwGame.bot(true, { lazy: true })'));
+    await until(async () => (await all(N, p => state(p))).every(s => s.hops >= 3), 20000);
+    // ---- the duplicate tab: BOB opens the game AGAIN in a second tab (the same slot) — the new tab yields: it WATCHES, writes nothing
+    const url = pages[1].url(), tab2 = await H.ctxs[1].newPage();
+    tab2.on('pageerror', e => errs8e.push(`BOB tab 2: ${e.message}`));
+    await tab2.setViewport({ width: 390, height: 844 });
+    await tab2.goto(url);
+    await pages[1].bringToFront();   // (THE TAB YOU LOOK AT PLAYS — identity.js: the first tab stays on screen, the new one yields behind it)
+    const y = await until(async () => { const d = await tab2.$('.dup-tab'); const s = await tab2.evaluate(() => (window.__jwGame && window.__jwGame.state().matchId ? window.__jwGame.state() : null)); return d && s && s.dup && s.watching && s.seed !== 'start' ? s : null; }, 40000);
+    const nodeA = await dbGet(`rooms/${code}/jw/${m4}/${uids[1]}`);
+    await sleep(2500);
+    const y2 = await tab2.evaluate(() => window.__jwGame.state()), nodeB = await dbGet(`rooms/${code}/jw/${m4}/${uids[1]}`);
+    ok(!!y && y2.dup && !y2.proven && y2.watching && y2.sent === y.sent && y2.chunks === y.chunks, `G2 — A YIELDED DUPLICATE TAB: adopted as a WATCHER, writes nothing (proven ${y2.proven} · its writer still at ${y2.sent} moves / ${y2.chunks} chunks — a tab behind draws no frames: its WATCHING line is drawn on screen)`);
+    ok(!nodeB.e && Object.keys(nodeB.c || {}).length > Object.keys(nodeA.c || {}).length, `… BOB's run goes on from his FIRST tab (${Object.keys(nodeA.c || {}).length} → ${Object.keys(nodeB.c || {}).length} chunks, no end)`);
+    await H.shot(tab2, 'fixm-dup-tab');
+    // … THE SECOND TAB ON SCREEN takes over — as a refresh: his own moves replayed from the node, proven, writing on; the first one yields
+    await G(pages[1], 'window.__jwGame.bot(false)');
+    await tab2.bringToFront();
+    const took = await until(async () => { const s = await tab2.evaluate(() => window.__jwGame.state()); return !s.dup && s.proven && s.mode === 'run' && !s.watching ? s : null; }, 20000);
+    const old = await until(async () => { const s = await pages[1].evaluate(() => window.__jwGame.state()); return s.dup && !s.proven ? s : null; }, 15000);
+    ok(!!took && !!old, `… brought on screen, the second tab TAKES OVER (proven, a player again — ${took ? took.hops : '?'} hops taken back up from the node) — the first one yields (dup ${old ? old.dup : '?'})`);
+    await G(tab2, 'window.__jwGame.bot(true, { lazy: true })');
+    const c0 = Object.keys((await dbGet(`rooms/${code}/jw/${m4}/${uids[1]}`)).c || {}).length;
+    const grew = await until(async () => { const n = await dbGet(`rooms/${code}/jw/${m4}/${uids[1]}`); return n && !n.e && Object.keys(n.c || {}).length > c0 + 1 ? n : null; }, 20000);
+    const oldW = await pages[1].evaluate(() => window.__jwGame.state());
+    ok(!!grew && oldW.sent === old.sent, `… his run's chunks now come from the second tab (${c0} → ${grew ? Object.keys(grew.c).length : '?'}); the yielded first tab sends nothing more (${old ? old.sent : '?'} → ${oldW.sent})`);
+    await pages[1].close(); pages[1] = tab2;
+    // ---- S15 THE CLOCK AFTER A LOCK: CHARLIE's page hides and its PAGE CLOCK STANDS STILL while hidden (iOS: performance.now + the frame
+    //      clock sleep with the phone, Date.now runs on) — back, the run is where the match's clock says (H4B's onVis: the clock re-read
+    //      from the server's time — JAYWALK had it), never where it hung. (The clock never jumps back — as on a phone)
+    await G(pages[2], 'window.__jwGame.bot(false)');
+    await pages[2].evaluate(() => { const real = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), h0 = real(); window.__pfOff = null; performance.now = () => (window.__pfOff == null ? h0 : real() - window.__pfOff); window.requestAnimationFrame = cb => raf(t => cb(window.__pfOff == null ? h0 : t - window.__pfOff)); window.__pfH0 = h0; window.__pfReal = real; });
+    await hideShow(pages[2], true); await sleep(8000);
+    await pages[2].evaluate(() => { window.__pfOff = window.__pfReal() - window.__pfH0; });
+    await hideShow(pages[2], false);
+    const s15 = await until(async () => { const r = await pages[2].evaluate(() => { const s = window.__jwGame.state(), want = Math.floor((window.__arcade.serverNow() - s.go) * 60 / 1000); return { t: s.t, want, over: s.over }; }); return r.over || Math.abs(r.want - r.t) < 30 ? r : null; }, 3000, 50);
+    ok(!!s15, `S15 — the page clock SLEPT 8 s with the phone: back, CHARLIE's run is on the match's clock at once (${s15 ? (s15.over ? 'already OUT — the wall had him' : `tick ${s15.t} of ${s15.want}`) : 'still hung'})`);
+    // ---- S6 (a) A DELIBERATE LEAVE: BOB leaves the room mid-run → his END is written at once (w: 'left'), the judge's own end of what he sent
+    const b0 = await state(pages[1]);
+    ok(!b0.over && b0.proven, `BOB is still in (lane ${b0.best})`);
+    const tL = Date.now();
+    await pages[1].evaluate(() => import('/js/room.js').then(r => r.leaveRoom()));
+    const eL = await until(async () => { const n = await dbGet(`rooms/${code}/jw/${m4}/${uids[1]}`); return n && n.e ? n.e : null; }, 10000, 100);
+    ok(!!eL && eL.w === 'left', `S6 (a) — A LEAVE mid-run writes BOB's END at once (${eL ? `${JSON.stringify(eL)}, ${((Date.now() - tL) / 1000).toFixed(1)} s` : 'never'}) — the others never wait 18 s for him`);
+    const srv4 = jaywalkMatchOf(code, m4, uids.slice(0, N), await dbGet(`rooms/${code}/jw/${m4}`));
+    ok(!!srv4 && !srv4.results[uids[1]].bad, `… the SERVER's replay takes the leaver's run (${srv4 ? `${srv4.results[uids[1]].l} lanes${srv4.results[uids[1]].bad ? ` — refused: ${srv4.results[uids[1]].bad}` : ''}` : '—'}) — the end agrees with the judge`);
+    // ---- … ALICE + CHARLIE stop hopping: the wall has them — the podium as soon as both are out (BOB's tab — back in the city — closed: he left)
+    await pages[1].close().catch(() => {}); await host.bringToFront();
+    await G(host, 'window.__jwGame.bot(false)');
+    const fin4 = await until(async () => (await dbGet(`rooms/${code}/game/phase`)) === 'final', 60000, 500);
+    if (!fin4) { const g4 = await dbGet(`rooms/${code}/game`), n4 = await dbGet(`rooms/${code}/jw/${m4}`), pr = await dbGet(`rooms/${code}/presence`), hs = await host.evaluate(() => ({ host: window.__arcade.state.meta.hostId, uid: window.__arcade.state.uid, vis: document.visibilityState, jw: window.__jwGame ? window.__jwGame.state() : null })); log('8e STUCK', JSON.stringify({ phase: g4 && g4.phase, parts: g4 && Object.keys(g4.participants || {}), ends: Object.fromEntries(Object.entries(n4 || {}).filter(([k]) => k !== 't0').map(([u, n]) => [u, n.e || null])), lastAt: Object.fromEntries(Object.entries(n4 || {}).filter(([k]) => k !== 't0').map(([u, n]) => [u, n.c ? Math.max(...Object.values(n.c).map(c => c.at)) : 0])), presence: Object.keys(pr || {}), hs: { ...hs, jw: hs.jw && { mode: hs.jw.mode, over: hs.jw.over, t: hs.jw.t, proven: hs.jw.proven } } })); }
+    await all(N, (p, i) => (i === 1 ? Promise.resolve() : waitFor(p, s => s.game && s.game.phase === 'final', `${NAMES[i]}: match 4's podium`, 60000)));
+    // ---- S9 THE PODIUM's FALLBACK: CHARLIE's shared block never came → a plain three-line list names the winner
+    const pl = await until(async () => pages[2].evaluate(() => { const l = document.querySelector('.jw-final .jw-fin-plain'); return l ? { win: (document.querySelector('.jw-final .winner-name') || {}).textContent || '', rows: [...l.querySelectorAll('li')].map(li => li.textContent) } : null; }), 10000);
+    ok(!!pl && pl.rows.length === 3 && pl.rows[0].startsWith('1') && /WENT THE FARTHEST|SHARED VICTORY|NOBODY TAKES FIRST/.test(pl.win) && !(await pages[2].$('.final-eb')), `S9 — no end-board block on CHARLIE's podium → THE PLAIN LIST: "${pl ? pl.win : ''}" ${pl ? pl.rows.join(' / ') : 'none'}`);
+    ok(!(await host.$('.jw-final .jw-fin-plain')) && !!(await until(() => host.$('.jw-final .eb.has-rows'), 8000)), '… ALICE\'s block came: no plain list there');
+    await H.shot(pages[2], 'fixm-podium-fallback');
+    ok(!errs8e.length, `no page error on BOB's second tab (${errs8e.slice(0, 2).join(' | ') || 'none'})`);
+    await H.backToLobby(host);
+    await waitFor(host, s => s.meta && s.meta.status === 'lobby', 'back in the room (after match 4)', 30000);
+    if (PERF) { await H.join(1); await waitFor(host, s => Object.keys(s.players).length === N, 'BOB back in the room', 30000); }
+  }
 
   // ---- 9. PERFORMANCE: a 4-player match (3 ghosts), 390 × 844 @3, 4× CPU — the host's phone
   if (PERF) {

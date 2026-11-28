@@ -96,7 +96,7 @@ test('AN HONEST END GAME never shows a fake OUT: the moments read ONLY each play
   run(M, ids, 'a', { b: null, c: null });
   assert.deepEqual(run(M, ids, 'a', { b: null, c: null }).events, [], 'the host ended the match: nobody\'s own end came — nothing shows');
   const v = readFileSync(new URL('../js/games/jaywalk/view.js', import.meta.url), 'utf8');
-  assert.match(v, /ends\[u\] = e \|\| \(u !== uid && live/, 'the view feeds the nodes\' own `e` (or a quiet end — never an out)');
+  assert.match(v, /ends\[u\] = e \|\| \(u !== uid && \(\(live && !live\.has\(u\)\) \|\| lostFor\(G, performance\.now\(\)\)\) \? \{ w: 'quiet'/, 'the view feeds the nodes\' own `e` (or a quiet end — never an out: the room stopped waiting, or a lost phone, S7)');
   assert.match(v, /const own = mine\(g\) && run && isOver\(run\)/, '… and this phone\'s own engine');
 });
 

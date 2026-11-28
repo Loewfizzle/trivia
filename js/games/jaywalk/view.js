@@ -19,12 +19,12 @@ import { createCourse, laneHit, logUnder } from './course.js';
 import { createArrival } from './arrival.js';
 import { LOOKS as AREA_LOOKS } from './areas.js';
 import { createRun, step, isOver, canLog, kidAt } from './engine.js';
-import { packLog, unpackLog, logFromChunks } from './replay.js';
+import { packLog, unpackLog, logFromChunks, replay } from './replay.js';
 import { seedOf, startOf, matchVersion, nodeVersion } from './logic.js';
 import { versionAt, runVersion } from './versions.js';
 import { liveOf, finalPatch } from './director.js';
 import { createRouterPing, createLiveWait, END_OWED_MS } from '../kit/run-hold.js';
-import { createGhost, resetGhost, feedGhost, stepGhost, tagGroups } from './ghosts.js';
+import { createGhost, resetGhost, feedGhost, stepGhost, tagGroups, lostFor } from './ghosts.js';
 import { wireControls } from './controls.js';
 import { createNight, START_HOLD_MS, START_HOLD_MAX } from './night.js';
 import { resolveTod, sunAt, sunOfStamp, lookChoice } from './daylook.js';
@@ -47,6 +47,8 @@ import { BOARD, TABLE_KEEP_MS, parseTable, linesFor, isRecord, crossedFriends } 
 
 /** how long the hit is seen before the end screen / the spectator's view covers it (ms) */
 export const END_HOLD_MS = 850;
+/** JAYWALK FIXES + MATCH (FREEFALL FIX B, ported): a yielded duplicate tab's solo run · S9: the podium's plain list comes this long after it, if the block has no rows */
+export const NOT_HERE_DUP = 'NOT COUNTED — OPEN IN ANOTHER TAB', PLAIN_AFTER_MS = 3000;
 /** GO's answer is waited this long before a SOLO run goes on UNPROVEN (never a stuck start) */
 export const GO_WAIT_MS = 4000;
 /** a MATCH: this phone writes its GO this long before the count's end (the rules open the window 2 s before it) */
@@ -135,6 +137,11 @@ export function createView() {
   // while watching, on the final screen — a step the rule decides in play waits for it (the canvas is never reallocated mid-run)
   let quietNow = true;
   let mergedSeen = '';
+  // JAYWALK FIXES + MATCH (FREEFALL FIX B, ported — docs/jaywalk.md "THE MATCH FIXES"): A YIELDED DUPLICATE TAB (the same slot open twice:
+  // `state.dupTab` — app.js) NEVER WRITES PROOF — no GO, no chunk, no end; a match is watched; the tab that takes over is adopted again from
+  // the node (a refresh's rejoin) · S1: the server's time MY run ended + the podium's re-score count · S9: the plain list's timer
+  const dup = () => !!(st && st.dupTab);
+  let wasDup = false, soloHeld = false, whyNot = '', outSrv = 0, finalRes = '', plainT = 0, leftSent = false;
   const frames = [], cost = [], stamps = [], adopts = [], watch = { n: 0, car: 0, water: 0, logs: 0, held: 0, air: 0, late: 0, undead: 0 };
   if (VIEWS) VIEWS.push(new WeakRef(frames));
   /** how long a run's end is seen before the end screen / the spectator's view covers it: THE ABDUCTION + THE MOTHERSHIP's lift are longer (H6A) */
@@ -151,7 +158,12 @@ export function createView() {
     return since < hold() || (since < END_OWED_MS && !!W && W.owes());
   }
   /** the podium after a wait: scored from the nodes as they stand now (the host's own step — director.js#finalPatch), never an early … */
-  const scoredNow = g => { try { return { ...g, ...finalPatch(g, runsNow() || {}, srvNow(), code) }; } catch { return g; } };
+  const scoredNow = g => { try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runsNow() || {}, srvNow(), code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; } };   // (FIX B, ported: the podium's own moment stays the host's)
+  /** S1 — the podium a phone shows: scored from the nodes as they stand NOW when the room waited on a live run, or when MY OWN run ended
+   *  after the host's podium was written (a silent phone: the host's early row of mine is stale) — never the host's stale row */
+  const lateMine = g => !!outSrv && mine(g) && g.endAt > 0 && outSrv > g.endAt;
+  const podiumGame = g => (liveWait.waited() || lateMine(g) ? scoredNow(g) : g);
+  const resKey = g => String((g && g.rescored) || 0);   // (a podium is built again only when the HOST re-scored)
   // HIGH RISE S4A — THE SOUND SYNC (the owner plays with MUSIC OFF): PODCAST MODE naps the audio context between two effects — every hop's …
   let awakeAt = 0;
   const awake = on => { const f = globalThis.__nsHoldAwake; if (f) { try { f(on, 'jaywalk'); } catch { /* audio is polish */ } } };
@@ -276,7 +288,7 @@ export function createView() {
   // ---- THE RUN
   function reset() {
     mode = 'wait'; course = START; run = createRun({ seed: 'start', mode: 'solo' }); log = []; queue = []; go = 0; proven = false; asked = false; goTries = 0; haveGo = false; cvAsked = false; cvMine = 0;
-    newWriter(); wroteE = false; lateGo = false; overAt = 0; lanesShown = -1; markUntil = 0; shotAt = 0; revealed = false;
+    newWriter(); wroteE = false; lateGo = false; overAt = 0; outSrv = 0; whyNot = ''; leftSent = false; soloHeld = false; clearTimeout(plainT); lanesShown = -1; markUntil = 0; shotAt = 0; revealed = false;
     watching = false; followUid = ''; followPick = ''; callLine = ''; callDone = false; liveRuns = null; orderKey = ''; countKey = ''; watchKey = ''; liveWait.reset(); everProven = false;
     cues = createCues(); quiet(); if (night) night.rest(false); if (night) night.press(false);
     if (tiers && !pinned) tiers.flush(performance.now());   // (LAST MILE: a new run's start line is a quiet moment)
@@ -303,6 +315,8 @@ export function createView() {
     if (asked) return;
     asked = true;
     const m = matchId, path = `${nodePath()}/go`, runs = runsNow(), node = runs ? runs[uid] : null;
+    // (FIX B — a yielded tab: its run plays, never proven — the GO stays unspent for the tab that plays)
+    if (dup() && !D) { whyNot = 'dup'; adopt(serverNow(), null, false); return; }
     if (node && node.go > 0) { rejoin(node); return; }
     clearTimeout(goTimer);
     goTimer = setTimeout(() => { if (!gone && m === matchId && mode === 'wait') unproven('no answer'); }, GO_WAIT_MS);
@@ -342,7 +356,7 @@ export function createView() {
   }
   /** GO (a MATCH): this phone's own `go` — its proof of being there; the FIRST one to land is the match's (logic.js#firstGo). A refusal … */
   function askGoMatch() {
-    if (asked) return;
+    if (asked || dup()) return;   // (FIX B: a yielded tab never GOes — it watches)
     asked = true;
     const m = matchId, runs = runsNow(), node = runs ? runs[uid] : null;
     if (node && node.go > 0) { haveGo = true; return; }
@@ -391,7 +405,7 @@ export function createView() {
     anchor();
     catchUp();
     revealed = false; lanesShown = -1;
-    if (!mine(st.game)) { mode = 'over'; overAt = -1e9; watching = true; }
+    if (!mine(st.game) || dup()) { mode = 'over'; overAt = -1e9; watching = true; callDone = true; }   // (FIX B: a yielded tab only WATCHES its own match)
     else if (isOver(run)) { mode = 'over'; overAt = -1e9; callDone = true; }
     else mode = 'run';
   }
@@ -531,18 +545,20 @@ export function createView() {
   let W = null;
   function newWriter() {
     if (W) W.close();
+    // (FIX B: a yielded duplicate tab hands nothing new over — `count` stands at what was sent — not even at close)
     W = createProofWriter({
-      count: () => log.length, pack: (a, b) => packLog(log.slice(0, b), a), entriesOf: c => { const l = logFromChunks(c); return l ? l.length : -1; },
+      count: () => (dup() && W ? Math.min(log.length, W.state().sent) : log.length), pack: (a, b) => packLog(log.slice(0, b), a), entriesOf: c => { const l = logFromChunks(c); return l ? l.length : -1; },
       chunkMax: CLOCK.chunkMax, chunks: CLOCK.chunks, flushMs: () => (isMatch ? CLOCK.flushMatchMs : CLOCK.flushMs), left: matchLeft, gone: roomLeftOf(() => (D ? '' : code)),
       onLate: why => { lateProof(why); if (why === 'dropped') countQuietLate(); },
       onDead: why => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.reportError(new Error(`JAYWALK: the proof log could not be completed (${why}) — the run can not count`), 'rules')).catch(() => {}),
       io: proofIo(nodePath), pipe: !!D,
     });
   }
-  function flush(force) { if (proven && W) W.flush(force); }
+  function flush(force) { if (proven && W && !dup()) W.flush(force); }
   /** the run is over: the last chunk, then `e` — the host's step ends the match on it (a signal: never read as a score) */
   function onOver() {
     mode = 'over'; overAt = performance.now(); shotAt = overAt + shotMs(run, course); queue = [];
+    if (isMatch && !outSrv) outSrv = srvNow();   // (S1: the moment MY end was written — the host's podium before it is a late one)
     keepOwnSplits(matchId, run.sp);
     awakeAt = 0; awake(false);
     quiet();
@@ -551,9 +567,21 @@ export function createView() {
   }
   /** `e` — behind the last chunk's acknowledgement (the writer); once (THE DAILY: daily-run.js writes its own `e`) */
   function sendEnd() {
-    if (!proven || wroteE || D || !W) return;
+    if (!proven || wroteE || D || !W || dup()) return;
     wroteE = true;
     W.end({ l: run.best, t: run.bestT, w: String(run.cause || '').slice(0, 12) });
+  }
+  /** S6 (a) — A DELIBERATE LEAVE mid-run (FREEFALL FIX B's, ported): this phone is leaving its room (room.js's hub — never a kick) with a live
+   *  proven match run → its END goes up AT ONCE, written straight: the proof writer sends nothing once the room is left (THE LATE PROOF CHUNK),
+   *  and the others never wait 18 s (+ a dropped signal's wait) for a phone that left. The end = the judge's own replay of the moves HANDED
+   *  OVER (the kid stands from his last one — replay.js), so the server's check of `e` agrees. The rules take it on the player's own GO alone */
+  const roomGone = roomLeftOf(() => (D ? '' : code));
+  function leaveEnd() {
+    if (leftSent || !isMatch || !runLive() || wroteE || dup() || !W || !roomGone()) return;
+    leftSent = true; wroteE = true;
+    const r = replay({ seed: course.seed, mode: 'match', log: log.slice(0, W.state().sent), cv: course.cv });
+    expectRefusal(`${nodePath()}/e`, 'jaywalk: a leaver’s end — already written', 20_000, 'late-proof');
+    proofIo(nodePath).end({ l: r.lanes, t: r.tick, w: 'left' }).catch(() => {});
   }
   /** THE SHARE IMAGE's frame: the kid still clearly SEEN + what got him (shot.js#shotMs — per cause) — kept on this phone until the next run */
   function takeShot() {
@@ -652,7 +680,7 @@ export function createView() {
   /** a tap while watching: the next player still in */
   function nextFollow() {
     if (!watching || final || callEl) return;
-    const runs = runsNow(), live = [...ghosts.values()].filter(G => inPlay(G, runs)).sort((a, b) => b.run.best - a.run.best || (a.uid < b.uid ? -1 : 1));
+    const runs = runsNow(), live = [...ghosts.values()].filter(G => !G.behind && inPlay(G, runs)).sort((a, b) => b.run.best - a.run.best || (a.uid < b.uid ? -1 : 1));
     if (live.length < 2) return;
     const i = live.findIndex(G => G.uid === followUid);
     followPick = live[(i + 1) % live.length].uid;
@@ -661,13 +689,14 @@ export function createView() {
   function drawWatch(g, runs) {
     let txt = '';
     if (watching && !final) {
-      const live = [...ghosts.values()].filter(G => inPlay(G, runs)), F = ghosts.get(followUid);
+      const live = [...ghosts.values()].filter(G => !G.behind && inPlay(G, runs)), F = ghosts.get(followUid);   // (S7: a lost phone is no one to watch)
       if (live.length && F) txt = `WATCHING ${F.name}${live.length > 1 ? ' · TAP FOR THE NEXT' : ''}`;
       else {
         // (everyone seen is out: the room waits for an end not yet arrived — a dropped signal gets its time)
         const wait = Object.keys(g.participants || {}).filter(u => !(runs && runs[u] && runs[u].e) && !(u === uid && wroteE));
         txt = g.unproven ? 'WAITING FOR THE END' : wait.length ? `WAITING FOR ${nameOf(wait[0])}${wait.length > 1 ? ` + ${wait.length - 1}` : ''} · NO SIGNAL` : 'THE END';
       }
+      if (dup()) txt = `PLAYING IN YOUR OTHER TAB${txt ? ` · ${txt}` : ''}`;   // (FIX B: a yielded tab watches its own match)
       if (callLine) txt += ` · ${callLine}`;
     }
     if (txt === watchKey) return;
@@ -703,7 +732,7 @@ export function createView() {
     try { live = new Set(liveOf({ code, matchId, tree: runs, now: srvNow(), online: null }).uids); } catch { live = null; }
     for (const u of ids) {
       const e = runs[u] && runs[u].e, G = ghosts.get(u);
-      ends[u] = e || (u !== uid && live && !live.has(u) ? { w: 'quiet', l: G ? G.run.best : 0 } : null);
+      ends[u] = e || (u !== uid && ((live && !live.has(u)) || lostFor(G, performance.now())) ? { w: 'quiet', l: G ? G.run.best : 0 } : null);   // (S7: a ghost held 8 s — a lost phone — is out of the count, never an OUT)
       lanes[u] = u === uid ? run.best : Math.max(G ? G.run.best : 0, e ? Number(e.l) || 0 : 0);
     }
     const own = mine(g) && run && isOver(run) ? { w: run.st === 'taken' ? 'taken' : run.cause, l: run.best } : null;
@@ -812,13 +841,15 @@ export function createView() {
     const g = st.game;
     if (isMatch) {
       // (the match is over — the host's step: the podium for everyone) …
+      // (S1 — THE HOST RE-SCORED: a silent phone's end landed after the podium — director.js#rescore: every phone's podium follows)
+      if (final && g && g.phase === 'final' && resKey(g) !== finalRes) { final.destroy(); final = null; if (finalWrap) { finalWrap.remove(); finalWrap = null; } showFinal(podiumGame(g)); return; }
       if (!g || g.phase !== 'final' || final || runLive()) return;
       { const RH = globalThis.__nsRunHold; if (RH && RH.on) return; }
       const ship = mode === 'over' && Object.values(g.results || {}).some(r => r && r.x) && tickNow().t < MODES.match.cap + SHIP_SEEN;
       if (ship || (mode === 'over' && performance.now() - overAt < hold())) return;
       // (… and a rival's run still LIVE — the host's `final` came early: this phone keeps watching; the cap ends the wait)
       if (!g.unproven && liveWait.wait({ code, matchId, runs: runsNow(), presence: st.presence, now: srvNow(), skip: uid }).length) return;
-      showFinal(liveWait.waited() ? scoredNow(g) : g);
+      showFinal(podiumGame(g));
       return;
     }
     if (performance.now() - overAt < hold()) return;
@@ -838,11 +869,27 @@ export function createView() {
     final = createFinal({ game: g, rows: finalRows(g, code), players: st.players, me: uid, presence: st.presence, kicker: solo ? 'JAYWALK · SOLO' : 'JAYWALK · MATCH', mode: solo ? 'SOLO' : 'MATCH', winnerLine: nm => `${nm} WENT THE FARTHEST` });
     finalWrap = h('div.jw-final', final.el);
     root.classList.add('is-over'); root.append(finalWrap); night.rest(true);
+    finalRes = resKey(st.game || g);
+    // S9 — THE PODIUM's FALLBACK (FREEFALL FIX B's, ported): in a match the shared block (ui/end-board.js — lazy) is the only LIST of the
+    // places; if it did not load, or its kits failed (no rows), a plain three-line list in the body shows the top 3 and their lanes
+    clearTimeout(plainT);
+    if (!solo) { const rows = finalRows(g, code).slice(0, 3), F = final; plainT = setTimeout(() => plainList(F, rows), PLAIN_AFTER_MS); }
+  }
+  function plainList(F, rows) {
+    if (gone || F !== final || !F.el.isConnected || F.el.querySelector('.eb.has-rows') || F.el.querySelector('.jw-fin-plain')) return;
+    const body = F.el.querySelector('.final-body') || F.el, n = r => Math.max(0, Math.floor(Number(r.lanes) || 0));
+    // (JAYWALK's frame already names the winner over its body — "ALICE WENT THE FARTHEST" — so the list is the rows alone: FREEFALL's own
+    //  winner line is not repeated here)
+    const P = h('div.jw-fin-plain', h('ol', ...rows.map(r => h('li', { class: r.uid === uid ? 'is-me' : null }, h('b', String(r.rank)), h('span', nameOf(r.uid)), h('i', `${n(r)} ${n(r) === 1 ? 'LANE' : 'LANES'}`)))));
+    body.append(P);
+    // (the block that comes LATE — a slow line — takes over: the plain list goes)
+    const iv = setInterval(() => { if (!P.isConnected || gone) { clearInterval(iv); return; } if (F.el.querySelector('.eb.has-rows')) { P.remove(); clearInterval(iv); } }, 500);
+    setTimeout(() => clearInterval(iv), 30000);
   }
   /** a SOLO run's own end: UNPROVEN (no proof → the match can't reach the console's podium) — or proven but the signal is gone (`waiting`: … */
   function showLocalEnd(waiting) {
     const body = h('div.final-body.jw-fin-local');
-    buildEnd(body, { line: lineOf(run, course), lanes: run.best, note: waiting ? 'NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK' : 'NOT COUNTED — NO LINE TO THE BOARD' });
+    buildEnd(body, { line: lineOf(run, course), lanes: run.best, note: waiting ? 'NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK' : whyNot === 'dup' ? NOT_HERE_DUP : 'NOT COUNTED — NO LINE TO THE BOARD' });
     // (J1's YOUR SPLITS card is off the end screen — THE END-BOARD SWITCH-ON's add-on, Nov 27: the run's splits are still kept)
     // (PLAY AGAIN here = another UNPROVEN run: this match's one GO is spent or refused)
     const again = waiting ? null : h('button.btn.btn-primary.btn-block', { type: 'button', 'data-pad': 'a', onclick: () => { hideLocalEnd(); reset(); asked = true; unproven('again'); } }, h('span', 'PLAY AGAIN'));
@@ -856,13 +903,14 @@ export function createView() {
   /** THE MATCH, from the room's state (+ a light pump from the frame: the count's own moments are not state changes) */
   function syncMatch(g) {
     if (!g || !night) return;
+    if (!leftSent) leaveEnd();   // (S6 (a): the room is being left — the end goes up now)
     const runs = runsNow();
     if (mine(g) && !asked && !haveGo && (g.phase === 'play' || (g.phase === 'count' && srvNow() >= g.playAt - GO_EARLY_MS))) askGoMatch();
     // the course + tick 0 (H4B — logic.js#startOf: THE NODES ARE THE TRUTH): THE FIRST GO among the proof nodes the SERVER sent — in the …
     const S = startOf(g, runs, code);
     // (J2 — COURSE RULES v2: the match's version = the one in force at THE FIRST GO; this phone writes it beside its own GO once the first …
     const myN = runs && mine(g) ? runs[uid] : null, E = S ? matchVersion(S) : 1;
-    if (S && runs && myN && myN.go > 0 && myN.cv == null && !cvAsked && mine(g)) {
+    if (S && runs && myN && myN.go > 0 && myN.cv == null && !cvAsked && mine(g) && !dup()) {
       cvAsked = true; const m = matchId, p = `${nodePath()}/cv`;
       expectRefusal(p, 'jaywalk cv: the rules are not re-published yet (J2) — the match plays v1');
       dbSet(dbRef(p), E).then(() => { if (!gone && m === matchId) { cvMine = E; sync(); } }, () => { if (!gone && m === matchId) { cvMine = runVersion(null, E, myN.go) || E; sync(); } });
@@ -878,6 +926,7 @@ export function createView() {
     lateGo = !!myNode && goOf(myNode) > 0 && !onTime(myNode, firstGo(runs));
     // (THE CONSOLE FIX: once proven, the host's game can not take it back — a participants list without this phone, or `unproven` written …
     proven = !lateGo && ((haveGo && !g.unproven && mine(g)) || everProven);
+    if (dup()) proven = false;   // (FIX B: a yielded duplicate tab is never proven — it writes nothing)
     if (proven) everProven = true;
     // (THE PROOF PASS — A HOST HICCUP AT GO, the take-back (HIGH RISE's REVIEW FIX A): a run that ENDED while the match was marked …
     if (proven && mode === 'over' && !wroteE && run && isOver(run)) sendEnd();
@@ -886,6 +935,16 @@ export function createView() {
   function sync() {
     const g = st.game;
     if (!g || !night) return;
+    // (FIX B — A YIELDED DUPLICATE TAB, EVERY EDGE (FREEFALL's fresh-eyes MUST, ported): a match tab that yields is adopted again as a
+    //  WATCHER — its local run, which can no longer be written, is dropped; a tab that TAKES OVER is adopted again from the node (a refresh's
+    //  rejoin: its own moves replayed, writing on). A SOLO run proven when its tab yielded writes nothing until the take-over (the writer
+    //  reads `proven`); the other tab's run is never proven (askGo), so one tab only ever writes a node)
+    const d = dup() && !D;
+    if (d !== wasDup) {
+      if (isMatch && course !== START) { go = 0; if (!d) { watching = false; followUid = ''; followPick = ''; callDone = false; if (root) root.classList.remove('is-watching'); } }
+      if (!isMatch && d && proven) { soloHeld = true; proven = false; } else if (!isMatch && !d && soloHeld) { soloHeld = false; proven = true; }
+      wasDup = d;
+    }
     if (isMatch) { syncMatch(g); if (final) final.refresh(); return; }
     if (D) { if (!asked && !waitTap) { asked = true; D.start().then(r => { if (!gone && r) adopt(r.go, null, true, r.seed, r.cv === 2 ? 2 : 1); }, () => {}); } return; }
     if (g.phase === 'play' && mine(g) && soloGame(g)) {
@@ -924,7 +983,7 @@ export function createView() {
       if (TEST) globalThis.__jwGame = {
         state: () => ({ mode, waiting: waitTap, heldMs, veiled: !!root && root.classList.contains('is-veiled'), pad: !!offPad, proven, haveGo, matchId, holds: holdsRun(), liveWaited: liveWait.waited(), go, seed: course.seed, cv: course.cv || 0, t: run.t, st: run.st, x: run.x, y: run.y, wall: run.wall / FP, best: run.best, cause: run.cause, over: isOver(run), hops: log.length, sent: W ? W.state().sent : 0, chunks: W ? W.state().chunks : 0, acked: W ? W.state().acked : 0, lateGo, final: !!final, localEnd: !!localEnd, scenes: scenesMade,
           lines: { best: lines.best, friends: lines.friends.map(f => `${f.n} ${f.v}`), record, shown: lineKey, flash: lanesEl.classList.contains('is-flash'), gold: lanesEl.classList.contains('is-record') },
-          isMatch, merged: mergedSeen, watching, follow: followUid, moments: mom ? mom.info() : null, call: !!callEl, callLine, count: countKey, watch: watchKey, order: [...orderEl.children].map(li => li.textContent), outs: [...orderEl.querySelectorAll('.is-out')].length,
+          isMatch, merged: mergedSeen, watching, follow: followUid, dup: dup(), whyNot, outSrv, finalRes, leftSent, plain: !!(root && root.querySelector('.jw-fin-plain')), moments: mom ? mom.info() : null, call: !!callEl, callLine, count: countKey, watch: watchKey, order: [...orderEl.children].map(li => li.textContent), outs: [...orderEl.querySelectorAll('.is-out')].length,
           ghosts: [...ghosts.values()].map(G => ({ uid: G.uid, t: G.run.t, y: G.run.y, best: G.run.best, st: G.run.st, hops: G.log.length, tag: !!G.tag, held: G.held, done: G.done, behind: G.behind, fade: +(G.fade || 0).toFixed(2), x: G.run.x / FP, name: G.name, shown: !!G.tagKey, text: G.tagEl.textContent })),
           roster: rosterEl && rosterEl.classList.contains('is-on') ? [...rosterEl.children].map(e => e.textContent) : [],
           adopts: adopts.slice(), seen: { ...watch }, g0: st.game ? st.game.g0 || 0 : 0,
@@ -952,6 +1011,7 @@ export function createView() {
       document.removeEventListener('visibilitychange', onVis); document.body.classList.remove('jw-on');
       awake(false);
       if (mode === 'run' && run && !isOver(run)) flush(true);
+      leaveEnd();   // (S6 (a) — a LEAVE whose frames never saw it: the end goes up now, straight)
       if (W) W.close();
       if (offControls) offControls();
       removeEventListener('gamepadconnected', onPad); if (offPad) { offPad(); offPad = null; } clearTimeout(padT); padEl = null;

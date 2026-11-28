@@ -550,3 +550,11 @@
   .jw-final .final.has-eb .jw-fin[data-mode='solo'] .jw-fin-best.is-new { font-size: 20px; }
   .jw-final .final.has-eb .jw-fin-avg { margin-top: 0; font-size: 12.5px; }
 }
+/* JAYWALK FIXES + MATCH — S9 THE PODIUM's FALLBACK (FREEFALL FIX B's, ported): the shared block never came → a plain three-line list names the winner */
+.jw-final .jw-fin-plain { margin: 12px auto 0; width: min(320px, 88%); font: 700 18px/1.55 var(--font-ui); color: #fff; }
+.jw-final .jw-fin-plain ol { list-style: none; margin: 0; padding: 0; }
+.jw-final .jw-fin-plain li { display: flex; gap: 10px; align-items: baseline; }
+.jw-final .jw-fin-plain b { width: 1.3em; font-family: var(--font-num); color: #ff4252; }
+.jw-final .jw-fin-plain span { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jw-final .jw-fin-plain i { font-style: normal; font-family: var(--font-num); color: #d9dbff; }
+.jw-final .jw-fin-plain li.is-me span { color: #ff8fe0; }

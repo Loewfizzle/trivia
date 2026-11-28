@@ -2307,6 +2307,42 @@ the poster's hero camera (`POSTER.hero` — the owner judges the frame).
   the server's replay + your best splits (`rememberBests`, pstats.jsp) are kept; the DAILY's end card + the lab still draw `splits-card.js`.
 - Fits ONE screen from 375 × 667 (both looks): under 760 px tall the cause 28 px, the lanes 72 px (`css/jaywalk.css` — the END-BOARD block).
 
+## THE MATCH FIXES (Nov 28 — JAYWALK FIXES + MATCH: FREEFALL FIX B's match + stability fixes, ported — docs/games/passes/jaywalk-fixes-match.md)
+- **S1 A SILENT PHONE → THE RE-SCORE** (`director.js#rescore`): the podium records whose ends it had (`game.ends`, `{ _: 1, … }` — never
+  empty); an end that lands AFTER the final and before the cap's grace → the host scores the match again from the nodes as they stand —
+  `results` + the calls, written with `phase: 'final'` (host.js#roomPatch writes the night record again), the podium's moment kept,
+  `game.rescored` counted; an end that changes no row only marks itself seen. Every phone rebuilds its podium on a new `rescored`
+  (`view.js#resKey`); the late phone's OWN podium is scored from the nodes as they stand whenever its run ended after the host's `endAt`
+  (`view.js#lateMine` · `podiumGame`; `scoredNow` keeps the host's podium moment). No rules change (`rooms/$code/game` has no whitelist).
+- **S6 LEAVERS:** (a) a deliberate LEAVE mid-run (room.js's `__nsRoomLeft` hub — never a kick) writes `e` AT ONCE, `w: 'left'`
+  (`view.js#leaveEnd` — from the match pump the moment the leave starts, + the unmount): written STRAIGHT, not through the writer (THE
+  LATE PROOF CHUNK: the writer sends nothing once the room is left), and its `l` / `t` = the judge's own replay of the moves HANDED OVER
+  (replay.js — the kid stands from his last sent hop), so the server's v2 end check agrees. A leaver's end is no OUT banner
+  (`moments.js#endOf`: nothing got them) but leaves the count. (b) a phone with NO ON-TIME GO is ended 3 s after THE FIRST GO's window
+  (`director.js#noRunFor`, `NO_GO_END_MS`) — never the 18 s idle rule.
+- **S7 A LOST PHONE:** a ghost HELD (its run would have ended, no end came) longer than `ghosts.js#LOST_OUT_MS` (8 s) is a QUIET end for
+  the moments — out of "n LEFT" + LAST ONE STANDING's way, never an OUT. JAYWALK already kept THE LEADER off a lost phone (`chooseFollow`:
+  a ghost `behind` — held past HELD_SHOW_MS, 0.9 s — is never followed); now a tap's next + the WATCHING line skip it too. A silent phone
+  standing on grass is NOT lost (a JAYWALK player may wait; the wall decides) — only a projection that would have ended.
+- **S9 THE PODIUM's FALLBACK:** 3 s after a match podium, no rows in the shared block (its import failed / its kits failed) → a plain
+  three-line list in the body (`view.js#plainList`, `.jw-fin-plain`): the top 3 + their lanes (the frame's own line already names the
+  winner — "ALICE WENT THE FARTHEST" — so FREEFALL's winner line is not repeated); a block that lands late removes it.
+- **S15 THE CLOCK AFTER A LOCK — already JAYWALK's** (H4B, `view.js#onVis` → `anchor()`: back on screen the run's clock is re-read from the
+  server's time); proven now (a slept page clock, 20 s).
+- **A YIELDED DUPLICATE TAB NEVER WRITES PROOF** (`state.dupTab`): no GO (solo: the run plays NOT COUNTED — OPEN IN ANOTHER TAB, the GO
+  left unspent; a match: adopted as a WATCHER — "PLAYING IN YOUR OTHER TAB"), no chunk (the writer's `count` stands at what was sent — not
+  even at close), no end, no `cv`; EVERY edge re-adopts the match (yield = a watcher, take-over = a rejoin from the node). A solo run proven
+  when its tab yielded writes nothing until the take-over.
+- Tests: `tests/jaywalk-fixmatch.test.mjs` (S1 · S6 a + b · S7 · S9 · S15 · the dup wiring) + `e2e-jaywalk-match.mjs` 8e (the dup tab +
+  its take-over · S15 · S6 (a) + the server's replay of the leaver · S9 on a phone whose block never came).
+
+## THE NO-HUD SWITCH (Nov 28 — the lab's `&nohud=1`)
+- `jaywalk-lab.html?…&hud=1&nohud=1`: every HTML layer over the canvas hidden + nothing written to them in play (the lane count + its pop,
+  the mode line, the arrival words, the bars, the seed line, the blackout band — `css/jaywalk.css .jw-stage.is-nohud`); the frame meter
+  stays (plain text, no glow, once a second, never during a 10 S TEST). The scene's own flyers (inside the play area) stay — the look.
+  The live game is unchanged. FREEFALL's finding (HTML text with heavy glows over WebGL re-composited on every change: 31 → 4 hitches)
+  is the reason; `jaywalk-lab.mjs --smooth=nohud` proves the switch.
+
 ## THE RULES FROM CLAUDE.md (moved Nov 18)
 DAILY A made room in CLAUDE.md (its 40 KB cap) for DAILY BEST's line: these two lines moved here VERBATIM; CLAUDE.md keeps a short pointer each.
 

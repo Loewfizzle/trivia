@@ -18,7 +18,8 @@ export function graveAhead(p, kid) {
 export const createMoments = () => ({ base: false, seen: {}, h2h: false, last: false });
 
 /** a player's end as the moments read it: null (still in) · { out: bool (false = THE MOTHERSHIP took them), l (lanes) } */
-const endOf = e => (e && typeof e === 'object' ? { out: e.w !== 'taken' && e.w !== 'quiet', l: Math.max(0, Math.floor(Number(e.l) || 0)) } : null);
+// (JAYWALK FIXES + MATCH: a LEAVER's end (`w: 'left'` — view.js#leaveEnd) is no OUT banner: nothing got them — they left)
+const endOf = e => (e && typeof e === 'object' ? { out: e.w !== 'taken' && e.w !== 'quiet' && e.w !== 'left', l: Math.max(0, Math.floor(Number(e.l) || 0)) } : null);
 
 /** … */
 export function stepMoments(M, { ids, me, ends = {}, mine = null, lanes = {} }) {
