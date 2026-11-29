@@ -1299,13 +1299,13 @@ body[data-look="day"] .is-champ { --ch-a: #ffd778; --ch-b: #e0a02c; --ch-c: #946
 .vl-ch-seal { --cs: 34px; position: absolute; left: 60%; top: 50%; z-index: 5; width: var(--cs); height: var(--cs); margin: calc(var(--cs) / -2) 0 0 calc(var(--cs) / -2); pointer-events: none; border-radius: 50%;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
 .vl-ch-svg { display: block; width: 100%; height: 100%; }
-body[data-look="day"] .is-champ .vl-ch-svg { filter: saturate(1.12) brightness(0.93); }   /* (static: a deeper, warmer strike by day) */
+body[data-look="day"] .is-champ .vl-ch-cut { background: rgba(134, 70, 0, 0.16); }   /* (a deeper, warmer strike by day — a flat wash, no filter under the glint) */
 .vl-ch-cut { position: absolute; inset: 4%; border-radius: 50%; overflow: hidden; }
 .vl-ch-glint { position: absolute; top: -20%; bottom: -20%; left: 0; width: 46%; transform: translateX(-150%) skewX(-18deg);
   background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 250, 0.92) 50%, rgba(255, 255, 255, 0)); }
-.ch-live > .vl-ch-glow, .vl-fc.is-champ > .vl-ch-glow { animation: vl-ch-breathe var(--ch-t) ease-in-out infinite; will-change: opacity; }
-.ch-live .vl-ch-gleam, .vl-fc.is-champ .vl-ch-gleam { animation: vl-ch-gleam var(--ch-t) cubic-bezier(.4, 0, .3, 1) infinite; }
-.ch-live .vl-ch-glint, .vl-fc.is-champ .vl-ch-glint { animation: vl-ch-glint var(--ch-t) cubic-bezier(.4, 0, .3, 1) infinite; }
+.ch-live > .vl-ch-glow, .is-champ-full > .vl-ch-glow { animation: vl-ch-breathe var(--ch-t) ease-in-out infinite; will-change: opacity; }
+.ch-live .vl-ch-gleam, .is-champ-full .vl-ch-gleam { animation: vl-ch-gleam var(--ch-t) cubic-bezier(.4, 0, .3, 1) infinite; }
+.ch-live .vl-ch-glint, .is-champ-full .vl-ch-glint { animation: vl-ch-glint var(--ch-t) cubic-bezier(.4, 0, .3, 1) infinite; }
 @keyframes vl-ch-breathe { 0%, 100% { opacity: 0.3; } 45% { opacity: 1; } }
 @keyframes vl-ch-gleam { 0%, 14% { opacity: 0; transform: translateX(-110%); } 22% { opacity: 0.9; } 46% { opacity: 0.9; } 56%, 100% { opacity: 0; transform: translateX(345%); } }
 @keyframes vl-ch-glint { 0%, 24% { transform: translateX(-150%) skewX(-18deg); } 48%, 100% { transform: translateX(330%) skewX(-18deg); } }
@@ -1313,15 +1313,18 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 @media (prefers-reduced-motion: reduce) { .is-champ .vl-ch-glow, .is-champ .vl-ch-gleam, .is-champ .vl-ch-glint { animation: none !important; } }
 /* (the band can't hold it: the card's top-right corner, hung over the edge as on the full card — clear of the name, the face + the gem) */
 .vl-ch-seal.is-corner { left: auto; right: -4px; top: -8px; margin: 0; transform: rotate(9deg); }
+.rg-row .vl-ch-seal.is-corner { right: 30px; }   /* (the guest list: left of the host's ✕) */
 /* the words: CHAMPION in gold foil before the level (the slim card) · WEEKLY CHAMPION under the name (the full card) — THE FRIEND foil's own letters */
-.vl-ch-w { font-weight: 800; color: #f3cf74; background: linear-gradient(100deg, #fff0bd 0%, #f0c050 34%, #fff4cf 52%, #e0a93f 72%, #ffe39c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8)); }
+.vl-ch-w { font-weight: 800; color: #f3cf74; background: linear-gradient(100deg, #fff0bd 0%, #f0c050 34%, #fff4cf 52%, #e0a93f 72%, #ffe39c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .vl-strip.is-champ .vl-lv { font-size: 11px; letter-spacing: 0.05em; }
 /* the full card: the seal ~80 pt, tilted, hung on the top-right corner; the tier gem steps left of it (fitTop counts the margin) */
 .vl-ch-seal.is-full { --cs: clamp(58px, 22.5cqi, 84px); left: auto; right: -11px; top: -17px; margin: 0; z-index: 6; transform: rotate(11deg); box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5); }
 .vl-fc[data-card="card-dev-switchboard"].is-champ .vl-ch-seal.is-full { --cs: 62px; top: -24px; }   /* (the owner's ON AIR sign stays whole) */
 .vl-fc.is-champ .vl-fc-gem { margin-right: max(44px, calc(22.5cqi - 24px)); }
-.vl-fc.is-champ .vl-ch-frame, .vl-fc.is-champ .vl-ch-ring { padding: 4px; }
-.vl-fc.is-champ .vl-ch-glow { box-shadow: 0 0 16px 2px rgba(var(--ch-glow), 0.75), 0 0 42px 9px rgba(var(--ch-glow), 0.4); }
+.is-champ-full .vl-ch-frame, .is-champ-full .vl-ch-ring { padding: 4px; }
+.is-champ-full .vl-ch-glow { box-shadow: 0 0 16px 2px rgba(var(--ch-glow), 0.75), 0 0 42px 9px rgba(var(--ch-glow), 0.4); }
+.pg-card.is-champ { --r: 18px; }
+.pg-card-lv > .vl-ch-w { display: block; width: max-content; margin-bottom: 0.4em; letter-spacing: 0.14em; }
 .vl-fc-lv > .vl-ch-w { display: block; width: max-content; margin-bottom: 0.45em; letter-spacing: 0.12em; }
 
 /* CARD STILLS (GENERATED: node scripts/build-card-stills.mjs — LOAD FIX 3, NO BLACK TILES; js/vault/stills.js) */

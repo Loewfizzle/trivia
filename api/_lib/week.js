@@ -5,7 +5,7 @@
 //   recrownFor(pid)                 the owner flagged / un-flagged an account (/admin): the running champion decided afresh when that account is in it
 //   pruneWeeks                      the weeks older than KEEP_WEEKS go (the champion record stays)
 // `week/{wk}` is server-only (the rules); its one read a call is kept ~15 s per instance, like the boards. DON'T COUNT (api/_lib/nocount.js) is applied AT READ.
-import { ref, val } from './fb.js';
+import { ref, val, emulated } from './fb.js';
 import { noCountSet } from './nocount.js';
 import { publicFaces, boardId } from './lb.js';
 import { tablePids } from '../../js/core/friends.js';
@@ -68,7 +68,7 @@ export async function markChampion(prev, rec) {
 let pubAt = 0, pubIs = null;
 export const forgetChampion = () => { pubAt = 0; pubIs = null; };
 export async function championPub(now = Date.now()) {
-  if (pubAt && now - pubAt >= 0 && now - pubAt < 60_000) return pubIs;
+  if (pubAt && now - pubAt >= 0 && now - pubAt < (emulated() ? 800 : 60_000)) return pubIs;
   const [c, nc] = await Promise.all([val('progress/champion').catch(() => null), noCountSet(now).catch(() => new Set())]);
   pubIs = c && c.pub && c.pub.week === weekBack(weekKey(now)) && !nc.has(c.pid) ? { id: c.pub.id, week: c.pub.week } : null;
   pubAt = now;

@@ -47,7 +47,7 @@ test('THE PLATE: the NORMAL STEP is back (FIXES R3 — the owner, Nov 15 11:16 p
   assert.doesNotMatch(s, /clipPath = rev|classList\.toggle\('vl-rstep'/, 'never the reverse step');
   assert.match(s, /plate\.dataset\.step = 'n'; plate\.dataset\.x2 = x2; plate\.dataset\.y1 = y1;/, 'the step (the bottom row cut in after LV)');
   assert.match(s, /plate\.style\.clipPath = ''; plate\.classList\.remove\('vl-stepped', 'vl-rstep'\); plate\.dataset\.step = '';/, 'the plain rectangle when the LV line is as wide');
-  assert.match(s, /h\('small\.vl-lv', host \? `LV \$\{lv\} · HOST`/, 'CITY D: the owner’s slim card shows his LEVEL like everyone (no DEV line; PROPRIETOR on the full card only)');
+  assert.match(s, /h\('small\.vl-lv', champ \? \[[^\n]*\] : host \? `LV \$\{lv\} · HOST`/, 'CITY D: the owner’s slim card shows his LEVEL like everyone (no DEV line; PROPRIETOR on the full card only)');
   assert.doesNotMatch(s, /dev \? 'DEV'/);
   assert.doesNotMatch(s, /requestAnimationFrame\(.*layStep/);
   assert.match(read('css/vault.css'), /\.vl-lv \{ align-self: flex-start; \}/, 'the level row measured by its text');

@@ -23,7 +23,7 @@ import { ccBoard } from '../../api/_lib/cc.js';
 import { forgetBoards } from '../../api/_lib/cc-board.js';
 import { boardId, clearBoardCache } from '../../api/_lib/lb.js';
 import { clearNoCount } from '../../api/_lib/nocount.js';
-import { crownWeek, forgetCrowned, forgetWeek } from '../../api/_lib/week.js';
+import { crownWeek, forgetCrowned, forgetWeek, championPub, forgetChampion, markChampion } from '../../api/_lib/week.js';
 import { weekBackfill } from '../../api/_lib/week-fill.js';
 import { playerAnswer } from '../../api/_lib/player.js';
 import { dailyPoints } from '../../js/core/daily-points.js';
@@ -200,4 +200,25 @@ test('THE BACKFILL: the weeks BEFORE this was built — a half week is never cro
     fresh(); await D('b-ada', { action: 'today' }, dayStartAt('d20261130') + 1e3);
     assert.deepEqual([await val('progress/champion/pub/week'), await val('progress/champion/pid')], ['w20261123', ada]);
   } finally { process.env.ADMIN_PIDS = ''; }
+});
+
+test('THE CHAMPION LOOK: the record a phone may know (a BOARD id + the week, LAST week only, never a DON’T COUNT account) rides on `today` + THE BOARD; the mark on the champion’s profile — once, moved with the crown, healed', async () => {
+  fresh(); forgetChampion();
+  const ann = await pidOf('w-ann'), bob = await pidOf('w-bob'), T = NEXT + 2 * H, LAST = 'w20261207';
+  await ref('progress/champion').set({ pid: ann, pub: { id: boardId(ann), week: LAST, pts: 300, at: T } });
+  await ref(`profiles/${ann}/ch`).remove(); await ref(`profiles/${bob}/ch`).remove();
+  await crownWeek({ now: T });   // (already crowned: the mark healed)
+  assert.equal(await val(`profiles/${ann}/ch`), LAST);
+  assert.deepEqual(await championPub(T), { id: boardId(ann), week: LAST });
+  const t = await D('w-cat', { action: 'today' }, T); assert.deepEqual(t.champ, { id: boardId(ann), week: LAST }); assert.ok(!JSON.stringify(t.champ).includes(ann));
+  const { boardQuery } = await import('../../api/board.js'); assert.deepEqual((await boardQuery({ b: 'daily', p: 'all' }, T)).champ, { id: boardId(ann), week: LAST });
+  const pg = await playerAnswer('w-cat', { pid: ann }, T); assert.equal(pg.card.ch, LAST); assert.ok(!JSON.stringify(pg).includes(ann), 'never a pid');
+  // DON'T COUNT at read; the crown moved → the mark moves
+  await ref(`nocount/${ann}`).set({ at: T }); clearNoCount(); forgetChampion(); assert.equal(await championPub(T), null);
+  await ref(`nocount/${ann}`).remove(); clearNoCount();
+  await markChampion({ pid: ann }, { pid: bob, pub: { week: LAST } }); assert.equal(await val(`profiles/${ann}/ch`), null); assert.equal(await val(`profiles/${bob}/ch`), LAST);
+  await markChampion({ pid: bob }, null); assert.equal(await val(`profiles/${bob}/ch`), null);
+  await markChampion(null, { pid: 'pgone2222222', pub: { week: LAST } }); assert.equal(await val('profiles/pgone2222222'), null, 'never a half profile');
+  // the next week: nothing
+  forgetChampion(); assert.equal(await championPub(T + 7 * DAY), null); assert.equal((await D('w-cat', { action: 'today' }, T + 7 * DAY)).champ, undefined);
 });

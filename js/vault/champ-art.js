@@ -60,6 +60,7 @@ const seal = cls => h(`i.vl-ch-seal${cls}`, { 'aria-hidden': 'true' }, sealSvg()
 export function champDress(card, { full = false } = {}) {
   if (!card || card.classList.contains('is-champ')) return card;
   card.classList.add('is-champ');
+  if (full) card.classList.add('is-champ-full');
   card.append(h('i.vl-ch-glow', { 'aria-hidden': 'true' }), h('i.vl-ch-frame', { 'aria-hidden': 'true' }), h('i.vl-ch-ring', { 'aria-hidden': 'true' }, h('i.vl-ch-gleam')), seal(full ? '.is-full' : ''));
   return card;
 }

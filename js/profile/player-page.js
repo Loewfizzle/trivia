@@ -92,7 +92,7 @@ export async function openPlayer(target = {}, o = {}) {
     if (c.cd && await F.canShowFull(c.cd)) card = F.fullCardEl({ card: c.cd, who });
     else {
       const { gildedCard } = await lazyImport(import('../progress/card.js'), '../progress/card.js');
-      card = gildedCard({ n: c.n, a: c.a, c: c.c, cd: c.cd || 'card-gilded', g: c.g, at: c.at, fd: c.fd, x: XP_AT[lv] || 0 }, {}, { card: c.cd || 'card-gilded' });
+      card = gildedCard({ n: c.n, a: c.a, c: c.c, cd: c.cd || 'card-gilded', g: c.g, at: c.at, fd: c.fd, ch: c.ch, id: target.id || target.bid, x: XP_AT[lv] || 0 }, {}, { card: c.cd || 'card-gilded' });
       card.querySelectorAll('.pg-card-no').forEach(n => n.remove());   // (no member line on someone else's page — CITY C: the label + its value)
     }
     if (gone) return;
