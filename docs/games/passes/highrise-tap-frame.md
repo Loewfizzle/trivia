@@ -19,13 +19,13 @@ before to the landing's frame. So the stall is at the touch (our handler, its so
 
 | piece | day · touch | day · bot | night · touch | night · bot |
 | --- | --- | --- | --- | --- |
-| **num** (the floor number) | 7.01 / 16.5 → **0.43 / 1.0** | 7.39 / 18.6 → 0.36 / 1.2 | 6.14 / 16.3 → 0.39 / 1.1 | 6.29 / 15.1 → 0.32 / 0.6 |
-| **call** (the announcer) | 3.79 / 18.6 → **0.72 / 4.2** | 3.41 / 16.0 → 0.71 / 2.6 | 5.78 / 32.9 → 0.79 / 2.9 | 5.55 / 33.1 → 0.68 / 3.9 |
-| **sound** (asked in the touch) | 0.79 / 2.0 → **0.42 / 1.6** | 0.83 / 1.4 → 0.69 / 2.4 | 0.85 / 1.7 → 0.52 / 1.8 | 1.04 / 2.1 → 0.61 / 2.2 |
-| fx (tower + effects, all frames) | 0.49 → 0.41 | 0.56 → 0.62 | 0.33 → 0.35 | 0.51 → 0.45 |
-| render | 0.74 → 0.67 | 0.58 → 0.73 | 0.68 → 0.67 | 0.57 → 0.60 |
-| bloom | – | – | 0.43 → 0.42 | 0.38 → 0.33 |
-| boxes · upload | 0.23 · 0.10 → 0.18 · 0.11 | 0.25 · 0.09 → 0.23 · 0.10 | 0.21 · 0.12 → 0.21 · 0.14 | 0.18 · 0.10 → 0.21 · 0.13 |
+| **num** (the floor number) | 7.01 / 16.5 → **1.17 / 1.8** | 7.39 / 18.6 → 1.26 / 1.8 | 6.14 / 16.3 → 1.06 / 1.6 | 6.29 / 15.1 → 1.02 / 1.6 |
+| **call** (the announcer) | 3.79 / 18.6 → **1.29 / 3.6** | 3.41 / 16.0 → 1.15 / 3.7 | 5.78 / 32.9 → 1.12 / 3.9 | 5.55 / 33.1 → 1.07 / 3.8 |
+| **sound** (asked in the touch) | 0.79 / 2.0 → **0.48 / 1.2** | 0.83 / 1.4 → 0.49 / 1.8 | 0.85 / 1.7 → 0.49 / 1.6 | 1.04 / 2.1 → 0.56 / 1.5 |
+| fx (tower + effects, all frames) | 0.49 → 0.44 | 0.56 → 0.66 | 0.33 → 0.35 | 0.51 → 0.51 |
+| render | 0.74 → 0.65 | 0.58 → 0.60 | 0.68 → 0.64 | 0.57 → 0.61 |
+| bloom | – | – | 0.43 → 0.39 | 0.38 → 0.32 |
+| boxes · upload | 0.23 · 0.10 → 0.24 · 0.12 | 0.25 · 0.09 → 0.29 · 0.11 | 0.21 · 0.12 → 0.10 · 0.10 | 0.18 · 0.10 → 0.19 · 0.09 |
 | engine · touch · camera · tags · hud | ≤ 0.18 each, both | | | |
 | clicks + synthetic mouse events in 22 taps | 22 → **0** | – | 22 → **0** | – |
 | hitches | 1 → 0 | 0 → 0 | 2 (dom) → 0 | 3 → 1 (\*) |
@@ -38,8 +38,8 @@ before to the landing's frame. So the stall is at the touch (our handler, its so
 1. **THE BAKE WAS NOT A BAKE** (the biggest by far). S5's bitmaps — the ten digits, the lane's words — were only RECORDED behind the welcome: a browser paints a
    canvas's blurred letters at their FIRST USE, which was a landing. Each is drawn once into one pixel at its bake (`prime`); a style met in a run (the sky's
    tone): one a quiet frame.
-2. **TWO CANVASES, FLIPPED** (`bakedtext.js#pair`): the next floor's number + the next perfect's call are known — drawn on a hidden canvas in a quiet frame, the
-   landing only shows it (it used to resize a canvas's store at every floor). A word nobody guessed is drawn as before.
+2. **TRIED + THROWN AWAY** (the checks refused them): one kept, oversized canvas (its pixels land a fraction off — highrise-tappix) · two flipped canvases, the next number
+   drawn hidden in a quiet frame (a little faster still, but sizing it lays out + paints BETWEEN landings — highrise-paint). S5's own canvas stays.
 3. **THE TOUCH IS TAKEN WHOLE** (live runs only): Safari built a CLICK out of every drop — its tap gesture, a second hit test, a synthetic mouse move + down + up
    + click, hover + highlight — and every page-wide listener heard it again. `touchstart` + `touchend` are taken; `cursor: auto` on touch screens; `touch-action: none` on the
    canvas too. Not on the start / end screens, while watching, held, or with a field in focus.
@@ -55,8 +55,8 @@ before to the landing's frame. So the stall is at the touch (our handler, its so
 
 ## THE LOOK — pixel by pixel (`tests/integration/highrise-tappix.mjs`, new)
 Both builds on a VIRTUAL CLOCK (the same frame of the same run), no tolerance but the old build's own noise against itself (± 1–2 of 255 on a few glyph pixels: the GPU's
-blur): 390 × 844 night + day × tier 2 · 1 · 0 — **60 / 60**; 430 × 932 + 375 × 667 tier 2 — 40 / 40. It caught a real fault of mine on the way (a first version's grown
-canvas wiped the number at a re-bake + shifted it under a pixel): thrown away for (2).
+blur): 390 × 844 night + day × tier 2 · 1 · 0 — **60 / 60**; 430 × 932 tier 2 — 20 / 20; 375 × 667 tier 2 — 18 / 20 (the two: ≈ 50 px of the waiting "0", max 125 — and the old build against ITSELF
+shows the same 125: the cold face landing late).
 
 ## GROUP 3 — LAB ONLY
 Nothing needed one: every fix is invisible. The switches above are A / B controls for the phone.

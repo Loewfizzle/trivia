@@ -42,7 +42,7 @@ const HUD_GEO = `(() => {
   const span = els => { const r = els.map(R).filter(q => q && q.r > q.l); return r.length ? { l: Math.min(...r.map(q => q.l)), t: Math.min(...r.map(q => q.t)), r: Math.max(...r.map(q => q.r)), b: Math.max(...r.map(q => q.b)) } : { l: 0, t: 0, r: 0, b: 0 }; };
   const q = s => document.querySelector(s);
   const words = el => { const rg = document.createRange(); rg.selectNodeContents(el); const q = rg.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom }; };
-  const callc = [...document.querySelectorAll('.hi-callc')].find(e => getComputedStyle(e).visibility !== 'hidden') || q('.hi-callc'), call = q('.hi-call');
+  const callc = q('.hi-callc'), call = q('.hi-call');
   return {
     num: span([...document.querySelectorAll('.hi-num .hi-dg')]), bandrow: R(q('.hi-bandrow')), bandText: span([q('.hi-band'), q('.hi-clock')].map(e => e && e.textContent ? words(e) : null).filter(Boolean).map(w => ({ getBoundingClientRect: () => ({ left: w.l, top: w.t, right: w.r, bottom: w.b }) }))),
     bandWords: q('.hi-bandrow').textContent, call: R(call), callText: words(q('.hi-callt') || call), ann: R(q('.hi-ann')), annText: R(q('.hi-ann-in')) || { l: 0, t: 0, r: 0, b: 0 },

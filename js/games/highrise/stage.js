@@ -711,21 +711,12 @@ export function createStage(app, o = {}) {
 
   // THE LANDING FRAME's LATER WORK (S4A FIX 2 — see the frame): the HUD's moments a frame after the landing, the number two, the tags three
   // THE TAP FRAME (Nov 28): what a landing does NOT need on its own frames waits for a QUIET one (LATER_QUIET frames on — the slab has landed, the
-  // number is up): the proof's chunk (a solo run's once-a-second write fell exactly on a landing's frame), the next sounds' arming, a bitmap's first paint
+  // number is up): the proof's chunk (a solo run's once-a-second write fell exactly on a landing's frame), the next sounds' arming, a bitmap's first paint (never a page write: nothing is laid out or painted between landings)
   const LATER_MOMENTS = 1, LATER_NUM = 2, LATER_TAGS = 3;
   const LATER_QUIET = 6;
   let armWant = true;
-  /** one piece of the NEXT landing's work, done now → true = there may be more: a bitmap's first paint · a sound armed · the next number + the next
-   *  perfect's call drawn on their hidden canvases (bakedtext.js#pair) */
-  function quietJob() {
-    if (primeNext()) return true;
-    if (snd && snd.armNext && !(PAGE && o.snd === 'old') && snd.armNext()) return true;
-    if (t0 == null || watchW || shown || isOver(run) || hudFloor !== run.floor) return t0 != null && !shown && !watchW && !isOver(run);
-    if (BN.prep(run.floor + 1)) return true;
-    const st = run.streak - skipS + 1, big = st > 0 && st % STREAK_EVERY === 0, cls = big ? 'hi-call is-streak' : 'hi-call is-perfect';
-    BL.prep(big ? `STREAK ×${st}` : st > 1 ? `PERFECT ×${st}` : 'PERFECT', `${cls}|${toneSeen}|${stageW}x${stageH}`);
-    return false;
-  }
+  /** one piece of the NEXT landing's work, done now → true = there may be more: a bitmap's first paint · a sound armed */
+  const quietJob = () => primeNext() || (!!snd && !!snd.armNext && !(PAGE && o.snd === 'old') && snd.armNext());
   let momFrom = 0, momTo = 0, momDue = -1, landF = -1e9;
   function runMoments(now) {
     const from = momFrom, to = momTo;

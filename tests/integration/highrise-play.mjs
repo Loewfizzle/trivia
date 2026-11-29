@@ -670,7 +670,7 @@ async function measure() {
     await shot(p, `measure-${look}${hud0 ? '-hud0' : ''}-run.png`);
     ok(await waitFor(p, 'window.__hiPlay.state().shown && window.__hiPlay.fpsText() !== ""', 20000), `${tag}: the fuse ends it → the summary`);
     const sum = await p.evaluate(() => ({ t: window.__hiPlay.fpsText(), h: window.__hiPlay.hitches(), f: window.__hiPlay.state().floor }));
-    const m = /^HITCHES (\d+) \/ FLOORS (\d+)( · NO HUD)?\nWHY( · none| · [a-z]+ \d+)+( · worst \d+ ms)?\n\d+ fps · \d+ frames · worst \d+ ms( · GC \d+)?\n(NIGHT|DAY) · tier \d/.exec(sum.t);
+    const m = /^HITCHES (\d+) \/ FLOORS (\d+)( · NO HUD)?\nWHY( · none| · [a-z]+ \d+)+( · worst \d+ ms)?\n\d+ fps · \d+ frames · worst \d+ ms( · GC \d+)?\nTAP · worst piece [A-Z]+ [\d.]+ ms · avg tap frame [\d.]+ ms\n(?:[^\n]+\n){6}(NIGHT|DAY) · tier \d/.exec(sum.t);
     ok(m && Number(m[1]) === sum.h.n && Number(m[2]) === sum.f && !!m[3] === hud0 && (await visible(p)).some(c => /hi-fps/.test(c)), `${tag}: "${sum.t.replace(/\n/g, ' | ')}"`);
     await shot(p, `measure-${look}${hud0 ? '-hud0' : ''}-end.png`);
     ok(t.reqs.every(r => !COUNTS.test(r.split(' ')[1].replace(BASE, ''))) && t.errs.length === 0, `${tag}: nothing asked of a server, no page errors${t.errs.length ? ` (${t.errs[0]})` : ''}`);

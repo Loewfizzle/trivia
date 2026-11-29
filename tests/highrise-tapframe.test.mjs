@@ -1,8 +1,7 @@
 // HIGH RISE — THE TAP FRAME (Nov 28 — docs/highrise.md "THE TAP FRAME"). What a tap's frames may not do again, pinned in node (the browser's half:
 // tests/integration/highrise-tapframe.mjs --check + highrise-tappix.mjs):
 //   · the touch: a LIVE touch on the play area is taken whole (no click), the start / end screens' are the browser's own; the drop is still the pointerdown
-//   · the bitmaps are PAINTED at their bake (a warm: at once; a style met in a run: one a quiet frame); the next number + call are drawn ahead on a
-//     hidden canvas and flipped; nothing is drawn for a guess that needs a bake
+//   · the bitmaps are PAINTED at their bake (a warm: at once; a style met in a run: one a quiet frame)
 //   · the sounds a drop asks are ARMED ahead: the touch makes no node; muted = nothing is made; a new context forgets them
 //   · the proof's write never falls on a landing's frames — and always goes at the run's end
 //   · the meter + the bot are the test page's alone
@@ -27,14 +26,12 @@ test('THE TOUCH: asked at the press before its drop, a live touch’s start + li
   assert.ok(s.includes("h('div.hi-play', { 'data-play': '',") && read('js/ui/tapwatch.js').includes("if (e.target.closest && e.target.closest('[data-play]')) return;"), 'THE TAP WATCH reads + watches nothing on a game’s play area');
 });
 
-test('THE BAKE IS PAINTED: every bitmap is drawn once (primeNow) — at once in a warm, else one a quiet frame; the next number + call wait on a hidden canvas', () => {
+test('THE BAKE IS PAINTED: every bitmap is drawn once (primeNow) — at once in a warm, else one a quiet frame', () => {
   assert.equal((b.match(/\bprime\(g\);/g) || []).length, 2, 'both bakers (a digit · a piece of the lane)');
   assert.ok(b.includes('const prime = g => { if (warming) primeNow(g); else primeQ.push(g); };') && b.includes('primer.drawImage(g, 0, 0, 1, 1);'));
   assert.ok(b.includes('warm() { warming = true; bake(); warming = false; },'));
-  assert.ok(b.includes('if (n === ahead) P2.flip(); else draw(n, P2.a); ahead = -1;'), 'the number: shown, or drawn as before');
-  assert.ok(b.includes("if (P2.b.key === k) P2.flip(); else compose(text, S, P2.a, false);"), 'the lane: the same');
-  assert.ok(b.includes('if (!P) { if (known) return false;'), 'a guess bakes nothing');
-  assert.ok(b.includes('key = k; shown = ahead = -1; P2.stale(); return true; }') && b.includes("stale() { P.a.w = P.b.w = 0; P.b.key = ''; },"), 'a new style = the guess is void');
+  assert.ok(s.includes('const quietJob = () => primeNext() || (!!snd && !!snd.armNext') && b.includes('export function primeNext() { if (!primeQ.length) return false;'), 'nothing waits = one length read');
+  assert.ok(b.includes('!S.here && !(S.here = fontReady(S.font))'), 'the face is asked for once a style, not at every call');
   assert.ok(s.includes('if (quiet && armWant) armWant = quietJob();') && s.includes('const LATER_QUIET = 6;'), 'one thing a quiet frame');
 });
 

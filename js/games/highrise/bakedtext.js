@@ -26,38 +26,14 @@ export function parseShadows(s) {
   return out;
 }
 const DIG = '0123456789';
-/** THE TAP FRAME (Nov 28): TWO CANVASES, FLIPPED — a landing's number + its call are KNOWN before it (the next floor; the streak's next perfect):
- *  in a quiet frame after a landing they are drawn on the HIDDEN canvas (its store sized, its bitmaps copied) and the landing only shows it — two
- *  `visibility` writes, nothing drawn. A word nobody guessed (a cut's next call, NEW BEST, a friend) is drawn as it comes, as before. Each canvas is
- *  the one the old single one was: the same size, the same place, the same pixels. */
-function pair(node, cls) {
-  const mk = () => { const cv = document.createElement('canvas'); cv.className = cls; cv.setAttribute('aria-hidden', 'true'); node.append(cv); return { cv, c: null, w: 0, h: 0, pad: -1, key: '' }; };
-  const P = { a: mk(), b: mk(), flip() { const t = P.a; P.a = P.b; P.b = t; P.a.cv.style.visibility = ''; P.b.cv.style.visibility = 'hidden'; },
-    /** a canvas sized w × h (CSS px — kept while it is within half a pixel), cleared → its context */
-    open(q, w, h, pad, dpr) {
-      if (Math.abs(w - q.w) > 0.5 || Math.abs(h - q.h) > 0.5) {
-        q.w = w; q.h = h;
-        q.cv.width = Math.ceil(w * dpr); q.cv.height = Math.ceil(h * dpr);
-        q.cv.style.width = `${w}px`; q.cv.style.height = `${h}px`; q.cv.style.marginTop = `${-pad}px`;
-      }
-      if (!q.c) q.c = q.cv.getContext('2d');
-      q.c.setTransform(1, 0, 0, 1, 0, 0); q.c.clearRect(0, 0, q.cv.width, q.cv.height);
-      return q.c;
-    },
-    /** a new style / dpr: both are sized again at their next drawing, the guess is void */
-    stale() { P.a.w = P.b.w = 0; P.b.key = ''; },
-    remove() { for (const q of [P.a, P.b]) { q.cv.width = q.cv.height = 0; q.cv.remove(); } } };
-  P.b.cv.style.visibility = 'hidden';
-  return P;
-}
 /** the digit sets kept (each ≈ 9 MB of canvas at 3× — the plain + the gold of the look on screen) */
 export const SETS_KEPT = 2;
 /** document.fonts.check, never throwing (an empty font string — a detached node's computed style — is a SyntaxError) */
 const fontReady = f => { try { return !document.fonts || !document.fonts.check || document.fonts.check(f); } catch { return true; } };
 const zero = list => { for (const g of list) { g.width = 0; g.height = 0; } };
-/** THE TAP FRAME — a bitmap is BAKED only once it has been DRAWN: a browser records a canvas's blurred letters + paints them at their first
- *  use — which was a landing's frame (≈ 7 ms a new digit at a phone's speed). Each is drawn once into one throwaway pixel: AT ONCE in a
- *  warm (behind the welcome), else — a style met in a run (the sky's tone) — one a quiet frame (primeNext: the stage's) */
+/** THE TAP FRAME (Nov 28) — a bitmap is BAKED only once it has been DRAWN: a browser records a canvas's blurred letters + paints them at their
+ *  first use — which was a landing's frame (≈ 7 ms a new digit at a phone's speed, spikes to 33). Each is drawn once into one throwaway pixel: AT
+ *  ONCE in a warm (behind the welcome), else — a style met in a run (the sky's tone) — one a quiet frame (primeNext: the stage's) */
 let primer = null, warming = false;
 const primeQ = [];
 const primeNow = g => { try { if (!primer) { const p = document.createElement('canvas'); p.width = p.height = 1; primer = p.getContext('2d'); } primer.drawImage(g, 0, 0, 1, 1); } catch { /* at its first use, then */ } };
@@ -66,9 +42,11 @@ const prime = g => { if (warming) primeNow(g); else primeQ.push(g); };
 export function primeNext() { if (!primeQ.length) return false; const g = primeQ.pop(); if (g.width) primeNow(g); return true; }
 /** the number's overlay: `node` = .hi-num (its digit boxes stay for the layout + the reading) → { set(n), dirty(), destroy() } */
 export function bakedNumber(node, mark) {
-  const P2 = pair(node, 'hi-numc');
+  const cv = document.createElement('canvas');
+  cv.className = 'hi-numc'; cv.setAttribute('aria-hidden', 'true');
+  node.append(cv);
   node.classList.add('is-baked');
-  let key = '', glyphs = null, adv = 0, gap = 0, pad = 0, lh = 0, dpr = 1, shown = -1, em = 84, ahead = -1, gw = null;
+  let key = '', glyphs = null, adv = 0, gap = 0, pad = 0, lh = 0, dpr = 1, shown = -1, cssW = 0, cssH = 0, em = 84, gw = null;
   const sets = new Map();   // style key → { glyphs, gw, adv, gap, pad, lh, em, dpr } (most recent last)
   // (each digit keeps its OWN advance — the face's numerals are proportional; the DOM's tabular-nums finds no tabular set in it: the
   //  shots before / after prove a 1 sits narrow there too)
@@ -82,8 +60,8 @@ export function bakedNumber(node, mark) {
     const ready = fontReady(font);
     if (!ready) document.fonts.load(font).then(() => { for (const S of sets.values()) zero(S.glyphs); sets.clear(); key = ''; api.dirty(); }).catch(() => {});
     const had = sets.get(k);
-    if (had) { sets.delete(k); sets.set(k, had); ({ glyphs, gw, adv, gap, pad, lh, em, dpr } = had); key = k; shown = ahead = -1; P2.stale(); return true; }
-    key = k; dpr = Math.min(window.devicePixelRatio || 1, 3); ahead = -1; P2.stale();   // (a new dpr = a new backing size — the review)
+    if (had) { sets.delete(k); sets.set(k, had); ({ glyphs, gw, adv, gap, pad, lh, em, dpr } = had); key = k; shown = -1; cssW = 0; return true; }
+    key = k; dpr = Math.min(window.devicePixelRatio || 1, 3); cssW = 0;   // (cssW: a new dpr = a new backing size — the review)
     const px = parseFloat(probe.fontSize) || 84, lhV = parseFloat(probe.lineHeight);
     lh = Number.isFinite(lhV) ? lhV : px * 0.92;
     const shadows = parseShadows(sh);
@@ -115,25 +93,30 @@ export function bakedNumber(node, mark) {
     shown = -1;
     return true;
   }
-  function draw(n, q) {
+  function draw(n) {
     const s = String(n), count = s.length;
     let span = 0; for (let i = 0; i < count; i++) span += gw[s.charCodeAt(i) - 48] + (i ? gap : 0);
-    const c = P2.open(q, span + 2 * pad + em * 0.3, lh + 2 * pad, pad, dpr);
+    const wNeed = span + 2 * pad + em * 0.3;
+    if (Math.abs(wNeed - cssW) > 0.5 || Math.abs(lh + 2 * pad - cssH) > 0.5) {
+      cssW = wNeed; cssH = lh + 2 * pad;
+      cv.width = Math.ceil(cssW * dpr); cv.height = Math.ceil(cssH * dpr);
+      cv.style.width = `${cssW}px`; cv.style.height = `${cssH}px`; cv.style.marginTop = `${-pad}px`;
+    }
+    const c = cv.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
     let x = 0;
     for (let i = 0; i < count; i++) { const d = s.charCodeAt(i) - 48; c.drawImage(glyphs[d], Math.round(x * dpr), 0); x += gw[d] + gap; }
   }
   const api = {
     /** the floor number (a landing: 1 – 3 bitmaps copied — no blur, no text) */
-    set(n) { if (!glyphs) bake(); if (n === shown) return; shown = n; if (mark) mark('dom'); if (n === ahead) P2.flip(); else draw(n, P2.a); ahead = -1; },
-    /** the next floor's number, drawn on the hidden canvas (a quiet frame) → true = it was drawn now */
-    prep(n) { if (!glyphs || n === ahead || n === shown) return false; draw(n, P2.b); ahead = n; return true; },
+    set(n) { if (!glyphs) bake(); if (n === shown) return; shown = n; if (mark) mark('dom'); draw(n); },
     /** the number's style changed (gold · the sky's tone · a resize · ?lean): the ten digits are baked again, then drawn */
     dirty() { if (!glyphs) return; if (bake() && shown >= 0) { const n = shown; shown = -1; api.set(n); } },
     /** bake the set of the number's CURRENT style now (the warm-up: the stage dresses the stage, asks, and dresses it back) */
     warm() { warming = true; bake(); warming = false; },
     /** (the checks) */
-    info: () => ({ key, pad, adv, dpr, glyphs: glyphs ? glyphs.length : 0, sets: sets.size, w: P2.a.cv.width, h: P2.a.cv.height, ahead }),
-    destroy() { P2.remove(); node.classList.remove('is-baked'); },
+    info: () => ({ key, pad, adv, dpr, glyphs: glyphs ? glyphs.length : 0, sets: sets.size, w: cv.width, h: cv.height }),
+    destroy() { cv.remove(); node.classList.remove('is-baked'); },
   };
   return api;
 }
@@ -172,49 +155,43 @@ const SPLIT = /(\d)/;
  *  text node stays — the reading + the checks — transparent + shadowless: css .hi-call.is-baked) → { set(text, styleKey), info() }. A call
  *  = its pieces' bitmaps copied into ONE canvas: the words ("PERFECT ×", "NEW BEST", "FASTER" …) and each digit baked ONCE a style. */
 export function bakedLine(node) {
-  const P2 = pair(node, 'hi-callc');
-  node.classList.add('is-baked');
+  const cv = document.createElement('canvas');
+  cv.className = 'hi-callc'; cv.setAttribute('aria-hidden', 'true');
+  node.append(cv); node.classList.add('is-baked');
   const styles = new Map(), pieces = new Map(), parts = [];
-  let shownKey = '', dpr = 1, fontWait = false, lastText = '', lastSk = '';
-  /** a call's pieces → on canvas q; `known` = only from pieces already baked (the guess: nothing is baked for it) → false = not all are */
-  function compose(text, S, q, known) {
-    parts.length = 0;
-    for (const p of text.split(SPLIT)) if (p) parts.push(p);
-    let w = 0, lean = 0;
-    for (let i = 0; i < parts.length; i++) {
-      const pk = `${S.key}|${dpr}|${parts[i]}`;
-      let P = pieces.get(pk);
-      if (!P) { if (known) return false; P = bakePiece(S, parts[i], dpr); pieces.set(pk, P); if (pieces.size > 96) { const first = pieces.keys().next().value; zero([pieces.get(first).g]); pieces.delete(first); } }
-      parts[i] = P; w += P.w + (i ? S.ls : 0); lean = P.lean;
-    }
-    const c = P2.open(q, w + 2 * S.pad + lean, S.lh + 2 * S.pad, S.pad, dpr);
-    let x = 0;
-    for (let i = 0; i < parts.length; i++) { const P = parts[i]; c.drawImage(P.g, Math.round(x * dpr), 0); x += P.w + S.ls; }
-    return true;
-  }
+  let shownKey = '', cssW = 0, cssH = 0, dpr = 1, fontWait = false, lastText = '', lastSk = '';
   const api = {
     /** the lane now says `text` in its current class; `sk` = what its style depends on (its class + the sky's tone + the size) */
     set(text, sk) {
       const k = `${sk}|${text}`;
       if (k === shownKey) return;
       shownKey = k; lastText = text; lastSk = sk;
-      if (!text) { const q = P2.a; if (q.w && q.c) q.c.clearRect(0, 0, q.cv.width, q.cv.height); return; }
+      if (!text) { if (cssW) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); } return; }
       const d = Math.min(window.devicePixelRatio || 1, 3);
-      if (d !== dpr) { dpr = d; P2.stale(); }   // (a new dpr = a new backing size — the review)
+      if (d !== dpr) { dpr = d; cssW = 0; }   // (a new dpr = a new backing size — the review)
       let S = styles.get(sk);
       if (!S) { S = styleOf(node); styles.set(sk, S); if (styles.size > 24) styles.delete(styles.keys().next().value); }
-      if (!fontWait && !S.here && !(S.here = fontReady(S.font))) { fontWait = true; document.fonts.load(S.font).then(() => { for (const P of pieces.values()) zero([P.g]); pieces.clear(); P2.b.key = ''; shownKey = ''; fontWait = false; if (lastText) api.set(lastText, lastSk); }).catch(() => {}); }   // (the call on screen redrawn in the face — the review)
-      if (P2.b.key === k) P2.flip(); else compose(text, S, P2.a, false);
-      P2.b.key = '';
-    },
-    /** the call the next landing will most likely make, drawn on the hidden canvas (a quiet frame) → true = it was drawn now */
-    prep(text, sk) {
-      const k = `${sk}|${text}`, S = styles.get(sk);
-      if (!S || !S.here || P2.b.key === k || k === shownKey || Math.min(window.devicePixelRatio || 1, 3) !== dpr) return false;
-      P2.b.key = '';
-      if (!compose(text, S, P2.b, true)) return false;
-      P2.b.key = k;
-      return true;
+      if (!fontWait && !S.here && !(S.here = fontReady(S.font))) { fontWait = true; document.fonts.load(S.font).then(() => { for (const P of pieces.values()) zero([P.g]); pieces.clear(); shownKey = ''; fontWait = false; if (lastText) api.set(lastText, lastSk); }).catch(() => {}); }   // (the call on screen redrawn in the face — the review)
+      // the pieces: the words between digits + each digit alone (a digit's bitmap serves every PERFECT ×n)
+      parts.length = 0;
+      for (const p of text.split(SPLIT)) if (p) parts.push(p);
+      let w = 0, lean = 0;
+      for (let i = 0; i < parts.length; i++) {
+        const pk = `${S.key}|${dpr}|${parts[i]}`;
+        let P = pieces.get(pk);
+        if (!P) { P = bakePiece(S, parts[i], dpr); pieces.set(pk, P); if (pieces.size > 96) { const first = pieces.keys().next().value; zero([pieces.get(first).g]); pieces.delete(first); } }
+        parts[i] = P; w += P.w + (i ? S.ls : 0); lean = P.lean;
+      }
+      const W = w + 2 * S.pad + lean, H = S.lh + 2 * S.pad;
+      if (Math.abs(W - cssW) > 0.5 || Math.abs(H - cssH) > 0.5) {
+        cssW = W; cssH = H;
+        cv.width = Math.ceil(W * dpr); cv.height = Math.ceil(H * dpr);
+        cv.style.width = `${W}px`; cv.style.height = `${H}px`; cv.style.marginTop = `${-S.pad}px`;
+      }
+      const c = cv.getContext('2d');
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+      let x = 0;
+      for (let i = 0; i < parts.length; i++) { const P = parts[i]; c.drawImage(P.g, Math.round(x * dpr), 0); x += P.w + S.ls; }
     },
     /** WARM (behind the welcome — the review: a first PERFECT / STREAK / NEW BEST bakes nothing in its frame): `words` in the lane's
      *  CURRENT class (`sk` = the key say() will use), + the ten digits; nothing shown */
@@ -226,8 +203,8 @@ export function bakedLine(node) {
       for (const w of words) for (const p of w.split(SPLIT)) if (p) { const pk = `${S.key}|${d}|${p}`; if (!pieces.has(pk)) pieces.set(pk, bakePiece(S, p, d)); }
       warming = false;
     },
-    info: () => ({ styles: styles.size, pieces: pieces.size, w: P2.a.cv.width, h: P2.a.cv.height, ahead: P2.b.key }),
-    destroy() { P2.remove(); node.classList.remove('is-baked'); },
+    info: () => ({ styles: styles.size, pieces: pieces.size, w: cv.width, h: cv.height }),
+    destroy() { cv.remove(); node.classList.remove('is-baked'); },
   };
   return api;
 }
