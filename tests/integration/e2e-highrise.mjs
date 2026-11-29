@@ -11,7 +11,8 @@
 //   6. A LONG COUNTED RUN: a real run past floor 60 → the floor, XP, the streak, the best (the board
 //      highrise-solo), ABOVE THE CLOUDS — and THE HITCH RUN inside the cartridge (no frame over 33 ms after the first second)
 //   7. HIGH RISE PAD + GO — THE CONTROLLER: a fake pad drives a solo run (kit/highrise-pad.mjs; WebKit: wk-highrise-pad.mjs)
-//   8. … THE SOLO GO: a GO answer 5.5 s late still PROVES + COUNTS; no answer at all → NOT COUNTED — NO CONNECTION on screen + the end card
+//   8. … THE SOLO GO: a GO answer 5.5 s late still PROVES + COUNTS (+ THE PROBE: no look ever sees an estimate · CONNECTING…); no answer at all →
+//      NOT COUNTED — NO CONNECTION on screen + the end card; PLAY AGAIN there = a FRESH GO (no line: ~3 s, NOT COUNTED · line back: COUNTS)
 //   node tests/integration/e2e-highrise.mjs "<chromium>" [outDir] [--fast]     (`--fast` skips step 6's long run)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
@@ -378,16 +379,29 @@ try {
     ok(await Q.waitFor(`${S}.game && ${S}.game.id === 'highrise' && ${S}.game.phase === 'play' && !!${G} && ${ST}.state().info.warmed > 0`, 40000), 'THE SOLO GO: a new phone at TAP TO START');
     const gq = await Q.ev(`({ code: ${S}.code, m: ${S}.game.matchId })`);
     await Q.ev("import('/js/firebase.js').then(f => f.goOffline())");
+    // HIGH RISE GO FIX — THE PROBE: while the GO is in the air the node is looked at every 100 ms, the way go.js looks at it (a get under the
+    // room's live mirror): it must NEVER show a GO that is not the server's
+    await Q.ev(`(() => { window.__probe = []; const P = ${S}; Promise.all([import('/js/firebase.js')]).then(([f]) => { window.__probeIv = setInterval(() => { f.get(f.dbRef('rooms/' + P.code + '/hr/' + P.game.matchId + '/' + P.uid)).then(s => { const v = s.val(); window.__probe.push(v && v.go || 0); }, () => window.__probe.push(0)); const lv = ${S}.live && ${S}.live.runs && ${S}.live.runs[P.uid]; if (lv && lv.go) window.__probe.push(lv.go); }, 100); }); })()`);
     const t0 = Date.now();
     await Q.tapAt(195, 620);
-    await sleep(4600);
+    await sleep(250);
+    const quick = await Q.ev(`({ c: ${ST}.state().connecting, starting: ${ST}.state().starting })`);
+    ok(quick.starting && !quick.c, `CONNECTING…: not in the first moment (${JSON.stringify(quick)} 0.25 s after the tap — a quick GO never flashes it)`);
+    await sleep(900);
+    const conn = await Q.ev(`(() => { const e = document.querySelector('.hi-start-conn'), g = document.querySelector('.hi-start-go'), a = e.getBoundingClientRect(), b = g.getBoundingClientRect(), cs = getComputedStyle(e); return { on: ${ST}.state().connecting, txt: e.textContent, y: a.top, gb: b.bottom, fs: parseFloat(cs.fontSize), radius: cs.borderRadius, bg: cs.backgroundColor, go: getComputedStyle(g).opacity, tip: getComputedStyle(document.querySelector('.hi-start-l:not(.hi-start-conn)')).display, l: a.left, r: a.right }; })()`);
+    ok(conn.on && conn.txt === 'CONNECTING…' && conn.y >= conn.gb && conn.fs >= 12 && conn.bg === 'rgba(0, 0, 0, 0)' && conn.radius === '0px' && Number(conn.go) < 0.6 && conn.tip === 'none', `CONNECTING… under the dimmed TAP TO START (${conn.fs} px at y ${conn.y.toFixed(0)}, no pill; the tip steps aside — nothing moves)`);
+    await Q.shot('connecting-390x844.png');
+    await sleep(Math.max(0, 4600 - (Date.now() - t0)));
     const mid = await Q.ev(`({ starting: ${ST}.state().starting, started: ${ST}.state().started, proven: ${G}.state().proven, note: ${ST}.pad().note })`);
     ok(mid.starting && !mid.started && !mid.note, `4.6 s after the START tap with NO line: still waiting on the start screen — the old 4 s wait had gone on UNPROVEN by now (${JSON.stringify(mid)})`);
     await sleep(Math.max(0, 5500 - (Date.now() - t0)));
     await Q.ev("import('/js/firebase.js').then(f => f.goOnline())");
     ok(await Q.waitFor(`${ST}.state().started`, 6000), `the line is back at 5.5 s → the run starts (${((Date.now() - t0) / 1000).toFixed(1)} s after the tap)`);
+    ok(!(await Q.ev(`${ST}.state().connecting`)), 'CONNECTING… is gone the moment the GO lands');
     const late = await Q.ev(`({ proven: ${G}.state().proven, go: ${G}.state().go, note: ${ST}.pad().note, seed: ${ST}.state().seed })`), nodeL = await nodeOf(gq.code, gq.m, who.uid);
     ok(late.proven && nodeL && nodeL.go === late.go && late.seed === seedOf(gq.code, gq.m, nodeL.go) && !late.note, `A LATE ANSWER STILL PROVES THE RUN: PROVEN on the server's GO (${nodeL && nodeL.go}), the seed picked from it — no NOT COUNTED line`);
+    const seen = await Q.ev('(clearInterval(window.__probeIv), window.__probe)');
+    ok(seen.length > 20 && seen.every(v => v === 0 || v === nodeL.go) && seen.filter(v => v === 0).length > 20, `THE PROBE: ${seen.length} looks at the node round the GO (${seen.filter(v => v === 0).length} while it was in the air) — none ever showed an estimate, only the server's ${nodeL.go}`);
     const dl = await drops(Q, 4);
     ok(dl >= 3, `… ${dl} real taps drop slabs`);
     ok(await toFinal(Q, 40000), '… the fuse ends it → the podium');
@@ -425,12 +439,36 @@ try {
     await Q.shot('not-counted-end-390x844.png');
     await sleep(2500);
     ok(!(await dbGet(`results/${gq.code}_${gq.m}`)), '… nothing is counted for it (no results/ row)');
-    // PLAY AGAIN on that card: this match's one GO is SPENT — the next run starts AT ONCE (never another 9 s), NOT COUNTED on screen
+    // HIGH RISE GO FIX — PLAY AGAIN on that card TRIES A FRESH GO. (1) the line still dead: ~3 s, then NOT COUNTED as before — nothing is
+    // written while it is dead (the match is still the same one, also once the line is back)
     await sleep(700);
-    const t1 = Date.now();
+    await Q.ev("import('/js/firebase.js').then(f => f.goOffline())");
+    let t1 = Date.now();
     await Q.tapAt(195, 500);
-    ok(await Q.waitFor(`${ST}.state().started && !${ST}.state().card`, 3000) && Date.now() - t1 < 3000, `PLAY AGAIN on that card starts AT ONCE (${Date.now() - t1} ms — this match's one GO is spent: never a second 9 s wait)`);
-    ok(await Q.ev(`${ST}.pad().note === 'NOT COUNTED — NO LINE TO THE BOARD' && !${G}.state().proven`), '… and says NOT COUNTED — NO LINE TO THE BOARD (BACK HOME → PLAY NOW is the counted way back)');
+    await sleep(1100);
+    ok(await Q.ev(`${ST}.state().connecting && ${ST}.state().starting`), 'PLAY AGAIN with no line: CONNECTING… while the fresh GO is tried');
+    ok(await Q.waitFor(`${ST}.state().started && !${ST}.state().card`, 6000), 'PLAY AGAIN with NO LINE still starts');
+    const dead = (Date.now() - t1) / 1000;
+    ok(dead >= 2.5 && dead <= 4.6, `… after the quick try (${dead.toFixed(1)} s — go.js#QUICK_GO_MS 3 s, never the 9 s of a first start)`);
+    const d2 = await Q.ev(`({ note: ${ST}.pad().note, proven: ${G}.state().proven, m: ${S}.game.matchId, conn: ${ST}.state().connecting })`);
+    ok(d2.note === 'NOT COUNTED — NO CONNECTION' && !d2.proven && d2.m === gq.m && !d2.conn, `… and says ${d2.note}; the same match`);
+    await Q.ev("import('/js/firebase.js').then(f => f.goOnline())");
+    await drops(Q, 2);
+    ok(await Q.ev(`${S}.game.matchId === ${JSON.stringify(gq.m)} && ${S}.game.phase === 'play' && !${G}.state().proven`), '… the line back mid-run: the run goes on as it is — never yanked, nothing was queued');
+    ok(await Q.waitFor(`${ST}.state().card && !!document.querySelector('.hi-leave')`, 40000), '… its own card again');
+    // (2) the line is back: PLAY AGAIN = a match of its own, its own fresh GO, the stamp seconds old — PROVEN, and it COUNTS
+    await sleep(1200);
+    t1 = Date.now();
+    await Q.tapAt(195, 500);
+    ok(await Q.waitFor(`${S}.game && ${S}.game.matchId !== ${JSON.stringify(gq.m)} && !!${G} && ${G}.state().matchId === ${S}.game.matchId && ${ST}.state().started && ${G}.state().proven`, 9000), `PLAY AGAIN with the line back: a NEW match, PROVEN (${((Date.now() - t1) / 1000).toFixed(1)} s after the tap)`);
+    const g2 = await Q.ev(`({ code: ${S}.code, m: ${S}.game.matchId, go: ${G}.state().go, seed: ${ST}.state().seed, note: ${ST}.pad().note })`), n2 = await nodeOf(g2.code, g2.m, who.uid);
+    ok(n2 && n2.go === g2.go && n2.go > t1 - 15000 && n2.go - t1 < 20000 && g2.seed === seedOf(g2.code, g2.m, n2.go) && !g2.note, `… on its own FRESH GO (${n2 && n2.go}) — never the spent match's; no NOT COUNTED line`);
+    ok(!(await nodeOf(gq.code, gq.m, who.uid) || {}).c, '… the unproven runs never wrote a tap anywhere');
+    const d3 = await drops(Q, 4);
+    ok(d3 >= 3 && await toFinal(Q, 40000), `… ${d3} drops, the fuse ends it → the podium`);
+    const res2 = await counted(g2.code, g2.m), V2 = verifyNode({ code: g2.code, matchId: g2.m, node: await nodeOf(g2.code, g2.m, who.uid) });
+    ok(res2 && res2.g === 'highrise' && V2.ok && V2.floor >= 3, `… and it COUNTS: results/ done, the judge's replay = ${V2.ok ? V2.floor : V2.why} floors`);
+    ok(!(await dbGet(`results/${gq.code}_${gq.m}`)), '… the unproven match itself is still counted nowhere');
     ok(Q.errs.length === 0, `THE SOLO GO (no line): no page errors${Q.errs.length ? ` (${Q.errs.slice(0, 3).join(' · ')})` : ''}`);
     await Q.close();
   }

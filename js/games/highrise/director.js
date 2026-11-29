@@ -79,7 +79,9 @@ export function nextStep(game, { now, live, code = '', online = null } = {}) {
     return now >= game.playAt + NO_GO_MS ? { phase: 'play', phaseStartAt: now, playAt: now + 800, seed: seedOf(code, game.matchId, `u${now}`), unproven: 1 } : null;
   }
   if (game.phase !== 'play') return null;
-  if (game.mode === 'solo') return ids.length > 0 && ids.every(u => runs[u] && runs[u].e) ? finalPatch(game, runs, now, code) : null;
+  // (HIGH RISE GO FIX — AN UNPROVEN RUN's MATCH ENDS TOO (FREEFALL's): no GO → no `e`, so the match never ended; PLAY AGAIN on its card marks
+  //  `game.x/{uid}` → `final` → THE INSTANT AGAIN's next match, its own GO. A node whose run is PROVEN still ends on its own `e` alone)
+  if (game.mode === 'solo') return ids.length > 0 && ids.every(u => (runs[u] && runs[u].e) || (game.x && game.x[u] && !(runs[u] && runs[u].c))) ? finalPatch(game, runs, now, code) : null;
   if (now >= capAt(game) + END_GRACE_MS) return finalPatch(game, runs, now, code);
   if (game.unproven) {
     // (REVIEW FIX A — SHOULD 1: a FIRST GO the server stamped before this host gave up = a hiccup of the host's, not a match without

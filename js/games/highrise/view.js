@@ -19,7 +19,7 @@
 // comes with the host's step. A late joiner (not a participant) WATCHES from the start.
 import { h } from '../../ui/dom.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { dbRef, set as dbSet, get as dbGet, serverTimestamp, serverNow, expectRefusal } from '../../firebase.js';
+import { dbRef, set as dbSet, get as dbGet, runTransaction, serverTimestamp, serverNow, expectRefusal } from '../../firebase.js';
 import { colorHex } from '../../config.js';
 import { showCall } from '../kit/call.js';
 import { createProofWriter, roomLeftOf } from '../kit/proof-writer.js';
@@ -29,6 +29,7 @@ import { createRun, stepTo, isOver } from './engine.js';
 import { liveKeyFor } from '../registry.js';
 import { createFinal } from '../../ui/final.js';
 import { backToLobby } from '../../host.js';
+import { isHost } from '../../store.js';
 import { seedOf, gameStandings, END_WORDS, perfectsLine } from './logic.js';
 import { TICK_HZ } from './tuning.js';
 import { RULES_DEFAULT } from './rules.js';
@@ -40,7 +41,7 @@ import { CLOCK, packFrom, tapsFromChunks } from './proof.js';
 import { cleanBest } from './best.js';
 import { BOARD, SRV_BEST_KEY, TABLE_KEEP_MS, parseTable } from './lines.js';
 import { createStage, newSeed } from './stage.js';
-import { soloGo, GO_WAIT_MS } from './go.js';
+import { soloGo, lineBack, GO_WAIT_MS, QUICK_GO_MS, FRESH_GO_MS, START_LATE_MS } from './go.js';
 import { layersOpen } from '../../ui/layers.js';
 import { finLine } from '../../ui/fin-neon.js';   // (CITY PART 2 — THE REVIEW: the in-match OUT card's words through THE END NEON too)
 
@@ -48,8 +49,9 @@ import { finLine } from '../../ui/fin-neon.js';   // (CITY PART 2 — THE REVIEW
 export { GO_WAIT_MS };
 /** an UNPROVEN run's words — on screen while it is on (the stage's quiet line) + its end card's reason: the LINE gave no answer · anything
  *  else (the rules refused it, this match's one GO is spent) */
+const NO_TAPS_LOG = Object.freeze([]);
 export const NOT_COUNTED = Object.freeze({ net: 'NOT COUNTED — NO CONNECTION', line: 'NOT COUNTED — NO LINE TO THE BOARD' });
-export const notCounted = why => (why === 'no answer' ? NOT_COUNTED.net : NOT_COUNTED.line);
+export const notCounted = why => (why === 'no answer' || why === 'late' ? NOT_COUNTED.net : NOT_COUNTED.line);
 /** THE CONTROLLER: the podium's A / B marks (ui/final.js's data-pad) count a press only this long after it shows — a rhythm's next press
  *  never wipes the end screen unread (the stage's own card waits the same: stage.js#RETRY_MS) */
 export const PAD_ARM_MS = 600;
@@ -71,7 +73,7 @@ const ls = { get: k => { try { return localStorage.getItem(k); } catch { return 
 // THE SCENE STAYS WARM over PLAY AGAIN (the console's INSTANT AGAIN remounts the view): the stage is parked a moment, the next mount takes
 // it back (its WebGL context, its programs, its plates, its decoded sounds) — anything else frees it at once. The stage is ONE object
 // whose driver (`drv`) hands every call to the view that holds it now (`cur`).
-let parked = null, cur = null;
+let parked = null, cur = null, freshAt = -1e9;   // (freshAt — HIGH RISE GO FIX: PLAY AGAIN's fresh match was opened then: its GO gets FRESH_GO_MS)
 // THE NEXT FRIEND's DATA (lines.js): YOUR TABLE's HIGH RISE bests (the SERVER's — yours + your friends'), asked ONCE at a run's start,
 // kept a short while; /api down / counting OFF = no friend lines (the board has no rows)
 let table = null;   // { uid, at, p: Promise<{ best, friends } | null> }
@@ -85,7 +87,7 @@ const unpark = () => { if (!parked) return null; clearTimeout(parked.t); const p
 const park = S => { if (parked) { clearTimeout(parked.t); parked.S.destroy(); } S.el.remove(); parked = { S, t: setTimeout(() => { if (parked && parked.S === S) { parked = null; S.destroy(); } }, 2500) }; };
 const lookNow = () => (typeof document !== 'undefined' && document.body && document.body.dataset.look === 'day' ? 'day' : 'night');
 const drv = {
-  hook: TEST ? '__hiStage' : '',
+  hook: TEST ? '__hiStage' : '', connecting: true,   // (connecting — HIGH RISE GO FIX: the stage's CONNECTING… word while GO is waited for)
   lookNow,
   // YOUR BEST (REVIEW FIX A — the owner's call, Nov 20: "a COUNTED run raises YOUR BEST — solo or match, like JAYWALK; a run that never
   // counted never sets it"): the SERVER's — the best it last told this phone (YOUR TABLE's answer, a counted run's NEW BEST). Never the
@@ -106,7 +108,7 @@ const drv = {
 export function createView() {
   let S = null, st = null, gone = false, code = '', uid = '', matchId = '';
   let go = 0, proven = false, spent = false, started = false, wroteE = false, lateSeen = '';
-  let final = null, finalWrap = null, leaveBtn = null, goTimer = 0, finalTimer = 0, finalSeen = 0, friends = [], whyNot = '', padArm = 0;
+  let final = null, finalWrap = null, leaveBtn = null, goTimer = 0, finalTimer = 0, finalSeen = 0, friends = [], whyNot = '', padArm = 0, ranProven = false, marked = false, endTaps = null;
   // the match (S4B)
   let isMatch = false, haveGo = false, goAsked = false, goTries = 0, mSeed = '', mPlayAt = 0, adopted = false, pumpIv = 0, rowsKey = '', lateGo = false, missed = false;
   let outCard = null, outAt = 0, outRes = null, callEl = null, callLine = '', callDone = false, liveRuns = null, followUid = '', followPick = '', pickAny = '', watchKey = '', countNames = null;
@@ -151,8 +153,11 @@ export function createView() {
   // THE PROOF (THE PROOF PASS — kit/proof-writer.js, JAYWALK's too): the new taps go up as chunks — one a second (a match: at once),
   // each stamped by the SERVER when it arrives; ONE burst at a time, a refused chunk sent again, never dropped on the mirror alone;
   // then `e` behind the last chunk's acknowledgement
+  // (HIGH RISE GO FIX: a run that is OVER keeps ITS OWN taps for the writer — PLAY AGAIN on the NO SIGNAL card hands the stage a new list
+  //  while the proven run's last chunk + `e` still wait for the line: they go up all the same, the run counts)
+  const logTaps = () => endTaps || (S ? S.taps() : NO_TAPS_LOG);
   const W = createProofWriter({
-    count: () => (S ? S.taps().length : 0), pack: (a, b) => packFrom(S.taps(), a, b), entriesOf: c => { const t = tapsFromChunks(c); return t ? t.length : -1; },
+    count: () => logTaps().length, pack: (a, b) => packFrom(logTaps(), a, b), entriesOf: c => { const t = tapsFromChunks(c); return t ? t.length : -1; },
     chunkMax: CLOCK.chunkMax, chunks: CLOCK.chunks, flushMs: () => (isMatch ? FLUSH_MATCH_MS : CLOCK.flushMs), left: matchLeft, gone: roomLeftOf(() => code),
     onLate: why => { lateProof(why); if (why === 'dropped') countQuietLate(); },
     onDead: why => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.reportError(new Error(`HIGH RISE: the proof log could not be completed (${why}) — the run can not count`), 'rules')).catch(() => {}),
@@ -180,15 +185,17 @@ export function createView() {
       const proof = (goAt, chunks) => {
         if (stale()) return;
         const old = chunks ? tapsFromChunks(chunks) : null;
-        go = goAt; proven = true; whyNot = ''; W.reset({ sent: old ? old.length : 0, next: chunks ? Object.keys(chunks).length : 0, verify: !!chunks }); wroteE = false;
+        go = goAt; proven = true; ranProven = true; endTaps = null; whyNot = ''; W.reset({ sent: old ? old.length : 0, next: chunks ? Object.keys(chunks).length : 0, verify: !!chunks }); wroteE = false;
         fin({ seed: seedOf(code, matchId, go), t0: perfOf(go), taps: old || [] });
       };
       /** no proof here (no signal, the rules not published, this match's one GO already spent): the run still PLAYS — on its own seed, never
-       *  counted, and SAYS SO for as long as it is on (the stage's quiet line — `note`). This match's one GO is SPENT with it: a GO still in
-       *  the air lands when the line is back — the next run on this card never waits 9 s again, and never starts on a minutes-old GO */
-      const unproven = why => { if (stale()) return; if (why === 'refused') refused(); go = 0; proven = false; spent = true; whyNot = why; W.reset(); fin({ seed: newSeed(), t0: performance.now(), taps: [], note: notCounted(why) }); };
-      if (spent || matchLeft()) { unproven('again'); return; }
+       *  counted, and SAYS SO for as long as it is on (the stage's quiet line — `note`). THIS match's one GO is SPENT with it (a GO still in
+       *  the air lands when the line is back: never started on) — PLAY AGAIN asks for a FRESH one: a match of its own (freshGo below) */
+      const unproven = why => { if (stale()) return; if (why === 'refused') refused(); go = 0; proven = false; spent = true; whyNot = why; if (!(ranProven && W.owes())) W.reset(); fin({ seed: newSeed(), t0: performance.now(), taps: [], note: notCounted(why) }); };
+      if (spent || matchLeft()) { again(unproven); return; }
       clearTimeout(goTimer);
+      const quick = performance.now() - freshAt < QUICK_GO_MS, total = quick ? FRESH_GO_MS : GO_WAIT_MS;
+      freshAt = -1e9;
       // a refresh / a rejoin mid-run: the run so far is in the node — READ FROM THE SERVER (never this phone's mirror: while a GO of its
       // own is unacknowledged the mirror holds the phone's ESTIMATE of the server's time — the seed is never picked from an estimate)
       const runs = runsNow(), node = runs ? runs[uid] : null;
@@ -200,24 +207,58 @@ export function createView() {
       // HIGH RISE PAD + GO — THE SOLO GO (go.js): THE STAMP + the GO, tried again GO_TRY_MS apart when refused (the match's pattern), the
       // server's copy of the node read again while an answer is owed — all inside GO_WAIT_MS; a late answer still PROVES the run
       // (THE PROOF PASS — THE STAMP: the tree's first write, right ahead of the GO; THE GO GUARD: no GO once the run stopped waiting)
+      // (HIGH RISE GO FIX — THE SOLO GO STAMP: a TRANSACTION, NEVER APPLIED LOCALLY — a match's own GO: no look at the node can ever see this
+      //  phone's estimate of the server's time; the run starts from the server's committed value only — go.js)
       soloGo({
         write: () => {
           expectRefusal(path, 'highrise GO: already written (a rejoin) or the rules are not published yet', GO_WAIT_MS + 6000);
-          return stampT0(treePath(), 'highrise').then(() => (stale() ? Promise.reject(new Error('the run stopped waiting')) : dbSet(dbRef(path), serverTimestamp())));
+          return stampT0(treePath(), 'highrise').then(() => (stale() ? Promise.reject(new Error('the run stopped waiting')) : runTransaction(dbRef(path), cur => (cur == null ? serverTimestamp() : undefined), { applyLocally: false })));
         },
         read: () => dbGet(dbRef(nodePath())).then(snap => snap.val()),
-        now: () => performance.now(), timer: (fn, ms) => { goTimer = setTimeout(fn, ms); }, stale: () => gone || m !== matchId,
+        now: () => performance.now(), timer: (fn, ms) => { goTimer = setTimeout(fn, ms); }, stale: () => gone || m !== matchId, total,
       }).then(r => {
+        // (HIGH RISE GO FIX — an answer that took so long that the first slab's fuse is half burnt: never started on — the line IS back, so a
+        //  fresh GO of a match of its own is asked for at once; only that failing too goes on NOT COUNTED)
+        if (r.go > 0 && !r.c && serverNow() - r.go > START_LATE_MS) { spent = true; if (quick) unproven('late'); else again(() => unproven('late')); return; }
         if (r.go > 0) { const fresh = !r.c; proof(r.go, r.c); if (fresh) writeRs(); }
         else if (r.why !== 'left') unproven(r.why);
       });
     });
+  }
+  /**
+   * HIGH RISE GO FIX — PLAY AGAIN's FRESH GO. This match's one GO is spent (its stamp is minutes old: the rules take no GO into it, and a GO
+   * that landed late is never started on) → a match of its own, FREEFALL's way: THE LINE FIRST (a read only the server can answer, ≤ 3 s —
+   * no listener and no write of this phone's own is ever on that path: a queued write would answer it; nothing is written on a dead line), then this match is marked ended (`game.x` → director.js → `final`; a PROVEN run still owed to the
+   * room ends on its own `e`) and THE INSTANT AGAIN opens the next one — whose own GO starts the run. `no()` = no line / not the host / not
+   * a room of one: the run goes on NOT COUNTED, as before.
+   */
+  function again(no) {
+    const g = st && st.game, m = matchId, t0 = performance.now(), PN = st && st.players;
+    const alone = !!g && g.mode === 'solo' && Object.keys(g.participants || {}).length === 1 && Object.keys(PN || {}).length === 1;
+    if (gone || !g || g.matchId !== m || !alone || !isHost() || !mine(g)) { no('again'); return; }
+    const on = () => !gone && m === matchId, now = () => performance.now();
+    const until = (ok, ms) => new Promise(res => { const a = now(), iv = setInterval(() => { const v = ok(); if (v || !on() || now() - a > ms) { clearInterval(iv); res(!!v && on()); } }, 60); });
+    const atFinal = () => { const x = st && st.game; return !!x && x.matchId === m && x.phase === 'final'; };
+    lineBack({ ask: () => dbGet(dbRef(`rooms/${code}/hr/0`)), now, timer: (fn, ms) => setTimeout(fn, ms), stale: () => !on() }).then(ok => {
+      if (!ok || !on()) return 'no answer';
+      if (!atFinal() && !ranProven) {
+        marked = true;
+        expectRefusal(`rooms/${code}/game`, 'highrise: ending an unproven run\'s match — this phone is no longer the host', FRESH_GO_MS + 4000, 'not-host');
+        dbSet(dbRef(`rooms/${code}/game/x/${uid}`), 1).catch(() => {});
+      }
+      return until(atFinal, Math.max(1500, QUICK_GO_MS - (now() - t0)));
+    }).then(ok => {
+      if (ok !== true) return ok || false;
+      freshAt = now();
+      return lazyImport(import('../kit/again.js'), '../kit/again.js').then(A => A.instantAgain());
+    }).then(r => { if (on() && r !== true) no(r || 'again'); }, () => { if (on()) no('again'); });
   }
   /** THE PROOF: the new taps go up (`force` = now) — the writer above */
   function flush(force) { if (proven && S) W.flush(force); }
   /** the run is over: the last chunk, then `e` — the host's step ends the match on it (a signal: never read as a score) */
   function over(r) {
     flush(true);
+    if (proven && S && !isMatch) endTaps = S.taps();
     if (!proven || wroteE) return;
     wroteE = true; spent = true;
     W.end({ f: r.floor, t: r.tick, w: String(r.cause || '').slice(0, 12) });
@@ -455,7 +496,7 @@ export function createView() {
       if (final) final.refresh();
       return;
     }
-    if (g.phase === 'final' && g.matchId === matchId && !final && (!started || S.state().shown)) showFinal(g);   // (a run's own end is SEEN first — the stage's end hold)
+    if (g.phase === 'final' && g.matchId === matchId && !final && !marked && (!started || S.state().shown)) showFinal(g);   // (a run's own end is SEEN first — the stage's end hold)
     // a refresh mid-run: the run so far is in the node — taken back at once (the fuse has most likely ended it: its end is written now)
     if (!isMatch && g.phase === 'play' && mine(g) && !started && !S.state().starting) { const runs = runsNow(), n = runs ? runs[uid] : null; if (n && n.go > 0 && !n.e) S.start(); }
     if (final) final.refresh();

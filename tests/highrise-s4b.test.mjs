@@ -75,7 +75,7 @@ test('THE PRE-WARM: everything a run can need is fetched, built + uploaded BEHIN
   // warm = the warm frame drawn + the five plates + the reflection map in + no model waiting for its upload frame
   assert.ok(n.includes('if (!warmed || toUpload.length || upSlot) return false;') && n.includes('for (let k = 0; k < 5; k++) { const r = plates.get(k); if (!r || !r.done) return false; }') && n.includes('flyReady: () => !!fly && fly.ready(),'));
   assert.ok(s.includes('const warmOk = () => view.warm() && view.flyReady();'));
-  assert.ok(s.includes('Promise.all([ready ? null : snd.whenReady(START_WAIT_MS), o.go ? o.go() : null, warm ? null : whenWarm(START_WAIT_MS)])'), 'START waits for it — never longer than the sounds\' own 0.6 s');
+  assert.ok(s.includes('Promise.all([ready ? null : snd.whenReady(START_WAIT_MS), G, warm ? null : whenWarm(START_WAIT_MS)])'), 'START waits for it — never longer than the sounds\' own 0.6 s');
   assert.ok(s.includes('if (FlyMod) needAll();'), 'the flyers\' sounds are decoded at the START touch (the audio\'s unlock)');
   // the trace's check: first-time work while a run is live
   assert.ok(s.includes("if (liveRun && (k === 'plate' || k === 'compile' || k === 'audio')) TR.setup(k === 'plate' ? SETUP.upload : k === 'compile' ? SETUP.compile : SETUP.decode, liveRun.floor);"));

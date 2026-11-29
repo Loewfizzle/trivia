@@ -145,7 +145,7 @@ test('THE RUN ON THE PAGE: FAIR TAPS, tick 0 = the START touch, a beat\'s tap ne
   assert.match(s, /const live = ts => \{ t0 = ts; start\.hidden = true; soundsBtn\.hidden = true; note\.hidden = true;/, 'while a run is LIVE the SOUNDS button is off the screen: a thumb anywhere is a drop');
   // (S4A — THE SOUND SYNC: START waits a moment for every sound's decode — then tick 0; with the sounds ready (every later run) tick 0 IS the touch)
   assert.match(s, /const START_WAIT_MS = 600;/); assert.match(s, /const ready = !snd \|\| !snd\.ready \|\| snd\.ready\(\), warm = warmOk\(\);\s*if \(ready && warm && !o\.go\) \{ live\(ts\); return; \}/, 'the sounds decoded + the pre-warm done (S4B) = tick 0 at the START touch itself');
-  assert.match(s, /Promise\.all\(\[ready \? null : snd\.whenReady\(START_WAIT_MS\), o\.go \? o\.go\(\) : null, warm \? null : whenWarm\(START_WAIT_MS\)\]\)/, '… else START waits ≤ 0.6 s for the decodes + the pre-warm (and, in the cartridge, for GO)');
+  assert.match(s, /Promise\.all\(\[ready \? null : snd\.whenReady\(START_WAIT_MS\), G, warm \? null : whenWarm\(START_WAIT_MS\)\]\)/, '… else START waits ≤ 0.6 s for the decodes + the pre-warm (and, in the cartridge, for GO)');
   assert.match(s, /T\.feed\(ev\); view\.events\(ev\);/, 'the tower is tower.js\'s (the engine\'s own land events) — then the view\'s moments');
   assert.ok(s.includes("catch { stage.append(noGL()); return null; }") && s.includes("const noGL = () => h('p.hi-nogl',"), 'no WebGL: the page still loads and says so');
   // NO LAYOUT READ IN THE FRAME — nor in what the frame calls (the review: say() + moments() forced a layout on every perfect): the

@@ -93,7 +93,7 @@ test('THE ICON = "A · THE TOWER": a cyan isometric stack + the pink slab droppi
 test('THE WELCOME = "A · THE SIGN": no box, no panel — the sign BIG in the sky (HIGH pink-edged, RISE blue-edged, white faces), its one line, the tower low with a first slab sliding in + YOUR BEST\'s tape + tag, TAP TO START in the foot\'s fade', () => {
   const s = read(`${HI}stage.js`), n = read(`${HI}night.js`), css = read('css/highrise-play.css');
   assert.match(s, /h\('div\.hi-start-top', h\('div\.hi-sign', \{ 'aria-label': 'High Rise' \}, h\('span', 'HIGH'\), h\('span', 'RISE'\)\), h\('div\.hi-start-sub', 'STACK IT AS HIGH AS YOU DARE'\), PAGE \? lookRow : null\),/);
-  assert.match(s, /h\('div\.hi-start-foot', h\('div\.hi-start-go', 'TAP TO START'\), h\('div\.hi-start-l', 'ONE TAP DROPS EACH SLAB'\)\)\);/);
+  assert.match(s, /h\('div\.hi-start-foot', h\('div\.hi-start-go', 'TAP TO START'\), h\('div\.hi-start-l', 'ONE TAP DROPS EACH SLAB'\), connL\)\);/);
   assert.doesNotMatch(s, /hi-start-best|THIS PHONE/, 'YOUR BEST is the tape + its tag — never a line of text on the start screen');
   // the scene: the pose, the slab, the tape — set at a run's (re)start, put away the moment it goes live
   assert.match(s, /view\.pose\('welcome'\); view\.welcome\(true, best > 0\); view\.ghostBest\(false\);/);

@@ -272,14 +272,14 @@ test('THE VIEW WRITES THE PROOF — AND ONLY ITS OWN NODE: GO once (the server\'
   const v = code('js/games/highrise/view.js');
   assert.ok(v.includes('const treePath = () => `rooms/${code}/hr/${matchId}`, nodePath = () => `${treePath()}/${uid}`;'), 'its own uid, its own match');
   // (HIGH RISE PAD + GO — THE SOLO GO: the write + the read are go.js#soloGo's `write` / `read` — the same two calls, tried again; the node is read from THE SERVER)
-  assert.match(v, /soloGo\(\{\s*write: \(\) => \{[^}]*return stampT0\(treePath\(\), 'highrise'\)\.then\(\(\) => \(stale\(\) \? Promise\.reject\(new Error\('the run stopped waiting'\)\) : dbSet\(dbRef\(path\), serverTimestamp\(\)\)\)\);\s*\},\s*read: \(\) => dbGet\(dbRef\(nodePath\(\)\)\)\.then\(snap => snap\.val\(\)\),/, 'GO: the server\'s time, read back — never the phone\'s estimate');
-  assert.match(v, /\}\)\.then\(r => \{\s*if \(r\.go > 0\) \{ const fresh = !r\.c; proof\(r\.go, r\.c\); if \(fresh\) writeRs\(\); \}\s*else if \(r\.why !== 'left'\) unproven\(r\.why\);/, '… the answer → the proof (a late one too) · no answer / refused → UNPROVEN');
+  assert.match(v, /soloGo\(\{\s*write: \(\) => \{[^}]*return stampT0\(treePath\(\), 'highrise'\)\.then\(\(\) => \(stale\(\) \? Promise\.reject\(new Error\('the run stopped waiting'\)\) : runTransaction\(dbRef\(path\), cur => \(cur == null \? serverTimestamp\(\) : undefined\), \{ applyLocally: false \}\)\)\);\s*\},\s*read: \(\) => dbGet\(dbRef\(nodePath\(\)\)\)\.then\(snap => snap\.val\(\)\),/, 'GO: the server\'s time, read back — never the phone\'s estimate');
+  assert.match(v, /stale: \(\) => gone \|\| m !== matchId, total,\s*\}\)\.then\(r => \{\s*if \(r\.go > 0 && !r\.c && serverNow\(\) - r\.go > START_LATE_MS\) \{ spent = true; if \(quick\) unproven\('late'\); else again\(\(\) => unproven\('late'\)\); return; \}\s*if \(r\.go > 0\) \{ const fresh = !r\.c; proof\(r\.go, r\.c\); if \(fresh\) writeRs\(\); \}\s*else if \(r\.why !== 'left'\) unproven\(r\.why\);/, '… the answer → the proof (a late one too) · no answer / refused → UNPROVEN');
   assert.match(v, /fin\(\{ seed: seedOf\(code, matchId, go\), t0: perfOf\(go\), taps: old \|\| \[\] \}\);/, 'the seed = hash(code + matchId + GO); tick 0 = GO');
   // THE PROOF PASS: the chunks + the end go up through THE PROOF WRITER (kit/proof-writer.js + proof-io.js — JAYWALK's too)
   const io = code('js/games/kit/proof-io.js');
   assert.ok(io.includes('chunk: (i, s) => dbSet(dbRef(`${path()}/c/${i}`), { s, at: serverTimestamp() }),') && io.includes('end: e => dbUpdate(dbRef(path()), { e }),'), 'a chunk = its taps + the SERVER\'s time; the end = `e` on the node');
   assert.ok(v.includes("W.end({ f: r.floor, t: r.tick, w: String(r.cause || '').slice(0, 12) });") && v.includes('io: proofIo(nodePath),'), 'the end: a signal only, behind the last chunk');
-  assert.equal((v.match(/dbSet\(|dbUpdate\(/g) || []).length, 2, 'two writes of the view\'s own: GO, the rule set (S4B: `rs`, once, right behind GO) — the chunks + the end are the writer\'s');
+  assert.equal((v.match(/dbSet\(|dbUpdate\(|runTransaction\(/g) || []).length, 3, 'three writes of the view\'s own: GO (a transaction — HIGH RISE GO FIX), the rule set (S4B: `rs`, once, right behind GO), an unproven run\'s end mark (game.x — PLAY AGAIN\'s fresh GO) — the chunks + the end are the writer\'s');
   assert.match(v, /dbSet\(dbRef\(path\), RULES_DEFAULT\)\.catch\(/, 'the rule set: best effort — a refused write is read as classic by the judge');
   // (THE PROOF PASS — the review's MUST 2 a: the taps are NEVER dropped on the mirror alone — a mirror that says the match moved on only
   //  makes a refusal expected; they go after LATE_TRIES refusals in that state)
@@ -287,7 +287,7 @@ test('THE VIEW WRITES THE PROOF — AND ONLY ITS OWN NODE: GO once (the server\'
   assert.ok(code('js/games/kit/proof-writer.js').includes('if (left() && ++lateTries > LATE_TRIES) { giveUpLate(); return; }'), 'dropped only once the rules keep refusing while the mirror says the match is over');
   assert.match(v, /if \(!isMatch && performance\.now\(\) - \(globalThis\.__nsAgainAt \|\| -1e9\) < 3000\) park\(S\); else S\.destroy\(\);/, 'parked only over a SOLO run\'s PLAY AGAIN — else (a match too) freed at once');
   assert.match(v, /if \(!proven\) \{ showLeave\(\); return \{ own: true, note: notCounted\(whyNot\) \}; \}/, 'an UNPROVEN run ends on the stage\'s own card — with its reason (HIGH RISE PAD + GO)');
-  assert.match(v, /export const NOT_COUNTED = Object\.freeze\(\{ net: 'NOT COUNTED — NO CONNECTION', line: 'NOT COUNTED — NO LINE TO THE BOARD' \}\);\s*export const notCounted = why => \(why === 'no answer' \? NOT_COUNTED\.net : NOT_COUNTED\.line\);/);
+  assert.match(v, /export const NOT_COUNTED = Object\.freeze\(\{ net: 'NOT COUNTED — NO CONNECTION', line: 'NOT COUNTED — NO LINE TO THE BOARD' \}\);\s*export const notCounted = why => \(why === 'no answer' \|\| why === 'late' \? NOT_COUNTED\.net : NOT_COUNTED\.line\);/);
   // the stage itself writes nothing (it is the test page's module too)
   assert.doesNotMatch(code('js/games/highrise/stage.js'), /firebase|dbRef|serverTimestamp|\/api\//);
 });
@@ -313,7 +313,7 @@ test('THE FRESH-EYES REVIEW — the view + the stage: a LATE GO answer never tou
   assert.match(v, /const stale = \(\) => done \|\| gone \|\| m !== matchId;/);
   assert.match(v, /const proof = \(goAt, chunks\) => \{\s*if \(stale\(\)\) return;/, 'a late GO: nothing of the view is written');
   // (HIGH RISE PAD + GO: the match's one GO is spent THE MOMENT a run goes on unproven — a GO still in the air lands when the line is back)
-  assert.match(v, /const unproven = why => \{ if \(stale\(\)\) return; if \(why === 'refused'\) refused\(\); go = 0; proven = false; spent = true; whyNot = why; W\.reset\(\); fin\(\{ seed: newSeed\(\), t0: performance\.now\(\), taps: \[\], note: notCounted\(why\) \}\); \};/, '… and this match\'s one GO is spent; the run SAYS it is not counted (the stage\'s quiet line)');
+  assert.match(v, /const unproven = why => \{ if \(stale\(\)\) return; if \(why === 'refused'\) refused\(\); go = 0; proven = false; spent = true; whyNot = why; if \(!\(ranProven && W\.owes\(\)\)\) W\.reset\(\); fin\(\{ seed: newSeed\(\), t0: performance\.now\(\), taps: \[\], note: notCounted\(why\) \}\); \};/, '… and this match\'s one GO is spent; the run SAYS it is not counted (the stage\'s quiet line)');
   assert.match(v, /if \(node && node\.go > 0\) \{\s*goTimer = setTimeout\(\(\) => unproven\('no answer'\), GO_WAIT_MS\);\s*dbGet\(dbRef\(nodePath\(\)\)\)\.then\(snap => \{ const n = snap\.val\(\); if \(n && n\.go > 0 && !n\.e\) proof\(n\.go, n\.c\); else unproven\('again'\); \}\)/, 'a rejoin reads the node FROM THE SERVER — never the mirror\'s estimate');
   assert.doesNotMatch(v, /proof\(node\.go/, 'the seed is never picked from the mirror');
   assert.match(st, /starting = true; stage\.classList\.add\('is-starting'\);\s*awakeAt = performance\.now\(\); awake\(true\);/, 'the hold: in the START touch');

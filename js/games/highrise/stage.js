@@ -89,6 +89,8 @@ export const LEAN_PARTS = Object.freeze(['num', 'call', 'band', 'clock', 'tag', 
 
 /** START waits at most this long for every sound's decode (S4A — THE SOUND SYNC: no sound of a run takes the late path) */
 const START_WAIT_MS = 600;
+/** HIGH RISE GO FIX — CONNECTING… shows only after GO has been waited for this long (a quick one never flashes it) */
+const CONN_AFTER_MS = 500;
 
 /**
  * createStage(app, o) → the stage's hook (null = no WebGL here: the stage says so itself)
@@ -151,9 +153,10 @@ export function createStage(app, o = {}) {
   // the sign BIG in the sky (HIGH a pink neon edge, RISE a blue one, white faces), one line under it; the real tower standing in the
   // lower middle with THE FIRST SLAB ALREADY SLIDING IN (night.js#welcome — the game a second before you start) and YOUR BEST as the
   // real gold tape + its right-edge tag (none on a first visit); TAP TO START big in a soft dark fade at the foot. Tap anywhere starts.
+  const connL = h('div.hi-start-l.hi-start-conn', { role: 'status', hidden: true }, 'CONNECTING…');   // (HIGH RISE GO FIX — the cartridge's wait for GO: o.connecting)
   const start = h('div.hi-start',
     h('div.hi-start-top', h('div.hi-sign', { 'aria-label': 'High Rise' }, h('span', 'HIGH'), h('span', 'RISE')), h('div.hi-start-sub', 'STACK IT AS HIGH AS YOU DARE'), PAGE ? lookRow : null),
-    h('div.hi-start-foot', h('div.hi-start-go', 'TAP TO START'), h('div.hi-start-l', 'ONE TAP DROPS EACH SLAB')));
+    h('div.hi-start-foot', h('div.hi-start-go', 'TAP TO START'), h('div.hi-start-l', 'ONE TAP DROPS EACH SLAB'), connL));
   // THE END = JAYWALK'S STANDARD (S4B — endscreen.js: the header HIGH RISE · SOLO · the cause in hot-pink neon · the floor, huge · FLOORS ·
   // YOUR BEST · n in gold · n PERFECTS · BEST STREAK n) on JAYWALK's dark veil (css .hi-shade — the scene dimmed behind it)
   const EC = endCard({ header: MODE === 'solo' ? 'solo' : 'match' }), check = h('div.hi-check', { hidden: true });
@@ -488,7 +491,7 @@ export function createStage(app, o = {}) {
   function restart(s = FIXED || newSeed()) {
     stillN++; stage.classList.remove('has-still'); if (view.snap) view.snap(null);   // (THE CLOSE's REVIEW: a still asked for and not yet taken is let go — the next run's welcome never grabs it)
     wD = wDT = WATCH_DELAY_MS / TICK_MS; wPin = false; lateRing.fill(0); lateN = 0; wPast = 0; wAway = false;   // (REVIEW FIX A: a new run / match = the playback's own numbers afresh)
-    setNote('');
+    setNote(''); connOff();
     seed = s; momDue = -1; landF = -1e9; run = createRun({ seed, mode: MODE }); liveRun = null; watchW = null; mine = null; mineT = null; pendEnd = null; wN = 0; watchMode(false); if (MH) MH.reset(); for (let i = 0; i < RIVAL_TAPES; i++) view.setRival(i, 0, 0, 0, 0); skipP = 0; skipS = 0; streakTop = 0; taps = []; holdsAt.length = 0; held = false; t0 = null; shown = false; card = false; overAt = 0; endedAt = 0; ev.length = 0; liveN = 0; sounded = 0; hush = false; starting = false; startN++; stage.classList.remove('is-starting');
     T = createTower(run, hooks, KEEP);
     best = Math.max(best, readBest()); tapeFloor = 0; newBest = false; bandNow = 0; notch = 0;   // (max: a phone whose storage is blocked still keeps its best for the visit)
@@ -508,7 +511,11 @@ export function createStage(app, o = {}) {
   // sound of a run ever takes the late path (THE SOUND SYNC; a first-ever tap is also the audio's unlock). THE CARTRIDGE: tick 0 = GO —
   // `o.go()` writes the proof node's first value (the SERVER's time), reads it back and hands in the seed picked from it + that moment
   // on this page's clock (+ the taps so far: a rejoin).
-  let starting = false, startN = 0;
+  let starting = false, startN = 0, connT = 0, connSeen = -1e9;
+  // HIGH RISE GO FIX — "CONNECTING…" under the dimmed TAP TO START, only while GO is waited for and only after CONN_AFTER_MS (a quick GO never
+  // flashes it; PLAY AGAIN's fresh match, opened behind the wait, goes on showing it): gone the moment GO lands or the run goes NOT COUNTED
+  function connOff() { clearTimeout(connT); connT = 0; if (!connL.hidden) { connSeen = performance.now(); connL.hidden = true; stage.classList.remove('is-connecting'); } }
+  function connOn(m) { connT = setTimeout(() => { if (gone || m !== startN || !starting) return; connL.hidden = false; stage.classList.add('is-connecting'); }, performance.now() - connSeen < 1500 ? 0 : CONN_AFTER_MS); }
   function begin(ts) {
     if (starting) return;
     const ready = !snd || !snd.ready || snd.ready(), warm = warmOk();
@@ -517,7 +524,9 @@ export function createStage(app, o = {}) {
     awakeAt = performance.now(); awake(true);   // (THE REVIEW: the hold is taken IN the START touch — GO's answer lands outside any tap, where iOS may refuse to wake a napping context)
     const m = startN;
     const on = G => { if (gone || m !== startN) return; starting = false; stage.classList.remove('is-starting'); if (G) adopt(G); else live(ready && warm ? ts : performance.now()); };
-    Promise.all([ready ? null : snd.whenReady(START_WAIT_MS), o.go ? o.go() : null, warm ? null : whenWarm(START_WAIT_MS)]).then(r => on(r[1]), () => on(null));
+    const G = o.go ? o.go() : null;
+    if (G && o.connecting) { connOn(m); const off = () => { if (m === startN) connOff(); }; Promise.resolve(G).then(off, off); }
+    Promise.all([ready ? null : snd.whenReady(START_WAIT_MS), G, warm ? null : whenWarm(START_WAIT_MS)]).then(r => on(r[1]), () => on(null));
   }
   /** a run handed in whole (the cartridge): its seed, tick 0 on this page's clock, the taps so far (a rejoin — played at once, unheard) */
   function adopt(G) {
@@ -957,7 +966,7 @@ export function createStage(app, o = {}) {
   // (the pass's own checks — tests/integration/highrise-play.mjs)
   const hook = {
     ends: [], view, sfx: null, el: stage,
-    state: () => ({ mode: MODE, seed, look: lookT, choice, sky: stage.dataset.sky, started: t0 != null, starting, shown, card, lates: snd && snd.lates ? snd.lates() : 0, over: isOver(run), st: run.st, t: run.t, floor: run.floor, streak: run.streak, perfects: run.perfects, shownPerfects: run.perfects - skipP, shownStreak: run.streak - skipS, lean: LEAN, leans: [...LEANS], warm: warmOk(), s0: run.s0, S: run.S, taps: taps.length, best, tapeOn: tapeFloor > 0, newBest, band: bandNow, words: endSaid, check: check.hidden ? '' : check.textContent, call: call.textContent, tag: tag.hidden ? '' : tag.textContent, ftag: ftag.hidden ? '' : ftag.textContent, friendTape, top: { x0: run.x0, x1: run.x1, z0: run.z0, z1: run.z1, floor: run.floor }, viewTop: view.top(), tier: tiers.get(), tierPath: tierPath.slice(), rebuilds, sheet: sheetOpen, info: view.info() }),
+    state: () => ({ mode: MODE, seed, look: lookT, choice, sky: stage.dataset.sky, started: t0 != null, starting, connecting: !connL.hidden, shown, card, lates: snd && snd.lates ? snd.lates() : 0, over: isOver(run), st: run.st, t: run.t, floor: run.floor, streak: run.streak, perfects: run.perfects, shownPerfects: run.perfects - skipP, shownStreak: run.streak - skipS, lean: LEAN, leans: [...LEANS], warm: warmOk(), s0: run.s0, S: run.S, taps: taps.length, best, tapeOn: tapeFloor > 0, newBest, band: bandNow, words: endSaid, check: check.hidden ? '' : check.textContent, call: call.textContent, tag: tag.hidden ? '' : tag.textContent, ftag: ftag.hidden ? '' : ftag.textContent, friendTape, top: { x0: run.x0, x1: run.x1, z0: run.z0, z1: run.z1, floor: run.floor }, viewTop: view.top(), tier: tiers.get(), tierPath: tierPath.slice(), rebuilds, sheet: sheetOpen, info: view.info() }),
     /** ms until the sliding slab is next dead on the tower — on its way out, or on its way back (null = no slab / its last pass is gone) */
     /** … the same as a WHOLE number of ms (−9999 = none) — nothing is made: the allocation measure's bot asks it every frame */
     soon() { if (t0 == null || run.st !== 'slide') return -9999; const a = t0 + (run.s0 + run.S / 2) * TICK_MS - performance.now(), b = a + run.S * TICK_MS; return a > -8 ? Math.round(a) : b > -8 ? Math.round(b) : -9999; },
@@ -1075,7 +1084,7 @@ export function createStage(app, o = {}) {
     /** the cartridge unmounts: every listener, timer + the scene go */
     destroy() {
       if (gone) return;
-      gone = true; cancelAnimationFrame(raf); ac.abort(); clearInterval(sunIv); clearTimeout(lostTimer); clearTimeout(padHide); ro.disconnect(); awake(false);
+      gone = true; cancelAnimationFrame(raf); ac.abort(); clearInterval(sunIv); clearTimeout(lostTimer); clearTimeout(padHide); clearTimeout(connT); ro.disconnect(); awake(false);
       if (offPad) { try { offPad(); } catch { /* fine */ } offPad = null; }
       offGL(); try { view.destroy(); } catch { /* gone already */ }
       try { if (snd) snd.stopAll(); } catch { /* silent */ }

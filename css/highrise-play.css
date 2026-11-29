@@ -215,6 +215,9 @@
 .hi-stage[data-sky='bright'] .hi-call.is-pink { color: #9c0a6e; text-shadow: var(--hi-halo); }
 /* START pressed, the run on its way (the sounds' decode / GO's answer — a moment): TAP TO START rests */
 .hi-stage.is-starting .hi-start-go { animation: none; opacity: 0.4; }
+/* HIGH RISE GO FIX — the wait for GO says why: CONNECTING… in the tip's own place under the dimmed TAP TO START (small, quiet, no pill; nothing moves) */
+.hi-start-conn[hidden], .hi-stage.is-connecting .hi-start-l:not(.hi-start-conn) { display: none; }
+.hi-start-conn { color: #fff; }
 /* the end card's own line (an UNPROVEN run · no signal): the reason, in the card's gold */
 .hi-check.is-note { font: 700 12px/1.3 var(--font-ui); letter-spacing: 0.16em; color: #ffd978; }
 /* THE CARTRIDGE: the stage fills the console's game frame (a wide screen: the phone's own column, centred — DESKTOP COMES FREE) */
