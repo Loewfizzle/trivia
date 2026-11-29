@@ -498,6 +498,21 @@ await H.run(async () => {
   ok(d && d.state === 'done' && d.ok && d.n === '', `the dock: ALL DONE + the drawn check (${JSON.stringify(d)})`);
   await Hst.ctx.close();
 
+  // ================================================================ 7b. THIS WEEK (Nov 29) — the REAL server's week: ALICE's race row + her weekly bests, the FRIENDS box
+  { await A.page.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: null }))); await sleep(500);
+    await A.page.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'screen', tab: 'scores' } })));
+    await waitFor(A.page, `document.querySelectorAll('.dy-scope-b').length === 3`, 'SCORES again', 10000);
+    const dp = (await val(`pstats/${A.pid}/dp`)) || {}, wk = Object.keys(dp.w || {}).sort().pop();
+    await A.page.evaluate(() => [...document.querySelectorAll('.dy-scope-b')].find(b => b.textContent === 'THIS WEEK').click());
+    await waitFor(A.page, `!!document.querySelector('.dy-wk-race .dy-crow.is-me .vl-strip')`, 'THIS WEEK: the race', 15000);
+    const wkv = await A.page.evaluate(() => ({ me: document.querySelector('.dy-wk-race .dy-crow.is-me').innerText.replace(/\s+/g, ' '), rows: [...document.querySelectorAll('.dy-wk-d')].map(e => [e.dataset.id, e.querySelector('.dy-wk-you').innerText]), net: 0 }));
+    ok(new RegExp(`${dp.w[wk].t} PTS`).test(wkv.me), `THIS WEEK on the server: ALICE's race row = her stats' own total (${dp.w[wk].t}) — "${wkv.me}"`);
+    ok(dp.w[wk].at > 0 && (await val(`week/${wk}/r/${A.pid}/t`)) === dp.w[wk].t && wkv.rows.filter(r => PLAYS.includes(r[0]) && r[0] !== 'test').every(r => /^YOU \d/.test(r[1])), `her weekly bests: ${JSON.stringify(wkv.rows)}`);
+    await A.page.evaluate(() => document.querySelector('.dy-wk-d[data-id="password"] .dy-wk-b').click());
+    await waitFor(A.page, `!!document.querySelector('.dy-wk-d[data-id="password"].is-open .dy-crow .vl-strip')`, 'THE PASSWORD’s week opens', 10000);
+    ok(true, 'a daily’s week opens on the real app: its slim cards');
+    await A.page.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: null }))); await sleep(400); }
+
   // ================================================================ 8. a same-day profile: its own result says so (quiet), never ranked
   const C = await openApp('dyc', 'CASEY');
   const s2 = await api(C.page, { action: 'start', game: 'test' });

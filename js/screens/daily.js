@@ -248,7 +248,7 @@ function openScreen(tab0) {
     const serial = h('span.dy-serial', { 'aria-hidden': 'true' }, serialOf(t.day));
     // (a DAILY BEST line wraps only BEFORE its value — "DAILY BEST ·" / "231 LANES" — never inside it, never before the dot)
     const bits = S.line && S.line.best ? S.line.text.split(' · ') : null;
-    const ln = S.line ? h(`${S.result != null ? 'small.dy-rank' : 'span.dy-hook'}${S.line.best ? '.dy-best' : ''}${S.line.gold ? '.dy-gold' : ''}`, ...(bits && bits.length === 2 ? [`${bits[0]} · `, h('span.dy-nw', bits[1])] : [S.line.text])) : null;
+    const ln = S.line ? h(`${S.result != null ? 'small.dy-rank' : 'span.dy-hook'}${S.line.best ? '.dy-best' : ''}${S.line.gold ? '.dy-gold' : ''}${S.line.why ? '.dy-why' : ''}`, ...(bits && bits.length === 2 ? [`${bits[0]} · `, h('span.dy-nw', bits[1])] : [S.line.text])) : null;
     let info, act;
     if (S.result != null) {
       // a result where the hook was: DONE (DFIX5: COAST CLEAR's spot icons) · BETWEEN TRIES (the last try)

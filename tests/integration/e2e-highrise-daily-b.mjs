@@ -16,6 +16,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
+import { endsOf, endsOk } from './kit/daily-ends.mjs';
 import { dailyTestMode, DAILY_MODE_FIX } from './kit/daily-mode.mjs';
 import { ref, val, fb } from '../../api/_lib/fb.js';
 import { deleteApp } from 'firebase-admin/app';
@@ -156,6 +157,7 @@ try {
   const r = await val(`dly/highrise/${day}/r/${pid}`);
   ok(end.floors === hrFloors(r) && end.floors === end.phone && /HIGH RISE · ONE SHOT/.test(end.text) && /ADMITTED|admitted/i.test(await p.evaluate(() => document.querySelector('.dy-hr-end .dy-stamp').getAttribute('aria-label'))) && end.share && /BACK TO THE DAILIES/.test(end.text) && !/TRY AGAIN|PLAY AGAIN/.test(end.text),
     `THE END CARD: ADMITTED · HIGH RISE · ONE SHOT · the SERVER's ${end.floors} floors · SHARE · BACK TO THE DAILIES (no TRY AGAIN) — "${end.text.slice(0, 90)}"`);
+  { const E = await endsOf(p, '.dy-run .dy-hr-end'); ok(endsOk(E), `THE END: SHARE, then BACK TO THE DAILIES, the same place + size (${JSON.stringify(E && [E.s, E.k])})`); }
   ok(end.big < end.bigPx * 1.6, `the floors on ONE line (${Math.round(end.big)} px tall at ${end.bigPx} px)`);
   await p.screenshot({ path: join(SHOTS, 'hb-03-end-night.png') });
   await p.evaluate(() => { document.body.dataset.look = 'day'; });

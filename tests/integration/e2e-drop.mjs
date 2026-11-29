@@ -13,6 +13,7 @@ process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 process.env.DAILY_TEST ||= '1';
 process.env.DAILY_TEST_OFF ||= 'drop';
 import { createHarness } from './kit/harness.mjs';
+import { endsOf, endsOk } from './kit/daily-ends.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { ref, val } from '../../api/_lib/fb.js';
 import { profileAction } from '../../api/profile.js';
@@ -142,6 +143,7 @@ await H.run(async () => {
   ok(end.result.outcome && end.result.outcome.points === dailyPoints('drop', r), `the points (${end.result.outcome && end.result.outcome.points})`);
   const endCard = await A.page.evaluate(() => document.querySelector('.dr-card').innerText.replace(/\s+/g, ' '));
   ok(/PRISM DROP/.test(endCard) && /SCORED/.test(endCard), `the end card: ${endCard}`);
+  { const E = await endsOf(A.page, '.dr-card'); ok(endsOk(E), `THE END CARD: SHARE, then BACK TO THE DAILIES, the same place + size (${JSON.stringify(E && [E.s, E.k])})`); }
   await sizes(A.page, 'drop-04-end');
   // CITY D — THE END CARD SHRINKS (the owner: it never went away): ~1.5 s later a slim straight-edged bar at the board's foot — THE DROP · the
   // time · SHARE; a tap on the bar opens the card again, a tap outside it shrinks it at once
@@ -149,6 +151,8 @@ await H.run(async () => {
   const barOf = () => A.page.evaluate(() => { const c = document.querySelector('.dr-card'), r = c.getBoundingClientRect(), o = c.parentElement.getBoundingClientRect(); return { text: c.innerText.replace(/\s+/g, ' ').trim(), h: Math.round(r.height), foot: Math.round(o.bottom - r.bottom), share: !!c.querySelector('.dr-share'), rad: parseFloat(getComputedStyle(c).borderTopLeftRadius), at: [r.left + 30, r.top + r.height / 2], out: [o.left + o.width / 2, o.top + o.height * 0.3] }; });
   const bar = await barOf();
   ok(bar.h <= 60 && bar.foot <= 16 && bar.share && /^PRISM DROP\s+(·\s*)?\d+:\d\d/.test(bar.text) && !/SCORED|LINES?\b/.test(bar.text) && bar.rad <= 4, `THE END CARD SHRINKS: a ${bar.h}-pt bar ${bar.foot} pt off the board's foot, straight-edged (${bar.rad} px) — "${bar.text}"`);
+  { const b2 = await A.page.evaluate(() => { const c = document.querySelector('.dr-card'), r = c.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), w: innerWidth, b: [...c.querySelectorAll('.btn')].map(x => { const q = x.getBoundingClientRect(); return { t: x.innerText.trim(), h: Math.round(q.height), w: Math.round(q.width), in: q.left >= r.left && q.right <= r.right + 1 }; }) }; });
+    ok(b2.b.length === 2 && b2.b[0].t === 'SHARE' && b2.b[1].t === 'BACK' && b2.b.every(x => x.h >= 44 && x.w >= 44 && x.in) && b2.l >= 0 && b2.r <= b2.w, `THE BAR: SHARE + a compact BACK, both 44 pt, inside the bar (${JSON.stringify(b2)})`); }
   await sizes(A.page, 'drop-04b-bar');
   await A.page.mouse.click(...bar.at);
   await waitFor(A.page, '!window.__drop.bar()', 'a tap on the bar opens the card again', 3000);
@@ -156,6 +160,11 @@ await H.run(async () => {
   ok(await waitFor(A.page, 'window.__drop.bar()', 'a tap outside the card shrinks it at once', 1000).then(() => true, () => false), 'THE END CARD: a tap on the bar opens the card again, a tap outside it shrinks it at once');
   ok(!(await A.page.evaluate(() => !!document.querySelector('.pd-board-over .pd-ko, .pd-ko'))), 'no room KO card over THE DROP\'s end (the driver\'s card alone)');
   ok((await val('rooms/undefined')) == null, 'the run wrote nothing under rooms/ (a daily is /api only)');
+
+  // THIS WEEK — the bar's BACK: TODAY, the ADMITTED stamp coming down on its ticket
+  await A.page.evaluate(() => document.querySelector('.dr-card .dr-back').click());
+  await waitFor(A.page, "!document.querySelector('.dy-run') && !!document.querySelector('.dy-ticket[data-id=\"drop\"].is-done .dy-stamp')", 'the bar\'s BACK → TODAY, ADMITTED', 15000);
+  ok(await A.page.evaluate(() => document.querySelector('.dy-ticket[data-id="drop"] .dy-stamp').classList.contains('is-down')), 'BACK TO THE DAILIES → TODAY: THE DROP\'s ADMITTED stamp comes down');
 
   // ================================================================ 5. the refusals (a second player, over /api): a tampered upload, an early finish
   const B = await profileAction('e2e-dr-bob', { action: 'ensure', name: 'BOBBY', avatar: 'bolt', color: 'cyan' }, '', WEEK_AGO);

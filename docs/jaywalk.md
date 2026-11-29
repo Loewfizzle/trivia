@@ -403,8 +403,8 @@ warning stays VISUAL (fair with the sound off). THE MIX (measured — `jaywalk-m
 The server already let a player use the 3 tries any time until 4 am (the best counts). The phone now does too:
 - **NO STOP** — a try ends only by a hit or THE MOTHERSHIP at 5:00 (the button, its TAP AGAIN TO STOP confirm + its CSS are gone). Hiding the app,
   a refresh, leaving or THE ROOM WINS still END the try (scored as it stands — no peeking at the course), exactly as before.
-- **THE END CARD**: TRY AGAIN (main) · "n TRIES LEFT" · **COME BACK LATER** (secondary — back to THE DAILIES, NOTHING marked: no `markTriesDone`);
-  after the 3rd try: the ADMITTED stamp + BACK TO THE DAILIES (unchanged).
+- **THE END CARD**: TRY AGAIN (main) · "n TRIES LEFT" · SHARE · **BACK TO THE DAILIES** (secondary — it said COME BACK LATER until THIS WEEK, Nov 29; NOTHING marked: no `markTriesDone`);
+  after the 3rd try: the ADMITTED stamp, SHARE (daily-share.js#prepDaily) + BACK TO THE DAILIES.
 - **THE TICKET**: JAYWALK's row says `allDay: true` → `ticketState` ignores the old per-phone DONE (`today.js#triesDone` — KEPT, generic, for any
   other `tries` daily that wants it): between tries the ticket shows LAST TRY · DAILY BEST · TRY AGAIN · n TRIES LEFT ALL DAY, from the SERVER's
   tries (`today`'s `tries`) — after an app restart or on another phone the same. ADMITTED only after the 3rd try; at 4 am the day turns (the
@@ -591,7 +591,7 @@ straight back to its run. Matches unchanged (the host's count). THE ROOM WINS un
 ### THE CONTROLLER (`js/games/kit/gamepad.js` — docs/match-kit.md "THE CONTROLLER")
 JAYWALK wires it lazily (the first `gamepadconnected`, or a pad already there at mount): the D-pad + left stick = `hop(d)` (the swipe's own
 path — the proof sees ordinary hops), A = a tap (TAP TO START / a hop / the next player when watching) or the end card's `[data-pad="a"]`
-(PLAY AGAIN · REMATCH · TRY AGAIN · BACK TO THE DAILIES), B = `[data-pad="b"]` (CITY · ROOM · COME BACK LATER). The first press says
+(PLAY AGAIN · REMATCH · TRY AGAIN · BACK TO THE DAILIES), B = `[data-pad="b"]` (CITY · ROOM · BACK TO THE DAILIES). The first press says
 "🎮 CONNECTED" (`.jw-pad`, ~2 s) and does nothing else. 5.4 KB, never in the start bundle.
 ### THE FINAL SCREEN's MEMORY WITH THE SEASONAL PACK (the owner's add-on — /admin: one PAGE KILLED on game:jaywalk/final, an iPhone on a pre-JT1 build)
 `night.js#rest` reaches the pack (`seasonal.js#rest`): the fall's particles off, the footprints + the burst piles let go, the fireworks'

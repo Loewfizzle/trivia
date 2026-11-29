@@ -12,6 +12,7 @@ process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 import { createHarness } from './kit/harness.mjs';
+import { endsOf, endsOk } from './kit/daily-ends.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { ref, val } from '../../api/_lib/fb.js';
 import { pwDay, pwLists } from '../../api/_lib/pw.js';
@@ -63,7 +64,7 @@ const endOf = page => page.evaluate(() => ({
   t: document.querySelector('.pw-end-t').textContent, n: (document.querySelector('.pw-end-n') || {}).textContent, time: (document.querySelector('.pw-end-time') || {}).textContent, line: (document.querySelector('.pw-end-line') || {}).textContent,
   top: document.querySelector('.pw-end-t').getBoundingClientRect().top - document.querySelector('.pw-doors').getBoundingClientRect().bottom,
   grids: [...document.querySelectorAll('.pw-mini')].map(g => g.querySelectorAll('.pw-mini-row').length), letters: /[A-Z]/.test([...document.querySelectorAll('.pw-mini')].map(g => g.textContent).join('')),
-  words: [...document.querySelectorAll('.pw-end-word')].map(b => b.textContent), share: !!document.querySelector('.btn.pw-share.btn-primary'),
+  words: [...document.querySelectorAll('.pw-end-word')].map(b => b.textContent), share: !!document.querySelector('.btn.pw-share.btn-ghost') && !!document.querySelector('.btn.dy-endback.btn-primary'),
   next: document.querySelector('.pw-end-next').textContent, rec: document.querySelector('.pw-end-rec').textContent, glyph: /[⌫✓✕]|\p{Extended_Pictographic}/u.test(document.querySelector('.pw-screen').innerText),
 }));
 
@@ -149,7 +150,8 @@ await H.run(async () => {
   ok(end.on && end.playGone, 'THE END SCREEN: the board + the keyboard are GONE');
   ok(end.t === 'WELCOME IN' && end.n.trim() === '4GUESSES' && /^\d+:\d\d$/.test(end.time) && end.grids.join() === '2,2' && !end.letters && end.words.join() === `${W1},${W2}`, `WELCOME IN · 4 GUESSES · the time · two mini grids (no letters) · both words (${end.words.join(' · ')})`);
   ok(end.top > 8 && end.top < 60 && end.rec === '', `the result block sits just under the door row (${Math.round(end.top)} pt), no status text`);
-  ok(end.share && /^NEXT PASSWORD IN \d+:\d\d:\d\d$/.test(end.next) && !end.glyph, `SHARE is the one pink tube; the countdown ticks (${end.next}); no glyph icons`);
+  ok(end.share && /^NEXT PASSWORD IN \d+:\d\d:\d\d$/.test(end.next) && !end.glyph, `SHARE + BACK TO THE DAILIES (the one main); the countdown ticks (${end.next}); no glyph icons`);
+  { const E = await endsOf(p, '.pw-endscr'); ok(endsOk(E), `THE END: SHARE, then BACK TO THE DAILIES, the same place + size (${JSON.stringify(E && [E.s, E.k])})`); }
   ok((await val(`dly/password/${day}/r/${pid}`)) === 4, 'the server scored it from ITS record: 4 (2 + 2 guesses)');
   ok((await doorsOf(p)).join('|') === 'open:2 GUESSES|open:2 GUESSES', 'both drawn doors open');
   const snd2 = await played(p);

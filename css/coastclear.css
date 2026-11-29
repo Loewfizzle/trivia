@@ -101,7 +101,7 @@ body[data-look="day"] .screen.cc-screen, body[data-look="day"] .cc-tok {
   --cc-beam-0: rgba(255, 236, 170, 0.06); --cc-beam-1: rgba(255, 226, 140, 0.26); --cc-beam-2: rgba(255, 214, 110, 0.48); --cc-beam-core: rgba(255, 238, 180, 0.6);
   --cc-pool: rgba(255, 210, 100, 0.7); --cc-red: rgba(220, 30, 60, 0.42);
   --cc-lh-beam: rgba(255, 222, 130, 0.62); --cc-lh-beam-mid: rgba(255, 226, 150, 0.2); --cc-lh-glow: rgba(255, 220, 130, 0.42);
-  --cc-win: color-mix(in srgb, var(--good) 55%, #0a3a1c); --cc-win-glow: transparent; --cc-lose: #c0304a; --cc-lose-glow: transparent;
+  --cc-win: color-mix(in srgb, var(--good) 24%, #0a3a1c); --cc-win-glow: transparent; --cc-lose: #c0304a; --cc-lose-glow: transparent;
   --cc-end-ink: #14284a; --cc-end-dim: #3a5582;
 }
 body[data-look="day"] .cc-screen::before { opacity: 0; }

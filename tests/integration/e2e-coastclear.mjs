@@ -15,6 +15,7 @@ process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 import { createHarness } from './kit/harness.mjs';
+import { endsOf, endsOk } from './kit/daily-ends.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { ref, val, fb } from '../../api/_lib/fb.js';
 import { buildBoard, unpackBoard } from '../../api/_lib/cc-board.js';
@@ -255,7 +256,7 @@ await H.run(async () => {
     gone: !document.querySelector('.cc-play:not([hidden])') && !document.querySelector('.cc-mode:not([hidden])'),
     sign: getComputedStyle(document.querySelector('.cc-sign')).opacity, lh: !!document.querySelector('.cc-lh-beam'),
     map: [...document.querySelectorAll('.cc-mc')].map(c => c.className.replace('cc-mc ', '')),
-    share: !!document.querySelector('.btn.cc-share.btn-primary'), next: document.querySelector('.cc-end-next').textContent,
+    share: !!document.querySelector('.btn.cc-share.btn-ghost') && !!document.querySelector('.btn.dy-endback.btn-primary'), next: document.querySelector('.cc-end-next').textContent,
     still: document.querySelector('.cc-end').classList.contains('is-still'),
     pill: [...document.querySelectorAll('.cc-screen *')].some(e => parseFloat(getComputedStyle(e).borderRadius) >= 100 && e.getBoundingClientRect().width > e.getBoundingClientRect().height * 1.6),
     top: document.querySelector('.cc-end-t').getBoundingClientRect().top, foot: innerHeight - document.querySelector('.cc-end-actions').getBoundingClientRect().bottom,
@@ -264,6 +265,7 @@ await H.run(async () => {
   const end = await endOf(p);
   ok(fin.o === 'clear' && rep && score === rep.score && end.t === 'COAST CLEAR' && end.line === '1 SPOTTED · +30 s · 1 PAUSE · +15 s' && end.n === `${Math.floor(score / 60)}:${String(score % 60).padStart(2, '0')}`, `COAST CLEAR: the server's score ${score} = its replay = the big time (${end.n}) — "${end.line}"`);
   ok(end.gone && end.sign === '0' && end.lh && end.share && /^NEXT HARBOR IN \d+:\d\d:\d\d$/.test(end.next) && !end.pill, `THE WIN SCREEN: the board + the switch gone, the top sign stepped aside (the name once), the lighthouse beam, SHARE, ${end.next} — no capsule${end.gone && end.sign === '0' && end.lh && end.share && !end.pill ? '' : ` [${JSON.stringify({ gone: end.gone, sign: end.sign, lh: end.lh, share: end.share, pill: end.pill })}]`}`);
+  { const E = await endsOf(p, '.cc-end'); ok(endsOk(E), `THE END: SHARE, then BACK TO THE DAILIES, the same place + size (${JSON.stringify(E && [E.s, E.k])})`); }
   const kinds = k => end.map.filter(c => c.includes(`is-${k}`)).length;
   ok(end.map.length === 108 && kinds('spot') === 1 && kinds('buoy') === 17 && kinds('open') === 108 - 18 && end.buoys === 17 && !/null|undefined/.test(end.text), `THE FINISHED HARBOR shrunk: 90 open (numbers), 1 gold light, 17 buoys — every light shown (deduced on a clear)`);
   ok(end.top < 160 && end.foot > 20, `never top-heavy: the headline ${Math.round(end.top)} pt from the top, the leftover space at the foot (${Math.round(end.foot)} pt)`);

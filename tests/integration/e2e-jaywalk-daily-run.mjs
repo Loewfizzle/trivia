@@ -15,6 +15,7 @@ process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 import { createHarness } from './kit/harness.mjs';
+import { endsOf, endsOk } from './kit/daily-ends.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { fitChecks as sharedFit } from './kit/daily-fit.mjs';
 import { dailyTestMode, DAILY_MODE_FIX } from './kit/daily-mode.mjs';
@@ -97,7 +98,7 @@ async function j3Shots() {
     await waitFor(B.page, `!!document.querySelector('.dy-jw-end[data-lanes]') && /LANE/.test(document.querySelector('.dy-jw-big').textContent)`, `J3 shots: end card ${i + 1}`, 90000);
     await sleep(900);
     if (i === 0) await both('daily-endcard-try1');
-    if (i === 2) { await waitFor(B.page, `!!document.querySelector('.dy-jw-end .dy-stamp')`, 'J3 shots: ADMITTED', 15000); await both('daily-endcard-try3'); await tap(B.page, '.dy-jw-end .btn').catch(() => {}); break; }
+    if (i === 2) { await waitFor(B.page, `!!document.querySelector('.dy-jw-end .dy-stamp')`, 'J3 shots: ADMITTED', 15000); await both('daily-endcard-try3'); { const E = await endsOf(B.page, '.dy-jw-end'); ok(endsOk(E), `J3 shots: the 3rd try's END: SHARE, then BACK TO THE DAILIES (${JSON.stringify(E && [E.s, E.k])})`); } await tap(B.page, '.dy-jw-end .btn-primary').catch(() => {}); break; }
     await tap(B.page, '.dy-jw-later');
     await waitFor(B.page, `!document.querySelector('.dy-run') && /TR(Y|IES) LEFT/.test((document.querySelector('.dy-ticket[data-id="jaywalk"] .dy-left') || {}).textContent || '')`, 'J3 shots: the ticket between tries', 20000);
     if (i === 0) await both('daily-ticket-between');
@@ -159,7 +160,8 @@ async function day1() {
   let R = await rec(A.pid);
   const c1 = closedTries(R).find(x => x.i === 0);
   ok(c1 && end1.lanes === c1.l, `the end card shows the SERVER's lanes (${end1.lanes} = the record's ${c1 && c1.l}) — never the phone's own count`);
-  ok(end1.left === 2 && end1.again && end1.later && !end1.done && /2 TRIES LEFT/.test(end1.text) && /COME BACK LATER/.test(end1.text) && !end1.stamp && !/ADMITTED/.test(end1.text), `TRY AGAIN · 2 TRIES LEFT · COME BACK LATER (no DONE) — no ADMITTED while tries remain ("${end1.text.slice(0, 110)}")`);
+  ok(end1.left === 2 && end1.again && end1.later && !end1.done && /2 TRIES LEFT/.test(end1.text) && /BACK TO THE DAILIES/.test(end1.text) && !/COME BACK LATER/.test(end1.text) && !end1.stamp && !/ADMITTED/.test(end1.text), `TRY AGAIN · 2 TRIES LEFT · SHARE · BACK TO THE DAILIES (no DONE) — no ADMITTED while tries remain ("${end1.text.slice(0, 110)}")`);
+  { const E = await endsOf(A.page, '.dy-jw-end'); ok(endsOk(E, { main: false }), `between tries too: SHARE, then BACK TO THE DAILIES (${JSON.stringify(E && [E.s, E.k])})`); }
   if (H.SHOTS) { await sleep(500); await A.page.screenshot({ path: `${H.OUT}jr-03-end1.png` }); }   // (after the card's 0.22 s fade)
 
   // ================================================================ (J3) COME BACK LATER — back to the dailies, NOTHING marked done

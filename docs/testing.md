@@ -1447,3 +1447,10 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 
 - **HIGH RISE THE TAP BISECT (Nov 29):** `node highrise-bisect.mjs "<chromium>" [--wk] [--no-cr]` — each lab switch does what it says (read off the GL calls), `&buf=ring`'s canvas = the plain run's byte for byte; `highrise-tappix.mjs … --a http://localhost:5173 --bq "&buf=ring"` = the same on the whole page.
 - **HIGH RISE THE TAP FRAME (Nov 28):** `node highrise-tapframe.mjs "<chromium>" [--wk] [--check]` — a tap’s frames piece by piece (real touches vs `&bot=1`, 4× CPU; `--check` = the lab switches + no click from a live touch); `node highrise-tappix.mjs "<chromium>" --a http://localhost:5174 --b http://localhost:5173` — two builds on a VIRTUAL CLOCK compared pixel by pixel (A = a `git worktree`). Plain `serve.mjs` is enough.
+
+## THIS WEEK (Nov 29)
+- `tests/weekly.test.mjs` (the race, ties, the 4 am Monday, the crowning, each daily's rule, the backfill, the reason, the wiring) · `rules.test.mjs` "THIS WEEK" ·
+  `node --test daily-week.test.mjs` (emulators; fixed weeks of Dec 2026: finishes → race + bests, the `week` answer, Monday 4 am, DON'T COUNT, a no-winner week, the prune, the backfill twice).
+- `node e2e-this-week.mjs "<chromium>" <shots>` — any static server (the REAL screen on daily-preview.html `&scope=week`, `week-sample.js`): the tabs, the banner, the race, the rows, FRIENDS,
+  FIT ×3 ×2, the two not-counting tickets, the gold on six, THE DROP's card + bar, THE PASSWORD's + COAST CLEAR's ends. `e2e-daily` 7b = the real server's week.
+- `kit/daily-ends.mjs#endsOf / endsOk` — SHARE then BACK TO THE DAILIES, asked in every daily's E2E.

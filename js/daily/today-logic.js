@@ -193,7 +193,7 @@ export function ticketState(today, d, { lineOf = (id, v) => String(v), done = fa
   // (HIGH RISE DAILY B — a HELD run (`today.prog` — the floor the SERVER's log stands on): "FLOOR 47 · ONE SHOT" in the hook's place)
   const before = st => { const P = st === 'progress' ? progLine(d, t.prog && t.prog[id]) : ''; return { st, line: P ? { text: P } : earlier ? { text: bestText(earlier.s), best: true } : { text: d.hook || '' }, act: st === 'progress' ? 'RESUME' : 'PLAY' }; };
   const doneLine = () => {
-    if (t.gated && t.gated[id]) return { text: gatedWhy(t, id) === 'held' ? BEING_CHECKED : COUNTS_FROM_TOMORROW };
+    if (t.gated && t.gated[id]) return { text: gatedWhy(t, id) === 'held' ? BEING_CHECKED : COUNTS_FROM_TOMORROW, why: true };
     if (t.rf && t.rf[id]) return { text: UNCHECKED };
     if (B && B.newBest && B.best && B.best.day === t.day) return { text: NEW_BEST, gold: true };
     const pl = t.place && t.place[id];

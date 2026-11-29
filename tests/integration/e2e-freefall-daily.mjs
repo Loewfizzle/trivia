@@ -17,6 +17,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
+import { endsOf, endsOk } from './kit/daily-ends.mjs';
 import { dailyTestMode, DAILY_MODE_FIX } from './kit/daily-mode.mjs';
 import { ref, val, fb } from '../../api/_lib/fb.js';
 import { deleteApp } from 'firebase-admin/app';
@@ -194,6 +195,7 @@ try {
   const t3 = await tryOnce(3, 3);
   ok(t3.floors === t3.phone.floor && t3.left === 0 && !/TRY AGAIN/.test(t3.text) && /BACK TO THE DAILIES/.test(t3.text), `try 3: the server's ${t3.floors} floors; no TRY AGAIN`);
   ok(await N.p.evaluate("!!document.querySelector('.dy-run .dy-ff-end .dy-stamp')"), 'the 3rd try: ADMITTED');
+  { const E = await endsOf(N.p, '.dy-run .dy-ff-end'); ok(endsOk(E), `THE END: SHARE, then BACK TO THE DAILIES, the same place + size (${JSON.stringify(E && [E.s, E.k])})`); }
   const dayBest = Math.max(end.floors, t2.floors, t3.floors);
   ok(ffFloors(await val(`dly/freefall/${day}/r/${N.pid}`)) === dayBest, `the day's score = the BEST of the three (${dayBest} floors)`);
   await endSizes(N, '08-admitted');

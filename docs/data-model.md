@@ -530,3 +530,11 @@ Mirrored as `state.gv` (room.js listen). A refused vote = the quiet `late-vote`.
 
 ## THE RULES FROM CLAUDE.md (moved Nov 25 — THE HOUSEKEEPING PASS, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - THE FIX PASS (Nov 22): THE ROOM LIST IS CLOSED (`rooms/.read` false — the stale sweep is the server's, `api/_lib/room-sweep.js`) · THE ERROR BOUNDARY (a game screen that can't run = `ui/game-broke.js`'s card) · the server's housekeeping claims its window in the database (`api/_lib/due.js`) → docs/data-model.md, docs/cartridge.md.
+
+## week/ + progress/champion — THIS WEEK (Nov 29, server only but `progress/champion/pub`; docs/progression.md "THIS WEEK + THE CHAMPION")
+```
+week/{wk}: { r: { [pid]: { t (the week's DAILY POINTS), at (when that total was reached) } }, b: { [game]: { [pid]: { s, at, e? } } }, full?: 1 (the backfill built it whole) }
+progress/champion: { pid, pub: { id (a BOARD id), week (the week won), pts, at } }   ← pub readable signed in; the whole node the server's
+pstats/{pid}/dp/w/{wk}: { t, g, at, b: { [game]: { s, at, e? } } }                   ← THE TRUTH (the finish's transaction); week/ is its copy
+```
+DURABLE. `week` pruned past the running week + 3 (`api/_lib/week.js#pruneWeeks`).

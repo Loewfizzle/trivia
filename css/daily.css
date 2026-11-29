@@ -168,6 +168,9 @@ body:not([data-look="day"]) .dy-stamp-svg { filter: drop-shadow(0 0 5px color-mi
 .dy-stamp.is-down::after { animation: dy-ink 0.62s ease-out both; }
 @keyframes dy-stamp { 0% { transform: rotate(-14deg) scale(1.9); opacity: 0; } 55% { transform: rotate(-8deg) scale(0.96); opacity: 1; } 78% { transform: rotate(-8deg) scale(1.03); } 100% { transform: rotate(-8deg) scale(1); opacity: 0.96; } }
 @keyframes dy-ink { 0%, 45% { opacity: 0; } 60% { opacity: 0.55; } 100% { opacity: 0; } }
+/* (THIS WEEK — WHY a day doesn't count: one line beside the stamp from 390 up) */
+.dy-rank.dy-why { font-size: 10.5px; letter-spacing: 0.01em; }
+@media (min-width: 384px) { .dy-rank.dy-why { white-space: nowrap; } }
 .dy-result { font: 800 17px/1 var(--font-num); letter-spacing: 0.06em; color: var(--dy-ink); }
 .dy-rank { font: 700 10.5px/1.25 var(--font-ui); letter-spacing: 0.1em; color: var(--dy-dim); }
 /* ---- DAILY B — THE TICKETS: DAILY BEST in the ticket's own ink · the gold NEW DAILY BEST (foil TEXT — never a pill) · TRY AGAIN + its tries left */
@@ -179,7 +182,7 @@ body[data-look="day"] .dy-hook.dy-best, body[data-look="day"] .dy-rank.dy-best {
 body[data-look="day"] .dy-rank.dy-gold { color: #6a4300; background-image: linear-gradient(100deg, #7a5000 0%, #8f6208 38%, #5e3b00 68%, #855a06 100%); filter: none; }
 /* THIS WEEK (the owner, Nov 29) — THE FOIL RULE: a thin 2 px line of gold foil under NEW DAILY BEST, the words' own width — every ticket + every daily end card,
    both looks (by day the gold alone read as FREEFALL's amber); drawn, never a pill */
-.dy-rank.dy-gold, .dy-jw-note.dy-gold { position: relative; align-self: flex-start; padding-bottom: 5px; }
+.dy-rank.dy-gold, .dy-jw-note.dy-gold { position: relative; align-self: flex-start; padding-bottom: 4px; margin-top: -1px; }
 .dy-jw-note.dy-gold { align-self: center; padding-bottom: 7px; }
 .dy-rank.dy-gold::after, .dy-jw-note.dy-gold::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 1px; background: linear-gradient(90deg, #c98a12 0%, #ffe9a8 50%, #c98a12 100%); }
 body[data-look="day"] .dy-rank.dy-gold::after { background: linear-gradient(90deg, #8a5c00 0%, #f2bd46 50%, #8a5c00 100%); }
@@ -416,8 +419,8 @@ body[data-look="day"] .dy-overlay { --dy-box-line: #16305c; --dy-box-on: #2f86ff
 /* THIS WEEK — every daily's end: SHARE, then BACK TO THE DAILIES (the one main), the same two buttons at the foot (THE PASSWORD + COAST CLEAR: js/daily/end.js) */
 .dy-endfoot { width: 100%; max-width: 340px; display: grid; gap: 10px; }
 .dy-endfoot .btn, .dy-endfoot .btn::before, .dy-endfoot .btn::after { border-radius: 10px; }
-.dy-jw-foot { width: 100%; max-width: 340px; display: grid; gap: 10px; margin-top: 14px; }
-.dy-jw-left { margin-top: -4px; font: 700 11px/1 var(--font-ui); letter-spacing: 0.16em; color: rgba(255, 246, 234, 0.72); }
+.dy-jw-foot { width: 100%; max-width: 340px; display: grid; gap: 11px; margin-top: 14px; }
+.dy-jw-left { margin: -2px 0 4px; font: 700 11px/1 var(--font-ui); letter-spacing: 0.16em; color: rgba(255, 246, 234, 0.72); }
 .dy-jw-end .dy-jw-stamp { align-self: center; width: 150px; height: 56px; margin: calc(var(--safe-t) + 64px) auto -40px; color: var(--tk); }
 /* the END CARD is the game's dark end-screen ground in BOTH looks: its tubes stay the night's (the dailies' day retoken is for the paper screens) */
 body[data-look="day"] .dy-overlay .dy-jw-end .btn { --tube-in: rgba(9, 7, 20, 0.94); color: #fff; text-shadow: 0 0 10px rgba(255, 120, 225, 0.4); }
@@ -465,6 +468,8 @@ body[data-look="day"] .dy-run:has(.dy-jw-end) > .dy-back { color: #fff; }
 /* the MAIN tube in the ticket's ink (both looks: the card is dark) */
 .dy-ff-end .btn-primary, body[data-look="day"] .dy-overlay .dy-ff-end .btn-primary { --tc: var(--tk); --tcore: color-mix(in srgb, var(--tk) 22%, #fff); --tg: color-mix(in srgb, var(--tk) 55%, transparent); --tg2: color-mix(in srgb, var(--tk) 26%, transparent);
   color: #fff; text-shadow: 0 0 10px color-mix(in srgb, var(--tk) 55%, transparent); }
+/* (THIS WEEK: JAYWALK's card with SHARE — its splits, the stamp + two buttons on a short phone) */
+@media (max-height: 700px) { .dy-jw-end .dy-jw-in { gap: 9px; padding-top: calc(var(--safe-t) + 58px); padding-bottom: calc(var(--safe-b) + 14px); } .dy-jw-end .dy-jw-foot { margin-top: 6px; gap: 8px; } .dy-jw-end:has(.jw-sp) .dy-jw-stamp { width: 112px; height: 41px; margin: calc(var(--safe-t) + 14px) auto -52px; } }
 @media (max-height: 700px) { .dy-ff-end .dy-jw-in { gap: 9px; padding-bottom: calc(var(--safe-b) + 14px); } .dy-ff-end .dy-jw-foot { margin-top: 6px; gap: 8px; } .dy-ff-end .dy-jw-stamp { width: 124px; height: 46px; } .dy-ff-line { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } }
 .dy-run:has(.dy-ff-end) { background: #07060b; }
 /* (refine 2: by day the ‹ is navy — over the PAUSED cover's dark it vanished: white there, as over the card) */

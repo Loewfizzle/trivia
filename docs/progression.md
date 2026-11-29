@@ -997,3 +997,33 @@ seeds BEST QUICK RUN from the old QUICK · SOLO best (`core/board-fill.js#seedOc
 - **SIX FINISHED** on SHARE TODAY (THE BIG FIVE): `FIVE.gap6` 40 between sections (5 = 16, unchanged) — a stat line no longer sits as close to the next
   name as to its own number. The 360 floor holds.
 - `today-logic.js#MAX_ROWS` is 6: a 7th live daily needs it raised first.
+
+## THIS WEEK + THE CHAMPION (Nov 29 2026 — docs/games/passes/this-week.md; the owner's decisions: docs/games/plan.md "THE DAILIES — THIS WEEK + THE CHAMPION RECORD")
+
+SCORES = TODAY · THIS WEEK · ALL TIME (opens on TODAY; ☐ FRIENDS works on all three). THIS WEEK, top to bottom: LAST WEEK'S CHAMPION (gold-framed; none = no
+banner; FRIENDS never hides it) → THE RACE (the week's DAILY POINTS: the top 10 + YOU; "MONDAY – SUNDAY · RESETS MONDAY 4 AM") → each daily's week as a
+COLLAPSIBLE row in the tickets' order (closed = its mark + name, the leader + result, YOU nTH / NOT PLAYED; a tap = the top 10 + you as slim cards). One open
+at a time, all closed on every visit, the cards built only as a row opens.
+- **THE PURE RULES: `js/core/weekly.js`** (server + tests, never the boot). THE WEEK = Mon–Sun on the 4 am Eastern line (`daily-points.js#weekOfDay` = `week.js#weekKey`).
+- **THE TRUTH = the player's stats**, inside the finish's ONE pstats transaction (`api/daily.js#finishRun` + `#raiseRun`, a COUNTED result only — gated / held never):
+  `pstats/{pid}/dp/w/{wk}` = { t, g (BOARD 2.0 A's) + `at` (when THIS total was reached: ties = first) + `b/{game}` { s, at, e? } (the week's best, the
+  daily's own `better` — a tie keeps the earlier) }. A better later try adds only the difference (`pointsRaise`) and moves `at`; a better score worth no more
+  points is still the week's best. The two newest weeks stay.
+- **THE COPY** (written right after, as the boards are; any later finish heals it): `week/{wk}/r/{pid}` { t, at } · `week/{wk}/b/{game}/{pid}` { s, at, e? } · `week/{wk}/full`.
+  SERVER-ONLY. Weeks past the running one + 3 are pruned at the crowning.
+- **THE CHAMPION RECORD: `progress/champion` = { pid, pub: { id, week, pts, at } }** — `pub` alone is readable (signed in), written by nobody but the server; `id` =
+  the BOARD id (never a pid). The city's CHAMPION LOOK reads `progress/champion/pub` (one read at boot, released) and shows it only while `pub.week` is LAST week.
+  `api/_lib/week.js#crownWeek`: at the first `start` / `today` (after the day's close + its sweep) / `week` past Monday 4 am Eastern — ONE idempotent
+  transaction (`crownStep`); a memo per instance. Never a DON'T COUNT account, never a hidden profile (no public face). Nobody played → no record. A run that
+  crossed 4 am lands on ITS week and never moves a crown. The owner's DON'T COUNT / UNDO decides the running champion afresh (`recrownFor`).
+- **A HALF WEEK IS NEVER CROWNED**: a week before `WEEK_FROM` (w20261130) counts only once the BACKFILL made it whole (`full`).
+- **THE BACKFILL** (/admin → THE DAILIES → THIS WEEK · PREVIEW → Build THIS WEEK now; `api/_lib/week-fill.js`, owner only, audited, twice = once): last week + this
+  week from the kept points (`dp.d`) + scores (`dly/…/r` less `x`, the times in `t`, the extras in `e`), then last week's crown.
+- **`/api/daily week`** — ONE call a visit (kept with the other scores, per player): champ · faces (public, by board id) · race · games · friends (YOUR TABLE, by pid — `today`'s).
+  DON'T COUNT + the boards' opt-out applied AT READ (your own row stays). A row's card opens the player page (`{ id, dg: 'week' }` — `player.js#pidOfWeek`).
+- **THE PHONE: `js/daily/week-tab.js`** (lazy, warmed with SCORES; words: `week-text.js`; css `.dy-champ` / `.dy-wk-*`). A FLIP measured once at the tap; transform + opacity.
+- **THE NOT-COUNTING REASON**: `today.gated[g]` = 'held' (x/{pid} = 2 — THE HOLD; HELD WINS over a same-day profile) → YOUR SCORE IS BEING CHECKED · 'new' (x = 1) → COUNTS FROM
+  TOMORROW (`today-logic.js#gatedWhy`; an old `true` = new). /admin's RELEASE does NOT un-hold the DAY (docs/freefall.md "THE HELD LIST": a daily row names no
+  board) — the ticket says BEING CHECKED until 4 am; the owner's call is open (passes/this-week.md).
+- **EVERY DAILY ENDS WITH SHARE, THEN BACK TO THE DAILIES** (`js/daily/end.js#endActions`, `.dy-endfoot`; JAYWALK / HIGH RISE / FREEFALL: their card's foot; THE DROP: the card, and
+  a compact BACK on its bar) — `kit/daily-ends.mjs` asks it in every daily's E2E. **NEW DAILY BEST** = the foil words over a 2 px foil rule, every ticket + end card, both looks.
