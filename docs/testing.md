@@ -1455,6 +1455,12 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   FIT ×3 ×2, the two not-counting tickets, the gold on six, THE DROP's card + bar, THE PASSWORD's + COAST CLEAR's ends. `e2e-daily` 7b = the real server's week.
 - `kit/daily-ends.mjs#endsOf / endsOk` — SHARE then BACK TO THE DAILIES, asked in every daily's E2E.
 
+## THE CHAMPION LOOK (Nov 29)
+- `tests/champion.test.mjs` (who, the seal's place, only transform + opacity, the wiring) · `daily-week.test.mjs` (the record on `today` + THE BOARD, the mark, DON'T COUNT).
+- `node e2e-champion.mjs "<chromium>" <shots>` on a `DAILY_TEST=1 … --emu` server: a seeded record → GUESTS, the player page, an end block, THE BOARD, SCORES, his own card; a past week / none = nothing.
+  Preview: `champion-preview.html?view=slim|full|band` (band: every card at a width — the name whole, the seal off the name, the face and the gem).
+- `e2e-taps`: ☰ → a row tapped mid-slide is judged on the row PRESSED: one click, on the press + lift, 0 left to the rescue (WebKit: iOS's dropped click, `__dropMenu`).
+
 ## THE RELEASE (Nov 29)
 - `tests/daily-release.test.mjs` (the pure halves: the row, the refusals, AS IF NEVER HELD, THE GAUNTLET, DAILY BEST in day order, THE RACE, an older week, the ONE wording, the wiring).
 - `node --test daily-release.test.mjs` (emulators; fixed week of Dec 7 2026): each held daily released = a control player's never-held day to the millisecond; twice · two at once · a

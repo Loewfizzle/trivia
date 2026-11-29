@@ -240,7 +240,7 @@ they're revealed (agents at the vote's end, word/cat at the scores): they're **d
 
 ## Profiles + THE BOARD (top level, server-written — `docs/profiles.md`)
 ```
-profiles/{pid}:   { av?{board: avg | null} (JT2 — THE BOARD's AVERAGE, server-written beside the best), n, nk (name key), t (tag "4821"), mn (THE VAULT 2B — the MEMBER Nº, server-only), a, c, x (XP), r (rank 0–4), at, h? (off the boards), m (counted matches — BNAME's
+profiles/{pid}:   { ch? ('w…' — THE CHAMPION LOOK: the week won, server-written at the crowning), av?{board: avg | null} (JT2 — THE BOARD's AVERAGE, server-written beside the best), n, nk (name key), t (tag "4821"), mn (THE VAULT 2B — the MEMBER Nº, server-only), a, c, x (XP), r (rank 0–4), at, h? (off the boards), m (counted matches — BNAME's
                     3-match floor) }   read: signed-in, ONE pid at a time (never the list — BNAME, Oct 28)
 uids/{uid}:       pid                                     read: that uid. The device ↔ profile link
 pstats/{pid}:     { xp, g{game:{p,w,…counters}}, wk, gw{game:{…}} (this week), b{board:{a, w, wk}} (records), day{k, g{}}, av{board:{day:[runs,total]}} (JT2 — THE BOARD's AVERAGE: the last 14 played days, core/board-avg.js), jsp[] (JAYWALK J1 — the best tick per 50 lanes, the server's replay: core/splits.js),

@@ -1012,7 +1012,7 @@ at a time, all closed on every visit, the cards built only as a row opens.
 - **THE COPY** (written right after, as the boards are; any later finish heals it): `week/{wk}/r/{pid}` { t, at } · `week/{wk}/b/{game}/{pid}` { s, at, e? } · `week/{wk}/full`.
   SERVER-ONLY. Weeks past the running one + 3 are pruned at the crowning.
 - **THE CHAMPION RECORD: `progress/champion` = { pid, pub: { id, week, pts, at } }** — `pub` alone is readable (signed in), written by nobody but the server; `id` =
-  the BOARD id (never a pid). The city's CHAMPION LOOK reads `progress/champion/pub` (one read at boot, released) and shows it only while `pub.week` is LAST week.
+  the BOARD id (never a pid). THE CHAMPION LOOK (docs/vault.md) gets { id, week } on `today` + THE BOARD's answers (`week.js#championPub` — LAST week only, DON'T COUNT at read) and the mark `profiles/{pid}/ch`.
   `api/_lib/week.js#crownWeek`: at the first `start` / `today` (after the day's close + its sweep) / `week` past Monday 4 am Eastern — ONE idempotent
   transaction (`crownStep`); a memo per instance. Never a DON'T COUNT account, never a hidden profile (no public face). Nobody played → no record. A run that
   crossed 4 am lands on ITS week and never moves a crown. The owner's DON'T COUNT / UNDO decides the running champion afresh (`recrownFor`).

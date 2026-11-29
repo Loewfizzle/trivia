@@ -856,6 +856,23 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   16 → 11 px, full 5 → 3.6 cqi — css/vault.css, the ONE place) and GUARDED: `tests/integration/plate-hug.mjs` (24 checks — the glass ≤ 4.5 % of
   the card past its text on a full card, ≤ 13 px on a slim, three names × two materials × a glow). Shots: `Downloads\NEON\fixes-r2\plates-*\`.
 
+## THE CHAMPION LOOK (Nov 29 — docs/harbor/passes/champion.md; the owner's spec: the inbox, Nov 26 10:00 am)
+The WEEKLY CHAMPION's card (docs/progression.md "THIS WEEK + THE CHAMPION") everywhere a slim or full card shows, from Monday 4 am to the next Monday 4 am. Built ONCE: `js/vault/champ-art.js`
+(the art) + `js/core/champ.js` (who — PURE) + css/vault.css "THE CHAMPION LOOK", asked by `ui/strip-board.js#stripFor`, `room-guests.js`, `dress.js` (your pinned strip), `vault/full.js#fullCardEl`,
+`progress/card.js#gildedCard`. No game knows about it. It layers on the player's own card: the effect, the tier frame, the gem stay.
+- **The slim card**: a struck brushed-gold SEAL (an SVG: the milled edge, fixed grain, a crown) 34 pt in the band BETWEEN the name and the face; `CHAMPION · LV n` in foil; a gold frame. The
+  band is measured (`strip.js#layStep` → `layChamp`): the name's cap makes room first (a 12-letter name always whole), the seal shrinks to 26, and a band narrower than that hangs it on the
+  card's top-right corner — clear of the name, the face and the gem (the end screens' 232-pt strips, the hero-left cards on small phones). FIREBALL's streak reaches under that corner by 3–7 px.
+- **The full card**: the seal ~80 pt, tilted, over the top-right corner (the gem steps left; THE SWITCHBOARD's is 62 pt so ON AIR stays whole); WEEKLY CHAMPION under the name; the frame.
+- **Smooth**: three keyframes, transform + opacity alone (`tests/champion.test.mjs`): the glow = one static baked shadow whose OPACITY breathes, the glint + the gleam slide in clipped boxes,
+  3 s, one beat. A slim card moves only with `.ch-live`: THE LIVE LANE gives the champion's strip a slot FIRST (with or without an effect of its own — still ≤ 3 a page); no slot = the still
+  seal + frame. Off screen / covered (body.vl-covered) / hidden = stopped; reduced motion + REDUCED EFFECTS = still. By day a deeper, warmer gold.
+- **WHO, with no read of its own**: the record { id (a BOARD id), week } rides on two answers a phone already asks for — `/api/daily today` (the dock's) and `/api/board` — and cards match it by
+  the board id they carry (`id` / `bid`). A read of progress/champion/pub at boot would open a socket on every title (e2e-conn: the title opens none), and would wait on the rules' re-publish.
+  Faces with NO board id (a room's players, the player page opened from a room, your own card) carry the server's mark: `profiles/{pid}/ch` = the week won (`api/_lib/week.js#markChampion`, at the
+  crowning; moved by DON'T COUNT / UNDO, healed once an instance). Both mean something only while that week is LAST week.
+- Not dressed: CUSTOMIZE's tiles (cards you don't wear yet), THE LAB, /admin's lists, the share pictures.
+
 ## THE YOU ROW (CITY H2, Nov 18 — the owner's pick B, THE GLOW — Downloads/NEON/city-h2/refs/you-row-options.png)
 ONE standard for YOUR card in EVERY slim-card list — THE BOARD, SCORES (friends + everyone, today + all time), JAYWALK's YOUR TABLE, every
 game's results rows (`ui/strip-board.js#upgradeBoard`): `markMine(strip.el, mine)` (`YOU_CLS = 'sb-me'`) puts the class on YOUR strip; the look is

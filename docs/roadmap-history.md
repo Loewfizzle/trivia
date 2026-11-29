@@ -2911,6 +2911,11 @@ district" in code (the `nd-` class prefix, the `window.__district` test hook). `
 - ONE ICON PER GAME: HOW TO PLAY's tabs = `ui/mark-svg.js#markSvg` (the PLAY sheet's neon marks); `game-art.js` = the game card sheet's 120-pt poster only. CLAUDE.md: THE INBOX WRITE RULE.
 - Tools: `tests/integration/endboard-preview.html` (every opted-in game's real end screen, a board fixture), `shots.mjs --probe`, `end-board.js#forgetReads` (E2E re-asks).
 
+## THE CHAMPION LOOK PASS (Nov 29, 2026 — docs/harbor/passes/champion.md; no rules change)
+- The weekly champion's card everywhere: the brushed-gold seal with the crown + its glint, CHAMPION · LV n / WEEKLY CHAMPION, the breathing gold frame + its gleam — once, in the shared card code; a live slot first.
+- The record rides on `today` + THE BOARD's answers (no socket on the title); the server's mark on the champion's profile for the room + the player page.
+- e2e-taps: the ☰ menu's rows act on the press + lift; the check judges the row the finger pressed.
+
 ## THE FREEFALL CITY PASS (Nov 28, 2026 — docs/harbor/passes/freefall-city.md; no rules change, no /api change)
 - FREEFALL ON THE SIGNS: `SIGN_HOLD = []`; a roof sign = FREE / FALL stacked (FREE `#ff4fa8` · FALL `#27e0e6` — `SIGN_ACC` / `SIGN_ACC2`); the speakeasy blade = FREE over FALL in ONE column (`BLADE_COLUMN` + `BLADE_AS`); never the hotel blade; its day face = enamel (rose + sea-cream on petrol-teal, gold leaf — `DAY_PAINT.freefall`). Every city mark painter reads a tube's own width (`t.w` — FREEFALL's thin core).
 - THE ROW FACES (`core/harbor-trivision.js#ROW_FACES`): HIGH RISE's "lit by its GAMES row" face made ONE path; FREEFALL's OPEN NOW billboard (`screens/harbor/freefall-art.js`, lazy); the rotation FREEFALL → HIGH RISE → JAYWALK → HOLD'EM, the board opens on FREEFALL.
