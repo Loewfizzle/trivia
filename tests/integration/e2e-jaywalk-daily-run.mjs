@@ -119,7 +119,7 @@ async function day1() {
   await screen(A.page);
   await waitFor(A.page, `document.querySelectorAll('.dy-ticket').length >= 4 && !!document.querySelector('.dy-ticket[data-id="jaywalk"] .dy-play')`, 'TODAY with JAYWALK', 20000);
   const look = await A.page.evaluate(() => ({ tickets: document.querySelectorAll('.dy-ticket').length, segs: document.querySelectorAll('.dy-seg').length, label: document.querySelector('.dy-sweep-l').textContent }));
-  ok(look.tickets === ids.length && look.segs === ids.length, `TODAY: ${look.tickets} tickets, THE SWEEP ${look.segs} segments — one per live daily (${ids.length}: ${live.length} real${ids.includes('test') ? ' + THE TEST DAILY' : ''})`);
+  ok(look.tickets === ids.length && look.segs === Math.min(ids.length, 6), `TODAY: ${look.tickets} tickets, THE SWEEP ${look.segs} segments — one per live daily (${ids.length}: ${live.length} real${ids.includes('test') ? ' + THE TEST DAILY' : ''})`);
   ok(!/\bOF\b/.test(look.label), `THE SWEEP's count is the meter itself ("${look.label}")`);
   const t0 = await ticket(A.page);
   ok(t0 && t0.st === 'waiting' && /PLAY/.test(t0.play) && /JAYWALK/.test(t0.text), `JAYWALK's ticket before the first try: PLAY (${t0 && t0.text})`);

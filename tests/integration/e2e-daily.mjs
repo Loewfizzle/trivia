@@ -6,7 +6,7 @@
 // the profile; the next open shows none) → THE PASSWORD cracked in the overlay → DONE + "1ST OF 2 AT YOUR TABLE" → THE ROOM WINS
 // (a host + this phone in a room: the ☰ row → the dailies → RESUME COAST CLEAR; the host's "1 PLAYER IS MID-DAILY"; the host starts OVERCLOCK →
 // the banner, the run held + PAUSED on the server; back to the room → RESUME YOUR DAILY → the run resumes, unpaused) → COAST CLEAR cleared by
-// taps → THE SWEEP (the meter fills, SWEPT; dl.sw + the +10 bonus) → the dock ALL DONE. A same-day profile: YOUR SCORE COUNTS FROM TOMORROW.
+// taps → THE SWEEP (the meter fills, GAUNTLET CLEARED; dl.sw + the +10 bonus) → the dock ALL DONE. A same-day profile: YOUR SCORE COUNTS FROM TOMORROW.
 // DFIX2: SCORES = SLIM CARDS (a finisher's strip, the rank left, the score under, YOU framed, STILL TO PLAY in one line; no leak over 30 opens);
 // the host's MID-DAILY line from the player's OWN flag (players/{uid}/dy — no poll); a room of ONE can't pause (the hold stays, the clock runs);
 // the 4 am turn on an open DAILY screen (a stale answer re-read, no reload).
@@ -408,8 +408,8 @@ await H.run(async () => {
   for (let i = 0; i < 60; i++) { if (await val(`dly/coastclear/${day}/r/${A.pid}`) != null) break; await sleep(200); }
   await sleep(1500);
   await click(A.page, '.dy-run > .dy-back');
-  await waitFor(A.page, `window.__daily2.sweptAt() > 0 && /SWEPT/.test(document.querySelector('.dy-sweep-l').textContent)`, 'THE SWEEP moment', 10000);
-  ok(true, 'THE SWEEP: the last daily done → the meter fills, SWEPT + a short flourish');
+  await waitFor(A.page, `window.__daily2.sweptAt() > 0 && /GAUNTLET CLEARED/.test(document.querySelector('.dy-sweep-l').textContent)`, 'THE SWEEP moment', 10000);
+  ok(true, 'THE SWEEP: the last daily done → the meter fills, GAUNTLET CLEARED + a short flourish');
   // DFIX5 — THE SPOT ICONS (the server's own spots): COAST CLEAR's ticket = ALICE's time, no lamp (a clean run); SCORES · EVERYONE — BOBBY's
   // time + ONE drawn searchlight ("…, 1 spot"), ALICE's none; one line each, never wrapping
   {

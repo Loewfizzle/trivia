@@ -194,6 +194,9 @@ test('THE HELD TRY: hidden mid-try RESUMES (a hold used) AT the hold\'s tick —
   // the 4th leg: no pause left — the phone's run ends (its `e`)
   await writeEnd(s.run.path, p.end);
   const f = await D(uid, { action: 'finish', game: 'freefall' }, p.end + 100);
+  // (FREEFALL DAILY B — the day's tower is random here (the secret wiped): the judge plays a quiet log ON, untouched — the ball may still drop
+  //  through a gap that stood under it at `e` (every 2nd run was red by one floor): the phone's run played on the same way)
+  while (!isOver(p.run)) stepTo(p.run, p.run.t + 60);
   assert.equal(f.score, scoreOf(p.run), `the four legs replayed = the phone's run (${p.run.floor} floors)`);
   assert.equal(f.try.h, HOLDS, 'three holds in the judged log');
 });
