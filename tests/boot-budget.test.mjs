@@ -20,3 +20,8 @@ test('THE BOOT BUDGET: no game cartridge or game screen in the boot (the console
   const games = list.filter(f => /^js\/games\/[a-z]+\/(index|view)\.js$/.test(f));
   assert.deepEqual(games, [], `a game's cartridge in the boot: ${games.join(', ')}`);
 });
+
+test('THE OLD REDS: the owner\'s panel + the game card\'s posters are never in the boot (the headroom they freed stays)', () => {
+  const list = preloadList();
+  for (const f of ['js/screens/harbor/remote-panel.js', 'js/ui/game-art.js']) assert.ok(!list.includes(f), `${f} is back in the boot — import it lazily (THE SKEW WRAPPER)`);
+});

@@ -17,7 +17,6 @@ import { wordNeonChars, wordNeonDefs } from '../ui/word-neon.js';
 import { h, reducedMotion } from '../ui/dom.js';
 import { levelLabel } from '../core/levels.js';
 import { avatar } from '../ui/components.js';
-import { gameArt, gameArtSvg } from '../ui/game-art.js';
 import { logoSvg, logoGlowSvg, logoRaceSvg, logoTrack, anchorsSvg, TAGLINE } from '../ui/logo.js';
 import { toast } from '../ui/toast.js';
 import { APP_NAME, GAMES, MIN_PLAYERS, MAX_PLAYERS, colorHex } from '../config.js';
@@ -967,6 +966,7 @@ export function createTitle() {
     pgPreviewSoon(600);
     keyPopSoon(2600);
     warmHelpSoon(3000);   // (CITY I — HOW TO PLAY is a lazy chunk now: warmed 3 s of VISIBLE time after the reveal, in an idle moment — ui/help-open.js)
+    tap.warmArtSoon(3200);   // (THE OLD REDS: the game card's posters left the boot — ready before a hand reaches a sign)
     friendsSoon(3400);   // (FRIENDS A — the requests badge on YOU + INVITES THAT WAIT: ONE /api call, never a socket)
     // (VERCEL WEB ANALYTICS — Nov 12 night: Vercel's script AFTER THE CITY's reveal, once a page — never in THE BOOT BUDGET: ui/analytics.js)
     setTimeout(() => lazyImport(import('../ui/analytics.js'), '../ui/analytics.js').then(m => m.loadAnalytics()).catch(() => {}), 2000);

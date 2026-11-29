@@ -6,7 +6,6 @@ import { openHelp } from '../ui/help-open.js';
 import { neonDropout, knock } from '../audio/ambience.js';
 import { useEmulator, loadMe } from '../identity.js';
 import { metaOf, loadGame } from '../games/registry.js';
-import { gameArtSvg } from '../ui/game-art.js';
 import { h } from '../ui/dom.js';
 import { primaryBoard, fmtValue } from '../core/boards.js';
 import { setState, state, isHost } from '../store.js';
@@ -284,11 +283,13 @@ export function createTaps(T) {
       ...(A.more || []).map(a => tube(a, 'secondary')),
       A.second ? tube(A.second, 'secondary') : null,
       A.note ? h('p.nd-card-note', A.note) : null);
-    const art = gameArtSvg(g.id) || h('i.nd-pv-mark', { html: markSvg(g) });
+    // (the posters on their way — a tap in the first seconds: the game's mark stands in, the poster takes its place in the same box)
+    const artBox = h('div.nd-pv-art', (posters && posters.gameArtSvg(g.id)) || h('i.nd-pv-mark', { html: markSvg(g) }));
+    if (!posters) loadArt().then(M => { const a = M.gameArtSvg(g.id); if (a && artBox.isConnected) artBox.replaceChildren(a); }).catch(() => { /* the mark stays */ });
     // (SHELL 2.0 A: THE SHEET — the game's name its title, its tag the small line)
     sheet = openSheet({ title: g.name, kicker: g.tag, cls: 'nd-preview-sheet nd-card-sheet', theme: g.theme, label: g.name, body: [
       h('div.nd-preview.nd-card', { style: { '--acc': T.ACC[g.id] || '#d6f0ff' }, dataset: { game: g.id } },
-        h('div.nd-pv-art', art),
+        artBox,
         h('div.nd-pv-body',
           h('p.nd-pv-blurb', g.blurb),
           // (THE DROP B add-on: ONE plain quiet line — "SOLO · 2–8 PLAYERS · ABOUT 5 MIN" — never two pills)
@@ -312,6 +313,10 @@ export function createTaps(T) {
   // (the old name — the games' tiles + the signs opened this; THE GAME CARD replaces it)
   const preview = gameCard;
 
+  // THE GAME CARD's POSTERS (THE OLD REDS, Nov 29: ui/game-art.js, 34 KB of drawings no first picture needs, is fetched after the reveal — warmArtSoon)
+  let posters = null, postersAsk = null;
+  const loadArt = () => postersAsk || (postersAsk = lazyImport(import('../ui/game-art.js'), '../ui/game-art.js').then(M => (posters = M)).catch(e => { postersAsk = null; throw e; }));
+  function warmArtSoon(ms) { setTimeout(() => { const go = () => { loadArt().catch(() => {}); }; if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2500 }); else go(); }, ms); }
   // the game's top three on THE BOARD (its first record, else its wins) and your own rank there
   function topThree(g, close) {
     const def = primaryBoard(g.id, g.id === 'pulse' ? [{ id: 'pulse1', title: 'Track 01' }] : []);
@@ -372,5 +377,6 @@ export function createTaps(T) {
     get shelf() { return shelf; },
     get quickIdle() { return quickIdle; },
     get wake() { return wake; },
+    get warmArtSoon() { return warmArtSoon; },
   };
 }
