@@ -81,4 +81,8 @@ THE BOOT: 310 / 310 modules as before (`tapwatch.js` + one line).
    before Orbitron's file lands and nothing bakes them again. Both builds. In the app the faces are loaded long before. A one-line fix (wait for the face, bake again) — yes?
 
 ## TESTS — the final run
-(below — filled in by the final run)
+Local, the Beelink, this pass's own emulators + `DAILY_TEST=1 serve.mjs --emu`, one suite at a time, on the final code: unit 2,942 / 2,942 (zero-garbage incl.; new:
+`tests/highrise-tapframe.test.mjs` 6 + the armed sounds in `audio-fixes`) · `e2e-highrise` 132 / 132 · `e2e-highrise-match` 72 / 72 · `e2e-highrise-daily` + `-b` (16) ALL GREEN · WebKit
+`wk-highrise-pad` 36 / 36 · `highrise-play` 237 / 237 + `--measure` 33 / 33 · `highrise-tapframe --check` 12 / 12 · `highrise-tappix` 60 / 60 · smoke 27 / 27 · `sound-sync` 42 / 42 ·
+`highrise-prewarm` 35 / 35 · `-place` 150 / 150 · `-spectate` 32 / 32 · `-paint` 13 / 13 · `-alloc` 12 / 12 (5.9 · 5.6 · match 11.2 KB / s; the old build 5.7 · 10.2 · 10.9) · harbor `dock` 7 / 7
+(`tapwatch.js`). Not run: rules + `/api` (no rules or server file touched).
