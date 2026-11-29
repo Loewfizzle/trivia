@@ -713,6 +713,17 @@ export function createStage(app, o = {}) {
   // number is up): the proof's chunk (a solo run's once-a-second write fell exactly on a landing's frame), the next sounds' arming, a bitmap's first paint
   const LATER_MOMENTS = 1, LATER_NUM = 2, LATER_TAGS = 3, LATER_QUIET = 6;
   let armWant = true;
+  /** one piece of the NEXT landing's work, done now → true = there may be more: a bitmap's first paint · a sound armed · the next number + the next
+   *  perfect's call drawn on their hidden canvases (bakedtext.js#pair) */
+  function quietJob() {
+    if (primeNext()) return true;
+    if (snd && snd.armNext && !(PAGE && o.snd === 'old') && snd.armNext()) return true;
+    if (t0 == null || watchW || shown || isOver(run) || hudFloor !== run.floor) return t0 != null && !shown && !watchW && !isOver(run);
+    if (BN.prep(run.floor + 1)) return true;
+    const st = run.streak - skipS + 1, big = st > 0 && st % STREAK_EVERY === 0, cls = big ? 'hi-call is-streak' : 'hi-call is-perfect';
+    BL.prep(big ? `STREAK ×${st}` : st > 1 ? `PERFECT ×${st}` : 'PERFECT', `${cls}|${toneSeen}|${stageW}x${stageH}`);
+    return false;
+  }
   let momFrom = 0, momTo = 0, momDue = -1, landF = -1e9;
   function runMoments(now) {
     const from = momFrom, to = momTo;
@@ -989,7 +1000,7 @@ export function createStage(app, o = {}) {
     //  It used to put the lane's class + opacity back: a font-size change = a layout + a paint of a glowing line nobody sees, 0.7–1.9 s
     //  after EVERY call — a paint far from any landing. Only the lane with no animation — LEAN — hides its words itself)
     if (callUntil && now > callUntil) { callUntil = 0; callPri = 0; if (!canPop) call.style.opacity = ''; if (later) { later = null; say(laterText, laterCls, laterPri, laterMs, now); } }
-    if (quiet && armWant && !primeNext()) armWant = !!snd && !!snd.armNext && !(PAGE && o.snd === 'old') && snd.armNext();   // (one thing a quiet frame)
+    if (quiet && armWant) armWant = quietJob();   // (one thing a quiet frame)
     if (TR) TR.lap(PH.hud);
     frames[frameN % FRAMES_KEPT] = gap; frameN++;
     // (the tier rule is asked six times a second, not sixty — and makes nothing when it is: kit/tiers.js)
