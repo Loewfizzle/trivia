@@ -135,7 +135,7 @@ test('… the view: the line FIRST (a read no mirror and no queued write can ans
   assert.match(v, /if \(spent \|\| matchLeft\(\)\) \{ again\(unproven\); return; \}/, 'a spent GO → a fresh one is tried');
   assert.ok(v.includes('lineBack({ ask: () => dbGet(dbRef(`rooms/${code}/hr/0`)),'), 'a path no listener + no write of this phone is on (rooms/$code/pt holds a queued stamp: the SDK would answer from it)');
   assert.match(v, /if \(!ok \|\| !on\(\)\) return 'no answer';\s*if \(!atFinal\(\) && !ranProven\) \{\s*marked = true;/, 'a dead line: nothing written · a proven run ends on its own `e`');
-  assert.match(v, /if \(gone \|\| !g \|\| g\.matchId !== m \|\| !alone \|\| !isHost\(\) \|\| !mine\(g\)\) \{ no\('again'\); return; \}/);
+  assert.match(v, /if \(gone \|\| !g \|\| g\.matchId !== m \|\| !alone \|\| !isHost\(\) \|\| !mine\(g\) \|\| dup\(\)\) \{ no\('again'\); return; \}/);
   assert.match(v, /freshAt = now\(\);\s*return lazyImport\(import\('\.\.\/kit\/again\.js'\), '\.\.\/kit\/again\.js'\)\.then\(A => A\.instantAgain\(\)\);/, 'THE INSTANT AGAIN (lazy)');
   assert.match(v, /const quick = performance\.now\(\) - freshAt < QUICK_GO_MS, total = quick \? FRESH_GO_MS : GO_WAIT_MS;/, 'the fresh match\'s GO: the short budget');
   assert.match(v, /!marked && \(!started \|\| S\.state\(\)\.shown\)\) showFinal\(g\);/, 'an unproven run\'s marked-ended match never shows a podium');

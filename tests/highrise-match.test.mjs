@@ -359,7 +359,7 @@ test('THE PROOF PASS — "YOUR OWN PHONE MISSED THE GO" (REVIEW FIX A left it he
   assert.ok(v.includes('missed = mine(g) && !(old && old.length) && !(node && node.e) && towerGone(St);'), 'only a player with NO taps of their own, no end yet, on a clock where the fuse has run');
   assert.ok(v.includes("S.hud().announce('YOU MISSED THE START — NOT COUNTED', 'passed');") && v.includes("S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt) });"), 'it WATCHES, told plainly — never adopt() into a run that is already over');
   assert.ok(v.includes("if (missed && proven && !wroteE) { wroteE = true; spent = true; W.end({ f: 0, t: 0, w: 'slow' }); }"), 'its end is signalled (a GO of its own may be there): the room does not wait 18 s');
-  assert.ok(v.includes('if (outRes || !mine(g) || missed) afterOut(g, runs, rows);') && v.includes('me = mine(g) && !missed ? S.me(meRec) : null'), 'the watcher\'s view + rows from then on');
+  assert.ok(v.includes('if (outRes || !climbs(g)) afterOut(g, runs, rows);') && v.includes('const climbs = g => mine(g) && !missed && !dup();') && v.includes('me = climbs(g) ? S.me(meRec) : null'), 'the watcher\'s view + rows from then on');
   // a rejoin WITH taps of its own, or before the fuse: plays on as before
   assert.ok(v.includes("} else if (mine(g)) S.adopt({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), taps: old || [] });"));
 });

@@ -412,3 +412,11 @@
   .hi-final .final.has-eb .hi-ec-avg { margin-top: -1px; }
   .hi-final .final.has-eb .hi-ec-line { font-size: 12px; }
 }
+/* THE MATCH FIXES — S9 THE PODIUM's FALLBACK (FREEFALL FIX B's): the shared block never came → a plain three-line list of the top 3 */
+.hi-final .hi-fin-plain { margin: 12px auto 0; width: min(320px, 88%); font: 700 18px/1.55 var(--font-ui); color: #fff; }
+.hi-final .hi-fin-plain ol { list-style: none; margin: 0; padding: 0; }
+.hi-final .hi-fin-plain li { display: flex; gap: 10px; align-items: baseline; }
+.hi-final .hi-fin-plain b { width: 1.3em; font-family: var(--font-num); color: #ff4fd8; }
+.hi-final .hi-fin-plain span { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hi-final .hi-fin-plain i { font-style: normal; font-family: var(--font-num); color: #d9dbff; }
+.hi-final .hi-fin-plain li.is-me span { color: #ff8fe0; }

@@ -287,7 +287,7 @@ test('THE VIEW WRITES THE PROOF — AND ONLY ITS OWN NODE: GO once (the server\'
   assert.ok(code('js/games/kit/proof-writer.js').includes('if (left() && ++lateTries > LATE_TRIES) { giveUpLate(); return; }'), 'dropped only once the rules keep refusing while the mirror says the match is over');
   assert.match(v, /if \(!isMatch && performance\.now\(\) - \(globalThis\.__nsAgainAt \|\| -1e9\) < 3000\) park\(S\); else S\.destroy\(\);/, 'parked only over a SOLO run\'s PLAY AGAIN — else (a match too) freed at once');
   assert.match(v, /if \(!proven\) \{ showLeave\(\); return \{ own: true, note: notCounted\(whyNot\) \}; \}/, 'an UNPROVEN run ends on the stage\'s own card — with its reason (HIGH RISE PAD + GO)');
-  assert.match(v, /export const NOT_COUNTED = Object\.freeze\(\{ net: 'NOT COUNTED — NO CONNECTION', line: 'NOT COUNTED — NO LINE TO THE BOARD' \}\);\s*export const notCounted = why => \(why === 'no answer' \|\| why === 'late' \? NOT_COUNTED\.net : NOT_COUNTED\.line\);/);
+  assert.match(v, /export const NOT_COUNTED = Object\.freeze\(\{ net: 'NOT COUNTED — NO CONNECTION', line: 'NOT COUNTED — NO LINE TO THE BOARD', dup: 'NOT COUNTED — OPEN IN ANOTHER TAB' \}\);\s*export const notCounted = why => \(why === 'no answer' \|\| why === 'late' \? NOT_COUNTED\.net : why === 'dup' \? NOT_COUNTED\.dup : NOT_COUNTED\.line\);/);
   // the stage itself writes nothing (it is the test page's module too)
   assert.doesNotMatch(code('js/games/highrise/stage.js'), /firebase|dbRef|serverTimestamp|\/api\//);
 });

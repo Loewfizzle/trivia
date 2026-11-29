@@ -50,8 +50,8 @@ export { GO_WAIT_MS };
 /** an UNPROVEN run's words — on screen while it is on (the stage's quiet line) + its end card's reason: the LINE gave no answer · anything
  *  else (the rules refused it, this match's one GO is spent) */
 const NO_TAPS_LOG = Object.freeze([]);
-export const NOT_COUNTED = Object.freeze({ net: 'NOT COUNTED — NO CONNECTION', line: 'NOT COUNTED — NO LINE TO THE BOARD' });
-export const notCounted = why => (why === 'no answer' || why === 'late' ? NOT_COUNTED.net : NOT_COUNTED.line);
+export const NOT_COUNTED = Object.freeze({ net: 'NOT COUNTED — NO CONNECTION', line: 'NOT COUNTED — NO LINE TO THE BOARD', dup: 'NOT COUNTED — OPEN IN ANOTHER TAB' });
+export const notCounted = why => (why === 'no answer' || why === 'late' ? NOT_COUNTED.net : why === 'dup' ? NOT_COUNTED.dup : NOT_COUNTED.line);
 /** THE CONTROLLER: the podium's A / B marks (ui/final.js's data-pad) count a press only this long after it shows — a rhythm's next press
  *  never wipes the end screen unread (the stage's own card waits the same: stage.js#RETRY_MS) */
 export const PAD_ARM_MS = 600;
@@ -64,6 +64,8 @@ export const GO_EARLY_MS = 1800;
 /** … its new taps go up this often (a tap a chunk, in practice: a rival's height on the other phones is never a second old) */
 export const FLUSH_MATCH_MS = 150;
 /** … the cause's words stay this long over the scene before Call the Winner / the watcher's view (the finish: its light is seen first) */
+/** THE MATCH FIXES — S9: the podium's plain list comes this long after it, if the shared block has no rows */
+export const PLAIN_AFTER_MS = 3000;
 export const OUT_SHOW_MS = 2300, MADE_SHOW_MS = 3600, CALL_AFTER_MS = 1500;
 
 // (the pass's own checks — tests/integration/e2e-highrise.mjs — on a LOCAL emulator page only: never on the live site)
@@ -117,6 +119,13 @@ export function createView() {
   const rgbOf = hex => [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255];
   const nameOf = u => String(((st.players && st.players[u]) || {}).name || 'GHOST').toUpperCase();
   const mine = g => !!(g && g.participants && g.participants[uid]);
+  // THE MATCH FIXES (FREEFALL FIX B's, JAYWALK's — docs/highrise.md "THE MATCH FIXES"): A YIELDED DUPLICATE TAB (the same slot open twice:
+  // `state.dupTab` — app.js) NEVER WRITES PROOF — no GO, no chunk, no end; a match is watched; the tab that takes over is adopted again from
+  // the node (a refresh's rejoin) · S1: the server's time MY run ended + the podium's re-score count · S9: the plain list's timer
+  const dup = () => !!(st && st.dupTab);
+  /** this player's own tower is climbed HERE (a participant, not a phone that missed the start, not a yielded tab) */
+  const climbs = g => mine(g) && !missed && !dup();
+  let wasDup = false, outSrv = 0, finalRes = '', plainT = 0, leftSent = false;
   const treePath = () => `rooms/${code}/hr/${matchId}`, nodePath = () => `${treePath()}/${uid}`;
   // (S5 — ZERO GARBAGE IN A MATCH: the live key is worked out once a GAME (a new snapshot = a new object), never 10 × a second — its JSON)
   let lkGame = null, lkKey = null;
@@ -135,7 +144,12 @@ export function createView() {
   }
   /** the podium after a wait: scored from the nodes as they stand now (the host's own step — director.js#finalPatch), never an early
    *  `final`'s numbers */
-  const scoredNow = g => { try { return { ...g, ...finalPatch(g, runsNow() || {}, serverNow(), code) }; } catch { return g; } };
+  const scoredNow = g => { try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runsNow() || {}, serverNow(), code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; } };   // (S1: the podium's own moment stays the host's)
+  /** S1 — the podium a phone shows: scored from the nodes as they stand NOW when the room waited on a live run, or when MY OWN run ended after
+   *  the host's podium was written (a silent phone: the host's early row of mine is stale) */
+  const lateMine = g => !!outSrv && mine(g) && g.endAt > 0 && outSrv > g.endAt;
+  const podiumGame = g => (liveWait.waited() || lateMine(g) ? scoredNow(g) : g);
+  const resKey = g => String((g && g.rescored) || 0);   // (a podium is built again only when the HOST re-scored)
   const runsNow = () => { const g = st && st.game; if (!g) return null; if (g !== lkGame) { lkGame = g; lkKey = liveKeyFor(g); } return (st.liveKey === lkKey && st.live && st.live.runs) || null; };
   /** a server time → this page's clock (the stage's tick 0 is a performance.now() value) */
   const perfOf = srv => performance.now() - (serverNow() - srv);
@@ -157,7 +171,7 @@ export function createView() {
   //  while the proven run's last chunk + `e` still wait for the line: they go up all the same, the run counts)
   const logTaps = () => endTaps || (S ? S.taps() : NO_TAPS_LOG);
   const W = createProofWriter({
-    count: () => logTaps().length, pack: (a, b) => packFrom(logTaps(), a, b), entriesOf: c => { const t = tapsFromChunks(c); return t ? t.length : -1; },
+    count: () => (dup() ? Math.min(logTaps().length, W.state().sent) : logTaps().length), pack: (a, b) => packFrom(logTaps(), a, b), entriesOf: c => { const t = tapsFromChunks(c); return t ? t.length : -1; },
     chunkMax: CLOCK.chunkMax, chunks: CLOCK.chunks, flushMs: () => (isMatch ? FLUSH_MATCH_MS : CLOCK.flushMs), left: matchLeft, gone: roomLeftOf(() => code),
     onLate: why => { lateProof(why); if (why === 'dropped') countQuietLate(); },
     onDead: why => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.reportError(new Error(`HIGH RISE: the proof log could not be completed (${why}) — the run can not count`), 'rules')).catch(() => {}),
@@ -167,7 +181,7 @@ export function createView() {
    *  effort: on rules not yet re-published the write is refused (expected, quiet) — THE JUDGE reads a node with no `rs` as "classic". */
   let wroteRs = false;
   function writeRs() {
-    if (wroteRs || gone || matchLeft()) return;
+    if (wroteRs || gone || matchLeft() || dup()) return;
     wroteRs = true;
     const path = `${nodePath()}/rs`;
     expectRefusal(path, 'highrise rs: already written (a rejoin) or the rules are not re-published yet', 90_000);
@@ -192,6 +206,8 @@ export function createView() {
        *  counted, and SAYS SO for as long as it is on (the stage's quiet line — `note`). THIS match's one GO is SPENT with it (a GO still in
        *  the air lands when the line is back: never started on) — PLAY AGAIN asks for a FRESH one: a match of its own (freshGo below) */
       const unproven = why => { if (stale()) return; if (why === 'refused') refused(); go = 0; proven = false; spent = true; whyNot = why; if (!(ranProven && W.owes())) W.reset(); fin({ seed: newSeed(), t0: performance.now(), taps: [], note: notCounted(why) }); };
+      // (a yielded tab: its run plays, never proven — the GO stays unspent for the tab that plays)
+      if (dup()) { go = 0; proven = false; whyNot = 'dup'; fin({ seed: newSeed(), t0: performance.now(), taps: [], note: NOT_COUNTED.dup }); return; }
       if (spent || matchLeft()) { again(unproven); return; }
       clearTimeout(goTimer);
       const quick = performance.now() - freshAt < QUICK_GO_MS, total = quick ? FRESH_GO_MS : GO_WAIT_MS;
@@ -235,7 +251,7 @@ export function createView() {
   function again(no) {
     const g = st && st.game, m = matchId, t0 = performance.now(), PN = st && st.players;
     const alone = !!g && g.mode === 'solo' && Object.keys(g.participants || {}).length === 1 && Object.keys(PN || {}).length === 1;
-    if (gone || !g || g.matchId !== m || !alone || !isHost() || !mine(g)) { no('again'); return; }
+    if (gone || !g || g.matchId !== m || !alone || !isHost() || !mine(g) || dup()) { no('again'); return; }
     const on = () => !gone && m === matchId, now = () => performance.now();
     const until = (ok, ms) => new Promise(res => { const a = now(), iv = setInterval(() => { const v = ok(); if (v || !on() || now() - a > ms) { clearInterval(iv); res(!!v && on()); } }, 60); });
     const atFinal = () => { const x = st && st.game; return !!x && x.matchId === m && x.phase === 'final'; };
@@ -254,21 +270,33 @@ export function createView() {
     }).then(r => { if (on() && r !== true) no(r || 'again'); }, () => { if (on()) no('again'); });
   }
   /** THE PROOF: the new taps go up (`force` = now) — the writer above */
-  function flush(force) { if (proven && S) W.flush(force); }
+  function flush(force) { if (proven && S && !dup()) W.flush(force); }
   /** the run is over: the last chunk, then `e` — the host's step ends the match on it (a signal: never read as a score) */
   function over(r) {
     flush(true);
     if (proven && S && !isMatch) endTaps = S.taps();
-    if (!proven || wroteE) return;
+    if (isMatch && !outSrv) outSrv = serverNow();   // (S1: the moment MY run ended — the host's podium before it is a late one)
+    if (!proven || wroteE || dup()) return;
     wroteE = true; spent = true;
     W.end({ f: r.floor, t: r.tick, w: String(r.cause || '').slice(0, 12) });
+  }
+  /** S6 (a) — A DELIBERATE LEAVE mid-run: this phone is leaving its room (room.js's hub — never a kick) with a live proven match run → its END
+   *  goes up AT ONCE, written straight: the proof writer sends nothing once the room is left (THE LATE PROOF CHUNK), and the others never wait
+   *  18 s (+ a dropped signal's wait) for a phone that left. A SIGNAL only (the judge replays the taps handed over — never reads a score). */
+  const roomGone = roomLeftOf(() => code);
+  function leaveEnd() {
+    if (leftSent || !isMatch || !runLive() || wroteE || dup() || !roomGone()) return;
+    leftSent = true; wroteE = true;
+    const r = S.result();
+    expectRefusal(`${nodePath()}/e`, 'highrise: a leaver’s end — already written', 20_000, 'late-proof');
+    proofIo(nodePath).end({ f: r.floor, t: r.tick, w: 'left' }).catch(() => {});
   }
   // ---- S4B — THE MATCH
   /** GO (a MATCH): this phone's own `go` — its proof of being there; the FIRST one to land is the match's (logic.js#firstGo). A
    *  TRANSACTION, never applied locally (THE NODES ARE THE TRUTH: the mirror holds confirmed GOs only). A refusal (this phone's clock a
    *  touch early, a rejoin) is looked at and tried again a few times — never a stuck start: the count runs on. */
   function askGoMatch() {
-    if (goAsked) return;
+    if (goAsked || dup()) return;   // (a yielded tab never GOes — it watches)
     goAsked = true;
     const m = matchId, runs = runsNow(), node = runs ? runs[uid] : null;
     if (node && node.go > 0) { haveGo = true; return; }
@@ -301,7 +329,8 @@ export function createView() {
     // happened. Now it WATCHES (a late joiner's view), told plainly: YOU MISSED THE START — NOT COUNTED. Its end is signalled (a GO of
     // its own may be there: the room does not wait 18 s for it); the server counts no player without a landed slab (MUST 3).
     missed = mine(g) && !(old && old.length) && !(node && node.e) && towerGone(St);
-    if (missed) {
+    if (dup() && mine(g)) { missed = false; callDone = true; S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt) }); }   // (a yielded tab only WATCHES its own match)
+    else if (missed) {
       callDone = true;
       S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt) });
       S.hud().announce('YOU MISSED THE START — NOT COUNTED', 'passed');
@@ -322,7 +351,7 @@ export function createView() {
   const rowList = [], meRec = { floor: 0, perfects: 0, over: false, made: false, cause: '' }, noMe = { floor: 0, over: true };
   let meRow = null, playersSeen = null;
   function feedRivals(g, runs, now) {
-    const tick = Math.floor((now - mPlayAt) * TICK_HZ / 1000), me = mine(g) && !missed ? S.me(meRec) : null, watched = S.watching(), parts = g.participants || {};   // (a phone that MISSED THE START has no tower of its own: a watcher's rows)
+    const tick = Math.floor((now - mPlayAt) * TICK_HZ / 1000), me = climbs(g) ? S.me(meRec) : null, watched = S.watching(), parts = g.participants || {};   // (a phone that MISSED THE START has no tower of its own: a watcher's rows)
     let n = 0, dirty = false;
     // (REVIEW FIX A — SHOULD 5: a rival's name + colour were read ONCE — a player whose entry landed late stayed "GHOST" all match. The
     //  room's player list is a new object at every change: then (only then) every kept row reads its name + colour again)
@@ -384,7 +413,7 @@ export function createView() {
         ended: () => !st.game || st.game.phase !== 'play' || st.game.matchId !== matchId, onState: msg => { callLine = msg === 'NO CALL' ? '' : msg; callEl = null; }, isDestroyed: () => gone });
     }
     // WHOM THE WATCHER FOLLOWS: the player picked on the altimeter (any of them) · else the one picked by a tap while they climb · else THE LEADER
-    const held = since >= (r && r.cause === 'made' ? MADE_SHOW_MS : 900) || !mine(g) || missed;
+    const held = since >= (r && r.cause === 'made' ? MADE_SHOW_MS : 900) || !climbs(g), here = live.filter(x => !x.silent);   // (S7: a lost phone is no one to watch)
     if (held && !callEl && others.length) {
       // (S5: the one you follow STAYS while they climb — the leader was picked again at every pump: level players swapped the view every floor;
       //  THE CLOSE's REVIEW: a tap's pick is spent once it is followed — a pick left behind made `follow` ignore followUid again)
@@ -392,17 +421,18 @@ export function createView() {
       if (f && f !== followUid) { followUid = f; followPick = ''; const R = rivals.get(f); S.watch({ uid: f, name: R.name, seed: mSeed, taps: R.taps, done: () => R.done }); rowsKey = ''; }
     }
     let txt = '';
-    if (S.watching() || !mine(g) || since > 900) {
+    if (S.watching() || !climbs(g) || since > 900) {
       const F = others.find(x => x.uid === followUid);
       const fl = F && S.watching() === F.uid && S.watchFloor() >= 0 ? S.watchFloor() : F ? F.floor : 0;   // (REVIEW FIX A: the floor of the tower as it is DRAWN — the delayed playback)
-      if (F && live.length) txt = `WATCHING ${F.name} · ${fl}${live.length > 1 || F.over ? ' · TAP FOR THE NEXT' : ''}`;
+      if (F && here.length) txt = `WATCHING ${F.name} · ${fl}${live.length > 1 || F.over ? ' · TAP FOR THE NEXT' : ''}`;
       else if (F) txt = `${F.name}’S TOWER · ${fl}`;
-      if (!live.length) {
+      if (!here.length) {
         // (everyone seen is out: the room waits for an end not yet signalled — a dropped signal gets its time)
         const wait = Object.keys(g.participants || {}).filter(u => !(runs && runs[u] && runs[u].e) && !(u === uid && wroteE));
         txt = g.unproven ? 'WAITING FOR THE END' : wait.length ? `WAITING FOR ${nameOf(wait[0])}${wait.length > 1 ? ` + ${wait.length - 1}` : ''} · NO SIGNAL` : txt || 'THE END';
       }
       if (callLine) txt += ` · ${callLine}`;
+      if (dup()) txt = `PLAYING IN YOUR OTHER TAB${txt ? ` · ${txt}` : ''}`;
     }
     if (txt !== watchKey) { watchKey = txt; hud.watching(final ? '' : txt); }
   }
@@ -411,6 +441,7 @@ export function createView() {
     const g = st && st.game;
     if (gone || !g || !S || g.matchId !== matchId) return;
     const runs = runsNow(), now = serverNow();
+    dupEdge(runs);
     drawCount(g, now);
     if (mine(g) && !goAsked && !haveGo && (g.phase === 'play' || (g.phase === 'count' && now >= g.playAt - GO_EARLY_MS))) askGoMatch();
     // the seed + tick 0 (match.js#startOf: THE NODES ARE THE TRUTH) — in the count and in `play` alike; the game's own only with no node to read (UNPROVEN)
@@ -424,7 +455,9 @@ export function createView() {
     lateGo = !!myNode && goOf(myNode) > 0 && !onTime(myNode, firstGo(runs));
     // (THE CONSOLE FIX: once proven, the host's game can not take it back — participants / `unproven` rewritten mid-run stopped the chunks)
     proven = !lateGo && ((haveGo && !g.unproven && mine(g)) || everProven);
+    if (dup()) proven = false;   // (a yielded duplicate tab is never proven — it writes nothing)
     if (proven) everProven = true;
+    leaveEnd();
     // (… a phone that MISSED THE START and has a GO of its own: its end is signalled once — the room never waits 18 s for it)
     if (missed && proven && !wroteE) { wroteE = true; spent = true; W.end({ f: 0, t: 0, w: 'slow' }); }
     // (THE CLOSE's REVIEW — SHOULD 1's take-back: a run that ENDED while the match was marked unproven (the host's hiccup) never wrote its
@@ -433,7 +466,7 @@ export function createView() {
     if (proven && adopted && !wroteRs && !(runs && runs[uid] && (runs[uid].rs != null || runs[uid].c))) writeRs();   // (the rules: only before the log's first chunk)
     if (adopted && !final) {
       const rows = feedRivals(g, runs || {}, now);
-      if (outRes || !mine(g) || missed) afterOut(g, runs, rows);
+      if (outRes || !climbs(g)) afterOut(g, runs, rows);
     }
     // THE PODIUM for everyone (the host's step) — once this player's own end has been SEEN (the stage's end hold, the finish's light);
     // a watcher, a refresh on it: at once
@@ -443,10 +476,12 @@ export function createView() {
     //  left (the router holds this screen: it follows the room once the run is written); and it waits for a rival's tower still LIVE —
     //  the host's `final` came early — the cap ends that wait)
     const RH = globalThis.__nsRunHold;
+    // (S1 — THE HOST RE-SCORED: a silent phone's end landed after the podium — director.js#rescore: every phone's podium follows)
+    if (g.phase === 'final' && final && resKey(g) !== finalRes) { dropFinal(); showFinal(podiumGame(g)); }
     if (g.phase === 'final' && !final && !runLive() && !(RH && RH.on)) {
       if (!finalSeen) finalSeen = performance.now();
       const waiting = !g.unproven && adopted && liveWait.wait({ code, matchId, runs, presence: st.presence, now, skip: uid }).length > 0;
-      if (!waiting && (!adopted || !mine(g) || performance.now() - finalSeen > FINAL_HOLD_MS || (S.state().shown && (!outRes || performance.now() - outAt > (outRes.cause === 'made' ? 1400 : 500))))) { S.hud().count('', null); S.hud().watching(''); showFinal(liveWait.waited() ? scoredNow(g) : g); }
+      if (!waiting && (!adopted || !climbs(g) || performance.now() - finalSeen > FINAL_HOLD_MS || (S.state().shown && (!outRes || performance.now() - outAt > (outRes.cause === 'made' ? 1400 : 500))))) { S.hud().count('', null); S.hud().watching(''); showFinal(podiumGame(g)); }
     }
     if (RH && (RH.on || RH.wait) && !holdsRun()) pingRouter();   // (the run is over + written — follow the room)
   }
@@ -469,6 +504,26 @@ export function createView() {
     leaveBtn = h('button.hi-leave', { type: 'button', 'data-press': '', 'data-pad': 'b', onclick: () => { leaveBtn.classList.add('is-busy'); Promise.resolve(soloRoom ? PN.leave() : backToLobby()).catch(() => leaveBtn && leaveBtn.classList.remove('is-busy')); } }, soloRoom ? 'BACK HOME' : 'BACK TO THE ROOM');
     S.el.append(leaveBtn);
   }
+  function dropFinal() { if (final) { final.destroy(); final = null; } if (finalWrap) { finalWrap.remove(); finalWrap = null; } }
+  /** A YIELDED DUPLICATE TAB, EVERY EDGE: a match tab that yields is adopted again as a WATCHER (its local run can no longer be written); a tab
+   *  that TAKES OVER is adopted again from the node — a refresh's rejoin: its own taps replayed, writing on. One tab only ever writes a node. */
+  function dupEdge(runs) {
+    const d = dup();
+    if (d === wasDup || !S) return;
+    wasDup = d;
+    const n = runs && runs[uid];
+    if (isMatch) {
+      if (!adopted || final) return;
+      mSeed = ''; mPlayAt = 0; adopted = false; proven = false; followUid = ''; followPick = ''; pickAny = ''; rowsKey = '';
+      if (outCard) { outCard.remove(); outCard = null; }
+      if (callEl) { callEl.remove(); callEl = null; }
+      if (!d) { everProven = false; haveGo = false; goAsked = false; wroteE = false; outRes = null; callDone = false; S.hud().watching(''); watchKey = ''; }
+      return;
+    }
+    if (d) { proven = false; return; }
+    // (a SOLO run: the tab that takes over goes back to the node — its run so far, or the welcome)
+    if (started && !final && (whyNot === 'dup' || (n && n.go > 0 && !n.e))) { started = false; spent = false; wroteE = false; S.hideCard(); S.restart(); }
+  }
   /** the console's podium frame; its body = this game's end screen (final.js#finalScene) */
   function showFinal(g) {
     clearTimeout(finalTimer);
@@ -479,6 +534,11 @@ export function createView() {
     // (a MATCH's rows: everyone in order with their floor + how their tower ended + their perfects — the console lists them as slim cards)
     const res = g.results || {}, solo = g.mode === 'solo';
     final = createFinal({ game: g, rows: gameStandings(g).map(r => ({ uid: r.uid, rank: r.rank, score: r.floor, ...(solo ? {} : { note: `${g.unproven ? 'NOT COUNTED' : END_WORDS[(res[r.uid] || {}).w] || 'NO TOWER'} · ${perfectsLine(r.perfects)}` }) })), players: st.players, me: uid, presence: st.presence, kicker: solo ? 'HIGH RISE · SOLO' : 'HIGH RISE · MATCH', mode: solo ? 'SOLO' : 'MATCH', scoreLabel: 'FLOORS', winnerLine: nm => `${nm} BUILT THE TALLEST` });
+    finalRes = resKey(st.game || g);
+    // S9 — THE PODIUM's FALLBACK: in a match the shared block (ui/end-board.js — lazy) is the only LIST of the places; if it did not load, or
+    // its kits failed (no rows), a plain three-line list in the body shows the top 3 and their floors
+    clearTimeout(plainT);
+    if (!solo) { const rows = gameStandings(g).slice(0, 3), F = final; plainT = setTimeout(() => plainList(F, rows), PLAIN_AFTER_MS); }
     finalWrap = h('div.hi-final', final.el);
     S.el.classList.add('is-final'); S.el.append(finalWrap);
     // THE CONTROLLER: the podium's A / B marks count only PAD_ARM_MS after it shows (the marks are put back then — the kit presses what it finds)
@@ -486,6 +546,15 @@ export function createView() {
     for (const [el] of marks) el.removeAttribute('data-pad');
     clearTimeout(padArm);
     padArm = setTimeout(() => { for (const [el, k] of marks) if (el.isConnected) el.setAttribute('data-pad', k); }, PAD_ARM_MS);
+  }
+  function plainList(F, rows) {
+    if (gone || F !== final || !F.el.isConnected || F.el.querySelector('.eb.has-rows') || F.el.querySelector('.hi-fin-plain')) return;
+    const body = F.el.querySelector('.final-body') || F.el, n = r => Math.max(0, Math.floor(Number(r.floor) || 0));
+    const P = h('div.hi-fin-plain', h('ol', ...rows.map(r => h('li', { class: r.uid === uid ? 'is-me' : null }, h('b', String(r.rank)), h('span', nameOf(r.uid)), h('i', `${n(r)} ${n(r) === 1 ? 'FLOOR' : 'FLOORS'}`)))));
+    body.append(P);
+    // (the block that comes LATE — a slow line — takes over: the plain list goes)
+    const iv = setInterval(() => { if (!P.isConnected || gone) { clearInterval(iv); return; } if (F.el.querySelector('.eb.has-rows')) { P.remove(); clearInterval(iv); } }, 500);
+    setTimeout(() => clearInterval(iv), 30000);
   }
   function sync() {
     const g = st && st.game;
@@ -496,9 +565,10 @@ export function createView() {
       if (final) final.refresh();
       return;
     }
+    dupEdge(runsNow());
     if (g.phase === 'final' && g.matchId === matchId && !final && !marked && (!started || S.state().shown)) showFinal(g);   // (a run's own end is SEEN first — the stage's end hold)
     // a refresh mid-run: the run so far is in the node — taken back at once (the fuse has most likely ended it: its end is written now)
-    if (!isMatch && g.phase === 'play' && mine(g) && !started && !S.state().starting) { const runs = runsNow(), n = runs ? runs[uid] : null; if (n && n.go > 0 && !n.e) S.start(); }
+    if (!isMatch && g.phase === 'play' && mine(g) && !started && !dup() && !S.state().starting) { const runs = runsNow(), n = runs ? runs[uid] : null; if (n && n.go > 0 && !n.e) S.start(); }
     if (final) final.refresh();
   }
 
@@ -506,7 +576,7 @@ export function createView() {
     mount(el, state) {
       st = state; code = state.code; uid = state.uid; matchId = state.game ? state.game.matchId : '';
       isMatch = !!state.game && state.game.mode !== 'solo';
-      cur = { go: askGo, frame: () => flush(false), over, end: r => (isMatch ? endMatch(r) : end(r)), watchTap: () => { pickAny = ''; const rows = [...rivals.values()].map(R => ({ uid: R.uid, floor: R.run.floor, perfects: R.run.perfects, over: rivalOver(R) })); followPick = nextFollow(rows, followUid); }, watchPick: u => { if (u !== uid && rivals.has(u)) pickAny = u; }, hide: () => { if (S && started && !S.state().over) flush(true); }, shown: () => { if (proven && go > 0 && S && !S.state().over) S.setT0(perfOf(go)); }, friends: () => friends };
+      cur = { go: askGo, frame: () => flush(false), over, end: r => (isMatch ? endMatch(r) : end(r)), watchTap: () => { pickAny = ''; const rows = [...rivals.values()].map(R => ({ uid: R.uid, floor: R.run.floor, perfects: R.run.perfects, over: rivalOver(R) })); followPick = nextFollow(rows, followUid); }, watchPick: u => { if (u !== uid && rivals.has(u)) pickAny = u; }, hide: () => { if (S && started && !S.state().over) flush(true); }, shown: () => { if (isMatch) { if (adopted && mPlayAt && S) S.setT0(perfOf(mPlayAt)); } else if (proven && go > 0 && S && !S.state().over) S.setT0(perfOf(go)); }, friends: () => friends };
       const had = unpark();
       if (had) { S = had; el.replaceChildren(S.el); S.el.classList.remove('is-final'); S.restart(); }
       else S = createStage(el, drv);
@@ -515,7 +585,7 @@ export function createView() {
       // THE NEXT FRIEND's tape (lines.js — YOUR TABLE's HIGH RISE bests, the SERVER's: empty while counting is OFF)
       loadTable(uid).then(T => { if (gone || !T) return; friends = T.friends; if (T.best > 0) ls.set(SRV_BEST_KEY, T.best); if (S) S.friends(); });
       if (TEST) globalThis.__hiGame = { stage: S, writer: () => W.state(), state: () => ({ matchId, go, proven, holds: holdsRun(), liveWaited: liveWait.waited(), spent, started, sent: W.state().sent, chunks: W.state().chunks, acked: W.state().acked, lateGo, missed, wroteE, final: !!final, leave: !!leaveBtn, friends: friends.map(f => `${f.n} ${f.v}`), stage: S.state(),
-        isMatch, haveGo, seed: mSeed, playAt: mPlayAt, adopted, watching: S.watching(), follow: followUid, call: !!callEl, callLine, out: !!outRes, outCard: !!outCard, hud: S.matchState(),
+        isMatch, haveGo, dup: dup(), whyNot, outSrv, finalRes, leftSent, plain: !!(S && S.el.querySelector('.hi-fin-plain')), seed: mSeed, playAt: mPlayAt, adopted, watching: S.watching(), follow: followUid, call: !!callEl, callLine, out: !!outRes, outCard: !!outCard, hud: S.matchState(),
         rivals: [...rivals.values()].map(R => ({ uid: R.uid, name: R.name, floor: R.run.floor, perfects: R.run.perfects, taps: R.taps.length, over: rivalOver(R), end: rivalEnd(R), done: R.done, bad: R.bad, silent: !!(R.row && R.row.silent) })) }), setFriends(f) { friends = f; S.friends(); } };
       if (isMatch) { S.setMatch(true); pumpIv = setInterval(pumpMatch, 100); }
       sync();
@@ -525,8 +595,9 @@ export function createView() {
     holdsRun,
     update(state) { st = state; sync(); },
     unmount() {
-      gone = true; clearTimeout(goTimer); clearTimeout(finalTimer); clearTimeout(padArm); clearInterval(pumpIv);
+      gone = true; clearTimeout(goTimer); clearTimeout(finalTimer); clearTimeout(padArm); clearTimeout(plainT); clearInterval(pumpIv);
       if (callEl) { callEl.remove(); callEl = null; }
+      leaveEnd();   // (S6 (a) — a LEAVE whose pump never saw it: the end goes up now, straight)
       if (S && started && !S.state().over) flush(true);   // (a QUIT mid-run: what was dropped is in the proof)
       W.close();   // (… what is logged leaves now, in order; nothing is tried again once the view is gone)
       if (final) final.destroy();

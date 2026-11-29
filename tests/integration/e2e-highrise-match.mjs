@@ -62,11 +62,77 @@ async function start(host, n) {
 /** every phone at GO: the count ran, the run adopted, live */
 const atGo = n => all(n, (p, i) => waitFor(p, st => st.game && st.game.phase === 'play' && window.__hiGame.state().adopted && window.__hiGame.state().stage.started, `${NAMES[i]}: GO`, 30000));
 
+/** 8. HIGH RISE GO FIX — THE MATCH FIXES (FREEFALL FIX B's, JAYWALK's; the PURE halves: tests/highrise-fixmatch.test.mjs): A YIELDED DUPLICATE TAB never
+ *  writes proof, then TAKES OVER · S15 THE CLOCK AFTER A LOCK · S6 (a) a deliberate LEAVE writes `e` at once · S9 THE PODIUM's FALLBACK.
+ *  ix = [the host, the one with two tabs (leaves), the one whose shared block never comes]; the caller has started the match */
+async function matchFixes(code, ix) {
+  const [a, b, c] = ix, errs = [], got = i => state(pages[i]);
+  await pages[c].evaluate(() => { new MutationObserver(() => { for (const e of document.querySelectorAll('.final-eb')) e.remove(); }).observe(document, { childList: true, subtree: true }); });
+  for (const i of ix) await waitFor(pages[i], s => s.game && s.game.phase === 'play' && window.__hiGame && window.__hiGame.state().matchId === s.game.matchId && window.__hiGame.state().adopted && window.__hiGame.state().stage.started, `${NAMES[i]}: GO (the match fixes)`, 40000);
+  const m = await evalIn(pages[a], s => s.game.matchId), nodeAt = i => dbGet(`rooms/${code}/hr/${m}/${uids[i]}`), nCh = n => Object.keys((n && n.c) || {}).length;
+  for (const i of ix) await bot(pages[i]);
+  await until(async () => (await Promise.all(ix.map(got))).every(x => x.stage.floor >= 3), 20000);
+  // ---- the duplicate tab: the same slot open twice — the new tab yields: it WATCHES, writes nothing
+  const tab2 = await pages[b].browserContext().newPage();
+  tab2.on('pageerror', e => errs.push(e.message));
+  await tab2.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await tab2.goto(pages[b].url());
+  await pages[b].bringToFront();   // (THE TAB YOU LOOK AT PLAYS — identity.js)
+  await bot(pages[b]);
+  const y = await until(async () => { const s = await tab2.evaluate(() => (window.__hiGame ? window.__hiGame.state() : null)); return s && s.dup && s.adopted ? s : null; }, 40000);
+  const n0 = await nodeAt(b); await sleep(3000);
+  const y2 = await tab2.evaluate(() => window.__hiGame.state()), n1 = await nodeAt(b);
+  ok(!!y && y2.dup && !y2.proven && y2.sent === y.sent && y2.chunks === y.chunks && !y2.haveGo === !y.haveGo, `A YIELDED DUPLICATE TAB watches its own match + writes nothing (proven ${y2.proven}, its writer at ${y2.sent} taps / ${y2.chunks} chunks)`);
+  const b0 = await got(b);
+  ok(b0.proven && !b0.dup && !n1.e && nCh(n1) > nCh(n0), `… ${NAMES[b]}'s run goes on from the FIRST tab (${nCh(n0)} → ${nCh(n1)} chunks, no end)`);
+  // … THE SECOND TAB ON SCREEN takes over, as a refresh: the taps in the node replayed, writing on
+  await tab2.bringToFront();
+  const took = await until(async () => { const s = await tab2.evaluate(() => window.__hiGame.state()); return !s.dup && s.adopted && s.proven ? s : null; }, 20000, 60);
+  await bot(tab2);
+  const old = await until(async () => { const s = await got(b); return s.dup && !s.proven ? s : null; }, 15000);
+  ok(!!took && !!old && took.sent >= nCh(n1), `… on screen, it TAKES OVER (proven; ${took ? took.sent : '?'} taps taken back up from the node) — the first tab yields`);
+  const c0 = nCh(await nodeAt(b));
+  const grew = await until(async () => { const n = await nodeAt(b); return n && (nCh(n) > c0 + 1 || n.e) ? n : null; }, 20000);
+  const oldW = await got(b);
+  ok(!!grew && oldW.sent === old.sent, `… the run's chunks now come from the second tab (${c0} → ${nCh(grew)}); the first sends nothing more (${old ? old.sent : '?'} → ${oldW.sent})`);
+  const dv = highriseMatch({ code, matchId: m, uids: ix.map(i => uids[i]), nodes: await dbGet(`rooms/${code}/hr/${m}`) });
+  ok(dv.game && !dv.game.results[uids[b]].bad && dv.game.results[uids[b]].f >= 3, `… one run, whole: the server's replay of both tabs' chunks = ${dv.game ? dv.game.results[uids[b]].f : '?'} floors (${dv.game ? dv.game.results[uids[b]].bad || 'not refused' : dv.why})`);
+  await pages[b].close(); pages[b] = tab2;
+  // ---- S15 THE CLOCK AFTER A LOCK: the third phone hides and its PAGE CLOCK STANDS STILL while hidden (iOS) — back: on the match's clock at once
+  await bot(pages[c], 0);
+  await pages[c].evaluate(() => { const real = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), h0 = real(); window.__pfOff = null; performance.now = () => (window.__pfOff == null ? h0 : real() - window.__pfOff); window.requestAnimationFrame = cb => raf(t => cb(window.__pfOff == null ? h0 : t - window.__pfOff)); window.__pfH0 = h0; window.__pfReal = real; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+  await sleep(2500);
+  await pages[c].evaluate(() => { window.__pfOff = window.__pfReal() - window.__pfH0; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+  const s15 = await until(() => pages[c].evaluate(() => { const g = window.__hiGame.state(), want = (window.__arcade.serverNow() - g.playAt) * 0.06, t0 = window.__hiStage.pad().t0, have = (performance.now() - t0) * 0.06; return Math.abs(want - have) < 12 ? { want, have } : null; }), 3000, 50);
+  ok(!!s15, `S15 — the page clock SLEPT 2.5 s with the phone: back, the run's tick 0 is the match's again at once (tick ${s15 ? `${s15.have.toFixed(0)} of ${s15.want.toFixed(0)}` : 'off'})`);
+  // ---- S6 (a) A DELIBERATE LEAVE
+  const lb = await got(b);
+  ok(!lb.stage.over && lb.proven, `${NAMES[b]} is still climbing (floor ${lb.stage.floor})`);
+  const tL = Date.now();
+  await pages[b].evaluate(() => import('/js/room.js').then(r => r.leaveRoom()));
+  const eL = await until(async () => { const n = await nodeAt(b); return n && n.e ? n.e : null; }, 10000, 100);
+  ok(!!eL && eL.w === 'left' && Date.now() - tL < 4000, `S6 (a) — A LEAVE mid-run writes the END at once (${eL ? `${JSON.stringify(eL)}, ${((Date.now() - tL) / 1000).toFixed(1)} s` : 'never'}) — the others never wait 18 s`);
+  const srv = highriseMatch({ code, matchId: m, uids: ix.map(i => uids[i]), nodes: await dbGet(`rooms/${code}/hr/${m}`) });
+  ok(srv.game && !srv.game.results[uids[b]].bad && srv.game.results[uids[b]].f >= 1, `… the SERVER's replay takes the leaver's run (${srv.game ? srv.game.results[uids[b]].f : '?'} floors)`);
+  // ---- … the other two stop: the podium; S9 — the third's shared block never came → THE PLAIN LIST
+  await pages[a].bringToFront();
+  await bot(pages[a], 0);
+  const tF = Date.now();
+  for (const i of [a, c]) await waitFor(pages[i], s => s.game && s.game.phase === 'final' && !!document.querySelector('.hi-final .final'), `${NAMES[i]}: the podium (the match fixes)`, 60000);
+  ok(Date.now() - tF < 20000, `the podium came ${((Date.now() - tF) / 1000).toFixed(1)} s after the last two stopped (the fuse — no wait for the one who left)`);
+  const pl = await until(async () => pages[c].evaluate(() => { const l = document.querySelector('.hi-final .hi-fin-plain'); return l ? [...l.querySelectorAll('li')].map(x => x.textContent) : null; }), 10000);
+  ok(!!pl && pl.length === 3 && pl[0].startsWith('1') && /FLOORS?$/.test(pl[0]), `S9 — no end-board block on ${NAMES[c]}'s podium → THE PLAIN LIST: ${pl ? pl.join(' / ') : 'none'}`);
+  ok(!(await pages[a].$('.hi-final .hi-fin-plain')) && !!(await until(() => pages[a].$('.hi-final .eb.has-rows'), 8000)), `… ${NAMES[a]}'s block came: no plain list there`);
+  await H.shot(pages[c], 'fixm-podium-fallback');
+  ok(!errs.length, `no page error on the second tab (${errs.slice(0, 2).join(' | ') || 'none'})`);
+}
+
 let fatal = null;
 try {
   const host = await H.joinAll(N);
   const code = H.code;
   await dbPut('testHighriseCounts', null);   // (the code's own ON — never a flip a failed suite left behind)
+  if (process.env.HM_ONLY === 'fix') { await start(host, N); await matchFixes(code, [0, 1, 2]); await H.finish(null); process.exit(process.exitCode || 0); }   // (section 8 alone)
   // ---- 1. A PLAIN HOST (THE GO-LIVE — HIGH RISE is playable for everyone): the room's game list offers it, no TEST mark, no owner set-up
   const pids = [];
   for (let i = 0; i < N; i++) pids[i] = await pidFor(uids[i]);
@@ -255,6 +321,12 @@ try {
     for (const i of [1, 2, 3]) await waitFor(pages[i], s => s.game && s.game.phase === 'final' && !!document.querySelector('.hi-final .final'), `${NAMES[i]}: the podium, from the new host's step`, 150000);
     const g4 = await dbGet(`rooms/${code}/game`), n4 = await dbGet(`rooms/${code}/hr/${m3}`), s4 = highriseMatch({ code, matchId: m3, uids: uids.slice(0, 4), nodes: n4 });
     ok(g4.matchId === m3 && g4.phase === 'final' && uids.slice(0, 4).every(u => s4.game.results[u].f === g4.results[u].f && s4.game.results[u].w === g4.results[u].w), `the new host's podium = the judge's replay of every node — the dead phone's tower too (ALICE: floor ${g4.results[uids[0]].f}, ${g4.results[uids[0]].w}); the server agrees (${((Date.now() - t0) / 1000).toFixed(0)} s after her phone died)`);
+    // ---- 8. THE MATCH FIXES — the three phones left, the new host's REMATCH
+    const left = [hi, ...[1, 2, 3].filter(i => i !== hi)];
+    await sleep(1500);
+    await pages[hi].evaluate(() => document.querySelector('.hi-final .final-rematch').click());
+    await until(async () => { const g = await dbGet(`rooms/${code}/game`); return g && g.matchId !== m3 && g.phase !== 'final' ? g : null; }, 60000);
+    await matchFixes(code, left);
   }
 } catch (e) { fatal = e; }
 await H.finish(fatal);

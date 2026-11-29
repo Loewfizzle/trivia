@@ -161,16 +161,18 @@ const rankOrder = (a, b) => b.floor - a.floor || (b.perfects || 0) - (a.perfects
 export const altOrder = rows => (rows || []).slice().sort(rankOrder);
 /** … in place, into the caller's own scratch list (nothing made) */
 export function rankInto(rows, into) { into.length = 0; if (rows) for (let i = 0; i < rows.length; i++) into.push(rows[i]); return into.sort(rankOrder); }
-/** the players still climbing, the highest first — whom a watcher follows: the picked one while they are in, else THE LEADER */
+/** the players still climbing, the highest first — whom a watcher follows: the picked one while they are in, else THE LEADER (THE MATCH FIXES —
+ *  S7: a LOST phone — silent past its fuse — is never THE LEADER while anyone else climbs) */
+const climbing = rows => { const on = (rows || []).filter(r => !r.over), here = on.filter(r => !r.silent); return altOrder(here.length ? here : on); };
 export function follow(rows, pick = '') {
-  const live = altOrder((rows || []).filter(r => !r.over));
+  const live = climbing(rows);
   if (pick && live.some(r => r.uid === pick)) return pick;
   const pool = live.length ? live : altOrder(rows);
   return pool.length ? pool[0].uid : '';
 }
 /** a tap while watching: the next player still in after `cur` (the highest first, round and round) */
 export function nextFollow(rows, cur) {
-  const live = altOrder((rows || []).filter(r => !r.over));
+  const live = climbing(rows);
   if (live.length < 2) return live.length ? live[0].uid : cur;
   return live[(live.findIndex(r => r.uid === cur) + 1) % live.length].uid;
 }
