@@ -63,7 +63,7 @@ shared files hold what both games used to copy — a new proof game takes them, 
 
 | file | what |
 | --- | --- |
-| `js/core/proof.js` | PURE, no imports (phone · host · server). `firstGo` · `goOf` · `onTime` · `goUids` · `stampOf` · `inMatch` · `fullDraw`; the numbers `GO_WINDOW_MS` 5 s · `LEAF_MS` 3 h · `T0_SUNSET_MS` — each PINNED equal to `database.rules.json` by `tests/proof-pass.test.mjs` |
+| `js/core/proof.js` | PURE, no imports (phone · host · server). `firstGo` · `goOf` · `onTime` · `goUids` · `stampOf` · `inMatch` · `fullDraw`; the numbers `GO_WINDOW_MS` 5 s · `LEAF_MS` 3 h — each PINNED equal to `database.rules.json` by `tests/proof-pass.test.mjs` |
 | `js/games/kit/proof-writer.js` | PURE, no imports. The chunk + end writer (below) |
 | `js/games/kit/proof-io.js` | the writer's database half (`proofIo`) + GO: `stampT0(tree, label)` · `writeMatchGo(tree, uid, label)` |
 
@@ -71,9 +71,8 @@ shared files hold what both games used to copy — a new proof game takes them, 
 - **THE STAMP `t0`**: whoever GOes first stamps the tree — the SERVER's time, once, only while the tree is EMPTY, by a seated un-kicked
   player of that match in the GO window. Nobody (not the host) moves or deletes it.
 - **GO**: own uid, once, the server's time, only **within 5 s of the stamp** (+ the old seat / kick / participant / window checks — they
-  can only refuse). Until **Nov 27 2026 09:00 UTC** (`T0_SUNSET_MS` — THE SWITCH-OVER) a GO is still taken in a tree WITHOUT a stamp: a
-  phone that has not refreshed since the deploy never writes one, and its run must still count. After it every GO needs the stamp
-  (nothing to re-publish: the date is in the rule).
+  can only refuse). **Every GO needs the stamp** (THE SWITCH-OVER for old-code phones closed Nov 27 2026 09:00 UTC; HIGH RISE GO FIX took its
+  branch out of the rules — no date in them).
 - **The leaves** (`c/{i}` · `e` · `k` · `rs`): own uid, once, the player's OWN `go` there, within 3 h of it. **They read NOTHING the
   host writes** — not `game/phase`, not the match id, not the player list, not the kick list.
 - **THE LOCK**: the host deletes ONE tree only once its stamp is 10 min old (a tree without a stamp: his own GO, as S4B) —
@@ -105,8 +104,7 @@ stands) · a Call the Winner pick is a uid's shape, ≤ 64 (`k/w` had no bound) 
 **WHAT THIS DOES NOT CLOSE (named):**
 - ~~THE HOST ENDS THE MATCH FOR EVERYONE BUT HIMSELF~~ — **CLOSED by THE CONSOLE FIX (Nov 20)**: the section below.
 - The host can still WRECK his own room's match (never win by it): delete the whole room, pre-stamp a match id, never write `final`.
-- Up to ~3 s of head start inside the 5 s GO window (tick 0 = THE FIRST GO + 2 s); until the sunset a host who never stamps keeps the
-  old lock on his tree (the server's guards still refuse him the win).
+- Up to ~3 s of head start inside the 5 s GO window (tick 0 = THE FIRST GO + 2 s); a host who never stamps gets no GO.
 - **The HOST-GRADED games (THE BEFORE-LAUNCH PASS, Nov 22 — the section HOST TRUST below):** CLOSED — PRISM DROP's forged rush score (capped
   at the player's own board), a rush rival past THE RUSH BOUND keeping the win (it loses its place), a live battle / survival board put out
   (refused), OVERCLOCK's forged totals (the server's re-grade), the boards deleted while a report is pending (THE REPORT LOCK), HOLD'EM's
@@ -173,9 +171,9 @@ A modified host wrote `final` / moved the room on / kicked the leader mid-match 
 - Tests: `tests/console-fix.test.mjs` · `server.test.mjs` "THE CONSOLE FIX" · `rules.test.mjs` "THE TREE CAP" · `e2e-console-fix.mjs`.
 
 **THE ORDER OF A RULES CHANGE HERE**: the phones' code first, the rules whenever after — the new code's stamp is refused silently on
-the old rules (`expectRefusal(…, 'none')`) and GO works as before; the old code's GO is taken on the new rules until the sunset.
+the old rules (`expectRefusal(…, 'none')`) and GO works as before; (the old code's unstamped GO: refused since Nov 27).
 Tests: `tests/proof-writer.test.mjs` (the writer on a fake line — 300 random host-flip matches: never a hole) · `tests/proof-pass.test.mjs`
-· `rules.test.mjs` "THE PROOF PASS" (8 blocks, both nodes, + THE SWITCH-OVER against three copies of the rules).
+· `rules.test.mjs` "THE PROOF PASS" (8 blocks, both nodes, + THE SWITCH-OVER IS OVER: an unstamped GO refused, + the rules as published before THE PROOF PASS).
 
 ## THE CONTROLLER (JAYWALK JT2, Nov 22 — `js/games/kit/gamepad.js`; the owner: a SHARED kit piece any game plugs into with one line)
 `wirePad({ dir, a, b, say })` → off(): polls `navigator.getGamepads()` once a frame ONLY while wired (a game screen), standard mapping (the

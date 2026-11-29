@@ -300,8 +300,8 @@ LAST ONE STANDING; the sounds after the first tap). The lab's own end shows YOUR
   daily's = the one in force at its day's 4 am (`versionOfDay`).
 - **IT TRAVELS IN THE PROOF + IS CHECKED** (`runVersion` — the host's podium + the server): the proof node's **`cv`** (written once by the
   player beside its GO — the rules: own uid, once, 1 or 2, within 3 h of its GO, the chunks' window) must BE the version in force at the GO, else the run is refused
-  (`bad: 'version'`) — **a phone never picks its own**. **No `cv`** (an old-code phone) = v1 until **THE GRACE ends, 2026-11-27 09:00 UTC**,
-  then refused. The daily: the SERVER picks the try's version at START (`tryVersion`: the day's, if the phone says it knows it — `cvs`)
+  (`bad: 'version'`) — **a phone never picks its own**. **No `cv`** on v2 (an old-code phone) = **refused** (its grace closed 2026-11-27
+  09:00 UTC; HIGH RISE GO FIX took the branch out). The daily: the SERVER picks the try's version at START (`tryVersion`: the day's, if the phone says it knows it — `cvs`)
   and keeps it in the try record (`t.cv` 2; none = v1); START answers it, the phone plays it. **ONE COURSE A DAY — no grace for the
   daily** (the fresh-eyes review's M4: "a day's daily uses the version in force at its 4 am"): an old phone on a v2 day is refused
   (`old_version` — it is told to refresh), never handed v1.

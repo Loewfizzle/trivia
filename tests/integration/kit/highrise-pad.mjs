@@ -96,7 +96,7 @@ export async function padRunChecks(P, ok, hook, { n = 5, label = 'solo', touchSe
 /** a TOUCH still drops the same: a pointerdown on the play area at the slab's dead-on moment → one tap, logged at the event's own time */
 export async function touchStillDrops(P, ok, hook, sel = '.hi-play', label = 'solo') {
   const H = `window[${JSON.stringify(hook)}]`;
-  const r = await P.ev(`(async () => { const L = ${H}, play = document.querySelector(${JSON.stringify(sel)}); for (let i = 0; i < 2000; i++) { if (L.state().over) return null; const m = L.msToPerfect(); if (m != null && m <= 10) break; await new Promise(r => setTimeout(r, 4)); }
+  const r = await P.ev(`(async () => { const L = ${H}, play = document.querySelector(${JSON.stringify(sel)}); for (let i = 0; i < 2000; i++) { if (L.state().over) return null; const m = L.msToPerfect(); if (m != null && m <= 40) break;   /* (any drop will do — the check is the tick it is LOGGED at; 10 ms was a coin flip on ~18 ms timers) */ await new Promise(r => setTimeout(r, 4)); }
     const before = L.taps().length, padN = L.pad().n, e = new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', button: 0 }); play.dispatchEvent(e);
     const tp = L.taps(); return { before, after: tp.length, last: tp[tp.length - 1], ts: e.timeStamp, t0: L.pad().t0, padN, padN2: L.pad().n }; })()`);
   ok(!!r && r.after === r.before + 1 && r.last === tickOfStamp(r.ts, r.t0) && r.padN2 === r.padN, `${label}: TOUCH STILL DROPS THE SAME — one tap, logged at the touch's own event time (tick ${r && r.last}), nothing of the pad's in its way`);

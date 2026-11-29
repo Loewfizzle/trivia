@@ -205,7 +205,7 @@ export function createView() {
       };
       /** no proof here (no signal, the rules not published, this match's one GO already spent): the run still PLAYS — on its own seed, never
        *  counted, and SAYS SO for as long as it is on (the stage's quiet line — `note`). THIS match's one GO is SPENT with it (a GO still in
-       *  the air lands when the line is back: never started on) — PLAY AGAIN asks for a FRESH one: a match of its own (freshGo below) */
+       *  the air lands when the line is back: never started on) — PLAY AGAIN asks for a FRESH one: a match of its own (`again` below) */
       const unproven = why => { if (stale()) return; if (why === 'refused') refused(); go = 0; proven = false; spent = true; whyNot = why; if (!(ranProven && W.owes())) W.reset(); fin({ seed: newSeed(), t0: performance.now(), taps: [], note: notCounted(why) }); };
       // (a yielded tab: its run plays, never proven — the GO stays unspent for the tab that plays)
       if (dup()) { go = 0; proven = false; whyNot = 'dup'; fin({ seed: newSeed(), t0: performance.now(), taps: [], note: NOT_COUNTED.dup }); return; }
@@ -245,7 +245,8 @@ export function createView() {
   /**
    * HIGH RISE GO FIX — PLAY AGAIN's FRESH GO. This match's one GO is spent (its stamp is minutes old: the rules take no GO into it, and a GO
    * that landed late is never started on) → a match of its own, FREEFALL's way: THE LINE FIRST (a read only the server can answer, ≤ 3 s —
-   * no listener and no write of this phone's own is ever on that path: a queued write would answer it; nothing is written on a dead line), then this match is marked ended (`game.x` → director.js → `final`; a PROVEN run still owed to the
+   * no listener and no write of this phone's own is ever on that path: a queued write would answer it; nothing is written on a dead line),
+   * then this match is marked ended (`game.x` → director.js → `final`; a PROVEN run still owed to the
    * room ends on its own `e`) and THE INSTANT AGAIN opens the next one — whose own GO starts the run. `no()` = no line / not the host / not
    * a room of one: the run goes on NOT COUNTED, as before.
    */
@@ -523,7 +524,7 @@ export function createView() {
     }
     if (d) { proven = false; return; }
     // (a SOLO run: the tab that takes over goes back to the node — its run so far, or the welcome)
-    if (started && !final && (whyNot === 'dup' || (n && n.go > 0 && !n.e))) { started = false; spent = false; wroteE = false; S.hideCard(); S.restart(); }
+    if (started && !final && (whyNot === 'dup' || (ranProven && n && n.go > 0 && !n.e))) { started = false; spent = false; wroteE = false; S.hideCard(); S.restart(); }
   }
   /** the console's podium frame; its body = this game's end screen (final.js#finalScene) */
   function showFinal(g) {

@@ -20,6 +20,7 @@ THE DAILY CEILING 20). **THE SIGN HOLD** (`core/harbor-neon.js#SIGN_HOLD`) keeps
 ## THE PASSES — INDEX
 | pass | date | log | what it built |
 | --- | --- | --- | --- |
+| GO FIX — THE SOLO GO STAMP · THE END GRACE · PLAY AGAIN · CONNECTING… · THE DEAD GRACE · THE HUD MEASURE | Nov 28 2026 | `docs/games/passes/highrise-go-fix.md` | the solo GO = a transaction never applied locally (+ THE PROBE) · 9 s after the cap · PLAY AGAIN after an unproven run = a fresh match + GO · CONNECTING… · the old-code grace out of the rules (RE-PUBLISH) · `?fps=2` / `&hud=0` / `&empty=1` · THE MATCH FIXES (FREEFALL FIX B's, the inbox) · the held-run wording test |
 | HIGH RISE DAILY B — THE SCREENS + GO LIVE | Nov 21 2026 | `docs/games/passes/highrise-daily-b.md` | THE RECOLOUR (every ticket's ink) + THE MARK ART, HIGH RISE's ticket in every state (FLOOR n · ONE SHOT from the server's log), the end card (JAYWALK's), the share section (THE TOWER) + its own card (THE POSTER + tag), THE BIG FIVE, GOES LIVE BY ITSELF (the row's `liveFrom`) |
 | HIGH RISE DAILY A — THE DAILY ITSELF (server + run; HIDDEN) | Nov 21 2026 | `docs/games/passes/highrise-daily-a.md` | the engine's daily mode + THE HOLD (a logged event the judge replays — `engine.js#hold`), THE HELD RUN in LEGS (`held.js`, PURE), the server half (`api/_lib/highrise-daily.js` — a `held` cartridge), the rules (`dly/highrise` leg nodes — A RULES CHANGE), the phone's run (`daily-run.js` on the real stage); the row `on: false` |
 | S1 — THE RULES | Nov 18 2026 | `docs/games/passes/highrise-s1.md` | the engine, the replay + the judge (server half), the bot sims + the tuned speed curve, THE LAB (/highrise-lab) |
@@ -634,7 +635,7 @@ runs only, hidden until go-live) and writes `.vl-s-hi-*` / `.vl-fcm-hi-*` from t
 - **PLAY AGAIN = THE INSTANT AGAIN** (`index.js#soloAgain` → `games/kit/again.js`): the next run = a match of its own (its own id,
   proof node, report), started at once — the tap WAS the PLAY AGAIN; **the stage is parked over the remount** (its WebGL context,
   programs, plates, decoded sounds kept ≤ 2.5 s — any other unmount frees it at once).
-- **AN UNPROVEN RUN** (GO refused / unanswered for 4 s: no signal, or the rules not yet re-published): the game still PLAYS — on a seed
+- **AN UNPROVEN RUN** (GO refused / unanswered for 9 s — THE SOLO GO: no signal, or the rules not yet re-published): the game still PLAYS — on a seed
   of its own, never counted — and ends on the stage's own card (**NOT COUNTED — NO LINE TO THE BOARD**, PLAY AGAIN · BACK TO THE
   CITY). A proven run whose end never reaches the room (no signal) gets the same card after 6 s: NO SIGNAL — YOUR RUN COUNTS WHEN
   IT IS BACK.
@@ -768,7 +769,7 @@ Tests: `highrise-prewarm.mjs` (35: floor 1 → 120 · floor 80 by day · lean ·
 node (a transaction, never applied locally); **THE FIRST GO** picks the seed + tick 0 for everyone (`logic.js#matchStart` — the nodes
 are the truth: `match.js#startOf` puts a game that says otherwise right). No GO anywhere within 3 s → the match plays UNPROVEN (never
 counted). **THE END**: every tower ended — its node says `e`; a silent phone is waited for (online: `IDLE_OUT_MS` 18 s — S5, JAYWALK's own; S4B had 12 s — the fuse has
-ended that tower by then; offline: + `DROP_WAIT_MS` 75 s, THE DROPPED SIGNAL) — or the 6:00 cap + 4 s. **The rows** = THE JUDGE's
+ended that tower by then; offline: + `DROP_WAIT_MS` 75 s, THE DROPPED SIGNAL) — or the 6:00 cap + `END_GRACE_MS` 9 s (GO FIX: past the judge's own 8 s lateness; with 4 s a capped run on a 5 s line was scored short of the server). **The rows** = THE JUDGE's
 replay of each node (`director.js#scoreMatchNode` → `proof.js#judgeNode`, exactly as the server's `highriseMatch`): the floor, then
 the most perfects, then the earlier tick. FINISH = floor 200 (MADE IT). Call the Winner is scored from each caller's own `k`
 (`match.js#scoreCalls`). The start: the OWNER's phone only (the hidden gate) — a late joiner WATCHES until the next REMATCH deals
@@ -937,7 +938,7 @@ PRE-DATED GO, (c) THE EARLY FIRST GO. Closed for `hr` + `jw` together, ONE desig
 - **Call the Winner** (`match.js#scoreCalls`): a player with no run is never "still in" (not nameable, not in the bonus's count); a full draw
   pays nobody.
 - **THE SWITCH-OVER**: the new code works on the rules as published before the pass (the stamp refused silently, GO as before); a phone still
-  on the old code works on the new rules until Nov 27 2026 09:00 UTC (the rules' own date) — both proven end to end (`OLD_RULES=1`, `kit/swap-rules.mjs`).
+  on the old code worked on the new rules until Nov 27 2026 09:00 UTC — OVER: the branch is out of the rules (GO FIX, Nov 28): an unstamped GO is refused, no date anywhere.
 Tests: `rules.test.mjs` "THE PROOF PASS" (8 blocks, both nodes) · `tests/proof-writer.test.mjs` · `tests/proof-pass.test.mjs` ·
 `tests/highrise-match.test.mjs` "THE PROOF PASS" (the guards + the missed start) · `e2e-highrise-match.mjs` (the stamp in a real match).
 
@@ -1163,12 +1164,42 @@ normal card; the words lit + readable at 360 / 390) · shots `Downloads\NEON\pb-
   never the re-publish alarm ("no answer").
 - An UNPROVEN run SAYS SO: `o.go()`'s answer carries `note` → the stage's `.hi-nc`, on screen for the whole run (two plain lines, left,
   164 px down — under the console's SIGNAL LOST banner) — **NOT COUNTED — NO CONNECTION** when the line gave no answer, NOT COUNTED — NO
-  LINE TO THE BOARD otherwise (`view.js#notCounted`) — and the same words as its end card's reason. The match's one GO is SPENT with it:
-  PLAY AGAIN on that card starts at once, never a second wait. THE DAILY's GO is untouched.
+  LINE TO THE BOARD otherwise (`view.js#notCounted`) — and the same words as its end card's reason. THE DAILY's GO is untouched.
+- **GO FIX (Nov 28) — THE STAMP: the GO write is a TRANSACTION NEVER APPLIED LOCALLY** (FREEFALL F4B's find): a plain set showed in the phone's own
+  mirror at once with the phone's GUESS of the server's time; go.js's look at 1.25 s took the guess, the server stamped another GO — the phone
+  climbed one tower, the judge replayed another. Nothing in the view can read an estimate now: the mirror, a `get` under it, a rejoin — all see
+  the committed value or nothing. A transaction in the air when the socket drops rejects with "disconnect" (a plain set stayed queued):
+  `droppedWrite` — sent again, no try spent; a refusal behind a drop = the 5 s window ("no answer"). A GO older than `START_LATE_MS` 2.5 s when
+  its answer lands (half the first slab's 4.9 s fuse) is never started on: a fresh one is asked for at once.
+- **PLAY AGAIN AFTER AN UNPROVEN RUN TRIES A FRESH GO** (`view.js#again`, `line.js` — it replaced "the match's GO is spent → at once, NOT COUNTED"): the
+  tree's stamp is minutes old, so the fresh GO is a MATCH OF ITS OWN, FREEFALL's way — THE LINE FIRST (`lineBack`: a read only the server can
+  answer, `rooms/{CODE}/hr/0` — never `pt`, where this phone's own queued stamp would answer; ≤ `QUICK_GO_MS` 3 s; NOTHING is written on a dead
+  line) → `game.x/{uid}` (director.js ends the match; a node with chunks — a proven run — ends on its own `e` alone) → THE INSTANT AGAIN → the
+  new match's GO (`FRESH_GO_MS` 5 s). No line = the run starts NOT COUNTED — NO CONNECTION after ~3 s, as before; only a room of one, its host.
+- A PROVEN run whose tail is still owed (the NO SIGNAL card) keeps its own taps + writer over PLAY AGAIN: it counts when the line is back.
+- **CONNECTING…** (`stage.js`, `o.connecting` — the cartridge alone): in the tip's place under the dimmed TAP TO START, only after `CONN_AFTER_MS`
+  0.5 s of waiting for GO, gone with the wait. Plain words, no pill, nothing moves.
 - Tests: `tests/highrise-pad-go.test.mjs` (a fake line) · `e2e-highrise.mjs` step 8 (the line dead 5.5 s → PROVEN + COUNTED; dead for
-  the whole wait → the line on screen + the end card).
+  the whole wait → the line on screen + the end card; PLAY AGAIN there: no line → ~3 s, NOT COUNTED · line back → a new match, COUNTED) ·
+  `tests/highrise-go-fix.test.mjs` (a delayed commit: the server's replay = the phone's tower, 50 seeds) · `rules.test.mjs` "THE SOLO GO's PROBE".
 - **LAB ONLY** (`/highrise-play`): `&dpr=2` (the pixel ratio capped at every tier — `night.js` `dprMax`) · `&stutter=1` (`kit/tiers.js`'s
   STUTTER half). The live defaults are unchanged until the owner compares them on his iPhone.
+
+## THE HUD MEASURE (GO FIX, Nov 28 — /highrise-play only; FREEFALL's method: docs/freefall.md "THE GL HUD")
+- `?fps=2` — on the end card: HITCHES n / FLOORS m · WHY (THE HITCH COUNTER's own causes) · the run's frames, fps, worst · the tier + size. In play
+  the line is hidden and nothing is written. `&hud=0` — every HTML layer over the canvas hidden while a run is on (`.is-nohud`, pure CSS;
+  the HUD's code still runs). `&empty=1` — THE CONTROL (`empty.js`): a bare WebGL clear at the game's size, no three.js, 30 s, the same hitch rule.
+- The cartridge + the daily never pass them (`PAGE` alone). `highrise-play.mjs --measure` proves the switches work (a box: no fps claims). The owner
+  measures on his iPhone; only if `&hud=0` is clearly smoother does a later pass move the in-play HUD into WebGL.
+
+## THE MATCH FIXES (GO FIX, Nov 28 — FREEFALL FIX PASS B's, JAYWALK's; the inbox)
+- **S1** the podium records whose ends it had (`game.ends`); an end that lands after it (before the cap's grace) = a RE-SCORE (`director.js#rescore`,
+  once, the night record again); every podium follows; the late phone's own = `scoredNow`. **S6** (a) a deliberate LEAVE writes `e` (`w: 'left'`)
+  at once, straight; (b) no on-time GO = ended 3 s after THE FIRST GO's window (`match.js#noRunFor`). **S7** a silent (lost) phone is never THE
+  LEADER, never a tap's next while anyone climbs. **S9** a plain top-3 list 3 s after a podium whose shared block has no rows. **S15** a match's
+  tick 0 re-anchored from the server's time on every show (the watcher's too). **A YIELDED DUPLICATE TAB** (`state.dupTab`) writes no proof — a
+  match is watched ("PLAYING IN YOUR OTHER TAB"), a solo run says NOT COUNTED — OPEN IN ANOTHER TAB; every edge is adopted again from the node.
+- Tests: `tests/highrise-fixmatch.test.mjs` · `e2e-highrise-match.mjs` section 8 (`HM_ONLY=fix` = it alone).
 
 ## THE END-BOARD SWITCH-ON (Nov 27, 2026 — docs/games/passes/endboard.md)
 - THE END-SCREEN BOARD is ON (`index.js#END_BOARD = { b: 'highrise-solo', word: 'FLOORS', avg: true }` — the console's ONE shared block,

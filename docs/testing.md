@@ -933,9 +933,9 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   [--profile dir]` — SCORES in the real app at 150-ms latency against a cold `serve.mjs`.
 - **THE PROOF PASS (Nov 20) — the proof tree's tests + tools.** `rules.test.mjs` "THE PROOF PASS": 8 blocks for BOTH nodes (`jw` + `hr`) — the
   stamp, hole (a) the leaf writes (the host's own flips through the real rules), hole (b) the pre-dated GO + the lock by the stamp, hole (c)
-  the early first GO, odd match ids, the count window, Call the Winner's pick, a kicked / unseated player, and THE SWITCH-OVER against three
-  more copies of the rules loaded into their own namespaces (`nsEnv`: LEGACY — the sunset far away · STRICT — the sunset passed · BEFORE —
-  `tests/fixtures/rules-before-proof.json`, the rules as published before the pass): never dependent on today's date.
+  the early first GO, odd match ids, the count window, Call the Winner's pick, a kicked / unseated player, and THE SWITCH-OVER IS OVER (an unstamped GO refused — no date in the rules; HIGH RISE GO FIX) + one more
+  copy of the rules in its own namespace (`nsEnv`: BEFORE — `tests/fixtures/rules-before-proof.json`, the rules as published before the pass).
+  "THE SOLO GO's PROBE" (HIGH RISE GO FIX): the SDK's own client with the GO in the air — a look never shows an estimate (+ the plain-set control).
   `tests/proof-writer.test.mjs` (the shared writer on a fake line: 300 random host-flip matches — never a hole) · `tests/proof-pass.test.mjs`
   (the shared numbers PINNED equal to `database.rules.json`) · `tests/proof-solo.test.mjs` (a verified solo run is a counted play).
   **THE SWITCH-OVER end to end:** `node tests/integration/kit/swap-rules.mjs tests/fixtures/rules-before-proof.json` loads the OLD rules into the
@@ -1414,10 +1414,9 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   run, the public tab, THE HELD LIST end to end (RELEASE once, REJECT nothing).
 
 ## TESTS ARE NEVER DATE-BOUND (the owner, Nov 28 — JAYWALK FIXES + MATCH; docs/games/plan.md)
-- A test's dates come from "now" or a FIXED test clock — never a hard-coded day that a calendar can pass. An expiring grace window (THE
-  PROOF PASS's old-phone cutoff, Nov 27 09:00 UTC: `core/proof.js#T0_SUNSET_MS` + `jaywalk/versions.js#CV_GRACE_END_MS`) is tested on BOTH
-  sides with a fixed clock: rules.test.mjs "THE SWITCH-OVER" (its LEGACY + STRICT namespaces) · server.test.mjs "JAYWALK — THE OLD-PHONE
-  GRACE". A fixture writes what a phone writes NOW (THE STAMP `t0`, the course version `cv`).
+- A test's dates come from "now" or a FIXED test clock — never a hard-coded day that a calendar can pass. An expiring grace window is tested on BOTH
+  sides with a fixed clock — and once it is over its branch + its date come OUT (HIGH RISE GO FIX: THE PROOF PASS's old-phone cutoff, Nov 27 09:00
+  UTC — rules.test.mjs "THE SWITCH-OVER IS OVER" · server.test.mjs "JAYWALK — THE OLD-PHONE GRACE IS OVER"). A fixture writes what a phone writes NOW (THE STAMP `t0`, the course version `cv`).
 - server.test.mjs's HTTP case moves the suite's clock to the real now: a later case that needs a day pins its own (`onV2Day` — never
   backwards). Found the hard way: three suites went red on Nov 27 at 09:00 UTC with no code change (docs/games/passes/jaywalk-fixes-match.md).
 
