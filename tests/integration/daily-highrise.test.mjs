@@ -112,6 +112,8 @@ test('A FULL RUN: start → the tap chunks → finish: the SERVER\'s floors = th
   // `ended` (TAP A TICKET): the judge's own numbers
   const e = await D(uid, { action: 'ended', game: 'highrise' }, p.endAll + 7000);
   assert.equal(e.run.f, L.floor); assert.equal(e.run.p, L.perfects);
+  // … + the tower's picture (Nov 29): SHARE TODAY's own inputs — never the seed, never a tick
+  assert.deepEqual(Object.keys(e.run.s).sort(), ['c', 'day', 'f', 'nb', 'p', 'pf', 'w', 'x']); assert.equal(e.run.s.w.length, L.floor); assert.equal(e.run.s.f, L.floor);
   // SHARE TODAY's inputs (spoiler-free)
   const t = await D(uid, { action: 'today', share: true }, p.endAll + 8000);
   const sh = t.share.highrise;

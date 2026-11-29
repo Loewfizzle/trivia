@@ -170,6 +170,36 @@ try {
   await sleep(800);
   await p.screenshot({ path: join(SHOTS, 'hb-04-ticket-done-night.png') });
 
+  // ================================================================ 3b. TAP A TICKET (Nov 29 — it said "Your run is resting"): the finished ticket → its end screen, both looks
+  const served = await p.evaluate(() => import('/js/daily/contract.js').then(C => C.dailyEnded('highrise')));
+  ok(served.run.f === end.floors && served.run.s && served.run.s.w.length === end.floors && !/seed|"l"|"ev"/.test(JSON.stringify(served.run)), `the server's read-back: ${served.run.f} floors + the tower's picture, no seed, no tick (${Object.keys(served.run.s || {}).sort().join(',')})`);
+  const seen = {};
+  for (const look of ['night', 'day']) {
+    await p.evaluate(l => { document.body.dataset.look = l; }, look);
+    const at = await p.evaluate(() => { const r = document.querySelector('.dy-ticket[data-id="highrise"]').getBoundingClientRect(); return { x: r.left + r.width * 0.45, y: r.top + r.height / 2 }; });
+    await p.touchscreen.tap(at.x, at.y);
+    const st = await p.waitForFunction(() => { const b = document.querySelector('.dy-end-body[data-game="highrise"]'), i = b && b.querySelector('img.dy-end-drop'); return b && (b.dataset.state === 'error' ? 'error' : b.dataset.state === 'end' && i && i.complete && i.naturalWidth ? 'end' : ''); }, { timeout: 20000 }).then(h => h.jsonValue(), () => 'none');
+    const got = await p.evaluate(() => {
+      const b = document.querySelector('.dy-end-body'), i = b && b.querySelector('img');
+      if (!i) return { text: b ? b.innerText : '' };
+      const cv = document.createElement('canvas'); cv.width = 108; cv.height = 135;
+      const c = cv.getContext('2d'); c.drawImage(i, 0, 0, 108, 135);
+      const d = c.getImageData(0, 0, 108, 135).data; let lum = 0;
+      for (let k = 0; k < d.length; k += 4) lum += d[k] + d[k + 1] + d[k + 2];
+      const r = i.getBoundingClientRect();
+      return { w: i.naturalWidth, h: i.naturalHeight, alt: i.alt, lum: Math.round(lum / (d.length / 4) / 3), left: r.left, right: r.right, vw: innerWidth, text: b.innerText, title: (document.querySelector('.dy-end-sheet') || {}).innerText || '' };
+    });
+    seen[look] = got;
+    ok(st === 'end' && got.w === 1080 && got.h === 1350 && /your tower today/.test(got.alt) && !/resting/i.test(got.text) && /HIGH RISE/i.test(got.title) && got.left >= 0 && got.right <= got.vw, `TAP THE FINISHED TICKET (${look}): its end screen in the sheet (${st}; ${got.w}×${got.h}, "${got.alt}", mean ${got.lum})`);
+    await sleep(500);
+    await p.screenshot({ path: join(SHOTS, `hb-05-end-sheet-${look}.png`) });
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.querySelector('.dy-end-sheet'), { timeout: 8000 });
+    await sleep(400);
+  }
+  ok(seen.night.lum < 60 && seen.day.lum > 140, `night + day are their own pictures (${seen.night.lum} · ${seen.day.lum})`);
+  await p.evaluate(() => { document.body.dataset.look = 'night'; });
+
   // ================================================================ 4. SHARE TODAY — 1 finished = THE POSTER + the tag · 5 finished = THE BIG FIVE
   const draw = () => p.evaluate(async () => {
     const [T, C, D, HR] = await Promise.all([import('/js/daily/today.js'), import('/js/daily/contract.js'), import('/js/daily/share-today.js'), import('/js/games/highrise/daily-share.js')]);

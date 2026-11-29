@@ -197,11 +197,12 @@ export const HIGHRISE_DAILY = {
   },
   /** what a resumed / ended screen gets without a start: the holds + whether the run is over */
   resume: ({ record, data }) => ({ seed: data && data.seed, holds: holdsOf(record).h, left: holdsLeft(record), ...(record && record.e ? { e: 1 } : {}) }),
-  /** FIXES R2 — TAP A TICKET: the finished run's end screen (the judge's own numbers — never a phone's) */
+  /** FIXES R2 — TAP A TICKET: the finished run's end screen (the judge's own numbers — never a phone's) · `s` = the tower's picture: SHARE TODAY's own
+   *  spoiler-free inputs (THE TAP BISECT's add-on, Nov 29 — the sheet said "Your run is resting") */
   async endView({ record, data, day, pid }) {
     if (!record || !record.e || !data) return null;
     const J = await judged({ record, data, day, pid });
-    return { f: J.f || 0, p: J.p || 0, ms: J.ms || 0, w: J.w || '', h: J.h || 0, ...(J.cut ? { cut: 1 } : {}), ...(J.bad ? { bad: 1 } : {}) };
+    return { f: J.f || 0, p: J.p || 0, ms: J.ms || 0, w: J.w || '', h: J.h || 0, s: await this.share({ record: J, data, day, pid }), ...(J.cut ? { cut: 1 } : {}), ...(J.bad ? { bad: 1 } : {}) };
   },
   /** DAILY B — SHARE TODAY's inputs (SPOILER-FREE — held.js#shareOf: { f, p, w[], x[], pf[] }) + NEW DAILY BEST from the player's own DAILY BEST */
   async share({ record, data, day, pid }) {

@@ -7,7 +7,7 @@
 //     HIGH RISE's ticket ink (a glow at night), the rest dim
 //   the OWN card (HIGH RISE the day's only finished daily) = THE POSTER (share.js — approved Nov 20) + a small "DAILY · ONE SHOT" tag
 //   THE BIG FIVE's line (share-today.js): { big: "84 FLOORS", stat: "ONE SHOT · 32 PERFECTS" }
-import { RHYTHM, paintName, paintBig, paintStat, prepShare, base64Of } from '../../daily/share.js';
+import { RHYTHM, OWN, shareFrame, shareFoot, paintName, paintBig, paintStat, prepShare, base64Of } from '../../daily/share.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
 import { END_WORDS } from './logic.js';
@@ -37,14 +37,14 @@ export const fiveLine = ({ inputs } = {}) => { const I = hrInputs(inputs); retur
 export const shareLine = (inputs, site = 'neonspeakeasy.com') => { const I = hrInputs(inputs); return `HIGH RISE · ONE SHOT · ${floorsLine(I.f)} · ${site}`; };
 
 /** PURE: THE TOWER's slabs in a box (cx = its centre line, bottom = its foot, h = its height) → [{ x, y, w, h, lit }] bottom-up */
-export function towerOf(inputs, { cx = 540, bottom = 0, h = 100, full = TOWER_W } = {}) {
+export function towerOf(inputs, { cx = 540, bottom = 0, h = 100, full = TOWER_W, max = SLAB_MAX } = {}) {
   const I = hrInputs(inputs), n = I.w.length;
   if (!n) return [];
-  const sh = Math.min(SLAB_MAX, h / n), gap = sh > 3 ? Math.min(1.2, sh * 0.16) : 0;
+  const sh = Math.min(max, h / n), gap = sh > 3 ? Math.min(1.2, sh * 0.16) : 0;
   return I.w.map((wv, i) => { const ww = Math.max(1.5, wv * full); return { x: cx + I.x[i] * full - ww / 2, y: bottom - (i + 1) * sh, w: ww, h: Math.max(0.6, sh - gap), lit: !!I.pf[i] }; });
 }
-function paintTower(c, look, inputs, cx, top, h) {
-  const L = look === 'day' ? 'day' : 'night', slabs = towerOf(inputs, { cx, bottom: top + h, h }), ink = inkOf('highrise', L);
+function paintTower(c, look, inputs, cx, top, h, o = {}) {
+  const L = look === 'day' ? 'day' : 'night', slabs = towerOf(inputs, { cx, bottom: top + h, h, ...o }), ink = inkOf('highrise', L);
   c.save();
   // the dim floors first, then the lit (perfect) ones over them — one glow pass at night
   c.fillStyle = DIM[L];
@@ -78,6 +78,31 @@ export async function renderShare({ inputs } = {}) {
   const c = cv.getContext('2d');
   if (!c) return null;
   S.paintPoster(c, card, hero);
+  return cv;
+}
+
+// ---- TAP A TICKET (js/daily/end-sheet.js): the FINISHED run's end screen — the daily card's own frame in the look on screen (THE POSTER is night
+// only): HIGH RISE · how it ended · the floors big (NEW DAILY BEST in the house gold) · ONE SHOT · the perfects · THE TOWER, its foot on one line
+const CARD = { night: { bg0: '#0a0a22', bg1: '#05040e', dim: 'rgba(226,222,246,0.72)' }, day: { bg0: '#9fcdff', bg1: '#f2f8ff', dim: '#3a5582' } };
+/** PURE: the tower's scale on that card — a short tower in big slabs, a 200-floor one whole */
+export const END_TOWER = Object.freeze({ full: 250, max: 26, top: 640, h: 480 });
+export const endLine = I => (I.c ? END_WORDS[I.c] : '');
+function dateOf(day) {
+  const m = /^d(\d{4})(\d{2})(\d{2})$/.exec(String(day || ''));
+  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).replace(',', '').toUpperCase() : '';
+}
+export function renderEnd({ inputs, look = 'night' } = {}) {
+  const I = hrInputs(inputs), day = look === 'day', L = CARD[day ? 'day' : 'night'], ink = inkOf('highrise', day ? 'day' : 'night'), E = END_TOWER;
+  const { cv, c, W, H } = shareFrame(L, look), cx = W / 2;
+  if (!day) { const hz = c.createRadialGradient(cx, -80, 0, cx, -80, 700); hz.addColorStop(0, 'rgba(79,214,255,0.15)'); hz.addColorStop(1, 'rgba(79,214,255,0)'); c.fillStyle = hz; c.fillRect(0, 0, W, H); }
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  paintName(c, look, NAME, cx, OWN.nameY, OWN.namePx, W - 120);
+  if (endLine(I)) paintStat(c, look, endLine(I), cx, 238, OWN.statPx, W - 120);
+  paintBig(c, look, floorsLine(I.f), cx, OWN.bigY, OWN.bigPx, W - 160, { gold: I.nb });
+  paintStat(c, look, I.nb ? `${statOf(I)} · NEW DAILY BEST` : statOf(I), cx, OWN.statY, OWN.statPx, W - 120);
+  paintTower(c, look, I, cx, E.top, E.h, { full: E.full, max: E.max });
+  c.save(); c.globalAlpha = 0.7; c.fillStyle = ink; c.fillRect(cx - 200, E.top + E.h + 4, 400, 3); c.restore();
+  shareFoot(c, { note: dateOf(I.day), dim: L.dim, color: day ? '#2f86ff' : ink, W, look });
   return cv;
 }
 export const DAILY_TAG = 'DAILY · ONE SHOT';

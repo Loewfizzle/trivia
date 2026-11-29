@@ -128,6 +128,12 @@ test('HIGH RISE\'s SECTION — THE TOWER: every floor bottom-up where it landed 
   const tall = HRS.towerOf({ f: 120, w: Array(120).fill(0.6), x: Array(120).fill(0), pf: [] }, { bottom: 300, h: 120 });
   assert.ok(Math.abs(300 - tall[119].y - 120) < 1e-6, 'the top floor at the box\'s top');
   assert.equal(HRS.hrInputs({ c: 'hack' }).c, null, 'an unknown end word dropped');
+  // TAP A TICKET (Nov 29): the finished run's end screen — the tower in big slabs, never past its box; how it ended; the sheet wired
+  const E = HRS.END_TOWER;
+  for (const f of [1, 8, 60, 200]) { const t = HRS.towerOf({ f, w: Array(f).fill(1), x: Array(f).fill(0), pf: [] }, { bottom: E.top + E.h, h: E.h, full: E.full, max: E.max }); assert.equal(t.length, f); assert.ok(t[f - 1].y >= E.top - 1e-6 && t[0].h <= E.max && t[0].w === E.full, `${f} floors`); }
+  assert.equal(HRS.endLine({ c: 'slow' }), 'TOO SLOW'); assert.equal(HRS.endLine({ c: null }), '');
+  const sheet = readFileSync(new URL('../js/daily/end-sheet.js', import.meta.url), 'utf8');
+  assert.ok(sheet.includes("if (id === 'highrise') {") && sheet.includes("renderEnd({ inputs: { ...(r.run.s || {}), f: r.run.f, p: r.run.p, c: r.run.w, nb: newBestOf(id, r.day), day: r.day }, look: look() })"));
   // the plan: HIGH RISE alone = its OWN card (THE POSTER); five finished = five sections
   const t = { day: 'd1', dailies: ['password', 'coastclear', 'drop', 'jaywalk', 'highrise'].map(id => ({ id, name: id })), mine: { highrise: 1 } };
   assert.equal(planToday(t, { highrise: { f: 1 } }).single, 'highrise');

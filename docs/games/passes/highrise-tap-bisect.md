@@ -1,6 +1,7 @@
 # HIGH RISE THE TAP BISECT — lab switches to find the stall on the tap (Nov 29, 2026)
 
-The owner's decisions: `docs/games/plan.md` "HIGH RISE THE TAP BISECT". **LAB ONLY: the live game is unchanged** (below). **RE-PUBLISH: nothing.**
+The owner's decisions: `docs/games/plan.md` "HIGH RISE THE TAP BISECT". **THE SWITCHES ARE LAB ONLY: the live game is unchanged** (below). **RE-PUBLISH: nothing.**
+**+ ONE SMALL LIVE FIX (the owner's mid-pass add-on): a finished daily ticket opens its end screen — GROUP 4.**
 
 **THE EVIDENCE** (Ben's iPhone, dd35f8d): avg TAP FRAME ≈ 33 ms vs a plain frame 17 — nearly every tap drops one frame; our pieces 0.0–0.7 ms, "browser" ≈ 15–20 ms.
 Fingers 17 / 22 · `&bot=1` 14 / 23 · `&touch=old` 16 / 26 · night 19 / 27 · `&snd=0` 25 / 30 · `?empty=1` (calm) 0 / 1,801.
@@ -38,6 +39,13 @@ Where it lives: `bisect.js` (the switches) + `bufring.js` load lazily from `play
 - **THE LIVE GAME UNCHANGED:** `highrise-tappix`, dd35f8d against this tree, night + day × tiers 2 · 1 · 0 — 60 / 60; REPLAY = LIVE on every run; zero-garbage + the allocation measure below.
 - A trap for the next pixel test: three.js throws `Math.random` for every geometry's id, so a seeded clock must re-seed at the frame it compares from (both scripts do now).
 
+## GROUP 4 — THE ADD-ON (Ben, Nov 29): A FINISHED HIGH RISE TICKET OPENS ITS END SCREEN (live)
+FREEFALL DAILY B's OPEN item 5: the ticket said "Your run is resting" (`end-sheet.js` had no HIGH RISE branch). Now, like FREEFALL's: the sheet shows a still of the daily card's own frame in the look on
+screen — HIGH RISE · how it ended (TOO SLOW …) · the floors big (a NEW DAILY BEST in the house gold) · ONE SHOT · n PERFECTS · YOUR TOWER where each slab landed (the perfects lit) · the date + the address
+(`daily-share.js#renderEnd`; THE POSTER is night only, so it is not used here). The server's `ended` (`endView`) adds `s` = SHARE TODAY's own spoiler-free inputs — never the seed, never a tick; an older
+server sends none = the numbers alone. Night + day, 0 / 1 / 200 floors, 390 · 402 · 430 · 1440. JAYWALK's finished ticket still says "resting" — its own chat's.
+**LEFT OPEN, on purpose:** FREEFALL FIX PASS C's HIGH RISE half (THE HOLD + THE COPYCAT) — HIGH RISE's next pass. (GO FIX's "HIGH RISE has no review HOLD" was a fact, not a decision.)
+
 ## OPEN FOR BEN
 1. **YOUR iPHONE, ~30 s each, calm, a screenshot of each end card** (a plain run first or last is the yardstick: `?fps=2&look=day`):
    (1) https://neonspeakeasy.com/highrise-play?fps=2&look=day&buf=ring · (2) https://neonspeakeasy.com/highrise-play?fps=2&look=day&up=0 · (3) https://neonspeakeasy.com/highrise-play?fps=2&look=day&fx=0 ·
@@ -45,3 +53,7 @@ Where it lives: `bisect.js` (the switches) + `bufring.js` load lazily from `play
 2. If all of them stay ≈ 33 ms: the next bisect is "a tap that does nothing" (the bot marks the moment but drops no slab). Still ≈ 33 = the moment itself, not the drop. Not built: say so and it is a short lab pass.
 
 ## TESTS — the final run
+Local, the Beelink, this pass's own emulators + `DAILY_TEST=1 serve.mjs --emu`, one suite at a time: unit 2,946 / 2,946 (zero-garbage incl.; new: `tests/highrise-bisect.test.mjs` 4) · `highrise-bisect` Chromium 124 / 124 +
+WebKit 116 / 116 · `highrise-tappix` 60 / 60 (dd35f8d against this tree) + 20 / 20 (`&buf=ring`) · `highrise-play` 237 / 237 + `--measure` 33 / 33 · `highrise-tapframe --check` 12 / 12 · `highrise-alloc` 12 / 12 ·
+`highrise-prewarm` 35 / 35 · `e2e-highrise` fast 121 / 121 · smoke 27 / 27. The add-on: `e2e-highrise-daily-b` ALL GREEN (20; new: the ticket's tap, night + day) · `daily-tickets` 5 / 5 · `/api` `daily-highrise` 8 / 8.
+Not run: `e2e-highrise-match`, `e2e-highrise-daily`, the rules suite (no match, run or rules file touched).

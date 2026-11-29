@@ -4,6 +4,7 @@
 //   COAST CLEAR   — the final board as it ended             (games/coastclear/end-card.js — + this phone's buoys for the day)
 //   THE DROP      — the final board + its time / lines       (games/drop/share.js#renderShare — its share card's own picture, as a still <img>)
 //   FREEFALL      — the day's tries as depth bars            (games/freefall/daily-share.js#renderShare — the same way; FREEFALL DAILY B)
+//   HIGH RISE     — the day's tower, its floors, how it ended (games/highrise/daily-share.js#renderEnd — the same way; Nov 29's add-on)
 // THE SERVER hands it out (api/daily.js `ended` — the dailies' existing function): ONLY your own run, ONLY once it's finished (409 before —
 // the ticket isn't tappable then anyway). THE SHEET (ui/sheet.js — ONE SHEET STACK). Loaded on demand from screens/daily.js.
 import { h } from '../ui/dom.js';
@@ -64,6 +65,11 @@ async function paint(id, r, uid) {
     const t = [null, null, null];
     for (const x of (r.run.tries || [])) if (!x.open && x.i >= 0 && x.i < 3) t[x.i] = x.f;
     return picture(renderShare({ inputs: { t, b: r.run.best ? r.run.best.i : -1, nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your tries today, the best one lit');
+  }
+  if (id === 'highrise') {
+    // (the server's judged numbers + its share inputs — never the seed, never a tick; an older server sends no `s`: the numbers alone)
+    const { renderEnd } = await lazyImport(import('../games/highrise/daily-share.js'), '../games/highrise/daily-share.js');
+    return picture(renderEnd({ inputs: { ...(r.run.s || {}), f: r.run.f, p: r.run.p, c: r.run.w, nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your tower today, your floors and how it ended');
   }
   throw new Error('no end screen');
 }

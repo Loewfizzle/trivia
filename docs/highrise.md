@@ -1097,6 +1097,9 @@ rotation with JAYWALK. Its look (the ticket, the recolour, the share card incl. 
   DAILY POINTS; DAILY BEST; the prune) · `rules.test.mjs` (the leg nodes) · `e2e-highrise-daily.mjs` (a real phone: START, hidden mid-run,
   back, finish — the server's floors = the phone's; `DAILY_TEST=1 DAILY_TEST_OFF=highrise node scripts/serve.mjs <port> --emu`).
 
+- **TAP A TICKET (Nov 29):** the finished ticket opens its end screen in the sheet (`js/daily/end-sheet.js` → `daily-share.js#renderEnd`: the day's tower, the floors, how it ended — night + day) from the
+  server's `ended` (`endView` + `s`, SHARE TODAY's spoiler-free inputs). Proof: `e2e-highrise-daily-b` 3b · `daily-highrise.test`.
+
 ### THE DAILY — THE SCREENS + GO LIVE (HIGH RISE DAILY B — Nov 21 2026; the owner's decisions: `docs/games/plan.md` "HIGH RISE DAILY B"; the pass log `docs/games/passes/highrise-daily-b.md`)
 - **GOES LIVE BY ITSELF — THE SCHEDULED GO-LIVE IN CODE:** the row keeps `on: false` + carries `liveFrom: 'd20261122'` (the first 4 am Eastern
   after DAILY B's deploy) — `core/daily.js#schedOf`: `rowOpenOn` / `goLiveDay` / `api/_lib/dailies.js#dailiesState` + `scheduleDaily` read it
