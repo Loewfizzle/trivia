@@ -43,7 +43,15 @@ Two finishes at once whose clocks disagree by a few ms could count one day twice
 was kept (x = 1), release the same.
 
 ## THE FINAL RUN (local — this pass's own fresh emulators + `DAILY_TEST=1 serve.mjs --emu`, one suite at a time)
-FINALRUN
+- Unit **2,977 / 2,977** (new: `tests/daily-release.test.mjs`, 10; no budget raised) · `rules.test.mjs` **110 / 110** · `daily-release` **12 / 12** (new) · `server` 81 · `daily-module` 24 · `daily-week` 6 ·
+  `daily-highrise` 9 · `daily-freefall` 11 · `daily-jaywalk` 8 · `daily-drop` 15 · `password` 11 · `coastclear` 17.
+- Browser, `e2e-daily` **176 / 176** first · `e2e-this-week` 53 / 53 · `e2e-daily-release` **31 / 31** (new) · JAYWALK `daily-run` 83 / 83 (its 7 time-board checks skip on a course where no try
+  reaches 50 lanes: today's) · HIGH RISE `daily-b` 25 + `daily` 40 · FREEFALL `daily` 71 · `e2e-password` 41 · `e2e-coastclear` 43 · `wk-press` 47 · smoke 27 / 27.
+- RED once, the cause found: JAYWALK's `daily-run` (82 / 83) right after `e2e-daily-release`, which left JAYWALK scheduled open (`progress/dlive`) — the new test now takes it off; on an emptied
+  database the two in that order are 31 / 31 + 83 / 83.
+- /admin checked on the real page (its own server, the owner's profile): the rows, a too-old day refused and kept, a RELEASE, the audit line.
+- Not run: `e2e-drop`, `e2e-jaywalk-daily` (the old test page), `e2e-taps` — red before this pass, not its files. No iPhone run.
+- Every server this pass started was stopped, but :5190 (the preview links).
 
 ## OPEN FOR BEN
 1. **REJECT leaves a held day as it is**: its ticket says YOUR SCORE IS BEING CHECKED until 4 am. Fine, or want a word for "checked, doesn't count"?

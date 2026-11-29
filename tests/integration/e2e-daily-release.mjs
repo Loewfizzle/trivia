@@ -161,6 +161,6 @@ try {
   await pv('view=end&game=highrise&counted=held&look=night');
   ok((await q.evaluate(() => document.querySelector('.dy-hr-end .dy-jw-end-rec').innerText)) === 'YOUR SCORE IS BEING CHECKED', 'a held day’s end card: still YOUR SCORE IS BEING CHECKED');
   ok(!errors.length, `no page errors${errors.length ? `: ${errors.slice(0, 3).join(' | ')}` : ''}`);
-} catch (e) { bad++; console.log('FAIL', e && (e.stack || e.message)); } finally { await browser.close(); await deleteApp(fb().app).catch(() => {}); }
+} catch (e) { bad++; console.log('FAIL', e && (e.stack || e.message)); } finally { await browser.close(); await ref('progress/dlive/jaywalk').remove().catch(() => {}); await deleteApp(fb().app).catch(() => {}); }
 console.log(bad ? `\n${bad} FAILED of ${n}` : `\nALL ${n} PASSED`);
 process.exit(bad ? 1 : 0);
