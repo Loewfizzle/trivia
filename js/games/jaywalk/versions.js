@@ -5,8 +5,6 @@
 export const CV_SWITCH_MS = Date.UTC(2026, 10, 22, 9, 0, 0);
 /** the streak day that is v2's first (THE ONE DAY LINE's key) — its 4 am IS the switch moment (tests/jaywalk-versions.test.mjs) */
 export const CV_SWITCH_DAY = 'd20261122';
-/** a run with NO version (an old-code phone) is accepted — as v1 — until this moment: 2026-11-27 09:00 UTC (4 am Eastern) */
-export const CV_GRACE_END_MS = Date.UTC(2026, 10, 27, 9, 0, 0);
 /** the newest version this code knows (the daily's START tells the server so: an old phone says nothing) */
 export const CV_LATEST = 2;
 export const CV_IDS = Object.freeze([1, 2]);
@@ -31,9 +29,9 @@ export const versionAt = ms => (Number(ms) >= switchAt ? 2 : 1);
 /** the version a DAY's daily is played on — the one in force at that day's 4 am (day keys sort as strings: d20261122 > d20261121) */
 export const versionOfDay = day => (typeof day === 'string' && day >= switchDay ? 2 : 1);
 /** … */
-export function runVersion(cv, E, go) {
+export function runVersion(cv, E) {
   if (cv != null) return cv === E ? E : 0;
-  return E === 1 || Number(go) < CV_GRACE_END_MS ? 1 : 0;
+  return E === 1 ? 1 : 0;   // (HIGH RISE GO FIX: an old-code phone's unversioned run was v1 until Nov 27 09:00 UTC — that grace is over, its branch out)
 }
 /** the daily's START: the version a NEW try is opened on → 1 | 2, or 0 = refused. ONE COURSE A DAY ("a day's daily uses the version in force … */
 export function tryVersion(day, cvs, now, cvr = null) {

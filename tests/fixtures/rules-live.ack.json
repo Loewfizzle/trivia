@@ -1,4 +1,4 @@
 {
- "hash": "4baa0757e92f22c3",
- "line": "RULES CHANGED: dly/freefall/{day}/w/{uid}/{try}/{leg} (FREEFALL DAILY A — a try's leg nodes: own uid, append-only server-stamped chunks of the packed log, nothing before go / past z / after e; tries 0–2, legs 0–6; never read by a phone) — and still pending from before: rooms/{CODE}/ff/{matchId}/{uid}/rs + rooms/{CODE}/ff + rooms/{CODE}/pt (FREEFALL F4A / FIX C) · profiles/{pid}/.read · pfr/{pid}/.read · rooms/.read + rooms/{CODE}/.write — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.nov28-ff-daily.json)"
+ "hash": "a4ef0a12e1a42083",
+ "line": "RULES CHANGED: rooms/{CODE}/jw/{match}/{uid}/go + rooms/{CODE}/hr/{match}/{uid}/go (HIGH RISE GO FIX — the old-code phones' grace, over since Nov 27 09:00 UTC, is out: a GO needs THE STAMP) — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.nov28-gofix.json)"
 }

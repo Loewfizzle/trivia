@@ -13,10 +13,6 @@ export const LEAF_MS = 3 * 3600_000;
 export const RS_MS = 10_000;
 /** a Call the Winner pick names a uid: letters + digits, at most this long (the rules' bound — it had none: megabytes fitted in `k/w`) */
 export const CALL_UID_MAX = 64;
-/** THE SWITCH-OVER (the rules' `go`): until this server time a GO is still taken in a tree WITHOUT a stamp — a phone that has not
- *  refreshed since the deploy never stamps one, and its run must still count. After it every GO needs the stamp. Nov 27 2026, 09:00 UTC
- *  (4 am New York — the streak day's line). Pinned equal to the rules' number by tests/proof-pass.test.mjs. */
-export const T0_SUNSET_MS = Date.UTC(2026, 10, 27, 9, 0, 0);
 
 /** THE PROOF GAMES: the games whose runs THE SERVER REPLAYS ITSELF from the player's proof node (api/report.js#PROOF_GAMES — pinned equal
  *  by tests/proof-solo.test.mjs). A VERIFIED SOLO RUN IS A COUNTED PLAY: core/match-report.js marks their rows `sv`, core/board-fill.js

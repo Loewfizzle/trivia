@@ -48,7 +48,7 @@ export const goBeforeGiveUp = (game, S) => !!(S && game && game.phaseStartAt && 
 /** J2 — COURSE RULES v2 (versions.js): the version a MATCH is played on = the one in force at THE FIRST GO (`g0`; a stand-in course with no … */
 export const matchVersion = S => versionAt(S && S.g0 > 0 ? S.g0 : S ? S.playAt - GO_LEAD_MS : 0);
 /** the version ONE run replays on, from its proof node: its own `cv` checked against the version in force at its GO (a solo run: its own … */
-export const nodeVersion = (node, E) => runVersion(node && node.cv != null ? node.cv : null, E, goOf(node));
+export const nodeVersion = (node, E) => runVersion(node && node.cv != null ? node.cv : null, E);
 /** the seed one player's run is played on: SOLO = from their own GO (null before it) · a MATCH = the game's (the director's GO patch) */
 export const runSeed = (game, node, code) => (game.mode === 'solo' ? (node && node.go > 0 ? seedOf(code, game.matchId, node.go) : null) : game.seed || null);
 

@@ -13,8 +13,8 @@ export const proofIo = path => ({
 
 /** THE CONSOLE FIX — THE TREE CAP (database.rules.json `rooms/$code/pt`): a room holds at most this many stamped trees — every stamp
  *  advances the room's counter by one IN THE SAME WRITE (the rules take a stamp only with it, and the counter only with a new stamp).
- *  Pinned equal to the rules by tests/console-fix.test.mjs. A run past it plays as before until THE SWITCH-OVER's sunset (a GO without
- *  a stamp), then UNPROVEN — a fresh room (BACK TO THE CITY → PLAY NOW) has its own 1,000. */
+ *  Pinned equal to the rules by tests/console-fix.test.mjs. A run past it gets no stamp → no GO (HIGH RISE GO FIX: the old-code phones' grace is
+ *  over): it plays UNPROVEN — a fresh room (BACK TO THE CITY → PLAY NOW) has its own 1,000. */
 export const TREE_CAP = 1000;
 /**
  * THE STAMP (core/proof.js): whoever GOes first stamps the match's tree — `t0`, the SERVER's time, once, only while the tree is empty

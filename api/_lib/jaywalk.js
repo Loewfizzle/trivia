@@ -52,7 +52,7 @@ export function verifyNode({ code, matchId, node } = {}) {
   if (!node || typeof node !== 'object' || !(Number(node.go) > 0)) return { ok: false, why: 'no go' };
   const log = logFromChunks(node.c), times = chunkTimes(node.c);
   if (!log || !times) return { ok: false, why: 'chunks' };
-  // (J2: the course version in force at its GO, checked against the node's own `cv` — none = an old-code phone: v1 until THE GRACE ends)
+  // (J2: the course version in force at its GO, checked against the node's own `cv` — none on v2 = an old-code phone: refused, its grace closed Nov 27)
   const cv = nodeVersion(node, versionAt(node.go));
   const v = verifyRun({ seed: seedOf(String(code), String(matchId), node.go), mode: 'solo', log, go: node.go, times, cv, end: node.e || null });
   return v.ok && cv === 2 ? { ...v, cv } : v;

@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GO_WINDOW_MS, LEAF_MS, RS_MS, CALL_UID_MAX, T0_KEY, T0_SUNSET_MS, firstGo, goOf, stampOf, onTime, goUids, inMatch, fullDraw } from '../js/core/proof.js';
+import { GO_WINDOW_MS, LEAF_MS, RS_MS, CALL_UID_MAX, T0_KEY, firstGo, goOf, stampOf, onTime, goUids, inMatch, fullDraw } from '../js/core/proof.js';
 import { proofUnlocked, staleProofPaths, PROOF_LOCK_MS, PROOF_LOCK_SLACK_MS } from '../js/core/room-logic.js';
 import * as JW from '../js/games/jaywalk/logic.js';
 import * as HR from '../js/games/highrise/logic.js';
@@ -30,12 +30,13 @@ test('THE PROOF TREE (core/proof.js): PURE; THE FIRST GO = the earliest go among
   assert.ok((read('api/report.js') + read('api/_lib/trust-lists.js')).includes("const GO_TREES = new Set(['jaywalk', 'highrise', 'freefall']);"));
 });
 
-test('THE NUMBERS ARE THE RULES\' (database.rules.json `jw` + `hr`): the GO window, the leaves\' 3 h, the sunset, the 10-min lock — each pinned equal; the same rule text for both nodes but the game\'s name', () => {
-  assert.equal(T0_SUNSET_MS, Date.UTC(2026, 10, 27, 9, 0, 0), 'Nov 27 2026, 09:00 UTC (4 am New York)');
-  assert.equal(T0_SUNSET_MS, 1795770000000);
+test('THE NUMBERS ARE THE RULES\' (database.rules.json `jw` + `hr`): the GO window, the leaves\' 3 h, the 10-min lock — each pinned equal; the same rule text for both nodes but the game\'s name', () => {
+  // (HIGH RISE GO FIX: the old-code phones' grace closed Nov 27 09:00 UTC, as designed — its branch is out: no date anywhere, a GO needs THE STAMP)
+  assert.doesNotMatch(read('database.rules.json'), /now < 1\d{12}/, 'no date in the rules');
+  assert.doesNotMatch(read('js/core/proof.js') + read('js/games/kit/proof-io.js') + read('js/games/jaywalk/versions.js'), /T0_SUNSET|CV_GRACE_END/);
   for (const [node, gid] of [['jw', 'jaywalk'], ['hr', 'highrise']]) {
     const M = RULES[node].$match, U = M.$uid, tree = `root.child('rooms/' + $code + '/${node}/' + $match`, go = `${tree} + '/' + $uid + '/go')`;
-    assert.ok(U.go['.write'].endsWith(`(${tree} + '/t0').isNumber() ? now <= ${tree} + '/t0').val() + ${GO_WINDOW_MS} : now < ${T0_SUNSET_MS})`), `${node}: a GO within GO_WINDOW_MS of the stamp — or, until the sunset, in a tree without one`);
+    assert.ok(U.go['.write'].endsWith(` && ${tree} + '/t0').isNumber() && now <= ${tree} + '/t0').val() + ${GO_WINDOW_MS}`), `${node}: a GO only in a STAMPED tree, within GO_WINDOW_MS of the stamp`);
     assert.ok(U.go['.write'].includes("$match.matches(/^[a-z0-9]{3,16}$/)") && M.t0['.write'].includes("$match.matches(/^[a-z0-9]{3,16}$/)"), `${node}: only under a real match id (api/report.js takes the same shape)`);
     assert.equal(M.t0['.validate'], 'newData.isNumber() && newData.val() === now', `${node}: the stamp = the server's time`);
     assert.ok(M.t0['.write'].includes(`newData.exists() && !${tree}).exists() && `), `${node}: the stamp only while the tree is EMPTY, never deleted by its writer`);

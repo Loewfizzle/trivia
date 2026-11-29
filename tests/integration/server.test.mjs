@@ -41,10 +41,10 @@ const DAY = 86_400_000;
 let clock = NOW;
 const tick = (ms = 60_000) => (clock += ms);
 // (JAYWALK FIXES + MATCH, Nov 28 — TESTS ARE NEVER DATE-BOUND: the HTTP case sets the clock to the REAL now, so a JAYWALK case after it
-//  played on whatever today is — the old-phone grace (versions.js#CV_GRACE_END_MS, Nov 27 09:00 UTC) closed under its unversioned nodes. A
+//  played on whatever today is — the old-phone grace (closed Nov 27 09:00 UTC, its branch is out of the code since HIGH RISE GO FIX) closed under its unversioned nodes. A
 //  JAYWALK case pins the clock to a v2 day past the grace (never backwards) and writes the nodes a phone writes now (`cv: 2`); the grace
-//  itself is asserted on BOTH sides with a fixed clock ('JAYWALK — THE OLD-PHONE GRACE …'))
-const V2_DAY = Date.UTC(2026, 11, 1, 17, 0, 0);   // Tue 2026-12-01, noon Eastern — past CV_SWITCH_MS + CV_GRACE_END_MS
+//  being over is asserted on both sides of that moment with a fixed clock ('JAYWALK — THE OLD-PHONE GRACE IS OVER …'))
+const V2_DAY = Date.UTC(2026, 11, 1, 17, 0, 0);   // Tue 2026-12-01, noon Eastern — past the v2 switch
 const onV2Day = () => (clock = Math.max(clock, V2_DAY));
 const NODES = ['pkc', 'pkx', 'pkch', 'profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'errlog', 'wx', 'phonelog', 'flags', 'members', 'seats', 'progress'];
 
@@ -1934,8 +1934,9 @@ test('THE CONSOLE FIX — a host\'s early `final` never counts over a LIVE run (
     tick(60_000);
     const capAt = clock - 150_000 + 2000 + 360_000;
     const E = await seed(gid, { at: capAt - 1000 });
-    await rejects(report(U[0], E, capAt + 3000), 425, 'still_live');
-    assert.equal((await report(U[0], E, capAt + 4100)).status, 'counted', `${gid}: the cap + its grace end every wait`);
+    const grace = (await import(gid === 'jaywalk' ? '../../js/games/jaywalk/logic.js' : '../../js/games/highrise/match.js')).END_GRACE_MS;   // (HIGH RISE GO FIX: HIGH RISE's is 9 s)
+    await rejects(report(U[0], E, capAt + grace - 1000), 425, 'still_live');
+    assert.equal((await report(U[0], E, capAt + grace + 100)).status, 'counted', `${gid}: the cap + its grace end every wait`);
   }
   await ref('testReportAll').set(true);
   tick();
@@ -3776,16 +3777,16 @@ test('THE PROOF PASS — A VERIFIED SOLO RUN IS A COUNTED PLAY: a solo-only play
   tick();
 });
 
-// JAYWALK FIXES + MATCH (Nov 28) — THE OLD-PHONE GRACE on the SERVER, both sides, on a FIXED clock (never today's date): a node with no `cv`
-// (an old-code phone) after the v2 switch is played as v1 until versions.js#CV_GRACE_END_MS (Nov 27 09:00 UTC), refused ('version') after
-// it; a current phone's node (`cv: 2`) is counted on both sides
-test('JAYWALK — THE OLD-PHONE GRACE: an unversioned solo node is v1 until CV_GRACE_END_MS, refused after it; a cv 2 node counted on both sides (a fixed clock)', async () => {
+// HIGH RISE GO FIX (Nov 28; JAYWALK FIXES + MATCH's case) — THE OLD-PHONE GRACE IS OVER, on a FIXED clock (never today's date): a node with no
+// `cv` (an old-code phone) after the v2 switch is refused ('version') — on both sides of the moment the grace used to end (Nov 27 09:00 UTC);
+// a current phone's node (`cv: 2`) is counted on both
+test('JAYWALK — THE OLD-PHONE GRACE IS OVER: an unversioned solo node on v2 is refused on any day; a cv 2 node counted (a fixed clock)', async () => {
   const { seedOf } = await import('../../js/games/jaywalk/logic.js');
   const { createCourse } = await import('../../js/games/jaywalk/course.js');
   const { createRun, step, isOver } = await import('../../js/games/jaywalk/engine.js');
   const { packLog } = await import('../../js/games/jaywalk/replay.js');
   const { greedyBot, playBot } = await import('../../js/games/jaywalk/bot.js');
-  const { CV_SWITCH_MS, CV_GRACE_END_MS } = await import('../../js/games/jaywalk/versions.js');
+  const { CV_SWITCH_MS } = await import('../../js/games/jaywalk/versions.js');
   const saved = clock, code = nextCode();
   let mN = 0;
   const run = async (uid, pid, at, cv) => {
@@ -3813,24 +3814,22 @@ test('JAYWALK — THE OLD-PHONE GRACE: an unversioned solo node is v1 until CV_G
   };
   await ref('testReportAll').set(null);
   try {
-    const IN = CV_GRACE_END_MS - 3 * 3600e3, OUT = CV_GRACE_END_MS + 3 * 3600e3;
-    assert.ok(IN > CV_SWITCH_MS, 'the in-grace moment is past the v2 switch (the grace is what accepts an unversioned node there)');
+    const END = Date.UTC(2026, 10, 27, 9, 0, 0), IN = END - 3 * 3600e3, OUT = END + 3 * 3600e3;   // (the moment the grace used to end: fixed times, both sides of it)
+    assert.ok(IN > CV_SWITCH_MS, 'both moments are past the v2 switch');
     clock = IN - 60_000;
     const a = await ensure('u-grace1', 'OLDPHONE'), b = await ensure('u-grace2', 'NEWPHONE');
-    // INSIDE the grace: the old phone's run is v1 — counted
-    const o1 = await run('u-grace1', a.pid, IN, 0);
-    assert.equal(o1.rep.status, 'counted');
-    assert.ok(o1.rep.outcome && !o1.rep.outcome.skip, `in the grace: an unversioned node is played as v1 (${JSON.stringify(o1.rep.outcome).slice(0, 80)})`);
-    assert.equal((await stats('u-grace1')).b['jaywalk-solo'].a, o1.lanes, 'in the grace: its lanes are its best');
-    const n1 = await run('u-grace2', b.pid, IN + 600_000, 2);
-    assert.ok(n1.rep.outcome && !n1.rep.outcome.skip, 'in the grace: a cv 2 node counted');
-    // PAST the grace: the same kind of node is refused ('version') — nothing paid on the board; a cv 2 node still counted
-    const o2 = await run('u-grace1', a.pid, OUT, 0);
-    assert.equal(o2.rep.outcome && o2.rep.outcome.skip, 'empty', 'past the grace: an unversioned node is refused');
-    assert.deepEqual(o2.rep.rejected, ['jaywalk-solo'], '… named on its board (v: version)');
-    assert.equal((await stats('u-grace1')).b['jaywalk-solo'].a, o1.lanes, '… the best untouched');
-    const n2 = await run('u-grace2', b.pid, OUT + 600_000, 2);
-    assert.ok(n2.rep.outcome && !n2.rep.outcome.skip, 'past the grace: a cv 2 node counted');
+    // a current phone's run counts (its best = what an old-code run must never touch)
+    const n0 = await run('u-grace1', a.pid, IN, 2);
+    assert.ok(n0.rep.outcome && !n0.rep.outcome.skip, `a cv 2 node counted (${JSON.stringify(n0.rep.outcome).slice(0, 80)})`);
+    assert.equal((await stats('u-grace1')).b['jaywalk-solo'].a, n0.lanes);
+    for (const [at, what] of [[IN + 600_000, 'inside what used to be the grace'], [OUT, 'past it']]) {
+      const o = await run('u-grace1', a.pid, at, 0);
+      assert.equal(o.rep.outcome && o.rep.outcome.skip, 'empty', `${what}: an unversioned node is refused`);
+      assert.deepEqual(o.rep.rejected, ['jaywalk-solo'], `${what}: … named on its board (v: version)`);
+      assert.equal((await stats('u-grace1')).b['jaywalk-solo'].a, n0.lanes, `${what}: … the best untouched`);
+      const n1 = await run('u-grace2', b.pid, at + 600_000, 2);
+      assert.ok(n1.rep.outcome && !n1.rep.outcome.skip, `${what}: a cv 2 node counted`);
+    }
   } finally { await ref('testReportAll').set(true); clock = Math.max(saved, clock); clearBoardCache(); }
   tick();
 });

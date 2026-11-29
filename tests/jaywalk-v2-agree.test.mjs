@@ -1,6 +1,6 @@
 // JAYWALK J2 — THE PHONE, THE HOST AND THE SERVER AGREE ON THE COURSE VERSION (docs/jaywalk.md "COURSE RULES v2"): real bot-played runs on
 // v2 courses — SOLO (jaywalkSolo), the host's podium (logic.js#scoreRun), a MATCH (jaywalkMatch) and THE DAILY (openTry + scoreTry) — lane
-// for lane, split for split; an OLD-CODE phone (no `cv`) replays as v1 until THE GRACE ends, then is refused; a version not in force at the
+// for lane, split for split; an OLD-CODE phone (no `cv`) is refused (its grace closed Nov 27 09:00 UTC); a version not in force at the
 // run's GO is REFUSED (a phone never picks its own); a run whose GO is before the switch = v1 (today's), after = v2; today's daily v1,
 // tomorrow's v2. PURE — THE UNIT JOB INSTALLS NOTHING.
 import test from 'node:test';
@@ -14,12 +14,12 @@ import { replay as replayFrozen } from './fixtures/jaywalk-v1/replay.js';
 import { seedOf, matchStart, scoreRun, scoreNode, matchVersion } from '../js/games/jaywalk/logic.js';
 import { jaywalkSolo, jaywalkMatch } from '../api/_lib/jaywalk.js';
 import { scoreTry, openTry, CAP_MS, GRACE_MS } from '../api/_lib/jaywalk-tries.js';
-import { CV_SWITCH_MS, CV_GRACE_END_MS, CV_REV, versionAt, tryVersion, setCvSwitch } from '../js/games/jaywalk/versions.js';
+import { CV_SWITCH_MS, CV_REV, versionAt, tryVersion, setCvSwitch } from '../js/games/jaywalk/versions.js';
 import { setAntiCheat } from '../api/_lib/jaywalk.js';
 setAntiCheat(false);   // (THE ANTI-CHEAT PASS: these cases play the course-reading greedy bot — a SCRIPT; THE HOLD + THE COPYCAT: tests/jaywalk-anticheat.test.mjs)
 
 setCvSwitch(null);   // (the REAL switch: 2026-11-22 09:00 UTC)
-const CODE = 'WXYZ', AFTER = CV_SWITCH_MS + 3600e3, BEFORE = CV_SWITCH_MS - 3600e3, LATE = CV_GRACE_END_MS + 3600e3;
+const CODE = 'WXYZ', AFTER = CV_SWITCH_MS + 3600e3, BEFORE = CV_SWITCH_MS - 3600e3, LATE = Date.UTC(2026, 10, 27, 10, 0, 0);   // (LATE: an hour past the moment the old-code grace closed)
 
 /** the greedy bot plays a `mode` run on (seed, cv) through the recorder's own bounds → { log, live } */
 function played(seed, mode, cv, { maxTicks = 3 * 60 * TICK_HZ, botSeed = seed } = {}) {
@@ -56,27 +56,24 @@ test('SOLO on v2: the phone\'s engine = the host\'s podium row = THE SERVER\'s r
     const host = scoreRun(soloGame(m), node, null, CODE);
     same(host, h.live, `host ${m}`); assert.equal(host.cv, 2);
     reached += h.live.splits.length;
-    // the same hops judged as v1 (what an old phone would have played) are a DIFFERENT run — the version matters
-    const v1 = jaywalkSolo({ code: CODE, matchId: m, uid: 'me', node: { ...node, cv: undefined } }).game.results.me;
-    assert.equal(v1.cv, undefined, 'no cv in THE GRACE = v1');
-    void v1;
+    // the same node with no version (an old-code phone's) is refused — the grace is over
+    assert.equal(jaywalkSolo({ code: CODE, matchId: m, uid: 'me', node: { ...node, cv: undefined } }).game.results.me.bad, 'version');
   }
   assert.ok(reached >= 2, `real splits on v2 (${reached})`);
 });
 
-test('AN OLD-CODE PHONE (no cv): played on v1 → its run replays as v1 until THE GRACE ends (= the frozen v1 replay), then it is refused', () => {
-  const m = 'old1', go = AFTER + 55, seed = seedOf(CODE, m, go), h = played(seed, 'solo', 1, { maxTicks: 4 * 60 * TICK_HZ });
-  const node = { go, c: chunks(h.log, go) };
+test('AN OLD-CODE PHONE (no cv): REFUSED on v2, whatever the day — the host and the server agree; before the switch it was v1 (= the frozen v1 replay)', () => {
+  const m = 'old1', was = BEFORE + 55, seed = seedOf(CODE, m, was), h = played(seed, 'solo', 1, { maxTicks: 4 * 60 * TICK_HZ }), node = { go: was, c: chunks(h.log, was) };
   const row = jaywalkSolo({ code: CODE, matchId: m, uid: 'me', node }).game.results.me;
-  same(row, h.live, 'an old phone in THE GRACE'); assert.equal(row.cv, undefined);
+  same(row, h.live, 'a run of before the switch'); assert.equal(row.cv, undefined);
   const fz = replayFrozen({ seed, mode: 'solo', log: h.log });
   assert.equal(fz.lanes, row.l, 'v1 = the frozen rules'); assert.equal(fz.tick, row.t);
   same(scoreRun(soloGame(m), node, null, CODE), h.live, 'the host agrees');
-  // past THE GRACE: refused
-  const go2 = LATE, node2 = { go: go2, c: chunks(h.log, go2) };
-  const late = jaywalkSolo({ code: CODE, matchId: m, uid: 'me', node: node2 });
-  assert.equal(late.v.ok, false); assert.equal(late.v.why, 'version'); assert.equal(late.game.results.me.bad, 'version');
-  assert.equal(scoreRun(soloGame(m), node2, null, CODE).bad, 'version', 'the host refuses it too');
+  for (const go of [AFTER + 55, LATE]) {   // (inside what used to be the grace · past it)
+    const n2 = { go, c: chunks(h.log, go) }, late = jaywalkSolo({ code: CODE, matchId: m, uid: 'me', node: n2 });
+    assert.equal(late.v.ok, false); assert.equal(late.v.why, 'version'); assert.equal(late.game.results.me.bad, 'version');
+    assert.equal(scoreRun(soloGame(m), n2, null, CODE).bad, 'version', 'the host refuses it too');
+  }
 });
 
 test('A PHONE NEVER PICKS ITS VERSION: v1 claimed after the switch (an easier course) is REFUSED · v2 claimed before it is REFUSED · v1 before = today\'s course exactly', () => {
@@ -96,7 +93,7 @@ test('A PHONE NEVER PICKS ITS VERSION: v1 claimed after the switch (an easier co
   assert.equal(versionAt(CV_SWITCH_MS - 1), 1); assert.equal(versionAt(CV_SWITCH_MS), 2);
 });
 
-test('A MATCH on v2: the version = the one in force at THE FIRST GO — every phone\'s engine = the host\'s rows = jaywalkMatch\'s; an old phone\'s node (no cv) is its own v1 run in THE GRACE', () => {
+test('A MATCH on v2: the version = the one in force at THE FIRST GO — every phone\'s engine = the host\'s rows = jaywalkMatch\'s; an old phone\'s node (no cv) is refused', () => {
   const gos = { a: AFTER + 100, b: AFTER + 400, c: AFTER + 900 }, S = matchStart(CODE, 'mv2', { a: { go: gos.a } });
   assert.equal(matchVersion(S), 2);
   const nodes = {}, lives = {};
@@ -104,10 +101,11 @@ test('A MATCH on v2: the version = the one in force at THE FIRST GO — every ph
   { const h = played(S.seed, 'match', 1, { botSeed: 'bot-c' }); lives.c = h.live; nodes.c = { go: gos.c, c: chunks(h.log, S.playAt), e: { l: h.live.lanes, t: h.live.tick, w: h.live.cause } }; }
   const M = jaywalkMatch({ code: CODE, matchId: 'mv2', uids: ['a', 'b', 'c'], nodes });
   assert.ok(M.game, M.why);
-  for (const u of ['a', 'b', 'c']) same(M.game.results[u], lives[u], `server ${u}`);
-  assert.equal(M.game.results.a.cv, 2); assert.equal(M.game.results.c.cv, undefined);
+  for (const u of ['a', 'b']) same(M.game.results[u], lives[u], `server ${u}`);
+  assert.equal(M.game.results.a.cv, 2); assert.equal(M.game.results.c.bad, 'version');
   const game = { id: 'jaywalk', matchId: 'mv2', mode: 'match', phase: 'final', participants: { a: true, b: true, c: true }, seed: S.seed, playAt: S.playAt, g0: S.g0 };
-  for (const u of ['a', 'b', 'c']) same(scoreRun(game, nodes[u], null, CODE), lives[u], `host ${u}`);
+  for (const u of ['a', 'b']) same(scoreRun(game, nodes[u], null, CODE), lives[u], `host ${u}`);
+  assert.equal(scoreRun(game, nodes.c, null, CODE).bad, 'version');
   // a match whose FIRST GO was before the switch stays v1 for everyone — even a GO a moment after it
   const S1 = matchStart(CODE, 'mv1', { a: { go: CV_SWITCH_MS - 300 }, b: { go: CV_SWITCH_MS + 300 } });
   assert.equal(matchVersion(S1), 1);

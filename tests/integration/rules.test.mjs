@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { ref, get, set, update, remove, query, orderByChild, startAt, endAt, limitToFirst, serverTimestamp, runTransaction } from 'firebase/database';
+import { ref, get, set, update, remove, query, orderByChild, startAt, endAt, limitToFirst, serverTimestamp, runTransaction, onValue } from 'firebase/database';
 
 const rules = readFileSync(fileURLToPath(new URL('../../database.rules.json', import.meta.url)), 'utf8');
 let env;
@@ -1578,7 +1578,7 @@ test('JAYWALK H1 + H3 + H4 — the jw proof node: GO once, write-once chunks eac
   room.rooms[CODE].jw = { mm0: { host: { go: 1 }, p2: { go: 1 } } };   // (S4B — THE LIVE LOCK: the host prunes a tree by HIS OWN old GO in it)
   await seed(room);
   const N = `${R}/jw/mm1/p2`;
-  // (THE SWITCH-OVER closed Nov 27 09:00 UTC — core/proof.js#T0_SUNSET_MS: a GO needs THE STAMP first, as every phone writes it now; never date-bound — both sides of the cutoff: THE SWITCH-OVER case's LEGACY + STRICT namespaces)
+  // (THE OLD-CODE GRACE is over — HIGH RISE GO FIX: no date in the rules at all; a GO needs THE STAMP first, as every phone writes it)
   await assertSucceeds(stampAt(db('p2'), `${R}/jw/mm1/t0`), 'THE STAMP first');
   await assertSucceeds(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO');
   await assertFails(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO is written once');
@@ -1652,7 +1652,7 @@ test('HIGH RISE S4A — the hr proof node: own uid + own match only, GO once, ap
   const C = x => ({ s: x, at: serverTimestamp() });   // (a chunk = its packed taps + the SERVER's time it was written)
   await assertFails(set(ref(db('p2'), `${N}/c/0`), C('1c.1k')), 'no chunk before GO');
   await assertFails(set(ref(db('p2'), `${N}/e`), { f: 3, t: 400, w: 'miss' }), 'no end before GO');
-  // (THE SWITCH-OVER closed Nov 27 09:00 UTC — core/proof.js#T0_SUNSET_MS: a GO needs THE STAMP first, as every phone writes it now; never date-bound — both sides of the cutoff: THE SWITCH-OVER case's LEGACY + STRICT namespaces)
+  // (THE OLD-CODE GRACE is over — HIGH RISE GO FIX: no date in the rules at all; a GO needs THE STAMP first, as every phone writes it)
   await assertSucceeds(stampAt(db('p2'), `${R}/hr/mm1/t0`), 'THE STAMP first');
   await assertFails(set(ref(db('p2'), `${N}/go`), now() - 60000), 'GO is the SERVER\'s time — never one the phone chose');
   await assertSucceeds(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO');
@@ -2082,7 +2082,7 @@ test("HIGH RISE S4B — THE LIVE LOCK: the host never deletes a proof tree his o
     };
     await seed(room);
     const T = `${R}/${node}`, whole = async why => assert.deepEqual(Object.keys((await get(ref(db('host'), `${T}/mm1`))).val()).sort(), ['host', 'p2', 't0'], `${node}: the live tree is whole (${why})`);
-    // (THE SWITCH-OVER closed Nov 27 09:00 UTC — core/proof.js#T0_SUNSET_MS: a GO needs THE STAMP first, as every phone writes it now; never date-bound — both sides of the cutoff: THE SWITCH-OVER case's LEGACY + STRICT namespaces)
+    // (THE OLD-CODE GRACE is over — HIGH RISE GO FIX: no date in the rules at all; a GO needs THE STAMP first, as every phone writes it)
     await assertSucceeds(stampAt(db('host'), `${T}/mm1/t0`), `${node}: THE STAMP first`);
     await assertSucceeds(set(ref(db('host'), `${T}/mm1/host/go`), serverTimestamp()), `${node}: the host's GO`);
     await assertSucceeds(set(ref(db('p2'), `${T}/mm1/p2/go`), serverTimestamp()), `${node}: a guest's GO`);
@@ -2127,7 +2127,7 @@ test("HIGH RISE S4B — the proof node's `rs`: the run's rule set — own uid, o
   await seed(room);
   const N = `${R}/hr/mm1/p2`;
   await assertFails(set(ref(db('p2'), `${N}/rs`), 'classic'), 'no rule set before GO');
-  // (THE SWITCH-OVER closed Nov 27 09:00 UTC — core/proof.js#T0_SUNSET_MS: a GO needs THE STAMP first, as every phone writes it now; never date-bound — both sides of the cutoff: THE SWITCH-OVER case's LEGACY + STRICT namespaces)
+  // (THE OLD-CODE GRACE is over — HIGH RISE GO FIX: no date in the rules at all; a GO needs THE STAMP first, as every phone writes it)
   await assertSucceeds(stampAt(db('p2'), `${R}/hr/mm1/t0`), 'THE STAMP first');
   await assertSucceeds(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO');
   for (const bad of ['', 'Classic', 'classic ', 'a_b', 'x'.repeat(17), 7, true, { a: 1 }]) await assertFails(set(ref(db('p2'), `${N}/rs`), bad), `not a rule-set id: ${JSON.stringify(bad)}`);
@@ -2179,12 +2179,11 @@ test("FREEFALL FIX C — the proof node's `rs`: own uid, once, after GO, before 
 //   (a) THE LEAF WRITES   a leaf (c/{i} · e · k · rs) hangs on its player's OWN `go` + 3 h — it reads NOTHING the host writes
 //   (b) THE PRE-DATED GO  the tree's lock is its STAMP's age (`t0`), and nobody GOes into a tree whose stamp is old
 //   (c) THE EARLY FIRST GO  `t0` = the tree's first write (the server's time, once); a GO only within 5 s of it
-// THE SWITCH-OVER: until T0_SUNSET (core/proof.js) a GO is still taken in a tree WITHOUT a stamp (a phone that has not refreshed). Two
-// more copies of the rules are loaded into their own database namespaces so these tests never depend on today's date: LEGACY (the
-// sunset far away — the switch-over window) and STRICT (the sunset passed — the rules for good); + BEFORE (the rules as published before
-// this pass — tests/fixtures/rules-before-proof.json, kept for this test): the new phone code's writes against them.
+// THE SWITCH-OVER IS OVER (HIGH RISE GO FIX, Nov 28): a GO into a tree WITHOUT a stamp was taken until Nov 27 09:00 UTC (a phone that had not
+// refreshed) — the branch is out of the rules, so nothing here depends on a date: an unstamped GO is REFUSED, whatever the time. One more
+// copy of the rules is loaded into its own database namespace: BEFORE (the rules as published before THE PROOF PASS —
+// tests/fixtures/rules-before-proof.json, kept for this test): the new phone code's writes against them.
 const PROOF_GAMES = [['jaywalk', 'jw', 'U0U9', { l: 12, t: 900, w: 'car' }], ['highrise', 'hr', '1c.1k', { f: 3, t: 400, w: 'miss' }]];
-const SUNSET = 1795770000000;   // (core/proof.js#T0_SUNSET_MS — pinned equal by tests/proof-pass.test.mjs)
 const EMU = 'http://127.0.0.1:9000';
 async function nsEnv(ns, text) {
   const res = await fetch(`${EMU}/.settings/rules.json?ns=${ns}`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: text });
@@ -2196,7 +2195,6 @@ async function nsEnv(ns, text) {
     admin: fn => env.withSecurityRulesDisabled(ctx => fn(ctx.database(url))),
   };
 }
-const withSunset = n => { assert.ok(rules.includes(`now < ${SUNSET}`), 'the rules carry the sunset'); return rules.split(`now < ${SUNSET}`).join(`now < ${n}`); };
 /** a room with `gid`'s match `mid` on: host + p2 in it, p3 seated but not in it */
 function proofRoom(gid, mid = 'mat1', phase = 'play', extra = {}) {
   const r = playingRoom(phase);
@@ -2455,38 +2453,42 @@ test('THE PROOF PASS — Call the Winner\'s pick (SHOULD 9 — jw + hr): only on
   }
 });
 
-test('THE PROOF PASS — THE SWITCH-OVER (jw + hr): a phone that has not refreshed (no stamp, the old writes) still GOes + logs + ends until the sunset; after it every GO needs the stamp; the NEW phone code\'s writes work on the rules as published before this pass', async () => {
-  const legacy = await nsEnv('proof-legacy', withSunset(9999999999999)), strict = await nsEnv('proof-strict', withSunset(1));
+test('THE PROOF PASS — THE SWITCH-OVER IS OVER (jw + hr): an UNSTAMPED GO is REFUSED — whatever the clock says, whoever asks; a STAMPED one inside the window still works; the NEW phone code\'s writes work on the rules as published before THE PROOF PASS', async () => {
+  assert.ok(!/now < 1\d{12}/.test(rules), 'no date in the rules: nothing opens or closes by itself');
   const oldRules = readFileSync(fileURLToPath(new URL('../fixtures/rules-before-proof.json', import.meta.url)), 'utf8');
   const before = await nsEnv('proof-before', oldRules);
   for (const [gid, node, s, end] of PROOF_GAMES) {
     const T = `${R}/${node}/mat1`, N = `${T}/p2`;
-    // (1) NEW RULES + OLD CODE, the switch-over window: an old phone writes GO first (no stamp), then its chunks, then the last chunk + the end
-    await legacy.seed(proofRoom(gid));
-    await assertSucceeds(set(ref(legacy.db('p2'), `${N}/go`), serverTimestamp()), `${node} · new rules, old phone: GO with no stamp (the switch-over)`);
-    await assertSucceeds(set(ref(legacy.db('p2'), `${N}/c/0`), chunkOf(s)), `${node} · … its chunks`);
-    if (node === 'hr') { await assertSucceeds(set(ref(legacy.db('p2'), `${N}/c/1`), chunkOf(s))); await assertSucceeds(update(ref(legacy.db('p2'), N), { e: end }), 'hr · … its end'); }
-    else await assertSucceeds(update(ref(legacy.db('p2'), N), { 'c/1': chunkOf(s), e: end }), 'jw · … the last chunk + the end, together');
-    // … a NEW phone in the same match as an old one that went first: its stamp is refused (the tree has begun), its GO still lands
-    await assertFails(stampAt(legacy.db('host'), `${T}/t0`), `${node} · a new phone behind an old one: no stamp (expected, silent)`);
-    await assertSucceeds(set(ref(legacy.db('host'), `${T}/host/go`), serverTimestamp()), `${node} · … its GO lands all the same`);
-    // … an OLD phone in the same match as a new one that went first: the stamp is there — its GO lands inside the 5 s
-    await legacy.seed(proofRoom(gid));
-    await assertSucceeds(stampAt(legacy.db('host'), `${T}/t0`));
-    await assertSucceeds(set(ref(legacy.db('host'), `${T}/host/go`), serverTimestamp()));
-    await assertSucceeds(set(ref(legacy.db('p2'), `${N}/go`), serverTimestamp()), `${node} · an old phone behind a new one: GO inside the window`);
-    // … the old host's prune (by his own GO's age) is still what the rules allow for a tree without a stamp
+    // (1) AN OLD-CODE PHONE (GO first, no stamp): refused — every player, the host too, in play and in the count's last 2 s
+    await seed(proofRoom(gid));
+    await assertFails(set(ref(db('p2'), `${N}/go`), serverTimestamp()), `${node} · no GO without the stamp`);
+    await assertFails(set(ref(db('host'), `${T}/host/go`), serverTimestamp()), `${node} · … nor the host's`);
+    await assertFails(runTransaction(ref(db('p2'), `${N}/go`), cur => (cur == null ? serverTimestamp() : undefined), { applyLocally: false }), `${node} · … nor as a transaction`);
+    await assertFails(set(ref(db('p2'), `${N}/c/0`), chunkOf(s)), `${node} · … and nothing hangs on a GO that is not there: no chunk`);
+    await assertFails(set(ref(db('p2'), `${N}/e`), end), `${node} · … no end`);
+    const rc = proofRoom(gid, 'mat1', 'count'); rc.rooms[CODE].game.playAt = now() + 1000;
+    await seed(rc);
+    await assertFails(set(ref(db('p2'), `${N}/go`), serverTimestamp()), `${node} · … in the count's last 2 s neither`);
+    // … a tree an old phone's GO had begun before the grace closed (no stamp): nobody GOes into it, nobody stamps it any more
+    const rb = proofRoom(gid); rb.rooms[CODE][node] = { mat1: { host: { go: now() - 300 } } };
+    await seed(rb);
+    await assertFails(stampAt(db('p2'), `${T}/t0`), `${node} · a begun tree is never stamped`);
+    await assertFails(set(ref(db('p2'), `${N}/go`), serverTimestamp()), `${node} · … and takes no second unstamped GO`);
+    // … the host's prune (by his own GO's age) is still what the rules allow for a tree without a stamp
     const pr = proofRoom(gid); pr.rooms[CODE][node] = { mold: { host: { go: now() - 11 * MIN }, p2: { go: now() - 11 * MIN } }, myoung: { host: { go: now() - 9 * MIN }, p2: { go: 5 } }, mnohost: { p2: { go: 1 } } };
-    await legacy.seed(pr);
-    await assertSucceeds(remove(ref(legacy.db('host'), `${R}/${node}/mold`)), `${node} · a tree with no stamp: by the host's own GO, as before`);
-    await assertFails(remove(ref(legacy.db('host'), `${R}/${node}/myoung`)), `${node} · … 9 min: it stays`);
-    await assertFails(remove(ref(legacy.db('host'), `${R}/${node}/mnohost`)), `${node} · … no GO of the host's: never his`);
-    // (2) AFTER THE SUNSET: no GO without the stamp; with it, as ever
-    await strict.seed(proofRoom(gid));
-    await assertFails(set(ref(strict.db('p2'), `${N}/go`), serverTimestamp()), `${node} · after the sunset: no GO without the stamp`);
-    await assertSucceeds(stampAt(strict.db('p2'), `${T}/t0`), `${node} · … the stamp`);
-    await assertSucceeds(set(ref(strict.db('p2'), `${N}/go`), serverTimestamp()), `${node} · … then GO`);
-    await assertSucceeds(set(ref(strict.db('p2'), `${N}/c/0`), chunkOf(s)), `${node} · … and the log`);
+    await seed(pr);
+    await assertSucceeds(remove(ref(db('host'), `${R}/${node}/mold`)), `${node} · a tree with no stamp: by the host's own GO, as before`);
+    await assertFails(remove(ref(db('host'), `${R}/${node}/myoung`)), `${node} · … 9 min: it stays`);
+    await assertFails(remove(ref(db('host'), `${R}/${node}/mnohost`)), `${node} · … no GO of the host's: never his`);
+    // (2) THE STAMP, then the GO inside its 5 s (a set or a transaction — what the phones send), then the log
+    await seed(proofRoom(gid));
+    await assertSucceeds(stampAt(db('p2'), `${T}/t0`), `${node} · the stamp`);
+    await assertSucceeds(runTransaction(ref(db('p2'), `${N}/go`), cur => (cur == null ? serverTimestamp() : undefined), { applyLocally: false }), `${node} · … then GO (a transaction, never applied locally)`);
+    await assertSucceeds(set(ref(db('host'), `${T}/host/go`), serverTimestamp()), `${node} · … another player's, inside the window`);
+    await assertSucceeds(set(ref(db('p2'), `${N}/c/0`), chunkOf(s)), `${node} · … and the log`);
+    const rl = proofRoom(gid); rl.rooms[CODE][node] = { mat1: { t0: now() - 5400, host: { go: now() - 5300 } } };
+    await seed(rl);
+    await assertFails(set(ref(db('p2'), `${N}/go`), serverTimestamp()), `${node} · 5.4 s after the stamp: refused`);
     // (3) OLD RULES + NEW CODE (the deploy is live, the rules not yet re-published): the stamp is refused, everything else works as before
     await before.seed(proofRoom(gid));
     await assertFails(set(ref(before.db('p2'), `${T}/t0`), serverTimestamp()), `${node} · old rules: the stamp is refused (expected, silent — the fallback)`);
@@ -2509,7 +2511,7 @@ test('THE PROOF PASS — THE SWITCH-OVER (jw + hr): a phone that has not refresh
 // the rules as PUBLISHED before it (tests/fixtures/rules-live.json) + the new phone code · the new rules + the code live before it.
 test('THE CONSOLE FIX — THE TREE CAP (jw + hr): the stamp only WITH the room\'s counter, one step, a new tree only; never moved alone, deleted or stepped back; full at 1,000; the switch-over both ways', async () => {
   const published = readFileSync(fileURLToPath(new URL('../fixtures/rules-live.json', import.meta.url)), 'utf8');
-  const before = await nsEnv('console-before', published), legacy = await nsEnv('console-legacy', withSunset(9999999999999)), strict = await nsEnv('console-strict', withSunset(1));
+  const before = await nsEnv('console-before', published);
   for (const [gid, node, s] of PROOF_GAMES) {
     const T = `${R}/${node}/mat1`, TS = serverTimestamp();
     await seed(proofRoom(gid));
@@ -2531,12 +2533,12 @@ test('THE CONSOLE FIX — THE TREE CAP (jw + hr): the stamp only WITH the room\'
     await seed(r2);
     await assertSucceeds(stampAt(db('host'), `${R}/${node}/mat2/t0`), `${node}: the next tree — the counter's next step`);
     assert.equal((await get(ref(db('host'), `${R}/pt/n`))).val(), 2);
-    // FULL: at 1,000 no more stamps in this room (a GO without one — until the sunset; after it, no run here: a fresh room)
-    for (const [E, ok, what] of [[legacy, true, 'before the sunset: a GO without a stamp still lands'], [strict, false, 'after the sunset: no GO without one — a fresh room has its own 1,000']]) {
+    // FULL: at 1,000 no more stamps in this room → no GO (no run here: a fresh room has its own 1,000)
+    {
       const r3 = proofRoom(gid, 'mat9'); r3.rooms[CODE].pt = { n: 1000, m: 'mat8', g: node };
-      await E.seed(r3);
-      await assertFails(stampAt(E.db('p2'), `${R}/${node}/mat9/t0`), `${node}: the 1,001st tree is refused`);
-      await (ok ? assertSucceeds : assertFails)(set(ref(E.db('p2'), `${R}/${node}/mat9/p2/go`), TS), `${node}: ${what}`);
+      await seed(r3);
+      await assertFails(stampAt(db('p2'), `${R}/${node}/mat9/t0`), `${node}: the 1,001st tree is refused`);
+      await assertFails(set(ref(db('p2'), `${R}/${node}/mat9/p2/go`), TS), `${node}: … and no GO without a stamp`);
     }
     // THE SWITCH-OVER (1): the rules as PUBLISHED before this pass + the NEW code — the combined write is refused (no `pt` rule), the
     // plain stamp (the code's fallback) lands, GO + the log as before
@@ -2550,12 +2552,11 @@ test('THE CONSOLE FIX — THE TREE CAP (jw + hr): the stamp only WITH the room\'
     }
     await assertSucceeds(set(ref(before.db('p2'), `${T}/p2/go`), TS), `${node} · … then GO`);
     await assertSucceeds(set(ref(before.db('p2'), `${T}/p2/c/0`), chunkOf(s)), `${node} · … and the log`);
-    // THE SWITCH-OVER (2): the NEW rules + the code live before this pass (a plain stamp, no counter) — its stamp is refused, its GO lands
-    // without one until the sunset (THE PROOF PASS's window); after it a phone that old would need a refresh (ONE DEPLOY AT A TIME does that)
-    await legacy.seed(proofRoom(gid));
-    await assertFails(set(ref(legacy.db('p2'), `${T}/t0`), TS), `${node} · new rules, a phone on the old code: its plain stamp is refused`);
-    await assertSucceeds(set(ref(legacy.db('p2'), `${T}/p2/go`), TS), `${node} · … its GO lands without one (until Nov 27)`);
-    await assertSucceeds(set(ref(legacy.db('p2'), `${T}/p2/c/0`), chunkOf(s)), `${node} · … and its log`);
+    // THE SWITCH-OVER (2): a phone on the code live before THE CONSOLE FIX (a plain stamp, no counter) — its stamp is refused, and since the
+    // old-code grace closed (Nov 27 09:00 UTC) so is its GO: ONE DEPLOY AT A TIME refreshes such a phone
+    await seed(proofRoom(gid));
+    await assertFails(set(ref(db('p2'), `${T}/t0`), TS), `${node} · a phone on the old code: its plain stamp is refused`);
+    await assertFails(set(ref(db('p2'), `${T}/p2/go`), TS), `${node} · … and its GO`);
   }
 });
 
@@ -2578,4 +2579,40 @@ test('JAYWALK J2 — the jw proof node\'s cv: own uid, once, 1 or 2, only after 
   await assertFails(set(ref(db('p2'), `${N}/cv`), 1), 'written ONCE (never changed after the course is seen)');
   await assertFails(set(ref(db('p2'), `${N}/cv`), null), '… never removed');
   await assertFails(set(ref(db('host'), `${R}/jw/mm1/host/cv`), 2), 'more than 3 h after its own GO (the chunks\' own window): refused');
+});
+
+// HIGH RISE GO FIX (Nov 28 — docs/games/passes/highrise-go-fix.md) — THE SOLO GO's PROBE: the SDK's own client, a phone with the room's live
+// mirror on the match's tree (room.js's livePaths listener), the line dead while the GO is in the air. The old plain set shows the phone's
+// ESTIMATE of the server's time to every look (the mirror and a get under it: the SDK answers both from its local view); a transaction never
+// applied locally shows NOTHING until the server has it — and then exactly the server's value.
+test('HIGH RISE GO FIX — THE SOLO GO\'s PROBE: while the GO is in the air no look at the node yields an estimate (a transaction never applied locally); the control (a plain set) yields one, and another value lands', async () => {
+  const go = { plain: p => set(p, serverTimestamp()), tx: p => runTransaction(p, cur => (cur == null ? serverTimestamp() : undefined), { applyLocally: false }) };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (const kind of ['plain', 'tx']) {
+    const room = proofRoom('highrise'); room.rooms[CODE].game.mode = 'solo'; room.rooms[CODE].game.participants = { p2: true };
+    await seed(room);
+    const d = db('p2'), T = `${R}/hr/mat1`, N = ref(d, `${T}/p2`);
+    const mirror = [], looks = [];
+    let first;
+    const ready = new Promise(res => { first = res; });
+    const off = onValue(ref(d, T), s => { const v = s.child('p2/go').val(); first(); if (v != null) mirror.push(v); });
+    await ready;
+    await assertSucceeds(stampAt(d, `${T}/t0`));
+    d.goOffline();
+    const w = go[kind](ref(d, `${T}/p2/go`));
+    w.catch(() => {});
+    for (let i = 0; i < 12; i++) { looks.push(Promise.race([get(N).then(s => (s.val() && s.val().go) || 0, () => 0), sleep(90).then(() => 0)])); await sleep(100); }   // (1.2 s in the air: go.js looks at the node at 1.25 s)
+    const seen = (await Promise.all(looks)).filter(Boolean), air = mirror.slice();
+    d.goOnline();
+    await w;
+    const landed = (await get(N)).val().go;
+    off();
+    if (kind === 'plain') {
+      assert.ok(air.length > 0 && seen.length > 0, `the control: a plain set shows the phone's estimate at once (${seen.length} of 12 looks)`);
+      assert.ok(seen.every(v => v !== landed) && landed - seen[0] > 800, `… and it is NOT the GO: the server stamped ${landed - seen[0]} ms after it — the phone would have climbed another tower`);
+    } else {
+      assert.deepEqual(air, [], 'the mirror: nothing while it is in the air'); assert.deepEqual(seen, [], 'a look at the node: nothing — twelve of twelve');
+      assert.deepEqual([...new Set(mirror)], [landed], 'then the server\'s value, and only that');
+    }
+  }
 });

@@ -12,12 +12,11 @@ import { createCourse } from '../js/games/jaywalk/course.js';
 import { createRun, step, isOver } from '../js/games/jaywalk/engine.js';
 import { greedyBot, playBot } from '../js/games/jaywalk/bot.js';
 import { packLog, replay, logFromChunks } from '../js/games/jaywalk/replay.js';
-import { CV_GRACE_END_MS } from '../js/games/jaywalk/versions.js';
 import { lostFor, LOST_OUT_MS, HELD_SHOW_MS } from '../js/games/jaywalk/ghosts.js';
 import { createMoments, stepMoments } from '../js/games/jaywalk/moments.js';
 import { GO_WINDOW_MS } from '../js/core/proof.js';
 
-const GO = CV_GRACE_END_MS + 5 * 86_400_000, CODE = 'WALK', MID = 'm1fixm';   // (a fixed v2 day past the grace)
+const GO = Date.UTC(2026, 11, 2, 9, 0, 0), CODE = 'WALK', MID = 'm1fixm';   // (a fixed v2 day past the grace)
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const MS = 1000 / TICK_HZ;
 /** an honest match: each bot's hops in 30-tick chunks stamped as they would land, its own end — the tree as phones write it now */
