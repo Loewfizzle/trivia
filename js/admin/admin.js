@@ -99,7 +99,7 @@ function shell() {
     // FREEFALL GO-LIVE — HELD RUNS (api/_lib/held.js): too perfect for a human — XP paid, the board / average / cards wait for the owner
     card('ad-held', 'Held runs', { cls: 'ad-errors ad-held', open: false },
       h('div.ad-row', h('button.btn.btn-ghost.btn-sm.ad-btn', { type: 'button', onclick: heldRuns }, 'Refresh')),
-      h('p.ad-dim', 'FREEFALL runs THE HOLD kept off THE BOARD — too perfect for a human (a long run with no bounce, or almost no bounces over 100+ floors). Their XP was paid. RELEASE puts the run on the board, its average and its cards as if it had counted (once). REJECT takes it off this list — nothing else changes.'),
+      h('p.ad-dim', 'Runs THE HOLD kept off THE BOARD — too perfect for a human (each row says why). Their XP was paid. RELEASE puts the run on the board, its average and its cards as if it had counted (once); a DAILY’s RELEASE also puts its DAY back: its place, its points, DAILY BEST and THE RACE — never a second XP or streak, never a crown already given (a day is kept 16 days). REJECT takes it off this list — nothing else changes.'),
       h('ol.ad-errs', { id: 'ad-held-l' }, h('li.ad-dim', 'Loading…'))),
     // CITY I — SECOND ACCOUNTS + DON'T COUNT (owner-only): accounts that share a hashed address — it only FLAGS; DON'T COUNT is the owner's tap
     card('ad-second', 'Second accounts', { cls: 'ad-errors ad-second', open: false },
@@ -758,8 +758,9 @@ function renderHeld(list) {
   const day = at => (at ? new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).toUpperCase() : '—');
   // (THE JAYWALK ANTI-CHEAT PASS: a row's game names its unit + its measure — FREEFALL's floors + bounces, JAYWALK's lanes + waits)
   // (THE HIGH RISE ANTI-CHEAT PASS: a HIGH RISE row — its floors, perfects + best streak; its WHY names the line)
-  const jw = x => x.g === 'jaywalk', hr = x => x.g === 'highrise', where = x => (x.so ? 'SOLO' : String(x.key || '').startsWith('dly_') ? 'DAILY' : 'MATCH'), unit = x => (jw(x) ? 'LANES' : 'FLOORS');
-  const act = (x, a, word) => async () => { const r = await call(a, { id: x.id }); renderHeld(r.held); toast(a === 'heldRelease' ? `${x.n}: ${x.f} ${unit(x)} RELEASED${r.pbs && r.pbs.length ? ' · A NEW BEST' : ''}` : `${x.n}: ${word}`); audit(); };
+  const dk = x => /^dly_[a-z0-9-]+_d(\d{4})(\d{2})(\d{2})_\d$/.exec(String(x.key || ''));
+  const jw = x => x.g === 'jaywalk', hr = x => x.g === 'highrise', where = x => (x.so ? 'SOLO' : dk(x) ? 'DAILY' : 'MATCH'), unit = x => (jw(x) ? 'LANES' : 'FLOORS');
+  const act = (x, a, word) => async () => { const r = await call(a, { id: x.id }); renderHeld(r.held); toast(a === 'heldRelease' ? `${x.n}: ${x.f} ${unit(x)} RELEASED${r.day ? (r.day.first ? ' · THE DAY COUNTS' : ' · THE DAY ALREADY COUNTED') : ''}${r.pbs && r.pbs.length ? ' · A NEW BEST' : ''}` : `${x.n}: ${word}`); audit(); };
   box.replaceChildren(...((list || []).length ? list.map(x => h('li.ad-err.ad-held-row', { dataset: { id: x.id } },
     h('div.ad-err-top',
       h('b.ad-err-n', jw(x) ? `JAYWALK ${x.f} LN` : hr(x) ? `HIGH RISE ${x.f} FL` : `${x.f} FL`),
@@ -768,9 +769,9 @@ function renderHeld(list) {
       confirmBtn('REJECT', act(x, 'heldReject', 'REJECTED'), 'is-danger')),
     h('div.ad-err-meta',
       h('span', day(x.at)),
-      h('span', hr(x) ? `${where(x)} · ${x.p} perfects · best streak ${x.ms}` : jw(x) ? `${where(x)} · ${x.hw} waits · ${x.hm} of them ${x.hmd} ticks after the gap opened` : `${x.so ? 'SOLO' : 'MATCH'} · ${x.b} bounces · best no-bounce run ${x.br}`),
+      h('span', hr(x) ? `${where(x)} · ${x.p} perfects · best streak ${x.ms}` : jw(x) ? `${where(x)} · ${x.hw} waits · ${x.hm} of them ${x.hmd} ticks after the gap opened` : `${where(x)} · ${x.b} bounces · best no-bounce run ${x.br}`),
       x.ff ? h('span', `cards waiting: ${x.ff.toUpperCase()}`) : null,
-      h('span', `room ${String(x.key || '').replace('_', ' · ')}`)),
+      h('span', dk(x) ? `the daily of ${new Date(Date.UTC(+dk(x)[1], +dk(x)[2] - 1, +dk(x)[3])).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).toUpperCase()}` : `room ${String(x.key || '').replace('_', ' · ')}`)),
     h('p.ad-dim.ad-held-why', `HELD: ${x.why}`))) : [h('li.ad-dim', 'No held runs.')]));
 }
 

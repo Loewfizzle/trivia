@@ -200,7 +200,7 @@ test('THE HELD RUN is not a held DAY: `held: true` is THE HELD RUN\'s flag, the 
   const srv = code('api/_lib/highrise-daily.js'), d = code('js/games/highrise/daily-run.js'), api = code('api/daily.js');
   assert.match(srv, /held: true/); assert.match(srv, /heldDay: \(\{ record \}\) => !!\(record && record\.hh\)/, 'the review HOLD = the judge\'s own `hh`');
   assert.match(api, /const held = !!\(typeof cart\.heldDay === 'function' && record && cart\.heldDay\(\{ record \}\)\);/, 'a held DAY is asked of `heldDay` — never of `held`');
-  assert.equal((d.match(/COUNTS FROM TOMORROW/g) || []).length, 1); assert.match(d, /if \(r && r\.counted === false\) \{ C\.note\.textContent = r\.held \? BEING_CHECKED : 'YOUR SCORE COUNTS FROM TOMORROW'; return; \}/);
+  assert.equal((d.match(/COUNTS FROM TOMORROW/g) || []).length, 0, 'the words = today-logic.js#COUNTS_FROM_TOMORROW'); assert.match(d, /if \(r && r\.counted === false\) \{ C\.note\.textContent = r\.held \? BEING_CHECKED : COUNTS_FROM_TOMORROW; return; \}/);
   const { ticketState, COUNTS_FROM_TOMORROW } = await import('../js/daily/today-logic.js');
   const row = { id: 'highrise', measure: 'floors', holds: 3, hook: 'One shot.' }, lineOf = (id, v) => `${v} FLOORS`;
   const base = { day: 'd20261128', mine: { highrise: 84 }, started: {}, gated: {}, best: {}, place: { highrise: { p: 2, n: 5 } }, stand: {} };

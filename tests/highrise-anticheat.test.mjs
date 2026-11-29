@@ -190,7 +190,7 @@ test('THE DAILY: a script\'s day is HELD (`hh` on the judge\'s answer, holds or 
   assert.match(read('js/screens/daily.js'), /gatedLine\(r\.held \? 'YOUR SCORE IS BEING CHECKED' : COUNTS_FROM_TOMORROW\)/);
   for (const f of ['js/games/highrise/daily-run.js', 'js/games/highrise/daily-share.js', 'js/screens/daily.js', 'js/games/jaywalk/daily-run.js']) { assert.match(read(f), /YOUR SCORE IS BEING CHECKED/, f); assert.doesNotMatch(read(f), /import \{[^}]*BEING_CHECKED/, `${f}: THE STALE-MODULE RULE`); }
   const d = read('api/daily.js');
-  assert.ok(d.includes('const review = held && countsOn(createdAt, day) && !preReset;') && d.includes('if (review && !cart.tries && typeof cart.heldRow === \'function\'') && d.includes('if (xg === 2) checked[g] = true;') && d.includes('held && !preReset ? 2 : 1'));
+  assert.ok(d.includes('const review = held && countsOn(createdAt, day) && !preReset;') && d.includes('if (review && !cart.tries && typeof cart.heldRow === \'function\'') && d.includes('if (xg !== 1) checked[g] = true;') && d.includes('held && !preReset ? 2 : 1'));
   assert.match(read('api/_lib/highrise-daily.js'), /board: 'highrise-daily', v: 'held'/);
   const n = heldNode({ key: 'dly_highrise_d1_0', pid: 'p', name: 'X', r: { uid: 'p', board: 'highrise-daily', v: 'held', g: 'highrise', f: 200, p: 200, k: 9000, ms: 200, so: 0, hy: 'exact', hn: 200, hm: 200 }, gid: 'highrise', at: GO, now: GO });
   assert.deepEqual([n.bd, n.dy, n.f], ['highrise-daily', 1, 200]); assert.deepEqual(releaseStep({ xp: 5 }, { id: 'd', b: n.bd, v: n.bv, a: n.f, solo: false, ft: '', gid: 'highrise', at: GO }, GO).pbs, [], 'a daily RELEASE writes no board');

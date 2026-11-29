@@ -20,7 +20,7 @@ import { dbRef, set as dbSet, serverTimestamp, serverNow, want, release, expectR
 import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
 import { todayNow, onToday } from '../../daily/today.js';
-import { placeLine, NEW_BEST } from '../../daily/today-logic.js';
+import { placeLine, NEW_BEST, COUNTS_FROM_TOMORROW } from '../../daily/today-logic.js';
 import { stampSvg } from '../../daily/ticket-art.js';
 import { createProofWriter } from '../kit/proof-writer.js';
 import { CLOCK, finalCount } from './proof.js';
@@ -227,7 +227,7 @@ export function createView() {
     // (THE FRESH-EYES REVIEW #1: the gold is the DAY's best try's — a worse later try says TODAY'S BEST, never NEW DAILY BEST under its own floors)
     const isDay = dayS != null && f === ffFloors(dayS), heldDay = !!(r && r.counted === false && tries.some(x => x.held) && tries.filter(x => !x.open).every(x => x.held));
     const setNote = () => {
-      if (r && r.counted === false) { C.note.textContent = heldDay ? 'YOUR SCORE IS BEING CHECKED' : 'YOUR SCORE COUNTS FROM TOMORROW'; return; }
+      if (r && r.counted === false) { C.note.textContent = heldDay ? 'YOUR SCORE IS BEING CHECKED' : COUNTS_FROM_TOMORROW; return; }
       C.note.className = `dy-jw-note dy-jw-end-rec${gold ? ' dy-gold' : ''}`;
       C.note.textContent = gold ? (isDay ? NEW_BEST : `${NEW_BEST} · ${floorsOf(ffFloors(dayS))}`) : done ? placeNow() || `BEST OF ${TRIES} · ${floorsOf(ffFloors(r && r.score))}` : dayS != null ? `TODAY'S BEST · ${floorsOf(ffFloors(dayS))}` : '';
     };

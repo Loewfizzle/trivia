@@ -189,7 +189,10 @@ test('THE ANTI-CHEAT PASS — THE HOLD on a day: a perfect-timing script\'s day 
   const f2 = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 7000); assert.deepEqual([f2.again, f2.held], [true, true]);
   const { heldRelease } = await import('../../api/_lib/held.js');
   const r = await heldRelease(id, p.endAll + 9000); assert.deepEqual(r.pbs, []); assert.equal(await val(`ffheld/${id}`), null); assert.equal((await val(`pstats/${pid}/b`) || {})['highrise-daily'], undefined);
-  await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 12000); assert.equal(await val(`ffheld/${id}`), null, 'a finish again never puts it back');
+  // (THE RELEASE, Nov 29 — the whole matrix: daily-release.test.mjs) the DAY counts now: in the count, its points, DAILY BEST; no second XP; the ticket + SHARE no longer say CHECKED
+  assert.equal(r.day.first, true); assert.equal(await val(`${base}/x/${pid}`), null); assert.equal(await val(`${base}/n`), n0 + 1); assert.ok(await val(`pstats/${pid}/dp/d/${s.day}/g/highrise`) > 0); assert.equal((await val(`pstats/${pid}/db/highrise`)).s, f.score);
+  const t2 = await D(uid, { action: 'today', share: true }, p.endAll + 9500); assert.deepEqual([t2.gated.highrise, t2.share.highrise.chk], [undefined, undefined]); assert.ok(t2.place.highrise.p >= 1); assert.equal((await D(uid, { action: 'ended', game: 'highrise' }, p.endAll + 9600)).run.s.chk, undefined);
+  await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 12000); const f3 = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 12500); assert.deepEqual([f3.counted, f3.held], [true, undefined]); assert.equal(await val(`ffheld/${id}`), null, 'a finish again never puts it back');
 });
 
 test('REFUSED: chunks AHEAD of the clock = no tower (0 floors — still the day\'s one shot) · a chunk on ANOTHER day\'s node never counts · a call naming a day two back = bad_day', async () => {

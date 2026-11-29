@@ -369,6 +369,11 @@ test('THE HOLD (anti-cheat): a too-perfect try (a tower-reading script) = a NON-
   assert.equal(await val(`dly/freefall/${s.day}/x/${pid}`), null, 'off the non-counting list');
   assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/freefall`), dailyPoints('freefall', honest), 'the day\'s FULL points');
   assert.equal((await val(`pstats/${pid}/db/freefall`)).s, honest, 'DAILY BEST = the honest try');
+  // (THE RELEASE, Nov 29) the held try released: the day = the BEST of the honest tries, it among them — raised, never a second finisher, no XP
+  const { heldRelease } = await import('../../api/_lib/held.js'), n0 = await val(`dly/freefall/${s.day}/n`), xp0 = await val(`pstats/${pid}/xp`), best = Math.max(f.try.s, honest);
+  const r = await heldRelease(`dly_freefall_${s.day}_${f.try.i}_${pid}`, p2.end + 5000);
+  assert.deepEqual([r.day.first, r.day.score], [false, best]); assert.equal(await val(`dly/freefall/${s.day}/r/${pid}`), best); assert.equal(await val(`dly/freefall/${s.day}/n`), n0); assert.equal(await val(`pstats/${pid}/xp`), xp0);
+  assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/freefall`), dailyPoints('freefall', best)); assert.equal((await val(`pstats/${pid}/db/freefall`)).s, best);
 });
 
 test('THE PRUNE: the leg nodes past 7 days are deleted, the tries\' results + the day\'s scores kept', async () => {

@@ -18,7 +18,7 @@ import { dbRef, set as dbSet, serverTimestamp, want, release, expectRefusal } fr
 import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
 import { todayNow, onToday } from '../../daily/today.js';
-import { placeLine, tryEndedLine, NEW_BEST } from '../../daily/today-logic.js';
+import { placeLine, tryEndedLine, NEW_BEST, COUNTS_FROM_TOMORROW } from '../../daily/today-logic.js';
 import { stampSvg } from '../../daily/ticket-art.js';
 import { splitsCard } from './splits-card.js';
 import { CV_LATEST, CV_REV } from './versions.js';
@@ -121,7 +121,7 @@ export function createView() {
     const done = left === 0;
     const placeNow = () => { const t = todayNow(), pl = t && t.place && t.place[GAME_ID]; return pl && pl.p ? placeLine(pl.p, Math.max(pl.n || 0, pl.p)) : ''; };
     const setNote = () => {
-      if (r.counted === false) { note.textContent = r.held ? 'YOUR SCORE IS BEING CHECKED' : 'YOUR SCORE COUNTS FROM TOMORROW'; return; }
+      if (r.counted === false) { note.textContent = r.held ? 'YOUR SCORE IS BEING CHECKED' : COUNTS_FROM_TOMORROW; return; }
       note.className = `dy-jw-note dy-jw-end-rec${gold ? ' dy-gold' : ''}`;
       // (the gold is the DAY's best try's — a worse later try never says NEW DAILY BEST under its own lanes: FREEFALL's rule)
       note.textContent = gold ? (lanes === jwLanes(r.score) ? NEW_BEST : `${NEW_BEST} · ${lanesOf(jwLanes(r.score))}`) : done ? placeNow() || `BEST OF ${TRIES} · ${lanesOf(jwLanes(r.score))}` : `DAILY BEST · ${lanesOf(jwLanes(bestS))}`;

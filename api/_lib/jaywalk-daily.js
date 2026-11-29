@@ -103,7 +103,8 @@ export const JAYWALK_DAILY = {
   resume: ({ record, data }) => ({ seed: data && data.seed, left: leftOf(record), tries: triesView(record), used: usedOf(record) }),
   /** DAILY B — SHARE TODAY's section inputs (spoiler-free — jaywalk-tries.js#shareOf) + NEW DAILY BEST from the player's own DAILY BEST */
   share: async ({ record, day, pid }) => shareOf(record, { day, nb: pid ? bestView(await val(`pstats/${pid}/db/jaywalk`), day).newBest : false }),
-  endView: ({ record }) => { const b = bestTry(record); return { tries: triesView(record), left: leftOf(record), best: b ? { i: b.i, l: b.l, k: b.k, w: b.w } : null }; },
+  /** FIXES R2 — TAP A TICKET: the finished day's end screen · `s` = its share card's own spoiler-free inputs (with the best-time line) */
+  endView: ({ record, day }) => { const b = bestTry(record); return { tries: triesView(record), left: leftOf(record), best: b ? { i: b.i, l: b.l, k: b.k, w: b.w } : null, s: shareOf(record, { day }) }; },
   /** THE DAY'S CLOSE + the next `today`: an open try that can't come back is closed (force: the day is over — whatever its state) */
   abandon: () => null,
   async settle({ pid, day, now, force = false }) { return closeOpen({ pid, day, now, why: force ? 'close' : 'quiet', onlyIfGone: !force }); },

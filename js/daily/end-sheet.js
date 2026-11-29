@@ -3,6 +3,7 @@
 //   THE PASSWORD  — the word + every guess with its marks   (games/password/end-card.js — the live end screen's own builder)
 //   COAST CLEAR   — the final board as it ended             (games/coastclear/end-card.js — + this phone's buoys for the day)
 //   THE DROP      — the final board + its time / lines       (games/drop/share.js#renderShare — its share card's own picture, as a still <img>)
+//   JAYWALK       — the day's three tries as bars            (games/jaywalk/daily-share.js#renderShare — the same way; THE RELEASE's pass, Nov 29)
 //   FREEFALL      — the day's tries as depth bars            (games/freefall/daily-share.js#renderShare — the same way; FREEFALL DAILY B)
 //   HIGH RISE     — the day's tower, its floors, how it ended (games/highrise/daily-share.js#renderEnd — the same way; Nov 29's add-on)
 // THE SERVER hands it out (api/daily.js `ended` — the dailies' existing function): ONLY your own run, ONLY once it's finished (409 before —
@@ -58,6 +59,13 @@ async function paint(id, r, uid) {
   if (id === 'drop') {
     const { renderShare } = await lazyImport(import('../games/drop/share.js'), '../games/drop/share.js');
     return picture(await renderShare({ inputs: r.run, look: look() }), 'your final board, your time and your lines');
+  }
+  if (id === 'jaywalk') {
+    // (it had NO branch here: the sheet fell through to "Your run is resting" — THE DAILIES FIX, Nov 29. The server's own share inputs; an older server: its tries)
+    const { renderShare } = await lazyImport(import('../games/jaywalk/daily-share.js'), '../games/jaywalk/daily-share.js');
+    const t = [null, null, null];
+    for (const x of (r.run.tries || [])) if (!x.open && x.i >= 0 && x.i < 3) t[x.i] = x.l;
+    return picture(renderShare({ inputs: { t, b: r.run.best ? r.run.best.i : -1, ...(r.run.s || {}), nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your three tries today, the best one lit');
   }
   if (id === 'freefall') {
     // (FREEFALL DAILY B — its daily card's own picture, from the server's read-back of YOUR tries: never the tower)

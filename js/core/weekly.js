@@ -37,14 +37,16 @@ export function weekBetter(game, a, b) {
  * ONE counted result into the week (PURE, after pointsStep / pointsRaise): dp0 = the points before this result, dp1 = after (or the same when the
  * points did not move — a better score worth no more points still may be the week's best) → the next dp | null (nothing changed).
  * The total moved → `at` = now (the time THIS total was reached: a raised later try moves it); a repeat moves nothing.
+ * `late` (THE RELEASE — `now` = when that run finished, not when it was released): the total was reached at the LATER of the two, and the week's best is
+ * the earlier of two equal ones — as if the run had counted when it finished.
  */
-export function weekStep(dp0, dp1, { game, day, score, now, extra = null }) {
+export function weekStep(dp0, dp1, { game, day, score, now, extra = null, late = false }) {
   const wk = weekOfDay(day), dp = dp1 || dp0, W = dp && dp.w && dp.w[wk];
   if (!W || !(W.t > 0)) return null;
   const was = dp0 && dp0.w && dp0.w[wk], moved = !was || was.t !== W.t;
-  const cur = W.b && W.b[game], better = weekBetter(game, score, cur && cur.s);
+  const cur = W.b && W.b[game], better = weekBetter(game, score, cur && cur.s) || (late && !!cur && num(cur.s) === num(score) && Number(now) < Number(cur.at || 0));
   if (!moved && !better) return null;
-  return { ...dp, w: { ...dp.w, [wk]: { ...W, ...(moved ? { at: Number(now) || 0 } : {}),
+  return { ...dp, w: { ...dp.w, [wk]: { ...W, ...(moved ? { at: late ? Math.max(Number(was && was.at) || 0, Number(now) || 0) : Number(now) || 0 } : {}),
     ...(better ? { b: { ...(W.b || {}), [game]: { s: Number(score), at: Number(now) || 0, ...(extra && typeof extra === 'object' ? { e: extra } : {}) } } } : {}) } } };
 }
 
@@ -55,6 +57,19 @@ export function weekPaths(pid, dp, wk) {
   out[`week/${wk}/r/${pid}`] = { t: W.t, at: W.at || 0 };
   for (const [g, b] of Object.entries(W.b || {})) if (BEST_RULES[g]) out[`week/${wk}/b/${g}/${pid}`] = { s: b.s, at: b.at || 0, ...(b.e ? { e: b.e } : {}) };
   return out;
+}
+
+/** THE RELEASE: a week the stats no longer keep (the two newest) read back from THE BOARD's copy (r = week/{wk}/r/{pid}, b = { [game]: week/{wk}/b/{game}/{pid} })
+ *  + the kept days' points, so a released day is added to the WHOLE week → the dp with that week in it (as it was when the week is still there / never played) */
+export function seedWeek(dp, wk, { r = null, b = null } = {}) {
+  if (!dp || (dp.w && dp.w[wk])) return dp || null;
+  const g = {};
+  let t = 0;
+  for (const d of daysOfWeek(wk)) for (const [id, p] of Object.entries((dp.d && dp.d[d] && dp.d[d].g) || {})) { t += Number(p) || 0; g[id] = (g[id] || 0) + (Number(p) || 0); }
+  t = Math.max(t, num(r && r.t) || 0);
+  if (!(t > 0)) return dp;
+  const best = Object.fromEntries(Object.entries(b || {}).filter(([id, x]) => BEST_RULES[id] && x && num(x.s) != null).map(([id, x]) => [id, { s: Number(x.s), at: num(x.at) || 0, ...(x.e ? { e: x.e } : {}) }]));
+  return { ...dp, w: { ...(dp.w || {}), [wk]: { t, g, ...(num(r && r.at) ? { at: Number(r.at) } : {}), ...(Object.keys(best).length ? { b: best } : {}) } } };
 }
 
 const byAt = (a, b) => ((a.at || Infinity) - (b.at || Infinity)) || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0);

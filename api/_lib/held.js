@@ -10,6 +10,7 @@ import { heldNode, heldId } from '../../js/core/match-report.js';
 import { syncBoards, playCount, minMatches } from './lb.js';
 import { founderOpen } from './founder.js';
 import { bumpOwners } from './owners.js';
+import { dayKeyOf } from '../../js/core/daily-release.js';
 
 export const HELD_ID = /^[A-Za-z0-9_-]{4,120}$/;
 const BOARD = 'freefall-solo';   // (a row's own `bd` names its board — JAYWALK's jaywalk-solo, HIGH RISE's highrise-solo (its `bv` = the tower's sort number, THE AVERAGE = the floors); none = FREEFALL's)
@@ -27,13 +28,20 @@ export async function heldList() {
   const all = (await val('ffheld')) || {};
   return Object.entries(all).map(([id, x]) => ({ id, ...x })).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 200);
 }
-/** RELEASE: claimed first (one tap = one release), then the pure step in ONE pstats transaction, the board row from the stats, off the list */
+/** RELEASE: claimed first (one tap = one release), then the pure step in ONE pstats transaction, the board row from the stats, off the list.
+ *  THE RELEASE (the owner, Nov 29): a HELD DAILY run's row (`dly_<game>_<day>_<try>`) puts its DAY back first — api/daily.js#releaseDay: as if it had
+ *  never been held; a day that can't be (too old …) is refused with a plain message and the row stays on the list, as it was. */
 export async function heldRelease(id, now = Date.now()) {
   if (!HELD_ID.test(String(id))) throw new ApiError(400, 'bad_id');
   // (a transaction's first pass may see NO cached value: null is kept as null — the server then runs it again on the real row; undefined would abort)
   const claim = await ref(`ffheld/${id}`).transaction(cur => (cur == null ? null : cur.st === 'busy' && now - (cur.bt || 0) < 60_000 ? undefined : { ...cur, st: 'busy', bt: now }));
   if (!claim.committed || !claim.snapshot.val()) throw new ApiError(409, 'gone', 'Already handled.');
-  const h = claim.snapshot.val(), fo = await founderOpen(now).catch(() => false);
+  const h = claim.snapshot.val(), fo = await founderOpen(now).catch(() => false), dk = dayKeyOf(h.key);
+  let day = null;
+  if (dk) {
+    try { const { releaseDay } = await import('../daily.js'); day = await releaseDay({ pid: h.pid, ...dk, now }); }
+    catch (e) { await ref(`ffheld/${id}`).update({ st: null, bt: null }).catch(() => {}); throw e; }
+  }
   let res = null;
   const tx = await ref(`pstats/${h.pid}`).transaction(cur => { res = releaseStep(cur, { id, b: h.bd || BOARD, v: h.bv || h.f, a: h.f, solo: !!h.so, ft: h.ff, gid: h.g || 'freefall', at: h.at }, now, { founderOpen: fo }); return res.skip ? undefined : res.next; });
   let all = false;
@@ -47,7 +55,7 @@ export async function heldRelease(id, now = Date.now()) {
   }
   await syncBoards(h.pid, { now, only: all ? null : h.g || 'freefall' });   // (the board rows from the stats — the same rows a counted run writes)
   await ref(`ffheld/${id}`).remove();
-  return { id, pid: h.pid, skip: (res && res.skip) || null, pbs: (res && res.pbs) || [], ach: (res && res.ach) || [], items: (res && res.items) || [] };
+  return { id, pid: h.pid, ...(day ? { day } : {}), skip: (res && res.skip) || null, pbs: [...((day && day.pbs) || []), ...((res && res.pbs) || [])], ach: (res && res.ach) || [], items: (res && res.items) || [] };
 }
 /** REJECT: off the list — nothing else moves (the XP it was paid stays) */
 export async function heldReject(id) {

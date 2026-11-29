@@ -519,7 +519,7 @@ export async function adminAction(uid, body, now = Date.now()) {
     case 'heldList': { const { heldList } = await import('./_lib/held.js'); return { held: await heldList() }; }
     case 'heldRelease': case 'heldReject': {
       const H = await import('./_lib/held.js'), r = body.action === 'heldRelease' ? await H.heldRelease(String(body.id || ''), now) : await H.heldReject(String(body.id || ''));
-      await audit(me, body.action, r.pid, { b: String(r.id).slice(0, 120) });
+      await audit(me, body.action, r.pid, { b: String(r.id).slice(0, 120), ...(r.day ? { n: `${r.day.day} · ${r.day.first ? 'the day counts now' : 'the day already counted'}` } : {}) });
       return { ...r, held: await H.heldList() };
     }
     case 'shareCards': { const { listShares } = await import('./_lib/share-card.js'); return { cards: await listShares({ limit: 20 }) }; }

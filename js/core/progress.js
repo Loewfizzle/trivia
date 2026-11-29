@@ -343,27 +343,10 @@ export function dailyStep(s0, { game, day, now, top = 100, rank = null, n = 0, h
   const from = s.xp || 0;
   let swept = false, ach = [], weekN = 0;
   if (counts) {
-    if (dl.last !== day) { dl.n += 1; dl.last = day; }
-    D.g[game] = 1;
-    if (hourET >= 4 && hourET < 8) dl.early += 1;
-    // (DM2's PENTHOUSE used to be decided HERE, at finish time, against the finishers so far — DFIX2 (finding 2 → Ben's decision 2): it is
-    //  decided at THE DAY'S CLOSE against the day's FINAL counting finishers: penthouseStep below, run by api/_lib/daily-close.js)
     void top; void rank; void n;
-    // THE SWEEP (the player reads THE GAUNTLET — FREEFALL DAILY B; the code's names + ids stay): the day's last daily on the list — once a day (D.sw) — + DM2's SWEEP
-    // BONUS (+10 XP) + PERFECT WEEK's week (FREEFALL DAILY A — the owner, Nov 26: 5 swept days in ONE Mon–Sun week, the 4 am day line —
-    // replacing DM2's 7-in-a-row chain: dl.wk / dl.wb, sweepWeek below; a run that crossed 4 am lands on its own day's week, in any order)
-    if (!D.sw && sweptDay(D.g, today)) {
-      swept = true; D.sw = 1; dl.sw = (dl.sw || 0) + 1;
-      weekN = sweepWeek(dl, day);
-      delete dl.pw;                                              // (DM1's week counter — replaced long ago)
-      xp.total += SWEEP_XP;
-      xp.parts = [...xp.parts, { k: 'sweep', label: 'THE GAUNTLET', v: SWEEP_XP }];
-    }
-    const gf = Object.entries(flags || {}).filter(([, v]) => v).map(([k]) => `${game}-${k}`);   // (a DASH — never a dot in a database key)
-    if (gf.length) next.pa = { ...(s.pa || {}), gf: { ...((s.pa && s.pa.gf) || {}), ...Object.fromEntries(gf.map(k => [k, 1])) } };
-    // BOARD 2.0 A — DAILY POINTS (core/daily-points.js): the day's points from the SERVER's stored score (api/daily.js passes `points`), on THE
-    // RUN's OWN DAY (DFIX1), a COUNTED result only — in this same transaction, idempotent (a day + game already scored is a no-op)
-    if (points != null) { const dp = pointsStep(s.dp, { game, day, pts: points }); if (dp) next.dp = dp; }
+    const c = countDay(next, s, dl, D, { game, day, hourET, flags, today, points });
+    swept = c.swept; weekN = c.weekN;
+    if (swept) { xp.total += SWEEP_XP; xp.parts = [...xp.parts, { k: 'sweep', label: 'THE GAUNTLET', v: SWEEP_XP }]; }
   }
   dl.days = days;
   const newest = Object.keys(days).sort().pop();
@@ -376,6 +359,67 @@ export function dailyStep(s0, { game, day, now, top = 100, rank = null, n = 0, h
   items.push(...streak.items);
   if (counts) { const aw = awardAll(next, now, { founderOpen }); items.push(...aw.items); ach = aw.ach; }
   return { next, items, ach, streak: { n: next.st.n, ev: streak.ev }, dl, xp, lv, swept, week: weekN, counts: !!counts, points: counts && points != null ? points : null };
+}
+
+/**
+ * ONE COUNTED RESULT into a player's dailies (written into `next`, `dl` + its day `D`): the days played, the day's finishes, EARLY, THE SWEEP, the game's
+ * flags, DAILY POINTS — the ONE copy: dailyStep (a counted finish) + countHeldStep (THE RELEASE / an honest try over a held one: `late` — the streak +
+ * the XP were paid at the finish, the day may be an old one: its other counted games are read from its points, which are kept longer than `dl.days`).
+ */
+function countDay(next, s, dl, D, { game, day, hourET, flags, today, points, late = false }) {
+  const was = (s.dp && s.dp.d && s.dp.d[day] && s.dp.d[day].g) || null;
+  let swept = false, weekN = 0;
+  if (late) {
+    for (const g of Object.keys(was || {})) D.g[g] = 1;
+    if (!was) dl.n += 1;
+    if (!dl.last || day > dl.last) dl.last = day;
+  } else if (dl.last !== day) { dl.n += 1; dl.last = day; }
+  D.g[game] = 1;
+  if (hourET >= 4 && hourET < 8) dl.early += 1;
+  // (DM2's PENTHOUSE used to be decided HERE, at finish time, against the finishers so far — DFIX2 (finding 2 → Ben's decision 2): it is
+  //  decided at THE DAY'S CLOSE against the day's FINAL counting finishers: penthouseStep below, run by api/_lib/daily-close.js)
+  // THE SWEEP (the player reads THE GAUNTLET — FREEFALL DAILY B; the code's names + ids stay): the day's last daily on the list — once a day (D.sw) — + DM2's SWEEP
+  // BONUS (+10 XP) + PERFECT WEEK's week (FREEFALL DAILY A — the owner, Nov 26: 5 swept days in ONE Mon–Sun week, the 4 am day line —
+  // replacing DM2's 7-in-a-row chain: dl.wk / dl.wb, sweepWeek below; a run that crossed 4 am lands on its own day's week, in any order)
+  // (late: a day swept without this game had a list without it — never swept again)
+  if (!D.sw && sweptDay(D.g, today) && (!late || today.includes(game))) {
+    swept = true; D.sw = 1; dl.sw = (dl.sw || 0) + 1;
+    weekN = sweepWeek(dl, day);
+    delete dl.pw;                                              // (DM1's week counter — replaced long ago)
+  }
+  const gf = Object.entries(flags || {}).filter(([, v]) => v).map(([k]) => `${game}-${k}`);   // (a DASH — never a dot in a database key)
+  if (gf.length) next.pa = { ...(s.pa || {}), gf: { ...((s.pa && s.pa.gf) || {}), ...Object.fromEntries(gf.map(k => [k, 1])) } };
+  // BOARD 2.0 A — DAILY POINTS (core/daily-points.js): the day's points from the SERVER's stored score (api/daily.js passes `points`), on THE
+  // RUN's OWN DAY (DFIX1), a COUNTED result only — in this same transaction, idempotent (a day + game already scored is a no-op)
+  if (points != null) { const dp = pointsStep(s.dp, { game, day, pts: points }); if (dp) next.dp = dp; }
+  return { swept, weekN };
+}
+
+/**
+ * THE RELEASE (the owner, Nov 29 — docs/progression.md "THE RELEASE") + AN HONEST TRY over a HELD one: a day finished as NON-COUNTING because it was HELD
+ * counts after all — everything dailyStep writes for a counted finish EXCEPT what that finish already paid (the streak, the daily XP): the counted play,
+ * the days played, the day's finishes, THE GAUNTLET (its +10 was never paid — paid here, once), the flags, the points, the awards. PURE + IDEMPOTENT by
+ * the stats themselves: a day + game that already has its points → { skip }. → { skip } | { next, items, ach, xp, swept }
+ */
+export function countHeldStep(s0, { game, day, now, hourET = 12, flags = null, today = todaysDailies(), points, founderOpen = false }) {
+  const s = s0 || {};
+  if (points == null || (s.dp && s.dp.d && s.dp.d[day] && s.dp.d[day].g && s.dp.d[day].g[game] != null)) return { skip: 'counted' };
+  const next = { ...s, cp: countedPlays(s) + 1 };
+  const dl = { n: 0, early: 0, ph: 0, ...(s.dl || {}) }, days = dayCounters(dl, day);
+  const { swept } = countDay(next, s, dl, days[day], { game, day, hourET, flags, today, points, late: true });
+  dl.days = days;
+  const newest = Object.keys(days).sort().pop();
+  dl.day = { k: newest, ...days[newest] };
+  next.dl = dl;
+  const from = s.xp || 0, items = [];
+  if (swept) {
+    payXp(next, from, SWEEP_XP, Math.min(now, dayStartAt(day)));
+    const a = levelOf(from), b = levelOf(next.xp);
+    if (b > a) items.push(...grant(next, rewardsBetween(a, b), now));
+  }
+  const aw = awardAll(next, now, { founderOpen });
+  items.push(...aw.items);
+  return { next, items, ach: aw.ach, xp: swept ? SWEEP_XP : 0, swept };
 }
 
 /** the per-day counters with `day`'s entry (a copy — safe to write), the two newest days kept; DM1's single `dl.day` migrates in */

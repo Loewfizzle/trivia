@@ -146,7 +146,7 @@ export function pointsStep(dp0, { game, day, pts }) {
   const wk = weekOfDay(day), w = { ...(dp.w || {}) };
   const W = w[wk] ? { ...w[wk], g: { ...(w[wk].g || {}) } } : { t: 0, g: {} };
   W.t += pts; W.g[game] = (W.g[game] || 0) + pts; w[wk] = W;
-  for (const k of Object.keys(w).sort().slice(0, -2)) delete w[k];
+  for (const k of Object.keys(w).sort().slice(0, -2)) if (k !== wk) delete w[k];   // (never the run's OWN week: THE RELEASE of an older day)
   const a = { t: 0, n: 0, ...(dp.a || {}), g: { ...((dp.a && dp.a.g) || {}) } };
   a.t += pts; if (newDay) a.n += 1;
   a.f = !a.f || day < a.f ? day : a.f; a.l = !a.l || day > a.l ? day : a.l;
