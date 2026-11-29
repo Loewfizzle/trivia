@@ -3,12 +3,13 @@
 // seeded, every CSS / Web animation set to one instant — so both builds draw the same frame of the same run; the page is then shot + compared
 // PIXEL BY PIXEL (no tolerance). Both looks × tiers 2 · 1 · 0: the landing's frames (+0 … +3), a cut, a grow-back, a streak of ten, NEW BEST
 // (gold), two digits, the end card.
-//   node tests/integration/highrise-tappix.mjs "<chromium>" [--a http://localhost:5174] [--b http://localhost:5173] [--out dir] [--size 390x844]
+//   node tests/integration/highrise-tappix.mjs "<chromium>" [--a http://localhost:5174] [--b http://localhost:5173] [--out dir] [--size 390x844] [--bq "&buf=ring"] [--aq …]
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
-const A = arg('a', 'http://localhost:5174'), B = arg('b', 'http://localhost:5173'), OUT = arg('out', ''), [VW, VH] = arg('size', '390x844').split('x').map(Number);
+const A = arg('a', 'http://localhost:5174'), B = arg('b', 'http://localhost:5173'), OUT = arg('out', ''), AQ = arg('aq', ''), BQ = arg('bq', ''),   // (THE TAP BISECT: an extra query on one side — the same build against itself with a lab switch)
+  [VW, VH] = arg('size', '390x844').split('x').map(Number);
 if (OUT) mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
@@ -19,18 +20,18 @@ const VIRTUAL = () => {
   window.requestAnimationFrame = f => { q.push(f); return 1; };
   // (while the page loads a real timer steps it; then it stands at one exact frame: the same clock in every walk)
   const iv = setInterval(() => window.__step(1), 16);
-  window.__go = n => { clearInterval(iv); const i = () => window.__hiPlay.state().info.frames; if (i() > n) return -1; while (i() < n) window.__step(1); return i(); };
+  window.__go = n => { clearInterval(iv); const i = () => window.__hiPlay.state().info.frames; if (i() > n) return -1; while (i() < n) window.__step(1); s = 7; return i(); };   // (the dice re-seeded at the same frame: three.js throws them for every geometry's id)
   window.__step = n => { for (let i = 0; i < n; i++) { now += 1000 / 60; const c = q; q = []; for (const f of c) f(now); } };
   Math.random = () => { s = (s * 1103515245 + 12345) >>> 0; return s / 4294967296; };
   try { localStorage.setItem('hi:play:best', '5'); } catch { /* fine */ }
 };
 /** every animation at one instant (the lane's pop at its steady part, the rest done), then a picture */
 const STILL = () => { for (const a of document.getAnimations()) { try { const d = a.effect.getComputedTiming().duration; a.pause(); a.currentTime = typeof d === 'number' && d >= 700 ? d * 0.5 : d; } catch { /* fine */ } } };
-async function open(base, look, tier) {
+async function open(base, look, tier, xq) {
   const ctx = await b.createBrowserContext(), p = await ctx.newPage();
   await p.setViewport({ width: VW, height: VH, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   await p.evaluateOnNewDocument(VIRTUAL);
-  await p.goto(guardUrl(`${base}/highrise-play?seed=tappix&look=${look}&tier=${tier}`, 'highrise-tappix'), { waitUntil: 'load' });
+  await p.goto(guardUrl(`${base}/highrise-play?seed=tappix&look=${look}&tier=${tier}${xq}`, 'highrise-tappix'), { waitUntil: 'load' });
   await p.waitForFunction(() => { const S = window.__hiPlay && window.__hiPlay.state(); return !!S && S.warm && S.info.frames > 20; }, { timeout: 60000 });
   await p.evaluate(() => document.fonts.ready.then(() => new Promise(r => setTimeout(r, 1200))));
   const at = await p.evaluate(() => window.__go(1500));
@@ -44,8 +45,8 @@ async function drop(p, late = 0) {
   await p.evaluate(l => { for (let i = 0; i < 600; i++) { const m = window.__hiPlay.soon(); if (m !== -9999 && m <= 9) break; window.__step(1); } if (l) window.__step(l); }, late);
   await tap(p);
 }
-async function walk(base, look, tier) {
-  const t = await open(base, look, tier), { p } = t, shots = {};
+async function walk(base, look, tier, xq) {
+  const t = await open(base, look, tier, xq), { p } = t, shots = {};
   const shot = async name => { await p.evaluate(STILL); await sleep(350); await p.evaluate(STILL); shots[name] = await p.screenshot({ type: 'png', captureBeyondViewport: false }); };
   await step(p, 400); await tap(p);
   for (let i = 0; i < 60 && await p.evaluate(() => window.__hiPlay.phase()) !== 1; i++) await sleep(60);   // (START may wait for the sounds' decode: real time, the clock stands)
@@ -71,7 +72,7 @@ const diff = (x, y) => cmp.evaluate(async (a, c) => {
 }, Buffer.from(x).toString('base64'), Buffer.from(y).toString('base64'));
 let bad = 0, all = 0;
 for (const look of (arg('looks', 'night,day')).split(',')) for (const tier of (arg('tiers', '2,1,0')).split(',')) {
-  const a = await walk(A, look, tier), a2 = await walk(A, look, tier), c = await walk(B, look, tier);
+  const a = await walk(A, look, tier, AQ), a2 = await walk(A, look, tier, AQ), c = await walk(B, look, tier, BQ);
   console.log(`\n${look} · tier ${tier} — A: ${a.st} · B: ${c.st}`);
   if (a.st !== c.st) { bad++; console.log('  FAIL the run differs'); }
   for (const k of Object.keys(a.shots)) {

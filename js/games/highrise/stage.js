@@ -190,6 +190,7 @@ export function createStage(app, o = {}) {
   let noteNow = '';
   const setNote = text => { const t = String(text || ''); if (t === noteNow) return; noteNow = t; const k = t.indexOf(' — '); ncA.data = k < 0 ? t : t.slice(0, k); ncB.data = k < 0 ? '' : t.slice(k + 3); nc.hidden = !t; };
   const FPS2 = PAGE && o.fps === 2, HUD0 = PAGE && !!o.noHud;   // (HIGH RISE GO FIX — THE HUD MEASURE)
+  const LAB = PAGE && o.lab ? o.lab : null;   // (THE TAP BISECT — bisect.js)
   const fps = o.fps ? h(`div.hi-fps${FPS2 ? '.is-sum' : ''}`, h('span.hi-fps-in', fpsA, fpsB, fpsC)) : null;   // (S5: its words on a flat dark plate — no glow re-drawn every second)
   // THE SOUNDS (sfx.js — the SHARED audio engine's SFX bus; unlocked by the first tap, never before) + THE SOUND AUDITION (the SOUNDS sheet)
   let snd = null, sheetOpen = false;
@@ -237,7 +238,7 @@ export function createStage(app, o = {}) {
   const BL = bakedLine(call);
   const NO_VIEW = { el: null, setRival() {}, dimRivals() {}, showRivals() {}, warm: () => true, flyReady: () => true, adopt() {}, events() {}, fall() {}, draw() {}, setTier() {}, setBest() {}, setFriend() {}, setLook() {}, rest() {}, resize() {}, flyers: () => false, band() {}, need() {}, fly: () => false, flyReset() {}, flyHush() {}, flyInfo: () => ({ ready: false }), flyPath: () => null, project: () => [0, -1], zoneTop: () => 1, restZone: () => 1, restY: () => -1, stat: () => null, io: new Float64Array(3), pose() {}, welcome() {}, ghostBest() {}, poseXY(x, f, z, out) { out[0] = 0; out[1] = -1; }, top: () => ({ x0: 0, x1: 0, z0: 0, z1: 0, floor: -1 }), info: () => ({ down: true }), destroy() {} };
   let view, glDown = null;
-  try { view = createNight(play, { tier: pin == null ? 2 : pin, mark, look: lookT, trace: TR, cam: o.cam, dprMax: DPR_MAX }); }
+  try { view = createNight(play, { tier: pin == null ? 2 : pin, mark, look: lookT, trace: TR, cam: o.cam, dprMax: DPR_MAX, lab: LAB }); }
   catch { stage.append(noGL()); return null; }
   const tierPath = [pin == null ? 2 : pin];
   const tiers = createTiers({ apply: t => { view.setTier(t); if (tierPath.length < 40) tierPath.push(t); }, initial: pin == null ? 2 : pin, stutter: PAGE && !!o.stutter });   // (`&stutter=1`: the test page only)
@@ -256,7 +257,7 @@ export function createStage(app, o = {}) {
     clearTimeout(lostTimer); lostTimer = 0;
     offGL();
     try { view.destroy(); } catch { /* it is gone already */ }
-    try { view = createNight(play, { tier: tiers.get(), mark, look: lookT, trace: TR, cam: o.cam, dprMax: DPR_MAX }); }
+    try { view = createNight(play, { tier: tiers.get(), mark, look: lookT, trace: TR, cam: o.cam, dprMax: DPR_MAX, lab: LAB }); }
     catch {
       view = NO_VIEW; hook.view = view;
       if (!glDown) { glDown = noGL(); stage.append(glDown); }
@@ -892,7 +893,7 @@ export function createStage(app, o = {}) {
     for (let i = 0; i < n; i++) { const g = frames[(runF1 - 1 - i) % FRAMES_KEPT]; sum += g; if (g > worst) worst = g; }
     for (const k in hitchBy) if (hitchBy[k]) by += ` · ${k} ${hitchBy[k]}`;
     const i = view.stat();
-    fpsA.data = `HITCHES ${hitchN} / FLOORS ${Math.max(0, run.floor - FROM)}${HUD0 ? ' · NO HUD' : ''}${o.bot ? ' · BOT' : ''}${o.touchOld ? ' · TOUCH OLD' : ''}${o.snd ? ` · SND ${o.snd}` : ''}\nWHY${by || ' · none'}${hitchN ? ` · worst ${hitchWorst.toFixed(0)} ms` : ''}\n${n ? Math.round(1000 * n / sum) : 0} fps · ${n} frames · worst ${worst.toFixed(0)} ms${HAS_WEAK ? ` · GC ${gcSeen}` : ''}${TR ? `\n${TR.lines().join('\n')}` : ''}\n${lookT.toUpperCase()} · tier ${i ? `${i.tier}${i.bloom ? ' bloom' : ''} · ${i.w}×${i.h} @${i.dpr}` : '–'}`;
+    fpsA.data = `HITCHES ${hitchN} / FLOORS ${Math.max(0, run.floor - FROM)}${HUD0 ? ' · NO HUD' : ''}${o.bot ? ' · BOT' : ''}${o.touchOld ? ' · TOUCH OLD' : ''}${o.snd ? ` · SND ${o.snd}` : ''}${LAB ? LAB.tag : ''}\nWHY${by || ' · none'}${hitchN ? ` · worst ${hitchWorst.toFixed(0)} ms` : ''}\n${n ? Math.round(1000 * n / sum) : 0} fps · ${n} frames · worst ${worst.toFixed(0)} ms${HAS_WEAK ? ` · GC ${gcSeen}` : ''}${TR ? `\n${TR.lines().join('\n')}` : ''}\n${lookT.toUpperCase()} · tier ${i ? `${i.tier}${i.bloom ? ' bloom' : ''} · ${i.w}×${i.h} @${i.dpr}` : '–'}`;
   }
   // ZERO GARBAGE IN PLAY (S4A FIX — docs/highrise.md "THE LAG RULES"; tests/integration/highrise-alloc.mjs fails if it creeps back): a
   // LIVE frame makes NOTHING — no list, no record, no closure, no string. What changes once a LANDING (the number's digits, a call,

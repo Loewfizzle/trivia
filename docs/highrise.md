@@ -20,6 +20,7 @@ THE DAILY CEILING 20). **THE SIGN HOLD** (`core/harbor-neon.js#SIGN_HOLD`) keeps
 ## THE PASSES — INDEX
 | pass | date | log | what it built |
 | --- | --- | --- | --- |
+| THE TAP BISECT — lab switches (LAB ONLY) | Nov 29 2026 | `docs/games/passes/highrise-tap-bisect.md` | `/highrise-play`: `&buf=ring` · `&up=0` · `&fx=0` · `&bloom=0` · `&warm=1` — the live game unchanged |
 | THE TAP FRAME — the stall on the tap | Nov 28 2026 | `docs/games/passes/highrise-tap-frame.md` | THE TAP METER (`?fps=2`), `&bot=1` the no-finger control, the tappable `?empty=1`; the baked bitmaps painted at their bake, a live touch taken whole (no click), the sounds armed ahead, the proof write off the landing — the look pixel-identical |
 | GO FIX — THE SOLO GO STAMP · THE END GRACE · PLAY AGAIN · CONNECTING… · THE DEAD GRACE · THE HUD MEASURE | Nov 28 2026 | `docs/games/passes/highrise-go-fix.md` | the solo GO = a transaction never applied locally (+ THE PROBE) · 9 s after the cap · PLAY AGAIN after an unproven run = a fresh match + GO · CONNECTING… · the old-code grace out of the rules (RE-PUBLISH) · `?fps=2` / `&hud=0` / `&empty=1` · THE MATCH FIXES (FREEFALL FIX B's, the inbox) · the held-run wording test |
 | HIGH RISE DAILY B — THE SCREENS + GO LIVE | Nov 21 2026 | `docs/games/passes/highrise-daily-b.md` | THE RECOLOUR (every ticket's ink) + THE MARK ART, HIGH RISE's ticket in every state (FLOOR n · ONE SHOT from the server's log), the end card (JAYWALK's), the share section (THE TOWER) + its own card (THE POSTER + tag), THE BIG FIVE, GOES LIVE BY ITSELF (the row's `liveFrom`) |
@@ -1211,6 +1212,10 @@ normal card; the words lit + readable at 360 / 390) · shots `Downloads\NEON\pb-
   Safari's clock ticks in whole ms: the AVERAGES are the numbers. Causes + `lift` (a stall at the finger's lift).
 - `&bot=1` — one tap starts it, then the bot drops every slab with no event at all for 33 s. Bot smooth + finger hitchy = the browser's touch path; both = our work.
 - `?empty=1` counts taps now (TAPS n · HITCHES WITH A TAP n) · `&touch=old` the touch path as it was · `&snd=0` no drop sounds · `&snd=old` sounds not armed.
+**THE TAP BISECT (Nov 29 — LAB ONLY, the pass log `docs/games/passes/highrise-tap-bisect.md`):** five more switches (`bisect.js`, lazy, only with one on the address; each on `?fps=2`'s first line):
+`&buf=ring` (the candidate fix — `bufring.js`: instance buffers turned over three sets; the picture byte-identical) · `&up=0` no instance upload on a landing's two frames · `&fx=0` no tap effects ·
+`&bloom=0` no bloom (a NIGHT test: day has none) · `&warm=1` every tap-time state drawn once, unseen, behind the welcome. `night.js`'s `LAB` hooks are null in the cartridge. THE TAP frame's gap ends
+BEFORE the landing is drawn — a landing's own GPU work shows in "landing n". Tests: `tests/highrise-bisect.test.mjs` · `highrise-bisect.mjs` (+ `--wk`) · `highrise-tappix.mjs --bq "&buf=ring"`.
 Tests: `tests/highrise-tapframe.test.mjs` · `tests/audio-fixes.test.mjs` (armed) · `highrise-tapframe.mjs` (the breakdown; `--check` = the switches) · `highrise-tappix.mjs` (two builds, pixel by pixel).
 
 ## THE MATCH FIXES (GO FIX, Nov 28 — FREEFALL FIX PASS B's, JAYWALK's; the inbox)

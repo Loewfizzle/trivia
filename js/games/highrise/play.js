@@ -39,15 +39,18 @@ const FROM = Math.max(0, Math.min(400, Math.floor(Number(Q.get('floor')) || 0)))
 /** THE TAP FRAME (Nov 28 — taplab.js): `?fps=2` = THE TAP METER's lines on the end card · `&bot=1` = no finger: the bot drops every slab (a tap
  *  starts the run) · `&touch=old` = the touch path as it was (Safari builds its click) · `&snd=0` no drop sounds · `&snd=old` sounds not armed ahead */
 const FPS = Q.get('fps') === '1' ? 1 : Q.get('fps') === '2' ? 2 : 0, LEAN = Q.get('lean') || '', BOT = Q.get('bot') === '1';
+/** THE TAP BISECT's switches (bisect.js#SWITCHES): is one on this page's address? */
+const BISECT = Q.get('buf') === 'ring' || Q.get('up') === '0' || Q.get('fx') === '0' || Q.get('bloom') === '0' || Q.get('warm') === '1';
 const readBest = () => { try { return cleanBest(localStorage.getItem(BEST_KEY)); } catch { return 0; } };
 const writeBest = n => { try { localStorage.setItem(BEST_KEY, String(n)); } catch { /* a private window forgets: fine */ } };
 
 
 // THE PAGE = THE STAGE (stage.js — the run loop, the scene, the HUD, the sounds: the SAME module the cartridge mounts) with the page's own
 // pieces on (`page`): the look switch, the SOUNDS list, the note, its own end card + PLAY AGAIN; YOUR BEST = this phone's (`hi:play:best`)
-function mount(cam = null, shot = null) {
-  const S = createStage(app, { page: true, cam, noFly: !!shot, hook: '__hiPlay', seed: shot ? shot.seed : FIXED, mode: shot ? shot.mode : MODE, look: shot ? 'night' : LOOK_Q, from: shot ? shot.floor : FROM, fps: FPS, noHud: Q.get('hud') === '0', trace: FPS === 2 ? createTapMeter() : Q.get('trace') === '1' ? createTrace({ lean: LEAN === '1' || LEAN === 'all' }) : null, lean: LEAN, bot: BOT, touchOld: Q.get('touch') === 'old', snd: /^(0|old)$/.test(Q.get('snd') || '') ? Q.get('snd') : '', sim: Math.max(0, Math.min(7, Math.floor(Number(Q.get('rivals')) || 0))), tier: /^[012]$/.test(Q.get('tier') || '') ? Number(Q.get('tier')) : null, dpr: Number(Q.get('dpr')) || 0, stutter: Q.get('stutter') === '1', best: { read: readBest, write: writeBest } });
+function mount(cam = null, shot = null, lab = null) {
+  const S = createStage(app, { page: true, cam, noFly: !!shot, hook: '__hiPlay', seed: shot ? shot.seed : FIXED, mode: shot ? shot.mode : MODE, look: shot ? 'night' : LOOK_Q, from: shot ? shot.floor : FROM, fps: FPS, noHud: Q.get('hud') === '0', trace: FPS === 2 ? createTapMeter() : Q.get('trace') === '1' ? createTrace({ lean: LEAN === '1' || LEAN === 'all' }) : null, lean: LEAN, bot: BOT, touchOld: Q.get('touch') === 'old', snd: /^(0|old)$/.test(Q.get('snd') || '') ? Q.get('snd') : '', sim: Math.max(0, Math.min(7, Math.floor(Number(Q.get('rivals')) || 0))), tier: /^[012]$/.test(Q.get('tier') || '') ? Number(Q.get('tier')) : null, dpr: Number(Q.get('dpr')) || 0, stutter: Q.get('stutter') === '1', lab, best: { read: readBest, write: writeBest } });
   if (S && BOT) window.__hiBot = startBot(S);
+  if (S && lab) window.__hiLab = lab;
   // S5 — `?poster=1` (JAYWALK's lab's): THE POSTER for THE B1 BILLBOARD — the staged moment in the real night scene, the board drawn over it
   //  (poster.js, lazy; the build: scripts/build-highrise-billboard.mjs — `&seed=poster2&floor=78&look=night`). Nothing counts here either.
   if (Q.get('poster') === '1') lazyImport(import('./poster.js'), './poster.js').then(M => M.runPoster(S, app)).catch(e => console.warn('[poster]', e));
@@ -61,6 +64,8 @@ try {
   // HIGH RISE GO FIX — THE HUD MEASURE (lab only): `?fps=2` = HITCHES n / FLOORS m + their causes, on the end card (nothing written in play) ·
   // `&hud=0` = every HTML layer over the canvas hidden while a run is on · `&empty=1` = THE CONTROL (empty.js: a bare WebGL clear, no game)
   else if (Q.get('empty') === '1') lazyImport(import('./empty.js'), './empty.js').then(E => { window.__hiEmpty = E.startEmpty(app, { dpr: Number(Q.get('dpr')) || 0 }); }).catch(e => { app.replaceChildren(h('p.hi-wait', `Can’t open the control: ${(e && e.message) || e}`)); });
+  // THE TAP BISECT (Nov 29 — bisect.js, lazy: none of it without a switch): `&buf=ring` · `&up=0` · `&fx=0` · `&bloom=0` · `&warm=1`
+  else if (BISECT) lazyImport(import('./bisect.js'), './bisect.js').then(B => mount(null, null, B.createBisect(k => Q.get(k)))).catch(e => { app.replaceChildren(h('p.hi-wait', `Can’t open the game: ${(e && e.message) || e}`)); });
   else mount();
 }
 catch (e) { app.replaceChildren(h('p.hi-wait', `Can’t open the game: ${(e && e.message) || e}`)); }

@@ -73,6 +73,8 @@ export function createNight(host, o = {}) {
   const mark = typeof o.mark === 'function' ? o.mark : () => {};
   /** THE ON-PHONE TRACE (S4A FIX 2 — `?trace=1`: trace.js): the frame's phases inside the scene (the flyers · the render · the bloom); null = off */
   const TRC = o.trace || null;
+  /** THE TAP BISECT (Nov 29 — the test page's `&buf` · `&up` · `&fx` · `&bloom` · `&warm`: bisect.js); null = off: nothing runs */
+  const LAB = o.lab || null;
   const reduce = o.reduce != null ? !!o.reduce : (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
   // (HIGH RISE PAD + GO — `dprMax`: the TEST PAGE's `&dpr=2` only — the pixel ratio capped there at every tier; 0 / none = the device's, as ever)
   const devDpr = Math.min(window.devicePixelRatio || 1, o.dprMax > 0 ? o.dprMax : 3);
@@ -585,6 +587,7 @@ export function createNight(host, o = {}) {
   ro.observe(host);
   function setTier(t) {
     tier = t < 0 ? 0 : t > 2 ? 2 : t | 0;
+    if (LAB && LAB.noBloom) { fit(true); return; }
     // (S2 FIX — THE LAG HUNT: the bloom, once built, is KEPT when the tier steps down — a phone whose frame rate is only CAPPED (Low
     //  Power Mode: the kit's probe steps 2 → 1 → 2 within four seconds) used to throw its programs + targets away and build them again
     //  mid-run; a bloom built AFTER the warm frame gets a warm frame of its own)
@@ -592,6 +595,7 @@ export function createNight(host, o = {}) {
     mark('compile');
     fit(true);
   }
+  if (LAB) LAB.scene({ boxes, sparks, rings });
   setTier(o.tier == null ? 2 : o.tier);
   fitNow(true); fitAsk = 0;
 
@@ -854,8 +858,9 @@ export function createNight(host, o = {}) {
       if (R.u.uFace.value !== NUM[RFACE]) R.u.uFace.value = NUM[RFACE];
     }
     // (S4A FIX 2: only the boxes drawn this frame go to the GPU — never the pool's empty room — and only the sparks written since the last frame)
-    boxes.count = nb; upRange(boxes.instanceMatrix, 0, nb * 16); upRange(aColor, 0, nb * 3); upRange(aFx, 0, nb * 4); upRange(aUp, 0, nb * 4);
+    boxes.count = nb; if (!LAB || LAB.own(nb)) { upRange(boxes.instanceMatrix, 0, nb * 16); upRange(aColor, 0, nb * 3); upRange(aFx, 0, nb * 4); upRange(aUp, 0, nb * 4); }
     if (spCount) { if (spCount >= SPARKS || spLo + spCount > SPARKS) { spO.needsUpdate = spV.needsUpdate = spT.needsUpdate = spC.needsUpdate = true; } else { upRange(spO, spLo * 3, spCount * 3); upRange(spV, spLo * 3, spCount * 3); upRange(spT, spLo * 3, spCount * 3); upRange(spC, spLo * 3, spCount * 3); } spCount = 0; }
+    if (LAB) LAB.sent();
     // (ONE walk of the scene's matrices a frame: every mesh holds its matrix still (matrixAutoUpdate off — a tape's is set when it is
     //  laid, a flyer's when it moves) and the scene is walked HERE, once — not again by each of the bloom's passes)
     scene.updateMatrixWorld();
@@ -891,7 +896,7 @@ export function createNight(host, o = {}) {
 
   /** THE DROP ZONE's upper edge on the screen (0 … 1 from the top), as the camera stands NOW */
   const zoneNow = () => { zoneFrom(false); return NUM[ZONE]; };
-  return {
+  const api = {
     el, adopt, events, fall, draw, setTier, setBest, setFriend, resize: () => fit(true),
     /** S4B — a rival's HEIGHT TAPE: slot i (0 … RIVAL_TAPES − 1) round the slab of `floor` (0 = none) in their colour (r g b, 0 … 1) */
     setRival(i, floor, r, g, b) { const R = RTAPES[i]; if (!R) return; const f = floor > 0 ? Math.floor(floor) : 0; if (R.floor !== f) { R.floor = f; R.drawn = -1; } if (f) R.u.uCol.value.set(r, g, b); },
@@ -980,4 +985,5 @@ export function createNight(host, o = {}) {
       el.remove();
     },
   };
+  return LAB ? LAB.view(api) : api;
 }
