@@ -9,7 +9,7 @@
 //   THE LASER     green into magenta (laser.js rgb2)
 // A 12-second loop; the still frame: the command typed, NEON lit, the code mid-run. Pure in t + the seed (the code itself loads lazily —
 // the columns read as faint static until it's in).
-import { glow, stamp, sprite, rng, smooth, fract, sparkle } from './kit.js';
+import { hand, glow, stamp, sprite, rng, smooth, fract, sparkle } from './kit.js';
 import { drawLaser } from './laser.js';
 import { rrect } from './renderer.js';
 import { bakeDpr, city } from './sg-kit.js';
@@ -20,12 +20,16 @@ const CMD = "> city.build({ by: 'LOEWFIZZLE' })";
 const TYPE0 = 0.6, CPS = 11, ENTER = TYPE0 + CMD.length / CPS + 0.35;
 const START = [0, 1, 2, 3].map(i => ENTER + 0.45 + i * 0.5), LIT = START[3] + 0.5, DOWN = 11.3;
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
-const SRC = ['/js/core/harbor-schedule.js', '/js/fx/renderer.js', '/js/core/progress.js', '/js/core/harbor-beat.js'];
+// (THE OLD REDS, Nov 29: a SNAPSHOT of the city's code, written by scripts/build-card-stills.mjs beside the stills it draws — the live card used to fetch
+//  four whole source files, so every edit to one of them made the stills show other lines than the card: the strip re-typed itself as it lit)
+export const CODE_URL = new URL('../../assets/vault/dev-code.txt', import.meta.url).href;
 
+/** (THE OLD REDS: the columns are baked ONCE a session — drawn before the mono's weights were in, they kept the fallback's narrower letters for good; a
+ *  blocked font waits 2.5 s at most) */
+const monoIn = () => { try { return Promise.race([Promise.all([500, 600].map(w => document.fonts.load(`${w} 12px "JetBrains Mono"`))).catch(() => null), new Promise(r => setTimeout(r, 2500))]); } catch { return null; } };
 /** the city's real code: its lines (comments + blanks out, trimmed to a column's width) */
 function codeLines() {
-  return city('dev-src', () => Promise.all(SRC.map(u => fetch(u).then(r => (r.ok ? r.text() : '')).catch(() => '')))
-    .then(T => T.join('\n').split('\n').map(l => l.trim()).filter(l => l.length > 5 && !/^(\/\/|\*|\/\*)/.test(l)).map(l => l.slice(0, 34))));
+  return city('dev-src', () => Promise.all([fetch(CODE_URL).then(r => (r.ok ? r.text() : Promise.reject(new Error('no code')))), monoIn()]).then(([T]) => T.split('\n').filter(Boolean)));
 }
 /** a column's bake: its lines in its depth's look (far · mid · near) + a GOLD copy for the near ones (a running line is drawn from it) */
 function column(lines, seed, depth, fs, dpr, gold = false) {
@@ -98,6 +102,8 @@ export default {
   draw(c, s, t, Q) {
     const { w, h } = s, full = !!s.opts.full, rad = s.opts.radius || 12, dpr = bakeDpr(Q), still = Q.still, q = Q.q || 1;
     const tt = still ? 8.5 : t % LOOP, L = layoutOf(w, h, full), lines = codeLines();
+    if (!lines) return false;   // (the code on its way: the strip keeps its still)
+    const roll = still ? 0 : (t - 8.5) * (Q.go == null ? 1 : Q.go);   // (THE FIRST FRAME: the columns start to roll from the still's own lines)
     const surge = still ? 0 : Math.max(0, 1 - Math.abs(tt - LIT) / 0.35) ** 2;
     const enterK = still ? 0 : Math.max(0, 1 - Math.abs(tt - ENTER - 0.25) / 0.45);
     const down = still ? 0 : smooth(DOWN, DOWN + 0.45, tt);
@@ -111,13 +117,13 @@ export default {
       const n = L.cols[d], fs = L.fs[d], lh = fs * 1.5, speed = [7, 13, 21][d] * (full ? 1 : 0.7), N = 36, H = N * lh;
       const boost = 1 + 0.8 * surge + 0.5 * enterK;
       for (let i = 0; i < n; i++) {
-        const r = rng(d * 50 + i), x = (i + 0.15 + r() * 0.5) / n * w - (d === 2 ? 0 : fs * 4), off = fract((still ? 0 : t) * speed / H + r()) * H;
+        const r = rng(d * 50 + i), x = (i + 0.15 + r() * 0.5) / n * w - (d === 2 ? 0 : fs * 4), off = fract(roll * speed / H + r()) * H;
         const cv = column(lines, i + d * 10, d, fs, dpr);
         c.globalAlpha = Math.min(1, (d === 0 ? 0.55 : d === 1 ? 0.75 : 0.9) * boost * (L.dim || 1));
         for (const k of [0, 1]) c.drawImage(cv, x, -off + k * H, cv.width / dpr, H);
         if (d >= 1) {
           // the running line: its gold copy, one line a beat-ish, every column at once on ENTER + the surge
-          const run = Math.floor((still ? 3.1 : t) * (1.4 + r()) + i * 7) % N, every = enterK > 0.2 || surge > 0.2;
+          const run = Math.floor((3.1 + roll) * (1.4 + r()) + i * 7) % N, every = enterK > 0.2 || surge > 0.2;
           const gcv = column(lines, i + d * 10, d, fs, dpr, true);
           for (const ln of every ? [run, (run + 9) % N, (run + 17) % N] : d === 2 || i % 3 === 0 ? [run] : []) {
             let y = ln * lh - off; if (y < -lh) y += H;
@@ -152,7 +158,7 @@ export default {
     if (down > 0) { const cy = sy + sw * 0.15; c.translate(0, cy); c.scale(1, Math.max(0.02, 1 - down)); c.translate(0, -cy); }
     const jx = glitch ? (fract(t * 37) - 0.5) * 6 : 0;
     S.forEach((T, i) => {
-      const a = still ? hum(0, i) : ignite(tt, START[i], i) * hum(t, i);
+      const a = hand(Q, hum(0, i), ignite(tt, START[i], i) * hum(t, i));
       if (glitch) { c.globalAlpha = 0.45; drawTube(c, T, 1, dpr, sx + jx - 3, sy, a); drawTube(c, T, 1, dpr, sx + jx + 3, sy + 1, a * 0.6); c.globalAlpha = 1; }
       drawTube(c, T, 1, dpr, sx + jx, sy, a);
     });
@@ -172,7 +178,7 @@ export default {
     // the glitch's torn bands (bright green slivers + a dark gap)
     if (glitch) { const r = rng(Math.floor(t * 20)); for (let j = 0; j < 3; j++) { const y = r() * h; c.globalAlpha = 0.5; c.drawImage(bandSpr(), 0, y, w, 2 + r() * 3); } c.globalAlpha = 1; }
     // THE GLASS: the rolling refresh band, then the scanlines + the vignette over everything
-    if (!still) { const y = fract(t / 4.2) * (h + 60) - 30; c.globalAlpha = 0.14; c.drawImage(bandSpr(), 0, y, w, 46); c.globalAlpha = 1; }
+    if (!still) { const y = fract(t / 4.2) * (h + 60) - 30; c.globalAlpha = hand(Q, 0, 0.14); c.drawImage(bandSpr(), 0, y, w, 46); c.globalAlpha = 1; }
     c.globalCompositeOperation = 'source-over';
     // (the full card: dark bands under its corner words — the top line + the tag, MEMBER SINCE + the card's name — every word legible)
     if (full) { c.globalAlpha = 1; c.drawImage(bandsSpr(w, h, dpr), 0, 0, w, h); }

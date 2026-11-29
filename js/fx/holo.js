@@ -19,7 +19,7 @@ const band = () => sprite('fx-holo', 256, 64, (c, W, H) => {
 export default {
   id: 'holo', tier: 'epic', bleed: 0, stillT: 1.6,
   draw(c, s, t, Q) {
-    const { w, h } = s, rad = s.opts.radius || 12, P = s.opts.full ? 5.5 : 4.6, u = Q.still ? 0.45 : fract(t / P + (s.opts.seed || 0) * 0.21);
+    const { w, h } = s, rad = s.opts.radius || 12, P = s.opts.full ? 5.5 : 4.6, u = Q.still ? 0.45 : fract(0.45 + (t - 1.6) / P);
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();
     c.globalCompositeOperation = 'lighter';
     const D = Math.hypot(w, h), bw = D * 0.8, x = -bw + u * (w + bw * 2);

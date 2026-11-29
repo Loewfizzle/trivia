@@ -30,9 +30,9 @@ export default {
   id: 'neoncamo', tier: 'rare', bleed: 0, stillT: 1.4,
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, img = image(SRC), full = !!s.opts.full;
-    if (!img) return;
+    if (!img) return false;
     const dpr = Math.min(2, Math.max(1, Math.round(Q.dpr * 2) / 2)), E = edges(img, w, h, dpr);
-    const P = full ? 4.8 : 4, u = Q.still ? 0.5 : ((t / P + (s.opts.seed || 0) * 0.3) % 1.4) / 1.2, N = full ? 36 : 28, cw = w / N;
+    const P = full ? 4.8 : 4, u = Q.still ? 0.5 : (((t - 1.4) / P + 0.6) % 1.4) / 1.2, N = full ? 36 : 28, cw = w / N;
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();
     c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < N; i++) {

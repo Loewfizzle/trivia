@@ -2,7 +2,7 @@
 // (tiny foil diamonds turning so they flash as they catch the light, slowed by the air, settling down), HEARTS tumbling (pink + lilac +
 // white, spinning as they fall), SPARKLES popping (a quick scale-up + gone); two bursts overlap so it never stops; between them the card's
 // own glitter twinkles. Stateless by burst number (the same burst on every phone at the same moment). Reduced motion: one burst, frozen.
-import { glow, sparkle, heart, stamp, rng, fract, smooth, unit } from './kit.js';
+import { hand, glow, sparkle, heart, stamp, rng, fract, smooth, unit } from './kit.js';
 import { rrect } from './renderer.js';
 
 const PERIOD = 2.1, LIFE = 3.2;
@@ -17,7 +17,7 @@ export default {
     c.globalCompositeOperation = 'lighter';
     // the card's own glitter twinkling (between the bursts)
     const tw = rng(seed + 3);
-    for (let i = 0; i < Math.round(30 * (full ? 2.6 : 1) * Q.q); i++) { const x = tw() * w, y = tw() * h, p = tw() * 9; stamp(c, sparkle('255,235,250', 32), x, y, 11, Q.still ? 0.5 : Math.max(0, Math.sin(t * 2.4 + p)) ** 6); }
+    for (let i = 0; i < Math.round(30 * (full ? 2.6 : 1) * Q.q); i++) { const x = tw() * w, y = tw() * h, p = tw() * 9; stamp(c, sparkle('255,235,250', 32), x, y, 11, hand(Q, 0.5, Math.max(0, Math.sin(t * 2.4 + p)) ** 6)); }
     const nowB = Math.floor(t / PERIOD);
     for (let b = nowB - 1; b <= nowB; b++) {
       const age = t - b * PERIOD; if (age < 0 || age > LIFE) continue;

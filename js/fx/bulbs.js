@@ -1,7 +1,7 @@
 // `card-marquee-gold` (epic — two effects): YOUR NAME IN LIGHTS — a premiere: GOLD BULBS in a double row round the frame, a wave chasing
 // round them (the two rows a half-beat apart), every bulb flaring white-gold at its crest; behind, two SEARCHLIGHTS crossing the sky from
 // below (the opening night). Reduced motion: every bulb lit, the beams crossed.
-import { glow, stamp, sprite, fract } from './kit.js';
+import { hand, glow, stamp, sprite, fract } from './kit.js';
 import { rrect } from './renderer.js';
 
 /** a searchlight beam, baked pointing up from its root (bottom centre) */
@@ -32,7 +32,7 @@ export default {
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();
     c.globalCompositeOperation = 'lighter';
     for (const [bx, ph, dir] of [[w * (full ? 0.3 : 0.55), 0, 1], [w * (full ? 0.72 : 0.88), 1.7, -1]]) {
-      const a = Q.still ? 0.35 * dir : Math.sin(tt * 0.45 + ph) * 0.55, L = h * (full ? 1.4 : 2.6);
+      const a = hand(Q, 0.35 * dir, Math.sin(tt * 0.45 + ph) * 0.55), L = h * (full ? 1.4 : 2.6);
       c.save(); c.translate(bx, h + 4); c.rotate(a); c.globalAlpha = s.opts.calm ? 0.6 : 0.85; c.drawImage(beam(), -L * 0.22, -L, L * 0.44, L); c.restore();
     }
     c.restore();
@@ -43,10 +43,10 @@ export default {
       const N = row.length;
       for (let i = 0; i < N; i++) {
         const [x, y] = row[i], ph = ((i - head) / 6 + off), wave = Math.pow(Math.max(0, Math.cos(ph * Math.PI * 2)), 6);
-        const b = Q.still ? 0.9 : 0.25 + 0.75 * wave;
+        const b = hand(Q, 0.9, 0.25 + 0.75 * wave);
         stamp(c, glow('255,196,90', 0.12, 32), x, y, 16, b * 0.55);
         stamp(c, glow('255,232,170', 0.35, 16), x, y, 5.5, Math.min(1, b + 0.15));
-        if (wave > 0.9 && !Q.still) stamp(c, glow('255,255,240', 0.6, 16), x, y, 3, wave);
+        if (wave > 0.9 && !Q.still) stamp(c, glow('255,255,240', 0.6, 16), x, y, 3, hand(Q, 0, wave));
       }
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';

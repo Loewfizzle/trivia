@@ -14,7 +14,7 @@
 //   COMEBACK (epic — two effects together): a stack up AGAINST the red DANGER LINE at the top of the well (the line pulsing like an alarm); ONE
 //     bright piece (the long piece, white-hot) drops into the last gap → light RACES along the four rows + they CLEAR in a burst of sparks → the
 //     line cools + LIGHT RISES out of the well (a column + motes) → the rows come back. Reduced motion = the moment the rows light.
-import { sprite, stamp, glow, sparkle, clamp01, smooth, lerp, fract, rng } from './kit.js';
+import { hand, sprite, stamp, glow, sparkle, clamp01, smooth, lerp, fract, rng } from './kit.js';
 import { rrect } from './renderer.js';
 import { bakeDpr } from './sg-kit.js';
 import { PD_SPECS, PD_W, PD_H, CELL, PD_COL, SPECTRUM, CB_ROWS, CB_CLEAR, CB_TOP, pdMap } from './pd-specs.js';
@@ -207,7 +207,7 @@ function firstKo(c, s, t, Q) {
   }), 0, 0, w, h);
   const sz = (full ? B.sFull : B.s) * k, bx = X(B.x), by = Y(B.y);
   const tau = p - KO.BURST, burst = !still && tau >= 0;
-  const breath = still ? 0.6 : 0.5 + 0.5 * Math.sin(t * 1.4);
+  const breath = hand(Q, 0.6, 0.5 + 0.5 * Math.sin(t * 1.4));
   // the block's halo (breathing; it flares at the burst)
   c.globalCompositeOperation = 'lighter';
   const halo = burst ? Math.max(0, 1 - tau / 0.6) : 1;
@@ -246,7 +246,7 @@ function firstKo(c, s, t, Q) {
         FRACTURE.cracks.forEach((cr, i) => { seg(cr.map(P), clamp01(u * 1.25 - i * 0.03)); c.stroke(); });
         if (u > 0.6) FRACTURE.ring.forEach(rg => { seg(rg.map(P), clamp01((u - 0.6) / 0.4)); c.stroke(); });
       }
-      stamp(c, sparkle('235,255,255'), bx + IMP[0] * sz, by + IMP[1] * sz, sz * 0.5 * (still ? 0.8 : 0.6 + 0.4 * u), 0.9 * calm);
+      stamp(c, sparkle('235,255,255'), bx + IMP[0] * sz, by + IMP[1] * sz, sz * 0.5 * hand(Q, 0.8, 0.6 + 0.4 * u), 0.9 * calm);
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
   }
@@ -279,9 +279,10 @@ function firstKo(c, s, t, Q) {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   // THE KO: popped in at the burst, held, faded before the block is back (the still frame: lit over the cracked block)
-  const koA = still ? 0.96 : burst ? smooth(0.04, 0.1, tau) * (1 - smooth(1.7, 2.25, tau)) : 0;
+  const lead = Q.go != null && Q.go < 1 && !still && !burst;   // (THE FIRST FRAME: the still's KO fades off the cracked block before the burst brings it)
+  const koA = still ? 0.96 : lead ? 0.96 * Math.max(0, 1 - 1.8 * Q.go) : burst ? smooth(0.04, 0.1, tau) * (1 - smooth(1.7, 2.25, tau)) : 0;
   if (koA > 0.01) {
-    const kh0 = (full ? S.ko.hFull : S.ko.h) * k, pop = still ? 1 : easeBack((tau - 0.04) / 0.26), kh = kh0 * pop, kx = X(S.ko.x), ky = Y(S.ko.y);
+    const kh0 = (full ? S.ko.hFull : S.ko.h) * k, pop = still || lead ? 1 : easeBack((tau - 0.04) / 0.26), kh = kh0 * pop, kx = X(S.ko.x), ky = Y(S.ko.y);
     c.globalCompositeOperation = 'lighter'; stamp(c, glow('255,60,96', 0.2), kx, ky, kh * 2.6, koA * 0.42 * calm, kh * 1.6);
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = koA;
     c.drawImage(koSpr(kh0, dpr), kx - kh * 0.95, ky - kh * 0.625, kh * 1.9, kh * 1.25);
@@ -494,6 +495,6 @@ function comeback(c, s, t, Q) {
   c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
 }
 
-export const pdFirstKo = { id: 'pdFirstKo', tier: 'common', bleed: 0, stillT: KO.STILL, draw: firstKo };
+export const pdFirstKo = { id: 'pdFirstKo', tier: 'common', bleed: 0, stillT: KO.CRACK + 0.5, draw: firstKo };
 export const pdPerfect = { id: 'pdPerfect', tier: 'rare', bleed: 0, stillT: 0, draw: perfectClear };
 export const pdComeback = { id: 'pdComeback', tier: 'epic', bleed: 0, stillT: CB.STILL, draw: comeback };

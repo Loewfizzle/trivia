@@ -1,0 +1,514 @@
+export const TRIGGERS = Object.fre
+{ id: 'party.night', jack: { id: '
+{ id: 'showcase', trigger: 'event'
+levels: {
+normal: { legend: { weeknight: [1,
+} } },
+knobs: { prime: [18, 23], weekend:
+{ id: 'medium.dogwalk', trigger: '
+jack: { id: 'blackhelo', label: 'B
+{ id: 'billboard.fireworks', trigg
+{ id: 'billboard.lookup', trigger:
+{ id: 'billboard.jaywalk', trigger
+{ id: 'billboard.trivision', trigg
+{ id: 'party.crowd', trigger: 'clo
+{ id: 'party.songs', trigger: 'bea
+{ id: 'party.break', jack: { id: '
+{ id: 'party.break.force', trigger
+{ id: 'party.spill', trigger: 'eve
+{ id: 'party.bench', trigger: 'eve
+{ id: 'cart.party', trigger: 'cloc
+{ id: 'fireworks.show', jack: { id
+conflicts: ['legendaries', 'raid',
+knobs: { at: 22.0, latest: 23.6, g
+{ id: 'fireworks.midnight', trigge
+{ id: 'rosie.bell', trigger: 'cloc
+{ id: 'boats.fishing', trigger: 'c
+knobs: { every: 2400, saltAfter: 6
+knobs: { from: 2, to: 31, lastWeek
+knobs: { from: 18, downFrom: 24, d
+knobs: { from: 0.08, to: 0.55, war
+{ id: 'windows.moments', trigger:
+moments: {
+'shop-open': { at: 9, jitter: 3, l
+'lights-out': { at: 21.5, jitter:
+toast: { hours: [19, 2.5], len: 7,
+cat: { hours: null, len: 26, coold
+peek: { hours: [7.5, 2], len: 6.5,
+ghost: { minStage: 0.45, hours: [1
+witchsil: { minStage: 0.7, hours:
+ofrenda: { minStage: 0.5, hours: [
+eyes: { hours: [23, 4], len: 150,
+table: { from: 15, to: 21.5, hours
+}, eyesPerMonth: 2 } },
+knobs: { edgeOff: [23.8, 1800], qu
+knobs: { perDay: [5, 8], from: 7.5
+knobs: { litMin: 1, litMax: 2, out
+knobs: { minute: 60, slot: 15, spe
+{ id: 'party.pulse', trigger: 'bea
+knobs: {
+{ id: 'halloween', label: 'HALLOWE
+{ id: 'thanksgiving', label: 'THAN
+witch: { from: 18, to: 28.5, every
+dotd: { procession: { after: 1 / 6
+knobs: { from: -11, full: -4, gold
+knobs: { shows: {
+milk: { days: [1, 2, 3, 4, 5, 6],
+trash: { days: [1, 2, 3, 4, 5], wi
+washers: { days: [2, 5], win: [10.
+soda: { days: [1, 2, 3, 4, 5], win
+billposter: { days: [0, 1, 2, 3, 4
+delivery: { days: [6], win: [18.45
+sweep2: { days: [0, 6], win: [7.4,
+hydrant: { days: [0, 1, 2, 3, 4, 5
+hoser: { days: [0, 1, 2, 3, 4, 5,
+}, slack: 60 * 60 } },
+knobs: {
+evening: { days: [1, 2, 3, 4, 5],
+cop: { days: [0, 1, 2, 3, 4, 5, 6]
+mail: { days: [1, 2, 3, 4, 5, 6],
+doorman: { days: [0, 1, 2, 3, 4, 5
+musician: { days: [0, 2, 3, 4, 5,
+henchman: { days: [0, 1, 2, 3, 4,
+{ id: 'workers.faults', trigger: '
+{ id: 'cabs', trigger: 'clock', st
+from: 19.25,
+p: 0.5,
+swap: 23,
+knobs: { from: 7.5, to: 25.4, p: 0
+knobs: {
+perBlock: { day: [2, 4], evening:
+glowFrom: 21,
+knobs: {
+from: 20.5,
+chance: 1,
+len: 420,
+song: 210,
+{ id: 'cart', trigger: 'clock', st
+months: [10, 11, 12, 1, 2, 3],
+to: 21.5,
+{ id: 'parade', trigger: 'calendar
+{ id: 'tower', trigger: 'calendar'
+{ id: 'xmas.prelude', trigger: 'ca
+rush: [6.5, 8.5, 18.5, 21],
+early: 0.25,
+until: [1, 6],
+banner: [9, 17],
+knobs: { slot: 540, curve: [[9.5,
+knobs: { slot: 480, stay: [50, 220
+knobs: { months: [12, 1, 2, 3], ch
+knobs: { slot: 420, chance: { spri
+knobs: { chance: 0.3 } },
+knobs: { chance: 0.35, winter: 0.1
+knobs: { from: 21.2, to: 24.6, sea
+knobs: { months: [4, 5, 6, 7, 8, 9
+knobs: { slot: 45 } },
+knobs: { periods: [
+{ id: 'early', from: 5.5, to: 8, n
+{ id: 'morning', from: 9.25, to: 1
+{ id: 'afternoon', from: 14, to: 1
+{ id: 'evening', from: 18.5, to: 2
+{ id: 'night', from: 24, to: 26, n
+{ id: 'people.jog', trigger: 'cloc
+{ id: 'door.stream', trigger: 'clo
+{ id: 'party.line', trigger: 'cloc
+{ id: 'bus', trigger: 'clock', sta
+{ id: 'roof.crowd', trigger: 'cloc
+{ id: 'sky.fireball', trigger: 'ca
+{ id: 'sky.events', trigger: 'cloc
+{ id: 'helicopter.patrol', trigger
+{ id: 'helicopter.break', trigger:
+{ id: 'legend.ufo', jack: { id: 'u
+{ id: 'legend.ghostship', trigger:
+{ id: 'legend.flyby', jack: { id:
+{ id: 'legend.mothman', trigger: '
+knobs: { ghostNight: [[10, 31]] }
+{ id: 'blackbird.solo', jack: { id
+{ id: 'boxer', trigger: 'calendar'
+{ id: 'scene.juggler', trigger: 'c
+{ id: 'scene.crate', trigger: 'cal
+{ id: 'scene.charleston', trigger:
+{ id: 'scene.bookie', trigger: 'ca
+{ id: 'windows.shades', trigger: '
+{ id: 'windows.old', trigger: 'eve
+knobs: { lead: { me: 0.6, room: 2,
+{ id: 'radio.intercom', trigger: '
+{ id: 'radio.skywrite', trigger: '
+{ id: 'radio.searchlights', trigge
+{ id: 'radio.billboard', trigger:
+knobs: { len: 120, show: 25, every
+what: 'THE RADIO’s LIGHTNING: in a
+{ id: 'radio.beams', trigger: 'eve
+{ id: 'blackout', trigger: 'event'
+knobs: {
+after: 0.5,
+export const CONFLICTS = Object.fr
+{ a: 'party.break', b: 'traffic.fr
+{ a: 'raid', b: 'party.break', rul
+{ a: 'helicopter.break', b: 'party
+{ a: 'helicopter.patrol', b: 'lege
+{ a: 'blackbird', b: 'traffic', ru
+{ a: 'fireworks.show', b: 'legenda
+{ a: 'fireworks.show', b: 'helicop
+{ a: 'boxer', b: 'raid', rule: 'a
+{ a: 'boxer', b: 'legendaries', ru
+{ a: 'scene.bookie', b: 'scene.jug
+{ a: 'scene.juggler', b: 'raid', r
+const byId = new Map(SCHEDULE.map(
+const r = byId.get(id);
+return r.knobs || {};
+const hh = h => { const x = ((h %
+const fmt = r => {
+for (const [n, v] of Object.entrie
+const order = TRIGGERS;
+return ['THE CITY TIMETABLE', ...r
+import { tierVal } from '../core/h
+import { forget } from './kit.js';
+let raf = 0, lastT = 0, tier = 2,
+let clock = 0;
+export const fxDiag = { fx: true,
+export function setFxDiag(k, v) {
+const was = fxDiag[k]; fxDiag[k] =
+for (const S of surfaces) S.dirty
+let scrollUntil = 0, resumeT = 0;
+if (!fxDiag.scrollPause) return;
+if (!resumeT) resumeT = setTimeout
+resumeT = 0;
+if (left > 0) { resumeT = setTimeo
+if (typeof document !== 'undefined
+document.addEventListener('touchmo
+let reducedFlag = null;
+if (reducedFlag != null) return re
+if (document.body && document.body
+} catch { return false; }
+export function setFxTier(t) { for
+export const fxTier = () => tier;
+function measure(S) {
+S.w = w; S.h = h;
+let x = 0, y = 0, e = sl.el; while
+S.sized = false; S.dirty = true;
+const cap = tierVal(S.gl ? 'fxDprG
+const W = Math.max(1, Math.round(S
+S.dpr = want; S.sized = true; S.di
+if (S.gl) { S.gl.destroy(); S.gl =
+const make = () => { const cv = do
+if (gpuWanted() && !S.noGpu) {
+if (P) { S.cv = cv; S.gl = P; S.c
+S.cv = cv; S.c = ctx2d(cv); S.size
+host.classList.add('fx-host');
+canvasFor(S);
+if (ro) ro.observe(host);
+for (const e of es) {
+else { const sl = S.slots.get(e.ta
+}, { rootMargin: '40px' }) : null;
+surfaces.add(S);
+kick();
+surface: S,
+const sl = { el, fx: effect, opts,
+if (ro) ro.observe(el);
+measure(S); kick();
+remove(el) { const sl = S.slots.ge
+destroy() { surfaces.delete(S); fo
+return api;
+export function fxCover(keep) {
+for (const S of held) { if (!S.hel
+return () => {
+for (const S of held) if (S.held &
+export const fxBehind = (el = type
+r = Math.max(0, Math.min(r, w / 2,
+if (c.roundRect) { c.roundRect(x,
+const painted = sl => { if (!sl.pa
+function clearSurface(S) {
+if (S.gl) { S.gl.begin(S.cv.width,
+return 0;
+export const EASE_IN = 1.6;
+function slotTime(sl, t) {
+if (sl.t0 == null) sl.t0 = t;
+const goOf = (sl, t) => { if (sl.t
+function drawSurface(S, t, still,
+const c = S.c; if (!c) return 0;
+else { c.setTransform(1, 0, 0, 1,
+for (const sl of S.slots.values())
+const first = sl.t0 == null, tt =
+slotStill = stillAt(sl);
+c.globalAlpha = 1; c.globalComposi
+if (ok) painted(sl); else if (firs
+c.globalAlpha = 1; c.globalComposi
+return n;
+function guard(dt, now) {
+avgDt += (dt - avgDt) * 0.05;
+probe.n++; probe.sum += dt;
+const after = probe.sum / probe.n;
+probe = null; slowRun = 0; calmRun
+if (now < holdUntil) return;
+if (dt > 22) { slowRun++; calmRun
+else if (calmRun > 600 && tier < 2
+raf = 0;
+const dt = lastT ? now - lastT : 1
+if (!still) guard(dt, now);
+dtSum += dt; if (dt > 20) slowN++;
+let live = false, drawn = 0, px =
+for (const S of surfaces) {
+S.lastN = 0;
+if (!S.sized) size(S);
+if (still && !S.dirty) continue;
+drawn += n; S.lastN = n;
+if (probes.length) S.lit = litOf(S
+frames++; fxStats.frames++;
+for (const S of surfaces) if (S.on
+if (probes.length) { let n = 0; fo
+let probes = [];
+function litOf(S) {
+try { const d = S.c.getImageData(0
+if (raf || typeof requestAnimation
+function fxLost() {
+for (const S of surfaces) {
+try { gone = (S.gl && S.gl.lost) |
+S.dirty = true;
+onCanvasLost(() => fxLost());
+import { boardDef, better, BOARD_G
+import { levelOf, rewardsBetween,
+import { weekKey } from './week.js
+import { noteMatch, noteEvent, awa
+import { pointsStep, weekOfDay } f
+import { avgStep, avgOf } from './
+export const KEEP_KEYS = 60;
+const g = Math.max(0, Math.round(g
+const cur = next.xw && next.xw.wk
+const p = cur.p && cur.p.wk === wk
+return next;
+const back = same ? same.p : cur &
+if (!back) delete next.xw.p;
+export const weekXp = (s, now) =>
+export function countedPlays(s) {
+const matches = Object.values((s &
+return matches + dailies;
+const add = (o, c) => { const x =
+export function registerSeasonalIt
+next.it = { ...(next.it || {}) };
+for (const id of ids) if (id && !n
+export function matchStep(s0, { ke
+at = Math.min(Number(at) || now, n
+if (s.last && now - s.last < gap &
+if (overlaps(s.ov, ctx.win)) retur
+const box = dayBox(s, dk);
+if (n !== 1 && roomsToday >= ceili
+const oldWeek = !!(s.wk && wk < s.
+else if (next.wk !== wk) { next.wk
+const solo = n === 1;   // (SHELL
+next.cp = countedPlays(s) + (solo
+day.g[gid] = 1;
+putDay(next, s, day);
+if (!oldWeek) next.gw[gid] = add(n
+const pbs = [];
+const def = boardDef(board);
+const old = s.b && s.b[board];
+const prevAll = old ? old.a : null
+if (better(def, v, prevAll)) { b.a
+next.b[board] = b;
+if (Array.isArray(row.sp)) { const
+if (solo && row.sv === 1 && row.av
+if (!def || !def.avg || !(Number(v
+(av ||= {})[board] = avgOf(next.av
+if (solo) { day.so = (day.so || 0)
+if (!solo && !oldWeek && next.gd !
+payXp(next, from, xp.total, at);
+next.m[key] = now;
+const keys = Object.keys(next.m);
+const lv = { from: levelOf(from),
+const items = grant(next, had ? re
+items.push(...streak.items);
+party: !!ctx.party, hourET: ctx.ho
+const aw = awardAll(next, now, { f
+return { next, pbs, xp, from, prev
+export const CEILING_LINE = 'TODAY
+const cur = s.day && s.day.k ? s.d
+return hit ? { ...hit, g: { ...(hi
+const cur = s.day && s.day.k ? s.d
+if (box.k > cur.k) { next.day = bo
+if (!(s.pd && s.pd.k && s.pd.k > b
+const next = { ...s, m: { ...(s.m
+if (ctx.win) next.ov = [...(Array.
+if (keys.length > KEEP_KEYS) keys.
+const streak = playDay(next, now,
+streak: { n: next.st.n, ev: streak
+const cleanWin = w => ({ c: String
+if (!win || !Array.isArray(list))
+if (!w.e) return false;
+return list.some(o => o && o.c &&
+const by = {};
+for (const us of Object.values(by)
+us.sort((a, b) => ((rows[b] && row
+return pids;
+const { st, ev } = streakPlay(next
+const items = grant(next, ev.miles
+if (fav) next.fv = (next.fv || 0)
+export const RELEASE_KEEP = 40;
+const s = s0 || {};
+const at = Math.min(Number(h.at) |
+const keys = Object.keys(next.rl);
+const pbs = [];
+if (def && v > 0) {
+if (better(def, v, prevAll)) { b.a
+next.b[h.b] = b;
+if (h.solo && def && def.avg && v
+if (flags.length) next.pa = { ...(
+return { next, pbs, av, items: aw.
+const s = s0 || {};
+const items = grant(next, rewardsU
+items.push(...aw.items);
+export function eventStep(s0, ev,
+const pa = noteEvent(s.pa, ev);
+const next = { ...s, pa };
+return { next, items: aw.items, ac
+const s = s0 || {};
+if (s.m && s.m[key]) return { skip
+next.cp = countedPlays(s) + (count
+const days = dayCounters(dl, day);
+const xp = dailyXp(D.x, today);
+const from = s.xp || 0;
+if (counts) {
+const c = countDay(next, s, dl, D,
+if (swept) { xp.total += SWEEP_XP;
+const newest = Object.keys(days).s
+payXp(next, from, xp.total, Math.m
+const items = lv.to > lv.from ? gr
+const streak = playDay(next, now,
+if (counts) { const aw = awardAll(
+function countDay(next, s, dl, D,
+let swept = false, weekN = 0;
+for (const g of Object.keys(was ||
+if (!dl.last || day > dl.last) dl.
+D.g[game] = 1;
+if (!D.sw && sweptDay(D.g, today)
+weekN = sweepWeek(dl, day);
+const gf = Object.entries(flags ||
+if (points != null) { const dp = p
+export function countHeldStep(s0,
+if (points == null || (s.dp && s.d
+const dl = { n: 0, early: 0, ph: 0
+dl.days = days;
+dl.day = { k: newest, ...days[newe
+const from = s.xp || 0, items = []
+payXp(next, from, SWEEP_XP, Math.m
+if (b > a) items.push(...grant(nex
+items.push(...aw.items);
+function dayCounters(dl, day) {
+for (const [k, v] of Object.entrie
+if (!days[day]) days[day] = { g: {
+return days;
+const w = weekOfDay(day), wk = {};
+wk[w] = { ...(wk[w] || {}), [day]:
+dl.wk = wk;
+dl.wb = Math.max(dl.wb || 0, n);
+export function penthouseStep(s0,
+const key = `ph_${game}_${day}`;
+const next = { ...s, m: { ...(s.m
+if (keys.length > KEEP_KEYS) keys.
+return { next, items: aw.items, ac
+export const CALM_BPM = 120;
+export const DRIFT_SNAP = 0.03;
+return { beats: seed * 4, rate: CA
+u: 0, T: 0.5, idx: 0, barU: 0, env
+export function beatPunch(b, T = 0
+let env, unit;
+return { env, strong: BEAT_WEIGHT[
+if (song && song.pos >= 0) {
+if (song.bpm > 0 || (song.loose &&
+export const PULSE_DEFAULT = 1.75;
+export const PULSE_KNEE = 1.2, PUL
+if (v == null || v === '') return
+if (!Number.isFinite(n) || n <= 0)
+n = Math.round(n / PULSE_STEP) * P
+export function pulseOut(p, k = PU
+if (x <= PULSE_KNEE) return x;
+return PULSE_KNEE + o / (1 + o / r
+export const levelOf = energy => 0
+const sec = Math.min(0.25, Math.ma
+if (song && song.direct) kick = nu
+const bpm = g ? g.bpm : mode === '
+if (bpm && song.pos >= 0) {
+const tb = g ? (song.pos - (g.t0 |
+if (song.snap || hb.bpm !== bpm ||
+let d2 = tb - hb.beats; d2 -= 4 *
+} else {
+hb.locked = Math.max(0, hb.locked
+hb.src = mode;
+hb.T = T; hb.u = b - fb; hb.idx =
+if (bi > hb.barMax) { hb.bar += 1;
+const be = beatPunch(b, T);
+hb.kick = 0;
+if (hb.live && kick.hit > 0) { hb.
+hb.energy = kick.energy == null ?
+} else {
+hb.punch = be.env * be.strong * hb
+export const SAFE = Object.freeze(
+export function stepSafety(sf, x,
+const key = `${x.song || ''}|${x.a
+if (songKey !== sf.songKey) { sf.s
+const bars = Math.max(0, bar - sf.
+if (src === 'calm') { mode = 'punc
+else if (src === 'direct-grid') wh
+mode = 'punch';
+if (confirmed) { sf.okBar = bar; f
+else why = `half · ${x.saved ? 'th
+: x.deafSong ? 'this song’s kicks
+: cal.res == null ? 'the kicks don
+} else why = 'no beat';
+if (mode === 'punch' && sf.punchAt
+sf.mode = mode; sf.why = why; sf.b
+sf.k += ((mode === 'punch' ? 1 : 0
+return sf;
+const u = ((b / 4) % 1 + 1) % 1, b
+export function createOnsets() { r
+const dt = o.t == null ? 0 : Math.
+o.peak = Math.max(e, o.peak * Math
+o.h.push(flux); if (o.h.length > 4
+let s = 0; for (const v of o.h) s
+if (flux > thr && e > 0.3 * o.peak
+export const onsetEnergy = o => cl
+export const LEAD_MIN = -0.08, LEA
+export const LEAD_N = 6, LEAD_KEEP
+export const kickLag = frameS => K
+const clampLive = v => Math.max(LI
+export function createLead(saved =
+return { v, n: saved == null ? 0 :
+export function leadFast(c, why =
+c.fast = { why, at: now, from: c.v
+return c;
+export function kickErrWide(at, gr
+const p = 60 / grid.bpm, x = at -
+export function leadKick(c, wide,
+const p = 60 / grid.bpm;
+const e = wrap(wide - c.v, p);
+c.seen++;
+const stats = arr => { const s = a
+if (!c.fast && c.errs.length >= LE
+if (r.spread <= LEAD_SPREAD && Mat
+if (spread > LEAD_SPREAD) { c.res
+if (c.fast) {
+move(Math.sign(med) * Math.min(FAS
+if (Math.abs(med) > 0.004) { move(
+return 'ok';
+const ms = v => Math.round(v * 100
+if (c.last && now - c.last.at < 20
+return { state: 'locked', ms: ms(c
+export function outputKey(outLat,
+return !(outLat > 0) ? 'unknown' :
+export const outputLabel = key =>
+let s = null; try { s = JSON.parse
+const out = {};
+else { let o = null; try { o = JSO
+export const heardPos = (at, out,
+export function createSongClock()
+export function songClockStep(sc,
+if (!r || !r.id || r.paused || !(r
+const anchor = w => { sc.at = r.t;
+if (why) return anchor(why);
+const run = ms => sc.at + Math.max
+const e = r.t - run(now);
+const a = Math.abs(e);
+if (a > SC_SLEW) {
+sc.pend = e;
+sc.pend = 0;
+} else if ((now - sc.rawPerf) / 10

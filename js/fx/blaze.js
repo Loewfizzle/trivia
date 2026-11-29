@@ -3,7 +3,7 @@
 //                   along the crest breathing + leaning in the wind, the smoke above it lit orange from below, embers whirled up
 //   `card-eternal`  (a whole year) — THE ETERNAL FLAME: a bronze brazier holding one tall, slow, VIOLET-into-GOLD flame (its tongues
 //                   baked once in their own colours), its light on the bowl, sparks spiralling up round it, a soft heat halo
-import { glow, stamp, puff, lick, sprite, rng, wob, unit } from './kit.js';
+import { hand, glow, stamp, puff, lick, sprite, rng, wob, unit } from './kit.js';
 import { drawLaser } from './laser.js';
 import { rrect } from './renderer.js';
 
@@ -35,7 +35,7 @@ export const wildfire = {
     stamp(c, glow('255,90,30', 0.05, 64), w * 0.5, y0, w * 1.6, 0.55, h * 0.9);
     const ns = Math.round((full ? 18 : 10) * (0.6 + 0.4 * Q.q));
     for (let i = 0; i < ns; i++) {
-      const sp = 0.05 + r() * 0.05, u = Q.still ? r() : ((tt * sp + r()) % 1), x = r() * w + u * U * 0.8 + (Q.still ? 0 : wob(tt * 0.2, i) * U * 0.2), y = y0 - u * h * 0.9;
+      const sp = 0.05 + r() * 0.05, u = ((tt - 1.8) * sp + r()) % 1, x = r() * w + u * U * 0.8 + hand(Q, 0, wob(tt * 0.2, i) * U * 0.2), y = y0 - u * h * 0.9;
       const R = U * (0.6 + u * 1.4);
       c.globalCompositeOperation = 'source-over'; stamp(c, puff('40,22,20', i % 4, 128), x, y, R * 1.3, 0.5 * Math.sin(u * Math.PI), R);
       c.globalCompositeOperation = 'lighter'; stamp(c, puff('255,120,50', (i + 1) % 4, 128), x, y + R * 0.2, R * 1.2, 0.22 * (1 - u), R * 0.8);
@@ -45,7 +45,7 @@ export const wildfire = {
     const L = lick(64), nf = Math.round((full ? 60 : 44) * (0.6 + 0.4 * Q.q));
     c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < nf; i++) {
-      const x = (i + r()) / nf * w, life = Q.still ? 0.7 : 0.55 + 0.45 * Math.sin(tt * (2 + r() * 2) + r() * 6), lean = Q.still ? 0 : wob(tt * 0.6, 3) * 0.25;
+      const x = (i + r()) / nf * w, life = hand(Q, 0.7, 0.55 + 0.45 * Math.sin(tt * (2 + r() * 2) + r() * 6)), lean = hand(Q, 0, wob(tt * 0.6, 3) * 0.25);
       const fh = (full ? h * 0.24 : h * 0.55) * (0.5 + 0.6 * life) * (0.6 + r() * 0.6), fw = fh * 0.42, cy = y0 + Math.sin(x / w * 5.2 + 0.6) * h * 0.05 + Math.sin(x / w * 13 + 2) * h * 0.02 + fh * 0.1;
       c.save(); c.translate(x, cy); c.rotate(lean); c.globalAlpha = 0.75 * life; c.drawImage(L, -fw / 2, -fh, fw, fh); c.restore();
     }
@@ -56,7 +56,7 @@ export const wildfire = {
     c.globalCompositeOperation = 'lighter';
     const ne = Math.round((full ? 50 : 22) * (0.5 + 0.5 * Q.q));
     for (let i = 0; i < ne; i++) {
-      const sp = 0.15 + r() * 0.2, u = Q.still ? r() : ((tt * sp + r()) % 1), x = r() * w + Math.sin(tt * 1.3 + i) * U * 0.25 + u * U * 0.6, y = y0 - u * h * 0.95;
+      const sp = 0.15 + r() * 0.2, u = ((tt - 1.8) * sp + r()) % 1, x = r() * w + Math.sin(tt * 1.3 + i) * U * 0.25 + u * U * 0.6, y = y0 - u * h * 0.95;
       stamp(c, glow('255,180,80', 0.4, 16), x, y, 1.4 + U * 0.04, Math.sin(u * Math.PI) * (0.6 + 0.4 * Math.sin(tt * 11 + i)));
     }
     c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -98,7 +98,7 @@ export const eternal = {
     // THE FLAME: tongues layered, each its own slow breath + sway (a slow flame — it never goes out)
     const T = tongue();
     for (let i = 0; i < 9; i++) {
-      const ph = r() * 6, life = Q.still ? 0.8 : 0.65 + 0.35 * Math.sin(tt * (1.3 + r()) + ph), sway = Q.still ? 0 : wob(tt * 0.8, i) * 0.12;
+      const ph = r() * 6, life = hand(Q, 0.8, 0.65 + 0.35 * Math.sin(tt * (1.3 + r()) + ph)), sway = hand(Q, 0, wob(tt * 0.8, i) * 0.12);
       const fh = FH * (0.55 + 0.5 * r()) * life, fw = fh * 0.4, ox = (r() - 0.5) * BW * 0.4;
       c.save(); c.translate(cx + ox, base); c.rotate(sway); c.globalAlpha = 0.55 + 0.4 * life; c.drawImage(T, -fw / 2, -fh, fw, fh); c.restore();
     }
@@ -109,7 +109,7 @@ export const eternal = {
     // SPARKS spiralling up round the flame
     const ns = Math.round((full ? 30 : 14) * (0.5 + 0.5 * Q.q));
     for (let i = 0; i < ns; i++) {
-      const sp = 0.12 + r() * 0.12, u = Q.still ? r() : ((tt * sp + r()) % 1), ang = tt * 1.6 + i * 2.4 + u * 6, R = BW * (0.15 + u * 0.35);
+      const sp = 0.12 + r() * 0.12, u = ((tt - 2.4) * sp + r()) % 1, ang = tt * 1.6 + i * 2.4 + u * 6, R = BW * (0.15 + u * 0.35);
       const x = cx + Math.cos(ang) * R, y = base - u * FH * 1.3;
       stamp(c, glow(i % 2 ? '220,160,255' : '255,220,140', 0.4, 16), x, y, 1.6 + u * 1.5, Math.sin(u * Math.PI) * 0.9);
     }

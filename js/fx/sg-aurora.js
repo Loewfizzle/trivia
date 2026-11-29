@@ -3,7 +3,7 @@
 // baked into feathered strands the same way) as a living CURTAIN over the harbor: two layers of many wide, overlapping strands summed into
 // one glow, rippling + drifting, the two looks crossfading along it, a BRIGHTENING WAVE running along the curtain every few seconds (the
 // city's tap reaction, on its own beat); stars behind; the harbor's dark skyline under it; its soft REFLECTION wavering on the water.
-import { glow, stamp, sprite, wob } from './kit.js';
+import { hand, glow, stamp, sprite, wob } from './kit.js';
 import { drawLaser } from './laser.js';
 import { rrect } from './renderer.js';
 import { city, backdrop, skylineLayer, bakeDpr, stage } from './sg-kit.js';
@@ -32,6 +32,7 @@ export default {
   id: 'sg-aurora', tier: 'legendary', bleed: 10, stillT: 5,
   draw(c, s, t, Q) {
     const A = city('aurora', () => lazyImport(import('../screens/harbor/aurora.js'), '../screens/harbor/aurora.js'));
+    if (!A) return false;   // (the curtain on its way: the strip keeps its still)
     const S = stage(s), { w, h, full } = S, dpr = bakeDpr(Q), still = Q.still, rad = s.opts.radius || 12, tt = still ? 5 : t;
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();
     const water = full ? 0.74 : 0.9;
@@ -40,7 +41,7 @@ export default {
     if (A) {
       const BB = strands(A), n = Math.round((full ? 46 : 34) * (0.6 + 0.4 * Q.q));
       // the brightening wave (every ~7 s it runs along the curtain from the left)
-      const wu = still ? -1 : ((tt % 7) / 7) * 1.6 - 0.3;
+      const wu = still ? -1 : (((tt - 5) % 7) / 7) * 1.6 - 0.3;
       c.globalCompositeOperation = 'lighter';
       for (const [base, amp, ph, sp, a] of [[0.96, 0.05, 0, 0.11, 0.62], [0.8, 0.05, 2.2, 0.08, 0.42]]) {
         for (let i = 0; i < n; i++) {
@@ -57,14 +58,14 @@ export default {
       const nr = Math.round((full ? 120 : 80) * (0.6 + 0.4 * Q.q));
       for (let i = 0; i < nr; i++) {
         const u = i / nr, x = u * w * 1.06 - w * 0.03, ph = Math.sin(i * 12.9898) * 43758.5453 % 1;
-        const y = y0 + span * (curtain(u, tt, 0.96, 0.05, 0, 0.11)), hgt = span * (0.25 + 0.4 * Math.abs(ph)) * (still ? 1 : 0.75 + 0.25 * Math.sin(tt * (1.5 + Math.abs(ph) * 2) + i));
+        const y = y0 + span * (curtain(u, tt, 0.96, 0.05, 0, 0.11)), hgt = span * (0.25 + 0.4 * Math.abs(ph)) * hand(Q, 1, 0.75 + 0.25 * Math.sin(tt * (1.5 + Math.abs(ph) * 2) + i));
         c.globalAlpha = 0.32 * Math.abs(Math.sin(i * 3.7 + tt * 0.7)) * (0.55 + 0.45 * Math.sin(Math.PI * u));
         c.drawImage(BB[i % 2], x - 1.5, y - hgt, 3, hgt);
       }
       // its reflection: wide soft strands of its green + pink, stretched down the water, wavering
       const wy = water * h, wh = h - wy;
       for (let i = 0; i < (full ? 11 : 7); i++) {
-        const u = (i + 0.5) / (full ? 11 : 7), x = u * w + (still ? 0 : Math.sin(u * 7 + tt * 0.33) * w * 0.015);
+        const u = (i + 0.5) / (full ? 11 : 7), x = u * w + hand(Q, 0, Math.sin(u * 7 + tt * 0.33) * w * 0.015);
         stamp(c, glow(i % 3 ? '80,255,170' : '255,90,190', 0.05, 64), x, wy + wh * 0.35, w / 6, 0.22 * Math.sin(Math.PI * u), wh * 0.9);
       }
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';

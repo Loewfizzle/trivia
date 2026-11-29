@@ -19,9 +19,10 @@ if (OUT) mkdirSync(OUT, { recursive: true });
 for (const id of ids) {
   const m = await p.$(`[id="m-${id}"]`), l = await p.$(`[id="l-${id}"]`);
   await l.evaluate(e => e.scrollIntoView({ block: 'center' }));
+  await p.evaluate(i => window.__live(i), id);
   const painted = await p.waitForFunction(i => { const e = document.getElementById(`l-${i}`); return e && e.classList.contains('fx-on'); }, { timeout: 8000 }, id).then(() => true, () => false);
   await new Promise(r => setTimeout(r, 450));   // (the material's image in + two frames of the effect)
-  const [a, c] = [await m.screenshot({ encoding: 'base64' }), await l.screenshot({ encoding: 'base64' })];
+  const c = await l.screenshot({ encoding: 'base64' }), a = await m.screenshot({ encoding: 'base64' });   // (the live one first: its own moment)
   const d = await p.evaluate(async (A, C) => {
     const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = `data:image/png;base64,${s}`; });
     const [ia, ic] = await Promise.all([load(A), load(C)]);

@@ -1328,22 +1328,22 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 .vl-fc-lv > .vl-ch-w { display: block; width: max-content; margin-bottom: 0.45em; letter-spacing: 0.12em; }
 
 /* CARD STILLS (GENERATED: node scripts/build-card-stills.mjs — LOAD FIX 3, NO BLACK TILES; js/vault/stills.js) */
-.vl-s-prism:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-prism-s.webp') 64% 50% / cover no-repeat; }
-.vl-s-legend:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-legend-s.webp') 66% 50% / cover no-repeat; }
-.vl-s-neoncamo:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-neoncamo-s.webp') 66% 50% / cover no-repeat; }
+.vl-s-prism:not(.vl-strip):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-prism-s.webp') 64% 50% / cover no-repeat; }
+.vl-s-legend:not(.vl-strip):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-legend-s.webp') 66% 50% / cover no-repeat; }
+.vl-s-neoncamo:not(.vl-strip):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-neoncamo-s.webp') 66% 50% / cover no-repeat; }
 .vl-s-penthouse:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-penthouse-s.webp') 77% 50% / cover no-repeat; }
-.vl-s-wildfire:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-wildfire-s.webp') 66% 50% / cover no-repeat; }
-.vl-s-eternal:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-eternal-s.webp') 64% 50% / cover no-repeat; }
+.vl-s-wildfire:not(.vl-strip):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-wildfire-s.webp') 66% 50% / cover no-repeat; }
+.vl-s-eternal:not(.vl-strip):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-eternal-s.webp') 64% 50% / cover no-repeat; }
 .vl-s-witness:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-witness-s.webp') 66% 50% / cover no-repeat; }
-.vl-s-founder:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-founder-s.webp') 67% 50% / cover no-repeat; }
+.vl-s-founder:not(.vl-strip):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-founder-s.webp') 67% 50% / cover no-repeat; }
 .vl-s-house:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-house-s.webp') 66% 50% / cover no-repeat; }
-.vl-s-devsource:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-dev-source-s.webp') 71% 50% / cover no-repeat; }
+.vl-s-devsource:not(.vl-strip):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-dev-source-s.webp') 71% 50% / cover no-repeat; }
 .vl-s-ufo:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-ufo-s.webp') 66% 50% / cover no-repeat; }
 .vl-s-sg-tr3b:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-tr3b-s.webp') 62% 50% / cover no-repeat; }
-.vl-s-sg-blackbird:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-blackbird-s.webp') 66% 50% / cover no-repeat; }
-.vl-s-sg-f22:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-f22-s.webp') 69% 50% / cover no-repeat; }
-.vl-s-sg-ghostship:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-ghostship-s.webp') 66% 50% / cover no-repeat; }
-.vl-s-sg-aurora:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-aurora-s.webp') 66% 50% / cover no-repeat; }
+.vl-s-sg-blackbird:not(.vl-strip):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-blackbird-s.webp') 66% 50% / cover no-repeat; }
+.vl-s-sg-f22:not(.vl-strip):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-f22-s.webp') 69% 50% / cover no-repeat; }
+.vl-s-sg-ghostship:not(.vl-strip):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-ghostship-s.webp') 66% 50% / cover no-repeat; }
+.vl-s-sg-aurora:not(.vl-strip):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-aurora-s.webp') 66% 50% / cover no-repeat; }
 .vl-s-sg-fireball:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-fireball-s.webp') 77% 50% / cover no-repeat; }
 .vl-s-sg-skull:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-skull-s.webp') 68% 50% / cover no-repeat; }
 .vl-s-pd-firstko:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-first-ko-s.webp') 80% 50% / cover no-repeat; }
@@ -1370,18 +1370,34 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 .vl-fcm-sg-aurora:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-aurora-f.webp') 50% 50% / cover no-repeat; }
 .vl-fcm-sg-fireball:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-fireball-f.webp') 50% 50% / cover no-repeat; }
 .vl-fcm-sg-skull:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-sg-skull-f.webp') 50% 50% / cover no-repeat; }
-.vl-strip.vl-s-auroraglass:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-aurora-l.webp') 0 0 / 100% 100% no-repeat; }
-.vl-strip.vl-s-frost:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-frostbite-l.webp') 0 0 / 100% 100% no-repeat; }
-.vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-marquee-l.webp') 0 0 / 100% 100% no-repeat; }
-.vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-sg-btc-l.webp') 0 0 / 100% 100% no-repeat; }
-.vl-strip.vl-s-neonglass:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-neonglass-l.webp') 0 0 / 100% 100% no-repeat; }
-.vl-strip.vl-s-century:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-century-l.webp') 0 0 / 100% 100% no-repeat; }
-.vl-strip.vl-s-smoke:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-smoke-l.webp') 0 0 / 100% 100% no-repeat; }
-.vl-strip.vl-s-glitter:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-glitter-l.webp') 0 0 / 100% 100% no-repeat; }
-.vl-strip.vl-s-devswitch:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-dev-switchboard-l.webp') 0 0 / 100% 100% no-repeat; }
-.vl-strip.vl-s-gp-garden:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-garden-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-s-prism:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-prism-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-prism:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-prism-l.webp') 64% 50% / cover no-repeat; }
+.vl-strip.vl-s-legend:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-legend-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-legend:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-legend-l.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-neoncamo:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-neoncamo-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-neoncamo:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-neoncamo-l.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-wildfire:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-wildfire-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-wildfire:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-wildfire-l.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-eternal:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-eternal-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-eternal:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-eternal-l.webp') 64% 50% / cover no-repeat; }
+.vl-strip.vl-s-auroraglass:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-aurora-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-auroraglass:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-aurora-l.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-frost:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-frostbite-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-frost:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-frostbite-l.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-neonglass:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-neonglass-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-neonglass:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-neonglass-l.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-century:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-century-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-century:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-century-l.webp') 62% 50% / cover no-repeat; }
+.vl-strip.vl-s-smoke:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-smoke-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-smoke:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-smoke-l.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-glitter:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-glitter-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-glitter:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-glitter-l.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-devswitch:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-dev-switchboard-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-devswitch:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-dev-switchboard-l.webp') 70% 50% / cover no-repeat; }
+.vl-strip.vl-s-gp-garden:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-garden-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-gp-garden:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-garden-l.webp') 77% 50% / cover no-repeat; }
 .vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat { container-type: inline-size; }
-.vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-inferno-w380.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-inferno-w380.webp') 0 0 / 100% 100% no-repeat; }
 @container (max-width: 289.98px) { .vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-inferno-w280.webp'); } }
 @container (min-width: 290px) and (max-width: 309.98px) { .vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-inferno-w300.webp'); } }
 @container (min-width: 310px) and (max-width: 329.98px) { .vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-inferno-w320.webp'); } }
@@ -1395,7 +1411,7 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 @container (min-width: 470px) { .vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-inferno-w480.webp'); } }
 .vl-strip.vl-dt-mini.vl-s-inferno:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-inferno-w380.webp') 66% 50% / cover no-repeat; }
 .vl-strip.vl-s-noir:not(.fx-on) > .vl-mat { container-type: inline-size; }
-.vl-strip.vl-s-noir:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-noir-w380.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-s-noir:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-noir-w380.webp') 0 0 / 100% 100% no-repeat; }
 @container (max-width: 289.98px) { .vl-strip.vl-s-noir:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-noir-w280.webp'); } }
 @container (min-width: 290px) and (max-width: 309.98px) { .vl-strip.vl-s-noir:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-noir-w300.webp'); } }
 @container (min-width: 310px) and (max-width: 329.98px) { .vl-strip.vl-s-noir:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-noir-w320.webp'); } }
@@ -1409,7 +1425,7 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 @container (min-width: 470px) { .vl-strip.vl-s-noir:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-noir-w480.webp'); } }
 .vl-strip.vl-dt-mini.vl-s-noir:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-noir-w380.webp') 66% 50% / cover no-repeat; }
 .vl-strip.vl-s-marqueegold:not(.fx-on) > .vl-mat { container-type: inline-size; }
-.vl-strip.vl-s-marqueegold:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-marquee-gold-w380.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-s-marqueegold:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-marquee-gold-w380.webp') 0 0 / 100% 100% no-repeat; }
 @container (max-width: 284.98px) { .vl-strip.vl-s-marqueegold:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-gold-w280.webp'); } }
 @container (min-width: 285px) and (max-width: 294.98px) { .vl-strip.vl-s-marqueegold:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-gold-w290.webp'); } }
 @container (min-width: 295px) and (max-width: 304.98px) { .vl-strip.vl-s-marqueegold:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-gold-w300.webp'); } }
@@ -1432,4 +1448,119 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 @container (min-width: 465px) and (max-width: 474.98px) { .vl-strip.vl-s-marqueegold:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-gold-w470.webp'); } }
 @container (min-width: 475px) { .vl-strip.vl-s-marqueegold:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-gold-w480.webp'); } }
 .vl-strip.vl-dt-mini.vl-s-marqueegold:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-marquee-gold-w380.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-founder:not(.fx-on) > .vl-mat { container-type: inline-size; }
+.vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-founder-w380.webp') 0 0 / 100% 100% no-repeat; }
+@container (max-width: 289.98px) { .vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-founder-w280.webp'); } }
+@container (min-width: 290px) and (max-width: 309.98px) { .vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-founder-w300.webp'); } }
+@container (min-width: 310px) and (max-width: 329.98px) { .vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-founder-w320.webp'); } }
+@container (min-width: 330px) and (max-width: 349.98px) { .vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-founder-w340.webp'); } }
+@container (min-width: 350px) and (max-width: 369.98px) { .vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-founder-w360.webp'); } }
+@container (min-width: 370px) and (max-width: 389.98px) { .vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-founder-w380.webp'); } }
+@container (min-width: 390px) and (max-width: 409.98px) { .vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-founder-w400.webp'); } }
+@container (min-width: 410px) and (max-width: 429.98px) { .vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-founder-w420.webp'); } }
+@container (min-width: 430px) and (max-width: 449.98px) { .vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-founder-w440.webp'); } }
+@container (min-width: 450px) and (max-width: 469.98px) { .vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-founder-w460.webp'); } }
+@container (min-width: 470px) { .vl-strip.vl-s-founder:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-founder-w480.webp'); } }
+.vl-strip.vl-dt-mini.vl-s-founder:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-founder-w380.webp') 67% 50% / cover no-repeat; }
+.vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat { container-type: inline-size; }
+.vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-dev-source-w380.webp') 0 0 / 100% 100% no-repeat; }
+@container (max-width: 289.98px) { .vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-dev-source-w280.webp'); } }
+@container (min-width: 290px) and (max-width: 309.98px) { .vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-dev-source-w300.webp'); } }
+@container (min-width: 310px) and (max-width: 329.98px) { .vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-dev-source-w320.webp'); } }
+@container (min-width: 330px) and (max-width: 349.98px) { .vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-dev-source-w340.webp'); } }
+@container (min-width: 350px) and (max-width: 369.98px) { .vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-dev-source-w360.webp'); } }
+@container (min-width: 370px) and (max-width: 389.98px) { .vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-dev-source-w380.webp'); } }
+@container (min-width: 390px) and (max-width: 409.98px) { .vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-dev-source-w400.webp'); } }
+@container (min-width: 410px) and (max-width: 429.98px) { .vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-dev-source-w420.webp'); } }
+@container (min-width: 430px) and (max-width: 449.98px) { .vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-dev-source-w440.webp'); } }
+@container (min-width: 450px) and (max-width: 469.98px) { .vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-dev-source-w460.webp'); } }
+@container (min-width: 470px) { .vl-strip.vl-s-devsource:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-dev-source-w480.webp'); } }
+.vl-strip.vl-dt-mini.vl-s-devsource:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-dev-source-w380.webp') 71% 50% / cover no-repeat; }
+.vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat { container-type: inline-size; }
+.vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-sg-blackbird-w380.webp') 0 0 / 100% 100% no-repeat; }
+@container (max-width: 289.98px) { .vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-blackbird-w280.webp'); } }
+@container (min-width: 290px) and (max-width: 309.98px) { .vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-blackbird-w300.webp'); } }
+@container (min-width: 310px) and (max-width: 329.98px) { .vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-blackbird-w320.webp'); } }
+@container (min-width: 330px) and (max-width: 349.98px) { .vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-blackbird-w340.webp'); } }
+@container (min-width: 350px) and (max-width: 369.98px) { .vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-blackbird-w360.webp'); } }
+@container (min-width: 370px) and (max-width: 389.98px) { .vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-blackbird-w380.webp'); } }
+@container (min-width: 390px) and (max-width: 409.98px) { .vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-blackbird-w400.webp'); } }
+@container (min-width: 410px) and (max-width: 429.98px) { .vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-blackbird-w420.webp'); } }
+@container (min-width: 430px) and (max-width: 449.98px) { .vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-blackbird-w440.webp'); } }
+@container (min-width: 450px) and (max-width: 469.98px) { .vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-blackbird-w460.webp'); } }
+@container (min-width: 470px) { .vl-strip.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-blackbird-w480.webp'); } }
+.vl-strip.vl-dt-mini.vl-s-sg-blackbird:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-sg-blackbird-w380.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat { container-type: inline-size; }
+.vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-sg-f22-w380.webp') 0 0 / 100% 100% no-repeat; }
+@container (max-width: 289.98px) { .vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-f22-w280.webp'); } }
+@container (min-width: 290px) and (max-width: 309.98px) { .vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-f22-w300.webp'); } }
+@container (min-width: 310px) and (max-width: 329.98px) { .vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-f22-w320.webp'); } }
+@container (min-width: 330px) and (max-width: 349.98px) { .vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-f22-w340.webp'); } }
+@container (min-width: 350px) and (max-width: 369.98px) { .vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-f22-w360.webp'); } }
+@container (min-width: 370px) and (max-width: 389.98px) { .vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-f22-w380.webp'); } }
+@container (min-width: 390px) and (max-width: 409.98px) { .vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-f22-w400.webp'); } }
+@container (min-width: 410px) and (max-width: 429.98px) { .vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-f22-w420.webp'); } }
+@container (min-width: 430px) and (max-width: 449.98px) { .vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-f22-w440.webp'); } }
+@container (min-width: 450px) and (max-width: 469.98px) { .vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-f22-w460.webp'); } }
+@container (min-width: 470px) { .vl-strip.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-f22-w480.webp'); } }
+.vl-strip.vl-dt-mini.vl-s-sg-f22:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-sg-f22-w380.webp') 69% 50% / cover no-repeat; }
+.vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat { container-type: inline-size; }
+.vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-sg-ghostship-w380.webp') 0 0 / 100% 100% no-repeat; }
+@container (max-width: 289.98px) { .vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-ghostship-w280.webp'); } }
+@container (min-width: 290px) and (max-width: 309.98px) { .vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-ghostship-w300.webp'); } }
+@container (min-width: 310px) and (max-width: 329.98px) { .vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-ghostship-w320.webp'); } }
+@container (min-width: 330px) and (max-width: 349.98px) { .vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-ghostship-w340.webp'); } }
+@container (min-width: 350px) and (max-width: 369.98px) { .vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-ghostship-w360.webp'); } }
+@container (min-width: 370px) and (max-width: 389.98px) { .vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-ghostship-w380.webp'); } }
+@container (min-width: 390px) and (max-width: 409.98px) { .vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-ghostship-w400.webp'); } }
+@container (min-width: 410px) and (max-width: 429.98px) { .vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-ghostship-w420.webp'); } }
+@container (min-width: 430px) and (max-width: 449.98px) { .vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-ghostship-w440.webp'); } }
+@container (min-width: 450px) and (max-width: 469.98px) { .vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-ghostship-w460.webp'); } }
+@container (min-width: 470px) { .vl-strip.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-ghostship-w480.webp'); } }
+.vl-strip.vl-dt-mini.vl-s-sg-ghostship:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-sg-ghostship-w380.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat { container-type: inline-size; }
+.vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-sg-aurora-w380.webp') 0 0 / 100% 100% no-repeat; }
+@container (max-width: 289.98px) { .vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-aurora-w280.webp'); } }
+@container (min-width: 290px) and (max-width: 309.98px) { .vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-aurora-w300.webp'); } }
+@container (min-width: 310px) and (max-width: 329.98px) { .vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-aurora-w320.webp'); } }
+@container (min-width: 330px) and (max-width: 349.98px) { .vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-aurora-w340.webp'); } }
+@container (min-width: 350px) and (max-width: 369.98px) { .vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-aurora-w360.webp'); } }
+@container (min-width: 370px) and (max-width: 389.98px) { .vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-aurora-w380.webp'); } }
+@container (min-width: 390px) and (max-width: 409.98px) { .vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-aurora-w400.webp'); } }
+@container (min-width: 410px) and (max-width: 429.98px) { .vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-aurora-w420.webp'); } }
+@container (min-width: 430px) and (max-width: 449.98px) { .vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-aurora-w440.webp'); } }
+@container (min-width: 450px) and (max-width: 469.98px) { .vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-aurora-w460.webp'); } }
+@container (min-width: 470px) { .vl-strip.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-aurora-w480.webp'); } }
+.vl-strip.vl-dt-mini.vl-s-sg-aurora:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-sg-aurora-w380.webp') 66% 50% / cover no-repeat; }
+.vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat { container-type: inline-size; }
+.vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-marquee-w387.webp') 0 0 / 100% 100% no-repeat; }
+@container (max-width: 289.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w282.webp'); } }
+@container (min-width: 289.5px) and (max-width: 304.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w297.webp'); } }
+@container (min-width: 304.5px) and (max-width: 319.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w312.webp'); } }
+@container (min-width: 319.5px) and (max-width: 334.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w327.webp'); } }
+@container (min-width: 334.5px) and (max-width: 349.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w342.webp'); } }
+@container (min-width: 349.5px) and (max-width: 364.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w357.webp'); } }
+@container (min-width: 364.5px) and (max-width: 379.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w372.webp'); } }
+@container (min-width: 379.5px) and (max-width: 394.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w387.webp'); } }
+@container (min-width: 394.5px) and (max-width: 409.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w402.webp'); } }
+@container (min-width: 409.5px) and (max-width: 424.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w417.webp'); } }
+@container (min-width: 424.5px) and (max-width: 439.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w432.webp'); } }
+@container (min-width: 439.5px) and (max-width: 454.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w447.webp'); } }
+@container (min-width: 454.5px) and (max-width: 469.48px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w462.webp'); } }
+@container (min-width: 469.5px) { .vl-strip.vl-s-marquee:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-marquee-w477.webp'); } }
+.vl-strip.vl-dt-mini.vl-s-marquee:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-marquee-w387.webp') 73% 50% / cover no-repeat; }
+.vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat { container-type: inline-size; }
+.vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-sg-btc-w380.webp') 0 0 / 100% 100% no-repeat; }
+@container (max-width: 289.98px) { .vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-btc-w280.webp'); } }
+@container (min-width: 290px) and (max-width: 309.98px) { .vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-btc-w300.webp'); } }
+@container (min-width: 310px) and (max-width: 329.98px) { .vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-btc-w320.webp'); } }
+@container (min-width: 330px) and (max-width: 349.98px) { .vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-btc-w340.webp'); } }
+@container (min-width: 350px) and (max-width: 369.98px) { .vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-btc-w360.webp'); } }
+@container (min-width: 370px) and (max-width: 389.98px) { .vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-btc-w380.webp'); } }
+@container (min-width: 390px) and (max-width: 409.98px) { .vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-btc-w400.webp'); } }
+@container (min-width: 410px) and (max-width: 429.98px) { .vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-btc-w420.webp'); } }
+@container (min-width: 430px) and (max-width: 449.98px) { .vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-btc-w440.webp'); } }
+@container (min-width: 450px) and (max-width: 469.98px) { .vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-btc-w460.webp'); } }
+@container (min-width: 470px) { .vl-strip.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-sg-btc-w480.webp'); } }
+.vl-strip.vl-dt-mini.vl-s-sg-btc:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-sg-btc-w380.webp') 71% 50% / cover no-repeat; }
 /* /CARD STILLS */

@@ -29,8 +29,8 @@ test('every still is on disk + the GENERATED block in css/vault.css is current',
     // (CITY C: kind o = a transparent strip still layered over the card's own material by a hand-written rule)
     if (k === 'o') { assert.ok(css.includes(`.vl-s-${r.mat}:not(.fx-on) .vl-mat { background-image: url('../assets/vault/still/${r.card}-o.webp')`), `${r.card}: its transparent still layered`); continue; }
     // (CITY PART 2 — kind l = THE SLIM-CARD LAYER: the effect's layer baked transparent, the GENERATED ::before over the card's own CSS picture)
-    if (k === 'l') { assert.ok(css.includes(`.vl-strip.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/${r.card}-l.webp')`), `${r.card}: its slim-card layer`); continue; }
-    const sel = k === 's' ? `.vl-s-${r.mat}:not(.fx-on) > .vl-mat` : `.vl-fcm-${r.mat}:not(.fx-on) > .vl-mat`;
+    if (k === 'l') { assert.ok(css.includes(`.vl-strip.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/${r.card}-l.webp')`), `${r.card}: its slim-card layer`); continue; }
+    const sel = k === 's' ? `.vl-s-${r.mat}${/[lw]/.test(r.kinds) ? ':not(.vl-strip)' : ''}:not(.fx-on) > .vl-mat` : `.vl-fcm-${r.mat}:not(.fx-on) > .vl-mat`;
     assert.ok(css.includes(`${sel} { background: #05060a url('../assets/vault/still/${r.card}-${k}.webp')`), `${r.card}: its ${k === 's' ? 'strip' : 'full card'} still wired (${sel})`);
   }
   assert.equal(withBlock(css, stillsBlock(stillRows())), css, 'css/vault.css: THE CARD STILLS block is stale — node scripts/build-card-stills.mjs');
@@ -39,7 +39,7 @@ test('every still is on disk + the GENERATED block in css/vault.css is current',
 
 test('the renderer marks a painted slot (.fx-on) — the still never shows under a live effect', () => {
   const r = read('js/fx/renderer.js');
-  assert.match(r, /sl\.fx\.draw\(c, sl, tt, \{[^}]*\}\); painted\(sl\);/, 'a slot drawn → .fx-on');
+  assert.match(r, /const ok = sl\.fx\.draw\(c, sl, tt, \{[^}]*\}\) !== false;\n\s+if \(ok\) painted\(sl\);/, 'a slot drawn → .fx-on');
   assert.match(r, /remove\(el\) \{[^}]*unpainted\(sl\)/, 'a slot removed → no longer .fx-on');
   assert.match(r, /function clearSurface\(S\) \{\n  for \(const sl of S\.slots\.values\(\)\) unpainted\(sl\);/, 'a surface cleared (no effects) → the stills show');
 });

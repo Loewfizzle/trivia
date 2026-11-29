@@ -10,7 +10,7 @@
 //   THE LASER        gold into red (laser.js rgb2)
 // A 10-second loop (the cables plug in, hold, slip out); the still frame: every cable plugged, ON AIR lit, the meter mid-swing. The brass
 // itself is the strip's CSS material (crisp at the phone's ratio); the panel's light + the jacks + the boxes are ONE bake per size.
-import { glow, stamp, sprite, rng, smooth, fract, sparkle } from './kit.js';
+import { hand, glow, stamp, sprite, rng, smooth, fract, sparkle } from './kit.js';
 import { drawLaser } from './laser.js';
 import { rrect } from './renderer.js';
 import { bakeDpr, city } from './sg-kit.js';
@@ -161,10 +161,10 @@ export default {
     { const r = rng(9), n = Math.round((full ? 44 : 16) * q), spr = glow('255,236,200', 0.35, 32);
       for (let i = 0; i < n; i++) {
         const u = r(), v = r(), sp = 0.012 + r() * 0.02, ph = r() * 50;
-        const x = fract(u + (still ? 0 : t) * sp) * w, y = fract(v + (still ? 0 : t) * sp * 0.4 + Math.sin((still ? 0 : t) * 0.6 + ph) * 0.01) * h;
+        const x = fract(u + (still ? 0 : t - 6.4) * sp) * w, y = fract(v + (still ? 0 : t - 6.4) * sp * 0.4 + Math.sin((still ? 0 : t - 6.4) * 0.6 + ph) * 0.01) * h;
         const along = (x / w) * 0.7 - (y / h) * 0.55 + 0.1, inBeam = Math.max(0, 1 - Math.abs(along - 0.2) * 3.2);
         if (inBeam < 0.05) continue;
-        stamp(c, spr, x, y, (full ? 2.6 : 1.8) * (0.6 + r()), 0.55 * inBeam * (0.5 + 0.5 * Math.sin((still ? 0 : t) * 2 + ph)));
+        stamp(c, spr, x, y, (full ? 2.6 : 1.8) * (0.6 + r()), 0.55 * inBeam * (0.5 + 0.5 * Math.sin((still ? 0 : t - 6.4) * 2 + ph)));
       } }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     // THE PANEL (baked)
@@ -175,7 +175,7 @@ export default {
     for (const C of cables) { const p = still ? 1 : reach(C, tt); if (p >= 0.999) { lampOf.set(C.to, C.col); if (C.from >= 0) lampOf.set(C.from, C.col); } }
     L.jacks.forEach(([x, y], i) => {
       const r = L.r, col = lampOf.get(i);
-      const idle = !col && (i * 7) % 5 === 1 ? 0.25 + 0.25 * Math.sin((still ? 0 : t) * 1.3 + i) : 0;
+      const idle = !col && (i * 7) % 5 === 1 ? 0.25 + 0.25 * Math.sin((still ? 0 : t - 6.4) * 1.3 + i) : 0;
       if (col || idle > 0.05) { stamp(c, glow(col || '255,190,110', 0.3, 32), x, y - r * 1.75, r * (col ? 3.4 : 2), col ? 0.95 : idle); stamp(c, glow('255,255,255', 0.5, 16), x, y - r * 1.75, r * 0.7, col ? 0.9 : idle * 0.6); }
     });
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
@@ -195,7 +195,7 @@ export default {
       }
       // the pulse: a bead of light running down the plugged cable, once a beat
       if (p >= 0.999) {
-        const u = still ? 0.5 : bp, idx = u * (C.pts.length - 1), i0 = Math.floor(idx), f = idx - i0, a = C.pts[i0], b = C.pts[Math.min(C.pts.length - 1, i0 + 1)];
+        const u = hand(Q, 0.5, bp), idx = u * (C.pts.length - 1), i0 = Math.floor(idx), f = idx - i0, a = C.pts[i0], b = C.pts[Math.min(C.pts.length - 1, i0 + 1)];
         const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
         stamp(c, glow(C.col, 0.25, 32), x, y, w0 * 7, 0.8); stamp(c, glow('255,255,255', 0.5, 16), x, y, w0 * 2.2, 0.9);
       }
@@ -203,11 +203,11 @@ export default {
     }
     // ON AIR — buzzing on with a stutter, humming; a buzz-flicker now + then
     { const [x, y, bw, bh] = L.air, on = still ? 1 : ignite(tt, 0.25, 1) * (1 - smooth(9.7, 9.95, tt));
-      const buzz = still ? 1 : (fract(t * 0.23) < 0.02 ? 0.45 : 1) * hum(t, 3), a = on * buzz;
+      const buzz = hand(Q, 1, (fract(t * 0.23) < 0.02 ? 0.45 : 1) * hum(t, 3)), a = on * buzz;
       c.globalCompositeOperation = 'lighter'; stamp(c, glow('255,40,30', 0.12, 64), x + bw / 2, y + bh / 2, bw * 1.5, 0.45 * a, bh * 2.4); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-      airSign(bw, bh).forEach((T, i) => drawTube(c, T, 1, dpr, x, y, a * (still ? 1 : hum(t, i + 7)))); }
+      airSign(bw, bh).forEach((T, i) => drawTube(c, T, 1, dpr, x, y, a * hand(Q, 1, hum(t, i + 7)))); }
     // THE METER (full): the needle to the level; the level lamps dancing (green → amber → red)
-    const lvl = still ? 0.62 : Math.min(1, 0.3 + 0.55 * beatK + 0.12 * Math.sin(t * 7.1) * Math.sin(t * 3.3));
+    const lvl = hand(Q, 0.62, Math.min(1, 0.3 + 0.55 * beatK + 0.12 * Math.sin(t * 7.1) * Math.sin(t * 3.3)));
     if (L.vu) {
       const [x, y, bw, bh] = L.vu, cx = x + bw / 2, cy = y + bh * 0.92, R = bh * 0.8, a = -Math.PI / 2 - 0.9 + lvl * 1.8;
       c.strokeStyle = '#1a1008'; c.lineWidth = 1.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); c.stroke();

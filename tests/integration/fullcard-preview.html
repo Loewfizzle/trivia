@@ -48,14 +48,16 @@ for (const id of cards) {
 //  tests/integration/strip-match.mjs compares the two)
 if (q.get('strips')) {
   const ids = q.get('strips') === 'all' ? Object.keys(LOOKS).filter(id => LOOKS[id].fx && FX[LOOKS[id].fx]) : q.get('strips').split(',');
-  const surf2 = createSurface(app, { label: 'strips' });
+  // (THE OLD REDS, Nov 29: each live strip starts AS A LIST STARTS IT — ui/live-lane.js#start: its OWN 2D canvas at the phone's pixels, the moment it is
+  //  on screen. One surface over all 78 had a 2.6 MP budget — every live strip at 1× beside a 2× material — and ran each effect from the page's load.)
+  const starts = {};
   for (const id of ids) {
     const m = stripEl({ card: id, name: 'AMBER', lv: 12 }); m.id = `m-${id}`;
     const l = stripEl({ card: id, name: 'AMBER', lv: 12 }); l.id = `l-${id}`;
     app.append(h('div.lbl', id), m, l);
-    if (LOOKS[id] && LOOKS[id].fx && FX[LOOKS[id].fx]) surf2.add(l, FX[LOOKS[id].fx], fxOpts(id, { seed: 1, calm: 1, radius: 12 }));
+    if (LOOKS[id] && LOOKS[id].fx && FX[LOOKS[id].fx]) starts[id] = () => createSurface(l, { label: 'strip', gpu: false }).add(l, FX[LOOKS[id].fx], fxOpts(id, { seed: 1, calm: 1, radius: 12 }));
   }
-  window.__stripIds = ids;
+  window.__stripIds = ids; window.__live = id => { if (starts[id]) starts[id](); delete starts[id]; };
 }
 // (THE GARDEN PARTY PASS — CUSTOMIZE: ?dress=<card id> opens the REAL dress screen (js/vault/dress.js#openDress) wearing it, a few cards owned beside it)
 if (q.get('dress')) {

@@ -5,12 +5,12 @@
 // to the quay — three nested cones (a soft edge, no blur), pulsing, motes rising in it, a pool of light on the skyline; the night sky +
 // the harbor skyline (its lit windows) baked once per size. Until the sprite is in, the beam + the sky stand alone (never a blank strip).
 import { loadUfoModel, drawBody, drawLights, frameAt, portsAt } from '../screens/harbor/ufo-model.js';
-import { sprite, glow, stamp, rng, wob, clamp01 } from './kit.js';
+import { hand, sprite, glow, stamp, rng, wob, clamp01 } from './kit.js';
 import { drawLaser } from './laser.js';
-import { rrect, fxDiag } from './renderer.js';
+import { rrect, fxDiag, fxAssetIn } from './renderer.js';
 
 let model = null, asking = false;
-function want() { if (model || asking) return; asking = true; loadUfoModel().then(m => { model = m; }).catch(() => { asking = false; }); }
+function want() { if (model || asking) return; asking = true; loadUfoModel().then(m => { model = m; fxAssetIn(); }).catch(() => { asking = false; }); }
 
 /** the night: a deep green-teal sky (the beam's colour in the air), stars, the harbor skyline with lit windows — once per size */
 function sky(w, h, dpr, full = false) {
@@ -57,18 +57,18 @@ function beam(c, x, y0, w0, w1, h, k) {
 export default {
   id: 'ufo', tier: 'legendary', bleed: 10, stillT: 4.2,
   draw(c, s, t, Q) {
-    want();
+    want(); if (!model && fxDiag.sprites) return false;   // (the craft on its way: the strip keeps its still)
     const { w, h } = s, dpr = Math.min(3, Math.round(Q.dpr * 4) / 4), still = Q.still, full = !!s.opts.full;
     const rad = s.opts.radius || 12;
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();
     c.drawImage(sky(w, h, dpr, full), 0, 0, w, h);
     // twinkling stars (a few, over the baked ones)
     const r = rng(77);
-    for (let i = 0; i < (full ? 18 : 7); i++) { const x = r() * w, y = r() * h * 0.5, p = r() * 6; stamp(c, glow('220,255,235', 0.3, 16), x, y, 5, still ? 0.5 : 0.25 + 0.6 * Math.max(0, Math.sin(t * 1.3 + p))); }
+    for (let i = 0; i < (full ? 18 : 7); i++) { const x = r() * w, y = r() * h * 0.5, p = r() * 6; stamp(c, glow('220,255,235', 0.3, 16), x, y, 5, hand(Q, 0.5, 0.25 + 0.6 * Math.max(0, Math.sin(t * 1.3 + p)))); }
     // the craft: right of the name plate, high in the strip; a slow bob + a slow turn
     // (a FULL CARD — the reference card-i-want-to-believe.png: the craft centred high, ~55 % of the card wide, its beam down to the quay)
-    const R = full ? w * 0.19 : h * 0.84, cx = full ? w * 0.72 : w * 0.66   /* (CITY C — the standard layout: the hero right of the plate) */ /* (B2 — THE HERO-SPOT RULE) */, cy = (full ? h * 0.3 : h * 0.24) + (still ? 0 : wob(t * 0.45, 2) * (full ? h * 0.018 : h * 0.035));
-    const pulse = still ? 0.9 : 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.2)) + 0.05 * wob(t * 3, 5);
+    const R = full ? w * 0.19 : h * 0.84, cx = full ? w * 0.72 : w * 0.66   /* (CITY C — the standard layout: the hero right of the plate) */ /* (B2 — THE HERO-SPOT RULE) */, cy = (full ? h * 0.3 : h * 0.24) + hand(Q, 0, wob(t * 0.45, 2) * (full ? h * 0.018 : h * 0.035));
+    const pulse = hand(Q, 0.9, 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.2)) + 0.05 * wob(t * 3, 5));
     const belly = cy + R * 0.27;
     beam(c, cx, belly, R * 0.5, R * 1.7, h + 2, pulse * (s.opts.calm ? 0.85 : 1));
     // the pool on the skyline
@@ -77,14 +77,14 @@ export default {
     // motes rising in the beam
     const nm = Math.round(26 * (full ? 2.2 : 1) * Q.q * (s.opts.calm ? 0.7 : 1)), mr = rng(5);
     for (let i = 0; i < nm; i++) {
-      const sp = 0.18 + mr() * 0.22, ph = mr(), u = still ? (ph * 0.9 + 0.05) : ((t * sp + ph) % 1);
+      const sp = 0.18 + mr() * 0.22, ph = mr(), u = still ? (ph * 0.9 + 0.05) : (((t - 4.2) * sp + ph) % 1);
       const y = h - u * (h - belly - 2), wy = R * 0.5 + (R * 1.7 - R * 0.5) * ((y - belly) / (h - belly));
       const x = cx + (mr() - 0.5) * wy * 0.7 + Math.sin(t * 1.4 + i) * 1.2;
       stamp(c, glow('200,255,220', 0.35, 16), x, y, (2.4 + mr() * 1.6) * (full ? 1.3 : 1), 0.85 * Math.sin(u * Math.PI));
     }
     c.globalCompositeOperation = 'source-over';
     if (model && model.rows && model.rows.hi && fxDiag.sprites) {
-      const row = model.rows.hi, i = frameAt(row, still ? 4 : t * 7);
+      const row = model.rows.hi, i = frameAt(row, 4 + (still ? 0 : (t - 4.2) * 7));
       c.save(); c.translate(cx, cy);
       // (its shadow side lit from below by its own beam: a faint green under-glow first)
       c.globalCompositeOperation = 'lighter'; stamp(c, glow('90,255,160', 0.1, 64), 0, R * 0.2, R * 2.2, 0.28 * pulse, R * 0.7);
@@ -94,7 +94,7 @@ export default {
       drawLights(c, row, i, R, 0.55 + 0.25 * pulse, 1);
       // THE PORTS CHASE: each port brightened as a wave runs round the rim (by its world angle)
       for (const p of portsAt(row, i)) {
-        const b = still ? 0.7 : 0.25 + 0.75 * Math.pow(Math.max(0, Math.cos(p.az - t * 3.1)), 3);
+        const b = hand(Q, 0.7, 0.25 + 0.75 * Math.pow(Math.max(0, Math.cos(p.az - t * 3.1)), 3));
         stamp(c, glow('120,255,170', 0.25, 32), p.x * R, p.y * R, R * (0.2 + p.size * 2.2), b * 0.9);
       }
       c.restore();

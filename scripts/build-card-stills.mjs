@@ -22,17 +22,19 @@ export function stillsBlock(rows) {
   // (CITY C — THE STRIP MATCH: a strip's still sits at its HERO's centre across (vault/hero.js — 66 % when none): a list row narrower than the
   //  360-pt bake keeps the hero where the effect draws it (x proportional, size by height) — no swap when the live frame fades in)
   const line = (sel, file, px = 50) => `${sel}:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/${file}') ${px}% 50% / cover no-repeat; }`;
-  const s = rows.filter(r => r.kinds.includes('s')).map(r => line(`.vl-s-${r.mat}`, `${r.card}-s.webp`, r.hx != null ? r.hx : 66));
+  const s = rows.filter(r => r.kinds.includes('s')).map(r => line(`.vl-s-${r.mat}${/[lw]/.test(r.kinds) ? ':not(.vl-strip)' : ''}`, `${r.card}-s.webp`, r.hx != null ? r.hx : 66));
   const f = rows.filter(r => r.kinds.includes('f')).map(r => line(`.vl-fcm-${r.mat}`, `${r.card}-f.webp`));
   // (CITY PART 2 — THE SLIM-CARD LAYER: the effect's layer, baked transparent at the strip's 360 × 64, stretched to the strip's box over the card's
   //  OWN CSS picture until the effect paints — .vl-mat::before is free on every material)
   // (THE GARDEN PARTY PASS — THE REVIEW: the layers are the SLIM strip's — scoped to .vl-strip: a full card / the level-up swatch carry vl-s-<mat> too)
-  const l = rows.filter(r => r.kinds.includes('l')).map(r => `.vl-strip.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/${r.card}-l.webp') 0 0 / 100% 100% no-repeat; }`);
+  const l = rows.filter(r => r.kinds.includes('l')).flatMap(r => [`.vl-strip.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/${r.card}-l.webp') 0 0 / 100% 100% no-repeat; }`,
+    // (CUSTOMIZE's mini tile — far under 360 pt: the layer cover-cropped at the hero, never squeezed)
+    `.vl-strip.vl-dt-mini.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/${r.card}-l.webp') ${r.hx != null ? r.hx : 66}% 50% / cover no-repeat; }`]);
   // (THE GARDEN PARTY PASS — kind w: the material a container; its ::before = the transparent still of the nearest width, stretched)
   const w = rows.filter(r => r.kinds.includes('w')).flatMap(r => {
     const sel = `.vl-strip.vl-s-${r.mat}:not(.fx-on) > .vl-mat`, ws = r.widths, url = W => `url('../assets/vault/still/${r.card}-w${W}.webp')`;
     const mid = ws.reduce((a, W) => (Math.abs(W - 380) < Math.abs(a - 380) ? W : a), ws[0]);
-    const lines = [`${sel} { container-type: inline-size; }`, `${sel}::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: ${url(mid)} 0 0 / 100% 100% no-repeat; }`];
+    const lines = [`${sel} { container-type: inline-size; }`, `${sel}::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: ${url(mid)} 0 0 / 100% 100% no-repeat; }`];
     ws.forEach((W, i) => {
       const lo = i ? (ws[i - 1] + W) / 2 : null, hi = i < ws.length - 1 ? (W + ws[i + 1]) / 2 : null;
       const q = [lo != null ? `(min-width: ${lo}px)` : '', hi != null ? `(max-width: ${hi - 0.02}px)` : ''].filter(Boolean).join(' and ');
@@ -72,8 +74,14 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('scripts/bui
   mkdirSync(OUT, { recursive: true });
   const b = await puppeteer.launch({ executablePath: BROWSER, headless: 'new' });
   const p = await b.newPage();
+  // THE SOURCE's code (js/fx/dev-source.js#CODE_URL): a snapshot of the city's own code, written with the stills that show it (--code = a fresh one)
+  const SRC = ['js/core/harbor-schedule.js', 'js/fx/renderer.js', 'js/core/progress.js', 'js/core/harbor-beat.js'], CODE = new URL('assets/vault/dev-code.txt', ROOT);
+  if (!existsSync(CODE) || process.argv.includes('--code')) {
+    const all = SRC.flatMap(f => readFileSync(new URL(f, ROOT), 'utf8').split('\n')).map(x => x.trim()).filter(x => x.length > 5 && !/^(\/\/|\*|\/\*)/.test(x)).map(x => x.slice(0, 34).trim());
+    writeFileSync(CODE, all.filter((x, i) => i % Math.max(1, Math.floor(all.length / 480)) === 0).join('\n') + '\n');
+  }
   await p.goto(`${BASE}/404.html`);
-  const files = await p.evaluate(async (rows, SIZES) => {
+  const files = await p.evaluate(async (rows, SIZES, OPTS) => {
     const link = document.createElement('link'); link.rel = 'stylesheet';
     link.href = 'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap';
     document.head.append(link);
@@ -82,16 +90,18 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('scripts/bui
     const { LOOKS, fxOpts } = await import('/js/vault/strip.js');
     const { FX } = await import('/js/fx/index.js');
     const draw = (fx, card, W, H, full, clear = false, o = null) => {
-      const k = o ? 1.5 : 2;   // (kind w: 1.5× — a lossless alpha at 2× was ~35 KB a width; the still only stands until the effect paints)
+      const k = o && card !== 'card-dev-source' ? 1.5 : 2;   // (THE SOURCE: its 4-pt code goes soft at 1.5×)   // (kind w: 1.5× — a lossless alpha at 2× was ~35 KB a width; the still only stands until the effect paints)
       const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
       const x = c.getContext('2d'); x.scale(k, k);
       if (!clear) { x.fillStyle = '#05060a'; x.fillRect(0, 0, W, H); }
-      fx.draw(x, { w: W, h: H, x: 0, y: 0, opts: fxOpts(card, o || { radius: 0, full, seed: 3 }) }, fx.stillT != null ? fx.stillT : 3, { still: true, dpr: 2, q: 1 });
+      fx.draw(x, { w: W, h: H, x: 0, y: 0, opts: fxOpts(card, o || (full ? { radius: 0, full, seed: 3 } : OPTS)) }, fx.stillT != null ? fx.stillT : 3, { still: true, dpr: 2, q: 1 });
       return c;
     };
     // (a first pass starts every effect's own loads — sprites, plates, fonts — then the real one)
-    for (const r of rows) { const fx = FX[LOOKS[r.card].fx]; for (const k of r.kinds) try { if (k === 'w') { for (const W of r.widths) draw(fx, r.card, W, 64, false, true, r.wopts); } else draw(fx, r.card, ...SIZES[k], k === 'f', k === 'o' || k === 'l'); } catch { /* the next pass */ } }
-    await new Promise(r => setTimeout(r, 3500));
+    const pass = () => { for (const r of rows) { const fx = FX[LOOKS[r.card].fx]; for (const k of r.kinds) try { if (k === 'w') { for (const W of r.widths) draw(fx, r.card, W, 64, false, true, r.wopts); } else draw(fx, r.card, ...SIZES[k], k === 'f', k === 'o' || k === 'l'); } catch { /* the next pass */ } } };
+    pass();
+    // (THE OLD REDS: until nothing new arrives — an effect may ask for its next plates only once its first are in)
+    for (let seen = -1, n = performance.getEntriesByType('resource').length; seen !== n || performance.now() < 4500; seen = n, n = performance.getEntriesByType('resource').length) { await new Promise(r => setTimeout(r, 1500)); pass(); }
     const out = {};
     for (const r of rows) {
       const fx = FX[LOOKS[r.card].fx];
@@ -104,7 +114,7 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('scripts/bui
       }
     }
     return out;
-  }, rows, SIZES);
+  }, rows, SIZES, STILL_OPTS);
   for (const [n, o] of Object.entries(files)) {
     const buf = Buffer.from(o.url.split(',')[1], 'base64');
     writeFileSync(new URL(`${n}.webp`, OUT), buf);

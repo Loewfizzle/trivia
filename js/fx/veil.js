@@ -2,7 +2,7 @@
 // looks, the sighting card's own bake — js/fx/sg-aurora.js shares it) filling the card as a slow curtain, rippling, the two looks
 // crossfading; no skyline (the card is the glass case, not the harbor — the sighting card has the harbor). Lazy: the strands come with
 // the city's aurora module; until then a soft green band stands in.
-import { glow, stamp, sprite } from './kit.js';
+import { sprite } from './kit.js';
 import { rrect } from './renderer.js';
 import { city } from './sg-kit.js';
 import { lazyImport } from '../ui/lazy-import.js';
@@ -26,9 +26,9 @@ export default {
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, full = !!s.opts.full, tt = Q.still ? 4 : t;
     const A = city('aurora', () => lazyImport(import('../screens/harbor/aurora.js'), '../screens/harbor/aurora.js'));
+    if (!A) return false;   // (the strands on their way: the card's own picture stays)
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();
     c.globalCompositeOperation = 'lighter';
-    if (!A) { stamp(c, glow('80,255,170', 0.1, 64), w * 0.6, h * 0.6, w, 0.25, h * 0.5); c.restore(); c.globalCompositeOperation = 'source-over'; return; }
     const BB = strands(A), n = Math.round((full ? 40 : 30) * (0.6 + 0.4 * Q.q)), calm = s.opts.calm ? 0.8 : 1;
     // the curtain slanting across (low at the left, high at the right), two layers
     for (const [base, amp, ph, sp, a] of [[0.95, 0.07, 0, 0.1, 0.55], [0.75, 0.06, 2.4, 0.07, 0.38]]) {

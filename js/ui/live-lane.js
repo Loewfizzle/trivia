@@ -38,11 +38,14 @@ function stop(r) {
   r.S = null; r.slot = null;
   laneStats.live--; laneStats.freed++;
 }
+/** (THE OLD REDS — THE STRIP MATCH: every row's still is the one bake, seed 1 (vault/stills.js#STILL_OPTS) — so every live strip is that picture too;
+ *  the row's own seed only varies its pace, renderer.js#slotTime) */
+export const laneOpts = o => ({ ...o, seed: 1, pace: o && o.seed });
 function start(r) {
   if (r.on || !r.el.isConnected || !r.vis || !wants(r)) return;
   r.on = true;
   if (champ(r)) r.el.classList.add('ch-live');   // (THE CHAMPION LOOK: its CSS motion runs only in a live slot — css/vault.css .ch-live)
-  if (r.fx) { const S = createSurface(r.el, { label: `lane:${r.lane.label}`, gpu: false }); r.S = S; r.slot = S.add(r.el, r.fx, r.opts); }
+  if (r.fx) { const S = createSurface(r.el, { label: `lane:${r.lane.label}`, gpu: false }); r.S = S; r.slot = S.add(r.el, r.fx, laneOpts(r.opts)); }
   laneStats.live++; laneStats.made++;
 }
 function pump() {
@@ -87,7 +90,7 @@ export function liveList(host, o = {}) {
       const ob = observer(); if (ob) ob.observe(el); else { r.vis = true; schedule(); }
       if (!sweepT) sweepT = setTimeout(sweep, 1500);
       // (the slot the caller may tune later — the guest list's entrance: { ...opts, calm: 1, prio: 0 } after ~3 s)
-      return { get opts() { return r.opts; }, set opts(v) { r.opts = v; if (r.slot) r.slot.opts = v; schedule(); }, el };
+      return { get opts() { return r.opts; }, set opts(v) { r.opts = v; if (r.slot) r.slot.opts = laneOpts(v); schedule(); }, el };
     },
     remove(el) { const r = recs.get(el); if (r && r.lane === lane) { stop(r); forget(r); schedule(); } },
     redraw() { for (const el of lane.els) { const r = recs.get(el); if (r && r.S) r.S.redraw(); } },

@@ -7,7 +7,7 @@ export default {
   id: 'twinkle', tier: 'uncommon', bleed: 0, stillT: 1.3,
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, U = unit(s), full = !!s.opts.full, rgb = s.opts.tint || '255,240,200', r = rng(41 + (s.opts.seed || 0));
-    const n = Math.round((s.opts.n || 1) * (full ? 30 : 12) * (0.5 + 0.5 * Q.q)), tt = Q.still ? 1.3 : t;
+    const n = Math.round((s.opts.n || 1) * (full ? 30 : 12) * (0.5 + 0.5 * Q.q)), tt = t;
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();
     c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < n; i++) {

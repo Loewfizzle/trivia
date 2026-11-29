@@ -2,7 +2,7 @@
 // round the frame (every third bulb, a soft hand-off between neighbours, now and then the whole ring flashes at once) — and A NEON TUBE
 // that FLICKERS ON (the ignition stutter, then lit with the tube's hum; off again for a beat each cycle — the city's own tube look: a
 // wide soft glow, the coloured tube, a white-hot core). Reduced motion: every bulb lit, the tube on.
-import { glow, stamp, fract, smooth, sprite } from './kit.js';
+import { hand, glow, stamp, fract, smooth, sprite } from './kit.js';
 
 /** a brass SOCKET (the dark cup, its brass rim, the bulb's base) — baked ONCE at the device's ratio and stamped per bulb (THE VAULT 1B:
  *  three paths × 52 bulbs × 8 strips a frame were THE MARQUEE's whole cost on the GPU path's CPU side) */
@@ -49,7 +49,7 @@ export default {
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, B = bulbs(w, h), N = B.length;
     // THE TUBE (under the bulbs): the unlit glass always faintly there; lit, its glow + colour + core
-    const p = Q.still ? 1 : power(t);
+    const p = hand(Q, 1, power(t));
     c.lineCap = 'round'; c.lineJoin = 'round';
     const full = !!s.opts.full, k = full ? 1.3 : 1;
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.5; c.strokeStyle = 'rgba(120,40,70,0.9)'; c.lineWidth = 2.4 * k; tubePath(c, w, h, full); c.stroke();
@@ -66,7 +66,7 @@ export default {
       c.drawImage(socket(Math.min(3, Math.round(Q.dpr * 4) / 4)), x - 4, y - 4, 8, 8);
       // the chase: every third bulb, a soft hand-off (cos^4 of the phase)
       const ph = (i - head) / 3, chase = Math.pow(Math.max(0, Math.cos(ph * Math.PI * 2)), 4);
-      const b = Q.still ? 1 : Math.max(0.08, Math.min(1, 0.08 + chase * 0.92 + flash));
+      const b = hand(Q, 1, Math.max(0.08, Math.min(1, 0.08 + chase * 0.92 + flash)));
       c.globalCompositeOperation = 'lighter';
       stamp(c, glow('255,186,90', 0.12, 32), x, y, 24, b * 0.75);
       stamp(c, glow('255,236,190', 0.3, 32), x, y, 9, b);

@@ -57,6 +57,9 @@ export const sparkle = (rgb = '255,255,255', n = 64) => sprite(`spk:${rgb}:${n}`
     if (dx) c.fillRect(0, m - w * 0.035, w, w * 0.07); else c.fillRect(m - w * 0.035, 0, w * 0.07, w);
   }
 });
+/** THE FIRST FRAME (renderer.js): a value that stands still in the still frame and moves live — the still's own value at a slot's first frame, eased
+ *  into the live one as the motion starts (Q.go 0 → 1; no Q.go = a caller outside a surface: live) */
+export const hand = (Q, still, live) => (Q.still ? still : Q.go == null || Q.go >= 1 ? live : still + (live - still) * Q.go);
 /** a heart (filled, a soft highlight, its own glow) */
 export const heart = (fill = '#ff4fb8', hi = '#ffd6ee', n = 64) => sprite(`heart:${fill}:${hi}:${n}`, n, n, (c, w) => {
   const s = w / 64;

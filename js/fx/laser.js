@@ -2,7 +2,7 @@
 // white-hot head with a coloured tail tracing the slot's rounded edge, one lap every ~3.4 s, plus the edge's own faint neon. Drawn
 // 'lighter' just inside + over the edge (its glow bleeds a few px past it). Reduced motion: the edge lit, the comet parked top-right.
 import { glow, stamp } from './kit.js';
-import { fxDiag, fxTier } from './renderer.js';
+import { fxDiag, fxTier, slotStill } from './renderer.js';
 
 /** a point on a rounded rect's perimeter at distance s (clockwise from the top-left corner's end) */
 export function along(w, h, r, s) {
@@ -44,7 +44,7 @@ export function drawLaser(c, w, h, t, o = {}) {
   if (!fxDiag.laser) return;
   const i = o.inset != null ? o.inset : 1.2, r = (o.radius || 12) - i * 0.5, W = w - 2 * i, H = h - 2 * i, rgb = o.rgb || '120,255,190';
   const P = perimeter(W, H, r), lap = o.lap || 3.4, still = !!o.still;
-  const head = still ? (W - r) : (t / lap) * P;
+  const head = W - r + (still ? 0 : ((t - slotStill) / lap) * P);
   c.save(); c.translate(i, i); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
   // the tail: segments fading back along the edge (wide glow pass, then the bright core)
   const N = fxTier() <= 1 ? 18 : 30, len = P * (o.tail || 0.32), ds = len / N, ST = tailStyles(rgb, o.rgb2, N);

@@ -2,7 +2,7 @@
 // the name plate), strikes a glass prism and leaves it SPLIT into a rainbow that fans out to the right edge and SWEEPS (its angle + its
 // spread breathing); a faint dispersion inside the glass, a glint running the prism's edges, and every few seconds A HOLOGRAPHIC SHEEN
 // slides across the whole strip. All 'lighter' over black glass: the colour is light, not paint.
-import { glow, sparkle, stamp, smooth, fract } from './kit.js';
+import { hand, glow, sparkle, stamp, smooth, fract } from './kit.js';
 import { rrect } from './renderer.js';
 
 const BANDS = ['255,60,90', '255,150,40', '255,235,80', '80,255,140', '60,200,255', '110,110,255', '200,90,255'];
@@ -21,8 +21,8 @@ export default {
     // THE BEAM: from the left edge to the prism's face (a soft halo, then the white core)
     for (const [lw, a] of [[7, 0.08], [3.2, 0.22], [1.3, 0.95]]) { c.globalAlpha = a; c.strokeStyle = '#fff'; c.lineWidth = lw; c.beginPath(); c.moveTo(-4, h * (full ? 0.69 : 0.74)); c.lineTo(hit[0], hit[1]); c.stroke(); }
     // THE RAINBOW: a fan from the exit, sweeping
-    const base = Q.still ? -0.12 : -0.14 + 0.13 * Math.sin(t * 0.55) + 0.03 * Math.sin(t * 1.7);
-    const spread = (Q.still ? 0.3 : 0.26 + 0.08 * Math.sin(t * 0.37 + 1)) * (full ? 2.1 : 1);   // (a full card: the fan opens wide across the right of the card)
+    const base = hand(Q, -0.12, -0.14 + 0.13 * Math.sin(t * 0.55) + 0.03 * Math.sin(t * 1.7));
+    const spread = hand(Q, 0.3, 0.26 + 0.08 * Math.sin(t * 0.37 + 1)) * (full ? 2.1 : 1);   // (a full card: the fan opens wide across the right of the card)
     const R = w;                                                  // (long enough to leave the strip)
     for (const [k, alpha] of [[1.25, 0.12], [1, 0.42]]) {
       for (let i = 0; i < BANDS.length; i++) {
@@ -46,7 +46,7 @@ export default {
     if (!Q.still) {
       const e = fract(t / 2.6), pts = [top, br, bl, top], seg = Math.min(2, Math.floor(e * 3)), f = e * 3 - seg;
       const gx = pts[seg][0] + (pts[seg + 1][0] - pts[seg][0]) * f, gy = pts[seg][1] + (pts[seg + 1][1] - pts[seg][1]) * f;
-      stamp(c, sparkle(), gx, gy, 12, 0.9); stamp(c, glow('255,255,255', 0.2, 32), gx, gy, 16, 0.35);
+      stamp(c, sparkle(), gx, gy, 12, hand(Q, 0, 0.9)); stamp(c, glow('255,255,255', 0.2, 32), gx, gy, 16, hand(Q, 0, 0.35));
     }
     stamp(c, glow('255,255,255', 0.15, 32), out[0], out[1], 18, 0.55);
     // THE HOLO SHEEN: every ~5 s a pastel band slides across the whole strip
@@ -54,7 +54,7 @@ export default {
     if (!Q.still && sh < 0.6) {
       const g = c.createLinearGradient(sx - h, 0, sx + h, h);
       [['255,120,200', 0], ['255,120,200', 0.12], ['120,220,255', 0.16], ['180,255,170', 0.12], ['255,240,140', 0.08], ['255,240,140', 0]].forEach(([col, a], i, A) => g.addColorStop(i / (A.length - 1), `rgba(${col},${a})`));
-      c.globalAlpha = smooth(0, 0.1, sh) * (1 - smooth(0.45, 0.6, sh)); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      c.globalAlpha = hand(Q, 0, smooth(0, 0.1, sh) * (1 - smooth(0.45, 0.6, sh))); c.fillStyle = g; c.fillRect(0, 0, w, h);
     }
     c.restore();
     // the glowing edge (a rare's mark): a cool white rim, faintly iridescent

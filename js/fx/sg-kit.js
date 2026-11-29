@@ -10,7 +10,7 @@ import { fxAssetIn } from './renderer.js';
 const mods = new Map();
 export function city(name, load) {
   let m = mods.get(name);
-  if (!m) { m = { v: null }; mods.set(name, m); load().then(v => { m.v = v; }).catch(() => { /* the backdrop stands alone */ }); }
+  if (!m) { m = { v: null }; mods.set(name, m); load().then(v => { m.v = v; fxAssetIn(); }).catch(() => { /* the backdrop stands alone */ }); }
   return m.v;
 }
 /** an image (decoded) by URL, or null until it's in */
@@ -29,7 +29,7 @@ export function image(url) {
 const jsons = new Map();
 export function json(url) {
   let m = jsons.get(url);
-  if (!m) { m = { v: null }; jsons.set(url, m); fetch(url).then(r => (r.ok ? r.json() : null)).then(v => { m.v = v; }).catch(() => {}); }
+  if (!m) { m = { v: null }; jsons.set(url, m); fetch(url).then(r => (r.ok ? r.json() : null)).then(v => { m.v = v; fxAssetIn(); }).catch(() => {}); }
   return m.v;
 }
 export const SG_ASSETS = new URL('../../assets/vault/sg/', import.meta.url).href;

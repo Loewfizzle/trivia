@@ -15,7 +15,7 @@
 //   THE REVEAL   a full card (the podium's / the sighting's / the profile's): the balloon RISES into frame, then a BIG first burn lights the card
 // LEGENDARY: THE BORDER LASER in gold. THE PROMINENCE RULE: the card leads (the strip + the full card keep the emblem + name glow still).
 // Reduced motion = the LIT frame (the mock's right: mid-burn, the ring round the envelope).
-import { stamp, glow, sparkle, fract, smooth, sprite } from './kit.js';
+import { hand, stamp, glow, sparkle, fract, smooth, sprite } from './kit.js';
 import { image } from './sg-kit.js';
 import { rrect } from './renderer.js';
 import { drawLaser } from './laser.js';
@@ -29,8 +29,9 @@ const ring = () => sprite('btc-ring2', 256, 256, (c, W) => {
   g.addColorStop(0, 'rgba(255,190,70,0)'); g.addColorStop(0.62, 'rgba(255,206,110,0.35)'); g.addColorStop(0.84, 'rgba(255,236,170,1)'); g.addColorStop(0.9, 'rgba(255,214,120,0.6)'); g.addColorStop(1, 'rgba(255,180,60,0)');
   c.fillStyle = g; c.fillRect(0, 0, W, W);
 });
+const STRIP_ART = ['btc-clean', 'btc-balloon', 'btc-glints', 'btc-coins', 'btc-bloom', 'btc-lit', 'btc-mark', 'btc-sheen'], FULL_ART = [...STRIP_ART, 'btc-water', 'btc-flame'];
 const easeOut = u => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
-const REVEAL = 3.3;            // (s: the rise 0 → 1.9, the big burn 1.7 → 3.2)
+const STILL_T = 2, REVEAL = 3.3;            // (s: the rise 0 → 1.9, the big burn 1.7 → 3.2)
 
 /** the scene's state at slot time t (pure enough to test): the burn, the sway, the reveal */
 export function btcState(s, t, still) {
@@ -44,9 +45,10 @@ export function btcState(s, t, still) {
     const e = T - 1.7; big = e < 0 ? 0 : Math.min(1, e / 0.08) * (e < 1.0 ? 1 : 1 - smooth(1.0, 1.5, e)) * (0.9 + 0.1 * Math.sin(T * 41));
     b = big; blockAge = e < 0 ? 99 : e;
   } else {
-    // (the schedule's clock: a full card picks up after its reveal in a quiet stretch; strips start apart by their seed — a lobby of 8 never
-    //  burns in unison)
-    const u = full ? T - REVEAL + 4.2 : t + seed * 7.3;
+    // (the schedule's clock: a full card picks up after its reveal in a quiet stretch; a strip starts in the block burn its still shows — THE OLD REDS —
+    //  and its row's pace slides it apart over the first half minute: a lobby never goes on burning in unison)
+    const pace = s.opts && s.opts.pace != null ? s.opts.pace : seed;
+    const u = full ? T - REVEAL + 4.2 : 10.45 + (t - STILL_T) + ((pace * 2.1) % 9) * smooth(6, 26, t - STILL_T);
     ({ b, blockAge } = burnAt(u));
   }
   const ts = t + seed * 3.1;
@@ -56,15 +58,23 @@ export function btcState(s, t, still) {
     rot: 0.011 * Math.sin(ts * 0.42) + 0.005 * Math.sin(ts * 1.07 + 0.5) };
 }
 
+// (THE FIRST FRAME — kit.js#hand: the strip's still is a burn at its height, the ring round the envelope; the motion starts there and settles into
+//  the strip's own schedule. A full card opens with its REVEAL instead — no hand-off.)
 function draw(c, s, t, Q) {
+  if (s.opts.full) Q = { ...Q, go: 1 };
+  const t2 = t - btcCard.stillT, G = Q.still || Q.go == null ? 1 : Q.go;
   const S = BTC, full = !!s.opts.full, still = !!Q.still, rad = s.opts.radius || 12, calm = full ? 1 : 0.88;
   const M = btcMap(s.w, s.h, full ? S.full : S.strip);
-  const base = img('btc-clean'), bal = img('btc-balloon');
-  const st = btcState(s, t, still), b = st.b * calm;
+  // (THE OLD REDS: every plate asked for at once and awaited — the light + the coins used to arrive frames after the balloon, so the first frame (and the
+  //  baked still) was an unlit one)
+  const need = (full ? FULL_ART : STRIP_ART).map(img), base = need[0], bal = need[1];
+  const st = btcState(s, t, still), b = hand(Q, 0.92, st.b) * calm;
+  if (!still && G < 1) { st.dx *= G; st.dy *= G; st.rot *= G; }
   c.save(); rrect(c, 0, 0, s.w, s.h, rad); c.clip();
   c.translate(M.ox, M.oy); c.scale(M.k, M.k);   // (from here on: ART px)
   const art = 1 / M.k;                            // (one device-independent px in art px — for the thin rims)
-  if (base && bal) {
+  if (need.includes(null)) { c.restore(); return false; }   // (the art on its way: the card's own picture stays)
+  {
     // 0 · THE BASE: the CLEAN master (the balloon + the coins filled in — they move on top), opaque, exactly where the material shows the master.
     //     WHY opaque: light drawn 'lighter' on the TRANSPARENT effect canvas
     //     is composited over the page with its own alpha — it adds fully only where the canvas is opaque underneath (the patch) and a little
@@ -85,7 +95,7 @@ function draw(c, s, t, Q) {
     if (gl) {
       const [gx, gy, gw, gh] = S.glints;
       for (let j = 0; j < (full ? 2 : 1); j++) {
-        const v = still ? 0.5 : fract(t / 22 + j / 2), tw = still ? 1 : 0.75 + 0.25 * Math.sin(t * 2.3 + j * 2.1);
+        const v = still ? 0.5 : fract(t2 / 22 + 0.5 + j / 2), tw = hand(Q, 1, 0.75 + 0.25 * Math.sin(t * 2.3 + j * 2.1));
         c.globalAlpha = Math.sin(v * Math.PI) * (0.36 + 0.3 * b) * tw * st.coinIn * calm;
         c.drawImage(gl, gx + (j ? 14 : -8), gy + 40 - v * 80, gw, gh);
       }
@@ -112,16 +122,16 @@ function draw(c, s, t, Q) {
       c.globalCompositeOperation = 'source-over';
       S.coins.forEach(([cx, cy, r], i) => {
         const P = 13 + (i * 2.7) % 5, ph = (i * 0.37) % 1;
-        const u = still ? 0.5 : fract(t / P + ph), rise = (0.5 - u) * 210, x = cx + (still ? 0 : 6 * Math.sin(t * 0.4 + i * 1.7)), y = cy + rise;
+        const u = still ? 0.5 : full ? fract(t / P + ph) : fract(0.5 + t2 / P), rise = (0.5 - u) * 210, x = cx + hand(Q, 0, 6 * Math.sin(t * 0.4 + i * 1.7)), y = cy + rise;
         let a = (still ? 1 : Math.pow(Math.sin(u * Math.PI), 0.7)) * st.coinIn;
         if (!full) a *= 1 - smooth(0.82, 0.9, (M.ox + x * M.k) / s.w) * smooth(0.4, 0.55, (M.oy + y * M.k) / s.h);   // (the strip: clear of the gem's corner)
         if (a < 0.02) return;
-        const spin = still ? 0 : t * (Math.PI * 2) / (3.4 + i * 0.55) + i * 1.3, sx = Math.cos(spin), w = Math.max(0.1, Math.abs(sx));
+        const spin = still ? 0 : (full ? t : t2) * (Math.PI * 2) / (3.4 + i * 0.55) + (full ? i * 1.3 : 0), sx = Math.cos(spin), w = Math.max(0.1, Math.abs(sx));
         c.globalAlpha = a;
         c.save(); c.translate(x, y); c.scale(sx < 0 ? -w : w, 1);
         c.drawImage(cs, i * S.cell, 0, S.cell, S.cell, -S.cell / 2, -S.cell / 2, S.cell, S.cell); c.restore();
         if (w < 0.3) { c.fillStyle = 'rgb(214,150,52)'; c.globalAlpha = a * (1 - w / 0.3); c.fillRect(x - Math.max(1.2 * art, 2), y - r * 0.96, Math.max(2.4 * art, 4), r * 1.92); }
-        const face = still ? 0.6 : smooth(0.93, 1, w);
+        const face = hand(Q, 0.6, smooth(0.93, 1, w));
         if (face > 0.02) glints.push([x - r * 0.42, y - r * 0.5, r * 1.7, a * face * 0.85]);
       });
       c.globalCompositeOperation = 'lighter';
@@ -152,7 +162,7 @@ function draw(c, s, t, Q) {
       if (e < 1.1) {
         const [sx0, sy0, sw, sh] = S.sheen, n = 12, cw = shn.width / n, mid = -0.25 + (e / 1.1) * 1.5;
         for (let i = 0; i < n; i++) {
-          const f = (i + 0.5) / n, a = Math.max(0, 1 - Math.abs(f - mid) / 0.18) * 0.6 * calm * st.fade;
+          const f = (i + 0.5) / n, a = Math.max(0, 1 - Math.abs(f - mid) / 0.18) * 0.6 * calm * st.fade * G;
           if (a < 0.02) continue;
           c.globalAlpha = a; c.drawImage(shn, i * cw, 0, cw, shn.height, sx0 + (i * sw) / n, sy0, sw / n, sh);
         }
@@ -168,7 +178,7 @@ function draw(c, s, t, Q) {
     // THE BLOCK RING: a gold ring pulses out from the ₿ (with a block burn; the still frame holds it round the envelope)
     const ra = st.blockAge;
     if (ra < 2.2) {
-      const u = still ? 0.13 : ra / 2.2, rr = 60 + 470 * easeOut(u * 1.05), a = (still ? 0.75 : Math.pow(1 - u, 1.3) * smooth(0, 0.06, u)) * calm * st.fade;
+      const u = hand(Q, 0.13, ra / 2.2), rr = 60 + 470 * easeOut(u * 1.05), a = hand(Q, 0.75, Math.pow(1 - u, 1.3) * smooth(0, 0.06, u)) * calm * st.fade;
       if (a > 0.01) { const [bx, by] = S.btc, R = ring(); stamp(c, R, bx, by + 20, rr * 2, a); stamp(c, R, bx, by + 20, rr * 2.08, a * 0.4); }
     }
     c.restore();
@@ -179,4 +189,4 @@ function draw(c, s, t, Q) {
   c.save(); drawLaser(c, s.w, s.h, t, { rgb: '255,196,90', rgb2: '247,147,26', still, radius: rad }); c.restore();
 }
 
-export const btcCard = { id: 'btcCard', tier: 'legendary', bleed: 0, stillT: 2.0, draw };
+export const btcCard = { id: 'btcCard', tier: 'legendary', bleed: 0, stillT: STILL_T, draw };
