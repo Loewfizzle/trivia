@@ -181,3 +181,16 @@ test('CONNECTING… — the cartridge only, only while GO is waited for, only af
   assert.doesNotMatch(rule, /border|background|radius/, 'no pill, no plate');
   assert.ok(css.includes('.hi-stage.is-connecting .hi-start-l:not(.hi-start-conn) { display: none; }'));
 });
+
+test('THE HUD MEASURE (lab only): `?fps=2` · `&hud=0` · `&empty=1` are the test page’s alone — the cartridge + the daily never pass them; in play nothing is written; `&hud=0` hides EVERY layer but the canvas’s', () => {
+  const p = read('js/games/highrise/play.js'), s = read('js/games/highrise/stage.js'), css = read('css/highrise-play.css'), e = code('js/games/highrise/empty.js');
+  assert.ok(p.includes("fps: Q.get('fps') === '1' ? 1 : Q.get('fps') === '2' ? 2 : 0, noHud: Q.get('hud') === '0',"));
+  assert.match(p, /else if \(Q\.get\('empty'\) === '1'\) lazyImport\(import\('\.\/empty\.js'\), '\.\/empty\.js'\)/);
+  assert.ok(s.includes('const FPS2 = PAGE && o.fps === 2, HUD0 = PAGE && !!o.noHud;'), 'a stage that is not the test page’s never takes them');
+  for (const f of ['view.js', 'daily-run.js', 'index.js']) assert.doesNotMatch(code(`js/games/highrise/${f}`), /noHud|empty\.js|fps:/, `${f}: never`);
+  assert.match(s, /function fpsSum\(\) \{\s*if \(!shown \|\| summed\) return;/, 'written once, with the end card — nothing in play');
+  assert.ok(css.includes('.hi-stage.is-nohud.is-live:not(.is-over) > :not(.hi-play), .hi-stage.is-nohud.is-live:not(.is-over) > :not(.hi-play) * { visibility: hidden !important; }'));
+  assert.doesNotMatch(e, /^import /m, 'THE CONTROL: no game, no three.js'); assert.match(e, /gl\.clear\(gl\.COLOR_BUFFER_BIT\);/); assert.doesNotMatch(e, /drawArrays|drawElements|fetch\(|firebase/);
+  assert.match(e, /HITCH_MS = 33, HITCH_X = 1\.5/); assert.match(s, /const HITCH_MS = 33, HITCH_X = 1\.5;/, 'the same rule as the game’s counter');
+  assert.doesNotMatch(read('js/games/preload-graph.js'), /highrise\/empty\.js/, 'not in the cartridge’s graph');
+});

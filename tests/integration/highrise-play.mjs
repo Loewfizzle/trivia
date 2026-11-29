@@ -653,6 +653,44 @@ async function hitch() {
 /** keep a run alive while a flyer is watched: a clean drop every 0.8 s through the page's own climb hook — never slower than the game's own
  *  pace (a floor = 54 ticks = 0.9 s from floor 120 on: a slower hand falls behind the run's clock and THE FUSE ends it) */
 const alive = (p, on) => p.evaluate(v => { clearInterval(window.__alive); if (v) window.__alive = setInterval(() => { const L = window.__hiPlay; if (!L.state().over) L.climb(1); }, 800); }, on);
+/** HIGH RISE GO FIX — THE HUD MEASURE (lab only): do the switches WORK? (a box is not an iPhone: no frame rate is claimed from here) */
+async function measure() {
+  const visible = p => p.evaluate(() => [...document.querySelectorAll('.hi-stage > *, .hi-stage > * *')].filter(e => !e.closest('.hi-play') && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && Number(getComputedStyle(e).opacity) > 0).map(e => e.className || e.tagName));
+  for (const look of ['night', 'day']) for (const hud0 of [false, true]) {
+    const q = `?fps=2&seed=measure&look=${look}${hud0 ? '&hud=0' : ''}`, t = await open(390, 844, 3, q), { p } = t, tag = `${look}${hud0 ? ' · hud=0' : ''}`;
+    ok(t.up && await ready(p), `${tag}: the page is up`);
+    ok((await visible(p)).some(c => /hi-start/.test(c)), `${tag}: the start screen's own words show (the switch is for a run only)`);
+    await tapAt(t, 195, 700);
+    await waitFor(p, 'window.__hiPlay.state().started', 4000);
+    let drops = 0;
+    for (let i = 0; i < 14; i++) { const g = await atPerfect(p, 14); if (g !== 'go') break; await tapAt(t, 195, 620); drops++; await sleep(60); }
+    const live = await visible(p), txt = await p.evaluate(() => window.__hiPlay.fpsText());
+    ok(drops >= 10 && (hud0 ? live.length === 0 : live.some(c => /hi-num/.test(c))), `${tag}: ${drops} drops — ${hud0 ? 'NOTHING over the canvas in play' : 'the HUD is on'} (${live.length} layers)`);
+    ok(txt === '' && !live.some(c => /hi-fps/.test(c)), `${tag}: the readout writes nothing in play`);
+    await shot(p, `measure-${look}${hud0 ? '-hud0' : ''}-run.png`);
+    ok(await waitFor(p, 'window.__hiPlay.state().shown && window.__hiPlay.fpsText() !== ""', 20000), `${tag}: the fuse ends it → the summary`);
+    const sum = await p.evaluate(() => ({ t: window.__hiPlay.fpsText(), h: window.__hiPlay.hitches(), f: window.__hiPlay.state().floor }));
+    const m = /^HITCHES (\d+) \/ FLOORS (\d+)( · NO HUD)?\nWHY( · none| · [a-z]+ \d+)+( · worst \d+ ms)?\n\d+ fps · \d+ frames · worst \d+ ms( · GC \d+)?\n(NIGHT|DAY) · tier \d/.exec(sum.t);
+    ok(m && Number(m[1]) === sum.h.n && Number(m[2]) === sum.f && !!m[3] === hud0 && (await visible(p)).some(c => /hi-fps/.test(c)), `${tag}: "${sum.t.replace(/\n/g, ' | ')}"`);
+    await shot(p, `measure-${look}${hud0 ? '-hud0' : ''}-end.png`);
+    ok(t.reqs.every(r => !COUNTS.test(r.split(' ')[1].replace(BASE, ''))) && t.errs.length === 0, `${tag}: nothing asked of a server, no page errors${t.errs.length ? ` (${t.errs[0]})` : ''}`);
+    await t.close();
+  }
+  const ctx = await b.createBrowserContext(), p = await ctx.newPage(), reqs = [], errs = [];
+  p.on('pageerror', e => errs.push(String(e.message || e))); p.on('request', r => reqs.push(r.url()));
+  await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  await p.goto(guardUrl(`${BASE}/highrise-play?empty=1`, 'highrise-play'), { waitUntil: 'load' });
+  ok(await waitFor(p, '!!window.__hiEmpty && window.__hiEmpty.state().frames > 60', 8000), '?empty=1: THE CONTROL runs');
+  const e0 = await p.evaluate(() => ({ s: window.__hiEmpty.state(), gl: !!document.querySelector('.hi-empty canvas').getContext('webgl2'), w: document.querySelector('.hi-empty canvas').width, hud: !!window.__hiPlay, over: document.querySelector('.hi-empty > div:last-child').style.display }));
+  ok(e0.gl && e0.w === 1170 && !e0.hud && e0.over === 'none', `?empty=1: a bare WebGL canvas at the game's size (${e0.w} px wide @${e0.s.dpr}), no game mounted, nothing over it while it counts`);
+  ok(await waitFor(p, 'window.__hiEmpty.state().done', 36000), '?empty=1: … 30 s later');
+  const e1 = await p.evaluate(() => window.__hiEmpty.state().line);
+  ok(/HITCHES \d+ \/ FRAMES \d+\n\d+ fps · worst \d+ ms\n390×844 @3/.test(e1), `?empty=1: "${e1.replace(/\n+/g, ' | ')}"`);
+  if (OUT) await p.screenshot({ path: join(OUT, 'measure-empty.png') });
+  ok(errs.length === 0 && !reqs.some(u => COUNTS.test(u.replace(BASE, ''))), '?empty=1: no page errors, nothing asked of a server');
+  await ctx.close();
+}
+
 async function flyLook() {
   for (const lk of (process.env.FLY_LOOKS || 'night,day').split(',')) {
     const t = await open(390, 844, 3, `?seed=fly1&look=${lk}`), { p } = t;
@@ -1225,6 +1263,7 @@ else if (argv.includes('--screens')) await screensLook();
 else if (argv.includes('--end')) await endLook();
 else if (argv.includes('--icon')) await iconLook();
 else if (argv.includes('--tape')) await tapeLook();
+else if (argv.includes('--measure')) await measure();   // (HIGH RISE GO FIX — THE HUD MEASURE's switches)
 else if (argv.includes('--fly')) await flyLook();
 else if (argv.includes('--hitch')) await hitch();
 else if (PERF) await perf();

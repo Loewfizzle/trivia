@@ -97,6 +97,8 @@ const CONN_AFTER_MS = 500;
  *   o.page      THE TEST PAGE's own pieces: the look switch, the SOUNDS list, the note, its own end card every run, the audio engine installed here
  *   o.seed · o.mode · o.look · o.from · o.fps · o.tier · o.trace · o.lean     the page's `?…` flags (lean — S4B, THE LAG A/B: every DOM / CSS
  *               effect drawn over the 3D view is OFF while a run is live — the glows, the transitions, the announcer's motion; the canvas's own look stays)
+ *   o.fps 2 · o.noHud   HIGH RISE GO FIX — THE HUD MEASURE (the test page's `?fps=2` · `&hud=0`; docs/highrise.md): the summary on the end card,
+ *               nothing written in play · every HTML layer over the canvas hidden while a run is on. Never passed by the cartridge / the daily
  *   o.dpr · o.stutter   HIGH RISE PAD + GO — the test page's `&dpr=2` (the pixel ratio capped there at every tier) · `&stutter=1` (the tier
  *               rule's STUTTER half on — kit/tiers.js). LAB ONLY: the cartridge + the daily never pass them (the live defaults are unchanged)
  *   o.cam · o.noFly   REVIEW FIX B — the test page's `?poster=hero` only: THE HERO CAMERA (night.js) · no flyer moments (the finish's pour stays)
@@ -186,7 +188,8 @@ export function createStage(app, o = {}) {
   const lines = h('div.hi-lines', nc, padL);
   let noteNow = '';
   const setNote = text => { const t = String(text || ''); if (t === noteNow) return; noteNow = t; const k = t.indexOf(' — '); ncA.data = k < 0 ? t : t.slice(0, k); ncB.data = k < 0 ? '' : t.slice(k + 3); nc.hidden = !t; };
-  const fps = o.fps ? h('div.hi-fps', h('span.hi-fps-in', fpsA, fpsB, fpsC)) : null;   // (S5: its words on a flat dark plate — no glow re-drawn every second)
+  const FPS2 = PAGE && o.fps === 2, HUD0 = PAGE && !!o.noHud;   // (HIGH RISE GO FIX — THE HUD MEASURE)
+  const fps = o.fps ? h(`div.hi-fps${FPS2 ? '.is-sum' : ''}`, h('span.hi-fps-in', fpsA, fpsB, fpsC)) : null;   // (S5: its words on a flat dark plate — no glow re-drawn every second)
   // THE SOUNDS (sfx.js — the SHARED audio engine's SFX bus; unlocked by the first tap, never before) + THE SOUND AUDITION (the SOUNDS sheet)
   let snd = null, sheetOpen = false;
   const soundsBtn = press(h('button.hi-snd', { type: 'button' }, 'SOUNDS'), () => {
@@ -196,7 +199,7 @@ export function createStage(app, o = {}) {
   });
   // (the page installs the shared engine itself; in the console it is running long since — and the sounds are DECODED AHEAD there, never on the first drop)
   Promise.all([PAGE ? lazyImport(import('../../audio/engine.js'), '../../audio/engine.js') : null, lazyImport(import('./sfx.js'), './sfx.js')]).then(([E, S]) => { if (gone) return; if (E) E.installAudio(); S.fetchSounds(); Promise.resolve(S.decode()).catch(() => {}); snd = S; hook.sfx = S; }).catch(() => { /* silent: audio is polish */ });
-  const stage = h('div.hi-stage', { class: [LEAN ? 'is-lean' : '', ...[...LEANS].map(k => `lean-${k}`)].join(' ').trim() || null, 'data-look': lookT, 'data-sky': skyTone(lookT, 0) }, play, endBg, shade, hud, tag, ftag, start, end, check, lines, PAGE ? soundsBtn : null, PAGE ? note : null, fps, again);
+  const stage = h('div.hi-stage', { class: [LEAN ? 'is-lean' : '', HUD0 ? 'is-nohud' : '', ...[...LEANS].map(k => `lean-${k}`)].join(' ').trim() || null, 'data-look': lookT, 'data-sky': skyTone(lookT, 0) }, play, endBg, shade, hud, tag, ftag, start, end, check, lines, PAGE ? soundsBtn : null, PAGE ? note : null, fps, again);
   app.replaceChildren(stage);
 
   // ---- the view (the night look) + its quality tiers; a browser with no WebGL gets the stage + one line saying so
@@ -502,11 +505,11 @@ export function createStage(app, o = {}) {
     view.pose('welcome'); view.welcome(true, best > 0); view.ghostBest(false);
     end.hidden = true; check.hidden = true; again.hidden = true; start.hidden = false; soundsBtn.hidden = false; note.hidden = false;
     stage.classList.remove('is-live', 'is-over', 'is-gold', 'is-made', 'is-ended'); stage.classList.add('is-welcome'); warmHud();
-    hudFloor = -1; hudLeft = -2; hitchN = 0; hitchLast = ''; hitchBy.plate = hitchBy.compile = hitchBy.audio = hitchBy.gc = hitchBy.dom = hitchBy.tap = hitchBy.work = hitchBy.unknown = 0; gcSeen = 0; hitchLine(); callUntil = 0; callPri = 0; later = null; if (callAnim) { callAnim.cancel(); callAnim = null; } call.className = 'hi-call is-baked'; callT.data = ''; BL.set('', '');
+    hudFloor = -1; hudLeft = -2; hitchN = 0; hitchLast = ''; hitchWorst = 0; summed = false; if (FPS2) fpsA.data = ''; hitchBy.plate = hitchBy.compile = hitchBy.audio = hitchBy.gc = hitchBy.dom = hitchBy.tap = hitchBy.work = hitchBy.unknown = 0; gcSeen = 0; hitchLine(); callUntil = 0; callPri = 0; later = null; if (callAnim) { callAnim.cancel(); callAnim = null; } call.className = 'hi-call is-baked'; callT.data = ''; BL.set('', '');
     band.textContent = BANDS[0].name; setNum(0); tag.hidden = true; tagAt = -1e9; ftagAt = -1e9;
   }
   // (while a run is LIVE the SOUNDS button + the note are off the screen: a thumb anywhere is a DROP, never a menu)
-  const live = ts => { t0 = ts; start.hidden = true; soundsBtn.hidden = true; note.hidden = true; stage.classList.remove('is-welcome'); stage.classList.add('is-live'); if (LEANS.size) BN.dirty(); view.pose('play'); view.welcome(false); if (TR) TR.reset(); awakeAt = performance.now(); awake(true); if (FlyMod) needAll(); if (FROM) { climbBy(FROM, null); skipP = run.perfects; skipS = run.streak; } liveRun = run; };   // (needAll at the unlock: the flyers' sounds are decoded now)
+  const live = ts => { t0 = ts; start.hidden = true; soundsBtn.hidden = true; note.hidden = true; stage.classList.remove('is-welcome'); stage.classList.add('is-live'); if (LEANS.size) BN.dirty(); view.pose('play'); view.welcome(false); if (TR) TR.reset(); awakeAt = performance.now(); awake(true); if (FlyMod) needAll(); runF0 = runF1 = frameN; if (FROM) { climbBy(FROM, null); skipP = run.perfects; skipS = run.streak; } liveRun = run; };   // (needAll at the unlock: the flyers' sounds are decoded now)
   // THE START (S4A). THE PAGE: tick 0 = the START touch — but START waits a moment (≤ START_WAIT_MS) until EVERY sound is decoded: no
   // sound of a run ever takes the late path (THE SOUND SYNC; a first-ever tap is also the audio's unlock). THE CARTRIDGE: tick 0 = GO —
   // `o.go()` writes the proof node's first value (the SERVER's time), reads it back and hands in the seed picked from it + that moment
@@ -765,7 +768,7 @@ export function createStage(app, o = {}) {
   let tagSeenFloor = -1, tagSeenLive = -1, fpsAt = 0, endSaid = '';
   const XY = new Float64Array(2);
   // THE HITCH COUNTER: frames over HITCH_MS in this run (after its first second; a tab that was away is not a hitch) + the last one's cause
-  let hitchN = 0, hitchAll = 0, hitchLast = '';
+  let hitchN = 0, hitchAll = 0, hitchLast = '', hitchWorst = 0, runF0 = 0, runF1 = 0, summed = false;
   // (the frame's own fractions — when the last frame began, how long its code took, the phone's usual frame (eased) — in ONE scratch
   //  of doubles: a fraction written every frame to a variable functions share is a small object every frame)
   const FS = new Float64Array(5), PREV_AT = 0, PREV_WORK = 1, USUAL = 2, GAP = 3, TAU = 4;
@@ -778,7 +781,7 @@ export function createStage(app, o = {}) {
     // (the page's own one-off work first; then a collection that is KNOWN to have run; then the HUD's writes, a touch; then the page's
     //  own frame code being slow; with none of them the cause is not known — and the line says so)
     const why = marks.plate >= since ? 'plate' : marks.compile >= since ? 'compile' : marks.audio >= since ? 'audio' : marks.gc >= since ? 'gc' : marks.dom >= since ? 'dom' : marks.tap >= since ? 'tap' : prevWork > 12 ? 'work' : 'unknown';
-    hitchN++; hitchAll++; hitchBy[why]++; hitchLast = `${why} ${gap.toFixed(0)} ms @${run.floor}`;
+    hitchN++; hitchAll++; hitchBy[why]++; if (gap > hitchWorst) hitchWorst = gap; hitchLast = `${why} ${gap.toFixed(0)} ms @${run.floor}`;
     if (hitchList.length < 200) hitchList.push({ why, gap: Math.round(gap), floor: run.floor, work: Math.round(prevWork) });
     hitchLine();
   }
@@ -855,6 +858,18 @@ export function createStage(app, o = {}) {
     let by = '';
     for (const k in hitchBy) if (hitchBy[k]) by += ` ${k} ${hitchBy[k]}`;
     hitchWords = ` · HITCH ${hitchN}${hitchLast ? ` (last: ${hitchLast} ·${by})` : ''}${HAS_WEAK ? ` · GC ${gcSeen}` : ''}`;
+  }
+  /** HIGH RISE GO FIX — `?fps=2`: HITCHES n / FLOORS m + the causes THE HITCH COUNTER names, the run's frames — written ONCE, with the end card
+   *  (in play nothing is written and the line is hidden: the measure never disturbs what it measures) */
+  function fpsSum() {
+    if (!shown || summed) return;
+    summed = true;
+    let by = '', sum = 0, worst = 0;
+    const n = Math.min(Math.max(0, runF1 - runF0 - 60), FRAMES_KEPT - 1);
+    for (let i = 0; i < n; i++) { const g = frames[(runF1 - 1 - i) % FRAMES_KEPT]; sum += g; if (g > worst) worst = g; }
+    for (const k in hitchBy) if (hitchBy[k]) by += ` · ${k} ${hitchBy[k]}`;
+    const i = view.stat();
+    fpsA.data = `HITCHES ${hitchN} / FLOORS ${Math.max(0, run.floor - FROM)}${HUD0 ? ' · NO HUD' : ''}\nWHY${by || ' · none'}${hitchN ? ` · worst ${hitchWorst.toFixed(0)} ms` : ''}\n${n ? Math.round(1000 * n / sum) : 0} fps · ${n} frames · worst ${worst.toFixed(0)} ms${HAS_WEAK ? ` · GC ${gcSeen}` : ''}\n${lookT.toUpperCase()} · tier ${i ? `${i.tier}${i.bloom ? ' bloom' : ''} · ${i.w}×${i.h} @${i.dpr}` : '–'}`;
   }
   // ZERO GARBAGE IN PLAY (S4A FIX — docs/highrise.md "THE LAG RULES"; tests/integration/highrise-alloc.mjs fails if it creeps back): a
   // LIVE frame makes NOTHING — no list, no record, no closure, no string. What changes once a LANDING (the number's digits, a call,
@@ -958,7 +973,8 @@ export function createStage(app, o = {}) {
     // (the tier rule is asked six times a second, not sixty — and makes nothing when it is: kit/tiers.js)
     FS[PREV_WORK] = performance.now() - w0; FS[PREV_AT] = w0;
     tiers.sample(now, FS[PREV_WORK]); if (pin == null && frameN % 10 === 0) tiers.tick(now);
-    if (fps && now - fpsAt >= FPS_EVERY_MS) { fpsAt = now; fpsLine(); }
+    if (FPS2 && t0 != null && !shown && !isOver(run)) runF1 = frameN;
+    if (fps && now - fpsAt >= FPS_EVERY_MS) { fpsAt = now; if (FPS2) fpsSum(); else fpsLine(); }
     if (TR) TR.lap(PH.other);
   }
   document.addEventListener('visibilitychange', () => { tiers.reset(); if (document.visibilityState === 'hidden') { awake(false); if (o.onHide) o.onHide(); } else if (o.onShow) o.onShow(); if (glDown && document.visibilityState === 'visible') { tries = 0; rebuild(); } }, sig);
@@ -991,7 +1007,7 @@ export function createStage(app, o = {}) {
     pickLook: l => pickLook(l), setLook: (l, now) => setLook(l, now), look: () => ({ choice, look: lookT, sunKnown }),
     frames: () => Array.from(frames.subarray(0, Math.min(frameN, FRAMES_KEPT))),
     /** THE HITCH COUNTER: this run's count · every run's · the last one's words · each with its cause */
-    hitches: () => ({ n: hitchN, all: hitchAll, last: hitchLast, list: hitchList.slice(), by: { ...hitchBy }, gcs: gcSeen, canary: HAS_WEAK }),
+    fpsText: () => (fps ? fps.textContent : ''), hitches: () => ({ n: hitchN, all: hitchAll, last: hitchLast, list: hitchList.slice(), by: { ...hitchBy }, gcs: gcSeen, canary: HAS_WEAK }),
     setTier: t => tiers.set(t),
     /** (the pass's LOOK CHECK — real drops through the real engine, played at once: the tower `n` floors up, the clock moved on with
      *  it; `off(i)` = how far off dead-on drop i lands, in ticks) */

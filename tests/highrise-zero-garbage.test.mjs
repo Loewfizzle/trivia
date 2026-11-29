@@ -176,7 +176,7 @@ test('STATIC — NO FUNCTION THAT RUNS EVERY FRAME BUILDS ANYTHING: no list, no 
   assert.doesNotMatch(body(n, '  function holdPlates(a, b) {'), /=>|\bfunction\b/, 'holdPlates holds no inner function');
   // the stage: what a landing changes is written into nodes made once; the fps line once a second from kept numbers
   const s = bare(read(`${HI}stage.js`));
-  assert.match(s, /FPS_EVERY_MS = 1000/); assert.match(s, /if \(fps && now - fpsAt >= FPS_EVERY_MS\) \{ fpsAt = now; fpsLine\(\); \}/);
+  assert.match(s, /FPS_EVERY_MS = 1000/); assert.match(s, /if \(fps && now - fpsAt >= FPS_EVERY_MS\) \{ fpsAt = now; if \(FPS2\) fpsSum\(\); else fpsLine\(\); \}/);
   assert.doesNotMatch(body(s, '  function fpsLine() {'), /view\.info\(\)|\.slice\(|\.reduce\(|Math\.max\(\.\.\./, 'the fps line reads the ring + ONE kept record');
   assert.match(s, /const frames = new Float32Array\(FRAMES_KEPT\)|frames = new Float32Array\(FRAMES_KEPT\)/);
   assert.match(s, /if \(\(run\.floor !== tagSeenFloor \|\| tagMode !== tagSeenLive \|\| tagDirty\) && \(frameN >= landF \+ LATER_TAGS \|\| tagMode !== 2\)\) placeTags\(tagMode\);/, 'the two tags: placed once a landing — never a style write a frame');

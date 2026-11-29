@@ -140,6 +140,10 @@
 .hi-note { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 5px); margin: 0; padding: 5px 0; background: rgba(10, 7, 22, 0.7); text-align: center; pointer-events: none; font: 700 11px/1 var(--font-ui); letter-spacing: 0.24em; text-indent: 0.24em; color: #d9d4f2; text-shadow: 0 1px 0 #0a0716, 0 0 8px #0a0716; }
 .hi-fps { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); text-align: center; font: 500 11px/1.3 var(--font-mono); color: #fff; text-shadow: none; pointer-events: none; }   /* (S5 — THE EFFECTS REBUILD: the line is rewritten every second — its 8 px halo was re-rasterised each time: now ONE plain text draw on a flat plate) */
 .hi-fps-in { padding: 1px 6px; background: rgba(10, 7, 22, 0.74); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* HIGH RISE GO FIX — THE HUD MEASURE (the test page only): `?fps=2` = the summary, hidden while a run is on · `&hud=0` = every HTML layer over the canvas hidden while a run is on */
+.hi-fps.is-sum { white-space: pre-line; }
+.hi-stage.is-live:not(.is-over) .hi-fps.is-sum { visibility: hidden; }
+.hi-stage.is-nohud.is-live:not(.is-over) > :not(.hi-play), .hi-stage.is-nohud.is-live:not(.is-over) > :not(.hi-play) * { visibility: hidden !important; }
 
 /* THE SOUNDS LIST (the SOUNDS sheet — audition.js; S3: the picks are final, a row = its name + ONE PLAY) */
 .hi-au { display: grid; gap: 4px; padding: 2px 0 calc(env(safe-area-inset-bottom) + 12px); }

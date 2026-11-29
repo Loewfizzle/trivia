@@ -41,7 +41,7 @@ const writeBest = n => { try { localStorage.setItem(BEST_KEY, String(n)); } catc
 // THE PAGE = THE STAGE (stage.js — the run loop, the scene, the HUD, the sounds: the SAME module the cartridge mounts) with the page's own
 // pieces on (`page`): the look switch, the SOUNDS list, the note, its own end card + PLAY AGAIN; YOUR BEST = this phone's (`hi:play:best`)
 function mount(cam = null, shot = null) {
-  const S = createStage(app, { page: true, cam, noFly: !!shot, hook: '__hiPlay', seed: shot ? shot.seed : FIXED, mode: shot ? shot.mode : MODE, look: shot ? 'night' : LOOK_Q, from: shot ? shot.floor : FROM, fps: Q.get('fps') === '1', trace: Q.get('trace') === '1', lean: Q.get('lean') || '', sim: Math.max(0, Math.min(7, Math.floor(Number(Q.get('rivals')) || 0))), tier: /^[012]$/.test(Q.get('tier') || '') ? Number(Q.get('tier')) : null, dpr: Number(Q.get('dpr')) || 0, stutter: Q.get('stutter') === '1', best: { read: readBest, write: writeBest } });
+  const S = createStage(app, { page: true, cam, noFly: !!shot, hook: '__hiPlay', seed: shot ? shot.seed : FIXED, mode: shot ? shot.mode : MODE, look: shot ? 'night' : LOOK_Q, from: shot ? shot.floor : FROM, fps: Q.get('fps') === '1' ? 1 : Q.get('fps') === '2' ? 2 : 0, noHud: Q.get('hud') === '0', trace: Q.get('trace') === '1', lean: Q.get('lean') || '', sim: Math.max(0, Math.min(7, Math.floor(Number(Q.get('rivals')) || 0))), tier: /^[012]$/.test(Q.get('tier') || '') ? Number(Q.get('tier')) : null, dpr: Number(Q.get('dpr')) || 0, stutter: Q.get('stutter') === '1', best: { read: readBest, write: writeBest } });
   // S5 — `?poster=1` (JAYWALK's lab's): THE POSTER for THE B1 BILLBOARD — the staged moment in the real night scene, the board drawn over it
   //  (poster.js, lazy; the build: scripts/build-highrise-billboard.mjs — `&seed=poster2&floor=78&look=night`). Nothing counts here either.
   if (Q.get('poster') === '1') lazyImport(import('./poster.js'), './poster.js').then(M => M.runPoster(S, app)).catch(e => console.warn('[poster]', e));
@@ -52,6 +52,9 @@ function mount(cam = null, shot = null) {
 // CAMERA, lower + farther back: the stage is mounted with it + the shot's own seed, mode + floor, ALWAYS the night look); the build: scripts/build-highrise-heroes.mjs. Nothing counts here either.
 try {
   if (Q.get('poster') === 'hero') lazyImport(import('./poster.js'), './poster.js').then(M => M.runHero(mount(M.HERO_CAM, M.heroOf(Q.get('shot') || '') || M.HEROES[0]), app, Q.get('shot') || M.HEROES[0].id)).catch(e => { window.__hiHeroErr = String((e && e.message) || e); console.warn('[hero]', e); });
+  // HIGH RISE GO FIX — THE HUD MEASURE (lab only): `?fps=2` = HITCHES n / FLOORS m + their causes, on the end card (nothing written in play) ·
+  // `&hud=0` = every HTML layer over the canvas hidden while a run is on · `&empty=1` = THE CONTROL (empty.js: a bare WebGL clear, no game)
+  else if (Q.get('empty') === '1') lazyImport(import('./empty.js'), './empty.js').then(E => { window.__hiEmpty = E.startEmpty(app, { dpr: Number(Q.get('dpr')) || 0 }); }).catch(e => { app.replaceChildren(h('p.hi-wait', `Can’t open the control: ${(e && e.message) || e}`)); });
   else mount();
 }
 catch (e) { app.replaceChildren(h('p.hi-wait', `Can’t open the game: ${(e && e.message) || e}`)); }
