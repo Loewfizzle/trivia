@@ -1454,3 +1454,10 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 - `node e2e-this-week.mjs "<chromium>" <shots>` — any static server (the REAL screen on daily-preview.html `&scope=week`, `week-sample.js`): the tabs, the banner, the race, the rows, FRIENDS,
   FIT ×3 ×2, the two not-counting tickets, the gold on six, THE DROP's card + bar, THE PASSWORD's + COAST CLEAR's ends. `e2e-daily` 7b = the real server's week.
 - `kit/daily-ends.mjs#endsOf / endsOk` — SHARE then BACK TO THE DAILIES, asked in every daily's E2E.
+
+## THE RELEASE (Nov 29)
+- `tests/daily-release.test.mjs` (the pure halves: the row, the refusals, AS IF NEVER HELD, THE GAUNTLET, DAILY BEST in day order, THE RACE, an older week, the ONE wording, the wiring).
+- `node --test daily-release.test.mjs` (emulators; fixed week of Dec 7 2026): each held daily released = a control player's never-held day to the millisecond; twice · two at once · a
+  call that died half-way; after the close (PENTHOUSE); after the crowning; a 3-weeks-old day; too old; the 3-try days; /admin.
+- `node e2e-daily-release.mjs "<chromium>" --base … --shots …` on a `DAILY_TEST=1 … --emu` server: a held ticket → RELEASE → its place, FREEFALL's tries, JAYWALK's finished ticket + its
+  sheet, COUNTS FROM TOMORROW on the tickets + three end cards. Preview: daily-preview.html `&tap=<id>` · `?view=end&game=…&counted=new|held|yes`.

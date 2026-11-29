@@ -149,7 +149,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 
 **The dailies** (→ docs/progression.md, docs/password.md, docs/coastclear.md; the full rule lines: docs/progression.md "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)")
 - A daily = its cartridge + ONE row in `config.js#DAILIES` (PLUG-AND-PLAY); THE SERVER JUDGES every guess (answers + THE DAILY SECRET only in the database); DAILY BEST · THE TICKET · A RUN KEEPS ITS OWN DAY · THE GO-LIVE SWITCH + THE SCHEDULED GO-LIVE · THE SHARE CARDS · EVERYONE ON SCORES → docs/progression.md.
-- THIS WEEK + THE CHAMPION: the week's truth = `pstats/dp/w` (the finish's one transaction, `core/weekly.js`), its copy `week/` (server-only); the public record = `progress/champion/pub` (a BOARD id); every daily's end = SHARE + BACK TO THE DAILIES → docs/progression.md.
+- THIS WEEK + THE CHAMPION: the week's truth = `pstats/dp/w` (the finish's one transaction, `core/weekly.js`), its copy `week/` (server-only); the public record = `progress/champion/pub` (a BOARD id); every daily's end = SHARE + BACK TO THE DAILIES; THE RELEASE of a held day (`api/daily.js#releaseDay`) = the FINISH's own writers, never a second copy → docs/progression.md.
 - THE GAUNTLET = what the player reads for THE SWEEP (every live daily in a day); code + stored names keep `sweep`. THE BIG FIVE: 5+ dailies finished → SHARE TODAY is TEXT ONLY (ONE ink table: `ticket-art.js#TICKET_INK`); a row's `liveFrom` = THE SCHEDULED GO-LIVE IN CODE → docs/progression.md (moved Nov 25).
 
 **The games** (read the game's doc before a pass on it; each game's full rule lines: its doc, "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)")

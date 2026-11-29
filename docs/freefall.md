@@ -84,6 +84,7 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
   stats and the list (the row back) re-releases as `skip: 'released'` — nothing new. REJECT refuses a row whose RELEASE is in flight.
 - The rows are written BEFORE the report seals `results/{key}` done: a failure fails the report and the resend writes them (once each).
 - **REJECT** = off the list; nothing else moves (its XP stays).
+- **A DAILY's row** (`dly_…`): RELEASE also puts its DAY back as if it had never been held — THE RELEASE (docs/progression.md); refused in plain words when it can't (16+ days back …).
 - **JAYWALK's held runs share the list** since THE JAYWALK ANTI-CHEAT PASS (Nov 28 — docs/jaywalk.md "THE ANTI-CHEAT"): a row's `bd` names its
   board (none = freefall-solo); /admin shows a JAYWALK row by its lanes + its waits.
 - Tests: `tests/freefall-golive.test.mjs` (the pure halves) · `server.test.mjs` (a script's run held → listed → RELEASE once: the board,
@@ -132,7 +133,7 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
   409 no_tries); the way back from a pause sends `resume: 1` — with no try in flight it answers `ended: 'gone'` (its end card) and never opens
   a fresh one. The leg's close is a transaction with `applyLocally: false` (a concurrent call in the same warm instance never reads its optimistic
   write — THE FRESH-EYES REVIEW's race). FINISH = the open try closed + judged (THE HOLD: too perfect → `hh`, a non-counting finish, XP paid, /admin's HELD LIST row
-  `bd: 'freefall-daily'` — its RELEASE writes no board: a daily try writes none). `today` closes a try that can't come back (its own `e`,
+  `bd: 'freefall-daily'` — its RELEASE writes no board but puts the DAY back: THE RELEASE, Nov 29 — docs/progression.md). `today` closes a try that can't come back (its own `e`,
   or quiet 20 s without a counted hold, or a past day's); THE DAY'S CLOSE forces it. THE PRUNE: the leg nodes past 7 days.
 - **AN HONEST TRY ALWAYS WINS THE DAY** (`api/daily.js#finishRun` `swap` + `raiseRun({ first })` — generic): a day whose kept claim is HELD
   (non-counting) takes the next honest try's score, lower or higher — into the histogram ONCE, off the non-counting list, its FULL points. (THE

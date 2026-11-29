@@ -2364,7 +2364,7 @@ Server-side only: the course rules (v1 + v2), the hits, the replay and the look 
   - **The daily:** a held try (`hh`) is the day's kept try only when EVERY closed try is held (`bestTry` — an honest try always wins the day);
     a held day finishes as a NON-COUNTING result (`api/daily.js#finishRun`: the XP + the streak paid; out of the histogram, the top, the
     points, DAILY BEST — `held: true` in the answer); its try credits nothing (`creditTry`) and lands on the HELD LIST (key `dly_jaywalk_<day>_<try>`,
-    RELEASE = YOUR BEST + the cards; the day's list is not rewritten).
+    RELEASE = YOUR BEST + the splits + the cards, and the DAY back whole: THE RELEASE, Nov 29 — docs/progression.md).
 - **THE COPYCAT** (`js/games/jaywalk/copycat.js` — PURE, the server's only; matches): every on-time node's HOPS from the server's replay
   ([tick, lane, x, way] — a buffered tap starts at its landing). ALIKE = the same lane + way, the tick within 2, x within 200. A copy = 30 in a
   row alike, or 80 % of the shorter run's 80+ hops → the node LATER on the median shared hop (`laterOf` — FREEFALL's per-landing rule) is

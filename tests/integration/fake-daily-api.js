@@ -10,6 +10,7 @@ export async function api(name, body = {}) {
   if (name === 'daily' && body.action === 'today') { const t = JSON.parse(JSON.stringify(window.__dyToday || { dailies: [] })); if (body.share) t.share = Object.fromEntries(Object.entries(window.__dyShare || {}).filter(([id]) => t.mine && t.mine[id] != null)); return t; }
   if (name === 'daily' && body.action === 'room') return { mid: window.__dyMid || [] };
   if (name === 'daily' && body.action === 'every') { if (!window.__dyEvery) throw new ApiFail(0, 'offline', 'preview'); const e = JSON.parse(JSON.stringify(window.__dyEvery)); for (const g of body.all || []) if (e[g] && window.__dyEveryAll) e[g] = window.__dyEveryAll(g); return { day: 'd20261108', every: e }; }   // (DFIX5)
+  if (name === 'daily' && body.action === 'ended' && window.__dyEnded && window.__dyEnded[body.game]) return JSON.parse(JSON.stringify(window.__dyEnded[body.game]));   // (TAP A TICKET: the server's own read-back, scripted)
   if (name === 'daily' && body.action === 'lesson') return { ok: true };
   if (name === 'daily' && body.action === 'week') { window.__dyWeekCalls = (window.__dyWeekCalls || 0) + 1; if (!window.__dyWeek) throw new ApiFail(0, 'offline', 'preview'); return JSON.parse(JSON.stringify(window.__dyWeek)); }
   // (FIXES R1 — THE REVIEW A4: the uploads counted across reloads — localStorage test:shrup — wk-share-standalone.mjs proves a reopen uploads nothing)

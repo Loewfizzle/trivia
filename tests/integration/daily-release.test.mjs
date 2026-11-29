@@ -114,6 +114,7 @@ test('A CALL THAT DIED HALF-WAY is finished by the next tap — nothing counted 
   await ref(`${base}/p/${hp}`).update({ hh: null, rl: 1 }); await ref(`${base}/x/${hp}`).set(at(1, 8));
   assert.equal((await D('hld', { action: 'today' }, at(1, 8))).gated.highrise, 'held');
   const id = `dly_highrise_${day}_0_${hp}`;
+  await rejects(heldRelease(id, at(1, 8, 0) + 20e3), 503, 'busy', /try again in a minute/); assert.equal((await val(`ffheld/${id}`)).st, undefined, 'the row stays, unclaimed');
   await heldRelease(id, at(1, 8, 5));
   assert.deepEqual(await left('hld', 'highrise', day), ctl); assert.equal(await val(`${base}/n`), 2);
   // (died before the stats: x gone, counted in the day — the points not there)
@@ -122,6 +123,15 @@ test('A CALL THAT DIED HALF-WAY is finished by the next tap — nothing counted 
   await ref(`pstats/${hp}/dl`).set({ ...s.dl, n: 0, last: null, days: { [day]: { x: 1 } } });
   await releaseDay({ pid: hp, game: 'highrise', day, now: at(1, 9) });
   const got = await left('hld', 'highrise', day); assert.deepEqual([got.dp, got.db, got.cp, got.race, got.best, got.xp], [ctl.dp, ctl.db, ctl.cp, ctl.race, ctl.best, ctl.xp]); assert.equal(await val(`${base}/n`), 2, 'never counted twice');
+});
+
+test('A DAY HELD BEFORE THE REASON WAS KEPT (x = 1, Nov 28): released the same', async () => {
+  for (const u of ['ctl', 'hld']) await ensure(u);
+  const day = dayK(1), base = `dly/freefall/${day}`, hp = await pidOf('hld');
+  await tri('ctl', 'freefall', at(1, 6), 120); const h = await tri('hld', 'freefall', at(1, 6), 120, { held: true });
+  await ref(`${base}/x/${hp}`).set(1);
+  const r = await heldRelease(h.id, at(1, 8)); assert.equal(r.day.first, true); assert.equal(await val(`${base}/n`), 2);
+  assert.deepEqual(await left('hld', 'freefall', day), await left('ctl', 'freefall', day));
 });
 
 test('TWO AT ONCE: two RELEASE taps in the same second → one counts it', async () => {

@@ -253,7 +253,7 @@ Every daily still OFF — the owner's switch (/admin → THE DAILIES) turns them
 - **THE DAILY SCREEN (TODAY):** the sign THE DAILIES · TODAY / SCORES (plain type + a drawn underline) · THE SWEEP meter (one segment per live daily — 1–6) · one
   TICKET per daily (a notched ticket, a perforated stub with its drawn art, the name + a one-line hook): WAITING → PLAY · IN PROGRESS → RESUME · DONE → the result
   (`scoreLine`) + YOUR TABLE's place ("2ND OF 5 AT YOUR TABLE"), else the everyone line, else DONE FOR TODAY + a drawn check · SHARE TODAY (once one is done) ·
-  "NEW DAILIES IN 13:39:21" (the 4 am Eastern turn). A same-day profile's result reads **YOUR SCORE COUNTS FROM TOMORROW** (quiet, small — never ranked).
+  "NEW DAILIES IN 13:39:21" (the 4 am Eastern turn). A same-day profile's result reads **COUNTS FROM TOMORROW** (`today-logic.js#COUNTS_FROM_TOMORROW` — the ONE wording, tickets + every end card; quiet, small — never ranked).
   THE SWEEP moment: the last daily finished → back on TODAY the meter's last segment fills + a short neon flourish (once; never replayed by a fresh `today`).
 - **SCORES:** TODAY only (ALL TIME hidden until BOARD 2.0 — Step 0): per daily YOUR TABLE (you + ≤ 12 friends the server picks — never a non-friend; a friend's
   score only once you've played — PLAYED before; WAITING for one who hasn't; places share ties) + **TOP 12% OF EVERYONE** once the day has 50 counting finishers.
@@ -723,7 +723,7 @@ SHARE TODAY sends a **LINK** (+ the same line) whose link-preview picture IS the
   HMACs that name nobody — never a pid) + YOU (your place below the 10, or "3 MORE DAYS TO BE RANKED · YOUR AVERAGE 83.3") + SEE THE FULL BOARD ›.
   The ten-days rule + the average a day unchanged.
 - **TODAY's ticket line = the everyone place: "4TH OF 12 TODAY"** (`core/every.js#everyPlaceLine`; `today.place` — exact inside the kept top, the
-  histogram's "strictly better + 1" past it); a same-day profile keeps YOUR SCORE COUNTS FROM TOMORROW.
+  histogram's "strictly better + 1" past it); a same-day profile keeps COUNTS FROM TOMORROW.
 - **THE SERVER — a cheap per-day aggregate, never a scan per request:** `dly/{game}/{day}/t` = the day's top 50 counting finishers (`{ v, rows: [{ k,
   s, at?, e? }] }`), ONE transaction per COUNTING finish (`api/_lib/every.js#addTop` from `finishRun`; a failure never fails the finish). THE ORDER
   (`core/every.js#cmpRows`): the daily's stored number by its `better`; a TIE → the EARLIER finish (THE PASSWORD — no timer added); THE DROP by
@@ -1023,7 +1023,17 @@ at a time, all closed on every visit, the cards built only as a row opens.
   DON'T COUNT + the boards' opt-out applied AT READ (your own row stays). A row's card opens the player page (`{ id, dg: 'week' }` — `player.js#pidOfWeek`).
 - **THE PHONE: `js/daily/week-tab.js`** (lazy, warmed with SCORES; words: `week-text.js`; css `.dy-champ` / `.dy-wk-*`). A FLIP measured once at the tap; transform + opacity.
 - **THE NOT-COUNTING REASON**: `today.gated[g]` = 'held' (x/{pid} = 2 — THE HOLD; HELD WINS over a same-day profile) → YOUR SCORE IS BEING CHECKED · 'new' (x = 1) → COUNTS FROM
-  TOMORROW (`today-logic.js#gatedWhy`; an old `true` = new). /admin's RELEASE does NOT un-hold the DAY (docs/freefall.md "THE HELD LIST": a daily row names no
-  board) — the ticket says BEING CHECKED until 4 am; the owner's call is open (passes/this-week.md).
+  TOMORROW (`today-logic.js#gatedWhy`; an old `true` = new). x = a TIME (ms) = a held day being counted right now (THE RELEASE, below) — still 'held'.
+- **THE RELEASE (Nov 29 — docs/games/passes/dailies-release.md; the owner's decision: docs/games/plan.md "THE DAILIES — THE RELEASE"):** /admin's RELEASE of a held DAILY row puts its DAY
+  back as if it had never been held. `api/_lib/held.js#heldRelease` claims the row, then `api/daily.js#releaseDay`: the try's hold comes off the SERVER's record (`hh` → `rl`, HIGH RISE:
+  the record's own) and THE FINISH's own writers run — `finishRun({ release })` → `raiseRun` (the ONE writer of a day whose score changes: a better try · an honest try over a held one ·
+  a release). The best of the day's honest tries counts, a released one among them. Pure rules: `js/core/daily-release.js` + `progress.js#countHeldStep` (everything `dailyStep` writes
+  for a counted finish but the streak + the daily XP — both through `countDay`, one copy; THE GAUNTLET's +10, never paid at a held finish, is paid once if this day completes it).
+  - **Every time written is when the run FINISHED** (EVERYONE's ties, THE RACE's reached-at = the later of the two, the weekly best, `bestLate` = DAILY BEST in day order).
+  - **Idempotent by the numbers themselves**: x/{pid} is CLAIMED (2 → a time) and taken away in the same update as h + n; the points step skips a day that has them; a call that died
+    half-way is finished by the next tap (the claim taken over after 60 s). Two taps, two phones, a held-again try: the same numbers.
+  - **After the day's close**: `recloseDay` (PENTHOUSE can only be ADDED). **After the crowning**: the crown never moves; week/{wk} takes the points — an older week the stats no longer keep
+    (they keep two) is read back whole from THE BOARD's copy first (`weekly.js#seedWeek`). A day KEEP_DAYS (16) or more back → 409 `too_old`, the row stays; so do `daily_off`, `no_day`,
+    `never_counts` (before the progress reset). REJECT moves nothing. Audited with the day.
 - **EVERY DAILY ENDS WITH SHARE, THEN BACK TO THE DAILIES** (`js/daily/end.js#endActions`, `.dy-endfoot`; JAYWALK / HIGH RISE / FREEFALL: their card's foot; THE DROP: the card, and
   a compact BACK on its bar) — `kit/daily-ends.mjs` asks it in every daily's E2E. **NEW DAILY BEST** = the foil words over a 2 px foil rule, every ticket + end card, both looks.

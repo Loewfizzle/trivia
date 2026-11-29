@@ -346,7 +346,7 @@ dly/{game}/{day}/t: { v: 1, rows: [{ k: pid, s: score, at?, e? }] }   ← DFIX5 
                                           (the daily's `better`; a tie → the earlier finish `at`) — ONE transaction per counting finish (api/_lib/every.js
                                           #addTop; pure rules js/core/every.js); built once from r/ − x/ for a day that had finishers before it. Never a scan.
 dly/{game}/{day}/e/{pid}: extra        ← DFIX5 — a cartridge's EXTRA for a finished run, from the SERVER's record (COAST CLEAR: { sp: spots } — the spot icons)
-dly/{game}/{day}/x/{pid}: 1            ← DM1 — a NON-COUNTING result (THE THROWAWAY GATE / a pre-reset start): out of h/, n, t, YOUR TABLE, THE BOARD
+dly/{game}/{day}/x/{pid}: 1 | 2 | ms   ← 2 = HELD for review · a time = a held day being counted (THE RELEASE: taken away with h + n in one update). DM1 — a NON-COUNTING result (THE THROWAWAY GATE / a pre-reset start): out of h/, n, t, YOUR TABLE, THE BOARD
                                           (Nov 28 — a HELD day too: the next HONEST try of a `tries` daily swaps the claim and clears it — api/daily.js `swap`)
 dly/freefall/{day}/p/{pid}             ← FREEFALL DAILY A (docs/freefall.md "THE DAILY"): { st, n, t: { [try 0–2]: { u, l: { [leg 0–6]: { u, go, z, t, r? } },
                                           room?, rk?, e?, why?, + the judge's f k s w h rh b br sh bl ft made? cut? bad? hh? hw? } }, e? }
@@ -366,8 +366,8 @@ JAYWALK's rows (THE ANTI-CHEAT PASS, Nov 28 — docs/jaywalk.md "THE ANTI-CHEAT"
 HIGH RISE's rows (THE ANTI-CHEAT PASS, Nov 29 — docs/highrise.md "THE HOLD"): `g: 'highrise'`, `bd: 'highrise-solo'`, `f` = the floors, `bv` = the tower's sort
 number (what a RELEASE writes; THE AVERAGE takes `f`), `p · ms` (perfects · best streak), `hy · hn · hm` (the line it crossed · its count · of how many); a held
 DAILY day: key `dly_highrise_<day>_0`, `bd: 'highrise-daily'` (no board), `dy: 1`. `dly/{game}/{day}/x/{pid}` = 1 (not counted: a same-day profile) or 2 (held for review).
-FREEFALL's DAILY rows (FREEFALL DAILY A): key `dly_freefall_<day>_<try>`, `bd: 'freefall-daily'` (no board — a daily try writes none: its RELEASE
-writes nothing), `dy: 1`.
+FREEFALL's DAILY rows (FREEFALL DAILY A): key `dly_freefall_<day>_<try>`, `bd: 'freefall-daily'` (no board — a daily try writes none), `dy: 1`.
+A DAILY row's RELEASE puts its DAY back (THE RELEASE, Nov 29 — docs/progression.md): the record's `hh` → `rl` (when it was released).
 
 ## gifts/ (SHELL 2.0 B2 — server only)
 ```

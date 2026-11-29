@@ -765,7 +765,6 @@ async function weekSeed(pid, wk) {
 
 /** a HELD day is claimed by ONE call before it counts (x/{pid} → the time it was claimed): a call that died before counting it is taken over after this */
 const CLAIM_MS = 60_000;
-const heldX = x => x != null && x !== 1;
 
 /**
  * THE RELEASE (the owner, Nov 29 — docs/progression.md "THE RELEASE"): /admin's RELEASE of a HELD daily run (api/_lib/held.js — ONE tap holds the row's
@@ -841,9 +840,12 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   // (THE RELEASE: the same swap for a ONE-SHOT daily's released day. The claim WRITES a time, the count takes it away in its own update — a call that died
   //  in between is taken over by the next finish / release after CLAIM_MS; a day being counted right now is left to the call that is counting it)
   let swap = false;
-  if ((cart.tries || release) && counts && heldX(await val(`${base}/x/${pid}`))) {
-    const tx = await ref(`${base}/x/${pid}`).transaction(c => { swap = heldX(c) && !(c !== 2 && Math.abs(now - Number(c)) < CLAIM_MS); return swap ? now : c; });   // (a cold cache's first pass sees null: written back — never an abort there; the database retries on the real value)
+  // (x = 1 here: a day held before HIGH RISE's anti-cheat pass named the reason — this profile's day counts, so it was never the throwaway gate)
+  if ((cart.tries || release) && counts && (await val(`${base}/x/${pid}`)) != null) {
+    const tx = await ref(`${base}/x/${pid}`).transaction(c => { swap = c != null && !(Number(c) > 2 && Math.abs(now - Number(c)) < CLAIM_MS); return swap ? now : c; });   // (a cold cache's first pass sees null: written back — never an abort there; the database retries on the real value)
     if (!tx.committed) swap = false;
+    // (a RELEASE never goes on beside a call that is counting this day — or one that died less than a minute ago: the row stays, the next tap finishes it)
+    if (release && !swap && tx.snapshot.val() != null) throw new ApiError(503, 'busy', 'That day is being counted right now — try again in a minute.');
   }
   const claim = await ref(`${base}/r/${pid}`).transaction(cur => { was = cur; return cur != null ? (swap || (cart.tries && isBetter(cart.id, score, cur) && score > Number(cur)) ? score : undefined) : score; });
   const kept = claim.snapshot.val();

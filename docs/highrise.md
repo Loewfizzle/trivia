@@ -1244,7 +1244,7 @@ Gaussian σ ≥ 9 ms) plays exactly as that bot: not told apart, on purpose — 
   (FREEFALL's rule; the room's podium + night points stand). The end screen of a held solo / match run shows no NEW BEST — FREEFALL's + JAYWALK's way.
 - **THE DAILY**: `held.js#judgeHeld`'s `review` hook adds the same fields from every leg's drops; `heldDay` = the record's own `hh` (never `held: true`, THE
   HELD RUN) → a non-counting finish (XP + the streak paid; out of the histogram, the top, the points, DAILY BEST); its row on the HELD LIST (`highrise-daily`
-  — a RELEASE writes no board, the day's list is never rewritten: FREEFALL's rule); `x/{pid}` = 2 → `today.checked` → the ticket, the end card, TAP A
+  — a RELEASE writes no board but puts the DAY back whole: THE RELEASE, Nov 29, docs/progression.md); `x/{pid}` = 2 → `today.checked` → the ticket, the end card, TAP A
   TICKET's sheet, SHARE (the section, THE POSTER's tag line, the line) say **YOUR SCORE IS BEING CHECKED**. A lock + resume that is not review-held says
   neither that nor COUNTS FROM TOMORROW.
 - The suites whose bots tap the dead-on tick turn it off: `setAntiCheat` (tests) · the emulators' `testHrAntiCheat` (never production).

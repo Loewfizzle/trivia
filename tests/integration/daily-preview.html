@@ -16,7 +16,11 @@
        &scope=week (&tab=scores)                                          THIS WEEK: last week's CHAMPION · THE RACE · each daily's week (week-sample.js through the REAL rules) ·
                                                                           &open=<id> opens that row · &rank=<n> your place (14 = below the top 10; 0 = not in it) · &champ=0 ·
                                                                           &wk=empty | down · &friends=1 · &unplayed=<id,id> (NOT PLAYED)
-       &why=held:<id>,new:<id>                                            THE NOT-COUNTING REASON on those finished tickets (the server's gated[id])
+       &why=held:<id>,new:<id>                                            THE NOT-COUNTING REASON on those finished tickets (the server's gated[id]) — without it
+                                                                          = the same ticket RELEASED (the place line)
+       &tap=<id> (with &jw=done | &ff=done …)                             TAP A TICKET: that finished ticket's end screen in its sheet (JAYWALK's three tries)
+       ?view=end&game=jaywalk|highrise|freefall&counted=new|held|yes      a daily's END CARD (the REAL daily-run.js on a run that comes back ended + scored): COUNTS FROM
+                                                                          TOMORROW · YOUR SCORE IS BEING CHECKED · counted (JAYWALK's takes a few seconds: the kid idles till the wall)
        &view=drop (&bar=1)                                                THE DROP's daily end card (BACK TO THE DAILIES) — &bar=1 = the slim bar
        &scope=all (&days=7 | 12) (&pts=down) (&every=empty)                  BOARD 2.0 B — SCORES → ALL TIME
        &look=day | night                                                  the look (THE GAME LOOK — Settings in the app)
@@ -47,7 +51,7 @@
 <link rel="stylesheet" href="/css/screens.css">
 <link rel="stylesheet" href="/css/kit.css">
 <link rel="stylesheet" href="/css/daily.css">
-<script type="importmap">{ "imports": { "/js/firebase.js": "/tests/integration/fake-firebase.js", "/js/profile/api.js": "/tests/integration/fake-daily-api.js" } }</script>
+<script type="importmap">{ "imports": { "/js/firebase.js": "/tests/integration/fake-firebase.js", "/js/profile/api.js": "/tests/integration/fake-daily-api.js", "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
 <style>html, body { margin: 0; height: 100%; overflow: hidden; background: #04050f; } #stage { position: fixed; inset: 0; background: linear-gradient(#0a0618, #1c0f2a); }</style>
 </head>
 <body>
@@ -305,6 +309,14 @@ if (view === 'screen') {
     document.body.append(b); dressCorners(true); void ICON;
   }
   setState({ daily: { v: 'screen', tab: q.get('tab') === 'scores' ? 'scores' : 'today' } });
+  if (q.get('tap')) {
+    const t = (pick.tries && pick.tries[q.get('tap')] || { tries: [], left: 0 });
+    if (q.get('tap') === 'jaywalk') window.__dyEnded = { jaywalk: { day: 'd20261108', done: pick.mine.jaywalk, run: { tries: t.tries, left: t.left, best: { i: 1, l: 168, k: 4000, w: 'car' }, s: { t: t.tries.map(x => x.l), b: 1, nb: 0, day: 'd20261108', hs: { at: 150, t: 4440 } } } } };
+    if (q.get('tap') === 'freefall') window.__dyEnded = { freefall: { day: 'd20261108', done: pick.mine.freefall, run: { tries: t.tries, left: t.left, best: { i: 1, f: 137, k: 4000, w: 'red' } } } };
+    for (let i = 0; i < 100 && !document.querySelector(`.dy-ticket.is-done[data-id="${q.get('tap')}"]`); i++) await new Promise(r => setTimeout(r, 50));
+    const tk = document.querySelector(`.dy-ticket.is-done[data-id="${q.get('tap')}"]`); if (tk) tk.click();
+    for (let i = 0; i < 160 && !document.querySelector('.dy-end-body[data-state]'); i++) await new Promise(r => setTimeout(r, 50));
+  }
   // (the cards' strips land async — the shots wait for them: data-strips on every list)
   if (q.get('scope') === 'all') { await new Promise(r => setTimeout(r, 300)); const b = [...document.querySelectorAll('.dy-scope-b')].find(x => /ALL TIME/.test(x.textContent)); if (b) b.click(); await new Promise(r => setTimeout(r, 600)); }
   if (q.get('scope') === 'week') { await new Promise(r => setTimeout(r, 300)); const b = [...document.querySelectorAll('.dy-scope-b')].find(x => /THIS WEEK/.test(x.textContent)); if (b) b.click(); for (let i = 0; i < 100 && !document.querySelector('.dy-wk-race, .dy-week .dy-quiet'); i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 400)); }
@@ -350,6 +362,23 @@ if (view === 'screen') {
   V.mount(ov.querySelector('.dy-stage'), { uid: 'pv', game: G.daily.create({ date: 'd20261108', uid: 'pv', now, daySet: { v: 1, day: 'd20261108' } }), players: { pv: { name: 'AVA', color: 'magenta', avatar: 'bolt' } }, meta: { status: 'playing' }, judge, onBack: st => { window.__drop2.back = st ? 2 : 1; } });
   for (let i = 0; i < 200 && !document.querySelector('.dr-card .dr-back'); i++) await new Promise(r => setTimeout(r, 50));
   if (q.get('bar') === '1') for (let i = 0; i < 100 && !document.querySelector('.dr-card.is-bar'); i++) await new Promise(r => setTimeout(r, 50));
+} else if (view === 'end') {
+  // THE DAILIES FIX (Nov 29) — a daily's END CARD: the REAL daily-run.js, its judge scripted — START answers a run already over (HIGH RISE · FREEFALL) or a try (JAYWALK)
+  const g = ['highrise', 'freefall'].includes(q.get('game')) ? q.get('game') : 'jaywalk', why = q.get('counted') || 'new';
+  const M = await import('/js/screens/daily.js'), G = await import(`/js/games/${g}/daily-run.js`);
+  await M.dailySheet();
+  const ov = document.createElement('section'); ov.className = 'screen screen-in dy-overlay dy-run'; ov.innerHTML = '<div class="screen screen-in dy-stage"></div>';
+  document.body.append(ov); document.body.dataset.daily = 'run'; document.body.dataset.theme = g;
+  const day = 'd20261108', counted = why === 'yes', held = why === 'held', score = g === 'highrise' ? 84e8 + 1e6 + 90000 : g === 'freefall' ? 137e5 + 95000 : 143e5 + 95000;
+  const tries = g === 'freefall' ? [{ i: 0, f: 84, w: 'red' }, { i: 1, f: 137, w: 'red' }, { i: 2, f: 61, w: 'red' }].map(x => (held ? { ...x, held: 1 } : x)) : [{ i: 0, l: 97, w: 'car' }, { i: 1, l: 168, w: 'car' }, { i: 2, l: 143, w: 'car' }];
+  const fin = { day, score, counted, ...(held ? { held: true } : {}), best: { s: score, day: 'd20261105' }, newBest: false, stand: {}, outcome: null, ...(g === 'highrise' ? {} : { tries, try: tries[g === 'freefall' ? 1 : 2], left: 0 }) };
+  window.__dyToday = { day, dailies: [], mine: {}, place: {} };
+  const judge = { bind() {}, finish: async () => fin, roomWins: async () => ({}), start: async () => (g === 'jaywalk' ? { day, run: { seed: 'd123', try: 2, left: 0, go: Date.now() - 9000, path: 'dly/pv/0', tries } } : { day, run: null, ended: 'fin', fin, done: score }) };
+  const V = G.createView(), st = ov.querySelector('.dy-stage');
+  V.mount(st, { uid: 'pv', game: G.daily.create({ date: day, uid: 'pv', now: Date.now(), daySet: { v: 1, day } }), players: { pv: { name: 'AVA', color: 'magenta', avatar: 'bolt' } }, meta: { status: 'playing' }, judge, onBack() {} });
+  const sel = { highrise: '.dy-hr-end', freefall: '.dy-ff-end', jaywalk: '.dy-jw-end' }[g];
+  const poke = () => { const c = [...st.querySelectorAll('canvas')].pop(), el = st.querySelector('.hi-play') || (c && c.parentElement); if (!el) return; const at = (type, x) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: x, clientY: innerHeight * 0.6, button: 0, buttons: 1 })); at('pointerdown', 120); at('pointermove', 150); at('pointermove', 190); at('pointerup', 190); };
+  for (let i = 0; i < 300 && !(document.querySelector(sel) && /TOMORROW|CHECKED|BEST|OF \d/.test((document.querySelector(`${sel} .dy-jw-end-rec`) || {}).innerText || '')); i++) { if (i % 8 === 4 && !document.querySelector(sel)) poke(); await new Promise(r => setTimeout(r, 100)); }
 } else if (view === 'banner') {
   const M = await import('/js/screens/daily.js');
   await M.dailySheet();
