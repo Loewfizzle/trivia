@@ -1068,3 +1068,12 @@
   same) · PERFECT WEEK's card wording → this pass. DAILY A's rules ARE published (Ben, Nov 28).
 - **THE DAILY GOES LIVE BY ITSELF** at the first 4 am Eastern after this deploy (HIGH RISE's pattern: liveFrom = that turn's day; /admin lists
   "LIVE FROM … 4 AM — set by the deploy", no switch, no CANCEL).
+
+## HIGH RISE GO FIX (owner, Nov 28)
+- THE SOLO GO = a transaction NEVER applied locally (FREEFALL F4B's fix): the phone starts only from the server's own stamp, never its clock's guess.
+- THE MATCH END GRACE 4 s → 9 s (past the judge's 8 s lateness; FREEFALL's END_GRACE_MS).
+- PLAY AGAIN after an unproven (no-connection) run TRIES A FRESH GO (a quick one, ~3 s) — counted if the line is back, else NOT COUNTED as now. Replaces "the match's GO is spent".
+- "CONNECTING…" under a dimmed TAP TO START while the GO is waited for (small, quiet, no pill; both looks).
+- THE GRACE FOR OLD-CODE PHONES ENDED Nov 27 09:00 UTC (as designed): the dead branch comes out of the rules + the server; the tests prove an unstamped write is now REFUSED and a stamped one still works.
+- THE HUD MEASURE (lab only): ?fps=2 (hitches / floors + causes), &hud=0 (every HTML layer over the canvas hidden), &empty=1 (a bare WebGL page) on /highrise-play. Ben measures on his iPhone; only if &hud=0 is clearly smoother does a later pass move the in-play HUD into WebGL (FREEFALL's FIX D).
+- HIGH RISE has no review HOLD: its daily's "held run" (lock + resume) never reads COUNTS FROM TOMORROW (a test pins it). The shared ticket's held-day wording is the FREEFALL / dailies chat's.
