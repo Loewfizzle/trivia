@@ -57,7 +57,7 @@ export function drawLaser(c, w, h, t, o = {}) {
       c.globalAlpha = (pass ? 0.95 : 0.22) * Math.pow(f, 1.5);
       c.lineWidth = pass ? 0.8 + 1.8 * f : 3.5 + 5 * f;
       c.strokeStyle = pass && f > 0.82 ? 'rgb(255,255,255)' : ST[k - 1];
-      c.beginPath(); c.moveTo(px, py); c.lineTo(x, y); c.stroke();
+      if (c.fxLine) c.fxLine(px, py, x, y); else { c.beginPath(); c.moveTo(px, py); c.lineTo(x, y); c.stroke(); }   // (fxLine: the GPU path's own — gl.js)
       px = x; py = y;
     }
   }

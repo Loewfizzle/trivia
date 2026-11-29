@@ -22,7 +22,7 @@ function ribbon(c, pts, alpha, rgb) {
       const [x0, y0, w0, a0] = pts[i - 1], [x1, y1, , a1] = pts[i];
       const al = a * alpha * (a0 + a1) / 2; if (al <= 0.004) continue;
       c.globalAlpha = al; c.strokeStyle = `rgb(${rgb})`; c.lineWidth = Math.max(0.6, w0 * k);
-      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      if (c.fxLine) c.fxLine(x0, y0, x1, y1); else { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
     }
   }
 }

@@ -161,7 +161,7 @@ export function glPainter(cv) {
   }
 
   // ---- THE BATCH: interleaved vertices (pos f32×2, uv f32×2, colour u8×4 premultiplied, misc u8×4: tex · clip · lut row · radial k)
-  let cap = 1 << 14, buf = new ArrayBuffer(cap * STRIDE), F = new Float32Array(buf), B = new Uint8ClampedArray(buf), nv = 0;
+  let cap = 1 << 14, buf = new ArrayBuffer(cap * STRIDE), F = new Float32Array(buf), U4 = new Uint32Array(buf), nv = 0;
   let icap = 1 << 15, I = new Uint32Array(icap), ni = 0;
   let blend = 'source-over', W = 1, H = 1, draws = 0, verts = 0;
   const bound = [atlas, null, null];
@@ -180,7 +180,7 @@ export function glPainter(cv) {
     cs = k;
   }
   function grow(nvNeed, niNeed) {
-    if (nv + nvNeed > cap) { while (nv + nvNeed > cap) cap *= 2; const nb = new ArrayBuffer(cap * STRIDE); new Uint8Array(nb).set(new Uint8Array(buf, 0, nv * STRIDE)); buf = nb; F = new Float32Array(buf); B = new Uint8ClampedArray(buf); }
+    if (nv + nvNeed > cap) { while (nv + nvNeed > cap) cap *= 2; const nb = new ArrayBuffer(cap * STRIDE); new Uint8Array(nb).set(new Uint8Array(buf, 0, nv * STRIDE)); buf = nb; F = new Float32Array(buf); U4 = new Uint32Array(buf); }
     if (ni + niNeed > icap) { while (ni + niNeed > icap) icap *= 2; const n = new Uint32Array(icap); n.set(I.subarray(0, ni)); I = n; }
   }
   function flush() {
@@ -199,11 +199,15 @@ export function glPainter(cv) {
     for (let k = 1; k < 3; k++) if (!bound[k]) { bound[k] = e.t; return k; }
     flush(); bound[1] = e.t; bound[2] = null; return 1;
   }
-  /** one vertex: device position, uv, premultiplied colour (0..255), misc */
-  function vtx(x, y, u, v, r, g, b, a, t, clip, row = 0, k = 0) {
-    const o = nv * 6, ob = nv * STRIDE + 16;
-    F[o] = x; F[o + 1] = y; F[o + 2] = u; F[o + 3] = v;
-    B[ob] = r; B[ob + 1] = g; B[ob + 2] = b; B[ob + 3] = a; B[ob + 4] = t; B[ob + 5] = clip; B[ob + 6] = row; B[ob + 7] = k;
+  // (THE OLD REDS, Nov 29 — THE VERTEX WRITER: profiled at 4× CPU, half of a full lobby's frame was here — twelve arguments and eight clamped byte
+  //  writes a vertex, an array of indices per edge. A vertex's colour and its misc bytes are now two 32-bit words made ONCE a primitive, the
+  //  indices are arithmetic, a point makes no array. The same triangles, to the pixel)
+  const byte = v => (v <= 0 ? 0 : v >= 255 ? 255 : (v + 0.5) | 0);
+  const pack = (r, g, b, a) => (byte(r) | byte(g) << 8 | byte(b) << 16 | byte(a) << 24) >>> 0;
+  /** one vertex: device position, uv, its colour word (premultiplied r g b a), its misc word (tex · clip · lut row · radial k) */
+  function vtx(x, y, u, v, col, misc) {
+    const o = nv * 6;
+    F[o] = x; F[o + 1] = y; F[o + 2] = u; F[o + 3] = v; U4[o + 4] = col; U4[o + 5] = misc;
     return nv++;
   }
 
@@ -219,111 +223,145 @@ export function glPainter(cv) {
   let tol = 0.5;
   const segsFor = (rdev, sweep) => Math.max(2, Math.min(96, Math.ceil(Math.abs(sweep) / (2 * Math.acos(Math.max(-1, 1 - tol / Math.max(0.5, rdev)))))));
   const newSub = () => { cur = { p: [], closed: false }; path.push(cur); return cur; };
-  const pushPt = (x, y) => { if (!cur) newSub(); const [X, Y] = T(x, y); cur.p.push(X, Y); };
-  let lastU = [0, 0];
+  const pushPt = (x, y) => { if (!cur) newSub(); const m = S.m; cur.p.push(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]); };
 
-  /** the paint for the current style: { c: [r,g,b,a] premult 0..255, t, row, k, gm (the gradient → its uv per device point) } */
+  // ---- THE PAINT (the primitive being drawn): its colour + misc words, and a gradient's uv at a device point (pg: 0 solid · 1 linear · 2 radial)
+  let pCol = 0, pT = 0, pRow = 0, pK = 0, pMisc = 0, pg = 0, gu = 0, gv = 0;
+  const pq = new Float64Array(8);               // (the gradient: the inverse transform + its line / its centre)
+  let pqL = 1, pqR = 1;
+  /** set the paint for a style → its alpha (0..255) */
   function paint(style, extraA = 1) {
     const ga = Math.max(0, Math.min(1, S.alpha)) * extraA;
     if (style instanceof Grad) {
-      const [, M] = style.sig(), row = lutRow(style), a = ga * M;
-      const inv = invert(S.m), g = style.a;
+      const [, M] = style.sig(), a = ga * M, g = style.a, m = S.m;
+      pRow = lutRow(style);
+      const det = m[0] * m[3] - m[1] * m[2] || 1e-9;
+      pq[0] = m[3] / det; pq[1] = -m[1] / det; pq[2] = -m[2] / det; pq[3] = m[0] / det; pq[4] = (m[2] * m[5] - m[3] * m[4]) / det; pq[5] = (m[1] * m[4] - m[0] * m[5]) / det;
       if (style.kind === 'linear') {
-        const [x0, y0, x1, y1] = g, dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1;
-        return { c: [255 * a, 255 * a, 255 * a, 255 * a], t: 3, row, k: 0, uv: (X, Y) => { const ux = inv[0] * X + inv[2] * Y + inv[4], uy = inv[1] * X + inv[3] * Y + inv[5]; lastU[0] = ((ux - x0) * dx + (uy - y0) * dy) / L2; lastU[1] = 0; return lastU; } };
+        const dx = g[2] - g[0], dy = g[3] - g[1];
+        pg = 1; pT = 3; pK = 0; pq[6] = dx; pq[7] = dy; pqL = dx * dx + dy * dy || 1; gx0 = g[0]; gy0 = g[1];
+      } else {
+        if (g[0] !== g[3] || g[1] !== g[4]) warn('radial gradient with two centres (drawn concentric)');
+        pg = 2; pT = 4; pK = Math.max(0, Math.min(254, Math.round((g[2] / (g[5] || 1)) * 255))); pqR = g[5] || 1; gx0 = g[3]; gy0 = g[4];
       }
-      const [x0, y0, r0, x1, y1, r1] = g;
-      if (x0 !== x1 || y0 !== y1) warn('radial gradient with two centres (drawn concentric)');
-      const k = Math.max(0, Math.min(254, Math.round((r0 / (r1 || 1)) * 255)));
-      return { c: [255 * a, 255 * a, 255 * a, 255 * a], t: 4, row, k, uv: (X, Y) => { const ux = inv[0] * X + inv[2] * Y + inv[4], uy = inv[1] * X + inv[3] * Y + inv[5]; lastU[0] = (ux - x1) / (r1 || 1); lastU[1] = (uy - y1) / (r1 || 1); return lastU; } };
+      pCol = pack(255 * a, 255 * a, 255 * a, 255 * a);
+      return 255 * a;
     }
-    const c = parseColour(style), a = c[3] * ga;
-    return { c: [c[0] * a * 255, c[1] * a * 255, c[2] * a * 255, a * 255], t: 0, row: 0, k: 0, uv: null };
+    const c = parseColour(style), a = c[3] * ga * 255;
+    pg = 0; pT = 0; pRow = 0; pK = 0; pCol = pack(c[0] * a, c[1] * a, c[2] * a, a);
+    return a;
   }
-  /** a vertex of a shape in the current paint, with a coverage (the AA fringe: 1 inside → 0 outside) */
-  function pv(P, x, y, cov) {
-    const c = P.c;
-    let u = WHITE[0], v = WHITE[1];
-    if (P.uv) { const q = P.uv(x, y); u = q[0]; v = q[1]; }
-    return vtx(x, y, u, v, c[0] * cov, c[1] * cov, c[2] * cov, c[3] * cov, P.t, cs, P.row, P.k);
+  let gx0 = 0, gy0 = 0;
+  /** after useClip: the paint's misc word */
+  const bind = () => { pMisc = (pT | cs << 8 | pRow << 16 | pK << 24) >>> 0; };
+  function gradUv(X, Y) {
+    const ux = pq[0] * X + pq[2] * Y + pq[4], uy = pq[1] * X + pq[3] * Y + pq[5];
+    if (pg === 1) { gu = ((ux - gx0) * pq[6] + (uy - gy0) * pq[7]) / pqL; gv = 0; } else { gu = (ux - gx0) / pqR; gv = (uy - gy0) / pqR; }
+  }
+  /** a vertex of a shape in the paint: col = its colour word (pCol inside, 0 on the AA fringe's outer edge) */
+  function pv(x, y, col) {
+    if (pg) { gradUv(x, y); return vtx(x, y, gu, gv, col, pMisc); }
+    return vtx(x, y, WHITE[0], WHITE[1], col, pMisc);
   }
   const tri = (a, b, c) => { I[ni++] = a; I[ni++] = b; I[ni++] = c; };
 
   /** a convex polygon (device pts, flat [x, y, …]) filled + a 1-px AA fringe */
-  function fillConvex(src, P, fringe = true) {
-    const pts = [src[0], src[1]];
+  const cpts = [];                              // (scratch: the polygon without its repeated points)
+  function fillConvex(src, fringe = true) {
+    const pts = cpts; pts.length = 0; pts.push(src[0], src[1]);
     for (let i = 2; i < src.length; i += 2) if (Math.abs(src[i] - pts[pts.length - 2]) + Math.abs(src[i + 1] - pts[pts.length - 1]) > 0.01) pts.push(src[i], src[i + 1]);
     if (pts.length > 4 && Math.abs(pts[0] - pts[pts.length - 2]) + Math.abs(pts[1] - pts[pts.length - 1]) < 0.01) pts.length -= 2;
     const n = pts.length / 2; if (n < 3) return;
     grow(n * 3 + 2, n * 9 + 6);
+    const v0 = nv;
+    if (!fringe) { for (let i = 0; i < n; i++) pv(pts[i * 2], pts[i * 2 + 1], pCol); for (let i = 1; i < n - 1; i++) tri(v0, v0 + i, v0 + i + 1); return; }
     // (its winding → the outward normals)
     let area = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; area += pts[i * 2] * pts[j * 2 + 1] - pts[j * 2] * pts[i * 2 + 1]; }
-    const sgn = area >= 0 ? 1 : -1, inner = [], outer = [];
+    const sgn = area >= 0 ? 1 : -1;
+    // (two vertices a corner: inner = v0 + 2i · outer = v0 + 2i + 1)
     for (let i = 0; i < n; i++) {
       const x = pts[i * 2], y = pts[i * 2 + 1];
-      if (!fringe) { inner.push(pv(P, x, y, 1)); continue; }
       const p = (i + n - 1) % n, q = (i + 1) % n;
       let ax = x - pts[p * 2], ay = y - pts[p * 2 + 1], bx = pts[q * 2] - x, by = pts[q * 2 + 1] - y;
-      const la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1; ax /= la; ay /= la; bx /= lb; by /= lb;
-      let nx = (ay + by) * sgn, ny = -(ax + bx) * sgn; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      const la = Math.sqrt(ax * ax + ay * ay) || 1, lb = Math.sqrt(bx * bx + by * by) || 1; ax /= la; ay /= la; bx /= lb; by /= lb;
+      let nx = (ay + by) * sgn, ny = -(ax + bx) * sgn; const nl = Math.sqrt(nx * nx + ny * ny) || 1; nx /= nl; ny /= nl;
       const d = Math.min(2, 1 / Math.max(0.35, nx * ay * sgn - ny * ax * sgn)) * 0.5;
-      inner.push(pv(P, x - nx * d, y - ny * d, 1)); outer.push(pv(P, x + nx * d, y + ny * d, 0));
+      pv(x - nx * d, y - ny * d, pCol); pv(x + nx * d, y + ny * d, 0);
     }
-    for (let i = 1; i < n - 1; i++) tri(inner[0], inner[i], inner[i + 1]);
-    if (fringe) for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(inner[i], outer[i], outer[j]); tri(inner[i], outer[j], inner[j]); }
+    for (let i = 1; i < n - 1; i++) tri(v0, v0 + i * 2, v0 + i * 2 + 2);
+    for (let i = 0; i < n; i++) { const a = v0 + i * 2, b = v0 + ((i + 1) % n) * 2; tri(a, a + 1, b + 1); tri(a, b + 1, b); }
   }
   /** a disc (device centre + radius) — the round caps + joins */
-  function disc(x, y, r, P) { const n = segsFor(r, Math.PI * 2), pts = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r); } fillConvex(pts, P); }
+  function disc(x, y, r) { const n = segsFor(r, Math.PI * 2), pts = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r); } fillConvex(pts); }
   /** a round CAP: the half disc beyond a line's end (u = outward), its core + fringe meeting the stroke's own edges exactly (a whole
    *  disc would overlap the line and, drawn 'lighter', bead the laser at every segment) */
-  function halfDisc(x, y, ux, uy, hi, ho, P) {
-    const n = Math.max(3, Math.ceil(segsFor(ho, Math.PI * 2) / 2)), nx = -uy, ny = ux;
+  const arcs = new Map();                        // (n → its cos / sin pairs: the same few n, every frame)
+  function halfArc(n) { let t = arcs.get(n); if (!t) { t = new Float64Array((n + 1) * 2); for (let i = 0; i <= n; i++) { t[i * 2] = Math.cos(Math.PI * i / n); t[i * 2 + 1] = Math.sin(Math.PI * i / n); } arcs.set(n, t); } return t; }
+  function halfDisc(x, y, ux, uy, hi, ho) {
+    const n = Math.max(3, Math.ceil(segsFor(ho, Math.PI * 2) / 2)), nx = -uy, ny = ux, A = halfArc(n);
     grow(n * 2 + 3, n * 9);
-    const c0 = pv(P, x, y, 1), core = [], out = [];
+    const c0 = pv(x, y, pCol);                   // (then core = c0 + 1 + 2i · out = c0 + 2 + 2i)
     for (let i = 0; i <= n; i++) {
-      const a = Math.PI * i / n, ca = Math.cos(a), sa = Math.sin(a);
+      const ca = A[i * 2], sa = A[i * 2 + 1];
       const dx = nx * ca + ux * sa, dy = ny * ca + uy * sa;          // (from +n round through u to −n)
-      core.push(pv(P, x + dx * hi, y + dy * hi, 1)); out.push(pv(P, x + dx * ho, y + dy * ho, 0));
+      pv(x + dx * hi, y + dy * hi, pCol); pv(x + dx * ho, y + dy * ho, 0);
     }
-    for (let i = 0; i < n; i++) { tri(c0, core[i], core[i + 1]); tri(core[i], out[i], out[i + 1]); tri(core[i], out[i + 1], core[i + 1]); }
+    for (let i = 0; i < n; i++) { const a = c0 + 1 + i * 2; tri(c0, a, a + 2); tri(a, a + 1, a + 3); tri(a, a + 3, a + 2); }
+  }
+  /** one straight piece, round caps when it is wide (device px) — the commonest stroke (the laser's tail, the ribbons) */
+  function strokeSeg(x0, y0, x1, y1, hwd) {
+    let dx = x1 - x0, dy = y1 - y0; const l = Math.sqrt(dx * dx + dy * dy);
+    if (Math.abs(dx) + Math.abs(dy) <= 0.01) { if (S.cap === 'round') disc(x0, y0, hwd); return; }
+    dx /= l; dy /= l;
+    const hi = Math.max(0, hwd - 0.5), ho = hwd + 0.5, nx = -dy, ny = dx;
+    grow(8, 18);
+    const v = nv;
+    pv(x0 + nx * hi, y0 + ny * hi, pCol); pv(x0 - nx * hi, y0 - ny * hi, pCol); pv(x0 + nx * ho, y0 + ny * ho, 0); pv(x0 - nx * ho, y0 - ny * ho, 0);
+    pv(x1 + nx * hi, y1 + ny * hi, pCol); pv(x1 - nx * hi, y1 - ny * hi, pCol); pv(x1 + nx * ho, y1 + ny * ho, 0); pv(x1 - nx * ho, y1 - ny * ho, 0);
+    quads(v, v + 4);
+    if (S.cap === 'round' && hwd > 1.5) { halfDisc(x0, y0, -dx, -dy, hi, ho); halfDisc(x1, y1, dx, dy, hi, ho); }
+  }
+  /** the six triangles between two rungs of a stroke (a rung: left, right, left-outer, right-outer) */
+  function quads(a, b) {
+    tri(a, a + 1, b + 1); tri(a, b + 1, b);
+    tri(a + 2, a, b); tri(a + 2, b, b + 2);
+    tri(a + 1, a + 3, b + 3); tri(a + 1, b + 3, b + 1);
   }
   /** a polyline stroked (device pts) — a strip with miter offsets + a fringe each side; round caps / joins as discs */
-  function strokePoly(pts, closed, P, hwd) {
+  const sq = [], joins = [];                     // (scratch)
+  function strokePoly(pts, closed, hwd) {
     let n = pts.length / 2;
+    if (n === 2 && !closed) { strokeSeg(pts[0], pts[1], pts[2], pts[3], hwd); return; }
     // (drop repeated points)
-    const q = [pts[0], pts[1]]; for (let i = 1; i < n; i++) { const x = pts[i * 2], y = pts[i * 2 + 1]; if (Math.abs(x - q[q.length - 2]) + Math.abs(y - q[q.length - 1]) > 0.01) q.push(x, y); }
+    const q = sq; q.length = 0; q.push(pts[0], pts[1]); for (let i = 1; i < n; i++) { const x = pts[i * 2], y = pts[i * 2 + 1]; if (Math.abs(x - q[q.length - 2]) + Math.abs(y - q[q.length - 1]) > 0.01) q.push(x, y); }
     if (closed && q.length > 4 && Math.abs(q[0] - q[q.length - 2]) + Math.abs(q[1] - q[q.length - 1]) < 0.01) q.length -= 2;
     n = q.length / 2;
-    if (n < 2) { if (S.cap === 'round') disc(q[0], q[1], hwd, P); return; }
-    const segs = closed ? n : n - 1;
+    if (n < 2) { if (S.cap === 'round') disc(q[0], q[1], hwd); return; }
+    const segs = closed ? n : n - 1, round = S.join === 'round' && hwd > 1.5;
     grow(n * 4 + 8, segs * 18 + 12);
-    const hi = Math.max(0, hwd - 0.5), ho = hwd + 0.5;
-    const L = [], R = [], LO = [], RO = [];
+    const hi = Math.max(0, hwd - 0.5), ho = hwd + 0.5, v0 = nv;
+    joins.length = 0;
     for (let i = 0; i < n; i++) {
       const x = q[i * 2], y = q[i * 2 + 1];
       const hasP = closed || i > 0, hasN = closed || i < n - 1;
       const pI = (i + n - 1) % n, nI = (i + 1) % n;
       let ax = 0, ay = 0, bx = 0, by = 0;
-      if (hasP) { ax = x - q[pI * 2]; ay = y - q[pI * 2 + 1]; const l = Math.hypot(ax, ay) || 1; ax /= l; ay /= l; }
-      if (hasN) { bx = q[nI * 2] - x; by = q[nI * 2 + 1] - y; const l = Math.hypot(bx, by) || 1; bx /= l; by /= l; }
+      if (hasP) { ax = x - q[pI * 2]; ay = y - q[pI * 2 + 1]; const l = Math.sqrt(ax * ax + ay * ay) || 1; ax /= l; ay /= l; }
+      if (hasN) { bx = q[nI * 2] - x; by = q[nI * 2 + 1] - y; const l = Math.sqrt(bx * bx + by * by) || 1; bx /= l; by /= l; }
       if (!hasP) { ax = bx; ay = by; } if (!hasN) { bx = ax; by = ay; }
-      let tx = ax + bx, ty = ay + by; const tl = Math.hypot(tx, ty);
+      let tx = ax + bx, ty = ay + by; const tl = Math.sqrt(tx * tx + ty * ty);
       if (tl < 1e-3) { tx = ax; ty = ay; } else { tx /= tl; ty /= tl; }
       const nx = -ty, ny = tx, cosH = Math.max(0.5, nx * -ay + ny * ax), k = 1 / cosH;      // (miter length, capped at 2×)
-      L.push(pv(P, x + nx * hi * k, y + ny * hi * k, 1)); R.push(pv(P, x - nx * hi * k, y - ny * hi * k, 1));
-      LO.push(pv(P, x + nx * ho * k, y + ny * ho * k, 0)); RO.push(pv(P, x - nx * ho * k, y - ny * ho * k, 0));
-      if (S.join === 'round' && hwd > 1.5 && hasP && hasN && ax * bx + ay * by < 0.5) disc(x, y, hwd, P);
+      pv(x + nx * hi * k, y + ny * hi * k, pCol); pv(x - nx * hi * k, y - ny * hi * k, pCol);
+      pv(x + nx * ho * k, y + ny * ho * k, 0); pv(x - nx * ho * k, y - ny * ho * k, 0);
+      if (round && hasP && hasN && ax * bx + ay * by < 0.5) joins.push(x, y);
     }
-    for (let s = 0; s < segs; s++) {
-      const a = s, b = (s + 1) % n;
-      tri(L[a], R[a], R[b]); tri(L[a], R[b], L[b]);
-      tri(LO[a], L[a], L[b]); tri(LO[a], L[b], LO[b]);
-      tri(R[a], RO[a], RO[b]); tri(R[a], RO[b], R[b]);
-    }
+    for (let g = 0; g < segs; g++) quads(v0 + g * 4, v0 + ((g + 1) % n) * 4);
+    for (let i = 0; i < joins.length; i += 2) disc(joins[i], joins[i + 1], hwd);
     if (!closed && S.cap === 'round' && hwd > 1.5) {
       const e = (n - 1) * 2;
-      let ux = q[0] - q[2], uy = q[1] - q[3], l = Math.hypot(ux, uy) || 1; halfDisc(q[0], q[1], ux / l, uy / l, hi, ho, P);
-      ux = q[e] - q[e - 2]; uy = q[e + 1] - q[e - 1]; l = Math.hypot(ux, uy) || 1; halfDisc(q[e], q[e + 1], ux / l, uy / l, hi, ho, P);
+      let ux = q[0] - q[2], uy = q[1] - q[3], l = Math.sqrt(ux * ux + uy * uy) || 1; halfDisc(q[0], q[1], ux / l, uy / l, hi, ho);
+      ux = q[e] - q[e - 2]; uy = q[e + 1] - q[e - 1]; l = Math.sqrt(ux * ux + uy * uy) || 1; halfDisc(q[e], q[e + 1], ux / l, uy / l, hi, ho);
     }
   }
 
@@ -334,9 +372,9 @@ export function glPainter(cv) {
     if (S.sten) warn('nested stencil clip (the inner one wins)');
     gl.enable(gl.STENCIL_TEST); gl.colorMask(false, false, false, false);
     gl.stencilFunc(gl.ALWAYS, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-    const P = { c: [255, 255, 255, 255], t: 0, row: 0, k: 0, uv: null };
-    useClip();
-    for (const sp of path) if (sp.p.length >= 6) fillConvex(sp.p, P, false);
+    pg = 0; pT = 0; pRow = 0; pK = 0; pCol = 0xffffffff;
+    useClip(); bind();
+    for (const sp of path) if (sp.p.length >= 6) fillConvex(sp.p, false);
     flush();
     gl.colorMask(true, true, true, true); gl.stencilFunc(gl.EQUAL, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
     S.sten = true;
@@ -357,7 +395,7 @@ export function glPainter(cv) {
      *  sets it coarse — frost.js) */
     get fxTol() { return tol; }, set fxTol(v) { tol = v > 0 ? v : 0.5; },
     filter: 'none', imageSmoothingEnabled: true, imageSmoothingQuality: 'low', shadowBlur: 0, shadowColor: 'transparent', miterLimit: 10,
-    save() { stack.push({ ...S, m: S.m.slice() }); },
+    save() { const m = S.m; stack.push({ m: [m[0], m[1], m[2], m[3], m[4], m[5]], alpha: S.alpha, comp: S.comp, fill: S.fill, stroke: S.stroke, lw: S.lw, cap: S.cap, join: S.join, clip: S.clip, sten: S.sten }); },
     restore() {
       const prev = stack.pop(); if (!prev) return;
       if (S.sten && !prev.sten) { flush(); gl.clear(gl.STENCIL_BUFFER_BIT); gl.disable(gl.STENCIL_TEST); }
@@ -402,19 +440,27 @@ export function glPainter(cv) {
     quadraticCurveTo(cx, cy, x, y) { const m = invert(S.m), lx = cur && cur.p.length ? cur.p[cur.p.length - 2] : 0, ly = cur && cur.p.length ? cur.p[cur.p.length - 1] : 0; const x0 = m[0] * lx + m[2] * ly + m[4], y0 = m[1] * lx + m[3] * ly + m[5]; for (let i = 1; i <= 12; i++) { const t = i / 12, u = 1 - t; pushPt(u * u * x0 + 2 * u * t * cx + t * t * x, u * u * y0 + 2 * u * t * cy + t * t * y); } },
     bezierCurveTo(c1x, c1y, c2x, c2y, x, y) { const m = invert(S.m), lx = cur && cur.p.length ? cur.p[cur.p.length - 2] : 0, ly = cur && cur.p.length ? cur.p[cur.p.length - 1] : 0; const x0 = m[0] * lx + m[2] * ly + m[4], y0 = m[1] * lx + m[3] * ly + m[5]; for (let i = 1; i <= 16; i++) { const t = i / 16, u = 1 - t; pushPt(u * u * u * x0 + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * x, u * u * u * y0 + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * y); } },
     fill() {
-      setBlend(S.comp); const P = paint(S.fill);
-      if (P.c[3] <= 0.01) return;
-      useClip();
-      for (const sp of path) if (sp.p.length >= 6 && !sp.ghost) fillConvex(sp.p, P);
+      setBlend(S.comp);
+      if (paint(S.fill) <= 0.01) return;
+      useClip(); bind();
+      for (const sp of path) if (sp.p.length >= 6 && !sp.ghost) fillConvex(sp.p);
     },
     stroke() {
       setBlend(S.comp);
       const wd = S.lw * scaleOf(), thin = wd < 1;
-      const P = paint(S.stroke, thin ? wd : 1);
-      if (P.c[3] <= 0.01) return;
+      if (paint(S.stroke, thin ? wd : 1) <= 0.01) return;
       const hwd = (thin ? 1 : wd) / 2;
-      useClip();
-      for (const sp of path) if (sp.p.length >= 2 && !(sp.ghost && sp.p.length < 4)) strokePoly(sp.p, sp.closed, P, hwd);
+      useClip(); bind();
+      for (const sp of path) if (sp.p.length >= 2 && !(sp.ghost && sp.p.length < 4)) strokePoly(sp.p, sp.closed, hwd);
+    },
+    /** beginPath + moveTo + lineTo + stroke, without the path (laser.js#segOf, smoke.js's ribbons: ~500 a frame in a full lobby) */
+    fxLine(x0, y0, x1, y1) {
+      setBlend(S.comp);
+      const wd = S.lw * scaleOf(), thin = wd < 1;
+      if (paint(S.stroke, thin ? wd : 1) <= 0.01) return;
+      useClip(); bind();
+      const m = S.m;
+      strokeSeg(m[0] * x0 + m[2] * y0 + m[4], m[1] * x0 + m[3] * y0 + m[5], m[0] * x1 + m[2] * y1 + m[4], m[1] * x1 + m[3] * y1 + m[5], (thin ? 1 : wd) / 2);
     },
     clip() {
       const subs = path.filter(sp => sp.p.length >= 2 && !sp.ghost);
@@ -431,10 +477,10 @@ export function glPainter(cv) {
       stencilClip();
     },
     fillRect(x, y, w, h) {
-      setBlend(S.comp); const P = paint(S.fill); if (P.c[3] <= 0.01) return;
-      useClip();
+      setBlend(S.comp); if (paint(S.fill) <= 0.01) return;
+      useClip(); bind();
       const a = T(x, y), b = T(x + w, y), c = T(x + w, y + h), d = T(x, y + h);
-      fillConvex([a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]], P);
+      fillConvex([a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]]);
     },
     strokeRect(x, y, w, h) { this.beginPath(); this.rect(x, y, w, h); this.stroke(); },
     clearRect() { warn('clearRect inside an effect (ignored — the frame is cleared once)'); },
@@ -452,10 +498,9 @@ export function glPainter(cv) {
       else { const ex = external(img); if (!ex) return; t = texSlot(ex); u0 = sx / ex.w; v0 = sy / ex.h; u1 = (sx + sw) / ex.w; v1 = (sy + sh) / ex.h; }
       useClip(); grow(4, 6);
       const m = S.m;
-      const P0 = vtx(m[0] * dx + m[2] * dy + m[4], m[1] * dx + m[3] * dy + m[5], u0, v0, ga, ga, ga, ga, t, cs);
-      const P1 = vtx(m[0] * (dx + dw) + m[2] * dy + m[4], m[1] * (dx + dw) + m[3] * dy + m[5], u1, v0, ga, ga, ga, ga, t, cs);
-      const P2 = vtx(m[0] * (dx + dw) + m[2] * (dy + dh) + m[4], m[1] * (dx + dw) + m[3] * (dy + dh) + m[5], u1, v1, ga, ga, ga, ga, t, cs);
-      const P3 = vtx(m[0] * dx + m[2] * (dy + dh) + m[4], m[1] * dx + m[3] * (dy + dh) + m[5], u0, v1, ga, ga, ga, ga, t, cs);
+      const ax = m[0] * dx + m[2] * dy + m[4], ay = m[1] * dx + m[3] * dy + m[5], wx = m[0] * dw, wy = m[1] * dw, hx = m[2] * dh, hy = m[3] * dh;
+      const col = pack(ga, ga, ga, ga), misc = t | cs << 8;
+      const P0 = vtx(ax, ay, u0, v0, col, misc), P1 = vtx(ax + wx, ay + wy, u1, v0, col, misc), P2 = vtx(ax + wx + hx, ay + wy + hy, u1, v1, col, misc), P3 = vtx(ax + hx, ay + hy, u0, v1, col, misc);
       tri(P0, P1, P2); tri(P0, P2, P3);
     },
     fillText() { warn('fillText'); }, strokeText() { warn('strokeText'); }, measureText: () => ({ width: 0 }),
