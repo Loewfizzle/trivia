@@ -131,6 +131,7 @@ const pastMoment = async P => {
 
 try {
   await dbPut('testHighriseCounts', null);   // (the code's own ON — never a flip a failed suite left behind)
+  await dbPut('testHrAntiCheat', false);   // (THE HIGH RISE ANTI-CHEAT PASS: this suite's bots tap the dead-on tick — SCRIPTS: THE HOLD + THE COPYCAT off on the emulators for it; tests/highrise-anticheat.test.mjs + server.test.mjs prove them ON)
   if (!ONLY_NEW) {   // (`HI_ONLY=padgo`: steps 7 + 8 alone — HIGH RISE PAD + GO's own, each on a new phone)
   // ---- 1. A STRANGER (THE GO-LIVE — HIGH RISE is playable for everyone): the PLAY shelf lists it, no · TEST, no owner set-up
   const P = await phone(`hi${Date.now() % 100000}`);

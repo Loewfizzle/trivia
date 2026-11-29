@@ -132,6 +132,7 @@ try {
   const host = await H.joinAll(N);
   const code = H.code;
   await dbPut('testHighriseCounts', null);   // (the code's own ON — never a flip a failed suite left behind)
+  await dbPut('testHrAntiCheat', false);   // (THE HIGH RISE ANTI-CHEAT PASS: this suite's bots tap the dead-on tick — SCRIPTS: THE HOLD + THE COPYCAT off on the emulators for it; tests/highrise-anticheat.test.mjs + server.test.mjs prove them ON)
   if (process.env.HM_ONLY === 'fix') { await start(host, N); await matchFixes(code, [0, 1, 2]); await H.finish(null); process.exit(process.exitCode || 0); }   // (section 8 alone)
   // ---- 1. A PLAIN HOST (THE GO-LIVE — HIGH RISE is playable for everyone): the room's game list offers it, no TEST mark, no owner set-up
   const pids = [];

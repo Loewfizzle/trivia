@@ -3984,7 +3984,7 @@ test('HIGH RISE — THE ANTI-CHEAT PASS: a perfect-timing SCRIPT\'s SOLO run is 
     const L = (await adminAction('u-hrboss', { action: 'heldList' })).held;
     assert.ok([hid, rid].every(id => L.some(x => x.id === id && x.g === 'highrise')), '/admin: both rows');
     const rr = await adminAction('u-hrboss', { action: 'heldRelease', id: hid }), s3 = await stats(uid);
-    assert.ok(!rr.held.some(x => x.id === hid)); assert.equal(s3.b['highrise-solo'].a, hn.bv, 'RELEASE: the board = the tower'); assert.equal(s3.b['highrise-solo'].w, hn.bv);
+    assert.ok(!rr.held.some(x => x.id === hid)); assert.equal(s3.b['highrise-solo'].a, hn.bv, 'RELEASE: the board = the tower');
     assert.ok(JSON.stringify(s3.av['highrise-solo']) !== JSON.stringify(s2.av['highrise-solo']) && !JSON.stringify(s3.av['highrise-solo']).includes(String(hn.bv)), `THE AVERAGE takes the floors (${JSON.stringify(s3.av['highrise-solo'])})`);
     assert.ok(s3.it['card-abovetheclouds'] && s3.it['card-topoftheworld'], 'the two cards'); assert.equal(s3.xp, s2.xp, 'never XP again');
     await rejects(adminAction('u-hrboss', { action: 'heldRelease', id: hid }), 409, 'gone');

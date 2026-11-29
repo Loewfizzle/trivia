@@ -12,7 +12,7 @@ process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 process.env.DAILY_TEST = '1';
 delete process.env.DAILY_TEST_OFF;
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
@@ -22,7 +22,10 @@ import { deleteApp } from 'firebase-admin/app';
 import { openDailies, clearSwitchCache } from '../../api/_lib/dailies.js';
 import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
 import { DAILIES } from '../../js/config.js';
-import { hrFloors } from '../../js/games/highrise/held.js';
+import { hrFloors, standAfter, LEAD_MS } from '../../js/games/highrise/held.js';
+import { dailyAction } from '../../api/daily.js';
+import { stepTo, tap } from '../../js/games/highrise/engine.js';
+import { packFrom } from '../../js/games/highrise/proof.js';
 
 const argv = process.argv.slice(2);
 const exe = argv[0];
@@ -199,6 +202,53 @@ try {
   }
   ok(seen.night.lum < 60 && seen.day.lum > 140, `night + day are their own pictures (${seen.night.lum} · ${seen.day.lum})`);
   await p.evaluate(() => { document.body.dataset.look = 'night'; });
+
+  // ================================================================ 3c. THE HOLD (the ANTI-CHEAT pass): a script's day — 45 floors on the dead-on tick,
+  // played in-process two minutes ago, RESUMED on a real phone (a held run) and ended by the fuse → the end card, the ticket + SHARE say YOUR SCORE IS BEING CHECKED
+  {
+    await ref('testHrAntiCheat').set(null);   // (the code's own ON)
+    const c2 = await browser.createBrowserContext(), q = await c2.newPage(), slot2 = `hx${Date.now() % 100000}`;
+    q.on('pageerror', e => errors.push(`pageerror (3c): ${e.message}`));
+    await q.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await q.goto(guardUrl(`${BASE}/?emu&slot=${slot2}`, 'e2e-highrise-daily-b'));
+    await q.evaluate(s => { localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: 'HXTEST', color: 'cyan', avatar: 'bolt' })); localStorage.setItem('nd:entered', '1'); }, slot2);
+    await q.reload();
+    await q.waitForFunction(s => !document.getElementById('boot') && !!window.__arcade && !!(JSON.parse(localStorage.getItem(`na:${s}:me`) || 'null') || {}).pid, { timeout: 40000 }, slot2);
+    const pid2 = await q.evaluate(s => JSON.parse(localStorage.getItem(`na:${s}:me`)).pid, slot2), uid2 = await q.evaluate('window.__arcade.state.uid');
+    await ref(`ppriv/${pid2}/at`).set(WEEK_AGO);
+    const at0 = Date.now() - 150_000, st = await dailyAction(uid2, { action: 'start', game: 'highrise' }, at0), run = standAfter(st.run.seed, []), taps = [];
+    while (run.floor < 45) { stepTo(run, run.s0); const t = Math.round(run.s0 + run.S / 2); if (!tap(run, t)) break; taps.push(t); }
+    await ref(`${st.run.path}/c`).set(Object.fromEntries(taps.map((t, i) => [i, { s: packFrom(taps, i, i + 1), at: at0 + LEAD_MS + Math.round(t * 1000 / 60) + 150 }])));
+    await q.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'screen', tab: 'today' } })));
+    await q.evaluate(() => import('/js/daily/today.js').then(m => m.loadToday({ fresh: true })));
+    await q.waitForFunction(() => /FLOOR 45 · ONE SHOT/.test((document.querySelector('.dy-ticket[data-id="highrise"]') || {}).innerText || ''), { timeout: 30000 });
+    await q.evaluate(() => document.querySelector('.dy-ticket[data-id="highrise"] .dy-play').click());
+    await q.waitForFunction(() => !!window.__hiDailyRun && !!window.__hiDaily && !!document.querySelector('.dy-run .hi-play'), { timeout: 30000 });
+    await sleep(600);
+    if ((await q.evaluate(() => window.__hiDailyRun.state())) === 'idle') await q.evaluate(() => document.querySelector('.dy-run .hi-play').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', button: 0 })));
+    await q.waitForFunction(() => window.__hiDaily.state().over, { timeout: 45000 });
+    await q.waitForFunction(() => { const c = document.querySelector('.dy-run .dy-hr-end'); return c && c.dataset.floors != null && /BEING CHECKED/.test(c.innerText); }, { timeout: 30000 }).catch(() => {});
+    await sleep(2200);   // (the shell's own quiet line lands 1.6 s after the finish)
+    const e2 = await q.evaluate(() => document.querySelector('.dy-run .dy-hr-end').innerText.replace(/\s+/g, ' '));
+    ok(/45 FLOORS/.test(e2) && /YOUR SCORE IS BEING CHECKED/.test(e2) && !/COUNTS FROM TOMORROW/.test(e2), `A REVIEW-HELD day's END CARD: "${e2.slice(0, 100)}"`);
+    const hr2 = await val(`ffheld/dly_highrise_${day}_0_${pid2}`);
+    ok(hr2 && hr2.g === 'highrise' && hr2.f === 45 && (await val(`dly/highrise/${day}/x/${pid2}`)) === 2, `… its row on the HELD LIST (${hr2 && hr2.why})`);
+    for (const l of ['night', 'day']) { await q.evaluate(x => { document.body.dataset.look = x; }, l); await sleep(400); await q.screenshot({ path: join(SHOTS, `hb-06-checked-end-${l}.png`) }); }
+    // SHARE: the section + THE POSTER say it
+    const I2 = await q.evaluate(async () => { const [C, M, D, T] = await Promise.all([import('/js/daily/contract.js'), import('/js/games/highrise/daily-share.js'), import('/js/daily/share-today.js'), import('/js/daily/today.js')]); const s = await C.dailyShare(), I = s.share.highrise; const cv = await M.renderShare({ inputs: I }); const t = await T.loadToday({ fresh: true }); void D; return { chk: I.chk, line: M.shareLine(I), stat: M.statOf(M.hrInputs(I)), png: cv.toDataURL('image/png'), checked: t.checked && t.checked.highrise }; });
+    writeFileSync(join(SHOTS, 'hb-06-checked-poster.png'), Buffer.from(I2.png.split(',')[1], 'base64'));
+    ok(I2.chk === 1 && I2.checked === true && I2.stat === 'YOUR SCORE IS BEING CHECKED' && /BEING CHECKED/.test(I2.line), `… SHARE: "${I2.line}"`);
+    await q.evaluate(() => { document.body.dataset.look = 'night'; [...document.querySelectorAll('.dy-hr-end .btn')].find(b => /BACK TO THE DAILIES/.test(b.textContent)).click(); });
+    await q.waitForFunction(() => /BEING CHECKED/.test((document.querySelector('.dy-ticket[data-id="highrise"].is-done') || {}).innerText || ''), { timeout: 20000 }).catch(() => {});
+    const tk = await q.evaluate(() => (document.querySelector('.dy-ticket[data-id="highrise"]') || {}).innerText.replace(/\s+/g, ' '));
+    ok(/YOUR SCORE IS BEING CHECKED/.test(tk) && !/COUNTS FROM TOMORROW/.test(tk), `… its TICKET: "${tk.slice(0, 90)}"`);
+    for (const l of ['night', 'day']) { await q.evaluate(x => { document.body.dataset.look = x; }, l); await sleep(900); await q.screenshot({ path: join(SHOTS, `hb-06-checked-ticket-${l}.png`) }); }
+    const box = await q.evaluate(() => { const r = document.querySelector('.dy-ticket[data-id="highrise"]').getBoundingClientRect(); return { x: r.left + r.width * 0.45, y: r.top + r.height / 2 }; });
+    await q.touchscreen.tap(box.x, box.y);
+    await q.waitForFunction(() => { const b = document.querySelector('.dy-end-body[data-game="highrise"]'), i = b && b.querySelector('img.dy-end-drop'); return b && b.dataset.state === 'end' && i && i.complete && i.naturalWidth; }, { timeout: 20000 });
+    await sleep(500); await q.screenshot({ path: join(SHOTS, 'hb-06-checked-sheet.png') });
+    await c2.close();
+  }
 
   // ================================================================ 4. SHARE TODAY — 1 finished = THE POSTER + the tag · 5 finished = THE BIG FIVE
   const draw = () => p.evaluate(async () => {

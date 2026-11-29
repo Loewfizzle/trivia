@@ -19,7 +19,7 @@ import { dbRef, set as dbSet, serverTimestamp, serverNow, want, release, expectR
 import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
 import { todayNow, onToday } from '../../daily/today.js';
-import { placeLine, NEW_BEST, BEING_CHECKED } from '../../daily/today-logic.js';
+import { placeLine, NEW_BEST } from '../../daily/today-logic.js';
 import { stampSvg } from '../../daily/ticket-art.js';
 import { END_WORDS } from './logic.js';
 import { createProofWriter } from '../kit/proof-writer.js';
@@ -28,6 +28,8 @@ import { TICK_HZ } from './tuning.js';
 import { HOLDS, hrFloors, hrPerfects } from './held.js';
 import { layersOpen } from '../../ui/layers.js';
 
+/** the held day's words (THE STALE-MODULE RULE: a lazy chunk never asks the boot's today-logic.js for a NEW export — pinned equal by a test) */
+const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED';
 export const GAME_ID = 'highrise';
 const WANT = 'highrise-daily';
 /** the stage's own sheets (the cartridge's: index.js — the kit's + the stage's, never a page) */

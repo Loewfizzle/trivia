@@ -761,7 +761,7 @@ ONE pure rule per ticket — `js/daily/today-logic.js#ticketState(today, row, { 
   value in the daily's measure (`bestLine`: "4 GUESSES" · "1:12" · THE DROP's time alone "3:41" · "168 LANES"); no best yet → the hook.
 - **DONE** (the ADMITTED stamp): the result + the PLACE ("2ND OF 5 PLAYERS" — `placeLine`, from `today.place`) — or, when today's result beat
   an EARLIER day's best (`newBest`), the gold NEW DAILY BEST in its place (`.dy-gold` — foil TEXT, never a pill). The very first best (`first`)
-  is never gold. COUNTS FROM TOMORROW · THIS RUN COULDN'T BE CHECKED win over both.
+  is never gold. COUNTS FROM TOMORROW · THIS RUN COULDN'T BE CHECKED win over both. A day HELD for review (THE HOLD — `today.checked`, `x/{pid}` = 2: HIGH RISE ANTI-CHEAT, Nov 29 — every daily) says YOUR SCORE IS BEING CHECKED instead.
 - **A `tries` daily** (JAYWALK): BETWEEN TRIES = the LAST try big + "DAILY BEST · …" + TRY AGAIN with "n TRIES LEFT" under it; ADMITTED only
   once no try is left or the player tapped DONE (per phone, per day — `today.js#markTriesDone`); a try still open is never ADMITTED. (J3 — a row with `allDay` — JAYWALK: THREE TRIES ALL DAY — has no DONE: between tries all day from the server's tries, ADMITTED only after the last one; docs/jaywalk.md "J3".) THE ROOM
   WINS: "TRY ENDED · N TRIES LEFT" (`tryEndedLine`), nothing held. → docs/jaywalk.md "THE DAILY — THE PHONE HALF".

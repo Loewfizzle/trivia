@@ -187,7 +187,8 @@ test('THE DAILY: a script\'s day is HELD (`hh` on the judge\'s answer, holds or 
   for (const x of [{}, { prog: { highrise: { f: 4 } } }, { held: { highrise: true } }]) assert.ok(![BEING_CHECKED, COUNTS_FROM_TOMORROW].includes(ticketState({ ...t, ...x }, row, { lineOf }).line.text), 'THE HELD RUN that is not review-held says neither');
   const I = hrInputs({ f: 84, p: 32, w: [], x: [], pf: [], chk: 1 }); assert.equal(statOf(I), BEING_CHECKED); assert.match(shareLine({ f: 84, chk: 1 }), /BEING CHECKED/); assert.equal(fiveLine({ inputs: { f: 84, p: 32, chk: 1 } }).stat, BEING_CHECKED); assert.equal(statOf(hrInputs({ f: 84, p: 32 })), 'ONE SHOT · 32 PERFECTS');
   assert.match(read('js/games/highrise/daily-run.js'), /C\.note\.textContent = r\.held \? BEING_CHECKED :/); assert.match(read('js/games/jaywalk/daily-run.js'), /note\.textContent = r\.held \? 'YOUR SCORE IS BEING CHECKED' :/);
-  assert.match(read('js/screens/daily.js'), /gatedLine\(r\.held \? BEING_CHECKED : COUNTS_FROM_TOMORROW\)/);
+  assert.match(read('js/screens/daily.js'), /gatedLine\(r\.held \? 'YOUR SCORE IS BEING CHECKED' : COUNTS_FROM_TOMORROW\)/);
+  for (const f of ['js/games/highrise/daily-run.js', 'js/games/highrise/daily-share.js', 'js/screens/daily.js', 'js/games/jaywalk/daily-run.js']) { assert.match(read(f), /YOUR SCORE IS BEING CHECKED/, f); assert.doesNotMatch(read(f), /import \{[^}]*BEING_CHECKED/, `${f}: THE STALE-MODULE RULE`); }
   const d = read('api/daily.js');
   assert.ok(d.includes('const review = held && countsOn(createdAt, day) && !preReset;') && d.includes('if (review && !cart.tries && typeof cart.heldRow === \'function\'') && d.includes('if (xg === 2) checked[g] = true;') && d.includes('review ? 2 : 1'));
   assert.match(read('api/_lib/highrise-daily.js'), /board: 'highrise-daily', v: 'held'/);

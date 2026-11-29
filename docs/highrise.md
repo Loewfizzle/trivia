@@ -20,6 +20,7 @@ THE DAILY CEILING 20). **THE SIGN HOLD** (`core/harbor-neon.js#SIGN_HOLD`) keeps
 ## THE PASSES — INDEX
 | pass | date | log | what it built |
 | --- | --- | --- | --- |
+| THE ANTI-CHEAT PASS — THE HOLD · THE COPYCAT · THE END-BURST | Nov 29 2026 | `docs/games/passes/highrise-anticheat.md` | a run too perfect for a human waits on /admin's HELD LIST, a copied match node refused, a match's end-burst cut, the daily's YOUR SCORE IS BEING CHECKED — server-side, the game untouched |
 | THE TAP BISECT — lab switches (LAB ONLY) | Nov 29 2026 | `docs/games/passes/highrise-tap-bisect.md` | `/highrise-play`: `&buf=ring` · `&up=0` · `&fx=0` · `&bloom=0` · `&warm=1` — the live game unchanged |
 | THE TAP FRAME — the stall on the tap | Nov 28 2026 | `docs/games/passes/highrise-tap-frame.md` | THE TAP METER (`?fps=2`), `&bot=1` the no-finger control, the tappable `?empty=1`; the baked bitmaps painted at their bake, a live touch taken whole (no click), the sounds armed ahead, the proof write off the landing — the look pixel-identical |
 | GO FIX — THE SOLO GO STAMP · THE END GRACE · PLAY AGAIN · CONNECTING… · THE DEAD GRACE · THE HUD MEASURE | Nov 28 2026 | `docs/games/passes/highrise-go-fix.md` | the solo GO = a transaction never applied locally (+ THE PROBE) · 9 s after the cap · PLAY AGAIN after an unproven run = a fresh match + GO · CONNECTING… · the old-code grace out of the rules (RE-PUBLISH) · `?fps=2` / `&hud=0` / `&empty=1` · THE MATCH FIXES (FREEFALL FIX B's, the inbox) · the held-run wording test |
@@ -1220,6 +1221,48 @@ normal card; the words lit + readable at 360 / 390) · shots `Downloads\NEON\pb-
 `&bloom=0` no bloom (a NIGHT test: day has none) · `&warm=1` every tap-time state drawn once, unseen, behind the welcome. `night.js`'s `LAB` hooks are null in the cartridge. THE TAP frame's gap ends
 BEFORE the landing is drawn — a landing's own GPU work shows in "landing n". Tests: `tests/highrise-bisect.test.mjs` · `highrise-bisect.mjs` (+ `--wk`) · `highrise-tappix.mjs --bq "&buf=ring"`.
 Tests: `tests/highrise-tapframe.test.mjs` · `tests/audio-fixes.test.mjs` (armed) · `highrise-tapframe.mjs` (the breakdown; `--check` = the switches) · `highrise-tappix.mjs` (two builds, pixel by pixel).
+
+## THE HOLD (THE ANTI-CHEAT PASS, Nov 29 — FREEFALL FIX C's S3, JAYWALK's port; the pass log `docs/games/passes/highrise-anticheat.md`)
+The SERVER's alone (`js/games/highrise/hold.js`, PURE — nothing of it in the cartridge). The judged log is replayed and every TAPPED drop's distance
+from the DEAD-ON moment is read in HALF TICKS (half a sweep after the slab enters; on the way back, a sweep later): an EVEN sweep has one dead-on tick
+(e = 0), an ODD one two (e = ± 1). THE FUSE's drops are no player's. A run under 40 floors is never looked at.
+| line (`hold.js#HOLD`) | a run is HELD when … | honest, at most (93,000 sim runs) | the scripts |
+| --- | --- | --- | --- |
+| `exact` | 40+ drops, **85 %** of them on the commonest tick of their kind of sweep (even · odd) | 73 % | perfect · a fixed offset 100 % · one drop in 20 a tick off 89.5 %+ |
+| `even` | 40+ EVEN-sweep drops, **90 %** on ONE tick | 81 % | dead-on, the odd sweeps at random: 100 % |
+| `streak` | a perfect streak of **340** (an endless run only) | 303 | any tick inside the perfect window, solo: 379+ |
+| `window` | a perfect streak of **190+** in a run of ≤ 200 floors, **8.5 %**+ of its drops 1.5+ ticks off dead-on | 7 % | any tick inside the perfect window, match / daily: 9 %+ |
+| `spread` | 80+ EVEN-sweep drops, NONE past ± 1 tick, **42 %** or fewer dead-on (a timing error that wide has a tail) | 45 % (the least) | ± 1 tick at random: 18–50 % — 98 of 100 caught |
+**The sims** (`node scripts/highrise-hold-sim.mjs 1000`): bot.js's four (σ 60 · 40 · 25 · 10 ms) + matchsim.js's seven (σ 9 … 60), 1,000 seeds each, solo +
+match + daily (half the daily runs held + resumed): **33,000 runs, 0 held**; σ 9 + σ 10 again at 10,000 seeds a mode: **60,000 more, 0 held**. The scripts
+perfect · late · coin · slip · window: **15,000 / 15,000 held**. The ± 1 jitter: 2,956 / 3,000. A script that jitters as wide as the best honest bot (a
+Gaussian σ ≥ 9 ms) plays exactly as that bot: not told apart, on purpose — HONEST ALWAYS COUNTS. The full 500-seed sweep runs in the unit suite (1 s).
+- **A held run** (`api/_lib/highrise.js#holdFields` → the row's `hh` · `hy` · `hn` · `hm`; an honest row has NO new field): the XP + the streak are paid; the
+  board row, THE AVERAGE, the two cards, a wins-board win + `sv` are not; named `'held'` in `rejected` (`core/match-report.js#highriseExtra`) → `ffheld/`
+  (THE HELD LIST — docs/freefall.md) → /admin "Held runs": HIGH RISE n FL · perfects · best streak · WHY. **RELEASE** = the board (`bv` — the tower's sort
+  number), THE AVERAGE (the FLOORS), the cards, a counted play — once; **REJECT** = off the list. **A held run FIRST in a match = nobody wins it**
+  (FREEFALL's rule; the room's podium + night points stand). The end screen of a held solo / match run shows no NEW BEST — FREEFALL's + JAYWALK's way.
+- **THE DAILY**: `held.js#judgeHeld`'s `review` hook adds the same fields from every leg's drops; `heldDay` = the record's own `hh` (never `held: true`, THE
+  HELD RUN) → a non-counting finish (XP + the streak paid; out of the histogram, the top, the points, DAILY BEST); its row on the HELD LIST (`highrise-daily`
+  — a RELEASE writes no board, the day's list is never rewritten: FREEFALL's rule); `x/{pid}` = 2 → `today.checked` → the ticket, the end card, TAP A
+  TICKET's sheet, SHARE (the section, THE POSTER's tag line, the line) say **YOUR SCORE IS BEING CHECKED**. A lock + resume that is not review-held says
+  neither that nor COUNTS FROM TOMORROW.
+- The suites whose bots tap the dead-on tick turn it off: `setAntiCheat` (tests) · the emulators' `testHrAntiCheat` (never production).
+
+## THE COPYCAT (THE ANTI-CHEAT PASS, Nov 29 — FREEFALL FIX C's S2; `js/games/highrise/copycat.js`, PURE, the server's alone)
+In a match every on-time node's DROPS from the server's own replay (floor · tick · the CUT position — the engine's `drop` event always carried them: the
+engine is untouched) are compared pair by pair: **30 in a row with the same cut**, or **75 in a row within 1 tick**, or **90 % of 60+ with the same cut or
+within 1 tick** → the node that arrived LATER on the median shared drop (`laterOf` — per drop, never an average over chunks) is refused `'copy'`, still
+PLAYED (the count + the winner's pay never shrink; the leader wins). **Honest** (12,880 near-perfect pairs + 5,040 of every other room): ≤ 17 in a row · ≤ 57
+within a tick · ≤ 83 % shared — 0 flagged. **Copies**: exact + every tap ± 1 tick, 60+ floors: 358 / 358 flagged; ± 2 ticks cuts its own tower (dead by floor
+52–65, median) — never a threat, not flagged.
+
+## A MATCH's END-BURST (THE ANTI-CHEAT PASS — `proof.js#END_BURST_MS` 20 s; FREEFALL FIX C's S4)
+A match run that ENDS inside a dropped-signal burst takes it only when its silence was ≤ 20 s; else it is CUT at the first tap PLAYED during the silence
+(past its start + 8 s — the honest tail a phone sends when it wakes is kept). The host's podium + the server run the same file. A solo run + the daily keep
+the old rule. `proof.js`'s long comments moved here for the room: `mirror` — THE HOST's PODIUM judges its own LIVE mirror, where a chunk still in flight
+carries the phone's ESTIMATE of the server's time, a round trip early: read as stamped BEFORE the acknowledged chunk ahead of it, an honest run was refused as
+"the chunks' clock"; THE SERVER's judge never sets it. `matchRules` — one player naming "zz" voided everyone's tower: a set nobody knows is never the match's.
 
 ## THE MATCH FIXES (GO FIX, Nov 28 — FREEFALL FIX PASS B's, JAYWALK's; the inbox)
 - **S1** the podium records whose ends it had (`game.ends`); an end that lands after it (before the cap's grace) = a RE-SCORE (`director.js#rescore`,

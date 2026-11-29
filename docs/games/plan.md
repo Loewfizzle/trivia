@@ -1095,3 +1095,4 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - THE END-BURST: a match run ending in a burst after > 20 s of silence is cut where the silence began (proof.js#END_BURST_MS).
 - THE DAILY: a held HIGH RISE daily day → the day's row waits on the HELD LIST like FREEFALL's / JAYWALK's; its ticket + end card say YOUR SCORE IS BEING CHECKED (never COUNTS FROM TOMORROW); a held-run (lock + resume) that is NOT review-held still never says either.
 - A held run that placed FIRST in a match: nobody wins that match (FREEFALL's rule, kept).
+- OPEN FOR BEN (HIGH RISE ANTI-CHEAT — the whole list: `docs/games/passes/highrise-anticheat.md`): (1) RE-PUBLISH: nothing · (2) a held SOLO / MATCH end screen shows no line (FREEFALL + JAYWALK show none either) — want one in all three? · (3) `daily-jaywalk`'s random-course fixtures (JAYWALK's next pass) · (4) glance at /admin → Held runs after the deploy.

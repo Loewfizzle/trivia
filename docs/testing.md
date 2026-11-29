@@ -1189,6 +1189,12 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 - `e2e-jaywalk-daily.mjs "<browser>" [--base …] [--shots …]` — on a `DAILY_TEST=1 … --emu` server; it opens the row through THE SCHEDULED
   GO-LIVE (`progress/dlive/jaywalk` — removed at its end; the server caches it ~30 s, so run e2e-daily BEFORE it, never right after).
 
+## HIGH RISE — THE ANTI-CHEAT (Nov 29 2026 — docs/games/passes/highrise-anticheat.md)
+- Unit: `tests/highrise-anticheat.test.mjs` (9, ≈ 1.5 s — THE FULL 500-seed sweep + the scripts, the judge → the report → RELEASE, THE COPYCAT, a match's
+  END-BURST, the daily's words). The tables: `node scripts/highrise-hold-sim.mjs 1000` · `… --copy 60`. /api: `server.test.mjs`' last case ·
+  `daily-highrise.test.mjs`' THE HOLD on a day. Screens: `e2e-highrise-daily-b.mjs` section 3c.
+- A suite whose bots tap the dead-on tick past 40 floors sets `testHrAntiCheat` = false on the emulators (e2e-highrise · e2e-highrise-match).
+
 ## HIGH RISE S1 (Nov 18 2026 — docs/games/passes/highrise-s1.md)
 - Unit (`node --test tests/highrise-*.test.mjs`, seconds, no install): `highrise-engine.test.mjs` (20 — every rule with hand-built tap logs:
   the perfect snap, the cut, grow-back + its cap, too thin, a miss, THE FUSE = TOO SLOW, the finish, the cap, the axes, the seeded ends, the

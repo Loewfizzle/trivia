@@ -11,8 +11,9 @@ import { RHYTHM, OWN, shareFrame, shareFoot, paintName, paintBig, paintStat, pre
 import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
 import { END_WORDS } from './logic.js';
-import { BEING_CHECKED } from '../../daily/today-logic.js';
 
+/** the held day's words (THE STALE-MODULE RULE: a lazy chunk never asks the boot's today-logic.js for a NEW export — pinned equal by a test) */
+const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED';
 export const NAME = 'HIGH RISE';
 /** a full (starting) slab's width on the card, units of the 1080-wide card */
 export const TOWER_W = 124;

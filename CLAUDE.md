@@ -156,7 +156,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - PRISM DROP: never "Tetris" / "tetromino" / "T-spin", THE ANTI-CHEAT RULES, ONE definition per SKIN; THE DROP (the daily) → docs/prism.md.
 - HOLD'EM: the engine PURE + DETERMINISTIC, THE SERVER IS THE DEALER, PLAY CHIPS ONLY, the portrait untouched → docs/holdem.md.
 - JAYWALK: the rules PURE + CROSS-ENGINE SAFE, a result = THE REPLAY; the course rules v1 + v2 FROZEN (a change = a v3); a season / a time of day = a VIEW, never the start bundle; SMOOTHNESS = DROPPED + WORST FRAMES on the real iPhone · THE STILL-SCREEN RULE · THE BLEND RULE · LAST MILE · THE HOLD + THE COPYCAT (the server's: `jaywalk/hold.js` · `copycat.js`) → docs/jaywalk.md (moved Nov 25).
-- HIGH RISE: the rules PURE + INTEGERS ONLY, a result = THE REPLAY; THE LAG RULES (ZERO GARBAGE IN PLAY); THE CONTROLLER = ONE wiring (`stage.js`); THE HOLD (`engine.js#holdAwake`) only RECORDS itself → docs/highrise.md (moved Nov 25).
+- HIGH RISE: the rules PURE + INTEGERS ONLY, a result = THE REPLAY; THE LAG RULES (ZERO GARBAGE IN PLAY); THE CONTROLLER = ONE wiring (`stage.js`); THE AUDIO HOLD (`engine.js#holdAwake`) only RECORDS itself · THE HOLD + THE COPYCAT (the server's: `highrise/hold.js` · `copycat.js`) → docs/highrise.md (moved Nov 25).
 - FREEFALL: a result = THE REPLAY (`ff`); THE HOLD — a too-perfect run is paid XP, its board / average / cards wait on /admin's HELD LIST (`ffheld/`, RELEASE once); THE DAILY = three tries, each a HELD RUN in LEGS (`legs.js` — a hold counts only within 2 s) → docs/freefall.md.
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))

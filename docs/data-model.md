@@ -363,6 +363,9 @@ by /admin's RELEASE / REJECT (owner-only, audited). No client rule (the root den
 JAYWALK's rows (THE ANTI-CHEAT PASS, Nov 28 — docs/jaywalk.md "THE ANTI-CHEAT"): `g: 'jaywalk'`, `bd: 'jaywalk-solo'` (the board a RELEASE writes),
 `f` = the lanes, `hw · hm · hmd` (the waits · how many on the commonest delay · that delay) in place of b / br; a daily try's key =
 `dly_jaywalk_<day>_<try>` (so 0). A row with no `bd` is FREEFALL's.
+HIGH RISE's rows (THE ANTI-CHEAT PASS, Nov 29 — docs/highrise.md "THE HOLD"): `g: 'highrise'`, `bd: 'highrise-solo'`, `f` = the floors, `bv` = the tower's sort
+number (what a RELEASE writes; THE AVERAGE takes `f`), `p · ms` (perfects · best streak), `hy · hn · hm` (the line it crossed · its count · of how many); a held
+DAILY day: key `dly_highrise_<day>_0`, `bd: 'highrise-daily'` (no board), `dy: 1`. `dly/{game}/{day}/x/{pid}` = 1 (not counted: a same-day profile) or 2 (held for review).
 FREEFALL's DAILY rows (FREEFALL DAILY A): key `dly_freefall_<day>_<try>`, `bd: 'freefall-daily'` (no board — a daily try writes none: its RELEASE
 writes nothing), `dy: 1`.
 
