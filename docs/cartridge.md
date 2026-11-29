@@ -334,7 +334,7 @@ word, avg: true }` (THE CONTRACT's optional table — `games/contract.js`). `ui/
   room's mirror: no read), "YOU · 5TH · 49 FLOORS" from 4th down; the body sets `data-podium="all"` so the console's own list stays away.
 - **THE REBUILD (THE FREEFALL CITY PASS, Nov 28 — docs/harbor/passes/freefall-city.md; the owner's Nov 27 12:01 / 12:04 / 12:06 pm + 11:49 am
   entries; every game with the block gets it, FREEFALL F5C's S10 + S11 kept):**
-  - **THE HEADER:** ONE row — **GLOBAL TOP 3** left, **☐ FRIENDS ONLY** right (ticked → **FRIENDS TOP 3**); a match: **THIS MATCH** left.
+  - **THE HEADER:** ONE row — **GLOBAL TOP 3** left, **☐ FRIENDS ONLY** right (ticked → **YOUR FRIENDS** — THE OLD REDS, Nov 29: the list is all of your table); a match: **THIS MATCH** left.
   - **THE PLACES:** 1 / 2 / 3 = THE DECO MEDALS (`ui/medal.js#rankMedal` — a shared place the same medal), a plain number from 4; the medal
     column only as wide as the medal (`--eb-mw`); your own row keeps THE YOU ROW's glow (the pink rank number is gone).
   - **THE FRIENDS WINDOW:** ticked → ALL of YOUR TABLE (you + every friend's best), scrolling INSIDE a window exactly three rows tall

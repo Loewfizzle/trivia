@@ -520,6 +520,18 @@ body.pd-on[data-theme] .music-btn, body.pd-on[data-theme]:not(.chat-fab-on) .mus
   .pd-final .final.has-eb .winner { min-height: 0; }
   .pd-final .final.has-eb .winner-title { font-size: 40px; }
 }
+/* (THE OLD REDS, Nov 29: a MATCH's SCORE RUSH podium in the home-screen app — 390 × 844 less its safe areas — was ~20 pt too tall: the whole block went
+   under the fold behind MORE BELOW, a hole in its place. The WINNER line's reserve given back up to 900 pt; an iPhone SE's status bar: a step smaller) */
+@media (max-height: 900px) {
+  .pd-final .final.has-eb:not(.is-solo) { gap: 10px; }
+  .pd-final .final.has-eb:not(.is-solo) .winner { min-height: 0; }
+  .pd-final .final.has-eb:not(.is-solo) .winner-title { font-size: 40px; }
+}
+@media (max-height: 700px) {
+  .pd-final .final.has-eb:not(.is-solo) { gap: 6px; }
+  .pd-final .final.has-eb:not(.is-solo) .winner-title { font-size: 34px; line-height: 1; }
+  .pd-final .final.has-eb:not(.is-solo) .pd-fs-moment { padding: 4px 12px; }
+}
 
 /* ==================================================================================================================================
    PD-3 — THE NEON LOOK (night — body[data-look] ≠ day → the view sets .pd[data-look='neon']; day keeps the glass look above until PD-4).

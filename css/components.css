@@ -600,7 +600,9 @@ body.bd-on .help-btn, body.help-open .help-btn { display: none; }
 .panel-full.final { padding-bottom: 0; --fin-bg: rgb(4, 6, 17); }
 .final > .final-actions {
   position: sticky; bottom: 0; z-index: 5; flex: none;   /* (THE FREEFALL CITY PASS: 3 → 5 — THE YOU ROW's glow (z 4) painted over the foot under it) */
-  padding: 8px 0 calc(var(--safe-b) + 4px); background: var(--fin-bg);
+  /* (THE OLD REDS, Nov 29 — NO DEAD BAND: the last line sat 4 pt above the 34-pt safe area, whose top two thirds are empty — it now sits just above the
+     home indicator itself (the bar ends 13 pt up; this keeps ≥ 20): 14 pt more for the stack above, every game, every phone with the indicator) */
+  padding: 8px 0 calc(max(var(--safe-b) - 14px, min(var(--safe-b), 16px)) + 4px); background: var(--fin-bg);
 }
 /* THE FREEFALL CITY PASS — THE XP LINE AS THE FOOTER: the frame's last line, under SHARE · HOME, inside the safe area; its room is always kept
    (16 pt — the foot's old bottom margin), so a late XP never moves anything and nothing scrolls for it (profile/callouts.js#xpLine) */

@@ -305,7 +305,7 @@ try {
   ok(await P.waitFor("!!document.querySelector('.jw-final .eb-tick')", 10000), 'THE END-SCREEN BOARD on the solo end screen (☐ FRIENDS ONLY)');
   await ebTick(true);
   // (THE FREEFALL CITY PASS — the owner's 12:06 pm: FRIENDS ONLY = ALL your table (you 4th of 4) in the three-row window; your row in it, so no YOU line)
-  ok(await P.waitFor("document.querySelectorAll('.jw-final .eb-list li').length >= 4 && !!document.querySelector('.jw-final .eb-list li.is-me') && !document.querySelector('.jw-final .eb-you').textContent && document.querySelector('.jw-final .eb-k').textContent === 'FRIENDS TOP 3'", 12000), `FRIENDS ONLY: you + your 3 friends — the whole table in the window, no YOU line (${await P.ev("document.querySelectorAll('.jw-final .eb-list li').length")} rows)`);
+  ok(await P.waitFor("document.querySelectorAll('.jw-final .eb-list li').length >= 4 && !!document.querySelector('.jw-final .eb-list li.is-me') && !document.querySelector('.jw-final .eb-you').textContent && document.querySelector('.jw-final .eb-k').textContent === 'YOUR FRIENDS'", 12000), `FRIENDS ONLY: you + your 3 friends — the whole table in the window, no YOU line (${await P.ev("document.querySelectorAll('.jw-final .eb-list li').length")} rows)`);
   for (const [w, hgt] of [[360, 780], [390, 844], [430, 932], [1440, 900]]) {
     await P.p.setViewport({ width: w, height: hgt, deviceScaleFactor: w > 500 ? 1 : 2, isMobile: true, hasTouch: true });   // (isMobile kept: changing it reloads the page)
     await sleep(500);

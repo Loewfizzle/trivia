@@ -45,7 +45,7 @@ test('THE OPT-IN: ui/final.js mounts the block ONLY for a cartridge naming END_B
 test('THE READS stay small: ONE board fetch (the all-time top 100) a session + YOUR TABLE only once FRIENDS is ticked — both kept; the FRIENDS tick is ONE remembered setting (wrapped storage); the AVG is each row\'s STORED average', () => {
   const s = read('js/ui/end-board.js');
   assert.match(s, /A\.board\(b, 'all', \{ n: 100 \}\)/);
-  assert.ok(s.includes('if (!boards.has(b)) boards.set(b,') && s.includes('if (!tables.has(b)) tables.set(b,'), 'each read once a session (a failed one may be asked again)');
+  assert.ok(s.includes('if (!boards.has(b)) boards.set(b,') && s.includes('const over = () => { if (tables.get(b) === ask) tables.delete(b); };'), 'THE WORLD once a session; YOUR TABLE fresh at every ask (THE OLD REDS) — the ask in flight shared');
   assert.ok(s.includes("export const FRIENDS_KEY = 'ns:endb:fr';") && /try \{ return localStorage\.getItem\(FRIENDS_KEY\) === '1'; \} catch/.test(s) && /try \{ localStorage\.setItem\(FRIENDS_KEY/.test(s));
   assert.ok(s.includes("AV.avgLabel(r.av != null && Number.isFinite(Number(r.av)) ? r.av : null)"), 'the stored average — a dash under 5 runs (core/board-avg.js)');
   assert.ok(s.includes("if (friends && !R.some(r => !r.me)) { const none = R.friends === 0; if (none) writeFr(false); setFriends(false, false, byTap ? (none ? 'NO FRIENDS YET' : 'NO FRIENDS ON THIS BOARD YET') : ''); return; }"), 'no friends yet: the world stays — FIX C S11: REMEMBERED off (\'0\') only with NO friends at all (the server\'s count); none on this board = this screen only; the line only on the tap');

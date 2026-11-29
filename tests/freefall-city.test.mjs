@@ -92,13 +92,13 @@ test('GROUP 1 — THE XP LINE AS THE FOOTER: one small line under SHARE · HOME 
   assert.match(co, /if \(sl\) \{ foot\.append\(sl\);/); assert.match(co, /foot\.append\(line\);/); assert.doesNotMatch(co, /rc-xp-bar|rc-xp-parts/, 'no bar, no parts in the line');
   assert.match(f, /if \(rc\.foot\) xpFoot\.append\(rc\.foot\);/);
   assert.match(css, /\.final-xp \{ display: flex; justify-content: center; min-height: 16px;/);
-  assert.match(css, /padding: 8px 0 calc\(var\(--safe-b\) \+ 4px\); background: var\(--fin-bg\);/, 'the foot\'s old 18 pt margin = the line\'s room');
+  assert.ok(css.includes('padding: 8px 0 calc(max(var(--safe-b) - 14px, min(var(--safe-b), 16px)) + 4px); background: var(--fin-bg);'), 'the line just above the home indicator (THE OLD REDS) — never under it');
   assert.match(read('css/board.css'), /\.rc-xp::before \{ content: ''; position: absolute; inset: -12px -10px calc\(-4px - min\(12px, var\(--safe-b, 0px\)\)\); \}/, 'its tap area never past the frame\'s foot');
 });
 
-test('GROUP 1 — THE BLOCK: GLOBAL TOP 3 left + the tick right (FRIENDS TOP 3 ticked); 1 / 2 / 3 THE DECO MEDALS; FRIENDS = all your table in a three-row window; soloCounts → THIS BOARD COUNTS ROOM MATCHES; the block grows into the room', () => {
+test('GROUP 1 — THE BLOCK: GLOBAL TOP 3 left + the tick right (YOUR FRIENDS ticked); 1 / 2 / 3 THE DECO MEDALS; FRIENDS = all your table in a three-row window; soloCounts → THIS BOARD COUNTS ROOM MATCHES; the block grows into the room', () => {
   const s = read('js/ui/end-board.js'), css = read('css/components.css');
-  assert.match(s, /label = h\('span\.eb-k', 'GLOBAL TOP 3'\)/); assert.match(s, /label\.textContent = friends \? 'FRIENDS TOP 3' : 'GLOBAL TOP 3';/);
+  assert.match(s, /label = h\('span\.eb-k', 'GLOBAL TOP 3'\)/); assert.match(s, /label\.textContent = friends \? 'YOUR FRIENDS' : 'GLOBAL TOP 3';/);
   assert.match(s, /el\.append\(h\('div\.eb-head', label, tick\), list, you, note\);/);
   assert.match(s, /const place = r => rankMedal\(r\.rank, \{ size: 30, cls: 'eb-medal' \}\) \|\| String\(r\.rank\);/);
   assert.match(s, /friends \? \{ top: R\.filter\(r => r && Number\.isFinite\(Number\(r\.v\)\)\), you: null \} : pickRows\(R\)/, 'FRIENDS: the whole table');

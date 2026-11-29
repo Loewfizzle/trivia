@@ -2,14 +2,14 @@
 // BOARD"): ONE shared leaderboard block for the podium (ui/final.js mounts it under the game's body), PER-GAME OPT-IN — a cartridge's
 // `END_BOARD = { b, word, avg, soloCounts }` (games/contract.js). ON: FREEFALL · JAYWALK · HIGH RISE (+ AVG) · PRISM DROP (SCORE RUSH) · OVERCLOCK
 // (QUICK, solo) — a cartridge without END_BOARD never loads this module (NEON PAR, SLIPSTREAM, HOLD'EM: as they were).
-//   SOLO: ONE header row — "GLOBAL TOP 3" left, the tick "☐ FRIENDS ONLY" right (a drawn box + the words: no pill); ticked → "FRIENDS TOP 3"
+//   SOLO: ONE header row — "GLOBAL TOP 3" left, the tick "☐ FRIENDS ONLY" right (a drawn box + the words: no pill); ticked → "YOUR FRIENDS"
 //     and the list = ALL of YOUR TABLE (you + your friends' bests — /api/profile `table`), scrolling INSIDE a window exactly three rows tall
 //     (the page stays fixed; soft fades where more rows sit; your row scrolled into view; a re-read waits while a finger is on it — THE TAP
 //     WATCH). ONE remembered tick for every game (localStorage `ns:endb:fr`). Each row: the place — 1 / 2 / 3 THE DECO MEDALS (ui/medal.js),
 //     a plain number from 4 — the player's SLIM CARD (ui/strip-board.js — stills + THE LIVE LANE; THE YOU ROW's glow on yours), BEST + AVG
 //     (the row's STORED average — core/board-avg.js). Not in the global top 3 → "YOU · 12TH · 88 FLOORS" under it; `soloCounts: false` (a board
 //     that counts ROOM matches only: OVERCLOCK QUICK, PRISM DROP's SCORE RUSH) → "THIS BOARD COUNTS ROOM MATCHES" in its place.
-//     READS: ONE board fetch (the all-time top 100) a session — YOUR TABLE only once FRIENDS is ticked — both kept for the session.
+//     READS: ONE board fetch (the all-time top 100) a session, kept; YOUR TABLE only while FRIENDS is ticked — FRESH at each mount + each tick.
 //   MATCH: "THIS MATCH" — the match's own TOP 3 (the frame's own rows + AVG off the room's mirror: no read) + "YOU · 5TH · …" from 4th down.
 //   SIZE: the block grows into the frame's free room (css: .final > .final-eb, container queries) — taller cards + bigger numbers where a phone
 //     has the height, clamped; never a dead band, never a scroll.
@@ -44,7 +44,8 @@ export function pickRows(rows, n = TOP) {
   return { top, you: me && !top.includes(me) ? me : null };
 }
 
-// ---- the session's reads (ONE each, kept)
+// ---- the reads: THE WORLD's top 100 = ONE a session, kept · YOUR TABLE = fresh at every ask (THE OLD REDS, Nov 29 — it was kept too, cleared only by
+// YOUR OWN new best: a friend's first run after your first look never showed until a reload); `tables` holds only the ask in flight
 const boards = new Map(), tables = new Map();
 const api = () => lazyImport(import('../profile/api.js'), '../profile/api.js');
 const myBid = () => lazyImport(import('../identity.js'), '../identity.js').then(I => { const m = I.loadMe(); return (m && m.profile && m.profile.bid) || null; }).catch(() => null);
@@ -53,8 +54,11 @@ function worldRows(b) {
   return boards.get(b);
 }
 function tableRows(b) {
-  if (!tables.has(b)) tables.set(b, api().then(A => A.api('profile', { action: 'table', b })).then(d => { const R = ((d && d.rows) || []).filter(r => r && typeof r.v === 'number').map((r, i) => ({ ...r, rank: i + 1 })); R.friends = d && Number.isFinite(d.friends) ? d.friends : null; return R; })   /* (FIX C — S11: how many friends the table looked at) */.catch(e => { tables.delete(b); throw e; }));
-  return tables.get(b);
+  if (tables.has(b)) return tables.get(b);
+  const ask = api().then(A => A.api('profile', { action: 'table', b })).then(d => { const R = ((d && d.rows) || []).filter(r => r && typeof r.v === 'number').map((r, i) => ({ ...r, rank: i + 1 })); R.friends = d && Number.isFinite(d.friends) ? d.friends : null; return R; });   /* (FIX C — S11: how many friends the table looked at) */
+  const over = () => { if (tables.get(b) === ask) tables.delete(b); };
+  tables.set(b, ask); ask.then(over, over);
+  return ask;
 }
 /** E2E only — the session's reads forgotten (a fixture re-seeded the board / YOUR TABLE: the next mount asks again) */
 export const forgetReads = () => { boards.clear(); tables.clear(); };
@@ -149,7 +153,7 @@ export function mountEndBoard(el, cfg, { rows = [], players = {}, me = '', solo 
   function setFriends(on, byTap, msg = '') {
     friends = !!on; const n = ++ask;
     tick.setAttribute('aria-checked', String(friends)); tick.classList.toggle('is-on', friends);
-    label.textContent = friends ? 'FRIENDS TOP 3' : 'GLOBAL TOP 3';
+    label.textContent = friends ? 'YOUR FRIENDS' : 'GLOBAL TOP 3';
     if (byTap) writeFr(friends);
     note.textContent = msg;
     (friends ? tableRows(b) : worldRows(b)).then(R => {
