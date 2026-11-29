@@ -274,6 +274,9 @@ function openMenu() {
         onClick: () => { closeMenu(); if (line) viaGame(); else lazyImport(import('../host.js'), '../host.js').then(m => m.backToLobby()); } }));
     }
   }
+  // (THE CHAMPION LOOK PASS — a row tapped while the menu still slides: the browser sends no click for a control that moved under the finger —
+  //  the row under the finger acts on its own press + lift: EVERY TAP ACTS)
+  for (const r of rows) if (r && r.matches && r.matches('.sh-row')) r.dataset.press = '';
   menuPanel = openSheet({ title: 'MENU', cls: 'gm', label: 'Menu', onClose: () => { menuPanel = null; paintBtn(false); }, body: h('div.sh-row-list', ...rows) });
   paintBtn(true);
 }

@@ -18,6 +18,7 @@ import { isDevCard, isOneOfOne } from '../core/dev-cards.js';
 import { gemEl } from './gems.js';
 import { HERO } from './hero.js';
 import { layFull } from './layout.js';
+import { champDress, layChamp, champRoom } from './champ-art.js';
 
 /** each card's strip: its material (css/vault.css .vl-m-*), its effect (js/fx), the emblem it's shown with in the lab */
 export const LOOKS = Object.freeze({
@@ -134,7 +135,7 @@ export const embTier = id => (id && ((LAB.find(x => x.id === id) || {}).tier || 
 
 /** one strip: card (an id with a LOOK) — or plain (a card not approved yet: its palette's vars, a plain strip) + tier; embEl = the player's
  *  own emblem element (else a test emblem); the NAME always whole (ui/fit.js — shrunk, then two lines; never an ellipsis) */
-export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tierIn, no, avatar, color, tube, glow, friend }) {
+export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tierIn, no, avatar, color, tube, glow, friend, champ }) {
   const look = plain ? { mat: 'plain' } : (LOOKS[card] || LOOKS['card-brushed']), tier = tierIn || tierOf(card);
   // THE EMBLEM (THE VAULT 2A): the player's own (an emblem with art, else their sign-up shape in neon) with its tube style — or 1A's test pair
   let embId, mode, emb;
@@ -149,7 +150,7 @@ export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tier
   if (tier === 'legendary') nameEl.classList.add('vg-still');
   const plate = h('div.vl-plate',
     h('span.vl-emb', emb),
-    h('span.vl-who', fitName(nameEl, { min: 12, one: true }), h('small.vl-lv', host ? `LV ${lv} · HOST` : friend ? [`LV ${lv} · `, h('span.vl-friend', 'FRIEND')] : `LV ${lv}`)));   // (THE POLISH PASS: ONE line — shrunk, then an ellipsis; never split mid-word — ui/fit.js o.one) (DFIX5 — a FRIEND in an everyone list: the word in gold foil after the level)
+    h('span.vl-who', fitName(nameEl, { min: 12, one: true }), h('small.vl-lv', champ ? [h('span.vl-ch-w', 'CHAMPION'), ` · LV ${lv}${host ? ' · HOST' : ''}`, friend && !host ? [' · ', h('span.vl-friend', 'FRIEND')] : null] : host ? `LV ${lv} · HOST` : friend ? [`LV ${lv} · `, h('span.vl-friend', 'FRIEND')] : `LV ${lv}`)));   // (THE POLISH PASS: ONE line — shrunk, then an ellipsis; never split mid-word — ui/fit.js o.one) (DFIX5 — a FRIEND in an everyone list: the word in gold foil after the level)
   const el = h('div.vl-strip', { class: `vl-t-${tier} vl-s-${look.mat}${one ? ' vl-dev1' : ''}${one && !dev ? ' vl-gift' : ''}${friend && !host ? ' vl-has-friend' : ''}`, style: plain || undefined, dataset: { card: card || '', tier, emblem: embEl ? '' : embId, lead: mode } },
     h('i.vl-mat', { 'aria-hidden': 'true' }),
     plate,
@@ -159,7 +160,8 @@ export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tier
     // (FOUNDING MEMBER — the member's REAL number in gold: a numbered first edition; THE VAULT 2A)
     card === 'card-founder' && !plain && no != null ? h('span.vl-no', `№ ${no}`) : null,
     h('i.vl-frame', { 'aria-hidden': 'true' }));
-  el.setAttribute('aria-label', `${name}, level ${lv} (${TIER_NAMES[tier] || tier})`);
+  if (champ) champDress(el);   // (THE CHAMPION LOOK — vault/champ-art.js)
+  el.setAttribute('aria-label', `${name}, level ${lv} (${TIER_NAMES[tier] || tier})${champ ? ', weekly champion' : ''}`);
   stepPlate(plate);
   return el;
 }
@@ -189,7 +191,9 @@ export function stepPlate(plate) {
 function heroRoom(plate) {
   const strip = plate.parentElement;
   if (!strip || !strip.classList.contains('vl-strip')) return '';
-  const b = (HERO[strip.dataset.card] || [])[0]; if (!b) return '';
+  const b = (HERO[strip.dataset.card] || [])[0];
+  if (strip.classList.contains('is-champ')) return champRoom(strip, plate, b);   // (the seal's band between the name and the face)
+  if (!b) return '';
   return `${Math.max(120, Math.floor(b[0] * strip.clientWidth - plate.offsetLeft - 6))}px`;
 }
 function layStep(plate) {
@@ -203,6 +207,7 @@ function layStep(plate) {
   //  (its colours, every material) through a clip-path + the plate's own thin edge line drawn along the step (no seam). The LV line as wide as
   //  the name (a short name) = the plain rectangle. FULL + SLIM alike (the step only — never FRIENDS B's reverse step).
   const W = plate.offsetWidth, H = plate.offsetHeight, [nm, lv] = ROWS(plate);
+  if (plate.parentElement && plate.parentElement.matches('.vl-strip.is-champ')) layChamp(plate.parentElement, plate, (HERO[plate.parentElement.dataset.card] || [])[0]);
   const off = () => { const was = plate.dataset.step; plate.style.clipPath = ''; plate.classList.remove('vl-stepped', 'vl-rstep'); plate.dataset.step = ''; const o = plate.querySelector(':scope > .vl-step'); if (o) o.remove(); if (was !== '' && plate.classList.contains('vl-fc-plate')) layFull(plate.closest('.vl-fc')); };
   if (!W || !H || !nm || !lv) return off();
   // (rects in the plate's own px: a card shown scaled — the lab's 72 % viewer, the reveal's flip — divides out)

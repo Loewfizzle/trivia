@@ -114,7 +114,7 @@ export async function playerAnswer(uid, body = {}, now = Date.now()) {
     rel,
     // (FR7 FIXES A — C6: the rude-name filter on THE PLAYER PAGE too — THE BOARD showed the HOUSE NICKNAME, a tap on the row the raw name;
     //  the real name only for the player themself + their friends)
-    card: { n: rel === 'self' || rel === 'friend' ? p.n : publicName(id0, p.n), a: p.a, c: p.c, l: p.l, r: p.r || 0, cd: p.cd || null, g: p.g || null, tb: p.tb || null, es: p.es || null, at: p.at || 0, fd: !!p.fd, cn: wornCardName(p.cd) },
+    card: { n: rel === 'self' || rel === 'friend' ? p.n : publicName(id0, p.n), a: p.a, c: p.c, l: p.l, r: p.r || 0, cd: p.cd || null, g: p.g || null, tb: p.tb || null, es: p.es || null, at: p.at || 0, fd: !!p.fd, cn: wornCardName(p.cd), ...(p.ch ? { ch: p.ch } : {}) },
     band: bandOf(p.l || 1).name,
     streak: flameOf(p.s, p.sd, now),
     top,

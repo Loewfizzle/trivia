@@ -31,15 +31,18 @@ function observer() {
 }
 function schedule(ms = 200) { if (pickT) return; pickT = setTimeout(pick, ms); }
 function stop(r) {
-  if (!r.S) return;
-  try { r.S.destroy(); } catch { /* fine */ }
-  r.S = null; r.slot = null; r.el.classList.remove('fx-host');
+  if (!r.on) return;
+  r.on = false;
+  r.el.classList.remove('ch-live');
+  if (r.S) { try { r.S.destroy(); } catch { /* fine */ } r.el.classList.remove('fx-host'); }
+  r.S = null; r.slot = null;
   laneStats.live--; laneStats.freed++;
 }
 function start(r) {
-  if (r.S || !r.el.isConnected || !r.vis || !r.fx) return;
-  const S = createSurface(r.el, { label: `lane:${r.lane.label}`, gpu: false });
-  r.S = S; r.slot = S.add(r.el, r.fx, r.opts);
+  if (r.on || !r.el.isConnected || !r.vis || !wants(r)) return;
+  r.on = true;
+  if (champ(r)) r.el.classList.add('ch-live');   // (THE CHAMPION LOOK: its CSS motion runs only in a live slot — css/vault.css .ch-live)
+  if (r.fx) { const S = createSurface(r.el, { label: `lane:${r.lane.label}`, gpu: false }); r.S = S; r.slot = S.add(r.el, r.fx, r.opts); }
   laneStats.live++; laneStats.made++;
 }
 function pump() {
@@ -48,15 +51,18 @@ function pump() {
   if (r && recs.get(r.el) === r && live().length < CAP) start(r);   // (BEFORE-LAUNCH — REVIEW A11: a strip forgotten while queued never starts)
   if (queue.length) { pumping = true; requestAnimationFrame(pump); }
 }
-const live = () => [...recs.values()].filter(r => r.S);
+const live = () => [...recs.values()].filter(r => r.on);
+// THE CHAMPION LOOK: the weekly champion's strip takes a slot FIRST when on screen — with or without an effect of its own
+const champ = r => !!(r.opts && r.opts.champ), wants = r => !!r.fx || champ(r);
+const prioOf = r => (champ(r) ? 2 : r.opts && r.opts.prio ? 1 : 0);
 function pick() {
   pickT = 0;
   for (const r of [...recs.values()]) if (!r.el.isConnected) { stop(r); forget(r); }
   const still = fxReduced();
-  const want = still ? [] : [...recs.values()].filter(r => r.vis && r.fx).sort((a, b) => ((b.opts && b.opts.prio) ? 1 : 0) - ((a.opts && a.opts.prio) ? 1 : 0) || docOrder(a, b)).slice(0, CAP);
-  for (const r of recs.values()) if (r.S && !want.includes(r)) stop(r);
+  const want = still ? [] : [...recs.values()].filter(r => r.vis && wants(r)).sort((a, b) => prioOf(b) - prioOf(a) || docOrder(a, b)).slice(0, CAP);
+  for (const r of recs.values()) if (r.on && !want.includes(r)) stop(r);
   queue.length = 0;
-  for (const r of want) if (!r.S) queue.push(r);
+  for (const r of want) if (!r.on) queue.push(r);
   if (queue.length && !pumping) { pumping = true; requestAnimationFrame(pump); }
 }
 function forget(r) {
@@ -76,7 +82,7 @@ export function liveList(host, o = {}) {
     add(el, fx, opts = {}) {
       if (!el) return null;
       const old = recs.get(el); if (old) { stop(old); forget(old); }
-      const r = { el, fx, opts, lane, vis: false, S: null, slot: null };
+      const r = { el, fx, opts, lane, vis: false, on: false, S: null, slot: null };
       recs.set(el, r); lane.els.add(el); laneStats.recs = recs.size;
       const ob = observer(); if (ob) ob.observe(el); else { r.vis = true; schedule(); }
       if (!sweepT) sweepT = setTimeout(sweep, 1500);

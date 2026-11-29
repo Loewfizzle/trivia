@@ -45,7 +45,8 @@ export async function boardQuery(q, now = Date.now()) {
   const start = Math.max(0, Math.min(TOP_N, Number(q.start) || 0));
   const n = Math.max(1, Math.min(TOP_N, Number(q.n) || TOP_N));
   const data = await topRows(b, p, now);
-  return { b, p, key: data.p, rows: data.rows.slice(start, start + n).map(pub), more: data.rows.length > start + n, at: data.at, ends: p === 'week' ? weekEndsAt(now) : null,
+  const champ = await (await import('./_lib/week.js')).championPub(now).catch(() => null);   // (THE CHAMPION LOOK: the record rides on the answer)
+  return { b, p, key: data.p, ...(champ ? { champ } : {}), rows: data.rows.slice(start, start + n).map(pub), more: data.rows.length > start + n, at: data.at, ends: p === 'week' ? weekEndsAt(now) : null,
     ...(/^daily(-|$)/.test(b) ? { live: await liveDailyIds(now) } : {}) };
 }
 

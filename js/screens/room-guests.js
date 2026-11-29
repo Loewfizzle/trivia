@@ -16,6 +16,7 @@ import { isHost } from '../store.js';
 import { isOnline } from '../core/room-logic.js';
 import { roomOrder } from '../core/harbor-room.js';
 import { levelOf } from '../core/levels.js';
+import { champOf } from '../core/champ.js';
 import { ITEM } from '../core/items.js';
 import { kickPlayer, setDoorLocked } from '../room.js';
 import { sfx } from '../audio/sfx.js';
@@ -68,9 +69,10 @@ export async function openGuestList(ctx) {
   function stripOf(uid, p, pub, st) {
     const host = st.meta && st.meta.hostId === uid, card = (pub && pub.cd) || 'card-gilded', tier = (ITEM[card] || {}).tier || 'common';
     const real = !!(approved.has(card) && V.LOOKS[card]);
-    const el = V.stripEl({ card: real ? card : null, tier, plain: real ? null : cardVars(card), name: String((pub && pub.n) || p.name || '').toUpperCase(), lv: levelOf((pub && pub.x) || 0), host,
+    const champ = champOf(pub);   // (THE CHAMPION LOOK: the mark on the player's own profile — already read by the room)
+    const el = V.stripEl({ champ, card: real ? card : null, tier, plain: real ? null : cardVars(card), name: String((pub && pub.n) || p.name || '').toUpperCase(), lv: levelOf((pub && pub.x) || 0), host,
       emblem: pub && pub.es, avatar: p.avatar, color: p.color, tube: pub && pub.tb, glow: pub && pub.g, no: pub ? memberLabel(pub.mn) : null });
-    return { el, real, card };
+    return { el, real, card, champ };
   }
   // (0d: the first fill — ONE strip per frame (the still), then the live art ONE per frame; a later paint (a join, a change) builds at once)
   const later = [], liveLater = [], pendingIds = new Set();
@@ -89,7 +91,7 @@ export async function openGuestList(ctx) {
     order.forEach(({ uid }, i) => {
       seen.add(uid);
       const p = P[uid], pub = st.pub && p.pid ? st.pub[p.pid] : null, off = !isOnline(st.presence, uid);
-      const sig = JSON.stringify([p.name, p.color, p.avatar, pub && [pub.n, pub.x, pub.cd, pub.es, pub.tb, pub.g], off, st.meta && st.meta.hostId, host, kickArmed.uid === uid, [...approved].length]);
+      const sig = JSON.stringify([p.name, p.color, p.avatar, pub && [pub.n, pub.x, pub.cd, pub.es, pub.tb, pub.g, pub.ch], off, st.meta && st.meta.hostId, host, kickArmed.uid === uid, [...approved].length]);
       let r = rows.get(uid);
       if (!r || r.sig !== sig) {
         // (0d: the first fill waits its frame — the name row holds the place; its sig left empty so a change before then rebuilds it)
@@ -103,7 +105,7 @@ export async function openGuestList(ctx) {
         // (a strip still waiting its frame stays a name row until its own job — `only` — comes round)
         if (r && r.sig === '' && pendingIds.has(uid) && only !== uid) { if (surfHost.children[i] !== r.el) surfHost.insertBefore(r.el, surfHost.children[i] || null); return; }
         pendingIds.delete(uid);
-        const { el, real, card } = stripOf(uid, p, pub, st);
+        const { el, real, card, champ } = stripOf(uid, p, pub, st);
         const kick = host && uid !== st.uid ? h('button.rg-kick', { type: 'button', 'aria-label': `Kick ${p.name}`, onclick: e => { e.stopPropagation(); onKick(uid, p.name); } }, kickArmed.uid === uid ? 'KICK?' : '✕') : null;
         const row = h('div.rg-row', { 'data-press': true, dataset: { uid }, class: `${off ? 'is-off' : ''}${uid === st.uid ? ' is-me' : ''}`, role: 'button', tabindex: '0', 'aria-label': `${p.name}${off ? ' — signal lost' : ''} — their card`,
           onclick: () => ctx.openCard(uid), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ctx.openCard(uid); } } },
@@ -113,9 +115,9 @@ export async function openGuestList(ctx) {
         const fresh = !r && !first;
         if (r) { const old = r.el.querySelector('.vl-strip'); if (old) surface.remove(old); r.el.replaceWith(row); }
         else { surfHost.append(row); if (fresh) { row.classList.add('is-in'); lobbySfx('card-in'); } }
-        const look = V.LOOKS[card];
-        if (real && look && look.fx && FX[look.fx]) {
-          const addLive = () => { if (!row.isConnected) return; const sl = surface.add(el, FX[look.fx], V.fxOpts(card, { seed: i + 1, calm: fresh ? 0 : 1, radius: 12, prio: fresh ? 1 : 0 })); if (fresh && sl) setTimeout(() => { sl.opts = { ...sl.opts, calm: 1, prio: 0 }; }, ENTRANCE_MS); };
+        const look = V.LOOKS[card], fx = real && look && look.fx && FX[look.fx] ? FX[look.fx] : null;
+        if (fx || champ) {
+          const addLive = () => { if (!row.isConnected) return; const sl = surface.add(el, fx, V.fxOpts(card, { seed: i + 1, calm: fresh ? 0 : 1, radius: 12, prio: fresh ? 1 : 0, champ: champ ? 1 : 0 })); if (fresh && sl) setTimeout(() => { sl.opts = { ...sl.opts, calm: 1, prio: 0 }; }, ENTRANCE_MS); };
           if (filling) queue(addLive, true); else addLive();   // (0d: the first fill's live art after every still is up, one per frame)
         }
         r = { el: row, sig };

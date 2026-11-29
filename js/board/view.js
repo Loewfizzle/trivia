@@ -37,7 +37,7 @@ import { avgLabel } from '../core/board-avg.js';
 import { POINT_DAILIES } from '../core/daily-points.js';
 import { weekEndsAt } from '../core/week.js';
 import { board as fetchBoard, reportRow } from '../profile/api.js';
-import { stripKit, stripFor, stripFx, markMine } from '../ui/strip-board.js';
+import { stripKit, stripFor, stripFx, markMine, noteChampion } from '../ui/strip-board.js';
 import { boardSfx } from './audio.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { afterTap } from '../ui/tapwatch.js';
@@ -319,6 +319,7 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
     cascadeSound = true;
     try {
       const [data, kit] = await Promise.all([fetchBoard(def.id, S.period, { start: 0, n: PAGE }), stripKit()]);
+      noteChampion(data && data.champ);
       if (token !== S.token || destroyed) return;
       K = kit;
       S.rows = data.rows || []; S.more = !!data.more; S.ends = data.ends || null;

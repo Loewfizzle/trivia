@@ -32,6 +32,8 @@ import { isGiftCard } from '../core/gift-cards.js';
 import { gemEl } from './gems.js';
 import { tapHandled } from '../ui/tapwatch.js';
 import { takeLayer, onCloseAll, bornGuard } from '../ui/layers.js';
+import { champOf } from '../core/champ.js';
+import { champDress } from './champ-art.js';
 
 /** the full card's id in THE CARD LAB (its own mark: a strip can be approved before its full card) */
 export const fullId = card => `full-${card}`;
@@ -147,12 +149,13 @@ export function fullCardEl({ card, tier, who = {}, spotted = null }) {
   //  spot line right (the BTC CARD's foot) — no special arrangement left (`sighting` stays false; `sgt` = a sighting's foot)
   const sighting = false, sgt = /^card-sg-/.test(card);
   const name = (who.name || 'MEMBER').toUpperCase();
+  const champ = who.champ != null ? !!who.champ : champOf(who.pub);   // (THE CHAMPION LOOK — core/champ.js)
   const plate = h('div.vl-fc-plate',
     // (THE VAULT 2A: the player's emblem + tube style + name glow — as on their strip)
     h('span.vl-fc-emb', emblemEl({ id: hasArt(who.shape) ? who.shape : null, avatar: who.avatar || 'bolt', color: who.color || 'magenta', tube: who.tube, mode: prominence(t, embTier(hasArt(who.shape) ? who.shape : null)) })),
     // (BOARD 2.0 A — A 12-LETTER NAME ON ONE LINE: the name shrinks to its column down to 13 px — THE CARD TEXT STANDARD's name floor — before
     //  it ever splits; was 15, which sent MAXIMILIANOS to two lines on THE BTC CARD at 390 — its plate stops before the balloon)
-    h('span.vl-fc-who', fitName(applyGlow(h('b.vl-fc-name', { class: t === 'legendary' ? 'vg-still' : '' }, name), who.glow), { min: 13, two: 17 }), h('small.vl-fc-lv', `LV ${lv}`)));
+    h('span.vl-fc-who', fitName(applyGlow(h('b.vl-fc-name', { class: t === 'legendary' ? 'vg-still' : '' }, name), who.glow), { min: 13, two: 17 }), h('small.vl-fc-lv', champ ? h('span.vl-ch-w', 'WEEKLY CHAMPION') : null, `LV ${lv}`)));
   coverWidest(plate); stepPlate(plate);   // (CARD FIXES: the full card's plate steps too — the step / THE REVERSE STEP)
   const dev = isOneOfOne(card), badge = badgeOf(card);   // (B2: `dev` here = any 1-of-1 — the rainbow gem + 1 OF 1; the plate's dev line reads isDevCard)
   const el = h('div.vl-fc', { class: `vl-t-${t} vl-s-${look.mat} vl-fcm-${look.mat}${sighting ? ' is-sight' : ''}${dev ? ' vl-dev1' : ''}${isGiftCard(card) ? ' vl-gift-fc' : ''}`, dataset: { card, tier: t } },
@@ -179,6 +182,7 @@ export function fullCardEl({ card, tier, who = {}, spotted = null }) {
     t === 'legendary' ? h('i.vl-fc-brackets', { 'aria-hidden': 'true' }, h('i'), h('i')) : null,
     h('i.vl-frame', { 'aria-hidden': 'true' }));
   el.setAttribute('aria-label', `${cname} (${dev ? ONE_OF_ONE : TIER_NAMES[t] || t}) — ${name}, level ${lv}`);
+  if (champ) champDress(el, { full: true });
   return watchFull(el);   // (CARD FIXES — THE CARD's LAYOUT: nothing overlaps, the plate off the hero — vault/layout.js)
 }
 

@@ -1281,6 +1281,49 @@ body.reduced-fx .vl-gem-gl, .vl-still .vl-gem-gl { opacity: 0.9; transform: none
 .vl-fc-since b { margin-top: 0; }
 .vl-fc-since small, .vl-fc-since b { white-space: nowrap; }
 
+/* ------------------------------------------------------------------ THE CHAMPION LOOK (Nov 29 — js/vault/champ-art.js; docs/vault.md)
+   Layers on the player's own card: the glow (a static baked shadow — its OPACITY breathes) · the gold frame · the ring the gleam slides in · the seal.
+   3 s, one beat: the glint and the gleam cross together, the glow swells behind them. Motion only with .ch-live (a live slot) on a slim card; a full
+   card always. By day a deeper, warmer gold. Never an animated shadow / filter. */
+.is-champ { --ch-a: #ffe9a8; --ch-b: #f0c050; --ch-c: #b9801c; --ch-glow: 255, 196, 84; --ch-t: 3s; }
+body[data-look="day"] .is-champ { --ch-a: #ffd778; --ch-b: #e0a02c; --ch-c: #94600c; --ch-glow: 222, 142, 20; }
+.vl-ch-glow { position: absolute; inset: 0; z-index: 4; border-radius: var(--r); pointer-events: none; opacity: 0.5;
+  box-shadow: 0 0 10px 1px rgba(var(--ch-glow), 0.75), 0 0 24px 5px rgba(var(--ch-glow), 0.4); }
+.vl-ch-frame { position: absolute; inset: 0; z-index: 4; border-radius: var(--r); pointer-events: none;
+  padding: 2.5px; background: linear-gradient(100deg, var(--ch-c) 0%, var(--ch-a) 16%, var(--ch-b) 34%, var(--ch-c) 52%, var(--ch-a) 70%, var(--ch-b) 86%, var(--ch-c) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.vl-ch-ring { position: absolute; inset: 0; z-index: 4; border-radius: var(--r); overflow: hidden; pointer-events: none;
+  padding: 2.5px; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.vl-ch-gleam { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; opacity: 0; transform: translateX(-110%);
+  background: linear-gradient(90deg, rgba(255, 255, 245, 0), rgba(255, 255, 245, 0.95) 50%, rgba(255, 255, 245, 0)); }
+.vl-ch-seal { --cs: 34px; position: absolute; left: 60%; top: 50%; z-index: 5; width: var(--cs); height: var(--cs); margin: calc(var(--cs) / -2) 0 0 calc(var(--cs) / -2); pointer-events: none; border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
+.vl-ch-svg { display: block; width: 100%; height: 100%; }
+body[data-look="day"] .is-champ .vl-ch-svg { filter: saturate(1.12) brightness(0.93); }   /* (static: a deeper, warmer strike by day) */
+.vl-ch-cut { position: absolute; inset: 4%; border-radius: 50%; overflow: hidden; }
+.vl-ch-glint { position: absolute; top: -20%; bottom: -20%; left: 0; width: 46%; transform: translateX(-150%) skewX(-18deg);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 250, 0.92) 50%, rgba(255, 255, 255, 0)); }
+.ch-live > .vl-ch-glow, .vl-fc.is-champ > .vl-ch-glow { animation: vl-ch-breathe var(--ch-t) ease-in-out infinite; will-change: opacity; }
+.ch-live .vl-ch-gleam, .vl-fc.is-champ .vl-ch-gleam { animation: vl-ch-gleam var(--ch-t) cubic-bezier(.4, 0, .3, 1) infinite; }
+.ch-live .vl-ch-glint, .vl-fc.is-champ .vl-ch-glint { animation: vl-ch-glint var(--ch-t) cubic-bezier(.4, 0, .3, 1) infinite; }
+@keyframes vl-ch-breathe { 0%, 100% { opacity: 0.3; } 45% { opacity: 1; } }
+@keyframes vl-ch-gleam { 0%, 14% { opacity: 0; transform: translateX(-110%); } 22% { opacity: 0.9; } 46% { opacity: 0.9; } 56%, 100% { opacity: 0; transform: translateX(345%); } }
+@keyframes vl-ch-glint { 0%, 24% { transform: translateX(-150%) skewX(-18deg); } 48%, 100% { transform: translateX(330%) skewX(-18deg); } }
+body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, body.reduced-fx .is-champ .vl-ch-glint { animation: none; }
+@media (prefers-reduced-motion: reduce) { .is-champ .vl-ch-glow, .is-champ .vl-ch-gleam, .is-champ .vl-ch-glint { animation: none !important; } }
+/* (the band can't hold it: the card's top-right corner, hung over the edge as on the full card — clear of the name, the face + the gem) */
+.vl-ch-seal.is-corner { left: auto; right: -4px; top: -8px; margin: 0; transform: rotate(9deg); }
+/* the words: CHAMPION in gold foil before the level (the slim card) · WEEKLY CHAMPION under the name (the full card) — THE FRIEND foil's own letters */
+.vl-ch-w { font-weight: 800; color: #f3cf74; background: linear-gradient(100deg, #fff0bd 0%, #f0c050 34%, #fff4cf 52%, #e0a93f 72%, #ffe39c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8)); }
+.vl-strip.is-champ .vl-lv { font-size: 11px; letter-spacing: 0.05em; }
+/* the full card: the seal ~80 pt, tilted, hung on the top-right corner; the tier gem steps left of it (fitTop counts the margin) */
+.vl-ch-seal.is-full { --cs: clamp(58px, 22.5cqi, 84px); left: auto; right: -11px; top: -17px; margin: 0; z-index: 6; transform: rotate(11deg); box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5); }
+.vl-fc[data-card="card-dev-switchboard"].is-champ .vl-ch-seal.is-full { --cs: 62px; top: -24px; }   /* (the owner's ON AIR sign stays whole) */
+.vl-fc.is-champ .vl-fc-gem { margin-right: max(44px, calc(22.5cqi - 24px)); }
+.vl-fc.is-champ .vl-ch-frame, .vl-fc.is-champ .vl-ch-ring { padding: 4px; }
+.vl-fc.is-champ .vl-ch-glow { box-shadow: 0 0 16px 2px rgba(var(--ch-glow), 0.75), 0 0 42px 9px rgba(var(--ch-glow), 0.4); }
+.vl-fc-lv > .vl-ch-w { display: block; width: max-content; margin-bottom: 0.45em; letter-spacing: 0.12em; }
+
 /* CARD STILLS (GENERATED: node scripts/build-card-stills.mjs — LOAD FIX 3, NO BLACK TILES; js/vault/stills.js) */
 .vl-s-prism:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-prism-s.webp') 64% 50% / cover no-repeat; }
 .vl-s-legend:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-legend-s.webp') 66% 50% / cover no-repeat; }

@@ -326,6 +326,7 @@ export function createTaps(T) {
       // (LOBBY 2.0 A — REAL USERNAMES: the rows carry the players' usernames; your own row, by your board id, is yours)
       // (BOARD 2.0 B — SLIM CARDS EVERYWHERE: each of the three = their slim card (ui/strip-board.js), the medal at the left, the score under it)
       const you = loadMe();
+      if (SB.noteChampion) SB.noteChampion(d.champ);
       const own = r => !!(you && you.profile && you.profile.bid && r.id === you.profile.bid);
       if (!d.rows.length) { list.replaceChildren(h('li.nd-pv-wait', 'No one yet — be the first.')); return; }
       if (!list.isConnected && !wrap.isConnected) return;

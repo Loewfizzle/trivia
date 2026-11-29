@@ -26,7 +26,9 @@ const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (
 
 let browser, newPhone;
 // a named player on each test phone (HOST without a name opens setup)
-const INIT = s => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: s.toUpperCase(), color: 'cyan', avatar: 'bolt' })); } catch { /* fine */ } };
+const INIT = s => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: s.toUpperCase(), color: 'cyan', avatar: 'bolt' })); } catch { /* fine */ }
+  // (headless WebKit always sends the click a real iPhone drops for a row that moved under the finger: `__dropMenu` = iOS's drop, before anything hears it)
+  addEventListener('click', e => { if (window.__dropMenu && e.isTrusted && e.target && e.target.closest && e.target.closest('.sh.gm .sh-row')) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); };
 if (ENGINE === 'webkit') {
   const { webkit } = await import(pathToFileURL(process.env.WK_PLAYWRIGHT || join(homedir(), 'wk', 'node_modules', 'playwright', 'index.mjs')).href);
   browser = await webkit.launch();
@@ -127,12 +129,31 @@ try {
   if (await A.p.evaluate("document.querySelector('.nd-actions').classList.contains('is-join')")) { await sleep(850); await A.p.evaluate("document.querySelector('.nd-tab-join').click()"); await sleep(500); }
   await tapTest(A, 'PLAY (the shelf)', '.nd-tab-play', { land: "!!document.querySelector('.sh.is-in')", reset: () => closeSheets(A) });
   await tapTest(A, '☰ (the menu)', '.menu-btn', { land: "!!document.querySelector('.sh.gm.is-in')", reset: () => closeSheets(A) });
-  // a sheet's row WHILE THE SHEET IS STILL SLIDING IN (≤ 320 ms after it opened)
-  await tapTest(A, '☰ → SETTINGS (tapped while the menu slides in)', '.sh.gm .gm-settings', {
-    // (CITY A: tapped once the row is ON SCREEN — the sheet still sliding; headless WebKit's slide had it 270 px below the screen at a fixed
-    //  200 ms on the code before this pass too: an aim at nothing, never a test of the tap)
-    before: async () => { await A.p.evaluate("document.querySelector('.menu-btn').click()"); await A.wait("!!document.querySelector('.sh.gm .gm-settings')", 3000); await sleep(120); await A.wait("(() => { const r = document.querySelector('.sh.gm .gm-settings').getBoundingClientRect(); return r.top + r.height / 2 < innerHeight - 8; })()", 2000); },
-    land: "!!document.querySelector('.sh.is-nested.is-in')", reset: () => closeSheets(A) });
+  // a sheet's row WHILE THE SHEET IS STILL SLIDING IN (≤ 320 ms after it opened). THE CHAMPION LOOK PASS — the true rule, judged on the row the finger
+  // really pressed: the menu moves under the finger, so a tap aimed where SETTINGS was may press its neighbour (that is the neighbour's tap — the old
+  // check called it LOST, as both rows are .sh-row). What must hold, every time: the row PRESSED acts — exactly ONE click on it, on the press + lift,
+  // never by the rescue 350 ms late (the browser sends no click for a row that moved between the press and the lift), and no other row acts
+  {
+    const n = N * 2; let acted = 0, onTarget = 0, opened = 0; const bad = [], lost0 = (await A.p.evaluate('window.__tapwatch.stats()')).lost;
+    await A.p.evaluate(wk => { window.__dropMenu = wk; if (window.__rowRec) return; window.__rowRec = []; const row = e => { const r = e.target && e.target.closest && e.target.closest('.sh.gm .sh-row'); return r ? r.className.replace(/ is-\S+/g, '') : ''; };
+      addEventListener('pointerdown', e => { const r = row(e); window.__rowRec.push({ k: 'down', r, t: performance.now() }); }, true);
+      document.addEventListener('click', e => { const r = row(e); if (r) window.__rowRec.push({ k: 'click', r, t: performance.now() }); }, true); }, ENGINE === 'webkit');
+    for (let i = 0; i < n; i++) {
+      await A.p.evaluate("window.__rowRec.length = 0; document.querySelector('.menu-btn').click()"); await A.wait("!!document.querySelector('.sh.gm .gm-settings')", 3000);
+      await sleep(60 + Math.floor(Math.random() * 120)); await A.wait("(() => { const r = document.querySelector('.sh.gm .gm-settings').getBoundingClientRect(); return r.top + r.height / 2 < innerHeight - 8; })()", 2000);
+      const c = await centre(A, '.sh.gm .gm-settings'), k = pick(i), ms = Math.floor(Math.random() * 60);
+      await A.p.evaluate(DISTURB[k](ms)); if (Math.random() < 0.5) await sleep(Math.floor(Math.random() * 60));
+      await A.tap(c.x, c.y);
+      await sleep(260);
+      const rec = await A.p.evaluate('window.__rowRec.slice()'), down = rec.filter(x => x.k === 'down').pop(), clicks = rec.filter(x => x.k === 'click');
+      if (!down || !down.r) { bad.push(`#${i} ${k}: the finger met no row`); } else if (clicks.length === 1 && clicks[0].r === down.r && clicks[0].t - down.t < 250 + (k === 'busy' ? 200 : 0)) { acted++; if (/gm-settings/.test(down.r)) { onTarget++; if (await A.wait("!!document.querySelector('.sh.is-nested.is-in')", 2500)) opened++; else bad.push(`#${i} SETTINGS pressed, not opened`); } }
+      else bad.push(`#${i} ${k}: pressed ${down.r.replace('sh-row ', '')} → clicks ${JSON.stringify(clicks.map(x => `${x.r.replace('sh-row ', '')} +${Math.round(x.t - down.t)} ms`))}`);
+      await closeSheets(A); await sleep(40);
+    }
+    const lost = (await A.p.evaluate('window.__dropMenu = false, window.__tapwatch.stats()')).lost - lost0;
+    ok(acted === n && opened === onTarget && lost === 0 && onTarget >= n / 2, `${ENGINE} — ☰ → a row tapped while the menu slides in: ${acted}/${n} acted on the row under the finger (${onTarget} of them SETTINGS, ${opened} opened) · ${lost} left to the rescue${bad.length ? ` · ${bad.slice(0, 5).join(' | ')}` : ''}`);
+    summary.push(`☰ row mid-slide: ${acted}/${n} · rescued ${lost}`);
+  }
   // a row inside SETTINGS (a switch) — its value flips on the first tap
   await A.p.evaluate("document.querySelector('.menu-btn').click()"); await A.wait("!!document.querySelector('.sh.gm .gm-settings')", 3000); await sleep(400);
   await A.p.evaluate("document.querySelector('.sh.gm .gm-settings').click()"); await A.wait("!!document.querySelector('.sh.is-nested.is-in .sh-row[role=\"switch\"], .sh.is-nested.is-in .sh-row .sh-sw')", 4000); await sleep(400);

@@ -42,7 +42,7 @@ export async function crownWeek({ now = Date.now(), force = false, retro = false
   const wk = weekBack(weekKey(now));
   if (!force && !retro && CROWNED.has(wk)) return null;
   const cur = await val('progress/champion');
-  if (!force && cur && cur.pub && cur.pub.week >= wk) { CROWNED.add(wk); return null; }
+  if (!force && cur && cur.pub && cur.pub.week >= wk) { CROWNED.add(wk); await markChampion(null, cur).catch(() => {}); return null; }   // (THE CHAMPION LOOK: a crown given before the mark existed, or a mark lost — healed once an instance)
   // (a week that began before this was built counts only once the BACKFILL made it whole — never a champion from half a week)
   if (wk < WEEK_FROM && !(await val(`week/${wk}/full`))) return null;
   const win = await winnerOf(wk, now);
@@ -50,7 +50,29 @@ export async function crownWeek({ now = Date.now(), force = false, retro = false
   CROWNED.add(wk);
   await pruneWeeks(now).catch(() => {});
   const rec = tx.snapshot.val();
+  if (tx.committed) { pubAt = 0; await markChampion(cur, rec).catch(e => console.warn('champion mark', e && e.message)); }
   return tx.committed ? { week: wk, win: rec && rec.pub && rec.pub.week === wk ? { pid: rec.pid, ...rec.pub } : null } : null;
+}
+/** THE CHAMPION LOOK (Nov 29 — docs/vault.md "THE CHAMPION LOOK"): the crown on the champion's own profile — `profiles/{pid}/ch` = the week WON — for the
+ *  faces that carry no board id (a room's players read profiles/{pid}; the player page; your own card): no read of its own. A crown that moved (the
+ *  owner's DON'T COUNT / UNDO) takes the old mark away; an old week's mark means nothing on any phone (core/champ.js#isLastWeek). */
+export async function markChampion(prev, rec) {
+  const old = prev && prev.pid, pid = rec && rec.pid, week = rec && rec.pub && rec.pub.week;
+  if (old && old !== pid) await ref(`profiles/${old}/ch`).remove();
+  if (!pid || !week) return;
+  const p = await val(`profiles/${pid}`);
+  if (p && p.n && p.ch !== week) await ref(`profiles/${pid}/ch`).set(week);
+}
+/** the record a phone may know — { id (a BOARD id), week } while that week is LAST week, else null; DON'T COUNT applied at read; kept ~60 s an instance.
+ *  It rides on answers a phone already asks for (`today`, THE BOARD) — a database read at boot would open a socket on every title (THE PARKED DATABASE) */
+let pubAt = 0, pubIs = null;
+export const forgetChampion = () => { pubAt = 0; pubIs = null; };
+export async function championPub(now = Date.now()) {
+  if (pubAt && now - pubAt >= 0 && now - pubAt < 60_000) return pubIs;
+  const [c, nc] = await Promise.all([val('progress/champion').catch(() => null), noCountSet(now).catch(() => new Set())]);
+  pubIs = c && c.pub && c.pub.week === weekBack(weekKey(now)) && !nc.has(c.pid) ? { id: c.pub.id, week: c.pub.week } : null;
+  pubAt = now;
+  return pubIs;
 }
 /** DON'T COUNT / UNDO (/admin): the running champion decided afresh — only when the account is the champion, or would be */
 export async function recrownFor(pid, now = Date.now()) {

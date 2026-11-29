@@ -53,6 +53,6 @@ export async function revealGift(id, m = loadMe(), o = {}) {
     }
     if (o.after) o.after();
   };
-  return openFullCard(id, { name: o.name || p.n || 'MEMBER', lv: o.lv || levelOf(p.x || 0), avatar: p.a, color: p.c, at: p.at, no: memberLabel(p.mn), fd: !!p.fd, shape: p.es, tube: p.tb, glow: p.g,
+  return openFullCard(id, { name: o.name || p.n || 'MEMBER', lv: o.lv || levelOf(p.x || 0), avatar: p.a, color: p.c, at: p.at, no: memberLabel(p.mn), fd: !!p.fd, shape: p.es, tube: p.tb, glow: p.g, pub: p,
     head, flip: true, closeWord: o.n && !o.last ? 'NEXT GIFT ›' : 'IT’S YOURS', onClose });
 }

@@ -14,6 +14,11 @@ import { levelOf } from '../core/levels.js';
 import { ITEM } from '../core/items.js';
 import { memberLabel } from '../core/member.js';
 import { lazyImport } from './lazy-import.js';
+import { champOf, noteChampion, setChampClock } from '../core/champ.js';
+import { todayNow } from '../daily/today.js';
+import { serverNow } from '../firebase.js';
+setChampClock(serverNow);
+export { noteChampion };   // (a board's answer carries the record too: `champ`)
 
 /** CITY H2 — THE YOU ROW (the owner's pick B, THE GLOW — docs/vault.md "THE YOU ROW"): ONE standard for EVERY slim-card list (THE BOARD, SCORES,
  *  STATS, JAYWALK's YOUR TABLE, the results rows): no box, no edge line, no tint — a soft pink glow round YOUR card, breathing slowly (a
@@ -48,16 +53,20 @@ export function stripFor(K, pub, p = {}) {
   const card = (pub && pub.cd) || 'card-gilded', tier = (ITEM[card] || {}).tier || 'common';
   const real = !!(K.approved.has(card) && K.V.LOOKS[card]);
   const lv = pub && pub.x != null ? levelOf(pub.x || 0) : (pub && pub.l) || levelOf(0);
-  const el = K.V.stripEl({ card: real ? card : null, tier, plain: real ? null : K.cardVars(card), name: String((pub && pub.n) || p.name || '').toUpperCase(),
+  noteChampion((todayNow() || {}).champ);   // (THE CHAMPION LOOK: the record rides on the dock's own `today`; a board's answer notes its own)
+  const champ = champOf(pub);
+  const el = K.V.stripEl({ champ, card: real ? card : null, tier, plain: real ? null : K.cardVars(card), name: String((pub && pub.n) || p.name || '').toUpperCase(),
     lv, emblem: pub && pub.es, avatar: p.avatar || (pub && pub.a), color: p.color || (pub && pub.c), tube: pub && pub.tb, glow: pub && pub.g, no: pub ? memberLabel(pub.mn) : null, friend: !!p.friend });
   if (K.isOneOfOne(card) && real) lazyImport(import('../vault/dress.js'), '../vault/dress.js').then(m => m.oneOfOne(el)).catch(() => {});
-  return { el, card, real };
+  return { el, card, real, champ };
 }
 /** the card's motion on a shared surface — its effect, CALM, the strip's corner radius; a plain / still card adds nothing → the slot | null */
 export function stripFx(K, surface, strip, seed = 1) {
   const look = K.V.LOOKS[strip.card];
-  if (!strip.real || !look || !look.fx || !K.FX[look.fx]) return null;
-  return surface.add(strip.el, K.FX[look.fx], K.V.fxOpts(strip.card, { seed, calm: 1, radius: 12 }));
+  const fx = strip.real && look && look.fx && K.FX[look.fx] ? K.FX[look.fx] : null, champ = strip.champ && surface.lane ? 1 : 0;
+  if (!fx && !champ) return null;
+  // (THE CHAMPION LOOK: the champion's strip takes a live slot first — its seal + frame move only while it has one: ui/live-lane.js)
+  return surface.add(strip.el, fx, K.V.fxOpts(strip.card, { seed, calm: 1, radius: 12, champ }));
 }
 
 export async function upgradeBoard(list, rows, players) {

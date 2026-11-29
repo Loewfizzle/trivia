@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>THE CHAMPION LOOK — preview</title><link rel="icon" href="data:,">
+<!-- THE CHAMPION LOOK (Nov 29 — js/vault/champ-art.js) on the REAL slim strip + full card, no Firebase: ?look=day · ?view=slim|full|band · &name=MAXIMILIANOS · &card=<id> · &w=<strip px>
+     view=band: every card with a LOOK at &w= (12-letter name) → window.__band = [{ card, w, seal, x, tight, name (whole?), over (px of the seal over the name / the face) }] -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
+<link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/vault.css">
+<style>html, body { margin: 0; min-height: 100%; background: #0a0618; overflow: auto; } body[data-look="day"] { background: #cfe3f7; } #host { padding: 22px 16px; display: grid; gap: 22px; max-width: 430px; margin: 0 auto; } .lab { font: 600 11px var(--font-ui); color: #9a93b8; }</style></head>
+<body><div id="host"></div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+document.body.dataset.look = q.get('look') === 'day' ? 'day' : 'night';
+if (q.get('rm') === '1') document.body.classList.add('reduced-fx');
+const [{ stripEl, LOOKS, fxOpts, vaultSheet }, { FX }, { liveList }, { fullCardEl, mountFull }, { createSurface }, { HERO }] = await Promise.all([import('/js/vault/strip.js'), import('/js/fx/index.js'), import('/js/ui/live-lane.js'), import('/js/vault/full.js'), import('/js/fx/renderer.js'), import('/js/vault/hero.js')]);
+await vaultSheet();
+const host = document.getElementById('host'), view = q.get('view') || 'slim', name = q.get('name') || 'MAXIMILIANOS', champ = q.get('champ') !== '0';
+try { await document.fonts.load('700 20px "Chakra Petch"'); await document.fonts.ready; } catch { /* fine */ }
+const cards = (q.get('card') || (view === 'full' ? 'card-inferno,card-gold,card-dev-switchboard' : 'card-gilded,card-inferno,card-marquee,card-sg-ufo,card-gift-linebacker,card-redline,card-aurora')).split(',');
+const strip = (card, w, nm = name) => { const el = stripEl({ card, name: nm, lv: 39, avatar: 'bolt', color: 'cyan', champ, host: q.get('hosting') === '1', friend: q.get('friend') === '1' }); if (w) el.style.width = `${w}px`; return el; };
+if (view === 'full') {
+  for (const c of cards) { const el = fullCardEl({ card: c, who: { name, lv: 39, avatar: 'bolt', color: 'cyan', at: Date.UTC(2026, 9, 1), no: '0012', fd: true, champ, cardName: 'THE CARD' } }), box = document.createElement('div'); box.className = 'vl-full-stage'; box.append(el); host.append(box); const S = createSurface(box, { label: 'full' }); mountFull(S, el, c); }
+} else if (view === 'band') {
+  const w = Number(q.get('w')) || 300, all = Object.keys(LOOKS), els = all.map(c => { const el = strip(c, w); host.append(el); return [c, el]; });
+  await new Promise(r => setTimeout(r, 1600));
+  window.__band = els.map(([c, el]) => { const R = el.getBoundingClientRect(), s = el.querySelector('.vl-ch-seal').getBoundingClientRect(), p = el.querySelector('.vl-plate').getBoundingClientRect(), nm = el.querySelector('.vl-name'), hb = (HERO[c] || [])[0];
+    const face = hb ? R.left + hb[0] * R.width : R.right - 40, g = el.querySelector('.vl-gem').getBoundingClientRect();
+    return { card: c, w, seal: Math.round(s.width), tight: el.querySelector('.vl-ch-seal').classList.contains('is-corner'), name: !nm.classList.contains('fit-cut') && !nm.classList.contains('fit-2'), fs: parseFloat(getComputedStyle(nm).fontSize), lv: el.querySelector('.vl-lv').scrollWidth <= el.querySelector('.vl-lv').clientWidth + 1, overName: Math.round(Math.max(0, p.right - s.left)), overFace: (() => { if (!hb) return 0; const f = { l: face, r: R.left + (hb[0] + hb[2]) * R.width, t: R.top + hb[1] * R.height, b: R.top + (hb[1] + hb[3]) * R.height }; const ow = Math.min(s.right, f.r) - Math.max(s.left, f.l), oh = Math.min(s.bottom, f.b) - Math.max(s.top, f.t); return ow > 0 && oh > 0 ? Math.round(Math.min(ow, oh)) : 0; })(), overGem: s.right > g.left + 4 && s.bottom > g.top + 4, hero: !!hb, plate: Math.round(p.width) }; });
+} else {
+  const list = document.createElement('div'); list.className = 'vl-list'; list.style.gap = '20px'; host.append(list);
+  const lane = liveList(list, { label: 'champ' });
+  cards.forEach((c, i) => { const el = strip(c, Number(q.get('w')) || 0, q.get('names') ? q.get('names').split(',')[i] : name); list.append(el); const L = LOOKS[c]; lane.add(el, L && L.fx && FX[L.fx] ? FX[L.fx] : null, fxOpts(c, { seed: i + 1, calm: 1, radius: 12, champ: champ ? 1 : 0 })); });
+}
+document.body.dataset.ready = '1';
+</script></body></html>
