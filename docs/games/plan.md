@@ -1096,3 +1096,12 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - THE DAILY: a held HIGH RISE daily day → the day's row waits on the HELD LIST like FREEFALL's / JAYWALK's; its ticket + end card say YOUR SCORE IS BEING CHECKED (never COUNTS FROM TOMORROW); a held-run (lock + resume) that is NOT review-held still never says either.
 - A held run that placed FIRST in a match: nobody wins that match (FREEFALL's rule, kept).
 - OPEN FOR BEN (HIGH RISE ANTI-CHEAT — the whole list: `docs/games/passes/highrise-anticheat.md`): (1) RE-PUBLISH: nothing · (2) a held SOLO / MATCH end screen shows no line (FREEFALL + JAYWALK show none either) — want one in all three? · (3) `daily-jaywalk`'s random-course fixtures (JAYWALK's next pass) · (4) glance at /admin → Held runs after the deploy.
+
+## THE DAILIES — THIS WEEK + THE CHAMPION RECORD (owner, Nov 29)
+- SCORES has three tabs: TODAY · THIS WEEK · ALL TIME (opens on TODAY, as now). The EVERYONE / FRIENDS box works on all three.
+- THIS WEEK, top to bottom: LAST WEEK'S CHAMPION banner → THE RACE (this week's overall board) with the line "MONDAY – SUNDAY · RESETS MONDAY 4 AM" → each daily's weekly board as COLLAPSIBLE rows.
+- THE RACE ranks total DAILY POINTS Mon–Sun (the 4 am Eastern day line, core/daily-points.js#weekOfDay). Ties = whoever reached the total first. Each daily's weekly board ranks each player's BEST result that week in the game's own measure (floors, lanes, time, guesses…).
+- THE WEEKLY CHAMPION: ONE for the whole site, crowned at Monday 4 am = last week's RACE winner. Never an account marked DON'T COUNT. The FRIENDS box never hides the champion banner. The record lasts until the next Monday 4 am. The champion LOOK on cards everywhere is the city chat's next pass (reads this record) — NOT this pass.
+- NEW DAILY BEST by day: a thin foil rule under the line + a slightly deeper gold, every ticket, both looks.
+- Every daily's end screen ends with SHARE + BACK TO THE DAILIES (THE DROP's included).
+- A not-counting day says WHY: held for review → "YOUR SCORE IS BEING CHECKED"; a same-day new profile → "COUNTS FROM TOMORROW".
