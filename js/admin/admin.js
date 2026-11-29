@@ -738,17 +738,18 @@ function renderHeld(list) {
   { const c = cardOf('ad-held'); if (c) c.count(String((list || []).length)); }
   const day = at => (at ? new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).toUpperCase() : '—');
   // (THE JAYWALK ANTI-CHEAT PASS: a row's game names its unit + its measure — FREEFALL's floors + bounces, JAYWALK's lanes + waits)
-  const jw = x => x.g === 'jaywalk', unit = x => (jw(x) ? 'LANES' : 'FLOORS');
+  // (THE HIGH RISE ANTI-CHEAT PASS: a HIGH RISE row — its floors, perfects + best streak; its WHY names the line)
+  const jw = x => x.g === 'jaywalk', hr = x => x.g === 'highrise', where = x => (x.so ? 'SOLO' : String(x.key || '').startsWith('dly_') ? 'DAILY' : 'MATCH'), unit = x => (jw(x) ? 'LANES' : 'FLOORS');
   const act = (x, a, word) => async () => { const r = await call(a, { id: x.id }); renderHeld(r.held); toast(a === 'heldRelease' ? `${x.n}: ${x.f} ${unit(x)} RELEASED${r.pbs && r.pbs.length ? ' · A NEW BEST' : ''}` : `${x.n}: ${word}`); audit(); };
   box.replaceChildren(...((list || []).length ? list.map(x => h('li.ad-err.ad-held-row', { dataset: { id: x.id } },
     h('div.ad-err-top',
-      h('b.ad-err-n', jw(x) ? `JAYWALK ${x.f} LN` : `${x.f} FL`),
+      h('b.ad-err-n', jw(x) ? `JAYWALK ${x.f} LN` : hr(x) ? `HIGH RISE ${x.f} FL` : `${x.f} FL`),
       h('button.ad-err-m', { type: 'button', title: 'Open the player', onclick: () => open(x.pid) }, x.n, ownerTag(x.t)),
       confirmBtn('RELEASE', act(x, 'heldRelease'), ''),
       confirmBtn('REJECT', act(x, 'heldReject', 'REJECTED'), 'is-danger')),
     h('div.ad-err-meta',
       h('span', day(x.at)),
-      h('span', jw(x) ? `${x.so ? 'SOLO' : String(x.key || '').startsWith('dly_') ? 'DAILY' : 'MATCH'} · ${x.hw} waits · ${x.hm} of them ${x.hmd} ticks after the gap opened` : `${x.so ? 'SOLO' : 'MATCH'} · ${x.b} bounces · best no-bounce run ${x.br}`),
+      h('span', hr(x) ? `${where(x)} · ${x.p} perfects · best streak ${x.ms}` : jw(x) ? `${where(x)} · ${x.hw} waits · ${x.hm} of them ${x.hmd} ticks after the gap opened` : `${x.so ? 'SOLO' : 'MATCH'} · ${x.b} bounces · best no-bounce run ${x.br}`),
       x.ff ? h('span', `cards waiting: ${x.ff.toUpperCase()}`) : null,
       h('span', `room ${String(x.key || '').replace('_', ' · ')}`)),
     h('p.ad-dim.ad-held-why', `HELD: ${x.why}`))) : [h('li.ad-dim', 'No held runs.')]));

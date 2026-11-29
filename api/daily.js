@@ -207,7 +207,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
         //  (the hold did not count, none left, the run over), that try ENDED + scored here: the phone shows its end card, no new try opened)
         if (r.ended) {
           const view = cart.resume({ record: await val(`${base}/p/${pid}`), data: null });
-          return { day, startedAt, done: score ?? null, run: null, ended: r.ended, now, fin: { ...(fin ? { score: fin.score, counted: fin.counted, ...bestBits(fin), stand: fin.stand, outcome: fin.outcome, raised: !!fin.raised } : { score: score ?? null }), try: r.prior || r.last || null, left: view.left, tries: view.tries } };
+          return { day, startedAt, done: score ?? null, run: null, ended: r.ended, now, fin: { ...(fin ? { score: fin.score, counted: fin.counted, ...(fin.held ? { held: true } : {}), ...bestBits(fin), stand: fin.stand, outcome: fin.outcome, raised: !!fin.raised } : { score: score ?? null }), try: r.prior || r.last || null, left: view.left, tries: view.tries } };
         }
         if (r.refused === 'no_tries') throw new ApiError(409, 'no_tries', 'No tries left today.', { day, done: score ?? null, run: r.run });
         if (r.refused === 'old_version') throw new ApiError(409, 'old_version', 'Refresh the page to play today\'s course.');
@@ -222,7 +222,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
         if (r.refused) throw new ApiError(409, 'busy', 'Try that again.');
         if (r.ended) {
           const fin = await finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('held settle', e && e.code); return null; });
-          return { day, startedAt, done: fin ? fin.score : null, run: null, ended: r.ended, now, ...(fin ? { fin: { score: fin.score, counted: fin.counted, ...bestBits(fin), stand: fin.stand, outcome: fin.outcome } } : {}) };
+          return { day, startedAt, done: fin ? fin.score : null, run: null, ended: r.ended, now, ...(fin ? { fin: { score: fin.score, counted: fin.counted, ...(fin.held ? { held: true } : {}), ...bestBits(fin), stand: fin.stand, outcome: fin.outcome } } : {}) };
         }
         return { day, startedAt, done: null, run: r.run, now };
       }
@@ -397,7 +397,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
       sweepRoomsIfDue(now).catch(() => null);   // (THE FIX PASS — S2: the stale rooms swept on the server, at most hourly — never waited on)
       sweepSeen(now).catch(() => null);   // (THE FIX PASS — S9: the hashed addresses past 14 days, once a day — never waited on)
       if (!pid) { await closing; return { day, dailies, mine: {}, gated: {}, started: {}, stand: {}, lessons: {}, friends: {}, table: [], noProfile: true }; }
-      const mineScores = {}, gated = {}, started = {}, startedDay = {}, stand = {}, shareOf = {}, rfOf = {}, placeOf = {}, extraMine = {}, progOf = {};
+      const mineScores = {}, gated = {}, started = {}, startedDay = {}, stand = {}, shareOf = {}, rfOf = {}, placeOf = {}, extraMine = {}, progOf = {}, checked = {};
       // (CITY D — SCORES SHOWS INSTANTLY: the profile's own reads + YOUR TABLE's friends list start NOW, beside the dailies' reads — never after)
       const lsP = Promise.all([val(`pstats/${pid}/ls`), createdAtOf(pid)]), pfrP = val(`pfr/${pid}`), dbP = val(`pstats/${pid}/db`);
       const triesOut = {};
@@ -439,7 +439,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
           xg ? null : Promise.all([val(`${base}/h`), val(`${base}/n`), dailyOf(g) ? ensureTop(dailyOf(g), base, { day, now }).catch(() => null) : null])]);
         if (ex) extraMine[g] = ex;
         if (rf) rfOf[g] = true;
-        if (xg) { gated[g] = true; return; }
+        if (xg) { gated[g] = true; if (xg === 2) checked[g] = true; return; }   // (x = 2: THE HOLD — the ticket says YOUR SCORE IS BEING CHECKED)
         const [hist, n, top] = H;
         if ((n || 0) >= BAND_MIN) { const st = standing(dailyOf(g), hist || {}, n, v); stand[g] = { n, top: Math.round(st.top * 10) / 10, pct: st.pct }; }
         // DFIX5 — THE TICKET LINE = the EVERYONE place among the day's counting finishers ("4TH OF 12 TODAY"): exact inside the kept top; below it
@@ -480,7 +480,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
       const db = (await dbP.catch(() => null)) || {}, best = {};
       for (const g of games) { const b = bestView(db[g], day); if (b.best) best[g] = b; }
       await closing;
-      return { day, dailies, best, ...(Object.keys(triesOut).length ? { tries: triesOut } : {}), mine: mineScores, gated, started, startedDay, stand, place: placeOf, ...(Object.keys(extraMine).length ? { extra: extraMine } : {}), ...(Object.keys(rfOf).length ? { rf: rfOf } : {}), ...(Object.keys(progOf).length ? { prog: progOf } : {}), lessons: ls || {}, friends, table: pids, ...(Object.keys(jt).length ? { jt } : {}), ...(body.share ? { share: shareOf } : {}),
+      return { day, dailies, best, ...(Object.keys(triesOut).length ? { tries: triesOut } : {}), mine: mineScores, gated, started, startedDay, stand, place: placeOf, ...(Object.keys(extraMine).length ? { extra: extraMine } : {}), ...(Object.keys(rfOf).length ? { rf: rfOf } : {}), ...(Object.keys(progOf).length ? { prog: progOf } : {}), ...(Object.keys(checked).length ? { checked } : {}), lessons: ls || {}, friends, table: pids, ...(Object.keys(jt).length ? { jt } : {}), ...(body.share ? { share: shareOf } : {}),
         ...(countsOn(createdAt, day) ? {} : { countsFrom: dayStartAt(dayOf(dayNum(day) + 1)) }) };
     }
     case 'every': {
@@ -682,7 +682,7 @@ async function finishTry({ pid, cart, day, now, today, why, T = noTiming }) {
  * difference: the day was already counted), the points boards re-written; a day already closed re-ranks (PENTHOUSE can only be ADDED). The
  * streak, the XP, THE SWEEP: never again (the FIRST closed try counted them).
  */
-async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, createdAt, preReset, held = false, first = false }) {
+async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, createdAt, preReset, held = false, review = false, first = false }) {
   const { ServerValue } = await import('firebase-admin/database');
   // (Nov 28 — THE HELD TRIES: `first` = the score it replaces was NON-COUNTING (a HELD day — THE HOLD) and this one counts: the day's FIRST
   //  counted result — into the histogram (+1, never a bucket moved that was never counted), off the non-counting list, its FULL points)
@@ -718,7 +718,7 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, c
   if (!counts) h[bucketOf(cart, kept)] = (h[bucketOf(cart, kept)] || 0) + 1;
   const stand = standing(cart, h, (n || 0) + (counts ? 0 : 1) || 1, kept);
   void createdAt;
-  return { day, score: kept, again: false, raised: true, from: was, counted: counts, ...bestView(((next && next.db) || {})[cart.id], day), ...(preReset ? { pre: true } : {}),
+  return { day, score: kept, again: false, raised: true, from: was, counted: counts, ...bestView(((next && next.db) || {})[cart.id], day), ...(preReset ? { pre: true } : {}), ...(review ? { held: true } : {}),
     stand: { n: stand.n, pct: stand.pct, top: Math.round(stand.top * 10) / 10, band: counts && stand.band ? stand.band.name : null }, outcome: null };
 }
 
@@ -753,6 +753,14 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   //  + the streak are paid (dailyStep's counts: false), its row stays out of the histogram, the top, the points + DAILY BEST — /admin's HELD LIST)
   const held = !!(typeof cart.heldDay === 'function' && record && cart.heldDay({ record }));   // (`heldDay` — never `held`: that word is THE HELD RUN's flag (HIGH RISE: `held: true`) — the JAYWALK ANTI-CHEAT PASS's `held()` hook collided with it: every HIGH RISE daily finish threw, JAYWALK's settle took the held branch)
   const counts = countsOn(createdAt, day) && !preReset && !held;
+  // (THE HIGH RISE ANTI-CHEAT PASS — `review`: the day would have counted but for THE HOLD — its x/{pid} says 2 (`today` → checked: YOUR SCORE IS BEING
+  //  CHECKED) where the throwaway gate's says 1 (COUNTS FROM TOMORROW). A ONE-SHOT daily (HIGH RISE) puts its row on /admin's HELD LIST HERE, before
+  //  the claim — once (a finish again finds the claim; a `tries` daily's tries go on it as each closes: creditTry))
+  const review = held && countsOn(createdAt, day) && !preReset;
+  if (review && !cart.tries && typeof cart.heldRow === 'function' && (await val(`${base}/r/${pid}`)) == null) {
+    const { recordHeld } = await import('./_lib/held.js');
+    await recordHeld({ key: `dly_${cart.id}_${day}_0`, ex: { gid: cart.id, rejected: [{ ...cart.heldRow(record, pid), g: cart.id }] }, pids: { [pid]: pid }, at: Number(startedAt) || now, now });
+  }
   // ONE official try: the first finish is the score (a retry gets the stored one back)
   // (DAILY A — a `tries` cartridge: a BETTER later try RAISES the day's score — the same transaction; `was` = the score it replaced)
   let was = null;
@@ -763,7 +771,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   if (cart.tries && counts && (await val(`${base}/x/${pid}`))) { let had = false; const tx = await ref(`${base}/x/${pid}`).transaction(c => { had = c != null; return null; }); swap = tx.committed && had; }   // (null always: a cold cache's first pass sees null — never an abort there; the database retries on the real value)
   const claim = await ref(`${base}/r/${pid}`).transaction(cur => { was = cur; return cur != null ? (swap || (cart.tries && isBetter(cart.id, score, cur) && score > Number(cur)) ? score : undefined) : score; });
   const kept = claim.snapshot.val();
-  if (claim.committed && was != null) return raiseRun({ pid, cart, day, now, today, base, kept, was, counts, createdAt, preReset, held, first: swap });
+  if (claim.committed && was != null) return raiseRun({ pid, cart, day, now, today, base, kept, was, counts, createdAt, preReset, held, review, first: swap });
   if (rescued && claim.committed) {
     await ref(`${base}/p/${pid}`).update(rescued.mark || { rf: 'refused' }).catch(() => {});
     // (no id, no name — the reason + the run's shape; one entry per reason, counted: api/log.js#logServer)
@@ -776,7 +784,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
     const { ServerValue } = await import('firebase-admin/database');
     await ref('/').update({ ...(counts
       ? { [`${base}/h/${bucketOf(cart, kept)}`]: ServerValue.increment(1), [`${base}/n`]: ServerValue.increment(1) }
-      : { [`${base}/x/${pid}`]: 1 }),                         // (a non-counting result: kept for the player, out of the day's histogram)
+      : { [`${base}/x/${pid}`]: review ? 2 : 1 }),                         // (a non-counting result: kept for the player, out of the day's histogram)
       ...(extra ? { [`${base}/e/${pid}`]: extra } : {}) });
     // DFIX5 — EVERYONE ON SCORES: a COUNTING finish → its row in the day's top (one transaction; a failure never fails the finish — the node is
     // rebuilt from the day's scores when it is missing, and a later finish re-sorts it)
@@ -827,7 +835,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   }
   // THE ONE DAY LINE (S2): a counting finish on a day already CLOSED (the run crossed 4 am) re-ranks it once more — it can only ADD a PENTHOUSE
   if (counts && claim.committed && day !== today) await recloseDay({ game: cart.id, day, now }).catch(e => console.warn('reclose', e && e.message));
-  return { day, score: kept, again: !claim.committed, counted: counts, ...bestView((db || {})[cart.id], day), ...(rf ? { rf: true } : {}), ...(preReset ? { pre: true } : {}), ...(counts || preReset || held ? {} : { countsFrom: dayStartAt(dayOf(dayNum(streakDay(Number(createdAt) || now)) + 1)) }), ...(held ? { held: true } : {}),
+  return { day, score: kept, again: !claim.committed, counted: counts, ...bestView((db || {})[cart.id], day), ...(rf ? { rf: true } : {}), ...(preReset ? { pre: true } : {}), ...(counts || preReset || review ? {} : { countsFrom: dayStartAt(dayOf(dayNum(streakDay(Number(createdAt) || now)) + 1)) }), ...(review ? { held: true } : {}),
     stand: { n: stand.n, pct: stand.pct, top: Math.round(stand.top * 10) / 10, band: stand.band ? stand.band.name : null },
     outcome: res && !res.skip ? { streak: res.streak, items: res.items, ach: res.ach, xp: res.xp, lv: res.lv, swept: res.swept, run: res.swept ? res.week || 0 : 0, points: res.points } : null };
 }

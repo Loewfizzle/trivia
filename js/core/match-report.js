@@ -14,6 +14,7 @@ import * as jwMeta from '../games/jaywalk/meta.js';
 import { standings as jaywalkStandings } from '../games/jaywalk/logic.js';
 import { holdWhy as jwHoldWhy } from '../games/jaywalk/hold.js';
 import * as hiMeta from '../games/highrise/meta.js';
+import { holdWhy as hrHoldWhy } from '../games/highrise/hold.js';
 import * as ffMeta from '../games/freefall/meta.js';
 import { gameStandings as freefallStandings } from '../games/freefall/logic.js';
 import { gameStandings as highriseStandings, towerScore } from '../games/highrise/logic.js';
@@ -439,6 +440,10 @@ function highriseExtra(game, uid, out) {
   if (r.bad) { out.rejected.push({ uid, board: 'highrise-solo', v: r.bad }); return; }
   if (game.sv !== 1) return;
   const solo = Object.keys(game.participants || {}).length === 1;
+  // (THE ANTI-CHEAT PASS, Nov 29 — THE HOLD, FREEFALL FIX C's S3: `hh` = the SERVER's replay found the run too perfect for a human (api/_lib/
+  //  highrise.js#holdFields — js/games/highrise/hold.js) → HELD: the XP is paid; the board row, THE AVERAGE + the cards are not written; named in
+  //  `rejected` as 'held' with what /admin's HELD LIST + its RELEASE need — the tower (floor · perfects · tick), the cards' flags, solo / match)
+  if (r.hh) { out.held = 1; out.rejected.push({ uid, board: 'highrise-solo', v: 'held', g: 'highrise', f: Math.floor(num(r.f)), p: Math.floor(num(r.p)), k: Math.floor(num(r.t)), ms: Math.floor(num(r.s)), ff: String(r.ft || '').split(' ').filter(k => Object.prototype.hasOwnProperty.call(HI_FEATS, k)).map(k => HI_FEATS[k]).join(' '), so: solo ? 1 : 0, hy: String(r.hy || ''), hn: Math.floor(num(r.hn)), hm: Math.floor(num(r.hm)) }); return; }
   if (num(r.f) > 0) out.rec[solo ? 'highrise' : 'highrise-solo'] = towerScore(r.f, r.p, r.t);
   for (const k of String(r.ft || '').split(' ')) if (HI_FEATS[k]) (out.f ||= {})[HI_FEATS[k]] = 1;
   // (THE END-BOARD SWITCH-ON, Nov 27 — THE AVERAGE, JAYWALK's JT2 + FREEFALL's: a SOLO run's FLOORS (the floor alone — never the tower's sort
@@ -469,7 +474,10 @@ export const heldId = (key, pid) => `${key}_${pid}`.replace(/[.#$[\]/]/g, '-').s
 //  carry `f` = its LANES, its own measure (hw · hm · hmd — js/games/jaywalk/hold.js) + its own WHY; a FREEFALL row is unchanged)
 export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ pid, n: String(name || '?').slice(0, 24), t: tag == null ? null : tag, g: r.g || gid, key, at: Math.min(Number(at) || now, now),
   f: Math.floor(num(r.f)), ff: String(r.ff || ''), so: r.so ? 1 : 0, rec: now,
-  ...(r.g === 'jaywalk' ? { bd: r.board || 'jaywalk-solo', hw: Math.floor(num(r.hw)), hm: Math.floor(num(r.hm)), hmd: Math.floor(num(r.hmd)), why: jwHoldWhy({ w: num(r.hw), m: num(r.hm), md: num(r.hmd) }) }
+  // (THE HIGH RISE ANTI-CHEAT PASS: `f` = its FLOORS, `bv` = the tower as the board's ONE sort number — what a RELEASE writes (THE AVERAGE takes `f`) —
+  //  its own measure (hy · hn · hm — js/games/highrise/hold.js) + WHY; a held DAILY day's row names no board: a RELEASE writes none, FREEFALL's rule)
+  ...(r.g === 'highrise' ? { bd: r.board || 'highrise-solo', bv: towerScore(r.f, r.p, r.k), p: Math.floor(num(r.p)), ms: Math.floor(num(r.ms)), hy: String(r.hy || ''), hn: Math.floor(num(r.hn)), hm: Math.floor(num(r.hm)), why: hrHoldWhy(r), ...(r.board === 'highrise-daily' ? { dy: 1 } : {}) }
+    : r.g === 'jaywalk' ? { bd: r.board || 'jaywalk-solo', hw: Math.floor(num(r.hw)), hm: Math.floor(num(r.hm)), hmd: Math.floor(num(r.hmd)), why: jwHoldWhy({ w: num(r.hw), m: num(r.hm), md: num(r.hmd) }) }
     : { b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), why: ffHoldWhy(r), ...(r.board === 'freefall-daily' ? { bd: 'freefall-daily', dy: 1 } : {}) }) });   // (FREEFALL DAILY A: a held DAILY try — its board is no board: a RELEASE writes none)
 function freefallExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};

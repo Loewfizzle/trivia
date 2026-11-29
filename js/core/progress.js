@@ -276,7 +276,8 @@ export function releaseStep(s0, h, now, { founderOpen = false } = {}) {
     if (!(old && old.wk && wk < old.wk) && better(def, v, prevWeek)) { b.w = v; b.wk = wk; }
     next.b[h.b] = b;
   }
-  if (h.solo && def && def.avg && v > 0) { next.av = { ...(s.av || {}), [h.b]: avgStep(s.av && s.av[h.b], dk, v, def.avg.days) }; av = { [h.b]: avgOf(next.av[h.b], def.avg.min).avg }; next.cp = countedPlays(s) + 1; }
+  const a = h.a == null ? v : Math.max(0, Math.floor(Number(h.a) || 0));   // (HIGH RISE: THE AVERAGE takes the FLOORS — `v` is the tower's sort number)
+  if (h.solo && def && def.avg && v > 0) { next.av = { ...(s.av || {}), [h.b]: avgStep(s.av && s.av[h.b], dk, a, def.avg.days) }; av = { [h.b]: avgOf(next.av[h.b], def.avg.min).avg }; next.cp = countedPlays(s) + 1; }
   const flags = String(h.ft || '').split(' ').filter(Boolean);
   if (flags.length) next.pa = { ...(s.pa || {}), gf: { ...((s.pa && s.pa.gf) || {}), ...Object.fromEntries(flags.map(k => [`${h.gid}-${k}`, 1])) } };
   const aw = awardAll(next, now, { founderOpen });

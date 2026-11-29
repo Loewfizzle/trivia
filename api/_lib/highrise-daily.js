@@ -11,11 +11,13 @@
 //             never reached FINISH · no hold left and quiet · a past day's run not in play · THE DAY'S CLOSE: whatever its state)
 // THE RECORD (server-only — the rules' default deny) dly/highrise/{day}/p/{pid} = { st, l: { [i]: { u, go, z, t, r? } }, room?: 1 (a free
 //   hold owed), e?: the end (server time), o?: why it ended ('fin' · 'holds' · 'over' · 'gone' · 'close' · 'bad'), f/p/k/w/h/rh/cut/bad
-//   (the judge's answer, written at the finish) }
-import { ref, val } from './fb.js';
+//   (the judge's answer, written at the finish), + hh/hy/hn/hm (THE HOLD: too perfect for a human — the anti-cheat) }
+import { ref, val, emulated } from './fb.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { streakDay } from '../../js/core/streak.js';
 import { bestView } from '../../js/core/daily-best.js';
+import { holdFields, setAntiCheat } from './highrise.js';
+import { dropsOf } from '../../js/games/highrise/hold.js';
 import { LEAD_MS, QUIET_MS, PROOF_DAYS, HOLDS, ROOM_HOLDS, legsOf, legEnd, logOf, nextHoldTick, nextHoldKind, holdsOf, holdsLeft, judgeHeld, shareOf, hrFloors, floorsAfter, roomFree, roomKey } from '../../js/games/highrise/held.js';
 
 export const GAME = 'highrise';
@@ -159,7 +161,9 @@ export async function settleHeld({ pid, day, now, force = false, today = streakD
 /** THE JUDGE's answer for the record (the legs replayed — the phone's word never read), kept on the record once */
 async function judged({ record, data, day, pid }) {
   if (record && record.f != null && record.s != null) return record;
-  const nodes = await nodesOf(day, record), J = judgeHeld({ seed: data.seed, record, nodes });
+  if (emulated()) setAntiCheat((await val('testHrAntiCheat')) !== false);   // (THE ANTI-CHEAT PASS: the emulators' flip — api/report.js says why)
+  // (THE ANTI-CHEAT PASS — THE HOLD on the day's run: `hh` + the line it crossed, kept on the record with the judge's answer — every leg's drops)
+  const nodes = await nodesOf(day, record), J = judgeHeld({ seed: data.seed, record, nodes, review: (v, events) => holdFields(v, () => dropsOf({ seed: data.seed, mode: 'daily', taps: events })) });
   await ref(`${base(day)}/p/${pid}`).update(J).catch(e => console.warn('hr judged', e && e.message));
   return { ...record, ...J };
 }
@@ -178,9 +182,15 @@ export const HIGHRISE_DAILY = {
   async verify(seed, result, { record, data, day, pid, T } = {}) {
     if (!record || !record.e || !data) return null;
     const J = await judged({ record, data, day, pid });
+    Object.assign(record, J);   // (the judge's answer on the record finishRun holds: heldDay + heldRow read it right after)
     if (T) T.mark('replay');
     return J.s;
   },
+  /** THE ANTI-CHEAT PASS — the day's run is REVIEW-HELD (THE HOLD: too perfect for a human; api/daily.js#finishRun: a non-counting finish, DAILY BEST
+   *  untouched). Never `held` above: that is THE HELD RUN (lock + resume), which counts as it always did */
+  heldDay: ({ record }) => !!(record && record.hh),
+  /** … its /admin row (api/daily.js#finishRun → api/_lib/held.js — `ffheld/`): a HIGH RISE daily writes no board, so its RELEASE writes none (FREEFALL's rule) */
+  heldRow: (J, pid) => ({ uid: pid, board: 'highrise-daily', v: 'held', f: Math.floor(Number(J.f) || 0), p: Math.floor(Number(J.p) || 0), k: Math.floor(Number(J.k) || 0), ms: Math.floor(Number(J.ms) || 0), ff: '', so: 0, hy: String(J.hy || ''), hn: Math.floor(Number(J.hn) || 0), hm: Math.floor(Number(J.hm) || 0) }),
   /** THE ROOM WINS (`pause { room }` — api/daily.js checks the room really started a game): a FREE hold owed — the next START opens it */
   act({ action, record, room = false, roomProof = null }) {
     if (action !== 'pause') return { refused: 'bad_move', status: 400 };
@@ -211,7 +221,7 @@ export const HIGHRISE_DAILY = {
     const S = L.why ? { f: 0, p: 0, w: [], x: [], pf: [] } : shareOf(data.seed, L.events);
     const nb = pid ? bestView(await val(`pstats/${pid}/db/${GAME}`), day).newBest : false;
     // (HIGH RISE DAILY B — `c`: how the run ended, THE JUDGE's word (the own card's poster line) — kept on the record by the finish's judge)
-    return { ...S, day: /^d\d{8}$/.test(String(day || '')) ? String(day) : null, nb: nb ? 1 : 0, ...(record.w && !L.why ? { c: String(record.w) } : {}) };
+    return { ...S, day: /^d\d{8}$/.test(String(day || '')) ? String(day) : null, nb: nb ? 1 : 0, ...(record.hh ? { chk: 1 } : {}), ...(record.w && !L.why ? { c: String(record.w) } : {}) };
   },
   /** HIGH RISE DAILY B — a HELD run's ticket (`today { prog }`): the floor the run stands on in the SERVER's own log (the legs it has — never the
    *  phone's word) + the holds left → { f, left } | null (no run / ended / a refused log) */

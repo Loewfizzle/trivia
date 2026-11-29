@@ -423,3 +423,12 @@ Above `ownerPhone` (HE8):
 //                  (green flying right: its starboard side is ours; red flying left), a white tail light, the beacon on the spine
 //   VAPOUR + SMOKE a vapour cone round the wing on a hard pull (the air show), a white smoke trail by day (the air show's smoke on)
 ```
+
+## js/daily/today-logic.js (moved HIGH RISE ANTI-CHEAT, Nov 29 — verbatim)
+
+```js
+/** the DONE tap (a `tries` daily ended early on this phone — its tries left unused): the day it was tapped (per phone — js/daily/today.js).
+ *  (J3 — a row with `allDay` (JAYWALK: THREE TRIES ALL DAY) ignores it: no DONE button, never ADMITTED before its last try; kept for any other) */
+    // (DAILY FIX — the owner: the big line names it — "LAST TRY · 143 LANES" — today's score is the BEST try, never the last)
+    // (FREEFALL DAILY A — a `floors` daily's try says its floors (`f`); a try HELD in flight (the row's `holds`) = RESUME — its look is DAILY B's)
+```

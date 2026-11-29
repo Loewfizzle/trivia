@@ -3941,3 +3941,54 @@ test('JAYWALK — THE ANTI-CHEAT PASS: a course-reading SCRIPT\'s SOLO run is HE
     await rejects(adminAction('u-jwboss', { action: 'heldRelease', id: hid }), 409, 'gone');
   } finally { process.env.ADMIN_PIDS = keep || ''; await ref('audit').remove(); }
 });
+
+test('HIGH RISE — THE ANTI-CHEAT PASS: a perfect-timing SCRIPT\'s SOLO run is HELD (XP paid; no board row, no AVERAGE, no cards) → ffheld/ (g highrise, bd highrise-solo, the tower in bv) → /admin RELEASE = the board, THE AVERAGE (the floors) + the cards, once · REJECT = off the list; an honest run counts as ever', async (t) => {
+  const { seedOf, floorOf, towerScore } = await import('../../js/games/highrise/logic.js');
+  const { packFrom } = await import('../../js/games/highrise/proof.js');
+  const { judgeRun } = await import('../../js/games/highrise/replay.js');
+  const { playLog, honestBot, SCRIPTS } = await import('../../scripts/highrise-hold-sim.mjs');
+  await ref('testHrAntiCheat').set(null); await ref('testHighriseCounts').set(null); await ref('testReportAll').set(null); await ref('progress/resetAt').set(null);
+  tick(600_000);
+  const uid = 'u-hrac', a = await ensure(uid, 'HRSCRIPT'), pid = a.pid, code = nextCode();
+  let mN = 0;
+  const one = async (bot, maxFloor) => {
+    const matchId = `hc${(mN++).toString(36)}${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12), go = clock - 500_000, seed = seedOf(code, matchId, go), P = playLog(seed, 'solo', bot(matchId), { maxFloor }), c = {};
+    P.taps.forEach((x, i) => { c[i] = { s: packFrom(P.taps, i, i + 1), at: go + Math.round(x * 1000 / 60) + 200 }; });
+    const j = judgeRun({ seed, mode: 'solo', taps: P.taps });
+    await ref(`rooms/${code}`).update({
+      meta: { hostId: uid, status: 'playing', createdAt: clock - 900_000, activeAt: clock, locked: true, settings: { solo: { on: true, g: 'highrise' } } },
+      players: { [uid]: { name: 'HRSCRIPT', color: 'cyan', avatar: 'bolt', joinedAt: 1, pid } },
+      game: { id: 'highrise', matchId, phase: 'final', mode: 'solo', seed: 'host', settings: {}, participants: { [uid]: true }, playAt: go - 50, phaseStartAt: clock, results: { [uid]: { f: 1 } } },
+      [`night/${matchId}`]: { g: 'highrise', at: clock, p: { [uid]: 0 }, n: { [uid]: 'HRSCRIPT' } },
+      [`hr/${matchId}/${uid}`]: { go, c, e: { f: j.floor, t: j.tick, w: j.cause } },
+    });
+    return { j, matchId, rep: await report(uid, { code, matchId }) };
+  };
+  // an honest run first — it counts; then two scripted runs: RELEASED + REJECTED
+  const H = await one(m => honestBot('casual', m), 400);
+  assert.equal(H.rep.status, 'counted'); const s0 = await stats(uid);
+  assert.equal(floorOf(s0.b['highrise-solo'].a), H.j.floor, `an honest run counts (${H.j.floor} floors)`); assert.ok(s0.av['highrise-solo']);
+  tick(60_000);
+  const S = await one(() => SCRIPTS.perfect(), 210), s1 = await stats(uid);
+  assert.ok(S.j.floor >= 210); assert.equal(S.rep.status, 'counted'); assert.ok(S.rep.outcome.xp.gain > 0 && s1.xp > s0.xp, 'HELD: the XP is paid'); assert.ok((S.rep.rejected || []).includes('highrise-solo'));
+  assert.equal(s1.b['highrise-solo'].a, s0.b['highrise-solo'].a, '… no board row'); assert.equal(JSON.stringify(s1.av), JSON.stringify(s0.av), '… no AVERAGE'); assert.ok(!(s1.it || {})['card-topoftheworld'] && !((s1.pa || {}).gf || {})['highrise-top'], '… no cards'); assert.deepEqual(S.rep.outcome.pbs || [], []);
+  const hid = `${code}_${S.matchId}_${pid}`, hn = await val(`ffheld/${hid}`);
+  assert.ok(hn && hn.g === 'highrise' && hn.bd === 'highrise-solo' && hn.f === S.j.floor && hn.bv === towerScore(S.j.floor, S.j.perfects, S.j.tick) && hn.so === 1 && hn.ff === 'clouds top' && /ON THE SAME TICK/.test(hn.why), `the HELD row: ${JSON.stringify(hn)}`);
+  assert.equal((await report(uid, { code, matchId: S.matchId }, clock + 3000)).status, 'done', 'a resend: once');
+  tick(60_000);
+  const R = await one(m => SCRIPTS.window(m), 400), rid = `${code}_${R.matchId}_${pid}`;
+  assert.ok(await val(`ffheld/${rid}`), 'the all-inside-the-window script: held too'); const s2 = await stats(uid);
+  await ensure('u-hrboss', 'BOSS'); const keep = process.env.ADMIN_PIDS;
+  process.env.ADMIN_PIDS = `${await val('uids/u-hrboss')}`;
+  try {
+    const L = (await adminAction('u-hrboss', { action: 'heldList' })).held;
+    assert.ok([hid, rid].every(id => L.some(x => x.id === id && x.g === 'highrise')), '/admin: both rows');
+    const rr = await adminAction('u-hrboss', { action: 'heldRelease', id: hid }), s3 = await stats(uid);
+    assert.ok(!rr.held.some(x => x.id === hid)); assert.equal(s3.b['highrise-solo'].a, hn.bv, 'RELEASE: the board = the tower'); assert.equal(s3.b['highrise-solo'].w, hn.bv);
+    assert.ok(JSON.stringify(s3.av['highrise-solo']) !== JSON.stringify(s2.av['highrise-solo']) && !JSON.stringify(s3.av['highrise-solo']).includes(String(hn.bv)), `THE AVERAGE takes the floors (${JSON.stringify(s3.av['highrise-solo'])})`);
+    assert.ok(s3.it['card-abovetheclouds'] && s3.it['card-topoftheworld'], 'the two cards'); assert.equal(s3.xp, s2.xp, 'never XP again');
+    await rejects(adminAction('u-hrboss', { action: 'heldRelease', id: hid }), 409, 'gone');
+    const rj = await adminAction('u-hrboss', { action: 'heldReject', id: rid }), s4 = await stats(uid);
+    assert.ok(!rj.held.some(x => x.id === rid) && (await val(`ffheld/${rid}`)) == null, 'REJECT: off the list'); assert.deepEqual([s4.xp, s4.b['highrise-solo'].a], [s3.xp, s3.b['highrise-solo'].a], '… nothing else moves');
+  } finally { process.env.ADMIN_PIDS = keep || ''; await ref('audit').remove(); }
+});

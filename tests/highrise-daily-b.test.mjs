@@ -117,7 +117,7 @@ test('THE BIG FIVE — each daily\'s ONE line (big · stat) from the server\'s s
 
 test('HIGH RISE\'s SECTION — THE TOWER: every floor bottom-up where it landed (~124 units at a full slab), filling the box; perfect floors lit; the inputs cleaned', () => {
   const I = HRS.hrInputs({ f: 3, p: 1, w: [1, 0.8, 0.5], x: [0, 0.1, -0.15], pf: [1, 0, 0], seed: 'nope', k: 99, c: 'miss' });
-  assert.deepEqual(Object.keys(I).sort(), ['c', 'day', 'f', 'nb', 'p', 'pf', 'w', 'x']);
+  assert.deepEqual(Object.keys(I).sort(), ['c', 'chk', 'day', 'f', 'nb', 'p', 'pf', 'w', 'x']);
   const T = HRS.towerOf(I, { cx: 540, bottom: 300, h: 120 });
   assert.equal(T.length, 3);
   assert.ok(Math.abs(T[0].w - HRS.TOWER_W) < 1e-9 && T[0].lit && !T[1].lit, 'the base a full slab, lit (a perfect)');

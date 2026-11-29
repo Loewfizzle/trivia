@@ -14,6 +14,7 @@
 import { dayNum, dayOf } from '../core/streak.js';
 
 export const COUNTS_FROM_TOMORROW = 'YOUR SCORE COUNTS FROM TOMORROW';
+export const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED';
 /** PFIX-3: a run whose finish the server could not check (scored at the last point it could prove) — the ticket + the run's end card */
 export const UNCHECKED = 'THIS RUN COULDN’T BE CHECKED';
 export const ROOM_BANNER = 'GAME STARTING · YOUR DAILY IS SAVED';
@@ -173,8 +174,7 @@ export function bestLine(id, s, lineOf) {
 /** the ticket's place line: "2ND OF 5 PLAYERS" (one finisher: "1ST OF 1 PLAYER") */
 export const placeLine = (p, n) => `${ordinal(p)} OF ${n} ${n === 1 ? 'PLAYER' : 'PLAYERS'}`;
 const lanesOf = l => `${l} ${l === 1 ? 'LANE' : 'LANES'}`;
-/** the DONE tap (a `tries` daily ended early on this phone — its tries left unused): the day it was tapped (per phone — js/daily/today.js).
- *  (J3 — a row with `allDay` (JAYWALK: THREE TRIES ALL DAY) ignores it: no DONE button, never ADMITTED before its last try; kept for any other) */
+/** the DONE tap (a `tries` daily ended early on this phone): the day it was tapped (per phone — today.js). A row with `allDay` ignores it. */
 export const DONE_KEY = 'dy:done';
 /** DAILY FIX — the between-tries ticket's big line: "LAST TRY · 143 LANES" */
 export const LAST_TRY = 'LAST TRY';
@@ -184,7 +184,7 @@ export const LAST_TRY = 'LAST TRY';
  * 'TRY AGAIN' | null (null = the ADMITTED stamp), under?: '2 TRIES LEFT' }.
  *   BEFORE: the hook — or "DAILY BEST · <value>" (in the ticket's ink) once the player has a best from an EARLIER day.
  *   DONE: the result + the place ("2ND OF 5 PLAYERS") — a NEW DAILY BEST (beat an EARLIER day's best: `newBest`) = the gold line in its place;
- *   the very FIRST best (`first`) is never gold. COUNTS FROM TOMORROW · THIS RUN COULDN'T BE CHECKED win over both.
+ *   the very FIRST best (`first`) is never gold. COUNTS FROM TOMORROW / BEING CHECKED (`checked`: THE HOLD) · THIS RUN COULDN'T BE CHECKED win over both.
  *   A `tries` daily (JAYWALK): between tries = the LAST try big ("LAST TRY · 143 LANES") + "DAILY BEST · 168 LANES" + TRY AGAIN with "2 TRIES LEFT";
  *   ADMITTED only once no try is left or the player tapped DONE (`done` — this phone's) — never while tries remain and one wasn't ended by DONE.
  *   J3 — `d.allDay` (THREE TRIES ALL DAY): `done` is ignored — between tries all day (from the SERVER's tries, any phone), ADMITTED only after
@@ -197,7 +197,7 @@ export function ticketState(today, d, { lineOf = (id, v) => String(v), done = fa
   // (HIGH RISE DAILY B — a HELD run (`today.prog` — the floor the SERVER's log stands on): "FLOOR 47 · ONE SHOT" in the hook's place)
   const before = st => { const P = st === 'progress' ? progLine(d, t.prog && t.prog[id]) : ''; return { st, line: P ? { text: P } : earlier ? { text: bestText(earlier.s), best: true } : { text: d.hook || '' }, act: st === 'progress' ? 'RESUME' : 'PLAY' }; };
   const doneLine = () => {
-    if (t.gated && t.gated[id]) return { text: COUNTS_FROM_TOMORROW };
+    if (t.gated && t.gated[id]) return { text: t.checked && t.checked[id] ? BEING_CHECKED : COUNTS_FROM_TOMORROW };
     if (t.rf && t.rf[id]) return { text: UNCHECKED };
     if (B && B.newBest && B.best && B.best.day === t.day) return { text: NEW_BEST, gold: true };
     const pl = t.place && t.place[id];
@@ -212,8 +212,7 @@ export function ticketState(today, d, { lineOf = (id, v) => String(v), done = fa
     if (closed.length && mine != null && !open && (left === 0 || (done && !d.allDay))) return { st: 'done', result: lineOf(id, mine), line: doneLine(), act: null };
     const last = closed.length ? closed[closed.length - 1] : null;
     const bs = B && B.best ? B.best.s : mine;
-    // (DAILY FIX — the owner: the big line names it — "LAST TRY · 143 LANES" — today's score is the BEST try, never the last)
-    // (FREEFALL DAILY A — a `floors` daily's try says its floors (`f`); a try HELD in flight (the row's `holds`) = RESUME — its look is DAILY B's)
+    // (the big line names the LAST try — today's score is the BEST; a `floors` daily's try says `f`; a try HELD in flight = RESUME: docs/harbor/boot-headers.md)
     const lastN = last ? Math.floor(Number(d.measure === 'floors' ? last.f : last.l) || 0) : 0, unit = n => (d.measure === 'floors' ? `${n} ${n === 1 ? 'FLOOR' : 'FLOORS'}` : lanesOf(n));
     return { st: 'between', result: last ? `${LAST_TRY} · ${unit(lastN)}` : open && d.holds ? 'TRY PAUSED' : 'TRY ENDED', line: bs != null ? { text: bestText(bs), best: true } : null,
       act: open && d.holds ? 'RESUME' : left > 0 ? 'TRY AGAIN' : null, under: left > 0 ? `${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT` : '' };

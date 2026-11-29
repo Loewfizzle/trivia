@@ -120,7 +120,7 @@ export function createView() {
     const done = left === 0;
     const placeNow = () => { const t = todayNow(), pl = t && t.place && t.place[GAME_ID]; return pl && pl.p ? placeLine(pl.p, Math.max(pl.n || 0, pl.p)) : ''; };
     const setNote = () => {
-      if (r.counted === false) { note.textContent = 'YOUR SCORE COUNTS FROM TOMORROW'; return; }
+      if (r.counted === false) { note.textContent = r.held ? 'YOUR SCORE IS BEING CHECKED' : 'YOUR SCORE COUNTS FROM TOMORROW'; return; }
       note.className = `dy-jw-note dy-jw-end-rec${gold ? ' dy-gold' : ''}`;
       note.textContent = gold ? NEW_BEST : done ? placeNow() || `BEST OF ${TRIES} · ${lanesOf(jwLanes(r.score))}` : `DAILY BEST · ${lanesOf(jwLanes(bestS))}`;
     };

@@ -25,6 +25,8 @@ export const CHUNKS_PER_SEC = 7;
  *   flushMs the phone uploads its new taps this often · chunkMax / chunks = the rules' bounds
  */
 export const CLOCK = Object.freeze({ ahead: 2 * TICK_HZ, behind: 8 * TICK_HZ, drop: 75 * 1000, catchUp: 15 * 1000, jitter: 6, flushMs: 1000, chunkMax: 400, chunks: 10000 });
+/** A MATCH's END-BURST (docs/highrise.md): a run ENDING in a burst after a longer silence is CUT where the silence began */
+export const END_BURST_MS = 20 * 1000;
 
 /** the taps [from …) as ONE chunk's string: each tap = the ticks since the tap before it (the first of the log: since tick 0), base 36, '.' between */
 export function packFrom(taps, from = 0, to = taps.length) {
@@ -60,12 +62,9 @@ export function chunkTimes(c) {
   }
   return out;
 }
-/**
- * THE SPEED CHECK, BOTH WAYS + THE DROPPED SIGNAL (JAYWALK's replay.js#clockProblem, the same rule): tick 0 = `go` (a server time); a
- * chunk's `at` = the server's time it ARRIVED.
- * → null (honest) | { why: 'go' | 'chunks' | 'clock' | 'ahead' | 'behind', tick (behind: the run counts up to it), taps (the taps before it) }
- */
-export function clockProblem(go, times) {
+/** THE SPEED CHECK, BOTH WAYS + THE DROPPED SIGNAL (JAYWALK's, the same rule): tick 0 = `go`; a chunk's `at` = the server's time it ARRIVED
+ * → null | { why: 'go' | 'chunks' | 'clock' | 'ahead' | 'behind', tick (the run counts up to it), taps (the taps before it) } */
+export function clockProblem(go, times, endBurst = 0) {
   if (typeof go !== 'number' || !(go > 0)) return { why: 'go' };
   if (!Array.isArray(times)) return { why: 'chunks' };
   const tickOf = at => Math.floor((at - go) * TICK_HZ / 1000);
@@ -77,15 +76,16 @@ export function clockProblem(go, times) {
     const now = tickOf(k.at);
     if (k.t1 > now + CLOCK.ahead) return { why: 'ahead' };
     if (k.t0 >= now - CLOCK.behind) drop = null;   // (on the clock — a drop before it is settled)
-    else if (drop) { const lag = now - k.t0; if (k.at > drop.until || lag > drop.lag + CLOCK.jitter) return { why: 'behind', tick: drop.tick, taps: drop.taps }; drop.lag = lag; }
+    else if (drop) { const lag = now - k.t0; if (k.at > drop.until || lag > drop.lag + CLOCK.jitter) return { why: 'behind', tick: drop.tick, taps: drop.taps }; drop.lag = lag; if (!drop.cut && k.t0 > drop.from) drop.cut = { why: 'behind', tick: k.t0, taps }; }
     else {
       const silence = Math.min(k.at - prev, CLOCK.drop);
       if (k.t0 < tickOf(k.at - silence) - CLOCK.behind) return { why: 'behind', tick: k.t0, taps };
-      drop = { tick: k.t0, taps, until: k.at + CLOCK.catchUp, lag: now - k.t0 };
+      const from = tickOf(k.at - silence) + CLOCK.behind;   // (the last tick PLAYED before it)
+      drop = { tick: k.t0, taps, until: k.at + CLOCK.catchUp, lag: now - k.t0, silence, from, cut: k.t0 > from ? { why: 'behind', tick: k.t0, taps } : null };
     }
     taps += k.n;
   }
-  return null;
+  return drop && endBurst && drop.silence > endBurst ? drop.cut : null;
 }
 
 /**
@@ -97,19 +97,17 @@ export function clockProblem(go, times) {
  */
 export function judgeNode({ seed, mode = 'solo', node, mirror = false, rules = null } = {}) {
   if (!node || typeof node !== 'object' || !(Number(node.go) > 0)) return { ok: false, why: 'no go' };
-  // (S4B — THE RULE SET: the node's own `rs` — none = "classic". `rules` = the set a MATCH is played on (its first GO's player's): a
-  //  node that names another one is refused — everyone in a match climbs by the same numbers)
+  // (S4B — THE RULE SET: the node's own `rs` — none = "classic"; `rules` = the MATCH's: a node that names another is refused)
   const rs = node.rs == null ? RULES_DEFAULT : node.rs;
   if (rules != null && rs !== rules) return { ok: false, why: 'rules' };
   if (overChunkCeiling(node, CHUNKS_PER_SEC)) return { ok: false, why: 'too many chunks' };   // (THE FIX PASS — S3 a: before anything is unpacked)
   let taps = tapsFromChunks(node.c);
   const times = chunkTimes(node.c);
   if (!taps || !times) return { ok: false, why: 'chunks' };
-  // (THE REVIEW — `mirror`: THE HOST's PODIUM judges its own LIVE mirror, where a chunk still in flight carries the phone's ESTIMATE of
-  //  the server's time — a round trip early, so it can read as stamped BEFORE the acknowledged chunk ahead of it: an honest run refused
-  //  as "the chunks' clock". The podium's read takes the times as never running backwards; THE SERVER's judge never sets it — strict.)
+  // (`mirror`: THE HOST's PODIUM reads its own LIVE mirror — an in-flight chunk carries the phone's ESTIMATE of the server's time, a round
+  //  trip early: its times never run backwards; THE SERVER's judge never sets it — strict)
   if (mirror) { let last = Number(node.go); for (const k of times) { if (k.at < last) k.at = last; last = k.at; } }
-  const c = clockProblem(Number(node.go), times);
+  const c = clockProblem(Number(node.go), times, mode === 'match' ? END_BURST_MS : 0);
   let cut = null;
   if (c && c.why !== 'behind') return { ok: false, why: c.why === 'ahead' ? 'ahead of the clock' : c.why === 'clock' ? 'the chunks\' clock' : c.why };
   if (c) { cut = { why: 'behind', tick: c.tick }; taps = taps.slice(0, c.taps); }
@@ -117,8 +115,7 @@ export function judgeNode({ seed, mode = 'solo', node, mirror = false, rules = n
   return j.ok && cut ? { ...j, cut } : j;
 }
 /** S4B — a MATCH's rule set = the one THE FIRST GO's player named (none = "classic"): PURE — the phones, the host and the server agree.
- *  THE CLOSE's REVIEW: a set NOBODY KNOWS is never the match's — the match stays "classic" and that player's own node is the one refused
- *  (one player naming "zz" voided everyone's tower); two GOs in the same millisecond: the LOWEST uid's (never the order the keys came in). */
+ *  A set NOBODY KNOWS is never the match's ("classic"; that node alone is refused); two GOs in one millisecond: the LOWEST uid's. */
 export function matchRules(runs) {
   const g0 = firstGo(runs);
   if (!(g0 > 0)) return RULES_DEFAULT;
@@ -127,6 +124,6 @@ export function matchRules(runs) {
   const rs = first === null ? null : runs[first].rs;
   return rs != null && ruleSet(rs) ? rs : RULES_DEFAULT;
 }
-/** a SOLO run's node: the seed = logic.js#seedOf(code, matchId, its own GO) — picked AFTER GO, nobody can shop for a tower */
+/** a SOLO run's node: the seed = logic.js#seedOf(code, matchId, its own GO) — picked AFTER GO */
 export const judgeSolo = ({ code, matchId, node, mirror = false } = {}) => (node && Number(node.go) > 0
   ? judgeNode({ seed: seedOf(String(code), String(matchId), Number(node.go)), mode: 'solo', node, mirror }) : { ok: false, why: 'no go' });

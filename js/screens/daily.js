@@ -24,7 +24,7 @@ import { streakDay } from '../core/streak.js';
 import { dailyRow } from '../core/daily.js';
 import { msToTurn, fmtCountdown } from '../daily/clock.js';
 import { loadToday, todayNow, onToday, markFinished, markStarted, markLesson, heldRun, holdRun, dropHeld, turnNow, staleToday, triesDone } from '../daily/today.js';
-import { sweepState, tableFor, everyoneLine, ordinal, tableCut, cardRows, stillToPlay, allTimeRows, allTimeLine, ticketState, tryEndedLine, COUNTS_FROM_TOMORROW, ROOM_BANNER, GAUNTLET, GAUNTLET_DONE } from '../daily/today-logic.js';
+import { sweepState, tableFor, everyoneLine, ordinal, tableCut, cardRows, stillToPlay, allTimeRows, allTimeLine, ticketState, tryEndedLine, COUNTS_FROM_TOMORROW, BEING_CHECKED, ROOM_BANNER, GAUNTLET, GAUNTLET_DONE } from '../daily/today-logic.js';
 import { MIN_DAYS } from '../core/daily-points.js';
 import { syncMidFlag, wantFlag } from '../daily/room-flag.js';
 import { stripKit, stripFor, stripFx, markMine } from '../ui/strip-board.js';
@@ -690,16 +690,16 @@ function openRun(id) {
     markFinished(id, r.score, r);
     stampNext.add(id);   // (DFIX3 — the ticket's stamp comes down on the next TODAY paint)
     if (r.outcome && r.outcome.swept) sweepNext = true;
-    if (r.counted === false) later(() => gatedLine(), 1600);
+    if (r.counted === false) later(() => gatedLine(r.held ? BEING_CHECKED : COUNTS_FROM_TOMORROW), 1600);
   }
   const timers = [];
   const later = (fn, ms) => timers.push(setTimeout(() => { if (!gone) fn(); }, ms));
-  /** a same-day profile: ONE quiet line on its own result (the game's end screen's record line) */
-  function gatedLine() {
+  /** a same-day profile (or a day HELD for review): ONE quiet line on its own result (the game's end screen's record line) */
+  function gatedLine(text) {
     const rec = stage.querySelector('[class$="-end-rec"]');
     if (id === 'freefall') return;   // (its own end card says it — a TRY AGAIN inside the delay left a line over the next fall; a HELD day says CHECKED)
-    if (rec) { rec.textContent = COUNTS_FROM_TOMORROW; rec.classList.add('dy-gated-rec'); }
-    else stage.append(h('p.dy-gated.dy-gated-run', COUNTS_FROM_TOMORROW));
+    if (rec) { rec.textContent = text; rec.classList.add('dy-gated-rec'); }
+    else stage.append(h('p.dy-gated.dy-gated-run', text));
   }
   return {
     id,

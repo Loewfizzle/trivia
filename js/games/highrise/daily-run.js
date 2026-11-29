@@ -19,7 +19,7 @@ import { dbRef, set as dbSet, serverTimestamp, serverNow, want, release, expectR
 import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
 import { todayNow, onToday } from '../../daily/today.js';
-import { placeLine, NEW_BEST } from '../../daily/today-logic.js';
+import { placeLine, NEW_BEST, BEING_CHECKED } from '../../daily/today-logic.js';
 import { stampSvg } from '../../daily/ticket-art.js';
 import { END_WORDS } from './logic.js';
 import { createProofWriter } from '../kit/proof-writer.js';
@@ -185,7 +185,7 @@ export function createView() {
     const placeNow = () => { const t = todayNow(), pl = t && t.place && t.place[GAME_ID]; return pl && pl.p ? placeLine(pl.p, Math.max(pl.n || 0, pl.p)) : ''; };
     const bestS = r && r.best && r.best.s != null ? r.best.s : score;
     const setNote = () => {
-      if (r && r.counted === false) { C.note.textContent = 'YOUR SCORE COUNTS FROM TOMORROW'; return; }
+      if (r && r.counted === false) { C.note.textContent = r.held ? BEING_CHECKED : 'YOUR SCORE COUNTS FROM TOMORROW'; return; }   // (`held`: THE HOLD — never THE HELD RUN's)
       C.note.className = `dy-jw-note dy-jw-end-rec${gold ? ' dy-gold' : ''}`;
       C.note.textContent = gold ? NEW_BEST : placeNow() || (bestS != null ? `DAILY BEST · ${floorsOf(hrFloors(bestS))}` : '');
     };

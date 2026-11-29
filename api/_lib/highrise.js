@@ -3,9 +3,11 @@
 // (js/games/highrise/…): the judge's replay IS the phone's run. S4A: WIRED into /api/report (the solo run's proof node; the match's half
 // ready for S4B) — behind THE SWITCH (HIGHRISE_COUNTS, below: OFF until go-live — judged, never awarded).
 import { judgeRun as judge, unpackTaps } from '../../js/games/highrise/replay.js';
-import { featsOf, matchStart } from '../../js/games/highrise/logic.js';
-import { judgeNode, judgeSolo, matchRules } from '../../js/games/highrise/proof.js';
+import { featsOf, matchStart, seedOf } from '../../js/games/highrise/logic.js';
+import { judgeNode, judgeSolo, matchRules, tapsFromChunks, chunkTimes } from '../../js/games/highrise/proof.js';
 import { onTime, goOf } from '../../js/core/proof.js';
+import { dropsOf, holdStats, tooPerfect, HOLD_MIN_FLOORS } from '../../js/games/highrise/hold.js';
+import { copyPairs, laterOf } from '../../js/games/highrise/copycat.js';
 
 /**
  * judgeRun({ seed, mode, taps }) → { ok: true, floor, tick, end, cause, made, perfects, maxStreak, taps, feats: { reachedClouds, reachedTop } }
@@ -46,6 +48,25 @@ export const serverRow = v => (v && v.ok
  */
 export const HIGHRISE_COUNTS = true;
 
+/**
+ * THE ANTI-CHEAT PASS (Nov 29 — FREEFALL FIX C's S2 + S3, JAYWALK's port: docs/highrise.md "THE HOLD" · "THE COPYCAT"). THE HOLD's fields on a
+ * judged row: { hh: 1, hy, hn, hm } when TOO PERFECT FOR A HUMAN (js/games/highrise/hold.js — the line it crossed, its count, of how many), {}
+ * for every other row (an honest row is exactly the row it always was). core/match-report.js#highriseExtra then HOLDS it: XP paid; the board
+ * row, THE AVERAGE + the cards wait on /admin's HELD LIST. `v` = the judge's own answer: the log it PLAYED = the node's first v.taps taps.
+ */
+/** THE SUITES' SWITCH (JAYWALK's setAntiCheat — tests + the emulators' `testHrAntiCheat`, never the deployed site): the old cases' bots tap the
+ *  dead-on tick — a SCRIPT, which THE HOLD + THE COPYCAT now catch */
+let ANTI = true;
+export const setAntiCheat = on => { ANTI = on !== false; };
+export const antiCheat = () => ANTI;
+/** the drops a judged run's taps made (the server's own replay) — a refused run has none */
+export const nodeDrops = ({ seed, mode, node, v }) => (v && v.ok ? dropsOf({ seed, mode, taps: (tapsFromChunks(node.c) || []).slice(0, v.taps), rules: v.rules }) : []);
+export function holdFields(v, drops) {
+  if (!ANTI || !v || !v.ok || !(v.floor >= HOLD_MIN_FLOORS)) return {};
+  const h = tooPerfect(holdStats(drops(), v.maxStreak));
+  return h ? { hh: 1, ...h } : {};
+}
+
 /** ONE player's PROOF NODE → the judge's answer for a SOLO run (the seed = seedOf(code, matchId, go): picked after GO; tick 0 = that GO). No GO = no run. */
 export const verifyNode = ({ code, matchId, node } = {}) => judgeSolo({ code, matchId, node });
 
@@ -57,7 +78,8 @@ export const verifyNode = ({ code, matchId, node } = {}) => judgeSolo({ code, ma
  */
 export function highriseSolo({ code, matchId, uid, node }) {
   const v = verifyNode({ code, matchId, node });
-  return { game: { id: 'highrise', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: serverRow(v) } }, v };
+  const row = { ...serverRow(v), ...holdFields(v, () => nodeDrops({ seed: seedOf(String(code), String(matchId), Number(node.go)), mode: 'solo', node, v })) };
+  return { game: { id: 'highrise', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: row } }, v };
 }
 
 /**
@@ -87,12 +109,22 @@ export function highriseMatch({ code, matchId, uids, nodes }) {
   // (THE PROOF PASS — THE SERVER's TWO GUARDS, JAYWALK's too: a node counts only with a GO; a GO later than GO_WINDOW_MS after THE FIRST
   //  GO is no tower ('late go') — the host who GOes alone early and adds the rivals later wins nothing)
   if (!ids.some(u => onTime(nodes[u], S.g0) && nodes[u].c != null)) return { game: null, why: 'no drops' };
-  const results = {}, participants = {}, rules = matchRules(nodes);   // (S4B: ONE rule set a match — THE FIRST GO's; a node that names another is refused)
+  const results = {}, participants = {}, drops = {}, rules = matchRules(nodes);   // (S4B: ONE rule set a match — THE FIRST GO's; a node that names another is refused)
   for (const u of ids) {
     participants[u] = true;
     const node = nodes && nodes[u];
     // (a match's tick 0 = THE FIRST GO + its lead: the node is judged on that clock — S4B's view writes its chunks against it)
-    results[u] = onTime(node, S.g0) ? serverRow(judgeNode({ seed: S.seed, mode: 'match', node: { ...node, go: S.playAt }, rules })) : { f: 0, t: 0, w: '', e: -1, p: 0, s: 0, bad: goOf(node) ? 'late go' : 'no go' };
+    if (!onTime(node, S.g0)) { results[u] = { f: 0, t: 0, w: '', e: -1, p: 0, s: 0, bad: goOf(node) ? 'late go' : 'no go' }; continue; }
+    const v = judgeNode({ seed: S.seed, mode: 'match', node: { ...node, go: S.playAt }, rules });
+    // (THE ANTI-CHEAT PASS — THE HOLD's fields + the drops THE COPYCAT compares, both from the server's own replay of this node)
+    if (ANTI && v.ok) drops[u] = nodeDrops({ seed: S.seed, mode: 'match', node, v });
+    results[u] = { ...serverRow(v), ...holdFields(v, () => drops[u]) };
+  }
+  // THE ANTI-CHEAT PASS — THE COPYCAT (FREEFALL FIX C's S2): two players whose drops are the same → the LATER-arriving node is refused 'copy'
+  // (it still PLAYED: `played` below — the count + the winner's pay never shrink)
+  for (const [a, b] of copyPairs(drops)) {
+    const late = laterOf(chunkTimes(nodes[a].c), chunkTimes(nodes[b].c), drops[a], drops[b]) === 'a' ? a : b;
+    results[late] = { f: 0, t: 0, w: '', e: -1, p: 0, s: 0, bad: 'copy' };
   }
   // (`played` — MUST 3: the uids with a LANDED slab in this replay; the report counts + credits only these)
   return { game: { id: 'highrise', matchId, phase: 'final', mode: 'match', sv: 1, seed: S.seed, playAt: S.playAt, g0: S.g0, participants, settings: {}, results }, played: Object.keys(results).filter(u => results[u].f >= HR_PLAYED_FLOOR || (results[u].bad && onTime(nodes[u], S.g0) && firstChunkFloor(S, nodes[u], rules) >= HR_PLAYED_FLOOR)) };

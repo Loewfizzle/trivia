@@ -52,9 +52,9 @@ const msOf = ticks => Math.round(ticks * 1000 / TICK_HZ);
  * database's server timestamp would say). floors = stop after this many more floors (the page hidden there); lose = the LAST tap's chunk
  * never lands (hidden right after it). → { run (the phone's), end (the server time it stopped), taps (play ticks) }
  */
-async function playLeg(answer, { sigma = 25, floors = Infinity, lose = false, lag = 120, warp = 1, botSeed = 'b' } = {}) {
+async function playLeg(answer, { sigma = 25, floors = Infinity, lose = false, lag = 120, warp = 1, botSeed = 'b', script = null } = {}) {
   const { seed, go, t: T, path, ev } = answer.run;
-  const run = standAfter(seed, ev), bot = gaussBot({ sigmaMs: sigma, seed: `${botSeed}:${answer.run.leg}` }), taps = [];
+  const run = standAfter(seed, ev), bot = script || gaussBot({ sigmaMs: sigma, seed: `${botSeed}:${answer.run.leg}` }), taps = [];
   const f0 = run.floor;
   while (!isOver(run) && run.floor - f0 < floors) {
     stepTo(run, run.s0);
@@ -169,6 +169,27 @@ test('THE HELD RUN: a hidden page RESUMES (a hold used) — from the last tap th
   await writeEnd(n.run.path, np.endAll);
   const nf = await D(nu, { action: 'finish', game: 'highrise' }, np.endAll + 8e3), nt = await D(nu, { action: 'today' }, np.endAll + 60e3);
   assert.equal(nf.counted, false, 'a SAME-DAY profile (the same held run): not counted'); assert.equal(nt.gated.highrise, true, '… its ticket says COUNTS FROM TOMORROW');
+});
+
+test('THE ANTI-CHEAT PASS — THE HOLD on a day: a perfect-timing script\'s day (held + resumed on the way) is HELD — XP + the streak paid, out of the histogram / the top / the points / DAILY BEST, the row on ffheld/ (once); `today` says checked (YOUR SCORE IS BEING CHECKED), never countsFrom; /admin\'s RELEASE writes no board', async () => {
+  const uid = 'hd-bot'; await ensure(uid, 'HiBot'); const pid = await pidOf(uid);
+  const script = r => Math.round(r.s0 + r.S / 2), n0 = (await val('dly/highrise/d20261121/n')) || 0;
+  let s = await D(uid, { action: 'start', game: 'highrise' }, NOW + 400e3), p = await playLeg(s, { floors: 25, script });
+  s = await D(uid, { action: 'start', game: 'highrise' }, p.end + 20e3); p = await playLeg(s, { script });
+  await writeEnd(s.run.path, p.endAll);
+  const f = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 100), base = `dly/highrise/${s.day}`;
+  assert.equal(hrFloors(f.score), 200); assert.deepEqual([f.counted, f.held, f.countsFrom], [false, true, undefined]); assert.ok(f.outcome.xp.total > 0, 'the XP is paid'); assert.ok(f.outcome.streak);
+  assert.equal(await val(`${base}/x/${pid}`), 2); assert.equal((await val(`${base}/n`)) || 0, n0, 'out of the day\'s count'); assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/highrise`), null, 'no points'); assert.equal(await val(`pstats/${pid}/db/highrise`), null, 'no DAILY BEST');
+  const rec = await val(`${base}/p/${pid}`); assert.deepEqual([rec.hh, rec.hy], [1, 'exact']);
+  const id = `dly_highrise_${s.day}_0_${pid}`, h = await val(`ffheld/${id}`);
+  assert.ok(h && h.g === 'highrise' && h.bd === 'highrise-daily' && h.dy === 1 && h.f === 200 && /ON THE SAME TICK/.test(h.why), JSON.stringify(h));
+  const t = await D(uid, { action: 'today', share: true }, p.endAll + 5000);
+  assert.deepEqual([t.gated.highrise, t.checked.highrise, t.countsFrom, t.share.highrise.chk], [true, true, undefined, 1]);
+  const e = await D(uid, { action: 'ended', game: 'highrise' }, p.endAll + 6000); assert.equal(e.run.s.chk, 1, 'TAP A TICKET: its end screen says so');
+  const f2 = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 7000); assert.deepEqual([f2.again, f2.held], [true, true]);
+  const { heldRelease } = await import('../../api/_lib/held.js');
+  const r = await heldRelease(id, p.endAll + 9000); assert.deepEqual(r.pbs, []); assert.equal(await val(`ffheld/${id}`), null); assert.equal((await val(`pstats/${pid}/b`) || {})['highrise-daily'], undefined);
+  await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 12000); assert.equal(await val(`ffheld/${id}`), null, 'a finish again never puts it back');
 });
 
 test('REFUSED: chunks AHEAD of the clock = no tower (0 floors — still the day\'s one shot) · a chunk on ANOTHER day\'s node never counts · a call naming a day two back = bad_day', async () => {

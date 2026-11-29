@@ -196,11 +196,11 @@ test('THE HUD MEASURE (lab only): `?fps=2` · `&hud=0` · `&empty=1` are the tes
   assert.doesNotMatch(read('js/games/preload-graph.js'), /highrise\/empty\.js/, 'not in the cartridge’s graph');
 });
 
-test('THE HELD RUN is not a held DAY: HIGH RISE\'s daily has no review HOLD (no `heldDay` hook — `held: true` is THE HELD RUN\'s flag); COUNTS FROM TOMORROW comes from `counted === false` / `gated` alone, on the card and the ticket', async () => {
+test('THE HELD RUN is not a held DAY: `held: true` is THE HELD RUN\'s flag, the review HOLD is `heldDay` (THE ANTI-CHEAT PASS: the judge\'s own `hh`, never a hold); COUNTS FROM TOMORROW comes from `counted === false` / `gated` alone, on the card and the ticket', async () => {
   const srv = code('api/_lib/highrise-daily.js'), d = code('js/games/highrise/daily-run.js'), api = code('api/daily.js');
-  assert.match(srv, /held: true/); assert.doesNotMatch(srv, /heldDay/, 'no review HOLD');
+  assert.match(srv, /held: true/); assert.match(srv, /heldDay: \(\{ record \}\) => !!\(record && record\.hh\)/, 'the review HOLD = the judge\'s own `hh`');
   assert.match(api, /const held = !!\(typeof cart\.heldDay === 'function' && record && cart\.heldDay\(\{ record \}\)\);/, 'a held DAY is asked of `heldDay` — never of `held`');
-  assert.equal((d.match(/COUNTS FROM TOMORROW/g) || []).length, 1); assert.match(d, /if \(r && r\.counted === false\) \{ C\.note\.textContent = 'YOUR SCORE COUNTS FROM TOMORROW'; return; \}/);
+  assert.equal((d.match(/COUNTS FROM TOMORROW/g) || []).length, 1); assert.match(d, /if \(r && r\.counted === false\) \{ C\.note\.textContent = r\.held \? BEING_CHECKED : 'YOUR SCORE COUNTS FROM TOMORROW'; return; \}/);
   const { ticketState, COUNTS_FROM_TOMORROW } = await import('../js/daily/today-logic.js');
   const row = { id: 'highrise', measure: 'floors', holds: 3, hook: 'One shot.' }, lineOf = (id, v) => `${v} FLOORS`;
   const base = { day: 'd20261128', mine: { highrise: 84 }, started: {}, gated: {}, best: {}, place: { highrise: { p: 2, n: 5 } }, stand: {} };

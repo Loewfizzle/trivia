@@ -114,15 +114,15 @@ export const hrTick = score => HR_PERF - 1 - (Math.max(0, Math.floor(Number(scor
 
 /**
  * THE JUDGE OF A HELD RUN (the server's score — never the phone's word): the log (logOf) replayed by HIGH RISE's own judge (replay.js#judgeRun)
- * on the day's seed, mode 'daily'. A refused log = no tower (`bad`) — 0 floors. → { f, p, k, s, w, h, rh, ms, cut?, bad? }
+ * on the day's seed, mode 'daily'. A refused log = no tower (`bad`) — 0 floors. → { f, p, k, s, w, h, rh, ms, cut?, bad? } + what `review(v, events)` adds (the SERVER's anti-cheat)
  */
-export function judgeHeld({ seed, record, nodes }) {
+export function judgeHeld({ seed, record, nodes, review = null }) {
   const L = logOf(record, nodes);
   const bad = why => ({ f: 0, p: 0, k: 0, s: hrScore(0, 0, 0), w: '', h: 0, rh: 0, bad: String(why || 'refused').slice(0, 24) });
   if (L.why) return bad(L.why);
   const v = judgeRun({ seed: String(seed), mode: MODE, taps: L.events });
   if (!v.ok) return bad(v.why);
-  return { f: v.floor, p: v.perfects, k: v.tick, s: hrScore(v.floor, v.perfects, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, ms: v.maxStreak, ...(L.cut ? { cut: 1 } : {}) };
+  return { f: v.floor, p: v.perfects, k: v.tick, s: hrScore(v.floor, v.perfects, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, ms: v.maxStreak, ...(L.cut ? { cut: 1 } : {}), ...(review ? review(v, L.events) : {}) };
 }
 
 /**
