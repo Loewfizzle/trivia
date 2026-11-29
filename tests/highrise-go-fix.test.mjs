@@ -194,3 +194,18 @@ test('THE HUD MEASURE (lab only): `?fps=2` · `&hud=0` · `&empty=1` are the tes
   assert.match(e, /HITCH_MS = 33, HITCH_X = 1\.5/); assert.match(s, /const HITCH_MS = 33, HITCH_X = 1\.5;/, 'the same rule as the game’s counter');
   assert.doesNotMatch(read('js/games/preload-graph.js'), /highrise\/empty\.js/, 'not in the cartridge’s graph');
 });
+
+test('THE HELD RUN is not a held DAY: HIGH RISE\'s daily has no review HOLD (no `heldDay` hook — `held: true` is THE HELD RUN\'s flag); COUNTS FROM TOMORROW comes from `counted === false` / `gated` alone, on the card and the ticket', async () => {
+  const srv = code('api/_lib/highrise-daily.js'), d = code('js/games/highrise/daily-run.js'), api = code('api/daily.js');
+  assert.match(srv, /held: true/); assert.doesNotMatch(srv, /heldDay/, 'no review HOLD');
+  assert.match(api, /const held = !!\(typeof cart\.heldDay === 'function' && record && cart\.heldDay\(\{ record \}\)\);/, 'a held DAY is asked of `heldDay` — never of `held`');
+  assert.equal((d.match(/COUNTS FROM TOMORROW/g) || []).length, 1); assert.match(d, /if \(r && r\.counted === false\) \{ C\.note\.textContent = 'YOUR SCORE COUNTS FROM TOMORROW'; return; \}/);
+  const { ticketState, COUNTS_FROM_TOMORROW } = await import('../js/daily/today-logic.js');
+  const row = { id: 'highrise', measure: 'floors', holds: 3, hook: 'One shot.' }, lineOf = (id, v) => `${v} FLOORS`;
+  const base = { day: 'd20261128', mine: { highrise: 84 }, started: {}, gated: {}, best: {}, place: { highrise: { p: 2, n: 5 } }, stand: {} };
+  // held (in flight) · held + finished · the same from a same-day profile
+  const mid = ticketState({ ...base, mine: {}, started: { highrise: true }, prog: { highrise: { f: 47 } } }, row, { lineOf });
+  assert.equal(mid.act, 'RESUME'); assert.notEqual(mid.line.text, COUNTS_FROM_TOMORROW);
+  for (const extra of [{}, { prog: { highrise: { f: 47 } } }, { held: { highrise: true } }, { rf: {} }]) { const t = ticketState({ ...base, ...extra }, row, { lineOf }); assert.equal(t.st, 'done'); assert.notEqual(t.line.text, COUNTS_FROM_TOMORROW, JSON.stringify(extra)); }
+  assert.equal(ticketState({ ...base, gated: { highrise: true } }, row, { lineOf }).line.text, COUNTS_FROM_TOMORROW, 'a same-day profile: yes');
+});

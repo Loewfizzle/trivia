@@ -156,6 +156,17 @@ test('THE HELD RUN: a hidden page RESUMES (a hold used) — from the last tap th
   assert.equal(rec.h, HOLDS); assert.equal(rec.o, 'holds');
   assert.equal(r4.done, hrScore(phone.floor, phone.perfects, phone.at)); assert.equal(r4.fin.counted, true);
   assert.equal(await val(`dly/highrise/${s.day}/r/${pid}`), r4.done);
+  // HIGH RISE GO FIX — a HELD RUN (lock → resume) is not a held DAY (HIGH RISE has no review HOLD): counted, in no non-counting list, its
+  // ticket's `gated` never set — COUNTS FROM TOMORROW is a same-day profile's alone
+  assert.equal(await val(`dly/highrise/${s.day}/x/${pid}`), null, 'held three times + finished: on no non-counting list');
+  const t = await D(uid, { action: 'today' }, at + 60e3);
+  assert.equal(t.mine.highrise, r4.done); assert.ok(!t.gated.highrise, 'its ticket never reads COUNTS FROM TOMORROW');
+  const nu = 'hd-newb'; await ensure(nu, 'HiNewb', NOW + 60e3);
+  let n = await D(nu, { action: 'start', game: 'highrise' }, NOW + 120e3), np = await playLeg(n, { floors: 4, botSeed: 'newb' });
+  n = await D(nu, { action: 'start', game: 'highrise' }, np.end + 20e3); np = await playLeg(n, { floors: 4, botSeed: 'newb' });
+  await writeEnd(n.run.path, np.endAll);
+  const nf = await D(nu, { action: 'finish', game: 'highrise' }, np.endAll + 8e3), nt = await D(nu, { action: 'today' }, np.endAll + 60e3);
+  assert.equal(nf.counted, false, 'a SAME-DAY profile (the same held run): not counted'); assert.equal(nt.gated.highrise, true, '… its ticket says COUNTS FROM TOMORROW');
 });
 
 test('REFUSED: chunks AHEAD of the clock = no tower (0 floors — still the day\'s one shot) · a chunk on ANOTHER day\'s node never counts · a call naming a day two back = bad_day', async () => {
