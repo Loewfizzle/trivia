@@ -207,6 +207,7 @@ function onDown(e) {
   try {
     if (e.isPrimary === false) return;
     if (press) endPress('new');
+    if (e.target.closest && e.target.closest('[data-play]')) return;   // (THE TAP FRAME: a game's own play area is no control — nothing is read or watched on its taps)
     const el = tappableOf(e.target);
     lastDown = el ? describe(el) : `(not a control) ${describe(e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement)}`;
     if (!el || disabled(el)) return;

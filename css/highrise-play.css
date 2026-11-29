@@ -11,7 +11,11 @@
 /* THE STAGE: the phone's column (on a wide screen: 0.6 of the height wide, centred) */
 .hi-stage { position: relative; width: min(100vw, calc(100dvh * 0.6)); height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: #0a0716; }
 .hi-play { position: absolute; inset: 0; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
-.hi-canvas { display: block; width: 100%; height: 100%; }
+.hi-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+/* THE TAP FRAME (Nov 28): on a touch screen the play area is not "clickable" to Safari (a hand cursor makes it so: the tap gesture, its
+   highlight, a synthetic mouse + hover pass after every drop) — a drop is the pointerdown alone. A mouse keeps its hand. */
+@media (hover: none) { .hi-play { cursor: auto; } }
+.hi-stage { -webkit-tap-highlight-color: transparent; }
 
 /* THE HUD: the big floor number, the band's name, the announcer lane under it */
 .hi-hud { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 12px); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.25s; }

@@ -43,6 +43,32 @@ function endVoice(v) {
   try { const c = v.gctx, t = c.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + 0.03); v.src.stop(t + 0.05); } catch { /* ended */ }
   v.src = null; v.busy = performance.now() + 60;
 }
+// THE TAP FRAME (Nov 28) — ARMED AHEAD: a drop's sounds are asked in the touch itself (THE SOUND SYNC) — so what a sound costs is made BEFORE it:
+// each sound a drop can ask for has its one buffer source made, its buffer set, wired to a gain of its own, waiting to be started (armNext: one
+// a quiet frame — the stage's). start() takes it: the pitch, the gain, `start` — nothing made, no graph touched in the touch. The voice's own gain
+// and the armed one change places (none is ever made in play). No armed one (the second in a row, a new context) = made on the spot, as before.
+const ARM = ['drop', 'perfect', 'slice', 'falling-piece', 'grow-back', 'streak', 'out'].map(id => ({ id, src: null, g: null, ctx: null, buf: null })), ARM_BY = Object.fromEntries(ARM.map(a => [a.id, a]));
+let armedN = 0;
+/** arm ONE sound still unarmed → true = one was (ask again) · false = all are / nothing may sound (muted, locked, undecoded: nothing is made) */
+export function armNext() {
+  try {
+    const ctx = getContext();
+    if (!ctx || !isUnlocked() || bufCtx !== ctx) return false;
+    for (let i = 0; i < ARM.length; i++) {
+      const a = ARM[i], buf = bufs.get(BY[a.id].file);
+      if (!buf || (a.src && a.ctx === ctx && a.buf === buf)) continue;
+      if (!a.g || a.ctx !== ctx) { a.g = ctx.createGain(); a.g.connect(out(ctx)); }
+      a.ctx = ctx; a.buf = buf;
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.connect(a.g); a.src = src; armedN++;
+      return true;
+    }
+  } catch { /* the sounds are made on the spot */ }
+  return false;
+}
+/** (the checks) the sounds armed now · how many were ever armed */
+export const armed = () => ({ ids: ARM.filter(a => a.src).map(a => a.id), made: armedN });
+const disarm = () => { for (let i = 0; i < ARM.length; i++) { ARM[i].src = ARM[i].g = ARM[i].ctx = ARM[i].buf = null; } };
 // the test hooks: what started · what was asked for (locked / headless included) — the last RING of each, records made once
 const RING = 300, log = [], asked = [];
 let logN = 0, askedN = 0;
@@ -132,11 +158,18 @@ function start(id, rate, vol, delay, late) {
     for (let i = 0; i < POOL; i++) { const q = slots[i]; if (!q.on && q.busy <= t0) { v = q; break; } }
     if (!v) return false;   // (every spare voice is still fading — never in play: three at once would have to be outranked within 60 ms)
     const dst = out(ctx);
-    if (v.gctx !== ctx) { v.g = ctx.createGain(); v.g.connect(dst); v.gctx = ctx; }   // (a voice's gain: made + wired ONCE a context)
-    const src = ctx.createBufferSource(), t = ctx.currentTime, gain = s.gain * vol;
-    src.buffer = buf; src.playbackRate.value = rate * s.rate;
+    const A = ARM_BY[id], t = ctx.currentTime, gain = s.gain * vol;
+    let src = null;
+    if (A && A.src && A.ctx === ctx && A.buf === buf) {
+      src = A.src; A.src = null;
+      const g = v.gctx === ctx ? v.g : null;   // (the two gains change places: the voice's idle one waits for the next arming)
+      v.g = A.g; v.gctx = ctx; A.g = g;
+    } else {
+      if (v.gctx !== ctx) { v.g = ctx.createGain(); v.g.connect(dst); v.gctx = ctx; }   // (a voice's gain: made + wired ONCE a context)
+      src = ctx.createBufferSource(); src.buffer = buf; src.connect(v.g);
+    }
+    src.playbackRate.value = rate * s.rate;
     v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(gain, t);
-    src.connect(v.g);
     src.onended = v.ended;
     src.start(t + delay, leadIn(buf));
     v.on = true; v.src = src; v.id = id; v.pri = s.pri; v.at = t0;
@@ -181,7 +214,7 @@ export const waiting = () => gate.waiting();
 try {
   onRebuild(() => {
     for (let i = 0; i < POOL; i++) { const v = slots[i]; if (v.src) v.src.onended = null; v.on = false; v.src = null; v.busy = 0; v.g = null; v.gctx = null; }   // (the old context is CLOSED: silent already)
-    bus = null; busCtx = null; bufs.clear(); decoding.clear(); gate.reset(); bufCtx = null;
+    disarm(); bus = null; busCtx = null; bufs.clear(); decoding.clear(); gate.reset(); bufCtx = null;
     if (bytes.size) decode().catch(() => {});
   });
 } catch { /* no engine */ }

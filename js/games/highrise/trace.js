@@ -8,20 +8,16 @@
 // ZERO GARBAGE: every number lives in typed arrays made here, once; a frame writes into them and builds nothing. OFF (no ?trace=1) the
 // stage + the scene hold `null` and every call site is one `if (TR)` — nothing else runs.
 
-/** the phases, in the order a frame runs them (+ the touch, between two frames) */
-export const PH = Object.freeze({ input: 0, engine: 1, fx: 2, audio: 3, view: 4, flyers: 5, render: 6, bloom: 7, hud: 8, other: 9 });
-export const PH_NAMES = Object.freeze(['tap', 'engine', 'fx', 'audio', 'view', 'flyers', 'render', 'bloom', 'hud', 'other']);
+import { PH, EV, SETUP } from './trace-ids.js';
+export { PH, EV, SETUP };
+export const PH_NAMES = Object.freeze(['tap', 'engine', 'fx', 'audio', 'view', 'flyers', 'render', 'bloom', 'hud', 'other', 'camera', 'upload', 'call', 'num', 'tags']);
 const NP = PH_NAMES.length, BROWSER = NP;   // (the pseudo-phase: the gap the page's own code did not take)
-/** what happened in a record (a bit each) — the end card names them */
-export const EV = Object.freeze({ land: 1, perfect: 2, cut: 4, seam: 8, flyer: 16, grow: 32, out: 64, plate: 128, compile: 256, decode: 512, deferred: 1024, num: 2048, tags: 4096 });
 // (S4B: `num` = the frame that wrote the big number — two frames after its landing — · `tags` = the one that placed the right-edge tags:
 //  a landing's deferred DOM writes are NAMED, never "none" — the owner's panel then says which of them Safari was painting)
 const EV_NAMES = ['land', 'perfect', 'cut', 'seam', 'flyer', 'grow', 'out', 'plate', 'compile', 'decode', 'later', 'num', 'tags'];
 /** the worst frames kept · a frame over this is counted by its top phase · a phase under this is no cause (the browser's, then) */
 export const WORST = 5, OVER_MS = 33;
 
-/** S4B — the first-time work a run may do AFTER ITS FIRST TAP (the pre-warm's check): a program compiled · a picture / a model uploaded · a sound decoded */
-export const SETUP = Object.freeze({ compile: 0, upload: 1, decode: 2 });
 const SETUP_NAMES = ['compile', 'upload', 'decode'];
 
 export function createTrace({ lean = false } = {}) {
@@ -45,6 +41,8 @@ export function createTrace({ lean = false } = {}) {
     },
     /** the time since the last lap goes to phase `p` */
     lap(p) { const t = performance.now(); acc[p] += t - L[0]; L[0] = t; },
+    /** (the tap meter's alone — taplab.js: the touch's own wait · the GL's uploads) */
+    tapAt() {}, gl() {},
     /** a piece of work outside the frame's sequence (the touch handler): `ms` to phase `p` */
     add(p, ms) { acc[p] += ms; },
     /** S4B — first-time work after the first tap: counted by kind, the first one's floor kept (two numbers written — nothing made) */

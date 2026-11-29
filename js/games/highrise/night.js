@@ -16,7 +16,7 @@ import { START, TRAVEL } from './tuning.js';
 import { slabInto } from './engine.js';
 import { CAM, camDist, SLAB_H } from './camera.js';
 import { plateMix, plateMixInto, plateDrift, slabColor, sliderColor, hazeInto, SLACK } from './bands.js';
-import { PH, EV } from './trace.js';
+import { PH, EV } from './trace-ids.js';
 import { GLASS_V, GLASS_F, PLATE_V, PLATE_F, SPARK_V, SPARK_F, RING_V, RING_F, TAPE_V, TAPE_F, TAPE_BACK, FLY_V, FLY_F, LIGHT_V, LIGHT_F, createBloom } from './night-fx.js';
 
 const U = 1 / START, H = SLAB_H, RAD = Math.PI / 180;
@@ -77,6 +77,7 @@ export function createNight(host, o = {}) {
   // (HIGH RISE PAD + GO — `dprMax`: the TEST PAGE's `&dpr=2` only — the pixel ratio capped there at every tier; 0 / none = the device's, as ever)
   const devDpr = Math.min(window.devicePixelRatio || 1, o.dprMax > 0 ? o.dprMax : 3);
   const renderer = new THREE.WebGLRenderer({ antialias: devDpr < 2, powerPreference: 'high-performance' });
+  if (TRC) TRC.gl(renderer.getContext());
   renderer.info.autoReset = false;   // (a frame = the picture + the bloom's passes: counted together)
   const el = renderer.domElement;
   el.className = 'hi-canvas';
@@ -682,8 +683,11 @@ export function createNight(host, o = {}) {
     NUM[CLK] += dt; G.uTime.value = NUM[CLK] / 1000;
     renderer.info.reset();
     slabs = T.slabs(); top = T.top();
+    if (TRC) TRC.lap(PH.other);
     runJobs();   // (S4A FIX 2: the landing's later jobs — a ring, a spark burst — one frame after it)
+    if (TRC) TRC.lap(PH.fx);
     aim();
+    if (TRC) TRC.lap(PH.cam);
     if (needWarm && w && h) { needWarm = false; warm(); }
     const topFloor = slabs[slabs.length - 1].floor;
     if (G.uTopY.value !== NUM[CAMY]) G.uTopY.value = NUM[CAMY];

@@ -11,6 +11,8 @@ import { MODE_IDS, SEED_MAX } from './tuning.js';
 import { BEST_KEY, cleanBest } from './best.js';
 import { createStage } from './stage.js';
 import { lazyImport } from '../../ui/lazy-import.js';
+import { createTrace } from './trace.js';
+import { createTapMeter, startBot } from './taplab.js';
 
 const app = document.getElementById('app');
 const Q = new URLSearchParams(location.search);
@@ -34,6 +36,9 @@ const LOOK_Q = Q.get('look') === 'day' || Q.get('look') === 'night' ? Q.get('loo
  *  goes on LIVE from floor N (the flyby from ~30, the UFO from ~80, THE MOTHERSHIP + floor 200 from ~190: minutes of near-perfect play
  *  otherwise). Real drops through the real engine (REPLAY = LIVE holds) — but not a run: it never moves YOUR BEST. Nothing counts here anyway. */
 const FROM = Math.max(0, Math.min(400, Math.floor(Number(Q.get('floor')) || 0)));
+/** THE TAP FRAME (Nov 28 — taplab.js): `?fps=2` = THE TAP METER's lines on the end card · `&bot=1` = no finger: the bot drops every slab (a tap
+ *  starts the run) · `&touch=old` = the touch path as it was (Safari builds its click) · `&snd=0` no drop sounds · `&snd=old` sounds not armed ahead */
+const FPS = Q.get('fps') === '1' ? 1 : Q.get('fps') === '2' ? 2 : 0, LEAN = Q.get('lean') || '', BOT = Q.get('bot') === '1';
 const readBest = () => { try { return cleanBest(localStorage.getItem(BEST_KEY)); } catch { return 0; } };
 const writeBest = n => { try { localStorage.setItem(BEST_KEY, String(n)); } catch { /* a private window forgets: fine */ } };
 
@@ -41,7 +46,8 @@ const writeBest = n => { try { localStorage.setItem(BEST_KEY, String(n)); } catc
 // THE PAGE = THE STAGE (stage.js — the run loop, the scene, the HUD, the sounds: the SAME module the cartridge mounts) with the page's own
 // pieces on (`page`): the look switch, the SOUNDS list, the note, its own end card + PLAY AGAIN; YOUR BEST = this phone's (`hi:play:best`)
 function mount(cam = null, shot = null) {
-  const S = createStage(app, { page: true, cam, noFly: !!shot, hook: '__hiPlay', seed: shot ? shot.seed : FIXED, mode: shot ? shot.mode : MODE, look: shot ? 'night' : LOOK_Q, from: shot ? shot.floor : FROM, fps: Q.get('fps') === '1' ? 1 : Q.get('fps') === '2' ? 2 : 0, noHud: Q.get('hud') === '0', trace: Q.get('trace') === '1', lean: Q.get('lean') || '', sim: Math.max(0, Math.min(7, Math.floor(Number(Q.get('rivals')) || 0))), tier: /^[012]$/.test(Q.get('tier') || '') ? Number(Q.get('tier')) : null, dpr: Number(Q.get('dpr')) || 0, stutter: Q.get('stutter') === '1', best: { read: readBest, write: writeBest } });
+  const S = createStage(app, { page: true, cam, noFly: !!shot, hook: '__hiPlay', seed: shot ? shot.seed : FIXED, mode: shot ? shot.mode : MODE, look: shot ? 'night' : LOOK_Q, from: shot ? shot.floor : FROM, fps: FPS, noHud: Q.get('hud') === '0', trace: FPS === 2 ? createTapMeter() : Q.get('trace') === '1' ? createTrace({ lean: LEAN === '1' || LEAN === 'all' }) : null, lean: LEAN, bot: BOT, touchOld: Q.get('touch') === 'old', snd: /^(0|old)$/.test(Q.get('snd') || '') ? Q.get('snd') : '', sim: Math.max(0, Math.min(7, Math.floor(Number(Q.get('rivals')) || 0))), tier: /^[012]$/.test(Q.get('tier') || '') ? Number(Q.get('tier')) : null, dpr: Number(Q.get('dpr')) || 0, stutter: Q.get('stutter') === '1', best: { read: readBest, write: writeBest } });
+  if (S && BOT) window.__hiBot = startBot(S);
   // S5 — `?poster=1` (JAYWALK's lab's): THE POSTER for THE B1 BILLBOARD — the staged moment in the real night scene, the board drawn over it
   //  (poster.js, lazy; the build: scripts/build-highrise-billboard.mjs — `&seed=poster2&floor=78&look=night`). Nothing counts here either.
   if (Q.get('poster') === '1') lazyImport(import('./poster.js'), './poster.js').then(M => M.runPoster(S, app)).catch(e => console.warn('[poster]', e));

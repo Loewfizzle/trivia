@@ -20,7 +20,8 @@ export function startEmpty(app, o = {}) {
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(size) : null; if (ro) ro.observe(box); size();
   gl.clearColor(0.03, 0.016, 0.06, 1);
   // THE METER = stage.js's own rule: a frame over 33 ms AND over 1.5 × the phone's usual frame (Low Power Mode draws at 30), after the first second
-  let t0 = 0, last = 0, frames = 0, hitches = 0, worst = 0, usual = TICK_MS, done = false, raf = 0;
+  // (THE TAP FRAME: tap it while it counts — THE CONTROL WITH A FINGER: a hitch in a gap that held a touch is told apart)
+  let t0 = 0, last = 0, frames = 0, hitches = 0, worst = 0, usual = TICK_MS, done = false, raf = 0, taps = 0, tapped = false, tapHits = 0, doneAt = 0;
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (document.visibilityState === 'hidden') { last = 0; return; }
@@ -28,15 +29,17 @@ export function startEmpty(app, o = {}) {
     const gap = last ? now - last : TICK_MS; last = now;
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (done) return;
-    if (now - t0 > 1000) { frames++; if (gap > worst) worst = gap; if (gap > HITCH_MS && gap > usual * HITCH_X) hitches++; }
+    if (now - t0 > 1000) { frames++; if (gap > worst) worst = gap; if (gap > HITCH_MS && gap > usual * HITCH_X) { hitches++; if (tapped) tapHits++; } }
+    tapped = false;
     usual += (Math.min(gap, 100) - usual) * 0.05;
     if (now - t0 >= RUN_MS + 1000) {
-      done = true;
-      line.textContent = `EMPTY (the control: a clear, nothing else) · ${(RUN_MS / 1000).toFixed(0)} s\nHITCHES ${hitches} / FRAMES ${frames}\n${(frames * 1000 / RUN_MS).toFixed(0)} fps · worst ${worst.toFixed(0)} ms\n${Math.round(w)}×${Math.round(hh)} @${dpr}\n\nTAP = AGAIN`;
+      done = true; doneAt = now;
+      line.textContent = `EMPTY (the control: a clear, nothing else) · ${(RUN_MS / 1000).toFixed(0)} s\nHITCHES ${hitches} / FRAMES ${frames}\n${(frames * 1000 / RUN_MS).toFixed(0)} fps · worst ${worst.toFixed(0)} ms\n${Math.round(w)}×${Math.round(hh)} @${dpr}\nTAPS ${taps} · HITCHES WITH A TAP ${tapHits}\n\nTAP = AGAIN`;
       line.style.display = 'block';
     }
   }
-  box.addEventListener('pointerup', () => { if (!done) return; done = false; t0 = 0; last = 0; frames = hitches = worst = 0; line.style.display = 'none'; });
+  box.addEventListener('pointerdown', () => { if (done) return; taps++; tapped = true; });
+  box.addEventListener('pointerup', () => { if (!done || performance.now() - doneAt < 1200) return; done = false; t0 = 0; last = 0; frames = hitches = worst = taps = tapHits = 0; line.style.display = 'none'; });
   raf = requestAnimationFrame(frame);
-  return { state: () => ({ done, frames, hitches, worst, dpr, w, h: hh, line: line.textContent }), stop() { cancelAnimationFrame(raf); if (ro) ro.disconnect(); } };
+  return { state: () => ({ done, frames, hitches, taps, tapHits, worst, dpr, w, h: hh, line: line.textContent }), stop() { cancelAnimationFrame(raf); if (ro) ro.disconnect(); } };
 }
