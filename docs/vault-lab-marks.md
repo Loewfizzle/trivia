@@ -1,6 +1,6 @@
 # THE CARD LAB — the owner's marks (read this FIRST in the next VAULT pass)
 
-Exported 2026-11-28 22:20 UTC from https://www.neonspeakeasy.com by scripts/lab-export.mjs. APPROVE = ships as it is (the full card follows its strip) · FIX = rework it to the note · CUT = drop it. Unmarked = not looked at yet. CHANGED = a pass edited it after his mark (THE LAB 2.0 — it waits for his re-mark).
+Exported 2026-11-29 00:25 UTC from https://www.neonspeakeasy.com by scripts/lab-export.mjs. APPROVE = ships as it is (the full card follows its strip) · FIX = rework it to the note · CUT = drop it. Unmarked = not looked at yet. CHANGED = a pass edited it after his mark (THE LAB 2.0 — it waits for his re-mark).
 
 | # | item | tier | mark | note | when | v |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -131,7 +131,7 @@ Exported 2026-11-28 22:20 UTC from https://www.neonspeakeasy.com by scripts/lab-
 | 125 | CRESCENT (`emb-crescent`) | uncommon | APPROVE |  | 2026-11-03 23:41 UTC | v1 |
 | 126 | BUTTERFLY (`emb-butterfly`) | uncommon | APPROVE |  | 2026-11-03 23:41 UTC | v1 |
 | 127 | KNOCK KNOCK (`emb-peephole`) | rare | APPROVE |  | 2026-11-03 23:41 UTC | v1 |
-| 128 | THE SWEEP (`emb-stars`) | rare | APPROVE |  | 2026-11-03 23:41 UTC | v1 |
+| 128 | THE GAUNTLET (`emb-stars`) | rare | APPROVE |  | 2026-11-03 23:41 UTC | v1 |
 | 129 | WINGS (`emb-wings`) | epic | APPROVE |  | 2026-11-03 23:41 UTC | v1 |
 | 130 | HODL (`emb-bitcoin`) | epic | APPROVE |  | 2026-11-03 23:41 UTC | v1 |
 | 131 | SUNBURST (`emb-sunburst`) | epic | APPROVE |  | 2026-11-03 23:41 UTC | v1 |
