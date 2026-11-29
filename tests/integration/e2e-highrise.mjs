@@ -449,7 +449,7 @@ try {
     ok(await Q.ev(`${ST}.state().connecting && ${ST}.state().starting`), 'PLAY AGAIN with no line: CONNECTING… while the fresh GO is tried');
     ok(await Q.waitFor(`${ST}.state().started && !${ST}.state().card`, 6000), 'PLAY AGAIN with NO LINE still starts');
     const dead = (Date.now() - t1) / 1000;
-    ok(dead >= 2.5 && dead <= 4.6, `… after the quick try (${dead.toFixed(1)} s — go.js#QUICK_GO_MS 3 s, never the 9 s of a first start)`);
+    ok(dead >= 2.5 && dead <= 4.6, `… after the quick try (${dead.toFixed(1)} s — line.js#QUICK_GO_MS 3 s, never the 9 s of a first start)`);
     const d2 = await Q.ev(`({ note: ${ST}.pad().note, proven: ${G}.state().proven, m: ${S}.game.matchId, conn: ${ST}.state().connecting })`);
     ok(d2.note === 'NOT COUNTED — NO CONNECTION' && !d2.proven && d2.m === gq.m && !d2.conn, `… and says ${d2.note}; the same match`);
     await Q.ev("import('/js/firebase.js').then(f => f.goOnline())");

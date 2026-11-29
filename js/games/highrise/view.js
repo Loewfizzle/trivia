@@ -41,7 +41,8 @@ import { CLOCK, packFrom, tapsFromChunks } from './proof.js';
 import { cleanBest } from './best.js';
 import { BOARD, SRV_BEST_KEY, TABLE_KEEP_MS, parseTable } from './lines.js';
 import { createStage, newSeed } from './stage.js';
-import { soloGo, lineBack, GO_WAIT_MS, QUICK_GO_MS, FRESH_GO_MS, START_LATE_MS } from './go.js';
+import { soloGo, GO_WAIT_MS } from './go.js';
+import { lineBack, QUICK_GO_MS, FRESH_GO_MS, START_LATE_MS } from './line.js';
 import { layersOpen } from '../../ui/layers.js';
 import { finLine } from '../../ui/fin-neon.js';   // (CITY PART 2 — THE REVIEW: the in-match OUT card's words through THE END NEON too)
 

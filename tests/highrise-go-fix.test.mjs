@@ -5,7 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { soloGo, lineBack, droppedWrite, GO_WAIT_MS, GO_LOOK_MS, GO_LATE_MS, QUICK_GO_MS, FRESH_GO_MS, START_LATE_MS } from '../js/games/highrise/go.js';
+import { soloGo, droppedWrite, GO_WAIT_MS, GO_LOOK_MS, GO_LATE_MS } from '../js/games/highrise/go.js';
+import { lineBack, QUICK_GO_MS, FRESH_GO_MS, START_LATE_MS } from '../js/games/highrise/line.js';
 import { createGame, nextStep, nextRun, scoreMatchNode } from '../js/games/highrise/director.js';
 import { END_GRACE_MS, capAt } from '../js/games/highrise/match.js';
 import * as FM from '../js/games/freefall/match.js';
@@ -98,7 +99,7 @@ test('A TRANSACTION THE LINE DROPPED (the SDK rejects it with "disconnect"): no 
   assert.equal(GO_LATE_MS, 4500); assert.equal(GO_LOOK_MS, 1250);
 });
 
-test('THE LINE BACK (go.js#lineBack): the server\'s answer = true at once; a dead line = false at QUICK_GO_MS (~3 s); back inside the wait = true; a hung ask never blocks the next; the run stopped waiting = false', async () => {
+test('THE LINE BACK (line.js#lineBack): the server\'s answer = true at once; a dead line = false at QUICK_GO_MS (~3 s); back inside the wait = true; a hung ask never blocks the next; the run stopped waiting = false', async () => {
   assert.equal(QUICK_GO_MS, 3000); assert.ok(FRESH_GO_MS > QUICK_GO_MS && FRESH_GO_MS < GO_WAIT_MS, 'a fresh GO: never the first start\'s 9 s');
   const rig = (ask, stale = () => false) => { let t = 0, seq = 0; const q = [], asks = []; const timer = (fn, d) => q.push({ at: t + d, fn, n: seq++ }), flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
     const p = lineBack({ ask: () => { asks.push(t); return ask(t, timer); }, now: () => t, timer, stale: () => stale(t) });
