@@ -432,3 +432,24 @@ Above `ownerPhone` (HE8):
     // (DAILY FIX — the owner: the big line names it — "LAST TRY · 143 LANES" — today's score is the BEST try, never the last)
     // (FREEFALL DAILY A — a `floors` daily's try says its floors (`f`); a try HELD in flight (the row's `holds`) = RESUME — its look is DAILY B's)
 ```
+
+## js/daily/today-logic.js + js/daily/today.js (moved THIS WEEK, Nov 29 — verbatim)
+
+```js
+/**
+ * ONE TICKET (PURE): { st: 'waiting' | 'progress' | 'between' | 'done', result?, line: { text, best?, gold? } | null, act: 'PLAY' | 'RESUME' |
+ * 'TRY AGAIN' | null (null = the ADMITTED stamp), under?: '2 TRIES LEFT' }.
+ *   BEFORE: the hook — or "DAILY BEST · <value>" (in the ticket's ink) once the player has a best from an EARLIER day.
+ *   DONE: the result + the place ("2ND OF 5 PLAYERS") — a NEW DAILY BEST (beat an EARLIER day's best: `newBest`) = the gold line in its place;
+ *   the very FIRST best (`first`) is never gold. COUNTS FROM TOMORROW / BEING CHECKED (gatedWhy) · THIS RUN COULDN'T BE CHECKED win over both.
+ *   A `tries` daily (JAYWALK): between tries = the LAST try big ("LAST TRY · 143 LANES") + "DAILY BEST · 168 LANES" + TRY AGAIN with "2 TRIES LEFT";
+ *   ADMITTED only once no try is left or the player tapped DONE (`done` — this phone's) — never while tries remain and one wasn't ended by DONE.
+ *   J3 — `d.allDay` (THREE TRIES ALL DAY): `done` is ignored — between tries all day (from the SERVER's tries, any phone), ADMITTED only after
+ *   the last try (the 4 am turn re-reads `today`: a new day's ticket).
+ */
+/** THIS WEEK — WHY a day doesn't count, the SERVER's word (`gated[id]`: 'held' — THE HOLD, /admin's review · 'new' — a same-day profile; never guessed
+ *  here; an OLD answer's `true` = 'new', unless its `checked` says THE HOLD) → 'held' | 'new' | null */
+// ---- THE 4 AM TURN (DFIX2, finding 4): ONE timer to the next day start (re-armed after every answer; a sleeping phone fires it on waking —
+// a stale answer is also caught by loadToday's day check on the dock's visibilitychange) → a fresh `today`; the dock + the screen repaint from
+// onToday as always. A run in flight is untouched: it keeps its own day (run-day.js).
+```

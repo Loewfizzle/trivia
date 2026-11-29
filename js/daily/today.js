@@ -34,7 +34,7 @@ export function markFinished(id, score, extra = {}) {
   if (cache) {
     cache = { ...cache, mine: { ...(cache.mine || {}), [id]: score }, started: { ...(cache.started || {}), [id]: false },
       ...(extra.rf ? { rf: { ...(cache.rf || {}), [id]: true } } : {}),   // (PFIX-3: a finish the server could not check — the ticket says so)
-      ...(extra.counted === false ? { gated: { ...(cache.gated || {}), [id]: true }, ...(extra.held ? { checked: { ...(cache.checked || {}), [id]: true } } : {}), countsFrom: extra.countsFrom || cache.countsFrom } : {}) };
+      ...(extra.counted === false ? { gated: { ...(cache.gated || {}), [id]: extra.held ? 'held' : 'new' }, countsFrom: extra.countsFrom || cache.countsFrom } : {}) };
     tell();
   }
   if (heldRun() && heldRun().id === id) dropHeld();
@@ -51,9 +51,7 @@ export function markLesson(id) { if (cache) { cache = { ...cache, lessons: { ...
 /** (previews + tests: a scripted answer) */
 export function setToday(t) { cache = t; at = Date.now(); tell(); }
 
-// ---- THE 4 AM TURN (DFIX2, finding 4): ONE timer to the next day start (re-armed after every answer; a sleeping phone fires it on waking —
-// a stale answer is also caught by loadToday's day check on the dock's visibilitychange) → a fresh `today`; the dock + the screen repaint from
-// onToday as always. A run in flight is untouched: it keeps its own day (run-day.js).
+// ---- THE 4 AM TURN (DFIX2): one timer to the next day start → a fresh `today` (docs/harbor/boot-headers.md)
 let turnT = 0;
 function armTurn() {
   if (typeof setTimeout !== 'function') return;

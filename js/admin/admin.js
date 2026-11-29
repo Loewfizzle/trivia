@@ -161,6 +161,11 @@ function shell() {
       h('p.ad-dim', 'DAILY BEST — every player’s best result per daily, built from the kept days (once, after the deploy; safe to run again).'),
       h('div.ad-row', h('button.btn.btn-ghost.btn-sm.ad-btn', { type: 'button', onclick: bestPreview }, 'DAILY BEST · PREVIEW')),
       h('div.ad-dly-best', { id: 'ad-dly-best' }),
+      // THIS WEEK — THE BACKFILL (api/_lib/week-fill.js): last week's + this week's RACE and bests from the kept days, last week's champion crowned —
+      // PREVIEW first, then a second tap; safe to run twice
+      h('p.ad-dim', 'THIS WEEK — builds last week’s + this week’s RACE and weekly bests from the kept days, and crowns last week’s champion (once, after the deploy; safe to run again).'),
+      h('div.ad-row', h('button.btn.btn-ghost.btn-sm.ad-btn', { type: 'button', onclick: weekPreview }, 'THIS WEEK · PREVIEW')),
+      h('div.ad-dly-week', { id: 'ad-dly-week' }),
       // CITY E — THE TAPPABLE SHARE CARD: the cards shared links show (7 days each); the owner deletes ONE (a second tap)
       h('p.ad-dim', 'SHARE CARDS — the day’s scorecard a shared link previews (kept 7 days). Delete one by its row, or paste its link / code.'),
       h('div.ad-dly-shares', { id: 'ad-dly-shares' }, h('span.ad-dim', 'Loading…')),
@@ -380,6 +385,20 @@ async function bestPreview() {
       const r = await call('dailyBestBackfill', { confirm: true });
       out.replaceChildren(h('p', h('b', 'Done. '), `${bestLine(r.preview)} — ${r.written} player${r.written === 1 ? '' : 's'} updated${r.gone ? ` · ${r.gone} removed profile${r.gone === 1 ? '' : 's'} skipped` : ''}.`));
       toast('DAILY BEST built'); audit();
+    }))));
+}
+
+// ---------------------------------------------------------------- THIS WEEK — THE BACKFILL
+const weekRow = w => h('p', h('b', `Week of ${dayLabel(`d${w.week.slice(1)}`)} — `), `${w.players} player${w.players === 1 ? '' : 's'} · ${w.points} points · ${w.bests} bests${w.lead.length ? ` · 1ST ${w.lead.map(x => `${x.n} ${x.t}`).join(' · ')}` : ''}${w.unknown ? ` · ${w.unknown} total${w.unknown === 1 ? '' : 's'} with no finish time kept (last in a tie)` : ''}${w.missing ? ` · ${w.missing} daily-days with no counted score` : ''}`);
+async function weekPreview() {
+  const out = document.getElementById('ad-dly-week');
+  const { preview: P } = await call('weekBackfill');
+  const champ = P.champion.already ? 'Last week’s champion is already crowned.' : P.champion.none ? 'Nobody to crown last week.' : `Last week’s champion will be ${P.champion.n} (${P.champion.t} points).`;
+  out.replaceChildren(h('div.ad-tp-dry', ...P.weeks.map(weekRow), h('p', champ), h('p.ad-dim', 'Nothing written yet. Tap twice to build THIS WEEK.'),
+    h('div.ad-row', confirmBtn('Build THIS WEEK now', async () => {
+      const r = await call('weekBackfill', { confirm: true });
+      out.replaceChildren(...r.preview.weeks.map(weekRow), h('p', h('b', 'Done. '), `${r.written} player${r.written === 1 ? '' : 's'} updated · ${r.crowned ? `champion crowned (${r.crowned.pts} points)` : 'no new crown'}${r.gone ? ` · ${r.gone} removed profile${r.gone === 1 ? '' : 's'} skipped` : ''}.`));
+      toast('THIS WEEK built'); audit();
     }))));
 }
 

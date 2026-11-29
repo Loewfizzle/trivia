@@ -129,7 +129,7 @@ try {
   ok(!/COUNTS FROM TOMORROW|BEING CHECKED/i.test(end.text), `the held + finished run's END CARD never says COUNTS FROM TOMORROW ("${end.text.split(String.fromCharCode(10)).join(' | ').slice(0, 120)}")`);
   const tk = await p.evaluate(async () => { const m = await import('/js/profile/api.js'), L = await import('/js/daily/today-logic.js'), C = await import('/js/config.js'); const t = await m.api('daily', { action: 'today' }); const row = t.dailies.find(d => d.id === 'highrise') || C.DAILIES.find(d => d.id === 'highrise'); return { gated: !!(t.gated && t.gated.highrise), st: L.ticketState(t, row), control: L.ticketState({ ...t, gated: { highrise: true } }, row).line.text }; });
   ok(!tk.gated && tk.st.st === 'done' && !/COUNTS FROM TOMORROW/.test(tk.st.line.text), `… and its TICKET neither ("${tk.st.result} · ${tk.st.line.text}")`);
-  ok(tk.control === 'YOUR SCORE COUNTS FROM TOMORROW', '… (the control: a same-day profile’s ticket says it)');
+  ok(tk.control === 'COUNTS FROM TOMORROW', '… (the control: a same-day profile’s ticket says it)');
   // ONE SHOT: a second START answers the day's score
   const again = await p.evaluate(() => import('/js/profile/api.js').then(m => m.api('daily', { action: 'start', game: 'highrise' })));
   ok(again.done === r && again.run == null, 'a second START: the day\'s score, no run');

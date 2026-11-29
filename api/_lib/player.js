@@ -24,6 +24,8 @@ import { bandOf } from '../../js/core/levels.js';
 import { rarestThree, flameOf } from '../../js/core/player.js';
 import { DAILIES } from '../../js/config.js';
 import { streakDay } from '../../js/core/streak.js';
+import { weekKey } from '../../js/core/week.js';
+import { weekBack } from '../../js/core/weekly.js';
 import { topRows as dailyTop } from '../../js/core/every.js';
 
 export const PLAYER_LIMIT = { max: 120, windowMs: 10 * 60_000 };
@@ -51,6 +53,13 @@ async function pidOfDaily(g, bid, now) {
   return null;
 }
 
+/** THIS WEEK (SCORES): a board id from THE RACE / a daily's week / the champion's banner → its pid — matched in this week's race or last week's only */
+async function pidOfWeek(bid, now) {
+  const wk = weekKey(now);
+  for (const w of [wk, weekBack(wk)]) for (const k of Object.keys((await val(`week/${w}/r`)) || {})) if (isPid(k) && boardId(k) === bid) return k;
+  return null;
+}
+
 const cache = new Map();
 export const forgetPlayers = () => cache.clear();
 /** the player's own part (the same for every viewer) — cached briefly */
@@ -75,7 +84,8 @@ export async function pidOfQuery(body = {}, now = Date.now()) {
   const id = String(body.pid || body.id || '');
   const bid = String(body.bid || (BID.test(id) ? id : ''));
   let pid = isPid(id) ? id : null;
-  if (!pid && BID.test(bid) && typeof body.dg === 'string') pid = await pidOfDaily(body.dg, bid, now);
+  if (!pid && BID.test(bid) && body.dg === 'week') pid = await pidOfWeek(bid, now);
+  else if (!pid && BID.test(bid) && typeof body.dg === 'string') pid = await pidOfDaily(body.dg, bid, now);
   if (!pid && BID.test(bid)) pid = await pidOfRow(body.b, bid, now);
   return pid;
 }

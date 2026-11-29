@@ -567,7 +567,7 @@ export function createView() {
     clear(els.end);
     els.end.dataset.out = view.out || '';
     const { el: result } = ccEndResult(view, [...buoys]);
-    const acts = endActions('cc', { onShare: () => share(), rec: finished === 'FAILED' ? NOT_RECORDED : '' });   // (DM1 — THE DAILY KIT)
+    const acts = endActions('cc', { onShare: () => share(), onBack: st && st.onBack, rec: finished === 'FAILED' ? NOT_RECORDED : '' });   // (DM1 — THE DAILY KIT)
     sharer().warm();   // (PFIX-3 — S11: the card is built NOW, as the end screen shows — the tap only sends it)
     const next = acts.next;
     els.rec = acts.rec;

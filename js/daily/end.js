@@ -34,13 +34,19 @@ export function tickTurn(el, { now, day, open, next, alive = () => true }) {
   return id;
 }
 
-/** the block under every daily's result: SHARE (the screen's one pink main), the countdown, the quiet record line → { el, next, rec } */
-export function endActions(prefix, { onShare, rec = '' } = {}) {
+/** the block under a daily's result: the countdown, the quiet record line, then the dailies' ONE ending (THIS WEEK, the owner, Nov 29 — every daily's
+ *  end screen, the same two buttons in the same place): SHARE, and under it BACK TO THE DAILIES (the screen's one main) → { el, next, rec }.
+ *  onBack(true) = the daily screen's: TODAY, this ticket's ADMITTED stamp coming down (no host that can go back → SHARE alone) */
+export function endActions(prefix, { onShare, onBack = null, rec = '' } = {}) {
   const next = h(`div.${prefix}-end-next`);
   const recEl = h(`div.${prefix}-end-rec`, { 'aria-live': 'polite' }, rec);
-  const el = h(`div.${prefix}-end-actions`, tubeButton('SHARE', { kind: 'main', block: true, cls: `${prefix}-share`, attrs: { 'data-gesture': true }, onClick: () => onShare() }), next, recEl);
+  const el = h(`div.${prefix}-end-actions`, next, recEl, h('div.dy-endfoot',
+    tubeButton('SHARE', { kind: 'secondary', block: true, cls: `${prefix}-share`, attrs: { 'data-gesture': true }, onClick: () => onShare() }),
+    onBack ? backToDailies(() => onBack(true)) : null));
   return { el, next, rec: recEl };
 }
+/** BACK TO THE DAILIES — the end screen's last button (HIGH RISE's + FREEFALL's + JAYWALK's daily cards draw the same one) */
+const backToDailies = onClick => tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, cls: 'dy-endback', attrs: { 'data-press': true, 'data-pad': 'b' }, onClick });
 /** the line the record shows only once every try failed */
 export const NOT_RECORDED = 'NOT RECORDED · NO SIGNAL';
 

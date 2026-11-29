@@ -181,7 +181,7 @@ function openScreen(tab0) {
     for (const [b, rows] of Object.entries(fresh0.boards || {})) if (Array.isArray(rows)) { every[b] = rows; everyCached.add(b); }
   }
   const upd = (on, failed = false) => (on ? h('span.dy-upd', ' · UPDATING…') : failed ? h('span.dy-upd.is-failed', ' · COULDN’T UPDATE') : null);
-  const dropSurfaces = () => { for (const sf of surfaces) { try { sf.destroy(); } catch { /* fine */ } } surfaces = []; };
+  const dropSurfaces = () => { for (const sf of surfaces) { try { sf.destroy(); } catch { /* fine */ } } surfaces = []; if (week) week.drop(); };
   els.head = h('header.dy-head', backBtn('Back', () => closeAll()),
     h('h1.dy-sign', { 'aria-label': 'The dailies' }, h('span.dy-sign-t', 'THE DAILIES')));
   els.tabs = h('nav.dy-tabs', { role: 'tablist' },
@@ -208,6 +208,7 @@ function openScreen(tab0) {
     els.tScores.classList.toggle('is-on', tab === 'scores'); els.tScores.setAttribute('aria-selected', String(tab === 'scores'));
     els.body.classList.toggle('is-today', tab !== 'scores'); els.body.classList.toggle('is-scores', tab === 'scores');   // (DFIX3 — TODAY centred)
     clear(els.body);
+    els.body.classList.toggle('is-week', tab === 'scores' && scope === 'week');
     if (!t.dailies || !t.dailies.length) { els.body.append(h('p.dy-quiet', t.down ? 'The dailies are resting. Try again in a minute.' : 'No dailies today.')); return; }
     if (tab === 'scores') paintScores(t); else paintToday(t);
   };
@@ -286,17 +287,39 @@ function openScreen(tab0) {
   // your place. Checked = YOUR TABLE (DFIX2's view — "YOUR FRIENDS · TODAY", no FRIEND word); ALL TIME the same two ways (the daily's ALL TIME
   // board top 10 + YOU, friends marked · YOUR TABLE's averages). The ten-days rule + the average unchanged. Works for 1–6 dailies.
   function scopeRow() {
-    const sw = h('div.dy-scope', { role: 'tablist', 'aria-label': 'Today or all time' }, ...[['today', 'TODAY’S SCORES'], ['all', 'ALL TIME']].map(([v, l]) =>
-      h(`button.dy-scope-b${scope === v ? '.is-on' : ''}`, { type: 'button', 'data-press': true, role: 'tab', 'aria-selected': String(scope === v), onclick: () => { if (scope !== v) { sfx('select'); scope = v; paint(); } } }, l)));
+    // (THIS WEEK — the owner, Nov 29: TODAY · THIS WEEK · ALL TIME; TODAY on every visit)
+    const sw = h('div.dy-scope', { role: 'tablist', 'aria-label': 'Today, this week or all time' }, ...[['today', 'TODAY'], ['week', 'THIS WEEK'], ['all', 'ALL TIME']].map(([v, l]) =>
+      h(`button.dy-scope-b${scope === v ? '.is-on' : ''}`, { type: 'button', 'data-press': true, role: 'tab', 'aria-selected': String(scope === v), onclick: () => { if (scope !== v) { sfx('select'); scope = v; if (week) week.reset(); paint(); } } }, l)));
     const box = h(`button.dy-fbox${friendsOnly ? '.is-on' : ''}`, { type: 'button', 'data-press': true, role: 'checkbox', 'aria-checked': String(friendsOnly), 'aria-label': 'Friends only', onclick: () => { sfx('select'); friendsOnly = !friendsOnly; paint(); } },
       h('i.dy-fbox-sq', { 'aria-hidden': 'true', html: TICK }), h('span', 'FRIENDS'));
     return h('div.dy-scope-row', sw, box);
   }
   function paintScores(t) {
     els.body.append(scopeRow());
+    loadWeekTab();   // (its module — warmed with SCORES; its one call only once THIS WEEK is opened)
+    if (scope === 'week') { paintWeek(t); return; }
     if (scope === 'all') { paintAllTime(t); return; }
     if (friendsOnly) { paintTable(t); return; }
     paintEveryone(t);
+  }
+  // THIS WEEK (js/daily/week-tab.js — lazy): the screen lends it its pieces; its answer is kept with the other scores, one call a visit
+  let week = null, weekP = null;
+  function loadWeekTab() {
+    if (week || weekP) return;
+    weekP = lazyImport(import('../daily/week-tab.js'), '../daily/week-tab.js').then(M => {
+      week = M.createWeek({ inkVars, opener, resultEl, upd, me, names, friendCard, myPublic: () => (pidMod && pidMod.myPublic && pidMod.myPublic()) || null, friendsOnly: () => friendsOnly,
+        repaint: () => { rev++; repaint(); }, keep: w => keepScores({ day: dayNow(), week: w }), gone: () => gone, scroller: () => els.scroll });
+      const C = scoresCache();
+      if (C && C.day === dayNow() && C.week) week.seed(C.week);
+      if (!gone && scope === 'week') { rev++; repaint(); }
+    }).catch(e => { weekP = null; console.warn('[week]', e && e.message); });
+  }
+  function paintWeek(t) {
+    if (!week) { els.body.append(h('p.dy-quiet', '…')); return; }
+    week.load(JSON.stringify((t && t.mine) || {}));   // (asked again only when one of YOUR results changes — as EVERYONE's)
+    const host = h('div.dy-week');
+    els.body.append(host);
+    week.paint(host, t);
   }
   /** a daily's panel head (its ticket art + name) */
   const secHead = d => h('h2.dy-sec-h', h('span.dy-sec-art', { html: TICKET_ART[d.ticket] || TICKET_ART.star }), d.name);
@@ -565,12 +588,13 @@ function openScreen(tab0) {
   lazyImport(import('../profile/friends.js'), '../profile/friends.js').then(F => F.loadFriends()).then(f => { friends = f; if (!gone) repaint(); }).catch(() => {});
   paint();
   // (CITY D: the kept scores were another player's — a key restored on this phone: back to waiting for the fresh ones)
-  pidReady.then(() => { if (fresh0 && fresh0.pid && pidNow() && fresh0.pid !== pidNow()) { if (evCached) { ev = null; evCached = false; } if (ptsCached) { pts = null; ptsCached = false; } for (const b of everyCached) delete every[b]; everyCached.clear(); evFailed = ptsFailed = false; everyFailed.clear(); rev++; } if (!gone) repaint(); });
+  pidReady.then(() => { if (fresh0 && fresh0.pid && pidNow() && fresh0.pid !== pidNow()) { if (evCached) { ev = null; evCached = false; } if (ptsCached) { pts = null; ptsCached = false; } for (const b of everyCached) delete every[b]; everyCached.clear(); if (week) week.seed(null); evFailed = ptsFailed = false; everyFailed.clear(); rev++; } if (!gone) repaint(); });
   loadToday({ fresh: true });
   return {
     setTab(t) { if (t !== tab) { tab = t; paint(); } },
     close() { gone = true; off(); clearInterval(clockT); dropSurfaces(); O.close(); },
-    surfaces: () => surfaces.length,
+    surfaces: () => surfaces.length + (week ? week.test.surfaces() : 0),
+    week: () => week,
   };
 }
 let pidMod = null;
@@ -734,4 +758,5 @@ function openRun(id) {
 if (typeof window !== 'undefined') window.__daily2 = { shareReady: () => (shareH ? shareH.ready() : Promise.resolve(false)), syncDaily, state: () => ({ screen: !!scr, run: run ? run.id : null, key: lastKey }), sweptAt: () => sweptAt, heldRun, setSweepNext: v => { sweepNext = !!v; },
   setStampNext: id => { stampNext.add(id); },   // (DFIX3 — the previews + the tests: the stamp-down on the next paint)
   // DFIX2 — the tests: the effect surfaces open on SCORES (0 once the screen closes), the 4 am turn (stale = make the kept answer yesterday's)
+  week: () => (scr && scr.week() ? { open: scr.week().test.open() } : null),
   surfaces: () => (scr ? scr.surfaces() : 0), stale: staleToday, turn: turnNow };

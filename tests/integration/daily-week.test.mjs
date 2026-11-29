@@ -1,0 +1,203 @@
+// THIS WEEK + THE CHAMPION RECORD on the emulators (/api, no browser — docs/progression.md "THIS WEEK + THE CHAMPION"): a week of finishes across two dailies
+// → THE RACE + the weekly bests (the truth on the stats, the copy on week/) · the `week` answer (public faces, YOUR TABLE, your own row) · Monday 4 am → THE
+// CHAMPION RECORD (one, public part a BOARD id; two phones at once; DON'T COUNT + UNDO; the no-winner week) · the BACKFILL (preview writes nothing; twice =
+// once; a half week never crowned) · the prune · the player page from a row.   FIXED CLOCKS: the weeks of Dec 7 + Dec 14 2026 (never the real day).
+//   cd tests/integration && node --test daily-week.test.mjs        (the emulators running)
+process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
+process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
+process.env.GCLOUD_PROJECT ||= 'demo-arcade';
+process.env.ADMIN_PIDS = '';
+process.env.BOARD_MIN_MATCHES = '1';
+process.env.DAILY_TEST = '1';
+
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { ref, val, fb } from '../../api/_lib/fb.js';
+import { deleteApp } from 'firebase-admin/app';
+import { profileAction } from '../../api/profile.js';
+import { dailyAction, forgetBudgets } from '../../api/daily.js';
+import { adminAction } from '../../api/admin.js';
+import { clearSwitchCache, forgetPicks, loadDailies } from '../../api/_lib/dailies.js';
+import { wordsFor, forgetPwDays, pwLists } from '../../api/_lib/pw.js';
+import { ccBoard } from '../../api/_lib/cc.js';
+import { forgetBoards } from '../../api/_lib/cc-board.js';
+import { boardId, clearBoardCache } from '../../api/_lib/lb.js';
+import { clearNoCount } from '../../api/_lib/nocount.js';
+import { crownWeek, forgetCrowned, forgetWeek } from '../../api/_lib/week.js';
+import { weekBackfill } from '../../api/_lib/week-fill.js';
+import { playerAnswer } from '../../api/_lib/player.js';
+import { dailyPoints } from '../../js/core/daily-points.js';
+import { dayNum, dayOf, dayStartAt } from '../../js/core/streak.js';
+import { DAILIES } from '../../js/config.js';
+for (const r of DAILIES) if (r.liveFrom) delete r.liveFrom;   // (this file's dailies are its own)
+
+const DAY = 86_400_000, H = 3600e3;
+const MON = dayStartAt('d20261207'), WK = 'w20261207', NEXT = dayStartAt('d20261214');
+const at = (d, h = 6, m = 0) => dayStartAt(dayOf(dayNum('d20261207') + d)) + (h * 60 + m) * 60e3;   // (day 0 = Monday Dec 7; h hours past 4 am)
+const NODES = ['profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'dly', 'dsched', 'pcount', 'streak', 'progress', 'pfr', 'seats', 'dsecret', 'nocount', 'week', 'ffheld'];
+const fresh = () => { forgetCrowned(); forgetWeek(); clearBoardCache(); clearNoCount(); forgetBudgets(); };
+before(async () => { await ref('/').update(Object.fromEntries(NODES.map(n => [n, null]))); forgetPicks(); forgetPwDays(); forgetBoards(); clearSwitchCache(); await loadDailies(); fresh(); });
+after(async () => { await deleteApp(fb().app); });
+
+const ensure = (uid, name, t = MON - 9 * DAY) => profileAction(uid, { action: 'ensure', name, avatar: 'bolt', color: 'cyan' }, '', t);
+const D = (uid, body, t) => dailyAction(uid, body, t);
+const pidOf = uid => val(`uids/${uid}`);
+/** THE PASSWORD on a day in `extra` + 2 guesses (extra 0 … 5 misses at door one) → the finish */
+async function password(uid, t, extra = 0) {
+  const r0 = await D(uid, { action: 'start', game: 'password' }, t), [W1, W2] = await wordsFor(r0.day), bad = new Set(W1 + W2);
+  const miss = pwLists().answers.find(w => new Set(w).size === 5 && ![...w].some(c => bad.has(c)));
+  let k = t;
+  for (let i = 0; i < extra; i++) await D(uid, { action: 'guess', game: 'password', word: miss }, (k += 1500));
+  await D(uid, { action: 'guess', game: 'password', word: W1 }, (k += 1500));
+  await D(uid, { action: 'guess', game: 'password', word: W2 }, (k += 1500));
+  return D(uid, { action: 'finish', game: 'password' }, (k += 500));
+}
+/** COAST CLEAR: caught after `n` safe digs → the finish */
+async function caught(uid, t, n = 2) {
+  const r0 = await D(uid, { action: 'start', game: 'coastclear' }, t), b = await ccBoard(r0.day);
+  let k = t;
+  for (const c of b.open.slice(0, n)) await D(uid, { action: 'dig', game: 'coastclear', cell: c }, (k += 900));
+  for (const c of b.lights.slice(0, 3)) await D(uid, { action: 'dig', game: 'coastclear', cell: c }, (k += 900));
+  return D(uid, { action: 'finish', game: 'coastclear' }, (k += 900));
+}
+const W = (uid, t) => { forgetWeek(); return D(uid, { action: 'week' }, t); };
+
+test('A WEEK OF FINISHES: the RACE total + its time on the stats in the finish’s own transaction, the server-only copy beside it; the weekly best; a repeat = the same numbers', async () => {
+  for (const [u, n] of [['w-ann', 'ANN'], ['w-bob', 'BOB'], ['w-cat', 'CAT'], ['w-new', 'NEWB']]) await ensure(u, n, u === 'w-new' ? at(0, 2) : undefined);
+  const [ann, bob, cat, nw] = await Promise.all(['w-ann', 'w-bob', 'w-cat', 'w-new'].map(pidOf));
+  // Monday: ANN 2 guesses · BOB 4 · NEWB (made today): not counted
+  const f1 = await password('w-ann', at(0, 6), 0); assert.equal(f1.counted, true);
+  await password('w-bob', at(0, 7), 2);
+  const fn = await password('w-new', at(0, 8), 0); assert.equal(fn.counted, false);
+  // Tuesday: ANN 5 guesses (worse) · BOB caught at COAST CLEAR · CAT 2
+  await password('w-ann', at(1, 6), 3);
+  const cc = await caught('w-bob', at(1, 7), 4);
+  await password('w-cat', at(1, 9), 0);
+  const P = s => dailyPoints('password', s), dp = await val(`pstats/${ann}/dp`);
+  assert.deepEqual([dp.w[WK].t, dp.w[WK].b.password.s], [P(2) + P(5), 2], 'the points add up; the best stays Monday’s');
+  assert.ok(dp.w[WK].at > at(1, 6) && dp.w[WK].at < at(1, 6) + 60e3, 'the time THIS total was reached');
+  assert.deepEqual(await val(`week/${WK}/r/${ann}`), { t: dp.w[WK].t, at: dp.w[WK].at }, 'the copy');
+  assert.equal((await val(`week/${WK}/r/${bob}`)).t, P(4) + dailyPoints('coastclear', cc.score));
+  const bb = await val(`week/${WK}/b`);
+  assert.deepEqual([bb.password[ann].s, bb.password[bob].s, bb.password[cat].s, bb.coastclear[bob].s], [2, 4, 2, cc.score]);
+  assert.ok(bb.coastclear[bob].e && bb.coastclear[bob].e.sp === 3, 'COAST CLEAR’s spots ride with its best');
+  assert.equal(await val(`week/${WK}/r/${nw}`), null, 'a not-counting result never enters the week');
+  assert.equal(await val(`pstats/${nw}/dp`), null);
+  const again = await D('w-ann', { action: 'finish', game: 'password' }, at(1, 8)); assert.equal(again.again, true);
+  assert.deepEqual((await val(`pstats/${ann}/dp`)), dp, 'a finish again changes nothing');
+});
+
+test('THE `week` ANSWER: ONE call — the race (public faces by board id, never a pid), each daily’s week, YOU, YOUR TABLE; ties by the earlier time; DON’T COUNT at read', async () => {
+  await ensure('w-dee', 'DEE');
+  const [ann, bob, cat, dee] = await Promise.all(['w-ann', 'w-bob', 'w-cat', 'w-dee'].map(pidOf));
+  await ref('pfr').update({ [`${ann}/f/${bob}`]: 1, [`${bob}/f/${ann}`]: 1 });
+  const w = await W('w-ann', at(1, 12));
+  assert.deepEqual([w.week, w.ends, w.champ], [WK, NEXT, null]);
+  assert.ok(!JSON.stringify({ ...w, friends: null }).includes(ann) && !JSON.stringify({ ...w, friends: null }).includes(bob), 'no pid outside YOUR TABLE');
+  const name = r => (w.faces[r.id] || {}).n;
+  assert.deepEqual(w.race.rows.map(r => [name(r), r.rank, !!r.me, !!r.f]), [['ANN', 1, true, false], ['BOB', 2, false, true], ['CAT', 3, false, false]]);
+  assert.equal(w.race.rows[1].id, boardId(bob));
+  assert.deepEqual(w.games.password.rows.map(name), ['ANN', 'CAT', 'BOB'], '2 + 2 + 4: the tie to Monday’s');
+  assert.deepEqual([w.games.password.mine.rank, w.games.coastclear.mine, w.games.coastclear.rows.length], [1, undefined, 1], 'NOT PLAYED: no place of yours');
+  assert.deepEqual(w.friends.race.map(r => [r.k, r.rank]), [[ann, 1], [bob, 2]], 'YOUR TABLE: you + your friends, ranked among yourselves');
+  assert.deepEqual(w.friends.games.password.map(r => r.k), [ann, bob]);
+  const d = await W('w-dee', at(1, 12));
+  assert.deepEqual([d.race.n, d.race.mine, d.friends.race.length], [3, undefined, 0], 'someone who has not played: no row');
+  // the player page from a row's card — its board id in this week's race
+  const pg = await playerAnswer('w-dee', { id: boardId(cat), dg: 'week' }, at(1, 12)); assert.equal(pg.card.n, 'CAT');
+  await assert.rejects(playerAnswer('w-dee', { id: boardId(dee), dg: 'week' }, at(1, 12)), e => e.status === 404, 'not in a race: not found');
+  // a hidden profile (the boards' opt-out) takes no place; a flagged one neither — its own view still shows itself
+  await ref(`profiles/${ann}/h`).set(true); fresh();
+  assert.deepEqual((await W('w-dee', at(1, 12))).race.rows.map(r => r.rank), [1, 2]);
+  assert.deepEqual((await W('w-ann', at(1, 12))).race.rows[0].me, 1, 'your own row stays');
+  await ref(`profiles/${ann}/h`).remove();
+  await ref(`nocount/${ann}`).set({ at: 1, by: 'x' }); fresh();
+  assert.equal((await W('w-dee', at(1, 12))).race.n, 2); assert.equal((await W('w-ann', at(1, 12))).race.n, 3);
+  await ref(`nocount/${ann}`).remove(); fresh();
+});
+
+test('MONDAY 4 AM: last week’s winner — ONE record, the first call after the line; two phones at once = one; `week` shows the banner; the record’s public part is a board id', async () => {
+  const [ann, bob, cat] = await Promise.all(['w-ann', 'w-bob', 'w-cat'].map(pidOf));
+  await ref(`week/${'w20261130'}/r/${cat}`).set({ t: 77, at: 5 });   // (a week before: prunes later)
+  fresh();
+  await D('w-dee', { action: 'today' }, NEXT - 60e3);
+  assert.equal((await val('progress/champion/pub/week')) === WK, false, '3:59 am: not yet');
+  fresh();
+  await Promise.all([D('w-dee', { action: 'today' }, NEXT + 1e3), D('w-cat', { action: 'today' }, NEXT + 1e3), crownWeek({ now: NEXT + 1e3 })]);
+  const t = (await val(`week/${WK}/r/${ann}`)).t, rec = await val('progress/champion');
+  assert.deepEqual([rec.pid, rec.pub.id, rec.pub.week, rec.pub.pts], [ann, boardId(ann), WK, t]);
+  const at0 = rec.pub.at;
+  fresh(); await D('w-bob', { action: 'today' }, NEXT + 9e3); await crownWeek({ now: NEXT + 10e3 });
+  assert.equal((await val('progress/champion/pub/at')), at0, 'safe to run again');
+  const w = await W('w-bob', NEXT + 20e3);
+  assert.deepEqual([w.champ.n, w.champ.week, w.champ.pts, w.champ.f, w.champ.pid], ['ANN', WK, t, 1, undefined]);
+  assert.deepEqual([w.week, w.race.n], ['w20261214', 0], 'a new race');
+  assert.equal((await W('w-ann', NEXT + 21e3)).champ.me, 1);
+  // a run that crossed 4 am (Sunday's) lands on ITS week, after the crowning: the race grows, the champion stays
+  await ref(`week/${WK}/r/${bob}`).update({ t: 9999 }); fresh(); await crownWeek({ now: NEXT + H });
+  assert.equal(await val('progress/champion/pid'), ann);
+  await ref(`week/${WK}/r/${bob}`).update({ t: (await val(`pstats/${bob}/dp`)).w[WK].t });
+});
+
+test('DON’T COUNT: the owner flags the champion → decided afresh (second place); UNDO → back; a flag on anyone else moves nothing', async () => {
+  const [ann, bob, cat] = await Promise.all(['w-ann', 'w-bob', 'w-cat'].map(pidOf));
+  await ensure('w-own', 'OWNER'); process.env.ADMIN_PIDS = await pidOf('w-own');
+  const flag = (p, on, t) => { fresh(); return adminAction('w-own', { action: 'noCount', pid: p, on }, t); };
+  try {
+    await flag(cat, true, NEXT + 2 * H); assert.equal(await val('progress/champion/pid'), ann);
+    await flag(cat, false, NEXT + 2 * H);
+    await flag(ann, true, NEXT + 3 * H); assert.deepEqual([await val('progress/champion/pid'), await val('progress/champion/pub/id')], [bob, boardId(bob)]);
+    fresh(); assert.equal((await W('w-cat', NEXT + 3 * H)).champ.n, 'BOB');
+    await flag(ann, false, NEXT + 4 * H); assert.equal(await val('progress/champion/pid'), ann);
+  } finally { process.env.ADMIN_PIDS = ''; await ref('nocount').remove(); fresh(); }
+});
+
+test('A WEEK NOBODY PLAYED: no record (the old champion’s week is over); the prune takes the weeks past three, the record stays', async () => {
+  const later = NEXT + 7 * DAY + H;   // (Mon Dec 21: the week of Dec 14 had no finish)
+  fresh(); await D('w-dee', { action: 'today' }, later);
+  assert.equal(await val('progress/champion'), null);
+  assert.equal((await W('w-dee', later)).champ, null);
+  // put ANN's week back on the record's place, then a much later Monday: the old weeks are gone
+  await ref(`week/w20261228/r/${await pidOf('w-cat')}`).set({ t: 50, at: 9 });
+  fresh(); await D('w-dee', { action: 'today' }, dayStartAt('d20270104') + H);
+  assert.equal(await val('progress/champion/pid'), await pidOf('w-cat'));
+  assert.equal(await val('week/w20261130'), null, 'five weeks back: pruned'); assert.equal(await val(`week/${WK}`), null, 'four back: pruned');
+  assert.ok(await val('week/w20261228'), 'last week stays');
+  await ref('progress/champion').remove();
+});
+
+test('THE BACKFILL: the weeks BEFORE this was built — a half week is never crowned; PREVIEW writes nothing; the run builds last week + this week and crowns; twice = once; audited', async () => {
+  // Thu Nov 19 + Mon Nov 23 2026 (before WEEK_FROM): finishes exist, their week's marks + copies wiped as if this pass had not been there
+  const M1 = dayStartAt('d20261119') + 6 * H, M2 = dayStartAt('d20261124') + 6 * H, now = dayStartAt('d20261126') + 6 * H;
+  for (const [u, n] of [['b-ada', 'ADA'], ['b-ben', 'BEN'], ['b-cyd', 'CYD']]) await ensure(u, n, M1 - 9 * DAY);
+  const [ada, ben, cyd] = await Promise.all(['b-ada', 'b-ben', 'b-cyd'].map(pidOf));
+  await password('b-ben', M1, 0); await password('b-ada', M1 + H, 0);     // (a tie on 100: BEN first)
+  await password('b-cyd', M1 + 2 * H, 3);
+  await password('b-ada', M2, 2); await caught('b-cyd', M2 + H, 3);
+  await ref('week').remove(); await ref('progress/champion').remove();
+  for (const p of [ada, ben, cyd]) { const w = (await val(`pstats/${p}/dp/w`)) || {}; for (const k of Object.keys(w)) await ref(`pstats/${p}/dp/w/${k}`).update({ at: null, b: null }); }
+  fresh();
+  await D('b-ada', { action: 'today' }, now);
+  assert.equal(await val('progress/champion'), null, 'half a week (nothing recorded): never crowned by itself');
+  const p1 = await weekBackfill({ confirm: false, now });
+  assert.ok(p1.dryRun && p1.preview.weeks.length === 2 && p1.preview.champion.n === 'BEN' && p1.preview.champion.t === 100, JSON.stringify(p1.preview));
+  assert.deepEqual(p1.preview.weeks.map(w => [w.week, w.players]), [['w20261116', 3], ['w20261123', 2]]);
+  assert.equal(await val('week'), null, 'PREVIEW writes nothing');
+  await ensure('b-own', 'OWNER2'); process.env.ADMIN_PIDS = await pidOf('b-own');
+  try {
+    await assert.rejects(adminAction('b-ada', { action: 'weekBackfill', confirm: true }, now), e => e.status === 403);
+    const r = await adminAction('b-own', { action: 'weekBackfill', confirm: true }, now);
+    assert.ok(r.done && r.written >= 4, JSON.stringify(r)); assert.deepEqual(r.crowned, { week: 'w20261116', pts: 100 });
+    const snap = JSON.stringify([await val('week'), await val('progress/champion'), await val(`pstats/${ada}/dp`), await val(`pstats/${cyd}/dp`)]);
+    assert.equal(await val('progress/champion/pid'), ben, 'the tie: whoever finished first');
+    assert.deepEqual([(await val(`week/w20261123/r/${ada}`)).t, (await val(`week/w20261123/b/password/${ada}`)).s, (await val(`week/w20261123/b/coastclear/${cyd}`)).e.sp], [dailyPoints('password', 4), 4, 3]);
+    assert.ok((await val(`week/w20261116/r/${ben}`)).at > M1);
+    fresh(); const r2 = await adminAction('b-own', { action: 'weekBackfill', confirm: true }, now + 60e3);
+    assert.deepEqual([r2.written, r2.crowned], [0, null]);
+    assert.equal(JSON.stringify([await val('week'), await val('progress/champion'), await val(`pstats/${ada}/dp`), await val(`pstats/${cyd}/dp`)]), snap, 'twice = once');
+    assert.ok(Object.values((await val('audit')) || {}).some(a => a.act === 'weekBackfill'), 'audited');
+    // this week, now whole, is crowned by Monday's own call
+    fresh(); await D('b-ada', { action: 'today' }, dayStartAt('d20261130') + 1e3);
+    assert.deepEqual([await val('progress/champion/pub/week'), await val('progress/champion/pid')], ['w20261123', ada]);
+  } finally { process.env.ADMIN_PIDS = ''; }
+});

@@ -168,7 +168,7 @@ test('THE HELD RUN: a hidden page RESUMES (a hold used) — from the last tap th
   n = await D(nu, { action: 'start', game: 'highrise' }, np.end + 20e3); np = await playLeg(n, { floors: 4, botSeed: 'newb' });
   await writeEnd(n.run.path, np.endAll);
   const nf = await D(nu, { action: 'finish', game: 'highrise' }, np.endAll + 8e3), nt = await D(nu, { action: 'today' }, np.endAll + 60e3);
-  assert.equal(nf.counted, false, 'a SAME-DAY profile (the same held run): not counted'); assert.equal(nt.gated.highrise, true, '… its ticket says COUNTS FROM TOMORROW');
+  assert.equal(nf.counted, false, 'a SAME-DAY profile (the same held run): not counted'); assert.equal(nt.gated.highrise, 'new', '… its ticket says COUNTS FROM TOMORROW');
 });
 
 test('THE ANTI-CHEAT PASS — THE HOLD on a day: a perfect-timing script\'s day (held + resumed on the way) is HELD — XP + the streak paid, out of the histogram / the top / the points / DAILY BEST, the row on ffheld/ (once); `today` says checked (YOUR SCORE IS BEING CHECKED), never countsFrom; /admin\'s RELEASE writes no board', async () => {
@@ -184,7 +184,7 @@ test('THE ANTI-CHEAT PASS — THE HOLD on a day: a perfect-timing script\'s day 
   const id = `dly_highrise_${s.day}_0_${pid}`, h = await val(`ffheld/${id}`);
   assert.ok(h && h.g === 'highrise' && h.bd === 'highrise-daily' && h.dy === 1 && h.f === 200 && /ON THE SAME TICK/.test(h.why), JSON.stringify(h));
   const t = await D(uid, { action: 'today', share: true }, p.endAll + 5000);
-  assert.deepEqual([t.gated.highrise, t.checked.highrise, t.countsFrom, t.share.highrise.chk], [true, true, undefined, 1]);
+  assert.deepEqual([t.gated.highrise, t.checked.highrise, t.countsFrom, t.share.highrise.chk], ['held', true, undefined, 1]);
   const e = await D(uid, { action: 'ended', game: 'highrise' }, p.endAll + 6000); assert.equal(e.run.s.chk, 1, 'TAP A TICKET: its end screen says so');
   const f2 = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 7000); assert.deepEqual([f2.again, f2.held], [true, true]);
   const { heldRelease } = await import('../../api/_lib/held.js');

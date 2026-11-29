@@ -201,7 +201,7 @@ export function createView() {
     els.end.classList.toggle('is-crack', crack);
     els.end.classList.toggle('is-fail', !crack);
     // (the owner's ADD-ON: no status text on the end screen — the record's state lives in the hook + a quiet NO SIGNAL line only when it failed)
-    const acts = endActions('pw', { onShare: () => share() });   // (DM1 — THE DAILY KIT: SHARE + the countdown + the record line)
+    const acts = endActions('pw', { onShare: () => share(), onBack: st && st.onBack });   // (DM1 — THE DAILY KIT: SHARE + the countdown + the record line)
     sharer().warm();   // (PFIX-3 — S11: the card is built NOW, as the end screen shows — the tap only sends it)
     const rec = acts.rec, next = acts.next;
     els.end.append(result, acts.el);

@@ -176,7 +176,13 @@ body[data-look="day"] .dy-hook.dy-best, body[data-look="day"] .dy-rank.dy-best {
 .dy-rank.dy-gold { font: 900 12px/1.2 var(--font-ui); letter-spacing: 0.16em; color: #ffd36a;
   background: linear-gradient(100deg, #fff3c4 0%, #ffd36a 30%, #e7a92a 55%, #fff1b8 75%, #f2bd46 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 0 4px rgba(255, 196, 80, 0.45)); }
-body[data-look="day"] .dy-rank.dy-gold { color: #7a4f00; background-image: linear-gradient(100deg, #8a5c00 0%, #b07a12 40%, #6e4600 70%, #9c6a08 100%); filter: none; }
+body[data-look="day"] .dy-rank.dy-gold { color: #6a4300; background-image: linear-gradient(100deg, #7a5000 0%, #8f6208 38%, #5e3b00 68%, #855a06 100%); filter: none; }
+/* THIS WEEK (the owner, Nov 29) — THE FOIL RULE: a thin 2 px line of gold foil under NEW DAILY BEST, the words' own width — every ticket + every daily end card,
+   both looks (by day the gold alone read as FREEFALL's amber); drawn, never a pill */
+.dy-rank.dy-gold, .dy-jw-note.dy-gold { position: relative; align-self: flex-start; padding-bottom: 5px; }
+.dy-jw-note.dy-gold { align-self: center; padding-bottom: 7px; }
+.dy-rank.dy-gold::after, .dy-jw-note.dy-gold::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 1px; background: linear-gradient(90deg, #c98a12 0%, #ffe9a8 50%, #c98a12 100%); }
+body[data-look="day"] .dy-rank.dy-gold::after { background: linear-gradient(90deg, #8a5c00 0%, #f2bd46 50%, #8a5c00 100%); }
 .dy-act-col { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .dy-left { font: 700 10px/1 var(--font-ui); letter-spacing: 0.14em; color: var(--dy-dim); white-space: nowrap; }
 /* DAILY FIX — PLAY IN ITS TICKET's INK (the owner): every ticket's PLAY / RESUME / TRY AGAIN is a tube of THAT ticket's TICKET_INK (--tk = the night
@@ -291,6 +297,7 @@ body[data-look="day"] .dy-run > .dy-back { color: #14284a; }
 .dy-cards .lb-row.lb-strip .lb-rank { font: 800 13px/1 var(--font-num); letter-spacing: 0.02em; color: var(--dy-dim); white-space: nowrap; }
 .dy-cards .lb-row.lb-strip.is-first .lb-rank { color: var(--dy-seg-on); }
 .dy-cards .lb-row.lb-strip.is-me .lb-rank { color: #ff6fc8; }
+body[data-look="day"] .dy-cards .lb-row.lb-strip.is-me .lb-rank { color: #b0127a; }   /* (THIS WEEK: the night pink is 2.4 : 1 on the day panel) */
 .dy-card { position: relative; border-radius: 12px; }
 .dy-card .vl-strip { width: 100%; }
 .dy-card .lb-sub { justify-content: flex-end; margin: 4px 2px 0; }
@@ -311,7 +318,7 @@ body[data-look="day"] .dy-run > .dy-back { color: #14284a; }
 /* BOARD 2.0 B — SCORES → ALL TIME: TODAY · ALL TIME (a quiet two-way switch under the tabs; NO PILLS — a lit underline on the chosen word, the
    dailies' own tab language), the average under each card ("83.3 AVG"), the 10-day line, EVERYONE's top 3 + SEE THE FULL BOARD › */
 .dy-scope { display: flex; justify-content: center; gap: 4px; margin: -6px auto 12px; width: max-content; padding: 3px; border-radius: 10px; background: var(--dy-panel-hi); box-shadow: inset 0 0 0 1px var(--dy-line); }
-.dy-scope-b { min-height: 34px; min-width: 96px; padding: 0 12px; border: 0; border-radius: 8px; background: none; cursor: pointer; font: 800 11px/1 var(--font-ui); letter-spacing: 0.2em; color: var(--dy-tab); -webkit-tap-highlight-color: transparent; }
+.dy-scope-b { min-height: 34px; min-width: 0; padding: 0 11px; white-space: nowrap; border: 0; border-radius: 8px; background: none; cursor: pointer; font: 800 11px/1 var(--font-ui); letter-spacing: 0.12em; color: var(--dy-tab); -webkit-tap-highlight-color: transparent; }
 .dy-scope-b.is-on { color: var(--dy-tab-on); background: var(--dy-seg); box-shadow: inset 0 -2px 0 var(--dy-seg-on); }
 /* (THE ERRORS GROUP, Nov 12 night — /admin's LOST TAP: the tab is 34 pt tall; its TAP AREA 44 pt — an invisible ::after, the corner buttons' way) */
 .dy-scope-b { position: relative; }
@@ -329,9 +336,9 @@ body[data-look="day"] .dy-run > .dy-back { color: #14284a; }
    FRIENDS box on the RIGHT (wrapped onto its own line under the switch when the row can't hold both — never squeezed); the box: a small square,
    the ink's outline (night: the pale ink · day: dark navy), a WHITE TICK ON BLUE when checked, the word in the house small caps; its tap area
    44 pt tall. No pill anywhere. ---- */
-.dy-scope-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin: -6px 0 12px; }
+.dy-scope-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; margin: -6px 0 12px; }
 .dy-scope-row .dy-scope { margin: 0; }
-.dy-fbox { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-left: auto; padding: 0 2px 0 8px; border: 0; background: none; cursor: pointer;
+.dy-fbox { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-left: auto; padding: 0 2px 0 6px; border: 0; background: none; cursor: pointer;
   font: 800 11px/1 var(--font-ui); letter-spacing: 0.2em; color: var(--dy-ink); -webkit-tap-highlight-color: transparent; }
 .dy-fbox-sq { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 3px; box-shadow: inset 0 0 0 2px var(--dy-box-line); background: transparent; }
 .dy-fbox-sq svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
@@ -406,6 +413,9 @@ body[data-look="day"] .dy-overlay { --dy-box-line: #16305c; --dy-box-on: #2f86ff
 .dy-jw-note { font: 800 13px/1.3 var(--font-ui); letter-spacing: 0.16em; color: color-mix(in srgb, var(--tk) 48%, #fff); }
 .dy-jw-note.dy-gold { font-weight: 900; color: #ffd36a; background: linear-gradient(100deg, #fff3c4 0%, #ffd36a 30%, #e7a92a 55%, #fff1b8 75%, #f2bd46 100%);
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 5px rgba(255, 196, 80, 0.5)); }
+/* THIS WEEK — every daily's end: SHARE, then BACK TO THE DAILIES (the one main), the same two buttons at the foot (THE PASSWORD + COAST CLEAR: js/daily/end.js) */
+.dy-endfoot { width: 100%; max-width: 340px; display: grid; gap: 10px; }
+.dy-endfoot .btn, .dy-endfoot .btn::before, .dy-endfoot .btn::after { border-radius: 10px; }
 .dy-jw-foot { width: 100%; max-width: 340px; display: grid; gap: 10px; margin-top: 14px; }
 .dy-jw-left { margin-top: -4px; font: 700 11px/1 var(--font-ui); letter-spacing: 0.16em; color: rgba(255, 246, 234, 0.72); }
 .dy-jw-end .dy-jw-stamp { align-self: center; width: 150px; height: 56px; margin: calc(var(--safe-t) + 64px) auto -40px; color: var(--tk); }
@@ -472,3 +482,57 @@ body[data-look="day"] .dy-ttabs { box-shadow: inset 0 -1px 0 rgba(60, 100, 160, 
 body[data-look="day"] .dy-ttabs .nt-tab.is-on { color: #b0127a; text-shadow: none; }
 body[data-look="day"] .dy-ttabs .nt-tab.is-on::after { background: #d81b8f; box-shadow: none; }
 .dy-cards .lb-pts .lb-score.dy-time { letter-spacing: 0.04em; }
+
+/* ---- THIS WEEK (the owner, Nov 29 — js/daily/week-tab.js): LAST WEEK'S CHAMPION (a gold-framed banner, the biggest thing on the tab) · THE RACE · each
+   daily's week as a COLLAPSIBLE row. Gold = a card accent (the foil), never a button. No pills. Every card's slot is kept at its own height before the strip
+   lands (no layout jump); a row's open / close = transform + opacity (week-tab.js's FLIP). ---- */
+.dy-overlay { --dy-au: #ffd36a; --dy-au-ink: linear-gradient(100deg, #fff3c4 0%, #ffd36a 30%, #e7a92a 55%, #fff1b8 75%, #f2bd46 100%); --dy-au-line: #f2bd46; --dy-au-deep: #8a5a08; --dy-au-bg: radial-gradient(120% 90% at 50% 0, rgba(255, 196, 80, 0.2), rgba(20, 12, 6, 0.9) 62%), #140d08; }
+body[data-look="day"] .dy-overlay { --dy-au: #6a4300; --dy-au-ink: linear-gradient(100deg, #7a5000 0%, #8f6208 38%, #5e3b00 68%, #855a06 100%); --dy-au-line: #c08a1c; --dy-au-deep: #f7e2a8; --dy-au-bg: linear-gradient(180deg, #fffdf4, #fdf0cf); }
+.dy-champ { position: relative; margin: 2px 0 20px; padding: 20px 16px 16px; border-radius: 12px; text-align: center; background: var(--dy-au-bg); box-shadow: inset 0 0 0 2.5px var(--dy-au-line), 0 10px 26px -10px rgba(0, 0, 0, 0.5), 0 0 26px -6px rgba(255, 196, 80, 0.35); }
+body[data-look="day"] .dy-champ { box-shadow: inset 0 0 0 2.5px var(--dy-au-line), 0 10px 22px -12px rgba(110, 74, 0, 0.55); }
+/* the frame's inner line + its stepped corners (drawn) */
+.dy-champ-fr { position: absolute; inset: 7px; border-radius: 7px; pointer-events: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dy-au-line) 55%, transparent); }
+.dy-champ-t { position: relative; margin: 0; font: 900 clamp(15px, 4.9vw, 19px)/1.1 var(--font-display); letter-spacing: 0.07em; white-space: nowrap; color: var(--dy-au); background: var(--dy-au-ink); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+body:not([data-look="day"]) .dy-champ-t, body:not([data-look="day"]) .dy-champ-p { filter: drop-shadow(0 0 5px rgba(255, 196, 80, 0.42)); }
+.dy-champ-w { position: relative; margin: 8px 0 14px; font: 700 12px/1 var(--font-num); letter-spacing: 0.2em; text-indent: 0.2em; color: var(--dy-dim); }
+/* the slim card LARGE: drawn at 1 / 1.18 of the slot's width and grown to fill it (the card's own layout, untouched) */
+.dy-champ-card { position: relative; height: 76px; overflow: visible; border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; text-align: left; }
+.dy-champ-card > .vl-strip { width: calc(100% / 1.18); transform: scale(1.18); transform-origin: 0 0; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
+.dy-champ-card:active { opacity: 0.92; }
+.dy-champ-card:focus-visible { outline: 2px solid var(--dy-ink); outline-offset: 3px; }
+.dy-champ-p { position: relative; margin-top: 12px; font: 800 24px/1 var(--font-num); letter-spacing: 0.08em; color: var(--dy-au); background: var(--dy-au-ink); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+/* THE RACE */
+.dy-wk-race { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dy-au-line) 55%, transparent); }
+body[data-look="day"] .dy-wk-race { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dy-au-line) 70%, transparent); }
+.dy-wk-h { margin-bottom: 7px; flex-wrap: wrap; }
+.dy-wk-line { margin: 0 0 10px; font: 700 11px/1.3 var(--font-ui); letter-spacing: 0.1em; color: var(--dy-dim); }
+.dy-wk-join { margin: 10px 4px 2px; }
+.dy-wkl .dy-card { display: grid; grid-template-rows: 64px auto; }
+.dy-wkl .dy-card > .vl-strip { grid-row: 1; min-width: 0; }
+.dy-wkl .dy-card > .lb-sub { grid-row: 2; min-height: 18px; }
+.dy-cards .lb-pts .lb-score.dy-cscore.dy-wk-lead { font-size: 15px; color: var(--dy-au); background: var(--dy-au-ink); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; }
+.dy-wk-lead b { font: inherit; }
+/* EACH DAILY'S WEEK: a closed row = the mark + the name in its ink · the leader + the result · YOUR place */
+.dy-wk-rows { display: flex; flex-direction: column; gap: 9px; }
+.dy-sec.dy-wk-d { margin: 0; padding: 0; overflow: hidden; }
+.dy-wk-b { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 14px; align-items: center; gap: 0 10px; width: 100%; min-height: 64px; padding: 10px 14px 10px 12px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--dy-ink); -webkit-tap-highlight-color: transparent; }
+.dy-wk-b .dy-sec-art svg { display: block; width: 30px; height: 30px; }
+.dy-wk-b:active { background: var(--dy-panel-hi); }
+.dy-wk-b:focus-visible { outline: 2px solid var(--dy-ink); outline-offset: -3px; }
+.dy-wk-mid { min-width: 0; display: grid; gap: 6px; }
+.dy-wk-name { font: 900 14px/1 var(--font-display); letter-spacing: 0.06em; white-space: nowrap; color: color-mix(in srgb, var(--tk) 78%, #fff); }
+body[data-look="day"] .dy-wk-name { color: color-mix(in srgb, var(--tk) 72%, #14284a); }
+.dy-wk-leader { display: flex; align-items: baseline; gap: 7px; min-width: 0; font: 700 12px/1.1 var(--font-ui); letter-spacing: 0.04em; color: var(--dy-dim); }
+.dy-wk-ln { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dy-wk-lr { flex: none; }
+.dy-wk-res { font: 800 12px/1 var(--font-num); letter-spacing: 0.03em; white-space: nowrap; color: var(--dy-ink); }
+.dy-wk-leader.is-none { letter-spacing: 0.12em; font-size: 11px; }
+.dy-wk-you { font: 800 11px/1 var(--font-ui); letter-spacing: 0.08em; white-space: nowrap; color: #ff8fe0; }
+body[data-look="day"] .dy-wk-you { color: #b0127a; }
+.dy-wk-you.is-none, body[data-look="day"] .dy-wk-you.is-none { color: var(--dy-dim); }
+.dy-wk-chev { width: 9px; height: 9px; margin-top: -5px; border-right: 2px solid var(--tk); border-bottom: 2px solid var(--tk); transform: rotate(45deg); transition: transform 0.25s var(--ease); }
+.dy-wk-d.is-open .dy-wk-chev { margin-top: 5px; transform: rotate(-135deg); }
+.dy-wk-body { padding: 2px 14px 12px; }
+.dy-wk-body[hidden] { display: none; }
+@media (max-width: 380px) { .dy-wk-b { grid-template-columns: 30px minmax(0, 1fr) auto 12px; gap: 0 8px; padding-left: 10px; padding-right: 12px; } .dy-scope-b { padding: 0 9px; letter-spacing: 0.08em; } .dy-fbox { letter-spacing: 0.12em; } }
+@media (prefers-reduced-motion: reduce) { .dy-wk-chev { transition: none; } }

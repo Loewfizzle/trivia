@@ -2616,3 +2616,15 @@ test('HIGH RISE GO FIX — THE SOLO GO\'s PROBE: while the GO is in the air no l
     }
   }
 });
+
+test('THIS WEEK: the CHAMPION’s public part is read by anyone signed in, written by nobody; its pid, the rest of progress/ + the weeks are the server’s alone', async () => {
+  const pub = { id: '0123456789abcdef', week: 'w20261123', pts: 512, at: 5 };
+  await seed({ progress: { champion: { pid: 'paaaaaaaaaaa', pub }, dailies: { on: true } }, week: { w20261130: { r: { paaaaaaaaaaa: { t: 80, at: 1 } }, b: { password: { paaaaaaaaaaa: { s: 4, at: 1 } } } } }, uids: { me: 'paaaaaaaaaaa' } });
+  await assertSucceeds(get(ref(db('anyone'), 'progress/champion/pub')));
+  await assertFails(get(ref(db(null), 'progress/champion/pub')), 'not without signing in');
+  for (const u of ['me', 'anyone']) {
+    for (const p of ['progress/champion', 'progress/champion/pid', 'progress', 'progress/dailies', 'week', 'week/w20261130', 'week/w20261130/r', 'week/w20261130/r/paaaaaaaaaaa']) await assertFails(get(ref(db(u), p)), `${u} reads ${p}`);
+    for (const [p, v] of [['progress/champion/pub', { ...pub, id: 'ffffffffffffffff' }], ['progress/champion/pub/pts', 9999], ['progress/champion', null], ['progress/champion/pid', 'pbbbbbbbbbbb'], ['week/w20261130/r/paaaaaaaaaaa', { t: 9999, at: 1 }], ['week/w20261130/r/paaaaaaaaaaa/t', 9999], ['week/w20261130/b/password/paaaaaaaaaaa', { s: 2, at: 1 }], ['week/w20261130/full', 1]])
+      await assertFails(set(ref(db(u), p), v), `${u} writes ${p}`);
+  }
+});

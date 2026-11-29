@@ -7,10 +7,11 @@
 // this module writes `e` (awaited: the chunks before it have landed — one connection, in order) → FINISH → the SERVER's lanes on the end card,
 // never the phone's own count. NO PAUSE, NO RESUME, NO STOP (J3 — THREE TRIES ALL DAY: a try ends only by a hit or THE MOTHERSHIP at 5:00):
 // hiding the app, a refresh, leaving or THE ROOM WINS still end the try (scored as it stands — FINISH sent with keepalive on the way out; the
-// server also closes a quiet try by itself — no peeking at the course). Between tries: TRY AGAIN (n TRIES LEFT) · COME BACK LATER (back to the
+// server also closes a quiet try by itself — no peeking at the course). Between tries: TRY AGAIN (n TRIES LEFT) · SHARE · BACK TO THE DAILIES (back to the
 // dailies — the day is NEVER marked done: the ticket keeps TRY AGAIN from the SERVER's tries until the 3rd try or 4 am).
 import { h } from '../../ui/dom.js';
 import { tubeButton } from '../../ui/components.js';
+import { toast } from '../../ui/toast.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { lazyView, gameSheets } from '../lazy-view.js';
 import { dbRef, set as dbSet, serverTimestamp, want, release, expectRefusal } from '../../firebase.js';
@@ -88,7 +89,7 @@ export function createView() {
     inner = JW();
     inner.mount(stage, { uid: ctx.uid, code: '', game: ctx.game, players: ctx.players || {}, meta: { status: 'playing' }, live: {}, liveKey: null, presence: {}, jwDaily: D });
   }
-  /** the END CARD over the resting scene: the server's lanes for THIS try, DAILY BEST / the gold, TRY AGAIN (n TRIES LEFT) · COME BACK LATER —
+  /** the END CARD over the resting scene: the server's lanes for THIS try, DAILY BEST / the gold, TRY AGAIN (n TRIES LEFT) · SHARE · BACK TO THE DAILIES —
    *  or (the 3rd try) ADMITTED */
   function endCard(over, line, sp) {
     const big = h('div.dy-jw-big', '…');
@@ -122,23 +123,36 @@ export function createView() {
     const setNote = () => {
       if (r.counted === false) { note.textContent = r.held ? 'YOUR SCORE IS BEING CHECKED' : 'YOUR SCORE COUNTS FROM TOMORROW'; return; }
       note.className = `dy-jw-note dy-jw-end-rec${gold ? ' dy-gold' : ''}`;
-      note.textContent = gold ? NEW_BEST : done ? placeNow() || `BEST OF ${TRIES} · ${lanesOf(jwLanes(r.score))}` : `DAILY BEST · ${lanesOf(jwLanes(bestS))}`;
+      // (the gold is the DAY's best try's — a worse later try never says NEW DAILY BEST under its own lanes: FREEFALL's rule)
+      note.textContent = gold ? (lanes === jwLanes(r.score) ? NEW_BEST : `${NEW_BEST} · ${lanesOf(jwLanes(r.score))}`) : done ? placeNow() || `BEST OF ${TRIES} · ${lanesOf(jwLanes(r.score))}` : `DAILY BEST · ${lanesOf(jwLanes(bestS))}`;
     };
     setNote();
     if (offToday) offToday();
     offToday = done ? onToday(() => { if (!gone && note.isConnected) setNote(); }) : null;
+    // SHARE (THIS WEEK — every daily's end: SHARE + BACK) — the day's JAYWALK card (daily-share.js), drawn now from the SERVER's share inputs, sent at the tap
+    const share = r.score != null ? shareTube(r.day) : null;
     if (done) {
       // the 3rd try: ADMITTED — the best try is the day's result
       if (lanes !== jwLanes(r.score)) big.after(h('div.dy-jw-best', `YOUR BEST TODAY · ${lanesOf(jwLanes(r.score))}`));
       card.prepend(h('span.dy-stamp.dy-jw-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
-      foot.replaceChildren(tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => ctx.onBack && ctx.onBack(true) }));
+      foot.replaceChildren(...[share, tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => ctx.onBack && ctx.onBack(true) })].filter(Boolean));
       return;
     }
     const again = tubeButton('TRY AGAIN', { kind: 'main', block: true, cls: 'dy-jw-again', attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => tryAgain() });
-    // (J3 — THREE TRIES ALL DAY: COME BACK LATER goes back to the dailies and marks NOTHING — the ticket keeps TRY AGAIN · n TRIES LEFT from the
+    // (J3 — THREE TRIES ALL DAY: BACK TO THE DAILIES (it said COME BACK LATER) goes back and marks NOTHING — the ticket keeps TRY AGAIN · n TRIES LEFT from the
     //  SERVER's tries all day, on any phone; the old DONE (`markTriesDone` — ADMITTED with tries unused) is retired for JAYWALK)
-    const later = tubeButton('COME BACK LATER', { kind: 'secondary', block: true, cls: 'dy-jw-later', attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => { if (ctx.onBack) ctx.onBack(false); } });
-    foot.replaceChildren(again, h('div.dy-jw-left', `${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT`), later);
+    const later = tubeButton('BACK TO THE DAILIES', { kind: 'secondary', block: true, cls: 'dy-jw-later', attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => { if (ctx.onBack) ctx.onBack(false); } });
+    foot.replaceChildren(...[again, h('div.dy-jw-left', `${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT`), share, later].filter(Boolean));
+  }
+  /** SHARE on the end card (HIGH RISE's + FREEFALL's way): the card drawn as it shows, the link made at the first tap */
+  function shareTube(day) {
+    let H = null, busy = false;
+    const look = document.body.dataset.look === 'day' ? 'day' : 'night';
+    const ready = lazyImport(import('./daily-share.js'), './daily-share.js').then(M => { H = M.prepDaily({ day, look }); H.warm(); return H; }).catch(() => null);
+    return tubeButton('SHARE', { kind: 'secondary', block: true, cls: 'dy-jw-share', attrs: { 'data-gesture': true }, onClick: async () => {
+      if (busy) return; busy = true;
+      try { const P = H || (await ready), how = P ? await P.send() : 'failed'; if (how === 'failed') toast('Couldn’t draw the card', 'warn'); } catch { toast('Couldn’t draw the card', 'warn'); } finally { busy = false; }
+    } });
   }
   function tryAgain() {
     if (gone) return;

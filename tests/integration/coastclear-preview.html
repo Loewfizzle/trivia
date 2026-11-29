@@ -28,6 +28,7 @@
        &diag=1                DFIX5 — THE OWNER'S DIG READOUT under the board (the fake's `start` says owner, as the server does for ADMIN_PIDS)
        the audio: the console's unlock-on-tap is installed here (audio/engine.js#installAudio) — tap once and the sounds play (an iPhone too)
        window.__coastclear = the view's hook · window.__preview = { judge, board, counts, play } -->
+<link rel="stylesheet" href="/css/daily.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/screens.css">
@@ -146,7 +147,7 @@ try { localStorage.setItem(`cc:buoys:${DAY}:${UID}`, [...buoys].join(',')); } ca
 
 // mount the real view, as the console would (state.game = the daily's run shell, state.judge = the fake)
 const game = create({ date: DAY, uid: UID, now: T0, daySet: { v: 1, day: DAY } });
-const state = { uid: UID, game, judge, players: { [UID]: { name: 'YOU', color: 'cyan', avatar: 'bolt' } }, meta: { status: 'playing' }, ...(q.get('dig') ? { digOn: q.get('dig') } : {}),   // (DAILY A — &dig=up|down)
+const state = { onBack: st => { window.__back = st ? 2 : 1; }, uid: UID, game, judge, players: { [UID]: { name: 'YOU', color: 'cyan', avatar: 'bolt' } }, meta: { status: 'playing' }, ...(q.get('dig') ? { digOn: q.get('dig') } : {}),   // (DAILY A — &dig=up|down)
   ...(q.get('hint') === '1' ? { hint: (await import('/js/games/coastclear/index.js')).HINT, onHint: () => { document.body.dataset.hintSeen = '1'; } } : {}) };   // (DFIX3 — THE ONE-TIME HINT under the board)
 const view = createView();
 view.mount(document.getElementById('screen'), state);

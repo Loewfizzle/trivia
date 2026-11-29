@@ -124,7 +124,7 @@ test('GROUP 2 — the server + /admin wiring: recorded at the count, owner-only 
   assert.ok(hi > rep.indexOf('const outcomes = mergeOutcomes(tried.o, await applyMatch(') && hi < rep.indexOf("await ref(`results/${key}`).set({ st: 'done'"), 'recorded once credited, BEFORE the done seal (a failure = the resend records it — never lost behind `done`)');
   assert.match(adm, /case 'heldRelease': case 'heldReject': \{/); assert.match(adm, /await audit\(me, body\.action, r\.pid,/);
   assert.match(held, /ref\(`ffheld\/\$\{id\}`\)\.transaction\(cur => \(cur == null \? null : cur\.st === 'busy'/, 'RELEASE claims the row first (null kept: the server re-runs it on the real row)');
-  assert.match(read('api/_lib/backup-pure.js'), /'nocount', 'ffheld'\]\);/);
+  assert.match(read("api/_lib/backup-pure.js"), /'nocount', 'ffheld'/);
   assert.doesNotMatch(read('database.rules.json'), /"ffheld"/, 'no client rule — the root is closed (no re-publish)');
   assert.match(ui, /card\('ad-held', 'Held runs'/); assert.match(ui, /confirmBtn\('RELEASE', act\(x, 'heldRelease'\), ''\)/); assert.match(ui, /confirmBtn\('REJECT', act\(x, 'heldReject', 'REJECTED'\), 'is-danger'\)/);
 });

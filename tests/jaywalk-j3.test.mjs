@@ -49,12 +49,12 @@ test('J3 — THREE TRIES ALL DAY: a try, leave, come back HOURS later → TRY AG
   assert.equal(TRIES, 3);
 });
 
-test('J3 — the phone: NO STOP (no button, no confirm, no CSS), COME BACK LATER never marks the day done, TRY AGAIN · n TRIES LEFT stays', () => {
+test('J3 — the phone: NO STOP (no button, no confirm, no CSS), BACK TO THE DAILIES between tries (it said COME BACK LATER) never marks the day done, TRY AGAIN · n TRIES LEFT stays', () => {
   const R = code('js/games/jaywalk/daily-run.js');
   assert.doesNotMatch(R, /STOP'|dy-jw-stop|addStop|confirm:/, 'no STOP anywhere in the run');
-  assert.doesNotMatch(R, /markTriesDone/, 'COME BACK LATER marks nothing');
-  assert.match(R, /tubeButton\('COME BACK LATER', \{ kind: 'secondary'[^}]*\}[^;]*onClick: \(\) => \{ if \(ctx\.onBack\) ctx\.onBack\(false\); \}/);
-  assert.match(R, /foot\.replaceChildren\(again, h\('div\.dy-jw-left', `\$\{left\} \$\{left === 1 \? 'TRY' : 'TRIES'\} LEFT`\), later\)/);
+  assert.doesNotMatch(R, /markTriesDone/, 'leaving between tries marks nothing');
+  assert.match(R, /tubeButton\('BACK TO THE DAILIES', \{ kind: 'secondary'[^}]*\}[^;]*onClick: \(\) => \{ if \(ctx\.onBack\) ctx\.onBack\(false\); \}/);
+  assert.match(R, /foot\.replaceChildren\(\.\.\.\[again, h\('div\.dy-jw-left', `\$\{left\} \$\{left === 1 \? 'TRY' : 'TRIES'\} LEFT`\), share, later\]\.filter\(Boolean\)\)/);
   assert.match(R, /tubeButton\('BACK TO THE DAILIES'/, 'after the 3rd try: ADMITTED + BACK TO THE DAILIES (as before)');
   assert.doesNotMatch(read('css/daily.css'), /dy-jw-stop/);
   // hiding / leaving / a refresh still END the try (no peeking at the course)

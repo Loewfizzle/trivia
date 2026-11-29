@@ -56,7 +56,7 @@ test('the everyone line, the ordinals, the host\'s line, the words', () => {
   assert.equal(everyoneLine({ n: 80, top: 0.4 }), 'TOP 1% OF EVERYONE');
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 101].map(ordinal), ['1ST', '2ND', '3RD', '4TH', '11TH', '12TH', '13TH', '21ST', '22ND', '101ST']);
   assert.equal(midLine(0), ''); assert.equal(midLine(1), '1 PLAYER IS MID-DAILY'); assert.equal(midLine(2), '2 PLAYERS ARE MID-DAILY');
-  assert.equal(COUNTS_FROM_TOMORROW, 'YOUR SCORE COUNTS FROM TOMORROW');
+  assert.equal(COUNTS_FROM_TOMORROW, 'COUNTS FROM TOMORROW');
   assert.equal(ROOM_BANNER, 'GAME STARTING · YOUR DAILY IS SAVED'); assert.equal(RESUME_CHIP, 'RESUME YOUR DAILY');
   const line = shareTodayLine({ dailies: D('password', 'coastclear'), mine: { password: 7, coastclear: 161 } }, (id, s) => (id === 'password' ? `${s} guesses` : '2:41'));
   assert.equal(line, 'NEON SPEAKEASY DAILIES · PASSWORD 7 guesses · COASTCLEAR 2:41 · GAUNTLET CLEARED · neonspeakeasy.com');

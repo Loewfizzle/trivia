@@ -1,4 +1,4 @@
 {
- "hash": "a4ef0a12e1a42083",
- "line": "RULES CHANGED: rooms/{CODE}/jw/{match}/{uid}/go + rooms/{CODE}/hr/{match}/{uid}/go (HIGH RISE GO FIX — the old-code phones' grace, over since Nov 27 09:00 UTC, is out: a GO needs THE STAMP) — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.nov28-gofix.json)"
+ "hash": "4ea9ca7ddee0fd1d",
+ "line": "RULES CHANGED: progress/champion/pub (THIS WEEK — THE CHAMPION RECORD: readable signed in, written by the server only) + week (server-only) + still owed from HIGH RISE GO FIX: rooms/{CODE}/jw + hr/{match}/{uid}/go — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.nov29-week.json)"
 }

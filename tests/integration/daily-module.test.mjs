@@ -136,7 +136,7 @@ test('THE THROWAWAY GATE: a profile made at 3:59 counts that day, one made at 4:
   assert.deepEqual(t.friends[e], { test: { score: 1000 } });
   assert.deepEqual(t.friends[l], {}, 'the throwaway\'s result: missing from YOUR TABLE');
   const own = await D('g-late', { action: 'today' }, PLAY + 30e3);
-  assert.equal(own.mine.test, 1000); assert.equal(own.gated.test, true, 'the player sees their own score (+ that it doesn\'t count)');
+  assert.equal(own.mine.test, 1000); assert.equal(own.gated.test, 'new', 'the player sees their own score (+ that it doesn\'t count)');
   // tomorrow it counts
   const next = await perfect('g-late', 'test', PLAY + DAY);
   assert.equal(next.counted, true); assert.equal(next.outcome.streak.n, 2);
@@ -682,7 +682,7 @@ test('DFIX5 — EVERYONE ON SCORES: the day\'s top kept at every COUNTING finish
   const ta = await D('e-ann', { action: 'today' }, T0 + 41e3);
   assert.deepEqual(ta.place.test, { p: 2, n: 4 }, 'ANN: 2ND OF 4 TODAY');
   const tn = await D('e-new', { action: 'today' }, T0 + 41e3);
-  assert.ok(!tn.place.test && tn.gated.test, 'a same-day profile: no place (its line = COUNTS FROM TOMORROW)');
+  assert.ok(!tn.place.test && tn.gated.test === 'new', 'a same-day profile: no place (its line = COUNTS FROM TOMORROW)');
   // `every` — before you play: the faces + no score, no place shown on the phone (the server sends no v)
   await ref(`pfr/${pid['e-eve']}/f/${pid['e-cal']}`).set(T0);
   const ee = await D('e-eve', { action: 'every' }, T0 + 42e3);

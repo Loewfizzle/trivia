@@ -6,7 +6,8 @@
 //   big / stat rows level with every other section) · THE ART = 3 TRY BARS
 //   (~640 wide, centred; each = that try's lanes against the best; the best in the ticket's RED (DAILY B's recolour), the others dim; an unplayed try = an empty outline)
 //   jwInputs(o) — PURE (the only keys) · barsOf(inputs, w) — PURE (each bar's length + kind) · paintSection(c, …) · renderShare({ inputs, look })
-import { RHYTHM, OWN, shareFrame, shareFoot, prepShare, paintName, paintBig, paintStat } from '../../daily/share.js';
+import { RHYTHM, OWN, shareFrame, shareFoot, prepShare, base64Of, SHARE_LINK_KEY, paintName, paintBig, paintStat } from '../../daily/share.js';
+import { lazyImport } from '../../ui/lazy-import.js';
 import { bestTimeLine } from '../../core/jw-time-text.js';
 
 export const NAME = 'JAYWALK';
@@ -88,3 +89,22 @@ export function renderShare({ inputs, look = 'night' } = {}) {
   return cv;
 }
 export const prepJw = ({ inputs, look = 'night' } = {}) => prepShare(async () => ({ cv: renderShare({ inputs, look }), name: 'jaywalk-daily.png', line: shareLine(inputs) }));
+/** THIS WEEK — THE END CARD's SHARE (daily-run.js — HIGH RISE's + FREEFALL's way): the SERVER's share inputs for today's JAYWALK (`today { share }`), the
+ *  card drawn when the end card shows; the LINK made at the first tap (/api daily shareCard — only with the server's own judged finish) */
+export function prepDaily({ day, look = 'night' } = {}) {
+  return prepShare(async () => {
+    const C = await lazyImport(import('../../daily/contract.js'), '../../daily/contract.js');
+    const r = await C.dailyShare().catch(() => null);
+    const inputs = r && (!day || r.day === day) && r.share && r.share.jaywalk;
+    if (!inputs) return null;
+    const upload = async half => {
+      const K = await lazyImport(import('../kit/share-run.js'), '../kit/share-run.js');
+      const png = await K.fitPng(half);
+      if (!png) return '';
+      const res = await C.dailyShareCard(r.day, ['jaywalk'], await base64Of(png)).catch(() => null);
+      if (res && res.path) { try { localStorage.removeItem(SHARE_LINK_KEY); } catch { /* private mode */ } }   // (the day has ONE link: SHARE TODAY's remembered one is dropped)
+      return res && res.path ? new URL(res.path, location.origin).href : '';
+    };
+    return { cv: renderShare({ inputs, look }), name: 'jaywalk-daily.png', line: shareLine(inputs), upload, onTap: true };
+  });
+}

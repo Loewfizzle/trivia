@@ -162,7 +162,7 @@ await H.run(async () => {
   pwSec = (await scan()).find(x => /PASSWORD/.test(x.h));
   ok((await box()).on && pwSec && pwSec.strips === 1 && pwSec.rows.length === 1 && /STILL TO PLAY · YOU/.test(pwSec.still) && pwSec.canvases <= 1 && !pwSec.friend.length, `the FRIENDS box CHECKED → YOUR TABLE: BOBBY's slim card (${pwSec && pwSec.strips} strip, ${pwSec && pwSec.canvases} effect canvas), ALICE in one line ("${pwSec && pwSec.still}"), no FRIEND word`);
   // (BOARD 2.0 B → DFIX5 — ALL TIME: EVERYONE's board by default; the box → YOUR FRIENDS' average a day)
-  ok(await A.page.evaluate(() => [...document.querySelectorAll('.dy-scope-b')].map(b => b.textContent).join('|') === 'TODAY’S SCORES|ALL TIME'), 'SCORES: TODAY’S SCORES · ALL TIME (the switch unchanged)');
+  ok(await A.page.evaluate(() => [...document.querySelectorAll('.dy-scope-b')].map(b => b.textContent).join('|') === 'TODAY|THIS WEEK|ALL TIME'), 'SCORES: TODAY · THIS WEEK · ALL TIME (the switch unchanged)');
   await A.page.evaluate(() => [...document.querySelectorAll('.dy-scope-b')].find(b => /ALL TIME/.test(b.textContent)).click());
   await A.page.waitForFunction(() => /AVERAGE A DAY/.test(document.querySelector('.dy-overlay').innerText), { timeout: 10000 });
   ok(/YOUR FRIENDS · AVERAGE A DAY/.test(await A.page.evaluate(() => document.querySelector('.dy-overlay').innerText)), 'ALL TIME + the box: YOUR FRIENDS’ average a day (/api/daily points)');
@@ -506,7 +506,7 @@ await H.run(async () => {
   await today(C.page);
   await C.page.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'screen' } })));
   await waitFor(C.page, `!!document.querySelector('.dy-ticket[data-id="test"].is-done')`, 'CASEY\'s TODAY', 10000);
-  ok(/YOUR SCORE COUNTS FROM TOMORROW/.test(await ev(C.page, `document.querySelector('.dy-ticket[data-id="test"]').innerText`)), 'YOUR SCORE COUNTS FROM TOMORROW on its own result (quiet, small)');
+  ok(/COUNTS FROM TOMORROW/.test(await ev(C.page, `document.querySelector('.dy-ticket[data-id="test"]').innerText`)), 'YOUR SCORE COUNTS FROM TOMORROW on its own result (quiet, small)');
   const bobToday = await dailyAction('e2e-dy-bob', { action: 'today' });
   ok(!bobToday.table.includes(C.pid), 'absent from others\' tables (not a friend; a friend\'s non-counting result is left out on the server)');
   // DFIX5 — THE THROWAWAY GATE on the everyone lists: CASEY never appears, never counts in "OF n"; CASEY's own row = NOT COUNTED (no place)

@@ -13,6 +13,11 @@
        &stamp=1                                                          DFIX3 — the ADMITTED stamp's stamp-down on the first paint (with state=swept|one)
        &corner=1                                                         DFIX3 — the real corner music button over the screen (the day look's colours)
        &solo=1                                                           DFIX3 — a table of ONE (you alone on SCORES: no rank, the card alone)
+       &scope=week (&tab=scores)                                          THIS WEEK: last week's CHAMPION · THE RACE · each daily's week (week-sample.js through the REAL rules) ·
+                                                                          &open=<id> opens that row · &rank=<n> your place (14 = below the top 10; 0 = not in it) · &champ=0 ·
+                                                                          &wk=empty | down · &friends=1 · &unplayed=<id,id> (NOT PLAYED)
+       &why=held:<id>,new:<id>                                            THE NOT-COUNTING REASON on those finished tickets (the server's gated[id])
+       &view=drop (&bar=1)                                                THE DROP's daily end card (BACK TO THE DAILIES) — &bar=1 = the slim bar
        &scope=all (&days=7 | 12) (&pts=down) (&every=empty)                  BOARD 2.0 B — SCORES → ALL TIME
        &look=day | night                                                  the look (THE GAME LOOK — Settings in the app)
        DAILY B — &jw=play | before | between | done | gold    JAYWALK's ticket as the 4th (needs &drop=1): before (no best / DAILY BEST from an
@@ -187,6 +192,7 @@ const table2 = q.get('solo') === '1' ? [] : table;
     'daily-coastclear': top([['ROOK', 'card-velvet', 'bolt', 'red', 12, 9120], ['NOVA', 'card-sg-aurora', 'star', 'cyan', 44, 9050], ['DEX', null, 'moon', 'green', 9, 8870]]),
   };
 }
+// THIS WEEK — the `week` answer (js/daily/week-tab.js): week-sample.js on the preview's own public faces
 // DFIX5 — EVERYONE ON SCORES: the `every` answer (14 counting finishers a daily, public faces — board ids, never a pid), you 2ND (or 23RD of 30
 // with &rank=23), 3 friends marked; COAST CLEAR's results carry their spots (0 / 1 / 2) + one CAUGHT; scores hidden until you've played
 {
@@ -196,6 +202,7 @@ const table2 = q.get('solo') === '1' ? [] : table;
     ['JUNO', 'card-carbon', 'hex', 'cyan', 5], ['OTTO', 'card-heartbreaker', 'bolt', 'magenta', 31], ['PRIYA', 'card-sapphire', 'star', 'yellow', 11], ['QUINN', 'card-noir', 'moon', 'orange', 3],
     ['ROSA', 'card-brass', 'diamond', 'red', 8]].map(([n, cd, a, c, l, f], i) => ({ id: `b${i}`, n, cd, a, c, l, ...(f ? { f: 1 } : {}) }));
   if (q.get('many') === '1') for (let i = P.length; i < 48; i++) P.push({ id: `b${i}`, n: `PLAYER${String(i).padStart(2, '0')}`, cd: MANY[i % MANY.length], a: ['bolt', 'star', 'hex', 'wave', 'moon', 'diamond'][i % 6], c: ['cyan', 'magenta', 'yellow', 'green', 'orange', 'violet', 'red'][i % 7], l: 5 + (i * 7) % 60 });
+  if (q.get('scope') === 'week') for (const n of ['WREN', 'HUGO', 'MILA', 'TESS', 'FINN', 'ARLO']) P.push({ id: `b${P.length}`, n, cd: ['card-brass', null, 'card-noir'][P.length % 3], a: 'bolt', c: 'cyan', l: 4 + P.length });
   const below = q.get('rank') === '23', empty = q.get('evday') === 'empty';
   const pwS = [3, 4, 4, 5, 5, 5, 6, 6, 7, 7, 8, 8, 9, 10], ccS = [[98, 0], [132, 1], [158, 0], [171, 2], [189, 1], [201, 0], [214, 2], [230, 0], [244, 1], [260, 0], [275, 0], [290, 1], [302, 0], [10004, null]];
   const mk = (g, scoreOf) => {
@@ -241,6 +248,11 @@ const table2 = q.get('solo') === '1' ? [] : table;
   // YOUR TABLE's spots (the FRIENDS box): BEN clean, RAY two spots, KIM caught
   for (const [p, sp] of [['P_ben', 0], ['P_ray', 2]]) if (pick.friends[p] && pick.friends[p].coastclear && pick.friends[p].coastclear.score != null) pick.friends[p].coastclear.e = { sp };
   if (window.__dyPoints) window.__dyPoints.ids = { me: 'bme', f: ['b1', 'b3', 'b5'] };
+  if (q.get('scope') === 'week') {
+    const { weekSample } = await import('/tests/integration/week-sample.js');
+    const games = D.map(d => d.id), un = (q.get('unplayed') || '').split(',').filter(Boolean);
+    window.__dyWeek = q.get('wk') === 'down' ? null : weekSample({ faces: P, me: ME, friends: [['b1', 'P_ben'], ['b3', 'P_kim'], ['b5', 'P_max'], ['b9', 'P_x0']].slice(0, 3), games, rank: Number(q.get('rank') ?? 4), champ: q.get('champ') !== '0', empty: q.get('wk') === 'empty', played: games.filter(g => !un.includes(g)) });
+  }
   // the ALL TIME boards (12 rows a daily; YOU on them at 4TH once you have 10 days — &days=12 — else unranked below them)
   if (q.get('every') !== 'empty') {
     const ranked = Number(q.get('days') ?? 7) >= 10;
@@ -249,6 +261,7 @@ const table2 = q.get('solo') === '1' ? [] : table;
     window.__dyBoard = { 'daily-password': brd(0), 'daily-coastclear': brd(2), ...(HR ? { 'daily-highrise': brd(4) } : {}) };
   }
 }
+for (const x of (q.get('why') || '').split(',').filter(Boolean)) { const [why, id] = x.split(':'); if (pick.mine[id] != null) pick.gated = { ...(pick.gated || {}), [id]: why === 'true' ? true : why }; }
 window.__dyToday = { day: 'd20261108', dailies, best: bestOf, ...(pick.tries ? { tries: pick.tries } : {}), mine: pick.mine, ...(pick.place ? { place: pick.place } : {}), ...(pick.prog ? { prog: pick.prog } : {}), ...(pick.extraMine ? { extra: pick.extraMine } : {}), gated: pick.gated || {}, started: pick.started || {}, startedDay: {}, stand: pick.stand || {}, lessons: {}, friends: pick.friends, table: table2, ...(pick.jt ? { jt: pick.jt } : {}), ...(pick.countsFrom ? { countsFrom: pick.countsFrom } : {}) };
 
 const { state, setState, subscribe } = await import('/js/store.js');
@@ -294,8 +307,10 @@ if (view === 'screen') {
   setState({ daily: { v: 'screen', tab: q.get('tab') === 'scores' ? 'scores' : 'today' } });
   // (the cards' strips land async — the shots wait for them: data-strips on every list)
   if (q.get('scope') === 'all') { await new Promise(r => setTimeout(r, 300)); const b = [...document.querySelectorAll('.dy-scope-b')].find(x => /ALL TIME/.test(x.textContent)); if (b) b.click(); await new Promise(r => setTimeout(r, 600)); }
+  if (q.get('scope') === 'week') { await new Promise(r => setTimeout(r, 300)); const b = [...document.querySelectorAll('.dy-scope-b')].find(x => /THIS WEEK/.test(x.textContent)); if (b) b.click(); for (let i = 0; i < 100 && !document.querySelector('.dy-wk-race, .dy-week .dy-quiet'); i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 400)); }
   if (q.get('friends') === '1') { await new Promise(r => setTimeout(r, 300)); const b = document.querySelector('.dy-fbox'); if (b) b.click(); await new Promise(r => setTimeout(r, 300)); }
   if (q.get('tab') === 'scores') { for (let i = 0; i < 100 && ![...document.querySelectorAll('.dy-cards')].every(l => l.dataset.strips); i++) await new Promise(r => setTimeout(r, 50)); }
+  if (q.get('open')) { const b = document.querySelector(`.dy-wk-d[data-id="${q.get('open')}"] .dy-wk-b`); if (b) { b.click(); for (let i = 0; i < 100 && ![...document.querySelectorAll('.dy-cards')].every(l => l.dataset.strips); i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 400)); if (q.get('see') !== '0') b.scrollIntoView({ block: 'start' }); } }
   // (J3 — &jwtab=<lane>: JAYWALK's time tab tapped — the row scrolled to it, its strips in)
   if (q.get('jwtab')) {
     for (let i = 0; i < 60 && !document.querySelector('.dy-sec[data-id="jaywalk"] .dy-ttabs'); i++) await new Promise(r => setTimeout(r, 50));
@@ -323,6 +338,18 @@ if (view === 'screen') {
   document.head.append(Object.assign(document.createElement('style'), { textContent: '#stage::before, #stage::after { display: none !important; }' }));
   st.append(window.__small || cv);
   window.__share = cv;
+} else if (view === 'drop') {
+  // THIS WEEK — THE DROP's daily end card (the REAL view — js/games/drop/view.js — on a run that comes back ended + scored): SHARE + BACK TO THE DAILIES; &bar=1 = the bar
+  const M = await import('/js/screens/daily.js'), G = await import('/js/games/drop/index.js');
+  await M.dailySheet();
+  const run = (await import('/tests/integration/drop-sample.js')).sampleDropRun(q.get('dropseed') || '20261108');
+  const ov = document.createElement('section'); ov.className = 'screen screen-in dy-overlay dy-run'; ov.innerHTML = '<div class="screen screen-in dy-stage"></div><button class="dy-back" type="button" aria-label="Back"><span><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></button>';
+  document.body.append(ov); document.body.dataset.daily = 'run'; document.body.dataset.theme = 'drop';
+  const now = Date.now(), judge = { start: async () => ({ day: 'd20261108', now: Date.now(), startedAt: now - 2e5, run: { seed: '20261108', log: run.log, k: run.k, len: run.log.length, go: now - 2e5, left: 2, e: 1 } }), finish: async () => ({ score: run.score, counted: true }), checkpoint: async () => ({ now: Date.now() }), bind() {} };
+  const V = G.createView(); window.__drop2 = { back: 0 };
+  V.mount(ov.querySelector('.dy-stage'), { uid: 'pv', game: G.daily.create({ date: 'd20261108', uid: 'pv', now, daySet: { v: 1, day: 'd20261108' } }), players: { pv: { name: 'AVA', color: 'magenta', avatar: 'bolt' } }, meta: { status: 'playing' }, judge, onBack: st => { window.__drop2.back = st ? 2 : 1; } });
+  for (let i = 0; i < 200 && !document.querySelector('.dr-card .dr-back'); i++) await new Promise(r => setTimeout(r, 50));
+  if (q.get('bar') === '1') for (let i = 0; i < 100 && !document.querySelector('.dr-card.is-bar'); i++) await new Promise(r => setTimeout(r, 50));
 } else if (view === 'banner') {
   const M = await import('/js/screens/daily.js');
   await M.dailySheet();

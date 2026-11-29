@@ -92,6 +92,8 @@ import { liveRoomsRead } from './_lib/rooms-live.js';
 import { listTestPlayers, removeTestPlayers } from './_lib/testplayers.js';
 import { progressReset, progressBackups, progressRestore } from './_lib/reset.js';
 import { boardsBackfill } from './_lib/board-fill.js';
+import { weekBackfill } from './_lib/week-fill.js';   // (THIS WEEK — THE BACKFILL)
+import { recrownFor } from './_lib/week.js';
 import { bestBackfill } from './_lib/daily-best-fill.js';   // (DAILY A — THE DAILY BEST BACKFILL)
 import { giftList, giftGive } from './_lib/gifts.js';
 
@@ -393,6 +395,7 @@ export async function adminAction(uid, body, now = Date.now()) {
       if (on && !(await val(`profiles/${pid}`))) throw new ApiError(404, 'no_profile');
       await ref(`nocount/${pid}`).set(on ? { at: now, by: me } : null);
       clearBoardCache();
+      await recrownFor(pid, now).catch(e => console.warn('recrown', e && e.message));   // (THIS WEEK: THE CHAMPION is never a DON'T COUNT account — decided afresh, UNDO the same)
       await audit(me, on ? 'noCount' : 'countAgain', pid);
       return secondAccounts(now);
     }
@@ -582,6 +585,12 @@ export async function adminAction(uid, body, now = Date.now()) {
     case 'dailyBestBackfill': {
       const r = await bestBackfill({ confirm: body.confirm === true, now });
       if (r.done) await audit(me, 'dailyBestBackfill', null, { b: `${r.written} players · ${r.preview.days} days from ${r.preview.from} · ${Object.entries(r.preview.games).map(([g, x]) => `${g} ${x.days}d/${x.scores}`).join(' ')}`.slice(0, 300) });
+      return r;
+    }
+    // THIS WEEK — THE BACKFILL (/admin → THE DAILIES): the PREVIEW (confirm false), the run on a second tap — idempotent, audited
+    case 'weekBackfill': {
+      const r = await weekBackfill({ confirm: body.confirm === true, now });
+      if (r.done) await audit(me, 'weekBackfill', null, { b: `${r.written} players · ${r.preview.weeks.map(w => `${w.week} ${w.players}p/${w.points}pts`).join(' ')} · crowned ${r.crowned ? `${r.crowned.week} ${r.crowned.pts}` : '—'}`.slice(0, 300) });
       return r;
     }
     case 'progressReset': {

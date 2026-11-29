@@ -82,6 +82,8 @@ export async function boardsBackfill({ confirm = false, now = Date.now() } = {})
       // finish during the run) — the same pure step, so a second run lands on the same numbers
       let dp = pointsFromRecords(daily, pid);
       for (const [day, D] of Object.entries((cur.dp && cur.dp.d) || {})) for (const [game, pts] of Object.entries((D && D.g) || {})) { const nx = pointsStep(dp, { game, day, pts }); if (nx) dp = nx; }
+      // (THIS WEEK — the weeks' own marks (the total's time, the bests) are not in the records' points: carried over as stored)
+      if (dp) for (const [w, W] of Object.entries(dp.w || {})) { const o = cur.dp && cur.dp.w && cur.dp.w[w]; if (o) dp = { ...dp, w: { ...dp.w, [w]: { ...W, ...(o.at ? { at: o.at } : {}), ...(o.b ? { b: o.b } : {}) } } }; }
       if (dp) next.dp = dp; else delete next.dp;
       return next;
     });

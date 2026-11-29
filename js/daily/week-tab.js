@@ -1,0 +1,157 @@
+// THIS WEEK — SCORES' middle tab (the owner, Nov 29 — docs/progression.md "THIS WEEK + THE CHAMPION"; css/daily.css `.dy-wk-*`). LAZY: loaded with the
+// SCORES screen (js/screens/daily.js#paintScores), never at boot. ONE /api/daily call (`week` — api/_lib/week.js#weekView), asked once a visit, kept per
+// player like the other scores (painted at once, marked UPDATING, replaced in place):
+//   LAST WEEK'S CHAMPION (the gold-framed banner — never hidden by the FRIENDS box; none = no banner) → THE RACE (the week's DAILY POINTS: the top 10 + YOU)
+//   → each daily's week as a COLLAPSIBLE row in the tickets' order: closed = its mark + name, the week's leader + result, YOUR place; a tap opens it — the
+//   top 10 + you as slim cards, each with its result in the game's own measure. ONE open at a time, all closed on every visit; the slim cards are built only
+//   as a row opens (THE LIVE LANE); transform + opacity only (a FLIP measured once, at the tap); reduced motion = at once.
+//   createWeek(env) → { paint(host, t), load(key), reset(), seed(kept), drop() }   env = the screen's own pieces (the ink vars, the opener, the result …)
+import { h, reducedMotion } from '../ui/dom.js';
+import { rankMedal } from '../ui/medal.js';
+import { sfx } from '../audio/sfx.js';
+import { api } from '../profile/api.js';
+import { lazyImport } from '../ui/lazy-import.js';
+import { stripKit, stripFor, stripFx, markMine } from '../ui/strip-board.js';
+import { TICKET_ART } from './ticket-art.js';
+import { weekLabel, youLine, ordOf, RACE_LINE } from './week-text.js';
+
+const ptsOf = n => `${n} ${n === 1 ? 'PT' : 'PTS'}`;
+/** env: { inkVars, opener, resultEl, upd, me(), names(), friendCard(pid), myPublic(), friendsOnly(), repaint(), keep(w), gone() , scroller() } */
+export function createWeek(env) {
+  let w = null, cached = false, failed = false, p = null, again = false, key = '', open = null, rowEls = new Map(), surfaces = [];
+  const drop = () => { for (const s of surfaces) { try { s.destroy(); } catch { /* fine */ } } surfaces = []; };
+
+  // ---- the answer
+  function load(k) {
+    if (k === key) return;
+    key = k;
+    ask();
+  }
+  function ask() {
+    if (p) { again = true; return; }
+    p = api('daily', { action: 'week' }).then(r => { if (r && r.race) { w = r; cached = false; failed = false; env.keep(r); } else throw new Error('no week'); })
+      .catch(() => { if (w && cached) { cached = false; failed = true; } else if (!w) w = { down: true }; })
+      .finally(() => { p = null; if (again) { again = false; ask(); } else if (!env.gone()) env.repaint(); });
+  }
+  /** the week kept from an earlier visit (painted at once) | null — a kept one of another player's goes */
+  function seed(kept) { if (kept) { w = kept; cached = true; } else { w = null; cached = false; key = ''; } }
+
+  // ---- the rows
+  const rankEl = r => h('span.lb-rank', rankMedal(r.rank, { size: 32 }) || ordOf(r.rank));
+  /** one slim-card row: the place left, the card, `line` under it at its right end */
+  function rowEl(r, line, cls = '') {
+    const target = r.pid ? { pid: r.pid, row: { n: r.name } } : r.me && !r.id ? { pid: env.me().pid } : { id: r.id, dg: 'week', row: r };
+    return h(`li.lb-row.lb-strip.dy-crow${r.me ? '.is-me' : ''}${r.rank === 1 ? '.is-first' : ''}${r.below ? '.is-below' : ''}${cls}`, { dataset: { pid: r.pid || r.id || 'me' } },
+      rankEl(r), h('div.lb-card.dy-card', env.opener(target, r.me ? env.me().name : r.n || r.name), h('div.lb-sub', h('span.lb-pts', line))));
+  }
+  const faceOf = r => (r.id && w.faces && w.faces[r.id]) || {};
+  const everyone = L => [...(L.rows || []), ...(L.me ? [{ ...L.me, below: true }] : [])].map(r => ({ ...faceOf(r), ...r }));
+  const table = rows => { const nm = env.names(), mine = env.me(); return (rows || []).map(r => ({ ...r, pid: r.k, me: r.me || (mine.pid && r.k === mine.pid) ? 1 : 0, name: r.k === mine.pid ? mine.name : nm[r.k] || 'FRIEND' })); };
+  async function dress(list, rows, label) {
+    const K = await stripKit();
+    if (env.gone() || !list.isConnected) return;
+    const surface = K.liveList(list, { label });
+    surfaces.push(surface);
+    const slots = [...list.querySelectorAll('.dy-crow .dy-card')];
+    rows.forEach((r, i) => {
+      const slot = slots[i];
+      if (!slot) return;
+      const pub = r.pid ? (r.me ? env.myPublic() : env.friendCard(r.pid)) || { n: r.name } : r.me ? env.myPublic() || (r.id ? r : { n: env.me().name }) : r;
+      const strip = stripFor(K, pub, { name: r.name, friend: !!r.f });
+      slot.prepend(markMine(strip.el, !!r.me));
+      stripFx(K, surface, strip, i + 1);
+    });
+    list.dataset.strips = String(rows.length);
+    return surface;
+  }
+
+  // ---- LAST WEEK'S CHAMPION
+  function champEl(c) {
+    const slot = h('div.dy-champ-card', env.opener(c.me ? { pid: env.me().pid } : { id: c.id, dg: 'week', row: c }, c.n));
+    const el = h('section.dy-champ', { 'aria-label': `Last week’s champion: ${c.n}, ${ptsOf(c.pts)}` },
+      h('i.dy-champ-fr', { 'aria-hidden': 'true' }), h('h2.dy-champ-t', 'LAST WEEK’S CHAMPION'), h('div.dy-champ-w', weekLabel(c.week)), slot, h('div.dy-champ-p', ptsOf(c.pts)));
+    stripKit().then(K => {
+      if (env.gone() || !slot.isConnected) return;
+      const surface = K.liveList(slot, { label: 'week:champion' });
+      surfaces.push(surface);
+      const strip = stripFor(K, (c.me && env.myPublic()) || c, { friend: !!c.f });
+      slot.prepend(strip.el);
+      stripFx(K, surface, strip, 1);
+      el.dataset.strips = '1';
+    }).catch(() => {});
+    return el;
+  }
+  // ---- THE RACE
+  function raceEl(fr) {
+    const rows = fr ? table(w.friends && w.friends.race) : everyone(w.race);
+    const sec = h('section.dy-sec.dy-wk-race', h('h2.dy-sec-h.dy-wk-h', fr ? 'THE RACE · YOUR FRIENDS' : 'THE RACE · THIS WEEK', env.upd(cached, failed)), h('p.dy-wk-line', RACE_LINE));
+    if (!rows.length) { sec.append(h('p.dy-none', 'NO POINTS YET THIS WEEK')); return sec; }
+    const list = h('ol.board-list.is-strips.dy-cards.dy-wkl', { 'aria-label': fr ? 'The race — your friends, this week' : 'The race — everyone, this week' },
+      ...rows.map(r => rowEl(r, r.rank === 1 ? h('span.lb-score.dy-cscore.dy-wk-lead', 'LEADING · ', h('b', ptsOf(r.t))) : h('span.lb-score.dy-cscore', ptsOf(r.t)))));
+    sec.append(list);
+    if (!rows.some(r => r.me)) sec.append(h('p.dy-quiet.dy-wk-join', 'Play a daily to join the race.'));
+    dress(list, rows, 'week:race').catch(() => {});
+    return sec;
+  }
+  // ---- EACH DAILY'S WEEK
+  const listOf = (g, fr) => (fr ? table(w.friends && w.friends.games && w.friends.games[g]) : everyone((w.games && w.games[g]) || {}));
+  function dailyEl(d, fr) {
+    const rows = listOf(d.id, fr), lead = rows.find(r => r.rank === 1), G = (w.games && w.games[d.id]) || {};
+    const mine = fr ? rows.find(r => r.me) : G.mine;
+    const id = `dy-wk-${d.id}`;
+    const btn = h('button.dy-wk-b', { type: 'button', 'data-press': true, 'aria-expanded': 'false', 'aria-controls': id, onclick: () => { sfx('select'); toggle(d.id); } },
+      h('span.dy-sec-art', { 'aria-hidden': 'true', html: TICKET_ART[d.ticket] || TICKET_ART.star }),
+      h('span.dy-wk-mid', h('b.dy-wk-name', d.name),
+        lead ? h('span.dy-wk-leader', h('span.dy-wk-ln', lead.me ? 'YOU' : String(lead.n || lead.name || '').toUpperCase()), h('span.dy-wk-lr', env.resultEl(d.id, lead.s, lead.e, 'dy-wk-res'))) : h('span.dy-wk-leader.is-none', 'NO ONE YET')),
+      h(`span.dy-wk-you${mine ? '' : '.is-none'}`, youLine(mine)), h('i.dy-wk-chev', { 'aria-hidden': 'true' }));
+    const body = h('div.dy-wk-body', { id, hidden: true });
+    const el = h('section.dy-sec.dy-wk-d', { style: env.inkVars(d.id), dataset: { id: d.id } }, btn, body);
+    rowEls.set(d.id, { el, btn, body, d, surface: null });
+    return el;
+  }
+  function fill(R) {
+    const rows = listOf(R.d.id, env.friendsOnly());
+    if (!rows.length) { R.body.replaceChildren(h('p.dy-none', 'NO ONE HAS PLAYED THIS WEEK')); return; }
+    const list = h('ol.board-list.is-strips.dy-cards.dy-wkl', { 'aria-label': `${R.d.name} — the week’s best` }, ...rows.map(r => rowEl(r, env.resultEl(R.d.id, r.s, r.e))));
+    R.body.replaceChildren(list);
+    dress(list, rows, `week:${R.d.id}`).then(s => { if (s && R.body.hidden) { try { s.destroy(); } catch { /* fine */ } surfaces = surfaces.filter(x => x !== s); } else R.surface = s || null; }).catch(() => {});
+  }
+  function shut(R) {
+    R.btn.setAttribute('aria-expanded', 'false'); R.el.classList.remove('is-open'); R.body.hidden = true;
+    if (R.surface) { try { R.surface.destroy(); } catch { /* fine */ } surfaces = surfaces.filter(x => x !== R.surface); R.surface = null; }
+    R.body.replaceChildren();   // (no slim card stays built in a closed row)
+  }
+  /** open / close a row — ONE at a time. A FLIP: every row's place read once before and once after (at the tap, never in a frame loop), then the rows glide
+   *  from the old place (transform) as the opened list fades in; the tapped row stays under the finger (the scroll takes what closed above it) */
+  function toggle(id, { still = false } = {}) {
+    const R = rowEls.get(id);
+    if (!R) return;
+    const els = [...rowEls.values()], calm = still || reducedMotion() || typeof R.el.animate !== 'function', sc = env.scroller();
+    for (const x of els) for (const a of x.el.getAnimations ? x.el.getAnimations() : []) a.cancel();
+    const top = () => new Map(els.map(x => [x, x.el.getBoundingClientRect().top]));
+    const was = top();
+    const opening = open !== id;
+    for (const x of els) if (x !== R && !x.body.hidden) shut(x);
+    if (opening) { open = id; fill(R); R.body.hidden = false; R.btn.setAttribute('aria-expanded', 'true'); R.el.classList.add('is-open'); }
+    else { open = null; shut(R); }
+    let now = top();
+    const slip = now.get(R) - was.get(R);
+    if (Math.abs(slip) > 0.5 && sc) { sc.scrollTop += slip; now = top(); }
+    if (calm) return;
+    const T = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+    for (const x of els) { const dy = was.get(x) - now.get(x); if (Math.abs(dy) > 0.5) x.el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], T); }
+    if (opening) R.body.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { ...T, duration: 300 });
+  }
+
+  function paint(host, t) {
+    drop(); rowEls = new Map();
+    if (!w) { host.append(h('p.dy-quiet', '…')); return; }
+    if (w.down) { host.append(h('p.dy-quiet', 'The week is resting. Try again in a minute.')); return; }
+    const fr = env.friendsOnly(), keepOpen = open;
+    open = null;
+    const ds = (t.dailies || []).filter(d => w.games && w.games[d.id]);
+    host.append(...[w.champ ? champEl(w.champ) : null, raceEl(fr), ds.length ? h('div.dy-wk-rows', ...ds.map(d => dailyEl(d, fr))) : null].filter(Boolean));
+    if (keepOpen && rowEls.has(keepOpen)) toggle(keepOpen, { still: true });   // (a repaint — a fresh answer, the FRIENDS box — keeps the row you opened)
+  }
+  return { paint, load, seed, drop, reset() { open = null; }, has: () => !!w, test: { open: () => open, toggle, surfaces: () => surfaces.length } };
+}

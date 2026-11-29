@@ -1,0 +1,106 @@
+// THIS WEEK — the server half (js/core/weekly.js = the pure rules; docs/progression.md "THIS WEEK + THE CHAMPION"):
+//   weekView({ pid, now, games })   the `week` answer — ONE call for the whole tab: last week's CHAMPION · THE RACE · each daily's week · YOUR TABLE's week
+//   crownWeek({ now })              Monday 4 am Eastern: last week's RACE winner → progress/champion, ONE idempotent transaction, at the first call after the
+//                                   turn (`start` / `today`'s day's close, `week`); never a DON'T COUNT account, never a hidden profile (no public face)
+//   recrownFor(pid)                 the owner flagged / un-flagged an account (/admin): the running champion decided afresh when that account is in it
+//   pruneWeeks                      the weeks older than KEEP_WEEKS go (the champion record stays)
+// `week/{wk}` is server-only (the rules); its one read a call is kept ~15 s per instance, like the boards. DON'T COUNT (api/_lib/nocount.js) is applied AT READ.
+import { ref, val } from './fb.js';
+import { noCountSet } from './nocount.js';
+import { publicFaces, boardId } from './lb.js';
+import { tablePids } from '../../js/core/friends.js';
+import { weekKey, weekEndsAt } from '../../js/core/week.js';
+import { streakDay } from '../../js/core/streak.js';
+import { raceRows, bestRows, topAndMe, weekBack, crownStep, RACE_SHOW, KEEP_WEEKS, WEEK_FROM } from '../../js/core/weekly.js';
+
+const CACHE_MS = 15_000, MARGIN = 10;
+let kept = null;   // { wk, at, node }
+export function forgetWeek() { kept = null; }
+async function weekNode(wk, now) {
+  if (kept && kept.wk === wk && now - kept.at >= 0 && now - kept.at < CACHE_MS) return kept.node;
+  const node = (await val(`week/${wk}`)) || {};
+  kept = { wk, at: now, node };
+  return node;
+}
+
+// ---------------------------------------------------------------- THE CROWNING
+const CROWNED = new Set();
+export const forgetCrowned = () => CROWNED.clear();
+/** a week's RACE winner: the first place with a public face, never a DON'T COUNT account → { pid, id, t, at } | null */
+async function winnerOf(wk, now) {
+  const [r, nc] = await Promise.all([val(`week/${wk}/r`), noCountSet(now)]);
+  const rows = raceRows(r, { out: nc });
+  for (let i = 0; i < rows.length; i += 5) {
+    const some = rows.slice(i, i + 5), faces = await publicFaces(some.map(x => x.k));
+    const win = some.find(x => faces[x.k]);
+    if (win) return { pid: win.k, id: boardId(win.k), t: win.t, at: win.at };
+  }
+  return null;
+}
+/** one week's crown, if it isn't decided yet → { week, win | null } (decided here) | null (nothing to do) */
+export async function crownWeek({ now = Date.now(), force = false, retro = false } = {}) {
+  const wk = weekBack(weekKey(now));
+  if (!force && !retro && CROWNED.has(wk)) return null;
+  const cur = await val('progress/champion');
+  if (!force && cur && cur.pub && cur.pub.week >= wk) { CROWNED.add(wk); return null; }
+  // (a week that began before this was built counts only once the BACKFILL made it whole — never a champion from half a week)
+  if (wk < WEEK_FROM && !(await val(`week/${wk}/full`))) return null;
+  const win = await winnerOf(wk, now);
+  const tx = await ref('progress/champion').transaction(c => crownStep(c, { wk, win, now, force }));
+  CROWNED.add(wk);
+  await pruneWeeks(now).catch(() => {});
+  const rec = tx.snapshot.val();
+  return tx.committed ? { week: wk, win: rec && rec.pub && rec.pub.week === wk ? { pid: rec.pid, ...rec.pub } : null } : null;
+}
+/** DON'T COUNT / UNDO (/admin): the running champion decided afresh — only when the account is the champion, or would be */
+export async function recrownFor(pid, now = Date.now()) {
+  const wk = weekBack(weekKey(now)), cur = await val('progress/champion');
+  if (!cur || !cur.pub || cur.pub.week !== wk) { if (!(await val(`week/${wk}/r/${pid}`))) return null; }
+  const win = await winnerOf(wk, now);
+  if (!((cur && cur.pid === pid) || (win && win.pid === pid))) return null;
+  return crownWeek({ now, force: true });
+}
+/** the weeks past KEEP_WEEKS removed (a few back: nothing is listed to find them) */
+export async function pruneWeeks(now = Date.now()) {
+  const wk = weekKey(now), gone = {};
+  for (let n = KEEP_WEEKS + 1; n <= KEEP_WEEKS + 6; n++) gone[`week/${weekBack(wk, n)}`] = null;
+  await ref('/').update(gone);
+}
+
+// ---------------------------------------------------------------- THE TAB's ONE ANSWER
+/**
+ * → { day, week, ends, champ: { id, week, pts, …face, me?, f? } | null, faces: { id: face }, race: { n, rows: [{ id, rank, t, me?, f? }], me? },
+ *     games: { [g]: { n, rows: [{ id, rank, s, e?, me?, f? }], me?, mine?: { rank, s, e? } } }, friends: { race: [{ k, rank, t, me? }], games: { [g]: [{ k, rank, s, e?, me? }] } } }
+ * PUBLIC FACES ONLY: a stranger is a board id (faces), never a pid; YOUR TABLE is keyed by pid — your own friends list (the server's, ≤ 12), as `today`'s.
+ */
+export async function weekView({ pid, now = Date.now(), games = [] }) {
+  const wk = weekKey(now);
+  const [node, champRec, nc, pfr] = await Promise.all([weekNode(wk, now), val('progress/champion'), noCountSet(now), val(`pfr/${pid}`)]);
+  const friendsOf = new Set(Object.keys((pfr && pfr.f) || {}));
+  const lists = { race: raceRows(node.r, { out: nc, keep: pid }) };
+  for (const g of games) lists[g] = bestRows(g, (node.b || {})[g], { out: nc, keep: pid });
+  // the faces of every row that can show (each list's top + a margin for hidden profiles), in one go
+  const champ = champRec && champRec.pub && champRec.pub.week === weekBack(wk) && !nc.has(champRec.pid) ? champRec : null;
+  const cands = new Set([pid, ...(champ ? [champ.pid] : [])]);
+  for (const rows of Object.values(lists)) for (const r of rows.slice(0, RACE_SHOW + MARGIN)) cands.add(r.k);
+  const faces = await publicFaces([...cands]);
+  const hidden = new Set([...cands].filter(k => !faces[k] && k !== pid));
+  const pub = {};
+  const idOf = k => { const f = faces[k]; if (!f) return null; pub[f.id] = { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g }; return f.id; };
+  const face = r => { const id = idOf(r.k); return { ...(id ? { id } : {}), rank: r.rank, ...(r.t != null ? { t: r.t } : { s: r.s, ...(r.e ? { e: r.e } : {}) }), ...(r.k === pid ? { me: 1 } : {}), ...(friendsOf.has(r.k) && r.k !== pid ? { f: 1 } : {}) }; };
+  // (a hidden profile — the boards' opt-out — takes no place: THE BOARD's own rule; the viewer's own row always stays)
+  const cut = rows0 => {
+    const rows = rows0.filter(r => !hidden.has(r.k)).map((r, i) => ({ ...r, rank: i + 1 })), T = topAndMe(rows, pid), mine = rows.find(r => r.k === pid);
+    return { n: rows.length, rows: T.rows.map(face), ...(T.me ? { me: face(T.me) } : {}), ...(mine ? { mine: { rank: mine.rank, ...(mine.t != null ? { t: mine.t } : { s: mine.s, ...(mine.e ? { e: mine.e } : {}) }) } } : {}) };
+  };
+  const out = { day: streakDay(now), week: wk, ends: weekEndsAt(now), champ: null, race: cut(lists.race), games: {} };
+  for (const g of games) out.games[g] = cut(lists[g]);
+  if (champ && faces[champ.pid]) out.champ = { ...faces[champ.pid], id: champ.pub.id, week: champ.pub.week, pts: champ.pub.pts, ...(champ.pid === pid ? { me: 1 } : {}), ...(friendsOf.has(champ.pid) && champ.pid !== pid ? { f: 1 } : {}) };
+  // YOUR TABLE's week: you + your friends (the same ≤ 12 `today` reads), ranked among themselves
+  const table = new Set([pid, ...tablePids(pfr || {}, pid, null, now)]);
+  const mineOnly = node2 => Object.fromEntries(Object.entries(node2 || {}).filter(([k]) => table.has(k)));
+  const row = r => ({ k: r.k, rank: r.rank, ...(r.t != null ? { t: r.t } : { s: r.s, ...(r.e ? { e: r.e } : {}) }), ...(r.k === pid ? { me: 1 } : {}) });
+  out.friends = { race: raceRows(mineOnly(node.r)).map(row), games: Object.fromEntries(games.map(g => [g, bestRows(g, mineOnly((node.b || {})[g])).map(row)])) };
+  out.faces = pub;
+  return out;
+}

@@ -55,8 +55,8 @@ export function createView() {
     if (!judge) throw new Error('no judge');
     const r = await judge.start();
     if (gone) return;
-    if (r.done != null) { host.replaceChildren(doneCard(r.done, !!(r.run && r.run.rf))); return; }
-    drv = createDriver({ judge, start: r, uid: state.uid, hint: state.hint || null, onHint: state.onHint || null });
+    if (r.done != null) { host.replaceChildren(doneCard(r.done, !!(r.run && r.run.rf), state.onBack)); return; }
+    drv = createDriver({ judge, start: r, uid: state.uid, hint: state.hint || null, onHint: state.onHint || null, onBack: state.onBack || null });
     // THE DROP B — PRISM DROP's OWN SONGS: the DAY or the NIGHT set by this phone's look (a solo daily — the phone's own look decides), dealt from
     // the day (everyone's run hears the same order), on the view's synced player (the quick start, the heard-beat clock, the night gains) from
     // the 3-2-1; enough songs for 8 minutes + the pauses (the playlist runs on the wall clock). No manifest = a silent run, never a stuck one.
@@ -77,10 +77,13 @@ export function createView() {
 
 const UNCHECKED = 'THIS RUN COULDN’T BE CHECKED';
 export const BAR_MS = 1500;   // (CITY D: the SCORED end card holds this long, then shrinks to the slim bar)
-const doneCard = (score, rf = false) => h('div.dr-done', h('b', 'TODAY’S DROP IS DONE'), h('span', dropLine(score)), rf ? h('small.dr-sub', UNCHECKED) : null);
+const doneCard = (score, rf = false, onBack = null) => h('div.dr-done', h('b', 'TODAY’S DROP IS DONE'), h('span', dropLine(score)), rf ? h('small.dr-sub', UNCHECKED) : null,
+  onBack ? tubeButton('BACK TO THE DAILIES', { kind: 'main', cls: 'dr-back', attrs: { 'data-press': true }, onClick: () => onBack(true) }) : null);
+/** BACK TO THE DAILIES (THIS WEEK — every daily's end: SHARE + BACK); the slim bar's is one word */
+const BACK_L = 'BACK TO THE DAILIES', BACK_S = 'BACK';
 
 /** the run's driver — what PRISM's view asks each frame (+ the pause control, the end) */
-export function createDriver({ judge, start, uid, hint = null, onHint = null }) {
+export function createDriver({ judge, start, uid, hint = null, onHint = null, onBack = null }) {
   const R0 = start.run;
   let off = (Number(start.now) || Date.now()) - Date.now();                     // the server's clock − this phone's
   const clock = () => Date.now() + off;
@@ -317,6 +320,8 @@ export function createDriver({ judge, start, uid, hint = null, onHint = null }) 
       kids.push(h('small.dr-sub', refused && (finished || !finishing) ? UNCHECKED : finished ? (result && result.counted === false ? 'COUNTS FROM TOMORROW' : 'SCORED') : 'SENDING YOUR RUN…'));
       // THE DROP B — SHARE: SHARE YOUR RUN's card with THE DROP's final board (every junk row SOLID — js/games/drop/share.js), the time, the lines
       if (finished && !refused) { kids.push(tubeButton('SHARE', { kind: 'secondary', cls: 'dr-share', onClick: () => shareRun(sc) })); sharer(sc).then(H => H.warm()).catch(() => {}); }   // (PFIX-3 — S11: built as the card shows)
+      // (THIS WEEK — BACK TO THE DAILIES under it: TODAY, the ADMITTED stamp coming down — a run the server has not scored yet shows none: ‹ is there)
+      if (finished && onBack) { els.back = tubeButton(barred ? BACK_S : BACK_L, { kind: 'main', cls: 'dr-back', attrs: { 'data-press': true, 'data-pad': 'b', 'aria-label': 'Back to the dailies' }, onClick: () => onBack(true) }); kids.push(els.back); }
     } else if (pausedAt != null) {
       // (THE DROP B: ONE line — PAUSED · 2 LEFT — for a tap, a hide and a refresh alike; a refresh adds where it came back; a room's pause is free)
       if (kind === 'r') kids.push(h('b.dr-title', 'YOUR ROOM STARTED A GAME'), h('small.dr-sub', 'THIS PAUSE IS FREE'));
@@ -332,16 +337,20 @@ export function createDriver({ judge, start, uid, hint = null, onHint = null }) 
     const canBar = ended && finished && !refused;
     if (!canBar) { clearTimeout(barT); barT = 0; barred = false; }
     else if (!barred && !barT && !barOpened) barT = setTimeout(() => { barT = 0; toBar(true); }, BAR_MS);
+    showBar();
+  }
+  function showBar() {
     els.card.classList.toggle('is-bar', barred);
     els.root.classList.toggle('dr-barred', barred);
+    const b = els.back && els.back.isConnected ? els.back.querySelector('span') : null;
+    if (b) b.textContent = barred ? BACK_S : BACK_L;
   }
   let barT = 0, barred = false, barOpened = false;
   function toBar(on) {
     if (!els.card || barred === on) return;
     barred = on; if (!on) barOpened = true;
     clearTimeout(barT); barT = 0;
-    els.card.classList.toggle('is-bar', on);
-    els.root.classList.toggle('dr-barred', on);
+    showBar();
   }
   function hintGo() {
     if (!els.hint || els.hint.classList.contains('is-gone')) return;

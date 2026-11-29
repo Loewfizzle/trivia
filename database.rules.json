@@ -1676,6 +1676,18 @@
         ".read": false
       }
     },
+    "progress": {
+      "champion": {
+        "pub": {
+          ".read": "auth != null",
+          ".write": false
+        }
+      }
+    },
+    "week": {
+      ".read": false,
+      ".write": false
+    },
     "lb": {
       "$board": {
         "$period": {
