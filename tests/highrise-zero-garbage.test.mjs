@@ -193,7 +193,7 @@ test('THE HITCH COUNTER IS HONEST: "gc" only when a collection is KNOWN to have 
   assert.match(s, /const HAS_WEAK = typeof WeakRef === 'function' && typeof FinalizationRegistry === 'function';/);
   assert.match(s, /const gcReg = HAS_WEAK \? new FinalizationRegistry\(\(\) => \{ if \(!canaryGone\) \{ marks\.gc = performance\.now\(\); gcSeen\+\+; \}/, 'the registry stamps the collection');
   assert.match(s, /if \(canary && !canaryGone && canary\.deref\(\) === undefined\) \{ canaryGone = true; marks\.gc = performance\.now\(\); gcSeen\+\+; \}/, 'a stall being named asks the canary itself');
-  assert.match(s, /marks\.plate >= since \? 'plate' : marks\.compile >= since \? 'compile' : marks\.audio >= since \? 'audio' : marks\.gc >= since \? 'gc' : marks\.dom >= since \? 'dom' : marks\.tap >= since \? 'tap' : prevWork > 12 \? 'work' : 'unknown'/);
+  assert.match(s, /marks\.plate >= since \? 'plate' : marks\.compile >= since \? 'compile' : marks\.audio >= since \? 'audio' : marks\.gc >= since \? 'gc' : marks\.dom >= since \? 'dom' : marks\.tap >= since \? 'tap' : marks\.lift >= since \? 'lift' : prevWork > 12 \? 'work' : 'unknown'/);
   assert.match(s, /marks\.tap = performance\.now\(\);/, 'a touch leaves its mark');
   assert.doesNotMatch(s, /prevWork > 12 \? 'unknown' : 'gc'/, '"gc" is never the name of "nothing else was seen" any more');
   assert.doesNotMatch(s, /performance\.memory/, 'nothing Chromium-only: the counter works in Safari');

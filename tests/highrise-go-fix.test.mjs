@@ -185,7 +185,7 @@ test('CONNECTING… — the cartridge only, only while GO is waited for, only af
 
 test('THE HUD MEASURE (lab only): `?fps=2` · `&hud=0` · `&empty=1` are the test page’s alone — the cartridge + the daily never pass them; in play nothing is written; `&hud=0` hides EVERY layer but the canvas’s', () => {
   const p = read('js/games/highrise/play.js'), s = read('js/games/highrise/stage.js'), css = read('css/highrise-play.css'), e = code('js/games/highrise/empty.js');
-  assert.ok(p.includes("fps: Q.get('fps') === '1' ? 1 : Q.get('fps') === '2' ? 2 : 0, noHud: Q.get('hud') === '0',"));
+  assert.ok(p.includes("const FPS = Q.get('fps') === '1' ? 1 : Q.get('fps') === '2' ? 2 : 0,") && p.includes("fps: FPS, noHud: Q.get('hud') === '0',"));
   assert.match(p, /else if \(Q\.get\('empty'\) === '1'\) lazyImport\(import\('\.\/empty\.js'\), '\.\/empty\.js'\)/);
   assert.ok(s.includes('const FPS2 = PAGE && o.fps === 2, HUD0 = PAGE && !!o.noHud;'), 'a stage that is not the test page’s never takes them');
   for (const f of ['view.js', 'daily-run.js', 'index.js']) assert.doesNotMatch(code(`js/games/highrise/${f}`), /noHud|empty\.js|fps:/, `${f}: never`);

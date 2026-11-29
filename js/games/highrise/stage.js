@@ -510,7 +510,7 @@ export function createStage(app, o = {}) {
     band.textContent = BANDS[0].name; setNum(0); tag.hidden = true; tagAt = -1e9; ftagAt = -1e9;
   }
   // (while a run is LIVE the SOUNDS button + the note are off the screen: a thumb anywhere is a DROP, never a menu)
-  const live = ts => { t0 = ts; start.hidden = true; soundsBtn.hidden = true; note.hidden = true; stage.classList.remove('is-welcome'); stage.classList.add('is-live'); if (LEANS.size) BN.dirty(); armWant = true; view.pose('play'); view.welcome(false); if (TR) TR.reset(); awakeAt = performance.now(); awake(true); if (FlyMod) needAll(); runF0 = runF1 = frameN; if (FROM) { climbBy(FROM, null); skipP = run.perfects; skipS = run.streak; } liveRun = run; };   // (needAll at the unlock: the flyers' sounds are decoded now)
+  const live = ts => { t0 = ts; start.hidden = true; soundsBtn.hidden = true; note.hidden = true; stage.classList.remove('is-welcome'); stage.classList.add('is-live'); if (LEANS.size) BN.dirty(); view.pose('play'); view.welcome(false); if (TR) TR.reset(); awakeAt = performance.now(); awake(true); armWant = true; if (FlyMod) needAll(); runF0 = runF1 = frameN; if (FROM) { climbBy(FROM, null); skipP = run.perfects; skipS = run.streak; } liveRun = run; };   // (needAll at the unlock: the flyers' sounds are decoded now)
   // THE START (S4A). THE PAGE: tick 0 = the START touch — but START waits a moment (≤ START_WAIT_MS) until EVERY sound is decoded: no
   // sound of a run ever takes the late path (THE SOUND SYNC; a first-ever tap is also the audio's unlock). THE CARTRIDGE: tick 0 = GO —
   // `o.go()` writes the proof node's first value (the SERVER's time), reads it back and hands in the seed picked from it + that moment
@@ -579,7 +579,8 @@ export function createStage(app, o = {}) {
     if (held) return;   // (DAILY A — a HELD run: no touch drops a slab until the resumed run is handed in)
     if (t0 == null) { if (matchOn && !PAGE) return; begin(ts); return; }   // (a cartridge's MATCH starts on the count — never on a tap)
     if (isOver(run)) return;
-    const tk = tickOf(ts, t0), tp = TR ? performance.now() : 0;
+    const tp = TR ? performance.now() : 0;
+    const tk = tickOf(ts, t0);
     if (tap(run, tk, ev)) taps.push(tk);   // (false = a landing beat: not a drop, never logged)
     const ta = TR ? performance.now() : 0;
     soundNow(false);   // (S4A — THE SOUND SYNC: the drop's sounds at the TOUCH)
@@ -711,7 +712,8 @@ export function createStage(app, o = {}) {
   // THE LANDING FRAME's LATER WORK (S4A FIX 2 — see the frame): the HUD's moments a frame after the landing, the number two, the tags three
   // THE TAP FRAME (Nov 28): what a landing does NOT need on its own frames waits for a QUIET one (LATER_QUIET frames on — the slab has landed, the
   // number is up): the proof's chunk (a solo run's once-a-second write fell exactly on a landing's frame), the next sounds' arming, a bitmap's first paint
-  const LATER_MOMENTS = 1, LATER_NUM = 2, LATER_TAGS = 3, LATER_QUIET = 6;
+  const LATER_MOMENTS = 1, LATER_NUM = 2, LATER_TAGS = 3;
+  const LATER_QUIET = 6;
   let armWant = true;
   /** one piece of the NEXT landing's work, done now → true = there may be more: a bitmap's first paint · a sound armed · the next number + the next
    *  perfect's call drawn on their hidden canvases (bakedtext.js#pair) */
@@ -953,15 +955,17 @@ export function createStage(app, o = {}) {
       // (LATER_TAGS): no frame pays for all of it. A batch from a hidden tab (late) is read at once — nothing is drawn of it anyway.
       if (momDue >= 0) runMoments(now);   // (a batch still waiting is read first: the order holds)
       const from = liveN;
+      armWant = true;
       for (let i = 0; i < ev.length && liveN < liveEv.length; i++) liveEv[liveN++] = ev[i];
       if (liveN - from < ev.length) { const x = moments(ev, 0, ev.length, now, late); if (snd && x.length) snd.playCues(x); }   // (the kept list is full — past 400,000 events: at once)
       else if (late) { const x = moments(liveEv, from, liveN, now, true); if (snd && x.length) snd.playCues(x); }
-      else { momFrom = from; momTo = liveN; momDue = frameN + LATER_MOMENTS; landF = frameN; armWant = true; }
+      else { momFrom = from; momTo = liveN; momDue = frameN + LATER_MOMENTS; landF = frameN; }
       ev.length = 0; sounded = 0; hush = false;
     }
     if (momDue >= 0 && frameN >= momDue) runMoments(now);
     if ((t0 != null || starting) && !shown && now - awakeAt > 1000) { awakeAt = now; awake(true); }   // (THE SOUND SYNC: the lease, renewed while the run is live)
-    const over = isOver(run), quiet = frameN >= landF + LATER_QUIET;
+    const over = isOver(run);
+    const quiet = frameN >= landF + LATER_QUIET;
     if (t0 != null && o.onFrame && (quiet || over)) o.onFrame(now);
     if (over && !endedAt && o.onOver) o.onOver(resultOf(run));
     if (over && !endedAt) endedAt = now;   // (the end's own frame — whether THE FUSE ended it in this frame or a TAP did in the touch handler: the review — a miss used to bring the card at once, over the falling slab)
@@ -979,8 +983,8 @@ export function createStage(app, o = {}) {
     // ---- the HUD: written only when it changes (two numbers compared — no text is built in a frame that changes nothing)
     const cap = MODES[MODE].capTicks, left = cap == null ? -1 : Math.max(0, Math.ceil((cap - (over ? run.end : Math.floor(FS[TAU]))) / TICK_HZ));
     if ((run.floor !== hudFloor || left !== hudLeft) && frameN >= landF + LATER_NUM) {
-      if (TR) TR.lap(PH.hud);
       if (TR) { if (run.floor !== hudFloor) TR.ev |= EV.num; }
+      if (TR) TR.lap(PH.hud);
       hudFloor = run.floor; hudLeft = left;
       setNum(run.floor);
       const b = bandAt(run.floor); if (band.textContent !== BANDS[b].name) band.textContent = BANDS[b].name;
@@ -995,7 +999,9 @@ export function createStage(app, o = {}) {
     // the two right-edge tags: placed once a landing (+ when the run starts / ends, the screen's size or the friends change)
     // (the tags' mode: 1 the welcome · 2 a live run · 3 the end screen · 0 between — the end's hold)
     const tagMode = watchW ? 2 : t0 == null ? (shown ? 3 : 1) : shown ? 3 : over ? 0 : 2;
-    if ((run.floor !== tagSeenFloor || tagMode !== tagSeenLive || tagDirty) && (frameN >= landF + LATER_TAGS || tagMode !== 2)) { if (TR) TR.lap(PH.hud); placeTags(tagMode); if (TR) TR.lap(PH.tags); }
+    if (TR) TR.lap(PH.hud);
+    if ((run.floor !== tagSeenFloor || tagMode !== tagSeenLive || tagDirty) && (frameN >= landF + LATER_TAGS || tagMode !== 2)) placeTags(tagMode);
+    if (TR) TR.lap(PH.tags);
     // (S4B — WHAT REPAINTS IN PLAY: a call that has ENDED is invisible — its animation holds it at opacity 0 — so its end WRITES NOTHING.
     //  It used to put the lane's class + opacity back: a font-size change = a layout + a paint of a glowing line nobody sees, 0.7–1.9 s
     //  after EVERY call — a paint far from any landing. Only the lane with no animation — LEAN — hides its words itself)

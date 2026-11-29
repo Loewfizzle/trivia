@@ -1438,3 +1438,5 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   ITSELF (3:59 / 4:00 am on liveFrom), the ticket, NOTHING IN HTML CHANGES IN A FALL, the end card's fit at five sizes, SHARE's inputs, the ticket's tap.
 - DAILY B unit: `tests/freefall-daily-b.test.mjs` (the inks, the mark, the ticket's words, THE GAUNTLET's words in every string, PERFECT WEEK, the
   share, the go-live). `kit/daily-fit.mjs` runs SIX tickets. `e2e-highrise-daily-b` reads its own five dailies (never date-bound).
+
+- **HIGH RISE THE TAP FRAME (Nov 28):** `node highrise-tapframe.mjs "<chromium>" [--wk] [--check]` — a tap’s frames piece by piece (real touches vs `&bot=1`, 4× CPU; `--check` = the lab switches + no click from a live touch); `node highrise-tappix.mjs "<chromium>" --a http://localhost:5174 --b http://localhost:5173` — two builds on a VIRTUAL CLOCK compared pixel by pixel (A = a `git worktree`). Plain `serve.mjs` is enough.

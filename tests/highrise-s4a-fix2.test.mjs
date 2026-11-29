@@ -20,7 +20,7 @@ function body(src, head) {
 const bare = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').replace(/`(?:[^`\\]|\\.)*`/g, '``').replace(/'(?:[^'\\\n]|\\.)*'/g, "''");
 
 test('THE TRACE (trace.js — the record a gap is charged to): the 5 WORST kept worst-first, the top 2 phases + "browser" (what the page\'s own code did not take), the counts over 33 ms by phase, the landing frames apart', () => {
-  assert.equal(PH_NAMES.length, 10); assert.equal(PH.input, 0); assert.equal(PH.render, 6); assert.equal(PH.bloom, 7); assert.equal(WORST, 5); assert.equal(OVER_MS, 33);
+  assert.equal(PH_NAMES.length, 15); assert.equal(PH.input, 0); assert.equal(PH.render, 6); assert.equal(PH.bloom, 7); assert.equal(WORST, 5); assert.equal(OVER_MS, 33);
   const T = createTrace();
   // a fake clock: performance.now is read by lap() — the records are fed as phases through add()
   const feed = (gap, floor, ph, ev = 0) => { T.begin(0, gap, floor, true); for (const [p, ms] of ph) T.add(p, ms); T.ev = ev; };
@@ -50,8 +50,9 @@ test('THE TRACE (trace.js — the record a gap is charged to): the 5 WORST kept 
 
 test('THE TRACE IS FREE WHEN OFF + MAKES NOTHING WHEN ON: one `if (TR)` a call site; its frame functions build no list / record / closure / string', () => {
   const s = read(`${HI}stage.js`), n = read(`${HI}night.js`), t = bare(read(`${HI}trace.js`)), p = read(`${HI}play.js`);
-  assert.match(s, /const TR = o\.trace \? createTrace\(\{ lean: LEAN \}\) : null, traceEl = TR \? h\('div\.hi-trace', \{ hidden: true \}\) : null;/);
-  assert.match(p, /trace: Q\.get\('trace'\) === '1'/, 'the page: ?trace=1');
+  assert.match(s, /const TR = PAGE && o\.trace \? o\.trace : null, traceEl = TR && o\.fps !== 2 \? h\('div\.hi-trace', \{ hidden: true \}\) : null;/);
+  assert.doesNotMatch(s, /from '\.\/trace\.js'|createTrace/, 'THE TAP FRAME: the trace itself is the page’s (play.js) — never in the cartridge’s bundle');
+  assert.ok(p.includes("trace: FPS === 2 ? createTapMeter() : Q.get('trace') === '1' ? createTrace({ lean: LEAN === '1' || LEAN === 'all' }) : null,"), 'the page: ?trace=1 (?fps=2: the tap meter)');
   assert.match(n, /const TRC = o\.trace \|\| null;/);
   const lines = (src, re) => src.split('\n').filter(l => re.test(l));
   for (const l of lines(s, /(?<![\w.])TR\.(lap|add|begin|reset|ev)\b/)) assert.match(l, /if \(TR\)/, `every trace call sits behind its if: ${l.trim().slice(0, 90)}`);
@@ -67,7 +68,7 @@ test('THE LANDING FRAME: the slab + its sound now — the moments, the number, t
   assert.match(s, /const LATER_MOMENTS = 1, LATER_NUM = 2, LATER_TAGS = 3;/);
   assert.match(s, /else \{ momFrom = from; momTo = liveN; momDue = frameN \+ LATER_MOMENTS; landF = frameN; \}/, 'a landing\'s moments are read off the kept events next frame');
   assert.match(s, /if \(momDue >= 0 && frameN >= momDue\) runMoments\(now\);/);
-  assert.match(s, /&& frameN >= landF \+ LATER_NUM\) \{\n      if \(TR\) \{ if \(run\.floor !== hudFloor\) TR\.ev \|= EV\.num; \}\n      hudFloor = run\.floor;/, 'the big number two frames after (its frame named in the trace: S4B)');
+  assert.match(s, /&& frameN >= landF \+ LATER_NUM\) \{\n      if \(TR\) \{ if \(run\.floor !== hudFloor\) TR\.ev \|= EV\.num; \}\n      if \(TR\) TR\.lap\(PH\.hud\);\n      hudFloor = run\.floor;/, 'the big number two frames after (its frame named in the trace: S4B)');
   assert.match(s, /if \(run\.floor !== needFloor && frameN >= landF \+ LATER_NUM\)/, 'a flyer\'s fetch / the hull never on the landing frame');
   assert.match(s, /function showEnd\(now\) \{\n    if \(momDue >= 0\) runMoments\(now\);/, 'the last landing\'s moments before its end card');
   assert.match(s, /momDue = -1; landF = -1e9; (shotAt = 0; )?run = createRun/, 'a new run drops what was waiting');

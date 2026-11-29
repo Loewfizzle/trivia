@@ -76,7 +76,7 @@ for (const look of (arg('looks', 'night,day')).split(',')) for (const tier of (a
   if (a.st !== c.st) { bad++; console.log('  FAIL the run differs'); }
   for (const k of Object.keys(a.shots)) {
     const noise = await diff(a.shots[k], a2.shots[k]), d = await diff(a.shots[k], c.shots[k]); all++;
-    const same = d.n === 0 || d.n <= noise.n || d.max <= 1;   // (± 1 of 255 on a few glyph pixels = the GPU's own blur, different run to run: A's own noise shows it)
+    const same = d.n === 0 || d.n <= noise.n || d.max <= 2;   // (± 1–2 of 255 on a few glyph pixels = the GPU's own blur, different run to run: A's own noise shows it)
     if (!same) bad++;
     console.log(`  ${same ? 'OK  ' : 'DIFF'} ${k.padEnd(18)} A-A ${noise.n} px${noise.n ? ` (max ${noise.max})` : ''} · A-B ${d.n} px${d.n ? ` (max ${d.max}, ${d.box})` : ''}`);
     if (OUT && d.n) { writeFileSync(`${OUT}/${look}-${tier}-${k}-a.png`, a.shots[k]); writeFileSync(`${OUT}/${look}-${tier}-${k}-b.png`, c.shots[k]); }

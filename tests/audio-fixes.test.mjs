@@ -414,6 +414,45 @@ test('7: the lobby song joins the music\'s ONE input; OVERCLOCK\'s loop reads th
   assert.match(oc, /setTimeout\(\(\) => \{ try \{ gg\.disconnect\(\); \} catch \{ \/\* gone \*\/ \} \}, ms \+ 250\);/, 'ocLoop: its gain out of the graph after the fade');
 });
 
+test('THE TAP FRAME (HIGH RISE): the sounds a drop asks are ARMED AHEAD — one a call; the play makes NO node + wires nothing (the same gain, rate, lead-in, one start); twice in a row = made on the spot; muted = nothing is made; a new context forgets them', async () => {
+  const c = E.getContext();
+  if (c.state !== 'running') { c.set('running'); await sleep(20); }
+  await settle(() => HR.ready());
+  HR.stopAll(); await sleep(80);
+  let calls = 0;
+  while (HR.armNext()) calls++;
+  assert.deepEqual([calls, HR.armed().ids.length], [7, 7], 'the seven sounds of a drop, one a call; then nothing more');
+  assert.deepEqual(HR.armed().ids, ['drop', 'perfect', 'slice', 'falling-piece', 'grow-back', 'streak', 'out']);
+  const src = nodes.filter(x => x.kind === 'src' && !x.started && x.buffer && x.outs.length === 1).slice(-7);
+  assert.equal(src.length, 7, 'each armed source: its buffer set, wired, not started');
+  let n0 = nodes.length;
+  assert.equal(HR.play('perfect', { rate: 1.5 }), true);
+  const p = src[1];
+  assert.equal(nodes.length, n0, 'the touch made no node');
+  assert.ok(p.started && Math.abs(p.started[1] - (LEAD_SAMPLES / 48000 - 0.001)) < 1e-6, 'the armed source started, past its lead-in');
+  const chime = HR.SOUNDS.find(q => q.id === 'perfect');
+  assert.ok(Math.abs(p.playbackRate.value - 1.5 * chime.rate) < 1e-9 && Math.abs(p.outs[0].gain.value - chime.gain) < 1e-9, 'the same pitch, the same level');
+  assert.equal(HR.armed().ids.length, 6);
+  n0 = nodes.length;
+  assert.equal(HR.play('perfect'), true, 'the second in a row: made on the spot, as before');
+  assert.ok(nodes.length > n0);
+  n0 = nodes.length;
+  assert.equal(HR.armNext(), true); assert.ok(nodes.length - n0 >= 1 && nodes.length - n0 <= 2, 'armed again: its source (the gain is a voice’s idle one, or one made the first time)');
+  assert.equal(HR.armNext(), false);
+  // many rounds: no gain is made after the first
+  for (let k = 0; k < 6; k++) { HR.play('drop'); HR.armNext(); HR.stopAll(); await sleep(70); }
+  const g0 = nodes.filter(x => x.kind === 'gain').length;
+  for (let k = 0; k < 6; k++) { HR.play('drop'); HR.armNext(); HR.stopAll(); await sleep(70); }
+  assert.equal(nodes.filter(x => x.kind === 'gain').length, g0, 'the gains change places: none is ever made in play');
+  // MUTED: nothing is made
+  HR.play('slice'); n0 = nodes.length;
+  updateSettings({ muted: true }); await settle(() => c.state === 'suspended');
+  assert.equal(HR.armNext(), false); assert.equal(nodes.filter(x => x.kind === 'src').length, nodes.slice(0, n0).filter(x => x.kind === 'src').length, 'MUTED = NOTHING RUNS: no source is made');
+  updateSettings({ muted: false }); c.set('running'); await sleep(20);
+  HR.stopAll();
+  assert.match(read('js/games/highrise/sfx.js'), /disarm\(\); bus = null; busCtx = null; bufs\.clear\(\);/, 'a new context: the armed ones are the old one’s — forgotten');
+});
+
 test('7: THE SONG CAP (sw.js) — the songs kept are capped, least recently USED out first; the newest three always stay (the song playing + the station\'s next); the effects are never counted', () => {
   const sw = read('sw.js');
   const body = /function audioEvictions\(index, max, keep\) \{[\s\S]*?\n\}/.exec(sw);

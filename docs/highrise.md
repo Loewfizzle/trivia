@@ -20,6 +20,7 @@ THE DAILY CEILING 20). **THE SIGN HOLD** (`core/harbor-neon.js#SIGN_HOLD`) keeps
 ## THE PASSES — INDEX
 | pass | date | log | what it built |
 | --- | --- | --- | --- |
+| THE TAP FRAME — the stall on the tap | Nov 28 2026 | `docs/games/passes/highrise-tap-frame.md` | THE TAP METER (`?fps=2`), `&bot=1` the no-finger control, the tappable `?empty=1`; the baked bitmaps painted at their bake + two flipped canvases, a live touch taken whole (no click), the sounds armed ahead, the proof write off the landing — the look pixel-identical |
 | GO FIX — THE SOLO GO STAMP · THE END GRACE · PLAY AGAIN · CONNECTING… · THE DEAD GRACE · THE HUD MEASURE | Nov 28 2026 | `docs/games/passes/highrise-go-fix.md` | the solo GO = a transaction never applied locally (+ THE PROBE) · 9 s after the cap · PLAY AGAIN after an unproven run = a fresh match + GO · CONNECTING… · the old-code grace out of the rules (RE-PUBLISH) · `?fps=2` / `&hud=0` / `&empty=1` · THE MATCH FIXES (FREEFALL FIX B's, the inbox) · the held-run wording test |
 | HIGH RISE DAILY B — THE SCREENS + GO LIVE | Nov 21 2026 | `docs/games/passes/highrise-daily-b.md` | THE RECOLOUR (every ticket's ink) + THE MARK ART, HIGH RISE's ticket in every state (FLOOR n · ONE SHOT from the server's log), the end card (JAYWALK's), the share section (THE TOWER) + its own card (THE POSTER + tag), THE BIG FIVE, GOES LIVE BY ITSELF (the row's `liveFrom`) |
 | HIGH RISE DAILY A — THE DAILY ITSELF (server + run; HIDDEN) | Nov 21 2026 | `docs/games/passes/highrise-daily-a.md` | the engine's daily mode + THE HOLD (a logged event the judge replays — `engine.js#hold`), THE HELD RUN in LEGS (`held.js`, PURE), the server half (`api/_lib/highrise-daily.js` — a `held` cartridge), the rules (`dly/highrise` leg nodes — A RULES CHANGE), the phone's run (`daily-run.js` on the real stage); the row `on: false` |
@@ -1191,6 +1192,26 @@ normal card; the words lit + readable at 360 / 390) · shots `Downloads\NEON\pb-
   the HUD's code still runs). `&empty=1` — THE CONTROL (`empty.js`): a bare WebGL clear at the game's size, no three.js, 30 s, the same hitch rule.
 - The cartridge + the daily never pass them (`PAGE` alone). `highrise-play.mjs --measure` proves the switches work (a box: no fps claims). The owner
   measures on his iPhone; only if `&hud=0` is clearly smoother does a later pass move the in-play HUD into WebGL.
+
+## THE TAP FRAME (Nov 28 — the pass log `docs/games/passes/highrise-tap-frame.md`; Ben's iPhone: 15–22 hitches a run, mostly "tap", on a page whose bare control has none)
+**THE RULES (live — only WHEN work happens):**
+- **A BITMAP IS BAKED ONLY ONCE IT IS DRAWN** (`bakedtext.js#prime`): a browser records a canvas's blurred letters + paints them at their first use. Every baked piece is
+  drawn once into one throwaway pixel: at once in a warm, else one a quiet frame.
+- **TWO CANVASES, FLIPPED** (`bakedtext.js#pair`): the next floor's number + the next perfect's call are drawn on a hidden canvas in a quiet frame; the landing shows it.
+  Never one kept, oversized canvas: its pixels land a fraction off (the pixel test refused it).
+- **A LIVE TOUCH IS TAKEN WHOLE** (`stage.js` `own` / `liveNow`): `touchstart` + `touchend` on the play area prevented while a run is live (asked at the pointerdown, before its
+  drop): no click, no synthetic mouse, no hover pass. The start / end screens, WATCH, a held run + a focused field keep the browser's own. The drop = the pointerdown, as ever.
+- **THE SOUNDS ARE ARMED** (`sfx.js#armNext`): the touch makes no audio node. Muted = nothing is armed; a new context forgets them.
+- **ONE QUIET JOB A QUIET FRAME** (`stage.js#quietJob`, from LATER_QUIET 6 frames after a landing): a first paint · a sound · the next number · the next call. The proof's write
+  (`o.onFrame`) waits for the same frames — never at the run's end.
+- **`[data-play]`** = a game's own play area: THE TAP WATCH reads + watches nothing there (`ui/tapwatch.js`).
+**THE PHONE's TOOLS (/highrise-play only — `taplab.js`, never in the cartridge; the trace's code left the start bundle too: `trace-ids.js` = its names):**
+- `?fps=2` — the end card's extra lines: "TAP · worst piece NAME n ms · avg tap frame n ms", the hitches by how long after a tap they came, every piece's average:
+  wait (the finger → our handler) · touch · engine · sound | fx · camera · boxes · upload · render · bloom | call · num · tags · hud | browser (what the page did not take).
+  Safari's clock ticks in whole ms: the AVERAGES are the numbers. Causes + `lift` (a stall at the finger's lift).
+- `&bot=1` — one tap starts it, then the bot drops every slab with no event at all for 33 s. Bot smooth + finger hitchy = the browser's touch path; both = our work.
+- `?empty=1` counts taps now (TAPS n · HITCHES WITH A TAP n) · `&touch=old` the touch path as it was · `&snd=0` no drop sounds · `&snd=old` sounds not armed.
+Tests: `tests/highrise-tapframe.test.mjs` · `tests/audio-fixes.test.mjs` (armed) · `highrise-tapframe.mjs` (the breakdown; `--check` = the switches) · `highrise-tappix.mjs` (two builds, pixel by pixel).
 
 ## THE MATCH FIXES (GO FIX, Nov 28 — FREEFALL FIX PASS B's, JAYWALK's; the inbox)
 - **S1** the podium records whose ends it had (`game.ends`); an end that lands after it (before the cap's grace) = a RE-SCORE (`director.js#rescore`,

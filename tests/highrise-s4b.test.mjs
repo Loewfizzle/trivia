@@ -63,7 +63,7 @@ test('THE END\'s COLOURS ARE REAL NEON, never all white: HIGH hot pink · RISE c
 
 // ---- GROUP 1 — THE LAG CHECK
 test('THE PRE-WARM: everything a run can need is fetched, built + uploaded BEHIND THE WELCOME SCREEN — the look\'s five plates, every flyer, the programs; START waits ≤ 0.6 s for it; the trace counts any set-up after the first tap', async () => {
-  const s = read(`${HI}stage.js`), n = read(`${HI}night.js`), fl = read(`${HI}flyers.js`), tr = read(`${HI}trace.js`);
+  const s = read(`${HI}stage.js`), n = read(`${HI}night.js`), fl = read(`${HI}flyers.js`), tr = read(`${HI}trace-ids.js`);
   // the look on screen holds ALL FIVE plates (it was the current band + the next)
   assert.ok(n.includes("if (look === target) { for (let k = 0; k < 5; k++) wantPlate(look, k); continue; }"), 'the look on screen: all five plates, from the welcome on');
   assert.ok(n.includes("+ (target === 'day' ? 2048 : 0);"), '… asked again when the look on screen changes');
@@ -93,8 +93,8 @@ test('THE PRE-WARM: everything a run can need is fetched, built + uploaded BEHIN
 
 test('`?lean=1` (the test page only): every DOM / CSS effect over the 3D view is OFF while a run is live — the glows, the transitions, the animations; the panel + the note say LEAN', () => {
   const s = read(`${HI}stage.js`), play = read(`${HI}play.js`), css = read('css/highrise-play.css');
-  assert.ok(play.includes("lean: Q.get('lean') || '',") && s.includes("const leanQ = PAGE ? String(o.lean === true ? '1' : o.lean || '') : '', LEAN = leanQ === '1' || leanQ === 'all';"), 'the page\'s flag — never the cartridge\'s');
-  assert.ok(s.includes("class: [LEAN ? 'is-lean' : '', HUD0 ? 'is-nohud' : '', ...[...LEANS].map(k => `lean-${k}`)].join(' ').trim() || null,") && s.includes('createTrace({ lean: LEAN })'));
+  assert.ok(play.includes("LEAN = Q.get('lean') || ''") && play.includes('lean: LEAN,') && s.includes("const leanQ = PAGE ? String(o.lean === true ? '1' : o.lean || '') : '', LEAN = leanQ === '1' || leanQ === 'all';"), 'the page\'s flag — never the cartridge\'s');
+  assert.ok(s.includes("class: [LEAN ? 'is-lean' : '', HUD0 ? 'is-nohud' : '', ...[...LEANS].map(k => `lean-${k}`)].join(' ').trim() || null,") && play.includes("createTrace({ lean: LEAN === '1' || LEAN === 'all' })"));
   assert.match(css, /\.hi-stage\.is-lean\.is-live \.hi-hud, \.hi-stage\.is-lean\.is-live \.hi-hud \*, \.hi-stage\.is-lean\.is-live \.hi-tag, \.hi-stage\.is-lean\.is-live \.hi-tag \*, \.hi-stage\.is-lean\.is-live \.hi-fps, \.hi-stage\.is-lean\.is-live \.hi-place \* \{\n  text-shadow: none !important; box-shadow: none !important; filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; transition: none !important;/);
   assert.ok(s.includes("const canPop = !LEANS.has('call') && !!call.animate;") && s.includes("if (!calm && !LEANS.has('band') && band.animate)"), 'no Web Animation over the canvas in a LEAN run');
   assert.ok(s.includes("LEAN || LEANS.size ? `TEST PAGE · LEAN${LEAN ? '' : ` (${[...LEANS].join(' ')})`}${FROM ? ` · FROM FLOOR ${FROM}` : ''} · NOTHING COUNTS`"));
