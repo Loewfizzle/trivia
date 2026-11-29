@@ -1105,3 +1105,4 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - NEW DAILY BEST by day: a thin foil rule under the line + a slightly deeper gold, every ticket, both looks.
 - Every daily's end screen ends with SHARE + BACK TO THE DAILIES (THE DROP's included).
 - A not-counting day says WHY: held for review → "YOUR SCORE IS BEING CHECKED"; a same-day new profile → "COUNTS FROM TOMORROW".
+- OPEN FOR BEN (THIS WEEK — the whole list: `docs/games/passes/this-week.md`): (1) /admin's RELEASE can't un-hold a DAY — build it? · (2) RE-PUBLISH `Downloads\NEON\database.rules.nov29-week.json` · (3) the backfill: /admin → THIS WEEK · PREVIEW → Build.

@@ -39,3 +39,22 @@ Shots: `Downloads\NEON\this-week\`. THE ADD-ON INBOX: no entry for this pass at 
 PASS: the THIS WEEK tab, the gold on all six, the not-counting lines. FAILED → fixed: THE PASSWORD's + COAST CLEAR's day greens / reds (2–2.5 : 1 → ≥ 4.5 : 1), BEING CHECKED's orphan (one line
 from 390), THE DROP's bar (the shot was mid-slide; the panel 95 % opaque now), the SLAM pad live beside a finished card (hidden), JAYWALK's tight "n TRIES LEFT". Left as they are (older, shared): the
 medals centred on card + points (every SCORES list), YOU's points white (the same), PRISM's NOW PLAYING over the bar's title for a few seconds, two equal scores one above the other (first reached wins).
+
+## THE FINAL RUN (local — this pass's own fresh emulators + `DAILY_TEST=1 serve.mjs --emu`, one suite at a time)
+- Unit **2,967 / 2,967** (new: `tests/weekly.test.mjs`, 12; the boot under 310 modules / 6,500 KB — three comments moved to docs/harbor/boot-headers.md, nothing raised; the per-game budget green).
+- `rules.test.mjs` **110 / 110** (new: THIS WEEK) · `daily-week` **6 / 6** (new) · `daily-module` 24 · `daily-freefall` 11 · `daily-jaywalk` · `daily-highrise` 9 / 9 · `server` 81 / 81.
+  (`daily-highrise` was red once in the long run and green on the 5 runs after it — a random day; `password` 11, `coastclear` 17, `daily-drop` 15 earlier in the pass.)
+- Browser: `e2e-daily` **176 / 176** first (its 7b = the real server's week) · `wk-press` 47 / 47 · `e2e-this-week` **53 / 53** (new) · JAYWALK `daily-run` 90 / 90 (92 with its shots) · HIGH RISE
+  `daily-b` 25 + `daily` 40 · FREEFALL `daily` 71 · `e2e-coastclear` 43 · `e2e-password` 41 · `e2e-jaywalk` FAST 123 · `e2e-highrise` fast 121 · `e2e-freefall` 61 · smoke 27 / 27.
+- **RED, and red the SAME on the code before this pass (5be1241d, run beside it):** `e2e-jaywalk-daily.mjs` (the old TEST PAGE never starts its run) · `e2e-taps` 30 / 31 (☰ → SETTINGS tapped
+  while the menu slides in: 16 of 20 before, 16–19 now; every dailies row 8 / 8) · `e2e-drop` 57 / 58 ("ended by the bound": the returning phone's `today` settles the run as abandoned first).
+- Every server this pass started was stopped, but :5190 (the preview links).
+
+## OPEN FOR BEN
+1. **A HELD DAY CAN'T BE RELEASED** (above): want /admin's RELEASE to also put the DAY back — its score on EVERYONE · TODAY, its points, DAILY BEST and THE RACE? (A server step; until then
+   BEING CHECKED is true only in that you look at it.)
+2. **RE-PUBLISH** `Downloads\NEON\database.rules.nov29-week.json` — any time before the city's CHAMPION LOOK.
+3. **THE BACKFILL** — /admin → The dailies → THIS WEEK · PREVIEW → Build THIS WEEK now (two taps), today or any day: before it, last week has no champion; run it before Monday 4 am
+   and this week's is crowned by itself (after it, the same tap crowns last week).
+4. **Three old reds** (above): JAYWALK's old test page, ☰ → SETTINGS mid-slide, THE DROP's away end — each its own game's / the city's.
+5. JAYWALK's finished ticket still opens "Your run is resting" (FREEFALL DAILY B's OPEN 5) — not in this pass.
