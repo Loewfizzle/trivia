@@ -28,7 +28,16 @@ Nothing else is open for the city: every "TO THE NEXT CITY PASS" / "TO THE NEXT 
 proof chunk, the three cloud reds, the duplicate tab, ONE ICON PER GAME, RAW ART, TWO SONGS).
 
 ## THE FINAL RUN
-FINALRUN
+Local, this pass's own fresh emulators + `DAILY_TEST=1 serve.mjs --emu`, one suite at a time.
+- Unit **2,983 / 2,983** (new: `champion.test.mjs`, 6) · rules 110 · server 81 · `daily-week` 7 · `daily-module` 24 · `daily-release` 12 · `progression` 10 · `vault-2b` 3 · `vault-2c` 3.
+- `e2e-champion` **15 / 15** (new) · `e2e-taps` **31 / 31 Chromium · 29 / 29 WebKit** (green for the first time since THIS WEEK) · `e2e-conn` 21 · `e2e-profiles` 148 · friends 15 · friend-page 41 · `e2e-this-week` 53 ·
+  `e2e-daily` 176 · FREEFALL 61 · JAYWALK 123 · HIGH RISE 121 · PRISM DROP passed · OVERCLOCK (`e2e-oc-2`) 27 · `wk-press` 47 · smoke 27.
+- The harbor groups the cards touch (dock, vault, platefit, cardfit, stripfit, playercard, youpage, hostcard, roomfix, afterparty, sheetstack, shell): **148 / 152**. The four reds are the vault's "FULL LOBBY of 8 … at 4× CPU"
+  speed lines — red the SAME on f0f941ac beside it (4 and 5 reds; this pass's code 5 and 4, two runs each).
+- `strip-match --still`: 8 over 9, the SAME 8 cards as f0f941ac (moving strips: 21 — its effects' own motion).
+- The look's own cost at 4× CPU (a plain card, 480 frames, three runs each): the median frame 16.7 ms with and without it; + 0.17 ms of style a frame, 0 layouts.
+- Not run: the rest of the harbor suite (the cloud's, on the tagged push), an iPhone.
+- Every server this pass started was stopped (:5190 was left running); the old-code worktree removed.
 
 ## OPEN FOR BEN
 1. **Your iPhone**: not proven there — the breathing + the glint's smoothness, and the 34-pt seal's read at arm's length. The first real crown is Monday Nov 30, 4 am (it needs your BACKFILL tap before then for
