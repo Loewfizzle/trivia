@@ -1106,3 +1106,7 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - Every daily's end screen ends with SHARE + BACK TO THE DAILIES (THE DROP's included).
 - A not-counting day says WHY: held for review → "YOUR SCORE IS BEING CHECKED"; a same-day new profile → "COUNTS FROM TOMORROW".
 - OPEN FOR BEN (THIS WEEK — the whole list: `docs/games/passes/this-week.md`): (1) /admin's RELEASE can't un-hold a DAY — build it? · (2) RE-PUBLISH `Downloads\NEON\database.rules.nov29-week.json` · (3) the backfill: /admin → THIS WEEK · PREVIEW → Build.
+
+## THE DAILIES — THE RELEASE + two wording fixes (owner, Nov 29)
+- RELEASE (owner, Nov 29): releasing a held day on /admin's HELD list puts it back COMPLETELY — the day counts as if it had never been held: its place, DAILY POINTS, DAILY BEST, THE RACE points + the weekly best, the histogram / top / EVERYONE. The streak + XP were already paid at the finish — never paid twice. The weekly crown stays final (a release after Monday 4 am never moves a crown already given).
+- One not-counting wording everywhere: "COUNTS FROM TOMORROW" (tickets + every daily end card).
