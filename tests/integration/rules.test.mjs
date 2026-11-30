@@ -1955,6 +1955,24 @@ test('THE BEFORE-LAUNCH PASS — THE REPORT LOCK: prism / oc / ocm {match} never
   await assertSucceeds(remove(ref(db('host'), `seal/${CODE}`)), 'the seal, once no OVERCLOCK match is the room’s game');
 });
 
+// PRISM WRAP (the Nov 20 host audit's item 4 — the rule itself came with THE REPORT LOCK, Nov 22, and is live): the host deletes a PRISM match's
+// boards only when it is NOT the room's game — in every phase of the live match, whole or one player's, alone or beside another write
+test('PRISM WRAP — the host never deletes the LIVE match’s boards: every phase, whole / one player’s / inside a bigger update; an old match’s (no fresh night record) goes; the next start may clear it', async () => {
+  for (const phase of ['count', 'play', 'end', 'final']) {
+    await seed(prismRoom({ phase }));
+    await assertFails(remove(ref(db('host'), `${R}/prism/m1`)), `${phase}: the match's boards`);
+    await assertFails(remove(ref(db('host'), `${R}/prism/m1/p2`)), `${phase}: one rival's board`);
+    await assertFails(remove(ref(db('host'), `${R}/prism`)), `${phase}: the whole node`);
+    await assertFails(update(ref(db('host'), R), { 'prism/m1': null, 'game/phase': 'final' }), `${phase}: beside a move of the phase`);
+    await assertFails(set(ref(db('host'), `${R}/prism/m1/p2/sc`), 1), `${phase}: never a rival's score`);
+  }
+  await seed(prismRoom());
+  await assertSucceeds(update(ref(db('host'), R), { 'prism/m0': null }), 'another match (nothing there): the host\'s');
+  await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), `${R}/prism/m0`), { p2: { st: 'out', at: 1 } }));
+  await assertFails(update(ref(db('p2'), R), { 'prism/m0': null }), 'a guest never');
+  await assertSucceeds(update(ref(db('host'), R), { 'prism/m0': null }), 'an old match with no fresh night record: the host\'s to clear');
+});
+
 // THE BEFORE-LAUNCH PASS — THE FRESH-EYES REVIEW: a PRISM out is never future-dated (H2), OVERCLOCK's challenge start is the SERVER's (H4), an
 // OVERCLOCK board closes at its challenge's unseal (H5)
 test('THE BEFORE-LAUNCH PASS — game/out/{uid}/at ≤ now + 5 s · game/ps/{ci} = the server\u2019s now (kept, never moved) · an OVERCLOCK board closed at the unseal', async () => {
