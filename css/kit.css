@@ -259,6 +259,10 @@
 .gk-slam-demo { width: 100%; }
 .gk-slam.is-slam .gk-slam-demo { animation: gk-rise 0.4s calc(0.5s + var(--i) * 0.14s) ease-out both; }
 .gk-slam-count { display: grid; place-items: center; height: 100px; }
+/* (OC9 — a foot in the count's own place until the 3-2-1 begins: nothing moves) */
+.gk-slam { position: relative; }
+.gk-slam-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 100px; display: grid; align-items: center; transition: opacity 0.16s; }
+.gk-slam.is-counting .gk-slam-foot { opacity: 0; pointer-events: none; }
 .gk-stamp { display: block; font: 900 var(--gk-stamp-size, 92px) / 1 var(--gk-font-title, var(--font-display)); color: var(--gk-stamp-ink, #fff); animation: gk-stamp 0.42s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 .gk-stamp.is-go { color: var(--gk-hot, var(--accent, #7fb2ff)); }
 @keyframes gk-stamp { from { opacity: 0; transform: scale(2) rotate(-8deg); } to { opacity: 1; transform: none; } }

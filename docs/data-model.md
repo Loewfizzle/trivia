@@ -34,6 +34,10 @@ rooms/{CODE}/                                                ← CODE = the room
                                   board, so older rules refuse it alone (the board falls back: logic.js#marksFor)
   ocnext/{matchId}/{ci}/{uid}:    { at }                        ← OVERCLOCK (OC1), own, during 'standings': "TAP WHEN READY" — everyone
                                   connected tapped (≥ 3 s in) = THE AFTER-CHALLENGE SKIP (director.js, kit/ready.js#readyState)
+    ocnext/{matchId}/new/{uid}:   { u, at }                     ← OVERCLOCK (OC9), own: the match's challenges this DEVICE never met (types, a
+                                  space between) — THE FIRST-TIME RULES CARD's list; none (or rules older than OC9) = today's 7-s card
+    ocnext/{matchId}/got/{ci}/{uid}: { at }                     ← OVERCLOCK (OC9), own, during 'ready': GOT IT (game/fw = the challenge whose
+                                  card waits, game/fg = the one everyone tapped on — host)
   lies/{matchId}/{round}/{uid}:   { done: true, at }            ← BLUFF, own, during 'write' — the text in THE SEAL (old { t, at } accepted)
   votes/{matchId}/{round}/{uid}:  { done: true, at }            ← BLUFF, own, during 'vote' — { k, like? } in THE SEAL (old shape accepted)
   night/{matchId}:   { g: gameId, p: { uid: 3|2|1|0 }, n: { uid: name }, at }  ← host; game-night scoreboard (at = the server's

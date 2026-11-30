@@ -5,6 +5,7 @@
 // questions (no SYNCING).
 //   node tests/integration/e2e-oc-slow.mjs "<browser path>" ./shots-oc-slow      (N=2 phones by default; LATE=1 = the host's pool held 1.5 s more (on top of its 3G transfer)
 //   → start() misses it and THE LATE DEAL deals it during the rules card — both runs are part of the pass's check)
+import { seenAll } from './kit/oc-seen.mjs';
 import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the live-site guard: kit/puppeteer.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -31,6 +32,7 @@ const pages = [];
 async function openPlayer(i, qs = '') {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
+  await seenAll(page);   // (OC9: no first-time card waits here)
   if (process.env.MOUNT === '1') await page.evaluateOnNewDocument(() => { window.__wireDelay = 1e9; });   // (FRIENDS C: the lobby's own wiring off — the test decides A / B)
   page.on('pageerror', e => { errors.push(`${NAMES[i]} pageerror: ${e.message}`); log(`${NAMES[i]} PAGEERROR`, e.message); });
   await page.setViewport(VIEW);

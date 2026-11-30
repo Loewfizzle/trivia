@@ -39,6 +39,10 @@
          at=right / wrong / close: the screen HOLDS the answer's feedback (its advance waits; &mid=ms into the feedback, default 320) —
          the shot lands AFTER the tap, never on the next question; __preview.release() lets it go on
          &lost=1 (at=answer, not trivia / true or false) = this device lost its saved picks — THE ANSWER says ANSWERED (A8)
+     OC9 — THE FIRST-TIME RULES CARD + THE DEMOS (at=brief&still=1&type=<any>):
+         &dt=ms       the demo frozen at that moment of its 3-s loop (the card settled)
+         &first=me | other | many | sent | all   the card waits: you are new · MAYA is · two are · you tapped, the rest not yet · everyone tapped (3-2-1)
+         (n=1 = SOLO's own tap)
          &zero=1 (the last challenge) = nobody scored (every result 0 — the NOBODY SCORED body) -->
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/components.css">
@@ -137,6 +141,13 @@ const BEAT = q.get('beat') || '';
 const VIC_REST = BEAT === 'victory' && q.get('anim') !== '1' ? 6500 : 0;
 const beatOff = phase => { if (!BEAT || (phase !== 'standings' && phase !== 'final')) return 0; const solo = n === 1; const b = phase === 'final' ? finalBeats(type, solo) : resultBeats(type, solo); const at = beatStart(b, BEAT); return at == null ? 0 : at + 250 + (phase === 'final' ? VIC_REST : 0); };
 const setPhase = (phase, len) => { const t = Date.now() - beatOff(phase); const hold = q.get('still') === '1' && (phase === 'standings' || phase === 'final') ? 600000 : 0; Object.assign(game, { phase, phaseStartAt: t, phaseEndsAt: t + (hold || len), ...(phase === 'play' ? { playStartAt: t } : {}) }); };
+const FIRST = q.get('first') || '';
+if (FIRST) {
+  game.fw = ci;
+  const L = u => ({ u: type, at: now });
+  state.live.fresh = FIRST === 'other' ? { [uids[1] || me]: L() } : FIRST === 'many' ? { [uids[1]]: L(), [uids[2]]: L() } : { [me]: L() };
+  state.live.got = FIRST === 'all' ? Object.fromEntries(uids.map(u => [u, { at: now }])) : FIRST === 'sent' ? { [me]: { at: now }, [uids[1]]: { at: now } } : FIRST === 'other' ? { [uids[2]]: { at: now } } : {};
+}
 if (at === 'brief') { game.brief = true; setPhase('ready', q.get('still') === '1' ? 600000 : BRIEF_MS); }
 else if (at === 'ready') { game.brief = false; setPhase('ready', q.get('still') === '1' ? 600000 : READY_MS); }
 else setPhase('play', at === 'play' ? CHALLENGE_MS : 600000);
@@ -310,6 +321,11 @@ const hold = q.get('hold') === '1' ? new Promise(r => { window.__go = r; }) : nu
     // the cue + a tap on the NEXT question while it still runs (the cues never block play)
     tap(0, true);
     if (hold) { await wait(470); tap(1, true); }
+    return ready();
+  }
+  if (at === 'brief' && q.get('dt')) {
+    await wait(1400);
+    document.getAnimations().forEach(a => { try { const t = a.effect.getTiming(); if (t.duration === 3000 && t.iterations === Infinity) { a.pause(); a.currentTime = Number(q.get('dt')); } else if (t.iterations !== Infinity) a.finish(); } catch { /* */ } });
     return ready();
   }
   if (at !== 'answer') return ready();

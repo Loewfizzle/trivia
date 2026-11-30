@@ -713,6 +713,31 @@ test('overclock OC1: the combo marks during play + the READY tap after a challen
   await assertSucceeds(update(ref(db('host'), R), { 'ocm/m3': null, ocnext: null }), 'the host clears both (ocm per match)');
 });
 
+test('OVERCLOCK (OC9 — THE FIRST-TIME RULES CARD): each phone\'s never-met list + its GOT IT: own, this match, a seat; GOT IT only on the rules card up now; the host\'s one wipe takes both', async () => {
+  const r = lobbyRoom();
+  r.rooms[CODE].meta.status = 'playing';
+  r.rooms[CODE].game = { id: 'overclock', matchId: 'm3', ci: 2, ck: '2', phase: 'ready', participants: { host: true, p2: true } };
+  await seed(r);
+  const L = u => ({ u, at: serverTimestamp() }), G = { at: serverTimestamp() };
+  await assertSucceeds(set(ref(db('p2'), `${R}/ocnext/m3/new/p2`), L('trivia stroop higherlower')), 'the list');
+  await assertSucceeds(set(ref(db('p2'), `${R}/ocnext/m3/new/p2`), L('stroop')), 'a refresh writes it again');
+  for (const [u, why] of [['', 'empty'], ['Trivia', 'letters'], ['trivia  stroop', 'two spaces'], ['x'.repeat(40), 'a long word'], [Array(30).fill('trivia').join(' '), 'too many']]) await assertFails(set(ref(db('p2'), `${R}/ocnext/m3/new/p2`), L(u)), why);
+  await assertFails(set(ref(db('p2'), `${R}/ocnext/m3/new/p2`), { u: 'trivia', at: 5 }), 'the server\'s now');
+  await assertFails(set(ref(db('p2'), `${R}/ocnext/m3/new/p2`), { ...L('trivia'), x: 1 }), 'nothing else');
+  await assertFails(set(ref(db('p2'), `${R}/ocnext/m3/new/host`), L('trivia')), 'not someone else\'s');
+  await assertFails(set(ref(db('p2'), `${R}/ocnext/m2/new/p2`), L('trivia')), 'not another match');
+  await assertFails(set(ref(db('p3'), `${R}/ocnext/m3/new/p3`), L('trivia')), 'a seat in the match');
+  await assertSucceeds(set(ref(db('p2'), `${R}/ocnext/m3/got/2/p2`), G), 'GOT IT');
+  await assertFails(set(ref(db('p2'), `${R}/ocnext/m3/got/2/host`), G), 'not for someone else');
+  await assertFails(set(ref(db('p2'), `${R}/ocnext/m3/got/3/p2`), G), 'not the next card');
+  await assertFails(set(ref(db('p2'), `${R}/ocnext/m3/got/2/p2`), { ...G, x: 1 }), 'nothing else');
+  await assertFails(set(ref(db('p2'), `${R}/ocnext/m3/2/p2`), G), 'READY (after the challenge) still closed on the rules card');
+  await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), `${R}/game/phase`), 'play'));
+  await assertFails(set(ref(db('p2'), `${R}/ocnext/m3/got/2/p2`), G), 'the card is gone');
+  await assertFails(update(ref(db('p2'), R), { ocnext: null }), 'a guest never clears it');
+  await assertSucceeds(update(ref(db('host'), R), { ocnext: null }), 'the host\'s one wipe');
+});
+
 // ---------- Stage 3: NEURAL BLUFF + game night ----------
 function bluffRoom(phase) {
   const r = lobbyRoom();

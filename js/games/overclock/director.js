@@ -1,6 +1,6 @@
 // OVERCLOCK — authority state machine (pure).
-// Phases: ready (rules card the first time a type appears) -> play (30 s) -> standings -> ready … -> final
-import { READY_MS, BRIEF_MS, CHALLENGE_MS, FINAL_MS, PLAY_GRACE_MS, SKIP_MIN_MS, MODES, buildOrder, computeResults, standingsMs, comboFold, marksFor, roundWin, packRoundWin, comboReachAt, levelOf } from './logic.js';
+// Phases: ready (rules card the first time a type appears — it WAITS for everyone's GOT IT when someone is new to it: OC9) -> play (30 s) -> standings -> ready … -> final
+import { READY_MS, BRIEF_MS, CHALLENGE_MS, FINAL_MS, PLAY_GRACE_MS, SKIP_MIN_MS, FIRST_MAX_MS, FIRST_COUNT_MS, firstTimers, MODES, buildOrder, computeResults, standingsMs, comboFold, marksFor, roundWin, packRoundWin, comboReachAt, levelOf } from './logic.js';
 import { partsFor } from './challenges.js';
 import { keysAt } from './deal.js';
 import { markUsed } from '../kit/night.js';
@@ -62,7 +62,8 @@ export function timesOf(game, boards) {
   return out;
 }
 
-/** ctx: { now, boards, online, marks?, next? } — marks = this challenge's combo marks, next = the after-challenge taps */
+/** ctx: { now, boards, online, marks?, next?, fresh?, got? } — marks = this challenge's combo marks, next = the after-challenge taps, fresh = each
+ *  phone's never-met types ({ uid: { u } }), got = the first-time card's GOT IT taps (OC9; both empty on rules older than OC9 = the 7-s card) */
 export function nextStep(game, ctx) {
   if (!game || game.id !== 'overclock') return null;
   const { now } = ctx;
@@ -71,7 +72,15 @@ export function nextStep(game, ctx) {
 
   switch (game.phase) {
     case 'ready': {
-      if (now < ends) return null;
+      if (now < ends) {
+        // THE FIRST-TIME RULES CARD (OC9): fw = the challenge whose card waits, fg = the one everyone has tapped on — both STORED, so a refresh /
+        // a new host goes on from them. The 3-2-1 once begun is never taken back (a list that lands later than that = today's card)
+        if (!game.brief || ends - now <= FIRST_COUNT_MS) return null;
+        if (game.fw !== game.ci) return firstTimers(game, ctx.fresh, ctx.online).length ? { fw: game.ci, phaseEndsAt: (game.phaseStartAt || 0) + FIRST_MAX_MS } : null;
+        if (game.fg === game.ci) return null;
+        const r = readyState({ taps: ctx.got || {}, players: game.participants || {}, online: ctx.online || {}, since: game.phaseStartAt || 0, now, minMs: SKIP_MIN_MS });
+        return r.ready && r.why === 'all' ? { fg: game.ci, phaseEndsAt: now + FIRST_COUNT_MS } : null;
+      }
       // THE ROOM's NIGHT MEMORY: the challenge going live marks its type + its dealt items for the rest of the night (kit/night.js)
       // (DUMB LUCK's slot: the odds board + the race + the finish — DL_MS, inside CHALLENGE_MS; it never ends early)
       return { phase: 'play', phaseStartAt: now, playStartAt: now, phaseEndsAt: now + (type === LUCK ? DL_MS : CHALLENGE_MS), $room: markUsed('overclock', keysAt(game, game.ci)) };

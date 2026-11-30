@@ -3,11 +3,13 @@
 // the phase the director already gives it (OVERCLOCK: READY_MS 3.2 s, or BRIEF_MS 7 s with the rules — the owner's timings, never
 // stretched). Timed from the phase's server-time start + end: a refresh mid-way lands on the right number, and the slam itself only plays
 // when the card is seen from its start (a late mount shows it settled). Transform + opacity only; reduced motion = no slam, no swipe.
+//   endsAt (OC9): a number, or a function read each frame (a card whose end moves — OVERCLOCK's first-time card)
+//   setFoot(el) (OC9): an element in the count's place until the 3-2-1 begins (OVERCLOCK's GOT IT)
 //   createSlam({ now, startAt, endsAt, kicker, name, nameEl, sub, rules: [], demo, tone: 'hot' | 'final', onIntro(), onCount('3'|'2'|'1'|'GO') })
 //   nameEl (OC5): an element of the game's own IN PLACE of the name's text (OVERCLOCK's DUMB LUCK = a crafted neon sign); `name` stays its label
 //   demo (OC3): an element of the game's own — a short looping rules DEMO shown under the rules (the card's time is unchanged); it rises in
 //   after the rules and is dropped with the card (its destroy() is called if it has one)
-//     → { el, destroy() }     (`now` REQUIRED — firebase.js#serverNow)
+//     → { el, setFoot(el), destroy() }     (`now` REQUIRED — firebase.js#serverNow)
 //   slamPhase(now, startAt, endsAt) → { slam, count } (PURE)
 import { h, reducedMotion } from '../../ui/dom.js';
 
@@ -23,7 +25,8 @@ export function slamPhase(now, startAt, endsAt) {
 
 export function createSlam({ now, startAt, endsAt, kicker = '', name = '', nameEl = null, sub = '', rules = [], demo = null, tone = 'hot', onIntro = null, onCount = null } = {}) {
   if (typeof now !== 'function') throw new Error('createSlam: pass now (firebase.js#serverNow)');
-  const p0 = slamPhase(now(), startAt, endsAt);
+  const endOf = typeof endsAt === 'function' ? endsAt : () => endsAt;
+  const p0 = slamPhase(now(), startAt, endOf());
   const quiet = reducedMotion();
   const count = h('div.gk-slam-count', { 'aria-live': 'assertive' });
   const card = h('div.gk-slam-card',
@@ -42,10 +45,11 @@ export function createSlam({ now, startAt, endsAt, kicker = '', name = '', nameE
   const tick = () => {
     raf = 0;
     if (gone) return;
-    const p = slamPhase(now(), startAt, endsAt);
+    const p = slamPhase(now(), startAt, endOf());
     if (p.count !== last) {
       const first = last === null;
       last = p.count;
+      el.classList.toggle('is-counting', !!p.count);
       count.replaceChildren(p.count ? h('span.gk-stamp', { class: p.count === 'GO' ? 'is-go' : null }, p.count) : '');
       if (!first && p.count && onCount) onCount(p.count);
       else if (first && p.count && p.left > 2700 && onCount) onCount(p.count);   // a mount right on "3"
@@ -53,5 +57,7 @@ export function createSlam({ now, startAt, endsAt, kicker = '', name = '', nameE
     if (p.left > -GO_HOLD_MS - 100) raf = requestAnimationFrame(tick);
   };
   tick();
-  return { el, destroy() { gone = true; cancelAnimationFrame(raf); if (demo && demo.destroy) demo.destroy(); } };
+  let foot = null;
+  const setFoot = f => { if (foot) foot.remove(); foot = f ? h('div.gk-slam-foot', f) : null; if (foot) el.append(foot); };
+  return { el, setFoot, destroy() { gone = true; cancelAnimationFrame(raf); if (demo && demo.destroy) demo.destroy(); } };
 }

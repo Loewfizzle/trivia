@@ -20,8 +20,9 @@ import { lazyImport } from '../../ui/lazy-import.js';
 // the view loads when a match of this game is on screen (keeps first paint light)
 export const createView = lazyView(() => lazyImport(import('./view.js'), './view.js'), gameSheets('overclock'));
 
-// boards = the progress (THE SEAL keeps the answers), marks = the per-answer combo marks (OC1), next = the after-challenge taps (OC1)
-export const livePaths = g => ({ boards: `oc/${g.matchId}/${g.ci || 0}`, marks: `ocm/${g.matchId}/${g.ci || 0}`, next: `ocnext/${g.matchId}/${g.ci || 0}` });
+// boards = the progress (THE SEAL keeps the answers), marks = the per-answer combo marks (OC1), next = the after-challenge taps (OC1),
+// fresh = each phone's never-met challenges + got = the first-time card's GOT IT taps (OC9 — both under ocnext, so the host's one wipe takes them)
+export const livePaths = g => ({ boards: `oc/${g.matchId}/${g.ci || 0}`, marks: `ocm/${g.matchId}/${g.ci || 0}`, next: `ocnext/${g.matchId}/${g.ci || 0}`, fresh: `ocnext/${g.matchId}/new`, got: `ocnext/${g.matchId}/got/${g.ci || 0}` });
 
 const settle = (p, ms) => Promise.race([p.catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
 
@@ -129,6 +130,8 @@ export const step = (game, { code, now, live, online }) => {
     boards: mergeSealed(live.boards, live.seal_boards),
     marks: live.marks || {},
     next: live.next || {},
+    fresh: live.fresh || {},
+    got: live.got || {},
     graded: gradeRoom(game, live, ck),
   }), { node: 'oc', key: ck, phase: 'play' });
   if (patch && game.phase === 'play' && patch.phase && patch.phase !== 'play' && unsealed(game, 'oc', ck)) {

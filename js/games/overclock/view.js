@@ -39,13 +39,14 @@ import uiDumbLuck from './ui/dumbluck.js';
 import { dumbLuckSign } from './dlsign.js';
 import { LUCK, dlTickets, pickOf, pickBoard, HORSES } from './luck.js';
 import { bankFor, loadBank, preloadFor, BANK_TYPES } from './banks.js';
-import { CHALLENGE_MS, SKIP_MIN_MS, COMBO_NEUTRAL, levelOf, totals, standings, comboFold, nextInSec, standingsMs, roundWinOf, resultBeats, finalBeats, beatAt, beatStart, roundWins, awardChips, bestWorst } from './logic.js';
+import { CHALLENGE_MS, SKIP_MIN_MS, COMBO_NEUTRAL, levelOf, totals, standings, comboFold, nextInSec, standingsMs, firstTimers, roundWinOf, resultBeats, finalBeats, beatAt, beatStart, roundWins, awardChips, bestWorst } from './logic.js';
 import { createTach } from '../kit/tach.js';
 import { createSlam } from '../kit/slam.js';
 import { ocSfx, ocSfxBytes, ocHum, DL_FILES } from './sfx.js';
 import { createCombo, createFx, comboSound } from './fx.js';
 import { buildAnswer, hasAnswer, loadPicks, savePicks } from './answers.js';
 import { demoFor } from './demos.js';
+import { markSeen, unseenOf } from './seen.js';
 
 
 
@@ -190,6 +191,7 @@ export function createView() {
     if (total !== lastScore) { countUp(els.score, lastScore, total, 900); lastScore = total; }
     refreshCombo();
 
+    tellFresh(game);
     renderStrip(game);
     renderStage(game);
 
@@ -197,6 +199,7 @@ export function createView() {
     if (pk !== phaseKey) { phaseKey = pk; els.rows = null; buildOverlay(game); }
     else if (game.phase === 'final' && final) final.refresh();
     if (game.phase === 'standings') paintReady();
+    if (game.phase === 'ready') paintFirst(game);
   }
 
   // ---------- players progress strip ----------
@@ -489,6 +492,7 @@ export function createView() {
   function buildOverlay(game) {
     cancelAnimationFrame(introRaf);
     if (slam) { slam.destroy(); slam = null; }
+    firstEls = null;
     revealTimers.forEach(clearTimeout);
     revealTimers = [];
     if (els.ah) { if (nameRO) nameRO.unobserve(els.ah.el); els.ah = null; }
@@ -505,18 +509,72 @@ export function createView() {
     const info = INFO[type];
     const isFinal = game.ci === game.total - 1;
     slam = createSlam({
-      now: serverNow, startAt: game.phaseStartAt, endsAt: game.phaseEndsAt,
+      now: serverNow, startAt: game.phaseStartAt, endsAt: () => { const x = g(); return x && x.phase === 'ready' && x.ci === game.ci ? x.phaseEndsAt : game.phaseEndsAt; },
       kicker: isFinal ? 'FINAL CHALLENGE' : `CHALLENGE ${String(game.ci + 1).padStart(2, '0')} / ${String(game.total).padStart(2, '0')}`,
       name: info.name, sub: isFinal ? 'DOUBLE POINTS' : '',
       // (OC5 — DUMB LUCK's name is a crafted NEON SIGN, powering up with its hum)
       nameEl: type === LUCK ? dumbLuckSign({ lit: serverNow() - game.phaseStartAt > 1500 }) : null,
       rules: game.brief ? info.rules : [], tone: isFinal ? 'final' : 'hot',
-      demo: game.brief ? demoFor(type) : null,   // (OC3 — the hard ones' ~3 s demo, looping inside the rules card's own time)
+      demo: game.brief ? demoFor(type) : null,   // (OC3 — a ~3 s demo, looping while the rules card is up; OC9: every challenge's)
       onIntro: () => { ocSfx('intro'); if (type === LUCK) setTimeout(() => ocHum(), 120); },
       onCount: c => ocSfx(c === 'GO' ? 'go' : 'count'),
     });
     els.overlay.append(h('div.oc-ready', { class: game.brief ? 'is-brief' : null }, slam.el));
     if (isFinal) root.classList.add('is-final');
+    firstEls = null;
+    paintFirst(game);
+  }
+
+  // ---------- THE FIRST-TIME RULES CARD (OC9 — director.js 'ready'; the owner, Nov 29) ----------
+  // Each phone tells the room which of the match's challenges it has never met (its own node, once a mount); a challenge opened here = met.
+  // While the host holds the card (game.fw) GOT IT sits in the 3-2-1's place: who it waits for, how many are ready. Refused on rules older
+  // than OC9 = no list in the room = today's 7-s card.
+  let toldFor = '', firstEls = null;
+  function tellFresh(game) {
+    if (!participant(game) || !st.code) return;
+    if (toldFor !== game.matchId && game.phase !== 'final') {
+      toldFor = game.matchId;
+      const u = unseenOf(game.order);
+      if (u) dbUpdate(dbRef(`rooms/${st.code}/ocnext/${game.matchId}/new/${me()}`), { u, at: serverTimestamp() }).catch(() => {});
+    }
+    if (game.phase === 'play') markSeen(game.order[game.ci]);
+  }
+  const liveAt = (path, key) => (st.liveKey && st.liveKey.includes(`"${path}"`) && st.live[key]) || {};
+  function paintFirst(game) {
+    if (!slam || !game.brief || game.fw !== game.ci) return;
+    const on = u => !!(st.presence[u] && st.presence[u].online), m = game.matchId;
+    const ids = Object.keys(game.participants || {}).filter(on);
+    const taps = liveAt(`ocnext/${m}/got/${game.ci}`, 'got'), fresh = liveAt(`ocnext/${m}/new`, 'fresh');
+    if (!firstEls) {
+      const who = h('div.oc-first-who'), label = h('span.oc-next-l', 'GOT IT'), n = h('span.oc-next-c');
+      const btn = participant(game) ? h('button.oc-next-btn.oc-first-btn', { type: 'button', dataset: { sfx: 'none' } }, label, n) : h('div.oc-first-watch', n);
+      firstEls = { who, label, n, btn, sent: false };
+      const send = () => {
+        if (firstEls.sent || !st.code) return;
+        firstEls.sent = true;
+        ocSfx('tap');
+        dbUpdate(dbRef(`rooms/${st.code}/ocnext/${m}/got/${game.ci}/${me()}`), { at: serverTimestamp() }).catch(() => {});
+        paintFirst(game);
+      };
+      if (participant(game)) {
+        btn.addEventListener('pointerdown', e => { e.preventDefault(); send(); });
+        btn.addEventListener('click', e => { if (e.detail === 0) send(); });
+      }
+      slam.setFoot(h('div.oc-first', who, btn));
+    }
+    if (taps[me()]) firstEls.sent = true;
+    const solo = soloOf(game);
+    const news = firstTimers(game, fresh, Object.fromEntries(ids.map(u => [u, true])));
+    const names = news.filter(u => u !== me()).map(u => player(u).name);
+    const isMe = news.includes(me());
+    const whoLine = solo ? 'YOUR FIRST TIME' : !news.length ? 'FIRST TIME FOR SOMEONE' : isMe ? (names.length ? `FIRST TIME FOR YOU + ${names.length}` : 'YOUR FIRST TIME') : `FIRST TIME FOR ${names.length === 1 ? names[0] : `${names.length} PLAYERS`}`;
+    const ready = ids.filter(u => taps[u] || (u === me() && firstEls.sent)).length;
+    const nLine = solo ? 'TAP TO START' : `${ready} OF ${ids.length} READY`;
+    if (firstEls.who.textContent !== whoLine) firstEls.who.textContent = whoLine;
+    const lab = firstEls.sent ? 'READY ✓' : 'GOT IT';
+    if (firstEls.label.textContent !== lab) firstEls.label.textContent = lab;
+    if (firstEls.n.textContent !== nLine) firstEls.n.textContent = nLine;
+    firstEls.btn.classList.toggle('is-sent', firstEls.sent);
   }
 
   // ---------- THE AFTER-CHALLENGE SCREEN (OC2 — THE RESULTS FLOW) ----------

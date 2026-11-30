@@ -6,6 +6,7 @@
 // identical puzzles on every phone, real UI play (taps on tiles / items / keypad / circuit tiles), scoring math
 // against what the host wrote, a refresh mid-Rewire (turns + solved circuits restored), the host's phone dying
 // mid-Timeline (migration), and every new screen + reveal at 390×844 and 412×915.
+import { seenAll } from './kit/oc-seen.mjs';
 import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix: kit/puppeteer.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -32,6 +33,7 @@ const dead = new Set();
 async function openPlayer(i, qs = '') {
   const ctx = ctxs[i] || (ctxs[i] = await browser.createBrowserContext());
   const page = await ctx.newPage();
+  await seenAll(page, i === 3 ? ['timeline'] : []);   // (OC9: DANA has never met TIMELINE — the waiting card)
   page.on('pageerror', e => { errors.push(`${NAMES[i]} pageerror: ${e.message}`); log(`${NAMES[i]} PAGEERROR`, e.message, String(e.stack || '').split(String.fromCharCode(10)).slice(1, 3).join(' | ')); });
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/ERR_|Failed to load resource|favicon|permission_denied|PERMISSION_DENIED|TOO LATE/i.test(t)) { errors.push(`${NAMES[i]}: ${t}`); log(`${NAMES[i]} console.error`, t); } });
   await page.setViewport(VIEW);
@@ -120,6 +122,8 @@ try {
     return import('/js/firebase.js').then(m => m.update(m.dbRef(`rooms/${s.code}/game`), { order, seen: { truefalse: true }, tq: {}, tUsed: 0, deal: null, dk: null, ...(eve ? { [`combo/${eve}`]: { c: 6, m: 6 } } : {}) }));
   }, EVE);
   await waitFor(pages[1], s => s.game.order[0] === 'truefalse', 'forced order', 10000);
+  // (OC9: each phone's list is written at its view's mount, from the order it mounted with — the order was forced after it: DANA mounts again)
+  if (pages[3]) await pages[3].reload();
   const order = await evalIn(host, s => s.game.order);
   ok(new Set(order).size === order.length, `no repeated types in the match (${order.length} different)`);
   log('order', order.join(' '));
@@ -210,7 +214,26 @@ try {
   await pages[1].waitForSelector('.oc-ready', { timeout: 15000 });
   await sleep(700);
   await shotBoth(pages[1], 'o-04-timeline-rules');
+  // ---- OC9 — THE FIRST-TIME RULES CARD: DANA has never met TIMELINE → the card waits for every connected player's GOT IT (the 15 s cap above it)
+  await waitFor(host, s => s.game.ci === 1 && s.game.fw === 1, 'the card waits (the host read the list)', 6000);
+  const wc = await evalIn(host, s => ({ len: s.game.phaseEndsAt - s.game.phaseStartAt, at: s.game.phaseStartAt, fresh: Object.fromEntries(Object.entries(s.live.fresh || {}).map(([u, x]) => [u, x.u])) }));
+  ok(wc.len === 15000 && Object.keys(wc.fresh).join() === uids[3] && wc.fresh[uids[3]] === 'timeline', `THE WAITING CARD: one phone is new to TIMELINE → 15 s at most (${wc.len}); the list: ${JSON.stringify(wc.fresh)}`);
+  await pages[1].waitForSelector('.oc-first-btn', { timeout: 5000 });
+  const wl = await Promise.all([pages[1], pages[3]].map(p => p.evaluate(() => ({ who: document.querySelector('.oc-first-who').textContent, l: document.querySelector('.oc-first-btn .oc-next-l').textContent, demo: !!document.querySelector('.oc-demo-tl') }))));
+  ok(wl[0].who === 'FIRST TIME FOR DANA' && wl[1].who === 'YOUR FIRST TIME' && wl.every(x => x.l === 'GOT IT' && x.demo), `… its words: BOB "${wl[0].who}" · DANA "${wl[1].who}" · GOT IT + the demo on both`);
+  await finger(pages[3], '.oc-first-btn');   // the newcomer alone is not enough
+  await waitFor(pages[1], (s, u) => !!(s.live.got && s.live.got[u]), 'the GOT IT of DANA', 6000, uids[3]);
+  await sleep(600);
+  ok(await evalIn(host, s => s.game.fg !== 1 && s.game.phase === 'ready') && /1 OF \d READY/.test(await pages[1].evaluate(() => document.querySelector('.oc-first-btn .oc-next-c').textContent)), '… the newcomer alone does not move it on ("1 OF N READY")');
+  // (a refresh mid-wait lands on the waiting card, its own tap kept; past today's 7 s the card is still up)
+  await pages[3].reload();
+  await pages[3].waitForSelector('.oc-first-btn.is-sent', { timeout: 15000 });
+  ok(await evalIn(host, s => s.game.phase === 'ready' && s.game.fw === 1), '… a refresh lands back on the card, READY kept');
+  for (const i of alive().filter(i => i !== 3)) await pages[i].evaluate(() => { const b = document.querySelector('.oc-first-btn'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'touch' })); });
+  const tapAt = Date.now();
   await waitPhase(pages[1], 'play', 1, 'timeline play');
+  const wait = { played: await evalIn(host, s => s.game.phaseStartAt), took: Date.now() - tapAt };
+  ok(wait.played - wc.at < 15000 && wait.took > 2400 && wait.took < 4600, `… the last tap → the 3-2-1 → play (${((wait.played - wc.at) / 1000).toFixed(1)} s in all, ${(wait.took / 1000).toFixed(1)} s after the last tap)`);
   for (const i of alive()) await waitSpec(pages[i], 'timeline');
   const tl = await Promise.all(alive().map(i => OC(pages[i], 'JSON.stringify(O.spec())')));
   ok(tl.every(x => x === tl[0]), 'TIMELINE: the same set and screen order on every phone');

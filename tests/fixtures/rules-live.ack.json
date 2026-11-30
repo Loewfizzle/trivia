@@ -1,4 +1,4 @@
 {
- "hash": "4ea9ca7ddee0fd1d",
- "line": "RULES CHANGED: progress/champion/pub (THIS WEEK — THE CHAMPION RECORD: readable signed in, written by the server only) + week (server-only) + still owed from HIGH RISE GO FIX: rooms/{CODE}/jw + hr/{match}/{uid}/go — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.nov29-week.json)"
+ "hash": "c920cf81f470c866",
+ "line": "RULES CHANGED: rooms/{CODE}/ocnext/{match}/new + got (OVERCLOCK OC9 — THE FIRST-TIME RULES CARD) + still owed: progress/champion/pub + week (THIS WEEK), rooms/{CODE}/jw + hr/{match}/{uid}/go (HIGH RISE GO FIX) — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.nov30-oc9.json)"
 }

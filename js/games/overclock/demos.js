@@ -1,4 +1,4 @@
-// OVERCLOCK — THE RULES DEMOS (OC3 — docs/overclock.md "Timing": the hard challenges get a ~3 s looping demo). Shown INSIDE the rules card
+// OVERCLOCK — THE RULES DEMOS (OC3: the hard challenges · OC9: every challenge but DUMB LUCK — a ~3 s looping demo). Shown INSIDE the rules card
 // (kit/slam.js's `demo` slot) the first time a type comes up — BRIEF_MS 7 s unchanged: the demo just loops while the card is up.
 //   PATTERN LOCK: a short sequence fills itself in chip by chip, the step shows between them (+3), then the next number DROPS into the
 //                 glowing slot.
@@ -12,6 +12,8 @@ import { h, reducedMotion } from '../../ui/dom.js';
 import { joinedWord } from './shared.js';
 import { tubeLayers, rwSource, rwCore } from './ui/rewire.js';
 import { compassDial } from './ui/compass.js';
+import { shapeEl } from './ui/count.js';
+import { STROOP_COLORS } from './challenges.js';
 
 export const DEMO_MS = 3000;
 const HIDE = { opacity: 0, transform: 'translateY(10px)' }, SHOW = { opacity: 1, transform: 'none' };
@@ -45,7 +47,7 @@ export function patternDemo() {
   const row = h('div.oc-seq.oc-demo-seq', chips.flatMap((c, i) => [c, steps[i]]), slot);
   const hit = h('span.oc-demo-hit');
   slot.append(hit);
-  return demoBox('oc-demo-pat', [row, h('div.oc-demo-cap', 'EACH STEP IS THE SAME → ', h('b', 'TYPE THE NEXT ONE'))], anims => {
+  return demoBox('oc-demo-pat', [row, h('div.oc-demo-cap', 'SAME STEP EACH TIME → ', h('b', 'TYPE THE NEXT'))], anims => {
     chips.forEach((c, i) => appear(c, 120 + i * 300, anims));
     steps.forEach((s, i) => appear(s, 330 + i * 300, anims, { opacity: 0, transform: 'scale(0.6)' }, 160));
     appear(slot, 1020, anims);
@@ -157,12 +159,222 @@ export function compassDemo() {
   });
 }
 
-/** the demo for a type (null = none) */
-export function demoFor(type) {
-  if (type === 'pattern') return patternDemo();
-  if (type === 'missinglink') return linkDemo();
-  if (type === 'higherlower') return hlDemo();
-  if (type === 'rewire') return wireDemo();
-  if (type === 'compass') return compassDemo();
-  return null;
+// ---------------------------------------------------------------------------------------------- OC9 — THE OTHER THIRTEEN
+// The same 3-s loop, the same box. Pieces: a TILE (slanted graphite glass, like the challenge's own) with a HOT layer (picked) and an OK layer
+// (the green edge — right), each its own layer (opacity only); a finger = the ring the other demos use.
+const S0 = { opacity: 0, transform: 'scale(0.4)' };
+/** a finger's press on `host` at ms t */
+function press(host, t, anims) {
+  const ring = h('span.oc-demo-tap');
+  host.append(ring);
+  loop(ring, [[0, S0], [t, S0], [t + 60, { opacity: 0.95, transform: 'scale(0.75)' }], [t + 420, { opacity: 0, transform: 'scale(1.6)' }]], anims);
 }
+/** a layer that comes on at t and stays to the loop's end (until = its own end) */
+const lit = (el, t, anims, until = 2620) => loop(el, [[0, { opacity: 0 }], [t, { opacity: 0 }], [t + 90, { opacity: 1 }], [until, { opacity: 1 }], [until + 200, { opacity: 0 }]], anims);
+/** a piece shown only between a and b */
+const during = (el, a, b, anims, fade = 80) => loop(el, [[0, { opacity: 0 }], [Math.max(0, a - 1), { opacity: 0 }], [a + fade, { opacity: 1 }], [b, { opacity: 1 }], [b + fade, { opacity: 0 }]], anims);
+/** a piece that drops in at t and holds (a typed digit, a letter) */
+const drop = (el, t, anims) => { const A = { opacity: 0, transform: 'translateY(-9px) scale(1.3)' }, B = { opacity: 1, transform: 'none' }; loop(el, [[0, A], [t, A], [t + 90, B], [2620, B], [2860, { opacity: 0, transform: 'none' }]], anims); };
+/** a tile: { el, hot, ok } — the label drawn again (dark) on the hot layer */
+function tile(label, cls = '') {
+  const face = () => h('b', typeof label === 'function' ? label() : label);
+  const ok = h('span.oc-dm-ok'), hot = h('span.oc-dm-hot', face());
+  return { el: h(`span.oc-dm-tile${cls}`, face(), hot, ok), hot, ok };
+}
+const cap = (...kids) => h('div.oc-demo-cap', ...kids);
+
+/** TRIVIA LIGHTNING: the question, four answers, one tap */
+export function triviaDemo() {
+  const q = h('div.oc-dm-q', 'Which planet has rings?');
+  const T = ['MARS', 'SATURN', 'VENUS', 'EARTH'].map((t, i) => tile(t, i === 1 ? '.is-win' : ''));
+  return demoBox('oc-demo-tv', [q, h('div.oc-dm-grid', T.map(t => t.el)), cap('ONE TAP EACH · ', h('b', 'FASTER = MORE'))], anims => {
+    appear(q, 80, anims);
+    T.forEach((t, i) => appear(t.el, 360 + i * 90, anims));
+    press(T[1].el, 1240, anims);
+    loop(T[1].hot, [[0, { opacity: 0 }], [1290, { opacity: 0 }], [1350, { opacity: 1 }], [1640, { opacity: 1 }], [1780, { opacity: 0 }]], anims);
+    lit(T[1].ok, 1660, anims);
+  });
+}
+
+/** TRUE OR FALSE: a sum that is wrong → FALSE */
+export function trueFalseDemo() {
+  const q = h('div.oc-dm-big', '7 × 8 = 54');
+  const yes = tile(() => [h('i.oc-dm-v', '✓'), 'TRUE']), no = tile(() => [h('i.oc-dm-x', '✕'), 'FALSE'], '.is-win');
+  return demoBox('oc-demo-tf', [q, h('div.oc-dm-grid', yes.el, no.el), cap('TRUE OR FALSE? ', h('b', 'WRONG COSTS POINTS'))], anims => {
+    appear(q, 80, anims);
+    appear(yes.el, 420, anims); appear(no.el, 500, anims);
+    press(no.el, 1240, anims);
+    loop(no.hot, [[0, { opacity: 0 }], [1290, { opacity: 0 }], [1350, { opacity: 1 }], [1640, { opacity: 1 }], [1780, { opacity: 0 }]], anims);
+    lit(no.ok, 1660, anims);
+  });
+}
+
+/** QUICK MATH: 2 + 3 × 4 — the × part lights first, 14 is typed */
+export function mathDemo() {
+  const mul = h('b.oc-dm-mul', '3 × 4'), glow = h('i.oc-dm-mulglow');
+  const digits = ['1', '4'].map(d => h('b', d)), q = h('b.oc-dm-ghost', '?'), ok = h('span.oc-dm-ok');
+  const slot = h('span.oc-dm-slot', q, h('span.oc-dm-digits', digits), ok);
+  const sum = h('div.oc-dm-sum', h('b', '2 +'), h('span.oc-dm-mulbox', glow, mul), h('b', '='), slot);
+  return demoBox('oc-demo-ma', [sum, cap('× AND ÷ BEFORE + AND − · ', h('b', 'TYPE IT'))], anims => {
+    appear(sum, 80, anims);
+    during(glow, 620, 1280, anims, 120);
+    loop(q, [[0, { opacity: 1 }], [1380, { opacity: 1 }], [1440, { opacity: 0 }], [2990, { opacity: 0 }]], anims);
+    digits.forEach((d, i) => drop(d, 1420 + i * 240, anims));
+    lit(ok, 1960, anims);
+  });
+}
+
+/** CLOSEST CALL: two guesses on the line, the answer drops between them — the closer one lights */
+export function closestDemo() {
+  const q = h('div.oc-dm-q', 'How tall is the Eiffel Tower?');
+  const pin = (cls, at, name, v) => h(`span.oc-dm-pin${cls}`, { style: { left: `${at}%` } }, h('small', name), h('b', v), h('i'));
+  const you = pin('.is-you', 34, 'YOU', '310'), maya = pin('', 80, 'MAYA', '390'), ans = pin('.is-ans', 47, 'ANSWER', '330 m'), ok = h('span.oc-dm-ok');
+  you.append(ok);
+  const line = h('div.oc-dm-line', h('i.oc-dm-rail'), you, maya, ans);
+  return demoBox('oc-demo-cc', [q, line, cap('BEST GUESS · ', h('b', 'CLOSEST WINS'))], anims => {
+    appear(q, 80, anims);
+    appear(line, 300, anims);
+    appear(you, 620, anims); appear(maya, 860, anims);
+    drop(ans, 1420, anims);
+    lit(ok, 1880, anims);
+  });
+}
+
+/** UNSCRAMBLE: R O Z E → Z E R O, a letter a tap */
+export function unscrambleDemo() {
+  const WORD = 'ZERO', MIX = 'ROZE';
+  const slots = [...WORD].map(c => h('span.oc-dm-let.is-slot', h('b', c)));
+  const keys = [...MIX].map(c => h('span.oc-dm-let', h('b', c)));
+  const ok = h('span.oc-dm-ok');
+  const top = h('div.oc-dm-lets', slots, ok);
+  return demoBox('oc-demo-us', [top, h('div.oc-dm-lets.is-keys', keys), cap('TAP THE LETTERS ', h('b', 'IN ORDER'))], anims => {
+    appear(top, 60, anims);
+    keys.forEach((k, i) => appear(k, 120 + i * 60, anims));
+    [...WORD].forEach((c, i) => {
+      const t = 720 + i * 330, k = keys[MIX.indexOf(c)];
+      press(k, t, anims);
+      loop(k.firstChild, [[0, { opacity: 1 }], [t + 60, { opacity: 1 }], [t + 120, { opacity: 0.14 }], [2990, { opacity: 0.14 }]], anims);
+      drop(slots[i].firstChild, t + 70, anims);
+    });
+    lit(ok, 2090, anims);
+  });
+}
+
+/** SPELLCHECK: four spellings, one is right */
+export function spellDemo() {
+  const T = ['SEPERATE', 'SEPARATE', 'SEPARETE', 'SEPPARATE'].map((t, i) => tile(t, i === 1 ? '.is-win' : ''));
+  return demoBox('oc-demo-sp', [h('div.oc-dm-grid', T.map(t => t.el)), cap('ONE IS SPELLED RIGHT · ', h('b', 'TAP IT'))], anims => {
+    T.forEach((t, i) => appear(t.el, 80 + i * 110, anims));
+    press(T[1].el, 1200, anims);
+    loop(T[1].hot, [[0, { opacity: 0 }], [1250, { opacity: 0 }], [1310, { opacity: 1 }], [1600, { opacity: 1 }], [1740, { opacity: 0 }]], anims);
+    lit(T[1].ok, 1620, anims);
+  });
+}
+
+/** TIMELINE: tap them from the first to the last — 1 2 3 4 */
+export function timelineDemo() {
+  const ROWS = [['Television', 3], ['The wheel', 1], ['The internet', 4], ['The telephone', 2]];
+  const rows = ROWS.map(([name, n]) => { const num = h('b.oc-dm-num', String(n)); return { n, num, el: h('span.oc-dm-row', h('span.oc-dm-sock', num), h('b', name)) }; });
+  const dir = h('div.oc-tl-dir.oc-dm-dir', h('span.oc-tl-end', h('b', '1'), 'EARLIEST'), h('i.oc-tl-rail'), h('span.oc-tl-end.is-to', h('b', '4'), 'LATEST'));
+  return demoBox('oc-demo-tl', [dir, h('div.oc-dm-rows', rows.map(r => r.el))], anims => {
+    appear(dir, 60, anims);
+    rows.forEach((r, i) => appear(r.el, 140 + i * 80, anims));
+    rows.forEach(r => { const t = 760 + (r.n - 1) * 420; press(r.el, t, anims); drop(r.num, t + 70, anims); });
+  });
+}
+
+/** SORT IT: a card swiped to its side, then the next the other way */
+export function sortDemo() {
+  const L = tile('MAMMAL', '.is-left'), R = tile('FISH', '.is-right');
+  const cards = ['DOLPHIN', 'SHARK'].map(t => h('span.oc-dm-card', h('b', t)));
+  return demoBox('oc-demo-so', [h('div.oc-dm-grid', L.el, R.el), h('div.oc-dm-deck', cards), cap('SWIPE THE CARD ', h('b', '— OR TAP ITS SIDE'))], anims => {
+    appear(L.el, 60, anims); appear(R.el, 140, anims);
+    const go = (card, a, b, dx, side) => {
+      const IN = { opacity: 0, transform: 'translateY(16px) scale(0.9)' }, AT = { opacity: 1, transform: 'none' }, OUT = { opacity: 0, transform: `translateX(${dx}px) translateY(-14px) rotate(${dx > 0 ? 9 : -9}deg)` };
+      loop(card, [[0, IN], [a, IN], [a + 180, AT], [b, AT], [b + 300, OUT], [2990, OUT]], anims);
+      const ring = h('span.oc-demo-tap'); card.append(ring);
+      loop(ring, [[0, S0], [b - 160, S0], [b - 80, { opacity: 0.95, transform: 'scale(0.8)' }], [b + 160, { opacity: 0.8, transform: 'scale(0.8)' }], [b + 260, { opacity: 0, transform: 'scale(0.9)' }]], anims);
+      during(side.ok, b + 200, b + 680, anims);
+    };
+    go(cards[0], 260, 900, -118, L);
+    go(cards[1], 1400, 2040, 118, R);
+  });
+}
+
+/** MEMORY SEQUENCE: three lights, then a finger on the same three */
+export function memoryDemo() {
+  const SEQ = [0, 4, 5];
+  const nodes = Array.from({ length: 9 }, (_, i) => { const on = h('i.oc-dm-node-on'), ok = h('i.oc-dm-node-ok'); return { on, ok, el: h('span.oc-dm-node', { class: SEQ.includes(i) ? 'is-win' : null }, on, ok) }; });
+  const watch = h('b', 'WATCH'), rep = h('b', 'NOW REPEAT');
+  return demoBox('oc-demo-me', [h('div.oc-dm-mode', watch, rep), h('div.oc-dm-nodes', nodes.map(n => n.el))], anims => {
+    during(watch, 40, 1140, anims); during(rep, 1280, 2700, anims);
+    const on = new Map();
+    SEQ.forEach((i, k) => on.set(i, 200 + k * 320));
+    nodes.forEach((n, i) => { if (on.has(i)) during(n.on, on.get(i), on.get(i) + 220, anims, 50); });
+    SEQ.forEach((i, k) => { const t = 1420 + k * 330; press(nodes[i].el, t, anims); lit(nodes[i].ok, t + 60, anims); });
+  });
+}
+
+/** COLOR CLASH: RED written in blue → the word BLUE (the one rule: TAP THE TEXT COLOR) */
+export function clashDemo() {
+  const C = { red: STROOP_COLORS.red.hex, blue: STROOP_COLORS.blue.hex, green: STROOP_COLORS.green.hex, yellow: STROOP_COLORS.yellow.hex };
+  const word = h('div.oc-dm-clash', { style: { color: C.blue } }, 'RED');
+  const T = [['RED', 'yellow'], ['BLUE', 'green'], ['GREEN', 'red'], ['YELLOW', 'blue']].map(([t, c], i) => { const x = tile(t, i === 1 ? '.is-win' : ''); x.hot.remove(); x.el.firstChild.style.color = C[c]; return x; });
+  const rule = h('div.oc-dm-rule', 'TAP THE ', h('b', 'TEXT COLOR'));
+  return demoBox('oc-demo-ccl', [rule, word, h('div.oc-dm-grid', T.map(t => t.el))], anims => {
+    appear(rule, 60, anims);
+    appear(word, 320, anims, { opacity: 0, transform: 'scale(1.2)' });
+    T.forEach((t, i) => appear(t.el, 520 + i * 70, anims));
+    press(T[1].el, 1500, anims);
+    lit(T[1].ok, 1600, anims);
+  });
+}
+
+/** ODD ONE OUT: nine E's, one F */
+export function oddDemo() {
+  const AT = 5;
+  const cells = Array.from({ length: 9 }, (_, i) => h('span.oc-dm-cell', h('b', i === AT ? 'F' : 'E')));
+  const ok = h('span.oc-dm-ok');
+  cells[AT].append(ok);
+  return demoBox('oc-demo-od', [h('div.oc-dm-cells', cells), cap('TAP THE ONE ', h('b', 'THAT IS DIFFERENT'))], anims => {
+    cells.forEach((c, i) => appear(c, 60 + i * 40, anims));
+    press(cells[AT], 1360, anims);
+    lit(ok, 1430, anims);
+  });
+}
+
+/** QUICK COUNT: the shapes flash, they are gone — HOW MANY triangles? 3 */
+export function countDemo() {
+  const CELLS = ['tri', 'dot', 'tri', 'sq', 'dot', 'tri', 'sq', 'dot'];
+  const shapes = h('div.oc-dm-shapes', CELLS.map(s => shapeEl(s)));
+  const ask = h('div.oc-dm-ask', 'HOW MANY ', shapeEl('tri'), ' ?');
+  const T = ['2', '3', '4', '5'].map((t, i) => tile(t, i === 1 ? '.is-win' : ''));
+  const step = h('div.oc-dm-count', h('div.oc-dm-flash', shapes), h('div.oc-dm-then', ask, h('div.oc-dm-grid.is-four', T.map(t => t.el))));
+  return demoBox('oc-demo-qc', [step, cap('THEY VANISH — ', h('b', 'COUNT FAST'))], anims => {
+    during(shapes, 120, 1100, anims, 40);
+    during(ask, 1300, 2700, anims);
+    T.forEach((t, i) => during(t.el, 1360 + i * 40, 2700, anims));
+    press(T[1].el, 1960, anims);
+    lit(T[1].ok, 2040, anims);
+  });
+}
+
+/** SIGNAL LOCK: WAIT… — the flash — a finger at once: 218 ms */
+export function reflexDemo() {
+  const wait = h('b.oc-dm-wait', 'WAIT…'), flash = h('span.oc-dm-goflash', h('b', 'TAP!')), ms = h('b.oc-dm-ms', '218', h('small', ' ms'));
+  const pad = h('div.oc-dm-pad', wait, flash, ms);
+  return demoBox('oc-demo-rx', [pad, cap('TOO EARLY = ', h('b', 'A MISS'))], anims => {
+    during(wait, 60, 1180, anims);
+    during(flash, 1240, 1560, anims, 30);
+    press(pad, 1460, anims);
+    during(ms, 1640, 2700, anims, 120);
+  });
+}
+
+/** the demo for a type (null = none: DUMB LUCK's odds board explains itself) */
+const DEMOS = {
+  pattern: patternDemo, missinglink: linkDemo, higherlower: hlDemo, rewire: wireDemo, compass: compassDemo,
+  trivia: triviaDemo, truefalse: trueFalseDemo, math: mathDemo, closest: closestDemo, unscramble: unscrambleDemo, spellcheck: spellDemo, timeline: timelineDemo,
+  sortit: sortDemo, memory: memoryDemo, stroop: clashDemo, oddone: oddDemo, count: countDemo, reflex: reflexDemo,
+};
+export const demoFor = type => (DEMOS[type] ? DEMOS[type]() : null);

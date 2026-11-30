@@ -19,6 +19,16 @@ export const SPEED_BONUS = 60;
 // THE AFTER-CHALLENGE SKIP (OC1 — the owner, Nov 4): the screen after a challenge keeps its max (standingsMs) but ends once EVERY connected
 // player has tapped — never before this, so the answer always lands first (kit/ready.js#readyState; solo: your own tap)
 export const SKIP_MIN_MS = 3_000;
+// THE FIRST-TIME RULES CARD (OC9 — the owner, Nov 29; the ONE timing change): someone CONNECTED meets this challenge for the first time → its
+// rules card waits until every connected player taps GOT IT (never before SKIP_MIN_MS), then the 3-2-1 — FIRST_MAX_MS in all at the most.
+// Everyone has met it = today's BRIEF_MS card, untouched.
+export const FIRST_MAX_MS = 15_000;
+export const FIRST_COUNT_MS = 3_000;
+/** who in the match (connected) meets challenge ci for the first time — fresh = { uid: { u: 'trivia stroop …' } } (each phone's own list) */
+export function firstTimers(game, fresh, online, ci = game.ci) {
+  const type = game.order && game.order[ci];
+  return Object.keys(game.participants || {}).filter(u => online && online[u] && String((fresh && fresh[u] && fresh[u].u) || '').split(' ').includes(type)).sort();
+}
 /** THE AFTER-CHALLENGE SCREEN's "NEXT IN n" (OC1 ADD-ON — the owner saw "NEXT IN 599"): the whole seconds left of THIS screen on the server
  *  clock, counted to its OWN max (phaseStartAt + standingsMs — 8 or 12 s today), never to a stored end that says more; 0 … max/1000.
  *  When everyone has tapped the phase itself moves on (the director) — the screen goes with it. */

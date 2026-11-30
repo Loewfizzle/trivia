@@ -4,6 +4,7 @@
 // real UI play (typing into Missing Link, taps on spellings / compass points, real touch swipes and
 // half-screen taps in Sort It), scoring checked against what the host wrote,
 // the host's phone dying mid-Sort It (migration), and every new screen + reveal at 390×844 and 412×915.
+import { seenAll } from './kit/oc-seen.mjs';
 import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix: kit/puppeteer.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -32,6 +33,7 @@ const dead = new Set();
 async function openPlayer(i, qs = '') {
   const ctx = ctxs[i] || (ctxs[i] = await browser.createBrowserContext());
   const page = await ctx.newPage();
+  await seenAll(page);   // (OC9: no first-time card waits here)
   page.on('pageerror', e => { errors.push(`${NAMES[i]} pageerror: ${e.message}`); log(`${NAMES[i]} PAGEERROR`, e.message); });
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/ERR_|Failed to load resource|favicon|permission_denied|PERMISSION_DENIED|TOO LATE/i.test(t)) { errors.push(`${NAMES[i]}: ${t}`); log(`${NAMES[i]} console.error`, t); } });
   await page.setViewport(VIEW);

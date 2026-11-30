@@ -4,6 +4,7 @@
 // Two plain tabs (separate browser contexts = two players): title → create / join → lobby → HOW TO PLAY → each PLAYABLE
 // game started from the lobby, watched through its opening screens → back to the lobby. Fails on any visible "null",
 // "undefined", "NaN" or "[object Object]", on page errors, and on console errors. Takes about two minutes.
+import { seenAll } from './kit/oc-seen.mjs';
 import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix: kit/puppeteer.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromiumPages, webkitPages } from './kit/page-loads.mjs';
@@ -53,6 +54,7 @@ const pages = [];
 async function open(i, qs = '') {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
+  await seenAll(page);   // (OC9: no first-time card waits here)
   page.on('console', m => { if (m.type() === 'warning' && /game view/.test(m.text())) errors.push(`game view failed to load: ${m.text()}`); });
   page.on('console', m => { if (m.type() === 'warning' && /^lobby\b/.test(m.text())) log(NAMES[i], 'NOTE backToLobby\'s write failed:', m.text()); });   // (host.js#backToLobby warns 'lobby', e)
   page.on('pageerror', e => { errors.push(`${NAMES[i]} pageerror: ${e.message}`); log(NAMES[i], 'PAGEERROR', e.message); });

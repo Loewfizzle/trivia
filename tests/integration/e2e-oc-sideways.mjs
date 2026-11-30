@@ -22,6 +22,10 @@ const SCEN = [
   ...TYPES.map(t => ({ g: 'answer', name: `answer-${t}`, qs: `type=${t}&at=answer&beat=answer&still=1&n=4` })),
   { g: 'typing', name: 'typing-math', qs: 'type=math&at=typing' },
   { g: 'typing', name: 'typing-missinglink', qs: 'type=missinglink&at=typing' },
+  // OC9 — the other thirteen demos + the first-time rules card waiting
+  ...['trivia', 'truefalse', 'math', 'closest', 'unscramble', 'spellcheck', 'timeline', 'sortit', 'memory', 'stroop', 'oddone', 'count', 'reflex'].map(t => ({ g: 'demo', name: `demo-${t}`, qs: `type=${t}&at=brief&still=1&first=other` })),
+  { g: 'demo', name: 'demo-first-solo', qs: 'type=compass&at=brief&still=1&first=me&n=1' },
+  { g: 'demo', name: 'demo-first-luck', qs: 'type=dumbluck&at=brief&still=1&first=sent&n=8' },
   { g: 'demo', name: 'demo-pattern', qs: 'type=pattern&at=brief&still=1' },
   { g: 'demo', name: 'demo-missinglink', qs: 'type=missinglink&at=brief&still=1' },
   // OC3B — the card + list challenges: the demo, the right / wrong moments, THE ANSWER's variants
@@ -100,6 +104,14 @@ const CUT = () => {
       for (const c of ah.children) { if (c.hidden) continue; const r = R(c); if (r.left < l.right || r.right > m.left || r.top < l.top - 2 || r.bottom > l.bottom + 2) bad.push(`header ${c.className} ${Math.round(r.left)}…${Math.round(r.right)} outside ${Math.round(l.right)}…${Math.round(m.left)}`); }
       const nm = ah.querySelector('.oc-head-name'); if (nm.scrollWidth > nm.clientWidth + 1) bad.push('the header name is clipped');
     }
+  }
+  // (OC9 — the rules card: whole on the screen, its GOT IT too, nothing under a corner button, no demo text past its box)
+  const slam = document.querySelector('.gk-slam');
+  if (slam) {
+    const cs = [...document.querySelectorAll('.menu-btn, .music-btn')].map(R);
+    for (const el of slam.querySelectorAll('.gk-slam-kicker, .gk-slam-card, .gk-slam-rules li, .oc-demo, .oc-first-btn, .oc-first-who')) { const r = R(el); if (r.left < -1 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight) bad.push(`${el.className} off the screen`); if (cs.some(c => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top)) bad.push(`${el.className} under a corner button`); }
+    const d = slam.querySelector('.oc-demo');
+    if (d) { const b = R(d); for (const el of d.querySelectorAll('b, small, .oc-demo-cap, .oc-dm-q')) { if (el.closest('.oc-dm-card, .oc-demo-cp-cards')) continue; const r = R(el); if (r.width && (r.left < b.left || r.right > b.right || r.bottom > b.bottom + 1)) bad.push(`demo text past its box: ${el.textContent}`); } }
   }
   const fin = document.querySelector('.final');
   if (fin) {
