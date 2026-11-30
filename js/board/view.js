@@ -210,7 +210,7 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
   // ------------------------------------------------------------------ the board
   const myBid = () => { const m = me(); return (m && m.profile && m.profile.bid) || null; };
   /** your public face for your own strip (the cached profile: n a c x cd es tb g) — no member line (the board's rows carry none) */
-  const myPub = () => { const m = me(); const p = (m && m.profile) || {}; return { n: p.n, a: p.a, c: p.c, x: p.x || 0, cd: p.cd, es: p.es, tb: p.tb, g: p.g }; };
+  const myPub = () => { const m = me(); const p = (m && m.profile) || {}; return { n: p.n, a: p.a, c: p.c, x: p.x || 0, cd: p.cd, es: p.es, tb: p.tb, g: p.g, id: p.bid, ch: p.ch }; };   // (THE FRIENDS FIX: + the board id + the server's mark — YOUR row never wore THE CHAMPION LOOK: the shared card asks by them)
 
   function skeleton() {
     dropSurface();

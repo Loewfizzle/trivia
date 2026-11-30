@@ -70,6 +70,11 @@ await H.run(async () => {
   const bd = await pages[2].evaluate(() => { const t = [...document.querySelectorAll('.nt-tab, [role="tab"]')].find(b => /FREEFALL/i.test(b.innerText)); if (t) t.click(); return !!t; }); await sleep(600); void bd;
   await pages[2].waitForFunction(() => document.querySelector('.bd-rows .vl-strip.is-champ'), { timeout: 15000 }).catch(() => {}); await sleep(1200);
   oneChamp(await strips(pages[2], '.bd-rows'), 'THE BOARD'); await shots(pages[2], '4-board');
+  // (THE FRIENDS FIX: THE BOARD as THE CHAMPION sees it — his OWN row is drawn from this phone's own profile: it wore nothing)
+  await pages[2].evaluate((bid, cd) => { const k = 'na:c2:me', m = JSON.parse(localStorage.getItem(k) || '{}'); window.__me0 = localStorage.getItem(k); m.profile = { ...(m.profile || {}), bid, n: 'MAXIMILIANOS', cd, l: 39 }; localStorage.setItem(k, JSON.stringify(m)); return import('/js/store.js').then(M => { M.setState({ view: 'title' }); setTimeout(() => M.setState({ view: 'board', boardGame: 'freefall' }), 1500); }); }, boardId(pid[1]), CARD);
+  await sleep(2500); await pages[2].waitForFunction(() => document.querySelector('.bd-rows .bd-row.is-me .vl-strip'), { timeout: 15000 }).catch(() => {}); await sleep(1200);
+  oneChamp(await strips(pages[2], '.bd-rows'), 'THE BOARD — his own row, on his own phone'); ok(await pages[2].evaluate(() => !!document.querySelector('.bd-rows .bd-row.is-me .vl-strip.is-champ')), 'THE BOARD: YOUR row wears it'); await shots(pages[2], '4b-board-own');
+  await pages[2].evaluate(() => localStorage.setItem('na:c2:me', window.__me0));
   await pages[2].evaluate(() => import('/js/store.js').then(m => m.setState({ view: 'title' }))); await sleep(2500); await pages[2].evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'screen', tab: 'scores' } }))); await pages[2].waitForSelector('.dy-scope-b', { timeout: 15000 });
   await pages[2].evaluate(() => [...document.querySelectorAll('.dy-scope-b')].find(b => /THIS WEEK/.test(b.innerText)).click()); await pages[2].waitForFunction(() => document.querySelector('.dy-champ .vl-strip.is-champ') && document.querySelector('.dy-wk-race .vl-strip'), { timeout: 20000 }).catch(() => {}); await sleep(1200);
   oneChamp(await strips(pages[2], '.dy-week'), 'SCORES → THIS WEEK'); await shots(pages[2], '5-scores');

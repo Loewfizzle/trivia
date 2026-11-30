@@ -255,7 +255,7 @@ async function dailyWho(now) {
   const used = new Set(dailies.flatMap(x => [...x.today.rows, ...x.week.rows].map(r => r.i)));
   const keepPids = faces.filter((_, i) => used.has(i)).slice(0, WHO_FACES), map = new Map(keepPids.map((p, j) => [faces.indexOf(p), j]));
   const pubs = await Promise.all(keepPids.map(p => publicProfile(p).catch(() => null)));
-  const face = p => (p ? { n: p.n, x: p.x || 0, l: p.l, cd: p.cd || null, es: p.es || null, tb: p.tb || null, g: p.g || null, mn: p.mn || null, a: p.a, c: p.c, h: p.h ? 1 : 0 } : { n: 'GONE' });
+  const face = p => (p ? { ...(p.ch ? { ch: p.ch } : {}), n: p.n, x: p.x || 0, l: p.l, cd: p.cd || null, es: p.es || null, tb: p.tb || null, g: p.g || null, mn: p.mn || null, a: p.a, c: p.c, h: p.h ? 1 : 0 } : { n: 'GONE' });
   for (const x of dailies) for (const k of ['today', 'week']) x[k].rows = x[k].rows.filter(r => map.has(r.i)).map(r => ({ ...r, i: map.get(r.i) }));
   return { day: today, days: days.length, dailies, faces: pubs.map(face) };
 }
@@ -525,7 +525,7 @@ export async function adminAction(uid, body, now = Date.now()) {
       return { ...r, held: await H.heldList() };
     }
     // THE FRIENDS FIX (Nov 29) — WHY ISN'T A FRIEND ON MY TABLE (api/_lib/friends.js#tableCheck): reads only, the caller's own table, no pid in the answer
-    case 'tableCheck': { const { tableCheck } = await import('./_lib/friends.js'); return { check: await tableCheck(me, String(body.b || 'freefall-solo'), now) }; }
+    case 'tableCheck': { const { tableCheck } = await import('./_lib/friends.js'); return { check: await tableCheck(me, String(body.b || ''), now) }; }
     case 'shareCards': { const { listShares } = await import('./_lib/share-card.js'); return { cards: await listShares({ limit: 20 }) }; }
     case 'shareDelete': {
       const { deleteShare, listShares } = await import('./_lib/share-card.js');
