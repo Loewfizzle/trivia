@@ -1121,3 +1121,9 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - THE ROOM WINS cap (FABLE REVIEW 2's N1, before strangers): a DROP run gets 2 FREE room pauses; a 3rd+ room start spends one of the 3 player pauses;
   with none left the run keeps its clock (the existing no-pause rule).
 - THE DROP at 8:00: the stat line drops "THE END" (the big 8:00 already says it) — "250 LINES".
+
+## FREEFALL — WRAP (Nov 30)
+- The HUD is never measured while the page is hidden or the stage has no size; it re-measures once on the way back; a guard re-bakes if the number sits > ~8 px from its source.
+- A MATCH's last 10 s: the clock grows + pulses with a soft tick each second; a short bell at 0 before TIME'S UP. Match only; rules / judge / REPLAY = LIVE untouched.
+- THE HELD WINNER: a held (too-perfect) run never takes a match's win. The win, the wins board, the win XP and Call the Winner's right answer go to the best NON-held run (replay order). The podium keeps the replay's order and never marks the held row publicly. A later RELEASE gives the held run its board row / average / cards as now, NOT the win (the honest winner keeps it).
+- FREEFALL is DONE after this pass; later only on a player report.
