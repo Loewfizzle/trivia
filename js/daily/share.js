@@ -8,6 +8,7 @@
 // opens, so the tap calls the share sheet AT ONCE; a phone that can't share a file — or refuses — is SHOWN the card in a sheet, PRESS AND HOLD
 // TO SAVE: never a silent download).
 import { lazyImport } from '../ui/lazy-import.js';
+import { ctx2d, freeCanvases } from '../ui/canvas-safe.js';
 import { gameRow, DAILIES } from '../config.js';
 export const SHARE_W = 1080, SHARE_H = 1350;
 export const SITE = 'neonspeakeasy.com';
@@ -44,7 +45,9 @@ export function spacedText(c, t, x, y, ls = 0, { stroke = false, maxW = 0 } = {}
 export function shareFrame(L, look) {
   const W = SHARE_W, H = SHARE_H;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const c = cv.getContext('2d');
+  // (PRISM WRAP — N8: canvas-safe; iOS out of canvas memory = no card, said as a failed share — never a throw half way through a drawing)
+  const c = ctx2d(cv);
+  if (!c) { freeCanvases(cv); throw new Error('share: no canvas'); }
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, L.bg0); g.addColorStop(1, L.bg1); c.fillStyle = g; c.fillRect(0, 0, W, H);
   if (look === 'day') {
     const sun = c.createRadialGradient(150, 120, 0, 150, 120, 320); sun.addColorStop(0, 'rgba(255,250,230,0.95)'); sun.addColorStop(0.4, 'rgba(255,244,200,0.45)'); sun.addColorStop(1, 'rgba(255,244,200,0)'); c.fillStyle = sun; c.fillRect(0, 0, W, H);
@@ -308,7 +311,7 @@ export const LINK_W = SHARE_W / 2, LINK_H = SHARE_H / 2;
 export async function halfPng(cv) {
   try {
     const h = document.createElement('canvas'); h.width = LINK_W; h.height = LINK_H;
-    const c = h.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, LINK_W, LINK_H);
+    const c = ctx2d(h); if (!c) { freeCanvases(h); return null; } c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, LINK_W, LINK_H);
     // (THE BEFORE-LAUNCH PASS — REVIEW A4 step 3: a JPEG — a third of the PNG's bytes on the phone's line + in the database; a browser that
     //  can't = the PNG, as before. The share sheet's own picture stays the full PNG — shareFile)
     const j = await new Promise(res => { try { h.toBlob(x => res(x), 'image/jpeg', 0.86); } catch { res(null); } });
@@ -334,8 +337,9 @@ export function keptLink() { try { return JSON.parse(localStorage.getItem(SHARE_
 export function keepLink(v) { try { localStorage.setItem(SHARE_LINK_KEY, JSON.stringify(v)); } catch { /* private mode: it uploads again next time */ } }
 /** a blob → its base64 (no data: prefix) */
 export const base64Of = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).replace(/^data:[^,]*,/, '')); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
-/** SHARE a card drawn at the tap (SHARE YOUR RUN's podium card — small, drawn in one frame): the same sender → 'shared' | 'none' | 'shown' | 'failed' */
+/** SHARE a card drawn at the tap (a daily's own card with no handle): the same sender → 'shared' | 'none' | 'shown' | 'failed' */
 export async function sendShare(cv, { file: name, line }) {
   const f = await shareFile(cv, name);
+  freeCanvases(cv);   // (PRISM WRAP — N8: 5.8 MB a card — only the PNG is kept)
   return f ? sendReady({ ...f, line }) : 'failed';
 }

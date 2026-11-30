@@ -1,12 +1,12 @@
 // PLAY NOW's ADD-ON (the owner, Nov 13 noon) — SHARE YOUR RUN: a solo run's podium (PLAY NOW's room or a room of one) offers SHARE for a
-// cartridge with `shareRun` (PRISM DROP, OVERCLOCK). A tap draws ONE image ON THE PHONE (THE SHARE CARD pattern of the dailies — js/daily/share.js;
+// cartridge with `shareRun` (PRISM DROP, OVERCLOCK). ONE image drawn ON THE PHONE before the tap (THE SHARE CARD pattern of the dailies — js/daily/share.js;
 // never a server render, no new /api call): 1080 × 1350 portrait (reads in a text + a story) — the NEON SPEAKEASY sign at the top, the game + the
 // mode, the game's own middle (PRISM DROP: the final board in its tubes / crayon; OVERCLOCK: the score), the player's NAME, the result line, the
 // site at the foot. Nothing private: the card is built from the result's PUBLIC fields only (runCard — the unit test proves it). Out through the
 // phone's share sheet with the IMAGE + the site's URL; no file sharing → the line + the image saved (js/daily/share.js#sendShare).
-// Lazy: the console's podium (ui/final.js) asks the cartridge's shareRun on the first SHARE.
+// Lazy: the console's podium (ui/final.js) asks the cartridge's warmShare once it has settled, its shareRun at the tap.
 import { ctx2d } from '../../ui/canvas-safe.js';
-import { sendShare, shareAddress, spacedText, SHARE_W, SHARE_H, SITE, PB_FOIL, PB_GLOW, PB_WORDS, pbFoil } from '../../daily/share.js';
+import { prepShare, shareAddress, spacedText, SHARE_W, SHARE_H, SITE, PB_FOIL, PB_GLOW, PB_WORDS, pbFoil } from '../../daily/share.js';
 
 export const RUN_W = SHARE_W, RUN_H = SHARE_H;
 const clip = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, '').slice(0, n);
@@ -93,12 +93,18 @@ export function drawRunCard(card, drawMiddle = null, o = {}) {
   shareAddress(c, card.look, { W, color: '#ff6fc8' });
   return cv;
 }
-/** SHARE: draw + send → 'shared' | 'saved' | 'copied' | 'none' | 'failed' */
-export async function shareRunCard(card, drawMiddle) {
-  const cv = drawRunCard(card, drawMiddle);
-  if (!cv) return 'failed';
-  return sendShare(cv, { file: `neon-speakeasy-${card.game}.png`, line: runLine(card) });
+/** PRISM WRAP — THE CARD IS BUILT BEFORE THE TAP, as SHARE TODAY's (js/daily/share.js#prepShare): drawn + encoded once the podium has settled (`warm`),
+ *  so the tap reaches the iPhone's share sheet at once; no file sharing / refused → YOUR CARD, PRESS AND HOLD TO SAVE. ONE card kept, by what it
+ *  shows: another run, look or board (its node landing late) builds its own. */
+let kept = null, keptKey = '';
+export function prepRunCard(card, drawMiddle) {
+  const key = JSON.stringify(card);
+  if (key !== keptKey) { keptKey = key; kept = prepShare(async () => ({ cv: drawRunCard(card, drawMiddle), name: `neon-speakeasy-${card.game}.png`, line: runLine(card) })); }
+  return kept;
 }
+export const warmRunCard = (card, drawMiddle) => prepRunCard(card, drawMiddle).warm();
+/** SHARE → 'shared' | 'none' (closed) | 'shown' | 'busy' | 'failed' */
+export const shareRunCard = (card, drawMiddle) => prepRunCard(card, drawMiddle).send();
 
 // ---- THE LINK's PICTURE (JAYWALK H4B — moved here from js/games/jaywalk/share.js in HIGH RISE S5: both games' run cards go up through it)
 /** the link's picture is kept under this (the server's cap is 400 KB — a game frame is a heavy PNG; the dailies' cards are 79–246 KB) */

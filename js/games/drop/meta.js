@@ -10,11 +10,10 @@ export const MUSIC = null;
 export const SOLO = true;
 export const MIN_PLAYERS = 1;
 export const BANNER_NAME = 'PRISM DROP';
-/** DM2 — THE DAILY SCREEN's line for a score (spoiler-free): the time survived + the lines (THE END at 8:00) — drop.js#dropLine's words */
+/** DM2 — THE DAILY SCREEN's line for a score (spoiler-free): the time survived + the lines (THE END: "8:00 · 250 LINES" — PRISM WRAP) — drop.js#dropLine's words */
 export function scoreLine(score) {
   const d = Math.floor(Math.max(0, Number(score) || 0) / 1000), ln = Math.max(0, Math.round(Number(score) || 0) % 1000), s = Math.floor(d / 10);
-  if (d >= 4800) return '8:00 · THE END';
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}.${d % 10} · ${ln} ${ln === 1 ? 'LINE' : 'LINES'}`;
+  return `${d >= 4800 ? '8:00' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}.${d % 10}`} · ${ln} ${ln === 1 ? 'LINE' : 'LINES'}`;
 }
 /** BOTH LOOKS (PRISM DROP's: day = crayon, night = neon — THE GAME LOOK, read live) */
 export const LOOKS = ['day', 'night'];

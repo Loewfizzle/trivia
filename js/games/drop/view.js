@@ -104,7 +104,9 @@ export function createDriver({ judge, start, uid, hint = null, onHint = null, on
   const hiddenNow = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
   // (a reload: the server's resume cost one pause (`refresh`) — or THE DROP B: the reload's own pagehide already paused it (one of the 3) and the
   //  start resumed into that pause; either way the run is back at its latest checkpoint, one pause used — the same one line)
-  const refresh = !!R0.refresh || (R0.pa != null && R0.kd === 'p' && !R0.fresh);
+  let refresh = !!R0.refresh || (R0.pa != null && R0.kd === 'p' && !R0.fresh);
+  // (PRISM WRAP — THE ROOM WINS' cap: this pause is a room start past the 2 free ones — it spent one of the 3)
+  let roomSpent = !!R0.rm;
   let els = {}, bot = null, botNext = 0, botPlan = null;
   const D = {
     run,
@@ -263,7 +265,7 @@ export function createDriver({ judge, start, uid, hint = null, onHint = null, on
     resuming = true;
     try {
       if (kind === 'p' && !pzOk && !(await askPause())) return;                  // (still no answer: the card stays — tap again when the signal is back)
-      const r = await judge.resume(); took(r); pausedAt = null; kind = null; away = false; pzOk = false; paint(); if (r.e) { ended = true; finish(); }
+      const r = await judge.resume(); took(r); pausedAt = null; kind = null; away = false; pzOk = false; refresh = roomSpent = false; paint(); if (r.e) { ended = true; finish(); }
     } catch (e) { console.warn('[drop] resume', e); } finally { resuming = false; }
   }
   // THE ADD-ON (the cost check) + THE DROP B: the page hiding / the phone locking / leaving = an AUTOMATIC PLAYER PAUSE while one is left (it
@@ -328,7 +330,7 @@ export function createDriver({ judge, start, uid, hint = null, onHint = null, on
       // (THE DROP B: ONE line — PAUSED · 2 LEFT — for a tap, a hide and a refresh alike; a refresh adds where it came back; a room's pause is free)
       if (kind === 'r') kids.push(h('b.dr-title', 'YOUR ROOM STARTED A GAME'), h('small.dr-sub', 'THIS PAUSE IS FREE'));
       else kids.push(h('b.dr-title', `PAUSED · ${left} LEFT`));
-      if (refresh && kind !== 'r') kids.push(h('small.dr-sub', 'LAST CHECKPOINT · 1 PAUSE USED'));   // (a refresh: back at the latest checkpoint — it cost one)
+      if (refresh && kind !== 'r') kids.push(h('small.dr-sub', roomSpent ? 'YOUR ROOM STARTED A GAME · 1 PAUSE USED' : 'LAST CHECKPOINT · 1 PAUSE USED'));   // (a refresh: back at the latest checkpoint — it cost one)
       kids.push(tubeButton('RESUME', { kind: 'main', onClick: () => resume() }));
     }
     els.card.replaceChildren(...kids);

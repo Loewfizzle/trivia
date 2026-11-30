@@ -255,9 +255,9 @@ export function replay(log, seed, { from = null, to = null, final = false, cut =
 export const scoreOf = (t, lines) => Math.round(Math.max(0, Math.min(DROP_END_MS, t)) / 100) * 1000 + Math.max(0, Math.min(999, lines | 0));
 export const tenthsOf = score => Math.floor(Math.max(0, Number(score) || 0) / 1000);
 export const linesOf = score => Math.max(0, Math.round(Number(score) || 0) % 1000);
-/** the score's spoiler-free line: "4:12.3 · 37 LINES" (THE END: "8:00 · THE END") */
+/** the score's spoiler-free line: "4:12.3 · 37 LINES" (THE END: "8:00 · 250 LINES" — PRISM WRAP: the 8:00 says it) */
 export function dropLine(score) {
   const d = tenthsOf(score), s = Math.floor(d / 10), ln = linesOf(score);
   const time = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${d >= DROP_END_MS / 100 ? '' : `.${d % 10}`}`;
-  return d >= DROP_END_MS / 100 ? `${time} · THE END` : `${time} · ${ln} ${ln === 1 ? 'LINE' : 'LINES'}`;
+  return `${time} · ${ln} ${ln === 1 ? 'LINE' : 'LINES'}`;
 }

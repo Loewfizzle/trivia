@@ -44,5 +44,5 @@ test('the phone never names a daily by itself: its list is the server\'s `today`
   assert.doesNotMatch(rows.slice(0, rows.indexOf('];') + 2), /id: 'test'|THE TEST DAILY|test: true/, 'config.js#DAILIES: real dailies only');
   for (const f of ['js/daily/share-today.js', 'js/screens/daily.js', 'js/daily/today.js', 'js/daily/today-logic.js']) assert.doesNotMatch(read(f), /THE TEST DAILY|FAKE_DAILY/, f);
   assert.match(read('js/daily/share-today.js'), /const ds = \(today\.dailies \|\| \[\]\)\.slice\(0, MAX_ROWS\);/, 'SHARE TODAY draws the server\'s list');
-  assert.match(read('js/daily/today.js'), /api\('daily', \{ action: 'today' \}\)/);
+  assert.match(read('js/daily/today.js'), /api\('daily', \{ action: 'today', \.\.\.\(run \? \{ open: run \} : \{\}\) \}\)/);   // (PRISM WRAP: + the run open on this phone)
 });

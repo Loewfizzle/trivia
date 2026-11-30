@@ -179,7 +179,7 @@ test('THE SCORE: ONE number — tenths × 1000 + lines; a longer run always high
   assert.equal(scoreOf(DROP_END_MS + 5000, 12), 4800 * 1000 + 12, 'capped at THE END');
   assert.equal(dropLine(scoreOf(252_340, 37)), '4:12.3 · 37 LINES');
   assert.equal(dropLine(scoreOf(61_000, 1)), '1:01.0 · 1 LINE');
-  assert.equal(dropLine(scoreOf(DROP_END_MS, 120)), '8:00 · THE END');
+  assert.equal(dropLine(scoreOf(DROP_END_MS, 250)), '8:00 · 250 LINES');
 });
 
 test('THE REPLAY\'s COST: a long log replays well under 1 s (whole), a checkpoint\'s chunk in a few ms', () => {

@@ -5,7 +5,7 @@
 //   dly/drop/{day}/p/{pid} = { st (the server's start), go (= st + COUNT_MS: tick 0), len (the log's length so far), k (the tick it claims),
 //                              t (= k's engine time), ca (the server time of the last checkpoint),
 //                              pz: { n (player pauses used), ms (their time, closed), at? (an open pause's start), kd? 'p' | 'r', rf? (a refresh) },
-//                              rz (closed room-pause time), e? 1 (ended) + o ('fin' (the phone's top-out / THE END) | 'abandoned' | 'late' |
+//                              rz (closed room-pause time), rn? (the free room pauses used) + rg? (the room games that paused it), e? 1 (ended) + o ('fin' (the phone's top-out / THE END) | 'abandoned' | 'late' |
 //                              'pause_over'), fa (the end's server time), rf? (PFIX-3: the finish's replay REFUSED it — the reason; the run was
 //                              scored at the last point its log could prove) + rk? (that point's tick) }   ≈ 250 bytes
 //   dly/drop/{day}/l/{pid}/{offset}_{length} = a log CHUNK (PFIX-3: keyed by where it starts AND how far it reaches — a SHORTER chunk can
@@ -17,7 +17,7 @@
 // [due − SLOW_TOL_MS, due + FAST_TOL_MS]: AHEAD of the clock = a log built faster than real time (refused); far BEHIND = a run played in slow
 // motion (or a finish that arrived late) → the run is ENDED at its real-time bound (the last checkpoint + MAX_TAIL_MS of play, never more).
 // PAUSES: 3 PLAYER pauses a run, 20 min in all (a refresh / a resume costs one — no checkpoint save-scumming); a ROOM pause (THE ROOM WINS —
-// the api checks the room) uses none of the 3 (its own ROOM_MAX_MS). While paused only `resume` (or another pause call) is answered.
+// the api checks the room) uses none of the 3 (its own ROOM_MAX_MS) — the first ROOM_FREE of a run; a later room start spends a player pause. While paused only `resume` (or another pause call) is answered.
 // PFIX-3 — NO HONEST RUN LOST (FABLE REVIEW 2's M1–M3; docs/prism.md "THE DROP — the pause + chunk rules"):
 //   · ONE GROWING LOG: a chunk that starts at or before the checked length and reaches it carries the missing tail (an answer lost, two
 //     uploads from one offset) — the overlap is already checked, the tail is taken; only a chunk that brings nothing in step is a `resync`
@@ -31,6 +31,9 @@ import { replay, scoreOf, ticksOf, tickTime, COUNT_MS, END_TICK, LOG_MAX, DROP_E
 export const PAUSES = 3;
 export const PAUSE_MS = 20 * 60_000;
 export const ROOM_MAX_MS = 60 * 60_000;
+/** THE ROOM WINS' CAP (PRISM WRAP — Ben, Nov 30; FABLE REVIEW 2's N1): a run's first ROOM_FREE room starts pause it free; a later one spends one of
+ *  the 3 player pauses; none left = the run keeps its clock (the no-pause rule) */
+export const ROOM_FREE = 2;
 export const FAST_TOL_MS = 4000;      // an upload's engine time may run this far ahead of the server's clock (its latency + the phone's clock offset)
 export const SLOW_TOL_MS = 20_000;    // … and arrive this far behind it (a slow upload) — further = slow motion / a late finish → ended at the bound
 export const MAX_TAIL_MS = 15_000;    // a late / slowed run keeps at most this much play past its last real-time checkpoint
@@ -62,7 +65,7 @@ export const dueMs = (rec, now) => now - rec.go - pausedMs(rec, now);
 /** what the phone needs to hold its clock: the origin + the pauses so far */
 export function clockOf(rec, now) {
   const pz = pzOf(rec);
-  return { go: rec.go, pm: (pz.ms || 0) + (rec.rz || 0), pa: pz.at != null ? pz.at : null, kd: pz.kd || null, left: Math.max(0, PAUSES - (pz.n || 0)), ml: Math.max(0, PAUSE_MS - (pz.ms || 0)), now };
+  return { go: rec.go, pm: (pz.ms || 0) + (rec.rz || 0), pa: pz.at != null ? pz.at : null, kd: pz.kd || null, ...(pz.at != null && pz.rm ? { rm: 1 } : {}), left: Math.max(0, PAUSES - (pz.n || 0)), ml: Math.max(0, PAUSE_MS - (pz.ms || 0)), now };
 }
 
 function end(rec, o, now, extra = {}) {
@@ -73,8 +76,8 @@ function closePause(rec, now) {
   const pz = pzOf(rec);
   if (pz.at == null) return rec;
   const dur = Math.max(0, now - pz.at);
-  const { at, kd, rf, ...rest } = pz;
-  void at; void rf;
+  const { at, kd, rf, rm, ...rest } = pz;
+  void at; void rf; void rm;
   if (kd === 'r') {
     const rz = (rec.rz || 0) + dur;
     const next = { ...rec, pz: rest, rz };
@@ -188,13 +191,17 @@ export function act({ action, body, record, now, seed, room = false }) {
   }
   if (action === 'checkpoint') return answer(rec);
   const pz = pzOf(rec), extra = resync ? { resync: true } : {};
-  if (action === 'ppause') {
-    if ((pz.n || 0) >= PAUSES || (pz.ms || 0) >= PAUSE_MS) return rec === record ? { refused: 'pause_limit', status: 409 } : { record: rec, resp: { ...answer(rec, extra).resp, refusedPause: 'pause_limit' } };
-    // the pause STANDS AT THE BOARD's MOMENT: its chunk's tick; with no chunk in step, the record's own point once the clock is past the
-    // slow bound of it (else the next upload would end the run late) — backdated only while it fits the 20 minutes
+  const spent = (pz.n || 0) >= PAUSES || (pz.ms || 0) >= PAUSE_MS;
+  /** a PLAYER pause on the record — it STANDS AT THE BOARD's MOMENT: its chunk's tick; with no chunk in step, the record's own point once the clock
+   *  is past the slow bound of it (else the next upload would end the run late) — backdated only while it fits the 20 minutes */
+  const playerPause = () => {
     const want = Math.max(0, board != null ? due - board : (due - rec.t > SLOW_TOL_MS ? due - rec.t : 0));
     const gap = fits(want) ? want : 0;
-    return answer({ ...rec, pz: { ...pz, n: (pz.n || 0) + 1, at: now - gap, kd: 'p' } }, extra);
+    return { ...pz, n: (pz.n || 0) + 1, at: now - gap, kd: 'p' };
+  };
+  if (action === 'ppause') {
+    if (spent) return rec === record ? { refused: 'pause_limit', status: 409 } : { record: rec, resp: { ...answer(rec, extra).resp, refusedPause: 'pause_limit' } };
+    return answer({ ...rec, pz: playerPause() }, extra);
   }
   // THE ROOM WINS (DM1): free — its own cap
   if (!room) return { refused: 'no_room_game', status: 409 };
@@ -202,7 +209,14 @@ export function act({ action, body, record, now, seed, room = false }) {
   // (THE FIX PASS — S6: `room` = the game start's key (api/_lib/drop.js) — ONE room pause a game start; the clock froze before every piece)
   const rk = typeof room === 'string' && room ? room : null;
   if (rk && rec.rg && rec.rg[rk]) return { refused: 'room_used', status: 409 };   // (`rg` — the room games used: `rk` is the refused tick)
-  return answer({ ...rec, pz: { ...pz, at: now, kd: 'r' }, ...(rk ? { rg: { ...(rec.rg || {}), [rk]: 1 } } : {}) }, extra);
+  const rg = rk ? { rg: { ...(rec.rg || {}), [rk]: 1 } } : {};
+  // (PRISM WRAP — THE CAP, N1: a friend starting a game was a free pause every time. The free ones are counted on the record (`rn`; a run in flight
+  //  over the deploy counts its game starts, `rg`); past ROOM_FREE the start spends one of the 3 — `rm`: the phone's card says why; none left →
+  //  refused, the run keeps its clock: its chunk still counts (the record handed back with the refusal))
+  const free = Number.isInteger(rec.rn) ? rec.rn : Object.keys(rec.rg || {}).length;
+  if (free < ROOM_FREE) return answer({ ...rec, pz: { ...pz, at: now, kd: 'r' }, rn: free + 1, ...rg }, extra);
+  if (spent) return { refused: 'pause_limit', status: 409, ...(rec !== record ? { record: rec } : {}) };
+  return answer({ ...rec, pz: { ...playerPause(), rm: 1 }, rn: free, ...rg }, extra);
 }
 
 /**

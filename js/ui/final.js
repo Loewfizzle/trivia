@@ -181,6 +181,13 @@ export function createFinal({ rows, players, me, presence, winnerLine, scoreLabe
       else if (how === 'ready') share.classList.add('is-ready');
     }, () => toast('Couldn’t draw the image', 'warn')).finally(() => { clearTimeout(slow); shareT.textContent = 'SHARE'; share.classList.remove('is-busy'); });
   } }, finIcon('share'), shareT) : null;
+  // (PRISM WRAP — THE CARD IS BUILT BEFORE THE TAP: a cartridge's warmShare, on an idle moment once the podium's own entrance is over — so SHARE
+  //  opens the phone's sheet at once; JAYWALK · HIGH RISE · FREEFALL warm their own)
+  if (canShare && typeof mod.warmShare === 'function') {
+    const warm = () => { if (!gone) Promise.resolve(mod.warmShare(g, state)).catch(() => {}); };
+    const wt = setTimeout(() => (typeof requestIdleCallback === 'function' ? requestIdleCallback(warm, { timeout: 2500 }) : warm()), 1500);
+    cancelers.push(() => clearTimeout(wt));
+  }
   // (the quiet links: SOLO = SHARE · CITY; a MATCH = BACK TO THE ROOM · SHARE; no share → the way out alone, centred)
   const out = soloRoom || oneRoom ? leave : back;
   const linkList = soloRoom || oneRoom ? [share, out] : [out, share];

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDropRun, input, stepTo, replay, TICK, COUNT_MS, scoreOf } from '../js/games/prism/drop.js';
-import { act, begin, upload, judgeFinish, joinChunks, joinPrefix, rescueFinish, clockOffset, OFF_RESET_MS, abandoned, abandon, dueMs, clockOf, storable, chunkKey, isPaused, PAUSES, PAUSE_MS, CK_MS, SLOW_TOL_MS, MAX_TAIL_MS } from '../js/games/prism/drop-judge.js';
+import { act, begin, upload, judgeFinish, joinChunks, joinPrefix, rescueFinish, clockOffset, OFF_RESET_MS, abandoned, abandon, dueMs, clockOf, storable, chunkKey, isPaused, PAUSES, ROOM_FREE, PAUSE_MS, CK_MS, SLOW_TOL_MS, MAX_TAIL_MS } from '../js/games/prism/drop-judge.js';
 import { dropKey } from '../js/games/prism/bot.js';
 import { rngFrom } from '../js/core/rng.js';
 
@@ -149,6 +149,33 @@ test('THE ROOM WINS: a room pause uses none of the 3 (only with the room checked
   S.move('resume');
   assert.ok(Math.abs(S.rec.rz - 5 * 60_000) < 100); assert.equal(S.rec.pz.n || 0, 0);
   assert.equal(clockOf(S.rec, S.now).left, PAUSES);
+});
+
+test('PRISM WRAP — THE ROOM WINS\' CAP: 2 FREE room pauses a run; a 3rd room start spends a player pause (its 20 minutes, its card line); with none left the run keeps its clock (its chunk still counts); the old record shape counts its game starts', () => {
+  assert.equal(ROOM_FREE, 2);
+  const S = server(); const P = phone(S);
+  S.now = S.rec.go; runFor(S, P, 7000);
+  const go = k => { const r = S.move('pause', P.body(), k); if (!r.refused && !r.resp.resync) P.sent = P.run.log.length; return r; };
+  const back = ms => { S.now += ms; const r = S.move('resume'); P.pm = r.resp.pm; runFor(S, P, 2000); return r; };
+  for (let i = 1; i <= 2; i++) { const r = go(`g${i}`); assert.ok(!r.refused); assert.equal(S.rec.pz.kd, 'r', `room start ${i}: free`); assert.equal(S.rec.pz.n || 0, 0); assert.equal(r.resp.rm, undefined); back(60_000); }
+  assert.ok(Math.abs(S.rec.rz - 120_000) < 100, 'both on the room\'s own clock'); assert.equal(S.rec.pz.ms || 0, 0);
+  const r3 = go('g3');
+  assert.ok(!r3.refused); assert.equal(S.rec.pz.kd, 'p', 'the 3rd: a PLAYER pause'); assert.equal(S.rec.pz.n, 1); assert.equal(r3.resp.left, PAUSES - 1); assert.equal(r3.resp.rm, 1, 'the card says why');
+  assert.equal(go('g3').refused, undefined, 'asked again while paused: the pause as it is'); assert.equal(S.rec.pz.n, 1);
+  const b3 = back(90_000);
+  assert.equal(b3.resp.rm, undefined); assert.ok(Math.abs(S.rec.pz.ms - 90_000) < 600, 'on the player\'s own 20 minutes'); assert.ok(Math.abs(S.rec.rz - 120_000) < 100);
+  assert.equal(go('g3').refused, 'room_used', 'ONE pause a game start, paid or free');
+  for (const g of ['g4', 'g5']) { assert.ok(!go(g).refused); back(5000); }
+  assert.equal(S.rec.pz.n, PAUSES);
+  runFor(S, P, 1500);
+  const k0 = S.rec.k, r6 = go('g6');
+  assert.equal(r6.refused, 'pause_limit', 'none left: refused — the clock runs'); assert.ok(S.rec.pz.at == null && !S.rec.e); assert.ok(S.rec.k > k0 || P.run.k === k0, 'its chunk still counted'); assert.equal(S.rec.rg.g6, undefined);
+  assert.equal(S.move('pause', {}, 'g7').refused, 'pause_limit');
+  // a run in flight over the deploy (no `rn`): its game starts are its free ones
+  const O = server(); O.rec = { ...O.rec, rg: { a: 1, b: 1 } }; O.now = O.rec.go + 1000;
+  O.move('pause', {}, 'c'); assert.equal(O.rec.pz.kd, 'p'); assert.equal(O.rec.pz.n, 1);
+  // a player pause never uses a free one
+  const F = server(); F.now = F.rec.go + 1000; F.move('ppause', {}); F.now += 1000; F.move('resume'); F.move('pause', {}, 'a'); assert.equal(F.rec.pz.kd, 'r'); assert.equal(F.rec.rn, 1);
 });
 
 test('THE SLOW-MOTION CHECK: a log ahead of the clock is refused; a run played in slow motion (or a finish arriving late) ends at its real-time bound', () => {

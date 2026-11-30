@@ -97,12 +97,14 @@ export const finalRanks = game => standings(game).map(r => ({ uid: r.uid, rank: 
 // PLAY NOW's add-on — SHARE YOUR RUN: the console's solo podium offers SHARE when a cartridge has this (a lazy share.js draws the card ON THE
 // PHONE through the kit's frame — js/games/kit/share-run.js) → 'shared' | 'saved' | 'copied' | 'none' | 'failed'
 export const shareRun = (game, state) => lazyImport(import('./share.js'), './share.js').then(m => m.shareRun(game, state));
+export const warmShare = (game, state) => lazyImport(import('./share.js'), './share.js').then(m => m.warmShare(game, state));   // (PRISM WRAP — built before the tap)
 export const nightBonus = bonus;
 
 // (PD-1 — THE CONSOLE'S PODIUM: PRISM draws only the BODY inside the console's frame — docs/cartridge.md D8)
 export { finalScene } from './victory.js';
 /** THE END-SCREEN BOARD (THE END-BOARD SWITCH-ON, Nov 27 — ui/end-board.js): SCORE RUSH (its board prism-rush — BEST SCORE, in POINTS) — solo =
- *  the board's TOP 3 (☐ FRIENDS ONLY), a match = its own TOP 3 · no AVG. BATTLE + SURVIVAL have no board: their end screens as they were */
-export const END_BOARD = Object.freeze({ b: 'prism-rush', word: 'POINTS', soloCounts: false, on: g => !!(g && g.settings && g.settings.mode === 'rush') });
+ *  the board's TOP 3 (☐ FRIENDS ONLY), a match = its own TOP 3 · no AVG. BATTLE + SURVIVAL have no board: their end screens as they were.
+ *  PRISM WRAP (Ben, Nov 30): a SOLO SCORE RUSH run COUNTS on it — the same song, rules + server bound (core/boards.js `both`) */
+export const END_BOARD = Object.freeze({ b: 'prism-rush', word: 'POINTS', on: g => !!(g && g.settings && g.settings.mode === 'rush') });
 
 // (THE CARTRIDGE PLUG's chat lock + BANNER_NAME + OPTIONS: meta.js)

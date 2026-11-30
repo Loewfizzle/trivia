@@ -121,7 +121,7 @@ await H.run(async () => {
   await A.page.reload();
   await waitFor(A.page, '!document.getElementById("boot") && !!window.__arcade', 'the reload', 40000);
   await openRun(A.page);
-  await waitFor(A.page, '!!window.__drop && window.__drop.state().paused', 'resumed into a pause', 30000);
+  await waitFor(A.page, '!!window.__drop && window.__drop.state().paused && !!document.querySelector(".dr-card")', 'resumed into a pause (its card up)', 30000);
   const rs = await st(A.page);
   const before = await val(`dly/drop/${day}/p/${A.pid}`);
   const card = await A.page.evaluate(() => document.querySelector('.dr-card').innerText.replace(/\s+/g, ' '));

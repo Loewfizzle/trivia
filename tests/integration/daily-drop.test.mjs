@@ -177,6 +177,25 @@ test('PLAYER PAUSES: 3 a run (server-timed, the board\'s clock stopped), a 4th r
   assert.ok(!(await val(`dly/drop/${P.day}/p/${pa}`)).e, 'the run goes on after a 5-minute room game');
 });
 
+test('PRISM WRAP — THE ROOM WINS\' CAP over /api: 2 FREE room pauses, the 3rd room start spends a player pause; none left → 409 pause_limit, the run keeps its clock', async () => {
+  await ensure('dr-liv', 'DropLiv'); await ensure('dr-mac', 'Mac');
+  const s = await D('dr-liv', { action: 'start', game: 'drop' }, NOW + 3 * 60e3);
+  const P = phone('dr-liv', s), liv = await pidOf('dr-liv');
+  P.now = s.run.go;
+  await P.play(4e3);
+  const room = async m => { await ref('rooms/DRPZ').set({ meta: { hostId: 'm', status: 'playing', createdAt: P.now, go: { m, at: P.now - 1000 } }, players: { 'dr-liv': { name: 'Liv', pid: liv }, m: { name: 'Mac', pid: await pidOf('dr-mac') } } }); };
+  const back = async () => { P.now += 20e3; const b = await D('dr-liv', { action: 'resume', game: 'drop', day: P.day }, P.now); P.pm = b.pm; await P.play(1500); };
+  for (const m of ['lm1', 'lm2']) { await room(m); const r = await P.send('pause', { room: 'DRPZ' }); assert.equal(r.kd, 'r', `${m}: free`); assert.equal(r.left, PAUSES); await back(); }
+  for (let i = 1; i <= PAUSES; i++) { await room(`lm${2 + i}`); const r = await P.send('pause', { room: 'DRPZ' }); assert.equal(r.kd, 'p', 'a player pause'); assert.equal(r.left, PAUSES - i); assert.equal(r.rm, 1); await back(); }
+  await room('lm9');
+  await rejects(P.send('pause', { room: 'DRPZ' }), 409, 'pause_limit');
+  const rec = await val(`dly/drop/${P.day}/p/${liv}`);
+  assert.ok(!rec.e && rec.pz.at == null && rec.pz.n === PAUSES && rec.rn === 2, 'the run goes on, its clock running');
+  assert.equal(rec.k, P.run.k, 'the refused call\'s chunk still counted');
+  P.sent = P.run.log.length;
+  await P.play(3e3); assert.ok(!(await P.send()).e);
+});
+
 test('THE DROP B — HIDING THE PAGE: each hide = a PLAYER pause (the chunk carried, one of the 3, server-timed); the 4th hide pauses nothing (the chunk still lands); away past the bound with none left (`aw`) → ended at the checkpoint + 15 s, scored', async () => {
   await ensure('dr-hid', 'DropHid');
   const s = await D('dr-hid', { action: 'start', game: 'drop' }, NOW + 3.5 * 60e3);

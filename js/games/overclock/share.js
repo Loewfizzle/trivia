@@ -1,6 +1,6 @@
 // OVERCLOCK — SHARE YOUR RUN (PLAY NOW's add-on, Nov 13 noon): a solo run's card on the same frame (js/games/kit/share-run.js): the score as
 // the hero + "POINTS", the result line (7 OF 10 CHALLENGES RIGHT), the mode, the name. Lazy (index.js#shareRun — the first SHARE).
-import { runCard, shareRunCard } from '../kit/share-run.js';
+import { runCard, shareRunCard, warmRunCard } from '../kit/share-run.js';
 import { spacedText } from '../../daily/share.js';
 import { totals } from './logic.js';
 import { ACCENT } from './meta.js';
@@ -25,8 +25,11 @@ export function drawScoreMiddle(c, box, card) {
   c.fillStyle = day ? '#2f3653' : '#ffe2cc'; spacedText(c, card.bigUnit || 'POINTS', cx + 7, box.y + box.h * 0.58 + 90, 14);   // (PFIX-3 — S10: the kit's helper)
   c.restore();
 }
-export function shareRun(game, state) {
+function cardOf(game, state) {
   const uid = state && state.uid, me = (state && state.players && state.players[uid]) || {};
   const look = typeof document !== 'undefined' && document.body.dataset.look === 'day' ? 'day' : 'night';
-  return shareRunCard(ocRunCard(game, { uid, name: me.name, look }), drawScoreMiddle);
+  return ocRunCard(game, { uid, name: me.name, look });
 }
+export const shareRun = (game, state) => shareRunCard(cardOf(game, state), drawScoreMiddle);
+/** PRISM WRAP — the card built before the tap (ui/final.js warms it once the podium has settled) */
+export const warmShare = (game, state) => warmRunCard(cardOf(game, state), drawScoreMiddle);

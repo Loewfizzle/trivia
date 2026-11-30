@@ -28,13 +28,19 @@ test('the two cartridges build their cards from the match\'s public fields (mode
   const p = readFileSync('js/games/prism/share.js', 'utf8'), o = readFileSync('js/games/overclock/share.js', 'utf8');
   assert.match(p, /return runCard\(\{ game: 'prism'/); assert.match(o, /return runCard\(\{ game: 'overclock'/);
   // the shareRun reads only: this phone's uid (to FIND its row — never drawn), its display name, its published board, the look
-  assert.match(p, /shareRunCard\(prismRunCard\(game, \{ uid, name: me\.name, board: node && node\.b, look \}\), drawBoardMiddle\)/);
-  assert.match(o, /shareRunCard\(ocRunCard\(game, \{ uid, name: me\.name, look \}\), drawScoreMiddle\)/);
+  assert.match(p, /return prismRunCard\(game, \{ uid, name: me\.name, board: node && node\.b, look \}\);/); assert.match(p, /shareRunCard\(cardOf\(game, state\), drawBoardMiddle\)/); assert.match(p, /warmRunCard\(cardOf\(game, state\), drawBoardMiddle\)/);
+  assert.match(o, /return ocRunCard\(game, \{ uid, name: me\.name, look \}\);/); assert.match(o, /shareRunCard\(cardOf\(game, state\), drawScoreMiddle\)/); assert.match(o, /warmRunCard\(cardOf\(game, state\), drawScoreMiddle\)/);
   for (const src of [p, o]) assert.ok(!/\.pid\b|profile|\/api|fetch\(/.test(src), 'no pid, no profile, no server call');
   const kit = readFileSync('js/games/kit/share-run.js', 'utf8');
   assert.match(kit, /const c = ctx2d\(cv\);/, 'drawn through ctx2d (ui/canvas-safe.js)');
   assert.ok(!/fetch\(|\/api\//.test(kit), 'no server, no new /api call');
-  assert.match(kit, /return sendShare\(cv, \{ file: `neon-speakeasy-\$\{card\.game\}\.png`, line: runLine\(card\) \}\);/, 'the image + the line through THE SHARE CARD sender');
+  // (PRISM WRAP — THE CARD IS BUILT BEFORE THE TAP, as SHARE TODAY: the kit's prepShare; ui/final.js warms it once the podium has settled)
+  assert.match(kit, /prepShare\(async \(\) => \(\{ cv: drawRunCard\(card, drawMiddle\), name: `neon-speakeasy-\$\{card\.game\}\.png`, line: runLine\(card\) \}\)\)/, 'the image + the line through THE SHARE CARD sender');
+  assert.match(kit, /const key = JSON\.stringify\(card\);\s+if \(key !== keptKey\)/, 'one kept card, by what it shows (a board that lands late = its own card)');
+  assert.match(readFileSync('js/ui/final.js', 'utf8'), /if \(canShare && typeof mod\.warmShare === 'function'\)/);
+  for (const g of ['prism', 'overclock']) assert.match(readFileSync(`js/games/${g}/index.js`, 'utf8'), /export const warmShare = \(game, state\) => lazyImport\(import\('\.\/share\.js'\)/);
+  // (N8 — the share canvases: canvas-safe + freed)
+  for (const f of ['js/daily/share.js', 'js/games/drop/share.js', 'js/games/prism/share.js']) { const s = readFileSync(f, 'utf8'); assert.match(s, /freeCanvases\(/, f); assert.doesNotMatch(s, /createElement\('canvas'\)[^\n]*\n?[^\n]*\.getContext\('2d'\)/, `${f}: through ctx2d`); }
 });
 
 test('the solo foot: PLAY AGAIN in PLAY NOW\'s room AND a room of one; SHARE when the cartridge draws one', () => {

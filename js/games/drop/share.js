@@ -20,6 +20,7 @@
 import { W as BW, VISIBLE, JUNK } from '../prism/engine.js';
 import { RHYTHM, OWN, FOOT, shareFrame, shareFoot, prepShare, paintName, paintBig, paintStat } from '../../daily/share.js';
 import { lazyImport } from '../../ui/lazy-import.js';
+import { ctx2d, freeCanvases } from '../../ui/canvas-safe.js';
 
 export const SHARE_KEYS = Object.freeze(['t', 'ln', 'b', 'day']);
 const END_MS = 480_000;
@@ -54,14 +55,13 @@ function dateOf(day) {
   if (!m) return '';
   return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).replace(',', '').toUpperCase();
 }
-const isEnd = I => I.t >= END_MS;
 /** the one plain line: "PRISM DROP · FRI NOV 13 · 5:12.4 · 17 LINES · neonspeakeasy.com" (the bare domain, like the other dailies' — N7) */
 export function shareLine(inputs, site = 'neonspeakeasy.com') {
   const I = dropInputs(inputs);
-  return ['PRISM DROP', dateOf(I.day), timeOf(I.t), isEnd(I) ? 'THE END' : '', linesOf(I.ln), site].filter(Boolean).join(' · ');
+  return ['PRISM DROP', dateOf(I.day), timeOf(I.t), linesOf(I.ln), site].filter(Boolean).join(' · ');
 }
-/** the stat line under the big time (the card + the section) */
-const statOf = I => (isEnd(I) ? `THE END · ${linesOf(I.ln)}` : linesOf(I.ln));
+/** the stat line under the big time (the card + the section; PRISM WRAP: at 8:00 the lines alone — the big 8:00 already says THE END) */
+const statOf = I => linesOf(I.ln);
 /** HIGH RISE DAILY B — THE BIG FIVE's line (share-today.js — text only): "2:38.9" / "101 LINES" */
 export const fiveLine = ({ inputs } = {}) => { const I = dropInputs(inputs); return { big: timeOf(I.t), stat: statOf(I) }; };
 
@@ -119,15 +119,18 @@ export function cropRows(board, n = STRIP_ROWS) {
  *  day) in a thin straight frame, open at the foot (the board goes on below) */
 function paintStrip(c, P, I, look, cx, y, h) {
   const day = look === 'day', cell = h / STRIP_ROWS, w = cell * BW, x = cx - w / 2, { from, to } = cropRows(I.b);
-  const t = document.createElement('canvas');
-  P.drawMini(t, I.b || '', null, { cell: Math.max(6, Math.round(cell)), look: day ? 'crayon' : 'neon', solid: P.SOLID_JUNK[day ? 'day' : 'night'] });
-  const px = t.width / BW, o = document.createElement('canvas');
+  // (PRISM WRAP — N8: the strip's two working canvases through canvas-safe, freed the moment they are drawn — iOS out of canvas memory = no strip)
+  const t = document.createElement('canvas'), o = document.createElement('canvas');
   o.width = Math.round(w * 2); o.height = Math.round(h * 2);
-  const g = o.getContext('2d');
+  const g = ctx2d(o);
+  if (!ctx2d(t) || !g) { freeCanvases(t, o); return; }
+  P.drawMini(t, I.b || '', null, { cell: Math.max(6, Math.round(cell)), look: day ? 'crayon' : 'neon', solid: P.SOLID_JUNK[day ? 'day' : 'night'] });
+  const px = t.width / BW;
   g.fillStyle = day ? 'rgba(255,255,255,0.6)' : 'rgba(6,8,22,0.92)'; g.fillRect(0, 0, o.width, o.height);
   g.imageSmoothingQuality = 'high';
   g.drawImage(t, 0, (VISIBLE - to) * px, t.width, (to - from) * px, 0, 0, o.width, o.height);
   c.drawImage(o, x, y, w, h);
+  freeCanvases(t, o);
   // the frame: straight lines — the top + the two sides (open at the foot where the board goes on)
   c.save();
   const col = day ? 'rgba(40,46,70,0.7)' : 'rgba(143,216,255,0.85)';
