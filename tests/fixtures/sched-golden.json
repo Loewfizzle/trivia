@@ -971,6 +971,16 @@
   "Europe/Berlin|7|2026-12": "28a90dd9ba4c023a",
   "Europe/Berlin|7|2027-01": "626b655181440f9c"
  },
+ "xmas.prom": {
+  "America/Detroit|1924|2026-12": "d1bc0cf300668433",
+  "America/Detroit|1924|2027-01": "aa49c1762925e14e",
+  "America/Detroit|7|2026-12": "d1bc0cf300668433",
+  "America/Detroit|7|2027-01": "aa49c1762925e14e",
+  "Europe/Berlin|1924|2026-12": "d1bc0cf300668433",
+  "Europe/Berlin|1924|2027-01": "aa49c1762925e14e",
+  "Europe/Berlin|7|2026-12": "d1bc0cf300668433",
+  "Europe/Berlin|7|2027-01": "aa49c1762925e14e"
+ },
  "holiday.ghost": {
   "America/Detroit|1924|2027-01": "19b452ab44abc0f4",
   "America/Detroit|7|2027-01": "19b452ab44abc0f4",

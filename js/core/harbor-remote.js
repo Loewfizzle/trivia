@@ -218,6 +218,9 @@ export const EVENTS = [
   { id: 'sign-thanks', label: 'THE SIGN · MAPLE LEAVES + GOLD', cat: 'holidays', group: 'THANKSGIVING', kw: 'maple leaves autumn gold tubes neon harvest', hint: 'the FULL Thanksgiving sign, any day: the whole bank of maple leaves behind NEON + the gold tubes (the real one fills in Nov 15 → 22, gold from the Monday of the week)' },
   { id: 'chimneys', label: 'CHIMNEY SMOKE', cat: 'holidays', group: 'THANKSGIVING', kw: 'smoke hearth ovens chimney winter', hint: 'wisps from the speakeasy’s chimney + the skyline’s roofs, leaning in the real wind (Thanksgiving from late morning)' },
   { id: 'sign-xmas', label: 'THE SIGN · CHRISTMAS (THE PEAK)', cat: 'holidays', group: 'CHRISTMAS', kw: 'fir greenery garland c9 bulbs santa hat neon', hint: 'the FULL Christmas sign, any day: the fir bank, every bulb lit, the Santa hat on the N (the real one: up Dec 1 → Jan 1, the lights building to Dec 15, the hat Dec 16 → 26)' },
+  { id: 'xmas-tree', label: 'THE BIG TREE LIGHTS UP', cat: 'holidays', group: 'CHRISTMAS', night: true, kw: 'christmas tree compass star bulbs presents dusk lighting', hint: 'the dusk lighting, now: the bulbs bottom-up, the star last (the real one: every evening at dusk, Dec 1 → Jan 1)' },
+  { id: 'xmas-ceremony', label: 'THE FIRST NIGHT (THE CROWD)', cat: 'holidays', group: 'CHRISTMAS', night: true, kw: 'christmas tree lighting ceremony crowd cheer people', hint: 'the first night, now: a small crowd walks in, ~70 s later the tree lights up, a cheer, they drift off' },
+  { id: 'xmas-peak', label: 'THE PROMENADE · CHRISTMAS EVE', cat: 'holidays', group: 'CHRISTMAS', kw: 'christmas eve presents bows wheel tagline peak', hint: 'everything at its Christmas Eve state, any day: the tree, all 12 presents, the bows, the tree lights, the wheel, the tagline + the sign’s peak' },
   { id: 'xmas-lights', label: 'THE FIRST CHRISTMAS STRINGS', cat: 'holidays', group: 'BLACK FRIDAY', kw: 'christmas bulbs c9 sills cornice awning evening', hint: 'the strings the crew hung on Black Friday, on every evening after (here: up + lit at any hour after dark)' },
   { id: 'treestand', label: 'THE CHRISTMAS-TREE STAND', cat: 'holidays', group: 'BLACK FRIDAY', kw: 'fir trees vendor rack lantern', hint: 'by the bench from Black Friday morning → Christmas Eve: firs on the rack, FRESH TREES, the lantern' },
   { id: 'shoppers', label: 'THE BLACK FRIDAY RUSH', cat: 'holidays', group: 'BLACK FRIDAY', kw: 'shopping bags boxes busy crowd hurry', hint: 'more people out, hurrying, with bags + wrapped boxes (Black Friday by day)' },
@@ -547,15 +550,18 @@ export const HOLIDAYS = [
   { id: 'thanksgiving', label: 'THANKSGIVING', date: y => thanksgiving(y) },
   { id: 'blackfriday', label: 'BLACK FRIDAY', date: y => { const t = thanksgiving(y); return { m: t.m, d: t.d + 1 }; } },
   // (THE CHRISTMAS SIGN's arc: the first lights, half way, all lit, the peak with the hat, going dark, gone)
-  { id: 'xsign-1', label: 'CHRISTMAS SIGN · DEC 1', date: () => ({ m: 12, d: 1 }) },
+  // (THE CHRISTMAS PROMENADE shows on the same dates: Dec 1 the first night, Dec 12 half the presents, Dec 24 all of them, Dec 26 none, Jan 2 gone)
+  { id: 'xsign-1', label: 'CHRISTMAS · DEC 1 (THE FIRST NIGHT)', date: () => ({ m: 12, d: 1 }) },
   { id: 'xsign-8', label: 'CHRISTMAS SIGN · DEC 8', date: () => ({ m: 12, d: 8 }) },
+  { id: 'xprom-12', label: 'CHRISTMAS PROMENADE · DEC 12', date: () => ({ m: 12, d: 12 }) },
   { id: 'xsign-15', label: 'CHRISTMAS SIGN · DEC 15', date: () => ({ m: 12, d: 15 }) },
   { id: 'xsign-20', label: 'CHRISTMAS SIGN · DEC 20 (THE HAT)', date: () => ({ m: 12, d: 20 }) },
   { id: 'christmas-eve', label: 'CHRISTMAS EVE', date: () => ({ m: 12, d: 24 }) },
   { id: 'christmas', label: 'CHRISTMAS', date: () => ({ m: 12, d: 25 }) },
+  { id: 'xprom-26', label: 'CHRISTMAS PROMENADE · DEC 26', date: () => ({ m: 12, d: 26 }) },
   { id: 'xsign-29', label: 'CHRISTMAS SIGN · DEC 29', date: () => ({ m: 12, d: 29 }) },
   { id: 'nye', label: 'NEW YEAR’S EVE', date: () => ({ m: 12, d: 31 }) },
-  { id: 'xsign-off', label: 'CHRISTMAS SIGN · JAN 2 (GONE)', date: () => ({ m: 1, d: 2 }) },
+  { id: 'xsign-off', label: 'CHRISTMAS · JAN 2 (GONE)', date: () => ({ m: 1, d: 2 }) },
 ];
 /**
  * 9d — THE DATE's HOLIDAY CHIPS (the NOW bar): the holidays coming up within `days` of `today` ({ y, m, d }) — this year's or next

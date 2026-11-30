@@ -16,7 +16,7 @@ import { workDay, bulbOut, lampFault, boardLampOut, bootlegNight, dayOf } from '
 import { dayPlan, edgeMoods, edgeShades, bossDayPlan, parkedNight, quietNight, bedtimes, windowParty, eyesNights, legendNights } from '../../js/core/harbor-moments.js';
 import { scenesTonight, shadesNight } from '../../js/core/harbor-scenes.js';
 import { boxerNight } from '../../js/core/harbor-boxer.js';
-import { holidayAt, ghostShipTimes, processionAt, GHOST_LEN, thanksLeaves, xmasSign } from '../../js/core/harbor-holiday.js';
+import { holidayAt, ghostShipTimes, processionAt, GHOST_LEN, thanksLeaves, xmasSign, xmasProm } from '../../js/core/harbor-holiday.js';
 import { towerAt } from '../../js/core/harbor-tower.js';
 import { xmasPrelude } from '../../js/core/harbor-xmas.js';
 import { paradeWindow } from '../../js/core/harbor-parade.js';
@@ -112,6 +112,8 @@ export const SYSTEMS = {
   'thanksgiving.leaves': D => (D.m === 11 ? [3, 5, 21].map(h => thanksLeaves(holidayAt(lcOf(D, h)))) : undefined),
   // (THE CHRISTMAS SIGN: the timetable's `xmas.sign` — THE CHRISTMAS ARC; added on purpose, ONLY this row's key written)
   'xmas.sign': D => (D.m === 12 || D.m === 1 ? [3, 5, 21].map(h => xmasSign(lcOf(D, h))) : undefined),
+  // (THE CHRISTMAS PROMENADE: the timetable's `xmas.prom` — the tree, the presents' count, the bows, the lights, the tagline; added on purpose, ONLY this row's key)
+  'xmas.prom': D => (D.m === 12 || D.m === 1 ? [0, 3, 5, 21].map(h => xmasProm(lcOf(D, h))) : undefined),
   'holiday.ghost': D => (D.d === 1 && D.m === 1 ? ghostShipTimes(D.y) : undefined),
   'holiday.procession': D => processionAt(lcOf(D, 20), 17.6),
   'tower': D => towerAt(lcOf(D, 12)),

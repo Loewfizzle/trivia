@@ -42,6 +42,10 @@ export const CREDITS = [
   // (FR7 FIXES C — THANKSGIVING's SIGN: the 12 maple leaves behind NEON — Downloads/grok/thanksgiving-sign/notes.txt; only the atlas ships)
   // (THE CHRISTMAS SIGN — Downloads/grok/christmas-sign: the notes' own credit line; only the baked atlases ship)
   { group: 'ART', title: 'Christmas greenery, bulbs + the Santa hat', by: 'Art created with Grok (Grok Imagine, xAI)', licence: 'Generated art — no CC licence claimed' },
+  // (THE CHRISTMAS PROMENADE — Downloads/NEON/art-src/christmas-city: credits.txt + notes.txt; only the baked pictures ship)
+  { group: '3D MODELS', title: '"Christmas Tree" by aSmellyCat (@asmellycat)', by: 'https://sketchfab.com/3d-models/christmas-tree-81c41a0379fb47d2b15ddef2a557fcec', licence: 'Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)', link: 'https://sketchfab.com/3d-models/christmas-tree-81c41a0379fb47d2b15ddef2a557fcec' },
+  { group: 'ART', title: 'The Christmas presents', by: '3D presents created with Grok', licence: 'Own work (Grok Bot) — free to use' },
+  { group: 'ART', title: 'The bench bows', by: 'Bow art created with Grok', licence: 'Generated art — no CC licence claimed' },
   { group: 'ART', title: 'Thanksgiving maple leaves', by: 'Created with Grok (Grok Imagine, xAI)', licence: 'Generated art — no CC licence claimed' },
   { group: 'ART', title: 'HOLD’EM’s casino card back (AI-generated)', by: 'AI-generated with Grok', licence: 'Generated art — no CC licence claimed' },
   // HE5 — NEON CASINO's rail + backdrop + the clay chips (Downloads/grok/holdem/credits.txt + chips/credits.txt); compressed copies only ship

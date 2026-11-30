@@ -653,7 +653,7 @@ export function createTitle() {
       els.tagSlotTimer = setTimeout(() => {
         if (destroyed) return;
         tag.classList.remove('nd-tag-msg');
-        if (!tag.classList.contains('nd-count')) tag.textContent = TAGLINE;
+        if (!tag.classList.contains('nd-count')) tag.textContent = tagLine;
         els.sign.classList.remove('nd-tag-gone'); tagState();
       }, 2600);
     }, ms);
@@ -793,11 +793,11 @@ export function createTitle() {
     get visitAnswered() { return visitAnswered; }, set visitAnswered(v) { visitAnswered = v; },
   });
 
-  let dressKey = '';
+  let dressKey = '', tagLine = TAGLINE;   // (tagLine — THE CHRISTMAS PROMENADE: Dec 24 + 25's own line in the tagline's place)
   function dressSign(L) {
     const hol = L && L.holiday;
     const n = L && L.nye;
-    const key = `${hol ? hol.id + (hol.full ? 'F' : '') + Math.round((hol.k || 0) * 40) : ''}|${n ? (n.countdown != null ? 'c' + n.countdown : 'f') : ''}`;
+    const key = `${hol ? hol.id + (hol.full ? 'F' : '') + Math.round((hol.k || 0) * 40) : ''}|${n ? (n.countdown != null ? 'c' + n.countdown : 'f') : ''}|${(L && L.xtag) || ''}`;
     if (key === dressKey) return;
     dressKey = key;
     const s = els.sign;
@@ -811,7 +811,7 @@ export function createTitle() {
     const tag = s.querySelector('.nd-tag');
     if (n && n.countdown != null) { const m = Math.floor(n.countdown / 60), sec = n.countdown % 60; tag.textContent = `${m}:${String(sec).padStart(2, '0')} TO MIDNIGHT`; tag.classList.add('nd-count'); }
     else if (n && n.finale != null) { tag.textContent = 'HAPPY NEW YEAR'; tag.classList.add('nd-count'); }
-    else { tag.textContent = TAGLINE; tag.classList.remove('nd-count'); }
+    else { tagLine = (L && L.xtag) || TAGLINE; if (!tag.classList.contains('nd-tag-msg')) tag.textContent = tagLine; tag.classList.remove('nd-count'); }
     dk.ringColors();
   }
 

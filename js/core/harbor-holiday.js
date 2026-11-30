@@ -58,6 +58,20 @@ export function xmasSign(lc) {
 }
 
 /**
+ * THE CHRISTMAS PROMENADE (PURE; the timetable's `xmas.prom`) → { day (1 = Dec 1), tree, bows, wheel, gifts (how many presents lie under the tree), lights
+ * (the two promenade trees' lights are strung), tag (the tagline's text | null) } | null. Days turn at `turnH`; the tagline at midnight.
+ */
+export function xmasProm(lc) {
+  if (!lc || !lc.y) return null;
+  const K = knob('xmas.prom'), n = Math.floor(lcDays(lc) - K.turnH / 24), yy = lc.m <= 6 ? lc.y - 1 : lc.y, D = ([m, d], y = yy) => dn(y, m, d);
+  const n0 = D(K.from), n1 = D(K.last, yy + 1), nL = D(K.lights, yy + 1), today = dn(lc.y, lc.m, lc.d), G = K.gifts;
+  const tag = today === D(K.tag.eve) ? 'MERRY CHRISTMAS EVE.' : today === D(K.tag.day) ? 'MERRY CHRISTMAS' : null;
+  if (n < n0 || n > Math.max(n1, nL)) return tag ? { day: 0, tree: false, bows: false, wheel: false, gifts: 0, lights: false, tag } : null;
+  const up = n <= n1, d = n - n0 + 1, full = D(G.full) - n0 + 1;
+  return { day: d, tree: up, bows: up, wheel: up, gifts: n > D(G.last) ? 0 : Math.max(G.min, Math.min(G.max, Math.round(G.max * d / full))), lights: n <= nL, tag };
+}
+
+/**
  * holidayAt(lc) → the state. lc: { y, m, d, h, mi, s? } local.
  */
 export function holidayAt(lc) {

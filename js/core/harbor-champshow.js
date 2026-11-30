@@ -46,7 +46,7 @@ const SLUG = { 'a forced moment': 'forced', 'not revealed': 'reveal', 'a legenda
 export const heldKind = why => (SLUG[why] ? `champ-held:${SLUG[why]}` : null);
 export const stopKind = why => `champ-stop:${why}`;
 /** a hold is counted once it has lasted this long (s) — or when the page goes away still held */
-export const HELD_S = 12;
+export const HELD_S = K.held;
 
 /** the champion a phone may announce: the record of LAST week (the dock's own `today`: { id, week, n }) */
 export const champNow = (rec, now) => (rec && typeof rec.n === 'string' && rec.n && rec.week === weekBefore(weekKey(now)) ? rec : null);

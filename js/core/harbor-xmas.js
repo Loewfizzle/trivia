@@ -47,6 +47,18 @@ export function xmasPrelude(lc, o = {}) {
   return { bf, rush, tree, crew, lights: up, lit: small ? litNight : up === 1 && hr >= dusk - XMAS.early, banner: bf && hr >= XMAS.banner[0] && hr < XMAS.banner[1] };
 }
 
+/**
+ * THE EVENING's CLOCK (THE CHRISTMAS PROMENADE — one source with the strings: lit dusk − `early` → `off`): s since the lights came on this evening
+ * (< 0 = before them, today), and s since they went off (null = not yet). lc: { y, m, d, h, mi, s }; dusk: local h
+ */
+export function xmasEvening(lc, dusk = 17) {
+  if (!lc || !lc.y) return { on: -1e9, off: null };
+  const hr = lc.h + (lc.mi || 0) / 60 + (lc.s || 0) / 3600, T = dusk - XMAS.early, off = XMAS.off - 24;
+  if (hr < off) return { on: (hr + 24 - T) * 3600, off: null };
+  if (hr < 12) return { on: -1e9, off: (hr - off) * 3600 };
+  return { on: (hr - T) * 3600, off: null };
+}
+
 // ---- THE STRINGS ON THE SPEAKEASY (hung by the crew)
 /** the windows' sills + the cornice + the awning's edge, in the front wall's units (u along from its left end, v up) — the window
  *  u ranges + rows come from core/harbor-speakeasy.js (SPEAK_WIN / SPEAK_V); `bay` = the rig's bay that hangs it (0 = the middle

@@ -16,6 +16,7 @@ import { rngFrom, hashString } from './rng.js';
 import { dressingSpots } from './harbor-spots.js';
 import { centreK } from './harbor-promenade.js';
 import { knob } from './harbor-schedule.js';
+import { XTREE } from './harbor-holidayfolk.js';
 
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -265,6 +266,8 @@ export function standingFootprints(L, HP) {
   if (!L || !HP) return [];
   const out = [], P = SOLID_PAD, box = (id, x, z, hw, hd, hd1 = hd) => out.push({ id, x0: +(x - hw - P).toFixed(3), x1: +(x + hw + P).toFixed(3), z0: +(z - hd - P).toFixed(3), z1: +(z + hd1 + P).toFixed(3) });
   const m = L.medallion, k = centreK(L);
+  // (THE CHRISTMAS PROMENADE: the tree's drum, + the presents' pile round it while any lie there)
+  if (m && HP.xtree != null) { const F = XTREE, g = HP.xtree > 0; box('xmas-tree', m.x + F.dx, m.z, g ? F.pile.hw : F.base, g ? F.pile.near : F.base, g ? F.pile.far : F.base); }
   if (m && HP.harvest) box('harvest', m.x, m.z, HARVEST_FOOT.x * k, -HARVEST_FOOT.z0 * k, HARVEST_FOOT.z1 * k);
   else if (m && HP.giant) box('giant', m.x, m.z, GIANT.body.R * k, GIANT.body.R * k * 0.8);
   if (HP.bigs) for (const b of bigPumpkins(L)) if (b.pass !== 'top') box(`big-${b.spot}`, b.x, b.z, b.bale ? BALE.w / 2 : b.d / 2, b.bale ? BALE.d / 2 : b.d / 2);

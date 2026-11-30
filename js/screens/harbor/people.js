@@ -188,7 +188,7 @@ export function createPeople() {
       hforce: hf,
       // PART 10 — THE FIREWORKS: the shows (the street party's pockets stop + look up — fwShows) + the one under way (the witnesses' event);
       // the breaks' conflicts (scene.js#danceBlocked: a raid, a legendary, a show — never reached the street party before PART 10)
-      fwShows: f.fwShows || null, fireworks: f.fireworks || null, blocked: f.blocked || null };
+      tree: f.tree || null, fwShows: f.fwShows || null, fireworks: f.fireworks || null, blocked: f.blocked || null };
     const p0 = pnow();
     // (SPEED PASS B — A2 (1): after a (re)build the first plan is WARMED one block per task while the city bakes (staged()), nobody drawn
     //  until it's in — the scene holds its reveal for it (ready()) — so the first frame's ~1.3 s of routing at 4× CPU never lands in one task)

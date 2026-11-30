@@ -12,15 +12,15 @@ const toneKey = T => (T ? [T.day, T.gold, T.night, T.lamps, T.sunDir, T.sunEl, T
 
 export function createStill() {
   const cache = new Map();
-  let drawn = 0;
+  let drawn = 0, DECO = null;   // (DECO — THE CHRISTMAS PROMENADE's bows: { key(), box(cam, b), draw(x, cam, b, T) }, drawn INTO the bench's own sprite: the crisp overlay shows them too)
   /** a bench's sprite for this light: { cv, box }; pw: the lamps' power (C4c — the TR-3B's drain + blackout: the lamp light painted
    *  into the sprite goes with the city's lamps, in the scene's steps) */
   function sprite(L, b, T, dpr, pw = 1) {
-    const cam = L.cam, c0 = pieceCtx(L), cx = pw < 1 ? { ...c0, lampK: (c0.lampK || 0) * pw } : c0, key = `${b.x.toFixed(2)}|${b.z}|${b.face}|${dpr}|${cam.W}x${cam.H}|${toneKey(T)}|${r2(cx.lampK)}|${r2(cx.snow)}|${cx.season}`;
+    const cam = L.cam, c0 = pieceCtx(L), cx = pw < 1 ? { ...c0, lampK: (c0.lampK || 0) * pw } : c0, key = `${b.x.toFixed(2)}|${b.z}|${b.face}|${dpr}|${cam.W}x${cam.H}|${toneKey(T)}|${r2(cx.lampK)}|${r2(cx.snow)}|${cx.season}|${DECO ? DECO.key() : ''}`;
     const id = `${b.face}|${b.x.toFixed(2)}|${b.z}`;
     let e = cache.get(id);
     if (e && e.key === key) return e;
-    const bx = benchBoxAny(cam, b), box = { x: Math.floor(bx.x - 3), y: Math.floor(bx.y - 3), w: Math.ceil(bx.w + 6), h: Math.ceil(bx.h + 6) };
+    const dk = DECO && DECO.key(), b0 = benchBoxAny(cam, b), d0 = dk ? DECO.box(cam, b) : null, bx = d0 ? { x: Math.min(b0.x, d0.x), y: Math.min(b0.y, d0.y), w: Math.max(b0.x + b0.w, d0.x + d0.w) - Math.min(b0.x, d0.x), h: Math.max(b0.y + b0.h, d0.y + d0.h) - Math.min(b0.y, d0.y) } : b0, box = { x: Math.floor(bx.x - 3), y: Math.floor(bx.y - 3), w: Math.ceil(bx.w + 6), h: Math.ceil(bx.h + 6) };
     const cv = (e && e.cv) || document.createElement('canvas');
     cv.width = Math.max(1, Math.ceil(box.w * dpr)); cv.height = Math.max(1, Math.ceil(box.h * dpr));
     const x = safeCtx(cv);
@@ -28,6 +28,7 @@ export function createStill() {
     x.setTransform(dpr, 0, 0, dpr, -box.x * dpr, -box.y * dpr);
     x.clearRect(box.x, box.y, box.w, box.h);
     (b.face === 'water' ? drawBenchBack : drawBench)(x, cam, b, T, cx);
+    if (dk) DECO.draw(x, cam, b, T, cx);
     e = { key, cv, box }; cache.set(id, e); drawn++;
     return e;
   }
@@ -52,6 +53,7 @@ export function createStill() {
       }
       return out;
     },
+    setDeco(o) { DECO = o; },
     debug: () => ({ sprites: [...cache.entries()].map(([id, e]) => ({ id, w: e.cv.width, h: e.cv.height, box: e.box })), drawn }),
     destroy() { for (const e of cache.values()) e.cv.width = e.cv.height = 0; cache.clear(); },
   };

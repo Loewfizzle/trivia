@@ -190,6 +190,16 @@ export const SCHEDULE = Object.freeze([
   // lit / dark bulbs fade over `fadeS` s (the bank + the hat change only off-camera — at a load / a return)
   { id: 'xmas.sign', trigger: 'calendar', status: 'live', src: 'core/harbor-holiday.js#xmasSign + screens/harbor/xmas-sign.js', what: 'THE CHRISTMAS SIGN: the fir bank + its C9 bulbs behind NEON SPEAKEASY from `from` to `last`, the lights building to `full`, the PEAK with the Santa hat `hat` [first, last], the lights going dark after it; days turn at `turnH`, a change of lights fades over `fadeS` s',
     knobs: { from: [12, 1], full: [12, 15], hat: [[12, 16], [12, 26]], last: [1, 1], turnH: 4, fadeS: 2 } },
+  // THE CHRISTMAS PROMENADE — THE CHRISTMAS ARC (the owner, Nov 29 2026): THE BIG TREE (+ its pool + reflection), the benches' BOWS + the wheel's
+  // red / green / gold `from` → `last` [month, day]; the PRESENTS grow to `gifts.full` (round(max × day / full day), `min` on the first days), gone
+  // after `gifts.last`; the two promenade trees' LIGHTS to `lights` (the speakeasy strings' evenings: xmas.prelude); the TAGLINE on its two dates.
+  // Days turn at `turnH` (the tagline's at midnight: its name is the date). THE DUSK LIGHTING = the strings' clock (dusk − xmas.prelude's early → off)
+  { id: 'xmas.prom', trigger: 'calendar', status: 'live', src: 'core/harbor-holiday.js#xmasProm + screens/harbor/xmas-prom.js', what: 'THE CHRISTMAS PROMENADE: the big tree on the compass (lit bottom-up at dusk, the star last, dark at 1 am), the presents growing to Christmas Eve, the bench bows, the lights on the two promenade trees, the wheel as an ornament, the tagline',
+    knobs: { from: [12, 1], last: [1, 1], gifts: { max: 12, min: 2, full: [12, 24], last: [12, 25] }, lights: [1, 6], tag: { eve: [12, 24], day: [12, 25] }, turnH: 4 } },
+  // (THE FIRST NIGHT — the season's first evening: a small crowd walks in before the lighting (`in` s [earliest, latest] before it), watches, cheers, drifts
+  //  off `out` s after; never over a legendary or a fireworks show within `clear` s: the tree lights all the same, the crowd stays home)
+  { id: 'xmas.ceremony', trigger: 'darkness', status: 'live', src: 'core/harbor-holidayfolk.js#treeCrowd', what: 'THE TREE LIGHTING (Dec 1, dusk): a small crowd gathers round the tree, the lights come on bottom-up, a soft cheer, they drift off', conflicts: ['legendaries', 'fireworks.show'],
+    knobs: { on: [12, 1], n: 9, in: [75, 330], out: [35, 170], clear: 600 } },
   { id: 'workers', trigger: 'clock', status: 'live', src: 'core/harbor-workers.js', what: 'the workers\' day (milk 6:00, newsboy 7:00, barber 8:30, the beat cop 9 am + 9 pm…)',
     knobs: { shows: {
       // ~5:30 the street sweeper — a 1920s "white wing" with his broom + can cart; a wet streak left drying on the cobbles
@@ -491,7 +501,7 @@ export const SCHEDULE = Object.freeze([
   // THE CHAMPION'S ANNOUNCEMENT (the owner, Nov 29): s — settle (after the reveal) · gap (clear sky either side) · fade (the sign) · day: the jets' lead, the read,
   // the thinning, the whole length · night: the finale's last seconds, the drones' start before its end / the TR-3B's, its warm-up, the sign's return · drones: the timeline
   { id: 'champ.show', trigger: 'event', status: 'live', src: 'core/harbor-champshow.js', what: 'THE CHAMPION’S ANNOUNCEMENT: last week’s daily champion in the sky — one day show (F-22 sky typing) + one night show (week A the finale, week B the TR-3B → the drones) a phone a week, on different days', conflicts: ['legendaries'],
-    knobs: { settle: 6, gap: 90, fade: 1.6, debug: 'NEONCHAMPION', day: { lead: 2.6, read: 8, thin: 24, len: 80 }, night: { finale: 32, over: 5, after: 2, warm: 7, clear: 8, len: 130 }, drones: { launch: 15, hold: 4, morph: 3, scatter: 4, home: 14 } } },
+    knobs: { settle: 6, gap: 90, fade: 1.6, held: 12, debug: 'NEONCHAMPION', day: { lead: 2.6, read: 8, thin: 24, len: 80 }, night: { finale: 32, over: 5, after: 2, warm: 7, clear: 8, len: 130 }, drones: { launch: 15, hold: 4, morph: 3, scatter: 4, home: 14 } } },
   { id: 'legendaries', trigger: 'event', status: 'live', src: 'core/harbor-legend.js', what: 'the legendaries (the UFO, the TR-3B…) — their seeded nights', conflicts: ['traffic'] },
   { id: 'blackout', trigger: 'event', status: 'live', src: 'core/harbor-dark.js', what: 'THE BLACKOUT (the TR-3B\'s drain): every light down, back on in turn' },
   { id: 'raid', trigger: 'event', status: 'live', src: 'core/harbor-raid.js', what: 'THE RAID: the night after a bootlegger delivery (~50 %), 9–11 pm', conflicts: ['party.break'],
@@ -519,6 +529,7 @@ export const CONFLICTS = Object.freeze([
   { a: 'fireworks.party', b: 'party.break', rule: 'no dance break during a show — the dancers STOP + look up (the break is skipped)', where: 'core/harbor-streetparty.js#danceBreaks (ctx.blocked) · scene.js' },
   { a: 'fireworks.show', b: 'helicopter.patrol', rule: 'no patrol over a show (the sky is the fireworks’)', where: 'core/harbor-heli.js#patrolsNear (ctx.blocked) · scene.js' },
   { a: 'champ.show', b: 'legendaries', rule: 'the announcement WAITS for the sky: never over a legendary, a fireworks show, the raid, a sky message, the Blackbird or a fired moment; nothing drives in during its night show', where: 'core/harbor-champshow.js#skyHeld · screens/harbor/champ-show.js' },
+  { a: 'xmas.ceremony', b: 'legendaries', rule: 'the tree’s first-night crowd stays home when a legendary or a fireworks show falls within its window (the tree lights all the same); nobody crosses the road for it, so no traffic hold', where: 'screens/harbor/scene-holiday.js#treeGather' },
   { a: 'boxer', b: 'window.party', rule: 'the boxer\'s window sits out of the window party when he trains on a party night', where: 'screens/harbor/windows.js (party.k.back = 0 while he is in)' },
   { a: 'boxer', b: 'raid', rule: 'a raid ends his night (the blinds come down)', where: 'screens/harbor/windows.js (boxer off once raidS ≥ 0)' },
   { a: 'legend.mothman', b: 'window.haze', rule: 'EYES IN THE HAZE never shares a Mothman night (nor a legendary’s)', where: 'core/harbor-moments.js#eyesNights (mothmanNight)' },

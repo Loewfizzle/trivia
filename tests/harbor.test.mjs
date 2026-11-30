@@ -1247,6 +1247,8 @@ test('the preview panel: time presets follow the real sun; holidays jump to thei
     // (11a-2: Thanksgiving's build-up days + its Wednesday are City 2.0's calendar; Black Friday is the hand-off (its own look in Group 3))
     if (/^thanks-/.test(h.id)) { assert.equal(holidayAt({ y, m, d: dd, h: 21, mi: 0 }).id, 'thanksgiving', `${h.id} → ${d}`); continue; }
     // (THE CHRISTMAS SIGN's arc: core/harbor-holiday.js#xmasSign — up on each, the hat on Dec 20, gone on Jan 2)
+    // (THE CHRISTMAS PROMENADE's dates: the tree up on both)
+    if (/^xprom-/.test(h.id)) { assert.ok(xmasProm({ y, m, d: dd, h: 21, mi: 0 }).tree, `${h.id} → ${d}`); continue; }
     if (/^xsign-/.test(h.id)) { const x = xmasSign({ y, m, d: dd, h: 21, mi: 0 }); assert.equal(!!x, h.id !== 'xsign-off', `${h.id} → ${d}`); assert.equal(!!(x && x.hat), h.id === 'xsign-20', h.id); continue; }
     if (h.id === 'blackfriday') { assert.equal(`${m}`, '11', `${h.id} → ${d}`); continue; }
     if (!['memorial', 'veterans', 'christmas-eve'].includes(h.id)) assert.equal(hol && hol.id, h.id, `${h.id} → ${d}`); }
@@ -1254,7 +1256,7 @@ test('the preview panel: time presets follow the real sun; holidays jump to thei
 
 // ------------------------------------------------------------------ NEON PASS 4: the signs — never clipped, nothing in front, the beams behind them
 import { buildSign } from '../js/screens/harbor/signs.js';
-import { holidayAt, xmasSign } from '../js/core/harbor-holiday.js';
+import { holidayAt, xmasSign, xmasProm } from '../js/core/harbor-holiday.js';
 import { beamCover, searchlightSpots } from '../js/screens/harbor/searchlights.js';
 import { pierLamps } from '../js/screens/harbor/pier.js';
 

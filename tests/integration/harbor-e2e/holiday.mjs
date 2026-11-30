@@ -324,6 +324,38 @@ G('thanks', async () => {
       ok(r.hatBottom > r.nTop + 4 && r.hatTop < r.nTop - 20 && r.hatRight < r.e && r.hatLeft < r.nLeft && r.hatBottom < r.nTop + 0.4 * (r.nBottom - r.nTop), `${name}: the hat WORN — over the N's top end (${(r.hatBottom - r.nTop).toFixed(1)} pt down the tube), clear of the E (${(r.e - r.hatRight).toFixed(1)} pt)`); }
     await Q.ctx.close();
   }
+  // ---- THE CHRISTMAS PROMENADE: the dates (the presents' count, gone the 26th, all but the trees' lights gone Jan 2), by day, the switches; the tagline + the wheel
+  const X = `${P}.xprom`;
+  for (const [name, when, qs, w] of [['xp-d1', '2026-12-01T21:00', '', { tree: 1, gifts: 2 }], ['xp-d24', '2026-12-24T21:00', '', { tree: 1, gifts: 12, tag: 'MERRY CHRISTMAS EVE.' }], ['xp-day', '2026-12-25T12:00', '', { tree: 1, gifts: 12, day: 1, tag: 'MERRY CHRISTMAS' }], ['xp-d26', '2026-12-26T21:00', '', { tree: 1, gifts: 0 }], ['xp-jan2', '2027-01-02T21:00', '', { tree: 0, gifts: 0 }], ['xp-oct', '2026-10-10T21:00', '', null], ['xp-peak', '2026-10-10T22:30', '&force=xmas-peak', { tree: 1, gifts: 12, tag: 'MERRY CHRISTMAS EVE.' }], ['xp-off', '2026-12-24T21:00', '&xtree=0&xgifts=0&xbows=0&xtlights=0', { off: 1, tree: 1, gifts: 0 }]]) {
+    const Q = await page(name, when, qs);
+    if (!w) { await sleep(2500); const x = await ev(Q.page, X); ok(!x.pics && !x.held.tree, `${name}: no Christmas promenade, nothing fetched`); await Q.ctx.close(); continue; }
+    await waitFor(Q.page, w.off ? `${X}.meta` : w.tree ? `${X}.rect && ${X}.bows` : `${X}.lights && Object.keys(${X}.lights).length === 2`, 'the promenade dressed', 25000).catch(() => {});
+    await sleep(600);
+    const x = await ev(Q.page, X), h = await ev(Q.page, P), tag = await ev(Q.page, "document.querySelector('.nd-tag').textContent"), wheel = await ev(Q.page, `${P}.holiday.rules.wheel`);
+    const n = Object.keys(x.lights).length;
+    if (w.off) ok(x.pics.length === 0 && !x.rect && !n && !x.bows, `${name}: every piece off by its switch (${x.pics})`);
+    else {
+      ok(!!x.rect === !!w.tree && x.gifts === w.gifts && x.bows === !!w.tree && (w.day ? x.level === 0 : w.tree ? x.level === 5 : true) && (w.day ? n === 0 : n === 2), `${name}: the tree ${w.tree ? (x.rect ? `${x.rect.w} × ${x.rect.h} pt, level ${x.level}` : 'MISSING') : 'gone'}, ${x.gifts} presents, the bows ${x.bows}, the trees' lights ${Object.values(x.lights).map(q => `${q.kind} ${q.n}`)}`);
+      ok((wheel === 'christmas') === !!w.tree && (w.tag ? tag === w.tag : tag === 'YOUR FRIENDS ARE ALREADY INSIDE.'), `${name}: the wheel ${wheel}, the tagline "${tag}"`);
+      if (w.tree) { const dock = await ev(Q.page, "document.querySelector('.nd-actions').getBoundingClientRect().top"); ok(x.rect.foot[1] < dock - 8 && x.rect.x > 0 && x.rect.x + x.rect.w < 402, `${name}: the tree's foot above the dock (${x.rect.foot[1]} < ${Math.round(dock)})`); }
+      if (w.day) { const c = await ev(Q.page, `${P}.still ? ${P}.still.sprites.length : -1`); ok(c !== 0, `${name}: the benches drawn with their bows`); }
+    }
+    ok(!!h, `${name}: up`);
+    await Q.ctx.close();
+  }
+  // ---- THE DUSK LIGHTING now: dark → the stages → the star; the stage pictures let go after it; reloading the same day = the same pile
+  { const Q = await page('xp-dusk', '2026-12-12T17:20', '&force=xmas-tree'); const seen = [];
+    for (let i = 0; i < 60; i++) { const x = await ev(Q.page, X); seen.push(x.level); if (x.level === 5) break; await sleep(250); }
+    ok(seen[seen.length - 1] === 5 && seen.every((v, i) => !i || v >= seen[i - 1]) && seen.some(v => v > 0.2 && v < 4.8), `THE DUSK LIGHTING: bottom-up, never back (${seen.filter((v, i) => i % 4 === 0).join(' → ')})`);
+    await sleep(1200); const x = await ev(Q.page, X); ok(!x.pics.some(n => /^s\d/.test(n)) && x.pics.includes('full') && x.gifts === 6, `the stage pictures let go once the star is lit (${x.pics})`);
+    await Q.ctx.close(); }
+  // ---- THE FIRST NIGHT: the crowd walks in (THE PEOPLE RULE: nobody hidden by the guard), nobody stands in the presents, the tree lights, they cheer
+  { const Q = await page('xp-first', '2026-12-01T17:20', '&force=xmas-ceremony'); const C2 = `(${P}.people.members || []).filter(m => m.id.startsWith('xt.'))`;
+    await waitFor(Q.page, `${X}.ev.on > -8`, 'the gathering', 90000).catch(() => {});
+    const g = await ev(Q.page, `${C2}.map(m => m.pose)`), cap = await ev(Q.page, 'window.__district.tier ? +window.__district.tier() || 0 : 0').catch(() => 0); ok(g.length >= (cap === 2 ? 7 : 3) && g.filter(p => p === 'watch').length >= 3, `THE FIRST NIGHT: ${g.length} gathered (${g}) at tier ${cap}`);
+    await waitFor(Q.page, `${X}.ev.on > 9`, 'the star', 30000).catch(() => {});
+    const c = await ev(Q.page, `${C2}.map(m => m.pose)`); ok(c.some(p => p === 'clap' || p === 'wave') && (await ev(Q.page, X)).level === 5, `the star lit, the crowd cheers (${c})`);
+    await Q.ctx.close(); }
   // ---- NOV 25, 10 pm: THE HOMECOMING — a party night on a Wednesday (the show on, the dance's circle round the harvest display)
   { const Q = await page('tg-wed', '2026-11-25T22:01:30');
     await waitFor(Q.page, 'window.__district.party().on > 0.5', 'the party on', 20000).catch(() => {});

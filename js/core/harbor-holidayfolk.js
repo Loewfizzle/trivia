@@ -10,6 +10,7 @@
 // (forceAt: the clock s the flag was switched on): 'trick-or-treat', 'zombies', 'procession' — on a loop from that moment, any date.
 import { rngFrom, hashString } from './rng.js';
 import { holidayAt, halloweenPieces } from './harbor-holiday.js';
+import { knob } from './harbor-schedule.js';
 
 /** the local clock parts of an absolute second t at a UTC offset (minutes) */
 export function localAt(t, off = 0) {
@@ -18,6 +19,22 @@ export function localAt(t, off = 0) {
   return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: Math.floor(h), mi: Math.floor((h % 1) * 60), s: 0, hr: h, key: `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`, day0: t - h * 3600 };
 }
 const pickW = (r, w) => { let s = 0; for (const k in w) s += w[k]; let u = r() * s; for (const k in w) { u -= w[k]; if (u <= 0) return k; } return Object.keys(w)[0]; };
+
+// ---- THE CHRISTMAS TREE's FIRST NIGHT (the timetable's xmas.ceremony; core/harbor-people.js turns them into visits)
+/** THE CHRISTMAS TREE's place on the compass: a step RIGHT of its centre (dx) so the water bench + the crossing both stay clear; its drum's radius
+ *  (dx + base ≤ 1.3 u — the rule); the presents' pile (scripts/bake/xmas.mjs#PILE): its half width, how far toward us (near) + behind the trunk (far) */
+export const XTREE = Object.freeze({ dx: 0.45, base: 0.84, pile: Object.freeze({ hw: 3.2, near: 2.85, far: 0.84 }) });
+/** the crowd round the tree for a lighting at T (abs s), the tree at { x, z }: [{ k, x, z, seed, t0 (sets off), t1 (leaves), cheer: [from, to] }] —
+ *  an arc at its front + sides, off the presents; PURE, the same on every phone */
+export function treeCrowd(T, tree, quick = false) {
+  const K = knob('xmas.ceremony'), r = rngFrom(hashString(`tree|${Math.round(T)}`)), out = [];
+  for (let k = 0; k < K.n; k++) {
+    // (the sides + the front corners: the front's middle stays open — we look at the tree too)
+    const side = k % 2 ? 1 : -1, u = (Math.floor(k / 2) + 0.35 + 0.3 * r()) / Math.ceil(K.n / 2), a = 0.42 + u * 1.62, R = 4.5 + r() * 0.9;
+    out.push({ k, x: tree.x + side * Math.sin(a) * R * 1.12, z: tree.z - Math.cos(a) * R * 0.78, seed: Math.floor(r() * 1e9), t0: quick ? T - 70 + r() * 10 : T - K.in[0] - r() * (K.in[1] - K.in[0]), t1: T + K.out[0] + r() * (K.out[1] - K.out[0]), cheer: [T + 6.6 + r() * 0.8, T + 10 + r() * 3] });
+  }
+  return out;
+}
 
 // ---- HALLOWEEN NIGHT
 /** the kids' costumes (each reads at ~20 pt by SILHOUETTE + COLOUR: folk.js#COSTUME) */

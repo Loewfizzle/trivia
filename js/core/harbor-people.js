@@ -26,7 +26,7 @@ import { crewSpan, crewAt, tracesAt, doormanWall, doormanHoldSpot, doormanHolds,
 import { witnessWindow, suppressed, reactVisit, hiderOf, rejoinVisits, WITNESS } from './harbor-witness.js';
 import { raidAt, raidHold } from './harbor-raid.js';
 import { cabEvents, cabPlan, standEvents, standPlan } from './harbor-cabs.js';
-import { totGroups, zombieGroups, procWindow, procWalkers, procHold, PROC, ZOMBIE, halloweenAt } from './harbor-holidayfolk.js';
+import { XTREE, treeCrowd, totGroups, zombieGroups, procWindow, procWalkers, procHold, PROC, ZOMBIE, halloweenAt } from './harbor-holidayfolk.js';
 import { PARADE, paradeWindow, paradeHold, paradeUnits, unitsAt, unitPeople, paradeCrowd } from './harbor-parade.js';
 import { usesSolid, cartSolids, solidsKeyOf } from './harbor-solids.js';
 import { TIERS, tierVal } from './harbor-tiers.js';
@@ -1025,6 +1025,8 @@ export function folkAt(t, world, cache = new Map()) {
       for (const u of unitsAt(paraUnits(), tt + 4, procX0 - 6, procX1(PARADE.files[1]) + 8)) out.push(...paraOf(u));
       out.push(...crowdOf());
     }
+    // (THE CHRISTMAS PROMENADE: the tree's first night — ctx.tree = the lighting's { T, quick (a preview: they set off at once) })
+    if (ctx.tree && tt > ctx.tree.T - 600 && tt < ctx.tree.T + 900) out.push(...get(`XT|${ctx.tree.T}|${ctx.tree.quick ? 1 : 0}`, () => treeCrowd(ctx.tree.T, { x: L.medallion.x + XTREE.dx, z: L.medallion.z }, ctx.tree.quick).map(s => treeVisit(s, M, L)).filter(Boolean)));
     for (const k of [kb - 1, kb]) out.push(...totOf(k), ...zomOf(k));
     if (PW && tt > PW.T0 - 10 && tt < PW.T1 + procCross + 10) { const c1 = Math.floor((tt - PW.T0) / PROC.chunk), c0 = Math.floor((tt - procCross - 8 - PW.T0) / PROC.chunk); for (let c = Math.max(0, c0); c <= c1; c++) out.push(...procOf(c)); }
     return out.filter(v => tt >= v.t0 - 1 && tt < (v.tEnd || v.t1) + 1);
@@ -1304,6 +1306,19 @@ function crowdVisit(s, M, L) {
   const b = planVisit({ look: 'stroll', gait: 'stroll', goals: [{ exit: 'any' }] }, Math.max(t, s.t1), M, { r, start: spot });
   if (!b) return null;
   return { id: `pc.${s.k}.${Math.round(s.t0)}`, kind: 'spectator', routine: 'parade', look: kid ? 'kid' : 'stroll', gait: kid ? 'kid' : 'stroll', legs: [...legs, ...b.legs], t0: a.t0, t1: b.t1, tEnd: b.t1, members: [{ role: 'lead', dx: 0, dz: 0, lag: 0, seed: s.seed }] };
+}
+
+/** THE CHRISTMAS TREE's watcher: in from the nearer edge, looking up at the tree; a cheer (arms up) as the star lights; off again */
+function treeVisit(s, M, L) {
+  const r = rngFrom(s.seed), m = L.medallion, spot = { x: s.x, z: Math.max(FOLK.zMin + 0.35, Math.min(FOLK.zMax - 0.4, s.z)) }, kid = r() < 0.25;
+  if (M.rects.some(o => inRect(spot, o)) || M.circles.some(c => c.id !== 'event' && Math.hypot(spot.x - c.x, spot.z - c.z) < c.r + 0.3)) return null;
+  const look = kid ? 'kid' : r() < 0.5 ? 'walker' : 'stroll', gait = kid ? 'kid' : 'stroll', hd = Math.atan2(m.z - spot.z, m.x + XTREE.dx - spot.x) + (r() - 0.5) * 0.3;
+  const a = planVisit({ look, gait, goals: [{ from: spot.x < m.x ? 'left' : 'right' }, { at: spot }] }, s.t0, M, { r });
+  if (!a || a.t1 > s.cheer[0] - 2) return null;
+  const pose = (p, t0, t1) => ({ k: 'pose', pose: p, x: spot.x, z: spot.z, t0, t1, hd });
+  const b = planVisit({ look: 'stroll', gait: 'stroll', goals: [{ exit: 'any' }] }, s.t1, M, { r, start: spot });
+  if (!b) return null;
+  return { id: `xt.${s.k}.${Math.round(s.t0)}`, kind: 'spectator', routine: 'tree', look, gait, legs: [...a.legs, pose('watch', a.t1, s.cheer[0]), pose(s.k % 3 ? 'clap' : 'wave', s.cheer[0], s.cheer[1]), pose('watch', s.cheer[1], s.t1), ...b.legs], t0: a.t0, t1: b.t1, tEnd: b.t1, members: [{ role: 'lead', dx: 0, dz: 0, lag: 0, seed: s.seed }] };
 }
 
 // ---- THE DANCE CIRCLE's people (FP3b item 9 — core/harbor-routines.js)
