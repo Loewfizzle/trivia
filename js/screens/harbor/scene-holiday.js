@@ -105,7 +105,7 @@ export function createSceneHoliday(C) {
   }
   const xpUp = () => !!(xpHeld && xpHeld.tree) && !C.clock.force.has('no-holiday-props');
   function xpromTick(fadeIn, lit, t) {
-    const F = xpForce(), up = (F || xpHeld || (xpNow && xpNow.lights)) && !C.clock.force.has('no-holiday-props');
+    const F = xpForce(), up = (F || (xpHeld && (xpHeld.tree || xpHeld.bows)) || (xpNow && xpNow.lights)) && !C.clock.force.has('no-holiday-props');
     if (!xprom) {
       if (up && !xpromLoading) { xpromLoading = true; lazyImport(import('./xmas-prom.js'), './xmas-prom.js').then(m => { if (!C.destroyed) { xprom = m.createXmasProm(); xprom.treeLight = m.treeLight; C.still.setDeco(xprom.deco); } }).catch(e => { xpromLoading = false; console.warn('[harbor] christmas promenade', e); }); }
       return;

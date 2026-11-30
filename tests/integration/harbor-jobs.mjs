@@ -18,7 +18,7 @@
 export const SECONDS = {
   windows: 300, perf: 200, workers: 229, music: 207, legends: 189, weather: 183, holiday: 174, people: 161, neon: 159, heli: 141,
   panel: 126, freeze: 120, snow: 98, panelrows: 97, boxer: 83, party: 75, sounds: 72, tower: 68, motion: 66, tape: 58, partysync: 57,
-  load: 175, champsky: 150, weakstart: 45, cameras: 160, tapfit: 30, core: 46,   // (LOAD FIX 5: cameras — NO TWO CAMERAS, ~85 s on the mini PC three pages at a time; the cloud's own 159.5 s, two at a time — run 43092202117)
+  load: 175, champsky: 190, xmasprom: 135, weakstart: 45, cameras: 160, tapfit: 30, core: 46,   // (LOAD FIX 5: cameras — NO TWO CAMERAS, ~85 s on the mini PC three pages at a time; the cloud's own 159.5 s, two at a time — run 43092202117)
   life: 45, thanks: 45, streetparty: 40, wildlife: 39, quietbuilding: 39, promenade: 35, light: 35, mothman: 30,
   speakeasy: 30, fireworks: 30, stations: 40, blackbird: 27, bench: 25, roofcrisp: 25, blackout: 25, dock: 23, sky: 18, water: 18,
   citylife: 14, doors: 14, skyline: 8, speaker: 8, flags: 5, harbor: 4, desktop: 90,   // (DESKTOP: an estimate — refresh from its first cloud run)
@@ -53,7 +53,8 @@ export const CI_JOBS = {
   // (SKY-A: THE LEGENDS' own job — the TR-3B + the F-22s, THE BLACKBIRD, the phone bench: wild was at its cap)
   legend: ['legends', 'blackbird', 'bench', 'heli', 'sgfast'],   // (FR6 FIXES A: sgfast — the fast legendaries' polaroid)
     // (SKY-B: + the patrol's circle (heli, ~90 s) + the shadowboxer)
-  models: ['mothman', 'boxer', 'speaker', 'fireworks', 'desktop', 'radio', 'crew'],   // (CITY CONTROLS A: the radio — the lightest job)   // (DESKTOP, Nov 2: the lightest job)   // (PART 10: the fireworks — the models job had the room)   // (THE MODELS PASS: a 10th job — every other job sat at its ~5-min cap: the Mothman + the shadowboxer's room)
+  models: ['mothman', 'boxer', 'speaker', 'fireworks', 'desktop', 'radio', 'crew', 'xmasprom'],   // (THE CHRISTMAS PROMENADE: xmasprom — eleven pages, ~135 s on the mini PC)
+    //   // (CITY CONTROLS A: the radio — the lightest job)   // (DESKTOP, Nov 2: the lightest job)   // (PART 10: the fireworks — the models job had the room)   // (THE MODELS PASS: a 10th job — every other job sat at its ~5-min cap: the Mothman + the shadowboxer's room)
   // (11a-1: THE HOLIDAYS' own job — every other job was within ~30 s of its cap; room for 11a-2 THANKSGIVING + 11b next)
   holiday: ['holiday', 'thanks', 'panelrows', 'citylife', 'sightings'],   // (PROGRESSION B: sightings — the lightest job)   // (9e: citylife — the lightest job)   // (9a: the weather + legends; tape → audio; WIN3: the panel's window rows — the lightest job)
 };

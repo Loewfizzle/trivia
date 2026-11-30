@@ -2931,3 +2931,7 @@ district" in code (the `nd-` class prefix, the `window.__district` test hook). `
 - The art cleaned + baked (`scripts/build-christmas-sign.mjs`), the solid fir bank (`screens/harbor/xmas-sign.js`), the C9 bulbs + their baked pools, the twinkle, the Santa hat in two layers round the N's tube, THE CHRISTMAS ARC (`xmas.sign`), `&force=sign-xmas`.
 - The City 1.0 drawn Christmas dressing (the C9 wrap, the hat, the red / green tubes) deleted from title.js.
 - The inbox: THE BOARD's DAILIES THIS WEEK = best 5 of 7 (`core/overall.js`); `neon-tabs.js` never scrolls its row under a finger; `wk-board-taps` on the real eight-tab row.
+
+## THE CHRISTMAS PROMENADE (Nov 30, 2026 — docs/harbor/passes/xmas-prom.md; no rules change)
+- `scripts/bake/xmas.mjs`: the tree + the presents baked with real bulb light (float batches added up); `screens/harbor/xmas-prom.js` draws them; `xmas.prom` + `xmas.ceremony` in the timetable; the bows in the benches' sprites; the two trees' lights.
+- The inbox: THE CHAMPION'S ANNOUNCEMENT — seen only once the name has shown, never a silent stop (quiet counts), the owner's status + CLEAR MY SEEN. Found: /admin's counted line answered only five of its kinds — the whole list now.
