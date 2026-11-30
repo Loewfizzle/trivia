@@ -27,4 +27,5 @@ THE BREAKTHROUGHS' three (`skylight` · `splashdown` · `fireworks` — `Downloa
 against ≈ −16): they are loudness-matched by their GAIN in `js/games/freefall/sounds.js` (the build machine has no MP3 encoder).
 
 Area arrival + NEW BEST + (F5C) a rival's OUT + LAST ONE STANDING are JAYWALK's files (`audio/jaywalk/area-arrive.mp3` · `new-best.mp3` ·
-`out-drop.mp3` · `last-standing.mp3` — `audio/jaywalk/CREDITS.md`). The site's credits sheet lists all of FREEFALL's in its own group (`js/ui/credits.js`).
+`out-drop.mp3` · `last-standing.mp3` — `audio/jaywalk/CREDITS.md`). THE WRAP — a match's last 10 s: JAYWALK's `runway-tick.mp3` (Ben, CC0) + HIGH
+RISE's `perfect.mp3` an octave down (crystal-bell-08, arseniiv, CC0 — `audio/highrise/CREDITS.md`). The site's credits sheet lists all of FREEFALL's in its own group (`js/ui/credits.js`).

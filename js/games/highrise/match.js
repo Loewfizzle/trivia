@@ -86,8 +86,9 @@ export function liveOf({ code, matchId, tree, now, online = null }) {
  * the end), named a player who was still in at that moment, and made it within CALL_WINDOW_MS of their own end; right = that player won
  * (alone or tied for first). → { uid: { w, ok, bonus } } — the bonus = core/playlist.js#callBonus(the players still in then): game-night points.
  */
-export function scoreCalls(game, runs, results) {
-  const out = {}, ids = Object.keys(game.participants || {}), first = gameStandings({ participants: game.participants, results }).filter(r => r.rank === 1).map(r => r.uid);
+// (`first`: THE HELD WINNER — the server names who really won: core/match-report.js#heldWinners)
+export function scoreCalls(game, runs, results, first = gameStandings({ participants: game.participants, results }).filter(r => r.rank === 1).map(r => r.uid)) {
+  const out = {}, ids = Object.keys(game.participants || {});
   // (THE PROOF PASS — core/proof.js: a player with NO RUN (no GO on time) is never "still in" (they ended before anyone: −1); a FULL DRAW pays nobody)
   const g0 = firstGo(runs), endOf = u => { const r = results[u] || {}; return !inMatch(runs, u, g0) ? -1 : stoodToEnd(r) || !(r.e >= 0) ? Infinity : r.e; };
   if (fullDraw(first, ids)) return out;

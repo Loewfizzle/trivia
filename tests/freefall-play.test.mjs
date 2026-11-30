@@ -153,7 +153,7 @@ test('THE RUN ON THE PAGE: FAIR INPUT (each move at its own event time, coalesce
   assert.match(s, /if \(t0 == null\) \{ if \(starting\) pre \+= units; return; \}/, 'the finger\'s moves before tick 0 are kept');
   // THE HOLD
   assert.match(s, /if \(!isOver\(run\) && hold\(run, Math\.max\(T \+ 1, run\.mt\), ev, room === true\)\) \{/, 'the page hidden: the run is stepped to now, then HELD at the next free tick (engine.js#hold)');
-  assert.match(s, /document\.addEventListener\('visibilitychange', \(\) => \{ if \(document\.visibilityState === 'hidden'\) hide\(\); else show\(\); \}, sig\);/);
+  assert.match(s, /document\.addEventListener\('visibilitychange', \(\) => \{ if \(document\.visibilityState === 'hidden'\) hide\(\); else \{ show\(\); rz\(\); \} \}, sig\);/);
   assert.match(s, /if \(held && !countAt && !o\.heldWait\) startCount\(\);/, 'back: 3 · 2 · 1 (FREEFALL DAILY A: the daily waits for its START — o.heldWait)');
   assert.match(s, /countAt = performance\.now\(\) \+ 3 \* COUNT_MS; countShown = 0; stamped = false; countTries\+\+;\n    if \(!o\.resume\) return;/, 'F4A: the page\'s count is the same 3 × COUNT_MS — only the cartridge stamps the way back');
   assert.match(s, /held = false; t0 = \(stamped \? countAt : now\) - heldT \* TICK_MS; countAt = 0;/, '… then on from the hold\'s tick: the time away never was run time');
@@ -180,9 +180,9 @@ test('YOUR BEST (best.js — PURE): this phone\'s; no best = no line; the fall t
 });
 
 test('THE SOUNDS\' TABLE (sounds.js — PURE): twelve sounds (F3B: + the breakthroughs\' three), every file ships (ten of FREEFALL\'s + JAYWALK\'s two), THE NOTE up a major-pentatonic scale holding after 8; the triggers on REAL runs', () => {
-  assert.deepEqual(SOUND_IDS, ['bounce', 'whoosh', 'blaze', 'shatter', 'crash', 'lights-out', 'bottom', 'area-arrive', 'new-best', 'skylight', 'splashdown', 'fireworks', 'out-drop', 'last-standing']);
+  assert.deepEqual(SOUND_IDS, ['bounce', 'whoosh', 'blaze', 'shatter', 'crash', 'lights-out', 'bottom', 'area-arrive', 'new-best', 'skylight', 'splashdown', 'fireworks', 'out-drop', 'last-standing', 'tick', 'bell']);
   for (const [dir, file] of SOUND_FILES) { const u = new URL(`../audio/${dir}/${file}.mp3`, import.meta.url); assert.ok(existsSync(u), `audio/${dir}/${file}.mp3 ships`); assert.ok(statSync(u).size > 2000); }
-  assert.deepEqual(SOUNDS.filter(s => s.dir === 'jaywalk').map(s => s.id), ['area-arrive', 'new-best', 'out-drop', 'last-standing'], 'area arrival + NEW BEST + F5C\'s RIVAL OUT + LAST ONE STANDING are JAYWALK\'s files (reused, no copy)');
+  assert.deepEqual(SOUNDS.filter(s => s.dir === 'jaywalk').map(s => s.id), ['area-arrive', 'new-best', 'out-drop', 'last-standing', 'tick'], 'area arrival + NEW BEST + F5C\'s RIVAL OUT + LAST ONE STANDING are JAYWALK\'s files (reused, no copy)');
   assert.deepEqual(readdirSync(new URL('../audio/freefall/', import.meta.url)).sort(), ['CREDITS.md', 'blaze.mp3', 'bottom.mp3', 'bounce.mp3', 'crash.mp3', 'fireworks.mp3', 'lights-out.mp3', 'shatter.mp3', 'skylight.mp3', 'splashdown.mp3', 'whoosh.mp3'], 'the seven picks (take A) + the breakthroughs\' three + their credits: no B take, no -backup ships');
   const credits = read('audio/freefall/CREDITS.md');
   for (const id of ['bounce', 'whoosh', 'blaze', 'shatter', 'crash', 'lights-out', 'bottom', 'skylight', 'splashdown', 'fireworks']) assert.match(credits, new RegExp(`\\| \`${id}\\.mp3\` \\| ".+CC0 1\\.0`), `${id}: its source is credited (CC0)`);

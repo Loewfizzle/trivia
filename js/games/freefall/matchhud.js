@@ -95,8 +95,8 @@ export function createMatchHud({ busy = () => false, hud: H } = {}) {
       lastText = `LAST ONE STANDING${W.replace(' · ', '\u00a0·')}`; lastTotal++; sr.textContent = `LAST ONE STANDING — ${W}`;
       clearTimeout(lastT); const g0 = gen; lastT = setTimeout(() => { if (g0 === gen) lastText = ''; }, LAST_CARD_MS);
     },
-    /** the last half minute: "0:27" ('' = hidden) */
-    clock(text) { if (text !== clockKey) { clockKey = text; H.clock(text); } },
+    /** the last half minute: "0:27" ('' = hidden) · `ten` = the last 10 s (the big one) */
+    clock(text, ten) { if (text !== clockKey) { clockKey = text; H.clock(text, ten); } },
     // OUT / THE BOTTOM / TIME'S UP — the cause's words over the … matchhud.js#7
     outCard(o) {
       if (outCard) { outCard.remove(); outCard = null; }

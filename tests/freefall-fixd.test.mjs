@@ -29,7 +29,7 @@ test('FIX D — IN A FALL NOTHING OVER THE CANVAS IS WRITTEN: the floor, the dar
   const f = body(s, '  function frame(now) {');
   assert.ok(f.indexOf('hudFrame(now);') > 0 && f.indexOf('hudFrame(now);') < f.indexOf('view.draw(R0, tauD, dt, lead);'));
   const mh = read(`${FF}matchhud.js`);
-  for (const head of ['    callout(text, hex) {', '    clock(text) {', '    watching(text) {', '    sheet() {']) assert.doesNotMatch(body(mh, head), WRITES, `MH.${head.trim()} writes no page`);
+  for (const head of ['    callout(text, hex) {', '    clock(text, ten) {', '    watching(text) {', '    sheet() {']) assert.doesNotMatch(body(mh, head), WRITES, `MH.${head.trim()} writes no page`);
   assert.doesNotMatch(body(mh, '    rail(rows) {').replace('if (rail.hidden) { rail.hidden = false;', ''), WRITES, 'the rail: records only (the GL HUD eases + draws them) — the source shown once, at the match\'s start');
   const bn = read(`${FF}banner.js`);
   assert.doesNotMatch(body(bn, '    show(name, sub, onDone, cls) {').replace("live.textContent = `${name} — ${sub}`", ''), WRITES, 'a band\'s arrival: the GL HUD\'s frames (+ the reader\'s line 350 ms later)');
@@ -42,7 +42,7 @@ test('FIX D — THE GL HUD: the frame\'s last pass, never in a share frame; ever
   assert.match(h, /s\.tex = tex\(s\.cv\); s\.texVer = s\.ver;/, 'every glyph atlas goes up with its look');
   for (const head of ['  function bandFrame(now, S, off, k) {', '  function matchFrame(now, S, off, k) {', '  function lay(Rn, set, lines, gap) {']) assert.doesNotMatch(body(h, head), /getBoundingClientRect|getComputedStyle|bakeEl\(|glyphSet\(|new THREE\./, `${head.trim()}: no layout read, no bake, nothing made`);
   const fr = body(h, '  function frame(now, S) {').split('\n').filter(l => /bakeEl\(|useLook\(/.test(l));
-  assert.deepEqual(fr.map(l => l.trim().slice(0, 40)), ['if (want !== cur) useLook(want);', 'if (noteOn && st.noteKey !== `${st.note}'], 'a frame bakes only on a LOOK change (never in a fall — the look is locked) or a NEW note line');
+  assert.deepEqual(fr.map(l => l.trim().slice(0, 40)), ['if (want !== cur) useLook(want, bx[0]);', 'if (noteOn && st.noteKey !== `${st.note}'], 'a frame bakes only on a LOOK change (never in a fall — the look is locked) or a NEW note line');
   // the glows ≥ 12 px at 1×, the letters + their tight edges at the device's own
   assert.match(h, /export const BIG_BLUR = 12;/);
   assert.match(h, /return \(big \? \[\[\{ box: 1 \}, S\], \[\{ glow: 1 \}, 1\], \[\{ sharp: 1 \}, S\]\] : \[\[\{ box: 1, glow: 1, sharp: 1 \}, S\]\]\)/);

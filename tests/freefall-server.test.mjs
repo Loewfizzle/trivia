@@ -29,7 +29,7 @@ test('THE SERVER HALF is PURE (F4A: WIRED into the report, behind THE SWITCH —
   const fns = readdirSync(new URL('../api/', import.meta.url)).filter(f => f.endsWith('.js'));
   assert.equal(fns.length, 8, `the function count stays 8 (${fns.join(' ')})`);
   for (const f of fns.filter(n => n !== 'report.js')) assert.doesNotMatch(read(`api/${f}`), /freefall/i, `api/${f}: no endpoint wiring`);
-  assert.match(read('api/report.js'), /freefall: Object\.freeze\(\{ node: PROOF_NODES\.freefall, solo: freefallSolo, match: freefallMatch, live: freefallLive \}\)/, 'the report: the solo run from its proof node · F4B: THE MATCH from every player\'s own node + its live runs');
+  assert.match(read('api/report.js'), /freefall: Object\.freeze\(\{ node: PROOF_NODES\.freefall, solo: freefallSolo, match: freefallMatch, live: freefallLive, calls: freefallCalls \}\)/, 'the report: the solo run from its proof node · F4B: THE MATCH from every player\'s own node + its live runs');
   assert.match(src, /export const FREEFALL_COUNTS = true;/, 'THE SWITCH — ON since THE GO-LIVE (false = the kill switch)');
 });
 

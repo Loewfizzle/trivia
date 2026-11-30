@@ -17,6 +17,9 @@ export const SOUNDS = Object.freeze([
   // F5C — THE MATCH MOMENTS: JAYWALK's own two files … sounds.js#3
   snd('out-drop', 'A RIVAL OUT (A MATCH)', 'jaywalk', 0.8, 3),
   snd('last-standing', 'LAST ONE STANDING', 'jaywalk', 1.1, 4),
+  // THE WRAP — A MATCH's LAST 10 s: JAYWALK's runway tick a second · HIGH RISE's crystal bell, an octave down, at 0 (both CC0, reused)
+  snd('tick', 'THE LAST 10 S (A MATCH)', 'jaywalk', 0.5, 2, true, { file: 'runway-tick' }),
+  snd('bell', 'THE BELL (A MATCH)', 'highrise', 0.6, 4, true, { file: 'perfect', rate: 0.5 }),
 ]);
 // F5C — THE MIX (docs/games/passes/freefall-f5c.md "THE … sounds.js#4
 export const DUCK = Object.freeze({ level: 0.5, inS: 0.25, outS: 0.9 });

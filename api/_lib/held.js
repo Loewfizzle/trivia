@@ -10,6 +10,7 @@ import { heldNode, heldId } from '../../js/core/match-report.js';
 import { syncBoards, playCount, minMatches } from './lb.js';
 import { founderOpen } from './founder.js';
 import { bumpOwners } from './owners.js';
+import { NIGHT_POINTS } from '../../js/core/night.js';
 import { dayKeyOf } from '../../js/core/daily-release.js';
 
 export const HELD_ID = /^[A-Za-z0-9_-]{4,120}$/;
@@ -22,6 +23,23 @@ export async function recordHeld({ key, ex, pids, at, now }) {
     await ref(`ffheld/${heldId(key, pid)}`).transaction(cur => cur || heldNode({ key, pid, name: prof.n, tag: prof.t, r, gid: ex.gid, at, now }));
   }));
   return held.length;
+}
+/**
+ * THE HELD WINNER (FREEFALL WRAP, Nov 30 — match-report.js#heldWinners): the room's game-night record follows the win — the host wrote it from
+ * the replay's order (3 for the held first): who took the win = 1st's points, a held first = 2nd's; CALL THE WINNER re-judged against them
+ * (`b` + the podium's own list). hw = { w, h, calls }. The podium's ORDER is the replay's, untouched; nothing says "held". A room gone = nothing.
+ */
+export async function passNight(key, hw) {
+  const i = key.indexOf('_'), code = key.slice(0, i), matchId = key.slice(i + 1), b = {};
+  for (const [u, c] of Object.entries(hw.calls || {})) if (c && c.bonus > 0) b[u] = c.bonus;
+  await ref(`rooms/${code}/night/${matchId}`).transaction(cur => {
+    if (!cur || !cur.p) return cur;
+    const p = { ...cur.p };
+    for (const u of hw.h) if (p[u] >= NIGHT_POINTS[1]) p[u] = NIGHT_POINTS[2];
+    for (const u of hw.w) p[u] = NIGHT_POINTS[1];
+    return { ...cur, p, b: Object.keys(b).length ? b : null };
+  });
+  await ref(`rooms/${code}/game`).transaction(cur => (cur && cur.matchId === matchId && cur.phase === 'final' && cur.calls && JSON.stringify(cur.calls) !== JSON.stringify(hw.calls || null) ? { ...cur, calls: hw.calls || null, rescored: (Number(cur.rescored) || 0) + 1 } : cur));   // (`rescored`: each podium's call line is built again — the views' own re-score path)
 }
 /** the list, newest first (the owner's card) */
 export async function heldList() {

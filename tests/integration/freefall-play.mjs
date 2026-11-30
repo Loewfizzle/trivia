@@ -1835,7 +1835,112 @@ async function golive() {
   await t.close();
 }
 
-if (argv.includes('--golive')) await golive();
+/** THE WRAP — `--wrap` (Nov 30): THE HUD STUCK IN THE CORNER — the GL HUD measured while the page can't be (hidden · the stage 0 × 0 · the end
+ *  screen up): the number + the top line were baked at 0, the top-left corner. Each case at 375 / 390 / 430, both looks, solo + a bot match +
+ *  the daily's mode: the number back within 2 px of where it was (+ of its own source) once the page can be measured again.
+ *  WRAP_ONLY=solo,match,daily,clock · WRAP_SIZES=390 */
+async function wrap() {
+  const S = 'window.__ffPlay.state()', only = (process.env.WRAP_ONLY || '').split(',').filter(Boolean), want = k => !only.length || only.includes(k);
+  const sizes = [[375, 667, 2], [390, 844, 3], [430, 932, 3]].filter(([w]) => !process.env.WRAP_SIZES || process.env.WRAP_SIZES.split(',').includes(String(w)));
+  // the number + the top line as the picture draws them, and the number's source (canvas px)
+  const at = p => p.evaluate(() => {
+    const g = window.__ffPlay.state().gl, n = (g.lines && g.lines.num || [])[0], t = (g.lines && g.lines.top || [])[0], pr = document.querySelector('.ff-play').getBoundingClientRect(), r = document.querySelector('.ff-num').getBoundingClientRect();
+    return { x: n ? (n.l + n.r) / 2 : null, y: n ? n.y : null, tx: t ? (t.l + t.r) / 2 : null, ty: t ? t.y : null, sx: (r.left + r.right) / 2 - pr.left, top: r.top - pr.top, bot: r.bottom - pr.top, bakes: g.bakes, gen: g.gen };
+  });
+  const near = (a, z) => a.x != null && Math.abs(a.x - z.x) < 2 && Math.abs(a.y - z.y) < 2 && Math.abs(z.x - z.sx) < 4 && z.y > z.top && z.y < z.bot + 4 && (a.tx == null || (z.tx != null && Math.abs(a.tx - z.tx) < 2 && Math.abs(a.ty - z.ty) < 2));
+  const say = z => `number at ${z.x == null ? '—' : z.x.toFixed(0)},${z.y == null ? '—' : z.y.toFixed(0)} (source ${z.sx.toFixed(0)}) · top line ${z.tx == null ? '—' : `${z.tx.toFixed(0)},${z.ty.toFixed(0)}`}`;
+  const none = (p, on) => p.evaluate(v => { document.querySelector('.ff-stage').style.display = v ? 'none' : ''; }, on);
+  const resize = p => p.evaluate(() => window.dispatchEvent(new Event('resize')));
+  const size = async (p, w, h, d) => { await p.setViewport({ width: w, height: h, deviceScaleFactor: d, isMobile: true, hasTouch: true }); };
+  const CASES = {
+    hidden: async t => { await hideShow(t.p, true); await none(t.p, true); await resize(t.p); await sleep(350); await none(t.p, false); await hideShow(t.p, false); },
+    zero: async t => { await none(t.p, true); await resize(t.p); await sleep(350); await none(t.p, false); },
+    'end screen': async t => { await t.p.evaluate(() => document.querySelector('.ff-stage').classList.add('is-final')); await resize(t.p); await sleep(350); await t.p.evaluate(() => document.querySelector('.ff-stage').classList.remove('is-final')); },
+    'turned while hidden': async t => { await hideShow(t.p, true); await size(t.p, t.h, t.w, 2); await sleep(350); await size(t.p, t.w, t.h, t.d); await hideShow(t.p, false); },
+  };
+  for (const mode of ['solo', 'match', 'daily']) if (want(mode)) for (const [w, h, d] of sizes) for (const lk of ['night', 'day']) {
+    const q = mode === 'match' ? '&mode=match&rivals=3&room=1&tier=2' : mode === 'daily' ? '&mode=daily' : '';
+    const t = await open(w, h, d, `?look=${lk}&seed=wrap-${mode}${q}`, { best: 145 });
+    t.d = d;
+    try {
+      const go = async () => { await start(t); await auto(t.p, 'play'); await waitFor(t.p, `${S}.floor >= 2`, 25000); await sleep(400); };
+      await go();
+      for (const [name, run] of Object.entries(CASES)) {
+        if ((await st(t.p)).over) { await t.p.evaluate(() => window.__ffPlay.restart()); await go(); }
+        const a = await at(t.p);
+        await run(t);
+        if (mode !== 'match') await waitFor(t.p, `!${S}.held`, 8000);
+        await sleep(900);
+        // (the number's floor may have moved on: a wider number, the same centre)
+        const z = await at(t.p);
+        ok(near(a, z), `${mode} ${w} ${lk} · ${name}: ${say(a)} → ${say(z)}`);
+        if (OUT && w === 390 && mode === 'solo' && (name === 'zero' || name === 'hidden')) await shot(t.p, `corner-${process.env.WRAP_TAG || 'after'}-${lk}-${name}.png`);
+      }
+      // THE WAY BACK with nothing moved = no bake
+      const b0 = await at(t.p);
+      await hideShow(t.p, true); await sleep(300); await hideShow(t.p, false); await resize(t.p); await t.p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow')));
+      if (mode !== 'match') await waitFor(t.p, `!${S}.held`, 8000);
+      await sleep(500);
+      const b1 = await at(t.p);
+      ok(b1.gen === b0.gen && b1.bakes === b0.bakes, `${mode} ${w} ${lk} · back with nothing moved: no bake (${b0.bakes} → ${b1.bakes})`);
+      // THE GUARD: the source sits somewhere else than where the number was baked (no resize event at all) → one re-bake on the way back
+      await t.p.evaluate(() => { document.querySelector('.ff-hud').style.transform = 'translateX(40px)'; });
+      await hideShow(t.p, true); await sleep(200); await hideShow(t.p, false);
+      if (mode !== 'match') await waitFor(t.p, `!${S}.held`, 8000);
+      await sleep(700);
+      const g1 = await at(t.p);
+      ok(g1.x != null && Math.abs(g1.x - g1.sx) < 4 && g1.gen - b1.gen === 1, `${mode} ${w} ${lk} · THE GUARD: the source moved 40 px, unseen → baked again ONCE on the way back (${say(g1)}; gen ${b1.gen} → ${g1.gen})`);
+      ok(!t.errs.length, `… no page error (${t.errs.join(' | ') || 'none'})`);
+    } finally { await t.close(); }
+  }
+  // THE MATCH's LAST SECONDS: a bot match played to the 3:00 cap — the clock from 10 s: big, grown, a pulse + a tick a second; THE BELL at 0,
+  // then TIME'S UP; clear of the number (3 digits) + the rail + the screen's edge; nothing in the page changes (a MutationObserver)
+  if (want('clock')) for (const [w, h, d] of sizes) for (const lk of ['night', 'day']) {
+    for (let k = 0; k < 6; k++) {   // (the hand can land on a red: the next tower)
+    const t = await open(w, h, d, `?look=${lk}&seed=${process.env.WRAP_SEED || 'wrap-c'}${k}&mode=match&rivals=3&tier=2`, { best: 145 });
+    let retry = false;
+    try {
+      await waitFor(t.p, `!!window.__ffBot && ${S}.started`, 20000);
+      // (kept just ahead of the darkness: the run lives to the cap and never makes THE BOTTOM)
+      await t.p.evaluate(() => { const H = window.__ffPlay; window.__hand = setInterval(() => { const s = H.state(); H.auto = s.dark < 4.5 || s.floor < Math.min(186 * s.t / 10800, 178) ? 'play' : 'safe'; }, 30); window.__slowmo(3); });
+      const alive = await waitFor(t.p, `${S}.over || ${S}.t > 10080`, 90000);
+      const s0 = await st(t.p);
+      if (s0.over && k < 5) { retry = true; continue; }
+      ok(alive && !s0.over, `clock ${w} ${lk}: the run is alive at 2:48 (floor ${s0.floor})`);
+      await t.p.evaluate(() => window.__slowmo(1));
+      const small = await t.p.evaluate(() => window.__ffPlay.state().gl.ten);
+      ok(small === 0, `… before 10 s: the small clock (${(await st(t.p)).gl.clock})`);
+      await waitFor(t.p, `${S}.gl.ten === 10`, 12000);
+      await t.p.evaluate(() => { const q = window.__cl = { n: 0, worst: 1e9, rail: 1e9, left: 1e9, max: 0, secs: {}, mut: 0, what: [] }, st = document.querySelector('.ff-stage');
+        new MutationObserver(L => { for (const m of L) { const e = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (e && e.closest('.ff-banner-live')) continue; if (window.__ffPlay.state().over) continue; q.mut++; q.what.push(`${m.type}:${e && e.className}`); } }).observe(st, { subtree: true, childList: true, attributes: true, characterData: true });
+        const R = document.querySelector('.ff-rail').getBoundingClientRect();
+        (function tick() { const g = window.__ffPlay.state().gl; if (g.ten) { const c = g.lines.clock[0], n = g.lines.num[0], r = c.l + (c.r - c.l) * g.tenS; q.n++; q.secs[g.ten] = Math.max(q.secs[g.ten] || 0, g.tenS); q.max = Math.max(q.max, g.tenS); q.worst = Math.min(q.worst, n.l - r); q.rail = Math.min(q.rail, R.left - r); q.left = Math.min(q.left, c.l); } requestAnimationFrame(tick); })(); });
+      await sleep(80); await shot(t.p, `clock-${w}-${lk}-10.png`);
+      await waitFor(t.p, `${S}.gl.ten === 5`, 12000); await sleep(60); await shot(t.p, `clock-${w}-${lk}-05.png`);
+      await waitFor(t.p, `${S}.gl.ten === 1`, 12000); await sleep(60); if (w === 390) await shot(t.p, `clock-${w}-${lk}-01.png`);
+      const mut = await t.p.evaluate(() => { const q = window.__cl; return { ...q }; });
+      await waitFor(t.p, `${S}.over`, 4000); if ((await st(t.p)).st !== 'cap' && k < 5) { retry = true; continue; }
+      await sleep(40); await shot(t.p, `clock-${w}-${lk}-00.png`);
+      const card = await waitFor(t.p, `!!document.querySelector('.ff-outcard')`, 4000); await sleep(350);
+      await shot(t.p, `clock-${w}-${lk}-card.png`);
+      const z = await t.p.evaluate(() => ({ s: window.__ffPlay.state(), words: (document.querySelector('.ff-outcard') || {}).textContent || '' }));
+      const ids = await t.p.evaluate(async () => (await import("/js/games/freefall/sfx.js")).wanted().map(x => x.id));
+      ok(z.s.cause === 'cap' || z.s.st === 'cap', `… ended by the cap (${z.s.st} on floor ${z.s.floor})`);
+      ok(card && /THE BELL/.test(z.words) && /TIME.S UP/.test(z.words), `… the card keeps its words: ${z.words}`);
+      const ticks = ids.filter(i => i === 'tick').length, bells = ids.filter(i => i === 'bell').length;
+      ok(ticks === 10 && bells === 1, `… 10 soft ticks (10 … 1) + ONE bell (${ticks} · ${bells})`);
+      ok(Object.keys(mut.secs).length === 10 && mut.secs[1] > mut.secs[10], `… a pulse every second, growing: ${Object.entries(mut.secs).reverse().map(([k, v]) => `${k}:${v.toFixed(2)}`).join(' ')}`);
+      ok(mut.worst >= 6 && mut.rail > 100 && mut.left >= 8, `… clear: ${mut.worst.toFixed(0)} px from the number, ${mut.rail.toFixed(0)} from the rail, ${mut.left.toFixed(0)} from the edge (${mut.n} frames)`);
+      ok(mut.mut === 0, `… ZERO page changes in the last 10 s (${mut.mut} — ${mut.what.slice(0, 4).join(' · ') || 'none'})`);
+      ok(!t.errs.length, `… no page error (${t.errs.join(' | ') || 'none'})`);
+    } finally { await t.close(); }
+    if (!retry) break;
+    }
+  }
+}
+
+if (argv.includes('--wrap')) await wrap();
+else if (argv.includes('--golive')) await golive();
 else if (argv.includes('--hudab')) await hudab();
 else if (argv.includes('--fixd')) await fixd();
 else if (argv.includes('--hudab-join')) await hudabJoin();

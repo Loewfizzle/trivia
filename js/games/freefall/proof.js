@@ -17,17 +17,7 @@ export const RESUME_LEAD_MS = 2400;
 /** the holds a node can carry a stamp for (the solo run's: tuning.js) */
 export const HOLD_STAMPS = HOLDS_MAX;
 
-/**
- * THE CLOCK (JAYWALK's + HIGH RISE's, number for number — a run is played ON the server's clock; every chunk carries the moment it ARRIVED):
- *   ahead   a chunk's LAST event at most 2 s ahead of its own timestamp — more = a sped-up game / a log made in advance → REFUSED
- *   behind  … its FIRST event at most 8 s behind it — more, with no silence to explain it = SLOW MOTION → the run is CUT there
- *   drop / catchUp / jitter   THE DROPPED SIGNAL: a silence (≤ 75 s), then the queued chunks landing together and back on the clock
- *           within 15 s, each less late than the one before — never held against the run
- *   grant   THE PAUSE GAP (F4B): the chunk that CARRIES a hold — with every move before it — must ARRIVE within 2 s of the hold's own tick
- *           (F4A froze the run's clock at any hold: the 8 s of play before it could arrive at any time). Later = no pause was granted: the
- *           clock never stood, the run is CUT before that chunk
- *   flushMs the phone uploads its new FINAL events this often (the owner: chunked ~200–250 ms) · chunkMax / chunks = the rules' bounds
- */
+// THE CLOCK (JAYWALK's + HIGH RISE's, number for number) … proof.js#11
 export const CLOCK = Object.freeze({ ahead: 2 * TICK_HZ, behind: 8 * TICK_HZ, grant: 2 * TICK_HZ, drop: 75 * 1000, catchUp: 15 * 1000, jitter: 6, flushMs: 250, chunkMax: 400, chunks: 10000 });
 /** THE PAUSE GAP (F4B — the owner, Nov 26: "a pause is granted only after the moves before it are sent + stamped; nothing arrives late"):
  *  the phone's own margin — it calls a pause GRANTED only when the hold's chunk was stamped this long after the hold at the most (tighter
@@ -134,21 +124,7 @@ export function stampsOf(node) {
   return out;
 }
 
-/**
- * THE SPEED CHECK, BOTH WAYS + THE DROPPED SIGNAL + THE HOLDS' CLOCK. A run is played on THE RUN's CLOCK: tick 0 = `go` + START_LEAD_MS;
- * a HOLD at tick T freezes it — no tick passes while the run is held — and it goes on at T at `h[s]` + RESUME_LEAD_MS (the server's stamp
- * of the way back). A chunk's `at` = the server's time it ARRIVED.
- *   ahead   in WALL time: a chunk's last event can not lie more than 2 s after its own arrival — on its own segment's clock
- *   behind  in RUN ticks: its first event at most 8 s of PLAY behind the run's clock at its arrival (the time a run stood held is no
- *           lateness: the tail a phone could not send before it was locked lands when it is back)
- *   a hold's stamp can not lie before the hold itself; events after a hold WITHOUT its stamp — or AHEAD of it (a stamp that landed late:
- *   the phone had gone on without it) — have no clock: the run is CUT at that hold
- *   THE PAUSE GAP (F4B): a hold FREEZES the clock only when it was GRANTED — its own chunk (the hold + every move before it) arrived within
- *   CLOCK.grant of the hold's tick on the wall. A hold whose chunk came later was no pause: the clock ran on, the chunks before it are
- *   held to that running clock, and the run is CUT before the hold's own chunk ('pause')
- * → null (honest) | { why: 'go' | 'chunks' | 'clock' | 'ahead' | 'hold clock' } (refused) |
- *   { why: 'behind' | 'pause', tick, events (the events before the cut — the run counts up to them) } | { why: 'hold', tick, seg (the segments that have a clock) }
- */
+// THE SPEED CHECK, BOTH WAYS + THE DROPPED SIGNAL + THE HOLDS' CLOCK … proof.js#12
 export function clockProblem(go, times, holdTicks = [], stamps = [], endBurst = 0) {
   if (typeof go !== 'number' || !(go > 0)) return { why: 'go' };
   if (!Array.isArray(times)) return { why: 'chunks' };

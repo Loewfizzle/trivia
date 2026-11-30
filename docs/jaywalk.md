@@ -2358,7 +2358,7 @@ Server-side only: the course rules (v1 + v2), the hits, the replay and the look 
     **every script run with 20+ waits held — 597 / 597** (the lowest 85 %); a script run with fewer than 20 waits went 139 lanes at most.
   - **Wired:** `api/_lib/jaywalk.js#holdFields` puts `hw · hm · hmd` (+ `hh: 1` = held) on the server's row — solo (`jaywalkSolo`), match
     (`jaywalkMatch`), the daily (`jaywalk-tries.js#scoreTry`). `core/match-report.js#jaywalkExtra`: a held row = XP + the streak paid (a played
-    row), NO best, splits, AVERAGE, cards, wins-board win or `sv`; `rejected` names it `'held'` → `ffheld/` (THE HELD LIST — FREEFALL's, now
+    row), NO best, splits, AVERAGE, cards, wins-board win or `sv` (its match's win goes to the best non-held run — THE HELD WINNER, Nov 30, docs/freefall.md); `rejected` names it `'held'` → `ffheld/` (THE HELD LIST — FREEFALL's, now
     both games: a row's `g` + `bd` (its board) — `match-report.js#heldNode`) → /admin "Held runs" (a JAYWALK row: its lanes + its waits) →
     RELEASE writes `jaywalk-solo` (YOUR BEST + this week's, THE AVERAGE + a counted play for a solo run, the cards) exactly once.
   - **The daily:** a held try (`hh`) is the day's kept try only when EVERY closed try is held (`bestTry` — an honest try always wins the day);

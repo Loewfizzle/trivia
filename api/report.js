@@ -29,8 +29,9 @@ import { highriseSolo, highriseMatch, HIGHRISE_COUNTS, setAntiCheat as setHrAnti
 import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
 import { goUids, firstGo, onTime, liveRetryMs, VERIFIED_SOLO } from '../js/core/proof.js';
 import { liveOf as jaywalkLive } from '../js/games/jaywalk/director.js';   // (THE CONSOLE FIX: the live runs — PURE, the host's own rule)
-import { liveOf as highriseLive } from '../js/games/highrise/match.js';
-import { liveOf as freefallLive } from '../js/games/freefall/match.js';   // (FREEFALL F4B: the match's live runs)
+import { scoreCalls as jaywalkCalls } from '../js/games/jaywalk/logic.js';   // (THE HELD WINNER: Call the Winner judged against who really won)
+import { liveOf as highriseLive, scoreCalls as highriseCalls } from '../js/games/highrise/match.js';
+import { liveOf as freefallLive, scoreCalls as freefallCalls } from '../js/games/freefall/match.js';   // (FREEFALL F4B: the match's live runs)
 import { isOnline } from '../js/core/room-logic.js';
 import { pidOf } from './_lib/profiles.js';
 import { dedupePids } from '../js/core/progress.js';
@@ -116,9 +117,9 @@ import { DROP_GUARD, PROOF_NODES, proofPaths, PROOF_TREES, FLAT_PROOF, GO_TREES 
  *  'mismatch' + the quiet count logstats/wreck — and (the fresh-eyes review, H1) such a match of 2+ is NEVER paid from the snapshot path: its
  *  checks need its final game, and the night record's placings are the host's own */
 export const PROOF_GAMES = Object.freeze({
-  jaywalk: Object.freeze({ node: PROOF_NODES.jaywalk, solo: jaywalkSolo, match: jaywalkMatch, live: jaywalkLive }),
-  highrise: Object.freeze({ node: PROOF_NODES.highrise, solo: highriseSolo, match: highriseMatch, live: highriseLive }),
-  freefall: Object.freeze({ node: PROOF_NODES.freefall, solo: freefallSolo, match: freefallMatch, live: freefallLive }),   // (FREEFALL F4A: the solo run · F4B: THE MATCH + its live runs)
+  jaywalk: Object.freeze({ node: PROOF_NODES.jaywalk, solo: jaywalkSolo, match: jaywalkMatch, live: jaywalkLive, calls: jaywalkCalls }),
+  highrise: Object.freeze({ node: PROOF_NODES.highrise, solo: highriseSolo, match: highriseMatch, live: highriseLive, calls: highriseCalls }),
+  freefall: Object.freeze({ node: PROOF_NODES.freefall, solo: freefallSolo, match: freefallMatch, live: freefallLive, calls: freefallCalls }),   // (FREEFALL F4A: the solo run · F4B: THE MATCH + its live runs)
 });
 // (THE FIX PASS — M1: a proof game missing here would be paid from the host's own game.results — for a solo run, the player's own claim. ONE
 //  guard at load (the /api tests import this file) + tests/proof-lists.test.mjs over the pure lists: every VERIFIED_SOLO id in every list)
@@ -241,7 +242,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   const proofTree = PG ? (await val(`rooms/${code}/${PG.node}/${matchId}`)) || {} : null;
   const goers = PG ? (g0 => goUids(proofTree).filter(u => onTime(proofTree[u], g0)))(firstGo(proofTree)) : [];
   const jwSolo = !!PG && named.length === 1 && named[0] === uid && Object.keys(night.p || {}).length <= 1 && goers.every(u => u === uid);
-  let jwGo = 0, judged = null, matchPlayed = null;   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
+  let jwGo = 0, judged = null, matchPlayed = null, matchGame = null;   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
   const jwGame = async () => {
     const node = await val(`rooms/${code}/${PG.node}/${matchId}/${uid}`);
     const J = PG.solo({ code, matchId, uid, node });
@@ -261,7 +262,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     const M = PG.match({ code, matchId, uids: all, nodes: proofTree });
     if (!M.game) throw new ApiError(409, 'unverifiable', `This match has no proof (${M.why}).`);
     jwGo = M.game.playAt;
-    judged = M.game.results[uid] || null; matchPlayed = new Set(M.played || []);
+    judged = M.game.results[uid] || null; matchPlayed = new Set(M.played || []); matchGame = M.game;
     for (const [u, r] of Object.entries(M.game.results)) if (r.bad || r.cut) console.warn(`${night.g} match run`, `${code}_${matchId}`, u, r.bad || 'cut');
     return M.game;
   };
@@ -373,6 +374,12 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     ex.solo = true;
   }
   ex.n = ex.solo ? 1 : Math.min(MAX_PLAYERS, real);
+  // THE HELD WINNER (FREEFALL WRAP — match-report.js#heldWinners): who takes the win is a counted row of a real match; + CALL THE WINNER judged
+  // against them (the server's own nodes) — the night's record follows once the match is counted (credit → held.js#passNight)
+  if (ex.hw) {
+    ex.hw.w = ex.hw.w.filter(u => ex.rows[u] && ex.rows[u].win);
+    if (ex.solo || !ex.hw.w.length) delete ex.hw; else ex.hw.calls = PG.calls(matchGame, proofTree, matchGame.results, ex.hw.w);
+  }
   // THE FIX PASS — S4 (the owner's call): OVERCLOCK's ONE public board (overclock-quick) takes ROOM matches with 2+ VERIFIED players only —
   // a SOLO QUICK run is the player its own host (the self-graded types, the order he picks): it still plays + pays XP as ever, never a row
   if (ex.gid === 'overclock' && ex.n < 2) for (const u of Object.keys(ex.rows)) if (ex.rows[u] && ex.rows[u].rec) delete ex.rows[u].rec['overclock-quick'];
@@ -432,6 +439,7 @@ async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
   // (FREEFALL GO-LIVE — THE HELD LIST: a row THE HOLD kept off waits on /admin for the owner's RELEASE / REJECT — api/_lib/held.js; written
   //  BEFORE the seal: a failure fails the report and the resend writes it — once each — never a held run lost behind a sealed `done`)
   if (ex.rejected.some(r => r && r.v === 'held')) await import('./_lib/held.js').then(H => H.recordHeld({ key, ex, pids, at, now }));
+  if (ex.hw) await import('./_lib/held.js').then(H => H.passNight(key, ex.hw)).catch(e => console.warn('held winner night', key, (e && e.message) || e));   // (polish: the game-night table — never the count)
   await ref(`results/${key}`).set({ st: 'done', at: now, g: ex.gid, mode: ex.mode || null, n: ex.n, src, by: uid, rej: ex.rejected.length || null, o: outcomes });
   if (ex.rejected.length) console.warn('rejected records', key, JSON.stringify(ex.rejected));
   return { ok: true, status: 'counted', outcome: outcomes[pids[uid]] || null, rejected: ex.rejected.filter(r => r.uid === uid).map(r => r.board) };

@@ -2944,3 +2944,6 @@ The weekly champion's announcement held back by the old rule's marks (a new seen
 ## THE CHRISTMAS PROMENADE (Nov 30, 2026 — docs/harbor/passes/xmas-prom.md; no rules change)
 - `scripts/bake/xmas.mjs`: the tree + the presents baked with real bulb light (float batches added up); `screens/harbor/xmas-prom.js` draws them; `xmas.prom` + `xmas.ceremony` in the timetable; the bows in the benches' sprites; the two trees' lights.
 - The inbox: THE CHAMPION'S ANNOUNCEMENT — seen only once the name has shown, never a silent stop (quiet counts), the owner's status + CLEAR MY SEEN. Found: /admin's counted line answered only five of its kinds — the whole list now.
+
+## FREEFALL WRAP (Nov 30, 2026 — docs/games/passes/freefall-wrap.md; no rules change)
+FREEFALL's last pass: THE HUD STUCK IN THE CORNER (never measured from a hidden / 0 × 0 page or under the end screen; looked at again on the way back) · a match's LAST 10 s (the big clock, a pulse + a tick a second, THE BELL at 0) · THE HELD WINNER (a held run never takes a match's win — the best non-held run does: FREEFALL · JAYWALK · HIGH RISE).

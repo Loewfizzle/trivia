@@ -261,6 +261,8 @@ export const OUT_FRAMES = framesOf([{ opacity: 0, transform: 'translateY(8px) sc
 export const LAST_FRAMES = framesOf([{ opacity: 0, transform: 'scale(0.7)' }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.82 }, { opacity: 0 }]);
 // the warning plate's blink (steps(2, jump-none) 0.7 … hudgl.js#35
 export const BLINK_MS = 700, BLINK_LOW = 0.62;
+/** THE LAST 10 s (a match): the clock's size at `n` s left · its pulse */
+export const TEN_PULSE = 0.14, TEN_GROW = n => 0.8 + 0.2 * (10 - n) / 9;
 
 // the stacking (the page's old order): the … hudgl.js#15
 const CC = new THREE.Color();
@@ -271,7 +273,7 @@ const DOTS = ['', 'is-lost', 'is-made', 'is-out'], ME_DOTS = ['', 'is-made', 'is
 export function createHud(P, o = {}) {
   const reduce = !!o.reduce, view2 = new THREE.Vector2(1, 1), uView = { value: view2 };
   let R = null, scene = null, cam = null, dpr = 1, cw = 1, chh = 1, ox = 0, oy = 0, bakes = 0, gen = 0, want = '', cur = '';
-  let Qs = [], order = [], QG0 = null, api = null, muted = false;
+  let Qs = [], order = [], QG0 = null, api = null, muted = false, owe = 0, szK = '';   // (owe: 1 = look, 2 = bake — at the next frame the page can be MEASURED)
   const QG = () => (QG0 ||= new THREE.PlaneGeometry(1, 1));
   function quads(n, slot) {
     const g = new THREE.InstancedBufferGeometry(), q0 = QG();
@@ -386,6 +388,7 @@ export function createHud(P, o = {}) {
       }
       B.node.classList.remove('is-gold');
       k.clock = set(P.clock, '0123456789:'); k.clockA = anchor(P.clock, k.clock, '0:30');
+      P.clock.classList.add('is-ten'); k.ten = set(P.clock, '0123456789:'); k.tenA = anchor(P.clock, k.ten, '0:10'); P.clock.classList.remove('is-ten');
       k.watch = set(P.watch); k.watchA = anchor(P.watch, k.watch, 'W');
       // LAST ONE STANDING: its ground + its … hudgl.js#20
       const Ls = P.last;
@@ -415,9 +418,14 @@ export function createHud(P, o = {}) {
     K.night = K.day = null; cur = ''; gen++;
     railS = null; grp = null; st.roster = null; st.rosterKey = ''; st.noteS = null; st.noteKey = '';
   }
-  function useLook(lk) {
-    if (!R || !lk) return;
-    const r = P.play.getBoundingClientRect(); ox = r.left; oy = r.top;
+  // THE WRAP — never baked from a page that can't be measured (hidden · 0 × 0 · the end screen's display: none): docs/freefall.md "THE CORNER"
+  const boxes = () => [P.play.getBoundingClientRect(), P.num.getBoundingClientRect()], keyOf = r => `${Math.round(r.width)}x${Math.round(r.height)}`;
+  const seen = ([r, n]) => document.visibilityState !== 'hidden' && r.width > 0 && r.height > 0 && n.width > 0 && n.height > 0;
+  // the size changed, or the number sits > 8 px from its source?
+  function moved([r, n], A = K[cur] && K[cur].numA) { return !A || keyOf(r) !== szK || Math.hypot((n.left + n.right) / 2 - r.left - A.cx, (n.top + n.bottom) / 2 - r.top - (A.t + A.b) / 2) > 8; }
+  function useLook(lk, r) {
+    if (szK !== keyOf(r) && (K.night || K.day)) build();
+    szK = keyOf(r);
     if (!K[lk]) bakeLook(lk);
     if (cur && cur !== lk) hideLook(K[cur]);
     cur = lk;
@@ -445,6 +453,7 @@ export function createHud(P, o = {}) {
       for (const b of bakeEl(P.out)) items.push({ kind: 'out', uid: r.uid, key: `${r.out}|${hex}`, b, box });
     }
     D.dot.remove(); D.name.remove(); P.out.remove(); D.el.hidden = was;
+    for (const it of items) { it.b.x -= ox; it.b.y -= oy; }
     const abc = rows.map(r => r.name || '').join('');
     for (const k of [K.night, K.day]) if (k) for (const s of [k.watch, k.lastSub, k.top]) if (s.add(abc)) { if (s.tex) s.tex.dispose(); s.tex = tex(s.cv); s.texVer = s.ver; }
     let x = 0, y = 0, rowH = 0, W = 1;
@@ -465,7 +474,7 @@ export function createHud(P, o = {}) {
   function drop(Q) { Q.dispose(); Qs.splice(Qs.indexOf(Q), 1); for (const L of order) { const i = L.indexOf(Q.m); if (i >= 0) L.splice(i, 1); } restack(); }
 
   // ---- THE STATE (the stage's: the number, … hudgl.js#47
-  const st = { num: -1, gold: false, top: '', edge: 0, note: '', noteS: null, noteKey: '', near: false, nearAt: 0, call: null, band: null, rows: null, rosterKey: '', roster: null, outs: [], last: null, clock: '', watch: '', hudTo: 0, hudFrom: 0, hudAt: 0, hudMs: 0 };
+  const st = { num: -1, gold: false, top: '', edge: 0, note: '', noteS: null, noteKey: '', near: false, nearAt: 0, call: null, band: null, rows: null, rosterKey: '', rk: '', roster: null, outs: [], last: null, clock: '', ten: 0, tenS: 1, tenAt: 0, watch: '', hudTo: 0, hudFrom: 0, hudAt: 0, hudMs: 0 };
   const F0 = { o: 1, s: 1, x: 0, y: 0 }, STILL = { o: 1, s: 1, x: 0, y: 0 };
   // THE GROUP FADE: an element's opacity fades … hudgl.js#48
   let grp = null;
@@ -486,7 +495,16 @@ export function createHud(P, o = {}) {
   // ONE FRAME: every piece's place + alpha … hudgl.js#24
   function frame(now, S) {
     if (!R) return;
-    if (want !== cur) useLook(want);
+    if ((owe || want !== cur || (st.rows && st.rk !== st.rosterKey)) && !S.final) {
+      const bx = boxes();
+      if (seen(bx)) {
+        ox = bx[0].left; oy = bx[0].top;
+        if (owe && cur && (owe > 1 || moved(bx))) build();
+        if (want !== cur) useLook(want, bx[0]);
+        owe = 0;
+        if (st.rows && st.rk !== st.rosterKey) { st.rosterKey = st.rk; bakeRoster(st.rows); }
+      }
+    }
     const k = K[cur];
     if (!k) return;
     view2.set(2 / cw, 2 / chh);
@@ -560,8 +578,8 @@ export function createHud(P, o = {}) {
         const d = M[meLast ? (j < n - 1 ? n - 2 - j : n - 1) : n - 1 - j];
         const y = tw(d.ty ||= {}, d.y, now, 200), ny = d.ny == null ? 0 : d.nv;
         for (const it of d.its || NIL) {
-          if (it.kind === 'dot' && it.cls === d.cls) Ro.dots.put(a++, it.b.x - ox, it.b.y - oy + y, it.b.w, it.b.h, it.u[0], it.u[1], it.u[2], it.u[3], d.cls === 'is-lost' ? 0.6 : 1);
-          else if (it.kind === 'name' && it.cls === (d.cls === 'is-made' ? 'is-made' : '')) Ro.names.put(b++, it.b.x - ox, it.b.y - oy + ny, it.b.w, it.b.h, it.u[0], it.u[1], it.u[2], it.u[3], d.cls === 'is-out' || d.cls === 'is-lost' ? 0.5 : 1);
+          if (it.kind === 'dot' && it.cls === d.cls) Ro.dots.put(a++, it.b.x, it.b.y + y, it.b.w, it.b.h, it.u[0], it.u[1], it.u[2], it.u[3], d.cls === 'is-lost' ? 0.6 : 1);
+          else if (it.kind === 'name' && it.cls === (d.cls === 'is-made' ? 'is-made' : '')) Ro.names.put(b++, it.b.x, it.b.y + ny, it.b.w, it.b.h, it.u[0], it.u[1], it.u[2], it.u[3], d.cls === 'is-out' || d.cls === 'is-lost' ? 0.5 : 1);
         }
       }
       Ro.dots.done(a); Ro.names.done(b);
@@ -578,15 +596,18 @@ export function createHud(P, o = {}) {
         if (!its) for (const [kk, v] of Ro.byKey) if (kk.split('|')[0] === c.key.split('|')[0]) its = v;   // hudgl.js#54
         if (!its) continue;
         const box = its[0].box, dy = Ro.outs.t + row * (box.h + Ro.gap) - box.t, f = reduce ? STILL : kf(OUT_FRAMES, p, EASE_OUT, F0);
-        for (let j = 0; j < its.length; j++) { const it = its[j]; Q.put(j, it.b.x - ox, it.b.y - oy + dy, it.b.w, it.b.h, it.u[0], it.u[1], it.u[2], it.u[3]); }
+        for (let j = 0; j < its.length; j++) { const it = its[j]; Q.put(j, it.b.x, it.b.y + dy, it.b.w, it.b.h, it.u[0], it.u[1], it.u[2], it.u[3]); }
         Q.done(its.length); row++;
         show(Ro.slotS[i], true, f.o, f.s, 0, f.y, box.cx, box.t + dy + box.h / 2);
       }
     }
     const R2 = k.runs;
     // the clock (the last half minute) · … hudgl.js#27
-    if (changed(R2.clock, st.clock, k.clock.ver, dpr, 0)) { lay(R2.clock, k.clock, [{ t: st.clock, x: k.clockA.l + k.clock.indent, y: k.clockA.base }]); }
-    show(R2.clock, !!st.clock && !off);
+    // (THE WRAP — a match's LAST 10 s: its own big glyphs, grown + a soft pulse a second, from the left edge)
+    const cs = st.ten ? k.ten : k.clock, cA = st.ten ? k.tenA : k.clockA;
+    if (changed(R2.clock, st.clock, cs, dpr, 0)) lay(R2.clock, cs, [{ t: st.clock, x: cA.l + cs.indent, y: cA.base }]);
+    st.tenS = st.ten && !reduce ? TEN_GROW(st.ten) + TEN_PULSE * (1 - EASE_OUT(Math.min(1, (now - st.tenAt) / 600))) : 1;
+    show(R2.clock, !!st.clock && !off, 1, st.tenS, 0, 0, cA.l, cA.base);
     const ws = k.watch;
     if (changed(R2.watch, st.watch, ws.ver, dpr, 0)) {
       if (ws.add(st.watch)) R2.watch.b = ws.ver;
@@ -624,9 +645,11 @@ export function createHud(P, o = {}) {
     // the look to draw (its pieces baked … hudgl.js#28
     look(lk) { want = lk; },
     // the page's size changed / a font … hudgl.js#57
-    dirty() { if (R) { const lk = cur || want; build(); if (lk) useLook(lk); } },
+    dirty() { owe = 2; },
+    /** a look shown · a run started · the page is back · a resize settled: baked again (once) only if something moved */
+    check() { if (!owe) owe = 1; },
     // the other look made ready while nothing … hudgl.js#58
-    warmOther() { if (R && cur) { const lk = cur === 'day' ? 'night' : 'day'; if (!K[lk]) { const r = P.play.getBoundingClientRect(); ox = r.left; oy = r.top; bakeLook(lk); hideLook(K[lk]); } } },
+    warmOther() { if (R && cur) { const lk = cur === 'day' ? 'night' : 'day'; const bx = boxes(); if (!K[lk] && seen(bx) && !moved(bx)) { ox = bx[0].left; oy = bx[0].top; bakeLook(lk); hideLook(K[lk]); } } },
     size(w, h, d) { cw = w || 1; chh = h || 1; dpr = d || 1; },
     num(n) { st.num = n; },
     gold(on) { st.gold = !!on; },
@@ -639,13 +662,13 @@ export function createHud(P, o = {}) {
     unband() { st.band = null; },
     near(on, now) { if (on && !st.near) st.nearAt = now; st.near = !!on; },
     // THE MATCH: the rail's records [{ uid, … hudgl.js#29
-    rail(rows, key) { if (!R || !cur) return; if (key !== st.rosterKey) { st.rosterKey = key; const r = P.play.getBoundingClientRect(); ox = r.left; oy = r.top; bakeRoster(rows); } st.rows = rows; },
+    rail(rows, key) { st.rows = rows; st.rk = key; },
     railOff() { st.rows = null; },
     callout(key, ms) { st.outs.push({ key, at: performance.now(), ms }); },
     last(lines, ms) { st.last = { lines, at: performance.now(), ms }; },
-    clock(t) { st.clock = String(t || ''); },
+    clock(t, ten = 0) { st.clock = String(t || ''); st.ten = ten; st.tenAt = performance.now(); },
     watch(t) { st.watch = String(t || ''); },
-    reset() { st.call = null; st.band = null; st.outs.length = 0; st.last = null; st.clock = ''; st.watch = ''; st.rows = null; st.near = false; },
+    reset() { st.call = null; st.band = null; st.outs.length = 0; st.last = null; st.clock = ''; st.ten = 0; st.watch = ''; st.rows = null; st.near = false; },
     frame,
     /** the frame's LAST pass (after the veil) */
     // (the checks' own: the picture without its … hudgl.js#59
@@ -658,7 +681,7 @@ export function createHud(P, o = {}) {
         R.setRenderTarget(grp.rt); R.setClearColor(0x000000, 0); R.clear(true, false, false); R.render(Q.m, cam);
         R.setRenderTarget(null); R.setClearColor(CC, c0); view2.set(vx, vy); Q.U.uXf.value.set(1, 0, 0); Q.m.visible = false;
       } let any = false; for (const m of scene.children) if (m.visible) { any = true; break; } if (!any) return; const a = R.autoClear; R.autoClear = false; R.render(scene, cam); R.autoClear = a; },
-    info: () => ({ on: !!R, look: cur, bakes, gen, meshes: Qs.length, shown: Qs.filter(Q => Q.m.visible).length, num: st.num, gold: st.gold, top: st.top, call: st.call ? st.call.t : '', band: st.band ? `${st.band.name} · ${st.band.sub}` : '', near: st.near, outs: st.outs.map(c => c.key.split('|')[0]), last: st.last ? st.last.lines.join(' ') : '', clock: st.clock, watch: st.watch, note: st.note, roster: st.roster ? st.roster.items.length : 0, nameY: st.rows ? st.rows.filter(d => d.ny != null).map(d => d.nv) : [], bandA: st.bandA || 0, bands: K[cur] ? [...K[cur].names.keys()] : [], bandBox: st.bandA ? st.bandBox : null, lines: K[cur] ? Object.fromEntries(Object.entries(K[cur].runs).map(([n, r]) => [n, Array.isArray(r) ? r.map(x => x.ext || null) : r.ext || null])) : null }),
+    info: () => ({ on: !!R, look: cur, bakes, gen, meshes: Qs.length, shown: Qs.filter(Q => Q.m.visible).length, num: st.num, gold: st.gold, top: st.top, call: st.call ? st.call.t : '', band: st.band ? `${st.band.name} · ${st.band.sub}` : '', near: st.near, outs: st.outs.map(c => c.key.split('|')[0]), last: st.last ? st.last.lines.join(' ') : '', clock: st.clock, ten: st.ten, tenS: st.tenS, watch: st.watch, note: st.note, roster: st.roster ? st.roster.items.length : 0, nameY: st.rows ? st.rows.filter(d => d.ny != null).map(d => d.nv) : [], bandA: st.bandA || 0, bands: K[cur] ? [...K[cur].names.keys()] : [], bandBox: st.bandA ? st.bandBox : null, lines: K[cur] ? Object.fromEntries(Object.entries(K[cur].runs).map(([n, r]) => [n, Array.isArray(r) ? r.map(x => x.ext || null) : r.ext || null])) : null }),
     destroy() { for (const Q of Qs) Q.dispose(); for (const k of [K.night, K.day]) if (k) for (const s of k.sets) if (s.tex) s.tex.dispose(); if (st.roster) st.roster.tex.dispose(); Qs = []; R = null; },
   };
   return api;

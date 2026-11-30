@@ -232,13 +232,13 @@ export function overlaps(list, win) {
   return list.some(o => o && o.c && o.c !== w.c && Number(o.s) < w.e && w.s < Number(o.e));
 }
 
-/** ONE PROFILE, ONE SEAT: a profile holding two seats in one match keeps only its WORSE row (PURE — api/report.js + the tests) */
+/** ONE PROFILE, ONE SEAT: a profile holding two seats in one match keeps only its WORSE row — the same rank: the one that did not win (THE HELD WINNER) (PURE — api/report.js + the tests) */
 export function dedupePids(rows, pids) {
   const by = {};
   for (const [u, pid] of Object.entries(pids)) (by[pid] ||= []).push(u);
   for (const us of Object.values(by)) {
     if (us.length < 2) continue;
-    us.sort((a, b) => ((rows[b] && rows[b].rank) || 0) - ((rows[a] && rows[a].rank) || 0) || (a < b ? -1 : 1));
+    us.sort((a, b) => ((rows[b] && rows[b].rank) || 0) - ((rows[a] && rows[a].rank) || 0) || (rows[a] && rows[a].win ? 1 : 0) - (rows[b] && rows[b].win ? 1 : 0) || (a < b ? -1 : 1));
     for (const u of us.slice(1)) delete pids[u];
   }
   return pids;

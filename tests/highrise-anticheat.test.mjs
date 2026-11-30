@@ -92,14 +92,14 @@ test('THE HOLD through the judge: a SOLO script run → `hh` on the server\'s ro
   for (const hy of ['exact', 'even', 'streak', 'window', 'spread']) assert.match(holdWhy({ hy, hn: 90, hm: 100 }), /THE LINE/);
 });
 
-test('A HELD run that placed FIRST in a match: nobody wins it (FREEFALL\'s rule) — every row is played + paid, no `w`; THE HOLD is off for nobody else; `setAntiCheat` is the suites\' alone', () => {
+test('A HELD run that placed FIRST in a match: the best non-held run wins it (THE HELD WINNER, Nov 30 — every game\'s) — every row is played + paid; THE HOLD is off for nobody else; `setAntiCheat` is the suites\' alone', () => {
   const gos = { a: GO + 1000, b: GO + 1100, c: GO + 1200 }, S = matchStart(CODE, 'mh', Object.fromEntries(Object.entries(gos).map(([u, g]) => [u, { go: g }])));
   const bots = { a: SCRIPTS.window('s'), b: honestBot('good', 'b'), c: honestBot('casual', 'c') }, nodes = {};
   for (const u of Object.keys(gos)) nodes[u] = nodeOf(playLog(S.seed, 'match', bots[u]).taps, gos[u], S.playAt);
   const J = highriseMatch({ code: CODE, matchId: 'mh', uids: ['a', 'b', 'c'], nodes });
   assert.equal(J.game.results.a.f, 200); assert.equal(J.game.results.a.hh, 1); assert.equal(J.game.results.a.hy, 'window'); assert.ok(!J.game.results.b.hh && !J.game.results.c.hh);
   const ex = extractMatch(J.game);
-  assert.equal(ex.rows.a.rank, 1); assert.deepEqual(Object.values(ex.rows).map(x => x.win), [false, false, false], 'nobody wins'); assert.ok(Object.values(ex.rows).every(x => x.c.p === 1 && !x.c.w));
+  assert.equal(ex.rows.a.rank, 1); const two = ['b', 'c'].find(u => ex.rows[u].win); assert.deepEqual([ex.rows.a.win, ex.rows.a.c.w, ex.rows[two].rank, ex.rows[two].c.w], [false, undefined, 1, 1], 'the honest best wins'); assert.deepEqual(ex.hw, { w: [two], h: ['a'] }); assert.ok(J.game.results[two].f >= J.game.results[two === 'b' ? 'c' : 'b'].f); assert.ok(Object.values(ex.rows).every(x => x.c.p === 1) && Object.values(ex.rows).filter(x => x.c.w).length === 1);
   assert.ok(ex.rows.b.rec['highrise-solo'] > 0 && ex.rows.b.sv === 1, 'the honest players count as ever'); assert.deepEqual(J.played.sort(), ['a', 'b', 'c']);
   assert.match(read('api/report.js'), /if \(night\.g === 'highrise' && emulated\(\)\) setHrAntiCheat\(/); assert.match(read('api/_lib/highrise-daily.js'), /if \(emulated\(\)\) setAntiCheat\(/);
 });

@@ -44,6 +44,7 @@ daily-ready only; its seed will come from the daily module's server-sealed day s
 | THE FIX PASS A — THE LOOK + THE FEEL | Nov 27 2026 | `docs/games/passes/freefall-fixa.md` | MAKE ROOM (MODULE NOTES) · THE LOOK LOCK · THE DAY HUD · THE WATER (Grok's ripple map) · the callouts up · THE RAIL's NAMES (no edge markers) · THE MARK = D · `?fps=1`'s END-OF-RUN SUMMARY · THE SPIKE RULE · the title's dark hold · THE TAPPER · the deep lifted by night |
 | THE FIX PASS C — SPEED ROUND 2 + SCORING + THE TEST PAGE + THE LAST ITEMS | Nov 27 2026 | `docs/games/passes/freefall-fixc.md` | THE VEIL (the darkness + the shade in the canvas) · `?hud=0` · `?empty=1` · THE HOLD · THE COPYCAT · the end-burst · a hold's longest · floor 201 blind · THE RULE-SET LEAF (`rs`) · THE BOT MATCH + `?spectate=1` · ☰ HOW TO PLAY on the page · the finish card's bursts · S10 + S11 (the shared end board) · N1 N2 N4 N10 N12 N15 |
 | THE GO-LIVE | Nov 28 2026 | `docs/games/passes/freefall-golive.md` | Ben's three iPhone fixes (the top line clears the corners · the rail's names never touch · THE SPIKE RULE rests the tier for the page) · THE TWO FLIPS · the checklist · THE HELD LIST + RELEASE on /admin · the counting-ON cases on the emulators |
+| THE WRAP (the last pass) | Nov 30 2026 | `docs/games/passes/freefall-wrap.md` | THE CORNER (the GL HUD never measured from a page that can't be) · a match's LAST 10 s (the big clock, a tick, THE BELL) · THE HELD WINNER (FREEFALL · JAYWALK · HIGH RISE) |
 | THE FIX PASS B — SPEED BY EXPERIMENT + THE MATCH + STABILITY | Nov 27 2026 | `docs/games/passes/freefall-fixb.md` | THE SPIKE RULE steps down only if it HELPS · `?fps=2` THE BREAKDOWN · THE A/B SWITCHES (`?bloom=0 · ?fx=0 · ?wall=0 · ?ghosts=0 · ?smooth=0`) · SMOOTH MOTION (the tower at the real time) · a lost context keeps the rivals · a yielded tab never writes proof · S1 the re-score · S6 leavers · S7 lost phones · S8 not in the run · S9 the podium's fallback · S15 the clock after a lock · the finish card zoomed in · LAST ONE STANDING's two lines |
 
 ## THE GO-LIVE (Nov 28 — `docs/games/passes/freefall-golive.md`; the review's checklist, item by item)
@@ -87,6 +88,16 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
 - **A DAILY's row** (`dly_…`): RELEASE also puts its DAY back as if it had never been held — THE RELEASE (docs/progression.md); refused in plain words when it can't (16+ days back …).
 - **JAYWALK's held runs share the list** since THE JAYWALK ANTI-CHEAT PASS (Nov 28 — docs/jaywalk.md "THE ANTI-CHEAT"): a row's `bd` names its
   board (none = freefall-solo); /admin shows a JAYWALK row by its lanes + its waits.
+- **THE HELD WINNER (the owner, Nov 30 — THE WRAP; FREEFALL · JAYWALK · HIGH RISE, ONE rule: `core/match-report.js#heldWinners`):** a held run
+  never takes a match's win. When the held runs kept EVERY first place, the win goes to the best NON-held run in the replay's order (a
+  refused run is no run) AS IF FIRST: rank 1, the wins board, the win XP. An honest first is untouched (a held 2nd changes nothing) · a full
+  tie stays a draw · two or more honest runs ALL tied with each other = a draw among them · nobody honest = nobody wins. The held row keeps
+  its own rank + XP (no win in it). Once the match is counted the SERVER moves the room's game-night record (`held.js#passNight`: 3 to who
+  won, 2 to a held first) and judges CALL THE WINNER again against them (`scoreCalls`' 4th argument — the players' own nodes): the night's
+  bonus + `game/calls` + `rescored` (each podium's call line is built again — the views' own re-score path). THE PODIUM's ORDER is the
+  replay's, untouched; nothing anywhere says held. A later RELEASE = the run's row / average / cards, NEVER the win. ONE PROFILE, ONE SEAT:
+  of two equal ranks the row that did NOT win is kept (`progress.js#dedupePids`). Tests: `tests/held-winner.test.mjs` ·
+  `server.test.mjs` "THE HELD WINNER" (the three games) · `e2e-freefall-match.mjs` (THE DIVER).
 - Tests: `tests/freefall-golive.test.mjs` (the pure halves) · `server.test.mjs` (a script's run held → listed → RELEASE once: the board,
   the average, SPLASHDOWN; a second held run REJECTED: nothing moves) · `e2e-freefall-match.mjs` (THE DIVER's dive to 200 is held: XP
   paid, no win, no best, the row waits with ROCK BOTTOM).
@@ -1165,7 +1176,7 @@ first. **Deepest wins, then the earlier tick** (`logic.js#rankCompare`). One rou
   own end whatever the host's state says; the podium waits for a rival's run still live (`createLiveWait(liveOf)`) and is then scored from
   the nodes as they stand. A phone whose own GO missed the start WATCHES, told plainly (YOU MISSED THE START — NOT COUNTED). A refresh
   mid-match takes its own run back up from the node (its moves so far replayed — `stage.js#adopt({ log })`) if the darkness has not
-  ended it. The last half minute shows a small clock (0:27).
+  ended it. The last half minute shows a small clock (0:27); **THE LAST 10 s (THE WRAP): it GROWS** (its own 34 px glyphs — `.ff-clock.is-ten`, hudgl.js `k.ten` — from 0.8 to 1 over the ten seconds, `TEN_GROW`), a soft pulse (`TEN_PULSE`) + a soft tick each second (JAYWALK's `runway-tick`; its stopwatch is a 2-ticks-a-second LOOP: not it) and at 0 THE BELL (HIGH RISE's crystal bell an octave down) right before TIME'S UP. MATCH only (`ghostsFrame`); reduced motion = big, no pulse; a second that went by unseen never ticks; nothing in the page changes.
 - **THE TEST PAGE's BOT ROOM** (`?mode=match&rivals=N` — `matchsim.js`, lazy; `&watch=1` = OUT watches the leader; `&simshift=ticks` moves
   the bots' clock for a look check): N bots on the run's own seed, turned into the chunks their phones would send (the writer's own rule:
   FINAL events, every 250 ms, 200 ms on the line) and fed to the ghosts exactly as a room's proof nodes are. Nothing counts, nothing is
@@ -2164,6 +2175,14 @@ fourth friend "was missing". `stage.js#wire` lets go inside `.ff-final`; `e2e-fr
 - **STAYS IN THE PAGE (not on screen while the ball falls):** the opening, PAUSED + its count, HOW TO PLAY, 3 · 2 · 1 + the names, the OUT
   card + Call the Winner's sheet, the end card / the podium, the share sheet, ☰ / SOUNDS (hidden in play on the test page; the console's
   corner buttons are static).
+- **THE CORNER (THE WRAP, Nov 30 — a player's report: the number + the top line jumped into the top-left corner mid-game):** the HUD's places
+  are measured from the page, and a resize baked them WITHOUT asking whether the page could be measured: hidden, the stage 0 × 0, or — the
+  likeliest real way — THE END SCREEN up (`.is-final` sets the number's node to `display: none`; the page's FIRST resize event always baked),
+  and the next run played with the number at 0,0. NOW: a bake is OWED (`dirty` = bake · `check` = look) and paid in the first frame whose
+  page can be measured (`hudgl.js#seen`: visible, the stage + the number's node > 0, never on the end screen) · `check` is asked at a resize /
+  pageshow / visualViewport resize / the way back (one 150 ms settle), when a look is shown and when a run starts: it bakes ONCE only if the
+  size changed or the number sits > 8 px from its source (`moved`) · the rail's pieces keep their places relative to the canvas and are
+  baked again with the rest. Never read per frame (only while something is owed). Check: `freefall-play.mjs --wrap`.
 - **THE GROUP FADE:** an element's opacity fades its layers TOGETHER — the big number at 0.82 while WATCHING (+ `.ff-hud`'s fades) is drawn
   once into a small render target, then faded as one (a layer-by-layer fade let the glow show through a translucent letter: the reviewer's
   catch). The other fades (a band, a call, a callout, the card) are short and stay layer by layer.
@@ -2556,6 +2575,34 @@ a moved trailing comment left `// <file>#<n>`. The note below has the same `<fil
 - **tuning.js#11** — ---- THE AREAS (by floor — pure, for the views; logic.js#areaOf reads them): THE TRENCH = everything past THE BOTTOM (solo only — the other modes end ON floor 200), the deep's palettes cycled, one LAP every `GEN.lap.every` floors
 - **tuning.js#12** — a run's whole log at most: ONE entry a tick (the ticks rise) — so never more entries than the longest mode has ticks
 - **tuning.js#13** — the longest a packed entry is: '.' + a gap (≤ 4 base-36 digits: 108000 = "2bc0") + a sign + a turn (≤ 3 digits: 2048 = "1kw")
+- **tuning.js#wrap** (moved THE WRAP)
+```
+/**
+ * THE TABLE. A row:
+ *   maxSpin     MAX SPIN: the most the tower may turn in ONE tick (angle units; 171 ≈ 2.5 turns a second) — the phone clamps, the judge refuses more
+ *   first       the tick of the FIRST landing (the ball drops in onto floor 0)
+ *   bounce      a BOUNCE: the ticks from a landing on a SAFE slice to the next landing on the SAME floor — it never changes with depth
+ *   fall        a FALL: the ticks from passing a floor (a gap, or a shatter) to the landing on the next one — it never changes with depth
+ *   blaze       THE BLAZE: this many floors fallen in a row without a bounce light it
+ *   shatterSafe (F2 — the owner's rule b) THE LANDING RIGHT AFTER A SHATTER is never an out: red there = a BOUNCE (the clean count resets as for any bounce)
+ *   dark        THE LIGHTS GO OUT: `grace` ticks of rest, then one floor every `pace` ticks; never more than `lead` floors above the ball's floor.
+ *               F3B — IT EASES WITH DEPTH (darkPaceAt): `pace` down to floor `easeFrom`, then a straight line to `paceDeep` at floor `easeTo`,
+ *               `paceDeep` from there on — by the floor the BALL is on when a step is set (a row without them: `pace` at every depth)
+ *   human       THE HUMAN PACE the fairness proofs are written for: a reaction of `react` ticks, then at most `spin` units a tick (1 turn a second)
+ *   gen         THE LAYOUT (tower-gen.js) — difficulty comes from here only. Curves by floor (rampOf), each value in 256ths:
+ *                 gaps  the gaps a floor has (512 = 2; the fraction = the chance of one more) · wide  the chance a gap is 2 slices wide (else 1)
+ *                 red   the red slices a floor aims for · hug  the chance a slice BESIDE a gap turns red
+ *               blind (F5B: the floors that carry NO red — hidden until their breakthrough) · redFrom (no red above it) · hugFrom (red never beside a gap above it) · belowUntil (above it the slices straight below a gap are never red)
+ *               windowRamp (THE FALL WINDOW comes in over this many floors from `belowUntil`: the escape a floor may ask for grows from 0 to the human reach)
+ *               redMax · safeMin · gapSlicesMax (the hard bounds) · lap { from, every, red, hug } (THE TRENCH: past `from`, every `every` floors
+ *               the red aim grows by `red` 256ths and the hug chance by `hug`)
+ *               move (F2 — MOVING RED, THE TRENCH only: floors ≥ `from`): { from, pace (the ticks it stays on a slice — a fixed slow rate), max (the
+ *               longest track, slices), chance (256ths: a floor of the first lap has one) + lap (… more each lap), two (from this lap TWO reds move) } — tower-gen.js#moverInto
+ *   modes       each mode's `finish` (the floor that ends the run as MADE IT; null = endless) + `capTicks` (the tick the run ends where it stands)
+ *               + `holds` (F2 — THE HOLD: how often a run may be held — the page hidden / the phone locked; solo only: a match never holds)
+ *   (derived)   reach = THE FALL WINDOW's human reach in angle units · hop = the longest red run (slices) a human-paced bounce crosses
+ */
+```
 
 #### ghost-fx.js
 - **ghost-fx.js#1** — FREEFALL — THE GHOSTS' LAYER (F4B — docs/freefall.md "THE GHOSTS"): what a rival LOOKS like on my tower. Its own small scene, drawn (→ §1, docs/freefall.md MODULE NOTES)
@@ -2675,6 +2722,38 @@ a moved trailing comment left `// <file>#<n>`. The note below has the same `<fil
 - **proof.js#8** — (AHEAD of its own segment's clock. In the run's FIRST segment: a log made in advance — refused. PAST A HOLD (the fresh-eyes review's (→ §2, docs/freefall.md MODULE NOTES)
 - **proof.js#9** — (F4B: more holds than the mode has — a match / the daily: ANY hold — is refused by name BEFORE the clock: a cut never turns it into a shorter honest run)
 - **proof.js#10** — a SOLO run's node: the seed = logic.js#seedOf(code, matchId, its own GO) — picked AFTER GO, nobody can shop for a tower
+- **proof.js#11** (moved THE WRAP)
+```
+/**
+ * THE CLOCK (JAYWALK's + HIGH RISE's, number for number — a run is played ON the server's clock; every chunk carries the moment it ARRIVED):
+ *   ahead   a chunk's LAST event at most 2 s ahead of its own timestamp — more = a sped-up game / a log made in advance → REFUSED
+ *   behind  … its FIRST event at most 8 s behind it — more, with no silence to explain it = SLOW MOTION → the run is CUT there
+ *   drop / catchUp / jitter   THE DROPPED SIGNAL: a silence (≤ 75 s), then the queued chunks landing together and back on the clock
+ *           within 15 s, each less late than the one before — never held against the run
+ *   grant   THE PAUSE GAP (F4B): the chunk that CARRIES a hold — with every move before it — must ARRIVE within 2 s of the hold's own tick
+ *           (F4A froze the run's clock at any hold: the 8 s of play before it could arrive at any time). Later = no pause was granted: the
+ *           clock never stood, the run is CUT before that chunk
+ *   flushMs the phone uploads its new FINAL events this often (the owner: chunked ~200–250 ms) · chunkMax / chunks = the rules' bounds
+ */
+```
+- **proof.js#12** (moved THE WRAP)
+```
+/**
+ * THE SPEED CHECK, BOTH WAYS + THE DROPPED SIGNAL + THE HOLDS' CLOCK. A run is played on THE RUN's CLOCK: tick 0 = `go` + START_LEAD_MS;
+ * a HOLD at tick T freezes it — no tick passes while the run is held — and it goes on at T at `h[s]` + RESUME_LEAD_MS (the server's stamp
+ * of the way back). A chunk's `at` = the server's time it ARRIVED.
+ *   ahead   in WALL time: a chunk's last event can not lie more than 2 s after its own arrival — on its own segment's clock
+ *   behind  in RUN ticks: its first event at most 8 s of PLAY behind the run's clock at its arrival (the time a run stood held is no
+ *           lateness: the tail a phone could not send before it was locked lands when it is back)
+ *   a hold's stamp can not lie before the hold itself; events after a hold WITHOUT its stamp — or AHEAD of it (a stamp that landed late:
+ *   the phone had gone on without it) — have no clock: the run is CUT at that hold
+ *   THE PAUSE GAP (F4B): a hold FREEZES the clock only when it was GRANTED — its own chunk (the hold + every move before it) arrived within
+ *   CLOCK.grant of the hold's tick on the wall. A hold whose chunk came later was no pause: the clock ran on, the chunks before it are
+ *   held to that running clock, and the run is CUT before the hold's own chunk ('pause')
+ * → null (honest) | { why: 'go' | 'chunks' | 'clock' | 'ahead' | 'hold clock' } (refused) |
+ *   { why: 'behind' | 'pause', tick, events (the events before the cut — the run counts up to them) } | { why: 'hold', tick, seg (the segments that have a clock) }
+ */
+```
 
 #### logic.js
 - **logic.js#1** — FREEFALL — THE RUN's WORDS, SEEDS, AREAS + SCORING (F1 — docs/freefall.md): PURE (no DOM, no clock). The solo run node, the match and the daily arrive in F2–F5; what every one of them will share lives here: the end's words, the seed a run is played on, the tick of a touch, THE AREAS, THE RANKING, the feats.

@@ -90,9 +90,9 @@ test('GROUP 2 — a too-perfect run is HELD: XP paid (a counted solo play of XP 
   assert.equal(id, 'ABCD_m1_p123');
   assert.deepEqual(node, { pid: 'p123', n: 'FALLER', t: '1234', g: 'freefall', key: 'ABCD_m1', at: T0 - 5000, f: 160, b: 30, br: 52, ff: 'harbor terminal', so: 1, why: 'NO BOUNCE FOR 52 FLOORS (THE LINE: 40)', rec: T0 });
   assert.equal(heldId('A.B#C', 'x/y'), 'A-B-C_x-y', 'a database key');
-  // in a MATCH: held = no win (the XP stands), the row says MATCH
+  // in a MATCH: held = no win (the XP stands) — THE HELD WINNER (the owner, Nov 30): the honest rival takes it; the row says MATCH
   const m = extractMatch({ ...soloGame('u1', tooPerfect), mode: 'match', participants: { u1: true, u2: true }, results: { u1: tooPerfect, u2: { f: 40, t: 3000, w: 'red', b: 30, br: 6 } } });
-  assert.equal(m.rows.u1.win, false); assert.equal(m.rows.u2.win, false, 'the next one down is not given the win either (a held row still placed first)');
+  assert.equal(m.rows.u1.win, false); assert.deepEqual([m.rows.u2.win, m.rows.u2.rank, m.rows.u2.c.w, m.rows.u1.rank], [true, 1, 1, 1], 'the best non-held run wins as if first; the held row keeps its place');
   assert.equal(m.rejected.find(r => r.v === 'held').so, 0);
 });
 

@@ -551,7 +551,7 @@ export function extractMatch(game, ctx = {}) {
   const n = Object.keys(game.participants || {}).length;
   const firsts = rows.filter(r => r.rank === 1).length;
   const solo = n === 1;   // (THE SOLO LANE: no win, no placing, no night points — the streak + a small capped XP; the records on the solo boards)
-  const out = { gid: game.id, n, solo, mode: game.mode || (game.settings && game.settings.mode) || null, rows: {}, rejected: [] };
+  const out = { gid: game.id, n, solo, mode: game.mode || (game.settings && game.settings.mode) || null, rows: {}, rejected: [] }, held = [];
   for (const row of rows) {
     if (!game.participants[row.uid]) continue;
     // a win is a first place that isn't shared by the whole table (a total deadlock is nobody's win)
@@ -560,7 +560,7 @@ export function extractMatch(game, ctx = {}) {
     EXTRA[game.id](game, row.uid, o, row, ctx, win);
     if (solo && (soloEmpty(game, row.uid, row) || o.hidden)) o.empty = 1;   // (B1: nothing answered, nothing scored → never counted; THE DROP B: a solo SURVIVAL's time past its rows — hidden time — neither)
     // (FREEFALL FIX C — THE HOLD: a HELD row is no win on the wins board and no verified play toward THE BOARD's listing — the XP stands)
-    if (o.held) { o.win = false; delete o.c.w; }
+    if (o.held) { o.win = false; delete o.c.w; held.push(row.uid); }
     if (game.sv === 1 && VERIFIED_SOLO.includes(game.id) && !((game.results || {})[row.uid] || {}).bad && !o.empty && !o.held) o.sv = 1;
     delete o.held;   // (THE PROOF PASS: the server's own replay, not refused)
     delete o.hidden;
@@ -568,5 +568,20 @@ export function extractMatch(game, ctx = {}) {
     delete o.rejected;
     out.rows[row.uid] = o;
   }
+  const w = solo ? [] : heldWinners(out.rows, held, game.results || {});
+  if (w.length) { for (const u of w) { const o = out.rows[u]; o.rank = 1; o.win = true; o.c.w = 1; } out.hw = { w, h: held }; }
   return out;
+}
+/**
+ * THE HELD WINNER (the owner, Nov 30 — FREEFALL WRAP; FREEFALL · JAYWALK · HIGH RISE, the one rule): a HELD run never takes a match's win — it
+ * goes to the best NON-held run in the replay's order (a refused run is no run), credited AS IF FIRST (rank 1: the wins board, the win XP; the
+ * night's points + Call the Winner: api/_lib/held.js#passNight). Only when the held runs kept EVERY first place: an honest first is untouched
+ * (a held 2nd changes nothing). A full tie stays a draw; the honest runs all tied with each other (two or more) = a draw among them; nobody
+ * honest = nobody wins. The held row keeps its own rank + XP. → the uids that take the win ([] = nothing changes) (PURE)
+ */
+export function heldWinners(rows, held, results) {
+  const all = Object.keys(rows), H = new Set(held);
+  if (!H.size || all.every(u => rows[u].rank === 1) || all.some(u => rows[u].rank === 1 && !H.has(u))) return [];
+  const honest = all.filter(u => !H.has(u) && !(results[u] || {}).bad), best = Math.min(...honest.map(u => rows[u].rank)), top = honest.filter(u => rows[u].rank === best);
+  return top.length > 1 && top.length === honest.length ? [] : top;
 }

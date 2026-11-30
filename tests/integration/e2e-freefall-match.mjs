@@ -311,14 +311,14 @@ async function partA() {
   const myPlace = i => J.st.find(r => r.uid === uids[i]).rank, ORD = ['', '1ST', '2ND', '3RD'];
   // (F5B — THE FINAL SHAPE: each body = the cause + THE NUMBER + FLOORS + YOUR BEST; the place shows in THIS MATCH's top 3 — the YOU line only from 4th down)
   ok(pod.every((x, i) => x.n === String(J.fin.results[uids[i]].f) && !x.place && !x.you && x.ebK === 'THIS MATCH' && x.ebRows === 3 && (x.scroll <= 1 || x.ebFits)) && pod[0].cause === END_WORDS.made && pod[1].cause === END_WORDS.red && pod[2].cause === END_WORDS.dark, `each player's own body: ${pod.map((x, i) => `"${x.cause} · ${x.n} FLOORS" (${ORD[myPlace(i)]}; ${x.ebK} ${x.ebRows} rows, ${x.scroll} px over)`).join(' | ')}`);
-  ok(pod[1].callLine === `YOUR CALL WAS RIGHT · +${callBonus(2)} POINTS` && !pod[0].callLine && !pod[2].callLine, `BOB's call on his own screen: "${pod[1].callLine}"`);
+  ok((pod[1].callLine === `YOUR CALL WAS RIGHT · +${callBonus(2)} POINTS` || (ffTooPerfect(J.fin.results[uids[0]]) && pod[1].callLine === 'YOUR CALL MISSED')) && !pod[0].callLine && !pod[2].callLine, `BOB's call on his own screen: "${pod[1].callLine}"`);
   const want = J.st.map(r => NAMES[uids.indexOf(r.uid)]).join(' ');
   ok(pod.every(x => x && x.order.join(' ') === want), `the podium LISTS every player, in the ranking's order (${want}) — the phones list: ${pod.map(x => (x ? x.order.join(' ') || 'nobody' : '—')).join(' | ')}`);
   ok((await all(I, async p => (await state(p)).hud.hud)).every(h => !h.outCard && !h.watching && !h.count), 'the match\'s own pieces are put away under the podium (the OUT card, the WATCHING line, the count)');
   ok(pod[0].bar === 'REMATCH' && pod.slice(1).every(x => /REMATCH|WAITING/.test(x.bar)), `the universal footer in a match: REMATCH (${pod.map(x => x.bar).join(' | ')})`);
-  ok(J.fin.calls && J.fin.calls[uids[1]] && J.fin.calls[uids[1]].ok && J.fin.calls[uids[1]].bonus === callBonus(2), `BOB's call was right: +${callBonus(2)} game-night points`);
+  ok(J.fin.calls && J.fin.calls[uids[1]] && J.fin.calls[uids[1]].w === uids[0] && (ffTooPerfect(J.fin.results[uids[0]]) || (J.fin.calls[uids[1]].ok && J.fin.calls[uids[1]].bonus === callBonus(2))), `BOB called ALICE (${JSON.stringify(J.fin.calls[uids[1]])})`);   // (the host's judging — the server judges it again against who really won: below)
   const night = await until(async () => { const nr = await dbGet(`rooms/${code}/night/${m}`); return nr && nr.p ? nr : null; }, 8000);
-  ok(night && night.g === 'freefall' && night.b && night.b[uids[1]] === callBonus(2) && night.p[uids[0]] > night.p[uids[1]], `the night record: FREEFALL, ALICE first, the call's bonus on it (${JSON.stringify(night && night.p)})`);
+  ok(night && night.g === 'freefall' && Object.keys(night.p).length === 3 && [1, 2, 3].every(v => Object.values(night.p).includes(v)), `the night record: FREEFALL, 1st / 2nd / 3rd's points (${JSON.stringify(night && night.p)})`);   // (THE HELD WINNER: ALICE's dive is HELD — the server moves the win within seconds of the report: checked below)
   await H.shot(pages[0], 'match-podium-winner'); await H.shot(pages[1], 'match-podium');
   // THE SWITCH ON (the code's own): the match is COUNTED — every player's best = the judge's floor; ALICE's 200 = ROCK BOTTOM (+ SPLASHDOWN)
   const done = await until(async () => { const d = await dbGet(`results/${code}_${m}`); return d && d.st === 'done' ? d : null; }, 45000);
@@ -331,7 +331,21 @@ async function partA() {
   note(`ALICE's dive: ${J.fin.results[uids[0]].f} floors · ${J.fin.results[uids[0]].b} bounces · best no-bounce run ${J.fin.results[uids[0]].br} → ${aliceHeld ? 'HELD (too perfect)' : 'counted'}`);
   ok(ps.every((x, k) => (k === 0 && aliceHeld) ? !(x && x.b && x.b['freefall-solo']) : x && x.b && x.b['freefall-solo'] && x.b['freefall-solo'].a === J.fin.results[uids[k]].f), `… each player's best on freefall-solo = the judge's floor${aliceHeld ? ' — ALICE\'s HELD: no best' : ''} (${ps.map((x, k) => `${NAMES[k]} ${x && x.b && x.b['freefall-solo'] ? x.b['freefall-solo'].a : '—'}`).join(' · ')})`);
   ok(ps.every((x, k) => x && done.o && done.o[pids[k]] && done.o[pids[k]].xp && done.o[pids[k]].xp.gain > 0), '… XP for all three (a held run is paid its XP)');
-  ok(aliceHeld ? !done.o[pids[0]].win && !done.o[pids[1]].win && !done.o[pids[2]].win : !!done.o[pids[0]].win && !done.o[pids[1]].win && !done.o[pids[2]].win, aliceHeld ? '… the win: nobody (the deepest run is HELD — never handed to the next one)' : '… the win: ALICE alone (the deepest)');
+  const FR = J.fin.results, next2 = [1, 2].sort((x, y) => FR[uids[y]].f - FR[uids[x]].f || FR[uids[x]].t - FR[uids[y]].t)[0], winK = aliceHeld ? next2 : 0;
+  ok([0, 1, 2].every(k => !!done.o[pids[k]].win === (k === winK)), aliceHeld ? `… THE HELD WINNER: the deepest run is HELD — the win is ${NAMES[next2]}'s, the best non-held run` : '… the win: ALICE alone (the deepest)');
+  if (aliceHeld) {
+    ok(done.o[pids[next2]].rank === 1 && done.o[pids[next2]].xp.parts.some(x => x.k === 'win') && !done.o[pids[0]].xp.parts.some(x => x.k === 'win'), '… the win XP too, as if first; ALICE keeps her own XP, no win in it');
+    const nt = await until(async () => { const nr = await dbGet(`rooms/${code}/night/${m}`); return nr && nr.p[uids[next2]] === 3 ? nr : null; }, 10000);
+    ok(!!nt && nt.p[uids[0]] === 2 && !(nt.b && nt.b[uids[1]]), `… the night: 3 to ${NAMES[next2]}, 2 to ALICE; BOB's call on ALICE pays nothing (${JSON.stringify(nt)})`);
+    const gc = await dbGet(`rooms/${code}/game/calls`);
+    ok(gc && gc[uids[1]] && gc[uids[1]].ok === false, `… Call the Winner judged against the real winner (${JSON.stringify(gc)})`);
+    const line = await until(async () => { const x = await podiumOf(pages[1], NAMES.slice(0, 3)); return x && x.callLine === 'YOUR CALL MISSED' ? x : null; }, 8000), p2 = await all(I, p => podiumOf(p, NAMES.slice(0, 3)));
+    ok(!!line, `… BOB's own screen says so: "${line ? line.callLine : p2[1].callLine}"`);
+    ok(p2.every(x => x.order.join(' ') === want && /ALICE FELL THE DEEPEST/.test(x.win)), `… the podium keeps the replay's order (${p2[0].order.join(' ')})`);
+    const txt = await all(I, p => p.evaluate(() => (document.querySelector('.ff-final') || document.body).innerText));
+    ok(txt.every(x => !/(^|[^a-z])held([^a-z]|$)|TOO PERFECT|REVIEW/i.test(x)), '… nothing on any podium says held');
+    await sleep(600); await H.shot(pages[0], 'held-winner-held'); await H.shot(pages[next2], 'held-winner-winner'); await H.shot(pages[3 - next2], 'held-winner-other');
+  }
   if (aliceHeld) {
     const hn = await until(() => dbGet(`ffheld/${heldId(`${code}_${m}`, pids[0])}`), 15000);
     ok(!!hn && hn.pid === pids[0] && hn.f === 200 && hn.so === 0 && /bottom/.test(hn.ff) && /harbor/.test(hn.ff) && /THE LINE/.test(hn.why), `… ALICE's run waits on /admin's HELD list: ${hn ? `${hn.f} floors · MATCH · "${hn.why}" · cards waiting: ${hn.ff}` : 'NOT RECORDED'}`);

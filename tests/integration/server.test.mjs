@@ -4064,3 +4064,123 @@ test('HIGH RISE — THE ANTI-CHEAT PASS: a perfect-timing SCRIPT\'s SOLO run is 
     assert.ok(!rj.held.some(x => x.id === rid) && (await val(`ffheld/${rid}`)) == null, 'REJECT: off the list'); assert.deepEqual([s4.xp, s4.b['highrise-solo'].a], [s3.xp, s3.b['highrise-solo'].a], '… nothing else moves');
   } finally { process.env.ADMIN_PIDS = keep || ''; await ref('audit').remove(); }
 });
+
+// THE HELD WINNER (FREEFALL WRAP, Nov 30 — match-report.js#heldWinners · held.js#passNight; the pure half: tests/held-winner.test.mjs)
+test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match whose 1st is HELD → the 2nd gets the win, the win XP, the wins board, 1st\'s night points + Call the Winner; the held run its XP alone; RELEASE gives the run, never the win; a held 2nd changes nothing', async (t) => {
+  t.after(async () => { await ref('testJwAntiCheat').set(false); await ref('testHrAntiCheat').set(null); await ref('testFreefallCounts').set(null); });
+  await ref('/').update({ testJwAntiCheat: null, testHrAntiCheat: null, testFreefallCounts: null, testHighriseCounts: null, testReportAll: null, 'progress/resetAt': null });
+  onV2Day(); tick(900_000);
+  const { callBonus } = await import('../../js/core/playlist.js'), { extractMatch } = await import('../../js/core/match-report.js');
+  const { nightStandings } = await import('../../js/core/night.js');
+  const FM = await import('../../js/games/freefall/match.js'), FE = await import('../../js/games/freefall/engine.js'), FP = await import('../../js/games/freefall/proof.js'), FT = await import('../../js/games/freefall/tuning.js'), FG = await import('../../js/games/freefall/tower-gen.js');
+  const { botRun } = await import('../../js/games/freefall/matchsim.js');
+  const HL = await import('../../js/games/highrise/logic.js'), HP = await import('../../js/games/highrise/proof.js'), HS = await import('../../scripts/highrise-hold-sim.mjs');
+  const JL = await import('../../js/games/jaywalk/logic.js'), JE = await import('../../js/games/jaywalk/engine.js'), JC = await import('../../js/games/jaywalk/course.js'), JT = await import('../../js/games/jaywalk/tuning.js'), JH = await import('../../scripts/jaywalk-humans.mjs'), { packLog } = await import('../../js/games/jaywalk/replay.js');
+  const { scoreCalls: ffCalls } = FM, { freefallMatch } = await import('../../api/_lib/freefall.js'), { highriseMatch } = await import('../../api/_lib/highrise.js'), { jaywalkMatch } = await import('../../api/_lib/jaywalk.js');
+  const { scoreCalls: hrCalls } = await import('../../js/games/highrise/match.js');
+  const MS = 1000 / 60;
+  const ffScript = (seed, maxFloor) => {
+    const run = FE.createRun({ seed, mode: 'match' });
+    for (let T = 0; !FE.isOver(run) && T < 20000 && run.floor < maxFloor; T++) {
+      const fl = FE.floorNow(run); let best = null;
+      for (let k = 0; k < FT.SLICES; k++) { if (!((fl.gap >> k) & 1)) continue; const a = FG.wrap(-Math.floor((FG.sliceStart(k) + FG.sliceStart(k + 1)) / 2) - fl.twist), d = FG.angDiff(a, run.a); if (best === null || Math.abs(d) < Math.abs(best)) best = d; }
+      if (best) FE.turn(run, T, Math.max(-FT.MAX_SPIN, Math.min(FT.MAX_SPIN, best)));
+      FE.stepTo(run, T);
+    }
+    if (!FE.isOver(run)) FE.stepTo(run, 20000);
+    // (sent again as a phone sends it: the FINAL events every 15 ticks)
+    const log = FE.logOf(run), r2 = FE.createRun({ seed, mode: 'match' }), chunks = []; let i = 0, sent = 0;
+    const flush = T => { const n = FP.finalCount(r2); if (n > sent) { chunks.push({ s: FP.packRange(r2, sent, n), at: T + 9 }); sent = n; } };
+    for (let T = 0; !FE.isOver(r2) && T < 20000; T++) { while (i < log.length && log[i].t === T) { const e = log[i++]; FE.turn(r2, T, ((e.a - r2.a + 6144) % 4096) - 2048); } FE.stepTo(r2, T); if (T % 15 === 0) flush(T); }
+    flush(r2.end);
+    return { chunks, result: FE.resultOf(r2) };
+  };
+  const ffNode = (S, B, go) => { const c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); return { go, c, e: B.end ? B.end.e : { f: B.result.floor, t: B.result.tick, w: B.result.cause } }; };
+  const GAMES = {
+    freefall: { tree: 'ff', board: 'freefall-solo', match: freefallMatch, calls: ffCalls, start: (code, id, go) => FM.matchStart(code, id, { x: { go } }),
+      held: (S, go, cap = 160) => ffNode(S, ffScript(S.seed, cap), go), honest: (S, go, k) => ffNode(S, botRun(S.seed, k, { bot: 'good', maxFloor: k === 1 ? 60 : 20 }), go), m: r => r.f },
+    highrise: { tree: 'hr', board: 'highrise-solo', match: highriseMatch, calls: hrCalls, start: (code, id, go) => HL.matchStart(code, id, { x: { go } }),
+      node: (S, bot, go, cap) => { const P = HS.playLog(S.seed, 'match', bot, { maxFloor: cap }), c = {}; P.taps.forEach((x, i) => { c[i] = { s: HP.packFrom(P.taps, i, i + 1), at: S.playAt + Math.round(x * MS) + 250 }; }); return { go, c, e: { f: 0, t: 0, w: 'x' } }; },
+      held(S, go) { return this.node(S, HS.SCRIPTS.window('s'), go, 400); }, honest(S, go, k) { return this.node(S, HS.honestBot(k === 1 ? 'good' : 'casual', `h${k}`), go, k === 1 ? 60 : 12); }, m: r => r.f },
+    jaywalk: { tree: 'jw', board: 'jaywalk-solo', match: jaywalkMatch, calls: JL.scoreCalls, start: (code, id, go) => JL.matchStart(code, id, { x: { go } }),
+      node: (S, bot, go, lanes) => { const run = JE.createRun({ seed: S.seed, mode: 'match' }), course = JC.createCourse(S.seed, { cv: 2 }), log = JH.playLog(run, course, bot, JT.MODES.match.cap, lanes), c = {}; let from = 0, k = 0;
+        while (from < log.length) { const edge = (Math.floor(log[from].t / 60) + 1) * 60; let to = from; while (to < log.length && log[to].t < edge) to++; c[k++] = { s: packLog(log.slice(0, to), from), at: S.playAt + Math.round(edge * MS) + 120 }; from = to; } while (!JE.isOver(run)) JE.step(run, course, ''); return { go, cv: 2, c, e: { l: run.best, t: run.bestT, w: run.cause || '' } }; },
+      held(S, go) { return this.node(S, JH.scriptBot({ look: 22, seed: S.seed }), go, 200); }, honest(S, go, k) { return this.node(S, JH.humanBot(k === 1 ? JH.SKILLS.elite || 'elite' : JH.SKILLS.good || 'good', { seed: `h${k}` }), go, k === 1 ? 40 : 12); }, m: r => r.l },
+  };
+  let mN = 0;
+  for (const [gid, G] of Object.entries(GAMES)) {
+    const U = ['a', 'b', 'c'].map(x => `u-hw-${gid}-${x}`), code = nextCode();
+    for (const u of U) await ensure(u, `HW${u.slice(-1).toUpperCase()}${gid.slice(0, 4).toUpperCase()}`);
+    const P = await Promise.all(U.map(u => val(`uids/${u}`)));
+    const play = async build => {
+      for (let tries = 0; ; tries++) {
+        assert.ok(tries < 30, `${gid}: no fixture in 30`);
+        const matchId = `hw${(mN++).toString(36)}${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12), go = clock - 420_000, S = G.start(code, matchId, go), nodes = build(S, go);
+        if (!nodes) continue;
+        const J = G.match({ code, matchId, uids: U, nodes }), R = J.game && J.game.results;
+        if (!J.game || U.some(u => R[u].bad)) { if (tries === 29) console.log(gid, JSON.stringify(J).slice(0, 900)); continue; }
+        const ex = extractMatch(J.game), order = [...U].sort((x, y) => ex.rows[x].rank - ex.rows[y].rank);
+        return { code, matchId, go, S, nodes, J, R, ex, order };
+      }
+    };
+    const room = async (F, night) => {
+      await ref(`rooms/${code}`).update({
+        meta: { hostId: U[0], status: 'playing', createdAt: clock - 600_000, activeAt: clock },
+        players: Object.fromEntries(U.map((u, i) => [u, { name: `N${i}`, color: 'cyan', avatar: 'bolt', joinedAt: i + 1, pid: P[i] }])),
+        presence: Object.fromEntries(U.map(u => [u, { online: true, lastSeen: clock, v: 2, c: { a: true } }])),
+        game: { id: gid, matchId: F.matchId, phase: 'final', mode: 'match', seed: F.S.seed, playAt: F.S.playAt, g0: F.go, participants: Object.fromEntries(U.map(u => [u, true])), settings: {}, phaseStartAt: clock, results: F.R, ...(night.calls ? { calls: night.calls } : {}) },
+        [`night/${F.matchId}`]: { g: gid, at: clock, p: night.p, n: Object.fromEntries(U.map((u, i) => [u, `N${i}`])), ...(night.b ? { b: night.b } : {}) },
+        [`${G.tree}/${F.matchId}`]: F.nodes,
+      });
+    };
+    // ---- A HELD FIRST
+    tick(600_000);
+    const F = await play((S, go) => ({ [U[0]]: G.held(S, go), [U[1]]: G.honest(S, go, 1), [U[2]]: G.honest(S, go, 2) }));
+    assert.ok(F.ex.rejected.some(r => r.uid === U[0] && r.v === 'held') && F.ex.rejected.length === 1 && G.m(F.R[U[0]]) > G.m(F.R[U[1]]) && G.m(F.R[U[1]]) > G.m(F.R[U[2]]), `${gid}: the fixture (${U.map(u => G.m(F.R[u])).join(' · ')}; ${JSON.stringify(F.ex.rejected)})`);
+    // C was out first and called … the held leader; the host's own (replay-order) judging paid that call
+    const outAt = u => F.S.playAt + F.R[u].e * MS;
+    F.nodes[U[2]].k = { w: U[0], at: Math.round(outAt(U[2]) + 1500) };
+    const hostCalls = G.calls({ ...F.J.game }, F.nodes, F.R), b0 = hostCalls[U[2]] ? { [U[2]]: hostCalls[U[2]].bonus } : null;
+    assert.ok(hostCalls[U[2]] && hostCalls[U[2]].ok && b0[U[2]] === callBonus(2), `${gid}: the host's own call record`);
+    await room(F, { p: { [U[0]]: 3, [U[1]]: 2, [U[2]]: 1 }, b: b0, calls: hostCalls });
+    const s0 = await Promise.all(U.map(u => stats(u)));
+    const ra = await report(U[2], F);   // (the third reports: everyone is counted)
+    assert.equal(ra.status, 'counted', `${gid}: counted`);
+    const o = (await val(`results/${code}_${F.matchId}`)).o, s1 = await Promise.all(U.map(u => stats(u)));
+    assert.deepEqual([o[P[0]].win, o[P[1]].win, o[P[2]].win], [false, true, false], `${gid}: the 2nd has the win`);
+    assert.ok(o[P[1]].rank === 1 && o[P[1]].xp.parts.some(x => x.k === 'win'), `${gid}: the win XP, as if first (${JSON.stringify(o[P[1]].xp.parts)})`);
+    assert.ok(!o[P[0]].xp.parts.some(x => x.k === 'win') && o[P[0]].xp.gain > 0, `${gid}: the held run: its XP, never the win's`);
+    const wins = s => (s && s.g && s.g[gid] && s.g[gid].w) || 0;
+    assert.deepEqual(s1.map((s, i) => wins(s) - wins(s0[i])), [0, 1, 0], `${gid}: the wins count`);
+    const lbw = await Promise.all(P.map(p => val(`lb/${gid}-wins/all/${p}`)));
+    assert.ok(lbw[1] === 1 && !lbw[0] && !lbw[2], `${gid}: the wins board: the 2nd's row alone (${JSON.stringify(lbw)})`);
+    const n1 = await val(`rooms/${code}/night/${F.matchId}`);
+    assert.deepEqual([n1.p[U[0]], n1.p[U[1]], n1.p[U[2]], n1.b], [2, 3, 1, undefined], `${gid}: the night: 3 to who won, 2 to the held first; the call on the held run pays nothing now`);
+    assert.deepEqual([n1.g, n1.n[U[0]]], [gid, 'N0'], '… the rest of the record as it was'); assert.equal(nightStandings({ m: n1 }).find(r => r.wins).uid, U[1]);
+    const g1 = await val(`rooms/${code}/game`);
+    assert.deepEqual(g1.calls, { [U[2]]: { w: U[0], ok: false, bonus: 0 } }, `${gid}: Call the Winner's list: wrong`); assert.equal(g1.rescored, 1, `${gid}: … and the podiums' call line is built again`); assert.deepEqual(Object.keys(g1.results).sort(), [...U].sort());
+    assert.ok(!/held|hold/i.test(JSON.stringify([n1, g1.calls])) && G.m(g1.results[U[0]]) === G.m(F.R[U[0]]), `${gid}: the podium keeps the replay's order, nothing says held`);
+    assert.equal((await report(U[0], F)).status, 'done', `${gid}: once`);
+    // ---- RELEASE: the run's row — never the win
+    const hid = `${code}_${F.matchId}_${P[0]}`;
+    assert.ok(await val(`ffheld/${hid}`), `${gid}: on the HELD LIST`);
+    await ensure('u-hwboss', 'BOSS'); const keep = process.env.ADMIN_PIDS; process.env.ADMIN_PIDS = `${await val('uids/u-hwboss')}`;
+    try {
+      await adminAction('u-hwboss', { action: 'heldRelease', id: hid });
+      const s2 = await Promise.all(U.map(u => stats(u)));
+      assert.ok(s2[0].b[G.board].a > 0, `${gid}: RELEASE: its board row`); assert.deepEqual(s2.map(wins), s1.map(wins), `${gid}: … the win stays with the honest winner`); assert.equal(s2[0].xp, s1[0].xp, '… never XP again');
+      assert.deepEqual((await val(`rooms/${code}/night/${F.matchId}`)).p, n1.p, '… the night as it stands');
+    } finally { process.env.ADMIN_PIDS = keep || ''; await ref('audit').remove(); }
+    // ---- A HELD SECOND (FREEFALL: the script stops at 50, an honest run goes past it): nothing changes
+    if (gid === 'freefall') {
+      tick(600_000);
+      const H = await play((S, go) => { const B = botRun(S.seed, 1, { bot: 'great', maxFloor: 110 }); return B.result.floor > 70 ? { [U[0]]: G.held(S, go, 50), [U[1]]: ffNode(S, B, go), [U[2]]: G.honest(S, go, 2) } : null; });
+      assert.ok(H.ex.rejected.some(r => r.uid === U[0] && r.v === 'held') && H.order[0] === U[1] && H.ex.hw === undefined, `the fixture: the held run 2nd (${U.map(u => H.R[u].f).join(' · ')})`);
+      const p = { [U[0]]: 2, [U[1]]: 3, [U[2]]: 1 };
+      await room(H, { p });
+      assert.equal((await report(U[1], H)).status, 'counted');
+      const o2 = (await val(`results/${code}_${H.matchId}`)).o;
+      assert.deepEqual(P.map(x => [o2[x].win, o2[x].rank]), [[false, 2], [true, 1], [false, 3]]); assert.deepEqual((await val(`rooms/${code}/night/${H.matchId}`)).p, p, 'a held 2nd: the night untouched');
+    }
+  }
+});

@@ -1240,7 +1240,7 @@ Gaussian σ ≥ 9 ms) plays exactly as that bot: not told apart, on purpose — 
 - **A held run** (`api/_lib/highrise.js#holdFields` → the row's `hh` · `hy` · `hn` · `hm`; an honest row has NO new field): the XP + the streak are paid; the
   board row, THE AVERAGE, the two cards, a wins-board win + `sv` are not; named `'held'` in `rejected` (`core/match-report.js#highriseExtra`) → `ffheld/`
   (THE HELD LIST — docs/freefall.md) → /admin "Held runs": HIGH RISE n FL · perfects · best streak · WHY. **RELEASE** = the board (`bv` — the tower's sort
-  number), THE AVERAGE (the FLOORS), the cards, a counted play — once; **REJECT** = off the list. **A held run FIRST in a match = nobody wins it**
+  number), THE AVERAGE (the FLOORS), the cards, a counted play — once; **REJECT** = off the list. **A held run FIRST in a match = the best non-held run wins it (THE HELD WINNER, Nov 30 — docs/freefall.md; before: nobody won it)**
   (FREEFALL's rule; the room's podium + night points stand). The end screen of a held solo / match run shows no NEW BEST — FREEFALL's + JAYWALK's way.
 - **THE DAILY**: `held.js#judgeHeld`'s `review` hook adds the same fields from every leg's drops; `heldDay` = the record's own `hh` (never `held: true`, THE
   HELD RUN) → a non-counting finish (XP + the streak paid; out of the histogram, the top, the points, DAILY BEST); its row on the HELD LIST (`highrise-daily`

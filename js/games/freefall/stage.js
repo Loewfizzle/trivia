@@ -272,8 +272,10 @@ export function createStage(app0, o = {}) {
     if (pendText) { const now = performance.now(), t = pendText, c = pendCls, p = pendPri, m = pendMs, old = now - pendAt > 1800; pendText = ''; pendPri = 0; if (!old) say(t, c, p, m, now); }
   }
   // (the HUD is baked for its size: a real resize — a phone turned — bakes it again, once it settles)
-  let rzT = 0, rzK = '';
-  window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { const r = stage.getBoundingClientRect(), k = `${Math.round(r.width)}x${Math.round(r.height)}`; if (k !== rzK) { rzK = k; H.dirty(); } }, 150); }, sig);
+  let rzT = 0;
+  const rz = () => { clearTimeout(rzT); rzT = setTimeout(H.check, 150); };
+  window.addEventListener('resize', rz, sig); window.addEventListener('pageshow', rz, sig);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', rz, sig);
 
   // ---- the run: the pure engine on this page's clock
   let seed = '', run = null, t0 = null, shown = false, endedAt = 0, starting = false, startN = 0, warmed = false;
@@ -346,7 +348,7 @@ export function createStage(app0, o = {}) {
   }
   function live(ts) {
     starting = false; stage.classList.remove('is-starting'); stage.classList.add('is-live');
-    soundsBtn.hidden = true; note.hidden = !runNote; H.edge(0);
+    soundsBtn.hidden = true; note.hidden = !runNote; H.edge(0); H.check();
     t0 = ts;
     if (FROM) { dive(FROM); fromRun = true; t0 = ts - run.t * TICK_MS; prepBanner(run.floor); }
     owed = Math.max(-OWED_MAX, Math.min(OWED_MAX, pre)); pre = 0;
@@ -504,7 +506,7 @@ export function createStage(app0, o = {}) {
     watchUid = ''; WA = null; end.hidden = true;
     stage.classList.remove('is-watch', 'is-over', 'is-open', 'is-starting'); stage.classList.add('is-live'); setGold(false);
     view.pose('play'); prepBanner(0);
-    starting = false; soundsBtn.hidden = true; note.hidden = !runNote; H.edge(0);
+    starting = false; soundsBtn.hidden = true; note.hidden = !runNote; H.edge(0); H.check();
     t0 = Number(A.t0) || performance.now(); momentsAt = performance.now() + MOMENTS_QUIET_MS; lastSaid = saidSeen();
     awakeAt = performance.now(); awake(true);
     if (!spect && A.log && A.log.length) { // stage#53
@@ -573,7 +575,12 @@ export function createStage(app0, o = {}) {
     if (rowsDirty) matchHudNow(R0);
     // the last half minute's clock (one write a second)
     const left = Math.ceil((MODES.match.capTicks - tauW) / 60);
-    if (left !== clockSec) { clockSec = left; MH.clock(left <= 30 && left > 0 ? clockText(left) : ''); }
+    if (left !== clockSec) {
+      // (THE WRAP — THE LAST 10 s: the big clock + a soft tick a second; at 0 THE BELL, right before TIME'S UP. Never on the podium, never for a second that went by unseen)
+      const on = snd && clockSec - left === 1 && !stage.classList.contains('is-final');
+      clockSec = left; MH.clock(left <= 30 && left > 0 ? clockText(left) : '', left <= 10 ? left : 0);
+      if (on && left >= 0 && left <= 10) snd.play(left ? 'tick' : 'bell');
+    }
   }
 
   // ---- THE HOLD: the page hidden / the phone locked holds a … stage.js#62
@@ -627,7 +634,7 @@ export function createStage(app0, o = {}) {
       countAt = end; stamped = true;
     }, () => {});
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hide(); else show(); }, sig);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hide(); else { show(); rz(); } }, sig);
 
   // ---- the moments of a batch of events → the HUD (the sounds: sounds.js#cuesOf)
   function moments(from, to, now, late) {
@@ -936,7 +943,7 @@ export function createStage(app0, o = {}) {
   // FIX B — THE A/B SWITCHES (the test page only: `o.ab` — … stage.js#89
   const AB = (() => { const a = o.ab || {}, s = [o.dpr ? `dpr ${o.dpr}` : '', a.bloom === false ? 'bloom 0' : '', a.fx === false ? 'fx 0' : '', a.wall === false ? 'wall 0' : '', a.ghosts === false ? 'ghosts 0' : '', pin != null ? `tier ${pin} pinned` : '', a.smooth === false ? 'smooth 0' : '', HUD0 ? 'hud 0' : ''].filter(Boolean); return s.length ? `AB ${s.join(' · ')} — ` : ''; })();
   /** the look on screen changed: the page's words + inks follow the picture (written at a change only) */
-  function lookNow() { lookSeen = lookT; stage.dataset.look = lookT; H.look(lookT); }
+  function lookNow() { lookSeen = lookT; stage.dataset.look = lookT; H.look(lookT); H.check(); }
   /** a floor was passed: the big number, the area (YOUR BEST's line once it is beaten) */
   function hudFloorNow(R = run) {
     hudFloor = R.floor; setNum(hudFloor); rowsDirty = true;

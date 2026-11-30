@@ -52,31 +52,7 @@ export const makeRuleSet = r => {
   return row;
 };
 
-/**
- * THE TABLE. A row:
- *   maxSpin     MAX SPIN: the most the tower may turn in ONE tick (angle units; 171 ≈ 2.5 turns a second) — the phone clamps, the judge refuses more
- *   first       the tick of the FIRST landing (the ball drops in onto floor 0)
- *   bounce      a BOUNCE: the ticks from a landing on a SAFE slice to the next landing on the SAME floor — it never changes with depth
- *   fall        a FALL: the ticks from passing a floor (a gap, or a shatter) to the landing on the next one — it never changes with depth
- *   blaze       THE BLAZE: this many floors fallen in a row without a bounce light it
- *   shatterSafe (F2 — the owner's rule b) THE LANDING RIGHT AFTER A SHATTER is never an out: red there = a BOUNCE (the clean count resets as for any bounce)
- *   dark        THE LIGHTS GO OUT: `grace` ticks of rest, then one floor every `pace` ticks; never more than `lead` floors above the ball's floor.
- *               F3B — IT EASES WITH DEPTH (darkPaceAt): `pace` down to floor `easeFrom`, then a straight line to `paceDeep` at floor `easeTo`,
- *               `paceDeep` from there on — by the floor the BALL is on when a step is set (a row without them: `pace` at every depth)
- *   human       THE HUMAN PACE the fairness proofs are written for: a reaction of `react` ticks, then at most `spin` units a tick (1 turn a second)
- *   gen         THE LAYOUT (tower-gen.js) — difficulty comes from here only. Curves by floor (rampOf), each value in 256ths:
- *                 gaps  the gaps a floor has (512 = 2; the fraction = the chance of one more) · wide  the chance a gap is 2 slices wide (else 1)
- *                 red   the red slices a floor aims for · hug  the chance a slice BESIDE a gap turns red
- *               blind (F5B: the floors that carry NO red — hidden until their breakthrough) · redFrom (no red above it) · hugFrom (red never beside a gap above it) · belowUntil (above it the slices straight below a gap are never red)
- *               windowRamp (THE FALL WINDOW comes in over this many floors from `belowUntil`: the escape a floor may ask for grows from 0 to the human reach)
- *               redMax · safeMin · gapSlicesMax (the hard bounds) · lap { from, every, red, hug } (THE TRENCH: past `from`, every `every` floors
- *               the red aim grows by `red` 256ths and the hug chance by `hug`)
- *               move (F2 — MOVING RED, THE TRENCH only: floors ≥ `from`): { from, pace (the ticks it stays on a slice — a fixed slow rate), max (the
- *               longest track, slices), chance (256ths: a floor of the first lap has one) + lap (… more each lap), two (from this lap TWO reds move) } — tower-gen.js#moverInto
- *   modes       each mode's `finish` (the floor that ends the run as MADE IT; null = endless) + `capTicks` (the tick the run ends where it stands)
- *               + `holds` (F2 — THE HOLD: how often a run may be held — the page hidden / the phone locked; solo only: a match never holds)
- *   (derived)   reach = THE FALL WINDOW's human reach in angle units · hop = the longest red run (slices) a human-paced bounce crosses
- */
+// THE TABLE. A row: … tuning.js#wrap (docs/freefall.md)
 export const RULE_SETS = Object.freeze({
   classic: makeRuleSet({
     id: 'classic',
