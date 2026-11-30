@@ -243,7 +243,7 @@ if (process.env.PERF !== '0') {
     await sleep(1500);
     // (PD-6 — THE BOARD KICK: PERF_SETS=slam — SLAM spammed (a hard drop every 180 ms, the kick + the light layer moving each time) over the bot)
     if (set === 'slam') await page.evaluate(() => { window.__slamT = setInterval(() => { try { window.__prism.fire('slam'); } catch { /* the board refills */ } }, 180); });
-    await page.evaluate(lock => { if (lock && window.__prism.lockTier) window.__prism.lockTier(true); if (window.__prism.record) window.__prism.record(true); }, process.env.PERF_AUTO !== '1');   // (PD-2's view on :5174 has neither — the A/B)
+    await page.evaluate(lock => { if (window.__prism.lockTier) window.__prism.lockTier(!!lock); if (window.__prism.record) window.__prism.record(true); }, process.env.PERF_AUTO !== '1');   // (PD-2's view on :5174 has neither — the A/B)
     await sleep(Number(process.env.PERF_MS || 5000));
     const r = await page.evaluate(() => { const x = window.__prism.record ? window.__prism.record(false) : { f: window.__prism.fps(), w: window.__prism.work() }; const lk = window.__prism.look ? window.__prism.look() : {}; return { w: x.w, f: x.f, tier: window.__prism.tier(), dpr: window.__prism.layout().dpr, px: window.__prism.layout().px, light: lk.size ? lk.size.join('x') : '-' }; });
     if (set === 'slam') r.kicks = await page.evaluate(() => (window.__prism.kicks ? window.__prism.kicks().n : null));

@@ -32,6 +32,7 @@
 //             sky — the view's EMPTY layer above the page, under the board: a skin puts what MOVES behind its board there (a few DOM pieces
 //             moved by CSS on the compositor); the view empties it when another skin shows })
 //   idle(o)   → [stage] the art worth warming in idle slices while ANOTHER look shows (a live switch then only composites) — optional
+//   moments(o)→ [stage] the moments' art worth warming in idle slices while THIS skin is played (PRISM WRAP) — optional
 //   warm(px, ms) → true once every block of a size is drawn · drop() · count() — the sprite cache (dropped a minute after the match's screen)
 //   holiday   takes the holiday hook's overrides (holiday.js — crayon + neon only)
 //
@@ -106,6 +107,9 @@ const crayon = {
     () => { toothMaskURL(); return true; },
     () => { if (page && paper) page.warm(world, paper.doodle, w, h); return true; },
   ],
+  /** (PRISM WRAP) the MOMENTS' own noise while THIS skin is the one played: the scribbles' three tiles, the 4-LINES star, SLAM's streak — the first
+   *  clear by day computed them in its frame (25–32 ms at 4× CPU: a dropped frame); `idle` warms them only for a phone playing the other look */
+  moments: o => [() => warmTooth(4, Math.min(2, window.devicePixelRatio || 1), o.px || 0)],   // (the cell read at each slice)
   warm: (px, ms) => warmCrayon(px, ms), drop: clearCrayon, count: crayonCount,
 };
 

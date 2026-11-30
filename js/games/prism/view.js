@@ -95,7 +95,7 @@ export function createView() {
   let skin = null, shown = null, skinSig = '';
   let page = null, paper = null, curWorld = '';
   let warmT = 0, warmPx = 0;
-  let dayWarmT = 0, dayWarm = 0;   // (PFIX-B — optional 17) the day art warmed in idle slices after GO: 0 = not yet, 1 = running, 2 = done
+  let dayWarmT = 0, dayWarm = 0, dayWarmPx = 0;   // (PFIX-B — optional 17) the day art warmed in idle slices after GO: 0 = not yet, 1 = running, 2 = done
   let pal = neonPalette('');
   const hol = holidayNow();   // (PD-5B — THE HOLIDAY HOOK: today's variant from the city's calendar, once — holiday.js; none exist yet: nothing changes)
   let light = null, nfx = null;
@@ -757,7 +757,7 @@ export function createView() {
         }
       }
       handleEvents();
-      if (game.phase === 'play' && !dayWarm && now - game.playStartAt > 1500) warmDayArt();   // (PFIX-B — optional 17)
+      if (game.phase === 'play' && !dayWarm && now - game.playStartAt > 1500) warmDayArt();   // (PFIX-B — optional 17 · PRISM WRAP: + the played day skin's moments)
       if (game.phase === 'play' && battle() && performance.now() - lastTargetPick > 600) pickTarget();
       publish();
       watchTip(now);
@@ -1037,12 +1037,14 @@ export function createView() {
    *  switch to day then only composites (it was ~0.4 s of 100 ms frames at 4× CPU). CPU only: no paper or font is fetched (still day-only). */
   function warmDayArt() {
     const ds = game ? matchSkin('day') : null;   // (the skin a switch to DAY would show this match)
-    if (dayWarm || destroyed || !ds || skin === ds || !page || !paper) return;
-    if (!ds.idle) { dayWarm = 2; return; }
-    dayWarm = 1;
+    const own = skin === ds;   // (PRISM WRAP — a phone PLAYING the day skin: its moments' own noise, never the page it already drew)
+    if (dayWarm || destroyed || !ds || (!own && (!page || !paper))) return;
+    const make = own ? ds.moments : ds.idle;
+    if (!make) { dayWarm = 2; return; }
+    dayWarm = 1; dayWarmPx = (board && board.px) || 0;
     // (an idle moment, but never more than ~60 ms away: on a busy, slow phone idle time may never come — 4 ms slices still fit between frames)
     const idle = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 60 }) : setTimeout(fn, 30));
-    const stages = ds.idle({
+    const stages = make({
       get px() { return (board && board.px) || 0; }, page, paper,
       get world() { const d0 = docOf(0); return curWorld || (d0 && d0.world) || 'sunset'; },
       get w() { return (L && L.W0) || root.clientWidth; }, get h() { return (L && L.H0) || root.clientHeight; },
@@ -1050,7 +1052,7 @@ export function createView() {
     const step = () => {
       dayWarmT = 0;
       if (destroyed) return;
-      if (skin === ds) { dayWarm = 2; return; }   // (the switch came first: it draws them itself)
+      if (!own && skin === ds) { dayWarm = 2; return; }   // (the switch came first: it draws them itself)
       if (stages[0]()) stages.shift();   // one stage (or one tooth slice) an idle moment
       if (!stages.length) { dayWarm = 2; return; }
       dayWarmT = idle(step);
@@ -1196,6 +1198,7 @@ export function createView() {
     for (const [k, v] of Object.entries(set)) root.style.setProperty(k, v);
     root.classList.toggle('is-wide', !!L.wide);   // (PD-6 — THE SPARE-WIDTH COLUMN: SLAM centred in the column, the tiles' initials bigger)
     board.size(L.cell, L.boardDpr);
+    if (dayWarm === 2 && dayWarmPx !== board.px) dayWarm = 0;   // (PRISM WRAP: a new cell size — a rotation, the last tier — has its own noise: warmed again, what is made already costs nothing)
     fx.resize(L.fxDpr);
     // (PD-3) the board's rect in the root's CSS px — the light layer, the shards' origin + the calmer world's glass (read here, never per frame)
     const rr = root.getBoundingClientRect(), br = els.board.getBoundingClientRect();
@@ -1704,7 +1707,8 @@ export function createView() {
       scale: () => synth.scale(),
       world: () => world && world.current(),
       tier: () => tier,
-      setTier: t => setTier(t),
+      // (PRISM WRAP: a tier set by hand is HELD — the cap probe / the step-up moved it back while a speed run measured it; lockTier(false) lets go)
+      setTier: t => { tierLocked = true; capProbe = null; descentFrom = null; setTier(t); frameTimes.length = 0; },
       fps: () => [...frameTimes],
       // (PD-3) the speed run: record(true) starts a fresh window, record(false) stops it → { f: frame dt[], w: frame CPU[] }; lockTier(true) holds the tier
       record: on => { if (on) { rec.f = []; rec.w = []; } rec.on = !!on; return { f: rec.f.slice(), w: rec.w.slice() }; },

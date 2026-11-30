@@ -229,6 +229,13 @@ if (q.get('heavy') === '1' && ready()) {
   // (PFIX-3 — K2 / K3: a REAL clear — the rows written under the stack, the long piece slammed down its well: the engine's own lock, clear,
   //  collapse, kick and combo. &heavy=forged = the old made-up event, kept for an A / B)
   const REAL = q.get('heavy') !== 'forged';
+  // (PRISM WRAP: each real 4-line clear CANCELS incoming rows — after two of them no ghost row was left, and the "worst moment" was measured without any:
+  //  the six are topped up again after every clear, down the real path — the shatter + BLOCKED! run too)
+  setInterval(() => {
+    const eng = window.__prism.engine(), due = () => (eng && eng.pending ? eng.pending.reduce((n, p) => n + p.n, 0) : 6);
+    for (let i = 0; i < 3 && due() < 6; i++) window.__prism.incoming(3, uids[3 + (i % 2)] || uids[1], 600_000);
+    if (eng && E.stackHeight(eng) > 12) eng.cells.fill(0);                 // (the bot + the rows written under it: never a top-out mid-measure)
+  }, 130);
   setInterval(() => window.__prism.fire('clear', REAL ? { lines: 4, real: true, well: 2 + (k++ % 6) } : { lines: 4, combo: 1 + (k++ % 6) }), 650);
 }
 // (PD-5B) THE SOUND in every state that plays the song (Ben's silent DAY-MATCH preview: only &beat=1 had it): the engine's tap listeners

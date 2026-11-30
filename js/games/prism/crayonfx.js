@@ -175,19 +175,24 @@ export function createCrayonFx() {
         ctx.drawImage(m, hi * px - m.width * 0.3 + spread, y - m.height);
       }
       if (crumbs.length) {
-        crumbs = crumbs.filter(c => now - c.t0 < c.life);
+        // (PRISM WRAP — THE FRAME PACING: a 4-line clear's 120 crumbs were 5 canvas calls each — save · translate · rotate · drawImage · restore — a
+        //  frame's whole commit, 0.3–1.4 % of frames dropped at 4× CPU; the same crumb, the same pixels, in ONE transform set outright + the sprite
+        //  found once. The base matrix is read once a frame and put back.)
+        const B = ctx.getTransform();
+        let n = 0;
         for (const c of crumbs) {
+          if (now - c.t0 >= c.life) continue;
+          crumbs[n++] = c;
           const t = (now - c.t0) / 1000, k = (now - c.t0) / c.life;
           const y = c.y + c.vy * t + 15 * px * t * t;
           if (y > H + px) continue;
-          const spr = crumbSprite(c.s, c.col, c.k);
-          ctx.save();
+          const spr = c.spr || (c.spr = crumbSprite(c.s, c.col, c.k)), x = c.x + c.vx * t, a = c.r + c.vr * t, ca = Math.cos(a), sa = Math.sin(a);
           ctx.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
-          ctx.translate(c.x + c.vx * t, y);
-          ctx.rotate(c.r + c.vr * t);
+          ctx.setTransform(B.a * ca + B.c * sa, B.b * ca + B.d * sa, B.c * ca - B.a * sa, B.d * ca - B.b * sa, B.a * x + B.c * y + B.e, B.b * x + B.d * y + B.f);
           ctx.drawImage(spr, -spr.width / 2, -spr.height / 2);
-          ctx.restore();
         }
+        crumbs.length = n;
+        ctx.setTransform(B);
       }
       ctx.globalAlpha = 1;
     },
