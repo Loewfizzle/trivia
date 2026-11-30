@@ -871,6 +871,7 @@ The WEEKLY CHAMPION's card (docs/progression.md "THIS WEEK + THE CHAMPION") ever
   the board id they carry (`id` / `bid`). A read of progress/champion/pub at boot would open a socket on every title (e2e-conn: the title opens none), and would wait on the rules' re-publish.
   Faces with NO board id (a room's players, the player page opened from a room, your own card) carry the server's mark: `profiles/{pid}/ch` = the week won (`api/_lib/week.js#markChampion`, at the
   crowning; moved by DON'T COUNT / UNDO, healed once an instance). Both mean something only while that week is LAST week.
+- (THE FRIENDS FIX, Nov 29: THE BOARD's OWN row dropped `id` + `ch` — a list that draws you from this phone's profile must keep both.)
 - Not dressed: CUSTOMIZE's tiles (cards you don't wear yet), THE LAB, /admin's lists, the share pictures.
 
 ## THE YOU ROW (CITY H2, Nov 18 — the owner's pick B, THE GLOW — Downloads/NEON/city-h2/refs/you-row-options.png)

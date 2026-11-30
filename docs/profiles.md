@@ -719,6 +719,9 @@ the full card's width (it reads as a card, not a placeholder). Shots: `Downloads
 - **`/api/profile { action: 'table', b }`** (`api/_lib/friends.js#boardTable`) — YOUR TABLE for ONE record board: you + the ≤ 12 friends
   YOUR OWN list names (`tablePids` — never ids from the phone) who have a value on it, best first → `{ b, rows: [{ the slim card's public
   face (the board id — never a pid), v, me? }] }`; a friend hidden from the boards is not listed. JAYWALK's end screen shows it.
+- **THE OWNER's CHECK (THE FRIENDS FIX, Nov 29):** `/admin → Friends → WHY ISN'T A FRIEND ON MY TABLE` — `/api/admin { action: 'tableCheck', b }` (ADMIN_PIDS,
+  reads only) → `friends.js#tableCheck`: the table as `boardTable` answers it + one row per friend (+ a request either way, + a played-with player who lists you)
+  with the exact reason (`api/_lib/table-why.js#tableWhy`, PURE) — by public name + board id, never a pid.
 
 ## CITY H2 — THE BOARD LAYOUT B + THE STATS SHEET (Nov 18 — docs/harbor/passes/city-h2.md)
 **THE BOARD (the owner's pick B — Downloads/NEON/city-h2/refs/board-layouts.png; js/board/view.js + css/board.css):** the header = THE BOARD ·

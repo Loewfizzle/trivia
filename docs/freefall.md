@@ -2075,6 +2075,11 @@ The long comments of FREEFALL's cartridge modules, moved here VERBATIM so the ca
 ```
 
 
+## THE FRIENDS FIX — YOUR FRIENDS scrolls (Nov 29 — docs/harbor/passes/friends-fix.md)
+The stage's root cancels every touchmove (no page scroll under a finger) — its podium is inside that root, so the end board's three-row window could not be scrolled and a
+fourth friend "was missing". `stage.js#wire` lets go inside `.ff-final`; `e2e-freefall` drags the list with a real finger. Every FREEFALL best (solo, match, RELEASE) is pinned to
+`pstats b/freefall-solo/a` = its board row (`server.test.mjs`).
+
 ## THE FIX PASS C (Nov 27 — `docs/games/passes/freefall-fixc.md`)
 - **THE VEIL** (`veil.js` — the compositing fix): THE DARKNESS (the edge creeping down + the sides closing in) and THE SHADE (the dark fall
   behind the HUD while a run is on) are the 3D picture's LAST PASS — one full-screen triangle (after the bloom + the ghosts; never in a

@@ -325,23 +325,28 @@ word, avg: true }` (THE CONTRACT's optional table — `games/contract.js`). `ui/
   SHARE + HOME; to fit 375 × 667 a game shrinks ITS hero / cause / spacing under 760 px tall — never the block's rows.
 - **Look preview:** `tests/integration/endboard-preview.html?game=jaywalk|highrise|prism|overclock&mode=solo|match&look=…` (the real frame +
   body + block, a board fixture) — `shots.mjs --page … --probe "__ebEnd()"` prints each size's overflow.
-- **SOLO:** the board's TOP 3 — everyone (the all-time top 100, ONE read a session) by default — under ONE header: the tick **☐ FRIENDS
+- **SOLO (GLOBAL TOP 10 since THE FRIENDS FIX, Nov 29 — the last bullet of THE REBUILD):** the board's TOP 10 — everyone (the all-time top 100, ONE read a session) by default — under ONE header: the tick **☐ FRIENDS
   ONLY** (F5C — the owner, Nov 27: no "THE WORLD" heading; a drawn box + the words, no pill; a 44 pt tap area; unticked = everyone) that switches the rows to YOUR TABLE (`/api/profile` `table`, read only once
   ticked, kept). ONE remembered setting for every game (`localStorage ns:endb:fr`, wrapped). No friends yet → "NO FRIENDS YET", the world
   stays. Each row: the rank, the SLIM CARD (`ui/strip-board.js` — stills, THE LIVE LANE, THE YOU ROW's glow), BEST + AVG (the row's
-  STORED average — `core/board-avg.js`: a dash under 5 runs). Not in the top 3 → ONE line under them: "YOU · 12TH · 88 FLOORS".
+  STORED average — `core/board-avg.js`: a dash under 5 runs). Not in the top 10 → ONE line under them: "YOU · 12TH · 88 FLOORS".
 - **MATCH:** the frame's own rows (rank + score) — the TOP 3 as slim cards with each room-mate's stored AVG off their profile (`av` — the
   room's mirror: no read), "YOU · 5TH · 49 FLOORS" from 4th down; the body sets `data-podium="all"` so the console's own list stays away.
 - **THE REBUILD (THE FREEFALL CITY PASS, Nov 28 — docs/harbor/passes/freefall-city.md; the owner's Nov 27 12:01 / 12:04 / 12:06 pm + 11:49 am
   entries; every game with the block gets it, FREEFALL F5C's S10 + S11 kept):**
-  - **THE HEADER:** ONE row — **GLOBAL TOP 3** left, **☐ FRIENDS ONLY** right (ticked → **YOUR FRIENDS** — THE OLD REDS, Nov 29: the list is all of your table); a match: **THIS MATCH** left.
+  - **THE HEADER:** ONE row — **GLOBAL TOP 10** left, **☐ FRIENDS ONLY** right (ticked → **YOUR FRIENDS** — THE OLD REDS, Nov 29: the list is all of your table); a match: **THIS MATCH** left.
   - **THE PLACES:** 1 / 2 / 3 = THE DECO MEDALS (`ui/medal.js#rankMedal` — a shared place the same medal), a plain number from 4; the medal
     column only as wide as the medal (`--eb-mw`); your own row keeps THE YOU ROW's glow (the pink rank number is gone).
   - **THE FRIENDS WINDOW:** ticked → ALL of YOUR TABLE (you + every friend's best), scrolling INSIDE a window exactly three rows tall
     (`.eb-list.is-scroll` — `overscroll-behavior: contain`, the page never scrolls); soft fades top / bottom where more rows sit (`is-up` /
     `is-down` from the scroll position — a static mask); your row scrolled into view on open (one layout read); a re-read (S10's new best)
     WAITS while a finger is on the list (THE TAP WATCH); THE LIVE LANE holds (a row scrolled out = a still — its IntersectionObserver).
-    GLOBAL TOP 3 stays exactly three, the YOU line under it.
+    **GLOBAL TOP 10 (THE FRIENDS FIX, Nov 29 — the owner):** the unticked list = the first ten of the SAME kept read (no new read), in the SAME
+    window (`TOP` 3 rows in view, `TOP_GLOBAL` 10): YOU in the ten → in view on open; outside → the YOU line under the window; ≤ 3 rows → no scroll.
+    The window keeps its own touchmoves (`stopPropagation` — a game whose root cancels them, FREEFALL's, never reaches it); the finger's lift = the
+    TOUCH's end (a browser pan cancels the pointer early) and a re-read waits out the momentum too.
+  - **THE DEAD BAND (THE FRIENDS FIX):** `shortBy` (PURE) + `fillScreen` + `.eb-full`: an iPhone home-screen app whose page stops short of the screen →
+    the podium's screen runs to its real bottom (docs/harbor/passes/friends-fix.md).
   - **FILL THE SPACE:** `.final > .final-eb` GROWS into the frame's free room (`flex: 1 1 auto` + `container-type: size`); the rows are sized
     from it — `--eb-rh = clamp(46px, (100cqh − the header − the line − the gaps) / 3, 72px)` — the slim card, the medal, the BEST numeral all
     follow it; its floor = three 46-pt rows (375 × 667 never scrolls), its ceiling = three 72-pt rows; room past the ceiling is shared evenly
