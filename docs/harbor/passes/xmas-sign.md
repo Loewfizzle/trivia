@@ -33,7 +33,9 @@ The night hat: the velvet as Grok lit it; the fur's pink fades from the brim's f
    after the tap (`afterTap`). THE PICKER case moved to DAILIES (OVERCLOCK has one board). 45 / 45.
 
 ## THE FINAL RUN
-(below — filled by the run)
+Local, this pass's own fresh emulators + server, one suite at a time: unit 3,019 · smoke 27 · harbor thanks + holiday + neon + load + core + dock 158 · weather + snow + panel + panelrows + bench + champsky 164 · wk-board-taps (WebKit) 45 ·
+e2e-this-week 79 · `/api`: server 81, daily-week 7 (alone — run beside server.test on one emulator six of its rows went red, each other's data). The full harbor suite: the cloud, on the tagged push. Every server this pass started was
+stopped (:5190 left running). Not run: a real iPhone.
 
 ## OPEN FOR BEN
 1. **Your iPhone:** the bank + the hat at arm's length, and `&bench=1` (the new Christmas row).
