@@ -1110,3 +1110,5 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 ## THE DAILIES — THE RELEASE + two wording fixes (owner, Nov 29)
 - RELEASE (owner, Nov 29): releasing a held day on /admin's HELD list puts it back COMPLETELY — the day counts as if it had never been held: its place, DAILY POINTS, DAILY BEST, THE RACE points + the weekly best, the histogram / top / EVERYONE. The streak + XP were already paid at the finish — never paid twice. The weekly crown stays final (a release after Monday 4 am never moves a crown already given).
 - One not-counting wording everywhere: "COUNTS FROM TOMORROW" (tickets + every daily end card).
+
+- **OVERCLOCK PASS 9 (OC9, Nov 30):** the match end on the shared end-board (its 2-1-3 podium retires) · a demo for every challenge + the first-time rules card that waits (≤ ~15 s) · the after-challenge header → docs/overclock.md "OC9 — THE OWNER's DECISIONS".

@@ -1129,3 +1129,12 @@ own ok, the server checks only that the host copied it); the start within 1.5 s 
 host's draw; a host who WIPES the seal before reporting gets the boards' own ok (that match self-graded — the seal's lock reads the host's
 game/id); a pool missing a dealt item = blind for that challenge (held to the board). A deploy that edits a pool item mid-night could refuse that night's matches dealt from it (the deal
 names item ids). THE REPORT LOCK: `oc/{match}` + `ocm/{match}` as PRISM's; the OVERCLOCK seal kept while its match is the room's game.
+
+## OC9 — THE OWNER's DECISIONS (Nov 28–30, 2026 — OC9's STEP 0; the pass: docs/games/passes/oc9.md)
+- **THE MATCH END SCREEN uses the SHARED end-board block** (`ui/end-board.js` — the owner's one-layout-for-every-game standard), in OVERCLOCK's
+  orange; its own 2-1-3 podium RETIRES (OC2's "End of match" + THE END-BOARD SWITCH-ON's `match: false` are superseded). Solo unchanged.
+- **HELP FOR NEW PLAYERS** (Nov 29 — the owner's friends were confused the first time on a few challenges): a ~3 s demo for EVERY challenge; the
+  FIRST-TIME RULES CARD WAITS for everyone's GOT IT (max ~15 s, skip-when-ready) — the ONLY timing change the owner approved; every other timing
+  stays pinned. A vote for an example round + an unscored practice question were NOT chosen (practice = a later option).
+- **THE AFTER-CHALLENGE HEADER:** "01/06 · <CHALLENGE>" (+ ×2 on the final) between ☰ and music on THE ANSWER / the banner / the standings (it
+  replaces the Nov 7 "left as it is" of THE OWNER's ADD-ON, item 2).
