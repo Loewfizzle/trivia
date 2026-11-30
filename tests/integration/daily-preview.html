@@ -21,7 +21,7 @@
        &tap=<id> (with &jw=done | &ff=done …)                             TAP A TICKET: that finished ticket's end screen in its sheet (JAYWALK's three tries)
        ?view=end&game=jaywalk|highrise|freefall&counted=new|held|yes      a daily's END CARD (the REAL daily-run.js on a run that comes back ended + scored): COUNTS FROM
                                                                           TOMORROW · YOUR SCORE IS BEING CHECKED · counted (JAYWALK's takes a few seconds: the kid idles till the wall)
-       &view=drop (&bar=1)                                                THE DROP's daily end card (BACK TO THE DAILIES) — &bar=1 = the slim bar
+       &view=drop (&bar=1)                                                THE DROP's daily end card (BACK TO THE DAILIES) — &bar=1 = the slim bar · &end=1 = a run that reached 8:00 (250 lines)
        &scope=all (&days=7 | 12) (&pts=down) (&every=empty)                  BOARD 2.0 B — SCORES → ALL TIME
        &look=day | night                                                  the look (THE GAME LOOK — Settings in the app)
        DAILY B — &jw=play | before | between | done | gold    JAYWALK's ticket as the 4th (needs &drop=1): before (no best / DAILY BEST from an
@@ -357,7 +357,7 @@ if (view === 'screen') {
   const run = (await import('/tests/integration/drop-sample.js')).sampleDropRun(q.get('dropseed') || '20261108');
   const ov = document.createElement('section'); ov.className = 'screen screen-in dy-overlay dy-run'; ov.innerHTML = '<div class="screen screen-in dy-stage"></div><button class="dy-back" type="button" aria-label="Back"><span><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></button>';
   document.body.append(ov); document.body.dataset.daily = 'run'; document.body.dataset.theme = 'drop';
-  const now = Date.now(), judge = { start: async () => ({ day: 'd20261108', now: Date.now(), startedAt: now - 2e5, run: { seed: '20261108', log: run.log, k: run.k, len: run.log.length, go: now - 2e5, left: 2, e: 1 } }), finish: async () => ({ score: run.score, counted: true }), checkpoint: async () => ({ now: Date.now() }), bind() {} };
+  const now = Date.now(), judge = { start: async () => ({ day: 'd20261108', now: Date.now(), startedAt: now - 2e5, run: { seed: '20261108', log: run.log, k: run.k, len: run.log.length, go: now - 2e5, left: 2, e: 1 } }), finish: async () => ({ score: q.get('end') === '1' ? 4800250 : run.score, counted: true }), checkpoint: async () => ({ now: Date.now() }), bind() {} };
   const V = G.createView(); window.__drop2 = { back: 0 };
   V.mount(ov.querySelector('.dy-stage'), { uid: 'pv', game: G.daily.create({ date: 'd20261108', uid: 'pv', now, daySet: { v: 1, day: 'd20261108' } }), players: { pv: { name: 'AVA', color: 'magenta', avatar: 'bolt' } }, meta: { status: 'playing' }, judge, onBack: st => { window.__drop2.back = st ? 2 : 1; } });
   for (let i = 0; i < 200 && !document.querySelector('.dr-card .dr-back'); i++) await new Promise(r => setTimeout(r, 50));
