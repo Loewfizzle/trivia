@@ -33,3 +33,8 @@ Verdict: the demos, the waiting card, the header, COLOR CLASH's screen PASS; "co
 ## OPEN FOR BEN
 - The Nov 20 host audit's OVERCLOCK items: (2) a forged host result at `final` (the server re-grade exists since Nov 22 for the sealed picks) · (4) the host deleting the match's boards — still your call.
 - Your iPhone: the thirteen demos at arm's length; GOT IT with a new friend in the room.
+
+## THE FINAL RUN (the mini PC)
+Unit 3,041 · rules 111 + /api 81 (192) · smoke 27 · e2e-oc-new 80 (8 phones; 77 at 5) · e2e-oc-2 27 (before the reviewer's fixes) · e2e-oc-luck 22 · the no-sideways guard 508 (127 screens × 4 sizes) ·
+e2e-endboard 325 (every game with the block + OVERCLOCK's match, 2–8 players) · harbor core + dock 25. The full harbor suite: the cloud, on the tagged push (end-board.js, final.js, fin-neon.js,
+components.css are console files). THE INBOX: nothing new arrived (Group 5 empty).
