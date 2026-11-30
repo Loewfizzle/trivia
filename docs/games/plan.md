@@ -1112,3 +1112,12 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - One not-counting wording everywhere: "COUNTS FROM TOMORROW" (tickets + every daily end card).
 
 - **OVERCLOCK PASS 9 (OC9, Nov 30):** the match end on the shared end-board (its 2-1-3 podium retires) · a demo for every challenge + the first-time rules card that waits (≤ ~15 s) · the after-challenge header → docs/overclock.md "OC9 — THE OWNER's DECISIONS".
+
+## PRISM DROP — PRISM WRAP (the owner, Nov 30)
+- PRISM WRAP (Ben, Nov 30): the last PRISM pass — it closes every open PRISM inbox entry + the parked tidy-ups. After it PRISM is DONE (the level-50
+  skin pair + PRISM vs THE HOUSE stay parked as future features).
+- Ben's calls: SOLO SCORE RUSH runs COUNT on the prism-rush board (same song, same rules, same server bound); the host-audit board-delete fix ships
+  WITH its rules change (one re-publish).
+- THE ROOM WINS cap (FABLE REVIEW 2's N1, before strangers): a DROP run gets 2 FREE room pauses; a 3rd+ room start spends one of the 3 player pauses;
+  with none left the run keeps its clock (the existing no-pause rule).
+- THE DROP at 8:00: the stat line drops "THE END" (the big 8:00 already says it) — "250 LINES".
