@@ -475,7 +475,7 @@ G('champsky', async () => {
   // path's gates (seen · one a day · a sheet · a busy sky), the sign out + back, the champion's name — never YOU
   const H = "window.__district.harbor()", C = `(${H}.champ || {})`;
   const champion = P => ev(P.page, "Promise.all([import('/js/daily/today.js'), import('/js/core/week.js'), import('/js/core/champ.js'), import('/js/firebase.js')]).then(async ([T, W, K, F]) => { for (let i = 0; i < 60 && !T.todayNow(); i++) { await T.loadToday({ fresh: true }).catch(() => {}); await new Promise(r => setTimeout(r, 250)); } const week = K.weekBefore(W.weekKey(F.serverNow())); T.todayNow().champ = { id: 'ab12', week, n: 'Maximilianos' }; return week; })");
-  const seen = P => ev(P.page, "localStorage.getItem('nd:champ-seen')");
+  const seen = P => ev(P.page, "localStorage.getItem('nd:champ-seen2')");
   // ---- the previews
   { const P = await open({ slot: 'cs1', qs: `when=2026-10-22T12:00${GR}&force=champ-day&text=BARTHOLOMEWS&speed=3&wind=2`, view: [390, 844] });
     await harborUp(P.page);
@@ -512,9 +512,9 @@ G('champsky', async () => {
     ok(c.run.v === n && c.run.lines[1] === 'MAXIMILIANOS' && !c.run.forced, `REAL: this week's night show (${c.run.v}), the champion's USERNAME (${c.run.lines.join(' / ')})`);
     ok(await seen(P) == null, 'REAL: nothing is marked as it starts');
     const nm = `(() => { const q = ${H}.sky.state.drones; return !!q && q.e > 23; })()`;
-    await waitFor(P.page, nm, 'the drones hold the name', 240000); await waitFor(P.page, "!!localStorage.getItem('nd:champ-seen')", 'seen once the NAME is up', 20000);
+    await waitFor(P.page, nm, 'the drones hold the name', 240000); await waitFor(P.page, "!!localStorage.getItem('nd:champ-seen2')", 'seen once the NAME is up', 20000);
     const s = JSON.parse(await seen(P)); ok(s.w === week && s.night && !s.day, `REAL: seen once the name has shown (${JSON.stringify(s)})`);
-    const at = await ev(P.page, `(() => { const S = JSON.parse(localStorage.getItem('nd:champ-seen')); return import('/js/core/harbor-champshow.js').then(m => [m.due(S, 'night', S.night), m.due(S, 'day', S.night), m.due(S, 'day', 'd20991231')]); })()`);
+    const at = await ev(P.page, `(() => { const S = JSON.parse(localStorage.getItem('nd:champ-seen2')); return import('/js/core/harbor-champshow.js').then(m => [m.due(S, 'night', S.night), m.due(S, 'day', S.night), m.due(S, 'day', 'd20991231')]); })()`);
     ok(at.join() === 'false,false,true', `one night show a week; the day show on another day only (${at.join()})`);
     await P.page.reload(); await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module again', 20000); await champion(P); await sleep(9000);
     ok((await ev(P.page, C)).run == null && (await ev(P.page, C)).why === 'seen', 'a reload: never twice');
@@ -528,6 +528,22 @@ G('champsky', async () => {
     const c = await ev(P.page, C); ok(await seen(P) == null && c.counted.includes('champ-stop:tr3b') && c.tried, `NIGHT B, no TR-3B: NOT seen, counted (${c.counted}), the next visit tries again`);
     await sleep(3000); ok((await ev(P.page, C)).run == null, 'the same visit never loops it');
     await ev(P.page, "window.dispatchEvent(new Event('nd-champ-clear'))"); await waitFor(P.page, `${C}.run`, 'CLEAR MY SEEN: it tries again', 15000); ok(true, 'CLEAR MY SEEN: it tries again');
+    await P.ctx.close(); }
+  // ---- THE CHAMPION + PANEL FIX (Nov 30): the owner's Monday — a phone holding the OLD key's mark (written as a show STARTED) for today, by day, at the real
+  //      speed: the NAME on screen within ~60 s of the reveal → seen + PLAYED counted; a reload = no second show; the next day by night = the night show
+  { const day = await (async () => { const P0 = await import('../../../js/core/streak.js'); return P0.streakDay(Date.now()); })();
+    const P = await open({ slot: 'cs6', qs: `when=2026-10-22T12:00${GR}&champ=1`, view: [390, 844], init: { fn: d => { try { if (!localStorage.getItem('t:once')) { localStorage.setItem('t:once', '1'); localStorage.setItem('nd:champ-seen', JSON.stringify({ w: 'w20261123', night: d })); } } catch { /* fine */ } }, arg: day } });
+    await harborUp(P.page); const t0 = Date.now(); const week = await champion(P);
+    await waitFor(P.page, "!!localStorage.getItem('nd:champ-seen2')", 'the NAME', 90000).catch(() => {});
+    const s = JSON.parse(await seen(P) || 'null'), took = (Date.now() - t0) / 1000;
+    ok(s && s.w === week && s.day && !s.night && await ev(P.page, "!localStorage.getItem('nd:champ-seen')"), `THE OWNER'S MONDAY: the old mark ignored + removed, the DAY show's NAME up ${took.toFixed(0)} s after the reveal (${JSON.stringify(s)})`);
+    okT(took < 62, `… within ~60 s (${took.toFixed(0)})`);
+    const c = await ev(P.page, C); ok(c.counted.includes('champ-played:day') && c.shown === 'day', `PLAYED counted the moment it is seen (${c.counted})`);
+    await P.page.reload(); await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module again', 20000); await champion(P); await sleep(9000);
+    ok((await ev(P.page, C)).run == null && (await ev(P.page, C)).why === 'seen', 'a reload the same day: no second show');
+    await ev(P.page, `localStorage.setItem('nd:champ-seen2', JSON.stringify({ w: '${week}', day: 'd20200101' }))`);
+    await P.page.goto(P.page.url().replace('T12:00', 'T20:00')); await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module, by night', 20000); await champion(P);
+    await waitFor(P.page, `${C}.run && ${C}.run.v !== 'day'`, 'the night show', 30000).then(() => ok(true, 'the next day, the other look: the night show'), () => ok(false, 'the next day by night: nothing'));
     await P.ctx.close(); }
   { const P = await open({ slot: 'cs4', qs: `when=2026-10-22T12:00${GR}&champ=1&wx=rain`, view: [390, 844] });
     await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module', 20000);

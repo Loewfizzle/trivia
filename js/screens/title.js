@@ -325,7 +325,7 @@ export function createTitle() {
     // (LOAD FIX 2: loaded AT ONCE, in the hidden frames before the reveal — its modules come with THE BOOT PRELOAD (build-boot-preload.mjs
     //  ENTRIES), so this is their evaluation only. Moved to 1.5 s after the reveal first, it evaluated IN VIEW: the harbor sightings
     //  group's capture caught a 100-ms frame. The reveal never waits for it unless a JUST ME state is stored for the tab (SP4))
-    const loadRemote = () => { if (!destroyed) lazyImport(import('./harbor/remote.js'), './harbor/remote.js').then(m => { if (!destroyed && scene) { remote = m.createRemote({ scene: () => scene }); liveRemote = remote; roomRadioSig = ''; feedRoomRadio(st); } }).catch(e => console.warn('preview panel', e)); };
+    const loadRemote = () => { if (!destroyed) lazyImport(import('./harbor/remote.js'), './harbor/remote.js').then(m => { if (!destroyed && scene) { remote = m.createRemote({ scene: () => scene }); liveRemote = remote; roomRadioSig = ''; feedRoomRadio(st); } }).catch(e => { console.warn('preview panel', e); if (!destroyed && !remote) remoteT = setTimeout(loadRemote, 8000); }); };
     remoteT = setTimeout(loadRemote, 0);
 
     // the sign is there from the start, dark (glass tubes only, like the boot screen); the power-on lights it

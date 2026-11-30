@@ -23,7 +23,9 @@ export function weekLine(now) {
 export const linesOf = (name, now) => ['WEEKLY CHAMPION', String(name || '').toUpperCase().trim().slice(0, 16) || 'THE CHAMPION', weekLine(now)];
 
 // ---- WHO SEES WHAT (per phone)
-export const SEEN_KEY = 'nd:champ-seen';
+// (nd:champ-seen2, Nov 30: the code before 9 am that day wrote nd:champ-seen as a show STARTED — every phone that had opened the city held a mark for a
+// show it never saw, and the new rule honoured it ("at most one a day"): the old marks are ignored + removed — champ-show.js)
+export const SEEN_KEY = 'nd:champ-seen2', OLD_SEEN_KEY = 'nd:champ-seen';
 /** the stored record, cleaned: { w: the week, day?: the 4 am day it played, night?: … } — lost / broken storage = nothing seen (it may play again) */
 export function seenOf(raw, week) {
   try { const v = JSON.parse(raw || 'null'); if (v && v.w === week) return { w: week, ...(v.day ? { day: String(v.day) } : {}), ...(v.night ? { night: String(v.night) } : {}) }; } catch { /* nothing seen */ }
@@ -42,9 +44,11 @@ export function nameWindow(v, o) {
 }
 export const nameSeen = (w, now, look) => !!(w && look && look.visible && look.bare && now >= w.t0 && now <= w.t1);
 /** a hold's / a stop's reason → its quiet kind (core/quiet-kinds.js#CHAMP_KINDS — /admin's errors) */
-const SLUG = { 'a forced moment': 'forced', 'not revealed': 'reveal', 'a legendary': 'legend', 'a legendary soon': 'legend-soon', 'a fireworks show': 'fireworks', 'a traffic hold': 'traffic', 'a sky message': 'sky', 'the Blackbird': 'blackbird', 'a fired moment': 'fired', 'the raid': 'raid', 'the F-22 model': 'f22', 'not bare': 'covered' };
+const SLUG = { 'a forced moment': 'forced', 'not revealed': 'reveal', 'a legendary': 'legend', 'a legendary soon': 'legend-soon', 'a fireworks show': 'fireworks', 'a traffic hold': 'traffic', 'a sky message': 'sky', 'the Blackbird': 'blackbird', 'a fired moment': 'fired', 'the raid': 'raid', 'the F-22 model': 'f22', 'not bare': 'covered', 'no answer yet': 'today', 'no champion': 'record' };
 export const heldKind = why => (SLUG[why] ? `champ-held:${SLUG[why]}` : null);
 export const stopKind = why => `champ-stop:${why}`;
+/** PLAYED (the owner, Nov 30): counted the moment seen is written — look = 'day' | 'night' */
+export const playedKind = look => `champ-played:${look}`;
 /** a hold is counted once it has lasted this long (s) — or when the page goes away still held */
 export const HELD_S = K.held;
 

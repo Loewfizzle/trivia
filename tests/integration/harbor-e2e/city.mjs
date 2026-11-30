@@ -620,7 +620,63 @@ G('water', async () => {
 
 });
 // ================================================================ 3i. THE PREVIEW PANEL (JUST ME + EVERYONE ON CITY 2)
-G('panel', async () => { await panelSection(); await neonPass5Panel(); });
+// ================================================================ THE CHAMPION + PANEL FIX (Nov 30 — the owner's iPhone: the CITY PREVIEW row "shows only sometimes"): for the
+// owner (a REAL admin profile on the emulators, THE RADIO's button on the page) the row is ALWAYS in ☰ — LOADING… → ready, TAP TO RETRY on a failure; the links
+async function panelRow() {
+  const ROW = "document.querySelector('.gm-adm .sh-row')", TXT = `(${ROW} ? ${ROW}.textContent : null)`;
+  const call = (p, body) => ev(p, `(async () => { const m = await import('/js/profile/api.js'); try { return await m.api('admin', ${JSON.stringify(body)}); } catch (e) { return { err: e.message }; } })()`);
+  const pidOf = async p => { for (let i = 0; i < 60; i++) { const r = await call(p, { action: 'whoami' }); if (r && r.pid) return r.pid; await sleep(500); } return null; };
+  const menu = async (p, on) => { await ev(p, `(() => { const o = !!document.querySelector('.gm'); if (o !== ${on}) document.querySelector('.menu-btn').click(); })()`); await waitFor(p, on ? "!!document.querySelector('.gm .sh-row')" : "!document.querySelector('.gm:not(.out)')", `the menu ${on}`, 6000).catch(() => {}); };
+  const mode = { chunk: null };
+  // (the emulators' testAdmins is THE RADIO's role only: whoami's own "admin" comes from the server's ADMIN_PIDS — the page answers it here; t:lost = the first N lost)
+  const boss = { fn: () => { const f = window.fetch; let k = 0; window.fetch = (u, o) => { if (!(/\/api\/admin/.test(String(u)) && o && /"whoami"/.test(String(o.body || '')) && localStorage.getItem('t:adm'))) return f(u, o);
+    if (k++ < Number(localStorage.getItem('t:lost') || 0)) return Promise.reject(new TypeError('Load failed'));
+    return f(u, o).then(async res => { const j = await res.json(); return new Response(JSON.stringify({ ...j, admin: true }), { status: 200, headers: { 'content-type': 'application/json' } }); }); }; }, arg: null };
+  const O = await open({ slot: 'prow1', qs: NIGHT, init: boss, intercept: u => (/harbor\/remote-panel\.js/.test(u) ? mode.chunk : null) });
+  await harborUp(O.page);
+  const pid = await pidOf(O.page); await dbPut(`testAdmins/${pid}`, true); await ev(O.page, "localStorage.setItem('t:adm', '1')");
+  const cold = async (wait = true) => { await ev(O.page, 'sessionStorage.clear()'); await O.page.reload(); await harborUp(O.page); if (wait) await waitFor(O.page, "window.__district.remote() && window.__district.remote().rowState() === 'ready'", 'the row ready', 8000).catch(() => {}); };
+  await cold();
+  await waitFor(O.page, "!!document.querySelector('.rd-btn')", "THE RADIO's button", 20000);
+  await menu(O.page, true);
+  ok(/City preview/i.test(await ev(O.page, TXT) || ''), `THE ROW with THE RADIO's button on the page (it stepped aside there — the missing row's cause): "${await ev(O.page, TXT)}"`);
+  // a cold load: in the menu from the first moment (LOADING…, disabled), ready within a few seconds of the reveal
+  mode.chunk = { delay: 5000 };
+  await cold(false); await menu(O.page, true);
+  const early = await ev(O.page, `({ t: ${TXT}, dis: !!(${ROW} && ${ROW}.disabled) })`);
+  ok(/LOADING/.test(early.t || '') && early.dis, `A COLD LOAD, a slow panel: the row is there at once, LOADING… + disabled (${JSON.stringify(early)})`);
+  await waitFor(O.page, `${ROW} && !${ROW}.disabled && /Preview panel/.test(${ROW}.textContent)`, 'ready in the open menu', 15000).then(() => ok(true, 'it turns ready in the OPEN menu'), () => ok(false, 'it never turned ready in the open menu'));
+  // a failed panel chunk → TAP TO RETRY → the panel
+  mode.chunk = { status: 503, contentType: 'text/plain', body: 'no' };
+  await cold(false); await waitFor(O.page, "window.__district.remote() && window.__district.remote().rowState() === 'fail'", 'the failure', 12000).catch(() => {});
+  await menu(O.page, true);
+  ok(/TAP TO RETRY/.test(await ev(O.page, TXT) || ''), `THE PANEL's CODE FAILED: "${await ev(O.page, TXT)}"`);
+  mode.chunk = null;
+  await waitFor(O.page, 'document.querySelector(".gm .sh-panel").getAnimations().every(a => a.playState === "finished")', 'the menu settled', 5000);
+  await tap(O.page, '.gm-adm .sh-row');
+  await waitFor(O.page, `${ROW} && /Preview panel/.test(${ROW}.textContent)`, 'the retry', 12000).then(() => ok(true, 'TAP TO RETRY brings it back'), () => ok(false, 'TAP TO RETRY did nothing'));
+  await tapUntil(O.page, '.gm-adm .sh-row', '!!document.querySelector(".hr-sheet")', 'the sheet'); ok(true, '… and a tap opens the panel');
+  // the whoami lost (a cold server): the row is there, asked again
+  { const W = await open({ slot: 'prow1b', qs: NIGHT, init: boss }); await harborUp(W.page); await pidOf(W.page);
+    await ev(W.page, "localStorage.setItem('t:adm', '1'); localStorage.setItem('t:lost', '2')");
+    await W.page.evaluateOnNewDocument(() => { localStorage.setItem('nd:adm', '1'); sessionStorage.clear(); });   // (at the load: the first page's own late answer never takes the hint back)
+    await W.page.reload(); await harborUp(W.page); await menu(W.page, true);
+    ok(/LOADING|Preview panel/.test(await ev(W.page, TXT) || ''), `A LOST WHOAMI: the row is there ("${await ev(W.page, TXT)}")`);
+    await waitFor(W.page, `${ROW} && /Preview panel/.test(${ROW}.textContent)`, 'asked again', 25000).then(() => ok(true, 'asked again — ready'), () => ok(false, 'never asked again'));
+    await W.ctx.close(); }
+  // the direct links: the owner's only
+  for (const [q, want] of [['open', '!!document.querySelector(".hr-sheet")'], ['champion', '!!document.querySelector(".hr-sheet #hr-champ") && document.querySelector("#hr-champ").getBoundingClientRect().height > 60 && (r => r.top > 0 && r.top < innerHeight)(document.querySelector("#hr-champ").getBoundingClientRect())']]) {
+    await O.page.goto(`${BASE}/?emu&slot=prow1&${NIGHT}&city=2&panel=${q}`);
+    await waitFor(O.page, want, `?panel=${q}`, 30000).then(() => ok(true, `?panel=${q}: the panel opens${q === 'champion' ? ' on THE CHAMPION, in view' : ''}`), () => ok(false, `?panel=${q} did not open it`));
+    if (q === 'champion') { const t = await ev(O.page, "document.querySelector('#hr-champ').textContent"); ok(/CHAMPION.*SEEN.*NOW.*CLEAR MY SEEN/s.test(t), `THE CHAMPION's status (${t})`); if (SHOTS) await O.page.screenshot({ path: `${OUT}panel-champion.png` }); }
+    ok(!/panel=/.test(await ev(O.page, 'location.search')), 'the address is cleaned: a reload does not open it again');
+  }
+  await O.ctx.close();
+  const N = await open({ slot: 'prow2', qs: `${NIGHT}&panel=champion` }); await harborUp(N.page); await sleep(7000); await menu(N.page, true);
+  ok(!(await ev(N.page, '!!document.querySelector(".hr-sheet")')) && !(await ev(N.page, TXT)), 'anyone else: the link is ignored, no row');
+  await N.ctx.close();
+}
+G('panel', async () => { if (!process.env.PANELROW) { await panelSection(); await neonPass5Panel(); } await panelRow(); });   // (PANELROW=1: the ☰ row's part alone)
 // ================================================================ FP3a — THE LOAD GATE (FREV B1: the iPhone's "shrinks, enlarges, snaps" on load)
 // A sampler installed BEFORE the page mounts records every frame: the canvas's backing size, the scene's opacity, the harbor's shown /
 // bakes / fading; Safari's bars are played by two viewport changes in the load window (390×780 at 300 ms, back to 390×844 at 900 ms).

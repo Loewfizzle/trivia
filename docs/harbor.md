@@ -1450,6 +1450,7 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | FRIENDS A | Nov 8 | [passes/friends-a.md](harbor/passes/friends-a.md) | the friends list (pfr/{pid} — RULES CHANGED), the profile's FRIENDS section + the badge + ADD FRIEND on name tags + the INVITE sheet, invites that wait (push + card), YOUR TABLE's data, THE CREW INTERCOM (the owner's switch on THE LEDGER), SAVE TO PASSWORDS |
 | THE CARD PASS | Nov 7 | [passes/card-pass.md](harbor/passes/card-pass.md) | THE GIFT QUEUE (a line in ppriv, the reveal one card at a time) + B1 / B3 / B8 + seven 1-of-1 gift cards (FX plates as light with alpha, new engine layers) + THE HORSESHOE's art + THE SLIM-CARD LONG-NAME STANDARD (every strip's plate capped at its hero, nine strips moved right, harbor `stripfit`); a Safari plate-cap bug on every gift full card; no rules change |
 | SHELL 2.0 B2 | Nov 5 | [passes/shell-b2.md](harbor/passes/shell-b2.md) | green means green (CREW 10/10, the panel, the profile E2E 81/81) + the owner's B1 fixes (THE HERO-SPOT AUDIT, the 1 OF 1's gradient, THE GAME LOOK in Settings, the airliner); THE GIFT CARDS + THE GIFT TOOL; MAKE HOST (rules) + the crew switch live; the idle cutoff, YOUR PREVIOUS KEY, og.png, two songs dropped; the display check |
+| THE CHAMPION + PANEL FIX | Nov 30 2026 | [passes/champion-panel.md](harbor/passes/champion-panel.md) | the announcement plays (the old rule's marks, every silent way), played / not played on /admin; CITY PREVIEW always in the owner's ☰, the direct links |
 | THE CHRISTMAS PROMENADE | Nov 30 2026 | [passes/xmas-prom.md](harbor/passes/xmas-prom.md) | the big tree lit bottom-up at dusk, the presents growing, the bows, the trees' lights, the wheel, the first night; THE CHAMPION'S ANNOUNCEMENT seen only once its name showed |
 | THE CHRISTMAS SIGN | Nov 30 2026 | [passes/xmas-sign.md](harbor/passes/xmas-sign.md) | the fir bank + the C9 bulbs behind the whole sign, the worn Santa hat, THE CHRISTMAS ARC; THE BOARD's dailies week = best 5 of 7; the tab row never slides under a finger |
 | THE CHAMPION'S WEEK | Nov 29 2026 | [passes/champions-week.md](harbor/passes/champions-week.md) | BEST 5 OF 7 + the averages, THE CROWN COUNT, THE CHAMPION'S ANNOUNCEMENT, the "?", the inbox's four |
@@ -1907,11 +1908,24 @@ texture masters, `.psd` / `.kra`, audio masters `.wav` / `.flac`); **only the BA
   writing). So a reported proof refusal is one the phone's state can not explain = real lag (the re-publish hint holds there).
 - The pass log: [passes/freefall-city.md](harbor/passes/freefall-city.md).
 
+## THE CHAMPION + PANEL FIX (Nov 30 2026 — docs/harbor/passes/champion-panel.md)
+- **THE MARKS OF THE OLD RULE:** the code before Nov 30 ~9 am wrote `nd:champ-seen` as a show STARTED; the new code honoured it ("at most one a day"), so every phone that had opened the city held a mark for a show it
+  never saw — nothing held, nothing counted. The key is **`nd:champ-seen2`** (`harbor-champshow.js#SEEN_KEY` — the panel imports it); the old one is ignored + removed.
+- **NO SILENT WAY LEFT** (each red → green in WebKit, `tests/integration/wk-champ.mjs`): the `today` record never came (`askRec` — /api down at the load: asked again 8 / 30 / 120 / 300 s; an answer with no champion: once
+  more in the week's first 6 h) · one failed F-22 picture (the loader kept its failed promise all visit) · the show's own code failed (4 tries, 15 s apart) · a throw in the radio's tick before it, or in it (reported, let
+  go) · broken storage (seen for the page — never a loop). Counted: + `champ-held:today|record|module`, `champ-stop:error`. A preview clock is said in the panel, never counted.
+- **SAFARI KEEPS A FAILED `import()`** for the life of the page: the same address fails for ever. A retry asks under a new one (`import(`./x.js?again=${n}`)` — help-open.js's pattern; now the panel + the announcement too).
+- **/ADMIN:** `played: N (day n · night n) · last …` (`champ-played:day|night`, counted as "seen" is written) beside `not played: N (each reason)`.
+- **CITY PREVIEW IS ALWAYS IN THE OWNER'S ☰** (`remote.js#adminRow`): LOADING… (disabled) at once on a device the server has called an admin (`nd:adm`), ready in place, TAP TO RETRY on a lost question / panel (15 s or a
+  failure — reported). Its causes: the row stepped aside whenever THE RADIO's button was on the page (CITY CONTROLS A's ONE WAY IN — always, on his phone, a moment after the load); a lost whoami was a "no" for the visit;
+  the rows waited for the panel's chunk. THE RADIO's WORKSHOP button still opens the panel too.
+- **THE DIRECT LINKS** (the owner's only, after the server's yes; the address is cleaned): `?panel=1` · `?panel=champion` (SKY EVENTS → THE CHAMPION). On the emulators `=1` stays the test panel; tests use `=open`.
+
 ## THE CHAMPION'S ANNOUNCEMENT (THE CHAMPION'S WEEK, Nov 29 2026 — docs/harbor/passes/champions-week.md; the owner's decisions: decisions.md "THE CHAMPION'S WEEK")
 Last week's weekly champion in the sky, Monday 4 am → the next. `core/harbor-champshow.js` (PURE: when + what) + `screens/harbor/champ-show.js` (LAZY — loaded 2.5 s after the reveal; **0 in the boot graph**; the
 hooks in scene.js / skyfx.js / smoke.js / drones.js / scene-fireworks.js / glasswx.js paid for by three headers moved to boot-headers.md). One TIMETABLE row: **`champ.show`** (every number) + one conflict row.
 - **WHO / WHEN:** the record `today` already carries ({ id, week, n } — `week.js#championPub`, n = the PUBLIC name; a hidden profile = no announcement). One DAY show + one NIGHT show a phone a champion week, on
-  DIFFERENT 4 am days (`localStorage nd:champ-seen`, marked as it STARTS; lost storage = it may play again). The city's own look (the radio's `dark()`) picks which, once. Only the bare city (no room, game, daily screen,
+  DIFFERENT 4 am days (`localStorage nd:champ-seen2`, written once the NAME has shown; lost storage = it may play again on a later load). The city's own look (the radio's `dark()`) picks which, once. Only the bare city (no room, game, daily screen,
   sheet, pop-up), ≥ 6 s after the reveal, a real clock. **WAITS** (`skyHeld`): a legendary up or due, a fireworks show, a traffic hold, any sky message / heavy piece, the Blackbird, the raid, a fired moment, any force.
 - **DAY:** smoke.js's five F-22s type ONE page of three lines (passes →, ←, →): WEEKLY CHAMPION · the NAME · NEW WEEK STARTS (Monday) / 6 … 1 DAY(S) LEFT. Never before `f22Ready()`. Read 8 s, thins over 24 s, a gentler
   drift than other messages (the letters stay on screen). `o.pages` = its own lines, drawn IN FRONT of every weather layer (`smoke.over`) with a firmer shade on a grey sky.

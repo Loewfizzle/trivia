@@ -7,6 +7,7 @@ import { toast } from '../../ui/toast.js';
 import { settings, updateSettings } from '../../audio/settings.js';
 import { debugTool, setDebugTool } from '../../ui/debug-tools.js';
 import { takeLayer } from '../../ui/layers.js';
+import { SEEN_KEY } from '../../core/harbor-champshow.js';
 import { SLOTS, PARTS, takesOf } from '../../core/city-sounds.js';
 import { cityPreview, citySoundsDebug } from '../../audio/city-sound.js';
 import { songInfo } from '../../audio/beat.js';
@@ -228,8 +229,10 @@ export function createPanel(T) {
 
   // ---- the sheet
   let hrRelease = null;
-  function open() {
+  /** o.at (the ?panel=champion link): the event whose block it opens on */
+  function open(o = {}) {
     if (T.sheet) return;
+    if (o.at) { const s = R.sectionOf(o.at); if (s) { T.openSecs.add(s); T.ls.set(T.OPEN_KEY, [...T.openSecs]); } T.query = ''; }
     // (reopening during JUST ME's countdown cancels it — what was queued stays queued: close again to start it)
     if (T.cd && T.cd.mode === 'me') { T.stopCd(); T.cdCancels++; }
     if (T.mode === 'all' && !T.draftDirty()) T.draft = { state: T.clone(T.liveBase()), ui: {} };
@@ -241,7 +244,8 @@ export function createPanel(T) {
     document.body.append(T.sheet);
     document.body.classList.add('hr-sheet-open');   // (SP4: the debug strips hide while the sheet is open — they covered its controls)
     render();
-    musicT = setInterval(() => { paintMusic(); paintSounds(); }, 1000);
+    if (o.at) { const b = T.sheet.querySelector(`.hr-b[data-ev="${o.at}"]`), k = b && b.closest('.hr-k'); if (k) { k.classList.remove('is-folded'); requestAnimationFrame(() => { k.scrollIntoView({ block: 'center' }); }); } }
+    musicT = setInterval(() => { paintMusic(); paintSounds(); paintChamp(); }, 1000);
   }
   function close(o = {}) {
     if (!T.sheet) return;
@@ -448,16 +452,18 @@ export function createPanel(T) {
   // THE CHAMPION's STATUS (the owner, Nov 30): what THIS phone would announce, what it has seen, why one didn't play + CLEAR MY SEEN (this phone only)
   function champStatus() {
     let c = null; try { const sc = scene(), hb = sc && sc.harbor ? sc.harbor() : null; c = hb && hb.champ; } catch { c = null; }
-    let seen = null; try { seen = JSON.parse(localStorage.getItem('nd:champ-seen') || 'null'); } catch { seen = null; }
+    let seen = null; try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null'); } catch { seen = null; }
     const d = v => (/^d\d{8}$/.test(v || '') ? `${+v.slice(5, 7)}/${+v.slice(7, 9)}` : 'not yet'), rec = c && c.rec, mine = rec && seen && seen.w === rec.week ? seen : {};
     const line = (who, what) => h('div.hr-line', h('b', who), h('span', what));
     return h('div.hr-status', { id: 'hr-champ' },
       line('CHAMPION', rec ? `${rec.n} · ${rec.week}` : 'no record on this phone yet'),
       line('SEEN', rec ? `day: ${d(mine.day)} · night: ${d(mine.night)}` : '—'),
-      line('NOW', !c ? 'not loaded yet' : c.run ? `playing ${c.run.v} (${c.run.stage})` : c.why || 'ready'),
+      line('NOW', !c ? 'not loaded yet' : c.run ? `playing ${c.run.v} (${c.run.stage})` : c.why === 'not bare' ? 'ready — it plays on the bare city (close this panel)' : c.why === 'no answer yet' ? 'the server has not answered yet' : c.why === 'no champion' ? 'no champion in the server’s answer' : c.why || 'ready'),
       c && c.stop ? line('LAST STOP', c.stop) : null,
-      btn('CLEAR MY SEEN', false, () => { try { localStorage.removeItem('nd:champ-seen'); } catch { /* nothing stored */ } window.dispatchEvent(new Event('nd-champ-clear')); toast('Cleared on this phone'); render(); }, { cls: 'hr-wide', q: 'champion clear my seen announcement' }));
+      btn('CLEAR MY SEEN', false, () => { try { localStorage.removeItem(SEEN_KEY); } catch { /* nothing stored */ } window.dispatchEvent(new Event('nd-champ-clear')); toast('Cleared on this phone'); render(); }, { cls: 'hr-wide', q: 'champion clear my seen announcement' }));
   }
+  // (its status every second while the sheet is open — its buttons are kept under a finger: only the lines change)
+  function paintChamp() { const el = T.sheet && T.sheet.querySelector('#hr-champ'); if (!el) return; const n = champStatus(), a = [...el.querySelectorAll('.hr-line')], b = [...n.querySelectorAll('.hr-line')]; if (a.map(x => x.textContent).join() === b.map(x => x.textContent).join()) return; for (const x of a) x.remove(); el.prepend(...b); }
   function section(sec, st, ui, force) {
     const own = Object.entries(OWN).filter(([, o]) => o.sec === sec.id);
     const evs = R.PANEL_EVENTS.filter(e => R.sectionOf(e.id) === sec.id);

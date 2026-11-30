@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { K, nightOf, weekLine, linesOf, seenOf, due, marked, champNow, framesOf, shapesOf, needOf, droneTl, crownShape, letters, skyHeld, nameWindow, nameSeen, heldKind, stopKind } from '../js/core/harbor-champshow.js';
+import { K, nightOf, weekLine, linesOf, seenOf, due, marked, champNow, framesOf, shapesOf, needOf, droneTl, crownShape, letters, skyHeld, nameWindow, nameSeen, heldKind, stopKind, playedKind, SEEN_KEY, OLD_SEEN_KEY } from '../js/core/harbor-champshow.js';
 import { turnAt } from '../js/core/week.js';
 import { weekBack } from '../js/core/weekly.js';
 import { EVENTS, cleanRemote } from '../js/core/harbor-remote.js';
@@ -68,12 +68,12 @@ test('SEEN ONLY ONCE THE NAME HAS SHOWN: the name’s window by day (typed → t
 });
 
 test('NEVER A SILENT STOP: every hold of the sky + every stop of the show is a quiet kind on THE list (counted, shown in /admin)', () => {
-  for (const w of ['not revealed', 'a forced moment', 'a legendary', 'a legendary soon', 'a fireworks show', 'a traffic hold', 'a sky message', 'the Blackbird', 'a fired moment', 'the raid', 'the F-22 model', 'not bare']) assert.ok(QUIET_KINDS.includes(heldKind(w)), w);
-  assert.equal(heldKind(''), null);
+  for (const w of ['not revealed', 'a forced moment', 'a legendary', 'a legendary soon', 'a fireworks show', 'a traffic hold', 'a sky message', 'the Blackbird', 'a fired moment', 'the raid', 'the F-22 model', 'not bare', 'no answer yet', 'no champion']) assert.ok(QUIET_KINDS.includes(heldKind(w)), w);
+  assert.equal(heldKind(''), null); assert.equal(heldKind('a preview clock'), null, 'a preview page is never counted'); for (const k of ['champ-held:module', stopKind('error')]) assert.ok(QUIET_KINDS.includes(k), k);
   const S = read('js/screens/harbor/champ-show.js'), whys = [...S.matchAll(/stop\((?:now > R\.end \? )?'([\w-]+)'(?: : '([\w-]+)')?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean);
   assert.ok(whys.length >= 7, whys.join()); for (const w of whys) assert.ok(QUIET_KINDS.includes(stopKind(w)), w);
   for (const k of QUIET_KINDS) assert.doesNotMatch(k, /[.#$[\]/\s]/, `${k}: a database key`);
-  assert.match(read('api/admin.js'), /QUIET_KINDS\.filter\(k => all\[k\] \|\| !k\.startsWith\('champ-'\)\)/); assert.match(read('js/admin/admin.js'), /champWhys\(q, when\)/);
+  assert.match(read('api/admin.js'), /QUIET_KINDS\.filter\(k => all\[k\] \|\| !k\.startsWith\('champ-'\)\)/); assert.match(read('js/admin/admin.js'), /champLine\(q, when\)/);
 });
 
 test('THE SKY: it WAITS — a legendary (up or soon), the fireworks, a forced / fired moment, another sky message, the Blackbird, the raid; a clear sky plays', () => {
@@ -93,4 +93,20 @@ test('THE WIRING: lazy (0 in the boot); never before the F-22 model; the sign ou
   for (const id of ['champ-day', 'champ-night-a', 'champ-night-b']) { const e = EVENTS.find(x => x.id === id); assert.ok(e && e.text === 12, id); assert.deepEqual(cleanRemote({ force: [id], text: 'BOB' }).bad, []); }
   assert.doesNotMatch(read('js/core/harbor-radio.js') + read('js/core/harbor-schedule.js').match(/\{ id: 'champ\.show'[^\n]*\n[^\n]*/)[0], /champ\.show'[^\n]*jack:/, 'no jack: never the crew’s');
   assert.match(read('js/screens/harbor/skyfx.js'), /\|\| smoke\.over\(\);/, 'the letters in front of every weather layer'); assert.match(read('js/screens/harbor/glasswx.js'), /o\.out \? '0' : ''/, 'the sign’s snow goes with it');
+});
+
+test('THE CHAMPION + PANEL FIX (Nov 30): the marks the old code wrote AS A SHOW STARTED are ignored + removed; PLAYED is counted the moment seen is written; no way in is silent', () => {
+  const S = read('js/screens/harbor/champ-show.js'), scene = read('js/screens/harbor/scene.js'), P = read('js/screens/harbor/remote-panel.js'), A = read('js/admin/admin.js');
+  assert.equal(SEEN_KEY, 'nd:champ-seen2'); assert.equal(OLD_SEEN_KEY, 'nd:champ-seen'); assert.match(S, /localStorage\.removeItem\(OLD_SEEN_KEY\)/); assert.doesNotMatch(S + P, /'nd:champ-seen/, 'one key: the core module’s');
+  for (const l of ['day', 'night']) assert.ok(QUIET_KINDS.includes(playedKind(l)));
+  const i = S.indexOf('write(marked'); assert.ok(S.indexOf('count(playedKind(R.mark.look))') > i && S.indexOf('count(playedKind(R.mark.look))') - i < 260, 'the same moment');
+  assert.match(S, /SEEN_KEY\) \|\| mem/, 'broken storage: never a loop in one visit'); assert.match(S, /loadToday\(\{ fresh: true \}\)/, 'the record asked again'); assert.match(S, /try \{ tick0\(\); \} catch/, 'a throw is reported, never silent');
+  assert.match(scene, /try \{ radioScene\.tick\(\); \} catch \(e\) \{ console\.warn\('\[harbor\] radio', e\); \}\n\s+champTick\(\);/, 'the radio’s throw never holds it'); assert.match(scene, /countQuiet\('champ-held:module'\)/);
+  assert.match(read('js/screens/harbor/f22-model.js'), /loading = null/, 'a failed F-22 load is tried again'); assert.match(A, /played: \$\{champSum\(P\)\} \(day .*night/s); assert.match(A, /not played: \$\{champSum\(W\)\}/);
+});
+
+test('CITY PREVIEW is ALWAYS in the owner’s ☰ (Nov 30): never beside-stepped for the radio, LOADING… / TAP TO RETRY, a lost whoami is no “no”; the direct links are the owner’s only', () => {
+  const R = read('js/screens/harbor/remote.js');
+  assert.doesNotMatch(R, /querySelector\('\.rd-btn'\)/, 'THE RADIO on the page never hides the row'); assert.match(R, /'TAP TO RETRY' : !ready \? 'LOADING…'/); assert.match(R, /reportError\(e, 'CITY PREVIEW panel'\)/);
+  assert.match(R, /catch \{ return null; \}/); assert.match(R, /if \(!direct \|\| destroyed \|\| !admin\) return;/);
 });

@@ -32,7 +32,7 @@ export function loadF22Model() {
     model = { meta, sheets };
     return model;
   })();
-  loading.catch(() => { /* the hand-drawn jet stays */ });
+  loading.catch(() => { setTimeout(() => { loading = null; }, 4000); });   // (the hand-drawn jet stays; asked again later — one failed picture kept THE CHAMPION's day show away all visit)
   return loading;
 }
 export const f22Ready = () => model;

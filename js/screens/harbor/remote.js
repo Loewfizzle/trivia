@@ -14,6 +14,7 @@ import { setHoldem } from '../../core/harbor-holdem.js';
 import { setJaywalk, setDrop } from '../../core/harbor-trivision.js';
 import { intercomFeed, setIntercomBusy, setIntercomHead } from '../../audio/intercom.js';
 import { lazyImport } from '../../ui/lazy-import.js';
+import { reportError } from '../../errlog.js';
 
 const FOLD_KEY = 'nd:hr-folds';   // (ATM-C: the long blocks the owner opened — remembered on this device)
 const ME_KEY = 'nd:hr-me', MODE_KEY = 'nd:hr-mode', ADMIN_KEY = 'nd:hr-admin', OPEN_KEY = 'nd:hr-open', DELAY_KEY = 'nd:hr-delay', RECENT_KEY = 'nd:hr-recent';
@@ -245,31 +246,53 @@ export function createRemote({ scene, api = apiCall }) {
     if (c && c.admin && c.pid && c.at > Date.now() - 6 * 3600e3) return true;
     if (c && !c.admin) ss.set(ADMIN_KEY, null);   // (an old pinned "no" from before PERF-A)
     if (!api) return false;
-    await firebaseReady;
     // (THE VAULT 2C: + a HINT for THE WRONG DOOR — /404.html suggests /lab + /admin only on a device the server called an admin; nothing secret,
     //  the doors themselves still ask the server)
     const ask = async () => { const r = await api('admin', { action: 'whoami' }); if (r.admin && r.pid) ss.set(ADMIN_KEY, { admin: true, pid: r.pid, at: Date.now() }); try { if (r.admin) localStorage.setItem('nd:adm', '1'); else if (r.pid) localStorage.removeItem('nd:adm'); } catch { /* fine */ } return r; };
     try {
+      await firebaseReady;
       let r = await ask();
       if (!r.pid) { try { const { syncMe } = await lazyImport(import('../../profile/me.js'), '../../profile/me.js'); await syncMe(); } catch { /* fine */ } r = await ask(); }
-      return !!r.admin;
-    } catch { return false; }
+      return r.admin ? true : r.pid ? false : null;
+    } catch { return null; }                      // (null = NOT KNOWN — a lost call is never a "no": the owner's device asks again)
   }
   // (PLAY NOW: ONE whoami at a time — the profile's 'nd:me' landing while the first check was still out asked the server twice a visit)
   let adminAsk = null;
   const checkAdminOnce = () => adminAsk || (adminAsk = checkAdmin().finally(() => { adminAsk = null; }));
-  const onMe = () => { if (destroyed || admin) return; checkAdminOnce().then(a => { if (a && !destroyed && !admin) adminOn(); }).catch(() => {}); };
+  // THE CHAMPION + PANEL FIX (Nov 30 — the owner: the CITY PREVIEW row "shows only sometimes"): FOR THE OWNER THE ROW IS ALWAYS THERE — at once on a device
+  // the server has called an admin (nd:adm: only a disabled LOADING… until the server says yes again), TAP TO RETRY when the question or the panel's code was
+  // lost (+ reported), never silently absent. (Its cause: the row stepped aside whenever THE RADIO's button was on the page — always, on his phone, once the
+  // radio had loaded; a lost whoami was a "no" for the visit, and a slow panel chunk held all four rows back.) A server "no" takes the row away.
+  const hinted = () => { try { return localStorage.getItem('nd:adm') === '1'; } catch { return false; } };
+  let pnState = 'load', whoN = 0, whoT = 0, rowEl = null;         // 'load' · 'ready' · 'fail'
+  const WHO_WAITS = [3000, 10000, 30000];
+  const askWho = () => { clearTimeout(whoT); return checkAdminOnce().then(a => {
+    if (destroyed || admin) return;
+    if (a) { adminOn(); return; }
+    if (a === false) { if (!hinted()) { rowGone(); } return; }
+    if (hinted() && whoN < WHO_WAITS.length) whoT = setTimeout(askWho, WHO_WAITS[whoN++]);
+    else if (hinted()) setPn('fail');
+  }).catch(() => {}); };
+  const onMe = () => { if (!destroyed && !admin) askWho(); };
   window.addEventListener('nd:me', onMe);
-  const adminOn = () => Promise.resolve(true).then(() => {
-    if (destroyed) return false;
+  function setPn(v) { pnState = v; paintRow(); }
+  function rowGone() { setMenuExtra('admin', null); if (rowEl) { rowEl.remove(); rowEl = null; } }
+  /** the panel's code (fetched after the server's yes): slow = LOADING…, 15 s or a failure = TAP TO RETRY — the late answer still counts */
+  function readyPanel() {
+    setPn(pn ? 'ready' : 'load');
+    const slow = setTimeout(() => { if (!pn && !destroyed) { setPn('fail'); reportError(new Error('not loaded in 15 s'), 'CITY PREVIEW panel'); } }, 15e3);
+    return loadPanel().then(() => { clearTimeout(slow); if (!destroyed) setPn('ready'); return true; }, e => { clearTimeout(slow); console.warn('[harbor] the panel', e); if (!destroyed) { setPn('fail'); reportError(e, 'CITY PREVIEW panel'); } return false; });
+  }
+  /** TAP TO RETRY */
+  function retryRow() { setPn('load'); if (admin) { readyPanel(); return; } whoN = 0; askWho(); }
+  const adminOn = () => {
+    if (destroyed || admin) return;
     admin = true;
     firebaseReady.then(() => { if (!destroyed) listenLive(); }).catch(() => {});
     if (!cssReady) cssReady = new Promise(res => { const l = h('link', { rel: 'stylesheet', href: '/css/harbor-remote.css', 'data-hr': '1' }); const done = () => res(true); l.onload = l.onerror = done; setTimeout(done, 3000); document.head.append(l); });
-    return Promise.all([cssReady, loadPanel().catch(e => { console.warn('[harbor] the panel', e); })]).then(([ok]) => ok);
-  }).then(ok => {
+    readyPanel().then(() => directOpen());
     // (9d: no pill on the screen — the ☰ menu's ADMIN row opens the sheet; the bar only carries the countdown + PLAY ALL chips while
     // they run, where the pill was, beside the ☰)
-    if (destroyed || !ok) return;
     bar = h('div.hr-bar');
     document.body.append(bar);
     // (THE VAULT 2C — THE LAB in the ☰ menu: admins only — the same server yes (whoami) as the ADMIN row; nobody else gets the row;
@@ -283,22 +306,45 @@ export function createRemote({ scene, api = apiCall }) {
     setMenuExtra('admin', adminRow);
     if (liveNext && !cd) countdown('all', liveNext.startAt, R.describe(liveNext.state));
     paintChip(); paintCd();
-  });
-  checkAdminOnce().then(a => { if (a && !destroyed && !admin) adminOn(); }).catch(() => {});
+  };
+  // A DIRECT LINK (Nov 30): ?panel=1 opens the panel once the city is up, ?panel=champion straight on SKY EVENTS → THE CHAMPION — the owner only (after the
+  // server's yes; anyone else: ignored). ?panel=open = the tests' spelling of 1 (on the emulators =1 is the test panel). Once a page: the address is cleaned.
+  let direct = TEST_PANEL ? null : (/[?&]panel=(1|open|champion)(?:&|$)/.exec(location.search) || [])[1] || null, directT = 0;
+  function directOpen() {
+    clearTimeout(directT);
+    if (!direct || destroyed || !admin) return;
+    const sc = scene(); let up = false; try { up = !!(sc && sc.loadProbe && sc.loadProbe().shown); } catch { up = false; }
+    if (!up || pnState === 'load') { directT = setTimeout(directOpen, 400); return; }
+    if (pnState === 'fail') { directT = setTimeout(directOpen, 1500); return; }      // (TAP TO RETRY in ☰ brings it)
+    const at = direct; direct = null;
+    try { const u = new URL(location.href); u.searchParams.delete('panel'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch { /* fine */ }
+    Promise.resolve(cssReady).then(() => { if (!destroyed) withPanel(p => p.open({ at: at === 'champion' ? 'champ-day' : null })); });
+  }
+  if (hinted()) setMenuExtra('admin', adminRow);
+  askWho();
   const effective = () => (!R.isEmpty(mine.state) ? 'me' : liveOn() ? 'all' : '');
   /** "10/27 22:30" (the state's clock) or what it forces, short */
   const nowWords = st => (st && st.when ? `${+st.when.slice(5, 7)}/${+st.when.slice(8, 10)} ${st.when.slice(11, 16)}` : R.describe(st).slice(0, 30));
   /** 9d — THE ADMIN ROW at the ☰ menu's bottom: ADMIN · what's on; CLEAR beside it while JUST ME is on */
   const labNeed = () => { try { const n = Number(localStorage.getItem('nd:lab-need')); return n > 0 ? `${n} need you` : null; } catch { return null; } };
-  function adminRow({ close: closeMenu }) {
-    if (destroyed || !admin) return null;
-    // (CITY CONTROLS A — ONE WAY IN: with the radio on this page its DEV · THE WORKSHOP button opens the panel; the ☰ row steps aside)
-    if (document.querySelector('.rd-btn')) return null;
-    const on = effective(), sub = on === 'me' ? `JUST ME · ${nowWords(mine.state)}` : on === 'all' ? `EVERYONE · ${nowWords(live.state)}` : 'Preview panel';
-    // (SHELL 2.0 A: a ROW — CITY PREVIEW + what's on; CLEAR (a small tube) beside it while JUST ME is on)
-    const main = row({ icon: 'settings', ic: on === 'all' ? '#ff7ccb' : '#7dff9c', label: 'City preview', sub, attrs: { 'aria-label': `Admin — the preview panel${on ? ` (${sub})` : ''}` }, onClick: () => { closeMenu(); withPanel(p => p.open()); } });
-    return h('div.gm-adm', { dataset: { on } }, main,
-      on === 'me' ? tubeButton('CLEAR', { kind: 'secondary', size: 'sm', cls: 'gm-adm-x', attrs: { 'aria-label': 'Clear — back to the real city' }, onClick: () => { closeMenu(); mode = 'me'; ss.set(MODE_KEY, 'me'); withPanel(p => p.clearAll()); } }) : null);
+  function adminRow(env) {
+    if (destroyed || (!admin && !hinted())) return null;
+    rowEl = h('div.gm-adm');
+    fillRow(rowEl, env.close);
+    rowEl.__close = env.close;
+    return rowEl;
+  }
+  function paintRow() { if (rowEl && rowEl.__close) fillRow(rowEl, rowEl.__close); }
+  function fillRow(el, closeMenu) {
+    const ready = admin && pnState === 'ready', fail = pnState === 'fail', on = ready ? effective() : '';
+    const sub = fail ? 'TAP TO RETRY' : !ready ? 'LOADING…' : on === 'me' ? `JUST ME · ${nowWords(mine.state)}` : on === 'all' ? `EVERYONE · ${nowWords(live.state)}` : 'Preview panel';
+    // (SHELL 2.0 A: a ROW — CITY PREVIEW + what's on; CLEAR (a small tube) beside it while JUST ME is on. Nov 30: beside THE RADIO's own WORKSHOP button
+    //  too — CITY CONTROLS A's ONE WAY IN hid the row whenever the radio was on the page)
+    const main = row({ icon: 'settings', ic: on === 'all' ? '#ff7ccb' : '#7dff9c', label: 'City preview', sub, attrs: { 'aria-label': ready ? `Admin — the preview panel${on ? ` (${sub})` : ''}` : `Admin — the preview panel: ${sub}`, disabled: (!ready && !fail) || null, dataset: { press: '' } },
+      onClick: () => { if (fail) { retryRow(); return; } closeMenu(); withPanel(p => p.open()); } });
+    el.dataset.on = on; el.dataset.pn = fail ? 'fail' : ready ? 'ready' : 'load';
+    el.replaceChildren(...[main,
+      on === 'me' ? tubeButton('CLEAR', { kind: 'secondary', size: 'sm', cls: 'gm-adm-x', attrs: { 'aria-label': 'Clear — back to the real city' }, onClick: () => { closeMenu(); mode = 'me'; ss.set(MODE_KEY, 'me'); withPanel(p => p.clearAll()); } }) : null].filter(Boolean));
   }
   function paintChip() {
     if (!admin) return;
@@ -350,8 +396,8 @@ export function createRemote({ scene, api = apiCall }) {
   // (remote-panel.js: moved out by scripts/split-closure.mjs — T carries the names it shares with this closure, live)
   // THE OLD REDS (Nov 29) — THE PANEL's SHEET IS THE OWNER'S: ~53 KB no visitor ever opens left the boot. It is fetched once the server has said
   // "admin" (adminOn — before the ☰ rows appear, so a tap finds it there), through THE SKEW WRAPPER; a failed fetch is tried again at the tap.
-  let pn = null, pnLoad = null;
-  const loadPanel = () => pnLoad || (pnLoad = lazyImport(import('./remote-panel.js'), './remote-panel.js').then(m => (pn = m.createPanel(panelCtx))).catch(e => { pnLoad = null; throw e; }));
+  let pn = null, pnLoad = null, pnN = 0;   // (Safari keeps a failed import for the page: a retry asks under a new address — help-open.js's ?again)
+  const loadPanel = () => pnLoad || (pnLoad = (pnN++ ? lazyImport(import(`./remote-panel.js?again=${pnN}`), './remote-panel.js') : lazyImport(import('./remote-panel.js'), './remote-panel.js')).then(m => (pn = m.createPanel(panelCtx))).catch(e => { pnLoad = null; throw e; }));
   const withPanel = fn => { if (pn) { fn(pn); return; } loadPanel().then(p => { if (!destroyed) fn(p); }).catch(e => { console.warn('[harbor] the panel', e); toast('THE PANEL DID NOT LOAD — TAP AGAIN', 'warn'); }); };
   const panelCtx = {
     scene, api,
@@ -424,6 +470,8 @@ export function createRemote({ scene, api = apiCall }) {
     localMoments(list) { const add = (Array.isArray(list) ? list : []).filter(x => x && x.id); radioLocal = [...radioLocal.filter(x => !add.some(y => y.id === x.id) && x.until > Date.now() - 6e5), ...add.map(x => ({ aud: 'me', state: 'q', by: 'me', ...x }))]; feedRadio(); },
     radioNow: () => poll(),
     open: () => withPanel(p => p.open()), close: o => { if (pn) pn.close(o); },
+    /** (tests) the ☰ row's state */
+    rowState: () => (admin || hinted() ? (admin && pnState === 'ready' ? 'ready' : pnState === 'fail' ? 'fail' : 'load') : null),
     /** (tests) the panel's own chunk is in */
     panelReady: () => !!pn,
     /** (tests + shots) the mode, and this phone's JUST ME state — at once (no countdown, nothing queued) */
@@ -440,7 +488,7 @@ export function createRemote({ scene, api = apiCall }) {
     previewCountdown(m = 'me', s = 3, what = 'AURORA · DUSK') { countdown(m, serverNow() + s * 1000 + 400, what); setTimeout(() => { if (cd && cd.what === what) clearInterval(cd.iv); }, 450); },
     debug: () => ({ cue: effective() || null, what: R.describe(mine.state), words: nowWords(mine.state), mode, admin, mine: mine.state, pend: pend && pend.state, queued: dirtyMe(), live, liveNext, delay, query, recent: recent.slice(), countdown: cd && { mode: cd.mode, at: cd.at, n: cd.n, what: cd.what }, cdCancels, cdFired, open: [...openSecs], effective: !R.isEmpty(mine.state) ? 'me' : liveOn() ? 'all' : null }),
     destroy() {
-      destroyed = true; clearTimeout(helloT); clearInterval(tick); if (pn) clearInterval(pn.musicT); clearTimeout(typeT); clearTimeout(nextT); clearTimeout(goT);
+      destroyed = true; clearTimeout(helloT); clearTimeout(whoT); clearTimeout(directT); clearInterval(tick); if (pn) clearInterval(pn.musicT); clearTimeout(typeT); clearTimeout(nextT); clearTimeout(goT);
       if (cd) clearInterval(cd.iv);
       if (play) clearTimeout(play.timer);
       if (unsub) { try { unsub(); } catch { /* fine */ } release('admin'); }

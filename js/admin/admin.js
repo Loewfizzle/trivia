@@ -681,12 +681,19 @@ async function errors() {
 }
 // CITY A — THE QUIET COUNTS (api/log.js#QUIET_KINDS): the noise that is COUNTED, never a row — a room write refused after the phone had gone
 // (left / lost the host / the room closed) and a browser extension's error; one line, the last time each happened
-const champWhys = (q, when) => Object.entries(q).filter(([k, v]) => k.startsWith('champ-') && v && v.n).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `${k.slice(6).replace(':', ' ')} ${v.n}${when(v.last)}`).join(' · ') || '0';
+// THE CHAMPION'S ANNOUNCEMENT (the owner, Nov 30: /admin alone answers "is it working"): PLAYED (the NAME was on screen — day / night, the last time) + every
+// reason one did not, by kind (core/quiet-kinds.js)
+const champN = (q, re) => Object.entries(q).filter(([k, v]) => re.test(k) && v && v.n).sort((a, b) => b[1].n - a[1].n);
+const champSum = l => l.reduce((a, [, v]) => a + v.n, 0);
+function champLine(q, when) {
+  const P = champN(q, /^champ-played:/), W = champN(q, /^champ-(held|stop):/), of = id => (q[`champ-played:${id}`] && q[`champ-played:${id}`].n) || 0;
+  return `THE CHAMPION’s announcement — played: ${champSum(P)} (day ${of('day')} · night ${of('night')})${when(Math.max(0, ...P.map(([, v]) => v.last || 0)))} · not played: ${champSum(W)}${W.length ? ` (${W.map(([k, v]) => `${k.slice(6).replace(':', ' ')} ${v.n}${when(v.last)}`).join(' · ')})` : ''}`;
+}
 function paintQuiet(q) {
   const el = document.getElementById('ad-quiet');
   if (!el || !q) return;
   const when = t => (t ? ` · last ${new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '');
-  el.textContent = `counted, not listed — room writes refused after leaving: ${(q.gone && q.gone.n) || 0}${when(q.gone && q.gone.last)} · browser-extension errors: ${(q.ext && q.ext.n) || 0}${when(q.ext && q.ext.last)} · audio leaves on non-admin phones: ${(q.snd && q.snd.n) || 0}${when(q.snd && q.snd.last)} · slow HOLD'EM dealer calls: ${(q.slow && q.slow.n) || 0}${when(q.slow && q.slow.last)} · dead screens sent to the city: ${(q.dead && q.dead.n) || 0}${when(q.dead && q.dead.last)} · late proof chunks: ${(q['late-proof'] && q['late-proof'].n) || 0}${when(q['late-proof'] && q['late-proof'].last)} · slow first loads (still arriving at 12 s — no reload): ${(q['slow-boot'] && q['slow-boot'].n) || 0}${when(q['slow-boot'] && q['slow-boot'].last)} · late votes (rematch + game): ${(q['late-vote'] && q['late-vote'].n) || 0}${when(q['late-vote'] && q['late-vote'].last)} · writes from a phone that lost the host: ${(q['not-host'] && q['not-host'].n) || 0}${when(q['not-host'] && q['not-host'].last)} · THE CHAMPION’s announcement, not played: ${champWhys(q, when)}`;   // (CITY PART 1: + late-proof (was counted, never shown) · slow-boot · late-vote · not-host)
+  el.textContent = `counted, not listed — room writes refused after leaving: ${(q.gone && q.gone.n) || 0}${when(q.gone && q.gone.last)} · browser-extension errors: ${(q.ext && q.ext.n) || 0}${when(q.ext && q.ext.last)} · audio leaves on non-admin phones: ${(q.snd && q.snd.n) || 0}${when(q.snd && q.snd.last)} · slow HOLD'EM dealer calls: ${(q.slow && q.slow.n) || 0}${when(q.slow && q.slow.last)} · dead screens sent to the city: ${(q.dead && q.dead.n) || 0}${when(q.dead && q.dead.last)} · late proof chunks: ${(q['late-proof'] && q['late-proof'].n) || 0}${when(q['late-proof'] && q['late-proof'].last)} · slow first loads (still arriving at 12 s — no reload): ${(q['slow-boot'] && q['slow-boot'].n) || 0}${when(q['slow-boot'] && q['slow-boot'].last)} · late votes (rematch + game): ${(q['late-vote'] && q['late-vote'].n) || 0}${when(q['late-vote'] && q['late-vote'].last)} · writes from a phone that lost the host: ${(q['not-host'] && q['not-host'].n) || 0}${when(q['not-host'] && q['not-host'].last)} · ${champLine(q, when)}`;   // (CITY PART 1: + late-proof (was counted, never shown) · slow-boot · late-vote · not-host)
 }
 const counts = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(' · ');
 function renderErrors(list) { logs.err = list || []; paintErrors(); }

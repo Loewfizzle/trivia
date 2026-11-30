@@ -57,7 +57,7 @@ import { composeCity } from './snapshot.js';
 const SIGHT_FORCES = ['ufo', 'tr3b', 'blackbird', 'flyby', 'jets', 'aurora', 'fireball', 'ghost-ship', 'balloons', 'balloon-festival', 'balloon-skull', 'balloons-fast', 'balloon-festival-fast', 'legend', 'demo'];
 import { settings } from '../../audio/settings.js';
 
-import { reportError, recentErrors } from '../../errlog.js';
+import { reportError, recentErrors, countQuiet } from '../../errlog.js';
 import { createBaker } from './bake.js';
 import { toneWeights, toneKey, tones, sunLook, sunKey, harborSky, harborWarm, harborWeights } from './tones.js';
 import { paintSky } from './sky.js';
@@ -719,11 +719,11 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   });
 
   // THE CHAMPION'S ANNOUNCEMENT (champ-show.js — LAZY, after the reveal; docs/harbor.md): what it may touch
-  let champ = null, champWant = false;
+  let champ = null, champAt = 2500, champN = 0;   // (a failed load is tried again — 4 tries a visit, 15 s apart — + counted: never a silent no)
   const champC = { clock, srv: serverNow, dim: signDim, qp: () => qp, dark: () => clamp01((TW.day || 0) + 0.8 * (TW.gold || 0)) < 0.2, LK: () => LK, sky: () => sky, legends: () => legends, fwState, fwHold: (a, b) => fwHold(a, b), traffic: () => trafficHoldNow(), raid: () => raidPlanNow(), bird: () => bb.on(),
     radio: () => radioScene.debug(), remote: () => remoteWho, shown: () => shownAt >= 0, sinceShown: () => performance.now() - shownAt, real: () => (!clock.preview && !(clock.speed > 1)) || qp.get('champ') === '1', legend: (kind, at) => { if (legends) legends.start(kind, at, { dir: 1 }); }, log: w => LOADLOG.add('champ', w),
     warmLegend: () => { if (legends) legends.prewarm('tr3b'); else needLegends(); }, stopLegend: () => { if (legends) legends.stop(); } };
-  const champTick = () => { if (champ) champ.tick(); else if (!champWant && shownAt >= 0 && performance.now() - shownAt > 2500) { champWant = true; lazyImport(import('./champ-show.js'), './champ-show.js').then(m => { if (!destroyed) champ = m.createChampShow(champC); }).catch(() => {}); } };
+  const champTick = () => { if (champ) champ.tick(); else if (champN < 4 && shownAt >= 0 && performance.now() - shownAt > champAt) { champAt = Infinity; (champN++ ? lazyImport(import(`./champ-show.js?again=${champN}`), './champ-show.js') : lazyImport(import('./champ-show.js'), './champ-show.js')).then(m => { if (!destroyed) champ = m.createChampShow(champC); }).catch(() => { champAt = performance.now() - shownAt + 15e3; countQuiet('champ-held:module'); }); } };
 
   // ---- the camera + the layout + the bake plan
   function rects() {
@@ -1984,7 +1984,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   function draw(t, dt, now) {
     try { towerTick(now); } catch (e) { if (!towerFailed) { towerFailed = true; reportError(e, 'harbor tower'); } }
     const c = ctx;
-    try { radioScene.tick(); champTick(); } catch (e) { console.warn('[harbor] radio', e); }
+    try { radioScene.tick(); } catch (e) { console.warn('[harbor] radio', e); }
+    champTick();
     syncForce();
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     refreshLook(performance.now());

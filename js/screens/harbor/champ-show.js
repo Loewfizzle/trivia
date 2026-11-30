@@ -9,27 +9,30 @@
 // clock: a show left half-way finishes by itself, or ends quietly if it is over by the return. The owner's previews (&force=champ-day · champ-night-a ·
 // champ-night-b, JUST ME only) play at once, never mark anything seen.
 //   createChampShow(C) → { tick, fw, hold, debug, destroy }   C = scene.js's own pieces (champCtx)
-import { K, nightOf, linesOf, SEEN_KEY, seenOf, due, marked, champNow, framesOf, shapesOf, needOf, droneTl, skyHeld, nameWindow, nameSeen, heldKind, stopKind, HELD_S } from '../../core/harbor-champshow.js';
+import { K, nightOf, linesOf, playedKind, SEEN_KEY, OLD_SEEN_KEY, seenOf, due, marked, champNow, framesOf, shapesOf, needOf, droneTl, skyHeld, nameWindow, nameSeen, heldKind, stopKind, HELD_S } from '../../core/harbor-champshow.js';
 import { loadF22Model, f22Ready } from './f22-model.js';
 import { legendsTonight } from '../../core/harbor-showcase.js';
 import { eveningOf, TR3B_LEN, BLACK } from '../../core/harbor-legend.js';
 import { streakDay } from '../../core/streak.js';
-import { todayNow } from '../../daily/today.js';
+import { todayNow, loadToday } from '../../daily/today.js';
+import { weekEndsAt } from '../../core/week.js';
 import { state } from '../../store.js';
 import { layersOpen } from '../../ui/layers.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 
-const read = () => { try { return localStorage.getItem(SEEN_KEY); } catch { return null; } };
-const write = v => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(v)); } catch { /* it may play again — never an error */ } };
+let mem = null;                  // (a phone whose storage throws: seen for this page at least — else one visit loops the show)
+const read = () => { try { return localStorage.getItem(SEEN_KEY) || mem; } catch { return mem; } };
+const write = v => { mem = JSON.stringify(v); try { localStorage.setItem(SEEN_KEY, mem); } catch { /* it may play again on the next load — never an error */ } };
+try { localStorage.removeItem(OLD_SEEN_KEY); } catch { /* nothing kept */ }
 
 export function createChampShow(C) {
   let run = null, fw = [], lookAt = -1e9, forcedEnd = -1e9, why = '', asked = false;
-  let tried = false, heldAt = 0, heldWhy = '', lastStop = '', lastRec = null;      // (tried: this visit's show ended before its name — the next visit tries again)
+  let tried = false, heldAt = 0, heldWhy = '', lastStop = '', lastRec = null, askN = 0, askAt = performance.now(), broke = 0, shown = '';      // (tried: this visit's show ended before its name — the next visit tries again)
   const counted = new Set();
   const count = kind => { if (!kind || counted.has(kind)) return; counted.add(kind); lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.countQuiet && m.countQuiet(kind)).catch(() => {}); };
   const goneHeld = () => { if (heldWhy && !run) count(heldKind(heldWhy)); };
-  const onVis = () => { if (document.visibilityState === 'hidden') { goneHeld(); if (run) run.away = true; } else { tried = false; heldWhy = ''; if (run) run.away = false; } };
-  const onClear = () => { tried = false; counted.clear(); lastStop = ''; why = ''; };
+  const onVis = () => { if (document.visibilityState === 'hidden') { goneHeld(); if (run) run.away = true; } else { tried = false; heldWhy = ''; askN = 0; askAt = performance.now(); if (run) run.away = false; } };
+  const onClear = () => { mem = null; try { localStorage.removeItem(SEEN_KEY); } catch { /* nothing kept */ } tried = false; counted.clear(); lastStop = ''; why = ''; };
   document.addEventListener('visibilitychange', onVis);
   window.addEventListener('nd-champ-clear', onClear);                               // (the owner's panel: CLEAR MY SEEN)
   const holdNow = w => { why = w; const t = performance.now(); if (w !== heldWhy) { heldWhy = w; heldAt = t; } else if (w && t - heldAt > HELD_S * 1000) count(heldKind(w)); };
@@ -55,9 +58,10 @@ export function createChampShow(C) {
     if (sm && sm.legs) { R.typed = sm.legs[Math.min(1, sm.legs.length - 1)]; R.release = sm.release; }
     const w = nameWindow(R.v, R.v === 'day' ? { at: R.smoke, typed: R.typed, release: R.release } : { at: R.drones, tl: R.tl }), vis = document.visibilityState === 'visible';
     if (!nameSeen(w, C.clock.now(), { visible: vis, bare: bare() })) return;
-    R.named = true; why = 'seen'; lastStop = '';
+    R.named = true; why = 'seen'; lastStop = ''; shown = R.v;
     write(marked(seenOf(read(), R.mark.week), R.mark.look, R.mark.today));
     C.log(`seen (${R.mark.look})`);
+    count(playedKind(R.mark.look));                                           // (/admin: “played” — the same moment as seen)
   }
 
   function begin(v, lines, forced, mark = null) {
@@ -101,7 +105,24 @@ export function createChampShow(C) {
     if (cut && R) { C.sky().remote(C.clock.now(), [R.v === 'day' ? 'skytype' : 'drones']); if (R.v === 'b') C.stopLegend(); }
     fw = cut ? [] : fw.filter(f => C.clock.now() / 1000 < f.t0 + 60);
   }
+  /** THE RECORD MAY NEVER HAVE COME (the dock asks for `today` once): /api down at the load, or an answer from before the Monday crown — asked again here,
+   *  a few times a visit only; an answer that carries no champion is asked once more, in the week's first hours (the crown is made by the first call) */
+  function askRec() {
+    const t = todayNow(), down = !t || t.down, waits = down ? K.ask.down : C.srv() - (weekEndsAt(C.srv()) - 7 * 864e5) < K.ask.fresh * 3600e3 ? K.ask.none : [];
+    if (askN >= waits.length || performance.now() - askAt < waits[askN] * 1000 || document.visibilityState !== 'visible') return down;
+    askN++; askAt = performance.now();
+    loadToday({ fresh: true }).catch(() => {});
+    return down;
+  }
+  /** a throw in here must never be a silent city: reported once, counted, the show let go (three strikes = quiet for this visit) */
   function tick() {
+    if (broke > 2) return;
+    try { tick0(); } catch (e) {
+      broke++; const R = run; run = null; tried = true; lastStop = why = 'error'; count(stopKind('error')); try { if (R) dim(false); } catch { /* the sign's own */ }
+      lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.reportError(e, 'THE CHAMPION’S ANNOUNCEMENT')).catch(() => {});
+    }
+  }
+  function tick0() {
     const F = flag();
     if (run && run.forced && run.forced !== F) stop('left', true);
     if (run) { nameTick(run); step(); return; }
@@ -113,10 +134,11 @@ export function createChampShow(C) {
     }
     if (performance.now() - lookAt < 1000) return;
     lookAt = performance.now();
-    if (!C.real()) return;
+    if (!C.real()) { holdNow('a preview clock'); return; }                     // (said in the panel, never counted)
     const now = C.srv(), rec = champNow((todayNow() || {}).champ, now);
     lastRec = rec;
-    if (!rec || C.sinceShown() < K.settle * 1000) { if (!rec) why = 'no champion'; return; }
+    if (!rec) { holdNow(askRec() ? 'no answer yet' : 'no champion'); return; }
+    if (C.sinceShown() < K.settle * 1000) return;
     const look = C.dark() ? 'night' : 'day', today = streakDay(now), seen = seenOf(read(), rec.week);
     if (!due(seen, look, today)) { why = 'seen'; heldWhy = ''; return; }
     if (tried) return;                                                        // (it stopped before its name: the next visit)
@@ -133,7 +155,7 @@ export function createChampShow(C) {
     fw: () => fw,
     /** NO TRAFFIC through a whole night show (core/harbor-legend.js#trafficHold's fireworks row) */
     hold: () => (run && run.v !== 'day' && run.end < Infinity ? { kind: 'fireworks', t0: run.at / 1000, len: (run.end - run.at) / 1000 } : null),
-    debug: () => ({ run: run ? { v: run.v, stage: run.stage, lines: run.lines, forced: !!run.forced, s: +((C.clock.now() - run.at) / 1000).toFixed(1), drones: run.drones ? +((C.clock.now() - run.drones) / 1000).toFixed(1) : null, end: +((run.end - run.at) / 1000).toFixed(1) } : null, why, stop: lastStop, tried, counted: [...counted], rec: lastRec ? { week: lastRec.week, n: lastRec.n } : null, seen: read(), model: !!f22Ready() }),
+    debug: () => ({ run: run ? { v: run.v, stage: run.stage, lines: run.lines, forced: !!run.forced, s: +((C.clock.now() - run.at) / 1000).toFixed(1), drones: run.drones ? +((C.clock.now() - run.drones) / 1000).toFixed(1) : null, end: +((run.end - run.at) / 1000).toFixed(1) } : null, why, stop: lastStop, shown, asked: askN, tried, counted: [...counted], rec: lastRec ? { week: lastRec.week, n: lastRec.n } : null, seen: read(), model: !!f22Ready() }),
     destroy() { goneHeld(); if (run && !run.forced && !run.named) count(stopKind('left')); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('nd-champ-clear', onClear); run = null; fw = []; dim(false); },
   };
 }
