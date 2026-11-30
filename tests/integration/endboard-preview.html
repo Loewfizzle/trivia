@@ -16,7 +16,7 @@
 <script>
   // THE END-BOARD SWITCH-ON (Nov 27) — every opted-in game's END SCREEN, the REAL podium frame (ui/final.js) + the game's REAL body (its
   // finalScene) + THE END-SCREEN BOARD (ui/end-board.js) — the board's read + YOUR TABLE answered here from a fixture; NEVER the live site:
-  //   ?game=jaywalk|highrise|prism|overclock|freefall (THE FREEFALL CITY PASS) · &mode=solo|match · &case=top|out|empty (solo: you in the top 3 · 12th · no rows) · &fr=1 (the
+  //   ?game=jaywalk|highrise|prism|overclock|freefall (THE FREEFALL CITY PASS) · &mode=solo|match · &case=top|mid|out|few|empty (solo: you in the top 3 · 7th · 12th · two rows · no rows) · &fr=1 (the
   //   FRIENDS tick on) · &n=5 (a match's players; you are the n-th — &case=top: you win) · &look=night|day · &best=1 (a NEW BEST) · &nobest=1
   //   (no best known) · &long=1 (12-letter names everywhere)
   const Q = new URLSearchParams(location.search), CASE = Q.get('case') || 'out';
@@ -50,8 +50,9 @@
   const face = (id, n, c, a, v, av, rank) => ({ id, n, a, c, l: 12 + rank, rank, v: bv(v), ...(AVG ? { av } : {}) });
   window.__ebFix.world = CASE === 'empty' ? [] : [face('b1', nm('MAXIMILIANOS', 0), 'green', 'ghost', SC[0], Math.round(SC[0] * 0.66), 1), face('b2', nm('DEX', 1), 'cyan', 'bolt', SC[1], Math.round(SC[1] * 0.6), 2),
     CASE === 'top' ? face('bme', 'BENNY', 'magenta', 'crown', SC[2], Math.round(SC[2] * 0.5), 3) : face('b3', nm('LUNA', 2), 'yellow', 'moon', SC[2], null, 3),
-    ...Array.from({ length: 8 }, (_, i) => face(`bx${i}`, `PLAYER ${i + 4}`, 'violet', 'star', Math.round(SC[3] * (1 - i * 0.04)), 80, 4 + i)),
-    ...(CASE === 'top' ? [] : [face('bme', 'BENNY', 'magenta', 'crown', SC[4], Math.round(SC[4] * 0.7), 12)])];
+    ...Array.from({ length: 8 }, (_, i) => CASE === 'mid' && i === 3 ? face('bme', 'BENNY', 'magenta', 'crown', Math.round(SC[3] * 0.88), 80, 7) : face(`bx${i}`, `PLAYER ${i + 4}`, 'violet', 'star', Math.round(SC[3] * (1 - i * 0.04)), 80, 4 + i)),
+    ...(CASE === 'top' || CASE === 'mid' ? [] : [face('bme', 'BENNY', 'magenta', 'crown', SC[4], Math.round(SC[4] * 0.7), 12)])];
+  if (CASE === 'few') window.__ebFix.world = window.__ebFix.world.slice(0, 2);
   window.__ebFix.table = [{ n: nm('DEX', 1), a: 'bolt', c: 'cyan', v: bv(SC[1]), ...(AVG ? { av: 120 } : {}) }, { n: 'BENNY', a: 'crown', c: 'magenta', v: bv(SC[4]), me: true, ...(AVG ? { av: 61 } : {}) }, { n: nm('OPAL', 3), a: 'heart', c: 'red', v: bv(Math.round(SC[4] * 0.6)), ...(AVG ? { av: null } : {}) }];
   // (&many=1 — a table of 8 friends: THE FRIENDS WINDOW scrolls, you 6th — your row scrolled into view)
   if (Q.get('many')) window.__ebFix.table = [SC[0], SC[1], SC[2], SC[3], Math.round(SC[3] * 0.8), SC[4], Math.round(SC[4] * 0.7), Math.round(SC[4] * 0.5)].map((v, i) => ({ n: i === 5 ? 'BENNY' : nm(['DEX', 'LUNA', 'OPAL', 'ZED', 'KIT', '', 'MOSS', 'RAY'][i], i), a: ['bolt', 'moon', 'heart', 'star', 'ghost', 'crown', 'bolt', 'moon'][i], c: ['cyan', 'yellow', 'red', 'orange', 'violet', 'magenta', 'green', 'blue'][i], v: bv(v), ...(i === 5 ? { me: true } : {}), ...(AVG ? { av: Math.round(v * 0.6) } : {}) }));

@@ -1472,7 +1472,7 @@ body.nd-on .sh-msgs { top: auto; bottom: var(--msg-b, calc(var(--safe-b) + 128px
    the same token its foot's bar wears (--fin = the cartridge's ACCENT, --fin-ink = the ink that reads on it — ui/final.js); the ✓ in that ink.
    FREEFALL keeps F5C's pink (its own FREE pink — css/freefall-play.css), pixel for pixel. THE YOU ROW's glow on your card stays the site's pink) */
 .final.has-accent .eb { --eb-acc: var(--fin); --eb-you: var(--fin); --eb-tick: var(--fin-ink, #fff); }
-.eb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--eb-hd); padding: 0 2px; }   /* (the owner, Nov 27 12:01 pm: GLOBAL TOP 3 left · ☐ FRIENDS ONLY right) */
+.eb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--eb-hd); padding: 0 2px; }   /* (the owner, Nov 27 12:01 pm: the board's name left — GLOBAL TOP 10 since Nov 29 · ☐ FRIENDS ONLY right) */
 .eb-k { font: 700 12.5px/1 var(--font-ui); letter-spacing: 0.24em; color: #d2ccef; white-space: nowrap; }
 .eb-tick { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 4px; border: 0; background: none; color: #d2ccef; font: 700 12.5px/1 var(--font-ui); letter-spacing: 0.2em; cursor: pointer; }
 .eb-tick::before { content: ''; position: absolute; inset: -7px -8px; }   /* (the tap area: 44 pt tall) */
@@ -1483,14 +1483,14 @@ body.nd-on .sh-msgs { top: auto; bottom: var(--msg-b, calc(var(--safe-b) + 128px
 .eb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--eb-lg); --eb-side: max(50px, calc(var(--eb-d, 2) * 0.8rem + 4px)); }
 /* THE FRIENDS WINDOW: YOUR TABLE scrolls inside exactly three rows (the page stays fixed — the scroll never chains); a soft fade top / bottom
    where more rows sit (end-board.js sets is-up / is-down from the scroll position — a static mask, never animated) */
-.eb-list.is-scroll { position: relative; max-height: calc(3 * var(--eb-rh) + 2 * var(--eb-lg)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.eb-list.is-scroll { --eb-fade: clamp(14px, calc(var(--eb-rh) * 0.3), 22px); position: relative; max-height: calc(3 * var(--eb-rh) + 2 * var(--eb-lg)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .eb-list.is-scroll::-webkit-scrollbar { display: none; }
-.eb-list.is-scroll.is-down { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); }
-.eb-list.is-scroll.is-up { -webkit-mask-image: linear-gradient(180deg, transparent, #000 22px); mask-image: linear-gradient(180deg, transparent, #000 22px); }
-.eb-list.is-scroll.is-up.is-down { -webkit-mask-image: linear-gradient(180deg, transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, transparent, #000 22px, #000 calc(100% - 22px), transparent); }
+.eb-list.is-scroll.is-down { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - var(--eb-fade)), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - var(--eb-fade)), transparent); }
+.eb-list.is-scroll.is-up { -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--eb-fade)); mask-image: linear-gradient(180deg, transparent, #000 var(--eb-fade)); }
+.eb-list.is-scroll.is-up.is-down { -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--eb-fade), #000 calc(100% - var(--eb-fade)), transparent); mask-image: linear-gradient(180deg, transparent, #000 var(--eb-fade), #000 calc(100% - var(--eb-fade)), transparent); }
 .eb-list:empty { display: none; }
 .eb-list li { display: grid; grid-template-columns: var(--eb-mw) minmax(0, 1fr) var(--eb-side); align-items: center; column-gap: 8px; --eb-mw: clamp(22px, min(calc(var(--eb-rh) * 0.56), calc(100vw - 338px)), 40px); }   /* (under 375 wide the medal gives the card its room back: a 12-letter name stays whole at 360) */
-@media (max-width: 370px) { .eb-list li { column-gap: 6px; } }
+@media (max-width: 380px) { .eb { width: calc(100% - 6px); } .eb-list li { column-gap: 6px; } }   /* (THE FRIENDS FIX: 375 — the widest 12-letter names whole) */
 .eb-n { display: grid; place-items: center; font: 700 15px/1 var(--font-num, var(--font-ui)); color: var(--text-dim); text-align: center; }
 /* (the medal from rankMedal carries its own inline --rk: the column's size wins here) */
 .eb-n .rk-medal { width: var(--eb-mw); height: var(--eb-mw); }   /* (THE DECO MEDALS for 1 / 2 / 3 — the column only as wide as the medal; a plain number from 4) */
@@ -1512,6 +1512,8 @@ body.nd-on .sh-msgs { top: auto; bottom: var(--msg-b, calc(var(--safe-b) + 128px
    game's; never smaller than readable: 46 pt strips, the 12.5 px lines) */
 @media (max-height: 760px) {
   .final.has-eb .eb { margin-top: 0; --eb-g: 4px; --eb-lg: 4px; --eb-hd: 26px; }
+  .final.has-eb .eb-tick { min-height: var(--eb-hd); }   /* (THE FRIENDS FIX: its 30 pt pushed the header past --eb-hd — the window lost 3 pt of its third row) */
+  .final.has-eb .eb-tick::before { inset: -9px -8px; }   /* (the tap area: 44 pt still) */
 }
 /* (THE XP LINE AS THE FOOTER: the results slot keeps only the plaques now — a slot with nothing shown takes no room, no gap, every game) */
 .final > .rc-slot:has(> .rc:empty) { display: none; }

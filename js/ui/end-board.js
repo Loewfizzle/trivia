@@ -2,12 +2,12 @@
 // BOARD"): ONE shared leaderboard block for the podium (ui/final.js mounts it under the game's body), PER-GAME OPT-IN — a cartridge's
 // `END_BOARD = { b, word, avg, soloCounts }` (games/contract.js). ON: FREEFALL · JAYWALK · HIGH RISE (+ AVG) · PRISM DROP (SCORE RUSH) · OVERCLOCK
 // (QUICK, solo) — a cartridge without END_BOARD never loads this module (NEON PAR, SLIPSTREAM, HOLD'EM: as they were).
-//   SOLO: ONE header row — "GLOBAL TOP 3" left, the tick "☐ FRIENDS ONLY" right (a drawn box + the words: no pill); ticked → "YOUR FRIENDS"
-//     and the list = ALL of YOUR TABLE (you + your friends' bests — /api/profile `table`), scrolling INSIDE a window exactly three rows tall
-//     (the page stays fixed; soft fades where more rows sit; your row scrolled into view; a re-read waits while a finger is on it — THE TAP
-//     WATCH). ONE remembered tick for every game (localStorage `ns:endb:fr`). Each row: the place — 1 / 2 / 3 THE DECO MEDALS (ui/medal.js),
+//   SOLO: ONE header row — "GLOBAL TOP 10" left (THE FRIENDS FIX, Nov 29), the tick "☐ FRIENDS ONLY" right (a drawn box + the words: no pill); ticked →
+//     "YOUR FRIENDS" = ALL of YOUR TABLE (you + your friends' bests — /api/profile `table`). BOTH lists scroll INSIDE a window exactly three rows tall
+//     (the page stays fixed; soft fades where more rows sit; your row scrolled into view; a re-read waits for the finger + the list's own momentum —
+//     THE TAP WATCH). ONE remembered tick for every game (localStorage `ns:endb:fr`). Each row: the place — 1 / 2 / 3 THE DECO MEDALS (ui/medal.js),
 //     a plain number from 4 — the player's SLIM CARD (ui/strip-board.js — stills + THE LIVE LANE; THE YOU ROW's glow on yours), BEST + AVG
-//     (the row's STORED average — core/board-avg.js). Not in the global top 3 → "YOU · 12TH · 88 FLOORS" under it; `soloCounts: false` (a board
+//     (the row's STORED average — core/board-avg.js). Not in the global top 10 → "YOU · 12TH · 88 FLOORS" under it; `soloCounts: false` (a board
 //     that counts ROOM matches only: OVERCLOCK QUICK, PRISM DROP's SCORE RUSH) → "THIS BOARD COUNTS ROOM MATCHES" in its place.
 //     READS: ONE board fetch (the all-time top 100) a session, kept; YOUR TABLE only while FRIENDS is ticked — FRESH at each mount + each tick.
 //   MATCH: "THIS MATCH" — the match's own TOP 3 (the frame's own rows + AVG off the room's mirror: no read) + "YOU · 5TH · …" from 4th down.
@@ -22,8 +22,8 @@ import { noteChampion } from '../core/champ.js';
 
 /** the remembered FRIENDS tick — ONE setting for every game */
 export const FRIENDS_KEY = 'ns:endb:fr';
-/** how many rows the block shows */
-export const TOP = 3;
+/** the rows in view (the window; a match's list) · the GLOBAL list's length (THE FRIENDS FIX) */
+export const TOP = 3, TOP_GLOBAL = 10;
 const readFr = () => { try { return localStorage.getItem(FRIENDS_KEY) === '1'; } catch { return false; } };
 const writeFr = on => { try { localStorage.setItem(FRIENDS_KEY, on ? '1' : '0'); } catch { /* this page only */ } };
 const whole = n => Math.max(0, Math.round(Number(n) || 0));
@@ -139,19 +139,24 @@ function paintRows(list, rows, cfg, SB, AV, face) {
 export function mountEndBoard(el, cfg, { rows = [], players = {}, me = '', solo = true, pubOf = () => null } = {}) {
   const word = String(cfg.word || 'POINTS').toUpperCase(), b = cfg.b, roomOnly = solo && cfg.soloCounts === false;
   const list = h('ol.eb-list'), you = h('div.eb-you'), note = h('div.eb-note');
-  let off = null, gone = false, held = 0, waiting = null;
+  let off = null, gone = false, held = 0, waiting = null, rolled = 0, rollT = 0;
   el.classList.add('eb', solo ? 'is-solo' : 'is-match');
   const unfill = fillScreen(el);
   el.dataset.box = '';   // (THE FADE NEVER SLICES A BOX — ui/final.js#unslice)
   // THE FRIENDS WINDOW (the owner, Nov 27 12:06 pm): YOUR TABLE scrolls inside three rows — its fades say where more rows sit (a class from the
   // scroll position; no re-render); a finger on the list holds any re-read until it lifts (THE TAP WATCH: never re-render under a finger)
   const fades = () => { const t = list.scrollTop, m = list.scrollHeight - list.clientHeight; list.classList.toggle('is-up', t > 2); list.classList.toggle('is-down', t < m - 2); };
-  list.addEventListener('scroll', fades, { passive: true });
+  list.addEventListener('scroll', () => { rolled = performance.now(); fades(); }, { passive: true });
   // (THE FRIENDS FIX — a cartridge whose page is the drag's ground cancels every touchmove under its root (FREEFALL did): the window's own finger never reaches it)
   list.addEventListener('touchmove', e => { if (list.classList.contains('is-scroll')) e.stopPropagation(); }, { passive: true });
+  // (THE TAP WATCH: a re-read waits for the finger AND the momentum after it. A pan the browser takes over cancels the POINTER while the finger is still
+  //  down — the touch's own end says the lift; a mouse's pointer says its own)
   list.addEventListener('pointerdown', () => { held++; }, { passive: true });
-  const lift = () => { held = 0; if (waiting) { const w = waiting; waiting = null; w(); } };
-  for (const k of ['pointerup', 'pointercancel']) list.addEventListener(k, lift, { passive: true });
+  const busy = () => held > 0 || performance.now() - rolled < 180;
+  const free = () => { clearTimeout(rollT); if (!waiting || gone) return; if (busy()) { if (!held) rollT = setTimeout(free, 120); return; } const w = waiting; waiting = null; w(); };
+  const lift = () => { held = 0; free(); };
+  for (const k of ['pointerup', 'touchend', 'touchcancel']) list.addEventListener(k, lift, { passive: true });
+  list.addEventListener('pointercancel', e => { if (e.pointerType !== 'touch') lift(); }, { passive: true });
   const done = () => { if (off) off(); off = null; };
   const show = (top, mine, face, still = () => true, scroll = false) => kits().then(([SB, AV]) => {
     if (gone || !still()) return;   // (a newer choice — the tick turned again — paints instead)
@@ -173,15 +178,15 @@ export function mountEndBoard(el, cfg, { rows = [], players = {}, me = '', solo 
     show(top, mine, r => pubOf(players[r.uid]) || { n: (players[r.uid] || {}).name, a: (players[r.uid] || {}).avatar, c: (players[r.uid] || {}).color }).catch(() => {});
     return { destroy() { gone = true; unfill(); done(); } };
   }
-  // SOLO: GLOBAL TOP 3 · or YOUR TABLE (the owner, Nov 27 12:01 pm: ONE header row — the board's name left, the tick right — remembered)
-  const box = h('i.eb-box', { 'aria-hidden': 'true' }), label = h('span.eb-k', 'GLOBAL TOP 3');
+  // SOLO: GLOBAL TOP 10 (the owner, Nov 29 — it was the top 3) · or YOUR TABLE (the owner, Nov 27 12:01 pm: ONE header row — the board's name left, the tick right — remembered)
+  const box = h('i.eb-box', { 'aria-hidden': 'true' }), label = h('span.eb-k', 'GLOBAL TOP 10');
   const tick = h('button.eb-tick', { type: 'button', role: 'checkbox', 'aria-checked': 'false', 'data-press': true, onclick: () => setFriends(!friends, true) }, box, h('span', 'FRIENDS ONLY'));
   el.append(h('div.eb-head', label, tick), list, you, note);
   let friends = false, ask = 0;
   function setFriends(on, byTap, msg = '') {
     friends = !!on; const n = ++ask;
     tick.setAttribute('aria-checked', String(friends)); tick.classList.toggle('is-on', friends);
-    label.textContent = friends ? 'YOUR FRIENDS' : 'GLOBAL TOP 3';
+    label.textContent = friends ? 'YOUR FRIENDS' : 'GLOBAL TOP 10';
     if (byTap) writeFr(friends);
     note.textContent = msg;
     (friends ? tableRows(b) : worldRows(b)).then(R => {
@@ -189,16 +194,16 @@ export function mountEndBoard(el, cfg, { rows = [], players = {}, me = '', solo 
       // (FIX C — S11: the tick unticks itself. NO FRIENDS AT ALL → '0' is REMEMBERED (every game shares the tick). Friends, none on THIS
       //  board yet → off for this screen only, the setting kept. The line says why only on the TAP that asked — never on a later end screen.)
       if (friends && !R.some(r => !r.me)) { const none = R.friends === 0; if (none) writeFr(false); setFriends(false, false, byTap ? (none ? 'NO FRIENDS YET' : 'NO FRIENDS ON THIS BOARD YET') : ''); return; }
-      // (FRIENDS: ALL of your table, in the three-row window — your row is in it, so no YOU line; GLOBAL: exactly three)
-      const { top, you: mine } = friends ? { top: R.filter(r => r && Number.isFinite(Number(r.v))), you: null } : pickRows(R);
+      // (both in the three-row window — FRIENDS: ALL of your table, your row is in it, so no YOU line; GLOBAL: the first ten, YOU under it when you are not one)
+      const { top, you: mine } = friends ? { top: R.filter(r => r && Number.isFinite(Number(r.v))), you: null } : pickRows(R, TOP_GLOBAL);
       if (!top.length && !msg) note.textContent = 'NO RUNS ON THE BOARD YET';
-      return show(top, mine, r => r, () => n === ask, friends && top.length > TOP);
+      return show(top, mine, r => r, () => n === ask, top.length > TOP);
     }).catch(() => { if (!gone && n === ask) { note.textContent = 'THE BOARD IS RESTING'; done(); list.replaceChildren(); } });
   }
   setFriends(readFr(), false);
   hear();
-  const again = () => { if (gone) return; if (held) { waiting = again; return; } setFriends(friends, false); };   // (S10's re-read — after the finger lifts)
+  const again = () => { if (gone) return; if (busy()) { waiting = again; free(); return; } setFriends(friends, false); };   // (S10's re-read — after the finger lifts + the list stands)
   if (!shown.has(b)) shown.set(b, new Set());
   shown.get(b).add(again);
-  return { destroy() { gone = true; unfill(); done(); const S = shown.get(b); if (S) S.delete(again); } };
+  return { destroy() { gone = true; clearTimeout(rollT); unfill(); done(); const S = shown.get(b); if (S) S.delete(again); } };
 }

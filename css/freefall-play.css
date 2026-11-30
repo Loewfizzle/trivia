@@ -324,7 +324,6 @@
   .ff-final .final .eb { margin-top: 0; }
   .ff-final .final .eb { gap: 4px; }
   .ff-final .final .eb-list { gap: 4px; }
-  .ff-final .final .eb-card .vl-strip { height: 46px; }
   .ff-final .final .eb-head { min-height: 26px; }
 }
 .ff-final .final::before { display: none; }

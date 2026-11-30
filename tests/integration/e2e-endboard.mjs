@@ -2,8 +2,8 @@
 // read + YOUR TABLE answered by a fixture; never the live site):
 //   · a friend's FIRST run after this phone's first read shows on the NEXT end screen (YOUR TABLE is read fresh at each mount) and on the tick's tap
 //   · 4+ rows → the three-row window scrolls (the fades, your row in view, the page fixed)
-//   · GLOBAL TOP 3 keeps its ONE read a session · S10 (a new best re-reads YOUR TABLE) · a re-read waits for the finger
-//   · ticked = "YOUR FRIENDS", unticked = "GLOBAL TOP 3" · nothing scrolls + no dead band at 375 × 667 · 390 × 844 · 430 × 932, every game with the block
+//   · GLOBAL TOP 10 (THE FRIENDS FIX) — the same three-row window, the places, YOU in view or under it — keeps its ONE read a session · S10 (a new best re-reads YOUR TABLE) · a re-read waits for the finger
+//   · ticked = "YOUR FRIENDS", unticked = "GLOBAL TOP 10" · nothing scrolls + no dead band at 375 × 667 · 390 × 844 · 430 × 932, every game with the block
 //   node e2e-endboard.mjs "<browser>" [shots dir]      (scripts/serve.mjs on :5173)
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
@@ -51,12 +51,12 @@ if (on('friends')) {
   ok(await until(p, "document.querySelector('.eb-list').classList.contains('is-up') && !document.querySelector('.eb-list').classList.contains('is-down')"), 'scrolled to its end: the fade at the top alone');
   if (OUT) await p.screenshot({ path: `${OUT}/friends-window-390x844.png` });
   // the tick's tap reads again too; GLOBAL keeps its one read
-  await p.tap('.eb-tick'); ok(await until(p, "document.querySelector('.eb-k').textContent === 'GLOBAL TOP 3' && document.querySelectorAll('.eb-list li').length === 3"), 'unticked: GLOBAL TOP 3');
+  await p.tap('.eb-tick'); ok(await until(p, "document.querySelector('.eb-k').textContent === 'GLOBAL TOP 10' && document.querySelectorAll('.eb-list li').length === 10"), 'unticked: GLOBAL TOP 10');
   await p.evaluate(() => { window.__ebFix.table = [...window.__ebFix.table, { n: 'LATEONE', a: 'moon', c: 'cyan', v: 1 }]; });
   const n0 = await p.evaluate('__n.table'); await p.tap('.eb-tick');
   ok(await until(p, "__rows().includes('LATEONE')") && await p.evaluate('__n.table') === n0 + 1, 'the tick\'s tap reads YOUR TABLE fresh (one ask)');
-  await p.tap('.eb-tick'); await until(p, "document.querySelector('.eb-k').textContent === 'GLOBAL TOP 3'"); await p.evaluate('__mount()'); await until(p, "document.querySelectorAll('.eb-list li').length === 3");
-  ok(await p.evaluate('__n.board') <= 1, `GLOBAL TOP 3 keeps its ONE read a session (${await p.evaluate('__n.board')} more since the first)`);
+  await p.tap('.eb-tick'); await until(p, "document.querySelector('.eb-k').textContent === 'GLOBAL TOP 10'"); await p.evaluate('__mount()'); await until(p, "document.querySelectorAll('.eb-list li').length === 10");
+  ok(await p.evaluate('__n.board') <= 1, `GLOBAL TOP 10 keeps its ONE read a session (${await p.evaluate('__n.board')} more since the first)`);
   // S10 + the finger
   await p.tap('.eb-tick'); await until(p, "__rows().length === 6");
   await p.evaluate(() => { document.querySelector('.eb-list').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); window.__ebFix.table = window.__ebFix.table.filter(r => r.n !== 'ZED'); return import('/js/ui/end-board.js').then(EB => EB.newBests({ pbs: [{ b: 'jaywalk-solo', v: 999 }] })); });
@@ -66,10 +66,51 @@ if (on('friends')) {
   ok(heldRows === 6 && await until(p, "!__rows().includes('ZED') && __rows().length === 5"), 'S10: a new best re-reads YOUR TABLE — and waits for the finger on the list');
   await p.close();
 }
+// ---- THE FRIENDS FIX (Nov 29) — GLOBAL TOP 10: the same window as YOUR FRIENDS, on every solo end screen with the block; a real finger scrolls it
+const finger = async (p, sel, dy, hold = null) => {
+  const cdp = p.__cdp || (p.__cdp = await p.createCDPSession()), [x, y] = await p.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel), pt = yy => [{ x, y: yy, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(y) });
+  for (let k = 1; k <= 11; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(y + dy * k / 11) }); await new Promise(r => setTimeout(r, 16)); }
+  if (hold) await hold();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+};
+const LIST = () => { const l = document.querySelector('.eb-list'), li = [...l.children], r = l.getBoundingClientRect(), gap = parseFloat(getComputedStyle(l).rowGap) || 0, c = li[0].querySelector('.vl-strip').getBoundingClientRect().height, me = li.find(x => x.classList.contains('is-me')), m = me && me.getBoundingClientRect(), f = document.querySelector('.final');
+  return { n: li.length, k: document.querySelector('.eb-k').textContent, scroll: l.classList.contains('is-scroll'), rows: Math.round((r.height + gap) / (c + gap) * 10) / 10, top: Math.round(l.scrollTop), end: Math.round(l.scrollHeight - l.clientHeight), up: l.classList.contains('is-up'), down: l.classList.contains('is-down'), medals: li.filter(x => x.querySelector('.rk-medal')).length, nums: li.filter(x => !x.querySelector('.rk-medal')).map(x => x.querySelector('.eb-n').textContent),
+    meIn: !!m && m.top >= r.top - 2 && m.bottom <= r.bottom + 2, mine: !!(me && me.querySelector('.vl-strip.sb-me')), you: document.querySelector('.eb-you').textContent, page: Math.max(f.scrollHeight - f.clientHeight, f.scrollTop, scrollY), avg: !!li[0].querySelector('.eb-av'), side: Math.max(...li.map(x => x.querySelector('.eb-v').getBoundingClientRect().right)) - innerWidth }; };
+if (on('global')) for (const g of GAMES) {
+  for (const [w, h, st, sb, looks] of [[375, 667, 20, 0, ['night']], [390, 844, 47, 34, ['night', 'day']], [402, 874, 62, 34, ['night']], [430, 932, 59, 34, ['night', 'day']]]) for (const look of looks) {
+    const p = await open(`game=${g}&mode=solo&look=${look}&case=out&many=1&long=1`, { w, h, st, sb, alone: w === 402 });
+    await until(p, "document.querySelectorAll('.eb-list li').length === 10"); await new Promise(r => setTimeout(r, 900));
+    const A = await p.evaluate(LIST), roomOnly = ['prism', 'overclock'].includes(g);
+    if (OUT) await p.screenshot({ path: `${OUT}/global-${g}-${look}-${w}x${h}-top.png` });
+    await finger(p, '.eb-list', -90); await new Promise(r => setTimeout(r, 300)); const B = await p.evaluate(LIST);
+    await p.evaluate(() => { const l = document.querySelector('.eb-list'); l.scrollTop = l.scrollHeight; }); await new Promise(r => setTimeout(r, 900)); const C = await p.evaluate(LIST);
+    const live = await p.evaluate("document.querySelectorAll('.eb-list canvas').length");
+    if (OUT) await p.screenshot({ path: `${OUT}/global-${g}-${look}-${w}x${h}-end.png` });
+    ok(A.k === 'GLOBAL TOP 10' && A.n === 10 && A.scroll && A.rows === 3 && A.top === 0 && A.down && !A.up && A.medals === 3 && A.nums.join() === '4,5,6,7,8,9,10' && A.page <= 1 && A.side <= 0 && A.avg === !roomOnly && (roomOnly ? A.you === 'THIS BOARD COUNTS ROOM MATCHES' : /^YOU · 12TH · /.test(A.you)),
+      `${g} ${look} ${w}×${h}: GLOBAL TOP 10 in three rows (${A.n} rows, ${A.rows} in view, medals 1–3, ${A.nums.join(' ')}), no page scroll (${A.page}) · "${A.you}"`);
+    ok(B.top > 30 && B.up && B.page <= 1 && C.up && !C.down && live <= 3, `… a finger scrolls it (${B.top} px), its end: the fade at the top alone · ${live} live strips`);
+    await p.tap('.eb-tick'); await until(p, "document.querySelector('.eb-k').textContent === 'YOUR FRIENDS' && document.querySelectorAll('.eb-list li').length === 8"); await new Promise(r => setTimeout(r, 700)); const F = await p.evaluate(LIST);
+    if (OUT) await p.screenshot({ path: `${OUT}/friends-${g}-${look}-${w}x${h}.png` });
+    ok(F.scroll && F.rows === 3 && F.meIn && F.mine && F.page <= 1, `… ticked: YOUR FRIENDS in the same window, you in view (${F.n} rows, ${F.rows} in view)`);
+    await p.close();
+  }
+  // YOU inside the ten → your row in view on open, THE YOU ROW's glow, no line · two rows → no scroll
+  const p = await open(`game=${g}&mode=solo&look=night&case=mid`); await until(p, "document.querySelectorAll('.eb-list li').length === 10"); await new Promise(r => setTimeout(r, 700)); const M = await p.evaluate(LIST);
+  if (OUT) await p.screenshot({ path: `${OUT}/global-${g}-night-390x844-me7.png` });
+  ok(M.meIn && M.mine && M.top > 0 && M.up && M.down && (!M.you || /ROOM MATCHES/.test(M.you)), `${g}: you 7th → your row in view on open (scrolled ${M.top}), its glow, no YOU line`);
+  // S10 + THE TAP WATCH: a new best while a finger pans the list (the browser's own pan) + during its momentum → never under the finger, then read
+  let under = null; const before = await p.evaluate("document.querySelector('.eb-list li').dataset.x = 'kept'");
+  await finger(p, '.eb-list', -60, async () => { await p.evaluate(b => import('/js/ui/end-board.js').then(EB => EB.newBests({ pbs: [{ b, v: 9 }] })), { freefall: 'freefall-solo', jaywalk: 'jaywalk-solo', highrise: 'highrise-solo', prism: 'prism-rush', overclock: 'overclock-quick' }[g]); await new Promise(r => setTimeout(r, 500)); under = await p.evaluate("(document.querySelector('.eb-list li') || { dataset: {} }).dataset.x"); });
+  ok(before && under === 'kept' && await until(p, "(document.querySelector('.eb-list li') || { dataset: {} }).dataset.x !== 'kept' && document.querySelectorAll('.eb-list li').length === 10"), `${g}: a new best under a panning finger re-reads only after it lifts + the list stands (${under})`);
+  await p.close();
+  const q = await open(`game=${g}&mode=solo&look=night&case=few`); await until(q, "document.querySelectorAll('.eb-list li').length === 2"); await new Promise(r => setTimeout(r, 400)); const N = await q.evaluate(LIST);
+  ok(N.n === 2 && !N.scroll && !N.up && !N.down && N.page <= 1, `${g}: two rows on the board → two rows, no scroll`); await q.close();
+}
 // ---- the stack fills the height: every game with the block
 if (on('fit')) for (const g of GAMES) for (const mode of g === 'overclock' ? ['solo'] : ['solo', 'match']) for (const [w, h, st, sb] of [[375, 667, 20, 0], [390, 844, 47, 34], [393, 852, 59, 34], [402, 874, 62, 34], [430, 932, 59, 34]]) for (const look of w === 390 ? ['night', 'day'] : ['night']) {
   const p = await open(`game=${g}&mode=${mode}&look=${look}&case=out${mode === 'match' ? '&noxp=1' : ''}`, { w, h, st, sb });
-  await until(p, "document.querySelectorAll('.eb-list li').length === 3"); await new Promise(r => setTimeout(r, 400));
+  await until(p, "document.querySelectorAll('.eb-list li').length >= 3"); await new Promise(r => setTimeout(r, 400));
   const m = await p.evaluate(() => { const f = document.querySelector('.final'), sc = f.closest('.pd-final') || f, R = s => document.querySelector(s).getBoundingClientRect(); const eb = R('.final-eb'), act = R('.final-actions'); return { scroll: Math.max(f.scrollHeight - f.clientHeight, sc.scrollHeight - sc.clientHeight), under: Math.round(innerHeight - R('.final-xp').bottom), gap: Math.round(act.top - eb.bottom), rh: Math.round(R('.eb-card .vl-strip').height) }; });
   ok(m.scroll <= 1 && m.under <= Math.max(sb - 10, 8) && m.under >= Math.min(sb, 13) && m.gap >= 0 && m.gap < 60 && m.rh >= 46 && m.rh <= 72, `${g} ${mode} ${look} ${w}×${h}: no scroll (${m.scroll}) · the last line ${m.under} pt off the screen's edge · cards ${m.rh} pt · ${m.gap} pt over the foot`);
   if (OUT) await p.screenshot({ path: `${OUT}/${g}-${mode}-${look}-${w}x${h}.png` });

@@ -96,15 +96,16 @@ test('GROUP 1 — THE XP LINE AS THE FOOTER: one small line under SHARE · HOME 
   assert.match(read('css/board.css'), /\.rc-xp::before \{ content: ''; position: absolute; inset: -12px -10px calc\(-4px - min\(12px, var\(--safe-b, 0px\)\)\); \}/, 'its tap area never past the frame\'s foot');
 });
 
-test('GROUP 1 — THE BLOCK: GLOBAL TOP 3 left + the tick right (YOUR FRIENDS ticked); 1 / 2 / 3 THE DECO MEDALS; FRIENDS = all your table in a three-row window; soloCounts → THIS BOARD COUNTS ROOM MATCHES; the block grows into the room', () => {
+test('GROUP 1 — THE BLOCK: GLOBAL TOP 10 left + the tick right (YOUR FRIENDS ticked); 1 / 2 / 3 THE DECO MEDALS; both lists in ONE three-row window (FRIENDS = all your table); soloCounts → THIS BOARD COUNTS ROOM MATCHES; the block grows into the room', () => {
   const s = read('js/ui/end-board.js'), css = read('css/components.css');
-  assert.match(s, /label = h\('span\.eb-k', 'GLOBAL TOP 3'\)/); assert.match(s, /label\.textContent = friends \? 'YOUR FRIENDS' : 'GLOBAL TOP 3';/);
+  assert.match(s, /label = h\('span\.eb-k', 'GLOBAL TOP 10'\)/); assert.match(s, /label\.textContent = friends \? 'YOUR FRIENDS' : 'GLOBAL TOP 10';/);
   assert.match(s, /el\.append\(h\('div\.eb-head', label, tick\), list, you, note\);/);
   assert.match(s, /const place = r => rankMedal\(r\.rank, \{ size: 30, cls: 'eb-medal' \}\) \|\| String\(r\.rank\);/);
-  assert.match(s, /friends \? \{ top: R\.filter\(r => r && Number\.isFinite\(Number\(r\.v\)\)\), you: null \} : pickRows\(R\)/, 'FRIENDS: the whole table');
+  assert.match(s, /friends \? \{ top: R\.filter\(r => r && Number\.isFinite\(Number\(r\.v\)\)\), you: null \} : pickRows\(R, TOP_GLOBAL\)/, 'FRIENDS: the whole table; GLOBAL: ten');
+  assert.ok(s.includes('export const TOP = 3, TOP_GLOBAL = 10;') && s.includes('() => n === ask, top.length > TOP);'), 'THE FRIENDS FIX: one window, three rows tall, for both');
   assert.match(s, /you\.textContent = roomOnly \? 'THIS BOARD COUNTS ROOM MATCHES' :/);
-  assert.match(s, /if \(held\) \{ waiting = again; return; \}/, 'THE TAP WATCH: S10\'s re-read waits for the finger');
-  assert.match(css, /\.eb-list\.is-scroll \{ position: relative; max-height: calc\(3 \* var\(--eb-rh\) \+ 2 \* var\(--eb-lg\)\); overflow-y: auto; overscroll-behavior: contain;/);
+  assert.ok(s.includes('if (busy()) { waiting = again; free(); return; }') && s.includes('const busy = () => held > 0 || performance.now() - rolled < 180;'), 'THE TAP WATCH: S10\'s re-read waits for the finger (+ the momentum)');
+  assert.match(css, /\.eb-list\.is-scroll \{ --eb-fade: [^;]+; position: relative; max-height: calc\(3 \* var\(--eb-rh\) \+ 2 \* var\(--eb-lg\)\); overflow-y: auto; overscroll-behavior: contain;/);
   assert.match(css, /\.final > \.final-eb \{ flex: 1 1 auto; container-type: size;/);
   assert.match(css, /--eb-rh: clamp\(46px, calc\(\(100cqh - var\(--eb-hd\) - 16px - 2 \* var\(--eb-g\) - 2 \* var\(--eb-lg\)\) \/ 3\), 72px\);/);
   assert.match(css, /\.eb-head \{ display: flex; align-items: center; justify-content: space-between;/);
