@@ -23,6 +23,7 @@
      own greens / golds) — body[data-cb] (SETTINGS → Colour-blind colours) swaps them: right green → BLUE, close gold → ORANGE. A game never
      shows right / close by colour alone (a shape / a mark too — docs/match-kit.md). The city is not affected. */
   --good: #3dff8b; --close: #ffd23d; --bad: #ff5468;   /* (--bad: HE5 — a loss / down; the colour-blind set swaps it too) */
+  --info: #8fd3ff;   /* (help / "how it works" — a light blue; a light screen deepens it) */
   --red: #ff3355;
   --orange: #ff8c1a;
   --violet: #a66bff;

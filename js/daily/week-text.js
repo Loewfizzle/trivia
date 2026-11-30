@@ -8,6 +8,18 @@ export function weekLabel(wk) {
   return `${MON[a.getUTCMonth()]} ${a.getUTCDate()} – ${a.getUTCMonth() === b.getUTCMonth() ? '' : `${MON[b.getUTCMonth()]} `}${b.getUTCDate()}`;
 }
 export const RACE_LINE = 'BEST 5 OF 7 DAYS · RESETS MONDAY 4 AM';
+/** the "?" sheet (js/daily/week-help.js): *bold* words */
+export const WEEK_RULES = Object.freeze([
+  'Every daily earns *DAILY POINTS* — up to 100 each.',
+  '*THE WEEKLY RACE* adds your *BEST 5 DAYS* of the week — miss two days, you’re still in it.',
+  'The week runs *Monday 4 AM to Monday 4 AM* (Eastern).',
+  'The top total is crowned *WEEKLY CHAMPION* at 4 AM Monday: the gold card for a week + the announcement over the city.',
+  'Every crown is kept — a small crown with your count, forever.',
+  'A tie goes to whoever got there first.',
+  'Each daily’s weekly board = your *average of your best 5 days* (3 days to be ranked).',
+]);
+export const KEY_LINE = 'If you lose this account, your points, crowns, cards and streak are gone for good.';
+export const SAFE_LINE = 'YOUR ACCOUNT IS SAFE WITH A PASSKEY — KEEP YOUR KEY TOO.';
 export const ordOf = n => { const t = n % 100; return `${n}${t >= 11 && t <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`; };
 /** YOUR place on a closed row (PURE) */
 export const youLine = mine => (mine && mine.rank ? `YOU ${ordOf(mine.rank)}` : 'NOT PLAYED');

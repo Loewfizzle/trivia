@@ -186,7 +186,8 @@ function openScreen(tab0) {
     h('h1.dy-sign', { 'aria-label': 'The dailies' }, h('span.dy-sign-t', 'THE DAILIES')));
   els.tabs = h('nav.dy-tabs', { role: 'tablist' },
     els.tToday = h('button.dy-tab', { type: 'button', 'data-press': true, role: 'tab', onclick: () => goScreen('today') }, 'TODAY'),
-    els.tScores = h('button.dy-tab', { type: 'button', 'data-press': true, role: 'tab', onclick: () => goScreen('scores') }, 'SCORES'));
+    els.tScores = h('button.dy-tab', { type: 'button', 'data-press': true, role: 'tab', onclick: () => goScreen('scores') }, 'SCORES'),
+    h('button.dy-help', { type: 'button', 'data-press': true, 'aria-label': 'How the week works', 'aria-haspopup': 'dialog', onclick: () => lazyImport(import('../daily/week-help.js'), '../daily/week-help.js').then(m => { if (!gone) m.openWeekHelp(); }).catch(() => {}) }, h('i', { 'aria-hidden': 'true' }, '?')));
   els.body = h('div.dy-body');
   els.scroll = h('div.dy-scroll', els.head, els.tabs, els.body);
   O.el.append(els.scroll);
