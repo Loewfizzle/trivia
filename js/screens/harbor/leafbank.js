@@ -205,20 +205,9 @@ export function createLeafBank() {
     // (docs/harbor/passes/fr7-fixes-c.md): without it a gold tube over a gold leaf at night lost its edge
     const haloA = night ? o.halo : o.haloDay;
     if (haloA > 0) {
-      x.save();
-      x.globalCompositeOperation = 'source-atop';
-      x.lineCap = 'round'; x.lineJoin = 'round';
-      // (C2: a SMOOTH fall-off — the old stepped strokes read as dark brown outlines round every letter: each pass is now a blurred
-      //  stroke's SHADOW (the stroke itself drawn far off the canvas, its shadow brought back — a gaussian, baked once), dark next to the
-      //  tube, gone ~14 pt out where the leaves' own colour takes over; measured: the cores vs what's beside them ≥ a plain night's)
-      const OFF = 4000;
-      for (const [wd, blur, a] of HALO_PASSES) {
-        x.shadowColor = night ? `rgba(16,6,2,${(haloA * a).toFixed(3)})` : `rgba(40,22,10,${(haloA * a).toFixed(3)})`;
-        x.shadowBlur = blur * sc; x.shadowOffsetX = -OFF * sc; x.shadowOffsetY = 0;
-        x.strokeStyle = '#000'; x.lineWidth = wd;
-        for (const P of tubePaths()) { x.beginPath(); P.forEach(([px, py], i) => (i ? x.lineTo(px + OFF, py) : x.moveTo(px + OFF, py))); x.stroke(); }
-      }
-      x.restore();
+      // (C2: a SMOOTH fall-off — paintHalo: blurred strokes' shadows, dark next to the tube, gone ~14 pt out where the leaves' own colour takes
+      //  over; measured: the cores vs what's beside them ≥ a plain night's)
+      paintHalo(x, sc, night ? [16, 6, 2] : [40, 22, 10], haloA);
     }
     tmp.width = tmp.height = 0;
     return cv;
@@ -291,9 +280,25 @@ const knobHalo = () => ({ night: 0.95, pink: 0.4, day: 0.6 });
 /** the halo's passes: [the stroke's full width, its blur (logo units), strength] — a wide soft one, then a tight dark one */
 const HALO_PASSES = [[28, 18, 1], [18, 9, 1], [10, 4, 1]];
 
+/** THE HALO (shared: the leaves + THE CHRISTMAS SIGN's fir bank): a SMOOTH dark fall-off hugging the tubes — each pass is a blurred stroke's SHADOW (the
+ *  stroke itself drawn far off the canvas, its shadow brought back — a gaussian, baked once; stepped strokes read as outlines round every
+ *  letter). x: in logo units at `sc` device px a unit; it paints only where the bank already is (source-atop; `op` for a mask of its own). */
+export function paintHalo(x, sc, rgb, strength, passes = HALO_PASSES, op = 'source-atop') {
+  const OFF = 4000;
+  x.save();
+  x.globalCompositeOperation = op; x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const [wd, blur, a] of passes) {
+    x.shadowColor = `rgba(${rgb.join(',')},${Math.min(1, strength * a).toFixed(3)})`;
+    x.shadowBlur = blur * sc; x.shadowOffsetX = -OFF * sc; x.shadowOffsetY = 0;
+    x.strokeStyle = '#000'; x.lineWidth = wd;
+    for (const P of tubePaths()) { x.beginPath(); P.forEach(([px, py], i) => (i ? x.lineTo(px + OFF, py) : x.moveTo(px + OFF, py))); x.stroke(); }
+  }
+  x.restore();
+}
+
 let PATHS = null;
 /** the letters' tube centrelines (logo units) */
-function tubePaths() {
+export function tubePaths() {
   if (PATHS) return PATHS;
   PATHS = [];
   for (const L of LOGO_LETTERS) for (const p of flattenPath(L.d, 1, L.x, 0, 2)) PATHS.push(p.pts);

@@ -7,7 +7,7 @@ import { project } from '../../core/harbor-layout.js';
 import { xmasPrelude } from '../../core/harbor-xmas.js';
 import { litK } from '../../core/harbor-dark.js';
 import { paradeWindow, paradeUnits } from '../../core/harbor-parade.js';
-import { latchBig, holidayAt, halloweenPieces, dotdPieces, thanksgivingPieces, lightRules, titleHoliday } from '../../core/harbor-holiday.js';
+import { latchBig, xmasSign, holidayAt, halloweenPieces, dotdPieces, thanksgivingPieces, lightRules, titleHoliday } from '../../core/harbor-holiday.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 
 // (scene.js's own module-level helpers this code uses — copied)
@@ -15,7 +15,7 @@ const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /** C: scene.js's state by getters (+ a setter where this code assigns it): bakeTones, bigClock=, bigHeld=, bigRelatch=, bigWall=, cam, clock, DEBUG, destroyed, DK, dpr, dprTier, dress=, dressLoading=, duskDay=, duskH=, forceAtOf, HL=, HP=, hprops=, hpropsLoading=, hpropsMs=, HR=, HS=, HZ, L, lastSignLv=, LB, legendPow, LK, lkMs, LOADLOG, nowT, parade=, paradeLoading=, paraKey=, paraUnits=, pokeLog, propModelNow, PWQ, rects, S, signLive, snd, tier, treeHeld=, W, WF, WXS, XP=, zap */
 export function createSceneHoliday(C) {
-  const DRESS_COLS = { halloween: [[255, 122, 18], [155, 61, 255], [255, 122, 18], [155, 61, 255]], dotd: [[255, 166, 42], [255, 46, 151], [255, 166, 42], [255, 46, 151]], thanksgiving: [[255, 190, 58], [255, 190, 58], [255, 190, 58], [255, 190, 58]] };   // (FR7 FIXES C — THE GOLD WEEK's tubes)
+  const DRESS_COLS = { halloween: [[255, 122, 18], [155, 61, 255], [255, 122, 18], [155, 61, 255]], dotd: [[255, 166, 42], [255, 46, 151], [255, 166, 42], [255, 46, 151]], thanksgiving: [[255, 190, 58], [255, 190, 58], [255, 190, 58], [255, 190, 58]], nye: [[255, 194, 74], [255, 194, 74], [255, 194, 74], [255, 194, 74]] };   // (FR7 FIXES C — THE GOLD WEEK's tubes)
   const PINK4 = [[255, 46, 151], [255, 46, 151], [255, 46, 151], [255, 46, 151]];
   // WIN2 — THE SPIDERS' WORLD: the SPEAKEASY word's tubes in LOGO units (the sign's viewBox: -26 -30 384 …; logoRect() is the SVG's
   // rect inset 7 % / 18 %), and the letters' middles for a poke's x
@@ -34,6 +34,7 @@ export function createSceneHoliday(C) {
     const H = fw ? { id: 'halloween', phase: 'build', stage: 1, down: 0, days: 30, eve: false } : fd ? { id: 'dotd', phase: 'day', stage: 1, down: 0, days: 1, day: 0, eve: false } : ft ? { id: 'thanksgiving', phase: 'build', stage: 1, down: 0, days: 20, eve: false } : C.HS;
     const P = H === C.HS ? C.HP : H.id === 'halloween' ? { web: 1, spider: true, spider2: true } : H.id === 'thanksgiving' ? { leaves: 1, gold: true } : { sign: 1 };
     leavesTick(t, H, P);
+    xsignTick();
     if (!C.dress) {
       if (!C.dressLoading && (H.id === 'halloween' || H.id === 'dotd')) { C.dressLoading = true; lazyImport(import('./signdress.js'), './signdress.js').then(m => { if (!C.destroyed) C.dress = m.createSignDress(); }).catch(e => { C.dressLoading = false; console.warn('[harbor] sign dress', e); }); }
       return;
@@ -57,7 +58,26 @@ export function createSceneHoliday(C) {
     leaves.frame({ k, day: 1 - clamp01(1 - (C.LK.w.day || 0) - 0.5 * (C.LK.w.golden || 0)), lit: C.signLive(), gold: !!(P && P.gold), cols: P && P.gold ? DRESS_COLS.thanksgiving : PINK4,
       dpr: tierVal('dressDpr', C.dprTier) / 10, tier: C.tier, motion: !!C.S.motion });
   }
-  function destroyLeaves() { if (leaves) { try { leaves.destroy(); } catch { /* fine */ } } leaves = null; leavesLoading = false; }
+  // THE CHRISTMAS SIGN (screens/harbor/xmas-sign.js — lazy: the season / &force=sign-xmas only, its art after the reveal): the fir bank + its C9
+  // bulbs behind the whole sign, the Santa hat on the first N. &xsign=0 = off (the A/B). The bank + the hat change only off-camera
+  // (xsHeld: at a load, a return, a jump of the clock — holidayTick); the lit bulbs follow the date, fading
+  let xsign = null, xsignLoading = false, xsHeld = null;
+  const XS_OFF = typeof location !== 'undefined' && /[?&]xsign=0(&|$)/.test(location.search);
+  function xsignTick() {
+    if (XS_OFF) return;
+    const F = C.clock.force.has('sign-xmas'), X = F ? null : xmasSign(C.LK.local), up = F || !!(xsHeld && xsHeld.up), share = F ? 1 : X ? X.share : 0;
+    if (!xsign) {
+      if (up && !xsignLoading) { xsignLoading = true; lazyImport(import('./xmas-sign.js'), './xmas-sign.js').then(m => { if (!C.destroyed) xsign = m.createXmasSign(); }).catch(e => { xsignLoading = false; console.warn('[harbor] christmas sign', e); }); }
+      return;
+    }
+    if (C.S.dressHost) xsign.setHost(C.S.dressHost);
+    xsign.frame({ up, share, hat: F || !!(xsHeld && xsHeld.hat), day: 1 - clamp01(1 - (C.LK.w.day || 0) - 0.5 * (C.LK.w.golden || 0)), lit: C.signLive(),
+      cols: C.LK.holiday && C.LK.holiday.full && C.LK.holiday.id === 'nye' ? DRESS_COLS.nye : PINK4, dpr: tierVal('dressDpr', C.dprTier) / 10, motion: !!C.S.motion });
+  }
+  function destroyLeaves() { if (leaves) { try { leaves.destroy(); } catch { /* fine */ } } leaves = null; leavesLoading = false; if (xsign) { try { xsign.destroy(); } catch { /* fine */ } } xsign = null; xsignLoading = false; }
+  /** THE CHRISTMAS SIGN: the hat cut out of the weather's overlay on the tubes (glasswx.js) — null when no hat is up */
+  const hatCut = (x, nr) => { if (xsign) xsign.cutHat(x, nr); };
+  const xsignDebug = () => (xsign ? xsign.debug() : null);
   const leavesDebug = () => (leaves ? leaves.debug() : null);
   const dressDebug = () => (C.dress ? C.dress.debug() : null);
   const hskyWanted = () => C.HS.id === 'halloween' || C.clock.force.has('ghost-ship') || C.clock.force.has('witch') || C.clock.force.has('bats');
@@ -113,6 +133,7 @@ export function createSceneHoliday(C) {
     if (C.clock.force.has('shoppers')) C.XP = { ...C.XP, rush: 1 };
     if (C.treeHeld == null || C.bigRelatch) C.treeHeld = !!(C.XP.tree || C.clock.force.has('treestand'));
     if (C.clock.force.has('treestand')) C.treeHeld = true;
+    if (xsHeld == null || C.bigRelatch) { const x = xmasSign(lc); if (lc) xsHeld = { up: !!x, hat: !!(x && x.hat) }; }
     { const r = latchBig(C.bigHeld, hp, C.bigRelatch); C.HP = r.pieces; C.bigHeld = r.held; C.bigRelatch = false; }
     if (C.L && C.L.cart) C.L.cart.cider = !!(C.HP && C.HP.cider);   // (11a-2: the chestnut cart's HOT CIDER board through the Thanksgiving build-up)
     C.HR = lightRules(C.HS, { hour: hr, dark: clamp01((C.LK.w.night || 0) + (C.LK.w.late || 0) + 0.5 * (C.LK.w.dusk || 0)) });
@@ -129,5 +150,5 @@ export function createSceneHoliday(C) {
       C.HL = { id: C.HS.id, stage: Math.round((hd.id === C.HS.id ? hd.stage : C.HS.stage) * 100) / 100, eve: !!C.HS.eve, w: pd ? Math.round(pd.windows * 10) / 10 : 1, ofrendas: C.HP && C.HP.ofrendas != null ? C.HP.ofrendas : 0 };
       if (C.HS.id === 'halloween' && C.HS.eve) C.HL.w = 1; } else C.HL = null;
   }
-  return { destroyLeaves, leavesDebug, dressDebug, dressTick, holidayTick, hpropsDraw, hpropsItems, hskyEnv, hskyWanted, paraSound, paradeItems, pokeDress };
+  return { destroyLeaves, leavesDebug, xsignDebug, hatCut, dressDebug, dressTick, holidayTick, hpropsDraw, hpropsItems, hskyEnv, hskyWanted, paraSound, paradeItems, pokeDress };
 }

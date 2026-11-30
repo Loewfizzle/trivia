@@ -729,7 +729,7 @@ export function createGlassWeather({ host = typeof document !== 'undefined' ? do
       if (signOn) {
         if (o.motion) stepBeads(sec, o);
         // (the speed round: tier 0 redraws the sign's beads every other frame — they move slowly; the drips at 30 fps still read)
-        if (o.tier !== 0 || frameN % 2 === 0 || !layers.has('sign')) { const x = layer('sign', geo.box); if (x) drawSign(x, o); }
+        if (o.tier !== 0 || frameN % 2 === 0 || !layers.has('sign')) { const x = layer('sign', geo.box); if (x) { drawSign(x, o); if (o.cut) o.cut(x, signRect); } }
         { const st = layers.get('sign').cv.style, v = o.out ? '0' : ''; if (st.opacity !== v) { st.transition = 'opacity 1.6s ease'; st.opacity = v; } }   // (the sign faded OUT: its snow + beads go with it)
       } else if (layers.has('sign')) { layers.get('sign').cv.remove(); layers.delete('sign'); }
       if (glassOn) {

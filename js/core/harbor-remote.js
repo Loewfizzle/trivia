@@ -217,6 +217,7 @@ export const EVENTS = [
   { id: 'harvest-model', label: 'THE HARVEST DISPLAY · 3D MODEL', cat: 'holidays', group: 'THANKSGIVING', kw: 'harvest hay bales pumpkins cornucopia model grok hunyuan prop', hint: 'C4c: Grok’s 3D test model (AI-generated) in place of the hand-drawn display on the compass (&prop=model) — from Nov 13 to Thanksgiving; the bulbs + floods stay code' },
   { id: 'sign-thanks', label: 'THE SIGN · MAPLE LEAVES + GOLD', cat: 'holidays', group: 'THANKSGIVING', kw: 'maple leaves autumn gold tubes neon harvest', hint: 'the FULL Thanksgiving sign, any day: the whole bank of maple leaves behind NEON + the gold tubes (the real one fills in Nov 15 → 22, gold from the Monday of the week)' },
   { id: 'chimneys', label: 'CHIMNEY SMOKE', cat: 'holidays', group: 'THANKSGIVING', kw: 'smoke hearth ovens chimney winter', hint: 'wisps from the speakeasy’s chimney + the skyline’s roofs, leaning in the real wind (Thanksgiving from late morning)' },
+  { id: 'sign-xmas', label: 'THE SIGN · CHRISTMAS (THE PEAK)', cat: 'holidays', group: 'CHRISTMAS', kw: 'fir greenery garland c9 bulbs santa hat neon', hint: 'the FULL Christmas sign, any day: the fir bank, every bulb lit, the Santa hat on the N (the real one: up Dec 1 → Jan 1, the lights building to Dec 15, the hat Dec 16 → 26)' },
   { id: 'xmas-lights', label: 'THE FIRST CHRISTMAS STRINGS', cat: 'holidays', group: 'BLACK FRIDAY', kw: 'christmas bulbs c9 sills cornice awning evening', hint: 'the strings the crew hung on Black Friday, on every evening after (here: up + lit at any hour after dark)' },
   { id: 'treestand', label: 'THE CHRISTMAS-TREE STAND', cat: 'holidays', group: 'BLACK FRIDAY', kw: 'fir trees vendor rack lantern', hint: 'by the bench from Black Friday morning → Christmas Eve: firs on the rack, FRESH TREES, the lantern' },
   { id: 'shoppers', label: 'THE BLACK FRIDAY RUSH', cat: 'holidays', group: 'BLACK FRIDAY', kw: 'shopping bags boxes busy crowd hurry', hint: 'more people out, hurrying, with bags + wrapped boxes (Black Friday by day)' },
@@ -545,9 +546,16 @@ export const HOLIDAYS = [
   { id: 'thanks-wed', label: 'THE HOMECOMING PARTY (WED)', date: y => { const t = thanksgiving(y); return { m: t.m, d: t.d - 1 }; } },
   { id: 'thanksgiving', label: 'THANKSGIVING', date: y => thanksgiving(y) },
   { id: 'blackfriday', label: 'BLACK FRIDAY', date: y => { const t = thanksgiving(y); return { m: t.m, d: t.d + 1 }; } },
+  // (THE CHRISTMAS SIGN's arc: the first lights, half way, all lit, the peak with the hat, going dark, gone)
+  { id: 'xsign-1', label: 'CHRISTMAS SIGN · DEC 1', date: () => ({ m: 12, d: 1 }) },
+  { id: 'xsign-8', label: 'CHRISTMAS SIGN · DEC 8', date: () => ({ m: 12, d: 8 }) },
+  { id: 'xsign-15', label: 'CHRISTMAS SIGN · DEC 15', date: () => ({ m: 12, d: 15 }) },
+  { id: 'xsign-20', label: 'CHRISTMAS SIGN · DEC 20 (THE HAT)', date: () => ({ m: 12, d: 20 }) },
   { id: 'christmas-eve', label: 'CHRISTMAS EVE', date: () => ({ m: 12, d: 24 }) },
   { id: 'christmas', label: 'CHRISTMAS', date: () => ({ m: 12, d: 25 }) },
+  { id: 'xsign-29', label: 'CHRISTMAS SIGN · DEC 29', date: () => ({ m: 12, d: 29 }) },
   { id: 'nye', label: 'NEW YEAR’S EVE', date: () => ({ m: 12, d: 31 }) },
+  { id: 'xsign-off', label: 'CHRISTMAS SIGN · JAN 2 (GONE)', date: () => ({ m: 1, d: 2 }) },
 ];
 /**
  * 9d — THE DATE's HOLIDAY CHIPS (the NOW bar): the holidays coming up within `days` of `today` ({ y, m, d }) — this year's or next

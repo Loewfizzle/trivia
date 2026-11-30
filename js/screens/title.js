@@ -151,46 +151,6 @@ const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a
 // the light wave answers the tap at once and slows as it reaches the rooftops
 const easeOut = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a || 1e-6))); return 1 - Math.pow(1 - t, 2.4); };
 
-// Christmas: a velvet Santa hat slung over the first N, its tip flopping over the side; folds in the velvet, a fluffy
-// fur brim and pom-pom built from soft tufts, the pink neon catching its edge, snow resting in the creases
-function santaHat() {
-  // fur tufts along the brim and around the pom-pom (deterministic)
-  let seed = 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const tufts = [];
-  for (let i = 0; i <= 26; i++) {
-    const u = i / 26, x = 10 + u * 104, y = 98 - Math.sin(u * Math.PI) * 9 + (rnd() - 0.5) * 2;
-    for (const dy of [-6, 0, 6]) tufts.push([x + (rnd() - 0.5) * 3, y + dy + (rnd() - 0.5) * 3, 5.2 + rnd() * 2.6]);
-  }
-  for (let i = 0; i < 22; i++) { const a = rnd() * Math.PI * 2, d = rnd() * 8; tufts.push([150 + Math.cos(a) * d, 80 + Math.sin(a) * d, 4.6 + rnd() * 2.8]); }
-  const fur = tufts.map(([x, y, r]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>`).join('');
-  const hi = tufts.filter((_, i) => i % 3 === 0).map(([x, y, r]) => `<circle cx="${(x - r * 0.3).toFixed(1)}" cy="${(y - r * 0.35).toFixed(1)}" r="${(r * 0.45).toFixed(1)}"/>`).join('');
-  return `<svg viewBox="0 0 170 128" aria-hidden="true"><defs>
-<linearGradient id="nh-v" x1="0.1" y1="0.1" x2="0.8" y2="1"><stop offset="0" stop-color="#e2253f"/><stop offset="0.45" stop-color="#b0102c"/><stop offset="1" stop-color="#5e0614"/></linearGradient>
-<linearGradient id="nh-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#eef0f6"/><stop offset="1" stop-color="#b9bfd2"/></linearGradient>
-<radialGradient id="nh-p" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#ffffff"/><stop offset="0.7" stop-color="#e8ebf3"/><stop offset="1" stop-color="#aeb5ca"/></radialGradient>
-<filter id="nh-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.6"/></filter>
-<filter id="nh-rim" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
-<g transform="translate(0 0)">
-<!-- the crown: a slouched cone, the tip flopping over to the right -->
-<path d="M14 98 C18 56 46 20 88 14 C118 10 146 30 152 64 C153 70 148 74 144 70 C138 54 126 44 118 54 C113 64 114 84 116 98 Z" fill="url(#nh-v)"/>
-<!-- the underside of the flop, in shadow -->
-<path d="M118 54 C126 44 138 54 144 70 C134 60 124 56 118 62 Z" fill="#6a0618" opacity="0.5"/>
-<!-- folds and the velvet's sheen -->
-<path d="M64 22 C58 46 60 74 66 96" stroke="#4a0410" stroke-width="8" opacity="0.3" fill="none" filter="url(#nh-rim)"/>
-<path d="M36 72 C44 46 62 28 92 20" stroke="#ff8a9a" stroke-width="3.4" opacity="0.4" fill="none" filter="url(#nh-rim)"/>
-<path d="M104 18 C124 20 140 34 146 52" stroke="#ff9aa8" stroke-width="2.4" opacity="0.35" fill="none" filter="url(#nh-rim)"/>
-<!-- the sign's light on the left edge -->
-<path d="M14 98 C18 56 46 20 88 14" stroke="#ff4fb0" stroke-width="3" opacity="0.7" fill="none" filter="url(#nh-rim)"/>
-<!-- the fur brim and the pom-pom -->
-<g fill="url(#nh-f)" filter="url(#nh-soft)">${fur}</g>
-<g fill="#ffffff" opacity="0.55" filter="url(#nh-soft)">${hi}</g>
-<circle cx="150" cy="80" r="9" fill="url(#nh-p)" opacity="0.9" filter="url(#nh-soft)"/>
-<path d="M10 100 C40 112 84 114 116 100" stroke="#ff4fb0" stroke-width="2.4" opacity="0.45" fill="none" filter="url(#nh-rim)"/>
-</g></svg>`;
-}
-const HAT = santaHat();
-
 // Halloween / St. Patrick's: the O of NEON becomes a neon jack-o'-lantern / a four-leaf clover, bent in the same glass tube
 // as the letters (glass, two glows, body, white-hot core, highlight, electrode caps), so it powers on, flickers and takes the
 // holiday colours like them. Drawn in the O's own box (0..64 × 0..100). Parts: [d, width, colour-vars | null]
@@ -235,108 +195,9 @@ ${parts.map(([d, w, v, tf]) => `<path class="ndl-hi" d="${d}" ${tf ? `transform=
 }
 
 
-// Christmas: a string of glass C9 bulbs wound round the sign's own tubes. The wire spirals along each letter's tube path
-// (traced from the live SVG), passing in front of the glass and behind it; at every turn a bulb hangs off the side of the
-// tube, drooping a little under its weight; between letters the wire sags in a swag with a few bulbs. k: how many are lit.
-// (PERF-A — FR5 #8: the trace walked every letter's tube with getPointAtLength every 1.4 units at mount — 1.2 s at 4× on every December
-//  load, both cities. The traced wire (its paths + its bulbs' places) depends only on the letters, so it is kept per letter set: in memory
-//  + this device's localStorage — the first December load traces, every later one only draws. k (how many are lit) stays live.)
-const XWIRE_V = 1, xwireMem = new Map();
-function xmasWire(svg) {
-  const parts = [svg.getAttribute('viewBox') || ''];
-  for (const g of svg.querySelectorAll('.ndl')) { const p = g.querySelector('.ndl-body'); parts.push((g.getAttribute('transform') || '') + '|' + (p ? p.getAttribute('d') || '' : '')); }
-  let hsh = 2166136261; const str = parts.join('#'); for (let i = 0; i < str.length; i++) { hsh ^= str.charCodeAt(i); hsh = Math.imul(hsh, 16777619); }
-  const key = `nd:xwire:${XWIRE_V}:${(hsh >>> 0).toString(36)}:${str.length}`;
-  if (xwireMem.has(key)) return xwireMem.get(key);
-  let w = null;
-  try { const j = localStorage.getItem(key); if (j) w = JSON.parse(j); } catch { w = null; }
-  if (!w || !w.bulbs) {
-    w = traceXmasWire(svg);
-    try { for (let i = localStorage.length - 1; i >= 0; i--) { const k2 = localStorage.key(i); if (k2 && k2.startsWith('nd:xwire:') && k2 !== key) localStorage.removeItem(k2); } localStorage.setItem(key, JSON.stringify(w)); } catch { /* full / blocked: traced again next load */ }
-  }
-  xwireMem.set(key, w);
-  return w;
-}
-function xmasWrapSvg(svg, k) {
-  const vb = svg.getAttribute('viewBox');
-  const COLS = ['#ff3b4e', '#2fe07a', '#ffc94a', '#4ea3ff', '#fff1d6'];
-  const { back, front, swags, bulbs } = xmasWire(svg);
-  return xmasWireSvg(vb, COLS, back, front, swags, bulbs, k);
-}
-/** the wire traced along the live SVG's tubes → { back, front, swags (each a path's d), bulbs: [{ x, y, ang }] } */
-function traceXmasWire(svg) {
-  const P = 23, A = 8.2, R = 5.4;             // turn length, wire swing (tube radius 4.5 + a little), what the glass hides
-  const back = [], front = [], bulbs = [];
-  const ends = [];
-  let bi = 0;
-  for (const g of svg.querySelectorAll('.ndl')) {
-    const tx = +((g.getAttribute('transform') || '').match(/translate\(([-\d.]+)/) || [0, 0])[1];
-    const path = g.querySelector('.ndl-body');
-    if (!path) continue;
-    const len = path.getTotalLength();
-    const pt = d => { const q = path.getPointAtLength(Math.max(0, Math.min(len, d))); return [q.x + tx, q.y]; };
-    let segF = [], segB = [], prev = null, first = null, last = null;
-    const flush = () => { if (segF.length > 1) front.push(segF); if (segB.length > 1) back.push(segB); segF = []; segB = []; };
-    for (let d = 0; d <= len; d += 1.4) {
-      const p = pt(d), a = pt(d - 1), b = pt(d + 1);
-      if (prev && Math.hypot(p[0] - prev[0], p[1] - prev[1]) > 4) flush();          // a jump between the tube's strokes
-      prev = p;
-      let tX = b[0] - a[0], tY = b[1] - a[1]; const tl = Math.hypot(tX, tY) || 1; tX /= tl; tY /= tl;
-      const nX = -tY, nY = tX;
-      const ph = (d / P) * Math.PI * 2, off = A * Math.sin(ph), z = Math.cos(ph);
-      const w = [p[0] + nX * off, p[1] + nY * off];
-      if (!first) first = w; last = w;
-      if (z >= 0) { if (segB.length > 1) back.push(segB); segB = []; segF.push(w); }
-      else { if (segF.length > 1) front.push(segF); segF = []; if (Math.abs(off) > R) segB.push(w); else { if (segB.length > 1) back.push(segB); segB = []; } }
-      // a bulb at each turn, hanging off the side the wire is on (alternating), drooping under its weight
-      const turn = (d / P) % 1, prevTurn = ((d - 1.4) / P) % 1;
-      if (d > 4 && d < len - 4 && ((turn >= 0.25 && prevTurn < 0.25) || (turn >= 0.75 && prevTurn < 0.75))) {
-        const side = turn < 0.5 ? 1 : -1;
-        let vx = nX * side * 0.65, vy = nY * side * 0.65 + 0.55; const vl = Math.hypot(vx, vy) || 1; vx /= vl; vy /= vl;
-        if ((bi++) % 2 === 0) bulbs.push({ x: w[0], y: w[1], ang: Math.atan2(vy, vx) * 180 / Math.PI - 90 });
-      }
-    }
-    flush();
-    ends.push({ first, last });
-  }
-  // swags between the letters: from the bottom of one to the bottom of the next
-  const swags = [];
-  const bottoms = [...svg.querySelectorAll('.ndl')].map(g => +((g.getAttribute('transform') || '').match(/translate\(([-\d.]+)/) || [0, 0])[1]);
-  for (let i = 0; i < bottoms.length - 1; i++) {
-    const x0 = bottoms[i] + 60, x1 = bottoms[i + 1] + 4, y = 102, sag = 13;
-    const pts = []; for (let j = 0; j <= 16; j++) { const t = j / 16; pts.push([x0 + (x1 - x0) * t, y + Math.sin(Math.PI * t) * sag]); }
-    swags.push(pts);
-    for (const t of [0.3, 0.7]) bulbs.push({ x: x0 + (x1 - x0) * t, y: y + Math.sin(Math.PI * t) * sag, ang: 0 });
-  }
-  const d = segs => segs.map(sg => 'M' + sg.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L')).join(' ');
-  return { back: d(back), front: d(front), swags: d(swags), bulbs: bulbs.map(b => ({ x: +b.x.toFixed(3), y: +b.y.toFixed(3), ang: +b.ang.toFixed(3) })) };
-}
-function xmasWireSvg(vb, COLS, back, front, swags, bulbs, k) {
-  const order = bulbs.map((_, i) => ((i * 7919 + 13) % 97) / 97);
-  const defs = COLS.map((hot, i) => `<radialGradient id="ndw-b${i}" cx="0.38" cy="0.3" r="0.8"><stop offset="0" stop-color="#fff"/><stop offset="0.3" stop-color="${hot}"/><stop offset="1" stop-color="${hot}" stop-opacity="0.88"/></radialGradient>
-<radialGradient id="ndw-g${i}"><stop offset="0" stop-color="${hot}" stop-opacity="0.6"/><stop offset="0.45" stop-color="${hot}" stop-opacity="0.16"/><stop offset="1" stop-color="${hot}" stop-opacity="0"/></radialGradient>
-<linearGradient id="ndw-d${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hot}" stop-opacity="0.55"/><stop offset="1" stop-color="#0b0710" stop-opacity="0.9"/></linearGradient>`).join('');
-  const bulbSvg = bulbs.map((b, i) => {
-    const c = i % COLS.length, on = order[i] < k;
-    const tw = on && i % 6 === 3 ? ` class="nd-xb-tw" style="animation-delay:${(-((i * 1.37) % 4)).toFixed(2)}s"` : '';
-    return `<g transform="translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.ang.toFixed(0)}) scale(0.9)">${on ? `<circle cx="0" cy="8" r="12" fill="url(#ndw-g${c})"${tw}/>` : ''}
-<rect x="-1.8" y="-0.4" width="3.6" height="3.8" rx="0.7" fill="#1a3a22"/><rect x="-1.8" y="1.2" width="3.6" height="0.6" fill="#0c1f12"/>
-<path d="M-2.3 3.3 C-3.7 6 -3.3 9.6 0 11.8 C3.3 9.6 3.7 6 2.3 3.3 Z" fill="url(#ndw-${on ? 'b' : 'd'}${c})"/>
-<path d="M-1.4 4.4 C-2 6.4 -1.8 8.4 -0.6 9.6" stroke="#fff" stroke-width="0.55" fill="none" stroke-linecap="round" opacity="${on ? 0.8 : 0.3}"/></g>`;
-  }).join('');
-  return `<svg viewBox="${vb}" aria-hidden="true"><defs>${defs}</defs>
-<g fill="none" stroke-linecap="round" stroke-linejoin="round">
-<path d="${back}" stroke="#0b1d10" stroke-width="0.9" opacity="0.55"/>
-<path d="${swags}" stroke="#0e2414" stroke-width="1.05"/>
-<path d="${front}" stroke="#0e2414" stroke-width="1.25"/>
-<path d="${front}" stroke="rgba(180,255,200,0.18)" stroke-width="0.4" transform="translate(-0.3 -0.3)"/>
-</g>${bulbSvg}</svg>`;
-}
-
-
 // the colour each holiday's sign throws on the haze and the wet street
 // the dock's neon line icons, each drawn twice: the tube (its colour, glowing) and a thin white-hot core on top
-const SIGN_LIGHT = { dotd: '#ffa62a', halloween: '#ff8a2a', christmas: '#ff3048', nye: '#ffd27a', valentine: '#ff4f8a', stpatrick: '#3dff8b', easter: '#c9a2ff', thanksgiving: '#ffc23a', july4: '#5a8cff' };
+const SIGN_LIGHT = { dotd: '#ffa62a', halloween: '#ff8a2a', nye: '#ffd27a', valentine: '#ff4f8a', stpatrick: '#3dff8b', easter: '#c9a2ff', thanksgiving: '#ffc23a', july4: '#5a8cff' };
 
 /** CITY CONTROLS A: the title's preview remote while it lives (the radio plays its desk's moments through it) */
 let liveRemote = null;
@@ -941,14 +802,12 @@ export function createTitle() {
     dressKey = key;
     const s = els.sign;
     const full = hol && hol.full ? hol.id : null;
-    for (const k of ['halloween', 'christmas', 'nye', 'valentine', 'stpatrick', 'easter', 'thanksgiving', 'july4', 'dotd']) s.classList.toggle(`sg-${k}`, full === k);
+    for (const k of ['halloween', 'nye', 'valentine', 'stpatrick', 'easter', 'thanksgiving', 'july4', 'dotd']) s.classList.toggle(`sg-${k}`, full === k);
     if (scene) scene.set({ signCol: SIGN_LIGHT[full] || null });
     s.querySelectorAll('.nd-dress').forEach(e => e.remove());
     swapO(s.querySelector('svg.nd-logo'), full === 'halloween' || full === 'stpatrick' ? full : null);
-    const wrap = s.querySelector('.nd-logo-wrap');
     // (11a-1: Halloween's web + spider are THE SIGN DECORATION SYSTEM's — harbor/signdress.js, a canvas in this wrap)
-    if (hol && hol.id === 'christmas') { const logo = wrap.querySelector('svg.nd-logo'); if (logo) wrap.append(h('div.nd-dress.nd-xlights', { 'aria-hidden': 'true', html: xmasWrapSvg(logo, hol.full ? 1 : hol.k) })); }
-    if (full === 'christmas') wrap.append(h('div.nd-dress.nd-hat', { 'aria-hidden': 'true', html: HAT }));
+    // (THE CHRISTMAS SIGN: the drawn C9 wrap, the drawn hat + the red / green tubes RETIRED — harbor/xmas-sign.js; the tubes stay pink)
     const tag = s.querySelector('.nd-tag');
     if (n && n.countdown != null) { const m = Math.floor(n.countdown / 60), sec = n.countdown % 60; tag.textContent = `${m}:${String(sec).padStart(2, '0')} TO MIDNIGHT`; tag.classList.add('nd-count'); }
     else if (n && n.finale != null) { tag.textContent = 'HAPPY NEW YEAR'; tag.classList.add('nd-count'); }

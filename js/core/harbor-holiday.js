@@ -46,6 +46,18 @@ export function thanksLeaves(H) {
 }
 
 /**
+ * THE CHRISTMAS SIGN (PURE): THE CHRISTMAS ARC on the NEON sign from the local moment lc and the timetable row `xmas.sign` → { day (1 = Dec 1),
+ * share (0..1: the bulbs lit — round(N × share) of them), hat, phase: 'build' | 'peak' | 'down' } | null (not up). Days turn at `turnH`.
+ */
+export function xmasSign(lc) {
+  if (!lc || !lc.y) return null;
+  const K = knob('xmas.sign'), n = Math.floor(lcDays(lc) - K.turnH / 24), yy = lc.m <= 6 ? lc.y - 1 : lc.y, D = ([m, d], y = yy) => dn(y, m, d);
+  const n0 = D(K.from), nFull = D(K.full), h0 = D(K.hat[0]), h1 = D(K.hat[1]), n1 = D(K.last, yy + 1);
+  if (n < n0 || n > n1) return null;
+  return { day: n - n0 + 1, share: n > h1 ? 1 - (n - h1) / (n1 - h1 + 1) : clamp01((n - n0 + 1) / (nFull - n0 + 1)), hat: n >= h0 && n <= h1, phase: n > h1 ? 'down' : n >= h0 ? 'peak' : 'build' };
+}
+
+/**
  * holidayAt(lc) → the state. lc: { y, m, d, h, mi, s? } local.
  */
 export function holidayAt(lc) {

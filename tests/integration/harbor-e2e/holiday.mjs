@@ -311,6 +311,19 @@ G('thanks', async () => {
     ok(lv && lv.on && lv.layers.every(l => l.k === 1) && gold, `${name === 'tg-gold' ? 'NOV 24 — THE GOLD WEEK' : name === 'tg-force-in' ? '&force=sign-thanks IN SEASON (Nov 16)' : '&force=sign-thanks on NOV 1'}: every leaf up (${lv ? lv.layers.map(l => l.k).join(',') : 'none'}), the tubes gold ${gold}`);
     await Q.ctx.close();
   }
+  // ---- THE CHRISTMAS SIGN: the arc's dates + the force (out of season) + &xsign=0 (off); the hat's two layers round the tube; SPEAKEASY on top
+  for (const [name, when, qs, want] of [['xs-d1', '2026-12-01T21:00', '', { lit: 1, hat: false }], ['xs-d8', '2026-12-08T21:00', '', { lit: 10, hat: false }], ['xs-d20', '2026-12-20T21:00', '', { lit: 19, hat: true }], ['xs-force', '2026-10-10T22:30', '&force=sign-xmas', { lit: 19, hat: true }], ['xs-day', '2026-12-20T12:30', '', { lit: 19, hat: true, day: true }], ['xs-jan2', '2027-01-02T21:00', '', null], ['xs-off', '2026-12-20T21:00', '&xsign=0', null]]) {
+    const Q = await page(name, when, qs);
+    if (!want) { await new Promise(r => setTimeout(r, 2500)); const x = await ev(Q.page, `${P}.xsign`), b = await ev(Q.page, `!!document.querySelector('.nd-xbank canvas')`); ok(!(x && x.on) && !b, `${name}: no Christmas sign`); await Q.ctx.close(); continue; }
+    await waitFor(Q.page, `${P}.xsign && ${P}.xsign.on && !${P}.xsign.baking && (${P}.xsign.hat.length > 0) === ${want.hat}`, 'the Christmas sign', 25000).catch(() => {});
+    const x = await ev(Q.page, `${P}.xsign`);
+    const z = await ev(Q.page, `(() => { const q = s => document.querySelector(s), zi = e => e ? getComputedStyle(e).zIndex : null, b = q('.nd-xbank'); return { bank: zi(b), hat: zi(q('.nd-xhat')), word: zi(q('.nd-word')), inWrap: !!b && b.parentElement.classList.contains('nd-logo-wrap'), old: !!q('.nd-xlights, .nd-hat'), back: document.querySelectorAll('.nd-xbank > canvas').length }; })()`);
+    ok(x && x.on && x.layers.every(l => l.lit === want.lit) && x.layers.some(l => l.look === (want.day ? 'day' : 'night')) && x.hat.length === (want.hat ? 2 : 0) && (want.day || x.sparks === want.lit), `${name}: THE CHRISTMAS SIGN — ${x ? `${x.layers.map(l => `${l.look} ${l.lit} lit`).join(' + ')}, the hat [${x.hat}], ${x.sparks} sparks, ${x.pieces} pieces, ${x.bulbs} bulbs, baked in ${x.bakeMs} ms (worst step ${x.worstStep})` : 'none'}`);
+    ok(z.inWrap && z.bank === '-1' && z.hat === '2' && z.word === '2' && !z.old, `${name}: the bank behind the tubes (z ${z.bank}), the hat's front over them (z ${z.hat}), SPEAKEASY over the bank (z ${z.word}); the old drawn dressing gone`);
+    if (want.hat && !want.day) { const r = await ev(Q.page, `(() => { const f = document.querySelector('.nd-xhat canvas').getBoundingClientRect(), n = [...document.querySelectorAll('.nd-logo .ndl-body')].map(p => p.getBoundingClientRect()); return { hatBottom: f.bottom, hatTop: f.top, nTop: n[0].top, hatRight: f.right, e: n[1].left, hatLeft: f.left, nLeft: n[0].left, nBottom: n[0].bottom }; })()`);
+      ok(r.hatBottom > r.nTop + 4 && r.hatTop < r.nTop - 20 && r.hatRight < r.e && r.hatLeft < r.nLeft && r.hatBottom < r.nTop + 0.4 * (r.nBottom - r.nTop), `${name}: the hat WORN — over the N's top end (${(r.hatBottom - r.nTop).toFixed(1)} pt down the tube), clear of the E (${(r.e - r.hatRight).toFixed(1)} pt)`); }
+    await Q.ctx.close();
+  }
   // ---- NOV 25, 10 pm: THE HOMECOMING — a party night on a Wednesday (the show on, the dance's circle round the harvest display)
   { const Q = await page('tg-wed', '2026-11-25T22:01:30');
     await waitFor(Q.page, 'window.__district.party().on > 0.5', 'the party on', 20000).catch(() => {});

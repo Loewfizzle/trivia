@@ -184,6 +184,12 @@ export const SCHEDULE = Object.freeze([
   // `turnH` to the holiday's end (4 am the Friday after — the leaves come down with it)
   { id: 'thanksgiving.leaves', trigger: 'calendar', status: 'live', src: 'core/harbor-holiday.js#thanksLeaves + screens/harbor/leafbank.js', what: 'THANKSGIVING’s SIGN: the maple leaves behind NEON fill in from `from` to `full` (days from Thanksgiving, at `turnH`), new ones fade in over `fadeS` s; THE GOLD WEEK — the tubes gold from `gold` to the holiday’s end',
     knobs: { from: -11, full: -4, gold: -3, turnH: 4, fadeS: 2 } },
+  // THE CHRISTMAS SIGN — THE CHRISTMAS ARC (the owner, Nov 29 2026): the fir bank + all its bulbs up IN FULL from `from` to `last` [month, day] (gone
+  // the day after); the bulbs LIT ramp up to `full` (a few more each night), all lit to `hat`[1]; the Santa hat `hat` [first, last]; from the day
+  // after the hat they go dark a few each night, a few still lit on `last`. Days turn at `turnH` (4 am, the city's local clock); a night's newly
+  // lit / dark bulbs fade over `fadeS` s (the bank + the hat change only off-camera — at a load / a return)
+  { id: 'xmas.sign', trigger: 'calendar', status: 'live', src: 'core/harbor-holiday.js#xmasSign + screens/harbor/xmas-sign.js', what: 'THE CHRISTMAS SIGN: the fir bank + its C9 bulbs behind NEON SPEAKEASY from `from` to `last`, the lights building to `full`, the PEAK with the Santa hat `hat` [first, last], the lights going dark after it; days turn at `turnH`, a change of lights fades over `fadeS` s',
+    knobs: { from: [12, 1], full: [12, 15], hat: [[12, 16], [12, 26]], last: [1, 1], turnH: 4, fadeS: 2 } },
   { id: 'workers', trigger: 'clock', status: 'live', src: 'core/harbor-workers.js', what: 'the workers\' day (milk 6:00, newsboy 7:00, barber 8:30, the beat cop 9 am + 9 pm…)',
     knobs: { shows: {
       // ~5:30 the street sweeper — a 1920s "white wing" with his broom + can cart; a wet streak left drying on the cobbles

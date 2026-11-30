@@ -15,7 +15,7 @@ import { raidEvening, RAID } from './harbor-raid.js';
 import { hintsAt } from './harbor-billboard.js';
 import { holdemShow, holdemKeeps } from './harbor-holdem.js';
 import { triFaces, turnsBetween, triKnobs } from './harbor-trivision.js';
-import { holidayAt, ghostShipTimes, GHOST_LEN, thanksLeaves } from './harbor-holiday.js';
+import { holidayAt, ghostShipTimes, GHOST_LEN, thanksLeaves, xmasSign } from './harbor-holiday.js';
 import { paradeWindow } from './harbor-parade.js';
 import { mixNow } from './harbor-people.js';
 import { sunPosition } from './sky.js';
@@ -84,6 +84,8 @@ export function dayChart(dateKey, o = {}) {
   { const tl = thanksLeaves(hol), K = knob('thanksgiving.leaves');
     if (tl && tl.leaves > 0) add('holiday', K.turnH, 24 + K.turnH, `THE MAPLE LEAVES · ${Math.round(tl.leaves * 100)} %`);
     if (tl && tl.gold) add('holiday', K.turnH, 24 + K.turnH, 'THE GOLD WEEK · THE SIGN IN GOLD'); }
+  // (THE CHRISTMAS SIGN, the timetable's `xmas.sign`: the bulbs lit + the hat's days)
+  { const xs = xmasSign({ y, m, d, h: 12, mi: 0 }), K = knob('xmas.sign'); if (xs) add('holiday', K.turnH, 24 + K.turnH, `THE CHRISTMAS SIGN · ${Math.round(xs.share * 100)} % LIT${xs.hat ? ' · THE SANTA HAT' : ''}`); }
   if (m === 10 && d === 31) for (const gh of ghostShipTimes(y)) add('holiday', gh, gh + GHOST_LEN / 3600, 'THE GHOST SHIP', true, { legend: true });   // (THE VAULT 1C: a legendary sighting — its tier on THE PROGRAM)
   { const pw = paradeWindow(day0 + 12 * 3600, { off }); if (pw) add('holiday', H(pw.T0), H(pw.T1), 'THE THANKSGIVING PARADE', true); }
   // THE BILLBOARD's hints (each one's window — it shows its spell every few minutes inside it)
