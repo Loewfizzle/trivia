@@ -2926,3 +2926,8 @@ district" in code (the `nd-` class prefix, the `window.__district` test hook). `
 - ONE game accent table (`core/marks.js#GAME_ACC`): the PLAY shelf's JAYWALK + HIGH RISE glowed ice — title.js's table had no key for them.
 - The duplicate-tab banner: full width, a rect, no pills, no slot id.
 - Tools: the end-board preview takes FREEFALL, FRIENDS (a fake sign-in — it never rendered there before) + `&many=1`.
+
+## THE CHRISTMAS SIGN (Nov 30, 2026 — docs/harbor/passes/xmas-sign.md; no rules change)
+- The art cleaned + baked (`scripts/build-christmas-sign.mjs`), the solid fir bank (`screens/harbor/xmas-sign.js`), the C9 bulbs + their baked pools, the twinkle, the Santa hat in two layers round the N's tube, THE CHRISTMAS ARC (`xmas.sign`), `&force=sign-xmas`.
+- The City 1.0 drawn Christmas dressing (the C9 wrap, the hat, the red / green tubes) deleted from title.js.
+- The inbox: THE BOARD's DAILIES THIS WEEK = best 5 of 7 (`core/overall.js`); `neon-tabs.js` never scrolls its row under a finger; `wk-board-taps` on the real eight-tab row.

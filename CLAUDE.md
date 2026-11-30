@@ -90,6 +90,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - NO TRAFFIC DURING THE LEGENDARIES + THE FIREWORKS (`core/harbor-legend.js#trafficHold`); every vehicle planner reads it.
 - THE CHAMPION'S ANNOUNCEMENT (`core/harbor-champshow.js`, lazy — 0 in the boot): one day + one night show a phone a week; it waits for the sky → docs/harbor.md.
 - THE WIND IS ONE STATE (`core/harbor-wind.js` → scene.js#WF once a frame): anything that moves in the wind reads it.
+- THE CHRISTMAS LIGHT RULE: no live light — a glow / a pool BAKED once a look, real art, pictures decoded off the frame, nothing allocated in a running frame, an A/B switch a piece → docs/harbor.md "THE CHRISTMAS SIGN".
 - THE BEAT: the lights follow the song's grid; a TRUSTED GRID ALWAYS PUNCHES; the kicks only calibrate the lead (`core/harbor-beat.js`).
 - 3D only as BAKED sprites (`scripts/bake-model.mjs`); lettering nothing passes in front of → THE CRISP LAYER (crisp.js).
 - The city's module rules (the force flags + `safeCtx` · THE CITY TIMETABLE · THE RADIO · THE LOAD / BOOT BUDGET / PRELOAD / WATCHDOG · THE REJOIN LIMIT · `lazyImport` · THE BOX GATE · THE TRI-VISION · THE SIGNS …) → docs/harbor.md (moved Nov 22).

@@ -46,6 +46,8 @@ export const BENCH_SCENES = Object.freeze([
   { id: 'blizzard', label: 'THE BLIZZARD (9:30 pm)', q: { when: '2026-12-15T21:30', wx: 'blizzard' } },
   // (MODELS: THE MOTHMAN — perched, then the needle's stutter + the glide away (his own overlay); THE NIGHT PATROL on the baked model — 24
   // headings, live rotors + lights, the smoothed searchlight)
+  // (THE CHRISTMAS SIGN at its peak: the fir bank + every bulb + the hat over a plain night)
+  { id: 'xmas', label: 'THE CHRISTMAS SIGN at its peak (Dec 20, 9 pm)', q: { when: '2026-12-20T21:00', wx: 'clear' } },
   { id: 'mothman', label: 'THE MOTHMAN: perched, then the glide away (3 am)', q: { when: '2026-11-03T03:00', wx: 'clear', force: 'mothman-leave' } },
   { id: 'patrol', label: 'the night patrol (the baked helicopter, 9:30 pm)', q: { when: '2026-11-03T21:30', wx: 'clear', force: 'helicopter' } },
   // (PART 10 — THE FIREWORKS: the heaviest moment — the party show's FINALE over the full Saturday crowd (the GPU sparks, the lit smoke, the

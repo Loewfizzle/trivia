@@ -155,7 +155,7 @@ const res = await p.evaluate(async (src, K, wantQa) => {
   ero(N); for (let q = 0; q < W * H; q++) dp[q * 4 + 3] = N._[q]; N.x.putImageData(N.d, 0, 0); D.x.putImageData(D.d, 0, 0);
   const part = (S, front) => {
     const c = cv(W, H), x = C2(c); x.drawImage(S.c, 0, 0); const im = x.getImageData(0, 0, W, H), px = im.data;
-    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const i = (y * W + xx) * 4; if (!px[i + 3]) continue; if (front) { const u = hemAt[xx] - y, rd = clamp((dp[i] - dp[i + 1] - 22) / 40, 0, 1); px[i + 3] *= clamp((u + 16) / 14, 0, 1) * (u < 60 && y > 880 ? 1 - rd : 1); } else px[i + 3] *= clamp((y - 700) / 40, 0, 1); }
+    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const i = (y * W + xx) * 4; if (!px[i + 3]) continue; if (front) { const u = hemAt[xx] - y, rd = clamp((dp[i] - dp[i + 1] - 22) / 40, 0, 1); const f = 14 + 70 * clamp(Math.max(oL + 30 - xx, xx - (oR - 30)) / 40, 0, 1); /* (round the brim's two sides: a long fade — no seam where the far lip's light meets the near brim) */ px[i + 3] *= clamp((u + 16) / f, 0, 1) * (u < 60 && y > 880 ? 1 - rd : 1); } else px[i + 3] *= clamp((y - 700) / 40, 0, 1); }
     x.putImageData(im, 0, 0); return c;
   };
   const kH = K.HATH / H, hats = [['front-day', D, true], ['front-night', N, true], ['back-day', D, false], ['back-night', N, false]].map(([name, S, f]) => ({ name, c: fit(part(S, f), f ? [2, 2, W - 4, H - 4] : [2, 702, W - 4, H - 704], kH) }));

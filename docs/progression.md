@@ -1038,6 +1038,8 @@ at a time, all closed on every visit, the cards built only as a row opens.
 - **EVERY DAILY ENDS WITH SHARE, THEN BACK TO THE DAILIES** (`js/daily/end.js#endActions`, `.dy-endfoot`; JAYWALK / HIGH RISE / FREEFALL: their card's foot; THE DROP: the card, and
   a compact BACK on its bar) — `kit/daily-ends.mjs` asks it in every daily's E2E. **NEW DAILY BEST** = the foil words over a 2 px foil rule, every ticket + end card, both looks.
 
+> **THE BOARD too (THE CHRISTMAS SIGN pass, Nov 30 — the owner: ONE rule everywhere):** DAILIES · THIS WEEK (ALL DAILIES + each daily's own board; YOUR TABLE's `points` answer) = `weekly.js#raceTotal` (best 5 of 7 from w20261130, `core/overall.js`), its note BEST 5 OF 7 DAYS.
+
 ## BEST 5 OF 7 · THE AVERAGES · THE CROWN COUNT (THE CHAMPION'S WEEK, Nov 29 2026 — docs/harbor/passes/champions-week.md; the owner's decisions: docs/harbor/decisions.md "THE CHAMPION'S WEEK")
 From the week **w20261130** (`weekly.js#BEST_FROM`; the weeks before keep their old rules):
 - **THE RACE = the player's BEST 5 DAYS of the 7** (`weekly.js#raceOf` — PURE, the one rule the finish, the copy, the tab, the crown, DON'T COUNT, the backfill and THE RELEASE share). The days' points are

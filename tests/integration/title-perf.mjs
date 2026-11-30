@@ -42,6 +42,7 @@ const BUDGET = { 2: 8, 1: 6, 0: 4 };   // City 2.0's absolute budgets: warnings 
 // Grand Rapids by default (the owner's city); party = a Saturday at the peak (10 pm–midnight)
 const AT = '&tz=America/Detroit&at=42.96,-85.67';
 const SCENES = {
+  'xs-on': 'when=2026-12-20T21:00&wx=clear', 'xs-still': 'when=2026-12-20T21:00&wx=clear&xsign=still', 'xs-off': 'when=2026-12-20T21:00&wx=clear&xsign=0',   // (THE CHRISTMAS SIGN: the peak | its A/B switch — --scenes xs-on --vs xs-off)
   party: 'when=2026-10-17T23:00&wx=clear',
   night: 'when=2026-10-14T21:30&wx=clear',
   day: 'when=2026-10-14T14:00&wx=clear',

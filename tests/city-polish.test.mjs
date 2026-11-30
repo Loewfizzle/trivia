@@ -56,7 +56,7 @@ test('THE BOARD\'s tab row (the owner\'s Nov 22 11:15 am entry): full names on o
   assert.match(comp, /\.nt-tabs\.is-scroll \{ overflow-x: auto;[^}]*overscroll-behavior-x: contain;/, 'never a page-level sideways scroll');
   assert.match(comp, /\.nt-tabs\.is-scroll\.is-fade-r \{/, 'a fade where more tabs sit');
   assert.match(nt, /new IntersectionObserver\(/, 'the fades from an observer — never a layout read in a scroll handler');
-  assert.match(nt, /if \(moved && seen\) reveal\(true\);/, 'the picked tab scrolled into view at a pick');
+  assert.match(nt, /const slide = \(\) => reveal\(true\);[\s\S]*if \(moved && seen\) afterTap\(slide\);/, 'the picked tab scrolled into view at a pick — never under a finger');
   assert.match(nt, /'data-press': true/, 'THE TAP WATCH (a fling\'s stop never acts)');
 });
 

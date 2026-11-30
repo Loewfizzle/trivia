@@ -10,7 +10,7 @@
 //                (the same with nothing lit: what a dim / a blackout shows), DAY (natural colours, lit glass only — no pools)
 //   THE LAYERS   a box at z −1 in the logo's wrap (behind the tubes + their glow), SPEAKEASY lifted above it; the hat's BACK in that box, its
 //                FRONT in a box at z 2: the tube runs between them. Everything fades with the wrap (the sign's own dims)
-//   THE TWINKLE  one small baked glow a lit bulb, its opacity breathing on the compositor (WAAPI — no script a frame); none with reduced motion
+//   THE TWINKLE  a few small baked glows on lit bulbs (SPARKS, spread out; none at tier 0), their opacity breathing on the compositor (WAAPI — no script a frame); none with reduced motion
 import { safeCtx, freeCanvases } from '../../ui/canvas-safe.js';
 import { rngFrom, hashString } from '../../core/rng.js';
 import { knob } from '../../core/harbor-schedule.js';
@@ -142,6 +142,9 @@ function loadArt() {
   artP.catch(() => { artP = null; });
   return artP;
 }
+/** THE TWINKLE's sprites: the first few bulbs in the lighting order (far apart — the whole sign breathes); every one more is a compositor layer (measured:
+ *  19 of them cost a throttled phone ~5 ms a frame; six nothing above the noise) */
+const SPARKS = 6;
 /** the halo's strength (night / day): the look's constants, measured (docs/harbor/passes/xmas-sign.md) */
 const HALO = { night: 1, day: 0.5 };
 /** wider than the leaves' (green needles, pink tubes: the letters must keep a plain night's contrast) */
@@ -152,7 +155,7 @@ const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 export function createXmasSign() {
   let host = null, box = null, front = null, tw = null, ro = null, wpx = 0, lifted = [], art = null, loading = false, failed = 0;
   let FIR = null, BULBS = null, layers = [], hats = [], job = null, curKey = '', hatKey = '', twKey = '', sparks = [];
-  let litOnce = false, ops = '', bakes = 0, bakeMs = 0, worstStep = 0, worstAt = '', steps = 0;
+  let litOnce = false, ops = NaN, K = { which: -1 }, hatDue = true, lastT = 0, twOn = null, twLit = -1, twO = null, bakes = 0, bakeMs = 0, worstStep = 0, worstAt = '', steps = 0;
 
   function setHost(el) {
     if (el === host && box && box.isConnected) return;
@@ -161,7 +164,7 @@ export function createXmasSign() {
     const mkBox = (cls, z) => { const d = document.createElement('div'); d.className = cls; d.setAttribute('aria-hidden', 'true'); Object.assign(d.style, { position: 'absolute', pointerEvents: 'none', left: '0px', top: '0px', zIndex: String(z) }); return d; };
     box = mkBox('nd-xbank', -1); front = mkBox('nd-xhat', 2); tw = mkBox('nd-xtw', 0);
     host.prepend(box); host.append(front);
-    if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(es => { const w = es[0] && es[0].contentRect.width; if (w && Math.abs(w - wpx) > 0.25) { wpx = w; curKey = hatKey = ''; } }); ro.observe(host); }
+    if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(es => { const w = es[0] && es[0].contentRect.width; if (w && Math.abs(w - wpx) > 0.25) { wpx = w; curKey = hatKey = ''; hatDue = true; } }); ro.observe(host); }
     wpx = host.clientWidth || 0;            // (once, at attach — never in the frame loop)
     curKey = hatKey = '';
   }
@@ -175,7 +178,7 @@ export function createXmasSign() {
   const free = list => { for (const l of list) { freeCanvases(l.cv); l.cv.remove(); } };
   function dropJob() { if (job) { freeCanvases(...job.scratch()); job = null; } }
   function clearSparks() { for (const s of sparks) { if (s.an) s.an.cancel(); freeCanvases(s.cv); s.cv.remove(); } sparks = []; twKey = ''; }
-  function clear() { dropJob(); free(layers); layers = []; free(hats); hats = []; clearSparks(); curKey = hatKey = ''; ops = ''; liftWord(false); }
+  function clear() { dropJob(); free(layers); layers = []; free(hats); hats = []; clearSparks(); curKey = hatKey = ''; ops = NaN; K = { which: -1 }; hatDue = true; twOn = null; liftWord(false); }
   function detach() { if (ro) { ro.disconnect(); ro = null; } clear(); for (const b of [box, front, tw]) if (b) b.remove(); box = front = tw = null; host = null; }
 
   const place = (cv, x0, y0, kk, dpr) => Object.assign(cv.style, { position: 'absolute', left: `${((x0 - VB.x) * kk).toFixed(2)}px`, top: `${((y0 - VB.y) * kk).toFixed(2)}px`, width: `${(cv.width / dpr).toFixed(2)}px`, height: `${(cv.height / dpr).toFixed(2)}px`, opacity: '0', willChange: 'opacity' });
@@ -198,8 +201,10 @@ export function createXmasSign() {
     const tile = {};
     for (const k of Object.keys(PIECES)) T.push(() => { const e = extents({ k, rot: 0, s: 1 }), pad = 5, t = tile[k] = cv((e.w + pad * 2) * sc, (e.h + pad * 2) * sc), x = safeCtx(t); if (!x) return; x.setTransform(sc, 0, 0, sc, t.width / 2, t.height / 2); x.imageSmoothingQuality = 'high'; x.shadowColor = 'rgba(0,10,4,0.6)'; x.shadowBlur = 5 * sc; cell(x, k, 0, 0, e.w, e.h); });
     const shade = (a, c = '4,14,8') => { if (!gx) return; px(gx); gx.globalCompositeOperation = 'source-atop'; gx.fillStyle = `rgba(${c},${a})`; gx.fillRect(0, 0, PW, PH); gx.globalCompositeOperation = 'source-over'; logo(gx); };
+    let probe = null, px1 = null;   // (a 1-px read of the picture so far every few pieces: the browser paints what it has queued — never all of it at once)
     for (let i = 0; i < N; i += 2) T.push(() => {
       if (!gx) return;
+      if (i % 12 === 0 && i) { if (!probe) { probe = cv(1, 1); px1 = safeCtx(probe); } if (px1) px1.drawImage(G, 0, 0, 1, 1, 0, 0, 1, 1); }
       for (const p of FIR.slice(i, i + 2)) {
         const j = FIR.indexOf(p); if (j && FIR[j - 1].band !== p.band) shade(p.band === 1 ? 0.24 : 0.25);
         gx.save(); gx.translate(p.x, p.y); gx.rotate(p.rot); gx.scale(1, p.flip);
@@ -304,14 +309,14 @@ export function createXmasSign() {
 
   // ---------------------------------------------------------------- THE TWINKLE
   function setSparks(nLit, o, on) {
-    const key = on ? `${nLit}|${wpx.toFixed(1)}|${o.dpr}|${o.motion}` : '';
+    const key = on ? `${nLit}|${wpx.toFixed(1)}|${o.dpr}|${o.motion}|${o.still}` : '';
     if (key === twKey) return;
     clearSparks(); twKey = key;
-    if (!on) return;
+    if (!on || o.still) return;
     const kk = wpx / VB.w, r = BULB_H * 0.95, res = Math.min(1.5, o.dpr), R = rngFrom(hashString('xmas|twinkle'));
     for (const b of BULBS) {
       const per = 3400 + R() * 3600, at = R();
-      if (b.order >= nLit) continue;
+      if (b.order >= nLit || b.order >= SPARKS) continue;
       const cv = mk(r * 2 * kk * res, r * 2 * kk * res), x = safeCtx(cv), c = BULB_COLS[b.c], q = cv.width / 2;
       place(cv, b.x - r, b.y - r, kk, res);
       if (x) { const g = x.createRadialGradient(q, q, 0, q, q, q); g.addColorStop(0, rgba(c, 0.5)); g.addColorStop(0.3, rgba(c, 0.3)); g.addColorStop(1, rgba(c, 0)); x.fillStyle = g; x.fillRect(0, 0, cv.width, cv.height); }
@@ -329,36 +334,41 @@ export function createXmasSign() {
     if (!art) { if (!loading && failed < 3) { loading = true; loadArt().then(a => { art = a; loading = false; }).catch(e => { loading = false; failed++; console.warn('[harbor] christmas sign art', e && e.message); }); } return; }
     if (!wpx) return;
     const day = clamp01(env.day || 0), dpr = Math.max(1, Math.min(env.dpr || 2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1)), nLit = litCount((BULBS = BULBS || bulbLayout()).length, env.share);
-    const looks = [...(day < 0.98 ? ['dark', 'night'] : []), ...(day > 0.02 ? ['day'] : [])];
-    const ck = (env.cols || []).map(c => c.join(',')).join('|'), key = `${nLit}|${looks.join('+')}|${ck}|${wpx.toFixed(1)}|${dpr}`;
-    const o = { dpr, cols: env.cols, motion: env.motion !== false, light: null };
+    // (what the picture depends on, as plain values — nothing allocated while nothing changes)
+    const which = (day < 0.98 ? 1 : 0) + (day > 0.02 ? 2 : 0), changed = which !== K.which || nLit !== K.nLit || env.cols !== K.cols || wpx !== K.wpx || dpr !== K.dpr || (env.motion !== false) !== K.motion || !!env.still !== K.still || env.hat !== K.hat;
+    if (changed) { K = { which, nLit, cols: env.cols, wpx, dpr, motion: env.motion !== false, still: !!env.still, hat: env.hat, key: `${nLit}|${which}|${env.cols.join('|')}|${wpx.toFixed(1)}|${dpr}`, looks: [...(which & 1 ? ['dark', 'night'] : []), ...(which & 2 ? ['day'] : [])], o: { dpr, cols: env.cols, motion: env.motion !== false, still: !!env.still, light: null } }; hatDue = true; }
+    const key = K.key, looks = K.looks, o = K.o;
     if (key !== curKey && (!job || job.key !== key)) { dropJob(); job = makeJob(key, looks, nLit, o); }
     if (job) {
-      const until = performance.now() + 2.5; let n = 0;
-      do { const t0 = performance.now(); job.T[job.n++](); steps++; const d = performance.now() - t0; if (d > worstStep) { worstStep = +d.toFixed(1); worstAt = `${job.n - 1}/${job.T.length} ${job.looks.join('+')}`; } n++; } while (job.n < job.T.length && n < 6 && performance.now() < until);
+      const now = performance.now(), until = now + Math.max(3, Math.min(12, (now - lastT) * 0.12)); let n = 0;   // (3 ms of a frame; a share of a slow one — never a stall, never a minute)
+      do { const t0 = performance.now(); job.T[job.n++](); steps++; const d = performance.now() - t0; if (d > worstStep) { worstStep = +d.toFixed(1); worstAt = `${job.n - 1}/${job.T.length} ${job.looks.join('+')}`; } n++; } while (job.n < job.T.length && n < 12 && performance.now() < until);
       if (job.n >= job.T.length) {
         // the new picture over the old (a new night's bulbs fade; a size / look change swaps), then the old freed
         const old = layers, fade = env.motion !== false && (!old.length || old[0].nLit !== job.nLit) ? knob('xmas.sign').fadeS * 1000 : 0;
         for (const l of job.made) { l.nLit = job.nLit; box.append(l.cv); }
         for (const h of hats) if (h.part === 'back') box.append(h.cv);      // (the hat's back over every bank)
         box.insertBefore(tw, hats.find(h => h.part === 'back') ? hats.find(h => h.part === 'back').cv : null);
-        layers = job.made; job.done(); bakeMs = Math.round(performance.now() - job.t0); curKey = job.key; job = null; bakes++; ops = '';
+        layers = job.made; job.done(); bakeMs = Math.round(performance.now() - job.t0); curKey = job.key; job = null; bakes++; ops = NaN; hatDue = true;
         liftWord(true);
         setOps(day, env.lit, fade);
         if (old.length) { if (fade) setTimeout(() => free(old), fade + 200); else free(old); }
       }
     }
+    lastT = performance.now();
     if (!layers.length) return;
     // the hat (after the bank's first bake: its bulbs' light needs the layout)
-    const hl = looks.filter(l => l !== 'dark'), hk = env.hat ? `${hl.join('+')}|${nLit}|${wpx.toFixed(1)}|${dpr}` : '';
-    if (hk !== hatKey && !job) { free(hats); hats = env.hat ? bakeHat(hl, nLit, o) : []; for (const h of hats) (h.part === 'back' ? box : front).append(h.cv); hatKey = hk; ops = ''; }
-    setSparks(nLit, o, day < 0.6);
+    if (hatDue && !job) {
+      hatDue = false;
+      const hl = looks.filter(l => l !== 'dark'), hk = env.hat ? `${hl.join('+')}|${nLit}|${wpx.toFixed(1)}|${dpr}` : '';
+      if (hk !== hatKey) { free(hats); hats = env.hat ? bakeHat(hl, nLit, o) : []; for (const h of hats) (h.part === 'back' ? box : front).append(h.cv); hatKey = hk; ops = NaN; }
+    }
+    if (twOn !== (day < 0.6) || twLit !== nLit || twO !== o) { twOn = day < 0.6; twLit = nLit; twO = o; setSparks(nLit, o, twOn); }
     setOps(day, env.lit, 0);
   }
   function setOps(day, lit, fadeMs) {
     const d = Math.round(day * 50) / 50, l = Math.round(clamp01(lit == null ? 1 : lit) * 20) / 20;
     if (l >= 0.98) litOnce = true;
-    const k = `${d}|${l}|${litOnce}`;
+    const k = d * 1e4 + l * 100 + (litOnce ? 1 : 0);
     if (k === ops) return;
     ops = k;
     const nights = layers.some(o => o.look === 'night'), nk = litOnce ? 1 : l * l;      // (the sign leads: CITY H1 — nothing before the letters)

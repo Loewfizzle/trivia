@@ -61,18 +61,22 @@ export function createSceneHoliday(C) {
   // THE CHRISTMAS SIGN (screens/harbor/xmas-sign.js — lazy: the season / &force=sign-xmas only, its art after the reveal): the fir bank + its C9
   // bulbs behind the whole sign, the Santa hat on the first N. &xsign=0 = off (the A/B). The bank + the hat change only off-camera
   // (xsHeld: at a load, a return, a jump of the clock — holidayTick); the lit bulbs follow the date, fading
-  let xsign = null, xsignLoading = false, xsHeld = null;
-  const XS_OFF = typeof location !== 'undefined' && /[?&]xsign=0(&|$)/.test(location.search);
+  let xsign = null, xsignLoading = false, xsHeld = null, xsNow = null;
+  const XENV = { up: false, share: 0, hat: false, day: 0, lit: 1, cols: PINK4, dpr: 2, motion: true, still: false };
+  // (+ &xsign=still — no twinkle · &xsign=nohat: each piece's own A/B)
+  const XS = ((typeof location !== 'undefined' && location.search.match(/[?&]xsign=(\w+)/)) || [])[1] || '', XS_OFF = XS === '0';
   function xsignTick() {
     if (XS_OFF) return;
-    const F = C.clock.force.has('sign-xmas'), X = F ? null : xmasSign(C.LK.local), up = F || !!(xsHeld && xsHeld.up), share = F ? 1 : X ? X.share : 0;
+    const F = C.clock.force.has('sign-xmas'), up = F || !!(xsHeld && xsHeld.up);
     if (!xsign) {
       if (up && !xsignLoading) { xsignLoading = true; lazyImport(import('./xmas-sign.js'), './xmas-sign.js').then(m => { if (!C.destroyed) xsign = m.createXmasSign(); }).catch(e => { xsignLoading = false; console.warn('[harbor] christmas sign', e); }); }
       return;
     }
     if (C.S.dressHost) xsign.setHost(C.S.dressHost);
-    xsign.frame({ up, share, hat: F || !!(xsHeld && xsHeld.hat), day: 1 - clamp01(1 - (C.LK.w.day || 0) - 0.5 * (C.LK.w.golden || 0)), lit: C.signLive(),
-      cols: C.LK.holiday && C.LK.holiday.full && C.LK.holiday.id === 'nye' ? DRESS_COLS.nye : PINK4, dpr: tierVal('dressDpr', C.dprTier) / 10, motion: !!C.S.motion });
+    const E = XENV;   // (one object, kept: nothing allocated in a running frame)
+    E.up = up; E.share = F ? 1 : xsNow ? xsNow.share : 0; E.hat = F || !!(xsHeld && xsHeld.hat); E.day = 1 - clamp01(1 - (C.LK.w.day || 0) - 0.5 * (C.LK.w.golden || 0)); E.lit = C.signLive();
+    E.cols = C.LK.holiday && C.LK.holiday.full && C.LK.holiday.id === 'nye' ? DRESS_COLS.nye : PINK4; E.dpr = tierVal('dressDpr', C.dprTier) / 10; E.motion = !!C.S.motion; E.still = XS === 'still' || C.tier === 0; if (XS === 'nohat') E.hat = false;
+    xsign.frame(E);
   }
   function destroyLeaves() { if (leaves) { try { leaves.destroy(); } catch { /* fine */ } } leaves = null; leavesLoading = false; if (xsign) { try { xsign.destroy(); } catch { /* fine */ } } xsign = null; xsignLoading = false; }
   /** THE CHRISTMAS SIGN: the hat cut out of the weather's overlay on the tubes (glasswx.js) — null when no hat is up */
@@ -133,7 +137,8 @@ export function createSceneHoliday(C) {
     if (C.clock.force.has('shoppers')) C.XP = { ...C.XP, rush: 1 };
     if (C.treeHeld == null || C.bigRelatch) C.treeHeld = !!(C.XP.tree || C.clock.force.has('treestand'));
     if (C.clock.force.has('treestand')) C.treeHeld = true;
-    if (xsHeld == null || C.bigRelatch) { const x = xmasSign(lc); if (lc) xsHeld = { up: !!x, hat: !!(x && x.hat) }; }
+    xsNow = xmasSign(lc);
+    if (lc && (xsHeld == null || C.bigRelatch)) xsHeld = { up: !!xsNow, hat: !!(xsNow && xsNow.hat) };
     { const r = latchBig(C.bigHeld, hp, C.bigRelatch); C.HP = r.pieces; C.bigHeld = r.held; C.bigRelatch = false; }
     if (C.L && C.L.cart) C.L.cart.cider = !!(C.HP && C.HP.cider);   // (11a-2: the chestnut cart's HOT CIDER board through the Thanksgiving build-up)
     C.HR = lightRules(C.HS, { hour: hr, dark: clamp01((C.LK.w.night || 0) + (C.LK.w.late || 0) + 0.5 * (C.LK.w.dusk || 0)) });
