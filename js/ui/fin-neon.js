@@ -58,6 +58,9 @@ export function fitHeader(box) {
     if (avail > 0 && w > avail) span.style.fontSize = `${Math.max(11, Math.floor((parseFloat(getComputedStyle(span).fontSize) * avail / w) * 10) / 10)}px`;
   };
   const ro = new ResizeObserver(fit); ro.observe(box);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit, () => {});
-  return () => ro.disconnect();
+  // (OC9 — the title font can arrive AFTER `ready` had already resolved — the header then ran under the music button: fit again at each load's end)
+  const F = document.fonts, late = F && typeof F.addEventListener === 'function';
+  if (F && F.ready) F.ready.then(fit, () => {});
+  if (late) F.addEventListener('loadingdone', fit);
+  return () => { ro.disconnect(); if (late) F.removeEventListener('loadingdone', fit); };
 }

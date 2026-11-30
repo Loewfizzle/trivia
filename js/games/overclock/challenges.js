@@ -31,7 +31,7 @@ export const INFO = {
   trivia: { name: 'TRIVIA LIGHTNING', glyph: 'ϟ', rules: ['Three rapid-fire questions.', 'One shot each. Speed matters.'] },
   stroop: { name: 'COLOR CLASH', glyph: '◐', rules: ['A color word, written in a different color.', 'Tap the word that names the COLOR OF THE TEXT.'] },
   reflex: { name: 'SIGNAL LOCK', glyph: '◎', rules: ['Wait for the screen to flash.', 'Then tap as fast as you can. Too early counts as a miss.'] },
-  count: { name: 'QUICK COUNT', glyph: '#', rules: ['Shapes flash for a moment, then vanish.', 'Count the one we ask for. Off by one earns half.'] },
+  count: { name: 'QUICK COUNT', glyph: '#', rules: ['Shapes flash for a moment, then vanish.', 'Count the shape we ask for. Off by one earns half.'] },
   truefalse: { name: 'TRUE OR FALSE', glyph: '✓', rules: ['Rapid-fire statements: math and facts.', 'True or false? Wrong answers cost points.'] },
   timeline: { name: 'TIMELINE', glyph: '↧', rules: ['Four items. Tap them in order, 1 to 4 — tap again to undo.', 'Points for every item in the right place. Submit when you’re sure.'] },
   closest: { name: 'CLOSEST CALL', glyph: '≈', rules: ['One question, one number. Type your best estimate.', 'The closer you are, the more you score. Closest in the room gets the bonus.'] },
@@ -40,7 +40,7 @@ export const INFO = {
   spellcheck: { name: 'SPELLCHECK', glyph: '✎', rules: ['Four spellings. Exactly one is right.', 'Five words, one tap each — no second chances.'] },
   compass: { name: 'COMPASS', glyph: '✣', rules: ['Note where you face, then follow the turns in your head.', 'When they vanish, tap the way you face now. Five rounds, each longer.'] },
   sortit: { name: 'SORT IT', glyph: '⇆', rules: ['Swipe each card left or right — or tap that side of the screen.', 'A wrong or missed card costs a little. The cards come faster and faster.'] },
-  higherlower: { name: 'HIGHER OR LOWER', glyph: '⇅', rules: ['Two things, one stat — one number shown. Is the hidden one HIGHER or LOWER?', 'Build a streak of 10. One wrong answer ends your run.'] },
+  higherlower: { name: 'HIGHER OR LOWER', glyph: '⇅', rules: ['One number is shown. Is the hidden one HIGHER or LOWER?', 'Build a streak of 10. One wrong answer ends your run.'] },
   dumbluck: { name: 'DUMB LUCK', glyph: '♞', rules: ['Six horses, six odds. Pick one before the gate closes.', 'Back the winner and get paid — the longer the odds, the bigger the payout.'] },
 };
 

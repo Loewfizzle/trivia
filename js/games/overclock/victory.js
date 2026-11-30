@@ -150,6 +150,6 @@ function chip(c, p, me) {
   const who = p(c.uid);
   return h('div.oc-vic-chip', { class: c.uid === me ? 'is-me' : null, style: { '--c': colorHex(who.color) } },
     h('span.oc-vic-chip-k', k),
-    h('b.oc-vic-chip-v', v(c), c.k === 'fastest' ? h('small', ' / RIGHT ANSWER') : null),
+    h('b.oc-vic-chip-v', v(c), c.k === 'fastest' ? h('small', ' / ', h('i', 'RIGHT '), 'ANSWER') : null),
     h('span.oc-vic-chip-who', avatar(who.avatar, who.color, 22), h('span', c.uid === me ? 'YOU' : who.name)));
 }

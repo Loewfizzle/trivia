@@ -1495,7 +1495,7 @@ body.nd-on .sh-msgs { top: auto; bottom: var(--msg-b, calc(var(--safe-b) + 128px
 /* (the medal from rankMedal carries its own inline --rk: the column's size wins here) */
 .eb-n .rk-medal { width: var(--eb-mw); height: var(--eb-mw); }   /* (THE DECO MEDALS for 1 / 2 / 3 — the column only as wide as the medal; a plain number from 4) */
 .eb-list li.is-me .eb-n { color: var(--eb-you); }
-.eb-list.is-tied .eb-n { font-size: 24px; color: #fff; }   /* (OC9: everyone level — '=' in every place, no medals) */
+.eb-list.is-tied li .eb-n { font-size: 24px; color: #fff; }   /* (OC9: everyone level — '=' in every place, no medals) */
 .eb-card { min-width: 0; text-align: left; }
 .eb-card .vl-strip { height: var(--eb-rh); }   /* (46 → 72 pt: the room this phone has) */
 .eb-v { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; font: 700 clamp(19px, calc(var(--eb-rh) * 0.37), 26px)/1 var(--font-num, var(--font-ui)); color: #fff; }

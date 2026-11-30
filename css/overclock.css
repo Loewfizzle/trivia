@@ -514,6 +514,7 @@
 .oc-od .oc-lr .lb-name { flex: 1; min-width: 0; font: 700 16px / 1.1 var(--oc-font-ui); letter-spacing: 0.02em; color: #fff; }
 .oc-od .oc-lr .lb-note { font: 700 10px / 1 var(--oc-font-ui); letter-spacing: 0.12em; color: var(--oc-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oc-od .oc-lr .avatar { flex: none; }
+@media (max-width: 380px) { .oc-od .oc-lr { gap: 7px; padding: 0 11px 0 10px; } .oc-od .oc-lr .lb-note { letter-spacing: 0.04em; } .oc-od .oc-sb-move { min-width: 26px; } .oc-od .oc-sb-delta { min-width: 38px; } .oc-od .oc-sb-score { min-width: 46px; } }
 
 /* ---------------- THE AFTER-CHALLENGE SCREEN's BEATS (OC2 — view.js#resultsBody): the layers stack in one box; the beat on screen fades +
    rises in (opacity + transform only), the others rest hidden. The footer (NEXT · the countdown · TAP WHEN READY) stays below them. */
@@ -693,6 +694,7 @@
 .oc-vic-chip-k { font: 700 10px / 1 var(--oc-font-ui); letter-spacing: 0.22em; color: #8fc0ff; }
 .oc-vic-chip.is-me .oc-vic-chip-k { color: var(--oc-hot-2); }
 .oc-vic-chip-v { font: italic 900 22px / 1 var(--oc-font-title); color: #fff; }
+.oc-vic-chip-v small i { font-style: inherit; }
 .oc-vic-chip-v small { font: 700 9px / 1 var(--oc-font-ui); letter-spacing: 0.12em; color: var(--oc-label); font-style: normal; }
 .oc-vic-chip-who { display: flex; align-items: center; gap: 7px; font: 700 13px / 1 var(--oc-font-ui); color: #fff; }
 .oc-vic:not(.is-still) .oc-vic-chips { animation: oc-rise 0.4s ease-out 2.6s both; }
@@ -867,7 +869,8 @@
 /* quick math */
 .oc-dm-sum { display: flex; align-items: center; gap: 9px; font: italic 900 38px / 1 var(--oc-font-title); color: #fff; }
 .oc-dm-sum > b, .oc-dm-mul { font: inherit; }
-.oc-dm-mulbox { position: relative; display: inline-grid; padding: 6px 8px; }
+.oc-dm-mulbox { position: relative; display: inline-grid; padding: 6px 9px; margin: 0 -7px; }
+.oc-dm-slot { margin-left: 5px; }
 .oc-dm-mulbox > * { position: relative; }
 .oc-dm-mulglow { position: absolute !important; inset: 0; transform: skewX(var(--oc-slant)); border: 2px solid var(--oc-hot); background: rgba(255, 106, 26, 0.2); box-shadow: 0 0 16px rgba(255, 106, 26, 0.55); opacity: 0; }
 .oc-dm-slot { position: relative; display: grid; place-items: center; min-width: 70px; height: 52px; }
@@ -875,10 +878,10 @@
 .oc-dm-slot > * { grid-area: 1 / 1; position: relative; } .oc-dm-slot > .oc-dm-ok { position: absolute; inset: 0; }
 .oc-dm-ghost { font: inherit; color: var(--oc-hot); } .oc-dm-digits { display: flex; gap: 2px; } .oc-dm-digits b { font: inherit; }
 /* closest call */
-.oc-dm-line { position: relative; width: calc(100% - 52px); height: 96px; }
+.oc-dm-line { position: relative; width: calc(100% - 52px); height: 112px; }
 .oc-dm-rail { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; transform: skewX(-30deg); background: linear-gradient(90deg, var(--oc-cool), #ffb06a 60%, var(--oc-hot)); box-shadow: 0 0 10px rgba(255, 106, 26, 0.35); }
 .oc-dm-pin { position: absolute; top: calc(50% + 10px); display: flex; flex-direction: column; align-items: center; gap: 2px; width: 74px; margin-left: -37px; padding: 5px 0 4px; }
-.oc-dm-pin small { font: 700 10px / 1 var(--oc-font-ui); letter-spacing: 0.14em; color: var(--oc-label); }
+.oc-dm-pin small { font: 700 11.5px / 1 var(--oc-font-ui); letter-spacing: 0.14em; color: var(--oc-label); }
 .oc-dm-pin b { font: italic 900 22px / 1 var(--oc-font-title); color: #fff; }
 .oc-dm-pin i { position: absolute; left: 50%; top: -17px; width: 4px; height: 14px; margin-left: -2px; background: #fff; transform: skewX(var(--oc-slant)); }
 .oc-dm-pin.is-you i { background: var(--oc-hot); } .oc-dm-pin.is-you small { color: var(--oc-hot-2); }
@@ -905,7 +908,7 @@
 .oc-dm-deck { position: relative; width: 100%; height: 78px; }
 .oc-dm-card { position: absolute; left: 50%; top: 4px; display: grid; place-items: center; width: 148px; height: 70px; margin-left: -74px; opacity: 0; }
 .oc-dm-card::before { content: ''; position: absolute; inset: 0; transform: skewX(var(--oc-slant)); background: linear-gradient(160deg, #4a5263, #262b36 55%, #1a1e27); border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); }
-.oc-dm-card > b { position: relative; font: 700 22px / 1 var(--oc-font-ui); color: #fff; } .oc-dm-card .oc-demo-tap { top: 68%; }
+.oc-dm-card > b { position: relative; font: 700 22px / 1 var(--oc-font-ui); color: #fff; } .oc-dm-card .oc-demo-tap { top: 86%; }
 /* memory */
 .oc-dm-mode { position: relative; align-self: stretch; height: 26px; }
 .oc-dm-mode b { position: absolute; inset: 0; display: grid; place-items: center; font: italic 900 24px / 1 var(--oc-font-title); letter-spacing: 0.04em; color: var(--oc-hot); opacity: 0; } .oc-dm-mode b + b { color: #fff; }
@@ -945,6 +948,8 @@
 @media (max-height: 760px) {
   .oc-od .gk-slam:has(.gk-slam-demo):not(.has-own-name) { --gk-slam-size: 36px; gap: 11px; }
   .oc-od .gk-slam:has(.gk-slam-demo) .gk-slam-card { padding: 9px 20px 10px; }
+  .oc-demo-cp { gap: 4px; padding-top: 14px; } .oc-demo-cp .oc-demo-cp-cards { height: 44px; } .oc-demo-cp .oc-demo-cp-grid { --dial: 92px; --btn: 42px; }
+  .oc-dm-line { height: 100px; }
   .oc-od .gk-slam:has(.gk-slam-demo) .gk-slam-rules { gap: 7px; }
   .oc-od .gk-slam:has(.gk-slam-demo) .gk-slam-rules li { font-size: 16px; line-height: 1.24; }
 }
@@ -1248,6 +1253,8 @@
 .gk-pick-tile .oc-hl-dir { background: #c9cfdf; }
 .oc-ans-hl-q { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .oc-ans-hl-stat { align-self: center; padding: 4px 8px 3px; font: 700 11px / 1 var(--oc-font-ui); letter-spacing: 0.14em; color: #fff; background: rgba(46, 139, 255, 0.16); border: 1px solid rgba(46, 139, 255, 0.55); transform: skewX(var(--oc-slant)); }
+.oc-ans-hl-q { padding-bottom: 5px; }
+@media (max-width: 380px) { .oc-od .oc-ans-hl-q { gap: 3px 8px; } .oc-od .oc-ans-hl-stat { padding: 4px 6px 3px; font-size: 10px; letter-spacing: 0.06em; } .oc-od .oc-ans-hl-q .oc-hl-num b { font-size: 24px; } .oc-od .oc-ans-hl-q .oc-hl-num small { font-size: 11px; letter-spacing: 0.04em; } }
 .oc-ans-hl-q .oc-hl-num b { font-size: 28px; color: #d8e8ff; text-shadow: 0 0 14px rgba(46, 139, 255, 0.5); }
 .oc-ans-hl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .oc-ans-hl-name { flex-basis: 100%; font: 800 17px / 1.15 var(--oc-font-ui); }
@@ -2047,10 +2054,33 @@
 /* OC9 — A MATCH's END on the shared block (THIS MATCH): OVERCLOCK's own above it — OVERCLOCKED · the stamp · the neon name · the score · the award
    chips — sized so 2–8 players never scroll, 375 × 667 up; a phone with the height gives the sign its size back */
 .oc-overlay .final.has-eb .eb-list.is-wide { --eb-side: 60px; }   /* (a 1,180: a hair of air between the card + its number) */
-.oc-overlay .final.has-eb:not(.is-solo) .oc-sign { padding: 4px 0 0; gap: 6px; }
+.oc-overlay .final.has-eb:not(.is-solo) .oc-vic { gap: 10px; }
+.oc-overlay .final.has-eb:not(.is-solo) .oc-sign { padding: 6px 0 2px; gap: 10px; }
+.oc-overlay .final.has-eb:not(.is-solo) .eb { --eb-g: 8px; }
 .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-sign-line { --h: min(44px, calc((100vw - 56px) * 14 / var(--n)), calc((min(100vw, 520px) - 56px) * 14 / var(--n))); }
+@media (max-height: 900px) {
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo { gap: 7px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-vic-title { font-size: 37px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-sign { gap: 8px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-sign-line { --h: min(36px, calc((100vw - 56px) * 14 / var(--n)), calc((min(100vw, 520px) - 56px) * 14 / var(--n))); }
+}
+@media (max-height: 835px) {   /* (812: the iPhone X + the mini, with their safe areas) */
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic:not(.is-duo) { gap: 8px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic:not(.is-duo) .oc-sign-line { --h: min(50px, calc((100vw - 56px) * 14 / var(--n)), calc((min(100vw, 520px) - 56px) * 14 / var(--n))); }
+  /* (the award chips in two lines: the award + its number, then who) */
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-chips { gap: 8px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 5px 12px 5px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-chip-who { grid-column: 1 / -1; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-chip-v { font-size: 20px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-chip-v small i { display: none; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-chip-v small { margin-left: 3px; font-size: 8.5px; letter-spacing: 0.02em; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-chip-k { letter-spacing: 0.1em; white-space: nowrap; }
+}
 @media (max-height: 760px) {
-  .oc-overlay .final.has-eb:not(.is-solo) .oc-sign-line { --h: min(44px, calc((100vw - 56px) * 14 / var(--n)), calc((min(100vw, 520px) - 56px) * 14 / var(--n))); }
+  .oc-overlay .final.has-eb:not(.is-solo) .eb { --eb-g: 6px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic:not(.is-duo) { gap: 5px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-sign { padding: 3px 0 0; gap: 7px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic:not(.is-duo) .oc-sign-line { --h: min(40px, calc((100vw - 56px) * 14 / var(--n)), calc((min(100vw, 520px) - 56px) * 14 / var(--n))); }
   .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-sign-line { --h: min(27px, calc((100vw - 56px) * 14 / var(--n)), calc((min(100vw, 520px) - 56px) * 14 / var(--n))); }
   .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-stamp { padding: 3px 16px 2px; }
   .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-stamp b { font-size: 19px; }
@@ -2060,13 +2090,15 @@
   .oc-overlay .final.has-eb.is-solo .oc-vic:has(.oc-vic-chips) .oc-vic-solo-n { font-size: 54px; }
   .oc-overlay .final.has-eb.is-solo .oc-vic:has(.oc-vic-chips) .oc-vic-stamp { padding: 3px 16px 2px; }
   .oc-overlay .final.has-eb.is-solo .oc-vic:has(.oc-vic-chips) .oc-vic-stamp b { font-size: 19px; }
-  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo { gap: 3px; padding-top: 0; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo { gap: 6px; padding-top: 0; }
   .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-vic-title { font-size: 28px; }
-  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-vic-score-n { font-size: 27px; }
-  /* (the award chips in two lines: the award + its number, then who) */
-  .oc-overlay .final.has-eb .oc-vic-chips { gap: 8px; }
-  .oc-overlay .final.has-eb .oc-vic-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 5px 12px 5px; }
-  .oc-overlay .final.has-eb .oc-vic-chip-who { grid-column: 1 / -1; }
-  .oc-overlay .final.has-eb .oc-vic-chip-v { font-size: 20px; }
-  .oc-overlay .final.has-eb .oc-vic-chip-v small { display: none; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-vic-score { display: none; }   /* (two names: the board right under it says their points) */
+  /* (… and a SOLO run's chips the same, on a short screen) */
+  .oc-overlay .final.has-eb.is-solo .oc-vic-chips { gap: 8px; }
+  .oc-overlay .final.has-eb.is-solo .oc-vic-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 5px 12px 5px; }
+  .oc-overlay .final.has-eb.is-solo .oc-vic-chip-who { grid-column: 1 / -1; }
+  .oc-overlay .final.has-eb.is-solo .oc-vic-chip-v { font-size: 20px; }
+  .oc-overlay .final.has-eb.is-solo .oc-vic-chip-v small i { display: none; }
+  .oc-overlay .final.has-eb.is-solo .oc-vic-chip-v small { margin-left: 3px; font-size: 8.5px; letter-spacing: 0.02em; }
+  .oc-overlay .final.has-eb.is-solo .oc-vic-chip-k { letter-spacing: 0.1em; white-space: nowrap; }
 }

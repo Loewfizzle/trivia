@@ -1138,3 +1138,21 @@ names item ids). THE REPORT LOCK: `oc/{match}` + `ocm/{match}` as PRISM's; the O
   stays pinned. A vote for an example round + an unscored practice question were NOT chosen (practice = a later option).
 - **THE AFTER-CHALLENGE HEADER:** "01/06 · <CHALLENGE>" (+ ×2 on the final) between ☰ and music on THE ANSWER / the banner / the standings (it
   replaces the Nov 7 "left as it is" of THE OWNER's ADD-ON, item 2).
+
+## OC9 — WHAT SHIPPED (Nov 30, 2026; the reviewer + the runs: docs/games/passes/oc9.md)
+- **RE-PUBLISH:** `database.rules.json` (rooms/{CODE}/ocnext/{match}/new + got). On older rules: no list in the room = today's 7-s card.
+- **The checks:** HIGHER OR LOWER's boxes were still clipped ~4 pt (the skew past the scroll box; the Nov 7 fix had taken the 26 pt) → `.oc-st-scroll`
+  reaches 10 pt into the side margins: every slanted piece of every answer is whole. THE AFTER-CHALLENGE HEADER (`view.js#afterHead`, `.oc-ah`,
+  `fitRow`) — the banner's own "CHALLENGE 02 · …" line went with it. COLOR CLASH: the ONE rule stays (the owner dropped the flip on Nov 7) — TAP THE
+  TEXT COLOR now one 38–46 px line across the screen; the colours were already far apart.
+- **THE MATCH END:** `index.js#END_BOARD` is on for every match + a QUICK solo run; `victory.js`'s podium + its css are gone. EVERYONE TIED (NOBODY
+  SCORED too) = '=' in every place, no medals (`ui/end-board.js` — every game's match). 0 px of scroll, 2–8 players, 375 × 667 up (with + without
+  safe areas, 375 × 812, 390 × 664, 1440 × 900): short screens get smaller tubes, two-line award chips; two winners at 375 × 667 leave the points to the board.
+- **A DEMO FOR EVERY CHALLENGE but DUMB LUCK** (`demos.js#DEMOS` — 13 new; tiles / layers `oc-dm-*`, opacity + transform on the one 3-s loop;
+  reduced motion = the finished picture; 60 fps at 4× CPU).
+- **THE FIRST-TIME RULES CARD:** a phone's never-met types (`seen.js`, localStorage `oc:seen`; blocked = all new) → `ocnext/{m}/new/{uid}` at the
+  view's mount; the director's 'ready' (`logic.js#firstTimers`, `FIRST_MAX_MS` 15 s, `FIRST_COUNT_MS` 3 s) stores `game/fw` (this card waits) and, once
+  every CONNECTED player tapped (`ocnext/{m}/got/{ci}/{uid}`, kit/ready.js, never before 3 s), `game/fg` + a 3-2-1. A list that lands once the 3-2-1
+  began = today's card; the 3-2-1 is never taken back. The slam's `endsAt` may be a function + `setFoot(el)` (kit/slam.js).
+- **Tests:** `tests/overclock-oc9.test.mjs` (whole-match sims) · rules.test.mjs "OC9" · e2e-oc-new (DANA is new to TIMELINE) · e2e-endboard `ONLY=match` ·
+  e2e-oc-sideways (+ cuts, the header, the end screen's height, the rules card; 375 × 667). A test phone = a regular: `kit/oc-seen.mjs#seenAll`.

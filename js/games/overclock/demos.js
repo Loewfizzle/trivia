@@ -200,7 +200,7 @@ export function triviaDemo() {
 export function trueFalseDemo() {
   const q = h('div.oc-dm-big', '7 × 8 = 54');
   const yes = tile(() => [h('i.oc-dm-v', '✓'), 'TRUE']), no = tile(() => [h('i.oc-dm-x', '✕'), 'FALSE'], '.is-win');
-  return demoBox('oc-demo-tf', [q, h('div.oc-dm-grid', yes.el, no.el), cap('TRUE OR FALSE? ', h('b', 'WRONG COSTS POINTS'))], anims => {
+  return demoBox('oc-demo-tf', [q, h('div.oc-dm-grid', yes.el, no.el), cap('BE SURE · ', h('b', 'WRONG COSTS POINTS'))], anims => {
     appear(q, 80, anims);
     appear(yes.el, 420, anims); appear(no.el, 500, anims);
     press(no.el, 1240, anims);
@@ -214,8 +214,8 @@ export function mathDemo() {
   const mul = h('b.oc-dm-mul', '3 × 4'), glow = h('i.oc-dm-mulglow');
   const digits = ['1', '4'].map(d => h('b', d)), q = h('b.oc-dm-ghost', '?'), ok = h('span.oc-dm-ok');
   const slot = h('span.oc-dm-slot', q, h('span.oc-dm-digits', digits), ok);
-  const sum = h('div.oc-dm-sum', h('b', '2 +'), h('span.oc-dm-mulbox', glow, mul), h('b', '='), slot);
-  return demoBox('oc-demo-ma', [sum, cap('× AND ÷ BEFORE + AND − · ', h('b', 'TYPE IT'))], anims => {
+  const sum = h('div.oc-dm-sum', h('b', '2'), h('b', '+'), h('span.oc-dm-mulbox', glow, mul), h('b', '='), slot);
+  return demoBox('oc-demo-ma', [sum, cap('MULTIPLY FIRST · ', h('b', 'TYPE THE ANSWER'))], anims => {
     appear(sum, 80, anims);
     during(glow, 620, 1280, anims, 120);
     loop(q, [[0, { opacity: 1 }], [1380, { opacity: 1 }], [1440, { opacity: 0 }], [2990, { opacity: 0 }]], anims);
@@ -228,7 +228,7 @@ export function mathDemo() {
 export function closestDemo() {
   const q = h('div.oc-dm-q', 'How tall is the Eiffel Tower?');
   const pin = (cls, at, name, v) => h(`span.oc-dm-pin${cls}`, { style: { left: `${at}%` } }, h('small', name), h('b', v), h('i'));
-  const you = pin('.is-you', 34, 'YOU', '310'), maya = pin('', 80, 'MAYA', '390'), ans = pin('.is-ans', 47, 'ANSWER', '330 m'), ok = h('span.oc-dm-ok');
+  const you = pin('.is-you', 34, 'YOU', '310 m'), maya = pin('', 80, 'MAYA', '390 m'), ans = pin('.is-ans', 47, 'ANSWER', '330 m'), ok = h('span.oc-dm-ok');
   you.append(ok);
   const line = h('div.oc-dm-line', h('i.oc-dm-rail'), you, maya, ans);
   return demoBox('oc-demo-cc', [q, line, cap('BEST GUESS · ', h('b', 'CLOSEST WINS'))], anims => {
@@ -274,12 +274,13 @@ export function spellDemo() {
 /** TIMELINE: tap them from the first to the last — 1 2 3 4 */
 export function timelineDemo() {
   const ROWS = [['Television', 3], ['The wheel', 1], ['The internet', 4], ['The telephone', 2]];
-  const rows = ROWS.map(([name, n]) => { const num = h('b.oc-dm-num', String(n)); return { n, num, el: h('span.oc-dm-row', h('span.oc-dm-sock', num), h('b', name)) }; });
+  const rows = ROWS.map(([name, n]) => { const num = h('b.oc-dm-num', String(n)); return { n, num, ok: h('span.oc-dm-ok'), el: h('span.oc-dm-row.is-win', h('span.oc-dm-sock', num), h('b', name)) }; });
+  rows.forEach(r => r.el.append(r.ok));
   const dir = h('div.oc-tl-dir.oc-dm-dir', h('span.oc-tl-end', h('b', '1'), 'EARLIEST'), h('i.oc-tl-rail'), h('span.oc-tl-end.is-to', h('b', '4'), 'LATEST'));
   return demoBox('oc-demo-tl', [dir, h('div.oc-dm-rows', rows.map(r => r.el))], anims => {
     appear(dir, 60, anims);
     rows.forEach((r, i) => appear(r.el, 140 + i * 80, anims));
-    rows.forEach(r => { const t = 760 + (r.n - 1) * 420; press(r.el, t, anims); drop(r.num, t + 70, anims); });
+    rows.forEach(r => { const t = 620 + (r.n - 1) * 370; press(r.el, t, anims); drop(r.num, t + 70, anims); lit(r.ok, 2060 + (r.n - 1) * 50, anims); });
   });
 }
 
@@ -296,8 +297,8 @@ export function sortDemo() {
       loop(ring, [[0, S0], [b - 160, S0], [b - 80, { opacity: 0.95, transform: 'scale(0.8)' }], [b + 160, { opacity: 0.8, transform: 'scale(0.8)' }], [b + 260, { opacity: 0, transform: 'scale(0.9)' }]], anims);
       during(side.ok, b + 200, b + 680, anims);
     };
-    go(cards[0], 260, 900, -118, L);
-    go(cards[1], 1400, 2040, 118, R);
+    go(cards[0], 260, 900, -84, L);
+    go(cards[1], 1400, 2040, 84, R);
   });
 }
 
@@ -305,7 +306,7 @@ export function sortDemo() {
 export function memoryDemo() {
   const SEQ = [0, 4, 5];
   const nodes = Array.from({ length: 9 }, (_, i) => { const on = h('i.oc-dm-node-on'), ok = h('i.oc-dm-node-ok'); return { on, ok, el: h('span.oc-dm-node', { class: SEQ.includes(i) ? 'is-win' : null }, on, ok) }; });
-  const watch = h('b', 'WATCH'), rep = h('b', 'NOW REPEAT');
+  const watch = h('b', 'REMEMBER'), rep = h('b', 'NOW REPEAT');
   return demoBox('oc-demo-me', [h('div.oc-dm-mode', watch, rep), h('div.oc-dm-nodes', nodes.map(n => n.el))], anims => {
     during(watch, 40, 1140, anims); during(rep, 1280, 2700, anims);
     const on = new Map();
@@ -319,14 +320,16 @@ export function memoryDemo() {
 export function clashDemo() {
   const C = { red: STROOP_COLORS.red.hex, blue: STROOP_COLORS.blue.hex, green: STROOP_COLORS.green.hex, yellow: STROOP_COLORS.yellow.hex };
   const word = h('div.oc-dm-clash', { style: { color: C.blue } }, 'RED');
-  const T = [['RED', 'yellow'], ['BLUE', 'green'], ['GREEN', 'red'], ['YELLOW', 'blue']].map(([t, c], i) => { const x = tile(t, i === 1 ? '.is-win' : ''); x.hot.remove(); x.el.firstChild.style.color = C[c]; return x; });
+  const T = [['RED', 'green'], ['BLUE', 'yellow'], ['GREEN', 'blue'], ['YELLOW', 'red']].map(([t, c], i) => { const x = tile(t, i === 1 ? '.is-win' : ''); x.hot.remove(); x.el.firstChild.style.color = C[c]; return x; });
   const rule = h('div.oc-dm-rule', 'TAP THE ', h('b', 'TEXT COLOR'));
-  return demoBox('oc-demo-ccl', [rule, word, h('div.oc-dm-grid', T.map(t => t.el))], anims => {
+  const tell = cap('THE TEXT IS BLUE → ', h('b', 'TAP BLUE'));
+  return demoBox('oc-demo-ccl', [rule, word, h('div.oc-dm-grid', T.map(t => t.el)), tell], anims => {
     appear(rule, 60, anims);
     appear(word, 320, anims, { opacity: 0, transform: 'scale(1.2)' });
     T.forEach((t, i) => appear(t.el, 520 + i * 70, anims));
-    press(T[1].el, 1500, anims);
-    lit(T[1].ok, 1600, anims);
+    appear(tell, 1000, anims);
+    press(T[1].el, 1560, anims);
+    lit(T[1].ok, 1700, anims);
   });
 }
 

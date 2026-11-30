@@ -2932,6 +2932,9 @@ district" in code (the `nd-` class prefix, the `window.__district` test hook). `
 - The City 1.0 drawn Christmas dressing (the C9 wrap, the hat, the red / green tubes) deleted from title.js.
 - The inbox: THE BOARD's DAILIES THIS WEEK = best 5 of 7 (`core/overall.js`); `neon-tabs.js` never scrolls its row under a finger; `wk-board-taps` on the real eight-tab row.
 
+## OVERCLOCK PASS 9 — OC9 (Nov 30, 2026 — docs/games/passes/oc9.md; rules changed: rooms/{CODE}/ocnext/{match}/new + got)
+The match end screen on the console's shared block (THIS MATCH; everyone tied = no medals), a ~3 s demo for every challenge, THE FIRST-TIME RULES CARD (≤ 15 s, everyone's GOT IT), the after-challenge header, COLOR CLASH's rule big, every slanted answer piece whole.
+
 ## THE CHAMPION + PANEL FIX (Nov 30, 2026 — docs/harbor/passes/champion-panel.md; no rules change)
 The weekly champion's announcement held back by the old rule's marks (a new seen key) + every other silent way in; played / not played on /admin; CITY PREVIEW always in the owner's ☰; the direct panel links.
 
