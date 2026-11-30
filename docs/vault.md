@@ -998,3 +998,9 @@ Unlocked ONLY by FREEFALL's achievements on the feat flags of the SERVER's repla
 LAB_V + a LAB_CHANGES line for the 21 strips whose still or start changed; no art redrawn. FIRST KO stays v1.
 - **THE GL PAINTER's VERTEX WRITER** (`fx/gl.js`): a vertex = four floats + a colour word + a misc word made once a primitive; no array a point; `ctx.fxLine(x0, y0, x1, y1)` = a stroked straight piece
   without a path (use `if (c.fxLine)` — the 2D context has none). A full lobby of 8 at 4× CPU: 17–20 ms of script → 7–12, 60 fps. An edit there = an old-vs-new pixel check over every effect.
+
+## THE CROWN COUNT (THE CHAMPION'S WEEK, Nov 29 2026 — docs/harbor/passes/champions-week.md; the numbers: docs/progression.md "BEST 5 OF 7 · THE AVERAGES · THE CROWN COUNT")
+Built once in the shared card code (`vault/champ-art.js`, `core/champ.js#crownsOf` → `strip-board.js#stripFor`, `room-guests.js`, `dress.js`'s pinned strip, `full.js`, `progress/card.js`):
+- **The current champion**: THE CHAMPION LOOK + **×N on the seal** from the second crown — a small struck gold tab at its foot (`.vl-ch-n`, ~11 pt on the slim seal, ~20 on the full).
+- **A past winner, for good**: a SMALL PLAIN crown beside the level (`crownMark` → `.vl-cr`) + ×N from two, in the level line's own ink — one flat colour, no gold, no glow, no seal, no motion, no frame.
+- Out where THE CHAMPION LOOK is out: CUSTOMIZE's tiles, THE LAB, /admin's lists, the share pictures. A list that draws you from this phone's profile keeps `cw` beside `id` + `ch` (`board/view.js#myPub`).

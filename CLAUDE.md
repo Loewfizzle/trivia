@@ -88,6 +88,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - THE SOLIDS: every solid thing on the promenade is ONE registry (`core/harbor-solids.js`) — every walk goes round it.
 - NO LAMPPOSTS: the implied lamps; the light in ONE pure module (`core/harbor-light.js`; `&light=old` for A/B).
 - NO TRAFFIC DURING THE LEGENDARIES + THE FIREWORKS (`core/harbor-legend.js#trafficHold`); every vehicle planner reads it.
+- THE CHAMPION'S ANNOUNCEMENT (`core/harbor-champshow.js`, lazy — 0 in the boot): one day + one night show a phone a week; it waits for the sky → docs/harbor.md.
 - THE WIND IS ONE STATE (`core/harbor-wind.js` → scene.js#WF once a frame): anything that moves in the wind reads it.
 - THE BEAT: the lights follow the song's grid; a TRUSTED GRID ALWAYS PUNCHES; the kicks only calibrate the lead (`core/harbor-beat.js`).
 - 3D only as BAKED sprites (`scripts/bake-model.mjs`); lettering nothing passes in front of → THE CRISP LAYER (crisp.js).
@@ -149,7 +150,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 
 **The dailies** (→ docs/progression.md, docs/password.md, docs/coastclear.md; the full rule lines: docs/progression.md "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)")
 - A daily = its cartridge + ONE row in `config.js#DAILIES` (PLUG-AND-PLAY); THE SERVER JUDGES every guess (answers + THE DAILY SECRET only in the database); DAILY BEST · THE TICKET · A RUN KEEPS ITS OWN DAY · THE GO-LIVE SWITCH + THE SCHEDULED GO-LIVE · THE SHARE CARDS · EVERYONE ON SCORES → docs/progression.md.
-- THIS WEEK + THE CHAMPION: the week's truth = `pstats/dp/w` (the finish's one transaction, `core/weekly.js`), its copy `week/` (server-only); the public record = `progress/champion/pub` (a BOARD id); every daily's end = SHARE + BACK TO THE DAILIES; THE RELEASE of a held day (`api/daily.js#releaseDay`) = the FINISH's own writers, never a second copy → docs/progression.md.
+- THIS WEEK + THE CHAMPION: the week's truth = `pstats/dp/w` (the finish's one transaction, `core/weekly.js` — BEST 5 DAYS + the averages, ONE pure rule), its copy `week/` (server-only); the public record = `progress/champion/pub` (a BOARD id), the crowns' ledger `.log` (server-only; public = `cw`); every daily's end = SHARE + BACK TO THE DAILIES; THE RELEASE of a held day (`api/daily.js#releaseDay`) = the FINISH's own writers, never a second copy → docs/progression.md.
 - THE GAUNTLET = what the player reads for THE SWEEP (every live daily in a day); code + stored names keep `sweep`. THE BIG FIVE: 5+ dailies finished → SHARE TODAY is TEXT ONLY (ONE ink table: `ticket-art.js#TICKET_INK`); a row's `liveFrom` = THE SCHEDULED GO-LIVE IN CODE → docs/progression.md (moved Nov 25).
 
 **The games** (read the game's doc before a pass on it; each game's full rule lines: its doc, "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)")

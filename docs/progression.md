@@ -1037,3 +1037,20 @@ at a time, all closed on every visit, the cards built only as a row opens.
     `never_counts` (before the progress reset). REJECT moves nothing. Audited with the day.
 - **EVERY DAILY ENDS WITH SHARE, THEN BACK TO THE DAILIES** (`js/daily/end.js#endActions`, `.dy-endfoot`; JAYWALK / HIGH RISE / FREEFALL: their card's foot; THE DROP: the card, and
   a compact BACK on its bar) — `kit/daily-ends.mjs` asks it in every daily's E2E. **NEW DAILY BEST** = the foil words over a 2 px foil rule, every ticket + end card, both looks.
+
+## BEST 5 OF 7 · THE AVERAGES · THE CROWN COUNT (THE CHAMPION'S WEEK, Nov 29 2026 — docs/harbor/passes/champions-week.md; the owner's decisions: docs/harbor/decisions.md "THE CHAMPION'S WEEK")
+From the week **w20261130** (`weekly.js#BEST_FROM`; the weeks before keep their old rules):
+- **THE RACE = the player's BEST 5 DAYS of the 7** (`weekly.js#raceOf` — PURE, the one rule the finish, the copy, the tab, the crown, DON'T COUNT, the backfill and THE RELEASE share). The days' points are
+  the ones already kept (`pstats dp.d/{day}`; a run is never re-scored); `dp.w/{wk}.t` stays the SUM (THE BOARD's DAILIES tab, unchanged). `dt/{day}` = when that day's points were reached → `at` = when the
+  CURRENT best-5 total was first reached: a later better day replaces a lower one and moves both; a day outside the five changes nothing. Copy: `week/{wk}/r/{pid}` = { t, at, d: { day: { t, at } } } (`d` = what
+  THE RELEASE reads an old week back from). A day recorded before the rule shipped reads the same: its points are in `dp.d`, its time = the week's own `at`.
+- **EACH DAILY's WEEK = THE AVERAGE OF YOUR BEST 5 DAYS of that daily** (`weekly.js#avgOf` / `avgRows`, the inbox Nov 29 11:37 pm): each day's result kept (`dp.w/{wk}/ds/{game}/{day}` = { s, at } — in the finish's
+  own transaction; the copy `week/{wk}/b/{game}/{pid}/d`), "best" by the daily's own `better`, averaged in its own MEASURE (guesses · seconds · lanes · floors — tie-break ticks never in it). Ranked from 3 days;
+  1–2 days listed below: "1 OF 3 DAYS", no rank, no medal. Ties: the average reached first. A FAILED day counts: PASSWORD locked out = 13 guesses (one door) / 14 (none); COAST CLEAR caught = 20:00 (a clear counts
+  15:00 at most). The answer's row: { id, rank?, v, dn } (`dn` = days — `n` is the NAME). The backfill rebuilds the days from `dly/…/r` (idempotent = the live result).
+- **THE CROWN COUNT:** `progress/champion.log` = { [wk]: pid } (server-only), moved in the crowning's ONE transaction (`crownStep`): a re-crown, DON'T COUNT, UNDO move it; a week nobody played keeps it; never counted
+  twice. Made whole once an instance (`week.js#healLog`): the record's own crown, + a week crowned before the ledger whose race is still kept. Public = a number on the face: `profiles/{pid}/cw` (`markCrowns` →
+  publicRow / ROW_KEYS `cw`, today's `every`, `week`, friends, the player page, STATS → WHO, a room's profiles). The looks: docs/vault.md "THE CROWN COUNT". **No rules change.**
+- **THE "?"** right after SCORES (light blue `--info`, 44 pt) → HOW THE WEEK WORKS (`js/daily/week-help.js`, lazy; the lines: `week-text.js#WEEK_RULES`) + SAVE YOUR KEY (the profile's own key sheet; a passkey on the
+  account = told so) + CLOSE at the foot.
+Tests: `weekly.test.mjs`, `champion.test.mjs`, `daily-week.test.mjs`, `e2e-this-week.mjs`, `e2e-champion.mjs`.

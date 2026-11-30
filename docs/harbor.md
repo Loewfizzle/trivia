@@ -1405,6 +1405,7 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | FRIENDS A | Nov 8 | [passes/friends-a.md](harbor/passes/friends-a.md) | the friends list (pfr/{pid} — RULES CHANGED), the profile's FRIENDS section + the badge + ADD FRIEND on name tags + the INVITE sheet, invites that wait (push + card), YOUR TABLE's data, THE CREW INTERCOM (the owner's switch on THE LEDGER), SAVE TO PASSWORDS |
 | THE CARD PASS | Nov 7 | [passes/card-pass.md](harbor/passes/card-pass.md) | THE GIFT QUEUE (a line in ppriv, the reveal one card at a time) + B1 / B3 / B8 + seven 1-of-1 gift cards (FX plates as light with alpha, new engine layers) + THE HORSESHOE's art + THE SLIM-CARD LONG-NAME STANDARD (every strip's plate capped at its hero, nine strips moved right, harbor `stripfit`); a Safari plate-cap bug on every gift full card; no rules change |
 | SHELL 2.0 B2 | Nov 5 | [passes/shell-b2.md](harbor/passes/shell-b2.md) | green means green (CREW 10/10, the panel, the profile E2E 81/81) + the owner's B1 fixes (THE HERO-SPOT AUDIT, the 1 OF 1's gradient, THE GAME LOOK in Settings, the airliner); THE GIFT CARDS + THE GIFT TOOL; MAKE HOST (rules) + the crew switch live; the idle cutoff, YOUR PREVIOUS KEY, og.png, two songs dropped; the display check |
+| THE CHAMPION'S WEEK | Nov 29 2026 | [passes/champions-week.md](harbor/passes/champions-week.md) | BEST 5 OF 7 + the averages, THE CROWN COUNT, THE CHAMPION'S ANNOUNCEMENT, the "?", the inbox's four |
 
 ### THE GAME START — REDONE (LOBBY FIXES, Nov 4 — passes/lobby-fixes.md; supersedes 2B's push through the door)
 `core/room-show.js#START`: **FULL** (a room's first game + after a game change) = 5.0 s — the speakeasy's NEON sign powers down, THE GAME's OWN
@@ -1858,3 +1859,19 @@ texture masters, `.psd` / `.kra`, audio masters `.wav` / `.flac`); **only the BA
   `kit/proof-writer.js#roomLeftOf` ← room.js's `__nsRoomLeft`: left or leaving, NEVER a kick — THE RUN HOLD keeps a kicked phone's run
   writing). So a reported proof refusal is one the phone's state can not explain = real lag (the re-publish hint holds there).
 - The pass log: [passes/freefall-city.md](harbor/passes/freefall-city.md).
+
+## THE CHAMPION'S ANNOUNCEMENT (THE CHAMPION'S WEEK, Nov 29 2026 — docs/harbor/passes/champions-week.md; the owner's decisions: decisions.md "THE CHAMPION'S WEEK")
+Last week's weekly champion in the sky, Monday 4 am → the next. `core/harbor-champshow.js` (PURE: when + what) + `screens/harbor/champ-show.js` (LAZY — loaded 2.5 s after the reveal; **0 in the boot graph**; the
+hooks in scene.js / skyfx.js / smoke.js / drones.js / scene-fireworks.js / glasswx.js paid for by three headers moved to boot-headers.md). One TIMETABLE row: **`champ.show`** (every number) + one conflict row.
+- **WHO / WHEN:** the record `today` already carries ({ id, week, n } — `week.js#championPub`, n = the PUBLIC name; a hidden profile = no announcement). One DAY show + one NIGHT show a phone a champion week, on
+  DIFFERENT 4 am days (`localStorage nd:champ-seen`, marked as it STARTS; lost storage = it may play again). The city's own look (the radio's `dark()`) picks which, once. Only the bare city (no room, game, daily screen,
+  sheet, pop-up), ≥ 6 s after the reveal, a real clock. **WAITS** (`skyHeld`): a legendary up or due, a fireworks show, a traffic hold, any sky message / heavy piece, the Blackbird, the raid, a fired moment, any force.
+- **DAY:** smoke.js's five F-22s type ONE page of three lines (passes →, ←, →): WEEKLY CHAMPION · the NAME · NEW WEEK STARTS (Monday) / 6 … 1 DAY(S) LEFT. Never before `f22Ready()`. Read 8 s, thins over 24 s, a gentler
+  drift than other messages (the letters stay on screen). `o.pages` = its own lines, drawn IN FRONT of every weather layer (`smoke.over`) with a firmer shade on a grey sky.
+- **NIGHT** (`nightOf(week)`: A / B by the week key's parity — Nov 23–29's champion = B, the next = A): **A** = the party show joined at its last 32 s (`scene-fireworks` one-off `last`) → the gold willow curtain, the
+  drones rising under it · **B** = the TR-3B (warmed 7 s, `legends.start`) — its sign stays out when the power returns. Then **THE DRONES** (`drones.start` with `shapes` / `tl` / `need`): WEEKLY / CHAMPION → the name (the
+  5 × 7 font: an N never reads as an M; the 3 × 5 only where the low tier's fleet is too small) → a solid gold CROWN → the week's line, ~4 s each, scatter, home. **NO TRAFFIC** for the whole night show (`hold()` first in
+  `trafficLegend`).
+- **THE SIGN** fades OUT (`signDim 'champ'` 0 / 0, 1.6 s) — its snow + beads with it (`glasswx` `out`) — and back once the letters / drones are gone.
+- **THE PREVIEWS** (JUST ME only: an EVERYONE preview shows nobody; never mark seen; no radio jack): `&force=champ-day` · `champ-night-a` · `champ-night-b`, `&text=` a name (else the real champion's, else NEONCHAMPION). Rows:
+  ☰ → ADMIN → SKY → THE CHAMPION. Tests: `champ-show.test.mjs`, harbor group `champsky` (`&champ=1` = the real path on a moved clock, tests only). A tap on its TR-3B / F-22s is no SIGHTING (the server verifies those).
