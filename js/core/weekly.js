@@ -60,12 +60,14 @@ export function daysOf(W, game, wk) {
 }
 
 // ---- BEST 5 OF 7 (THE ONE RULE)
-/** a player's days of one week: { [day]: { t, at } } — the points from the kept days (dp.d; a seeded week's own `d` for the days no longer kept), the time
+/** (game = one daily alone: its own points a day — THE BOARD's daily boards; null = all of them, THE RACE)
+ *  a player's days of one week: { [day]: { t, at } } — the points from the kept days (dp.d; a seeded week's own `d` for the days no longer kept), the time
  *  each day's points were reached (`dt`; a day from before it was kept = the week's `at`) */
-export function raceDays(dp, wk) {
+export function raceDays(dp, wk, game = null) {
   const W = (dp && dp.w && dp.w[wk]) || {}, out = {};
   for (const day of daysOfWeek(wk)) {
     const D = dp && dp.d && dp.d[day], g = D && D.g ? Object.values(D.g).reduce((a, p) => a + (Number(p) || 0), 0) : 0;
+    if (game) { const p = D && D.g && num(D.g[game]); if (p > 0) out[day] = { t: p, at: num(W.dt && W.dt[day]) || num(W.at) || 0 }; continue; }
     const t = g || (D && num(D.t)) || num(W.d && W.d[day]) || 0;
     if (t > 0) out[day] = { t, at: num(W.dt && W.dt[day]) || num(W.at) || 0 };
   }
@@ -80,10 +82,11 @@ export function raceOf(days) {
   for (const T of [...new Set(list.map(x => Number(x.at) || 0))].sort((a, b) => a - b)) { at = T; if (best5(list.filter(x => (Number(x.at) || 0) <= T)) === t) break; }
   return { t, at };
 }
-/** one player's RACE standing of a week → { t, at } (t 0 = not in it) */
-export function raceTotal(dp, wk) {
+/** one player's RACE standing of a week → { t, at } (t 0 = not in it); `game` = the same rule over one daily's points (THE BOARD) */
+export function raceTotal(dp, wk, game = null) {
   const W = dp && dp.w && dp.w[wk];
   if (!W || !(W.t > 0)) return { t: 0, at: 0 };
+  if (game) { const s = num(W.g && W.g[game]) || 0, b = wk < BEST_FROM ? null : raceOf(raceDays(dp, wk, game)); return b && b.t > 0 ? b : { t: s, at: W.at || 0 }; }
   return wk < BEST_FROM ? { t: W.t, at: W.at || 0 } : raceOf(raceDays(dp, wk));
 }
 

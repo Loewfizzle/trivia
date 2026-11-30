@@ -1,10 +1,12 @@
 // BOARD 2.0 A — THE OVERALL BOARDS' VALUES (PURE — the server's api/_lib/lb.js#overallPaths writes them; the tests read them without
 // firebase-admin): a player's stats (pstats/{pid}) → each overall board's sort value for ALL TIME and its WEEKS (null = not on it).
 //   xp            — THE OVERALL BOARD: ALL TIME = the total XP (the level order) · a week = the XP earned that week (pstats.xw)
-//   daily · daily-<game> — DAILY POINTS (core/daily-points.js): a week = its points summed · ALL TIME = the average a day × 100, from MIN_DAYS
+//   daily · daily-<game> — DAILY POINTS (core/daily-points.js): a week = THE RACE's one rule (core/weekly.js#raceTotal — the BEST 5 DAYS from
+//   w20261130, the sum of the days before; a daily's own board: the same over its own points) · ALL TIME = the average a day × 100, from MIN_DAYS
 import { weekXp } from './progress.js';
 import { weekKey } from './week.js';
 import { POINT_DAILIES, pointsValues } from './daily-points.js';
+import { raceTotal } from './weekly.js';
 
 /** → { [board]: { all, week (this week's), weeks: { [wk]: v }, avg?, days? } } (sort values; null = off that board) */
 export function overallValues(stats, now) {
@@ -14,6 +16,7 @@ export function overallValues(stats, now) {
   const out = { xp: { all: pos(s.xp || 0), week: pos(weekXp(s, now)), weeks: xw } };
   for (const g of [null, ...POINT_DAILIES]) {
     const v = pointsValues(s.dp, g);
+    for (const w of Object.keys(v.weeks)) { const t = raceTotal(s.dp, w, g).t; if (t > 0) v.weeks[w] = t; }
     out[g ? `daily-${g}` : 'daily'] = { all: v.all, week: v.weeks[wk] || null, weeks: v.weeks, avg: v.avg, days: v.days };
   }
   return out;

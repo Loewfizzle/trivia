@@ -293,3 +293,20 @@ test('EVERY DAILY ENDS THE SAME: SHARE, then BACK TO THE DAILIES (THE DROP’s b
   for (const g of ['jaywalk', 'highrise', 'freefall']) assert.match(read(`js/games/${g}/daily-run.js`), /foot\.replaceChildren\(\.\.\.\[share, tubeButton\('BACK TO THE DAILIES', \{ kind: 'main', block: true/);
   assert.match(read('css/daily.css'), /\.dy-rank\.dy-gold::after, \.dy-jw-note\.dy-gold::after \{[^}]*height: 2px/);
 });
+
+test('THE BOARD — DAILIES THIS WEEK = THE RACE\'s one rule (best 5 of 7 from w20261130; the week before: the sum); a daily\'s own board the same over its own points', async () => {
+  const { overallValues } = await import('../js/core/overall.js');
+  const { pointsStep } = await import('../js/core/daily-points.js');
+  const { raceTotal } = await import('../js/core/weekly.js');
+  const pts = [10, 90, 20, 80, 70, 60, 50];
+  let dp = null;
+  for (let i = 0; i < 7; i++) { const day = i < 1 ? 'd20261130' : `d2026120${i}`; dp = pointsStep(dp, { game: 'password', day, pts: pts[i] }); dp = pointsStep(dp, { game: 'coastclear', day, pts: 5 }); }
+  for (let i = 23; i < 30; i++) dp = { ...pointsStep(dp, { game: 'password', day: `d202611${i}`, pts: 10 }) };
+  const v = overallValues({ dp }, Date.UTC(2026, 11, 3, 18));
+  assert.equal(v.daily.week, 90 + 80 + 70 + 60 + 50 + 25, 'the best 5 days, all dailies');
+  assert.equal(v.daily.week, raceTotal(dp, 'w20261130').t, 'the same number as THE RACE');
+  assert.equal(v['daily-password'].week, 350, 'a daily alone: its best 5 days');
+  assert.equal(v['daily-coastclear'].week, 25);
+  assert.equal(v.daily.weeks.w20261123, 70, 'the week before BEST_FROM: its sum');
+  assert.ok(v.daily.all != null, 'ALL TIME untouched');
+});

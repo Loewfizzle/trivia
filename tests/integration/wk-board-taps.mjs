@@ -47,8 +47,8 @@ const waitFor = async (js, ms = 10000) => { const end = Date.now() + ms; while (
 const frames = () => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
 await p.goto(guardUrl(`${BASE}/board`, 'wk-board-taps.mjs'));
-const up = await waitFor("!!(window.__board && window.__tapwatch && document.querySelectorAll('.bd-tabs .bd-tab').length === 6 && !document.querySelector('.bd-rows.is-skel'))", 30000);
-ok(up, 'THE BOARD is up (/board, the public page): six tabs (THE GO-LIVE PASS: + JAYWALK), the first rows painted');
+const up = await waitFor(`!!(window.__board && window.__tapwatch && document.querySelectorAll('.bd-tabs .bd-tab').length === ${TABS.length} && !document.querySelector('.bd-rows.is-skel'))`, 30000);
+ok(up, 'THE BOARD is up (/board, the public page): the eight tabs (THE CHAMPION’S WEEK — the owner’s order; the row scrolls sideways), the first rows painted');
 if (!up) { await browser.close(); process.exit(1); }
 await p.evaluate('window.__tapwatch.rescue(false)');   // (THE RESCUE OFF: only the page's own click may land the tap)
 
@@ -73,7 +73,11 @@ async function pressCase(kind, T, from, X) {
   await p.evaluate(([f]) => window.__board.pick(f), [from]);
   await settled();
   await fresh();
+  // (the row scrolls sideways: a player brings the tab into view first — the scroll over + settled before the finger lands: a fling-stop never acts)
+  await p.evaluate(s => document.querySelector(s).scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }), tabSel(T));
+  await sleep(350); await frames();
   const c = await centre(tabSel(T));
+  ok(await p.evaluate(([s, x, y]) => { const e = document.elementFromPoint(x, y), t = document.querySelector(s); return !!e && (e === t || t.contains(e)); }, [tabSel(T), c.x, c.y]), `${kind} ${T}: the tab is in view, under the finger`);
   const s0 = await st();
   const flip = s0.period === 'week' ? 'all' : 'week';
   if (kind === 'mouse') {
@@ -138,10 +142,10 @@ for (const kind of ['mouse', 'touch']) {
   }
 }
 
-// THE PICKER in place (CITY H2): OVERCLOCK → the picker (touch) → its sheet (RECORDS + CAREER rows) → a CAREER board (touch) → the board moved,
+// THE PICKER in place (CITY H2): DAILIES (OVERCLOCK has ONE board since CITY PART 1 — nothing to move to) → the picker (touch) → its sheet → another board (touch) → the board moved,
 // the picker's words follow, the sheet closed
 {
-  await p.evaluate(() => window.__board.pick('overclock', null, 'week'));
+  await p.evaluate(() => window.__board.pick('dailies', null, 'week'));
   await settled();
   const tap = async sel => { const c = await centre(sel); if (c) await p.touchscreen.tap(c.x, c.y); return !!c; };
   const b0 = await p.evaluate('window.__board.state().board'), w0 = await p.evaluate("document.querySelector('.bd-pick-l').textContent");

@@ -10,6 +10,7 @@
 //     view when the row is first on screen and at every pick; momentum; never a page-level sideways scroll) · even: the buttons share the width
 //     evenly — else each is its words' width (the STATS sheet)
 import { h } from './dom.js';
+import { afterTap } from './tapwatch.js';
 
 const dots = s => (s ? `.${String(s).trim().split(/\s+/).join('.')}` : '');
 
@@ -42,6 +43,7 @@ export function neonTabs(opts, { onPick = null, value = null, label = '', tag = 
     const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     try { el.scrollTo({ left: Math.max(0, left), behavior: smooth && !reduce ? 'smooth' : 'auto' }); } catch { el.scrollLeft = Math.max(0, left); }
   }
+  const slide = () => reveal(true);
   function set(v, off = {}) {
     const moved = v !== cur;
     cur = v;
@@ -52,7 +54,8 @@ export function neonTabs(opts, { onPick = null, value = null, label = '', tag = 
       const dis = !!off[o.v];
       if (b.disabled !== dis) b.disabled = dis;
     });
-    if (moved && seen) reveal(true);
+    // (THE CHRISTMAS SIGN pass, wk-board-taps: never slid under a finger — a switch landing mid-press moved the row and the lift hit another tab)
+    if (moved && seen) afterTap(slide);
   }
   if (value != null) set(value);
   return { el, set, btns, reveal, get value() { return cur; } };

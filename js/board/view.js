@@ -300,8 +300,8 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
   function paintPlate(def) {
     const p = plateOf(def, S.period, Date.now(), S.ends);
     setText(els.label, `${p.label} · ${p.when}`);
-    // (CITY H2: no heading — only a line a board NEEDS: its explainer, or a dailies board's ALL TIME floor)
-    setText(els.note, (def && def.note) || (S.period === 'all' && def && def.minDays ? p.when : ''));
+    // (CITY H2: no heading — only a line a board NEEDS: its explainer, a dailies board's week rule (BEST 5 OF 7 DAYS) or its ALL TIME floor)
+    setText(els.note, (def && def.note) || (S.period === 'week' && def && def.points ? 'BEST 5 OF 7 DAYS' : '') || (S.period === 'all' && def && def.minDays ? p.when : ''));
   }
   /** THE ROWS hold controls (a card → THE PLAYER PAGE, the ⋯, SHOW ALL, TRY AGAIN): the list is swapped only when no finger is down
    *  (ui/tapwatch.js#afterTap — right after that tap's click), and only if this refresh is still the latest */
