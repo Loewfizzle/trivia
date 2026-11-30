@@ -4,7 +4,8 @@
 // the four — all different, never a word's own colour, re-rolled every word (challenges.js#genStroop); the right one = the word that names the
 // prompt's text colour (challenges.js#clashAnswer — so its own colour never gives it away). (A "TAP THE WORD" rule was built + dropped the same
 // evening — the owner: no.) Right: the tile bursts + sparks and wears a GREEN outline; wrong: the REAL-GLASS CRACK on it, a red edge, and the
-// right one's green outline — NO ✓ / ✕ (the owner, after OC4). Timings unchanged (220 / 650 ms to the next word). Never "ink" on screen.
+// right one's green outline — NO ✓ / ✕ (the owner, after OC4). Timings unchanged (220 / 650 ms to the next word).
+// OC9: the one rule (TAP THE TEXT COLOR) is BIG — one line across the screen over every word; it is always called TEXT COLOR.
 // A challenge screen: (spec, api) → { el, destroy? }. api: chal, part(), progress(), step(), finish(), key, game(), fx(), pick(), sfx() — view.js.
 import { h, pulseClass } from '../../../ui/dom.js';
 import { STROOP_COLORS, clashAnswer } from '../challenges.js';

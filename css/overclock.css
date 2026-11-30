@@ -378,7 +378,7 @@
 .oc-tf-pips i.is-close { color: #1a1000; background: var(--close); }
 
 /* ---------------- THE ANSWER for every challenge (OC2 — answers.js): the pieces inside the kit's tiles. The answer tile is WHITE-HOT with
-   dark ink; the pick tile dark glass — every piece reads currentColor so it sits on either. */
+   dark text; the pick tile dark glass — every piece reads currentColor so it sits on either. */
 .oc-ans-num { font: italic 900 clamp(30px, 8.6vw, 36px) / 0.95 var(--oc-font-title); letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
 .oc-ans-num small { font: 700 12px / 1 var(--oc-font-ui); letter-spacing: 0.14em; color: var(--close); }
 .oc-ans-seq { display: flex; flex-wrap: wrap; gap: 6px 8px; font: italic 900 clamp(24px, 7vw, 28px) / 1 var(--oc-font-title); font-variant-numeric: tabular-nums; }
@@ -494,6 +494,9 @@
    the corner buttons: their top (10) + the button (--cb) + 10 pt of air — the owner's ADD-ON split them across the top row (☰ left, music
    right), so ONE row now; the same numbers components.css places them by */
 .oc-od .panel-full.oc-standings { padding-top: calc(var(--safe-t) + 20px + var(--cb)); }
+/* (OC9 — the owner's iPhone: HIGHER OR LOWER's first box was cut at the left edge) every slanted piece leans a few pt past its own box; the scroll box
+   clips at ITS edge — so it reaches 10 pt out into the panel's side margins and gives the same back as padding: nothing slanted is ever cut */
+.oc-st-scroll { margin: 0 -10px; padding-left: 10px; padding-right: 10px; }
 .oc-st-scroll { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 16px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 14px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); }
 .oc-st-scroll::-webkit-scrollbar { display: none; }
 .oc-st-foot { flex: none; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
@@ -515,6 +518,9 @@
 /* ---------------- THE AFTER-CHALLENGE SCREEN's BEATS (OC2 — view.js#resultsBody): the layers stack in one box; the beat on screen fades +
    rises in (opacity + transform only), the others rest hidden. The footer (NEXT · the countdown · TAP WHEN READY) stays below them. */
 .oc-st-body { position: relative; flex: 1 1 auto; min-height: 0; }
+/* THE AFTER-CHALLENGE HEADER (OC9): 01/06 + the challenge (+ ×2) in the header's own style, in the corner buttons' row, between them */
+.oc-ah { position: absolute; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + var(--cb-room)); right: calc(var(--safe-r) + var(--cb-room)); height: var(--cb); display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; font: italic 900 clamp(21px, 6vw, 25px) / 1 var(--oc-font-title); letter-spacing: 0.01em; color: #fff; white-space: nowrap; transition: opacity 0.2s; }
+.oc-ah:has(+ .oc-st-body[data-beat='final']), .oc-ah:has(+ .oc-st-body[data-beat='victory']) { opacity: 0; }
 .oc-beat { position: absolute; inset: 0; display: flex; flex-direction: column; opacity: 0; transform: translateY(14px); pointer-events: none; transition: opacity 0.26s ease-out, transform 0.36s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .oc-beat.is-on { opacity: 1; transform: none; pointer-events: auto; }
 .oc-beat.is-instant { transition: none; }
@@ -567,7 +573,7 @@
    rolling up; a READY mark lights on each row that tapped (a pre-rendered glow, its opacity) */
 .oc-sb-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 4px 0 12px; }
 .oc-sb { display: flex; flex-direction: column; gap: 12px; }
-.oc-sb-k { display: flex; justify-content: space-between; align-items: baseline; padding-right: 52px; font: 700 12px / 1 var(--oc-font-ui); letter-spacing: 0.22em; color: var(--oc-label); }
+.oc-sb-k { display: flex; justify-content: space-between; align-items: baseline; font: 700 12px / 1 var(--oc-font-ui); letter-spacing: 0.22em; color: var(--oc-label); }
 .oc-sb-of { color: #fff; }
 .oc-sb-list { position: relative; }
 .oc-sb-row { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; transition: transform 0.72s cubic-bezier(0.25, 0.9, 0.3, 1); will-change: transform; }
@@ -592,7 +598,7 @@
 .oc-fin-arrow { font-style: normal; color: var(--oc-hot-2); }
 .oc-fin .oc-next-l, .oc-fin .oc-fin-l { font: italic 900 20px / 1 var(--oc-font-title); letter-spacing: 0.03em; }
 .oc-fs { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 2px 0 12px; }
-.oc-fs-k { display: flex; justify-content: space-between; align-items: baseline; padding-right: 52px; font: italic 900 26px / 1 var(--oc-font-title); letter-spacing: 0.03em; color: #fff; }
+.oc-fs-k { display: flex; justify-content: space-between; align-items: baseline; font: italic 900 26px / 1 var(--oc-font-title); letter-spacing: 0.03em; color: #fff; }
 .oc-fs-k .oc-sb-of { font: 700 11px / 1 var(--oc-font-ui); letter-spacing: 0.2em; color: var(--oc-label); }
 .oc-fs-list { display: flex; flex-direction: column; gap: 6px; }
 .oc-fs-row { position: relative; display: flex; align-items: center; height: 46px; }
@@ -1493,7 +1499,8 @@
    colours a derangement of the four (all different, none its own), TAP THE TEXT COLOR (never a solid swatch — you read them). */
 .oc-od .oc-cc { gap: 12px; margin: 6px 0 auto; }
 .oc-cc-bar { height: 12px; }
-.oc-od .oc-cc-q { margin: 2px 0 0; font: italic 900 clamp(24px, 7vw, 30px) / 1 var(--oc-font-title); letter-spacing: 0.02em; }
+/* (OC9 — the rule in play BIG + unmistakable: one line across the screen over every word; was 24–30 px, left) */
+.oc-od .oc-cc-q { margin: 2px 0 0; text-align: center; white-space: nowrap; font: italic 900 clamp(38px, 10.8vw, 46px) / 1 var(--oc-font-title); letter-spacing: 0.01em; color: #fff; }
 .oc-cc-q em { font-style: inherit; color: var(--oc-hot); text-shadow: 0 0 14px var(--oc-hot-glow); }
 .oc-cc-stage { display: grid; place-items: center; min-height: clamp(130px, 20vh, 180px); }
 .oc-cc-word { position: relative; display: grid; font: italic 900 clamp(72px, calc(600px / var(--len, 5)), 124px) / 0.9 var(--oc-font-title); letter-spacing: 0.01em; color: var(--cc-tc); }

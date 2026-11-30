@@ -131,20 +131,31 @@ export function createView() {
   // (OC8 — the owner's ADD-ON: the header starts right of ☰ now — a long challenge name SHRINKS to fit at 390, never wraps, never clips. Read
   //  only when the name changes or the header resizes (a ResizeObserver) — never in a frame loop)
   let lastName = '', nameRO = null;
-  function fitName() {
-    if (!els.name || !els.name.isConnected || !els.sub.clientWidth) return;
+  function fitName() { fitRow(els.sub, els.num, els.name, els.x2); if (els.ah) fitRow(els.ah.el, els.ah.num, els.ah.name, els.ah.x2); }
+  function fitRow(row, num, name, x2) {
+    if (!name || !name.isConnected || !row.clientWidth) return;
     // the name at its natural width (no shrink) against the room the row leaves it (the row − 01/06 − ×2 − the gaps), 4 % spare for the
-    // italic face's overhang (Chrome ellipses on the ink, not the box)
-    els.name.style.fontSize = '';
-    els.name.style.flex = 'none';
-    const gap = parseFloat(getComputedStyle(els.sub).columnGap) || 8;
-    const used = els.num.offsetWidth + (els.x2.hidden ? 0 : els.x2.offsetWidth + gap) + gap;
-    const room = els.sub.clientWidth - used, natural = els.name.offsetWidth;
+    // italic face's overhang (Chrome ellipses on the drawn letters, not the box)
+    name.style.fontSize = '';
+    name.style.flex = 'none';
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 8;
+    const used = num.offsetWidth + (x2.hidden ? 0 : x2.offsetWidth + gap) + gap;
+    const room = row.clientWidth - used, natural = name.offsetWidth;
     if (natural > room * 0.96 && room > 0) {
-      const base = parseFloat(getComputedStyle(els.name).fontSize) || 24;
-      els.name.style.fontSize = `${Math.max(12, Math.floor(base * ((room * 0.96) / natural) * 10) / 10)}px`;
+      const base = parseFloat(getComputedStyle(name).fontSize) || 24;
+      name.style.fontSize = `${Math.max(12, Math.floor(base * ((room * 0.96) / natural) * 10) / 10)}px`;
     }
-    els.name.style.flex = '';
+    name.style.flex = '';
+  }
+  /** THE AFTER-CHALLENGE HEADER (OC9 — the owner, Nov 28: "nothing between ☰ and music"): "01/06 · <CHALLENGE>" (+ ×2 on the final) in the header's
+   *  own style, between the corner buttons, on THE ANSWER · the banner · the standings (FINAL STANDINGS carries its own title) */
+  function afterHead(game) {
+    const num = h('span.oc-head-num', els.num.textContent), name = h('span.oc-head-name', INFO[game.order[game.ci]].name), x2 = h('span.oc-head-x2', '×2');
+    x2.hidden = game.ci !== game.total - 1;
+    const el = h('div.oc-ah', num, name, x2);
+    els.ah = { el, num, name, x2 };
+    if (nameRO) nameRO.observe(el);
+    return el;
   }
   function unmount() {
     if (nameRO) { nameRO.disconnect(); nameRO = null; }
@@ -480,6 +491,7 @@ export function createView() {
     if (slam) { slam.destroy(); slam = null; }
     revealTimers.forEach(clearTimeout);
     revealTimers = [];
+    if (els.ah) { if (nameRO) nameRO.unobserve(els.ah.el); els.ah = null; }
     clear(els.overlay);
     els.overlay.className = `oc-overlay ov-${game.phase}`;
     if (game.phase === 'ready') buildReady(game);
@@ -518,9 +530,10 @@ export function createView() {
     const next = game.order[game.ci + 1];
     const nextUp = next ? h('div.next-up', 'NEXT: ', h('b', INFO[next].name), game.ci + 1 === game.total - 1 ? ' · ×2 POINTS' : '') : null;
     const body = resultsBody(game, resultBeats(game.order[game.ci], soloOf(game)));
-    const panel = h('div.panel-full.oc-standings', body.el,
+    const panel = h('div.panel-full.oc-standings', afterHead(game), body.el,
       h('footer.oc-st-foot', participant(game) ? readyTap(game, nextUp) : h('div.oc-next', nextUp, h('div.oc-next-watch', 'NEXT IN ', countdown(game, h('b.oc-next-n', ''))))));
     els.overlay.append(panel);
+    fitName();
   }
   const soloOf = game => Object.keys(game.participants || {}).length === 1;
 
@@ -790,8 +803,9 @@ export function createView() {
       onBeat: beat => { if (beat === 'victory') goTo('victory', true); },
     });
     if (atNow !== beatAt(beats, since)) body.enter(atNow, false);
-    const panel = h('div.panel-full.oc-standings.oc-fin', body.el, h('footer.oc-st-foot', h('div.oc-next', h('div.next-up', 'THE LAST CHALLENGE · ', h('b', 'THE RESULTS')), skip)));
+    const panel = h('div.panel-full.oc-standings.oc-fin', afterHead(game), body.el, h('footer.oc-st-foot', h('div.oc-next', h('div.next-up', 'THE LAST CHALLENGE · ', h('b', 'THE RESULTS')), skip)));
     els.overlay.append(panel);
+    fitName();
     tick();
   }
   /** THE VICTORY: the console's podium frame + our body (finalScene — victory.js) */

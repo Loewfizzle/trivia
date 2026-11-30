@@ -6,12 +6,15 @@
 //      that scrolls DOWN scrolls sideways too unless it says otherwise) is wider inside than out — read twice (the victory's rays turn);
 //   2. a real sideways finger swipe (CDP touch, an iPhone-sized touch screen) moves nothing: window.scrollX + every element's scrollLeft
 //      stay 0.
+//   3. (OC9) NOTHING CUT: on the after-challenge screen no piece of THE ANSWER reaches past its scroll box's edges (the owner's iPhone: HIGHER OR
+//      LOWER's first streak box was cut), and THE HEADER (01/06 · the challenge) sits whole between the corner buttons.
+//   4. (OC9) ONE SCREEN: the match's end screen never scrolls DOWN either (0 px), nothing under the corner buttons.
 //   node tests/integration/e2e-oc-sideways.mjs "<browser>"   (ONLY=victory,answer… · SIZES=390x844 · E2E_BASE)
 import puppeteer from './kit/puppeteer.mjs';
 
 const BROWSER = process.argv[2];
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
-const SIZES = (process.env.SIZES || '390x844,402x874,430x932').split(',').map(s => s.split('x').map(Number));
+const SIZES = (process.env.SIZES || '375x667,390x844,402x874,430x932').split(',').map(s => s.split('x').map(Number));
 const TYPES = ['unscramble', 'memory', 'oddone', 'math', 'pattern', 'trivia', 'stroop', 'reflex', 'count', 'truefalse', 'timeline', 'closest', 'rewire',
   'missinglink', 'spellcheck', 'compass', 'sortit', 'higherlower', 'dumbluck'];
 const SCEN = [
@@ -24,6 +27,8 @@ const SCEN = [
   // OC3B — the card + list challenges: the demo, the right / wrong moments, THE ANSWER's variants
   { g: 'demo', name: 'demo-higherlower', qs: 'type=higherlower&at=brief&still=1' },
   ...['spellcheck', 'higherlower', 'timeline', 'sortit'].flatMap(t => ['right', 'wrong'].map(a => ({ g: 'cards', name: `${a}-${t}`, qs: `type=${t}&at=${a}` }))),
+  ...[0, 4, 9].map(s => ({ g: 'answer', name: `answer-higherlower-miss-${s}`, qs: `type=higherlower&at=answer&beat=answer&still=1&n=4&streak=${s}` })),
+  { g: 'answer', name: 'answer-higherlower-final', qs: 'type=higherlower&at=answer&beat=answer&still=1&n=4&final=1' },
   { g: 'cards', name: 'answer-higherlower-time', qs: 'type=higherlower&at=answer&beat=answer&still=1&n=4&run=time' },
   { g: 'cards', name: 'answer-higherlower-perfect', qs: 'type=higherlower&at=answer&beat=answer&still=1&n=8&run=perfect' },
   // OC4 — the visual / reflex challenges: the crack on a tile / a card / a node / a cell (its shards fly in the fx layer), right / wrong / close,
@@ -72,6 +77,35 @@ const PROBE = () => {
   }
   return bad;
 };
+const CUT = () => {
+  const bad = [], R = el => el.getBoundingClientRect();
+  const beat = document.querySelector('.oc-beat.is-on');
+  for (const box of beat ? beat.querySelectorAll('.oc-st-scroll') : []) {
+    const b = R(box);
+    for (const el of box.querySelectorAll('*')) {
+      const r = R(el), cs = getComputedStyle(el);
+      if (r.width < 1 || r.height < 1 || cs.visibility === 'hidden' || cs.opacity === '0') continue;
+      if (el.closest('svg, .oc-hl-crack, .oc-gc, [class*=glow]') || el.parentElement.closest('[class*=scroll] [class*=strip]')) continue;   // (a burst / a glow may bleed)
+      if (r.left < b.left - 0.5 || r.right > b.right + 0.5) bad.push(`cut: ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${Math.round(r.left)}…${Math.round(r.right)} in ${Math.round(b.left)}…${Math.round(b.right)}`);
+    }
+  }
+  const ah = document.querySelector('.oc-ah');
+  if (document.querySelector('.oc-st-body')) {
+    if (!ah) bad.push('no after-challenge header');
+    else if (getComputedStyle(ah).opacity === '1') {
+      const l = R(document.querySelector('.menu-btn')), m = R(document.querySelector('.music-btn'));
+      for (const c of ah.children) { if (c.hidden) continue; const r = R(c); if (r.left < l.right || r.right > m.left || r.top < l.top - 2 || r.bottom > l.bottom + 2) bad.push(`header ${c.className} ${Math.round(r.left)}…${Math.round(r.right)} outside ${Math.round(l.right)}…${Math.round(m.left)}`); }
+      const nm = ah.querySelector('.oc-head-name'); if (nm.scrollWidth > nm.clientWidth + 1) bad.push('the header name is clipped');
+    }
+  }
+  const fin = document.querySelector('.final');
+  if (fin) {
+    if (fin.scrollHeight > fin.clientHeight + 1) bad.push(`the end screen scrolls ${fin.scrollHeight - fin.clientHeight} px`);
+    const corners = [...document.querySelectorAll('.menu-btn, .music-btn')].map(R);
+    for (const el of fin.querySelectorAll('.fn-kick *, .oc-vic-title, .oc-vic-stamp, .oc-sign-ch, .eb-k, .eb-list li')) { const r = R(el); if (r.width && corners.some(c => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top)) bad.push(`${el.className} under a corner button`); }
+  }
+  return bad;
+};
 const MOVED = () => {
   const out = [];
   if (window.scrollX) out.push(`window scrollX ${window.scrollX}`);
@@ -110,7 +144,7 @@ for (const [w, h] of SIZES) {
       if (m.length) { moved1 = m; break; }
     }
     const moved = moved1 || await p.evaluate(MOVED);
-    const bad = [...new Set([...a, ...b])];
+    const bad = [...new Set([...a, ...b, ...await p.evaluate(CUT)])];
     const label = `${s.name} ${w}x${h}`;
     if (!bad.length && !moved.length) { pass++; console.log(`  ✓ ${label}`); }
     else { fail++; console.log(`  ✗ ${label}${bad.length ? ` — wider: ${bad.join(' · ')}` : ''}${moved.length ? ` — the swipe moved: ${moved.join(' · ')}` : ''}`); }
