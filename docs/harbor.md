@@ -201,6 +201,7 @@ js/screens/harbor/rainfx.js lightning.js waterfog.js wetground.js glasswx.js   (
                                   ON THE SIGN + THE GLASS (the beads on the tubes, the glaze + icicles, the dock's + the corner buttons' rain + frost)
 js/core/harbor-remote.js  PURE  THE PREVIEW PANEL's registry: every &force= preview, the scenes, times, weather, holidays; validation
                                   (shared with /api/admin), the state → the URL flags, the status line
+js/screens/harbor/remote-panel.js THE PREVIEW PANEL's sheet (THE OLD REDS: lazy — fetched once the server says "admin")
 js/screens/harbor/remote.js       THE PREVIEW PANEL: the city2/live listener (everyone on ?city=2), the owner's TEST pill + sheet
 js/screens/harbor/air.js banner.js smoke.js birds.js balloons.js drones.js moon.js   (Part 6a) the airliners + satellites + the
                                   helicopter · the banner plane · skywriting + skytyping · the birds · balloons · the drone show +
@@ -1375,6 +1376,7 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | THE FIX PASS | Nov 22 | [passes/fix-pass.md](harbor/passes/fix-pass.md) | THE FABLE REVIEW's fixes: THE ROOM LIST closed (rules), the bundle for every non-Safari visit, THE CHUNK CEILING, THE WAKE HOLD's write, THE ERROR BOUNDARY, the dailies' holes, before FREEFALL |
 | THE CITY POLISH PASS | Nov 24 | [passes/city-polish.md](harbor/passes/city-polish.md) | THE PLAY BOUNCE (the stall clock is the room's), THE BOOT HANG (the carry by the lists), the school Chromebooks, THE BOARD's sideways tabs, THE CONTROLLER MARK, S8's pid (rules), the quiet kinds |
 | THE HOUSEKEEPING + AUDIO PASS | Nov 25 | [passes/housekeeping.md](harbor/passes/housekeeping.md) | A START THAT DIES SAYS SO again (`host.js#clearDeadStart` — LAST MILE's lock had switched it off), THE BOOT BUNDLE BUILT AT DEPLOY (never committed — `scripts/deploy-build.mjs`, the local server from memory, `deploy-sim.mjs`), SCREENSHOTS OUT OF GIT (LEGACY / REFERENCE), THE CLAUDE.md TRIM (35.7 KB), THE AUDIO FIXES (onUnlock one-shot, THE LEAVE CUT ORDER, the lead-in helper, the rebuild, THE SONG CAP) |
+| THE OLD REDS | Nov 29 | [passes/old-reds.md](harbor/passes/old-reds.md) | THE STRIP MATCH green in both modes (THE FIRST FRAME), the vault's 4× CPU lobbies at 60 fps (the GL painter's vertex writer), 80 KB of boot headroom, the end-board's friends fresh + no dead band |
 | THE CHAMPION LOOK PASS | Nov 29 | [passes/champion.md](harbor/passes/champion.md) | the weekly champion's seal + gold frame on every slim + full card (docs/vault.md); ☰'s rows act on the press + lift (e2e-taps' red) |
 | THE FREEFALL CITY PASS | Nov 28 | [passes/freefall-city.md](harbor/passes/freefall-city.md) | FREEFALL on the signs (FREE / FALL, its day enamel, the speakeasy blade's column, the OPEN NOW row face — the board opens on it), THE SIGN HOLD lifted, six names on four signs; THE END SCREENS (the XP line as the footer, JAYWALK red, GLOBAL TOP 3 + medals, the friends window, fill the space, room-matches line); THE LATE PROOF CHUNK; the shelf's colours; the duplicate-tab banner |
 | THE GARDEN PARTY PASS | Nov 21 | [passes/garden-party.md](harbor/passes/garden-party.md) | MUSIC OFF = HEAR THE HARBOR (THE SOUND TABLE), GARDEN PARTY (LV 34), THE LAST FOUR SLIM CARDS, THE CODE BOX's first tap, THE PERSONAL-BEST SHARE CARD, NO RESET |
@@ -1840,6 +1842,8 @@ texture masters, `.psd` / `.kra`, audio masters `.wav` / `.flac`); **only the BA
 - **SIX NAMES ON FOUR SIGNS:** roof A · roof B · the hotel blade · the speakeasy blade = four different games a night, every one of the six up
   each week (`tests/city-b-signs.test.mjs`). THE WEEK'S ROTATION stepped `d × 3 mod 6` = 0 · 3 · 0 · 3 — OVERCLOCK sat out a whole week; it now
   steps one more at each wrap (`assignSigns`: `st + floor(st / pool)`).
+- **THE BOOT BUDGET NOW (THE OLD REDS, Nov 29): 305 modules / 6,420 KB of 6,500 — 80 KB of headroom.** The owner's panel sheet (`screens/harbor/remote-panel.js`) + the game card's posters
+  (`ui/game-art.js`) load after the reveal, through THE SKEW WRAPPER; `tests/boot-budget.test.mjs` keeps them out. Before that:
 - **THE BOOT BUDGET:** NOT raised — the trims before this pass had left 5.3 KB; the pass spent ~3 KB (FREEFALL's city side, the late-proof hubs, the accent table): **2.3 KB left** of 6500 KB.
 - **ONE GAME ACCENT TABLE** (`core/marks.js#GAME_ACC`): the PLAY shelf's + PICK A GAME's icon glow and the title's game cards — JAYWALK's +
   HIGH RISE's marks glowed ICE (`#d6f0ff`): title.js's `ACC` had no key for them (PICK A GAME read `tube-logo.js#LOGO_ACC` instead — another

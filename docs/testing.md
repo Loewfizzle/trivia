@@ -1467,3 +1467,10 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   call that died half-way; after the close (PENTHOUSE); after the crowning; a 3-weeks-old day; too old; the 3-try days; /admin.
 - `node e2e-daily-release.mjs "<chromium>" --base … --shots …` on a `DAILY_TEST=1 … --emu` server: a held ticket → RELEASE → its place, FREEFALL's tries, JAYWALK's finished ticket + its
   sheet, COUNTS FROM TOMORROW on the tickets + three end cards. Preview: daily-preview.html `&tap=<id>` · `?view=end&game=…&counted=new|held|yes`.
+
+## THE OLD REDS (Nov 29)
+- `strip-match.mjs`: 0 over in both modes at 402 · 330 · 430 — a red there is a real mismatch now (docs/vault.md "THE STRIP MATCH IS GREEN").
+- `e2e-endboard.mjs "<chromium>" [dir]` — THE END-SCREEN BOARD: a friend's first run on the next end screen, the three-row window, the ONE global read, S10 + the finger; nothing scrolls + no dead band at
+  375 × 667 · 390 × 844 (47 / 34) · 430 × 932, every game with the block (44 checks, no emulator).
+- `tests/first-frame.test.mjs` — THE FIRST FRAME's pieces. The harbor `load` group's LOAD WEATHER may see the real clock's neon switch-on as "a bake crossfade after the reveal" in the minutes round sunset
+  (seen once at 17:15, 34 / 34 twice after): re-run it later, not a bug.

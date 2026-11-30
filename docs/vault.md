@@ -975,3 +975,25 @@ delivery folder). `js/fx/ff-specs.js` = the crops + the hero boxes in JAYWALK's 
 face to the RIGHT — the hero 0.78–0.79 across, clear of the tier gem; the left its dark ground), the full card's art set right at 80 %.
 Unlocked ONLY by FREEFALL's achievements on the feat flags of the SERVER's replay (`freefall-harbor` · `freefall-terminal` ·
 `freefall-bottom`) — nothing is awarded while THE SWITCH is OFF.
+
+## THE STRIP MATCH IS GREEN (THE OLD REDS, Nov 29 — docs/harbor/passes/old-reds.md; both modes, 402 · 330 · 430, the limit untouched)
+- **THE FIRST FRAME** (`fx/renderer.js#slotTime` · `easedRun` · `fx/kit.js#hand`): a slot's motion starts AT its still's moment and from rest (full speed after `EASE_IN` 2.4 s; ±4 % by the row's
+  pace, so two of the same card drift apart). A NEW effect: `draw(t = stillT)` must draw what its still frame draws — anchor a loop at `stillT` (`fract(stillU + (t − stillT) / P)`), blend a
+  value the still frame pins with `hand(Q, still, live)`, call the same `r()`s in both branches. A draw that cannot paint yet `return false`s (nothing drawn): the strip keeps its still.
+- **A still = the list's own draw** (`STILL_OPTS`: seed 1, calm 1) and a list's live strip draws seed 1 too (`live-lane.js#laneOpts`; the row's seed = its pace). Kinds: `s` a full-bleed scene · `l` a
+  layer over the card's own material · `w` the same at every width step (it lays out by the width) · `s` beside `l` / `w` = any tile that is not a slim strip. The layers sit over `.vl-mat::after` (z 1).
+- The check starts each live strip as a list does (`fullcard-preview.html#__live` — its own 2D canvas, on screen). `--still` = the still frame; without it = ~0.6 s into the motion.
+| card | was (still · moving) | the cause → the fix |
+| --- | --- | --- |
+| sg-btc | 24.2 · 32 | baked before its light + coins loaded → the bake waits for every plate; the draw waits for all its art; kind w; the strip starts in the burn its still shows (its row's pace slides it apart after) |
+| smoke · aurora · glitter · frostbite · century | 20.4 · 15.3 · 12.8 (the last two under) | baked calm 0 / seed 3 → STILL_OPTS |
+| marquee | 12.5 · 15 | a bulb more or fewer than the bake's 360 pt → kind w on its 15-pt bulb steps; the chase comes in from all-lit |
+| neoncamo · prism · legend · wildfire · eternal | 11.4 · 12.9 · 16.7 · 12.7 · 12.5 | baked on black in place of the card's own material → s + l; wildfire's + eternal's still drew other random tongues than the live one |
+| dev-source | 15 · 33.4 | its code was four live source files (every edit changed it) → the snapshot `assets/vault/dev-code.txt` (`build-card-stills.mjs --code` = a fresh one); its letters baked before the mono font → it waits (2.5 s at most); kind w at 2× |
+| dev-switchboard | 9.4 · 10.9 | the card's dark wash lay over the layer → z-index 1; the beat, the hum, the dust blend in |
+| sg-ghostship · sg-aurora · sg-ufo | under · 18.5 · 21.1 · 10.3 | their model arrives late (drawn without it) → `false` until it is in; their loops anchored at the still; kind w (but the UFO) |
+| founder · sg-blackbird · sg-f22 | over at 330 | the 360-pt bake cropped → kind w |
+| noir · inferno · marquee-gold · comeback · buzzed · first-ko | moving only, 12–24 | the random moment → THE FIRST FRAME (first-ko starts with its block cracked, the KO handed off before the burst) |
+LAB_V + a LAB_CHANGES line for the 21 strips whose still or start changed; no art redrawn. FIRST KO stays v1.
+- **THE GL PAINTER's VERTEX WRITER** (`fx/gl.js`): a vertex = four floats + a colour word + a misc word made once a primitive; no array a point; `ctx.fxLine(x0, y0, x1, y1)` = a stroked straight piece
+  without a path (use `if (c.fxLine)` — the 2D context has none). A full lobby of 8 at 4× CPU: 17–20 ms of script → 7–12, 60 fps. An edit there = an old-vs-new pixel check over every effect.
