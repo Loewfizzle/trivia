@@ -60,9 +60,12 @@ try {
   // ================================================================ 2. the collapsible rows
   let R = await rowsOf(p);
   ok(R.map(r => r.id).join() === ids.join() && R.every(r => !r.open && r.exp === 'false' && r.cards === 0 && r.strips === 0 && r.h >= 44), `six rows in the tickets' order, all closed, no slim card built (${R.map(r => r.h).join(' / ')} pt)`);
-  ok(R.every(r => /YOU \d+(ST|ND|RD|TH)|NOT PLAYED/.test(r.t)) && /FLOORS/.test(R[5].t) && /LANES/.test(R[3].t) && /GUESSES/.test(R[0].t) && /\d:\d\d/.test(R[1].t), `each: the leader + the result in its measure + YOUR place ("${R[3].t}" · "${R[5].t}")`);
+  ok(R.every(r => /YOU (\d+(ST|ND|RD|TH)|[12] OF 3 DAYS)|NOT PLAYED/.test(r.t) && /AVG /.test(r.t)) && /FLOORS/.test(R[5].t) && /LANES/.test(R[3].t) && /GUESSES/.test(R[0].t) && /\d:\d\d/.test(R[1].t), `each: the leader + the result in its measure + YOUR place ("${R[3].t}" · "${R[5].t}")`);
   await tapRow(p, 'freefall'); await strips(p); R = await rowsOf(p);
   ok(R[5].open && R[5].exp === 'true' && R[5].cards >= 10 && R[5].strips === R[5].cards && R.slice(0, 5).every(r => !r.open && r.strips === 0), `FREEFALL opens: ${R[5].cards} slim cards, built now`);
+  // (the averages, Nov 29: the ranked rows "AVG … · n DAYS", then the ones under 3 days — no rank, no medal, "1 OF 3 DAYS")
+  const av = await p.evaluate(() => [...document.querySelectorAll('.dy-wk-d.is-open .dy-crow')].map(r => ({ rank: r.querySelector('.lb-rank').innerText.trim() || 'M', none: r.querySelector('.lb-rank').classList.contains('is-none'), medal: !!r.querySelector('.lb-rank .medal, .lb-rank svg'), t: r.querySelector('.lb-sub').innerText.trim() })));
+  { const rk = av.filter(r => !r.none), un = av.filter(r => r.none); ok(rk.length >= 3 && rk.every(r => /^AVG \d+(\.\d)? FLOORS · [3-7] DAYS$/.test(r.t)) && un.every(r => /^[12] OF 3 DAYS$/.test(r.t) && !r.medal) && un.length >= 2 && av.slice(0, rk.length).every(r => !r.none), `FREEFALL's week: ${rk.length} ranked ("${rk[0] && rk[0].t}"), ${un.length} under 3 days ("${un[0] && un[0].t}")`); ok(await p.evaluate(() => [...document.querySelectorAll('.dy-wk-d.is-open .vl-name')].every(e => /[A-Z]{2}/.test(e.innerText))), 'every row’s NAME is the player’s'); }
   const before = await p.evaluate(() => { const b = document.querySelector('.dy-wk-d[data-id="freefall"] .dy-wk-b'); b.scrollIntoView({ block: 'center' }); return 0; }); void before;
   await tapRow(p, 'highrise'); await strips(p); R = await rowsOf(p);
   ok(R[4].open && !R[5].open && R[5].strips === 0 && R.filter(r => r.open).length === 1, 'HIGH RISE opens → FREEFALL closes (ONE open), its cards gone');
@@ -92,6 +95,19 @@ try {
   ok((await p.evaluate(() => window.__dyWeekCalls)) === 2, 'and is asked once more (a new visit)');
   await p.close();
 
+  // ================================================================ 2b. THE "?" → HOW THE WEEK WORKS
+  for (const [w, h] of [[375, 667], [390, 844], [430, 932]]) for (const look of ['night', 'day']) {
+    p = await open(`${WEEK}&look=${look}`, { w, h });
+    const q = await p.evaluate(() => { const b = document.querySelector('.dy-help'), r = b.getBoundingClientRect(), i = b.querySelector('i').getBoundingClientRect(), s = [...document.querySelectorAll('.dy-tab')].pop().getBoundingClientRect(); return { w: r.width, h: r.height, right: r.right <= innerWidth, after: i.left >= s.right - 16, round: getComputedStyle(b.querySelector('i')).borderRadius, press: b.hasAttribute('data-press'), col: getComputedStyle(b).color }; });
+    ok(q.w >= 44 && q.h >= 44 && q.right && q.after && q.round === '50%' && q.press, `THE "?" ${w} ${look}: a 44 pt round outline right after SCORES (${q.col})`);
+    await p.evaluate(() => { localStorage.setItem('na:pv:key', '"x"'); document.querySelector('.dy-help').click(); }); await p.waitForSelector('.dy-wh.is-in'); await sleep(500);
+    const s = await p.evaluate(() => { const b = document.querySelector('.dy-wh .sh-body'), R = document.querySelector('.dy-wh-rules').getBoundingClientRect(), x = document.querySelector('.dy-wh .sh-x').getBoundingClientRect(), B = b.getBoundingClientRect(), c = document.querySelector('.dy-wh-close'); return { n: document.querySelectorAll('.dy-wh-rules li').length, rules: R.bottom <= B.bottom + 1 && R.top >= B.top - 1, x: x.top >= 0 && x.width >= 44, key: document.querySelector('.dy-wh-key').innerText, last: c === b.lastElementChild, ch: c.getBoundingClientRect().height, over: b.scrollWidth - b.clientWidth }; });
+    ok(s.n === 7 && s.rules && s.x && /SAVE YOUR KEY/.test(s.key) && /gone for good/.test(s.key) && s.last && s.ch >= 44 && s.over <= 0, `HOW THE WEEK WORKS ${w} ${look}: seven lines without scrolling, SAVE YOUR KEY, × at the top + CLOSE at the foot`);
+    if (w !== 430) await shot(p, `help-${w}-${look}`);
+    await p.evaluate(() => document.querySelector('.dy-wh-close').click()); await sleep(500); ok(!(await p.$('.dy-wh')), 'CLOSE closes it');
+    await p.evaluate(() => document.querySelector('.dy-help').click()); await p.waitForSelector('.dy-wh.is-in'); await p.keyboard.press('Escape'); await sleep(500); ok(!(await p.$('.dy-wh')), 'Esc too');
+    await p.close();
+  }
   // ================================================================ 3. the FRIENDS box
   p = await open(`${WEEK}&look=night&friends=1&open=freefall&rank=14`); await strips(p); await p.evaluate(() => { document.querySelector('.dy-scroll').scrollTop = 0; });
   const fr = await p.evaluate(() => ({ champ: !!document.querySelector('.dy-champ'), head: document.querySelector('.dy-wk-h').innerText, n: document.querySelectorAll('.dy-wk-race .dy-crow').length, me: document.querySelectorAll('.dy-wk-race .dy-crow.is-me').length, names: [...document.querySelectorAll('.dy-wk-race .vl-strip')].map(s => (s.querySelector('.vl-name, .vl-nm, b') || s).textContent.trim().slice(0, 14)), ranks: [...document.querySelectorAll('.dy-wk-race .dy-crow')].map(r => r.querySelector('.lb-rank svg') ? 'M' : r.querySelector('.lb-rank').innerText), open: document.querySelectorAll('.dy-wk-d.is-open .dy-crow').length }));

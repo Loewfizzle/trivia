@@ -2,16 +2,18 @@
 // the dailies' WEEK — Mon–Sun on the 4 am Eastern day line (daily-points.js#weekOfDay = week.js#weekKey).
 //   THE RACE  = the player's BEST 5 DAYS of the 7 (`raceOf` — the ONE rule: the finish, the copy, the backfill, the release, the crowning) + the TIME that
 //               total was reached (`at`): ties = whoever got there first. A week before BEST_FROM: the sum of all its days (dp.w[wk].t), as it was.
-//   EACH DAILY = a player's BEST result that week in the daily's own measure (`better` — daily-best.js#BEST_RULES, the cartridges' own word; a lockout /
-//               a caught run is a result too, the last of them) + when it was set: ties = the earlier one.
+//   EACH DAILY = THE AVERAGE OF THE PLAYER'S BEST 5 DAYS of it (`avgOf` — ONE rule too; ranked from RANK_DAYS days played, 1–2 days listed below). A week
+//               before BEST_FROM: the BEST result that week in the daily's own measure (`better` — daily-best.js#BEST_RULES, the cartridges' own word; a
+//               lockout / a caught run is a result too, the last of them) + when it was set: ties = the earlier one.
 // THE TRUTH is the player's own stats (pstats/{pid}/dp: the days' points d/{day}, the week w/{wk} — { t (the SUM), g, at (THE RACE's), dt: { [day]: when
-// that day's points were reached }, d?: { [day]: pts } (a seeded old week's days the stats no longer keep), b: { [game]: { s, at, e? } } }), written inside
+// that day's points were reached }, d?: { [day]: pts } (a seeded old week's days the stats no longer keep), b: { [game]: { s, at, e? } } (the week's best), ds: { [game]: { [day]: { s, at } } } }), written inside
 // the finish's ONE transaction (api/daily.js#finishRun · #raiseRun), a COUNTED result only; THE BOARD's copy beside it (server-only), right after:
-//   week/{wk}/r/{pid}: { t, at, d?: { [day]: { t, at } } } · week/{wk}/b/{game}/{pid}: { s, at, e? } · week/{wk}/full: 1 (the backfill built it whole)
+//   week/{wk}/r/{pid}: { t, at, d?: { [day]: { t, at } } } · week/{wk}/b/{game}/{pid}: { s, at, e?, d?: { [day]: { s, at } } } · week/{wk}/full: 1 (the backfill built it whole)
 //   progress/champion: { pid, pub: { id, week, pts, at }, log: { [wk]: pid } }   (pub = the ONLY public part — a BOARD id, never a pid: database.rules.json;
 //     log = THE CROWN COUNT's ledger, server-only: every week's winner, so a player's crowns = the weeks with their name — never counted twice)
 import { weekOfDay } from './daily-points.js';
 import { BEST_RULES } from './daily-best.js';
+import { turnDay } from './week.js';
 
 export const RACE_SHOW = 10;
 /** weeks older than this many back are pruned (the running week + 3 before it stay) */
@@ -28,6 +30,34 @@ const keyN = (n, c) => { const d = new Date(n * 864e5), p = x => String(x).padSt
 export const weekBack = (wk, n = 1) => keyN(monN(wk) - 7 * n, 'w');
 /** a week's seven day keys, Monday first */
 export const daysOfWeek = wk => Array.from({ length: 7 }, (_, i) => keyN(monN(wk) + i, 'd'));
+
+// ---- EACH DAILY: THE AVERAGE OF YOUR BEST 5 DAYS
+/** days played to be ranked (fewer = listed below: 1 OF 3 DAYS · 2 OF 3 DAYS) */
+export const RANK_DAYS = 3;
+/** a stored score → the number that is averaged, the daily's own measure. A FAILED day counts too, as the worst a finished one can be + a little: THE
+ *  PASSWORD locked out = 13 guesses (one door open) / 14 (none) · COAST CLEAR caught = 20:00 (a clear counts 15:00 at most) */
+export const MEASURE = Object.freeze({
+  password: s => (s < 100 ? s : s < 200 ? 13 : 14), coastclear: s => (s >= 10000 ? 1200 : Math.min(900, s)), drop: s => Math.floor(s / 1000) / 10,
+  jaywalk: s => Math.floor(s / 1e5), highrise: s => Math.floor(s / 1e8), freefall: s => Math.floor(s / 1e5),
+});
+const sorted5 = (game, list) => [...list].sort((a, b) => (weekBetter(game, a.s, b.s) ? -1 : weekBetter(game, b.s, a.s) ? 1 : 0)).slice(0, BEST_DAYS).map(x => MEASURE[game](Number(x.s)));
+/** one player's days of one daily ({ [day]: { s, at } }) → { v: the average of the best 5 days, n: the days played, at: when that average was reached } |
+ *  null (none) — a day outside the best 5 changes nothing but n */
+export function avgOf(game, days) {
+  const list = Object.values(days || {}).filter(x => x && num(x.s) != null);
+  if (!MEASURE[game] || !list.length) return null;
+  const best = sorted5(game, list), sig = best.join(), v = best.reduce((a, x) => a + x, 0) / best.length;
+  let at = 0;
+  for (const T of [...new Set(list.map(x => Number(x.at) || 0))].sort((a, b) => a - b)) { at = T; if (sorted5(game, list.filter(x => (Number(x.at) || 0) <= T)).join() === sig) break; }
+  return { v, n: list.length, at };
+}
+/** the days of one daily out of a player's week (a result from before the days were kept = the week's best, on its own day) */
+export function daysOf(W, game, wk) {
+  const ds = W && W.ds && W.ds[game], b = W && W.b && W.b[game];
+  if (ds || !b || num(b.s) == null) return ds || {};
+  const all = daysOfWeek(wk), k = b.at ? turnDay(Number(b.at)) : all[0];
+  return { [all.includes(k) ? k : all[0]]: { s: b.s, at: b.at || 0 } };
+}
 
 // ---- BEST 5 OF 7 (THE ONE RULE)
 /** a player's days of one week: { [day]: { t, at } } — the points from the kept days (dp.d; a seeded week's own `d` for the days no longer kept), the time
@@ -77,7 +107,10 @@ export function weekStep(dp0, dp1, { game, day, score, now, extra = null, late =
   if (!W || !(W.t > 0)) return null;
   const was = dp0 && dp0.w && dp0.w[wk], moved = !was || was.t !== W.t;
   const cur = W.b && W.b[game], better = weekBetter(game, score, cur && cur.s) || (late && !!cur && num(cur.s) === num(score) && Number(now) < Number(cur.at || 0));
-  if (!moved && !better) return null;
+  // (the day's own result: the average's days — from BEST_FROM)
+  const days = wk >= BEST_FROM && BEST_RULES[game] ? daysOf(W, game, wk) : null, dn = days && days[day];
+  const kept = days && (!dn || weekBetter(game, score, dn.s) || (late && num(dn.s) === num(score) && Number(now) < Number(dn.at || 0))) && num(score) != null ? { ...days, [day]: { s: Number(score), at: Number(now) || 0 } } : null;
+  if (!moved && !better && !kept) return null;
   let when = {};
   if (moved && wk < BEST_FROM) when = { at: late ? Math.max(Number(was && was.at) || 0, Number(now) || 0) : Number(now) || 0 };
   else if (moved) {
@@ -90,7 +123,7 @@ export function weekStep(dp0, dp1, { game, day, score, now, extra = null, late =
     }
     when = { dt, at: raceOf(d1).at };
   }
-  return { ...dp, w: { ...dp.w, [wk]: { ...W, ...when,
+  return { ...dp, w: { ...dp.w, [wk]: { ...W, ...when, ...(kept ? { ds: { ...(W.ds || {}), [game]: kept } } : {}),
     ...(better ? { b: { ...(W.b || {}), [game]: { s: Number(score), at: Number(now) || 0, ...(extra && typeof extra === 'object' ? { e: extra } : {}) } } } : {}) } } };
 }
 
@@ -101,7 +134,7 @@ export function weekPaths(pid, dp, wk) {
   const R = raceTotal(dp, wk);
   if (!(R.t > 0)) return out;
   out[`week/${wk}/r/${pid}`] = { t: R.t, at: R.at, ...(wk < BEST_FROM ? {} : { d: raceDays(dp, wk) }) };
-  for (const [g, b] of Object.entries(W.b || {})) if (BEST_RULES[g]) out[`week/${wk}/b/${g}/${pid}`] = { s: b.s, at: b.at || 0, ...(b.e ? { e: b.e } : {}) };
+  for (const [g, b] of Object.entries(W.b || {})) if (BEST_RULES[g]) out[`week/${wk}/b/${g}/${pid}`] = { s: b.s, at: b.at || 0, ...(b.e ? { e: b.e } : {}), ...(wk < BEST_FROM ? {} : { d: daysOf(W, g, wk) }) };
   return out;
 }
 
@@ -118,7 +151,8 @@ export function seedWeek(dp, wk, { r = null, b = null } = {}) {
   t = Math.max(t, num(r && r.t) || 0);
   if (!(t > 0)) return dp;
   const best = Object.fromEntries(Object.entries(b || {}).filter(([id, x]) => BEST_RULES[id] && x && num(x.s) != null).map(([id, x]) => [id, { s: Number(x.s), at: num(x.at) || 0, ...(x.e ? { e: x.e } : {}) }]));
-  return { ...dp, w: { ...(dp.w || {}), [wk]: { t, g, ...(num(r && r.at) ? { at: Number(r.at) } : {}), ...(Object.keys(d).length ? { d } : {}), ...(Object.keys(dt).length ? { dt } : {}), ...(Object.keys(best).length ? { b: best } : {}) } } };
+  const ds = wk < BEST_FROM ? {} : Object.fromEntries(Object.entries(b || {}).filter(([id, x]) => BEST_RULES[id] && x && x.d).map(([id, x]) => [id, x.d]));
+  return { ...dp, w: { ...(dp.w || {}), [wk]: { t, g, ...(num(r && r.at) ? { at: Number(r.at) } : {}), ...(Object.keys(d).length ? { d } : {}), ...(Object.keys(dt).length ? { dt } : {}), ...(Object.keys(best).length ? { b: best } : {}), ...(Object.keys(ds).length ? { ds } : {}) } } };
 }
 
 const byAt = (a, b) => ((a.at || Infinity) - (b.at || Infinity)) || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
@@ -135,6 +169,20 @@ export function bestRows(game, node, { out = new Set(), keep = null } = {}) {
   return Object.entries(node || {}).map(([k, v]) => ({ k, s: num(v && v.s), at: num(v && v.at) || 0, ...(v && v.e ? { e: v.e } : {}) }))
     .filter(r => r.s != null && (r.k === keep || !out.has(r.k))).sort((a, b) => sign * (a.s - b.s) || byAt(a, b)).map((r, i) => ({ ...r, rank: i + 1 }));
 }
+/** one daily's week from BEST_FROM: THE AVERAGE (avgOf) — the ranked ones best first (ties = reached first), then the players under RANK_DAYS days (no rank),
+ *  the most days first → [{ k, v, n, at, rank | null }] */
+export function avgRows(game, node, { out = new Set(), keep = null, wk = BEST_FROM } = {}) {
+  const R = BEST_RULES[game];
+  if (!R || !MEASURE[game]) return [];
+  const sign = R.better === 'low' ? 1 : -1;
+  const all = Object.entries(node || {}).filter(([k]) => k === keep || !out.has(k)).map(([k, x]) => ({ k, ...(avgOf(game, daysOf({ ds: x && x.d ? { [game]: x.d } : null, b: { [game]: x } }, game, wk)) || { n: 0 }) })).filter(r => r.n > 0);
+  const by = (a, b) => sign * (a.v - b.v) || byAt(a, b), ranked = all.filter(r => r.n >= RANK_DAYS).sort(by);
+  return [...ranked.map((r, i) => ({ ...r, rank: i + 1 })), ...all.filter(r => r.n < RANK_DAYS).sort((a, b) => b.n - a.n || by(a, b)).map(r => ({ ...r, rank: null }))];
+}
+/** a daily's week rows by the week's own rule */
+export const dailyRows = (game, node, wk, o = {}) => (wk < BEST_FROM ? bestRows(game, node, o) : avgRows(game, node, { ...o, wk }));
+/** places re-counted after rows were left out (an unranked row keeps none) */
+export const reRank = rows => { let n = 0; return rows.map(r => (r.rank == null ? r : { ...r, rank: ++n })); };
 /** a list cut to the first `n` + the viewer's own row when below them → { rows, me | null } */
 export function topAndMe(rows, pid, n = RACE_SHOW) {
   const at = rows.findIndex(r => r.k === pid);
@@ -185,7 +233,8 @@ export function weekFill(dp, wk, recs) {
   if (!(t > 0)) return { dp: null, t: 0, unknown: false };
   let last = 0;
   const lastOf = {};
-  const b = { ...((W0 && W0.b) || {}) };
+  const b = { ...((W0 && W0.b) || {}) }, ds = {};
+  if (wk >= BEST_FROM) for (const id of Object.keys((W0 && W0.b) || {})) { const x = daysOf(W0, id, wk); if (Object.keys(x).length) ds[id] = { ...x }; }
   for (const [id, byDay] of Object.entries(recs || {})) {
     if (!BEST_RULES[id]) continue;
     for (const d of days) {
@@ -193,6 +242,7 @@ export function weekFill(dp, wk, recs) {
       if (!r || num(r.s) == null) continue;
       if (num(r.at) > last) last = Number(r.at);
       if (num(r.at) > (lastOf[d] || 0)) lastOf[d] = Number(r.at);
+      if (wk >= BEST_FROM) { const x = (ds[id] ||= {}); if (!x[d] || weekBetter(id, r.s, x[d].s)) x[d] = { s: Number(r.s), at: num(r.at) || 0 }; }
       if (weekBetter(id, r.s, b[id] && b[id].s)) b[id] = { s: Number(r.s), at: num(r.at) || 0, ...(r.e ? { e: r.e } : {}) };
     }
   }
@@ -204,7 +254,7 @@ export function weekFill(dp, wk, recs) {
     for (const [k, x] of Object.entries(D1)) { x.at = num(W0 && W0.dt && W0.dt[k]) || (old ? Number(W0.at) : 0) || lastOf[k] || 0; if (x.at) dt[k] = x.at; }
     ({ t: race, at } = raceOf(D1));
   }
-  const W = { t, g, ...(at ? { at } : {}), ...(dt && Object.keys(dt).length ? { dt } : {}), ...(W0 && W0.d ? { d: W0.d } : {}), ...(Object.keys(b).length ? { b } : {}) };
+  const W = { t, g, ...(at ? { at } : {}), ...(dt && Object.keys(dt).length ? { dt } : {}), ...(W0 && W0.d ? { d: W0.d } : {}), ...(Object.keys(b).length ? { b } : {}), ...(Object.keys(ds).length ? { ds } : {}) };
   const same = W0 && JSON.stringify(sortKeys(W)) === JSON.stringify(sortKeys(W0));
   if (same) return { dp: null, t: race, unknown: !at };
   const w = { ...((dp && dp.w) || {}), [wk]: W };

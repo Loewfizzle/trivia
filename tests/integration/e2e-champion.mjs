@@ -65,7 +65,7 @@ await H.run(async () => {
   // ---- 4. THE BOARD · 5. SCORES → THIS WEEK (from the title: no room)
   const p3 = await H.openPlayer(2); await p3.waitForFunction('!document.getElementById("boot") && !!window.__arcade && !!window.__arcade.state.uid', { timeout: 60000 }); await p3.evaluate(() => localStorage.setItem('na:c2:profile', JSON.stringify({ name: 'CARA', color: 'green', avatar: 'star' }))); await reload(2); await pages[2].waitForFunction(() => { const m = JSON.parse(localStorage.getItem('na:c2:me') || 'null'); return m && m.pid; }, { timeout: 25000 });
   await pages[2].evaluate(() => import('/js/daily/today.js').then(m => m.loadToday({ fresh: true })));
-  const rec = await pages[2].evaluate(() => import('/js/daily/today.js').then(m => m.todayNow().champ)); ok(rec && rec.id === boardId(pid[1]) && rec.week === last && Object.keys(rec).length === 2, `the record rides on the dock's own call: a BOARD id + the week, nothing else (${JSON.stringify(rec)})`);
+  const rec = await pages[2].evaluate(() => import('/js/daily/today.js').then(m => m.todayNow().champ)); ok(rec && rec.id === boardId(pid[1]) && rec.week === last && Object.keys(rec).length === 3 && rec.n === 'MAXIMILIANOS', `the record rides on the dock's own call: a BOARD id + the week + the public name, nothing else (${JSON.stringify(rec)})`);
   const sock = await pages[2].evaluate(() => import('/js/firebase.js').then(m => m.lineInfo())); ok(sock.parked, 'the title opens no database socket for it');
   await pages[2].evaluate(() => import('/js/store.js').then(m => m.setState({ view: 'board' })));
   await pages[2].waitForFunction(() => document.querySelector('.board-screen, .bd'), { timeout: 15000 }).catch(() => {});

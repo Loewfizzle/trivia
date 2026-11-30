@@ -99,7 +99,7 @@ test('THE `week` ANSWER: ONE call — the race (public faces by board id, never 
   assert.deepEqual(w.race.rows.map(r => [name(r), r.rank, !!r.me, !!r.f]), [['ANN', 1, true, false], ['BOB', 2, false, true], ['CAT', 3, false, false]]);
   assert.equal(w.race.rows[1].id, boardId(bob));
   assert.deepEqual(w.games.password.rows.map(name), ['ANN', 'CAT', 'BOB'], '2 + 2 + 4: the tie to Monday’s');
-  assert.deepEqual([w.games.password.mine.rank, w.games.coastclear.mine, w.games.coastclear.rows.length], [1, undefined, 1], 'NOT PLAYED: no place of yours');
+  assert.deepEqual([w.games.password.mine.rank, w.games.password.mine.dn, w.games.coastclear.mine, w.games.coastclear.rows.length], [undefined, 2, undefined, 1], '2 OF 3 DAYS: listed, not ranked · NOT PLAYED: no place of yours');
   assert.deepEqual(w.friends.race.map(r => [r.k, r.rank]), [[ann, 1], [bob, 2]], 'YOUR TABLE: you + your friends, ranked among yourselves');
   assert.deepEqual(w.friends.games.password.map(r => r.k), [ann, bob]);
   const d = await W('w-dee', at(1, 12));
@@ -215,9 +215,9 @@ test('THE CHAMPION LOOK: the record a phone may know (a BOARD id + the week, LAS
   await ref(`profiles/${ann}/ch`).remove(); await ref(`profiles/${bob}/ch`).remove();
   await crownWeek({ now: T });   // (already crowned: the mark healed)
   assert.equal(await val(`profiles/${ann}/ch`), LAST);
-  assert.deepEqual(await championPub(T), { id: boardId(ann), week: LAST });
-  const t = await D('w-cat', { action: 'today' }, T); assert.deepEqual(t.champ, { id: boardId(ann), week: LAST }); assert.ok(!JSON.stringify(t.champ).includes(ann));
-  const { boardQuery } = await import('../../api/board.js'); assert.deepEqual((await boardQuery({ b: 'daily', p: 'all' }, T)).champ, { id: boardId(ann), week: LAST });
+  const NAME = await val(`profiles/${ann}/n`); assert.deepEqual(await championPub(T), { id: boardId(ann), week: LAST, n: NAME }, '+ the public USERNAME (THE ANNOUNCEMENT)');
+  const t = await D('w-cat', { action: 'today' }, T); assert.deepEqual(t.champ, { id: boardId(ann), week: LAST, n: NAME }); assert.ok(!JSON.stringify(t.champ).includes(ann));
+  const { boardQuery } = await import('../../api/board.js'); assert.deepEqual((await boardQuery({ b: 'daily', p: 'all' }, T)).champ, { id: boardId(ann), week: LAST, n: NAME });
   const pg = await playerAnswer('w-cat', { pid: ann }, T); assert.equal(pg.card.ch, LAST); assert.ok(!JSON.stringify(pg).includes(ann), 'never a pid');
   // DON'T COUNT at read; the crown moved → the mark moves
   await ref(`nocount/${ann}`).set({ at: T }); clearNoCount(); forgetChampion(); assert.equal(await championPub(T), null);

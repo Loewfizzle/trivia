@@ -13,7 +13,7 @@ import { api } from '../profile/api.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { stripKit, stripFor, stripFx, markMine } from '../ui/strip-board.js';
 import { TICKET_ART } from './ticket-art.js';
-import { weekLabel, youLine, ordOf, RACE_LINE } from './week-text.js';
+import { weekLabel, youLine, ordOf, ofDays, avgValue, avgLine, RACE_LINE } from './week-text.js';
 
 const ptsOf = n => `${n} ${n === 1 ? 'PT' : 'PTS'}`;
 /** env: { inkVars, opener, resultEl, upd, me(), names(), friendCard(pid), myPublic(), friendsOnly(), repaint(), keep(w), gone() , scroller() } */
@@ -37,7 +37,9 @@ export function createWeek(env) {
   function seed(kept) { if (kept) { w = kept; cached = true; } else { w = null; cached = false; key = ''; } }
 
   // ---- the rows
-  const rankEl = r => h('span.lb-rank', rankMedal(r.rank, { size: 32 }) || ordOf(r.rank));
+  const rankEl = r => (r.rank == null ? h('span.lb-rank.is-none', { 'aria-hidden': 'true' }, '–') : h('span.lb-rank', rankMedal(r.rank, { size: 32 }) || ordOf(r.rank)));
+  /** a daily row's result: the average + its days · under 3 days: how many of the 3 · (a week before the averages: the week's best) */
+  const dailyLine = (id, r, cls) => (r.v == null ? env.resultEl(id, r.s, r.e, cls) : h(`span.${cls || 'lb-score.dy-cscore'}`, r.rank == null ? ofDays(r.dn) : cls ? `AVG ${avgValue(id, r.v)}` : avgLine(id, r)));
   /** one slim-card row: the place left, the card, `line` under it at its right end */
   function rowEl(r, line, cls = '') {
     const target = r.pid ? { pid: r.pid, row: { n: r.name } } : r.me && !r.id ? { pid: env.me().pid } : { id: r.id, dg: 'week', row: r };
@@ -102,7 +104,7 @@ export function createWeek(env) {
     const btn = h('button.dy-wk-b', { type: 'button', 'data-press': true, 'aria-expanded': 'false', 'aria-controls': id, onclick: () => { sfx('select'); toggle(d.id); } },
       h('span.dy-sec-art', { 'aria-hidden': 'true', html: TICKET_ART[d.ticket] || TICKET_ART.star }),
       h('span.dy-wk-mid', h('b.dy-wk-name', d.name),
-        lead ? h('span.dy-wk-leader', h('span.dy-wk-ln', lead.me ? 'YOU' : String(lead.n || lead.name || '').toUpperCase()), h('span.dy-wk-lr', env.resultEl(d.id, lead.s, lead.e, 'dy-wk-res'))) : h('span.dy-wk-leader.is-none', 'NO ONE YET')),
+        lead ? h('span.dy-wk-leader', h('span.dy-wk-ln', lead.me ? 'YOU' : String(lead.n || lead.name || '').toUpperCase()), h('span.dy-wk-lr', dailyLine(d.id, lead, 'dy-wk-res'))) : h('span.dy-wk-leader.is-none', rows.length ? 'NO ONE RANKED YET' : 'NO ONE YET')),
       h(`span.dy-wk-you${mine ? '' : '.is-none'}`, youLine(mine)), h('i.dy-wk-chev', { 'aria-hidden': 'true' }));
     const body = h('div.dy-wk-body', { id, hidden: true });
     const el = h('section.dy-sec.dy-wk-d', { style: env.inkVars(d.id), dataset: { id: d.id } }, btn, body);
@@ -112,7 +114,7 @@ export function createWeek(env) {
   function fill(R) {
     const rows = listOf(R.d.id, env.friendsOnly());
     if (!rows.length) { R.body.replaceChildren(h('p.dy-none', 'NO ONE HAS PLAYED THIS WEEK')); return; }
-    const list = h('ol.board-list.is-strips.dy-cards.dy-wkl', { 'aria-label': `${R.d.name} — the week’s best` }, ...rows.map(r => rowEl(r, env.resultEl(R.d.id, r.s, r.e))));
+    const list = h('ol.board-list.is-strips.dy-cards.dy-wkl', { 'aria-label': `${R.d.name} — the week, your best 5 days` }, ...rows.map(r => rowEl(r, dailyLine(R.d.id, r))));
     R.body.replaceChildren(list);
     dress(list, rows, `week:${R.d.id}`).then(s => { if (s && R.body.hidden) { try { s.destroy(); } catch { /* fine */ } surfaces = surfaces.filter(x => x !== s); } else R.surface = s || null; }).catch(() => {});
   }

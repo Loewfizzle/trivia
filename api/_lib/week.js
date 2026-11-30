@@ -11,7 +11,7 @@ import { publicFaces, boardId } from './lb.js';
 import { tablePids } from '../../js/core/friends.js';
 import { weekKey, weekEndsAt } from '../../js/core/week.js';
 import { streakDay } from '../../js/core/streak.js';
-import { raceRows, bestRows, topAndMe, weekBack, crownStep, crownLogStep, crownCount, RACE_SHOW, KEEP_WEEKS, WEEK_FROM } from '../../js/core/weekly.js';
+import { raceRows, dailyRows, reRank, topAndMe, weekBack, crownStep, crownLogStep, crownCount, RACE_SHOW, KEEP_WEEKS, WEEK_FROM } from '../../js/core/weekly.js';
 
 const CACHE_MS = 15_000, MARGIN = 10;
 let kept = null;   // { wk, at, node }
@@ -119,7 +119,7 @@ export async function pruneWeeks(now = Date.now()) {
 // ---------------------------------------------------------------- THE TAB's ONE ANSWER
 /**
  * → { day, week, ends, champ: { id, week, pts, …face, me?, f? } | null, faces: { id: face }, race: { n, rows: [{ id, rank, t, me?, f? }], me? },
- *     games: { [g]: { n, rows: [{ id, rank, s, e?, me?, f? }], me?, mine?: { rank, s, e? } } }, friends: { race: [{ k, rank, t, me? }], games: { [g]: [{ k, rank, s, e?, me? }] } } }
+ *     games: { [g]: { n, rows: [{ id, rank? (none = under 3 days), v, dn (days), me?, f? }], me?, mine?: { rank?, v, dn } } }, friends: { race: [{ k, rank, t, me? }], games: { [g]: [{ k, rank, s, e?, me? }] } } }
  * PUBLIC FACES ONLY: a stranger is a board id (faces), never a pid; YOUR TABLE is keyed by pid — your own friends list (the server's, ≤ 12), as `today`'s.
  */
 export async function weekView({ pid, now = Date.now(), games = [] }) {
@@ -127,7 +127,7 @@ export async function weekView({ pid, now = Date.now(), games = [] }) {
   const [node, champRec, nc, pfr] = await Promise.all([weekNode(wk, now), val('progress/champion'), noCountSet(now), val(`pfr/${pid}`)]);
   const friendsOf = new Set(Object.keys((pfr && pfr.f) || {}));
   const lists = { race: raceRows(node.r, { out: nc, keep: pid }) };
-  for (const g of games) lists[g] = bestRows(g, (node.b || {})[g], { out: nc, keep: pid });
+  for (const g of games) lists[g] = dailyRows(g, (node.b || {})[g], wk, { out: nc, keep: pid });
   // the faces of every row that can show (each list's top + a margin for hidden profiles), in one go
   const champ = champRec && champRec.pub && champRec.pub.week === weekBack(wk) && !nc.has(champRec.pid) ? champRec : null;
   const cands = new Set([pid, ...(champ ? [champ.pid] : [])]);
@@ -136,11 +136,13 @@ export async function weekView({ pid, now = Date.now(), games = [] }) {
   const hidden = new Set([...cands].filter(k => !faces[k] && k !== pid));
   const pub = {};
   const idOf = k => { const f = faces[k]; if (!f) return null; pub[f.id] = { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g, ...(f.cw ? { cw: f.cw } : {}) }; return f.id; };
-  const face = r => { const id = idOf(r.k); return { ...(id ? { id } : {}), rank: r.rank, ...(r.t != null ? { t: r.t } : { s: r.s, ...(r.e ? { e: r.e } : {}) }), ...(r.k === pid ? { me: 1 } : {}), ...(friendsOf.has(r.k) && r.k !== pid ? { f: 1 } : {}) }; };
+  // (THE RACE's points · a daily's average + its days, from w20261130 · the week's best before)
+  const num = r => (r.t != null ? { t: r.t } : r.v != null ? { v: Math.round(r.v * 100) / 100, dn: r.n } : { s: r.s, ...(r.e ? { e: r.e } : {}) });
+  const face = r => { const id = idOf(r.k); return { ...(id ? { id } : {}), ...(r.rank != null ? { rank: r.rank } : {}), ...num(r), ...(r.k === pid ? { me: 1 } : {}), ...(friendsOf.has(r.k) && r.k !== pid ? { f: 1 } : {}) }; };
   // (a hidden profile — the boards' opt-out — takes no place: THE BOARD's own rule; the viewer's own row always stays)
   const cut = rows0 => {
-    const rows = rows0.filter(r => !hidden.has(r.k)).map((r, i) => ({ ...r, rank: i + 1 })), T = topAndMe(rows, pid), mine = rows.find(r => r.k === pid);
-    return { n: rows.length, rows: T.rows.map(face), ...(T.me ? { me: face(T.me) } : {}), ...(mine ? { mine: { rank: mine.rank, ...(mine.t != null ? { t: mine.t } : { s: mine.s, ...(mine.e ? { e: mine.e } : {}) }) } } : {}) };
+    const rows = reRank(rows0.filter(r => !hidden.has(r.k))), T = topAndMe(rows, pid), mine = rows.find(r => r.k === pid);
+    return { n: rows.length, rows: T.rows.map(face), ...(T.me ? { me: face(T.me) } : {}), ...(mine ? { mine: { ...(mine.rank != null ? { rank: mine.rank } : {}), ...num(mine) } } : {}) };
   };
   const out = { day: streakDay(now), week: wk, ends: weekEndsAt(now), champ: null, race: cut(lists.race), games: {} };
   for (const g of games) out.games[g] = cut(lists[g]);
@@ -148,8 +150,8 @@ export async function weekView({ pid, now = Date.now(), games = [] }) {
   // YOUR TABLE's week: you + your friends (the same ≤ 12 `today` reads), ranked among themselves
   const table = new Set([pid, ...tablePids(pfr || {}, pid, null, now)]);
   const mineOnly = node2 => Object.fromEntries(Object.entries(node2 || {}).filter(([k]) => table.has(k)));
-  const row = r => ({ k: r.k, rank: r.rank, ...(r.t != null ? { t: r.t } : { s: r.s, ...(r.e ? { e: r.e } : {}) }), ...(r.k === pid ? { me: 1 } : {}) });
-  out.friends = { race: raceRows(mineOnly(node.r)).map(row), games: Object.fromEntries(games.map(g => [g, bestRows(g, mineOnly((node.b || {})[g])).map(row)])) };
+  const row = r => ({ k: r.k, ...(r.rank != null ? { rank: r.rank } : {}), ...num(r), ...(r.k === pid ? { me: 1 } : {}) });
+  out.friends = { race: raceRows(mineOnly(node.r)).map(row), games: Object.fromEntries(games.map(g => [g, dailyRows(g, mineOnly((node.b || {})[g]), wk).map(row)])) };
   out.faces = pub;
   return out;
 }

@@ -7,9 +7,9 @@ import { pointsStep, weekOfDay, POINT_DAILIES } from '../js/core/daily-points.js
 import { pointsRaise, BEST_RULES } from '../js/core/daily-best.js';
 import { weekKey, turnAt } from '../js/core/week.js';
 import { streakDay } from '../js/core/streak.js';
-import { weekStep, weekPaths, weekBetter, weekBack, daysOfWeek, raceRows, bestRows, topAndMe, crownStep, weekFill, seedWeek, raceOf, raceTotal, raceDays, WEEK_FROM, BEST_FROM, BEST_DAYS, KEEP_WEEKS } from '../js/core/weekly.js';
+import { weekStep, weekPaths, weekBetter, weekBack, daysOfWeek, raceRows, bestRows, topAndMe, crownStep, weekFill, seedWeek, raceOf, raceTotal, raceDays, avgOf, avgRows, dailyRows, daysOf, reRank, MEASURE, RANK_DAYS, WEEK_FROM, BEST_FROM, BEST_DAYS, KEEP_WEEKS } from '../js/core/weekly.js';
 import { ticketState, gatedWhy, BEING_CHECKED, COUNTS_FROM_TOMORROW } from '../js/daily/today-logic.js';
-import { weekLabel, youLine, RACE_LINE } from '../js/daily/week-text.js';
+import { weekLabel, youLine, ofDays, avgLine, avgValue, WEEK_RULES, RACE_LINE } from '../js/daily/week-text.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const WK = 'w20261130', MON = 'd20261130', TUE = 'd20261201';
@@ -205,6 +205,60 @@ test('BEST 5 OF 7: ONE rule — the copy, the tab, the crown and the backfill al
   for (const f of ['api/_lib/week.js', 'api/_lib/week-fill.js', 'api/daily.js', 'js/daily/week-tab.js']) assert.doesNotMatch(read(f), /slice\(0, ?5\)\.reduce|best5/, f);
   assert.match(read('api/_lib/week-fill.js'), /totals\[pid\] = \{ t: R\.t,/);
   assert.match(read('api/_lib/board-fill.js'), /o\.dt \? \{ dt: o\.dt \}/, 'the boards’ back-fill keeps the day times');
+});
+
+// ---- EACH DAILY = THE AVERAGE OF YOUR BEST 5 DAYS (the inbox, Nov 29 11:37 pm)
+/** one daily's live week: [[day index, stored score, finish time]…] → its days (as weekStep keeps them) */
+const daily = (game, list) => daysOf(list.reduce((dp, [i, sc, now]) => fin(dp, game, DAYS[i], 50, sc, now), null).w[WK], game, WK);
+
+test('THE AVERAGE: guesses (low) over 7 / 5 / 3 / 2 days — the best 5 alone; `at` = when that average was reached; a failed day counts 13 / 14 guesses', () => {
+  const P = l => avgOf('password', daily('password', l));
+  assert.deepEqual(P([[0, 4, 1], [1, 6, 2], [2, 5, 3]]), { v: 5, n: 3, at: 3 });
+  assert.deepEqual(P([[0, 4, 1], [1, 6, 2]]), { v: 5, n: 2, at: 2 });
+  assert.deepEqual(P([[0, 4, 1], [1, 6, 2], [2, 5, 3], [3, 3, 4], [4, 7, 5]]), { v: 5, n: 5, at: 5 });
+  const seven = P([[0, 4, 1], [1, 6, 2], [2, 5, 3], [3, 3, 4], [4, 7, 5], [5, 206, 6], [6, 2, 7]]);
+  assert.deepEqual(seven, { v: (2 + 3 + 4 + 5 + 6) / 5, n: 7, at: 7 }, 'the lockout + the worst out');
+  assert.deepEqual(P([[0, 4, 1], [1, 6, 2], [2, 5, 3], [3, 3, 4], [4, 7, 5], [5, 9, 6]]), { v: 5, n: 6, at: 5 }, 'a worse sixth day moves neither the average nor its time');
+  assert.equal(P([[0, 4, 1], [1, 106, 2], [2, 206, 3]]).v, (4 + 13 + 14) / 3);
+  assert.equal(avgOf('password', {}), null); assert.equal(avgOf('nothing', { a: { s: 1 } }), null);
+});
+
+test('THE AVERAGE: a time daily + a floors / lanes daily — in their own measure (the tie-break ticks never in it); COAST CLEAR caught = 20:00, a slow clear 15:00 at most', () => {
+  assert.deepEqual(avgOf('coastclear', daily('coastclear', [[0, 60, 1], [1, 120, 2], [2, 90, 3]])), { v: 90, n: 3, at: 3 });
+  assert.equal(MEASURE.coastclear(10012), 1200); assert.equal(MEASURE.coastclear(3600), 900);
+  assert.equal(avgOf('freefall', daily('freefall', [[0, 150e5 + 700, 1], [1, 120e5 + 9, 2], [2, 91e5 + 88, 3]])).v, (150 + 120 + 91) / 3);
+  assert.equal(avgOf('highrise', daily('highrise', [[0, 100e8 + 22e5 + 7, 1], [1, 50e8, 2], [2, 60e8, 3]])).v, 70);
+  assert.equal(avgOf('jaywalk', daily('jaywalk', [[0, 231e5 + 95000, 1], [1, 100e5, 2], [2, 101e5, 3]])).v, 144);
+  assert.equal(avgOf('drop', daily('drop', [[0, 4800101, 1], [1, 3600000, 2], [2, 600001, 3]])).v, (480 + 360 + 60) / 3);
+  for (const g of POINT_DAILIES) assert.ok(MEASURE[g], `${g}: a measure`);
+  assert.deepEqual([avgLine('coastclear', { v: 102, dn: 4 }), avgLine('password', { v: 3.4, dn: 5 }), avgLine('freefall', { v: 144, dn: 3 }), avgValue('drop', 300.4)], ['AVG 1:42 · 4 DAYS', 'AVG 3.4 GUESSES · 5 DAYS', 'AVG 144 FLOORS · 3 DAYS', '5:00']);
+});
+
+test('THE AVERAGE’S ROWS: ranked from 3 days; 1–2 days listed below with no rank; ties by when the average was reached; the old week by its best; a better later try of a day takes its place', () => {
+  const node = { a: { s: 4, at: 1, d: daily('password', [[0, 4, 1], [1, 4, 2], [2, 4, 9]]) }, b: { s: 4, at: 1, d: daily('password', [[0, 4, 1], [1, 4, 2], [2, 4, 5]]) }, c: { s: 2, at: 1, d: daily('password', [[0, 2, 1], [1, 2, 2]]) }, d: { s: 3, at: 1, d: daily('password', [[0, 3, 1]]) }, e: { s: 3, at: 2, d: daily('password', [[0, 3, 1], [1, 3, 2], [2, 3, 3], [3, 3, 4]]) } };
+  const R = avgRows('password', node);
+  assert.deepEqual(R.map(r => [r.k, r.rank, r.n]), [['e', 1, 4], ['b', 2, 3], ['a', 3, 3], ['c', null, 2], ['d', null, 1]]);
+  assert.deepEqual(avgRows('password', node, { out: new Set(['e', 'c']), keep: 'c' }).map(r => [r.k, r.rank]), [['b', 1], ['a', 2], ['c', null], ['d', null]]);
+  assert.deepEqual(reRank(R.filter(r => r.k !== 'e')).map(r => r.rank), [1, 2, null, null]);
+  assert.equal(RANK_DAYS, 3); assert.equal(youLine({ dn: 2, v: 2 }), 'YOU 2 OF 3 DAYS'); assert.equal(ofDays(1), '1 OF 3 DAYS'); assert.equal(youLine({ rank: 4, dn: 5, v: 1 }), 'YOU 4TH');
+  assert.deepEqual(dailyRows('password', { a: { s: 5, at: 1 }, b: { s: 3, at: 2 } }, 'w20261123').map(r => [r.k, r.s, r.rank]), [['b', 3, 1], ['a', 5, 2]], 'the week before: its best, as it was');
+  let dp = fin(null, 'freefall', MON, 40, 50e5, 10); dp = raise(dp, 'freefall', MON, 60, 90e5, 20);
+  assert.deepEqual(daysOf(dp.w[WK], 'freefall', WK), { [MON]: { s: 90e5, at: 20 } });
+  dp = raise(dp, 'freefall', MON, 60, 90e5 + 5, 30); assert.equal(daysOf(dp.w[WK], 'freefall', WK)[MON].s, 90e5 + 5, 'a better score worth no more points is still that day’s');
+  assert.ok(WEEK_RULES.length === 7 && WEEK_RULES.some(t => /average of your best 5 days/.test(t) && /3 days to be ranked/.test(t)));
+});
+
+test('THE AVERAGE: the backfill = the live result; a Monday recorded before the days were kept = its own day, then the new code adds to it; an old week read back keeps them; ONE rule', () => {
+  const plays = [[0, 4, 100], [1, 6, 200], [2, 5, 300], [3, 206, 400]], live = plays.reduce((dp, [i, sc, now]) => fin(dp, 'password', DAYS[i], 50 + i, sc, now), null);
+  const recs = { password: Object.fromEntries(plays.map(([i, sc, at]) => [DAYS[i], { s: sc, at }])) }, f = weekFill({ ...live, w: {} }, WK, recs);
+  assert.deepEqual(f.dp.w[WK].ds, live.w[WK].ds); assert.equal(weekFill(f.dp, WK, recs).dp, null); assert.equal(weekFill(live, WK, recs).dp, null);
+  const noon = turnAt(MON) + 8 * 3600e3, old = { ...live, w: { [WK]: { t: 50, g: { password: 50 }, at: noon, b: { password: { s: 4, at: noon } } } } };
+  assert.deepEqual(daysOf(old.w[WK], 'password', WK), { [MON]: { s: 4, at: noon } });
+  const then = fin({ d: { [MON]: { g: { password: 50 }, t: 50 } }, w: old.w, a: live.a }, 'password', TUE, 60, 6, noon + 864e5);
+  assert.deepEqual(avgOf('password', daysOf(then.w[WK], 'password', WK)), { v: 5, n: 2, at: noon + 864e5 });
+  const copy = weekPaths('pa', live, WK)[`week/${WK}/b/password/pa`]; assert.deepEqual([copy.s, Object.keys(copy.d).length], [4, 4]);
+  assert.deepEqual(seedWeek({ d: {}, w: {}, a: live.a }, WK, { r: weekPaths('pa', live, WK)[`week/${WK}/r/pa`], b: { password: copy } }).w[WK].ds, live.w[WK].ds);
+  assert.doesNotMatch(read('js/daily/week-tab.js') + read('api/_lib/week.js') + read('api/_lib/week-fill.js'), /MEASURE|avgOf\(/, 'the rows come ready — never a second copy');
 });
 
 test('THE NOT-COUNTING REASON: the server’s word on the ticket — held → BEING CHECKED · new → COUNTS FROM TOMORROW; an old boolean = new (with the old `checked` = held)', () => {
