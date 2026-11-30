@@ -27,4 +27,6 @@ export function noteChampion(c) { if (c && typeof c.id === 'string' && /^w[0-9]{
 export function setChampClock(fn) { if (typeof fn === 'function') clock = fn; }
 /** does this face wear THE CHAMPION LOOK now? */
 export const champOf = pub => isChampion(pub, rec, clock());
+/** THE CROWN COUNT: a face's weekly crowns (`cw` — the server's, on the public face) */
+export const crownsOf = pub => Math.max(0, Math.floor(Number(pub && pub.cw) || 0));
 export const forgetChampion = () => { rec = null; };

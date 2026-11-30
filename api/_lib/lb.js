@@ -139,7 +139,7 @@ export const publicName = (id, n) => (n && !isOffensive(n) ? String(n) : houseNi
 export function publicRow(pid, p) {
   const id = boardId(pid);
   return { id, n: publicName(id, p.n), a: p.a, c: p.c, r: p.r || 0, l: p.l || levelOf(p.x || 0),
-    cd: p.cd || OLD_FINISH[p.f] || null, es: p.es || null, tb: p.tb || null, g: OLD_GLOW[p.g] || p.g || null };
+    cd: p.cd || OLD_FINISH[p.f] || null, es: p.es || null, tb: p.tb || null, g: OLD_GLOW[p.g] || p.g || null, ...(p.cw ? { cw: p.cw } : {}) };   // (THE CROWN COUNT: `cw` = weekly crowns won)
 }
 
 /** DFIX5 — EVERYONE ON SCORES: the public faces of some profiles (the slim card's ids — publicRow; cached like the boards' rows) → { pid: row | null }

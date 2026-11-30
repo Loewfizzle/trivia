@@ -12,8 +12,8 @@ import { streakView, streakDay } from '../core/streak.js';
 import { GLOW_ART, applyGlow } from '../vault/glows.js';
 import { cardVars, glowClass, flameIcon, reduced } from './look.js';
 import { memberLabel } from '../core/member.js';
-import { champOf } from '../core/champ.js';
-import { champDress } from '../vault/champ-art.js';
+import { champOf, crownsOf } from '../core/champ.js';
+import { champDress, crownMark } from '../vault/champ-art.js';
 import { vaultSheet } from '../vault/sheet.js';
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -31,7 +31,7 @@ export function gildedCard(pub, local = {}, opts = {}) {
   const sv = st ? streakView(st, streakDay(opts.now || Date.now())) : null;
   const flame = sv && sv.n ? h('button.pg-card-st', { type: 'button', 'aria-label': `${sv.n}-night streak`, onclick: e => { e.stopPropagation(); if (opts.onFlame) opts.onFlame(); } },
     flameIcon(sv.state === 'frozen' ? 'frozen' : sv.state === 'lit' ? 'lit' : 'waiting', 24), String(sv.n)) : null;
-  const glow = glowClass(p.g), champ = !opts.mini && champOf(pub);   // (THE CHAMPION LOOK — the membership card too)
+  const glow = glowClass(p.g), champ = !opts.mini && champOf(pub), crowns = opts.mini ? 0 : crownsOf(pub);   // (THE CHAMPION LOOK — the membership card too)
   const el = h('div.pg-card', { class: opts.mini ? 'is-mini' : '', dataset: { card }, style: { ...cardVars(card), '--c': colorHex(p.c || 'magenta') } },
     h('span.pg-card-clip', { 'aria-hidden': 'true' }, h('span.pg-card-sun')),
     // (CITY C — THE CARD TOP LINES: the top line reads only NEON SPEAKEASY; a founder's gold-FOIL line under it (no pill); the № under MEMBER SINCE)
@@ -42,12 +42,13 @@ export function gildedCard(pub, local = {}, opts = {}) {
       h('div.pg-card-id',
         // (THE VAULT 2A: a glow with the new art — GLOW_ART — goes through applyGlow; the rest keep today's class)
         fitName(GLOW_ART[p.g] ? applyGlow(h('div.pg-card-name', (p.n || 'MEMBER').toUpperCase()), p.g) : h('div.pg-card-name', { class: glow ? `is-plain-ink ${glow}` : '' }, (p.n || 'MEMBER').toUpperCase()), { min: 17 }),
-        h('div.pg-card-lv', champ ? h('span.vl-ch-w', 'WEEKLY CHAMPION') : null, `${L.band.name} · LEVEL ${L.lvl}`))),
+        h('div.pg-card-lv', champ ? h('span.vl-ch-w', 'WEEKLY CHAMPION') : null, `${L.band.name} · LEVEL ${L.lvl}`, crowns && !champ ? crownMark(crowns) : null))),
     opts.mini ? null : h('div.pg-card-bot',
       h('div.pg-card-since', h('small', 'MEMBER SINCE'), h('b', sinceOf(p.at)), memberLabel(p.mn) ? [h('small.pg-card-no', 'MEMBER Nº'), h('b.pg-card-no', memberLabel(p.mn))] : null),
       flame),
     h('span.pg-card-clip', { 'aria-hidden': 'true' }, h('span.pg-card-sheen')));
-  if (champ) { vaultSheet(); champDress(el, { full: true }); }
+  if (champ || crowns) vaultSheet();
+  if (champ) { champDress(el, { full: true, n: crowns }); }
   if (!opts.mini && !reduced()) tilt(el);
   return el;
 }

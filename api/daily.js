@@ -515,7 +515,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
         const hidden = new Set(top.filter(r => !faces[r.k]).map(r => r.k));
         const limit = body.all === true || (Array.isArray(body.all) && body.all.includes(g)) ? TOP_KEEP : TOP_SHOW;
         const v = everyView(top, { pid, friends: friendsOf, played, hidden, limit });
-        const face = r => { const f = faces[r.k] || {}; return { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g, rank: r.rank, ...(r.s != null ? { v: r.s } : {}), ...(r.e ? { e: r.e } : {}), ...(r.me ? { me: 1 } : {}), ...(r.f ? { f: 1 } : {}) }; };
+        const face = r => { const f = faces[r.k] || {}; return { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g, ...(f.cw ? { cw: f.cw } : {}), rank: r.rank, ...(r.s != null ? { v: r.s } : {}), ...(r.e ? { e: r.e } : {}), ...(r.me ? { me: 1 } : {}), ...(r.f ? { f: 1 } : {}) }; };
         // YOU: your row when below the shown ones; a same-day profile's own result (never ranked) — NOT COUNTED; a counted one past the kept top
         let me = v.mine ? face(v.mine) : null;
         if (!me && played && !top.some(r => r.k === pid)) {
@@ -585,7 +585,7 @@ async function timesFor({ pid, game, base, day, limit, friendsOf, nc, meGated, p
   const faces = cands.size ? await publicFaces([...cands]) : {};
   const hidden = new Set([...cands].filter(k => !faces[k] && k !== pid));
   const V = timeView(map, { ...opts, hidden, limit });
-  const pub = (k, x) => { const f = faces[k] || {}; return { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g, t: x.t, ...(x.rank ? { rank: x.rank } : {}), ...(x.me ? { me: 1 } : {}), ...(x.f ? { f: 1 } : {}), ...(x.gated ? { gated: 1 } : {}) }; };
+  const pub = (k, x) => { const f = faces[k] || {}; return { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g, ...(f.cw ? { cw: f.cw } : {}), t: x.t, ...(x.rank ? { rank: x.rank } : {}), ...(x.me ? { me: 1 } : {}), ...(x.f ? { f: 1 } : {}), ...(x.gated ? { gated: 1 } : {}) }; };
   const b = {};
   // (a row past the faces' margin with no public face = a hidden profile too: left out — never a blank strip; the places stay as ranked)
   for (const lane of V.tabs) { const t = V.b[lane]; b[lane] = { rows: t.list.filter(x => faces[x.k] || x.k === pid).map(x => pub(x.k, x)), ...(t.mine ? { me: pub(t.mine.k, t.mine) } : {}), more: t.more }; }

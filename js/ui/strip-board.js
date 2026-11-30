@@ -14,7 +14,7 @@ import { levelOf } from '../core/levels.js';
 import { ITEM } from '../core/items.js';
 import { memberLabel } from '../core/member.js';
 import { lazyImport } from './lazy-import.js';
-import { champOf, noteChampion, setChampClock } from '../core/champ.js';
+import { champOf, crownsOf, noteChampion, setChampClock } from '../core/champ.js';
 import { todayNow } from '../daily/today.js';
 import { serverNow } from '../firebase.js';
 setChampClock(serverNow);
@@ -55,7 +55,7 @@ export function stripFor(K, pub, p = {}) {
   const lv = pub && pub.x != null ? levelOf(pub.x || 0) : (pub && pub.l) || levelOf(0);
   noteChampion((todayNow() || {}).champ);   // (THE CHAMPION LOOK: the record rides on the dock's own `today`; a board's answer notes its own)
   const champ = champOf(pub);
-  const el = K.V.stripEl({ champ, card: real ? card : null, tier, plain: real ? null : K.cardVars(card), name: String((pub && pub.n) || p.name || '').toUpperCase(),
+  const el = K.V.stripEl({ champ, crowns: crownsOf(pub), card: real ? card : null, tier, plain: real ? null : K.cardVars(card), name: String((pub && pub.n) || p.name || '').toUpperCase(),
     lv, emblem: pub && pub.es, avatar: p.avatar || (pub && pub.a), color: p.color || (pub && pub.c), tube: pub && pub.tb, glow: pub && pub.g, no: pub ? memberLabel(pub.mn) : null, friend: !!p.friend });
   if (K.isOneOfOne(card) && real) lazyImport(import('../vault/dress.js'), '../vault/dress.js').then(m => m.oneOfOne(el)).catch(() => {});
   return { el, card, real, champ };

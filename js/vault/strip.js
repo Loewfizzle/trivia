@@ -18,7 +18,7 @@ import { isDevCard, isOneOfOne } from '../core/dev-cards.js';
 import { gemEl } from './gems.js';
 import { HERO } from './hero.js';
 import { layFull } from './layout.js';
-import { champDress, layChamp, champRoom } from './champ-art.js';
+import { champDress, crownMark, layChamp, champRoom } from './champ-art.js';
 
 /** each card's strip: its material (css/vault.css .vl-m-*), its effect (js/fx), the emblem it's shown with in the lab */
 export const LOOKS = Object.freeze({
@@ -135,7 +135,7 @@ export const embTier = id => (id && ((LAB.find(x => x.id === id) || {}).tier || 
 
 /** one strip: card (an id with a LOOK) — or plain (a card not approved yet: its palette's vars, a plain strip) + tier; embEl = the player's
  *  own emblem element (else a test emblem); the NAME always whole (ui/fit.js — shrunk, then two lines; never an ellipsis) */
-export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tierIn, no, avatar, color, tube, glow, friend, champ }) {
+export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tierIn, no, avatar, color, tube, glow, friend, champ, crowns = 0 }) {
   const look = plain ? { mat: 'plain' } : (LOOKS[card] || LOOKS['card-brushed']), tier = tierIn || tierOf(card);
   // THE EMBLEM (THE VAULT 2A): the player's own (an emblem with art, else their sign-up shape in neon) with its tube style — or 1A's test pair
   let embId, mode, emb;
@@ -150,7 +150,7 @@ export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tier
   if (tier === 'legendary') nameEl.classList.add('vg-still');
   const plate = h('div.vl-plate',
     h('span.vl-emb', emb),
-    h('span.vl-who', fitName(nameEl, { min: 12, one: true }), h('small.vl-lv', champ ? [h('span.vl-ch-w', 'CHAMPION'), ` · LV ${lv}${host ? ' · HOST' : ''}`, friend && !host ? [' · ', h('span.vl-friend', 'FRIEND')] : null] : host ? `LV ${lv} · HOST` : friend ? [`LV ${lv} · `, h('span.vl-friend', 'FRIEND')] : `LV ${lv}`)));   // (THE POLISH PASS: ONE line — shrunk, then an ellipsis; never split mid-word — ui/fit.js o.one) (DFIX5 — a FRIEND in an everyone list: the word in gold foil after the level)
+    h('span.vl-who', fitName(nameEl, { min: 12, one: true }), h('small.vl-lv', champ ? [h('span.vl-ch-w', 'CHAMPION'), ` · LV ${lv}${host ? ' · HOST' : ''}`, friend && !host ? [' · ', h('span.vl-friend', 'FRIEND')] : null] : [`LV ${lv}`, crowns ? crownMark(crowns) : null, host ? ' · HOST' : friend ? [' · ', h('span.vl-friend', 'FRIEND')] : null])));   // (THE CROWN COUNT: a past winner's small plain crown)   // (THE POLISH PASS: ONE line — shrunk, then an ellipsis; never split mid-word — ui/fit.js o.one) (DFIX5 — a FRIEND in an everyone list: the word in gold foil after the level)
   const el = h('div.vl-strip', { class: `vl-t-${tier} vl-s-${look.mat}${one ? ' vl-dev1' : ''}${one && !dev ? ' vl-gift' : ''}${friend && !host ? ' vl-has-friend' : ''}`, style: plain || undefined, dataset: { card: card || '', tier, emblem: embEl ? '' : embId, lead: mode } },
     h('i.vl-mat', { 'aria-hidden': 'true' }),
     plate,
@@ -160,8 +160,8 @@ export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tier
     // (FOUNDING MEMBER — the member's REAL number in gold: a numbered first edition; THE VAULT 2A)
     card === 'card-founder' && !plain && no != null ? h('span.vl-no', `№ ${no}`) : null,
     h('i.vl-frame', { 'aria-hidden': 'true' }));
-  if (champ) champDress(el);   // (THE CHAMPION LOOK — vault/champ-art.js)
-  el.setAttribute('aria-label', `${name}, level ${lv} (${TIER_NAMES[tier] || tier})${champ ? ', weekly champion' : ''}`);
+  if (champ) champDress(el, { n: crowns });   // (THE CHAMPION LOOK — vault/champ-art.js)
+  el.setAttribute('aria-label', `${name}, level ${lv} (${TIER_NAMES[tier] || tier})${champ ? ', weekly champion' : ''}${crowns > 1 || (crowns && !champ) ? `, ${crowns} weekly crown${crowns > 1 ? 's' : ''}` : ''}`);
   stepPlate(plate);
   return el;
 }

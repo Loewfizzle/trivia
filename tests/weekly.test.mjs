@@ -96,12 +96,12 @@ test('the two newest weeks stay on the stats; a Sunday run finishing on Monday l
 test('THE CROWNING: one a week, idempotent; two phones = one; nobody played = no record (the old champion’s week is over); the owner’s flag decides it afresh', () => {
   const A = { pid: 'pa', id: 'aaaa', t: 400 }, B = { pid: 'pb', id: 'bbbb', t: 380 };
   const r1 = crownStep(null, { wk: 'w20261116', win: A, now: 7 });
-  assert.deepEqual(r1, { pid: 'pa', pub: { id: 'aaaa', week: 'w20261116', pts: 400, at: 7 } });
+  assert.deepEqual(r1, { pid: 'pa', pub: { id: 'aaaa', week: 'w20261116', pts: 400, at: 7 }, log: { w20261116: 'pa' } });
   assert.deepEqual(Object.keys(r1.pub).sort(), ['at', 'id', 'pts', 'week'], 'the public part: a BOARD id, never a pid');
   assert.equal(crownStep(r1, { wk: 'w20261116', win: B, now: 9 }), undefined, 'the second phone changes nothing');
   assert.equal(crownStep(r1, { wk: 'w20261109', win: B, now: 9 }), undefined, 'never an older week over a newer one');
   assert.equal(crownStep(r1, { wk: 'w20261123', win: B, now: 9 }).pid, 'pb', 'the next Monday');
-  assert.equal(crownStep(r1, { wk: 'w20261123', win: null, now: 9 }), null, 'nobody played: no record that week');
+  assert.deepEqual(crownStep(r1, { wk: 'w20261123', win: null, now: 9 }), { log: { w20261116: 'pa' } }, 'nobody played: no record that week (THE CROWN COUNT’s ledger stays)');
   assert.equal(crownStep(null, { wk: 'w20261123', win: null, now: 9 }), null);
   assert.deepEqual(crownStep(r1, { wk: 'w20261116', win: B, now: 12, force: true }).pub, { id: 'bbbb', week: 'w20261116', pts: 380, at: 12 }, 'DON’T COUNT on the champion: second place');
   assert.equal(crownStep(r1, { wk: 'w20261116', win: A, now: 12, force: true }), undefined, 'the same champion: untouched');

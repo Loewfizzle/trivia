@@ -47,7 +47,7 @@ test('THE PLATE: the NORMAL STEP is back (FIXES R3 — the owner, Nov 15 11:16 p
   assert.doesNotMatch(s, /clipPath = rev|classList\.toggle\('vl-rstep'/, 'never the reverse step');
   assert.match(s, /plate\.dataset\.step = 'n'; plate\.dataset\.x2 = x2; plate\.dataset\.y1 = y1;/, 'the step (the bottom row cut in after LV)');
   assert.match(s, /plate\.style\.clipPath = ''; plate\.classList\.remove\('vl-stepped', 'vl-rstep'\); plate\.dataset\.step = '';/, 'the plain rectangle when the LV line is as wide');
-  assert.match(s, /h\('small\.vl-lv', champ \? \[[^\n]*\] : host \? `LV \$\{lv\} · HOST`/, 'CITY D: the owner’s slim card shows his LEVEL like everyone (no DEV line; PROPRIETOR on the full card only)');
+  assert.match(s, /h\('small\.vl-lv', champ \? \[[^\n]*\] : \[`LV \$\{lv\}`, crowns \? crownMark\(crowns\) : null, host \? ' · HOST'/, 'CITY D: the owner’s slim card shows his LEVEL like everyone (no DEV line; PROPRIETOR on the full card only)');
   assert.doesNotMatch(s, /dev \? 'DEV'/);
   assert.doesNotMatch(s, /requestAnimationFrame\(.*layStep/);
   assert.match(read('css/vault.css'), /\.vl-lv \{ align-self: flex-start; \}/, 'the level row measured by its text');
@@ -130,7 +130,7 @@ test('EVERY WEEKLY GOAL IS POSSIBLE: the playable games only (the server + the p
 test('REAL USERNAMES on THE BOARD (BNAME\'s nicknames retired — kept only to stand in for a rude name); the report push; the sign-up line', () => {
   const lb = read('api/_lib/lb.js');
   assert.match(lb, /export const publicName = \(id, n\) => \(n && !isOffensive\(n\) \? String\(n\) : houseNick\(id\)\.n\);/);
-  assert.match(lb, /return \{ id, n: publicName\(id, p\.n\), a: p\.a, c: p\.c, r: p\.r \|\| 0, l: p\.l \|\| levelOf\(p\.x \|\| 0\),\s+cd: p\.cd \|\| OLD_FINISH\[p\.f\] \|\| null, es: p\.es \|\| null, tb: p\.tb \|\| null, g: OLD_GLOW\[p\.g\] \|\| p\.g \|\| null \};/, 'the username — no tag, no pid (BOARD 2.0 A: + the slim card\'s display ids)');
+  assert.match(lb, /return \{ id, n: publicName\(id, p\.n\), a: p\.a, c: p\.c, r: p\.r \|\| 0, l: p\.l \|\| levelOf\(p\.x \|\| 0\),\s+cd: p\.cd \|\| OLD_FINISH\[p\.f\] \|\| null, es: p\.es \|\| null, tb: p\.tb \|\| null, g: OLD_GLOW\[p\.g\] \|\| p\.g \|\| null, \.\.\.\(p\.cw \? \{ cw: p\.cw \} : \{\}\) \};/, 'the username — no tag, no pid (BOARD 2.0 A: + the slim card\'s display ids)');
   assert.doesNotMatch(read('js/board/view.js'), /fmtTag/, 'no tag digits on a row');
   const b = read('api/board.js');
   assert.match(b, /notifyOwner\(\{ title: why === 'name' \? 'Name reported' : 'Score reported', body: `\$\{why === 'name' \? 'Name' : 'Score'\} reported: \$\{row\.n\} — /);

@@ -1324,6 +1324,14 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 .is-champ-full .vl-ch-frame, .is-champ-full .vl-ch-ring { padding: 4px; }
 .is-champ-full .vl-ch-glow { box-shadow: 0 0 16px 2px rgba(var(--ch-glow), 0.75), 0 0 42px 9px rgba(var(--ch-glow), 0.4); }
 .pg-card.is-champ { --r: 18px; }
+/* ×N on the seal (from the second crown): a small struck tab at its foot */
+.vl-ch-n { position: absolute; left: 50%; bottom: -0.36em; transform: translateX(-50%); padding: 0.08em 0.3em 0.1em; border-radius: 3px; font: 800 calc(var(--cs) * 0.33)/1 var(--font-num); letter-spacing: 0; color: #2c1800;
+  background: linear-gradient(180deg, #fff0ba, #f0c050 60%, #d79a2c); box-shadow: 0 0 0 1px #5d390a, 0 1px 3px rgba(0, 0, 0, 0.5); }
+.vl-ch-seal.is-full > .vl-ch-n { font-size: calc(var(--cs) * 0.25); }
+/* ---- THE CROWN COUNT (Nov 29): a past winner's small PLAIN crown beside the level — the line's own ink, flat: no gold, no glow, no seal (it never competes with the champion) */
+.vl-cr { display: inline-flex; align-items: center; gap: 2px; margin-left: 0.45em; vertical-align: -0.08em; color: #f5ecda; -webkit-text-fill-color: currentColor; text-shadow: none; }
+.vl-cr-svg { display: block; width: 1.3em; height: 0.98em; }
+.vl-cr > b { font: inherit; font-weight: 800; letter-spacing: 0; }
 .pg-card-lv > .vl-ch-w { display: block; width: max-content; margin-bottom: 0.4em; letter-spacing: 0.14em; }
 .vl-fc-lv > .vl-ch-w { display: block; width: max-content; margin-bottom: 0.45em; letter-spacing: 0.12em; }
 

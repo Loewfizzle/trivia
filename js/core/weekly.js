@@ -8,7 +8,8 @@
 // that day's points were reached }, d?: { [day]: pts } (a seeded old week's days the stats no longer keep), b: { [game]: { s, at, e? } } }), written inside
 // the finish's ONE transaction (api/daily.js#finishRun · #raiseRun), a COUNTED result only; THE BOARD's copy beside it (server-only), right after:
 //   week/{wk}/r/{pid}: { t, at, d?: { [day]: { t, at } } } · week/{wk}/b/{game}/{pid}: { s, at, e? } · week/{wk}/full: 1 (the backfill built it whole)
-//   progress/champion: { pid, pub: { id, week, pts, at } }   (pub = the ONLY public part — a BOARD id, never a pid: database.rules.json)
+//   progress/champion: { pid, pub: { id, week, pts, at }, log: { [wk]: pid } }   (pub = the ONLY public part — a BOARD id, never a pid: database.rules.json;
+//     log = THE CROWN COUNT's ledger, server-only: every week's winner, so a player's crowns = the weeks with their name — never counted twice)
 import { weekOfDay } from './daily-points.js';
 import { BEST_RULES } from './daily-best.js';
 
@@ -144,14 +145,31 @@ export function topAndMe(rows, pid, n = RACE_SHOW) {
  * THE CROWNING's decision (PURE — the body of ONE transaction on progress/champion): cur = the stored record, wk = LAST week, win = { pid, id, t } | null.
  *   already crowned for wk (or later) → undefined (nothing written: two phones, a second run) · a winner → the record · no winner (nobody played) → null
  *   (the old champion's week is over: no record this week). `force` (the owner flagged / un-flagged an account): decided afresh for the same wk.
+ *   THE CROWN COUNT's ledger (`log`) moves in the SAME transaction: the week's winner written, moved or taken away — the old weeks stay for good.
  */
+const logOf = cur => (cur && cur.log) || (cur && cur.pid && cur.pub && cur.pub.week ? { [cur.pub.week]: cur.pid } : {});
 export function crownStep(cur, { wk, win, now, force = false }) {
   const had = cur && cur.pub && cur.pub.week;
   if (had && (force ? had > wk : had >= wk)) return undefined;
-  if (!win) return cur == null ? null : had && had < wk ? null : force ? null : undefined;
-  const same = cur && cur.pid === win.pid && cur.pub && cur.pub.week === wk;
-  return same ? undefined : { pid: win.pid, pub: { id: win.id, week: wk, pts: win.t, at: Number(now) || 0 } };
+  const log = { ...logOf(cur) };
+  if (!win) {
+    if (cur == null) return null;
+    if (!(had && had < wk) && !force) return undefined;
+    delete log[wk];
+    return Object.keys(log).length ? { log } : null;
+  }
+  if (cur && cur.pid === win.pid && had === wk) return undefined;
+  return { pid: win.pid, pub: { id: win.id, week: wk, pts: win.t, at: Number(now) || 0 }, log: { ...log, [wk]: win.pid } };
 }
+/** THE CROWN COUNT's back-fill (PURE — the body of a transaction on the same record): the ledger made whole — the record's own crown, + weeks known to have
+ *  been crowned before the ledger existed (`extra` = { [wk]: pid }); a week already in it is never changed → the next record | undefined (nothing new) */
+export function crownLogStep(cur, extra = {}) {
+  const log0 = (cur && cur.log) || {}, log = { ...extra, ...logOf(cur), ...log0 };
+  if (cur && cur.pid && cur.pub && cur.pub.week && !log0[cur.pub.week]) log[cur.pub.week] = cur.pid;
+  return Object.keys(log).length === Object.keys(log0).length ? undefined : { ...(cur || {}), log };
+}
+/** a player's weekly crowns off the ledger */
+export const crownCount = (rec, pid) => Object.values((rec && rec.log) || {}).filter(p => p === pid).length;
 
 /**
  * THE BACKFILL (PURE) of ONE player's week from the KEPT numbers: dp = pstats.dp, recs = { [game]: { [day]: { s, at?, e? } } } — the COUNTED results of

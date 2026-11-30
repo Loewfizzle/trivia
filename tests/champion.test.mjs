@@ -3,9 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { weekBefore, isLastWeek, isChampion, noteChampion, champOf, setChampClock, forgetChampion } from '../js/core/champ.js';
+import { weekBefore, isLastWeek, isChampion, noteChampion, champOf, crownsOf, setChampClock, forgetChampion } from '../js/core/champ.js';
 import { sealAt, SEAL, SEAL_MIN, CORNER, rosette, grain } from '../js/vault/champ-art.js';
-import { weekBack } from '../js/core/weekly.js';
+import { weekBack, crownStep, crownLogStep, crownCount } from '../js/core/weekly.js';
 import { turnAt, weekKey } from '../js/core/week.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -45,7 +45,7 @@ test('SMOOTH: every keyframe of the look moves transform + opacity alone; motion
 
 test('THE WIRING: built ONCE in the shared card code; THE LIVE LANE gives the champion the first slot; the record rides on answers (no database read, no socket, never in the boot)', () => {
   const sb = read('js/ui/strip-board.js'), lane = read('js/ui/live-lane.js'), full = read('js/vault/full.js'), strip = read('js/vault/strip.js');
-  assert.match(sb, /const champ = champOf\(pub\);\n  const el = K\.V\.stripEl\(\{ champ,/); assert.match(strip, /if \(champ\) champDress\(el\);/); assert.match(full, /if \(champ\) champDress\(el, \{ full: true \}\);/); assert.match(read('js/progress/card.js'), /champDress\(el, \{ full: true \}\)/);
+  assert.match(sb, /const champ = champOf\(pub\);\n  const el = K\.V\.stripEl\(\{ champ, crowns: crownsOf\(pub\),/); assert.match(strip, /if \(champ\) champDress\(el, \{ n: crowns \}\);/); assert.match(full, /if \(champ\) champDress\(el, \{ full: true, n: crowns \}\);/); assert.match(read('js/progress/card.js'), /champDress\(el, \{ full: true, n: crowns \}\)/);
   assert.match(lane, /const prioOf = r => \(champ\(r\) \? 2 :/); assert.match(lane, /CAP = 3/);
   for (const f of ['js/core/champ.js', 'js/vault/champ-art.js']) assert.doesNotMatch(read(f), /firebase|onValue|dbRef|fetch\(|setInterval/, f);
   for (const g of ['jaywalk', 'highrise', 'freefall', 'prism', 'overclock', 'holdem']) assert.doesNotMatch(read(`js/games/${g}/view.js`), /is-champ|champOf/, `${g}: no per-game work`);
@@ -61,4 +61,36 @@ test('THE FRIENDS FIX: every "your own face" a list draws from this phone keeps 
   const V = read('js/board/view.js'), pub = V.slice(V.indexOf('const myPub = '), V.indexOf('function skeleton'));
   assert.ok(pub.includes('id: p.bid') && pub.includes('ch: p.ch'), pub);
   assert.ok(read('api/admin.js').includes('const face = p => (p ? { ...(p.ch ? { ch: p.ch } : {})'));
+});
+
+// ---- THE CROWN COUNT (THE CHAMPION'S WEEK, Nov 29)
+test('THE CROWN COUNT: the ledger moves in the crowning’s own transaction — a second crown adds one, a re-crown / UNDO moves it, never twice; the old weeks stay; the record before the ledger seeds it', () => {
+  const A = { pid: 'pa', id: 'aaaa', t: 400 }, B = { pid: 'pb', id: 'bbbb', t: 380 };
+  const r0 = { pid: 'pa', pub: { id: 'aaaa', week: 'w20261116', pts: 300, at: 1 } };   // (a crown from before the ledger — the owner's)
+  const r1 = crownStep(r0, { wk: 'w20261123', win: A, now: 2 });
+  assert.deepEqual(r1.log, { w20261116: 'pa', w20261123: 'pa' }); assert.equal(crownCount(r1, 'pa'), 2);
+  assert.equal(crownStep(r1, { wk: 'w20261123', win: A, now: 3 }), undefined, 'two phones = one');
+  const flag = crownStep(r1, { wk: 'w20261123', win: B, now: 4, force: true });
+  assert.deepEqual([crownCount(flag, 'pa'), crownCount(flag, 'pb')], [1, 1], 'DON’T COUNT: the crown moves');
+  const undo = crownStep(flag, { wk: 'w20261123', win: A, now: 5, force: true });
+  assert.deepEqual([crownCount(undo, 'pa'), crownCount(undo, 'pb')], [2, 0], 'UNDO: it moves back');
+  const none = crownStep(undo, { wk: 'w20261130', win: null, now: 6 });
+  assert.deepEqual(none, { log: { w20261116: 'pa', w20261123: 'pa' } }, 'nobody played: no record, the crowns kept');
+  assert.deepEqual(crownStep(none, { wk: 'w20261207', win: B, now: 7 }).log, { w20261116: 'pa', w20261123: 'pa', w20261207: 'pb' });
+  assert.deepEqual(crownStep(flag, { wk: 'w20261123', win: null, now: 8, force: true }), { log: { w20261116: 'pa' } }, 'the only one flagged: that week’s crown goes');
+  // the back-fill
+  assert.deepEqual(crownLogStep(r0).log, { w20261116: 'pa' }); assert.equal(crownLogStep(crownLogStep(r0)), undefined, 'twice = once'); assert.equal(crownLogStep(null), undefined);
+  assert.deepEqual(crownLogStep({ pid: 'pb', pub: { id: 'b', week: 'w20261123', pts: 1, at: 1 } }, { w20261116: 'pa' }).log, { w20261116: 'pa', w20261123: 'pb' }, 'a week crowned before the ledger (its race still kept)');
+  assert.equal(crownLogStep(undo, { w20261116: 'pz' }), undefined, 'a week in the ledger is never changed');
+});
+
+test('THE CROWN COUNT: public as a number on the face alone (`cw` — never a pid); the champion’s seal wears ×N, a past winner a small plain crown — one colour, no gold, no glow, no seal, no motion', () => {
+  assert.equal(crownsOf({ cw: 3 }), 3); for (const p of [null, {}, { cw: 0 }, { cw: 'x' }, { cw: -2 }]) assert.equal(crownsOf(p), 0);
+  const lb = read('api/_lib/lb.js'), week = read('api/_lib/week.js'); assert.match(lb, /\.\.\.\(p\.cw \? \{ cw: p\.cw \} : \{\}\) \};/); assert.match(read('api/board.js'), /'av', 'cw'\]/);
+  assert.match(week, /\.set\(n \|\| null\)/); assert.doesNotMatch(read('js/core/champ.js'), /\.log\b/, 'the ledger never reaches a phone');
+  assert.deepEqual(JSON.parse(read('database.rules.json')).rules.progress, { champion: { pub: { '.read': 'auth != null', '.write': false } } }, 'the ledger has no rule: server-only (RE-PUBLISH: nothing)');
+  const css = read('css/vault.css'), C = css.slice(css.indexOf('---- THE CROWN COUNT (Nov 29)'), css.indexOf('.pg-card-lv > .vl-ch-w')); assert.doesNotMatch(C, /animation|box-shadow|filter|gradient/);
+  const art = read('js/vault/champ-art.js'), fn = art.slice(art.indexOf('export function crownMark')); assert.doesNotMatch(fn.slice(0, fn.indexOf('\n}')), /gold|glint|seal|#[0-9a-f]{3}/i); assert.match(art, /n > 1 \? h\('b\.vl-ch-n', `×\$\{n\}`\) : null/);
+  for (const f of ['js/vault/picker.js', 'js/vault/lab-views.js']) assert.doesNotMatch(read(f), /crowns/, `${f}: left out, as THE CHAMPION LOOK is`);
+  for (const f of ['js/ui/strip-board.js', 'js/screens/room-guests.js', 'js/vault/dress.js', 'js/vault/full.js', 'js/progress/card.js']) assert.match(read(f), /crownsOf\(/, f);
 });

@@ -16,7 +16,7 @@ import { isHost } from '../store.js';
 import { isOnline } from '../core/room-logic.js';
 import { roomOrder } from '../core/harbor-room.js';
 import { levelOf } from '../core/levels.js';
-import { champOf } from '../core/champ.js';
+import { champOf, crownsOf } from '../core/champ.js';
 import { ITEM } from '../core/items.js';
 import { kickPlayer, setDoorLocked } from '../room.js';
 import { sfx } from '../audio/sfx.js';
@@ -70,7 +70,7 @@ export async function openGuestList(ctx) {
     const host = st.meta && st.meta.hostId === uid, card = (pub && pub.cd) || 'card-gilded', tier = (ITEM[card] || {}).tier || 'common';
     const real = !!(approved.has(card) && V.LOOKS[card]);
     const champ = champOf(pub);   // (THE CHAMPION LOOK: the mark on the player's own profile — already read by the room)
-    const el = V.stripEl({ champ, card: real ? card : null, tier, plain: real ? null : cardVars(card), name: String((pub && pub.n) || p.name || '').toUpperCase(), lv: levelOf((pub && pub.x) || 0), host,
+    const el = V.stripEl({ champ, crowns: crownsOf(pub), card: real ? card : null, tier, plain: real ? null : cardVars(card), name: String((pub && pub.n) || p.name || '').toUpperCase(), lv: levelOf((pub && pub.x) || 0), host,
       emblem: pub && pub.es, avatar: p.avatar, color: p.color, tube: pub && pub.tb, glow: pub && pub.g, no: pub ? memberLabel(pub.mn) : null });
     return { el, real, card, champ };
   }
@@ -91,7 +91,7 @@ export async function openGuestList(ctx) {
     order.forEach(({ uid }, i) => {
       seen.add(uid);
       const p = P[uid], pub = st.pub && p.pid ? st.pub[p.pid] : null, off = !isOnline(st.presence, uid);
-      const sig = JSON.stringify([p.name, p.color, p.avatar, pub && [pub.n, pub.x, pub.cd, pub.es, pub.tb, pub.g, pub.ch], off, st.meta && st.meta.hostId, host, kickArmed.uid === uid, [...approved].length]);
+      const sig = JSON.stringify([p.name, p.color, p.avatar, pub && [pub.n, pub.x, pub.cd, pub.es, pub.tb, pub.g, pub.ch, pub.cw], off, st.meta && st.meta.hostId, host, kickArmed.uid === uid, [...approved].length]);
       let r = rows.get(uid);
       if (!r || r.sig !== sig) {
         // (0d: the first fill waits its frame — the name row holds the place; its sig left empty so a change before then rebuilds it)

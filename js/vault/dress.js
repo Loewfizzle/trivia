@@ -23,7 +23,7 @@ import { createSurface, fxCover } from '../fx/renderer.js';
 import { FX } from '../fx/index.js';
 import { TIER_NAMES, TIERS, ITEM, ownedOf, signOf, signName } from '../core/items.js';
 import { levelInfo } from '../core/levels.js';
-import { champOf } from '../core/champ.js';
+import { champOf, crownsOf } from '../core/champ.js';
 import { memberLabel } from '../core/member.js';
 import { isDevCard, isOneOfOne, ONE_OF_ONE, DEV_CARDS, ONE_OF_ONE_CARDS } from '../core/dev-cards.js';
 import { gemEl } from './gems.js';
@@ -57,7 +57,7 @@ const whoOf = (data, name) => { const p = data.profile || {}, s = data.stats || 
 function wornStrip(surface, W, who, approved, seed = 1) {
   const card = W.card || 'card-gilded', tier = (ITEM[card] || {}).tier || 'common';
   const real = !!(approved && approved.has(card) && LOOKS[card]);
-  const s = stripEl({ champ: champOf(who.pub), card: real ? card : null, tier, name: who.name, lv: who.lv, plain: real ? null : cardVars(card),
+  const s = stripEl({ champ: champOf(who.pub), crowns: crownsOf(who.pub), card: real ? card : null, tier, name: who.name, lv: who.lv, plain: real ? null : cardVars(card),
     emblem: hasArt(W.shape) ? W.shape : null, avatar: who.avatar, color: who.color, tube: W.tube, glow: W.glow, no: who.no });
   if (isOneOfOne(card)) oneOfOne(s);
   if (real && LOOKS[card].fx && FX[LOOKS[card].fx]) surface.add(s, FX[LOOKS[card].fx], fxOpts(card, { seed, calm: 0, radius: 12 }));

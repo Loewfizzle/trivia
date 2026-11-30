@@ -11,7 +11,7 @@ import { publicFaces, boardId } from './lb.js';
 import { tablePids } from '../../js/core/friends.js';
 import { weekKey, weekEndsAt } from '../../js/core/week.js';
 import { streakDay } from '../../js/core/streak.js';
-import { raceRows, bestRows, topAndMe, weekBack, crownStep, RACE_SHOW, KEEP_WEEKS, WEEK_FROM } from '../../js/core/weekly.js';
+import { raceRows, bestRows, topAndMe, weekBack, crownStep, crownLogStep, crownCount, RACE_SHOW, KEEP_WEEKS, WEEK_FROM } from '../../js/core/weekly.js';
 
 const CACHE_MS = 15_000, MARGIN = 10;
 let kept = null;   // { wk, at, node }
@@ -42,16 +42,41 @@ export async function crownWeek({ now = Date.now(), force = false, retro = false
   const wk = weekBack(weekKey(now));
   if (!force && !retro && CROWNED.has(wk)) return null;
   const cur = await val('progress/champion');
-  if (!force && cur && cur.pub && cur.pub.week >= wk) { CROWNED.add(wk); await markChampion(null, cur).catch(() => {}); return null; }   // (THE CHAMPION LOOK: a crown given before the mark existed, or a mark lost — healed once an instance)
+  if (!force && cur && cur.pub && cur.pub.week >= wk) { CROWNED.add(wk); const rec = await healLog(cur, now).catch(() => cur); await markChampion(null, rec).catch(() => {}); return null; }   // (THE CHAMPION LOOK + THE CROWN COUNT: a crown given before the mark / the ledger existed, or a mark lost — healed once an instance)
   // (a week that began before this was built counts only once the BACKFILL made it whole — never a champion from half a week)
   if (wk < WEEK_FROM && !(await val(`week/${wk}/full`))) return null;
   const win = await winnerOf(wk, now);
   const tx = await ref('progress/champion').transaction(c => crownStep(c, { wk, win, now, force }));
   CROWNED.add(wk);
   await pruneWeeks(now).catch(() => {});
-  const rec = tx.snapshot.val();
+  let rec = tx.snapshot.val();
+  rec = await healLog(rec, now).catch(() => rec);
   if (tx.committed) { pubAt = 0; await markChampion(cur, rec).catch(e => console.warn('champion mark', e && e.message)); }
   return tx.committed ? { week: wk, win: rec && rec.pub && rec.pub.week === wk ? { pid: rec.pid, ...rec.pub } : null } : null;
+}
+/** THE CROWN COUNT's ledger made whole (progress/champion/log): the record's own crown, + the weeks crowned before the ledger existed whose race is still
+ *  kept (week/{wk}/r — KEEP_WEEKS) → the record. Idempotent: a week in the ledger is never touched; nothing missing = nothing read past one node. */
+async function healLog(rec, now) {
+  const extra = {};
+  for (let n = 2; n <= KEEP_WEEKS; n++) {
+    const wk = weekBack(weekKey(now), n);
+    if ((rec && rec.log && rec.log[wk]) || (rec && rec.pub && rec.pub.week === wk)) continue;
+    if (wk < WEEK_FROM && !(await val(`week/${wk}/full`))) continue;
+    const win = await winnerOf(wk, now);
+    if (win) extra[wk] = win.pid;
+  }
+  if (!crownLogStep(rec, extra)) return rec;
+  const tx = await ref('progress/champion').transaction(c => (c == null && !Object.keys(extra).length ? null : crownLogStep(c, extra)));
+  return tx.snapshot.val();
+}
+/** THE CROWN COUNT's public half: `profiles/{pid}/cw` = how many weekly crowns (off the ledger — a number on the public face: lb.js#publicRow, never a
+ *  pid) — every player in the ledger now or before; written only where it differs */
+async function markCrowns(prev, rec) {
+  const pids = new Set([...Object.values((prev && prev.log) || {}), ...Object.values((rec && rec.log) || {}), ...(prev && prev.pid ? [prev.pid] : [])]);
+  await Promise.all([...pids].map(async pid => {
+    const n = crownCount(rec, pid), p = await val(`profiles/${pid}`);
+    if (p && p.n && (Number(p.cw) || 0) !== n) await ref(`profiles/${pid}/cw`).set(n || null);
+  }));
 }
 /** THE CHAMPION LOOK (Nov 29 — docs/vault.md "THE CHAMPION LOOK"): the crown on the champion's own profile — `profiles/{pid}/ch` = the week WON — for the
  *  faces that carry no board id (a room's players read profiles/{pid}; the player page; your own card): no read of its own. A crown that moved (the
@@ -59,6 +84,7 @@ export async function crownWeek({ now = Date.now(), force = false, retro = false
 export async function markChampion(prev, rec) {
   const old = prev && prev.pid, pid = rec && rec.pid, week = rec && rec.pub && rec.pub.week;
   if (old && old !== pid) await ref(`profiles/${old}/ch`).remove();
+  await markCrowns(prev, rec);
   if (!pid || !week) return;
   const p = await val(`profiles/${pid}`);
   if (p && p.n && p.ch !== week) await ref(`profiles/${pid}/ch`).set(week);
@@ -108,7 +134,7 @@ export async function weekView({ pid, now = Date.now(), games = [] }) {
   const faces = await publicFaces([...cands]);
   const hidden = new Set([...cands].filter(k => !faces[k] && k !== pid));
   const pub = {};
-  const idOf = k => { const f = faces[k]; if (!f) return null; pub[f.id] = { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g }; return f.id; };
+  const idOf = k => { const f = faces[k]; if (!f) return null; pub[f.id] = { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g, ...(f.cw ? { cw: f.cw } : {}) }; return f.id; };
   const face = r => { const id = idOf(r.k); return { ...(id ? { id } : {}), rank: r.rank, ...(r.t != null ? { t: r.t } : { s: r.s, ...(r.e ? { e: r.e } : {}) }), ...(r.k === pid ? { me: 1 } : {}), ...(friendsOf.has(r.k) && r.k !== pid ? { f: 1 } : {}) }; };
   // (a hidden profile — the boards' opt-out — takes no place: THE BOARD's own rule; the viewer's own row always stays)
   const cut = rows0 => {

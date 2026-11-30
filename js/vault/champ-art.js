@@ -3,7 +3,8 @@
 // along the frame in time with the glint. Only transform + opacity ever move (css/vault.css "THE CHAMPION LOOK"): the glow = a static baked shadow whose
 // OPACITY breathes, the glint + the gleam = highlights that slide. A slim card moves only in a live slot (.ch-live — ui/live-lane.js); reduced motion =
 // a still seal + frame. WHO wears it: core/champ.js (strip-board.js#stripFor + full.js ask it — never a game).
-//   champDress(el, { full }) — the layers onto a strip / a full card · champRoom / layChamp — the slim seal's place (strip.js#layStep asks)
+//   champDress(el, { full, n }) — the layers onto a strip / a full card (n = their weekly crowns: ×N on the seal from 2) · champRoom / layChamp — the slim seal's place
+//   (strip.js#layStep asks) · crownMark(n) — THE CROWN COUNT's small PLAIN crown beside a past winner's level (one colour, no gold, no glow, no seal)
 import { h } from '../ui/dom.js';
 
 /** the seal's size on a slim card: 34 pt, smaller only where the band between the name and the face is narrower (never under MIN — then it hangs on the
@@ -54,14 +55,20 @@ function sealSvg() {
     el('circle', { cx: 50, cy: 54, r: 3.4, fill: '#8f1230', stroke: '#5a0a1c', 'stroke-width': 0.9 }));
 }
 /** the seal: the struck gold + its glint (a highlight that slides across, clipped to the seal) */
-const seal = cls => h(`i.vl-ch-seal${cls}`, { 'aria-hidden': 'true' }, sealSvg(), h('i.vl-ch-cut', h('i.vl-ch-glint')));
+const seal = (cls, n = 0) => h(`i.vl-ch-seal${cls}`, { 'aria-hidden': 'true' }, sealSvg(), h('i.vl-ch-cut', h('i.vl-ch-glint')), n > 1 ? h('b.vl-ch-n', `×${n}`) : null);
+/** THE CROWN COUNT (the owner, Nov 29): a past winner's small plain crown + its count from 2 — the level line's own ink, flat */
+export function crownMark(n) {
+  return h('span.vl-cr', { 'aria-hidden': 'true' },
+    el('svg', { viewBox: '0 0 24 18', class: 'vl-cr-svg', focusable: 'false' }, el('path', { d: 'M3.4 13.2 L1.6 3.4 L7.5 7.6 L12 1 L16.5 7.6 L22.4 3.4 L20.6 13.2 Z M3.6 14.8 H20.4 V17.4 H3.6 Z', fill: 'currentColor' })),
+    n > 1 ? h('b', `×${n}`) : null);
+}
 
 /** the look onto a slim strip / a full card (once) */
-export function champDress(card, { full = false } = {}) {
+export function champDress(card, { full = false, n = 0 } = {}) {
   if (!card || card.classList.contains('is-champ')) return card;
   card.classList.add('is-champ');
   if (full) card.classList.add('is-champ-full');
-  card.append(h('i.vl-ch-glow', { 'aria-hidden': 'true' }), h('i.vl-ch-frame', { 'aria-hidden': 'true' }), h('i.vl-ch-ring', { 'aria-hidden': 'true' }, h('i.vl-ch-gleam')), seal(full ? '.is-full' : ''));
+  card.append(h('i.vl-ch-glow', { 'aria-hidden': 'true' }), h('i.vl-ch-frame', { 'aria-hidden': 'true' }), h('i.vl-ch-ring', { 'aria-hidden': 'true' }, h('i.vl-ch-gleam')), seal(full ? '.is-full' : '', n));
   return card;
 }
 

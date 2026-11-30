@@ -57,7 +57,7 @@ export async function publicProfile(pid) {
   // emblem shape (item ids, core/items.js; the old VAULT's finish / glow ids mapped)
   // (THE VAULT 2B: mn = the MEMBER NUMBER — sequential, never reused, the owner Nº 1; members.js — never the name tag's digits)
   return { pid, n: p.n, t: p.t, mn: p.mn || null, a: p.a, c: p.c, x: p.x || 0, l: p.l || levelOf(p.x || 0), r: p.r || 0, h: !!p.h, at: p.at || 0, s: p.s || 0,
-    cd: p.cd || OLD_FINISH[p.f] || null, g: OLD_GLOW[p.g] || p.g || null, tb: p.tb || null, es: p.es || null, fd: !!p.fd, sd: p.sd || null, bid: boardId(pid), m, mm: minMatches(), ...(p.ch ? { ch: p.ch } : {}) };   // (THE CHAMPION LOOK: `ch` = the week it won)
+    cd: p.cd || OLD_FINISH[p.f] || null, g: OLD_GLOW[p.g] || p.g || null, tb: p.tb || null, es: p.es || null, fd: !!p.fd, sd: p.sd || null, bid: boardId(pid), m, mm: minMatches(), ...(p.ch ? { ch: p.ch } : {}), ...(p.cw ? { cw: p.cw } : {}) };   // (THE CHAMPION LOOK: `ch` = the week it won · THE CROWN COUNT: `cw`)
 }
 
 /** Claims a 4-digit tag for a name: `prefer` if it's free under that name, else a random free one. */

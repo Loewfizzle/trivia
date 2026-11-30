@@ -28,7 +28,7 @@ export async function cardOf(pid, at = 0) {
   const p = await publicProfile(pid);
   if (!p) return null;
   // (DFIX2 — SLIM CARDS ON SCORES: + the XP + the member Nº, so a friend's strip is drawn exactly like a room player's — ui/strip-board.js)
-  return { pid, bid: boardId(pid), n: p.n, t: p.t, a: p.a, c: p.c, l: p.l, x: p.x, mn: p.mn, cd: p.cd, g: p.g, tb: p.tb, es: p.es, at };
+  return { pid, bid: boardId(pid), n: p.n, t: p.t, a: p.a, c: p.c, l: p.l, x: p.x, mn: p.mn, cd: p.cd, g: p.g, tb: p.tb, es: p.es, at, ...(p.cw ? { cw: p.cw } : {}) };
 }
 /** THE FIX PASS — S8: a card for anyone who is not an accepted friend — no tag digits, no member Nº */
 export const stranger = c => { if (!c) return c; const { t: _t, mn: _mn, ...face } = c; void _t; void _mn; return face; };

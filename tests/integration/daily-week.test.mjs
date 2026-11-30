@@ -128,12 +128,15 @@ test('MONDAY 4 AM: last week’s winner — ONE record, the first call after the
   const t = (await val(`week/${WK}/r/${ann}`)).t, rec = await val('progress/champion');
   assert.deepEqual([rec.pid, rec.pub.id, rec.pub.week, rec.pub.pts], [ann, boardId(ann), WK, t]);
   const at0 = rec.pub.at;
+  // THE CROWN COUNT: the ledger + the public number — ANN's one; CAT's the week before (crowned before the ledger existed, its race still kept)
+  assert.deepEqual(rec.log || (await val('progress/champion/log')), { w20261130: cat, [WK]: ann }); assert.deepEqual([await val(`profiles/${ann}/cw`), await val(`profiles/${cat}/cw`), await val(`profiles/${bob}/cw`)], [1, 1, null]);
   fresh(); await D('w-bob', { action: 'today' }, NEXT + 9e3); await crownWeek({ now: NEXT + 10e3 });
   assert.equal((await val('progress/champion/pub/at')), at0, 'safe to run again');
   const w = await W('w-bob', NEXT + 20e3);
   assert.deepEqual([w.champ.n, w.champ.week, w.champ.pts, w.champ.f, w.champ.pid], ['ANN', WK, t, 1, undefined]);
   assert.deepEqual([w.week, w.race.n], ['w20261214', 0], 'a new race');
   assert.equal((await W('w-ann', NEXT + 21e3)).champ.me, 1);
+  assert.equal(w.champ.cw, 1, 'on the public face'); assert.equal(await val('progress/champion/log/' + WK), ann, 'two phones, two runs: one crown');
   // a run that crossed 4 am (Sunday's) lands on ITS week, after the crowning: the race grows, the champion stays
   await ref(`week/${WK}/r/${bob}`).update({ t: 9999 }); fresh(); await crownWeek({ now: NEXT + H });
   assert.equal(await val('progress/champion/pid'), ann);
@@ -148,15 +151,17 @@ test('DON’T COUNT: the owner flags the champion → decided afresh (second pla
     await flag(cat, true, NEXT + 2 * H); assert.equal(await val('progress/champion/pid'), ann);
     await flag(cat, false, NEXT + 2 * H);
     await flag(ann, true, NEXT + 3 * H); assert.deepEqual([await val('progress/champion/pid'), await val('progress/champion/pub/id')], [bob, boardId(bob)]);
+    assert.deepEqual([await val(`profiles/${ann}/cw`), await val(`profiles/${bob}/cw`)], [null, 1], 'the crown moved');
     fresh(); assert.equal((await W('w-cat', NEXT + 3 * H)).champ.n, 'BOB');
     await flag(ann, false, NEXT + 4 * H); assert.equal(await val('progress/champion/pid'), ann);
+    assert.deepEqual([await val(`profiles/${ann}/cw`), await val(`profiles/${bob}/cw`)], [1, null], 'UNDO: back, never twice');
   } finally { process.env.ADMIN_PIDS = ''; await ref('nocount').remove(); fresh(); }
 });
 
 test('A WEEK NOBODY PLAYED: no record (the old champion’s week is over); the prune takes the weeks past three, the record stays', async () => {
   const later = NEXT + 7 * DAY + H;   // (Mon Dec 21: the week of Dec 14 had no finish)
   fresh(); await D('w-dee', { action: 'today' }, later);
-  assert.equal(await val('progress/champion'), null);
+  assert.deepEqual([await val('progress/champion/pid'), await val('progress/champion/pub')], [null, null]); assert.equal(await val(`progress/champion/log/${WK}`), await pidOf('w-ann'), 'the crowns stay for good'); assert.equal(await val(`profiles/${await pidOf('w-ann')}/cw`), 1);
   assert.equal((await W('w-dee', later)).champ, null);
   // put ANN's week back on the record's place, then a much later Monday: the old weeks are gone
   await ref(`week/w20261228/r/${await pidOf('w-cat')}`).set({ t: 50, at: 9 });
