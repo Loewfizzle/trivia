@@ -1,16 +1,5 @@
-// CITY 2.0 — THE HARBOR: SKYTYPING (Part 6a; rebuilt in 6b — docs/harbor/passes/part-6b.md). SKYWRITING IS CUT (the owner, Oct 23: "if
-// we're already doing the dot-matrix thing, let's not double up") — every sky text message is skytyped (or the banner, or the drones).
-//   THE MESSAGE  6b's ONE LAYOUT for every sky message (core/harbor-sky.js#messagePages): up to 3 lines (~16 letters) a PAGE, up to
-//                3 pages, each page wrapped for the BIGGEST letters in the open sky — from just above the crowns up to the top safe
-//                area (the NEON sign dims to a ghost while it's up: skyfx.js); the next page is typed once the last has been read
-//   THE PLANES   a formation of five sleek JETS (jets.js — the owner's call), one per row of the window font, sweeping in tight in a
-//                shallow chevron, holding perfect spacing, a dot puffed as each passes a lit column, their afterburners glowing (a
-//                hot cone + the Mach diamonds, brighter toward dusk); line 2 on the way back, line 3 across again
-// THE SMOKE: every puff is born at a known time (a function of the time since the typing began: every phone sees the same letters, a
-// refresh lands mid-word), then drifts on the REAL WIND, swells and softens and fades — a page READABLE for 15 s once it's complete,
-// then blown away in ~5 s before the next one; the last page stays while the sign re-ignites and fades behind it over ~70 s. Drawn
-// cheaply: the older puffs re-rendered into ONE layer a few times a second (8 while typing, 3 after), the newest live. Only on clear,
-// low-wind days (core/harbor-sky.js#smokeWeather) — the API and &force= previews type whatever the weather.
+// CITY 2.0 — THE HARBOR: SKYTYPING: every sky text message — five F-22s, one per row of the font, type up to 3 lines a page; the smoke drifts on the wind (a function of the
+// time since it began: every phone the same). — the header's history: docs/harbor/boot-headers.md
 import { messagePages, dotLayout } from '../../core/harbor-sky.js';
 import { createJets, jetLook } from './jets.js';
 import { safeCtx, BAKE_CAP } from '../../ui/canvas-safe.js';
@@ -28,9 +17,9 @@ export function createSmoke() {
   const jets = createJets();
 
   // ---- the plan (pure geometry in screen pt; times in s since the typing began): the box = the open sky the message may use
-  function planType(text, box, at) {
+  function planType(text, box, at, o = {}) {
     if (!box) return null;
-    const pages = messagePages(text, { aspect: box.w / Math.max(1, box.h) });
+    const pages = o.pages || messagePages(text, { aspect: box.w / Math.max(1, box.h) });   // (o: THE CHAMPION's own lines + hang — champ-show.js)
     if (!pages.length) return null;
     const v = 62 * K, lead = 46 * K, legs = [], puffs = [], info = [];
     let t = 0, pass = 0;
@@ -49,7 +38,7 @@ export function createSmoke() {
         t += dur + 2.4;
       });
       const last = pi === pages.length - 1;
-      info.push({ done, fadeAt: done + READ, fadeLen: last ? FADE_LAST : CLEAR, lines: T.lines });
+      info.push({ done, fadeAt: done + (o.read || READ), fadeLen: last ? o.fade || FADE_LAST : CLEAR, lines: T.lines });
       if (!last) t = Math.max(t, done + READ + CLEAR + 0.5);
     });
     if (!puffs.length) return null;
@@ -105,11 +94,11 @@ export function createSmoke() {
   const HALO_R = 1.8;                                   // (POLISH 5: tighter — a faint dark EDGE round each dot, never a smudge)                                   // (the shade's radius, of the puff's)
   // (only where something bright is behind: a faint shade on the open blue, FIRM in front of the sun's glare — its place from the sun
   // pass, skyfx.sunHaze — so the letters never turn into grey smudges on a plain sky)
-  let sunG = null;
+  let sunG = null, grey = 0;                            // (grey: over a weather layer — THE CHAMPION's letters — a firmer shade on a pale sky)
   const haloA = (light, x = 0, y = 0) => {
     let g = 0;
     if (sunG && sunG.vis > 0.05) { const d = Math.hypot(x - sunG.x, y - sunG.y) / sunG.R; const u = d >= 1 ? 0 : 1 - d; g = Math.min(1, sunG.vis * u * u * (3 - 2 * u) * 1.4); }
-    return (0.12 + 0.06 * light.gold) + 0.62 * g;
+    return (0.12 + 0.06 * light.gold) + 0.62 * g + grey;
   };
   // one puff's look at e (s since the writing began): { r, a } (null = not yet / gone)
   function puffNow(q, e, motion) {
@@ -134,7 +123,7 @@ export function createSmoke() {
   }
   function drift(s) {
     const w = s.L.wind == null ? 2 : Math.min(10, s.L.wind), dir = s.L.windDir == null ? 250 : s.L.windDir;
-    return [Math.sin(dir * Math.PI / 180) * w * 0.12 * K, -0.04 * K];        // pt/s (east is screen-left: facing south)
+    return [Math.sin(dir * Math.PI / 180) * w * (cur && cur.over ? 0.05 : 0.12) * K, -0.04 * K];        // pt/s (east is screen-left: facing south)
   }
   function renderLayer(s, e, light) {
     const d = Math.min(BAKE_CAP, dpr), x = safeCtx(layer), one = !cur.colour || cur.colour !== 'rainbow' ? puffSprite(light, cur.colour) : null;
@@ -172,9 +161,9 @@ export function createSmoke() {
     /** type a message at clock ms `at` in the box (the open sky: skyfx.js#msgBox) → true if it could be laid out */
     start(kind, text, box, at, o = {}) {
       jets.load();   // (SKY-A: the F-22 model's sprites on their way — the skytypers fly it)
-      const p = planType(text, box, at);
+      const p = planType(text, box, at, o);
       if (!p) return false;
-      p.gust = o.gust || 1; p.colour = o.colour && o.colour !== 'ffffff' && o.colour !== '#ffffff' ? String(o.colour).replace(/^#/, '') : null;
+      p.gust = o.gust || 1; p.over = !!o.pages; p.colour = o.colour && o.colour !== 'ffffff' && o.colour !== '#ffffff' ? String(o.colour).replace(/^#/, '') : null;
       cur = p; layerAt = -1e9;
       return true;
     },
@@ -183,6 +172,7 @@ export function createSmoke() {
     /** the sign may come back (the last page has been read): s since the start ≥ release */
     released: s => !cur || (s.now - cur.at) / 1000 >= cur.release,
     on: () => !!cur,
+    over: () => !!(cur && cur.over),
     kind: () => (cur ? cur.kind : null),
     stop() { cur = null; },
     /** the sky layer (after the planes, before the clouds) */
@@ -192,7 +182,8 @@ export function createSmoke() {
       const e = (s.now - cur.at) / 1000;
       if (e > cur.end) { cur = null; return false; }
       if (e < 0) return true;
-      const L = s.L, day = clamp01(L.w.day + L.w.golden * 0.8 + L.w.dawn * 0.7) * (1 - clamp01(L.w.night + L.w.late) * 0.85), gold = clamp01((L.w.golden + L.w.dawn) * 1.3);
+      const L = s.L; grey = cur.over ? 0.45 * Math.max(L.fog || 0, L.storm ? 0.8 : 0, clamp01((L.cloud || 0) * 2 - 1) * 0.6) : 0;
+      const day = clamp01(L.w.day + L.w.golden * 0.8 + L.w.dawn * 0.7) * (1 - clamp01(L.w.night + L.w.late) * 0.85), gold = clamp01((L.w.golden + L.w.dawn) * 1.3);
       const light = { day: Math.max(0.12, day), gold };
       if (!layer) { const d = Math.min(BAKE_CAP, dpr); layer = mk(W * d, H * 0.62 * d); }
       // the layer: all the puffs up to its time, re-rendered 8 times a second while the planes write, 3 after (2 at tier 0)

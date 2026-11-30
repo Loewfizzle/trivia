@@ -482,6 +482,10 @@ export const SCHEDULE = Object.freeze([
     what: 'THE RADIO’s LIGHTNING: in a storm / rain 1–3 close strikes; on a clear sky a brief storm cell rolls in from upwind (`rollIn` s), strikes `strikes` times on the lighthouse or a tower’s rod, rolls away (`len` s in all)',
     knobs: { rollIn: 3.5, strikes: [1, 3], firstAt: 5, between: [4.6, 6.5], len: 24, rollAway: 6 } },
   { id: 'radio.beams', trigger: 'event', status: 'live', src: 'core/harbor-radio.js#startOf', jack: { id: 'beams', label: 'SKY BEAMS', order: 14, card: 'fire', dark: true, len: 180, lane: 'free', start: 'hold:beams', crew: true, limit: 'beams', note: 'the party’s beams up from the tall towers (3 min)' }, what: 'THE RADIO’s SKY BEAMS' },
+  // THE CHAMPION'S ANNOUNCEMENT (the owner, Nov 29): s — settle (after the reveal) · gap (clear sky either side) · fade (the sign) · day: the jets' lead, the read,
+  // the thinning, the whole length · night: the finale's last seconds, the drones' start before its end / the TR-3B's, its warm-up, the sign's return · drones: the timeline
+  { id: 'champ.show', trigger: 'event', status: 'live', src: 'core/harbor-champshow.js', what: 'THE CHAMPION’S ANNOUNCEMENT: last week’s daily champion in the sky — one day show (F-22 sky typing) + one night show (week A the finale, week B the TR-3B → the drones) a phone a week, on different days', conflicts: ['legendaries'],
+    knobs: { settle: 6, gap: 90, fade: 1.6, debug: 'NEONCHAMPION', day: { lead: 2.6, read: 8, thin: 24, len: 80 }, night: { finale: 32, over: 5, after: 2, warm: 7, clear: 8, len: 130 }, drones: { launch: 15, hold: 4, morph: 3, scatter: 4, home: 14 } } },
   { id: 'legendaries', trigger: 'event', status: 'live', src: 'core/harbor-legend.js', what: 'the legendaries (the UFO, the TR-3B…) — their seeded nights', conflicts: ['traffic'] },
   { id: 'blackout', trigger: 'event', status: 'live', src: 'core/harbor-dark.js', what: 'THE BLACKOUT (the TR-3B\'s drain): every light down, back on in turn' },
   { id: 'raid', trigger: 'event', status: 'live', src: 'core/harbor-raid.js', what: 'THE RAID: the night after a bootlegger delivery (~50 %), 9–11 pm', conflicts: ['party.break'],
@@ -508,6 +512,7 @@ export const CONFLICTS = Object.freeze([
   { a: 'fireworks.show', b: 'legendaries', rule: 'a show WAITS for tonight’s legendary / the ghost ship / the raid (its gap after it); never launched while one runs', where: 'core/harbor-fireworks.js#fireworksNight (ctx.busy)' },
   { a: 'fireworks.party', b: 'party.break', rule: 'no dance break during a show — the dancers STOP + look up (the break is skipped)', where: 'core/harbor-streetparty.js#danceBreaks (ctx.blocked) · scene.js' },
   { a: 'fireworks.show', b: 'helicopter.patrol', rule: 'no patrol over a show (the sky is the fireworks’)', where: 'core/harbor-heli.js#patrolsNear (ctx.blocked) · scene.js' },
+  { a: 'champ.show', b: 'legendaries', rule: 'the announcement WAITS for the sky: never over a legendary, a fireworks show, the raid, a sky message, the Blackbird or a fired moment; nothing drives in during its night show', where: 'core/harbor-champshow.js#skyHeld · screens/harbor/champ-show.js' },
   { a: 'boxer', b: 'window.party', rule: 'the boxer\'s window sits out of the window party when he trains on a party night', where: 'screens/harbor/windows.js (party.k.back = 0 while he is in)' },
   { a: 'boxer', b: 'raid', rule: 'a raid ends his night (the blinds come down)', where: 'screens/harbor/windows.js (boxer off once raidS ≥ 0)' },
   { a: 'legend.mothman', b: 'window.haze', rule: 'EYES IN THE HAZE never shares a Mothman night (nor a legendary’s)', where: 'core/harbor-moments.js#eyesNights (mothmanNight)' },

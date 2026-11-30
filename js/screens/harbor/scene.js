@@ -587,7 +587,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const fw = createFireworks({ onBurst: e => { PT.swell = Math.min(1, PT.swell + 0.55); PT.bursts++; if (S.onBurst) S.onBurst(e); } });   // (the district's 2D fireworks: the fallback when the GPU engine can't start)
   // PART 10 — THE FIREWORKS: scene-fireworks.js (PERF-B — FR5 C1's first cut, a pure move): the night's shows + the previews, the sign
   // joining the show, the crowd's view, the sounds on the clock, the GPU layer's tick — reading this scene's state through getters
-  const sceneFw = createSceneFireworks({ get L() { return L; }, get LK() { return LK; }, get cam() { return cam; }, get camSig() { return camSig; }, get skyline() { return skyline; }, get W() { return W; }, get H() { return H; }, get HZ() { return HZ; }, get WF() { return WF; }, get WXS() { return WXS; }, get tier() { return tier; }, get lastDt() { return lastDt; }, get shownAt() { return shownAt; }, get legends() { return legends; }, get occMemo() { return occMemo; }, get PT() { return PT; }, get S() { return S; }, get snd() { return snd; }, get water() { return water; }, get canvas() { return canvas; }, get clock() { return clock; }, get heliOcc() { return heliOcc; }, get forceAtOf() { return forceAtOf; }, get legendForPeople() { return legendForPeople; }, get partyDeckNow() { return partyDeckNow; }, get radioFw() { return radioScene.fw; } });
+  const sceneFw = createSceneFireworks({ get L() { return L; }, get LK() { return LK; }, get cam() { return cam; }, get camSig() { return camSig; }, get skyline() { return skyline; }, get W() { return W; }, get H() { return H; }, get HZ() { return HZ; }, get WF() { return WF; }, get WXS() { return WXS; }, get tier() { return tier; }, get lastDt() { return lastDt; }, get shownAt() { return shownAt; }, get legends() { return legends; }, get occMemo() { return occMemo; }, get PT() { return PT; }, get S() { return S; }, get snd() { return snd; }, get water() { return water; }, get canvas() { return canvas; }, get clock() { return clock; }, get heliOcc() { return heliOcc; }, get forceAtOf() { return forceAtOf; }, get legendForPeople() { return legendForPeople; }, get partyDeckNow() { return partyDeckNow; }, get radioFw() { return () => (champ ? [...radioScene.fw(), ...champ.fw()] : radioScene.fw()); } });
   const fwx = sceneFw.fwx, fwState = sceneFw.state, fwTick = sceneFw.tick, fwCrowd = sceneFw.crowd, fwHold = sceneFw.hold, fwNightOf = sceneFw.nightOf, fwPlan = sceneFw.plan;
   const bc = createBeatClock();
   const hbeat = createHarborBeat(Math.random());     // NEON PASS 5: THE BEAT (the song's grid + the kicks heard: core/harbor-beat.js)
@@ -717,6 +717,13 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     resetEvents: () => { sched = null; events = { active: [], quiet: [] }; },
     log: w => LOADLOG.add('radio', w),
   });
+
+  // THE CHAMPION'S ANNOUNCEMENT (champ-show.js — LAZY, after the reveal; docs/harbor.md): what it may touch
+  let champ = null, champWant = false;
+  const champC = { clock, srv: serverNow, dim: signDim, qp: () => qp, dark: () => clamp01((TW.day || 0) + 0.8 * (TW.gold || 0)) < 0.2, LK: () => LK, sky: () => sky, legends: () => legends, fwState, fwHold: (a, b) => fwHold(a, b), traffic: () => trafficHoldNow(), raid: () => raidPlanNow(), bird: () => bb.on(),
+    radio: () => radioScene.debug(), remote: () => remoteWho, shown: () => shownAt >= 0, sinceShown: () => performance.now() - shownAt, real: () => (!clock.preview && !(clock.speed > 1)) || qp.get('champ') === '1', legend: (kind, at) => { if (legends) legends.start(kind, at, { dir: 1 }); }, log: w => LOADLOG.add('champ', w),
+    warmLegend: () => { if (legends) legends.prewarm('tr3b'); else needLegends(); }, stopLegend: () => { if (legends) legends.stop(); } };
+  const champTick = () => { if (champ) champ.tick(); else if (!champWant && shownAt >= 0 && performance.now() - shownAt > 2500) { champWant = true; lazyImport(import('./champ-show.js'), './champ-show.js').then(m => { if (!destroyed) champ = m.createChampShow(champC); }).catch(() => {}); } };
 
   // ---- the camera + the layout + the bake plan
   function rects() {
@@ -1399,7 +1406,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   // CITY A — item 20, NO TRAFFIC DURING THE FIREWORKS: the show under way or due in the next 10 min (the crowd's list — the evening's + a preview's)
   //  is a hold for every vehicle planner, like a legendary's; the people's witnesses keep reacting to legendaries only (legendForPeople)
   const fwShowNow = () => { try { const nowS = clock.now() / 1000, c = fwCrowd(), sh = ((c && c.fwShows) || []).filter(x => !x.tr3b && x.t1 + HOLD.fireworksTail > nowS && x.t0 < nowS + 600).sort((p, q) => p.t0 - q.t0)[0]; return sh ? { kind: 'fireworks', t0: sh.t0, len: sh.t1 - sh.t0 } : null; } catch { return null; } };
-  const trafficLegend = () => legendForPeople() || fwShowNow();
+  const trafficLegend = () => (champ && champ.hold()) || legendForPeople() || fwShowNow();
   const trafficHoldNow = () => { const h = trafficHold(trafficLegend()); return h ? { t0: h[0], t1: h[1], on: inHold(h, clock.now() / 1000), kind: (trafficLegend() || {}).kind || null } : null; };
   const frontHoldNow = () => { const sp = !clock.force.has('no-people') && people.party ? people.party() : null, h = sp && sp.hold; return h && inHold(h, clock.now() / 1000); };
   const giantUp = () => !!(hprops && hprops.giantOn && !clock.force.has('no-holiday-props') && hprops.giantOn(HS, HP));
@@ -1977,7 +1984,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   function draw(t, dt, now) {
     try { towerTick(now); } catch (e) { if (!towerFailed) { towerFailed = true; reportError(e, 'harbor tower'); } }
     const c = ctx;
-    try { radioScene.tick(); } catch (e) { console.warn('[harbor] radio', e); }
+    try { radioScene.tick(); champTick(); } catch (e) { console.warn('[harbor] radio', e); }
     syncForce();
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     refreshLook(performance.now());
@@ -2525,7 +2532,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       const cold = clock.force.has('freeze') ? 1 : tc == null ? 0 : smooth(1, -6, tc);
       const sc = S.signCol ? (n => [n >> 16, (n >> 8) & 255, n & 255])(parseInt(S.signCol.slice(1), 16)) : [255, 95, 180];
       AUD.signWx = (LK.rain || 0) > 0.02 || WXS.ice > 0.01 ? signLive() : 0;   // (SP3: the beads' light on the NEON tubes — the blackout audit)
-      glassWx.frame({ rain: LK.rain || 0, drip: WXS.drip, ice: WXS.ice, cold: Math.max(cold, WXS.ice * 0.7), glassWet: Math.max(clamp01((LK.rain || 0) * 2.2), 0.5 * WXS.drip), lit: signLive(), snow: { fast: clock.force.has('sign-melt') ? 20 : 1, joinLit: litK(DK, 'neon'), lie: snowNow() ? topsOf(SN) : 0, falling: LK.snow || 0, cold: tc != null ? tc <= -2 : SN.stage !== 'none' && SN.stage !== 'thaw' && SN.stage !== 'spring' }, signCol: sc, power: LB ? clamp01(1 - LB.k) : 1, letters: letterOn(), frostButtons: false, day: clamp01((LK.w.day || 0) + 0.7 * (LK.w.golden || 0) + 0.6 * (LK.w.dawn || 0)), t, dt, motion: S.motion, tier, dpr: window.devicePixelRatio || dpr, shown: shownAt >= 0 });
+      glassWx.frame({ rain: LK.rain || 0, drip: WXS.drip, ice: WXS.ice, cold: Math.max(cold, WXS.ice * 0.7), out: signDim.now().logo < 0.05, glassWet: Math.max(clamp01((LK.rain || 0) * 2.2), 0.5 * WXS.drip), lit: signLive(), snow: { fast: clock.force.has('sign-melt') ? 20 : 1, joinLit: litK(DK, 'neon'), lie: snowNow() ? topsOf(SN) : 0, falling: LK.snow || 0, cold: tc != null ? tc <= -2 : SN.stage !== 'none' && SN.stage !== 'thaw' && SN.stage !== 'spring' }, signCol: sc, power: LB ? clamp01(1 - LB.k) : 1, letters: letterOn(), frostButtons: false, day: clamp01((LK.w.day || 0) + 0.7 * (LK.w.golden || 0) + 0.6 * (LK.w.dawn || 0)), t, dt, motion: S.motion, tier, dpr: window.devicePixelRatio || dpr, shown: shownAt >= 0 });
     }
     // 11a-1 — THE SIGN'S DRESSING (its own canvas in the logo's wrap: redrawn only when it changes; the spider + flames ≤ 30 fps)
     if (fadeIn > 0 || shownAt >= 0) dressTick(t);
@@ -3328,7 +3335,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       waterfront: waterfront.debug(),
       skyBeams: { ...skyBeams.debug(), set: o => skyBeams.set(o) },
       lampLife: () => lampDbg,
-      director: director.state(),
+      director: director.state(), champ: champ && champ.debug(),
       // 8P: THE PEOPLE — who's on the promenade + the roof, the bus; setLine(n): Lobby 2.0's line at the door; budget(k): 6b's director
       people: { ...people.debug(), stageN: people.stageN ? people.stageN() : null, plans: people.plans ? people.plans() : null, wind: folkWind(), party: people.party(), cars: people.cars(), traffic: people.traffic(), crew: people.crew(), setLine: n => { lobbyLine = n || 0; }, budget: k => people.budget(k), rigs: () => people.rigs(), cost: () => people.cost() },   // (PEO: rigs() + cost() — the motion probe)      // (8P: the lamps' life — each lamp's level, its switch-on threshold, the rare moment)
       raid: (() => { const P = raidPlanNow(), nowS = clock.now() / 1000, R = P ? raidAt(P, nowS) : null; return P ? { key: P.key, why: P.why, party: P.party, s: +(nowS - P.t0).toFixed(1), tAppear: +(P.tAppear - P.t0).toFixed(1), tStop: P.tStop != null ? +(P.tStop - P.t0).toFixed(1) : null, tDepart: P.tDepart != null ? +(P.tDepart - P.t0).toFixed(1) : null, tBack: +(P.tBack - P.t0).toFixed(1), tEnd: +(P.tEnd - P.t0).toFixed(1), phase: R ? R.phase : 'after', power: R ? +R.power.toFixed(2) : 1, cars: R ? R.cars.length : 0, beam: R ? +R.beam.toFixed(2) : 0, club: R ? +R.club.toFixed(2) : 1 } : null; })(),
@@ -3397,7 +3404,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       window.removeEventListener('resize', onResize); if (boxRO) { try { boxRO.disconnect(); } catch { /* fine */ } } try { if (dprMq) dprMq.removeEventListener('change', onDpr); } catch { /* fine */ }
       if (window.visualViewport) window.visualViewport.removeEventListener('resize', onVV);
       if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', onFonts);
-      baker.destroy(); litBaker.destroy(); wild.destroy(); for (const d of Object.values(dark.g)) d.cv.width = d.cv.height = 0; freeFront(); sky.destroy(); if (legends) legends.destroy(); snd.destroy(); roadLight.destroy(); leaves.destroy(); waterfront.destroy(); skyBeams.destroy(); strings.destroy(); speak.destroy(); centre.destroy(); neon.destroy(); water.destroy(); wheel.destroy(); beam.destroy(); boats.destroy();
+      baker.destroy(); litBaker.destroy(); wild.destroy(); for (const d of Object.values(dark.g)) d.cv.width = d.cv.height = 0; freeFront(); sky.destroy(); if (champ) champ.destroy(); champ = null; if (legends) legends.destroy(); snd.destroy(); roadLight.destroy(); leaves.destroy(); waterfront.destroy(); skyBeams.destroy(); strings.destroy(); speak.destroy(); centre.destroy(); neon.destroy(); water.destroy(); wheel.destroy(); beam.destroy(); boats.destroy();
       // THE CITY's LONG NIGHT (Nov 12 night — Grok's review, every item checked in the code): what the teardown missed — the GPU fireworks (their
       // context lost: fireworks.js#free) + the 2D fallback's sprites, the people's caches, the gale's sea, the raid's light, the chimneys' puffs,
       // the lit windows' sprites, the tower's, the crossing's light, the billposter's sheets + the blade's repaint, the board's cross-fade copy,

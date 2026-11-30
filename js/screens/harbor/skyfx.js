@@ -1,18 +1,4 @@
-// CITY 2.0 — THE HARBOR, Part 6a: THE EVERYDAY SKY — the manager (docs/harbor/passes/part-6a.md). It owns the sky's pieces and decides
-// what flies:
-//   the scheduler's events   banner (daily, by day), helicopter (daily), balloons (calm clear mornings / summer evenings), the
-//                            balloon festival (rare, heavy) — each piece's flight is a function of the event's start (every
-//                            phone sees the same sky); the REAL weather is checked when it starts (a forbidden one stays home)
-//   THE HOLIDAY SKY          on the clock (core/harbor-sky.js#SKY_HOLIDAYS): a skywriting / skytyping message by day (clear, low
-//                            wind only), a DRONE SHOW at night — at the entry's local hour; Parts 11a–c fill it in, CITY CONTROL
-//                            cancels / overrides (setSkyHoliday). Sky messages are otherwise API-only (no random ones).
-//   the API (harbor().sky)   banner(lines, o) · skywrite(text) · skytype(text) · drones(specs, o) · balloons(o) · helicopter() ·
-//                            fly(route, o) (Part 10's yacht landing) — each starts NOW (or at o.at, clock ms)
-//   the previews (&force=)   banner[&text=A|B] · skywrite[&text=] · skytype[&text=] · drones[&text=A|B] (POLISH 4: a message only)
-//                            · helicopter · balloons · balloon-festival · aurora · planes · approach · geese · swifts · bats-dusk ·
-//                            heron · satellites — they repeat while the page is open
-// The planes keep to the FREE sky lanes (a lane a piece holds is never shared); a HEAVY piece (skywriting, skytyping, the drone
-// show, the festival) quiets the rest of the city (quiet(): the scene merges it into fs.density).
+// CITY 2.0 — THE HARBOR: THE EVERYDAY SKY's manager — what flies (the scheduler's events, the holiday sky, the previews, harbor().sky's API), the lanes it holds, the draw passes. — the header's history: docs/harbor/boot-headers.md
 import { createAir } from './air.js';
 import { createBanner, BANNER } from './banner.js';
 import { createSmoke } from './smoke.js';
@@ -91,13 +77,13 @@ export function createSkyFx({ games = [], clock, qp, dim = null, allow = null } 
   // ---- starting pieces (s: the frame state)
   const startBanner = (s, lines, at, o = {}) => { const p = bannerPanels(lines); if (!p.length) return false; banner.start(p, at, { colour: o.colour, passes: o.passes || 2, dir: o.dir || (Math.floor(at / 1000) % 2 ? -1 : 1) }); return true; };
   // (6b: SKYWRITING IS CUT — every sky text message is skytyped; 'skywrite' stays an alias for old callers + links)
-  function startSmoke(s, kind, text, at, colour = null) {
+  function startSmoke(s, kind, text, at, colour = null, o = null) {
     const t = String(text || '').trim();
-    if (!t || !lanes) return false;
+    if (!(t || o) || !lanes) return false;
     const box = msgBox(s);
     if (!box) return false;
     const wd = s.L.windDir == null ? 250 : s.L.windDir;
-    return smoke.start('skytype', t, box, at, { gust: Math.sin(wd * Math.PI / 180) >= 0 ? 1 : -1, colour });
+    return smoke.start('skytype', t, box, at, { gust: Math.sin(wd * Math.PI / 180) >= 0 ? 1 : -1, colour, ...o });
   }
   // 6b — THE MESSAGE BOX: ONE layout for every sky message (skytyping by day, the drone show at night) — the whole open sky, from under
   // the corner buttons down to just above the TALLEST crown across it (its spire + the needle's tube: a margin); the NEON sign + the
@@ -167,7 +153,7 @@ export function createSkyFx({ games = [], clock, qp, dim = null, allow = null } 
     // (9a — POLISH 5's known issue: the first line sat under the NEON sign's 15 % ghost — the drones' lines now start UNDER the letters:
     // below SPEAKEASY (its ghost too), the tagline's band free (it steps aside while drones fly), down to the crowns)
     const wr = s.textRects && (s.textRects.word || s.textRects.neon);
-    if (box && wr) { const y0 = Math.max(box.y, wr.y + wr.h + 6), y1 = box.y + box.h; if (y1 - y0 >= 90) box = { ...box, y: y0, h: y1 - y0 }; }
+    if (box && wr && !o.whole) { const y0 = Math.max(box.y, wr.y + wr.h + 6), y1 = box.y + box.h; if (y1 - y0 >= 90) box = { ...box, y: y0, h: y1 - y0 }; }
     // (6b: a long message plays as PAGES — each its own formation, wrapped for the biggest letters in the box)
     const specs = [];
     // (POLISH 4: a MESSAGE only — no opening figure, no shapes: any { shape } asked for is left out)
@@ -181,7 +167,7 @@ export function createSkyFx({ games = [], clock, qp, dim = null, allow = null } 
     // o.wave (default on: the new colours ripple across the swarm through each morph) — a spec's own col / cols win
     const C = v => (typeof v === 'string' && /^#?[0-9a-f]{6}$/i.test(v) ? hexRgb(v) : v);
     const out = specs.map(sp => (sp.text == null ? { ...sp, cycle: sp.cycle ?? !!o.cycle } : { ...sp, col: C(sp.col) || (sp.cols ? undefined : C(o.colour)), cols: sp.cols ? sp.cols.map(C) : o.colours ? o.colours.map(C) : undefined, by: sp.by || o.by, cycle: sp.cycle ?? !!o.cycle }));
-    return drones.start(out, at, { box, barge, waterTop, year: s.L.local ? s.L.local.y : 2026, seed: o.seed || Math.floor(at / 1000), calm: !!o.calm, wave: o.wave });
+    return drones.start(out, at, { box, barge, waterTop, year: s.L.local ? s.L.local.y : 2026, seed: o.seed || Math.floor(at / 1000), calm: !!o.calm, wave: o.wave, tl: o.tl, shapes: o.shapes, need: o.need });
   }
   function startBalloons(s, at, fest, seed, o = {}) {
     if (!lanes) return false;
@@ -293,7 +279,7 @@ export function createSkyFx({ games = [], clock, qp, dim = null, allow = null } 
   }
 
   // (FRIENDS C — THE SKY UNDER WEATHER: in fog the far veil covers the sky — skytyped words then draw in front of it, with the show)
-  const fogSky = s => ((s.L && s.L.fog) || 0) > 0.3;
+  const fogSky = s => ((s.L && s.L.fog) || 0) > 0.3 || smoke.over();   // (over: THE CHAMPION's letters — in front of every weather layer, always)
   return {
     /** a re-layout: the camera's sky lanes, the water's top (the drones + the gulls), the barge's place */
     layout(l, o) {
@@ -405,7 +391,7 @@ export function createSkyFx({ games = [], clock, qp, dim = null, allow = null } 
     api: {
       banner: (lines, o = {}) => !!last && startBanner(last, lines, o.at || last.now, o),
       skywrite: (text, o = {}) => !!last && startSmoke(last, 'skytype', text, o.at || last.now),   // (6b: skywriting cut — typed)
-      skytype: (text, o = {}) => !!last && startSmoke(last, 'skytype', text, o.at || last.now, o.colour || null),   // (CC-B: o.colour — coloured smoke)
+      skytype: (text, o = {}) => !!last && startSmoke(last, 'skytype', text, o.at || last.now, o.colour || null, o.pages ? o : null),   // (CC-B: o.colour — coloured smoke)
       drones: (specs, o = {}) => !!last && startDrones(last, (Array.isArray(specs) ? specs : [specs]).map(x => (typeof x === 'string' ? (DRONE_SHAPES.includes(x) || x.startsWith('mark:') ? { shape: x } : { text: x }) : x)), o.at || last.now, o),
       balloons: (o = {}) => !!last && startBalloons(last, (o.at || last.now) - (o.into ? balloons.flightLen(o.seed || 3, !!o.festival) * 1000 * o.into : 0), !!o.festival, o.seed || 3, { fast: !!o.fast, fade: !!o.fade }),   // (o.into: already that share of the way across — CITY CONTROLS A's jack: in view at once)
       helicopter: (o = {}) => { if (!last) return false; air.heli(last, o.at || last.now, o.seed || 1); return air.heliOn(); },

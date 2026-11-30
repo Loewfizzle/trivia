@@ -89,7 +89,7 @@ export async function markChampion(prev, rec) {
   const p = await val(`profiles/${pid}`);
   if (p && p.n && p.ch !== week) await ref(`profiles/${pid}/ch`).set(week);
 }
-/** the record a phone may know — { id (a BOARD id), week } while that week is LAST week, else null; DON'T COUNT applied at read; kept ~60 s an instance.
+/** the record a phone may know — { id (a BOARD id), week, n (the public USERNAME — THE ANNOUNCEMENT) } while that week is LAST week, else null; DON'T COUNT applied at read; kept ~60 s an instance.
  *  It rides on answers a phone already asks for (`today`, THE BOARD) — a database read at boot would open a socket on every title (THE PARKED DATABASE) */
 let pubAt = 0, pubIs = null;
 export const forgetChampion = () => { pubAt = 0; pubIs = null; };
@@ -97,6 +97,7 @@ export async function championPub(now = Date.now()) {
   if (pubAt && now - pubAt >= 0 && now - pubAt < (emulated() ? 800 : 60_000)) return pubIs;
   const [c, nc] = await Promise.all([val('progress/champion').catch(() => null), noCountSet(now).catch(() => new Set())]);
   pubIs = c && c.pub && c.pub.week === weekBack(weekKey(now)) && !nc.has(c.pid) ? { id: c.pub.id, week: c.pub.week } : null;
+  if (pubIs) { const f = (await publicFaces([c.pid]).catch(() => ({})))[c.pid]; if (f && f.n) pubIs.n = f.n; }   // (a hidden profile: no name, no announcement)
   pubAt = now;
   return pubIs;
 }

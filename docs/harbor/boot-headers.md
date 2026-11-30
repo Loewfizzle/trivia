@@ -453,3 +453,60 @@ Above `ownerPhone` (HE8):
 // a stale answer is also caught by loadToday's day check on the dock's visibilitychange) → a fresh `today`; the dock + the screen repaint from
 // onToday as always. A run in flight is untouched: it keeps its own day (run-day.js).
 ```
+
+## THE CHAMPION'S WEEK (Nov 29 2026) — three headers out of the boot (verbatim)
+
+### js/screens/harbor/smoke.js
+```
+// CITY 2.0 — THE HARBOR: SKYTYPING (Part 6a; rebuilt in 6b — docs/harbor/passes/part-6b.md). SKYWRITING IS CUT (the owner, Oct 23: "if
+// we're already doing the dot-matrix thing, let's not double up") — every sky text message is skytyped (or the banner, or the drones).
+//   THE MESSAGE  6b's ONE LAYOUT for every sky message (core/harbor-sky.js#messagePages): up to 3 lines (~16 letters) a PAGE, up to
+//                3 pages, each page wrapped for the BIGGEST letters in the open sky — from just above the crowns up to the top safe
+//                area (the NEON sign dims to a ghost while it's up: skyfx.js); the next page is typed once the last has been read
+//   THE PLANES   a formation of five sleek JETS (jets.js — the owner's call), one per row of the window font, sweeping in tight in a
+//                shallow chevron, holding perfect spacing, a dot puffed as each passes a lit column, their afterburners glowing (a
+//                hot cone + the Mach diamonds, brighter toward dusk); line 2 on the way back, line 3 across again
+// THE SMOKE: every puff is born at a known time (a function of the time since the typing began: every phone sees the same letters, a
+// refresh lands mid-word), then drifts on the REAL WIND, swells and softens and fades — a page READABLE for 15 s once it's complete,
+// then blown away in ~5 s before the next one; the last page stays while the sign re-ignites and fades behind it over ~70 s. Drawn
+// cheaply: the older puffs re-rendered into ONE layer a few times a second (8 while typing, 3 after), the newest live. Only on clear,
+// low-wind days (core/harbor-sky.js#smokeWeather) — the API and &force= previews type whatever the weather.
+```
+
+### js/screens/harbor/drones.js
+```
+// CITY 2.0 — THE HARBOR, Part 6a: THE DRONE SHOW (docs/harbor/passes/part-6a.md; the owner's design, Oct 21 2026). A heavy sky event
+// (it quiets the other lanes), at night only:
+//   THE BARGE     out on the harbor: a dark steel hull, a deck of landing pads (each a soft blue light), a control hut with a
+//                 lit window, red mast lights — it fades in as the show begins
+//   POLISH 4 (the owner): THE DRONE SHOW IS A MESSAGE — the NIGHT version of skytyping; no opening figure, no shapes, no closing star.
+//   LAUNCH        the drones lift off their pads in a rising stream from below the skyline (reflected in the water as they climb
+//                 above the far quay) and CONVERGE STRAIGHT INTO the message's first page, lighting as they arrive
+//   THE PAGES     each page of the message (core/harbor-sky.js#messagePages, the skytyping font's dots) held READABLE ~15 s
+//                 (DRONE_READ) — the swarm flows into the next page (each drone matched in order across the picture, so they
+//                 stream rather than cross; a soft arc on the way, the colour changing mid-flight), holds with a faint hover
+//   HOME          a scatter (a slow outward breath + twinkle), then down to the barge, lights off as each one lands
+// Every position is a function of the time since the show began (every phone sees the same show; a refresh lands mid-show).
+// Drones: 180 / 140 / 90 by tier (the shapes resample to them). The formation fills the sky-low lane (+ a little of the
+// skyline below it: the drones are in front of the city, over the harbor); drawn after the city and before the water (the mirror
+// doubles them), the ones still low by the barge after the water.
+```
+
+### js/screens/harbor/skyfx.js
+```
+// CITY 2.0 — THE HARBOR, Part 6a: THE EVERYDAY SKY — the manager (docs/harbor/passes/part-6a.md). It owns the sky's pieces and decides
+// what flies:
+//   the scheduler's events   banner (daily, by day), helicopter (daily), balloons (calm clear mornings / summer evenings), the
+//                            balloon festival (rare, heavy) — each piece's flight is a function of the event's start (every
+//                            phone sees the same sky); the REAL weather is checked when it starts (a forbidden one stays home)
+//   THE HOLIDAY SKY          on the clock (core/harbor-sky.js#SKY_HOLIDAYS): a skywriting / skytyping message by day (clear, low
+//                            wind only), a DRONE SHOW at night — at the entry's local hour; Parts 11a–c fill it in, CITY CONTROL
+//                            cancels / overrides (setSkyHoliday). Sky messages are otherwise API-only (no random ones).
+//   the API (harbor().sky)   banner(lines, o) · skywrite(text) · skytype(text) · drones(specs, o) · balloons(o) · helicopter() ·
+//                            fly(route, o) (Part 10's yacht landing) — each starts NOW (or at o.at, clock ms)
+//   the previews (&force=)   banner[&text=A|B] · skywrite[&text=] · skytype[&text=] · drones[&text=A|B] (POLISH 4: a message only)
+//                            · helicopter · balloons · balloon-festival · aurora · planes · approach · geese · swifts · bats-dusk ·
+//                            heron · satellites — they repeat while the page is open
+// The planes keep to the FREE sky lanes (a lane a piece holds is never shared); a HEAVY piece (skywriting, skytyping, the drone
+// show, the festival) quiets the rest of the city (quiet(): the scene merges it into fs.density).
+```

@@ -470,3 +470,58 @@ G('fireworks', async () => {
     ok(f.tonight.some(s => s.kind === 'show') && !f.on && /cancelled/.test(f.why) && f.shells === 0, `A SHOW CALLED OFF IN A STORM: tonight ${f.tonight.map(s => s.kind).join(' + ')}, ${f.why || 'no show state'}, ${f.shells} shells`);
     await Q.ctx.close(); }
 });
+G('champsky', async () => {
+  // ================================================================ THE CHAMPION'S ANNOUNCEMENT (Nov 29 — screens/harbor/champ-show.js): the previews, the real
+  // path's gates (seen · one a day · a sheet · a busy sky), the sign out + back, the champion's name — never YOU
+  const H = "window.__district.harbor()", C = `(${H}.champ || {})`;
+  const champion = P => ev(P.page, "Promise.all([import('/js/daily/today.js'), import('/js/core/week.js'), import('/js/core/champ.js'), import('/js/firebase.js')]).then(async ([T, W, K, F]) => { for (let i = 0; i < 60 && !T.todayNow(); i++) { await T.loadToday({ fresh: true }).catch(() => {}); await new Promise(r => setTimeout(r, 250)); } const week = K.weekBefore(W.weekKey(F.serverNow())); T.todayNow().champ = { id: 'ab12', week, n: 'Maximilianos' }; return week; })");
+  const seen = P => ev(P.page, "localStorage.getItem('nd:champ-seen')");
+  // ---- the previews
+  { const P = await open({ slot: 'cs1', qs: `when=2026-10-22T12:00${GR}&force=champ-day&text=BARTHOLOMEWS&speed=3&wind=2`, view: [390, 844] });
+    await harborUp(P.page);
+    await waitFor(P.page, `${H}.sky.state.smoke && ${H}.sky.state.smoke.puffs > 100`, 'the sky typing', 40000);
+    const s = (await ev(P.page, H)).sky.state.smoke, c = await ev(P.page, C), d = await ev(P.page, 'window.__district.signDim()');
+    ok(/^WEEKLY CHAMPION \/ BARTHOLOMEWS \/ (NEW WEEK STARTS|[1-6] DAYS? LEFT)$/.test(s.text) && s.pages === 1 && c.model, `DAY: three lines, one page, the F-22 MODEL flying ("${s.text}")`);
+    ok(d.logo === 0 && d.tag === 0 && d.by.includes('champ'), `DAY: the sign is OUT for the letters (${JSON.stringify(d)})`);
+    await waitFor(P.page, `!${C}.run && !window.__district.signDim().by.includes('champ')`, 'the sign back once the smoke has thinned', 60000);
+    ok((await seen(P)) == null, 'a preview never marks anything seen');
+    await P.ctx.close(); }
+  for (const [id, v] of [['champ-night-a', 'a'], ['champ-night-b', 'b']]) {
+    const P = await open({ slot: `cs-${v}`, qs: `when=2026-10-22T20:00${GR}&force=${id}&text=BARTHOLOMEWS&speed=3`, view: [402, 874] });
+    await harborUp(P.page);
+    await waitFor(P.page, v === 'a' ? `(() => { const f = ${H}.fireworks(); return f.show && f.show.kind === 'party' || f.on; })()` : `${H}.legend.state.run && ${H}.legend.state.run.kind === 'tr3b'`, v === 'a' ? 'the finale' : 'the TR-3B', 40000).catch(() => ok(false, `NIGHT ${v}: its first half never came`));
+    const hold = (await ev(P.page, H)).legend.hold; ok(hold && hold.on, `NIGHT ${v.toUpperCase()}: no traffic (${JSON.stringify(hold)})`);
+    await waitFor(P.page, `${H}.sky.state.drones && ${H}.sky.state.drones.e > 16`, 'the drones hold the first frame', 60000);
+    const q = (await ev(P.page, H)).sky.state.drones, d = await ev(P.page, 'window.__district.signDim()');
+    ok(q.shapes.length === 4 && q.shapes[0] === 'WEEKLY CHAMPION' && q.shapes[1] === 'BARTHOLOMEWS' && q.lit > 120 && q.box[0] >= 0 && q.box[2] <= 402, `NIGHT ${v.toUpperCase()}: the drones — ${q.shapes.map(x => x || 'a crown').join(' → ')}, ${q.lit} lit inside the screen (${q.box})`);
+    ok(d.logo === 0 && d.by.includes('champ'), `NIGHT ${v.toUpperCase()}: the sign is out for the drones (${d.logo})`);
+    await waitFor(P.page, `!window.__district.signDim().by.includes('champ')`, 'the sign back', 60000);
+    const e = (await ev(P.page, H)).sky.state.drones; ok(!e || e.e > q.end - 14, `NIGHT ${v.toUpperCase()}: the sign comes back once the drones are out of the sky`);
+    ok((await seen(P)) == null, 'a preview never marks anything seen');
+    await P.ctx.close(); }
+  // ---- the real path (&champ=1: a moved clock may play it — only tests)
+  { const P = await open({ slot: 'cs3', qs: `when=2026-10-22T20:00${GR}&champ=1`, view: [390, 844] });
+    await harborUp(P.page);
+    await waitFor(P.page, `!!${H}.champ`, 'the lazy module after the reveal', 20000);
+    await sleep(6500); ok((await ev(P.page, C)).run == null, 'no champion record: nothing plays');
+    await ev(P.page, "(() => { const e = document.createElement('div'); e.className = 'sh'; e.id = 'fake-sheet'; document.body.append(e); })()");
+    const week = await champion(P); await sleep(3500); ok((await ev(P.page, C)).run == null, 'a sheet open: it waits');
+    await ev(P.page, "document.getElementById('fake-sheet').remove()");
+    await waitFor(P.page, `${C}.run`, 'the night show starts on the bare city', 15000);
+    const c = await ev(P.page, C), n = await ev(P.page, "import('/js/core/harbor-champshow.js').then(m => m.nightOf(m.seenOf(localStorage.getItem(m.SEEN_KEY), '" + week + "').w))");
+    ok(c.run.v === n && c.run.lines[1] === 'MAXIMILIANOS' && !c.run.forced, `REAL: this week's night show (${c.run.v}), the champion's USERNAME (${c.run.lines.join(' / ')})`);
+    const s = JSON.parse(await seen(P)); ok(s.w === week && s.night && !s.day, `REAL: seen as it STARTS (${JSON.stringify(s)})`);
+    const at = await ev(P.page, `(() => { const S = JSON.parse(localStorage.getItem('nd:champ-seen')); return import('/js/core/harbor-champshow.js').then(m => [m.due(S, 'night', S.night), m.due(S, 'day', S.night), m.due(S, 'day', 'd20991231')]); })()`);
+    ok(at.join() === 'false,false,true', `one night show a week; the day show on another day only (${at.join()})`);
+    await P.page.reload(); await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module again', 20000); await champion(P); await sleep(9000);
+    ok((await ev(P.page, C)).run == null && (await ev(P.page, C)).why === 'seen', 'a reload: never twice');
+    await P.ctx.close(); }
+  { const P = await open({ slot: 'cs4', qs: `when=2026-10-22T12:00${GR}&champ=1&wx=rain`, view: [390, 844] });
+    await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module', 20000);
+    await ev(P.page, `${H}.sky.banner(['FRESH LEMONADE'])`);
+    await champion(P); await sleep(8000); ok((await ev(P.page, C)).run == null && (await ev(P.page, C)).why === 'a sky message', `a banner in the sky: it waits (${(await ev(P.page, C)).why})`);
+    await ev(P.page, `${H}.sky.stop()`);
+    await waitFor(P.page, `${C}.run && ${C}.run.v === 'day' && ${H}.sky.state.smoke`, 'by day the sky typing — in the rain too (weather never hides it)', 20000);
+    ok(true, 'the sky clear → the DAY show, rain or not');
+    await P.ctx.close(); }
+});

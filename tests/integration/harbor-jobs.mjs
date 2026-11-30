@@ -18,7 +18,7 @@
 export const SECONDS = {
   windows: 300, perf: 200, workers: 229, music: 207, legends: 189, weather: 183, holiday: 174, people: 161, neon: 159, heli: 141,
   panel: 126, freeze: 120, snow: 98, panelrows: 97, boxer: 83, party: 75, sounds: 72, tower: 68, motion: 66, tape: 58, partysync: 57,
-  load: 175, weakstart: 45, cameras: 160, tapfit: 30, core: 46,   // (LOAD FIX 5: cameras — NO TWO CAMERAS, ~85 s on the mini PC three pages at a time; the cloud's own 159.5 s, two at a time — run 43092202117)
+  load: 175, champsky: 150, weakstart: 45, cameras: 160, tapfit: 30, core: 46,   // (LOAD FIX 5: cameras — NO TWO CAMERAS, ~85 s on the mini PC three pages at a time; the cloud's own 159.5 s, two at a time — run 43092202117)
   life: 45, thanks: 45, streetparty: 40, wildlife: 39, quietbuilding: 39, promenade: 35, light: 35, mothman: 30,
   speakeasy: 30, fireworks: 30, stations: 40, blackbird: 27, bench: 25, roofcrisp: 25, blackout: 25, dock: 23, sky: 18, water: 18,
   citylife: 14, doors: 14, skyline: 8, speaker: 8, flags: 5, harbor: 4, desktop: 90,   // (DESKTOP: an estimate — refresh from its first cloud run)
@@ -40,7 +40,7 @@ export const CI_JOBS = {
   // (LOBBY FIXES: its own job — the owner's real-phone test of the room, Nov 4)
   lobbyfix: ['oneseat', 'playercard', 'leavewave', 'bannerfull', 'hostcard', 'newstart', 'stuckjoin', 'shell', 'helpcold', 'roomnote'],   // (THE ROOM NOTE, Nov 13: roomnote — an estimate from the mini PC)   // (CITY 1.0 OUT: + THE STUCK JOIN; SHELL 2.0 A: + THE ONE LOOK)
   speed: ['staleroom', 'youcard', 'guestring', 'bannersky', 'fullcard', 'startglass', 'musiccache', 'rebuild', 'resizekeep', 'partyroom'],   // (THE SPEED PASS: its own job — the owner's LOBBY FIXES notes, Nov 4 evening)
-  lobbyfix2: ['platefit', 'cardfit', 'stripfit', 'youpage', 'corners', 'arrivals', 'radiorest', 'leaver', 'hostleave', 'twotabs'],   // (the cards, the YOU page + the owner's three add-ons; SPEED PASS B: + the leaver, the host's leave, two tabs — speed was at its cap)
+  lobbyfix2: ['platefit', 'cardfit', 'stripfit', 'youpage', 'corners', 'arrivals', 'radiorest', 'leaver', 'hostleave', 'twotabs', 'champsky'],   // (the cards, the YOU page + the owner's three add-ons; SPEED PASS B: + the leaver, the host's leave, two tabs — speed was at its cap)
   city: ['citydown', 'core', 'skyline', 'water', 'load', 'promenade', 'light', 'streetparty', 'panel'],   // (NIGHT-B: streetparty)   // (NIGHT-A: light — the lightest job)
   // (HOTFIX Oct 29: THE BASELINE GUARD put perf at ~140 s — every job was within ~25 s of its cap: perf + tower got their own job)
   perf: ['tower', 'partysync', 'flags', 'longnight', 'matchreturn', 'perf'],   // (CITY G Group 4: matchreturn — 3 matches on the iPhone profile at 4×: the return + the memory, ~90 s, before the serial perf)   // (THE CITY's LONG NIGHT: longnight — 8 city-pause trips + 6 menu trips, ~2 min, before the serial perf)   // (SKY-B: heli → legend: its circle page)   // (NIGHT-C: partysync + heli + flags — before the serial perf)

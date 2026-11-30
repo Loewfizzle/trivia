@@ -1,18 +1,5 @@
-// CITY 2.0 — THE HARBOR, Part 6a: THE DRONE SHOW (docs/harbor/passes/part-6a.md; the owner's design, Oct 21 2026). A heavy sky event
-// (it quiets the other lanes), at night only:
-//   THE BARGE     out on the harbor: a dark steel hull, a deck of landing pads (each a soft blue light), a control hut with a
-//                 lit window, red mast lights — it fades in as the show begins
-//   POLISH 4 (the owner): THE DRONE SHOW IS A MESSAGE — the NIGHT version of skytyping; no opening figure, no shapes, no closing star.
-//   LAUNCH        the drones lift off their pads in a rising stream from below the skyline (reflected in the water as they climb
-//                 above the far quay) and CONVERGE STRAIGHT INTO the message's first page, lighting as they arrive
-//   THE PAGES     each page of the message (core/harbor-sky.js#messagePages, the skytyping font's dots) held READABLE ~15 s
-//                 (DRONE_READ) — the swarm flows into the next page (each drone matched in order across the picture, so they
-//                 stream rather than cross; a soft arc on the way, the colour changing mid-flight), holds with a faint hover
-//   HOME          a scatter (a slow outward breath + twinkle), then down to the barge, lights off as each one lands
-// Every position is a function of the time since the show began (every phone sees the same show; a refresh lands mid-show).
-// Drones: 180 / 140 / 90 by tier (the shapes resample to them). The formation fills the sky-low lane (+ a little of the
-// skyline below it: the drones are in front of the city, over the harbor); drawn after the city and before the water (the mirror
-// doubles them), the ones still low by the barge after the water.
+// CITY 2.0 — THE HARBOR: THE DRONE SHOW (the night's sky message): the barge, the launch, the pages held, the scatter, home — every position a function of the time since the
+// show began; drawn after the city, before the water (the mirror doubles them). — the header's history: docs/harbor/boot-headers.md
 import { droneShape, droneTimeline, hsv, dotLayout, messagePages, fillText } from '../../core/harbor-sky.js';
 import { MARKS } from '../../core/marks.js';
 import { safeCtx } from '../../ui/canvas-safe.js';
@@ -63,15 +50,15 @@ export function createDrones() {
    *  waterTop, year, seed } */
   function start(specs, at, o) {
     const need = Math.max(0, ...specs.filter(sp => sp.text != null).map(sp => { const T = dotLayout(Array.isArray(sp.lines) && sp.lines.length ? sp.lines : messagePages(fillText(sp.text, o.year || 2026))[0] || []); return T ? T.dots.length : 0; }));
-    const n = Math.min(DRONES_CAP[tier], Math.max(DRONES_BY_TIER[tier], need)), R = rng(o.seed || 11);
+    const n = Math.min(DRONES_CAP[tier], Math.max(DRONES_BY_TIER[tier], need, o.need || 0)), R = rng(o.seed || 11);
     // (POLISH 4: a message only — any shape asked for (an old link, the API) is left out)
     specs = specs.filter(sp => sp && sp.text != null);
-    const shapes = specs.map(sp => droneShape(sp, n, { year: o.year || 2026, marks: MARKS })).filter(Boolean);
+    const shapes = o.shapes ? o.shapes(n) : specs.map(sp => droneShape(sp, n, { year: o.year || 2026, marks: MARKS })).filter(Boolean);
     if (!shapes.length || !o.box || !o.barge) return false;
     const B = bargeArt(o.barge);
     if (bargeCv && bargeCv.cv) bargeCv.cv.width = 0;
     bargeCv = B;
-    const tl = droneTimeline(shapes.length, !!o.calm), box = o.box;
+    const tl = o.tl || droneTimeline(shapes.length, !!o.calm), box = o.box;
     // the pads (one drone each; the barge has 72: more drones stack a little above), the staging cloud over the harbor
     const home = Array.from({ length: n }, (_, i) => { const p = B.pads[i % B.pads.length]; return [p[0], p[1] - Math.floor(i / B.pads.length) * 1.4]; });
     // (POLISH 4: no staging cloud — the first page is matched to the PADS in order, so the stream rises + fans out into it uncrossed)
@@ -96,7 +83,7 @@ export function createDrones() {
       // (each drone's place across the box: the colour wave sweeps left to right through a morph)
       xns.push(pos.map(p => clamp01((p[0] - box.x) / Math.max(1, box.w))));
       // (a letter's drones glow wide enough that each cell's cluster merges into one solid pixel)
-      sizes.push(sh.kind === 'text' ? Math.max(3.6 * K, sc * 0.7) : 3.3 * K);   // (POLISH 5: a touch bigger — each letter one clear shape)   // (6b: wider — the dots merge into solid letters at the bigger sizes)
+      sizes.push(sh.kind === 'text' ? Math.max(3.6 * K, sc * 0.7) : (sh.r || 3.3) * K);   // (POLISH 5: a touch bigger — each letter one clear shape)   // (6b: wider — the dots merge into solid letters at the bigger sizes)
     }
     const glw = cols.map(arr => arr.map(cc => glow(cc)));
     cur = { at, n, home, sets, sizes, cols, glw, xns, idleG: glow(IDLE), on, tl, wave: o.wave !== false, calm: !!o.calm, seed: o.seed || 11, box, waterTop: o.waterTop, phase: Array.from({ length: n }, () => R() * TAU), lift: Array.from({ length: n }, (_, i) => 1.5 + (i / n) * 7 + R() * 0.8), land: Array.from({ length: n }, () => R() * 5), specs };

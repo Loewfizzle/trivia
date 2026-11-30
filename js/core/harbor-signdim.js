@@ -2,8 +2,7 @@
 // The sky's MESSAGES (the drone show, skywriting, skytyping, the banner plane — Part 6b) fly IN FRONT of the logo, which dims while
 // they play, and the tagline fades (the banner flies under SPEAKEASY through the tagline's band). Any piece asks with an id and
 // lets go with the same id; several at once resolve to the dimmest; when the last one lets go the sign comes back. The scene owns
-// one of these (harbor().dimSign / scene.signDim()), title.js turns the level into the sign's opacity (CSS, a smooth transition).
-// Built + tested, not used yet: Part 6b's pieces call it.
+// one of these (harbor().dimSign), title.js turns the level into the sign's opacity (CSS).
 
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 /** how a message dims the sign unless it asks otherwise: the logo to 35 %, the tagline gone, over 1.2 s */
