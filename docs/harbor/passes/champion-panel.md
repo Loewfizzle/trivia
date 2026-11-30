@@ -18,7 +18,10 @@ once the panel opened; ?panel=open is the tests' spelling of 1.
 scene.js +0.7 · harbor-xmas.js +0.7 · still.js +0.5 — the one real move is scene-holiday.js's promenade half behind lazyImport. (2) BATTERY: not looked at.
 
 ## THE FINAL RUN
-@@FINAL@@
+Local, this pass's own fresh emulators + server: unit 3,031 · smoke 27 · harbor champsky 30 (+ THE OWNER'S MONDAY) · core + load 52 · panel + panelrows 92 (+ the ☰ row's 14) · `wk-champ.mjs` (WebKit): real 28 s · day 28 s · night A 59 s ·
+night B 78 s · down 64 s · f22 32 s · mod 39 s · Reduce Motion 28 s · dailies, toast, away — all green; `played` counted in the database (0 → 1) · `/api` server 81. (One red on the way: the count read 0 because the test server had loaded the
+API before the new kinds existed — `serve.mjs` keeps API modules in memory: restart it after an api / core edit.) Boot: 305 modules, 6,437 of 6,500 KB. Not run: a real iPhone; a real deploy switch (the panel's failed chunk = a 503). The full harbor suite: the cloud, on the tagged
+push. Every server this pass started was stopped (:5190 left running).
 
 ## OPEN FOR BEN
 **Your iPhone:** the announcement itself on the real phone (proven here in Safari's engine on Windows).
