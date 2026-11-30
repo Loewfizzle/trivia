@@ -59,9 +59,16 @@ async function phone(slot, name = 'FALLER') {
     for (let k = 1; k <= 3; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt(195 + dx * k / 3)] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
+  /** a REAL finger on `sel`: down in its middle, `dy` px up / down, a pause, up (a drag, never a fling) */
+  const swipe = async (sel, dy) => {
+    const r = await p.evaluate(q => { const x = document.querySelector(q).getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; }, sel), pt = y => [{ x: r[0], y, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(r[1]) });
+    for (let k = 1; k <= 11; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(r[1] + dy * k / 11) }); await sleep(16); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
   const hideShow = hidden => p.evaluate(hd => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hd ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
   const shot = async name => { if (OUT) await p.screenshot({ path: join(OUT, name) }); };
-  return { p, ev, waitFor, open, tap, drag, hideShow, shot, errs, close: () => ctx.close() };
+  return { p, ev, waitFor, open, tap, drag, swipe, hideShow, shot, errs, close: () => ctx.close() };
 }
 const pidOf = async P => { const uid = await P.ev(`${S}.uid`); for (let i = 0; i < 60; i++) { const pid = await dbGet(`uids/${uid}`); if (pid) return { uid, pid }; await sleep(250); } return { uid, pid: null }; };
 const nodeOf = (code, m, uid) => dbGet(`rooms/${code}/ff/${m}/${uid}`);
@@ -172,6 +179,21 @@ try {
   ok(await P.waitFor("document.querySelector('.eb-note').textContent === 'NO FRIENDS YET' && document.querySelector('.eb-k').textContent === 'GLOBAL TOP 3' && document.querySelector('.eb-tick').getAttribute('aria-checked') === 'false'", 15000), `F5B — FRIENDS ticked with no friends yet: "${await P.ev("document.querySelector('.eb-note').textContent")}" — everyone stays (the server's YOUR TABLE asked once; THE FREEFALL CITY PASS: the heading back to GLOBAL TOP 3)`);
   ok(await P.ev("localStorage.getItem('ns:endb:fr')") === '0', 'FIX C — S11: the tick that unticked itself is REMEMBERED off (\'0\') — the next end screen never says NO FRIENDS YET again');
   ok(eb.k === 'GLOBAL TOP 3FRIENDS ONLY + a heading' && eb.rows <= 3 && eb.winner === 'none' && !eb.stats && eb.scroll <= 1, `… "${eb.k}" (${eb.rows} rows${eb.note ? ` — ${eb.note}` : ''}), no winner line, no stats line, NOTHING SCROLLS (${eb.scroll} px over)`);
+  // THE FRIENDS FIX (Nov 29 — the owner's iPhone: FREEFALL's YOUR FRIENDS "misses a friend"): the FOURTH friend is below the three-row window; a real
+  // FINGER on the list must scroll it here too (the stage's "no page scroll under a finger" cancelled every touchmove under its whole page)
+  const FR = [['pfriendaaaaa', 'ZACK', 40], ['pfriendbbbbb', 'DIMETIME', 30], ['pfriendccccc', 'RYLEN', 5]].map(([fp, nm, d]) => ({ fp, nm, v: res1.floor + d }));
+  FR[2].v = Math.max(1, res1.floor - 5);
+  for (const x of FR) { await dbPut(`profiles/${x.fp}`, { n: x.nm, t: 1234, a: 'bolt', c: 'cyan', x: 900, l: 9, m: 5, at: Date.now() }); await dbPut(`pstats/${x.fp}/b/freefall-solo`, { a: x.v }); await dbPut(`pfr/${pid}/f/${x.fp}`, Date.now()); }
+  await P.ev("document.querySelector('.eb-tick').click()");
+  ok(await P.waitFor("document.querySelector('.eb-k').textContent === 'YOUR FRIENDS' && document.querySelectorAll('.eb-list li').length === 4", 15000), `THE FRIENDS FIX: YOUR FRIENDS = four rows (${await P.ev("[...document.querySelectorAll('.eb-list .vl-name')].map(x => x.textContent.trim()).join(' · ')")})`);
+  await sleep(500);
+  await P.ev("document.querySelector('.eb-list').scrollTop = 0");
+  await P.swipe('.eb-list', -110);
+  ok(await P.waitFor("document.querySelector('.eb-list').scrollTop > 40", 4000), `THE FRIENDS FIX: a finger scrolls the window to the fourth friend (scrolled ${await P.ev("document.querySelector('.eb-list').scrollTop")} px)`);
+  ok(await P.ev("document.scrollingElement.scrollTop === 0 && document.querySelector('.ff-final .final').scrollTop === 0"), '… the page itself stays where it is');
+  await P.shot('friends-fix-window.png');
+  for (const x of FR) { await dbPut(`profiles/${x.fp}`, null); await dbPut(`pstats/${x.fp}`, null); await dbPut(`pfr/${pid}/f/${x.fp}`, null); }
+  await P.ev("document.querySelector('.eb-tick').click()");
   await sleep(400);
   ok(await P.waitFor("/^(NEW BEST · \\d+|YOUR BEST \\d+ · AVG (\\d+|—))$/.test(document.querySelector('.ff-fin .ff-ec-best').textContent)", 15000), `… the end screen says ${await P.ev("document.querySelector('.ff-fin .ff-ec-best').textContent")}`);
   await P.shot('golive-counted-solo-end.png');

@@ -5,6 +5,7 @@
 // STATS=1 (THE POOL FIXES add-on 3): /admin → STATS instead — WHO'S ON (its server answer stubbed in the browser: two rows, the city + a room)
 // + GAMES PLAYED, at 390 / 402 / 430 + 1440
 // BACKUPS=1 (FIXES R1): /admin signed in as the owner — the BACKUPS row + SHARE CARDS (seeded), at 390 + 1440
+// FRIENDS=1 (THE FRIENDS FIX): /admin → Friends → WHY ISN'T A FRIEND ON MY TABLE, at 390 / 402 / 430 + 1440
 // GOLIVE=1 (THE DROP B): /admin → THE DAILIES → THE SCHEDULED GO-LIVE rows — THE DROP OFF, GO LIVE AT THE NEXT 4 AM tapped twice (the confirm) →
 // LIVE FROM <date> 4 AM + CANCEL, then CANCEL twice → OFF again; shots of each at 390 / 402 / 430 + 1440 (the schedule removed after)
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
@@ -124,7 +125,26 @@ try {
     await ref().update({ 'progress/backup': null, 'shr/ProbeCard001': null, [`shrx/${day}/ProbeCard001`]: null });
     console.log(`shots → ${OUT}admin-{backups,sharecards,top}-*.png`);
   }
-  for (const [w, h, tag] of process.env.STATS || process.env.GOLIVE || process.env.BACKUPS ? [] : [[390, 844, 'phone'], [1440, 900, 'desk']]) {
+  if (process.env.FRIENDS) {
+    // THE FRIENDS FIX — /admin → Friends → WHY ISN'T A FRIEND ON MY TABLE: the owner's friends seeded (one on the table, one with no best, one row without a best)
+    const F = Object.fromEntries(await Promise.all(['ZACK', 'RYLEN', 'DIMETIME'].map(async n => [n, (await profileAction(`adm-fr-${n}`, { action: 'ensure', name: n, avatar: 'bolt', color: 'cyan' }, '', weekAgo)).pid])));
+    const up = { [`pstats/${F.ZACK}/b/freefall-solo`]: { a: 210 }, [`lb/freefall-solo/all/${F.ZACK}`]: 210, [`lb/freefall-solo/all/${F.RYLEN}`]: 146 };
+    for (const p of Object.values(F)) { up[`pfr/${owner.pid}/f/${p}`] = now; if (p !== F.DIMETIME) up[`pfr/${p}/f/${owner.pid}`] = now; }
+    await ref().update(up);
+    for (const [w, h, tag] of [[390, 844, '390'], [402, 874, '402'], [430, 932, '430'], [1440, 900, 'desk']]) {
+      const ph = tag !== 'desk';
+      await p.setViewport({ width: w, height: h, deviceScaleFactor: ph ? 2 : 1, isMobile: ph, hasTouch: ph });
+      await p.evaluate(() => { try { localStorage.setItem('ad:open:ad-friends', '1'); } catch { /* fine */ } });
+      await p.goto(`http://localhost:${PORT}/admin?emu&slot=adm`);
+      await p.waitForSelector('#ad-friends [data-v="freefall-solo"]', { timeout: 40000 });
+      await p.evaluate(() => document.querySelector('#ad-friends [data-v="freefall-solo"]').click());
+      await p.waitForFunction(() => document.querySelectorAll('#ad-friends-l .ad-fr').length === 3, { timeout: 20000 }).catch(() => console.log(tag, 'rows missing'));
+      console.log(tag, JSON.stringify(await p.evaluate(() => ({ rows: [...document.querySelectorAll('#ad-friends-l .ad-fr')].map(r => r.innerText.replace(/s+/g, ' ')), wide: document.documentElement.scrollWidth - innerWidth }))), (await p.evaluate(() => document.body.innerText)).includes(F.RYLEN) ? 'A PID ON SCREEN' : 'no pid');
+      await p.evaluate(() => document.querySelector('#ad-friends').scrollIntoView({ block: 'start' })); await new Promise(r2 => setTimeout(r2, 400));
+      await p.screenshot({ path: `${OUT}admin-friends-${tag}.png` });
+    }
+  }
+  for (const [w, h, tag] of process.env.STATS || process.env.GOLIVE || process.env.BACKUPS || process.env.FRIENDS ? [] : [[390, 844, 'phone'], [1440, 900, 'desk']]) {
     await p.setViewport({ width: w, height: h, deviceScaleFactor: tag === 'phone' ? 2 : 1, isMobile: tag === 'phone', hasTouch: tag === 'phone' });
     await p.goto(`http://localhost:${PORT}/admin?emu&slot=adm`);
     await p.waitForFunction(() => !!document.querySelector('.ad-dly-players, #ad-dly-stats p'), { timeout: 40000 });

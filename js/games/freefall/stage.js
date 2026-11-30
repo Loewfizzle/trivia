@@ -451,7 +451,7 @@ export function createStage(app0, o = {}) {
   }, sig);
   const lift = e => { if (drag && drag.id === e.pointerId) drag = null; };
   app.addEventListener('pointerup', lift, sig); app.addEventListener('pointercancel', lift, sig);
-  app.addEventListener('touchmove', e => { if (!onUi(e)) e.preventDefault(); }, { passive: false, signal: acIn.signal });   // (no page scroll under a finger)
+  app.addEventListener('touchmove', e => { if (!onUi(e) && !e.target.closest?.('.ff-final')) e.preventDefault(); }, { passive: false, signal: acIn.signal });   // (no page scroll under a finger)
   }
   wire();
   document.addEventListener('keydown', e => {

@@ -27,6 +27,8 @@
 //   cityClear                      → removes city2/live (back to the real city) → { live: null }
 //   labMarks / labMark { id, mark: 'approve'|'fix'|'cut'|null, note? } → THE CARD LAB (THE VAULT 1A): the owner's marks per collectible
 //                                    (vault/lab, audited); GET /api/admin?lab=export → the marks for the next pass + the site (no names)
+//   tableCheck { b }               → THE FRIENDS FIX — WHY ISN'T A FRIEND ON MY TABLE: one row per friend (public name + board id, never a pid): on
+//                                    it, or the exact reason (api/_lib/friends.js#tableCheck; read-only)
 //   testPlayers { since?, also? }  → LOBBY FIXES — REMOVE TEST PLAYERS (api/_lib/testplayers.js): the profiles made since `since` (+ `also`:
 //                                    "Name#1234") → { players, since, next }
 //   removeTestPlayers { pids, confirm } → the dry run (confirm false) or the removal (confirm true, audited): { remove, counter, done }
@@ -522,6 +524,8 @@ export async function adminAction(uid, body, now = Date.now()) {
       await audit(me, body.action, r.pid, { b: String(r.id).slice(0, 120), ...(r.day ? { n: `${r.day.day} · ${r.day.first ? 'the day counts now' : 'the day already counted'}` } : {}) });
       return { ...r, held: await H.heldList() };
     }
+    // THE FRIENDS FIX (Nov 29) — WHY ISN'T A FRIEND ON MY TABLE (api/_lib/friends.js#tableCheck): reads only, the caller's own table, no pid in the answer
+    case 'tableCheck': { const { tableCheck } = await import('./_lib/friends.js'); return { check: await tableCheck(me, String(body.b || 'freefall-solo'), now) }; }
     case 'shareCards': { const { listShares } = await import('./_lib/share-card.js'); return { cards: await listShares({ limit: 20 }) }; }
     case 'shareDelete': {
       const { deleteShare, listShares } = await import('./_lib/share-card.js');

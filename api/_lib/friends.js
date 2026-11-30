@@ -6,9 +6,11 @@ import { ref, val } from './fb.js';
 import { ApiError } from './http.js';
 import { take } from './limit.js';
 import { isPid, publicProfile } from './profiles.js';
-import { boardId, publicName, publicFaces } from './lb.js';
+import { boardId, publicName, publicFaces, topRows, minMatches, playCount } from './lb.js';
+import { tableWhy } from './table-why.js';
 import { pidOfQuery, pidInMyLists } from './player.js';
-import { boardDef } from '../../js/core/boards.js';
+import { boardDef, fmtValue, toSort } from '../../js/core/boards.js';
+import { weekKey } from '../../js/core/week.js';
 import { FR, FR_WHY, friendStep, relOf, fresh, suggestions, recentPatch, inviteLive, tablePids } from '../../js/core/friends.js';
 import { sendPush, okEndpoint, vapid } from './push.js';
 import { presenceOnline } from '../../js/core/room-logic.js';
@@ -83,6 +85,31 @@ export async function boardTable(pid, b, now = Date.now()) {
   });
   rows.sort((x, y) => (def.dir === -1 ? x.v - y.v : y.v - x.v) || (x.me ? -1 : y.me ? 1 : 0));
   return { b: def.id, rows, friends: pids.length - 1 };
+}
+
+/**
+ * THE FRIENDS FIX (Nov 29) — WHY ISN'T A FRIEND ON MY TABLE: the owner's check (api/admin.js 'tableCheck' — ADMIN_PIDS only; READS ONLY). YOUR TABLE
+ * for board `b` as boardTable answers it now, then one row per friend (+ a request either way, + a player who lists you but you not them — among
+ * the ones you played with): on it, or the exact reason (table-why.js#tableWhy). By PUBLIC NAME + board id — never a pid in the answer.
+ */
+export async function tableCheck(pid, b, now = Date.now()) {
+  const T = await boardTable(pid, b, now), def = boardDef(T.b), wk = weekKey(now);
+  const A = await node(pid), X = fresh(A, now), covered = new Set(tablePids(A, pid, null, now));
+  const others = [...new Set([...Object.keys(X.f), ...Object.keys(X.in), ...Object.keys(X.out), ...Object.keys(X.rp)])].filter(p => p !== pid);
+  const [tops, held] = await Promise.all([Promise.all([topRows(T.b, 'all', now), topRows(T.b, 'week', now)]), val('ffheld')]);
+  const listed = [...tops[0].rows, ...tops[1].rows], waits = Object.values(held || {}).filter(x => x && (x.bd || 'freefall-solo') === T.b);
+  const rows = (await Promise.all(others.map(async p => {
+    const mine = !!X.f[p], asked = X.in[p] ? 'in' : X.out[p] ? 'out' : null, theirs = !!(await val(`pfr/${p}/f/${pid}`));
+    if (!mine && !asked && !theirs) return null;   // (only played with: no friend of either side)
+    const [prof, stats, all, week] = await Promise.all([val(`profiles/${p}`), val(`pstats/${p}`), val(`lb/${T.b}/all/${p}`), val(`lb/${T.b}/${wk}/${p}`)]);
+    const id = boardId(p), n = prof ? publicName(id, prof.n) : 'GONE', s = stats || {}, v = s.b && s.b[T.b] ? s.b[T.b].a : null;
+    const tw = prof && listed.find(r => r.pid !== p && String(r.n).toUpperCase() === String(n).toUpperCase());
+    const r = tableWhy({ mine, theirs, asked, over: mine && !covered.has(p), gone: !prof, hidden: !!(prof && prof.h), v, rows: { all, week }, sortV: typeof v === 'number' ? toSort(def, v) : null,
+      held: waits.some(x => x.pid === p), plays: playCount(s), min: minMatches(), twin: tw ? tw.id.slice(0, 6) : null });
+    const i = r.on ? T.rows.findIndex(t => t.id === id) : -1;
+    return { id, n, on: r.on, why: r.why, words: r.words, place: i >= 0 ? i + 1 : null, v: typeof v === 'number' ? fmtValue(def, v) : null };
+  }))).filter(Boolean).sort((x, y) => (x.on ? 0 : 1) - (y.on ? 0 : 1) || (x.place || 99) - (y.place || 99) || (x.n < y.n ? -1 : 1));
+  return { b: T.b, label: def.label, game: def.game || null, table: T.rows.length, friends: Object.keys(X.f).length, rows };
 }
 
 /** the pending-requests count (the badge on the profile button — `me` carries it) */

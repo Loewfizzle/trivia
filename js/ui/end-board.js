@@ -121,6 +121,8 @@ export function mountEndBoard(el, cfg, { rows = [], players = {}, me = '', solo 
   // scroll position; no re-render); a finger on the list holds any re-read until it lifts (THE TAP WATCH: never re-render under a finger)
   const fades = () => { const t = list.scrollTop, m = list.scrollHeight - list.clientHeight; list.classList.toggle('is-up', t > 2); list.classList.toggle('is-down', t < m - 2); };
   list.addEventListener('scroll', fades, { passive: true });
+  // (THE FRIENDS FIX — a cartridge whose page is the drag's ground cancels every touchmove under its root (FREEFALL did): the window's own finger never reaches it)
+  list.addEventListener('touchmove', e => { if (list.classList.contains('is-scroll')) e.stopPropagation(); }, { passive: true });
   list.addEventListener('pointerdown', () => { held++; }, { passive: true });
   const lift = () => { held = 0; if (waiting) { const w = waiting; waiting = null; w(); } };
   for (const k of ['pointerup', 'pointercancel']) list.addEventListener(k, lift, { passive: true });

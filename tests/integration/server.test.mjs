@@ -1379,6 +1379,9 @@ test('FREEFALL F4A → THE GO-LIVE (Nov 28) — playable for everyone: a strange
   assert.equal(await best(), D.live.floor);
   const st = await stats(uid);
   assert.ok(st.av && st.av['freefall-solo'], 'THE AVERAGE\'s day row (pstats.av/freefall-solo)');
+  // THE FRIENDS FIX (Nov 29): every path that writes a FREEFALL best leaves THE BOARD's row and YOUR TABLE's number the same (pstats b/freefall-solo/a) — the solo run …
+  const same = async (p, want, what) => { const [a, row] = await Promise.all([val(`pstats/${p}/b/freefall-solo/a`), val(`lb/freefall-solo/all/${p}`)]); assert.ok(typeof a === 'number' && a === row && (want == null || a === want), `${what}: the board's row (${row}) = the stored best (${a})`); };
+  await same(pid, D.live.floor, 'a solo run');
   assert.equal(rd.outcome.av['freefall-solo'], null, '… one run: no average yet (a dash under 5)');
   if (D.live.floor >= 120) {
     assert.equal(st.pa.gf['freefall-harbor'], 1, 'the feat flag `harbor` from the server\'s replay');
@@ -1441,7 +1444,7 @@ test('FREEFALL F4A → THE GO-LIVE (Nov 28) — playable for everyone: a strange
   assert.equal(Object.keys((await val('ffheld')) || {}).filter(k => k.endsWith(spid)).length, 1);
   // /admin: owner-only; the list; RELEASE (the board + the average + the cards, once); REJECT (nothing moves)
   await ensure('u-ffboss', 'BOSS'); const bossPid = await val('uids/u-ffboss');
-  await rejects(adminAction('u-ffboss', { action: 'heldList' }), 403, 'not_admin');
+  await rejects(adminAction('u-ffboss', { action: 'heldList' }), 403, 'not_admin'); await rejects(adminAction('u-ffboss', { action: 'tableCheck', b: 'freefall-solo' }), 403, 'not_admin');
   const keepAdmins = process.env.ADMIN_PIDS;
   process.env.ADMIN_PIDS = `${bossPid}`;
   try {
@@ -1460,6 +1463,7 @@ test('FREEFALL F4A → THE GO-LIVE (Nov 28) — playable for everyone: a strange
     assert.equal(lbBefore, null, 'before: not listed (2 counted plays)');
     assert.equal(countedPlays(ss1), 3, '… the released solo run is the 3rd counted play');
     assert.ok((await val(`lb/freefall-solo/all/${spid}`)) != null, '… which LISTS them: the row is on the board');
+    await same(spid, HR.live.floor, '… THE RELEASE (+ the listing at the 3rd counted play)');
     assert.equal(await val(`profiles/${spid}/m`), 3, '… the profile\'s counted plays with it');
     const pubS = await boardQuery({ b: 'freefall-solo', p: 'all' }, clock);
     assert.ok((pubS.rows || []).some(r => /SCRIPT/.test(r.n || '') && r.v === HR.live.floor), `… and on PUBLIC /board: SCRIPT ${HR.live.floor}`);
@@ -1486,6 +1490,26 @@ test('FREEFALL F4A → THE GO-LIVE (Nov 28) — playable for everyone: a strange
     assert.ok(!rj.held.some(x => x.id === hid2) && !(await val(`ffheld/${hid2}`)), 'REJECT: off the list');
     assert.equal(JSON.stringify([await stats(S), await val('lb/freefall-solo'), await val(`profiles/${spid}`)]), before2, '… the board, the stats, the profile untouched (its XP stays)');
     await rejects(adminAction('u-ffboss', { action: 'heldRelease', id: 'bad/id' }), 400, 'bad_id');
+    // THE FRIENDS FIX — WHY ISN'T A FRIEND ON MY TABLE: one row per friend, the exact reason, by public name — never a pid, nothing written
+    const FRN = {};
+    for (const [u, n] of [['u-fw1', 'ROWONLY'], ['u-fw2', 'NOBEST'], ['u-fw3', 'HIDDENONE'], ['u-fw4', 'ASKEDME'], ['u-fw5', 'ONESIDE'], ['u-fw6', 'HELDONE'], ['u-fw7', 'SCRIPT'], ['u-fw8', 'WEEKSONLY']]) { await ensure(u, n); FRN[n] = await val(`uids/${u}`); }
+    const wkk = (await import('../../js/core/week.js')).weekKey(clock), both = async p => ref('/').update({ [`pfr/${bossPid}/f/${p}`]: clock, [`pfr/${p}/f/${bossPid}`]: clock });
+    for (const p of [spid, pid, FRN.ROWONLY, FRN.NOBEST, FRN.HIDDENONE, FRN.HELDONE, FRN.SCRIPT, FRN.WEEKSONLY]) await both(p);
+    await ref('/').update({ [`lb/freefall-solo/all/${FRN.ROWONLY}`]: 146, [`lb/freefall-solo/${wkk}/${FRN.ROWONLY}`]: 146, [`pstats/${FRN.HIDDENONE}/b/freefall-solo`]: { a: 90 }, [`profiles/${FRN.HIDDENONE}/h`]: true, [`pfr/${bossPid}/in/${FRN.ASKEDME}`]: clock,
+      [`pfr/${bossPid}/rp/${FRN.ONESIDE}`]: clock, [`pfr/${FRN.ONESIDE}/f/${bossPid}`]: clock, 'ffheld/HELDX_m1_p1': { pid: FRN.HELDONE, n: 'HELDONE', f: 200, at: clock, why: 'x' }, [`pstats/${FRN.WEEKSONLY}/b/freefall-solo`]: { w: 50, wk: wkk }, [`lb/freefall-solo/${wkk}/${FRN.WEEKSONLY}`]: 50 });
+    clearBoardCache();
+    const dbAll = async () => JSON.stringify([await val('pstats'), await val('lb'), await val('profiles'), await val('pfr'), await val('ffheld')]), d0 = await dbAll();
+    const { check } = await adminAction('u-ffboss', { action: 'tableCheck', b: 'freefall-solo' }, clock);
+    const by = n => check.rows.filter(r => r.n.toUpperCase() === n), one = n => by(n)[0];
+    assert.equal(await dbAll(), d0, 'the check writes nothing');
+    assert.ok(one('FALLER').on && one('FALLER').place > 0 && by('SCRIPT').some(r => r.on), `on the table: ${check.rows.filter(r => r.on).map(r => `${r.place} ${r.n} ${r.v}`).join(' · ')}`);
+    assert.deepEqual(['ROWONLY', 'WEEKSONLY', 'NOBEST', 'HIDDENONE', 'ASKEDME', 'ONESIDE', 'HELDONE'].map(n => one(n).why), ['missing', 'missing', 'none', 'hidden', 'asked', 'one-side', 'held']);
+    assert.ok(by('SCRIPT').some(r => r.why === 'twin'), 'a friend whose name the board shows under ANOTHER account: said so');
+    for (const p of [bossPid, spid, pid, ...Object.values(FRN)]) assert.ok(!JSON.stringify(check).includes(p), 'never a pid in the answer');
+    await rejects(adminAction('u-ffboss', { action: 'tableCheck', b: 'xp' }), 400, 'bad_board');
+    const tbB = (await profileAction('u-ffboss', { action: 'table', b: 'freefall-solo' }, '', clock)).rows;
+    assert.deepEqual(check.rows.filter(r => r.on).map(r => r.id), tbB.filter(r => !r.me).map(r => r.id), 'its ON rows = YOUR TABLE itself');
+    await ref('/').update({ 'ffheld/HELDX_m1_p1': null, ...Object.fromEntries(Object.values(FRN).flatMap(p => [[`lb/freefall-solo/all/${p}`, null], [`lb/freefall-solo/${wkk}/${p}`, null]])) });
   } finally {
     if (keepAdmins == null) delete process.env.ADMIN_PIDS; else process.env.ADMIN_PIDS = keepAdmins;
     process.env.BOARD_MIN_MATCHES = '1';
@@ -1613,6 +1637,7 @@ test('FREEFALL F4B → THE GO-LIVE — THE MATCH (a plain room): every run from 
   assert.equal(!!done.o[P[0]].win, true, 'the deepest run wins'); assert.equal(!!rg.outcome.win, false, '… never the host\'s forged 999 for the reporter');
   assert.ok(rg.outcome.xp.gain > 0 && rg.outcome.streak >= 1, 'XP + the streak day');
   assert.deepEqual((rg.outcome.pbs || []).filter(x => x.b === 'freefall-solo').map(x => x.v), [G2.live[U[1]].floor], 'a counted MATCH run raises YOUR BEST (the same board)');
+  { const p1 = await val(`uids/${U[1]}`), [a, row] = await Promise.all([val(`pstats/${p1}/b/freefall-solo/a`), val(`lb/freefall-solo/all/${p1}`)]); assert.ok(a === G2.live[U[1]].floor && (row == null || row === a), `THE FRIENDS FIX — … and a MATCH's: the board's row (${row}) = the stored best (${a})`); }
   assert.equal((await report(U[0], G2, clock + 3000)).status, 'done', 'credited once (the host\'s own report finds it done)');
   await ref('testFreefallCounts').set(null);
   await ref('testReportAll').set(true);
