@@ -202,9 +202,10 @@ test('THE ROOM IN THE CITY — the wiring: City 2.0 rooms stay on the title (the
   const pp = read('js/screens/harbor/people.js');
   assert.match(pp, /function drawRing\(c, cam, st, col, a = 1\)/); assert.match(pp, /pose: 'lie', lieK: lie/);
   assert.match(read('js/screens/harbor/folk.js'), /c\.rotate\(\(it\.s\.lieDir \|\| 1\) \* \(Math\.PI \/ 2\) \* lieK\)/);
-  for (const n of ['card-in', 'invite', 'friend']) { const st = statSync(new URL(`../audio/sfx/lb-${n}.mp3`, import.meta.url)); assert.ok(st.size > 1000 && st.size < 40000, `lb-${n}.mp3 small (${st.size} B)`); }
+  for (const n of ['card-in', 'friend']) { const st = statSync(new URL(`../audio/sfx/lb-${n}.mp3`, import.meta.url)); assert.ok(st.size > 1000 && st.size < 40000, `lb-${n}.mp3 small (${st.size} B)`); }
   assert.match(read('js/audio/lobby-sfx.js'), /if \(!isUnlocked\(\) \|\| !LB_SOUNDS\.includes\(name\)\) return false;/, 'silent works');
-  assert.match(read('js/ui/credits.js'), /855977/);
+  assert.doesNotMatch(read('js/ui/credits.js') + read('js/audio/lobby-sfx.js') + read('scripts/build-lobby-sfx.py'), /855977|'invite'/, 'NO SOUND ON INVITE (the owner, Nov 29)');
+  { const rc2 = read('js/screens/room-city.js'); assert.doesNotMatch(rc2.slice(rc2.indexOf('function invite()'), rc2.indexOf('function shareLink()') + 600), /lobbySfx/); }
 });
 
 test('TYPING BUBBLES + THE CHAT FIX: the bubble from the chat\'s typing data (no words); ONE size, slid up by a transform; the quick replies + a game\'s own', () => {

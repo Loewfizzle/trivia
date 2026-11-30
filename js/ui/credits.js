@@ -80,7 +80,6 @@ export const CREDITS = [
   // LOBBY 2.0 A — THE LOBBY SOUNDS (Downloads/Grok/lobby-sfx/credits.txt): CC0 — no attribution required, credited as a courtesy; only the
   // cut + re-encoded audio/sfx/lb-*.mp3 ship (scripts/build-lobby-sfx.py)
   { group: 'SOUND EFFECTS', title: '"Playing Card Deal Variation 1" (the guest list’s card-in)', by: 'el_boss (https://freesound.org/people/el_boss/sounds/571577/)', licence: 'CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)', link: 'https://freesound.org/people/el_boss/sounds/571577/' },
-  { group: 'SOUND EFFECTS', title: '"Suction tube with fade in and pop" (the invite)', by: 'Hazelr1ver (https://freesound.org/people/Hazelr1ver/sounds/855977/)', licence: 'CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)', link: 'https://freesound.org/people/Hazelr1ver/sounds/855977/' },
   { group: 'SOUND EFFECTS', title: '"wine-glasses-clinking" (a friend arrives)', by: 'BogumilaMerc (https://freesound.org/people/BogumilaMerc/sounds/835833/)', licence: 'CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)', link: 'https://freesound.org/people/BogumilaMerc/sounds/835833/' },
   // PART 10 — THE FIREWORKS (art/city-sfx/fireworks/credits.txt): the thirteen CC BY recordings — their EXACT lines from the ready-to-paste
   // block; the CC0 ones + InspectorJ / Soundrangers (Sonniss GDC 2023 / 2018) need none — credited as a courtesy

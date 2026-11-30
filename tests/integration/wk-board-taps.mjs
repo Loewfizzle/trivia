@@ -25,7 +25,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const { webkit } = await import(pathToFileURL(process.env.WK_PLAYWRIGHT || join(homedir(), 'wk', 'node_modules', 'playwright', 'index.mjs')).href);
 const results = [];
 const ok = (c, what) => { results.push({ ok: !!c, what }); console.log(c ? 'OK  ' : 'FAIL', what); };
-const TABS = ['xp', 'dailies', 'overclock', 'prism', 'holdem'];
+const TABS = ['xp', 'dailies', 'jaywalk', 'highrise', 'freefall', 'overclock', 'prism', 'holdem'];
 // (CITY H2 — LAYOUT B: THIS WEEK | ALL TIME (.bd-period) + ONE picker button (.bd-pick → a sheet) — no RECORDS / CAREER switch, no chips; a
 //  row's control = its CARD (on /board a tap reports — no ⋯ line))
 const VERDICT_MS = 550;   // (the watch judges a tap RESCUE_MS = 350 ms after the lift — its verdict window, then the count is final)

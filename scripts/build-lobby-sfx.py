@@ -4,8 +4,7 @@
     ~/.cache/neural-arcade/pyenv/Scripts/python -I scripts/build-lobby-sfx.py [--src <folder>]
 
 The source = Grok's folder (default ~/Downloads/Grok/lobby-sfx — READ ONLY: decoded through ffmpeg, never written); his PICK per sound
-(claude-notes.txt) with his cut points + fades: card-in = 571577 el_boss playing-card-deal (0.230–0.600, fade 0.45–0.60), invite = 855977
-hazelr1ver suction-tube (1.300–2.510, a 0.2-s fade-in, the pop at 2.27, fade-out 2.47–2.51), friend = 835833 bogumilamerc wine-glasses
+(claude-notes.txt) with his cut points + fades: card-in = 571577 el_boss playing-card-deal (0.230–0.600, fade 0.45–0.60), friend = 835833 bogumilamerc wine-glasses
 clinking (0.470–0.880, −2 dB — its true peak is over 0 in the original). The same pipeline as build-progression-sfx.py: mono 44.1 kHz, a 3-ms
 fade-in on a cut, LEVELLED QUIET (felt more than heard) by BS.1770 to the target below, the true peak under −1.5 dBFS → MP3 → audio/sfx/
 lb-<name>.mp3. The palette: js/audio/lobby-sfx.js. All CC0 — credits.txt's lines in js/ui/credits.js.
@@ -28,7 +27,6 @@ OUT = ROOT / 'audio' / 'sfx'
 # name: (layers [(file, t0, t1, at s, gain dB)], fade-out (t0, t1) in the RESULT's seconds | None, target LUFS, fade-in s)
 SOUNDS = {
     'card-in': ([('571577__el_boss__playing-card-deal-variation-1.wav', 0.230, 0.600, 0, 0)], (0.22, 0.37), -26, 0),
-    'invite':  ([('855977__hazelr1ver__suction-tube-with-fade-in-and-pop.mp3', 1.300, 2.510, 0, 0)], (1.17, 1.21), -25, 0.2),
     'friend':  ([('835833__bogumilamerc__wine-glasses-clinking.wav', 0.470, 0.880, 0, -2)], None, -24, 0),
 }
 

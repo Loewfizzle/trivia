@@ -143,17 +143,15 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     const S = frMod && frMod.friendsNow();
     if (!S || !S.friends.length || invSheet) { shareLink(); return; }
     invited(true); closeHostCard(); paintDock();
-    lazyImport(import('../audio/lobby-sfx.js'), '../audio/lobby-sfx.js').then(m => m.lobbySfx('invite')).catch(() => {});
     const here = new Set(Object.values(players()).map(p => p && p.pid).filter(Boolean));
     Promise.all([lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js'), lazyImport(import('../profile/sheets.js'), '../profile/sheets.js')]).then(([F, { openPfSheet }]) => {
       if (destroyed) return;
-      invSheet = openPfSheet({ kicker: `THE HUSH WORD IS ${code()}`, title: 'INVITE', cls: 'fr-invite-sheet', body: F.inviteFriendsBlock({ code: code(), here, share: () => shareLink(true) }), onClose: () => { invSheet = null; } });
+      invSheet = openPfSheet({ kicker: `THE HUSH WORD IS ${code()}`, title: 'INVITE', cls: 'fr-invite-sheet', body: F.inviteFriendsBlock({ code: code(), here, share: () => shareLink() }), onClose: () => { invSheet = null; } });
     }).catch(() => shareLink());
   }
-  async function shareLink(quiet = false) {
+  async function shareLink() {
     invited(true); closeHostCard(); paintDock();
     const url = inviteUrl(), text = `Get in here — the hush word is ${code()}`;
-    if (!quiet) lazyImport(import('../audio/lobby-sfx.js'), '../audio/lobby-sfx.js').then(m => m.lobbySfx('invite')).catch(() => {});
     if (navigator.share) { try { await navigator.share({ title: APP_NAME, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(url); toast('Invite link copied', 'ok', { sub: `The hush word is ${code()}.` }); } catch { toast(`The hush word is ${code()}`, 'info', 6000); }
   }

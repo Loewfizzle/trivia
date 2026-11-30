@@ -1,11 +1,11 @@
 // LOBBY 2.0 A — THE LOBBY SOUNDS (Grok's — cut + levelled by scripts/build-lobby-sfx.py → audio/sfx/lb-*.mp3; docs/audio.md): one palette —
-// lobbySfx('card-in' — a strip slides into the guest list · 'invite' — an invite goes out · 'friend' — a friend arrives in the line).
+// lobbySfx('card-in' — a strip slides into the guest list · 'friend' — a friend arrives in the line). INVITE makes no sound (the owner, Nov 29).
 // Felt more than heard: through the engine's SFX bus (the SFX slider + mute apply), decoded once on first use. Audio is POLISH: before the
 // unlock, muted, a missing file or a dead graph — nothing plays, nothing throws; everything works silent.
 import { getContext, getSfxBus, isUnlocked } from './engine.js';
 
-export const LB_SOUNDS = ['card-in', 'invite', 'friend'];
-const GAIN = { 'card-in': 0.7, invite: 0.75, friend: 0.7 };
+export const LB_SOUNDS = ['card-in', 'friend'];
+const GAIN = { 'card-in': 0.7, friend: 0.7 };
 const bufs = new Map();
 let bufCtx = null;
 const last = {};

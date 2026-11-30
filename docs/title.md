@@ -1082,3 +1082,8 @@ keychain, setup's HUSH WORD / CALLSIGN, /admin's date) get the lift for free whe
 
 ## THE RULES FROM CLAUDE.md (moved Nov 25 — THE HOUSEKEEPING PASS, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - A SCREEN ON TOP OF THE CITY OWNS THE TOUCH: the city answers a touch only through `title-taps.js#covered` (`ui/layers.js#cityCovered` — a layer open · the city held · a touch begun off the city: `touchInCity` = the root, its ancestors, the scene's wrap); never a per-screen class list → docs/title.md.
+
+## THE BOARD's TAB ORDER (the owner, Nov 29 2026 — THE CHAMPION'S WEEK, the inbox)
+XP · DAILIES · JAYWALK · HIGH RISE · FREEFALL · OVERCLOCK · PRISM DROP · HOLD'EM (`js/board/view.js#TABS`) — where the action is first, the quiet games at the end of the
+sideways row; the opening tab is unchanged (XP / the deep link). A future game's tab goes after FREEFALL until the owner says otherwise. Nowhere else lists these tabs
+(STATS / /admin's stats rows are by period; the title's preview has no tabs; /board draws the same view).

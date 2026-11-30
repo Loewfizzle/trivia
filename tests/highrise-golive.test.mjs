@@ -54,7 +54,7 @@ test('THE GAMES LIST: HIGH RISE on TOP with NEW from its go-live day (the newest
 });
 
 test('THE BOARD: its own tab (the seventh) on TALLEST TOWER; the weekly goal\'s pool takes it (a playable game)', () => {
-  assert.match(read('js/board/view.js'), /export const TABS = Object\.freeze\(\['xp', 'dailies', 'overclock', 'prism', 'holdem', 'jaywalk', 'highrise'(, 'freefall')?\]\);/);   // (FREEFALL's GO-LIVE: the eighth after it)
+  assert.match(read('js/board/view.js'), /export const TABS = Object\.freeze\(\['xp', 'dailies', 'jaywalk', 'highrise', 'freefall', 'overclock', 'prism', 'holdem'\]\);/);   // (FREEFALL's GO-LIVE: the eighth after it)
   assert.match(read('js/board/view.js'), /highrise: \['#ff4fd8', '#35e3ff'\]/);
   assert.match(read('js/core/boards.js'), /highrise: \{ records: \[rec\('highrise-solo', 'TALLEST TOWER', 'floor'/);
 });

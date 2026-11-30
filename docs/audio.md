@@ -1983,11 +1983,9 @@ MP3 96 kbps) → `audio/sfx/lb-<name>.mp3` (5–15 KB each):
 | sound | when | source (his PICK) | cut | level |
 | --- | --- | --- | --- | --- |
 | `card-in` | a strip slides into the guest list (THE JOIN ENTRANCE) | 571577 el_boss — playing-card deal | 0.230–0.600 s, fade 0.45–0.60 | −26 LUFS |
-| `invite` | an invite goes out (INVITE on the room dock) | 855977 hazelr1ver — suction tube + pop | 1.300–2.510 s, a 0.2-s fade-in, fade-out 2.47–2.51 | −25 LUFS |
 | `friend` | a friend arrives in the line (another phone's join) | 835833 bogumilamerc — wine glasses clinking | 0.470–0.880 s, −2 dB (its true peak is over 0 in the original) | −24 LUFS |
 
-The optional 444431 envelope layer under the invite's pop and the backup 398403 letterbox were left out (the pick reads on its own at
-this level). `lobbySfx(name)` plays through the SFX bus (the slider + mute apply), de-dupes a burst (`card-in` once every 160 ms), and
+(INVITE makes no sound since Nov 29 2026 — the owner; its take + credit left with it.) `lobbySfx(name)` plays through the SFX bus (the slider + mute apply), de-dupes a burst (`card-in` once every 160 ms), and
 does nothing — never throws — before the unlock, muted, or with a file missing: the room works silent. All CC0 — js/ui/credits.js.
 
 ## THE GAME START's sounds (LOBBY 2.0 B, Nov 4 2026)

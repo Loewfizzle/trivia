@@ -57,8 +57,9 @@ export const GAME_LIGHT = {
 const gameName = id => (GAMES.find(g => g.id === id) || DAILIES.find(g => g.id === id) || { name: String(id).toUpperCase() }).name;
 /** THE TABS (the owner, Nov 9): the overall XP board, the dailies' points, the playable games (HOLD'EM IN THE CITY, Nov 11: + HOLD'EM —
  *  FIVE tabs at 390 without a sideways scroll: PRISM DROP's tab reads PRISM; THE GO-LIVE PASS, Nov 17: + JAYWALK — SIX; HIGH RISE's GO-LIVE,
- *  Nov 20 (the owner: its own tab): + HIGH RISE — SEVEN; FREEFALL's GO-LIVE, Nov 28: + FREEFALL — EIGHT, the row scrolls) */
-export const TABS = Object.freeze(['xp', 'dailies', 'overclock', 'prism', 'holdem', 'jaywalk', 'highrise', 'freefall']);
+ *  Nov 20 (the owner: its own tab): + HIGH RISE — SEVEN; FREEFALL's GO-LIVE, Nov 28: + FREEFALL — EIGHT, the row scrolls; THE ORDER, the owner Nov 29: where the action is first — the quiet games at the row's end; a future
+ *  game's tab goes after FREEFALL) */
+export const TABS = Object.freeze(['xp', 'dailies', 'jaywalk', 'highrise', 'freefall', 'overclock', 'prism', 'holdem']);
 const TAB_NAMES = Object.freeze({ xp: 'XP', dailies: 'DAILIES' });   // (THE CITY POLISH PASS: every game by its full name — PRISM DROP, HIGH RISE — on one line; the row scrolls)
 const tabName = id => TAB_NAMES[id] || gameName(id);
 /** a deep link's / the title preview's game → its tab (a game without a tab → XP) */
