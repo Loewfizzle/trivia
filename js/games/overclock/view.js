@@ -646,8 +646,7 @@ export function createView() {
       r.kind === 'win' ? h('div.oc-rw-hero', who(r.uid, 96), h('div.oc-rw-pts', `+${fmtNum(r.pts)}`))
         : r.kind === 'tie' ? h('div.oc-rw-tie', h('div.oc-rw-tied', r.uids.slice(0, 4).map(u => who(u, 58)), r.uids.length > 4 ? h('span.oc-rw-more', `+${r.uids.length - 4}`) : null), h('div.oc-rw-pts', `+${fmtNum(r.pts)} EACH · NOBODY TAKES IT`))
           : h('div.oc-rw-none', 'NOBODY SCORED THIS ROUND'),
-      tags.length ? h('div.oc-rw-tags', tags.map(t => h('span.oc-rw-tag', t))) : null,
-      h('div.oc-rw-k', `CHALLENGE ${String(game.ci + 1).padStart(2, '0')} · ${INFO[type].name}`));
+      tags.length ? h('div.oc-rw-tags', tags.map(t => h('span.oc-rw-tag', t))) : null);   // (OC9: which challenge = the header above)
     const layer = h('div.oc-rw-wrap', box);
     layer.oc = { enter: animate => { if (animate) { ocSfx('stamp'); if (r.kind === 'win' && r.uid === me()) setTimeout(() => ocSfx('rankUp'), 180); } } };
     return layer;
@@ -667,8 +666,7 @@ export function createView() {
       won && t.uids.length > 1 ? h('div.oc-rw-dl-names', names.join(' · '), t.uids.length > 4 ? ` +${t.uids.length - 4}` : '') : null,
       won ? (t.uids.length > 1 ? h('div.oc-rw-tie', h('div.oc-rw-tied', t.uids.slice(0, 4).map(u => who(u))), h('div.oc-rw-pts', `+${fmtNum(t.pay)} EACH`)) : h('div.oc-rw-hero', who(t.uids[0]), h('div.oc-rw-pts', `+${fmtNum(t.pay)}`)))
         : h('div.oc-rw-none', f ? `NOBODY BACKED ${f.name}` : 'NOBODY BACKED THE WINNER'),
-      f ? h('div.oc-rw-tags', h('span.oc-rw-tag.oc-rw-horse', h('i', { 'aria-hidden': 'true' }), `${f.name} · ${t.n}-1`), t.long ? h('span.oc-rw-tag', 'LONG SHOT') : null) : null,
-      h('div.oc-rw-k', `CHALLENGE ${String(game.ci + 1).padStart(2, '0')} · DUMB LUCK`));
+      f ? h('div.oc-rw-tags', h('span.oc-rw-tag.oc-rw-horse', h('i', { 'aria-hidden': 'true' }), `${f.name} · ${t.n}-1`), t.long ? h('span.oc-rw-tag', 'LONG SHOT') : null) : null);
     const layer = h('div.oc-rw-wrap', box);
     layer.oc = { enter: animate => { if (animate) { ocSfx('stamp'); if (won && t.uids.includes(me())) setTimeout(() => ocSfx('rankUp'), 180); } } };
     return layer;

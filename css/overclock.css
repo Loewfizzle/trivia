@@ -560,7 +560,6 @@
 .oc-rw-none { font: 700 15px / 1 var(--oc-font-ui); letter-spacing: 0.2em; color: var(--oc-label); }
 .oc-rw-tags { display: flex; gap: 8px; }
 .oc-rw-tag { padding: 4px 9px 3px; font: 700 11px / 1 var(--oc-font-ui); letter-spacing: 0.14em; color: #fff; background: rgba(46, 139, 255, 0.18); border: 1px solid rgba(46, 139, 255, 0.6); transform: skewX(var(--oc-slant)); }
-.oc-rw-k { font: 700 11px / 1 var(--oc-font-ui); letter-spacing: 0.22em; color: var(--oc-label); }
 /* the slam: the stamp drops in big + its glow flashes; the hero rises after it (transform + opacity only) */
 .oc-beat-banner.is-on:not(.is-instant) .oc-rw-stamp { animation: oc-stamp 0.42s cubic-bezier(0.2, 1.3, 0.35, 1) both; }
 .oc-beat-banner.is-on:not(.is-instant) .oc-rw-stamp-glow { animation: oc-stamp-glow 0.7s ease-out 0.12s both; }

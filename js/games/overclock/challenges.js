@@ -29,7 +29,7 @@ export const INFO = {
   math: { name: 'QUICK MATH', glyph: '±', rules: ['Four rapid calculations.', 'Normal order of operations. Type the answer.'] },
   pattern: { name: 'PATTERN LOCK', glyph: '∴', rules: ['Two number sequences.', 'Enter the next number in each.'] },
   trivia: { name: 'TRIVIA LIGHTNING', glyph: 'ϟ', rules: ['Three rapid-fire questions.', 'One shot each. Speed matters.'] },
-  stroop: { name: 'COLOR CLASH', glyph: '◐', rules: ['A color word in a different color — and four color words to tap, each in the wrong color.', 'Tap the word that names the COLOR OF THE TEXT.'] },
+  stroop: { name: 'COLOR CLASH', glyph: '◐', rules: ['A color word, written in a different color.', 'Tap the word that names the COLOR OF THE TEXT.'] },
   reflex: { name: 'SIGNAL LOCK', glyph: '◎', rules: ['Wait for the screen to flash.', 'Then tap as fast as you can. Too early counts as a miss.'] },
   count: { name: 'QUICK COUNT', glyph: '#', rules: ['Shapes flash for a moment, then vanish.', 'Count the one we ask for. Off by one earns half.'] },
   truefalse: { name: 'TRUE OR FALSE', glyph: '✓', rules: ['Rapid-fire statements: math and facts.', 'True or false? Wrong answers cost points.'] },
