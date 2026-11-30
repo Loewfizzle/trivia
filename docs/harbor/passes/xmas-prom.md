@@ -23,7 +23,10 @@ compass's centre (base 1.29 ≤ 1.3), slimmed to 0.75; its lowest boughs still p
 147.7 / 146.2 with, 149.6 / 145.0 without; long tasks alike — no cost measurable. THE PHONE BENCH's Christmas scene (`&bench=1` → xmas, Dec 20) carries the whole promenade now. Boot: +17 KB (6,432 of 6,500 KB). Shipped: 0.87 MB; a phone loads ~0.4 MB.
 
 ## THE FINAL RUN
-(filled below)
+Local, this pass's own fresh emulators + server: unit 3,029 · smoke 27 · harbor core + load + people + promenade + dock 96 · thanks + xmasprom + panelrows 96 · champsky + panel 66 · neon + snow + blackout + bench + light 83 ·
+longnight 3 · `/api` server 81. Two reds, both followed up: `holiday` 29 / 30 once (THE CLIMB HOME — the Halloween spider; 30 / 30 in two reruns: a flake) · `perf` 11 / 12 (BATTERY: visible again at 60 fps — 14 frames in 0.6 s): NOT this pass's — the
+commit before it (0b49bb33, a worktree on :5174) gives the same 14 twice; the Beelink's headless vsync (ATM-A's note in KNOWN ISSUES). The full harbor suite: the cloud, on the tagged push. Every server this pass started was stopped (:5190 left
+running). Not run: a real iPhone; `&bench=1` on a phone (the harbor `bench` group ran).
 
 ## OPEN FOR BEN
 1. **Your iPhone:** the tree at arm's length, night + day; the dusk lighting; `&bench=1`.
