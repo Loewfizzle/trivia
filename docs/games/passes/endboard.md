@@ -8,6 +8,7 @@ Shots: `Downloads\NEON\endboard\` — `final\` (every game, solo + match + NEW B
 `r1\` `r2\` `try\` (the refine passes) · `accents-sheet.png`.
 
 ## OPEN FOR BEN
+(→ PRISM WRAP, Nov 30 — Ben: YES for PRISM DROP: a solo SCORE RUSH counts on prism-rush. OVERCLOCK's stays room matches only.)
 1. **A SOLO run can't join two of these boards.** PRISM DROP's solo SCORE RUSH never writes `prism-rush` (the solo lane maps a solo record to
    `<board>-solo`, and there is no `prism-rush-solo`), and OVERCLOCK's solo QUICK run writes no `overclock-quick` row (THE FIX PASS S4: room
    matches with 2+ verified players only). Their solo end screens now show the board's top 3 — a board that solo run can't enter (the YOU line

@@ -74,6 +74,8 @@ Fixed (cheap, fits Group 1's rule):
 NOT fixed — ranked by real risk (the site has little traffic: family rooms, a host you know — that lowers the urgency of every one):
 **→ THE BEFORE-LAUNCH PASS (Nov 22 — docs/match-kit.md "HOST TRUST"): items 1, 2, 3 + 6 FIXED (+ OVERCLOCK's re-grade); 4 + 5 stay the
 accepted limits (their big fixes); 7 your call, as before.**
+**→ PRISM WRAP (Nov 30): PRISM DROP's items 1, 3 + 6 re-proved FIXED on today's code (`prismVerify` + THE REPORT LOCK; + a rules case over every phase of the live
+match) — 6's rule has been in the rules as PUBLISHED since the owner's Nov 22+ re-publish. PRISM's only one left: 4 (a fake BATTLE board — the accepted limit).**
 1. **PRISM DROP + OVERCLOCK — a forged result at `final` · MEDIUM in kind, LOW urgency.** Their results are HOST-AUTHORED (report.js takes
    the host's `game` + night; the bounds only gate RECORDS). The owner's standing call: "the host stays trusted (a cheater must be the
    host)" (docs/harbor/passes/fr7-fixes-a.md). Fixes: PRISM rush — cap a row's score at the player's own board (S); PRISM battle / survival

@@ -1475,3 +1475,11 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   375 × 667 · 390 × 844 (47 / 34) · 430 × 932, every game with the block (44 checks, no emulator).
 - `tests/first-frame.test.mjs` — THE FIRST FRAME's pieces. The harbor `load` group's LOAD WEATHER may see the real clock's neon switch-on as "a bake crossfade after the reveal" in the minutes round sunset
   (seen once at 17:15, 34 / 34 twice after): re-run it later, not a bug.
+
+## PRISM WRAP (Nov 30 2026 — docs/games/passes/prism-wrap.md)
+- `e2e-drop.mjs` (59): section 6 holds the away upload 400 ms so `today` ALWAYS answers first — "ended by the bound" is a rule now, not a race.
+- `GPU=1 PERF_ONLY=1 SHOTS=0 node e2e-prism.mjs "<chromium>"` (≈ 10 min) = THE MATCH (8 phones on one machine, every tier PINNED — the median judged, the drops only
+  reported) + THE SIX SKINS (each alone: median · p95 · worst · dropped through kit/frame-report.mjs, 4 tiers); `PERF_ONLY=skins` = the second half alone, `PERF_SKINS=` /
+  `PERF_TIERS=` / `PERF_MS=` narrow it. A fresh Chromium stalls ~100 ms once a blend while it compiles a D3D11 pipeline (traced) — each skin is drawn once and thrown away first.
+- `node tests/integration/share-tap.mjs "<chromium>"` (no emulator): SHARE within 60 ms of the tap, the fallback sheet. `daily-preview.html?view=drop&end=1` = THE DROP at 8:00.
+- Unit: `tests/prism-wrap.test.mjs`; the room cap in `prism-drop-judge` + `daily-drop`; the solo rush board in `server.test.mjs`; the live match's boards in `rules.test.mjs`.

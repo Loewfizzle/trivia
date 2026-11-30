@@ -30,7 +30,10 @@
 - **K1** — FIXED IN PFIX-3 (Group F): the kick is `composite: 'add'`. **K2 / K3** — FIXED: `&heavy=1` fires real clears; re-measured 59.6–60 fps at 4× CPU (galaxy, neon, pixel). **K4** — FIXED: the tiles one a frame. **K5** — FIXED: 8 px + the skin's own arrow. **K6** — FIXED: the NIGHT LOOK check pins its skin.
 - **DISCONNECT (§8)** — FIXED IN PFIX-3 (Group D, test only): the host kept alive until the kill + a check that she is in.
 - **N4** — FIXED IN PFIX-3 (Group B). **N6** — FIXED IN PFIX-3 (Group C — Ben's call: bottom-aligned; the first section's breath). **N7** — the flame by day + THE DROP's bare domain FIXED IN PFIX-3; THE PASSWORD's missing "Nº" + "THE END" at 8:00 are LEFT OPEN.
-- **C2, C3** — NOT in PFIX-3 (the city chat's). **N1, N2, N3, N5, N8 (but the freed canvas of a prepared card), N9** — LEFT OPEN.
+- **C2, C3** — NOT in PFIX-3 (the city chat's). **N2, N3, N5, N9** — LEFT OPEN.
+- **N1** — FIXED IN PRISM WRAP (Nov 30): 2 free room pauses a run, a 3rd+ spends a player pause, none left = the clock runs (`drop-judge.js#ROOM_FREE`).
+- **N8** — FIXED IN PRISM WRAP: the share canvases through canvas-safe, freed after use (`daily/share.js`, `drop/share.js`, `prism/share.js`).
+- **N7's "THE END" at 8:00** — FIXED IN PRISM WRAP: the stat line is the lines alone ("250 LINES"). THE PASSWORD's "Nº" stays open.
 - **§9, the previews' silence** — cause still not found; PFIX-3 adds the SOUND READOUT (`&sound=1`) + restarts the song clock at the tap, so one screenshot says why.
 
 How I worked: read the docs + pass logs + the code named in the brief; ran my OWN emulators + two `serve.mjs --emu` servers; wrote scratch scripts outside the repo (none committed); four read-only sub-reviews (skins, share cards, tap-guard + sound, the two old PRISM reds), whose main claims I re-checked in the code or the pixels. Nothing in `js/`, `api/`, `css/`, `tests/` or the rules was changed.

@@ -81,13 +81,13 @@ if (on('global')) for (const g of GAMES) {
   for (const [w, h, st, sb, looks] of [[375, 667, 20, 0, ['night']], [390, 844, 47, 34, ['night', 'day']], [402, 874, 62, 34, ['night']], [430, 932, 59, 34, ['night', 'day']]]) for (const look of looks) {
     const p = await open(`game=${g}&mode=solo&look=${look}&case=out&many=1&long=1`, { w, h, st, sb, alone: w === 402 });
     await until(p, "document.querySelectorAll('.eb-list li').length === 10"); await new Promise(r => setTimeout(r, 900));
-    const A = await p.evaluate(LIST), roomOnly = ['prism', 'overclock'].includes(g);
+    const A = await p.evaluate(LIST), roomOnly = g === 'overclock', noAvg = ['prism', 'overclock'].includes(g);   // (PRISM WRAP: a solo SCORE RUSH counts on its board — the YOU line)
     if (OUT) await p.screenshot({ path: `${OUT}/global-${g}-${look}-${w}x${h}-top.png` });
     await finger(p, '.eb-list', -90); await new Promise(r => setTimeout(r, 300)); const B = await p.evaluate(LIST);
     await p.evaluate(() => { const l = document.querySelector('.eb-list'); l.scrollTop = l.scrollHeight; }); await new Promise(r => setTimeout(r, 900)); const C = await p.evaluate(LIST);
     const live = await p.evaluate("document.querySelectorAll('.eb-list canvas').length");
     if (OUT) await p.screenshot({ path: `${OUT}/global-${g}-${look}-${w}x${h}-end.png` });
-    ok(A.k === 'GLOBAL TOP 10' && A.n === 10 && A.scroll && A.rows === 3 && A.top === 0 && A.down && !A.up && A.medals === 3 && A.nums.join() === '4,5,6,7,8,9,10' && A.page <= 1 && A.side <= 0 && A.avg === !roomOnly && (roomOnly ? A.you === 'THIS BOARD COUNTS ROOM MATCHES' : /^YOU · 12TH · /.test(A.you)),
+    ok(A.k === 'GLOBAL TOP 10' && A.n === 10 && A.scroll && A.rows === 3 && A.top === 0 && A.down && !A.up && A.medals === 3 && A.nums.join() === '4,5,6,7,8,9,10' && A.page <= 1 && A.side <= 0 && A.avg === !noAvg && (roomOnly ? A.you === 'THIS BOARD COUNTS ROOM MATCHES' : /^YOU · 12TH · /.test(A.you)),
       `${g} ${look} ${w}×${h}: GLOBAL TOP 10 in three rows (${A.n} rows, ${A.rows} in view, medals 1–3, ${A.nums.join(' ')}), no page scroll (${A.page}) · "${A.you}"`);
     ok(B.top > 30 && B.up && B.page <= 1 && C.up && !C.down && live <= 3, `… a finger scrolls it (${B.top} px), its end: the fade at the top alone · ${live} live strips`);
     await p.tap('.eb-tick'); await until(p, "document.querySelector('.eb-k').textContent === 'YOUR FRIENDS' && document.querySelectorAll('.eb-list li').length === 8"); await new Promise(r => setTimeout(r, 700)); const F = await p.evaluate(LIST);

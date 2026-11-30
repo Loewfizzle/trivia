@@ -451,7 +451,7 @@ and the docs' name for the daily (id `drop`).
 - **THE CLOCK CHECK** on every upload: the engine time due = now − go − every pause; a tick AHEAD of it + 4 s → 422 `too_early` (a log built faster
   than real time); 20 s+ BEHIND (slow motion / a finish that arrived late) → the run ENDS at its last checkpoint + 15 s of play (`o: 'late'`).
   THE SLOW-MOTION CHECK again at the finish (the wall clock start → the last upload ≥ the engine time − the pauses − 4 s).
-- **PAUSES**: 3 PLAYER pauses (`ppause`), 20 min in all, server-timed, the board + HOLD + NEXT + the light HIDDEN; over 20 min → ended at the
+- **PAUSES** (+ THE ROOM WINS' cap — PRISM WRAP, below): 3 PLAYER pauses (`ppause`), 20 min in all, server-timed, the board + HOLD + NEXT + the light HIDDEN; over 20 min → ended at the
   checkpoint (`pause_over`). **A REFRESH** (a start on a run in flight — `begin`) = back at the LATEST checkpoint, the time since a player pause
   (backdated — the clock never runs ahead of the board): one of the 3 ("LAST CHECKPOINT · 1 PAUSE USED"); none left → ended there. **THE ROOM
   WINS** (`pause { room }`, checked like COAST CLEAR's — 409 `no_room_game`) uses none of the 3 (its own 60-min cap); its call carries the freshest
@@ -768,7 +768,7 @@ IDENTICAL against the commit before it. **THE SHARE CARD's ONE RULE** (this pass
   the body's own top-3 cards step aside (the block's THIS MATCH / the board's top 3); a solo frame drops SOLO RUN · name · score (the moment says it).
 - By day (the paper) the block's words in the paper's ink, its accent PRISM DROP's own day blue (#1d5aa6); by night its sky blue (#8fd8ff).
 - Fits ONE screen from 375 × 667: a match's winning board at 5-pt cells under 760 px tall, the WINNER title 40 px; a solo board keeps PD-6's 7.
-- Note: a SOLO SCORE RUSH run never writes prism-rush (the solo lane has no `prism-rush-solo` board) — the block shows the room matches' board.
+- Since PRISM WRAP (Nov 30) a SOLO SCORE RUSH run COUNTS on prism-rush (below) — its solo end screen has the YOU line, not THIS BOARD COUNTS ROOM MATCHES.
 
 ## THE RULES FROM CLAUDE.md (moved Nov 13)
 
@@ -845,3 +845,33 @@ its record (console-fix item 3). **BATTLE / SURVIVAL** — a player put out whos
 `PRISM_FRESH_MS` (10 s) of that out, refuses the match (item 1 — the director only puts out a topped-out board or one quiet
 OFFLINE_OUT_MS: "gone" needs the board quiet too since this pass; the out's `at` ≤ now + 5 s by the rules). A refusal = a 409, counted. **STILL ACCEPTED:** a fake BATTLE board that never goes out (item 4 — a replay judge, L). THE
 REPORT LOCK (rules): `prism/{match}` never deleted while it is the room's game or within 10 min of its night record.
+## PRISM WRAP (Nov 30 2026 — docs/games/passes/prism-wrap.md): the last PRISM pass
+- **THE OPEN RUN (the e2e-drop "ended by the bound" red).** A phone back from a hide with no pause left (> 20 s) re-reads `today` (the dock) at the same
+  moment it uploads the run's away tail (`aw`). `today` settles runs that can't come back (`settleRun`) — when it reached the server first the run
+  ended `abandoned` at its CHECKPOINT: up to 15 s of play lost, and the phone played on until its next upload. Now `today` carries the daily whose run
+  is on that phone's screen (`open`) and settleRun leaves it alone (an ENDED run is still finished, another phone's `today` and THE DAY'S CLOSE still settle);
+  an upload answered `finished` ends the run on the phone at once. `e2e-drop` forces the hard order (the upload held 400 ms).
+- **THE ROOM WINS' CAP** (`drop-judge.js#ROOM_FREE` 2; the record's `rn`): a run's first 2 room starts pause it free; a 3rd+ spends one of the 3 player
+  pauses (its 20 minutes; `rm` → the card's line YOUR ROOM STARTED A GAME · 1 PAUSE USED); none left → 409 `pause_limit`, the run keeps its clock (the
+  banner says so), its chunk still counted. A run in flight over the deploy counts its game starts (`rg`).
+- **8:00 says it alone:** the line is "8:00 · 250 LINES" everywhere (`dropLine`, the ticket, the end card, the share line, the share card's stat).
+- **SOLO SCORE RUSH ON ITS BOARD (Ben):** `core/boards.js` prism-rush `both: true` — the solo lane keeps the board id; the score = the player's own signed
+  board (`prismVerify`) inside THE RUSH BOUND, exactly as a match's. Never a win; the solo XP cap, the ceiling, A SEAT IS NOT A PLAY unchanged; no counted
+  play toward the listing (a host-graded run). Accepted, as in a match: a modified client inside the bound.
+- **SHARE YOUR RUN IS BUILT BEFORE THE TAP** (the kit — `kit/share-run.js#prepRunCard`, one card kept by what it shows; `ui/final.js` calls a cartridge's
+  `warmShare` on an idle moment 1.5 s into the podium): PRISM DROP + OVERCLOCK; JAYWALK / HIGH RISE / FREEFALL warm their own. N8: `daily/share.js`,
+  `drop/share.js`, `prism/share.js` through canvas-safe, freed after use (a starved iPhone = a failed share, never a throw half way).
+- **THE FRAME PACING** (PERF_ONLY=1 / =skins, GPU=1 — the real view, real slam-made 4-line clears every 650 ms, six ghost rows kept rising, a bot, 7
+  rivals, 3× pixels, 4× CPU, 12 s a row): median 16.7 · p95 16.8 in every row. Worst + dropped frames a skin over its four tiers:
+
+| skin | worst frame (ms) | dropped frames |
+| --- | --- | --- |
+| crayon | 33.2 | 1 of 2882 |
+| watercolor | 17.4 | 0 of 2884 |
+| paper | 17.2 | 0 of 2882 |
+| neon | 17 | 0 of 2884 |
+| pixel | 33.3 | 1 of 2881 |
+| galaxy | 17 | 0 of 2884 |
+
+  Found + fixed: CRAYON's crumbs were 5 canvas calls each (0.56 % → 0.03 % dropped at tier 3, 7 + 9 runs); a phone PLAYING crayon computed the scribble's noise in its
+  first clear's frame (25–32 ms) — `skins.js` `moments` warms it in idle slices, again when the cell size changes. The tier pin: the hook's `setTier` holds.

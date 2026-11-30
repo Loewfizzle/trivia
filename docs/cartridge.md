@@ -353,7 +353,7 @@ word, avg: true }` (THE CONTRACT's optional table — `games/contract.js`). `ui/
     follow it; its floor = three 46-pt rows (375 × 667 never scrolls), its ceiling = three 72-pt rows; room past the ceiling is shared evenly
     over the game's body, the block and the foot (`.final.has-eb > :is(.final-body, .podium, .final-eb, .final-actions) { margin-top: auto }`).
   - **`soloCounts: false`** (the owner, Nov 27 11:49 am — ONE optional END_BOARD field, never a per-game case in end-board.js): a board that
-    counts ROOM matches only (OVERCLOCK `overclock-quick`, PRISM DROP `prism-rush`) → its SOLO podium keeps the block with **"THIS BOARD COUNTS
+    counts ROOM matches only (OVERCLOCK `overclock-quick`; PRISM DROP's counts solo runs since PRISM WRAP) → its SOLO podium keeps the block with **"THIS BOARD COUNTS
     ROOM MATCHES"** in the YOU line's place. The scoring rules unchanged.
   - **THE XP LINE AS THE FOOTER** (the frame, `ui/final.js` + `profile/callouts.js`): the XP is ONE small line pinned under SHARE · HOME
     (`.final-xp` — its 16 pt always kept: the foot's old bottom margin, so a late XP moves nothing) — the solo line ("+15 XP · SOLO RUN · 3 OF 4
@@ -541,3 +541,8 @@ code in the city; `tests/city-polish.test.mjs` refuses the flag on a game with n
 - THE ONE META MODULE (CITY PART 1): every playable game's boot meta = ONE ROW in `js/games/metas.js`; its `meta.js` re-exports the row — a new game = a row, never a boot module; `CONTROLLER: true` (a wired pad) = THE CONTROLLER MARK → docs/cartridge.md.
 - THE CONTRACT: a game = ONE ROW in `metas.js` + its one-line `meta.js` + its cartridge `index.js` loaded ON DEMAND (`games/registry.js#loadGame` — never a static
   game import); `preload` ≤ 1.5 MB; the kit in `js/games/kit/` (prefix `gk-`) → docs/cartridge.md (moved).
+
+## PRISM WRAP (Nov 30) — `warmShare(game, state)`
+An optional export beside `shareRun`: the podium's SHARE card BUILT BEFORE THE TAP. `ui/final.js` calls it on an idle moment 1.5 s into the podium (only where
+SHARE shows); the kit does the rest (`kit/share-run.js#warmRunCard` — one card kept, by what it shows; `shareRunCard` at the tap sends it at once, YOUR CARD the
+fallback). PRISM DROP + OVERCLOCK use it; a cartridge that warms its own body's card needs none. `tests/integration/share-tap.mjs` proves the tap.

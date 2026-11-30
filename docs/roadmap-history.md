@@ -2932,6 +2932,9 @@ district" in code (the `nd-` class prefix, the `window.__district` test hook). `
 - The City 1.0 drawn Christmas dressing (the C9 wrap, the hat, the red / green tubes) deleted from title.js.
 - The inbox: THE BOARD's DAILIES THIS WEEK = best 5 of 7 (`core/overall.js`); `neon-tabs.js` never scrolls its row under a finger; `wk-board-taps` on the real eight-tab row.
 
+## PRISM WRAP (Nov 30, 2026 — docs/games/passes/prism-wrap.md; no rules change)
+PRISM DROP's last pass: e2e-drop's "ended by the bound" was a real race (the phone's own `today` settled its open run 15 s short — `open` + settleRun), the tier pin + THE SIX SKINS' frame report (crayon's crumbs + its first clear fixed), the host audit re-proved, a solo SCORE RUSH counts on prism-rush, THE ROOM WINS' cap (2 free), 8:00 · 250 LINES, SHARE YOUR RUN built before the tap (PRISM DROP + OVERCLOCK), the share canvases freed.
+
 ## OVERCLOCK PASS 9 — OC9 (Nov 30, 2026 — docs/games/passes/oc9.md; rules changed: rooms/{CODE}/ocnext/{match}/new + got)
 The match end screen on the console's shared block (THIS MATCH; everyone tied = no medals), a ~3 s demo for every challenge, THE FIRST-TIME RULES CARD (≤ 15 s, everyone's GOT IT), the after-challenge header, COLOR CLASH's rule big, every slanted answer piece whole.
 
