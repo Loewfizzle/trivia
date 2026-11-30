@@ -6814,3 +6814,14 @@ OWNER'S NOTES — NOV 15 (the CITY E prompt, from the city chat)
   removed outside a game.
 - The small looks: the chat's quick replies squared; the dock's labels with clear air (NEW GAME → GAMES); RE / MATCH on two lines; the blade sign
   crisp (no wide halo); the radio's lost tap; the fade never slices a box.
+
+## OWNER'S NOTES — NOV 29 2026 (evening) — THE CHAMPION'S WEEK
+- **THE CHAMPION'S ANNOUNCEMENT** replaces any banner-plane idea for the weekly winner: DAY = F-22 sky typing; NIGHT = (week A) the grand finale's last ~30 s ending on the gold willow curtain →
+  the drone show · (week B) the TR-3B → the drone show; alternating BY WEEK (the same show for everyone that week).
+- Everyone (the champion too) sees ONE day show + ONE night show per champion week, on DIFFERENT days (at most one a day, the 4 am streak-day line); the city's look when the show would start picks
+  which (decided once, never switched mid-show); always the champion's USERNAME (never "YOU").
+- The sign FADES OUT completely for both shows (the drones / the smoke get the whole sky) and fades back in to its look (day face / lit).
+- **THE CROWN COUNT**: the current champion = the full gold look + the seal with ×N (from 2); past winners keep a SMALL PLAIN crown with their count (from 2; one win = the crown alone) permanently —
+  never gold, never a glow, never the seal: it must never compete with the current champion.
+- **THE WEEKLY RACE** = each player's BEST 5 DAYS of the 7 (Mon 4 am – Mon 4 am Eastern), from the week starting Mon Nov 30 (w20261130); weeks before keep the old rule. Ties: who reached the total first.
+- A light-blue "?" beside SCORES on THE DAILIES explains the rules (short).

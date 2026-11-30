@@ -51,7 +51,7 @@ try {
   ok(all.kids.join('>') === 'dy-champ>race>dy-wk-rows', `top to bottom: the champion → THE RACE → each daily (${all.kids.join(' > ')})`);
   ok(/LAST WEEK.S CHAMPION/.test(all.champ) && /NOV 2 – 8/.test(all.champ) && /587 PTS/.test(all.champ) && all.foil === 'text' && all.in, `LAST WEEK'S CHAMPION: "${all.champ}", the words in gold foil, the card inside its frame`);
   ok(all.sw > all.rowW && all.sh > 70, `its slim card LARGE: ${all.sw} × ${all.sh} pt (a race row's: ${all.rowW} × 64)`);
-  ok(all.head === 'THE RACE · THIS WEEK' && all.line === 'MONDAY – SUNDAY · RESETS MONDAY 4 AM', `${all.head} / ${all.line}`);
+  ok(all.head === 'THE RACE · THIS WEEK' && all.line === 'BEST 5 OF 7 DAYS · RESETS MONDAY 4 AM', `${all.head} / ${all.line}`);
   ok(all.n === 11 && all.lead && all.leads === 1 && /LEADING · \d+ PTS/.test(all.first) && /^\d+ PTS$/.test(all.second) && all.medals === 3, `the top 10 + you (${all.n} rows): "${all.first}" in gold, then "${all.second}"; THE DECO MEDALS on 1–3`);
   ok(all.me.length === 1 && all.me[0].below && all.me[0].rank === '14TH' && all.me[0].lit, `YOU below the top 10: one more row, your real place, lit (${JSON.stringify(all.me)})`);
   ok(all.calls === 1, `ONE call (${all.calls})`);

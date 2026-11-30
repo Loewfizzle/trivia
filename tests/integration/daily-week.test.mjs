@@ -76,7 +76,8 @@ test('A WEEK OF FINISHES: the RACE total + its time on the stats in the finish�
   const P = s => dailyPoints('password', s), dp = await val(`pstats/${ann}/dp`);
   assert.deepEqual([dp.w[WK].t, dp.w[WK].b.password.s], [P(2) + P(5), 2], 'the points add up; the best stays Monday’s');
   assert.ok(dp.w[WK].at > at(1, 6) && dp.w[WK].at < at(1, 6) + 60e3, 'the time THIS total was reached');
-  assert.deepEqual(await val(`week/${WK}/r/${ann}`), { t: dp.w[WK].t, at: dp.w[WK].at }, 'the copy');
+  const copy = await val(`week/${WK}/r/${ann}`);
+  assert.deepEqual([copy.t, copy.at, Object.keys(copy.d).length], [dp.w[WK].t, dp.w[WK].at, 2], 'the copy (+ its days — BEST 5 OF 7)');
   assert.equal((await val(`week/${WK}/r/${bob}`)).t, P(4) + dailyPoints('coastclear', cc.score));
   const bb = await val(`week/${WK}/b`);
   assert.deepEqual([bb.password[ann].s, bb.password[bob].s, bb.password[cat].s, bb.coastclear[bob].s], [2, 4, 2, cc.score]);

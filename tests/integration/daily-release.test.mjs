@@ -169,7 +169,7 @@ test('AFTER THE CROWNING: the crown stays, THE RACE history of that week takes t
   await heldRelease(`dly_highrise_${dayK(2)}_0_${hp}`, at(7, 8));
   assert.deepEqual(await val('progress/champion'), pub0, 'the crown is final');
   const race = await val(`week/${WK}/r/${hp}`), p2 = dailyPoints('highrise', hrScore(190, 10, 6000)), p3 = dailyPoints('highrise', hrScore(5, 10, 6000));
-  assert.deepEqual(race, { t: p2 + p3, at: at(3, 7) + 120e3 }, 'the history: the total, reached at the LATER finish'); assert.ok(race.t > (await val(`week/${WK}/r/${ap}`)).t);
+  assert.deepEqual({ t: race.t, at: race.at }, { t: p2 + p3, at: at(3, 7) + 120e3 }, 'the history: the total, reached at the LATER finish'); assert.ok(race.t > (await val(`week/${WK}/r/${ap}`)).t);
   assert.equal((await val(`week/${WK}/b/highrise/${hp}`)).s, hrScore(190, 10, 6000));
   fresh(); await crownWeek({ now: at(7, 9) }); await D('ann', { action: 'week' }, at(7, 10));
   assert.deepEqual(await val('progress/champion'), pub0, 'a later call never moves it');
@@ -184,7 +184,7 @@ test('AN OLDER WEEK (3 back — the stats keep two): the history updated whole, 
   const lb0 = { a: await val(`lb/daily/w20261214/${hp}`), b: await val(`lb/daily/w20261221/${hp}`), c: await val(`lb/daily/${WK}/${hp}`) };
   await heldRelease(id, at(1 + KEEP_DAYS - 1, 8));
   const pts = dailyPoints('highrise', hrScore(100, 10, 6000)), w1 = await val(`week/${WK}/r/${hp}`);
-  assert.deepEqual(w1, { t: w0.t + pts, at: at(1, 6) + 120e3 }); assert.equal((await val(`week/${WK}/b/highrise/${hp}`)).s, hrScore(100, 10, 6000));
+  assert.deepEqual({ t: w1.t, at: w1.at }, { t: w0.t + pts, at: at(1, 6) + 120e3 }); assert.equal(Object.keys(w1.d).length, 2, 'both days of it'); assert.equal((await val(`week/${WK}/b/highrise/${hp}`)).s, hrScore(100, 10, 6000));
   assert.deepEqual({ a: await val(`lb/daily/w20261214/${hp}`), b: await val(`lb/daily/w20261221/${hp}`), c: await val(`lb/daily/${WK}/${hp}`) }, lb0);
   assert.equal((await val(`pstats/${hp}/db/highrise`)).s, hrScore(100, 10, 6000));
   await releaseDay({ pid: hp, game: 'highrise', day: dayK(1), now: at(1 + KEEP_DAYS - 1, 9) }); assert.deepEqual(await val(`week/${WK}/r/${hp}`), w1, 'twice = once');

@@ -7,7 +7,7 @@ import { pointsStep, weekOfDay, POINT_DAILIES } from '../js/core/daily-points.js
 import { pointsRaise, BEST_RULES } from '../js/core/daily-best.js';
 import { weekKey, turnAt } from '../js/core/week.js';
 import { streakDay } from '../js/core/streak.js';
-import { weekStep, weekPaths, weekBetter, weekBack, daysOfWeek, raceRows, bestRows, topAndMe, crownStep, weekFill, WEEK_FROM, KEEP_WEEKS } from '../js/core/weekly.js';
+import { weekStep, weekPaths, weekBetter, weekBack, daysOfWeek, raceRows, bestRows, topAndMe, crownStep, weekFill, seedWeek, raceOf, raceTotal, raceDays, WEEK_FROM, BEST_FROM, BEST_DAYS, KEEP_WEEKS } from '../js/core/weekly.js';
 import { ticketState, gatedWhy, BEING_CHECKED, COUNTS_FROM_TOMORROW } from '../js/daily/today-logic.js';
 import { weekLabel, youLine, RACE_LINE } from '../js/daily/week-text.js';
 
@@ -38,7 +38,7 @@ test('THE RACE: the points add up over the dailies + the days; `at` = when THIS 
   assert.deepEqual([dp.w[WK].t, dp.w[WK].at], [240, 3000]);
   assert.equal(pointsStep(dp, { game: 'password', day: TUE, pts: 100 }), null, 'the same day + game again: no points');
   assert.equal(weekStep(dp, dp, { game: 'password', day: TUE, score: 2, now: 9000 }), null, '… and no new time');
-  assert.deepEqual(weekPaths('pa', dp, WK)[`week/${WK}/r/pa`], { t: 240, at: 3000 });
+  assert.deepEqual(weekPaths('pa', dp, WK)[`week/${WK}/r/pa`], { t: 240, at: 3000, d: { [MON]: { t: 140, at: 2000 }, [TUE]: { t: 100, at: 3000 } } });
   assert.deepEqual(weekPaths('pa', dp, 'w20261123'), {}, 'a week with nothing writes nothing');
 });
 
@@ -122,10 +122,89 @@ test('THE BACKFILL: the total from the kept days, the latest known finish as its
   assert.equal(weekFill(f.dp, WK, recs).dp, null, 'the second run writes nothing');
   assert.equal(weekFill(dp, 'w20261123', { password: { d20261128: { s: 8 } } }).unknown, true, 'no finish time kept: said so');
   assert.deepEqual(weekFill(null, WK, {}), { dp: null, t: 0, unknown: false });
-  const live = { ...f.dp, w: { ...f.dp.w, [WK]: { ...f.dp.w[WK], at: 5555, b: { password: { s: 1, at: 5 } } } } };
+  const live = { ...f.dp, w: { ...f.dp.w, [WK]: { ...f.dp.w[WK], at: 5555, dt: { [MON]: 700, [TUE]: 5555 }, b: { password: { s: 1, at: 5 } } } } };
   const g2 = weekFill(live, WK, recs);
   assert.deepEqual([g2.dp.w[WK].at, g2.dp.w[WK].b.password.s, g2.dp.w[WK].b.freefall.s], [5555, 1, 84e5], 'a stored time + a better stored best stay');
   assert.ok(KEEP_WEEKS >= 3);
+});
+
+// ---- BEST 5 OF 7 (THE CHAMPION'S WEEK, Nov 29)
+const DAYS = daysOfWeek(WK);
+/** a week of one-daily days: [[day index, points, finish time]…], each a live finish in order */
+const weekOf = list => list.reduce((dp, [i, pts, now]) => fin(dp, 'password', DAYS[i], pts, 4, now), null);
+
+test('BEST 5 OF 7: the five best days alone — 7 days, 5 days, 3 days; `at` = when that total was first reached; a day outside the best 5 changes nothing', () => {
+  assert.equal(BEST_FROM, WK); assert.equal(BEST_DAYS, 5);
+  const three = weekOf([[0, 50, 100], [2, 70, 300], [6, 20, 700]]);
+  assert.deepEqual(raceTotal(three, WK), { t: 140, at: 700 }, '3 days: all of them');
+  const five = weekOf([[0, 50, 100], [1, 60, 200], [2, 70, 300], [3, 80, 400], [4, 90, 500]]);
+  assert.deepEqual(raceTotal(five, WK), { t: 350, at: 500 });
+  const low = fin(five, 'password', DAYS[5], 40, 4, 600);
+  assert.deepEqual(raceTotal(low, WK), { t: 350, at: 500 }, 'a worse sixth day: nothing moves, the time neither');
+  assert.equal(low.w[WK].t, 390, 'THE BOARD’s weekly points stay the sum'); assert.equal(low.w[WK].at, 500);
+  const tie = fin(five, 'password', DAYS[5], 50, 4, 600);
+  assert.deepEqual(raceTotal(tie, WK), { t: 350, at: 500 }, 'an equal sixth day: the total was reached before it');
+  const seven = fin(low, 'password', DAYS[6], 100, 2, 700);
+  assert.deepEqual(raceTotal(seven, WK), { t: 60 + 70 + 80 + 90 + 100, at: 700 }, 'a replaced low day moves the total + the time');
+  assert.deepEqual(weekPaths('pa', seven, WK)[`week/${WK}/r/pa`].t, 400);
+  // two dailies a day: the day's points are their sum, reached at the later finish
+  const two = fin(five, 'freefall', DAYS[0], 45, 50e5, 800);
+  assert.deepEqual(raceTotal(two, WK), { t: 60 + 70 + 80 + 90 + 95, at: 800 });
+  // a better later try of an old day
+  assert.deepEqual(raceTotal(raise(low, 'password', DAYS[5], 55, 3, 900), WK), { t: 355, at: 900 });
+  assert.deepEqual(raceOf({}), { t: 0, at: 0 }); assert.deepEqual(raceTotal(null, WK), { t: 0, at: 0 });
+});
+
+test('BEST 5 OF 7: ties by the time the total was reached — the one who got there first wins, whatever came after', () => {
+  const a = weekOf([[0, 80, 100], [1, 80, 200], [2, 80, 300], [3, 80, 400], [4, 80, 500], [5, 10, 600], [6, 20, 700]]);
+  const b = weekOf([[0, 80, 90], [1, 80, 190], [2, 80, 290], [3, 10, 390], [4, 80, 490], [5, 80, 590]]);
+  const node = { pa: weekPaths('pa', a, WK)[`week/${WK}/r/pa`], pb: weekPaths('pb', b, WK)[`week/${WK}/r/pb`] };
+  assert.deepEqual(raceRows(node).map(r => [r.k, r.t, r.at]), [['pa', 400, 500], ['pb', 400, 590]]);
+});
+
+test('BEST 5 OF 7: the week before BEST_FROM is unchanged — the sum of all its days, its old times, the old copy’s shape', () => {
+  const OLD = daysOfWeek('w20261123');
+  let dp = null;
+  OLD.forEach((d, i) => { dp = fin(dp, 'password', d, 50 + i, 4, 100 + i); });
+  assert.deepEqual(raceTotal(dp, 'w20261123'), { t: 371, at: 106 });
+  assert.deepEqual(weekPaths('pa', dp, 'w20261123')['week/w20261123/r/pa'], { t: 371, at: 106 });
+  assert.equal(dp.w.w20261123.dt, undefined);
+  const f = weekFill({ ...dp, w: {} }, 'w20261123', { password: Object.fromEntries(OLD.map((d, i) => [d, { s: 4, at: 100 + i }])) });
+  assert.deepEqual([f.t, f.dp.w.w20261123.at], [371, 106]);
+});
+
+test('BEST 5 OF 7: THE BACKFILL = the live result (from the kept days + finish times), twice = once; a week recorded before the rule shipped reads the same from its kept days', () => {
+  const plays = [[0, 50, 100], [1, 60, 200], [2, 70, 300], [3, 80, 400], [4, 90, 500], [5, 40, 600], [6, 100, 700]];
+  const live = weekOf(plays), recs = { password: Object.fromEntries(plays.map(([i, , at]) => [DAYS[i], { s: 4, at }])) };
+  const f = weekFill({ ...live, w: {} }, WK, recs);
+  assert.deepEqual([f.t, f.unknown], [400, false]);
+  assert.deepEqual(raceTotal(f.dp, WK), raceTotal(live, WK)); assert.deepEqual(f.dp.w[WK].dt, live.w[WK].dt); assert.equal(f.dp.w[WK].at, live.w[WK].at);
+  assert.deepEqual(weekPaths('pa', f.dp, WK)[`week/${WK}/r/pa`], weekPaths('pa', live, WK)[`week/${WK}/r/pa`]);
+  assert.equal(weekFill(f.dp, WK, recs).dp, null); assert.equal(weekFill(live, WK, recs).dp, null, 'a live week is already right');
+  // the old code's Monday: { t, g, at } with no day times — then the new code's Tuesday
+  const old = { ...weekOf([[0, 50, 100]]) }; old.w = { [WK]: { t: 50, g: { password: 50 }, at: 100 } };
+  assert.deepEqual(raceTotal(old, WK), { t: 50, at: 100 });
+  const then = fin(old, 'password', TUE, 60, 4, 200);
+  assert.deepEqual([raceTotal(then, WK), then.w[WK].dt], [{ t: 110, at: 200 }, { [MON]: 100, [TUE]: 200 }]);
+});
+
+test('BEST 5 OF 7: THE RELEASE at the time the run finished; an old week the stats no longer keep comes back whole from the copy (every day)', () => {
+  const late = (dp, game, day, pts, now) => { const d1 = pointsStep(dp, { game, day, pts }); return weekStep(dp, d1, { game, day, score: 4, now, late: true }) || d1; };
+  const base = weekOf([[0, 50, 100], [1, 60, 200], [2, 70, 300], [3, 80, 400], [4, 90, 500], [6, 85, 700]]);
+  assert.deepEqual(raceTotal(base, WK), { t: 385, at: 700 });
+  // Saturday's held 95, released later, finished at 600: the total of the six others + it was complete at Sunday's 700
+  assert.deepEqual(raceTotal(late(base, 'password', DAYS[5], 95, 600), WK), { t: 420, at: 700 });
+  const copy = weekPaths('pa', base, WK)[`week/${WK}/r/pa`];
+  const gone = { d: { [DAYS[6]]: base.d[DAYS[6]] }, w: { w20261214: { t: 1, g: {} } }, a: base.a };   // (two weeks on: only Sunday's points still kept)
+  const back = seedWeek(gone, WK, { r: copy, b: {} });
+  assert.deepEqual(raceTotal(back, WK), { t: 385, at: 700 }); assert.deepEqual(raceDays(back, WK), raceDays(base, WK)); assert.equal(back.w[WK].t, 435);
+  assert.deepEqual(raceTotal(late(back, 'password', DAYS[5], 95, 600), WK), { t: 420, at: 700 });
+});
+
+test('BEST 5 OF 7: ONE rule — the copy, the tab, the crown and the backfill all read it (no second copy of the sum)', () => {
+  for (const f of ['api/_lib/week.js', 'api/_lib/week-fill.js', 'api/daily.js', 'js/daily/week-tab.js']) assert.doesNotMatch(read(f), /slice\(0, ?5\)\.reduce|best5/, f);
+  assert.match(read('api/_lib/week-fill.js'), /totals\[pid\] = \{ t: R\.t,/);
+  assert.match(read('api/_lib/board-fill.js'), /o\.dt \? \{ dt: o\.dt \}/, 'the boards’ back-fill keeps the day times');
 });
 
 test('THE NOT-COUNTING REASON: the server’s word on the ticket — held → BEING CHECKED · new → COUNTS FROM TOMORROW; an old boolean = new (with the old `checked` = held)', () => {
@@ -144,7 +223,7 @@ test('THE NOT-COUNTING REASON: the server’s word on the ticket — held → BE
 test('THE TAB: its words; lazy (never the boot); the rules: the champion’s public part alone is readable, the weeks server-only; DURABLE in the backup', () => {
   assert.equal(weekLabel('w20261117'), 'NOV 17 – 23'); assert.equal(weekLabel('w20261130'), 'NOV 30 – DEC 6'); assert.equal(weekLabel('x'), '');
   assert.equal(youLine({ rank: 3 }), 'YOU 3RD'); assert.equal(youLine({ rank: 11 }), 'YOU 11TH'); assert.equal(youLine(null), 'NOT PLAYED');
-  assert.equal(RACE_LINE, 'MONDAY – SUNDAY · RESETS MONDAY 4 AM');
+  assert.equal(RACE_LINE, 'BEST 5 OF 7 DAYS · RESETS MONDAY 4 AM');
   const R = JSON.parse(read('database.rules.json')).rules;
   assert.deepEqual(R.progress, { champion: { pub: { '.read': 'auth != null', '.write': false } } });
   assert.deepEqual(R.week, { '.read': false, '.write': false });
