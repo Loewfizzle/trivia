@@ -3,10 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { K, nightOf, weekLine, linesOf, seenOf, due, marked, champNow, framesOf, shapesOf, needOf, droneTl, crownShape, letters, skyHeld } from '../js/core/harbor-champshow.js';
+import { K, nightOf, weekLine, linesOf, seenOf, due, marked, champNow, framesOf, shapesOf, needOf, droneTl, crownShape, letters, skyHeld, nameWindow, nameSeen, heldKind, stopKind } from '../js/core/harbor-champshow.js';
 import { turnAt } from '../js/core/week.js';
 import { weekBack } from '../js/core/weekly.js';
 import { EVENTS, cleanRemote } from '../js/core/harbor-remote.js';
+import { QUIET_KINDS } from '../js/core/quiet-kinds.js';
 import { preloadList } from '../scripts/build-boot-preload.mjs';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -56,19 +57,39 @@ test('THE DRONES: four frames held ~4 s, the widest 12-letter name whole; the cr
   const c = crownShape(180); assert.ok(c.pts.length <= 180 && c.pts.length > 120 && c.r > 4); assert.ok(c.pts.filter(p => p[2] > 240 && p[3] > 120).length > c.pts.length * 0.6, 'gold');
 });
 
+test('SEEN ONLY ONCE THE NAME HAS SHOWN: the name’s window by day (typed → thinning) + by night (the drones’ second frame), on a visible page with the city bare; nothing before it', () => {
+  const D = nameWindow('day', { at: 1000, typed: 20, release: 40 }); assert.deepEqual(D, { t0: 21000, t1: 41000 });
+  assert.equal(nameWindow('day', { at: null }), null); assert.equal(nameWindow('day', { at: 5 }), null, 'the smoke’s plan not known yet');
+  const tl = droneTl(4), N = nameWindow('b', { at: 100000, tl }); assert.equal(N.t0, 100000 + (tl.shapes[1].t0 + tl.shapes[1].morph) * 1000); assert.equal(N.t1 - N.t0, tl.shapes[1].hold * 1000);
+  assert.equal(nameWindow('b', { at: undefined, tl: undefined }), null, 'a TR-3B that never started: no drones, no name — never seen');
+  const ok = { visible: true, bare: true };
+  for (const w of [D, N]) { assert.ok(!nameSeen(w, w.t0 - 1, ok)); assert.ok(nameSeen(w, w.t0, ok) && nameSeen(w, w.t1, ok)); assert.ok(!nameSeen(w, w.t1 + 1, ok)); assert.ok(!nameSeen(w, w.t0 + 5, { visible: false, bare: true }) && !nameSeen(w, w.t0 + 5, { visible: true, bare: false })); }
+  assert.ok(!nameSeen(null, 5, ok));
+});
+
+test('NEVER A SILENT STOP: every hold of the sky + every stop of the show is a quiet kind on THE list (counted, shown in /admin)', () => {
+  for (const w of ['not revealed', 'a forced moment', 'a legendary', 'a legendary soon', 'a fireworks show', 'a traffic hold', 'a sky message', 'the Blackbird', 'a fired moment', 'the raid', 'the F-22 model', 'not bare']) assert.ok(QUIET_KINDS.includes(heldKind(w)), w);
+  assert.equal(heldKind(''), null);
+  const S = read('js/screens/harbor/champ-show.js'), whys = [...S.matchAll(/stop\((?:now > R\.end \? )?'([\w-]+)'(?: : '([\w-]+)')?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean);
+  assert.ok(whys.length >= 7, whys.join()); for (const w of whys) assert.ok(QUIET_KINDS.includes(stopKind(w)), w);
+  for (const k of QUIET_KINDS) assert.doesNotMatch(k, /[.#$[\]/\s]/, `${k}: a database key`);
+  assert.match(read('api/admin.js'), /QUIET_KINDS\.filter\(k => all\[k\] \|\| !k\.startsWith\('champ-'\)\)/); assert.match(read('js/admin/admin.js'), /champWhys\(q, when\)/);
+});
+
 test('THE SKY: it WAITS — a legendary (up or soon), the fireworks, a forced / fired moment, another sky message, the Blackbird, the raid; a clear sky plays', () => {
   const clear = { shown: true, legendsIn: [{ in: 900, len: 45 }, { in: -700, len: 45 }] };
   assert.equal(skyHeld(clear, K.night.len), '');
   for (const [p, w] of [[{ shown: false }, 'not revealed'], [{ forced: true }, 'a forced moment'], [{ legend: true }, 'a legendary'], [{ legendsIn: [{ in: 60, len: 45 }] }, 'a legendary soon'], [{ legendsIn: [{ in: -60, len: 45 }] }, 'a legendary soon'], [{ fireworks: true }, 'a fireworks show'], [{ traffic: true }, 'a traffic hold'], [{ sky: true }, 'a sky message'], [{ bird: true }, 'the Blackbird'], [{ radio: true }, 'a fired moment'], [{ raid: true }, 'the raid']]) assert.equal(skyHeld({ ...clear, ...p }, K.night.len), w);
 });
 
-test('THE WIRING: lazy (0 in the boot); never before the F-22 model; the sign out + back; no traffic at night; JUST ME previews that mark nothing; the bare city only; seen as it starts', () => {
+test('THE WIRING: lazy (0 in the boot); never before the F-22 model; the sign out + back; no traffic at night; JUST ME previews that mark nothing; the bare city only; seen only once the name has shown', () => {
   const boot = preloadList(); for (const f of ['js/screens/harbor/champ-show.js', 'js/core/harbor-champshow.js', 'js/core/champ.js']) assert.ok(!boot.includes(f), f);
   const S = read('js/screens/harbor/champ-show.js'), scene = read('js/screens/harbor/scene.js');
   assert.match(scene, /lazyImport\(import\('\.\/champ-show\.js'\), '\.\/champ-show\.js'\)/); assert.match(scene, /const trafficLegend = \(\) => \(champ && champ\.hold\(\)\) \|\| legendForPeople\(\) \|\| fwShowNow\(\);/); assert.match(scene, /if \(champ\) champ\.destroy\(\); champ = null;/);
-  assert.match(S, /if \(!model\(\)\) \{ if \(s > 30\) stop\(\); return; \}/); assert.match(S, /logo: 0, tag: 0/); assert.match(S, /r\.who === 'all'\) return null/, 'an EVERYONE preview shows nobody the announcement');
+  assert.match(S, /if \(!model\(\)\) \{ if \(s > 30\) stop\('f22'\); return; \}/); assert.match(S, /logo: 0, tag: 0/); assert.match(S, /r\.who === 'all'\) return null/, 'an EVERYONE preview shows nobody the announcement');
   assert.match(S, /state\.view === 'title' && !state\.code && !\(state\.daily && state\.daily\.v\) && !layersOpen\(\)/);
-  assert.equal((S.match(/write\(marked/g) || []).length, 1); assert.ok(S.indexOf('write(marked') > S.indexOf('if (!C.real()) return;'), 'only the real path marks'); assert.ok(S.indexOf('write(marked') < S.lastIndexOf('begin(look'), 'as it starts');
+  assert.equal((S.match(/write\(marked/g) || []).length, 1); assert.ok(S.indexOf('write(marked') > S.indexOf('if (!nameSeen('), 'written once the name is up, seen'); assert.match(S, /if \(R\.named \|\| R\.forced \|\| !R\.mark\) return;/, 'never a preview');
+  assert.ok(S.indexOf('write(marked') < S.indexOf('function begin('), 'never as it starts'); assert.equal((S.match(/[^.]\bstop\(\)/g) || []).length, 0, 'never a silent stop: every stop names its reason');
   for (const id of ['champ-day', 'champ-night-a', 'champ-night-b']) { const e = EVENTS.find(x => x.id === id); assert.ok(e && e.text === 12, id); assert.deepEqual(cleanRemote({ force: [id], text: 'BOB' }).bad, []); }
   assert.doesNotMatch(read('js/core/harbor-radio.js') + read('js/core/harbor-schedule.js').match(/\{ id: 'champ\.show'[^\n]*\n[^\n]*/)[0], /champ\.show'[^\n]*jack:/, 'no jack: never the crew’s');
   assert.match(read('js/screens/harbor/skyfx.js'), /\|\| smoke\.over\(\);/, 'the letters in front of every weather layer'); assert.match(read('js/screens/harbor/glasswx.js'), /o\.out \? '0' : ''/, 'the sign’s snow goes with it');

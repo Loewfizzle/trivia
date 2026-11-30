@@ -445,6 +445,19 @@ export function createPanel(T) {
     secEl.querySelector('.hr-body').hidden = !on;
   }
   const onLabel = (e, st) => e.label + ((e.inputs || []).includes('text') && st.text ? ` “${st.text}”` : '') + ['scheme', 'game'].filter(k => (e.inputs || []).includes(k) && st[k]).map(k => ` ${st[k].toUpperCase()}`).join('');
+  // THE CHAMPION's STATUS (the owner, Nov 30): what THIS phone would announce, what it has seen, why one didn't play + CLEAR MY SEEN (this phone only)
+  function champStatus() {
+    let c = null; try { const sc = scene(), hb = sc && sc.harbor ? sc.harbor() : null; c = hb && hb.champ; } catch { c = null; }
+    let seen = null; try { seen = JSON.parse(localStorage.getItem('nd:champ-seen') || 'null'); } catch { seen = null; }
+    const d = v => (/^d\d{8}$/.test(v || '') ? `${+v.slice(5, 7)}/${+v.slice(7, 9)}` : 'not yet'), rec = c && c.rec, mine = rec && seen && seen.w === rec.week ? seen : {};
+    const line = (who, what) => h('div.hr-line', h('b', who), h('span', what));
+    return h('div.hr-status', { id: 'hr-champ' },
+      line('CHAMPION', rec ? `${rec.n} · ${rec.week}` : 'no record on this phone yet'),
+      line('SEEN', rec ? `day: ${d(mine.day)} · night: ${d(mine.night)}` : '—'),
+      line('NOW', !c ? 'not loaded yet' : c.run ? `playing ${c.run.v} (${c.run.stage})` : c.why || 'ready'),
+      c && c.stop ? line('LAST STOP', c.stop) : null,
+      btn('CLEAR MY SEEN', false, () => { try { localStorage.removeItem('nd:champ-seen'); } catch { /* nothing stored */ } window.dispatchEvent(new Event('nd-champ-clear')); toast('Cleared on this phone'); render(); }, { cls: 'hr-wide', q: 'champion clear my seen announcement' }));
+  }
   function section(sec, st, ui, force) {
     const own = Object.entries(OWN).filter(([, o]) => o.sec === sec.id);
     const evs = R.PANEL_EVENTS.filter(e => R.sectionOf(e.id) === sec.id);
@@ -467,6 +480,7 @@ export function createPanel(T) {
       // the inputs of this block's events that are on (shared between events like the links' flags)
       const inputs = [...new Set(list.filter(e => force.has(e.id)).flatMap(e => e.inputs || []))];
       body.push(block(list[0].cat, head, '', [
+        head === 'THE CHAMPION' ? champStatus() : null,
         inputs.length ? h('div.hr-opts', { dataset: { q: list.filter(e => force.has(e.id)).map(e => `${e.label} ${(e.inputs || []).join(' ')}`).join(' ') } }, ...inputs.map(k => input(k, st, force))) : null,
         grid(...list.map(e => { const b = btn(e.label, force.has(e.id), () => toggleForce(e.id), { night: e.night, title: e.hint, hint: R.shortHint(e.hint) || null, q: R.eventText(e.id) }); b.dataset.ev = e.id; return b; }))], { block: head }));
     }

@@ -55,6 +55,7 @@
 //                                    reseedDailies() as scripts/dailies-reseed.mjs (now the emulators' + tests' only) — no confirm = the DRY RUN
 //                                    (the plan, nothing written); confirm: true = a new daily secret from the NEXT 4 am (today + the past + every
 //                                    result untouched; a second run says "already reseeded"); audited (dailyReseed). Owner only (the admin gate)
+import { QUIET_KINDS } from '../js/core/quiet-kinds.js';
 import { cleanHoldem } from '../js/core/harbor-holdem.js';
 import { cleanJaywalk, cleanDropMode } from '../js/core/harbor-trivision.js';
 import { founderState } from './_lib/founder.js';
@@ -272,7 +273,8 @@ function logIds(list, re) {
 // CITY A — THE QUIET COUNTS beside the errors (api/log.js#QUIET_KINDS): never a row each — one number + when it last happened
 async function quietCounts() {
   const all = (await val('logstats').catch(() => null)) || {};
-  return Object.fromEntries(['gone', 'ext', 'old', 'snd', 'slow'].map(k => [k, { n: (all[k] && all[k].n) || 0, last: (all[k] && all[k].last) || null }]));
+  // (Nov 30: the whole list — /admin's line also names dead … not-host + THE CHAMPION's reasons; this answered only five of them)
+  return Object.fromEntries(QUIET_KINDS.filter(k => all[k] || !k.startsWith('champ-')).map(k => [k, { n: (all[k] && all[k].n) || 0, last: (all[k] && all[k].last) || null }]));
 }
 async function errorList(now) {
   const all = (await val('errlog')) || {};

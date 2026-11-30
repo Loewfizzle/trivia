@@ -500,7 +500,7 @@ G('champsky', async () => {
     ok((await seen(P)) == null, 'a preview never marks anything seen');
     await P.ctx.close(); }
   // ---- the real path (&champ=1: a moved clock may play it — only tests)
-  { const P = await open({ slot: 'cs3', qs: `when=2026-10-22T20:00${GR}&champ=1`, view: [390, 844] });
+  { const P = await open({ slot: 'cs3', qs: `when=2026-10-22T20:00${GR}&champ=1&speed=3`, view: [390, 844] });
     await harborUp(P.page);
     await waitFor(P.page, `!!${H}.champ`, 'the lazy module after the reveal', 20000);
     await sleep(6500); ok((await ev(P.page, C)).run == null, 'no champion record: nothing plays');
@@ -510,11 +510,24 @@ G('champsky', async () => {
     await waitFor(P.page, `${C}.run`, 'the night show starts on the bare city', 15000);
     const c = await ev(P.page, C), n = await ev(P.page, "import('/js/core/harbor-champshow.js').then(m => m.nightOf(m.seenOf(localStorage.getItem(m.SEEN_KEY), '" + week + "').w))");
     ok(c.run.v === n && c.run.lines[1] === 'MAXIMILIANOS' && !c.run.forced, `REAL: this week's night show (${c.run.v}), the champion's USERNAME (${c.run.lines.join(' / ')})`);
-    const s = JSON.parse(await seen(P)); ok(s.w === week && s.night && !s.day, `REAL: seen as it STARTS (${JSON.stringify(s)})`);
+    ok(await seen(P) == null, 'REAL: nothing is marked as it starts');
+    const nm = `(() => { const q = ${H}.sky.state.drones; return !!q && q.e > 23; })()`;
+    await waitFor(P.page, nm, 'the drones hold the name', 240000); await waitFor(P.page, "!!localStorage.getItem('nd:champ-seen')", 'seen once the NAME is up', 20000);
+    const s = JSON.parse(await seen(P)); ok(s.w === week && s.night && !s.day, `REAL: seen once the name has shown (${JSON.stringify(s)})`);
     const at = await ev(P.page, `(() => { const S = JSON.parse(localStorage.getItem('nd:champ-seen')); return import('/js/core/harbor-champshow.js').then(m => [m.due(S, 'night', S.night), m.due(S, 'day', S.night), m.due(S, 'day', 'd20991231')]); })()`);
     ok(at.join() === 'false,false,true', `one night show a week; the day show on another day only (${at.join()})`);
     await P.page.reload(); await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module again', 20000); await champion(P); await sleep(9000);
     ok((await ev(P.page, C)).run == null && (await ev(P.page, C)).why === 'seen', 'a reload: never twice');
+    await P.ctx.close(); }
+  // ---- SEEN ONLY ONCE THE NAME HAS SHOWN (the owner, Nov 30): a night-B show whose TR-3B never starts (its code never arrives) → not seen, COUNTED, and the
+  //      owner's CLEAR MY SEEN lets it try again
+  { const P = await open({ slot: 'cs5', qs: `when=2026-10-22T20:00${GR}&champ=1&champnight=b&speed=3`, view: [390, 844], intercept: u => (/harbor\/legends\.js/.test(u) ? { delay: 200000 } : null) });
+    await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module', 20000); await champion(P);
+    await waitFor(P.page, `${C}.run && ${C}.run.v === 'b'`, 'night B starts', 20000);
+    await waitFor(P.page, `!${C}.run && ${C}.stop === 'tr3b'`, 'it gives up', 60000).catch(() => ok(false, 'the stop never came'));
+    const c = await ev(P.page, C); ok(await seen(P) == null && c.counted.includes('champ-stop:tr3b') && c.tried, `NIGHT B, no TR-3B: NOT seen, counted (${c.counted}), the next visit tries again`);
+    await sleep(3000); ok((await ev(P.page, C)).run == null, 'the same visit never loops it');
+    await ev(P.page, "window.dispatchEvent(new Event('nd-champ-clear'))"); await waitFor(P.page, `${C}.run`, 'CLEAR MY SEEN: it tries again', 15000); ok(true, 'CLEAR MY SEEN: it tries again');
     await P.ctx.close(); }
   { const P = await open({ slot: 'cs4', qs: `when=2026-10-22T12:00${GR}&champ=1&wx=rain`, view: [390, 844] });
     await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module', 20000);

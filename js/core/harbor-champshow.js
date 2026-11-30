@@ -32,6 +32,22 @@ export function seenOf(raw, week) {
 /** is `look`'s show due? never seen this week, and no champion show at all on today's 4 am day */
 export const due = (seen, look, today) => !seen[look] && seen.day !== today && seen.night !== today;
 export const marked = (seen, look, today) => ({ ...seen, [look]: today });
+// SEEN ONLY ONCE THE NAME HAS SHOWN (the owner, Nov 30 — Zack's show never played but was marked as it started): the name's window on the city clock,
+// and whether a frame in it counts — a VISIBLE page, the city bare. A show stopped / held / covered before that is NOT seen (the next visit tries again)
+/** → { t0, t1 } (ms): DAY from the name's line typed (o.typed, s) to the smoke thinning (o.release); NIGHT the drones' second frame formed → let go */
+export function nameWindow(v, o) {
+  if (v === 'day') return o.at != null && o.typed > 0 ? { t0: o.at + o.typed * 1000, t1: o.at + Math.max(o.typed, o.release || 0) * 1000 } : null;
+  const f = o.tl && o.tl.shapes[1]; if (o.at == null || !f) return null;
+  return { t0: o.at + (f.t0 + f.morph) * 1000, t1: o.at + (f.t0 + f.morph + f.hold) * 1000 };
+}
+export const nameSeen = (w, now, look) => !!(w && look && look.visible && look.bare && now >= w.t0 && now <= w.t1);
+/** a hold's / a stop's reason → its quiet kind (core/quiet-kinds.js#CHAMP_KINDS — /admin's errors) */
+const SLUG = { 'a forced moment': 'forced', 'not revealed': 'reveal', 'a legendary': 'legend', 'a legendary soon': 'legend-soon', 'a fireworks show': 'fireworks', 'a traffic hold': 'traffic', 'a sky message': 'sky', 'the Blackbird': 'blackbird', 'a fired moment': 'fired', 'the raid': 'raid', 'the F-22 model': 'f22', 'not bare': 'covered' };
+export const heldKind = why => (SLUG[why] ? `champ-held:${SLUG[why]}` : null);
+export const stopKind = why => `champ-stop:${why}`;
+/** a hold is counted once it has lasted this long (s) — or when the page goes away still held */
+export const HELD_S = 12;
+
 /** the champion a phone may announce: the record of LAST week (the dock's own `today`: { id, week, n }) */
 export const champNow = (rec, now) => (rec && typeof rec.n === 'string' && rec.n && rec.week === weekBefore(weekKey(now)) ? rec : null);
 

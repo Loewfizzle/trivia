@@ -211,7 +211,7 @@ export function createSmoke() {
       return true;
     },
     /** what's written (tests + previews): { kind, text, puffs, done (all puffs out), k (0..1 of its whole life) } */
-    debug: () => (cur ? { kind: cur.kind, text: cur.text, colour: cur.colour || 'ffffff', pages: cur.pages.length, puffs: cur.puffs.length, last: +cur.last.toFixed(1), release: +cur.release.toFixed(1), end: +cur.end.toFixed(1) } : null),
+    debug: () => (cur ? { kind: cur.kind, text: cur.text, colour: cur.colour || 'ffffff', pages: cur.pages.length, puffs: cur.puffs.length, last: +cur.last.toFixed(1), release: +cur.release.toFixed(1), legs: cur.legs.map(l => +l.t1.toFixed(1)), end: +cur.end.toFixed(1) } : null),
     destroy() { if (layer) layer.width = layer.height = 0; for (const c of sprs.values()) c.width = 0; sprs.clear(); puffSpr = null; if (haloSpr) haloSpr.width = 0; haloSpr = null; jets.destroy(); layer = null; cur = null; },
   };
 }
