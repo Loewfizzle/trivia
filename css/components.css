@@ -1464,6 +1464,9 @@ body.nd-on .sh-msgs { top: auto; bottom: var(--msg-b, calc(var(--safe-b) + 128px
 .final > .final-eb { flex: 1 1 auto; container-type: size; min-height: calc(var(--eb-hd) + 3 * 46px + 2 * var(--eb-lg) + 16px + 2 * var(--eb-g)); max-height: calc(var(--eb-hd) + 3 * 72px + 2 * var(--eb-lg) + 16px + 2 * var(--eb-g)); }
 /* (a room past the ceiling: shared EVENLY between the frame's pieces — over the game's body, over the block, over the foot — never one band) */
 .final.has-eb > :is(.final-body, .podium, .final-eb, .final-actions) { margin-top: auto; }
+/* THE FRIENDS FIX — THE DEAD BAND: an iPhone's home-screen app laid the page out short of the screen (ui/end-board.js#shortBy) → the podium's own screen
+   runs to the screen's real bottom (--eb-vh = its height), past the short page; everything in it is spaced as on any phone that tall */
+.eb-full { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: auto !important; height: var(--eb-vh) !important; }
 .eb > * { --eb-rh: clamp(46px, calc((100cqh - var(--eb-hd) - 16px - 2 * var(--eb-g) - 2 * var(--eb-lg)) / 3), 72px); }
 /* (THE END-BOARD SWITCH-ON — the owner's add-on, Nov 27 9:23 am: EACH END SCREEN STAYS ITS GAME'S OWN — the block's accents = the GAME's colour,
    the same token its foot's bar wears (--fin = the cartridge's ACCENT, --fin-ink = the ink that reads on it — ui/final.js); the ✓ in that ink.

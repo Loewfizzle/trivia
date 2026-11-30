@@ -64,3 +64,11 @@ test('FIX C — S10 patchMine (PURE): YOUR row takes the new best, the list is r
   const css = read('css/components.css');
   assert.match(css, /\.eb-tick::before \{ content: ''; position: absolute; inset: -7px -8px; \}/, 'the tick\'s tap area: 44 pt tall');
 });
+
+test('THE FRIENDS FIX — shortBy (PURE): only an upright iPhone home-screen app whose window is the whole screen (both safe areas) and whose page stops short of it', () => {
+  const P = { iphone: true, standalone: true, sw: 402, sh: 874, vw: 402, bottom: 812, st: 62, sb: 34 };
+  assert.equal(EB.shortBy(P), 62);
+  assert.equal(EB.shortBy({ ...P, bottom: 874 }), 0, 'as tall as the screen: nothing'); assert.equal(EB.shortBy({ ...P, bottom: 868 }), 0, 'a rounding: nothing');
+  for (const o of [{ iphone: false }, { standalone: false }, { st: 0 }, { sb: 0 }, { vw: 874 }, { sw: 874, sh: 402, vw: 874 }, { bottom: 700 }]) assert.equal(EB.shortBy({ ...P, ...o }), 0, JSON.stringify(o));
+  assert.equal(EB.shortBy(), 0);
+});

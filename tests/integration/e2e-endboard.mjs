@@ -8,12 +8,20 @@
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 const [BROWSER, OUT] = process.argv.slice(2), BASE = process.env.E2E_BASE || 'http://localhost:5173';
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), on = k => !ONLY.length || ONLY.includes(k), GAMES = (process.env.GAMES || 'freefall,jaywalk,highrise,prism,overclock').split(',');   // (ONLY=friends,fit,short · GAMES=freefall,prism)
 if (OUT) mkdirSync(OUT, { recursive: true });
 const b = await puppeteer.launch({ executablePath: BROWSER, headless: true });
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else fail++; console.log(`${c ? 'OK  ' : 'FAIL'} ${m}`); };
-async function open(q, { w = 390, h = 844, st = 47, sb = 34 } = {}) {
+// (short: THE STANDALONE iPHONE whose page iOS laid out short of the screen — the phone, the app's window + its safe areas as they are, the page's own box
+//  `short` pt less; alone = the home-screen app: its user agent + display mode)
+async function open(q, { w = 390, h = 844, st = 47, sb = 34, short = 0, alone = false } = {}) {
   const p = await b.newPage();
+  if (alone) {
+    await p.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148');
+    await p.evaluateOnNewDocument(() => { Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true }); });
+  }
+  if (short) await p.evaluateOnNewDocument(n => { addEventListener('DOMContentLoaded', () => { const x = document.createElement('style'); x.textContent = `#stage{height:calc(100dvh - ${n}px) !important}`; document.head.append(x); }); }, short);
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await p.evaluateOnNewDocument((t, bb) => { addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = `:root{--safe-t:${t}px !important;--safe-b:${bb}px !important}`; document.head.append(s); }); }, st, sb);
   await p.goto(`${BASE}/tests/integration/endboard-preview.html?${q}`, { waitUntil: 'load' });
@@ -23,7 +31,7 @@ async function open(q, { w = 390, h = 844, st = 47, sb = 34 } = {}) {
 const until = (p, js, ms = 8000) => p.waitForFunction(js, { timeout: ms }).then(() => true, () => false);
 
 // ---- FRIENDS ONLY, fresh
-{
+if (on('friends')) {
   const p = await open('game=jaywalk&mode=solo&look=night&case=out&noxp=1&fr=1');
   await p.evaluate(() => {
     window.__n = { board: 0, table: 0 };
@@ -59,13 +67,26 @@ const until = (p, js, ms = 8000) => p.waitForFunction(js, { timeout: ms }).then(
   await p.close();
 }
 // ---- the stack fills the height: every game with the block
-for (const g of ['freefall', 'jaywalk', 'highrise', 'prism', 'overclock']) for (const mode of g === 'overclock' ? ['solo'] : ['solo', 'match']) for (const [w, h, st, sb] of [[375, 667, 20, 0], [390, 844, 47, 34], [430, 932, 59, 34]]) for (const look of w === 390 ? ['night', 'day'] : ['night']) {
+if (on('fit')) for (const g of GAMES) for (const mode of g === 'overclock' ? ['solo'] : ['solo', 'match']) for (const [w, h, st, sb] of [[375, 667, 20, 0], [390, 844, 47, 34], [393, 852, 59, 34], [402, 874, 62, 34], [430, 932, 59, 34]]) for (const look of w === 390 ? ['night', 'day'] : ['night']) {
   const p = await open(`game=${g}&mode=${mode}&look=${look}&case=out${mode === 'match' ? '&noxp=1' : ''}`, { w, h, st, sb });
   await until(p, "document.querySelectorAll('.eb-list li').length === 3"); await new Promise(r => setTimeout(r, 400));
   const m = await p.evaluate(() => { const f = document.querySelector('.final'), sc = f.closest('.pd-final') || f, R = s => document.querySelector(s).getBoundingClientRect(); const eb = R('.final-eb'), act = R('.final-actions'); return { scroll: Math.max(f.scrollHeight - f.clientHeight, sc.scrollHeight - sc.clientHeight), under: Math.round(innerHeight - R('.final-xp').bottom), gap: Math.round(act.top - eb.bottom), rh: Math.round(R('.eb-card .vl-strip').height) }; });
   ok(m.scroll <= 1 && m.under <= Math.max(sb - 10, 8) && m.under >= Math.min(sb, 13) && m.gap >= 0 && m.gap < 60 && m.rh >= 46 && m.rh <= 72, `${g} ${mode} ${look} ${w}×${h}: no scroll (${m.scroll}) · the last line ${m.under} pt off the screen's edge · cards ${m.rh} pt · ${m.gap} pt over the foot`);
   if (OUT) await p.screenshot({ path: `${OUT}/${g}-${mode}-${look}-${w}x${h}.png` });
   await p.close();
+}
+// ---- THE FRIENDS FIX — THE DEAD BAND: the home-screen app's page laid out one status bar short of the screen → the frame runs to the screen's bottom (SOLO: the XP
+// line; a match: its foot), nothing scrolls; a Safari tab + a page as tall as the screen are left alone
+if (on('short')) for (const g of GAMES) for (const mode of g === 'overclock' ? ['solo'] : ['solo', 'match']) for (const [w, h, st, sb] of [[393, 852, 59, 34], [402, 874, 62, 34], [430, 932, 62, 34]]) for (const look of w === 402 ? ['night', 'day'] : ['night']) {
+  const m = {};
+  for (const alone of w === 402 && mode === 'solo' ? [false, true] : [true]) {
+    const p = await open(`game=${g}&mode=${mode}&look=${look}&case=out${mode === 'match' ? '&noxp=1' : ''}`, { w, h, st, sb, short: st, alone });
+    await until(p, "document.querySelectorAll('.eb-list li').length >= 3"); await new Promise(r => setTimeout(r, 900));
+    m[alone] = await p.evaluate(() => { const f = document.querySelector('.final'), sc = f.closest('.pd-final') || f, x = document.querySelector('.final-xp').getBoundingClientRect(); return { under: Math.round(innerHeight - x.bottom), scroll: Math.max(f.scrollHeight - f.clientHeight, sc.scrollHeight - sc.clientHeight), rh: Math.round(document.querySelector('.eb-card .vl-strip').getBoundingClientRect().height) }; });
+    if (OUT) await p.screenshot({ path: `${OUT}/short-${g}-${mode}-${look}-${w}x${h}-${alone ? 'after' : 'before'}.png` });
+    await p.close();
+  }
+  ok(m.true.under >= 13 && m.true.under <= 28 && m.true.scroll <= 1 && (!m.false || m.false.under > 60), `${g} ${mode} ${look} ${w}×${h}, the app's page ${st} pt short: the last line ${m.false ? `${m.false.under} → ` : ''}${m.true.under} pt off the screen's edge, no scroll (${m.true.scroll}) · cards ${m.false ? `${m.false.rh} → ` : ''}${m.true.rh} pt`);
 }
 await b.close();
 console.log(`checks ${pass}/${pass + fail} passed`);

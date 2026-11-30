@@ -89,6 +89,31 @@ let heard = false;
 const hear = () => { if (heard) return; heard = true; lazyImport(import('../profile/queue.js'), '../profile/queue.js').then(Q => Q.onOutcome((k, o) => newBests(o))).catch(() => { heard = false; }); };
 const kits = () => Promise.all([lazyImport(import('./strip-board.js'), './strip-board.js').then(m => m.stripKit().then(K => ({ m, K }))), lazyImport(import('../core/board-avg.js'), '../core/board-avg.js')]);
 
+/** THE FRIENDS FIX — THE DEAD BAND (PURE): how far an end screen's frame stops short of the SCREEN's bottom → pt (0 = nothing to do). Only an iPhone's
+ *  HOME-SCREEN APP, upright: the page runs under the status bar (black-translucent) and to the home indicator — BOTH safe areas > 0 say the app's
+ *  window is the whole screen — and yet iOS can lay the page out a status bar shorter; the room below it is real, empty screen. */
+export function shortBy({ iphone, standalone, sw, sh, vw, bottom, st, sb } = {}) {
+  if (!iphone || !standalone || !(st > 0 && sb > 0) || Math.abs(vw - sw) > 1 || !(sh > sw)) return 0;
+  const gap = Math.round(sh - bottom);
+  return gap >= 8 && gap <= 110 ? gap : 0;
+}
+/** the frame's own wrapper (the game's screen of the podium) grown to the screen's bottom — at the mount + at a resize, never in a frame → its undo */
+function fillScreen(el) {
+  const fin = el.closest('.final'), host = fin && fin.parentElement;
+  if (!host || typeof matchMedia !== 'function') return () => {};
+  const set = () => {
+    host.classList.remove('eb-full');
+    const st = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(k)) || 0, alone = !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    if (!alone) return;
+    const gap = shortBy({ iphone: /iPhone/.test(navigator.userAgent), standalone: alone, sw: screen.width, sh: screen.height, vw: innerWidth, bottom: host.getBoundingClientRect().bottom, st: st('--safe-t'), sb: st('--safe-b') });
+    if (gap) { host.style.setProperty('--eb-vh', `${screen.height}px`); host.classList.add('eb-full'); }
+  };
+  set();
+  const later = setTimeout(set, 600);   // (the frame's own entrance + the block's rows are in)
+  addEventListener('resize', set);
+  return () => { clearTimeout(later); removeEventListener('resize', set); host.classList.remove('eb-full'); };
+}
+
 /** the place: 1 / 2 / 3 = THE DECO MEDALS (a shared place, the same medal), a plain number from 4 */
 const place = r => rankMedal(r.rank, { size: 30, cls: 'eb-medal' }) || String(r.rank);
 /** the rows into `list` as slim cards (ui/strip-board.js — THE LIVE LANE) → a destroy() */
@@ -116,6 +141,7 @@ export function mountEndBoard(el, cfg, { rows = [], players = {}, me = '', solo 
   const list = h('ol.eb-list'), you = h('div.eb-you'), note = h('div.eb-note');
   let off = null, gone = false, held = 0, waiting = null;
   el.classList.add('eb', solo ? 'is-solo' : 'is-match');
+  const unfill = fillScreen(el);
   el.dataset.box = '';   // (THE FADE NEVER SLICES A BOX — ui/final.js#unslice)
   // THE FRIENDS WINDOW (the owner, Nov 27 12:06 pm): YOUR TABLE scrolls inside three rows — its fades say where more rows sit (a class from the
   // scroll position; no re-render); a finger on the list holds any re-read until it lifts (THE TAP WATCH: never re-render under a finger)
@@ -145,7 +171,7 @@ export function mountEndBoard(el, cfg, { rows = [], players = {}, me = '', solo 
     const { top, you: mine } = pickRows(R);
     el.append(h('div.eb-head', h('span.eb-k', 'THIS MATCH')), list, you);
     show(top, mine, r => pubOf(players[r.uid]) || { n: (players[r.uid] || {}).name, a: (players[r.uid] || {}).avatar, c: (players[r.uid] || {}).color }).catch(() => {});
-    return { destroy() { gone = true; done(); } };
+    return { destroy() { gone = true; unfill(); done(); } };
   }
   // SOLO: GLOBAL TOP 3 · or YOUR TABLE (the owner, Nov 27 12:01 pm: ONE header row — the board's name left, the tick right — remembered)
   const box = h('i.eb-box', { 'aria-hidden': 'true' }), label = h('span.eb-k', 'GLOBAL TOP 3');
@@ -174,5 +200,5 @@ export function mountEndBoard(el, cfg, { rows = [], players = {}, me = '', solo 
   const again = () => { if (gone) return; if (held) { waiting = again; return; } setFriends(friends, false); };   // (S10's re-read — after the finger lifts)
   if (!shown.has(b)) shown.set(b, new Set());
   shown.get(b).add(again);
-  return { destroy() { gone = true; done(); const S = shown.get(b); if (S) S.delete(again); } };
+  return { destroy() { gone = true; unfill(); done(); const S = shown.get(b); if (S) S.delete(again); } };
 }
