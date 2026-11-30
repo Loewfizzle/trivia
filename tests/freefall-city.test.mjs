@@ -109,8 +109,8 @@ test('GROUP 1 — THE BLOCK: GLOBAL TOP 10 left + the tick right (YOUR FRIENDS t
   assert.match(css, /\.final > \.final-eb \{ flex: 1 1 auto; container-type: size;/);
   assert.match(css, /--eb-rh: clamp\(46px, calc\(\(100cqh - var\(--eb-hd\) - 16px - 2 \* var\(--eb-g\) - 2 \* var\(--eb-lg\)\) \/ 3\), 72px\);/);
   assert.match(css, /\.eb-head \{ display: flex; align-items: center; justify-content: space-between;/);
-  for (const id of ['overclock', 'prism']) assert.match(read(`js/games/${id}/index.js`), /soloCounts: false/, `${id}: a room-matches board`);
-  for (const id of ['freefall', 'jaywalk', 'highrise']) assert.doesNotMatch(read(`js/games/${id}/index.js`), /soloCounts/);
+  assert.match(read('js/games/overclock/index.js'), /soloCounts: false/, 'overclock: a room-matches board');
+  for (const id of ['freefall', 'jaywalk', 'highrise', 'prism']) assert.doesNotMatch(read(`js/games/${id}/index.js`), /soloCounts/);
 });
 
 test('GROUP 2 — THE LATE PROOF CHUNK: a proof write refused after the room / the match = the quiet late-proof; nothing goes up once this phone LEFT its room (never a kick)', async () => {

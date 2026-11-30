@@ -21,7 +21,7 @@ const survOf = game => !!(game && game.settings && game.settings.mode === 'survi
 const soloOf = game => !!(game && Object.keys(game.participants || {}).length === 1);
 // THE END-BOARD SWITCH-ON (Nov 27): SCORE RUSH's end screen carries THE END-SCREEN BOARD (index.js#END_BOARD — the console's shared block:
 // the board prism-rush's TOP 3 solo, the match's TOP 3 in a match) — so the body's own top-3 cards step aside there, and ONE line says
-// "YOUR BEST n" (no AVG on this board): the SERVER's best as it last told this phone (a counted room match's outcome — pbs / bests)
+// "YOUR BEST n" (no AVG on this board): the SERVER's best as it last told this phone (a counted run's outcome — a match or, since PRISM WRAP, a solo run — pbs / bests)
 const RUSH_BOARD = 'prism-rush', RUSH_BEST = 'pd:rush-best';
 const lsGet = k => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* this page only */ } };

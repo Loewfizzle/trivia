@@ -2940,6 +2940,53 @@ test('THE SOLO LANE: a solo OVERCLOCK counts once, small XP, no win; 3 night poi
   tick();
 });
 
+// PRISM WRAP (Ben, Nov 30 — endboard.md OPEN FOR BEN): A SOLO SCORE RUSH COUNTS ON prism-rush — the same plausibility bound as a match, on the
+// player's OWN signed board; never a win; the solo XP cap, THE DAILY CEILING's count + A SEAT IS NOT A PLAY unchanged
+test('PRISM WRAP — a SOLO SCORE RUSH lands on prism-rush (its own board\'s score, once, never a win); a better run raises it, a worse one doesn\'t, past the solo XP cap too; a forged one is refused; no board of its own = nothing; BATTLE / SURVIVAL alone write none', async () => {
+  const { SOLO_XP, SOLO_DAY_XP } = await import('../../js/core/ranks.js');
+  const { maxRushScore } = await import('../../js/core/match-report.js');
+  const S = 'u-sr1run';
+  await ensure(S, 'RUSHSOLO');
+  const pid = await val(`uids/${S}`);
+  /** a finished solo rush: the score in the results + (board = null → what the player's own board says; false = no board at all) */
+  const solo = async (sc, { board = sc, ln = 40, mode = 'rush', noProof = [] } = {}) => {
+    tick(120_000);
+    const R = await seedRoom('prism', [S], { mode, noProof });
+    await ref(`rooms/${R.code}/night/${R.matchId}/p/${S}`).set(0);
+    await ref(`rooms/${R.code}/game/results/${S}`).update({ sc, ln });
+    if (!noProof.length) await ref(`rooms/${R.code}/prism/${R.matchId}/${S}`).update({ sc: board, ln });
+    return R;
+  };
+  // (listed like everyone: by counted ROOM plays — three battles with a friend)
+  await ensure('u-sr1pal', 'RUSHPAL');
+  for (let i = 0; i < 3; i++) { tick(120_000); assert.equal((await report(S, await seedRoom('prism', [S, 'u-sr1pal']))).status, 'counted'); }
+  const cp = (await stats(S)).cp, wins = (await stats(S)).g.prism.w;
+  const R1 = await solo(22_000);
+  const r1 = await report(S, R1);
+  assert.equal(r1.status, 'counted'); assert.equal(r1.outcome.win, false, 'never a win'); assert.equal(r1.outcome.xp.gain, SOLO_XP);
+  assert.equal((await stats(S)).b['prism-rush'].a, 22_000, 'the best, on the room matches\' own board id');
+  assert.equal((await stats(S)).g.prism.w, wins, 'no win counted'); assert.equal((await stats(S)).cp, cp, 'no counted play toward the listing (host-graded)');
+  assert.equal(await val(`lb/prism-rush/all/${pid}`) != null, true, 'the row is on THE BOARD');
+  assert.equal((await report(S, R1, clock + 5000)).status, 'done', 'once');
+  const pb = (r1.outcome.pbs || []).find(x => x.b === 'prism-rush'); assert.ok(pb && pb.v === 22_000, 'the end screen hears its best');
+  await report(S, await solo(18_000)); assert.equal((await stats(S)).b['prism-rush'].a, 22_000, 'a worse run leaves it');
+  await report(S, await solo(31_000)); assert.equal((await stats(S)).b['prism-rush'].a, 31_000, 'a better one raises it');
+  // the HOST (himself) writes more than his own board says → his board's score is what counts
+  await report(S, await solo(90_000, { board: 32_000 })); assert.equal((await stats(S)).b['prism-rush'].a, 32_000, 'the board is the score');
+  // past THE RUSH BOUND on both: refused — no record
+  const big = maxRushScore(40, 200) + 5000;
+  const F = await solo(big);
+  await report(S, F).catch(() => {}); assert.equal((await stats(S)).b['prism-rush'].a, 32_000, 'a forged score never lands');
+  // A SEAT IS NOT A PLAY: no board of his own → nothing counted at all
+  await rejects(report(S, await solo(40_000, { noProof: [S] })), 403, 'not_in_match'); assert.equal((await stats(S)).b['prism-rush'].a, 32_000);
+  // past the day's paid solo runs: +0 XP, the record still counts (JAYWALK's + OVERCLOCK's rule)
+  for (let i = 0; i < SOLO_DAY_XP; i++) await report(S, await solo(1000 + i));
+  const late = await report(S, await solo(34_000)); assert.equal(late.outcome.xp.gain, 0, 'the solo XP cap stands'); assert.equal((await stats(S)).b['prism-rush'].a, 34_000, 'its best still counts');
+  // the other modes alone have no board
+  await report(S, await solo(99_000, { mode: 'battle' })).catch(() => {}); assert.equal((await stats(S)).b['prism-rush'].a, 34_000);
+  tick();
+});
+
 // FR7-A's C1 (Nov 12) — THE REAL PLAYER COUNT (api/report.js): the XP of a win / a 2nd place grows with the player count, and the count came
 // from a host-written list with no cap — the review's repro: ONE anonymous user, a night record with 5,001 names, one snapshot report →
 // 30,089 XP, LEVEL 1 → 77. Now the count = the match's REAL players (a seat in the room, or an account the server knows for one who left),

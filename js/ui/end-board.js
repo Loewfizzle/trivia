@@ -8,7 +8,7 @@
 //     THE TAP WATCH). ONE remembered tick for every game (localStorage `ns:endb:fr`). Each row: the place — 1 / 2 / 3 THE DECO MEDALS (ui/medal.js),
 //     a plain number from 4 — the player's SLIM CARD (ui/strip-board.js — stills + THE LIVE LANE; THE YOU ROW's glow on yours), BEST + AVG
 //     (the row's STORED average — core/board-avg.js). Not in the global top 10 → "YOU · 12TH · 88 FLOORS" under it; `soloCounts: false` (a board
-//     that counts ROOM matches only: OVERCLOCK QUICK, PRISM DROP's SCORE RUSH) → "THIS BOARD COUNTS ROOM MATCHES" in its place.
+//     that counts ROOM matches only: OVERCLOCK QUICK) → "THIS BOARD COUNTS ROOM MATCHES" in its place.
 //     READS: ONE board fetch (the all-time top 100) a session, kept; YOUR TABLE only while FRIENDS is ticked — FRESH at each mount + each tick.
 //   MATCH: "THIS MATCH" — the match's own TOP 3 (the frame's own rows + AVG off the room's mirror: no read) + "YOU · 5TH · …" from 4th down.
 //   SIZE: the block grows into the frame's free room (css: .final > .final-eb, container queries) — taller cards + bigger numbers where a phone

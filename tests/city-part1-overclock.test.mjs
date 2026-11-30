@@ -33,7 +33,8 @@ test('A ROOM QUICK MATCH writes BEST QUICK RUN for both players — the BOARD sc
 
 test('the solo lane keeps the ONE board (a `both` board); STANDARD writes nothing; a forged total is refused', () => {
   assert.equal(soloBoard('overclock-quick'), 'overclock-quick');
-  assert.equal(soloBoard('prism-rush'), boardDef('prism-rush-solo') ? 'prism-rush-solo' : null, 'every other board as before');
+  assert.equal(soloBoard('prism-rush'), 'prism-rush', 'PRISM WRAP (Ben, Nov 30): a solo SCORE RUSH joins its ONE board');
+  assert.equal(soloBoard('slip-dist'), boardDef('slip-dist-solo') ? 'slip-dist-solo' : null, 'every other board as before');
   const std = { ...room(false), settings: { mode: 'standard' } };
   assert.deepEqual(extractMatch(std).rows.ua.rec, {}, 'STANDARD: XP only');
   const forged = room(false); forged.results[0].ua.pts = 9999;

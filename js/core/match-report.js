@@ -293,6 +293,8 @@ function prismExtra(game, uid, out, row, ctx, win) {
   if (mode === 'survival' && n === 1 && r.sd != null && r.t != null && num(r.t) > survivalCap(num(r.sd))) { out.rejected.push({ uid, board: 'prism-survival', v: num(r.t) }); out.hidden = 1; }
   if (!game.settings || game.settings.mode !== 'rush') return;
   const sc = num(r.sc);
+  // (PRISM WRAP — Ben, Nov 30: a SOLO run's score counts on this board too (core/boards.js `both`): its own signed board (prismVerify), the same
+  //  bound; still no win, the solo XP cap, and no counted play toward WHO GETS LISTED)
   if (rushOutOfBounds(game, r)) { out.rejected.push({ uid, board: 'prism-rush', v: sc }); return; }
   if (sc > 0) out.rec['prism-rush'] = sc;
 }

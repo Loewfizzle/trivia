@@ -15,7 +15,7 @@ const car = (id, label, opts = {}) => ({ id, kind: 'career', label, fmt: opts.fm
 export const GAME_BOARDS = {
   slip: { records: [rec('slip-dist', 'LONGEST RIDE', 'dist', { short: 'DISTANCE' })], career: [] },
   pulse: { records: [], career: [], songs: true },
-  prism: { records: [rec('prism-rush', 'SCORE RUSH', 'int', { short: 'BEST SCORE' })], career: [car('prism-ko', 'KNOCKOUTS', { stat: 'ko', short: 'KOs' })] },
+  prism: { records: [rec('prism-rush', 'SCORE RUSH', 'int', { short: 'BEST SCORE', both: true })], career: [car('prism-ko', 'KNOCKOUTS', { stat: 'ko', short: 'KOs' })] },
   // (the solo lane's own boards — OC5: QUICK · SOLO from the room's record; B3: each its own name)
   jaywalk: { records: [rec('jaywalk-solo', 'FARTHEST RUN', 'int', { short: 'LANES', avg: { days: 14, min: 5 } })], career: [] },   // (H3: the server's replay only · JT2: + the AVERAGE of the counted SOLO runs over the last 14 played days, from 5 runs — core/board-avg.js; never an import here: boards.js boots)
   // HIGH RISE (S4A — the server's replay only; written since THE GO-LIVE, Nov 20: api/_lib/highrise.js#HIGHRISE_COUNTS). Its value = a

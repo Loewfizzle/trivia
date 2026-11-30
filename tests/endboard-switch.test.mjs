@@ -19,7 +19,7 @@ test('THE OPT-INS (the owner, Nov 27): JAYWALK + HIGH RISE with AVG · PRISM DRO
   const row = id => { const m = read(`js/games/${id}/index.js`).match(/export const END_BOARD = Object\.freeze\((\{[^\n]*\})\);/); return m ? m[1] : null; };
   assert.equal(row('jaywalk'), "{ b: 'jaywalk-solo', word: 'LANES', avg: true }");
   assert.equal(row('highrise'), "{ b: 'highrise-solo', word: 'FLOORS', avg: true }");
-  assert.equal(row('prism'), "{ b: 'prism-rush', word: 'POINTS', soloCounts: false, on: g => !!(g && g.settings && g.settings.mode === 'rush') }");   // (THE FREEFALL CITY PASS: soloCounts — its solo podium says THIS BOARD COUNTS ROOM MATCHES)
+  assert.equal(row('prism'), "{ b: 'prism-rush', word: 'POINTS', on: g => !!(g && g.settings && g.settings.mode === 'rush') }");   // (PRISM WRAP — Ben, Nov 30: a SOLO SCORE RUSH run counts on this board: no more THIS BOARD COUNTS ROOM MATCHES)
   assert.equal(row('overclock'), "{ b: 'overclock-quick', word: 'POINTS', soloCounts: false, on: g => !!g && (Object.keys(g.participants || {}).length > 1 || !!(g.settings && g.settings.mode === 'quick')) }");   // (OC9: every match + a QUICK solo run)
   assert.equal(row('freefall'), "{ b: BOARD, word: 'FLOORS', avg: true }", 'FREEFALL\'s line exactly as F5C left it (BOARD = lines.js — freefall-solo)');
   for (const id of ['golf', 'slip', 'holdem']) assert.doesNotMatch(read(`js/games/${id}/index.js`), /END_BOARD/, `${id}: untouched — not even a line`);
