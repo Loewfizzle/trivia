@@ -201,9 +201,18 @@ await H.run(async () => {
   const c0 = await st(C.page), rc0 = await val(`dly/drop/${day}/p/${C.pid}`);
   ok(!c0.paused && rc0.k === c0.k && !rc0.pz.at, `the 4th hide pauses nothing — its checkpoint landed (tick ${rc0.k})`);
   await sleep(30000);                                                       // (30 s away, no pause left)
+  // (PRISM WRAP — THE RACE, FORCED: the dock re-reads `today` the moment the page comes back, and on a busy line it reached the server BEFORE the
+  //  run's own last upload — it settled the run `abandoned` at its checkpoint, 15 s short. The upload is held back here so `today` ALWAYS answers
+  //  first: the rule must hold in that order too)
+  await C.page.setRequestInterception(true);
+  const seen = [];
+  C.page.on('request', q => { let a = ''; try { if (/\/api\/daily/.test(q.url())) a = JSON.parse(q.postData()).action; } catch { /* not ours */ } if (a) seen.push(a); if (a === 'checkpoint') setTimeout(() => q.continue().catch(() => {}), 400); else q.continue().catch(() => {}); });
+  let todayAt = 0, ckAt = 0;
+  C.page.on('response', q => { let a = ''; try { if (/\/api\/daily/.test(q.url())) a = JSON.parse(q.request().postData()).action; } catch { /* not ours */ } if (a === 'today' && !todayAt) todayAt = Date.now(); if (a === 'checkpoint' && !ckAt) ckAt = Date.now(); });
   await setHidden(C.page, false);
   await waitFor(C.page, 'window.__drop.state().finished || !!window.__drop.state().refused', 'the away run ended + was scored', 30000);
   const ce = await st(C.page), rc = await val(`dly/drop/${day}/p/${C.pid}`), sc = await val(`dly/drop/${day}/r/${C.pid}`);
+  ok(todayAt && ckAt && todayAt < ckAt, `the race is the hard way round: today answered first (${seen.slice(0, 4).join(' → ')})`);
   ok(!ce.refused && rc.e === 1 && rc.o === 'late', `ended by the bound (${rc.o}; ${ce.refused || 'accepted'})`);
   ok(Math.abs(rc.t - (rc0.t + 15000)) <= 50 || ce.over, `at the checkpoint + 15 s of play (${(rc.t / 1000).toFixed(1)} s vs ${((rc0.t + 15000) / 1000).toFixed(1)} s)`);
   ok(sc != null && Math.floor(sc / 1000) === Math.round(rc.t / 100), `scored at that time (${sc})`);

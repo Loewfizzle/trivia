@@ -158,6 +158,8 @@ export function createDriver({ judge, start, uid, hint = null, onHint = null, on
       if (e && e.status === 422 && e.code !== 'too_early') refused = e.code || 'refused';
       // (the server holds a pause this phone didn't know of — a pause call that landed after the phone gave up on it: shown, RESUME ends it)
       if (e && e.code === 'paused') { if (pausedAt == null) { pausedAt = clock(); kind = 'p'; away = false; } pzOk = true; paint(); }
+      // (PRISM WRAP: the run already ENDED on the server — settled from another phone, or by the day's close: no play goes on that can't count)
+      if (e && (e.code === 'finished' || e.code === 'done') && !ended) { ended = true; holding = false; finish(); }
       lastCk = clock();
       throw e;
     } finally { flights--; }

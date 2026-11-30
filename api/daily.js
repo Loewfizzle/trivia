@@ -408,6 +408,9 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
       const lsP = Promise.all([val(`pstats/${pid}/ls`), createdAtOf(pid)]), pfrP = val(`pfr/${pid}`), dbP = val(`pstats/${pid}/db`);
       const triesOut = {};
       const yday = prevDay(day);
+      // (PRISM WRAP — THE OPEN RUN: the daily whose run the asking phone has on its screen right now (js/daily/today.js) — settleRun leaves it to
+      //  that phone: its own last upload is on its way and the judge's rule ends the run (THE DROP: the checkpoint + 15 s), never this read)
+      const openId = typeof body.open === 'string' ? body.open : null;
       await Promise.all(games.map(async g => {
         const base = `dly/${g}/${day}`;
         // (CITY D: the result, the start + the NOT COUNTED mark in ONE trip)
@@ -420,14 +423,14 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
           const rec = await val(`${base}/p/${pid}`), C = dailyOf(g), view = C.resume({ record: rec, data: null });
           triesOut[g] = { used: view.used, left: view.left, tries: view.tries, open: view.tries.some(x => x.open) };
           if (triesOut[g].open) started[g] = true;
-        } else if (s0 && v == null && dailyOf(g) && dailyOf(g).abandon) { const f = await settleRun({ pid, cart: dailyOf(g), day, now, today }).catch(() => null); if (f && f.score != null) { v = f.score; xg = await val(`${base}/x/${pid}`); } }
+        } else if (s0 && v == null && dailyOf(g) && dailyOf(g).abandon) { const f = await settleRun({ pid, cart: dailyOf(g), day, now, today, open: g === openId }).catch(() => null); if (f && f.score != null) { v = f.score; xg = await val(`${base}/x/${pid}`); } }
         if (s0 && v == null && !(dailyOf(g) && dailyOf(g).tries)) started[g] = true;   // (IN PROGRESS → RESUME)
         // (HIGH RISE DAILY B — a HELD run's ticket: "FLOOR 47 · ONE SHOT" — the floor the SERVER's own log stands on (the cartridge's `progress`))
         if (started[g] && dailyOf(g) && typeof dailyOf(g).progress === 'function') { const p = await dailyOf(g).progress({ pid, day, now }).catch(() => null); if (p) progOf[g] = p; }
         // DFIX2 (FABLE REVIEW #2, finding 7): YESTERDAY's run still in flight (DFIX1's yesterday-key rule — a tap resumes it) reads RESUME too
         if (!s0 && v == null && !(dailyOf(g) && dailyOf(g).tries)) {   // (DAILY A: a try never resumes — yesterday's is closed by THE DAY'S CLOSE)
           const [s1, r1] = await Promise.all([val(`dly/${g}/${yday}/s/${pid}`), val(`dly/${g}/${yday}/r/${pid}`)]);
-          const gone = s1 && r1 == null && dailyOf(g) && dailyOf(g).abandon ? await settleRun({ pid, cart: dailyOf(g), day: yday, now, today }).catch(() => null) : null;
+          const gone = s1 && r1 == null && dailyOf(g) && dailyOf(g).abandon ? await settleRun({ pid, cart: dailyOf(g), day: yday, now, today, open: g === openId }).catch(() => null) : null;
           if (s1 && r1 == null && !(gone && gone.score != null)) { started[g] = true; startedDay[g] = yday; }
         }
         if (v == null) return;
@@ -597,7 +600,7 @@ async function timesFor({ pid, game, base, day, limit, friendsOf, nc, meGated, p
  * upload landed but the finish never came) and SCORED like a finish. Called by the player's next `today` and by THE DAY'S CLOSE's sweep
  * (daily-close.js#sweepRuns). → the finish's answer | null (nothing to settle)
  */
-export async function settleRun({ pid, cart, day, now, today = streakDay(now), force = false }) {
+export async function settleRun({ pid, cart, day, now, today = streakDay(now), force = false, open = false }) {
   if (!cart || !cart.abandon) return null;
   // HIGH RISE DAILY A — a `held` cartridge: a run that can't come back ENDED at its last server tap (force: THE DAY'S CLOSE), then scored
   if (cart.held) {
@@ -617,6 +620,7 @@ export async function settleRun({ pid, cart, day, now, today = streakDay(now), f
   const [rec, r] = await Promise.all([val(`${base}/p/${pid}`), val(`${base}/r/${pid}`)]);
   if (!rec || r != null) return null;
   if (!rec.e) {
+    if (open && !force) return null;   // (PRISM WRAP — THE OPEN RUN)
     // (force: THE DAY'S CLOSE's sweep of a day whose run window is over — whatever the run's state, it can't be resumed any more)
     const gone = cur => force || cart.abandoned({ record: cur, now });
     if (!gone(rec)) return null;

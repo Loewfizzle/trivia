@@ -5,6 +5,7 @@
 //   THE HELD RUN (THE ROOM WINS): heldRun() → { id, day } | null · holdRun(id, day) · dropHeld()   (per device — the RESUME chip after the match)
 import { api } from '../profile/api.js';
 import { serverNow } from '../firebase.js';
+import { state } from '../store.js';
 import { streakDay } from '../core/streak.js';
 import { msToTurn } from './clock.js';
 import { dayTurned, DONE_KEY } from './today-logic.js';
@@ -23,7 +24,10 @@ export function loadToday({ fresh = false } = {}) {
   if (dayTurned(cache, streakDay(serverNow()))) fresh = true;
   if (!fresh && cache && Date.now() - at < TTL) return Promise.resolve(cache);
   if (inflight) return inflight;
-  inflight = api('daily', { action: 'today' })
+  // (PRISM WRAP — A RUN OPEN ON THIS PHONE is never closed by this phone's own `today`: the dock re-reads it the moment the page comes back, and
+  //  it used to race THE DROP's away tail — the run ended `abandoned` at its checkpoint, without the 15 s of play the rule keeps; docs/prism.md)
+  const run = state && state.daily && state.daily.v === 'run' ? state.daily.id : null;
+  inflight = api('daily', { action: 'today', ...(run ? { open: run } : {}) })
     .then(r => { cache = r && Array.isArray(r.dailies) ? r : { dailies: [] }; at = Date.now(); armTurn(); tell(); return cache; })
     .catch(() => { if (!cache) { cache = { dailies: [], down: true }; tell(); } return cache; })
     .finally(() => { inflight = null; });

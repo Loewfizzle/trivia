@@ -281,6 +281,32 @@ test('ABANDONED: a run silent past its budgets is scored at its LAST checkpoint 
   const t2 = await D('dr-hal', { action: 'today' }, P.now + PAUSE_MS + 5 * 60e3);
   assert.equal(Math.floor(t2.mine.drop / 1000), Math.round(rec.t / 100), 'the checkpoint\'s time (+ its lines — ONE replay to there)');
   assert.ok(!t2.started.drop);
+  // PRISM WRAP — THE OPEN RUN: 3 pauses spent, hidden 30 s: the phone that has the run on its SCREEN comes back — its own `today` (the dock's)
+  // never settles it, whichever call lands first; its away upload ends it by the rule (the checkpoint + 15 s). Another phone's `today` still does
+  await ensure('dr-jan', 'DropJan');
+  const so2 = await D('dr-jan', { action: 'start', game: 'drop' }, NOW + 6 * 60e3);
+  const J = phone('dr-jan', so2), jan = await pidOf('dr-jan');
+  J.now = so2.run.go;
+  await J.play(8e3);
+  for (let i = 0; i < 3; i++) { await J.send('ppause'); await D('dr-jan', { action: 'resume', game: 'drop', day: J.day }, J.now); }
+  await J.send('checkpoint');
+  const rj = await val(`dly/drop/${J.day}/p/${jan}`);
+  const t3 = await D('dr-jan', { action: 'today', open: 'drop' }, J.now + 30e3);
+  assert.equal(t3.started.drop, true, 'the open run is left to its own phone'); assert.ok(!(await val(`dly/drop/${J.day}/p/${jan}`)).e);
+  J.now += 30e3; stepTo(J.run, J.run.k + Math.floor(15e3 / TICK));
+  const aw = await J.send('checkpoint', { aw: 1 });
+  assert.equal(aw.o, 'late'); const rj2 = await val(`dly/drop/${J.day}/p/${jan}`);
+  assert.ok(rj2.o === 'late' && (Math.abs(rj2.t - (rj.t + 15e3)) <= 50 || J.run.over), `ended at the checkpoint + 15 s (${rj.t} → ${rj2.t})`);
+  // (… and with no run open — another phone, or the app opened fresh — the same silence is ABANDONED at the checkpoint, as before)
+  await ensure('dr-kim', 'DropKim');
+  const so3 = await D('dr-kim', { action: 'start', game: 'drop' }, NOW + 6 * 60e3);
+  const K = phone('dr-kim', so3), kim = await pidOf('dr-kim');
+  K.now = so3.run.go;
+  await K.play(8e3);
+  for (let i = 0; i < 3; i++) { await K.send('ppause'); await D('dr-kim', { action: 'resume', game: 'drop', day: K.day }, K.now); }
+  await K.send('checkpoint');
+  const t4 = await D('dr-kim', { action: 'today', open: 'password' }, K.now + 30e3);
+  assert.ok(t4.mine.drop > 0); assert.equal((await val(`dly/drop/${K.day}/p/${kim}`)).o, 'abandoned');
   // THE DAY'S CLOSE: a run of the day before yesterday left in flight (a room pause — never abandoned on its own) is swept
   await ensure('dr-ivy', 'DropIvy');
   const old = NOW - 2 * DAY + 3600e3;
