@@ -67,7 +67,7 @@ export function createFinal({ rows, players, me, presence, winnerLine, scoreLabe
   // (F5B — THE END-SCREEN BOARD, a per-game OPT-IN: a cartridge's END_BOARD = { b, word, avg } → ONE shared block (ui/end-board.js — lazy)
   //  under its body: solo = the board's top 3 (THE WORLD · a FRIENDS tick), a match = its own top 3. No END_BOARD = nothing here — the frame as it was)
   //  THE END-BOARD SWITCH-ON (Nov 27): the cartridge's END_BOARD may say `on(game)` (false = not this match — PRISM DROP's SCORE RUSH only,
-  //  OVERCLOCK's QUICK only) + `match: false` (solo only — a body whose own podium IS the match's top 3: OVERCLOCK's 2-1-3)
+  //  OVERCLOCK's QUICK solo + every match) + `match: false` (solo only — a body whose own podium IS the match's top 3; OC9: no game uses it now)
   const ebSolo = !!(g && Object.keys(g.participants || {}).length === 1);
   const ebCfg = mod && mod.END_BOARD, ebThis = (() => { try { return !!ebCfg && (typeof ebCfg.on !== 'function' || !!ebCfg.on(g)) && (ebSolo || ebCfg.match !== false); } catch { return false; } })();
   const eb = ebThis && g && (!ebSolo || (g.participants || {})[me]) ? h('div.final-eb') : null;

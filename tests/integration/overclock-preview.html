@@ -47,6 +47,12 @@
 <link rel="stylesheet" href="/css/overclock.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap"><!-- (the site's own: index.html loads it — ODD ONE OUT's letters) -->
 <script type="importmap">{ "imports": { "/js/firebase.js": "/tests/integration/fake-firebase.js" } }</script>
+<link rel="stylesheet" href="/css/vault.css">
+<script>
+  // (OC9 — the end screen's slim cards: the /api reads answered here, never a server: no marks, an empty board)
+  { const real = window.fetch.bind(window), json = d => new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } });
+    window.fetch = (u, o) => { const s = String((u && u.url) || u); return s.includes('/api/') ? Promise.resolve(json(s.includes('/api/board') ? { rows: [] } : { marks: {} })) : real(u, o); }; }
+</script>
 <style>html, body { margin: 0; height: 100%; overflow: hidden; background: #05060a; } #stage { position: fixed; inset: 0; } .screen { position: absolute; inset: 0; }</style>
 </head>
 <body data-theme="overclock" data-look="night">

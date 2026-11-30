@@ -59,7 +59,7 @@ export const OPTIONAL = Object.freeze({
   AGAIN_LABEL: 'string',        // that button's word (default PLAY AGAIN) — JAYWALK: HOP AGAIN (META_KEYS; 4–14 letters)
   // (F5B — THE END-SCREEN BOARD: ui/end-board.js — the podium's ONE leaderboard block, OPT-IN)
   END_BOARD: 'object',          // { b: its board id, word: the score's word ('FLOORS'), avg: true = AVG beside BEST, soloCounts: false = a board for ROOM matches only — its solo podium says THIS BOARD COUNTS ROOM MATCHES in place of the YOU line } — the podium shows the board's TOP 3 (THE WORLD · a FRIENDS tick) solo, the match's TOP 3 in a match
-  //   (THE END-BOARD SWITCH-ON: + on(game) → false = not this match (PRISM DROP: SCORE RUSH only · OVERCLOCK: QUICK only) · match: false = solo only — a body whose own podium IS the match's top 3)
+  //   (THE END-BOARD SWITCH-ON: + on(game) → false = not this match (PRISM DROP: SCORE RUSH only · OVERCLOCK: a QUICK solo run + every match) · match: false = solo only — a body whose own podium IS the match's top 3)
 });
 /** what host.js passes to start() (tested) */
 export const START_ARGS = Object.freeze(['code', 'matchId', 'settings', 'participants', 'now', 'used']);

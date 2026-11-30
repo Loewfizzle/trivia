@@ -47,6 +47,9 @@ const SCEN = [
   { g: 'victory', name: 'victory-2', qs: 'type=trivia&at=answer&final=1&beat=victory&still=1&n=2' },
   { g: 'victory', name: 'victory-8', qs: 'type=trivia&at=answer&final=1&beat=victory&still=1&n=8' },
   { g: 'victory', name: 'victory-cowin', qs: 'type=trivia&at=answer&final=1&beat=victory&still=1&n=8&cowin=1' },
+  ...[3, 5].map(n => ({ g: 'victory', name: `victory-${n}`, qs: `type=trivia&at=answer&final=1&beat=victory&still=1&n=${n}` })),
+  { g: 'victory', name: 'victory-zero', qs: 'type=trivia&at=answer&final=1&beat=victory&still=1&n=8&zero=1' },
+  { g: 'victory', name: 'victory-solo-pb', qs: 'type=trivia&at=answer&final=1&beat=victory&still=1&n=1&pb=new' },
   { g: 'victory', name: 'victory-solo', qs: 'type=trivia&at=answer&final=1&beat=victory&still=1&n=1' },
   // OC5 — DUMB LUCK: the sign, the odds board (no pick · yours · a crowd on one horse), the race (the off · mid-race · the stretch), THE FINISH
   // (a win · LONG SHOT! · THE HOUSE WINS · a photo finish), THE ANSWER, WINNING TICKETS · THE HOUSE WINS, a long shot's standings, the victory's

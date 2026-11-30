@@ -315,8 +315,9 @@ word, avg: true }` (THE CONTRACT's optional table — `games/contract.js`). `ui/
 **a cartridge without it never loads the module — its end screen is exactly as it was** (NEON PAR, SLIPSTREAM, HOLD'EM).
 - **ON (THE END-BOARD SWITCH-ON, Nov 27 — docs/games/passes/endboard.md):** FREEFALL (`freefall-solo`, FLOORS, AVG) · JAYWALK (`jaywalk-solo`,
   LANES, AVG) · HIGH RISE (`highrise-solo`, FLOORS, AVG — its stored average from Nov 27) · PRISM DROP (`prism-rush`, POINTS — `on(game)`:
-  SCORE RUSH only) · OVERCLOCK (`overclock-quick`, POINTS — `on(game)`: a QUICK run; `match: false`: solo only, its 2-1-3 podium is a match's top 3).
-- **The optional pieces:** `on(game)` → false = not this match (the frame as it was) · `match: false` = solo only. A MATCH with the block on = the
+  SCORE RUSH only) · OVERCLOCK (`overclock-quick`, POINTS — `on(game)`: a QUICK solo run + EVERY match — OC9, its 2-1-3 podium retired).
+  EVERYONE TIED in a match (NOBODY SCORED too) = '=' in every place, no medals (OC9).
+- **The optional pieces:** `on(game)` → false = not this match (the frame as it was) · `match: false` = solo only (no game uses it since OC9). A MATCH with the block on = the
   block IS the list (the console's own results list stays away). `.final.has-eb` folds the personal-best / world-rank plaques (the XP line stays).
   The values print in the BOARD's own format (`core/boards.js#fmtValue` — HIGH RISE's tower number → its floor); a 5+ character score column
   narrower (`.eb-list.is-wide`) so a 12-letter name stays whole.

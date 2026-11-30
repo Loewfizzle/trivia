@@ -171,7 +171,8 @@ export { daily } from './daily.js';
 // the podium on the slim cards, the award chips; SOLO's score. victory.js
 export { finalScene } from './victory.js';
 /** THE END-SCREEN BOARD (THE END-BOARD SWITCH-ON, Nov 27 — ui/end-board.js): a QUICK run's SOLO end screen = BEST QUICK RUN's TOP 3 (☐ FRIENDS ONLY)
- *  · POINTS · no AVG. A match keeps its own 2-1-3 podium (it IS the match's top 3 — `match: false`); STANDARD / MARATHON have no board: nothing */
-export const END_BOARD = Object.freeze({ b: 'overclock-quick', word: 'POINTS', match: false, soloCounts: false, on: g => !!(g && g.settings && g.settings.mode === 'quick') });
+ *  · POINTS · no AVG. OC9 — a MATCH (every length) = the block's THIS MATCH: the match's own top 3 + YOU from 4th down (our 2-1-3 podium retired);
+ *  a STANDARD / MARATHON solo run has no board: nothing */
+export const END_BOARD = Object.freeze({ b: 'overclock-quick', word: 'POINTS', soloCounts: false, on: g => !!g && (Object.keys(g.participants || {}).length > 1 || !!(g.settings && g.settings.mode === 'quick')) });
 
 // (THE CARTRIDGE PLUG's chat lock + BANNER_NAME + LOOKS: meta.js)

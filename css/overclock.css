@@ -684,20 +684,6 @@
 .oc-vic-solo-n { font: italic 900 clamp(72px, 22vw, 96px) / 0.85 var(--oc-font-title); color: var(--oc-hot); font-variant-numeric: tabular-nums; }
 .oc-vic-solo-k { font: 700 13px / 1 var(--oc-font-ui); letter-spacing: 0.3em; color: var(--oc-label); }
 .oc-vic-best { min-height: 14px; font: 700 12px / 1 var(--oc-font-ui); letter-spacing: 0.2em; color: var(--oc-label); }
-/* THE PODIUM 2-1-3 on the slim cards: the top step full width (gold-orange), 2nd lower LEFT (steel), 3rd lower RIGHT (bronze) — they slam up
-   3rd → 2nd → 1st; a tie at the top shares the top step */
-.oc-vic-podium { width: 100%; }
-.oc-vic-pod-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.oc-vic-pod-list .oc-vic-step { position: relative; animation: none; }
-.oc-vic-step.is-p1 { width: 100%; }
-.oc-vic-step.is-p2 { width: 88%; align-self: flex-start; }
-.oc-vic-step.is-p3 { width: 88%; align-self: flex-end; }
-.oc-vic-step .lb-rank { display: grid; place-items: center; min-width: 30px; height: 36px; font: italic 900 22px / 1 var(--oc-font-title) !important; color: var(--oc-hot-ink) !important; transform: skewX(var(--oc-slant)); }
-.oc-vic-step.is-p1 .lb-rank { background: linear-gradient(180deg, #ffd18a, #ffb347 55%, #e08a1c); box-shadow: 0 0 14px rgba(255, 170, 60, 0.45); }
-.oc-vic-step.is-p2 .lb-rank { background: linear-gradient(180deg, #f2f5fa, #c3cad8 55%, #98a1b3); }
-.oc-vic-step.is-p3 .lb-rank { background: linear-gradient(180deg, #f0b98d, #cd8a52 55%, #9e5f2c); }
-.oc-vic:not(.is-still) .oc-vic-step { animation: oc-slam-up 0.5s cubic-bezier(0.2, 1.25, 0.35, 1) both; animation-delay: calc(1.7s + var(--k) * 0.22s); }
-@keyframes oc-slam-up { from { opacity: 0; transform: translateY(46px) scale(0.94); } to { opacity: 1; transform: none; } }
 /* THE AWARD CHIPS */
 .oc-vic-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 10px; width: 100%; min-width: 0; }
 .oc-vic-chip { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 7px 12px 8px; }
@@ -1944,12 +1930,34 @@
   .oc-overlay .final.has-eb .oc-vic-solo { padding: 6px 0 2px; }
   .oc-overlay .final.has-eb .oc-vic-solo-n { font-size: 72px; }
 }
-/* THE FREEFALL CITY PASS — a MATCH's end on ONE screen too (no block there: OVERCLOCK's own 2-1-3 stair is the match's top 3): under 760 px tall
-   the stair's slim cards 46 pt, the steps closer, the stamp + the title a size down — 2–3 players fit 375 × 667 (4+ players: the console's list
-   from 4th runs on under it — docs/harbor/passes/freefall-city.md) */
+/* (a STANDARD / MARATHON solo run — no block) */
 @media (max-height: 760px) {
   .oc-overlay .final:not(.has-eb) .oc-vic { gap: 5px; }
   .oc-overlay .final:not(.has-eb) .oc-vic-title { font-size: 34px; }
-  .oc-overlay .final:not(.has-eb) .oc-vic-pod-list { gap: 3px; }
-  .oc-overlay .final:not(.has-eb) .oc-vic-pod-list .vl-strip { height: 46px; }
+}
+/* OC9 — A MATCH's END on the shared block (THIS MATCH): OVERCLOCK's own above it — OVERCLOCKED · the stamp · the neon name · the score · the award
+   chips — sized so 2–8 players never scroll, 375 × 667 up; a phone with the height gives the sign its size back */
+.oc-overlay .final.has-eb .eb-list.is-wide { --eb-side: 60px; }   /* (a 1,180: a hair of air between the card + its number) */
+.oc-overlay .final.has-eb:not(.is-solo) .oc-sign { padding: 4px 0 0; gap: 6px; }
+.oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-sign-line { --h: min(44px, calc((100vw - 56px) * 14 / var(--n)), calc((min(100vw, 520px) - 56px) * 14 / var(--n))); }
+@media (max-height: 760px) {
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-sign-line { --h: min(44px, calc((100vw - 56px) * 14 / var(--n)), calc((min(100vw, 520px) - 56px) * 14 / var(--n))); }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-sign-line { --h: min(27px, calc((100vw - 56px) * 14 / var(--n)), calc((min(100vw, 520px) - 56px) * 14 / var(--n))); }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-stamp { padding: 3px 16px 2px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-stamp b { font-size: 19px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic-score-n { font-size: 32px; }
+  /* (SOLO with its award chips: the score gives the room — without chips it stays as it was) */
+  .oc-overlay .final.has-eb.is-solo .oc-vic:has(.oc-vic-chips) .oc-vic-solo { padding: 0; gap: 2px; }
+  .oc-overlay .final.has-eb.is-solo .oc-vic:has(.oc-vic-chips) .oc-vic-solo-n { font-size: 54px; }
+  .oc-overlay .final.has-eb.is-solo .oc-vic:has(.oc-vic-chips) .oc-vic-stamp { padding: 3px 16px 2px; }
+  .oc-overlay .final.has-eb.is-solo .oc-vic:has(.oc-vic-chips) .oc-vic-stamp b { font-size: 19px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo { gap: 3px; padding-top: 0; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-vic-title { font-size: 28px; }
+  .oc-overlay .final.has-eb:not(.is-solo) .oc-vic.is-duo .oc-vic-score-n { font-size: 27px; }
+  /* (the award chips in two lines: the award + its number, then who) */
+  .oc-overlay .final.has-eb .oc-vic-chips { gap: 8px; }
+  .oc-overlay .final.has-eb .oc-vic-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 5px 12px 5px; }
+  .oc-overlay .final.has-eb .oc-vic-chip-who { grid-column: 1 / -1; }
+  .oc-overlay .final.has-eb .oc-vic-chip-v { font-size: 20px; }
+  .oc-overlay .final.has-eb .oc-vic-chip-v small { display: none; }
 }

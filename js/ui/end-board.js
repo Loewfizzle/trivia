@@ -1,7 +1,7 @@
 // THE END-SCREEN BOARD (F5B — the owner's FINAL SHAPE, Nov 27; rebuilt by THE FREEFALL CITY PASS, Nov 28 — docs/cartridge.md "THE END-SCREEN
 // BOARD"): ONE shared leaderboard block for the podium (ui/final.js mounts it under the game's body), PER-GAME OPT-IN — a cartridge's
 // `END_BOARD = { b, word, avg, soloCounts }` (games/contract.js). ON: FREEFALL · JAYWALK · HIGH RISE (+ AVG) · PRISM DROP (SCORE RUSH) · OVERCLOCK
-// (QUICK, solo) — a cartridge without END_BOARD never loads this module (NEON PAR, SLIPSTREAM, HOLD'EM: as they were).
+// (QUICK solo + every match — OC9) — a cartridge without END_BOARD never loads this module (NEON PAR, SLIPSTREAM, HOLD'EM: as they were).
 //   SOLO: ONE header row — "GLOBAL TOP 10" left (THE FRIENDS FIX, Nov 29), the tick "☐ FRIENDS ONLY" right (a drawn box + the words: no pill); ticked →
 //     "YOUR FRIENDS" = ALL of YOUR TABLE (you + your friends' bests — /api/profile `table`). BOTH lists scroll INSIDE a window exactly three rows tall
 //     (the page stays fixed; soft fades where more rows sit; your row scrolled into view; a re-read waits for the finger + the list's own momentum —
@@ -172,8 +172,11 @@ export function mountEndBoard(el, cfg, { rows = [], players = {}, me = '', solo 
   });
   if (!solo) {
     // A MATCH: the frame's own rows — the top 3 + YOU from 4th down (the faces + AVG off the room's mirror: no read)
-    const R = (rows || []).filter(r => r && r.uid).map(r => ({ uid: r.uid, rank: r.rank, v: r.score, me: r.uid === me, av: ((pubOf(players[r.uid]) || {}).av || {})[b] }));
+    // (OC9 — EVERYONE TIED = a draw (core/night.js#isAllTied): nobody 1st — no medals, '=' in every place)
+    const tied = rows.length > 1 && rows.every(r => r && r.rank === 1);
+    const R = (rows || []).filter(r => r && r.uid).map(r => ({ uid: r.uid, rank: tied ? '=' : r.rank, v: r.score, me: r.uid === me, av: ((pubOf(players[r.uid]) || {}).av || {})[b] }));
     const { top, you: mine } = pickRows(R);
+    list.classList.toggle('is-tied', tied);
     el.append(h('div.eb-head', h('span.eb-k', 'THIS MATCH')), list, you);
     show(top, mine, r => pubOf(players[r.uid]) || { n: (players[r.uid] || {}).name, a: (players[r.uid] || {}).avatar, c: (players[r.uid] || {}).color }).catch(() => {});
     return { destroy() { gone = true; unfill(); done(); } };

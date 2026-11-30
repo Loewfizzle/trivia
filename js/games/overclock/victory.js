@@ -3,18 +3,18 @@
 // THE CARD REVEAL + their order). NO rematch / lobby buttons here.
 //   "OVERCLOCKED" · a slanted WINNER stamp · the winner's NAME as a crafted NEON TUBE sign that POWERS UP (each letter's lit tube a
 //   pre-rendered layer whose opacity flickers on in sequence, then holds steady) · slow rotating light rays behind it (one pre-rendered
-//   layer, transform: rotate) · their score · THE PODIUM 2-1-3 on the console's real SLIM CARDS (ui/strip-board.js — one shared effect
-//   surface) slamming up · the two AWARD CHIPS (logic.js#awardChips).
-//   A tie at the top = CO-WINNERS: both names on the sign, the shared top step (never PHOTO FINISH — the server's rule).
+//   layer, transform: rotate) · their score · the two AWARD CHIPS (logic.js#awardChips). The match's TOP 3 (+ YOU from 4th down) = the console's
+//   shared END-SCREEN BOARD under this body (OC9 — ui/end-board.js, index.js#END_BOARD; our own 2-1-3 podium retired).
+//   A tie at the top = CO-WINNERS: both names on the sign, a shared 1st on the board (never PHOTO FINISH — the server's rule).
 //   SOLO: no podium — the score is the hero; NEW PERSONAL BEST only when the SERVER's outcome says one was set (/api — profile/queue.js),
 //   otherwise YOUR SCORE. With /api down: just the score.
 //   The winner's sound (17-winner-fanfare — the owner's main one) as the sign powers up; everything works silently.
 //   NOBODY SCORED (OC8 — A2, THE FABLE REVIEW: a 0–0 match was crowned CO-WINNERS with the fanfare): the top score 0 → no neon sign, no
-//   WINNER stamp, no fanfare, no podium, no co-winners — a graphite NOBODY SCORED stamp + "0 POINTS". A solo run with 0 → no personal-best line
+//   WINNER stamp, no fanfare, no co-winners — a graphite NOBODY SCORED stamp + "0 POINTS". A solo run with 0 → no personal-best line
 //   (the server never records it either — core/match-report.js#overclockExtra).
 // 60 fps: transform + opacity only; every glow is a static layer. Reduced motion / a late rejoin: the sign lit at rest, no rays turning.
 import { h, reducedMotion } from '../../ui/dom.js';
-import { avatar, leaderboard, countUp, fmtNum } from '../../ui/components.js';
+import { avatar, countUp, fmtNum } from '../../ui/components.js';
 import { colorHex } from '../../config.js';
 import { serverNow } from '../../firebase.js';
 import { LETTERS } from '../../core/marks.js';
@@ -75,6 +75,7 @@ export function finalScene(el, game, state) {
   const still = late || reducedMotion();
   el.classList.add('oc-vic');
   if (still) el.classList.add('is-still');
+  el.classList.toggle('is-duo', !solo && rows.filter(r => r.rank === 1).length > 1);   // (two names on the sign: smaller tubes)
   if (!rows.length || !(rows[0].score > 0)) el.classList.add('is-zero');   // (A2: no rays when nobody scored)
   const zero = !rows.length || !(rows[0].score > 0);   // (A2: nobody scored — every total 0)
   const chips = zero ? [] : awardChips(game);
@@ -116,15 +117,13 @@ export function finalScene(el, game, state) {
       const iv = setInterval(() => { if (!el.isConnected) { clearInterval(iv); off(); } }, 3000);
     }).catch(() => {});
   } else if (zero) {
-    // NOBODY SCORED (A2): the graphite stamp + the zero — no sign, no fanfare, no podium (nobody earned a step)
-    el.dataset.podium = 'none';   // (FRIENDS B — B4: the console's results list then shows everyone)
+    // NOBODY SCORED (A2): the graphite stamp + the zero — no sign, no fanfare (the shared board under it: everyone level, no medals)
     kids.push(
       h('div.oc-vic-stamp.is-none', h('span.oc-vic-stamp-glow', { 'aria-hidden': 'true' }), h('b', 'NOBODY SCORED')),
       h('div.oc-vic-solo.is-none', h('b.oc-vic-solo-n', '0'), h('span.oc-vic-solo-k', 'POINTS')));
   } else if (top.length >= 2 && top.length === rows.length) {
     // ALL TIED (HOLD'EM IN THE CITY — B4): everyone level at the top — nobody 1st: the stamp + the shared score, no names on the sign, no
-    // fanfare, no podium step (the console's results list shows everyone)
-    el.dataset.podium = 'none';
+    // fanfare (the shared board under it: everyone level, no medals)
     kids.push(
       h('div.oc-vic-stamp.is-tied', h('span.oc-vic-stamp-glow', { 'aria-hidden': 'true' }), h('b', 'ALL TIED')),
       h('div.oc-vic-score', score, h('span', 'PTS EACH')));
@@ -134,8 +133,7 @@ export function finalScene(el, game, state) {
     kids.push(
       h('div.oc-vic-stamp', h('span.oc-vic-stamp-glow', { 'aria-hidden': 'true' }), h('b', top.length > 1 ? 'CO-WINNERS' : 'WINNER')),
       neonSign(names),
-      h('div.oc-vic-score', score, h('span', top.length > 1 ? 'PTS EACH' : 'PTS')),
-      podium(game, rows, players, me));
+      h('div.oc-vic-score', score, h('span', top.length > 1 ? 'PTS EACH' : 'PTS')));
     if (!still) {
       setTimeout(() => { if (el.isConnected) countUp(score, 0, rows[0] ? rows[0].score : 0, 1300); }, 900);
       setTimeout(() => { if (el.isConnected) ocSfx('fanfare'); }, 480);
@@ -143,27 +141,6 @@ export function finalScene(el, game, state) {
   }
   if (chips.length) kids.push(h('div.oc-vic-chips', chips.map(c => chip(c, p, me))));
   el.append(...kids);
-}
-
-/** THE PODIUM 2-1-3 on the console's SLIM CARDS: the top step (gold-orange) + 2nd (steel, lower left) + 3rd (bronze, lower right); a tie at
- *  the top shares the top step. The rows are the console's leaderboard() rows, upgraded to the real strips (ui/strip-board.js — ONE shared
- *  effect surface for all of them, every strip calm); they slam up 3rd → 2nd → 1st. */
-function podium(game, rows, players, me) {
-  const firsts = rows.filter(r => r.rank === 1).slice(0, 3);
-  const rest = rows.filter(r => r.rank !== 1).slice(0, Math.max(0, 3 - firsts.length));
-  const pick = [...firsts, ...rest];
-  const list = leaderboard(pick, players, { me, stagger: 0 });
-  list.classList.add('oc-vic-pod-list');
-  [...list.children].forEach((row, i) => {
-    const r = pick[i];
-    const place = r.rank === 1 ? 'is-p1' : i === firsts.length ? 'is-p2' : 'is-p3';
-    row.classList.add('oc-vic-step', place);
-    row.style.setProperty('--k', String(place === 'is-p1' ? 2 + i : place === 'is-p2' ? 1 : 0));
-    row.style.animationDelay = '';   // (leaderboard() staggers its rows inline — the podium times its own slam: 3rd → 2nd → 1st)
-  });
-  const box = h('div.oc-vic-podium', { class: firsts.length > 1 ? 'is-shared' : null }, list);
-  // (leaderboard() upgrades its own rows to the slim cards — ui/strip-board.js, lazy; the plain rows show until then / if it can't)
-  return box;
 }
 
 // (OC5 — LONG SHOT: a winning DUMB LUCK ticket at 8-1 or longer)

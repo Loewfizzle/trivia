@@ -15,12 +15,12 @@ import * as EB from '../js/ui/end-board.js';
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const GO = 1_800_000_000_000;
 
-test('THE OPT-INS (the owner, Nov 27): JAYWALK + HIGH RISE with AVG · PRISM DROP (SCORE RUSH) + OVERCLOCK (QUICK, solo) BEST only · NEON PAR, SLIPSTREAM, HOLD\'EM untouched', () => {
+test('THE OPT-INS (the owner, Nov 27): JAYWALK + HIGH RISE with AVG · PRISM DROP (SCORE RUSH) + OVERCLOCK (QUICK solo + every match — OC9) BEST only · NEON PAR, SLIPSTREAM, HOLD\'EM untouched', () => {
   const row = id => { const m = read(`js/games/${id}/index.js`).match(/export const END_BOARD = Object\.freeze\((\{[^\n]*\})\);/); return m ? m[1] : null; };
   assert.equal(row('jaywalk'), "{ b: 'jaywalk-solo', word: 'LANES', avg: true }");
   assert.equal(row('highrise'), "{ b: 'highrise-solo', word: 'FLOORS', avg: true }");
   assert.equal(row('prism'), "{ b: 'prism-rush', word: 'POINTS', soloCounts: false, on: g => !!(g && g.settings && g.settings.mode === 'rush') }");   // (THE FREEFALL CITY PASS: soloCounts — its solo podium says THIS BOARD COUNTS ROOM MATCHES)
-  assert.equal(row('overclock'), "{ b: 'overclock-quick', word: 'POINTS', match: false, soloCounts: false, on: g => !!(g && g.settings && g.settings.mode === 'quick') }");
+  assert.equal(row('overclock'), "{ b: 'overclock-quick', word: 'POINTS', soloCounts: false, on: g => !!g && (Object.keys(g.participants || {}).length > 1 || !!(g.settings && g.settings.mode === 'quick')) }");   // (OC9: every match + a QUICK solo run)
   assert.equal(row('freefall'), "{ b: BOARD, word: 'FLOORS', avg: true }", 'FREEFALL\'s line exactly as F5C left it (BOARD = lines.js — freefall-solo)');
   for (const id of ['golf', 'slip', 'holdem']) assert.doesNotMatch(read(`js/games/${id}/index.js`), /END_BOARD/, `${id}: untouched — not even a line`);
   // every board named is a real RECORD board; AVG only where the board keeps one
@@ -34,13 +34,18 @@ test('THE OPT-INS (the owner, Nov 27): JAYWALK + HIGH RISE with AVG · PRISM DRO
   assert.equal(checkCartridge('x', { ...base, END_BOARD: { b: 'overclock-quick', word: 'POINTS', match: false, on: () => true } }).filter(s => /END_BOARD/.test(s)).length, 0);
 });
 
-test('THE PER-MATCH SWITCH: PRISM DROP shows the block for SCORE RUSH only, OVERCLOCK for a QUICK run only — and never in an OVERCLOCK match (its 2-1-3 podium IS the top 3)', () => {
+test('THE PER-MATCH SWITCH: PRISM DROP shows the block for SCORE RUSH only, OVERCLOCK for a QUICK solo run + EVERY match (OC9 — its own 2-1-3 podium retired)', () => {
   // (the cartridges import the browser — their END_BOARD row is read from the source + evaluated alone: it is a plain literal)
   const row = id => new Function(`return (${read(`js/games/${id}/index.js`).match(/export const END_BOARD = Object\.freeze\((\{[^\n]*\})\);/)[1]});`)();
   const P = { END_BOARD: row('prism') }, O = { END_BOARD: row('overclock') };
   assert.deepEqual(['rush', 'battle', 'survival'].map(mode => P.END_BOARD.on({ settings: { mode } })), [true, false, false]);
   assert.deepEqual(['quick', 'standard', 'marathon'].map(mode => O.END_BOARD.on({ settings: { mode } })), [true, false, false]);
-  assert.equal(O.END_BOARD.match, false);
+  for (const mode of ['quick', 'standard', 'marathon']) assert.equal(O.END_BOARD.on({ settings: { mode }, participants: { a: true, b: true } }), true, `an OVERCLOCK ${mode} match: the block`);
+  assert.equal(O.END_BOARD.on({ settings: { mode: 'standard' }, participants: { a: true } }), false, 'a STANDARD solo run: none');
+  assert.equal(O.END_BOARD.match, undefined); assert.equal(O.END_BOARD.soloCounts, false, 'the solo line stays'); assert.equal(O.END_BOARD.on(null), false);
+  // its own podium is gone — no dead code, no dead css; everyone tied (NOBODY SCORED too) = no medals on the block
+  assert.doesNotMatch(read('js/games/overclock/victory.js'), /oc-vic-step|oc-vic-podium|leaderboard/); assert.doesNotMatch(read('css/overclock.css'), /oc-vic-step|oc-vic-pod/);
+  assert.match(read('js/ui/end-board.js'), /rank: tied \? '=' : r\.rank/);
   assert.equal(P.END_BOARD.on(null), false);
   const f = read('js/ui/final.js');
   assert.ok(f.includes("(typeof ebCfg.on !== 'function' || !!ebCfg.on(g)) && (ebSolo || ebCfg.match !== false)"), 'the frame reads both');

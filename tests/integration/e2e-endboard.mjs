@@ -107,8 +107,18 @@ if (on('global')) for (const g of GAMES) {
   const q = await open(`game=${g}&mode=solo&look=night&case=few`); await until(q, "document.querySelectorAll('.eb-list li').length === 2"); await new Promise(r => setTimeout(r, 400)); const N = await q.evaluate(LIST);
   ok(N.n === 2 && !N.scroll && !N.up && !N.down && N.page <= 1, `${g}: two rows on the board → two rows, no scroll`); await q.close();
 }
+// ---- OC9 — OVERCLOCK's MATCH on the block: 2 · 3 · 4 · 5 · 8 players (you last / you win) + the long names + its XP line, 375 × 667 up: nothing scrolls, nothing
+// under the corner buttons' row, YOU from 4th down
+if (on('match') && GAMES.includes('overclock')) for (const [w, h, st, sb] of [[375, 667, 0, 0], [375, 667, 20, 0], [390, 664, 0, 0], [390, 844, 47, 34], [402, 874, 62, 34], [430, 932, 59, 34], [1440, 900, 0, 0]]) for (const n of [2, 3, 4, 5, 8]) for (const c of ['out', 'top', ...(n === 2 || n === 8 ? ['co', 'zero'] : [])]) {
+  const p = await open(`game=overclock&mode=match&look=night&case=${c === 'top' ? 'top' : 'out'}&n=${n}&long=1${c === 'co' || c === 'zero' ? `&${c}=1` : ''}`, { w, h, st, sb });
+  await until(p, `document.querySelectorAll('.eb-list li').length === ${Math.min(3, n)}`); await new Promise(r => setTimeout(r, 500));
+  const m = await p.evaluate(() => { const f = document.querySelector('.final'), l = [...document.querySelectorAll('.eb-list li')], R = e => e.getBoundingClientRect(), eb = R(document.querySelector('.final-eb')), list = R(document.querySelector('.eb-list')); return { scroll: f.scrollHeight - f.clientHeight, side: f.scrollWidth - f.clientWidth, you: document.querySelector('.eb-you').textContent, medals: document.querySelectorAll('.eb-list .rk-medal').length, rh: Math.round(R(l[0].querySelector('.vl-strip')).height), gap: Math.round(R(document.querySelector('.final-actions')).top - Math.max(list.bottom, R(document.querySelector('.eb-you')).bottom)), over: Math.round(list.top - R(document.querySelector('.oc-vic')).bottom), steps: document.querySelectorAll('.oc-vic-step, .podium').length, xp: document.querySelector('.final-xp').textContent.trim() }; });
+  ok(m.scroll <= 0 && m.side <= 0 && m.steps === 0 && m.medals === (c === 'zero' || (c === 'co' && n === 2) ? 0 : Math.min(3, n)) && m.rh >= 46 && m.gap >= 0 && m.over > 0 && ((c === 'out' || c === 'co') && n > 3 ? new RegExp(`^YOU · ${n}TH · `).test(m.you) : !m.you), `overclock match ${w}×${h} (${st}/${sb}) ${n} players, ${{ top: 'you win', out: 'you last', co: 'CO-WINNERS', zero: 'NOBODY SCORED' }[c]}: no scroll (${m.scroll}) · ${m.medals} medals · cards ${m.rh} · "${m.you}" · XP "${m.xp}"`);
+  if (OUT) await p.screenshot({ path: `${OUT}/oc-match-${c}-${n}-${w}x${h}${st ? '-safe' : ''}.png` });
+  await p.close();
+}
 // ---- the stack fills the height: every game with the block
-if (on('fit')) for (const g of GAMES) for (const mode of g === 'overclock' ? ['solo'] : ['solo', 'match']) for (const [w, h, st, sb] of [[375, 667, 20, 0], [390, 844, 47, 34], [393, 852, 59, 34], [402, 874, 62, 34], [430, 932, 59, 34]]) for (const look of w === 390 ? ['night', 'day'] : ['night']) {
+if (on('fit')) for (const g of GAMES) for (const mode of ['solo', 'match']) for (const [w, h, st, sb] of [[375, 667, 20, 0], [390, 844, 47, 34], [393, 852, 59, 34], [402, 874, 62, 34], [430, 932, 59, 34]]) for (const look of w === 390 ? ['night', 'day'] : ['night']) {
   const p = await open(`game=${g}&mode=${mode}&look=${look}&case=out${mode === 'match' ? '&noxp=1' : ''}`, { w, h, st, sb });
   await until(p, "document.querySelectorAll('.eb-list li').length >= 3"); await new Promise(r => setTimeout(r, 400));
   const m = await p.evaluate(() => { const f = document.querySelector('.final'), sc = f.closest('.pd-final') || f, R = s => document.querySelector(s).getBoundingClientRect(); const eb = R('.final-eb'), act = R('.final-actions'); return { scroll: Math.max(f.scrollHeight - f.clientHeight, sc.scrollHeight - sc.clientHeight), under: Math.round(innerHeight - R('.final-xp').bottom), gap: Math.round(act.top - eb.bottom), rh: Math.round(R('.eb-card .vl-strip').height) }; });
@@ -118,7 +128,7 @@ if (on('fit')) for (const g of GAMES) for (const mode of g === 'overclock' ? ['s
 }
 // ---- THE FRIENDS FIX — THE DEAD BAND: the home-screen app's page laid out one status bar short of the screen → the frame runs to the screen's bottom (SOLO: the XP
 // line; a match: its foot), nothing scrolls; a Safari tab + a page as tall as the screen are left alone
-if (on('short')) for (const g of GAMES) for (const mode of g === 'overclock' ? ['solo'] : ['solo', 'match']) for (const [w, h, st, sb] of [[393, 852, 59, 34], [402, 874, 62, 34], [430, 932, 62, 34]]) for (const look of w === 402 ? ['night', 'day'] : ['night']) {
+if (on('short')) for (const g of GAMES) for (const mode of ['solo', 'match']) for (const [w, h, st, sb] of [[393, 852, 59, 34], [402, 874, 62, 34], [430, 932, 62, 34]]) for (const look of w === 402 ? ['night', 'day'] : ['night']) {
   const m = {};
   for (const alone of w === 402 && mode === 'solo' ? [false, true] : [true]) {
     const p = await open(`game=${g}&mode=${mode}&look=${look}&case=out${mode === 'match' ? '&noxp=1' : ''}`, { w, h, st, sb, short: st, alone });
