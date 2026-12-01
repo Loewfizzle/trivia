@@ -59,7 +59,7 @@ export default {
     }
     // THE BULBS: sockets (always), the chase, now and then the whole ring flashing on the beat
     const cyc = fract(t / 12), flash = Q.still ? 0 : smooth(0.86, 0.87, cyc) * (1 - smooth(0.93, 0.95, cyc)) * (fract(t * 3.3) < 0.5 ? 1 : 0.35);
-    const head = t * 6;
+    const head = (t - 1.24 * Math.sin((t - 4) * Math.PI * 2 / 8)) * 6;   // (the chase runs in WAVES, the same pace on average; the start moment is a lull — THE CARD + TAP FIX)
     for (let i = 0; i < N; i++) {
       const [x, y] = B[i];
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;

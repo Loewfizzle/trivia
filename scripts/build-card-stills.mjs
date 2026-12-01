@@ -1,5 +1,5 @@
-// LOAD FIX 3 — NO BLACK TILES: bakes every card DRAWN IN CODE (js/vault/stills.js#STILLS) — its effect's own STILL frame (the reduced-motion
-// frame, the effect's 2D path, its tint) as the strip (360 × 64) and the full card (400 × 252) — into assets/vault/still/<card>-s.webp / -f.webp,
+// LOAD FIX 3 — NO BLACK TILES: bakes every card DRAWN IN CODE (js/vault/stills.js#STILLS) — its effect's own FIRST LIVE FRAME (THE CARD + TAP
+// FIX: renderer.js#startAt, not the reduced-motion frame — the swap still → live changes nothing; the effect's 2D path, its tint) as the strip (360 × 64) and the full card (370 × 233 — the card's real width on a 402-pt phone) — into assets/vault/still/<card>-s.webp / -f.webp,
 // then writes the GENERATED block at the end of css/vault.css that makes each one the card's material wherever its effect is NOT painting it
 // (`:not(.fx-on)` — fx/renderer.js marks a painted slot). Generalises PD-5B's scripts/build-pd-cards.mjs (PRISM DROP's full cards keep theirs).
 // Re-run after an edit to a listed card's effect (or a new row in STILLS):
@@ -15,15 +15,19 @@ import { HERO } from '../js/vault/hero.js';
 const ROOT = new URL('../', import.meta.url);
 const CSS = new URL('css/vault.css', ROOT), OUT = new URL('assets/vault/still/', ROOT);
 const A = '/* CARD STILLS (GENERATED: node scripts/build-card-stills.mjs — LOAD FIX 3, NO BLACK TILES; js/vault/stills.js) */', Z = '/* /CARD STILLS */';
-const SIZES = { s: [360, 64], f: [400, 252], o: [360, 64], l: [360, 64], w: [380, 64] };   // (CITY PART 2: l = THE SLIM-CARD LAYER — transparent, the GENERATED ::before rule)   // (CITY C: o = a strip still baked TRANSPARENT — layered over the card's own material by a hand-written rule)
+const SIZES = { s: [360, 64], f: [370, 233], o: [360, 64], l: [360, 64], w: [380, 64] };   // (CITY PART 2: l = THE SLIM-CARD LAYER — transparent, the GENERATED ::before rule)   // (CITY C: o = a strip still baked TRANSPARENT — layered over the card's own material by a hand-written rule)
 
 /** the CSS block for a set of cards ({ card: { mat, kinds } }) — strips first, then the full cards (they win on the after-match tile, which wears both) */
 export function stillsBlock(rows) {
   // (CITY C — THE STRIP MATCH: a strip's still sits at its HERO's centre across (vault/hero.js — 66 % when none): a list row narrower than the
   //  360-pt bake keeps the hero where the effect draws it (x proportional, size by height) — no swap when the live frame fades in)
   const line = (sel, file, px = 50) => `${sel}:not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/${file}') ${px}% 50% / cover no-repeat; }`;
-  const s = rows.filter(r => r.kinds.includes('s')).map(r => line(`.vl-s-${r.mat}${/[lw]/.test(r.kinds) ? ':not(.vl-strip)' : ''}`, `${r.card}-s.webp`, r.hx != null ? r.hx : 66));
-  const f = rows.filter(r => r.kinds.includes('f')).map(r => line(`.vl-fcm-${r.mat}`, `${r.card}-f.webp`));
+  const s = rows.filter(r => r.kinds.includes('s')).map(r => line(`.vl-s-${r.mat}${/[lw]/.test(r.kinds) ? ':not(.vl-strip)' : ''}:not(.vl-fc)`, `${r.card}-s.webp`, r.hx != null ? r.hx : 66));
+  // (THE CARD + TAP FIX, Dec 1: a FULL CARD wears ITS OWN layer — the strip's `s` rule had won over it since THE OLD REDS (its `:not(.vl-strip)` counts as a
+  //  class): every full card of those flashed the slim picture blown up until its effect painted. Transparent over the card's own material, as a strip's `l`;
+  //  the after-match tile (both classes, never .vl-fc) keeps the picture as its background)
+  const f = rows.filter(r => r.kinds.includes('f')).flatMap(r => [line(`.vl-fcm-${r.mat}:not(.vl-strip):not(.vl-fc)`, `${r.card}-f.webp`),
+    `.vl-fc.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/${r.card}-f.webp') 0 0 / 100% 100% no-repeat; }`]);
   // (CITY PART 2 — THE SLIM-CARD LAYER: the effect's layer, baked transparent at the strip's 360 × 64, stretched to the strip's box over the card's
   //  OWN CSS picture until the effect paints — .vl-mat::before is free on every material)
   // (THE GARDEN PARTY PASS — THE REVIEW: the layers are the SLIM strip's — scoped to .vl-strip: a full card / the level-up swatch carry vl-s-<mat> too)
@@ -89,16 +93,19 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('scripts/bui
     for (const f of ['900 40px Orbitron', '700 20px "Chakra Petch"', '700 20px "JetBrains Mono"']) await document.fonts.load(f).catch(() => {});
     const { LOOKS, fxOpts } = await import('/js/vault/strip.js');
     const { FX } = await import('/js/fx/index.js');
+    const { startAt, setSlotStill } = await import('/js/fx/renderer.js');
     const draw = (fx, card, W, H, full, clear = false, o = null) => {
-      const k = o && card !== 'card-dev-source' ? 1.5 : 2;   // (THE SOURCE: its 4-pt code goes soft at 1.5×)   // (kind w: 1.5× — a lossless alpha at 2× was ~35 KB a width; the still only stands until the effect paints)
+      const k = o && card !== 'card-dev-source' && card !== 'card-gift-buzzed' ? 1.5 : 2;   // (THE SOURCE: its 4-pt code goes soft at 1.5×; the SEEING-STARS gift: its halftone + the spiral's edges too)   // (kind w: 1.5× — a lossless alpha at 2× was ~35 KB a width; the still only stands until the effect paints)
       const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
       const x = c.getContext('2d'); x.scale(k, k);
       if (!clear) { x.fillStyle = '#05060a'; x.fillRect(0, 0, W, H); }
-      fx.draw(x, { w: W, h: H, x: 0, y: 0, opts: fxOpts(card, o || (full ? { radius: 0, full, seed: 3 } : OPTS)) }, fx.stillT != null ? fx.stillT : 3, { still: true, dpr: 2, q: 1 });
+      const opts = fxOpts(card, o || (full ? { radius: 18, full, seed: 3, calm: 0 } : clear ? OPTS : { ...OPTS, radius: 0 })), t0 = startAt(fx);
+      setSlotStill(t0);
+      fx.draw(x, { w: W, h: H, x: 0, y: 0, opts }, t0, { still: false, dpr: 2, q: 1, calm: opts.calm || 0 });
       return c;
     };
     // (a first pass starts every effect's own loads — sprites, plates, fonts — then the real one)
-    const pass = () => { for (const r of rows) { const fx = FX[LOOKS[r.card].fx]; for (const k of r.kinds) try { if (k === 'w') { for (const W of r.widths) draw(fx, r.card, W, 64, false, true, r.wopts); } else draw(fx, r.card, ...SIZES[k], k === 'f', k === 'o' || k === 'l'); } catch { /* the next pass */ } } };
+    const pass = () => { for (const r of rows) { const fx = FX[LOOKS[r.card].fx]; for (const k of r.kinds) try { if (k === 'w') { for (const W of r.widths) draw(fx, r.card, W, 64, false, true, r.wopts); } else draw(fx, r.card, ...SIZES[k], k === 'f', k === 'f' || k === 'o' || k === 'l'); } catch { /* the next pass */ } } };
     pass();
     // (THE OLD REDS: until nothing new arrives — an effect may ask for its next plates only once its first are in)
     for (let seen = -1, n = performance.getEntriesByType('resource').length; seen !== n || performance.now() < 4500; seen = n, n = performance.getEntriesByType('resource').length) { await new Promise(r => setTimeout(r, 1500)); pass(); }
@@ -106,8 +113,8 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('scripts/bui
     for (const r of rows) {
       const fx = FX[LOOKS[r.card].fx];
       for (const k of r.kinds) {
-        if (k === 'w') { for (const W of r.widths) out[`${r.card}-w${W}`] = { url: draw(fx, r.card, W, 64, false, true, r.wopts).toDataURL('image/webp', 0.8), lit: 1 }; continue; }
-        const [W, H] = SIZES[k], c = draw(fx, r.card, W, H, k === 'f', k === 'o' || k === 'l');
+        if (k === 'w') { for (const W of r.widths) out[`${r.card}-w${W}`] = { url: draw(fx, r.card, W, 64, false, true, r.wopts).toDataURL('image/webp', r.card === 'card-gift-buzzed' ? 0.92 : 0.8), lit: 1 }; continue; }
+        const [W, H] = SIZES[k], c = draw(fx, r.card, W, H, k === 'f', k === 'f' || k === 'o' || k === 'l');
         const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let lit = 0;
         for (let i = 0; i < d.length; i += 4) if (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2] > 40) lit++;
         out[`${r.card}-${k}`] = { url: c.toDataURL('image/webp', 0.84), lit: +(lit / (d.length / 4)).toFixed(3) };

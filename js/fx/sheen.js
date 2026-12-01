@@ -6,7 +6,8 @@ import { glow, sparkle, stamp, smooth, fract } from './kit.js';
 import { rrect } from './renderer.js';
 
 export default {
-  id: 'sheen', tier: 'uncommon', bleed: 6, stillT: 1.6,
+  id: 'sheen', tier: 'uncommon', bleed: 6, stillT: 1.6, startT: 2.6,   // (startT: between two passes — nothing lit: a card with no baked layer starts as its own picture)
+ 
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, tint = s.opts.tint || '255,236,190', period = s.opts.full ? 6.2 : 5.2;
     const u = Q.still ? 0.33 : fract(t / period + (s.opts.seed || 0) * 0.13), run = u / 0.42;   // (the pass takes ~42 % of the period)

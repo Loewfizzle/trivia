@@ -309,31 +309,33 @@ export const LAB_V = Object.freeze({
   // (CITY C — THE SIGHTING CARDS IN THE STANDARD LAYOUT: every sighting's full card laid out like the others, its hero moved right of the plate)
   'full-card-sg-ufo': 2, 'full-card-sg-tr3b': 2, 'full-card-sg-f22': 2, 'full-card-sg-ghostship': 2, 'full-card-sg-skull': 2, 'full-card-sg-blackbird': 2, 'full-card-sg-fireball': 2, 'full-card-sg-aurora': 2,
   'glow-candle': 2,   // (FIXES R2: the letters candle-gold with a steady amber halo — the owner couldn't tell it was on)
-  'card-inferno': 3, 'full-card-inferno': 2, 'card-century': 6, 'full-card-century': 3,
-  'card-prism': 3, 'card-emerald': 2, 'card-sg-ufo': 3, 'card-marquee': 4,
+  'card-inferno': 4, 'full-card-inferno': 3, 'card-century': 6, 'full-card-century': 3,
+  'card-prism': 3, 'card-emerald': 2, 'card-sg-ufo': 3, 'card-marquee': 5,
   'card-camo': 2, 'card-sg-tr3b': 2,   // (SHELL 2.0 B2 — THE HERO-SPOT AUDIT + the 1 OF 1's gradient)
-  'card-founder': 3, 'full-card-founder': 2, 'full-card-house': 2,
+  'card-founder': 4, 'full-card-founder': 2, 'full-card-house': 2,
   // (CARD FIXES — the owner's LAB notes + THE CARD LAYOUT RULE: every gift's full card, the strips whose art moved, the dev line)
-  'full-card-gift-playerone': 2, 'full-card-gift-halloffame': 2, 'full-card-gift-enforcer': 2, 'full-card-gift-linebacker': 2, 'full-card-gift-underlights': 2, 'full-card-gift-sunsetstrip': 2, 'full-card-gift-goldenhour': 2, 'full-card-gift-goldenboot': 2, 'full-card-gift-youngbuck': 3, 'full-card-gift-icecold': 2, 'full-card-gift-anarchist': 2,
+  'full-card-gift-playerone': 3, 'full-card-gift-halloffame': 3, 'full-card-gift-enforcer': 3, 'full-card-gift-linebacker': 3, 'full-card-gift-underlights': 3, 'full-card-gift-sunsetstrip': 3, 'full-card-gift-goldenhour': 3, 'full-card-gift-goldenboot': 3, 'full-card-gift-youngbuck': 3, 'full-card-gift-icecold': 2, 'full-card-gift-anarchist': 2,
   'card-gift-playerone': 2, 'card-gift-halloffame': 2, 'card-gift-sunsetstrip': 3, 'card-gift-youngbuck': 4, 'card-gift-icecold': 2, 'card-gift-anarchist': 2,
   // (THE CARD PASS — THE SLIM-CARD LONG-NAME STANDARD: the gift strips whose face sat left of 0.75 zoomed out + set right)
-  'card-gift-enforcer': 2, 'card-gift-linebacker': 2, 'card-gift-underlights': 2, 'card-gift-goldenhour': 2, 'card-gift-goldenboot': 2, 'card-gift-buzzed': 2,
+  'card-gift-enforcer': 2, 'card-gift-linebacker': 2, 'card-gift-underlights': 2, 'card-gift-goldenhour': 2, 'card-gift-goldenboot': 2, 'card-gift-buzzed': 3,
   'card-safecracker': 2, 'card-ghost-run': 2,
   'card-penthouse': 2, 'full-card-penthouse': 3,
   // (BOARD 2.0 B — THE LONG-NAME FIX: these full cards' art set right + its edges faded, so a 12-letter name stays on ONE line; the dial smaller + flush right)
   'full-card-safecracker': 2, 'full-card-ghost-run': 2, 'full-card-perfect-week': 2,   // (DM2 — PENTHOUSE's new face: design A · THE DIAL, drawn in code)   // (Nov 6: the tape card's strip v4 — its effects back on their spots)
-  'card-sg-btc': 4, 'full-card-sg-btc': 3,   // (THE BTC CARD — new premium art (Grok's ₿ balloon over the harbor) + THE BURNER FLARE; BOARD 2.0 A: the full card's name on one line, the sighting line back, the rise-in fixed)
-  'card-dev-switchboard': 6, 'card-dev-source': 5, 'full-card-dev-switchboard': 6, 'full-card-dev-source': 7,
+  'card-sg-btc': 5, 'full-card-sg-btc': 3,   // (THE BTC CARD — new premium art (Grok's ₿ balloon over the harbor) + THE BURNER FLARE; BOARD 2.0 A: the full card's name on one line, the sighting line back, the rise-in fixed)
+  'card-dev-switchboard': 6, 'card-dev-source': 6, 'full-card-dev-switchboard': 6, 'full-card-dev-source': 8,
   // (CITY E — THE LAB FEEDS EVERY PASS: the owner's two open FIX marks built — the Mostar flag card (the chequered flag → Mostar's old bridge, renamed) + the horseshoe as a U)
   'full-card-gift-zadomovinu': 2, 'card-gift-zadomovinu': 2, 'emb-horseshoe': 2,
   // (JAYWALK H6A — RIGHT OF WAY's picture redone by Grok: the game's real kid — the forward cap, the pink T-shirt)
   'card-rightofway': 2, 'full-card-rightofway': 2,
   // (CITY PART 2 — THE SLIM-CARD LAYER: the nine CSS-art strips show their effect's layer from the first frame in every list — js/vault/stills.js kind 'l')
-  'card-aurora': 3, 'card-frostbite': 3, 'card-neonglass': 2, 'card-smoke': 3, 'card-glitter': 3,
+  'card-aurora': 3, 'card-frostbite': 3, 'card-neonglass': 2, 'card-smoke': 3, 'card-glitter': 4,
   // (THE GARDEN PARTY PASS — THE LAST FOUR SLIM CARDS: the list strip's still frame = the live strip's from the first frame (stills.js kind 'w'); INFERNO 2 → 3)
   // (THE OLD REDS, Nov 29 — THE STRIP MATCH: the list still = the live strip's first frame; these had no bump before)
-  'card-neoncamo': 2, 'card-legend': 2, 'card-wildfire': 2, 'card-eternal': 2, 'card-sg-ghostship': 2, 'card-sg-aurora': 2, 'card-sg-blackbird': 2, 'card-sg-f22': 2,
-  'card-noir': 2, 'card-marquee-gold': 3,
+  'card-neoncamo': 2, 'card-legend': 3, 'card-wildfire': 3, 'card-eternal': 2, 'card-sg-ghostship': 2, 'card-sg-aurora': 2, 'card-sg-blackbird': 2, 'card-sg-f22': 2,
+  'card-noir': 2, 'card-marquee-gold': 4,
+  // (THE CARD + TAP FIX, Dec 1 — A CARD NEVER FADES THROUGH LAYERS; the ones with no bump before)
+  'full-card-gift-buzzed': 2, 'full-card-marquee': 2, 'full-card-wildfire': 2, 'full-card-legend': 2, 'full-card-glitter': 2,
 });
 /** an item's current version */
 export const verOf = id => LAB_V[id] || 1;

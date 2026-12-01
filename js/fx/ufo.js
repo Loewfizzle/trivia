@@ -55,7 +55,7 @@ function beam(c, x, y0, w0, w1, h, k) {
 }
 
 export default {
-  id: 'ufo', tier: 'legendary', bleed: 10, stillT: 4.2,
+  id: 'ufo', tier: 'legendary', bleed: 10, stillT: 4.2, startT: 25.65,
   draw(c, s, t, Q) {
     want(); if (!model && fxDiag.sprites) return false;   // (the craft on its way: the strip keeps its still)
     const { w, h } = s, dpr = Math.min(3, Math.round(Q.dpr * 4) / 4), still = Q.still, full = !!s.opts.full;

@@ -358,8 +358,17 @@ try {
   if (!ONLY.length || ONLY.includes('sign')) {
     const P = await phone('signer');
     await P.ev('window.__district.idle && window.__district.idle()').catch(() => {});
-    const r = await P.ev("(() => { const n = window.__district.harbor().neon; const s = n.signs.find(x => x.game === 'prism' && x.rect); return s ? s.rect : null; })()");
-    if (!r) ok(false, 'the PRISM DROP sign on screen');
+    // (THE CARD + TAP FIX, Dec 1 — the red since FREEFALL joined the signs, Nov 28: six playable games share fewer named signs, so WHICH night PRISM DROP hangs
+    //  is the roster's rotation (core/harbor-neon.js#assignSigns) — it had hung on this test's one hard-coded night by luck. The first night of a week it hangs)
+    const signsNow = () => P.ev("window.__district.harbor().neon.signs.filter(x => x.game && x.rect).map(x => ({ id: x.id, g: x.game, r: x.rect }))");
+    let r = null; const nights = [];
+    for (let d = 10; d < 20 && !r; d++) {
+      if (d > 10) { await P.p.goto(guardUrl(P.p.url().replace(/when=[^&]+/, `when=2026-11-${d}T20:30`), 'e2e-playnow.mjs')); await P.waitFor(UP, 45000); }
+      const ss = await signsNow(), hit = ss.find(x => x.g === 'prism'); nights.push(`${d}: ${ss.map(x => x.g).join(' ')}`);
+      r = hit ? hit.r : null;
+    }
+    ok(!!r, `PRISM DROP hangs on a named sign within ten nights (${nights[nights.length - 1]}; ${nights.length} night(s) looked at)`);
+    if (!r) console.log('   ', nights.join(' | '));
     else {
       const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
       await P.p.mouse.move(cx, cy); await P.p.mouse.down(); await sleep(60); await P.p.mouse.up();   // (pointerdown + pointerup, as a finger)

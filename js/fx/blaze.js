@@ -25,7 +25,7 @@ const ridge = (w, h, dpr, full) => sprite(`fx-ridge:${w}x${h}@${dpr}`, w * dpr, 
 });
 
 export const wildfire = {
-  id: 'wildfire', tier: 'legendary', bleed: 10, stillT: 1.8,
+  id: 'wildfire', tier: 'legendary', bleed: 10, stillT: 1.8, startT: 10.85,
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, full = !!s.opts.full, U = unit(s), tt = Q.still ? 1.8 : t, r = rng(11);
     const dpr = Math.min(3, Math.max(1, Math.round(Q.dpr * 4) / 4)), y0 = h * (full ? 0.66 : 0.72);
@@ -33,20 +33,24 @@ export const wildfire = {
     c.globalCompositeOperation = 'lighter';
     // the sky lit from below + the SMOKE rolling up, its underside orange
     stamp(c, glow('255,90,30', 0.05, 64), w * 0.5, y0, w * 1.6, 0.55, h * 0.9);
-    const ns = Math.round((full ? 18 : 10) * (0.6 + 0.4 * Q.q));
-    for (let i = 0; i < ns; i++) {
+    // (THE CARD + TAP FIX: a lower tier draws FEWER of the same puffs + tongues — every one's random numbers spent — never another fire than its still's)
+    const NS = full ? 18 : 10, ns = Math.round(NS * (0.6 + 0.4 * Q.q));
+    for (let i = 0; i < NS; i++) {
       const sp = 0.05 + r() * 0.05, u = ((tt - 1.8) * sp + r()) % 1, x = r() * w + u * U * 0.8 + hand(Q, 0, wob(tt * 0.2, i) * U * 0.2), y = y0 - u * h * 0.9;
+      if (i >= ns) continue;
       const R = U * (0.6 + u * 1.4);
       c.globalCompositeOperation = 'source-over'; stamp(c, puff('40,22,20', i % 4, 128), x, y, R * 1.3, 0.5 * Math.sin(u * Math.PI), R);
       c.globalCompositeOperation = 'lighter'; stamp(c, puff('255,120,50', (i + 1) % 4, 128), x, y + R * 0.2, R * 1.2, 0.22 * (1 - u), R * 0.8);
     }
     c.globalCompositeOperation = 'source-over';
     // THE FIRE along the crest (behind the trees): tongues breathing + leaning
-    const L = lick(64), nf = Math.round((full ? 60 : 44) * (0.6 + 0.4 * Q.q));
+    const ft = tt - 1.2 * Math.sin((tt - 11.3) * Math.PI * 2 / 8);   // (the flames GUST: the same pace on average, the start moment in a lull — THE CARD + TAP FIX)
+    const L = lick(64), NF = full ? 60 : 44, share = 0.6 + 0.4 * Q.q;
     c.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < nf; i++) {
-      const x = (i + r()) / nf * w, life = hand(Q, 0.7, 0.55 + 0.45 * Math.sin(tt * (2 + r() * 2) + r() * 6)), lean = hand(Q, 0, wob(tt * 0.6, 3) * 0.25);
+    for (let i = 0; i < NF; i++) {
+      const x = (i + r()) / NF * w, life = hand(Q, 0.7, 0.55 + 0.45 * Math.sin(ft * (2 + r() * 2) + r() * 6)), lean = hand(Q, 0, wob(ft * 0.6, 3) * 0.25);
       const fh = (full ? h * 0.24 : h * 0.55) * (0.5 + 0.6 * life) * (0.6 + r() * 0.6), fw = fh * 0.42, cy = y0 + Math.sin(x / w * 5.2 + 0.6) * h * 0.05 + Math.sin(x / w * 13 + 2) * h * 0.02 + fh * 0.1;
+      if ((i * 0.618) % 1 > share) continue;
       c.save(); c.translate(x, cy); c.rotate(lean); c.globalAlpha = 0.75 * life; c.drawImage(L, -fw / 2, -fh, fw, fh); c.restore();
     }
     stamp(c, glow('255,150,50', 0.1, 64), w * 0.5, y0 + h * 0.02, w * 1.4, 0.4, h * 0.12);
@@ -85,7 +89,7 @@ const brazier = (W, dpr) => sprite(`fx-brazier:${Math.round(W)}@${dpr}`, W * dpr
 });
 
 export const eternal = {
-  id: 'eternal', tier: 'legendary', bleed: 10, stillT: 2.4,
+  id: 'eternal', tier: 'legendary', bleed: 10, stillT: 2.4, startT: 10.7,
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, full = !!s.opts.full, tt = Q.still ? 2.4 : t, r = rng(29);
     const dpr = Math.min(3, Math.max(1, Math.round(Q.dpr * 4) / 4));

@@ -978,9 +978,7 @@ Unlocked ONLY by FREEFALL's achievements on the feat flags of the SERVER's repla
 `freefall-bottom`) — nothing is awarded while THE SWITCH is OFF.
 
 ## THE STRIP MATCH IS GREEN (THE OLD REDS, Nov 29 — docs/harbor/passes/old-reds.md; both modes, 402 · 330 · 430, the limit untouched)
-- **THE FIRST FRAME** (`fx/renderer.js#slotTime` · `easedRun` · `fx/kit.js#hand`): a slot's motion starts AT its still's moment and from rest (full speed after `EASE_IN` 2.4 s; ±4 % by the row's
-  pace, so two of the same card drift apart). A NEW effect: `draw(t = stillT)` must draw what its still frame draws — anchor a loop at `stillT` (`fract(stillU + (t − stillT) / P)`), blend a
-  value the still frame pins with `hand(Q, still, live)`, call the same `r()`s in both branches. A draw that cannot paint yet `return false`s (nothing drawn): the strip keeps its still.
+- **THE FIRST FRAME** — rewritten by THE CARD + TAP FIX (Dec 1): the section below, "A CARD NEVER FADES THROUGH LAYERS" (the 2.4 s slow start + `hand`'s blend are GONE).
 - **A still = the list's own draw** (`STILL_OPTS`: seed 1, calm 1) and a list's live strip draws seed 1 too (`live-lane.js#laneOpts`; the row's seed = its pace). Kinds: `s` a full-bleed scene · `l` a
   layer over the card's own material · `w` the same at every width step (it lays out by the width) · `s` beside `l` / `w` = any tile that is not a slim strip. The layers sit over `.vl-mat::after` (z 1).
 - The check starts each live strip as a list does (`fullcard-preview.html#__live` — its own 2D canvas, on screen). `--still` = the still frame; without it = ~0.6 s into the motion.
@@ -998,6 +996,24 @@ Unlocked ONLY by FREEFALL's achievements on the feat flags of the SERVER's repla
 LAB_V + a LAB_CHANGES line for the 21 strips whose still or start changed; no art redrawn. FIRST KO stays v1.
 - **THE GL PAINTER's VERTEX WRITER** (`fx/gl.js`): a vertex = four floats + a colour word + a misc word made once a primitive; no array a point; `ctx.fxLine(x0, y0, x1, y1)` = a stroked straight piece
   without a path (use `if (c.fxLine)` — the 2D context has none). A full lobby of 8 at 4× CPU: 17–20 ms of script → 7–12, 60 fps. An edit there = an old-vs-new pixel check over every effect.
+
+## A CARD NEVER FADES THROUGH LAYERS (THE CARD + TAP FIX, Dec 1 2026 — docs/harbor/passes/card-tap-fix.md; the owner's report, Nov 30)
+**THE INVISIBLE SWAP** — slim + full, every card: the live effect's FIRST FRAME is the still it takes over from.
+- **The baked still IS the first live frame** (`scripts/build-card-stills.mjs`): `draw(…, t0 = startAt(fx), { still: false })` with the mount's own options — a strip `STILL_OPTS` (radius 12, seed 1, calm 1),
+  a full card `mountFull`'s (radius 18, seed 3, calm 0, 370 × 233 = its real size at 402). **`startT`** on an effect = the moment its motion starts from (else `stillT`): a real live frame that reads
+  well standing in a list, with calm motion right after it.
+- **The motion runs at its own pace from there** (`renderer.js#slotTime`): 0.3 s to reach it (`EASE_IN`, linear — 0.15 s behind from then on), ±4 % a row. `hand(Q, still, live)` picks one, NEVER a blend.
+- **A slim strip's reduced-motion frame = that same frame** (`renderer.js#held`); a full card keeps its own still frame.
+- **No frame before its art** (`renderer.js#artIn`): a slot's first draw is tried on a scratch canvas; while an image / JSON / city module is on its way (`kit.js#art`, counted by `sg-kit.js`) the still stays;
+  4 s at most. So no plate pops in over a picture already swapped.
+- **A FULL CARD WEARS ITS OWN LAYER** (kind `f` = transparent over the card's own material, `.vl-fc.vl-s-X:not(.fx-on) > .vl-mat::before`). No strip rule may reach `.vl-fc` (`:not(.vl-fc)` on every
+  `s` rule): since THE OLD REDS its `:not(.vl-strip)` had outranked `.vl-fcm-X` — a full card showed the SLIM picture blown up until its effect painted.
+- **A GIFT's full card = `background-size: cover`** (the strips' zooms — 66 % … 90 % — had leaked into nine of them: the picture small in the middle, the effect full-size over it).
+- **BUZZED LIGHTYEAR's pieces start where the picture has them** (`gift.js#since`): its 0.7 s fade-in (1.7 s under the slow clock) was the owner's "fading into other layers".
+- **Four motions breathe** (the same pace on average, the start moment in their lull — how THE STRIP MATCH stays green with no slow start): INFERNO + WILDFIRE gust, THE MARQUEE's chase runs in waves,
+  THE SOURCE streams in bursts, PRISM LEGEND's band glides over the card and hurries back off it.
+- **The checks:** `tests/integration/card-swap.mjs "<browser>" [--full] [--size n]` (frames held: the still vs exactly the first painted frame — mean ≤ 6, the worst 12-pt block ≤ 30) + THE STRIP MATCH, both modes;
+  `card-cast.mjs` = every painted frame of the first 1.5 s; `tests/first-frame.test.mjs`, `tests/card-stills.test.mjs`. A NEW card with an effect: its STILLS row (`lf` · `wf` when it lays out by its width) + the build.
 
 ## THE CROWN COUNT (THE CHAMPION'S WEEK, Nov 29 2026 — docs/harbor/passes/champions-week.md; the numbers: docs/progression.md "BEST 5 OF 7 · THE AVERAGES · THE CROWN COUNT")
 Built once in the shared card code (`vault/champ-art.js`, `core/champ.js#crownsOf` → `strip-board.js#stripFor`, `room-guests.js`, `dress.js`'s pinned strip, `full.js`, `progress/card.js`):

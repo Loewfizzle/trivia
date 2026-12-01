@@ -31,9 +31,11 @@ test('PLAY AGAIN keeps the last four runs\' proofs — and NEVER a proof whose r
 
 test('BACK TO THE CITY: the last one out KEEPS a room whose report is queued; the queue\'s answer closes it', () => {
   const room = read('js/room.js'), queue = read('js/profile/queue.js');
-  assert.match(room, /if \(loadQueue\(\)\.some\(x => x\.code === code\)\) \{ keptRooms\(KEPT\.concat\(code\)\);[\s\S]{0,300}exitRoom\(reason, 'info', \{ keepSeat, how: 'leave' \}\); return; \}\n\s*await closeRoom\(code, isSoloMeta\(state\.meta\)\);/);
+  assert.match(room, /if \(loadQueue\(\)\.some\(x => x\.code === code && !x\.sv\)\) \{ keptRooms\(KEPT\.concat\(code\)\);[\s\S]{0,300}exitRoom\(reason, 'info', \{ keepSeat, how: 'leave' \}\); return; \}\n\s*await closeRoom\(code, isSoloMeta\(state\.meta\)\);/);
   assert.match(room, /export async function sweepKeptRooms\(\) \{[\s\S]{0,200}KEPT\.filter\(c => !q\.some\(x => x\.code === c\) && c !== state\.code\)/);
   assert.match(queue, /saveQueue\(loadQueue\(\)\.filter\(x => x\.k !== k\)\);\n[^\n]*\n\s*if \(globalThis\.__nsSweepKept\) globalThis\.__nsSweepKept\(\);/);
+  // (THE CARD + TAP FIX: never for a report the server HOLDS checked (425 too_soon) — its resend needs no room; a 429 / a live run / no answer still keeps it)
+  assert.match(queue, /sv: r\.code === 'too_soon' \}\)/); assert.match(queue, /if \(e\.sv\) x\.sv = 1;/);
   // (host.js's soloLeave still settles the report first — ≤ 3 s; only what is STILL queued after it keeps the room)
   assert.match(read('js/host.js'), /q\.settle\(q\.matchKey\(code, m\), 3000\)/);
   assert.match(read('js/games/kit/again.js'), /pruneRuns\(code, recent, m => pending\(matchKey\(code, m\)\) \|\| held\(m\)\)/);

@@ -60,9 +60,11 @@ const frostEdge = rgb => sprite(`gift-frost:${rgb}`, 256, 160, (c, w, h) => {
 
 // ---- THE SEEING-STARS CARD (Nov 6) — the flat picture taken APART (scripts/build-buzzed-art.py) so the spiral turns BEHIND him: the spiral itself
 // (drawn from its fitted formula — never a photo), the halftone dots + the picture's light laid back over it, then HIM (a cut-out), the ring of
-// stars round his cap (the far half behind him, the near half in front), the HIC! popping. These layers fade in over the still art on the slot's
-// own clock (the art is the first frame + the reduced-motion frame); `still` skips them — the approved picture shows as it is.
-const born = (s, t) => { if (s.giftBorn == null || t < s.giftBorn) s.giftBorn = t; return smooth(0, 0.7, t - s.giftBorn); };
+// stars round his cap (the far half behind him, the near half in front), the HIC! popping. The moving pieces START where the picture has them
+// (THE CARD + TAP FIX, Dec 1 — they used to FADE IN over the art, 0.7 s: the owner's "fading into other layers"; now the first live frame is the picture
+// itself, and it moves on from there); `still` skips them — the approved picture shows as it is.
+/** s since the slot's first frame */
+const since = (s, t) => { if (s.giftBorn == null || t < s.giftBorn) s.giftBorn = t; return t - s.giftBorn; };
 /** the spiral (pink arms on yellow) in its own round frame: SZ px across = 2R art px; pink where cos(2pi(N th + k r + c r^2) + phase) > d */
 const spiralSprite = (L, SZ) => sprite(`gift-spiral:${L.key}:${SZ}`, SZ, SZ, (c, w) => {
   const P = L.sp, R = L.R, px = w / (2 * R), h = Math.acos(Math.max(-1, Math.min(1, P.d))) / TAU, ph = P.phase / TAU;
@@ -359,8 +361,8 @@ const DRAW = {
   },
   // THE SEEING-STARS CARD's pieces (the helpers above)
   spiral(c, L, M, t, s, Q, F) {
-    if (F.still) return; const a = born(s, t); if (a <= 0) return;
-    const spr = spiralSprite(L, L.size || 1024), P = L.sp, beta = -t * L.speed;
+    if (F.still) return; const a = 1;
+    const spr = spiralSprite(L, L.size || 1024), P = L.sp, beta = -since(s, t) * L.speed;
     c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = a;
     const [x, y] = [M.ox + P.cx * M.k, M.oy + P.cy * M.k];
     c.translate(x, y); c.scale(M.k, M.k); c.rotate(P.rot); c.scale(1, 1 / Math.exp(P.e)); c.rotate(beta);
@@ -368,7 +370,7 @@ const DRAW = {
     c.restore();
   },
   dots(c, L, M, t, s, Q, F) {
-    if (F.still) return; const a = born(s, t); if (a <= 0) return;
+    if (F.still) return; const a = 1;
     const spr = dotTile(L), tw = L.per * 2 * M.k, x0 = M.ox + (L.x0 % (L.per * 2) - L.per * 2) * M.k, y0 = M.oy + (L.y0 % (L.per * 2) - L.per * 2) * M.k;
     const cyc = (t % L.period) / L.period, dx = s.w + s.h;   // (the shimmer: a soft diagonal wave thins the dots as it passes, every period)
     c.save(); c.globalCompositeOperation = 'source-over';
@@ -380,13 +382,13 @@ const DRAW = {
     c.restore();
   },
   cutout(c, L, M, t, s, Q, F) {
-    if (F.still) return; const a = born(s, t); if (a <= 0) return;
+    if (F.still) return; const a = 1;
     const img = image(`${GIFT_ART}${L.art}.webp`); if (!img) return;
     const [bx, by, bw, bh] = L.box, [x, y] = P(M, bx, by);
     c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = a; c.drawImage(img, x, y, bw * M.k, bh * M.k); c.restore();
   },
   orbit(c, L, M, t, s, Q, F) {
-    if (F.still) return; const a = born(s, t); if (a <= 0) return;
+    if (F.still) return; const a = 1;
     const R = L.ring, [x, y] = P(M, R.cx, R.cy), back = L.side === 'back';
     c.save(); c.translate(x, y); c.rotate(R.rot);
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = a * (back ? 0.8 : 1);
@@ -405,7 +407,7 @@ const DRAW = {
     c.restore();
   },
   pop(c, L, M, t, s, Q, F) {
-    if (F.still) return; const a = born(s, t); if (a <= 0) return;
+    if (F.still) return; const a = 1;
     const img = image(`${GIFT_ART}${L.art}.webp`); if (!img) return;
     const [bx, by, bw, bh] = L.box, [x, y] = P(M, bx + bw / 2, by + bh / 2), u = (t % L.period) / L.period * L.period;   // (seconds into this period)
     // the hiccup: a quick swell (0.12 s) → a squash back past 1 → a wobble that dies out; between, a faint breathing

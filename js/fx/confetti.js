@@ -6,7 +6,7 @@ import { rrect } from './renderer.js';
 const COLS = ['255,92,184', '255,206,84', '84,222,255', '176,120,255', '255,255,255', '120,255,180'];
 
 export default {
-  id: 'confetti', tier: 'rare', bleed: 0, stillT: 1.7,
+  id: 'confetti', tier: 'rare', bleed: 0, stillT: 1.7, startT: 0.2,
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, U = unit(s), full = !!s.opts.full, r = rng(61 + (s.opts.seed || 0)), tt = Q.still ? 1.7 : t;
     const n = Math.round((full ? 70 : 26) * (0.5 + 0.5 * Q.q) * (s.opts.calm ? 0.75 : 1));

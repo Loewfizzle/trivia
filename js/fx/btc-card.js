@@ -45,10 +45,10 @@ export function btcState(s, t, still) {
     const e = T - 1.7; big = e < 0 ? 0 : Math.min(1, e / 0.08) * (e < 1.0 ? 1 : 1 - smooth(1.0, 1.5, e)) * (0.9 + 0.1 * Math.sin(T * 41));
     b = big; blockAge = e < 0 ? 99 : e;
   } else {
-    // (the schedule's clock: a full card picks up after its reveal in a quiet stretch; a strip starts in the block burn its still shows — THE OLD REDS —
+    // (the schedule's clock: a full card picks up after its reveal in a quiet stretch; a strip starts at the head of the burn its still shows (startT: 1 s lit, no block ring) —
     //  and its row's pace slides it apart over the first half minute: a lobby never goes on burning in unison)
     const pace = s.opts && s.opts.pace != null ? s.opts.pace : seed;
-    const u = full ? T - REVEAL + 4.2 : 10.45 + (t - STILL_T) + ((pace * 2.1) % 9) * smooth(6, 26, t - STILL_T);
+    const u = full ? T - REVEAL + 4.2 : 29.2 + (t - STILL_T) + ((pace * 2.1) % 9) * smooth(6, 26, t - STILL_T);
     ({ b, blockAge } = burnAt(u));
   }
   const ts = t + seed * 3.1;
@@ -58,18 +58,16 @@ export function btcState(s, t, still) {
     rot: 0.011 * Math.sin(ts * 0.42) + 0.005 * Math.sin(ts * 1.07 + 0.5) };
 }
 
-// (THE FIRST FRAME — kit.js#hand: the strip's still is a burn at its height, the ring round the envelope; the motion starts there and settles into
-//  the strip's own schedule. A full card opens with its REVEAL instead — no hand-off.)
+// (THE FIRST FRAME: the strip's baked still IS its live frame at startT — the envelope lit by a burn — and the motion runs on from there at its own pace. A
+//  full card opens with its REVEAL.)
 function draw(c, s, t, Q) {
-  if (s.opts.full) Q = { ...Q, go: 1 };
-  const t2 = t - btcCard.stillT, G = Q.still || Q.go == null ? 1 : Q.go;
+  const t2 = t - btcCard.stillT;
   const S = BTC, full = !!s.opts.full, still = !!Q.still, rad = s.opts.radius || 12, calm = full ? 1 : 0.88;
   const M = btcMap(s.w, s.h, full ? S.full : S.strip);
   // (THE OLD REDS: every plate asked for at once and awaited — the light + the coins used to arrive frames after the balloon, so the first frame (and the
   //  baked still) was an unlit one)
   const need = (full ? FULL_ART : STRIP_ART).map(img), base = need[0], bal = need[1];
   const st = btcState(s, t, still), b = hand(Q, 0.92, st.b) * calm;
-  if (!still && G < 1) { st.dx *= G; st.dy *= G; st.rot *= G; }
   c.save(); rrect(c, 0, 0, s.w, s.h, rad); c.clip();
   c.translate(M.ox, M.oy); c.scale(M.k, M.k);   // (from here on: ART px)
   const art = 1 / M.k;                            // (one device-independent px in art px — for the thin rims)
@@ -162,7 +160,7 @@ function draw(c, s, t, Q) {
       if (e < 1.1) {
         const [sx0, sy0, sw, sh] = S.sheen, n = 12, cw = shn.width / n, mid = -0.25 + (e / 1.1) * 1.5;
         for (let i = 0; i < n; i++) {
-          const f = (i + 0.5) / n, a = Math.max(0, 1 - Math.abs(f - mid) / 0.18) * 0.6 * calm * st.fade * G;
+          const f = (i + 0.5) / n, a = Math.max(0, 1 - Math.abs(f - mid) / 0.18) * 0.6 * calm * st.fade;
           if (a < 0.02) continue;
           c.globalAlpha = a; c.drawImage(shn, i * cw, 0, cw, shn.height, sx0 + (i * sw) / n, sy0, sw / n, sh);
         }
@@ -189,4 +187,4 @@ function draw(c, s, t, Q) {
   c.save(); drawLaser(c, s.w, s.h, t, { rgb: '255,196,90', rgb2: '247,147,26', still, radius: rad }); c.restore();
 }
 
-export const btcCard = { id: 'btcCard', tier: 'legendary', bleed: 0, stillT: STILL_T, draw };
+export const btcCard = { id: 'btcCard', tier: 'legendary', bleed: 0, stillT: STILL_T, startT: 5.65, draw };

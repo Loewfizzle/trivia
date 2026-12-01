@@ -46,7 +46,7 @@ function vapour(t, i, still) {
 }
 
 export default {
-  id: 'sg-f22', tier: 'legendary', bleed: 10, stillT: 1.4,
+  id: 'sg-f22', tier: 'legendary', bleed: 10, stillT: 1.4, startT: 3.5,
   draw(c, s, t, Q) {
     const S = stage(s), { w, h, full } = S, dpr = bakeDpr(Q), still = Q.still, rad = s.opts.radius || 12, tt = still ? 1.4 : t;
     const img = image(`${SG_ASSETS}f22-hero.webp`), M = json(`${SG_ASSETS}f22.json`), m = M && M['f22-hero'];

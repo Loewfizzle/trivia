@@ -8,7 +8,7 @@ import { rrect } from './renderer.js';
 const COLS = [['#ff6fc8', '#ffe0f2'], ['#d08bff', '#f3e2ff'], ['#ff9ad6', '#fff0f8'], ['#ff4fa8', '#ffd6ee']];
 
 export default {
-  id: 'hearts', tier: 'uncommon', bleed: 0, stillT: 3.3,
+  id: 'hearts', tier: 'uncommon', bleed: 0, stillT: 3.3, startT: 5.75,
   draw(c, s, t, Q) {
     const { w, h } = s, U = unit(s), full = !!s.opts.full, r = rng(401 + (s.opts.seed || 0));
     c.save(); rrect(c, 0, 0, w, h, s.opts.radius || 12); c.clip();

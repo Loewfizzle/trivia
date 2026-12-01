@@ -98,12 +98,12 @@ function layoutOf(w, h, full) {
 }
 
 export default {
-  id: 'devSource', tier: 'legendary', bleed: 10, stillT: 8.5,
+  id: 'devSource', tier: 'legendary', bleed: 10, stillT: 8.5, startT: 7.2,
   draw(c, s, t, Q) {
     const { w, h } = s, full = !!s.opts.full, rad = s.opts.radius || 12, dpr = bakeDpr(Q), still = Q.still, q = Q.q || 1;
     const tt = still ? 8.5 : t % LOOP, L = layoutOf(w, h, full), lines = codeLines();
     if (!lines) return false;   // (the code on its way: the strip keeps its still)
-    const roll = still ? 0 : (t - 8.5) * (Q.go == null ? 1 : Q.go);   // (THE FIRST FRAME: the columns start to roll from the still's own lines)
+    const roll = still ? 0 : t - 8.5 - 1.38 * Math.sin((t - 7.65) * Math.PI * 2 / 9);   // (the code streams in BURSTS, the same speed on average; the start moment is a lull — THE CARD + TAP FIX: no slow start of its own)
     const surge = still ? 0 : Math.max(0, 1 - Math.abs(tt - LIT) / 0.35) ** 2;
     const enterK = still ? 0 : Math.max(0, 1 - Math.abs(tt - ENTER - 0.25) / 0.45);
     const down = still ? 0 : smooth(DOWN, DOWN + 0.45, tt);

@@ -45,7 +45,7 @@ function art(G, k, dpr) {
 }
 
 export default {
-  id: 'sg-ghost', tier: 'legendary', bleed: 10, stillT: 2.6,
+  id: 'sg-ghost', tier: 'legendary', bleed: 10, stillT: 2.6, startT: 4.7,
   draw(c, s, t, Q) {
     const G = city('ghostship', () => lazyImport(import('../screens/harbor/ghostship.js'), '../screens/harbor/ghostship.js'));
     if (!G) return false;   // (the ship on its way: the strip keeps its still)

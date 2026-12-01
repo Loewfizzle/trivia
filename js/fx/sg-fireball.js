@@ -36,7 +36,7 @@ const streak = () => sprite('sg-fb-tail', 256, 32, (c, W, H) => {
 });
 
 export default {
-  id: 'sg-fireball', tier: 'legendary', bleed: 10, stillT: 1.65,
+  id: 'sg-fireball', tier: 'legendary', bleed: 10, stillT: 1.65, startT: 3.5,
   draw(c, s, t, Q) {
     const S = stage(s), { w, h, full } = S, dpr = bakeDpr(Q), still = Q.still, rad = s.opts.radius || 12;
     const tt = still ? 1.65 : t, e = tt % LOOP;

@@ -75,7 +75,7 @@ test('GROUP 4 — the owner\'s look notes: PRISM / DROP on the roofs (the blades
   const sv = read('js/admin/stats-view.js');
   assert.equal((sv.match(/\{ games: 'today', players: 'today' \}/g) || []).length, 2, 'every STATS tab group opens on TODAY');
   const { LAB_V } = await import('../js/vault/catalog.js');
-  assert.equal(LAB_V['full-card-dev-source'], 7); assert.equal(LAB_V['glow-candle'], 2);
+  assert.equal(LAB_V['full-card-dev-source'], 8); assert.equal(LAB_V['glow-candle'], 2);
   const lt = read('api/_lib/lab-text.js');
   assert.match(lt, /'glow-candle': \[\{ v: 2, at: '2026-11-15'/); assert.match(lt, /\{ v: 7, at: '2026-11-15', what: 'FIXES R2/);
   const pf = read('js/screens/profile.js');

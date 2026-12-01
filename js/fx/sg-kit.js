@@ -3,7 +3,7 @@
 // the backdrop standing alone until it's in), images by URL (the hero bakes in assets/vault/sg/), a NIGHT (or day) backdrop baked once per
 // size (a sky gradient, a glow, stars, the harbor skyline with lit windows, the water), the strip / full-card layout numbers.
 // Every scene: a pure function of t + its seed (the same frame on every phone; the still frame for free), particles scaled by Q.q.
-import { sprite, rng } from './kit.js';
+import { sprite, rng, art } from './kit.js';
 import { fxAssetIn } from './renderer.js';
 
 /** a city module, imported on first use: city('legends') → the module or null (still loading / failed) */
@@ -11,6 +11,7 @@ const mods = new Map();
 export function city(name, load) {
   let m = mods.get(name);
   if (!m) { m = { v: null }; mods.set(name, m); load().then(v => { m.v = v; fxAssetIn(); }).catch(() => { /* the backdrop stands alone */ }); }
+  if (!m.v) art.waiting++;
   return m.v;
 }
 /** an image (decoded) by URL, or null until it's in */
@@ -21,8 +22,10 @@ export function image(url) {
     m = { v: null }; imgs.set(url, m);
     const i = new Image(); i.decoding = 'async';
     i.onload = () => { (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => { m.v = i; fxAssetIn(); }); };
+    i.onerror = () => { m.bad = true; };
     i.src = url;
   }
+  if (!m.v && !m.bad) art.waiting++;
   return m.v;
 }
 /** a JSON file by URL, or null until it's in */
@@ -30,6 +33,7 @@ const jsons = new Map();
 export function json(url) {
   let m = jsons.get(url);
   if (!m) { m = { v: null }; jsons.set(url, m); fetch(url).then(r => (r.ok ? r.json() : null)).then(v => { m.v = v; fxAssetIn(); }).catch(() => {}); }
+  if (!m.v) art.waiting++;
   return m.v;
 }
 export const SG_ASSETS = new URL('../../assets/vault/sg/', import.meta.url).href;

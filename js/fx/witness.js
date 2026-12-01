@@ -32,7 +32,7 @@ const chart = (w, h, dpr) => sprite(`fx-chart:${w}x${h}@${dpr}`, w * dpr, h * dp
 });
 
 export default {
-  id: 'witness', tier: 'legendary', bleed: 10, stillT: 1.6,
+  id: 'witness', tier: 'legendary', bleed: 10, stillT: 1.6, startT: 0.8,
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, full = !!s.opts.full, tt = Q.still ? 1.6 : t;
     const dpr = Math.min(3, Math.max(1, Math.round(Q.dpr * 4) / 4)), PL = full ? PLACE_FULL : PLACE_STRIP;

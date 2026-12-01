@@ -7,9 +7,10 @@ import { drawFire } from './fire.js';
 import { rrect } from './renderer.js';
 
 export default {
-  id: 'flames', tier: 'rare', bleed: 9, stillT: 2.35,
+  id: 'flames', tier: 'rare', bleed: 9, stillT: 2.35, startT: 9.35,
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, r = rng(57 + (s.opts.seed || 0)), U = unit(s), full = !!s.opts.full;
+    const ft = t - 1.15 * Math.sin((t - 9.75) * Math.PI * 2 / 9);   // (the fire GUSTS: the same pace on average, the start moment in a lull — THE CARD + TAP FIX)
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();
     c.globalCompositeOperation = 'lighter';
     // the ember bed: a band of heat along the bottom, its brightness flickering in patches
@@ -21,9 +22,9 @@ export default {
     // tongues splitting, merging, tearing off at the tips, white-hot at the root), two layers crossing: a tall slow one behind, a quicker
     // one in front; their height breathing along the strip; calmer under the name plate (the name always reads)
     const calm = s.opts.calm ? 0.85 : 1, seed = s.opts.seed || 0, band = (full ? h * 0.92 : h * 1.7) * calm;
-    drawFire(c, 0, w, h + U * 0.05, band, t, { loop: 1.9, a: 0.34 + 0.08 * Q.q, seed: seed + 0.2, drift: -U * 0.1, stretch: 1.25 });
-    drawFire(c, 0, w, h + U * 0.06, band * 0.74, t, { loop: 1.3, a: 0.44, seed: seed + 0.7, drift: U * 0.16, stretch: 0.9 });
-    if (Q.q > 0.5) drawFire(c, 0, w, h + U * 0.08, band * 0.5, t, { loop: 0.9, a: 0.3, seed: seed + 0.45, drift: -U * 0.24, stretch: 0.8 });
+    drawFire(c, 0, w, h + U * 0.05, band, ft, { loop: 1.9, a: 0.34 + 0.08 * Q.q, seed: seed + 0.2, drift: -U * 0.1, stretch: 1.25 });
+    drawFire(c, 0, w, h + U * 0.06, band * 0.74, ft, { loop: 1.3, a: 0.44, seed: seed + 0.7, drift: U * 0.16, stretch: 0.9 });
+    if (Q.q > 0.5) drawFire(c, 0, w, h + U * 0.08, band * 0.5, ft, { loop: 0.9, a: 0.3, seed: seed + 0.45, drift: -U * 0.24, stretch: 0.8 });
     // calmer under the name plate: the fire there sinks into smoke-dark (one wash, the name always reads)
     if (!full) {
       c.globalCompositeOperation = 'source-over';

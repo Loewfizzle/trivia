@@ -18,10 +18,11 @@ export default {
         stamp(c, glow(i % 3 ? '255,90,30' : '255,170,70', 0.2, 32), x, h - U * 0.03, U * (0.45 + r() * 0.3), 0.55 * br * calm, U * 0.22);
       }
       // low flames licking up
-      const L = lick(64), nf = Math.round(w / (U * 0.22) * (0.6 + 0.4 * Q.q));
-      for (let i = 0; i < nf; i++) {
-        const x = (i + r()) / nf * w, ph = r() * 6, life = Q.still ? 0.6 : 0.5 + 0.5 * Math.sin(tt * (2.2 + r() * 1.5) + ph);
+      const L = lick(64), NF = Math.round(w / (U * 0.22)), share = 0.6 + 0.4 * Q.q;
+      for (let i = 0; i < NF; i++) {   // (THE CARD + TAP FIX: a lower tier = fewer of the same flames)
+        const x = (i + r()) / NF * w, ph = r() * 6, life = Q.still ? 0.6 : 0.5 + 0.5 * Math.sin(tt * (2.2 + r() * 1.5) + ph);
         const fh = U * (0.22 + 0.3 * life) * (0.7 + r() * 0.6), fw = fh * 0.5;
+        if ((i * 0.618) % 1 > share) continue;
         c.globalAlpha = 0.6 * life * calm; c.drawImage(L, x - fw / 2 + (Q.still ? 0 : wob(tt * 2, i) * U * 0.02), h - fh + U * 0.02, fw, fh);
       }
     }

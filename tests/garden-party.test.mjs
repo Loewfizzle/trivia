@@ -77,8 +77,8 @@ test('the CSS crop = the effect\'s (gp-specs.js), the look registered, the still
   // the full card is covered (1.586 : 1 — no ground showing above / below)
   const M = gpMap(400, 400 / 1.586, S.full); assert.ok(M.oy <= 0 && 720 * M.k + M.oy >= 400 / 1.586 - 0.5, 'the art fills the full card');
   const st = gpMap(360, 64, S.strip); assert.ok(st.ox <= 0 && 1280 * st.k + st.ox >= 360, 'the art fills the strip');
-  assert.equal(STILLS['card-garden'], 'l'); assert.ok(CSS_ART.includes('card-garden'));
-  assert.ok(existsSync(new URL('../assets/vault/still/card-garden-l.webp', import.meta.url)), 'the layer still baked');
+  assert.equal(STILLS['card-garden'], 'wf'); assert.ok(CSS_ART.includes('card-garden'));
+  assert.ok(existsSync(new URL('../assets/vault/still/card-garden-w370.webp', import.meta.url)), 'the layer still baked (THE CARD + TAP FIX: a width step each)');
   assert.ok(!heroMisses().includes('card-garden'));
   const [b] = HERO['card-garden'], cx = b[0] + b[2] / 2;
   assert.ok(cx >= 0.75 && cx <= 0.85 && cx >= HERO_BAND[0], `the bouquet's heart ≈ 0.78 across (${cx.toFixed(3)})`);

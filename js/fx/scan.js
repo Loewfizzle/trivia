@@ -7,10 +7,11 @@ import { rrect } from './renderer.js';
 const wake = () => sprite('fx-scan-wake', 128, 8, (c, W, H) => { const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(120,255,140,0)'); g.addColorStop(0.85, 'rgba(120,255,140,0.35)'); g.addColorStop(1, 'rgba(200,255,200,0.9)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
 
 export default {
-  id: 'scan', tier: 'uncommon', bleed: 0, stillT: 1.6,
+  id: 'scan', tier: 'uncommon', bleed: 0, stillT: 1.6, startT: 3.65,   // (startT: the pass just beginning, at the left edge)
+ 
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, P = s.opts.full ? 5.2 : 4.4, U = unit(s);
-    const u = Q.still ? 0.62 : fract(t / P + (s.opts.seed || 0) * 0.17), run = u / 0.7;
+    const u = Q.still ? 0.62 : fract((t - 3.65) / P), run = u / 0.7;
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();
     c.globalCompositeOperation = 'lighter';
     if (run <= 1) {

@@ -26,15 +26,19 @@ test('every still is on disk + the GENERATED block in css/vault.css is current',
     // (THE GARDEN PARTY PASS — kind w: a transparent still per width step, over the material by ::before, picked by a container query)
     if (k === 'w') { for (const W of r.widths) assert.ok(existsSync(new URL(`../assets/vault/still/${r.card}-w${W}.webp`, import.meta.url)), `${r.card}-w${W}.webp`); assert.ok(css.includes(`.vl-strip.vl-s-${r.mat}:not(.fx-on) > .vl-mat { container-type: inline-size; }`) && css.includes(`.vl-strip.vl-dt-mini.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before`) && r.widths.every(W => css.includes(`${r.card}-w${W}.webp`)), `${r.card}: its width stills wired`); continue; }
     assert.ok(existsSync(new URL(`../assets/vault/still/${r.card}-${k}.webp`, import.meta.url)), `${r.card}-${k}.webp (node scripts/build-card-stills.mjs)`);
-    // (CITY C: kind o = a transparent strip still layered over the card's own material by a hand-written rule)
-    if (k === 'o') { assert.ok(css.includes(`.vl-s-${r.mat}:not(.fx-on) .vl-mat { background-image: url('../assets/vault/still/${r.card}-o.webp')`), `${r.card}: its transparent still layered`); continue; }
     // (CITY PART 2 — kind l = THE SLIM-CARD LAYER: the effect's layer baked transparent, the GENERATED ::before over the card's own CSS picture)
     if (k === 'l') { assert.ok(css.includes(`.vl-strip.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/${r.card}-l.webp')`), `${r.card}: its slim-card layer`); continue; }
-    const sel = k === 's' ? `.vl-s-${r.mat}${/[lw]/.test(r.kinds) ? ':not(.vl-strip)' : ''}:not(.fx-on) > .vl-mat` : `.vl-fcm-${r.mat}:not(.fx-on) > .vl-mat`;
-    assert.ok(css.includes(`${sel} { background: #05060a url('../assets/vault/still/${r.card}-${k}.webp')`), `${r.card}: its ${k === 's' ? 'strip' : 'full card'} still wired (${sel})`);
+    // (THE CARD + TAP FIX: the full card's layer — transparent over its own material; the picture as a background only on the after-match tile)
+    if (k === 'f') {
+      assert.ok(css.includes(`.vl-fc.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/${r.card}-f.webp')`), `${r.card}: its full card's layer`);
+      assert.ok(css.includes(`.vl-fcm-${r.mat}:not(.vl-strip):not(.vl-fc):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/${r.card}-f.webp')`), `${r.card}: its tile`);
+      continue;
+    }
+    const sel = `.vl-s-${r.mat}${/[lw]/.test(r.kinds) ? ':not(.vl-strip)' : ''}:not(.vl-fc):not(.fx-on) > .vl-mat`;
+    assert.ok(css.includes(`${sel} { background: #05060a url('../assets/vault/still/${r.card}-${k}.webp')`), `${r.card}: its strip still wired (${sel})`);
   }
   assert.equal(withBlock(css, stillsBlock(stillRows())), css, 'css/vault.css: THE CARD STILLS block is stale — node scripts/build-card-stills.mjs');
-  assert.equal(STILLS['card-penthouse'], 'sf', 'PENTHOUSE · THE DIAL (the known one) has both stills');
+  assert.ok(/s/.test(STILLS['card-penthouse']) && /f/.test(STILLS['card-penthouse']), 'PENTHOUSE · THE DIAL (the known one) has both stills');
 });
 
 test('the renderer marks a painted slot (.fx-on) — the still never shows under a live effect', () => {
@@ -42,4 +46,16 @@ test('the renderer marks a painted slot (.fx-on) — the still never shows under
   assert.match(r, /const ok = sl\.fx\.draw\(c, sl, tt, \{[^}]*\}\) !== false;\n\s+if \(ok\) painted\(sl\);/, 'a slot drawn → .fx-on');
   assert.match(r, /remove\(el\) \{[^}]*unpainted\(sl\)/, 'a slot removed → no longer .fx-on');
   assert.match(r, /function clearSurface\(S\) \{\n  for \(const sl of S\.slots\.values\(\)\) unpainted\(sl\);/, 'a surface cleared (no effects) → the stills show');
+});
+
+// THE CARD + TAP FIX (Dec 1) — the owner: "cards fade through layers as they open"
+test('a FULL CARD never wears the slim strip\'s picture: no strip rule reaches .vl-fc (a class more and it had won over the full card\'s own)', () => {
+  const gen = css.slice(css.indexOf('/* CARD STILLS (GENERATED'), css.indexOf('/* /CARD STILLS */')).split('\n').slice(1);
+  for (const l of gen) if (/^\.vl-s-/.test(l)) assert.match(l, /^\.vl-s-[\w-]+(:not\(\.vl-strip\))?:not\(\.vl-fc\):not\(\.fx-on\)/, l.slice(0, 90));
+});
+
+test('a gift\'s full card shows its whole picture: the strip\'s zoom never leaks into it', () => {
+  const rows = [...css.matchAll(/\.vl-fcm-g-[\w]+ \.vl-mat \{([^}]*)\}/g)].filter(m => /background-position/.test(m[1]));
+  assert.ok(rows.length >= 18, String(rows.length));
+  for (const m of rows) assert.match(m[1], /background-size: cover/, m[0]);
 });

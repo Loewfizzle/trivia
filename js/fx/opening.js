@@ -164,7 +164,7 @@ function drawFull(c, s, t, Q) {
 }
 
 export default {
-  id: 'opening', tier: 'legendary', bleed: 10, stillT: 8,
+  id: 'opening', tier: 'legendary', bleed: 10, stillT: 8, startT: 4.55,
   draw(c, s, t, Q) {
     if (s.opts.full) { drawFull(c, s, t, Q); return; }
     const { w, h } = s, full = !!s.opts.full, rad = s.opts.radius || 12, dpr = bakeDpr(Q), still = Q.still;

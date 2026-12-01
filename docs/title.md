@@ -982,6 +982,11 @@ inside a pop-up younger than 350 ms (`data-born` — THE SHEET, the full card, t
 opening tap's own click). ONE just-born guard for the backdrops: `ui/layers.js#bornGuard`. A lazy chunk only writes the attribute (no new
 import — THE STALE-MODULE RULE). Proof: `tests/integration/wk-press.mjs` (WebKit, the page's trusted clicks killed as iOS drops them).
 A layer whose element left the page is dropped by `layersOpen()` (`layerGone`) — a leaked layer never kills the city's taps again.
+**THE GHOST TAP (THE CARD + TAP FIX, Dec 1 — the owner: DAILIES tapped on the dock → the SHARE sheet opened by itself):** ONE SWALLOW for every tap a control took, whichever path took it —
+`took` (the lift point + time; `tookClick`: 800 ms, 24 px; `onClick` in the window's capture) is set by a data-press control, by **`pressTap`** (every dock tab + ring, the RESUME chip,
+the room's dock + banner) and by **`tapHandled()`** (an own-pointer control: CUSTOMIZE's tiles, the room's name tags, a full card's CLOSE). The browser's late click dies wherever it
+lands — on the screen that slid in, on SHARE TODAY. It ends at the NEXT press (`onDown`), so a new tap is never swallowed. `tapHandled` also ends the press
+(`endPress('press')`): the repaints that wait for a tap (`afterTap`) never wait for a click that will not come. Proof: the harbor `dock` group (THE GHOST TAP), `tests/tapwatch.test.mjs`.
 
 ## THE DECO MEDALS (CITY B, Nov 15 — docs/harbor/passes/city-b.md; the owner's approved mockup, Nov 13)
 Every place 1 / 2 / 3 badge is ONE component, `js/ui/medal.js#rankMedal(n, { size })` (~32 pt; null for any other place — the caller shows its own

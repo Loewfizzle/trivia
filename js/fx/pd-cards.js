@@ -279,10 +279,9 @@ function firstKo(c, s, t, Q) {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   // THE KO: popped in at the burst, held, faded before the block is back (the still frame: lit over the cracked block)
-  const lead = Q.go != null && Q.go < 1 && !still && !burst;   // (THE FIRST FRAME: the still's KO fades off the cracked block before the burst brings it)
-  const koA = still ? 0.96 : lead ? 0.96 * Math.max(0, 1 - 1.8 * Q.go) : burst ? smooth(0.04, 0.1, tau) * (1 - smooth(1.7, 2.25, tau)) : 0;
+  const koA = still ? 0.96 : burst ? smooth(0.04, 0.1, tau) * (1 - smooth(1.7, 2.25, tau)) : 0;
   if (koA > 0.01) {
-    const kh0 = (full ? S.ko.hFull : S.ko.h) * k, pop = still || lead ? 1 : easeBack((tau - 0.04) / 0.26), kh = kh0 * pop, kx = X(S.ko.x), ky = Y(S.ko.y);
+    const kh0 = (full ? S.ko.hFull : S.ko.h) * k, pop = still ? 1 : easeBack((tau - 0.04) / 0.26), kh = kh0 * pop, kx = X(S.ko.x), ky = Y(S.ko.y);
     c.globalCompositeOperation = 'lighter'; stamp(c, glow('255,60,96', 0.2), kx, ky, kh * 2.6, koA * 0.42 * calm, kh * 1.6);
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = koA;
     c.drawImage(koSpr(kh0, dpr), kx - kh * 0.95, ky - kh * 0.625, kh * 1.9, kh * 1.25);
@@ -495,6 +494,6 @@ function comeback(c, s, t, Q) {
   c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
 }
 
-export const pdFirstKo = { id: 'pdFirstKo', tier: 'common', bleed: 0, stillT: KO.CRACK + 0.5, draw: firstKo };
+export const pdFirstKo = { id: 'pdFirstKo', tier: 'common', bleed: 0, stillT: KO.CRACK + 0.5, startT: 5.3, draw: firstKo };
 export const pdPerfect = { id: 'pdPerfect', tier: 'rare', bleed: 0, stillT: 0, draw: perfectClear };
-export const pdComeback = { id: 'pdComeback', tier: 'epic', bleed: 0, stillT: CB.STILL, draw: comeback };
+export const pdComeback = { id: 'pdComeback', tier: 'epic', bleed: 0, stillT: CB.STILL, startT: 0.25, draw: comeback };

@@ -76,6 +76,35 @@ G('dock', async () => {
   await waitFor(B.page, '!!window.__arcade.state.code', 'B joined', 20000);
   ok((await ev(B.page, 'window.__arcade.state.code')) === code, 'JOIN (city 2): typing the hush word joins the room');
   await H.ctx.close(); await B.ctx.close();
+  // ---- THE CARD + TAP FIX (Dec 1) — THE GHOST TAP (the owner: DAILIES tapped → the SHARE sheet opened by itself): the dock's DAILY tab acts on its own lift
+  //  (pressTap); the screen switches; iOS's LATE click of that same tap lands on what slid in under the finger — swallowed; a NEW tap there works. The late
+  //  click is a REAL one (isTrusted): the touch's own is held back (touchend), then a mouse click whose pointer events are muted, 300 ms after the lift
+  { const init = { fn: () => {
+      window.__mute = false; window.__noClick = false; window.__clicks = [];
+      for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) window.addEventListener(t, e => { if (window.__mute) e.stopImmediatePropagation(); }, true);
+      window.addEventListener('touchend', e => { if (window.__noClick) e.preventDefault(); }, { capture: true, passive: false });
+      window.addEventListener('click', e => { if (window.__mute) window.__clicks.push(e.isTrusted); }, true);
+    }, arg: null };
+    for (const [sel, what] of [['.nd-tab-daily', 'DAILY'], ['.nd-hostbtn', 'HOST']]) {
+      const G1 = await open({ slot: `gt${what[0].toLowerCase()}`, qs: NIGHT, view: [402, 874], init });
+      await harborUp(G1.page);
+      await waitFor(G1.page, 'window.__arcade.state.ready && !!window.__arcade.state.uid', 'signed in', 20000).catch(() => {});
+      const at = await ev(G1.page, `(() => { const b = document.querySelector('${sel}'); b.hidden = false; b.style.display = ''; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      await ev(G1.page, 'window.__noClick = true'); await tapAt(G1.page, at.x, at.y);
+      // (what slid in under the finger: a share button, on top, at the lift point)
+      await ev(G1.page, `(() => { window.__shared = 0; const b = document.createElement('button'); b.id = 'gt-share'; b.className = 'btn btn-block dy-share'; b.dataset.gesture = 'true'; b.textContent = 'SHARE TODAY';
+        b.style.cssText = 'position:fixed;z-index:2147483000;width:120px;height:60px;left:${at.x - 60}px;top:${at.y - 30}px'; b.addEventListener('click', () => { window.__shared++; }); document.body.append(b); window.__noClick = false; window.__mute = true; })()`);
+      await sleep(250);
+      await G1.page.mouse.move(at.x, at.y); await G1.page.mouse.down(); await G1.page.mouse.up();
+      const late = await ev(G1.page, '({ n: window.__shared, clicks: window.__clicks, took: window.__tapwatch.stats().tookSwallowed })');
+      ok(late.n === 0 && late.clicks[0] === true && late.took >= 1, `THE GHOST TAP (${what}): the tap's LATE real click (trusted: ${late.clicks[0]}) on the share button under the finger does nothing (${late.n} opened · ${late.took} swallowed)`);
+      await ev(G1.page, 'window.__mute = false');
+      if (what === 'DAILY') ok(await waitFor(G1.page, "!!window.__arcade.state.daily", 'the daily screen', 8000).catch(() => false), 'THE GHOST TAP: the DAILY tab itself acted (THE DAILIES opened)');
+      await tapAt(G1.page, at.x, at.y); await sleep(250);
+      const fresh = await ev(G1.page, 'window.__shared');
+      ok(fresh === 1, `THE GHOST TAP (${what}): a NEW tap on the same button works, once (${fresh})`);
+      await G1.ctx.close();
+    } }
   // ---- 9g — THE DOCK FADE (the owner, DECIDED Oct 28): 10 s on a device's FIRST visit (it never went through the door), 5 s on every
   // visit after; the dock rests 5 s after the last touch on a returning device (&idle=1: the local runs' own switch)
   { const blockSeen = { fn: () => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'nd:entered') return; return o.call(this, k, v); }; }, arg: null };

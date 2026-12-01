@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" class="vl-lab-html">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cards appearing — preview</title>
+<!-- THE CARD + TAP FIX (Dec 1 2026) — the moment a card APPEARS, without Firebase: card-swap.mjs (the still → the live effect's first frame, one frame at
+     a time) and the owner's frame strips (card-cast.mjs). ?look=day|night &labmarks=all. Local server only.
+       __list(ids)      a real slim-card list (ui/live-lane.js) — as SCORES / THE BOARD / the end board show it
+       __strip(id)      one strip, its effect not started → its element (#c-<id>); __start(id) starts it as the lane does
+       __open(id)       the real full card (vault/full.js#openFullCard)
+       __card(id)       a full card with its effect not started (#f-<id>); __startFull(id) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/vault.css">
+<link rel="stylesheet" href="/css/progress.css">
+<script type="importmap">{ "imports": { "/js/firebase.js": "/tests/integration/fake-firebase.js" } }</script>
+<style>html, body { margin: 0; background: #05060f; color: #fff; } body[data-look="day"] { background: #b9d4ea; }
+  #app { max-width: 520px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; } .vl-full-stage.is-test { position: relative; width: 100%; }</style>
+</head>
+<body>
+<main id="app"></main>
+<script type="module">
+import { registerLabText, registerLabChanges } from '/js/vault/catalog.js';
+import { LAB_TEXT, LAB_CHANGES } from '/__dev/api-lib/lab-text.js';
+import '/__dev/api-lib/catalog.js';
+registerLabText(LAB_TEXT); registerLabChanges(LAB_CHANGES);
+import { fullCardEl, mountFull, openFullCard } from '/js/vault/full.js';
+import { stripEl, fxOpts, LOOKS, vaultSheet } from '/js/vault/strip.js';
+import { createSurface, setFxReduced } from '/js/fx/renderer.js';
+import { liveList, laneOpts } from '/js/ui/live-lane.js';
+import { FX } from '/js/fx/index.js';
+import { installEmblems } from '/js/ui/emblems.js';
+import { h } from '/js/ui/dom.js';
+installEmblems(); vaultSheet();
+const q = new URLSearchParams(location.search), app = document.getElementById('app');
+document.body.dataset.look = q.get('look') || 'night';
+if (q.get('still') === '1') setFxReduced(true);
+const who = { name: 'DIMETIME', lv: 17, avatar: 'bolt', color: 'cyan', at: Date.UTC(2026, 10, 3), no: '0012' };
+const fxOf = id => LOOKS[id] && LOOKS[id].fx && FX[LOOKS[id].fx];
+const surf = new Map();
+window.__ids = Object.keys(LOOKS).filter(fxOf);
+window.__strip = id => { let el = document.getElementById(`c-${id}`); if (!el) { el = stripEl({ card: id, name: who.name, lv: who.lv, avatar: 'bolt', color: 'cyan' }); el.id = `c-${id}`; app.append(el); } return true; };
+window.__start = id => { const el = document.getElementById(`c-${id}`), S = createSurface(el, { label: 'strip', gpu: false }); S.add(el, fxOf(id), laneOpts(fxOpts(id, { seed: 3, calm: 1, radius: 12 }))); surf.set(`c-${id}`, S); };
+window.__card = id => { const st = h('div.vl-full-stage.is-test', fullCardEl({ card: id, who, spotted: Date.UTC(2026, 10, 3, 3, 14) })); st.id = `f-${id}`; app.append(st); return true; };
+window.__startFull = id => { const st = document.getElementById(`f-${id}`), S = createSurface(st, { label: 'full' }); mountFull(S, st.querySelector('.vl-fc'), id); surf.set(`f-${id}`, S); };
+window.__stop = k => { const S = surf.get(k); if (S) { S.destroy(); surf.delete(k); const e = document.getElementById(k); if (e && k[0] === 'c') e.classList.remove('fx-host'); } };
+window.__clear = () => { for (const k of [...surf.keys()]) window.__stop(k); app.replaceChildren(); };
+window.__list = ids => { const els = ids.map(id => stripEl({ card: id, name: who.name, lv: who.lv, avatar: 'bolt', color: 'cyan' })), box = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, ...els); app.append(box);
+  const L = liveList(box, { label: 'test' }); els.forEach((el, i) => { if (fxOf(ids[i])) L.add(el, fxOf(ids[i]), fxOpts(ids[i], { seed: i + 1, calm: 1, radius: 12 })); }); };
+window.__open = id => openFullCard(id, { ...who, spotted: Date.UTC(2026, 10, 3, 3, 14) });
+window.__imgs = () => Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+document.fonts.ready.then(() => setTimeout(() => { document.body.dataset.ready = '1'; }, 600));
+</script>
+</body>
+</html>

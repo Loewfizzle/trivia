@@ -24,7 +24,7 @@
 import { ctx2d, onCanvasLost, anyLost } from '../ui/canvas-safe.js';
 import { tierVal } from '../core/harbor-tiers.js';
 import { glPainter } from './gl.js';
-import { forget } from './kit.js';
+import { forget, art } from './kit.js';
 
 const surfaces = new Set();
 let raf = 0, lastT = 0, tier = 2, forced = null;
@@ -198,22 +198,47 @@ function clearSurface(S) {
   if (S.c) { S.c.setTransform(1, 0, 0, 1, 0, 0); S.c.clearRect(0, 0, S.cv.width, S.cv.height); }
   return 0;
 }
-/** the moment of a slot's still frame (reduced motion, the baked stills) */
-const stillAt = sl => (sl.opts.still != null ? sl.opts.still : (sl.fx.stillT != null ? sl.fx.stillT : 3));
-/** THE FIRST FRAME (THE OLD REDS, Nov 29 — THE STRIP MATCH): a slot's motion STARTS AT ITS STILL MOMENT and from rest — the still a strip showed
- *  while it waited becomes the moving picture with no jump (it used to join the shared clock at a random moment of the loop). `el` = s since its
- *  first painted frame; the rate eases 0 → 1 over EASE_IN; a ±4 % rate by the seed keeps two of the same card from moving in step. PURE. */
-export const EASE_IN = 2.4;
-export const easedRun = el => { const u = Math.min(1, Math.max(0, el) / EASE_IN); return EASE_IN * (u * u * u - u * u * u * u / 2) + Math.max(0, el - EASE_IN); };
+/** a slim strip's reduced-motion frame IS its baked still (a list shows the bake, CUSTOMIZE draws it: one picture) — the live frame at startAt; a full card
+ *  keeps its own still frame */
+const held = (sl, still) => still && !sl.opts.full && sl.opts.still == null;
+/** the moment of a slot's still frame (reduced motion) */
+const stillAt = sl => held(sl, true) ? startAt(sl.fx) : (sl.opts.still != null ? sl.opts.still : (sl.fx.stillT != null ? sl.fx.stillT : 3));
+/** THE FIRST FRAME (THE OLD REDS; THE CARD + TAP FIX, Dec 1 2026): the moment a slot's motion starts from — `startT`, else its still's. The baked still a
+ *  waiting card shows IS the live frame of that moment (scripts/build-card-stills.mjs), so the swap changes nothing; from there the effect runs at its
+ *  OWN pace (0.3 s to reach it, so a fast one does not jerk) — never a blend of still values into live ones: that read as "fading through layers". */
+export const startAt = fx => (fx.startT != null ? fx.startT : fx.stillT != null ? fx.stillT : 3);
+/** s of the effect's own time after `el` s: its rate reaches 1 in EASE_IN (0.15 s behind from then on). PURE */
+export const EASE_IN = 0.3;
+export const easedRun = el => (el <= 0 ? 0 : el < EASE_IN ? el * el / (2 * EASE_IN) : el - EASE_IN / 2);
+/** a ±4 % rate by the row's seed keeps two of the same card from moving in step. PURE */
+export const paceOf = seed => 0.96 + 0.08 * ((seed || 0) * 0.618 % 1);
 function slotTime(sl, t) {
   if (sl.opts.phase != null) return t + sl.opts.phase;         // (a caller that asks for its own phase keeps it)
   if (sl.t0 == null) sl.t0 = t;
-  return stillAt(sl) + easedRun(t - sl.t0) * (0.96 + 0.08 * ((sl.opts.pace != null ? sl.opts.pace : sl.opts.seed || 0) * 0.618 % 1));
+  return startAt(sl.fx) + easedRun(t - sl.t0) * paceOf(sl.opts.pace != null ? sl.opts.pace : sl.opts.seed);
 }
-/** how far a slot's motion has come in from its still frame (0 → 1 over EASE_IN) — kit.js#hand blends by it */
-const goOf = (sl, t) => { if (sl.t0 == null) return 1; const u = Math.min(1, Math.max(0, (t - sl.t0) / EASE_IN)); return u * u * (3 - 2 * u); };
-/** the still moment of the slot being drawn (laser.js: the comet leaves from where the still frame parks it) */
+/** the start moment of the slot being drawn (laser.js: the comet leaves from where the still frame parks it); the baker sets it too */
 export let slotStill = 0;
+export const setSlotStill = v => { slotStill = v; };
+// THE CARD + TAP FIX — a slot's first frame waits for ALL its art: the effect is drawn once on a scratch canvas (a copy of the slot: its own state is
+// untouched), and only when nothing it asked for is still on its way does it paint for real — the card's still stays until then; ART_WAIT at most
+// (a plate that never comes: the effect draws without it, as before)
+const ART_WAIT = 4000;
+let scratch = null;
+function artIn(S, sl, still, Q) {
+  if (sl.wait0 == null) sl.wait0 = performance.now();
+  if (performance.now() - sl.wait0 > ART_WAIT) return (sl.ready = true);
+  try {
+    if (!scratch) { const cv = document.createElement('canvas'); cv.width = cv.height = 4; scratch = cv.getContext('2d'); }
+    const was = art.waiting; art.waiting = 0;
+    scratch.setTransform(0.01, 0, 0, 0.01, 0, 0);
+    slotStill = still ? stillAt(sl) : startAt(sl.fx);
+    const ok = sl.fx.draw(scratch, { ...sl, opts: sl.opts }, slotStill, { ...Q, still: still && !held(sl, still), dpr: S.dpr, calm: sl.opts.calm || 0 }) !== false;
+    const w = art.waiting; art.waiting = was;
+    if (!ok || w) { if (still && !sl.waitT) sl.waitT = setTimeout(() => { S.dirty = true; kick(); }, ART_WAIT + 100); return false; }   // (a still surface draws only when asked)
+  } catch { /* the real draw says why */ }
+  return (sl.ready = true);
+}
 function drawSurface(S, t, still, Q) {
   if (S.gl && S.gl.lost) { S.noGpu = true; canvasFor(S); size(S); }          // (a lost GPU context: this surface draws in 2D from now on)
   const c = S.c; if (!c) return 0;
@@ -222,14 +247,15 @@ function drawSurface(S, t, still, Q) {
   let n = 0;
   for (const sl of S.slots.values()) {
     if (!sl.fx || !sl.on || sl.w <= 0 || sl.h <= 0) continue;
+    if (!sl.ready && !artIn(S, sl, still, Q)) { n++; continue; }
     const first = sl.t0 == null, tt = still ? stillAt(sl) : slotTime(sl, t);
     if (S.gl) S.gl.slot();
-    slotStill = stillAt(sl);
+    slotStill = still ? stillAt(sl) : startAt(sl.fx);
     c.setTransform(S.dpr, 0, 0, S.dpr, S.dpr * sl.x, S.dpr * sl.y);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     try {
       // (an effect whose own art isn't in yet answers false, having drawn nothing: the strip keeps its still, and its motion's clock hasn't started)
-      const ok = sl.fx.draw(c, sl, tt, { ...Q, still, dpr: S.dpr, calm: sl.opts.calm || 0, go: still ? 0 : goOf(sl, t) }) !== false;
+      const ok = sl.fx.draw(c, sl, tt, { ...Q, still: still && !held(sl, still), dpr: S.dpr, calm: sl.opts.calm || 0 }) !== false;
       if (ok) painted(sl); else if (first) sl.t0 = null;
     } catch (e) { console.warn('[fx]', sl.fx.id, e); sl.fx = null; unpainted(sl); }
     n++;

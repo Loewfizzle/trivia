@@ -572,7 +572,9 @@ export async function leaveRoom({ keepSeat = false, reason = null, heir: given =
       } else {
         // (CITY F — A QUEUED REPORT's PROOF: a report of this room still in the queue (/api down) — the room + its proof nodes are the server's
         //  only evidence: it is KEPT (this phone just leaves) and closed once the queue has answered — sweepKeptRooms, from profile/queue.js)
-        if (loadQueue().some(x => x.code === code)) { keptRooms(KEPT.concat(code)); await update(dbRef(`${R(code)}/presence`), { [uid]: null }).catch(() => {}); exitRoom(reason, 'info', { keepSeat, how: 'leave' }); return; }
+        //  (THE CARD + TAP FIX, Dec 1: never for a report the server already HOLDS checked — `sv`, the queue's 'too_soon' — its resend needs no room; a solo room
+        //   left on its podium inside the 45 s gap used to stay open until the resend — profile/queue.js)
+        if (loadQueue().some(x => x.code === code && !x.sv)) { keptRooms(KEPT.concat(code)); await update(dbRef(`${R(code)}/presence`), { [uid]: null }).catch(() => {}); exitRoom(reason, 'info', { keepSeat, how: 'leave' }); return; }
         await closeRoom(code, isSoloMeta(state.meta)); // last one out turns off the lights
         exitRoom(reason, 'info', { keepSeat, how: 'leave' });
         return;

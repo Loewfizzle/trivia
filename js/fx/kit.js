@@ -57,9 +57,12 @@ export const sparkle = (rgb = '255,255,255', n = 64) => sprite(`spk:${rgb}:${n}`
     if (dx) c.fillRect(0, m - w * 0.035, w, w * 0.07); else c.fillRect(m - w * 0.035, 0, w * 0.07, w);
   }
 });
-/** THE FIRST FRAME (renderer.js): a value that stands still in the still frame and moves live — the still's own value at a slot's first frame, eased
- *  into the live one as the motion starts (Q.go 0 → 1; no Q.go = a caller outside a surface: live) */
-export const hand = (Q, still, live) => (Q.still ? still : Q.go == null || Q.go >= 1 ? live : still + (live - still) * Q.go);
+/** what a draw asked for and did not get yet (sg-kit.js#image / json / city count it) — renderer.js#artIn: a slot's FIRST frame waits until its effect
+ *  has all its art (the card's still stays meanwhile), so no plate pops in over a picture already swapped */
+export const art = { waiting: 0 };
+/** the reduced-motion frame's own value, or the live one — NEVER a blend of the two (THE CARD + TAP FIX, Dec 1: blending them made a card "fade through
+ *  layers" as it appeared). A function, not a ternary: both sides are worked out, so a seeded r() is spent the same way in both frames. */
+export const hand = (Q, still, live) => (Q.still ? still : live);
 /** a heart (filled, a soft highlight, its own glow) */
 export const heart = (fill = '#ff4fb8', hi = '#ffd6ee', n = 64) => sprite(`heart:${fill}:${hi}:${n}`, n, n, (c, w) => {
   const s = w / 64;

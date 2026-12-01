@@ -17,9 +17,12 @@ const band = () => sprite('fx-holo', 256, 64, (c, W, H) => {
 });
 
 export default {
-  id: 'holo', tier: 'epic', bleed: 0, stillT: 1.6,
+  id: 'holo', tier: 'epic', bleed: 0, stillT: 1.6, startT: 1.25,
   draw(c, s, t, Q) {
-    const { w, h } = s, rad = s.opts.radius || 12, P = s.opts.full ? 5.5 : 4.6, u = Q.still ? 0.45 : fract(0.45 + (t - 1.6) / P);
+    const { w, h } = s, rad = s.opts.radius || 12, P = s.opts.full ? 5.5 : 4.6, v = (t - 1.6) / P;
+    // (THE CARD + TAP FIX: the band GLIDES while it is on the card and hurries back off it — the same lap; at an even speed it had crossed a fifth of the
+    //  card half a second after a list's still handed over)
+    const u = Q.still ? 0.45 : fract(0.45 + v - 0.145 * Math.sin(v * Math.PI * 2));
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();
     c.globalCompositeOperation = 'lighter';
     const D = Math.hypot(w, h), bw = D * 0.8, x = -bw + u * (w + bw * 2);

@@ -154,8 +154,15 @@ export function afterTap(fn) {
   waiting.add(fn);
 }
 export const fingerDown = () => !!press;
-/** a control that acts on its OWN pointer events (CUSTOMIZE's tiles, the room's name tags) says it took this press — never a lost tap */
-export function tapHandled() { if (press) { press.handled = true; } else if (lastUp && performance.now() - lastUp.at < RESCUE_MS + 50) lastUp.p.handled = true; }
+/** a control that acts on its OWN pointer events (the dock's pressTap, CUSTOMIZE's tiles, the room's name tags, a full card's CLOSE) says it took this
+ *  press — never a lost tap, and (THE CARD + TAP FIX, Dec 1 — THE GHOST TAP: DAILIES → SHARE TODAY opened by itself) its LATE click is swallowed
+ *  WHEREVER it lands, by the data-press path's own rule (`took` · onClick): a screen it switched may have slid a share button under the finger */
+export function tapHandled() {
+  const p = press || (lastUp && performance.now() - lastUp.at < RESCUE_MS + 50 ? lastUp.p : null);
+  if (!p) return;
+  p.handled = true;
+  if (p.up) { took = { el: p.el, x: p.up.x, y: p.up.y, at: performance.now() }; if (press === p) endPress('press'); }
+}
 let lastUp = null;
 
 // THE FIRST TAP (the owner's /admin errors, Nov 13 — the LOST TAP on the city's dock right after a cold load, on iOS): a dock button acts on its
@@ -188,6 +195,7 @@ export function pressTap(el, fn) {
     if (e.pointerType === 'mouse') { const r = el.getBoundingClientRect(); if (e.clientX < r.left - 8 || e.clientX > r.right + 8 || e.clientY < r.top - 8 || e.clientY > r.bottom + 8) return; }
     tookAt = performance.now();
     tapHandled();
+    took = { el, x: e.clientX, y: e.clientY, at: tookAt };   // (the lift itself — also for a press the watch never saw)
     run(e);
   });
   el.addEventListener('pointercancel', lift);
@@ -280,7 +288,7 @@ function onCancel(e) { if (press && e.pointerId === press.id) { press.cancelled 
 function onTouchEnd(e) { if (press && e.defaultPrevented) press.prevented = true; }
 function onClick(e) {
   try {
-    // 4. EVERY TAP ACTS: the browser's own click after a data-press control took the tap — swallowed (never twice, never on what slid in under it)
+    // 4. EVERY TAP ACTS: the browser's own click after a data-press / pressTap / own-pointer control took the tap — swallowed (never twice, never on what slid in under it)
     if (e.isTrusted && took && tookClick(took, { x: e.clientX, y: e.clientY, at: performance.now() })) { e.stopImmediatePropagation(); e.preventDefault(); stats.tookSwallowed++; took = null; return; }
     // (FIXES R2 — A8: the click of a touch that only stopped a scrolling list — swallowed: the row under the finger never opens)
     if (e.isTrusted && stopper && tookClick(stopper, { x: e.clientX, y: e.clientY, at: performance.now() })) { e.stopImmediatePropagation(); e.preventDefault(); stopper = null; return; }

@@ -55,7 +55,7 @@ import { btcCard } from './btc-card.js';  // (THE BTC CARD — THE BTC CARD's pr
 
 /** COMBO (THE VAULT 1C — an EPIC's two effects together on ONE slot): parts = [[effect, opts the part overrides]…], drawn in order */
 export function combo(id, tier, ...parts) {
-  return { id, tier, bleed: Math.max(...parts.map(([e]) => e.bleed || 0)), stillT: parts[0][0].stillT,
+  return { id, tier, bleed: Math.max(...parts.map(([e]) => e.bleed || 0)), stillT: parts[0][0].stillT, startT: parts[0][0].startT,
     draw(c, s, t, Q) { for (const [e, o] of parts) { c.save(); e.draw(c, o ? { ...s, opts: { ...s.opts, ...o } } : s, t, Q); c.restore(); } } };
 }
 

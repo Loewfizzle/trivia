@@ -196,3 +196,15 @@ test('THE FIELD IN A LABEL (THE GARDEN PARTY PASS — the code box’s first tap
   assert.match(dock, /h\('label\.nd-codebox', \{ 'data-focus-press': '' \}/, 'the code box asks for the press');
   assert.doesNotMatch(dock, /setTimeout\(\(\) => els\.code\.focus\(\), 0\)/, 'no focus outside the gesture any more');
 });
+
+// THE CARD + TAP FIX (Dec 1) — THE GHOST TAP: one swallow for every tap a control took (the real click: the harbor `dock` group)
+test('THE GHOST TAP — pressTap + every own-pointer control register their tap with the one window swallow; a new press ends it', () => {
+  const t = rd('js/ui/tapwatch.js');
+  const fn = t.slice(t.indexOf('export function tapHandled()'), t.indexOf('let lastUp = null;'));
+  assert.match(fn, /took = \{ el: p\.el, x: p\.up\.x, y: p\.up\.y, at: performance\.now\(\) \}/); assert.match(fn, /endPress\('press'\)/, 'the deferred repaints never wait for a click that is swallowed');
+  const pt = t.slice(t.indexOf('export function pressTap('), t.indexOf('function onDown('));
+  assert.match(pt, /tapHandled\(\);\s+took = \{ el, x: e\.clientX, y: e\.clientY, at: tookAt \}/);
+  assert.match(t, /function onDown\(e\) \{[\s\S]{0,420}if \(e\.isPrimary !== false\) took = null;/);
+  assert.equal(tookClick({ x: 200, y: 800, at: 1000 }, { x: 204, y: 803, at: 1300 }), true); assert.equal(tookClick({ x: 200, y: 800, at: 1000 }, { x: 204, y: 803, at: 1900 }), false);
+  for (const f of ['js/vault/dress.js', 'js/vault/full.js', 'js/screens/room-city.js']) assert.match(rd(f), /tapHandled\(\);/, f);
+});
