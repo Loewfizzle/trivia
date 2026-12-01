@@ -1863,12 +1863,14 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   let stallStepped = false;
   // THE BOOT CLEANUP — a stall with a KNOWN cause that isn't the phone's speed never counts (core/harbor-tiers.js#stallCause): back from hiding, a sky show
   // starting, a re-fit laying the city out, or the phone itself holding the frames (the page's own once-a-second look ran on time through the gap)
-  let returnedAt = -1e9, builtLast = -1e9, showAt = -1e9, showWas = '', wdAt = 0, wdLate = 0;
+  let returnedAt = -1e9, builtLast = -1e9, showAt = -1e9, showWas = null, wdAt = 0, wdPrev = 0;
   function showTick(now) {
-    const lg = legends && legends.active() ? 'legend' : '', k = `${lg}|${fwState.on ? 1 : 0}|${sky.heavies().length}|${champ && champ.hold() ? 1 : 0}`;
-    if (k !== showWas) { if (showWas) showAt = now; showWas = k; }
+    const n = (legends && legends.active() ? 1 : 0) + (fwState.on ? 1 : 0) + sky.heavies().length + (champ && champ.hold() ? 1 : 0);
+    if (showWas != null && n > showWas) showAt = now;
+    showWas = n;
   }
-  const freeThrough = (now, ms) => wdAt > now - ms + 60 && wdAt < now - 40 && wdLate < 250;
+  // (a look INSIDE the gap: a busy page's runs only once the block is over, so one near the gap's end proves nothing)
+  const freeThrough = (now, ms) => [wdAt, wdPrev].some(t => t > now - ms + 60 && t < now - 400);
   const causeOf = (now, ms) => stallCause({ sinceReturn: now - returnedAt, show: now - showAt < SHOW_MS + ms, build: shownAt < 0 ? 1e9 : now - builtLast - ms, free: freeThrough(now, ms) });
   function stallStep(ms, now) {
     if (stallStepped || !stallOn || tier <= 0 || manualTier || document.visibilityState !== 'visible' || now - hiddenAt < ms + 500) return;
@@ -2963,7 +2965,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     // seen at once — and not in the first ½ s after a start)
     const now = performance.now(), stalled = running && now - seenAt > STALL_MS && now - startAt > 500;
     if (running && !stalled) return false;
-    if (stalled) { loopLog.stalls++; cancelAnimationFrame(raf); running = false; if (shownAt >= 0 && (why === 'watchdog' || why === 'tap') && now - hiddenAt > now - seenAt + 500) frameGap(now - seenAt, `the loop restarted (${why})`, wdLate < 250); }
+    if (stalled) { loopLog.stalls++; cancelAnimationFrame(raf); running = false; if (shownAt >= 0 && (why === 'watchdog' || why === 'tap') && now - hiddenAt > now - seenAt + 500) frameGap(now - seenAt, `the loop restarted (${why})`); }
     loopLog.restarts++; loopLog.why = why; loopLog.at = performance.now();
     returnGrace();                                    // (a restart is a return too: its first frames never cost a tier)
     start();
@@ -2974,11 +2976,11 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   // toolbar, the bakes a step-down itself would start — not the city's steady cost. The frame window is emptied and nothing steps
   // for RETURN_GRACE ms after a return (the frames in it never count), the way the first seconds after the city shows don't.
   const RETURN_GRACE = 3000;
-  function returnGrace() { returnedAt = performance.now(); tierHold = Math.max(tierHold, performance.now() + RETURN_GRACE); frames.length = 0; cool = Math.max(cool, 30); returns++; }
+  function returnGrace() { tierHold = Math.max(tierHold, performance.now() + RETURN_GRACE); frames.length = 0; cool = Math.max(cool, 30); returns++; }
   let returns = 0;
-  const onVis = () => { if (document.visibilityState === 'visible') { bigRelatch = true; smRelatch = true; returnGrace(); awayBack('visible'); wakeLoop('visible'); boxLook('back on screen'); lostLook('back on screen'); } else { hiddenAt = performance.now(); stop(); awayFree(); } };   // (11a-2: back from the background — the big holiday pieces may change now)
-  const onShow = () => { bigRelatch = true; smRelatch = true; returnGrace(); if (document.visibilityState === 'visible') awayBack('pageshow'); wakeLoop('pageshow'); if (document.visibilityState === 'visible') { boxLook('a pageshow'); lostLook('a pageshow'); } }, onFocus = () => { wakeLoop('focus'); lostLook('focus'); }, onTapWake = () => wakeLoop('tap');
-  const watchdog = setInterval(() => { { const n = performance.now(); wdLate = wdAt ? n - wdAt - 1000 : 0; wdAt = n; } wakeLoop('watchdog'); if (document.visibilityState === 'visible') { boxLook('the once-a-second look'); pickSentinel(); } }, 1000);   // (FR7 FIXES A: + the bake's sentinel, once a bake)   // (LOAD FIX 5: + THE BOX GATE's look)
+  const onVis = () => { if (document.visibilityState === 'visible') { returnedAt = performance.now(); bigRelatch = true; smRelatch = true; returnGrace(); awayBack('visible'); wakeLoop('visible'); boxLook('back on screen'); lostLook('back on screen'); } else { hiddenAt = performance.now(); stop(); awayFree(); } };   // (11a-2: back from the background — the big holiday pieces may change now)
+  const onShow = e => { if (e && e.persisted) returnedAt = performance.now();   /* (a load's own pageshow is no return) */ bigRelatch = true; smRelatch = true; returnGrace(); if (document.visibilityState === 'visible') awayBack('pageshow'); wakeLoop('pageshow'); if (document.visibilityState === 'visible') { boxLook('a pageshow'); lostLook('a pageshow'); } }, onFocus = () => { wakeLoop('focus'); lostLook('focus'); }, onTapWake = () => wakeLoop('tap');
+  const watchdog = setInterval(() => { wdPrev = wdAt; wdAt = performance.now(); wakeLoop('watchdog'); if (document.visibilityState === 'visible') { boxLook('the once-a-second look'); pickSentinel(); } }, 1000);   // (FR7 FIXES A: + the bake's sentinel, once a bake)   // (LOAD FIX 5: + THE BOX GATE's look)
   let resizeT = 0, relayT = 0, laneKey = '';
   // (a resize that changed nothing — iOS fires one on the way back from the home screen — never re-bakes the city)
   // DESKTOP Group 4 — THE RESIZE, SMOOTH (the owner: dragging the window bigger / smaller / to another monitor — no stretch, flash, reload or

@@ -769,7 +769,7 @@ CLAUDE.md holds the one-line forms; `docs/harbor.md` the size rules, hero pieces
 - **THE WEEKLY RACE** = each player's BEST 5 DAYS of the 7 (Mon 4 am – Mon 4 am Eastern), from the week starting Mon Nov 30 (w20261130); weeks before keep the old rule. Ties: who reached the total first.
 - A light-blue "?" beside SCORES on THE DAILIES explains the rules (short).
 
-## THE BOOT CLEANUP (the owner, Dec 1 2026 — passes/boot-cleanup.md)
+## THE BOOT CLEANUP (the owner, Dec 1 2026 — BUILT; THE CHARLESTON stays, no cut needed — passes/boot-cleanup.md)
 - **ONE BAD LOAD NEVER LOCKS A LOW TIER FOR LONG:** a remembered stall step lasts until the next 4 am day turn (was 14 days); the phone tries its own tier again the next day and remembers again only if it stalls again. A stall with a known cause that isn't the phone's speed (a sky show starting, a return from hiding, a bake this pass removed) never counts.
 - **THE OWNER SEES HIS TIER:** a TIER row in his panel (☰ → CITY PREVIEW): the tier now, the device's own top tier, the remembered step (why + when), RESET MY TIER.
 - **NOTHING STARTS COLD:** a sky show / legendary / fireworks / the champion's announcement has its pieces (modules, sprites, bakes) ready BEFORE its first frame — never loaded or baked in the frame it starts.

@@ -1289,7 +1289,7 @@ G('weakstart', async () => {
     await ev(p, "(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); })()"); await sleep(1800); await busy(1300);
     const d = await ev(p, T); ok(d.tier === 2 && !d.mem, `A STALL RIGHT AFTER A RETURN never counts (tier ${d.tier}, remembered ${JSON.stringify(d.mem)})`);
     await go(); await sleep(2600); await busy(1300); await sleep(300);
-    const e = await ev(p, T); ok(e.tier === 1 && e.mem && /ms frame after the reveal/.test(e.mem.why) && Math.abs(Date.now() - e.mem.at) < 60000, `A REAL STALL steps + is remembered, why + when (${JSON.stringify(e.mem)})`);
+    const e = await ev(p, T); ok(e.tier === 1 && e.mem && /ms frame after the reveal/.test(e.mem.why) && Math.abs(Date.now() - e.mem.at) < 60000, `A REAL STALL steps + is remembered, why + when (${JSON.stringify(e.mem)}${e.mem ? '' : ` — ${(await ev(p, 'window.__district.harbor().loadLog.lines')).filter(l => /tier|stall/.test(l)).slice(-3).join(' | ')} · steps ${JSON.stringify(e.steps)}`})`);
     await ctx.close(); }
 });
 // ---- PART 8a: THE PROMENADE — the layout the owner approved, the season by the real date (+ forced), the lamps' pools baked into
