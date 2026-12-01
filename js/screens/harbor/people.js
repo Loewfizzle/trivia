@@ -137,7 +137,8 @@ export function createPeople() {
     // (LOBBY 2.0 A — THE ROOM's TWO LINES are SOLIDS: the city's people route round them; the players themselves walk on roomMap — the
     //  same floor without the lines — into their places)
     M = folkMap(L, { event, ring, line: roomOn ? roomRects(L) : lineN ? lineRect(L, lineN) : null }); mapKey = key;
-    const sig = mapSigOf(M); if (sig !== mapSig) { cache.clear(); replans++; planWhy = mapDiff(mapM, M, key, mapKeyWas); planLog.push(planWhy); if (planLog.length > 4) planLog.shift(); } else kept++;   // (A6: the same map → the same plan, kept)
+    const sig = mapSigOf(M); if (sig === mapSig && mapM) M = mapM;   // (THE BOOT CLEANUP: the same map IS the same map — the crew's day is kept by its identity, so a re-layout re-planned it in a frame: 727 ms at 4× CPU)
+    if (sig !== mapSig) { cache.clear(); replans++; planWhy = mapDiff(mapM, M, key, mapKeyWas); planLog.push(planWhy); if (planLog.length > 4) planLog.shift(); } else kept++;   // (A6: the same map → the same plan, kept)
     mapSig = sig; mapM = M; mapKeyWas = key;
     roomMap = folkMap(L, { event, ring });
   }
@@ -170,14 +171,38 @@ export function createPeople() {
     solidsV = L ? [...promenadeSolids(L, HP), ...(roomOn ? roomRects(L).map((r, i) => ({ id: i ? 'room-right' : 'room-left', ...r })) : [])] : []; solidsK = solidsV.map(q => `${q.id}:${q.x0},${q.x1},${q.z0},${q.z1}`).join('|');
     return solidsV;
   }
+  // THE BOOT CLEANUP — NOTHING STARTS COLD: a show's hold on the traffic + its witnesses (a legendary, the fireworks, the announcement coming or going)
+  // re-planned the cabs, the cars + the crowd IN the frame it changed (84 ms at 4× CPU as the TR-3B starts). The old one stays in use while the new
+  // one is planned a piece a task (≤ 1.5 s); both are the same clock's plans, so the swap is exactly the change it always was
+  let holdIn = null, holdNext = null;
+  const holdSig = f => [f.legend, f.trafficLegend].map(x => (x ? `${x.kind}|${Math.round(x.t0)}|${Math.round(x.len || 0)}` : '')).join('/');
+  function holdOf(f) {
+    const sig = holdSig(f), v = { sig, legend: f.legend || null, traffic: f.trafficLegend || null };
+    if (!holdIn || !lived || holdIn.sig === sig) { holdIn = v; holdNext = null; return v; }
+    if (!holdNext || holdNext.sig !== sig) holdNext = { ...v, at: pnow(), busy: false, done: false };
+    if (holdNext.done || pnow() - holdNext.at > 1500) { holdIn = v; holdNext = null; return v; }
+    return holdIn;
+  }
+  function holdPlan(t, ctx) {
+    const N = holdNext, Mw = M, Lw = L, kb = Math.floor(t / FOLK.block), steps = [...[-1, 0, 1].map(k => ({ warm: ['cabs', kb + k] })), {}];
+    N.busy = true;
+    const run = () => {
+      if (dead || holdNext !== N || M !== Mw || L !== Lw) return;
+      const s = steps.shift();
+      try { folkAt(t, { L, M, ctx, ...s }, cache); } catch { steps.length = 0; }
+      if (steps.length) setTimeout(run, 30); else N.done = true;
+    };
+    setTimeout(run, 0);
+  }
   function frame(f) {
     if (!L) return;
     ensureMap(!!f.event, !!f.ring);
     const hf = hforceOf(f);
     const fk = `${f.forceCircle ? 1 : 0}${f.partyForced ? 1 : 0}${f.noStreetParty ? 1 : 0}${f.danceKind || ''}|${f.forceCircleAt == null ? '' : Math.round(f.forceCircleAt)}|${f.forceJog ? 1 : 0}${f.forceBus ? 1 : 0}${f.forceDance ? 1 : 0}${f.noDance ? 1 : 0}|${f.forceWork || ''}|${f.forceWorkAt == null ? '' : Math.round(f.forceWorkAt)}|${f.noWork ? 1 : 0}|${f.forceBusAt == null ? '' : Math.round(f.forceBusAt)}|${f.forceDanceAt == null ? '' : Math.round(f.forceDanceAt)}|${f.forceStandAt == null ? '' : Math.round(f.forceStandAt)}|${f.forceBenchAt == null ? '' : Math.round(f.forceBenchAt)}|${f.forceDogAt == null ? '' : Math.round(f.forceDogAt)}|${JSON.stringify(hf)}`; if (fk !== forced) { forced = fk; cache.clear(); }
+    const HL = holdOf(f);
     const t = f.ms / 1000, ctx = { solidsBudget: SOLIDS_BUDGET, snowWork: f.snowWork || null, off: f.off || 0, seed: f.seed || 1924, rain: f.rain || 0, blizzard: f.blizzard || 0, fog: f.fog || 0, budget, party: f.party || null, rush: f.rush || null, shopOpen: f.shopOpen || null, forceJog: !!f.forceJog, forceBus: !!f.forceBus, forceBusAt: f.forceBusAt == null ? null : f.forceBusAt, forceDoors: !!f.forceDoors, forceDance: !!f.forceDance, forceDanceAt: f.forceDanceAt == null ? null : f.forceDanceAt, deck: f.deck || null, forceStandAt: f.forceStandAt == null ? null : f.forceStandAt, forceBenchAt: f.forceBenchAt == null ? null : f.forceBenchAt, forceDogAt: f.forceDogAt == null ? null : f.forceDogAt, noDance: !!f.noDance, event: !!f.event, ring: !!f.ring, lobby: lineN,
       // 8b1 — THE WORKERS: &force=work-<kind> (the preview), &force=no-work, the real dusk (the doorman, the flower seller), Group 2's can
-      forceWork: f.forceWork || null, forceWorkAt: f.forceWorkAt == null ? null : f.forceWorkAt, hot: f.hot || null, noWork: !!f.noWork, dusk: f.dusk || null, legend: f.legend || null,
+      forceWork: f.forceWork || null, forceWorkAt: f.forceWorkAt == null ? null : f.forceWorkAt, hot: f.hot || null, noWork: !!f.noWork, dusk: f.dusk || null, legend: HL.legend, trafficLegend: HL.traffic,
       // 8b2 — THE RAID's plan (core/harbor-raid.js): its patrol cars on the road, its officer, the crowd's reaction
       raid: f.raid || null,
       // NIGHT-A2 — THE STANDING PROPS ARE SOLID (core/harbor-holidayprops.js#standingFootprints → harbor-people.js#aroundSolids)
@@ -189,6 +214,7 @@ export function createPeople() {
       // PART 10 — THE FIREWORKS: the shows (the street party's pockets stop + look up — fwShows) + the one under way (the witnesses' event);
       // the breaks' conflicts (scene.js#danceBlocked: a raid, a legendary, a show — never reached the street party before PART 10)
       tree: f.tree || null, fwShows: f.fwShows || null, fireworks: f.fireworks || null, blocked: f.blocked || null };
+    if (holdNext && !holdNext.busy && !holdNext.done) holdPlan(t, { ...ctx, legend: holdNext.legend, trafficLegend: holdNext.traffic });
     const p0 = pnow();
     // (SPEED PASS B — A2 (1): after a (re)build the first plan is WARMED one block per task while the city bakes (staged()), nobody drawn
     //  until it's in — the scene holds its reveal for it (ready()) — so the first frame's ~1.3 s of routing at 4× CPU never lands in one task)

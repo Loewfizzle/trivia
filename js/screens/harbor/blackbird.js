@@ -12,6 +12,7 @@
 //   THE SOUND      the radio-static tell ~3 s before · the DOUBLE BOOM (two hits BB.boomGap apart) ~0.9 s after the cone · its SCREAM
 //                  (audio/city-sound.js — polish: nothing waits on it)
 //   THE SHAKE      at the first boom: onShake() (the scene: the roof signs flicker once, a few pigeons lift, the glass glints) — never the logo
+import { loadPic } from './f22-model.js';
 import { ctx2d } from '../../ui/canvas-safe.js';
 import { citySound, cityPrefetch } from '../../audio/city-sound.js';
 import { BB, bbAt, bbLife } from '../../core/harbor-blackbird.js';
@@ -93,7 +94,7 @@ const SR71 = new URL('../../../assets/city/sr71/', import.meta.url);
 let sr71Load = null, sr71 = null;
 function loadSR71() {
   if (sr71Load) return sr71Load;
-  const img = n => new Promise((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => res(i); i.onerror = () => rej(new Error(n)); i.src = new URL(n, SR71).href; });
+  const img = n => loadPic(new URL(n, SR71).href);
   sr71Load = (async () => { const r = await fetch(new URL('sr71.json', SR71).href); if (!r.ok) throw new Error('sr71.json'); const meta = await r.json(), sheets = {}; for (const lt of meta.lights) sheets[lt] = await img(`sr71-${lt}.webp`); sr71 = { meta, sheets }; return sr71; })();
   sr71Load.catch(() => { sr71Load = null; });
   return sr71Load;

@@ -9,23 +9,26 @@ const BASE = new URL('../../../assets/city/f22/', import.meta.url);
 // (the nozzles' exit in the frame (px): the afterburner's root — the model's rearmost point is the stabilator's tip, behind it)
 const NOZZLE = [30, 85];
 
+/** THE BOOT CLEANUP — a sprite sheet ready to draw: the file as a blob → its bitmap, decoded off the page's thread (createImageBitmap of an <img> decodes
+ *  ON it: 166 ms at 4× CPU; an undecoded <img>'s first drawImage the same); no bitmaps = the image, decoded as before */
+export const loadPic = async url => {
+  if (typeof createImageBitmap === 'function') { try { const r = await fetch(url); if (r.ok) return await createImageBitmap(await r.blob()); } catch { /* the image way */ } }
+  const i = new Image(); i.decoding = 'async';
+  await new Promise((res, rej) => { i.onload = res; i.onerror = () => rej(new Error(`sprite ${url.split('/').pop()}`)); i.src = url; });
+  if (i.decode) await i.decode().catch(() => {});
+  return i;
+};
 let loading = null, model = null;
 /** → Promise<{ meta, sheets: { day, golden, night } }> (decoded, uploaded once off-screen) */
 export function loadF22Model() {
   if (loading) return loading;
-  const img = name => new Promise((res, rej) => {
-    const i = new Image(); i.decoding = 'async';
-    i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => res(i));
-    i.onerror = () => rej(new Error(`f22 sprite ${name}`));
-    i.src = new URL(name, BASE).href;
-  });
+  const img = name => loadPic(new URL(name, BASE).href);
   loading = (async () => {
     const r = await fetch(new URL('f22.json', BASE).href);
     if (!r.ok) throw new Error(`f22.json ${r.status}`);
     const meta = await r.json(), sheets = {};
     await Promise.all(meta.lights.map(async lt => {
-      let im = await img(`f22-${lt}.webp`);
-      if (typeof createImageBitmap === 'function') { try { im = await createImageBitmap(im); } catch { /* the image stands */ } }
+      const im = await img(`f22-${lt}.webp`);
       try { const cv = document.createElement('canvas'); cv.width = cv.height = 8; const x = ctx2d(cv); if (x) x.drawImage(im, 0, 0, 8, 8); cv.width = cv.height = 0; } catch { /* fine */ }
       sheets[lt] = im;
     }));

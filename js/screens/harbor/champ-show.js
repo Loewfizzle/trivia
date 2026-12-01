@@ -65,9 +65,8 @@ export function createChampShow(C) {
   }
 
   function begin(v, lines, forced, mark = null) {
-    run = { v, lines, forced, mark, at: C.clock.now(), stage: 'prep', end: Infinity };
+    run = { v, lines, forced, mark, at: C.clock.now(), t: performance.now(), stage: 'prep', end: Infinity };
     heldWhy = '';
-    if (v === 'b') C.warmLegend();
     C.log(`${v} ${lines.join(' / ')}${forced ? ' (forced)' : ''}`);
   }
   const startDrones = (R, at) => {
@@ -85,9 +84,19 @@ export function createChampShow(C) {
         R.smoke = at; R.end = at + 1000 * (((sky.debug().smoke || {}).end || 80) + 1); R.stage = 'on'; dim(true);
         return;
       }
+      // (THE BOOT CLEANUP — NOTHING STARTS COLD: every piece of the night ready BEFORE its first frame. The old warm-up asked ONCE, as the show began —
+      //  with the legends' code not loaded yet that call only fetched it, and the craft, the dark city, the jets + the sounds were all made in the
+      //  run's first seconds: the owner's stall 3 s into the TR-3B. Now asked every look until it is ready; the crowd + the traffic know 5 s ahead)
+      if (R.v === 'b') {
+        C.warmLegend();
+        const ok = C.legendReady() || (C.legends() && performance.now() - R.t > 25000);
+        if (!R.show) { if (ok && performance.now() - R.t > (K.night.warm - 5) * 1000) { R.show = now + 5000; R.dronesAt = R.show + (TR3B_LEN - K.night.after) * 1000; R.end = R.dronesAt + (droneTl().end + 7) * 1000; } else if (s > 40) stop('tr3b'); return; }
+        if (now < R.show) return;
+        C.legend('tr3b', R.show); R.stage = 'on';
+        return;
+      }
+      if (!C.fwWarm() && performance.now() - R.t < 8000) return;
       if (R.v === 'a') { R.show = now; fw = [{ id: 'champ', kind: 'party', t0: now / 1000, last: K.night.finale }]; R.dronesAt = now + (3.6 + K.night.finale - K.night.over) * 1000; R.stage = 'on'; }
-      else if (s >= K.night.warm && C.legends()) { R.show = now; C.legend('tr3b', now); R.dronesAt = now + (TR3B_LEN - K.night.after) * 1000; R.stage = 'on'; }
-      else if (s > 40) { stop('tr3b'); return; }
       if (R.stage === 'on') { R.end = R.dronesAt + (droneTl().end + 7) * 1000; }
       return;
     }
@@ -154,6 +163,7 @@ export function createChampShow(C) {
     /** the one-off finale (scene-fireworks reads it beside the radio's) */
     fw: () => fw,
     /** NO TRAFFIC through a whole night show (core/harbor-legend.js#trafficHold's fireworks row) */
+    legend: () => (run && run.v === 'b' && run.stage === 'prep' && run.show ? { kind: 'tr3b', t0: Math.round(run.show / 500) / 2 } : null),
     hold: () => (run && run.v !== 'day' && run.end < Infinity ? { kind: 'fireworks', t0: run.at / 1000, len: (run.end - run.at) / 1000 } : null),
     debug: () => ({ run: run ? { v: run.v, stage: run.stage, lines: run.lines, forced: !!run.forced, s: +((C.clock.now() - run.at) / 1000).toFixed(1), drones: run.drones ? +((C.clock.now() - run.drones) / 1000).toFixed(1) : null, end: +((run.end - run.at) / 1000).toFixed(1) } : null, why, stop: lastStop, shown, asked: askN, tried, counted: [...counted], rec: lastRec ? { week: lastRec.week, n: lastRec.n } : null, seen: read(), model: !!f22Ready() }),
     destroy() { goneHeld(); if (run && !run.forced && !run.named) count(stopKind('left')); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('nd-champ-clear', onClear); run = null; fw = []; dim(false); },

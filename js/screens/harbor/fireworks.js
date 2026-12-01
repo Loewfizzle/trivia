@@ -150,11 +150,15 @@ void main() {
   o = vec4(v_col * a, a);
 }`;
 
-function compile(gl, vs, fs) {
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const e = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error(e); } return s; };
+/** a program asked for — nothing read back (reading its state waits for the compiler: 80 ms at 4× CPU in the show's first frame) */
+function ask(gl, vs, fs) {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, vs), b = sh(gl.FRAGMENT_SHADER, fs);
   gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return { p, a, b };
+}
+function finish(gl, { p, a, b }) {
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || gl.getShaderInfoLog(a) || gl.getShaderInfoLog(b));
   gl.deleteShader(a); gl.deleteShader(b);
   const U = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i), nm = info.name.replace(/\[0\]$/, ''); U[nm] = gl.getUniformLocation(p, info.name); }
@@ -213,14 +217,27 @@ export function createHarborFireworks(opts = {}) {
   const onLaunch = opts.onLaunch || null, onBurst = opts.onBurst || null;
 
   function ok() { return !failed; }
+  // THE BOOT CLEANUP — NOTHING STARTS COLD: the engine is made one step a frame, ahead of the show (warm(): the scene asks from WARM_S before one) — the
+  // context + the programs asked for · the compiler left alone till it says done · each program read back, the buffers + textures, the layer on the
+  // page, then each program DRAWN ONCE (the driver builds its pipeline at the first draw). A show that finds it half-made waits for it, a frame a step.
+  let bootAt = 0, asked = null, par = null, bootN = 0, warmKeep = 0;
+  const ready = () => bootAt >= 5;
   function init(w, h, d, t) {
-    if (gl || failed) return !!gl;
+    if (failed || ready()) return !failed;
     try {
+      if (bootAt === 0) {
       cv = document.createElement('canvas'); cv.className = 'hb-fw'; cv.setAttribute('aria-hidden', 'true');
       Object.assign(cv.style, { position: 'absolute', left: '0px', top: '0px', pointerEvents: 'none', zIndex: '0' });
       gl = glCtx(cv, { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false });
       if (!gl) throw new Error('no webgl2');
-      prog = compile(gl, VS, FS); sprog = compile(gl, SVS, SFS); cprog = compile(gl, CVS, CFS); cvao = gl.createVertexArray();
+        par = gl.getExtension('KHR_parallel_shader_compile'); bootAt = 1; bootN = 0; created = performance.now();
+        return false;
+      }
+      if (bootAt === 1) { if (!asked) asked = []; const S = [[VS, FS], [SVS, SFS], [CVS, CFS]]; asked.push(ask(gl, ...S[asked.length])); if (asked.length === 3) bootAt = 2; return false; }
+      if (bootAt === 2) { if (++bootN < 4 || (par && bootN < 120 && !asked.every(q => gl.getProgramParameter(q.p, par.COMPLETION_STATUS_KHR)))) return false; bootAt = 3; bootN = 0; return false; }
+      if (bootAt === 3) { const k = bootN++, P = finish(gl, asked[k]); if (k === 0) prog = P; else if (k === 1) sprog = P; else { cprog = P; asked = null; bootAt = 4; bootN = 0; } return false; }
+      if (bootAt === 4 && bootN++ === 1) { tier = t; resize(w, h, d); warmDraw(); bootAt = 5; return true; }
+      cvao = gl.createVertexArray();
       quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       cap = tierVal('fwRing', t); scap = Math.round(cap / 24); deathAt = new Float32Array(cap); tail = liveN = 0;
       ibuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ibuf); gl.bufferData(gl.ARRAY_BUFFER, cap * F_INST * 4, gl.DYNAMIC_DRAW);
@@ -228,6 +245,7 @@ export function createHarborFireworks(opts = {}) {
       vao = gl.createVertexArray(); svao = gl.createVertexArray();
       maskTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, maskTex);
       for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));   // (warmDraw's; the real one: mask())
       puffTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, puffTex);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, puffAtlas());
@@ -236,12 +254,27 @@ export function createHarborFireworks(opts = {}) {
       // (inside the scene's own box, right after the city's canvas: above the city, under the crisp lettering + the sign — never over the sign)
       const at = opts.under && opts.under(), host = at && at.parentElement;
       if (host) host.insertBefore(cv, at.nextSibling); else { cv.style.position = 'fixed'; document.body.appendChild(cv); }
-      tier = t; created = performance.now();
-      resize(w, h, d);
-      return true;
+      created = performance.now();
+      return false;
     } catch (e) { failed = true; why = String(e && e.message || e).slice(0, 120); try { console.warn('[harbor] fireworks: no GPU engine —', why); } catch { /* fine */ } free(); return false; }
   }
+  /** each program once, one instance past the screen's edge (nothing on it) */
+  function warmDraw() {
+    gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(prog.p); gl.uniform2f(prog.U.u_view, 1, 1); gl.uniform1f(prog.U.u_t, 1e6); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, maskTex); gl.uniform1i(prog.U.u_mask, 0); bindSparks(0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
+    gl.useProgram(sprog.p); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform2f(sprog.U.u_view, 1, 1); gl.uniform1f(sprog.U.u_t, 1e6); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, puffTex); gl.uniform1i(sprog.U.u_puff, 1); bindSmoke(); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
+    gl.useProgram(cprog.p); gl.blendFunc(gl.ONE, gl.ONE); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, puffTex); gl.uniform1i(cprog.U.u_wash, 2); gl.bindVertexArray(cvao); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.clear(gl.COLOR_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(null);
+  }
+  function bindSmoke() {
+    gl.bindVertexArray(svao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, sbuf);
+    gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 4, gl.FLOAT, false, F_SMOKE * 4, 0); gl.vertexAttribDivisor(5, 1);
+    gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, F_SMOKE * 4, 16); gl.vertexAttribDivisor(6, 1);
+  }
   function free() {
+    bootAt = 0; bootN = 0; asked = null; par = null;
     try { if (gl) { for (const b of [ibuf, sbuf, quad]) if (b) gl.deleteBuffer(b); for (const tx of [maskTex, puffTex]) if (tx) gl.deleteTexture(tx); if (prog) gl.deleteProgram(prog.p); if (sprog) gl.deleteProgram(sprog.p); if (cprog) gl.deleteProgram(cprog.p); if (washTex) gl.deleteTexture(washTex); if (washFb) gl.deleteFramebuffer(washFb); const lc = gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); } } catch { /* fine */ }
     if (cv) { cv.width = cv.height = 0; cv.remove(); }
     cv = gl = prog = sprog = vao = svao = ibuf = sbuf = quad = maskTex = puffTex = null; cprog = cvao = washTex = washFb = null; washW = washH = 0; shells.clear(); head = written = shead = swritten = 0; maskKey = ''; deathAt = null; tail = liveN = 0;
@@ -389,9 +422,9 @@ export function createHarborFireworks(opts = {}) {
    */
   function frame(env) {
     const t0 = performance.now();
-    if (!env.shows.length && !shells.size && !smokeLeft(env.now)) { if (gl && performance.now() - created > 4000) free(); lightsNow = []; return false; }
+    if (!env.shows.length && !shells.size && !smokeLeft(env.now)) { if (gl && performance.now() - created > 4000 && performance.now() > warmKeep) free(); lightsNow = []; return false; }
     bandY = env.geom.band || bandY;
-    if (!gl && !init(env.W, env.H, env.dpr, env.tier)) return false;
+    if (!init(env.W, env.H, env.dpr, env.tier)) return false;
     geom = env.geom; tier = env.tier;
     if (!tBase) tBase = Math.floor(env.now);
     if (env.now - tBase > 3000 && !shells.size && !smokeLeft(env.now)) { tBase = Math.floor(env.now); written = swritten = 0; head = shead = 0; tail = liveN = 0; }
@@ -462,11 +495,7 @@ export function createHarborFireworks(opts = {}) {
       lightsNow.slice(0, N_LIGHTS).forEach((l, i) => { lp.set([l.x, l.y, l.r * 1.4, 1], i * 4); lc.set([l.c[0] * l.I, l.c[1] * l.I, l.c[2] * l.I], i * 3); });
       gl.uniform4fv(U.u_lp, lp); gl.uniform3fv(U.u_lc, lc); gl.uniform3f(U.u_base, 0.1, 0.1, 0.13);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, puffTex); gl.uniform1i(U.u_puff, 1);
-      gl.bindVertexArray(svao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, sbuf);
-      gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 4, gl.FLOAT, false, F_SMOKE * 4, 0); gl.vertexAttribDivisor(5, 1);
-      gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, F_SMOKE * 4, 16); gl.vertexAttribDivisor(6, 1);
+      bindSmoke();
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, swritten); draws++;
     }
     // 2. THE SPARKS (+ blooms + the city's wash), additive; 3. their reflections in the harbor
@@ -522,10 +551,13 @@ export function createHarborFireworks(opts = {}) {
   return {
     ok,
     frame,
+    /** THE BOOT CLEANUP: make the engine ready, a step a call — true once it is (or never will be); it keeps the layer 20 s past the last call */
+    warm(env) { if (failed) return true; warmKeep = performance.now() + 20000; bandY = (env.geom && env.geom.band) || bandY; return init(env.W, env.H, budgetDpr(env.W, env.H, Math.min(env.dpr, tierVal('fwDpr', env.tier) / 10), env.tier), env.tier); },
+    ready: () => failed || ready(),
     /** the bursts lighting the city now: [{ x, y, r, I, c [0..1 rgb], layer, R }] — the scene's water columns, the crowd, the readout */
     lights: () => lightsNow,
     /** the engine holds its layer (a show near, its smoke, or the few seconds before it frees) — the scene skips its tick when not */
-    alive: () => !!gl || shells.size > 0,
+    alive: () => (!!gl && performance.now() > warmKeep) || shells.size > 0,
     /** a show / its smoke still up */
     busy: () => !!gl && (shells.size > 0),
     mem: () => (cv ? +((cv.width * cv.height * 4 * 2 + cap * F_INST * 4 + scap * F_SMOKE * 4) / 1e6).toFixed(2) : 0),

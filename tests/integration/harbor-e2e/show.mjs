@@ -490,6 +490,7 @@ G('champsky', async () => {
     const P = await open({ slot: `cs-${v}`, qs: `when=2026-10-22T20:00${GR}&force=${id}&text=BARTHOLOMEWS&speed=3`, view: [402, 874] });
     await harborUp(P.page);
     await waitFor(P.page, v === 'a' ? `(() => { const f = ${H}.fireworks(); return f.show && f.show.kind === 'party' || f.on; })()` : `${H}.legend.state.run && ${H}.legend.state.run.kind === 'tr3b'`, v === 'a' ? 'the finale' : 'the TR-3B', 40000).catch(() => ok(false, `NIGHT ${v}: its first half never came`));
+    if (v === 'b') { const b = await ev(P.page, `${H}.legend.state.began`); ok(b && b.ready && b.left === 0 && b.craft && b.jets && b.dark, `NIGHT B: NOTHING STARTS COLD — the TR-3B began with every piece in (${JSON.stringify(b)})`); }
     const hold = (await ev(P.page, H)).legend.hold; ok(hold && hold.on, `NIGHT ${v.toUpperCase()}: no traffic (${JSON.stringify(hold)})`);
     await waitFor(P.page, `${H}.sky.state.drones && ${H}.sky.state.drones.e > 16`, 'the drones hold the first frame', 60000);
     const q = (await ev(P.page, H)).sky.state.drones, d = await ev(P.page, 'window.__district.signDim()');

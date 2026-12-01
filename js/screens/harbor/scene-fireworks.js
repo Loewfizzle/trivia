@@ -192,11 +192,22 @@ export function createSceneFireworks(C) {
     if (fwS.bed && (!sh || nowS > sh.t1 - 1)) { fwS.bed.stop(4); fwS.bed = null; }
     if (sh && sh.kind !== 'midnight' && nowS > sh.t1 - 1.5 && fwS.cheerFor !== sh.id) { fwS.cheerFor = sh.id; C.snd.play('crowd-cheer', { gain: C.PT.on > 0.3 ? 0.95 : 0.45, pan: 0 }); }
   }
+  // THE BOOT CLEANUP — NOTHING STARTS COLD: the GPU engine ready from WARM_S before a scheduled show (looked at once a second)
+  const WARM_S = 75;
+  let soonAt = -1e9, soon = false;
+  function fwSoon(nowS) {
+    if (performance.now() - soonAt < 1000) return soon;
+    soonAt = performance.now();
+    try { soon = C.shownAt >= 0 && soonAt - C.shownAt > 4000 && !!C.LK.local && !fwStand() && fwNightOf(nowS).some(sh => nowS > sh.t0 - WARM_S && nowS < sh.t0); } catch { soon = false; }
+    return soon;
+  }
+  const fwWarm = () => (!fwx.ok() || !C.L || !C.cam || !C.skyline ? !fwx.ok() : fwx.warm({ W: C.W, H: C.H, dpr: window.devicePixelRatio || 1, tier: C.tier, geom: fwGeomNow() }));
   /** a frame of the fireworks (after the city's frame: the overlay is its own C.canvas) */
   function fwTick() {
     const nowS = C.clock.now() / 1000;
     if (!fwx.ok() || !C.L || !C.cam || !C.skyline) { fwState.on = false; return; }
     const shows = fwShowsNow(nowS);
+    if (!shows.length && fwSoon(nowS)) fwWarm();
     // (nothing near + the engine idle: no work at all this frame — the geometry, the weather, the GPU layer all wait for a show)
     if (!shows.length && !fwx.alive()) { fwState.on = false; fwState.show = null; fwState.dim = false; fwState.why = ''; fwDimK = 0; fwFlash = 0; if (fwFlashSent && C.S.onSignFlash) { fwFlashSent = 0; C.S.onSignFlash(0); } if (fwS.bed) { fwS.bed.stop(2); fwS.bed = null; } return; }
     const wxOk = fireworksWeather({ storm: !!(C.LK.storm || (C.WXS && C.WXS.state === 'storm')), rain: +C.LK.rain || 0, wind: C.WXS ? C.WXS.wind || 0 : 0, fog: +C.LK.fog || 0, snow: +C.LK.snow || 0 });
@@ -223,6 +234,8 @@ export function createSceneFireworks(C) {
     /** the show now: { on, show, why, dim } — one object, mutated in place (the scene + the API read it) */
     state: fwState,
     tick: fwTick,
+    /** THE BOOT CLEANUP: the engine made ready (a step a call) → true once it is */
+    warm: fwWarm,
     crowd: fwCrowd,
     hold: fwHold,
     nightOf: fwNightOf,

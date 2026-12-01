@@ -327,6 +327,18 @@ G('legends', async () => {
     ok(!Q.files.some(f => /assets\/city\/ufo\//.test(f)), `THE UFO BAKE: a normal night never fetches the craft's sprites (${Q.files.filter(f => /city\/ufo\//.test(f)).length} files)`);
     ok(!Q.files.some(f => /assets\/city\/f22\//.test(f)), `THE F-22 BAKE (SKY-A): a normal night never fetches the jet's sprites (${Q.files.filter(f => /city\/f22\//.test(f)).length} files)`);
     await Q.ctx.close(); }
+  // ---- THE BOOT CLEANUP — NOTHING STARTS COLD: a legendary started on a settled city (the panel's JUST ME; its module not even loaded) begins only with every
+  //      piece in — the craft at the resolution it flies at, its overlay, the jets, the dark city (the owner's 1.5 s stall 3 s into the TR-3B)
+  { const Q = await open({ slot: 'lgc', qs: `when=2026-11-04T22:00${GR}`, view: [402, 874], dpr: 3 });
+    await harborUp(Q.page); await sleep(2500);
+    for (const id of ['tr3b', 'ufo']) {
+      await ev(Q.page, `window.__district.remote().setMine({ force: ['${id}'] })`);
+      await waitFor(Q.page, `${P}.legend.state.run && ${P}.legend.state.run.kind === '${id}'`, `${id} starts`, 20000);
+      const b = await ev(Q.page, `${P}.legend.state.began`);
+      ok(b && b.kind === id && b.ready && b.left === 0 && b.craft && b.waited < 6000 && (id === 'ufo' ? b.model === 'ready' : b.overlay && b.jets && b.dark), `NOTHING STARTS COLD: ${id} began with every piece in (${JSON.stringify(b)})`);
+      await ev(Q.page, 'window.__district.remote().setMine({})'); await sleep(800);
+    }
+    await Q.ctx.close(); }
   // ---- THE UFO ABDUCTION held mid-lift (&lgs=14): the module loaded on demand, the beam a bright pale column over the compass
   // (11a-2: a NOVEMBER night — from Oct 20 the giant pumpkin stands on the compass, and no abduction is scheduled over a centrepiece)
   { const Q = await open({ slot: 'lg1', qs: `when=2026-11-04T22:00${GR}&force=ufo&lgs=14&force=no-people`, view: [402, 874] });

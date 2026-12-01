@@ -13,7 +13,10 @@ let loading = null;
 /** the sprites + their meta → Promise<{ rows: { hi, lo } }> (each row: its meta + body + lights images, decoded) */
 export function loadUfoModel() {
   if (loading) return loading;
-  const img = name => new Promise((res, rej) => {
+  // (THE BOOT CLEANUP: the file as a blob → its bitmap: decoded off the page's thread — createImageBitmap of an <img> decoded ON it (166 ms at 4× CPU))
+  const img = name => bitmap(new URL(name, BASE).href).catch(() => pic(name));
+  const bitmap = async url => { if (typeof createImageBitmap !== 'function') throw new Error('no bitmaps'); const r = await fetch(url); if (!r.ok) throw new Error(`${r.status}`); return createImageBitmap(await r.blob()); };
+  const pic = name => new Promise((res, rej) => {
     const i = new Image(); i.decoding = 'async';
     i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => res(i));
     i.onerror = () => rej(new Error(`ufo sprite ${name}`));
@@ -24,9 +27,8 @@ export function loadUfoModel() {
     if (!r.ok) throw new Error(`ufo.json ${r.status}`);
     const meta = await r.json(), rows = {};
     await Promise.all(Object.keys(meta.rows).map(async id => {
-      let [body, lights] = await Promise.all([img(`body-${id}.webp`), img(`lights-${id}.webp`)]);
+      const [body, lights] = await Promise.all([img(`body-${id}.webp`), img(`lights-${id}.webp`)]);
       // 9c — THE FLIGHT's STUTTER: decoded + uploaded BEFORE the craft appears (a bitmap, then one draw off-screen), never on its first frame
-      if (typeof createImageBitmap === 'function') { try { [body, lights] = await Promise.all([createImageBitmap(body), createImageBitmap(lights)]); } catch { /* the images stand */ } }
       try { const cv = document.createElement('canvas'); cv.width = cv.height = 8; const x = ctx2d(cv); if (x) { x.drawImage(body, 0, 0, 8, 8); x.drawImage(lights, 0, 0, 8, 8); } cv.width = cv.height = 0; } catch { /* fine */ }
       rows[id] = { ...meta.rows[id], body, lights };
     }));

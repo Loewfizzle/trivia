@@ -57,7 +57,7 @@ export function createSceneLegend(C) {
     C.legendsLoading = true;
     lazyImport(import('./legends.js'), './legends.js').then(m => {
       if (C.destroyed) return;
-      C.legends = m.createLegends({ clock: C.clock, qp: C.qp }); C.legends.setTier(C.tier);
+      C.legends = m.createLegends({ clock: C.clock, qp: C.qp, host: () => C.canvas && C.canvas.parentElement }); C.legends.setTier(C.tier);
       if (C.L) C.legends.layout(C.L, legendLayout());
       if (C.legendWant) { C.legends.start(C.legendWant.kind, C.legendWant.at, C.legendWant); C.legendWant = null; }
     }).catch(e => { C.legendsLoading = false; console.warn('[harbor] legends', e); });
@@ -201,7 +201,8 @@ export function createSceneLegend(C) {
       // DARK: the bake pulled toward a cool near-black inside its own pixels (once a bake, nothing a frame); the TR-3B's white + red light
       // on the tower tops is drawn after it, untouched)
       dark.q.push(() => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(7,6,18,${DRAIN_DARK[name]})`; x.fillRect(0, 0, cw, ch); x.restore(); });
-      dark.q.push(() => { d.ready = true; d.y0 = y0; d.h = h; });
+      // (THE BOOT CLEANUP: drawn once off the screen — WebKit paints a canvas's queued work when it is first read: never in the drain's first frame)
+      dark.q.push(() => { d.y0 = y0; d.h = h; touch(d.cv); d.ready = true; });
     }
   }
   function darkPump(ms) {
@@ -213,6 +214,10 @@ export function createSceneLegend(C) {
     const t0 = performance.now();
     while (dark.q.length && performance.now() - t0 < ms) dark.q.shift()();
   }
+  let tx = null;
+  function touch(cv) { try { if (!tx) { const t = document.createElement('canvas'); t.width = t.height = 8; tx = safeCtx(t); } tx.drawImage(cv, 0, 0, 8, 8); } catch { /* drawn when it is needed */ } }
+  /** THE BOOT CLEANUP: the dark city is in (both depths) */
+  const darkReady = () => !!(darkOf('far') && darkOf('near'));
   /** the dark facade of a group when it's baked for the band the city shows now (else null) */
   function darkOf(name) {
     const d = dark.g[name], g = C.baker.group(name);
@@ -237,5 +242,5 @@ export function createSceneLegend(C) {
   const freeFront = () => { if (fv.cv) { fv.cv.width = fv.cv.height = 0; fv.cv = null; fv.ver = -1; } };
   /** what's left of the power at a screen x for a band (1 without a legendary) — the harbor, the promenade's lights */
   const legendPow = (x, band, i) => (C.legends && C.legends.active() ? C.legends.power(x / C.W, band, i) : 1);
-  return { LINK_LEAD, dark, darkOf, darkPump, drainCity, freeFront, fv, legendHeard, legendLayout, legendPow, legendSoon, legendSoundsWarm, linkGate, linkHeld, needLegends, neonLegendDim, sndPicks, veilFront, wetReflect };
+  return { LINK_LEAD, dark, darkOf, darkReady, darkPump, drainCity, freeFront, fv, legendHeard, legendLayout, legendPow, legendSoon, legendSoundsWarm, linkGate, linkHeld, needLegends, neonLegendDim, sndPicks, veilFront, wetReflect };
 }

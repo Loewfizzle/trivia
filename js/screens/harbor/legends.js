@@ -457,7 +457,8 @@ function drawAbductee(c, X, Y, H, a, turn, look, o) {
 }
 
 // ================================================================== THE MANAGER
-export function createLegends({ clock, qp } = {}) {
+export function createLegends({ clock, qp, host: hostFn = null } = {}) {
+  const noWait = !!(qp && qp.get('lgnow') === '1');   // (tests: a legendary at once, its pieces made as it goes)
   // (&lgs=<s>: a preview HELD at that second of the event — the look review's frame-exact shots; motion keeps running)
   const hold = qp && qp.get('lgs') != null && qp.get('lgs') !== '' ? Number(qp.get('lgs')) : null;
   let W = 1, H = 1, cam = null, L = null, lanes = null, dpr = 2, tier = 2, med = null, crown = 0, bandY0 = 0;
@@ -479,6 +480,7 @@ export function createLegends({ clock, qp } = {}) {
   }
   const jets = createJets();
   // the run: { kind, at (clock ms it began), dir, seed, forced }
+  let pend = null;   // (an API start waiting for its pieces)
   let run = null, st = null, sNow = 0, lastForce = 0, firstAt = new Map(), waitSnd = null;
   let motes = [];
   const lookFig = lookOf('night', 1924 * 7, { season: 'autumn' });
@@ -526,6 +528,18 @@ export function createLegends({ clock, qp } = {}) {
     const Lk = fs.L || {}, wet = (Lk.rain || 0) > 0.03 || (Lk.snow || 0) > 0.03, fog = (Lk.fog || 0) > 0.3;
     return !!host && tierVal('legendCrisp', tier) > 0 && devDpr() > dpr + 0.2 && !wet && !fog && !Lk.storm && !(fs.force && fs.force.has('no-legend-crisp'));
   }
+  const hostOf = () => (hostFn ? hostFn() : null);
+  /** the overlay made ahead (off the screen): its canvas's memory + the craft's first draw are never in the frame the craft shows in */
+  function triOverlayWarm() {
+    if (!triHiNow || !tri || triOv) return;
+    const host = hostOf(); if (!host) return;
+    const d = devDpr(), pad = 24, w = tri.w + pad * 2, h = tri.h + pad * 2;
+    triOv = document.createElement('canvas'); triOv.className = 'hl-tri'; triOv.setAttribute('aria-hidden', 'true');
+    Object.assign(triOv.style, { position: 'absolute', left: '0px', top: '0px', pointerEvents: 'none', width: `${w}px`, height: `${h}px`, willChange: 'transform', transform: 'translate(-3000px, 0px)' });
+    triOv.width = Math.ceil(w * d); triOv.height = Math.ceil(h * d); host.appendChild(triOv); triOvX = ctx2d(triOv); triOvKey = `${Math.round(w)}|${Math.round(h)}|${d}`;
+    if (!triOvX) { triOverlayFree(); return; }
+    triOvX.drawImage(tri.cv, 0, 0);
+  }
   function triOverlayFree() { if (triOv) { triOv.width = triOv.height = 0; triOv.remove(); } triOv = null; triOvX = null; triOvKey = ''; }
   /** this frame's overlay context, placed so the craft's centre (p) maps to its middle — or null (the city's own canvas) */
   function triOverlay(c, fs, p) {
@@ -553,26 +567,57 @@ export function createLegends({ clock, qp } = {}) {
   // PRE-BAKE (POLISH 4 — the owner's iPhone: "jaggy / laggy when it comes on screen"): the craft's sprite + the jets' are baked in
   // their own tasks as soon as a run is due (a minute ahead on a legendary night, at once for a preview), never on the frame the
   // craft first shows
-  let warmT = 0, warmFor = '', jetsWarm = '';
+  // THE BOOT CLEANUP — NOTHING STARTS COLD (the owner's iPhone: a 1.5 s stall 3 s into the TR-3B): the warm-up is a QUEUE, one piece a task — the
+  // craft at the resolution it will fly at (its overlay made + drawn into once, off the screen), each jet sprite set, the model's pictures — and the
+  // run starts only once ready() says every piece is in (with the scene's dark city: fs.darkReady), never in the frame it starts
+  let warmT = 0, warmFor = '', jetsWarm = '', warmQ = [], warmAt0 = 0, lastFs = null, jetsIn = false;
   function warm(kind) {
     if (!L || warmFor === kind) return;
-    warmFor = kind; clearTimeout(warmT);
-    if (kind === 'ufo') wantModel();
-    warmT = setTimeout(() => { if (!L) return; if (kind === 'tr3b') triSizes(); else sizes(); }, 30);
+    warmFor = kind; clearTimeout(warmT); warmAt0 = performance.now(); jetsIn = false; warmQ = [];
+    if (kind === 'ufo') { wantModel(); warmQ.push(sizes); }
+    else {
+      warmQ.push(() => { triHiNow = !!lastFs && triOverlayWanted(lastFs, hostOf()); triSizes(); }, triOverlayWarm, () => jets.load());
+      for (const sc of [0.94, 1, 1.06]) warmQ.push(() => warmJets(sc));
+      warmQ.push(() => { jetsIn = true; });
+    }
+    warmT = setTimeout(warmStep, 30);
+  }
+  function warmStep() {
+    if (!L || !warmQ.length) return;
+    // (the model's pictures first — up to 5 s: the jets are baked from them, never the hand-drawn stand-in swapped in later)
+    if (warmFor === 'tr3b' && warmQ.length === 4 && !jets.model() && performance.now() - warmAt0 < 5000) { warmT = setTimeout(warmStep, 120); return; }
+    try { warmQ.shift()(); } catch { /* a piece that fails is made when it is drawn */ }
+    warmT = setTimeout(warmStep, 24);
+  }
+  function warmJets(sc) {
+    if (!lastFs) return;
+    const lk = jetLook(lastFs.L); jetsWarm = `${Math.round(chaseLen())}|${Math.round(lk.dark * 8)}`;
+    jets.warm(chaseLen() * sc, lk, CHASE_BANK);
+  }
+  /** every piece of `kind` in (the scene's dark city too) → the run may start; a piece that never comes holds it ≤ 6 s */
+  function ready(kind) {
+    if (warmFor !== kind) return false;
+    if (performance.now() - warmAt0 > 6000) return true;
+    if (warmQ.length) return false;
+    return kind === 'ufo' ? modelState !== 'loading' : jetsIn && (!lastFs || !lastFs.darkReady || lastFs.darkReady());
   }
   const chaseLen = () => Math.max(54, Math.min(W * 0.2, 119));   // (C2 — the owner: "way too big" → 15 % smaller than Oct 25's 0.235 W / 64–140 pt)
 
   /** the scheduled legendary now (null) or the forced one; starts / ends the run */
   function tick(fs, allow = null) {
     const now = fs.now, force = fs.force;
+    lastFs = fs;
     const forced = force.has('ufo') ? 'ufo' : force.has('tr3b') ? 'tr3b' : null;
     if (run && run.forced && run.kind !== forced) run = null;
+    if (pend && !run) { if (!ready(pend.kind)) { warm(pend.kind); return; } run = { ...pend, at: now }; pend = null; }
     // (PROM: a preview started HERE (the panel's JUST ME, a link once its gate opened) waits — up to 3 s — for its sounds, fetched +
     // decoded the moment it was asked for, so the craft's approach never runs ahead of its hum; an EVERYONE preview keeps the shared clock)
     if (!run && forced && !firstAt.has(forced) && fs.soundsReady && !fs.soundsReady(forced)) {
       if (!waitSnd || waitSnd.kind !== forced) waitSnd = { kind: forced, t: performance.now() };
       if (performance.now() - waitSnd.t < 3000) { warm(forced); return; }
     }
+    // (THE BOOT CLEANUP: … and for its own pieces; a held still (&lgs=) + the tests' &lgnow=1 start at once)
+    if (!run && forced && hold == null && !noWait && !ready(forced)) { warm(forced); return; }
     if (!run && forced && performance.now() - lastForce > 2500) {
       waitSnd = null;
       const a = firstAt.get(forced); firstAt.delete(forced);
@@ -585,10 +630,13 @@ export function createLegends({ clock, qp } = {}) {
       // (THE DIRECTOR: a legendary waits its turn behind a holiday / the party's peak when the phone's spectacle budget is full)
       // (11a-2: the abduction lands on the centre circle — never while a holiday centrepiece stands there: fs.centre)
       if (lg && dk > 0.55 && !fs.L.storm && !(lg.kind === 'ufo' && ((fs.L.rain || 0) > 0.2 || fs.centre)) && (!allow || allow('legend', 'legendary'))) {
+        // (a page opened with the craft due in seconds, or already up: it joins once its pieces are in — at its own place on the clock)
+        if (!noWait && lg.s < 12 && !ready(lg.kind)) { warm(lg.kind); st = null; return; }
         const ev = eveningOf(fs.L.local);
         run = { kind: lg.kind, at: now - lg.s * 1000, dir: tr3bDir(ev.y, ev.m, ev.d), forced: false };
       }
     }
+    if (run && run !== ranAs) { ranAs = run; began = { kind: run.kind, left: warmQ.length, ready: ready(run.kind), craft: run.kind === 'tr3b' ? !!tri && triHiNow === triOverlayWanted(fs, hostOf()) : !!beam, overlay: !!triOv, jets: jetsIn, model: modelState, dark: !!(fs.darkReady && fs.darkReady()), waited: warmAt0 ? Math.round(performance.now() - warmAt0) : null }; }
     if (run) {
       sNow = run.forced && hold != null && isFinite(hold) ? hold : (now - run.at) / 1000;
       const len = run.kind === 'ufo' ? UFO_LEN : TR3B_LEN;
@@ -597,7 +645,7 @@ export function createLegends({ clock, qp } = {}) {
         st = run.kind === 'ufo' ? ufoAt(Math.max(0, sNow)) : tr3bAt(Math.max(0, sNow), run.dir);
         warm(run.kind);
         // (the chase's jets: their sprite baked long before they scream across)
-        if (run.kind === 'tr3b' && sNow > 6 && sNow < CHASE.t0 - 2) { const lk = jetLook(fs.L), key = `${Math.round(chaseLen())}|${Math.round(lk.dark * 8)}`; if (key !== jetsWarm) { jetsWarm = key; setTimeout(() => { for (const sc of [0.94, 1, 1.06]) jets.warm(chaseLen() * sc, lk, CHASE_BANK); }, 0); } }
+        if (run.kind === 'tr3b' && sNow > 6 && sNow < CHASE.t0 - 2 && !warmQ.length) { const lk = jetLook(fs.L), key = `${Math.round(chaseLen())}|${Math.round(lk.dark * 8)}`; if (key !== jetsWarm) { jetsWarm = key; warmQ.push(...[0.94, 1, 1.06].map(sc => () => warmJets(sc))); warmT = setTimeout(warmStep, 0); } }
       }
     } else {
       st = null;
@@ -608,7 +656,7 @@ export function createLegends({ clock, qp } = {}) {
       }
     }
   }
-  let upAt = -1e9;
+  let upAt = -1e9, ranAs = null, began = null;   // (began: what was in as the run started — debug().began)
 
   // ---------------------------------------------------------------- THE POWER (the scene asks for each light)
   /** what's left of the power at a screen x (fraction of W) in a band ('city' | 'harbor' | 'near'), i = a light's own id (its lag +
@@ -654,9 +702,9 @@ export function createLegends({ clock, qp } = {}) {
     return { x: st.x * W, y: yc };
   }
   function drawTr3b(c0, fs) {
-    if (!st || run.kind !== 'tr3b') { triLightsNow = null; if (triOv) triOverlayFree(); return; }
+    if (!st || run.kind !== 'tr3b') { triLightsNow = null; if (triOv && !(warmFor === 'tr3b' && !run)) triOverlayFree(); return; }
     const p = triPos(), len = triLen(), dir = run.dir, t = sNow;
-    if (p.x + len < -20 || p.x - len > W + 20) { triLightsNow = null; if (triOv) triOverlayFree(); drawChase(c0, fs); return; }
+    if (p.x + len < -20 || p.x - len > W + 20) { triLightsNow = null; if (triOv && (dir > 0 ? p.x - len > W : p.x + len < 0)) triOverlayFree(); drawChase(c0, fs); return; }   // (freed once it has crossed — not while it is still on its way in)
     // (PROGRESSION B — CITY SIGHTINGS: where a tap finds it; its reaction — the corner lights RACE round the triangle)
     SR.box('tr3b', p.x, p.y + len * 0.05, len * 0.48, len * 0.2);
     const rkT = SR.k('tr3b'), ruT = SR.u('tr3b') || 0;
@@ -1012,9 +1060,16 @@ export function createLegends({ clock, qp } = {}) {
     /** the near pass (after the people on the promenade, before the front row): the abduction */
     near: (c, fs, env) => drawUfo(c, fs, env),
     /** the API: start one now (or at `at`) */
-    start(kind, at, o = {}) { if (kind !== 'ufo' && kind !== 'tr3b') return false; run = { kind, at, dir: o.dir || 1, forced: false }; return true; },
-    stop() { run = null; st = null; },
+    start(kind, at, o = {}) {
+      if (kind !== 'ufo' && kind !== 'tr3b') return false;
+      // (THE BOOT CLEANUP: a start now waits for its pieces — warm → ready; one joined part-way (a moment shared on the clock) starts at once)
+      if (!noWait && clock && Math.abs(clock.now() - at) < 1500 && !ready(kind)) { pend = { kind, at, dir: o.dir || 1, forced: false }; warm(kind); return true; }
+      pend = null; run = { kind, at, dir: o.dir || 1, forced: false }; return true;
+    },
+    stop() { run = null; st = null; pend = null; if (triOv) triOverlayFree(); },
     /** 9g: a link's legendary waiting for the first tap — its craft (+ the TR-3B's dark city: darkWanted) baked meanwhile */
+    /** THE BOOT CLEANUP: every piece of it is in (THE CHAMPION's night B waits for it) */
+    ready,
     prewarm(kind) { if (!run && (kind === 'ufo' || kind === 'tr3b')) warm(kind); },
     /** PROM — the legendary running or due (its craft baking): its sounds are fetched ahead too (scene.js#legendSoundsWarm) */
     warming: () => (run ? run.kind : warmFor || null),
@@ -1060,8 +1115,8 @@ export function createLegends({ clock, qp } = {}) {
     active: () => !!run,
     /** POLISH 4: the scene's dark city bake is wanted (a TR-3B due within the minute, or running) */
     darkWanted: () => (run ? run.kind === 'tr3b' : warmFor === 'tr3b'),
-    debug: () => ({ wheelTop: wheelTop == null ? null : +wheelTop.toFixed(1), craft: lastCraft, run: run ? { ...run } : null, s: +sNow.toFixed(2), phase: st ? st.phase : null, tri: !!tri, saucer: !!saucer, model: modelState, elev: +lastElev.toFixed(1), frame: lastFrame, craft: run && run.kind === 'ufo' ? lastCraft : null, warm: warmFor, ring: { w: +ringW.toFixed(2), taken: +ringTaken.toFixed(2) }, chase: chaseNow, triHi: !!triOv, triDpr: triOv ? +(triOv.width / parseFloat(triOv.style.width)).toFixed(2) : null }),
-    destroy() { for (const s of [saucer, beam, tri]) if (s) s.cv.width = 0; triOverlayFree(); jets.destroy(); },
+    debug: () => ({ wheelTop: wheelTop == null ? null : +wheelTop.toFixed(1), craft: lastCraft, run: run ? { ...run } : null, s: +sNow.toFixed(2), phase: st ? st.phase : null, tri: !!tri, saucer: !!saucer, model: modelState, elev: +lastElev.toFixed(1), frame: lastFrame, craft: run && run.kind === 'ufo' ? lastCraft : null, warm: warmFor, ring: { w: +ringW.toFixed(2), taken: +ringTaken.toFixed(2) }, chase: chaseNow, began, triHi: !!triOv, triDpr: triOv ? +(triOv.width / parseFloat(triOv.style.width)).toFixed(2) : null }),
+    destroy() { clearTimeout(warmT); warmQ = []; for (const s of [saucer, beam, tri]) if (s) s.cv.width = 0; triOverlayFree(); jets.destroy(); },
   };
 }
 // THE VAULT 1C — LIGHTS OUT's card draws THIS craft (the hull, its corners, its circuitry) — the city's own, never a second version

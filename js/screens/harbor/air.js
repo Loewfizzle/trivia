@@ -15,6 +15,7 @@
 //   HELICOPTER  a crafted chopper (glass canopy, a two-tone body, skids, a tail rotor) with a motion-blurred rotor disc; it
 //               comes in, hovers over the harbor and goes; at night a SEARCHLIGHT beam to the water + its pool, a red beacon,
 //               nav lights. fly(route) is the hook for Part 10's party yacht landing.
+import { loadPic } from './f22-model.js';
 import { trafficRate, planPath, navLights, starlinkNight, satTwilight } from './aircraft.js';
 import { safeCtx } from '../../ui/canvas-safe.js';
 import { knob } from '../../core/harbor-schedule.js';
@@ -181,7 +182,7 @@ const HELI = new URL('../../../assets/city/heli/', import.meta.url);
 let heliLoad = null, heliModel = null;
 function loadHeliModel() {
   if (heliLoad) return heliLoad;
-  const img = n => new Promise((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => res(i)); i.onerror = () => rej(new Error(n)); i.src = new URL(n, HELI).href; });
+  const img = n => loadPic(new URL(n, HELI).href);
   heliLoad = (async () => { const r = await fetch(new URL('heli.json', HELI).href); if (!r.ok) throw new Error('heli.json'); const meta = await r.json(), sheets = {}; for (const lt of meta.lights) sheets[lt] = await img(`heli-${lt}.webp`); heliModel = { meta, sheets }; return heliModel; })();
   heliLoad.catch(() => { heliLoad = null; });
   return heliLoad;
@@ -193,12 +194,12 @@ const BHELI = new URL('../../../assets/city/blackhelo/', import.meta.url);
 let blackLoad = null, blackModel = null;
 function loadBlackModel() {
   if (blackLoad) return blackLoad;
-  const img = n => new Promise((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => res(i)); i.onerror = () => rej(new Error(n)); i.src = new URL(n, BHELI).href; });
+  const img = n => loadPic(new URL(n, BHELI).href);
   blackLoad = (async () => { const r = await fetch(new URL('blackhelo.json', BHELI).href); if (!r.ok) throw new Error('blackhelo.json'); const meta = await r.json(); const [b, rot] = await Promise.all([img('blackhelo.webp'), img('rotor.webp')]); blackModel = { meta, sheets: { black: b }, rotor: rot }; return blackModel; })();
   blackLoad.catch(() => { blackLoad = null; });
   return blackLoad;
 }
-function dropBlackModel() { if (blackModel) { blackModel.sheets.black.src = ''; blackModel.rotor.src = ''; } blackModel = null; blackLoad = null; }
+function dropBlackModel() { if (blackModel) { for (const p of [blackModel.sheets.black, blackModel.rotor]) { if (p.close) p.close(); else p.src = ''; } } blackModel = null; blackLoad = null; }
 
 // ---- the module
 export function createAir() {

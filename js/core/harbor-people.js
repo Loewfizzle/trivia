@@ -1039,7 +1039,7 @@ export function folkAt(t, world, cache = new Map()) {
   const cabOcc = (a, b) => [...cabsNear(a, b).flatMap(pl => occOf(pl.riders)), ...occOf(standsNear(a, b).map(pl => pl.rider))];
   const A = k => get(`A|${k}`, () => { const t0 = k * B; return blockVisits(0, k, M, { ...cx, others: [...busesNear(t0, t0 + B).flatMap(b => occOf(riders(b))), ...routineOcc(t0, t0 + B), ...cabOcc(t0, t0 + B)] }); });
   const Bv = k => get(`B|${k}`, () => { const t0 = k * B + B / 2, bs = busesNear(t0, t0 + B); return blockVisits(1, k, M, { ...cx, others: [...occOf(A(k)), ...occOf(A(k + 1)), ...bs.flatMap(b => occOf(riders(b))), ...routineOcc(t0, t0 + B), ...cabOcc(t0, t0 + B)], seats: [...seatsOf(A(k)), ...seatsOf(A(k + 1))] }); });
-  if (world.warm) { const [w, k] = world.warm; if (w === 'A') A(k); else Bv(k); return null; }
+  if (world.warm) { const [w, k] = world.warm; if (w === 'A') A(k); else if (w === 'cabs') { cabBlock(k); standBlock(k); } else Bv(k); return null; }   // (cabs: THE BOOT CLEANUP — a new hold's own plans)
   const ka = Math.floor(t / B), kb = Math.floor((t - B / 2) / B);
   const buses = busesLive(t, t).filter(b => t >= b.tE && t < b.tX);
   // 11a-1 — THE PEOPLE OF THE HOLIDAYS (core/harbor-holidayfolk.js): Halloween night's trick-or-treaters + zombies (seeded per block, on
