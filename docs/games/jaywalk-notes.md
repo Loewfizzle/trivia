@@ -2550,3 +2550,126 @@ Every trailing `//` note (≥ 30 characters) and every multi-line `/** … */` b
 - `if (mode === 'run' && run && !isOver(run)) flush(true);` — // (a QUIT mid-run: what was hopped is in the proof)
 - `if (W) W.close();` — // (… what is logged leaves now, in order; nothing is tried again once the view is gone)
 - `if (performance.now() - (globalThis.__nsAgainAt || -1e9) < 3000) park(play, night); else { night.des` — // (leaving: the run's picture + ≈ 15 MB of decoded sounds are let go)
+
+## TAP (Nov 30 2026) — the notes moved out of the start bundle
+
+### js/games/jaywalk/controls.js — before `export const TAPS_WAIT = 2, TAP_WAIT_TICKS = 12;`
+
+```js
+/** TAP (Nov 30 — docs/jaywalk.md "THE CONTROLS") — QUICK TAPS COUNT, THE MASH TRIMMED: the hops asked for and not yet given to the engine. PURE,
+ *  made once, nothing made per tap. The clock is the run's own TICKS (`at` = the tick its lift fell in, fractions and all): a stalled phone that
+ *  catches up gives its taps as if it had never stalled, and no frame clock reaches what is logged.
+ *  ask(run, d, at) → false = dropped BEFORE it is logged: 2 hops already wait (the engine's one `buf` counted)
+ *  take(run, log) → the hop the engine can use NOW (idle, or hopping with its buffer empty, and the recorder allows it), else '' — one that
+ *  waited longer than TAP_WAIT_TICKS is dropped, never logged (stopping stops) */
+```
+
+### js/games/jaywalk/controls.js — before `export function wireControls(`
+
+```js
+/** wire a play area: onHop(dir, at) for every hop (at = the event's own time), onAny() for any finished touch (the end screen's HOP AGAIN), onPress(on) while a touch is
+ *  down and unspent (the kid's crouch — it ends when the touch fires its hop, lifts, or is cancelled). → off()
+ *  TAP (Nov 30 — HIGH RISE THE TAP FRAME's fix): live() = a run is on → its touches are taken WHOLE (no click, no synthetic mouse events, no hover +
+ *  highlight built out of every hop); never on a start / an end screen, while watching, or with a field in focus. `data-play` = no control: the
+ *  console's tap watch reads nothing here */
+```
+
+### js/games/jaywalk/numerals.js — before `export function createCount(el) {`
+
+```js
+/** TAP (Nov 30) — THE LANE COUNT, BAKED AHEAD: two faces on one spot, each its own layer; the hidden one holds the NEXT lane's number, laid out +
+ *  painted in a quiet frame — a landing only swaps which one shows (opacity). A digit that does not change is not touched. The box, the font and
+ *  the glow are the element's own (inherited): a number of another length is not baked (the size steps down there) — it is set as it always was.
+ *  createCount(el) → { set(n), bake() } — `data-num` / `data-dg` / aria-label stay on `el` (a reader's + the checks' number) */
+```
+
+### js/games/jaywalk/view.js — before `const dup = () => !!(st && st.dupTab);`
+
+```js
+  // JAYWALK FIXES + MATCH (FREEFALL FIX B, ported — docs/jaywalk.md "THE MATCH FIXES"): A YIELDED DUPLICATE TAB (the same slot open twice:
+  // `state.dupTab` — app.js) NEVER WRITES PROOF — no GO, no chunk, no end; a match is watched; the tab that takes over is adopted again from
+  // the node (a refresh's rejoin) · S1: the server's time MY run ended + the podium's re-score count · S9: the plain list's timer
+```
+
+### js/games/jaywalk/view.js — before `const LOOK_WAIT_MS = 2000;`
+
+```js
+  // ---- JAYWALK FINAL — THE LOAD SNAP (the owner, Nov 24): a fresh solo / daily scene stays under its look's haze until its FINAL look is in — the
+  // models, the time of day on the phone's sun, today's season (THE SEASONAL PACK applied on the start screen: the run's own day is the same
+  // one) — then shows ONCE, LOOK_WAIT_MS at most. A pack later than that eases in (night.js#fadeLook) while the start screen is still up.
+  // A match keeps its own path (the host's time of day, its season at the count); a parked scene (PLAY AGAIN) is already right
+```
+
+### js/games/jaywalk/view.js — before `function startGate() {`
+
+```js
+  /** JAYWALK FINAL — THE FIRST-TAP HOLD: resolves once the scene owes no warm-up (night.js#startBusy) — the loaders' last steps only inside
+   *  START_HOLD_MS; a link still in flight past it shows GETTING READY and holds on, START_HOLD_MAX at most. The frames keep drawing (the still
+   *  screen warms them); a hidden page or a gone view lets go at once */
+```
+
+### js/games/jaywalk/view.js — before `const roomGone = roomLeftOf(() => (D ? '' : code));`
+
+```js
+  /** S6 (a) — A DELIBERATE LEAVE mid-run (FREEFALL FIX B's, ported): this phone is leaving its room (room.js's hub — never a kick) with a live
+   *  proven match run → its END goes up AT ONCE, written straight: the proof writer sends nothing once the room is left (THE LATE PROOF CHUNK),
+   *  and the others never wait 18 s (+ a dropped signal's wait) for a phone that left. The end = the judge's own replay of the moves HANDED
+   *  OVER (the kid stands from his last one — replay.js), so the server's check of `e` agrees. The rules take it on the player's own GO alone */
+```
+
+### js/games/jaywalk/view.js — before `const d = dup() && !D;`
+
+```js
+    // (FIX B — A YIELDED DUPLICATE TAB, EVERY EDGE (FREEFALL's fresh-eyes MUST, ported): a match tab that yields is adopted again as a
+    //  WATCHER — its local run, which can no longer be written, is dropped; a tab that TAKES OVER is adopted again from the node (a refresh's
+    //  rejoin: its own moves replayed, writing on). A SOLO run proven when its tab yielded writes nothing until the take-over (the writer
+    //  reads `proven`); the other tab's run is never proven (askGo), so one tab only ever writes a node)
+```
+
+### js/games/jaywalk/view.js — before `clearTimeout(plainT);`
+
+```js
+    // S9 — THE PODIUM's FALLBACK (FREEFALL FIX B's, ported): in a match the shared block (ui/end-board.js — lazy) is the only LIST of the
+    // places; if it did not load, or its kits failed (no rows), a plain three-line list in the body shows the top 3 and their lanes
+```
+
+### js/games/jaywalk/view.js — before `let TODV = null, SUNV = null, sunT = -1e9, sunAsk = false, todDirty = true;`
+
+```js
+// VARIETY A — THE TIMES OF DAY (daylook.js): AUTO = the time of day by the clock on the CITY's sun model — the phone's own (solo + the daily) or
+// the HOST's, locked at the match's start (`game.lk` — every phone the same look); DAY = noon, NIGHT = night. Re-read once a second + at once
+// on a change of the setting ('ns-look'); the sun itself every minute.
+```
+
+### js/games/jaywalk/view.js — before `goBehind({ stamp: () => stampT0(treePath(), 'jaywalk'), gate: startGate, waiting`
+
+```js
+    // (THE PROOF PASS — THE STAMP: the tree's first write, right ahead of the GO — core/proof.js; THE CONSOLE FIX: the GO behind its answer)
+    // (JAYWALK FINAL — THE FIRST-TAP HOLD: the stamp at the tap as before; the GO behind it AND the scene's warm-up — START_HOLD_MS at most)
+    // (LAST MILE — THE GO GUARD: no GO once the run stopped waiting — the player left, or it went unproven meanwhile — kit/proof-writer.js#goBehind)
+```
+
+### js/games/jaywalk/sfx.js — before `if (!o.late && !(audioUnlocked() && audioHushed())) gate.when(() => decode().the`
+
+```js
+      // (not ready: the first tap's own sound, or the first play of a sound just fetched — wait for the decode, play if still fresh)
+      // (THE AUDIO FIXES: MUTED / ALL OFF — nothing sounds, nothing waits, nothing is made; suspended / interrupted — ONE wait for the
+      //  context's return (onResume), the latest sound only; before the first tap — ONE wait for it. It was a listener kept for good + a
+      //  decode of every file at EVERY call while the phone was muted)
+```
+
+### js/games/jaywalk/sfx.js — before `try {`
+
+```js
+// THE AUDIO FIXES (Nov 25) — iOS's CONTEXT REBUILD (engine.js#rebuild, inside a tap: a stuck / frozen context replaced): every node, buffer
+// and loop handle here belonged to the OLD context — its voices would never end (the voice cap filled for good), its bus was a dead limiter,
+// the bell / the stopwatch pointed at sources that no longer sound. Everything is let go + decoded again for the new one; the bell comes back
+// if its signals are still flashing, the stopwatch at its next cue.
+```
+
+### js/games/jaywalk/sfx.js — before `const ARM = ['hop', 'land-wood', 'area-arrive', 'hit', 'splash', 'new-best'].map`
+
+```js
+// TAP (Nov 30 — HIGH RISE THE TAP FRAME's fix): ARMED AHEAD — a hop's own sounds have their source, its buffer and its gain made + wired in a QUIET
+// frame; play() only sets the pitch + the level and starts it. None armed (two in a row, a new context) = made on the spot, as before.
+```

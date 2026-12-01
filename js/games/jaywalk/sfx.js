@@ -63,6 +63,32 @@ function out(ctx) {
   bus = comp;
   return bus;
 }
+// TAP (Nov 30 — HIGH RISE THE TAP FRAME's fix): ARMED AHEAD — a hop's own sounds have their source, its buffer and its gain made + wired in a QUIET …
+const ARM = ['hop', 'land-wood', 'area-arrive', 'hit', 'splash', 'new-best'].map(id => ({ id, key: '', src: null, g: null, ctx: null, buf: null })), ARM_BY = Object.fromEntries(ARM.map(a => [a.id, a]));
+let armedN = 0;
+/** arm ONE sound still unarmed → true = one was · false = all are, or nothing may sound (muted, locked, undecoded: nothing is made) */
+export function armNext() {
+  try {
+    const ctx = getContext();
+    if (!ctx || !isUnlocked() || bufCtx !== ctx) return false;
+    for (let i = 0; i < ARM.length; i++) {
+      const a = ARM[i];
+      if (a.src && a.ctx === ctx && a.buf === bufs.get(a.key)) continue;
+      const key = `${a.id}:${BY[a.id].b ? pick(a.id) : 'a'}`, buf = bufs.get(key);
+      if (!buf) continue;
+      disarm(a);
+      a.key = key; a.ctx = ctx; a.buf = buf; a.g = ctx.createGain(); a.src = ctx.createBufferSource(); a.src.buffer = buf;
+      a.src.connect(a.g); a.g.connect(out(ctx)); armedN++;
+      return true;
+    }
+  } catch { /* made on the spot */ }
+  return false;
+}
+function disarm(a) { if (a.src) { try { a.src.disconnect(); a.g.disconnect(); } catch { /* gone */ } } a.src = a.g = a.ctx = a.buf = null; a.key = ''; }
+const disarmAll = () => { for (let i = 0; i < ARM.length; i++) disarm(ARM[i]); };
+/** (the checks) the sounds armed now · how many were ever armed */
+export const armed = () => ({ ids: ARM.filter(a => a.src).map(a => a.id), made: armedN });
+const VOX = [];   // (the voices sounding, read at a play: one array, never a copy a sound)
 /** … */
 export function play(id, o = {}) {
   const s = BY[id];
@@ -74,19 +100,19 @@ export function play(id, o = {}) {
     const ctx = getContext();
     // (isUnlocked() = running OR NAPPING — CITY I's PODCAST MODE suspends the context between effects and a source's own start wakes it …
     if (!isUnlocked() || !ctx || !bufs.get(key) || bufCtx !== ctx) {
-      // (not ready: the first tap's own sound, or the first play of a sound just fetched — wait for the decode, play if still fresh)
-      // (THE AUDIO FIXES: MUTED / ALL OFF — nothing sounds, nothing waits, nothing is made; suspended / interrupted — ONE wait for the
-      //  context's return (onResume), the latest sound only; before the first tap — ONE wait for it. It was a listener kept for good + a
-      //  decode of every file at EVERY call while the phone was muted)
+      // (not ready: the first tap's own sound, or the first play of a sound just fetched — wait for the decode, play if still fresh) …
       if (!o.late && !(audioUnlocked() && audioHushed())) gate.when(() => decode().then(() => { if (performance.now() - t0 < (s.loop ? 1500 : 220)) { const h = play(id, { ...o, ab, late: true }); if (h && o.onLate) o.onLate(h); } }));
       return null;
     }
-    const voices = [...live], a = admit(voices, s.pri);
+    VOX.length = 0; for (const v of live) VOX.push(v);
+    const voices = VOX, a = admit(voices, s.pri);
     if (!a.ok) return null;
     if (s.max && voices.filter(q => q.id === id).length >= s.max) return null;
     if (a.drop >= 0) voices[a.drop].end();
-    const src = ctx.createBufferSource(), g = ctx.createGain(), v = { src, g, pn: null, id, pri: s.loop ? 9 : s.pri, at: t0, fade: s.fade || 0 };
-    src.buffer = bufs.get(key); src.playbackRate.value = o.rate || 1; src.loop = !!(o.loop || s.loop);
+    const A = !o.pan && !o.loop && !s.loop ? ARM_BY[id] : null, ready = !!A && !!A.src && A.ctx === ctx && A.buf === bufs.get(key);
+    const src = ready ? A.src : ctx.createBufferSource(), g = ready ? A.g : ctx.createGain(), v = { src, g, pn: null, id, pri: s.loop ? 9 : s.pri, at: t0, fade: s.fade || 0 };
+    if (ready) { A.src = A.g = A.ctx = A.buf = null; A.key = ''; } else src.buffer = bufs.get(key);
+    src.playbackRate.value = o.rate || 1; src.loop = !!(o.loop || s.loop);
     // (THE AUDIO FIXES — THE LATE CUES: an MP3's encoder lead-in (out-drop 27.9 ms, runway-tick 26.8, leaf-crunch 22.4, area-arrive 15.5 —
     //  measured) is skipped: the sound starts at its first audible sample, ON its hop — HIGH RISE's rule, ONE helper: audio/sfx-kit.js)
     const lead = leadIn(src.buffer);
@@ -94,7 +120,7 @@ export function play(id, o = {}) {
     // (H5A — PANNED by the side it is on: a stereo panner where the browser has one; none = the middle)
     let tail = g;
     if (o.pan && ctx.createStereoPanner) { try { const pn = ctx.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(pn); tail = pn; v.pn = pn; } catch { tail = g; } }
-    src.connect(g); tail.connect(out(ctx));
+    if (!ready) { src.connect(g); tail.connect(out(ctx)); }
     // (THE AUDIO FIXES: a voice's gain + panner LEAVE the graph when it ends — they stayed wired to the limiter for the page's life)
     src.start(0, lead); live.add(v); src.onended = () => { live.delete(v); unwire(v); };
     // (H5B — a sound with a `fade` NEVER stops dead: its own end ramps out over its last `fade` s — the take's tail is not trusted …)
@@ -111,7 +137,7 @@ export function play(id, o = {}) {
   } catch { return null; }
 }
 /** the game is LEFT (not PLAY AGAIN): the decoded sounds are let go — the fetched bytes stay, the next visit decodes them again */
-export function release() { stopAll(); bufs.clear(); decoding.clear(); gate.reset(); bufCtx = null; }
+export function release() { stopAll(); bufs.clear(); decoding.clear(); gate.reset(); bufCtx = null; disarmAll(); }
 /** a voice's nodes out of the graph (its end; a context iOS replaced) */
 function unwire(v) { try { v.src.disconnect(); } catch { /* gone */ } try { v.g.disconnect(); } catch { /* gone */ } if (v.pn) { try { v.pn.disconnect(); } catch { /* gone */ } } }
 /** silence everything still sounding (the unmount, the lab closing) — a sound with a `fade` (the train's) ramps out, the rest stop */
@@ -157,15 +183,12 @@ export const totals = () => ({ ...total, by: { ...total.by } });
 export const decoded = () => [...bufs.entries()].map(([key, b]) => ({ key, s: +b.duration.toFixed(3), lead: +leadIn(b).toFixed(4) }));
 export const waiting = () => gate.waiting();
 
-// THE AUDIO FIXES (Nov 25) — iOS's CONTEXT REBUILD (engine.js#rebuild, inside a tap: a stuck / frozen context replaced): every node, buffer
-// and loop handle here belonged to the OLD context — its voices would never end (the voice cap filled for good), its bus was a dead limiter,
-// the bell / the stopwatch pointed at sources that no longer sound. Everything is let go + decoded again for the new one; the bell comes back
-// if its signals are still flashing, the stopwatch at its next cue.
+// THE AUDIO FIXES (Nov 25) — iOS's CONTEXT REBUILD (engine.js#rebuild, inside a tap: a stuck / frozen context replaced): every node, buffer …
 try {
   onRebuild(() => {
     for (const v of [...live]) { v.src.onended = null; unwire(v); }   // (the old context is CLOSED: silent already — let go, never a stop)
     live.clear(); bus = null; busCtx = null; bufs.clear(); decoding.clear(); gate.reset(); bufCtx = null;
-    bell = null; tick = null;
+    bell = null; tick = null; disarmAll();
     if (bytes.size) decode().then(() => { if (bellWant && !bell) onCue({ cue: 'bell-on' }); }, () => {});
   });
 } catch { /* no engine */ }

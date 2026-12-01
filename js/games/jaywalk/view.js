@@ -42,7 +42,7 @@ import { buildEnd, finalRows } from './victory.js';
 import { keepOwnSplits } from './splits-card.js';
 import { createMomentsView } from './moments-view.js';
 import { keepShot, shotMs } from './shot.js';
-import { setNum, prepNums } from './numerals.js';
+import { createCount, prepNums } from './numerals.js';
 import { BOARD, TABLE_KEEP_MS, parseTable, linesFor, isRecord, crossedFriends } from './lines.js';
 
 /** how long the hit is seen before the end screen / the spectator's view covers it (ms) */
@@ -94,9 +94,7 @@ const tierMem = () => { const m = /^([012]):(\d+)$/.exec(getPref('tier', '')); r
 /** HOW A RUN ENDED, in the game's words (causes.js#runLine — the vehicle named is the one the scene drew) */
 /** H5B — THE LOOK on this phone now: the console's GAME LOOK (AUTO · DAY · NIGHT, per phone, live) — VARIETY A: through THE TIME OF DAY */
 const lookNow = () => (TODV ? TODV.look : document.body.dataset.look === 'day' ? 'day' : 'night');
-// VARIETY A — THE TIMES OF DAY (daylook.js): AUTO = the time of day by the clock on the CITY's sun model — the phone's own (solo + the daily) or
-// the HOST's, locked at the match's start (`game.lk` — every phone the same look); DAY = noon, NIGHT = night. Re-read once a second + at once
-// on a change of the setting ('ns-look'); the sun itself every minute.
+// VARIETY A — THE TIMES OF DAY (daylook.js): AUTO = the time of day by the clock on the CITY's sun model — the phone's own (solo + the daily) or …
 let TODV = null, SUNV = null, sunT = -1e9, sunAsk = false, todDirty = true;
 function phoneSun() {
   if (!sunAsk && performance.now() - sunT > 55000) { sunAsk = true; sunAt(serverNow()).then(s => { if (s) { SUNV = s; todDirty = true; } }).finally(() => { sunAsk = false; sunT = performance.now(); }); }
@@ -120,6 +118,10 @@ export function createView() {
   let code = '', uid = '', matchId = '', mode = 'wait', D = null;
   let run = null, course = START, log = [], go = 0, proven = false, asked = false, goTries = 0, haveGo = false, cvAsked = false, cvMine = 0;
   const queue = createTapQueue();
+  // TAP (Nov 30) — A QUIET FRAME: `calm` = frames since a lift / a hop's start / a landing; the count's next face, the armed sounds + the proof's
+  // chunk are done in one (a chunk waits `held` frames at most: 6 — a match 2)
+  const CALM = 3;
+  let calm = 0, held = 0, count = null;
   let wroteE = false, overAt = 0, goTimer = 0, shotAt = 0, lastPump = 0, lateGo = false;
   let todAt = -1e9, todKey = '';
   let t0srv = 0, t0perf = 0, last = 0, markUntil = 0, lanesShown = -1, sndOn = false, bot = null, pinned = false, revealed = false;
@@ -138,9 +140,7 @@ export function createView() {
   // while watching, on the final screen — a step the rule decides in play waits for it (the canvas is never reallocated mid-run)
   let quietNow = true;
   let mergedSeen = '';
-  // JAYWALK FIXES + MATCH (FREEFALL FIX B, ported — docs/jaywalk.md "THE MATCH FIXES"): A YIELDED DUPLICATE TAB (the same slot open twice:
-  // `state.dupTab` — app.js) NEVER WRITES PROOF — no GO, no chunk, no end; a match is watched; the tab that takes over is adopted again from
-  // the node (a refresh's rejoin) · S1: the server's time MY run ended + the podium's re-score count · S9: the plain list's timer
+  // JAYWALK FIXES + MATCH (FREEFALL FIX B, ported — docs/jaywalk.md "THE MATCH FIXES"): A YIELDED DUPLICATE TAB (the same slot open twice: …
   const dup = () => !!(st && st.dupTab);
   let wasDup = false, soloHeld = false, whyNot = '', outSrv = 0, finalRes = '', plainT = 0, leftSent = false;
   const frames = [], cost = [], stamps = [], adopts = [], watch = { n: 0, car: 0, water: 0, logs: 0, held: 0, air: 0, late: 0, undead: 0 };
@@ -182,7 +182,7 @@ export function createView() {
   const nameOf = u => String(playerOf(u).name || 'GHOST').toUpperCase();
 
   function build(el) {
-    lanesEl = h('div.jw-lanes'); setNum(lanesEl, 0); prepNums(lanesEl); markEl = h('div.jw-mark', '');
+    lanesEl = h('div.jw-lanes'); count = createCount(lanesEl); count.set(0); prepNums(lanesEl); markEl = h('div.jw-mark', '');
     hintEl = getPref('hint', '') ? null : h('div.jw-hint', 'TAP TO HOP · SWIPE TO STEP');
     orderEl = h('ol.jw-order', { 'aria-label': 'The order' }); tagsEl = h('div.jw-tags', { 'aria-hidden': 'true' });
     countEl = h('div.jw-count', { 'aria-live': 'polite' }); watchEl = h('div.jw-watch'); overEl = h('div.jw-over.mk-theme');
@@ -214,7 +214,7 @@ export function createView() {
     // (H4B — THE TIER IS REMEMBERED: a phone that stepped down starts there next time)
     tiers = createTiers({ apply: t => { if (night) night.setTier(t); if (!pinned) setPref('tier', `${t}:${Math.round(serverNow())}`); }, initial: night.tier(), stutter: true, quiet: () => quietNow });
     // (LAST MILE — THE CROUCH ON TOUCH: the kid squashes while a finger is down — visual only; the hop still fires on the release)
-    offControls = wireControls(play, { onHop: hop, onAny: nextFollow, onPress: on => { if (night) night.press(on && !watching && (waitTap || (mode === 'run' && !!run && !isOver(run)))); } });
+    offControls = wireControls(play, { live: () => mode === 'run' && !!run && !isOver(run) && !watching && !waitTap, onHop: hop, onAny: nextFollow, onPress: on => { if (night) night.press(on && !watching && (waitTap || (mode === 'run' && !!run && !isOver(run)))); } });
     // the sounds: the SHARED SFX bus; silent if anything fails — audio is polish …
     try { SFX.fetchSounds(); if (isMatch) SFX.fetchSounds(SFX.MATCH_SOUNDS); seasonSounds(dayOfRun(serverNow())); sndOn = true; Promise.resolve(SFX.decode()).catch(() => {}); } catch { sndOn = false; }
   }
@@ -245,10 +245,7 @@ export function createView() {
     offGL = () => { offGL = null; clearTimeout(t); cv.removeEventListener('webglcontextlost', lost); cv.removeEventListener('webglcontextrestored', remake); };
   }
 
-  // ---- JAYWALK FINAL — THE LOAD SNAP (the owner, Nov 24): a fresh solo / daily scene stays under its look's haze until its FINAL look is in — the
-  // models, the time of day on the phone's sun, today's season (THE SEASONAL PACK applied on the start screen: the run's own day is the same
-  // one) — then shows ONCE, LOOK_WAIT_MS at most. A pack later than that eases in (night.js#fadeLook) while the start screen is still up.
-  // A match keeps its own path (the host's time of day, its season at the count); a parked scene (PLAY AGAIN) is already right
+  // ---- JAYWALK FINAL — THE LOAD SNAP (the owner, Nov 24): a fresh solo / daily scene stays under its look's haze until its FINAL look is in — the …
   const LOOK_WAIT_MS = 2000;
   function coverUntilLook() {
     const n = night, t0 = performance.now(), day = dayOfRun(serverNow());
@@ -326,9 +323,7 @@ export function createView() {
     clearTimeout(goTimer);
     goTimer = setTimeout(() => { if (!gone && m === matchId && mode === 'wait') unproven('no answer'); }, GO_WAIT_MS);
     expectRefusal(path, 'jaywalk GO: already written (a rejoin) or the rules are not published yet');
-    // (THE PROOF PASS — THE STAMP: the tree's first write, right ahead of the GO — core/proof.js; THE CONSOLE FIX: the GO behind its answer)
-    // (JAYWALK FINAL — THE FIRST-TAP HOLD: the stamp at the tap as before; the GO behind it AND the scene's warm-up — START_HOLD_MS at most)
-    // (LAST MILE — THE GO GUARD: no GO once the run stopped waiting — the player left, or it went unproven meanwhile — kit/proof-writer.js#goBehind)
+    // (THE PROOF PASS — THE STAMP: the tree's first write, right ahead of the GO — core/proof.js; THE CONSOLE FIX: the GO behind its answer) …
     goBehind({ stamp: () => stampT0(treePath(), 'jaywalk'), gate: startGate, waiting: () => !gone && m === matchId && mode === 'wait',
       rearm() { clearTimeout(goTimer); goTimer = setTimeout(() => { if (!gone && m === matchId && mode === 'wait') unproven('no answer'); }, GO_WAIT_MS); },
       write: () => dbSet(dbRef(path), serverTimestamp()), read: () => dbGet(dbRef(path)) }).then(snap => {
@@ -420,6 +415,7 @@ export function createView() {
     if (waitTap) { begin(d); return; }
     if (mode !== 'run' || (run && isOver(run))) return;
     const c = tickNow();
+    calm = 0;
     if (c.t < 0 || !queue.ask(run, d, c.t + c.a)) return;
     if (hintEl) { hintEl.remove(); hintEl = null; setPref('hint', '1'); }
   }
@@ -432,9 +428,7 @@ export function createView() {
     if (D) { root.classList.add('is-veiled'); veilAt = 0; veilFrom = performance.now(); }
   }
   function hideStart() { if (startEl) { startEl.remove(); startEl = null; } if (root) root.classList.remove('is-waiting', 'is-veiled'); }
-  /** JAYWALK FINAL — THE FIRST-TAP HOLD: resolves once the scene owes no warm-up (night.js#startBusy) — the loaders' last steps only inside
-   *  START_HOLD_MS; a link still in flight past it shows GETTING READY and holds on, START_HOLD_MAX at most. The frames keep drawing (the still
-   *  screen warms them); a hidden page or a gone view lets go at once */
+  /** JAYWALK FINAL — THE FIRST-TAP HOLD: resolves once the scene owes no warm-up (night.js#startBusy) — the loaders' last steps only inside … */
   function startGate() {
     const t0 = tapAt || performance.now();
     let note = null;
@@ -484,6 +478,7 @@ export function createView() {
     const ev = [];
     step(run, course, d, ev);
     for (const e of ev) {
+      if (e.e === 'hop' || e.e === 'land') calm = 0;
       if (e.e === 'best') onBest(e.lane);
       // THE ARRIVAL BANNER: the area's name + its LANE with its sound — this phone's own kid only; the Mothership's warning / OUT / the end win
       if (e.e === 'landmark') {
@@ -519,7 +514,7 @@ export function createView() {
       record = true;
       night.flashLine('best', lines.best);
       lanesEl.classList.add('is-record');
-      lanesEl.classList.remove('is-pop', 'is-flash'); void lanesEl.offsetWidth; lanesEl.classList.add('is-flash');
+      lanesEl.classList.remove('is-pop', 'is-pop2'); lanesEl.classList.add('is-flash');   // (TAP: no forced layout in the landing's frame — another animation's name starts by itself)
       setTimeout(() => { if (lanesEl) lanesEl.classList.remove('is-flash'); }, 720);
       if (sndOn) { try { SFX.play('new-best'); } catch { /* silent */ } }
     }
@@ -577,10 +572,7 @@ export function createView() {
     wroteE = true;
     W.end({ l: run.best, t: run.bestT, w: String(run.cause || '').slice(0, 12) });
   }
-  /** S6 (a) — A DELIBERATE LEAVE mid-run (FREEFALL FIX B's, ported): this phone is leaving its room (room.js's hub — never a kick) with a live
-   *  proven match run → its END goes up AT ONCE, written straight: the proof writer sends nothing once the room is left (THE LATE PROOF CHUNK),
-   *  and the others never wait 18 s (+ a dropped signal's wait) for a phone that left. The end = the judge's own replay of the moves HANDED
-   *  OVER (the kid stands from his last one — replay.js), so the server's check of `e` agrees. The rules take it on the player's own GO alone */
+  /** S6 (a) — A DELIBERATE LEAVE mid-run (FREEFALL FIX B's, ported): this phone is leaving its room (room.js's hub — never a kick) with a live … */
   const roomGone = roomLeftOf(() => (D ? '' : code));
   function leaveEnd() {
     if (leftSent || !isMatch || !runLive() || wroteE || dup() || !W || !roomGone()) return;
@@ -784,7 +776,7 @@ export function createView() {
       let n = 0;
       while (run.t < c.t && !isOver(run) && n++ < CATCH_UP) tick();
       a = isOver(run) || run.t < c.t || c.t < 0 ? 0 : c.a;
-      flush(false);
+      if (calm >= (isMatch ? 2 : CALM) || ++held > (isMatch ? 2 : 6)) { held = 0; flush(false); }
       if (isOver(run)) onOver();
       else if (sndOn && now - awakeAt > 1000) { awakeAt = now; awake(true); }
     }
@@ -835,9 +827,10 @@ export function createView() {
     if (TEST && frames.length < 20000) { frames.push(dt); cost.push(performance.now() - t0); stamps.push(now); }
     const shownBest = watching && drawRun !== run ? drawRun.best : run.best;
     if (shownBest !== lanesShown) {
-      lanesShown = shownBest; setNum(lanesEl, shownBest);
+      lanesShown = shownBest; count.set(shownBest);
       if (shownBest > 0) { popN ^= 1; lanesEl.classList.remove('is-pop', 'is-pop2'); lanesEl.classList.add(popN ? 'is-pop2' : 'is-pop'); }
     }
+    if (++calm > CALM) { if (calm === CALM + 1) count.bake(); else if (sndOn) SFX.armNext(); }
     if (markUntil && now > markUntil) { markEl.textContent = ''; markUntil = 0; }
     if (arriveEl && arriveEl.on() && !arriveNow()) arriveEl.hide();
     if (mode === 'over' || (isMatch && g && g.phase === 'final')) endScreen();
@@ -878,8 +871,7 @@ export function createView() {
     finalWrap = h('div.jw-final', final.el);
     root.classList.add('is-over'); root.append(finalWrap); night.rest(true);
     finalRes = resKey(st.game || g);
-    // S9 — THE PODIUM's FALLBACK (FREEFALL FIX B's, ported): in a match the shared block (ui/end-board.js — lazy) is the only LIST of the
-    // places; if it did not load, or its kits failed (no rows), a plain three-line list in the body shows the top 3 and their lanes
+    // S9 — THE PODIUM's FALLBACK (FREEFALL FIX B's, ported): in a match the shared block (ui/end-board.js — lazy) is the only LIST of the …
     clearTimeout(plainT);
     if (!solo) { const rows = finalRows(g, code).slice(0, 3), F = final; plainT = setTimeout(() => plainList(F, rows), PLAIN_AFTER_MS); }
   }
@@ -943,10 +935,7 @@ export function createView() {
   function sync() {
     const g = st.game;
     if (!g || !night) return;
-    // (FIX B — A YIELDED DUPLICATE TAB, EVERY EDGE (FREEFALL's fresh-eyes MUST, ported): a match tab that yields is adopted again as a
-    //  WATCHER — its local run, which can no longer be written, is dropped; a tab that TAKES OVER is adopted again from the node (a refresh's
-    //  rejoin: its own moves replayed, writing on). A SOLO run proven when its tab yielded writes nothing until the take-over (the writer
-    //  reads `proven`); the other tab's run is never proven (askGo), so one tab only ever writes a node)
+    // (FIX B — A YIELDED DUPLICATE TAB, EVERY EDGE (FREEFALL's fresh-eyes MUST, ported): a match tab that yields is adopted again as a …
     const d = dup() && !D;
     if (d !== wasDup) {
       if (isMatch && course !== START) { go = 0; if (!d) { watching = false; followUid = ''; followPick = ''; callDone = false; if (root) root.classList.remove('is-watching'); } }

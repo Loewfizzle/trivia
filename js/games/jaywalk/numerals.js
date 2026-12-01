@@ -51,6 +51,37 @@ export function setNum(el, text) {
   el.dataset.num = t; el.dataset.dg = String(t.length); el.setAttribute('aria-label', t);
   el.replaceChildren(...t.split('').map(ch => { const s = document.createElement('span'); s.className = ch === '1' ? 'jw-dg jw-d1' : ch >= '0' && ch <= '9' ? 'jw-dg' : 'jw-dgx'; s.textContent = ch; s.setAttribute('aria-hidden', 'true'); return s; }));
 }
+/** TAP (Nov 30) — THE LANE COUNT, BAKED AHEAD: two faces on one spot, each its own layer; the hidden one holds the NEXT lane's number, laid out + … */
+export function createCount(el) {
+  const face = () => { const f = document.createElement('div'); f.className = 'jw-cf'; f.setAttribute('aria-hidden', 'true'); return f; };
+  const F = [face(), face()], has = ['', ''];
+  let on = 0;
+  F[1].classList.add('is-next');
+  el.classList.add('jw-two'); el.replaceChildren(F[0], F[1]);
+  const put = (i, t) => {
+    const f = F[i];
+    while (f.childNodes.length > t.length) f.lastChild.remove();
+    for (let k = 0; k < t.length; k++) {
+      let s = f.childNodes[k];
+      if (!s) { s = document.createElement('span'); s.append(''); f.append(s); }
+      if (s.firstChild && s.firstChild.data === t[k]) continue;
+      s.firstChild.data = t[k];
+      const c = t[k] === '1' ? 'jw-dg jw-d1' : 'jw-dg';
+      if (s.className !== c) s.className = c;
+    }
+    has[i] = t;
+  };
+  return {
+    set(n) {
+      const t = String(n);
+      if (el.dataset.num === t) return;
+      if (el.dataset.dg !== String(t.length)) el.dataset.dg = String(t.length);
+      el.dataset.num = t; el.setAttribute('aria-label', t);
+      if (has[1 - on] === t) { F[on].classList.add('is-next'); on = 1 - on; F[on].classList.remove('is-next'); } else put(on, t);
+    },
+    bake() { const t = String(Number(has[on]) + 1); if (t.length === has[on].length && has[1 - on] !== t) put(1 - on, t); },
+  };
+}
 
 const isDigit = ch => ch >= '0' && ch <= '9';
 /** canvas — how wide drawNum draws `text` at the context's font (size px, the family + weight the font was set with) */

@@ -414,6 +414,24 @@ test('7: the lobby song joins the music\'s ONE input; OVERCLOCK\'s loop reads th
   assert.match(oc, /setTimeout\(\(\) => \{ try \{ gg\.disconnect\(\); \} catch \{ \/\* gone \*\/ \} \}, ms \+ 250\);/, 'ocLoop: its gain out of the graph after the fade');
 });
 
+test('JAYWALK TAP: the sounds of a hop are ARMED AHEAD — one a call; the play makes NO node + wires nothing (its own pitch, level, lead-in); the second in a row = made on the spot; leaving lets them go', async () => {
+  const c = E.getContext();
+  if (c.state !== 'running') { c.set('running'); await sleep(20); }
+  JW.fetchSounds(); await settle(() => JW.decode());
+  JW.stopAll(); await sleep(80);
+  let calls = 0;
+  while (JW.armNext()) calls++;
+  assert.deepEqual([calls, JW.armed().ids.length], [JW.armed().ids.length, calls]); assert.ok(JW.armed().ids.includes('hop') && JW.armed().ids.includes('land-wood') && calls >= 2, JW.armed().ids.join());
+  let n0 = nodes.length;
+  assert.ok(JW.onEvent({ e: 'hop' }, () => 1)); assert.equal(nodes.length, n0, 'the tap made no node');
+  assert.ok(!JW.armed().ids.includes('hop'));
+  const last = srcs().filter(x => x.started).pop(), row = JW.SOUNDS.find(q => q.id === 'hop');
+  assert.ok(Math.abs(last.playbackRate.value - (1 + JW.HOP_VARY.rate)) < 1e-9 && Math.abs(last.outs[0].gain.value - row.gain * Math.pow(10, JW.HOP_VARY.db / 20)) < 1e-9 && last.started[1] > 0, 'the same pitch, the same level, past its lead-in');
+  n0 = nodes.length; assert.ok(JW.onEvent({ e: 'hop' }, () => 0.5)); assert.ok(nodes.length > n0, 'the second in a row: on the spot');
+  assert.equal(JW.armNext(), true); assert.equal(JW.armNext(), false);
+  JW.release(); assert.deepEqual(JW.armed().ids, [], 'the game left: none kept');
+});
+
 test('THE TAP FRAME (HIGH RISE): the sounds a drop asks are ARMED AHEAD — one a call; the play makes NO node + wires nothing (the same gain, rate, lead-in, one start); twice in a row = made on the spot; muted = nothing is made; a new context forgets them', async () => {
   const c = E.getContext();
   if (c.state !== 'running') { c.set('running'); await sleep(20); }

@@ -18,7 +18,8 @@
 .jw-stage { position: fixed; inset: 0; width: min(100vw, calc(100dvh * 0.62)); margin: 0 auto; overflow: hidden; background: #07060b;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .jw-play { position: absolute; inset: 0; touch-action: none; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
-.jw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.jw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+@media (hover: none) { .jw-play { cursor: auto; } }
 /* the skyline band's space at the top (an empty dark band for now — H2's skyline) + the bottom blackout gradient: screen-space, over the canvas */
 .jw-sky { position: absolute; left: 0; right: 0; top: 0; height: 24%; pointer-events: none; background: linear-gradient(#07060b 0, #07060b 72%, rgba(7, 6, 11, 0) 100%); }
 .jw-blackout { position: absolute; left: 0; right: 0; bottom: 0; height: 17%; pointer-events: none; background: linear-gradient(rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.82) 70%, #000 100%); }
@@ -41,6 +42,11 @@
 .jw-d1::after { content: ''; position: absolute; left: calc(var(--jw-1l, 0) * 1em); width: calc(var(--jw-1w, 0) * 1em); bottom: calc(var(--jw-1b, 0) * 1em); height: calc(var(--jw-1h, 0) * 1em); background: currentColor; box-shadow: 0 0 0 var(--jw-nsw, 0px) var(--jw-ns, transparent); }
 .jw-stage:not(.is-gray) .jw-lanes { --jw-nsw: 1px; --jw-ns: #ff62c8; }
 .jw-stage:not(.is-gray) .jw-lanes.is-record { --jw-ns: #ffc53a; }
+/* TAP — THE COUNT BAKED AHEAD (numerals.js#createCount): two faces on the count's own box, each its own layer; the next lane's number waits unseen */
+/* (never an empty glyph to hold the box: it would carry the whole glow — WebKit drew a fifth fewer frames) */
+.jw-two { position: relative; height: 1em; }
+.jw-cf { position: absolute; left: 0; right: 0; top: 0; text-align: center; white-space: nowrap; will-change: opacity; contain: layout style; }
+.jw-cf.is-next { opacity: 0; }
 .jw-lanes.is-pop { animation: jw-pop 0.22s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .jw-lanes.is-pop2 { animation: jw-pop2 0.22s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes jw-pop2 { 0% { transform: scale(1.22); } 100% { transform: scale(1); } }
@@ -151,6 +157,7 @@
 .jw-m-btn.is-on { background: rgba(255, 176, 46, 0.2); border-color: #ffb02e; }
 .jw-m-res { white-space: pre-line; margin-top: 4px; font-size: 9px; color: #ffe9b8; }
 .jw-m-res:empty { display: none; }
+.jw-m-tap { white-space: pre-line; margin-top: 4px; font-size: 10.5px; font-weight: 700; color: #7dffb0; }
 .jw-fps { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 104px); font: 400 10px/1.35 var(--font-mono); color: #9dffb8; pointer-events: none; text-shadow: 0 1px 0 #000; }
 
 /* ---- THE GAME (H3 — js/games/jaywalk/view.js): the same stage as the lab, inside the console's game frame; the console's corner buttons

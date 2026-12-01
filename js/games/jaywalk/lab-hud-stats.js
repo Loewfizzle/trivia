@@ -16,6 +16,9 @@ export function dropKinds(list, work = null, { pairMs = LATE_PAIR_MS, jsMs = JS_
   return { late, bigJs };
 }
 
+/** TAP (Nov 30) — THE TAP LINE (PURE): lift → the first drawn frame with the kid moving (ms, each tap on a standing kid) + the taps dropped */
+export const tapLine = (list, eaten) => { let sum = 0, w = 0; for (const v of list) { sum += v; if (v > w) w = v; } return `TAP avg ${list.length ? (sum / list.length).toFixed(0) : '—'} ms · worst ${list.length ? w.toFixed(0) : '—'}\nEATEN ${eaten}`; };
+
 /** PURE: frame intervals (ms) → { n, fps, drops, big, p50, p95, p99, worst } — the meter's + the perf runs' ONE reading */
 export function frameStats(list, { dropMs = DROP_MS, bigMs = BIG_MS } = {}) {
   const a = Array.from(list).filter(v => v > 0).sort((x, y) => x - y), n = a.length;

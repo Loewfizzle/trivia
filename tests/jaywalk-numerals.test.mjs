@@ -45,8 +45,8 @@ test('EVERY PLACE draws its big numerals through numerals.js: the share card, th
   assert.match(S, /c\.shadowBlur = 46; c\.fillStyle = fill; drawNum\(c, big, x \+ 32, by, BIG_PX, DISPLAY, 900\);/); assert.match(S, /bw = numWidth\(c, big, BIG_PX, DISPLAY, 900\);/, 'LANES sits after the numeral\'s real width');
   assert.doesNotMatch(S, /fillText\(big,/, 'never the plain run of digits again');
   // THE END SCREEN, THE LANE COUNTER (the game + the lab)
-  assert.match(V, /setNum\(big, num\(lanes\)\); prepNums\(el\);/); assert.match(W, /lanesEl = h\('div\.jw-lanes'\); setNum\(lanesEl, 0\); prepNums\(lanesEl\);/); assert.match(W, /lanesShown = shownBest; setNum\(lanesEl, shownBest\);/);
-  assert.match(L, /setNum\(lanes, run\.best\);/);
+  assert.match(V, /setNum\(big, num\(lanes\)\); prepNums\(el\);/); assert.match(W, /lanesEl = h\('div\.jw-lanes'\); count = createCount\(lanesEl\); count\.set\(0\); prepNums\(lanesEl\);/); assert.match(W, /lanesShown = shownBest; count\.set\(shownBest\);/);
+  assert.match(L, /count\.set\(run\.best\);/); assert.match(N, /const c = t\[k\] === '1' \? 'jw-dg jw-d1' : 'jw-dg';/, 'TAP: the two faces\' digits are the same boxes');
   assert.doesNotMatch(W + L, /lanes(El)?\.textContent = String\(/, 'the counter is never set as plain text');
   // THE LINES' WORDS (YOUR BEST · 172)
   assert.match(G, /drawNum\(c, text, x0, 0, 104, FAM, 900\);/);

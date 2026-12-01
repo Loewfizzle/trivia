@@ -52,7 +52,7 @@ test('THE LAB LINK ?lane=N: a LOOK CHECK from the grass lane nearest N — WARPE
   assert.match(LAB, /check\.textContent = warped \? 'WARPED \(a look check\) — no replay'/, 'its end says so: never REPLAY = LIVE');
   assert.doesNotMatch(LAB, /firebase|\/api\/|fetch\(/, 'the lab still loads no Firebase and calls no /api');
   // ONE COUNTDOWN: the lab's small line is the mode's quiet clock — it never says THE MOTHERSHIP (the big red one is flyers.js's)
-  assert.doesNotMatch(LAB, /THE MOTHERSHIP \$\{/); assert.match(LAB, /sub\.textContent = M\.cap \? \(M\.cap - run\.t > 10 \* TICK_HZ \? `\$\{mode\.toUpperCase\(\)\} · \$\{clock\(M\.cap - run\.t\)\}` : ''\) : 'ENDLESS';/);
+  assert.doesNotMatch(LAB, /THE MOTHERSHIP \$\{/); assert.match(LAB, /const line = M\.cap \? \(M\.cap - run\.t > 10 \* TICK_HZ \? `\$\{mode\.toUpperCase\(\)\} · \$\{clock\(M\.cap - run\.t\)\}` : ''\) : 'ENDLESS';/);
   assert.equal((FL.match(/THE MOTHERSHIP · 0:/g) || []).length, 1, 'ONE Mothership countdown on screen');
 });
 
@@ -185,7 +185,7 @@ test('H6B — THE END SCREEN\'s MEMORY: the scene rests behind the end screen, t
   assert.match(v, /if \(!final && !localEnd\) tiers\.sample\(now, performance\.now\(\) - t0\);\n    if \(!pinned\) tiers\.tick\(now\);/, 'the tier is measured only while the scene is drawn');
   assert.match(v, /cv\.addEventListener\('webglcontextlost', lost\);/, 'THE LOST CONTEXT is noticed'); assert.match(v, /if \(gone \|\| night !== mine\) return;   \/\/ \(our own teardown/, '… but never our own teardown (BEFORE THE FLIP)'); assert.match(v, /cv\.addEventListener\('webglcontextrestored', remake\);/, '… and the scene rebuilt');
   { const sx = readFileSync(new URL('../js/games/jaywalk/sfx.js', import.meta.url), 'utf8');
-    assert.match(sx, /export function release\(\) \{ stopAll\(\); bufs\.clear\(\); decoding\.clear\(\); gate\.reset\(\); bufCtx = null; \}/, 'sfx.release: the decoded buffers let go (the bytes stay)');
+    assert.match(sx, /export function release\(\) \{ stopAll\(\); bufs\.clear\(\); decoding\.clear\(\); gate\.reset\(\); bufCtx = null; disarmAll\(\); \}/, 'sfx.release: the decoded buffers let go (the bytes stay)');
     // (THE AUDIO FIXES, Nov 25: the per-call `lockWait` + onUnlock wait is ONE gate — audio/sfx-kit.js#lateGate; muted = no wait at all — tests/audio-fixes.test.mjs)
     assert.match(sx, /if \(!o\.late && !\(audioUnlocked\(\) && audioHushed\(\)\)\) gate\.when\(/, 'a locked phone: ONE sound waits — never a listener a call; a MUTED one waits for nothing'); }
   assert.match(v, /if \(night\) night\.rest\(false\)/, 'a new run wakes it');

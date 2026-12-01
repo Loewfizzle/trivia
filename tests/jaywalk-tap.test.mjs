@@ -8,6 +8,7 @@ import { TICK_HZ, HOP_TICKS, MAX_INPUTS_PER_SEC, MIN_INPUT_GAP } from '../js/gam
 import { createCourse } from '../js/games/jaywalk/course.js';
 import { createRun, step, isOver, canLog, resultOf } from '../js/games/jaywalk/engine.js';
 import { replay, logProblem, judgeRun, packLog, unpackLog } from '../js/games/jaywalk/replay.js';
+import { tapLine } from '../js/games/jaywalk/lab-hud-stats.js';
 import { createTapQueue, TAPS_WAIT, TAP_WAIT_TICKS } from '../js/games/jaywalk/controls.js';
 
 const MS = 1000 / TICK_HZ;
@@ -140,4 +141,17 @@ test('the game AND the lab hold their taps in the ONE queue — and the old hand
   }
   const v = readFileSync(new URL('../js/games/jaywalk/view.js', import.meta.url), 'utf8');
   assert.match(v, /queue.ask\(run, d, c\.t \+ c\.a\)/, 'a tap keeps the tick its lift fell in');
+});
+
+test('THE TAP METER — its line (the lab, &hud=1): avg + worst (lift → the first drawn frame with the kid moving) + EATEN', () => {
+  assert.equal(tapLine([10, 20, 33], 2), 'TAP avg 21 ms · worst 33\nEATEN 2'); assert.equal(tapLine([], 0), 'TAP avg — ms · worst —\nEATEN 0');
+});
+
+test('THE TAP FRAME — its fixes are wired in the game AND the lab: no forced layout at a landing, the count baked ahead, the sounds armed, a live touch taken whole', () => {
+  const src = f => readFileSync(new URL(`../js/games/jaywalk/${f}.js`, import.meta.url), 'utf8'), c = src('controls');
+  for (const f of ['view', 'lab']) { const s = src(f); assert.doesNotMatch(s, /void lanes(El)?\.offsetWidth/, f); assert.match(s, /createCount\(lanes(El)?\)/); assert.match(s, /count\.bake\(\)/); assert.match(s, /\.armNext\(\)/); assert.match(s, /wireControls\(play, \{ live: \(\) =>/); }
+  assert.match(c, /const look = \(\) => \{ own = live\(\) && !inField\(\); \};/); assert.match(c, /const whole = e => \{ if \(own && e\.cancelable\) e\.preventDefault\(\); \};/);
+  for (const k of ['touchstart', 'touchend']) assert.ok(c.includes(`el.addEventListener('${k}', whole, { passive: false })`) && c.includes(`el.removeEventListener('${k}', whole)`));
+  const css = readFileSync(new URL('../css/jaywalk.css', import.meta.url), 'utf8');
+  assert.match(css, /\.jw-two \{ position: relative; height: 1em; \}/); assert.doesNotMatch(css, /\.jw-two::before/, 'never an empty glyph: it would carry the glow');
 });

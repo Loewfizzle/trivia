@@ -33,12 +33,7 @@ export function pressCount() {
   return { down(id) { armed.add(id); return armed.size; }, spent(id) { armed.delete(id); return armed.size; }, n: () => armed.size };
 }
 
-/** TAP (Nov 30 — docs/jaywalk.md "THE CONTROLS") — QUICK TAPS COUNT, THE MASH TRIMMED: the hops asked for and not yet given to the engine. PURE,
- *  made once, nothing made per tap. The clock is the run's own TICKS (`at` = the tick its lift fell in, fractions and all): a stalled phone that
- *  catches up gives its taps as if it had never stalled, and no frame clock reaches what is logged.
- *  ask(run, d, at) → false = dropped BEFORE it is logged: 2 hops already wait (the engine's one `buf` counted)
- *  take(run, log) → the hop the engine can use NOW (idle, or hopping with its buffer empty, and the recorder allows it), else '' — one that
- *  waited longer than TAP_WAIT_TICKS is dropped, never logged (stopping stops) */
+/** TAP (Nov 30 — docs/jaywalk.md "THE CONTROLS") — QUICK TAPS COUNT, THE MASH TRIMMED: the hops asked for and not yet given to the engine. PURE, … */
 export const TAPS_WAIT = 2, TAP_WAIT_TICKS = 12;   // (12 ticks = 200 ms)
 export function createTapQueue() {
   const D = ['', ''], T = [0, 0];
@@ -61,23 +56,28 @@ export function createTapQueue() {
   };
 }
 
-/** wire a play area: onHop(dir) for every hop, onAny() for any finished touch (the end screen's HOP AGAIN), onPress(on) while a touch is
- *  down and unspent (the kid's crouch — it ends when the touch fires its hop, lifts, or is cancelled). → off() */
-export function wireControls(el, { onHop, onAny, onPress }) {
+/** wire a play area: onHop(dir, at) for every hop (at = the event's own time), onAny() for any finished touch (the end screen's HOP AGAIN), onPress(on) while a touch is … */
+export function wireControls(el, { onHop, onAny, onPress, live = () => false }) {
   const touches = new Map(), P = pressCount();
   const press = n => { if (onPress) onPress(n > 0); };
-  el.setAttribute('data-tap-own', '');
+  el.setAttribute('data-tap-own', ''); el.setAttribute('data-play', '');
+  let own = false;
+  const inField = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
+  const whole = e => { if (own && e.cancelable) e.preventDefault(); };
+  const look = () => { own = live() && !inField(); };
   const down = e => { if (e.pointerType === 'mouse' && e.button !== 0) return; touches.set(e.pointerId, touchStory(e.clientX, e.clientY)); press(P.down(e.pointerId)); try { el.setPointerCapture(e.pointerId); } catch { /* fine */ } e.preventDefault(); };
-  const move = e => { const t = touches.get(e.pointerId); if (!t) return; const d = t.move(e.clientX, e.clientY); if (d) { press(P.spent(e.pointerId)); onHop(d); } };
-  const up = e => { const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); press(P.spent(e.pointerId)); const d = t.end(e.clientX, e.clientY); if (d) onHop(d); if (onAny) onAny(); e.preventDefault(); };
+  const move = e => { const t = touches.get(e.pointerId); if (!t) return; const d = t.move(e.clientX, e.clientY); if (d) { press(P.spent(e.pointerId)); onHop(d, e.timeStamp); } };
+  const up = e => { const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); press(P.spent(e.pointerId)); const d = t.end(e.clientX, e.clientY); if (d) onHop(d, e.timeStamp); if (onAny) onAny(); e.preventDefault(); };
   const cancel = e => { touches.delete(e.pointerId); press(P.spent(e.pointerId)); };
   const no = e => e.preventDefault();
   const KEYS = { ArrowUp: 'u', ArrowLeft: 'l', ArrowRight: 'r', ArrowDown: 'd', w: 'u', a: 'l', d: 'r', s: 'd', ' ': 'u' };
-  const key = e => { const d = KEYS[e.key]; if (!d || e.repeat) return; e.preventDefault(); onHop(d); if (onAny) onAny(); };
+  const key = e => { const d = KEYS[e.key]; if (!d || e.repeat) return; e.preventDefault(); onHop(d, e.timeStamp); if (onAny) onAny(); };
+  el.addEventListener('pointerdown', look, { capture: true, passive: true }); el.addEventListener('touchstart', whole, { passive: false }); el.addEventListener('touchend', whole, { passive: false });
   el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', cancel);
   el.addEventListener('contextmenu', no); el.addEventListener('gesturestart', no); el.addEventListener('touchmove', no, { passive: false });
   window.addEventListener('keydown', key);
   return () => {
+    el.removeEventListener('pointerdown', look, { capture: true }); el.removeEventListener('touchstart', whole); el.removeEventListener('touchend', whole);
     el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', cancel);
     el.removeEventListener('contextmenu', no); el.removeEventListener('gesturestart', no); el.removeEventListener('touchmove', no);
     window.removeEventListener('keydown', key);

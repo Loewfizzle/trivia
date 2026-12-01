@@ -221,7 +221,7 @@ try {
   ok(st.best >= 3 && st.hops >= 5 && !(await P.ev("!!document.querySelector('.jw-hint')")), `taps hop (lane ${st.best}); the hint is gone on the first hop`);
   ok(chunks.length >= 1 && chunks.every(c => typeof c.s === 'string' && /^([UDLR][0-9a-z]+)+$/.test(c.s) && typeof c.at === 'number' && c.at >= node.go && Math.abs(c.at - srv) < 60000), `THE PROOF: ${chunks.length} chunk(s), each { s, at: the server's time }`);
   ok(await P.ev(`import('/js/firebase.js').then(f => f.set(f.dbRef('rooms/' + ${S}.code + '/jw/' + ${S}.game.matchId + '/' + ${S}.uid + '/c/777'), { s: 'U1', at: Date.now() - 30000 }).then(() => false, () => true))`), '… a chunk with a time of the phone\'s own choosing is refused by the rules');
-  ok(await P.ev("document.querySelector('.jw-lanes').textContent") === String(st.best), 'the lane count on the HUD');
+  ok(await P.ev("document.querySelector('.jw-lanes').dataset.num") === String(st.best), 'the lane count on the HUD');
   await P.shot('run-hops.png');
   console.log(memLine('mid-run (for scale)', await memAt(P.p), browserMb(bpid)));
   // H5B — THE DAY LOOK in a solo run: ☰ → Settings → GAME LOOK: DAY re-themes the run at once (read live); the run goes on

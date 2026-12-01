@@ -254,7 +254,7 @@ test('THE CROUCH ON TOUCH: a press is on from the touch\'s start until it is spe
   const c = src('js/games/jaywalk/controls.js'), n = src('js/games/jaywalk/night.js'), v = src('js/games/jaywalk/view.js');
   assert.match(c, /const down = e => \{[^\n]*press\(P\.down\(e\.pointerId\)\);/, 'the crouch starts at pointerdown');
   assert.match(c, /const cancel = e => \{ touches\.delete\(e\.pointerId\); press\(P\.spent\(e\.pointerId\)\); \};/, 'a cancelled touch lets go');
-  assert.match(c, /if \(d\) \{ press\(P\.spent\(e\.pointerId\)\); onHop\(d\); \}/, 'a swipe that fired its hop is spent');
+  assert.match(c, /if \(d\) \{ press\(P\.spent\(e\.pointerId\)\); onHop\(d, e\.timeStamp\); \}/, 'a swipe that fired its hop is spent');
   assert.match(n, /const want = pressOn && !reduce && run\.st === 'idle' && \(!o \|\| o\.own !== false\) \? 1 : 0;/, 'the player\'s own standing kid only; never with reduce motion');
   assert.match(n, /if \(crouch && run\.st !== 'hop'\) sy \*= 1 - CROUCH \* crouch;/, 'a scale on the drawn kid — the run, the log and the replay never see it');
   assert.doesNotMatch(src('js/games/jaywalk/engine.js') + src('js/games/jaywalk/replay.js'), /crouch|press/i);

@@ -22,7 +22,7 @@ import { getPref, setPref } from './lab-prefs.js';
 import { ZOOMS, ZOOM, ANGLES, ANGLE } from './camera.js';
 import { runLine, hitVehicle, vehicleAt } from './causes.js';
 import { createCues, cuesAt } from './cues.js';
-import { setNum, prepNums } from './numerals.js';
+import { createCount, prepNums } from './numerals.js';
 
 const app = document.getElementById('app');
 const Q = new URLSearchParams(location.search);
@@ -90,7 +90,8 @@ async function mount() {
 
   // ---- the page: the play area (the canvas + the two screen-space bands), the HUD over it
   const play = h('div.jw-play', { role: 'application', 'aria-label': 'Jaywalk — tap to hop, swipe to move' });
-  const lanes = h('div.jw-lanes', '0'), sub = h('div.jw-sub', ''), mark = h('div.jw-mark', '');
+  const lanes = h('div.jw-lanes'), count = createCount(lanes), sub = h('div.jw-sub', ''), mark = h('div.jw-mark', '');
+  count.set(0);
   const tabs = MODE_IDS.map(m => press(h('button.jw-tab', { type: 'button', 'data-mode': m }, m.toUpperCase()), () => restart(m)));
   const seedBtn = press(h('button.jw-new', { type: 'button' }, 'NEW SEED'), () => restart(mode));
   // THE CAMERA's switches (H2B — the owner judges by feel; remembered on this phone; the rules are 9 columns whatever he picks):
@@ -149,11 +150,14 @@ async function mount() {
   const tiers = createTiers({ apply: t => { if (view.setTier) view.setTier(t); if (tierPath.length < 40) tierPath.push(t); }, initial: pin == null ? 2 : pin, stutter: SMOOTH, quiet: QUIET_TIERS ? () => !started || isOver(run) : null });
   // SMOOTH — THE FRAME METER (`&hud=1`, lab-hud.js — lazy, this page only)
   let meter = null;
-  if (Q.get('hud') === '1' && !GRAY) lazyImport(import('./lab-hud.js'), './lab-hud.js').then(M => { meter = M.createFrameMeter(app.querySelector('.jw-stage'), () => { const i = view.info(), v = i.variety || {}, p = i.props || {}; return { tier: i.tier, dpr: i.dpr, sun: !!(i.sunMap && i.sunF > 0.004), loading: !!(v.loading || v.queued || v.staged || v.drops || p.loading || p.queued || p.staged || p.drops), changes: tierPath.length - 1, smooth: SMOOTH, blendOld: BLEND_OLD }; }); lab.meter = meter; }).catch(() => { /* a look tool */ });
+  if (Q.get('hud') === '1' && !GRAY) lazyImport(import('./lab-hud.js'), './lab-hud.js').then(M => { meter = M.createFrameMeter(app.querySelector('.jw-stage'), () => { const i = view.info(), v = i.variety || {}, p = i.props || {}; return { tier: i.tier, dpr: i.dpr, sun: !!(i.sunMap && i.sunF > 0.004), loading: !!(v.loading || v.queued || v.staged || v.drops || p.loading || p.queued || p.staged || p.drops), changes: tierPath.length - 1, smooth: SMOOTH, blendOld: BLEND_OLD, eaten: queue.eaten() }; }); lab.meter = meter; }).catch(() => { /* a look tool */ });
 
   // ---- the run: the pure engine, stepped at 60 ticks a second from the frame clock (the RULES never read it)
   let mode = MODE_IDS.includes(Q.get('mode')) ? Q.get('mode') : 'solo', seed, course, run, log, acc = 0, last = 0, overAt = 0, shown = false, bot = null, markUntil = 0;
   const queue = createTapQueue();
+  // TAP (as the game — view.js): the quiet frame's work · THE TAP METER (`&hud=1`): a tap on a STANDING kid → the first drawn frame with him moving
+  const CALM = 3, TAPNOW = Q.get('tap') !== 'old';   // (`&tap=old` — the sounds made at the tap, Safari's click left on: the A / B on the phone)
+  let calm = 0, popN = 0, liftAt = 0;
   let lastWork = 0;
   const frames = [], cost = [];   // (the frame times + the work in each frame, for &fps=1 + the pass's measure)
   const FRIEND_Q = /^\d{1,2}$/.test(Q.get('friend') || '') ? Math.max(1, Number(Q.get('friend'))) : 0;
@@ -192,8 +196,13 @@ async function mount() {
   const findLane = (kind, from = 0) => { for (let i = from; i < from + 900; i++) { const L = course.lane(i); if (kind === 'ufo' ? L.ufo && L.ufo.y0 === i : kind === 'mark' ? !!L.mark : L.type === kind) return i; } return -1; };
   /** the tick a tap falls in now (the lab's clock: the frame's own accumulator) */
   const tickIn = () => run.t + (started ? Math.max(0, acc + (last ? Math.min(250, performance.now() - last) : 0)) / TICK_MS : 0);
-  const hop = d => { if (!isOver(run)) queue.ask(run, d, tickIn()); };
-  wireControls(play, { onPress: on => { if (view.press) view.press(on && !isOver(run)); }, onHop: hop, onAny: () => { if (isOver(run) && shown && performance.now() - overAt > 300) restart(); } });
+  const hop = (d, at) => {
+    if (isOver(run)) return;
+    const stood = run.st === 'idle' && !queue.length && !liftAt, now = performance.now();
+    calm = 0;
+    if (queue.ask(run, d, tickIn()) && stood && started) liftAt = at > 0 && at <= now && now - at < 1000 ? at : now;
+  };
+  wireControls(play, { live: () => TAPNOW && started && !isOver(run), onPress: on => { if (view.press) view.press(on && !isOver(run)); }, onHop: hop, onAny: () => { if (isOver(run) && shown && performance.now() - overAt > 300) restart(); } });
 
   function tick() {
     if (bot && !queue.length) { const b = bot(run, course); if (b) queue.ask(run, b, run.t); }
@@ -202,7 +211,7 @@ async function mount() {
     const ev = [];
     if (safe && run.wall > (run.y - 5) * FP) run.wall = (run.y - 5) * FP;
     step(run, course, d, ev);
-    for (const e of ev) { if (e.e === 'landmark') { if (!NOHUD) arrive.show(e.lane, look); if (snd) snd.play('area-arrive'); } if (snd) snd.onEvent(e); if (snd && (e.e === 'hop' || (e.e === 'land' && e.on === 'wood'))) { if (syncs.length >= 400) syncs.shift(); syncs.push({ e: e.e, at: performance.now() }); } }
+    for (const e of ev) { if (e.e === 'hop' || e.e === 'land') calm = 0; if (e.e === 'landmark') { if (!NOHUD) arrive.show(e.lane, look); if (snd) snd.play('area-arrive'); } if (snd) snd.onEvent(e); if (snd && (e.e === 'hop' || (e.e === 'land' && e.on === 'wood'))) { if (syncs.length >= 400) syncs.shift(); syncs.push({ e: e.e, at: performance.now() }); } }
     if (snd && !isOver(run)) for (const q of cuesAt(cues, run, course)) snd.onCue(q);   // (H5A — THE WORLD's SOUNDS: cues.js)
     if (snd && isOver(run)) { snd.onCue({ cue: 'bell-off' }); snd.onCue({ cue: 'tick-off' }); }   // (H5A: the area's name as its gateway shows it — THE DOCKS · LAP 2)
     steps++;
@@ -263,11 +272,14 @@ async function mount() {
     const M = MODES[mode];
     const key = `${run.best}|${M.cap ? Math.ceil((M.cap - run.t) / TICK_HZ) : ''}`;
     if (key !== hudKey && !NOHUD) {
-      if (lanes.dataset.num !== String(run.best)) { setNum(lanes, run.best); lanes.classList.remove('is-pop'); void lanes.offsetWidth; lanes.classList.add('is-pop'); }
+      if (lanes.dataset.num !== String(run.best)) { count.set(run.best); popN ^= 1; lanes.classList.remove('is-pop', 'is-pop2'); lanes.classList.add(popN ? 'is-pop2' : 'is-pop'); }
       hudKey = key;
       // (H6B — ONE COUNTDOWN: the big red one (flyers.js) is THE MOTHERSHIP's; this line is the mode's quiet clock, gone for the warning)
-      sub.textContent = M.cap ? (M.cap - run.t > 10 * TICK_HZ ? `${mode.toUpperCase()} · ${clock(M.cap - run.t)}` : '') : 'ENDLESS';
+      const line = M.cap ? (M.cap - run.t > 10 * TICK_HZ ? `${mode.toUpperCase()} · ${clock(M.cap - run.t)}` : '') : 'ENDLESS';
+      if (sub.textContent !== line) sub.textContent = line;   // (TAP: never the same words again in a landing's frame — a text set lays out)
     }
+    if (liftAt) { if (run.st === 'hop') { if (meter) meter.tap(performance.now() - liftAt); liftAt = 0; } else if (performance.now() - liftAt > 400) liftAt = 0; }   // (a bump: no hop, no sample)
+    if (++calm > CALM) { if (calm === CALM + 1) { if (!NOHUD) count.bake(); } else if (snd && TAPNOW) snd.armNext(); }
     if (markUntil && now > markUntil) { mark.textContent = ''; markUntil = 0; }
     lastWork = performance.now() - t0;
     if (frames.length < 20000) { frames.push(dt); cost.push(lastWork); }
@@ -287,7 +299,7 @@ async function mount() {
     /** (the framing's checks) a ground point (column cells, lane) → [x, y] on the screen, 0 … 1 from the top left */
     project: (cells, lane) => view.project(cells, lane),
     lane: i => { const L = course.lane(i); return { type: L.type, dir: L.dir || (L.pulse && L.pulse.dir) || 0, mark: L.mark || '' }; },
-    hop, syncs: () => syncs.slice(),
+    hop, live: () => run, course: () => course, syncs: () => syncs.slice(),   // (TAP: live + course — jaywalk-tapframe.mjs reads the run, never writes it)
     frames: () => frames.slice(),
     cost: () => cost.slice(),
     clearFrames() { frames.length = 0; cost.length = 0; },
