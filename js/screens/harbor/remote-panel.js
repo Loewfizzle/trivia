@@ -463,7 +463,7 @@ export function createPanel(T) {
     return h('div.hr-status', { id: 'hr-tier' }, ...(i ? [
       line('NOW', `tier ${i.tier}${i.dprTier !== i.tier ? ` · the picture at ${i.dprTier}` : ''} · ${i.dpr.toFixed(2)}×${i.capped ? ` · ${i.capped} Hz` : ''}`),
       line('THIS DEVICE', `tier ${i.own}${i.weak ? ' (a small device)' : ' — its own'}`),
-      line('REMEMBERED', i.mem ? `tier ${i.mem.t} · ${at(i.mem.at)} · ${i.mem.why || 'a stall'} · until 4 am` : 'nothing'),
+      line('REMEMBERED', i.mem ? `tier ${i.mem.t} until 4 am · ${at(i.mem.at)}: ${i.mem.why || 'a stall'}` : 'nothing'),
       i.steps.length > 1 ? line('THIS VISIT', `${i.steps.join(' → ')}${i.why.length ? ` (${i.why[i.why.length - 1].slice(0, 90)})` : ''}`) : null,
     ] : [line('NOW', 'the city is not up yet')]),
       btn('RESET MY TIER', false, () => { const sc = scene(); if (sc && sc.resetTier) sc.resetTier(); else { try { localStorage.removeItem('na:tier'); } catch { /* none kept */ } } toast('This phone is back at its own tier'); render(); }, { cls: 'hr-wide', q: 'reset my tier quality' }));
