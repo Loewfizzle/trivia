@@ -19,10 +19,19 @@ The owner's decisions: `docs/games/plan.md` "FREEFALL — WRAP (Nov 30)". The ru
 FREEFALL 606 of 610 KB (43 / 46 modules) — it was 609 with the new code; three long comments moved to docs/freefall.md (proof.js#11, #12 · tuning.js#wrap). Nothing raised.
 
 ## THE TESTS
-TESTS_HERE
+New: `tests/held-winner.test.mjs` (12 — the three games) · `server.test.mjs` "THE HELD WINNER" (a 3-player match each of FREEFALL / HIGH RISE / JAYWALK with a held 1st: the win, the win XP, the wins board, the night, Call the Winner, RELEASE; FREEFALL's held 2nd) · `freefall-play.mjs --wrap` (the corner: 126 checks — solo, a bot match, the daily's mode · 375 / 390 / 430 · both looks; the clock: 58) · `e2e-freefall-match.mjs` (THE DIVER held: CHARLIE wins, BOB's call re-judged on his own screen, the podium's order kept).
+The run (Nov 30, the Beelink, the emulators): FREEFALL — play page 199 · `--fixd` 14 · `--golive` 38 · e2e-freefall 64 · match 104 + `--cap` 160 · the daily green · share 255 · JAYWALK 123 + match 124 + the daily green · HIGH RISE 121 + match 72 + daily-b 25 · PRISM FAST 68 · THE DROP 59 · HOLD'EM FAST 25 · OVERCLOCK oc-2 27 + oc-new 80 · endboard 325 · profiles 148 · console-fix 55 · smoke + THE PAGES LOAD 27 · rules 112 · /api 83 + daily-freefall 11 · unit 3,057.
+Red first, green on the second run: smoke's WebKit /freefall-play load (one 30 s timeout), e2e-jaywalk-match's "a ghost AWAY" (one of 124). **RED, PRE-EXISTING (the same on 09e7ac01 in a worktree):** e2e-rematch stops at HOLD'EM ("the match on screen" / "back in the room") — prism + overclock before it and JAYWALK alone are green; not FREEFALL's.
 
 ## THE SPEED (Beelink, Chromium, 390 × 844 @3×, tier 2, `?fps=2`, two runs each)
-SPEED_HERE
+| run | before (09e7ac01) | after |
+| --- | --- | --- |
+| solo, 40 s | 2,400 frames · 0 dropped · worst 18.0 ms · HITCH 0 | 2,400 · 0 · 18.1 ms · HITCH 0 |
+| a bot match, 45 s | 2,700 frames · 0 dropped · worst 18.1 ms · HITCH 0 | 2,700 · 0 · 18.0 ms · HITCH 0 |
+| a bot match's last 15 s (the big clock on screen) | 788 frames · 0 dropped · worst 18.4 ms | 788 · 0 · 18.8 ms |
+
+IN A FALL NOTHING IN THE PAGE CHANGES: `--fixd` green; the last 10 s: 0 page changes at 375 / 390 / 430, both looks. NOT measured: a real iPhone.
 
 ## OPEN FOR BEN
-OPEN_HERE
+1. **RE-PUBLISH: NO** (no rules change).
+2. YOUR EAR: the tick (JAYWALK's runway tick) + THE BELL (HIGH RISE's crystal bell, an octave down) — in a match's last 10 s, or /freefall-play?mode=match&rivals=3.
