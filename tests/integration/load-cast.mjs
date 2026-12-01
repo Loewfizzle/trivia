@@ -18,6 +18,7 @@ const BASE = String(opt('base', process.env.E2E_BASE || 'http://localhost:5173')
 const [W, H] = String(opt('size', '402x874')).split('x').map(Number), CPU = Number(opt('cpu', 0)) || 0, OUT = opt('out', '') || '', QS = String(opt('qs', ''));
 const LOOKS = { day: 'when=2026-12-01T13:00&wx=clear', night: 'when=2026-12-01T20:30&wx=clear', dawn: 'when=2026-12-01T07:28&wx=clear' };
 const GR = '&tz=America/Detroit&at=42.96,-85.67';
+const AFTER = Number(opt('after', 2500)) || 2500;   // (how long past the boot screen — THE DAYTIME POP-INS look at 15 s)
 const looks = String(opt('looks', 'night,day')).split(','), cases = String(opt('cases', 'cold,warm,reload,hide')).split(',');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const urlOf = look => guardUrl(`${BASE}/?emu&slot=lc&${LOOKS[look] || LOOKS.night}${GR}&city=2${QS}`, 'load-cast.mjs');
@@ -71,7 +72,7 @@ if (ENGINE === 'cr') {
     } else {
       if (kase === 'reload') p.reload({ waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {}); else p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
       await sleep(250);
-      await until(p, GONE); await sleep(2500);
+      await until(p, GONE); await sleep(AFTER);
     }
     await cdp.send('Page.stopScreencast').catch(() => {});
     const m = await p.evaluate('window.__lc').catch(() => ({}));
@@ -99,7 +100,7 @@ if (ENGINE === 'cr') {
       await sleep(2500);
       await p.evaluate("(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('pageshow')); })()");
       await sleep(3000);
-    } else { if (kase === 'reload') p.reload({ waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {}); else p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {}); await sleep(250); await until(p, GONE); await sleep(2500); }
+    } else { if (kase === 'reload') p.reload({ waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {}); else p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {}); await sleep(250); await until(p, GONE); await sleep(AFTER); }
     const m = await p.evaluate('window.__lc').catch(() => ({}));
     const video = p.video(); await ctx.close(); const file = await video.path(); await b.close();
     const pg = await reader.newPage(), b64 = readFileSync(file).toString('base64');

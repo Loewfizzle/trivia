@@ -336,7 +336,7 @@ export function createXmasSign() {
     if (!env.up) { if (layers.length || job || hats.length) clear(); return; }
     if (!art) { if (!loading && failed < 3) { loading = true; loadArt().then(a => { art = a; loading = false; }).catch(e => { loading = false; failed++; console.warn('[harbor] christmas sign art', e && e.message); }); } return; }
     if (!wpx) return;
-    if (!BULBS) { seek = seek || bulbSteps(); const r = seek.next(); if (!r.done) return; BULBS = r.value; seek = null; }   // (one bulb's place a frame)
+    if (!BULBS) { seek = seek || bulbSteps(); const t0 = performance.now(); let r; do r = seek.next(); while (!r.done && performance.now() - t0 < 3); if (!r.done) return; BULBS = r.value; seek = null; }   // (the bulbs' places, 3 ms a frame)
     const day = clamp01(env.day || 0), dpr = Math.max(1, Math.min(env.dpr || 2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1)), nLit = litCount(BULBS.length, env.share);
     // (what the picture depends on, as plain values — nothing allocated while nothing changes)
     const which = (day < 0.98 ? 1 : 0) + (day > 0.02 ? 2 : 0), changed = which !== K.which || nLit !== K.nLit || env.cols !== K.cols || wpx !== K.wpx || dpr !== K.dpr || (env.motion !== false) !== K.motion || !!env.still !== K.still || env.hat !== K.hat;
@@ -344,8 +344,10 @@ export function createXmasSign() {
     const key = K.key, looks = K.looks, o = K.o;
     if (key !== curKey && (!job || job.key !== key)) { dropJob(); job = makeJob(key, looks, nLit, o); }
     if (job) {
-      const now = performance.now(), until = now + Math.max(3, Math.min(12, (now - lastT) * 0.12)); let n = 0;   // (3 ms of a frame; a share of a slow one — never a stall, never a minute)
-      do { const t0 = performance.now(); job.T[job.n++](); steps++; const d = performance.now() - t0; if (d > worstStep) { worstStep = +d.toFixed(1); worstAt = `${job.n - 1}/${job.T.length} ${job.looks.join('+')}`; } n++; } while (job.n < job.T.length && n < 12 && performance.now() < until);
+      // (3 ms of a frame; a share of a slow one — never a stall, never a minute; THE BOOT CLEANUP — the season's FIRST bank, just after the reveal: twice that, so
+      //  by day it comes in with the load and not seconds after it (6 s at 4× CPU))
+      const now = performance.now(), first = !layers.length, until = now + (first ? Math.max(6, Math.min(22, (now - lastT) * 0.22)) : Math.max(3, Math.min(12, (now - lastT) * 0.12))); let n = 0;
+      do { const t0 = performance.now(); job.T[job.n++](); steps++; const d = performance.now() - t0; if (d > worstStep) { worstStep = +d.toFixed(1); worstAt = `${job.n - 1}/${job.T.length} ${job.looks.join('+')}`; } n++; } while (job.n < job.T.length && n < (first ? 24 : 12) && performance.now() < until);
       if (job.n >= job.T.length) {
         // the new picture over the old (a new night's bulbs fade; a size / look change swaps), then the old freed
         const old = layers, fade = env.motion !== false && (!old.length || old[0].nLit !== job.nLit) ? knob('xmas.sign').fadeS * 1000 : 0;
