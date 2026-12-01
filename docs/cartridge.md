@@ -15,7 +15,8 @@ online is in, late joiners dealt in (the start as ever); a guest's tap = their v
 The room ring's REMATCH keeps the QUICK walk-in ('q'), a new game from GAMES the full one. **A LATE VOTE NEVER GOES IN:** a podium vote is written
 only while ITS end screen is up (`final.js` — the match + phase checked at the tap); a refused / late one is dropped, never queued (CITY F's
 `ns:rv-wait` is gone). The foot: ROOM (a door — solo CITY's shape) · SHARE, each inside its half at 375 / 390 / 430 / 1440. A cartridge needs
-nothing for it. Proof: `tests/integration/e2e-rematch.mjs` (every game on the shared end screen, 2 + 4 phones — the route sampled every 100 ms,
+nothing for it. THE LATE WALK BACK (HOLD'EM HE11, Dec 1): `host.js#backToLobby` waits up to 6 s for the report (`settleFinal`) — two walks back at once (OVERCLOCK's own
+end + the host's ROOM) with a start in between wiped the NEW match; it now writes only if the room still holds the match it was asked on. Proof: `tests/integration/e2e-rematch.mjs` (every game on the shared end screen, 2 + 4 phones — the route sampled every 100 ms,
 0 refused writes, the foot's fit).
 
 ## What a game exports (`js/games/<id>/index.js`)

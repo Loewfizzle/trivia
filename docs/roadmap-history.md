@@ -2953,3 +2953,8 @@ FREEFALL's last pass: THE HUD STUCK IN THE CORNER (never measured from a hidden 
 
 ## JAYWALK SEASONS 2 (Nov 30, 2026 — docs/games/passes/jaywalk-seasons2.md; no rules change)
 HALLOWEEN by the city's own calendar (pumpkins from Oct 1, more each week; the last week's jack-o'-lanterns, gravestones + purple fog; the pumpkin head on the 31st), SPRING (cherry blossoms, petals, blooming planters), THE FOURTH OF JULY (red / white / blue, the 10 pm finale); the lanes run to the foot of the iPhone's screen; the gold NEW DAILY BEST only on the try that is it; a HELD run says YOUR SCORE IS BEING CHECKED; the match grace 9 s; the pink sunrise to 12°; the TAP meter never times a refused hop (the owner's 383 ms); the three open inbox entries closed.
+
+## HOLD'EM HE11 — THE FIX PASS (Dec 1, 2026 — docs/games/passes/holdem-he11b.md; no rules change)
+- The board's cards are real playing cards (the classic pips + the court figures, a bold jumbo index); dimmed cards stay solid; a deeper club green.
+- ONE EXIT BUTTON under the ☰ (the host's choice card: LEAVE TABLE — the room passes on — or END … FOR EVERYONE); NO PILLS on the table.
+- e2e-rematch green again: THE LATE WALK BACK (`host.js#backToLobby`, since fec12559) + the test's own moved-on live table (since 22aeb54f).

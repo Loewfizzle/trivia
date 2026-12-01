@@ -129,3 +129,11 @@ test('THE LATE WALK BACK (the red e2e-rematch): a walk back asked on one match n
   assert.ok(f.indexOf('await settleFinal();') < f.indexOf('state.game.matchId !== was))) return;'), 'checked after the settle');
   assert.ok(f.indexOf('const was =') < f.indexOf('await settleFinal();'), 'remembered before it');
 });
+
+test('SIDEWAYS: the D button never behind the exit button (the SE on its side, 8 players)', async () => {
+  const { wideLayout } = await import('../js/games/holdem/layout-wide.js');
+  for (const [w, h, side, bottom] of [[667, 375, 0, 0], [667, 320, 0, 0], [844, 390, 47, 21], [844, 340, 47, 0], [932, 430, 59, 21]]) for (let k = 1; k <= 7; k++) {
+    const L = wideLayout({ w, h, left: side, right: side, bottom, k }), X = L.cbs[2];
+    for (const q of L.seats) { const x = q.x + q.wbox.dealer[0] * L.ss, y = q.y + q.wbox.dealer[1] * L.ss, r = 9 * L.ss; assert.ok(!overlaps({ x0: x - r, y0: y - r, x1: x + r, y1: y + r }, X), `${w}×${h} k=${k}`); }
+  }
+});

@@ -256,8 +256,9 @@ async function toughness(host, used = new Set()) {
     await drive('passive', () => p.evaluate(() => { const L = window.__holdem.legal(); return !!L && L.id !== window.__arcade.state.uid; }), 'someone else\'s turn', { timeout: 60000, watch: p });
     await p.setOfflineMode(true);
     await sleep(700);
-    const off = await p.evaluate(() => ({ he: document.querySelector('.he').classList.contains('is-offline'), net: document.getElementById('net').classList.contains('is-on') }));
+    const off = await p.evaluate(() => ({ he: document.querySelector('.he').classList.contains('is-offline'), net: false }));
     await playOn(6000, new Set([gb]));
+    off.net = await p.evaluate(() => document.getElementById('net').classList.contains('is-on'));   // (HE11: read after the banner's own grace — app.js#LOST_GRACE_MS, since CITY D; the buttons wait at once)
     // (HE10 — B8: back while the table is BUSY — the last moves only just made: the newest missed event fresh, the oldest ~6 s old — the
     //  whole missed run is history (motion-plan.js#freshEvents, A5), never a squeezed burst)
     await sleep(150);

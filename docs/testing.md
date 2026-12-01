@@ -207,7 +207,7 @@ The window scenes: `ONLY=windows,quietbuilding` (the shades after hours + the li
   `node tests/integration/holdem-endurance.mjs "<browser>" --hands 400` (THE ENDURANCE RUN at `&speed=12` ≈ 9 min — heap / DOM / listeners / canvases flat —
   + THE IDLE PROOF: 0 animation frames on an idle table; `--hands 60` for a quick look). The preview: `&clk=` `&bank=1` (your timer), `&speed=K` (the demo).
 - **HOLD'EM's BET SLIDER + FR7-B's leftovers (HE11):** npm test — `tests/holdem-bet-steps.test.mjs` (THE BET STEPS over every stack × level) +
-  `tests/holdem-he11.test.mjs`; the emulators: `holdem-server.test.mjs`'s HE11 cases. Any local server (WebKit — `~/wk` Playwright):
+  `tests/holdem-he11.test.mjs` (+ `holdem-he11b.test.mjs`: THE FIX PASS, Dec 1); the emulators: `holdem-server.test.mjs`'s HE11 cases. Any local server (WebKit — `~/wk` Playwright):
   `E2E_BASE=http://localhost:<port> node tests/integration/wk-holdem-slider.mjs` (a drag across at 402 × 874 @3, − / +, a preset, HOLD, CONFIRM once —
   the preview's /api stubbed on the page: `window.__fakeToken` makes fake-firebase's `idToken` resolve). `holdem-shots.mjs --only slider-8`.
 - **HOLD'EM's TABLE (HE3):** npm test — `tests/holdem-wire.test.mjs` (the parts round-trip, every diff, the bytes) + `tests/holdem-phone.test.mjs` (the

@@ -408,6 +408,7 @@ live, your area says SPECTATING (from the next deal — the busted hand's cards 
 its seat OUT, fades, gone at the next deal (the re-spread).
 
 ## CASH: LEAVE + THE LEDGER (HE4)
+*(Dec 1: the button, its place + the END SESSION bar are replaced — ONE EXIT BUTTON, "HE11 — THE FIX PASS"; the leave rules stand.)*
 LEAVE TABLE: a small button right of your cards — (HE5: ALWAYS there in CASH — in a hand it's LEAVE AFTER THIS HAND, see "HE5") — between hands it opens a confirm (THE SHEET: "LEAVE THE
 TABLE? Your 2,140 chips count in the ledger." · LEAVE THE TABLE · STAY) → the dealer's `leave` (your stack counts then) → SPECTATING (SIT BACK DOWN
 stays). END SESSION (the host) → THE LEDGER = the podium body in CASH (`final.js`): one SLIM CARD a player who played (the console's `leaderboard()` →
@@ -920,6 +921,25 @@ FR7 FIXES A's). No database rules change. Still 8 functions.
    `holdem-phone.test.mjs` adds the SE with no insets; test HE11-7.
 8. **The leftover record** — CONFIRMED + proved: FR7 FIXES A's host poke cleans up from the room; any record a match left (nobody poked 8 s
    after its end) is replaced by the next `start` in that room, and `hole/{CODE}` rewritten whole — the old seats' nodes gone. The emulators.
+
+## HE11 — THE FIX PASS (Dec 1 2026 — Ben's notes from the first real match; docs/games/passes/holdem-he11b.md; the decisions: docs/games/plan.md)
+No rules change, no server change. Where this section and an older one differ, this one is right.
+- **THE BOARD = REAL CARDS** (`card-art.js#SIZES.board`): the classic pip layouts + the court figures, as YOUR cards, with a jumbo index in both corners —
+  cap 18 (HE10: 17), condensed to 14 units (`max`), its ink spread (`bold`); the pips (10.6 wide, columns 24.2 / 35 / 45.8) + the figure's frame (36.8)
+  start where the index ends (`tests/holdem-he11b.test.mjs` measures every card). 'mini' + YOUR cards unchanged; the ace of spades ours.
+- **THE CLUB** `#0a5a2c` (was `#14864a`), the court robes `#0d6434` — `courts-four.webp` re-baked (`node scripts/build-holdem-cards.mjs`).
+- **THE DIM:** a card outside the winning hand, a losing hand, a folded hand stays SOLID — a shade on its own face (`::after`, opacity only; the card
+  BACKS a static brightness filter); never opacity on a card (the test refuses it). A busted seat still fades out whole — it leaves the table.
+- **ONE EXIT BUTTON** (`.he-exit`, 64 × 36 under the ☰, tap area 44; `layout.js#EXIT` — the sideways layout keeps the seats off it): what it does =
+  `logic.js#exitOf` (PURE): CASH LEAVE TABLE · LEAVE AFTER THIS HAND · LEAVING … CANCEL; TOURNAMENT a seat → back to the room (☰'s QUIT — the dealer has no
+  tournament leave); a watcher / a busted player: hidden. THE HOST's tap = the choice card (LEAVE … · END SESSION / GAME FOR EVERYONE, TAP AGAIN TO END);
+  a host with no seat: END SESSION / END GAME alone. The host who LEFT the CASH table hands the room to an online player still seated (`logic.js#heirOf`
+  → `room.js#makeHost(uid, { inGame: true })`) — state-driven (`view.js#passOn`: a queued leave, a lock, a refresh all land there); nobody seated = the host
+  stays. The card re-reads the table as it changes; a refresh mid-choice = the table again. The END SESSION bar + the LEAVE by your cards are gone.
+- **NO PILLS:** every label on the table = a text line: a dark halo (seat tags, +n, bet amounts, side pots), a band fading out at both ends (the pot, the
+  award, the status, BLINDS UP, SPECTATING), gold foil with its hairline (the winning hand). Never a rounded box behind words (the test lists them).
+- Found on the way, fixed: the top seat's "+n" wrapped under its hand's name (it stays on the stack's line).
+- THE LATE WALK BACK (the console's, found here): `host.js#backToLobby` takes back only the match it was asked on → docs/cartridge.md "REMATCH IN PLACE".
 
 ## THE RULES FROM CLAUDE.md (moved Nov 13)
 

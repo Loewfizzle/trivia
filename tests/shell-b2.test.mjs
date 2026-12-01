@@ -169,7 +169,7 @@ test('THE DISPLAY CHECK: attached → the check runs as before; none → SKIPPED
 test('MAKE HOST: the host only, in the room only, to an online player only; meta/hostBy so both phones say it; the rule validates the hand-off', () => {
   const room = read('js/room.js'), host = read('js/host.js'), city = read('js/screens/room-city.js'), rules = JSON.parse(read('database.rules.json'));
   assert.match(room, /if \(!code \|\| !state\.meta \|\| state\.meta\.hostId !== state\.uid\) return 'Only the host can do that\.';/);
-  assert.match(room, /if \(state\.meta\.status === 'playing'\) return 'Not during a match — in the room\.';/);
+  assert.match(room, /if \(state\.meta\.status === 'playing' && !inGame\) return 'Not during a match — in the room\.';/);
   assert.match(room, /if \(!isOnline\(state\.presence, uid\)\) return 'They’re offline — they need to be here\.';/);
   assert.match(room, /update\(dbRef\(`\$\{R\(code\)\}\/meta`\), \{ hostId: uid, hostBy: state\.uid, hostBeat: serverTimestamp\(\) \}\)/);
   assert.match(host, /state\.players\[handPending\.from\] && state\.meta\.hostBy !== handPending\.from\) return;/);

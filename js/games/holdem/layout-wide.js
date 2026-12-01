@@ -252,7 +252,9 @@ function attempt({ w, h, top = 0, bottom = 0, left = 0, right = 0, k = 0, cb = 3
   for (const q of seats) {
     q.wbox = wideSeatBox({ ...q, bet: q.betAt });
     // HE10 (A34): the D button never past the screen's edge (the SE on its side, 4 players: the left seat's sat 3 pt off) — slid in along the emblem
-    const d = q.wbox.dealer, lo = left + 2 + 9 * ss, hi = w - right - 2 - 9 * ss, dx = q.x + d[0] * ss;
+    // (HE11: nor behind the exit button)
+    const d = q.wbox.dealer, ex = cbs[2], dy = q.y + d[1] * ss, under = dy + 9 * ss > ex.y0 && dy - 9 * ss < ex.y1 && q.x > ex.x0 && q.x - (d[0] < 0 ? -d[0] : 0) * ss - 9 * ss < ex.x1;
+    const lo = (under ? ex.x1 + 1 : left + 2) + 9 * ss, hi = w - right - 2 - 9 * ss, dx = q.x + d[0] * ss;
     if (dx < lo) d[0] = (lo - q.x) / ss; else if (dx > hi) d[0] = (hi - q.x) / ss;
   }
 

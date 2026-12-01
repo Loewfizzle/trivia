@@ -208,10 +208,10 @@
 .he-sstack { display: block; font-family: var(--font-num); font-size: 12.5px; font-weight: 700; color: var(--he-gold); line-height: 1.1; }
 .he-tag {
   position: absolute; top: 56px; left: 0; transform: translateX(-50%); white-space: nowrap;
-  font-size: 11px; line-height: 12px; font-weight: 800; letter-spacing: 0.06em; padding: 2px 0; color: #e9e6df; text-shadow: var(--he-halo);
+  font-size: 10.5px; line-height: 11px; font-weight: 800; letter-spacing: 0.06em; padding: 2px 0; color: #e9e6df; text-shadow: var(--he-halo);
 }
 /* HE10 (A27): a seat is scaled by --ss (an SE: 0.74–0.82) — the tags, the "+n" pill + the D never render under 10 px */
-.he-seat .he-tag { font-size: max(11px, calc(10px / var(--ss, 1))); line-height: max(11px, calc(11px / var(--ss, 1))); padding-block: max(0px, calc(2px - (1 - var(--ss, 1)) * 8px)); }   /* (the box no taller than before) */
+.he-seat .he-tag { font-size: max(10.5px, calc(10px / var(--ss, 1))); line-height: max(11px, calc(11px / var(--ss, 1))); padding-block: max(0px, calc(2px - (1 - var(--ss, 1)) * 8px)); }   /* (the box no taller than before) */
 .he-seat .he-swon { font-size: max(11.5px, calc(10px / var(--ss, 1))); }
 .he-seat .he-dealer { font-size: max(10px, calc(10px / var(--ss, 1))); }
 /* (HE4: the plate a fixed rhythm — 23 → ~55 — so the tag below it (57 → 72) never clips the stack line, the "+n" pill included) */
@@ -284,7 +284,7 @@
   position: absolute; left: var(--cx); top: calc(var(--pot-y) + 11px * var(--s)); transform: translate(-50%, -100%);
   display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; white-space: nowrap; pointer-events: none;
 }
-.he-pot b { display: flex; align-items: flex-end; gap: 4px; font-family: var(--font-num); font-size: calc(16px * var(--s)); line-height: calc(18px * var(--s)); letter-spacing: 0.06em; color: var(--he-gold-2); padding: calc(2px * var(--s)) 14px; background: var(--he-band); text-shadow: 0 1px 2px #000; }
+.he-pot b { display: flex; align-items: flex-end; gap: 4px; font-family: var(--font-num); font-size: calc(16px * var(--s)); line-height: calc(18px * var(--s)); letter-spacing: 0.06em; color: var(--he-gold-2); padding: calc(2px * var(--s)) 10px; background: var(--he-band); text-shadow: 0 1px 2px #000; }
 .he-pot small { font-family: var(--font-num); font-size: max(10px, calc(10.5px * var(--s))); line-height: calc(14px * var(--s)); font-weight: 700; color: var(--he-cream); padding: 0 6px; text-shadow: var(--he-halo); max-width: calc(112px * var(--s)); overflow: hidden; text-overflow: ellipsis; }   /* HE5: every side pot on ONE line (layout.js#potSideTop) */
 .he-board { position: absolute; left: var(--cx); top: var(--board-y); transform: translate(-50%, -50%); display: flex; gap: calc(5px * var(--s)); pointer-events: none; }
 .he-slot { width: var(--bc-w); height: var(--bc-h); border-radius: calc(6px * var(--s)); border: 1.5px dashed rgba(244, 234, 210, 0.22); }
@@ -814,8 +814,8 @@ body.he-on #ns-turn { display: none !important; }
 /* THE HAND'S END: the award box ON THE POT'S SPOT above the board (heads-up one row, else two compact rows) · the KO card centred on the table */
 .he[data-orient='wide'] .he-awardbox { top: calc(var(--pot-y) + 11px * var(--s)); transform: translate(-50%, -100%); gap: 2px; max-width: var(--award-w); }
 .he[data-orient='wide'][data-k='1'] .he-awardbox { flex-direction: row; gap: 8px; }
-.he[data-orient='wide'] .he-awardbox .he-award { font-size: calc(12.5px * var(--s)); padding: 1px 16px; max-width: var(--award-w); overflow: hidden; text-overflow: ellipsis; }
-.he[data-orient='wide'] .he-awardbox .he-winline { font-size: calc(13.5px * var(--s)); padding: 1px 16px 2px; }
+.he[data-orient='wide'] .he-awardbox .he-award { font-size: calc(12.5px * var(--s)); padding: 1px 8px; max-width: var(--award-w); overflow: hidden; text-overflow: ellipsis; }
+.he[data-orient='wide'] .he-awardbox .he-winline { font-size: calc(13px * var(--s)); letter-spacing: 0.06em; padding: 1px 8px 2px; }
 .he[data-orient='wide'] .he-ko { left: var(--ko-x); width: var(--ko-w); }
 
 /* (AWAY mid-hand: I'M BACK sits ABOVE the two stacked pre-actions, never on them) */
