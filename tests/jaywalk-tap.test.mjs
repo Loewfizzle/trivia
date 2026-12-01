@@ -144,7 +144,7 @@ test('the game AND the lab hold their taps in the ONE queue — and the old hand
 });
 
 test('THE TAP METER — its line (the lab, &hud=1): avg + worst (lift → the first drawn frame with the kid moving) + EATEN', () => {
-  assert.equal(tapLine([10, 20, 33], 2), 'TAP avg 21 ms · worst 33\nEATEN 2'); assert.equal(tapLine([], 0), 'TAP avg — ms · worst —\nEATEN 0');
+  assert.equal(tapLine([10, 20, 33], 2), 'TAP avg 21 ms\nworst 33 · EATEN 2'); assert.equal(tapLine([], 0), 'TAP avg — ms\nworst — · EATEN 0');
 });
 
 test('THE TAP FRAME — its fixes are wired in the game AND the lab: no forced layout at a landing, the count baked ahead, the sounds armed, a live touch taken whole', () => {

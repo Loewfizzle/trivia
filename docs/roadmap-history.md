@@ -2945,5 +2945,8 @@ The weekly champion's announcement held back by the old rule's marks (a new seen
 - `scripts/bake/xmas.mjs`: the tree + the presents baked with real bulb light (float batches added up); `screens/harbor/xmas-prom.js` draws them; `xmas.prom` + `xmas.ceremony` in the timetable; the bows in the benches' sprites; the two trees' lights.
 - The inbox: THE CHAMPION'S ANNOUNCEMENT — seen only once the name has shown, never a silent stop (quiet counts), the owner's status + CLEAR MY SEEN. Found: /admin's counted line answered only five of its kinds — the whole list now.
 
+## JAYWALK TAP (Nov 30, 2026 — docs/games/passes/jaywalk-tap.md; no rules change)
+The view holds a tap until the engine can take it (2 hops waiting at most, 200 ms, the run's own ticks): three quick taps = three hops, a mash is trimmed before it is logged; the engine, the proof and the judge untouched. THE TAP FRAME: the next lane's number baked ahead, a hop's sounds armed ahead, a live touch taken whole, the proof chunk off the landing. THE TAP METER in the lab (`&hud=1`).
+
 ## FREEFALL WRAP (Nov 30, 2026 — docs/games/passes/freefall-wrap.md; no rules change)
 FREEFALL's last pass: THE HUD STUCK IN THE CORNER (never measured from a hidden / 0 × 0 page or under the end screen; looked at again on the way back) · a match's LAST 10 s (the big clock, a pulse + a tick a second, THE BELL at 0) · THE HELD WINNER (a held run never takes a match's win — the best non-held run does: FREEFALL · JAYWALK · HIGH RISE).

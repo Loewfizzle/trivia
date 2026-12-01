@@ -44,6 +44,7 @@ import map); the RULES are a pure engine that never knows about it.
 | SMOOTH 4 — WARM START + THE MATCH-START TIMEOUT | Nov 23 2026 | `docs/games/passes/jaywalk-smooth4.md` | no look or rules change: every load + warm-up on the still screen (THE STILL SCREEN — `variety.js#STILL`), the first tap never held; `--smooth=warm` measures a cold page's first 40 s |
 | FIXES + MATCH | Nov 28 2026 | `docs/games/passes/jaywalk-fixes-match.md` | THE THREE REDS (date-bound fixtures), the lab's `&nohud=1`, FREEFALL FIX B's match fixes ported — "THE MATCH FIXES" below |
 | THE ANTI-CHEAT PASS | Nov 28 2026 | `docs/games/passes/jaywalk-anticheat.md` | THE HOLD + THE COPYCAT (FREEFALL FIX C's, from JAYWALK's own sims) · S4 a match's END-BURST · S5 nothing to cap · "MIA LEFT" · THE DOCKS HITCH — "THE ANTI-CHEAT" below |
+| TAP — QUICK TAPS COUNT · THE MASH TRIMMED · THE TAP FRAME · THE TAP METER | Nov 30 2026 | `docs/games/passes/jaywalk-tap.md` | no rules, proof or judge change: the view's TAP QUEUE ("THE CONTROLS" below), the next lane's number baked ahead, the sounds armed ahead, a live touch taken whole; the lab's TAP line (`&hud=1`) |
 
 Art style: **SMOOTH STYLIZED 3D** (the owner, Nov 16 — rounded, glossy, toy-like; the target `Downloads\grok\jaywalk\concept\jaywalk-night-smooth.png`;
 this page's layout wins over the render's). The engine never cares. JAYWALK's flying hazards (THE BLACKBIRD, THE UFO, THE MOTHERSHIP) are REAL since H6A — "THE BIG MOMENTS", below.
@@ -2272,6 +2273,14 @@ browser with no WebGL gets the stage + one line saying so. (H1 + H2 had the owne
 - `controls.js` (EVERY TAP ACTS): a TAP fires on release (< 12 px) · a SWIPE fires the moment it crosses 18 px · a short flick between the two
   is its swipe · swipe down = back · the play area keeps its own pointer events (`data-tap-own`), never a `click`; no page scroll / zoom /
   selection. Desktop: the arrows / WASD / space.
+- **THE CONTROLS — THE TAP QUEUE (TAP, Nov 30 — the owner; `controls.js#createTapQueue`, the game's + the lab's):** the view holds a tap until the engine can TAKE it — the kid idle, or
+  hopping with the engine's one buffer empty — and the recorder allows it (`canLog`). At most **2 hops wait in all** (`TAPS_WAIT`; the engine's `buf` counted): a tap past that is dropped
+  BEFORE it is logged. A waiting tap **EXPIRES 200 ms after its lift** (`TAP_WAIT_TICKS` 12 — in the run's own ticks, so a stalled phone that catches up loses none), never logged. A
+  swipe and a tap follow the same queue, in order. The engine, its one `buf`, `HOP_TICKS` and `MIN_INPUT_GAP` are untouched: an old log with eaten taps replays exactly as it did
+  (`tests/jaywalk-tap.test.mjs`). Before, every tap went to the engine at once and a third quick one was logged, sent and never played.
+- **THE TAP FRAME (TAP):** A QUIET FRAME = `calm` frames after the last lift / hop / landing — the next lane's number (`numerals.js#createCount`: two faces, the swap = opacity; never an empty glyph
+  to hold its box, it carries the glow), the armed sounds (`sfx.js#armNext`) and the proof's chunk are done there, never on the tap's or the landing's frame. `wireControls({ live })`: a live
+  touch is taken whole (no click); `data-play` keeps the console's tap watch out. THE TAP METER = the lab's `&hud=1` (`lab-hud.js`; `&tap=old` = the A / B).
 - **Locally** (the pass's own checks — never the live site): `http://localhost:5173/jaywalk-lab` (no door to skip any more; the checks'
   `?emu&preview=1` is harmless). `node tests/integration/jaywalk-lab.mjs "<chromium>" [outDir] [--perf] [--webkit]
   [--look] [--h3]` (`--h3` = H3's three shots only: the water + the logs, a car from behind, the truck);
