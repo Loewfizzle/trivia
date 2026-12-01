@@ -1143,3 +1143,10 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - (Nov 30) HALLOWEEN ramps with the city's build-up: a few pumpkins from Oct 1 → more each week; jack-o'-lanterns join near the end; the last week (from Oct 24) the purple fog + gravestones; Oct 31 jack-o'-lanterns everywhere + the pumpkin head. No bats.
 - (Nov 30) SPRING: cherry blossoms, drifting petals, blooming planters. No rain, no wet reflections.
 - (Nov 30) THE FOURTH OF JULY: the New Year's fireworks over the skyline in red / white / blue on Jul 4. No small decorations.
+
+## HOLD'EM — HE11, THE FIX PASS (Ben, Dec 1 — after the first real match)
+- (Dec 1) HE11: the BOARD cards are real playing cards like YOUR cards: the classic pip layouts (a 10 = ten pips) and the court figures (J / Q / K), big bold corner indexes. The 'mini' size (shown hands, the rankings sheet) stays as it is.
+- (Dec 1) HE11: a card that isn't part of the winning hand at showdown stays SOLID: slightly darkened, never see-through (the felt must never show through a card).
+- (Dec 1) HE11: the four-colour deck's clubs are a deeper, darker green that reads on every felt (casino, cabin, apartment).
+- (Dec 1) HE11: ONE EXIT BUTTON, ONE SPOT (top-left, under the ☰). A player who isn't the host sees LEAVE TABLE. The host taps it and gets a two-button choice: LEAVE TABLE (the game goes on, the host passes to someone else) or END SESSION FOR EVERYONE (CASH: the ledger; TOURNAMENT: END GAME, placed by chips). The separate END SESSION bar and the LEAVE button by your cards are retired. The leave rules stay as they are (between hands at once; in a hand LEAVE AFTER THIS HAND / CANCEL).
+- (Dec 1) HE11: NO PILLS in HOLD'EM (Ben's standing rule, Nov 13): every pill-shaped badge or label (the seat's hand tag e.g. PAIR, the winning hand line e.g. PAIR OF TENS, the POT · 620 → ZACK line, any other) becomes the house's non-pill style (a foil text line / a tag).
