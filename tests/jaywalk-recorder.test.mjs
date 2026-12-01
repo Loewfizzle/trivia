@@ -13,16 +13,18 @@ import { createCourse } from '../js/games/jaywalk/course.js';
 import { createRun, resultOf, step, isOver, canLog, inputProblem } from '../js/games/jaywalk/engine.js';
 import { replay, logProblem, judgeRun, unpackLog } from '../js/games/jaywalk/replay.js';
 import { SHIP_RUN } from './fixtures/jaywalk-ship-run.mjs';
+import { createTapQueue } from '../js/games/jaywalk/controls.js';
 import { greedyBot } from '../js/games/jaywalk/bot.js';
 
 const { MODES, TICK_HZ, MAX_INPUTS_PER_SEC, MIN_INPUT_GAP } = T;
-/** the phone's own loop (view.js#hop + tick): a queue of two, an input logged ONLY where the recorder allows it, played only if logged */
-function phone(seed, mode, want, maxTicks) {
-  const course = createCourse(seed), run = createRun({ seed, mode }), log = [], queue = [];
+/** the phone's own loop (view.js#hop + tick): its tap queue (controls.js — TAP), an input logged ONLY where the recorder allows it, played only if logged */
+const rawQueue = () => { const q = []; return { ask: (r, d) => (q.length < 2 ? (q.push(d), true) : false), take: (r, log) => (q.length && canLog(log, r.t, q[0], r.mode) ? q.shift() : '') }; };   // (no TAP cap: every tap reaches the recorder — the limit itself under test)
+function phone(seed, mode, want, maxTicks, queue = createTapQueue()) {
+  const course = createCourse(seed), run = createRun({ seed, mode }), log = [];
   for (let n = 0; n < maxTicks && !isOver(run); n++) {
-    for (const d of want(run, course)) if (queue.length < 2) queue.push(d);
-    let d = '';
-    if (queue.length && canLog(log, run.t, queue[0], mode)) { d = queue.shift(); log.push({ t: run.t, d }); }
+    for (const d of want(run, course)) queue.ask(run, d, run.t);
+    const d = queue.take(run, log);
+    if (d) log.push({ t: run.t, d });
     step(run, course, d, []);
   }
   return { run, log, course };
@@ -47,19 +49,19 @@ test('ONE BOUND, BOTH WAYS: what the recorder logs the judge accepts — and wha
 
 test('A FAST MASH never voids a run: at 16 · 20 · 21 · 30 · 60 taps a second the phone\'s log is accepted and replays to the phone\'s own result', () => {
   let runs = 0, capped = 0;
-  for (const mode of ['solo', 'match']) for (const rate of [16, 20, 21, 30, 60]) for (let k = 0; k < 6; k++) {
+  for (const raw of [false, true]) for (const mode of ['solo', 'match']) for (const rate of [16, 20, 21, 30, 60]) for (let k = 0; k < 6; k++) {
     const seed = `mash-${mode}-${rate}-${k}`, bot = greedyBot({ seed }), every = Math.max(1, Math.round(TICK_HZ / rate));
     // the bot plays; from tick 300 a hand drums UP for 70 ticks (a full second + of it)
-    const { run, log } = phone(seed, mode, (r, c) => { const out = []; const b = bot(r, c); if (b) out.push(b); if (r.t >= 300 && r.t < 370 && r.t % every === 0) out.push('u'); return out; }, 2400);
+    const { run, log } = phone(seed, mode, (r, c) => { const out = []; const b = bot(r, c); if (b) out.push(b); if (r.t >= 300 && r.t < 370 && r.t % every === 0) out.push('u'); return out; }, 2400, raw ? rawQueue() : createTapQueue());
     assert.equal(logProblem(log, mode), null, `${seed}: the judge takes the log (${log.length} inputs)`);
     for (let i = MAX_INPUTS_PER_SEC; i < log.length; i++) assert.ok(log[i].t - log[i - MAX_INPUTS_PER_SEC].t >= TICK_HZ, 'never 21 inputs inside one second');
-    if (rate > MAX_INPUTS_PER_SEC && log.filter(h => h.t >= 300 && h.t < 372).length >= MAX_INPUTS_PER_SEC) capped++;
+    if (raw && rate > MAX_INPUTS_PER_SEC && log.filter(h => h.t >= 300 && h.t < 372).length >= MAX_INPUTS_PER_SEC) capped++;
     const live = resultOf(run), j = judgeRun({ seed, mode, log, until: isOver(run) ? null : run.t });
     assert.ok(j.ok, `${seed}: judged (${j.why || ''})`);
     assert.deepEqual([j.result.lanes, j.result.cause, j.result.end], [live.lanes, live.cause, live.end], `${seed}: the judge's run = the phone's (lane ${live.lanes})`);
     runs++;
   }
-  assert.ok(runs === 60 && capped >= 3,`${runs} runs; the mash really reached the recorder's limit in ${capped}`);
+  assert.ok(runs === 120 && capped >= 3,`${runs} runs; the mash really reached the recorder's limit in ${capped}`);
 });
 
 test('A TAP IN THE MOTHERSHIP\'s OWN TICK never voids the finisher: a REAL 2,043-lane run to 6:00, a thumb coming down as she arrives → judged TAKEN at the phone\'s own lanes', () => {
@@ -85,7 +87,9 @@ test('A TAP IN THE MOTHERSHIP\'s OWN TICK never voids the finisher: a REAL 2,043
 
 test('the views pass the run\'s mode to the recorder (the cap is the mode\'s) — the game AND the lab', () => {
   const { readFileSync } = require_fs(), v = readFileSync(new URL('../js/games/jaywalk/view.js', import.meta.url), 'utf8'), l = readFileSync(new URL('../js/games/jaywalk/lab.js', import.meta.url), 'utf8');
-  assert.match(v, /if \(queue\.length && canLog\(log, run\.t, queue\[0\], run\.mode\)\)/); assert.match(l, /if \(queue\.length && canLog\(log, run\.t, queue\[0\], run\.mode\)\)/);
+  // (TAP, Nov 30: the hand-over is controls.js#createTapQueue's, in both — the recorder's own question inside it)
+  const c = readFileSync(new URL('../js/games/jaywalk/controls.js', import.meta.url), 'utf8');
+  assert.match(c, /canLog\(log, run\.t, D\[0\], run\.mode\)/); for (const t of [v, l]) assert.match(t, /const d = queue\.take\(run, log\);\n {4}if \(d\) log\.push/);
   const r = readFileSync(new URL('../js/games/jaywalk/replay.js', import.meta.url), 'utf8');
   assert.match(r, /const why = inputProblem\(log, i, h && h\.t, h && h\.d, mode\);/, 'the judge reads the SAME function');
   assert.ok(MIN_INPUT_GAP === 2 && MAX_INPUTS_PER_SEC === 20, 'the bounds themselves are unchanged');

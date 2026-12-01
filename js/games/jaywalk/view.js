@@ -18,14 +18,14 @@ const SHIP_WARN = 600;
 import { createCourse, laneHit, logUnder } from './course.js';
 import { createArrival } from './arrival.js';
 import { LOOKS as AREA_LOOKS } from './areas.js';
-import { createRun, step, isOver, canLog, kidAt } from './engine.js';
+import { createRun, step, isOver, kidAt } from './engine.js';
 import { packLog, unpackLog, logFromChunks, replay } from './replay.js';
 import { seedOf, startOf, matchVersion, nodeVersion } from './logic.js';
 import { versionAt, runVersion } from './versions.js';
 import { liveOf, finalPatch } from './director.js';
 import { createRouterPing, createLiveWait, END_OWED_MS } from '../kit/run-hold.js';
 import { createGhost, resetGhost, feedGhost, stepGhost, tagGroups, lostFor } from './ghosts.js';
-import { wireControls } from './controls.js';
+import { wireControls, createTapQueue } from './controls.js';
 import { createNight, START_HOLD_MS, START_HOLD_MAX } from './night.js';
 import { resolveTod, sunAt, sunOfStamp, lookChoice } from './daylook.js';
 import { seasonWindow, dayKeyIn } from './season-gate.js';
@@ -118,7 +118,8 @@ export function createView() {
   let orderEl = null, tagsEl = null, countEl = null, watchEl = null, overEl = null, outCard = null;
   // the run
   let code = '', uid = '', matchId = '', mode = 'wait', D = null;
-  let run = null, course = START, log = [], queue = [], go = 0, proven = false, asked = false, goTries = 0, haveGo = false, cvAsked = false, cvMine = 0;
+  let run = null, course = START, log = [], go = 0, proven = false, asked = false, goTries = 0, haveGo = false, cvAsked = false, cvMine = 0;
+  const queue = createTapQueue();
   let wroteE = false, overAt = 0, goTimer = 0, shotAt = 0, lastPump = 0, lateGo = false;
   let todAt = -1e9, todKey = '';
   let t0srv = 0, t0perf = 0, last = 0, markUntil = 0, lanesShown = -1, sndOn = false, bot = null, pinned = false, revealed = false;
@@ -291,7 +292,7 @@ export function createView() {
 
   // ---- THE RUN
   function reset() {
-    mode = 'wait'; course = START; run = createRun({ seed: 'start', mode: 'solo' }); log = []; queue = []; go = 0; proven = false; asked = false; goTries = 0; haveGo = false; cvAsked = false; cvMine = 0;
+    mode = 'wait'; course = START; run = createRun({ seed: 'start', mode: 'solo' }); log = []; queue.clear(); go = 0; proven = false; asked = false; goTries = 0; haveGo = false; cvAsked = false; cvMine = 0;
     newWriter(); wroteE = false; lateGo = false; overAt = 0; outSrv = 0; whyNot = ''; leftSent = false; soloHeld = false; clearTimeout(plainT); lanesShown = -1; markUntil = 0; shotAt = 0; revealed = false;
     watching = false; followUid = ''; followPick = ''; callLine = ''; callDone = false; liveRuns = null; orderKey = ''; countKey = ''; watchKey = ''; liveWait.reset(); everProven = false;
     cues = createCues(); quiet(); if (night) night.rest(false); if (night) night.press(false);
@@ -389,7 +390,7 @@ export function createView() {
     anchor();
     catchUp();
     mode = 'run';
-    if (firstHop) { queue.push(firstHop); firstHop = ''; }
+    if (firstHop) { queue.ask(run, firstHop, Math.max(run.t, tickNow().t)); firstHop = ''; }
     revealed = true; if (night) night.setReveal(1);
   }
   /** no proof here (no signal, the rules not published): a SOLO run still plays — on its own seed + clock, never counted */
@@ -402,7 +403,7 @@ export function createView() {
     go = S.playAt; course = createCourse(S.seed, { cv }); run = createRun({ seed: S.seed, mode: 'match' });
     seasonFor(S.playAt);
     const node = runs && mine(st.game) ? runs[uid] : null, old = node && node.c ? logFromChunks(node.c) : null;
-    log = old || []; W.reset({ sent: log.length, next: node && node.c ? Object.keys(node.c).length : 0, verify: !!(node && node.c) }); queue = [];   // (CITY I)
+    log = old || []; W.reset({ sent: log.length, next: node && node.c ? Object.keys(node.c).length : 0, verify: !!(node && node.c) }); queue.clear();   // (CITY I)
     if (node && node.go > 0) haveGo = true;
     if (node && node.e) wroteE = true;
     for (const G of ghosts.values()) resetGhost(G, S.seed);
@@ -417,8 +418,9 @@ export function createView() {
 
   function hop(d) {
     if (waitTap) { begin(d); return; }
-    if (mode !== 'run' || (run && isOver(run)) || queue.length >= 2 || tickNow().t < 0) return;
-    queue.push(d);
+    if (mode !== 'run' || (run && isOver(run))) return;
+    const c = tickNow();
+    if (c.t < 0 || !queue.ask(run, d, c.t + c.a)) return;
     if (hintEl) { hintEl.remove(); hintEl = null; setPref('hint', '1'); }
   }
   /** JT2 — TAP TO START: the words on the start line (+ the daily's veil: the course behind dimmed + blurred, the try not spent) */
@@ -476,9 +478,9 @@ export function createView() {
   const shipWarn = () => !!run && !!MODES[run.mode].cap && run.t >= MODES[run.mode].cap - SHIP_WARN;
   const arriveNow = () => !!arriveEl && mode === 'run' && !watching && !outCard && !final && !localEnd && !shipWarn() && !isOver(run);
   function tick() {
-    let d = '';
-    if (bot && !queue.length) { const b = bot(run, course); if (b) queue.push(b); }
-    if (queue.length && canLog(log, run.t, queue[0], run.mode)) { d = queue.shift(); log.push({ t: run.t, d }); }
+    if (bot && !queue.length) { const b = bot(run, course); if (b) queue.ask(run, b, run.t); }
+    const d = queue.take(run, log);
+    if (d) log.push({ t: run.t, d });
     const ev = [];
     step(run, course, d, ev);
     for (const e of ev) {
@@ -561,7 +563,7 @@ export function createView() {
   function flush(force) { if (proven && W && !dup()) W.flush(force); }
   /** the run is over: the last chunk, then `e` — the host's step ends the match on it (a signal: never read as a score) */
   function onOver() {
-    mode = 'over'; overAt = performance.now(); shotAt = overAt + shotMs(run, course); queue = [];
+    mode = 'over'; overAt = performance.now(); shotAt = overAt + shotMs(run, course); queue.clear();
     if (isMatch && !outSrv) outSrv = srvNow();   // (S1: the moment MY end was written — the host's podium before it is a late one)
     keepOwnSplits(matchId, run.sp);
     awakeAt = 0; awake(false);

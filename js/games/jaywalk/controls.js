@@ -1,5 +1,6 @@
 // JAYWALK — THE CONTROLS (H1 — docs/jaywalk.md "THE CONTROLS"): tap = hop forward · swipe = sideways · swipe down = back. EVERY TAP ACTS:
 // The long notes: docs/games/jaywalk-notes.md
+import { canLog } from './engine.js';
 export const TAP_PX = 12;
 export const SWIPE_PX = 18;
 
@@ -30,6 +31,34 @@ export function touchStory(x0, y0) {
 export function pressCount() {
   const armed = new Set();
   return { down(id) { armed.add(id); return armed.size; }, spent(id) { armed.delete(id); return armed.size; }, n: () => armed.size };
+}
+
+/** TAP (Nov 30 — docs/jaywalk.md "THE CONTROLS") — QUICK TAPS COUNT, THE MASH TRIMMED: the hops asked for and not yet given to the engine. PURE,
+ *  made once, nothing made per tap. The clock is the run's own TICKS (`at` = the tick its lift fell in, fractions and all): a stalled phone that
+ *  catches up gives its taps as if it had never stalled, and no frame clock reaches what is logged.
+ *  ask(run, d, at) → false = dropped BEFORE it is logged: 2 hops already wait (the engine's one `buf` counted)
+ *  take(run, log) → the hop the engine can use NOW (idle, or hopping with its buffer empty, and the recorder allows it), else '' — one that
+ *  waited longer than TAP_WAIT_TICKS is dropped, never logged (stopping stops) */
+export const TAPS_WAIT = 2, TAP_WAIT_TICKS = 12;   // (12 ticks = 200 ms)
+export function createTapQueue() {
+  const D = ['', ''], T = [0, 0];
+  let n = 0, eaten = 0;
+  const shift = () => { const d = D[0]; D[0] = D[1]; T[0] = T[1]; n--; return d; };
+  return {
+    ask(run, d, at) {
+      if (n + (run.buf ? 1 : 0) >= TAPS_WAIT) { eaten++; return false; }
+      D[n] = d; T[n] = at; n++;
+      return true;
+    },
+    take(run, log) {
+      while (n && run.t - T[0] > TAP_WAIT_TICKS) { shift(); eaten++; }
+      return n && (run.st === 'idle' || (run.st === 'hop' && !run.buf)) && canLog(log, run.t, D[0], run.mode) ? shift() : '';
+    },
+    clear() { n = 0; },
+    get length() { return n; },
+    /** the taps dropped so far: past the cap + expired (the lab's TAP line) */
+    eaten: () => eaten,
+  };
 }
 
 /** wire a play area: onHop(dir) for every hop, onAny() for any finished touch (the end screen's HOP AGAIN), onPress(on) while a touch is

@@ -39,7 +39,7 @@ test('THE MATCH FLAKE — the bot is asked once a TICK: a phone that stalls (a f
 
 test('THE MATCH FLAKE — the view asks the bot inside tick(), the E2E plays the steady bot + reads the merged tag the phone SHOWED', () => {
   const v = readFileSync('js/games/jaywalk/view.js', 'utf8'), e = readFileSync('tests/integration/e2e-jaywalk-match.mjs', 'utf8');
-  assert.match(v, /function tick\(\) \{\n {4}let d = '';\n {4}if \(bot && !queue\.length\) \{ const b = bot\(run, course\); if \(b\) queue\.push\(b\); \}/);
+  assert.match(v, /function tick\(\) \{\n {4}if \(bot && !queue\.length\) \{ const b = bot\(run, course\); if \(b\) queue\.ask\(run, b, run\.t\); \}/);
   assert.doesNotMatch(v, /if \(bot && !queue\.length && !isOver\(run\) && c\.t >= 0\)/, 'never once a FRAME again');
   assert.match(e, /bot\(true, \{ steady: true \}\)/);
   assert.match(e, /\(await state\(pages\[1\]\)\)\.merged/);

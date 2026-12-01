@@ -11,12 +11,12 @@ import { TICK_MS, TICK_HZ, MODES, MODE_IDS, FP } from './tuning.js';
 import { createCourse, pulseAt, moverLeft, gateName, ufoX, ufoY } from './course.js';
 import { createArrival } from './arrival.js';
 import { LOOKS as AREA_LOOKS } from './areas.js';
-import { createRun, step, isOver, resultOf, canLog } from './engine.js';
+import { createRun, step, isOver, resultOf } from './engine.js';
 import { replay } from './replay.js';
 import { versionAt } from './versions.js';
 import { labSeason } from './season.js';
 import { TODS, resolveTod } from './daylook.js';
-import { wireControls } from './controls.js';
+import { wireControls, createTapQueue } from './controls.js';
 import { createTiers } from '../kit/tiers.js';
 import { getPref, setPref } from './lab-prefs.js';
 import { ZOOMS, ZOOM, ANGLES, ANGLE } from './camera.js';
@@ -152,7 +152,8 @@ async function mount() {
   if (Q.get('hud') === '1' && !GRAY) lazyImport(import('./lab-hud.js'), './lab-hud.js').then(M => { meter = M.createFrameMeter(app.querySelector('.jw-stage'), () => { const i = view.info(), v = i.variety || {}, p = i.props || {}; return { tier: i.tier, dpr: i.dpr, sun: !!(i.sunMap && i.sunF > 0.004), loading: !!(v.loading || v.queued || v.staged || v.drops || p.loading || p.queued || p.staged || p.drops), changes: tierPath.length - 1, smooth: SMOOTH, blendOld: BLEND_OLD }; }); lab.meter = meter; }).catch(() => { /* a look tool */ });
 
   // ---- the run: the pure engine, stepped at 60 ticks a second from the frame clock (the RULES never read it)
-  let mode = MODE_IDS.includes(Q.get('mode')) ? Q.get('mode') : 'solo', seed, course, run, log, queue = [], acc = 0, last = 0, overAt = 0, shown = false, bot = null, markUntil = 0;
+  let mode = MODE_IDS.includes(Q.get('mode')) ? Q.get('mode') : 'solo', seed, course, run, log, acc = 0, last = 0, overAt = 0, shown = false, bot = null, markUntil = 0;
+  const queue = createTapQueue();
   let lastWork = 0;
   const frames = [], cost = [];   // (the frame times + the work in each frame, for &fps=1 + the pass's measure)
   const FRIEND_Q = /^\d{1,2}$/.test(Q.get('friend') || '') ? Math.max(1, Number(Q.get('friend'))) : 0;
@@ -173,7 +174,7 @@ async function mount() {
   }
   function restart(m = mode, s = Q.get('seed') && !seed ? Q.get('seed') : newSeed()) {
     if (pin == null && QUIET_TIERS) tiers.flush(performance.now());   // (LAST MILE: a restart's start line is a quiet moment — it may last less than a frame)
-    mode = m; seed = s; course = createCourse(seed, { cv: CV }); run = createRun({ seed, mode }); log = []; queue = []; acc = 0; shown = false; overAt = 0; warped = false; started = false; safe = false; tapAt = 0;
+    mode = m; seed = s; course = createCourse(seed, { cv: CV }); run = createRun({ seed, mode }); log = []; queue.clear(); acc = 0; shown = false; overAt = 0; warped = false; started = false; safe = false; tapAt = 0;
     cues = createCues(); if (snd) { snd.onCue({ cue: 'bell-off' }); snd.onCue({ cue: 'tick-off' }); }
     end.hidden = true; mark.textContent = 'TAP TO HOP · SWIPE TO MOVE'; markUntil = 0;
     for (const t of tabs) t.classList.toggle('is-on', t.dataset.mode === mode);
@@ -189,13 +190,15 @@ async function mount() {
     if (FRIEND_Q && view.setLines) { const fl = run.y + FRIEND_Q; view.setLines({ best: null, friend: { lane: fl, text: `LIAM · ${fl}` } }); }
   }
   const findLane = (kind, from = 0) => { for (let i = from; i < from + 900; i++) { const L = course.lane(i); if (kind === 'ufo' ? L.ufo && L.ufo.y0 === i : kind === 'mark' ? !!L.mark : L.type === kind) return i; } return -1; };
-  const hop = d => { if (!isOver(run) && queue.length < 2) queue.push(d); };
+  /** the tick a tap falls in now (the lab's clock: the frame's own accumulator) */
+  const tickIn = () => run.t + (started ? Math.max(0, acc + (last ? Math.min(250, performance.now() - last) : 0)) / TICK_MS : 0);
+  const hop = d => { if (!isOver(run)) queue.ask(run, d, tickIn()); };
   wireControls(play, { onPress: on => { if (view.press) view.press(on && !isOver(run)); }, onHop: hop, onAny: () => { if (isOver(run) && shown && performance.now() - overAt > 300) restart(); } });
 
   function tick() {
-    let d = '';
-    if (bot && !queue.length) { const b = bot(run, course); if (b) queue.push(b); }
-    if (queue.length && canLog(log, run.t, queue[0], run.mode)) { d = queue.shift(); log.push({ t: run.t, d }); }
+    if (bot && !queue.length) { const b = bot(run, course); if (b) queue.ask(run, b, run.t); }
+    const d = queue.take(run, log);
+    if (d) log.push({ t: run.t, d });
     const ev = [];
     if (safe && run.wall > (run.y - 5) * FP) run.wall = (run.y - 5) * FP;
     step(run, course, d, ev);
@@ -292,7 +295,7 @@ async function mount() {
     // (the look checks only: put the kid on a lane far up the course — the run is then no longer its log's, the end screen says WARPED)
     /** (VARIETY A's fog check) the blackout `n` lanes behind the kid now (a look check — the run is WARPED already) */
     wallAt(n) { run.wall = Math.round((run.y - n) * FP); },
-    warp(lane, o = {}) { warped = true; safe = o.safe !== false; run.y = lane; run.best = Math.max(run.best, lane); run.x = o.x == null ? 4.5 * FP : o.x; run.st = 'idle'; run.buf = ''; run.wall = (lane - 5) * FP; queue = []; started = true; mark.textContent = ''; },
+    warp(lane, o = {}) { warped = true; safe = o.safe !== false; run.y = lane; run.best = Math.max(run.best, lane); run.x = o.x == null ? 4.5 * FP : o.x; run.st = 'idle'; run.buf = ''; run.wall = (lane - 5) * FP; queue.clear(); started = true; mark.textContent = ''; },
     /** (a look check) the middle of a log on this water lane that is well inside the 9 columns right now (FP; −1 = none) */
     logAt(lane) { const L = course.lane(lane); if (L.type !== 'water') return -1; for (const it of L.items) { const l = moverLeft(L, it, run.t); if (l > 1500 && l + it.len < 7500) return l + it.len / 2; } return -1; },
     /** (a look check) a road / water lane's movers right now, in cells: [{ left, len }] + the lane's dir + v */
