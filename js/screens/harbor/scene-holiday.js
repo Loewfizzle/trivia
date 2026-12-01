@@ -5,13 +5,9 @@ import { sunTimes } from '../../core/sky.js';
 import { tierVal } from '../../core/harbor-tiers.js';
 import { project } from '../../core/harbor-layout.js';
 import { xmasPrelude, xmasEvening } from '../../core/harbor-xmas.js';
-import { legendsTonight } from '../../core/harbor-showcase.js';
-import { eveningOf } from '../../core/harbor-legend.js';
-import { knob } from '../../core/harbor-schedule.js';
 import { litK } from '../../core/harbor-dark.js';
 import { paradeWindow, paradeUnits } from '../../core/harbor-parade.js';
 import { latchBig, xmasSign, xmasProm, holidayAt, halloweenPieces, dotdPieces, thanksgivingPieces, lightRules, titleHoliday } from '../../core/harbor-holiday.js';
-import { cityPrefetch } from '../../audio/city-sound.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 
 // (scene.js's own module-level helpers this code uses — copied)
@@ -38,7 +34,7 @@ export function createSceneHoliday(C) {
     const H = fw ? { id: 'halloween', phase: 'build', stage: 1, down: 0, days: 30, eve: false } : fd ? { id: 'dotd', phase: 'day', stage: 1, down: 0, days: 1, day: 0, eve: false } : ft ? { id: 'thanksgiving', phase: 'build', stage: 1, down: 0, days: 20, eve: false } : C.HS;
     const P = H === C.HS ? C.HP : H.id === 'halloween' ? { web: 1, spider: true, spider2: true } : H.id === 'thanksgiving' ? { leaves: 1, gold: true } : { sign: 1 };
     leavesTick(t, H, P);
-    xsignTick();
+    xmasLoad(); if (xw) xw.xsignTick();
     if (!C.dress) {
       if (!C.dressLoading && (H.id === 'halloween' || H.id === 'dotd')) { C.dressLoading = true; lazyImport(import('./signdress.js'), './signdress.js').then(m => { if (!C.destroyed) C.dress = m.createSignDress(); }).catch(e => { C.dressLoading = false; console.warn('[harbor] sign dress', e); }); }
       return;
@@ -62,77 +58,23 @@ export function createSceneHoliday(C) {
     leaves.frame({ k, day: 1 - clamp01(1 - (C.LK.w.day || 0) - 0.5 * (C.LK.w.golden || 0)), lit: C.signLive(), gold: !!(P && P.gold), cols: P && P.gold ? DRESS_COLS.thanksgiving : PINK4,
       dpr: tierVal('dressDpr', C.dprTier) / 10, tier: C.tier, motion: !!C.S.motion });
   }
-  // THE CHRISTMAS SIGN (screens/harbor/xmas-sign.js — lazy: the season / &force=sign-xmas only, its art after the reveal): the fir bank + its C9
-  // bulbs behind the whole sign, the Santa hat on the first N. &xsign=0 = off (the A/B). The bank + the hat change only off-camera
-  // (xsHeld: at a load, a return, a jump of the clock — holidayTick); the lit bulbs follow the date, fading
-  let xsign = null, xsignLoading = false, xsHeld = null, xsNow = null;
-  const XENV = { up: false, share: 0, hat: false, day: 0, lit: 1, cols: PINK4, dpr: 2, motion: true, still: false };
-  // (+ &xsign=still — no twinkle · &xsign=nohat: each piece's own A/B)
-  const XS = ((typeof location !== 'undefined' && location.search.match(/[?&]xsign=(\w+)/)) || [])[1] || '', XS_OFF = XS === '0';
-  function xsignTick() {
-    if (XS_OFF) return;
-    const F = C.clock.force.has('sign-xmas') || C.clock.force.has('xmas-peak'), up = F || !!(xsHeld && xsHeld.up);
-    if (!xsign) {
-      if (up && !xsignLoading) { xsignLoading = true; lazyImport(import('./xmas-sign.js'), './xmas-sign.js').then(m => { if (!C.destroyed) xsign = m.createXmasSign(); }).catch(e => { xsignLoading = false; console.warn('[harbor] christmas sign', e); }); }
-      return;
-    }
-    if (C.S.dressHost) xsign.setHost(C.S.dressHost);
-    const E = XENV;   // (one object, kept: nothing allocated in a running frame)
-    E.up = up; E.share = F ? 1 : xsNow ? xsNow.share : 0; E.hat = F || !!(xsHeld && xsHeld.hat); E.day = 1 - clamp01(1 - (C.LK.w.day || 0) - 0.5 * (C.LK.w.golden || 0)); E.lit = C.signLive();
-    E.cols = C.LK.holiday && C.LK.holiday.full && C.LK.holiday.id === 'nye' ? DRESS_COLS.nye : PINK4; E.dpr = tierVal('dressDpr', C.dprTier) / 10; E.motion = !!C.S.motion; E.still = XS === 'still' || C.tier === 0; if (XS === 'nohat') E.hat = false;
-    xsign.frame(E);
-  }
-  // THE CHRISTMAS PROMENADE (screens/harbor/xmas-prom.js — lazy: the season / its forces only): the tree + its presents, the bows, the two trees' lights.
-  // The big pieces change only off-camera (xpHeld: a load, a return, a jump of the clock); the evening's light is the strings' clock (core/harbor-xmas.js)
-  let xprom = null, xpromLoading = false, xpHeld = null, xpNow = null, xpEv = { on: -1e9, off: null }, xpHP = null, xpGather = null;
-  const XE = { L: null, prom: null, ev: null, light: null, until: 1e9, T: null, power: 1, fade: 1, tier: 2, motion: true, t: 0, wet: 0, snow: 0, dpr: 2, strings: 0, blade: null, sway: i => C.swayOf(i) }, XP_PIECES = { tree: false, bows: false, gifts: 0, lights: false };
+  // THE CHRISTMAS SIGN + PROMENADE — the state (held, latched: holidayTick) is here; everything they do a frame = xmas-wire.js, LAZY with the sign's + the
+  // promenade's own modules (THE BOOT CLEANUP): asked for at the first frames, never holding the reveal, only in the season / by a force
+  let xsHeld = null, xsNow = null, xpHeld = null, xpNow = null, xpEv = { on: -1e9, off: null }, xpHP = null, xw = null, xwLoading = false;
   const xpForce = () => (C.clock.force.has('xmas-peak') ? 'peak' : C.clock.force.has('xmas-ceremony') ? 'ceremony' : C.clock.force.has('xmas-tree') ? 'tree' : null);
-  /** a forced lighting's moment (s, the city clock): the tree dark a breath, then up; the first night: the crowd walks in first */
-  const forcedT = F => (F === 'tree' ? C.forceAtOf('xmas-tree') + 4 : C.forceAtOf('xmas-ceremony') + 72);
-  /** THE FIRST NIGHT's crowd: the lighting's moment (abs s) it gathers for | null — the season's first evening, its sky clear; a forced one walks in at once */
-  const treeGather = () => (xpGatherNow = gatherNow());
-  function gatherNow() {
-    const lc = C.LK.local, K = knob('xmas.ceremony'), F = xpForce();
-    if (F === 'ceremony') { const T = Math.round(forcedT(F)); if (!xpGather || !xpGather.quick || xpGather.T !== T) xpGather = { T, quick: true, clear: true }; return xpGather; }
-    if (!lc || lc.m !== K.on[0] || lc.d !== K.on[1] || !xpHeld || !xpHeld.tree || Math.abs(xpEv.on) > 1500) { xpGather = null; return null; }
-    const T = Math.round((Math.floor(C.lkMs / 1000) - xpEv.on) / 5) * 5;
-    if (!xpGather || xpGather.quick || Math.abs(xpGather.T - T) > 60) {
-      let clear = true;
-      try { const ev = eveningOf(lc), h = C.duskH; clear = !legendsTonight(ev.y, ev.m, ev.d).some(q => Math.abs(q.h - h) * 3600 < K.clear + 240) && !(C.fwHold && C.fwHold(T - K.clear, T + 240)); } catch { /* clear */ }
-      xpGather = { T, quick: false, clear };
-    }
-    return xpGather.clear ? xpGather : null;
-  }
   const xpUp = () => !!(xpHeld && xpHeld.tree) && !C.clock.force.has('no-holiday-props');
-  function xpromTick(fadeIn, lit, t) {
-    const F = xpForce(), up = (F || (xpHeld && (xpHeld.tree || xpHeld.bows)) || (xpNow && xpNow.lights)) && !C.clock.force.has('no-holiday-props');
-    if (!xprom) {
-      if (up && !xpromLoading) { xpromLoading = true; lazyImport(import('./xmas-prom.js'), './xmas-prom.js').then(m => { if (!C.destroyed) { xprom = m.createXmasProm(); xprom.treeLight = m.treeLight; C.still.setDeco(xprom.deco); } }).catch(e => { xpromLoading = false; console.warn('[harbor] christmas promenade', e); }); }
-      return;
-    }
-    const E = XE, Pc = XP_PIECES, nowS = C.clock.now() / 1000, dark = litK(C.DK, 'lamps');
-    Pc.tree = !!(xpHeld && xpHeld.tree); Pc.bows = !!(xpHeld && xpHeld.bows); Pc.gifts = xpHeld ? xpHeld.gifts : 0; Pc.lights = !!(F || (xpNow && xpNow.lights));
-    E.L = C.L; E.prom = up ? Pc : null;
-    // (the evening's clock to the frame: the look's local second + the time since it was taken)
-    xpEv2.off = F ? null : xpEv.off == null ? null : xpEv.off + (nowS - Math.floor(C.lkMs / 1000));
-    xpEv2.on = F === 'peak' ? (dark > 0.25 ? 1e9 : -1e9) : F ? nowS - forcedT(F) : xpEv.on + (nowS - Math.floor(C.lkMs / 1000));
-    E.ev = xpEv2; E.light = xprom.treeLight(xpEv2); E.until = xpEv2.on < 0 ? -xpEv2.on : 1e9;
-    E.T = C.bakeTones; E.power = C.LB ? C.legendPow(C.W * 0.5, 'near', 207) : 1; E.fade = fadeIn; E.tier = C.tier; E.motion = !!C.S.motion; E.t = t; E.wet = C.WXS ? Math.max(C.WXS.wet || 0, C.clock.force.has('wet-street') ? 1 : 0) : 0; E.snow = C.snowK(); if (bladeL !== C.L || !E.blade) { bladeL = C.L; E.blade = C.blade(); } E.dpr = C.dpr;
-    const want = Pc.lights && (F || C.XP.lit) ? dark * (lit > 0 ? lit : 0) : 0; E.strings += (want - E.strings) * Math.min(1, 0.016);
-    if (E.strings < 0.002 && want === 0) E.strings = 0;
-    xprom.frame(E);
-    // (THE FIRST NIGHT's soft cheer as the star lights — the fireworks crowd's own take, fetched a minute ahead; only with the crowd, only heard live)
-    const G = xpGatherNow, s = G ? nowS - G.T : -1e9;
-    if (s > -60 && s < 0 && performance.now() - cheerWarm > 10000 && cityPrefetch('crowd-cheer', 0, { hold: 90000 })) cheerWarm = performance.now();
-    if (s > 7 && s < 9 && cheerFor !== G.T) { cheerFor = G.T; C.snd.play('crowd-cheer', { gain: 0.4, pan: -0.05 }); }
+  const XH = { get xsHeld() { return xsHeld; }, get xsNow() { return xsNow; }, get xpHeld() { return xpHeld; }, get xpNow() { return xpNow; }, get xpEv() { return xpEv; }, xpForce, DRESS_COLS, PINK4 };
+  function xmasLoad() {
+    if (xw || xwLoading || !(xpForce() || C.clock.force.has('sign-xmas') || (xsHeld && xsHeld.up) || (xpHeld && (xpHeld.tree || xpHeld.bows)) || (xpNow && xpNow.lights))) return;
+    xwLoading = true;
+    Promise.all([lazyImport(import('./xmas-wire.js'), './xmas-wire.js'), lazyImport(import('./xmas-sign.js'), './xmas-sign.js'), lazyImport(import('./xmas-prom.js'), './xmas-prom.js')])
+      .then(([m, a, b]) => { if (!C.destroyed) xw = m.createXmasWire(C, XH, a, b); }).catch(e => { xwLoading = false; console.warn('[harbor] christmas', e); });
   }
-  let bladeL = null, xpGatherNow = null, cheerFor = 0, cheerWarm = -1e9;
-  const xpEv2 = { on: -1e9, off: null };
-  const xpromDebug = () => ({ now: xpNow, held: xpHeld, ev: { ...xpEv2 }, gather: treeGather(), ...(xprom ? xprom.debug() : {}) });
-  function destroyLeaves() { if (xprom) { try { C.still.setDeco(null); xprom.destroy(); } catch { /* fine */ } } xprom = null; xpromLoading = false; if (leaves) { try { leaves.destroy(); } catch { /* fine */ } } leaves = null; leavesLoading = false; if (xsign) { try { xsign.destroy(); } catch { /* fine */ } } xsign = null; xsignLoading = false; }
-  /** THE CHRISTMAS SIGN: the hat cut out of the weather's overlay on the tubes (glasswx.js) — null when no hat is up */
-  const hatCut = (x, nr) => { if (xsign) xsign.cutHat(x, nr); };
-  const xsignDebug = () => (xsign ? xsign.debug() : null);
+  const treeGather = () => (xw ? xw.treeGather() : null);
+  const xpromDebug = () => (xw ? xw.xpromDebug() : { now: xpNow, held: xpHeld });
+  function destroyLeaves() { if (xw) xw.destroy(); xw = null; xwLoading = false; if (leaves) { try { leaves.destroy(); } catch { /* fine */ } } leaves = null; leavesLoading = false; }
+  const hatCut = (x, nr) => { if (xw) xw.hatCut(x, nr); };
+  const xsignDebug = () => (xw ? xw.xsignDebug() : null);
   const leavesDebug = () => (leaves ? leaves.debug() : null);
   const dressDebug = () => (C.dress ? C.dress.debug() : null);
   const hskyWanted = () => C.HS.id === 'halloween' || C.clock.force.has('ghost-ship') || C.clock.force.has('witch') || C.clock.force.has('bats');
@@ -162,10 +104,10 @@ export function createSceneHoliday(C) {
     return out.length ? { units: out } : null;
   }
   /** WIN — the holiday's big set pieces on a pass, z-sorted with the walkers (people.js's extras) → [{ z, draw(c) }] */
-  const hpropsItems = (pass, fadeIn, lit) => { const a = hpItems(pass, fadeIn, lit); return xprom && pass === 'near' && !C.clock.force.has('no-holiday-props') ? a.concat(xprom.items()) : a; };
+  const hpropsItems = (pass, fadeIn, lit) => { const a = hpItems(pass, fadeIn, lit); return xw && pass === 'near' && !C.clock.force.has('no-holiday-props') ? a.concat(xw.items()) : a; };
   const hpItems = (pass, fadeIn, lit) => (C.hprops && (C.HS.id || C.treeHeld || (C.HP && (C.HP.giant || C.HP.bigs))) && !C.clock.force.has('no-holiday-props') && C.bakeTones && C.L ? C.hprops.items(pass, hpropsEnv(fadeIn, lit, false)) : []);
   function hpropsDraw(c, pass, fadeIn, lit) {
-    if (pass === 'ground') { xpromTick(fadeIn, lit, performance.now() / 1000); if (xprom && fadeIn > 0) { xprom.ground(c); xprom.lights(c, 'ground'); } } else if (pass === 'top' && xprom && fadeIn > 0) xprom.lights(c, 'top');   // (THE CHRISTMAS PROMENADE: the pool + the crabapple's lights under the people, the maple's over them)
+    if (xw) { if (pass === 'ground') { xw.xpromTick(fadeIn, lit, performance.now() / 1000); if (fadeIn > 0) { xw.ground(c); xw.lights(c, 'ground'); } } else if (pass === 'top' && fadeIn > 0) xw.lights(c, 'top'); }   // (THE CHRISTMAS PROMENADE: the pool + the crabapple's lights under the people, the maple's over them)
     const mon = C.clock.force.has('monarchs');
     if (!C.hprops) {
       if (!C.hpropsLoading && (C.HS.id || mon || C.treeHeld)) { C.hpropsLoading = true; lazyImport(import('./holidayprops.js'), './holidayprops.js').then(m => { if (C.destroyed) return; C.hprops = m.createHolidayProps(); if (C.hprops.onHarvestModel) C.hprops.onHarvestModel(e => C.LOADLOG.add('note', `THE HARVEST MODEL (&prop=model): ${e.state}${e.why ? ` — ${e.why}` : ''}${e.ms ? ` (${e.ms} ms)` : ''}`)); }).catch(e => { C.hpropsLoading = false; console.warn('[harbor] holiday props', e); }); }

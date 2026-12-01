@@ -2,7 +2,7 @@
 // night (core/harbor-fireworks.js plans them; screens/harbor/fireworks.js draws them on its GPU layer behind the lit sign), the previews,
 // the sign joining the show, the crowd's view, the sounds on the clock + the layer's tick. One factory taking ONE ctx whose getters read
 // scene.js's own state by reference (C.L, C.LK, C.cam… — never copied), docs/harbor/review-5.md C1.
-import { createHarborFireworks } from './fireworks.js';
+import { lazyImport } from '../../ui/lazy-import.js';
 import { cityPrefetch } from '../../audio/city-sound.js';
 import { fireworksNight, planShow, fireworksWeather, fireworksBusy, syncToBeat, FW_EDGE } from '../../core/harbor-fireworks.js';
 import { hashString as fwHash } from '../../core/rng.js';
@@ -23,7 +23,23 @@ export function createSceneFireworks(C) {
   // PART 10 — THE FIREWORKS (core/harbor-fireworks.js plans every night's shows; screens/harbor/fireworks.js draws them on its GPU overlay
   // ABOVE the sign): fwHooks = the sounds (Group 3) + the crowd (Group 2)
   const fwHooks = { launch: null, burst: null };
-  const fwx = createHarborFireworks({ under: () => C.canvas, onLaunch: (c, p, sh) => { if (fwHooks.launch) fwHooks.launch(c, p, sh); }, onBurst: (c, p, sh) => { C.PT.bursts++; fwSignJoins(c, sh); if (fwHooks.burst) fwHooks.burst(c, p, sh); } });
+  // THE BOOT CLEANUP — THE ENGINE IS LAZY (43 KB out of the boot): fetched when a show is near (fwSoon, 75 s ahead), forced, or the announcement's — then made
+  // ready a step a frame (warm); until it is in, nothing of it runs. A failed load is asked again under a new address (Safari keeps a failed import), ≤ 4
+  let eng = null, engN = 0, engAt = -1e9, gone = false;
+  const engOpts = () => ({ under: () => C.canvas, onLaunch: (c, p, sh) => { if (fwHooks.launch) fwHooks.launch(c, p, sh); }, onBurst: (c, p, sh) => { C.PT.bursts++; fwSignJoins(c, sh); if (fwHooks.burst) fwHooks.burst(c, p, sh); } });
+  function engine() {
+    if (eng || engN > 4 || performance.now() - engAt < 4000) return eng;
+    engAt = performance.now();
+    (engN++ ? lazyImport(import(`./fireworks.js?again=${engN}`), './fireworks.js') : lazyImport(import('./fireworks.js'), './fireworks.js'))
+      .then(m => { if (!eng && !gone) eng = m.createHarborFireworks(engOpts()); }).catch(e => console.warn('[harbor] fireworks', e));
+    return eng;
+  }
+  const fwx = {
+    ok: () => (eng ? eng.ok() : engN <= 4), frame: env => (eng ? eng.frame(env) : (env.shows.length && engine(), false)), warm: env => (eng ? eng.warm(env) : (engine(), engN > 4)),
+    ready: () => !!eng && eng.ready(), lights: () => (eng ? eng.lights() : []), alive: () => !!eng && eng.alive(), busy: () => !!eng && eng.busy(), mem: () => (eng ? eng.mem() : 0),
+    debug: () => (eng ? eng.debug() : { gl: false, failed: engN > 4, why: engN > 4 ? 'the engine never loaded' : '', shells: 0, sparks: 0, puffs: 0, draws: 0, ms: 0 }),
+    destroy() { gone = true; if (eng) eng.destroy(); eng = null; },
+  };
   /** THE SIGN JOINS THE SHOW: a big near burst brightens its bloom a touch (a subtle flare, easing back); in a party show's finale every burst
    *  swells it with the party (C.PT.swell — the sign's party pulse) */
   function fwSignJoins(c, sh) {

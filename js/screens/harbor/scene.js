@@ -468,7 +468,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     const ready = !baker.pending && !wantBake && !wantBuild && !resizeT && now - lastResizeAt > 400 && bakeCamShown === camSig && !litBaker.pending && !!L && lightKey() === litBaker.key && fadeFrom < 0 && litFadeFrom < 0;
     const held = holdUp ? holdUp() : now - holdAt;
     if (shownAt < 0 ? held < REVEAL_MAX + 4500 : !ready && held < HOLD_MAX) return;   // (CITY G: a held start lets go only after the reveal)
-    holdOn = false;
+    holdOn = false; backHeld = false;
     if (holdCv) { holdCv.style.display = 'none'; holdCv.width = holdCv.height = 0; }
     LOADLOG.add('hold', `let go after ${Math.round(held)} ms on screen${ready ? '' : ' (the safety)'} · the new camera in one frame`);
   }
@@ -548,7 +548,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     skyMix.sky = null; skyFadeFrom = -1;
     sentinel = null; fadeFrom = -1; litFadeFrom = -1;
     // (CITY G: + the art the return's layout rebuilds anyway — the stars, the wheel, the water, the sign's halo + its dressing)
-    stars.destroy(); wheel.destroy(); water.destroy(); if (haloSp) haloSp.cv.width = 0; haloSp = null; if (dress && dress.free) dress.free();
+    stars.destroy(); wheel.destroy(); water.destroy(); if (dress && dress.free) dress.free();   // (THE BOOT CLEANUP: the sign's halo is KEPT — ~0.9 MB; made again at every return its blur was the first frame's biggest piece)
     // (THE CANARY: the bakes' sentinel is gone with them — one opaque pixel on a tracked 1×1 canvas tells the return whether iOS discarded the
     //  page's canvases meanwhile (FR7 FIXES A's blank city): read blank → every cache-holder hears reportLost and re-draws its own art)
     const canary = document.createElement('canvas'); canary.width = canary.height = 1; { const x = safeCtx(canary); x.fillStyle = '#fff'; x.fillRect(0, 0, 1, 1); }
@@ -556,6 +556,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     awayLog.n++; awayLog.at = Math.round(performance.now()); awayLog.keptMb = canvasMb().mb; awayLog.freedMb = +(mb0 - awayLog.keptMb).toFixed(1);
     LOADLOG.add('away', `hidden: ${awayLog.freedMb} MB of bakes freed, ${awayLog.keptMb} MB kept (the picture ${pic ? `${pic.width}×${pic.height}` : 'none'})`);
   }
+  let backHeld = false;   // (the held picture is a return's)
   function awayBack(why) {
     if (!away || destroyed) return false;
     const a = away; away = null;
@@ -563,7 +564,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     let wiped = false;
     try { wiped = safeCtx(a.canary).getImageData(0, 0, 1, 1).data[3] < 10; } catch { wiped = true; }
     a.canary.width = a.canary.height = 0;
-    if (a.pic) holdStart(`back from away (${why})`, a.pic);
+    if (a.pic) { holdStart(`back from away (${why})`, a.pic); backHeld = true; }
+    if (wiped) haloSp = null;
     if (wiped) { lostLog.n++; lostLog.why = `the canvases discarded while away (${why})`; lostLog.at = Math.round(performance.now()); lostAt = performance.now(); reportLost('the city: the canvases discarded while away'); }
     skyKey = ''; lookAt = 0; skyMix.sky = null;
     wantBuild = `back from away (${why})`;
@@ -2031,7 +2033,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     // the neon's sprites build a few a frame (behind the facades' bake: never in the same frame as its first bake)
     if (!baker.pending || shownAt >= 0) neon.pump(baker.pending ? 1 : TIERS[tier].bakeMs);
     // (CITY G: while a bake runs before the reveal, three frames in four only bake — the hidden city's draw no longer starves it)
-    if (shownAt < 0 && (baker.pending || litBaker.pending) && ++preSkip % 4) { clouds.pump(weak ? 40 : 16); return; }
+    // (THE BOOT CLEANUP: … nor under the opaque held picture of a return — it lets go sooner, the frames after it at 60)
+    if (((shownAt < 0) || (holdOn && backHeld)) && (baker.pending || litBaker.pending) && ++preSkip % 4) { if (shownAt < 0) clouds.pump(weak ? 40 : 16); return; }
     const lit = S.lit, night = DK;
     partyTick(t, dt, lit);
     neon.powerTick(t, S, DK);
