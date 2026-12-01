@@ -628,6 +628,9 @@ load problem, not a flake to patch.
   `kit/corner-probe.mjs` walks `elementFromPoint` out from each button's centre, a quarter point at a time — on the city, THE BOARD, PRISM DROP,
   OVERCLOCK + the dailies' previews at 390 + 1440; under 44 × 44 fails (the old 4 pt `::after` read 42 — an absolute box's inset counts from
   the padding box). A new screen with corner buttons = its preview in the group's `PAGES`.
+- **THE BOOT CLEANUP (Dec 1) — the tools:** `load-cast.mjs "<browser>" [--engine cr|wk] [--looks night,day,dawn] [--cases cold,warm,reload,hide,slowhtml,slowcss,standalone] [--cpu 4] [--out dir]` (every presented frame of a load; exit 1
+  on a light one) · `cold-start.mjs` (each sky show started at 4× CPU; `--names` = the heaviest pieces of its long frames) · `load-frames.mjs` (the long frames of a load + a return, named) · `wheel-steps.mjs` (the wheel + its reflection,
+  frame by frame). The last three measure on the real GPU (`realCompositor`) — software raster hides everything.
 - **THE LOAD FIX (Nov 6) — THE BOOT IN WEBKIT:** `node tests/integration/wk-load.mjs [--scene day|grey|night|all] [--bars pre|fade|after|late|none|all]
   [--safari] [--warm] [--fresh] [--size WxH] [--shots DIR] [--log] [--frames --json out.json] [--fonts-delay ms] [--sky-delay ms] [--live]` — the
   real boot in Playwright's WebKit as an iPhone (402×874 @3), Safari's bar = the window's height 874 → 800 → 874 at a moment of the load

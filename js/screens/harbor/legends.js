@@ -576,7 +576,7 @@ export function createLegends({ clock, qp, host: hostFn = null } = {}) {
     warmFor = kind; clearTimeout(warmT); warmAt0 = performance.now(); jetsIn = false; warmQ = [];
     if (kind === 'ufo') { wantModel(); warmQ.push(sizes); }
     else {
-      warmQ.push(() => { triHiNow = !!lastFs && triOverlayWanted(lastFs, hostOf()); triSizes(); }, triOverlayWarm, () => jets.load());
+      warmQ.push(() => { triHiNow = !!lastFs && triOverlayWanted(lastFs, hostOf()); triSizes(); }, triOverlayWarm, () => { circuit(triLen()); for (const c of [[255, 50, 24], [120, 236, 255], [236, 255, 255], [240, 255, 255], [255, 214, 170], [236, 240, 255], [196, 204, 232], [255, 40, 18], [214, 222, 255], [255, 236, 210], [255, 252, 244], [226, 234, 255], [255, 96, 40], [255, 60, 30], [255, 140, 70]]) tint(c); }, () => jets.load());
       for (const sc of [0.94, 1, 1.06]) warmQ.push(() => warmJets(sc));
       warmQ.push(() => { jetsIn = true; });
     }

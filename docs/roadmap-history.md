@@ -2958,3 +2958,9 @@ HALLOWEEN by the city's own calendar (pumpkins from Oct 1, more each week; the l
 - The board's cards are real playing cards (the classic pips + the court figures, a bold jumbo index); dimmed cards stay solid; a deeper club green.
 - ONE EXIT BUTTON under the ☰ (the host's choice card: LEAVE TABLE — the room passes on — or END … FOR EVERYONE); NO PILLS on the table.
 - e2e-rematch green again: THE LATE WALK BACK (`host.js#backToLobby`, since fec12559) + the test's own moved-on live table (since 22aeb54f).
+
+## THE BOOT CLEANUP (Dec 1, 2026 — docs/harbor/passes/boot-cleanup.md; no rules change)
+- The white flash: no frame of ours is light in any load cast; iOS's own blank launch screen was — twelve dark launch pictures; the NO LIGHT FRAME check.
+- NOTHING STARTS COLD: the legendaries, THE CHAMPION's night B, the fireworks' engine, the crowd's hold; the load's + a return's long frames.
+- The tiers: a remembered step to the next 4 am, known causes never count, an iPhone's picture kept at 2×, THE TIER row + RESET MY TIER.
+- The wheel + its reflection every painted frame, in step; by day the fir bank in with the load; the boot 6,439 → 6,408 KB (the engine + the Christmas wiring lazy); BATTERY; the cloud's /api red.

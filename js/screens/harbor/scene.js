@@ -564,8 +564,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     let wiped = false;
     try { wiped = safeCtx(a.canary).getImageData(0, 0, 1, 1).data[3] < 10; } catch { wiped = true; }
     a.canary.width = a.canary.height = 0;
-    if (a.pic) { holdStart(`back from away (${why})`, a.pic); backHeld = true; }
-    if (wiped) haloSp = null;
+    if (a.pic) holdStart(`back from away (${why})`, a.pic);
+    backHeld = holdOn; if (wiped) haloSp = null;
     if (wiped) { lostLog.n++; lostLog.why = `the canvases discarded while away (${why})`; lostLog.at = Math.round(performance.now()); lostAt = performance.now(); reportLost('the city: the canvases discarded while away'); }
     skyKey = ''; lookAt = 0; skyMix.sky = null;
     wantBuild = `back from away (${why})`;

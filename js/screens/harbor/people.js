@@ -14,7 +14,7 @@
 // HOOKS: line(n) (Lobby 2.0: the room's players), budget(k) (6b's director), the rain via frame({ rain }) (Part 9).
 import { reportVehicle } from './occluders.js';
 import { project } from '../../core/harbor-layout.js';
-import { FOLK, folkMap, folkAt, folkWarmSteps, roofAt, linePlaces, linePlaces2, lineRect, capByTier, planVisit, visitAt, route, pathLen, doorLeg, DOOR } from '../../core/harbor-people.js';
+import { FOLK, folkMap, folkAt, folkWarmSteps, legendWarmSteps, roofAt, linePlaces, linePlaces2, lineRect, capByTier, planVisit, visitAt, route, pathLen, doorLeg, DOOR } from '../../core/harbor-people.js';
 import { roomSlots, roomRects, uidSeed, arriveSide } from '../../core/harbor-room.js';
 import { rngFrom } from '../../core/rng.js';
 import { tierVal } from '../../core/harbor-tiers.js';
@@ -184,7 +184,7 @@ export function createPeople() {
     return holdIn;
   }
   function holdPlan(t, ctx) {
-    const N = holdNext, Mw = M, Lw = L, kb = Math.floor(t / FOLK.block), steps = [...[-1, 0, 1].map(k => ({ warm: ['cabs', kb + k] })), {}];
+    const N = holdNext, Mw = M, Lw = L, kb = Math.floor(t / FOLK.block), steps = [...legendWarmSteps(ctx.legend).filter(([w, k]) => !cache.has(`${w}|${k}`)).map(warm => ({ warm })), ...[-1, 0, 1].map(k => ({ warm: ['cabs', kb + k] })), {}];
     N.busy = true;
     const run = () => {
       if (dead || holdNext !== N || M !== Mw || L !== Lw) return;
@@ -299,7 +299,7 @@ export function createPeople() {
       // (BEFORE-LAUNCH: destroy() ends the chain — a gone city's kept it alive ~a minute: docs/harbor.md KNOWN ISSUES)
       if (dead || !L || M !== Mw) { warmBusy = false; return; }
       try {
-        if (phase === 0) { const left = folkWarmSteps(T).filter(([w, k]) => !cache.has(`${w}|${k}`)); if (left.length) { folkAt(T, { L, M, ctx, warm: left[0] }, cache); idle(run); return; } phase = 1; }
+        if (phase === 0) { const left = [...folkWarmSteps(T), ...(ctx.legend && T >= ctx.legend.t0 ? legendWarmSteps(ctx.legend) : [])].filter(([w, k]) => !cache.has(`${w}|${k}`)); if (left.length) { folkAt(T, { L, M, ctx, warm: left[0] }, cache); idle(run); return; } phase = 1; }
         if (phase === 1) { folkAt(T, { L, M, ctx }, cache); phase = 2; idle(run); return; }
         roofAt(T, L, ctx, roofCache);
       } catch { /* the frame will */ }

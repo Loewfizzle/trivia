@@ -883,6 +883,12 @@ export function folkWarmSteps(t) {
   const B = FOLK.block, ka = Math.floor(t / B), kb = Math.floor((t - B / 2) / B);
   return [['A', kb], ['A', kb + 1], ['A', ka], ['B', kb]].filter((x, i, a) => a.findIndex(y => y[0] === x[0] && y[1] === x[1]) === i);
 }
+/** THE BOOT CLEANUP: the blocks a legendary's rejoining crowd is planned from (RJ below) → the same steps, one a task ahead of it */
+export function legendWarmSteps(lg) {
+  const B = FOLK.block, out = [];
+  if (lg && lg.kind !== 'fireworks') for (let k = Math.floor(lg.t0 / B) - 1; k <= Math.floor((lg.t0 + 600) / B) + 1; k++) out.push(['A', k], ['B', k]);
+  return out.sort((a, b) => a[0].charCodeAt(0) - b[0].charCodeAt(0) || a[1] - b[1]);
+}
 export function folkAt(t, world, cache = new Map()) {
   const { M, ctx = {} } = world, L = world.L, B = FOLK.block, cx0 = {};
   // (HOTFIX Oct 29 — THE FORCED BUS AT 5 FPS: this was first-in-first-out at 80 entries; &force=bus (a bus every ~47 s) touches ~95
@@ -1112,7 +1118,9 @@ export function folkAt(t, world, cache = new Map()) {
     const ids = new Set(reacted.map(v => v.id));
     // C4b — THE PEOPLE RULE: the visits held back stay away for good (never back at visitAt mid-route once the window ends — the owner saw
     // the snap after the UFO); the ones that would still be out are planned again from their own way in, staggered (harbor-witness.js)
-    const rejoined = get(`RJ|${LG.kind}|${LG.t0}`, () => {
+    // (THE BOOT CLEANUP: a fireworks show holds nobody back — harbor-witness.js#suppressed — so there is nobody to plan again; it planned the next ten minutes'
+    //  blocks in the show's first frame, 540 ms at 4× CPU on a party night, for nothing)
+    const rejoined = LG.kind === 'fireworks' ? [] : get(`RJ|${LG.kind}|${LG.t0}`, () => {
       const end = LG.t0 + 600, cands = [];
       for (let k = Math.floor(LG.t0 / B) - 1; k <= Math.floor(end / B) + 1; k++) cands.push(...A(k), ...Bv(k));
       return rejoinVisits(cands.filter((v, i, arr) => arr.findIndex(o => o.id === v.id) === i), LG, (spec, ts, r) => { const Mx = mapAt(ts, ts + 120, M); return spec.sit ? planVisit(spec, ts, Mx, { r, rain: ctx.rain || 0, fog: ctx.fog || 0 }) : planVisit(spec, ts, Mx, { r, rain: ctx.rain || 0, fog: ctx.fog || 0, shopOpen: ctx.shopOpen ? ctx.shopOpen(ts) : true }); });

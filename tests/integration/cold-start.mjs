@@ -9,6 +9,8 @@ const BASE = String(opt('base', process.env.E2E_BASE || 'http://localhost:5173')
 const N = '2026-12-02T20:40', D = '2026-12-02T13:00', P = '2026-12-04T21:50';   // a weeknight, its noon, a party night
 // [id, when, ms, force, extra]
 const SHOWS = {
+  // (real-…: the SCHEDULED one, ~40 s into the stretch — nothing forced: what a visitor gets)
+  'real-tr3b': ['2026-12-02T21:50', 70000, ''], 'real-fireworks': ['2026-12-02T21:29', 70000, ''], 'real-party': ['2026-12-04T21:59', 70000, ''],
   'champ-day': [D, 24000], 'champ-night-a': [N, 60000], 'champ-night-b': [N, 75000], tr3b: [N, 36000], ufo: [N, 34000], blackbird: [N, 16000], 'blackbird-day': [D, 16000, 'blackbird'],
   jets: [D, 24000], flyby: [D, 16000], 'missing-man': [D, 20000], drones: [N, 24000], skytype: [D, 22000], banner: [D, 14000], balloons: [D, 14000], 'balloon-festival': [D, 16000], helicopter: [N, 14000], blackhelo: [N, 14000],
   fireworks: [N, 30000], 'fireworks-party': [P, 30000], 'fireworks-midnight': [N, 20000], finale: [P, 30000], mothman: [N, 12000], 'mothman-arrive': [N, 14000], aurora: [N, 12000], meteor: [N, 12000], fireball: [N, 14000],
@@ -51,7 +53,7 @@ for (const id of list) for (let r = 0; r < RUNS; r++) {
   await sleep(5000);                                   // (the city's own frames, nothing started)
   const pre = await p.evaluate(() => performance.now()); if (NAMES) await cdp.send('Profiler.start');
   const mark = NAMES ? await p.evaluate(() => { function csMark() { const t = performance.now(); while (performance.now() - t < 80); return t; } return csMark(); }) : 0; await sleep(600);
-  const go = await p.evaluate(i => { const t = performance.now(); window.__district.remote().setMine({ force: [i] }); return t; }, force || id);
+  const go = await p.evaluate(i => { const t = performance.now(); if (i) window.__district.remote().setMine({ force: [i] }); return t; }, force == null ? id : force);
   await sleep(ms);
   const { profile } = NAMES ? await cdp.send('Profiler.stop') : {};
   const R = await p.evaluate(() => ({ f: window.__cs.f, lt: window.__cs.lt, now: performance.now(), log: (() => { try { const h = window.__district.harbor(); return { run: h.legend && h.legend.state && h.legend.state.run, fw: h.fireworks && h.fireworks().on, champ: h.champ && h.champ.run }; } catch { return null; } })() }));

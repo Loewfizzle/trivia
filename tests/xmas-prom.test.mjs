@@ -91,7 +91,7 @@ test('THE TREES’ LIGHTS lie on the trees’ own branches, seeded', () => {
 test('THE WIRING: lazy (0 in the boot); the forces + the dates; the switches; freed; the credits; ≤ 3 MB shipped; THE LIGHT RULE', () => {
   assert.ok(LOGO_LETTERS); assert.ok(!preloadList().includes('js/screens/harbor/xmas-prom.js'));
   const S = read('js/screens/harbor/xmas-prom.js'), H = read('js/screens/harbor/scene-holiday.js'), C = read('js/ui/credits.js');
-  assert.match(H, /lazyImport\(import\('\.\/xmas-prom\.js'\), '\.\/xmas-prom\.js'\)/); assert.match(H, /xprom\.destroy\(\)/);
+  assert.match(H, /lazyImport\(import\('\.\/xmas-prom\.js'\), '\.\/xmas-prom\.js'\)/); const W = read('js/screens/harbor/xmas-wire.js'); assert.match(W, /xprom\.destroy\(\)/); assert.match(H, /xw\.destroy\(\)/); assert.ok(!preloadList().includes('js/screens/harbor/xmas-wire.js') && !preloadList().includes('js/screens/harbor/fireworks.js'), 'THE BOOT CLEANUP: the wiring + the fireworks' engine stay out of the boot');
   for (const id of ['xtree', 'xgifts', 'xbows', 'xtlights']) assert.ok(S.includes(`off('${id}')`), id);
   for (const id of ['xmas-tree', 'xmas-ceremony', 'xmas-peak']) { assert.ok(EVENTS.some(e => e.id === id && e.cat === 'holidays'), id); assert.deepEqual(cleanRemote({ force: [id] }).bad, []); }
   for (const [m, d] of [[12, 1], [12, 12], [12, 24], [12, 26], [1, 2]]) assert.ok(HOLIDAYS.some(h => { const q = h.date && h.date(2026); return q && q.m === m && q.d === d; }), `${m}/${d}`);
