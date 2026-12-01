@@ -23,7 +23,7 @@ import { partyTimeline, danceBreaks, partyNight, eveningOf as spEveningOf } from
 import { breakFlight, patrolInSlot } from '../../core/harbor-heli.js';
 import { knob } from '../../core/harbor-schedule.js';
 import { rngFrom, hashString } from '../../core/rng.js';
-import { tierVal, budgetDpr, weakDevice, weakDpr, lowCoreDesk } from '../../core/harbor-tiers.js';
+import { tierVal, budgetDpr, weakDevice, weakDpr, lowCoreDesk, isIOS, tierHeld, stallCause, SHOW_MS } from '../../core/harbor-tiers.js';
 import { LIVE_ROOMS } from '../../core/harbor-moments.js';
 import { SLOT_MS } from '../../core/harbor-events.js';
 import { paletteFor } from '../../core/palette.js';
@@ -193,15 +193,15 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const ctx = safeCtx(canvas, { alpha: false });
   const q = typeof location !== 'undefined' ? location.search : '';
   let GRID = /[?&]grid=1(?:&|$)/.test(q), DEBUG = /[?&]debug=1(?:&|$)/.test(q);
-  // CITY C 0c — THE ONE-STALL RULE: a phone that stalled at a tier starts a tier lower next time (`na:tier` — { t, at }, 14 days; never under
-  //  automation unless &tiermem=1, so a test's tier is its own)
-  const TIER_MEM = 'na:tier', TIER_MEM_DAYS = 14;
+  // CITY C 0c — THE ONE-STALL RULE: a phone that stalled at a tier starts a tier lower (`na:tier` — { t, at, why }, until the next 4 am — THE BOOT CLEANUP:
+  //  harbor-tiers.js#tierHeld; never under automation unless &tiermem=1, so a test's tier is its own)
+  const TIER_MEM = 'na:tier', ownTier = tier0;
   const tierMemOn = (() => { try { return !navigator.webdriver || new URLSearchParams(location.search).has('tiermem'); } catch { return false; } })();
   // (FIXES R1 — THE REVIEW A3: the step itself, too, only for a person's phone — never under automation unless &stallstep=1: the cloud's slow
   //  runner stalled in the first moments, stepped down to 1.5× and the harbor `windows` checks — drawn for 2× — went red on every run since
   //  CITY C. A test keeps the tier it was given; the rule is unchanged for every real visit)
   const stallOn = (() => { try { return !navigator.webdriver || new URLSearchParams(location.search).has('stallstep'); } catch { return true; } })();
-  const tierMem = (() => { if (!tierMemOn) return null; try { const m = JSON.parse(localStorage.getItem(TIER_MEM) || 'null'); return m && Number.isInteger(m.t) && Date.now() - m.at < TIER_MEM_DAYS * 864e5 ? m : null; } catch { return null; } })();
+  const tierMem = (() => { if (!tierMemOn) return null; try { const raw = localStorage.getItem(TIER_MEM), m = tierHeld(JSON.parse(raw || 'null'), Date.now()); if (raw && !m) localStorage.removeItem(TIER_MEM); return m; } catch { return null; } })();
   if (tierMem && tierMem.t < tier0) tier0 = Math.max(0, tierMem.t);
   // CITY F — THE WEAK DEVICE (core/harbor-tiers.js#weakDevice — ≤ 2 cores or ≤ 4 GB, never an iPhone): the LOWEST tier before the first
   //  bake; at that tier no bake crossfades (a straight swap) and a big screen's backing store is capped (weakDpr). Under automation only with
@@ -216,7 +216,10 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   //  is ready sooner on one core; after the reveal the tier's own slices, as everywhere)
   const WEAK_PRE_SLICE = 90;
   let tier = tier0, W = 0, H = 0, dpr = 1, HZ = 0;
-  let dprTier = tier0;   // (WIN2 — THE QUALITY STEP: the canvas RESOLUTION's own tier — after the reveal a step takes the EFFECTS (tier) first, the resolution last)
+  // (THE BOOT CLEANUP — A STEP NEVER LEAVES AN iPHONE SOFT: a remembered step, and a stall's step before the reveal, take the live EFFECTS only there — the
+  //  canvas stays at 2× (a remembered step used to take the resolution too: 2× → 1.5×, the billboards + the signs soft for two weeks))
+  const sharp = (() => { try { return isIOS(navigator); } catch { return false; } })();
+  let dprTier = sharp && !weak ? ownTier : tier0;   // (WIN2 — THE QUALITY STEP: the canvas RESOLUTION's own tier — after the reveal a step takes the EFFECTS (tier) first, the resolution last)
   const weakLow = () => weak && dprTier === 0 && tier === 0;   // (CITY F: the weak device at its lowest tier — no crossfade, the capped store)
   const dprFor = (w, h) => { const want = Math.min(window.devicePixelRatio || 1, TIERS[dprTier].dpr); return weakLow() ? weakDpr(w, h, want) : budgetDpr(w, h, want, dprTier); };
   let cam = null, L = null, skyline = null, nearRoof = null, vignette = null, glow = null, camSig = '';
@@ -744,6 +747,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     const r = canvas.getBoundingClientRect(), was = W ? `${Math.round(W)}×${Math.round(H)}@${dpr}` : '';
     W = Math.max(320, r.width); H = Math.max(320, r.height);
     dpr = dprFor(W, H);   // (DESKTOP: under THE PIXEL BUDGET — a phone never reaches it; CITY F: a weak device's lowest tier, weakDpr)
+    builtLast = performance.now();
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     { const now = `${Math.round(W)}×${Math.round(H)}@${dpr}`; if (now !== was) LOADLOG.add('canvas', `${was || 'none'} → ${now} (${why})`); }
     layout(why);
@@ -1811,11 +1815,12 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     if (away && document.visibilityState === 'visible') awayBack('a frame first');
     if (away) return;   // (CITY G: hidden + freed — nothing to draw)
     if (wantBuild === 'the start' && primeN < 2) { primeN++; try { prime(); } catch { primeN = 2; } seenAt = lastRaf = performance.now(); return; }
-    if (wantBuild) { const why = typeof wantBuild === 'string' ? wantBuild : 'a rebuild'; wantBuild = false; measure(); build(why); if (shownAt < 0) { seenAt = lastRaf = performance.now(); return; } }      // (FP3a: the clear and the redraw in ONE frame — never a blank one; CITY G: before the reveal (nothing shown) a build is its frame's only work — the draw in the next)
+    if (wantBuild) { const why = typeof wantBuild === 'string' ? wantBuild : 'a rebuild'; wantBuild = false; measure(); build(why); if (shownAt < 0 || (holdOn && why.startsWith('back from away'))) { seenAt = lastRaf = performance.now(); return; } }      // (FP3a: the clear and the redraw in ONE frame — never a blank one; CITY G: before the reveal (nothing shown) a build is its frame's only work — the draw in the next; THE BOOT CLEANUP: nor on a return, under the held picture)
     if (benchPause || coverPause) { seenAt = performance.now(); lastRaf = now; last = now; return; }   // (+ SPEED PASS B: under a full card)   // (SKY-B: THE BENCH's COOL-DOWN — the city's frames skipped)
     seenAt = performance.now();                          // (8a: THE LOOP'S PULSE — the watchdog below restarts a loop that stopped getting frames)
     perf(Math.min(100, Math.max(0, now - lastRaf) || 16.7));          // (the frame intervals the tiering watches: every rAF, drawn or not)
     if (now - lastRaf > GAP_MS && shownAt >= 0 && lastRaf > 0 && document.visibilityState === 'visible' && now - hiddenAt > now - lastRaf + 500) frameGap(now - lastRaf, 'a frame gap');
+    if (shownAt >= 0) showTick(now);
     if (lastRaf > 0 && now - lastRaf > tierVal('stallStepMs', tier) && (shownAt < 0 || now - shownAt < 15000)) stallStep(now - lastRaf, now);
     lastRaf = now;
     // BATTERY + HEAT (cleanup pass 1): when nothing fast is on screen — a calm day, a quiet night, ALWAYS NIGHT with no events —
@@ -1854,14 +1859,25 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
    *  page visible, not a return from hiding) → a tier down AT ONCE (after the reveal the effects first — no re-bake) + remembered (`na:tier`).
    *  Once a session; a tier a test set by hand stays. */
   let stallStepped = false;
+  // THE BOOT CLEANUP — a stall with a KNOWN cause that isn't the phone's speed never counts (core/harbor-tiers.js#stallCause): back from hiding, a sky show
+  // starting, a re-fit laying the city out, or the phone itself holding the frames (the page's own once-a-second look ran on time through the gap)
+  let returnedAt = -1e9, builtLast = -1e9, showAt = -1e9, showWas = '', wdAt = 0, wdLate = 0;
+  function showTick(now) {
+    const lg = legends && legends.active() ? 'legend' : '', k = `${lg}|${fwState.on ? 1 : 0}|${sky.heavies().length}|${champ && champ.hold() ? 1 : 0}`;
+    if (k !== showWas) { if (showWas) showAt = now; showWas = k; }
+  }
+  const freeThrough = (now, ms) => wdAt > now - ms + 60 && wdAt < now - 40 && wdLate < 250;
+  const causeOf = (now, ms) => stallCause({ sinceReturn: now - returnedAt, show: now - showAt < SHOW_MS + ms, build: shownAt < 0 ? 1e9 : now - builtLast - ms, free: freeThrough(now, ms) });
   function stallStep(ms, now) {
     if (stallStepped || !stallOn || tier <= 0 || manualTier || document.visibilityState !== 'visible' || now - hiddenAt < ms + 500) return;
+    { const c = causeOf(now, ms); if (c) { LOADLOG.add('tier', `a ${Math.round(ms)} ms frame — ${c}: no step`); return; } }
     stallStepped = true;
     const why = `a ${Math.round(ms)} ms frame ${shownAt < 0 ? 'before' : 'after'} the reveal`;
-    if (shownAt < 0) { LOADLOG.add('tier', `${tier} → ${tier - 1} at once (${why})`); stepTier(tier - 1, why); } else scenePerf.stepDown(why);
-    if (tierMemOn) { try { localStorage.setItem(TIER_MEM, JSON.stringify({ t: tier, at: Date.now() })); } catch { /* private mode */ } }
+    if (shownAt < 0 && !sharp) { LOADLOG.add('tier', `${tier} → ${tier - 1} at once (${why})`); stepTier(tier - 1, why); } else scenePerf.stepDown(why);
+    if (tierMemOn) { try { localStorage.setItem(TIER_MEM, JSON.stringify({ t: tier, at: Date.now(), why })); } catch { /* private mode */ } }
   }
-  function frameGap(ms, how) {
+  function frameGap(ms, how, free = freeThrough(performance.now(), ms)) {
+    { const n = performance.now(), c = causeOf(n, ms); how = `${how} — ${free ? 'the page was FREE (the phone held the frames)' : 'the page was BUSY'}${c && !/held the frames/.test(c) ? `, ${c}` : ''}`; }
     LOADLOG.add('note', `the city stalled ${Math.round(ms)} ms (${how})`);
     if (stallSent) return;
     stallSent = true;
@@ -2022,7 +2038,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     neonMoments(t);
     // (the sky's heavy pieces quiet the city too — from the first frame, before the scheduler exists)
     // (the scheduler's first read is at once, the moment it exists)
-    if (now - eventsAt > 500 || (sched && !schedRead)) { eventsAt = now; if (sched) { events = sched.at(clock.now()); schedRead = true; } density = densityOf([...events.quiet, ...sky.quiet()]); }
+    if (now - eventsAt > 500 || (sched && !schedRead)) { eventsAt = now; if (sched && (schedRead || sched.catchUp(clock.now(), 4, () => performance.now()))) { events = sched.at(clock.now()); schedRead = true; } density = densityOf([...events.quiet, ...sky.quiet()]); }
     // density: what each lane keeps of its usual traffic (a heavy event elsewhere thins it: the planes, the birds, the cars read it)
     const fs = { heliBlack: heliBlackNow, windF: WF, cityCut, centre: centre.active() || giantUp() || sceneHoliday.xpUp(), lanes: L.lanes, moonArt: sky.moon, auroraArt: sky.aurora, meteorArt: sky.meteors, arch: ARCH, moonArch: MOON, density, now: clock.now(), speed: clock.speed || 1, blades: [], boatSpots: boats.spots, avoidSky: heliAvoid(), heliOcc: heliOcc(), stageY: groundY(cam, Z.rail), promY: L.prom ? groundY(cam, (L.prom.z0 + L.prom.z1) / 2) : cam.H, dockTop: cam.dock.y, camX: 0, signalMode: 'right', skyline, skyTops: skyTopsNow(), L: LK, P, t, dt, tier, motion: S.motion, force: clock.force, cam: { x: 0, y: 0 }, signRect: S.logoRect, textRects: S.textRects || null, soundsReady: k => !snd || !snd.legendReady || snd.legendReady(k, sndPicks()), darkReady, holiday: XP.banner ? 'blackfriday' : HS.id && (HS.id !== 'halloween' || HS.stage > 0.6) ? HS.id : null, firstSnow: S.firstSnow || 0, clear: S.clear, safeTop: safeTopV, party: PT };
     const off = clock.force;
@@ -2944,7 +2960,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     // seen at once — and not in the first ½ s after a start)
     const now = performance.now(), stalled = running && now - seenAt > STALL_MS && now - startAt > 500;
     if (running && !stalled) return false;
-    if (stalled) { loopLog.stalls++; cancelAnimationFrame(raf); running = false; if (shownAt >= 0 && (why === 'watchdog' || why === 'tap') && now - hiddenAt > now - seenAt + 500) frameGap(now - seenAt, `the loop restarted (${why})`); }
+    if (stalled) { loopLog.stalls++; cancelAnimationFrame(raf); running = false; if (shownAt >= 0 && (why === 'watchdog' || why === 'tap') && now - hiddenAt > now - seenAt + 500) frameGap(now - seenAt, `the loop restarted (${why})`, wdLate < 250); }
     loopLog.restarts++; loopLog.why = why; loopLog.at = performance.now();
     returnGrace();                                    // (a restart is a return too: its first frames never cost a tier)
     start();
@@ -2955,11 +2971,11 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   // toolbar, the bakes a step-down itself would start — not the city's steady cost. The frame window is emptied and nothing steps
   // for RETURN_GRACE ms after a return (the frames in it never count), the way the first seconds after the city shows don't.
   const RETURN_GRACE = 3000;
-  function returnGrace() { tierHold = Math.max(tierHold, performance.now() + RETURN_GRACE); frames.length = 0; cool = Math.max(cool, 30); returns++; }
+  function returnGrace() { returnedAt = performance.now(); tierHold = Math.max(tierHold, performance.now() + RETURN_GRACE); frames.length = 0; cool = Math.max(cool, 30); returns++; }
   let returns = 0;
   const onVis = () => { if (document.visibilityState === 'visible') { bigRelatch = true; smRelatch = true; returnGrace(); awayBack('visible'); wakeLoop('visible'); boxLook('back on screen'); lostLook('back on screen'); } else { hiddenAt = performance.now(); stop(); awayFree(); } };   // (11a-2: back from the background — the big holiday pieces may change now)
   const onShow = () => { bigRelatch = true; smRelatch = true; returnGrace(); if (document.visibilityState === 'visible') awayBack('pageshow'); wakeLoop('pageshow'); if (document.visibilityState === 'visible') { boxLook('a pageshow'); lostLook('a pageshow'); } }, onFocus = () => { wakeLoop('focus'); lostLook('focus'); }, onTapWake = () => wakeLoop('tap');
-  const watchdog = setInterval(() => { wakeLoop('watchdog'); if (document.visibilityState === 'visible') { boxLook('the once-a-second look'); pickSentinel(); } }, 1000);   // (FR7 FIXES A: + the bake's sentinel, once a bake)   // (LOAD FIX 5: + THE BOX GATE's look)
+  const watchdog = setInterval(() => { { const n = performance.now(); wdLate = wdAt ? n - wdAt - 1000 : 0; wdAt = n; } wakeLoop('watchdog'); if (document.visibilityState === 'visible') { boxLook('the once-a-second look'); pickSentinel(); } }, 1000);   // (FR7 FIXES A: + the bake's sentinel, once a bake)   // (LOAD FIX 5: + THE BOX GATE's look)
   let resizeT = 0, relayT = 0, laneKey = '';
   // (a resize that changed nothing — iOS fires one on the way back from the home screen — never re-bakes the city)
   // DESKTOP Group 4 — THE RESIZE, SMOOTH (the owner: dragging the window bigger / smaller / to another monitor — no stretch, flash, reload or
@@ -3264,6 +3280,10 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     safeBottom: v => { const n = v || 0; if (n !== safeBotV) { LOADLOG.add('note', `the safe area's bottom ${safeBotV} → ${n}`); safeBotV = n; if (W) layout('the safe area'); } },
     get state() { return S; },
     setTier,
+    /** THE BOOT CLEANUP — the owner's TIER row: the tier now, the device's own, the remembered step (why + when) */
+    tierInfo: () => { let m = null; try { m = tierHeld(JSON.parse(localStorage.getItem(TIER_MEM) || 'null'), Date.now()); } catch { m = null; } return { tier, dprTier, dpr, own: weak ? 0 : ownTier, weak, mem: m, steps: tierHist.slice(), why: stepWhy.slice(-3), capped }; },
+    /** … RESET MY TIER: the memory gone, this visit back at the device's own tier */
+    resetTier: () => { try { localStorage.removeItem(TIER_MEM); } catch { /* none kept */ } manualTier = false; stallStepped = false; upLock = false; ups = 0; probe = null; slowN = 0; frames.length = 0; tierHold = performance.now() + TIER_GRACE; const t = weak ? 0 : ownTier; if (tier !== t || dprTier !== t) scenePerf.stepTo(t, t, 'RESET MY TIER'); },
     tier: () => tier, tierLog: () => tierLog.slice(),   // (C4c: every quality step + its why — the phone bench)
     sun: () => sun.debug(),
     /** the moon on screen ({ x, y, r } or null) — the title's tagline shade (NEON PASS 2) */

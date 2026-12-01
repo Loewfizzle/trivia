@@ -106,6 +106,15 @@ export function createScheduler(events, ctxAt, { seed = 1924, forced = [], ancho
     while (slot < n1) decide(slot + 1);
   }
 
+  /** THE BOOT CLEANUP — the first catch-up (a day's slots) in slices: ≤ budget ms now (clock: a ms clock) → true once ms's slot is decided. The same slots in the
+   *  same order as advance() — the whole replay in one frame, 1.6 s after the reveal, was 122 ms at 4× CPU */
+  function catchUp(ms, budget, clock) {
+    const n1 = slotOf(ms), t0 = clock();
+    if (n1 - slot > REPLAY_SLOTS) { slot = n1 - REPLAY_SLOTS / 2 - 1; running = []; }
+    while (slot < n1 && clock() - t0 < budget) decide(slot + 1);
+    return slot >= n1;
+  }
+
   /** what runs at ms: { active: [{ id, lanes, start, end, k (0..1 through it), seed, heavy, cost }], quiet: [lanes] } */
   function at(ms) {
     advance(ms);
@@ -116,7 +125,7 @@ export function createScheduler(events, ctxAt, { seed = 1924, forced = [], ancho
     return { active, quiet, recent };
   }
 
-  return { at, advance, get slot() { return slot; }, get decided() { return decided; } };
+  return { at, advance, catchUp, get slot() { return slot; }, get decided() { return decided; } };
 }
 
 /**

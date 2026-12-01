@@ -135,7 +135,7 @@ const SEC_IDS = new Set(SECTIONS.map(s => s.id));
 export const AREA_SECTION = {
   time: 'sky', holidays: 'holidays', weather: 'sky', sky: 'sky', lights: 'lightsmusic', signs: 'lightsmusic', party: 'lightsmusic',
   speakeasy: 'speakeasy', music: 'lightsmusic', harbor: 'harbor', promenade: 'harbor', windows: 'speakeasy', workers: 'people',
-  wildlife: 'wildlife', sounds: 'tools', tools: 'tools',
+  wildlife: 'wildlife', sounds: 'tools', tools: 'tools', tier: 'tools',
 };
 /** an event's section (an unknown id → TOOLS, never lost) */
 export const sectionOf = id => { const e = EV[id]; if (!e) return 'tools'; if (e.sec && SEC_IDS.has(e.sec)) return e.sec; return AREA_SECTION[catOf(id)] || 'tools'; };

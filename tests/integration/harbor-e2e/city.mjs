@@ -668,6 +668,7 @@ async function panelRow() {
   for (const [q, want] of [['open', '!!document.querySelector(".hr-sheet")'], ['champion', '!!document.querySelector(".hr-sheet #hr-champ") && document.querySelector("#hr-champ").getBoundingClientRect().height > 60 && (r => r.top > 0 && r.top < innerHeight)(document.querySelector("#hr-champ").getBoundingClientRect())']]) {
     await O.page.goto(`${BASE}/?emu&slot=prow1&${NIGHT}&city=2&panel=${q}`);
     await waitFor(O.page, want, `?panel=${q}`, 30000).then(() => ok(true, `?panel=${q}: the panel opens${q === 'champion' ? ' on THE CHAMPION, in view' : ''}`), () => ok(false, `?panel=${q} did not open it`));
+    if (q === 'open') { await ev(O.page, "window.__district.remote().openCats(['tools'])"); await waitFor(O.page, "!!document.querySelector('#hr-tier')", 'THE TIER row', 5000); const t = await ev(O.page, "document.querySelector('#hr-tier').textContent"); ok(/NOW.*tier 2.*THIS DEVICE.*tier 2.*REMEMBERED.*nothing.*RESET MY TIER/s.test(t), `THE OWNER SEES HIS TIER (☰ → CITY PREVIEW → TOOLS): "${t.slice(0, 120)}"`); }
     if (q === 'champion') { const t = await ev(O.page, "document.querySelector('#hr-champ').textContent"); ok(/CHAMPION.*SEEN.*NOW.*CLEAR MY SEEN/s.test(t), `THE CHAMPION's status (${t})`); if (SHOTS) await O.page.screenshot({ path: `${OUT}panel-champion.png` }); }
     ok(!/panel=/.test(await ev(O.page, 'location.search')), 'the address is cleaned: a reload does not open it again');
   }
@@ -1254,6 +1255,31 @@ G('weakstart', async () => {
     const { ctx, p } = await profile({ ua: IPH, hc: 2, dm: null, vw: 402, vh: 874, dsf: 3, mobile: true, cpu: 1, label: 'ip' });
     const tr = await ev(p, 'window.__district.tiering()');
     ok(tr.weak === false && tr.tier === 2 && tr.dprTier === 2, `THE IPHONE PROFILE — untouched: weak ${tr.weak}, tier ${tr.tier} / ${tr.dprTier}, dpr ${tr.dpr}`);
+    await ctx.close(); }
+  // ---- (c) THE BOOT CLEANUP — ONE BAD LOAD NEVER LOCKS A LOW TIER FOR LONG (&tiermem=1 &stallstep=1: a person's phone): a step remembered today holds, yesterday's is
+  //      forgotten; a busy page in the first moments steps + is remembered (why + when); a stall right after a return never counts; RESET MY TIER
+  { const ctx = await br.createBrowserContext(), p = await ctx.newPage(), T = 'window.__district.tierInfo()';
+    await p.setViewport({ width: 402, height: 874, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const go = async q => { await p.goto(`${BASE}/?emu&nobundle&slot=tm&city=2&${NIGHT}&tiermem=1&stallstep=1${q || ''}`); await waitFor(p, '!!window.__district && !!window.__district.harbor() && window.__district.harbor().shown', 'the reveal', 30000); };
+    const busy = ms => ev(p, `new Promise(r => requestAnimationFrame(() => { const t = performance.now(); while (performance.now() - t < ${ms}); requestAnimationFrame(() => requestAnimationFrame(() => r(1))); }))`);
+    await go(); await ev(p, "localStorage.setItem('na:tier', JSON.stringify({ t: 1, at: Date.now() - 36 * 3600e3, why: 'a test' }))"); await go();
+    const a = await ev(p, T), raw = await ev(p, "localStorage.getItem('na:tier')");
+    ok(a.tier === 2 && a.own === 2 && !a.mem && raw == null, `TIER MEMORY: yesterday's step is forgotten at 4 am — its own tier again (${JSON.stringify({ tier: a.tier, own: a.own, mem: a.mem })})`);
+    await ev(p, "localStorage.setItem('na:tier', JSON.stringify({ t: 1, at: Date.now(), why: 'a test' }))"); await go();
+    const b = await ev(p, T); ok(b.tier === 1 && b.mem && b.mem.t === 1 && b.own === 2, `TIER MEMORY: today's step holds (${b.tier} of ${b.own})`);
+    await ev(p, 'window.__district.resetTier()'); await sleep(600);
+    const c = await ev(p, T); ok(c.tier === 2 && c.dprTier === 2 && !c.mem, `RESET MY TIER: back at its own (${c.tier}/${c.dprTier}), the memory gone`);
+    // (on an iPhone a remembered step keeps the picture at 2×: the effects only)
+    await p.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1');
+    await ev(p, "localStorage.setItem('na:tier', JSON.stringify({ t: 1, at: Date.now(), why: 'a test' }))"); await go();
+    const i1 = await ev(p, T); ok(i1.tier === 1 && i1.dprTier === 2 && i1.dpr === 2, `A STEP NEVER LEAVES AN iPHONE SOFT: a remembered step = the effects at ${i1.tier}, the picture at ${i1.dprTier} (${i1.dpr}×)`);
+    await ev(p, "localStorage.removeItem('na:tier')");
+    await go(); await sleep(2600);
+    await ev(p, "(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__vis || 'visible' }); window.__vis = 'hidden'; document.dispatchEvent(new Event('visibilitychange')); })()"); await sleep(300);
+    await ev(p, "(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); })()"); await sleep(1800); await busy(1300);
+    const d = await ev(p, T); ok(d.tier === 2 && !d.mem, `A STALL RIGHT AFTER A RETURN never counts (tier ${d.tier}, remembered ${JSON.stringify(d.mem)})`);
+    await go(); await sleep(2600); await busy(1300); await sleep(300);
+    const e = await ev(p, T); ok(e.tier === 1 && e.mem && /ms frame after the reveal/.test(e.mem.why) && Math.abs(Date.now() - e.mem.at) < 60000, `A REAL STALL steps + is remembered, why + when (${JSON.stringify(e.mem)})`);
     await ctx.close(); }
 });
 // ---- PART 8a: THE PROMENADE — the layout the owner approved, the season by the real date (+ forced), the lamps' pools baked into

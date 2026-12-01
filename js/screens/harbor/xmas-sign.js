@@ -97,7 +97,9 @@ export function tubeClear(o) {
   return m;
 }
 /** PURE — the bulbs: [{ x, y (the glass's middle), rot (rad; 0 = hanging straight down), c (colour key), order (0..n−1: when it lights) }] */
-export function bulbLayout(n = BULB_N) {
+export function bulbLayout(n = BULB_N) { const G = bulbSteps(n); let s = G.next(); while (!s.done) s = G.next(); return s.value; }
+/** … one bulb a step (THE BOOT CLEANUP: the whole search in one frame, just after the reveal, was 80 ms at 4× CPU) */
+export function* bulbSteps(n = BULB_N) {
   const R = rngFrom(hashString('xmas|c9|1')), out = [];
   const open = o => {
     if (shapeE(o.x, o.y) > 0.9 || (o.x > TOP.x - 30 && o.x < TOP.x + 48 && o.y < 30)) return false;
@@ -113,6 +115,7 @@ export function bulbLayout(n = BULB_N) {
       if (d > bd && d > 31 && open(o)) { bd = d; b = o; }
     }
     if (b) out.push(b);
+    yield i;
   }
   // the colours: the least used one no neighbour wears
   const used = Object.fromEntries(CKEYS.map(k => [k, 0]));
@@ -154,7 +157,7 @@ const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 export function createXmasSign() {
   let host = null, box = null, front = null, tw = null, ro = null, wpx = 0, lifted = [], art = null, loading = false, failed = 0;
-  let FIR = null, BULBS = null, layers = [], hats = [], job = null, curKey = '', hatKey = '', twKey = '', sparks = [];
+  let FIR = null, BULBS = null, seek = null, layers = [], hats = [], job = null, curKey = '', hatKey = '', twKey = '', sparks = [];
   let litOnce = false, ops = NaN, K = { which: -1 }, hatDue = true, lastT = 0, twOn = null, twLit = -1, twO = null, bakes = 0, bakeMs = 0, worstStep = 0, worstAt = '', steps = 0;
 
   function setHost(el) {
@@ -333,7 +336,8 @@ export function createXmasSign() {
     if (!env.up) { if (layers.length || job || hats.length) clear(); return; }
     if (!art) { if (!loading && failed < 3) { loading = true; loadArt().then(a => { art = a; loading = false; }).catch(e => { loading = false; failed++; console.warn('[harbor] christmas sign art', e && e.message); }); } return; }
     if (!wpx) return;
-    const day = clamp01(env.day || 0), dpr = Math.max(1, Math.min(env.dpr || 2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1)), nLit = litCount((BULBS = BULBS || bulbLayout()).length, env.share);
+    if (!BULBS) { seek = seek || bulbSteps(); const r = seek.next(); if (!r.done) return; BULBS = r.value; seek = null; }   // (one bulb's place a frame)
+    const day = clamp01(env.day || 0), dpr = Math.max(1, Math.min(env.dpr || 2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1)), nLit = litCount(BULBS.length, env.share);
     // (what the picture depends on, as plain values — nothing allocated while nothing changes)
     const which = (day < 0.98 ? 1 : 0) + (day > 0.02 ? 2 : 0), changed = which !== K.which || nLit !== K.nLit || env.cols !== K.cols || wpx !== K.wpx || dpr !== K.dpr || (env.motion !== false) !== K.motion || !!env.still !== K.still || env.hat !== K.hat;
     if (changed) { K = { which, nLit, cols: env.cols, wpx, dpr, motion: env.motion !== false, still: !!env.still, hat: env.hat, key: `${nLit}|${which}|${env.cols.join('|')}|${wpx.toFixed(1)}|${dpr}`, looks: [...(which & 1 ? ['dark', 'night'] : []), ...(which & 2 ? ['day'] : [])], o: { dpr, cols: env.cols, motion: env.motion !== false, still: !!env.still, light: null } }; hatDue = true; }

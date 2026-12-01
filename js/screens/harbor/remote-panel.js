@@ -245,7 +245,7 @@ export function createPanel(T) {
     document.body.classList.add('hr-sheet-open');   // (SP4: the debug strips hide while the sheet is open — they covered its controls)
     render();
     if (o.at) { const b = T.sheet.querySelector(`.hr-b[data-ev="${o.at}"]`), k = b && b.closest('.hr-k'); if (k) { k.classList.remove('is-folded'); requestAnimationFrame(() => { k.scrollIntoView({ block: 'center' }); }); } }
-    musicT = setInterval(() => { paintMusic(); paintSounds(); paintChamp(); }, 1000);
+    musicT = setInterval(() => { paintMusic(); paintSounds(); paintChamp(); paintTier(); }, 1000);
   }
   function close(o = {}) {
     if (!T.sheet) return;
@@ -394,6 +394,13 @@ export function createPanel(T) {
           h('div.hr-row', btn(`BACK TO ${P.def} %`, v === P.def, () => set(P.def, false), { cls: 'hr-wide', q: 'pulse default back' }))];
       },
     },
+    // THE BOOT CLEANUP (the owner, Dec 1) — HE SEES HIS TIER: this phone's own (never a preview): the tier now, the device's own top one, the remembered step
+    tier: {
+      sec: 'tools', last: false, label: 'TIER', q: 'tier quality resolution soft sharp reset my tier remembered step stall',
+      n: () => 1,
+      on: () => { const i = tierNow(); return [i && (i.mem || i.tier < i.own || i.dprTier < i.own) ? `TIER ${i.tier} OF ${i.own}` : null]; },
+      kids: () => [tierStatus()],
+    },
     // FP — THE DEBUG TOOLS ON THIS PHONE: the READOUT + the AUDIO PANEL, on / off AT ONCE (no countdown: instruments, not shows),
     // remembered on this device (ui/debug-tools.js) — never sent to EVERYONE. The GRID stays a preview flag (it can go to everyone).
     tools: {
@@ -424,7 +431,7 @@ export function createPanel(T) {
   // ATM-C — THE PANEL TIDIED (the owner, Oct 31 12:03 pm: "the SOUNDS list — every sound in one long list" + every other long list: he
   // scrolls past them): a block with more than FOLD_MIN rows FOLDS behind its own heading — closed by default, remembered on this device
   // (nd:hr-folds), its row count beside the name; a search opens every fold it finds rows in (CSS: .is-search)
-  const FOLD_MIN = 12, KEEP_OPEN = new Set(['playall', 'party', 'music', 'lights', 'tools']);
+  const FOLD_MIN = 12, KEEP_OPEN = new Set(['playall', 'party', 'music', 'lights', 'tools', 'tier']);
   const openFolds = (() => { const v = T.ls.get(T.FOLD_KEY); return new Set(Array.isArray(v) ? v : []); })();
   const block = (cat, head, q, kids, extra = {}) => {
     const body = h('div.hr-kb', ...kids), n = body.querySelectorAll('.hr-b, .hr-snd').length;
@@ -449,6 +456,19 @@ export function createPanel(T) {
     secEl.querySelector('.hr-body').hidden = !on;
   }
   const onLabel = (e, st) => e.label + ((e.inputs || []).includes('text') && st.text ? ` “${st.text}”` : '') + ['scheme', 'game'].filter(k => (e.inputs || []).includes(k) && st[k]).map(k => ` ${st[k].toUpperCase()}`).join('');
+  const tierNow = () => { try { const sc = scene(); return sc && sc.tierInfo ? sc.tierInfo() : null; } catch { return null; } };
+  function tierStatus() {
+    const i = tierNow(), line = (who, what) => h('div.hr-line', h('b', who), h('span', what));
+    const at = t => new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+    return h('div.hr-status', { id: 'hr-tier' }, ...(i ? [
+      line('NOW', `tier ${i.tier}${i.dprTier !== i.tier ? ` · the picture at ${i.dprTier}` : ''} · ${i.dpr.toFixed(2)}×${i.capped ? ` · ${i.capped} Hz` : ''}`),
+      line('THIS DEVICE', `tier ${i.own}${i.weak ? ' (a small device)' : ' — its own'}`),
+      line('REMEMBERED', i.mem ? `tier ${i.mem.t} · ${at(i.mem.at)} · ${i.mem.why || 'a stall'} · until 4 am` : 'nothing'),
+      i.steps.length > 1 ? line('THIS VISIT', `${i.steps.join(' → ')}${i.why.length ? ` (${i.why[i.why.length - 1].slice(0, 90)})` : ''}`) : null,
+    ] : [line('NOW', 'the city is not up yet')]),
+      btn('RESET MY TIER', false, () => { const sc = scene(); if (sc && sc.resetTier) sc.resetTier(); else { try { localStorage.removeItem('na:tier'); } catch { /* none kept */ } } toast('This phone is back at its own tier'); render(); }, { cls: 'hr-wide', q: 'reset my tier quality' }));
+  }
+  function paintTier() { const el = T.sheet && T.sheet.querySelector('#hr-tier'); if (!el) return; const n = tierStatus(), a = [...el.querySelectorAll('.hr-line')], b = [...n.querySelectorAll('.hr-line')]; if (a.map(x => x.textContent).join() === b.map(x => x.textContent).join()) return; for (const x of a) x.remove(); el.prepend(...b); }
   // THE CHAMPION's STATUS (the owner, Nov 30): what THIS phone would announce, what it has seen, why one didn't play + CLEAR MY SEEN (this phone only)
   function champStatus() {
     let c = null; try { const sc = scene(), hb = sc && sc.harbor ? sc.harbor() : null; c = hb && hb.champ; } catch { c = null; }

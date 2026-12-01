@@ -8,7 +8,7 @@ const BASE = String(opt('base', process.env.E2E_BASE || 'http://localhost:5173')
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, realCompositor: true, args: ['--enable-gpu', '--ignore-gpu-blocklist'] });
 const p = await b.newPage(), cdp = await p.target().createCDPSession();
 await p.setViewport({ width: 402, height: 874, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-await p.evaluateOnNewDocument(`(() => { try { localStorage.setItem('nd:entered', '1'); } catch {} const W = window.__lf = { f: [], shown: 0, mark: 0 }; let last = 0; const tick = () => { const n = performance.now(); if (last) W.f.push([n, n - last]); last = n; try { const x = window.__district && window.__district.loadProbe && window.__district.loadProbe(); if (x && x.shown && !W.shown) W.shown = n; } catch {} requestAnimationFrame(tick); }; requestAnimationFrame(tick); window.lfMark = function lfMark() { const t = performance.now(); while (performance.now() - t < 60); return t; }; })()`);
+await p.evaluateOnNewDocument(`(() => { try { localStorage.setItem('nd:entered', '1'); } catch {} const W = window.__lf = { f: [], shown: 0, mark: 0 }; let last = 0; const tick = () => { const n = performance.now(); if (last) W.f.push([n, n - last]); last = n; try { const x = window.__district && window.__district.loadProbe && window.__district.loadProbe(); if (x && x.shown && !W.shown) W.shown = n; } catch {} requestAnimationFrame(tick); }; requestAnimationFrame(tick); window.lfMark = function lfMark() { const t = performance.now(); while (performance.now() - t < 150); return t; }; })()`);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
 await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
 function heavy(prof, t0, t1, n = 8) {
@@ -26,12 +26,12 @@ async function stretch(name, go, wait, from) {
   const R = await p.evaluate(() => ({ f: window.__lf.f, shown: window.__lf.shown, m: window.__lf.m || 0 }));
   const ids = new Set(profile.nodes.filter(x => x.callFrame.functionName === 'lfMark').map(x => x.id)); let t = profile.startTime, m0 = 0;
   for (let i = 0; i < profile.samples.length; i++) { t += profile.timeDeltas[i]; if (ids.has(profile.samples[i])) { m0 = t; break; } }
-  const t0 = from(R, at), list = R.f.filter(x => x[0] > t0 && x[1] > LIM && !(R.m && x[0] > R.m - 5 && x[0] - x[1] < R.m + 65)).sort((x, y) => y[1] - x[1]).slice(0, 7);
+  const t0 = from(R, at), list = R.f.filter(x => x[0] > t0 && x[1] > LIM && !(R.m && x[0] > R.m - 5 && x[0] - x[1] < R.m + 160)).sort((x, y) => y[1] - x[1]).slice(0, 7);
   const all = R.f.filter(x => x[0] > t0).map(x => x[1]).sort((x, y) => x - y);
   console.log(`${name}: ${all.length} frames · p95 ${all.length ? all[Math.floor(all.length * 0.95)].toFixed(0) : '?'} · over ${LIM} ms: ${list.length}`);
   for (const w of list) { const h = heavy(profile, m0 + (w[0] - w[1] - R.m) * 1000, m0 + (w[0] - R.m) * 1000); console.log(`   ${w[1].toFixed(0)} ms @ ${((w[0] - t0) / 1000).toFixed(1)} s\n      total: ${h.total.join(' | ')}\n      self:  ${h.self.join(' | ')}`); }
 }
-const mark = () => p.evaluate(() => { window.__lf.m = window.lfMark(); return window.__lf.m; });
+const mark = () => p.evaluate(`(() => { const lfMark = function lfMark() { const t = performance.now(); while (performance.now() - t < 150); return t; }; window.__lf.m = lfMark(); return window.__lf.m; })()`);
 await stretch('THE LOAD (from the reveal)', async () => { await p.goto(guardUrl(`${BASE}/?emu&nobundle&slot=lf&when=${WHEN}&wx=clear&tz=America/Detroit&at=42.96,-85.67&city=2`, 'load-frames.mjs'), { waitUntil: 'domcontentloaded', timeout: 90000 }); return 0; },
   async () => { for (let e = Date.now() + 90000; Date.now() < e && !(await p.evaluate('window.__lf.shown').catch(() => 0));) await sleep(200); await sleep(MS); await mark(); await sleep(300); }, R => R.shown);
 await p.evaluate("Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__vis || 'visible' }); window.__vis = 'hidden'; document.dispatchEvent(new Event('visibilitychange'));");

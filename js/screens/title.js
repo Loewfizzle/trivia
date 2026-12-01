@@ -1100,7 +1100,7 @@ export function createTitle() {
       enter,
       setTier: t => scene && scene.setTier(t),
       frames: () => scene && scene.frames(),
-      tiering: () => (scene && scene.tiering ? scene.tiering() : null),
+      tiering: () => (scene && scene.tiering ? scene.tiering() : null), tierInfo: () => (scene && scene.tierInfo ? scene.tierInfo() : null), resetTier: () => scene && scene.resetTier && scene.resetTier(),
       speakCtx: () => (scene && scene.speakCtx ? scene.speakCtx() : null),   // (WIN2: the facade's bake context — the washer swap's proof)
       boardXf: () => (scene && scene.boardXf ? scene.boardXf() : null),
       boardCrisp: () => (scene && scene.boardCrisp ? scene.boardCrisp() : null),   // (FR7 FIXES C2: the roof board's crisp copy vs the bake on screen)

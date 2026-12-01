@@ -8,6 +8,8 @@
 // tests/harbor-tables.test.mjs: every row has a value for each tier, never fewer at a stronger tier, and no tier number is hard-coded in
 // the code that reads it.
 
+import { turnDay } from './week.js';
+
 /** [tier 0, tier 1, tier 2] for each knob */
 export const TIERS = Object.freeze({
   // THE PEOPLE (core/harbor-people.js#capByTier): the everyday crowd's heads on screen (the plan's own cap is FOLK.cap = tier 2's)
@@ -77,7 +79,7 @@ export const TIERS = Object.freeze({
   fxDprGl: Object.freeze([15, 20, 30]),
   fxParticles: Object.freeze([45, 70, 100]),
   // CITY C 0c — THE ONE-STALL RULE (a Chromebook's party night stalled twice): a frame this long (ms) in the city's first moments (to 15 s
-  // after the reveal) steps the tier down AT ONCE and the phone remembers it (scene.js#stallStep — `na:tier`, 14 days) — never stalls twice
+  // after the reveal) steps the tier down AT ONCE and the phone remembers it (scene.js#stallStep — `na:tier`, to the next 4 am: THE BOOT CLEANUP) — never stalls twice
   stallStepMs: Object.freeze([1000, 1000, 1000]),
 });
 
@@ -86,10 +88,10 @@ export const TIERS = Object.freeze({
  *  Chrome only; ≤ 4 also covers a 6 GB phone, which climbs back by the guard's step up after 20 s of steady 60 fps) → the LOWEST tier
  *  from the start, before the first bake, no stall needed. NEVER an iPhone / iPad (WebKit on iOS: their tier choice is untouched). nav =
  *  { hardwareConcurrency, deviceMemory, userAgent, platform, maxTouchPoints } (navigator) → true / false. PURE. */
+export const isIOS = nav => { const ua = String((nav && nav.userAgent) || ''); return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) > 1); };
 export function weakDevice(nav) {
   if (!nav) return false;
-  const ua = String(nav.userAgent || ''), ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) > 1);
-  if (ios) return false;
+  if (isIOS(nav)) return false;
   const hc = Number(nav.hardwareConcurrency) || 0, dm = Number(nav.deviceMemory) || 0;
   return (hc > 0 && hc <= 2) || (dm > 0 && dm <= 4);
 }
@@ -116,6 +118,15 @@ export function weakDpr(W, H, want) {
 export function budgetDpr(W, H, want, tier = 2) {
   const mp = tierVal('sceneMp', tier) / 10 * 1e6, cap = Math.sqrt(mp / Math.max(1, W * H));
   return Math.max(1, Math.min(want, cap));
+}
+/** THE BOOT CLEANUP (the owner, Dec 1) — ONE BAD LOAD NEVER LOCKS A LOW TIER FOR LONG: a remembered step ({ t, at, why }) holds until the next 4 am day turn
+ *  (THE ONE DAY LINE) — it was 14 days; the next day the phone tries its own tier again. → the record | null. PURE. */
+export function tierHeld(m, now) { return m && Number.isInteger(m.t) && m.t >= 0 && m.t <= 2 && m.at > 0 && m.at <= now + 60e3 && turnDay(m.at) === turnDay(now) ? m : null; }
+/** a long frame's KNOWN cause that is not the phone's speed ('' = none — it counts): s = { sinceReturn (ms since the page came back), show (a sky show started
+ *  within SHOW_MS), build (ms since a re-fit laid the city out), free (the page's own timers ran through it: the phone held the frames) } */
+export const RETURN_MS = 8000, SHOW_MS = 10000, BUILD_MS = 1500;
+export function stallCause(s) {
+  return s.sinceReturn < RETURN_MS ? 'a return from hiding' : s.show ? 'a sky show starting' : s.build < BUILD_MS ? 'a re-fit of the city' : s.free ? 'the phone held the frames (the page was free)' : '';
 }
 /** the knob's value at a tier (clamped 0..2; an unknown tier = 2) */
 export function tierVal(key, tier = 2) {
