@@ -790,6 +790,7 @@ G('load', async () => {
   { const r = await wxLoad('intro', { delay: 300, cached: false, intro: true });
     ok(r.log.visible.length === 0, `LOAD — THE FULL POWER-ON (&intro=1: the screen's entrance, the fonts, the dock easing in): 0 changes after the reveal (${r.rv.msg}; ${r.log.visible.map(x => `${x.kind} ${x.msg}`).join(' | ') || 'none'})`); }
   await loadFixChecks();
+  await lightFrameChecks();
   await loadFix2Checks();
   await loadFix3Checks();
   await loadFix4Checks();
@@ -922,6 +923,43 @@ async function loadFix3Checks() {
     ok(armed === true && asked >= 1 && tap, `THE WATCHDOG's WAY OUT (FR7 FIXES B): a reload armed (${armed}) that never came (asked ${asked}×) → TAP TO TRY AGAIN in ${((Date.now() - t0) / 1000).toFixed(1)} s${tap ? '' : ' — NEVER'}`);
     await ctx.close();
   }
+}
+// THE BOOT CLEANUP (Dec 1 — the owner's iPhone: "a WHITE FLASH at the start of a load") — NO LIGHT FRAME: every frame the browser PRESENTS from a load's first
+// paint through the reveal, a reload (a deploy's one) and a return from hiding, by day + by night (kit/light-frames.mjs — the same judge as load-cast.mjs, both
+// engines): the boot's dark until the city, then one fade; + the check proven on a white layer planted for a few frames.
+async function lightFrameChecks() {
+  const { READ, lightFrames } = await import('../kit/light-frames.mjs');
+  const b = await launch(), rd = await b.newPage();
+  const cast = async (look, kase, plant = false) => {
+    const ctx = await b.createBrowserContext(), p = await ctx.newPage(), cdp = await p.target().createCDPSession();
+    await p.setViewport({ width: 402, height: 874, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await p.evaluateOnNewDocument(`(() => { try { localStorage.setItem('nd:entered', '1'); } catch {} window.__lc = { shown: 0 }; const tick = () => { try { const x = window.__district && window.__district.loadProbe && window.__district.loadProbe(); if (x && x.shown) { __lc.shown = Date.now(); return; } } catch {} requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      if (${plant}) document.addEventListener('DOMContentLoaded', () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff'; d.id = 'plant'; setTimeout(() => { document.getElementById('boot').appendChild(d); d.style.visibility = 'visible'; setTimeout(() => d.remove(), 60); }, 250); }); })()`);
+    const url = `${BASE}/?emu&nobundle&slot=lf&${look === 'day' ? 'when=2026-12-01T13:00' : 'when=2026-12-01T20:30'}&wx=clear${GR}&city=2`, up = () => waitFor(p, "!!window.__lc && __lc.shown > 0 && !document.getElementById('boot')", 'the city', 30000);
+    if (kase !== 'cold') { await p.goto(url); await up(); await sleep(800); } else { await p.evaluate("document.documentElement.style.background = '#03040b'"); await sleep(80); }
+    const fr = [];
+    cdp.on('Page.screencastFrame', f => { fr.push({ t: (f.metadata.timestamp || Date.now() / 1000) * 1000, d: f.data }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 60, everyNthFrame: 1, maxWidth: 402, maxHeight: 874 });
+    const t0 = Date.now();
+    if (kase === 'hide') {
+      await p.evaluate("(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__vis || 'visible' }); window.__vis = 'hidden'; document.dispatchEvent(new Event('visibilitychange')); })()");
+      await sleep(1200);
+      await p.evaluate("(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('pageshow')); })()");
+      await sleep(2000);
+    } else { await (kase === 'reload' ? p.reload() : p.goto(url)); await up(); await sleep(1800); }
+    await cdp.send('Page.stopScreencast').catch(() => {});
+    const shown = kase === 'hide' ? 0 : await ev(p, '__lc.shown');
+    const vals = []; for (let i = 0; i < fr.length; i += 30) vals.push(...await rd.evaluate(READ, fr.slice(i, i + 30).map(f => f.d)));
+    let list = fr.map((f, i) => ({ t: Math.round(f.t - t0), ...vals[i] }));
+    if (kase === 'reload') { const k = list.findIndex(f => f.mean < 20); if (k > 0) list = list.slice(k); }   // (the old page, until the new one's first paint)
+    await ctx.close();
+    return { n: list.length, ...lightFrames(list, { shown: shown ? shown - t0 : null }) };
+  };
+  const bad = [], said = [];
+  for (const look of ['night', 'day']) for (const kase of ['cold', 'reload', 'hide']) { const r = await cast(look, kase); said.push(`${look} ${kase} ${r.n} frames`); if (r.n < 20) bad.push(`${look} ${kase}: only ${r.n} frames`); if (r.light.length) bad.push(`${look} ${kase}: ${r.light.slice(0, 3).map(f => `${f.t} ms ${f.mean.toFixed(0)}/${f.max.toFixed(0)} ${f.why}`).join(', ')}`); }
+  const w = await cast('night', 'cold', true);
+  ok(!bad.length && w.light.length > 0, `NO LIGHT FRAME (THE BOOT CLEANUP): the boot's dark until the city, then one fade — ${said.join(' · ')}; light: ${bad.join(' | ') || 'none'}; a planted white layer is ${w.light.length ? `caught (${w.light.length} frames)` : 'NOT CAUGHT'}`);
+  await rd.close();
 }
 // LOAD FIX 2 (Nov 9 — the owner's iPhone: "slow to load, EVERY time" + the clouds SNAPPED then faded to a different cloud after the reveal):
 //   THE BOOT BUDGET — the real boot (cold, 402×874 @3): the requests + the bytes on the wire before the reveal under
