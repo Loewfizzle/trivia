@@ -557,6 +557,16 @@ G('skyline', async () => {
   }
 });
 G('water', async () => {
+  // ---- THE BOOT CLEANUP — THE WHEEL AND ITS REFLECTION TURN SMOOTHLY (the owner, Dec 1): every painted frame turns both, by an even step, the reflection at the
+  //      wheel's own angle — at 60 and on the battery saver (it was: no step at all in 72 % / 83 % of the frames, up to 0.36° apart)
+  for (const [name, q] of [['a night', NIGHT], ['the battery saver', `when=2026-10-21T03:20${GR}&force=no-planes,no-birds,no-people`]]) {
+    const Q = await open({ slot: 'wt', qs: q, view: [402, 874] }); await harborUp(Q.page); await sleep(2500);
+    const L = await ev(Q.page, "new Promise(res => { const L = [], t0 = performance.now(), tick = () => { const w = window.__district.wheelTurn(); L.push([w.n, w.a, w.r]); if (performance.now() - t0 < 2500) requestAnimationFrame(tick); else res(L); }; requestAnimationFrame(tick); })");
+    const pts = L.filter((x, k) => k && x[0] !== L[k - 1][0]), st = pts.map((x, k) => (k ? (x[1] - pts[k - 1][1]) * 180 / Math.PI : null)).filter(v => v != null && v > -180);
+    const none = st.filter(v => !(v > 1e-6)).length, apart = Math.max(...pts.map(x => Math.abs(x[1] - x[2]) * 180 / Math.PI));
+    ok(pts.length > 15 && none === 0 && apart < 1e-6, `THE WHEEL + ITS REFLECTION on ${name}: ${pts.length} painted frames, ${none} without a step, the reflection ${apart.toFixed(4)}° apart (mean step ${(st.reduce((a, v) => a + v, 0) / Math.max(1, st.length)).toFixed(3)}°)`);
+    await Q.ctx.close();
+  }
   // ================================================================ 3d. Part 4: the water — the mirror, the light columns, the wind, the paths
   { const N = await open({ slot: 'hw', qs: `${NIGHT}&wind=0.5` });
     await harborUp(N.page);

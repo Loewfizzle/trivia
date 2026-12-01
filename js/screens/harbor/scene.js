@@ -2733,7 +2733,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     // picks up the party's colour — the right word tower's palette colour, eased in + out)
     if (PT.on > 0) { const u = (PT.bar % 16) + (PT.phase || 0); hl.party = PT.ramp * Math.max(0.6, PT.energy || 0); hl.pm = S.motion ? smooth(8, 9, u) * (1 - smooth(12, 13, u)) : 0; hl.pcol = hl.pm > 0 ? (neon.beamCols(['wordB'])[0] || null) : null; }
     if (fadeIn > 0 && !clock.force.has('no-water')) {
-      if (!clock.force.has('no-wheel')) water.reflect(cx => wheel.reflect(cx, hw), axisAt(L, L.wheel.z));
+      if (!clock.force.has('no-wheel')) { wheel.prep(hw); water.live(wheel.mirror(), axisAt(L, L.wheel.z)); }
       if (!clock.force.has('no-boats')) boats.mirrors(water, hb);
       if (hl.k > 0.01) water.reflect(cx => beam.reflect(cx, hl), axisAt(L, L.lighthouse.z));
       if (lastNf && lastNf.night > 0.02) water.reflect(cx => neon.draw(cx, 'harbor', lastNf), axisAt(L, L.lighthouse.z));
@@ -3281,6 +3281,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     get state() { return S; },
     setTier,
     /** THE BOOT CLEANUP — the owner's TIER row: the tier now, the device's own, the remembered step (why + when) */
+    /** … the wheel's angle as drawn, its reflection's (tests: in step, even) */
+    wheelTurn: () => ({ a: wheel.turn(), r: water.liveTurn(), n: drawn }),
     tierInfo: () => { let m = null; try { m = tierHeld(JSON.parse(localStorage.getItem(TIER_MEM) || 'null'), Date.now()); } catch { m = null; } return { tier, dprTier, dpr, own: weak ? 0 : ownTier, weak, mem: m, steps: tierHist.slice(), why: stepWhy.slice(-3), capped }; },
     /** … RESET MY TIER: the memory gone, this visit back at the device's own tier */
     resetTier: () => { try { localStorage.removeItem(TIER_MEM); } catch { /* none kept */ } manualTier = false; stallStepped = false; upLock = false; ups = 0; probe = null; slowN = 0; frames.length = 0; tierHold = performance.now() + TIER_GRACE; const t = weak ? 0 : ownTier; if (tier !== t || dprTier !== t) scenePerf.stepTo(t, t, 'RESET MY TIER'); },

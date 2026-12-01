@@ -54,7 +54,7 @@ export function createWater() {
   const tex = [mk(), mk()];
   let L = null, cam = null, W = 0, y0 = 0, y1 = 0, Hw = 0, top = 0, sh = 0, dpr = 1, rr = 1, tier = 2, A0 = 0, oy = 0, oyD = 0;
   let strips = [], dashes = [], glints = [], texKey = '', lastT = 0, updAt = -1e9, ready = false, set0 = { rain: 0, fog: 0 };
-  let queue = [], mirrors = [], stats = { strips: 0, copies: 0, lights: 0, paths: '' };
+  let live = null, queue = [], mirrors = [], stats = { strips: 0, copies: 0, lights: 0, paths: '' };
 
   function size(cv, w, h) { const cw = Math.max(1, Math.ceil(w)), ch = Math.max(1, Math.ceil(h)); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } return safeCtx(cv); }
   /** the layout: the band, the canvases, the strips (thin far, thick near: one wave phase per depth) */
@@ -143,7 +143,7 @@ export function createWater() {
    * motion: a still mirror, built + composed about once a second.
    */
   function draw(c, main, f) {
-    if (!ready || f.fade <= 0 || set0.off) { queue = []; mirrors = []; return; }
+    if (!ready || f.fade <= 0 || set0.off) { queue = []; mirrors = []; live = null; return; }
     const still = !f.motion || tier === 0, now = performance.now();
     if (still) { if (now - updAt > 1000 || !composed) { build(main, f, lastT, true); compose(f, lastT, true); updAt = now; } }
     else {
@@ -152,11 +152,13 @@ export function createWater() {
       // ripples composed 30 times a second at tier 2 (20 at tier 1); never both in one frame
       // (C1.5: never on a PUNCH frame — the neon's second, additive draw is the frame's heaviest fill; the build waits for the
       // punch to pass, ≤ 160 ms after the last one: the mirror is 0–95 ms old anyway, so it never shows — review-2.md §1b-2)
+      // (THE BOOT CLEANUP: the ripples composed EVERY painted frame (0.2–0.8 ms) — the wheel's reflection, laid in them from the wheel's own picture of this
+      //  frame (live), turns in step with it; the mirror's source stays at 10 a second)
       if (!built || (now - builtAt >= 95 && !(f.punch > 0.2 && now - builtAt < 160))) { build(main, f, f.t, false); builtAt = now; }
-      else if (now - composedAt >= (tier === 2 ? 30 : 46)) { compose(f, f.t, false); composedAt = now; }
+      compose(f, f.t, false); composedAt = now;
       lastT = f.t;
     }
-    queue = []; mirrors = [];
+    queue = []; mirrors = []; live = null;
     if (!composed) return;
     const tb = performance.now();
     // (1:1 onto the scene's device pixels: its top on a whole row, its size its own — never resampled, so never a soft seam)
@@ -254,6 +256,8 @@ export function createWater() {
     const wf = f.windF, gk = wf ? wf.at(0.5) * wf.level : 0;
     // (WSP — THE GALE: the reflections broken up harder + a bigger swell, only past "windy" (f.gale: galesea.js#galeK))
     const gl = f.gale || 0, amp = (0.05 + 0.3 * rough) * (1 + 0.6 * gk) * (1 + 0.9 * gl), jit = (0.03 + 0.22 * rough) * (1 + 0.5 * gk) * (1 + 0.8 * gl), swell = 0.11 * (1 + 0.4 * rough) * (1 + 1.4 * gl);
+    const lv = live && live.cv ? { ...live, top: 2 * live.axis - A0 - live.y } : null;
+    stats.liveA = lv ? lv.a : null;
     for (const st of strips) {
       const ph = st.z * 0.92 - t * 1.35, ph2 = st.z * 2.37 + t * 1.9 + st.seed * 6.28;
       const A = amp * st.s, dx = A * (0.66 * Math.sin(ph) + 0.34 * Math.sin(ph2));
@@ -268,6 +272,11 @@ export function createWater() {
       const ry = Math.max(0, Math.min(Hw + 6 - st.h, st.y - y0 + dy));
       const pad = Math.abs(A) + 1;
       blit(x, R, 0, ry * rr, R.width, Math.max(1, st.h * rr), (dx - pad) * dpr, st.r, Wd + 2 * pad * dpr, st.hd);
+      // (the live piece — the wheel: the same strip of it, the same sway)
+      if (lv) {
+        const s0 = ry - lv.top, s1 = s0 + st.h, a0 = Math.max(0, s0), a1 = Math.min(lv.h, s1);
+        if (a1 - a0 > 0.01) { const kx = (W + 2 * pad) / W, q = lv.cv.height / lv.h, d0 = st.r + (a0 - s0) / st.h * st.hd; x.drawImage(lv.cv, 0, a0 * q, lv.cv.width, Math.max(0.5, (a1 - a0) * q), (lv.x * kx + dx - pad) * dpr, d0, lv.w * kx * dpr, (a1 - a0) / st.h * st.hd); }
+      }
     }
     stats.strips = strips.length;
     x.globalAlpha = 1;
@@ -389,6 +398,9 @@ export function createWater() {
     /** HOOK: an object standing in the water, drawn flipped about its own waterline axisY (screen pt) this frame: fn(ctx) draws
      *  it in screen coordinates (Part 5: the boats, Rosie and her bulbs, the train, the lighthouse beam) */
     reflect(fn, axisY) { mirrors.push({ fn, axis: axisY }); },
+    /** THE BOOT CLEANUP — a MOVING piece's own picture, upside down, for THIS frame's ripples (the wheel: wheel.js#mirror) — never through the mirror's 10 a second */
+    live(pic, axisY) { live = pic ? { ...pic, axis: axisY } : null; },
+    liveTurn: () => stats.liveA,
     /** HOOK: a light not in the frame above the waterline (fireworks high up — Part 10; the ghost ship's glow — 11a): its
      *  column in the water this frame. x, y: the light on screen (pt), col [r,g,b], a 0..1, w its size (pt), len: its column's
      *  length (pt; NEON PASS 2 — the waterfront's long streaks; default: by its height above the water) */

@@ -315,10 +315,19 @@ export function createWheel() {
 
   /** the wheel's angle at the clock's ms (reduced motion: still) */
   const angleAt = (ms, motion) => (motion ? ((ms / 1000) % TURN_S) / TURN_S * Math.PI * 2 : 0.1);
+  // THE BOOT CLEANUP (the owner, Dec 1: the wheel skips) — EVEN STEPS: the angle runs on the FRAME's own clock (f.t — the display's beat) carried to the city's
+  // clock by a slow offset, never the clock's ms read whenever the frame happens to run (± a few ms of it was a step's whole size)
+  let off = null, angle = 0.1;
+  function turnTo(f) {
+    if (!f.motion) { off = null; angle = angleAt(f.ms, false); return; }
+    const d = f.ms / 1000 - f.t;
+    off = off == null || Math.abs(d - off) > 0.4 ? d : off + (d - off) * 0.01;
+    angle = angleAt((f.t + off) * 1000, true);
+  }
 
   /** draw the wheel (the turning steel, the gondolas, the bulbs, the front A-frame) into c — the frame or the water's mirror */
   function paint(c, f, mirror) {
-    const a = angleAt(f.ms, f.motion);
+    const a = angle;
     c.save();
     c.translate(cx, cy);
     c.save(); c.rotate(a); c.drawImage(steel, -P, -P, P * 2, P * 2); c.restore();
@@ -341,28 +350,38 @@ export function createWheel() {
     }
     // the bulbs (night, with the city's power)
     if (f.lights > 0.01 && bulbs) {
-      const k = show(f.t, f);
       c.globalCompositeOperation = 'lighter';
       if (ring) { c.globalAlpha = Math.min(1, f.lights); c.drawImage(ring, -P, -P, P * 2, P * 2); }
-      c.save(); c.rotate(a);
-      // (NEON PASS 5: the show bulb by bulb — tier 1–2 with motion; the baked sets for tier 0 + reduced motion: one still image)
-      if (!k.steady) drawBulbs(c, f, Math.min(1.1, f.lights * 1.05));
-      else if (allBulbs) { c.globalAlpha = Math.min(1, f.lights); c.drawImage(allBulbs, -P, -P, P * 2, P * 2); }
-      c.restore();
+      bulbLayer(f);
+      c.save(); c.rotate(a); c.globalAlpha = 1; c.drawImage(lightsCv, -P, -P, P * 2, P * 2); c.restore();
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
     c.restore();
   }
-  // THE CACHE (Part 5's perf pass): the wheel turns 2.4° a second — so the turning steel, the gondolas and the bulbs are drawn
-  // into one screen-aligned image 20 times a second (10 on the lower tiers; the rim moves ≤ 0.25 pt a step — invisible) and every
-  // frame draws just that image (+ the front A-frame); the water's mirror reuses it
-  let cache = null, cacheAt = -1e9, cacheKey = '', CP = 0, litCars = 0, lastLights = 0;
+  // THE BOOT CLEANUP — THE BULBS ON THEIR OWN LAYER, in the wheel's own frame (it turns, they don't move on it): their show at its own rate (30 a second on a
+  // party night, 20 else, fewer on the lower tiers), drawn as ONE picture turned with the steel every painted frame
+  let lightsCv = null, lightsAt = -1e9, lightsKey = '';
+  function bulbLayer(f) {
+    const now = performance.now(), key = `${bulbKey}|${P}|${dpr}|${Math.round(f.lights * 40)}|${f.motion ? 1 : 0}|${f.sparkle > 0 ? 1 : 0}`;
+    const every = !f.motion ? 1e9 : tier === 2 ? (f.party && f.party.ramp > 0.3 ? 32 : 48) : tier === 1 ? 98 : 250;
+    if (lightsCv && key === lightsKey && now - lightsAt < every) return;
+    lightsAt = now; lightsKey = key;
+    if (!lightsCv) lightsCv = canvas(1, 1);
+    const S = Math.ceil(P * 2 * dpr); if (lightsCv.width !== S) { lightsCv.width = S; lightsCv.height = S; }
+    const x = safeCtx(lightsCv), k = show(f.t, f);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, S, S);
+    x.setTransform(dpr, 0, 0, dpr, P * dpr, P * dpr); x.globalCompositeOperation = 'lighter';
+    // (NEON PASS 5: the show bulb by bulb — tier 1–2 with motion; the baked sets for tier 0 + reduced motion: one still image)
+    if (!k.steady) drawBulbs(x, f, Math.min(1.1, f.lights * 1.05));
+    else if (allBulbs) { x.globalAlpha = Math.min(1, f.lights); x.drawImage(allBulbs, -P, -P, P * 2, P * 2); }
+  }
+  // THE CACHE: the wheel — the turning steel, the gondolas, the bulbs — in one screen-aligned image, drawn once a PAINTED frame (it was 20 a second: 72 % of
+  // the frames at 60 drew no step, then one three times as big); the frame draws that image (+ the front A-frame), the water's reflection the same one
+  let flipL = -1, cache = null, flip = null, flipA = null, cacheKey = '', CP = 0, litCars = 0, lastLights = 0;
   function refresh(f) {
-    const now = performance.now(), key = `${lookKey}|${bulbKey}|${Math.round(f.lights * 40)}|${f.motion ? 1 : 0}|${f.sparkle > 0 ? 1 : 0}`;
-    // (NEON PASS 5: a party night's wheel refreshes 30 times a second at tier 2 — the beat's chases need it; else 20)
-    const every = !f.motion ? 1e9 : tier === 2 ? (f.party && f.party.ramp > 0.3 ? 33 : 50) : tier === 1 ? 100 : 250;          // (tier 0, the calm city: 4 a second)
-    if (cache && key === cacheKey && now - cacheAt < every) return;
-    cacheAt = now; cacheKey = key;
+    const key = `${lookKey}|${bulbKey}|${Math.round(f.lights * 40)}|${f.motion ? 1 : 0}|${f.sparkle > 0 ? 1 : 0}`;
+    if (cache && key === cacheKey && !f.motion) return;
+    cacheKey = key; turnTo(f);
     CP = Math.ceil(r * 1.22 + 6);
     if (!cache) cache = canvas(1, 1);
     const S = Math.ceil(CP * 2 * dpr);
@@ -374,12 +393,18 @@ export function createWheel() {
   }
   const blit = c => { c.drawImage(cache, cx - CP, cy - CP, CP * 2, CP * 2); c.drawImage(front, front.ox, front.oy, front.w, front.h); };
 
+  let prepped = null;
+  function prep(f) { if (!L || f.fade <= 0) return; build(f.T); buildBulbs(); refresh(f); prepped = f; }
+
   return {
     layout,
+    /** this frame's picture made before the water is drawn (its reflection is of the SAME frame); draw() uses it */
+    prep,
     /** f: { t (s), ms (the clock), T (tones), sunDir, lights (0..1: night × the city's power), fade, motion, party } */
     draw(c, f) {
       if (!L || f.fade <= 0) return;
-      build(f.T); buildBulbs();
+      if (prepped !== f) prep(f);
+      prepped = null;
       lastLights = f.lights * f.fade;
       c.save(); c.globalAlpha = f.fade;
       // the warm haze the bulbs throw into the night air + their pool on the platform's deck (under the wheel)
@@ -389,12 +414,25 @@ export function createWheel() {
         c.globalAlpha = f.fade * f.lights * 0.5; c.drawImage(pool, cx - r * 0.75, deckY - r * 0.16, r * 1.5, r * 0.32);
         c.globalCompositeOperation = 'source-over'; c.globalAlpha = f.fade;
       }
-      refresh(f);
       blit(c);
       c.restore();
     },
-    /** the wheel as the water mirrors it (water.reflect: the context is already flipped about the wheel's waterline) */
-    reflect(c, f) { if (!L || !cache || f.fade <= 0) return; c.save(); c.globalAlpha = f.fade; blit(c); c.restore(); },
+    /** the wheel as the water mirrors it: */
+    /** THE BOOT CLEANUP — … and as ONE upside-down picture a painted frame (water.js#live: the reflection in step with the wheel, never the mirror's own
+     *  10-a-second rebuild): { cv, x, y (its foot: the top of the reflection before the axis), w, h (pt), a (its angle) } | null */
+    mirror() {
+      if (!L || !cache) return null;
+      const x0 = cx - CP, y0 = cy - CP, w = CP * 2, h = Math.max(CP * 2, front.oy + front.h - y0), q = Math.min(dpr, 1.5);
+      if (!flip) flip = canvas(1, 1);
+      const W = Math.ceil(w * q), H = Math.ceil(h * q); if (flip.width !== W || flip.height !== H) { flip.width = W; flip.height = H; flipA = null; }
+      if (flipA !== angle || lightsAt !== flipL) {
+        flipA = angle; flipL = lightsAt;
+        const x = safeCtx(flip); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.setTransform(q, 0, 0, -q, -x0 * q, (y0 + h) * q); blit(x);
+      }
+      return { cv: flip, x: x0, y: y0 + h, w, h, a: angle };
+    },
+    /** the angle drawn (rad; tests: the steps' evenness) */
+    turn: () => angle,
     /** HOOK (Parts 10, 11a–c): the bulbs' colours — a name in WHEEL_SCHEMES ('city' = the warm white of every night) */
     scheme(name) { if (WHEEL_SCHEMES[name] && name !== schemeName) { schemeName = name; bulbKey = ''; } return schemeName; },
     setTier(t) { tier = t; },
@@ -402,8 +440,8 @@ export function createWheel() {
     hit: (x, y) => Math.hypot(x - cx, y - cy) < r * 1.05,
     /** 9a — THE BLACKOUT AUDIT: the light the wheel drew last (its bulbs' level + the cabins lit) */
     lit: () => ({ bulbs: +lastLights.toFixed(3), cars: litCars }),
-    debug: () => ({ x: cx, y: cy, r, scheme: schemeName, mb: +(mb + (bulbs ? bulbs.reduce((s, b) => s + b.width * b.height * 4, 0) / 1e6 : 0) + (cache ? cache.width * cache.height * 4 / 1e6 : 0)).toFixed(2) }),
-    destroy() { for (const cv of [steel, front, haze, pool, cache, allBulbs, ring, ...cars, ...(bulbs || []), ...dots.values()]) if (cv) { cv.width = 0; cv.height = 0; } dots.clear(); L = null; steel = bulbs = allBulbs = ring = front = haze = pool = cache = null; cars = []; lookKey = bulbKey = cacheKey = ''; },   // (CITY G: nulled too — the hidden page's free; the next layout + draw build them again)
+    debug: () => ({ x: cx, y: cy, r, scheme: schemeName, mb: +(mb + (bulbs ? bulbs.reduce((s, b) => s + b.width * b.height * 4, 0) / 1e6 : 0) + ([cache, flip, lightsCv].reduce((s, q) => s + (q ? q.width * q.height * 4 / 1e6 : 0), 0))).toFixed(2) }),
+    destroy() { for (const cv of [steel, front, haze, pool, cache, flip, lightsCv, allBulbs, ring, ...cars, ...(bulbs || []), ...dots.values()]) if (cv) { cv.width = 0; cv.height = 0; } dots.clear(); L = null; steel = bulbs = allBulbs = ring = front = haze = pool = cache = null; cars = []; lookKey = bulbKey = cacheKey = lightsKey = ''; flipA = null; off = null; prepped = null; },   // (CITY G: nulled too — the hidden page's free; the next layout + draw build them again)
   };
 }
 
