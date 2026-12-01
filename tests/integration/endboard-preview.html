@@ -18,7 +18,7 @@
   // finalScene) + THE END-SCREEN BOARD (ui/end-board.js) — the board's read + YOUR TABLE answered here from a fixture; NEVER the live site:
   //   ?game=jaywalk|highrise|prism|overclock|freefall (THE FREEFALL CITY PASS) · &mode=solo|match · &case=top|mid|out|few|empty (solo: you in the top 3 · 7th · 12th · two rows · no rows) · &fr=1 (the
   //   FRIENDS tick on) · &n=5 (a match's players; you are the n-th — &case=top: you win) · &look=night|day · &best=1 (a NEW BEST) · &nobest=1
-  //   (no best known) · &long=1 (12-letter names everywhere)
+  //   (no best known) · &held=1 (JAYWALK SEASONS 2: the server HELD this run — YOUR SCORE IS BEING CHECKED) · &long=1 (12-letter names everywhere)
   const Q = new URLSearchParams(location.search), CASE = Q.get('case') || 'out';
   window.__ebFix = { world: [], table: [] }; window.__fakeToken = 'preview';   // (THE FREEFALL CITY PASS: YOUR TABLE's read waits on a sign-in — the fake one; FRIENDS never rendered here before)
   try { sessionStorage.setItem('na:slot', 'ebp'); localStorage.setItem('na:ebp:me', JSON.stringify({ pid: 'pmeeeeeeeeee', profile: { bid: 'bme', n: 'BENNY', a: 'crown', c: 'magenta', x: 2400 } })); localStorage.setItem('ns:endb:fr', Q.get('fr') ? '1' : '0'); } catch { /* fine */ }
@@ -93,7 +93,7 @@
   // (the server's answer for this match, as profile/queue.js keeps it: YOUR BEST n · AVG n — &best=1 a NEW BEST · &nobest=1 none)
   const mineV = (game.results.me || game.results[5].me || {}), myScore = G === 'jaywalk' ? mineV.l : G === 'highrise' || G === 'freefall' ? mineV.f : G === 'prism' ? mineV.sc : mineV.pts;
   // (solo: the XP line in — "TODAY'S SOLO XP DONE", the same one line as "+15 XP · SOLO RUN" without THE MOMENT's sheet)
-  try { const k = 'rc:ABCD_mprev', av = AVG ? { [B]: 61 } : undefined, sol = Q.get('noxp') ? {} : match ? { xp: { gain: 42, from: 2400, to: 2442, parts: [{ label: 'MATCH' }] } } : { so: { n: 5, max: 4 }, xp: { gain: 0 } };   /* (THE FREEFALL CITY PASS: a match's XP too — the footer line) */ sessionStorage.removeItem(k); if (!Q.get('nobest')) sessionStorage.setItem(k, JSON.stringify(Q.get('best') ? { pbs: [{ b: B, v: bv(myScore), prev: bv(Math.round(myScore * 0.8)) }], ...(av ? { av } : {}), ...sol } : { bests: { [B]: bv(Math.max(myScore, SC[2])) }, ...(av ? { av } : {}), ...sol })); } catch { /* fine */ }
+  try { const k = 'rc:ABCD_mprev', av = AVG ? { [B]: 61 } : undefined, sol = Q.get('noxp') ? {} : match ? { xp: { gain: 42, from: 2400, to: 2442, parts: [{ label: 'MATCH' }] } } : { so: { n: 5, max: 4 }, xp: { gain: 0 } };   /* (THE FREEFALL CITY PASS: a match's XP too — the footer line) */ sessionStorage.removeItem(k); if (!Q.get('nobest')) sessionStorage.setItem(k, JSON.stringify(Q.get('best') ? { pbs: [{ b: B, v: bv(myScore), prev: bv(Math.round(myScore * 0.8)) }], ...(av ? { av } : {}), ...sol } : { bests: { [B]: bv(Math.max(myScore, SC[2])) }, ...(Q.get('held') ? { hd: 1 } : {}), ...(av ? { av } : {}), ...sol })); } catch { /* fine */ }
   setState({ code: 'ABCD', uid: 'me', players, rv: {}, meta: { hostId: 'me', status: 'playing' }, game, pub: {}, ...(G === 'prism' ? { live: { boards: { [order[0]]: { b: '' } } } } : {}) });   // (PRISM: the winner's published board — its well drawn in a match too)
   globalThis.__nsPlayNow = { isSolo: () => !match, again: () => false, leave: () => false };
   const final = createFinal({ game, rows, players, me: 'me', presence: {}, kicker, mode: modeW != null ? modeW : (match ? 'MATCH' : 'SOLO'), ...extra });

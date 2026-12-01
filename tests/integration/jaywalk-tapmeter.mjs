@@ -42,7 +42,7 @@ await L('window.__jwLab.meter.start()');
 for (let k = 0; k < 12; k++) { await L("window.__jwLab.hold(null)"); await tap(30, 195, 520); await sleep(330); await L("(() => { const r = window.__jwLab.live(); if (r.st !== 'idle') return; r.y = 2; r.best = Math.max(r.best, 3); r.x = 4500; })()"); }
 await p.waitForFunction('!!window.__jwLab.meter.last', { timeout: 15000 });
 const line = await L("document.querySelector('.jw-m-tap').textContent"), taps = await L('window.__jwLab.meter.taps().length');
-ok(/^TAP avg \d+ ms\nworst \d+ @ L\d+ · EATEN \d+$/.test(line) && taps >= 8, `the line: ${JSON.stringify(line)} from ${taps} taps`);
+ok(/^TAP avg \d+ · EATEN \d+\nworst \d+ ms @ L\d+$/.test(line) && taps >= 8, `the line: ${JSON.stringify(line)} from ${taps} taps`);
 const box = await L("(() => { const m = document.querySelector('.jw-meter').getBoundingClientRect(), t = document.querySelector('.jw-m-tap'), r = t.getBoundingClientRect(), b = document.querySelector('.jw-m-res').getBoundingClientRect(); return { inside: r.left >= m.left && r.right <= m.right && r.bottom <= m.bottom, under: r.top >= b.bottom - 1, sw: t.scrollWidth, cw: t.clientWidth, fs: parseFloat(getComputedStyle(t).fontSize), rows: Math.round(r.height / parseFloat(getComputedStyle(t).lineHeight || 13)) }; })()");
 ok(box.inside && box.under && box.sw <= box.cw && box.fs >= 10 && box.rows === 2, `under the results, inside the meter, ${box.fs}px (${JSON.stringify(box)})`);
 if (OUT) await p.screenshot({ path: join(OUT, 'tap-meter-390.png') });

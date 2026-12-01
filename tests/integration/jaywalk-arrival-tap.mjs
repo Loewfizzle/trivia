@@ -3,7 +3,7 @@
 // in every frame — WebKit has no CPU throttle; Chromium: 4× too), and each lift → the first drawn frame with the kid moving is filed by the lane he stood
 // on: the GATE lanes (48 … 52: the gate, its banner, the sound, the sky's change) against the rest. + a refused hop is never timed (the meter's own rule)
 // + while the banner is up nothing over the play area can catch a touch.
-//   node tests/integration/jaywalk-arrival-tap.mjs "<chromium>"|- [--wk] [--bump]        E2E_BASE · AT_S (seconds, 40) · AT_BURN (ms a frame, 12)
+//   node tests/integration/jaywalk-arrival-tap.mjs "<chromium>"|- [--wk] [--bump]        E2E_BASE · AT_S (seconds, 40) · AT_BURN (ms a frame, 12) · AT_DATE · AT_TIER (the speed check: Oct 31 against a plain Nov night)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { join } from 'node:path';
@@ -14,7 +14,7 @@ const BASE = process.env.E2E_BASE || 'http://localhost:5173', argv = process.arg
 const SECS = Number(process.env.AT_S) || 40, BURN = Number(process.env.AT_BURN) || 12;
 const sleep = ms => new Promise(r => setTimeout(r, ms)), fails = []; let n = 0;
 const ok = (c, what) => { n++; console.log(c ? 'OK  ' : 'FAIL', what); if (!c) fails.push(what); };
-const url = guardUrl(`${BASE}/jaywalk-lab?emu&cv=2&seed=arrivetap&snow=none&date=2026-07-15&tier=${WK ? 0 : 1}&tod=night&hud=1`, 'jaywalk-lab');
+const url = guardUrl(`${BASE}/jaywalk-lab?emu&cv=2&seed=arrivetap&snow=none&date=${process.env.AT_DATE || '2026-07-15'}&tier=${process.env.AT_TIER || (WK ? 0 : 1)}&tod=night&hud=1`, 'jaywalk-lab');
 
 const INIT = burn => {
   const raf = window.requestAnimationFrame.bind(window);
@@ -35,7 +35,7 @@ const ARM = async () => {
   (function f(now) {
     if (!M.on) return; requestAnimationFrame(f);
     const r = L.live(), t = performance.now();
-    if (lastF && r.y >= 46 && r.y <= 54) M.frames.push([r.y, now - lastF]);
+    if (lastF) M.frames.push([r.y, now - lastF]);
     lastF = now;
     if (stood && r.st === 'hop') { M.rows.push([stood.lane, t - stood.at, r.k]); stood = null; } else if (stood && t - stood.at > 400) { M.bumps++; stood = null; }
     const banner = document.querySelector('.jw-arrive');
@@ -53,7 +53,8 @@ const READ = () => { const M = window.__at; M.on = false; return { rows: M.rows,
 const st = a => { const s = a.slice().sort((x, y) => x - y), k = s.length; return k ? { n: k, avg: +(s.reduce((p, q) => p + q, 0) / k).toFixed(1), p95: +s[Math.min(k - 1, Math.floor(k * 0.95))].toFixed(1), worst: +s[k - 1].toFixed(1) } : { n: 0, avg: 0, p95: 0, worst: 0 }; };
 
 async function judge(name, r) {
-  const gate = st(r.rows.filter(x => x[0] >= 48 && x[0] <= 52).map(x => x[1])), rest = st(r.rows.filter(x => x[0] < 48 || x[0] > 52).map(x => x[1])), fr = r.frames.map(x => x[1]), fg = st(r.frames.filter(x => x[0] >= 49 && x[0] <= 51).map(x => x[1])), fo = st(r.frames.filter(x => x[0] < 49 || x[0] > 51).map(x => x[1]));
+  const gate = st(r.rows.filter(x => x[0] >= 48 && x[0] <= 52).map(x => x[1])), rest = st(r.rows.filter(x => x[0] < 48 || x[0] > 52).map(x => x[1])), fr = r.frames.map(x => x[1]), fg = st(r.frames.filter(x => x[0] >= 49 && x[0] <= 51).map(x => x[1])), fo = st(r.frames.filter(x => x[0] < 49 || x[0] > 51).map(x => x[1])), all = st(fr), big = (k, l) => l.filter(v => v > k).length;
+  console.log(`${name} ${process.env.AT_DATE || ''}: all frames ${all.n} · avg ${all.avg} · p95 ${all.p95} · worst ${all.worst} · BIG (> 33) ${big(33, fr)} · > 2× the average ${big(2 * all.avg, fr)} · at 49–51 worst ${fg.worst} · over 40 ms at lanes ${JSON.stringify(r.frames.filter(x => x[1] > 40).slice(0, 6).map(x => [x[0], Math.round(x[1])]))}`);
   const s = x => `${x.avg} / ${x.p95} / ${x.worst} (n ${x.n})`;
   console.log(`${name}: ${r.gates} gates crossed · lift → moving avg / p95 / worst ms — lanes 48–52 ${s(gate)} · the rest ${s(rest)} · a frame at 49–51 ${s(fg)} · beside ${s(fo)} (${fr.length}) · refused hops ${r.bumps} · the meter: ${JSON.stringify(r.line)}`);
   ok(gate.n >= 12 && rest.n >= 12 && r.gates >= 2, `${name}: enough taps (${gate.n} at the gate, ${rest.n} beside, ${r.gates} gates)`);

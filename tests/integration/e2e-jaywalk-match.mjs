@@ -15,7 +15,7 @@ if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = pr
 const { createHarness } = await import('./kit/harness.mjs');
 // (J2 — COURSE RULES v2: JW_CV=0 = v2 from the start on the pages (the harness adds &jwcv=) — this script's own replays of the nodes agree)
 if (process.env.JW_CV != null) (await import('../../js/games/jaywalk/versions.js')).setCvSwitch(Number(process.env.JW_CV));
-const { jaywalkMatch } = await import('../../api/_lib/jaywalk.js');
+const { jaywalkMatch, setAntiCheat } = await import('../../api/_lib/jaywalk.js');
 const { seedOf, firstGo, GO_LEAD_MS } = await import('../../js/games/jaywalk/logic.js');
 const { CAUSE_LINES, DAY_LINES } = await import('../../js/games/jaywalk/causes.js');
 
@@ -46,6 +46,7 @@ const { pages, log, ok, sleep, waitFor, evalIn, G, uids, NAMES } = H;
 const DB = 'http://127.0.0.1:9000', NS = 'ns=demo-arcade-default-rtdb', AUTH = { Authorization: 'Bearer owner' };
 const dbGet = path => fetch(`${DB}/${path}.json?${NS}`, { headers: AUTH }).then(r => r.json());
 const dbPut = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', headers: AUTH, body: JSON.stringify(v) }).then(r => r.json());
+setAntiCheat(false);   // (SEASONS 2: this process's OWN judge too — two greedy bots on one short course are a copy to THE COPYCAT)
 await dbPut('testJwAntiCheat', false);   // (THE JAYWALK ANTI-CHEAT PASS: this suite's bots are COURSE-READING SCRIPTS — THE HOLD + THE COPYCAT off on the emulators for it (the two-way flip; never production); the checks themselves: server.test.mjs + tests/jaywalk-anticheat.test.mjs)
 const pidFor = async uid => { for (let i = 0; i < 80; i++) { const pid = await dbGet(`uids/${uid}`); if (pid) return pid; await sleep(250); } return null; };
 const state = p => G(p, 'window.__jwGame.state()');

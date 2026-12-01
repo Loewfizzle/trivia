@@ -45,6 +45,7 @@ import map); the RULES are a pure engine that never knows about it.
 | FIXES + MATCH | Nov 28 2026 | `docs/games/passes/jaywalk-fixes-match.md` | THE THREE REDS (date-bound fixtures), the lab's `&nohud=1`, FREEFALL FIX B's match fixes ported — "THE MATCH FIXES" below |
 | THE ANTI-CHEAT PASS | Nov 28 2026 | `docs/games/passes/jaywalk-anticheat.md` | THE HOLD + THE COPYCAT (FREEFALL FIX C's, from JAYWALK's own sims) · S4 a match's END-BURST · S5 nothing to cap · "MIA LEFT" · THE DOCKS HITCH — "THE ANTI-CHEAT" below |
 | TAP — QUICK TAPS COUNT · THE MASH TRIMMED · THE TAP FRAME · THE TAP METER | Nov 30 2026 | `docs/games/passes/jaywalk-tap.md` | no rules, proof or judge change: the view's TAP QUEUE ("THE CONTROLS" below), the next lane's number baked ahead, the sounds armed ahead, a live touch taken whole; the lab's TAP line (`&hud=1`) |
+| SEASONS 2 — THE FIXES · THE BOTTOM BAND · ONE CALENDAR · HALLOWEEN · SPRING · THE FOURTH OF JULY | Nov 30 2026 | `docs/games/passes/jaywalk-seasons2.md` | no rules change: the gold on the day's best try alone · a HELD run says YOUR SCORE IS BEING CHECKED · the match grace 9 s · sunrise to +12° · the TAP meter's refused hops · the lanes run to the screen's foot · Halloween by the city's own calendar, spring, Jul 4 ("SEASONS 2" below) |
 
 Art style: **SMOOTH STYLIZED 3D** (the owner, Nov 16 — rounded, glossy, toy-like; the target `Downloads\grok\jaywalk\concept\jaywalk-night-smooth.png`;
 this page's layout wins over the render's). The engine never cares. JAYWALK's flying hazards (THE BLACKBIRD, THE UFO, THE MOTHERSHIP) are REAL since H6A — "THE BIG MOMENTS", below.
@@ -635,7 +636,7 @@ Dec 24 heavy snow, tier 2 · 1 · 0: the worst draw-call frame over a whole lap 
 ### THE TIMES OF DAY (`daylook.js` — PURE: `todOf` · `lightsOf` · `overcastDay` · `resolveTod` · `GRADE` · `sunAt` / `stampOf`)
 - **ON THE CITY's SUN MODEL**: the elevation from `core/sky.js#look` at the phone's place (its zone — the SAME place + the same day / night rule
   as AUTO's `kit/look.js#sunUpNow`: night where `day + golden + dawn < 0.5`, ≈ −10.5° in the morning, −9° in the evening); the lights by
-  `core/harbor-dark.js` (DUSK → `litK('lamps' | 'neon')`). **THE BANDS** (`BANDS`): **sunrise** = a morning under +6° · **noon** = above (a
+  `core/harbor-dark.js` (DUSK → `litK('lamps' | 'neon')`). **THE BANDS** (`BANDS`): **sunrise** = a morning under +12° (SEASONS 2, the owner — it was +6°: ≈ 40 → 75 min of pink in late November) · **noon** = above (a
   morning ≥ +6°, an evening ≥ +10°) · **golden** = an evening +10° … +2° · **sunset** = an evening under +2° into the blue hour · **night**.
 - **THE LOOKS** (`GRADE`): PINK SUNRISE (rosy key, lavender sky fill, the band's sky + water pink, **DEW** — small twinkling points on the
   grass, no haze) · NOON (the day look) · GOLDEN (a warm low key, long soft shadows) · SUNSET (an orange key, purple fill, the scene darker) ·
@@ -854,6 +855,39 @@ varietyAgain()` (every model let go + wanted again — the tap measure's load). 
 ### THE GAMEPLAY LOCK (`tests/jaywalk-variety-b2.test.mjs`)
 course / engine / replay / logic / director / tuning / versions + the server's judge never reach `props.js`, `props-plan.js` or `variety.js`;
 `dress` keeps every play cell; the winter trucks only in the van slot's plain share, only on a winter run; nothing of it in the preload graph.
+
+## SEASONS 2 (Nov 30 2026 — the owner; the pass log `docs/games/passes/jaywalk-seasons2.md`; the decisions `docs/games/plan.md` "JAYWALK — SEASONS 2") — a VIEW only: no rules change, REPLAY = LIVE untouched
+### THE SEASONS — the whole calendar (`season.js`; a day = the game's own, 4 am Eastern → 4 am)
+| season | window | what | from |
+| --- | --- | --- | --- |
+| SPRING | Mar 20 first blossoms → full bloom Apr 10–30 → the petals falling off → none from May 16 | the round trees cherry pink / white, drifting petals, blooming planters | JAYWALK only |
+| THE FOURTH OF JULY | Jul 4 (finale 10:00–10:05 pm, the phone's clock) | red / white / blue fireworks over the skyline; by day a few soft bursts | JAYWALK only |
+| HALLOWEEN — the build-up | Oct 1 → Oct 30 | pumpkins on the edges, more each week; some edge trees bare | **THE CITY** (the timetable's `holidays` row: build · day · end) |
+| HALLOWEEN — the last week | Oct 24 → Oct 31 (the city's day − 7) | + jack-o'-lanterns, the purple fog, gravestones on the play cells | the city's day; the 7 days are JAYWALK's |
+| HALLOWEEN — the day | Oct 31 → 4 am Nov 1 | jack-o'-lanterns everywhere, the pumpkin head | **THE CITY** |
+| AUTUMN | Oct 20 → Nov 30 (full from Nov 1) | turned trees, leaves, piles (both on together with Halloween Oct 20–31) | JAYWALK only |
+| WINTER | Dec 1 → the end of February | snow, plows | JAYWALK only |
+| CHRISTMAS | Dec 1 → Jan 6 (the Santa hat Dec 1–31) | lit trees, presents | JAYWALK only |
+| NEW YEAR'S | Dec 31 · Jan 1 | fireworks, the party hat Jan 1 | JAYWALK only |
+- **ONE CALENDAR**: `season.js#HALLOWEEN` is a COPY of `core/harbor-schedule.js` `holidays` → `halloween` (importing it = 110 KB of city in the pack); `tests/jaywalk-seasons2.test.mjs`
+  compares the two AND every day of three years against `holidayAt` — a holiday moved in the city's timetable is red here until the copy (+ `season-gate.js`) follows.
+- The lab: `&date=YYYY-MM-DD` · `&season=halloween|spring|july4|autumn|christmas|newyear` (that season's day this year) · `&clock=HH:MM` · `&game=1` (the lab's own bars off: the game's framing).
+### HALLOWEEN (`halloween.js` + the PURE `halloween-plan.js` — the pack's own chunk + six models, 57 KB, fetched in its window only)
+- THE PUMPKINS stand just outside the play area on every ground lane (`pumpkinsAt(seed, lane, side, the day)`): a day's bigger share only ADDS to the day before's. ≈ 0.6–0.85 cells
+  across. The kit's orange is richened at the bake (it read brown under the night's blue). By night a jack's recessed faces are emissive (the bake marks them in COLOR_0's alpha →
+  `paint`; `-jack` program key) + one glow billboard + one pool on the ground: no light object.
+- THE GRAVESTONES: in the last week EVERY static prop of a play cell draws as gravestone a / b / c (`stoneOf(seed, lane, cell)`) — the same cell, the same box; edge pieces stay.
+- THE HEAD: the jack-o'-lantern merged into the kid's own geometry at the hats' attach point; his own head's vertices fold away inside it (`bald`). Every kid's, as the Santa hat.
+- THE PURPLE FOG: the far haze's colour alone (`night.js#SPOOK`: night #2a1050, day 62 % toward #c4a6ee); the readability test holds each day fog's contrast against four hazard
+  colours at ≥ 0.72 of the plain fog's, and the night's fog under 3 % luminance.
+### SPRING — the autumn's own paths in another palette (`uSprK` on the turned trees, `uSpr` on THE FALL's leaves); the planters' flowers = ONE kind built in code. Nothing fetched.
+### THE FOURTH OF JULY — `fireworks.js` kind `july4`: the eve's rate, the palette #ff3b4a · #ffffff · #3a7bff, the finale 22:00–22:05 local; fetched on the day only.
+### THE BOTTOM BAND — `css .jw-blackout` 17 % → 5 % · `camera.js#wallSeen`: the wall is DRAWN up to 1.7 lanes lower while it rests at its 5-lane leash (it lay across the screen's
+foot), and exactly where the rules have it from 2.5 lanes behind the kid: what can catch him is never drawn late. The camera is untouched.
+### THE CHECKS — `tests/jaywalk-seasons2.test.mjs` · `jaywalk-seasons2.mjs` (the look shots, `--only= --sizes= --tier=`) · `jaywalk-arrival-tap.mjs` (THE AREA-ARRIVAL CHECK; `AT_DATE` `AT_TIER` = the speed
+check) · `jaywalk-held.mjs` (a held run's end screen) · `JW_DAY=<date>` on the E2Es.
+### A HELD RUN — `api/report.js#credit` marks the held player's OWN outcome (`hd: 1`, kept with the result: a resend reads it too); `victory.js` shows YOUR SCORE IS BEING CHECKED under
+YOUR BEST (solo) / your lanes (a match). Never another player's screen. FREEFALL + HIGH RISE get the same flag; their screens show it in their next pass.
 
 ## THE MATCH (H4 — ONE LIFE; the cartridge — hidden: THE OWNER'S LIVE TEST)
 One run each on the SAME course, one life; the others are see-through ghosts; farthest wins, ties → the earlier tick. **Real matches run
@@ -2080,7 +2114,7 @@ screen-relative** (up = the next lane, left / right = sideways, down = back — 
   turn is about the kid: he stands in the same place either way. The horizon stays level (a yaw, never a roll): the skyline band still
   reads as a horizon — its picture sits a step over in the turned view and slides against the follow.
 - **THE FRAMING**: the kid's feet **62 % down** the screen on every screen shape (`CAM.kidAt` — the aim is solved per shape); **3–4 lanes
-  clear behind him** above the foot's fade (83 %), ≈ 6 to the screen's very foot → THE BLACKOUT is seen climbing before it bites (the
+  clear behind him**, ≈ 6 to the screen's very foot (SEASONS 2 — THE BOTTOM BAND: the fade is the last 5 % alone, the lanes run to it) → THE BLACKOUT is seen climbing before it bites (the
   owner's brother: you see it coming). ≈ 12 lanes ahead at ZOOM 8. The lane count sits over the skyline; nothing covers the play.
 - A ZOOM / ANGLE change eases (`EASE_MS.set` 170 ms); the far plane + the fog follow the rig's scale; a closer zoom lays fewer lanes.
 - Tests: `tests/jaywalk-camera.test.mjs` (the numbers, every screen shape, the follow's clamp + ease, the turn, PURE) +

@@ -90,7 +90,8 @@ test('a backup file / folder / token stays out of git (the ignore rule) and none
 const RAW_EXT = /\.(glb|gltf|fbx|blend|obj|psd|kra|wav|flac)$/i, AUDIO_EXT = /\.(mp3|ogg|m4a|aac|opus|wav|flac)$/i, BIG_BYTES = 2 * 1024 * 1024;
 const RAW_BEFORE = new Set(fs.readFileSync(new URL('./fixtures/repo-raw-before.txt', import.meta.url), 'utf8').split('\n').map(l => l.trim()).filter(Boolean));
 /** a NEW raw-format / over-2-MB file that truly belongs in git: its path → why (short: a baked output the site loads) */
-const RAW_ALLOWED = {};
+const HW = 'JAYWALK SEASONS 2 — a BAKED model the site loads on a Halloween day (scripts/build-jaywalk-assets.py --only=halloween; the raw one stays in the delivery)';
+const RAW_ALLOWED = Object.fromEntries(['bare-tree', 'gravestone-a', 'gravestone-b', 'gravestone-c', 'jack-o-lantern', 'pumpkin'].map(n => [`assets/jaywalk/halloween/${n}.glb`, HW]));
 
 test('RAW ART OFF GIT: no NEW raw-source file (a model, a .psd, an audio master …) and no new non-audio file over 2 MB in git — the frozen list or a named row; the bake + asset builders read their sources through the ONE path setting and stop loudly when one is missing', async () => {
   const files = execSync('git ls-files', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean);

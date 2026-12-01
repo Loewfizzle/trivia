@@ -95,6 +95,7 @@ async function apiJudge() {
   };
 }
 async function localJudge() {
+  globalThis.process ||= { env: {} };   // (the server's file reads its env — J2's test switch; a page has none)
   const P = await import('/__dev/api-lib/jaywalk-tries.js');
   const seed = 'd' + (q.get('seed') || '1118');   // (a fixed TEST course — never the day's)
   let rec = null, r = null, db = null;

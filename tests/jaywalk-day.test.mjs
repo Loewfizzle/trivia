@@ -108,7 +108,7 @@ test('THE SCENE BY DAY: one ground shader with DN(night, day) on every lane kind
   assert.match(n, /K\.shadow\.raw\(0, 0\.06, Z\(wallE \+ 1\.25\), 34, 1, 3\.2, 0, 0, 1, 4, 0\.2\);/, 'a cool shadow on the ground in front of it');
   assert.match(n, /fogK = day \? 2\.4 : -0\.96;/); assert.match(n, /lt = 1 \+ fogK \* dk, on = day \? dk < 0\.6 : lt > 0\.3;/, 'what stands on a taken lane: dark by night, whited out by day');
   assert.match(n, /curtain\.material\.color\.setHex\(day \? 0xdfe7ee : 0x000000\);/, 'the bank\'s body = the blackout\'s curtain');
-  assert.match(n, /const wallE = wallSeen\(run\.wall \/ FP, ky\), darkOf = i => clamp01\(wallE - i\)/, 'ONE wall: the run\'s own (the rules\'; SEASONS 2: at its leash it rests just off the screen — camera.js#wallSeen, exact from 3.5 lanes behind the kid)');
+  assert.match(n, /const wallE = wallSeen\(run\.wall \/ FP, ky\), darkOf = i => clamp01\(wallE - i\)/, 'ONE wall: the run\'s own (the rules\'; SEASONS 2: at its leash it rests just off the screen — camera.js#wallSeen, exact from 2.5 lanes behind the kid)');
   // light vs paint
   assert.match(n, /const LF = !day \? K\.flat\.put : TL\.beams > 0\.01 \? lfDay : NOP, LB = !day \? K\.bill\.put : TL\.cars > 0\.01 \? lbDay : NOP,/);
   for (const [what, re] of [['the headlights\' beams', /LF\(X\(nose \+ L\.dir \* HEAD_REACH \/ 2\)/], ['the tail glow', /LF\(X\(rearX - L\.dir \* \(TAIL_LEN \/ 2 - 0\.2\)\)/], ['a street lamp\'s pool', /LF\(x - side \* 0\.75, 0\.035, z, 3\.6/], ['the kid\'s glow pool', /LF\(px, feet \+ 0\.04, pz \+ 0\.04, 2\.3/], ['the logs\' amber underglow', /LF\(cx, 0\.045, z, len \+ 1\.1/]]) assert.match(n, re, `${what}: off by day`);

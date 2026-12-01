@@ -27,7 +27,7 @@ export function lensFor(aspect) {
 }
 /** SEASONS 2 — THE BOTTOM BAND: where the wall is DRAWN (lanes): at its leash it would lie across the screen's foot — there it rests `low` lanes lower
  *  (just off the screen); from `near` lanes behind the kid it is the RULES' own wall, exactly (what can catch him is never drawn late). PURE, a VIEW. */
-export const WALL_SEEN = Object.freeze({ near: 3.5, far: 5.5, low: 1.7 });
+export const WALL_SEEN = Object.freeze({ near: 2.5, far: 5.5, low: 1.7 });
 export const wallSeen = (wall, ky) => wall - WALL_SEEN.low * clamp((ky - wall - WALL_SEEN.near) / (WALL_SEEN.far - WALL_SEEN.near), 0, 1);
 /** how far the follow may slide (columns from the centre) at a zoom: the view's edge stops PAST_EDGE past the play area's */
 export const followLimit = zoom => Math.max(0, COLS / 2 + PAST_EDGE - zoom / 2);

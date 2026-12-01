@@ -2950,3 +2950,6 @@ The view holds a tap until the engine can take it (2 hops waiting at most, 200 m
 
 ## FREEFALL WRAP (Nov 30, 2026 — docs/games/passes/freefall-wrap.md; no rules change)
 FREEFALL's last pass: THE HUD STUCK IN THE CORNER (never measured from a hidden / 0 × 0 page or under the end screen; looked at again on the way back) · a match's LAST 10 s (the big clock, a pulse + a tick a second, THE BELL at 0) · THE HELD WINNER (a held run never takes a match's win — the best non-held run does: FREEFALL · JAYWALK · HIGH RISE).
+
+## JAYWALK SEASONS 2 (Nov 30, 2026 — docs/games/passes/jaywalk-seasons2.md; no rules change)
+HALLOWEEN by the city's own calendar (pumpkins from Oct 1, more each week; the last week's jack-o'-lanterns, gravestones + purple fog; the pumpkin head on the 31st), SPRING (cherry blossoms, petals, blooming planters), THE FOURTH OF JULY (red / white / blue, the 10 pm finale); the lanes run to the foot of the iPhone's screen; the gold NEW DAILY BEST only on the try that is it; a HELD run says YOUR SCORE IS BEING CHECKED; the match grace 9 s; the pink sunrise to 12°; the TAP meter never times a refused hop (the owner's 383 ms); the three open inbox entries closed.

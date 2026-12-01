@@ -82,7 +82,7 @@ test('THE MATCH END GRACE 9 s: a match capped on a 5 s-late line scores the same
 test('THE BOTTOM BAND: the wall is drawn just off the screen at its leash, EXACTLY the rules\' wall from 3.5 lanes behind the kid, never ahead of it, never jumping back', () => {
   const leash = 17, ky = 17.5, w = leash - WALL.behind;
   assert.equal(wallSeen(w, ky), w - WALL_SEEN.low, 'at the leash: 1.7 lanes lower');
-  for (const d of [0.2, 1, 2, 3, 3.5]) assert.equal(wallSeen(ky - d, ky), ky - d, `${d} lanes behind: exact`);
+  for (const d of [0.2, 1, 2, 2.5]) assert.equal(wallSeen(ky - d, ky), ky - d, `${d} lanes behind: exact`);
   let last = -Infinity;
   for (let x = ky - 9; x <= ky; x += 0.02) { const v = wallSeen(x, ky); assert.ok(v <= x + 1e-9, 'never drawn ahead of the rules\' wall'); assert.ok(v > last, 'it only comes closer'); last = v; }
   const css = read('css/jaywalk.css'), m = /\.jw-blackout \{ [^}]*height: (\d+)%/.exec(css);
