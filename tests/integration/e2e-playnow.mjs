@@ -178,7 +178,10 @@ try {
     // (THE DROP A Group 0 (c) — THE LOST RUN: BACK TO THE CITY tapped AT ONCE on a SCORE RUSH podium, then on a SURVIVAL podium (that one inside
     //  the 45 s gap — the server holds it for a resend) — the solo room closed both times before any line landed; both runs still credited)
     const P = await phone('leaver');
-    const pid = await P.ev("(Object.keys(localStorage).filter(k => /:me$/.test(k)).map(k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }).find(x => x && x.pid) || {}).pid");
+    // (the profile links a moment after sign-in: read too early there is no pid — the count below then read nobody's stats, "0 → 0")
+    const PID = "(Object.keys(localStorage).filter(k => /:me$/.test(k)).map(k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }).find(x => x && x.pid) || {}).pid";
+    await P.waitFor(`!!(${PID})`, 20000);
+    const pid = await P.ev(PID);
     const soloN = async () => { const d = await dbGet(`pstats/${pid}/day`); return (d && d.so) || 0; };
     const n0 = await soloN();
     const leaveNow = async () => { const code = await P.ev(`${S}.code`); await P.ev("document.querySelector('.final .final-city').click()"); const gone = await P.waitFor(`!${S}.code`, 15000); return { code, gone }; };
