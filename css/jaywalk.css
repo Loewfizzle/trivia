@@ -89,6 +89,8 @@
 .jw-farhaze[data-look='day'] { background: linear-gradient(#c6e6f7 0, rgba(198, 230, 247, 0.86) 22%, rgba(198, 230, 247, 0) 100%); }
 /* (the review: the day wall was a flat strip that hovered — TWO courses of blocks, their joints staggered, and its own shadow on the
    ground at its foot: the course reaches it) */
+.jw-farhaze[data-sp='1']:not([data-look='day']) { background: linear-gradient(#2a1050 0, rgba(42, 16, 80, 0.86) 22%, rgba(42, 16, 80, 0) 100%); }   /* SEASONS 2 — HALLOWEEN's purple fog (night.js#SPOOK) */
+.jw-farhaze[data-sp='1'][data-look='day'] { background: linear-gradient(#c5beef 0, rgba(197, 190, 239, 0.86) 22%, rgba(197, 190, 239, 0) 100%); }
 .jw-farhaze[data-look='day']::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 7px; background: linear-gradient(rgba(64, 84, 112, 0.5), rgba(64, 84, 112, 0)); }
 /* THE GATE SIGN (night.js — H6B: ONLY ON THE APPROACH): the area's arched name board hangs under the sea wall, over the far haze (the
    fogged far lanes — never a lane he is about to cross); one canvas, drawn on a change; its opacity alone moves */
@@ -150,6 +152,7 @@
 .jw-meter { will-change: transform; contain: layout paint style; position: absolute; left: 6px; top: calc(env(safe-area-inset-top) + 34px); width: 158px; box-sizing: border-box; padding: 4px 6px 5px; background: rgba(7, 6, 11, 0.8); border-left: 2px solid #3dff8b; font: 500 10px/1.4 var(--font-mono); color: #eafff0; z-index: 30; touch-action: manipulation; }
 .jw-meter.is-drop { border-left-color: #ffb02e; }
 /* JAYWALK FIXES + MATCH — THE NO-HUD SWITCH (the lab's `&nohud=1` only): nothing over the canvas but the frame meter + the end card */
+.jw-stage.is-game :is(.jw-bar, .jw-snd, .jw-seed) { display: none; }
 .jw-stage.is-nohud > :not(.jw-play):not(.jw-meter):not(.jw-end) { display: none !important; }
 .jw-m-big { font: 700 16px/1.1 var(--font-num); color: #fff; }
 .jw-m-l { white-space: nowrap; font-size: 9.5px; }
@@ -515,6 +518,8 @@
 @media (prefers-reduced-motion: reduce) { .jw-pad { transition: none; } }
 .jw-fin-avg { margin-top: 6px; font: 800 14px/1 var(--font-ui); letter-spacing: 0.2em; color: #ffd257; text-shadow: 0 1px 0 rgba(30, 14, 0, 0.9); }
 .jw-fin-avg:empty { display: none; }
+/* SEASONS 2 — a HELD run says so (the daily card's own words + style: css/daily.css .dy-jw-note in JAYWALK's ink) */
+.jw-fin-chk { font: 800 13px/1.3 var(--font-ui); letter-spacing: 0.16em; color: color-mix(in srgb, #ff4058 48%, #fff); }
 /* VARIETY A — THE TIMES OF DAY on the band (night.js sets data-tod / data-wx from daylook.js): the DAY picture GRADED in code (a still filter +
    a gradient sky laid over it in `color` blend — its hue, the picture's own light) — never the night picture, never a cross-fade of the two (it
    ghosts); no stray lights. Night: untouched. Nothing here animates (a still filter only). */

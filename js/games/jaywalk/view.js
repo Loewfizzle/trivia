@@ -118,8 +118,7 @@ export function createView() {
   let code = '', uid = '', matchId = '', mode = 'wait', D = null;
   let run = null, course = START, log = [], go = 0, proven = false, asked = false, goTries = 0, haveGo = false, cvAsked = false, cvMine = 0;
   const queue = createTapQueue();
-  // TAP (Nov 30) — A QUIET FRAME: `calm` = frames since a lift / a hop's start / a landing; the count's next face, the armed sounds + the proof's
-  // chunk are done in one (a chunk waits `held` frames at most: 6 — a match 2)
+  // TAP (Nov 30) — A QUIET FRAME: `calm` = frames since a lift / a hop's start / a landing; the count's next face, the armed …
   const CALM = 3;
   let calm = 0, held = 0, count = null;
   let wroteE = false, overAt = 0, goTimer = 0, shotAt = 0, lastPump = 0, lateGo = false;
@@ -133,11 +132,9 @@ export function createView() {
   let lines = { best: 0, friends: [] }, record = false, lineKey = '', tableN = 0;
   let mom = null, momAt = 0, stageW = 390, stageH = 844, offSize = null;
   let isMatch = false, watching = false, followUid = '', followPick = '', callEl = null, callLine = '', callDone = false, liveRuns = null, orderKey = '', countKey = '', watchKey = '';
-  // JT2 — TAP TO START (solo + the daily; a match keeps the host's count): the run waits on the start line for the FIRST hop / tap / A — the
-  // proof's stamp (askGo) or the daily's try (D.start) only then, so the GO is always within the stamp's 5 s however long the wait was
+  // JT2 — TAP TO START (solo + the daily; a match keeps the host's count): the run waits on the start line for the FIRST hop / …
   let glTries = 0, waitTap = false, startEl = null, firstHop = '', veilAt = 0, veilFrom = 0, offPad = null, tapAt = 0, heldMs = -1;
-  // LAST MILE — TIER SWITCHES ONLY AT QUIET MOMENTS (kit/tiers.js `quiet`): true on the start line / TAP TO START / a match's count, at a run's end,
-  // while watching, on the final screen — a step the rule decides in play waits for it (the canvas is never reallocated mid-run)
+  // LAST MILE — TIER SWITCHES ONLY AT QUIET MOMENTS (kit/tiers.js `quiet`): true on the start line / TAP TO START / a match's …
   let quietNow = true;
   let mergedSeen = '';
   // JAYWALK FIXES + MATCH (FREEFALL FIX B, ported — docs/jaywalk.md "THE MATCH FIXES"): A YIELDED DUPLICATE TAB (the same slot open twice: …
@@ -175,8 +172,7 @@ export function createView() {
   const mine = g => !!(g && g.participants && g.participants[uid]);
   const treePath = () => `rooms/${code}/jw/${matchId}`, nodePath = () => (D ? D.path : `${treePath()}/${uid}`);
   const runsNow = () => (st && st.game && st.liveKey === liveKeyFor(st.game) && st.live && st.live.runs) || null;
-  // (THE ANTI-CHEAT PASS — "MIA LEFT": a player who LEFT is gone from players/ — the name + colour last seen are kept, so the banner + the list
-  //  name them, never "GHOST")
+  // (THE ANTI-CHEAT PASS — "MIA LEFT": a player who LEFT is gone from players/ — the name + colour last seen are kept, so the …
   const seenP = new Map();
   const playerOf = u => { const p = st.players && st.players[u]; if (p && p.name) seenP.set(u, p); return p || seenP.get(u) || {}; };
   const nameOf = u => String(playerOf(u).name || 'GHOST').toUpperCase();
@@ -841,8 +837,7 @@ export function createView() {
   function endScreen() {
     const g = st.game;
     if (isMatch) {
-      // (the match is over — the host's step: the podium for everyone) …
-      // (S1 — THE HOST RE-SCORED: a silent phone's end landed after the podium — director.js#rescore: every phone's podium follows)
+      // (the match is over — the host's step: the podium for everyone) … …
       if (final && g && g.phase === 'final' && resKey(g) !== finalRes) { final.destroy(); final = null; if (finalWrap) { finalWrap.remove(); finalWrap = null; } showFinal(podiumGame(g)); return; }
       if (!g || g.phase !== 'final' || final || runLive()) return;
       { const RH = globalThis.__nsRunHold; if (RH && RH.on) return; }
@@ -878,8 +873,7 @@ export function createView() {
   function plainList(F, rows) {
     if (gone || F !== final || !F.el.isConnected || F.el.querySelector('.eb.has-rows') || F.el.querySelector('.jw-fin-plain')) return;
     const body = F.el.querySelector('.final-body') || F.el, n = r => Math.max(0, Math.floor(Number(r.lanes) || 0));
-    // (JAYWALK's frame already names the winner over its body — "ALICE WENT THE FARTHEST" — so the list is the rows alone: FREEFALL's own
-    //  winner line is not repeated here)
+    // (JAYWALK's frame already names the winner over its body — "ALICE WENT THE FARTHEST" — so the list is the rows alone: …
     const P = h('div.jw-fin-plain', h('ol', ...rows.map(r => h('li', { class: r.uid === uid ? 'is-me' : null }, h('b', String(r.rank)), h('span', nameOf(r.uid)), h('i', `${n(r)} ${n(r) === 1 ? 'LANE' : 'LANES'}`)))));
     body.append(P);
     // (the block that comes LATE — a slow line — takes over: the plain list goes)
@@ -890,8 +884,7 @@ export function createView() {
   function showLocalEnd(waiting) {
     const body = h('div.final-body.jw-fin-local');
     buildEnd(body, { line: lineOf(run, course), lanes: run.best, note: waiting ? 'NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK' : whyNot === 'dup' ? NOT_HERE_DUP : 'NOT COUNTED — NO LINE TO THE BOARD' });
-    // (J1's YOUR SPLITS card is off the end screen — THE END-BOARD SWITCH-ON's add-on, Nov 27: the run's splits are still kept)
-    // (PLAY AGAIN here = another UNPROVEN run: this match's one GO is spent or refused)
+    // (J1's YOUR SPLITS card is off the end screen — THE END-BOARD SWITCH-ON's add-on, Nov 27: the run's splits are still kept) …
     const again = waiting ? null : h('button.btn.btn-primary.btn-block', { type: 'button', 'data-pad': 'a', onclick: () => { hideLocalEnd(); reset(); asked = true; unproven('again'); } }, h('span', 'PLAY AGAIN'));
     const PN = globalThis.__nsPlayNow, soloRoom = !!(PN && PN.isSolo && PN.isSolo());
     const leave = h(`button.btn.${waiting ? 'btn-primary' : 'btn-ghost'}.btn-block`, { type: 'button', 'data-pad': waiting ? 'a' : 'b', onclick: () => { leave.classList.add('is-busy'); Promise.resolve(soloRoom ? PN.leave() : backToLobby()).catch(() => leave.classList.remove('is-busy')); } }, h('span', soloRoom ? 'BACK HOME' : 'BACK TO THE ROOM'));

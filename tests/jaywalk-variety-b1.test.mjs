@@ -71,10 +71,10 @@ test('B1 — THE SKYLINE SNOW: one compositor layer in the winter pack, transfor
   assert.ok(!/sky-snow/.test(src('js/games/jaywalk/night.js')), 'the start bundle never imports it');
 });
 
-test('B1 — ONE PACK PER SEASON: autumn + winter live, spring + Halloween ready (off); the day’s pack only — an autumn day never fetches a winter file', async () => {
+test('B1 — ONE PACK PER SEASON: autumn + winter + (SEASONS 2) spring, Halloween, July 4 live; the day’s pack only — an autumn day never fetches a winter file', async () => {
   const { PACKS, packOf, seasonOf } = await import('../js/games/jaywalk/season.js');
-  assert.deepEqual(Object.keys(PACKS), ['autumn', 'winter', 'spring', 'halloween']);
-  assert.deepEqual(Object.entries(PACKS).filter(e => e[1].live).map(e => e[0]), ['autumn', 'winter']);
+  assert.deepEqual(Object.keys(PACKS), ['autumn', 'winter', 'spring', 'halloween', 'july4']);
+  assert.deepEqual(Object.entries(PACKS).filter(e => e[1].live).map(e => e[0]), ['autumn', 'winter', 'spring', 'halloween', 'july4']);
   for (const P of Object.values(PACKS)) assert.equal(P.cap, 150);
   assert.equal(packOf(seasonOf('2026-11-25')), 'autumn'); assert.equal(packOf(seasonOf('2026-12-24')), 'winter'); assert.equal(packOf(seasonOf('2027-01-01')), 'winter');
   assert.equal(packOf(seasonOf('2027-02-10')), 'winter'); assert.equal(packOf(seasonOf('2026-07-15')), '');

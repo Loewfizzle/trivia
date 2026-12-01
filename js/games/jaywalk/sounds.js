@@ -24,10 +24,10 @@ export const SOUNDS = Object.freeze([
   { id: 'firework-crackle', label: 'FIREWORKS — CRACKLE', b: false, gain: 0.2, pri: 1, play: true, season: 'fireworks', max: 1, fade: 0.4 },
   { id: 'firework-volley', label: 'FIREWORKS — VOLLEY', b: false, gain: 0.2, pri: 1, play: true, season: 'fireworks', max: 1, fade: 0.4 },
 ]);
-/** JT1 — the season's sounds for a day ('d20261231'): the leaf crunch Oct 20 → Nov 30 (season.js — AUTUMN), the fireworks on Dec 31 + Jan 1 */
+/** JT1 — the season's sounds for a day ('d20261231'): the leaf crunch Oct 20 → Nov 30 (season.js — AUTUMN), the fireworks on Dec 31 + Jan 1 + Jul 4 */
 export function seasonSoundsOf(day) {
   const m = /^d\d{4}(\d{2})(\d{2})$/.exec(day || ''), mo = m ? +m[1] : 0, d = m ? +m[2] : 0;
-  const k = (mo === 10 && d >= 20) || mo === 11 ? 'autumn' : (mo === 12 && d === 31) || (mo === 1 && d === 1) ? 'fireworks' : '';
+  const k = (mo === 10 && d >= 20) || mo === 11 ? 'autumn' : (mo === 12 && d === 31) || (mo === 1 && d === 1) || (mo === 7 && d === 4) ? 'fireworks' : '';
   return k ? SOUNDS.filter(s => s.season === k).map(s => s.id) : [];
 }
 /** J1 — the match-only sounds (view.js fetches them for a MATCH) */

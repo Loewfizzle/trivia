@@ -12,6 +12,8 @@ process.env.MATCH_GAP_MS = '20000';
 process.env.ADMIN_PIDS = '';
 process.env.BOARD_MIN_MATCHES = '1';
 process.env.DAILY_TEST = '1';
+// (SEASONS 2: THE DAILY SECRET PINNED — a random one made a random day course, and the greedy bots died early on ~1 in 4: red on old code too)
+process.env.DAILY_SECRET = 'jaywalk-daily-test-course';
 process.env.DAILY_TEST_OFF = 'jaywalk';     // (JAYWALK's row ships OFF — opened here only, on the emulators)
 
 import test, { before, after } from 'node:test';

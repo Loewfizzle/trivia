@@ -50,13 +50,13 @@ test('JT1 ROOM FIRST: the season clock, the pack\'s code + the fireworks are NEV
   // THE PACK's own size — VARIETY B1: ONE PACK PER SEASON (season.js#PACKS), each its core + its own code + its own models ≤ its own cap
   for (const [id, P] of Object.entries(PACKS).filter(e => e[1].live)) {
     const code = [...PACK_CORE, ...P.code].reduce((a, f) => a + statSync(join(ROOT, 'js/games/jaywalk', f)).size, 0);
-    const dir = join(ROOT, 'assets/jaywalk', P.dir), models = P.models.reduce((a, m) => a + statSync(join(dir, `${m}.glb`)).size, 0);
-    assert.deepEqual(readdirSync(dir).filter(f => f.endsWith('.glb')).map(f => f.slice(0, -4)).sort(), [...P.models].sort(), `the ${id} folder holds exactly its pack's models`);
+    const dir = P.dir && join(ROOT, 'assets/jaywalk', P.dir), models = P.models.reduce((a, m) => a + statSync(join(dir, `${m}.glb`)).size, 0);
+    if (dir) assert.deepEqual(readdirSync(dir).filter(f => f.endsWith('.glb')).map(f => f.slice(0, -4)).sort(), [...P.models].sort(), `the ${id} folder holds exactly its pack's models`);
     assert.ok(code + models <= P.cap * 1024, `THE ${id.toUpperCase()} PACK ${((code + models) / 1024).toFixed(1)} KB (code ${(code / 1024).toFixed(1)} + models ${(models / 1024).toFixed(1)}) ≤ ${P.cap} KB`);
   }
 });
 
-test('JT1 THE GATE agrees with THE SEASON CLOCK on every day (Oct 20 → the last day of February): the pack is fetched exactly when the clock has a season', () => {
+test('JT1 THE GATE agrees with THE SEASON CLOCK on every day (every window: season-gate.js): the pack is fetched exactly when the clock has a season', () => {
   for (const y of [2026, 2027, 2028]) for (const d of days(`${y}-01-01`, 366)) {
     if (!d.startsWith(String(y))) continue;
     const k = dayKeyIn(d), s = seasonOf(k);
@@ -85,7 +85,7 @@ test('JT1 THE HATS + NEW YEAR\'S: Santa Dec 1 → Dec 31 · the party hat Jan 1 
   for (const d of ['2026-12-01', '2026-12-10', '2026-12-24', '2026-12-31']) assert.equal(seasonOf(d).hat, 'santa', `${d}: the Santa hat`);
   assert.equal(seasonOf('2026-11-30').hat, ''); assert.equal(seasonOf('2027-01-01').hat, 'party'); assert.equal(seasonOf('2027-01-02').hat, '');
   assert.equal(seasonOf('2026-12-31').fireworks, 'eve'); assert.equal(seasonOf('2027-01-01').fireworks, 'day');
-  for (const d of ['2026-12-30', '2027-01-02', '2026-11-25', '2027-07-04']) assert.equal(seasonOf(d).fireworks, '', `${d}: no fireworks`);
+  for (const d of ['2026-12-30', '2027-01-02', '2026-11-25', '2027-07-03', '2027-07-05']) assert.equal(seasonOf(d).fireworks, '', `${d}: no fireworks`);
   // THE GAME DAY: 2 am Jan 1 (Eastern) is still the game day Dec 31 — the eve's fireworks, the Santa hat
   const s = seasonAt(Date.UTC(2027, 0, 1, 7)); assert.equal(s.day, 'd20261231'); assert.equal(s.fireworks, 'eve'); assert.equal(s.hat, 'santa');
   // THE FINALE: the last 3 minutes before LOCAL midnight, the eve only
@@ -151,7 +151,7 @@ test('JT1 THE DRAW CALLS by design: the hats ride the kid\'s own geometry, the p
   assert.match(P, /K\.shadow\.raw\(PR\[o\] \+ dx/, 'THE FOOTPRINTS: the blob shadows\' kind');
   assert.match(P, /A\.part\('drop', X\(c \+ 0\.5\), 0\.12, z, PILE\.burstMs/, 'THE BURST: the scene\'s particles');
   assert.match(P, /Uf\.uLeaf\.value = leaves \? 1 : 0;/, 'THE DRIFTING LEAVES: the falling snow\'s one draw, its leaf mode');
-  assert.equal((P.match(/= kind\(/g) || []).length, 4, 'the kinds the pack makes: the leaf pile + J4\'s three winter models — nothing else');
+  assert.equal((P.match(/= kind\(/g) || []).length, 5, 'the kinds the pack makes: the leaf pile + J4\'s three winter models + SEASONS 2\'s planter flowers — nothing else (Halloween\'s six are halloween.js\'s)');
   assert.doesNotMatch(strip(read('js/games/jaywalk/fireworks.js')), /from 'three'/, 'THE FIREWORKS: their own small 2D canvas in the skyline layer — no scene draw');
   assert.match(strip(read('js/games/jaywalk/night.js')), /lWant = !!SE && !day/, 'THE LIGHTS list only with the pack in');
 });

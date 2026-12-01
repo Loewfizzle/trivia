@@ -354,7 +354,8 @@ def credits_md():
           '- 3D models: Kenney — kenney.nl (CC0) — the cars, the train, the props (`LICENSE.txt`), THE KID (Mini Skate 2.0 "character-skate-boy" — `LICENSE-kid.txt`), the fishing boat (Watercraft Kit 2.1 — `LICENSE-kenney-watercraft.txt`), DOWNTOWN\'s storefronts (City Kit (Commercial) 2.1 — `LICENSE-kenney-city-kit-commercial.txt`; H6B)',
           '- Light House: MaverickFX — https://poly.pizza/m/KRebJXIRb8 (CC0 1.0) — `LICENSE-lighthouse.txt`',
           '- THE SEASONAL PACK (J4 — `assets/jaywalk/winter/`): Kenney — Holiday Kit 2.0, https://kenney.nl/assets/holiday-kit (CC0 1.0) — the snow pine, the decorated Christmas tree + two presents (baked into one mesh), the snowman — `../winter/LICENSE-kenney-holiday-kit.txt`',
-          '- THE SEASONAL PACK (VARIETY A — `assets/jaywalk/autumn/`): Raked Leaf Pile by Polyfork — https://polyfork.dev/asset/raked-leaf-pile-a0d860 (CC BY 4.0 — REQUIRED; `../autumn/CREDITS.md`)', '',
+          '- THE SEASONAL PACK (VARIETY A — `assets/jaywalk/autumn/`): Raked Leaf Pile by Polyfork — https://polyfork.dev/asset/raked-leaf-pile-a0d860 (CC BY 4.0 — REQUIRED; `../autumn/CREDITS.md`)',
+          '- THE SEASONAL PACK (SEASONS 2 — `assets/jaywalk/halloween/`): Kenney (www.kenney.nl), Graveyard Kit, CC0 — the pumpkins, the jack-o\'-lanterns, the gravestones · Dead Tree by Quaternius (https://poly.pizza/m/9dGXS7GrWc), CC0 — the bare tree (`../halloween/CREDITS.md`)', '',
           '## CC BY — THE FLYERS (H6A): these credits are REQUIRED wherever the models ship (`LICENSE-flyers.txt`)', '',
           '- `blackbird.glb` — Sr-71 by Kiiba — https://sketchfab.com/3d-models/sr-71-79e6c14217ab417abe524a99ffbb472e (CC BY 4.0). This work is based on "Sr-71" by Kiiba (https://sketchfab.com/Kiiba), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changes: recoloured near-black (Grok\'s delivery), flattened into one mesh with vertex colours, its normal map dropped, scaled.',
           '- `ufo.glb` — Flying saucer: Poly by Google — https://poly.pizza/m/b0N_HeT_Ttb (CC BY 3.0). Changes: one mesh with vertex colours, normals computed, the landing legs removed, scaled.',
@@ -1059,9 +1060,37 @@ def edge():
     open(os.path.join(OUT_E, 'CREDITS.md'), 'w', encoding='utf-8', newline='\n').write('\n'.join(md))
     print(f'  edge: {len(EDGE_SRC)} models, {total} B')
 
+# ---- SEASONS 2 — HALLOWEEN: THE SEASONAL PACK (Kenney Graveyard Kit 5.0 + Quaternius "Dead Tree", both CC0 — Grok's delivery halloween folder; the
+#   originals only read) → assets/jaywalk/halloween/: pumpkin · jack-o-lantern (its carved inner faces marked in COLOR_0's alpha: the night glow) ·
+#   gravestone-a/b/c · bare-tree (normalised to a height of 1). The same re-pack as the rest. The pumpkins' orange is RICHENED (the kit's own
+#   swatch is a dusty clay: at phone size, under the night's blue light, it read brown). Fetched ONLY on a Halloween day (js/games/jaywalk/halloween.js).
+def halloween():
+    H = os.path.join(SRC, 'halloween'); OUT_H = os.path.join(ROOT, 'assets', 'jaywalk', 'halloween'); os.makedirs(OUT_H, exist_ok=True)
+    KG = 'Kenney (www.kenney.nl) — Graveyard Kit 5.0 — CC0 1.0'
+    total = 0
+    for n in ('gravestone-a', 'gravestone-b', 'gravestone-c'): total += pack_one(os.path.join(H, n + '.glb'), OUT_H, n, KG)
+    total += pack_one(os.path.join(H, 'polypizza', 'bare-tree.glb'), OUT_H, 'bare-tree', '"Dead Tree" by Quaternius (https://poly.pizza/m/9dGXS7GrWc) — CC0 1.0', norm_h=1)
+    for n in ('pumpkin', 'jack-o-lantern'):
+        src = os.path.join(H, n + '.glb'); j, bn = read_glb(src)
+        pos, nor, col, idx = flatten_any(j, bn, embedded_img(j, bn), {})
+        lo = [min(p[k] for p in pos) for k in range(3)]; hi = [max(p[k] for p in pos) for k in range(3)]
+        cx, cz = (lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2
+        pos = [(p[0] - cx, p[1] - lo[1], p[2] - cz) for p in pos]
+        gold = [1 if c[0] == 255 and c[2] < 115 else 0 for c in col]
+        rich = lambda c: (min(255, round(c[0] * 1.06)), round(c[1] * 0.93), round(c[2] * 0.36)) if c[0] > c[1] > c[2] and c[2] < 100 else c
+        col = [c if g else rich(c) for c, g in zip(col, gold)]
+        v, t, size = write_glb(os.path.join(OUT_H, n + '.glb'), n, pos, nor, col, gold if any(gold) else None, idx, copyright=KG)
+        total += size
+        print(f'  halloween/{n:14s} {os.path.getsize(src):7d} → {size:6d} B · {v} verts · {t} tris · {sum(gold)} lit verts')
+    open(os.path.join(OUT_H, 'CREDITS.md'), 'w', encoding='utf-8', newline='\n').write(
+        '# JAYWALK — THE SEASONAL PACK: Halloween\n\nRe-packed by `scripts/build-jaywalk-assets.py --only=halloween` (one mesh, vertex colours, quantized, centred on its foot; the pumpkins\' orange richened; the bare tree normalised to a height of 1).\n\n'
+        '- `pumpkin.glb` · `jack-o-lantern.glb` · `gravestone-a/b/c.glb` — Kenney (www.kenney.nl), Graveyard Kit, CC0\n- `bare-tree.glb` — Dead Tree by Quaternius (https://poly.pizza/m/9dGXS7GrWc), CC0\n\nLicence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).\n')
+    credits_md()
+    print(f'  THE HALLOWEEN PACK: {total} B ({total / 1024:.1f} KB — with its code ≤ 150 KB)')
+
 if __name__ == '__main__':
     try: sys.stdout.reconfigure(encoding='utf-8')
     except Exception: pass
     print('JAYWALK — THE FILES IN, from', SRC)
-    for name, fn in (('models', models), ('kid', kid), ('landmarks', landmarks), ('flyers', flyers), ('shops', shops), ('skyline', skyline), ('sounds', sounds), ('winter', winter), ('autumn', autumn), ('variety', variety), ('trees', trees), ('edge', edge)):
+    for name, fn in (('models', models), ('kid', kid), ('landmarks', landmarks), ('flyers', flyers), ('shops', shops), ('skyline', skyline), ('sounds', sounds), ('winter', winter), ('autumn', autumn), ('variety', variety), ('trees', trees), ('edge', edge), ('halloween', halloween)):
         if not ONLY or name in ONLY: fn()

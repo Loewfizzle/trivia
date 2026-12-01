@@ -1,5 +1,5 @@
 // JAYWALK — THE SEASONAL PACK (JT1 — docs/jaywalk.md "JT1 — SEASONS"; J4 "WINTER" moved here): every seasonal layer lives HERE, fetched only
-// on a season day (season-gate.js#seasonWindow — Oct 20 → Mar 1) or when the lab forces a date — never in the start bundle (ROOM FIRST,
+// on a season day (season-gate.js#seasonWindow) or when the lab forces a date — never in the start bundle (ROOM FIRST,
 // tests/jaywalk-jt1.test.mjs). night.js hands it its pieces (`A` — the kinds, the instanced puts, the particles) and calls it at fixed
 // points of a frame; it draws from (the run's day, the run, the course) and writes nothing of theirs: a VIEW (THE GAMEPLAY LOCK).
 //   J4 — WINTER: the snowy ground, plowed roads, snow on the tops, snow pines · lit Christmas trees · snowmen (the models: models.js#loadWinter),
@@ -8,7 +8,9 @@
 //        draw), DRIFTING LEAVES (THE FALL's leaf mode — the snow's one draw), LEAF PILES (ONE instanced draw) that BURST when the kid hops in
 //   JT1 — THE HATS: Santa Dec 1–31 · the striped party hat Jan 1 — merged INTO the kid's own geometry (no draw call of their own)
 //   JT1 — FOOTPRINTS on the snow (paired prints on the blob shadows' kind — no draw of their own) + a snow puff on each landing (the particles)
-//   JT1 — NEW YEAR'S: fireworks over the skyline (fireworks.js — fetched only on Dec 31 / Jan 1)
+//   JT1 — NEW YEAR'S: fireworks over the skyline (fireworks.js — fetched only on Dec 31 / Jan 1) · SEASONS 2 — and on JULY 4 (red, white, blue)
+//   SEASONS 2 — HALLOWEEN (halloween.js — its own code + models, fetched only in its window) · SPRING (the round trees in bloom + the petals = the autumn
+//        paths in pink, the planters' flowers = ONE small kind built here)
 import * as THREE from 'three';
 import { seasonOf, modelsDay, packDay } from './season.js';
 import { SEA_GLSL, seaPatch, createFall, bakeHashTable } from './seasonal-fx.js';
@@ -25,7 +27,7 @@ const WK = Object.freeze(['w-pine', 'w-xmas', 'w-snowman']);   // (the pack's ki
 /** the falling snow: how many flakes (light · heavy) · JT1: the drifting leaves (at full autumn) */
 const FLAKES = Object.freeze({ light: 300, heavy: 760, leaves: 150 });
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
-const NONE = Object.freeze({ day: '', winter: 0, christmas: 0, snowfall: 'none', wet: 0, melt: false, autumn: 0, hat: '', fireworks: '', any: false });
+const NONE = Object.freeze({ day: '', winter: 0, christmas: 0, snowfall: 'none', wet: 0, melt: false, autumn: 0, hat: '', fireworks: '', halloween: 0, pumpkins: 0, jacks: 0, bare: 0, spooky: 0, blossom: 0, petals: 0, any: false });
 
 /** JT1 — THE LEAF PILES: at most one in a block of `every` lanes, on these areas' walkable cells (the opening's grass · DOWNTOWN's sidewalks ·
  *  the canal's mossy pavers · the dunes' scrub — areas.js LOOKS index; -1 = the opening), from lane `from`; `share` of the blocks at full autumn */
@@ -34,6 +36,8 @@ export const PILE = Object.freeze({ every: 3, from: 4, share: 0.62, areas: [-1, 
 export const PRINT = Object.freeze({ ring: 96, ms: 3600, len: 0.28, wide: 0.13, apart: 0.11 });
 /** JT1 — THE HATS' colours (the owner's mockups: a red Santa hat — white fur band + pom-pom; a striped party cone) */
 const HAT = Object.freeze({ red: 0xd41e2c, fur: 0xf6f3ee, stripes: [0xff3fb4, 0x29d8ff, 0xffd23a], tassel: 0xffd23a });
+/** SEASONS 2 — THE BLOOMING PLANTERS' flowers (over the bush: its model is 0.84 × 0.63 × 0.37 cells): [x, y, z, r, colour] */
+const FLOWERS = [[-0.27, 0.36, 0.13, 0.12, 0xff5fa2], [0.02, 0.4, 0.17, 0.13, 0xfff2f7], [0.28, 0.36, 0.11, 0.12, 0xff8fc0], [-0.13, 0.4, -0.1, 0.12, 0xffd24a], [0.15, 0.4, -0.08, 0.12, 0xff5fa2]];
 const LEAF_HEX = [0xff7a12, 0xf0381c, 0xffc624, 0xff9a2a];
 
 /** FNV-1a of a string (the day) — a pile plan the same on every phone */
@@ -68,7 +72,7 @@ export function createSeasonal(A) {
   // the season's ground uniforms (J4 — the snow, THE LIGHTS: the ≤ 16 nearest the kid this frame — x + 4.5, lane y, strength + their colours,
   // the wet streets' streaks + the snow's catch-light · JT1 — autumn), added to the ground's own before its GLSL comes in
   const LIGHTS = { n: { value: 0 }, pos: Array.from({ length: 16 }, () => new THREE.Vector4()), col: Array.from({ length: 16 }, () => new THREE.Vector3()) };
-  const U = { snow: { value: 0 }, aut: { value: 0 } };
+  const U = { snow: { value: 0 }, aut: { value: 0 }, leaf: { value: 0 }, spr: { value: 0 } };   // (aut = the ground's autumn · leaf = the trees' turn: autumn's or spring's, `spr` its palette)
   let HT = null;
   const HT_ON = HASH_TABLE_LIVE || (typeof location !== 'undefined' && /[?&]snowht=1(?:&|$)/.test(location.search || ''));
   Object.assign(A.ground.uniforms, { uSnow: U.snow, uAut: U.aut, uLN: LIGHTS.n, uL: { value: LIGHTS.pos }, uLC: { value: LIGHTS.col } });
@@ -128,7 +132,22 @@ export function createSeasonal(A) {
     return modelsP;
   }
 
-  // ---- JT1 — THE FIREWORKS (fireworks.js — Dec 31 · Jan 1 only)
+  // ---- SEASONS 2 — HALLOWEEN (halloween.js — its own chunk + models, only in its window)
+  let HW = null, hwP = null;
+  function loadHalloween() {
+    if (HW) return HW.load();
+    if (!hwP) hwP = lazyImport(import('./halloween.js'), './halloween.js').then(M => { if (A.dead()) return false; HW = M.createHalloween(A); return HW.load(); }).then(ok => { hwP = null; if (ok) seasonWarm = true; return ok; }, () => { hwP = null; return false; });
+    return hwP;
+  }
+  // ---- SEASONS 2 — THE BLOOMING PLANTERS (one small kind, built in code — spring only)
+  let KF = null;
+  function flowerKind() {
+    if (KF) return;
+    KF = KM['s-flowers'] = kind(A.build(FLOWERS.map(([x, y, z, r, color]) => ({ g: new THREE.IcosahedronGeometry(r, 1), color, at: [x, y, z], scale: [1, 0.8, 1] }))), A.lambert(), 70, { cast: false });
+    KF.show(false); seasonWarm = true;
+  }
+
+  // ---- JT1 — THE FIREWORKS (fireworks.js — Dec 31 · Jan 1 · Jul 4 only)
   let FW = null, fwP = null, resting = false;   // (resting — JT2: behind a final screen; a canvas made then is freed at once)
   function loadFireworks() {
     if (FW || fwP) return fwP || Promise.resolve(true);
@@ -165,6 +184,7 @@ export function createSeasonal(A) {
     return { parts, bend: hw * 0.36 };
   }
   function hatGeo(which, kg) {
+    if (which === 'pumpkin') return HW.headGeo(headOf(kg));   // (SEASONS 2 — Oct 31: the jack-o'-lantern over the head, at the hat's own attach point)
     const H = headOf(kg), { parts, bend } = hatParts(which, H.hw);
     const g = A.build(parts), P = g.attributes.position, top = H.hw * 1.3;
     if (bend) for (let v = 0; v < P.count; v++) { const y = P.getY(v), u = Math.max(0, y / top); P.setX(v, P.getX(v) + bend * u * u); P.setY(v, y - bend * 0.35 * u * u * u); }   // (the Santa hat's tip flops to one side)
@@ -185,6 +205,7 @@ export function createSeasonal(A) {
       out.setAttribute(name, new THREE.BufferAttribute(arr, it, a.normalized));
     }
     if (kg.index) { const I = kg.index.array, idx = new Uint32Array(I.length + nh); idx.set(I); for (let v = 0; v < nh; v++) idx[I.length + v] = nk + v; out.setIndex(new THREE.BufferAttribute(idx, 1)); }
+    if (hat.bald) { const P = out.attributes.position, B = out.attributes.bone, H = headOf(kg), y = H.top - H.hh * 0.4; for (let v = 0; v < nk; v++) if (B.getX(v) === hat.bone) P.setXYZ(v, H.cx, y, H.cz); }
     out.userData = kg.userData; out.computeBoundingBox(); out.computeBoundingSphere();
     return out;
   }
@@ -241,8 +262,8 @@ export function createSeasonal(A) {
   /** a QUIET moment (a run's start · its tick 0 · its end — never mid-run) brings in what came: the shaders, the kinds, the hats */
   function quiet() {
     if (SZ.any && !shaders) shadersOn();
-    if (seasonWarm) { seasonWarm = false; for (const k of WK) if (KM[k]) KM[k].show(true); if (KP) KP.show(true); A.rewarm(); }   // (J4 — the pack's kinds warmed at a quiet frame, never mid-run)
-    if (HG.want !== HG.on) hatsTo(HG.want);   // (the kid model landed after the start)
+    if (seasonWarm) { seasonWarm = false; for (const k of WK) if (KM[k]) KM[k].show(true); if (KP) KP.show(true); if (KF) KF.show(true); if (HW) HW.show(); A.rewarm(); }   // (J4 — the pack's kinds warmed at a quiet frame, never mid-run)
+    if (HG.want !== HG.on && (HG.want !== 'pumpkin' || (HW && HW.ready()))) hatsTo(HG.want);   // (the kid model landed after the start)
   }
 
   return {
@@ -251,6 +272,7 @@ export function createSeasonal(A) {
       const s = seasonOf(day), ps = [];
       if (modelsDay(s)) ps.push(loadModels());
       if (s.autumn > 0) ps.push(loadPile());
+      if (s.halloween > 0) ps.push(loadHalloween());
       if (s.fireworks) ps.push(loadFireworks());
       return Promise.all(ps).then(r => r.every(Boolean));
     },
@@ -261,14 +283,17 @@ export function createSeasonal(A) {
       if (modelsDay(s) || s.snowfall !== 'none') loadModels();
       if (s.fireworks) loadFireworks();
       if (modelsDay(s) && !models) s = { ...s, winter: 0, christmas: 0, snowfall: o.snow || 'none' };   // (J4: the pack's models not in by the start = this run's normal winter look — no swap mid-run)
+      if (s.halloween > 0) loadHalloween();
+      if (s.halloween > 0 && !(HW && HW.ready())) s = { ...s, pumpkins: 0, jacks: 0, bare: 0, hat: s.hat === 'pumpkin' ? '' : s.hat, noStones: true };   // (its models not in by the start: the fog + the trees only — no swap mid-run)
       SZ = { ...s, any: packDay(s) || s.snowfall !== 'none' || !!o.wet };
       pileSeed = fnv(SZ.day || 'none'); burst.clear(); prN = 0;
       nowFn = o.now || null; labClock = o.clock >= 0 ? o.clock : -1; labT0 = performance.now();
       if (SZ.autumn > 0) { loadPile(); pileKind(); } else if (KP || pileG) pileFree();
+      if (SZ.blossom > 0) flowerKind(); else if (KF) { A.unkind('s-flowers'); KF = null; }
       hatsTo(o.hat === false ? '' : SZ.hat);
       if (FW) FW.on(SZ.fireworks);
       if (!SZ.any) skySnow('none', false);
-      if (!SZ.any) { fall.show(0); LIGHTS.n.value = 0; U.snow.value = 0; U.aut.value = 0; }   // (no season this run: nothing of the pack's is left on — the scene stops calling it)
+      if (!SZ.any) { fall.show(0); LIGHTS.n.value = 0; U.snow.value = 0; U.aut.value = 0; U.leaf.value = 0; }   // (no season this run: nothing of the pack's is left on — the scene stops calling it)
       else quiet();   // (a run's START is a quiet moment: what is in comes in now)
       return SZ;
     },
@@ -283,13 +308,15 @@ export function createSeasonal(A) {
       const WIN = SZ.winter > 0 && !!KM['w-pine'];
       U.snow.value = WIN && shaders ? SZ.winter : 0;   // (every frame: another scene's teardown never zeroes this one's snow)
       U.aut.value = shaders ? SZ.autumn : 0;
+      U.leaf.value = shaders ? (SZ.blossom > 0 ? SZ.blossom : SZ.autumn) : 0; U.spr.value = SZ.blossom > 0 ? 1 : 0;
+      if (HW) HW.frame(f, SZ);
       skySnow(SZ.snowfall, f.day);   // (VARIETY B1 — THE SKYLINE SNOW at the run's strength, the look's colour)
       f.WIN = WIN; f.XM = WIN ? SZ.christmas : 0; xtN = 0; pilesN = 0; LQ.n = 0; lkx = f.px; lkz = f.pz;
     },
     /** a round tree at (x, zz) — winter's swap: a SNOW PINE or a lit CHRISTMAS TREE (true = drawn here; false = the round tree, as before —
      *  autumn turns it in its own shader) */
     tree(x, zz, s, q, i, dim, on, lt, tk = '') {
-      if (!F.WIN) return false;
+      if (!F.WIN) return SZ.bare > 0 && HW ? HW.bare(x, zz, s, q, i, dim) : false;   // (SEASONS 2 — some EDGE trees bare)
       if (hsh(F.vseed ^ (i * 313), q.c * 7 + 5) < F.XM * 0.5) {   // J4 — A CHRISTMAS TREE (its presents baked in) + its lights
         const ws = WIN_S.xmas * (0.88 + q.s * 0.14), ry = q.ry * 0.5, ph = hsh(F.vseed ^ i, q.c + 90) * 40;
         KM['w-xmas'].put(x, 0, zz, ws, ws, ws, ry, 0xffffff, dim);
@@ -303,10 +330,14 @@ export function createSeasonal(A) {
     planter(x, zz, q, i, dim) {
       const wk = F.WIN && q.k === 'bush-planter' && hsh(F.vseed ^ (i * 271), q.c * 11 + 3) < 0.55 * clamp01((SZ.winter - 0.3) / 0.4) ? 'w-snowman' : '';
       if (wk) { const ws = WIN_S.snowman; KM[wk].put(x, 0, zz, ws, ws, ws, q.ry * 0.4, 0xffffff, dim * 1.1); return true; }
+      if (KF && q.k === 'bush-planter' && hsh(F.vseed ^ (i * 271), q.c * 11 + 3) < SZ.blossom) KF.put(x, 0, zz, 1, 1, 1, Math.round(q.ry) * Math.PI / 2, 0xffffff, dim * 1.25);   // (SEASONS 2 — its flowers OVER the planter, which draws as ever)
       return false;
     },
+    /** SEASONS 2 — a static prop on a PLAY cell in Halloween's last week: the gravestone in its place (true = drawn; the cell, the box: the course's own) */
+    stone(q, x, zz, i, dim, lt) { return SZ.spooky > 0 && !SZ.noStones && HW ? HW.stone(q, x, zz, i, dim, lt) : false; },
     /** a grass lane in view — JT1's LEAF PILE on it, if it has one (whole, or scattered once burst) */
     grass(i, L, z, lt, AR) {
+      if (SZ.pumpkins > 0 && HW) HW.lane(i, L, z, lt, AR);
       if (!KP || !shaders) return;
       const c = pileAt(i, L, AR, F.vseed);
       if (c < 0) return;
@@ -358,12 +389,12 @@ export function createSeasonal(A) {
       }
       lightsDone();
       // J4 — THE FALL (ONE draw): the falling snow · JT1 — or the drifting leaves (light, see-through; never over the lane in front of the kid)
-      const falling = !resting && SZ.snowfall !== 'none', leaves = !resting && !falling && SZ.autumn > 0 && shaders;   // (JT2: never behind a final screen — the scene draws its last frames into the still)
+      const falling = !resting && SZ.snowfall !== 'none', petals = !resting && !falling && SZ.petals > 0, leaves = !resting && !falling && (SZ.autumn > 0 || petals) && shaders;   // (JT2: never behind a final screen — the scene draws its last frames into the still)
       if (falling || leaves) {
         const heavy = falling && SZ.snowfall === 'heavy', Uf = fall.uniforms;
-        fall.show(Math.round((leaves ? FLAKES.leaves * (0.4 + 0.6 * SZ.autumn) : FLAKES[heavy ? 'heavy' : 'light']) * (f.tier === 0 || reduce ? 0.5 : 1)));
+        fall.show(Math.round((leaves ? FLAKES.leaves * (petals ? 0.4 + 0.8 * SZ.petals : 0.4 + 0.6 * SZ.autumn) : FLAKES[heavy ? 'heavy' : 'light']) * (f.tier === 0 || reduce ? 0.5 : 1)));
         Uf.uTime.value = reduce ? 0 : clock / 1000; Uf.uFocus.value.set(f.camX, 0, Z(f.camY + 7)); Uf.uAspect.value = f.w / Math.max(1, f.h);
-        Uf.uDay.value = day ? 1 : 0; Uf.uFall.value = leaves ? 0.34 : heavy ? 1.7 : 1; Uf.uNear.value = heavy ? 1 : 0; Uf.uLeaf.value = leaves ? 1 : 0;
+        Uf.uDay.value = day ? 1 : 0; Uf.uFall.value = leaves ? 0.34 : heavy ? 1.7 : 1; Uf.uNear.value = heavy ? 1 : 0; Uf.uLeaf.value = leaves ? 1 : 0; Uf.uSpr.value = petals ? 1 : 0;
         Uf.uKid.value.set(f.kidX, f.kidY, 0);
       } else fall.show(0);
       // JT1 — NEW YEAR'S: the fireworks over the skyline (their own small canvas in the skyline layer — no draw call of the scene's)
@@ -378,11 +409,12 @@ export function createSeasonal(A) {
     /** the end screen covers the scene (JT2's add-on — THE FINAL SCREEN's MEMORY): nothing seasonal stays alive behind it — the fall's
      *  particles off, the footprints + the burst piles let go, the fireworks' canvas FREED (all made again by the next run's start) */
     rest(on) { resting = !!on; if (SKS) SKS.rest(on); if (on) { fall.show(0); prN = 0; burst.clear(); } if (FW) FW.rest(on); },
-    info: () => ({ resting, shaders, models: !!models, hat: HG.on, prints: prN, piles: pilesN, pileModel: !!pileG, xmas: KM['w-xmas'] ? KM['w-xmas'].mesh.count : 0, bursts: burst.size, fall: fall.mesh.visible ? fall.mesh.geometry.instanceCount : 0, leaves: fall.uniforms.uLeaf.value === 1, fw: FW ? FW.info() : null, skySnow: SKS ? SKS.info() : '' }),
+    info: () => ({ resting, shaders, models: !!models, hat: HG.on, prints: prN, piles: pilesN, pileModel: !!pileG, xmas: KM['w-xmas'] ? KM['w-xmas'].mesh.count : 0, bursts: burst.size, fall: fall.mesh.visible ? fall.mesh.geometry.instanceCount : 0, leaves: fall.uniforms.uLeaf.value === 1, fw: FW ? FW.info() : null, skySnow: SKS ? SKS.info() : '', halloween: HW ? HW.info() : null, flowers: KF ? KF.mesh.count : 0, petals: fall.uniforms.uSpr.value === 1 && fall.mesh.visible }),
     destroy() {
       A.scene.remove(fall.mesh); fall.dispose(); U.snow.value = 0; U.aut.value = 0; LIGHTS.n.value = 0; if (HT) { HT.dispose(); HT = null; }
       for (const g of HG.made) g.dispose();
       HG.made = [];
+      if (HW) HW.destroy();
       if (FW) FW.destroy();
     },
   };

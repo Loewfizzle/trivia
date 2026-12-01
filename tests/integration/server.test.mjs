@@ -3995,6 +3995,8 @@ test('JAYWALK — THE ANTI-CHEAT PASS: a course-reading SCRIPT\'s SOLO run is HE
   assert.ok(S.lanes > H.lanes, `the script went further (${S.lanes})`);
   const s1 = await stats('u-jwac');
   assert.equal(S.rep.status, 'counted'); assert.ok(S.rep.outcome.xp.gain > 0, 'HELD: the XP is paid');
+  assert.equal(S.rep.outcome.hd, 1, 'SEASONS 2: the player\'s own outcome says it is held (the end screen: YOUR SCORE IS BEING CHECKED)'); assert.equal(H.rep.outcome.hd, undefined, '… an honest run\'s never');
+  { const again = await report('u-jwac', { code, matchId: S.matchId }); assert.deepEqual([again.status, again.outcome.hd], ['done', 1], '… a resend (another phone\'s, a reload) reads it too'); }
   assert.ok((S.rep.rejected || []).includes('jaywalk-solo'), '… the board named in `rejected`');
   assert.equal(s1.b['jaywalk-solo'].a, H.lanes, '… NO new best'); assert.equal(JSON.stringify(s1.av), JSON.stringify(s0.av), '… NO average');
   const hid = `${code}_${S.matchId}_${a.pid}`, hn = await val(`ffheld/${hid}`);

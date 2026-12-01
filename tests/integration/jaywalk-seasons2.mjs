@@ -37,7 +37,7 @@ for (const [w, h] of SIZES) for (const s of SCENES) {
   p.on('pageerror', e => errs.push(String(e.message || e)));
   p.on('console', m => { if (m.type() === 'error' && /shader|THREE|WebGL/i.test(m.text())) errs.push(m.text().slice(0, 400)); });
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-  await p.goto(guardUrl(`${BASE}/jaywalk-lab?emu&preview=1&cv=2&seed=look3&tier=2&zoom=8&angle=straight${s.q}`, 'jaywalk-lab'), { waitUntil: 'load' });
+  await p.goto(guardUrl(`${BASE}/jaywalk-lab?emu&preview=1&cv=2&seed=look3&tier=${opt('tier') || 2}&zoom=8&angle=straight${s.q}`, 'jaywalk-lab'), { waitUntil: 'load' });
   await p.addStyleTag({ content: CSS });
   await p.waitForFunction("!!window.__jwLab && !!document.querySelector('canvas.jw-canvas')", { timeout: 30000 });
   await p.evaluate(() => window.__jwLab.ready);

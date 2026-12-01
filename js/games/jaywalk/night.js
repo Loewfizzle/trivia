@@ -8,7 +8,8 @@ import { seasonWindow } from './season-gate.js';
 import { FOG_HEX, DAY_FOG_HEX, KIND, rgb, createGround, glowMaterial, paintMaterial, neonEnv, dayEnv, createBloom, fogUp, FOG_UP, OCC_LAYER, DAY_ROLL } from './night-fx.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { skyPlan, skyHeld, skyRoom, skyShift, skyOff, SKY_FADE_MS, SKY_LOOK_MS, SKY_BAND, SKY_ASPECT, SKY_LIGHTS, SKY_NEON } from './skyline.js';
-import { CAM, createCamera, wallSeen } from './camera.js';
+import { CAM, createCamera } from './camera.js';
+import { wallSeen } from './camera.js';
 import { ctx2d, onCanvasLost } from '../../ui/canvas-safe.js';
 import { shade } from './arrival.js';
 import { LINE_HEX, friendFade } from './lines.js';
@@ -56,10 +57,11 @@ const FOG_LAYERS = Object.freeze([
 ]);
 const ease = t => t * t * (3 - 2 * t);
 /** J4 — WINTER · JT1 — SEASONS (docs/jaywalk.md "JT1 — SEASONS"): a VIEW — every seasonal layer is THE SEASONAL PACK's (seasonal.js, fetched … */
-const NO_SEASON = Object.freeze({ day: '', winter: 0, christmas: 0, snowfall: 'none', wet: 0, autumn: 0, hat: '', fireworks: '', any: false });
+const NO_SEASON = Object.freeze({ day: '', winter: 0, christmas: 0, snowfall: 'none', wet: 0, autumn: 0, hat: '', fireworks: '', spooky: 0, any: false });
 /** VARIETY A — THE SUN's SHADOWS (tier 2, a DAY look with sun): the casters' layer + the depth pass's map (1024 across × 2048 up the course) */
 const SUN_LAYER = 5, SUN_MAP = [1024, 2048], NO_DEPTH = [36096];   // (gl.DEPTH_ATTACHMENT)
 /** VARIETY A — THE FOG CHECK: the fog bank's DARK palette (where white fog would vanish — white over snow by day) [ground, top, under, curtain] */
+const SPOOK = Object.freeze({ night: 0x2a1050, day: 0xc4a6ee, k: [1, 0.62] });   // (SEASONS 2 — HALLOWEEN's purple fog: the far haze's colour by night, by day + how far it shifts)
 const FOG_DARK = Object.freeze({ ground: [0.25, 0.27, 0.30], top: 0x4b5058, under: 0x2c3038, curtain: 0x353a42, wisp: 0x5a6068 });
 
 /** JAYWALK FINAL — THE FIRST-TAP HOLD (the owner, Nov 24): a first tap that beats the warm-up waits on the still screen, the tap remembered —
@@ -141,8 +143,7 @@ export function createNight(host, o = {}) {
         if (ax) { const q = i * aux[1]; ax.array[q] = a0; if (aux[1] > 1) ax.array[q + 1] = a1; if (aux[1] > 2) { ax.array[q + 2] = a2; ax.array[q + 3] = a3; } }
         i++;
       },
-      // (JAYWALK FINAL — Grok's review: an EMPTY kind uploads nothing and is hidden — no program bound, no draw; only the emptiness this
-      //  kind hid is ever shown again here: a kind its owner hid (the pack's, until its quiet frame) stays hidden)
+      // (JAYWALK FINAL — Grok's review: an EMPTY kind uploads nothing and is hidden — no program bound, no draw; only the …
       done() {
         m.count = i;
         hid = emptyHide(m, i, hid);   // (LAST MILE: only a hide still this kind's own is undone — gl-upload.js)
@@ -156,9 +157,7 @@ export function createNight(host, o = {}) {
     return q;
   }
   const UP = new THREE.Vector3(0, 1, 0);
-  // (J4 — the fresh-eyes review: ONLY the instances in use go to the GPU — three's own kept range record, HIGH RISE's S4A pattern; a three …
-  // (JAYWALK FINAL: three's kept `_updateRange` reset itself to −1 after an upload, so a kind left EMPTY sent its WHOLE array every frame; an
-  //  empty kind now sends nothing — gl-upload.js, the same write, zero garbage)
+  // (J4 — the fresh-eyes review: ONLY the instances in use go to the GPU — three's own kept range record, HIGH RISE's S4A …
   const upRange = uploadRange;
   /** THE TAIL LIGHT BAR: a thin red bar across a vehicle's rear, `vw` wide — it glows by night */
   function tailBar(x, y, z, vw, a) {
@@ -187,14 +186,12 @@ export function createNight(host, o = {}) {
     posts: kind(unit, fogUp(new THREE.MeshLambertMaterial({ color: 0xffffff })), 280),
   };
   let day = false;
-  // VARIETY A — THE TIMES OF DAY (daylook.js): TD = the look this phone shows ({ tod, look, el, overcast, lights }), GR = its grade (null by
-  // night), TL = what glows by time; VA false = the lab's BEFORE (&va=0); sunReal = THE SUN's SHADOWS drawn by the depth pass this frame
+  // VARIETY A — THE TIMES OF DAY (daylook.js): TD = the look this phone shows ({ tod, look, el, overcast, lights }), GR = its …
   let TD = null, GR = null, TL = lightsOf('night', -20), sunReal = false, fogDark = 0, sunF = -1;
   const VA = o.va !== false;
   { const put0 = K.shadow.put; K.shadow.raw = put0; K.shadow.put = (x, y, z, sx, sy, sz, ry, hex, k, a0, a1, rx = 0, rz = 0, a2 = 0, a3 = 0) => {   // (SMOOTH 2: named, never a rest array + a spread — the frame's most-called wrapper)
     if (!day) { put0(x, y, z, sx, 1, sz, ry, hex, k, a0, a1, rx, rz, a2, a3); return; }
-    // by day: a tight CONTACT shadow (every tier) + THE SUN's — this cheap offset copy on tiers 1 / 0 (tier 2: the depth pass draws the real one),
-    // as long as the time of day's sun (golden: long), none on an OVERCAST day
+    // by day: a tight CONTACT shadow (every tier) + THE SUN's — this cheap offset copy on tiers 1 / 0 (tier 2: the depth pass …
     const a = a1 == null ? 1 : a1, L = VA && GR ? GR.len : 1, sunK = (1 - ease(sunF < 0 ? 0 : sunF)) * (VA && GR ? GR.sun : 1);
     const off = Math.min(SUN.len * L * (sy === 1 ? 0.55 : sy), (0.4 * Math.min(sx, sz) + 0.14) * L);
     if (sunK > 0.01) put0(x + SUN.x * off, y - 0.003, z + SUN.z * off, sx * 1.05 * (1 + 0.45 * (L - 1)), 1, sz * 1.05, ry, hex, k, a0, a * 0.62 * sunK, rx, rz, a2, a3);
@@ -225,8 +222,7 @@ export function createNight(host, o = {}) {
     needWarm = true;
     return true;
   }).catch(() => false);
-  // VARIETY B1 — THE AREA TRAFFIC (variety.js): each area's models fetched a stretch AHEAD of it, parsed one a frame, freed once passed. ONE
-  // material for them all (the cars' own program — a model landing mid-run compiles nothing); until a model is in, its slot draws the plain one
+  // VARIETY B1 — THE AREA TRAFFIC (variety.js): each area's models fetched a stretch AHEAD of it, parsed one a frame, freed once …
   let vMat = null;
   const unkindQ = q => { const ci = casters.indexOf(q); if (ci >= 0) casters.splice(ci, 1); const at = made.findIndex(e => e.m === q.mesh); if (at >= 0) { const { m, g } = made[at]; made.splice(at, 1); scene.remove(m); if (g) g.dispose(); m.dispose(); } };
   const unkind = name => { const q = KM[name]; if (!q) return; delete KM[name]; delete BOX[name]; unkindQ(q); };
@@ -240,8 +236,7 @@ export function createNight(host, o = {}) {
     },
     drop: id => unkind(`v-${id}`),
   });
-  // VARIETY B1 — THE TAXI, UNMISTAKABLE: a checker band along both its sides (black + white squares — the posts' box, its own kind) + a roof
-  // sign that reads TAXI (lit at night — the glow layer; painted by day)
+  // VARIETY B1 — THE TAXI, UNMISTAKABLE: a checker band along both its sides (black + white squares — the posts' box, its own …
   const taxiCv = document.createElement('canvas'); taxiCv.width = 128; taxiCv.height = 48;
   { const c = ctx2d(taxiCv); if (c) { c.fillStyle = '#ffd23a'; c.beginPath(); if (c.roundRect) c.roundRect(2, 2, 124, 44, 9); else c.rect(2, 2, 124, 44); c.fill(); c.fillStyle = '#16120a'; c.font = '900 34px "Orbitron", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TAXI', 64, 26); } }
   const taxiTex = new THREE.CanvasTexture(taxiCv); taxiTex.colorSpace = THREE.SRGBColorSpace;
@@ -272,6 +267,7 @@ export function createNight(host, o = {}) {
     SZ = SP ? SP.apply(want ? day : '', o) : { ...NO_SEASON, day: day || '' };
     { const wt = SZ.winter > 0; if (wt !== winterT) { winterT = wt; setWinterTraffic(wt); vwKey = -1; } }
     fogCheck();
+    { const s = SZ.spooky ? 1 : 0; if (s !== spook) { spook = s; farHaze.dataset.sp = s ? '1' : ''; lookGL(); } }
     return SZ;
   }
   /** THE LIGHTS this frame (J4 — the wet streets' streaks + the snow's catch-light): the pack keeps the 16 nearest the kid */
@@ -403,9 +399,7 @@ export function createNight(host, o = {}) {
   seaWall.className = 'jw-seawall'; farHaze.className = 'jw-farhaze'; wallDay.className = 'is-day'; seaWall.append(wallStone, wallDay);
   for (const x of [8, 29, 50, 71, 92]) { const l = document.createElement('b'); l.style.left = `${x}%`; seaWall.append(l); }
   sky.append(skyImg, seaWall); host.append(sky, farHaze);
-  // JAYWALK FINAL — THE LOAD SNAP (the owner, Nov 24: the game never shows the scene before its final look — season, time of day, weather):
-  // cover(true) lays the look's own haze over the scene (no black flash by day); cover(false) lifts it ONCE, a short fade. A look that lands
-  // later on a still screen eases in through fadeLook (the old picture fading out over FADE_LOOK_MS) — never a one-frame snap
+  // JAYWALK FINAL — THE LOAD SNAP (the owner, Nov 24: the game never shows the scene before its final look — season, time of …
   const coverEl = document.createElement('div'); coverEl.className = 'jw-cover'; coverEl.setAttribute('aria-hidden', 'true');
   let covered = false, coverT = 0, fadeAsk = null;
   const FADE_LOOK_MS = 1000, UNCOVER_MS = 280;
@@ -488,10 +482,12 @@ export function createNight(host, o = {}) {
 
   /** THE LOOK: 'night' = neon · 'day' = a sunny harbor — ONE scene, switched at once. A VIEW: no rule sees it. */
   let lookSet = false, resting = 0, otherWarm = false;
+  let spook = 0;
   /** the look's GPU half for `day` as set — setLook's + THE OTHER LOOK's PREWARM (warm()) */
   function lookGL() {
     const g = day && VA ? GR || GRADE.noon : null, U = ground.uniforms;
-    const fogHex = g ? g.fog : day ? DAY_FOG_HEX : FOG_HEX;
+    let fogHex = g ? g.fog : day ? DAY_FOG_HEX : FOG_HEX;
+    if (spook) fogHex = C.setHex(fogHex, THREE.LinearSRGBColorSpace).lerp(C2.setHex(day ? SPOOK.day : SPOOK.night, THREE.LinearSRGBColorSpace), SPOOK.k[day ? 1 : 0]).getHex(THREE.LinearSRGBColorSpace);
     scene.background.setHex(fogHex); scene.fog.color.setHex(fogHex); coverEl.style.backgroundColor = `#${fogHex.toString(16).padStart(6, '0')}`;
     U.uFogCol.value.set(...rgb(fogHex)); U.uDay.value = day ? 1 : 0;
     hemi.color.setHex(g ? g.hemi[0] : day ? 0xd6e9ff : 0x8fa0ff); hemi.groundColor.setHex(g ? g.hemi[1] : day ? 0xc2ab84 : 0x1a1030); hemi.intensity = g ? g.hemi[2] : day ? 2.1 : 1.5;
@@ -545,10 +541,7 @@ export function createNight(host, o = {}) {
   }
   setLook(o.look === 'day' ? 'day' : 'night');
 
-  // LAST MILE — TIER 2's PROGRAMS STAY WARM (a tier step is made only at a quiet moment — kit/tiers.js `quiet` — and PLAY AGAIN starts at once):
-  // the glow is ONE object for the scene's life (`bloomKeep`), PARKED at 8 px when unused (tier < 2, the end screen's rest) — never disposed, so
-  // its programs stay linked; a tier-1 start makes it at the warm-up + draws through it once (bloomWarm); the sun's depth material + eye are kept
-  // the same way (SUN_MAT, sunWarm below). Stepping up — or a rest's end — links nothing
+  // LAST MILE — TIER 2's PROGRAMS STAY WARM (a tier step is made only at a quiet moment — kit/tiers.js `quiet` — and PLAY AGAIN …
   let bloom = null, bloomKeep = null, tier = 2, w = 0, h = 0, dpr = devDpr, kAt = 0, reveal = 1, revealT = 1;
   const bloomPark = () => { if (bloom) { bloom = null; bloomKeep.size(8, 8); } };
   const bloomWarm = () => { if (!bloomKeep) bloomKeep = createBloom(renderer); (bloom || bloomKeep).render(scene, cam); };
@@ -633,8 +626,7 @@ export function createNight(host, o = {}) {
 
   const fx = { t: -1, st: 'idle', hits: 0, y: 0, yaw: Math.PI, landAt: -1e9, landOn: '', hit: null, parts: [], wob: null, shake: 0, seen: false, out: 0, endT: -1, after: 0 };
   let clock = 0, kidH = 0;
-  // LAST MILE — THE CROUCH ON TOUCH (visual only — no rule, no replay reads it): a finger down squashes the kid (eased in ~45 ms), a lift fires the
-  // hop as ever (its own first frame is the same squash), a cancelled touch eases him back up (~110 ms); never with reduce motion
+  // LAST MILE — THE CROUCH ON TOUCH (visual only — no rule, no replay reads it): a finger down squashes the kid (eased in ~45 …
   const CROUCH = 0.15;
   let pressOn = false, crouch = 0;
   // (SMOOTH 2 — THE POOL: a particle's record is reused, every optional field written each time: a burst makes no garbage)
@@ -648,8 +640,7 @@ export function createNight(host, o = {}) {
   }
 
   /** THE START: a phone builds a program + uploads a mesh at its FIRST DRAW WITH SOMETHING IN IT — so each kind gets ONE instance … */
-  // SMOOTH 2 — THE FLYERS' PROGRAMS, warmed at the quiet frame: the UFO · the jet · its flame are fetched on demand, mid-run, and each brought a new
-  // shader to link right there. Three invisible stand-ins with the same material settings (three caches a program by its settings) link them first
+  // SMOOTH 2 — THE FLYERS' PROGRAMS, warmed at the quiet frame: the UFO · the jet · its flame are fetched on demand, mid-run, …
   const flyWarm = (() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.01, 0, 0, 0, 0, 0.01], 3));
@@ -684,9 +675,7 @@ export function createNight(host, o = {}) {
     warmShut(w0);
     warmed++;
   }
-  // SMOOTH 3 — THE WARM-UP: at a quiet frame (the start line, a run's end) the shaders are LINKED IN THE BACKGROUND first (KHR_parallel_shader_compile) and the
-  // last picture is held until they are in: the winter ground's link blocked the page for 1.1 s here when it was first drawn. The first draws then go ONE STAGE A
-  // FRAME (the scene · the glow · the other look), not all in one. Never mid-run, never past WARM_MAX; a phone without the extension warms as before.
+  // SMOOTH 3 — THE WARM-UP: at a quiet frame (the start line, a run's end) the shaders are LINKED IN THE BACKGROUND first …
   const WARM_MAX = 4000;
   let warmQ = null, warmHeld = 0, warmStage = 0, warmLater = false;
   const warmBusy = mats => { for (const m of mats) { const P = renderer.properties.get(m).currentProgram; if (!P || P.isReady()) mats.delete(m); } return mats.size > 0; };
@@ -720,9 +709,7 @@ export function createNight(host, o = {}) {
     }
     warmPaint();
   }
-  // SMOOTH 4 — THE STILL SCREEN LOADS IN BIG CHUNKS (TAP TO START, a match before GO — docs/jaywalk.md "SMOOTH 4"): a hitch on a still screen is invisible,
-  // so the opening + the next two areas' models come in STILL.chunk ms of steps a frame, never spread over the first seconds of play. All in → one more warm:
-  // every new kind drawn once (its buffers up) behind the start screen
+  // SMOOTH 4 — THE STILL SCREEN LOADS IN BIG CHUNKS (TAP TO START, a match before GO — docs/jaywalk.md "SMOOTH 4"): a hitch on a …
   let stillGot = 0, stillWanted = 0, stillWinter = false, nearNow = STILL.areas;
   function stillPump() {
     // (the first frames hold for the links: ask already — the traffic at once (again when winter's trucks join), the props the moment their module is in)
@@ -808,8 +795,7 @@ export function createNight(host, o = {}) {
     }
   }
 
-  // VARIETY A — THE LIGHTS BY TIME in a DAY look (sunrise · sunset): the glow pools + beams at the time's `beams`, the lamps' halos smaller +
-  // fainter by `cars` (sunrise: half — small, crisp, no beams); the night draws K.flat / K.bill as always
+  // VARIETY A — THE LIGHTS BY TIME in a DAY look (sunrise · sunset): the glow pools + beams at the time's `beams`, the lamps' …
   const lfDay = (x, y, z, sx, sy, sz, ry, hex, k, a0, a1) => K.flat.put(x, y, z, sx, sy, sz, ry, hex, k, a0, (a1 == null ? 1 : a1) * TL.beams * 0.75);
   const lbDay = (x, y, z, sx, sy, sz, ry, hex, k, a0, a1) => { const q = 0.5 + 0.5 * TL.cars; K.bill.put(x, y, z, sx * q, sy * q, sz, ry, hex, k, a0, (a1 == null ? 1 : a1) * TL.cars * 0.8); };
   /** VARIETY B1 — a variety vehicle in its slot: EXACTLY the slot's length (the rule's — never shorter or longer than what hits you), its own … */
@@ -1025,6 +1011,7 @@ export function createNight(host, o = {}) {
         for (const q of D.obs) {
           if (q.edge && (q.c < 0 ? sgL : sgR)) continue;
           const x = X(q.c + 0.5) + q.dx, zz = z + q.dz, dim = lt * (q.c < 0 || q.c >= COLS ? EK : 1);
+          if (SE && SE.stone(q, x, zz, i, dim, lt)) continue;
           if (q.deco === 2) { if (PR) PR.deco(q, x, zz, dim, lt); continue; }
           if (q.big) { if (q.k === 'shop' && !SH) shopGet(); BIGC.lt = lt; BIGC.on = on && areaOn; BIGC.day = day; BIGC.ek = EK; BIGC.SH = SH && SH.put; drawBig(q, X(q.c + 0.5), z, BIGC); }
           else if (AK[q.k]) { const [ps, sh] = PIECE[q.k]; AK[q.k].put(x, 0, zz, ps, ps, ps, q.ry, q.k === 'drum' ? DRUM_HEX[Math.floor(q.s * 2.999)] : 0xffffff, dim * 1.25); K.shadow.put(x, 0.03, zz + 0.06, sh[0], 1, sh[1], 0, 0, 1, 0, 0.45 * lt); }
@@ -1192,8 +1179,7 @@ export function createNight(host, o = {}) {
     }
     ground.done(gi);
     if (!gateSeen) { gateInfo.on = false; gateShow(0); }
-    // (THE ANTI-CHEAT PASS — THE DOCKS HITCH: the FIRST gate's sign (lane 50) is drawn while the kid is still at the start line — its canvas
-    //  hidden — so the approach at lane ~40 only fades it in; a look switch draws it again, as ever)
+    // (THE ANTI-CHEAT PASS — THE DOCKS HITCH: the FIRST gate's sign (lane 50) is drawn while the kid is still at the start line …
     if (!gateSeen && run.t === 0) { const k = `${day ? 'd' : 'n'}`; if (gatePre !== k) { gatePre = k; writeGate(gateName(STRETCH), LOOKS[0].accent, LOOKS[0].paint); } }
     if (beam) {
       const [bx, bh, bz] = beam.at, sw = reduce ? 0.25 : Math.sin(clock / 2300) * 0.95, ang = beam.side < 0 ? sw : Math.PI - sw, len = 15;
@@ -1330,8 +1316,7 @@ export function createNight(host, o = {}) {
     if (PR) for (const q of PR.kinds()) q.done();
     ground.uniforms.uTime.value = reduce ? 0 : clock / 1000;
     renderer.info.reset();
-    // (VARIETY B1 — THE SHADOW POPS: the depth pass's shadow FADES (1 s) into the cheap blob when the tier steps down, and back — never a snap;
-    //  a weak phone that stays down frees the map once the fade is over)
+    // (VARIETY B1 — THE SHADOW POPS: the depth pass's shadow FADES (1 s) into the cheap blob when the tier steps down, and back …
     const sunAble = day && VA && !!GR && GR.sun > 0 && !resting, sunT = sunAble && tier === 2 ? 1 : 0;
     sunF = !sunAble || sunF < 0 ? sunT : sunT > sunF ? Math.min(sunT, sunF + dt / 1000) : Math.max(sunT, sunF - dt / 1000);
     sunReal = sunAble && sunF > 0.004;
@@ -1355,8 +1340,7 @@ export function createNight(host, o = {}) {
     if (still) stillPump();
     else { const busy = run.st === 'hop' && run.k < 2 ? Infinity : performance.now() - fT0; if (!VL.pump(busy) && PR) PR.pump(busy); }
   }
-  // VARIETY A — THE SUN's SHADOWS (tier 2 only, a DAY look with sun): ONE depth pass of the casters (their own layer — the kid + the rivals
-  // keep their contact shadows: the depth pass knows nothing of their skinning) from the sun, up the course from the camera; the ground reads it
+  // VARIETY A — THE SUN's SHADOWS (tier 2 only, a DAY look with sun): ONE depth pass of the casters (their own layer — the kid + …
   let SHD = null, sunWarmRT = null;
   const SUN_MAT = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), SUN_EYE = new THREE.OrthographicCamera(-10.5, 10.5, 27, -15, 1, 90);
   SUN_EYE.layers.set(SUN_LAYER);

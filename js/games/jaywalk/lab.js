@@ -40,7 +40,7 @@ const CV = Q.get('cv') === '2' ? 2 : Q.get('cv') === '1' ? 1 : versionAt(Date.no
 const SEA = labSeason(Q, Date.now()), SZ0 = SEA.season;
 const SEA_FORCE = SEA.forced || !!SEA.snow || SEA.wet;   // (the pack fetched on ANY day the lab asks for — the live game: season days only)
 const SEA_SET = { wet: SEA.wet, snow: SEA.snow, clock: SEA.clock, force: SEA_FORCE, hat: Q.get('hat') !== '0' };   // (`&hat=0` — the hats off: the A/B against the code before them only)
-const SEA_LINE = SZ0.winter > 0 || SZ0.christmas > 0 || SZ0.autumn > 0 || SZ0.hat || SZ0.fireworks || SZ0.snowfall !== 'none' || SEA.wet ? ` · ${SZ0.day.slice(5, 7)}/${SZ0.day.slice(7)}${SZ0.autumn ? ` autumn ${SZ0.autumn}` : ''}${SZ0.winter ? ` winter ${SZ0.winter}` : ''}${SZ0.christmas ? ` xmas ${SZ0.christmas}` : ''}${SZ0.hat && Q.get('hat') !== '0' ? ` · ${SZ0.hat} hat` : ''}${SZ0.fireworks ? ` · fireworks ${SZ0.fireworks}` : ''}${SEA.clock >= 0 ? ` · ${Q.get('clock')}` : ''} · snow ${SZ0.snowfall}${SEA.wet ? ' · wet' : ''}` : '';
+const SEA_LINE = SZ0.halloween > 0 || SZ0.blossom > 0 || SZ0.winter > 0 || SZ0.christmas > 0 || SZ0.autumn > 0 || SZ0.hat || SZ0.fireworks || SZ0.snowfall !== 'none' || SEA.wet ? ` · ${SZ0.day.slice(5, 7)}/${SZ0.day.slice(7)}${SZ0.halloween ? ` halloween ${SZ0.halloween}` : ''}${SZ0.blossom ? ` spring ${SZ0.blossom}` : ''}${SZ0.autumn ? ` autumn ${SZ0.autumn}` : ''}${SZ0.winter ? ` winter ${SZ0.winter}` : ''}${SZ0.christmas ? ` xmas ${SZ0.christmas}` : ''}${SZ0.hat && Q.get('hat') !== '0' ? ` · ${SZ0.hat} hat` : ''}${SZ0.fireworks ? ` · fireworks ${SZ0.fireworks}` : ''}${SEA.clock >= 0 ? ` · ${Q.get('clock')}` : ''} · snow ${SZ0.snowfall}${SEA.wet ? ' · wet' : ''}` : '';
 /** VARIETY A — THE TIMES OF DAY's lab switches: `&tod=sunrise|noon|golden|sunset|night` · `&weather=overcast|clear` (none = the date's own
  *  weather — 1 day in 7 grey) · `&sun=<°>` (the sun's elevation forced: the lights' + the neon's ramps) · `&va=0` (the day look BEFORE this pass —
  *  the A/B). With &date= · &snow= · &clock= · &look=. A look check only: the live game reads none of them. */
@@ -82,7 +82,7 @@ async function mount() {
   // (the lane count + its pop, the mode line, the start / arrival words, the bars, the seed line, the blackout's band) and nothing written to
   // them in play — FREEFALL found HTML text with heavy glows over WebGL re-composited on every change (31 → 4 hitches). The `&hud=1` meter
   // stays: plain text, once a second, never during a 10 S TEST (lab-hud.js). The scene's own flyers (inside the play area) stay — the look.
-  const NOHUD = Q.get('nohud') === '1';
+  const NOHUD = Q.get('nohud') === '1', GAME = Q.get('game') === '1';   // (SEASONS 2 — `&game=1`: the lab's own bars off — the game's framing, whole)
   const [{ createGraybox, createNight, START_HOLD_MS = 500, START_HOLD_MAX = 2500 }, { greedyBot }] = await Promise.all([
     GRAY ? lazyImport(import('./graybox.js'), './graybox.js') : lazyImport(import('./night.js'), './night.js'), lazyImport(import('./bot.js'), './bot.js')]);
   let kidColor = '#00f0ff';
@@ -121,7 +121,7 @@ async function mount() {
   // (the tools' row: ZOOM + ANGLE — the graybox follows the same camera; SOUNDS sits in the top left corner, off the play)
   const tools = h('div.jw-bar.jw-bar2', h('div.jw-tabs', h('span.jw-bar-k', 'ZOOM'), ...zooms), h('div.jw-tabs', ...angles));
   const lookBar = GRAY ? null : h('div.jw-bar.jw-bar3', h('div.jw-tabs', h('span.jw-bar-k', 'LOOK'), ...looks));
-  app.replaceChildren(h(`div.jw-stage${GRAY ? '.is-gray' : ''}${NOHUD ? '.is-nohud' : ''}`, play, GRAY ? h('div.jw-sky') : null, h('div.jw-blackout'),
+  app.replaceChildren(h(`div.jw-stage${GRAY ? '.is-gray' : ''}${NOHUD ? '.is-nohud' : ''}${GAME ? '.is-game' : ''}`, play, GRAY ? h('div.jw-sky') : null, h('div.jw-blackout'),
     h('div.jw-hud', lanes, sub, mark), GRAY ? null : soundsBtn, lookBar, tools, h('div.jw-bar', h('div.jw-tabs', ...tabs), seedBtn), end, seedLine, fps));
   const arrive = createArrival(app.querySelector('.jw-stage'), AREA_LOOKS);   // (BEFORE THE FLIP — THE ARRIVAL BANNER: the game's own, arrival.js)
   const pin = /^[012]$/.test(Q.get('tier') || '') ? Number(Q.get('tier')) : null;   // (`?tier=0|1|2` pins a quality tier — the pass's measure)

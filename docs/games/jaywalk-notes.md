@@ -2673,3 +2673,199 @@ Every trailing `//` note (≥ 30 characters) and every multi-line `/** … */` b
 // TAP (Nov 30 — HIGH RISE THE TAP FRAME's fix): ARMED AHEAD — a hop's own sounds have their source, its buffer and its gain made + wired in a QUIET
 // frame; play() only sets the pitch + the level and starts it. None armed (two in a row, a new context) = made on the spot, as before.
 ```
+
+### js/games/jaywalk/night.js — before `const upRange = uploadRange;`
+
+```js
+  // (J4 — the fresh-eyes review: ONLY the instances in use go to the GPU — three's own kept range record, HIGH RISE's S4A pattern; a three …
+  // (JAYWALK FINAL: three's kept `_updateRange` reset itself to −1 after an upload, so a kind left EMPTY sent its WHOLE array every frame; an
+  //  empty kind now sends nothing — gl-upload.js, the same write, zero garbage)
+```
+
+### js/games/jaywalk/night.js — before `const coverEl = document.createElement('div'); coverEl.className = 'jw-cover'; c`
+
+```js
+  // JAYWALK FINAL — THE LOAD SNAP (the owner, Nov 24: the game never shows the scene before its final look — season, time of day, weather):
+  // cover(true) lays the look's own haze over the scene (no black flash by day); cover(false) lifts it ONCE, a short fade. A look that lands
+  // later on a still screen eases in through fadeLook (the old picture fading out over FADE_LOOK_MS) — never a one-frame snap
+```
+
+### js/games/jaywalk/night.js — before `let bloom = null, bloomKeep = null, tier = 2, w = 0, h = 0, dpr = devDpr, kAt = `
+
+```js
+  // LAST MILE — TIER 2's PROGRAMS STAY WARM (a tier step is made only at a quiet moment — kit/tiers.js `quiet` — and PLAY AGAIN starts at once):
+  // the glow is ONE object for the scene's life (`bloomKeep`), PARKED at 8 px when unused (tier < 2, the end screen's rest) — never disposed, so
+  // its programs stay linked; a tier-1 start makes it at the warm-up + draws through it once (bloomWarm); the sun's depth material + eye are kept
+  // the same way (SUN_MAT, sunWarm below). Stepping up — or a rest's end — links nothing
+```
+
+### js/games/jaywalk/night.js — before `const WARM_MAX = 4000;`
+
+```js
+  // SMOOTH 3 — THE WARM-UP: at a quiet frame (the start line, a run's end) the shaders are LINKED IN THE BACKGROUND first (KHR_parallel_shader_compile) and the
+  // last picture is held until they are in: the winter ground's link blocked the page for 1.1 s here when it was first drawn. The first draws then go ONE STAGE A
+  // FRAME (the scene · the glow · the other look), not all in one. Never mid-run, never past WARM_MAX; a phone without the extension warms as before.
+```
+
+### js/games/jaywalk/night.js — before `let stillGot = 0, stillWanted = 0, stillWinter = false, nearNow = STILL.areas;`
+
+```js
+  // SMOOTH 4 — THE STILL SCREEN LOADS IN BIG CHUNKS (TAP TO START, a match before GO — docs/jaywalk.md "SMOOTH 4"): a hitch on a still screen is invisible,
+  // so the opening + the next two areas' models come in STILL.chunk ms of steps a frame, never spread over the first seconds of play. All in → one more warm:
+  // every new kind drawn once (its buffers up) behind the start screen
+```
+
+### js/games/jaywalk/victory.js — before ``
+
+```js
+// (J1's YOUR SPLITS card is OFF the end screen — THE END-BOARD SWITCH-ON's add-on, the owner Nov 27 9:46 am: room for THE END-SCREEN BOARD.
+//  The run's splits, keepOwnSplits, the server's replay + the player's best splits (rememberBests, pstats.jsp) are untouched; the DAILY's end
+//  card + the lab still draw splits-card.js)
+```
+
+### js/games/jaywalk/view.js — before `const CALM = 3;`
+
+```js
+  // TAP (Nov 30) — A QUIET FRAME: `calm` = frames since a lift / a hop's start / a landing; the count's next face, the armed sounds + the proof's
+  // chunk are done in one (a chunk waits `held` frames at most: 6 — a match 2)
+```
+
+### js/games/jaywalk/view.js — before `let glTries = 0, waitTap = false, startEl = null, firstHop = '', veilAt = 0, vei`
+
+```js
+  // JT2 — TAP TO START (solo + the daily; a match keeps the host's count): the run waits on the start line for the FIRST hop / tap / A — the
+  // proof's stamp (askGo) or the daily's try (D.start) only then, so the GO is always within the stamp's 5 s however long the wait was
+```
+
+### js/games/jaywalk/view.js — before `let quietNow = true;`
+
+```js
+  // LAST MILE — TIER SWITCHES ONLY AT QUIET MOMENTS (kit/tiers.js `quiet`): true on the start line / TAP TO START / a match's count, at a run's end,
+  // while watching, on the final screen — a step the rule decides in play waits for it (the canvas is never reallocated mid-run)
+```
+
+### js/games/jaywalk/view.js — before `const seenP = new Map();`
+
+```js
+  // (THE ANTI-CHEAT PASS — "MIA LEFT": a player who LEFT is gone from players/ — the name + colour last seen are kept, so the banner + the list
+  //  name them, never "GHOST")
+```
+
+### js/games/jaywalk/view.js — before `if (final && g && g.phase === 'final' && resKey(g) !== finalRes) { final.destroy`
+
+```js
+      // (the match is over — the host's step: the podium for everyone) …
+      // (S1 — THE HOST RE-SCORED: a silent phone's end landed after the podium — director.js#rescore: every phone's podium follows)
+```
+
+### js/games/jaywalk/view.js — before `const P = h('div.jw-fin-plain', h('ol', ...rows.map(r => h('li', { class: r.uid `
+
+```js
+    // (JAYWALK's frame already names the winner over its body — "ALICE WENT THE FARTHEST" — so the list is the rows alone: FREEFALL's own
+    //  winner line is not repeated here)
+```
+
+### js/games/jaywalk/view.js — before `const again = waiting ? null : h('button.btn.btn-primary.btn-block', { type: 'bu`
+
+```js
+    // (J1's YOUR SPLITS card is off the end screen — THE END-BOARD SWITCH-ON's add-on, Nov 27: the run's splits are still kept)
+    // (PLAY AGAIN here = another UNPROVEN run: this match's one GO is spent or refused)
+```
+
+### js/games/jaywalk/night.js — before `done() {`
+
+```js
+      // (JAYWALK FINAL — Grok's review: an EMPTY kind uploads nothing and is hidden — no program bound, no draw; only the emptiness this
+      //  kind hid is ever shown again here: a kind its owner hid (the pack's, until its quiet frame) stays hidden)
+```
+
+### js/games/jaywalk/night.js — before `let TD = null, GR = null, TL = lightsOf('night', -20), sunReal = false, fogDark `
+
+```js
+  // VARIETY A — THE TIMES OF DAY (daylook.js): TD = the look this phone shows ({ tod, look, el, overcast, lights }), GR = its grade (null by
+  // night), TL = what glows by time; VA false = the lab's BEFORE (&va=0); sunReal = THE SUN's SHADOWS drawn by the depth pass this frame
+```
+
+### js/games/jaywalk/night.js — before `const a = a1 == null ? 1 : a1, L = VA && GR ? GR.len : 1, sunK = (1 - ease(sunF `
+
+```js
+    // by day: a tight CONTACT shadow (every tier) + THE SUN's — this cheap offset copy on tiers 1 / 0 (tier 2: the depth pass draws the real one),
+    // as long as the time of day's sun (golden: long), none on an OVERCAST day
+```
+
+### js/games/jaywalk/night.js — before `let vMat = null;`
+
+```js
+  // VARIETY B1 — THE AREA TRAFFIC (variety.js): each area's models fetched a stretch AHEAD of it, parsed one a frame, freed once passed. ONE
+  // material for them all (the cars' own program — a model landing mid-run compiles nothing); until a model is in, its slot draws the plain one
+```
+
+### js/games/jaywalk/night.js — before `const taxiCv = document.createElement('canvas'); taxiCv.width = 128; taxiCv.heig`
+
+```js
+  // VARIETY B1 — THE TAXI, UNMISTAKABLE: a checker band along both its sides (black + white squares — the posts' box, its own kind) + a roof
+  // sign that reads TAXI (lit at night — the glow layer; painted by day)
+```
+
+### js/games/jaywalk/night.js — before `const CROUCH = 0.15;`
+
+```js
+  // LAST MILE — THE CROUCH ON TOUCH (visual only — no rule, no replay reads it): a finger down squashes the kid (eased in ~45 ms), a lift fires the
+  // hop as ever (its own first frame is the same squash), a cancelled touch eases him back up (~110 ms); never with reduce motion
+```
+
+### js/games/jaywalk/night.js — before `const flyWarm = (() => {`
+
+```js
+  // SMOOTH 2 — THE FLYERS' PROGRAMS, warmed at the quiet frame: the UFO · the jet · its flame are fetched on demand, mid-run, and each brought a new
+  // shader to link right there. Three invisible stand-ins with the same material settings (three caches a program by its settings) link them first
+```
+
+### js/games/jaywalk/night.js — before `const lfDay = (x, y, z, sx, sy, sz, ry, hex, k, a0, a1) => K.flat.put(x, y, z, s`
+
+```js
+  // VARIETY A — THE LIGHTS BY TIME in a DAY look (sunrise · sunset): the glow pools + beams at the time's `beams`, the lamps' halos smaller +
+  // fainter by `cars` (sunrise: half — small, crisp, no beams); the night draws K.flat / K.bill as always
+```
+
+### js/games/jaywalk/night.js — before `if (!gateSeen && run.t === 0) { const k = '${day ? 'd' : 'n'}'; if (gatePre !== `
+
+```js
+    // (THE ANTI-CHEAT PASS — THE DOCKS HITCH: the FIRST gate's sign (lane 50) is drawn while the kid is still at the start line — its canvas
+    //  hidden — so the approach at lane ~40 only fades it in; a look switch draws it again, as ever)
+```
+
+### js/games/jaywalk/night.js — before `const sunAble = day && VA && !!GR && GR.sun > 0 && !resting, sunT = sunAble && t`
+
+```js
+    // (VARIETY B1 — THE SHADOW POPS: the depth pass's shadow FADES (1 s) into the cheap blob when the tier steps down, and back — never a snap;
+    //  a weak phone that stays down frees the map once the fade is over)
+```
+
+### js/games/jaywalk/night.js — before `let SHD = null, sunWarmRT = null;`
+
+```js
+  // VARIETY A — THE SUN's SHADOWS (tier 2 only, a DAY look with sun): ONE depth pass of the casters (their own layer — the kid + the rivals
+  // keep their contact shadows: the depth pass knows nothing of their skinning) from the sun, up the course from the camera; the ground reads it
+```
+
+### js/games/jaywalk/victory.js — before ``
+
+```js
+// (YOUR TABLE — the body's own friends table since H3 — is GONE (THE END-BOARD SWITCH-ON, Nov 27): the console's shared block
+//  (ui/end-board.js — index.js#END_BOARD) shows the board's top 3 under the ☐ FRIENDS ONLY tick — one block, never a second copy)
+```
+
+### js/games/jaywalk/victory.js — before `let answered = false, mirrorAv = null;`
+
+```js
+  // (THE END-BOARD SWITCH-ON — the block's shape, FREEFALL's words: "YOUR BEST n · AVG n" — the AVG = your profile's STORED average off the
+  //  room's mirror (profile/public.js — no read; a dash under 5 runs), the server's answer below puts both right)
+```
+
+### js/games/jaywalk/victory.js — before `if (!code || !(E.lanes > 0)) return;`
+
+```js
+  // (YOUR TABLE is gone from the body: THE END-SCREEN BOARD — the console's shared block, index.js#END_BOARD — shows the board's top 3 under
+  //  the ☐ FRIENDS ONLY tick: everyone, or you + your friends)
+```

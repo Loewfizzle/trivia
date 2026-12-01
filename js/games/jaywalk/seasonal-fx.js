@@ -139,6 +139,7 @@ const LEAF_V = `
   #endif
   float jwH = fract(sin(dot(floor(jwT.xz * 4.0 + 0.5), vec2(12.9898, 78.233))) * 43758.5453), jwH2 = fract(jwH * 57.31);
   vec3 jwA = jwH < 0.38 ? vec3(0.98, 0.47, 0.07) : jwH < 0.7 ? vec3(0.86, 0.16, 0.06) : vec3(1.0, 0.72, 0.12);
+  if (uSprK > 0.5) jwA = jwH < 0.5 ? vec3(1.0, 0.48, 0.71) : jwH < 0.8 ? vec3(1.0, 0.66, 0.82) : vec3(1.0, 0.90, 0.95);   // (SEASONS 2 — SPRING: cherry pink · pale pink · white)
   jwLeafC = jwA * (0.88 + 0.24 * sin(position.y * 11.0 + position.x * 7.0 + jwH * 20.0));
   jwLeafK = smoothstep(jwH2 * 0.8, jwH2 * 0.8 + 0.2, uAutK);`;
 /** wrap a lit material (the start bundle's fogUp) with the season's patch: the snow on its tops; `leaf` = a round tree — autumn too */
@@ -147,13 +148,13 @@ export function seaPatch(mat, U, leaf) {
   mat.onBeforeCompile = sh => {
     base(sh); snowPatch(sh, U.snow);
     if (!leaf) return;
-    sh.uniforms.uAutK = U.aut;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uAutK; varying vec3 jwLeafC; varying float jwLeafK;').replace('#include <begin_vertex>', `#include <begin_vertex>${LEAF_V}`);
+    sh.uniforms.uAutK = U.leaf; sh.uniforms.uSprK = U.spr;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uAutK; uniform float uSprK; varying vec3 jwLeafC; varying float jwLeafK;').replace('#include <begin_vertex>', `#include <begin_vertex>${LEAF_V}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 jwLeafC; varying float jwLeafK;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n  float jwG = step(diffuseColor.r * 1.12, diffuseColor.g) * jwLeafK;\n  { float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, jwLeafC * min(1.35, lum / 0.2) * 0.92, jwG); }')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * 0.2 * jwG;');   // (the palette colour × the canopy's own shading; a touch of their own warmth — the turned trees read by night too)
   };
-  mat.customProgramCacheKey = () => (leaf ? 'jw-fogup-sea-leaf' : 'jw-fogup-sea');
+  mat.customProgramCacheKey = () => `${leaf ? 'jw-fogup-sea-leaf' : 'jw-fogup-sea'}${mat.userData.jwKey || ''}`;   // (jwKey: a pack material's own patch — halloween.js)
   mat.needsUpdate = true;
   return mat;
 }
@@ -165,7 +166,7 @@ export function seaPatch(mat, U, leaf) {
 // By night a flake near one of THE LIGHTS catches its colour. HEAVY SNOW CHANGES NOTHING IN PLAY: it is a picture over the scene.
 const SNOW_V2 = `
 attribute vec4 aSeed;
-uniform float uTime; uniform vec3 uFocus; uniform vec3 uKid; uniform float uAspect; uniform float uNear; uniform float uDay; uniform float uFall; uniform vec2 uFog; uniform float uLN; uniform vec4 uL[16]; uniform vec3 uLC[16]; uniform float uLeaf;
+uniform float uTime; uniform vec3 uFocus; uniform vec3 uKid; uniform float uAspect; uniform float uNear; uniform float uDay; uniform float uFall; uniform vec2 uFog; uniform float uLN; uniform vec4 uL[16]; uniform vec3 uLC[16]; uniform float uLeaf; uniform float uSpr;
 varying vec2 vUv; varying float vA; varying vec3 vCol;
 void main() {
   vUv = position.xy + 0.5;
@@ -193,9 +194,10 @@ void main() {
       mv.xy += vec2(cos(an) * q.x - sin(an) * q.y, sin(an) * q.x + cos(an) * q.y);
       float pk = fract(aSeed.y * 13.7);
       col = (pk < 0.42 ? vec3(0.98, 0.5, 0.1) : pk < 0.72 ? vec3(0.9, 0.2, 0.08) : vec3(1.0, 0.78, 0.16)) * mix(0.62, 1.0, uDay);
+      if (uSpr > 0.5) col = (pk < 0.5 ? vec3(1.0, 0.42, 0.68) : pk < 0.8 ? vec3(1.0, 0.62, 0.80) : vec3(1.0, 0.90, 0.95)) * mix(0.8, 1.0, uDay);   // (SEASONS 2 — a cherry petal)
     } else mv.xy += position.xy * s * 2.0;
     clip = projectionMatrix * mv;
-    a = (0.5 + 0.35 * aSeed.w) * (1.0 - 0.18 * uLeaf) * (1.0 - smoothstep(uFog.x, uFog.y, -mv.z)) * smoothstep(0.0, 0.6, y) * smoothstep(0.42, 0.62, -mv.z / uFog.x);   // (none near the lens but the edge flakes: never a big blur mid-screen)
+    a = (0.5 + 0.35 * aSeed.w) * (1.0 - 0.18 * uLeaf + 0.3 * uLeaf * uSpr) * (1.0 - smoothstep(uFog.x, uFog.y, -mv.z)) * smoothstep(0.0, 0.6, y) * smoothstep(0.42, 0.62, -mv.z / uFog.x);   // (none near the lens but the edge flakes: never a big blur mid-screen)
     if (uDay < 0.5) for (int i = 0; i < 16; i++) {                  // (by night: a flake near a light catches its colour)
       if (float(i) >= uLN) break;
       vec2 d = vec2(px + 4.5 - uL[i].x, -pz - uL[i].y);
@@ -222,7 +224,7 @@ export function createFall(max, fog, LIGHTS) {
   for (let i = 0; i < max * 4; i++) seed[i] = rnd();
   g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4));
   g.instanceCount = 0;
-  const uniforms = { uTime: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uKid: { value: new THREE.Vector3(0, -0.2, 0) }, uAspect: { value: 0.46 }, uNear: { value: 0 }, uDay: { value: 0 }, uFall: { value: 1 }, uFog: { value: fog }, uLeaf: { value: 0 },
+  const uniforms = { uTime: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uKid: { value: new THREE.Vector3(0, -0.2, 0) }, uAspect: { value: 0.46 }, uNear: { value: 0 }, uDay: { value: 0 }, uFall: { value: 1 }, uFog: { value: fog }, uLeaf: { value: 0 }, uSpr: { value: 0 },
     uLN: LIGHTS.n, uL: { value: LIGHTS.pos }, uLC: { value: LIGHTS.col } };
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: SNOW_V2, fragmentShader: SNOW_F, uniforms, transparent: true, depthWrite: false }));
   mesh.frustumCulled = false; mesh.renderOrder = 1.5; mesh.visible = false;   // (after the shadows, BEFORE every light: the lights draw over the snow)

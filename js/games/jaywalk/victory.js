@@ -44,8 +44,7 @@ export function buildEnd(el, { line, lanes, note = '', gold = false }) {
   };
 }
 
-// (YOUR TABLE — the body's own friends table since H3 — is GONE (THE END-BOARD SWITCH-ON, Nov 27): the console's shared block
-//  (ui/end-board.js — index.js#END_BOARD) shows the board's top 3 under the ☐ FRIENDS ONLY tick — one block, never a second copy)
+// (YOUR TABLE — the body's own friends table since H3 — is GONE (THE END-BOARD SWITCH-ON, Nov 27): the console's shared block …
 
 /** what this player's run was, from the match's result row (logic.js#scoreRun): the line + the lanes. The course: a SOLO run's from its … */
 export function endOf(game, uid, code, courses = null) {
@@ -70,9 +69,7 @@ export function finalRows(game, code) {
   return standings(game).map(r => ({ ...r, ...(solo ? {} : { note: endOf(game, r.uid, code, courses).line }) }));
 }
 
-// (J1's YOUR SPLITS card is OFF the end screen — THE END-BOARD SWITCH-ON's add-on, the owner Nov 27 9:46 am: room for THE END-SCREEN BOARD.
-//  The run's splits, keepOwnSplits, the server's replay + the player's best splits (rememberBests, pstats.jsp) are untouched; the DAILY's end
-//  card + the lab still draw splits-card.js)
+// (J1's YOUR SPLITS card is OFF the end screen — THE END-BOARD SWITCH-ON's add-on, the owner Nov 27 9:46 am: room for THE …
 
 /** a MATCH's body: how YOU went out + your lanes (a watcher: nothing of their own); SHARE + the list under it are the console's */
 function matchScene(el, game, state) {
@@ -109,8 +106,7 @@ export function finalScene(el, game, state) {
   const E = endOf(game, uid, code);
   const known = Number(getPref('best', '0')) || 0;
   const B = buildEnd(el, { line: E.line, lanes: E.lanes, gold: E.ship });
-  // (THE END-BOARD SWITCH-ON — the block's shape, FREEFALL's words: "YOUR BEST n · AVG n" — the AVG = your profile's STORED average off the
-  //  room's mirror (profile/public.js — no read; a dash under 5 runs), the server's answer below puts both right)
+  // (THE END-BOARD SWITCH-ON — the block's shape, FREEFALL's words: "YOUR BEST n · AVG n" — the AVG = your profile's STORED …
   let answered = false, mirrorAv = null;
   if (known > 0) B.best(bestWords(known), false, avgLabel(null));
   lazyImport(import('../../profile/public.js'), '../../profile/public.js').then(P => {
@@ -119,8 +115,7 @@ export function finalScene(el, game, state) {
     mirrorAv = av;
     if (known > 0 && el.isConnected && !answered) B.best(bestWords(known), false, avgLabel(av));
   }).catch(() => {});
-  // (YOUR TABLE is gone from the body: THE END-SCREEN BOARD — the console's shared block, index.js#END_BOARD — shows the board's top 3 under
-  //  the ☐ FRIENDS ONLY tick: everyone, or you + your friends)
+  // (YOUR TABLE is gone from the body: THE END-SCREEN BOARD — the console's shared block, index.js#END_BOARD — shows the board's …
   if (!code || !(E.lanes > 0)) return;
   // NEW BEST / YOUR BEST — from the server's own answer for THIS match (it replayed the run); the phone only remembers the last one it was told
   lazyImport(import('../../profile/queue.js'), '../../profile/queue.js').then(Q => {

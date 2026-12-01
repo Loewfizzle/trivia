@@ -1,21 +1,26 @@
 // JAYWALK — NEW YEAR'S FIREWORKS (JT1 — docs/jaywalk.md "JT1 — SEASONS"; the owner, Nov 22): part of THE SEASONAL PACK, fetched only on the
-// game day Dec 31 or Jan 1 (seasonal.js). Bursts over the SKYLINE — the backdrop band at the top of the screen, NEVER over the lanes: their own
+// game day Dec 31, Jan 1 or (SEASONS 2) Jul 4 (seasonal.js). Bursts over the SKYLINE — the backdrop band at the top of the screen, NEVER over the lanes: their own
 // small canvas inside the skyline's picture layer (it slides with the picture), drawn in one pass a frame (no draw call of the 3D scene's).
 // Rockets rise with a faint trail, burst into neon sparks that droop + fade (some crackle at their end), a soft flash + its glow on the water
 // at the band's foot. Dec 31 ('eve'): regular bursts all run, the FINALE in the last 3 minutes before LOCAL midnight (the phone's clock — the
 // lab's &clock=HH:MM), strongest by night; by day fewer, softer, a little smoke. Jan 1 ('day'): light bursts, by night only. Reduce motion:
-// none. THE SOUNDS (sounds.js — pops · crackle · volley): only as a burst opens on screen, never the same one twice running, a few seconds
+// none. SEASONS 2 — Jul 4 ('july4'): the eve's night rate in RED · WHITE · BLUE only, the finale 10:00 → 10:05 pm local, by day a few soft
+// bursts. THE SOUNDS (sounds.js — pops · crackle · volley): only as a burst opens on screen, never the same one twice running, a few seconds
 // apart, under the game's own sounds (sfx.js keeps the music / sound switches).
 export const FW = Object.freeze({
   finaleMin: 3,                                   // (the finale: the last 3 minutes before local midnight, the eve only)
+  july4: [1320, 1325],                            // (Jul 4's finale: 10:00 → 10:05 pm, the phone's local minutes)
   rate: { eve: [0.5, 0.17], finale: [2.4, 0.6], day: [0.14, 0] },   // (bursts a second: [night, day])
   gapS: [3.2, 6.5], gapFinaleS: [1.7, 3.2],       // (the sounds' gaps — random in the range)
   sounds: ['firework-pops', 'firework-crackle', 'firework-volley'],
   max: 1100,                                      // (sparks alive at once)
 });
-const HEX = ['#ff3fb4', '#29d8ff', '#ffd23a', '#a05bff', '#7dff9a', '#ff6a3a', '#ffffff'];
+const HEX = ['#ff3fb4', '#29d8ff', '#ffd23a', '#a05bff', '#7dff9a', '#ff6a3a', '#ffffff', '#ff3b4a', '#3a7bff'];
+/** the colours a kind bursts in (HEX's indexes): Jul 4 = red · white · blue, nothing else */
+const PAL = { july4: [7, 6, 8] }, ALL = [0, 1, 2, 3, 4, 5, 6];
+export const paletteOf = kind => (PAL[kind] || ALL).map(i => HEX[i]);
 /** is it the finale (the eve, the last FW.finaleMin minutes before local midnight)? `min` = minutes after local midnight */
-export const finaleOf = (kind, min) => kind === 'eve' && min >= 1440 - FW.finaleMin;
+export const finaleOf = (kind, min) => (kind === 'eve' ? min >= 1440 - FW.finaleMin : kind === 'july4' && min >= FW.july4[0] && min < FW.july4[1]);
 
 export function createFireworks({ host, reduce = false, sound = () => {}, rnd = Math.random }) {
   const cv = document.createElement('canvas');
@@ -34,14 +39,15 @@ export function createFireworks({ host, reduce = false, sound = () => {}, rnd = 
   const add = (x, y, vx, vy, life, col, kd) => { if (n >= N) return; const o = n++ * 8; P[o] = x; P[o + 1] = y; P[o + 2] = vx; P[o + 3] = vy; P[o + 4] = 0; P[o + 5] = life; P[o + 6] = col; P[o + 7] = kd; };
   // a soft round light, drawn once per colour (the flashes + the glow on the water)
   const glows = HEX.map(hx => { const g = document.createElement('canvas'); g.width = g.height = 64; const q = g.getContext('2d'); if (q) { const gr = q.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, hx); gr.addColorStop(0.35, hx + '66'); gr.addColorStop(1, hx + '00'); q.fillStyle = gr; q.fillRect(0, 0, 64, 64); } return g; });
+  const tint = () => { const L = PAL[kind] || ALL; return L[Math.floor(rnd() * L.length)]; };
   const pending = [];   // (rockets on their way up: [x, y top, colour, when it bursts, big])
   function launch(day, big) {
-    const x = W * (0.5 + (rnd() - 0.5) * vis * 0.84), top = H * (0.1 + 0.3 * rnd()), col = Math.floor(rnd() * HEX.length), up = 0.55 + 0.45 * rnd();
+    const x = W * (0.5 + (rnd() - 0.5) * vis * 0.84), top = H * (0.1 + 0.3 * rnd()), col = tint(), up = 0.55 + 0.45 * rnd();
     add(x, H * 0.92, (rnd() - 0.5) * W * 0.02, -(H * 0.92 - top) / up, up, col, 1);
     pending.push([x, top, col, t + up, big, day]);
   }
   function open(x, y, col, big, day) {
-    const m = Math.round((big ? 78 : 54) * (day ? 0.6 : 1)), sp = H * (big ? 0.42 : 0.3), two = rnd() < 0.35 ? Math.floor(rnd() * HEX.length) : col;
+    const m = Math.round((big ? 78 : 54) * (day ? 0.6 : 1)), sp = H * (big ? 0.42 : 0.3), two = rnd() < 0.35 ? tint() : col;
     for (let j = 0; j < m; j++) { const a = (j / m) * Math.PI * 2 + rnd() * 0.2, v = sp * (0.55 + 0.45 * rnd()); add(x, y, Math.cos(a) * v, Math.sin(a) * v, 1.1 + rnd() * 0.8, j % 3 === 0 ? two : col, 0); }
     add(x, y, 0, 0, 0.45, col, 2);
     if (day) for (let j = 0; j < 5; j++) add(x + (rnd() - 0.5) * H * 0.2, y + (rnd() - 0.5) * H * 0.12, (rnd() - 0.5) * 6, 4, 2.6, 6, 3);
@@ -61,7 +67,7 @@ export function createFireworks({ host, reduce = false, sound = () => {}, rnd = 
     frame(clock, dt, day, min) {
       if (!c2 || resting) return;
       t = clock / 1000;
-      const fin = finaleOf(kind, min), R = kind ? (fin ? FW.rate.finale : kind === 'eve' ? FW.rate.eve : FW.rate.day)[day ? 1 : 0] : 0;
+      const fin = finaleOf(kind, min), R = kind ? (fin ? FW.rate.finale : kind === 'eve' || kind === 'july4' ? FW.rate.eve : FW.rate.day)[day ? 1 : 0] : 0;
       if (R > 0) {
         if (!nextAt) nextAt = t + 0.6;
         while (t >= nextAt) { launch(day, fin && rnd() < 0.5); nextAt += (0.4 + 1.2 * rnd()) / R; if (fin && rnd() < 0.3) launch(day, false); }
@@ -92,7 +98,7 @@ export function createFireworks({ host, reduce = false, sound = () => {}, rnd = 
         } else {
           const tw = kd === 0 && u > 0.7 && P[o + 5] > 1.5 ? (Math.sin(clock * 0.05 + j) > 0 ? 1 : 0.25) : 1;   // (the long-lived ones crackle at their end)
           c2.globalAlpha = (kd === 1 ? 0.7 : (1 - u) * (1 - u * 0.3)) * tw * (day ? 0.9 : 1);
-          c2.strokeStyle = kd === 1 ? '#ffe9c0' : HEX[col];
+          c2.strokeStyle = kd === 1 ? (PAL[kind] ? '#ffffff' : '#ffe9c0') : HEX[col];
           c2.lineWidth = (kd === 1 ? 1.1 : 1.5) * k * (day ? 1.9 : 1);   // (by day bolder: a thin line vanishes on a bright sky)
           const tl = kd === 1 ? 0.09 : 0.045 + 0.05 * (1 - u);   // (a short soft streak behind it: its own speed — the rocket's trail longer)
           c2.beginPath(); c2.moveTo(x - P[o + 2] * tl, y - P[o + 3] * tl); c2.lineTo(x, y); c2.stroke();
