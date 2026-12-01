@@ -20,6 +20,7 @@
        &skin=cabin        the table's skin (HE6): casino (the default) · cabin · apartment   &settings=1  ☰ → Settings open (THE TABLE picker)
        &rankings=1        THE RANKINGS SHEET open (HE7)
        &stress=1          HE10: every name 12 W's, every chip ×667 (the long-text guards)
+       &board=Th9h8c6s4d  HE11 — the board's five cards (flop · turn · river · showdown); &holes=AsKd,2c2d = the first seats' cards
        &seed=x            another deal                            &host=0      you're not the host (no END SESSION in CASH)
        &st=47&sb=34       the safe areas (pt) — an iPhone 13/14 = 47 / 34 (the default), a 15/16 Pro = 62 / 34
        &sl=47&sr=47       HE7 — a window WIDER THAN TALL is the SIDEWAYS table (rotate the phone): its safe areas left / right (the notch) +
@@ -159,6 +160,15 @@ function shove(short, caller) {
     play(short[i] != null ? 'allin' : i === caller ? (l.canCheck ? 'check' : l.callAllIn ? 'allin' : 'call') : (l.canCheck ? 'check' : 'fold'));
   }
 }
+/** HE11 — &board=Th9h8c6s4d (+ &holes=AsKd,2c2d for the first seats): the deck rigged so those cards come */
+function rigBoard() {
+  const two = x => (x.match(/../g) || []);
+  const b = two(q.get('board') || ''), hs = (q.get('holes') || '').split(',').filter(Boolean);
+  if (b.length !== 5 && !hs.length) return;
+  const used = new Set([...b, ...hs.flatMap(two)]), spare = FULL.filter(c => !used.has(c) && !T().seats.some(x => (x.cards || []).includes(c)));
+  T().seats.forEach((x, i) => { if (!hs[i]) x.cards = (x.cards || []).map(c => (used.has(c) ? spare.shift() : c)); });   // (nobody holds a rigged card)
+  rig(Object.fromEntries(hs.map((c, i) => [T().seats[i].id, two(c)])), b.length === 5 ? b : null);
+}
 const toStreet = name => { for (let g = 0; g < 60 && T().street !== name && running(T()); g++) passive(); };
 
 let me = uids[0];
@@ -169,6 +179,7 @@ if (STATE === 'myturn' || STATE === 'slider' || STATE === 'preflop') {
   if (STATE === 'preflop') { me = opener; if (N > 4) passive(); }
   else me = L().id;
 } else if (['flop', 'turn', 'river'].includes(STATE)) {
+  rigBoard();
   if (N > 4) { play('fold'); }
   toStreet(STATE);
   const l = L();
@@ -211,6 +222,7 @@ if (STATE === 'myturn' || STATE === 'slider' || STATE === 'preflop') {
   rec.seq++;
   me = (T().seats.find(x => x.shown) || T().seats[0]).id;
 } else if (STATE === 'showdown' || STATE === 'final') {
+  rigBoard();
   if (N > 4) { play('fold'); play('fold'); }
   toStreet('river');
   for (let g = 0; g < 20 && L(); g++) passive();
@@ -274,7 +286,10 @@ const { createView } = await import('/js/games/holdem/view.js');
 const view = createView();
 view.mount(document.getElementById('app'), state);
 if (STATE === 'slider') { await new Promise(r => setTimeout(r, 60)); document.querySelector('.he-raise')?.click(); }
-if (STATE === 'leave') { await new Promise(r => setTimeout(r, 120)); document.querySelector('.he-leave')?.click(); await new Promise(r => setTimeout(r, 400)); }
+if (STATE === 'leave') { await new Promise(r => setTimeout(r, 120)); document.querySelector('.he-exit')?.click(); await new Promise(r => setTimeout(r, 400)); }
+// (HE11: &chrome=1 = the console's ☰ in its corner — THE EXIT BUTTON sits under it; &exit=1 = it tapped)
+if (q.get('chrome')) (await import('/js/ui/settings-panel.js')).installSettingsPanel();
+if (q.get('exit')) { await new Promise(r => setTimeout(r, 120)); document.querySelector('.he-exit')?.click(); await new Promise(r => setTimeout(r, 500)); }
 // (HE6: &settings=1 = ☰ → Settings open over the table — THE TABLE picker; a tap there switches the skin live)
 if (q.get('settings')) {
   const sp = await import('/js/ui/settings-panel.js');

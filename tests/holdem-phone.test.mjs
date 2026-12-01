@@ -141,7 +141,7 @@ test('THE CLOCK BAR: the shot clock drains 1 → 0; the time bank is its own bar
 });
 
 test('THE CARD FACES: four colours (spades black · hearts red · diamonds blue · clubs green), CLASSIC two; the rankings best → worst, each example its hand', () => {
-  assert.deepEqual(['s', 'h', 'd', 'c'].map(x => suitColor(x)), ['#15161c', '#d3202f', '#1d5fd6', '#14864a']);
+  assert.deepEqual(['s', 'h', 'd', 'c'].map(x => suitColor(x)), ['#15161c', '#d3202f', '#1d5fd6', '#0a5a2c']);
   assert.equal(suitColor('d', 'two'), suitColor('h', 'two'));
   assert.equal(suitColor('c', 'two'), suitColor('s', 'two'));
   assert.match(faceSvg('Td'), /#1d5fd6/);   // (HE6: the faces' full checks — tests/holdem-cards.test.mjs)

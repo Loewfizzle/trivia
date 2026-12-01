@@ -10,7 +10,7 @@
 //                FOLD / RAISE / CALL (the slider, the pre-actions, the between-hands buttons in the same place); LEAVE + your clock above
 // DESKTOP / any wide window (`stageOf`): the same layout in a STAGE scaled to the window (one CSS transform — every coordinate the motion
 // uses stays in the stage's units), its frame no flatter than a phone on its side, centred; the backdrop fills the rest.
-import { ACT } from './layout.js';
+import { ACT, EXIT } from './layout.js';
 
 const CARD_RATIO = 78 / 56;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -117,11 +117,12 @@ function attempt({ w, h, top = 0, bottom = 0, left = 0, right = 0, k = 0, cb = 3
   const presets = buttons - btn / 2 - Math.max(ACT.gapPB, ACT.gapPB * s) - ACT.preset / 2;
   const clock = presets - ACT.preset / 2 - 7;                               // (YOUR clock: a bar over the presets)
   const status = clock - 10 - 12;                                            // ("BO IS THINKING…" — above the pre-actions, two of them stacked)
-  const leave = status - 12 - 8 - 22;                                        // (CASH's LEAVE)
   const level = Math.max(top + 8, cbTop + cb + 8);                          // (its top: under the music button)
   // the console's corner buttons (36 pt at 12 pt in, + their 44 pt tap area): no seat under them
   const t4 = 4 * cb / 36;
-  const cbs = [rect(left + cbIn - t4, cbTop - t4, left + cbIn + cb + t4, cbTop + cb + t4), rect(w - right - cbIn - cb - t4, cbTop - t4, w - right - cbIn + t4, cbTop + cb + t4)];
+  const cbs = [rect(left + cbIn - t4, cbTop - t4, left + cbIn + cb + t4, cbTop + cb + t4), rect(w - right - cbIn - cb - t4, cbTop - t4, w - right - cbIn + t4, cbTop + cb + t4),
+    // HE11 — THE EXIT BUTTON under the ☰ (css .he-exit — EXIT, in the frame's units)
+    rect(left + cbIn, cbTop + cb + t4 * 0.75, left + cbIn + EXIT.w * cb / 36, cbTop + cb + t4 * 0.75 + EXIT.h * cb / 36)];
   // ---- YOU: your two cards over the bottom rail, your plate under them (it overlaps their foot), your hand's name above them
   const hc = { w: 64 * s, h: 64 * s * (108 / 78) };
   const plateH = 26;
@@ -171,7 +172,7 @@ function attempt({ w, h, top = 0, bottom = 0, left = 0, right = 0, k = 0, cb = 3
   };
   // (the table narrows from the left only while a seat would sit under ☰ — the corner button keeps its 44 pt)
   let T = table(0);
-  for (let shrink = 4; T.corner && shrink <= 120; shrink += 4) { const T2 = table(shrink); if (!T2.corner || shrink === 120) { T = T2; break; } }
+  for (let shrink = 1; T.corner && shrink <= 120; shrink += 1) { const T2 = table(shrink); if (!T2.corner || shrink === 120) { T = T2; break; } }
   misfits += T.bad;
   const { box, cx, seats, taken } = T;
 
@@ -272,7 +273,7 @@ function attempt({ w, h, top = 0, bottom = 0, left = 0, right = 0, k = 0, cb = 3
     plate: plateTop,
     label: labelY,
     act: { x: ax, w: aw, x0: ax0, x1: ax1 },
-    level, leave, clock, status,
+    level, clock, status,
   };
 }
 

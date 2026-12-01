@@ -6,15 +6,15 @@
 //     classic layouts (2–10), his J / Q / K figures in their frame (one sprite per deck — assets/holdem/cards/courts-<deck>.webp, recoloured for
 //     the four-colour deck by scripts/build-holdem-cards.mjs); the ace of spades is our own (his is traced from another artist's work);
 //   · the card STOCK is the view's (.he-card: the skin's paper colour + a faint grain + the edge + the shadow) — the face draws only ink + a hairline.
-// THREE SIZES (Ben, HE6): 'full' = YOUR two cards (every pip, the court art, both corner indexes) · 'board' = the board (a big index in two
-// corners + one centre suit; the court figure small between the indexes) · 'mini' = an opponent's shown hand + the rankings sheet (a big
-// index + its suit, a big suit low-right).
-// THE FOUR-COLOUR DECK (the default — a glance tells the suits apart): spades BLACK · hearts RED · diamonds BLUE · clubs GREEN; ☰ → Settings →
+// THREE SIZES (Ben, HE6): 'full' = YOUR two cards (every pip, the court art, both corner indexes) · 'board' = the board (HE11, Dec 1 — Ben: real
+// playing cards like yours: the classic pips + the court figures too, with a BIG condensed jumbo index in both corners; HE6–HE10 drew one centre
+// suit) · 'mini' = an opponent's shown hand + the rankings sheet (a big index + its suit, a big suit low-right).
+// THE FOUR-COLOUR DECK (the default — a glance tells the suits apart): spades BLACK · hearts RED · diamonds BLUE · clubs DEEP GREEN (HE11); ☰ → Settings →
 // HOLD'EM → CARD COLOURS: CLASSIC = the two-colour deck. The ink never changes with the skin (only the stock's tint does).
 import { GLYPH, PIP, COURT } from './card-data.js';
 
 export const SUIT_NAME = { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' };
-const FOUR = { s: '#15161c', h: '#d3202f', d: '#1d5fd6', c: '#14864a' };
+const FOUR = { s: '#15161c', h: '#d3202f', d: '#1d5fd6', c: '#0a5a2c' };
 const TWO = { s: '#15161c', h: '#d3202f', d: '#d3202f', c: '#15161c' };
 export const suitColor = (suit, deck = 'four') => (deck === 'two' ? TWO : FOUR)[suit] || '#15161c';
 const RANK_NAME = { A: 'ace', K: 'king', Q: 'queen', J: 'jack', T: 'ten' };
@@ -36,26 +36,29 @@ function pip(suit, cx, cy, w, col, flip = false) {
 
 // the rank's glyphs: '10' condensed (the classic index), J + Q (their descenders) a touch smaller so the index keeps its height
 const SQUEEZE = { T: 0.8 }, SMALL = { J: 0.86, Q: 0.86 };
-/** the index rank, horizontally centred on `cx`, its cap top at `top`, `cap` tall → { svg, bottom } */
-function rankGlyphs(r, cx, top, cap, col) {
+/** the index rank, horizontally centred on `cx`, its cap top at `top`, `cap` tall → { svg, bottom }; `max` = a rank wider than it is condensed to
+ *  it (HE11: the board's jumbo index — as tall and bold as ever, so the pips + the figure keep their room), `bold` = its ink spread */
+function rankGlyphs(r, cx, top, cap, col, max = 0, bold = 0) {
   const chars = r === 'T' ? ['1', '0'] : [r];
-  const k = cap / 100 * (SMALL[r] || 1), sx = SQUEEZE[r] || 1, gap = r === 'T' ? -4 : 0;
+  let sx = SQUEEZE[r] || 1;
+  const k = cap / 100 * (SMALL[r] || 1), gap = r === 'T' ? -4 : 0;
   let x = 0; const parts = [];
   for (const [i, ch] of chars.entries()) {
     const g = GLYPH[ch];
     if (i) x += gap;
     parts.push({ g, x: x - g.x0 }); x += g.x1 - g.x0;
   }
+  if (max && x * k * sx > max) sx = max / (x * k);
   const wide = x * k * sx;
   const x0 = cx - wide / 2;
-  const svg = `<g transform="translate(${n1(x0)} ${n1(top)}) scale(${n1(k * sx * 1000) / 1000} ${n1(k * 1000) / 1000})" fill="${col}">`
+  const svg = `<g transform="translate(${n1(x0)} ${n1(top)}) scale(${n1(k * sx * 1000) / 1000} ${n1(k * 1000) / 1000})" fill="${col}"${bold ? ` stroke="${col}" stroke-width="${bold}"` : ''}>`
     + parts.map(p => `<path transform="translate(${n1(p.x)} 0)" d="${p.g.d}"/>`).join('') + `</g>`;
   return { svg, bottom: top + cap, wide };
 }
 
 /** a corner index (the rank + its small suit under it), and its twin rotated into the bottom-right corner */
 function corners(r, s, col, o) {
-  const one = rankGlyphs(r, o.cx, o.top, o.cap, col).svg + pip(s, o.cx, o.top + o.cap + o.gap + o.pw / PIP[s].aspect / 2, o.pw, col);
+  const one = rankGlyphs(r, o.cx, o.top, o.cap, col, o.max, o.bold).svg + pip(s, o.cx, o.top + o.cap + o.gap + o.pw / PIP[s].aspect / 2, o.pw, col);
   return one + `<g transform="rotate(180 ${W / 2} ${H / 2})">${one}</g>`;
 }
 
@@ -72,7 +75,7 @@ const LAYOUT = {
   9: [[L, 0], [R, 0], [L, 1 / 3], [R, 1 / 3], [C, 0.5], [L, 2 / 3], [R, 2 / 3], [L, 1], [R, 1]],
   10: [[L, 0], [R, 0], [C, 1 / 6], [L, 1 / 3], [R, 1 / 3], [L, 2 / 3], [R, 2 / 3], [C, 5 / 6], [L, 1], [R, 1]],
 };
-const COLX = [22.5, 35, 47.5], ROW0 = 16, ROW1 = 82;
+const ROW0 = 16, ROW1 = 82;
 
 /** a court figure from the deck's sprite, in its frame (the frame line drawn here — crisp) */
 function court(r, s, deck, x, y, w) {
@@ -84,8 +87,10 @@ function court(r, s, deck, x, y, w) {
 }
 
 const SIZES = {
-  full: { cx: 7.4, top: 4.3, cap: 11, gap: 1.6, pw: 7.2 },
-  board: { cx: 9.6, top: 4.6, cap: 17, gap: 1.8, pw: 10.5 },
+  full: { cx: 7.4, top: 4.3, cap: 11, gap: 1.6, pw: 7.2, cols: [22.5, 35, 47.5], pip: 12.6, court: 45.6, ace: 1 },
+  // HE11 — the board (~55 pt wide on a 390): the corner number is no smaller than before (cap 17 → 18), condensed to the corner's 15 units; the
+  // pips + the figure start where it ends, so nothing touches (tests/holdem-cards.test.mjs)
+  board: { cx: 8.6, top: 4.4, cap: 18, gap: 1.8, pw: 8.8, max: 14, bold: 2.6, cols: [24.2, 35, 45.8], pip: 10.6, court: 36.8, ace: 1 },
   mini: { cx: 15, top: 5, cap: 29, gap: 3, pw: 18 },
 };
 
@@ -101,17 +106,12 @@ export function faceSvg(code, deck = 'four', size = 'board') {
       + pip(s, 49, 72, 30, col);
   } else {
     body = corners(r, s, col, o);
-    const court3 = r === 'J' || r === 'Q' || r === 'K';
-    if (sz === 'full') {
-      if (court3) body += court(r, s, deck, 12.2, 49 - 46 * COURT.frame[1] / COURT.frame[0] / 2, 45.6);
-      else if (r === 'A') body += ace(s, col, 1);
-      else {
-        const n = r === 'T' ? 10 : +r;
-        for (const [c, t] of LAYOUT[n]) body += pip(s, COLX[c], ROW0 + (ROW1 - ROW0) * t, 12.6, col, t > 0.5);
-      }
-    } else if (court3) {
-      body += court(r, s, deck, 20.5, 49 - 29 * COURT.frame[1] / COURT.frame[0] / 2, 29);
-    } else body += r === 'A' ? ace(s, col, 0.86) : pip(s, 35, 49, 23, col);
+    if (r === 'J' || r === 'Q' || r === 'K') body += court(r, s, deck, 35 - o.court / 2, 49 - o.court * COURT.frame[1] / COURT.frame[0] / 2, o.court);
+    else if (r === 'A') body += ace(s, col, o.ace);
+    else {
+      const n = r === 'T' ? 10 : +r;
+      for (const [c, t] of LAYOUT[n]) body += pip(s, o.cols[c], ROW0 + (ROW1 - ROW0) * t, o.pip, col, t > 0.5);
+    }
   }
   return `<svg class="he-face" viewBox="0 0 ${W} ${H}" aria-hidden="true">`
     + `<rect x="0.6" y="0.6" width="${W - 1.2}" height="${H - 1.2}" rx="5.4" fill="none" stroke="rgba(40, 32, 18, 0.22)" stroke-width="0.8"/>`

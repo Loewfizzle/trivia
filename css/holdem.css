@@ -10,6 +10,10 @@
   --he-ink: #1a1204;
   --he-plate: rgba(8, 7, 5, 0.9);
   --he-red: #ff5468;
+  /* HE11 — NO PILLS (Ben's standing rule): every label on the table is a TEXT LINE — a dark halo round the letters (on a seat, a bet), or a band that
+     fades out to nothing at both ends (the pot, the award, the status); gold foil for a win. Never a rounded box behind words. */
+  --he-halo: 0 0 2px #000, 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, 0.95), 0 0 9px rgba(0, 0, 0, 0.75);
+  --he-band: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.62) 20%, rgba(0, 0, 0, 0.62) 80%, rgba(0, 0, 0, 0));
   --s: 1;
   position: absolute;
   inset: 0;
@@ -166,9 +170,9 @@
 .he-seats { position: absolute; inset: 0; pointer-events: none; }
 .he-seat { position: absolute; width: 0; height: 0; transform: scale(var(--ss, 1)); transition: opacity 0.25s ease; }
 /* HE10 (A26): a folded seat dims its emblem + cards + chips; its NAME + STACK stay readable (≥ 4.5 : 1 — the plate + tag at 0.8) */
-.he-seat.is-folded > :is(.he-av, .he-backs, .he-shown, .he-bet, .he-dealer) { opacity: 0.42; }
+.he-seat.is-folded > :is(.he-av, .he-bet, .he-dealer) { opacity: 0.42; }   /* (HE11: its cards stay SOLID — THE DIM, below) */
 .he-seat.is-folded > :is(.he-splate, .he-tag) { opacity: 0.8; }
-.he-seat > :is(.he-av, .he-backs, .he-shown, .he-bet, .he-dealer, .he-splate, .he-tag) { transition: opacity 0.25s ease; }
+.he-seat > :is(.he-av, .he-bet, .he-dealer, .he-splate, .he-tag) { transition: opacity 0.25s ease; }
 .he-av { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: #0b0a08; box-shadow: 0 0 0 2px #0b0a08, 0 4px 12px rgba(0, 0, 0, 0.6); }
 .he-seat.is-big .he-av { left: -28px; top: -28px; width: 56px; height: 56px; }
 .he-av > * { display: block; }
@@ -191,22 +195,24 @@
 .he-sline { display: block; white-space: nowrap; line-height: 13px; }
 .he-sline .he-sstack { display: inline; }
 /* THE WINNINGS (HE4): a gold "+40" INSIDE the plate, beside the stack — never under or behind cards, at every player count */
-.he-swon { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 4px; font: 800 10.5px/13px var(--font-num); font-style: normal;
-  color: var(--he-ink); background: linear-gradient(180deg, var(--he-gold-2), var(--he-gold-lo)); box-shadow: 0 0 8px rgba(var(--he-gold-rgb, 242, 193, 78), 0.5); vertical-align: 1px; }
+.he-swon { display: inline-block; margin-left: 4px; font: 800 11.5px/13px var(--font-num); font-style: normal;
+  color: #fff3c8; text-shadow: 0 0 7px rgba(var(--he-gold-rgb, 242, 193, 78), 0.95), 0 1px 1px #000; }
 .he-swon:empty, .he-swon[hidden] { display: none; }
 /* the top seat's plate: ≤ 100 pt (the side rows' shown cards tuck in beside it — layout.js#SEAT_BOX.top), a 12-letter name still whole */
 .he-seat[data-side='top']:not(.is-big) .he-splate { max-width: 100px; min-width: 64px; padding: 2px 5px 1px; }   /* (HE10 — A28: 4 pt shorter — the 8-player first row's bets met its foot) */
 .he-seat[data-side='top']:not(.is-big) .he-name { font-size: 11px; letter-spacing: 0; }
 .he-seat[data-side='top']:not(.is-big) .he-sline { white-space: normal; }
+.he-seat[data-side='top']:not(.is-big) .he-splate:has(.he-swon:not(:empty)) { max-width: 124px; }   /* (HE11: the "+n" on the stack's own line — it wrapped under the hand's name) */
+.he-seat[data-side='top']:not(.is-big) .he-sline:has(.he-swon:not(:empty)) { white-space: nowrap; }
 .he-name { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em; color: var(--he-cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .he-sstack { display: block; font-family: var(--font-num); font-size: 12.5px; font-weight: 700; color: var(--he-gold); line-height: 1.1; }
 .he-tag {
   position: absolute; top: 56px; left: 0; transform: translateX(-50%); white-space: nowrap;
-  font-size: 10px; line-height: 11px; font-weight: 800; letter-spacing: 0.08em; padding: 2px 6px; border-radius: 5px;
+  font-size: 11px; line-height: 12px; font-weight: 800; letter-spacing: 0.06em; padding: 2px 0; color: #e9e6df; text-shadow: var(--he-halo);
 }
 /* HE10 (A27): a seat is scaled by --ss (an SE: 0.74–0.82) — the tags, the "+n" pill + the D never render under 10 px */
-.he-seat .he-tag { font-size: max(10px, calc(10px / var(--ss, 1))); line-height: max(11px, calc(11px / var(--ss, 1))); padding-block: max(0px, calc(2px - (1 - var(--ss, 1)) * 8px)); }   /* (the box no taller than before) */
-.he-seat .he-swon { font-size: max(10.5px, calc(10px / var(--ss, 1))); }
+.he-seat .he-tag { font-size: max(11px, calc(10px / var(--ss, 1))); line-height: max(11px, calc(11px / var(--ss, 1))); padding-block: max(0px, calc(2px - (1 - var(--ss, 1)) * 8px)); }   /* (the box no taller than before) */
+.he-seat .he-swon { font-size: max(11.5px, calc(10px / var(--ss, 1))); }
 .he-seat .he-dealer { font-size: max(10px, calc(10px / var(--ss, 1))); }
 /* (HE4: the plate a fixed rhythm — 23 → ~55 — so the tag below it (57 → 72) never clips the stack line, the "+n" pill included) */
 .he-seat:not(.is-big) .he-splate { top: 23px; padding: 2px 7px 3px; }
@@ -220,10 +226,10 @@
 .he-seat[data-side='left'] .he-tag { left: -32px; transform: none; }
 .he-seat[data-side='right'] .he-tag { left: auto; right: -32px; transform: none; }
 .he-tag:empty { display: none; }
-.he-tag[data-kind='allin'] { background: #c8102e; color: #fff; }
-.he-tag[data-kind='grey'] { background: #2a2a30; color: #d7d7de; }
-.he-tag[data-kind='label'] { background: rgba(8, 7, 5, 0.86); color: var(--he-cream); }
-.he-tag[data-kind='win'] { background: var(--he-gold); color: var(--he-ink); box-shadow: 0 0 12px rgba(var(--he-gold-rgb, 242, 193, 78), 0.55); }
+.he-tag[data-kind='allin'] { color: #ff8a96; }
+.he-tag[data-kind='grey'] { color: #d7d7de; }
+.he-tag[data-kind='label'] { color: var(--he-cream); }
+.he-tag[data-kind='win'] { color: var(--he-gold-2); }
 .he-seat.is-folded .he-tag[data-kind='grey'] { opacity: 1; }
 .he-sclock, .he-clock { position: absolute; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 /* HE10 (A8): a seat's clock rides ITS OWN PLATE's top edge (like yours, HE8) — never across the stack, whatever the plate's size or wrap */
@@ -260,14 +266,13 @@
   position: absolute; display: flex; align-items: flex-end; gap: 3px; white-space: nowrap;
   font-family: var(--font-num); font-weight: 700; font-size: 12px; color: var(--he-cream);
 }
-/* HE5 — THE REAL CHIPS (chip-art.js): the stacks on the felt, the AMOUNT beside them on its own small plate — always whole */
+/* HE5 — THE REAL CHIPS (chip-art.js): the stacks on the felt, the AMOUNT beside them (HE11: a text line with its halo, no plate) — always whole */
 .he-stk { display: block; flex: none; }
-.he-bet > span { padding: 1px 6px; border-radius: 7px; background: rgba(0, 0, 0, 0.62); line-height: 15px; margin-bottom: 2px; }
+.he-bet > span { padding: 1px 1px; line-height: 15px; margin-bottom: 2px; text-shadow: var(--he-halo); }
 .he-seat .he-bet > span { font-size: max(12px, calc(10px / var(--ss, 1))); }   /* (HE10 — A27: never under 10 px on a scaled-down seat) */
 .he-seat[data-side='right'] .he-bet { flex-direction: row-reverse; }
 .he-gchips { display: block; }
 .he-bet[hidden] { display: none; }
-.he-bet.is-win { background: var(--he-gold); color: var(--he-ink); box-shadow: 0 0 12px rgba(var(--he-gold-rgb, 242, 193, 78), 0.55); }
 .he-chip { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #fff 0 22%, #c8102e 23% 62%, #fff 63% 70%, #c8102e 71%); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
 .he-seat[data-side='left'] .he-bet { left: 66px; top: -10px; }
 .he-seat[data-side='right'] .he-bet { right: 66px; top: -10px; }
@@ -279,8 +284,8 @@
   position: absolute; left: var(--cx); top: calc(var(--pot-y) + 11px * var(--s)); transform: translate(-50%, -100%);
   display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; white-space: nowrap; pointer-events: none;
 }
-.he-pot b { display: flex; align-items: flex-end; gap: 4px; font-family: var(--font-num); font-size: calc(16px * var(--s)); line-height: calc(18px * var(--s)); letter-spacing: 0.06em; color: var(--he-gold-2); padding: calc(2px * var(--s)) 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.5); }
-.he-pot small { font-family: var(--font-num); font-size: max(10px, calc(10.5px * var(--s))); line-height: calc(14px * var(--s)); font-weight: 700; color: var(--he-cream); padding: 0 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); max-width: calc(112px * var(--s)); overflow: hidden; text-overflow: ellipsis; }   /* HE5: every side pot on ONE line (layout.js#potSideTop) */
+.he-pot b { display: flex; align-items: flex-end; gap: 4px; font-family: var(--font-num); font-size: calc(16px * var(--s)); line-height: calc(18px * var(--s)); letter-spacing: 0.06em; color: var(--he-gold-2); padding: calc(2px * var(--s)) 14px; background: var(--he-band); text-shadow: 0 1px 2px #000; }
+.he-pot small { font-family: var(--font-num); font-size: max(10px, calc(10.5px * var(--s))); line-height: calc(14px * var(--s)); font-weight: 700; color: var(--he-cream); padding: 0 6px; text-shadow: var(--he-halo); max-width: calc(112px * var(--s)); overflow: hidden; text-overflow: ellipsis; }   /* HE5: every side pot on ONE line (layout.js#potSideTop) */
 .he-board { position: absolute; left: var(--cx); top: var(--board-y); transform: translate(-50%, -50%); display: flex; gap: calc(5px * var(--s)); pointer-events: none; }
 .he-slot { width: var(--bc-w); height: var(--bc-h); border-radius: calc(6px * var(--s)); border: 1.5px dashed rgba(244, 234, 210, 0.22); }
 .he-slot.is-card { border-color: transparent; }
@@ -297,13 +302,12 @@
 
 /* YOU: two big cards over the bottom rail, your plate + hand label under them */
 .he-hero { position: absolute; left: var(--cx); top: var(--hand-y); width: 0; height: 0; }
-.he-hand { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex; transition: opacity 0.25s ease; }
+.he-hand { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex; }
 .he-hand > * { width: var(--hc-w); height: var(--hc-h); border-radius: 8px; }
 .he-hand > :first-child { transform: rotate(-5deg) translateX(8%); }
 .he-hand > :last-child { transform: rotate(5deg) translateX(-8%); }
 .he-hc > * { width: 100%; height: 100%; display: block; }
 .he-hand .he-back { border-radius: 8px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6); }
-.he-hero.is-folded .he-hand { opacity: 0.4; }
 .he-plate {
   position: absolute; left: 0; top: calc(var(--plate-y) - var(--hand-y)); transform: translateX(-50%);
   display: flex; align-items: center; gap: 10px; white-space: nowrap; padding: 4px 12px; border-radius: 10px;
@@ -325,7 +329,7 @@
 }
 .he-label::after { content: ''; position: absolute; inset: -9px -6px; }
 .he-label[hidden] { display: none; }
-.he-hero.is-winner .he-label { color: var(--he-ink); background: var(--he-gold); border-radius: 6px; padding: 0 8px; border-left: 0; }
+.he-hero.is-winner .he-label { color: #fff3c8; text-shadow: 0 0 8px rgba(var(--he-gold-rgb, 242, 193, 78), 0.95), 0 1px 1px #000; }
 .he-clock { left: 50%; width: 120px; transform: translateX(-50%); top: calc(var(--plate-y) - var(--hand-y) + 40px); }
 .he-clock[hidden], .he-sclock[hidden] { display: none; }
 /* HE8 — YOUR TURN TIMER upright: a gold bar across the TOP edge of your plate (inside its rim, clear of the text), draining over your 20 s;
@@ -349,20 +353,20 @@
 /* HE8 — INSTANT FEEDBACK: the control under your finger presses at once (.is-press — pointerdown, before any network); the one you sent stays
    pressed with a soft pending glow (.is-sent) until this phone's table shows the server's answer; the others wait dimmed, taking no taps
    (.is-busy — one move at a time). Scale + opacity only. */
-.he-actions button, .he-leave { transition: scale 0.07s ease-out; }
-.he-actions .is-press, .he-actions .is-sent, .he-leave.is-press { scale: 0.93; }
-.he-actions.is-busy button, .he-leave.is-busy { pointer-events: none; }
-.he-actions.is-busy button.is-sent, .he-leave.is-busy.is-sent { opacity: 1; }
+.he-actions button, .he-exit { transition: scale 0.07s ease-out; }
+.he-actions .is-press, .he-actions .is-sent, .he-exit.is-press { scale: 0.93; }
+.he-actions.is-busy button, .he-exit.is-busy { pointer-events: none; }
+.he-actions.is-busy button.is-sent, .he-exit.is-busy.is-sent { opacity: 1; }
 .he-actions .is-sent { position: relative; }
-.he-actions .is-sent::after, .he-leave.is-sent::after {
+.he-actions .is-sent::after, .he-exit.is-sent::after {
   content: ''; position: absolute; inset: -4px; border-radius: inherit; pointer-events: none;
   border: 2px solid rgba(var(--he-gold-rgb, 242, 193, 78), 0.9); box-shadow: 0 0 12px rgba(var(--he-gold-rgb, 242, 193, 78), 0.6);
   animation: he-sent 0.9s ease-in-out infinite;
 }
 @keyframes he-sent { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 /* HE8 — NO SIGNAL: your buttons wait (the console's SIGNAL LOST banner says why); the table keeps its own clock from the server's numbers */
-.he.is-offline .he-actions > *, .he.is-offline .he-leave { opacity: 0.45; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .he-actions button, .he-leave { transition: none; } .he-actions .is-sent::after, .he-leave.is-sent::after { animation: none; opacity: 0.8; } }
+.he.is-offline .he-actions > *, .he.is-offline .he-exit { opacity: 0.45; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .he-actions button, .he-exit { transition: none; } .he-actions .is-sent::after, .he-exit.is-sent::after { animation: none; opacity: 0.8; } }
 .he-presets, .he-actions > .he-buttons, .he-pres, .he-minis { position: absolute; left: var(--cx); transform: translate(-50%, -50%); display: flex; }
 .he-presets { top: var(--presets-y); gap: 8px; }
 .he-preset {
@@ -432,13 +436,9 @@
 .he-status {
   position: absolute; left: var(--cx); top: calc(var(--buttons-y) - 44px * var(--s)); transform: translate(-50%, -50%);
   white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: var(--he-cream);
-  padding: 3px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.45); pointer-events: none;
+  padding: 3px 18px; background: var(--he-band); text-shadow: 0 1px 2px #000; pointer-events: none;
 }
 .he-status[hidden] { display: none; }
-.he-hostbar { position: absolute; left: calc(var(--box-x) - 8px); top: calc(var(--box-y) - 2px); }
-.he-hostbar .btn { min-height: 36px; }
-.he-hostbar .btn::after { content: ''; position: absolute; inset: -5px -3px; }   /* (HE8: a 44 pt tap area round the 36 pt END SESSION — HE10 (A30): measured from the padding box, so 5 pt past a 1 pt border = 44, not 42) */
-.he-ending { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--he-dim); }
 
 /* RAISE: the slider panel — over the felt, ending above your cards. HE11 — THE BET SLIDER (js/games/holdem/bet-slider.js): − amount +, a fat
    track you grab anywhere (the thumb + the fill on transform only), then BACK · the presets · CONFIRM. Every colour a skin variable. */
@@ -505,7 +505,7 @@
   padding: calc(var(--safe-t) + 6px) calc(var(--safe-r) + var(--gutter)) calc(var(--safe-b) + 14px) calc(var(--safe-l) + var(--gutter)); }
 /* (HE10 (A10)'s SCROLL FOR MORE stop-gap → the console's own: HOLD'EM IN THE CITY — B3, the sticky BACK TO THE ROOM + MORE BELOW (ui/final.js)) */
 .he-final .panel-full { background: transparent; --fin-bg: rgb(6, 5, 10); }
-.he.is-final :is(.he-actions, .he-status, .he-hostbar) { visibility: hidden; }
+.he.is-final :is(.he-actions, .he-status, .he-exit) { visibility: hidden; }
 
 /* waiting for the dealer (the walk inside, a refresh before the table arrives) */
 .he.is-waiting .he-seats, .he.is-waiting .he-hero, .he.is-waiting .he-pot { opacity: 0; }
@@ -565,7 +565,7 @@
 .he-fs-chip span { font: 700 11px/1.2 var(--font-ui); letter-spacing: 0.04em; color: var(--text-dim); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) { .he-fs-win, .he-fs-chip { animation: none; } }
 
-@media (prefers-reduced-motion: reduce) { .he-seat, .he-hand { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .he-seat { transition: none; } }
 
 /* HE4 — CONFIRM fits its round button on a small phone */
 .he-confirm b { font-size: 11.5px; letter-spacing: 0.04em; }
@@ -584,21 +584,30 @@ i.he-ghost.he-chip { display: block; }
 .he-cback { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 
 /* your ALL IN / your place on your plate */
-.he-ytag { font-size: 10.5px; line-height: 12px; font-weight: 800; letter-spacing: 0.08em; padding: 2px 6px; border-radius: 5px; white-space: nowrap; }
+.he-ytag { font-size: 10.5px; line-height: 12px; font-weight: 800; letter-spacing: 0.08em; white-space: nowrap; }
 .he-ytag:empty { display: none; }
-.he-ytag[data-kind='allin'] { background: #c8102e; color: #fff; }
-.he-ytag[data-kind='grey'] { background: #2a2a30; color: #d7d7de; }
+.he-ytag[data-kind='allin'] { color: #ff8a96; }
+.he-ytag[data-kind='grey'] { color: #d7d7de; }
 
 /* a busted seat: OUT for a moment, then it fades (a refresh paints it faded at once — no transition on a new element) */
 .he-seat.is-busted { opacity: 0.16; transition: opacity 0.5s ease 1.6s; }
 
 /* THE SHOWDOWN: the winning five lift with a gold edge, the rest of the board dims, the losing hands dim */
-.he-slot, .he-shown .he-card, .he-hc { transition: opacity 0.25s ease, translate 0.25s ease; }
-.he.is-showdown .he-slot.is-dim { opacity: 0.45; }
+.he-slot, .he-shown .he-card, .he-hc { transition: translate 0.25s ease; }
+/* THE DIM (HE11 — Ben, Dec 1): a card that isn't in the winning hand, a losing hand, a folded hand — the card stays SOLID, a little darker (a shade
+   on its own face, opacity only); the felt never shows through a card. A seat's card BACKS are pictures: a static filter, never animated. */
+.he-slot .he-card::after, .he-shown .he-card::after, .he-hc::after {
+  content: ''; position: absolute; inset: 0; border-radius: 7.7% / 5.5%; background: #07060a; opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+}
+.he-hand > .he-hc { position: relative; }
+.he-hc:has(> .he-back)::after { border-radius: 8px; }
+.he.is-showdown .he-slot.is-dim .he-card::after, .he.is-showdown .he-seat.is-lose .he-shown .he-card::after,
+.he-seat.is-folded .he-shown .he-card::after, .he-hero.is-folded .he-hc::after { opacity: 0.3; }
+.he-seat.is-folded .he-backs, .he.is-showdown .he-seat.is-lose .he-backs { filter: brightness(0.6); }
 .he.is-showdown .he-slot.is-win { translate: 0 calc(-3px * var(--s)); }   /* (3 pt: the bottom row's tag sits 4 pt above the board — layout.js#sideRowsPx) */
 .he.is-showdown .he-slot.is-win .he-card, .he.is-showdown .he-card.is-win { box-shadow: 0 0.75px 0 #b8ad95, 0 0 0 2px var(--he-gold), 0 0 14px rgba(var(--he-gold-rgb, 242, 193, 78), 0.6), 0 6px 14px rgba(0, 0, 0, 0.55); }
 .he.is-showdown .he-shown .he-card.is-win { translate: 0 -4px; }
-.he.is-showdown .he-seat.is-lose > :is(.he-av, .he-backs, .he-shown) { opacity: 0.55; }
+.he.is-showdown .he-seat.is-lose > .he-av { opacity: 0.55; }
 .he.is-showdown .he-seat.is-lose > :is(.he-splate, .he-tag) { opacity: 0.85; }
 /* THE AWARD BOX (HE4 — Ben's split-pot shot): the hand's end — the winning hand in gold over the pot's line, UNDER the board (the band the
    buttons leave free then), never across the bottom row's seats; the between-hands buttons drop to the buttons' row; NEXT HAND… gives way */
@@ -612,10 +621,12 @@ i.he-ghost.he-chip { display: block; }
 .he.is-done .he-minis { top: var(--buttons-y); }
 .he.has-award .he-status { visibility: hidden; }
 .he.has-award .he-print { opacity: 0; }   /* (the print never peeks out around the award box) */
-.he-awardbox .he-award { font-family: var(--font-num); font-size: calc(13.5px * var(--s)); letter-spacing: 0.05em; color: var(--he-cream); padding: 2px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.5); }
+.he-awardbox .he-award { font-family: var(--font-num); font-size: calc(13.5px * var(--s)); letter-spacing: 0.05em; color: var(--he-cream); padding: 2px 22px; background: var(--he-band); text-shadow: 0 1px 2px #000; }
 .he-awardbox .he-winline {
-  font-style: normal; font-family: var(--font-ui); font-weight: 800; font-size: calc(14px * var(--s)); letter-spacing: 0.08em; color: var(--he-ink);
-  background: linear-gradient(180deg, var(--he-gold-2), var(--he-gold-lo)); padding: 3px 10px; border-radius: 8px; box-shadow: 0 0 14px rgba(var(--he-gold-rgb, 242, 193, 78), 0.55);
+  /* (the winning hand = GOLD FOIL on the fading band, the foil's hairline under it) */
+  font-style: normal; font-family: var(--font-ui); font-weight: 800; font-size: calc(16px * var(--s)); line-height: 1.15; letter-spacing: 0.1em; padding: 3px 24px 4px;
+  background: linear-gradient(180deg, #fff6d6 8%, var(--he-gold-2) 42%, var(--he-gold) 60%, #fff0bd 92%) text, linear-gradient(90deg, rgba(0, 0, 0, 0) 8%, var(--he-gold) 50%, rgba(0, 0, 0, 0) 92%) center bottom / 100% 1.5px no-repeat, var(--he-band);
+  -webkit-text-fill-color: transparent; color: var(--he-gold-2);
 }
 
 /* BLINDS UP (ON the level line — HE10 (A31): under it, it covered the top seat's emblem + cards at 6 + 8) · HEADS UP (the felt's middle) —
@@ -623,8 +634,8 @@ i.he-ghost.he-chip { display: block; }
 .he-toasts { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 .he-toast {
   position: absolute; left: 50%; top: calc(var(--safe-t) + 30px); translate: -50% -50%; white-space: nowrap;
-  font: 800 12px/1 var(--font-ui); letter-spacing: 0.14em; color: var(--he-ink); padding: 6px 12px; border-radius: 8px;
-  background: linear-gradient(180deg, var(--he-gold-2), var(--he-gold-lo)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 14px rgba(var(--he-gold-rgb, 242, 193, 78), 0.45);
+  font: 800 12px/1 var(--font-ui); letter-spacing: 0.14em; color: var(--he-gold-2); padding: 8px 30px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.92) 20%, rgba(0, 0, 0, 0.92) 80%, rgba(0, 0, 0, 0)); text-shadow: 0 0 10px rgba(var(--he-gold-rgb, 242, 193, 78), 0.7);
   animation: he-toast 2.4s ease both;
 }
 @keyframes he-toast { 0% { opacity: 0; transform: translateY(-8px); } 10%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
@@ -639,26 +650,29 @@ i.he-ghost.he-chip { display: block; }
 /* SPECTATING: your area, instead of your cards */
 /* HE5 (Ben): a straight, level label — never the fan's tilt (.he-hand > :first-child), no dashed box */
 .he-hand > .he-spec {
-  width: auto; height: auto; transform: none; padding: 12px 22px; border-radius: 12px; white-space: nowrap; translate: 0 -12px;
-  font: 800 17px/1 var(--font-ui); letter-spacing: 0.24em; color: var(--he-cream); text-shadow: 0 0 12px rgba(244, 234, 210, 0.25);
-  background: var(--he-plate); border: 1px solid rgba(var(--he-gold-rgb, 242, 193, 78), 0.45); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  width: auto; height: auto; transform: none; padding: 12px 34px; border-radius: 0; white-space: nowrap; translate: 0 -12px;
+  font: 800 17px/1 var(--font-ui); letter-spacing: 0.24em; color: var(--he-cream); text-shadow: 0 1px 2px #000;
+  background: var(--he-band);
 }
 
-/* LEAVE TABLE (CASH): a small button right of your cards (between hands / sat out) + its confirm sheet */
-.he-leave {
-  /* (HE10 — A12: anchored by its FOOT just above your plate — a taller LEAVING · AFTER THIS HAND · CANCEL never reaches it) */
-  position: absolute; z-index: 3; left: calc(var(--cx) + var(--hc-w) * 0.95 + 12px); top: calc(var(--plate-y) - 5px); transform: translateY(-100%);
-  min-width: 64px; min-height: 44px; padding: 4px 10px; border-radius: 12px; cursor: pointer; display: grid; place-items: center; line-height: 1.1;
+/* THE EXIT BUTTON (HE11 — Ben: one button, one spot): top-left under the ☰, the same size + look for everyone and every state, upright + sideways
+   (layout.js#EXIT — 64 × 36, its tap area 44 tall) */
+.he-exit {
+  position: absolute; z-index: 3; left: calc(var(--safe-l) + 12px); top: calc(var(--safe-t) + 49px); width: 64px; height: 36px; padding: 0;
+  border-radius: 8px; cursor: pointer; display: grid; align-content: center; justify-items: center; gap: 0; text-align: center; white-space: nowrap;
   background: rgba(7, 6, 5, 0.9); border: 1.5px solid rgba(255, 84, 104, 0.7); color: #ffd0d6;
 }
-.he-leave[hidden] { display: none; }
-.he-leave { max-width: 92px; text-align: center; gap: 1px; }
-.he-leave b { font: 800 12px/1.1 var(--font-ui); letter-spacing: 0.1em; }
-.he-leave small { font: 700 10px/1.15 var(--font-ui); letter-spacing: 0.1em; color: var(--he-dim); }
-.he-leave em { font: 800 10.5px/1.1 var(--font-ui); font-style: normal; letter-spacing: 0.14em; color: var(--he-gold-2); margin-top: 2px; }
-.he-leave.is-queued { border-color: rgba(var(--he-gold-rgb, 242, 193, 78), 0.8); color: var(--he-cream); }
-.he-leave-p { margin: 4px 2px 16px; font-size: 15px; line-height: 1.45; color: var(--text-dim); }
-.he-leave-row { display: grid; gap: 10px; }
+.he-exit::after { content: ''; position: absolute; inset: -0.5px -2px -10.5px; }   /* (the tap area: 44 pt, starting where the ☰'s ends) */
+.he-exit[hidden] { display: none; }
+.he-exit :is(b, small, em) { display: block; font: 700 10px/10.5px var(--font-ui); font-style: normal; letter-spacing: -0.01em; }
+.he-exit small, .he-exit em { color: var(--he-cream); }
+.he-exit:is([data-k='now'], [data-k='room'], [data-k='endSession'], [data-k='endGame']) :is(b, small) { font: 800 11.5px/13px var(--font-ui); letter-spacing: 0.08em; color: inherit; }
+.he-exit.is-queued { border-color: rgba(var(--he-gold-rgb, 242, 193, 78), 0.8); color: var(--he-cream); }
+.he-exit.is-queued em { color: var(--he-gold-2); }
+.he-exit-body { display: grid; gap: 10px; }
+.he-exit-body .btn { font-size: 14px; letter-spacing: 0.05em; white-space: nowrap; }
+.he-leave-p { margin: 8px 2px 0; font-size: 15px; line-height: 1.45; color: var(--text-dim); }
+.he-leave-p b { color: var(--text); }
 
 /* THE KO CARD — full width over the middle of the table (never the whole table), ~4 s, a tap closes it */
 /* HE10 (A34): while the KO card is up, the award line under it steps away (it peeked out at the card's edges) */
@@ -681,7 +695,7 @@ i.he-ghost.he-chip { display: block; }
 
 @media (prefers-reduced-motion: reduce) {
   .he-ko { animation: none; }
-  .he-seat.is-busted, .he-slot, .he-shown .he-card, .he-hc { transition: none; }
+  .he-seat.is-busted, .he-slot, .he-shown .he-card, .he-hc, .he-slot .he-card::after, .he-shown .he-card::after, .he-hc::after { transition: none; }
   .he-toast, .he-moment { animation: none; }
 }
 
@@ -726,13 +740,12 @@ body.he-on #ns-turn { display: none !important; }
 .he[data-orient='wide'][data-skin='apartment'] .he-live-rain, .he[data-orient='wide'][data-skin='apartment'] .he-live-sweep { left: 9.3%; right: 8.9%; top: 4.4%; height: 19%; }
 .he[data-orient='wide'][data-skin='apartment'] .he-live-sign { left: 28%; top: 10%; width: 12%; height: 9%; }
 
-/* the level line: the column's top, under the music button (two balanced lines when it's long) · BLINDS UP + END SESSION under it */
+/* the level line: the column's top, under the music button (two balanced lines when it's long) · BLINDS UP under it */
 .he[data-orient='wide'] .he-level {
   left: calc(var(--act-x) - var(--act-w) / 2); right: auto; width: var(--act-w); top: var(--level-y); height: auto; display: block;
   text-align: center; white-space: normal; text-wrap: balance; line-height: 17px; font-size: 12.5px; letter-spacing: 0.1em;
 }
 .he[data-orient='wide'] .he-toast { left: var(--act-x); top: calc(var(--level-y) + 44px); translate: -50% 0; }
-.he[data-orient='wide'] .he-hostbar { left: var(--act-x); top: calc(var(--level-y) + 44px); transform: translateX(-50%); white-space: nowrap; }
 
 /* THE SEATS: one block for every seat — the emblem on the rail, the plate under it (centred · l = its left edge with the emblem's · r its
    right), the tag under the plate (its own alignment), the cards beside the emblem (cs 1 right · -1 left · 0 above), the bet + the D button
@@ -763,14 +776,13 @@ body.he-on #ns-turn { display: none !important; }
    beside them, its chips over its amount; your clock = a bar over the presets in the column */
 .he[data-orient='wide'] .he-label {
   position: absolute; left: 50%; top: calc(var(--label-y) - var(--plate-y)); transform: translate(-50%, -50%); white-space: nowrap;
-  border-left: 0; padding: 0 9px; min-height: 0; line-height: 20px; border-radius: 7px; background: rgba(0, 0, 0, 0.45);
+  border-left: 0; padding: 0 9px; min-height: 0; line-height: 20px; text-shadow: var(--he-halo);
 }
-.he[data-orient='wide'] .he-hero.is-winner .he-label { background: var(--he-gold); padding: 0 9px; }
 .he[data-orient='wide'] .he-label::after { inset: -12px -6px; }   /* (HE8: your hand's name taps at 44 pt sideways too) */
 .he[data-orient='wide'] .he-plate { padding-top: 2px; padding-bottom: 2px; }   /* (HE8: the 26 pt the layout counts — layout-wide.js#plateH; at 30 it ran 2 pt off the SE) */
 .he[data-orient='wide'].has-hl .he-print { opacity: 0; }
 .he[data-orient='wide'] .he-hero .he-bet { flex-direction: column; align-items: center; gap: 1px; }
-.he[data-orient='wide'] .he-hero .he-bet > span { margin: 0; padding: 0 5px; font-size: 11.5px; line-height: 15px; }
+.he[data-orient='wide'] .he-hero .he-bet > span { margin: 0; padding: 0; font-size: 11.5px; line-height: 15px; }
 .he[data-orient='wide'] .he-hero .he-clock { left: calc(var(--act-x) - var(--cx)); top: calc(var(--clock-y) - var(--hand-y)); width: calc(var(--act-w) - 24px); }
 
 /* THE COLUMN: the presets above FOLD / RAISE / CALL (the slider, the pre-actions, the between-hands buttons in the same place) */
@@ -799,23 +811,11 @@ body.he-on #ns-turn { display: none !important; }
 .he[data-orient='wide'] .he-sl-foot > .he-sl-pres { grid-column: 1 / -1; grid-row: 1; }
 .he[data-orient='wide'] .he-sl-pre { max-width: none; }
 .he[data-orient='wide'] .he-confirm b { font-size: 10.5px; letter-spacing: 0.02em; }
-.he[data-orient='wide'] .he-leave {
-  left: var(--act-x); top: var(--leave-y); transform: translate(-50%, -50%); max-width: var(--act-w); min-height: 44px;
-  display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 4px 12px; white-space: nowrap;
-}
-.he[data-orient='wide'] .he-leave em { margin: 0; }
-/* HE10 (A12): LEAVING AFTER THIS HAND / CANCEL on two lines sideways (one line overflowed the column — the SE cut CANCEL's last letter) */
-.he[data-orient='wide'] .he-leave.is-queued { flex-wrap: wrap; white-space: normal; row-gap: 3px; column-gap: 5px; padding: 5px 10px; }
-.he[data-orient='wide'] .he-leave.is-queued > * { white-space: nowrap; }
-.he[data-orient='wide'] .he-leave.is-queued em { flex-basis: 100%; text-align: center; }
-.he[data-orient='wide']:has(.he-leave.is-queued:not([hidden])) .he-status { translate: 0 6px; }   /* (the two-line button is taller — the line under it steps down) */
-.he[data-orient='wide'] .he-leave[hidden] { display: none; }
-
 /* THE HAND'S END: the award box ON THE POT'S SPOT above the board (heads-up one row, else two compact rows) · the KO card centred on the table */
 .he[data-orient='wide'] .he-awardbox { top: calc(var(--pot-y) + 11px * var(--s)); transform: translate(-50%, -100%); gap: 2px; max-width: var(--award-w); }
 .he[data-orient='wide'][data-k='1'] .he-awardbox { flex-direction: row; gap: 8px; }
-.he[data-orient='wide'] .he-awardbox .he-award { font-size: calc(12.5px * var(--s)); padding: 1px 8px; max-width: var(--award-w); overflow: hidden; text-overflow: ellipsis; }
-.he[data-orient='wide'] .he-awardbox .he-winline { font-size: calc(12.5px * var(--s)); padding: 1px 9px; }
+.he[data-orient='wide'] .he-awardbox .he-award { font-size: calc(12.5px * var(--s)); padding: 1px 16px; max-width: var(--award-w); overflow: hidden; text-overflow: ellipsis; }
+.he[data-orient='wide'] .he-awardbox .he-winline { font-size: calc(13.5px * var(--s)); padding: 1px 16px 2px; }
 .he[data-orient='wide'] .he-ko { left: var(--ko-x); width: var(--ko-w); }
 
 /* (AWAY mid-hand: I'M BACK sits ABOVE the two stacked pre-actions, never on them) */
@@ -845,5 +845,5 @@ body.he-on #ns-turn { display: none !important; }
 
 /* DESKTOP: hover on the buttons (a pointer that hovers — never a phone's tap) */
 @media (hover: hover) {
-  .he .he-btn:not(:disabled):hover, .he .he-preset:not(:disabled):hover, .he .he-pre:not(:disabled):hover, .he .he-mini:not(:disabled):hover, .he .he-leave:hover { filter: brightness(1.18); }
+  .he .he-btn:not(:disabled):hover, .he .he-preset:not(:disabled):hover, .he .he-pre:not(:disabled):hover, .he .he-mini:not(:disabled):hover, .he .he-exit:hover { filter: brightness(1.18); }
 }

@@ -19,12 +19,12 @@ const SRC = process.argv[2] || path.join(os.homedir(), 'Downloads', 'neon', 'hol
 const CHROME = process.env.CHROME || 'C:/Users/benja/AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe';
 const OUT_JS = 'js/games/holdem/card-data.js', OUT_IMG = deck => `assets/holdem/cards/courts-${deck}.webp`;
 const SVG_DIR = path.join(SRC, 'cards-svg');
-const FOUR = { s: '#15161c', h: '#d3202f', d: '#1d5fd6', c: '#14864a' };
+const FOUR = { s: '#15161c', h: '#d3202f', d: '#1d5fd6', c: '#0a5a2c' };
 const TWO = { s: '#15161c', h: '#d3202f', d: '#d3202f', c: '#15161c' };
 // the robes per variant: the figure's red takes the suit's colour in the FOUR deck (diamonds: red → blue; clubs: red → green)
 const ROBES = {
   'd-four': [['#df0000', '#2160d2']],   // (only the red moves: the blue is the faces' line-work too — a swap turned the faces red)
-  'c-four': [['#df0000', '#16884a']],
+  'c-four': [['#df0000', '#0d6434']],
 };
 const DECKS = { four: ['s', 'h', 'd-four', 'c-four'], two: ['s', 'h', 'd-two', 'c-two'] };   // one sprite per deck — only the chosen one loads
 const COLS = ['J', 'Q', 'K'];

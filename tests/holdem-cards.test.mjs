@@ -45,7 +45,7 @@ test('YOUR CARDS (full): the index in BOTH corners, the classic pip counts, the 
   assert.match(faceSvg('Kd', 'two', 'full'), /courts-two\.webp/, 'CLASSIC: the classic sprite');
 });
 
-test('THE BOARD + THE MINI: big indexes, one centre suit (the board), the court small between the indexes', () => {
+test('THE BOARD + THE MINI: the board the court figures (HE11: + the classic pips — holdem-he11b), the mini index + suit only', () => {
   assert.match(faceSvg('Qh', 'four', 'board'), /courts-four\.webp/);
   assert.doesNotMatch(faceSvg('Qh', 'four', 'mini'), /courts/, 'a shown hand: index + suit only');
   assert.equal(count(faceSvg('9c', 'four', 'mini'), /rotate\(180 35 49\)/g), 0);

@@ -125,7 +125,13 @@ await H.run(async () => {
         ok(res === 'refused' && q1 === q0 + 1 && r1.r.length === r0.r.length, `${tag}: A LATE VOTE (held back past the next start) is refused by the rule — 0 RULES REFUSED rows (the alarm list ${r0.r.length} → ${r1.r.length}), 1 quiet count (late-vote ${q0} → ${q1}; ${res})`);
       }
       // back to the room for the next game (the host's BACK TO THE ROOM)
-      await host.evaluate(c => import('/js/firebase.js').then(fb => fb.update(fb.dbRef(`rooms/${c}/game`), { phase: 'final', phaseEndsAt: null })), H.code);
+      // (HOLD'EM HE11 FIX: the rematch is a LIVE dealer table — a `final` written over it + the room moved on is the attack the phones now play
+      //  through (THE TABLE IS NEVER TAKEN AWAY, 22aeb54f): every seated phone stayed at its table, as it must. It ends the real way — END GAME →
+      //  the dealer → the podium on every phone — and THEN the walk back)
+      if (id === 'holdem') {
+        await host.evaluate(c => import('/js/games/holdem/index.js').then(m => m.endGame({ code: c })), H.code);
+        for (const p of P) await waitFor(p, () => !!document.querySelector('.final-back'), `${tag}: the rematch's own end screen`, 60000);
+      } else await host.evaluate(c => import('/js/firebase.js').then(fb => fb.update(fb.dbRef(`rooms/${c}/game`), { phase: 'final', phaseEndsAt: null })), H.code);
       await H.backToLobby(host);
       for (const p of P) await waitFor(p, () => window.__arcade.route() === 'title' && window.__arcade.state.meta && window.__arcade.state.meta.status === 'lobby', `${tag}: back in the room`, 30000);
       await sleep(1500);

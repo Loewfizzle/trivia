@@ -126,6 +126,39 @@ export function seatTag(x, pl, run) {
   if (x.away) return x.status === 'sitout' ? 'SAT OUT' : 'AWAY';
   return x.status === 'folded' && run ? 'FOLD' : '';
 }
+/**
+ * THE EXIT BUTTON (PURE — HE11, Ben Dec 1: one button, one spot): what it does for this player. → { kind, host, leave, end, inHand }
+ *   leave  'now' (CASH, not in a running hand → at once) · 'after' (in the hand → the dealer queues it) · 'queued' (a tap cancels) ·
+ *          'room' (a TOURNAMENT seat: the dealer has no leave there — back to the room, the seat plays on its clock) · '' (nothing to leave)
+ *   end    the host's op: 'endSession' (CASH) · 'endGame' (TOURNAMENT) · '' (not the host / already ending)
+ *   kind   the button's face: the leave state, else the host's end ('endSession' · 'endGame' · 'ending'), '' = hidden (a busted / watching guest)
+ */
+export function exitOf({ pub, me, host }) {
+  const none = { kind: '', host: !!host, leave: '', end: '', inHand: false };
+  if (!pub || pub.ended || !pub.table) return none;
+  const t = pub.table, cash = pub.mode === 'cash', x = (t.seats || []).find(y => y.id === me) || null, pl = (pub.players || {})[me] || null;
+  const inHand = ['preflop', 'flop', 'turn', 'river'].includes(t.street);   // (table.js#running — the engine stays out of the cartridge's first load)
+  let leave = '';
+  if (x && x.status !== 'out' && !(pl && (pl.left || pl.leaving))) {
+    if (!cash) leave = 'room';
+    else if (pl && pl.after) leave = 'queued';
+    else leave = inHand && (x.status === 'in' || x.status === 'allin') ? 'after' : 'now';
+  }
+  const end = !host || pub.ending ? '' : cash ? 'endSession' : 'endGame';
+  const kind = host && pub.ending && leave !== 'queued' ? 'ending' : leave || end;
+  return { kind, host: !!host, leave, end, inHand };
+}
+/** THE HEIR (PURE — HE11): the host leaves the TABLE (not the room) → an online player still seated (join order — the room's own pick); none in a
+ *  TOURNAMENT → anyone online in the room; null = the host keeps the room. `nextHost` = core/room-logic.js#nextHost. */
+export function heirOf({ pub, me, players, presence, nextHost }) {
+  if (!pub || !pub.table) return null;
+  const at = {};
+  for (const x of pub.table.seats || []) {
+    const pl = (pub.players || {})[x.id];
+    if (players[x.id] && x.status !== 'out' && !x.away && !(pl && (pl.left || pl.leaving || pl.after))) at[x.id] = players[x.id];
+  }
+  return nextHost({ players: at, presence, exclude: me }) || (pub.mode === 'cash' ? null : nextHost({ players, presence, exclude: me }));
+}
 /** I'M BACK / SIT BACK IN (PURE — HE11): offered exactly when the dealer takes it (table.js `back` — an AWAY seat), never a silent 409. */
 export const backOffered = (x, pl) => !!(x && x.away && !(pl && pl.left));
 

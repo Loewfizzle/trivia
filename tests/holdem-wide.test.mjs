@@ -16,7 +16,7 @@ test('THE SIDEWAYS LAYOUT at 844×390 · 844×340 · 932×430 · 874×402 · 667
     for (let k = 1; k <= 7; k++) {
       const L = wideLayout({ w, h, top, bottom, left, right, k }), B = wideBlocks(L), at = `${w}×${h} k=${k}`;
       assert.equal(L.misfits, 0, `${at}: everything found its place`);
-      assert.ok(L.wide && L.box.w > L.box.h * 1.3, `${at}: a WIDE stadium (${Math.round(L.box.w)} × ${Math.round(L.box.h)})`);
+      assert.ok(L.wide && L.box.w > L.box.h * 1.2, `${at}: a WIDE stadium (${Math.round(L.box.w)} × ${Math.round(L.box.h)})`);   // (HE11: 1.3 → 1.2 — the exit button under the ☰ narrows the SE's three-player table a little)
       const parts = ['main', 'cards', 'bet', 'tag'];
       B.seats.forEach((A, i) => {
         B.seats.slice(i + 1).forEach((C, j) => { for (const a of parts) for (const c of parts) assert.ok(!hit(A[a], C[c]), `${at}: seat ${i}.${a} × seat ${i + j + 1}.${c}`); });

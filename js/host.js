@@ -498,7 +498,11 @@ async function pruneProofs(code, keep) {
 export async function backToLobby() {
   if (!hostWriteOk() || !state.code) return;   // (CITY PART 1: the one host-write gate)
   markMove();
+  const was = state.game && state.game.matchId, from = state.code;
   await settleFinal();
+  // (HOLD'EM HE11 FIX — THE LATE WALK BACK: the settle waits up to 6 s; two walks back at once (OVERCLOCK's own phaseEndsAt + the host's ROOM)
+  //  + a start in between → the late one wiped the NEW match. It only ever takes back the match it was asked on)
+  if (state.code !== from || (was && (!state.game || state.game.matchId !== was))) return;
   // (FR7 FIXES B: the seal + the proof nodes stay until the next start — a late report still finds them)
   const g = state.game;
   // (LOBBY 2.0 B — AFTER THE MATCH: the walk back out, THE WINNER's BANNER PLANE + the REMATCH ring all read this stamp — core/room-show.js.

@@ -19,6 +19,9 @@ export const Y = {
  * The board for 5–8 players rises only as much as that needs (HE3's 0.6 when the screen allows it).
  */
 export const ACT = { gapHand: 4, gapPB: 12, preset: 44, gapBet: 3, bet: 18, gapBoard: 3, btn: 56 };
+/** HE11 — THE EXIT BUTTON (css .he-exit): top-left under the ☰ — 12 in, 49 under the safe top; its tap area 44 tall
+ *  (no wider: the SE on its side with 6–8 seats has no more room there) */
+export const EXIT = { x: 12, y: 49, w: 64, h: 36 };
 /** the round buttons' gap (× s) — HE5: wider (HE4: 20) */
 export const BTN_GAP = 30;
 /** HE4 — the board's centre + its card width (pt at s = 1) by the number of OPPONENTS (k): heads-up · 3–4 players · 5–8 players */
@@ -99,6 +102,7 @@ export function tableLayout({ w, h, top = 0, bottom = 0, k = 0 }) {
     hand: { y: handY, card: handCard },
     // (HE8: never past the screen's bottom — the SE with no home bar: 2–3 pt of your plate ran off; every other phone unchanged)
     plate: Math.min(handY + handCard.h / 2 + 4 * s, h - 38),
+    exit: { x0: EXIT.x, y0: top + EXIT.y, x1: EXIT.x + EXIT.w, y1: top + EXIT.y + EXIT.h },
   };
 }
 
@@ -189,6 +193,7 @@ export function blocks(L) {
     // (HE4: THE AWARD BOX under the board at a hand's end — the gold winning hand + a pot's line; the between-hands buttons on the buttons' row)
     award: { x0: L.box.x + 12, x1: L.box.x + L.box.w - 12, y0: L.board.y + L.board.card.h / 2 + 9 * s, y1: L.board.y + L.board.card.h / 2 + 9 * s + 50 * s },
     minisDone: rect(cx, L.buttons, 280, 44),
+    exit: L.exit,
   };
 }
 export const overlaps = (a, b, pad = 0) => a.x0 < b.x1 + pad && b.x0 < a.x1 + pad && a.y0 < b.y1 + pad && b.y0 < a.y1 + pad;

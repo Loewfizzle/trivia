@@ -16,13 +16,15 @@ import { avatar, tubeButton } from '../../ui/components.js';
 import { createFinal } from '../../ui/final.js';
 import { endMode } from '../../ui/fin-neon.js';
 import { colorHex } from '../../config.js';
+import { setState } from '../../store.js';
+import { nextHost } from '../../core/room-logic.js';
 import { dbRef, onValue, serverNow } from '../../firebase.js';
 import { settings, onSettings } from '../../audio/settings.js';
 import { installTestHook, removeTestHook } from '../kit/hook.js';
 import { legalActions, running } from './table.js';
 import { handLabel, evaluate, bestFive } from './rank.js';
 import { fromWire } from './wire.js';
-import { levelLine, othersInOrder, sidePots, clockOf, pokeIn, POKE_RETRY_MS, SAFE_RELEASE_MS, ordinal, seatTag, backOffered } from './logic.js';
+import { levelLine, othersInOrder, sidePots, clockOf, pokeIn, POKE_RETRY_MS, SAFE_RELEASE_MS, ordinal, seatTag, backOffered, exitOf, heirOf } from './logic.js';
 import { tableLayout, betSpot, cardsSpot, dealerSpot } from './layout.js';
 import { wideLayout, stageOf } from './layout-wide.js';
 import { freshEvents, schedule, drawnSeats, awardLine, winLine, winningCards } from './motion-plan.js';
@@ -31,6 +33,7 @@ import { faceSvg, cardName } from './card-art.js';
 import { dealer, SLOW_MS } from './index.js';
 import { gameAwake } from '../../wakelock.js';
 import { SHOT_MS } from './structure.js';
+import { endGameLine } from './meta.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { soundPlan, tickSecond } from './sound-plan.js';
 import { fetchSounds, decodeAll, playCues, playSound, played, planned, stopAll } from './sfx.js';
@@ -53,7 +56,8 @@ const CHIP = { seat: { d: 13, o: { ...BET, maxStacks: 2 } }, hero: { d: 15, o: B
   // HE7 — YOUR bet sideways: ≤ 2 stacks over its amount (the felt beside your cards — layout-wide.js#MYBET)
   heroWide: { d: 14, o: { ...BET, maxStacks: 2 } } };
 export { CHIP };
-const LEAVE_TEXT = { now: ['LEAVE', 'TABLE'], after: ['LEAVE', 'AFTER THIS HAND'], queued: ['LEAVING', 'AFTER THIS HAND', 'CANCEL'] };
+const EXIT_TEXT = { now: ['LEAVE', 'TABLE'], room: ['LEAVE', 'TABLE'], after: ['LEAVE', 'AFTER THIS', 'HAND'], queued: ['LEAVING', 'AFTER HAND', 'CANCEL'],
+  endSession: ['END', 'SESSION'], endGame: ['END', 'GAME'], ending: ['ENDING', 'AFTER THIS', 'HAND'] };
 
 export function createView() {
   let st = null, root = null, els = {}, L = null;           // L = the layout (layout.js) for the current size + seat count
@@ -203,7 +207,6 @@ export function createView() {
     root = h('div.he', { dataset: { msgUnder: '', tier: '2', orient: typeof innerWidth === 'number' && innerWidth > innerHeight ? 'wide' : 'tall' } });
     els.bd = h('div.he-bd', { 'aria-hidden': 'true' });
     els.level = h('div.he-level', { 'aria-live': 'off' });
-    els.host = h('div.he-hostbar');
     els.table = h('div.he-table', h('div.he-rail'), h('div.he-felt', h('div.he-betline')));
     els.print = h('div.he-print', { 'aria-hidden': 'true' }, 'NEON SPEAKEASY');
     els.seats = h('div.he-seats');
@@ -219,10 +222,10 @@ export function createView() {
     els.fx = h('div.he-fx', { 'aria-hidden': 'true' });
     els.award = h('div.he-awardbox', { 'aria-live': 'polite' });   // (the hand's end: the winning hand + each pot's line — under the board)         // THE MOTION's ghosts: over the felt, under your buttons + your cards
     els.toasts = h('div.he-toasts', { 'aria-live': 'polite' });
-    // LEAVE TABLE (HE4 — Group 4, CASH): near your cards, only between hands (or while you're sat out); a confirm, then you spectate
-    // HE5 (Ben): ALWAYS there in CASH — LEAVE TABLE (between hands: a confirm, at once) · LEAVE AFTER THIS HAND (in a hand: the dealer
-    // queues it) · LEAVING AFTER THIS HAND · CANCEL (a second tap)
-    els.leave = h('button.he-leave', { type: 'button', hidden: true, onclick: () => tapLeave() });
+    // ONE EXIT BUTTON, ONE SPOT (HE11 — Ben, Dec 1): top-left under the ☰, the same for everyone, upright + sideways (it replaced the host's END
+    // SESSION bar + the LEAVE by your cards). What it does = logic.js#exitOf: LEAVE TABLE · LEAVE AFTER THIS HAND · LEAVING … CANCEL; the HOST's
+    // tap = the choice card (LEAVE TABLE · END … FOR EVERYONE). In the root, not the stage: it never scales away from the ☰ it sits under
+    els.leave = h('button.he-exit', { type: 'button', hidden: true, onclick: () => tapExit() });
     for (const x of [els.actions, els.leave]) {
       x.addEventListener('pointerdown', onPress);
       for (const k of ['pointerup', 'pointercancel', 'pointerleave']) x.addEventListener(k, onUnpress);
@@ -234,8 +237,8 @@ export function createView() {
     // wide window scales it to the window (one transform — every coordinate the motion uses stays the stage's). The backdrop + the podium
     // stay outside it, at the window's size.
     els.stage = h('div.he-stage');
-    els.stage.append(els.level, els.table, els.print, els.host, els.seats, els.pot, els.board, els.award, els.fx, els.status, els.actions, els.hero, els.leave, els.toasts);
-    root.append(els.bd, els.probeT, els.probeB, els.probeL, els.probeR, els.stage);
+    els.stage.append(els.level, els.table, els.print, els.seats, els.pot, els.board, els.award, els.fx, els.status, els.actions, els.hero, els.toasts);
+    root.append(els.bd, els.probeT, els.probeB, els.probeL, els.probeR, els.stage, els.leave);
     // the screen spans the window (no phone column) — the console's corner buttons pin to the window's corners (css: body.he-on)
     el.classList.add('he-screen');
     document.body.classList.add('he-on');
@@ -293,6 +296,7 @@ export function createView() {
     if (cues.length) playCues(cues);
     paintFinal();
     schedulePoke();
+    passOn();
     if (pub) primed = true;   // (HE10 — A38: primed only once a TABLE was shown — a refresh's first update with no table stays silent)
     wake();
     { const RH = globalThis.__nsRunHold; if (RH && (RH.on || RH.wait) && !holdsRun()) pingRouter(); }   // (the table over / this seat out — follow the room)
@@ -325,6 +329,7 @@ export function createView() {
     destroyed = true;
     if (ownOff) { ownOff(); ownOff = null; }
     if (busy) { clearTimeout(busy.capT); clearTimeout(busy.safeT); }
+    if (exitSheet) exitSheet.sheet.close();
     gameAwake(null);   // (HE8: back to the console's own wake rule)
     cancelAnimationFrame(raf); raf = 0; clearTimeout(levelT);
     document.removeEventListener('visibilitychange', onVis);
@@ -457,7 +462,7 @@ export function createView() {
     // HE7 — the sideways pieces (css "HE7 — THE SIDEWAYS TABLE": every rule scoped to [data-orient='wide'] — the portrait never reads these)
     if (L.wide) {
       const cx = B.x + B.w / 2, koW = Math.min(420, B.w - 60);
-      for (const [k2, v] of Object.entries({ '--act-x': L.act.x, '--act-w': L.act.w, '--label-y': L.label, '--level-y': L.level, '--leave-y': L.leave,
+      for (const [k2, v] of Object.entries({ '--act-x': L.act.x, '--act-w': L.act.w, '--label-y': L.label, '--level-y': L.level,
         '--clock-y': L.clock, '--status-y': L.status, '--side-top': L.sideTop, '--award-w': L.award, '--ko-x': cx - koW / 2, '--ko-w': koW, '--btn-gap': L.gap })) root.style.setProperty(k2, `${v}px`);
     }
     lastSig = '';
@@ -498,7 +503,6 @@ export function createView() {
     paintBoard();
     paintHero();
     paintActions();
-    paintHostBar();
     paintNumbers();
     pickBar();
     if (respread) glide();
@@ -812,17 +816,16 @@ export function createView() {
     // the seat's own buttons (between turns): SHOW · REBUY · SIT BACK · I'M BACK · TAKE A SEAT
     if (current() && !pub.ended) kids.push(...seatButtons(x, t));
     if (kids.some(k => k.classList.contains('he-minis'))) status = '';   // (a button of your own wins the line's spot)
-    const lv = leaveState();
+    const X = exit(), lv = X.kind;
     if (els.leave.dataset.k !== lv) {
       els.leave.dataset.k = lv;
       els.leave.hidden = !lv;
-      const [b, sm, em] = LEAVE_TEXT[lv] || [];
+      const [b, sm, em] = EXIT_TEXT[lv] || [];
       els.leave.replaceChildren(...(lv ? [h('b', b), h('small', sm), em ? h('em', em) : null].filter(Boolean) : []));
       els.leave.setAttribute('aria-label', lv ? [b, sm, em].filter(Boolean).join(' ') : '');
       els.leave.classList.toggle('is-queued', lv === 'queued');
     }
-    const canLeaveNow = lv === 'now';
-    if (!canLeaveNow && leaveSheet) leaveSheet.close();
+    if (exitSheet) exitSheet.sync(X);
     if (els.status.textContent !== status) els.status.textContent = status;
     els.status.hidden = !status;
     // (THE TAP WATCH: a control is never rebuilt under a finger — only when what it says changed)
@@ -924,47 +927,93 @@ export function createView() {
     if (backOffered(x, pl)) out.push(h('button.he-mini.is-gold', { type: 'button', onclick: () => send('back') }, cash ? 'SIT BACK IN' : 'I’M BACK'));
     return out.length ? [h('div.he-minis', out)] : [];
   }
-  /**
-   * LEAVE (CASH, HE5 — always there while you're seated): 'now' = not in a running hand (between hands, sat out, folded) → a confirm, then
-   * at once (your stack counts then); 'after' = in the hand → LEAVE AFTER THIS HAND (the dealer queues it); 'queued' → the tap cancels.
-   */
-  function leaveState() {
-    const t = table(), x = mySeat(), pl = ((pub && pub.players) || {})[me()];
-    if (!pub || pub.mode !== 'cash' || !current() || pub.ended || !x || (pl && (pl.left || pl.leaving))) return '';
-    if (pl && pl.after) return 'queued';
-    return t && running(t) && (x.status === 'in' || x.status === 'allin') ? 'after' : 'now';
-  }
-  function tapLeave() {
-    const k = leaveState();
+  // ------------------------------------------------------------------ THE EXIT (HE11) — one button; its state = logic.js#exitOf (pure)
+  const exit = () => exitOf({ pub: current() ? pub : null, me: me(), host: isHost() });
+  /** who takes the room if this host leaves the table (logic.js#heirOf: an online player still seated) — null = nobody, the host stays host */
+  const heir = () => heirOf({ pub, me: me(), players: st.players || {}, presence: st.presence, nextHost });
+  function tapExit() {
+    const X = exit();
+    if (!X.kind) return;
     vibrate(10);
-    if (k === 'now') confirmLeave();
-    else if (k === 'after') send('leave', { after: true });
-    else if (k === 'queued') send('leave', { after: false });
+    if (X.host) openExit();
+    else if (X.leave === 'now' || X.leave === 'room') openExit();
+    else if (X.leave === 'after') send('leave', { after: true });
+    else if (X.leave === 'queued') send('leave', { after: false });
   }
-  let leaveSheet = null;
-  async function confirmLeave() {
-    if (leaveSheet || leaveState() !== 'now') return;
-    const x = mySeat();
-    const { openSheet } = await lazyImport(import('../../ui/sheet.js'), '../../ui/sheet.js');
-    const go = tubeButton('LEAVE THE TABLE', { kind: 'danger', block: true, onClick: () => { if (leaveSheet) leaveSheet.close(); send('leave'); } });
-    const stay = tubeButton('STAY', { kind: 'ghost', block: true, onClick: () => { if (leaveSheet) leaveSheet.close(); } });
-    leaveSheet = openSheet({ title: 'LEAVE THE TABLE?', cls: 'he-sheet', body: [
-      // (HE10 — A18: you sit back down with the chips you left with; only at zero is it a fresh 1,000 — Ben's A46 wording)
-      h('p.he-leave-p', x && x.stack > 0 ? `Your ${fmt(x.stack)} chips count in the ledger. You can watch the table — or sit back down with them later.`
-        : 'You leave with nothing in front of you. You can watch the table — or sit back down with a fresh 1,000 chips.'),
-      h('div.he-leave-row', go, stay)], onClose: () => { leaveSheet = null; } });
-    if (leaveState() !== 'now' && leaveSheet) leaveSheet.close();   // (a hand was dealt while the sheet opened)
+  /** this player leaves the table. CASH = the dealer's leave (at once, or queued) — you watch the table; a TOURNAMENT has no dealer leave: back to
+   *  the room (☰'s QUIT TO THE ROOM), the seat plays on its clock; a host hands the room on first */
+  async function doLeave(k) {
+    if (k === 'after') return send('leave', { after: true });
+    if (k === 'queued') return send('leave', { after: false });
+    if (k === 'now') return send('leave');            // (a host: passOn() hands the room on once the table shows the seat left)
+    if (k !== 'room' || !st.game) return null;
+    const m = st.game.matchId;
+    if (isHost()) await passHost();
+    if (destroyed) return null;
+    setState({ quit: m });
+    lazyImport(import('../../ui/toast.js'), '../../ui/toast.js').then(t => t.toast('You left the table', 'info', { ms: 3200, sub: 'You’ll be dealt into the next one.' })).catch(() => {});
+    return null;
+  }
+  let passing = 0;
+  async function passHost() {
+    const to = heir();
+    if (!to || !isHost()) return false;
+    return lazyImport(import('../../room.js'), '../../room.js').then(r => r.makeHost(to, { inGame: true })).then(ok => ok === true).catch(() => false);
+  }
+  /** THE HOST LEFT THE TABLE (CASH — state-driven: a queued leave, a lock, a refresh all land here): the room goes to an online player still
+   *  seated; nobody there = the host stays (the table keeps its host) */
+  function passOn() {
+    if (!pub || !current() || pub.ended || pub.mode !== 'cash' || !isHost() || Date.now() - passing < 4000) return;
+    const pl = (pub.players || {})[me()];
+    if (!pl || !pl.left || mySeat() || !heir()) return;
+    passing = Date.now();
+    passHost();
+  }
+  // THE CHOICE CARD (the host) / the confirm (a player) — ONE sheet, its rows rebuilt only when what they say changes (a hand dealt, the host
+  // moved on, the end): a phone that locks or refreshes mid-choice just sees the table again
+  let exitSheet = null, exitOpening = false;
+  async function openExit() {
+    if (exitSheet || exitOpening) return;
+    exitOpening = true;
+    const mod = await lazyImport(import('../../ui/sheet.js'), '../../ui/sheet.js').catch(() => null);
+    exitOpening = false;
+    const X0 = exit();
+    if (!mod || destroyed || !X0.kind || exitSheet) return;
+    const body = h('div.he-exit-body');
+    let key = '';
+    const close = () => { if (exitSheet) exitSheet.sheet.close(); };
+    const bodyOf = X => {
+      const x = mySeat(), cash = pub.mode === 'cash', to = X.host ? heir() : null;
+      const chips = x ? x.stack : 0, rows = [];
+      if (X.leave) {
+        const label = { now: 'LEAVE TABLE', room: 'LEAVE TABLE', after: 'LEAVE AFTER THIS HAND', queued: 'STAY — CANCEL LEAVING' }[X.leave];
+        const note = X.leave === 'queued' ? 'You leave when this hand is over.'
+          : X.leave === 'room' ? 'The game goes on. Your seat checks or folds when its clock runs out, and you go back to the room.'
+            : chips > 0 ? `The game goes on. Your ${fmt(chips)} chips count in the ledger. You can watch the table, or sit back down with them later.`
+              : 'You leave with nothing in front of you. You can watch the table, or sit back down with a fresh 1,000 chips.';
+        rows.push(h('p.he-leave-p', note, X.host && X.leave !== 'queued' && to ? h('b', ` ${who(to).name} becomes the host.`) : null),
+          tubeButton(label, { kind: X.host || X.leave === 'queued' ? 'secondary' : 'danger', block: true, size: 'xl', cls: 'he-exit-go', onClick: () => { const k = exit().leave; close(); if (k) doLeave(k); } }));
+      }
+      if (X.host && X.end) {
+        rows.push(h('p.he-leave-p', X.end === 'endSession' ? `The session closes${X.inHand ? ' when this hand is over' : ' now'}. Everyone sees the ledger.` : endGameLine(st.live && st.live.table) || 'The game ends now, placed by chips.'),
+          tubeButton(X.end === 'endSession' ? 'END SESSION FOR EVERYONE' : 'END GAME FOR EVERYONE', { kind: 'danger', block: true, size: 'xl', cls: 'he-exit-end', confirm: 'TAP AGAIN TO END', onClick: () => { const op = exit().end; close(); if (op) send(op); } }));
+      } else if (X.host && pub.ending) rows.push(h('p.he-leave-p', 'The session ends when this hand is over.'));
+      if (!X.host) rows.push(tubeButton('STAY', { kind: 'ghost', block: true, cls: 'he-exit-stay', onClick: close }));
+      return rows.filter(Boolean);
+    };
+    const sync = X => {
+      const k = JSON.stringify([X.kind, X.host, X.leave, X.end, X.inHand, X.host ? heir() : 0]);
+      if (k === key) return;
+      // (a player's confirm is for leaving NOW: a hand dealt meanwhile closes it, as ever; a card with nothing left on it closes too)
+      if (key && (!X.kind || (!X.host && X.leave !== 'now' && X.leave !== 'room'))) { close(); return; }
+      key = k;
+      body.replaceChildren(...bodyOf(X));
+    };
+    sync(X0);
+    const sheet = mod.openSheet({ title: X0.host ? (X0.leave ? 'LEAVE OR END?' : 'END IT?') : 'LEAVE THE TABLE?', cls: 'he-sheet', theme: 'holdem', body: [body], onClose: () => { exitSheet = null; } });
+    exitSheet = { sheet, sync };
   }
   const lastDoneAt = t => { const e = [...(pub.ev || [])].reverse().find(v => v.t === 'pot' && v.hand === t.hand); return e ? e.at : null; };
-
-  function paintHostBar() {
-    const cash = pub && pub.mode === 'cash' && current() && !pub.ended;
-    const want = cash && isHost() ? (pub.ending ? 'ending' : 'end') : '';
-    if (els.host.dataset.k === want) return;
-    els.host.dataset.k = want;
-    els.host.replaceChildren(...(want === 'end' ? [tubeButton('END SESSION', { kind: 'ghost', size: 'sm', confirm: 'TAP AGAIN TO END', onClick: () => send('endSession') })]
-      : want === 'ending' ? [h('small.he-ending', 'ENDS AFTER THIS HAND')] : []));
-  }
 
   // ------------------------------------------------------------------ THE MOTION's view of the table (motion.js) — positions from the layout
   const heroPos = what => {
@@ -1103,7 +1152,7 @@ export function createView() {
   // ------------------------------------------------------------------ the E2E's hook (localhost / ?emu only)
   const hook = {
     pub: () => pub, hole: () => hole, layout: () => L, holds: () => holdsRun(), ownTable: () => !!ownOff,   // (THE BEFORE-LAUNCH PASS: the run hold)
-    ko: () => (els.ko ? els.ko.textContent : null), spectating: () => !!els.hero.querySelector('.he-spec'), leave: () => (els.leave.hidden ? '' : els.leave.dataset.k),
+    ko: () => (els.ko ? els.ko.textContent : null), spectating: () => !!els.hero.querySelector('.he-spec'), leave: () => (els.leave.hidden ? '' : exit().leave), exit: () => exit(), heir: () => heir(),
     motion: () => !!(motion && motion.busy()), award: () => awardNow && awardNow.line, potLine: () => els.pot.textContent + els.award.textContent,
     legal: () => { const t = table(); return t && running(t) ? legalActions(t) : null; },
     table: () => table(), slider: () => (sliderCtl && sliderCtl.el.isConnected ? { value: sliderCtl.value(), stops: sliderCtl.stops.slice() } : null),   // (HE11)

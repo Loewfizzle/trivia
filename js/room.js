@@ -589,10 +589,10 @@ export async function leaveRoom({ keepSeat = false, reason = null, heir: given =
 // SHELL 2.0 B2 — MAKE HOST (the owner, Nov 4 7:54 pm): the host hands the room to another player — IN THE ROOM (never mid-match), only to a
 // player who is ONLINE (the rules check it too: meta/hostId takes a live, online, unkicked player). meta/hostBy says who handed it over, so
 // every phone says it once (host.js#watchHand): "MIKE is the host now" · "YOU’RE THE HOST NOW". → true | a reason (a string)
-export async function makeHost(uid) {
+export async function makeHost(uid, { inGame = false } = {}) {   // (inGame — HOLD'EM HE11: the host LEAVES THE TABLE mid-match, the game goes on)
   const code = state.code, P = state.players || {};
   if (!code || !state.meta || state.meta.hostId !== state.uid) return 'Only the host can do that.';
-  if (state.meta.status === 'playing') return 'Not during a match — in the room.';
+  if (state.meta.status === 'playing' && !inGame) return 'Not during a match — in the room.';
   if (!uid || uid === state.uid || !P[uid]) return 'They’re not in the room.';
   if (!isOnline(state.presence, uid)) return 'They’re offline — they need to be here.';
   try { await update(dbRef(`${R(code)}/meta`), { hostId: uid, hostBy: state.uid, hostBeat: serverTimestamp() }); return true; }

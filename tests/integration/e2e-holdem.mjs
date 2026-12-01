@@ -707,7 +707,7 @@ await H.run(async () => {
     }
     if (li != null) {
       leftUid = await uidOf(pages[li]); leftName = NAMES[li];
-      await pages[li].evaluate(() => document.querySelector('.he-leave').click());
+      await pages[li].evaluate(() => document.querySelector('.he-exit').click());
       for (let w = 0; w < 50 && (await pages[li].evaluate(() => window.__holdem.leave())) !== 'queued'; w++) await sleep(150);
       const q = await pages[li].evaluate(() => window.__holdem.leave());
       await Promise.resolve(H.shot(pages[li], 'he-06-leave')).catch(() => {});
@@ -724,10 +724,34 @@ await H.run(async () => {
       ok(la && la.view === false && la.wanted === false, `THE WAKE LOCK released after ${leftName} LEFT the table (${la && la.wanted ? 'still on' : 'off'})`);
     } else ok(false, 'LEAVE: the button never offered LEAVE AFTER THIS HAND');
   }
-  // END SESSION: the host's button, twice (the second tap confirms) → the session closes when the running hand ends
-  await nh.evaluate(() => { const b = document.querySelector('.he-hostbar button'); b && b.click(); });
+  // HE11 — ONE EXIT BUTTON: the host's tap = the choice card (LEAVE … · END SESSION FOR EVERYONE); a refresh mid-choice = the table again, clean
+  const openCard = async p => { for (let k = 0; k < 8 && !(await p.$('.he-exit-body .btn')); k++) { await p.evaluate(() => { const b = document.querySelector('.he-exit'); b && b.click(); }); await sleep(700); } };
+  {
+    await openCard(nh);
+    const card = await nh.evaluate(() => ({ go: (document.querySelector('.he-exit-go') || {}).textContent || '', end: (document.querySelector('.he-exit-end') || {}).textContent || '', x: !!document.querySelector('.he-sheet .sh-x') }));
+    ok(/LEAVE|STAY/.test(card.go) && card.end === 'END SESSION FOR EVERYONE' && card.x, `THE HOST's CHOICE CARD: ${card.go} · ${card.end} + a close`);
+    await H.shotAll(nh, 'he-07-exit-host');
+    await nh.reload(); await ready(nh, 'the host after a refresh mid-choice');
+    await waitFor(nh, () => { const b = document.querySelector('.he-exit'); return !!b && !b.hidden; }, 'the exit button after the refresh', 20000);
+    ok(!(await nh.$('.he-exit-body')), 'A REFRESH MID-CHOICE: the table again, no card, the button in its place');
+    const spot = await Promise.all(alive().map(i => pages[i].evaluate(() => { const b = document.querySelector('.he-exit'); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(','); })));
+    ok(new Set(spot.filter(Boolean)).size === 1, `ONE SPOT: the same box on every phone that has it (${[...new Set(spot.filter(Boolean))].join(' | ')})`);
+    // the host LEAVES THE TABLE: the game goes on, an online player still seated is the host
+    const old = await uidOf(nh), hand0 = (await pub(nh)).hand;
+    await openCard(nh);
+    await nh.evaluate(() => document.querySelector('.he-exit-go').click());
+    const t0 = Date.now(); let now = old;
+    while (now === old && Date.now() - t0 < 90000) { for (const i of alive()) await moveOn(pages[i], 'passive'); await sleep(200); now = await evalIn(nh, s => s.meta.hostId); }
+    const ni = alive().find(i => H.uids[i] === now);
+    const st = await nh.evaluate(id => { const n = window.__arcade.state.live.table; return { left: !!(n && n.p && /"left":true/.test(n.p[id] || '')), status: window.__arcade.state.meta.status, spec: window.__holdem.spectating() }; }, old);
+    ok(now !== old && ni != null && st.left && st.status === 'playing' && st.spec, `THE HOST LEFT THE TABLE: ${ni != null ? NAMES[ni] : now} is the host, the game goes on (hand ${hand0} → ${(await pub(nh)).hand}), the old host watches (${JSON.stringify(st)})`);
+    if (ni != null) nh = pages[ni];
+  }
+  // END SESSION: the card's red button, twice (the second tap confirms) → the session closes when the running hand ends
+  await openCard(nh);
+  await nh.evaluate(() => { const b = document.querySelector('.he-exit-end'); b && b.click(); });
   await sleep(300);
-  await nh.evaluate(() => { const b = document.querySelector('.he-hostbar button'); b && b.click(); });
+  await nh.evaluate(() => { const b = document.querySelector('.he-exit-end'); b && b.click(); });
   await drive('passive', p => p.evaluate(() => window.__arcade.state.game && window.__arcade.state.game.phase === 'final'), 'END SESSION → the podium', { timeout: 120000, watch: nh });
   const cf = await pub(nh);
   const sum = (cf.ledger || []).reduce((n, r) => n + r.net, 0);
