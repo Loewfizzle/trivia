@@ -426,6 +426,8 @@ async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
 
   const tried = claim.snapshot.val() || {};
   const outcomes = mergeOutcomes(tried.o, await applyMatch(key, ex, pids, now, { code, meta, win }, at));
+  // (JAYWALK SEASONS 2 — a run THE HOLD kept: its OWN player's outcome says so (`hd`) — the end screen's YOUR SCORE IS BEING CHECKED)
+  for (const r of ex.rejected) if (r && r.v === 'held' && outcomes[pids[r.uid]] && !outcomes[pids[r.uid]].skip) outcomes[pids[r.uid]].hd = 1;
   // THE ONE DAY LINE (FR7 FIXES C — M4): a player skipped by the 45 s gap (two queued matches flushed seconds apart) or a transaction that didn't
   // commit is NOT sealed done — the result waits ('retry', the outcomes so far kept) and the phone is told 425 + retryAfter; the next try credits
   // the rest (the credited ones skip as 'counted' — exactly once by pstats m/{key})

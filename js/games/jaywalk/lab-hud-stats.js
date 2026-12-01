@@ -16,8 +16,9 @@ export function dropKinds(list, work = null, { pairMs = LATE_PAIR_MS, jsMs = JS_
   return { late, bigJs };
 }
 
-/** TAP (Nov 30) — THE TAP LINE (PURE): lift → the first drawn frame with the kid moving (ms, each tap on a standing kid) + the taps dropped */
-export const tapLine = (list, eaten) => { let sum = 0, w = 0; for (const v of list) { sum += v; if (v > w) w = v; } return `TAP avg ${list.length ? (sum / list.length).toFixed(0) : '—'} ms\nworst ${list.length ? w.toFixed(0) : '—'} · EATEN ${eaten}`; };
+/** TAP (Nov 30) — THE TAP LINE (PURE): lift → the first drawn frame with the kid moving (ms, each tap on a standing kid that HOPPED — a refused hop is
+ *  never timed: SEASONS 2) + the worst one's lane (`at[i]`: the lane he stood on) + the taps dropped */
+export const tapLine = (list, eaten, at = null) => { let sum = 0, w = 0, k = -1; for (let i = 0; i < list.length; i++) { sum += list[i]; if (list[i] > w) { w = list[i]; k = i; } } return `TAP avg ${list.length ? (sum / list.length).toFixed(0) : '—'} ms\nworst ${list.length ? w.toFixed(0) : '—'}${at && k >= 0 && at[k] != null ? ` @ L${at[k]}` : ''} · EATEN ${eaten}`; };
 
 /** PURE: frame intervals (ms) → { n, fps, drops, big, p50, p95, p99, worst } — the meter's + the perf runs' ONE reading */
 export function frameStats(list, { dropMs = DROP_MS, bigMs = BIG_MS } = {}) {

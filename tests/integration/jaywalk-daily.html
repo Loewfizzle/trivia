@@ -61,6 +61,7 @@ import { TICK_HZ } from '/js/games/jaywalk/tuning.js';
 import { greedyBot } from '/js/games/jaywalk/bot.js';
 import { wireControls } from '/js/games/jaywalk/controls.js';
 import { jwLanes, bestStep, bestView } from '/js/core/daily-best.js';
+import { CV_LATEST, CV_REV } from '/js/games/jaywalk/versions.js';
 
 const q = new URLSearchParams(location.search), EMU = q.has('emu'), $ = id => document.getElementById(id);
 const TICK_MS = 1000 / TICK_HZ;
@@ -87,7 +88,7 @@ async function apiJudge() {
   await api('profile', { action: 'ensure', name: q.get('name') || 'TESTER', avatar: 'bolt', color: 'cyan' });
   want('jaywalk-daily');   // (THE PARKED DATABASE: the chunks need the socket)
   return {
-    call: body => api('daily', { game: 'jaywalk', ...body }),
+    call: body => api('daily', { game: 'jaywalk', ...(body.action === 'start' ? { cvs: CV_LATEST, cvr: CV_REV } : {}), ...body }),   // (J2 — START says the course version this page knows: the server picks the day's)
     today: () => api('daily', { action: 'today' }),
     chunk: (path, k, s) => set(dbRef(`${path}/c/${k}`), { s, at: serverTimestamp() }),
     end: path => set(dbRef(`${path}/e`), serverTimestamp()).catch(() => {}),
@@ -140,8 +141,8 @@ async function start() {
   let r;
   try { r = await judge.call({ action: 'start' }); } catch (e) { S.err = e.code || e.message; msg(e.code === 'no_tries' ? 'NO TRIES LEFT TODAY — they come back at 4 am.' : `START failed (${e.code || e.message})`); if (e.extra) take(e.extra); paint(); return; }
   sample(r, d0, Date.now()); take(r);
-  const { seed, go, path } = r.run;
-  T = { seed, go, path, i: r.run.try, run: createRun({ seed, mode: 'daily' }), course: createCourse(seed), log: [], queue: [], sent: 0, k: 0, done: false, bot: auto ? greedyBot({ seed: q.get('bot') || 'auto' }) : null, upT: 0 };
+  const { seed, go, path } = r.run, cv = r.run.cv === 2 ? 2 : 1;
+  T = { seed, go, path, cv, i: r.run.try, run: createRun({ seed, mode: 'daily' }), course: createCourse(seed, { cv }), log: [], queue: [], sent: 0, k: 0, done: false, bot: auto ? greedyBot({ seed: q.get('bot') || 'auto' }) : null, upT: 0 };
   view.draw(T.run, T.course, 0, 16);
   T.upT = setInterval(upload, 1000);
   paint();
@@ -164,7 +165,7 @@ async function finish(why = 'fin') {
   sample(r, d0, Date.now()); take(r);
   const server = r.try ? r.try.l : null;
   // (as it stands: a hop in the air at the end still LANDS in the replay — the phone's own replay of its log is what the server must match)
-  const mine = replay({ seed: t.seed, mode: 'daily', log: t.log }).lanes;
+  const mine = replay({ seed: t.seed, mode: 'daily', log: t.log, cv: t.cv }).lanes;
   S.ends.push({ i: t.i, live: live.lanes, replay: mine, tick: live.tick, server, why, hops: t.log.length });
   msg(`TRY ${t.i + 1}: ${server} LANES on the server · ${mine} replayed on this phone${server === mine ? ' — REPLAY = SERVER' : ''}${r.raised ? ' · A BETTER TRY' : ''}`);
   paint();

@@ -36,6 +36,7 @@ export function buildEnd(el, { line, lanes, note = '', gold = false }) {
     best, avg);
   return {
     /** `av` (JT2 — THE BOARD's AVERAGE, "AVG 225"): beside YOUR BEST · n; under a NEW BEST on its own quiet line (the gold line is big) */
+    checked() { if (!el.querySelector('.jw-fin-chk')) avg.after(h('div.jw-fin-chk', 'YOUR SCORE IS BEING CHECKED')); },
     best(text, isNew, av = '') {
       best.textContent = av && !isNew ? `${text} · ${av}` : text; avg.textContent = av && isNew ? av : '';
       if (isNew && !best.classList.contains('is-new')) { best.classList.add('is-new'); el.classList.add('is-new'); }
@@ -81,14 +82,14 @@ function matchScene(el, game, state) {
   const E = endOf(game, uid, code), place = (standings(game).find(r => r.uid === uid) || {}).rank || 0;
   // (compact: the frame's WINNER line leads and the list follows — the words, then ONE line: the lanes + the place)
   const lanesTxt = `${num(E.lanes)} ${E.lanes === 1 ? 'LANE' : 'LANES'}`;
-  buildEnd(el, { gold: E.ship, line: E.ship ? `YOU ${E.line}` : E.line, lanes: E.lanes, note: game.unproven ? `${lanesTxt} · NOT COUNTED — NO LINE TO THE BOARD` : place ? `${E.ship ? '' : `${lanesTxt} · `}YOU FINISHED ${place}${['', 'ST', 'ND', 'RD'][place] || 'TH'}` : lanesTxt });
+  const B = buildEnd(el, { gold: E.ship, line: E.ship ? `YOU ${E.line}` : E.line, lanes: E.lanes, note: game.unproven ? `${lanesTxt} · NOT COUNTED — NO LINE TO THE BOARD` : place ? `${E.ship ? '' : `${lanesTxt} · `}YOU FINISHED ${place}${['', 'ST', 'ND', 'RD'][place] || 'TH'}` : lanesTxt });
   // H6A — THE MOTHERSHIP = A FINISH LINE: gold words, the lanes big, a crown + a gold burst (the css — transform + opacity only)
   if (E.ship) { el.classList.add('is-ship'); el.prepend(h('div.jw-fin-crown', { 'aria-hidden': 'true' }, h('i'), h('b'))); }
   // H6A — YOUR BEST ANYWHERE: a counted match run past your best = NEW BEST here too (the server's own answer for this match)
   if (code && E.lanes > 0 && !game.unproven) lazyImport(import('../../profile/queue.js'), '../../profile/queue.js').then(Q => {
     watchBest(Q);
     const k = Q.matchKey(code, game.matchId), nb = h('div.jw-fin-best');
-    const show = o => { const pb = o && (o.pbs || []).find(x => x.b === BOARD); if (!pb || nb.isConnected || !el.isConnected) return; setPref('best', pb.v); nb.textContent = pb.prev != null ? `NEW BEST · WAS ${num(pb.prev)}` : 'NEW BEST'; nb.classList.add('is-new'); el.querySelector('.jw-fin-best').after(nb); lazyImport(import('./sfx.js'), './sfx.js').then(S => S.play('new-best')).catch(() => {}); };
+    const show = o => { if (o && o.hd && el.isConnected) B.checked(); const pb = o && (o.pbs || []).find(x => x.b === BOARD); if (!pb || nb.isConnected || !el.isConnected) return; setPref('best', pb.v); nb.textContent = pb.prev != null ? `NEW BEST · WAS ${num(pb.prev)}` : 'NEW BEST'; nb.classList.add('is-new'); el.querySelector('.jw-fin-best').after(nb); lazyImport(import('./sfx.js'), './sfx.js').then(S => S.play('new-best')).catch(() => {}); };
     show(Q.outcomeFor(k));
     const off = Q.onOutcome((kk, o) => { if (kk === k) show(o); }), iv = setInterval(() => { if (!el.isConnected) { clearInterval(iv); off(); } }, 3000);
   }).catch(() => {});
@@ -131,6 +132,7 @@ export function finalScene(el, game, state) {
       // (JT2 — THE BOARD's AVERAGE beside your best: the server's, after this run — from 5 counted solo runs; a dash under that — else the mirror's)
       const av = avgLabel(o.av && BOARD in o.av ? o.av[BOARD] : mirrorAv);
       if (pb || cur != null) answered = true;
+      if (o.hd) B.checked();
       if (pb) {
         setPref('best', pb.v);
         B.best(pb.prev != null ? `NEW BEST · WAS ${num(pb.prev)}` : 'NEW BEST', true, av);

@@ -17,7 +17,7 @@ export const COUNT_MS = 3000;             // (3 · 2 · 1 before GO)
 export const GO_LEAD_MS = 2000;
 /** no GO at all this long after the count's end (no signal anywhere, the rules not published) → the match plays UNPROVEN, never counted */
 export const NO_GO_MS = 3000;
-export const END_GRACE_MS = 4000;
+export const END_GRACE_MS = 9000;   // (past the judge's own 8 s lateness — FREEFALL's + HIGH RISE's)
 /** THE DROPPED SIGNAL in a match: a player whose proven log says OUT but whose own end never arrived is waited for this long (their … */
 export const DROP_WAIT_MS = CLOCK.drop;
 /** Call the Winner: a call counts when it was made within this of the caller's own end (the hit is seen first, then the kit's window) */

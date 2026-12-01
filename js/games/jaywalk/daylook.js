@@ -13,7 +13,7 @@ export const callsMax = tier => CALLS_MAX[tier < 0 ? 0 : tier > 2 ? 2 : tier | 0
 
 export const TODS = Object.freeze(['sunrise', 'noon', 'golden', 'sunset', 'night']);
 /** THE BANDS (the sun's elevation, °): the DAY look — whatever AUTO calls day — split into … */
-export const BANDS = Object.freeze({ sunrise: 6, golden: 10, sunset: 2 });
+export const BANDS = Object.freeze({ sunrise: 12, golden: 10, sunset: 2 });
 /** the lab's sun for each forced time of day (the band's look at a typical moment): sunrise just up · sunset in the blue hour's start */
 export const LAB_SUN = Object.freeze({ sunrise: 1.5, noon: 40, golden: 5, sunset: -3.5, night: -20 });
 

@@ -34,7 +34,7 @@ export async function openEndSheet(d, { uid = '', answer = null } = {}) {   // (
     if (t) { const { fitTitle } = await lazyImport(import('./end.js'), './end.js'); fitTitle(t); }   // (the live end screen's own fit: a long headline never overruns the sheet)
     body.dataset.state = 'end';
   } catch {
-    body.replaceChildren(h('p.dy-quiet', why === 'not_finished' ? 'Finish today’s run to see how it ended.' : 'Your run is resting — try again in a minute.'));
+    body.replaceChildren(h('p.dy-quiet', why === 'not_finished' ? 'Finish today’s run to see how it ended.' : 'Couldn’t load your run — try again in a minute.'));
     body.dataset.state = 'error';
   }
   return s;

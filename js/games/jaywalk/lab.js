@@ -157,7 +157,7 @@ async function mount() {
   const queue = createTapQueue();
   // TAP (as the game — view.js): the quiet frame's work · THE TAP METER (`&hud=1`): a tap on a STANDING kid → the first drawn frame with him moving
   const CALM = 3, TAPNOW = Q.get('tap') !== 'old';   // (`&tap=old` — the sounds made at the tap, Safari's click left on: the A / B on the phone)
-  let calm = 0, popN = 0, liftAt = 0;
+  let calm = 0, popN = 0, liftAt = 0, liftLane = 0;
   let lastWork = 0;
   const frames = [], cost = [];   // (the frame times + the work in each frame, for &fps=1 + the pass's measure)
   const FRIEND_Q = /^\d{1,2}$/.test(Q.get('friend') || '') ? Math.max(1, Number(Q.get('friend'))) : 0;
@@ -200,7 +200,7 @@ async function mount() {
     if (isOver(run)) return;
     const stood = run.st === 'idle' && !queue.length && !liftAt, now = performance.now();
     calm = 0;
-    if (queue.ask(run, d, tickIn()) && stood && started) liftAt = at > 0 && at <= now && now - at < 1000 ? at : now;
+    if (queue.ask(run, d, tickIn()) && stood && started) { liftAt = at > 0 && at <= now && now - at < 1000 ? at : now; liftLane = run.y; }
   };
   wireControls(play, { live: () => TAPNOW && started && !isOver(run), onPress: on => { if (view.press) view.press(on && !isOver(run)); }, onHop: hop, onAny: () => { if (isOver(run) && shown && performance.now() - overAt > 300) restart(); } });
 
@@ -211,7 +211,8 @@ async function mount() {
     const ev = [];
     if (safe && run.wall > (run.y - 5) * FP) run.wall = (run.y - 5) * FP;
     step(run, course, d, ev);
-    for (const e of ev) { if (e.e === 'hop' || e.e === 'land') calm = 0; if (e.e === 'landmark') { if (!NOHUD) arrive.show(e.lane, look); if (snd) snd.play('area-arrive'); } if (snd) snd.onEvent(e); if (snd && (e.e === 'hop' || (e.e === 'land' && e.on === 'wood'))) { if (syncs.length >= 400) syncs.shift(); syncs.push({ e: e.e, at: performance.now() }); } }
+    for (const e of ev) { if (e.e === 'bump') liftAt = 0;   // (SEASONS 2: a refused hop — a prop in the way — is no sample: it timed the NEXT tap's hop, the owner's 383 ms)
+      if (e.e === 'hop' || e.e === 'land') calm = 0; if (e.e === 'landmark') { if (!NOHUD) arrive.show(e.lane, look); if (snd) snd.play('area-arrive'); } if (snd) snd.onEvent(e); if (snd && (e.e === 'hop' || (e.e === 'land' && e.on === 'wood'))) { if (syncs.length >= 400) syncs.shift(); syncs.push({ e: e.e, at: performance.now() }); } }
     if (snd && !isOver(run)) for (const q of cuesAt(cues, run, course)) snd.onCue(q);   // (H5A — THE WORLD's SOUNDS: cues.js)
     if (snd && isOver(run)) { snd.onCue({ cue: 'bell-off' }); snd.onCue({ cue: 'tick-off' }); }   // (H5A: the area's name as its gateway shows it — THE DOCKS · LAP 2)
     steps++;
@@ -278,7 +279,7 @@ async function mount() {
       const line = M.cap ? (M.cap - run.t > 10 * TICK_HZ ? `${mode.toUpperCase()} · ${clock(M.cap - run.t)}` : '') : 'ENDLESS';
       if (sub.textContent !== line) sub.textContent = line;   // (TAP: never the same words again in a landing's frame — a text set lays out)
     }
-    if (liftAt) { if (run.st === 'hop') { if (meter) meter.tap(performance.now() - liftAt); liftAt = 0; } else if (performance.now() - liftAt > 400) liftAt = 0; }   // (a bump: no hop, no sample)
+    if (liftAt) { if (run.st === 'hop') { if (meter) meter.tap(performance.now() - liftAt, liftLane); liftAt = 0; } else if (performance.now() - liftAt > 400) liftAt = 0; }   // (a bump: no hop, no sample)
     if (++calm > CALM) { if (calm === CALM + 1) { if (!NOHUD) count.bake(); } else if (snd && TAPNOW) snd.armNext(); }
     if (markUntil && now > markUntil) { mark.textContent = ''; markUntil = 0; }
     lastWork = performance.now() - t0;

@@ -18,9 +18,10 @@ import { dbRef, set as dbSet, serverTimestamp, want, release, expectRefusal } fr
 import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
 import { todayNow, onToday } from '../../daily/today.js';
-import { placeLine, tryEndedLine, NEW_BEST, COUNTS_FROM_TOMORROW } from '../../daily/today-logic.js';
+import { placeLine, tryEndedLine, COUNTS_FROM_TOMORROW } from '../../daily/today-logic.js';
 import { stampSvg } from '../../daily/ticket-art.js';
 import { splitsCard } from './splits-card.js';
+import { tryNote } from './daily-note.js';
 import { CV_LATEST, CV_REV } from './versions.js';
 
 export const GAME_ID = 'jaywalk';
@@ -116,15 +117,14 @@ export function createView() {
     card.dataset.lanes = String(lanes); card.dataset.left = String(left);
     // (J1 — the SERVER's splits for this try (its replay — they win) + its best splits: the faster ones glow; the try still counts by lanes)
     if (splits) splits.server({ ...((r.credit && r.credit.sp) || {}), r: (mine && mine.sp) || (r.credit && r.credit.sp && r.credit.sp.r) || null });
-    const gold = !!(r.newBest && r.best && r.best.day === r.day);
-    const bestS = r.best && r.best.s != null ? r.best.s : r.score;
     const done = left === 0;
     const placeNow = () => { const t = todayNow(), pl = t && t.place && t.place[GAME_ID]; return pl && pl.p ? placeLine(pl.p, Math.max(pl.n || 0, pl.p)) : ''; };
     const setNote = () => {
       if (r.counted === false) { note.textContent = r.held ? 'YOUR SCORE IS BEING CHECKED' : COUNTS_FROM_TOMORROW; return; }
-      note.className = `dy-jw-note dy-jw-end-rec${gold ? ' dy-gold' : ''}`;
-      // (the gold is the DAY's best try's — a worse later try never says NEW DAILY BEST under its own lanes: FREEFALL's rule)
-      note.textContent = gold ? (lanes === jwLanes(r.score) ? NEW_BEST : `${NEW_BEST} · ${lanesOf(jwLanes(r.score))}`) : done ? placeNow() || `BEST OF ${TRIES} · ${lanesOf(jwLanes(r.score))}` : `DAILY BEST · ${lanesOf(jwLanes(bestS))}`;
+      // (the gold is the DAY's best try's alone — a worse later try says DAILY BEST · N LANES: daily-note.js)
+      const N = tryNote(r, lanes, { done, place: done ? placeNow() : '', tries: TRIES });
+      note.className = `dy-jw-note dy-jw-end-rec${N.gold ? ' dy-gold' : ''}`;
+      note.textContent = N.text;
     };
     setNote();
     if (offToday) offToday();
@@ -133,7 +133,7 @@ export function createView() {
     const share = r.score != null ? shareTube(r.day) : null;
     if (done) {
       // the 3rd try: ADMITTED — the best try is the day's result
-      if (lanes !== jwLanes(r.score)) big.after(h('div.dy-jw-best', `YOUR BEST TODAY · ${lanesOf(jwLanes(r.score))}`));
+      if (lanes !== jwLanes(r.score) && !tryNote(r, lanes).day) big.after(h('div.dy-jw-best', `YOUR BEST TODAY · ${lanesOf(jwLanes(r.score))}`));
       card.prepend(h('span.dy-stamp.dy-jw-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
       foot.replaceChildren(...[share, tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => ctx.onBack && ctx.onBack(true) })].filter(Boolean));
       return;

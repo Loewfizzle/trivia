@@ -15,7 +15,7 @@ export function createFrameMeter(parent, read) {
   const at = new Float64Array(RING), dts = new Float32Array(RING);
   let n = 0, head = 0, paintAt = 0, testFrom = 0, test = null, testW = null, last = 0;
   const big = h('div.jw-m-big', '—'), l1 = h('div.jw-m-l'), l2 = h('div.jw-m-l'), l3 = h('div.jw-m-l'), l4 = h('div.jw-m-l'), res = h('div.jw-m-res'), tapEl = h('div.jw-m-tap');
-  let taps = [], eat0 = 0, tapHeld = false;   // (TAP: since the page opened — from a 10 S TEST's start, that test's own, kept until the next one)
+  let taps = [], tapsAt = [], eat0 = 0, tapHeld = false;   // (TAP: since the page opened — from a 10 S TEST's start, that test's own, kept until the next one)
   const btn = h('button.jw-m-btn', { type: 'button', 'aria-label': 'Record a ten second test' }, '10 S TEST');
   const box = h('div.jw-meter', big, l1, l2, l3, l4, btn, res, tapEl);
   const results = [];
@@ -26,11 +26,11 @@ export function createFrameMeter(parent, read) {
   btn.addEventListener('pointerup', e => { e.stopPropagation(); if (pid === e.pointerId) { pid = null; start(); } });
   btn.addEventListener('pointercancel', () => { pid = null; });
   parent.append(box);
-  function start() { if (test) return; taps = []; eat0 = read().eaten || 0; tapHeld = false; test = []; testW = []; testFrom = 0; btn.textContent = 'RECORDING 10'; btn.classList.add('is-on'); }
+  function start() { if (test) return; taps = []; tapsAt = []; eat0 = read().eaten || 0; tapHeld = false; test = []; testW = []; testFrom = 0; btn.textContent = 'RECORDING 10'; btn.classList.add('is-on'); }
   function finish() {
     const s = frameStats(test), w = read(), k = dropKinds(test, testW);
     results.unshift(testLine(s, w, k)); results.length = Math.min(results.length, KEEP);
-    res.textContent = results.join('\n'); tapEl.textContent = tapLine(taps, (w.eaten || 0) - eat0); tapHeld = true; test = null; testW = null; paintAt = 0;
+    res.textContent = results.join('\n'); tapEl.textContent = tapLine(taps, (w.eaten || 0) - eat0, tapsAt); tapHeld = true; test = null; testW = null; paintAt = 0;
     btn.textContent = '10 S TEST'; btn.classList.remove('is-on');
     api.last = { ...s, ...w, ...k };
   }
@@ -43,7 +43,7 @@ export function createFrameMeter(parent, read) {
     l2.textContent = `p95 ${s.p95.toFixed(0)} · WORST ${s.worst.toFixed(0)} ms`;
     l3.textContent = `T${w.tier} @${w.dpr} · SUN ${w.sun ? 'ON' : 'OFF'}${w.smooth ? '' : ' · OLD'}${w.blendOld ? ' · B-OLD' : ''}`;
     l4.textContent = `LOAD ${w.loading ? 'YES' : '—'} · STEPS ${w.changes}`;
-    if (!tapHeld) tapEl.textContent = tapLine(taps, (w.eaten || 0) - eat0);
+    if (!tapHeld) tapEl.textContent = tapLine(taps, (w.eaten || 0) - eat0, tapsAt);
     box.classList.toggle('is-drop', s.big > 0);
     api.now = { ...s, ...w };
   }
@@ -61,8 +61,8 @@ export function createFrameMeter(parent, read) {
       last = now;
       if (!test && now - paintAt >= PAINT_MS) { paintAt = now; paint(now); }
     },
-    /** TAP: a lift → the first drawn frame with the kid moving (ms) */
-    tap(ms) { if (!tapHeld && taps.length < 500) taps.push(ms); },
+    /** TAP: a lift → the first drawn frame with the kid moving (ms) + the lane he stood on */
+    tap(ms, lane = null) { if (!tapHeld && taps.length < 500) { taps.push(ms); tapsAt.push(lane); } },
     taps: () => taps.slice(),
     /** a hidden page: the gap is not a drop */
     gap() { last = 0; },

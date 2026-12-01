@@ -8,7 +8,7 @@ import { seasonWindow } from './season-gate.js';
 import { FOG_HEX, DAY_FOG_HEX, KIND, rgb, createGround, glowMaterial, paintMaterial, neonEnv, dayEnv, createBloom, fogUp, FOG_UP, OCC_LAYER, DAY_ROLL } from './night-fx.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { skyPlan, skyHeld, skyRoom, skyShift, skyOff, SKY_FADE_MS, SKY_LOOK_MS, SKY_BAND, SKY_ASPECT, SKY_LIGHTS, SKY_NEON } from './skyline.js';
-import { CAM, createCamera } from './camera.js';
+import { CAM, createCamera, wallSeen } from './camera.js';
 import { ctx2d, onCanvasLost } from '../../ui/canvas-safe.js';
 import { shade } from './arrival.js';
 import { LINE_HEX, friendFade } from './lines.js';
@@ -979,7 +979,7 @@ export function createNight(host, o = {}) {
       py = A.y; ry = fx.yaw + A.spin; lit = 1.7; px += (rig.x() - px) * A.q; if (A.q >= 1) show = false; else if (FL) FL.lift(px, py, pz, A.q, kidHex, 1);
       if (POSE) { poseB = POSE.jump[0] + 0.5 * POSE.jump[1]; poseK = clamp01(fx.out / 400); }
     }
-    const wallE = run.wall / FP, darkOf = i => clamp01(wallE - i), litOf = i => 1 + fogK * darkOf(i);
+    const wallE = wallSeen(run.wall / FP, ky), darkOf = i => clamp01(wallE - i), litOf = i => 1 + fogK * darkOf(i);
     lit *= litOf(Math.floor(ky));
     kidPos.set(px, flat ? 0.02 : py, pz);
     const SE = SP && SZ.any ? SP : null;

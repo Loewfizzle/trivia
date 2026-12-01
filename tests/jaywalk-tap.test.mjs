@@ -144,7 +144,8 @@ test('the game AND the lab hold their taps in the ONE queue — and the old hand
 });
 
 test('THE TAP METER — its line (the lab, &hud=1): avg + worst (lift → the first drawn frame with the kid moving) + EATEN', () => {
-  assert.equal(tapLine([10, 20, 33], 2), 'TAP avg 21 ms\nworst 33 · EATEN 2'); assert.equal(tapLine([], 0), 'TAP avg — ms\nworst — · EATEN 0');
+  assert.equal(tapLine([10, 20, 33], 2), 'TAP avg 21 ms\nworst 33 · EATEN 2'); assert.equal(tapLine([10, 33, 20], 0, [4, 52, 60]), 'TAP avg 21 ms\nworst 33 @ L52 · EATEN 0', 'SEASONS 2: the worst tap names its lane');
+  { const lab = readFileSync('js/games/jaywalk/lab.js', 'utf8'); assert.match(lab, /if \(e\.e === 'bump'\) liftAt = 0;/, 'a refused hop is never timed'); assert.match(lab, /meter\.tap\(performance\.now\(\) - liftAt, liftLane\)/); } assert.equal(tapLine([], 0), 'TAP avg — ms\nworst — · EATEN 0');
 });
 
 test('THE TAP FRAME — its fixes are wired in the game AND the lab: no forced layout at a landing, the count baked ahead, the sounds armed, a live touch taken whole', () => {
