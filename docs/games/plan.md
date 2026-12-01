@@ -1130,3 +1130,16 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 
 ## JAYWALK — TAP (Nov 30)
 - (Nov 30) QUICK TAPS COUNT, THE MASH TRIMMED (the owner chose option 3): the owner felt fast taps weren't snappy. Cause: the view handed every tap to the engine, whose one buffered hop silently dropped a third quick tap (still logged + sent). Now the view holds taps until the engine can take one (idle, or hopping with its buffer empty): up to 2 hops waiting in total; a tap beyond that is dropped BEFORE it is logged; and a waiting tap EXPIRES 200 ms after its lift if the engine hasn't taken it, so stopping still stops (no overshoot vs today). Engine rules unchanged, so replays are identical. The hop speed (HOP_TICKS) is part of the frozen course rules and stays.
+
+## JAYWALK — SEASONS 2 (Nov 30)
+- (Nov 30) JAYWALK's daily end card: the gold NEW DAILY BEST shows only on the try that IS the day's best; a worse later try shows DAILY BEST · N LANES.
+- (Nov 30) The daily sheet's load-error text says "Couldn't load your run — try again in a minute." (never "resting").
+- (Nov 30) The pink SUNRISE look runs until the sun is 12° up (was 6°): ~40 → ~75 min of pink in late November.
+- (Nov 30) JAYWALK's match end grace is 9 s like FREEFALL + HIGH RISE (the judge allows 8 s of lateness; 4 s scored late lines short).
+- (Nov 30) A HELD solo / match run's end screen says YOUR SCORE IS BEING CHECKED under YOUR BEST (the owner's yes; the daily card's own words + style). FREEFALL + HIGH RISE add theirs in their next pass.
+- (Nov 30) The TAP meter skips blocked hops (a hop into a prop) and names the worst tap's lane.
+- (Nov 30) The real game fills the iPhone screen: no dead dark band at the bottom.
+- (Nov 30) ONE CALENDAR (the city chat): JAYWALK's Halloween reads the city timetable's holidays row (build-up Oct 1, the day Oct 31, the end 4 am Nov 1); a moved holiday moves everywhere. Autumn, winter, Christmas, New Year's, spring and the Fourth of July have no city rows: JAYWALK-only dates, named in docs/jaywalk.md.
+- (Nov 30) HALLOWEEN ramps with the city's build-up: a few pumpkins from Oct 1 → more each week; jack-o'-lanterns join near the end; the last week (from Oct 24) the purple fog + gravestones; Oct 31 jack-o'-lanterns everywhere + the pumpkin head. No bats.
+- (Nov 30) SPRING: cherry blossoms, drifting petals, blooming planters. No rain, no wet reflections.
+- (Nov 30) THE FOURTH OF JULY: the New Year's fireworks over the skyline in red / white / blue on Jul 4. No small decorations.
