@@ -134,3 +134,12 @@ on 5173) were stopped at its end; the owner's preview server on 5190 was left ru
    were throwaway sign-ins: Firebase console → Realtime Database → delete the node `lo` (only the lab uses it; not while you play), or
    leave it for the go-live pass's sweep.
 5. The calls listed above — yours to overrule.
+
+## THE CLOUD + THE DEPLOY (after the tagged push, 6a9ec30b)
+- GitHub's `tests` run 46970873142: **green** — both jobs (unit + whole-match simulations 6 m 20 s · rules + /api + smoke 7 m 41 s): unit
+  3,202 / 3,202, rules 121 / 121, `/api` 84 / 84 (THE CEILING on the cloud's runner: the replay 55 ms, read + replay 110 ms — the server's
+  replay runs the changed `lockstep.js`, unchanged in what it answers). `harbor`: skipped (a game pass). One cloud run, not re-run.
+- Vercel: success. THE LIVE CHECK, read-only (nothing played, nothing written): `https://www.neonspeakeasy.com/lightsout-lab` answers 200;
+  `js/games/lightsout/feel.js` · `lab-bench.js` · `lockstep.js` are served; `tuning.js` carries `delay: 1` + `rollback: 30`; the lobby reads
+  "LIGHTS OUT · P2".
+- The servers this pass started (the emulators + `serve.mjs --emu`) are stopped; the owner's preview server on 5190 was left running.
