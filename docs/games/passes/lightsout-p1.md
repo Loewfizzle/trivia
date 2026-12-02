@@ -101,3 +101,11 @@ No harbor group touched (no city file changed). The screenshots: `Downloads/NEON
    play the lab on your iPhone (the NET panel shows the same numbers for your own line).
 3. The calls listed above (the seat in the path · the two-tick lock-on · THE WAKE · own-ack gating · what a STALL is) — yours to overrule.
 4. The free plan's download is the limit: ~1,100 four-player ten-minute runs a month with nothing else downloading.
+
+## THE CLOUD + THE DEPLOY (after the tagged push, 45734023)
+- GitHub's `tests` run 46935266234: **green** — both jobs (unit + whole-match simulations · rules + /api + smoke): smoke 20 / 20 (THE PAGES LOAD
+  with `/lightsout-lab`), CONN 21 / 21, presence 13 / 13. THE CEILING on the cloud's runner: the replay 67 ms, read + replay 145 ms. `harbor`:
+  skipped (a game pass). One cloud run, not re-run.
+- Vercel: success. THE LIVE CHECK, read-only (nothing played, nothing written): `https://www.neonspeakeasy.com/lightsout-lab` answers 200 with
+  its page; `js/games/lightsout/lab.js` · `net.js` · `engine.js` · `lab-bot.worker.js` · `lab-db-page.js` + its CSS are served; `js/firebase.js`
+  carries `onChildAdded`. The lab opens no room until the rules are published.
