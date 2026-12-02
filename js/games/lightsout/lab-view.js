@@ -1,5 +1,5 @@
 // LIGHTS OUT — THE LAB's VIEW (P1 — docs/lightsout.md "THE LAB"): a plain 2D top-down canvas — circles + lines, no art (the models come in
-// P2, the look in P5 / P6). It only READS the engine's state. THE COLOUR RULES: the aliens one green family with glowing eyes · the
+// P3, the look in P6 / P7). It only READS the engine's state. THE COLOUR RULES: the aliens one green family with glowing eyes · the
 // players CYAN · BLUE · VIOLET · WHITE with a glowing ring · RED = danger only (a downed player, low health) · no gold.
 // The world steps 20 times a second; the picture is drawn every frame BETWEEN the last two ticks (a view-only blend — floats are fine
 // here: nothing drawn is ever read by the rules). Sizes come from a ResizeObserver, never from a layout read in the frame.

@@ -7,7 +7,7 @@ import { replayTree, rosterOf } from '../../js/games/lightsout/replay.js';
 import { MATCH_RE } from '../../js/games/lightsout/net.js';
 
 /** THE SWITCH (HIGH RISE's + FREEFALL's pattern): OFF — P1 judges and shows the answer in the lab only. Nothing reaches THE BOARD, no XP,
- *  no profile write, no results/ record: /api/report's `lo` branch writes NOTHING. (P8 = the go-live.) */
+ *  no profile write, no results/ record: /api/report's `lo` branch writes NOTHING. (P9 = the go-live.) */
 export const LIGHTSOUT_COUNTS = false;
 /** a match id as the rules take it */
 export const loMatchId = m => (typeof m === 'string' && MATCH_RE.test(m) ? m : '');

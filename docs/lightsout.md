@@ -1,23 +1,26 @@
 # LIGHTS OUT (id `lightsout`) — the game's doc
 
 A co-op alien-invasion horde shooter, 2–4 players + solo, one shared world, **no game server**. The owner's decisions: `docs/games/plan.md`
-"LIGHTS OUT". The pass plan: P1 network spike · P2 model check + packer · P3 core rules · P4 cards + balance sims · P5 look: the world ·
-P6 look: characters + effects · P7 title + end screen + sound · P8 go-live · P9 fresh-eyes review · P10 fixes.
+"LIGHTS OUT". The pass plan (Dec 2, after the first real-network run): P1 network spike ✓ · **P2 NET FEEL ✓** · P3 model check + packer ·
+P4 core rules · P5 cards + balance · P6 look: the world · P7 look: characters + effects · P8 title + end screen + sound · P9 go-live ·
+P10 fresh-eyes review · P11 fixes.
 
-**WHERE IT STANDS (P1, Dec 2 2026 — THE NETWORK SPIKE, no art):** the pure engine, the lockstep net over the Realtime Database, the server's
-replay inside the existing `/api/report`, and the lab page `/lightsout-lab`. **Not a game yet:** no `GAMES` row, no meta, no cartridge — nothing
-in the city reaches it, nothing counts (`api/_lib/lightsout.js#LIGHTSOUT_COUNTS = false`). The pass log: `docs/games/passes/lightsout-p1.md`.
+**WHERE IT STANDS (P2, Dec 2 2026 — NET FEEL, still no art):** the pure engine, the lockstep net over the Realtime Database, **the instant
+own trooper + rollback on top of it** (the confirmed world unchanged), the server's replay inside the existing `/api/report`, and the lab
+page `/lightsout-lab`. **Not a game yet:** no `GAMES` row, no meta, no cartridge — nothing in the city reaches it, nothing counts
+(`api/_lib/lightsout.js#LIGHTSOUT_COUNTS = false`). The pass logs: `docs/games/passes/lightsout-p1.md` · `lightsout-p2.md`.
 
 | file | what it is |
 | --- | --- |
 | `js/games/lightsout/tuning.js` | EVERY number (the rules' + the net's), integers only |
 | `js/games/lightsout/rng.js` | the seeded dice (xorshift32) |
 | `js/games/lightsout/engine.js` | THE PURE ENGINE: `createState` · `resetState` · `stepInto` · `hashOf` · the input byte |
-| `js/games/lightsout/lockstep.js` | THE LOCKSTEP (pure): the slot log → the world; THE STALL / IDLE / WAKE rules; the hash log |
+| `js/games/lightsout/lockstep.js` | THE LOCKSTEP (pure): the slot log → the world; THE STALL / IDLE / WAKE rules; the hash log · **ROLLBACK** (P2): the picture's world, the snapshot ring, `predict` |
+| `js/games/lightsout/feel.js` | THE FEEL (P2 — VIEW-ONLY math, pure): THE INSTANT OWN TROOPER (`ownAhead`), the ease (`createEase` · `createOwn`) |
 | `js/games/lightsout/replay.js` | THE REPLAY (pure): a `lo/{match}` tree → the run (the server's + the lab's) |
 | `js/games/lightsout/net.js` | THE NET: the transport over a small `db` adapter (no database import of its own) |
 | `js/games/lightsout/bot.js` | the bot brain (pure): a state + a seat → a byte |
-| `js/games/lightsout/lab*.js` · `wsmeter.js` | THE LAB only: the page, the canvas view, the two real adapters, the bots' worker, the wire meter |
+| `js/games/lightsout/lab*.js` · `wsmeter.js` | THE LAB only: the page, the canvas view, the two real adapters, the bots' worker, the wire meter, the re-simulation bench (`lab-bench.js`) |
 | `api/_lib/lightsout.js` | THE SERVER HALF (pure): `loVerdict` — wired into `api/report.js#lightsoutReplay` |
 | `lightsout-lab.html` · `css/lightsout-lab.css` | the lab page (noindex, linked from nowhere; prefix `lo-`) |
 
@@ -31,7 +34,7 @@ in the city reaches it, nothing counts (`api/_lib/lightsout.js#LIGHTSOUT_COUNTS 
 - **THE INPUT = ONE BYTE a player a tick:** `move × 15 + lock`. move = a direction 0 … 15 or 16 = stop. lock = 0 or HALF a lock-on id:
   one byte cannot hold 17 moves × the alien pool, so **a lock-on is two ticks wide** (14 × 14 = 196 ids: an alien's slot, or 195 = let
   go, back to auto-aim). A half with no second half right behind it is dropped. (P1's call — named in the pass log.)
-- **THE SPIKE's RULES (simple, NOT final — P3 writes the real ones):** troopers move (speed 120 pt/s) and slide on the boxes; auto-aim at
+- **THE SPIKE's RULES (simple, NOT final — P4 writes the real ones):** troopers move (speed 120 pt/s) and slide on the boxes; auto-aim at
   the nearest alien in range (220 pt), a lock-on overrides; the one test gun fires 4 shots a second (real shots: 520 pt/s, 10 damage);
   aliens beam down at 3 points from the seed, re-pick one of 16 directions toward the nearest STANDING trooper every 4 ticks, slide on
   the boxes, hurt on touch (8, at most twice a second each); DOWNED → 15 s to bleed out, a standing teammate beside you for 3 s = back at
@@ -63,9 +66,12 @@ e/{seat}           { t, h, w }             that phone's own end (once): the tick
   marker and the chunk exclude each other AT THE SAME KEY (below).
 
 ### The rules of the net
-- **THE INPUT DELAY** (`NET.delay` = 4 ticks = 200 ms; the lab: `?delay=2 … 8`; the room's value lives in `meta.d`): the input sampled at
-  clock tick T plays at tick T + delay. A chunk leaves when its second tick is sampled, so **the network has (delay − 1) × 50 ms for a
-  chunk's first tick** — 150 ms at delay 4.
+- **THE INPUT DELAY** (`NET.delay` = **1 tick = 50 ms** since P2 — P1 ran on 4; the lab: `?delay=1 … 8`): the input sampled at clock tick T
+  plays at tick T + delay. A chunk leaves when its second tick is sampled, so **the network has (delay − 1) × 50 ms for a chunk's first
+  tick** — 150 ms at delay 4, nothing at delay 1: at delay 1 the CONFIRMED world is always a round trip late and THE PICTURE's world
+  (ROLLBACK, below) is what is on time. **The delay is each phone's own number** (the log does not care which delay a seat samples at — its
+  slot is its slot): the lab's `?delay=`, else the room's `meta.d` when its host set one above the rules' floor, else the tuning's. `meta.d`
+  keeps what the rules take (2 … 8 — unchanged in P2: `net.js#roomDelay`).
 - **THE STALL (never guess):** a tick runs ONLY when every PLAYING seat's slot for it is in the database. A phone's OWN chunk counts only
   once the server has acknowledged the write — a phone never plays ahead of what the database holds. Until then the world waits and the
   view keeps drawing. Counted: a **STALL** = the world a whole tick (50 ms) or more behind the clock (count + longest + which seat it
@@ -91,12 +97,76 @@ e/{seat}           { t, h, w }             that phone's own end (once): the tick
   the lab page's (`lab-db.js#pageDb` — js/firebase.js's wrappers, THE RULES-LAG's one write path), a bot's (`sdkDb` — its own SDK in its
   worker), the tests' (`tests/fixtures/lightsout-fakedb.mjs` — one tree, a virtual clock, a latency a client, the rules' limits).
 
-### What is NOT built (named for P3+)
-- A solo run does not pause: a phone locked for 30 s comes back to a world that ran on (the HOLD is P3's call).
+### What is NOT built (named for P4+)
+- A solo run does not pause: a phone locked for 30 s comes back to a world that ran on (the HOLD is P4's call).
 - No server sweep of old `lo/` trees yet (the host removes its own; a dead host's tree stays until the go-live pass adds the sweep).
 - A modified client can write a bad idle marker for a silent seat at a later slot (the rules cannot check "the next slot"); it can
   stall its own co-op room, never score: the server replays whatever the log says.
-- Rollback: not built (the owner: only if the stall numbers demand it).
+- (Rollback: BUILT in P2 — the first real-network run demanded it. "ROLLBACK" below.)
+
+## THE FEEL RULE (P2 — the owner's)
+**Your OWN trooper always answers your thumb at once (the next frame), whatever the network does. Freezes are the last resort, not the
+normal answer to a late message.** The own-ack gate STAYS for the CONFIRMED world (a phone never commits ahead of what the database
+holds) — prediction and rollback live ON TOP of it, never instead of it. Three worlds, one truth:
+
+| | what it is | who reads it |
+| --- | --- | --- |
+| **THE CONFIRMED WORLD** `L.S` | every tick whose slots are ALL in the database (own chunk acknowledged). P1's world, untouched | the hashes + the hash log, idle / wake, the end, the server's replay, THE BOARD |
+| **THE PICTURE's WORLD** `L.P` | the confirmed world + up to `NET.rollback` ticks run AHEAD to the clock on predicted inputs | the view, the tap-to-lock, a bot's eyes |
+| **THE DRAWN OWN TROOPER** | the picture's own trooper + this thumb's pending inputs + its direction now | the view only |
+
+### THE INSTANT OWN TROOPER (`feel.js#ownAhead` · `createOwn` — view only; `?predict=0` = off, the A/B)
+- The view draws the player's own trooper from the world it draws **+ the player's own PENDING inputs** (sampled, not played yet: the input
+  delay — and, in a wait, everything sampled since) re-applied on a SCRATCH copy with the engine's own move (`engine.js#moveTrooper` = the
+  one `walk()` a tick runs: no rule forked) **+ the thumb's direction NOW** for the part of the clock's tick that is on. A trooper's walk
+  depends only on its own inputs and the boxes, so **the world arrives exactly there** `delay` ticks later
+  (`tests/lightsout-feel.test.mjs` walks 350 ticks into the boxes and the railing: always exact).
+- **When the truth disagrees** (the trooper was downed; its seat was marked idle; a mid-tick turn of the thumb) the drawn trooper keeps its
+  place and **eases to the truth within `FEEL.easeMs` = 150 ms** — taking one frame's walk of the jump at once, so it still answers in that
+  very frame; a gap over `FEEL.snapPt` = 96 pt snaps. Predicted only while the own trooper STANDS and its seat PLAYS.
+- **The own shots + the aim line start from the DRAWN trooper**: an own shot is drawn shifted by (drawn − world) × its life left, so it leaves
+  the drawn trooper and flies into its true line. Nothing in the confirmed world, the hash or the log changes: `feel.js` + `lab-view.js`
+  never assign into a state (a test hashes the world before + after).
+- **MEASURED** (the lab's own meter, `THUMB` in the NET panel — on the device itself): thumb → the drawn trooper moves. Chromium on
+  the Beelink: p50 10–13 ms · p95 15–16 ms (one 16.7 ms frame), every time BEFORE the world's own trooper moved; `?predict=0` at delay 4:
+  p50 226 ms.
+
+### ROLLBACK (`lockstep.js#predict` — pure; the engine untouched; `?rollback=0` = plain lockstep, the A/B)
+- After the confirmed world has run as far as the database lets it, `predict(wall, ownTo)` runs THE PICTURE's world ahead to the clock on
+  **PREDICTED inputs**: a slot the database holds = its real byte · **this phone's own seat = its real input** (sampled, not acknowledged
+  yet) · an idle marker = STOP · **any other missing slot = that seat's last known MOVE going on** (no new lock-on half: the lock the state
+  holds stays).
+- **A WRONG GUESS:** when a real byte differs from what a predicted tick ran on (or a newer real byte changes what "the last known move"
+  is), the snapshot BEFORE that tick is restored and every tick after it runs again — all inside the same call, the same frame. **A ring
+  of `window + 2` snapshots made once** (`copyState`: typed-array copies of whatever fields the engine's state holds — zero garbage; a
+  source + run-time guard like HIGH RISE's). A right guess costs nothing: the slot arrives, the picture is kept.
+- **THE MAX ROLLBACK WINDOW** (`NET.rollback` = **30 ticks = 1.5 s** — it started at 10; THE NUMBERS "THE WINDOW"; the lab: `?rollback=N`,
+  ≤ 40): the picture is never more than the window past the
+  confirmed world — past it the picture waits like the confirmed world does (**the old STALL rule: never an unbounded run ahead**). That
+  wait is a **FREEZE**.
+- **Hashes, the hash log, idle / wake, the end, the server's replay and THE BOARD use ONLY the confirmed world — unchanged.** Proof: 2,000
+  seeds × whole runs, each log played by plain lockstep and by a rollback lockstep that hears it late with spikes — the same final tick +
+  hash + hash log every seed; 1 seed in 10 also against a full re-run after EVERY predict (`tests/lightsout-rollback-1…4.test.mjs`).
+- **THE VIEW** draws the picture's world. A rollback hands the view, for every trooper + alien, (where it WAS) − (where it IS now, at the
+  same tick): the view moves its blend's "from" with the truth and gives the same amount to the ease — another trooper or an alien that a
+  correction moves keeps its drawn spot and eases over (≤ 150 ms; an offset belongs to an alien's serial, never to a re-used slot).
+- **THE COST** (`lab-bench.js`: one snapshot restored + the whole window run again with every tick's snapshot kept, the alien pool FULL —
+  64 — four troopers walking + firing): THE NUMBERS below. The lab runs it once in the countdown and shows it (`RE-RUN … window`).
+
+### THE WAIT CLASSES (`net.js` — every wait of the CONFIRMED world, counted when it ends)
+A **WAIT** = the confirmed world held a whole tick (50 ms) or more on ONE due tick by ONE missing slot (shorter = `short`, counted apart).
+- **OWN ACK** — this phone's own write was slow (the own-ack gate: its chunk was written on time, the server's answer was late).
+- **REMOTE** — another seat's chunk was late.
+- **THROTTLED** — the seat's own TIMER drifted: its pump came ≥ `NET.throttleMs` (100 ms) after the one before (the server's clock), so it
+  SAMPLED its inputs late whatever the line did (a bot's worker throttled on one phone; a hitching page). A phone knows it of itself
+  (`late` event) and of the seats that tell it (the lab's bots → `net.noteLate`); a remote real device's late chunk is REMOTE here — that
+  device's own panel names its own late timers.
+- A wait of ≥ `NET.hangMs` (250 ms) is a **HANG**: the lab keeps when, how long, on which seat, which class (`result.hangs`) — and whether
+  EVERY playing seat's slot was still missing a quarter of a second in (**`all late`**: nobody's seat — this phone's line, or the database).
+  The seat a wait names is the FIRST one missing (`lockstep.js#stall` walks the seats in order): when all are late, that is seat 0.
+- **A FREEZE** = THE PICTURE's world a whole tick or more behind the clock: a wait rollback could NOT cover (past the window). Without
+  rollback the picture IS the confirmed world and every wait is a freeze — P1's STALL, the same counter (`stats.stalls`). **Rollbacks
+  are not freezes** and are counted apart (`rb`: how many, the deepest, the depth histogram, ticks run again, what a re-run cost).
 
 ## THE REPLAY (`replay.js` → `api/_lib/lightsout.js` → `/api/report { lo: match }`)
 - **No new function** (the 8 stay 8). `api/report.js#lightsoutReplay` reads `lo/{match}` ONCE and hands the tree to the PURE
@@ -112,17 +182,30 @@ e/{seat}           { t, h, w }             that phone's own end (once): the tick
   BLUE · VIOLET · WHITE with a glowing ring, red = danger only, no gold). The picture is blended between the last two ticks (view only).
 - **Controls:** a floating move stick (thumb down anywhere on the lower half, 16 directions); a tap on an alien in the top two-thirds
   (the nearest within ~60 pt) locks fire on it, a tap on empty floor lets go; auto-aim + auto-fire. Keys: WASD / arrows. (The
-  controller comes with the real controls in P3: `kit/gamepad.js` is a 4-way pad today.)
+  controller comes with the real controls in P4: `kit/gamepad.js` is a 4-way pad today.)
 - **HOST A ROOM / JOIN** by a 5-letter code (real phones) · **ADD A BOT** / `?bots=N` (1 … 3; 4 with `&watch=1`): each bot = its own
   Firebase app + its own anonymous sign-in (kept in memory) + its own socket in a Web Worker (`lab-bot.worker.js`) — real round trips
   through the database, never a local shortcut.
-- **THE NET PANEL** (the NET button): the input delay · stalls (a minute, the longest, late, which seat) · the round trip (a chunk's
-  write → seen here, on the server's clock: p50 / p95) · the own ack · hashes OK / MISMATCH · writes a second (you / the room) · bytes a
-  minute + MB an hour (the socket's real frames — `wsmeter.js`, + 24 bytes a frame for the socket's and the encryption's headers, an
-  estimate) · who is idle · the replay's verdict at the end.
-- **Switches:** `?delay=N` · `?desync=1` (bends THIS phone's world 10 s in → the alarm) · `?drop=N` (seat N's bot vanishes 10 s in → IDLE;
+- **THE NET PANEL** (the NET button — every line fits a 390 pt phone, checked by the E2E): `DELAY` · `ROLLBACK` (the window) · `PREDICT` ·
+  `TICK` (the picture's · the confirmed · the clock's) · **`FREEZES`** (a minute, the longest) · **`ROLLBACKS`** (a minute, the deepest,
+  p95 depth) · **`RE-RUN`** (what a rollback cost here: average, worst, + the whole window at the alien cap on THIS device) · **`FIXES`**
+  (corrections drawn: eased · snapped · the own trooper's) · **`WAITS`** (own ack · remote · throttled; the longest; how many ≥ 250 ms;
+  which seat held) · **`THUMB`** (thumb → the drawn own trooper moves, p50 / p95, measured on this device) · the round trip (a chunk's
+  write → seen here, on the server's clock: p50 / p95) · the own ack + this phone's late timers · hashes OK / MISMATCH · writes a second ·
+  bytes a minute + MB an hour (the socket's real frames — `wsmeter.js`, + 24 bytes a frame, an estimate) · who is idle · the replay's
+  verdict · **one line for EVERY OTHER SEAT** (a real device or a bot: its chunks' round trip p50 / p95 as seen here + how often it held
+  the room; a bot adds its own freezes + rollbacks).
+- **A REAL SECOND DEVICE** (P2): the room shows its JOIN LINK (`/lightsout-lab?join=CODE` — a laptop, a PC browser, a friend's phone;
+  keys = WASD / arrows). Each device's panel shows its own numbers + every other seat's line. (No numbers travel between devices: the
+  database holds the input log and nothing else.)
+- **Switches:** `?delay=N` (1 … 8 — THIS phone's own, and its bots'; the join link carries it) · **`?predict=0`** (the instant own trooper
+  off) · **`?rollback=0`** (plain lockstep = P1) / `?rollback=N` (another window, ≤ 40) · **`?spike=N`** (N in 1,000 chunk writes of this
+  phone — and of each of its bots, on its own seed — HANG 150 … 600 ms; everything sent meanwhile queues behind it, in order: rollback's
+  proof on demand) · `?desync=1` (bends THIS phone's world 10 s in → the alarm) · `?drop=N` (seat N's bot vanishes 10 s in → IDLE;
   `&back=8` → it returns 8 s later → woken) · `?drop=me` (this phone goes silent) · `?auto=1` (this phone's player = the bot brain) ·
-  `?watch=1` · `?seed=N` · `?skill=0|1|2` · `?mins=M` (a measured session: runs follow each other, the totals in `window.__lo.result`).
+  `?watch=1` · `?seed=N` · `?skill=0|1|2` · `?mins=M` (a measured session: runs follow each other, the totals in `window.__lo.result`;
+  at its time every bot GIVES UP — walks into the aliens — so the last run ends in seconds and is verified whole).
+- **The old way, to feel the difference:** `/lightsout-lab?predict=0&rollback=0&delay=4`.
 - At a run's end: REPLAY ON THIS PHONE = LIVE ✓ (the tree read back and replayed in the page) + THE SERVER'S REPLAY (the verdict of
   `/api/report`). BACK TO THE LAB removes the host's match.
 
@@ -135,16 +218,110 @@ e/{seat}           { t, h, w }             that phone's own end (once): the tick
 | the lockstep's STALL · IDLE · WAKE rules; a recorded log replayed = the live result; whole matches of the real `net.js` on the in-memory database (the stall, own-ack, the delay, idle = the same tick everywhere, a refresh, a late join, the desync alarm, the seats) | `tests/lightsout-net.test.mjs` |
 | the server half (pure) + its wiring | `tests/lightsout-server.test.mjs` |
 | the lab page as source | `tests/lightsout-lab.test.mjs` |
+| **P2 — rollback = plain lockstep on the final hash + the hash log: 2,000 seeds × whole runs heard late (0 … 3 ticks, spikes of 4 … window + 12), delay 1 / 2 / 3; + 60 seeds at windows 3 · 10 · 40; the picture never past the window; 1 seed in 10 against a full re-run after every predict** | `tests/lightsout-rollback-1…4.test.mjs` (`tests/fixtures/lightsout-rollback.mjs`) |
+| **P2 — the picture's guesses, a wrong guess rolled back, the window cap → the stall, snapshots + predict zero-garbage (source + run time), the confirmed world never sees the picture; the instant own trooper never writes the world + the world arrives there; the ease; the re-run's cost** | `tests/lightsout-feel.test.mjs` |
+| **P2 — on the in-memory database, BOTH ways (plain · rollback): idle, a refresh, a wake, a late join, a whole run, the desync alarm; + rollback covers a 450 ms hang (the own-ack gate still holds), a 2 s hang freezes past the window, THE WAIT CLASSES (own ack · remote · throttled), the spike switch (seeded), a phone's own delay 1** | `tests/lightsout-net.test.mjs` |
 | the rules of every `lo` path (own seat only, once, the idle marker's limits, the host's removal) | `tests/integration/rules.test.mjs` "LIGHTS OUT lo: …" (9 cases) |
 | `/api/report { lo }` with a real token: the replay = the live run, nothing written, THE CEILING's time | `tests/integration/server.test.mjs` "LIGHTS OUT — THE SERVER REPLAY" |
-| the lab on the emulators: real sockets, a bot a worker — run · desync · drop · wake · away · refresh · delay · phone (45 checks) | `tests/integration/lightsout-lab.mjs` |
+| the lab on the emulators: real sockets, a bot a worker — run · desync · drop · wake · away · refresh · delay · phone (rollback ON in all of them) + **P2: feel** (a real player on the keys: the drawn trooper answers the next frame, before the world's; `?predict=0` = the old way) · **rollback** (`?spike=40`, off vs on: the same hangs freeze the one, are rolled back in the other; both exact, the server's replay too; delay 1) · **bench** (the deepest rollback at the alien cap under a 4× CPU throttle) · a real second device's seat line | `tests/integration/lightsout-lab.mjs` |
 | measured sessions (the emulators, or the real database with `--live` + `LIVE=1`) | `tests/integration/lightsout-measure.mjs` |
 
-## THE NUMBERS (P1, Dec 2 2026 — the Beelink; the pass log: `docs/games/passes/lightsout-p1.md`)
+## THE NUMBERS — P2, NET FEEL (Dec 2 2026 — the real database, from the Beelink; the pass log: `docs/games/passes/lightsout-p2.md`)
+**What is measured, and where.** `lightsout-measure.mjs --live`: N bots — each its own anonymous connection in a worker of a headless
+Chromium, the page only watches — on THE REAL DATABASE, from the Beelink (wired, 1 Gbps). Sessions that are compared ran SIDE BY SIDE (the
+same minutes on the same line). 25 sessions measured to their end, ~3.4 hours of matches: **0 desyncs, every replay = its live run, in every one** (2 more
+never ended — a stuck run, the pass log's FOUND ON THE WAY — and were not read). The line:
+round trip p50 65–70 / p95 85–95 ms · own ack p50 55–60 / p95 70–80 ms (the owner's iPhone on home Wi-Fi: 75 / 95 · 60 / 75).
+
+### THE LINE's HANGS (what broke P1's stall line)
+About **1.3 to 2.4 times a minute, EVERY seat's slot is late at once for about a second** (a hang's length: p50 1.0–1.2 s, the longest
+1.6 s). Not a seat (a quarter of a second in, every playing seat's slot is still missing: 24 of 25 hangs in the control), not a bot's
+timer (late timers: 0 in every session), not the measurement itself (ONE session alone — the control — shows them like nine side by
+side: 1.32 a minute), not the path's latency (a 3-minute ping beside it: 16–30 ms, 1 of 180 lost). Every socket this machine holds to
+the database stalls together — the socket's own recovery from a lost packet, or the database: **not pinned down.** The owner's iPhone
+showed the same shape (3.19 stalls a minute at delay 4, the longest 1.8 s; "5 of 8 on the own seat" = the FIRST seat missing when all
+are — `lockstep.js#stall` walks the seats in order). No delay buys a second: this is the case rollback is for.
+
+### THE TABLE (10 minutes a session; delay 1 = the chosen one; rollback 30 = the chosen window)
+| players | delay · rollback | spike | FREEZES a minute (the longest) | rollbacks a minute · depth p50 / p95 · the deepest | a re-run: avg / worst | hangs a minute in the room | desyncs (hashes compared) | replay = live |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | **1 · ON (30)** | — | **0** | 523 · 2 / 2 · 27 | 0.017 / 0.6 ms | 2.34 | 0 (2,460) | 1 / 1 |
+| 3 | **1 · ON (30)** | — | **0** | 167 · 2 / 2 · 27 | 0.019 / 0.6 ms | 2.24 | 0 (7,374) | 2 / 2 |
+| 4 | **1 · ON (30)** | — | **0** | 423 · 2 / 2 · 28 | 0.026 / 0.9 ms | 2.43 | 0 (14,820) | 3 / 3 |
+| 2 | **1 · ON (30)** | 1 in 1,000 (8 hangs injected) | **0.05** (52 ms) | 193 · 2 / 2 · 29 | 0.018 / 1.6 ms | 2.40 | 0 (2,400) | 4 / 4 |
+| 3 | **1 · ON (30)** | 1 in 1,000 (13) | **0** | 294 · 2 / 2 · 26 | 0.023 / 0.7 ms | 3.04 | 0 (7,560) | 4 / 4 |
+| 4 | **1 · ON (30)** | 1 in 1,000 (18) | **0** | 354 · 2 / 2 · 29 | 0.022 / 1.6 ms | 3.55 | 0 (14,544) | 3 / 3 |
+| 2 | 1 · OFF | — | 568 (1,579 ms) | — | — | 2.09 | 0 (2,410) | 4 / 4 |
+| 3 | 1 · OFF | — | 565 (1,586 ms) | — | — | 1.97 | 0 (7,290) | 3 / 3 |
+| 4 | 1 · OFF | — | 560 (1,586 ms) | — | — | 1.90 | 0 (14,412) | 3 / 3 |
+| 2 | 1 · OFF | 1 in 1,000 (8) | 567 (1,686 ms) | — | — | 2.29 | 0 (2,400) | 4 / 4 |
+| 3 | 1 · OFF | 1 in 1,000 (12) | 560 (1,581 ms) | — | — | 3.13 | 0 (7,560) | 4 / 4 |
+| 4 | 1 · OFF | 1 in 1,000 (19) | 550 (1,689 ms) | — | — | 4.48 | 0 (14,736) | 3 / 3 |
+| 2 | 4 · OFF = **P1** | — | **2.81** (1,323 ms) | — | — | 1.45 | 0 (2,476) | 5 / 5 |
+| 3 | 4 · OFF = **P1** | — | **3.27** (1,396 ms) | — | — | 1.83 | 0 (7,476) | 4 / 4 |
+| 4 | 4 · OFF = **P1** | — | **3.77** (1,335 ms) | — | — | 1.78 | 0 (14,580) | 3 / 3 |
+| 3 | 4 · OFF = P1, ALONE (the control, 5 min) | — | 2.63 (1,215 ms) | — | — | 1.32 | 0 (3,822) | 2 / 2 |
+- **A FREEZE** = the picture's world a whole tick or more behind the clock. Without rollback that is every wait (P1's STALL — the same
+  counter): at delay 1 the confirmed world is a round trip late on EVERY slot (~565 a minute — delay 1 exists only with rollback); at
+  delay 4 it is P1 as the owner's phone ran it (3.19 a minute there, 2.8–3.8 here).
+- **Rollbacks are not freezes.** At delay 1 they are the normal way a late message is taken: 2 to 9 a second, 2 ticks deep (another
+  seat turned a tick or two before its chunk arrived); the deep ones (up to 29 of the 30) are the hangs, each covered instead of frozen.
+- **A re-run** (the picture's ticks run again after a wrong guess) costs 0.02 ms on average; the worst single one in these two hours: 1.6 ms.
+- The bytes are P1's (rollback sends nothing): 24 / 36 / 48 writes a second · 13 / 30 / 55 MB down an hour (2 / 3 / 4 players).
+
+### THE DELAY (rollback on, 3 players, 5 minutes each — "the lowest delay that keeps rollbacks shallow: p95 depth ≤ 4 ticks")
+| delay | rollbacks a minute | depth p50 / p95 | what rolls back |
+| --- | --- | --- | --- |
+| **1** (50 ms) | 290 | **2 / 2** | every turn of another seat, 1–2 ticks back (its chunk is a round trip away) + the hangs |
+| 2 (100 ms) | 153 | 1 / 1 | the same, a tick less |
+| 3 (150 ms) | 5–9 | 8 / 10 … 20 | only the hangs (a chunk arrives before its tick is due) — few, all deep |
+| 4 (200 ms) | 6 | 8 / 10 | only the hangs |
+→ **delay 1**: the lowest, and shallow (p95 2 ticks). At 3 and 4 the percentile is the hangs' (the window's own depth) — there is
+nothing shallow left to count. What delay 1 buys: the own trooper's world effects (its shots, its lock-on, where it can be touched)
+are 50 ms behind the thumb instead of 200, and the DRAWN own trooper is at most 2 ticks (12 pt) ahead of the world's instead of 5 (30 pt).
+
+### THE WINDOW (delay 1, 3 players, 5 minutes each, side by side — it started at 10 ticks)
+| window | FREEZES a minute | the longest freeze |
+| --- | --- | --- |
+| 10 (500 ms) | 1.75 | 1,121 ms |
+| 20 (1 s) | 0.98 | 609 ms |
+| **30 (1.5 s)** | **0.19** (then 0 · 0 · 0 · 0.05 · 0 · 0 over the six 10-minute sessions above) | 117 ms |
+A hang is ~1.1 s: a 500 ms window covers half of each and freezes the rest. `NET.rollback` = 30; `?rollback=10` on the lab feels the old one.
+
+### THE COST OF A RE-RUN (`lab-bench.js`: the WHOLE window run again, the alien pool full — 64 — four troopers walking + firing)
+| where | 30 ticks (the window) | 40 ticks (the lab's most) |
+| --- | --- | --- |
+| Node, the Beelink | 0.12 ms | 0.16 ms |
+| Chromium, the Beelink (the lab's own line, in the countdown) | 0.16–0.27 ms | — |
+| **Chromium, 4× CPU throttle** (the E2E's `bench`) | **0.63 ms** | 0.82 ms |
+| the owner's iPhone | the NET panel's `RE-RUN … window` line | |
+A 60 fps frame is 16.7 ms: the deepest rollback takes a few hundredths of it. No reason to shrink the window.
+
+### THE THUMB (the lab's own meter: a thumb starts to move → the DRAWN own trooper moves; Chromium on the Beelink, real key presses)
+| | p50 | p95 | the worst |
+| --- | --- | --- | --- |
+| predict ON, delay 1 | 13 ms | 16 ms | 16 ms |
+| predict ON, delay 4 | 10 ms | 15 ms | 15 ms |
+| `?predict=0`, delay 4 (P1) | 226 ms | — | — |
+Every answer came BEFORE the world's own trooper moved (the picture answered; the network did not have to). On the owner's iPhone: the
+NET panel's `THUMB` line.
+
+### THE PASS / FAIL LINE — P2 (PASS = 0 desyncs · replay = live every time · the own trooper answers the next frame · FREEZES under 1 a minute on the live measure at the chosen delay)
+| | the number | |
+| --- | --- | --- |
+| desyncs | **0** — 2,000 + 2,000 seeds, three JavaScript engines, the emulators, 25 live sessions (~156,000 hashes compared on the real database) | **PASS** |
+| replay = live | **every run** — on the phone; the server's replay on the emulators (the live sessions' page came from the local server: `/api/report` was not asked there) | **PASS** |
+| the own trooper answers the next frame | thumb → drawn move **p95 16 ms** (a frame = 16.7 ms), before the world's — measured in Chromium; the iPhone shows its own number | **PASS** (Chromium) |
+| FREEZES a minute at delay 1 (rollbacks don't count) | **0 · 0 · 0** (2 / 3 / 4 players, 10 min each) · with `--spike=1`: **0.05 · 0 · 0** — P1 beside it: 2.81 · 3.27 · 3.77 | **PASS** |
+**Verdict: PASS on all four** — with the window at 30 ticks; at the 10 it started with, the freeze line FAILED (1.75 a minute: the
+hangs are longer than 500 ms). **What is NOT proven:** the owner's own phone + Wi-Fi (the lab's panel shows the same four numbers
+there), a room of REAL devices on different lines (every bot here shares one line, so a hang hits all of them at once), and what
+stalls every socket for a second.
+
+## THE NUMBERS — P1 (Dec 2 2026 — the emulators, the bytes, the free plan, THE CEILING, the model; the pass log: `docs/games/passes/lightsout-p1.md`)
 **What is measured, and where.** The emulators run the real code path (real sockets, the real rules, the real `/api/report`) on a ~5 ms round
-trip: their writes + bytes are real, their stall numbers say nothing about the internet. **The real-database sessions (2 / 3 / 4 bots × 10
-minutes) are NOT run yet: the live database refused `lo/` until the rules are published** — one command once they are:
-`LIVE=1 node tests/integration/lightsout-measure.mjs "<chromium>" --players=2,3,4 --mins=10 --delay=4 --live`.
+trip: their writes + bytes are real, their stall numbers say nothing about the internet. (P1 could not run the real-database sessions:
+the rules were not published during it. They ran in P2 — the table above; P1's own setup is its "4 · OFF = P1" rows.)
 
 ### The emulators (4-minute sessions, delay 4, every player a bot in its own worker; the page only watches)
 | players | writes / s (room) | down MB / hour (room) | up MB / hour | stalls / min | round trip p50 / p95 | desyncs | hashes compared | replay = live (phone · server) |
@@ -192,8 +369,8 @@ The network has (delay − 1) × 50 ms for a chunk's first tick. Modelled lines 
 | --- | --- | --- | --- |
 | 2,000 seeds (two engines) + 400 seeds (Node = Chromium = WebKit) | 0 | every run | — |
 | the emulators (2 / 3 / 4 players, 10.7 min in all) + the lab's E2E (45 checks) | **0** | **every run, phone + server** | **0** (a ~5 ms line) |
-| **the real database** | **NOT MEASURED** | **NOT MEASURED** | **NOT MEASURED** — the rules were not published during the pass |
+| **the real database** (measured in P2: the owner's iPhone · the Beelink, 2 / 3 / 4 players) | **0** | **every run** | **3.19 · 2.81 / 3.27 / 3.77 — FAILED** |
 
-**Verdict so far: the two correctness lines PASS everywhere they could be run; the stall line is OPEN** until the real sessions run. What
-decides it is the real round trip's p95 against ~135 ms and how often it spikes. If it fails: first a bigger delay (5 = 250 ms buys 50 ms),
-then a 4-tick chunk at delay 6; rollback only if the spikes alone break the line.
+**P1's verdict, closed by P2: the two correctness lines PASS; the stall line FAILED on the real database** — not on the round trip (p95
+95 ms, under the ~135 the model asks for) but on the hangs: a second long, every seat at once, ~2 a minute. No delay covers a second —
+"rollback only if the spikes alone break the line": they did. P2 built it (THE NUMBERS — P2, above).

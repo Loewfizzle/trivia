@@ -547,7 +547,7 @@ DURABLE. `week` pruned past the running week + 3 (`api/_lib/week.js#pruneWeeks`)
 `lo/{match}` = one match's whole input log — the ONLY thing LIGHTS OUT's phones exchange (deterministic lockstep: every phone runs the same
 pure engine on it; the server replays it — `api/report.js#lightsoutReplay`). `{match}` = letters + digits, 3–16 (the lab: its 5-letter code).
 ```
-meta: { host, seed, at, d }      ← the host, once (the seed, THE INPUT DELAY 2–8)
+meta: { host, seed, at, d }      ← the host, once (the seed; d = the host's input delay as the rules take it, 2–8 — since P2 a phone's delay is its OWN number, 1–8: docs/lightsout.md)
 n · seat/{uid}: '0'…'3'          ← a seat + the counter in ONE update; none after t0
 t0                               ← THE STAMP: the server's time, once (a seated phone or the host) — tick 0 = t0 + 3 s
 in/{seat}/{tick}: 'f0f0'[+seat]  ← a chunk (2 ticks, 4 hex + the seat it wakes), that seat only, once, an even tick; never where an idle marker is

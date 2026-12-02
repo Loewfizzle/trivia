@@ -149,8 +149,8 @@ function lobby(note = '') {
   cancelAnimationFrame(raf); clearInterval(beat);
   const inp = h('input.lo-code-in', { type: 'text', maxlength: 5, placeholder: 'CODE', autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, 'aria-label': 'Room code' });
   app.replaceChildren(h('section.lo-lobby',
-    say('lo-k', 'LIGHTS OUT · P1'), h('h1.lo-h', 'THE NET LAB'),
-    h('p.lo-p', 'No art yet — circles and lines. This page tests the network: everyone runs the same world from the same inputs.'),
+    say('lo-k', 'LIGHTS OUT · P2'), h('h1.lo-h', 'THE NET LAB'),
+    h('p.lo-p', 'No art yet — circles and lines. This page tests the network: everyone runs the same world from the same inputs. Your own trooper answers your thumb at once.'),
     note ? h('p.lo-note', note) : null,
     h('button.lo-btn.lo-main', { type: 'button', onclick: () => host() }, 'HOST A ROOM'),
     h('div.lo-join', inp, h('button.lo-btn', { type: 'button', onclick: () => join(inp.value) }, 'JOIN')),
@@ -171,7 +171,8 @@ function renderRoom() {
     h('div.lo-seats', ...rows),
     h('p.lo-p.lo-dim', `Input delay ${net.info().delay} ticks (${net.info().delay * TICK_MS} ms)${OPT.watch ? ' · this phone only watches' : ''}`),
     // (A REAL SECOND DEVICE: a laptop, a PC, a friend's phone opens this — the same delay rides along when this phone set its own)
-    isHost ? h('p.lo-p.lo-dim.lo-link', `Another device joins at ${location.host}/lightsout-lab?join=${match.toUpperCase()}${OPT.ownDelay ? `&delay=${OPT.delay}` : ''}`) : null,
+    isHost ? h('p.lo-p.lo-dim', 'Another device (a laptop, another phone) joins at:') : null,
+    isHost ? h('p.lo-link', `${location.host}/lightsout-lab?join=${match.toUpperCase()}${OPT.ownDelay ? `&delay=${OPT.delay}` : ''}`) : null,
     isHost && bots.length < (OPT.watch ? 4 : 3) && n < 4 ? h('button.lo-btn', { type: 'button', onclick: () => { addBot(); renderRoom(); } }, 'ADD A BOT') : null,
     n ? h('button.lo-btn.lo-main', { type: 'button', onclick: () => startMatch(db, match) }, 'START') : null,
     h('button.lo-btn.lo-quiet', { type: 'button', onclick: () => leave() }, 'BACK')));

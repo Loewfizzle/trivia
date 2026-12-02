@@ -3,7 +3,7 @@
 // Math.random, no Date.now, no frame time, no float trig — a direction is one of 16 from an integer table. PURE + CROSS-ENGINE SAFE:
 // it imports the tuning + the dice and NOTHING ELSE (no view, no DOM, no database). ZERO GARBAGE IN A TICK: the whole world lives in
 // typed arrays made once (createState); stepInto() writes into them and allocates nothing.
-// THE SPIKE's RULES (simple, not final — P3 writes the real ones): troopers move, auto-aim at the nearest alien in range (a lock-on
+// THE SPIKE's RULES (simple, not final — P4 writes the real ones): troopers move, auto-aim at the nearest alien in range (a lock-on
 // overrides), auto-fire the one test gun; aliens beam down at 3 points from the seed, chase the nearest standing trooper in a straight
 // line (sliding on the boxes), hurt on touch; DOWNED → 15 s to bleed out, a teammate beside you 3 s = back at half health; solo = one
 // SECOND WIND; waves grow, a short breather between; the run is over when nobody stands (or at THE CEILING, 30:00).

@@ -1,6 +1,6 @@
 // LIGHTS OUT — EVERY NUMBER (P1, THE NETWORK SPIKE — docs/lightsout.md "THE ENGINE"). PURE: imported by the phone's engine, the lockstep
 // net, the lab and the SERVER's replay (api/_lib/lightsout.js) — the same numbers on both sides. INTEGERS ONLY. The spike's rules are not
-// the final game's (P3 = the core rules): they exist to give the lockstep a real, changing world to keep in step.
+// the final game's (P4 = the core rules): they exist to give the lockstep a real, changing world to keep in step.
 
 /** the fixed step: 20 ticks a second — the rules never see a frame time */
 export const TICK_HZ = 20, TICK_MS = 50;

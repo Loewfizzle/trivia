@@ -1503,3 +1503,18 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   **`--live` = THE REAL DATABASE** — needs `LIVE=1` (on purpose) + the `lo/` rules published; the page still comes from the local server; it opens no room of the city and
   makes no profile; every match is removed once its run is read. A local round trip is ~5 ms: the emulators' stall numbers say nothing about the internet.
 - `/lightsout-lab` is in THE PAGES LOAD list (`kit/page-loads.mjs`): its lobby must come up.
+
+## LIGHTS OUT P2 — NET FEEL (Dec 2 2026 — docs/lightsout.md "THE FEEL RULE" · "ROLLBACK"; docs/games/passes/lightsout-p2.md)
+- Unit: `tests/lightsout-rollback-1…4.test.mjs` (2,000 seeds × whole runs: a rollback lockstep that hears each log LATE ends on plain lockstep's final hash + hash
+  log — `tests/fixtures/lightsout-rollback.mjs`; ~13 s, the four files side by side) · `lightsout-feel.test.mjs` (the picture's guesses, a wrong guess rolled back, the
+  window cap, zero garbage, the instant own trooper, the ease, the bench) · `lightsout-net.test.mjs` runs its idle / refresh / whole-run / desync cases BOTH ways (`BOTH`:
+  plain lockstep, then the window) + the P2 cases. The fixture's room takes `rollback` (0 = plain — the default, P1's cases), a player's `ownDelay` / `spike`, and
+  `nap(i, ms)` = that phone's timer sleeps (THROTTLED).
+- `lightsout-lab.mjs --only=feel,rollback,bench` (+ the P1 sections, now with rollback on): `feel` reads the page's own thumb meter (`window.__lo.feel`) after real key
+  presses · `rollback` = two sessions side by side with `?spike=40`, off vs on · `bench` = `lab-bench.js#benchResim` under `Emulation.setCPUThrottlingRate 4`.
+- `lightsout-measure.mjs` takes `--rollback=N` (0 = plain lockstep) · `--spike=N` · `--delay=1 … 8`; its JSON keeps every HANG (a wait ≥ 250 ms: when, who saw it, the
+  seat, how long, the class). Sessions that ran side by side: their hang times tell a shared cause (the measuring machine's line) from each bot's own.
+- A measured session's bots GIVE UP at its time (`bot.js` skill −1: they walk into the aliens) — P1's stood still, and a run whose aliens were stuck behind a box then
+  lasted to THE CEILING (a live `--delay=2` session never ended).
+- `lightsout-cross.mjs` also runs the rollback sweep (60 seeds) in each engine — Node = Chromium = WebKit on the rollbacks, their depths and the frozen ticks. It imports
+  `tests/fixtures/lightsout-rollback.mjs` INTO THE PAGE: `scripts/serve.mjs` serves `.mjs` as JavaScript since P2 (restart a server started before it).

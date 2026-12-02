@@ -27,7 +27,7 @@
 .lo-alarm { position: absolute; left: 0; right: 0; top: 0; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; background: #ff3b4f; color: #fff; font-family: var(--font-mono); font-weight: 700; font-size: 15px; text-align: center; z-index: 5; }
 .lo-panel { position: absolute; left: 6px; right: 6px; bottom: calc(6px + env(safe-area-inset-bottom)); margin: 0; padding: 10px; border-radius: 8px; background: rgba(5, 3, 13, 0.88); border: 1px solid #2a3150; color: #d7f7e2; font-family: var(--font-mono); font-size: 11px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; max-height: 52%; overflow: hidden; }
 .lo-result { position: static; pointer-events: auto; text-align: left; max-height: 240px; overflow: auto; -webkit-user-select: text; user-select: text; }
-.lo-link { overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.lo-link { margin: -8px 0 0; font-family: var(--font-mono); font-size: 13px; color: #d7f7e2; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .lo-line { margin: 0; font-family: var(--font-mono); font-size: 14px; line-height: 1.4; }
 .lo-ok { color: #57f287; }
 .lo-bad { color: #ff8a96; }
