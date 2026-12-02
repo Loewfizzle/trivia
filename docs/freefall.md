@@ -1,5 +1,10 @@
 # FREEFALL (id `freefall`) — the falling-ball game
 
+**ENDLESS IN EVERY MODE since FREEFALL ENDLESS (Dec 1 2026 — `docs/games/passes/freefall-endless.md`; the owner's decisions: `docs/games/plan.md`
+"FREEFALL — ENDLESS"):** solo, matches and the daily all end ONLY at the player's own out (red · the dark · a leave) — no finish floor, no clock.
+New runs play THE DEEP ROW (`tuning.js` `RULE_SETS.deep` — "ENDLESS", below); everything recorded before keeps `classic` and replays unchanged.
+Where a section below says "THE FINISH at 200" / "the 3:00 cap" / "the last-10-s clock", it is the CLASSIC row's history.
+
 **LIVE SINCE THE GO-LIVE (Nov 28 2026 — `docs/games/passes/freefall-golive.md`): PLAYABLE for everyone (`config.js` `live: '2026-11-28'`
 — NEW on top for 14 days from the 4 am line), COUNTING ON (`api/_lib/freefall.js#FREEFALL_COUNTS = true` — false = the one-line kill
 switch), THE BOARD's eighth tab (DEEPEST RUN), the three cards out of THE LAB, /freefall-lab DELETED, THE HELD LIST on /admin; on
@@ -45,7 +50,60 @@ daily-ready only; its seed will come from the daily module's server-sealed day s
 | THE FIX PASS C — SPEED ROUND 2 + SCORING + THE TEST PAGE + THE LAST ITEMS | Nov 27 2026 | `docs/games/passes/freefall-fixc.md` | THE VEIL (the darkness + the shade in the canvas) · `?hud=0` · `?empty=1` · THE HOLD · THE COPYCAT · the end-burst · a hold's longest · floor 201 blind · THE RULE-SET LEAF (`rs`) · THE BOT MATCH + `?spectate=1` · ☰ HOW TO PLAY on the page · the finish card's bursts · S10 + S11 (the shared end board) · N1 N2 N4 N10 N12 N15 |
 | THE GO-LIVE | Nov 28 2026 | `docs/games/passes/freefall-golive.md` | Ben's three iPhone fixes (the top line clears the corners · the rail's names never touch · THE SPIKE RULE rests the tier for the page) · THE TWO FLIPS · the checklist · THE HELD LIST + RELEASE on /admin · the counting-ON cases on the emulators |
 | THE WRAP (the last pass) | Nov 30 2026 | `docs/games/passes/freefall-wrap.md` | THE CORNER (the GL HUD never measured from a page that can't be) · a match's LAST 10 s (the big clock, a tick, THE BELL) · THE HELD WINNER (FREEFALL · JAYWALK · HIGH RISE) |
+| FREEFALL ENDLESS | Dec 1 2026 | `docs/games/passes/freefall-endless.md` | THE DEEP ROW (every mode endless) · THE TRENCH RAMP past 360 (the far gap · red round the gap · faster moving red) · THE CEILING 30:00 · the match settles at the last out · the daily's try names its set · the clock gone · THE BOTTOM a pass-through moment · HOW TO PLAY's line · a held run says YOUR SCORE IS BEING CHECKED |
 | THE FIX PASS B — SPEED BY EXPERIMENT + THE MATCH + STABILITY | Nov 27 2026 | `docs/games/passes/freefall-fixb.md` | THE SPIKE RULE steps down only if it HELPS · `?fps=2` THE BREAKDOWN · THE A/B SWITCHES (`?bloom=0 · ?fx=0 · ?wall=0 · ?ghosts=0 · ?smooth=0`) · SMOOTH MOTION (the tower at the real time) · a lost context keeps the rivals · a yielded tab never writes proof · S1 the re-score · S6 leavers · S7 lost phones · S8 not in the run · S9 the podium's fallback · S15 the clock after a lock · the finish card zoomed in · LAST ONE STANDING's two lines |
+
+## ENDLESS (FREEFALL ENDLESS, Dec 1 — `docs/games/passes/freefall-endless.md`; the owner: `docs/games/plan.md` "FREEFALL — ENDLESS")
+The owner: "the one time someone gets to 400, the game must not end because of an arbitrary rule." **Every mode ends only at the player's
+own out.** One new rule-set row, `deep` (`tuning.js` — "THE RULE-SET TABLE"); `classic` is untouched and every older run replays on it.
+- **THE DEEP ROW = the classic row's numbers + two changes:** every mode `finish: null`, `capTicks` = THE CEILING; and **THE TRENCH RAMP**
+  past floor 360 (where the classic trench levels off — red 8 of 12, one 1-slice gap hugged both sides, two movers from its 3rd lap). Floors
+  0 … 360 are the classic row's BIT FOR BIT (`tests/freefall-tower.test.mjs` "ENDLESS"): a match / daily / solo above 360 sees no change.
+- **THE TRENCH RAMP (pure in seed + floor, a step each lap of 40 floors):** (1) **THE FAR GAP** — a floor's gap lies at least `far` 128 units
+  a deep lap round the ring from the gap above it (up to `farMax` 1536 ≈ 4.5 slices, from floor 840): a longer, more precise turn every
+  floor (through the floor's TWIST — free in every rule — `tower-gen.js#farTwist`, a one-step-a-floor walk with a numbers-only cache);
+  (2) **red gathers round the gap** — slices 2 · 3 off the gap are laid red first by `ring` [32, 16] 256ths a lap (the same count of red,
+  only where it lies: the safe ground sits further off); (3) **moving red a tick faster a lap** (45 → 30 ticks a slice from floor 960 —
+  `movePaceAt`; the view's warning blinks on the floor's own pace). Every fairness rule is laid slice by slice as before: ≥ 1 gap · ≥ 3 safe ·
+  red ≤ 8 · THE FALL WINDOW · NO ISLAND · movers never under a gap · the blind floors — proved FROM THE OUTSIDE on the deep row down to floor
+  1,400 (every mover stand), and by the generator's own checks to floor 6,000 (`node scripts/freefall-sim.mjs 4000 --endless`): 0 unfair.
+  The darkness is unchanged. The GREAT bot's hazard: 1.9 % a floor at 400 → 2.5 % at 500 → 4.2 % at 700 → 5.4 % at 900 (classic ≈ 1.6 % flat).
+- **THE CEILING = 30:00 of play (`CEILING_TICKS` 108,000 ticks):** the longest bot run of 20,000 GREAT runs on the deep row is 9:52 (floor
+  708) — the ceiling is 3.0× it (4,000 seeds: 3.3× the longest, 9:06). A run can't stall to it (the darkness takes a still ball in ≤ 8 s); the
+  deepest any run can reach before it is ~6,000 floors (one a FALL). Checked against: the proof node — a 30:00 run ≈ 1,150 chunks at a bot's
+  pace, ≤ 7,200 at a finger moving every tick, under the rules' 10,000 (`c/$i` ≤ 9999); ≈ 33 KB packed (≤ 210 KB for a move every tick) ·
+  the server's replay — ≈ 15 ms for a 30:00 run on the Beelink (the longest bot run: 4.6 ms for 9:06), a refused node's prefix search ≤ 14
+  replays ≈ 0.25 s · the phone's log — `MAX_LOG` unchanged (108,000 entries, as solo's 30:00 cap before). A run that ever reached it ends as
+  `cap`: OFF THE CHARTS (`logic.js#END_WORDS`), never "TIME'S UP". `MAX_LOG` / `HOLDS_MAX` are taken over EVERY row.
+- **THE MATCH:** no finish, no clock — the WRAP's last-10-s countdown, the tick + THE BELL are gone (stage.js · matchhud.js · hudgl.js ·
+  sounds.js · the css). An out player WATCHES as before (a tap = the next player) and can leave any time — their queued report is counted
+  with the match (`profile/queue.js`: 'still_live' is asked again until the last run ends). **The winner, the podium, the standings / night
+  points and Call the Winner settle when the LAST player is out** (or dropped by the silent-phone rules: online 18 s, offline + 75 s) —
+  `director.js#nextStep`'s own `endedFor`; `capAt` = THE CEILING + its grace, a last resort. The tie-break + THE HELD WINNER unchanged. The
+  match's rule set = the first GO's node's `rs` (none = classic: an old phone) — the stage, the ghosts, WATCH and the host's mirror judge all
+  play it. THE DEPTH RAIL grows past floor 200 (its foot = 200, or the next hundred past the deepest ball). **Own XP at own out: NOT built** —
+  OPEN FOR BEN (match XP is paid by placement + the win in ONE progression transaction per player, the same for every game).
+- **THE NETWORK (an 8-player match, F4B's measured rates for a busy player × the bots' live minutes):** a mixed room ≈ 2.5 MB down (classic
+  2.25), a real-ish room (6 human-paced · 2 good) ≈ 2.44 MB (classic 2.43 — unchanged), the worst (8 GREAT bots, up to 7.4 min) ≈ 4.3 MB
+  (classic 3.2) → Spark's 10 GB ≈ 2,400 … 4,200 matches a month. An out player stops writing, so nothing was trimmed.
+- **THE DAILY:** each of the 3 tries runs to the player's own out; the pauses, THE ROOM WINS, the sealed seed — unchanged. **The try's rule set
+  is SERVER-written** on the try at its START (`legs.js#NEW_TRY_RULES` → `t/{i}/rs`; `tryRules` — none = classic: a try opened before the
+  deploy finishes as classic), and the judge, the leg's window (`legEnd`: THE CEILING + 90 s for a new try), `resumeProblem` and the phone's
+  stage all read it (`legOut.rs`). DAILY POINTS unchanged (`core/daily-points.js` — 180 floors and up = 100). The day's board ranks the real
+  floors; the histogram's 2-floor buckets run on to floor 600 (`FF_BUCKETS` 301 — buckets 0 … 99 keep their floors, so a stored day reads
+  the same); the share card shows the real floors (no 200 clamp).
+- **THE HOLD + THE COPYCAT past 200 (checked, unchanged):** 4,000 honest runs a bot (GREAT · GOOD · human) on each row: 0 held — the longest
+  no-bounce run 21 (the line 40), the fewest bounces a floor past 200 0.65 (the line 0.30); the scripts held on both rows, solo + match. THE
+  COPYCAT over 60 honest rooms of 8 (1,680 pairs) on the deep row: most alike 14 landings in a row (the line 30), 70 % shared (the line 90 %),
+  0 called a copy — as classic.
+- **THE LOOK + THE WORDS:** THE BOTTOM's gold band reads THE BOTTOM in every mode (the seabed moment, the trench shelf, the firework / the
+  bubbles once, the ball falls on); `END_WORDS.made` = THE BOTTOM (an OLD classic run's end only) · `cap` = OFF THE CHARTS. HOW TO PLAY:
+  "Fall as deep as you can — it never ends until you hit red or the dark catches you." · "No finish, no clock: your floor number is the brag."
+  A HELD run's end card says YOUR SCORE IS BEING CHECKED under YOUR BEST (the server's `hd` — JAYWALK's line; `endscreen.js#checked`).
+- **Tests:** `freefall-tower.test.mjs` (ENDLESS — the deep row to 1,400, the ramp's bounds) · `freefall-sim.test.mjs` (ENDLESS — 2,000 seeds
+  a bot, no stop floor; judge == live in every mode) · `freefall-fixc.test.mjs` (THE HOLD on both rows, every mode) · `freefall-daily-server`
+  (the try's `rs`) · `freefall-match` (the deep row's matches) · the browser: `node tests/integration/freefall-play.mjs "<chromium>" <dir>
+  --endless` (solo / match / daily past 200 + 400 · a bot match's last ball past 300 → the podium · the daily end card at 263 · HOW TO PLAY).
 
 ## THE GO-LIVE (Nov 28 — `docs/games/passes/freefall-golive.md`; the review's checklist, item by item)
 - **THE TWO FLIPS:** `config.js` FREEFALL `playable: true, live: '2026-11-28'` (no `preview`) · `api/_lib/freefall.js#FREEFALL_COUNTS = true`.
@@ -204,8 +262,10 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
   AT THE BALL's FLOOR when a step is set (`tuning.js#darkPaceAt` — pure, integers; the judge replays it; no new rule-set row).
 - **THE AREAS** (by floor, for the views): 0 THE ROOFTOP · 40 THE OFFICES · 80 THE SPEAKEASY · 120 UNDER THE HARBOR · 160 THE DEEP ·
   200 THE BOTTOM · past it (solo) THE TRENCH — the deep's palettes cycled, harder each lap of 40 floors.
-- **THE MODES:** SOLO = endless (a 30:00 safety cap) · MATCH + DAILY = THE FINISH at THE BOTTOM (the 200th floor passed = `made`) or the
-  3:00 cap (`cap`), whichever first.
+- **THE MODES (ENDLESS, Dec 1 — the deep row):** SOLO, MATCH and DAILY are all ENDLESS: a run ends only at its own out. THE BOTTOM (200)
+  is a moment you fall THROUGH in every mode. THE CEILING (30:00 of play — `CEILING_TICKS`) is a server-side safety bound no bot ever
+  reaches ("THE CEILING", below); a run that did would end as `cap` — its words OFF THE CHARTS, never "TIME'S UP". (THE CLASSIC ROW — every run
+  before Dec 1: SOLO endless with a 30:00 cap · MATCH + DAILY = THE FINISH at THE BOTTOM (`made`) or the 3:00 cap (`cap`), whichever first.)
 - **THE RANKING:** the floors, then the EARLIER tick that floor was reached, then MORE BLAZES, then a draw (`logic.js#rankCompare` / `standings` — THE TIE-BREAK, F5C; FIX C N15).
 - **THE FEATS** (from the replay only): `reachedHarbor` (floor 120 — SPLASHDOWN) · `terminal` (15 floors in a row without a bounce —
   TERMINAL VELOCITY) · `reachedBottom` (floor 200 — ROCK BOTTOM).
@@ -225,9 +285,10 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
 | THE HUMAN PACE (the fairness proofs) | `human` { react 12 (200 ms) · spin 68 (1 turn a second) } → **reach 408** units in a fall ((18 − 12) × 68) · **hop 3** slices in a bounce |
 | the layout's curves (256ths, by floor) | `gaps` 2 a floor at the top → 1 by floor 200 · `wide` (a gap is 2 slices) 100 % to floor 40 → 0 by 200 · `red` 1.5 at floor 10 → 6.5 at 200 · `hug` (a slice beside a gap is red) 22 % at 40 → 94 % at 200 |
 | the layout's bounds | `redFrom` 10 · `hugFrom` 40 · `belowUntil` 120 · `windowRamp` 40 · `redMax` 8 · `safeMin` 3 · `gapSlicesMax` 6 · THE TRENCH `lap` { from 200, every 40, red + 0.5, hug + 3 % } |
-| the modes | solo { finish null, capTicks 108000 } · match { 200, 10800 } · daily { 200, 10800 } |
+| the modes | classic: solo { finish null, capTicks 108000 } · match { 200, 10800 } · daily { 200, 10800 } — **deep (ENDLESS): every mode { finish null, capTicks 108000 = THE CEILING }** |
 | the feats | `HARBOR_FLOOR` 120 · `BOTTOM_FLOOR` 200 · `TERMINAL_RUN` 15 |
-| the log's bounds | `MAX_LOG` 108000 (one entry a tick at most) · `SEED_MAX` 64 · `ENTRY_CHARS_MAX` 9 |
+| the log's bounds | `MAX_LOG` 108000 (one entry a tick at most — over EVERY row's modes: THE CEILING) · `SEED_MAX` 64 · `ENTRY_CHARS_MAX` 9 |
+| THE TRENCH RAMP (deep only) | `gen.deep` { from 360 · every 40 · far 128 (units a deep lap the gap lies round from the gap above) · farMax 1536 · ring [32, 16] (256ths a lap: red 2 · 3 slices off the gap) · pace 1 (a tick faster a lap) · paceMin 30 } |
 
 ## THE TOWER — FAIR BY CONSTRUCTION (`tower-gen.js`)
 A floor = `{ twist, gap, red }` (two 12-bit masks; `buildFloor` adds `slices`, the 12 kinds). The gaps + the twist are a function of
@@ -1147,7 +1208,7 @@ already controls, `sw.js` itself asks `/api/time` at a navigation — ONE DEPLOY
 ONE ball each down the SAME tower. **Only the host starts** (the console's gate: the owner's phone while the game is being built), **2 minimum**,
 a late joiner WATCHES until the REMATCH deals them in. **ONE life, NO holds** (`modes.match.holds` 0 — a hidden page runs on: the judge
 refuses a hold in a match by name). **THE FINISH: THE BOTTOM** (floor 200 — `made`, F3B's finish moment + hook) **or the 3:00 cap**, whichever
-first. **Deepest wins, then the earlier tick** (`logic.js#rankCompare`). One round, then REMATCH (in place — the console's).
+first — THE CLASSIC ROW's; **since FREEFALL ENDLESS (Dec 1) a match has no finish and no clock: it settles at the LAST out** ("ENDLESS", above). **Deepest wins, then the earlier tick** (`logic.js#rankCompare`). One round, then REMATCH (in place — the console's).
 - **THE START (JAYWALK's exact start):** `count` (3 · 2 · 1 — `COUNT_MS` 3 s) → every phone writes its own GO 1.8 s before the count's end
   (a TRANSACTION, never applied locally — `kit/proof-io.js#writeMatchGo`: the stamp first, the GO behind it) → **THE FIRST GO** to land
   (`core/proof.js#firstGo` — the SERVER's time, final the moment it lands) **picks the seed** (`logic.js#seedOf(code, matchId, g0)`) **and
@@ -1176,7 +1237,7 @@ first. **Deepest wins, then the earlier tick** (`logic.js#rankCompare`). One rou
   own end whatever the host's state says; the podium waits for a rival's run still live (`createLiveWait(liveOf)`) and is then scored from
   the nodes as they stand. A phone whose own GO missed the start WATCHES, told plainly (YOU MISSED THE START — NOT COUNTED). A refresh
   mid-match takes its own run back up from the node (its moves so far replayed — `stage.js#adopt({ log })`) if the darkness has not
-  ended it. The last half minute shows a small clock (0:27); **THE LAST 10 s (THE WRAP): it GROWS** (its own 34 px glyphs — `.ff-clock.is-ten`, hudgl.js `k.ten` — from 0.8 to 1 over the ten seconds, `TEN_GROW`), a soft pulse (`TEN_PULSE`) + a soft tick each second (JAYWALK's `runway-tick`; its stopwatch is a 2-ticks-a-second LOOP: not it) and at 0 THE BELL (HIGH RISE's crystal bell an octave down) right before TIME'S UP. MATCH only (`ghostsFrame`); reduced motion = big, no pulse; a second that went by unseen never ticks; nothing in the page changes.
+  ended it. (GONE since FREEFALL ENDLESS, Dec 1 — no match clock; the history follows:) The last half minute shows a small clock (0:27); **THE LAST 10 s (THE WRAP): it GROWS** (its own 34 px glyphs — `.ff-clock.is-ten`, hudgl.js `k.ten` — from 0.8 to 1 over the ten seconds, `TEN_GROW`), a soft pulse (`TEN_PULSE`) + a soft tick each second (JAYWALK's `runway-tick`; its stopwatch is a 2-ticks-a-second LOOP: not it) and at 0 THE BELL (HIGH RISE's crystal bell an octave down) right before TIME'S UP. MATCH only (`ghostsFrame`); reduced motion = big, no pulse; a second that went by unseen never ticks; nothing in the page changes.
 - **THE TEST PAGE's BOT ROOM** (`?mode=match&rivals=N` — `matchsim.js`, lazy; `&watch=1` = OUT watches the leader; `&simshift=ticks` moves
   the bots' clock for a look check): N bots on the run's own seed, turned into the chunks their phones would send (the writer's own rule:
   FINAL events, every 250 ms, 200 ms on the line) and fed to the ghosts exactly as a room's proof nodes are. Nothing counts, nothing is
@@ -1435,7 +1496,11 @@ The shared block went on for JAYWALK, HIGH RISE, PRISM DROP + OVERCLOCK; FREEFAL
 
 ## THE RULE-SET TABLE (`tuning.js` — HIGH RISE's `rules.js` pattern)
 Every rule number lives in ONE row per rule set — `RULE_SETS` (made by `makeRuleSet`, frozen, its derived `reach` + `hop` worked out).
-Today's only row: **`classic`**. A later tuning = a NEW row; every run ever recorded still replays on the row it was played on.
+Two rows: **`classic`** (F1 … THE WRAP — every run before Dec 1) and **`deep`** (FREEFALL ENDLESS — every new run). A later tuning = a NEW
+row; every run ever recorded still replays on the row it was played on. **`RULES_DEFAULT` = 'deep'** (what a new run names — the phone writes
+it in its proof node's `rs`; the daily's try gets it SERVER-written at its START) · **`RULES_LEGACY` = 'classic'** (what anything that names
+NO set is: `createRun` with no `rules`, the judge with none, a node / try without `rs` — an old run, for ever). The names by name
+(`MODES`, `GEN` …) read the DEFAULT row (the views).
 - the names in `tuning.js` (`BOUNCE`, `FALL`, `DARK`, `GEN` …) only READ the classic row for the views, the sims + the tests.
 - **The engine, the tower + the judge read the run's own row** (`run.R`): `createRun({ seed, mode, rules })` takes a row's id — or a
   row a sim made itself (`makeRuleSet`: a what-if run; `isRuleRow`). `resultOf(run).rules` names it.

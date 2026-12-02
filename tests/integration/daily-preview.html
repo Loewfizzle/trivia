@@ -19,7 +19,7 @@
        &why=held:<id>,new:<id>                                            THE NOT-COUNTING REASON on those finished tickets (the server's gated[id]) — without it
                                                                           = the same ticket RELEASED (the place line)
        &tap=<id> (with &jw=done | &ff=done …)                             TAP A TICKET: that finished ticket's end screen in its sheet (JAYWALK's three tries)
-       ?view=end&game=jaywalk|highrise|freefall&counted=new|held|yes      a daily's END CARD (the REAL daily-run.js on a run that comes back ended + scored): COUNTS FROM
+       ?view=end&game=jaywalk|highrise|freefall&counted=new|held|yes (&fff=<floors>)  a daily's END CARD (the REAL daily-run.js on a run that comes back ended + scored): COUNTS FROM
                                                                           TOMORROW · YOUR SCORE IS BEING CHECKED · counted (JAYWALK's takes a few seconds: the kid idles till the wall)
        &view=drop (&bar=1)                                                THE DROP's daily end card (BACK TO THE DAILIES) — &bar=1 = the slim bar · &end=1 = a run that reached 8:00 (250 lines)
        &scope=all (&days=7 | 12) (&pts=down) (&every=empty)                  BOARD 2.0 B — SCORES → ALL TIME
@@ -365,12 +365,13 @@ if (view === 'screen') {
 } else if (view === 'end') {
   // THE DAILIES FIX (Nov 29) — a daily's END CARD: the REAL daily-run.js, its judge scripted — START answers a run already over (HIGH RISE · FREEFALL) or a try (JAYWALK)
   const g = ['highrise', 'freefall'].includes(q.get('game')) ? q.get('game') : 'jaywalk', why = q.get('counted') || 'new';
+  const FFF = Math.max(1, Math.floor(Number(q.get('fff')) || 137));   // (FREEFALL ENDLESS: &fff=<floors> — the kept try's floors, e.g. 263: a try past THE BOTTOM)
   const M = await import('/js/screens/daily.js'), G = await import(`/js/games/${g}/daily-run.js`);
   await M.dailySheet();
   const ov = document.createElement('section'); ov.className = 'screen screen-in dy-overlay dy-run'; ov.innerHTML = '<div class="screen screen-in dy-stage"></div>';
   document.body.append(ov); document.body.dataset.daily = 'run'; document.body.dataset.theme = g;
-  const day = 'd20261108', counted = why === 'yes', held = why === 'held', score = g === 'highrise' ? 84e8 + 1e6 + 90000 : g === 'freefall' ? 137e5 + 95000 : 143e5 + 95000;
-  const tries = g === 'freefall' ? [{ i: 0, f: 84, w: 'red' }, { i: 1, f: 137, w: 'red' }, { i: 2, f: 61, w: 'red' }].map(x => (held ? { ...x, held: 1 } : x)) : [{ i: 0, l: 97, w: 'car' }, { i: 1, l: 168, w: 'car' }, { i: 2, l: 143, w: 'car' }];
+  const day = 'd20261108', counted = why === 'yes', held = why === 'held', score = g === 'highrise' ? 84e8 + 1e6 + 90000 : g === 'freefall' ? FFF * 1e5 + 95000 : 143e5 + 95000;
+  const tries = g === 'freefall' ? [{ i: 0, f: 84, w: 'red' }, { i: 1, f: FFF, w: 'red' }, { i: 2, f: 61, w: 'red' }].map(x => (held ? { ...x, held: 1 } : x)) : [{ i: 0, l: 97, w: 'car' }, { i: 1, l: 168, w: 'car' }, { i: 2, l: 143, w: 'car' }];
   const fin = { day, score, counted, ...(held ? { held: true } : {}), best: { s: score, day: 'd20261105' }, newBest: false, stand: {}, outcome: null, ...(g === 'highrise' ? {} : { tries, try: tries[g === 'freefall' ? 1 : 2], left: 0 }) };
   window.__dyToday = { day, dailies: [], mine: {}, place: {} };
   const judge = { bind() {}, finish: async () => fin, roomWins: async () => ({}), start: async () => (g === 'jaywalk' ? { day, run: { seed: 'd123', try: 2, left: 0, go: Date.now() - 9000, path: 'dly/pv/0', tries } } : { day, run: null, ended: 'fin', fin, done: score }) };

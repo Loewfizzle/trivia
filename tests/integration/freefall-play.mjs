@@ -1893,53 +1893,94 @@ async function wrap() {
       ok(!t.errs.length, `… no page error (${t.errs.join(' | ') || 'none'})`);
     } finally { await t.close(); }
   }
-  // THE MATCH's LAST SECONDS: a bot match played to the 3:00 cap — the clock from 10 s: big, grown, a pulse + a tick a second; THE BELL at 0,
-  // then TIME'S UP; clear of the number (3 digits) + the rail + the screen's edge; nothing in the page changes (a MutationObserver)
-  if (want('clock')) for (const [w, h, d] of sizes) for (const lk of ['night', 'day']) {
-    for (let k = 0; k < 6; k++) {   // (the hand can land on a red: the next tower)
-    const t = await open(w, h, d, `?look=${lk}&seed=${process.env.WRAP_SEED || 'wrap-c'}${k}&mode=match&rivals=3&tier=2`, { best: 145 });
-    let retry = false;
-    try {
-      await waitFor(t.p, `!!window.__ffBot && ${S}.started`, 20000);
-      // (kept just ahead of the darkness: the run lives to the cap and never makes THE BOTTOM)
-      await t.p.evaluate(() => { const H = window.__ffPlay; window.__hand = setInterval(() => { const s = H.state(); H.auto = s.dark < 4.5 || s.floor < Math.min(186 * s.t / 10800, 178) ? 'play' : 'safe'; }, 30); window.__slowmo(3); });
-      const alive = await waitFor(t.p, `${S}.over || ${S}.t > 10080`, 90000);
-      const s0 = await st(t.p);
-      if (s0.over && k < 5) { retry = true; continue; }
-      ok(alive && !s0.over, `clock ${w} ${lk}: the run is alive at 2:48 (floor ${s0.floor})`);
-      await t.p.evaluate(() => window.__slowmo(1));
-      const small = await t.p.evaluate(() => window.__ffPlay.state().gl.ten);
-      ok(small === 0, `… before 10 s: the small clock (${(await st(t.p)).gl.clock})`);
-      await waitFor(t.p, `${S}.gl.ten === 10`, 12000);
-      await t.p.evaluate(() => { const q = window.__cl = { n: 0, worst: 1e9, rail: 1e9, left: 1e9, max: 0, secs: {}, mut: 0, what: [] }, st = document.querySelector('.ff-stage');
-        new MutationObserver(L => { for (const m of L) { const e = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (e && e.closest('.ff-banner-live')) continue; if (window.__ffPlay.state().over) continue; q.mut++; q.what.push(`${m.type}:${e && e.className}`); } }).observe(st, { subtree: true, childList: true, attributes: true, characterData: true });
-        const R = document.querySelector('.ff-rail').getBoundingClientRect();
-        (function tick() { const g = window.__ffPlay.state().gl; if (g.ten) { const c = g.lines.clock[0], n = g.lines.num[0], r = c.l + (c.r - c.l) * g.tenS; q.n++; q.secs[g.ten] = Math.max(q.secs[g.ten] || 0, g.tenS); q.max = Math.max(q.max, g.tenS); q.worst = Math.min(q.worst, n.l - r); q.rail = Math.min(q.rail, R.left - r); q.left = Math.min(q.left, c.l); } requestAnimationFrame(tick); })(); });
-      await sleep(80); await shot(t.p, `clock-${w}-${lk}-10.png`);
-      await waitFor(t.p, `${S}.gl.ten === 5`, 12000); await sleep(60); await shot(t.p, `clock-${w}-${lk}-05.png`);
-      await waitFor(t.p, `${S}.gl.ten === 1`, 12000); await sleep(60); if (w === 390) await shot(t.p, `clock-${w}-${lk}-01.png`);
-      const mut = await t.p.evaluate(() => { const q = window.__cl; return { ...q }; });
-      await waitFor(t.p, `${S}.over`, 4000); if ((await st(t.p)).st !== 'cap' && k < 5) { retry = true; continue; }
-      await sleep(40); await shot(t.p, `clock-${w}-${lk}-00.png`);
-      const card = await waitFor(t.p, `!!document.querySelector('.ff-outcard')`, 4000); await sleep(350);
-      await shot(t.p, `clock-${w}-${lk}-card.png`);
-      const z = await t.p.evaluate(() => ({ s: window.__ffPlay.state(), words: (document.querySelector('.ff-outcard') || {}).textContent || '' }));
-      const ids = await t.p.evaluate(async () => (await import("/js/games/freefall/sfx.js")).wanted().map(x => x.id));
-      ok(z.s.cause === 'cap' || z.s.st === 'cap', `… ended by the cap (${z.s.st} on floor ${z.s.floor})`);
-      ok(card && /THE BELL/.test(z.words) && /TIME.S UP/.test(z.words), `… the card keeps its words: ${z.words}`);
-      const ticks = ids.filter(i => i === 'tick').length, bells = ids.filter(i => i === 'bell').length;
-      ok(ticks === 10 && bells === 1, `… 10 soft ticks (10 … 1) + ONE bell (${ticks} · ${bells})`);
-      ok(Object.keys(mut.secs).length === 10 && mut.secs[1] > mut.secs[10], `… a pulse every second, growing: ${Object.entries(mut.secs).reverse().map(([k, v]) => `${k}:${v.toFixed(2)}`).join(' ')}`);
-      ok(mut.worst >= 6 && mut.rail > 100 && mut.left >= 8, `… clear: ${mut.worst.toFixed(0)} px from the number, ${mut.rail.toFixed(0)} from the rail, ${mut.left.toFixed(0)} from the edge (${mut.n} frames)`);
-      ok(mut.mut === 0, `… ZERO page changes in the last 10 s (${mut.mut} — ${mut.what.slice(0, 4).join(' · ') || 'none'})`);
-      ok(!t.errs.length, `… no page error (${t.errs.join(' | ') || 'none'})`);
-    } finally { await t.close(); }
-    if (!retry) break;
+  // (FREEFALL ENDLESS, Dec 1: THE MATCH's LAST SECONDS — the WRAP's clock checks — left with the clock itself: there is no match clock)
+}
+
+// FREEFALL ENDLESS (Dec 1 — docs/games/passes/freefall-endless.md): no finish, no clock in any mode. `--endless` = the pass's checks + shots
+// (390 × 844, both looks): SOLO / MATCH / DAILY fall THROUGH floor 200 (the gold band says THE BOTTOM; the run goes on) + past 400 · a bot
+// match where THIS ball is the last one falling, past 300 — the podium settles only at its out · the daily's END CARD past 200 (the preview,
+// &fff=263) · HOW TO PLAY's words.
+async function endless() {
+  const S = 'window.__ffPlay.state()';
+  for (const lk of ['night', 'day']) {
+    for (const [mode, from, past, name] of [['solo', 192, 206, 'past-200'], ['solo', 392, 404, 'past-400'], ['match', 192, 206, 'match-mode-past-200'], ['daily', 192, 206, 'daily-mode-past-200']]) {
+      const q = mode === 'match' ? '&mode=match&room=1' : mode === 'daily' ? '&mode=daily' : '';
+      // (the stage's careful hand — 'play': a bounce a floor, then its gap — can still land on red: the next tower, up to 5)
+      for (let k = 0; k < 5; k++) {
+        const t = await open(390, 844, 3, `?look=${lk}&seed=endless-${mode}-${from}-${k}&floor=${from}${q}`, { best: 145 });
+        let again = false;
+        try {
+          await start(t); await auto(t.p, 'play');
+          await t.p.evaluate(() => { window.__bands = []; const B = document.querySelector('.ff-banner-live'); if (B) new MutationObserver(() => window.__bands.push(B.textContent)).observe(B, { childList: true, characterData: true, subtree: true }); });
+          const got = await waitFor(t.p, `${S}.floor >= ${past} || ${S}.over`, 90000);
+          const s = await st(t.p);
+          if (s.over && s.cause !== 'made' && s.st !== 'made' && s.st !== 'cap' && k < 4) { again = true; continue; }
+          ok(got && !s.over && s.floor >= past, `endless ${lk} · ${mode} from ${from}: still falling on floor ${s.floor} (${s.st || 'live'}) — nothing ends at ${from < 200 ? '200' : '400'}`);
+          const bands = await t.p.evaluate(() => window.__bands);
+          if (from < 200) ok(!bands.some(b => /YOU HIT|MADE IT|TIME/.test(b)), `… no finish words at THE BOTTOM (${[...new Set(bands)].join(' | ') || 'the band read'})`);
+          await auto(t.p, null); await sleep(300);
+          await shot(t.p, `${name}-${lk}.png`);
+          ok(!t.errs.length, `… no page error (${t.errs.join(' | ') || 'none'})`);
+        } finally { await t.close(); }
+        if (!again) break;
+      }
+    }
+    // THE BOT MATCH (seed endless-m4: the GREAT bot falls to 337, the last one): this ball goes out at once and WATCHES; the podium waits for
+    // the last ball's out — past floor 300, 4.4 minutes in (the page's clock 4× between the looks)
+    {
+      const B = 'window.__ffBot.state()';
+      const t = await open(390, 844, 3, `?look=${lk}&seed=endless-m4&mode=match&rivals=3&tier=2`, { best: 145 });
+      try {
+        await waitFor(t.p, `!!window.__ffBot && ${S}.started`, 25000);
+        await auto(t.p, 'red');
+        await waitFor(t.p, `${B}.my != null`, 30000);
+        await t.p.evaluate(() => window.__slowmo(4));
+        const last = `(() => { const r = ${B}.rows.filter(x => !x.me); return r.filter(x => !x.over).length === 1 && Math.max(...r.map(x => x.floor)) >= 305; })()`;
+        const deep = await waitFor(t.p, last, 240000);
+        await t.p.evaluate(() => window.__slowmo(1));
+        const B0 = await t.p.evaluate(() => window.__ffBot.state());
+        ok(deep && !B0.results, `endless ${lk} · bot match: ONE ball still falling past 300 (${B0.rows.map(r => `${r.name} ${r.floor}${r.over ? ' out' : ''}`).join(' · ')}) — no podium yet`);
+        await sleep(1500); await shot(t.p, `match-last-past-300-${lk}.png`);
+        await t.p.evaluate(() => window.__slowmo(4));
+        const fin = await waitFor(t.p, `!!${B}.results && !!document.querySelector('.ff-bm')`, 120000);
+        await t.p.evaluate(() => window.__slowmo(1)); await sleep(900);
+        const R = await t.p.evaluate(() => ({ head: (document.querySelector('.ff-bm-h') || {}).textContent, rows: [...document.querySelectorAll('.ff-bm-list li')].map(li => li.textContent) }));
+        ok(fin && /337/.test(R.rows[0] || '') && !R.rows.some(x => /THE BOTTOM/.test(x)), `… the podium settles at the last out: "${R.head}" · ${R.rows.join(' | ')}`);
+        await shot(t.p, `match-podium-${lk}.png`);
+        ok(!t.errs.length, `… no page error (${t.errs.join(' | ') || 'none'})`);
+      } finally { await t.close(); }
+    }
+    // THE DAILY's END CARD past 200 (the REAL daily-run.js on the preview's ended + scored try)
+    {
+      const ctx = await b.createBrowserContext(), p = await ctx.newPage();
+      try {
+        await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+        await p.goto(guardUrl(`${BASE}/tests/integration/daily-preview.html?view=end&game=freefall&counted=yes&fff=263&look=${lk}`), { waitUntil: 'networkidle0' });
+        const has = await waitFor(p, `!!document.querySelector('.dy-ff-end') && /263/.test(document.querySelector('.dy-ff-end').textContent)`, 20000);
+        await sleep(800);
+        const txt = await p.evaluate(() => (document.querySelector('.dy-ff-end') || {}).textContent || '');
+        ok(has && !/BOTTOM|MADE IT|TIME.S UP|3:00/.test(txt), `endless ${lk} · the daily end card reads 263 floors, no finish words (${txt.replace(/\s+/g, ' ').slice(0, 120)})`);
+        await shot(p, `daily-end-263-${lk}.png`);
+      } finally { await ctx.close(); }
+    }
+    // HOW TO PLAY (☰ → HOW TO PLAY → FREEFALL): one plain line, no finish / 200 / 3:00 / clock
+    {
+      const t = await open(390, 844, 3, `?look=${lk}&seed=endless-help`);
+      try {
+        await waitFor(t.p, `!!document.querySelector('.ff-menu')`, 15000);
+        await t.p.tap('.ff-menu');
+        const open_ = await waitFor(t.p, `/never ends/i.test(document.body.innerText)`, 15000);
+        await sleep(700);
+        const txt = await t.p.evaluate(() => document.body.innerText);
+        ok(open_ && /it never ends until you hit red or the dark catches you/i.test(txt) && !/3:00|floor 200|BOTTOM \(/i.test(txt), `endless ${lk} · HOW TO PLAY: "Fall as deep as you can — it never ends until you hit red or the dark catches you."`);
+        await shot(t.p, `howto-${lk}.png`);
+      } finally { await t.close(); }
     }
   }
 }
 
-if (argv.includes('--wrap')) await wrap();
+if (argv.includes('--endless')) await endless();
+else if (argv.includes('--wrap')) await wrap();
 else if (argv.includes('--golive')) await golive();
 else if (argv.includes('--hudab')) await hudab();
 else if (argv.includes('--fixd')) await fixd();
