@@ -123,12 +123,12 @@ await H.run(async () => {
     today: !!document.querySelector('.pg-streak .pg-dots i.is-played'), ach: [...document.querySelectorAll('.pg-ach div > b')].map(b => b.textContent), tease: (document.querySelector('.pg-tease b') || {}).textContent || '',
     total: document.querySelector('.pg-total-v').textContent, upGone: !document.querySelector('.pg-up:not(.pg-big).is-on'), upCls: [...document.querySelectorAll('.pg-up')].map(e => e.className).join(' | ') + ' / moment: ' + (document.querySelector('.pg-moment') || {}).className }));
   ok(/^LEVEL [56]$/.test(end.lv) && end.upGone && /^\+\d+ XP$/.test(end.total), `the skip → the end at once (${end.lv}, ${end.total}${end.upGone ? '' : `, the level-up still up: ${end.upCls}`})`);
-  ok(/1 NIGHT STREAK/.test(end.st) && end.today, `the streak lights + today's dot (${end.st})`);
+  ok(/1-NIGHT STREAK/.test(end.st) && end.today, `the streak lights + today's dot (${end.st})`);
   ok(end.ach.includes('FIRST ROUND'), `an achievement slides in (${end.ach.join(', ')})`);
-  ok(/^NEXT UNLOCK AT LEVEL \d+$/.test(end.tease), `the tease — when, never what (${end.tease})`);
-  // (LOBBY FIXES: the round-end bar = the profile's pink neon tube — the earned part a dimmer pink, this match's gain the bright pink; no gold)
-  const bar = await p0.evaluate(() => { const b = document.querySelector('.pg-moment .pg-bar'), had = b && b.querySelector('.pg-bar-had'), got = b && b.querySelector('.pg-bar-got'); const bg = e => getComputedStyle(e).backgroundImage; return b ? { tube: b.classList.contains('pg-bar-tube'), had: bg(had), got: bg(got) } : null; });
-  ok(bar && bar.tube && /138, 42, 102/.test(bar.had) && /255, 79, 184/.test(bar.got) && !/169, 130, 60|230, 196, 122/.test(bar.had), `THE ROUND-END BAR is the PINK NEON TUBE (earned ${bar && bar.had.slice(0, 40)}… · the gain ${bar && bar.got.slice(0, 40)}…)`);
+  ok(/^NEXT UNLOCK · LV \d+$/.test(end.tease), `the tease — when, never what (${end.tease})`);
+  // (THE XP SCREEN + THE RACE, Dec 1 — A + B: THE LEVEL RING — what you had the hot pink, this match's gain the bright segment; pink, never gold)
+  const bar = await p0.evaluate(() => { const r = document.querySelector('.pg-moment .pg-ring'), had = r && r.querySelector('.pg-arc.is-had .pg-half'), got = r && r.querySelector('.pg-arc.is-got .pg-half'); const bg = e => getComputedStyle(e).backgroundColor; return r ? { had: bg(had), got: bg(got), num: (r.querySelector('.pg-lv-num b:last-child') || {}).textContent } : null; });
+  ok(bar && /255, 79, 184/.test(bar.had) && /255, 214, 238/.test(bar.got) && /^[56]$/.test(bar.num), `THE LEVEL RING is PINK (had ${bar && bar.had} · the gain ${bar && bar.got}; the number ${bar && bar.num})`);
   ok(!/\?\?\?|\d+ of \d+/i.test(await p0.$eval('.pg-moment', e => e.textContent)), 'no ??? and no totals anywhere');
   await H.shot(p0, 'pf-03b-moment-end-390x844');
   // (CITY F — an EPIC / LEGENDARY item this match earned gets ITS OWN held beat after the sheet (OVERCLOCK's final earns one — CIPHER's never
@@ -629,7 +629,7 @@ await H.run(async () => {
       await p0.waitForSelector('.pg-moment.is-end', { timeout: 6000 });
       await p0.evaluate(() => { const m = document.querySelector('.pg-more'); if (m) m.click(); });
       await sleep(1500);   // (the tiles' pictures land a beat after the row: the vault's emblem / the card's art)
-      const st = await p0.evaluate(() => ({ place: document.querySelector('.pg-place').textContent, sub: document.querySelector('.pg-sub').textContent,
+      const st = await p0.evaluate(() => ({ place: document.querySelector('.pg-place').textContent, sub: (document.querySelector('.pg-sub') || {}).textContent || '',
         ach: [...document.querySelectorAll('.pg-ach')].map(r => ({ id: r.dataset.id, name: r.querySelector('div > b').textContent, tile: (r.querySelector('.pg-sw') || {}).className || '', real: !!r.querySelector('.pg-sw .ve, .pg-sw .pg-sw-card') })) }));
       await H.shot(p0, `pf-oc-${label}-390x844`);
       await p0.click('.pg-moment .pg-btn');
@@ -656,7 +656,8 @@ await H.run(async () => {
     const ho0 = await val(`pstats/${me0.pid}/pa/ho`);
     // (CITY PART 1 — ONE BOARD: the earlier QUICK room matches put ALICE's BEST QUICK RUN at 900 — this solo run (155 a challenge = 930) beats it)
     const s = await playOc(ocFinal(Array.from({ length: 6 }, () => ({ [uids[0]]: 155 })), [uids[0]]), { [uids[0]]: 'ALICE' }, 'solo');
-    ok(s.place === 'SOLO RUN' && /^Just you/.test(s.sub) && !/players/.test(s.sub), `a SOLO run reads "${s.place} · ${s.sub}"`);
+    // (THE XP SCREEN + THE RACE, Dec 1: the mode line reads SOLO RUN alone — never a match number, never "Just you"; the line under it = the score or nothing)
+    ok(s.place === 'SOLO RUN' && !/Just you|players|MATCH/.test(s.sub), `a SOLO run reads "${s.place}${s.sub ? ` · ${s.sub}` : ''}"`);
     ok((await val(`pstats/${me0.pid}/pa/ho`)) === ho0, `a SOLO run never counts as hosting (ho ${ho0} → ${await val(`pstats/${me0.pid}/pa/ho`)})`);
     ok(!!(await val(`pstats/${me0.pid}/ac/house-warming`)), 'HOUSE WARMING stays with who has it');
     ok(!!(await val(`pstats/${me0.pid}/it/card-redline`)), 'REDLINE is still hers');

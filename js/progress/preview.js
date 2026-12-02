@@ -1,7 +1,7 @@
 // PROGRESSION A — THE PREVIEWS: every screen with scripted data, no match needed. The live site: ?preview=moment | card | streak (flame — the dock's streak — gone, SHELL 2.0 B1)
 // (title.js opens it over the city; nothing is written, nothing is sent — a preview never counts). The look page:
 // tests/integration/progress-preview.html?view=… (no Firebase). Flags: &at=end · &up=0 · &card=<card id> · &streak=N · &state=lit|waiting|frozen
-// · &cards=1 (every card look) · &rm=1 (reduced motion).
+// · &cards=1 (every card look) · &rm=1 (reduced motion) · &game=<id> + &solo=1 + &lines=1 (one XP line) — the XP screen for any game.
 import { weekKey } from '../core/week.js';
 import { h } from '../ui/dom.js';
 import { XP_AT, rewardsUpTo } from '../core/levels.js';
@@ -55,7 +55,7 @@ export function sampleOutcome(q = new URLSearchParams()) {
   const from = up ? XP_AT[25] - 140 : XP_AT[23] + 200, gain = 175;
   return {
     gid: solo ? 'overclock' : 'prism', rank: solo ? 1 : 2, win: false, n: solo ? 1 : 4, ...(solo ? { solo: true } : {}),
-    xp: { gain, from, to: from + gain, parts: [{ k: 'played', label: 'MATCH PLAYED', v: 50 }, { k: 'place', label: '2ND PLACE', v: 60 }, { k: 'pb', label: 'PERSONAL BEST', v: 40 }, { k: 'new', label: 'NEW GAME TONIGHT', v: 25 }] },
+    xp: q.get('lines') === '1' ? { gain: 15, from, to: from + 15, parts: [{ k: 'solo', label: 'SOLO RUN', v: 15 }] } : { gain, from, to: from + gain, parts: [{ k: 'played', label: 'MATCH PLAYED', v: 50 }, { k: 'place', label: '2ND PLACE', v: 60 }, { k: 'pb', label: 'PERSONAL BEST', v: 40 }, { k: 'new', label: 'NEW GAME TONIGHT', v: 25 }] },
     lv: { from: up ? 24 : 23, to: up ? 25 : 23 },
     items: list('items') || (up ? ['card-champagne', 'card-brushed'] : ['card-brushed']),
     ach: list('ach') || ['top-shelf'],
@@ -74,7 +74,9 @@ export async function preview(view, q = new URLSearchParams(), root = null, keep
   if (view === 'moment') {
     const { openMoment } = await lazyImport(import('./moment.js'), './moment.js');
     const o = sampleOutcome(q);
-    const m = await openMoment(o, { game: 'prism', match: 3, name: NAME, onClose: () => { if (!root) location.replace(location.pathname); } });
+    // (THE XP SCREEN + THE RACE: &game=<id> — the screen for any game; a solo run (&solo=1) never shows a match number)
+    const gid = q.get('game') || (o.solo ? o.gid : 'prism');
+    const m = await openMoment({ ...o, gid }, { game: gid, match: o.solo ? null : 3, name: NAME, onClose: () => { if (!root) location.replace(location.pathname); } });
     if (q.get('at') === 'end' && m) m.skip();
     window.__pg = { moment: m };
     return;
