@@ -1168,3 +1168,10 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - (Dec 1) A HIDDEN SAFETY CEILING (server only): far past anything human, never felt as a rule; measured from the bots + real run lengths. Target ≈ 1,500 floors (≈ 2× the longest sim run, 670); the pass names the final number.
 - (Dec 1) A NEW RULES VERSION: old runs replay on the old row, new runs on the new one.
 - (Dec 1) Floor 200 stays a moment, not an end: the Mothership / TOP OF THE WORLD feat are rewards for passing it; the run goes on.
+
+## JAYWALK — ENDLESS (Dec 2)
+- (Dec 2) JAYWALK ENDLESS (the owner, Dec 1, via the city chat; the same rule as FREEFALL + HIGH RISE): no clock in a match or the daily — a run ends only when the player goes out. Course rules v3 from the next 4 am; v1 + v2 runs keep their rules.
+- (Dec 2) THE MOTHERSHIP stays as the big moment but never ends a run: at its time (match 6:00, daily 5:00) the warning, the ship, the beam; everyone still in gets its card (BEAM ME UP / jaywalk-mothership); it leaves; play goes on. Never a finish, never 'taken'.
+- (Dec 2) THE BLACKOUT's ramp is unchanged and is the real ending: at full pace (1.8 lanes/s) even a great run ends a few minutes later.
+- (Dec 2) MATCHES: an out player spectates (can leave any time); the result + podium settle at the LAST out. THE DAILY: each try runs to its own out; lanes stay the score; DAILY POINTS unchanged.
+- (Dec 2) THE CEILING (server only, never felt): 30:00 (108,000 ticks) per run — far past any human at the blackout's full pace; the replay stops there and scores the run as it stands (FREEFALL's rule).
