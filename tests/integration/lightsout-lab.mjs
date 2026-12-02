@@ -1,12 +1,13 @@
 // LIGHTS OUT P1 — THE LAB's own check (/lightsout-lab — js/games/lightsout/lab.js + net.js + the bots' workers — docs/lightsout.md "THE LAB"),
 // on the EMULATORS (NEVER THE LIVE SITE): real anonymous sign-ins, real sockets, the real rules, the real /api/report — each bot its own
 // connection in a Web Worker.
-//   node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only run,desync,drop,wake,refresh,delay,phone]
+//   node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only=run,desync,drop,wake,away,refresh,delay,phone]
 //   · run      3 players (this page on the bot brain + 2 bots) play whole runs: every phone ends on the same hash; the replay on the
 //              phone AND the server's replay (/api/report { lo }) = the live result; 0 desyncs; nothing refused
 //   · desync   ?desync=1 → the alarm: the loud banner + a report on its way to /admin (the error log's queue)
 //   · drop     ?drop=2 → a bot vanishes 10 s in: everyone agrees on the SAME idle tick; the run goes on; the replay agrees
 //   · wake     ?drop=2&back=6 → it returns 6 s later: woken through the log, plays again, hashes agree to the end
+//   · away     ?drop=me&back=6 → THIS phone goes silent (a locked phone): marked idle, woken on its return
 //   · refresh  the page reloads mid-run and joins again: catches up from tick 0, plays on (woken if it was marked idle)
 //   · delay    ?delay=2 and ?delay=8 are what the match runs on
 //   · phone    390 × 844: the lobby, HOST A ROOM, ADD A BOT, START with real taps, the stick moves the player, the NET panel
@@ -72,7 +73,7 @@ if (want('drop')) {
   const s = await live(t.p);
   ok(s.idleFrom[2] >= 200 && s.idleFrom[2] < 300, `DROP: … from tick ${s.idleFrom[2]} — the slot the world was waiting on`);
   await waitFor(t.p, 'window.__lo.bots.every((x, i) => i === 2 || (x.stats && x.stats.tick > 340))', 20000);
-  const s2 = await live(t.p), tree = await t.p.evaluate(async () => { const m = await import('/js/games/lightsout/lab-db.js'); const d = await m.pageDb(); return d.get(`lo/${window.__lo.match}/idle`); });
+  const s2 = await live(t.p), tree = await t.p.evaluate(async () => { const m = await import('/js/games/lightsout/lab-db-page.js'); return m.pageDb().get(`lo/${window.__lo.match}/idle`); });
   ok(tree && Object.keys(tree).length === 1 && Object.keys(tree[2] || tree['2'] || {}).length === 1, `DROP: ONE idle marker in the database (first writer wins): ${JSON.stringify(tree)}`);
   ok(s2.hashBad === 0 && s2.bots.filter((x, i) => i !== 2).every(x => x && x.hashBad === 0), 'DROP: everyone still agrees (0 hash mismatches) — the same idle tick on every phone');
   ok(s2.stalls >= 1, `DROP: the wait was counted as a stall (${s2.stalls})`);
@@ -88,6 +89,16 @@ if (want('wake')) {
   await waitFor(t.p, 'window.__lo.bots[1].stats && window.__lo.bots[1].stats.tick > 0 && Math.abs(window.__lo.bots[1].stats.tick - window.__lo.net.stats.tick) < 30', 10000);
   const s3 = await live(t.p);
   ok(Math.abs(s3.bots[1].tick - s3.tick) < 40, `WAKE: the woken bot is live again (its tick ${s3.bots[1].tick}, the room's ${s3.tick})`);
+  await t.close();
+}
+
+if (want('away')) {
+  // (what a locked iPhone does: this page goes silent for 6 s, 10 s into the run — the bot marks it idle; back, it asks, is woken, plays)
+  const t = await open('bots=1&auto=1&run=1&drop=me&back=6');
+  ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.L.idleFrom[0] >= 200 && n.L.wakes >= 1 && n.L.mode[0] === 0 && n.stats.tick > n.L.wakeAt[0] + 40 && n.stats.live; })()", 90000), 'AWAY: this phone went silent → marked IDLE by the other → back: woken through the log and playing');
+  const s = await live(t.p);
+  ok(s.hashBad === 0 && s.bots[0].hashBad === 0 && s.hashOk > 10, `AWAY: in step after it (idle from tick ${s.idleFrom[0]}, ${s.hashOk} hashes compared, 0 differ)`);
+  ok(s.refused >= 0 && !t.errs.length, `AWAY: no page error (${t.errs[0] || 'clean'}; ${s.refused} chunk(s) refused at the idle slot — expected, counted)`);
   await t.close();
 }
 

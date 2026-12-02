@@ -13,7 +13,7 @@ import { initFirebase, isConfigured, want, goOffline, goOnline } from '../../fir
 import { useEmulator } from '../../identity.js';
 import { api } from '../../profile/api.js';
 import { reportError } from '../../errlog.js';
-import { pageDb } from './lab-db.js';
+import { pageDb } from './lab-db-page.js';
 import { createNet, createHist, hostMatch, takeSeat, startMatch, clampDelay, MATCH_RE, loRoot } from './net.js';
 import { replayTree } from './replay.js';
 import { botInput, botMemory } from './bot.js';
@@ -42,7 +42,7 @@ let move = STOP;
 const stick = { on: false, id: -1, x0: 0, y0: 0, x: 0, y: 0, at: 0, moved: false };
 const keys = new Set();
 // (a measured session: the runs + every client's totals)
-const session = { started: 0, runs: [], clients: {}, rtt: createHist(), ack: createHist(), verifyDown: 0, verifyUp: 0, done: false };
+const session = { started: 0, runs: [], clients: {}, rtt: createHist(), ack: createHist(), verifyDown: 0, verifyUp: 0, done: false, gaveUp: false };
 window.__lo = { session, get net() { return net; }, get match() { return match; }, bots, meter, result: null, opt: OPT };
 
 // ---- the input: the floating stick (lower half) + a tap on an alien (the top two-thirds) + the keys
@@ -152,7 +152,9 @@ function runScreen() {
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   clearInterval(beat);
   // (a frame loop sleeps in a hidden tab — the net must not: this beat pumps it whenever no frame did)
-  beat = setInterval(() => { if (performance.now() - lastFrame > 80) step(performance.now(), false); }, 50);
+  //  A HIDDEN page on a phone pumps nothing — a tab the browser lets run once a second would hold the whole room to its beat; silent, it is
+  //  marked idle after 3 s and woken when the player looks again (a measured session keeps going: its page is the meter)
+  beat = setInterval(() => { if (document.hidden && !OPT.mins) return; if (performance.now() - lastFrame > 80) step(performance.now(), false); }, 50);
 }
 function alarm(d, who = 'this phone') {
   if (!hud) return;
@@ -171,10 +173,14 @@ function step(now, draw) {
     if (OPT.drop === 'me') { silent = true; goOffline(); if (OPT.back) setTimeout(() => { silent = false; goOnline(); }, OPT.back); }
     else { const b = bots.find(x => x.seat === Number(OPT.drop)); if (b) b.w.postMessage({ cmd: 'drop', back: OPT.back }); }
   }
+  // (a measured session's time is up: every bot stands still — the run ends by itself within a minute and is verified like any other)
+  if (OPT.mins && !session.gaveUp && playedMs() >= OPT.mins * 60000) { session.gaveUp = true; OPT.skill = 0; for (const b of bots) b.w.postMessage({ cmd: 'skill', skill: 0 }); }
   if (!silent) { view.hold(S); net.pump(); view.stepped(S, now); }
   if (draw) view.draw(S, { me: net.stats.me, now, stick: stick.on ? stick : null, countdown: net.countdown(), stalled: !net.stats.live });
   if (now - hud.at > 250) { hud.at = now; renderHud(now); }
 }
+/** a measured session's played time: the finished runs + the one that is on */
+const playedMs = () => session.runs.reduce((a, r) => a + r.tick * TICK_MS, 0) + (net && net.L && !net.L.S.over ? net.L.S.tick * TICK_MS : 0);
 function frame(t) { raf = requestAnimationFrame(frame); lastFrame = performance.now(); step(lastFrame, true); void t; }
 
 function panelText(now) {
@@ -270,8 +276,7 @@ function result() {
 async function over() {
   cancelAnimationFrame(raf);
   const run = await finish();
-  const played = Object.values(session.clients).reduce((a, c) => Math.max(a, c.liveMs), 0);
-  if (OPT.mins && played < OPT.mins * 60000 && isHost) {
+  if (OPT.mins && !session.gaveUp && playedMs() < OPT.mins * 60000 && isHost) {
     // (a measured session goes on: the old match is removed, a new one hosted, the same bots seated again)
     const old = match;
     net.close(); net = null;
@@ -340,7 +345,7 @@ function leave(clean = false) {
   try {
     uid = await initFirebase();
     want('lightsout-lab');
-    db = await pageDb();
+    db = pageDb();
     if (P.get('join')) await join(P.get('join')); else if (OPT.bots || OPT.run) await host(); else lobby();
   } catch (e) { app.replaceChildren(h('p.lo-p', `The lab could not open: ${e && e.message || e}. Check the connection, then reload.`)); }
 })();

@@ -55,6 +55,7 @@ self.onmessage = async e => {
     } else if (m.cmd === 'play') await play(m.match);
     // (`?drop=N`: the phone VANISHES — its socket closed, nothing pumped; with `back`, it returns after that long: a locked phone waking)
     else if (m.cmd === 'drop') { asleep = true; sdk.goOffline(raw); if (m.back > 0) setTimeout(() => { asleep = false; sdk.goOnline(raw); }, m.back); }
+    else if (m.cmd === 'skill') skill = m.skill;   // (a measured session's time is up: the bots stand still, so the run ends by itself and is verified whole)
     else if (m.cmd === 'stats') post('stats', { stats: snapshot(), final: !!m.final });
   } catch (err) { post('error', { message: String(err && err.message || err) }); }
 };

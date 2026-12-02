@@ -41,9 +41,9 @@ test('A BOT = ITS OWN PLAYER: its own app, its own anonymous sign-in kept in mem
 });
 
 test('THE LAB: the page\'s writes go through firebase.js; the alarm is loud + reported; the switches are there', () => {
-  const dbs = read(`${LO}lab-db.js`), lab = read(`${LO}lab.js`), fb = read('js/firebase.js');
+  const dbs = read(`${LO}lab-db-page.js`) + read(`${LO}lab-db.js`), lab = read(`${LO}lab.js`), fb = read('js/firebase.js');
   assert.match(fb, /export const onChildAdded = call\('onChildAdded'\);/);
-  assert.match(dbs, /const F = await import\('\.\.\/\.\.\/firebase\.js'\);/);
+  assert.ok(read(`${LO}lab-db-page.js`).includes("import * as F from '../../firebase.js';") && !/firebase\.js'/.test(read(`${LO}lab-db.js`).replace(/^\/\/.*$/gm, '')), 'the adapter of the page is its own file — the worker of a bot never pulls firebase.js in');
   for (const op of ['F.set(ref(path), v)', 'F.update(ref(path), patch)', 'F.remove(ref(path))', 'F.runTransaction(ref(path)']) assert.ok(dbs.includes(op), `the page's ${op.split('(')[0]} is firebase.js's (THE RULES-LAG's one write path)`);
   assert.match(dbs, /\{ applyLocally: false \}/, 'the stamp + the idle marker: a transaction never applied locally (the proof writer\'s pattern)');
   assert.match(lab, /reportError\(new Error\(`LIGHTS OUT DESYNC — tick \$\{d\.tick\}: \$\{d\.mine\} ≠ \$\{d\.theirs\}/, 'a desync goes to /admin with the tick + both hashes');

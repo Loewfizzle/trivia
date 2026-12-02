@@ -1489,3 +1489,17 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   `PERF_TIERS=` / `PERF_MS=` narrow it. A fresh Chromium stalls ~100 ms once a blend while it compiles a D3D11 pipeline (traced) — each skin is drawn once and thrown away first.
 - `node tests/integration/share-tap.mjs "<chromium>"` (no emulator): SHARE within 60 ms of the tap, the fallback sheet. `daily-preview.html?view=drop&end=1` = THE DROP at 8:00.
 - Unit: `tests/prism-wrap.test.mjs`; the room cap in `prism-drop-judge` + `daily-drop`; the solo rush board in `server.test.mjs`; the live match's boards in `rules.test.mjs`.
+
+## LIGHTS OUT P1 — THE NETWORK SPIKE (Dec 2 2026 — docs/lightsout.md "THE PROOFS"; docs/games/passes/lightsout-p1.md)
+- Unit (seconds, no emulator): `tests/lightsout-engine.test.mjs` · `lightsout-seeds-1…4.test.mjs` (2,000 seeds × whole runs, 500 a file — the files run side by side) ·
+  `lightsout-net.test.mjs` (the real `net.js` on `tests/fixtures/lightsout-fakedb.mjs`: one tree in memory, a virtual clock, a latency a client, the rules' limits in
+  JavaScript — a 60 s four-phone match runs in ~0.1 s) · `lightsout-server.test.mjs` · `lightsout-lab.test.mjs`. `tests/fixtures/lightsout-logs.mjs#recordRun` = a whole
+  bot run as the `lo/{match}` tree the net would have written.
+- Rules + `/api` (the emulators): `rules.test.mjs` "LIGHTS OUT lo: …" (9) · `server.test.mjs` "LIGHTS OUT — THE SERVER REPLAY" (a real token; THE CEILING's time printed).
+- `node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only=run,desync,drop,wake,away,refresh,delay,phone]` (≈ 5 min, 45 checks): the lab page on the emulators —
+  real sockets, every bot its own anonymous connection in a Web Worker, the real `/api/report`.
+- `node tests/integration/lightsout-cross.mjs "<chromium>" [--seeds=400]`: Node = Chromium = WebKit (Playwright at `~/wk` when installed) on the same seeds + two recorded logs.
+- `node tests/integration/lightsout-measure.mjs "<chromium>" [--players=2,3,4] [--mins=10] [--delay=4] [--out=file.json]`: measured sessions (N bots, the page only watches).
+  **`--live` = THE REAL DATABASE** — needs `LIVE=1` (on purpose) + the `lo/` rules published; the page still comes from the local server; it opens no room of the city and
+  makes no profile; every match is removed once its run is read. A local round trip is ~5 ms: the emulators' stall numbers say nothing about the internet.
+- `/lightsout-lab` is in THE PAGES LOAD list (`kit/page-loads.mjs`): its lobby must come up.

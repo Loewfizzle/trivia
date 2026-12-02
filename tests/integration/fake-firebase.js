@@ -8,6 +8,7 @@ export const update = () => Promise.resolve();
 export const remove = () => Promise.resolve();
 // (HE3: a preview may hand a listener its value — window.__fakeDb[path]; every other preview: a listener that never fires, as before)
 // (HE4: a preview that PLAYS — holdem-preview.html &play=1 — pushes new values: window.__fakePush(path, value) calls that path's listeners)
+export const onChildAdded = () => () => {};   // (LIGHTS OUT P1: a look preview hears no log)
 const fakeListeners = new Map();
 export const onValue = (r, cb) => {
   const v = typeof window !== 'undefined' && window.__fakeDb && r ? window.__fakeDb[r.path] : undefined;

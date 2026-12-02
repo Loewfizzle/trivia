@@ -33,6 +33,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/jaywalk.md` | **JAYWALK**: the engine, the replay + the proof node, THE SOLO GAME + its anti-cheat, THE LAB (/jaywalk-lab), THE DAILY |
 | `docs/highrise.md` | **HIGH RISE** (LIVE since THE GO-LIVE, Nov 20 — the rules, the two looks, the cartridge + THE MATCH, THE SWITCH ON, THE SIGN HOLD (lifted, CITY PART 1), THE POSTER share card; every pass indexed there) |
 | `docs/freefall.md` | **FREEFALL** (LIVE since THE GO-LIVE, Nov 28 — THE PROOF (`ff`), the judge + THE TIE-BREAK, THE SWITCH ON (the kill switch kept), THE HOLD + /admin's HELD LIST (`ffheld/`), the board + AVG, the cards, SHARE, the end screens, HOW TO PLAY; the test page /freefall-play; every pass indexed there) |
+| `docs/lightsout.md` | **LIGHTS OUT** (NOT a game yet — P1, the network spike: the pure engine, the lockstep net `lo/{match}`, the server replay in /api/report, the lab /lightsout-lab) |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions) |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |
 
@@ -164,6 +165,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - JAYWALK: the rules PURE + CROSS-ENGINE SAFE, a result = THE REPLAY; v1 + v2 FROZEN; v3 = ENDLESS (Dec 2: no clock in a match / the daily, THE MOTHERSHIP a flyby, THE CEILING 30:00, THE FAR LINE); a season / a time of day = a VIEW, never the start bundle; SMOOTHNESS = DROPPED + WORST FRAMES on the real iPhone · THE STILL-SCREEN RULE · THE BLEND RULE · LAST MILE · THE TAP QUEUE (2 hops wait, 200 ms, in ticks) · THE HOLD + THE COPYCAT (the server's: `jaywalk/hold.js` · `copycat.js`) → docs/jaywalk.md (moved Nov 25).
 - HIGH RISE: ENDLESS in every mode (Dec 1 — the `endless` row: no finish, no clock; THE CEILING 1,500; the daily's DAY LINE `held.js#dayRules`); the rules PURE + INTEGERS ONLY, a result = THE REPLAY; THE LAG RULES (ZERO GARBAGE IN PLAY); THE CONTROLLER = ONE wiring (`stage.js`); THE AUDIO HOLD (`engine.js#holdAwake`) only RECORDS itself · THE HOLD + THE COPYCAT (the server's: `highrise/hold.js` · `copycat.js`) → docs/highrise.md (moved Nov 25).
 - FREEFALL: ENDLESS in every mode (Dec 1 — the `deep` row; no finish, no clock; anything that names no set = `classic`); a result = THE REPLAY (`ff`); THE HOLD — a too-perfect run is paid XP, its board / average / cards wait on /admin's HELD LIST (`ffheld/`, RELEASE once); THE HELD WINNER (`match-report.js#heldWinners` — all three proof games): a held run never takes a match's win, the best non-held run does; THE DAILY = three tries, each a HELD RUN in LEGS (`legs.js` — a hold counts only within 2 s) → docs/freefall.md.
+- LIGHTS OUT (P1 — not in GAMES): DETERMINISTIC LOCKSTEP — only inputs travel (`lo/{match}`); the engine PURE + INTEGERS ONLY, ZERO GARBAGE in a tick; a tick runs only when every seat's slot is IN THE DATABASE (STALL, never guess — own chunks too); IDLE / WAKE only through the log; the server counts only its own replay → docs/lightsout.md.
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))
 - NEVER THE LIVE SITE: tests + repros on the emulators (`kit/live-guard.mjs`; `LIVE=1` on purpose only).
@@ -194,7 +196,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 ## File layout (top level — the full map: docs/data-model.md (moved); the city's: docs/harbor.md "THE FILE MAP"; each game's: its doc)
 ```
 index.html sw.js manifest.webmanifest assets/   shell, service worker (ONE DEPLOY AT A TIME + THE CARRY), PWA, icons
-board.html admin.html lab.html daychart.html jaywalk-lab.html highrise-play.html 404.html   /board, /admin, /lab, /daychart, /jaywalk-lab, THE WRONG DOOR
+board.html admin.html lab.html daychart.html jaywalk-lab.html highrise-play.html lightsout-lab.html 404.html   /board, /admin, /lab, /daychart, /jaywalk-lab, THE WRONG DOOR
 api/ (8 functions) + api/_lib/ + api/_data/      profile report board admin log sky time daily — firebase-admin, server-only data
 css/  base components screens title kit board admin vault progress daily chat + <game>.css   tokens, THE SHELL, screens, games
 js/config.js firebase-config.js firebase.js      APP_NAME, GAMES + DAILIES / the web config / init + db helpers + serverNow() + want/release

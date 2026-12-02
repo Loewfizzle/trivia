@@ -24,6 +24,7 @@ const ALLOWED = [
   { file: 'js/firebase.js', re: /^import\(`\$\{SDK\}\//, why: 'the gstatic SDK — another host, no deploy skew (THE REJOIN LIMIT bounds its wait)' },
   { file: 'js/screens/title.js', re: /^import\('\.\/harbor\/scene\.js'\)/, why: "the city's graph — title.js#tryHarbor's own skew path (#7)" },
   { file: 'js/games/registry.js', re: /^import\('\.\/\w+\/index\.js'\)/, why: 'the cartridges — wrapped where they load (loadGame)' },
+  { file: 'js/games/lightsout/lab-bot.worker.js', re: /^import\(`\$\{SDK\}\//, why: 'LIGHTS OUT P1 — the gstatic SDK of a lab bot, inside its own Web Worker (another host, no deploy skew; a worker has no page to reload)' },
 ];
 
 test('THE SKEW WRAPPER: every dynamic import in js/ goes through lazyImport (the boot\'s own on the allow-list)', () => {

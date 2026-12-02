@@ -542,3 +542,18 @@ progress/champion: { pid, pub: { id (a BOARD id), week (the week won), pts, at }
 pstats/{pid}/dp/w/{wk}: { t, g, at, b: { [game]: { s, at, e? } } }                   ← THE TRUTH (the finish's transaction); week/ is its copy
 ```
 DURABLE. `week` pruned past the running week + 3 (`api/_lib/week.js#pruneWeeks`).
+
+## lo/ — LIGHTS OUT's LOCKSTEP TREE (P1, Dec 2 — top level, LIVE; `js/games/lightsout/net.js`, docs/lightsout.md "THE NET")
+`lo/{match}` = one match's whole input log — the ONLY thing LIGHTS OUT's phones exchange (deterministic lockstep: every phone runs the same
+pure engine on it; the server replays it — `api/report.js#lightsoutReplay`). `{match}` = letters + digits, 3–16 (the lab: its 5-letter code).
+```
+meta: { host, seed, at, d }      ← the host, once (the seed, THE INPUT DELAY 2–8)
+n · seat/{uid}: '0'…'3'          ← a seat + the counter in ONE update; none after t0
+t0                               ← THE STAMP: the server's time, once (a seated phone or the host) — tick 0 = t0 + 3 s
+in/{seat}/{tick}: 'f0f0'[+seat]  ← a chunk (2 ticks, 4 hex + the seat it wakes), that seat only, once, an even tick; never where an idle marker is
+hb/{seat} · wake/{seat}          ← the server's time, that seat only (the heartbeat on a chunk's write · the ask to be woken)
+idle/{seat}/{tick}               ← THE IDLE MARKER: another seat, once, ≥ 3 s after that seat's heartbeat, only where no chunk is
+h/{seat}/{n} · e/{seat}          ← that seat's hash after n × 10 ticks · its own end { t, h, w } — once each
+```
+Read: any signed-in phone that knows the id (never listed). Removed: by the host only (before the start, after an end, or 40 min after the
+stamp). Writes stop 40 min after the stamp. LIVE in `api/_lib/backup-pure.js` (never in the backup). Nothing durable is built on it yet (P1).
