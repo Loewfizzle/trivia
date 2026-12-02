@@ -167,6 +167,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))
 - NEVER THE LIVE SITE: tests + repros on the emulators (`kit/live-guard.mjs`; `LIVE=1` on purpose only).
+- A RED /api CASE THAT STOPS THE CLOUD JOB IS FIXED FIRST, before any other pass — never by loosening a check (Dec 2) → docs/games/plan.md.
 - THE QUIET COUNTS (CITY A): expected noise is COUNTED, never a row — `errlog.js#countQuiet` → `/api/log` → `logstats/{kind}`, ONE list (`core/quiet-kinds.js`); a page iOS killed reports itself (kind `killed`) → docs/testing.md (moved Nov 25).
 - THE RULES-LAG: every write through `firebase.js#write`; a rules change fails `tests/rules-live.test.mjs` until its ack names it, and the pass
   summary's FIRST line says RE-PUBLISH + how; a feature on a new rule keeps a fallback that works on the old one.

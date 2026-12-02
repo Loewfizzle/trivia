@@ -35,6 +35,7 @@ import { GAMES } from '../../js/config.js';   // (THE JAYWALK GO-LIVE PASS: the 
 import { RANKS } from '../../js/core/ranks.js';
 import { softAuthenticator } from './kit/soft-authenticator.mjs';
 import { rpOf, deviceLabel } from '../../api/_lib/passkeys.js';
+import { setCv3Switch } from '../../js/games/jaywalk/versions.js';
 
 const NOW = Date.UTC(2026, 9, 14, 23, 0, 0);       // Wed 2026-10-14, 7 pm Eastern
 const DAY = 86_400_000;
@@ -45,7 +46,11 @@ const tick = (ms = 60_000) => (clock += ms);
 //  JAYWALK case pins the clock to a v2 day past the grace (never backwards) and writes the nodes a phone writes now (`cv: 2`); the grace
 //  being over is asserted on both sides of that moment with a fixed clock ('JAYWALK — THE OLD-PHONE GRACE IS OVER …'))
 const V2_DAY = Date.UTC(2026, 11, 1, 17, 0, 0);   // Tue 2026-12-01, noon Eastern — past the v2 switch
-const onV2Day = () => (clock = Math.max(clock, V2_DAY));
+// (FREEFALL CLOUD FIX, Dec 2 — JAYWALK v3 from 2026-12-03 09:00 UTC: once the real now is past it, no clock "never backwards" is on a v2 day,
+//  and every `cv: 2` node below was refused 'version' (proved with the test process's clock moved to Dec 3). These are v2 cases (v1 + v2
+//  FROZEN — replayed as ever; H6A's BEAM ME UP = v2's cap): the case moves THE v3 SWITCH past itself — the E2E's JW_CV3_SWITCH_MS, in
+//  process (the server's versions.js is this one) — and puts it back after. The server's checks are untouched.)
+const onV2Day = t => { clock = Math.max(clock, V2_DAY); setCv3Switch(Infinity); t.after(() => setCv3Switch(null)); };
 const NODES = ['pkc', 'pkx', 'pkch', 'profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'errlog', 'wx', 'phonelog', 'flags', 'members', 'seats', 'progress'];
 
 before(async () => {
@@ -1531,6 +1536,7 @@ test('FREEFALL F4B → THE GO-LIVE — THE MATCH (a plain room): every run from 
   const { gameStandings } = await import('../../js/games/freefall/logic.js');
   const { matchStart } = await import('../../js/games/freefall/match.js');
   const { botRun } = await import('../../js/games/freefall/matchsim.js');
+  const { RULES_DEFAULT } = await import('../../js/games/freefall/tuning.js');
   const { freefallMatch, FREEFALL_COUNTS } = await import('../../api/_lib/freefall.js');
   assert.equal(FREEFALL_COUNTS, true, 'THE SWITCH is ON since THE GO-LIVE');
   await ref('testReportAll').set(null); await ref('testFreefallCounts').set(false);   // (THE KILL SWITCH forced OFF first)
@@ -1560,7 +1566,9 @@ test('FREEFALL F4B → THE GO-LIVE — THE MATCH (a plain room): every run from 
     players.forEach((u, i) => {
       const B = sim.runs[i], c = {};
       B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; });
-      nodes[u] = { go: g0 + i * 37, c, e: B.end.e };
+      // (FREEFALL CLOUD FIX, Dec 2: the node a phone writes since ENDLESS names its set (view.js — `rs` right behind the GO); a node naming
+      //  none = an OLD phone's classic run, refused in a deep match ('rules' — freefall-fixc N7) — the fixture's nodes named none: all refused)
+      nodes[u] = { go: g0 + i * 37, rs: RULES_DEFAULT, c, e: B.end.e };
       live[u] = B.result;
     });
     if (liveUid) { const n = nodes[liveUid]; for (const k of Object.keys(n.c)) if (n.c[k].at > clock - 500) delete n.c[k]; delete n.e; }
@@ -3279,7 +3287,7 @@ test('THE HOLD\'EM BILLBOARD switch: the default until set; OFF / NOW OPEN reach
 // achievements + cards, once; the match run's lanes raise the SAME best a solo run raises (jaywalk-solo), told as a NEW BEST; the guest's
 // too; a second report changes nothing. (The catch-up: the server never kept a counted match's lanes — results/{key} holds XP outcomes
 // only, the proof nodes leave with the room — so there is nothing to heal from: docs/jaywalk.md "YOUR BEST".)
-test('JAYWALK H6A — a match report: the feats from the SERVER\'s replay → the cards (BEAM ME UP), the match run raises YOUR BEST, once', async () => {
+test('JAYWALK H6A — a match report: the feats from the SERVER\'s replay → the cards (BEAM ME UP), the match run raises YOUR BEST, once', async (t) => {
   const { seedOf, GO_LEAD_MS, featsOf } = await import('../../js/games/jaywalk/logic.js');
   const { createCourse } = await import('../../js/games/jaywalk/course.js');
   const { createRun, step, isOver, resultOf } = await import('../../js/games/jaywalk/engine.js');
@@ -3291,7 +3299,7 @@ test('JAYWALK H6A — a match report: the feats from the SERVER\'s replay → th
   const P = await Promise.all(U.map(u => val(`uids/${u}`)));
   await ref('testReportAll').set(null);
   await ref(`testAdmins/${P[0]}`).set(true);
-  onV2Day(); tick(120_000);
+  onV2Day(t); tick(120_000);
   const code = nextCode(), g0 = clock - 420_000, playAt = g0 + GO_LEAD_MS;
   // the owner's run: a PACED bot (it rests on plain grass while the wall is K lanes behind) still in at the cap — tried on the courses of
   // a few match ids until one lasts the 6 minutes (≈ 1 in 60)
@@ -3735,7 +3743,7 @@ test('CITY D: STATS → THE DAILIES — who played each daily (today + this week
 // VERIFIED_SOLO; THE DROP + JAYWALK's daily are dailies: a counted daily finish counted already) is a counted play. A refused / unproven run,
 // a solo run of a game the host grades: never. DON'T COUNT still hides. The re-count of the players who already have their runs = the
 // owner's BACK-FILL (api/_lib/board-fill.js — idempotent: a second run writes the same numbers).
-test('THE PROOF PASS — A VERIFIED SOLO RUN IS A COUNTED PLAY: a solo-only player is listed from the 3rd run the SERVER verified; a refused run + a host-graded solo run never count; DON\'T COUNT still hides; the BACK-FILL re-counts the old records, twice = the same', async () => {
+test('THE PROOF PASS — A VERIFIED SOLO RUN IS A COUNTED PLAY: a solo-only player is listed from the 3rd run the SERVER verified; a refused run + a host-graded solo run never count; DON\'T COUNT still hides; the BACK-FILL re-counts the old records, twice = the same', async (t) => {
   const { seedOf } = await import('../../js/games/jaywalk/logic.js');
   const { createCourse } = await import('../../js/games/jaywalk/course.js');
   const { createRun, resultOf, step, isOver } = await import('../../js/games/jaywalk/engine.js');
@@ -3750,7 +3758,7 @@ test('THE PROOF PASS — A VERIFIED SOLO RUN IS A COUNTED PLAY: a solo-only play
   const code = nextCode();
   let mN = 0;
   /** an honest JAYWALK solo run of ~`ticks` → its proof node (a chunk a second, stamped) + the live result; `forged` = the whole log uploaded at once (a log from the future) */
-  onV2Day();
+  onV2Day(t);
   const runOf = (matchId, ticks, forged = false) => {
     let go = clock - 120_000, seed, course, run, log;
     for (let k = 0; ; k++) {
@@ -3960,7 +3968,7 @@ test('JAYWALK — THE ANTI-CHEAT PASS: a course-reading SCRIPT\'s SOLO run is HE
   await ref('testJwAntiCheat').set(null);   // (the code's own ON)
   await ref('testReportAll').set(null);
   await ref('progress/resetAt').set(null);
-  onV2Day(); tick(600_000);
+  onV2Day(t); tick(600_000);
   const code = nextCode();
   let mN = 0;
   const one = async (uid, name, pid, bot, want, cap = 200) => {
@@ -4071,7 +4079,7 @@ test('HIGH RISE — THE ANTI-CHEAT PASS: a perfect-timing SCRIPT\'s SOLO run is 
 test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match whose 1st is HELD → the 2nd gets the win, the win XP, the wins board, 1st\'s night points + Call the Winner; the held run its XP alone; RELEASE gives the run, never the win; a held 2nd changes nothing', async (t) => {
   t.after(async () => { await ref('testJwAntiCheat').set(false); await ref('testHrAntiCheat').set(null); await ref('testFreefallCounts').set(null); });
   await ref('/').update({ testJwAntiCheat: null, testHrAntiCheat: null, testFreefallCounts: null, testHighriseCounts: null, testReportAll: null, 'progress/resetAt': null });
-  onV2Day(); tick(900_000);
+  onV2Day(t); tick(900_000);
   const { callBonus } = await import('../../js/core/playlist.js'), { extractMatch } = await import('../../js/core/match-report.js');
   const { nightStandings } = await import('../../js/core/night.js');
   const FM = await import('../../js/games/freefall/match.js'), FE = await import('../../js/games/freefall/engine.js'), FP = await import('../../js/games/freefall/proof.js'), FT = await import('../../js/games/freefall/tuning.js'), FG = await import('../../js/games/freefall/tower-gen.js');
@@ -4082,7 +4090,7 @@ test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match who
   const { scoreCalls: hrCalls } = await import('../../js/games/highrise/match.js');
   const MS = 1000 / 60;
   const ffScript = (seed, maxFloor) => {
-    const run = FE.createRun({ seed, mode: 'match' });
+    const run = FE.createRun({ seed, mode: 'match', rules: FT.RULES_DEFAULT });
     for (let T = 0; !FE.isOver(run) && T < 20000 && run.floor < maxFloor; T++) {
       const fl = FE.floorNow(run); let best = null;
       for (let k = 0; k < FT.SLICES; k++) { if (!((fl.gap >> k) & 1)) continue; const a = FG.wrap(-Math.floor((FG.sliceStart(k) + FG.sliceStart(k + 1)) / 2) - fl.twist), d = FG.angDiff(a, run.a); if (best === null || Math.abs(d) < Math.abs(best)) best = d; }
@@ -4091,13 +4099,14 @@ test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match who
     }
     if (!FE.isOver(run)) FE.stepTo(run, 20000);
     // (sent again as a phone sends it: the FINAL events every 15 ticks)
-    const log = FE.logOf(run), r2 = FE.createRun({ seed, mode: 'match' }), chunks = []; let i = 0, sent = 0;
+    const log = FE.logOf(run), r2 = FE.createRun({ seed, mode: 'match', rules: FT.RULES_DEFAULT }), chunks = []; let i = 0, sent = 0;
     const flush = T => { const n = FP.finalCount(r2); if (n > sent) { chunks.push({ s: FP.packRange(r2, sent, n), at: T + 9 }); sent = n; } };
     for (let T = 0; !FE.isOver(r2) && T < 20000; T++) { while (i < log.length && log[i].t === T) { const e = log[i++]; FE.turn(r2, T, ((e.a - r2.a + 6144) % 4096) - 2048); } FE.stepTo(r2, T); if (T % 15 === 0) flush(T); }
     flush(r2.end);
     return { chunks, result: FE.resultOf(r2) };
   };
-  const ffNode = (S, B, go) => { const c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); return { go, c, e: B.end ? B.end.e : { f: B.result.floor, t: B.result.tick, w: B.result.cause } }; };
+  // (FREEFALL CLOUD FIX: every node names its set, as a phone's since ENDLESS — none = an old phone's classic run, refused in a deep match)
+  const ffNode = (S, B, go) => { const c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); return { go, rs: FT.RULES_DEFAULT, c, e: B.end ? B.end.e : { f: B.result.floor, t: B.result.tick, w: B.result.cause } }; };
   const GAMES = {
     freefall: { tree: 'ff', board: 'freefall-solo', match: freefallMatch, calls: ffCalls, start: (code, id, go) => FM.matchStart(code, id, { x: { go } }),
       held: (S, go, cap = 160) => ffNode(S, ffScript(S.seed, cap), go), honest: (S, go, k) => ffNode(S, botRun(S.seed, k, { bot: 'good', maxFloor: k === 1 ? 60 : 20 }), go), m: r => r.f },
