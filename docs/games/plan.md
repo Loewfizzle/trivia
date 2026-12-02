@@ -1160,3 +1160,11 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - (Dec 1) THE DAILY: each of the 3 tries runs to the player's own out. DAILY POINTS unchanged (core/daily-points.js — 100 max; anything past the top = 100); the daily's board ranks the real floors.
 - (Dec 1) A NEW RULE SET (the server replays every result): every existing run keeps 'classic'; new runs play the new set.
 - (Dec 1) The WRAP pass's match countdown (the last-10-s clock, tick, bell, TIME'S UP) is removed — there is no clock.
+
+## HIGH RISE — ENDLESS (Dec 1)
+- (Dec 1) THE ENDLESS RULE (Ben): a HIGH RISE MATCH and a HIGH RISE DAILY have NO FINISH and NO CLOCK. A run ends ONLY when the player goes out — the difficulty is the limit. ("The one time they got to 400, the game ended because of an arbitrary rule.") No 200 finish, no time cap, no longer clock either. Solo is already this way and does not change.
+- (Dec 1) MATCHES: a player who goes out goes to SPECTATOR MODE (WATCH) as today and can leave any time; the match result + podium settle when the LAST player goes out. Leaving never blocks anyone.
+- (Dec 1) THE DAILY: each try runs to the player's own out. DAILY POINTS unchanged (core/daily-points.js — 100 max; a run past the top just gets 100). The daily's own board ranks the real floors.
+- (Dec 1) A HIDDEN SAFETY CEILING (server only): far past anything human, never felt as a rule; measured from the bots + real run lengths. Target ≈ 1,500 floors (≈ 2× the longest sim run, 670); the pass names the final number.
+- (Dec 1) A NEW RULES VERSION: old runs replay on the old row, new runs on the new one.
+- (Dec 1) Floor 200 stays a moment, not an end: the Mothership / TOP OF THE WORLD feat are rewards for passing it; the run goes on.
