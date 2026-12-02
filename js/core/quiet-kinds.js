@@ -6,7 +6,8 @@ export const CHAMP_KINDS = Object.freeze([...['forced', 'reveal', 'legend', 'leg
   ...['f22', 'smoke', 'tr3b', 'drones', 'short', 'covered', 'left', 'error'].map(k => `champ-stop:${k}`)]);
 // … and PLAYED: the champion's NAME was on screen (the same moment “seen” is written — /admin alone answers “is it working”)
 export const CHAMP_PLAYED = Object.freeze(['champ-played:day', 'champ-played:night']);
-export const QUIET_KINDS = Object.freeze(['old', 'gone', 'ext', 'snd', 'slow', 'dead', 'late-proof', 'slow-boot', 'late-vote', 'not-host', ...CHAMP_KINDS, ...CHAMP_PLAYED]);
+// 'late-round' = a write refused after its round had closed (core/rules-lag.js#roundMoved) · 'blur-gap' = a gap that began while the window was blurred (no stall)
+export const QUIET_KINDS = Object.freeze(['old', 'gone', 'ext', 'snd', 'slow', 'dead', 'late-proof', 'slow-boot', 'late-vote', 'not-host', 'late-round', 'blur-gap', ...CHAMP_KINDS, ...CHAMP_PLAYED]);
 // (the invisible marks by their code points — no such character is ever typed into this file)
 const invisible = c => (c >= 0x200b && c <= 0x200f) || (c >= 0x2028 && c <= 0x202f) || c === 0x2060 || c === 0xfeff;
 /** a report's text with something to read (never empty, never only spaces / invisible marks) */

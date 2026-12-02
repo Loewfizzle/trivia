@@ -14,6 +14,14 @@ import { safeCtx } from '../../ui/canvas-safe.js';
 export const MEM_BUDGET_MB = [64, 96, 160];   // tier 0, 1, 2: every live canvas of the scene (the bakes' both sets + the rest)
 
 const mk = () => document.createElement('canvas');
+// THE BOOT CLEANUP — A LAYER'S PAINT LANDS IN ITS OWN SLICE: a canvas only RECORDS what is drawn on it; the first draw OF it runs the whole recording. Every
+// layer swapped in at once, so one frame paid for all of them (a Chromebook: 527 ms at 4× CPU, 9 – 12 s after the reveal). One pixel of a layer
+// is drawn onto a 1×1 canvas four times on its way: the recording runs there, a part a slice (nothing is read back)
+let spot = null;
+function settlePaint(cv) {
+  if (!cv.width || !cv.height) return;
+  try { if (!spot) { spot = mk(); spot.width = spot.height = 1; } const x = safeCtx(spot); x.globalCompositeOperation = 'copy'; x.drawImage(cv, 0, 0, 1, 1, 0, 0, 1, 1); } catch { /* a lost context: the draw pays, as before */ }
+}
 
 export function createBaker() {
   let groups = [];            // [{ name, y0, h, dpr, cur, next }]
@@ -57,7 +65,8 @@ export function createBaker() {
     for (const g of groups) {
       const x = safeCtx(g.next);
       queue.push(() => { const cw = Math.ceil(W * g.dpr), ch = Math.ceil(g.h * g.dpr); if (g.next.width !== cw || g.next.height !== ch) { g.next.width = cw; g.next.height = ch; } x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, g.next.width, g.next.height); x.setTransform(g.dpr, 0, 0, g.dpr, 0, -g.y0 * g.dpr); });
-      for (const s of jobs[g.name] || []) queue.push(() => { x.save(); s(x); x.restore(); });
+      const js = jobs[g.name] || [], part = Math.max(1, Math.ceil(js.length / 4));
+      js.forEach((s, i) => { queue.push(() => { x.save(); s(x); x.restore(); }); if ((i + 1) % part === 0 || i === js.length - 1) queue.push(() => settlePaint(g.next)); });
     }
   }
 

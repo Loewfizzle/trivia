@@ -164,6 +164,8 @@ import { BB, bbChaseAt, soloNear, watcherStep } from '../../core/harbor-blackbir
 import { jetLook } from './jets.js';
 import { holidayAt, holidaySeason, lightRules } from '../../core/harbor-holiday.js';
 import { lazyImport } from '../../ui/lazy-import.js';
+import { blurredAt, causeLines, listen, longTask } from '../../ui/long-tasks.js';   // (THE BOOT CLEANUP: the STALL report names its cause)
+listen();
 
 const TIERS = [0, 1, 2].map(t => ({ dpr: t === 2 ? BAKE_CAP : tierVal('sceneDpr', t) / 10, bakeMs: tierVal('bakeMs', t) }));
 /** DT1: how far the billboard's lamps drop once the neon is fully up (1 − LAMP_DIM of full). M3 (the owner: "an advertisement — you
@@ -498,7 +500,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const LOST_GAP_MS = 5000;
   let sentinel = null, lostAt = -1e9;
   const lostLog = { n: 0, why: '', at: 0, checks: 0 };
-  /** the sentinel: an opaque pixel near the bottom middle of a finished bake (the ground / the quay — painted in every look) */
+  /** the sentinel: an opaque pixel near the bottom middle of a finished bake (the ground / the quay — painted in every look). Read as the window BLURS
+   *  (before anything can be lost), never by the once-a-second look: reading a fresh bake back waits for everything the GPU still owes (320 ms at 4× CPU) */
   function pickSentinel() {
     if (baker.pending || fadeFrom >= 0 || holdOn) return;
     if (sentinel && sentinel.bakes === baker.bakes) return;
@@ -1873,18 +1876,29 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const freeThrough = (now, ms) => [wdAt, wdPrev].some(t => t > now - ms + 60 && t < now - 400);
   const causeOf = (now, ms) => stallCause({ sinceReturn: now - returnedAt, show: now - showAt < SHOW_MS + ms, build: shownAt < 0 ? 1e9 : now - builtLast - ms, free: freeThrough(now, ms) });
   function stallStep(ms, now) {
-    if (stallStepped || !stallOn || tier <= 0 || manualTier || document.visibilityState !== 'visible' || now - hiddenAt < ms + 500) return;
+    if (stallStepped || !stallOn || tier <= 0 || manualTier || document.visibilityState !== 'visible' || now - hiddenAt < ms + 500 || blurredAt(now - ms)) return;
     { const c = causeOf(now, ms); if (c) { LOADLOG.add('tier', `a ${Math.round(ms)} ms frame — ${c}: no step`); return; } }
     stallStepped = true;
     const why = `a ${Math.round(ms)} ms frame ${shownAt < 0 ? 'before' : 'after'} the reveal`;
     if (shownAt < 0 && !sharp) { LOADLOG.add('tier', `${tier} → ${tier - 1} at once (${why})`); stepTier(tier - 1, why); } else scenePerf.stepDown(why);
     if (tierMemOn) { try { localStorage.setItem(TIER_MEM, JSON.stringify({ t: tier, at: Date.now(), why })); } catch { /* private mode */ } }
   }
+  /** iOS stops a visible page's frames while its window is BLURRED (Notification Center, Control Center, a banner): a gap that BEGAN blurred is no stall —
+   *  no step, no row, one quiet count a page (core/quiet-kinds.js 'blur-gap'). → true = it was one */
+  let blurGaps = 0;
+  function blurGap(ms, now) {
+    if (!blurredAt(now - ms)) return false;
+    LOADLOG.add('note', `a ${Math.round(ms)} ms gap that began while the window was blurred (Notification / Control Center): no stall`);
+    if (!blurGaps++) countQuiet('blur-gap');
+    return true;
+  }
+  let gapFrom = null;   // (the reported gap's first moment: the report's focus line)
   function frameGap(ms, how, free = freeThrough(performance.now(), ms)) {
+    if (blurGap(ms, performance.now())) return;
     { const n = performance.now(), c = causeOf(n, ms); how = `${how} — ${free ? 'the page was FREE (the phone held the frames)' : 'the page was BUSY'}${c && !/held the frames/.test(c) ? `, ${c}` : ''}`; }
     LOADLOG.add('note', `the city stalled ${Math.round(ms)} ms (${how})`);
     if (stallSent) return;
-    stallSent = true;
+    stallSent = true; gapFrom = performance.now() - ms;
     let what = '';
     try {
       const lg = legends && legends.state ? legends.state() : null;
@@ -1893,6 +1907,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     } catch { /* the context is polish */ }
     reportError(new Error(`the city stalled ≥ ${GAP_MS / 1000} s — ${how} (${what})`), 'harbor stall');
     if (reporter) reporter.stall();   // (9e: the whole snapshot to /admin → Reports from phones, once a session)
+    gapFrom = null;
   }
   // 9e — THE REPORT (SEND REPORT in the &debug=1 strip; the hang watch's beat; a stall): everything that says why the city stopped, as
   // plain text the owner can read + screenshot on /admin. Each part on its own (a part that throws says so; the rest still comes).
@@ -1939,6 +1954,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     part('page', () => `${document.visibilityState} · up ${f1((pn - t0) / 1000)} s · shown ${shownAt < 0 ? 'not yet' : `${f1((pn - shownAt) / 1000)} s ago`}`);
     part('city clock', () => `${new Date(clock.now()).toISOString()} (${clock.tz || '?'}) · speed ${clock.speed || 1} · preview ${!!clock.preview} · forced ${[...(clock.force || [])].join(',') || 'none'}`);
     part('loop', () => `running ${running} · failStop ${failStop} · fails ${fails} · drawn ${drawn} · last rAF ${Math.round(pn - lastRaf)} ms ago · last frame ${Math.round(pn - seenAt)} ms ago · restarts ${loopLog.restarts} (${loopLog.why || '-'}) · stalls ${loopLog.stalls} · fast ${fastWhy || 'calm'} · in ${markNow || '-'}`);
+    try { out.push(...causeLines(pn, gapFrom)); } catch { /* polish */ }
     part('tier', () => `t${tier}${dprTier !== tier ? `/${dprTier}` : ''} · dpr ${dpr} · steps ${tierHist.join('→')} · why ${stepWhy.slice(-4).join(' | ') || '-'} · capped ${capped || '-'}`);
     part('frames', () => {
       const fr = frames.slice().sort((a, b) => a - b), cs = costs.slice().sort((a, b) => a - b), q = (a, p) => (a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0);
@@ -2979,8 +2995,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   function returnGrace() { tierHold = Math.max(tierHold, performance.now() + RETURN_GRACE); frames.length = 0; cool = Math.max(cool, 30); returns++; }
   let returns = 0;
   const onVis = () => { if (document.visibilityState === 'visible') { returnedAt = performance.now(); bigRelatch = true; smRelatch = true; returnGrace(); awayBack('visible'); wakeLoop('visible'); boxLook('back on screen'); lostLook('back on screen'); } else { hiddenAt = performance.now(); stop(); awayFree(); } };   // (11a-2: back from the background — the big holiday pieces may change now)
-  const onShow = e => { if (e && e.persisted) returnedAt = performance.now();   /* (a load's own pageshow is no return) */ bigRelatch = true; smRelatch = true; returnGrace(); if (document.visibilityState === 'visible') awayBack('pageshow'); wakeLoop('pageshow'); if (document.visibilityState === 'visible') { boxLook('a pageshow'); lostLook('a pageshow'); } }, onFocus = () => { wakeLoop('focus'); lostLook('focus'); }, onTapWake = () => wakeLoop('tap');
-  const watchdog = setInterval(() => { wdPrev = wdAt; wdAt = performance.now(); wakeLoop('watchdog'); if (document.visibilityState === 'visible') { boxLook('the once-a-second look'); pickSentinel(); } }, 1000);   // (FR7 FIXES A: + the bake's sentinel, once a bake)   // (LOAD FIX 5: + THE BOX GATE's look)
+  const onShow = e => { if (e && e.persisted) returnedAt = performance.now();   /* (a load's own pageshow is no return) */ bigRelatch = true; smRelatch = true; returnGrace(); if (document.visibilityState === 'visible') awayBack('pageshow'); wakeLoop('pageshow'); if (document.visibilityState === 'visible') { boxLook('a pageshow'); lostLook('a pageshow'); } }, onFocus = () => { wakeLoop('focus'); lostLook('focus'); }, onBlur = () => { if (document.visibilityState === 'visible') pickSentinel(); }, onTapWake = () => wakeLoop('tap');
+  const watchdog = setInterval(() => { wdPrev = wdAt; wdAt = performance.now(); wakeLoop('watchdog'); const t0w = wdAt; if (document.visibilityState === 'visible') boxLook('the once-a-second look'); longTask('the once-a-second look', t0w, performance.now() - t0w); }, 1000);   // (LOAD FIX 5: + THE BOX GATE's look)
   let resizeT = 0, relayT = 0, laneKey = '';
   // (a resize that changed nothing — iOS fires one on the way back from the home screen — never re-bakes the city)
   // DESKTOP Group 4 — THE RESIZE, SMOOTH (the owner: dragging the window bigger / smaller / to another monitor — no stretch, flash, reload or
@@ -3108,7 +3124,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     LOADLOG.add('sky', `repainted · faded over ${skyFadeMs} ms${wxRecent() ? ' (the weather)' : ''}`, { slow: true });
   }
   document.addEventListener('visibilitychange', onVis);
-  window.addEventListener('pageshow', onShow); window.addEventListener('focus', onFocus);
+  window.addEventListener('pageshow', onShow); window.addEventListener('focus', onFocus); window.addEventListener('blur', onBlur);
   window.addEventListener('pointerdown', onTapWake, { capture: true, passive: true });
   window.addEventListener('resize', onResize);
   let boxRO = null;
@@ -3428,7 +3444,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       clearTimeout(resizeT); clearTimeout(relayT); clearTimeout(extrasT);
       document.removeEventListener('visibilitychange', onVis);
       offLost();
-      window.removeEventListener('pageshow', onShow); window.removeEventListener('focus', onFocus); window.removeEventListener('pointerdown', onTapWake, { capture: true }); clearInterval(watchdog);
+      window.removeEventListener('pageshow', onShow); window.removeEventListener('focus', onFocus); window.removeEventListener('blur', onBlur); window.removeEventListener('pointerdown', onTapWake, { capture: true }); clearInterval(watchdog);
       window.removeEventListener('vl-cover', onCover);
       window.removeEventListener('resize', onResize); if (boxRO) { try { boxRO.disconnect(); } catch { /* fine */ } } try { if (dprMq) dprMq.removeEventListener('change', onDpr); } catch { /* fine */ }
       if (window.visualViewport) window.visualViewport.removeEventListener('resize', onVV);

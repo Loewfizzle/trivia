@@ -567,7 +567,7 @@ export function createLegends({ clock, qp, host: hostFn = null } = {}) {
   // PRE-BAKE (POLISH 4 — the owner's iPhone: "jaggy / laggy when it comes on screen"): the craft's sprite + the jets' are baked in
   // their own tasks as soon as a run is due (a minute ahead on a legendary night, at once for a preview), never on the frame the
   // craft first shows
-  // THE BOOT CLEANUP — NOTHING STARTS COLD (the owner's iPhone: a 1.5 s stall 3 s into the TR-3B): the warm-up is a QUEUE, one piece a task — the
+  // THE BOOT CLEANUP — NOTHING STARTS COLD (a player's iPhone: a 1.5 s stall 3 s into the TR-3B): the warm-up is a QUEUE, one piece a task — the
   // craft at the resolution it will fly at (its overlay made + drawn into once, off the screen), each jet sprite set, the model's pictures — and the
   // run starts only once ready() says every piece is in (with the scene's dark city: fs.darkReady), never in the frame it starts
   let warmT = 0, warmFor = '', jetsWarm = '', warmQ = [], warmAt0 = 0, lastFs = null, jetsIn = false;

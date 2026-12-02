@@ -1,21 +1,5 @@
 // CITY 2.0 — THE HARBOR, 11a-2 Group 0: THE GIANT BITCOIN PUMPKIN on the promenade's centre circle (the owner, Oct 26: "the hero of
-// Halloween on the promenade … make it very impressive, it's the centre of the promenade … make the big featured pumpkin HUGE … instead
-// of a jack-o'-lantern carve the BITCOIN LOGO … lit from the inside by FIRE … twice the size"). WHEN: core/harbor-holiday.js#halloweenPieces
-// (`giant`: on its straw bed from Oct 20, carved overnight into Oct 28, its fire lit every night from then, brightest on the 31st, gone
-// at 4 am Nov 1 — and BIG PIECES CHANGE OFF-CAMERA: core/harbor-holiday.js#latchBig). WHERE: core/harbor-holidayprops.js#GIANT /
-// giantPiece (the inlay's centre). Drawn by holidayprops.js as ONE z-sorted extra with the walkers + the dancers (people.js): the hourly
-// dance circles it in depth — the ones behind it hidden by it, the ones in front over it.
-//
-// THE ART — premium + 3D, never clip-art: the body is RAY-MARCHED per pixel (an implicit Atlantic-giant pumpkin: sixteen ribs running into
-// the stem's dimple, sagging wide at its foot) — every pixel its own normal, lit by the props' one light model (props-light.js#lit: the sun,
-// the golden hour, the lamps at night), the creases occluded, the skin striated + blotched. THE CARVING is cut INTO that surface: a COIN
-// whose skin is SHAVED thin (the carver's trick — by day a pale gold disc, at night the fire glowing through it Bitcoin orange) with a
-// deeper groove round its rim, and the ₿ CUT CLEAN THROUGH, knife-rough at its edges: through each cut the rind's THICKNESS shows as a pale
-// band on the lower edge (we look down into it), and the cavity behind. THE FIRE inside (a small blaze on the cavity's floor) — three
-// baked states of its light (the flames leaning + flaring differently: the inner walls lit from different places, the flames seen through
-// the cuts) cross-faded live on a fire's own rhythm, so the light DANCES; the warm pool it throws on the cobbles + the people round it.
-// Cost: the geometry once per size (in ≤ 4-ms slices: never a hitch), the shading once per light key (sliced too), a frame = the bed,
-// the body, three glow sprites + the pool.
+// (the full header: docs/harbor/boot-headers.md "js/screens/harbor/giant.js" — moved THE BOOT CLEANUP, THE BOOT's BYTE ROOM)
 import { project } from '../../core/harbor-layout.js';
 import { GIANT } from '../../core/harbor-holidayprops.js';
 import { lightFor, lit, norm } from './props-light.js';

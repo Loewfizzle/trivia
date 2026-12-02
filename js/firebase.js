@@ -15,7 +15,7 @@ import { firebaseConfig } from './firebase-config.js';
 import { slot, useEmulator } from './identity.js';
 import { serverOffsetFrom } from './core/sync-math.js';
 import { noteDeploy } from './ui/lazy-import.js';
-import { isRefusal, pathShape, quietRoomRefusal, QUIET_WOKE, proofOfPath } from './core/rules-lag.js';
+import { isRefusal, pathShape, quietRoomRefusal, QUIET_WOKE, proofOfPath, roundOfPath, roundMoved } from './core/rules-lag.js';
 import { lazyImport } from './ui/lazy-import.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.10.0';
@@ -50,6 +50,9 @@ let woke = () => false;
 // (THE LATE PROOF CHUNK: room.js — (code, matchId) => that match is the one live on this phone; a proof write refused otherwise is late, not lag)
 let proofLive = () => true;
 export function setProofLive(fn) { proofLive = typeof fn === 'function' ? fn : () => true; }
+// (THE BOOT CLEANUP: room.js — code → that room's game on this phone (undefined = not this phone's room))
+let roomGame = () => undefined;
+export function setRoomGame(fn) { roomGame = typeof fn === 'function' ? fn : () => undefined; }
 export function setWoke(fn) { woke = typeof fn === 'function' ? fn : () => false; }
 /** the refusals put down to a host hand-off or a left room (tests) */
 export const hostRefusals = () => [...NOT_HOST];
@@ -66,7 +69,7 @@ function refused(op, r, patch, e) {
   const keys = patch && typeof patch === 'object' && !Array.isArray(patch) && op === 'update' ? Object.keys(patch).slice(0, 4).map(pathShape) : [];
   const shape = `${op} ${pathShape(refPath(r))}${keys.length ? ` {${keys.join(', ')}}` : ''}`;
   // (CITY G: a ROOT update that deletes a room (the close + its word's rest) is that room's write — judged by the same quiet rule)
-  const rp = refPath(r) === '/' && keys.length ? (Object.keys(patch).find(k => /^\/?rooms\/[^/]+$/.test(k)) || refPath(r)) : refPath(r);
+  const rp = refPath(r) === '/' && keys.length ? (Object.keys(patch).find(k => /^\/?rooms\/[^/]+$/.test(k)) || Object.keys(patch).find(k => roundOfPath(k)) || refPath(r)) : refPath(r);   // (THE BOOT CLEANUP: + OVERCLOCK's board + envelope as ONE root update)
   // (THE CONSOLE FIX: + an UPDATE whose every child path is expected — the stamp + the room's tree counter go up as ONE update on the room)
   const kids = op === 'update' && patch && typeof patch === 'object' && !Array.isArray(patch) ? Object.keys(patch) : [];
   const exOf = () => expectedOf(refPath(r)) || (rp !== refPath(r) ? expectedOf(String(rp).replace(/^\/?/, '/')) : null) || (kids.length && kids.every(k => expectedOf(`${refPath(r).replace(/\/$/, '')}/${k}`)) ? expectedOf(`${refPath(r).replace(/\/$/, '')}/${kids[0]}`) : null);   // (CITY I: + an expected refusal on the ROOM a root update deletes — the second close)
@@ -75,10 +78,12 @@ function refused(op, r, patch, e) {
   if (/^\/?(rooms|chats)\//.test(rp)) { setTimeout(() => { const quiet = quietRoomRefusal(rp, { hostGone: safeGone, roomGone, woke }), pf = proofOfPath(rp);
     if (pf && (quiet || !proofLive(pf.code, pf.mid))) { quietFor({ kind: 'late-proof' }); if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info('[rules] a late proof write (the room or the match had moved on):', shape); } return; }   // (THE LATE PROOF CHUNK — counted, never a RULES REFUSED row)
     if (quiet) { if (quiet === QUIET_WOKE) quietFor({ kind: 'not-host' }); else countGone(); if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info(`[rules] ${quiet} — a write refused after ${quiet === 'no longer the host' ? 'the hand-off' : 'leaving'}:`, shape); } return; }
+    const rd = roundOfPath(rp); if (rd && roundMoved(rd, safeGame(rd.code))) { quietFor({ kind: 'late-round' }); if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info('[rules] a late write (its round had closed):', shape); } return; }   // (THE BOOT CLEANUP — counted, never a RULES REFUSED row)
     const late = exOf(); if (late) { if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info(`[rules] ${late.label}:`, shape); } quietFor(late); return; }   // (CITY I: an expectation this phone learned DURING the settle — it saw the match end just after the refusal)
     report(shape); }, HOST_SETTLE_MS); return; }
   report(shape);
 }
+const safeGame = code => { try { return roomGame(code); } catch { return undefined; } };
 const safeGone = () => { try { return !!hostGone(); } catch { return false; } };
 // (CITY A — item 6: a room / chat write refused once this phone had left / lost the host / seen the room close is COUNTED — one number in
 //  /admin's errors (errlog.js#countQuiet 'gone'), never a row per write, never a toast)

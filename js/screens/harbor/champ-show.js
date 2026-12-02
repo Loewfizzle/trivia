@@ -86,7 +86,7 @@ export function createChampShow(C) {
       }
       // (THE BOOT CLEANUP — NOTHING STARTS COLD: every piece of the night ready BEFORE its first frame. The old warm-up asked ONCE, as the show began —
       //  with the legends' code not loaded yet that call only fetched it, and the craft, the dark city, the jets + the sounds were all made in the
-      //  run's first seconds: the owner's stall 3 s into the TR-3B. Now asked every look until it is ready; the crowd + the traffic know 5 s ahead)
+      //  run's first seconds: a player's stall 3 s into the TR-3B. Now asked every look until it is ready; the crowd + the traffic know 5 s ahead)
       if (R.v === 'b') {
         C.warmLegend();
         const ok = C.legendReady() || (C.legends() && performance.now() - R.t > 25000);

@@ -510,3 +510,101 @@ Above `ownerPhone` (HE8):
 // The planes keep to the FREE sky lanes (a lane a piece holds is never shared); a HEAVY piece (skywriting, skytyping, the drone
 // show, the festival) quiets the rest of the city (quiet(): the scene merges it into fs.density).
 ```
+
+## js/screens/harbor/windows.js
+
+```js
+// CITY 2.0 — THE HARBOR, PART 7b: THE SPEAKEASY'S LIFE — the window MOMENTS drawn (the plan, the catalogue + the rooms' states:
+// core/harbor-moments.js, PURE). The speakeasy's live layer (speakeasy.js#createSpeakeasy) calls this every frame; the rooms' STILL
+// looks (paintRoom — the back-bar's bottles, the shade, the lamp room, the card table, the drawn curtains) stay in its cached lit
+// canvas, and only what moves is drawn here, in the front wall's own units (v up; ~13.6 pt a unit on a 402 phone):
+//   THE PEOPLE   silhouettes ~12–18 pt (figure(): a body, a head, two jointed arms, a hat, a prop) — dark against a lit room at
+//                night, lit by the daylight against a dark room by day; on the jazz room's shade a soft shadow (the legs below it dark)
+//   THE CAT      a large sitting silhouette, its tail flicking (cat())
+//   (WIN3: THE BOSS'S TV ROOM — the apartment's TV glow with NO PERSON; the quiet nights' beds; THE PARTY IN THE WINDOWS — docs/harbor/passes/win3.md)
+//   THE STATES   the apartment's TV glow (22:00 → 3 am: an IRREGULAR blue flicker — core#tvLight), its switch-off at 3 (SP3: a last
+//                flicker, then DARK until the wake — the edge window's low lamp keeps the building never fully dark), the bar's afternoon (a half-drawn shade, the lower half lit), its last light + the
+//                sweeping (3 → 4 am), the barbershop's day (the barber + a customer every ~8 min; the barber reading in his own
+//                chair between them) and its CLOSED card before 9
+//   THE MOMENTS  PAINT[id](env, el, len, inst) — one painter per catalogue entry (wake, shop-open, bartender, lights-out, dance,
+//                toast, sax, cat, peek, tango, mirror) + the taps (a curtain twitches, a head peeks out, the cat leaps off)
+// ADD A MOMENT: an entry in core/harbor-moments.js#MOMENTS + PAINT[id] here (+ a sound through env.play if it has one).
+// THE FILES (C4a split): windows.js the life (the plan per frame, draw(), the passer-by, the taps' hit, the TV's landing) ·
+// window-rooms.js the glass + the 2.5D rooms + paintRoom · window-figure.js the figure kit + palettes · window-paint.js the rooms'
+// states, the shop + PAINT[id] · window-holiday.js the holidays' rooms + moments.
+```
+
+## js/screens/harbor/clouds.js
+
+```js
+// CITY 2.0 — THE HARBOR: THE CLOUDS (DT2 — a full rework; docs/harbor/passes/dt2.md). One cloud system for every hour, replacing City
+// 1.0's cloud art on the Harbor (harbor/weather-fx.js still runs the lightning; City 1.0 keeps its own clouds untouched).
+// WHAT + WHERE + THE LIGHT are PURE (core/harbor-clouds.js: the real weather's kinds, the perspective layout, the light); this file
+// BAKES each cloud into a shaded sprite and moves it by offset only.
+//   - THE SHAPES are real volumes, shaded per pixel (no outlines, no flat discs): a CUMULUS is a union of 3D lobes (a broad flat-ish
+//     base, one to three domes, cauliflower lobes on lobes, irregular soft edges from noise, an uneven base); the layer clouds
+//     (STRATOCUMULUS, ALTOCUMULUS, CIRRUS, the OVERCAST deck) are noise fields laid out in perspective (big cells overhead, finer
+//     toward the horizon); the deck wraps seamlessly (sampled on a cylinder) and drifts.
+//   - THE LIGHT: the key light (the sun, or the moon at night) from its real side — the sunlit side bright with crisper edges, the
+//     far side + the bellies a soft blue-grey, a bright rim where the sun is right behind a thin edge, lit from below at sunset;
+//     the ambient from the sky above and the ground / the city's glow below.
+//   - COST: each cloud's SHAPE (the lobes, the noise: the heavy part) is computed ONCE per plan into small typed arrays (normals,
+//     thickness, depth, texture: 6 bytes a pixel); a LIGHT change only re-shades those (a few multiplies a pixel). Both run as
+//     time-sliced jobs (≤ ~1.2 ms a frame once the sky shows) and a re-lit cloud crossfades in. A frame: one drawImage a cloud.
+//     Never a per-frame bake, never a pixel readback.
+//   - DEPTH: drawn after the sun + the moon + the stars, before the skyline (behind every building), under the page (the NEON sign
+//     + the tagline draw over the canvas; DT1's dark halo keeps SPEAKEASY readable), never over the dock.
+// KINDS (the shape builders) and set({ grey, dark, base }) (greys / darkens / lowers the whole sky for rain, storms, snow; re-lit at
+// once) — Part 9 + ATM built on them. Part 6b: the sky messages drift through the same sky (skywriting is drawn after).
+```
+
+## js/screens/harbor/giant.js
+
+```js
+// CITY 2.0 — THE HARBOR, 11a-2 Group 0: THE GIANT BITCOIN PUMPKIN on the promenade's centre circle (the owner, Oct 26: "the hero of
+// Halloween on the promenade … make it very impressive, it's the centre of the promenade … make the big featured pumpkin HUGE … instead
+// of a jack-o'-lantern carve the BITCOIN LOGO … lit from the inside by FIRE … twice the size"). WHEN: core/harbor-holiday.js#halloweenPieces
+// (`giant`: on its straw bed from Oct 20, carved overnight into Oct 28, its fire lit every night from then, brightest on the 31st, gone
+// at 4 am Nov 1 — and BIG PIECES CHANGE OFF-CAMERA: core/harbor-holiday.js#latchBig). WHERE: core/harbor-holidayprops.js#GIANT /
+// giantPiece (the inlay's centre). Drawn by holidayprops.js as ONE z-sorted extra with the walkers + the dancers (people.js): the hourly
+// dance circles it in depth — the ones behind it hidden by it, the ones in front over it.
+//
+// THE ART — premium + 3D, never clip-art: the body is RAY-MARCHED per pixel (an implicit Atlantic-giant pumpkin: sixteen ribs running into
+// the stem's dimple, sagging wide at its foot) — every pixel its own normal, lit by the props' one light model (props-light.js#lit: the sun,
+// the golden hour, the lamps at night), the creases occluded, the skin striated + blotched. THE CARVING is cut INTO that surface: a COIN
+// whose skin is SHAVED thin (the carver's trick — by day a pale gold disc, at night the fire glowing through it Bitcoin orange) with a
+// deeper groove round its rim, and the ₿ CUT CLEAN THROUGH, knife-rough at its edges: through each cut the rind's THICKNESS shows as a pale
+// band on the lower edge (we look down into it), and the cavity behind. THE FIRE inside (a small blaze on the cavity's floor) — three
+// baked states of its light (the flames leaning + flaring differently: the inner walls lit from different places, the flames seen through
+// the cuts) cross-faded live on a fire's own rhythm, so the light DANCES; the warm pool it throws on the cobbles + the people round it.
+// Cost: the geometry once per size (in ≤ 4-ms slices: never a hitch), the shading once per light key (sliced too), a frame = the bed,
+// the body, three glow sprites + the pool.
+```
+
+## js/core/harbor-loadlog.js
+
+```js
+// POLISH 5 — THE LOAD LOG (PURE; the owner, Oct 25: "upon loading, the buildings and stuff shift around and fade around and jump
+// around until it's loaded" — on his iPhone, in a Safari tab, every load). The scene writes every change to the picture into it from
+// the first frame until LOAD_LOG_MS after the REVEAL (the city fading in), each with its cause; the &debug=1 readout shows it as a
+// foldable strip (ui/debug-strip.js, id 'load') so a screenshot of the phone says what still moves; tests read harbor().loadLog.
+//
+// kinds (the ones that CHANGE THE PICTURE after the reveal are VISIBLE — the load check fails on any of them):
+//   reveal   the city let in: why (ready | late) + ms since the scene started, + what it waited for
+//   resize   the window / visualViewport / screen sizes before → after (Safari's bars), and what the scene did with it
+//   canvas   the canvas re-sized (W×H @ dpr before → after)                                    VISIBLE
+//   layout   the camera re-laid (why: build / the dock moved / a safe area / tonight's signs)  VISIBLE
+//   bake     a re-bake of the city: swapped (before the reveal) or CROSSFADED + the key's parts that changed    VISIBLE if crossfaded
+//   lit      the lit windows re-baked (crossfaded after the reveal)                            VISIBLE if crossfaded
+//   tier     a quality step (from → to + why), or a step recorded for later (wantStep)          VISIBLE if applied
+//   wx       the weather: the cached answer read, the live one landing, its kind
+//   sky      the sky repainted (crossfaded after the reveal: how long)                          VISIBLE if instant
+//   clouds   the clouds re-planned (their kinds) / born                                         VISIBLE if re-planned
+//   fonts    the fonts in
+//   dock     the title's rects moved (the dock / the tagline) — kept or re-laid
+//   box      (LOAD FIX 5) the city's box is not the one it was built for — THE BOX GATE's re-fit starts (the canvas / layout rows follow)
+//   extras   the weather's modules in (fog, rain, frost)
+//   pix      a band of the picture's mean brightness jumped (the watch, &debug=1 only) — anything not instrumented
+//   power    the same, while the city's power-on runs (the neon tube by tube, the windows) — by design, never counted
+//   note     anything else worth a line
+```

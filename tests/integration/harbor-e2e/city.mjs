@@ -1288,8 +1288,20 @@ G('weakstart', async () => {
     await ev(p, "(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__vis || 'visible' }); window.__vis = 'hidden'; document.dispatchEvent(new Event('visibilitychange')); })()"); await sleep(300);
     await ev(p, "(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); })()"); await sleep(1800); await busy(1300);
     const d = await ev(p, T); ok(d.tier === 2 && !d.mem, `A STALL RIGHT AFTER A RETURN never counts (tier ${d.tier}, remembered ${JSON.stringify(d.mem)})`);
+    // (the owner's own record, Dec 1 1:49 pm: the old format — no why — from the morning before)
+    await ev(p, "localStorage.setItem('na:tier', JSON.stringify({ t: 1, at: Date.now() - 29.3 * 3600e3 }))"); await go();
+    const o = await ev(p, T); ok(o.tier === 2 && o.dprTier === 2 && !o.mem, `TIER MEMORY: an OLD record (no why, the morning before) → its own top tier again (${o.tier}/${o.dprTier})`);
+    // (Notification / Control Center over a visible page: iOS blurs the window + stops its frames — a gap that BEGAN blurred is no stall)
+    await go(); await sleep(2600); await ev(p, "window.dispatchEvent(new Event('blur'))"); await sleep(300); await busy(1900); await ev(p, "window.dispatchEvent(new Event('focus'))"); await sleep(300);
+    const bl = await ev(p, T), bq = await ev(p, "({ n: window.__errlog.quiet()['blur-gap'], rows: window.__errlog.pending().concat(window.__errlog.seen()).map(x => JSON.stringify(x)).filter(x => /city stalled/.test(x)).length, log: window.__district.harbor().loadLog.lines.filter(l => /blurred/.test(l)).length })");
+    ok(bl.tier === 2 && !bl.mem && bq.n === 1 && bq.rows === 0 && bq.log >= 1, `A GAP THAT BEGAN BLURRED is no stall: tier ${bl.tier}, remembered ${JSON.stringify(bl.mem)}, rows ${bq.rows}, the quiet count ${bq.n}`);
     await go(); await sleep(2600); await busy(1300); await sleep(300);
     const e = await ev(p, T); ok(e.tier === 1 && e.mem && /ms frame after the reveal/.test(e.mem.why) && Math.abs(Date.now() - e.mem.at) < 60000, `A REAL STALL steps + is remembered, why + when (${JSON.stringify(e.mem)}${e.mem ? '' : ` — ${(await ev(p, 'window.__district.harbor().loadLog.lines')).filter(l => /tier|stall/.test(l)).slice(-3).join(' | ')} · steps ${JSON.stringify(e.steps)}`})`);
+    // (the same long block, focused: the row + the report that names its cause)
+    await go(); await sleep(2600); await busy(1900); await sleep(600);
+    const st = await ev(p, "({ n: window.__errlog.quiet()['blur-gap'], rep: window.__district.report().text, log: window.__district.harbor().loadLog.lines.filter(l => /the city stalled/.test(l)).length })");
+    ok(st.n === 0 && st.log >= 1 && /^focus: focused now/m.test(st.rep) && /^lazy imports \(last \d+\): \S+/m.test(st.rep) && /^long tasks .* \d+ ms/m.test(st.rep) && !/lazy imports .*: none/.test(st.rep),
+      `A REAL STALL's report names its cause: ${st.rep.split(String.fromCharCode(10)).filter(l => /^(focus|long tasks)/.test(l)).join(' / ').slice(0, 260)}`);
     await ctx.close(); }
 });
 // ---- PART 8a: THE PROMENADE — the layout the owner approved, the season by the real date (+ forced), the lamps' pools baked into

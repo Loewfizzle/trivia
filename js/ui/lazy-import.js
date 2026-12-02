@@ -54,7 +54,8 @@ export function skewVerdict(page, live, reloadedFor) {
 
 /** wrap a dynamic import's promise: `lazyImport(import('./x.js'), 'x')` — resolves / rejects exactly as the import does */
 export function lazyImport(p, tag = '') {
-  return Promise.resolve(p).catch(e => { if (maySkew(e)) checkSkew(e, tag); throw e; });
+  const done = (globalThis.__nsLazyMark && globalThis.__nsLazyMark(tag)) || (() => {});   // (THE BOOT CLEANUP: the city's STALL report names the last lazy imports — ui/long-tasks.js)
+  return Promise.resolve(p).then(m => { done(); return m; }, e => { done(); if (maySkew(e)) checkSkew(e, tag); throw e; });
 }
 
 async function liveDeploy() {

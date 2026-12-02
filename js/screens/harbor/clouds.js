@@ -1,22 +1,5 @@
 // CITY 2.0 — THE HARBOR: THE CLOUDS (DT2 — a full rework; docs/harbor/passes/dt2.md). One cloud system for every hour, replacing City
-// 1.0's cloud art on the Harbor (harbor/weather-fx.js still runs the lightning; City 1.0 keeps its own clouds untouched).
-// WHAT + WHERE + THE LIGHT are PURE (core/harbor-clouds.js: the real weather's kinds, the perspective layout, the light); this file
-// BAKES each cloud into a shaded sprite and moves it by offset only.
-//   - THE SHAPES are real volumes, shaded per pixel (no outlines, no flat discs): a CUMULUS is a union of 3D lobes (a broad flat-ish
-//     base, one to three domes, cauliflower lobes on lobes, irregular soft edges from noise, an uneven base); the layer clouds
-//     (STRATOCUMULUS, ALTOCUMULUS, CIRRUS, the OVERCAST deck) are noise fields laid out in perspective (big cells overhead, finer
-//     toward the horizon); the deck wraps seamlessly (sampled on a cylinder) and drifts.
-//   - THE LIGHT: the key light (the sun, or the moon at night) from its real side — the sunlit side bright with crisper edges, the
-//     far side + the bellies a soft blue-grey, a bright rim where the sun is right behind a thin edge, lit from below at sunset;
-//     the ambient from the sky above and the ground / the city's glow below.
-//   - COST: each cloud's SHAPE (the lobes, the noise: the heavy part) is computed ONCE per plan into small typed arrays (normals,
-//     thickness, depth, texture: 6 bytes a pixel); a LIGHT change only re-shades those (a few multiplies a pixel). Both run as
-//     time-sliced jobs (≤ ~1.2 ms a frame once the sky shows) and a re-lit cloud crossfades in. A frame: one drawImage a cloud.
-//     Never a per-frame bake, never a pixel readback.
-//   - DEPTH: drawn after the sun + the moon + the stars, before the skyline (behind every building), under the page (the NEON sign
-//     + the tagline draw over the canvas; DT1's dark halo keeps SPEAKEASY readable), never over the dock.
-// KINDS (the shape builders) and set({ grey, dark, base }) (greys / darkens / lowers the whole sky for rain, storms, snow; re-lit at
-// once) — Part 9 + ATM built on them. Part 6b: the sky messages drift through the same sky (skywriting is drawn after).
+// (the full header: docs/harbor/boot-headers.md "js/screens/harbor/clouds.js" — moved THE BOOT CLEANUP, THE BOOT's BYTE ROOM)
 import { rngFrom } from '../../core/rng.js';
 import { ctx2d } from '../../ui/canvas-safe.js';
 import { cloudMix, cloudPlan, driftAt, cloudDrift, skyLight, cloudLit, sunOnClouds, haloOf } from '../../core/harbor-clouds.js';

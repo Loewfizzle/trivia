@@ -1,21 +1,5 @@
 // CITY 2.0 — THE HARBOR, PART 7b: THE SPEAKEASY'S LIFE — the window MOMENTS drawn (the plan, the catalogue + the rooms' states:
-// core/harbor-moments.js, PURE). The speakeasy's live layer (speakeasy.js#createSpeakeasy) calls this every frame; the rooms' STILL
-// looks (paintRoom — the back-bar's bottles, the shade, the lamp room, the card table, the drawn curtains) stay in its cached lit
-// canvas, and only what moves is drawn here, in the front wall's own units (v up; ~13.6 pt a unit on a 402 phone):
-//   THE PEOPLE   silhouettes ~12–18 pt (figure(): a body, a head, two jointed arms, a hat, a prop) — dark against a lit room at
-//                night, lit by the daylight against a dark room by day; on the jazz room's shade a soft shadow (the legs below it dark)
-//   THE CAT      a large sitting silhouette, its tail flicking (cat())
-//   (WIN3: THE BOSS'S TV ROOM — the apartment's TV glow with NO PERSON; the quiet nights' beds; THE PARTY IN THE WINDOWS — docs/harbor/passes/win3.md)
-//   THE STATES   the apartment's TV glow (22:00 → 3 am: an IRREGULAR blue flicker — core#tvLight), its switch-off at 3 (SP3: a last
-//                flicker, then DARK until the wake — the edge window's low lamp keeps the building never fully dark), the bar's afternoon (a half-drawn shade, the lower half lit), its last light + the
-//                sweeping (3 → 4 am), the barbershop's day (the barber + a customer every ~8 min; the barber reading in his own
-//                chair between them) and its CLOSED card before 9
-//   THE MOMENTS  PAINT[id](env, el, len, inst) — one painter per catalogue entry (wake, shop-open, bartender, lights-out, dance,
-//                toast, sax, cat, peek, tango, mirror) + the taps (a curtain twitches, a head peeks out, the cat leaps off)
-// ADD A MOMENT: an entry in core/harbor-moments.js#MOMENTS + PAINT[id] here (+ a sound through env.play if it has one).
-// THE FILES (C4a split): windows.js the life (the plan per frame, draw(), the passer-by, the taps' hit, the TV's landing) ·
-// window-rooms.js the glass + the 2.5D rooms + paintRoom · window-figure.js the figure kit + palettes · window-paint.js the rooms'
-// states, the shop + PAINT[id] · window-holiday.js the holidays' rooms + moments.
+// (the full header: docs/harbor/boot-headers.md "js/screens/harbor/windows.js" — moved THE BOOT CLEANUP, THE BOOT's BYTE ROOM)
 import { safeCtx } from '../../ui/canvas-safe.js';
 import { litPal, RIM_COL, RIM_SIDE, traceReset, traceWindow, setRim, figure, traceList } from './window-figure.js';
 import { PARKED_ROOMS, parkedNight, parkedLevel, partyAt } from '../../core/harbor-moments.js';

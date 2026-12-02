@@ -1,26 +1,5 @@
 // POLISH 5 — THE LOAD LOG (PURE; the owner, Oct 25: "upon loading, the buildings and stuff shift around and fade around and jump
-// around until it's loaded" — on his iPhone, in a Safari tab, every load). The scene writes every change to the picture into it from
-// the first frame until LOAD_LOG_MS after the REVEAL (the city fading in), each with its cause; the &debug=1 readout shows it as a
-// foldable strip (ui/debug-strip.js, id 'load') so a screenshot of the phone says what still moves; tests read harbor().loadLog.
-//
-// kinds (the ones that CHANGE THE PICTURE after the reveal are VISIBLE — the load check fails on any of them):
-//   reveal   the city let in: why (ready | late) + ms since the scene started, + what it waited for
-//   resize   the window / visualViewport / screen sizes before → after (Safari's bars), and what the scene did with it
-//   canvas   the canvas re-sized (W×H @ dpr before → after)                                    VISIBLE
-//   layout   the camera re-laid (why: build / the dock moved / a safe area / tonight's signs)  VISIBLE
-//   bake     a re-bake of the city: swapped (before the reveal) or CROSSFADED + the key's parts that changed    VISIBLE if crossfaded
-//   lit      the lit windows re-baked (crossfaded after the reveal)                            VISIBLE if crossfaded
-//   tier     a quality step (from → to + why), or a step recorded for later (wantStep)          VISIBLE if applied
-//   wx       the weather: the cached answer read, the live one landing, its kind
-//   sky      the sky repainted (crossfaded after the reveal: how long)                          VISIBLE if instant
-//   clouds   the clouds re-planned (their kinds) / born                                         VISIBLE if re-planned
-//   fonts    the fonts in
-//   dock     the title's rects moved (the dock / the tagline) — kept or re-laid
-//   box      (LOAD FIX 5) the city's box is not the one it was built for — THE BOX GATE's re-fit starts (the canvas / layout rows follow)
-//   extras   the weather's modules in (fog, rain, frost)
-//   pix      a band of the picture's mean brightness jumped (the watch, &debug=1 only) — anything not instrumented
-//   power    the same, while the city's power-on runs (the neon tube by tube, the windows) — by design, never counted
-//   note     anything else worth a line
+// (the full header: docs/harbor/boot-headers.md "js/core/harbor-loadlog.js" — moved THE BOOT CLEANUP, THE BOOT's BYTE ROOM)
 export const LOAD_LOG_MS = 15000;
 const VISIBLE = new Set(['canvas', 'layout', 'pix']);
 
