@@ -498,10 +498,13 @@ export const SCHEDULE = Object.freeze([
     what: 'THE RADIO’s LIGHTNING: in a storm / rain 1–3 close strikes; on a clear sky a brief storm cell rolls in from upwind (`rollIn` s), strikes `strikes` times on the lighthouse or a tower’s rod, rolls away (`len` s in all)',
     knobs: { rollIn: 3.5, strikes: [1, 3], firstAt: 5, between: [4.6, 6.5], len: 24, rollAway: 6 } },
   { id: 'radio.beams', trigger: 'event', status: 'live', src: 'core/harbor-radio.js#startOf', jack: { id: 'beams', label: 'SKY BEAMS', order: 14, card: 'fire', dark: true, len: 180, lane: 'free', start: 'hold:beams', crew: true, limit: 'beams', note: 'the party’s beams up from the tall towers (3 min)' }, what: 'THE RADIO’s SKY BEAMS' },
-  // THE CHAMPION'S ANNOUNCEMENT (the owner, Nov 29): s — settle (after the reveal) · gap (clear sky either side) · fade (the sign) · day: the jets' lead, the read,
+  // THE CHAMPION'S ANNOUNCEMENT (the owner, Nov 29): s — settle (after the reveal) · gap (clear sky either side) · fade (the sign) · seen (s of its own pieces
+  // visibly on screen before it counts as SEEN) · day: the jets' lead, the read,
+  // (THE XP SCREEN + THE RACE, Dec 1 — the owner: START QUICK — settle 6 → 3 s; the gap 90 → 0: a legendary holds it only when it is due in the show's
+  //  own time; SEEN after 5 visible s of its own pieces — never at the instant it begins, no longer at the name)
   // the thinning, the whole length · night: the finale's last seconds, the drones' start before its end / the TR-3B's, its warm-up, the sign's return · drones: the timeline
   { id: 'champ.show', trigger: 'event', status: 'live', src: 'core/harbor-champshow.js', what: 'THE CHAMPION’S ANNOUNCEMENT: last week’s daily champion in the sky — one day show (F-22 sky typing) + one night show (week A the finale, week B the TR-3B → the drones) a phone a week, on different days', conflicts: ['legendaries'],
-    knobs: { settle: 6, gap: 90, fade: 1.6, held: 12, ask: { down: [8, 30, 120, 300], none: [60], fresh: 6 }, debug: 'NEONCHAMPION', day: { lead: 2.6, read: 8, thin: 24, len: 80 }, night: { finale: 32, over: 5, after: 2, warm: 7, clear: 8, len: 130 }, drones: { launch: 15, hold: 4, morph: 3, scatter: 4, home: 14 } } },
+    knobs: { settle: 3, gap: 0, seen: 5, fade: 1.6, held: 12, ask: { down: [8, 30, 120, 300], none: [60], fresh: 6 }, debug: 'NEONCHAMPION', day: { lead: 2.6, read: 8, thin: 24, len: 80 }, night: { finale: 32, over: 5, after: 2, warm: 7, clear: 8, len: 130 }, drones: { launch: 15, hold: 4, morph: 3, scatter: 4, home: 14 } } },
   { id: 'legendaries', trigger: 'event', status: 'live', src: 'core/harbor-legend.js', what: 'the legendaries (the UFO, the TR-3B…) — their seeded nights', conflicts: ['traffic'] },
   { id: 'blackout', trigger: 'event', status: 'live', src: 'core/harbor-dark.js', what: 'THE BLACKOUT (the TR-3B\'s drain): every light down, back on in turn' },
   { id: 'raid', trigger: 'event', status: 'live', src: 'core/harbor-raid.js', what: 'THE RAID: the night after a bootlegger delivery (~50 %), 9–11 pm', conflicts: ['party.break'],

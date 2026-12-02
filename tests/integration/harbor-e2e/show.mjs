@@ -512,15 +512,16 @@ G('champsky', async () => {
     const c = await ev(P.page, C), n = await ev(P.page, "import('/js/core/harbor-champshow.js').then(m => m.nightOf(m.seenOf(localStorage.getItem(m.SEEN_KEY), '" + week + "').w))");
     ok(c.run.v === n && c.run.lines[1] === 'MAXIMILIANOS' && !c.run.forced, `REAL: this week's night show (${c.run.v}), the champion's USERNAME (${c.run.lines.join(' / ')})`);
     ok(await seen(P) == null, 'REAL: nothing is marked as it starts');
-    const nm = `(() => { const q = ${H}.sky.state.drones; return !!q && q.e > 23; })()`;
-    await waitFor(P.page, nm, 'the drones hold the name', 240000); await waitFor(P.page, "!!localStorage.getItem('nd:champ-seen2')", 'seen once the NAME is up', 20000);
-    const s = JSON.parse(await seen(P)); ok(s.w === week && s.night && !s.day, `REAL: seen once the name has shown (${JSON.stringify(s)})`);
+    // (THE XP SCREEN + THE RACE, Dec 1 — the owner: SEEN after 5 s of the show's OWN pieces visibly on screen — no longer at the name)
+    await waitFor(P.page, "!!localStorage.getItem('nd:champ-seen2')", 'seen after 5 visible s', 90000);
+    const c5 = await ev(P.page, C), s = JSON.parse(await seen(P));
+    ok(s.w === week && s.night && !s.day && c5.run && c5.run.seen && c5.run.vis >= 5 && c5.run.vis < 6.5 && !(await ev(P.page, `!!${H}.sky.state.drones`)), `REAL: SEEN at 5 visible s of its own pieces (${c5.run && c5.run.vis} s), long before the name (${JSON.stringify(s)})`);
     const at = await ev(P.page, `(() => { const S = JSON.parse(localStorage.getItem('nd:champ-seen2')); return import('/js/core/harbor-champshow.js').then(m => [m.due(S, 'night', S.night), m.due(S, 'day', S.night), m.due(S, 'day', 'd20991231')]); })()`);
     ok(at.join() === 'false,false,true', `one night show a week; the day show on another day only (${at.join()})`);
     await P.page.reload(); await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module again', 20000); await champion(P); await sleep(9000);
     ok((await ev(P.page, C)).run == null && (await ev(P.page, C)).why === 'seen', 'a reload: never twice');
     await P.ctx.close(); }
-  // ---- SEEN ONLY ONCE THE NAME HAS SHOWN (the owner, Nov 30): a night-B show whose TR-3B never starts (its code never arrives) → not seen, COUNTED, and the
+  // ---- NOT SEEN UNTIL ITS PIECES ARE UP (Nov 30's rule, kept by Dec 1's): a night-B show whose TR-3B never starts (its code never arrives) → not seen, COUNTED, and the
   //      owner's CLEAR MY SEEN lets it try again
   { const P = await open({ slot: 'cs5', qs: `when=2026-10-22T20:00${GR}&champ=1&champnight=b&speed=3`, view: [390, 844], intercept: u => (/harbor\/legends\.js/.test(u) ? { delay: 200000 } : null) });
     await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module', 20000); await champion(P);
@@ -530,15 +531,35 @@ G('champsky', async () => {
     await sleep(3000); ok((await ev(P.page, C)).run == null, 'the same visit never loops it');
     await ev(P.page, "window.dispatchEvent(new Event('nd-champ-clear'))"); await waitFor(P.page, `${C}.run`, 'CLEAR MY SEEN: it tries again', 15000); ok(true, 'CLEAR MY SEEN: it tries again');
     await P.ctx.close(); }
+  // ---- THE XP SCREEN + THE RACE (Dec 1 — the owner): a show CUT at 3 visible s = NOT seen (a reload tries again) · a COVERED start counts nothing until the
+  //      city is bare again
+  { const P = await open({ slot: 'cs7', qs: `when=2026-10-22T20:00${GR}&champ=1&champnight=a&speed=3`, view: [390, 844] });
+    await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module', 20000); await champion(P);
+    await waitFor(P.page, `${C}.run && ${C}.run.vis >= 3`, '3 visible s', 40000).catch(() => {});
+    const c3 = await ev(P.page, C); ok(c3.run && c3.run.vis >= 3 && c3.run.vis < 5 && await seen(P) == null, `3 visible s in (${c3.run && c3.run.vis}): not seen yet`);
+    await P.page.reload(); await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module again', 20000); await champion(P);
+    ok(await seen(P) == null, 'CUT at 3 s (a reload): NOT seen');
+    await waitFor(P.page, `${C}.run`, 'the next visit tries again', 20000).then(() => ok(true, 'the next visit tries again'), () => ok(false, 'the show never came back after a cut at 3 s'));
+    await P.ctx.close(); }
+  { const P = await open({ slot: 'cs8', qs: `when=2026-10-22T20:00${GR}&champ=1&champnight=a&speed=3`, view: [390, 844] });
+    await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module', 20000); await champion(P);
+    await waitFor(P.page, `${C}.run`, 'the night show starts', 20000).catch(() => {});
+    await ev(P.page, "(() => { const e = document.createElement('div'); e.className = 'sh'; e.id = 'fake-sheet2'; document.body.append(e); })()");
+    await sleep(7000);
+    const cv = await ev(P.page, C); ok(cv.run && cv.run.vis < 0.6 && await seen(P) == null, `a COVERED start: 7 s under a sheet count nothing (${cv.run && cv.run.vis} s) — not seen`);
+    await ev(P.page, "document.getElementById('fake-sheet2').remove()");
+    await waitFor(P.page, "!!localStorage.getItem('nd:champ-seen2')", 'seen once bare for 5 s', 20000).then(() => ok(true, 'bare again → seen after its 5 visible s'), () => ok(false, 'bare again: never seen'));
+    await P.ctx.close(); }
   // ---- THE CHAMPION + PANEL FIX (Nov 30): the owner's Monday — a phone holding the OLD key's mark (written as a show STARTED) for today, by day, at the real
   //      speed: the NAME on screen within ~60 s of the reveal → seen + PLAYED counted; a reload = no second show; the next day by night = the night show
   { const day = await (async () => { const P0 = await import('../../../js/core/streak.js'); return P0.streakDay(Date.now()); })();
     const P = await open({ slot: 'cs6', qs: `when=2026-10-22T12:00${GR}&champ=1`, view: [390, 844], init: { fn: d => { try { if (!localStorage.getItem('t:once')) { localStorage.setItem('t:once', '1'); localStorage.setItem('nd:champ-seen', JSON.stringify({ w: 'w20261123', night: d })); } } catch { /* fine */ } }, arg: day } });
     await harborUp(P.page); const t0 = Date.now(); const week = await champion(P);
-    await waitFor(P.page, "!!localStorage.getItem('nd:champ-seen2')", 'the NAME', 90000).catch(() => {});
+    await waitFor(P.page, "!!localStorage.getItem('nd:champ-seen2')", 'SEEN', 90000).catch(() => {});
     const s = JSON.parse(await seen(P) || 'null'), took = (Date.now() - t0) / 1000;
-    ok(s && s.w === week && s.day && !s.night && await ev(P.page, "!localStorage.getItem('nd:champ-seen')"), `THE OWNER'S MONDAY: the old mark ignored + removed, the DAY show's NAME up ${took.toFixed(0)} s after the reveal (${JSON.stringify(s)})`);
-    okT(took < 62, `… within ~60 s (${took.toFixed(0)})`);
+    ok(s && s.w === week && s.day && !s.night && await ev(P.page, "!localStorage.getItem('nd:champ-seen')"), `THE OWNER'S MONDAY: the old mark ignored + removed, the DAY show SEEN ${took.toFixed(0)} s after the reveal (${JSON.stringify(s)})`);
+    // (THE XP SCREEN + THE RACE, Dec 1 — START QUICK: settle 3 s + the jets' lead + 5 visible s — was ~60 s to the name)
+    okT(took < 30, `… within ~30 s of the reveal (${took.toFixed(0)})`);
     const c = await ev(P.page, C); ok(c.counted.includes('champ-played:day') && c.shown === 'day', `PLAYED counted the moment it is seen (${c.counted})`);
     await P.page.reload(); await harborUp(P.page); await waitFor(P.page, `!!${H}.champ`, 'the module again', 20000); await champion(P); await sleep(9000);
     ok((await ev(P.page, C)).run == null && (await ev(P.page, C)).why === 'seen', 'a reload the same day: no second show');

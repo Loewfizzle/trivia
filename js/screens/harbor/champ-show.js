@@ -3,13 +3,14 @@
 //   DAY    smoke.js's five F-22s type three lines (never before the F-22 model is loaded), the message hangs + thins in the wind
 //   NIGHT  A: the grand finale's last seconds (scene-fireworks' one-off show, joined at its end) · B: the TR-3B (legends.js) → THE DRONE SHOW (drones.js)
 //   THE SIGN fades out for the letters / the drones (the sign-dim hook) and back in once they are gone. NO TRAFFIC during a night show (hold()).
-// WAITS for a clear sky; starts only on the bare city (no room, no game, no sheet). "SEEN" ONLY ONCE THE NAME HAS SHOWN (the owner, Nov 30): marked while the
-// champion's name is up on a visible page with the city bare — a show held, stopped or covered before that is NOT seen: the next VISIT tries again (a load, a
-// return), at most one shown a day; NEVER A SILENT STOP: each hold / stop before the name = a `champ-…` quiet count (/admin). Everything runs on the city's
+// WAITS for a clear sky; starts only on the bare city (no room, no game, no sheet) — within a few seconds of the reveal (settle 3 s; its pieces warmed while it
+// settles — NOTHING STARTS COLD's gate stays). "SEEN" ONCE IT HAS VISIBLY STARTED (the owner, Dec 1 — was: once the name had shown): marked after 5 s of its own
+// pieces on a visible page with the city bare — a show held, stopped or covered before that is NOT seen: the next VISIT tries again (a load, a return), at most
+// one shown a day; NEVER A SILENT STOP: each hold / stop before it is seen = a `champ-…` quiet count (/admin). Everything runs on the city's
 // clock: a show left half-way finishes by itself, or ends quietly if it is over by the return. The owner's previews (&force=champ-day · champ-night-a ·
 // champ-night-b, JUST ME only) play at once, never mark anything seen.
 //   createChampShow(C) → { tick, fw, hold, debug, destroy }   C = scene.js's own pieces (champCtx)
-import { K, nightOf, linesOf, playedKind, SEEN_KEY, OLD_SEEN_KEY, seenOf, due, marked, champNow, framesOf, shapesOf, needOf, droneTl, skyHeld, nameWindow, nameSeen, heldKind, stopKind, HELD_S } from '../../core/harbor-champshow.js';
+import { K, nightOf, linesOf, playedKind, SEEN_KEY, OLD_SEEN_KEY, seenOf, due, marked, champNow, framesOf, shapesOf, needOf, droneTl, skyHeld, piecesAt, visibleStep, seenNow, heldKind, stopKind, HELD_S } from '../../core/harbor-champshow.js';
 import { loadF22Model, f22Ready } from './f22-model.js';
 import { legendsTonight } from '../../core/harbor-showcase.js';
 import { eveningOf, TR3B_LEN, BLACK } from '../../core/harbor-legend.js';
@@ -51,13 +52,13 @@ export function createChampShow(C) {
   }
   /** the bare city: the title on screen — no room, no game, no sheet, no pop-up */
   const bare = () => state.view === 'title' && !state.code && !(state.daily && state.daily.v) && !layersOpen() && document.visibilityState === 'visible';
-  /** the name is up, seen: marked then (never a preview) */
-  function nameTick(R) {
+  /** SEEN once its own pieces have been visibly on screen 5 s (the bare city, a visible page): marked then (never a preview) */
+  function seenTick(R) {
     if (R.named || R.forced || !R.mark) return;
-    const sm = R.v === 'day' && R.smoke != null && R.typed == null ? C.sky().debug().smoke : null;
-    if (sm && sm.legs) { R.typed = sm.legs[Math.min(1, sm.legs.length - 1)]; R.release = sm.release; }
-    const w = nameWindow(R.v, R.v === 'day' ? { at: R.smoke, typed: R.typed, release: R.release } : { at: R.drones, tl: R.tl }), vis = document.visibilityState === 'visible';
-    if (!nameSeen(w, C.clock.now(), { visible: vis, bare: bare() })) return;
+    const t = performance.now(), dt = R.lastT ? t - R.lastT : 0, at = piecesAt(R);
+    R.lastT = t;
+    R.vis = visibleStep(R.vis || 0, dt, { visible: document.visibilityState === 'visible', bare: bare(), on: at != null && C.clock.now() >= at });
+    if (!seenNow(R.vis)) return;
     R.named = true; why = 'seen'; lastStop = ''; shown = R.v;
     write(marked(seenOf(read(), R.mark.week), R.mark.look, R.mark.today));
     C.log(`seen (${R.mark.look})`);
@@ -134,7 +135,7 @@ export function createChampShow(C) {
   function tick0() {
     const F = flag();
     if (run && run.forced && run.forced !== F) stop('left', true);
-    if (run) { nameTick(run); step(); return; }
+    if (run) { seenTick(run); step(); return; }
     if (F) {
       if (!C.shown() || performance.now() - forcedEnd < 6000) return;
       const rec = champNow((todayNow() || {}).champ, C.srv()), text = C.qp().get('text');
@@ -147,11 +148,15 @@ export function createChampShow(C) {
     const now = C.srv(), rec = champNow((todayNow() || {}).champ, now);
     lastRec = rec;
     if (!rec) { holdNow(askRec() ? 'no answer yet' : 'no champion'); return; }
-    if (C.sinceShown() < K.settle * 1000) return;
     const look = C.dark() ? 'night' : 'day', today = streakDay(now), seen = seenOf(read(), rec.week);
     if (!due(seen, look, today)) { why = 'seen'; heldWhy = ''; return; }
-    if (tried) return;                                                        // (it stopped before its name: the next visit)
+    if (tried) return;                                                        // (it stopped before it was seen: the next visit)
     if (!bare()) { holdNow('not bare'); return; }
+    // (START QUICK — the owner, Dec 1: the pieces warm WHILE it settles — the F-22 model by day, the TR-3B / the finale's engine by night — so the ready gate is
+    //  usually open by the time the settle is over; nothing else adds wait)
+    const nv = look === 'day' ? 'day' : nightOf(rec.week);
+    if (nv === 'day') model(); else if (nv === 'b') C.warmLegend(); else C.fwWarm();
+    if (C.sinceShown() < K.settle * 1000) return;
     if (look === 'day' && !model()) { holdNow('the F-22 model'); return; }
     holdNow(held(look === 'day' ? K.day.len : K.night.len));
     if (why) return;
@@ -165,7 +170,7 @@ export function createChampShow(C) {
     /** NO TRAFFIC through a whole night show (core/harbor-legend.js#trafficHold's fireworks row) */
     legend: () => (run && run.v === 'b' && run.stage === 'prep' && run.show ? { kind: 'tr3b', t0: Math.round(run.show / 500) / 2 } : null),
     hold: () => (run && run.v !== 'day' && run.end < Infinity ? { kind: 'fireworks', t0: run.at / 1000, len: (run.end - run.at) / 1000 } : null),
-    debug: () => ({ run: run ? { v: run.v, stage: run.stage, lines: run.lines, forced: !!run.forced, s: +((C.clock.now() - run.at) / 1000).toFixed(1), drones: run.drones ? +((C.clock.now() - run.drones) / 1000).toFixed(1) : null, end: +((run.end - run.at) / 1000).toFixed(1) } : null, why, stop: lastStop, shown, asked: askN, tried, counted: [...counted], rec: lastRec ? { week: lastRec.week, n: lastRec.n } : null, seen: read(), model: !!f22Ready() }),
+    debug: () => ({ run: run ? { v: run.v, stage: run.stage, lines: run.lines, forced: !!run.forced, s: +((C.clock.now() - run.at) / 1000).toFixed(1), vis: +((run.vis || 0) / 1000).toFixed(2), seen: !!run.named, drones: run.drones ? +((C.clock.now() - run.drones) / 1000).toFixed(1) : null, end: +((run.end - run.at) / 1000).toFixed(1) } : null, why, stop: lastStop, shown, asked: askN, tried, counted: [...counted], rec: lastRec ? { week: lastRec.week, n: lastRec.n } : null, seen: read(), model: !!f22Ready() }),
     destroy() { goneHeld(); if (run && !run.forced && !run.named) count(stopKind('left')); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('nd-champ-clear', onClear); run = null; fw = []; dim(false); },
   };
 }

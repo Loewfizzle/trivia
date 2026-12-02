@@ -34,15 +34,16 @@ export function seenOf(raw, week) {
 /** is `look`'s show due? never seen this week, and no champion show at all on today's 4 am day */
 export const due = (seen, look, today) => !seen[look] && seen.day !== today && seen.night !== today;
 export const marked = (seen, look, today) => ({ ...seen, [look]: today });
-// SEEN ONLY ONCE THE NAME HAS SHOWN (the owner, Nov 30 — Zack's show never played but was marked as it started): the name's window on the city clock,
-// and whether a frame in it counts — a VISIBLE page, the city bare. A show stopped / held / covered before that is NOT seen (the next visit tries again)
-/** → { t0, t1 } (ms): DAY from the name's line typed (o.typed, s) to the smoke thinning (o.release); NIGHT the drones' second frame formed → let go */
-export function nameWindow(v, o) {
-  if (v === 'day') return o.at != null && o.typed > 0 ? { t0: o.at + o.typed * 1000, t1: o.at + Math.max(o.typed, o.release || 0) * 1000 } : null;
-  const f = o.tl && o.tl.shapes[1]; if (o.at == null || !f) return null;
-  return { t0: o.at + (f.t0 + f.morph) * 1000, t1: o.at + (f.t0 + f.morph + f.hold) * 1000 };
-}
-export const nameSeen = (w, now, look) => !!(w && look && look.visible && look.bare && now >= w.t0 && now <= w.t1);
+// SEEN ONCE IT HAS VISIBLY STARTED (the owner, Dec 1 7:47 pm — REPLACES Nov 30's "seen only once the name has shown": a player who left before the drones
+// spelled the name got the show again on every visit). SEEN after `K.seen` s (5) of the show's OWN pieces on screen — the jets typing (day), the finale /
+// the TR-3B (night) — on a VISIBLE page with the city BARE; never the instant it begins (Nov 30's bug: marked as it started, never shown). Leaving,
+// covering or a game after that = seen for that look this week; a show cut before its 5 visible s = NOT seen (the next visit tries again).
+export const SEEN_S = K.seen;
+/** when the show's own pieces come into the sky (server ms) — DAY the jets' typing (R.smoke), NIGHT the finale / the TR-3B (R.show); null until known */
+export const piecesAt = R => (R.v === 'day' ? (R.smoke != null ? R.smoke : null) : (R.show != null ? R.show : null));
+/** the visible time a frame adds (ms): only on a visible page, the city bare, the pieces up — a long gap (a frozen tab) adds at most 0.5 s */
+export const visibleStep = (acc, dt, { visible, bare, on }) => acc + (visible && bare && on ? Math.max(0, Math.min(dt, 500)) : 0);
+export const seenNow = acc => acc >= SEEN_S * 1000;
 /** a hold's / a stop's reason → its quiet kind (core/quiet-kinds.js#CHAMP_KINDS — /admin's errors) */
 const SLUG = { 'a forced moment': 'forced', 'not revealed': 'reveal', 'a legendary': 'legend', 'a legendary soon': 'legend-soon', 'a fireworks show': 'fireworks', 'a traffic hold': 'traffic', 'a sky message': 'sky', 'the Blackbird': 'blackbird', 'a fired moment': 'fired', 'the raid': 'raid', 'the F-22 model': 'f22', 'not bare': 'covered', 'no answer yet': 'today', 'no champion': 'record' };
 export const heldKind = why => (SLUG[why] ? `champ-held:${SLUG[why]}` : null);
