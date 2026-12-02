@@ -2677,3 +2677,148 @@ test('THIS WEEK: the CHAMPION’s public part is read by anyone signed in, writt
       await assertFails(set(ref(db(u), p), v), `${u} writes ${p}`);
   }
 });
+
+// ---- LIGHTS OUT P1 — THE NETWORK SPIKE: lo/{match} (docs/lightsout.md "THE NET" — the lockstep's tree: every path, own-seat-only writes,
+// the idle marker's limits). js/games/lightsout/net.js writes exactly these shapes; tests/fixtures/lightsout-fakedb.mjs mirrors the limits.
+const LO = 'lo/spike1';
+const loMeta = (host = 'ann') => ({ host, seed: 12345, at: now(), d: 4 });
+const loTree = (extra = {}) => ({ lo: { spike1: { meta: loMeta(), n: 2, seat: { ann: '0', bob: '1' }, t0: now() - 10_000, ...extra } } });
+
+test('LIGHTS OUT lo: the match is readable by a signed-in phone that knows its id — never listed, never by a stranger', async () => {
+  await seed(loTree());
+  await assertSucceeds(get(ref(db('zed'), LO)));
+  await assertFails(get(ref(db(null), LO)));
+  await assertFails(get(ref(db('ann'), 'lo')));
+});
+
+test('LIGHTS OUT lo: meta — the host, once, with a whole seed + a delay of 2 … 8', async () => {
+  const meta = { host: 'ann', seed: 99, at: serverTimestamp(), d: 4 };
+  await assertFails(set(ref(db('bob'), `${LO}/meta`), meta));                                  // (never in another uid's name)
+  await assertFails(set(ref(db('ann'), `${LO}/meta`), { ...meta, d: 9 }));
+  await assertFails(set(ref(db('ann'), `${LO}/meta`), { ...meta, d: 1 }));
+  await assertFails(set(ref(db('ann'), `${LO}/meta`), { ...meta, seed: 1.5 }));
+  await assertFails(set(ref(db('ann'), `${LO}/meta`), { ...meta, at: 5 }));
+  await assertFails(set(ref(db('ann'), `${LO}/meta`), { ...meta, extra: 1 }));
+  await assertFails(set(ref(db('ann'), 'lo/BAD ID/meta'), meta));
+  await assertSucceeds(set(ref(db('ann'), `${LO}/meta`), meta));
+  await assertFails(set(ref(db('ann'), `${LO}/meta`), { ...meta, seed: 100 }));                // (once)
+  await assertFails(set(ref(db('ann'), `${LO}/junk`), 1));
+});
+
+test('LIGHTS OUT lo: a seat is taken WITH the counter, in order, at most four, never after the start', async () => {
+  await seed({ lo: { spike1: { meta: loMeta() } } });
+  const take = (uid, i, n = i + 1) => update(ref(db(uid), LO), { [`seat/${uid}`]: String(i), n });
+  await assertFails(set(ref(db('ann'), `${LO}/seat/ann`), '0'));                              // (no counter)
+  await assertFails(set(ref(db('ann'), `${LO}/n`), 1));                                       // (no seat)
+  await assertFails(take('ann', 1, 1));                                                       // (not the next seat)
+  await assertFails(update(ref(db('ann'), LO), { 'seat/bob': '0', n: 1 }));                   // (never another uid's seat)
+  await assertSucceeds(take('ann', 0));
+  await assertFails(take('ann', 1));                                                          // (one seat an account)
+  await assertFails(take('bob', 0, 1));                                                       // (taken: the counter moved)
+  await assertFails(take('bob', 1, 3));
+  await assertSucceeds(take('bob', 1));
+  await assertSucceeds(take('cat', 2));
+  await assertSucceeds(take('dan', 3));
+  await assertFails(take('eve', 4));                                                          // (full)
+  await seed({ lo: { spike1: { meta: loMeta(), n: 1, seat: { ann: '0' }, t0: now() } } });
+  await assertFails(take('bob', 1));                                                          // (the seats are frozen by the stamp)
+});
+
+test('LIGHTS OUT lo: THE STAMP — a seated phone (or the host), the server\'s time, once, never with no seat taken', async () => {
+  await seed({ lo: { spike1: { meta: loMeta() } } });
+  await assertFails(set(ref(db('ann'), `${LO}/t0`), serverTimestamp()));                      // (nobody seated)
+  await seed({ lo: { spike1: { meta: loMeta('hal'), n: 1, seat: { ann: '0' } } } });
+  await assertFails(set(ref(db('zed'), `${LO}/t0`), serverTimestamp()));                      // (a stranger)
+  await assertFails(set(ref(db('ann'), `${LO}/t0`), 12345));                                  // (not the server's time)
+  await assertSucceeds(set(ref(db('ann'), `${LO}/t0`), serverTimestamp()));
+  await assertFails(set(ref(db('ann'), `${LO}/t0`), serverTimestamp()));                      // (once)
+  await seed({ lo: { spike1: { meta: loMeta('hal'), n: 1, seat: { ann: '0' } } } });
+  await assertSucceeds(set(ref(db('hal'), `${LO}/t0`), serverTimestamp()));                   // (the host who only watches)
+});
+
+test('LIGHTS OUT lo: a chunk — the seat\'s own, once, an even tick, 4 hex (+ a wake), only in a started match, never where an idle marker is', async () => {
+  await seed({ lo: { spike1: { meta: loMeta(), n: 2, seat: { ann: '0', bob: '1' } } } });
+  await assertFails(set(ref(db('ann'), `${LO}/in/0/0`), 'f0f0'));                             // (not started)
+  await seed(loTree({ idle: { 0: { 40: now() - 500 } } }));
+  await assertSucceeds(set(ref(db('ann'), `${LO}/in/0/0`), 'f0f0'));
+  await assertFails(set(ref(db('ann'), `${LO}/in/0/0`), '0000'));                             // (once)
+  await assertFails(remove(ref(db('ann'), `${LO}/in/0/0`)));
+  await assertFails(set(ref(db('ann'), `${LO}/in/1/0`), 'f0f0'));                             // (never another seat's)
+  await assertFails(set(ref(db('zed'), `${LO}/in/0/2`), 'f0f0'));                             // (a stranger)
+  await assertFails(set(ref(db('ann'), `${LO}/in/0/3`), 'f0f0'));                             // (an odd tick)
+  await assertFails(set(ref(db('ann'), `${LO}/in/0/02`), 'f0f0'));
+  await assertFails(set(ref(db('ann'), `${LO}/in/0/100000`), 'f0f0'));
+  await assertFails(set(ref(db('ann'), `${LO}/in/0/2`), 'f0f'));
+  await assertFails(set(ref(db('ann'), `${LO}/in/0/2`), 'F0F0'));
+  await assertFails(set(ref(db('ann'), `${LO}/in/0/2`), 'f0f04'));
+  await assertFails(set(ref(db('ann'), `${LO}/in/0/2`), 61680));
+  await assertSucceeds(set(ref(db('ann'), `${LO}/in/0/2`), 'f0f01'));                         // (a chunk that wakes seat 1)
+  await assertFails(set(ref(db('ann'), `${LO}/in/0/40`), 'f0f0'));                            // (an idle marker holds that slot)
+  await assertSucceeds(update(ref(db('ann'), LO), { 'in/0/4': '0a0b', 'in/0/6': 'f0f0', 'hb/0': serverTimestamp() }));   // (a burst + the heartbeat, one update)
+  await assertFails(update(ref(db('ann'), LO), { 'in/0/8': '0a0b', 'in/0/40': 'f0f0' }));     // (all or nothing)
+  await assertSucceeds(set(ref(db('bob'), `${LO}/in/1/36000`), 'f0f0'));
+  await seed({ lo: { spike1: { meta: loMeta(), n: 2, seat: { ann: '0', bob: '1' }, t0: now() - 41 * 60_000 } } });
+  await assertFails(set(ref(db('ann'), `${LO}/in/0/0`), 'f0f0'));                             // (the tree takes writes for 40 minutes)
+});
+
+test('LIGHTS OUT lo: the heartbeat + the wake request — the seat\'s own, the server\'s time', async () => {
+  await seed(loTree());
+  for (const node of ['hb', 'wake']) {
+    await assertSucceeds(set(ref(db('ann'), `${LO}/${node}/0`), serverTimestamp()));
+    await assertFails(set(ref(db('ann'), `${LO}/${node}/0`), 5));
+    await assertFails(set(ref(db('ann'), `${LO}/${node}/1`), serverTimestamp()));
+    await assertFails(set(ref(db('zed'), `${LO}/${node}/0`), serverTimestamp()));
+  }
+});
+
+test('LIGHTS OUT lo: THE IDLE MARKER — another seat, once, only after 3 s of that seat\'s silence, only where no chunk is', async () => {
+  // bob (seat 1) has been silent 5 s; his last chunk is at slot 20
+  await seed(loTree({ hb: { 0: now(), 1: now() - 5000 }, in: { 1: { 20: 'f0f0' } } }));
+  await assertFails(set(ref(db('bob'), `${LO}/idle/1/22`), serverTimestamp()));               // (never your own seat)
+  await assertFails(set(ref(db('zed'), `${LO}/idle/1/22`), serverTimestamp()));               // (a stranger)
+  await assertFails(set(ref(db('ann'), `${LO}/idle/1/20`), serverTimestamp()));               // (a chunk is there)
+  await assertFails(set(ref(db('ann'), `${LO}/idle/1/23`), serverTimestamp()));               // (an odd tick)
+  await assertFails(set(ref(db('ann'), `${LO}/idle/7/22`), serverTimestamp()));
+  await assertFails(set(ref(db('ann'), `${LO}/idle/1/22`), 12345));                           // (not the server's time)
+  await assertFails(set(ref(db('bob'), `${LO}/idle/0/22`), serverTimestamp()));               // (ann wrote a moment ago)
+  await assertSucceeds(runTransaction(ref(db('ann'), `${LO}/idle/1/22`), cur => (cur == null ? serverTimestamp() : undefined), { applyLocally: false }));
+  await assertFails(set(ref(db('ann'), `${LO}/idle/1/22`), serverTimestamp()));               // (once: first writer wins)
+  await assertFails(set(ref(db('bob'), `${LO}/in/1/22`), 'f0f0'));                            // (… and bob's chunk can no longer land there)
+  await assertSucceeds(set(ref(db('bob'), `${LO}/in/1/24`), 'f0f0'));                         // (a later slot is his again: the wake's way back)
+  // a seat that never wrote anything: silent from tick 0 = the stamp + the 3 s lead
+  await seed({ lo: { spike1: { meta: loMeta(), n: 2, seat: { ann: '0', bob: '1' }, t0: now() - 4000 } } });
+  await assertFails(set(ref(db('ann'), `${LO}/idle/1/0`), serverTimestamp()));                // (4 s after the stamp = 1 s into the run)
+  await seed({ lo: { spike1: { meta: loMeta(), n: 2, seat: { ann: '0', bob: '1' }, t0: now() - 7000 } } });
+  await assertSucceeds(set(ref(db('ann'), `${LO}/idle/1/0`), serverTimestamp()));
+  await seed({ lo: { spike1: { meta: loMeta(), n: 2, seat: { ann: '0', bob: '1' }, hb: { 1: now() - 2000 }, t0: now() - 60_000 } } });
+  await assertFails(set(ref(db('ann'), `${LO}/idle/1/0`), serverTimestamp()));                // (2 s of silence is not 3)
+});
+
+test('LIGHTS OUT lo: the hashes + the end — the seat\'s own, once, numbers only', async () => {
+  await seed(loTree());
+  await assertSucceeds(set(ref(db('ann'), `${LO}/h/0/1`), 4294967295));
+  await assertFails(set(ref(db('ann'), `${LO}/h/0/1`), 7));                                   // (once)
+  await assertFails(set(ref(db('ann'), `${LO}/h/1/1`), 7));
+  await assertFails(set(ref(db('ann'), `${LO}/h/0/2`), 'abc'));
+  await assertFails(set(ref(db('ann'), `${LO}/h/0/2`), -1));
+  await assertFails(set(ref(db('ann'), `${LO}/h/0/x`), 7));
+  await assertFails(set(ref(db('zed'), `${LO}/h/0/3`), 7));
+  await assertFails(set(ref(db('ann'), `${LO}/e/0`), { t: 100, h: 5 }));
+  await assertFails(set(ref(db('ann'), `${LO}/e/0`), { t: 100, h: 5, w: 3, x: 1 }));
+  await assertFails(set(ref(db('ann'), `${LO}/e/0`), { t: 36001, h: 5, w: 3 }));
+  await assertFails(set(ref(db('bob'), `${LO}/e/0`), { t: 100, h: 5, w: 3 }));
+  await assertSucceeds(set(ref(db('ann'), `${LO}/e/0`), { t: 100, h: 5, w: 3 }));
+  await assertFails(set(ref(db('ann'), `${LO}/e/0`), { t: 101, h: 5, w: 3 }));                // (once)
+});
+
+test('LIGHTS OUT lo: only the host removes a match — before its start, after an end, never a live one', async () => {
+  await seed(loTree());
+  await assertFails(remove(ref(db('ann'), LO)));                                              // (live: no end yet)
+  await assertFails(remove(ref(db('bob'), LO)));
+  await seed(loTree({ e: { 1: { t: 100, h: 5, w: 3 } } }));
+  await assertFails(remove(ref(db('bob'), LO)));                                              // (not the host)
+  await assertFails(set(ref(db('ann'), LO), { meta: loMeta() }));                             // (never overwritten whole)
+  await assertSucceeds(remove(ref(db('ann'), LO)));
+  await seed({ lo: { spike1: { meta: loMeta(), n: 1, seat: { ann: '0' } } } });
+  await assertSucceeds(remove(ref(db('ann'), LO)));                                           // (never started)
+});

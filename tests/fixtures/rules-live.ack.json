@@ -1,4 +1,4 @@
 {
- "hash": "b8aad11ef59af09a",
- "line": "RULES CHANGED: rooms/{CODE}/jw/{match}/{uid}/cv (JAYWALK ENDLESS — a proof node may name course rules v3) + still owed from HIGH RISE ENDLESS: dly/highrise/{day}/w/{uid}/{leg}/c/{i} — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.dec2-jwendless.json — both changes)"
+ "hash": "18f32b49f70f18b8",
+ "line": "RULES CHANGED: lo/{match} (LIGHTS OUT P1 — the lockstep tree: meta · n · seat · t0 · in · hb · idle · wake · h · e) + still owed: rooms/{CODE}/jw/{match}/{uid}/cv (JAYWALK ENDLESS) + dly/highrise/{day}/w/{uid}/{leg}/c/{i} (HIGH RISE ENDLESS) — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.dec2-lightsout.json — all three changes)"
 }

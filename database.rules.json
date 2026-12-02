@@ -1825,6 +1825,102 @@
         }
       }
     },
+    "lo": {
+      "$m": {
+        ".read": "auth != null",
+        ".write": "auth != null && !newData.exists() && data.child('meta/host').val() === auth.uid && (!data.child('t0').exists() || data.child('e').exists() || data.child('t0').val() < now - 2400000)",
+        "meta": {
+          ".write": "auth != null && !data.exists() && newData.exists() && $m.matches(/^[a-z0-9]{3,16}$/)",
+          ".validate": "newData.hasChildren(['host', 'seed', 'at', 'd'])",
+          "host": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "seed": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4294967295 && newData.val() % 1 === 0"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "d": {
+            ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 8 && newData.val() % 1 === 0"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "n": {
+          ".write": "auth != null && newData.exists() && root.child('lo/' + $m + '/meta').exists() && !root.child('lo/' + $m + '/t0').exists()",
+          ".validate": "newData.isNumber() && newData.val() === (root.child('lo/' + $m + '/n').isNumber() ? root.child('lo/' + $m + '/n').val() : 0) + 1 && newData.val() <= 4 && !root.child('lo/' + $m + '/seat/' + auth.uid).exists() && newData.parent().child('seat/' + auth.uid).exists()"
+        },
+        "seat": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('lo/' + $m + '/meta').exists() && !root.child('lo/' + $m + '/t0').exists()",
+            ".validate": "newData.isString() && newData.parent().parent().child('n').isNumber() && newData.parent().parent().child('n').val() === (root.child('lo/' + $m + '/n').isNumber() ? root.child('lo/' + $m + '/n').val() : 0) + 1 && ((newData.val() === '0' && newData.parent().parent().child('n').val() === 1) || (newData.val() === '1' && newData.parent().parent().child('n').val() === 2) || (newData.val() === '2' && newData.parent().parent().child('n').val() === 3) || (newData.val() === '3' && newData.parent().parent().child('n').val() === 4))"
+          }
+        },
+        "t0": {
+          ".write": "auth != null && !data.exists() && newData.exists() && root.child('lo/' + $m + '/n').val() >= 1 && (root.child('lo/' + $m + '/seat/' + auth.uid).exists() || root.child('lo/' + $m + '/meta/host').val() === auth.uid)",
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "in": {
+          "$s": {
+            "$k": {
+              ".write": "auth != null && !data.exists() && newData.exists() && root.child('lo/' + $m + '/seat/' + auth.uid).val() === $s && root.child('lo/' + $m + '/t0').isNumber() && now < root.child('lo/' + $m + '/t0').val() + 2400000 && !root.child('lo/' + $m + '/idle/' + $s + '/' + $k).exists()",
+              ".validate": "$k.matches(/^([02468]|[1-9][0-9]{0,3}[02468])$/) && newData.isString() && newData.val().matches(/^[0-9a-f]{4}[0-3]?$/)"
+            }
+          }
+        },
+        "hb": {
+          "$s": {
+            ".write": "auth != null && newData.exists() && root.child('lo/' + $m + '/seat/' + auth.uid).val() === $s && root.child('lo/' + $m + '/t0').isNumber() && now < root.child('lo/' + $m + '/t0').val() + 2400000",
+            ".validate": "newData.isNumber() && newData.val() === now"
+          }
+        },
+        "wake": {
+          "$s": {
+            ".write": "auth != null && newData.exists() && root.child('lo/' + $m + '/seat/' + auth.uid).val() === $s && root.child('lo/' + $m + '/t0').isNumber() && now < root.child('lo/' + $m + '/t0').val() + 2400000",
+            ".validate": "newData.isNumber() && newData.val() === now"
+          }
+        },
+        "idle": {
+          "$s": {
+            "$k": {
+              ".write": "auth != null && !data.exists() && newData.exists() && root.child('lo/' + $m + '/seat/' + auth.uid).exists() && root.child('lo/' + $m + '/seat/' + auth.uid).val() !== $s && root.child('lo/' + $m + '/t0').isNumber() && now < root.child('lo/' + $m + '/t0').val() + 2400000 && !root.child('lo/' + $m + '/in/' + $s + '/' + $k).exists() && (root.child('lo/' + $m + '/hb/' + $s).isNumber() ? root.child('lo/' + $m + '/hb/' + $s).val() : root.child('lo/' + $m + '/t0').val() + 3000) < now - 3000",
+              ".validate": "$s.matches(/^[0-3]$/) && $k.matches(/^([02468]|[1-9][0-9]{0,3}[02468])$/) && newData.isNumber() && newData.val() === now"
+            }
+          }
+        },
+        "h": {
+          "$s": {
+            "$n": {
+              ".write": "auth != null && !data.exists() && newData.exists() && root.child('lo/' + $m + '/seat/' + auth.uid).val() === $s && root.child('lo/' + $m + '/t0').isNumber() && now < root.child('lo/' + $m + '/t0').val() + 2400000",
+              ".validate": "$n.matches(/^(0|[1-9][0-9]{0,3})$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 4294967295"
+            }
+          }
+        },
+        "e": {
+          "$s": {
+            ".write": "auth != null && !data.exists() && newData.exists() && root.child('lo/' + $m + '/seat/' + auth.uid).val() === $s && root.child('lo/' + $m + '/t0').isNumber() && now < root.child('lo/' + $m + '/t0').val() + 2400000",
+            ".validate": "newData.hasChildren(['t', 'h', 'w'])",
+            "t": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 36000"
+            },
+            "h": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4294967295"
+            },
+            "w": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "hole": {
       "$code": {
         "$uid": {
