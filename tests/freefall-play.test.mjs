@@ -371,8 +371,8 @@ test('THE ARRIVAL BANNERS (F3): an arrival = an area\'s first floor, a trench la
   assert.match(code(`${FF}banner.js`), /const F = \[framesOf\(BANNER_KEYS\), framesOf\(BANNER_KEYS_STILL\), framesOf\(BANNER_GOLD_KEYS\), framesOf\(BANNER_GOLD_KEYS_STILL\)\];/);
   assert.doesNotMatch(showFn.replace(/if \(!b\) \{[^}]*\}/, '').replace(/sayTimer = setTimeout\([^;]*;[^;]*;/, ''), /textContent|classList|replaceChildren|append|innerHTML|\.style\./, 'show() itself writes nothing to the page (a reader is told a moment later)');
   assert.match(read('css/freefall-play.css'), /\.ff-banner \{[^}]*opacity: 0\.001; will-change: transform, opacity;/);
-  // F3B: THE BOTTOM's band is the GOLD one — "YOU HIT THE BOTTOM" — and comes with the impact (a whole fall after the arrival's event)
-  assert.match(st, /export const BOTTOM_WORDS = 'YOU HIT THE BOTTOM';/); assert.match(st, /const bandName = \(floor, w\) => \(floor === BREAK_AT\.seabed \? BOTTOM_WORDS : w\.name\), bandCls = floor => \(floor === BREAK_AT\.seabed \? 'is-gold' : ''\);/);
+  // F3B: THE BOTTOM's band is the GOLD one — "THE BOTTOM" — and comes with the impact (a whole fall after the arrival's event)
+  assert.match(st, /export const BOTTOM_WORDS = 'THE BOTTOM';/); assert.match(st, /const bandName = \(floor, w\) => \(floor === BREAK_AT\.seabed \? BOTTOM_WORDS : w\.name\), bandCls = floor => \(floor === BREAK_AT\.seabed \? 'is-gold' : ''\);/);
   // (the fresh-eyes review: the wait is THE FRAME's — never a wall timer that could cross behind THE TRENCH's band; a ball already past it: THE BOTTOM's band first)
   assert.match(st, /if \(floor === BREAK_AT\.seabed\) \{ bedDue = performance\.now\(\) \+ BOTTOM_HIT_S \* 1000; return; \}\n    if \(bedDue\) \{ bedDue = 0; band\(BREAK_AT\.seabed\); \}/);
   assert.match(st, /if \(bedDue && now >= bedDue && !held\) \{ bedDue = 0; band\(BREAK_AT\.seabed\); \}/); assert.doesNotMatch(st, /bedTimer/);

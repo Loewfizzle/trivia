@@ -405,9 +405,9 @@ RULES.golf = {
 // FREEFALL — F5C (the owner's list, Nov 27): JAYWALK's shape — one line, short lines (≤ 52), one small drawing each. Checked against
 // docs/freefall.md "THE RULES": a drag spins the tower (the arrow keys too) · a gap = a fall · RED = OUT · 3 floors clean = THE BLAZE (it
 // smashes the next floor, red too) · a ball that stalls: the lights go out above it · a MATCH: one tower for all, the deepest wins (ties:
-// the first there), THE BOTTOM (floor 200) or 3:00 ends it · SOLO: endless, leaving the app PAUSES it — 3 a run (multiplayer never pauses).
+// the first there) · EVERY MODE IS ENDLESS (FREEFALL ENDLESS, Dec 1 — no finish, no clock) · SOLO: leaving the app PAUSES it — 3 a run (multiplayer never pauses).
 RULES.freefall = {
-  goal: 'Fall as deep as you can.',
+  goal: 'Fall as deep as you can — it never ends until you hit red or the dark catches you.',
   sections: [
     ['HOW TO FALL', [
       'DRAG left or right to SPIN the tower.',
@@ -419,7 +419,7 @@ RULES.freefall = {
     ['HOW IT ENDS', [
       'DON’T STALL: the LIGHTS GO OUT above you.',
       'A MATCH: one tower. The deepest wins.',
-      'It ends at THE BOTTOM (floor 200) or 3:00.',
+      'No finish, no clock: your floor number is the brag.',
       'SOLO: leave the app and it PAUSES (3 a run).',
       'Multiplayer never pauses.',   // (FIX C — N5 · FIX D: the owner's words)
     ]],
@@ -433,7 +433,7 @@ RULES.freefall.pics = [
     svg('<path d="M3 16h7M14 16h7"/><path d="M10 16l1.5-2.5M14 16l-1.5-2.5M11 19l-1.5 2M13 19l1.5 2"/><circle cx="12" cy="7" r="3"/>', '#ff7fd6')],   // the smash: the floor bursting under the ball
   [svg('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/><path d="M4 4l16 16" opacity=".8"/>', '#b8a6ff'),   // the lights out: a bulb, struck
     svg('<rect x="9" y="3" width="6" height="18" rx="1"/><circle cx="5" cy="9" r="2"/><circle cx="19" cy="14" r="2"/><path d="M12 7v3M12 13v3" opacity=".5"/>', '#27e0e6'),   // one tower, two balls
-    svg('<path d="M3 17h18"/><path d="M5 20h14" opacity=".6"/><path d="M12 3v10M8 9l4 4 4-4"/>', '#ffd36a'),                         // THE BOTTOM: down to the floor
+    svg('<path d="M12 3v10M8 9l4 4 4-4"/><path d="M12 16v1.5M12 20.5v.5"/>', '#ffd36a'),                                           // ENDLESS: down, and on down
     svg('<path d="M3 8v8M5.5 8v8M10.8 8v8M13.2 8v8M18.5 8v8M21 8v8"/>', '#7dffa0')],                                                       // three pauses
 ];
 

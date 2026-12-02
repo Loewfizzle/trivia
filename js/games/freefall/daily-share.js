@@ -13,8 +13,8 @@ import { inkOf } from '../../daily/ticket-art.js';
 
 export const NAME = 'FREEFALL';
 export const TRIES = 3;
-/** THE BOTTOM: the daily's deepest floor */
-export const BOTTOM = 200;
+/** the deepest floor a share shows (ENDLESS: a try falls past THE BOTTOM now — the real floors, bounded only against nonsense) */
+export const BOTTOM = 99999;
 /** the art's width on the card (units of the 1080-wide card) · a bar is cut every STEP floors */
 export const BARS_W = 640, STEP = 10;
 const DIM = { night: 'rgba(226,222,246,0.34)', day: 'rgba(22,48,92,0.28)' };

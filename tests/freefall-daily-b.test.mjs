@@ -92,7 +92,7 @@ test('THE SHARE — the section\'s inputs cleaned (spoiler-free), the words, THR
   assert.equal(B[1].len, 640); assert.ok(Math.abs(B[0].len - 640 * 84 / 137) < 1e-9); assert.equal(B[2].len, 640);
   assert.ok(FFS.barsOf({ t: [0, 50, null], b: 1 }, 640)[0].len >= 16, 'a 0-floor try = a sliver');
   assert.equal(FFS.ffInputs({ t: [12, 'x', -4] }).b, 0, 'no index → the deepest');
-  assert.equal(FFS.ffInputs({ t: [900] }).t[0], 200, 'never past THE BOTTOM');
+  assert.equal(FFS.ffInputs({ t: [900] }).t[0], 900, 'ENDLESS: the real floors, past THE BOTTOM'); assert.equal(FFS.ffInputs({ t: [1e9] }).t[0], 99999);
   assert.deepEqual(FFS.fiveLine({ inputs: { t: [84, null, null], b: 0, nb: 1 } }), { big: '84 FLOORS', stat: 'BEST OF 3' });
   assert.equal(FFS.shareLine({ t: [84, 20, null], b: 0 }), 'FREEFALL · BEST OF 3 · 84 FLOORS · neonspeakeasy.com');
   // SHARE TODAY's text names it the same way (its line lower-cases every result)

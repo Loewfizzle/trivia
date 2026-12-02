@@ -6,8 +6,8 @@ import { TICK_HZ, AREAS, GEN } from './tuning.js';
 export const END_WORDS = Object.freeze({
   red: 'HIT THE RED',
   dark: 'THE LIGHTS WENT OUT',
-  made: 'YOU HIT THE BOTTOM', // logic#2
-  cap: 'TIME’S UP',
+  made: 'THE BOTTOM', // logic#2 — ENDLESS: only an OLD classic run's end (THE BOTTOM was its finish); a new run never ends there
+  cap: 'OFF THE CHARTS',   // (ENDLESS: THE CEILING — no bot ever reaches it; never "TIME'S UP")
 });
 /** a result → its words ('' = the run is still going) */
 export const endWords = result => { const c = result && result.cause; return typeof c === 'string' && Object.prototype.hasOwnProperty.call(END_WORDS, c) ? END_WORDS[c] : ''; };   // (the table's own words only: never 'constructor')

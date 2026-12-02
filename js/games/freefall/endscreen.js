@@ -38,7 +38,7 @@ export const avgWords = avg => (avg == null || avg === '' || !Number.isFinite(Nu
 export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '' : isNew ? `NEW BEST · ${say(v)}` : `YOUR BEST ${say(v)}`; };
 
 /**
- * endCard({ header }) → { el, table, header(mode), set({ words, made, floor, bounces, blazes, bestRun }), best(value, isNew, was, avg) }
+ * endCard({ header }) → { el, table, header(mode), set({ words, made, floor, bounces, blazes, bestRun }), best(value, isNew, was, avg), checked() }
  *   header: 'solo' | 'match' = the card wears THE LOGO itself (the test page); none = the console's frame shows it (the cartridge)
  *   best: YOUR BEST's line — 0 = no best yet (no line); isNew = this run beat it (F5C: "NEW BEST · n", celebrated, the AVG on its own
  *   line under it); `avg` = THE AVERAGE (avgWords — a dash when it isn't known): "YOUR BEST n · AVG n"
@@ -68,5 +68,7 @@ export function endCard({ header = '', stats = true } = {}) {   // (F5B: `stats:
       bestL.classList.toggle('is-new', nb);
       el.classList.toggle('is-new', nb);
     },
+    // (ENDLESS — the inbox, Dec 1: a HELD run (the server's `hd`) says so under YOUR BEST — JAYWALK's victory.js#checked, word for word)
+    checked() { if (!el.querySelector('.ff-ec-chk')) avgL.after(h('div.ff-ec-chk', 'YOUR SCORE IS BEING CHECKED')); },
   };
 }

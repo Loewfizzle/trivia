@@ -29,7 +29,7 @@ export const END_HOLD_MS = 700;
 // … and this long after a FINISH (F3B — THE BOTTOM: the last … stage.js#3
 export const END_HOLD_MADE_MS = 2600;
 /** THE BOTTOM's gold band: its words (the arrival's own stay THE BOTTOM · FLOOR 200 — logic.js) */
-export const BOTTOM_WORDS = 'YOU HIT THE BOTTOM';
+export const BOTTOM_WORDS = 'THE BOTTOM';   // (ENDLESS: a moment you fall THROUGH in every mode — never words of an end)
 /** THE SPLASHDOWN: the mix goes under water for this long (s), from a moment after the plunge's own splash */
 export const MUFFLE_S = 1.5, MUFFLE_AFTER_S = 0.25;
 // the START waits at most this long for the sounds' decode … stage.js#4
@@ -42,9 +42,7 @@ export const KEY_SPIN = 60;
 export const OWED_MAX = 8 * MAX_SPIN;
 /** a frame this long (after a run's first second) is a HITCH (`?fps=1` counts them) */
 export const HITCH_MS = 33;
-/** FIX A — THE SPIKE RULE: `n` hitches inside `span` ms → one tier down · FIX B: only if it HELPS — the hitch rate over the next `trial` ms
- *  of play (after `settle` ms) must fall to `helped` × the rate before, else the tier goes back up and the rule rests for the page; never
- *  below tier `floor` on spikes alone */
+/** … stage.js#101 (docs/freefall.md) */
 export const SPIKE = Object.freeze({ n: 4, span: 20000, trial: 10000, settle: 500, helped: 0.5, floor: 1 });
 /** FIX A — S12: the hint comes back after this long bouncing on floor 0 untouched */
 export const TEACH_MS = 2000;
@@ -56,8 +54,7 @@ export const DIM_MAX_MS = 1600;
 export const guessLook = hour => (hour >= 7 && hour < 19 ? 'day' : 'night');
 /** AUTO asks the sun again this often */
 export const SUN_EVERY_MS = 60000;
-/** F4A — THE CARTRIDGE's START: the tower's layout is the GO's own seed's (picked by the SERVER's time — it lands a moment after the first
- *  drag): the tower SPINS UP — one whole turn, eased, over this long — as the real floors take their place (a view's turn: it ends where it began) */
+/** … stage.js#100 (docs/freefall.md) */
 export const WHIP_MS = 420;
 // … a hold's way back whose stamp did not come: the 3 · 2 · 1 … stage.js#7
 export const RESUME_TRIES = 3;
@@ -241,7 +238,7 @@ export function createStage(app0, o = {}) {
   }
   // ---- THE ARRIVALS: the band of the NEXT arrival is made … stage.js#25
   let bnrQueued = -1, bnrTimer = 0, bedDue = 0;
-  /** an arrival's band: its words + its class — THE BOTTOM's is the GOLD one (F3B: "YOU HIT THE BOTTOM") */
+  /** an arrival's band: its words + its class — THE BOTTOM's is the GOLD one */
   const bandName = (floor, w) => (floor === BREAK_AT.seabed ? BOTTOM_WORDS : w.name), bandCls = floor => (floor === BREAK_AT.seabed ? 'is-gold' : '');
   // F3B — THE STUTTERS: EVERY band a run can meet soon is baked … stage.js#26
   function prepBanner(from) {
@@ -392,8 +389,7 @@ export function createStage(app0, o = {}) {
     live(Number(G.t0) || performance.now());
   }
 
-  /** the checks' own hand (`hook.auto` — never a player's): 'gap' = every floor's gap (a dive: THE BLAZE) · 'play' = a bounce a floor, then its gap ·
-   *  'smash' = gaps until THE BLAZE is lit, then solid ground (a shatter) · 'safe' = stay on safe ground · 'red' = onto the red */
+  /** … stage.js#99 (docs/freefall.md) */
   function autoTurn(T) {
     const a = hook.auto, n = Math.max(1, Math.min(4, T - autoTick)), lim = 90 * n;
     let want = gapTurn(a === 'red' ? RED : a === 'safe' || (a === 'play' && run.fl !== 'bounce') || (a === 'smash' && run.blaze) ? SAFE : GAP);
@@ -653,8 +649,7 @@ export function createStage(app0, o = {}) {
     }
   }
 
-  /** F3B — THE FINISH's HOOK: a run that MADE IT is handed on ONCE, at the `made` event itself — its result + its input log (the server's
-   *  judge replays it: F4). Never with the card 2.6 s later: a phone locked in between would hand nothing on (hide() calls this too). */
+  /** … stage.js#98 (docs/freefall.md) */
   function handOn() {
     if (handed || run.st !== 'made') return;
     handed = true;
@@ -664,9 +659,7 @@ export function createStage(app0, o = {}) {
   }
   function playAgain() { if (!shown || end.hidden) return;   /* (F4B: only from the stage's OWN card — never while WATCHING) */ if (o.onAgain) { again.classList.add('is-busy'); Promise.resolve(o.onAgain()).then(ok => { again.classList.remove('is-busy'); if (ok === false) restart(); }, () => again.classList.remove('is-busy')); } else restart(); }
   press(again, playAgain);
-  /** the page's SHARE (F5B — SHARE = THE PICTURE ONLY, the cartridge's own: card.js + send.js): the run's card is DRAWN + ENCODED when the end
-   *  card shows (warmPic — the staged frame is in by then: END_HOLD_MS > every SHOT_AT), and the tap hands the phone's share sheet EXACTLY ONE
-   *  PNG — no line, no link, nothing asked of a server; a phone that can't share a file is SHOWN the picture to save */
+  /** … stage.js#97 (docs/freefall.md) */
   let pic = null, picMods = null;
   const picKit = () => (picMods ||= Promise.all([lazyImport(import('./send.js'), './send.js'), lazyImport(import('./card.js'), './card.js')]).catch(e => { picMods = null; throw e; }));
   function warmPic() {
@@ -722,8 +715,7 @@ export function createStage(app0, o = {}) {
   // F4B — THE SHARE CARD's frame (shot.js — HIGH RISE S5's … stage.js#75
   let shotRun = -1;
   const shotKey = () => { try { return String((o.shotKey && o.shotKey()) || seed); } catch { return seed; } };
-  /** F5A — the run as it stood `ticks` before its last tick (the engine played again from its own log — after the end: nothing here runs in
-   *  play), the tower at the angle the run ENDED on (the ball is over the slice it is about to land on) → null = it can't be had */
+  /** … stage.js#96 (docs/freefall.md) */
   function runBefore(ticks) {
     const until = run.end - ticks;
     if (!(ticks > 0) || !(until > 0)) return null;
@@ -949,9 +941,7 @@ export function createStage(app0, o = {}) {
     if (ink !== hudInk) hudInk = ink; // stage#90
     if (newBest) setTop(bestLine(hudFloor));
   }
-  /** THE DARKNESS — ALWAYS IN SIGHT (F3: JAYWALK-style pressure — never more than 3 floors above): the stage's data-dark = the floors it is
-   *  above the ball (3 · 2 · 1; '' = no run / over): the stylesheet's dark edge creeps down from the top IN STEP with it — never over the
-   *  ball or its floor; the warning + THE RUMBLE (sfx.js — it swells as the darkness closes) from 2 floors, loudest on the last one */
+  /** … stage.js#95 (docs/freefall.md) */
   function hudDarkNow(gap, over) {
     hudGap = gap; domAt = performance.now();
     const on = t0 != null && !over;
@@ -979,9 +969,7 @@ export function createStage(app0, o = {}) {
     state: () => ({ mode: MODE, seed, note: runNote, look: lookT, lookWant, lookAttr: stage.dataset.look, areaAttr: hudInk, started: t0 != null, starting, shown, held, counting: !!countAt, over: isOver(run), st: run.st, cause: run.cause, t: run.t, a: run.a, floor: run.floor, clean: run.clean, blaze: run.blaze, dark: darkGap(run), darkAttr: darkV, rumble: snd && snd.rumbling ? snd.rumbling() : 0, nl: run.nl, pl: run.pl, fl: run.fl, entries: run.lt.length, holds: run.holds, saves: run.saves, bounces: run.bounces, shatters: run.shatters, owed, clamped, best, tapeFloor, newBest, warmed, rebuilds, tier: tiers.get(), tierPath: tierPath.slice(), spike: { off: spikeOff, trial: trialFrom, rate: trialRate, ms: trialMs, hits: trialHits, said: spikeSaid, play: playMs }, fpsLine: fps ? fpsA.data : '', brk: BRK ? { kinds: Array.from(kN), sum: Array.from(pSum), long: longOn ? longN : -1 } : null, hitches, worstMs, hitchLog: Array.from({ length: Math.min(hN, HLOG) }, (_, k) => { const i = (hN - 1 - k + HLOG * 1000) % HLOG; return { ms: Math.round(hMs[i]), floor: hFloor[i], why: WHY[hWhy[i]] }; }), finished, muffles: snd && snd.muffles ? snd.muffles() : 0, events: ev.length, lates: snd && snd.lates ? snd.lates() : 0, cls: `${stage.className}${goldOn ? ' is-gold' : ''}${nearOn ? ' is-near' : ''}`, num: String(numShown), area: hudArea, banner: BNR.info(), gl: H.info(), top: topText, call: callText, frame: view.frame(run), info: view.info(), veil: view.veilInfo(), pxPerRad: view.pxPerRad() }),
     /** the tower turn that brings the nearest gap (as the floor stands at the next landing) under the ball */
     toGap: () => gapTurn(GAP), toSafe: () => gapTurn(SAFE),
-    /** (F4A — THE HAZE CHECK) where the middle of a slice's top face on the floor `df` under the ball's is on the screen ([x, y], 0 … 1) —
-     *  a SAFE one (`red`: a RED one — the same red on every floor) on the near side, off the ball; null = none there. The checks read
-     *  the picture's colour at that point. */
+    /** … stage.js#94 (docs/freefall.md) */
     spot(df = 0, red = false) {
       const f = run.floor + df, rec = floorInto(run.h, f, run.R, spotRec), want = red ? RED : SAFE;
       let bestP = null, bestD = 9;

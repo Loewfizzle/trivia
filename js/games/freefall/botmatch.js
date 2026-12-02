@@ -65,7 +65,7 @@ export function startBotMatch(app, createStage, base, { rivals = 3, spectate = f
     if (myRes && !outShown) {
       outShown = true;
       const made = myRes.made;
-      S.outCard({ kicker: made ? 'THE BOTTOM' : myRes.cause === 'cap' ? 'THE BELL' : 'OUT', words: made ? END_WORDS.made : END_WORDS[myRes.cause] || 'THE END', floors: myRes.floor, made, ms: made ? MADE_SHOW_MS : OUT_SHOW_MS });
+      S.outCard({ kicker: made ? 'THE BOTTOM' : myRes.cause === 'cap' ? 'THE END' : 'OUT', words: made ? END_WORDS.made : END_WORDS[myRes.cause] || 'THE END', floors: myRes.floor, made, ms: made ? MADE_SHOW_MS : OUT_SHOW_MS });
     }
     const watching = spectate || (myRes && now - outAt >= (myRes.made ? MADE_SHOW_MS : WATCH_AFTER_MS));
     if (watching && others.length) {

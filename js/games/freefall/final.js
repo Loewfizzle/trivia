@@ -22,6 +22,7 @@ function serverAnswer(el, EC, game, code) {
     const show = o => {
       if (!o || !el.isConnected) return;
       if (o.would) { el.dataset.would = String(o.would.floor); el.dataset.wouldSkip = o.would.skip ? '1' : ''; return; }
+      if (o.hd) EC.checked();
       const pb = (o.pbs || []).find(x => x.b === BOARD), cur = (o.bests || {})[BOARD], av = o.av && BOARD in o.av ? o.av[BOARD] : undefined;
       if (pb) { ls.set(SRV_BEST_KEY, cleanBest(pb.v)); EC.best(cleanBest(pb.v), pb.prev != null && cleanBest(pb.prev) > 0, cleanBest(pb.prev), av); }   // (NEW BEST only of a best that was BEATEN — a first counted run is YOUR BEST)
       else if (cur != null) { ls.set(SRV_BEST_KEY, cleanBest(cur)); EC.best(cleanBest(cur), false, 0, av); }

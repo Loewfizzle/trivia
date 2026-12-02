@@ -79,7 +79,7 @@ test('THE STAGE + THE SCENE: ONE small hook each — the frame JUST DRAWN is cop
   assert.doesNotMatch(st + n, /from '\.\/share\.js'|import\('\.\/share\.js'\)/, 'neither loads the share kit');
 });
 
-test('THE CARD\'s WORDS — from the run\'s PUBLIC numbers only: the cause (the finish reads YOU HIT THE BOTTOM, gold), the floors, the deepest AREA, the BLAZES, the mode line (SOLO · MATCH · 2ND OF 4)', async () => {
+test('THE CARD\'s WORDS — from the run\'s PUBLIC numbers only: the cause (the finish reads THE BOTTOM, gold), the floors, the deepest AREA, the BLAZES, the mode line (SOLO · MATCH · 2ND OF 4)', async () => {
   const H = await share();
   const c = H.ffRunCard({ floor: 87, blazes: 3, cause: 'red', mode: 'solo', name: 'Ben', pid: 'p-secret', uid: 'u1' });
   assert.equal(c.game, 'freefall'); assert.equal(c.title, 'FREEFALL', 'ONE word — never FREE FALL'); assert.equal(c.mode, 'SOLO'); assert.equal(c.name, 'BEN');
@@ -89,7 +89,7 @@ test('THE CARD\'s WORDS — from the run\'s PUBLIC numbers only: the cause (the 
   assert.equal(H.ffRunCard({ cause: 'dark' }).line, END_WORDS.dark); assert.equal(H.ffRunCard({ cause: 'dark' }).line, 'THE LIGHTS WENT OUT');
   assert.equal(H.ffRunCard({ cause: 'cap' }).line, END_WORDS.cap); assert.equal(H.ffRunCard({ cause: 'red' }).line, END_WORDS.red);
   const g = H.ffRunCard({ floor: 200, blazes: 1, cause: 'made', made: true, mode: 'match', place: 1, of: 4, name: 'BEN' });
-  assert.equal(g.line, 'YOU HIT THE BOTTOM'); assert.equal(g.gold, true); assert.equal(g.accent, H.GOLD); assert.equal(g.area, 'THE BOTTOM'); assert.equal(g.mode, 'MATCH · 1ST OF 4'); assert.equal(g.blazes, '1 BLAZE'); assert.equal(g.cause, 'made');
+  assert.equal(g.line, 'THE BOTTOM'); assert.equal(g.gold, true); assert.equal(g.accent, H.GOLD); assert.equal(g.area, 'THE BOTTOM'); assert.equal(g.mode, 'MATCH · 1ST OF 4'); assert.equal(g.blazes, '1 BLAZE'); assert.equal(g.cause, 'made');
   assert.equal(H.ffRunCard({ cause: 'made' }).gold, true, 'the cause alone makes the finish gold');
   assert.equal(/export const BOTTOM_WORDS = '([^']+)';/.exec(read(`${FF}stage.js`))[1], H.CARD_WORDS.made, 'the card\'s finish words = the stage\'s gold band');
   for (const k of ['red', 'dark', 'cap']) assert.equal(H.CARD_WORDS[k], END_WORDS[k]);
@@ -111,7 +111,7 @@ test('THE RUN\'s NUMBERS = THE JUDGE\'s rows (the host\'s results) + the MATCH l
   const match = { mode: 'match', matchId: 'm2', participants: { a: true, b: true, c: true, d: true }, results: { a: { f: 120, t: 5000, w: 'red', bl: 2 }, b: { f: 200, t: 7000, w: 'made', bl: 6 }, c: { f: 120, t: 4000, w: 'dark' } } };
   assert.deepEqual([H.runOf(match, 'b').place, H.runOf(match, 'c').place, H.runOf(match, 'a').place, H.runOf(match, 'd').place], [1, 2, 3, 4], 'THE RANKING: the floors, then the earlier tick; no run = last');
   assert.equal(H.runOf(match, 'a').of, 4); assert.equal(H.runOf(match, 'b').made, true); assert.equal(H.runOf(match, 'b').mode, 'match');
-  assert.equal(H.ffRunCard(H.runOf(match, 'a')).mode, 'MATCH · 3RD OF 4'); assert.equal(H.ffRunCard(H.runOf(match, 'b')).line, 'YOU HIT THE BOTTOM');
+  assert.equal(H.ffRunCard(H.runOf(match, 'a')).mode, 'MATCH · 3RD OF 4'); assert.equal(H.ffRunCard(H.runOf(match, 'b')).line, 'THE BOTTOM');
   assert.deepEqual(H.runOf(null, 'u'), { floor: 0, blazes: 0, cause: '', made: false, mode: 'solo', place: 0, of: 0, go: 0 }, 'no game: an empty run, never a throw');
   // the frame is found by the match's id (the cartridge's key) — else by the run's seed (logic.js#seedOf of its GO)
   const s = read(`${FF}share.js`);

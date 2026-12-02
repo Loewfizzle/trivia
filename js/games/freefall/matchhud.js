@@ -2,11 +2,11 @@
 // FIX D: THE RAIL, the callouts, LAST ONE STANDING + the watch line are drawn IN THE 3D PICTURE (hudgl.js); their nodes here are the
 // hidden sources of their look. 3 · 2 · 1 (before the fall) + the OUT card + Call the Winner's sheet (after it) stay in the page.
 import { h } from '../../ui/dom.js';
-import { MODES } from './tuning.js';
 import { OUT_CALL_MS, OUT_CALL_MAX, LAST_CARD_MS, outWords } from './ghosts.js';
 
 /** THE BOTTOM — the rail's foot (a match's finish) */
-const FOOT = MODES.match.finish || 200;
+// (ENDLESS: no finish — the rail's foot is floor 200 until a ball passes it, then the next hundred past the deepest: it grows, never clips)
+const footOf = rows => { let m = 0; for (let i = 0; i < rows.length; i++) if (rows[i].floor > m) m = rows[i].floor; return m < 200 ? 200 : Math.ceil((m + 1) / 100) * 100; };
 // FIX A — THE RAIL's NAMES: a name's line height (px — names … matchhud.js#2
 export const NAME_GAP = 17, NAME_MAX = 7;   // (GO-LIVE G0.2: a name's box is 14.4 px — 17 = never touching)
 export const railName = s => { const t = String(s || '').toUpperCase(); return t.length > NAME_MAX ? `${t.slice(0, NAME_MAX - 1)}…` : t; };
@@ -62,6 +62,7 @@ export function createMatchHud({ busy = () => false, hud: H } = {}) {
       if (!railH) railH = railIn.clientHeight;
       let key = '';
       list.length = 0;
+      const FOOT = footOf(rows);
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
         let d = recs.get(r.uid);

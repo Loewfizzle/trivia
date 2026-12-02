@@ -159,11 +159,12 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
   return { run: legOut({ seed, day, uid, tri: opened.i, leg: 0, go: opened.go, z: opened.z, t: 0, rec: opened.record, tr: opened.record.t[opened.i] }) };
 }
 
-export const FF_BUCKETS = 101;
+// (FREEFALL ENDLESS, Dec 1: a try falls past 200 now — 2-floor buckets on to floor 600 (0 … 300); buckets 0 … 99 keep their floors, so a stored day reads the same)
+export const FF_BUCKETS = 301;
 export const FREEFALL_DAILY = {
   id: GAME, name: 'FREEFALL', better: 'high', buckets: FF_BUCKETS,
-  /** 2-floor buckets (0 … 200 → 0 … 100) */
-  bucket: score => Math.min(100, Math.floor(Math.floor(Math.max(0, Number(score) || 0) / 1e5) / 2)),
+  /** 2-floor buckets (0 … 600 → 0 … 300) */
+  bucket: score => Math.min(FF_BUCKETS - 1, Math.floor(Math.floor(Math.max(0, Number(score) || 0) / 1e5) / 2)),
   judged: true, tries: TRIES,
   moves: ['pause'],                                // (THE ROOM WINS — a FREE hold on the open try; the 3 player holds are taken by START itself)
   load: day => ffDay(day),

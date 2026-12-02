@@ -324,7 +324,7 @@ export function createView() {
     if (r && !outShown && mine(g) && since < 60000) {
       outShown = true;
       const made = r.cause === 'made';
-      S.outCard({ kicker: made ? 'THE BOTTOM' : r.cause === 'cap' ? 'THE BELL' : 'OUT', words: g.unproven || !haveGo || lateGo ? 'NOT COUNTED' : made ? END_WORDS.made : END_WORDS[r.cause] || 'THE END', floors: r.floor, made, ms: made ? MADE_SHOW_MS : OUT_SHOW_MS });
+      S.outCard({ kicker: made ? 'THE BOTTOM' : r.cause === 'cap' ? 'THE END' : 'OUT', words: g.unproven || !haveGo || lateGo ? 'NOT COUNTED' : made ? END_WORDS.made : END_WORDS[r.cause] || 'THE END', floors: r.floor, made, ms: made ? MADE_SHOW_MS : OUT_SHOW_MS });
     }
     // (FIX C — N1: the picks = the players still falling with an ON-TIME GO and news (never a no-show, never a lost phone — a pick the
     //  rules or the judge would refuse); no sheet once the judge's window is nearly over — after a long lock the call could never count)
