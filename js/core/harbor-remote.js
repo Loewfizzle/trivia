@@ -221,7 +221,7 @@ export const EVENTS = [
   { id: 'xmas-tree', label: 'THE BIG TREE LIGHTS UP', cat: 'holidays', group: 'CHRISTMAS', night: true, kw: 'christmas tree compass star bulbs presents dusk lighting', hint: 'the dusk lighting, now: the bulbs bottom-up, the star last (the real one: every evening at dusk, Dec 1 → Jan 1)' },
   { id: 'xmas-ceremony', label: 'THE FIRST NIGHT (THE CROWD)', cat: 'holidays', group: 'CHRISTMAS', night: true, kw: 'christmas tree lighting ceremony crowd cheer people', hint: 'the first night, now: a small crowd walks in, ~70 s later the tree lights up, a cheer, they drift off' },
   { id: 'xmas-peak', label: 'THE PROMENADE · CHRISTMAS EVE', cat: 'holidays', group: 'CHRISTMAS', kw: 'christmas eve presents bows wheel tagline peak', hint: 'everything at its Christmas Eve state, any day: the tree, all 12 presents, the bows, the tree lights, the wheel, the tagline + the sign’s peak' },
-  { id: 'xmas-lights', label: 'THE FIRST CHRISTMAS STRINGS', cat: 'holidays', group: 'BLACK FRIDAY', kw: 'christmas bulbs c9 sills cornice awning evening', hint: 'the strings the crew hung on Black Friday, on every evening after (here: up + lit at any hour after dark)' },
+  { id: 'xmas-lights', label: 'THE FIRST CHRISTMAS STRINGS', cat: 'holidays', group: 'BLACK FRIDAY', kw: 'christmas bulbs c9 sills cornice awning evening', hint: 'the strings the crew hung on Black Friday, ALL lit (here: up + lit at any hour after dark; the real ones build with the sign’s bulbs, bottom-up, all lit Dec 15 — the CHRISTMAS dates show a night’s share)' },
   { id: 'treestand', label: 'THE CHRISTMAS-TREE STAND', cat: 'holidays', group: 'BLACK FRIDAY', kw: 'fir trees vendor rack lantern', hint: 'by the bench from Black Friday morning → Christmas Eve: firs on the rack, FRESH TREES, the lantern' },
   { id: 'shoppers', label: 'THE BLACK FRIDAY RUSH', cat: 'holidays', group: 'BLACK FRIDAY', kw: 'shopping bags boxes busy crowd hurry', hint: 'more people out, hurrying, with bags + wrapped boxes (Black Friday by day)' },
   { id: 'monarchs', label: 'MONARCH BUTTERFLIES', cat: 'holidays', group: 'DAY OF THE DEAD', kw: 'butterfly', hint: 'the rare monarchs of Nov 1 + 2, by day' },
@@ -549,12 +549,14 @@ export const HOLIDAYS = [
   { id: 'thanks-wed', label: 'THE HOMECOMING PARTY (WED)', date: y => { const t = thanksgiving(y); return { m: t.m, d: t.d - 1 }; } },
   { id: 'thanksgiving', label: 'THANKSGIVING', date: y => thanksgiving(y) },
   { id: 'blackfriday', label: 'BLACK FRIDAY', date: y => { const t = thanksgiving(y); return { m: t.m, d: t.d + 1 }; } },
-  // (THE CHRISTMAS SIGN's arc: the first lights, half way, all lit, the peak with the hat, going dark, gone)
+  // (THE CHRISTMAS SIGN's arc: the first lights, half way, all lit, the peak with the hat, going dark, gone — THE CHRISTMAS RAMP: the speakeasy's strings + the
+  //  two promenade trees' lights build with it, bottom-up, all lit Dec 15; any day between: &when=)
   // (THE CHRISTMAS PROMENADE shows on the same dates: Dec 1 the first night, Dec 12 half the presents, Dec 24 all of them, Dec 26 none, Jan 2 gone)
   { id: 'xsign-1', label: 'CHRISTMAS · DEC 1 (THE FIRST NIGHT)', date: () => ({ m: 12, d: 1 }) },
-  { id: 'xsign-8', label: 'CHRISTMAS SIGN · DEC 8', date: () => ({ m: 12, d: 8 }) },
+  { id: 'xsign-4', label: 'CHRISTMAS LIGHTS · DEC 4 (A FEW STRANDS)', date: () => ({ m: 12, d: 4 }) },
+  { id: 'xsign-8', label: 'CHRISTMAS SIGN + LIGHTS · DEC 8 (HALF WAY)', date: () => ({ m: 12, d: 8 }) },
   { id: 'xprom-12', label: 'CHRISTMAS PROMENADE · DEC 12', date: () => ({ m: 12, d: 12 }) },
-  { id: 'xsign-15', label: 'CHRISTMAS SIGN · DEC 15', date: () => ({ m: 12, d: 15 }) },
+  { id: 'xsign-15', label: 'CHRISTMAS SIGN + LIGHTS · DEC 15 (ALL LIT)', date: () => ({ m: 12, d: 15 }) },
   { id: 'xsign-20', label: 'CHRISTMAS SIGN · DEC 20 (THE HAT)', date: () => ({ m: 12, d: 20 }) },
   { id: 'christmas-eve', label: 'CHRISTMAS EVE', date: () => ({ m: 12, d: 24 }) },
   { id: 'christmas', label: 'CHRISTMAS', date: () => ({ m: 12, d: 25 }) },

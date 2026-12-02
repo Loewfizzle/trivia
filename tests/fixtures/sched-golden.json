@@ -981,6 +981,20 @@
   "Europe/Berlin|7|2026-12": "d1bc0cf300668433",
   "Europe/Berlin|7|2027-01": "aa49c1762925e14e"
  },
+ "xmas.ramp": {
+  "America/Detroit|1924|2026-11": "271a2a0694750b2c",
+  "America/Detroit|1924|2026-12": "dd5ad90550d397f7",
+  "America/Detroit|1924|2027-01": "79e7e8e0d0010d9c",
+  "America/Detroit|7|2026-11": "271a2a0694750b2c",
+  "America/Detroit|7|2026-12": "dd5ad90550d397f7",
+  "America/Detroit|7|2027-01": "79e7e8e0d0010d9c",
+  "Europe/Berlin|1924|2026-11": "271a2a0694750b2c",
+  "Europe/Berlin|1924|2026-12": "dd5ad90550d397f7",
+  "Europe/Berlin|1924|2027-01": "79e7e8e0d0010d9c",
+  "Europe/Berlin|7|2026-11": "271a2a0694750b2c",
+  "Europe/Berlin|7|2026-12": "dd5ad90550d397f7",
+  "Europe/Berlin|7|2027-01": "79e7e8e0d0010d9c"
+ },
  "holiday.ghost": {
   "America/Detroit|1924|2027-01": "19b452ab44abc0f4",
   "America/Detroit|7|2027-01": "19b452ab44abc0f4",

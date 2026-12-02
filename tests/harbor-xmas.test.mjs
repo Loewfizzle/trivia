@@ -69,3 +69,47 @@ test('the rush: more people, hurrying; the sale banner on its day', () => {
   let n = 0; for (let s = 0; s < 30; s++) if (HOLIDAY_BANNERS.blackfriday.some(p => p === eventMessage('banner', s, [], 'blackfriday'))) n++;
   assert.ok(n >= 18, `two of three random banners carry the sale (${n}/30)`);
 });
+
+// THE CHRISTMAS RAMP (Dec 2 2026 — the owner, Dec 1 10:49 pm; docs/harbor.md "THE CHRISTMAS RAMP"): the strings + the two promenade trees' lights build WITH the sign
+test('THE CHRISTMAS RAMP: the strings + the two trees build with the sign — a share a night from Dec 1, all by Dec 15 (the sign\'s day, ONE line), the 4 am turn, full to the season\'s end', async () => {
+  const { xmasRamp, xmasSign, rampRanks } = await import('../js/core/harbor-holiday.js');
+  const { knob } = await import('../js/core/harbor-schedule.js');
+  const R = knob('xmas.ramp'), S = knob('xmas.sign');
+  assert.deepEqual(R.full, S.full, 'all lit the night the sign\'s last bulb lights');
+  assert.deepEqual(R.from, S.from); assert.equal(R.turnH, S.turnH);
+  // (the night of Dec 2: Dec 2's share, not full — the share = the sign's own build share, the same day line)
+  for (const [m, d] of [[12, 1], [12, 2], [12, 8], [12, 14]]) { const r = xmasRamp(L(m, d, 21)), s = xmasSign(L(m, d, 21)); assert.equal(r.share, s.share, `${m}/${d}`); assert.ok(r.share < 1, `${m}/${d} not full`); }
+  assert.equal(xmasRamp(L(12, 2, 21)).share, 2 / 15);
+  assert.equal(xmasRamp(L(12, 8, 21)).share, 8 / 15);
+  for (const [m, d, y] of [[12, 15], [12, 20], [12, 27], [1, 1, 2027], [1, 6, 2027]]) assert.equal(xmasRamp(L(m, d, 21, y)).share, 1, `${m}/${d}: full (never dark with the sign's Dec 27 → Jan 1)`);
+  // (the 4 am line: 2 am on Dec 9 is still Dec 8's night)
+  assert.equal(xmasRamp(L(12, 9, 2)).share, 8 / 15); assert.equal(xmasRamp(L(12, 9, 5)).share, 9 / 15);
+  // (Black Friday's strings → Nov 30: the first night's share; never 0, never more)
+  for (const d of [27, 28, 30]) assert.equal(xmasRamp(L(11, d, 21)).share, 1 / 15, `Nov ${d}`);
+  // (it only grows through the build: never a night with fewer)
+  let last = 0; for (let d = 1; d <= 31; d++) { const v = xmasRamp(L(12, d, 21)).share; assert.ok(v >= last, `Dec ${d}`); last = v; }
+  assert.equal(xmasRamp(null), null);
+  // THE ORDER: bottom-up, left → right on a row; every rank once
+  const out = rampRanks([3, 1, 1, 2], [0, 5, 2, 0], new Int16Array(4));
+  assert.deepEqual([...out], [3, 1, 0, 2]);
+});
+
+test('THE CHRISTMAS RAMP on the speakeasy: whole strands, the awning, then the lower windows, the upper ones, the cornice; Dec 2 = the awning; the painter allocates nothing in a frame', async () => {
+  const { xmasRamp } = await import('../js/core/harbor-holiday.js');
+  const { xlOrder, xlRuns } = await import('../js/screens/harbor/xlights.js');
+  const S0 = { x0: -14, z0: 30.5, windows: SPEAK_WIN, rows: SPEAK_V.rows, awning: { u0: 2, u1: 8.1, y1: 3.42, z: 29.6 } };
+  const order = xlOrder(S0), R = order.length, ids = [...new Set(order.map(q => q.id))];
+  assert.equal(R, 2 + 2 * SPEAK_WIN.length * SPEAK_V.rows.length + 4, 'the awning in two, a sill in two, the cornice in four');
+  assert.equal(ids[0], 'awning'); assert.equal(ids[ids.length - 1], 'cornice');
+  assert.ok(ids.indexOf('sill-0-2') < ids.indexOf('sill-1-0'), 'the lower floor before the upper one');
+  for (const q of order) assert.ok(q.n >= 4 && q.n <= 7, `${q.id}: a strand of ${q.n}`);
+  const litIds = (m, d) => [...new Set(order.slice(0, xlRuns(S0, xmasRamp(L(m, d, 21)).share)).map(q => q.id))];
+  assert.deepEqual(litIds(12, 1), ['awning'], 'Dec 1: the first strand'); assert.deepEqual(litIds(12, 2), ['awning'], 'Dec 2: the awning\'s string');
+  assert.equal(xlRuns(S0, xmasRamp(L(12, 2, 21)).share), 2); assert.equal(xlRuns(S0, xmasRamp(L(12, 15, 21)).share), R); assert.ok(xlRuns(S0, xmasRamp(L(12, 14, 21)).share) < R);
+  let last = 0; for (let d = 1; d <= 15; d++) { const n = xlRuns(S0, xmasRamp(L(12, d, 21)).share); assert.ok(n >= last && n - last <= 2, `Dec ${d}: ${n}`); last = n; }
+  const P = (await import('node:fs')).readFileSync(new URL('../js/screens/harbor/xlights.js', import.meta.url), 'utf8');
+  const body = P.slice(P.indexOf('export function paintXLights'));
+  assert.doesNotMatch(body, /createRadialGradient|createLinearGradient|\.map\(|\.push\(|new (Array|Float32Array|Int16Array)|project\(/, 'nothing allocated in the frame (the halo baked, the colours cached)');
+  const S = (await import('node:fs')).readFileSync(new URL('../js/screens/harbor/scene.js', import.meta.url), 'utf8');
+  assert.match(S, /paintXLights\(c, cam, L\.speakeasy, XL_ALL, XLO\)/, 'one kept options object');
+});

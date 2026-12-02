@@ -196,6 +196,13 @@ export const SCHEDULE = Object.freeze([
   // Days turn at `turnH` (the tagline's at midnight: its name is the date). THE DUSK LIGHTING = the strings' clock (dusk − xmas.prelude's early → off)
   { id: 'xmas.prom', trigger: 'calendar', status: 'live', src: 'core/harbor-holiday.js#xmasProm + screens/harbor/xmas-prom.js', what: 'THE CHRISTMAS PROMENADE: the big tree on the compass (lit bottom-up at dusk, the star last, dark at 1 am), the presents growing to Christmas Eve, the bench bows, the lights on the two promenade trees, the wheel as an ornament, the tagline',
     knobs: { from: [12, 1], last: [1, 1], gifts: { max: 12, min: 2, full: [12, 24], last: [12, 25] }, lights: [1, 6], tag: { eve: [12, 24], day: [12, 25] }, turnH: 4 } },
+  // THE CHRISTMAS RAMP (the owner, Dec 1 2026 10:49 pm): the speakeasy's STRINGS (xmas.prelude) + the TWO PROMENADE TREES' lights (xmas.prom) build WITH
+  // THE SIGN's bulbs — the share lit = day / (days to `full`) from `from`, BOTTOM-UP (the lower windows first; a tree from its lowest branches), all lit by
+  // `full` (= xmas.sign's `full`: ONE day line — tests/harbor-xmas.test.mjs), then all to each piece's own end (Jan 6); the days before `from` (Black
+  // Friday's strings) = the first night's share. Days turn at `turnH` (the sign's 4 am); a change while they shine fades over `fadeS` s (a night's new
+  // strands simply come on with the rest at dusk — never a pop)
+  { id: 'xmas.ramp', trigger: 'calendar', status: 'live', src: 'core/harbor-holiday.js#xmasRamp + screens/harbor/xlights.js + screens/harbor/xmas-prom.js', what: 'THE CHRISTMAS RAMP: the speakeasy’s strings + the two promenade trees’ lights lit bottom-up a share more each night from `from`, all by `full` (the sign’s day), full to the season’s end; days turn at `turnH`, a change while lit fades over `fadeS` s',
+    knobs: { from: [12, 1], full: [12, 15], turnH: 4, fadeS: 2.5 } },
   // (THE FIRST NIGHT — the season's first evening: a small crowd walks in before the lighting (`in` s [earliest, latest] before it), watches, cheers, drifts
   //  off `out` s after; never over a legendary or a fireworks show within `clear` s: the tree lights all the same, the crowd stays home)
   { id: 'xmas.ceremony', trigger: 'darkness', status: 'live', src: 'core/harbor-holidayfolk.js#treeCrowd', what: 'THE TREE LIGHTING (Dec 1, dusk): a small crowd gathers round the tree, the lights come on bottom-up, a soft cheer, they drift off', conflicts: ['legendaries', 'fireworks.show'],

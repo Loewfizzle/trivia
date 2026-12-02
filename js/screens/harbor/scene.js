@@ -112,7 +112,7 @@ import { drawSheets, sheetArt, bladeArt, drawBlade } from './workers.js';
 import { createDayFx } from './dayfx.js';
 import { createChimneys } from './chimneys.js';
 import { xmasPrelude, rushAtT } from '../../core/harbor-xmas.js';   // (11a-2: Black Friday + the first of Christmas)
-import { paintXLights, XL_ALL } from './xlights.js';   // (11a-2: chimney smoke — Thanksgiving's ovens + hearths; 9b's winter)
+import { paintXLights, XL_ALL, XL_STAT, xlRuns } from './xlights.js';   // (11a-2: chimney smoke — Thanksgiving's ovens + hearths; 9b's winter)
 import { createClouds } from './clouds.js';
 import { createHarborRain } from './rainfx.js';
 import { createLightning } from './lightning.js';
@@ -663,7 +663,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   let HS = holidayAt(null), HP = null, HR = lightRules(HS), HL = null, duskH = 17.6, duskDay = '', wheelWant = 'city', beamWant = 'null', stringsWant = null;
   // 11a-2 — BLACK FRIDAY + THE FIRST OF CHRISTMAS (core/harbor-xmas.js): the day's state; the tree stand LATCHED like the big pieces;
   // the strings' switch-on eased
-  let XP = xmasPrelude(null), treeHeld = null, xlK = 0;
+  let XP = xmasPrelude(null), treeHeld = null, xlK = 0, xlS = -1;
+  const XLO = { lit: 0, dark: 0, runs: 0 }, XL_FADE = knob('xmas.ramp').fadeS * 1000;   // (THE CHRISTMAS RAMP: one options object, kept)
   let bigHeld = null, bigRelatch = true, bigClock = null, bigWall = 0;
 
   holidayTick();
@@ -2418,7 +2419,12 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     // switched on at dusk — eased — × the facade's power (the blackout, the raid's cut)
     if (XP.lights >= 1 && fadeIn > 0 && !off.has('no-speakeasy') && !off.has('no-holiday-props')) {
       const want = XP.lit ? litK(DK, 'lamps') * (lit > 0 ? lit : 0) : 0; xlK += (want - xlK) * Math.min(1, Math.min(100, dt || 16) / 1800);
-      paintXLights(c, cam, L.speakeasy, XL_ALL, { lit: xlK * (LB ? legendPow(W * 0.2, 'near', 212) : 1), dark: litK(DK, 'lamps') });
+      // (THE CHRISTMAS RAMP — core/harbor-holiday.js#xmasRamp → xlights.js#xlRuns: tonight's whole strands, bottom-up; off (or at a load) it is simply tonight's,
+      //  a change while they shine — a clock jump, the panel — eases over fadeS; a night's new strands come on with the rest at dusk)
+      const tgt = xlRuns(L.speakeasy, XP.share == null ? 1 : XP.share);
+      if (xlS < 0 || xlK < 0.01 || Math.abs(tgt - xlS) < 0.01) xlS = tgt; else xlS += (tgt - xlS) * Math.min(1, Math.min(100, dt || 16) * 3 / XL_FADE);
+      XLO.lit = xlK * (LB ? legendPow(W * 0.2, 'near', 212) : 1); XLO.dark = litK(DK, 'lamps'); XLO.runs = xlS;
+      paintXLights(c, cam, L.speakeasy, XL_ALL, XLO);
     }
     // WIN3 — THE WINDOW PARTY's COLOUR ON THE COBBLES: each room's light pooled on the promenade in front of its window (a flat ellipse,
     // 'lighter', in the room's colour — the foreground takes the party's colour)
@@ -3371,7 +3377,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     loadProbe: () => ({ shown: shownAt >= 0, gates: gateAt, t0, sky: clouds.probe(), W, H, hold: holdOn ? 1 : 0, holds: holdN, cams: { now: camSig, baked: bakeCamShown, prev: fadeFrom >= 0 ? bakeCamPrev : null, lit: litBaker.key ? litBaker.key.includes(`|${camSig}|`) : null, litGeo: litBaker.key && camSig ? litBaker.key.includes(`|${camSig.split('|').slice(0, 4).join('|')}|`) : null },
       box: boxSeen ? [boxSeen.w, boxSeen.h] : null, boxOff: boxOff(), live: { scenes: LIVE.size, loops: [...LIVE].filter(f => f()).length, dup: loopDup } }),
     harbor: () => (L ? { fireworks: () => { const nowS = clock.now() / 1000; let tonight = []; try { tonight = LK.local ? fwNightOf(nowS).map(sh => ({ kind: sh.kind, t0: sh.t0, t1: sh.t1, inS: Math.round(sh.t0 - nowS) })) : []; } catch { /* fine */ } return { ...fwx.debug(), on: fwState.on, why: fwState.why, dim: fwState.dim, show: fwState.show ? { id: fwState.show.id, kind: fwState.show.kind, t0: fwState.show.t0, t1: fwState.show.t1, s: +(nowS - fwState.show.t0).toFixed(2) } : null, tonight, lights: fwx.lights().length, ly: fwx.lights().map(l => Math.round(l.y)), synced: !!(fwState.show && fwPlan(fwState.show.kind, fwState.show.seed, fwState.show.t0).synced), under: (() => { const cv = document.querySelector('.hb-fw'); return cv ? { parent: cv.parentElement ? cv.parentElement.className : '', afterCity: (() => { const k = [...cv.parentElement.children], i = k.indexOf(cv), crisp = k.findIndex(e => e.classList && e.classList.contains('hc-crisp')); return i > k.indexOf(canvas) && (crisp < 0 || i < crisp); })(), z: cv.style.zIndex } : null; })(), mb: fwx.mem(), crowd: (() => { try { return fwCrowd(); } catch (e) { return String(e); } })() }; }, tower: { st: TWS ? { stage: TWS.stage, k: TWS.k, s: TWS.s, crane: TWS.crane, announce: TWS.announce, design: TWS.design ? TWS.design.name : null } : null, key: L.towerKey, fx: towerFx.debug() }, holiday: { state: HS, pieces: HP, rules: HR, dusk: duskH }, dress: dressDebug(), leaves: sceneHoliday.leavesDebug(), xsign: sceneHoliday.xsignDebug(), hprops: hprops ? hprops.debug() : null, spiderAt: dress && dress.spiderAt ? dress.spiderAt() : null, spiders: dress && dress.spidersAt ? dress.spidersAt() : [], pokes: pokeLog.slice(), poke: ev => pokeDress(ev || {}), spiderTrip: i => (dress && dress.trip ? dress.trip(i | 0) : false), partyPools: partyPools.slice(), halloweenSky: hsky ? hsky.debug() : null, cam: { W, H, F: cam.F, CAMH: cam.CAMH, VPY: cam.VPY, limitY: cam.limitY, wide: cam.wide, spread: cam.spread, dock: cam.dock, tagGone: !!cam.tagGone, zFront: cam.zFront, cx0: cam.cx0 || 0, dpr }, squeeze: L.squeeze, medallion: L.medallion ? { x: L.medallion.x, z: L.medallion.z, ring: L.medallion.ring } : null, wxSource: wxSourceNow(), keepLive: !!clock.keepLive,
-      clouds: { ...clouds.debug(), set: o => clouds.set(o), KINDS: clouds.KINDS, rayHit: clouds.rayHit }, dayfx: dayfx.debug(), chimneys: chimneys.debug(), xmas: { ...XP, tree: treeHeld, xlK: +xlK.toFixed(2) }, xprom: sceneHoliday.xpromDebug(), parade: parade ? { ...parade.debug(), units: paraUnits ? paraUnits.length : 0 } : null,
+      clouds: { ...clouds.debug(), set: o => clouds.set(o), KINDS: clouds.KINDS, rayHit: clouds.rayHit }, dayfx: dayfx.debug(), chimneys: chimneys.debug(), xmas: { ...XP, tree: treeHeld, xlK: +xlK.toFixed(2), xlS: +xlS.toFixed(3), strings: { ...XL_STAT } }, xprom: sceneHoliday.xpromDebug(), parade: parade ? { ...parade.debug(), units: paraUnits ? paraUnits.length : 0 } : null,
       windows: { faces: lights.faces(), spelling: lights.spelling, spellBy, fadeIn: +dbgFadeIn.toFixed(3), ...lights.debug(), lateTvRects: lights.lateTvs(), share: litLook.share, key: litBaker.key, bakes: litBaker.bakes, pending: litBaker.pending, mem: litBaker.mem() },
       towers: L.towers.map(tw => ({ id: tw.id, rank: tw.rank, x: project(cam, tw.x0, 0, tw.z0)[0], w: project(cam, tw.x1, 0, tw.z0)[0] - project(cam, tw.x0, 0, tw.z0)[0], top: project(cam, 0, tw.tiers[tw.tiers.length - 1].y0 + tw.tiers[tw.tiers.length - 1].h + (tw.crown ? tw.crown.h : 0), tw.z0)[1] })),
       wheel: (() => { const w = L.wheel, [x, y] = project(cam, w.x, w.y, w.z), r = cam.F * w.r / w.z, [, deck] = project(cam, w.x, L.pier.y, w.z), hd = L.pier.head, [h0] = project(cam, hd.x0, L.pier.y, w.z), [h1] = project(cam, hd.x1, L.pier.y, w.z); return { ...wheel.debug(), schemeId: wheel.debug().scheme, x, y, r, deck, legs: [x - w.leg * r, x + w.leg * r], head: [h0, h1], scheme: n => wheel.scheme(n) }; })(),

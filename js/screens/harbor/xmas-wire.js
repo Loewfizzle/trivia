@@ -1,6 +1,6 @@
 // THE CHRISTMAS WIRING (THE BOOT CLEANUP, Dec 1 2026 — out of scene-holiday.js, so out of the boot; the inbox, Nov 30 9:15 am): the sign's dressing + the
 // promenade's, frame by frame. LAZY with their two modules (scene-holiday.js#xmasLoad — the season / a force only). C = scene-holiday's ctx; H = its held
-// pieces, by getters: xsHeld, xsNow, xpHeld, xpNow, xpEv, xpForce(), DRESS_COLS, PINK4. The rules (core/harbor-holiday.js, harbor-xmas.js) stay where they were.
+// pieces, by getters: xsHeld, xsNow, xpHeld, xpNow, xpEv, xrNow, xpForce(), DRESS_COLS, PINK4. The rules (core/harbor-holiday.js, harbor-xmas.js) stay where they were.
 import { knob } from '../../core/harbor-schedule.js';
 import { legendsTonight } from '../../core/harbor-showcase.js';
 import { eveningOf } from '../../core/harbor-legend.js';
@@ -31,7 +31,7 @@ export function createXmasWire(C, H, Msign, Mprom) {
   // The big pieces change only off-camera (H.xpHeld: a load, a return, a jump of the clock); the evening's light is the strings' clock (core/harbor-xmas.js)
   const xprom = Mprom.createXmasProm(); xprom.treeLight = Mprom.treeLight; C.still.setDeco(xprom.deco);
   let xpGather = null;
-  const XE = { L: null, prom: null, ev: null, light: null, until: 1e9, T: null, power: 1, fade: 1, tier: 2, motion: true, t: 0, wet: 0, snow: 0, dpr: 2, strings: 0, blade: null, sway: i => C.swayOf(i) }, XP_PIECES = { tree: false, bows: false, gifts: 0, lights: false };
+  const XE = { L: null, prom: null, ev: null, light: null, until: 1e9, T: null, power: 1, fade: 1, tier: 2, motion: true, t: 0, wet: 0, snow: 0, dpr: 2, strings: 0, share: 1, fadeS: knob('xmas.ramp').fadeS, blade: null, sway: i => C.swayOf(i) }, XP_PIECES = { tree: false, bows: false, gifts: 0, lights: false };
   /** a forced lighting's moment (s, the city clock): the tree dark a breath, then up; the first night: the crowd walks in first */
   const forcedT = F => (F === 'tree' ? C.forceAtOf('xmas-tree') + 4 : C.forceAtOf('xmas-ceremony') + 72);
   /** THE FIRST NIGHT's crowd: the lighting's moment (abs s) it gathers for | null — the season's first evening, its sky clear; a forced one walks in at once */
@@ -53,6 +53,7 @@ export function createXmasWire(C, H, Msign, Mprom) {
     const E = XE, Pc = XP_PIECES, nowS = C.clock.now() / 1000, dark = litK(C.DK, 'lamps');
     Pc.tree = !!(H.xpHeld && H.xpHeld.tree); Pc.bows = !!(H.xpHeld && H.xpHeld.bows); Pc.gifts = H.xpHeld ? H.xpHeld.gifts : 0; Pc.lights = !!(F || (H.xpNow && H.xpNow.lights));
     E.L = C.L; E.prom = up ? Pc : null;
+    E.share = F ? 1 : H.xrNow ? H.xrNow.share : 1;   // (THE CHRISTMAS RAMP: the two trees' lights, bottom-up, with the sign's bulbs; a force = the full look)
     // (the evening's clock to the frame: the look's local second + the time since it was taken)
     xpEv2.off = F ? null : H.xpEv.off == null ? null : H.xpEv.off + (nowS - Math.floor(C.lkMs / 1000));
     xpEv2.on = F === 'peak' ? (dark > 0.25 ? 1e9 : -1e9) : F ? nowS - forcedT(F) : H.xpEv.on + (nowS - Math.floor(C.lkMs / 1000));

@@ -7,7 +7,7 @@ import { project } from '../../core/harbor-layout.js';
 import { xmasPrelude, xmasEvening } from '../../core/harbor-xmas.js';
 import { litK } from '../../core/harbor-dark.js';
 import { paradeWindow, paradeUnits } from '../../core/harbor-parade.js';
-import { latchBig, xmasSign, xmasProm, holidayAt, halloweenPieces, dotdPieces, thanksgivingPieces, lightRules, titleHoliday } from '../../core/harbor-holiday.js';
+import { latchBig, xmasSign, xmasProm, xmasRamp, holidayAt, halloweenPieces, dotdPieces, thanksgivingPieces, lightRules, titleHoliday } from '../../core/harbor-holiday.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 
 // (scene.js's own module-level helpers this code uses — copied)
@@ -60,10 +60,10 @@ export function createSceneHoliday(C) {
   }
   // THE CHRISTMAS SIGN + PROMENADE — the state (held, latched: holidayTick) is here; everything they do a frame = xmas-wire.js, LAZY with the sign's + the
   // promenade's own modules (THE BOOT CLEANUP): asked for at the first frames, never holding the reveal, only in the season / by a force
-  let xsHeld = null, xsNow = null, xpHeld = null, xpNow = null, xpEv = { on: -1e9, off: null }, xpHP = null, xw = null, xwLoading = false;
+  let xrNow = null, xsHeld = null, xsNow = null, xpHeld = null, xpNow = null, xpEv = { on: -1e9, off: null }, xpHP = null, xw = null, xwLoading = false;
   const xpForce = () => (C.clock.force.has('xmas-peak') ? 'peak' : C.clock.force.has('xmas-ceremony') ? 'ceremony' : C.clock.force.has('xmas-tree') ? 'tree' : null);
   const xpUp = () => !!(xpHeld && xpHeld.tree) && !C.clock.force.has('no-holiday-props');
-  const XH = { get xsHeld() { return xsHeld; }, get xsNow() { return xsNow; }, get xpHeld() { return xpHeld; }, get xpNow() { return xpNow; }, get xpEv() { return xpEv; }, xpForce, DRESS_COLS, PINK4 };
+  const XH = { get xsHeld() { return xsHeld; }, get xsNow() { return xsNow; }, get xpHeld() { return xpHeld; }, get xpNow() { return xpNow; }, get xpEv() { return xpEv; }, get xrNow() { return xrNow; }, xpForce, DRESS_COLS, PINK4 };
   function xmasLoad() {
     if (xw || xwLoading || !(xpForce() || C.clock.force.has('sign-xmas') || (xsHeld && xsHeld.up) || (xpHeld && (xpHeld.tree || xpHeld.bows)) || (xpNow && xpNow.lights))) return;
     xwLoading = true;
@@ -130,6 +130,9 @@ export function createSceneHoliday(C) {
     C.XP = xmasPrelude(lc, { dusk: C.duskH });
     if (C.clock.force.has('xmas-lights')) C.XP = { ...C.XP, lights: 1, lit: true };
     if (C.clock.force.has('shoppers')) C.XP = { ...C.XP, rush: 1 };
+    // THE CHRISTMAS RAMP (core/harbor-holiday.js#xmasRamp — the timetable's xmas.ramp): the strings' + the two trees' share lit tonight; a force shows the full look
+    xrNow = xmasRamp(lc);
+    C.XP.share = C.clock.force.has('xmas-lights') || C.clock.force.has('xmas-peak') ? 1 : xrNow ? xrNow.share : 1;
     if (C.treeHeld == null || C.bigRelatch) C.treeHeld = !!(C.XP.tree || C.clock.force.has('treestand'));
     if (C.clock.force.has('treestand')) C.treeHeld = true;
     xsNow = xmasSign(lc);

@@ -8,11 +8,12 @@
 //   THE PRESENTS  one row a count of the atlas (the day's row is cut out at the decode): day · gold · night · lit by the bulbs
 //   THE TWINKLE   a few baked glows on bulbs we see, breathing (opacity only; none at tier 0 / reduced motion); the star's gleam as it lights
 //   THE LIGHTS    warm mini lights on the maple's + the crabapple's own branches (their plan: core/harbor-trees.js), baked into one picture a tree: the light
-//                 on the bark + the snow, the points; they sway with the crown
+//                 on the bark + the snow, the points; they sway with the crown. THE CHRISTMAS RAMP: only the lowest share lit (the sign's day, bottom-up)
 //   THE BOWS      drawn INTO the benches' sprites (still.js#deco — so the crisp overlay shows them too)
 import { project, groundY } from '../../core/harbor-layout.js';
 import { XTREE } from '../../core/harbor-holidayfolk.js';
 import { treePlan } from '../../core/harbor-trees.js';
+import { rampRanks } from '../../core/harbor-holiday.js';
 import { rngFrom, hashString } from '../../core/rng.js';
 import { safeCtx, freeCanvases, BAKE_CAP } from '../../ui/canvas-safe.js';
 
@@ -85,7 +86,7 @@ export function createXmasProm() {
     pic(file, box).then(p => { busy.delete(name); if (dead || g !== gen) { drop(p); return; } P[name] = p; stat.pics++; if (name === 'bowD' || name === 'bowN') bowKey++; }, e => { busy.delete(name); failed.set(name, performance.now()); console.warn('[harbor] christmas art', e); });
   }
   const free = n => { if (P[n]) { drop(P[n]); delete P[n]; } };
-  function freeAll() { gen++; busy.clear(); for (const n of Object.keys(P)) free(n); giftN = -1; for (const k of Object.keys(lit)) { freeCanvases(lit[k].cv); delete lit[k]; } bowKey++; }
+  function freeAll() { gen++; busy.clear(); for (const n of Object.keys(P)) free(n); giftN = -1; for (const k of Object.keys(lit)) { if (lit[k].cv) freeCanvases(lit[k].cv); if (lit[k].prev) freeCanvases(lit[k].prev); delete lit[k]; } bowKey++; }
   const onVis = () => { const h = document.visibilityState === 'hidden'; if (h === awayHid) return; awayHid = h; if (h) freeAll(); };
   document.addEventListener('visibilitychange', onVis);
 
@@ -174,24 +175,40 @@ export function createXmasProm() {
       row(i - 1, i > 0 ? 1 - f : 0); row(i, f); }
     c.restore();
   }
-  // ---- THE LIGHTS ON THE TWO PROMENADE TREES: one picture a tree (the light on its bark + snow, the points), + a few that twinkle
+  // ---- THE LIGHTS ON THE TWO PROMENADE TREES: one picture a tree (the light on its bark + snow, the points), + a few that twinkle.
+  // THE CHRISTMAS RAMP (core/harbor-holiday.js#xmasRamp): only the LOWEST share of its lights is baked in (e.share × n, bottom-up — the sign's day); a new
+  // share re-bakes it once — while it shines the old picture stays under the new one, cross-fading over fadeS (the shared lights never dip: 'lighter' sums)
   const lit = Object.create(null);
+  /** the tree's lights, their ramp ranks, its plan (pure + seeded: once a tree) */
+  function ptsOf(t, i) {
+    const id = `p${i}`; let q = lit[id];
+    if (q && q.tx === t.x && q.tz === t.z) return q;
+    const pts = treeLights(t, { i: t.v ?? i }), plan = treePlan(t, { season: 'winter', phase: 0.3, i: t.v ?? i }), rank = new Int16Array(pts.length);
+    rampRanks(pts.map(p => p.v), pts.map(p => p.u), rank);
+    return (lit[id] = { tx: t.x, tz: t.z, pts, plan, rank });
+  }
   function litOf(e, t, i, dpr) {
-    const cam = e.L.cam, s = cam.F / t.z, snow = e.snow > 0.25 ? 1 : 0, key = `${cam.W}x${cam.H}|${t.x.toFixed(2)}|${t.z}|${dpr}|${snow}`, id = `t${i}`;
-    let o = lit[id]; if (o && o.key === key) return o;
+    const cam = e.L.cam, s = cam.F / t.z, snow = e.snow > 0.25 ? 1 : 0, id = `t${i}`, Q = ptsOf(t, i), n = Q.pts.length, k = Math.round(clamp01(e.share == null ? 1 : e.share) * n);
+    let o = lit[id];
+    if (o && o.W === cam.W && o.H === cam.H && o.tx === t.x && o.tz === t.z && o.dpr === dpr && o.snow === snow && o.k === k) return o;
+    // (the share moved while it shines → the picture it showed fades out under the new one; a resize / the snow / off-screen = simply the new one)
+    const fade = !!(o && o.k !== k && o.W === cam.W && o.H === cam.H && o.dpr === dpr && o.snow === snow && e.strings > 0.01);
     const pad = 0.5, w = t.w + 2 * pad, h = t.h + 2 * pad + t.trunk * 0.4, [fx, fy] = project(cam, t.x, 0, t.z), x0 = fx - w / 2 * s, y0 = fy - (t.trunk + t.h + pad) * s;
-    const cv = o ? o.cv : document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * s * dpr)); cv.height = Math.max(1, Math.ceil(h * s * dpr));
+    let cv = o ? o.cv : null, prev = o ? o.prev : null;
+    if (fade) { const sw = prev || document.createElement('canvas'); prev = cv; cv = sw; } else if (prev) { prev.width = prev.height = 0; prev = null; }
+    if (!cv) cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.ceil(w * s * dpr)); cv.height = Math.max(1, Math.ceil(h * s * dpr));
     const x = safeCtx(cv); if (!x) return null;
     x.setTransform(dpr, 0, 0, dpr, -x0 * dpr, -y0 * dpr);
-    const pts = treeLights(t, { i: t.v ?? i }), plan = treePlan(t, { season: 'winter', phase: 0.3, i: t.v ?? i }), X = u => fx + u * s, Y = v => fy - v * s;
+    const pts = Q.pts.filter((p, j) => Q.rank[j] < k), top = pts.reduce((m, p) => Math.max(m, p.v), -1e9), X = u => fx + u * s, Y = v => fy - v * s;
     x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
-    // the warm light lying on the branches (wider + brighter where snow lies on them), a soft glow about each light, its point
-    for (const g of plan.segs) { if (g.d < 1 || g.d > 5) continue; x.strokeStyle = `rgba(255,${snow ? 206 : 176},${snow ? 146 : 104},${snow ? 0.2 : 0.17})`; x.lineWidth = Math.max(0.5, (g.w0 * 0.75 + (snow ? 0.03 : 0)) * s); x.beginPath(); x.moveTo(X(g.x0), Y(g.y0)); x.lineTo(X(g.x1), Y(g.y1)); x.stroke(); }
+    // the warm light lying on the branches (wider + brighter where snow lies on them — up to the highest lit light), a soft glow about each light, its point
+    for (const g of Q.plan.segs) { if (g.d < 1 || g.d > 5 || Math.min(g.y0, g.y1) > top) continue; x.strokeStyle = `rgba(255,${snow ? 206 : 176},${snow ? 146 : 104},${snow ? 0.2 : 0.17})`; x.lineWidth = Math.max(0.5, (g.w0 * 0.75 + (snow ? 0.03 : 0)) * s); x.beginPath(); x.moveTo(X(g.x0), Y(g.y0)); x.lineTo(X(g.x1), Y(g.y1)); x.stroke(); }
     for (const p of pts) { const px = X(p.u), py = Y(p.v), R = 0.34 * s, g = x.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, 'rgba(255,190,108,0.3)'); g.addColorStop(0.45, 'rgba(255,170,84,0.09)'); g.addColorStop(1, 'rgba(255,170,80,0)'); x.fillStyle = g; x.fillRect(px - R, py - R, R * 2, R * 2); }
     for (const p of pts) { const px = X(p.u), py = Y(p.v), r = Math.max(0.55, 0.055 * s); x.fillStyle = 'rgba(255,206,134,0.95)'; x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,240,206,0.95)'; x.beginPath(); x.arc(px, py, r * 0.55, 0, TAU); x.fill(); }
     const order = pts.slice().sort((a, b) => a.tw - b.tw).slice(0, 7);
-    o = lit[id] = { key, cv, x: x0, y: y0, w: w * s, h: h * s, foot: fy, s, tw: order.map((p, j) => ({ x: X(p.u), y: Y(p.v), f: 0.14 + 0.05 * j % 0.2 + 0.02 * j, ph: p.tw * 7 })), n: pts.length };
-    stat.lights[id] = { kind: t.kind, n: pts.length, x: Math.round(x0), y: Math.round(y0), w: Math.round(w * s), h: Math.round(h * s) };
+    o = lit[id] = { W: cam.W, H: cam.H, tx: t.x, tz: t.z, dpr, snow, k, cv, prev, f0: fade ? e.t : -1e9, x: x0, y: y0, w: w * s, h: h * s, foot: fy, s, tw: order.map((p, j) => ({ x: X(p.u), y: Y(p.v), f: 0.14 + 0.05 * j % 0.2 + 0.02 * j, ph: p.tw * 7 })), n: pts.length };
+    stat.lights[id] = { kind: t.kind, n: pts.length, of: n, x: Math.round(x0), y: Math.round(y0), w: Math.round(w * s), h: Math.round(h * s) };
     return o;
   }
   /** pass: 'ground' = the crabapple (its crown stands behind the people) · 'top' = the framing maple (over them) */
@@ -201,13 +218,16 @@ export function createXmasProm() {
     for (let i = 0; i < T.length; i++) {
       const t = T[i]; if (t.kind === 'crab' ? pass !== 'ground' : !t.big || pass !== 'top') continue;
       const o = litOf(e, t, i, Math.min(BAKE_CAP, Math.max(1, e.dpr))); if (!o) continue;
-      const sw = e.sway ? e.sway(i) : 0;
+      const sw = e.sway ? e.sway(i) : 0, f = o.prev ? clamp01((e.t - o.f0) / (e.fadeS || 2.5)) : 1;
+      if (o.prev && f >= 1) { o.prev.width = o.prev.height = 0; o.prev = null; }
       c.save();
       // (the crabapple stands BEHIND the speakeasy's blade: never a light over its letters)
       if (pass === 'ground' && e.blade) { const b = e.blade; c.beginPath(); c.rect(o.x - 20, o.y - 20, o.w + 40, o.h + 40); c.rect(b.x, b.y, b.w, b.h); c.clip('evenodd'); }
       if (sw) c.transform(1, 0, -sw, 1, sw * o.foot, 0);
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; c.drawImage(o.cv, o.x, o.y, o.w, o.h);
-      if (e.motion && e.tier > 0) { bakeGlows(); for (let j = 0; j < o.tw.length; j++) { const q = o.tw[j], v = 0.5 + 0.5 * Math.sin((e.t * q.f + q.ph) * TAU), r = 0.3 * o.s; c.globalAlpha = a * 0.8 * v * v; if (c.globalAlpha > 0.01 && glow) c.drawImage(glow.w, q.x - r, q.y - r, r * 2, r * 2); } }
+      c.globalCompositeOperation = 'lighter';
+      if (o.prev) { c.globalAlpha = a * (1 - f); c.drawImage(o.prev, o.x, o.y, o.w, o.h); }
+      c.globalAlpha = a * f; c.drawImage(o.cv, o.x, o.y, o.w, o.h);
+      if (e.motion && e.tier > 0) { bakeGlows(); for (let j = 0; j < o.tw.length; j++) { const q = o.tw[j], v = 0.5 + 0.5 * Math.sin((e.t * q.f + q.ph) * TAU), r = 0.3 * o.s; c.globalAlpha = a * f * 0.8 * v * v; if (c.globalAlpha > 0.01 && glow) c.drawImage(glow.w, q.x - r, q.y - r, r * 2, r * 2); } }
       c.restore();
     }
   }

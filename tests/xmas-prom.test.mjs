@@ -101,3 +101,16 @@ test('THE WIRING: lazy (0 in the boot); the forces + the dates; the switches; fr
   assert.ok(kb < 3072 && kb > 200, `${kb.toFixed(0)} KB`); assert.ok(!readdirSync(dir).some(f => /\.(glb|gltf|png)$/.test(f)), 'no model ships');
   assert.match(read('js/screens/harbor/wheel.js'), /christmas: \{ rim: \[\[255, 52, 48\], \[64, 255, 112\], \[255, 196, 70\]\]/);
 });
+
+test('THE CHRISTMAS RAMP on the two trees: the lowest share lit (the sign\'s day), bottom-up; a new share fades in over the old picture; any force = the full look', async () => {
+  const { rampRanks, xmasRamp } = await import('../js/core/harbor-holiday.js');
+  const L = L0(SIZES[1]);
+  for (const t of L.trees.filter(t => t.kind === 'crab' || t.big)) {
+    const a = treeLights(t), rank = rampRanks(a.map(p => p.v), a.map(p => p.u), new Int16Array(a.length)), k = Math.round(xmasRamp({ y: 2026, m: 12, d: 8, h: 21, mi: 0 }).share * a.length);
+    const on = a.filter((_, j) => rank[j] < k), off = a.filter((_, j) => rank[j] >= k);
+    assert.ok(on.length > 0 && off.length > 0, `${t.kind}: Dec 8 part lit`);
+    assert.ok(Math.max(...on.map(p => p.v)) <= Math.min(...off.map(p => p.v)), `${t.kind}: bottom-up`);
+  }
+  const S = read('js/screens/harbor/xmas-prom.js'), W = read('js/screens/harbor/xmas-wire.js');
+  assert.match(S, /rampRanks\(/); assert.match(S, /o\.prev/); assert.match(W, /E\.share = F \? 1 : H\.xrNow/);
+});

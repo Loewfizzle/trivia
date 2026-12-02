@@ -72,6 +72,29 @@ export function xmasProm(lc) {
 }
 
 /**
+ * THE CHRISTMAS RAMP (PURE; the timetable's `xmas.ramp` — the owner, Dec 1 2026): the speakeasy's strings + the two promenade trees' lights build WITH THE SIGN's
+ * bulbs → { day (1 = `from`), share (0..1: the share of their bulbs lit, bottom-up) } | null. share = day / (days to `full`), all lit from `full` on (to each
+ * piece's own end — xmas.prelude's `until`, xmas.prom's `lights`: this never ends them); a day before `from` (Black Friday's strings) = the first night's share.
+ * Days turn at `turnH`. Out of the season the pieces themselves are down — the answer then is only what they would show.
+ */
+export function xmasRamp(lc) {
+  if (!lc || !lc.y) return null;
+  const K = knob('xmas.ramp'), n = Math.floor(lcDays(lc) - K.turnH / 24), yy = lc.m <= 6 ? lc.y - 1 : lc.y;
+  const n0 = dn(yy, K.from[0], K.from[1]), span = dn(yy, K.full[0], K.full[1]) - n0 + 1, day = n - n0 + 1;
+  return { day, share: clamp01(Math.max(1, day) / span) };
+}
+/**
+ * THE RAMP's ORDER (PURE): ranks 0..n−1 for points ys (their height: bigger = higher), lowest first — ties by xs (left first) — into `out` (an Int16Array, reused).
+ * A point of rank r is lit once the lit count (share × n, eased) passes r: r + 1 → fully lit, between = its fade.
+ */
+export function rampRanks(ys, xs, out) {
+  const n = ys.length, idx = Array.from({ length: n }, (_, i) => i);
+  idx.sort((a, b) => ys[a] - ys[b] || xs[a] - xs[b]);
+  for (let r = 0; r < n; r++) out[idx[r]] = r;
+  return out;
+}
+
+/**
  * holidayAt(lc) → the state. lc: { y, m, d, h, mi, s? } local.
  */
 export function holidayAt(lc) {
