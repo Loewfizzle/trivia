@@ -565,12 +565,13 @@ export function createFlyers(C) {
    * GOING over his own kid), then she LIFTS AWAY (FLY.stay → + FLY.leave) and the run goes on — no end screen, no pause; the sounds as ever.
    */
   function shipAt(t, cap, after, lt, fly = false) {
+    if (fly && ship.parked) { if (ship.on) shipOff(); return; }   // (a flyby never comes back while the scene rests — rest() below)
     if (cap) need('mothership');   // (… and its bake: in the run's first frames — the count — never at the warning)
     if (ship.prime > 0 && --ship.prime === 0 && !ship.on) { ship.el.dataset.o = ship.el.dataset.t = ''; set(ship.el, 'o', '0'); }
     const w = cap ? clamp01((t - (cap - FLY.warn)) / FLY.warn) : 0, arr = after >= 0 ? after : cap && t >= cap ? (t - cap) * 1000 / TICK_HZ : -1;
     if (!cap || (w <= 0 && arr < 0) || (fly && arr > FLY.stay + FLY.leave)) { if (ship.on) shipOff(); return; }
     sfetch('ufo-hum'); sfetch('ufo-beam-on'); sfetch('ufo-lift');
-    shipDom(); ship.on = true;
+    shipDom(); ship.on = true; ship.fly = fly;
     // (THE FLYBY's leaving: `up` 0 → 1 as she lifts away — everything she brought goes with her)
     const up = fly && arr > FLY.stay ? ease(clamp01((arr - FLY.stay) / FLY.leave)) : 0, stay = 1 - up;
     const down = arr >= 0 ? easeOut(clamp01(arr / 700)) * stay : 0, peek = ease(clamp01((w - 0.62) / 0.38)) * stay, b = arr >= 0 ? ease(clamp01((arr - 380) / 420)) * (fly ? 1 - ease(clamp01((arr - FLY.stay) / 500)) : 1) : 0;
@@ -654,6 +655,10 @@ export function createFlyers(C) {
      *  arrival costs no frame — is LET GO while the end screen covers the scene, unless she is up on it (the gold finish: the top of
      *  the end screen is see-through); baked again as the scene wakes (the next match's count) */
     rest(on) {
+      // (JAYWALK ENDLESS — a run that ends MID-FLYBY: the end screen covers the scene, the frame stops — the flyby is put away whole (its dark,
+      //  its words, its sounds) and its canvases freed: never frozen behind the end card. The v1 / v2 finish keeps her up, as ever)
+      ship.parked = !!on;   // (night.js draws two more frames after rest(true): the flyby stays put away through them)
+      if (on && ship.on && ship.fly) shipOff();
       // (the go-live review: behind an end screen nothing is drawn — the Mothership's hum + rumble stayed at the level of their last
       //  frame and the music stayed ducked through the whole podium. They fade out as the scene rests; the music comes back up.)
       if (on) { const f = ship.on ? 2.4 : 0.6; if (snd.ship) snd.ship.stop(f); if (snd.rum) snd.rum.stop(f); snd.ship = snd.rum = null; duckNow = 1; }

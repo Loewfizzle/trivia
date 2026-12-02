@@ -104,11 +104,11 @@ test('THE TEST SWITCH: setCvSwitch moves it for a test only (the emulator\'s ?em
   assert.ok(src.includes("/[?&]emu(?:&|=|$)/.test(location.search"), 'an emulator page only');
 });
 
-test('THE RULE (database.rules.json): the proof\'s `cv` = the player\'s own, written ONCE, 1 or 2, within 3 h of its own GO — the smallest change (one leaf)', () => {
+test('THE RULE (database.rules.json): the proof\'s `cv` = the player\'s own, written ONCE, 1 · 2 · 3, within 3 h of its own GO — the smallest change (one leaf)', () => {
   const R = JSON.parse(readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8'));
   const n = R.rules.rooms.$code.jw.$match.$uid;
   assert.deepEqual(Object.keys(n), ['go', 'cv', 'c', 'k', 'e', '$other']);
   assert.match(n.cv['.write'], /auth\.uid === \$uid/); assert.match(n.cv['.write'], /!data\.exists\(\)/);
   assert.match(n.cv['.write'], /\/go'\)\.isNumber\(\)/); assert.match(n.cv['.write'], /\/go'\)\.val\(\) \+ 10800000/);
-  assert.equal(n.cv['.validate'], 'newData.isNumber() && (newData.val() === 1 || newData.val() === 2)');
+  assert.equal(n.cv['.validate'], 'newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3)', 'JAYWALK ENDLESS: + 3 (course rules v3)');
 });

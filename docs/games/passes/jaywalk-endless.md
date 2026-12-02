@@ -44,7 +44,7 @@ reads "no cv on a v3 GO" as v3 (THE RULES-LAG fallback — `versions.js#runVersi
 | daily | ACE | 229 · 370 · 478 · 627 | 1:27 · 2:30 · 3:17 · 4:06 | 0 / 400 |
 
 **The longest human-like run: 665 lanes, 4:43 (ACE, a match).** No human-like run of 4,800 was still in at THE MOTHERSHIP — on v3 as on v2 it is
-the rare moment (H6A's word). Most runs end by a car (55–80 %), then the Blackbird / a train / a log's edge; the blackout itself took < 2 %.
+the rare moment (H6A's word). Most runs end by a car (57–82 %), then the Blackbird / a train / a log's edge; the blackout itself took ≈ 2 % at most.
 **The PLANNER** (`bot.js#steadyBot` — a course-reading look-ahead SCRIPT, 480 ticks deep): it outruns the blackout at its full pace —
 **3,666–3,868 lanes, every run to THE CEILING** (12 / 12; before its fix it flinched at the ceiling's own end — `bot.js` now counts `cap` as lived).
 
@@ -83,5 +83,46 @@ the rare moment (H6A's word). Most runs end by a car (55–80 %), then the Black
 5. The end screen's **STILL IN AT THE MOTHERSHIP** line for a v3 run that saw her (the match podium + the daily end card).
 6. The histogram keeps its 600-lane top bucket (no human-like run passed 665).
 
-## THE RUNS
-(filled in at the end — below)
+## THE RUNS (local, the Beelink — the pass's own emulators + `DAILY_TEST=1 JW_CV_SWITCH_MS=0 serve.mjs --emu`; `JW_CV=0` = v3 on the pages)
+- unit `node --test tests/*.test.mjs`: **3,137 / 3,137** (JAYWALK's 389 — `tests/jaywalk-endless.test.mjs` new: 10)
+- the sims: `jaywalk-hold-sim.mjs 400 --endless` (4,800 human-like + 2,000 script runs) · `60 --endless --copy` + `60 --copy` (v2 on the same
+  tool — the before) · `6 --endless --planner` · the ceiling fixture + an 8-player 30:00 match timed
+- `e2e-jaywalk.mjs` **123 / 123** + `e2e-jaywalk-match.mjs` **124 / 124** side by side (v3 — 8c: the run still in at the flyby plays on to its
+  own out "RUN DOWN BY A VAN", 498 lanes, STILL IN AT THE MOTHERSHIP, no gold finish; the server's replay grants BEAM ME UP)
+- `e2e-jaywalk-daily-run.mjs` **90 / 90** (v3: "the try's version (record v3) = the day's = the course the phone plays") · `e2e-jaywalk-daily.mjs`
+  **ALL GREEN** (the old page plays the try's cv now)
+- `/api`: `daily-jaywalk.test.mjs` **9 / 9** (+ a fixed v3 day: a v2-only phone refused, the window 30:00 + the grace, a try past 5:00 counted to
+  its out with its card's feat) · `server.test.mjs` **81 / 83** — the 2 reds are FREEFALL's (`F4B → THE GO-LIVE` not_in_match · THE HELD
+  WINNER's "freefall: no fixture in 30"), the same 2 HIGH RISE ENDLESS logged red on the code before it; every JAYWALK case green
+- `rules.test.mjs` **112 / 112** (cv 3 accepted, 4 refused) · smoke **27 / 27**
+- Looks (390, `Downloads/NEON/jaywalk-endless/`): a match end (`e2e-match/h6a-ship-gold-finish.png` — now the v3 end: her out + STILL IN AT THE
+  MOTHERSHIP) · a daily end (`daily-run/jr-03-end1.png`) · the flyby in the lab, night + day (`?cv=3&mode=match&ship=1` · `&mode=daily&tod=noon`):
+  the warning, the arrival + STILL IN · KEEP GOING (the lanes readable under the 0.35 dark), the leave (the beam first, she rises), play on.
+  Found + fixed by looking: the lab's LOOK CHECK words sat on the red warning (they now clear after 3.5 s).
+- The season date set: not run (no season change).
+
+## FOUND BY THE FRESH-EYES REVIEW (a read-only reviewer on the whole diff — no MUST)
+- **SHOULD (fixed):** a run that ENDS MID-FLYBY (5:00 → 5:05 in the daily, the last kid in a match) — the end card covered a frozen flyby (the
+  dim 0.72, the dark 0.35, the words) because the scene rests and stops drawing. Now `flyers.js#rest` puts the flyby away whole and keeps it
+  away through the two frames night.js still draws (`ship.parked`); proven headless (the lab mid-flyby → `rest(true)` → dim / shade / words 0).
+- **SHOULD (named — OPEN FOR BEN 2):** on v3 a rival still hopping holds every phone off the podium until its own out — up to THE CEILING
+  (30:00 + 9 s) for a script that never dies (the owner's rule: the podium at the LAST out; out players can leave at any time). The FAR LINE
+  holds such a run afterwards.
+- NITs (named, not changed): `jwScore` ranks two runs past 27:46 with the same lanes as a tie (only far-line runs get there; `JW_SPAN` kept —
+  stored scores use it) · a match node's chunk index runs out at ≈ 20 min for a NON-STOP hopper (8.3 chunks a second — only far-line runs) ·
+  /admin's meta line for a FAR-held row still shows its waits (its WHY line is right: PAST THE FAR LINE) · an unversioned node on a v3 GO is
+  judged as v3 (the rules-lag fallback — a pre-J2 phone would only lose) · an old v2-build phone still open after the switch is refused 'version'
+  (J2's exposure — ONE DEPLOY AT A TIME reloads it).
+- Clean (checked): v1 + v2 frozen (every path) · no `cv === 2` left · the phone and the server on the same cv (solo, match, daily, the ghosts,
+  the tap queue) · the director (never ends at 6:00, the ceiling the last resort) · the daily (z, liveTry, buckets, splits) · THE FAR LINE's
+  plumbing · the flyby (no exception path).
+
+## OPEN FOR BEN
+1. **RE-PUBLISH database.rules.json** — `Downloads\NEON\database.rules.dec2-jwendless.json` → Firebase console → Realtime Database → Rules →
+   Publish (JAYWALK: a proof node's `cv` may be 3 · it also carries HIGH RISE ENDLESS's daily-leg leaf if that publish is still owed). Nothing
+   breaks before it (the fallback: no cv on a v3 GO = v3).
+2. **YOUR CALL — the podium waits for the LAST out, up to 30:00:** a rival who never dies (a script) keeps the room's podium waiting until THE
+   CEILING. Want a shorter wait for runs past THE FAR LINE (e.g. the podium once only far-line runs are left)? One rule in the director.
+3. **YOUR CALL — THE FAR LINE** (1,300 lanes, v3 match / daily — held, never refused): the number is `hold.js#HOLD_FAR`.
+4. YOUR iPHONE: https://neonspeakeasy.com/jaywalk-lab.html?cv=3&mode=match&ship=1 (the flyby, 15 s in) · …&mode=daily&ship=1&tod=noon (by day) ·
+   a real match with the family after 4 am Dec 3 — the podium only after the LAST one is out.
