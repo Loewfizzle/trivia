@@ -25,8 +25,9 @@
 .lo-net-btn { position: absolute; right: 8px; top: calc(4px + env(safe-area-inset-top)); min-width: 56px; min-height: 44px; border: 1px solid #57f287; border-radius: 8px; background: rgba(5, 3, 13, 0.7); color: #57f287; font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.1em; touch-action: manipulation; }
 .lo-banner { position: absolute; left: 50%; top: calc(56px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: 92%; padding: 8px 14px; border-radius: 8px; background: rgba(5, 3, 13, 0.85); border: 1px solid #6b7393; color: #fff; font-family: var(--font-mono); font-size: 14px; text-align: center; pointer-events: none; }
 .lo-alarm { position: absolute; left: 0; right: 0; top: 0; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; background: #ff3b4f; color: #fff; font-family: var(--font-mono); font-weight: 700; font-size: 15px; text-align: center; z-index: 5; }
-.lo-panel { position: absolute; left: 6px; right: 6px; bottom: calc(6px + env(safe-area-inset-bottom)); margin: 0; padding: 10px; border-radius: 8px; background: rgba(5, 3, 13, 0.88); border: 1px solid #2a3150; color: #d7f7e2; font-family: var(--font-mono); font-size: 11px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; max-height: 46%; overflow: hidden; }
+.lo-panel { position: absolute; left: 6px; right: 6px; bottom: calc(6px + env(safe-area-inset-bottom)); margin: 0; padding: 10px; border-radius: 8px; background: rgba(5, 3, 13, 0.88); border: 1px solid #2a3150; color: #d7f7e2; font-family: var(--font-mono); font-size: 11px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; max-height: 52%; overflow: hidden; }
 .lo-result { position: static; pointer-events: auto; text-align: left; max-height: 240px; overflow: auto; -webkit-user-select: text; user-select: text; }
+.lo-link { overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .lo-line { margin: 0; font-family: var(--font-mono); font-size: 14px; line-height: 1.4; }
 .lo-ok { color: #57f287; }
 .lo-bad { color: #ff8a96; }

@@ -26,7 +26,7 @@ export function createFakeDb({ start = 1_700_000_000_000 } = {}) {
     const mine = s => seatOf(uid) === s;
     const at = p => (patch && p in patch ? patch[p] : read(p));
     switch (rest[0]) {
-      case 'meta': return old === null && v && v.host === uid && Number.isInteger(v.seed) && v.d >= NET.delayMin && v.d <= NET.delayMax;
+      case 'meta': return old === null && v && v.host === uid && Number.isInteger(v.seed) && v.d >= NET.roomDelayMin && v.d <= NET.delayMax;
       case 'n': { const cur = Number(read(`${root}/n`)) || 0; return t0 === null && v === cur + 1 && v <= NET.maxSeats && at(`${root}/seat/${uid}`) === String(cur) && read(`${root}/seat/${uid}`) === null; }
       case 'seat': { const cur = Number(read(`${root}/n`)) || 0; return rest[1] === uid && old === null && t0 === null && read(`${root}/meta`) !== null && v === String(cur) && at(`${root}/n`) === cur + 1; }
       case 't0': return old === null && v === now && (seatOf(uid) !== null || read(`${root}/meta/host`) === uid) && (Number(read(`${root}/n`)) || 0) >= 1;
@@ -134,17 +134,22 @@ export function createFakeDb({ start = 1_700_000_000_000 } = {}) {
  */
 import { createNet, hostMatch, takeSeat, startMatch } from '../../js/games/lightsout/net.js';
 import { botInput, botMemory } from '../../js/games/lightsout/bot.js';
-export async function createRoom({ players = [{}, {}], seed = 12345, delay = 4, match = 'testm' } = {}) {
+export async function createRoom({ players = [{}, {}], seed = 12345, delay = 4, match = 'testm', rollback = 0 } = {}) {
   const db = createFakeDb(), nets = [], dbs = [], uids = [], events = [], alive = [];
   const mk = (i, o = {}) => {
     const uid = uids[i] || (uids[i] = `uid${i}`), d = db.client(uid, o), mem = botMemory();
+    // (`rollback` = the room's window, a player's own `rollback` overrides it: 0 = plain lockstep — P1's tests; P2's pass NET.rollback.
+    //  `ownDelay` / `spike` = the lab's switches. A bot reads THE PICTURE's world, like a thumb would: L.P — the confirmed one without rollback)
     const net = createNet({ db: d, match, uid, watch: !!o.watch, perf: d.perf, bendAt: o.bendAt === undefined ? -1 : o.bendAt,
-      input: () => (net.L && net.stats.me >= 0 ? botInput(net.L.S, net.stats.me, mem, o.skill === undefined ? 2 : o.skill) : 240),
+      rollback: o.rollback === undefined ? rollback : o.rollback, ownDelay: o.ownDelay || 0, spike: o.spike || 0, spikeSeed: o.spikeSeed || i + 1,
+      input: () => (net.L && net.stats.me >= 0 ? botInput(net.L.P, net.stats.me, mem, o.skill === undefined ? 2 : o.skill) : 240),
       onEvent: (name, data) => events.push({ i, name, data, at: db.now() }) });
     dbs[i] = d; nets[i] = net; alive[i] = true;
     return net;
   };
-  const tick = async ms => { await db.run(ms); for (let i = 0; i < nets.length; i++) if (alive[i]) nets[i].pump(); };
+  // (`sleep[i]` > the clock: that phone's timer is asleep — it pumps nothing until then: the THROTTLED case)
+  const sleep = [];
+  const tick = async ms => { await db.run(ms); for (let i = 0; i < nets.length; i++) if (alive[i] && !(sleep[i] > db.now())) nets[i].pump(); };
   const run = async ms => { for (let t = 0; t < ms; t += 16) await tick(16); };
   const runUntil = async (fn, maxMs = 600_000) => { for (let t = 0; t < maxMs; t += 16) { await tick(16); if (fn()) return true; } return false; };
   for (let i = 0; i < players.length; i++) mk(i, players[i]);
@@ -158,6 +163,8 @@ export async function createRoom({ players = [{}, {}], seed = 12345, delay = 4, 
   await db.run(500);
   const ps = startMatch(dbs[0], match); await db.run(500); await ps;
   return { db, nets, dbs, uids, events, match, run, runUntil,
+    /** phone i's timer sleeps for `ms` (nothing pumped) */
+    nap(i, ms) { sleep[i] = db.now() + ms; },
     /** the phone vanishes (no more writes, no more reads) */
     kill(i) { alive[i] = false; dbs[i].kill(); nets[i].close(); },
     /** a fresh phone for seat i's account (a refresh) — or a late spectator */

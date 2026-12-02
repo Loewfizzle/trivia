@@ -55,6 +55,20 @@ test('THE LAB: the page\'s writes go through firebase.js; the alarm is loud + re
   for (const f of ['engine.js', 'lockstep.js', 'replay.js', 'net.js', 'bot.js', 'tuning.js', 'rng.js']) assert.ok(![...read(`${LO}${f}`).matchAll(/from '([^']+)'/g)].some(m => /wsmeter|lab-|firebase/.test(m[1])), `${f} imports no lab file, no database`);
 });
 
+test('P2 — NET FEEL in the lab: a bot is a whole client with the same rollback + switches; it tells the page when its own timer drifted', () => {
+  const w = read(`${LO}lab-bot.worker.js`), lab = read(`${LO}lab.js`), net = read(`${LO}net.js`);
+  assert.match(w, /botInput\(net\.L\.P, net\.stats\.me, mem, skill\)/, 'a bot reads the world of THE PICTURE, like a thumb');
+  assert.match(w, /rollback, ownDelay: delay \|\| 0, spike, spikeSeed: 7919 \* id,/, 'the rollback window of the page, delay + spike switch — its own seed');
+  assert.match(lab, /b\.w\.postMessage\(\{ cmd: 'boot', id: b\.id, emu: useEmulator, skill: OPT\.skill, rollback: OPT\.rollback, spike: OPT\.spike \}\);/);
+  assert.match(lab, /else if \(m\.name === 'late' && net\) net\.noteLate\(m\.data\.seat, m\.data\.from, m\.data\.to\);/, 'THROTTLED: the late timer of a bot reaches the wait classes of the page');
+  assert.match(net, /say\('late', \{ seat: me, from: p0, to: prod - 1, ms: gap \}\);/);
+  assert.match(lab, /createNet\(\{ db, match: m, uid, input, watch: OPT\.watch, onEvent, bendAt: OPT\.desync \? 200 : -1, rollback: OPT\.rollback, ownDelay: OPT\.ownDelay \? OPT\.delay : 0, spike: OPT\.spike, spikeSeed: 9001 \}\);/);
+  assert.match(lab, /hostMatch\(db, m, uid, \{ seed: [^}]+, delay: roomDelay\(OPT\.delay\) \}\)/, 'the meta.d of the room stays what the rules take (2 … 8) — a lower delay is the own delay of each phone');
+  assert.match(lab, /lightsout-lab\?join=\$\{match\.toUpperCase\(\)\}/, 'A REAL SECOND DEVICE: the room shows its join link');
+  // (the net + the lockstep import no view: feel.js + the bench are the lab's / the view's)
+  for (const f of ['engine.js', 'lockstep.js', 'replay.js', 'net.js', 'bot.js', 'tuning.js', 'rng.js']) assert.ok(![...read(`${LO}${f}`).matchAll(/from '([^']+)'/g)].some(m => /feel|bench/.test(m[1])), `${f} imports no view math`);
+});
+
 test('THE VIEW: the colour rules + no layout read in a frame', () => {
   const v = read(`${LO}lab-view.js`);
   assert.match(v, /SEAT_COLORS = Object\.freeze\(\['#35e0ff', '#4d7dff', '#b06bff', '#ffffff'\]\)/, 'CYAN · BLUE · VIOLET · WHITE');

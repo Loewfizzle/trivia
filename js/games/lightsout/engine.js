@@ -99,6 +99,18 @@ function moveBody(xs, ys, i, dx, dy, r) {
   }
   xs[i] = x; ys[i] = y;
 }
+/** a trooper WALKS one tick in direction m (0 … 15) — the one piece of code that moves a trooper (the tick's, and moveTrooper's below) */
+function walk(xs, ys, i, m) {
+  moveBody(xs, ys, i, Math.trunc(TSPD * DXI[m] / 1024), Math.trunc(TSPD * DYI[m] / 1024), TR);
+}
+/**
+ * A TROOPER's MOVE ALONE, from an input byte (P2 — THE INSTANT OWN TROOPER, feel.js): the VIEW re-applies a player's own pending inputs
+ * on a scratch copy with THE SAME code a tick runs — no rule is forked. `xs` / `ys` = any Int32Array pair (never the world's own).
+ */
+export function moveTrooper(xs, ys, i, b) {
+  const m = b >= 255 ? STOP : Math.floor(b / 15);
+  if (m < DIRS) walk(xs, ys, i, m);
+}
 const inBox = (x, y) => { for (let b = 0; b < NB; b += 4) if (x > BX[b] && x < BX[b + 2] && y > BX[b + 1] && y < BX[b + 3]) return true; return false; };
 
 /** a trooper is hit: at 0 → DOWNED (solo: the one SECOND WIND first) */
@@ -130,7 +142,7 @@ export function stepInto(S, inp) {
         else if (id < NA && aon[id]) { S.tls[i] = id; S.tlq[i] = S.asr[id]; }
       } else S.tpd[i] = half;
     } else S.tpd[i] = 0;
-    if (m < DIRS) { S.tdir[i] = m; moveBody(tx, ty, i, Math.trunc(TSPD * DXI[m] / 1024), Math.trunc(TSPD * DYI[m] / 1024), TR); }
+    if (m < DIRS) { S.tdir[i] = m; walk(tx, ty, i, m); }
   }
 
   // 2 — DOWNED: a standing teammate beside you counts the revive up (the bleed-out waits meanwhile); alone, the 15 s run

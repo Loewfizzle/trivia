@@ -12,13 +12,14 @@ const blocked = (x, y) => {
   for (let b = 0; b < BXS.length; b += 4) if (x > BXS[b] && x < BXS[b + 2] && y > BXS[b + 1] && y < BXS[b + 3]) return true;
   return false;
 };
+const ROUND = Object.freeze([0, 2, -2, 4, -4]);
 const toward = (dx, dy) => { let d = 0, top = dx * DX[0] + dy * DY[0]; for (let k = 1; k < DIRS; k++) { const v = dx * DX[k] + dy * DY[k]; if (v > top) { top = v; d = k; } } return d; };
 
 /** a bot's own memory (the second half of a lock-on waits a tick) — one a seat */
 export const botMemory = () => ({ half: 0 });
 
 /**
- * botInput(S, seat, mem, skill) → the byte. skill 0 = stands still (auto-fire only) · 1 = wanders on a fixed pattern · 2 = KITES: steps
+ * botInput(S, seat, mem, skill) → the byte. skill −1 = gives up (walks into the aliens) · 0 = stands still (auto-fire only) · 1 = wanders on a fixed pattern · 2 = KITES: steps
  * to where the nearest alien is farthest, drifts back to the middle, walks to a downed teammate to revive them; now and then it locks
  * the nearest alien / lets go again (so the lock-on bytes are in every log).
  */
@@ -39,7 +40,16 @@ export function botInput(S, seat, mem, skill = 2) {
     if (beat === 0 && near >= 0) { half = 1 + Math.floor(near / LOCK_BASE); mem.half = 1 + (near % LOCK_BASE); }
     else if (beat === 90) { half = 1 + Math.floor(LOCK_RELEASE / LOCK_BASE); mem.half = 1 + (LOCK_RELEASE % LOCK_BASE); }
   }
-  if (skill <= 0) return packInput(STOP, half);
+  // skill −1 = GIVES UP (a measured session's time is up): walks at the nearest alien — the run ends soon. Dead against a box (the alien
+  // pushing at its far side: the stand-off a kiting run can live in to THE CEILING) it takes the first of that direction, 45° and 90°
+  // either side whose next step is free — always the same side first, so it walks round the corner.
+  if (skill < 0) {
+    if (near < 0) { const dx = CX - x, dy = CY - y; return packInput(dx * dx + dy * dy < (30 * FP) * (30 * FP) ? STOP : toward(dx, dy), 0); }
+    const d = toward(S.ax[near] - x, S.ay[near] - y);
+    for (let k = 0; k < 5; k++) { const c = (d + ROUND[k] + DIRS) % DIRS; if (!blocked(x + Math.trunc(STEP * DX[c] / 1024), y + Math.trunc(STEP * DY[c] / 1024))) return packInput(c, 0); }
+    return packInput(d, 0);
+  }
+  if (skill === 0) return packInput(STOP, half);
   if (skill === 1) return packInput((Math.floor(S.tick / 12) * 5 + seat * 3) % 20, half);   // (16 … 19 = a pause)
   // a downed teammate, and nothing right on top of this bot → go and stand beside them
   if (near < 0 || nd > FLEE2) {

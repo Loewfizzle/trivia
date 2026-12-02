@@ -20,7 +20,7 @@
 //  is ~30 % of the room's download. "Each player writes ONLY their own" is the rules' job: seat/{auth.uid} must be that seat.)
 //
 // THE RULES OF THE NET
-//   · THE INPUT DELAY: the input sampled at clock tick T plays at tick T + delay (default 4 = 200 ms; the lab sets 2 … 8).
+//   · THE INPUT DELAY: the input sampled at clock tick T plays at tick T + delay (P1: 4 = 200 ms; P2, with rollback: 1 = 50 ms; the lab sets 1 … 8).
 //   · THE STALL: a tick runs only when EVERY playing seat's slot for it is IN THE DATABASE — a phone's own chunk counts only once the
 //     server has acknowledged it (never guessed, never played ahead of the write). Until then the world waits; the view keeps drawing.
 //     A STALL = the world a whole tick (50 ms) or more behind the clock; shorter = LATE (counted apart: nobody can see it).
@@ -29,18 +29,33 @@
 //     A phone that was marked idle meanwhile asks to be woken; it plays again from the tick the log names.
 //   · DESYNC: every phone writes its hash every 10 ticks and compares everyone's with its own — a mismatch is an ALARM (`desync`), never silent.
 //   · THE CLOCK is the server's (db.now()); the engine never sees it — only "which tick is due".
-import { createLockstep, packChunk, IDLE, WAKING } from './lockstep.js';
+// P2, NET FEEL (docs/lightsout.md "ROLLBACK" · "THE WAIT CLASSES"):
+//   · ROLLBACK (`rollback` = the window in ticks, 0 = off): after the confirmed world has run as far as the database lets it, THE
+//     PICTURE's world (L.P) is run ahead to the clock on predicted inputs (lockstep.js#predict). Nothing above changes: the own-ack gate,
+//     the hashes, idle / wake and the end are the CONFIRMED world's (L.S) — a phone still never commits ahead of what the database holds.
+//   · A FREEZE = the picture's world a whole tick or more behind the clock (a wait rollback could not cover: past the window). Without
+//     rollback the picture IS the confirmed world and every such wait is a freeze — P1's STALL, the same counter (`stalls`).
+//   · EVERY WAIT of the confirmed world (a due tick held a whole tick or more by one missing slot) is CLASSIFIED when it ends:
+//     OWN ACK (this phone's own write was slow) · REMOTE (another seat's chunk was late) · THROTTLED (the seat's own timer drifted: its
+//     pump came ≥ 100 ms after the one before, so it SAMPLED late — known for this phone, and for the seats that tell it: `noteLate`).
+//     The seat named is the FIRST one missing (lockstep.js#stall). A wait of ≥ 250 ms is a HANG; `waitAll` counts the hangs where EVERY
+//     playing seat's slot was still missing 250 ms in — nobody's seat in particular: this phone's line, or the database itself.
+import { createLockstep, packChunk, PLAYING, IDLE, WAKING } from './lockstep.js';
 import { rosterOf } from './replay.js';
 import { STOP_BYTE } from './engine.js';
 import { TICK_MS, HASH_EVERY, NET } from './tuning.js';
 
+const xs32 = x => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; return x >>> 0; };
+
 /** a match id (the lab: its room code, lower case) */
 export const MATCH_RE = /^[a-z0-9]{3,16}$/;
 export const loRoot = match => `lo/${match}`;
+/** a phone's own input delay (1 … 8) · what `meta.d` can hold of it (the rules take 2 … 8) */
 export const clampDelay = d => Math.max(NET.delayMin, Math.min(NET.delayMax, Math.floor(Number(d)) || NET.delay));
+export const roomDelay = d => Math.max(NET.roomDelayMin, clampDelay(d));
 
 /** HOST: a new match — its seed (a uint32) + the input delay. Once; a taken id is refused by the rules. */
-export const hostMatch = (db, match, uid, { seed, delay = NET.delay }) => db.set(`${loRoot(match)}/meta`, { host: uid, seed: seed >>> 0, at: db.TS, d: clampDelay(delay) });
+export const hostMatch = (db, match, uid, { seed, delay = NET.delay }) => db.set(`${loRoot(match)}/meta`, { host: uid, seed: seed >>> 0, at: db.TS, d: roomDelay(delay) });
 /** take a seat: the next free one, with the counter in ONE update (two phones at once: one is refused and reads again). → 0 … 3, −1 = full / started */
 export async function takeSeat(db, match, uid) {
   const root = loRoot(match);
@@ -87,18 +102,37 @@ export function createHist(step = 5, buckets = 400) {
  *   onEvent(name, data)   'seats' · 'start' · 'live' · 'idle' · 'desync' · 'over' · 'gone'
  *   perf()    a local stopwatch (ms) — measures only; never decides a tick
  *   bendAt    LAB ONLY (`?desync=1`): bend this phone's world at that tick → the alarm must fire
+ *   rollback  THE MAX ROLLBACK WINDOW (ticks; 0 = plain lockstep, the picture = the confirmed world)
+ *   ownDelay  THIS phone's own input delay (1 … 8; the lab's `?delay=`). 0 = the room's `meta.d` when its host set one above the rules'
+ *             floor, else the tuning's (NET.delay). The log does not care which delay a seat samples at (its slot is its slot); the
+ *             round trip's number assumes every seat uses the same one
+ *   spike     LAB ONLY (`?spike=N`): N in 1,000 chunk writes HANG 150 … 600 ms (seeded by `spikeSeed`) — everything this phone sends
+ *             queues behind a hang, in order (what a stalled socket does)
+ *   + onEvent 'late' { seat, from, to, ms } = this phone's own timer drifted (THROTTLED) · noteLate(seat, from, to) = another seat said so
  * pump() is called by the caller's own loop (a frame, a timer): it writes what is due, runs every tick that can run, and counts.
  */
-export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = false, onEvent = () => {}, perf = () => performance.now(), bendAt = -1 }) {
-  const root = loRoot(match), offs = [];
+export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = false, onEvent = () => {}, perf = () => performance.now(), bendAt = -1, rollback = NET.rollback, ownDelay = 0, spike = 0, spikeSeed = 1 }) {
+  const root = loRoot(match), offs = [], RB = Math.max(0, Math.min(NET.rollbackMax, rollback | 0));
   let state = 'boot', meta = null, roster = [], me = -1, T0 = 0, delay = NET.delay, L = null, mine = null;
   let prod = 0, blockedAt = -1, resendAt = 0, resending = false, lastHb = -1e9, lastWakeAsk = -1e9, lastIdleTry = -1e9, wakeFirst = true;
   let inEp = false, epTick = 0, epSeat = -1, liveOnce = false, liveSince = 0, overAt = 0, hashFrom = 1, rttFrom = 0, endSent = false, closed = false;
-  const wakeSeen = [], wakeQ = [], lastRx = [], theirs = [], theirGot = [];
+  let wTick = -1, wSeat = -1, wFrom = 0, wAll = false, wAsked = false, ranAt = 0, lastPump = -1, spikeRng = (spikeSeed >>> 0) || 1, holdUntil = 0;
+  const wakeSeen = [], wakeQ = [], lastRx = [], theirs = [], theirGot = [], heldQ = [];
+  // (the ticks a seat SAMPLED late — its own timer drifted: the last 8 stretches a seat, [from, to])
+  const lateRing = [0, 1, 2, 3].map(() => new Int32Array(16).fill(-9)), lateAt = new Uint8Array(4);
   const stats = {
-    state, seats: 0, me: -1, delay, tick: 0, wall: 0, live: false,
-    stalls: 0, lates: 0, longest: 0, stallMs: 0, bySeat: [0, 0, 0, 0], writes: 0, chunks: 0, refused: 0,
-    hashOk: 0, hashBad: 0, desync: null, over2s: 0, idleMarks: 0, rtt: createHist(), ack: createHist(),
+    state, seats: 0, me: -1, delay, rollback: RB, tick: 0, ptick: 0, wall: 0, live: false, frozen: false,
+    // THE PICTURE's world a whole tick or more behind the clock: with rollback = a FREEZE; without = every wait (P1's STALL) — one counter
+    stalls: 0, lates: 0, longest: 0, stallMs: 0, bySeat: [0, 0, 0, 0],
+    // every WAIT of the CONFIRMED world, by what held it (counted at a whole tick or more; shorter = waitShort)
+    //  hangs = the ones ≥ 250 ms · waitAll = the hangs where EVERY playing seat's slot was still missing a quarter of a second in: not one
+    //  seat's fault — this phone's line, or the database)
+    waitOwn: 0, waitRemote: 0, waitThrottled: 0, waitShort: 0, waitMs: 0, waitLongest: 0, waitBySeat: [0, 0, 0, 0], waitAll: 0, hangs: 0,
+    throttles: 0, throttleMs: 0, spikes: 0,
+    // ROLLBACK: the lockstep's own counts (rb = { n, ticks, deepest, depth[] } once the match runs) + what the re-runs cost here
+    rb: null, resimMs: 0, resimMax: 0,
+    writes: 0, chunks: 0, refused: 0,
+    hashOk: 0, hashBad: 0, desync: null, over2s: 0, idleMarks: 0, rtt: createHist(), ack: createHist(), rttSeat: [createHist(), createHist(), createHist(), createHist()],
     /** the minutes this phone has been live (the stalls' denominator) */
     liveMs: () => (liveOnce ? (overAt || perf()) - liveSince : 0),
   };
@@ -108,7 +142,7 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
     if (!L.addChunk(s, key, v)) return;
     lastRx[s] = perf();
     const k = Number(key);
-    if (k >= rttFrom) { const lat = db.now() - (T0 + (k + 1 - delay) * TICK_MS); if (lat > 2000) stats.over2s++; else stats.rtt.add(lat); }
+    if (k >= rttFrom) { const lat = db.now() - (T0 + (k + 1 - delay) * TICK_MS); if (lat > 2000) stats.over2s++; else { stats.rtt.add(lat); stats.rttSeat[s].add(lat); } }
   }
   function check(s, n) {
     if (theirs[s][n] === L.hashes[n]) { stats.hashOk++; return; }
@@ -124,9 +158,33 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
     if (n * HASH_EVERY <= L.S.tick) check(s, n);
   }
 
+  function noteLate(s, from, to) {
+    if (!(s >= 0 && s < 4)) return;
+    const r = lateRing[s], i = lateAt[s];
+    r[i] = from; r[i + 1] = to; lateAt[s] = (i + 2) & 15;
+  }
+  /** was seat s's chunk for that tick sampled late? (a chunk = 2 ticks: one either side counts) */
+  function wasLate(s, tick) {
+    const r = lateRing[s];
+    for (let i = 0; i < 16; i += 2) if (tick >= r[i] - 1 && tick <= r[i + 1] + 1) return true;
+    return false;
+  }
   function send(list, now, done = null) {
     if (!list.length) { if (done) done(); return; }
-    const hb = now - lastHb >= NET.hbMs, at = perf();
+    if (spike > 0) {
+      // (LAB ONLY — `?spike=N`: a seeded hang; whatever is sent meanwhile queues behind it, in order)
+      const at = perf();
+      if (!heldQ.length && at >= holdUntil) {
+        spikeRng = xs32(spikeRng);
+        if (spikeRng % 1000 < spike) { spikeRng = xs32(spikeRng); holdUntil = at + NET.spikeMinMs + spikeRng % (NET.spikeMaxMs - NET.spikeMinMs + 1); stats.spikes++; }
+      }
+      if (heldQ.length || at < holdUntil) { heldQ.push(list, done, at); return; }
+    }
+    transmit(list, now, done, perf());
+  }
+  function flush(now) { while (heldQ.length) { const list = heldQ.shift(), done = heldQ.shift(), at = heldQ.shift(); transmit(list, now, done, at); } }
+  function transmit(list, now, done, at) {
+    const hb = now - lastHb >= NET.hbMs;
     let p;
     if (list.length === 2 && !hb) p = db.set(`${root}/in/${me}/${list[0]}`, list[1]);
     else {
@@ -189,6 +247,19 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
     if (me >= 0) { db.expect(`${root}/e/${me}`, 'lightsout end: already written (a rejoin)'); stats.writes++; db.set(`${root}/e/${me}`, { t: L.S.tick, h: L.hash(), w: L.S.wave }).then(null, () => {}); }
     say('over', { tick: L.S.tick, wave: L.S.wave, hash: L.hash(), cause: L.S.cause, at: now });
   }
+  /** a WAIT of the confirmed world is over: counted + classified (a whole tick or more), else only noted as short */
+  function endWait(now) {
+    if (wTick < 0) return;
+    const dur = now - wFrom, s = wSeat, t = wTick;
+    wTick = -1;
+    if (dur < TICK_MS) { stats.waitShort++; return; }
+    if (wasLate(s, t)) stats.waitThrottled++; else if (s === me) stats.waitOwn++; else stats.waitRemote++;
+    stats.waitMs += dur; stats.waitBySeat[s]++;
+    if (wAll) stats.waitAll++;
+    if (dur > stats.waitLongest) stats.waitLongest = dur;
+    // (a HANG — rare: the lab keeps when it was, how long, on which seat, which class, and whether every seat was late at once)
+    if (dur >= NET.hangMs) { stats.hangs++; say('hang', { seat: s, tick: t, ms: Math.round(dur), cls: wasLate(s, t) ? 'throttled' : s === me ? 'own' : 'remote', all: wAll }); }
+  }
   function advance(now, wall) {
     let steps = 0;
     while (L.S.tick <= wall && steps < NET.catchUp) {
@@ -197,17 +268,36 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
       steps++;
       if (L.S.tick % HASH_EVERY === 0) hashTick(L.S.tick / HASH_EVERY);
     }
-    const behind = L.S.tick <= wall && !L.S.over;
+    if (steps) ranAt = now;
+    // ROLLBACK: the picture's world runs ahead of the confirmed one to the clock, on predicted inputs (at most the window)
+    if (RB) {
+      const a = perf(), back = L.predict(wall, prod);
+      if (back) { const ms = perf() - a; stats.resimMs += ms; if (ms > stats.resimMax) stats.resimMax = ms; }
+    }
+    const behindC = L.S.tick <= wall && !L.S.over, behind = L.P.tick <= wall && !L.S.over && !L.P.over;
     if (!liveOnce && !behind) { liveOnce = true; liveSince = perf(); say('live', { tick: L.S.tick }); }
     if (liveOnce) {
-      if (behind && steps < NET.catchUp && !inEp) { inEp = true; epTick = L.S.tick; epSeat = L.stall; }
+      // (a WAIT: the confirmed world held on one due tick by one missing slot)
+      if (behindC && steps < NET.catchUp && L.stall >= 0) {
+        if (wTick !== L.S.tick) { endWait(now); wTick = L.S.tick; wSeat = L.stall; wFrom = Math.max(T0 + wTick * TICK_MS, ranAt); wAll = false; wAsked = false; }
+        else if (!wAsked && now - wFrom >= NET.hangMs) {
+          // (a HANG, 250 ms in: is it ONE seat's slot that is still missing — or EVERY playing seat's at once? At a low delay every slot
+          //  is missing when a tick falls due; a quarter of a second later only a hang's are)
+          wAsked = true; wSeat = L.stall;
+          let playing = 0, missing = 0;
+          for (let s = 0; s < roster.length; s++) if (L.mode[s] === PLAYING) { playing++; if (!L.has(s, wTick & ~1)) missing++; }
+          wAll = playing > 1 && missing === playing;
+        }
+      } else endWait(now);
+      // (a FREEZE: the picture's world a whole tick or more behind the clock — without rollback, every wait)
+      if (behind && steps < NET.catchUp && !inEp) { inEp = true; epTick = L.P.tick; epSeat = L.stall; }
       if (inEp && !behind) {
         const dur = now - (T0 + epTick * TICK_MS);
         if (dur >= TICK_MS) { stats.stalls++; stats.stallMs += dur; if (dur > stats.longest) stats.longest = dur; if (epSeat >= 0) stats.bySeat[epSeat]++; } else stats.lates++;
         inEp = false;
       }
     }
-    stats.tick = L.S.tick; stats.wall = wall; stats.live = !behind || wall - L.S.tick < NET.liveLag;
+    stats.tick = L.S.tick; stats.ptick = L.P.tick; stats.wall = wall; stats.live = !behindC || wall - L.S.tick < NET.liveLag; stats.frozen = behind;
     if (L.S.over && !endSent) finish(now);
   }
   /** THE IDLE MARKER: the world has waited ≥ 3 s on one seat's slot and nothing of that seat arrived meanwhile → stamp its slot (first writer wins) */
@@ -236,8 +326,10 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
     if (!roster.length) { state = stats.state = 'gone'; say('gone', 'seats'); return; }
     me = watch ? -1 : roster.indexOf(uid);
     T0 = t0 + NET.leadMs;
-    L = createLockstep({ seats: roster.length, seed: meta.seed });
+    L = createLockstep({ seats: roster.length, seed: meta.seed, rollback: RB });
     mine = new Uint8Array(L.ceiling + 2).fill(STOP_BYTE);
+    if (me >= 0) L.own(me, mine);
+    stats.rb = L.rb;
     const wall0 = Math.floor((db.now() - T0) / TICK_MS);
     hashFrom = wall0 < 0 ? 1 : Math.floor(wall0 / HASH_EVERY) + 2; rttFrom = Math.max(0, wall0 + delay + 2);
     for (let s = 0; s < roster.length; s++) {
@@ -273,12 +365,19 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
   return {
     stats,
     get L() { return L; },
+    /** this phone's own input bytes by tick + the first tick not sampled yet (the view's INSTANT OWN TROOPER re-applies what is pending) */
+    get mine() { return mine; },
+    prod: () => prod,
+    /** the clock as a tick with its fraction (the view's blend — never a rule's) */
+    clock: () => (db.now() - T0) / TICK_MS,
+    noteLate,
     info: () => ({ state, me, seats: roster.length, roster: roster.slice(), delay, T0, meta }),
     async start() {
       meta = await db.get(`${root}/meta`);
       if (closed) return;
       if (!meta || typeof meta !== 'object') { state = stats.state = 'gone'; say('gone', 'meta'); return; }
-      delay = clampDelay(meta.d);
+      // (THE INPUT DELAY is this phone's own: the lab's, else the room's when its host set one above the rules' floor, else the tuning's)
+      delay = ownDelay > 0 ? clampDelay(ownDelay) : Number(meta.d) > NET.roomDelayMin ? clampDelay(meta.d) : NET.delay;
       state = stats.state = 'wait';
       offs.push(db.onValue(`${root}/seat`, v => { if (state === 'wait') say('seats', v || {}); }));
       offs.push(db.onValue(`${root}/t0`, v => { if (typeof v === 'number' && state === 'wait') begin(v); }));
@@ -286,8 +385,13 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
     pump() {
       if (state !== 'run' || closed) return;
       const now = db.now(), wall = Math.floor((now - T0) / TICK_MS);
+      if (heldQ.length && perf() >= holdUntil) flush(now);
       if (wall + delay < 0) return;
+      const gap = lastPump < 0 ? 0 : now - lastPump, p0 = prod;
+      lastPump = now;
       produce(now, wall);
+      // (THROTTLED: this phone's own timer drifted — what it sampled just now was sampled late, whatever the line does)
+      if (gap >= NET.throttleMs && me >= 0 && prod > p0 && wall >= 0) { stats.throttles++; stats.throttleMs += gap; noteLate(me, p0, prod - 1); say('late', { seat: me, from: p0, to: prod - 1, ms: gap }); }
       if (wall < 0) return;
       advance(now, wall);
       if (state !== 'run') return;

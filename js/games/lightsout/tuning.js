@@ -48,7 +48,10 @@ export const HASH_EVERY = 10;
 
 /** THE LOCKSTEP NET (js/games/lightsout/net.js — docs/lightsout.md "THE NET") */
 export const NET = Object.freeze({
-  delay: 4, delayMin: 2, delayMax: 8,   // THE INPUT DELAY (ticks): an input sampled at tick T plays at T + delay
+  // THE INPUT DELAY (ticks): an input sampled at tick T plays at T + delay. Each phone's OWN number (the log does not care which delay a
+  // seat samples at — its slot is its slot). P1 ran on 4; P2 (rollback on) measured 1 … 4 on the real database: 1 = the lowest that keeps
+  // rollbacks shallow (p95 depth 2 ticks — docs/lightsout.md "THE NUMBERS"). `roomDelayMin` = the least the rules take in `meta.d`.
+  delay: 1, delayMin: 1, delayMax: 8, roomDelayMin: 2,
   chunk: 2,                             // a chunk = the bytes of 2 ticks = one write every 100 ms
   leadMs: 3000,                         // tick 0 = the stamp `t0` + this (the countdown)
   idleMs: 3000,                         // a seat silent this long may be marked IDLE (the rules carry the same number)
@@ -61,4 +64,19 @@ export const NET = Object.freeze({
   liveLag: 40,                          // "live" = within 2 s of the clock
   lifeMs: 40 * 60_000,                  // a match's tree takes writes this long after its stamp (the rules carry the same number)
   maxSeats: 4,
+  // ROLLBACK (P2, NET FEEL — lockstep.js#predict): THE PICTURE's world runs AHEAD of the confirmed one to the clock, on predicted inputs
+  // THE MAX ROLLBACK WINDOW (ticks): never further ahead of the confirmed world — past it, THE STALL. It started at 10 (500 ms); the
+  // real database's hangs are ~1.2 s long (p50; every seat late at once, ~1.5 a minute from the Beelink): measured side by side at
+  // delay 1, 3 players — 10 → 1.75 freezes a minute · 20 → 0.98 · 30 → 0.19. A re-run of all 30 ticks at the alien cap: 0.6 ms on a 4×
+  // throttled CPU (docs/lightsout.md "THE NUMBERS").
+  rollback: 30,
+  rollbackMax: 40,                      // the lab's `?rollback=N` tops out here (the snapshot ring is made once, window + 2 states)
+  throttleMs: 100,                      // a pump this late after the last one = this phone's own timer drifted (the wait class THROTTLED)
+  hangMs: 250,                          // a wait of the confirmed world this long = a HANG (told to the lab: when, how long, which class)
+  spikeMinMs: 150, spikeMaxMs: 600,     // the lab's `?spike=N`: an injected hang lasts this long (seeded)
+});
+/** THE FEEL (P2 — VIEW ONLY: nothing here reaches the rules, the hash or the log — feel.js, lab-view.js) */
+export const FEEL = Object.freeze({
+  easeMs: 150,                          // a drawn thing that the truth moved under eases to it in at most this long …
+  snapPt: 96,                           // … unless the gap is bigger than this (pt): then it snaps
 });

@@ -6,6 +6,15 @@
 //   10 s in (IDLE must follow; &back=8 → it returns 8 s later and is woken) · ?drop=me this phone goes silent (&back=8 the same way) ·
 //   ?auto=1 this phone's player is the bot brain · ?watch=1 this phone takes no seat · ?seed=N · ?skill=0|1|2 the bots' ·
 //   ?mins=M a measured session: runs follow each other until M minutes were played; the totals land in window.__lo.result.
+// P2, NET FEEL (docs/lightsout.md "THE FEEL RULE"): the picture is THE PICTURE's world (the lockstep's predicted one), the player's own
+//   trooper answers the thumb in the next frame (feel.js#ownAhead), a correction eases. Its switches:
+//   ?predict=0 the instant own trooper OFF (the A/B) · ?rollback=0 plain lockstep (P1) / ?rollback=N another window (ticks, ≤ 40) ·
+//   ?delay=1 … 8 — a delay in the address is THIS phone's own (and its bots'); the room's `meta.d` holds what the rules take (2 … 8) ·
+//   ?spike=N injects hangs: N in 1,000 chunk writes of this phone (and of its bots) wait 150 … 600 ms, seeded.
+//   THE NET PANEL: freezes · rollbacks (a minute, the deepest, p95) · what a re-run costs here · the drawn fixes · every wait by its
+//   class (OWN ACK · REMOTE · THROTTLED) · how fast the own trooper answers the thumb (measured on this device) · every other seat's line.
+//   A REAL SECOND DEVICE: the room shows its JOIN LINK — a laptop, a PC, a friend's phone; each device's panel shows its own numbers and
+//   what it sees of every other seat.
 // NOTHING COUNTS: no profile, no XP, no board. The only server call is the replay's verdict (/api/report { lo }) at the end of a run.
 import { installWsMeter, FRAME_OVERHEAD } from './wsmeter.js';
 import { h } from '../../ui/dom.js';
@@ -14,19 +23,22 @@ import { useEmulator } from '../../identity.js';
 import { api } from '../../profile/api.js';
 import { reportError } from '../../errlog.js';
 import { pageDb } from './lab-db-page.js';
-import { createNet, createHist, hostMatch, takeSeat, startMatch, clampDelay, MATCH_RE, loRoot } from './net.js';
+import { createNet, createHist, hostMatch, takeSeat, startMatch, roomDelay, MATCH_RE, loRoot } from './net.js';
 import { replayTree } from './replay.js';
 import { botInput, botMemory } from './bot.js';
 import { packInput, lockHalves, LOCK_RELEASE, STOP, STOP_BYTE, UP } from './engine.js';
-import { IDLE, WAKING } from './lockstep.js';
+import { IDLE, WAKING, PLAYING } from './lockstep.js';
 import { createView, SEAT_COLORS, SEAT_NAMES } from './lab-view.js';
+import { ownAhead } from './feel.js';
+import { benchResim } from './lab-bench.js';
 import { FP, ALIEN, NET, TICK_MS, TICK_HZ } from './tuning.js';
 
 const meter = installWsMeter();   // (before initFirebase() loads the SDK: the socket it opens is the counted one)
 const P = new URLSearchParams(location.search);
 const num = (k, d) => (P.has(k) && Number.isFinite(Number(P.get(k))) ? Number(P.get(k)) : d);
 const OPT = {
-  bots: Math.max(0, Math.min(4, Math.floor(num('bots', 0)))), delay: clampDelay(num('delay', NET.delay)), watch: P.get('watch') === '1', auto: P.get('auto') === '1',
+  bots: Math.max(0, Math.min(4, Math.floor(num('bots', 0)))), delay: Math.max(1, Math.min(NET.delayMax, Math.floor(num('delay', NET.delay)))), ownDelay: P.has('delay'), watch: P.get('watch') === '1', auto: P.get('auto') === '1',
+  predict: P.get('predict') !== '0', rollback: Math.max(0, Math.min(NET.rollbackMax, Math.floor(num('rollback', NET.rollback)))), spike: Math.max(0, Math.min(1000, Math.floor(num('spike', 0)))),
   desync: P.get('desync') === '1', drop: P.get('drop'), back: Math.max(0, num('back', 0)) * 1000, mins: Math.max(0, num('mins', 0)), skill: Math.max(0, Math.min(2, Math.floor(num('skill', 2)))),
   seed: P.has('seed') ? num('seed', 1) >>> 0 : -1, run: P.get('run') === '1' || P.has('mins'),
 };
@@ -39,23 +51,39 @@ let db = null, uid = '', net = null, view = null, match = '', isHost = false, se
 const bots = [];   // { w, id, uid, seat, stats, over, ready }
 const mem = botMemory(), lockQ = [];
 let move = STOP;
+// (YOUR THUMB: how long from a thumb that starts to move until the DRAWN own trooper moves — measured on this device, in the frame loop)
+//  `ahead` = how many of those answers came while the WORLD's own trooper had not moved yet: the picture answered, not the network)
+const feel = { at: 0, frames: 0, lx: 0, ly: 0, still: 0, n: 0, last: 0, lastFrames: 0, ahead: 0, wx: 0, wy: 0, hist: createHist(1, 600) };
+function setMove(m) {
+  if (m === move) return;
+  if (move === STOP && m !== STOP && feel.still >= 2 && !feel.at && net && net.L && net.stats.me >= 0) {
+    feel.at = performance.now(); feel.frames = 0; feel.wx = net.L.P.tx[net.stats.me]; feel.wy = net.L.P.ty[net.stats.me];
+  }
+  move = m;
+}
+const out2 = [0, 0], DRAW = { me: -1, now: 0, a: 1, stick: null, countdown: 0, stalled: false, own: false };
+let bench = null;
 const stick = { on: false, id: -1, x0: 0, y0: 0, x: 0, y: 0, at: 0, moved: false };
 const keys = new Set();
 // (a measured session: the runs + every client's totals)
-const session = { started: 0, runs: [], clients: {}, rtt: createHist(), ack: createHist(), verifyDown: 0, verifyUp: 0, done: false, gaveUp: false };
-window.__lo = { session, get net() { return net; }, get match() { return match; }, bots, meter, result: null, opt: OPT };
+const session = { started: 0, runs: [], clients: {}, rtt: createHist(), ack: createHist(), verifyDown: 0, verifyUp: 0, done: false, gaveUp: false, hangs: [] };
+/** a HANG (a wait of ≥ 250 ms of someone's confirmed world): when (this device's clock), who saw it, on which seat, how long, which class */
+const noteHang = (who, d) => { if (session.hangs.length < 600) session.hangs.push({ at: Date.now(), who, seat: d.seat, ms: d.ms, cls: d.cls, all: !!d.all }); };
+window.__lo = { session, get net() { return net; }, get match() { return match; }, get view() { return view; }, get bench() { return bench; }, bots, meter, feel, result: null, opt: OPT,
+  /** the measure tool's last step: the host removes the session's last match (a finished run — the rules let its host) so nothing is left in the database */
+  clean: () => (isHost && match && db ? db.remove(loRoot(match)).then(() => true, () => false) : Promise.resolve(false)) };
 
 // ---- the input: the floating stick (lower half) + a tap on an alien (the top two-thirds) + the keys
 function input() {
   const L = net && net.L, me = net ? net.stats.me : -1;
   if (!L || me < 0) return STOP_BYTE;
-  if (OPT.auto) return botInput(L.S, me, mem, OPT.skill);
+  if (OPT.auto) return botInput(L.P, me, mem, OPT.skill);   // (a bot looks at THE PICTURE's world, like a thumb does)
   return packInput(move, lockQ.length ? lockQ.shift() : 0);
 }
 function tapAt(px, py) {
   const L = net && net.L, me = net ? net.stats.me : -1;
-  if (!L || me < 0 || L.S.tst[me] !== UP) return;
-  const [wx, wy] = view.toWorld(px, py), S = L.S, reach = (60 / view.scale()) * FP;
+  if (!L || me < 0 || L.P.tst[me] !== UP) return;
+  const [wx, wy] = view.toWorld(px, py), S = L.P, reach = (60 / view.scale()) * FP;   // (the alien that is DRAWN there: the picture's world)
   let best = -1, bd = reach * reach;
   for (let a = 0; a < ALIEN.max; a++) { if (!S.aon[a]) continue; const dx = S.ax[a] - wx, dy = S.ay[a] - wy, d2 = dx * dx + dy * dy; if (d2 <= bd) { bd = d2; best = a; } }
   lockQ.length = 0;
@@ -73,14 +101,14 @@ function wireInput(canvas) {
     if (!stick.on || e.pointerId !== stick.id) return;
     const [x, y] = pos(e), dx = x - stick.x0, dy = y - stick.y0, d = Math.hypot(dx, dy);
     stick.x = d > 44 ? stick.x0 + dx / d * 44 : x; stick.y = d > 44 ? stick.y0 + dy / d * 44 : y;
-    if (d > 10) { stick.moved = true; move = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 8)) % 16) + 16) % 16; } else move = STOP;
+    if (d > 10) { stick.moved = true; setMove(((Math.round(Math.atan2(dy, dx) / (Math.PI / 8)) % 16) + 16) % 16); } else setMove(STOP);
   });
   const up = e => {
     if (!stick.on || e.pointerId !== stick.id) return;
     const [x, y, hh] = pos(e);
     // (a quick touch that never moved, in the band where the stick's half and the tap's two-thirds overlap = a tap)
     if (!stick.moved && performance.now() - stick.at < 250 && y <= hh * 2 / 3) tapAt(x, y);
-    stick.on = false; move = keyMove();
+    stick.on = false; setMove(keyMove());
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 }
@@ -89,8 +117,8 @@ function keyMove() {
   const x = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0), y = (keys.has('ArrowDown') || keys.has('s') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') ? 1 : 0);
   return x || y ? KEY_DIR[`${x},${y}`] : STOP;
 }
-addEventListener('keydown', e => { keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (!stick.on) move = keyMove(); });
-addEventListener('keyup', e => { keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (!stick.on) move = keyMove(); });
+addEventListener('keydown', e => { keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (!stick.on) setMove(keyMove()); });
+addEventListener('keyup', e => { keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (!stick.on) setMove(keyMove()); });
 
 // ---- the bots
 function addBot() {
@@ -98,13 +126,17 @@ function addBot() {
   const b = { w: new Worker(new URL('./lab-bot.worker.js', import.meta.url), { type: 'module' }), id: bots.length + 1, uid: '', seat: -1, stats: null, over: null, ready: false };
   b.w.onmessage = e => {
     const m = e.data || {};
-    if (m.ev === 'ready') { b.ready = true; b.uid = m.uid; if (match) b.w.postMessage({ cmd: 'play', match }); }
+    if (m.ev === 'ready') { b.ready = true; b.uid = m.uid; if (match) b.w.postMessage({ cmd: 'play', match, delay: OPT.ownDelay ? OPT.delay : 0 }); }
     else if (m.ev === 'seat') { b.seat = m.seat; renderRoom(); maybeStart(); }
     else if (m.ev === 'stats') b.stats = m.stats;
-    else if (m.ev === 'event') { if (m.name === 'over') { b.over = m.data; b.stats = m.data.stats; } else if (m.name === 'desync') alarm(m.data, `bot ${b.id}`); }
+    else if (m.ev === 'event') {
+      if (m.name === 'over') { b.over = m.data; b.stats = m.data.stats; } else if (m.name === 'desync') alarm(m.data, `bot ${b.id}`);
+      else if (m.name === 'late' && net) net.noteLate(m.data.seat, m.data.from, m.data.to);   // (THROTTLED: that bot's own timer drifted — it says so itself)
+      else if (m.name === 'hang') noteHang(`bot ${b.id}`, m.data);
+    }
     else if (m.ev === 'error') console.warn('[lightsout-lab] bot', b.id, m.message);
   };
-  b.w.postMessage({ cmd: 'boot', id: b.id, emu: useEmulator, skill: OPT.skill });
+  b.w.postMessage({ cmd: 'boot', id: b.id, emu: useEmulator, skill: OPT.skill, rollback: OPT.rollback, spike: OPT.spike });
   bots.push(b);
   return b;
 }
@@ -123,7 +155,8 @@ function lobby(note = '') {
     h('button.lo-btn.lo-main', { type: 'button', onclick: () => host() }, 'HOST A ROOM'),
     h('div.lo-join', inp, h('button.lo-btn', { type: 'button', onclick: () => join(inp.value) }, 'JOIN')),
     h('p.lo-p.lo-dim', 'Move: drag your thumb on the lower half. Tap an alien to lock on; tap the floor to let go. Keys: WASD / arrows.'),
-    h('p.lo-p.lo-dim', `Input delay: ${OPT.delay} ticks (${OPT.delay * TICK_MS} ms) — add ?delay=2 … 8 to the address to feel another.`)));
+    h('p.lo-p.lo-dim', `Input delay ${OPT.delay} ticks (${OPT.delay * TICK_MS} ms) · rollback ${OPT.rollback ? `${OPT.rollback} ticks` : 'OFF'} · your own trooper ${OPT.predict ? 'INSTANT' : 'WAITS (predict off)'}.`),
+    h('p.lo-p.lo-dim', 'To feel the old way: add ?predict=0&rollback=0&delay=4 to the address.')));
 }
 function renderRoom() {
   if (!net || net.stats.state !== 'wait') return;
@@ -137,6 +170,8 @@ function renderRoom() {
     say('lo-k', 'ROOM CODE'), h('div.lo-code', match.toUpperCase()),
     h('div.lo-seats', ...rows),
     h('p.lo-p.lo-dim', `Input delay ${net.info().delay} ticks (${net.info().delay * TICK_MS} ms)${OPT.watch ? ' · this phone only watches' : ''}`),
+    // (A REAL SECOND DEVICE: a laptop, a PC, a friend's phone opens this — the same delay rides along when this phone set its own)
+    isHost ? h('p.lo-p.lo-dim.lo-link', `Another device joins at ${location.host}/lightsout-lab?join=${match.toUpperCase()}${OPT.ownDelay ? `&delay=${OPT.delay}` : ''}`) : null,
     isHost && bots.length < (OPT.watch ? 4 : 3) && n < 4 ? h('button.lo-btn', { type: 'button', onclick: () => { addBot(); renderRoom(); } }, 'ADD A BOT') : null,
     n ? h('button.lo-btn.lo-main', { type: 'button', onclick: () => startMatch(db, match) }, 'START') : null,
     h('button.lo-btn.lo-quiet', { type: 'button', onclick: () => leave() }, 'BACK')));
@@ -149,6 +184,9 @@ function runScreen() {
   app.replaceChildren(h('section.lo-run', canvas, top, btn, banner, alarmEl, panel));
   view = createView(canvas); wireInput(canvas);
   hud = { top, banner, alarmEl, panel, at: 0, wRate: null };
+  if (net.L) net.L.view = true;   // (the lockstep keeps each rollback's correction for this view to ease)
+  // (what the DEEPEST rollback costs on this device — once, in the countdown: the window's ticks with the alien pool full)
+  if (!bench && OPT.rollback) bench = benchResim({ window: OPT.rollback, reps: 200 });
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   clearInterval(beat);
   // (a frame loop sleeps in a hidden tab — the net must not: this beat pumps it whenever no frame did)
@@ -173,40 +211,83 @@ function step(now, draw) {
     if (OPT.drop === 'me') { silent = true; goOffline(); if (OPT.back) setTimeout(() => { silent = false; goOnline(); }, OPT.back); }
     else { const b = bots.find(x => x.seat === Number(OPT.drop)); if (b) b.w.postMessage({ cmd: 'drop', back: OPT.back }); }
   }
-  // (a measured session's time is up: every bot stands still — the run ends by itself within a minute and is verified like any other)
-  if (OPT.mins && !session.gaveUp && playedMs() >= OPT.mins * 60000) { session.gaveUp = true; OPT.skill = 0; for (const b of bots) b.w.postMessage({ cmd: 'skill', skill: 0 }); }
-  if (!silent) { view.hold(S); net.pump(); view.stepped(S, now); }
-  if (draw) view.draw(S, { me: net.stats.me, now, stick: stick.on ? stick : null, countdown: net.countdown(), stalled: !net.stats.live });
+  // (a measured session's time is up: every bot GIVES UP — walks into the aliens — so the run ends within seconds and is verified like any other.
+  //  P1's bots stood still: a kiting run whose aliens were stuck behind a box then lasted to THE CEILING)
+  if (OPT.mins && !session.gaveUp && playedMs() >= OPT.mins * 60000) { session.gaveUp = true; OPT.skill = -1; for (const b of bots) b.w.postMessage({ cmd: 'skill', skill: -1 }); }
+  // (W = THE PICTURE's world: the predicted one with rollback on, else the confirmed one — S stays the confirmed world: the counts, the end)
+  const W = L.P, me = net.stats.me;
+  if (!silent) { view.hold(W); net.pump(); view.stepped(W, now, L, me); }
+  if (draw) {
+    const c = net.clock(), wall = Math.floor(c), phase = c - wall;
+    DRAW.me = me; DRAW.now = now; DRAW.a = W.tick > wall ? phase : 1; DRAW.stick = stick.on ? stick : null; DRAW.countdown = net.countdown(); DRAW.stalled = net.stats.frozen; DRAW.own = me >= 0;
+    if (me >= 0) {
+      // THE INSTANT OWN TROOPER: the picture's own trooper + this thumb's pending inputs (+ its direction now) — else the world's, as blended
+      if (OPT.predict && W.tst[me] === UP && L.mode[me] === PLAYING && !W.over) {
+        const to = net.prod();
+        ownAhead(W, me, net.mine, to, OPT.auto ? -1 : move, phase, out2);   // (the bot brain has no thumb to read ahead: its last sampled tick is blended in)
+      } else view.at(W, me, DRAW.a, out2);
+      view.own.aim(out2[0], out2[1], now);
+      const dx = view.own.x - feel.lx, dy = view.own.y - feel.ly, moved = dx * dx + dy * dy > 256;
+      if (feel.at) {
+        feel.frames++;
+        if (moved) { feel.last = now - feel.at; feel.lastFrames = feel.frames; feel.hist.add(feel.last); feel.n++; if (W.tx[me] === feel.wx && W.ty[me] === feel.wy) feel.ahead++; feel.at = 0; } else if (now - feel.at > 1500) feel.at = 0;
+      }
+      feel.still = moved ? 0 : feel.still + 1; feel.lx = view.own.x; feel.ly = view.own.y;
+    }
+    view.draw(W, DRAW);
+  }
   if (now - hud.at > 250) { hud.at = now; renderHud(now); }
 }
 /** a measured session's played time: the finished runs + the one that is on */
 const playedMs = () => session.runs.reduce((a, r) => a + r.tick * TICK_MS, 0) + (net && net.L && !net.L.S.over ? net.L.S.tick * TICK_MS : 0);
 function frame(t) { raf = requestAnimationFrame(frame); lastFrame = performance.now(); step(lastFrame, true); void t; }
 
+/** the tick depth under which `p` of the rollbacks fall (depth[d] = how many went d ticks back) */
+function depthPct(depth, p) {
+  let n = 0;
+  for (let i = 0; i < depth.length; i++) n += depth[i];
+  if (!n) return 0;
+  const want = Math.ceil(n * p);
+  for (let i = 0, c = 0; i < depth.length; i++) { c += depth[i]; if (c >= want) return i; }
+  return depth.length - 1;
+}
+const perMin = (n, ms) => (n / Math.max(1 / 600, ms / 60000)).toFixed(2);
 function panelText(now) {
-  const s = net.stats, L = net.L, mins = Math.max(1 / 600, s.liveMs() / 60000), secs = Math.max(0.1, s.liveMs() / 1000);
-  const all = [{ name: 'this phone', stalls: s.stalls, lates: s.lates, longest: s.longest, liveMs: s.liveMs(), writes: s.writes, up: meter.up + meter.upN * FRAME_OVERHEAD, down: meter.down + meter.downN * FRAME_OVERHEAD }];
-  for (const b of bots) if (b.stats) all.push({ name: `bot ${b.id}`, stalls: b.stats.stalls, lates: b.stats.lates, longest: b.stats.longest, liveMs: b.stats.liveMs, writes: b.stats.writes, up: b.stats.meter.up + b.stats.meter.upN * FRAME_OVERHEAD, down: b.stats.meter.down + b.stats.meter.downN * FRAME_OVERHEAD });
+  const s = net.stats, L = net.L, live = s.liveMs(), rb = s.rb || { n: 0, deepest: 0, depth: [] }, e = view.ease, own = view.own;
+  const all = [{ name: 'this phone', stalls: s.stalls, lates: s.lates, longest: s.longest, liveMs: live, writes: s.writes, up: meter.up + meter.upN * FRAME_OVERHEAD, down: meter.down + meter.downN * FRAME_OVERHEAD }];
+  for (const b of bots) if (b.stats) all.push({ name: `bot ${b.id}`, stalls: b.stats.stalls, lates: b.stats.lates, longest: b.stats.longest, liveMs: b.stats.liveMs, writes: b.stats.writes, up: b.stats.meter.up + b.stats.meter.upN * FRAME_OVERHEAD, down: b.stats.meter.down + b.stats.meter.downN * FRAME_OVERHEAD, st: b.stats });
   const room = all.reduce((a, c) => ({ writes: a.writes + c.writes, up: a.up + c.up, down: a.down + c.down }), { writes: 0, up: 0, down: 0 });
   const rate = (hud.wRate && now - hud.wRate.at > 900) ? { w: (room.writes - hud.wRate.w) * 1000 / (now - hud.wRate.at), d: (room.down - hud.wRate.d) * 60000 / (now - hud.wRate.at), u: (room.up - hud.wRate.u) * 60000 / (now - hud.wRate.at), own: (s.writes - hud.wRate.own) * 1000 / (now - hud.wRate.at) } : (hud.rate || { w: 0, d: 0, u: 0, own: 0 });
   if (!hud.wRate || now - hud.wRate.at > 900) hud.wRate = { at: now, w: room.writes, d: room.down, u: room.up, own: s.writes };
   hud.rate = rate;
+  const who = i => { const u = net.info().roster[i]; return bots.find(b => b.uid === u) || null; };
+  // (every line fits a 390 pt phone: ≤ 52 characters)
   const lines = [
-    `ROOM ${match.toUpperCase()} · ${s.seats} seats · you: ${s.me < 0 ? 'watching' : SEAT_NAMES[s.me]}`,
-    `INPUT DELAY  ${s.delay} ticks (${s.delay * TICK_MS} ms)`,
-    `TICK         ${s.tick} / clock ${s.wall} · ${s.live ? 'LIVE' : 'BEHIND'}`,
-    `STALLS       ${s.stalls} (${(s.stalls / mins).toFixed(2)} / min) · longest ${Math.round(s.longest)} ms`,
-    `  late (under a tick) ${s.lates} · waited on ${s.bySeat.slice(0, s.seats).map((n, i) => `${SEAT_NAMES[i][0]}${n}`).join(' ')}`,
-    `ROUND TRIP   p50 ${s.rtt.pct(0.5)} ms · p95 ${s.rtt.pct(0.95)} ms (${s.rtt.count()})${s.over2s ? ` · over 2 s: ${s.over2s}` : ''}`,
-    `OWN ACK      p50 ${s.ack.pct(0.5)} ms · p95 ${s.ack.pct(0.95)} ms`,
-    `HASHES       ${s.hashBad ? `MISMATCH ${s.hashBad}` : 'OK'} (${s.hashOk} compared)`,
-    `WRITES / S   you ${rate.own.toFixed(1)}${bots.length ? ` · room ${rate.w.toFixed(1)}` : ''} · refused ${s.refused}`,
-    `BYTES / MIN  ${bots.length ? 'room' : 'you'}: down ${(rate.d / 1024).toFixed(0)} KB · up ${(rate.u / 1024).toFixed(0)} KB`,
-    `  = ${(rate.d * 60 / 1048576).toFixed(1)} MB down an hour`,
-    `IDLE         ${Array.from(L.idleFrom).slice(0, s.seats).map((t, i) => (L.mode[i] === IDLE ? `${SEAT_NAMES[i]} from ${t}` : L.mode[i] === WAKING ? `${SEAT_NAMES[i]} wakes at ${L.wakeAt[i]}` : '')).filter(Boolean).join(' · ') || 'nobody'}`,
-    `REPLAY       ${hud.verdict || 'at the end of the run'}`,
+    `ROOM ${match.toUpperCase()} · ${s.seats} seats · you ${s.me < 0 ? 'watch' : SEAT_NAMES[s.me]}${OPT.spike ? ` · hangs ${s.spikes}` : ''}`,
+    `DELAY ${s.delay} (${s.delay * TICK_MS} ms) · ROLLBACK ${s.rollback || 'OFF'} · PREDICT ${OPT.predict ? 'ON' : 'OFF'}${OPT.spike ? ` · SPIKE ${OPT.spike}‰` : ''}`,
+    `TICK      ${s.ptick} · confirmed ${s.tick} · clock ${s.wall} · ${s.frozen ? 'FROZEN' : s.live ? 'LIVE' : 'BEHIND'}`,
+    `FREEZES   ${s.stalls} (${perMin(s.stalls, live)}/min) · longest ${Math.round(s.longest)} ms`,
+    `ROLLBACKS ${rb.n} (${perMin(rb.n, live)}/min) · deepest ${rb.deepest} · p95 ${depthPct(rb.depth, 0.95)}`,
+    `RE-RUN    avg ${rb.n ? (s.resimMs / rb.n).toFixed(2) : '0.00'} · worst ${s.resimMax.toFixed(1)} ms${bench ? ` · window ${bench.ms.toFixed(2)} ms` : ''}`,
+    `FIXES     eased ${e.eased} · snapped ${e.snapped} · own ${own.fixes}`,
+    `WAITS     own ack ${s.waitOwn} · remote ${s.waitRemote} · throttled ${s.waitThrottled}`,
+    `  longest ${Math.round(s.waitLongest)} · 250+ ms ${s.hangs} · all late ${s.waitAll} · ${s.waitBySeat.slice(0, s.seats).map((n, i) => `${SEAT_NAMES[i][0]}${n}`).join(' ')}`,
+    `THUMB     ${feel.n ? `p50 ${feel.hist.pct(0.5)} · p95 ${feel.hist.pct(0.95)} ms (${feel.n}) · last ${feel.lastFrames} fr` : 'move the stick: measured here'}`,
+    `ROUND TRIP p50 ${s.rtt.pct(0.5)} · p95 ${s.rtt.pct(0.95)} ms (${s.rtt.count()})${s.over2s ? ` · >2 s ${s.over2s}` : ''}`,
+    `OWN ACK   p50 ${s.ack.pct(0.5)} · p95 ${s.ack.pct(0.95)} ms · timer late ${s.throttles}×`,
+    `HASHES    ${s.hashBad ? `MISMATCH ${s.hashBad}` : 'OK'} (${s.hashOk})`,
+    `WRITES/S  you ${rate.own.toFixed(1)}${bots.length ? ` · room ${rate.w.toFixed(1)}` : ''} · refused ${s.refused}`,
+    `DOWN      ${bots.length ? 'room' : 'you'} ${(rate.d / 1024).toFixed(0)} KB/min = ${(rate.d * 60 / 1048576).toFixed(1)} MB/h · up ${(rate.u / 1024).toFixed(0)}`,
+    `IDLE      ${Array.from(L.idleFrom).slice(0, s.seats).map((t, i) => (L.mode[i] === IDLE ? `${SEAT_NAMES[i]} from ${t}` : L.mode[i] === WAKING ? `${SEAT_NAMES[i]} wakes at ${L.wakeAt[i]}` : '')).filter(Boolean).join(' · ') || 'nobody'}`,
+    `REPLAY    ${hud.verdict || 'at the end of the run'}`,
   ];
-  for (const c of all.slice(1)) lines.push(`  ${c.name}: stalls ${c.stalls} (${(c.stalls / Math.max(1 / 600, c.liveMs / 60000)).toFixed(2)} / min) · longest ${Math.round(c.longest)} ms`);
+  // (EVERY OTHER SEAT as this phone sees it — a real device or a bot: its chunks' round trip p50 / p95 + how often the confirmed world
+  //  waited on it; a bot is a whole client in its worker and adds its OWN freezes + rollbacks (n / the deepest) + late timers)
+  for (let i = 0; i < s.seats; i++) {
+    if (i === s.me) continue;
+    const b = who(i), st = b && b.stats;
+    lines.push(`${SEAT_NAMES[i]} ${b ? 'bot' : 'player'} rt ${s.rttSeat[i].pct(0.5)}/${s.rttSeat[i].pct(0.95)} · held ${s.waitBySeat[i]}×${st ? ` · frz ${st.stalls} · rb ${st.rb.n}/${st.rb.deepest}` : ''}`);
+  }
   return lines.join('\n');
 }
 function renderHud(now) {
@@ -216,7 +297,7 @@ function renderHud(now) {
   let b = '';
   if (me >= 0 && L.mode[me] === IDLE) b = 'YOU WERE AWAY — ASKING TO COME BACK…';
   else if (me >= 0 && L.mode[me] === WAKING) b = 'BACK IN A MOMENT…';
-  else if (!S.over && late > 250 && L.stall >= 0) b = `WAITING FOR ${L.stall === me ? 'YOUR OWN LINE' : SEAT_NAMES[L.stall]} — ${(late / 1000).toFixed(1)} s`;
+  else if (!S.over && late > 250 && L.stall >= 0 && s.frozen) b = `WAITING FOR ${L.stall === me ? 'YOUR OWN LINE' : SEAT_NAMES[L.stall]} — ${(late / 1000).toFixed(1)} s`;   // (only a FREEZE says so: a wait rollback covers is never shown)
   hud.banner.hidden = !b; if (b) hud.banner.textContent = b;
   if (panelOn) hud.panel.textContent = panelText(now);
 }
@@ -241,9 +322,15 @@ async function finish() {
   session.verifyDown += (meter.down - d0) + (meter.downN - dn0) * FRAME_OVERHEAD; session.verifyUp += (meter.up - u0) + (meter.upN - un0) * FRAME_OVERHEAD;
   const run = { match: m, seats: net.stats.seats, delay: net.stats.delay, ...mine, local, server, ok: local.startsWith('same'), clients: [] };
   const take = (name, s, hash, liveMs, rtt, ack) => {
-    run.clients.push({ name, stalls: s.stalls, lates: s.lates, longest: Math.round(s.longest), liveMs: Math.round(liveMs), hashOk: s.hashOk, hashBad: s.hashBad, desync: s.desync, writes: s.writes, refused: s.refused, idleMarks: s.idleMarks, over2s: s.over2s, hash });
-    const c = session.clients[name] || (session.clients[name] = { stalls: 0, lates: 0, longest: 0, liveMs: 0, hashOk: 0, hashBad: 0, desyncs: 0, writes: 0, over2s: 0 });
+    const rb = s.rb || { n: 0, ticks: 0, deepest: 0, depth: [] };
+    run.clients.push({ name, stalls: s.stalls, lates: s.lates, longest: Math.round(s.longest), liveMs: Math.round(liveMs), hashOk: s.hashOk, hashBad: s.hashBad, desync: s.desync, writes: s.writes, refused: s.refused, idleMarks: s.idleMarks, over2s: s.over2s, hash,
+      rollbacks: rb.n, deepest: rb.deepest, waitOwn: s.waitOwn, waitRemote: s.waitRemote, waitThrottled: s.waitThrottled, throttles: s.throttles, spikes: s.spikes });
+    const c = session.clients[name] || (session.clients[name] = { stalls: 0, lates: 0, longest: 0, liveMs: 0, hashOk: 0, hashBad: 0, desyncs: 0, writes: 0, over2s: 0,
+      rollbacks: 0, rbTicks: 0, deepest: 0, depth: new Array(NET.rollbackMax + 2).fill(0), resimMs: 0, resimMax: 0, waitOwn: 0, waitRemote: 0, waitThrottled: 0, waitShort: 0, waitMs: 0, waitLongest: 0, waitAll: 0, hangCount: 0, throttles: 0, spikes: 0 });
     c.stalls += s.stalls; c.lates += s.lates; c.longest = Math.max(c.longest, s.longest); c.liveMs += liveMs; c.hashOk += s.hashOk; c.hashBad += s.hashBad; c.desyncs += s.desync ? 1 : 0; c.writes += s.writes; c.over2s += s.over2s;
+    c.rollbacks += rb.n; c.rbTicks += rb.ticks; c.deepest = Math.max(c.deepest, rb.deepest); for (let i = 0; i < rb.depth.length; i++) c.depth[i] += rb.depth[i];
+    c.resimMs += s.resimMs; c.resimMax = Math.max(c.resimMax, s.resimMax); c.waitOwn += s.waitOwn; c.waitRemote += s.waitRemote; c.waitThrottled += s.waitThrottled; c.waitShort += s.waitShort; c.waitMs += s.waitMs;
+    c.waitLongest = Math.max(c.waitLongest, s.waitLongest); c.waitAll += s.waitAll; c.hangCount += s.hangs; c.throttles += s.throttles; c.spikes += s.spikes;
     const hr = createHist(), ha = createHist(); hr.load(rtt); ha.load(ack); session.rtt.merge(hr); session.ack.merge(ha);
   };
   if (net.stats.me >= 0) take('this phone', net.stats, mine.hash, net.stats.liveMs(), net.stats.rtt.raw(), net.stats.ack.raw());
@@ -255,15 +342,23 @@ async function finish() {
 }
 function result() {
   const names = Object.keys(session.clients), cs = names.map(n => session.clients[n]), secs = Math.max(1, cs.reduce((a, c) => Math.max(a, c.liveMs), 0) / 1000);
-  const perMin = cs.map(c => c.stalls / Math.max(1 / 600, c.liveMs / 60000));
+  const perMin = cs.map(c => c.stalls / Math.max(1 / 600, c.liveMs / 60000)), rbMin = cs.map(c => c.rollbacks / Math.max(1 / 600, c.liveMs / 60000));
+  const sum = k => cs.reduce((a, c) => a + c[k], 0), depth = new Array(NET.rollbackMax + 2).fill(0), mean = a => +(a.reduce((x, y) => x + y, 0) / Math.max(1, a.length)).toFixed(2);
+  for (const c of cs) for (let i = 0; i < depth.length; i++) depth[i] += c.depth[i];
   let up = 0, down = 0;
   for (const b of bots) if (b.stats) { up += b.stats.meter.up + b.stats.meter.upN * FRAME_OVERHEAD; down += b.stats.meter.down + b.stats.meter.downN * FRAME_OVERHEAD; }
   const pageUp = meter.up + meter.upN * FRAME_OVERHEAD - session.verifyUp, pageDown = meter.down + meter.downN * FRAME_OVERHEAD - session.verifyDown;
   if (!OPT.watch) { up += pageUp; down += pageDown; }
   const elapsed = (performance.now() - session.started) / 1000;
   return {
-    players: names.length, delay: OPT.delay, emu: useEmulator, runs: session.runs.length, playedSec: Math.round(secs), elapsedSec: Math.round(elapsed),
-    stallsPerMin: { mean: +(perMin.reduce((a, b) => a + b, 0) / Math.max(1, perMin.length)).toFixed(2), worst: +Math.max(0, ...perMin).toFixed(2) },
+    players: names.length, delay: OPT.delay, rollback: OPT.rollback, predict: OPT.predict, spike: OPT.spike, emu: useEmulator, runs: session.runs.length, playedSec: Math.round(secs), elapsedSec: Math.round(elapsed),
+    // (a FREEZE = the picture's world a whole tick or more behind the clock — `stallsPerMin` is the same number under P1's name: without rollback every wait is one)
+    stallsPerMin: { mean: mean(perMin), worst: +Math.max(0, ...perMin).toFixed(2) }, freezesPerMin: { mean: mean(perMin), worst: +Math.max(0, ...perMin).toFixed(2) },
+    rollbacks: { perMin: mean(rbMin), worstPerMin: +Math.max(0, ...rbMin).toFixed(2), n: sum('rollbacks'), deepest: Math.max(0, ...cs.map(c => c.deepest)), p50: depthPct(depth, 0.5), p95: depthPct(depth, 0.95), depth: depth.slice(0, OPT.rollback + 2),
+      resimAvgMs: sum('rollbacks') ? +(sum('resimMs') / sum('rollbacks')).toFixed(3) : 0, resimWorstMs: +Math.max(0, ...cs.map(c => c.resimMax)).toFixed(2) },
+    // (every wait of the CONFIRMED world a whole tick or more long, by its class — rollback covers them until the window runs out)
+    waits: { own: sum('waitOwn'), remote: sum('waitRemote'), throttled: sum('waitThrottled'), short: sum('waitShort'), all: sum('waitAll'), hangs: sum('hangCount'), longestMs: Math.round(Math.max(0, ...cs.map(c => c.waitLongest))), ms: Math.round(sum('waitMs')) },
+    throttles: sum('throttles'), spikes: sum('spikes'), hangs: session.hangs, bench, thumb: feel.n ? { p50: feel.hist.pct(0.5), p95: feel.hist.pct(0.95), n: feel.n, ahead: feel.ahead } : null,
     stalls: cs.map(c => c.stalls), lates: cs.map(c => c.lates), longestMs: Math.round(Math.max(0, ...cs.map(c => c.longest))),
     rtt: { p50: session.rtt.pct(0.5), p95: session.rtt.pct(0.95), n: session.rtt.count(), over2s: cs.reduce((a, c) => a + c.over2s, 0) }, ack: { p50: session.ack.pct(0.5), p95: session.ack.pct(0.95) },
     desyncs: cs.reduce((a, c) => a + c.desyncs, 0), hashOk: cs.reduce((a, c) => a + c.hashOk, 0), hashBad: cs.reduce((a, c) => a + c.hashBad, 0),
@@ -294,7 +389,7 @@ async function over() {
     h('p.lo-line', { class: run.ok ? 'lo-ok' : 'lo-bad' }, `REPLAY ON THIS PHONE = LIVE ${run.ok ? '✓' : '✗'}  (${run.local})`),
     h('p.lo-line', { class: String(run.server).startsWith('same') ? 'lo-ok' : 'lo-dim' }, `THE SERVER'S REPLAY: ${run.server}`),
     h('p.lo-line', { class: res.desyncs || res.hashBad ? 'lo-bad' : 'lo-ok' }, res.desyncs || res.hashBad ? `DESYNC: ${res.hashBad} hashes differed` : `HASHES OK (${res.hashOk} compared)`),
-    h('p.lo-p', `Stalls: ${c0.stalls ?? 0} (longest ${c0.longest ?? 0} ms) · round trip p50 ${res.rtt.p50} ms, p95 ${res.rtt.p95} ms`),
+    h('p.lo-p', `Freezes: ${c0.stalls ?? 0} (longest ${c0.longest ?? 0} ms) · rollbacks: ${c0.rollbacks ?? 0} (deepest ${c0.deepest ?? 0}) · round trip p50 ${res.rtt.p50} ms, p95 ${res.rtt.p95} ms`),
     session.runs.length > 1 || OPT.mins ? h('pre.lo-panel.lo-result', JSON.stringify(res, null, 1)) : null,
     h('button.lo-btn.lo-main', { type: 'button', onclick: () => leave(true) }, 'BACK TO THE LAB')));
 }
@@ -304,22 +399,23 @@ function onEvent(name, data) {
   if (name === 'seats') { seats = data || {}; renderRoom(); maybeStart(); }
   else if (name === 'start') runScreen();
   else if (name === 'desync') alarm(data);
+  else if (name === 'hang') noteHang('this phone', data);
   else if (name === 'over') over();
   else if (name === 'gone') lobby('That room is not there (any more).');
 }
 async function open(m) {
   match = m; dropped = false; silent = false;
   if (!OPT.watch) await takeSeat(db, m, uid);
-  net = createNet({ db, match: m, uid, input, watch: OPT.watch, onEvent, bendAt: OPT.desync ? 200 : -1 });
+  net = createNet({ db, match: m, uid, input, watch: OPT.watch, onEvent, bendAt: OPT.desync ? 200 : -1, rollback: OPT.rollback, ownDelay: OPT.ownDelay ? OPT.delay : 0, spike: OPT.spike, spikeSeed: 9001 });
   await net.start();
-  for (const b of bots) { b.seat = -1; b.over = null; if (b.ready) b.w.postMessage({ cmd: 'play', match: m }); }
+  for (const b of bots) { b.seat = -1; b.over = null; if (b.ready) b.w.postMessage({ cmd: 'play', match: m, delay: OPT.ownDelay ? OPT.delay : 0 }); }
   renderRoom();
 }
 async function host(again = false) {
   const m = code();
   isHost = true;
   if (!session.started) session.started = performance.now();
-  try { await hostMatch(db, m, uid, { seed: OPT.seed >= 0 && !again ? OPT.seed : (Math.random() * 0x100000000) >>> 0, delay: OPT.delay }); } catch (e) { lobby(`The room could not be opened (${e && e.message || e}). Are the database rules published?`); return; }
+  try { await hostMatch(db, m, uid, { seed: OPT.seed >= 0 && !again ? OPT.seed : (Math.random() * 0x100000000) >>> 0, delay: roomDelay(OPT.delay) }); } catch (e) { lobby(`The room could not be opened (${e && e.message || e}). Are the database rules published?`); return; }
   await open(m);
   while (bots.length < OPT.bots) addBot();
   renderRoom();

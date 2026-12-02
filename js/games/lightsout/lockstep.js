@@ -13,8 +13,18 @@
 //   plays again from tick T + WAKE (its slot there: its chunk, or a new idle marker if it never came). The first ack in (tick, seat)
 //   order counts; an ack for a seat that is not idle changes nothing. No clock is read: the same answer in every replay.
 // THE HASH: every HASH_EVERY ticks the state's hash is kept (hashes[n] = after n × HASH_EVERY ticks) — net.js compares them across phones.
+//
+// ROLLBACK (P2, NET FEEL — docs/lightsout.md "ROLLBACK"): everything above is THE CONFIRMED WORLD (`S`) and stays exactly as it was — the
+//   hashes, the hash log, idle / wake, the server's replay and THE BOARD read ONLY it. On top of it, a lockstep made with `rollback: W`
+//   keeps a second state, THE PICTURE's world (`P`): predict(wall) runs it AHEAD of the confirmed tick to the clock on PREDICTED inputs —
+//   a slot the database holds = its real byte · this phone's own seat = its real input (sampled, not acknowledged yet) · any other missing
+//   slot = that seat's last known move going on. When a real byte turns out different from the guess, the snapshot before that tick is
+//   restored and the ticks after it are run again, all inside the same call (a ring of W + 2 states made once: typed-array copies, no
+//   garbage). NEVER more than W ticks ahead of the confirmed world: past that the picture waits like the confirmed world does (THE STALL).
+//   The engine is untouched: P is stepped by the same stepInto on a copy. A lockstep made without `rollback` (the server's, the replay's)
+//   has P === S and predict() does nothing.
 import { createState, resetState, stepInto, hashOf, STOP_BYTE } from './engine.js';
-import { CEILING_TICKS, HASH_EVERY, NET, MAX_TROOPERS } from './tuning.js';
+import { CEILING_TICKS, HASH_EVERY, NET, MAX_TROOPERS, ALIEN } from './tuning.js';
 
 /** a seat's mode */
 export const PLAYING = 0, IDLE = 1, WAKING = 2;
@@ -23,6 +33,15 @@ export const CHUNK_RE = /^[0-9a-f]{4}[0-3]?$/;
 const HEX = '0123456789abcdef';
 /** two bytes (+ a wake) → the chunk string */
 export const packChunk = (a, b, wake = -1) => HEX[a >> 4] + HEX[a & 15] + HEX[b >> 4] + HEX[b & 15] + (wake >= 0 && wake < MAX_TROOPERS ? String(wake) : '');
+// (the state's fields, read ONCE from a made state: a snapshot copies whatever the engine holds — a new array is never forgotten)
+const PROTO = createState();
+const NUMS = Object.keys(PROTO).filter(k => typeof PROTO[k] === 'number'), ARRS = Object.keys(PROTO).filter(k => ArrayBuffer.isView(PROTO[k]));
+/** A SNAPSHOT: one state copied INTO another (typed-array copies — nothing is made) */
+export function copyState(dst, src) {
+  for (let i = 0; i < NUMS.length; i++) dst[NUMS[i]] = src[NUMS[i]];
+  for (let i = 0; i < ARRS.length; i++) dst[ARRS[i]].set(src[ARRS[i]]);
+  return dst;
+}
 /** a slot key as the database holds it → its tick, or −1 (not a whole even tick inside the ceiling) */
 export function slotTick(key, ceiling = CEILING_TICKS) {
   const k = typeof key === 'number' ? key : /^(0|[1-9][0-9]{0,5})$/.test(String(key)) ? Number(key) : -1;
@@ -35,8 +54,17 @@ export function slotTick(key, ceiling = CEILING_TICKS) {
  *   addIdle(seat, key)     → true when taken
  *   step()                 → 1 = the next tick ran · 0 = it can not (over, or STALLED on `stall` — the seat whose slot is missing)
  *   S, tick(), stall, mode[], wakeAt[], idleFrom[], hashes, has(seat, key), marked(seat, key), next(seat), hash()
+ * ROLLBACK (`rollback` = THE MAX ROLLBACK WINDOW in ticks, 0 = none):
+ *   P                      THE PICTURE's world (=== S without rollback) — what a view draws, what a thumb aims at; never hashed, never written to the log
+ *   own(seat, bytes)       this phone's seat + its own sampled inputs (a Uint8Array by tick — net.js's `mine`)
+ *   predict(wall, ownTo)   after step(): P runs to tick wall + 1 (at most `rollback` past S) — own bytes are known below `ownTo`.
+ *                          → how many ticks of the picture a WRONG GUESS took back (0 = none)
+ *   rb                     { n, ticks, deepest, depth[] } — rollbacks, ticks run again, the deepest, how many of each depth
+ *   view / fix / ctx cty cax cay / taken()   a view sets `view`; after a rollback `fix` = 1 and the arrays hold (where each trooper /
+ *                          alien WAS) − (where it IS now, at the same tick) in sub-units — the view eases by them and calls taken()
+ *   drop()                 forget every predicted tick (the next predict() starts again from the confirmed world)
  */
-export function createLockstep({ seats, seed, ceiling = CEILING_TICKS }) {
+export function createLockstep({ seats, seed, ceiling = CEILING_TICKS, rollback = 0 }) {
   const n = Math.max(1, Math.min(MAX_TROOPERS, seats | 0)), slots = (ceiling >> 1) + 1;
   const S = resetState(createState(), seed, n);
   const bytes = [], got = [], ack = [], marks = [], nextSlot = new Int32Array(n);
@@ -45,8 +73,43 @@ export function createLockstep({ seats, seed, ceiling = CEILING_TICKS }) {
   const inp = new Uint8Array(MAX_TROOPERS).fill(STOP_BYTE);
   const hashes = new Uint32Array(Math.floor(ceiling / HASH_EVERY) + 2);
   hashes[0] = hashOf(S);
+  // ---- ROLLBACK: the picture's world, the snapshot ring (the state BEFORE tick t at t % RING), the bytes each predicted tick ran on
+  const W = Math.max(0, Math.min(NET.rollbackMax, rollback | 0)), RING = W + 2, MT = MAX_TROOPERS, NA = ALIEN.max;
+  const P = W ? copyState(createState(), S) : S, snaps = [];
+  for (let i = 0; i < (W ? RING : 0); i++) snaps.push(createState());
+  const used = new Uint8Array(RING * MT), pin = new Uint8Array(MT).fill(STOP_BYTE), last = new Uint8Array(MT).fill(STOP_BYTE), pc = new Uint8Array(MT), pm = new Uint8Array(MT);
+  const btx = new Int32Array(MT), bty = new Int32Array(MT), bax = new Int32Array(NA), bay = new Int32Array(NA), bsr = new Int32Array(NA);
+  const ctx = new Int32Array(MT), cty = new Int32Array(MT), cax = new Int32Array(NA), cay = new Int32Array(NA);
+  const rb = { n: 0, ticks: 0, deepest: 0, depth: new Uint32Array(W + 2) };
+  let resync = true, wrong = -1, own = -1, ownBytes = null;
+  /** the bytes tick t would run on, as far as anyone can know NOW → pin (walked forward from the confirmed tick: pm / pc carry on) */
+  function guess(t) {
+    const i = t >> 1, even = !(t & 1);
+    for (let s = 0; s < n; s++) {
+      const m = pm[s];
+      if (m === IDLE || (m === WAKING && t < wakeAt[s])) { pin[s] = STOP_BYTE; continue; }
+      if (got[s][i]) { pin[s] = pc[s] = bytes[s][t]; pm[s] = PLAYING; continue; }       // in the database: the real byte
+      if (even && marks[s][i]) { pm[s] = IDLE; pin[s] = STOP_BYTE; continue; }           // an idle marker where the chunk would be
+      if (s === own && t < L.ownTo) { pin[s] = pc[s] = ownBytes[t]; continue; }          // this phone's own input: sampled, not acknowledged yet
+      const b = pc[s];
+      pin[s] = b >= 255 ? STOP_BYTE : b - b % 15;                                        // THE GUESS: its last known move goes on (no new lock-on half — the lock the state holds stays)
+    }
+  }
+  /** where every trooper + alien of the picture is, before a rollback moves them */
+  function keep() {
+    for (let i = 0; i < n; i++) { btx[i] = P.tx[i]; bty[i] = P.ty[i]; }
+    for (let a = 0; a < NA; a++) { bax[a] = P.ax[a]; bay[a] = P.ay[a]; bsr[a] = P.aon[a] ? P.asr[a] : 0; }
+  }
+  /** THE CORRECTION: (where it was) − (where it is now, at the same tick) — added up until the view takes it */
+  function fix() {
+    if (!L.fix) { ctx.fill(0); cty.fill(0); cax.fill(0); cay.fill(0); }
+    for (let i = 0; i < n; i++) { ctx[i] += btx[i] - P.tx[i]; cty[i] += bty[i] - P.ty[i]; }
+    for (let a = 0; a < NA; a++) if (bsr[a] !== 0 && P.aon[a] && P.asr[a] === bsr[a]) { cax[a] += bax[a] - P.ax[a]; cay[a] += bay[a] - P.ay[a]; }
+    L.fix = 1;
+  }
   const L = {
-    S, seats: n, ceiling, mode, wakeAt, idleFrom, hashes, stall: -1, wakes: 0,
+    S, P, rollback: W, rb, view: false, fix: 0, ctx, cty, cax, cay, ownTo: 0,
+    seats: n, ceiling, mode, wakeAt, idleFrom, hashes, stall: -1, wakes: 0,
     tick: () => S.tick,
     hash: () => hashOf(S),
     has: (seat, key) => { const k = slotTick(key, ceiling); return seat >= 0 && seat < n && k >= 0 && got[seat][k >> 1] === 1; },
@@ -84,6 +147,12 @@ export function createLockstep({ seats, seed, ceiling = CEILING_TICKS }) {
         L.stall = s;
         return 0;
       }
+      if (W) {
+        // (ROLLBACK: did the picture's world already run this tick on these very bytes? if not — or it never got here — it starts again from the confirmed world)
+        if (T >= P.tick) resync = true;
+        else if (wrong < 0) { const o = (T % RING) * MT; for (let s = 0; s < n; s++) if (used[o + s] !== inp[s]) { wrong = T; resync = true; break; } }
+        for (let s = 0; s < n; s++) last[s] = inp[s];
+      }
       // (THE WAKE RULE — a slot's first tick only: a PLAYING seat's chunk names an idle seat → it plays again WAKE ticks on)
       if (even) for (let s = 0; s < n; s++) {
         const c = mode[s] === PLAYING && got[s][i] ? ack[s][i] : -1;
@@ -95,7 +164,51 @@ export function createLockstep({ seats, seed, ceiling = CEILING_TICKS }) {
       return 1;
     },
     /** LAB ONLY (`?desync=1` — the alarm's proof): bends THIS copy of the world by one kill, so its next hash differs from everyone's */
-    bend() { S.kills++; },
+    bend() { S.kills++; resync = true; },
+    // ---- ROLLBACK
+    own(seat, bytes) { own = seat; ownBytes = bytes; },
+    taken() { L.fix = 0; },
+    drop() { resync = true; },
+    predict(wall, ownTo = 0) {
+      if (!W) return 0;
+      const C = S.tick, old = P.tick;
+      let to = wall + 1;
+      if (to > C + W) to = C + W;          // THE MAX ROLLBACK WINDOW: never further ahead of the confirmed world
+      if (to > ceiling) to = ceiling;
+      if (to < C || S.over) to = C;
+      L.ownTo = own >= 0 && ownBytes ? ownTo : 0;
+      for (let s = 0; s < n; s++) { pm[s] = mode[s]; pc[s] = last[s]; }
+      let valid = old, back = 0, fixed = true, again = 0;
+      if (resync || old < C) {
+        // (a confirmed tick ran on other bytes than the picture's — or ran past it: the picture starts again from the confirmed world)
+        if (wrong >= 0 && old > wrong) back = old - wrong;
+        if (L.view && old >= C) { keep(); fixed = false; }
+        copyState(P, S); valid = C; resync = false; wrong = -1;
+        if (!fixed && old === C) { fix(); fixed = true; }   // (the picture was AT the confirmed tick: the correction is read off right here)
+      }
+      for (let t = C; t < to; t++) {
+        guess(t);
+        const o = (t % RING) * MT;
+        if (t < valid) {
+          let same = true;
+          for (let s = 0; s < n; s++) if (used[o + s] !== pin[s]) { same = false; break; }
+          if (same) continue;
+          // A WRONG GUESS at tick t: back to the snapshot before it — everything after it runs again, in this call
+          back = old - t;
+          if (L.view) { keep(); fixed = false; }
+          copyState(P, snaps[t % RING]); valid = t;
+        }
+        if (P.over) break;
+        copyState(snaps[t % RING], P);
+        for (let s = 0; s < n; s++) used[o + s] = pin[s];
+        stepInto(P, pin);
+        if (t < old) again++;
+        if (!fixed && P.tick === old) { fix(); fixed = true; }
+      }
+      if (!fixed) fix();
+      if (back > 0) { rb.n++; rb.ticks += again; if (back > rb.deepest) rb.deepest = back; rb.depth[back > W + 1 ? W + 1 : back]++; }
+      return back;
+    },
   };
   return L;
 }

@@ -1,7 +1,7 @@
 // LIGHTS OUT P1 — THE LAB's own check (/lightsout-lab — js/games/lightsout/lab.js + net.js + the bots' workers — docs/lightsout.md "THE LAB"),
 // on the EMULATORS (NEVER THE LIVE SITE): real anonymous sign-ins, real sockets, the real rules, the real /api/report — each bot its own
 // connection in a Web Worker.
-//   node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only=run,desync,drop,wake,away,refresh,delay,phone]
+//   node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only=run,desync,drop,wake,away,refresh,delay,phone,feel,rollback,bench]
 //   · run      3 players (this page on the bot brain + 2 bots) play whole runs: every phone ends on the same hash; the replay on the
 //              phone AND the server's replay (/api/report { lo }) = the live result; 0 desyncs; nothing refused
 //   · desync   ?desync=1 → the alarm: the loud banner + a report on its way to /admin (the error log's queue)
@@ -11,15 +11,23 @@
 //   · refresh  the page reloads mid-run and joins again: catches up from tick 0, plays on (woken if it was marked idle)
 //   · delay    ?delay=2 and ?delay=8 are what the match runs on
 //   · phone    390 × 844: the lobby, HOST A ROOM, ADD A BOT, START with real taps, the stick moves the player, the NET panel
+// P2, NET FEEL (rollback is ON in every section above — the lab's default):
+//   · feel     a real player on the keys: the DRAWN own trooper answers the next frame (the page's own meter), before the world's moves;
+//              ?predict=0 = the old way
+//   · rollback ?spike=40 at delay 4, rollback OFF vs ON: the same hangs freeze the one and are rolled back in the other — both exact
+//              (0 desyncs, replay = live, the server's too); delay 1: rollbacks all the time, still exact
+//   · bench    the deepest rollback at the alien cap under a 4× CPU throttle
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { NET } from '../../js/games/lightsout/tuning.js';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
 const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null;
 const ONLY = (argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 const want = name => !ONLY.length || ONLY.includes(name);
+const DELAY = NET.delay, WINDOW = NET.rollback;
 if (OUT) mkdirSync(OUT, { recursive: true });
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--autoplay-policy=no-user-gesture-required'] });
 const fails = [];
@@ -128,7 +136,85 @@ if (want('refresh')) {
   await sleep(1500);
   const [sa, sb] = [await live(A.p), await live(B.p)];
   ok(sa.hashBad === 0 && sb.hashBad === 0 && sb.hashOk > 0, `REFRESH: both phones agree after it (0 mismatches; idle from ${sa.idleFrom[1]}, wakes ${sa.wakes})`);
+  // A REAL SECOND DEVICE (P2): the other seat is a PLAYER, not a bot — this phone's panel shows that seat's own line (its round trip as seen here + how often it held the room)
+  await A.p.evaluate(() => { if (document.querySelector('.lo-panel').hidden) document.querySelector('.lo-net-btn').click(); });
+  ok(await waitFor(A.p, "/BLUE player rt \\d+\\/\\d+ · held \\d+×/.test(document.querySelector('.lo-panel').textContent)", 5000), 'REAL DEVICE: the host\'s panel shows the joined PLAYER\'s seat line (round trip p50 / p95 + how often it held the room)');
   await A.close(); await B.close();
+}
+
+// ---- P2, NET FEEL
+const keyTaps = async (p, n) => {
+  // (a thumb that starts to move, n times: the trooper at rest → the key down → the page's own meter times the first DRAWN move)
+  for (let i = 0; i < n; i++) {
+    await waitFor(p, 'window.__lo.feel.still >= 6 && !window.__lo.feel.at', 4000);
+    const before = await p.evaluate(() => window.__lo.feel.n);
+    await sleep(40 + i * 23);   // (not in step with the tick)
+    await p.keyboard.down(i % 2 ? 'a' : 'd');
+    await waitFor(p, `window.__lo.feel.n > ${before}`, 3000);
+    await sleep(120);
+    await p.keyboard.up(i % 2 ? 'a' : 'd');
+  }
+  return p.evaluate(() => ({ n: window.__lo.feel.n, p50: window.__lo.feel.hist.pct(0.5), p95: window.__lo.feel.hist.pct(0.95), max: window.__lo.feel.hist.pct(1), ahead: window.__lo.feel.ahead, frames: window.__lo.feel.lastFrames }));
+};
+if (want('feel')) {
+  // THE INSTANT OWN TROOPER: this page is a PLAYER (keys), one bot beside it — the drawn trooper answers in the next frame at ANY delay
+  for (const d of [DELAY, 4]) {
+    const t = await open(`bots=1&run=1&skill=0&delay=${d}`);
+    ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.tick > 30 && n.stats.live; })()", 40000), `FEEL: a run at delay ${d} with a real player on the keys`);
+    const hash0 = await t.p.evaluate(() => window.__lo.net.stats.hashOk);
+    const f = await keyTaps(t.p, 8);
+    console.log('    ', JSON.stringify(f));
+    ok(f.n >= 8 && f.p95 <= 34 && f.max <= 50, `FEEL: YOUR OWN TROOPER ANSWERS THE NEXT FRAME at delay ${d} — thumb → the drawn trooper moves: p50 ${f.p50} ms · p95 ${f.p95} ms · worst ${f.max} ms over ${f.n} moves (a frame = 16.7 ms)`);
+    ok(f.ahead === f.n, `FEEL: … every one of them BEFORE the world's own trooper moved (${f.ahead} / ${f.n}): the picture answered, the network did not have to`);
+    const s = await live(t.p);
+    ok(s.hashBad === 0 && s.hashOk > hash0, `FEEL: nothing of it reaches the world — the hashes still agree (${s.hashOk} compared, 0 differ)`);
+    noErrors(t, `FEEL ${d}`);
+    await t.close();
+  }
+  // THE A/B: ?predict=0 → the drawn trooper waits for the world (the input delay + the blend) — the same meter says so
+  const o = await open('bots=1&run=1&skill=0&predict=0&delay=4');
+  await waitFor(o.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.tick > 30 && n.stats.live; })()", 40000);
+  const g = await keyTaps(o.p, 5);
+  ok(g.n >= 5 && g.p50 >= 150 && g.ahead === 0, `FEEL: ?predict=0 at delay 4 is the old way — p50 ${g.p50} ms (the 200 ms delay + the wait for a tick), never ahead of the world (${g.ahead})`);
+  await o.close();
+}
+
+if (want('rollback')) {
+  // ROLLBACK's PROOF ON DEMAND: ?spike=40 hangs 4 % of every phone's chunk writes for 150 … 600 ms — at delay 4, the same hangs with rollback OFF (P1) and ON
+  const off = await open('bots=2&auto=1&mins=0.6&skill=1&delay=4&spike=40&rollback=0');
+  const on = await open(`bots=2&auto=1&mins=0.6&skill=1&delay=4&spike=40&rollback=${WINDOW}`);
+  ok(await waitFor(off.p, '!!window.__lo && !!window.__lo.result', 240000) && await waitFor(on.p, '!!window.__lo && !!window.__lo.result', 240000), 'ROLLBACK: two measured sessions with injected hangs end (rollback off · on)');
+  const [a, c] = [await result(off.p), await result(on.p)];
+  console.log('    off', JSON.stringify({ freezes: a.stalls, perMin: a.freezesPerMin, longest: a.longestMs, rb: a.rollbacks.n, waits: a.waits, spikes: a.spikes }));
+  console.log('    on ', JSON.stringify({ freezes: c.stalls, perMin: c.freezesPerMin, longest: c.longestMs, rb: c.rollbacks, waits: c.waits, spikes: c.spikes }));
+  ok(a.spikes > 5 && c.spikes > 5, `ROLLBACK: the hangs were injected (${a.spikes} off · ${c.spikes} on)`);
+  ok(a.rollbacks.n === 0 && a.freezesPerMin.mean > 4, `ROLLBACK OFF (?rollback=0 = P1): every hang past the delay's budget FREEZES the picture — ${a.freezesPerMin.mean} / min, longest ${a.longestMs} ms`);
+  ok(c.rollbacks.n > 5 && c.rollbacks.deepest <= WINDOW && c.freezesPerMin.mean < a.freezesPerMin.mean / 3, `ROLLBACK ON: the same hangs are rolled back, not frozen — ${c.rollbacks.n} rollbacks (deepest ${c.rollbacks.deepest} of ${WINDOW}, p95 ${c.rollbacks.p95}), freezes ${c.freezesPerMin.mean} / min (was ${a.freezesPerMin.mean}), longest ${c.longestMs} ms`);
+  ok(c.waits.own + c.waits.remote + c.waits.throttled > c.stalls.reduce((x, y) => x + y, 0), `ROLLBACK ON: every wait is classified (own ack ${c.waits.own} · remote ${c.waits.remote} · throttled ${c.waits.throttled}) — most never became a freeze`);
+  for (const [name, r] of [['OFF', a], ['ON', c]]) ok(r.desyncs === 0 && r.hashBad === 0 && r.allAgree && r.replaySame === r.runs && r.serverSame === r.runs, `ROLLBACK ${name}: 0 desyncs, every phone on the same hash, the replay on the phone AND the server's = the live run (${r.replaySame} / ${r.runs} · ${r.serverSame} / ${r.runs}; ${r.hashOk} hashes)`);
+  ok(c.rollbacks.resimWorstMs < 8, `ROLLBACK ON: a re-run fits a frame with room — avg ${c.rollbacks.resimAvgMs} ms, worst ${c.rollbacks.resimWorstMs} ms`);
+  noErrors(on, 'ROLLBACK'); noErrors(off, 'ROLLBACK OFF');
+  await off.close(); await on.close();
+  // the lowest delay: every remote slot is guessed for a tick or two — rollbacks all the time, shallow; still exact
+  const low = await open('bots=2&auto=1&mins=0.5&skill=2&delay=1');
+  ok(await waitFor(low.p, '!!window.__lo && !!window.__lo.result', 240000), 'ROLLBACK: a session at delay 1 ends');
+  const l = await result(low.p);
+  console.log('    d1 ', JSON.stringify({ freezes: l.stalls, rb: l.rollbacks, waits: l.waits }));
+  ok(l.delay === 1 && l.rollbacks.n > 10 && l.desyncs === 0 && l.hashBad === 0 && l.replaySame === l.runs && l.serverSame === l.runs, `ROLLBACK at delay 1: ${l.rollbacks.n} rollbacks (p95 ${l.rollbacks.p95} ticks), 0 desyncs, replay = live on the phone + the server`);
+  await low.close();
+}
+
+if (want('bench')) {
+  // THE RE-SIMULATION COST: the deepest rollback (the whole window) with the alien pool full, on a 4× throttled CPU
+  const t = await open('');
+  const cdp = await t.p.createCDPSession();
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const r = await t.p.evaluate(async W => { const m = await import('/js/games/lightsout/lab-bench.js'); const a = m.benchResim({ window: W, reps: 400 }), b = m.benchResim({ window: 40, reps: 200 }); return { a, b }; }, WINDOW);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  console.log('    ', JSON.stringify(r));
+  ok(r.a.aliens === 64 && r.a.ticks === WINDOW && r.a.ms < 2 && r.a.worst < 4, `BENCH (4× CPU throttle): the deepest rollback — ${WINDOW} ticks re-run at ${r.a.aliens} aliens — costs ${r.a.ms.toFixed(3)} ms (worst batch ${r.a.worst.toFixed(3)} ms) of a 16.7 ms frame`);
+  ok(r.b.ms < 6, `BENCH (4× CPU throttle): even a 40-tick window (2 s) is ${r.b.ms.toFixed(3)} ms`);
+  await t.close();
 }
 
 if (want('delay')) {
@@ -170,7 +256,10 @@ if (want('phone')) {
     await t.p.touchscreen.tap(195, 330);
   } else ok(true, 'PHONE: (no alien in the top half at that moment — the lock-on is covered by the bots\' logs)');
   await t.p.tap('.lo-net-btn');
-  ok(await waitFor(t.p, "(() => { const p = document.querySelector('.lo-panel'); return !!p && !p.hidden && /INPUT DELAY\\s+4 ticks \\(200 ms\\)/.test(p.textContent) && /STALLS/.test(p.textContent) && /ROUND TRIP/.test(p.textContent) && /HASHES\\s+OK/.test(p.textContent) && /WRITES \\/ S/.test(p.textContent) && /BYTES \\/ MIN/.test(p.textContent) && /REPLAY/.test(p.textContent); })()", 8000), 'PHONE: THE NET PANEL shows the delay, stalls, round trip, hashes, writes, bytes, the replay line');
+  ok(await waitFor(t.p, `(() => { const p = document.querySelector('.lo-panel'); return !!p && !p.hidden && /DELAY ${DELAY} \\(${DELAY * 50} ms\\) · ROLLBACK ${WINDOW} · PREDICT ON/.test(p.textContent) && /FREEZES/.test(p.textContent) && /ROLLBACKS/.test(p.textContent) && /RE-RUN/.test(p.textContent) && /FIXES/.test(p.textContent) && /WAITS\\s+own ack \\d+ · remote \\d+ · throttled \\d+/.test(p.textContent) && /THUMB/.test(p.textContent) && /ROUND TRIP/.test(p.textContent) && /HASHES\\s+OK/.test(p.textContent) && /WRITES\\/S/.test(p.textContent) && /DOWN/.test(p.textContent) && /REPLAY/.test(p.textContent) && /BLUE bot rt \\d+\\/\\d+ · held \\d+× · frz \\d+ · rb \\d+\\/\\d+/.test(p.textContent); })()`, 8000), 'PHONE: THE NET PANEL shows the delay + the rollback window, freezes, rollbacks, the re-run cost, the drawn fixes, the waits by class, the thumb, round trip, hashes, writes, bytes, the replay line, the other seat');
+  // (PHONE FIRST: every line of the panel fits the phone — no line wraps at 390 pt)
+  const wraps = await t.p.evaluate(() => { const p = document.querySelector('.lo-panel'), n = p.textContent.split('\n').length, lh = parseFloat(getComputedStyle(p).lineHeight), pad = parseFloat(getComputedStyle(p).paddingTop) * 2; return { lines: n, rows: Math.round((p.scrollHeight - pad) / lh), cut: p.scrollHeight > p.clientHeight + 1 }; });
+  ok(wraps.rows === wraps.lines && !wraps.cut, `PHONE: the panel's ${wraps.lines} lines are ${wraps.rows} rows at 390 pt — none wraps, none is cut off`);
   if (OUT) await t.p.screenshot({ path: join(OUT, 'run-panel.png') });
   ok(await t.p.evaluate(() => { const r = document.querySelector('.lo-net-btn').getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }), 'PHONE: the NET button is a 44 pt target');
   noErrors(t, 'PHONE');

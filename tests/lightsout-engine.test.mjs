@@ -36,7 +36,7 @@ test('PURE: the rules import only their own files — no view, no DOM, no databa
 test('INTEGERS: every tuning number is a whole number; the 16 directions are an integer table, mirrored exactly', () => {
   const walk = (v, path) => { if (typeof v === 'number') assert.ok(Number.isInteger(v), `${path} = ${v}`); else if (v && typeof v === 'object') for (const k of Object.keys(v)) walk(v[k], `${path}.${k}`); };
   for (const [k, v] of Object.entries({ FP, ARENA, BOXES, BEAMS, STARTS, TROOPER, ALIEN, SHOT, WAVE, CEILING_TICKS, TICK_HZ, TICK_MS, HASH_EVERY, NET, MAX_TROOPERS })) walk(v, k);
-  assert.deepEqual([TICK_HZ, TICK_MS, CEILING_TICKS, HASH_EVERY, NET.delay, NET.chunk, DIRS, STOP], [20, 50, 36000, 10, 4, 2, 16, 16], '20 ticks a second · THE CEILING 30:00 · a hash every 10 ticks · delay 4 · a chunk = 2 ticks');
+  assert.deepEqual([TICK_HZ, TICK_MS, CEILING_TICKS, HASH_EVERY, NET.delay, NET.chunk, DIRS, STOP], [20, 50, 36000, 10, 1, 2, 16, 16], '20 ticks a second · THE CEILING 30:00 · a hash every 10 ticks · delay 1 (P2, with rollback — P1 ran on 4) · a chunk = 2 ticks');
   assert.equal(DX.length, 16); assert.equal(DY.length, 16);
   for (let d = 0; d < 16; d++) {
     assert.ok(Number.isInteger(DX[d]) && Number.isInteger(DY[d]));
@@ -172,7 +172,7 @@ test('ZERO GARBAGE IN A TICK: the world is typed arrays made once; stepInto + ha
   for (const [k, v] of Object.entries(S)) assert.ok(typeof v === 'number' || ArrayBuffer.isView(v), `S.${k} is a number or a typed array`);
   const src = code(`${LO}engine.js`);
   const body = name => { const i = src.indexOf(`function ${name}(`), j = src.indexOf('\n}\n', i); assert.ok(i >= 0 && j > i, name); return src.slice(i, j); };
-  for (const fn of ['stepInto', 'hashOf', 'moveBody', 'hurt', 'isqrt']) assert.doesNotMatch(body(fn), /\bnew \w|=>|\[\s*\]|\{\s*\}|\.\.\.|\.(map|filter|slice|concat|push|forEach|keys|entries)\(|`/, `${fn}: no object, array, closure or string is made`);
+  for (const fn of ['stepInto', 'hashOf', 'moveBody', 'walk', 'moveTrooper', 'hurt', 'isqrt']) assert.doesNotMatch(body(fn), /\bnew \w|=>|\[\s*\]|\{\s*\}|\.\.\.|\.(map|filter|slice|concat|push|forEach|keys|entries)\(|`/, `${fn}: no object, array, closure or string is made`);
   // … and it holds at run time: 4,000 ticks of a full 4-player world leave every array the SAME object
   const R = fresh(3, 4), before = Object.entries(R).filter(([, v]) => ArrayBuffer.isView(v)), mem = [0, 1, 2, 3].map(botMemory), inp = new Uint8Array(4);
   for (let i = 0; i < 4000 && !R.over; i++) { for (let k = 0; k < 4; k++) inp[k] = botInput(R, k, mem[k], 2); assert.equal(stepInto(R, inp), R); }
