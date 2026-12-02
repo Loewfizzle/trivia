@@ -161,7 +161,7 @@ export const ITEM_ROWS = [
   // PW2 — THE PASSWORD's emblem: any full crack (neon tubes — js/vault/emblem-art.js `keyhole`)
   E('emb-keyhole', 'KEYHOLE', 'uncommon', '◘', 'Both doors of THE PASSWORD, one night.'),
   // CC2 — COAST CLEAR's emblem: any clear (neon tubes — js/vault/emblem-art.js `lighthouse`)
-  E('emb-lighthouse', 'LIGHTHOUSE', 'uncommon', '⌂', 'Across the harbor and home. COAST CLEAR, cleared.'),
+  E('emb-lighthouse', 'LIGHTHOUSE', 'uncommon', '⌂', 'COAST CLEAR, cleared.'),
   E('emb-torch', 'THE FLAME', 'epic', '♨', 'Fifty nights in a row.'),
   E('emb-diamond', 'DIAMOND', 'common', '◇', 'Level 13.'),
   E('emb-crescent', 'CRESCENT', 'uncommon', '☾', 'Level 37.'),
@@ -290,7 +290,7 @@ export const ACH_ROWS = [
   A('safecracker', 'SAFECRACKER', 'password', 'card-safecracker', 'Both doors in six guesses or fewer.', (s, p) => !!(p.gf && p.gf['password-safe']), { game: 'password', dormant: 'dailies' }),
   // CC2 — COAST CLEAR (a daily — its flags from the SERVER's record on finish, api/_lib/cc.js#flags): `clear` = any clear · `ghost` = a clear with
   // ZERO spots at or under GHOST_S (50 s on the score's clock ≈ the best ~10 % of clean runs — scripts/sim-coastclear.mjs). Dormant until THE SWITCH-OVER.
-  A('lighthouse', 'LIGHTHOUSE', 'coastclear', 'emb-lighthouse', 'Across the harbor: a COAST CLEAR run cleared.', (s, p) => !!(p.gf && p.gf['coastclear-clear']), { game: 'coastclear', dormant: 'dailies' }),
+  A('lighthouse', 'LIGHTHOUSE', 'coastclear', 'emb-lighthouse', 'Cleared a COAST CLEAR run.', (s, p) => !!(p.gf && p.gf['coastclear-clear']), { game: 'coastclear', dormant: 'dailies' }),
   A('ghost-run', 'GHOST RUN', 'coastclear', 'card-ghost-run', 'COAST CLEAR with no light finding you, in 50 seconds or less.', (s, p) => !!(p.gf && p.gf['coastclear-ghost']), { game: 'coastclear', dormant: 'dailies' }),
 ];
 
