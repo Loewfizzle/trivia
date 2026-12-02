@@ -332,7 +332,7 @@ async function main() {
 
   // ---- ?seed= · ?mode= · ?fps=1 · ?tier= — and a phone that remembers its best
   {
-    const d = await open(390, 844, 3, '?mode=match&seed=abc&fps=1&tier=1&debug=1', () => { try { localStorage.setItem('hi:play:best', '41'); } catch { /* fine */ } });
+    const d = await open(390, 844, 3, '?mode=match&rules=classic&seed=abc&fps=1&tier=1&debug=1', () => { try { localStorage.setItem('hi:play:best', '41'); } catch { /* fine */ } });
     await ready(d.p); await sleep(700);
     const q = await st(d.p);
     const dm = await d.p.evaluate(() => [document.querySelector('.hi-tag').hidden ? '' : document.querySelector('.hi-tag').textContent, (document.querySelector('.hi-fps') || {}).textContent || '', location.search]);
@@ -409,7 +409,7 @@ async function review() {
   }
   // (2) the longest title — MADE IT TO THE MOTHERSHIP, in gold — on the small phone
   {
-    const d = await open(375, 667, 2, '?seed=made&mode=match');
+    const d = await open(375, 667, 2, '?seed=made&mode=match&rules=classic');
     await ready(d.p); await sleep(200);
     await d.p.evaluate(() => window.__hiPlay.climb(200));
     await waitFor(d.p, 'window.__hiPlay.state().shown', 6000);
@@ -731,7 +731,7 @@ async function flyLook() {
     ok(t.errs.length === 0, `${lk}: no page error (${t.errs.join(' | ')})`);
     await t.close();
     // THE MATCH's FINISH
-    const m = await open(390, 844, 3, `?seed=fly2&mode=match&look=${lk}`);
+    const m = await open(390, 844, 3, `?seed=fly2&mode=match&rules=classic&look=${lk}`);
     await ready(m.p);
     await climb(m.p, 199); await sleep(1200);
     await climb(m.p, 1); await sleep(1300);
@@ -800,7 +800,7 @@ async function screensLook() {
           await t.close();
         }
         if (w === 390) {
-          const m = await open(w, h, dpr, `?seed=fly2&mode=match&look=${lk}`);
+          const m = await open(w, h, dpr, `?seed=fly2&mode=match&rules=classic&look=${lk}`);
           await ready(m.p);
           await climb(m.p, 200);
           await waitFor(m.p, 'window.__hiPlay.state().shown', 9000); await sleep(1300);
@@ -823,9 +823,9 @@ async function endLook() {
     ['miss', '?seed=end1', 119, 'MISSED THE STACK', async pg => { await climb(pg, 75, 'i => (i % 7 === 6 ? 2 : 0)'); await tapNow(pg); }],
     ['thin', '?seed=thin2', 119, 'SLIPPED OFF', async pg => { await pg.evaluate(() => window.__hiPlay.climb(40, () => 3)); }],
     ['slow', '?seed=end3', 119, 'TOO SLOW', async pg => { await climb(pg, 12); }],
-    ['cap', '?seed=end4&mode=match', 0, 'TIME’S UP', async pg => { await pg.evaluate(() => window.__hiPlay.climb(190, () => window.__hiPlay.state().S)); }],
+    ['cap', '?seed=end4&mode=match&rules=classic', 0, 'TIME’S UP', async pg => { await pg.evaluate(() => window.__hiPlay.climb(190, () => window.__hiPlay.state().S)); }],
     ['newbest', '?seed=end1', 57, 'MISSED THE STACK', async pg => { await climb(pg, 63, 'i => (i % 7 === 6 ? 2 : 0)'); await tapNow(pg); }],
-    ['made', '?seed=fly2&mode=match', 0, 'MADE IT TO THE MOTHERSHIP', async pg => { await climb(pg, 200); }],
+    ['made', '?seed=fly2&mode=match&rules=classic', 0, 'MADE IT TO THE MOTHERSHIP', async pg => { await climb(pg, 200); }],
   ];
   // (REVIEW FIX B: `END_SIZES=390x844,375x667` — the short phone too; the default stays the one size)
   const SIZES = (process.env.END_SIZES || '390x844').split(',').map(z => z.split('x').map(Number));
@@ -1181,7 +1181,7 @@ async function s3() {
 
     // ---- THE MATCH's FINISH (?mode=match — nothing counts): the white-gold light, then the gold end card
     {
-      const d = await open(390, 844, 3, `?seed=finish&mode=match&look=${lk}`);
+      const d = await open(390, 844, 3, `?seed=finish&mode=match&rules=classic&look=${lk}`);
       await ready(d.p);
       await climb(d.p, 199); await sleep(1000);
       await d.p.evaluate(() => window.__hiPlay.climb(1));
@@ -1204,7 +1204,7 @@ async function s3() {
 
   // ---- `?floor=N` (the test page's look check): the START tap plays N clean drops — the run goes on live from there; YOUR BEST stays
   {
-    const d = await open(390, 844, 3, '?floor=193&mode=match&seed=from&look=night', () => { try { localStorage.setItem('hi:play:best', '7'); } catch { /* fine */ } });
+    const d = await open(390, 844, 3, '?floor=193&mode=match&rules=classic&seed=from&look=night', () => { try { localStorage.setItem('hi:play:best', '7'); } catch { /* fine */ } });
     await ready(d.p);
     const n0 = await d.p.evaluate(() => document.querySelector('.hi-note').textContent);
     await tapAt(d, 195, 500); await sleep(500);
@@ -1217,6 +1217,23 @@ async function s3() {
     const fe = await d.p.evaluate(() => ({ words: document.querySelector('.hi-ec-cause').textContent, check: document.querySelector('.hi-check').textContent, best: document.querySelector('.hi-ec-best').textContent, stored: localStorage.getItem('hi:play:best'), floor: window.__hiPlay.state().floor }));
     ok(fe.words === 'MADE IT TO THE MOTHERSHIP' && fe.floor === 200 && n === 7 && fe.check === 'REPLAY = LIVE ✓', `the finish from a ?floor start: "${fe.words}" after ${n} real taps; ${fe.check}`);
     ok(fe.stored === '7' && fe.best === 'YOUR BEST · 7', `a look check never moves YOUR BEST (stored ${fe.stored}; the card: "${fe.best}")`);
+    ok(d.errs.length === 0, `no page error (${d.errs.join(' | ')})`);
+    await d.close();
+  }
+
+  // ---- HIGH RISE ENDLESS (Dec 1): `?mode=match` on the ENDLESS row (every new run's) — floor 200 is a moment (THE MOTHERSHIP passes), the
+  //      climb goes on: no FINISH, no clock; its end = the player's own out, REPLAY = LIVE on its own row
+  {
+    const d = await open(390, 844, 3, '?floor=195&mode=match&seed=endl&look=night');
+    await ready(d.p);
+    await tapAt(d, 195, 500); await sleep(500);
+    let n = 0;
+    for (let i = 0; i < 14 && !(await st(d.p)).over && (await st(d.p)).floor < 205; i++) { if (await atPerfect(d.p, 14) !== 'go') break; await tapAt(d, 195, 500); n++; await sleep(60); }
+    const s5 = await st(d.p), clock = await d.p.evaluate(() => document.querySelector('.hi-clock').textContent);
+    ok(s5.floor >= 205 && !s5.over && s5.st !== 'made' && clock === '', `ENDLESS: a match run passes floor 200 and climbs on (floor ${s5.floor} after ${n} real taps, ${s5.st}) — no FINISH, no clock ("${clock}")`);
+    ok(await waitFor(d.p, 'window.__hiPlay.state().shown', 12000), '… and ends only at its own out (the fuse, here)');
+    const fe = await d.p.evaluate(() => ({ words: document.querySelector('.hi-ec-cause').textContent, check: document.querySelector('.hi-check').textContent, made: document.querySelector('.hi-stage').classList.contains('is-made'), rules: window.__hiPlay.ends.slice(-1)[0].rules }));
+    ok(['TOO SLOW', 'MISSED THE STACK', 'SLIPPED OFF'].includes(fe.words) && !fe.made && fe.rules === 'endless' && fe.check === 'REPLAY = LIVE ✓', `the end: "${fe.words}" on the ${fe.rules} row — never MADE IT / TIME'S UP; ${fe.check}`);
     ok(d.errs.length === 0, `no page error (${d.errs.join(' | ')})`);
     await d.close();
   }

@@ -153,7 +153,7 @@ export function createView() {
   // ---- the stage's own moments
   function over() { if (W) W.flush(true); }
   function ended(live) {
-    // (the stage's end moment — the out / THE MOTHERSHIP / TIME'S UP: `e` behind the last chunk, then FINISH → the SERVER's floors)
+    // (the stage's end moment — the out (ENDLESS: no finish, no cap; a classic day: THE MOTHERSHIP / the 5:00): `e` behind the last chunk, then FINISH → the SERVER's floors)
     if (state === 'done') return {};
     state = 'ending';
     if (W) W.end({});

@@ -122,7 +122,7 @@ test('NOTHING COUNTS UNTIL GO-LIVE — the page\'s WHOLE module graph (static + 
   // (S4A — THE STAGE NEVER COUNTS: what a cartridge run writes is HANDED IN (o.go · o.onFrame · o.onOver) — the page hands in nothing)
   // (REVIEW FIX B: `cam` + `noFly` + the shot's own seed / mode / floor / the night look — `?poster=hero` alone: `shot` is null otherwise)
   assert.match(play, /function mount\(cam = null, shot = null, lab = null\) \{/);
-  assert.match(play, /createStage\(app, \{ page: true, cam, noFly: !!shot, hook: '__hiPlay', seed: shot \? shot\.seed : FIXED, mode: shot \? shot\.mode : MODE, look: shot \? 'night' : LOOK_Q, from: shot \? shot\.floor : FROM, fps: FPS, noHud: Q\.get\('hud'\) === '0', trace: FPS === 2 \? createTapMeter\(\) : [^}]*\}\) : null, lean: LEAN, bot: BOT, touchOld: Q\.get\('touch'\) === 'old', snd: [^,]*, sim: [^}]*, tier: [^}]*, best: \{ read: readBest, write: writeBest \} \}\);/);
+  assert.match(play, /createStage\(app, \{ page: true, cam, noFly: !!shot, hook: '__hiPlay', seed: shot \? shot\.seed : FIXED, mode: shot \? shot\.mode : MODE, rules: shot \? 'classic' : Q\.get\('rules'\), look: shot \? 'night' : LOOK_Q, from: shot \? shot\.floor : FROM, fps: FPS, noHud: Q\.get\('hud'\) === '0', trace: FPS === 2 \? createTapMeter\(\) : [^}]*\}\) : null, lean: LEAN, bot: BOT, touchOld: Q\.get\('touch'\) === 'old', snd: [^,]*, sim: [^}]*, tier: [^}]*, best: \{ read: readBest, write: writeBest \} \}\);/);
   assert.doesNotMatch(play, /\bgo:|onFrame|onOver|onEnd|friends/, 'the page hands the stage no proof, no report, no friends');
   assert.match(play, /if \(Q\.has\('debug'\)\) \{ try \{ Q\.delete\('debug'\); history\.replaceState\(/);
   assert.doesNotMatch(play, /rd-owner/);

@@ -20,6 +20,7 @@ THE DAILY CEILING 20). **THE SIGN HOLD** (`core/harbor-neon.js#SIGN_HOLD`) keeps
 ## THE PASSES — INDEX
 | pass | date | log | what it built |
 | --- | --- | --- | --- |
+| ENDLESS — no finish, no clock in a match or the daily | Dec 1–2 2026 | `docs/games/passes/highrise-endless.md` | THE ENDLESS ROW (classic's numbers, every mode endless), THE CEILING 1,500 floors (1.8× the oracle's best), the match ends at the LAST out, the daily's DAY LINE (d20261203), the leg window + 10,000 chunks a leg (RE-PUBLISH), the anti-cheat sims past 200 (no line moved), a held run says YOUR SCORE IS BEING CHECKED |
 | THE ANTI-CHEAT PASS — THE HOLD · THE COPYCAT · THE END-BURST | Nov 29 2026 | `docs/games/passes/highrise-anticheat.md` | a run too perfect for a human waits on /admin's HELD LIST, a copied match node refused, a match's end-burst cut, the daily's YOUR SCORE IS BEING CHECKED — server-side, the game untouched |
 | THE TAP BISECT — lab switches (LAB ONLY) | Nov 29 2026 | `docs/games/passes/highrise-tap-bisect.md` | `/highrise-play`: `&buf=ring` · `&up=0` · `&fx=0` · `&bloom=0` · `&warm=1` — the live game unchanged |
 | THE TAP FRAME — the stall on the tap | Nov 28 2026 | `docs/games/passes/highrise-tap-frame.md` | THE TAP METER (`?fps=2`), `&bot=1` the no-finger control, the tappable `?empty=1`; the baked bitmaps painted at their bake, a live touch taken whole (no click), the sounds armed ahead, the proof write off the landing — the look pixel-identical |
@@ -56,6 +57,7 @@ THE DAILY CEILING 20). **THE SIGN HOLD** (`core/harbor-neon.js#SIGN_HOLD`) keeps
 - **THE FUSE:** an untapped slab drops by itself at the end of its 2nd sweep — the SAME drop; if it ends the run the cause is **TOO SLOW**.
 - **THE LANDING BEAT:** 12 ticks after each drop there is no slab — a tap then is not a drop (ignored, never logged; the judge refuses a
   log that holds one).
+- **ENDLESS (Dec 1 — "ENDLESS" above): every NEW run is endless in every mode — no finish, no clock; the modes below = the CLASSIC row (old runs).**
 - **THE MODES:** SOLO = endless · MATCH = floor 200 + a 6:00 cap · DAILY = floor 200 + a 5:00 cap of PLAY time + 3 HOLDS (+ THE ROOM WINS'
   3 free ones) — THE HIGH RISE DAILY (DAILY A, Nov 21 — "THE DAILY" below). Floor 200 = **MADE IT TO THE
   MOTHERSHIP** (a finish, not an out). The cap ends a run where it stands. **THE RANKING (S2 — the owner, Nov 18):** THE FLOOR
@@ -69,6 +71,60 @@ THE DAILY CEILING 20). **THE SIGN HOLD** (`core/harbor-neon.js#SIGN_HOLD`) keeps
 - **HIDING THE APP = NO PAUSE (S2 — the owner, JAYWALK's rule):** the run is on the clock; behind a hidden tab THE FUSE ends it (TOO
   SLOW).
 - **FAIR TAPS:** a tap counts at the finger's TOUCH (the pointerdown's `event.timeStamp` → its tick), never "the next frame".
+
+## ENDLESS (HIGH RISE ENDLESS, Dec 1–2 — `docs/games/passes/highrise-endless.md`; the owner: `docs/games/plan.md` "HIGH RISE — ENDLESS")
+The owner: "the one time they got to 400, the game ended because of an arbitrary rule." **A MATCH and THE DAILY have NO FINISH and NO CLOCK
+— a run ends only at the player's own out** (solo always was). One new rule-set row, `endless` (`rules.js` — "THE RULE-SET TABLE");
+`classic` is untouched and every older run (match, daily, solo) replays on it to the tick — the S1 / S2 + golden digests unchanged.
+- **THE ENDLESS ROW = classic's numbers to the unit** (the start, the window, grow-back, too thin, the travel, the fuse, the beat, the speed
+  curve + its wobble, THE TIGHTENING past 200: −3 ticks every 10 floors, never under 24) — every mode `finish: null, capTicks: null` (the
+  daily keeps its 3 holds + THE ROOM WINS' 3) + **THE CEILING**. A match / daily run on it IS the classic SOLO run, tick for tick (the unit
+  test plays both). `RULES_DEFAULT` = 'endless' (every NEW run names it); `RULES_LEGACY` = 'classic' (a run / node / log that names NONE —
+  the engine's, the replay's + the judge's default when none is named; a NEW run always names its set).
+- **THE CEILING = floor 1,500** (`rules.js` `ceiling` — the engine ends the run ON it, where it stands: `cap`, **OFF THE CHARTS**
+  (`logic.js#END_WORDS` — FREEFALL's words), no special screen; the tap log's bound for the row = the ceiling, classic keeps its 20,000).
+  Measured (`node scripts/highrise-sim.mjs --endless 20000` — every bot σ 1 … 60 ms + **THE ORACLE**, the perfect-timing player: the tick
+  of the two sweeps nearest dead-on, the best ANY player can do), 400,000 runs on the row's match + daily: the longest **823 floors / 8:33**
+  (σ 3 ms); the oracle **794** — the game limits itself past floor 400 (sweeps of 24 … 27 ticks: an ODD one has no perfect tick at all, so
+  every run is cut down). The ceiling = **1.8× anything any player could do** (the owner's target ≈ 1,500 — 2× his 670). **THE LONGEST A
+  RUN CAN LAST** = `rules.js#runTicksMax` — every floor to the ceiling at its slowest: **142,070 ticks ≈ 39.5 min** of play — the match's
+  last resort + a daily leg's window, never a clock anyone sees.
+- **THE NUMBERS AT THE CEILING:** the judge replays the oracle's longest (789 floors, 790 taps) in **0.09 ms** on the Beelink (≈ 0.2 ms at
+  1,500 — `api/report.js`'s `maxDuration` is 15 s); a log longer than the ceiling is refused by name before a tick is played (≈ 0.005 ms).
+  The proof node: ≈ 2.4 packed characters a tap (≈ 3.6 KB at 1,500); a match node ≤ 1,500 chunks (one a tap — the rules allow 10,000), a solo
+  node ≤ 1 a second; **a daily leg ≤ 1,500 chunks (one a tap) → the rules' `dly/highrise/{day}/w/{uid}/{leg}/c/$i` went from 3 digits to 4
+  (RE-PUBLISH — Downloads\NEON\database.rules.dec2-hrendless.json); on the old rules a leg's chunk 1,000 is refused — only a leg past
+  ~1,000 floors, never a human's.**
+- **THE MATCH:** no clock anywhere (the HUD's clock line only for a classic run) — **the match ends at the LAST out** (`director.js`'s own
+  `endedFor`: their `e`, or the silent-phone rules — online 18 s, offline + 75 s, the 9 s END GRACE; a phone with no on-time GO 3 s after
+  THE FIRST GO's window). `match.js#capAt(game, rs)` reads the match's rule set: classic's 6:00, endless's runTicksMax — **a last resort
+  only**; the rescore window + the server's `liveOf` follow it. An out player WATCHES as before and can LEAVE any time — their queued report
+  counts with the match (the server holds the count while any run is live — `liveOf`). No MADE IT, no TIME'S UP: THE MOTHERSHIP passes at 200
+  in EVERY endless mode (`stage.js` — `finish == null`), the run goes on. The match's rule set = THE FIRST GO's node's `rs` — **none YET =
+  RULES_DEFAULT** (FREEFALL's race fix: the `rs` lands right behind its GO) — and **ANY node naming the endless row makes the match endless** (the fresh-eyes review: an old phone's GO first, naming classic, would have voided every new phone; now the old node is the one refused; an all-old room stays classic); a MATCH node that names none (its `rs` lost the race with its
+  first chunk) is judged on the match's own set — it can name no other, so it gains nothing; a node naming another set is refused (`rules` —
+  an old phone in the deploy's own hour). This phone's OWN run plays RULES_DEFAULT (a rejoin: what its node names); the rivals, WATCH +
+  the host's mirror judge play the match's (`view.js#mRules`).
+- **THE DAILY — THE DAY LINE** (`held.js#dayRules`, PURE — the phone + the server read the same day): **every try of a day is on ONE rule
+  set** — from `ENDLESS_DAY` = **d20261203** (the first 4 am New York after this pass's deploy) the endless row, every day before it
+  classic. The server names it to the phone (`start`'s `rs`); the leg window (`legEnd(go, t, rs)` — runTicksMax + the 90 s grace), the next
+  hold's tick, the judge, the share inputs + the ticket's floor read the day's row. An OLD phone that plays classic on an endless day ends at
+  200 / 5:00 on its own screen — the server's replay of that log ends the same floor (the fuse after its last tap). **DAILY POINTS
+  unchanged** (`core/daily-points.js` — 200+ = 100). The histogram's 2-floor buckets run on to floor 600 (0 … 300; buckets 0 … 100 keep their
+  floors). The card + the share read the real floors (`daily-share.js#F_MAX` = the ceiling, no 200 clamp); THE MOTHERSHIP's gold = a
+  classic day's finish only — an endless day's card is its band's (solo's way). `hrScore` keeps its layout (perfects clamp at 999 — a tie
+  past that is the tick's; a run past 27 min of ticks ties on the tick — the floor ranks first).
+- **ANTI-CHEAT PAST 200 (`node scripts/highrise-hold-sim.mjs 4000 --endless` · `--copy 60 --endless`):** THE HOLD on 4,000 runs a player a
+  mode on the endless row — **every honest bot 0 held** (11 bots × solo · match · daily); every script held (perfect · late · coin · slip ·
+  window 100 %, jit1 99.3 % — classic's match / daily 97.6 %). The honest maxima vs the lines: 65.7 % of drops on one tick (line 85 %) ·
+  76.2 % of even sweeps on one tick (90 %) · a streak of 307 (340) · **7.1 % 1.5+ ticks off in a 190+ streak (8.5 %)** · **≥ 49.6 % dead-on
+  (42 %)**. THE COPYCAT: 0 of 6,720 honest pairs called (same cut in a row ≤ 15 — line 30 · within a tick ≤ 44 — 75 · shared ≤ 70.9 % —
+  90 %); every ±0 / ±1 copy called. **No line moved.** The `window` line (a 190+ streak in a run of ≤ 200 floors) still reads only runs of
+  ≤ 200 floors — the window script on an endless run is caught by `streak` (379+, every run).
+- **THE WORDS:** HOW TO PLAY — "you climb until you fall" · "A MATCH: the tallest tower wins. No clock." · "Floor 200: THE MOTHERSHIP!
+  Then keep climbing." `cap` = OFF THE CHARTS. The cards unchanged: ABOVE THE CLOUDS (floor 60) + TOP OF THE WORLD (floor 200) were
+  always "reach the floor", never "finish".
+- **THE TEST PAGE:** `/highrise-play?rules=classic` = the old row's A/B (`stage.js` `o.rules`); every run there names RULES_DEFAULT.
 
 ## THE NUMBERS (fixed point — `js/games/highrise/tuning.js`, every number of the rules in one place)
 **S4B: the numbers LIVE in `rules.js#RULE_SETS` — the `classic` row; `tuning.js` only names them ("THE RULE-SET TABLE", below).**
@@ -909,6 +965,10 @@ the missed slab frozen like a bridge). THE POSTER never uses the run's own frame
 Every rule number lives in ONE row per rule set — `RULE_SETS` — the start size, the perfect window, grow-back, too thin, the travel,
 the fuse, the landing beat, the speed curve + its wobble, the solo tightening past 200, the modes' finish + caps. Today's only row:
 **`classic`** (S1 / S2's numbers, to the unit). A later rule set = a new row; nothing else changes.
+- **ENDLESS (Dec 1) — the second row, `endless`** ("ENDLESS" above): classic's numbers, no finish + no cap in any mode, `ceiling` 1,500
+  (the row's own field — classic's is null); `RULES_DEFAULT` = 'endless' (every new run), `RULES_LEGACY` = 'classic' (a run that names none);
+  `runTicksMax(R)` = the longest a run on a row can last. A match whose first GO names no set YET = RULES_DEFAULT (the old "classic" here is now
+  'endless'); a MATCH node naming none is judged on the match's set.
 - `tuning.js` only NAMES the classic row (START, PERFECT, …) for the views, the sims + the tests — never a second copy.
 - **The engine + the judge read the run's own row**: `createRun({ seed, mode, rules })` → `run.rules` + `run.R`; `engine.js` /
   `replay.js` import no rule constant. `endBy(run, lastTap)` = the latest tick a run can still be live.

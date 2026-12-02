@@ -1,11 +1,11 @@
-// HIGH RISE — THE PROOF (S4A — docs/highrise.md "THE PROOF"; JAYWALK's `jw` node, copied: docs/jaywalk.md "THE REPLAY + THE PROOF"). PURE —
+// HIGH RISE — THE PROOF (S4A — docs/highrise.md "THE PROOF"; JAYWALK's `jw` node, copied). PURE —
 // the phone, the host's director and the SERVER run this file. A run is counted ONLY from its PROOF NODE:
 //   rooms/{CODE}/hr/{matchId}/{uid} = { go (the SERVER's time, written ONCE at GO — the seed is picked from it: logic.js#seedOf; tick 0),
 //     c/{i} = { s: the packed taps of that chunk, at: the SERVER's time it ARRIVED } (append only, i 0 … 9999, ≤ 400 chars),
 //     e { f, t, w } (the run's end, once — a SIGNAL for the host's step: never read as a score),
 //     rs (S4B — its RULE SET: rules.js — once, right behind GO; none = "classic"; the judge refuses one it does not know) }
-// THE JUDGE (judgeNode) = the chunks → the tap log + its clock → THE SPEED CHECK both ways + THE DROPPED SIGNAL → replay.js#judgeRun (the
-// SAME engine the phone ran). A phone's claimed floor is never read — there is no field the judge takes one from.
+// THE JUDGE (judgeNode) = the chunks → the tap log + its clock → THE SPEED CHECK + THE DROPPED SIGNAL → replay.js#judgeRun (the SAME
+// engine). A phone's claimed floor is never read.
 import { judgeRun, unpackTaps } from './replay.js';
 import { TICK_HZ } from './tuning.js';
 import { seedOf, firstGo } from './logic.js';
@@ -114,15 +114,15 @@ export function judgeNode({ seed, mode = 'solo', node, mirror = false, rules = n
   const j = judgeRun({ seed, mode, taps, rules: rs });
   return j.ok && cut ? { ...j, cut } : j;
 }
-/** S4B — a MATCH's rule set = THE FIRST GO's player's (none YET = RULES_DEFAULT — ENDLESS) — PURE: the phones, the host + the server agree.
- *  A set NOBODY KNOWS is never the match's (that node alone is refused); two GOs in one millisecond: the LOWEST uid's. */
+/** S4B — a MATCH's rule set = THE FIRST GO's (none YET = RULES_DEFAULT) — PURE: the phones, the host + the server agree. ENDLESS: ANY node
+ *  naming RULES_DEFAULT = the match's (an old phone's GO first never voids the new ones). An unknown set is never it; a tie: the LOWEST uid. */
 export function matchRules(runs) {
   const g0 = firstGo(runs);
   if (!(g0 > 0)) return RULES_DEFAULT;
-  let first = null;
-  for (const u of Object.keys(runs || {})) { const n = runs[u]; if (n && Number(n.go) === g0 && (first === null || u < first)) first = u; }
+  let first = null, any = false;
+  for (const u of Object.keys(runs || {})) { const n = runs[u]; if (n && n.rs === RULES_DEFAULT) any = true; if (n && Number(n.go) === g0 && (first === null || u < first)) first = u; }
   const rs = first === null ? null : runs[first].rs;
-  return rs != null && ruleSet(rs) ? rs : RULES_DEFAULT;
+  return !any && rs != null && ruleSet(rs) ? rs : RULES_DEFAULT;
 }
 /** a SOLO run's node: the seed = logic.js#seedOf(code, matchId, its own GO) — picked AFTER GO */
 export const judgeSolo = ({ code, matchId, node, mirror = false } = {}) => (node && Number(node.go) > 0

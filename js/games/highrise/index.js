@@ -5,7 +5,7 @@
 // drop (view.js → rooms/{CODE}/hr/{matchId}/{uid}), the end screen (final.js), PLAY AGAIN = the console's INSTANT AGAIN.
 // S4B = THE MATCH (2 … 8 players — a room THE OWNER hosts; docs/highrise.md "THE MATCH"; JAYWALK's is the pattern): the SAME seed for
 // everyone (THE FIRST GO), each player's own proof node, the rivals' HEIGHT TAPES + THE ALTIMETER, out = WATCH + Call the Winner, the
-// finish at floor 200, the 6:00 cap, the podium, REMATCH; the server replays every player's run.
+// finish at floor 200, the 6:00 cap (ENDLESS, Dec 1: no finish, no clock — the LAST out), the podium, REMATCH; the server replays every player's run.
 import { createGame, nextStep, nextRun } from './director.js';
 import { gameStandings } from './logic.js';
 import { nightBonus as bonus, MATCH_MAX } from './match.js';

@@ -28,7 +28,7 @@ import { createRun, stepTo, tap, hold, isOver, resultOf, endBy } from '../../js/
 import { gaussBot } from '../../js/games/highrise/bot.js';
 import { packFrom } from '../../js/games/highrise/proof.js';
 import { TICK_HZ } from '../../js/games/highrise/tuning.js';
-import { LEAD_MS, HOLDS, standAfter, hrScore, hrFloors, legEnd } from '../../js/games/highrise/held.js';
+import { LEAD_MS, HOLDS, standAfter, hrScore, hrFloors, legEnd, dayRules, ENDLESS_DAY } from '../../js/games/highrise/held.js';
 import { dailyPoints } from '../../js/core/daily-points.js';
 
 const NOW = Date.UTC(2026, 10, 21, 18, 0, 0);   // Sat Nov 21 2026, 1 pm Eastern
@@ -54,7 +54,7 @@ const msOf = ticks => Math.round(ticks * 1000 / TICK_HZ);
  */
 async function playLeg(answer, { sigma = 25, floors = Infinity, lose = false, lag = 120, warp = 1, botSeed = 'b', script = null } = {}) {
   const { seed, go, t: T, path, ev } = answer.run;
-  const run = standAfter(seed, ev), bot = script || gaussBot({ sigmaMs: sigma, seed: `${botSeed}:${answer.run.leg}` }), taps = [];
+  const run = standAfter(seed, ev, answer.run.rs), bot = script || gaussBot({ sigmaMs: sigma, seed: `${botSeed}:${answer.run.leg}` }), taps = [];   // (ENDLESS: the day's rule set — the server's word)
   const f0 = run.floor;
   while (!isOver(run) && run.floor - f0 < floors) {
     stepTo(run, run.s0);
@@ -79,7 +79,7 @@ test('HIGH RISE\'s daily opens only through the test opener (its row ships OFF);
   const s = await D('hd-ann', { action: 'start', game: 'highrise' }, NOW);
   assert.ok(s.run && /^h\d+$/.test(s.run.seed), 'a seed (the HMAC of THE DAILY SECRET)');
   assert.equal(s.run.go, NOW + LEAD_MS, 'tick 0 = the start + the 3 · 2 · 1 (the SERVER\'s clock)');
-  assert.equal(s.run.z, legEnd(s.run.go, 0));
+  assert.equal(s.run.z, legEnd(s.run.go, 0)); assert.equal(s.run.rs, 'classic', 'ENDLESS: a day before the day line plays classic (the server’s word to the phone)');
   assert.deepEqual([s.run.leg, s.run.t, s.run.left, s.run.ev], [0, 0, HOLDS, []]);
   assert.equal(s.run.path, `dly/highrise/${s.day}/w/hd-ann/0`);
   assert.deepEqual(await val(s.run.path), { go: s.run.go, z: s.run.z, p: await pidOf('hd-ann') }, 'the leg node opened by the SERVER (go + z + its profile — THE FIX PASS S5)');
@@ -331,3 +331,24 @@ test('THE FIX PASS — S5: a second profile on the same phone never wipes the op
   await ref(`uids/${uid}`).set(p1);
 });
 
+
+// HIGH RISE ENDLESS (Dec 1 — THE DAY LINE: held.js#dayRules): a day from ENDLESS_DAY on plays the ENDLESS row — no finish, no 5:00: a σ 5 ms phone
+// climbs past floor 200 and past 5:00 of play, held once on the way; the SERVER's floors = the phone's; the leg's window = the longest a run can last
+test('ENDLESS — A DAY PAST THE DAY LINE: the run goes on past 200 + past 5:00 (held once), the server’s floors = the phone’s, DAILY POINTS 100 (200+ = the top)', async () => {
+  const T = Date.UTC(2026, 11, 10, 18, 0, 0);   // (Thu Dec 10 2026, 1 pm Eastern — a FIXED clock past ENDLESS_DAY)
+  const uid = 'hd-end'; await ensure(uid, 'HiEnd', T - 30 * DAY);
+  const s = await D(uid, { action: 'start', game: 'highrise' }, T);
+  assert.ok(s.day > ENDLESS_DAY && dayRules(s.day) === 'endless');
+  assert.equal(s.run.rs, 'endless', 'the server names the day’s rule set'); assert.equal(s.run.z, legEnd(s.run.go, 0, 'endless'));
+  assert.ok(s.run.z - s.run.go > 39 * 60e3, 'the leg’s window: the longest a run can last (≈ 39.5 min) + the grace — never a 5:00');
+  const a = await playLeg(s, { sigma: 5, floors: 150, botSeed: 'end' });   // (the page hidden on floor 150: a hold)
+  const r = await D(uid, { action: 'start', game: 'highrise' }, a.end + 30e3);
+  assert.ok(r.run && r.run.leg === 1 && r.run.rs === 'endless', 'RESUMED on the same row');
+  const b = await playLeg(r, { sigma: 5, botSeed: 'end' });
+  assert.ok(b.run.floor > 200 && b.run.end > 5 * 60 * TICK_HZ && b.run.st === 'out', `past 200 + past 5:00 of play (${b.run.floor} floors · ${(b.run.end / TICK_HZ / 60).toFixed(1)} min)`);
+  await writeEnd(r.run.path, b.endAll);
+  const f = await D(uid, { action: 'finish', game: 'highrise' }, b.endAll + 100);
+  const L = resultOf(b.run);
+  assert.equal(f.score, hrScore(L.floor, L.perfects, L.tick), `the server's replay = the phone's run (${L.floor} floors)`);
+  assert.equal(hrFloors(f.score), b.run.floor); assert.equal(dailyPoints('highrise', f.score), 100);
+});

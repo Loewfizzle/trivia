@@ -110,7 +110,8 @@ test('EVERY RUN RECORDS ITS RULE SET; THE JUDGE CHECKS IT + REFUSES AN UNKNOWN O
   const nodes = { u1: { go: GO + 40, c, rs: 'classic' }, u2: { go: GO, c }, u3: { go: GO + 90, c, rs: 'turbo' } };
   // (ENDLESS: a first GO that names none YET = RULES_DEFAULT — FREEFALL's race fix; every phone since S4B names its set right behind its GO)
   assert.equal(matchRules(nodes), 'endless', 'the first GO\'s player named none (yet): the default'); assert.equal(matchRules({}), 'endless');
-  assert.equal(matchRules({ ...nodes, u2: { ...nodes.u2, rs: 'classic' } }), 'classic', 'a first GO that names classic: a classic match');
+  assert.equal(matchRules({ ...nodes, u2: { ...nodes.u2, rs: 'classic' } }), 'classic', 'a first GO that names classic, nobody naming endless: a classic match (an all-old room)');
+  assert.equal(matchRules({ ...nodes, u2: { ...nodes.u2, rs: 'classic' }, u4: { go: GO + 50, rs: 'endless' } }), 'endless', 'THE REVIEW: an old phone GOing first never voids the new phones — any node naming endless makes the match endless (the old node is the one refused)');
   // THE CLOSE's REVIEW: a set NOBODY KNOWS is never the match's — the first GO's player naming "zz" voided EVERYONE's tower (a draw at
   // will). The match stays classic; the one refused is the player who named it. Two GOs in one millisecond: the lowest uid's.
   for (const bad of ['x1', 'zz', 'constructor', '', 7]) assert.equal(matchRules({ a: { go: 5, rs: bad }, b: { go: 9, rs: 'classic' } }), 'endless', `an unknown set is never the match's: ${JSON.stringify(bad)}`);

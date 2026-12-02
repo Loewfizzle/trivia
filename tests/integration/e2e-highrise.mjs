@@ -173,7 +173,7 @@ try {
   ok(await P.ev(`import('/js/firebase.js').then(f => f.set(f.dbRef('rooms/' + ${S}.code + '/hr/' + ${S}.game.matchId + '/' + ${S}.uid + '/go'), f.serverTimestamp()).then(() => false, () => true))`), '… GO is written once (a second one is refused)');
   // S4B — THE RULE SET: the run records the rule set it is played on — `rs` on its own proof node, once, right behind GO
   { let rs = null; for (let i = 0; i < 40 && rs == null; i++) { rs = await P.ev(`import('/js/firebase.js').then(f => f.get(f.dbRef('rooms/' + ${S}.code + '/hr/' + ${S}.game.matchId + '/' + ${S}.uid + '/rs')).then(x => x.val()))`); if (rs == null) await sleep(100); }
-    ok(rs === 'classic', `the proof node names its RULE SET (rs = ${rs})`); }
+    ok(rs === 'endless', `the proof node names its RULE SET — ENDLESS: every new run's (rs = ${rs})`); }
   const a0 = await audio(P);
   const d1 = await drops(P, 9, i => (i % 4 === 3 ? 95 : 20));
   await sleep(1300);
