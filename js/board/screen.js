@@ -1,6 +1,6 @@
 // THE BOARD in the app (the title's third door). The hall and the scoreboard are js/board/view.js; this screen adds
 // the player's own profile (their pinned row, exact ranks from the server) and the way back to the title.
-import { createBoardView } from './view.js';
+import { createBoardView, isDailyLink } from './view.js';
 import { setState } from '../store.js';
 import { loadMe } from '../identity.js';
 import { lazyImport } from '../ui/lazy-import.js';
@@ -13,6 +13,8 @@ export function createView() {
   };
   return {
     mount(el, st) {
+      // (THE BOARD TIDY, Dec 2: a route meant for the old DAILIES tab → THE DAILIES → SCORES — the board opens on THE RACE under it for the moment it takes)
+      if (isDailyLink(st.boardGame) || isDailyLink(st.boardBoard)) queueMicrotask(() => setState({ view: 'title', boardGame: null, boardBoard: null, boardPeriod: null, daily: { v: 'screen', tab: 'scores' } }));
       el.classList.add('bd-screen');
       document.body.classList.add('bd-on');
       view = createBoardView({

@@ -26,7 +26,8 @@ const { webkit } = await import(pathToFileURL(process.env.WK_PLAYWRIGHT || join(
 const results = [];
 const ok = (c, what) => { results.push({ ok: !!c, what }); console.log(c ? 'OK  ' : 'FAIL', what); };
 // (THE XP SCREEN + THE RACE, Dec 1 — the owner's order: THE RACE first (the board opens on it), then XP · FREEFALL · JAYWALK · HIGH RISE · DAILIES · …)
-const TABS = ['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'dailies', 'overclock', 'prism', 'holdem'];
+// (THE BOARD TIDY, Dec 2 — the owner: NO DAILIES TAB — the 8-tab row)
+const TABS = ['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem'];
 // (CITY H2 — LAYOUT B: THIS WEEK | ALL TIME (.bd-period) + ONE picker button (.bd-pick → a sheet) — no RECORDS / CAREER switch, no chips; a
 //  row's control = its CARD (on /board a tap reports — no ⋯ line))
 const VERDICT_MS = 550;   // (the watch judges a tap RESCUE_MS = 350 ms after the lift — its verdict window, then the count is final)
@@ -108,8 +109,8 @@ async function pressCase(kind, T, from, X) {
 for (const kind of ['mouse', 'touch']) {
   for (let i = 0; i < TABS.length; i++) {
     const T = TABS[i];
-    // from DAILIES (it has picks — the owner's report replaced .bd-picks too) unless T is DAILIES; the switch landing mid-press = another tab
-    const from = T === 'dailies' ? 'overclock' : 'dailies';
+    // from PRISM DROP (it has picks: RECORDS + CAREER — the owner's report replaced .bd-picks too; was DAILIES, gone Dec 2) unless T is PRISM DROP; the switch landing mid-press = another tab
+    const from = T === 'prism' ? 'jaywalk' : 'prism';
     const X = TABS.find((t, j) => j > i && t !== from) || TABS.find(t => t !== T && t !== from);
     await pressCase(kind, T, from, X);
   }
@@ -144,10 +145,10 @@ for (const kind of ['mouse', 'touch']) {
   }
 }
 
-// THE PICKER in place (CITY H2): DAILIES (OVERCLOCK has ONE board since CITY PART 1 — nothing to move to) → the picker (touch) → its sheet → another board (touch) → the board moved,
+// THE PICKER in place (CITY H2): PRISM DROP (its RECORDS + CAREER — was DAILIES, gone Dec 2; OVERCLOCK has ONE board since CITY PART 1 — nothing to move to) → the picker (touch) → its sheet → another board (touch) → the board moved,
 // the picker's words follow, the sheet closed
 {
-  await p.evaluate(() => window.__board.pick('dailies', null, 'week'));
+  await p.evaluate(() => window.__board.pick('prism', null, 'week'));
   await settled();
   const tap = async sel => { const c = await centre(sel); if (c) await p.touchscreen.tap(c.x, c.y); return !!c; };
   const b0 = await p.evaluate('window.__board.state().board'), w0 = await p.evaluate("document.querySelector('.bd-pick-l').textContent");

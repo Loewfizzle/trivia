@@ -331,7 +331,7 @@ body[data-look="day"] .dy-cards .lb-row.lb-strip.is-me .lb-rank { color: #b0127a
 .dy-more:active { opacity: 0.7; }
 
 /* BOARD 2.0 B — SCORES → ALL TIME: TODAY · ALL TIME (a quiet two-way switch under the tabs; NO PILLS — a lit underline on the chosen word, the
-   dailies' own tab language), the average under each card ("83.3 AVG"), the 10-day line, EVERYONE's top 3 + SEE THE FULL BOARD › */
+   dailies' own tab language), the average under each card ("83.3 AVG"), the 10-day line, EVERYONE's top 3 (THE BOARD TIDY, Dec 2: no SEE THE FULL BOARD ›) */
 .dy-scope { display: flex; justify-content: center; gap: 4px; margin: -6px auto 12px; width: max-content; padding: 3px; border-radius: 10px; background: var(--dy-panel-hi); box-shadow: inset 0 0 0 1px var(--dy-line); }
 .dy-scope-b { min-height: 34px; min-width: 0; padding: 0 11px; white-space: nowrap; border: 0; border-radius: 8px; background: none; cursor: pointer; font: 800 11px/1 var(--font-ui); letter-spacing: 0.12em; color: var(--dy-tab); -webkit-tap-highlight-color: transparent; }
 .dy-scope-b.is-on { color: var(--dy-tab-on); background: var(--dy-seg); box-shadow: inset 0 -2px 0 var(--dy-seg-on); }
@@ -344,8 +344,6 @@ body[data-look="day"] .dy-cards .lb-row.lb-strip.is-me .lb-rank { color: #b0127a
 .dy-cnote.dy-anote span { display: block; }
 .dy-sec .dy-sub + .dy-every-list, .dy-sec .dy-every-list { margin-top: 2px; }
 .dy-sec .dy-sub:not(:first-of-type) { margin-top: 16px; }
-.dy-seeboard { gap: 6px; }
-.dy-seeboard b { font: 800 16px/1 var(--font-ui); color: var(--dy-seg-on); }
 
 /* ---- DFIX5 — EVERYONE ON SCORES (the owner's approved mockup): the scope row = the TODAY'S SCORES / ALL TIME switch on the LEFT + a drawn
    FRIENDS box on the RIGHT (wrapped onto its own line under the switch when the row can't hold both — never squeezed); the box: a small square,

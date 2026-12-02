@@ -34,7 +34,6 @@ import { emblem } from '../ui/emblems.js';
 import { GAMES, DAILIES, isOwnerTest } from '../config.js';
 import { boardDef, recordBoards, careerBoards, tabBoards, fmtValue, MIN_WR_GAMES } from '../core/boards.js';
 import { avgLabel } from '../core/board-avg.js';
-import { POINT_DAILIES } from '../core/daily-points.js';
 import { weekEndsAt, weekKey } from '../core/week.js';
 import { board as fetchBoard, reportRow } from '../profile/api.js';
 import { stripKit, stripFor, stripFx, markMine, noteChampion } from '../ui/strip-board.js';
@@ -62,15 +61,19 @@ const gameName = id => (GAMES.find(g => g.id === id) || DAILIES.find(g => g.id =
  *  game's tab goes after FREEFALL) */
 // (THE XP SCREEN + THE RACE, Dec 1 — the owner: THE RACE first + the board OPENS on it, then XP · FREEFALL · JAYWALK · HIGH RISE · DAILIES ·
 //  OVERCLOCK · PRISM DROP · HOLD'EM)
-export const TABS = Object.freeze(['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'dailies', 'overclock', 'prism', 'holdem']);
-const TAB_NAMES = Object.freeze({ race: 'THE RACE', xp: 'XP', dailies: 'DAILIES' });   // (THE CITY POLISH PASS: every game by its full name — PRISM DROP, HIGH RISE — on one line; the row scrolls)
+// (THE BOARD TIDY, Dec 2 — the owner: NO DAILIES TAB — THE BOARD is for XP + the games, the dailies' scores live on THE DAILIES → SCORES; an old link to
+//  the tab lands there (isDailyLink: screen.js + public.js), never a dead tab; no data removed — the daily boards stay, read by SCORES)
+export const TABS = Object.freeze(['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem']);
+const TAB_NAMES = Object.freeze({ race: 'THE RACE', xp: 'XP' });   // (THE CITY POLISH PASS: every game by its full name — PRISM DROP, HIGH RISE — on one line; the row scrolls)
 const tabName = id => TAB_NAMES[id] || gameName(id);
 /** a deep link's / the title preview's game → its tab (a game without a tab → XP) */
 /** FREEFALL F4A — a game BEING BUILT has its tab WIRED + HIDDEN: on the owner's phone only (config.js#isOwnerTest — THE OWNER'S LIVE TEST), never on
  *  /board; its go-live pass moves it into TABS */
 export const HIDDEN_TABS = Object.freeze([]);   // (FREEFALL's GO-LIVE, Nov 28: its tab moved into TABS)
 const tabsNow = () => [...TABS, ...HIDDEN_TABS.filter(id => isOwnerTest(id))];
-export const tabOf = g => (tabsNow().includes(g) ? g : g && String(g).startsWith('daily') ? 'dailies' : 'xp');
+/** THE BOARD TIDY: a link meant for the old DAILIES tab (the tab, a daily's board) — its home is THE DAILIES → SCORES now */
+export const isDailyLink = g => /^dail(y|ies)(-|$)/.test(String(g || ''));
+export const tabOf = g => (tabsNow().includes(g) ? g : isDailyLink(g) ? 'race' : 'xp');
 const PAGE = 25, TOP = 10, MAX = 100;
 
 /** the unit under a score: XP · PTS · AVG (a game's record keeps its own format: km, s, %) */
@@ -157,12 +160,11 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
   // was a new node at the lift and iOS sent no click). The tabs, the two switches and every set of picks keep their nodes for the page's life;
   // a change only flips classes / aria / disabled / hidden. tests/integration/wk-board-taps.mjs.
   let ctrlSig = '', picker = null;
-  const isGame = () => S.tab !== 'xp' && S.tab !== 'dailies' && S.tab !== 'race';
+  const isGame = () => S.tab !== 'xp' && S.tab !== 'race';
   /** the boards a tab offers (a game: RECORDS first, then CAREER — each tagged `sec` for the picker's sheet) */
   function boardsNow() {
     if (S.tab === 'race') return [];   // (THE RACE: no boards to pick, no period — its own blocks)
     if (S.tab === 'xp') return [boardDef('xp')];
-    if (S.tab === 'dailies') return [{ ...boardDef('daily'), chip: 'ALL DAILIES' }, ...POINT_DAILIES.filter(g => (DAILIES.find(d => d.id === g) || {}).on !== false || (S.live || []).includes(g)).map(g => ({ ...boardDef(`daily-${g}`), chip: gameName(g) }))];   // (THE DROP A: a row that ships OFF gets no chip — THE DROP B: until its scheduled go-live day: the daily board's `live`)
     const own = tabBoards(S.tab);   // (HOLD'EM: its one board — no RECORDS / CAREER)
     if (own) return own.filter(Boolean).map(b => ({ ...b, game: S.tab }));
     return [...recordBoards(S.tab).map(b => ({ ...b, game: S.tab, sec: 'RECORDS' })), ...careerBoards(S.tab).map(b => ({ ...b, game: S.tab, sec: 'CAREER' }))];
@@ -195,7 +197,7 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
       body.push(shellRow({ label: pickName(b), value: on ? 'SHOWING' : null, chevron: !on, cls: `bd-pick-row${on ? ' is-on' : ''}`, attrs: { 'data-press': true, 'data-board': b.id, 'aria-current': on ? 'true' : null },
         onClick: () => { const s2 = picker; picker = null; if (s2) s2.close(); if (b.id !== S.board) { S.board = b.id; boardSfx('tab'); refresh(); } } }));
     }
-    picker = openSheet({ title: S.tab === 'dailies' ? 'THE DAILIES' : tabName(S.tab), kicker: 'PICK A BOARD', cls: 'bd-pick-sheet', label: 'Pick a board', onClose: () => { picker = null; }, body: h('div.sh-row-list', ...body) });
+    picker = openSheet({ title: tabName(S.tab), kicker: 'PICK A BOARD', cls: 'bd-pick-sheet', label: 'Pick a board', onClose: () => { picker = null; }, body: h('div.sh-row-list', ...body) });
   }
   function relight() {
     const [a1, a2] = GAME_LIGHT[S.tab] || ['#f2c869', '#ff7ccb'];

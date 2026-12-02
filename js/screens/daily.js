@@ -477,7 +477,7 @@ function openScreen(tab0) {
   }
 
   // BOARD 2.0 B → DFIX5 — SCORES → ALL TIME: EVERYONE (unchecked) = the daily's ALL TIME board — its top 10 + YOU (your place, or how far from
-  // being ranked) + SEE THE FULL BOARD ›, friends marked · FRIENDS (checked) = YOUR TABLE's average a day as slim cards (ranked from MIN_DAYS
+  // being ranked) (THE BOARD TIDY: no SEE THE FULL BOARD › — THE BOARD has no DAILIES tab), friends marked · FRIENDS (checked) = YOUR TABLE's average a day as slim cards (ranked from MIN_DAYS
   // days played — the boards' rule; YOU below it: "3 MORE DAYS TO BE RANKED · YOUR AVERAGE 83.3"). /api down → a quiet line, never a dead panel.
   function paintAllTime(t) {
     if ((!pts || ptsCached) && !ptsP) {
@@ -487,11 +487,10 @@ function openScreen(tab0) {
     if (!pts) { els.body.append(h('p.dy-quiet', 'Counting up the averages…')); return; }
     for (const d of t.dailies) {
       const board = `daily-${d.id}`;
-      const seeBoard = h('button.dy-more.dy-seeboard', { type: 'button', 'data-press': true, onclick: () => { sfx('select'); setState({ daily: null, view: 'board', boardGame: 'dailies', boardBoard: board, boardPeriod: 'all' }); } }, h('span', 'SEE THE FULL BOARD'), h('b', { 'aria-hidden': 'true' }, '›'));
       const myRows = pts.down ? [] : allTimeRows(pts, { board, me: { pid: pidNow() || 'me', name: me().name }, names: names(), need: MIN_DAYS });
       if (!friendsOnly) {
         const evl = h('ol.board-list.is-strips.dy-cards.dy-every-list', { 'aria-label': `${d.name} — everyone, all time` });
-        els.body.append(h('section.dy-sec', { style: inkVars(d.id), dataset: { id: d.id } }, secHead(d), h('h3.dy-sub', 'EVERYONE · ALL TIME', upd(everyCached.has(board) || ptsCached, everyFailed.has(board) || ptsFailed)), evl, seeBoard));
+        els.body.append(h('section.dy-sec', { style: inkVars(d.id), dataset: { id: d.id } }, secHead(d), h('h3.dy-sub', 'EVERYONE · ALL TIME', upd(everyCached.has(board) || ptsCached, everyFailed.has(board) || ptsFailed)), evl));   // (THE BOARD TIDY, Dec 2: no SEE THE FULL BOARD › — it opened THE BOARD's DAILIES tab, gone; the dailies' scores live here)
         paintEvery(evl, board, d, myRows.find(r => r.me) || null);
         continue;
       }

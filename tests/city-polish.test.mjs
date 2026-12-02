@@ -49,7 +49,7 @@ test('THE RETURN-VISIT POWER-ON: DEFAULT OFF — the full power-on on every retu
 
 test('THE BOARD\'s tab row (the owner\'s Nov 22 11:15 am entry): full names on one line, a sideways row through THE NEON TABS', () => {
   const v = read('js/board/view.js'), nt = read('js/ui/neon-tabs.js'), css = read('css/board.css'), comp = read('css/components.css');
-  assert.match(v, /const TAB_NAMES = Object\.freeze\(\{ race: 'THE RACE', xp: 'XP', dailies: 'DAILIES' \}\);/, 'PRISM DROP by its full name (no PRISM short)');
+  assert.match(v, /const TAB_NAMES = Object\.freeze\(\{ race: 'THE RACE', xp: 'XP' \}\);/, 'PRISM DROP by its full name (no PRISM short)');
   assert.match(v, /cls: 'bd-tabs', btnCls: 'bd-tab', scroll: true,/, 'the games row scrolls sideways');
   assert.ok(!/\.bd-tabs \.nt-tab\[data-id='highrise'\] span/.test(css), 'HIGH RISE no longer stacked HIGH / RISE');
   assert.match(css, /\.bd-tabs \.nt-tab \{ padding: 0 11px; font-size: 13px;/, 'the labels a size up (10.5 → 13 px)');

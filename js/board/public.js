@@ -1,8 +1,9 @@
 // neonspeakeasy.com/board — THE BOARD for anyone, no app and no sign-in: the same hall, read-only, with PLAY NOW.
-// Deep links: /board?g=xp|dailies|overclock|prism&c=records&p=all  (BOARD 2.0 B: the tab, records|career, week|all). Your own row lights up when this
+// Deep links: /board?g=race|xp|freefall|jaywalk|highrise|overclock|prism|holdem&c=records&p=all  (BOARD 2.0 B: the tab, records|career, week|all; THE BOARD
+// TIDY, Dec 2: an old ?g=dailies / a daily's board → THE DAILIES → SCORES in the app, /?daily=scores — never a dead tab). Your own row lights up when this
 // browser has a profile (the app's localStorage, same site); exact ranks outside the top 100 live in the app.
 import { setErrorContext } from '../errlog.js';   // first: it also sees errors while the page boots
-import { createBoardView } from './view.js';
+import { createBoardView, isDailyLink } from './view.js';
 setErrorContext(() => 'board', 'board');
 import { installTapWatch } from '../ui/tapwatch.js';
 installTapWatch({ where: () => 'board (public)' });
@@ -40,6 +41,8 @@ loadMoodMusic().then(d => {
   b.addEventListener('click', wireSoundButton(b, { rescue: musicNeedsRescue }));
   document.body.append(b);
 }
+// (THE BOARD TIDY: the old DAILIES tab's link → the dailies' own SCORES, in the app — the board never opens on a tab it no longer has)
+if (isDailyLink(q.get('g')) || isDailyLink(q.get('b'))) { const to = new URLSearchParams(q); for (const k of ['g', 'b', 'c', 'p']) to.delete(k); to.set('daily', 'scores'); location.replace(`/?${to}`); }
 const view = createBoardView({
   mode: 'public',
   me,
