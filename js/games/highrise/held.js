@@ -12,10 +12,17 @@
 import { createRun, tap, hold, isOver, resultOf } from './engine.js';
 import { judgeRun, isHold, replay } from './replay.js';
 import { tapsFromChunks, chunkTimes, clockProblem } from './proof.js';
-import { RULE_SETS, RULES_DEFAULT, TICK_HZ } from './rules.js';
+import { RULE_SETS, RULES_DEFAULT, RULES_LEGACY, TICK_HZ, ruleSet, runTicksMax } from './rules.js';
 
 export const MODE = 'daily';
-const R = RULE_SETS[RULES_DEFAULT], M = R.modes[MODE];
+const R = RULE_SETS[RULES_LEGACY], M = R.modes[MODE];   // (the holds: the same 3 + 3 on every row — tests/highrise-endless.test.mjs)
+/** ENDLESS (Dec 1) — THE DAY LINE: every try of a day is played on ONE rule set, by its DAY (A RUN KEEPS ITS OWN DAY) — from ENDLESS_DAY (the
+ *  first 4 am New York after the ENDLESS deploy) the endless row, every day before it classic. PURE: the phone + the server read the same day. */
+export const ENDLESS_DAY = 'd20261203';
+export const dayRules = day => (typeof day === 'string' && /^d\d{8}$/.test(day) && day >= ENDLESS_DAY ? RULES_DEFAULT : RULES_LEGACY);
+const rowOf = rs => ruleSet(rs) || R;
+/** the most PLAY a run on `rs` can hold (ticks): classic's 5:00 cap — an endless row has none: the longest a run on it can last (THE CEILING) */
+const playMax = rs => { const X = rowOf(rs), c = X.modes[MODE].capTicks; return c != null ? c : runTicksMax(X); };
 /** the player's holds a run (the owner: 3) · THE ROOM WINS' free ones · the legs a run can have */
 export const HOLDS = M.holds, ROOM_HOLDS = M.roomHolds, LEGS_MAX = 1 + HOLDS + ROOM_HOLDS;
 /** a leg's GO = the START's server time + this: the 3 · 2 · 1 (not run time — a hold's slab enters at its GO) */
@@ -28,8 +35,8 @@ export const QUIET_MS = 20_000;
 /** the proof nodes are pruned past this many days (the run's result stays in the record) */
 export const PROOF_DAYS = 7;
 const ms = ticks => Math.ceil(ticks * 1000 / TICK_HZ);
-/** a leg's last moment: its GO + the play left to the cap + the grace */
-export const legEnd = (go, t) => go + ms(Math.max(0, M.capTicks - t)) + GRACE_MS;
+/** a leg's last moment: its GO + the play left to the cap (ENDLESS: to the longest a run can last) + the grace */
+export const legEnd = (go, t, rs = RULES_LEGACY) => go + ms(Math.max(0, playMax(rs) - t)) + GRACE_MS;
 
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 /** the record's legs in order → [{ i, u, go, z, t, r? }] (a malformed one dropped — a hole ends the list) */
@@ -92,17 +99,17 @@ export function logOf(rec, nodes) {
 }
 
 /** the run AS IT STANDS right after its last event (no step past it — what a hold continues from) */
-export function standAfter(seed, events) {
-  const run = createRun({ seed, mode: MODE });
+export function standAfter(seed, events, rs = RULES_LEGACY) {
+  const run = createRun({ seed, mode: MODE, rules: rs });
   for (const x of events) { if (isOver(run)) break; if (isHold(x) ? !hold(run, x.t, !!x.r) : !tap(run, x)) break; }
   return run;
 }
 /** HIGH RISE DAILY B — the floors a run stands on after its events (a held run's ticket: "FLOOR 47 · ONE SHOT") */
-export const floorsAfter = (seed, events) => resultOf(standAfter(String(seed), events)).floor;
+export const floorsAfter = (seed, events, rs = RULES_LEGACY) => resultOf(standAfter(String(seed), events, rs)).floor;
 /** THE NEXT HOLD's tick: the slab that was swinging (the next floor's) enters where its own entry was — no run time lost. null = the run is over */
-export function nextHoldTick(seed, events) {
-  const run = standAfter(seed, events), T = run.st === 'beat' ? run.s0 : run.t;
-  return isOver(run) || T >= M.capTicks ? null : T;
+export function nextHoldTick(seed, events, rs = RULES_LEGACY) {
+  const run = standAfter(seed, events, rs), T = run.st === 'beat' ? run.s0 : run.t, cap = run.R.modes[MODE].capTicks;
+  return isOver(run) || (cap != null && T >= cap) ? null : T;
 }
 
 /** THE RANKING (the owner): floors → most perfects → the earlier tick — ONE number, `better: 'high'` (core/daily-best.js#hrScore's layout) */
@@ -116,11 +123,11 @@ export const hrTick = score => HR_PERF - 1 - (Math.max(0, Math.floor(Number(scor
  * THE JUDGE OF A HELD RUN (the server's score — never the phone's word): the log (logOf) replayed by HIGH RISE's own judge (replay.js#judgeRun)
  * on the day's seed, mode 'daily'. A refused log = no tower (`bad`) — 0 floors. → { f, p, k, s, w, h, rh, ms, cut?, bad? } + what `review(v, events)` adds (the SERVER's anti-cheat)
  */
-export function judgeHeld({ seed, record, nodes, review = null }) {
+export function judgeHeld({ seed, record, nodes, review = null, rules = RULES_LEGACY }) {
   const L = logOf(record, nodes);
   const bad = why => ({ f: 0, p: 0, k: 0, s: hrScore(0, 0, 0), w: '', h: 0, rh: 0, bad: String(why || 'refused').slice(0, 24) });
   if (L.why) return bad(L.why);
-  const v = judgeRun({ seed: String(seed), mode: MODE, taps: L.events });
+  const v = judgeRun({ seed: String(seed), mode: MODE, taps: L.events, rules });   // (ENDLESS: the DAY's rule set — dayRules)
   if (!v.ok) return bad(v.why);
   return { f: v.floor, p: v.perfects, k: v.tick, s: hrScore(v.floor, v.perfects, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, ms: v.maxStreak, ...(L.cut ? { cut: 1 } : {}), ...(review ? review(v, L.events) : {}) };
 }
@@ -130,8 +137,8 @@ export function judgeHeld({ seed, record, nodes, review = null }) {
  * w: [each floor's slab WIDTH on its slide axis, 0 … 1 of the start], x: [its centre's OFFSET from the tower's start centre, −1 … 1 of the
  * start], pf: [1 = a perfect] } — one entry per floor, floor 1 first.
  */
-export function shareOf(seed, events) {
-  const ev = [], run = createRun({ seed: String(seed), mode: MODE });
+export function shareOf(seed, events, rs = RULES_LEGACY) {
+  const ev = [], run = createRun({ seed: String(seed), mode: MODE, rules: rs });
   for (const x of events) { if (isOver(run)) break; if (isHold(x) ? !hold(run, x.t, !!x.r) : !tap(run, x, ev)) break; }
   const r3 = v => Math.round(v * 1000) / 1000;
   const w = [], xo = [], pf = [];
@@ -141,14 +148,14 @@ export function shareOf(seed, events) {
     else if (e.e === 'perfect') perfect = true;
     else if (e.e === 'land') {
       const xAxis = e.floor % 2 === 0, lo = xAxis ? e.x0 : e.z0, hi = xAxis ? e.x1 : e.z1;
-      w.push(r3((hi - lo) / R.start)); xo.push(r3((lo + hi) / 2 / R.start)); pf.push(perfect ? 1 : 0);
+      w.push(r3((hi - lo) / run.R.start)); xo.push(r3((lo + hi) / 2 / run.R.start)); pf.push(perfect ? 1 : 0);
     }
   }
   const res = resultOf(run);
   return { f: res.floor, p: res.perfects, w, x: xo, pf };
 }
 /** the run's end as the phone's own engine sees it from a log (the phone's resume + its end card's REPLAY = LIVE) */
-export const replayHeld = (seed, events) => replay({ seed: String(seed), mode: MODE, taps: events });
+export const replayHeld = (seed, events, rs = RULES_LEGACY) => replay({ seed: String(seed), mode: MODE, taps: events, rules: rs });
 
 /** a game start's id as a record key (no . # $ / [ ]) */
 export const roomKey = k => String(k).replace(/[.#$/[\]]/g, '_').slice(0, 64);

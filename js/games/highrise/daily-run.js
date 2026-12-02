@@ -66,7 +66,7 @@ export function createView() {
     return createProofWriter({
       count: () => Math.max(0, taps().length - leg.base),
       pack: (a, b) => { const t = taps(); let s = '', p = a > 0 ? t[leg.base + a - 1] - leg.T : 0; for (let i = a; i < b; i++) { const v = t[leg.base + i] - leg.T; s += (i > a ? '.' : '') + (v - p).toString(36); p = v; } return s; },
-      entriesOf: () => -1, chunkMax: CLOCK.chunkMax, chunks: 1000, flushMs: () => 0, pipe: true,
+      entriesOf: () => -1, chunkMax: CLOCK.chunkMax, chunks: CLOCK.chunks, flushMs: () => 0, pipe: true,   // (ENDLESS: a leg holds 10,000 chunks — the rules' `$i` ≤ 9999, re-published Dec 2)
       io: {
         now: () => performance.now(), timer: (fn, ms) => setTimeout(fn, ms),
         chunk: (i, s) => { const path = leg.path; expectRefusal(`${path}/c`, 'highrise daily: a chunk after the leg closed (a hold / the end)', 30_000, 'late-proof'); return (lastChunk = dbSet(dbRef(`${path}/c/${i}`), { s, at: serverTimestamp() })); },
@@ -115,7 +115,7 @@ export function createView() {
     const events = [...(run.ev || []), ...(run.leg > 0 ? [run.room ? { k: 'hold', t: run.t, r: 1 } : { k: 'hold', t: run.t }] : [])];
     // (the answer landed while the page is hidden: the run is held the moment the stage has adopted it — never live unseen)
     if (document.visibilityState === 'hidden') setTimeout(() => away('hidden'), 0);
-    return { mode: 'daily', seed: run.seed, t0: perfOf(run.go - T2ms(run.t)), events };
+    return { mode: 'daily', seed: run.seed, rules: run.rs, t0: perfOf(run.go - T2ms(run.t)), events };   // (ENDLESS: the DAY's rule set — the server's word, held.js#dayRules)
   }
   const T2ms = t => (t * 1000) / TICK_HZ;
 

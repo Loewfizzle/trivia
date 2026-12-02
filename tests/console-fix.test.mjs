@@ -36,18 +36,18 @@ for (const [name, D, L, M] of [['JAYWALK', JD, JL, JD], ['HIGH RISE', null, HL, 
   test(`${name}: liveOf = the host's own endedFor (4,000 random moments) — an honest final never waits; past the cap nothing is live`, () => {
     let r = 7;
     const rnd = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
-    const endedFor = M.endedFor, cap = M === JD ? (g => JL.capAt({ mode: 'match', playAt: g.playAt })) : (g => HM.capAt(g));
+    const endedFor = M.endedFor, cap = M === JD ? (g => JL.capAt({ mode: 'match', playAt: g.playAt })) : (g => HM.capAt(g, g.rs));   // (HIGH RISE ENDLESS: the match's rule set — half the matches classic (the 6:00), half endless)
     let live = 0, ended = 0;
     for (let k = 0; k < 4000; k++) {
-      const g0 = T + Math.floor(rnd() * 1e6), n = 2 + Math.floor(rnd() * 4), tree = { t0: g0 }, online = {};
+      const g0 = T + Math.floor(rnd() * 1e6), n = 2 + Math.floor(rnd() * 4), tree = { t0: g0 }, online = {}, rs = M === HM ? (k % 2 ? 'classic' : 'endless') : null;
       for (let i = 0; i < n; i++) {
         const u = `p${i}`, c = {};
         const chunks = Math.floor(rnd() * 5);
         for (let j = 0; j < chunks; j++) c[j] = { s: 'x', at: g0 + 2000 + Math.floor(rnd() * 400_000) };
-        tree[u] = { go: g0 + (i ? Math.floor(rnd() * 4000) : 0), ...(chunks ? { c } : {}), ...(rnd() < 0.3 ? { e: { l: 1 } } : {}) };
+        tree[u] = { go: g0 + (i ? Math.floor(rnd() * 4000) : 0), ...(rs ? { rs } : {}), ...(chunks ? { c } : {}), ...(rnd() < 0.3 ? { e: { l: 1 } } : {}) };
         online[u] = rnd() < 0.7;
       }
-      const S = L.matchStart('ABCD', 'm1', tree), game = { mode: 'match', playAt: S.playAt, participants: Object.fromEntries(Object.keys(tree).filter(u => u !== 't0').map(u => [u, true])) };
+      const S = L.matchStart('ABCD', 'm1', tree), game = { mode: 'match', playAt: S.playAt, rs, participants: Object.fromEntries(Object.keys(tree).filter(u => u !== 't0').map(u => [u, true])) };
       const now = g0 + Math.floor(rnd() * 480_000);
       const got = new Set(M.liveOf({ code: 'ABCD', matchId: 'm1', tree, now, online }).uids);
       for (const u of Object.keys(game.participants)) {

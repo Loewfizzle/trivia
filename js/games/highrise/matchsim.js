@@ -26,9 +26,10 @@ export function startSim(S, n) {
   const meRec = { floor: 0, perfects: 0, over: false, made: false, cause: '' };
   function build() {
     seed = S.seed(); key = ''; memo = { sides: {}, said: {} };
+    const rules = S.rules ? S.rules() : undefined;   // (ENDLESS: the bots climb the stage's own rule set)
     list = SIM.slice(0, n).map(([name, hex, sigma], i) => {
-      const taps = playBot(createRun({ seed, mode: 'match' }), gaussBot({ sigmaMs: sigma, seed: `sim${i}` }));
-      return { uid: `s${i}`, name, hex, rgb: rgbOf(hex), all: taps, end: judgeRun({ seed, mode: 'match', taps }).end, R: createRival(seed), k: 0, done: false };
+      const taps = playBot(createRun({ seed, mode: 'match', rules }), gaussBot({ sigmaMs: sigma, seed: `sim${i}` }));
+      return { uid: `s${i}`, name, hex, rgb: rgbOf(hex), all: taps, end: judgeRun({ seed, mode: 'match', taps, rules }).end, R: createRival(seed, 'match', rules), k: 0, done: false };
     });
   }
   function pump() {
@@ -55,7 +56,7 @@ export function startSim(S, n) {
       if (live.length) allOut = 0; else if (!allOut) allOut = now;
       if ((allOut && now - allOut > (S.watchSync ? S.watchSync().delayMs : 0) + 900) || now - watchFrom > SIM_WATCH_MS) { allOut = 0; watchFrom = 0; followUid = ''; pickUid = ''; nextPick = ''; hud.watching(''); S.unwatch(); return; }
       const f = pickUid && bots.some(r => r.uid === pickUid) ? pickUid : follow(bots, nextPick || followUid);   // (the one you follow STAYS while they climb)
-      if (f && f !== followUid) { followUid = f; nextPick = ''; const p = list.find(q => q.uid === f); if (p) S.watch({ uid: p.uid, name: p.name, seed, taps: p.R.taps, done: () => p.done }); key = ''; }
+      if (f && f !== followUid) { followUid = f; nextPick = ''; const p = list.find(q => q.uid === f); if (p) S.watch({ uid: p.uid, name: p.name, seed, rules: p.R.rules, taps: p.R.taps, done: () => p.done }); key = ''; }
       const F = bots.find(r => r.uid === followUid), fl = F && S.watching() === F.uid && S.watchFloor() >= 0 ? S.watchFloor() : F ? F.floor : 0;   // (REVIEW FIX A: the drawn — delayed — tower's floor)
       hud.watching(F ? (live.length && !F.over ? `WATCHING ${F.name} · ${fl} · TAP FOR THE NEXT` : `${F.name}’S TOWER · ${fl}`) : '');
     } else if (watchFrom) { watchFrom = 0; followUid = ''; pickUid = ''; nextPick = ''; }

@@ -22,7 +22,7 @@ const ms = t => Math.round(t * 1000 / TICK_HZ), parts = n => Object.fromEntries(
 function nodeOf(sigma, tag, go) {
   const taps = playBot(createRun({ seed: S.seed, mode: 'match' }), gaussBot({ sigmaMs: sigma, seed: tag })), j = judgeRun({ seed: S.seed, mode: 'match', taps }), c = {};
   taps.forEach((t, i) => { c[i] = { s: packFrom(taps, i, i + 1), at: S.playAt + ms(t) + 250 }; });
-  return { node: { go, c, e: { f: j.floor, t: j.tick, w: j.cause } }, j };
+  return { node: { go, rs: 'classic', c, e: { f: j.floor, t: j.tick, w: j.cause } }, j };   // (ENDLESS: a classic match's nodes name their set — every phone since S4B does)
 }
 const A = nodeOf(40, 'a', GO), B = nodeOf(22, 'b', GO + 40), tree = { t0: GO - 5, u1: A.node, u2: B.node };
 const game = { ...createGame({ matchId: MID, settings: {}, participants: parts(2), now: GO - 1000, seed: '' }), phase: 'play', playAt: S.playAt, seed: S.seed, g0: S.g0 };
@@ -42,7 +42,7 @@ test('S1 A SILENT PHONE: the podium written while a phone was silent is RE-SCORE
   const srv = highriseMatch({ code: CODE, matchId: MID, uids: ['u1', 'u2'], nodes: tree });
   for (const u of ['u1', 'u2']) assert.equal(srv.game.results[u].f, re.results[u].f, `${u}: the re-scored podium = the server`);
   assert.equal(nextStep({ ...gf, ...re }, { now: at + 9500, live: { runs: tree }, code: CODE }), null, 'once');
-  assert.equal(rescore(gf, tree, capAt(gf) + END_GRACE_MS, CODE), null, 'past the cap\'s grace: the podium stands');
+  assert.equal(rescore(gf, tree, capAt(gf, 'classic') + END_GRACE_MS, CODE), null, 'past the cap\'s grace: the podium stands');
   const same = structuredClone(tree); delete same.u2.e;
   assert.deepEqual(nextStep({ ...game, ...finalPatch(game, same, at, CODE) }, { now: at + 1000, live: { runs: tree }, code: CODE }), { ends: { _: 1, u1: 1, u2: 1 } }, 'an end that changes no row only marks itself seen');
   const { ends, ...old } = gf; void ends;

@@ -25,7 +25,7 @@ export const avgWords = avg => (avg == null || avg === '' || !Number.isFinite(Nu
 export const statsLine = (perfects, streak) => `${say(perfects)} PERFECT${whole(perfects) === 1 ? '' : 'S'} · BEST STREAK ${say(streak)}`;
 
 /**
- * endCard({ header }) → { el, set({ words, made, floor, perfects, streak }), best(value, isNew, was) }
+ * endCard({ header }) → { el, set({ words, made, floor, perfects, streak }), best(value, isNew, was), checked() }
  *   header: 'solo' | 'match' = the card wears the header itself (the test page); none = the console's frame shows it (the cartridge)
  *   set: the run's own numbers (the judge's / the engine's) · best: YOUR BEST's line — 0 = no best yet (no line);
  *   isNew = this run beat it (NEW BEST — `was` > 0: NEW BEST · WAS n)
@@ -57,5 +57,7 @@ export function endCard({ header = '' } = {}) {
       bestL.classList.toggle('is-new', nb);
       el.classList.toggle('is-new', nb);
     },
+    // (ENDLESS — the inbox, Dec 1: a HELD run (the server's `hd`) says so under YOUR BEST — JAYWALK's victory.js#checked, word for word)
+    checked() { if (!el.querySelector('.hi-ec-chk')) avgL.after(h('div.hi-ec-chk', 'YOUR SCORE IS BEING CHECKED')); },
   };
 }

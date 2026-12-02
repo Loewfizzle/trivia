@@ -18,7 +18,7 @@ import { streakDay } from '../../js/core/streak.js';
 import { bestView } from '../../js/core/daily-best.js';
 import { holdFields, setAntiCheat } from './highrise.js';
 import { dropsOf } from '../../js/games/highrise/hold.js';
-import { LEAD_MS, QUIET_MS, PROOF_DAYS, HOLDS, ROOM_HOLDS, legsOf, legEnd, logOf, nextHoldTick, nextHoldKind, holdsOf, holdsLeft, judgeHeld, shareOf, hrFloors, floorsAfter, roomFree, roomKey } from '../../js/games/highrise/held.js';
+import { LEAD_MS, QUIET_MS, PROOF_DAYS, HOLDS, ROOM_HOLDS, legsOf, legEnd, logOf, nextHoldTick, nextHoldKind, holdsOf, holdsLeft, judgeHeld, shareOf, hrFloors, floorsAfter, roomFree, roomKey, dayRules } from '../../js/games/highrise/held.js';
 
 export const GAME = 'highrise';
 const SEEDS = new Map();
@@ -92,7 +92,8 @@ async function takeNode(day, uid, i, pid, now, seed) {
 }
 
 /** what the phone gets for a leg: the seed, the leg (its GO, its tick T, its path), the log so far (play ticks), the holds left */
-const runOf = ({ seed, day, uid, i, go, z, t, events, rec, room }) => ({ seed, leg: i, go, z, t, path: proofPath(day, uid, i), ev: events, holds: holdsOf(rec).h, left: holdsLeft(rec), ...(i > 0 ? { held: 1 } : {}), ...(room ? { room: 1 } : {}) });
+// (ENDLESS: `rs` = the DAY's rule set (held.js#dayRules) — the phone's run plays it; the server's judge reads the same day)
+const runOf = ({ seed, day, uid, i, go, z, t, events, rec, room }) => ({ seed, rs: dayRules(day), leg: i, go, z, t, path: proofPath(day, uid, i), ev: events, holds: holdsOf(rec).h, left: holdsLeft(rec), ...(i > 0 ? { held: 1 } : {}), ...(room ? { room: 1 } : {}) });
 
 /**
  * START (api/daily.js `start` for a `held` cartridge): a fresh run · a RESUME (a hold) · the run ENDED. A past day's run (A RUN KEEPS ITS OWN
@@ -103,7 +104,7 @@ export async function startHeld({ pid, uid, day, now, startedAt, today = streakD
   const recRef = ref(`${base(day)}/p/${pid}`);
   const [rec, { seed }] = await Promise.all([val(`${base(day)}/p/${pid}`), hrDay(day)]);
   if (!rec) {
-    const go = now + LEAD_MS, z = legEnd(go, 0);
+    const go = now + LEAD_MS, z = legEnd(go, 0, dayRules(day));
     const tx = await recRef.transaction(cur => (cur == null ? { st: startedAt || now, l: { 0: { u: String(uid), go, z, t: 0 } } } : undefined));
     if (!tx.committed) return { refused: 'busy' };
     await takeNode(day, uid, 0, pid, now, seed);
@@ -124,9 +125,9 @@ export async function startHeld({ pid, uid, day, now, startedAt, today = streakD
   await closeLeg(day, rec, now);
   const nodes = await nodesOf(day, rec), log = logOf(rec, nodes);
   if (log.why || log.cut) { await endRun({ pid, day, now, why: 'bad' }); return { ended: 'bad' }; }
-  const kind = nextHoldKind(rec), T = nextHoldTick(seed, log.events);
+  const kind = nextHoldKind(rec), T = nextHoldTick(seed, log.events, dayRules(day));
   if (T == null || !kind) { const why = T == null ? 'over' : 'holds'; await endRun({ pid, day, now, why }); return { ended: why }; }
-  const i = legs.length, go = now + LEAD_MS, z = legEnd(go, T);
+  const i = legs.length, go = now + LEAD_MS, z = legEnd(go, T, dayRules(day));
   let made = null;
   const tx = await recRef.transaction(cur => {
     // (a cold cache's first attempt sees null: never abort on it — null writes nothing new, and the database retries with the real record)
@@ -163,16 +164,16 @@ async function judged({ record, data, day, pid }) {
   if (record && record.f != null && record.s != null) return record;
   if (emulated()) setAntiCheat((await val('testHrAntiCheat')) !== false);   // (THE ANTI-CHEAT PASS: the emulators' flip — api/report.js says why)
   // (THE ANTI-CHEAT PASS — THE HOLD on the day's run: `hh` + the line it crossed, kept on the record with the judge's answer — every leg's drops)
-  const nodes = await nodesOf(day, record), J = judgeHeld({ seed: data.seed, record, nodes, review: (v, events) => holdFields(v, () => dropsOf({ seed: data.seed, mode: 'daily', taps: events })) });
+  const rules = dayRules(day), nodes = await nodesOf(day, record), J = judgeHeld({ seed: data.seed, record, nodes, rules, review: (v, events) => holdFields(v, () => dropsOf({ seed: data.seed, mode: 'daily', taps: events, rules })) });
   await ref(`${base(day)}/p/${pid}`).update(J).catch(e => console.warn('hr judged', e && e.message));
   return { ...record, ...J };
 }
 
-/** 2-floor buckets (0 … 200 → 0 … 100) */
-export const HR_BUCKETS = 101;
+/** 2-floor buckets (ENDLESS, Dec 1 — FREEFALL's: a run climbs past 200 now — on to floor 600, 0 … 300; buckets 0 … 100 keep their floors, so a stored day reads the same) */
+export const HR_BUCKETS = 301;
 export const HIGHRISE_DAILY = {
   id: GAME, name: 'HIGH RISE', better: 'high', buckets: HR_BUCKETS,
-  bucket: score => hrFloors(score) / 2,
+  bucket: score => Math.min(HR_BUCKETS - 1, Math.floor(hrFloors(score) / 2)),
   judged: true,
   held: true,                                         // (THE HELD RUN — api/daily.js: start = startHeld · finish = endRun first · settle = settleHeld)
   moves: ['pause'],                                   // (THE ROOM WINS — a free hold; the 3 player holds are taken by START itself)
@@ -218,7 +219,7 @@ export const HIGHRISE_DAILY = {
   async share({ record, data, day, pid }) {
     if (!record || !record.e || !data) return null;
     const L = logOf(record, await nodesOf(day, record));
-    const S = L.why ? { f: 0, p: 0, w: [], x: [], pf: [] } : shareOf(data.seed, L.events);
+    const S = L.why ? { f: 0, p: 0, w: [], x: [], pf: [] } : shareOf(data.seed, L.events, dayRules(day));
     const nb = pid ? bestView(await val(`pstats/${pid}/db/${GAME}`), day).newBest : false;
     // (HIGH RISE DAILY B — `c`: how the run ended, THE JUDGE's word (the own card's poster line) — kept on the record by the finish's judge)
     return { ...S, day: /^d\d{8}$/.test(String(day || '')) ? String(day) : null, nb: nb ? 1 : 0, ...(record.hh ? { chk: 1 } : {}), ...(record.w && !L.why ? { c: String(record.w) } : {}) };
@@ -231,7 +232,7 @@ export const HIGHRISE_DAILY = {
     const [data, nodes] = await Promise.all([hrDay(day), nodesOf(day, record)]);
     const L = logOf(record, nodes);
     if (L.why || !data) return null;
-    return { f: floorsAfter(data.seed, L.events), left: holdsLeft(record) };
+    return { f: floorsAfter(data.seed, L.events, dayRules(day)), left: holdsLeft(record) };
   },
   /** THE DAY'S CLOSE + `today`'s settle gate (settleHeld does the work) */
   abandon: () => null,

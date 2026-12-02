@@ -440,9 +440,9 @@ RULES.freefall.pics = [
 // HIGH RISE — THE GO-LIVE (Nov 20): JAYWALK's shape — one line, short lines a kid can read (≤ 52), one small drawing each (`pics`). Checked
 // against the rules (docs/highrise.md "THE RULES"): a tap drops · the overhang is cut · PERFECT = no cut · GROW-BACK after 6 perfects in a
 // row · MISSED THE STACK · SLIPPED OFF · THE FUSE (TOO SLOW) · hiding the app = no pause · a MATCH: the tallest tower wins (ties: the most
-// perfects), a 6:00 cap, floor 200 = THE MOTHERSHIP · SPACE / ENTER on a keyboard (stage.js).
+// perfects) · ENDLESS (Dec 1): no finish, no clock in any mode — floor 200 = THE MOTHERSHIP, a moment; the run goes on · SPACE / ENTER on a keyboard (stage.js).
 RULES.highrise = {
-  goal: 'Stack the tower as high as you can. One tap drops each slab.',
+  goal: 'Stack as high as you can — you climb until you fall.',
   sections: [
     ['HOW TO STACK', [
       'TAP anywhere to drop the sliding slab.',
@@ -456,8 +456,8 @@ RULES.highrise = {
       'SLIPPED OFF: the slab was cut too thin.',
       'TOO SLOW: wait and it drops by itself.',
       'No pause: leaving the app does not stop it.',
-      'A MATCH: the tallest tower wins. Ends at 6:00.',
-      'Floor 200 in a match: THE MOTHERSHIP!',
+      'A MATCH: the tallest tower wins. No clock.',
+      'Floor 200: THE MOTHERSHIP! Then keep climbing.',
     ]],
   ],
 };

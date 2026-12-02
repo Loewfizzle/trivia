@@ -8,9 +8,10 @@ import { hashString } from '../../core/rng.js';
 import { MODE_IDS, MAX_TAPS, PALETTE_N, CLOUDS_FLOOR, TOP_FLOOR } from './tuning.js';
 // S4B — THE RULE-SET TABLE (rules.js): every rule number is read off the rule set THIS RUN is played on (`run.R` — the row; `run.rules` —
 // its id, recorded with the run). The engine holds no rule number of its own.
-import { RULE_SETS, RULES_DEFAULT, ruleSet, sweepBaseOf, sweepFloorMinOf } from './rules.js';
+import { RULE_SETS, RULES_LEGACY, ruleSet, sweepBaseOf, sweepFloorMinOf } from './rules.js';
 
-const CLASSIC = RULE_SETS[RULES_DEFAULT];
+// (ENDLESS, Dec 1: a run that NAMES NO rule set is a classic one — as the judge reads it; every new run names RULES_DEFAULT itself)
+const CLASSIC = RULE_SETS[RULES_LEGACY];
 
 // ---- THE SEED's picks (integers only): which end a slab enters from + its sweep's wobble — and nothing else
 /** uint32 → uint32, scrambled (Math.imul + shifts: exact on every engine) */
@@ -39,9 +40,9 @@ export function slideOff(S, e, k, travel = CLASSIC.travel) {
   return e > 0 ? d : 0 - d;   // (0 − d: never a negative zero)
 }
 
-/** a new run on rule set `rules` (rules.js — "classic" when none is named): the base slab (start × start, centred on 0) "landed" at
- *  tick 0 — the first slab enters at tick `beat`. The run RECORDS its rule set (`rules`) and carries its row (`R`). */
-export function createRun({ seed, mode = 'solo', rules = RULES_DEFAULT } = {}) {
+/** a new run on rule set `rules` (rules.js — "classic" when none is named; a NEW run names RULES_DEFAULT): the base slab (start × start, centred
+ *  on 0) "landed" at tick 0 — the first slab enters at tick `beat`. The run RECORDS its rule set (`rules`) and carries its row (`R`). */
+export function createRun({ seed, mode = 'solo', rules = RULES_LEGACY } = {}) {
   const R = ruleSet(rules);
   if (!R) throw new Error(`highrise: unknown rule set ${rules}`);
   if (!modeRow(mode, R)) throw new Error(`highrise: unknown mode ${mode}`);
@@ -106,6 +107,8 @@ function drop(run, T, fuse, ev) {
   if (ev) ev.push({ e: 'land', floor, x0: run.x0, x1: run.x1, z0: run.z0, z1: run.z1, t: T });   // (the slab as it lies — a view needs nothing else to draw it)
   const M = R.modes[run.mode];
   if (M.finish != null && floor >= M.finish) return finish(run, 'made', '', T, ev);
+  // (ENDLESS — THE CEILING: the run ends ON it where it stands — `cap`, OFF THE CHARTS; never a human's: docs/highrise.md "ENDLESS")
+  if (R.ceiling != null && floor >= R.ceiling) return finish(run, 'cap', '', T, ev);
   run.st = 'beat'; run.s0 = T + R.beat;
 }
 

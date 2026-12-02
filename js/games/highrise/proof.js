@@ -3,13 +3,13 @@
 //   rooms/{CODE}/hr/{matchId}/{uid} = { go (the SERVER's time, written ONCE at GO — the seed is picked from it: logic.js#seedOf; tick 0),
 //     c/{i} = { s: the packed taps of that chunk, at: the SERVER's time it ARRIVED } (append only, i 0 … 9999, ≤ 400 chars),
 //     e { f, t, w } (the run's end, once — a SIGNAL for the host's step: never read as a score),
-//     rs (S4B — the RULE SET the run is played on: rules.js — written once, right behind GO; none = "classic"; the judge refuses one it does not know) }
+//     rs (S4B — its RULE SET: rules.js — once, right behind GO; none = "classic"; the judge refuses one it does not know) }
 // THE JUDGE (judgeNode) = the chunks → the tap log + its clock → THE SPEED CHECK both ways + THE DROPPED SIGNAL → replay.js#judgeRun (the
 // SAME engine the phone ran). A phone's claimed floor is never read — there is no field the judge takes one from.
 import { judgeRun, unpackTaps } from './replay.js';
 import { TICK_HZ } from './tuning.js';
 import { seedOf, firstGo } from './logic.js';
-import { RULES_DEFAULT, ruleSet } from './rules.js';
+import { RULES_DEFAULT, RULES_LEGACY, ruleSet } from './rules.js';
 import { overChunkCeiling } from '../../core/proof.js';
 /** THE FIX PASS — S3 a: the most chunks a second this game's writer can send (a match: each tap within view.js#FLUSH_MATCH_MS = 150, stop-and-wait) */
 export const CHUNKS_PER_SEC = 7;
@@ -97,8 +97,8 @@ export function clockProblem(go, times, endBurst = 0) {
  */
 export function judgeNode({ seed, mode = 'solo', node, mirror = false, rules = null } = {}) {
   if (!node || typeof node !== 'object' || !(Number(node.go) > 0)) return { ok: false, why: 'no go' };
-  // (S4B — THE RULE SET: the node's own `rs` — none = "classic"; `rules` = the MATCH's: a node that names another is refused)
-  const rs = node.rs == null ? RULES_DEFAULT : node.rs;
+  // (S4B: its own `rs` — none = classic (ENDLESS: a match node, the match's); `rules` = the MATCH's: another is refused)
+  const rs = node.rs == null ? (rules != null ? rules : RULES_LEGACY) : node.rs;
   if (rules != null && rs !== rules) return { ok: false, why: 'rules' };
   if (overChunkCeiling(node, CHUNKS_PER_SEC)) return { ok: false, why: 'too many chunks' };   // (THE FIX PASS — S3 a: before anything is unpacked)
   let taps = tapsFromChunks(node.c);
@@ -114,8 +114,8 @@ export function judgeNode({ seed, mode = 'solo', node, mirror = false, rules = n
   const j = judgeRun({ seed, mode, taps, rules: rs });
   return j.ok && cut ? { ...j, cut } : j;
 }
-/** S4B — a MATCH's rule set = the one THE FIRST GO's player named (none = "classic"): PURE — the phones, the host and the server agree.
- *  A set NOBODY KNOWS is never the match's ("classic"; that node alone is refused); two GOs in one millisecond: the LOWEST uid's. */
+/** S4B — a MATCH's rule set = THE FIRST GO's player's (none YET = RULES_DEFAULT — ENDLESS) — PURE: the phones, the host + the server agree.
+ *  A set NOBODY KNOWS is never the match's (that node alone is refused); two GOs in one millisecond: the LOWEST uid's. */
 export function matchRules(runs) {
   const g0 = firstGo(runs);
   if (!(g0 > 0)) return RULES_DEFAULT;

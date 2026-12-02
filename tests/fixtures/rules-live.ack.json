@@ -1,4 +1,4 @@
 {
- "hash": "c920cf81f470c866",
- "line": "RULES CHANGED: rooms/{CODE}/ocnext/{match}/new + got (OVERCLOCK OC9 — THE FIRST-TIME RULES CARD) + still owed: progress/champion/pub + week (THIS WEEK), rooms/{CODE}/jw + hr/{match}/{uid}/go (HIGH RISE GO FIX) — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.nov30-oc9.json)"
+ "hash": "93505ad31f0c8260",
+ "line": "RULES CHANGED: dly/highrise/{day}/w/{uid}/{leg}/c/{i} (HIGH RISE ENDLESS — a daily leg holds 10,000 chunks, was 1,000) — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.dec2-hrendless.json)"
 }

@@ -30,7 +30,7 @@ export function soloGo({ write, read, now, timer, stale, tries = GO_TRIES, every
     const see = force => {
       if (done || (looking && !force)) return;
       looking++; lookAt = now();
-      Promise.resolve().then(read).then(node => { looking--; if (node && node.go > 0 && !node.e) fin({ go: node.go, c: node.c || null }); }, () => { looking--; });
+      Promise.resolve().then(read).then(node => { looking--; if (node && node.go > 0 && !node.e) fin({ go: node.go, c: node.c || null, ...(node.rs ? { rs: node.rs } : {}) }); }, () => { looking--; });
     };
     const put = () => {
       n++; writing = true;

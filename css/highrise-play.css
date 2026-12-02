@@ -117,6 +117,7 @@
 /* (THE END-BOARD SWITCH-ON — the AVG under a NEW BEST: FREEFALL's .ff-ec-avg) */
 .hi-ec-avg { margin-top: -4px; padding-left: 0.2em; font: 700 12.5px/1.2 var(--font-ui); letter-spacing: 0.2em; color: #cfc8ea; white-space: nowrap; }
 .hi-ec-avg:empty { display: none; }
+.hi-ec-chk { margin-top: 2px; padding-left: 0.16em; font: 800 12.5px/1.3 var(--font-ui); letter-spacing: 0.16em; color: color-mix(in srgb, #ff4058 48%, #fff); text-align: center; }   /* (ENDLESS — a held run: JAYWALK's .jw-fin-chk) */
 .hi-ec-line { padding-left: 0.2em; font: 600 13px/1.2 var(--font-ui); letter-spacing: 0.2em; color: var(--text-dim); white-space: nowrap; }
 .hi-ec.is-made .hi-ec-cause { max-width: 13em; font-size: min(28px, calc(var(--hi-w) * 0.07)); }   /* (gold: the shared .fn-line.is-gold) */
 /* THE END's FOOT — END-SCREEN STANDARD A (S2 FIX, the owner; css/components.css .final-bar is the app's — this page loads no ui/final.js):

@@ -30,7 +30,7 @@ function nodeOf(taps, go, playAt, { lag = 250, e = null, upTo = Infinity } = {})
   const c = {};
   let i = 0;
   for (let k = 0; k < taps.length && taps[k] <= upTo; k++) c[i++] = { s: packFrom(taps, k, k + 1), at: playAt + ms(taps[k]) + lag };
-  return { go, ...(i ? { c } : {}), ...(e ? { e } : {}) };
+  return { go, rs: 'classic', ...(i ? { c } : {}), ...(e ? { e } : {}) };   // (ENDLESS: these are CLASSIC matches — every node names its set, as every phone since S4B does)
 }
 /** a bot's whole MATCH run on a seed (σ ms) → its taps + the judge's own result */
 function botRun(seed, sigma, tag) {
@@ -43,7 +43,7 @@ function playMatch(n, { sigmas = [60, 40, 25, 10, 60, 40, 25, 60], goGap = 37 } 
   let g = createGame({ matchId: M, settings: {}, participants: P, now: T0, seed: 'stand-in' });
   const gos = Object.fromEntries(us.map((u, i) => [u, T0 + COUNT_MS - 1500 + ((i * 7) % n) * goGap]));   // (the GOs land in a shuffled order)
   const g0 = Math.min(...Object.values(gos)), S = { g0, playAt: g0 + GO_LEAD_MS, seed: seedOf(CODE, M, g0) };
-  const runs0 = Object.fromEntries(us.map(u => [u, { go: gos[u] }]));
+  const runs0 = Object.fromEntries(us.map(u => [u, { go: gos[u], rs: 'classic' }]));
   const bots = Object.fromEntries(us.map((u, i) => [u, botRun(S.seed, sigmas[i % sigmas.length], u)]));
   const nodesAt = now => Object.fromEntries(us.map(u => { const b = bots[u], end = ms(b.want.end), over = now >= S.playAt + end + 400; return [u, nodeOf(b.taps, gos[u], S.playAt, { upTo: Math.floor((now - S.playAt - 250) * TICK_HZ / 1000), e: over ? { f: b.want.floor, t: b.want.tick, w: b.want.cause } : null })]; }));
   return { g, P, us, gos, S, runs0, bots, nodesAt };
@@ -147,7 +147,7 @@ test('THE END\'s RULES: a DEAD PHONE online is waited for IDLE_OUT (the fuse has
   assert.deepEqual(gameStandings({ ...game, ...ff }).map(r => [r.uid, r.rank]), [['u2', 1], ['u1', 2]], 'the same floor: THE MOST PERFECTS takes it');
   assert.ok(stoodToEnd(ff.results.u1) && stoodToEnd(ff.results.u2));
   // THE CAP: nobody's `e` is needed — 6:00 + the grace ends the match; a tower still standing reads TIME'S UP
-  const cap = capAt(game);
+  const cap = capAt(game, 'classic');
   assert.equal(cap, S.playAt + ms(MODES.match.capTicks)); assert.equal(tickAt(game, cap), MODES.match.capTicks);
   // (a slow, careful player: every slab dropped on its SECOND pass — dead on, twice the time: the cap comes first)
   const slowRun = createRun({ seed: S.seed, mode: 'match' }), slow = [];
@@ -355,11 +355,11 @@ test('THE PROOF PASS — "YOUR OWN PHONE MISSED THE GO" (REVIEW FIX A left it he
   let gone = -1; for (let t = 1; t < limit * 4 && gone < 0; t++) if (at(t)) gone = t;
   assert.ok(gone > 60 && gone <= limit * 3, `a tower nobody touched ends at tick ${gone} (the fuse — ${(gone / TICK_HZ).toFixed(1)} s)`);
   assert.equal(at(gone - 1), false);
-  assert.ok(v.includes('function towerGone(St) {') && v.includes("const r = createRun({ seed: St.seed, mode: 'match' });") && v.includes('stepTo(r, tick);') && v.includes('return isOver(r);'), 'the view asks the ENGINE whether the untouched tower is gone — never a guessed number');
+  assert.ok(v.includes('function towerGone(St) {') && v.includes("const r = createRun({ seed: St.seed, mode: 'match', rules: mRules });") && v.includes('stepTo(r, tick);') && v.includes('return isOver(r);'), 'the view asks the ENGINE whether the untouched tower is gone — never a guessed number');
   assert.ok(v.includes('missed = mine(g) && !(old && old.length) && !(node && node.e) && towerGone(St);'), 'only a player with NO taps of their own, no end yet, on a clock where the fuse has run');
-  assert.ok(v.includes("S.hud().announce('YOU MISSED THE START — NOT COUNTED', 'passed');") && v.includes("S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt) });"), 'it WATCHES, told plainly — never adopt() into a run that is already over');
+  assert.ok(v.includes("S.hud().announce('YOU MISSED THE START — NOT COUNTED', 'passed');") && v.includes("S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), rules: mRules });"), 'it WATCHES, told plainly — never adopt() into a run that is already over');
   assert.ok(v.includes("if (missed && proven && !wroteE) { wroteE = true; spent = true; W.end({ f: 0, t: 0, w: 'slow' }); }"), 'its end is signalled (a GO of its own may be there): the room does not wait 18 s');
   assert.ok(v.includes('if (outRes || !climbs(g)) afterOut(g, runs, rows);') && v.includes('const climbs = g => mine(g) && !missed && !dup();') && v.includes('me = climbs(g) ? S.me(meRec) : null'), 'the watcher\'s view + rows from then on');
   // a rejoin WITH taps of its own, or before the fuse: plays on as before
-  assert.ok(v.includes("} else if (mine(g)) S.adopt({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), taps: old || [] });"));
+  assert.ok(v.includes("} else if (mine(g)) S.adopt({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), taps: old || [], rules: node && node.rs ? node.rs : RULES_DEFAULT });"));
 });

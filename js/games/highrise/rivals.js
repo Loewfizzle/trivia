@@ -5,7 +5,7 @@
 //   · NO NEW TAP IS EVER ASSUMED: a rival's run is stepped only by the taps that have LANDED. A MISS / TOO THIN / the finish is known
 //     from the tap itself; THE FUSE's end (TOO SLOW) only once that player's own `e` is here — it arrives right behind their last chunk —
 //     so a tower never falls on this screen and stands up again when a late tap lands (JAYWALK's "a death only once confirmed").
-//   · THE 6:00 CAP falls for everyone still standing at its own tick: nothing to confirm.
+//   · (classic) THE 6:00 CAP falls for everyone still standing at its own tick: nothing to confirm. ENDLESS: no cap — a tower ends at its own out.
 // And what a player SEES of them: THE HEIGHT TAPES (a rival under you = a thin tape round YOUR tower at their floor) + THE TAGS (a rival
 // at or above you = a right-edge tag "ALEX ▲3" in the clear column) — at most the 3 nearest each way, tags that would overlap MERGE.
 import { createRun, tap, stepTo, isOver, endBy } from './engine.js';
@@ -16,12 +16,12 @@ export const RIVALS_SHOWN = 3;
 /** a rival whose slab's fuse is this far past (ticks) with no tap and no end here = NO SIGNAL (their phone is away — their end may still land) */
 export const SILENT_TICKS = 240;
 
-/** a rival: their confirmed run + how much of their node has been read */
-export function createRival(seed, mode = 'match') {
-  return { seed, mode, run: createRun({ seed, mode }), n: 0, last: 0, taps: [], done: false, bad: false, capped: false };
+/** a rival: their confirmed run + how much of their node has been read (ENDLESS: `rules` = the MATCH's rule set — proof.js#matchRules) */
+export function createRival(seed, mode = 'match', rules = undefined) {
+  return { seed, mode, rules, run: createRun({ seed, mode, rules }), n: 0, last: 0, taps: [], done: false, bad: false, capped: false };
 }
 /** the match's seed moved (THE FIRST GO landed late on this phone): the rival starts again on it — their chunks are read again */
-export function resetRival(R, seed) { R.seed = seed; R.run = createRun({ seed, mode: R.mode }); R.n = 0; R.last = 0; R.taps.length = 0; R.done = false; R.bad = false; R.capped = false; }
+export function resetRival(R, seed, rules = R.rules) { R.seed = seed; R.rules = rules; R.run = createRun({ seed, mode: R.mode, rules }); R.n = 0; R.last = 0; R.taps.length = 0; R.done = false; R.bad = false; R.capped = false; }
 /**
  * a rival's proof node as it stands → the chunks not read yet go through the engine (each chunk ONCE); their `e` = the log is complete:
  * the run is played to its END (the fuse — or what a tap had already decided). → how many new taps landed

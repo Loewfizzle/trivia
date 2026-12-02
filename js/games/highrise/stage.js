@@ -6,7 +6,8 @@
 // HIDING THE APP = NO PAUSE (the owner — JAYWALK's rule): the run is on the clock; back from a hidden tab THE FUSE has ended it (TOO SLOW).
 import { h } from '../../ui/dom.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { TICK_MS, TICK_HZ, MODES, MODE_IDS, SEED_MAX, TIGHT } from './tuning.js';
+import { TICK_MS, TICK_HZ, MODE_IDS, SEED_MAX, TIGHT } from './tuning.js';
+import { RULES_DEFAULT, ruleSet } from './rules.js';
 import { RIVAL_TAPES } from './night.js';
 import { createRun, stepTo, tap, hold, isOver, resultOf, endBy, slabInto } from './engine.js';
 import { replay } from './replay.js';
@@ -95,6 +96,7 @@ const CONN_AFTER_MS = 500;
 /**
  * createStage(app, o) → the stage's hook (null = no WebGL here: the stage says so itself)
  *   o.page      THE TEST PAGE's own pieces: the look switch, the SOUNDS list, the note, its own end card every run, the audio engine installed here
+ *   o.rules     ENDLESS — the test page's `?rules=classic` (the old row's A/B); none = RULES_DEFAULT. A cartridge's run names its own (adopt)
  *   o.seed · o.mode · o.look · o.from · o.fps · o.tier · o.trace · o.lean     the page's `?…` flags (lean — S4B, THE LAG A/B: every DOM / CSS
  *               effect drawn over the 3D view is OFF while a run is live — the glows, the transitions, the announcer's motion; the canvas's own look stays)
  *   o.fps 2 · o.noHud   HIGH RISE GO FIX — THE HUD MEASURE (the test page's `?fps=2` · `&hud=0`; docs/highrise.md): the summary on the end card,
@@ -120,6 +122,8 @@ const CONN_AFTER_MS = 500;
 export function createStage(app, o = {}) {
   const PAGE = !!o.page, FIXED = String(o.seed || '').slice(0, SEED_MAX);
   let MODE = MODE_IDS.includes(o.mode) ? o.mode : 'solo';   // (S4B: a cartridge's stage plays a SOLO run or a MATCH — `adopt` says which)
+  // (ENDLESS, Dec 1: the RULE SET this stage's runs play — every new run's RULES_DEFAULT; a run handed in names its own: `adopt` / `spectate`)
+  let RS = ruleSet(o.rules) ? o.rules : RULES_DEFAULT;
   const FROM = Math.max(0, Math.min(400, Math.floor(Number(o.from) || 0))), LOOK_Q = o.look === 'day' || o.look === 'night' ? o.look : null;
   // S5 — THE EFFECTS BISECT (the test page only): `?lean=1` = every DOM / CSS effect over the 3D view off while a run is live (S4B's A/B);
   // `?lean=num,call,…` = only THOSE (LEAN_PARTS) — each effect's own cost measured alone (tests/integration/highrise-paint.mjs --bisect)
@@ -497,7 +501,7 @@ export function createStage(app, o = {}) {
     stillN++; stage.classList.remove('has-still'); if (view.snap) view.snap(null);   // (THE CLOSE's REVIEW: a still asked for and not yet taken is let go — the next run's welcome never grabs it)
     wD = wDT = WATCH_DELAY_MS / TICK_MS; wPin = false; lateRing.fill(0); lateN = 0; wPast = 0; wAway = false;   // (REVIEW FIX A: a new run / match = the playback's own numbers afresh)
     setNote(''); connOff();
-    seed = s; momDue = -1; landF = -1e9; run = createRun({ seed, mode: MODE }); liveRun = null; watchW = null; mine = null; mineT = null; pendEnd = null; wN = 0; watchMode(false); if (MH) MH.reset(); for (let i = 0; i < RIVAL_TAPES; i++) view.setRival(i, 0, 0, 0, 0); skipP = 0; skipS = 0; streakTop = 0; taps = []; holdsAt.length = 0; held = false; t0 = null; shown = false; card = false; overAt = 0; endedAt = 0; ev.length = 0; liveN = 0; sounded = 0; hush = false; starting = false; startN++; stage.classList.remove('is-starting');
+    seed = s; momDue = -1; landF = -1e9; run = createRun({ seed, mode: MODE, rules: RS }); liveRun = null; watchW = null; mine = null; mineT = null; pendEnd = null; wN = 0; watchMode(false); if (MH) MH.reset(); for (let i = 0; i < RIVAL_TAPES; i++) view.setRival(i, 0, 0, 0, 0); skipP = 0; skipS = 0; streakTop = 0; taps = []; holdsAt.length = 0; held = false; t0 = null; shown = false; card = false; overAt = 0; endedAt = 0; ev.length = 0; liveN = 0; sounded = 0; hush = false; starting = false; startN++; stage.classList.remove('is-starting');
     T = createTower(run, hooks, KEEP);
     best = Math.max(best, readBest()); tapeFloor = 0; newBest = false; bandNow = 0; notch = 0;   // (max: a phone whose storage is blocked still keeps its best for the visit)
     plan = flyPlan(seed); flown.jet = flown.ufo = flown.ship = NOFLY; wanted.clear(); needFloor = -1;
@@ -537,6 +541,7 @@ export function createStage(app, o = {}) {
   function adopt(G) {
     if (G.mode && MODE_IDS.includes(G.mode) && G.mode !== MODE) { MODE = G.mode; EC.header(MODE === 'solo' ? 'solo' : 'match'); }
     if ((MODE === 'match') !== matchOn) setMatch(MODE === 'match');
+    RS = ruleSet(G.rules) ? G.rules : RULES_DEFAULT;
     restart(G.seed);
     // (DAILY A — `events`: the held run's log, taps + its HOLDS (engine.js#hold) — played at once, unheard, the same as the judge replays it)
     for (const x of G.events || G.taps || []) {
@@ -694,14 +699,14 @@ export function createStage(app, o = {}) {
         const b = bandAt(e.floor);
         // A BAND's ARRIVAL: its name (under the number) lights up — never said twice in the lane below
         if (b > bandNow) { bandNow = b; mark('dom'); if (TR) TR.ev |= EV.seam; band.textContent = BANDS[b].name; if (!calm && !LEANS.has('band') && band.animate) { if (swellA) { swellA.cancel(); swellA.play(); } else swellA = band.animate(SWELL, { duration: 1700 }); } if (!late) cues.push(CUE_BAND); }
-        // THE FLYERS: the seed's flyby (35–45) · the UFO (85) · floor 200 — SOLO flies past THE MOTHERSHIP (a moment, then on into deep space)
+        // THE FLYERS: the seed's flyby (35–45) · the UFO (85) · floor 200 — an ENDLESS run (solo · ENDLESS: every mode) flies past THE MOTHERSHIP (a moment, then on into deep space)
         const due = flyDue(plan, e.floor, flown);
         if (due) {
           if (TR) TR.ev |= EV.flyer;
           if (due.charCodeAt(0) === 106) flown.jet = true; else if (due.charCodeAt(0) === 117) flown.ufo = true; else flown.ship = true;   // ('jet…' · 'ufo…' · 'ship…' — the missed ones too)
           if (due === 'jet') view.fly(plan.jet, plan.jetDir);
           else if (due === 'ufo') view.fly('ufo', plan.ufoDir);
-          else if (due === 'ship' && MODE === 'solo') { view.fly('pass'); say('THE MOTHERSHIP', 'hi-call is-gold', 6, 2600, now); if (!late) cues.push(CUE_BAND); }
+          else if (due === 'ship' && run.R.modes[MODE].finish == null) { view.fly('pass'); say('THE MOTHERSHIP', 'hi-call is-gold', 6, 2600, now); if (!late) cues.push(CUE_BAND); }
         }
         // SOLO PAST 200: every notch of the tightening is called — a FASTER that lands under a bigger call (a streak, NEW BEST) waits its turn
         if (e.floor > TIGHT.from) { const k = Math.floor((e.floor + 1 - TIGHT.from) / TIGHT.every); if (k > notch) { notch = k; if (!say('FASTER', 'hi-call is-fast', 2, 1500, now)) { later = true; laterText = 'FASTER'; laterCls = 'hi-call is-fast'; laterPri = 2; laterMs = 1500; } } }
@@ -762,9 +767,9 @@ export function createStage(app, o = {}) {
     stage.classList.add('is-ended'); tagDirty = true; endStill();
     stage.classList.toggle('is-made', live.made);
     // THE DETERMINISM CHECK (the owner's, on a real iPhone): the recorded tap log replayed through a FRESH engine — the judge's own code
-    const { used, bad, why, holds: _h, rh: _rh, ...r } = replay({ seed, mode: MODE, taps: logNow() });
+    const { used, bad, why, holds: _h, rh: _rh, ...r } = replay({ seed, mode: MODE, taps: logNow(), rules: run.rules });
     let same = bad < 0 && used === taps.length && JSON.stringify(r) === JSON.stringify(live), at = -1;
-    const fresh = createRun({ seed, mode: MODE }), evR = [];
+    const fresh = createRun({ seed, mode: MODE, rules: run.rules }), evR = [];
     for (const x of logNow()) { if (typeof x === 'number') tap(fresh, x, evR); else hold(fresh, x.t, !!x.r); }
     stepTo(fresh, endBy(fresh, taps.length ? taps[taps.length - 1] : 0), evR);
     for (let i = 0; i < Math.max(evR.length, liveN); i++) {
@@ -926,7 +931,7 @@ export function createStage(app, o = {}) {
       } else if (held) {
         FS[TAU] = heldTau;   // (DAILY A — a HELD run: the clock stands where the page was hidden; nothing steps)
       } else if (!isOver(run)) {
-        const tk = Math.floor(FS[TAU]), cap = MODES[MODE].capTicks;
+        const tk = Math.floor(FS[TAU]), cap = run.R.modes[MODE].capTicks;
         if (TR) TR.lap(PH.other);
         stepTo(run, cap != null && tk >= cap && tk < cap + CAP_GRACE ? cap - 1 : tk, ev);
         if (TR) TR.lap(PH.engine);
@@ -973,7 +978,7 @@ export function createStage(app, o = {}) {
     if (TR) TR.lap(PH.other);
     view.draw(run);
     // ---- the HUD: written only when it changes (two numbers compared — no text is built in a frame that changes nothing)
-    const cap = MODES[MODE].capTicks, left = cap == null ? -1 : Math.max(0, Math.ceil((cap - (over ? run.end : Math.floor(FS[TAU]))) / TICK_HZ));
+    const cap = run.R.modes[MODE].capTicks, left = cap == null ? -1 : Math.max(0, Math.ceil((cap - (over ? run.end : Math.floor(FS[TAU]))) / TICK_HZ));
     if ((run.floor !== hudFloor || left !== hudLeft) && frameN >= landF + LATER_NUM) {
       if (TR) { if (run.floor !== hudFloor) TR.ev |= EV.num; }
       if (TR) TR.lap(PH.hud);
@@ -1058,7 +1063,7 @@ export function createStage(app, o = {}) {
     hold(on) { if (on && !held && t0 != null) heldTau = Math.max(0, ((last || performance.now()) - t0) / TICK_MS); held = !!on; },
     held: () => held, log: () => logNow(),
     /** the run's tap log (the SAME list the engine's drops are logged in — the proof's chunks are cut from it) · its result as it stands */
-    taps: () => taps, result: () => resultOf(mine || run), seed: () => seed,
+    taps: () => taps, result: () => resultOf(mine || run), seed: () => seed, rules: () => RS,
     /** HIGH RISE PAD + GO — the pad's wiring as the pass's check reads it: wired? · the last press (its stamp, the poll before, when it
      *  was noticed, the time + tick it counted at, did it drop) · tick 0 on this page's clock · the two quiet lines */
     pad: () => ({ wired: !!offPad, ...padSeen, t0, line: padL.classList.contains('is-on') ? padT.data : '', note: noteNow }),
@@ -1082,6 +1087,7 @@ export function createStage(app, o = {}) {
     spectate(G) {
       if (G.mode && MODE_IDS.includes(G.mode) && G.mode !== MODE) { MODE = G.mode; EC.header(MODE === 'solo' ? 'solo' : 'match'); }
       if ((MODE === 'match') !== matchOn) setMatch(MODE === 'match');
+      RS = ruleSet(G.rules) ? G.rules : RULES_DEFAULT;
       restart(G.seed); live(G.t0);
       shown = true; card = false; overAt = endedAt = performance.now(); liveRun = null; awake(false); watchMode(true);
     },
@@ -1092,7 +1098,7 @@ export function createStage(app, o = {}) {
       //  frame has written FS[TAU]: the catch-up fed nothing and the next frame played every tap at once)
       if (t0 != null) FS[TAU] = Math.max(0, (performance.now() - t0) / TICK_MS);
       watchW = W; wN = 0; wSeen = W.taps.length; wD = wDT; wP = Math.max(0, FS[TAU] - wD); wDrawn = -1;   // (the taps already here came earlier: their lateness is not known)
-      run = createRun({ seed: W.seed, mode: MODE }); T = createTower(run, hooks, KEEP);
+      run = createRun({ seed: W.seed, mode: MODE, rules: ruleSet(W.rules) ? W.rules : RS }); T = createTower(run, hooks, KEEP);
       ev.length = 0; sounded = 0; momDue = -1;
       // (REVIEW FIX A — a CLEAN START: the new player's tower is caught up to the playback tick and fed to the tower BEFORE the view
       //  adopts it — the catch-up's falling pieces, rings + the last landing's bump are cleared by the adopt: no half-drawn slab)

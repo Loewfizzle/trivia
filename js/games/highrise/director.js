@@ -7,7 +7,8 @@
 //     No GO anywhere (no signal, the rules not published) → the match plays UNPROVEN: a seed of its own, never counted.
 //   · THE END: every player's run has ended — their node says `e`; a player gone silent (a dead phone) is waited for: online →
 //     IDLE_OUT_MS (the fuse has ended that tower by then), offline → + DROP_WAIT_MS (THE DROPPED SIGNAL: their taps may still be
-//     queued) — or the 6:00 cap + a grace. The results are THE JUDGE's replay of each player's log (proof.js#judgeNode), never their claim.
+//     queued) — or (classic) the 6:00 cap + a grace. ENDLESS (Dec 1): no clock — the LAST out ends it (match.js#capAt: a last resort
+//     only). The results are THE JUDGE's replay of each player's log (proof.js#judgeNode), never their claim.
 // S4A — THE SOLO RUN: no count — `play` from the start; the run's own clock starts at the PLAYER's GO (their proof node's server
 // timestamp — the seed is picked from it: logic.js#seedOf, never game.seed). THE END: the player's node says `e` (written once, right
 // behind the last chunk — a SIGNAL: the result is THE JUDGE's replay of the node, proof.js#judgeSolo — never a number the phone claims).
@@ -86,7 +87,7 @@ export function nextStep(game, { now, live, code = '', online = null } = {}) {
   // (HIGH RISE GO FIX — AN UNPROVEN RUN's MATCH ENDS TOO (FREEFALL's): no GO → no `e`, so the match never ended; PLAY AGAIN on its card marks
   //  `game.x/{uid}` → `final` → THE INSTANT AGAIN's next match, its own GO. A node whose run is PROVEN still ends on its own `e` alone)
   if (game.mode === 'solo') return ids.length > 0 && ids.every(u => (runs[u] && runs[u].e) || (game.x && game.x[u] && !(runs[u] && runs[u].c))) ? finalPatch(game, runs, now, code) : null;
-  if (now >= capAt(game) + END_GRACE_MS) return finalPatch(game, runs, now, code);
+  if (now >= capAt(game, matchRules(runs)) + END_GRACE_MS) return finalPatch(game, runs, now, code);   // (ENDLESS: a last resort — the match ends at its LAST out)
   if (game.unproven) {
     // (REVIEW FIX A — SHOULD 1: a FIRST GO the server stamped before this host gave up = a hiccup of the host's, not a match without
     //  proof: the unproven mark is taken back and the match climbs on the GO's seed + tick 0 — the phones' own startOf already does)
@@ -104,7 +105,7 @@ export function nextStep(game, { now, live, code = '', online = null } = {}) {
  * record is written again too; the podium's own moment is kept. An end that changes no row only marks itself seen. Once each.
  */
 export function rescore(game, runs, now, code) {
-  if (game.mode === 'solo' || game.unproven || !game.ends || !game.results || !(now < capAt(game) + END_GRACE_MS)) return null;
+  if (game.mode === 'solo' || game.unproven || !game.ends || !game.results || !(now < capAt(game, matchRules(runs)) + END_GRACE_MS)) return null;
   const ids = Object.keys(game.participants || {}), fresh = ids.filter(u => runs[u] && runs[u].e && !game.ends[u]);
   if (!fresh.length) return null;
   const P = finalPatch({ ...game, phase: 'play' }, runs, now, code), ends = { ...game.ends };

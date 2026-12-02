@@ -2,10 +2,10 @@
 // shows the replay after every run (REPLAY = LIVE: the owner's determinism check on a real iPhone); the server's judge
 // (api/_lib/highrise.js) = judgeRun. + THE TAP LOG's packed form.
 import { MAX_TAPS, SEED_MAX } from './tuning.js';
-import { RULE_SETS, RULES_DEFAULT, ruleSet } from './rules.js';
+import { RULE_SETS, RULES_LEGACY, ruleSet } from './rules.js';
 import { createRun, stepTo, tap, hold, isOver, resultOf, modeRow, endBy } from './engine.js';
 
-const CLASSIC = RULE_SETS[RULES_DEFAULT];
+const CLASSIC = RULE_SETS[RULES_LEGACY];   // (ENDLESS: a log that names NO set = an old run = classic — new runs always name theirs)
 /** the rule set a log names: none named = "classic" (a run recorded before runs named theirs); an unknown one = null (THE JUDGE refuses it) */
 export const rulesOf = rules => (rules == null ? CLASSIC : ruleSet(rules));
 
@@ -15,8 +15,8 @@ export const seedProblem = seed => (typeof seed !== 'string' || seed.length > SE
 /** HIGH RISE DAILY A — a HOLD in a log (THE HELD RUN — engine.js#hold): { k: 'hold', t: the PLAY tick its slab enters at, r?: 1 (THE ROOM
  *  WINS' free one) }. A log of a mode with holds (the daily) = taps (numbers) + holds, in order; every other mode's log is taps only. */
 export const isHold = x => x !== null && typeof x === 'object' && x.k === 'hold';
-/** the most taps a `mode` run can hold: a tap = a drop = a floor (the finishing floor ends the run) */
-export const maxTaps = (mode, R = CLASSIC) => { const M = modeRow(mode, R); return M && M.finish != null ? Math.min(M.finish, MAX_TAPS) : MAX_TAPS; };
+/** the most taps a `mode` run can hold: a tap = a drop = a floor (the finishing floor ends the run · ENDLESS: THE CEILING does) */
+export const maxTaps = (mode, R = CLASSIC) => { const M = modeRow(mode, R), top = M && M.finish != null ? M.finish : R.ceiling; return top != null ? Math.min(top, MAX_TAPS) : MAX_TAPS; };
 
 /**
  * THE TAP LOG's BOUNDS (PURE, no replay — cheap: the judge refuses these before it plays a tick): null = fine, else why.
@@ -60,7 +60,7 @@ export function tapsProblem(taps, mode = 'solo', R = CLASSIC) {
  * did NOT land on a sliding slab, −1 = none) + `why` for it. Without `until` the run is played to its END — after the last tap THE FUSE
  * (or THE CAP) always ends it. `until` (a tick) = the run as it stands then (a run still going — a match scored live).
  */
-export function replay({ seed, mode = 'solo', taps = [], until = null, rules = RULES_DEFAULT } = {}) {
+export function replay({ seed, mode = 'solo', taps = [], until = null, rules = RULES_LEGACY } = {}) {
   if (until != null && !(Number.isSafeInteger(until) && until >= 0)) until = 0;   // (a bad `until` counts nothing — never the whole run)
   const run = createRun({ seed, mode, rules });
   let used = 0, bad = -1, why = '', lastT = 0;

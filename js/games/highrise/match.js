@@ -4,15 +4,17 @@
 // PURE (no DOM, no clock) — the phones, the host's director AND the server agree. Its own module: logic.js stays what THE LAB + THE TEST
 // PAGE load (the rules' own graph — nothing of the console's playlists in it).
 import { CALL_MS, callBonus } from '../../core/playlist.js';
-import { TICK_HZ, MODES } from './tuning.js';
+import { TICK_HZ } from './tuning.js';
 import { matchStart, gameStandings } from './logic.js';
+import { RULES_LEGACY, ruleSet, runTicksMax } from './rules.js';
+import { matchRules } from './proof.js';
 import { firstGo, inMatch, fullDraw, liveGoers, onTime, GO_WINDOW_MS } from '../../core/proof.js';
 
 export { CALL_MS };
 export const COUNT_MS = 3000;             // (3 · 2 · 1 before GO)
 /** no GO at all this long after the count's end (no signal anywhere, the rules not published) → the match plays UNPROVEN, never counted */
 export const NO_GO_MS = 3000;
-/** after the 6:00 cap: the last chunks land — HIGH RISE GO FIX: past the judge's own lateness (proof.js#CLOCK.behind, 8 s; FREEFALL's 9 s):
+/** after the cap (classic's 6:00 · ENDLESS: the last resort): the last chunks land — HIGH RISE GO FIX: past the judge's own lateness (proof.js#CLOCK.behind, 8 s; FREEFALL's 9 s):
  *  with 4 s a capped run on a 5 s line was scored a floor short by the host's step while the server had every chunk */
 export const END_GRACE_MS = 9000;
 /** THE DROPPED SIGNAL in a match (proof.js#CLOCK.drop — pinned equal by a test): an OFFLINE player's end is waited for this long (their
@@ -47,10 +49,14 @@ export function startOf(game, runs, code) {
  *  the match is proven: its seed + tick 0 are the GO's (the director takes the unproven mark back: director.js#nextStep). A GO stamped
  *  after it (a phone that came back later) never moves a match already climbing on its stand-in. */
 export const goBeforeGiveUp = (game, S) => !!(S && game && game.phaseStartAt && S.g0 <= game.phaseStartAt);
-/** a match's clock: a server time → its tick (tick 0 = game.playAt) · the moment the 6:00 cap falls (ms, a server time) */
+/** a match's clock: a server time → its tick (tick 0 = game.playAt) */
 export const tickAt = (game, now) => Math.floor((now - game.playAt) * TICK_HZ / 1000);
-export const capAt = game => game.playAt + Math.ceil(MODES.match.capTicks * 1000 / TICK_HZ);
-/** a result row's tower was STILL STANDING when the match ended — the finish (floor 200) or the 6:00 cap: never "out" */
+/** ENDLESS (Dec 1) — a match's LAST RESORT (ticks): its rule set's cap (classic: the 6:00) — an endless set has none: the longest a run on it
+ *  can last (rules.js#runTicksMax — THE CEILING at the slowest, ≈ 39 min). Never a clock anyone sees: the match ends at its LAST out. */
+export const lastTickOf = rs => { const R = ruleSet(rs) || ruleSet(RULES_LEGACY), c = R.modes.match.capTicks; return c != null ? c : runTicksMax(R); };
+/** … that moment (ms, a server time) for the match's rule set `rs` (proof.js#matchRules of its nodes) */
+export const capAt = (game, rs) => game.playAt + Math.ceil(lastTickOf(rs) * 1000 / TICK_HZ);
+/** a result row's tower was STILL STANDING when the match ended — the finish (classic: floor 200), the 6:00 cap, THE CEILING: never "out" */
 export const stoodToEnd = r => !!r && (r.w === 'made' || r.w === 'cap');
 
 /** when a player's proof last moved (ms, a server time): their newest chunk's arrival, else their GO, else the match's tick 0 */
@@ -77,7 +83,7 @@ export const endedFor = (game, node, now, online) => !!(node && node.e) || noRun
 export function liveOf({ code, matchId, tree, now, online = null }) {
   const S = tree ? matchStart(code, matchId, tree) : null;
   if (!S) return { uids: [], until: 0 };
-  return liveGoers(tree, { now, online, playAt: S.playAt, capAt: capAt({ playAt: S.playAt }), idleMs: IDLE_OUT_MS, dropMs: DROP_WAIT_MS, graceMs: END_GRACE_MS });
+  return liveGoers(tree, { now, online, playAt: S.playAt, capAt: capAt({ playAt: S.playAt }, matchRules(tree)), idleMs: IDLE_OUT_MS, dropMs: DROP_WAIT_MS, graceMs: END_GRACE_MS });
 }
 
 /**

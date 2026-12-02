@@ -11,7 +11,7 @@ import { createRun, stepTo, tap, isOver, resultOf } from '../js/games/highrise/e
 import { judgeRun, replay } from '../js/games/highrise/replay.js';
 import { gaussBot, playBot, BOTS } from '../js/games/highrise/bot.js';
 import * as TUNING from '../js/games/highrise/tuning.js';
-import { RULE_SETS, RULES_DEFAULT, RULES_ID_MAX, ruleSet, sweepBaseOf, sweepFloorMinOf } from '../js/games/highrise/rules.js';
+import { RULE_SETS, RULES_DEFAULT, RULES_LEGACY, RULES_ID_MAX, ruleSet, sweepBaseOf, sweepFloorMinOf } from '../js/games/highrise/rules.js';
 import { judgeNode, judgeSolo, matchRules, packFrom } from '../js/games/highrise/proof.js';
 import { seedOf } from '../js/games/highrise/logic.js';
 import { highriseMatch, highriseSolo } from '../api/_lib/highrise.js';
@@ -61,12 +61,12 @@ test('NOTHING CHANGED IN PLAY: the same tap logs → the same floors, ticks, cau
 
 test('THE TABLE: every rule number in ONE row — "classic" = S1 / S2\'s numbers, to the unit; tuning.js only NAMES that row (never a second copy); the engine + the judge hold no rule number of their own', () => {
   const C = RULE_SETS.classic;
-  assert.deepEqual(Object.keys(RULE_SETS), ['classic'], 'today\'s only rule set'); assert.equal(RULES_DEFAULT, 'classic');
+  assert.deepEqual(Object.keys(RULE_SETS), ['classic', 'endless'], 'classic + ENDLESS (Dec 1)'); assert.equal(RULES_DEFAULT, 'endless'); assert.equal(RULES_LEGACY, 'classic');
   assert.deepEqual({ ...C, sweep: C.sweep.map(k => [...k]), tight: { ...C.tight }, modes: JSON.parse(JSON.stringify(C.modes)) }, {
     id: 'classic', start: 10000, perfect: 500, grow: 400, growStreak: 6, thin: 500, travel: 15000, fuseSweeps: 2, beat: 12,
     sweep: [[1, 140], [120, 84]], wobble: 3, tight: { from: 200, every: 10, by: 3, min: 24 },
     modes: { solo: { finish: null, capTicks: null }, match: { finish: 200, capTicks: 21600 }, daily: { finish: 200, capTicks: 18000, holds: 3, roomHolds: 3 } },
-    sweepMax: 140, sweepMin: 84, floorTicksMax: 292,
+    sweepMax: 140, sweepMin: 84, floorTicksMax: 292, ceiling: null,
   }, 'the start size · the perfect window · grow-back · too thin · the travel · the fuse · the landing beat · the speed curve + its wobble · the solo tightening · the caps');
   assert.ok(Object.isFrozen(C) && Object.isFrozen(C.sweep) && Object.isFrozen(C.sweep[0]) && Object.isFrozen(C.tight) && Object.isFrozen(C.modes) && Object.isFrozen(C.modes.match), 'a row can not be changed in place');
   // tuning.js = the classic row BY NAME
@@ -108,20 +108,24 @@ test('EVERY RUN RECORDS ITS RULE SET; THE JUDGE CHECKS IT + REFUSES AN UNKNOWN O
   assert.equal(sv.game.results.u1.bad, 'rules', 'the server\'s own row says why'); assert.equal(sv.game.results.u1.f, 0);
   // A MATCH = ONE rule set: THE FIRST GO's; a node that names another is refused (the others are judged as ever)
   const nodes = { u1: { go: GO + 40, c, rs: 'classic' }, u2: { go: GO, c }, u3: { go: GO + 90, c, rs: 'turbo' } };
-  assert.equal(matchRules(nodes), 'classic', 'the first GO\'s player named none: classic'); assert.equal(matchRules({}), 'classic');
+  // (ENDLESS: a first GO that names none YET = RULES_DEFAULT — FREEFALL's race fix; every phone since S4B names its set right behind its GO)
+  assert.equal(matchRules(nodes), 'endless', 'the first GO\'s player named none (yet): the default'); assert.equal(matchRules({}), 'endless');
+  assert.equal(matchRules({ ...nodes, u2: { ...nodes.u2, rs: 'classic' } }), 'classic', 'a first GO that names classic: a classic match');
   // THE CLOSE's REVIEW: a set NOBODY KNOWS is never the match's — the first GO's player naming "zz" voided EVERYONE's tower (a draw at
   // will). The match stays classic; the one refused is the player who named it. Two GOs in one millisecond: the lowest uid's.
-  for (const bad of ['x1', 'zz', 'constructor', '', 7]) assert.equal(matchRules({ a: { go: 5, rs: bad }, b: { go: 9, rs: 'classic' } }), 'classic', `an unknown set is never the match's: ${JSON.stringify(bad)}`);
-  assert.equal(matchRules({ b: { go: 5, rs: 'zz' }, a: { go: 5 } }), 'classic'); assert.equal(matchRules({ a: { go: 5 }, b: { go: 5, rs: 'zz' } }), 'classic');
+  for (const bad of ['x1', 'zz', 'constructor', '', 7]) assert.equal(matchRules({ a: { go: 5, rs: bad }, b: { go: 9, rs: 'classic' } }), 'endless', `an unknown set is never the match's: ${JSON.stringify(bad)}`);
+  assert.equal(matchRules({ b: { go: 5, rs: 'zz' }, a: { go: 5, rs: 'classic' } }), 'classic'); assert.equal(matchRules({ a: { go: 5, rs: 'classic' }, b: { go: 5, rs: 'zz' } }), 'classic');
   assert.ok(read('js/games/highrise/proof.js').includes('(first === null || u < first)'), 'a tied first GO: the LOWEST uid — never the order the keys came in');
-  const grief = { u1: { go: GO, c, rs: 'zz' }, u2: { go: GO + 40, c, rs: 'classic' }, u3: { go: GO + 90, c } };
+  const grief = { u1: { go: GO, c, rs: 'zz' }, u2: { go: GO + 40, c, rs: 'endless' }, u3: { go: GO + 90, c } };
   const gs = highriseMatch({ code: CODE, matchId: M, uids: ['u1', 'u2', 'u3'], nodes: grief });
   assert.equal(gs.game.results.u1.bad, 'rules', 'the griefer\'s own node is the one refused');
   assert.ok(gs.game.results.u2.bad !== 'rules' && gs.game.results.u3.bad !== 'rules', '… never the honest towers');
   assert.equal(scoreMatchNode({ seed: gs.game.seed, playAt: gs.game.playAt }, grief.u2, matchRules(grief)).bad === 'rules', false, 'the host\'s podium agrees');
   assert.equal(judgeNode({ seed: ns, mode: 'match', node: { ...nodes.u1, go: GO + 2000 }, rules: 'classic' }).ok !== undefined, true);
   const srv = highriseMatch({ code: CODE, matchId: M, uids: ['u1', 'u2', 'u3'], nodes });
-  assert.equal(srv.game.results.u3.bad, 'rules', 'another rule set in the same match: no tower'); assert.ok(!srv.game.results.u1.bad && !srv.game.results.u2.bad || srv.game.results.u1.bad !== 'rules');
+  assert.equal(srv.game.results.u3.bad, 'rules', 'another rule set in the same match: no tower');
+  assert.equal(srv.game.results.u1.bad, 'rules', 'ENDLESS: a node naming classic in an endless match: no tower (an old phone in the deploy\'s own hour)');
+  assert.ok(srv.game.results.u2.bad !== 'rules', 'a match node that names NONE (its rs lost the race with its first chunk) is judged on the match\'s own set');
   const g = { seed: srv.game.seed, playAt: srv.game.playAt };
   assert.equal(scoreMatchNode(g, nodes.u3, 'classic').bad, 'rules', 'the host\'s podium agrees with the server');
 });

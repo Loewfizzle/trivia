@@ -11,6 +11,7 @@ import { RHYTHM, OWN, shareFrame, shareFoot, paintName, paintBig, paintStat, pre
 import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
 import { END_WORDS } from './logic.js';
+import { RULE_SETS } from './rules.js';
 
 /** the held day's words (THE STALE-MODULE RULE: a lazy chunk never asks the boot's today-logic.js for a NEW export — pinned equal by a test) */
 const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED';
@@ -22,11 +23,13 @@ export const SLAB_MAX = 12;
 const DIM = { night: 'rgba(226,222,246,0.34)', day: 'rgba(22,48,92,0.3)' };
 
 const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
-/** PURE: the card's only inputs — { f, p, w[], x[], pf[], nb, chk (the day HELD for review: the stat line says so), day, c } (anything else dropped; the arrays cut to the floors, ≤ 200) */
+/** ENDLESS (Dec 1): the most floors a card reads — THE CEILING (rules.js; a run never stands higher) */
+export const F_MAX = RULE_SETS.endless.ceiling;
+/** PURE: the card's only inputs — { f, p, w[], x[], pf[], nb, chk (the day HELD for review: the stat line says so), day, c } (anything else dropped; the arrays cut to the floors, ≤ F_MAX) */
 export function hrInputs(o = {}) {
-  const f = Math.max(0, Math.min(200, Math.floor(Number(o && o.f) || 0))), p = Math.max(0, Math.min(f, Math.floor(Number(o && o.p) || 0)));
-  const arr = (a, lo, hi) => (Array.isArray(a) ? a.slice(0, 200).map(v => num(v, lo, hi)) : []);
-  const w = arr(o && o.w, 0, 1.5), x = arr(o && o.x, -3, 3), pf = Array.isArray(o && o.pf) ? o.pf.slice(0, 200).map(v => (v ? 1 : 0)) : [];
+  const f = Math.max(0, Math.min(F_MAX, Math.floor(Number(o && o.f) || 0))), p = Math.max(0, Math.min(f, Math.floor(Number(o && o.p) || 0)));
+  const arr = (a, lo, hi) => (Array.isArray(a) ? a.slice(0, F_MAX).map(v => num(v, lo, hi)) : []);
+  const w = arr(o && o.w, 0, 1.5), x = arr(o && o.x, -3, 3), pf = Array.isArray(o && o.pf) ? o.pf.slice(0, F_MAX).map(v => (v ? 1 : 0)) : [];
   const n = Math.min(w.length, x.length);
   return { f, p, w: w.slice(0, n), x: x.slice(0, n), pf: pf.slice(0, n), nb: !!(o && o.nb), chk: !!(o && o.chk), day: /^d\d{8}$/.test(String((o && o.day) || '')) ? String(o.day) : null,
     c: o && Object.prototype.hasOwnProperty.call(END_WORDS, o.c) ? o.c : null };
@@ -73,7 +76,7 @@ export function paintSection(c, { inputs, look = 'night', W = 1080 } = {}) {
 export async function renderShare({ inputs } = {}) {
   const I = hrInputs(inputs);
   const S = await lazyImport(import('./share.js'), './share.js');
-  const run = { floor: I.f, perfects: I.p, cause: I.c || '', made: I.f >= 200 || I.c === 'made', mode: 'solo', name: '', pb: I.nb };   // (THE PERSONAL-BEST CARD: a NEW DAILY BEST = the gold + PERSONAL BEST)
+  const run = { floor: I.f, perfects: I.p, cause: I.c || '', made: I.c === 'made', mode: 'solo', name: '', pb: I.nb };   // (THE PERSONAL-BEST CARD: a NEW DAILY BEST = the gold + PERSONAL BEST · ENDLESS: the MOTHERSHIP's gold = a classic day's finish only — an endless day's card is its band's, solo's way)
   const hero = await S.loadHero(S.hiRunCard(run).hero);
   const card = { ...S.hiRunCard(run), mode: I.chk ? BEING_CHECKED : DAILY_TAG };
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
@@ -86,7 +89,7 @@ export async function renderShare({ inputs } = {}) {
 // ---- TAP A TICKET (js/daily/end-sheet.js): the FINISHED run's end screen — the daily card's own frame in the look on screen (THE POSTER is night
 // only): HIGH RISE · how it ended · the floors big (NEW DAILY BEST in the house gold) · ONE SHOT · the perfects · THE TOWER, its foot on one line
 const CARD = { night: { bg0: '#0a0a22', bg1: '#05040e', dim: 'rgba(226,222,246,0.72)' }, day: { bg0: '#9fcdff', bg1: '#f2f8ff', dim: '#3a5582' } };
-/** PURE: the tower's scale on that card — a short tower in big slabs, a 200-floor one whole */
+/** PURE: the tower's scale on that card — a short tower in big slabs, a tall one whole */
 export const END_TOWER = Object.freeze({ full: 250, max: 26, top: 640, h: 480 });
 export const endLine = I => (I.c ? END_WORDS[I.c] : '');
 function dateOf(day) {

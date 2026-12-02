@@ -275,7 +275,7 @@ test('THE CAP (match 6:00 · daily 5:00): the run ends WHERE IT STANDS at the ca
     assert.deepEqual([run.st, run.end, run.cause], ['cap', cap, '']);
     assert.ok(run.floor > 60 && run.floor < 200, `it stands on floor ${run.floor}`);
     const r = resultOf(run);
-    assert.deepEqual([r.cause, r.made, r.over, r.floor, endWords(r)], ['cap', false, true, run.floor, 'TIME’S UP']);
+    assert.deepEqual([r.cause, r.made, r.over, r.floor, endWords(r)], ['cap', false, true, run.floor, 'OFF THE CHARTS']);
     assert.ok(r.tick < cap, 'the ranking tick = when that floor landed');
     assert.equal(tap(run, cap), false); assert.equal(tap(run, cap + 5), false);
     // the tick before the cap a slab can still be dropped
@@ -431,7 +431,7 @@ test('THE RANKING (S2 — the floor, then THE MOST PERFECTS, then the EARLIER ti
   // the judge's row carries what the ranking reads: the floor, the perfects, the tick
   const rk = createRun({ seed: 'rank', mode: 'match' }); playBot(rk, gaussBot({ sigmaMs: 25, seed: 'rank' }));
   const res = resultOf(rk); assert.ok(Number.isInteger(res.floor) && Number.isInteger(res.perfects) && Number.isInteger(res.tick));
-  assert.deepEqual(END_WORDS, { miss: 'MISSED THE STACK', thin: 'SLIPPED OFF', slow: 'TOO SLOW', made: 'MADE IT TO THE MOTHERSHIP', cap: 'TIME’S UP' });
+  assert.deepEqual(END_WORDS, { miss: 'MISSED THE STACK', thin: 'SLIPPED OFF', slow: 'TOO SLOW', made: 'MADE IT TO THE MOTHERSHIP', cap: 'OFF THE CHARTS' });   // (ENDLESS: `cap` = THE CEILING's words — FREEFALL's)
   assert.equal(endWords(resultOf(createRun({ seed: 'x' }))), '', 'a run still going has no end words');
   assert.equal(seedOf('WORD', 'm1', 1700000000000), seedOf('WORD', 'm1', 1700000000000)); assert.notEqual(seedOf('WORD', 'm1', 1700000000000), seedOf('WORD', 'm1', 1700000000001));
   assert.match(seedOf('WORD', 'm1', 1700000000000), /^h[0-9a-z]+$/);

@@ -13,7 +13,7 @@ export const END_WORDS = Object.freeze({
   thin: 'SLIPPED OFF',
   slow: 'TOO SLOW',
   made: 'MADE IT TO THE MOTHERSHIP',
-  cap: 'TIME’S UP',
+  cap: 'OFF THE CHARTS',   // (ENDLESS, Dec 1: THE CEILING — rules.js; a classic run's 6:00 / 5:00 cap before it)
 });
 /** a result → its words ('' = the run is still going) */
 export const endWords = result => END_WORDS[result && result.cause] || '';

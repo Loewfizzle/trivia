@@ -159,9 +159,9 @@ test('THE MATCH END GRACE 9 s (FREEFALL\'s): a match capped on a 5 s-late line s
   const want = resultOf(r);
   assert.equal(want.cause, 'cap');
   const chunk = i => ({ s: packFrom(taps, i, i + 1), at: S.playAt + ms(taps[i]) + 5000 });
-  const node = upTo => { const c = {}; for (let i = 0; i < taps.length; i++) { const k = chunk(i); if (k.at <= upTo) c[i] = k; } return { go: g0, c }; };
+  const node = upTo => { const c = {}; for (let i = 0; i < taps.length; i++) { const k = chunk(i); if (k.at <= upTo) c[i] = k; } return { go: g0, rs: 'classic', c }; };   // (ENDLESS: a CLASSIC match — its nodes name their set)
   const game = { ...createGame({ matchId: M, settings: {}, participants: { u1: true, u2: true }, now: g0 - 1000, seed: '' }), phase: 'play', playAt: S.playAt, seed: S.seed, g0 };
-  const other = { go: g0 + 9, e: { f: 0, t: 0, w: 'slow' } }, cap = capAt(game), all = { u1: node(Infinity), u2: other };
+  const other = { go: g0 + 9, rs: 'classic', e: { f: 0, t: 0, w: 'slow' } }, cap = capAt(game, 'classic'), all = { u1: node(Infinity), u2: other };
   assert.ok(ms(taps[taps.length - 1]) + S.playAt + 5000 > cap + 4000, 'its last drops land after the OLD 4 s grace');
   const old = scoreMatchNode(game, node(cap + 4000));
   assert.ok(old.f < want.floor, `the old step scored it short (${old.f} of ${want.floor})`);

@@ -139,7 +139,7 @@ test('THE RUN ON THE PAGE: FAIR TAPS, tick 0 = the START touch, a beat\'s tap ne
   assert.match(s, /FS\[TAU\] = Math\.max\(0, \(now - t0\) \/ TICK_MS\);/, 'the run is on the page\'s clock from the start touch — nothing pauses it');
   assert.doesNotMatch(s, /visibilitychange'[^\n]*t0\s*[+-]?=/, 'a hidden tab never moves the run\'s start (NO PAUSE: THE FUSE ends it — TOO SLOW)');
   assert.match(page, /const MODE = MODE_IDS\.includes\(Q\.get\('mode'\)\) \? Q\.get\('mode'\) : 'solo';/, 'the page is SOLO (`?mode=` is the pass\'s own check of the finish + the cap)');
-  assert.match(s, /replay\(\{ seed, mode: MODE, taps: logNow\(\) \}\)/); assert.match(s, /const fresh = createRun\(\{ seed, mode: MODE \}\), evR = \[\];/, 'the recorded log replayed through a FRESH engine, event by event');
+  assert.match(s, /replay\(\{ seed, mode: MODE, taps: logNow\(\), rules: run\.rules \}\)/); assert.match(s, /const fresh = createRun\(\{ seed, mode: MODE, rules: run\.rules \}\), evR = \[\];/, 'the recorded log replayed through a FRESH engine, event by event');
   assert.match(raw, /REPLAY = LIVE ✓/); assert.match(raw, /REPLAY ≠ LIVE ✗ · first differs at tick/);
   assert.match(s, /const RETRY_MS = 600;/); assert.match(s, /if \(shown\) \{ if \(now - overAt > RETRY_MS\) \{ restart\(\); begin\(ts\); \} return; \}/, 'the end card stays 0.6 s before a tap is PLAY AGAIN');
   assert.match(s, /const live = ts => \{ t0 = ts; start\.hidden = true; soundsBtn\.hidden = true; note\.hidden = true;/, 'while a run is LIVE the SOUNDS button is off the screen: a thumb anywhere is a drop');
@@ -480,11 +480,11 @@ test('THE FLYERS\' PLAN (flyplan.js — PURE): the seed picks THE BLACKBIRD or t
   assert.ok(FLY_FLOORS.jetFrom - FLY_FLOORS.loadJet >= 15 && FLY_FLOORS.ufo - FLY_FLOORS.loadUfo >= 15 && FLY_FLOORS.shipFrom - FLY_FLOORS.loadShip >= 15);
   assert.doesNotMatch(code(`${HI}flyplan.js`), /three|Math\.random|Date\b|performance|document|window/, 'pure');
   for (const f of ['tuning.js', 'engine.js', 'logic.js', 'replay.js']) assert.doesNotMatch(code(`${HI}${f}`), /flyplan|flyers|look\.js/, `${f} (the rules) never reads the flyers`);
-  // the page: the plan from the run's seed, a moment at its landing; floor 200 — SOLO: the pass + THE MOTHERSHIP in the lane + the band-arrival sound · a finishing mode: THE FINISH
+  // the page: the plan from the run's seed, a moment at its landing; floor 200 — an ENDLESS run (every mode since Dec 1): the pass + THE MOTHERSHIP in the lane + the band-arrival sound · a finishing mode: THE FINISH
   const s = code(`${HI}stage.js`);
   assert.ok(s.includes('plan = flyPlan(seed); flown.jet = flown.ufo = flown.ship = NOFLY; wanted.clear(); needFloor = -1;') && s.includes('const NOFLY = !!o.noFly;') && /view\.adopt\(run, T\); view\.setBest\(0\); view\.setFriend\(0\);[^\n]* view\.flyReset\(\);/.test(s));
   assert.ok(s.includes("if (due === 'jet') view.fly(plan.jet, plan.jetDir);") && s.includes("else if (due === 'ufo') view.fly('ufo', plan.ufoDir);"));
-  assert.ok(s.includes("else if (due === 'ship' && MODE === 'solo') { view.fly('pass'); say('THE MOTHERSHIP', 'hi-call is-gold', 6, 2600, now); if (!late) cues.push(CUE_BAND); }"));
+  assert.ok(s.includes("else if (due === 'ship' && run.R.modes[MODE].finish == null) { view.fly('pass'); say('THE MOTHERSHIP', 'hi-call is-gold', 6, 2600, now); if (!late) cues.push(CUE_BAND); }"));
   assert.ok(s.includes("else if (e.e === 'made') {") && s.includes("view.fly('pour');"), 'a match\'s floor 200 = THE FINISH');
   assert.ok(s.includes('view.flyHush();'), 'the end card up: a flyer still in the sky fades away');
 });

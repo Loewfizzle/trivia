@@ -67,6 +67,7 @@ function matchScene(el, game, state) {
     const show = o => {
       if (!o || !el.isConnected) return;
       if (o.would) { globalThis.__hiWould = game.matchId; overBar(); would.textContent = wouldLine(o.would, cleanBest(ls.get(SRV_BEST_KEY))); would.classList.toggle('is-off', !!o.would.skip); el.dataset.would = String(o.would.floor); return; }   // (S5: THE SWITCH said WOULD COUNT — the share card asks no link · REVIEW FIX B: NEW BEST only over this phone's YOUR BEST)
+      if (o.hd && !el.querySelector('.hi-ec-chk')) body.append(h('div.hi-ec-chk', 'YOUR SCORE IS BEING CHECKED'));   // (ENDLESS — the inbox: a HELD run says so, JAYWALK's line)
       const pb = (o.pbs || []).find(x => x.b === BOARD);
       // (REVIEW FIX A — the owner's call: a COUNTED match raises YOUR BEST, as the server's record does — NEW BEST only of a best beaten)
       if (pb && !el.querySelector('.hi-fin-best')) { ls.set(SRV_BEST_KEY, floorOf(pb.v)); const beat = pb.prev != null && floorOf(pb.prev) > 0; body.append(h(`div.hi-ec-best.hi-fin-best${beat ? '.is-new' : ''}`, beat ? `NEW BEST · WAS ${num(floorOf(pb.prev))}` : `YOUR BEST · ${num(floorOf(pb.v))}`)); }
@@ -115,6 +116,7 @@ export function finalScene(el, game, state) {
       if (!o || !el.isConnected) return;
       // THE SWITCH, OFF: the server judged the run, awarded nothing, and says what it WOULD have
       if (o.would) { globalThis.__hiWould = game.matchId; overBar(); would.textContent = wouldLine(o.would, shownBest); would.classList.toggle('is-off', !!o.would.skip); el.dataset.would = String(o.would.floor); return; }   // (S5: THE SWITCH said WOULD COUNT — the share card asks no link)
+      if (o.hd) EC.checked();   // (ENDLESS — the inbox: a HELD run says YOUR SCORE IS BEING CHECKED under YOUR BEST)
       // counting ON: NEW BEST / YOUR BEST from the server's own record of this match
       const pb = (o.pbs || []).find(x => x.b === BOARD), cur = (o.bests || {})[BOARD], av = o.av && BOARD in o.av ? o.av[BOARD] : mirrorAv;
       if (pb || cur != null) answered = true;

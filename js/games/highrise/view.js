@@ -32,12 +32,12 @@ import { backToLobby } from '../../host.js';
 import { isHost } from '../../store.js';
 import { seedOf, gameStandings, END_WORDS, perfectsLine } from './logic.js';
 import { TICK_HZ } from './tuning.js';
-import { RULES_DEFAULT } from './rules.js';
+import { RULES_DEFAULT, RULES_LEGACY } from './rules.js';
 import { startOf, liveOf } from './match.js';
 import { finalPatch } from './director.js';
 import { createRouterPing, createLiveWait, END_OWED_MS } from '../kit/run-hold.js';
 import { createRival, resetRival, feedRival, capRival, rivalOver, rivalEnd, rivalSilent, matchCalls, follow, nextFollow } from './rivals.js';
-import { CLOCK, packFrom, tapsFromChunks } from './proof.js';
+import { CLOCK, packFrom, tapsFromChunks, matchRules } from './proof.js';
 import { cleanBest } from './best.js';
 import { BOARD, SRV_BEST_KEY, TABLE_KEEP_MS, parseTable } from './lines.js';
 import { createStage, newSeed } from './stage.js';
@@ -113,7 +113,7 @@ export function createView() {
   let go = 0, proven = false, spent = false, started = false, wroteE = false, lateSeen = '';
   let final = null, finalWrap = null, leaveBtn = null, goTimer = 0, finalTimer = 0, finalSeen = 0, friends = [], whyNot = '', padArm = 0, ranProven = false, marked = false, endTaps = null;
   // the match (S4B)
-  let isMatch = false, haveGo = false, goAsked = false, goTries = 0, mSeed = '', mPlayAt = 0, adopted = false, pumpIv = 0, rowsKey = '', lateGo = false, missed = false;
+  let isMatch = false, haveGo = false, goAsked = false, goTries = 0, mSeed = '', mRules = RULES_DEFAULT, mPlayAt = 0, adopted = false, pumpIv = 0, rowsKey = '', lateGo = false, missed = false;
   let outCard = null, outAt = 0, outRes = null, callEl = null, callLine = '', callDone = false, liveRuns = null, followUid = '', followPick = '', pickAny = '', watchKey = '', countNames = null;
   const rivals = new Map(), memo = { sides: {}, said: {} };   // uid → rivals.js's record + { uid, name, hex, rgb }
   const hexOf = u => colorHex(((st.players && st.players[u]) || {}).color) || '#00f0ff';
@@ -197,11 +197,12 @@ export function createView() {
       //  it writes anything of the view's; JAYWALK's `mode !== 'wait'` guard)
       const stale = () => done || gone || m !== matchId;
       const fin = G => { done = true; clearTimeout(goTimer); started = true; res(G); };
-      const proof = (goAt, chunks) => {
+      const proof = (goAt, chunks, rs) => {
         if (stale()) return;
         const old = chunks ? tapsFromChunks(chunks) : null;
         go = goAt; proven = true; ranProven = true; endTaps = null; whyNot = ''; W.reset({ sent: old ? old.length : 0, next: chunks ? Object.keys(chunks).length : 0, verify: !!chunks }); wroteE = false;
-        fin({ seed: seedOf(code, matchId, go), t0: perfOf(go), taps: old || [] });
+        // (ENDLESS: a fresh run plays RULES_DEFAULT — writeRs names it; a rejoin plays what its node names — none = classic, as the judge reads it)
+        fin({ seed: seedOf(code, matchId, go), t0: perfOf(go), taps: old || [], rules: rs || (chunks ? RULES_LEGACY : RULES_DEFAULT) });
       };
       /** no proof here (no signal, the rules not published, this match's one GO already spent): the run still PLAYS — on its own seed, never
        *  counted, and SAYS SO for as long as it is on (the stage's quiet line — `note`). THIS match's one GO is SPENT with it (a GO still in
@@ -218,7 +219,7 @@ export function createView() {
       const runs = runsNow(), node = runs ? runs[uid] : null;
       if (node && node.go > 0) {
         goTimer = setTimeout(() => unproven('no answer'), GO_WAIT_MS);
-        dbGet(dbRef(nodePath())).then(snap => { const n = snap.val(); if (n && n.go > 0 && !n.e) proof(n.go, n.c); else unproven('again'); }).catch(() => unproven('again'));
+        dbGet(dbRef(nodePath())).then(snap => { const n = snap.val(); if (n && n.go > 0 && !n.e) proof(n.go, n.c, n.rs); else unproven('again'); }).catch(() => unproven('again'));
         return;
       }
       // HIGH RISE PAD + GO — THE SOLO GO (go.js): THE STAMP + the GO, tried again GO_TRY_MS apart when refused (the match's pattern), the
@@ -237,7 +238,7 @@ export function createView() {
         // (HIGH RISE GO FIX — an answer that took so long that the first slab's fuse is half burnt: never started on — the line IS back, so a
         //  fresh GO of a match of its own is asked for at once; only that failing too goes on NOT COUNTED)
         if (r.go > 0 && !r.c && serverNow() - r.go > START_LATE_MS) { spent = true; if (quick) unproven('late'); else again(() => unproven('late')); return; }
-        if (r.go > 0) { const fresh = !r.c; proof(r.go, r.c); if (fresh) writeRs(); }
+        if (r.go > 0) { const fresh = !r.c; proof(r.go, r.c, r.rs); if (fresh) writeRs(); }
         else if (r.why !== 'left') unproven(r.why);
       });
     });
@@ -311,19 +312,19 @@ export function createView() {
   function towerGone(St) {
     const tick = Math.floor((serverNow() - St.playAt) * TICK_HZ / 1000);
     if (tick <= 0) return false;
-    const r = createRun({ seed: St.seed, mode: 'match' });
+    const r = createRun({ seed: St.seed, mode: 'match', rules: mRules });
     stepTo(r, tick);
     return isOver(r);
   }
   /** the match's seed + tick 0 land (THE FIRST GO — in `play` the game's own): the stage takes the run; a rejoin replays this player's
    *  own taps so far; a WATCHER (not a participant) has no run of their own */
   function adoptMatch(St, runs) {
-    mSeed = St.seed; mPlayAt = St.playAt; go = St.playAt;
+    mSeed = St.seed; mPlayAt = St.playAt; go = St.playAt; mRules = matchRules(runs);   // (ENDLESS: everyone in a match climbs THE FIRST GO's rule set)
     const g = st.game, node = runs && mine(g) ? runs[uid] : null, old = node && node.c ? tapsFromChunks(node.c) : null;
     W.reset({ sent: old ? old.length : 0, next: node && node.c ? Object.keys(node.c).length : 0, verify: !!(node && node.c) });
     if (node && node.go > 0) haveGo = true;
     if (node && node.e) { wroteE = true; callDone = true; }   // (a rejoin after their own end: straight to watching)
-    for (const R of rivals.values()) resetRival(R, St.seed);
+    for (const R of rivals.values()) resetRival(R, St.seed, mRules);
     rowsKey = ''; followUid = ''; adopted = true; started = true;
     // THE PROOF PASS — "YOUR OWN PHONE MISSED THE GO" (a hiccup on this phone AND the host's: it was climbing an UNPROVEN stand-in when
     // the real GO showed; or it simply comes late): it reaches the match's real clock with NO taps of its own, and on that clock the
@@ -331,13 +332,13 @@ export function createView() {
     // happened. Now it WATCHES (a late joiner's view), told plainly: YOU MISSED THE START — NOT COUNTED. Its end is signalled (a GO of
     // its own may be there: the room does not wait 18 s for it); the server counts no player without a landed slab (MUST 3).
     missed = mine(g) && !(old && old.length) && !(node && node.e) && towerGone(St);
-    if (dup() && mine(g)) { missed = false; callDone = true; S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt) }); }   // (a yielded tab only WATCHES its own match)
+    if (dup() && mine(g)) { missed = false; callDone = true; S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), rules: mRules }); }   // (a yielded tab only WATCHES its own match)
     else if (missed) {
       callDone = true;
-      S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt) });
+      S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), rules: mRules });
       S.hud().announce('YOU MISSED THE START — NOT COUNTED', 'passed');
-    } else if (mine(g)) S.adopt({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), taps: old || [] });
-    else S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt) });
+    } else if (mine(g)) S.adopt({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), taps: old || [], rules: node && node.rs ? node.rs : RULES_DEFAULT });
+    else S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), rules: mRules });
   }
   /** 3 · 2 · 1 · GO — from the match's own tick 0 once the first GO has landed (till then the count the host set) */
   function drawCount(g, now) {
@@ -368,7 +369,7 @@ export function createView() {
     for (const u in parts) {
       if (u === uid) continue;
       let R = rivals.get(u);
-      if (!R) { const hex = hexOf(u); R = { ...createRival(mSeed), uid: u, name: nameOf(u), hex, rgb: rgbOf(hex) }; R.row = { uid: u, name: R.name, hex, rgb: R.rgb, floor: -1, perfects: 0, over: false, end: '', silent: false, me: false, watched: false }; rivals.set(u, R); }
+      if (!R) { const hex = hexOf(u); R = { ...createRival(mSeed, 'match', mRules), uid: u, name: nameOf(u), hex, rgb: rgbOf(hex) }; R.row = { uid: u, name: R.name, hex, rgb: R.rgb, floor: -1, perfects: 0, over: false, end: '', silent: false, me: false, watched: false }; rivals.set(u, R); }
       if (!g.unproven) { feedRival(R, runs && runs[u]); capRival(R, tick); }
       const w = R.row, fl = R.run.floor, ov = rivalOver(R), en = rivalEnd(R), si = rivalSilent(R, tick), wa = watched === u;
       if (w.floor !== fl || w.over !== ov || w.end !== en || w.silent !== si || w.watched !== wa) { dirty = true; w.floor = fl; w.over = ov; w.end = en; w.silent = si; w.watched = wa; }
@@ -402,7 +403,7 @@ export function createView() {
     const since = performance.now() - outAt, r = outRes, hud = S.hud(), others = rows.filter(x => !x.me), live = others.filter(x => !x.over);
     if (r && !outCard && mine(g) && since < 60000) {
       const made = r.cause === 'made';
-      outCard = h(`div.hi-outcard${made ? '.is-made' : ''}`, h('div.hi-outcard-k', made ? 'THE FINISH LINE' : r.cause === 'cap' ? 'THE BELL' : 'OUT'), finLine(h('div.hi-ec-cause', g.unproven || !haveGo || lateGo ? 'NOT COUNTED' : END_WORDS[r.cause] || 'THE TOWER STANDS'), 'highrise', made), h('div.hi-outcard-n', `${r.floor} ${r.floor === 1 ? 'FLOOR' : 'FLOORS'}`));
+      outCard = h(`div.hi-outcard${made ? '.is-made' : ''}`, h('div.hi-outcard-k', made ? 'THE FINISH LINE' : 'OUT'), finLine(h('div.hi-ec-cause', g.unproven || !haveGo || lateGo ? 'NOT COUNTED' : END_WORDS[r.cause] || 'THE TOWER STANDS'), 'highrise', made), h('div.hi-outcard-n', `${r.floor} ${r.floor === 1 ? 'FLOOR' : 'FLOORS'}`));
       hud.over.append(outCard);
       setTimeout(() => { if (outCard) outCard.classList.add('is-gone'); }, made ? MADE_SHOW_MS : OUT_SHOW_MS);
     }
@@ -420,7 +421,7 @@ export function createView() {
       // (S5: the one you follow STAYS while they climb — the leader was picked again at every pump: level players swapped the view every floor;
       //  THE CLOSE's REVIEW: a tap's pick is spent once it is followed — a pick left behind made `follow` ignore followUid again)
       const f = pickAny && rivals.has(pickAny) ? pickAny : follow(others, followPick || followUid);
-      if (f && f !== followUid) { followUid = f; followPick = ''; const R = rivals.get(f); S.watch({ uid: f, name: R.name, seed: mSeed, taps: R.taps, done: () => R.done }); rowsKey = ''; }
+      if (f && f !== followUid) { followUid = f; followPick = ''; const R = rivals.get(f); S.watch({ uid: f, name: R.name, seed: mSeed, rules: R.rules, taps: R.taps, done: () => R.done }); rowsKey = ''; }
     }
     let txt = '';
     if (S.watching() || !climbs(g) || since > 900) {
@@ -516,7 +517,7 @@ export function createView() {
     const n = runs && runs[uid];
     if (isMatch) {
       if (!adopted || final) return;
-      mSeed = ''; mPlayAt = 0; adopted = false; proven = false; followUid = ''; followPick = ''; pickAny = ''; rowsKey = '';
+      mSeed = ''; mRules = RULES_DEFAULT; mPlayAt = 0; adopted = false; proven = false; followUid = ''; followPick = ''; pickAny = ''; rowsKey = '';
       if (outCard) { outCard.remove(); outCard = null; }
       if (callEl) { callEl.remove(); callEl = null; }
       if (!d) { everProven = false; haveGo = false; goAsked = false; wroteE = false; outRes = null; callDone = false; S.hud().watching(''); watchKey = ''; }
