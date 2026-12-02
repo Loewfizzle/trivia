@@ -855,7 +855,7 @@ owner's CREW row); the title is the stage of THE GIFT's reveal (6 s after it is 
 ONE builder for a tab row that isn't a page nav: `neonTabs([{ v, l, id? }], { onPick, value, cls, btnCls, scroll, even, tag })` (`js/ui/neon-tabs.js`)
 → `{ el, set(v, off), btns }`. The words on the glass, the chosen one pink (#ff8fe0) over a glowing 2-pt line (static), a hairline under the row,
 44-pt taps, every button `data-press`; built ONCE, `set()` flips classes / aria / disabled in place (THE TAP WATCH). `.is-even` = shared width
-(THE BOARD), `.is-scroll` = one sideways row. Users: THE BOARD (games · RECORDS / CAREER · THIS WEEK / ALL TIME · a tab's boards), the STATS sheet
+(THE BOARD), `.is-scroll` = one sideways row. Users: THE BOARD (games — NINE since THE XP SCREEN + THE RACE, Dec 1: THE RACE first + the default, then XP · FREEFALL · JAYWALK · HIGH RISE · DAILIES · OVERCLOCK · PRISM DROP · HOLD'EM; THE RACE hides THIS WEEK / ALL TIME + the picker · RECORDS / CAREER · THIS WEEK / ALL TIME · a tab's boards), the STATS sheet
 + /admin's stats (`js/admin/stats-view.js`). NO PILLS: it replaced the board's pills and /admin's gold pill tabs.
 
 ## FR7 FIXES B — UMBRELLAS IN THE RAIN (Nov 12)

@@ -283,6 +283,14 @@ Every daily still OFF — the owner's switch (/admin → THE DAILIES) turns them
   space — the sheet hangs from the top and grows down); the veil is a neutral dark, up AT ONCE (no purple fade washing the end screen); THE LEVEL UP
   + an EPIC / LEGENDARY item's OWN BEAT are opaque takeovers above CONTINUE, each held until a tap (its first second ignored); EVERY achievement a
   match earns shows its card (never cut at three — JAYWALK's match can earn four); CONTINUE = the non-pill tube, the level bar squared.
+- **THE XP SCREEN = A + B** (THE XP SCREEN + THE RACE, Dec 1 2026 — the owner's pick; `Downloads/NEON/xp-screen-ab-ref.png`; the same `moment.js`, ONE builder for every game): FULL
+  SCREEN, no gold box — the game's name big (white, a pink glow), the mode small in pink (SOLO RUN alone on a solo run — never a match number, never "Just you"; a match: MATCH N ·
+  the placing + its line), THE LEVEL RING (`levelRing()` — pink: what you had + this run's bright segment, half-discs rotating into half-clips = transform only; the gold LEVEL number
+  in its dark middle + "N XP to L+1"; a level-up completes the ring → the held takeover → the number ROLLS), +XP big (the breakdown small only with 2+ lines), the rank in gold +
+  its tagline, THE STREAK (the house flame, `flame-art.js` — its colours are baked into the picture: the LIT flame replaces the waiting one at the ignite — N-NIGHT STREAK + the
+  week's seven CIRCLES), THE NEXT UNLOCK (a plain "?" card, "NEXT UNLOCK · LV n", "something new for your collection", "n levels" — WHEN, never WHAT), ONE pink CONTINUE. PINK for
+  every game. Every later row keeps its place from the first frame (no layout jump); the ring takes the room left (a size container) — 375×667 → 430×932 no scroll (the fullest:
+  four lines + an unlock + MORE fit 667). The same timeline + sounds; reduced motion = the end, still. Preview: `?preview=moment&game=<id>&solo=1&lines=1&up=0`.
 - **THE END-OF-ROUND MOMENT** (`progress/moment.js`) — right after the podium (the crown + the board's plaques), once THIS phone's outcome is
   back: the placement → the XP lines one by one (xp-tick) → the total (xp-total) → the level bar (had = gold, earned = hot pink) → a LEVEL-UP
   (a takeover: the coin flips to the new number + a burst, "NEW BAND · …" / "Still …", its unlocks with tier + X%; medal-flip + level-up) → the
@@ -1000,7 +1008,15 @@ seeds BEST QUICK RUN from the old QUICK · SOLO best (`core/board-fill.js#seedOc
 
 ## THIS WEEK + THE CHAMPION (Nov 29 2026 — docs/games/passes/this-week.md; the owner's decisions: docs/games/plan.md "THE DAILIES — THIS WEEK + THE CHAMPION RECORD")
 
-SCORES = TODAY · THIS WEEK · ALL TIME (opens on TODAY; ☐ FRIENDS works on all three). THIS WEEK, top to bottom: LAST WEEK'S CHAMPION (gold-framed; none = no
+**THE XP SCREEN + THE RACE (Dec 1 2026 — docs/harbor/passes/xp-race.md):** the gold box reads **REIGNING CHAMPION · WON <dates>** (the box only; the sky show's words stay) +
+the champion's card wears THE CHAMPION LOOK from the week's own answer (`noteChampion`). **THE RACE = THE BOARD's first + default tab** (the city's sheet AND /board) — this same
+builder (`week-tab.js`, `raceOnly` + `help`: the champion + THE RACE, the light-blue "?" top-right of THE RACE box → `week-help.js`), "WIN THE WEEK · TAKE THE CROWN" under the tab row
+(`board/view.js#paintRace`). Fresh on every open / tap (the kept answer `ns:bd:race` at once, replaced in place), no poll. The app asks `week` (YOUR row under the 10); /board or a phone
+with no profile: **GET /api/board?race=1** (`api/board.js#raceQuery` → `week.js#raceView`: the champion + the top 10, public faces through ROW_KEYS + `t`, never a pid; YOUR row lit by your board id).
+**WHERE IT CAME FROM (same pass):** every OWNED item's display row carries `src` { kind, label, detail } (`api/_lib/item-source.js#itemSource` — ONE pure function on the tables that decide
+it; only via `catalog.js#displayOf`, the starter set's too) → CUSTOMIZE's tile line + the held card's panel (docs/vault.md); `pctOf` keeps a decimal under 1 % (the phone: "<1%", `core/pct.js`).
+
+SCORES = TODAY · THIS WEEK · ALL TIME (opens on TODAY; ☐ FRIENDS works on all three). THIS WEEK, top to bottom: THE REIGNING CHAMPION (was LAST WEEK'S CHAMPION; gold-framed; none = no
 banner; FRIENDS never hides it) → THE RACE (the week's DAILY POINTS: the top 10 + YOU; "MONDAY – SUNDAY · RESETS MONDAY 4 AM") → each daily's week as a
 COLLAPSIBLE row in the tickets' order (closed = its mark + name, the leader + result, YOU nTH / NOT PLAYED; a tap = the top 10 + you as slim cards). One open
 at a time, all closed on every visit, the cards built only as a row opens.

@@ -1015,6 +1015,17 @@ LAB_V + a LAB_CHANGES line for the 21 strips whose still or start changed; no ar
 - **The checks:** `tests/integration/card-swap.mjs "<browser>" [--full] [--size n]` (frames held: the still vs exactly the first painted frame — mean ≤ 6, the worst 12-pt block ≤ 30) + THE STRIP MATCH, both modes;
   `card-cast.mjs` = every painted frame of the first 1.5 s; `tests/first-frame.test.mjs`, `tests/card-stills.test.mjs`. A NEW card with an effect: its STILLS row (`lf` · `wf` when it lays out by its width) + the build.
 
+## WHERE IT CAME FROM (THE XP SCREEN + THE RACE, Dec 1 2026 — docs/harbor/passes/xp-race.md; the owner, 8:20 pm: "many items and no idea how I earned them")
+- **THE SOURCE** = `api/_lib/item-source.js#itemSource(id)` → { kind, label, detail } — SERVER ONLY, PURE, from the tables that already decide it (LEVEL_REWARD_ROWS · MILESTONE_ITEMS ·
+  ACH_ROWS' items · SEASONAL_ITEMS · the sightings' pairs (`sg` + core/sightings.js) · the gift cards (`gift`) · FOUNDING MEMBER · the dev cards · the starter set). Nine kinds: starter ·
+  level · streak · achievement · season · sighting · gift · founder · dev. `tests/item-source.test.mjs` walks EVERY catalog item — none unknown.
+- **ONLY TO OWNERS:** it rides on an OWNED item's display row (`catalog.js#displayOf` → `src`; a profile's `me` also carries the starter set's rows); `tests/vault-names.test.mjs` names
+  item-source.js as a catalog reader whose one importer is catalog.js. Nothing about an item you don't own; never "how to unlock".
+- **CUSTOMIZE** (`js/vault/source.js`): every owned tile's second line (`sourceLine` — light blue, 10 px UI caps, wraps, never cut): LEVEL 30 · 12% · ACHIEVEMENT · 4% · SIGHTING · 2% ·
+  FOUNDER · 9% · GIFT · 1 OF 1 · STARTER · DEV. **A HOLD**: a card → its full card with HOW YOU GOT IT · HOW RARE under it (`sourcePanel` as `openFullCard`'s `foot`; VIEW FULL › too); an
+  emblem / glow / tube → the same panel in THE SHEET (`openSourceSheet`). A tap still wears. HOW RARE = THE TROPHY CASE's words + `pctFor` (no new scan, no new poll); under 1 % = "<1%".
+- **YOU** (`progress/profile.js#customizeBar`): ONE row under the collection's count line — ACHIEVEMENTS · N EARNED › (THE ROW, the trophy icon) → THE TROPHY CASE; none held = no row.
+
 ## THE CROWN COUNT (THE CHAMPION'S WEEK, Nov 29 2026 — docs/harbor/passes/champions-week.md; the numbers: docs/progression.md "BEST 5 OF 7 · THE AVERAGES · THE CROWN COUNT")
 Built once in the shared card code (`vault/champ-art.js`, `core/champ.js#crownsOf` → `strip-board.js#stripFor`, `room-guests.js`, `dress.js`'s pinned strip, `full.js`, `progress/card.js`):
 - **The current champion**: THE CHAMPION LOOK + **×N on the seal** from the second crown — a small struck gold tab at its foot (`.vl-ch-n`, ~11 pt on the slim seal, ~20 on the full).
