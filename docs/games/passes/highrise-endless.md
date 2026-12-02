@@ -96,11 +96,26 @@ the perfect window (the slab is never nearer than 30,000 / 2S > 500 units) — e
 HIGH RISE's own graph 43 modules · 508 → **514 KB** of its 560 line (`tests/integration/game-budget.json` — the game alone since THE FIX PASS;
 the prompt's "2,592 / 2,600" is the old whole-boot line). `proof.js` 9,554 of its 9,560-byte pin.
 
-## THE RUNS (local, the Beelink — the pass's own emulators + serve.mjs --emu)
-(filled in at the end)
+## THE RUNS (local, the Beelink — the pass's own emulators + serve.mjs --emu; `DAILY_TEST=1` for the daily suites)
+- unit `node --test tests/*.test.mjs`: **3,127 / 3,127** (the HIGH RISE files 208 / 208 — `tests/highrise-endless.test.mjs` new: 8)
+- rules `rules.test.mjs` **112 / 112** · `/api` `daily-highrise.test.mjs` **10 / 10** (+ the ENDLESS DAY on a fixed Dec 10 clock)
+- `/api` `server.test.mjs` **81 / 83** on fresh emulators — the 2 reds are FREEFALL's (`F4B → THE GO-LIVE` not_in_match · `THE HELD WINNER`'s
+  FREEFALL fixture "no fixture in 30"), **the same 2 red on 447bab95, the code before this pass** (a worktree, the same emulators) — not this
+  pass's; THE HELD WINNER's HIGH RISE + JAYWALK halves run alone (FREEFALL skipped): green. THE CONSOLE FIX's HIGH RISE case: its fixture's
+  match names `rs: 'classic'` (its 6:00 is what it waits out) — green.
+- `e2e-highrise-match.mjs` (the full run) **72 / 72** · `--fast` **35 / 35** (again after the review's fix) · `e2e-highrise.mjs` **132 / 132** ·
+  `e2e-highrise-daily.mjs` **ALL GREEN** · `e2e-highrise-daily-b.mjs` **ALL GREEN (25)** · `highrise-play.mjs` (the test page) **241 / 241**
+  (its classic-finish checks on `&rules=classic` + the new ENDLESS match check) · smoke **27 / 27**
+- Looks (`Downloads\NEON\highrise-endless\`): the daily end card at 437 + 1437 floors (375 · 390 · 430 · 1440, night + day — 1437 FLOORS fits
+  at 375), the ticket (437 FLOORS), the tap-a-ticket tower (all 437 floors), SHARE TODAY (two sections) + the poster (DEEP SPACE).
+- Shared files touched: `js/ui/help.js` (HIGH RISE's own RULES) · `js/core/daily-points.js` (HIGH RISE's label — text) · `database.rules.json`
+  (`dly/highrise` only) — covered by the unit suite + the rules tests.
 
 ## OPEN FOR BEN
 1. **RE-PUBLISH database.rules.json** — `Downloads\NEON\database.rules.dec2-hrendless.json` → Firebase console → Realtime Database → Rules →
    Publish, any time after the deploy (one leaf: a HIGH RISE daily leg may hold 10,000 chunks, was 1,000; nothing breaks before).
 2. YOUR iPHONE (nothing counts on the test page): https://neonspeakeasy.com/highrise-play?mode=match&rivals=3&floor=190 — the MOTHERSHIP
    passes at 200 and the climb goes on (no FINISH, no clock) · a real match with your brother — the podium only after the LAST one falls.
+3. Not this pass's (for the FREEFALL chat): `server.test.mjs`'s two FREEFALL cases are red on the code before this pass too (`F4B → THE
+   GO-LIVE` · THE HELD WINNER's FREEFALL fixture) — likely a date-bound fixture (today's day); FREEFALL ENDLESS reported them green yesterday.
+4. The calls above (CALLS I MADE) are yours to overrule — the day line d20261203 above all.

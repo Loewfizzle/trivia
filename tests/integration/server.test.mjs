@@ -1902,14 +1902,14 @@ test('THE CONSOLE FIX — a host\'s early `final` never counts over a LIVE run (
         const taps = HR.bot.playBot(HR.engine.createRun({ seed: sd, mode: 'match' }), HR.bot.gaussBot({ sigmaMs: 14, seed: matchId + u }), { maxFloor: i ? 30 : 6 });
         taps.forEach((t, k) => { c[k] = { s: HR.proof.packFrom(taps, k, k + 1), at: playAt + Math.round(t * 1000 / 60) + 200 }; });
         const j = HR.replay.judgeRun({ seed: sd, mode: 'match', taps });
-        nodes[u] = { go: g0 + i * 37, c, e: { f: j.floor, t: j.tick, w: j.cause } }; score[u] = j.floor;
+        nodes[u] = { go: g0 + i * 37, rs: 'classic', c, e: { f: j.floor, t: j.tick, w: j.cause } }; score[u] = j.floor;   // (HIGH RISE ENDLESS: a CLASSIC match — its 6:00 cap is what this test waits out)
       }
     });
     if (score[U[1]] > score[U[0]] && score[U[0]] > 0 && Object.keys(nodes[U[1]].c).length > cut + 2) break;
     }
     const lead = nodes[U[1]], keys = Object.keys(lead.c).map(Number).sort((a, b) => a - b).slice(0, cut);
     assert.ok(Object.keys(lead.c).length > cut + 2, `the fixture: the leader's run goes on past the host's early end (${Object.keys(lead.c).length} chunks)`);
-    const liveLead = { go: lead.go, c: Object.fromEntries(keys.map((k, n) => [k, n === keys.length - 1 ? { ...lead.c[k], at: at != null ? at : clock - fresh } : lead.c[k]])) };
+    const liveLead = { go: lead.go, ...(lead.rs ? { rs: lead.rs } : {}), c: Object.fromEntries(keys.map((k, n) => [k, n === keys.length - 1 ? { ...lead.c[k], at: at != null ? at : clock - fresh } : lead.c[k]])) };
     const participants = { [U[0]]: true, [U[1]]: true };
     const game = { id: gid, matchId, phase: 'final', mode: 'match', seed: sd, playAt, g0, participants, phaseStartAt: clock, settings: {}, results: {} };
     await ref(`rooms/${code}`).update({
