@@ -4114,15 +4114,19 @@ test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match who
     const U = ['a', 'b', 'c'].map(x => `u-hw-${gid}-${x}`), code = nextCode();
     for (const u of U) await ensure(u, `HW${u.slice(-1).toUpperCase()}${gid.slice(0, 4).toUpperCase()}`);
     const P = await Promise.all(U.map(u => val(`uids/${u}`)));
-    const play = async build => {
+    // (THE XP SCREEN + THE RACE, Dec 1 — TESTS ARE NEVER DATE-BOUND: the HTTP case leaves the clock at the REAL now, so once today passed
+    //  V2_DAY every seed here is today's — a JAYWALK seed whose script run the judge did not hold (79 · 40 · 12, nothing rejected) went red in the
+    //  cloud. The fixture is SEARCHED like the bad-row case: `want(F)` = the shape this case needs; the server's checks below are untouched)
+    const play = async (build, want = () => true) => {
       for (let tries = 0; ; tries++) {
         assert.ok(tries < 30, `${gid}: no fixture in 30`);
         const matchId = `hw${(mN++).toString(36)}${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12), go = clock - 420_000, S = G.start(code, matchId, go), nodes = build(S, go);
         if (!nodes) continue;
         const J = G.match({ code, matchId, uids: U, nodes }), R = J.game && J.game.results;
         if (!J.game || U.some(u => R[u].bad)) { if (tries === 29) console.log(gid, JSON.stringify(J).slice(0, 900)); continue; }
-        const ex = extractMatch(J.game), order = [...U].sort((x, y) => ex.rows[x].rank - ex.rows[y].rank);
-        return { code, matchId, go, S, nodes, J, R, ex, order };
+        const ex = extractMatch(J.game), order = [...U].sort((x, y) => ex.rows[x].rank - ex.rows[y].rank), F = { code, matchId, go, S, nodes, J, R, ex, order };
+        if (!want(F)) { if (tries === 29) console.log(gid, 'no fixture of the wanted shape', U.map(u => G.m(R[u])).join(' · '), JSON.stringify(ex.rejected)); continue; }
+        return F;
       }
     };
     const room = async (F, night) => {
@@ -4137,7 +4141,8 @@ test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match who
     };
     // ---- A HELD FIRST
     tick(600_000);
-    const F = await play((S, go) => ({ [U[0]]: G.held(S, go), [U[1]]: G.honest(S, go, 1), [U[2]]: G.honest(S, go, 2) }));
+    const heldFirst = F => F.ex.rejected.some(r => r.uid === U[0] && r.v === 'held') && F.ex.rejected.length === 1 && G.m(F.R[U[0]]) > G.m(F.R[U[1]]) && G.m(F.R[U[1]]) > G.m(F.R[U[2]]);
+    const F = await play((S, go) => ({ [U[0]]: G.held(S, go), [U[1]]: G.honest(S, go, 1), [U[2]]: G.honest(S, go, 2) }), heldFirst);
     assert.ok(F.ex.rejected.some(r => r.uid === U[0] && r.v === 'held') && F.ex.rejected.length === 1 && G.m(F.R[U[0]]) > G.m(F.R[U[1]]) && G.m(F.R[U[1]]) > G.m(F.R[U[2]]), `${gid}: the fixture (${U.map(u => G.m(F.R[u])).join(' · ')}; ${JSON.stringify(F.ex.rejected)})`);
     // C was out first and called … the held leader; the host's own (replay-order) judging paid that call
     const outAt = u => F.S.playAt + F.R[u].e * MS;
@@ -4176,7 +4181,8 @@ test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match who
     // ---- A HELD SECOND (FREEFALL: the script stops at 50, an honest run goes past it): nothing changes
     if (gid === 'freefall') {
       tick(600_000);
-      const H = await play((S, go) => { const B = botRun(S.seed, 1, { bot: 'great', maxFloor: 110 }); return B.result.floor > 70 ? { [U[0]]: G.held(S, go, 50), [U[1]]: ffNode(S, B, go), [U[2]]: G.honest(S, go, 2) } : null; });
+      const H = await play((S, go) => { const B = botRun(S.seed, 1, { bot: 'great', maxFloor: 110 }); return B.result.floor > 70 ? { [U[0]]: G.held(S, go, 50), [U[1]]: ffNode(S, B, go), [U[2]]: G.honest(S, go, 2) } : null; },
+        H => H.ex.rejected.some(r => r.uid === U[0] && r.v === 'held') && H.order[0] === U[1]);
       assert.ok(H.ex.rejected.some(r => r.uid === U[0] && r.v === 'held') && H.order[0] === U[1] && H.ex.hw === undefined, `the fixture: the held run 2nd (${U.map(u => H.R[u].f).join(' · ')})`);
       const p = { [U[0]]: 2, [U[1]]: 3, [U[2]]: 1 };
       await room(H, { p });

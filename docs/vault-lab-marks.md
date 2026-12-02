@@ -1,14 +1,14 @@
 # THE CARD LAB — the owner's marks (read this FIRST in the next VAULT pass)
 
-Exported 2026-12-01 18:51 UTC from https://www.neonspeakeasy.com by scripts/lab-export.mjs. APPROVE = ships as it is (the full card follows its strip) · FIX = rework it to the note · CUT = drop it. Unmarked = not looked at yet. CHANGED = a pass edited it after his mark (THE LAB 2.0 — it waits for his re-mark).
+Exported 2026-12-02 01:31 UTC from https://www.neonspeakeasy.com by scripts/lab-export.mjs. APPROVE = ships as it is (the full card follows its strip) · FIX = rework it to the note · CUT = drop it. Unmarked = not looked at yet. CHANGED = a pass edited it after his mark (THE LAB 2.0 — it waits for his re-mark).
 
 | # | item | tier | mark | note | when | v |
 | --- | --- | --- | --- | --- | --- | --- |
 | 116 | THE SWITCHBOARD (`card-dev-switchboard`) | legendary | APPROVE |  | 2026-11-30 01:36 UTC | v6 |
-| 117 | THE SOURCE (`card-dev-source`) | legendary | APPROVE |  | 2026-11-30 01:36 UTC | CHANGED (marked v5, now v6) |
+| 117 | THE SOURCE (`card-dev-source`) | legendary | APPROVE |  | 2026-12-02 00:27 UTC | v6 |
 | 118 | THE SWITCHBOARD · FULL CARD (`full-card-dev-switchboard`) | legendary | APPROVE |  | 2026-11-06 00:11 UTC | v6 |
-| 119 | THE SOURCE · FULL CARD (`full-card-dev-source`) | legendary | APPROVE |  | 2026-11-17 11:24 UTC | CHANGED (marked v7, now v8) |
-| 92 | FOUNDING MEMBER (`card-founder`) | legendary | APPROVE |  | 2026-11-30 01:36 UTC | CHANGED (marked v3, now v4) |
+| 119 | THE SOURCE · FULL CARD (`full-card-dev-source`) | legendary | APPROVE |  | 2026-12-02 00:27 UTC | v8 |
+| 92 | FOUNDING MEMBER (`card-founder`) | legendary | APPROVE |  | 2026-12-02 00:27 UTC | v4 |
 | 93 | THE HOUSE (`card-house`) | legendary | APPROVE |  | 2026-11-03 19:25 UTC | v1 |
 | 94 | PLATINUM (`card-platinum`) | epic | APPROVE |  | 2026-11-03 19:25 UTC | v1 |
 | 95 | FOUNDING MEMBER · FULL CARD (`full-card-founder`) | legendary | APPROVE |  | 2026-11-04 02:10 UTC | v2 |
@@ -21,7 +21,7 @@ Exported 2026-12-01 18:51 UTC from https://www.neonspeakeasy.com by scripts/lab-
 | 38 | SKY DANCER (`card-sg-aurora`) | legendary | APPROVE |  | 2026-11-30 01:36 UTC | v2 |
 | 39 | MAKE A WISH (`card-sg-fireball`) | legendary | APPROVE |  | 2026-11-03 16:29 UTC | v1 |
 | 40 | HOT AIR, COLD BLOOD (`card-sg-skull`) | legendary | APPROVE |  | 2026-11-03 16:30 UTC | v1 |
-| 41 | FIX THE MONEY, FIX THE WORLD (`card-sg-btc`) | legendary | APPROVE |  | 2026-11-30 01:36 UTC | CHANGED (marked v4, now v5) |
+| 41 | FIX THE MONEY, FIX THE WORLD (`card-sg-btc`) | legendary | APPROVE |  | 2026-12-02 00:27 UTC | v5 |
 | 42 | LIGHTS OUT · FULL CARD (`full-card-sg-tr3b`) | legendary | APPROVE |  | 2026-11-15 22:09 UTC | v2 |
 | 43 | SKY KING · FULL CARD (`full-card-sg-blackbird`) | legendary | APPROVE |  | 2026-11-15 22:09 UTC | v2 |
 | 44 | AFTERBURNER · FULL CARD (`full-card-sg-f22`) | legendary | APPROVE |  | 2026-11-15 22:09 UTC | v2 |
@@ -33,10 +33,10 @@ Exported 2026-12-01 18:51 UTC from https://www.neonspeakeasy.com by scripts/lab-
 | 1 | BRUSHED GOLD (`card-brushed`) | common | APPROVE |  | 2026-11-03 11:00 UTC | v1 |
 | 2 | SMOKE ROOM (`card-smoke`) | uncommon | APPROVE |  | 2026-11-30 01:36 UTC | v3 |
 | 3 | FROSTBITE (`card-frostbite`) | uncommon | APPROVE |  | 2026-11-30 01:36 UTC | v3 |
-| 4 | INFERNO (`card-inferno`) | rare | APPROVE |  | 2026-11-22 06:33 UTC | CHANGED (marked v3, now v4) |
+| 4 | INFERNO (`card-inferno`) | rare | APPROVE |  | 2026-12-02 00:27 UTC | v4 |
 | 5 | PRISM (`card-prism`) | rare | APPROVE |  | 2026-11-30 01:36 UTC | v3 |
-| 6 | THE MARQUEE (`card-marquee`) | epic | APPROVE |  | 2026-11-30 01:36 UTC | CHANGED (marked v4, now v5) |
-| 7 | GLITTER BOMB (`card-glitter`) | epic | APPROVE |  | 2026-11-30 01:36 UTC | CHANGED (marked v3, now v4) |
+| 6 | THE MARQUEE (`card-marquee`) | epic | APPROVE |  | 2026-12-02 00:27 UTC | v5 |
+| 7 | GLITTER BOMB (`card-glitter`) | epic | APPROVE |  | 2026-12-02 00:27 UTC | v4 |
 | 8 | I WANT TO BELIEVE (`card-sg-ufo`) | legendary | APPROVE |  | 2026-11-30 01:36 UTC | v3 |
 | 9 | BOLT · NEON (`emb-test-neon`) | common | APPROVE |  | 2026-11-03 19:36 UTC | v1 |
 | 10 | BOLT · PRISM (`emb-test-prism`) | rare | APPROVE |  | 2026-11-03 19:36 UTC | v1 |
@@ -51,10 +51,10 @@ Exported 2026-12-01 18:51 UTC from https://www.neonspeakeasy.com by scripts/lab-
 | 11 | BRUSHED GOLD · FULL CARD (`full-card-brushed`) | common | APPROVE |  | 2026-11-03 14:20 UTC | v1 |
 | 12 | SMOKE ROOM · FULL CARD (`full-card-smoke`) | uncommon | APPROVE |  | 2026-11-03 14:20 UTC | v1 |
 | 13 | FROSTBITE · FULL CARD (`full-card-frostbite`) | uncommon | APPROVE |  | 2026-11-03 14:20 UTC | v1 |
-| 14 | INFERNO · FULL CARD (`full-card-inferno`) | rare | APPROVE |  | 2026-11-04 02:10 UTC | CHANGED (marked v2, now v3) |
+| 14 | INFERNO · FULL CARD (`full-card-inferno`) | rare | APPROVE |  | 2026-12-02 00:28 UTC | v3 |
 | 15 | PRISM · FULL CARD (`full-card-prism`) | rare | APPROVE |  | 2026-11-03 14:20 UTC | v1 |
-| 16 | THE MARQUEE · FULL CARD (`full-card-marquee`) | epic | APPROVE |  | 2026-11-03 14:20 UTC | CHANGED (marked v1, now v2) |
-| 17 | GLITTER BOMB · FULL CARD (`full-card-glitter`) | epic | APPROVE |  | 2026-11-03 14:20 UTC | CHANGED (marked v1, now v2) |
+| 16 | THE MARQUEE · FULL CARD (`full-card-marquee`) | epic | APPROVE |  | 2026-12-02 00:28 UTC | v2 |
+| 17 | GLITTER BOMB · FULL CARD (`full-card-glitter`) | epic | APPROVE |  | 2026-12-02 00:28 UTC | v2 |
 | 27 | MIDNIGHT · FULL CARD (`full-card-midnight`) | common | APPROVE |  | 2026-11-03 14:20 UTC | v1 |
 | 28 | HEARTBREAKER · FULL CARD (`full-card-heartbreaker`) | uncommon | APPROVE |  | 2026-11-03 14:20 UTC | v1 |
 | 29 | BRASS DECO · FULL CARD (`full-card-brass`) | common | APPROVE |  | 2026-11-03 14:20 UTC | v1 |
@@ -77,11 +77,11 @@ Exported 2026-12-01 18:51 UTC from https://www.neonspeakeasy.com by scripts/lab-
 | 61 | CIRCUIT (`card-circuit`) | rare | APPROVE |  | 2026-11-03 16:39 UTC | v1 |
 | 62 | VELVET NOIR (`card-noir`) | epic | APPROVE |  | 2026-11-22 06:33 UTC | v2 |
 | 63 | SAPPHIRE & SILVER (`card-sapphire`) | epic | APPROVE |  | 2026-11-03 16:39 UTC | v1 |
-| 64 | PRISM LEGEND (`card-legend`) | epic | APPROVE |  | 2026-11-30 01:37 UTC | CHANGED (marked v2, now v3) |
+| 64 | PRISM LEGEND (`card-legend`) | epic | APPROVE |  | 2026-12-02 00:27 UTC | v3 |
 | 65 | CENTURY (`card-century`) | epic | APPROVE |  | 2026-11-30 01:37 UTC | v6 |
-| 66 | THE MARQUEE · GOLD BULBS (`card-marquee-gold`) | epic | APPROVE |  | 2026-11-30 01:37 UTC | CHANGED (marked v3, now v4) |
+| 66 | THE MARQUEE · GOLD BULBS (`card-marquee-gold`) | epic | APPROVE |  | 2026-12-02 00:27 UTC | v4 |
 | 67 | PENTHOUSE (`card-penthouse`) | epic | APPROVE |  | 2026-11-08 18:47 UTC | v2 |
-| 68 | WILDFIRE (`card-wildfire`) | legendary | APPROVE |  | 2026-11-30 01:37 UTC | CHANGED (marked v2, now v3) |
+| 68 | WILDFIRE (`card-wildfire`) | legendary | APPROVE |  | 2026-12-02 00:28 UTC | v3 |
 | 69 | ETERNAL FLAME (`card-eternal`) | legendary | APPROVE |  | 2026-11-30 01:37 UTC | v2 |
 | 70 | THE WITNESS (`card-witness`) | legendary | APPROVE |  | 2026-11-03 16:40 UTC | v1 |
 | 71 | ZEBRA · FULL CARD (`full-card-zebra`) | uncommon | APPROVE |  | 2026-11-03 16:33 UTC | v1 |
@@ -98,11 +98,11 @@ Exported 2026-12-01 18:51 UTC from https://www.neonspeakeasy.com by scripts/lab-
 | 82 | CIRCUIT · FULL CARD (`full-card-circuit`) | rare | APPROVE |  | 2026-11-03 16:33 UTC | v1 |
 | 83 | VELVET NOIR · FULL CARD (`full-card-noir`) | epic | APPROVE |  | 2026-11-03 16:33 UTC | v1 |
 | 84 | SAPPHIRE & SILVER · FULL CARD (`full-card-sapphire`) | epic | APPROVE |  | 2026-11-03 16:33 UTC | v1 |
-| 85 | PRISM LEGEND · FULL CARD (`full-card-legend`) | epic | APPROVE |  | 2026-11-03 16:33 UTC | CHANGED (marked v1, now v2) |
+| 85 | PRISM LEGEND · FULL CARD (`full-card-legend`) | epic | APPROVE |  | 2026-12-02 00:28 UTC | v2 |
 | 86 | CENTURY · FULL CARD (`full-card-century`) | epic | APPROVE |  | 2026-11-04 12:47 UTC | v3 |
 | 87 | THE MARQUEE · GOLD BULBS · FULL CARD (`full-card-marquee-gold`) | epic | APPROVE |  | 2026-11-03 16:33 UTC | v1 |
 | 88 | PENTHOUSE · FULL CARD (`full-card-penthouse`) | epic | APPROVE |  | 2026-11-09 15:24 UTC | v3 |
-| 89 | WILDFIRE · FULL CARD (`full-card-wildfire`) | legendary | APPROVE |  | 2026-11-03 16:33 UTC | CHANGED (marked v1, now v2) |
+| 89 | WILDFIRE · FULL CARD (`full-card-wildfire`) | legendary | APPROVE |  | 2026-12-02 00:28 UTC | v2 |
 | 90 | ETERNAL FLAME · FULL CARD (`full-card-eternal`) | legendary | APPROVE |  | 2026-11-03 16:33 UTC | v1 |
 | 91 | THE WITNESS · FULL CARD (`full-card-witness`) | legendary | APPROVE |  | 2026-11-03 16:34 UTC | v1 |
 | 98 | THE KEY (`emb-key`) | common | APPROVE |  | 2026-11-03 19:27 UTC | v1 |
@@ -174,14 +174,14 @@ Exported 2026-12-01 18:51 UTC from https://www.neonspeakeasy.com by scripts/lab-
 | 168 | BRUH (`card-gift-youngbuck`) | legendary | APPROVE |  | 2026-11-06 18:02 UTC | v4 |
 | 169 | ICE COLD (`card-gift-icecold`) | legendary | APPROVE |  | 2026-11-06 00:09 UTC | v2 |
 | 170 | THE ANARCHIST (`card-gift-anarchist`) | legendary | APPROVE |  | 2026-11-06 00:08 UTC | v2 |
-| 171 | PLAYER ONE · FULL CARD (`full-card-gift-playerone`) | legendary | APPROVE |  | 2026-11-06 00:11 UTC | CHANGED (marked v2, now v3) |
-| 172 | HALL OF FAME · FULL CARD (`full-card-gift-halloffame`) | legendary | APPROVE |  | 2026-11-06 00:11 UTC | CHANGED (marked v2, now v3) |
-| 173 | THE ENFORCER · FULL CARD (`full-card-gift-enforcer`) | legendary | APPROVE |  | 2026-11-06 00:04 UTC | CHANGED (marked v2, now v3) |
-| 174 | THE LINEBACKER · FULL CARD (`full-card-gift-linebacker`) | legendary | APPROVE |  | 2026-11-06 00:10 UTC | CHANGED (marked v2, now v3) |
-| 175 | UNDER THE LIGHTS · FULL CARD (`full-card-gift-underlights`) | legendary | APPROVE |  | 2026-11-06 00:05 UTC | CHANGED (marked v2, now v3) |
-| 176 | SUNSET STRIP · FULL CARD (`full-card-gift-sunsetstrip`) | legendary | APPROVE |  | 2026-11-06 00:10 UTC | CHANGED (marked v2, now v3) |
-| 177 | GOLDEN HOUR · FULL CARD (`full-card-gift-goldenhour`) | legendary | APPROVE |  | 2026-11-06 00:07 UTC | CHANGED (marked v2, now v3) |
-| 178 | GOLDEN BOOT · FULL CARD (`full-card-gift-goldenboot`) | legendary | APPROVE |  | 2026-11-06 00:08 UTC | CHANGED (marked v2, now v3) |
+| 171 | PLAYER ONE · FULL CARD (`full-card-gift-playerone`) | legendary | APPROVE |  | 2026-12-02 00:28 UTC | v3 |
+| 172 | HALL OF FAME · FULL CARD (`full-card-gift-halloffame`) | legendary | APPROVE |  | 2026-12-02 00:28 UTC | v3 |
+| 173 | THE ENFORCER · FULL CARD (`full-card-gift-enforcer`) | legendary | APPROVE |  | 2026-12-02 00:28 UTC | v3 |
+| 174 | THE LINEBACKER · FULL CARD (`full-card-gift-linebacker`) | legendary | APPROVE |  | 2026-12-02 00:28 UTC | v3 |
+| 175 | UNDER THE LIGHTS · FULL CARD (`full-card-gift-underlights`) | legendary | APPROVE |  | 2026-12-02 00:28 UTC | v3 |
+| 176 | SUNSET STRIP · FULL CARD (`full-card-gift-sunsetstrip`) | legendary | APPROVE |  | 2026-12-02 00:28 UTC | v3 |
+| 177 | GOLDEN HOUR · FULL CARD (`full-card-gift-goldenhour`) | legendary | APPROVE |  | 2026-12-02 00:28 UTC | v3 |
+| 178 | GOLDEN BOOT · FULL CARD (`full-card-gift-goldenboot`) | legendary | APPROVE |  | 2026-12-02 00:28 UTC | v3 |
 | 179 | BRUH · FULL CARD (`full-card-gift-youngbuck`) | legendary | APPROVE |  | 2026-11-06 00:08 UTC | v3 |
 | 180 | ICE COLD · FULL CARD (`full-card-gift-icecold`) | legendary | APPROVE |  | 2026-11-06 00:08 UTC | v2 |
 | 181 | THE ANARCHIST · FULL CARD (`full-card-gift-anarchist`) | legendary | APPROVE |  | 2026-11-06 00:09 UTC | v2 |
@@ -189,8 +189,8 @@ Exported 2026-12-01 18:51 UTC from https://www.neonspeakeasy.com by scripts/lab-
 | 183 | PHOTO FINISH (`card-photofinish`) | rare | APPROVE |  | 2026-11-06 05:27 UTC | v1 |
 | 184 | REDLINE · FULL CARD (`full-card-redline`) | legendary | APPROVE |  | 2026-11-06 05:27 UTC | v1 |
 | 185 | PHOTO FINISH · FULL CARD (`full-card-photofinish`) | rare | APPROVE |  | 2026-11-06 05:27 UTC | v1 |
-| 186 | BUZZED LIGHTYEAR (`card-gift-buzzed`) | legendary | APPROVE |  | 2026-11-08 04:21 UTC | CHANGED (marked v2, now v3) |
-| 187 | BUZZED LIGHTYEAR · FULL CARD (`full-card-gift-buzzed`) | legendary | APPROVE |  | 2026-11-06 18:03 UTC | CHANGED (marked v1, now v2) |
+| 186 | BUZZED LIGHTYEAR (`card-gift-buzzed`) | legendary | APPROVE |  | 2026-12-02 00:28 UTC | v3 |
+| 187 | BUZZED LIGHTYEAR · FULL CARD (`full-card-gift-buzzed`) | legendary | APPROVE |  | 2026-12-02 00:29 UTC | v2 |
 | 188 | SAFECRACKER (`card-safecracker`) | rare | APPROVE |  | 2026-11-08 04:19 UTC | v2 |
 | 189 | SAFECRACKER · FULL CARD (`full-card-safecracker`) | rare | APPROVE |  | 2026-11-09 15:24 UTC | v2 |
 | 190 | KEYHOLE (`emb-keyhole`) | uncommon | APPROVE |  | 2026-11-07 23:32 UTC | v1 |

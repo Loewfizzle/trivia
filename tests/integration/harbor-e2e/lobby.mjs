@@ -66,13 +66,19 @@ G('trivision', async () => {
   ok(!t2.turn && t2.board === (t2.turns.at(-1) || {}).to, `after the turn the board HOLDS the new face (${t2.board}) — the overlay gone once its bake landed`);
   // the same face at the same server moment on two pages (B joins the clock at its own next turn)
   await waitFor(B.page, '(() => { const t = window.__district.tri(); return t && t.turns.length >= 1 && !t.turn; })()', 'B turned', 30000).catch(() => {});
-  let same = null;
-  for (let i = 0; i < 6 && !same; i++) {
-    const [a, b] = await Promise.all([tri(A.page), tri(B.page)]);
-    if (!a.turn && !b.turn && a.n === b.n) same = { a, b };
+  // (THE XP SCREEN + THE RACE, Dec 1 — the cloud's red on 094e9b17 "A shows highrise, B holdem-open (the clock's face 1)": a face joins the
+  //  rotation only once ITS picture has decoded (scene.js#triFacesNow — CITY F), so a page still warming its row faces (FREEFALL · HIGH RISE)
+  //  turns between FEWER faces: n % 2 ≠ n % 4 for a few seconds. Two pages show ONE face once both turn between the SAME faces — that is
+  //  waited for (the condition, ≤ 30 s), and the faces are in the line)
+  const fk = t => (t && t.faces ? t.faces.join() : '');
+  await waitFor(B.page, `(() => { const t = window.__district.tri(); return t && t.faces && t.faces.join() === ${JSON.stringify(fk(await tri(A.page)))}; })()`, 'B turns between the faces A turns between', 30000).catch(() => {});
+  let same = null, last = null;
+  for (let i = 0; i < 8 && !same; i++) {
+    const [a, b] = await Promise.all([tri(A.page), tri(B.page)]); last = { a, b };
+    if (!a.turn && !b.turn && a.n === b.n && fk(a) === fk(b)) same = { a, b };
     else await sleep(900);
   }
-  ok(same && same.a.shown === same.b.shown && same.a.board === same.b.board && same.a.clock === same.a.shown, `TWO PAGES, ONE FACE: turn ${same && same.a.n} — A shows ${same && same.a.board}, B ${same && same.b.board} (the clock's face ${same && same.a.clock})`);
+  ok(same && same.a.shown === same.b.shown && same.a.board === same.b.board && same.a.clock === same.a.shown, `TWO PAGES, ONE FACE: turn ${same && same.a.n} — A shows ${same && same.a.board}, B ${same && same.b.board} (the clock's face ${same && same.a.clock}; A's faces ${fk(last && last.a)}, B's ${fk(last && last.b)})`);
   // FR7 FIXES C — THE JAYWALK POSTER READS (the owner, Nov 13): on the LIVE board at 390 / 402 / 430, JAYWALK's lettering ≥ HOLD'EM's (the word's cap
   // + the band's words vs NOW OPEN — the faces' own layout functions on the board's real rect, in pt)
   { const C = await open({ slot: 'tvc', qs, view: [430, 932] }); await harborUp(C.page);

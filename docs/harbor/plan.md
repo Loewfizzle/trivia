@@ -6825,3 +6825,11 @@ OWNER'S NOTES — NOV 15 (the CITY E prompt, from the city chat)
   never gold, never a glow, never the seal: it must never compete with the current champion.
 - **THE WEEKLY RACE** = each player's BEST 5 DAYS of the 7 (Mon 4 am – Mon 4 am Eastern), from the week starting Mon Nov 30 (w20261130); weeks before keep the old rule. Ties: who reached the total first.
 - A light-blue "?" beside SCORES on THE DAILIES explains the rules (short).
+
+## OWNER'S NOTES — DEC 1 2026 (evening) — THE XP SCREEN + THE RACE + WHERE IT CAME FROM (the inbox, Nov 30 2:15 pm + Dec 1 7:47 / 7:50 / 8:05 / 8:09 / 8:20 pm)
+- **THE RACE** = THE BOARD's new FIRST + DEFAULT tab (the city's BOARD sheet AND /board): THE RACE · XP · FREEFALL · JAYWALK · HIGH RISE · DAILIES · OVERCLOCK · PRISM DROP · HOLD'EM.
+  It is THE DAILIES → SCORES → THIS WEEK's screen (ONE builder, js/daily/week-tab.js) + "WIN THE WEEK · TAKE THE CROWN" under the tab row + a light-blue "?" top-right of THE RACE box → the SAME HOW THE WEEK WORKS sheet. Fresh on open, cached first, no new poll.
+- **THE CHAMPION BOX's WORDS**: "LAST WEEK'S CHAMPION" → **REIGNING CHAMPION**; the dates → **WON NOV 23 – 29** (the box only; the sky show's words stay).
+- **THE CHAMPION'S ANNOUNCEMENT — START QUICK, SEEN ONCE SEEN STARTING**: the show begins within a few seconds of the reveal (settle ≤ ~3 s; the holds stay, nothing else adds wait); it is SEEN after ~5 s of its own pieces visibly on screen (page visible, city bare) — never at the instant it begins; cut before = not seen. Replaces Nov 30's "seen only once the name has shown". The order of the show unchanged.
+- **THE XP SCREEN = A + B** (the reference Downloads\NEON\xp-screen-ab-ref.png): full screen, the game's name big + the mode small, THE LEVEL RING (pink), +XP big, the rank in gold + tagline, THE STREAK (the flame + the week's seven circles), THE NEXT UNLOCK, ONE pink CONTINUE; PINK for every game.
+- **WHERE IT CAME FROM** (8:20 pm, the owner has many items and no idea how he earned them): every OWNED item says how it was earned + how rare — a small line on CUSTOMIZE's tiles, a panel under a held full card; YOU gets an "ACHIEVEMENTS · N EARNED" row → THE TROPHY CASE. Owner-only names as ever; nothing about items not owned.

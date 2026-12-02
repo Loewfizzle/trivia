@@ -155,8 +155,15 @@ G('holiday', async () => {
       await waitFor(Q.page, `(${P}.dress.spider.seen || { n: 0 }).n > ${n1}`, 'a new trip', 3000).catch(() => {});
       reeled = await waitFor(Q.page, `(() => { const r = ${P}.dress.spider.seen || {}; return r.reel || r.scared; })()`, 'reeling home', 30000).then(() => ev(Q.page, `!!(${P}.dress.spider.seen || {}).reel`)).catch(() => false);
     }
-    const bothHome = await waitFor(Q.page, `(() => { const a = ${P}.dress.spider, b = ${P}.dress.spider2; return a && b && !a.trip && !b.trip && a.mode === 'still' && b.mode === 'still'; })()`, 'both home', 24000).then(() => true).catch(() => false);
-    ok(reeled && bothHome, `THE CLIMB HOME: head-up, reeling the thread, the legs gathered (${reeled}); both home + still after (${bothHome})`);
+    // (THE XP SCREEN + THE RACE, Dec 1 — the cloud's red on 094e9b17 (holiday 29 / 30; before it LOAD FIX, OC1, SHELL 2.0 B2, LOBBY 2A, THE
+    //  CHRISTMAS PROMENADE — green on every local run, 4 / 4 here): the SECOND spider was tapped ~6 s after the first, and its trip by design
+    //  runs up to drop 2.3 + land 0.55 + crawl 15 + climb 3.4 + the turn home ≈ 2.4 ≈ 24 s — and a scare on the word (its nerves: the tired
+    //  tube every ~25 s) holds a crawling trip ~5–7 s more. The old 24-s wait, started once the FIRST reeled, ended before the second's
+    //  designed worst case on a slow cloud machine. The condition is the same; the wait covers the trip the code allows (40 s), and a
+    //  red names both spiders' state)
+    const bothHome = await waitFor(Q.page, `(() => { const a = ${P}.dress.spider, b = ${P}.dress.spider2; return a && b && !a.trip && !b.trip && a.mode === 'still' && b.mode === 'still'; })()`, 'both home', 40000).then(() => true).catch(() => false);
+    const homeSt = bothHome ? '' : ` — now ${JSON.stringify(await ev(Q.page, `[${P}.dress.spider, ${P}.dress.spider2].map(s => s && { trip: s.trip, mode: s.mode, scared: s.scared && +s.scared.toFixed(2) })`))}`;
+    ok(reeled && bothHome, `THE CLIMB HOME: head-up, reeling the thread, the legs gathered (${reeled}); both home + still after (${bothHome})${homeSt}`);
     // ITS NERVES: a flicker on the sign (a poke: the race) — both freeze + crouch, eyes flaring, then calm
     const n = await ev(Q.page, `${P}.poke({ kind: 'race', k: 1 })`);
     // (a spider scared by the tired tube's poke in the last 4 s sits that one out — the cooldown; at least one reacts)
