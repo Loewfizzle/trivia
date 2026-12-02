@@ -76,6 +76,17 @@ most alike 14 in a row (line 30), 70 % shared (line 90 %), 0 called a copy. Noth
   answers were classic.)
 - **THE PAGE's REPLAY = LIVE self-check** replayed with no set named (= classic) → a false "REPLAY ≠ LIVE" on the console; it names `run.rules` now.
 
+## THE RUNS (local, the Beelink — the pass's own emulators + serve.mjs --emu)
+- unit `node --test tests/*.test.mjs`: **3,119 / 3,119**
+- `/api` `server.test.mjs` **83 / 83** · `daily-freefall.test.mjs` **11 / 11** (the try's `rs`)
+- `freefall-play.mjs --endless` **32 / 32** (the shots: `Downloads\NEON\freefall-endless\`) · the default test-page suite **191 / 191** (its classic-finish block retired: `--endless` checks the new truth)
+- `e2e-freefall-match.mjs --fast` 127 / 130 in the full run → part A alone **105 / 105** after the fixes (the race, the desynced hands), part D
+  alone **19 / 19** (S15 — a slept page clock — red once under load, green alone), part E 6 / 6
+- `e2e-freefall-daily.mjs` **ALL GREEN** (the server's floors = the phone's on the deep row) · `e2e-freefall.mjs` 63 / 64 — the one red is the
+  SHARED end-board's rows (9 vs the old 3-row window — `js/ui/end-board.js`, not this pass's; last changed by PRISM WRAP) · smoke **27 / 27**
+- Shared files touched: `js/ui/help.js` (FREEFALL's own RULES entry only) · `js/core/daily-points.js` (the FREEFALL row's label — text) — no other
+  game's suite run for them (the unit suite covers both).
+
 ## OPEN FOR BEN
 1. **"Their own XP settles at their own out" — not built.** A match's XP is paid by PLACEMENT + the win (`ranks.js#matchXp`) in ONE progression
    transaction per player — the same machinery for every game — and the placement is only known at the last out. What IS true: an out player

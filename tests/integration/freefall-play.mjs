@@ -816,12 +816,12 @@ async function checks3() {
   }
   // ---- THE ARRIVAL BANNERS (F3 · F3B — the owner: UNDER THE BIG NUMBER, never over a floor below the ball; THE STUTTERS: every band of the run
   // baked BEHIND THE OPENING, kept — an arrival bakes nothing)
-  const ALL_BANDS = 'THE OFFICES|FLOOR 40,THE SPEAKEASY|FLOOR 80,UNDER THE HARBOR|FLOOR 120,THE DEEP|FLOOR 160,YOU HIT THE BOTTOM|FLOOR 200,THE TRENCH|FLOOR 201,THE TRENCH|LAP 2 · FLOOR 241';
+  const ALL_BANDS = 'THE OFFICES|FLOOR 40,THE SPEAKEASY|FLOOR 80,UNDER THE HARBOR|FLOOR 120,THE DEEP|FLOOR 160,THE BOTTOM|FLOOR 200,THE TRENCH|FLOOR 201,THE TRENCH|LAP 2 · FLOOR 241';
   for (const lk of ['night', 'day']) {
     t = await open(390, 844, 3, `?seed=bnr1&look=${lk}&floor=77`);
     await waitFor(t.p, 'window.__ffPlay.state().gl.bands.length >= 7', 6000);
     await sleep(700);   // (the fonts are in: the bands are settled)
-    const ahead = (await st(t.p)).gl, NAMES = ['THE OFFICES|0', 'THE SPEAKEASY|0', 'UNDER THE HARBOR|0', 'THE DEEP|0', 'THE TRENCH|0', 'YOU HIT THE BOTTOM|1'];
+    const ahead = (await st(t.p)).gl, NAMES = ['THE OFFICES|0', 'THE SPEAKEASY|0', 'UNDER THE HARBOR|0', 'THE DEEP|0', 'THE TRENCH|0', 'THE BOTTOM|1'];
     ok(NAMES.every(n => ahead.bands.includes(n)) && (await st(t.p)).banner.shows === 0, `${lk}: behind the opening EVERY band's name is baked with the look (${ahead.bands.length}: ${ahead.bands.map(n => n.split('|')[0]).join(' · ')}; FLOOR n from the atlas — FIX D)`);
     await start(t); await auto(t.p, 'play');
     await waitFor(t.p, 'window.__ffPlay.state().banner.shows === 1', 30000);
@@ -848,7 +848,7 @@ async function checks3() {
   const first = (await st(t.p)).banner, goldInk = await t.p.evaluate(q => { const n = document.querySelector(q); n.classList.add('is-gold'); const v = getComputedStyle(n).borderTopColor; n.classList.remove('is-gold'); return v; }, bandSel());   // (FIX D: the gold rules the GL band is painted from)
   await waitFor(t.p, 'window.__ffPlay.state().banner.shows === 2', 12000);
   s = await st(t.p);
-  ok(first.key === 'YOU HIT THE BOTTOM|FLOOR 200' && first.gold && goldInk === 'rgb(255, 200, 60)' && s.banner.key === 'THE TRENCH|FLOOR 201' && !s.banner.gold && s.floor >= 201, `floor 200: the GOLD band "${first.key.replace('|', '" / "')}" (its rules ${goldInk}), then — after it — "${s.banner.key.replace('|', '" / "')}" (the ball on floor ${s.floor})`);
+  ok(first.key === 'THE BOTTOM|FLOOR 200' && first.gold && goldInk === 'rgb(255, 200, 60)' && s.banner.key === 'THE TRENCH|FLOOR 201' && !s.banner.gold && s.floor >= 201, `floor 200: the GOLD band "${first.key.replace('|', '" / "')}" (its rules ${goldInk}), then — after it — "${s.banner.key.replace('|', '" / "')}" (the ball on floor ${s.floor})`);
   await t.close();
   t = await open(390, 844, 2, '?seed=bnr3&floor=239');
   await waitFor(t.p, 'window.__ffPlay.state().banner.baked >= 7', 6000);
@@ -941,8 +941,9 @@ async function checks4() {
   s = await st(t.p);
   ok(s.info.breaks.bottom === 3 && !s.info.breaks.bed && !w.some(x => x.startsWith('fireworks')) && !t.errs.length, 'the bed is gone (endless, as before) — no firework in solo');
   await t.close();
-  // ---- THE BOTTOM as a FINISH (match + daily): MADE IT — the moment plays before the card, then the run is handed on (the hook F4 wires)
-  for (const lk of ['night', 'day']) {
+  // ---- THE BOTTOM as a FINISH (match + daily) — the CLASSIC row's (F3B … THE WRAP). FREEFALL ENDLESS (Dec 1): no finish in any mode — THE
+  //      BOTTOM is a moment a match / the daily falls THROUGH (`--endless` checks it): this block is retired, kept for the history.
+  for (const lk of []) {
     t = await open(390, 844, 2, `?seed=f3b5&look=${lk}&mode=match&floor=196`);
     await start(t); await auto(t.p, 'play');
     await waitFor(t.p, "window.__ffPlay.state().st === 'made'", 30000);
@@ -955,7 +956,7 @@ async function checks4() {
     s = await st(t.p);
     w = await wanted(t.p);
     const words = await t.p.evaluate(() => document.querySelector('.ff-ec-cause').textContent);
-    ok(!midShown && midBand.key === 'YOU HIT THE BOTTOM|FLOOR 200' && midBand.gold && s.info.breaks.bottom === 1 && cardMs >= 2200 && words === 'YOU HIT THE BOTTOM', `${lk} — THE FINISH: the ball drops onto the seabed, the gold band, the card waits for the moment (${cardMs} ms) — "${words}"`);
+    ok(!midShown && midBand.key === 'THE BOTTOM|FLOOR 200' && midBand.gold && s.info.breaks.bottom === 1 && cardMs >= 2200 && words === 'YOU HIT THE BOTTOM', `${lk} — THE FINISH: the ball drops onto the seabed, the gold band, the card waits for the moment (${cardMs} ms) — "${words}"`);
     ok(midFin && midFin.floor === 200 && midFin.same === null && s.finished && s.finished.floor === 200 && s.finished.mode === 'match' && s.finished.same === true && s.finished.judged === true && s.finished.look === lk, `${lk}: THE FINISH's HOOK — the run handed on once, AT THE made EVENT (there before the card): floor ${s.finished && s.finished.floor}; with the card: REPLAY = LIVE, the judge's own verdict`);
     ok(s.info.breaks.mouth === 0 && s.info.breaks.rocks === 14, `${lk}: a finish's bed is whole (no mouth) — rocks in front of the ball too (${s.info.breaks.rocks})`);
     // (F5A — THE DAY CELEBRATION: a finish celebrates in BOTH looks — by night the firework, by day the bubbles + the sun rays — with the same soft fireworks.mp3)
@@ -1081,7 +1082,7 @@ async function checks5() {
   for (const lk of ['night', 'day']) {
     const t = await open(390, 844, 2, `?seed=f4a-band&look=${lk}&floor=197&tier=2`);
     await start(t); await auto(t.p, 'gap');
-    const up = await waitFor(t.p, "(b => b.showing && /^YOU HIT THE BOTTOM/.test(b.key))(window.__ffPlay.state().banner)", 20000), t0 = Date.now();
+    const up = await waitFor(t.p, "(b => b.showing && /^THE BOTTOM\\|/.test(b.key))(window.__ffPlay.state().banner)", 20000), t0 = Date.now();
     await sleep(200);
     const gb = () => st(t.p).then(x => ({ ...x.banner, opacity: x.gl.bandA }));   // (FIX D: the band's opacity = the GL HUD's)
     const a = await gb(), aAt = Date.now() - t0;
@@ -1089,7 +1090,7 @@ async function checks5() {
     await sleep(Math.max(0, 1800 - (Date.now() - t0)));
     const c = await gb(), cAt = Date.now() - t0;
     const ink = await t.p.evaluate(() => { const n = document.querySelector('.ff-banner'); n.classList.add('is-gold'); const v = [getComputedStyle(n.querySelector('.ff-banner-n')).color, getComputedStyle(n).backgroundImage]; n.classList.remove('is-gold'); return v; });   // (the stylesheet's gold inks — what the GL band is painted from)
-    ok(up && a.gold && a.opacity > 0.99 && c.gold && /^YOU HIT/.test(c.key) && c.opacity > 0.99 && ink[0] === 'rgb(255, 246, 216)' && /rgba\(20, 12, 2, 0\.9\)/.test(ink[1]) && !t.errs.length, `${lk} — SOLO: "YOU HIT THE BOTTOM" is the GOLD band (pale gold words on its own dark ground), whole ${aAt} ms after it comes (opacity ${a.opacity.toFixed(2)}) and still whole at ${cAt} ms (${c.opacity.toFixed(2)})`);
+    ok(up && a.gold && a.opacity > 0.99 && c.gold && /^THE BOTTOM\|/.test(c.key) && c.opacity > 0.99 && ink[0] === 'rgb(255, 246, 216)' && /rgba\(20, 12, 2, 0\.9\)/.test(ink[1]) && !t.errs.length, `${lk} — SOLO: "THE BOTTOM" is the GOLD band (pale gold words on its own dark ground), whole ${aAt} ms after it comes (opacity ${a.opacity.toFixed(2)}) and still whole at ${cAt} ms (${c.opacity.toFixed(2)})`);
     const next = await waitFor(t.p, "(b => b.showing && /^THE TRENCH/.test(b.key))(window.__ffPlay.state().banner)", 4000);
     ok(next, `${lk} — … THE TRENCH's band crosses AFTER it (${Date.now() - t0} ms)`);
     await t.close();
