@@ -4201,3 +4201,49 @@ test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match who
     }
   }
 });
+
+// ---- LIGHTS OUT P1 — THE NETWORK SPIKE (docs/lightsout.md "THE REPLAY"): /api/report { lo: match } — the SAME function (the count stays 8)
+// reads the match's lockstep tree and replays its input log through the phones' own engine. The answer is the server's; nothing is written.
+test('LIGHTS OUT — THE SERVER REPLAY: { lo } answers the server\'s own wave / tick / hash from the input log, agrees with the phones\' ends, writes nothing — and THE CEILING fits', async () => {
+  const { recordRun } = await import('../fixtures/lightsout-logs.mjs');
+  const { lightsoutReplay } = await import('../../api/report.js');
+  const u = await signUp(), z = await signUp();
+  const R = recordRun({ seed: 7, seats: 2, uids: [u.localId, 'lo-bob'] });
+  assert.ok(R.over && R.tick > 1000, `the fixture: a whole 2-player run (${R.tick} ticks, wave ${R.wave})`);
+  await ref('lo/srv1').set(R.tree);
+  const untouched = async () => JSON.stringify([await val('results'), await val('lb'), await val('pstats'), await val('profiles'), await val('progress')]);
+  const before = await untouched();
+  const r = await call(reportHandler, { token: u.idToken, body: { lo: 'srv1' } });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.ok, r.body.lo, r.body.over, r.body.cause, r.body.tick, r.body.wave, r.body.hash, r.body.seats, r.body.same, r.body.counts],
+    [true, 1, true, 'down', R.tick, R.wave, R.hash, 2, true, false], 'the replay = the live run: the same end tick, wave and hash; both phones\' ends agree; nothing counts yet');
+  assert.deepEqual([r.body.hashes.bad, r.body.hashes.n > 100, r.body.ends[0].same, r.body.ends[1].same], [0, true, true, true], 'every hash both phones wrote is the replay\'s');
+  assert.ok(typeof r.body.ms === 'number' && r.body.ms < 1000, `the replay's own time rides along (${r.body.ms} ms)`);
+  // a phone that CLAIMS another end: the answer is still the server's — and it says the phones do not agree
+  await ref('lo/srv1/e/1').set({ t: R.tick, h: 1, w: 99 });
+  const r2 = (await call(reportHandler, { token: u.idToken, body: { lo: 'srv1' } })).body;
+  assert.deepEqual([r2.ok, r2.wave, r2.hash, r2.same, r2.ends[0].same, r2.ends[1].same], [true, R.wave, R.hash, false, true, false], 'a claimed wave 99 changes nothing but `same`');
+  // a log cut short (the phones vanished): scored as it stands — never "over", never agreeing with an end
+  const cut = recordRun({ seed: 7, seats: 2, uids: [u.localId, 'lo-bob'], maxTicks: 600 });
+  await ref('lo/srv3').set({ ...cut.tree, e: R.tree.e });
+  const r3 = (await call(reportHandler, { token: u.idToken, body: { lo: 'srv3' } })).body;
+  assert.deepEqual([r3.ok, r3.over, r3.tick, r3.same], [true, false, 600, false], 'a short log = the run as it stands');
+  // who is answered
+  assert.equal((await call(reportHandler, { body: { lo: 'srv1' } })).status, 401, 'never without a token');
+  assert.deepEqual((await call(reportHandler, { token: z.idToken, body: { lo: 'srv1' } })).body, { ok: false, code: 'not_in_match' }, 'a stranger to the match is told nothing');
+  assert.deepEqual((await call(reportHandler, { token: u.idToken, body: { lo: 'nosuch' } })).body, { ok: false, code: 'no_match' });
+  assert.deepEqual((await call(reportHandler, { token: u.idToken, body: { lo: '../rooms' } })).body, { ok: false, code: 'no_match' }, 'a match id is letters + digits only — never a path');
+  assert.deepEqual((await call(reportHandler, { token: u.idToken, body: { lo: { a: 1 } } })).body, { ok: false, code: 'no_match' });
+  await ref('lo/srv4').set({ meta: R.tree.meta, n: 2, seat: R.tree.seat });
+  assert.deepEqual((await call(reportHandler, { token: u.idToken, body: { lo: 'srv4' } })).body, { ok: false, code: 'not_started' });
+  assert.equal(await untouched(), before, 'NOTHING WRITTEN: no result, no board row, no stats, no profile, no progress');
+  // THE CEILING: a 30:00, 4-player run (36,000 ticks — 72,000 chunks + 14,400 hashes) read + replayed inside the function's limit, with room
+  const C = recordRun({ seed: 15, seats: 4, uids: [u.localId, 'lo-b', 'lo-c', 'lo-d'] });
+  assert.deepEqual([C.tick, C.over], [36000, true], 'the fixture: a 4-bot run that reaches THE CEILING');
+  await ref('lo/srv2').set(C.tree);
+  const t = performance.now(), rc = await lightsoutReplay(u.localId, 'srv2'), total = performance.now() - t;
+  assert.deepEqual([rc.ok, rc.cause, rc.tick, rc.same, rc.hash, rc.hashes.bad, rc.chunks], [true, 'cap', 36000, true, C.hash, 0, 72000], 'the ceiling ends the run; the replay = the live run');
+  assert.ok(rc.ms < 2000 && total < 6000, `THE CEILING fits api/report.js's 15 s with room: the replay ${rc.ms} ms, read + replay ${Math.round(total)} ms`);
+  console.log(`[lightsout] THE CEILING (30:00, 4 players, ${JSON.stringify(C.tree).length} bytes of tree): the replay ${rc.ms} ms · read + replay ${Math.round(total)} ms (the function's limit: 15,000 ms)`);
+  await ref('lo').remove();
+});

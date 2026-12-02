@@ -27,6 +27,7 @@ import { ref, val, emulated, adminPids } from './_lib/fb.js';
 import { jaywalkSolo, jaywalkMatch, setAntiCheat as setJwAntiCheat } from './_lib/jaywalk.js';
 import { highriseSolo, highriseMatch, HIGHRISE_COUNTS, setAntiCheat as setHrAntiCheat } from './_lib/highrise.js';
 import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
+import { loVerdict, loMatchId } from './_lib/lightsout.js';   // (LIGHTS OUT P1 — THE NETWORK SPIKE: the lockstep log's replay; judged, shown in the lab only)
 import { goUids, firstGo, onTime, liveRetryMs, VERIFIED_SOLO } from '../js/core/proof.js';
 import { liveOf as jaywalkLive } from '../js/games/jaywalk/director.js';   // (THE CONSOLE FIX: the live runs — PURE, the host's own rule)
 import { scoreCalls as jaywalkCalls } from '../js/games/jaywalk/logic.js';   // (THE HELD WINNER: Call the Winner judged against who really won)
@@ -455,11 +456,29 @@ async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
 export const REPORT_CALLS = { max: 240, windowMs: 10 * 60_000 };
 const reportBudget = callBudget('rp', REPORT_CALLS);
 export const forgetReportBudget = () => reportBudget.forget();
+/**
+ * LIGHTS OUT P1 — THE SERVER REPLAY ({ lo: match } on THIS function — no new one: the count stays 8): the match's whole tree is read ONCE
+ * (lo/{match} — the input log, the idle markers, the phones' hashes + ends) and replayed through the SAME pure engine the phones ran
+ * (api/_lib/lightsout.js#loVerdict). The answer is the server's own wave / tick / hash + whether every phone's end agrees. WRITES NOTHING
+ * (LIGHTSOUT_COUNTS is off: the lab shows it; nothing reaches THE BOARD). Only a seat of that match (or its host) is answered.
+ */
+export async function lightsoutReplay(uid, match) {
+  const m = loMatchId(match);
+  if (!m) return { ok: false, code: 'no_match' };
+  const tree = await val(`lo/${m}`);
+  return loVerdict({ tree, uid, clock: () => performance.now() });
+}
 export default route(['POST'], async (req, res) => {
   const T = timing();
   const uid = await requireUser(req);
   T.mark('auth');
   const body = await readBody(req);
+  if (body && body.lo !== undefined) {
+    // (the same call budget as a report: one whole-tree read + one replay a call)
+    if (!reportBudget(uid, Date.now())) { send(res, 200, { ok: false, code: 'slow_down', retry: true, retryAfter: 60_000 }); return; }
+    send(res, 200, await lightsoutReplay(uid, body.lo), { 'Server-Timing': T.header() });
+    return;
+  }
   if (body && body.holdem) {
     try {
       send(res, 200, await holdemAction(uid, body, clockNow(), T), { 'Server-Timing': T.header() });
