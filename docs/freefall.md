@@ -80,8 +80,10 @@ own out.** One new rule-set row, `deep` (`tuning.js` — "THE RULE-SET TABLE"); 
   with the match (`profile/queue.js`: 'still_live' is asked again until the last run ends). **The winner, the podium, the standings / night
   points and Call the Winner settle when the LAST player is out** (or dropped by the silent-phone rules: online 18 s, offline + 75 s) —
   `director.js#nextStep`'s own `endedFor`; `capAt` = THE CEILING + its grace, a last resort. The tie-break + THE HELD WINNER unchanged. The
-  match's rule set = the first GO's node's `rs` (none = classic: an old phone) — the stage, the ghosts, WATCH and the host's mirror judge all
-  play it. THE DEPTH RAIL grows past floor 200 (its foot = 200, or the next hundred past the deepest ball). **Own XP at own out: NOT built** —
+  match's rule set = the first GO's node's `rs` — **none YET = the default ('deep')**: the `rs` lands right behind its GO and the start must
+  never race it (the go-live E2E caught a phone that read the first GO before its `rs` and played classic — finished at 200); only a phone on
+  the old deploy names none at all, and its node is then refused (`rules`), never the match. The ghosts, WATCH and the host's mirror judge
+  play the match's set; this phone's OWN run plays what its own node names (RULES_DEFAULT); the page's REPLAY = LIVE self-check names `run.rules`. THE DEPTH RAIL grows past floor 200 (its foot = 200, or the next hundred past the deepest ball). **Own XP at own out: NOT built** —
   OPEN FOR BEN (match XP is paid by placement + the win in ONE progression transaction per player, the same for every game).
 - **THE NETWORK (an 8-player match, F4B's measured rates for a busy player × the bots' live minutes):** a mixed room ≈ 2.5 MB down (classic
   2.25), a real-ish room (6 human-paced · 2 good) ≈ 2.44 MB (classic 2.43 — unchanged), the worst (8 GREAT bots, up to 7.4 min) ≈ 4.3 MB

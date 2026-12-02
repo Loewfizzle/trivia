@@ -69,6 +69,13 @@ An out player stops writing, so the cost follows the LIVE player-minutes; nothin
 perfect scripts are held on both rows, solo + match (`freefall-fixc.test.mjs`). THE COPYCAT, 60 honest rooms of 8 (1,680 pairs) on each row:
 most alike 14 in a row (line 30), 70 % shared (line 90 %), 0 called a copy. Nothing changed.
 
+## FOUND BY THE E2E (fixed in this pass)
+- **A RACE AT THE MATCH's START:** `matchRules` read the first GO's node before its `rs` had landed (it is written right behind the GO) → "none =
+  classic" → ALICE's phone played the classic row and FINISHED at 200 while the server judged her on deep (201, dark). Now a match whose first GO
+  names no set yet = the default; the phone's own run always plays what its own node names. (Before ENDLESS the race was invisible: both
+  answers were classic.)
+- **THE PAGE's REPLAY = LIVE self-check** replayed with no set named (= classic) → a false "REPLAY ≠ LIVE" on the console; it names `run.rules` now.
+
 ## OPEN FOR BEN
 1. **"Their own XP settles at their own out" — not built.** A match's XP is paid by PLACEMENT + the win (`ranks.js#matchXp`) in ONE progression
    transaction per player — the same machinery for every game — and the placement is only known at the last out. What IS true: an out player

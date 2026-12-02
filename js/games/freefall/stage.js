@@ -87,7 +87,7 @@ export function createStage(app0, o = {}) {
   let MODE = MODE_IDS.includes(o.mode) ? o.mode : 'solo';   // (F4B: the cartridge's match sets it — setMatch)
   // (ENDLESS: the rule set this page's runs play — a new run: RULES_DEFAULT ('deep'); a match: the MATCH's (adopt's `rs`); a held daily try: its own)
   const rulesOf_ = rs => (rs && ruleSet(rs) ? rs : RULES_DEFAULT);
-  let RULES = rulesOf_(o.rules);
+  let RULES = rulesOf_(o.rules), GRULES = RULES;
   const FROM = Math.max(0, Math.min(600, Math.floor(Number(o.from) || 0)));
   // THE LOOK (F3 — the match kit's shared DAY / NIGHT, … stage.js#9
   const LOOK_Q = o.look === 'day' || o.look === 'night' ? o.look : null, cleanLk = l => (l === 'day' ? 'day' : 'night');
@@ -478,7 +478,7 @@ export function createStage(app0, o = {}) {
     for (let i = 0; i < L.length; i++) {
       const p = L[i], hex = hexOk(p.hex), name = String(p.name || 'GHOST').toUpperCase().slice(0, 12);
       let g = ghosts[i];
-      if (!g || g.uid !== p.uid) { g = { uid: p.uid, name: '', hex: '', r: 0, g: 0, b: 0, G: createGhost(seed, 'match', RULES), row: { uid: p.uid, name: '', hex: '', floor: 0, over: false, end: '', lost: false, gone: false, me: false, side: 1 } }; ghosts[i] = g; changed = true; }
+      if (!g || g.uid !== p.uid) { g = { uid: p.uid, name: '', hex: '', r: 0, g: 0, b: 0, G: createGhost(seed, 'match', GRULES), row: { uid: p.uid, name: '', hex: '', floor: 0, over: false, end: '', lost: false, gone: false, me: false, side: 1 } }; ghosts[i] = g; changed = true; }
       if (g.name !== name || g.hex !== hex) { g.name = name; g.hex = hex; g.r = lin(parseInt(hex.slice(1, 3), 16)); g.g = lin(parseInt(hex.slice(3, 5), 16)); g.b = lin(parseInt(hex.slice(5, 7), 16)); g.row.name = name; g.row.hex = hex; changed = true; }
     }
     ghosts.length = L.length;
@@ -489,20 +489,20 @@ export function createStage(app0, o = {}) {
     const g = uid ? ghostOf(uid) : null;
     if (!g) { if (watchUid) { watchUid = ''; WA = null; stage.classList.remove('is-watch'); view.reset(run); view.adopt(run, ev, ev.length); hudFloor = -1; hudGap = -99; rowsDirty = true; if (sim) MH.watching(''); } return; }
     if (uid === watchUid) return;
-    watchUid = uid; WA = createWatch(seed, 'match', RULES); evW = []; wfed = 0; wNew = true; watchDelay = WATCH_DELAY;
+    watchUid = uid; WA = createWatch(seed, 'match', GRULES); evW = []; wfed = 0; wNew = true; watchDelay = WATCH_DELAY;
     view.pose('play'); hudFloor = -1; hudGap = -99; rowsDirty = true;
     stage.classList.add('is-watch'); setGold(false);
     if (sim) MH.watching(`WATCHING ${g.name} · TAP FOR THE NEXT`);   // (the bot room's own line — in the cartridge the view writes it, with the floor)
   }
   // the match's run lands (THE FIRST GO's seed + tick 0 — it … stage.js#51
   function adoptMatch(A) {
-    seed = String(A.seed); spect = !!A.spectate; RULES = rulesOf_(A.rs);
+    seed = String(A.seed); spect = !!A.spectate; GRULES = rulesOf_(A.rs);   // (ENDLESS: the rivals play the MATCH's set; this phone's own run = what its own node names — RULES_DEFAULT)
     startN++; // stage#52
-    run = createRun({ seed, mode: 'match', rules: RULES }); ev = []; fed = 0;
+    RULES = RULES_DEFAULT; run = createRun({ seed, mode: 'match', rules: RULES }); ev = []; fed = 0;
     shown = spect; endedAt = 0; overTold = false; handed = false; finished = null; away = false; held = false; owed = 0; pre = 0; newBest = false; drag = null;
     view.reset(run); view.setBest(spect ? 0 : tapeFloor);
     whipAt = reduceM ? -1e9 : performance.now();
-    for (let i = 0; i < ghosts.length; i++) resetGhost(ghosts[i].G, seed, 'match', RULES);
+    for (let i = 0; i < ghosts.length; i++) resetGhost(ghosts[i].G, seed, 'match', GRULES);
     watchUid = ''; WA = null; end.hidden = true;
     stage.classList.remove('is-watch', 'is-over', 'is-open', 'is-starting'); stage.classList.add('is-live'); setGold(false);
     view.pose('play'); prepBanner(0);
@@ -526,7 +526,7 @@ export function createStage(app0, o = {}) {
       if (gone || t0 == null || s !== seed) return;
       sim = MS.createSim(seed, Math.max(1, Math.min(GHOSTS_MAX, Math.floor(o.rivals))), o.simOpts || {});
       setGhosts(sim.players);
-      for (let i = 0; i < ghosts.length; i++) resetGhost(ghosts[i].G, seed, 'match', RULES);
+      for (let i = 0; i < ghosts.length; i++) resetGhost(ghosts[i].G, seed, 'match', GRULES);
     }).catch(() => {});
   }
   // the rail + the markers + the top line — built where … stage.js#55
@@ -685,12 +685,12 @@ export function createStage(app0, o = {}) {
     shown = true; drag = null; keyDir = 0; owed = 0;
     const res = resultOf(run), log = logOf(run), was = best;
     // THE DETERMINISM CHECK (the console only): the recorded … stage.js#72
-    const evR = [], { used, bad, why, ...r } = replay({ seed, mode: MODE, log, ev: evR });
+    const evR = [], { used, bad, why, ...r } = replay({ seed, mode: MODE, log, ev: evR, rules: run.rules });
     let same = bad < 0 && used === log.length && JSON.stringify(r) === JSON.stringify(res), at = -1;
     for (let i = 0; i < Math.max(evR.length, ev.length); i++) {
       if (JSON.stringify(evR[i]) !== JSON.stringify(ev[i])) { same = false; at = Math.min(evR[i] ? evR[i].t : Infinity, ev[i] ? ev[i].t : Infinity); break; }
     }
-    const verdict = judgeRun({ seed, mode: MODE, log });
+    const verdict = judgeRun({ seed, mode: MODE, log, rules: run.rules });
     if (!verdict.ok) same = false;
     try { console[same ? 'info' : 'error'](same ? `[freefall] REPLAY = LIVE ✓ · floor ${r.floor} · tick ${r.tick} · ${log.length} entries${run.holds ? ` · ${run.holds} hold${run.holds === 1 ? '' : 's'}` : ''}${clamped ? ` · max spin held ${clamped} ticks` : ''}` : `[freefall] REPLAY ≠ LIVE ✗ · first differs at tick ${at < 0 || at === Infinity ? '?' : at} · live floor ${res.floor} ${res.cause} · replay floor ${r.floor} ${r.cause}${why ? ` (${why})` : ''}${verdict.ok ? '' : ` · the judge: ${verdict.why}`}`); } catch { /* no console */ }
     // YOUR BEST (this phone's — nothing counts): a `?floor=N` start is not a run

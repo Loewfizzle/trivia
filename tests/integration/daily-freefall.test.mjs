@@ -96,7 +96,7 @@ test('FREEFALL\'s daily opens only through the test opener (its row ships OFF); 
   const s = await D('fd-ann', { action: 'start', game: 'freefall' }, NOW);
   assert.ok(s.run && /^f\d+$/.test(s.run.seed), 'a seed (the HMAC of THE DAILY SECRET — never computable from the date)');
   assert.ok(s.run.go >= NOW + LEAD_MS && s.run.go < NOW + LEAD_MS + 5000, 'tick 0 = the start + the 3 · 2 · 1 (the SERVER\'s clock — taken right before the write: THE FRESH-EYES REVIEW #7)');
-  assert.equal(s.run.z, legEnd(s.run.go, 0));
+  assert.equal(s.run.z, legEnd(s.run.go, 0, 'deep')); assert.equal(s.run.rs, 'deep', 'FREEFALL ENDLESS: a new try is played on the deep row — the server says so');
   assert.deepEqual([s.run.try, s.run.leg, s.run.t, s.run.holds, s.run.left, s.run.ev], [0, 0, 0, HOLDS, TRIES - 1, []]);
   assert.equal(s.run.path, `dly/freefall/${s.day}/w/fd-ann/0/0`);
   assert.deepEqual(await val(s.run.path), { go: s.run.go, z: s.run.z, p: await pidOf('fd-ann') }, 'the leg node opened by the SERVER');

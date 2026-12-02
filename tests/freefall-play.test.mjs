@@ -160,8 +160,8 @@ test('THE RUN ON THE PAGE: FAIR INPUT (each move at its own event time, coalesce
   assert.match(s, /\} else away = true;/, 'no hold left / a match: the run goes on unseen');
   assert.deepEqual([MODES.solo.holds, MODES.match.holds], [3, 0]);
   // REPLAY = LIVE: the console only
-  assert.match(s, /const evR = \[\], \{ used, bad, why, \.\.\.r \} = replay\(\{ seed, mode: MODE, log, ev: evR \}\);/);
-  assert.match(s, /const verdict = judgeRun\(\{ seed, mode: MODE, log \}\);/);
+  assert.match(s, /const evR = \[\], \{ used, bad, why, \.\.\.r \} = replay\(\{ seed, mode: MODE, log, ev: evR, rules: run\.rules \}\);/);
+  assert.match(s, /const verdict = judgeRun\(\{ seed, mode: MODE, log, rules: run\.rules \}\);/);
   assert.match(s, /console\[same \? 'info' : 'error'\]\(same \? `\[freefall\] REPLAY = LIVE ✓/);
   assert.doesNotMatch(read('css/freefall-play.css'), /ff-check/, 'no REPLAY = LIVE line on the card (the console only)');
   // a `?floor=N` start is not a run: it never moves YOUR BEST

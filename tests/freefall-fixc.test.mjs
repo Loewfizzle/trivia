@@ -112,11 +112,14 @@ test('S5 A HOLD\'s LONGEST: a way back stamped more than 10 min after the hold =
 test('N7 THE RULE-SET LEAF: a node\'s `rs` (none = classic); unknown → refused; a match refuses a node naming another set; the rules file holds the leaf', () => {
   const S = matchStart(CODE, 'rs1', { A: { go: G0 } });
   const B = botRun(S.seed, 1, { bot: 'good' }), node = nodeOfBot(B, S);
-  assert.equal(matchRules({ A: { go: G0 } }), 'classic'); assert.equal(matchRules({ A: { go: G0, rs: 'zz' } }), 'classic', 'a set nobody knows is never the match\'s');
-  assert.equal(S.rs, 'classic');
-  assert.ok(judgeMatch({ seed: S.seed, node, playAt: S.playAt, rules: 'classic' }).ok);
-  assert.ok(judgeMatch({ seed: S.seed, node: { ...node, rs: 'classic' }, playAt: S.playAt, rules: 'classic' }).ok);
-  assert.deepEqual(judgeMatch({ seed: S.seed, node: { ...node, rs: 'turbo' }, playAt: S.playAt, rules: 'classic' }), { ok: false, why: 'rules' });
+  // (FREEFALL ENDLESS: a MATCH's first GO that names no set YET = the default ('deep' — its `rs` lands right behind its GO: the start never races it);
+  //  a lone NODE without `rs` is still judged as classic — an old phone's run)
+  assert.equal(matchRules({ A: { go: G0 } }), 'deep'); assert.equal(matchRules({ A: { go: G0, rs: 'zz' } }), 'deep', 'a set nobody knows is never the match’s');
+  assert.equal(matchRules({ A: { go: G0, rs: 'classic' } }), 'classic', 'an old match named its set');
+  assert.equal(S.rs, 'deep');
+  assert.ok(judgeMatch({ seed: S.seed, node, playAt: S.playAt, rules: 'deep' }).ok);
+  assert.deepEqual(judgeMatch({ seed: S.seed, node: { ...node, rs: undefined }, playAt: S.playAt, rules: 'deep' }), { ok: false, why: 'rules' }, 'a node naming none = classic: not this match');
+  assert.deepEqual(judgeMatch({ seed: S.seed, node: { ...node, rs: 'turbo' }, playAt: S.playAt, rules: 'deep' }), { ok: false, why: 'rules' });
   assert.equal(judgeNode({ seed: 's', mode: 'solo', node: { go: G0, rs: 'zz', c: {} } }).why, 'rules', 'a set the table does not hold');
   const rules = readFileSync('database.rules.json', 'utf8');
   assert.match(rules, /"ff": \{[\s\S]*"rs": \{\s*"\.write": "auth != null && auth\.uid === \$uid && newData\.exists\(\) && !data\.exists\(\) && root\.child\('rooms\/' \+ \$code \+ '\/ff\/'/);

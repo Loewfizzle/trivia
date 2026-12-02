@@ -293,24 +293,30 @@ async function partA() {
   ok(cha.cause === 'dark' && oc2 && oc2.k === 'OUT' && oc2.w === END_WORDS.dark, `the OUT card: ${oc2 && `${oc2.k} · ${oc2.w} · ${oc2.n}`}`);
   const sc = await until(async () => { const s = await state(pages[2]); return s.watching === uids[0] && /^WATCHING ALICE · \d+$/.test(s.hud.hud.watching) ? s : null; }, 10000);
   ok(!!sc && !sc.call && !(await pages[2].evaluate("!!document.querySelector('.mk-call')")), `one ball still falling: no call to make — CHARLIE watches her ("${sc ? sc.hud.hud.watching : (await state(pages[2])).hud.hud.watching}")`);
-  // ---- THE FINISH AT THE BOTTOM: ALICE reaches floor 200
-  const made = await until(async () => (await outCardOf(pages[0])) || ((await pages[0].evaluate("!!document.querySelector('.ff-final')")) ? { none: true } : null), 150000, 60);
+  // ---- FREEFALL ENDLESS (Dec 1): THE BOTTOM IS A MOMENT — ALICE dives THROUGH floor 200 and falls on (no finish, no podium while she falls);
+  //      then she lands on red: the LAST out — the podium settles now
+  const past = await until(async () => { const s = await stg(pages[0]); return s && (s.floor >= 205 || s.over) ? s : null; }, 150000, 60);
+  const noFinal = !(await pages[0].evaluate("!!document.querySelector('.ff-final')"));
+  ok(!!past && !past.over && past.floor >= 205 && noFinal, `THE BOTTOM is a moment: ALICE falls on past it (floor ${past && past.floor}, ${past && (past.st || 'live')}) — no podium while she falls (${noFinal})`);
+  await H.shot(pages[0], 'match-past-bottom');
+  await hand(pages[0], 'red');
+  const made = await until(() => outCardOf(pages[0]), 30000, 60);
   const ali = await stg(pages[0]);
-  ok(ali.st === 'made' && ali.floor === 200, `THE FINISH AT THE BOTTOM: ALICE dives to floor ${ali.floor} — ${ali.st} (tick ${ali.t}: ${(ali.t / 60).toFixed(1)} s)`);
-  ok(made && made.k === 'THE BOTTOM' && made.w === 'YOU HIT THE BOTTOM' && made.n === '200 FLOORS' && made.made, `her card: ${made && !made.none ? `${made.k} · ${made.w} · ${made.n}` : 'never seen'}`);
-  await H.shot(pages[0], 'match-made');
+  ok(ali.st === 'out' && ali.cause === 'red' && ali.floor >= 205, `ALICE's own out ends the match: ${ali.st} · ${ali.cause} on floor ${ali.floor} (tick ${ali.t}: ${(ali.t / 60).toFixed(1)} s)`);
+  ok(made && made.k === 'OUT' && made.w === END_WORDS.red && !made.made, `her card: ${made ? `${made.k} · ${made.w} · ${made.n}` : 'never seen'}`);
+  await H.shot(pages[0], 'match-last-out');
   await onPodium(I, 60000);
   // ---- the podium = the judge's replay; the server agrees; the call's points; COUNTED for all
   const J = await judged(code, m, ids());
   ok(ids().every(u => J.nodes[u] && J.nodes[u].e && typeof J.nodes[u].e.f === 'number'), '… each node carries its end (e = { f, t, w } — a signal, never a score)');
   ok(J.same, `the podium's rows = THE JUDGE's replay of each node — THE SERVER's own freefallMatch agrees to the floor + the tick (${J.line})`);
-  ok(J.sorted && J.st[0].uid === uids[0] && J.fin.results[uids[0]].w === 'made' && J.fin.results[uids[0]].f === 200 && J.fin.results[uids[1]].f === bob.floor && J.fin.results[uids[1]].w === 'red' && J.fin.results[uids[2]].w === 'dark', `THE RANKING: the deepest first, then the earlier tick (${J.st.map(r => `${NAMES[uids.indexOf(r.uid)]} ${r.floor}`).join(' > ')})`);
+  ok(J.sorted && J.st[0].uid === uids[0] && J.fin.results[uids[0]].w === 'red' && J.fin.results[uids[0]].f === ali.floor && J.fin.results[uids[1]].f === bob.floor && J.fin.results[uids[1]].w === 'red' && J.fin.results[uids[2]].w === 'dark', `THE RANKING: the deepest first, then the earlier tick (${J.st.map(r => `${NAMES[uids.indexOf(r.uid)]} ${r.floor}`).join(' > ')})`);
   await sleep(900);
   const pod = await all(I, p => podiumOf(p, NAMES.slice(0, 3)));
   ok(pod.every(x => x && /^Freefall, match · MATCH$/.test(x.kicker) && x.logo && /ALICE FELL THE DEEPEST/.test(x.win)), `the podium on every phone: THE LOGO (its heading: "${pod[0] && pod[0].kicker}"${pod.every(x => x && x.logo) ? ', the picture loaded' : ', THE PICTURE DID NOT LOAD'}) — "${pod[0] && pod[0].win}"`);
   const myPlace = i => J.st.find(r => r.uid === uids[i]).rank, ORD = ['', '1ST', '2ND', '3RD'];
   // (F5B — THE FINAL SHAPE: each body = the cause + THE NUMBER + FLOORS + YOUR BEST; the place shows in THIS MATCH's top 3 — the YOU line only from 4th down)
-  ok(pod.every((x, i) => x.n === String(J.fin.results[uids[i]].f) && !x.place && !x.you && x.ebK === 'THIS MATCH' && x.ebRows === 3 && (x.scroll <= 1 || x.ebFits)) && pod[0].cause === END_WORDS.made && pod[1].cause === END_WORDS.red && pod[2].cause === END_WORDS.dark, `each player's own body: ${pod.map((x, i) => `"${x.cause} · ${x.n} FLOORS" (${ORD[myPlace(i)]}; ${x.ebK} ${x.ebRows} rows, ${x.scroll} px over)`).join(' | ')}`);
+  ok(pod.every((x, i) => x.n === String(J.fin.results[uids[i]].f) && !x.place && !x.you && x.ebK === 'THIS MATCH' && x.ebRows === 3 && (x.scroll <= 1 || x.ebFits)) && pod[0].cause === END_WORDS.red && pod[1].cause === END_WORDS.red && pod[2].cause === END_WORDS.dark, `each player's own body: ${pod.map((x, i) => `"${x.cause} · ${x.n} FLOORS" (${ORD[myPlace(i)]}; ${x.ebK} ${x.ebRows} rows, ${x.scroll} px over)`).join(' | ')}`);
   ok((pod[1].callLine === `YOUR CALL WAS RIGHT · +${callBonus(2)} POINTS` || (ffTooPerfect(J.fin.results[uids[0]]) && pod[1].callLine === 'YOUR CALL MISSED')) && !pod[0].callLine && !pod[2].callLine, `BOB's call on his own screen: "${pod[1].callLine}"`);
   const want = J.st.map(r => NAMES[uids.indexOf(r.uid)]).join(' ');
   ok(pod.every(x => x && x.order.join(' ') === want), `the podium LISTS every player, in the ranking's order (${want}) — the phones list: ${pod.map(x => (x ? x.order.join(' ') || 'nobody' : '—')).join(' | ')}`);
@@ -348,7 +354,7 @@ async function partA() {
   }
   if (aliceHeld) {
     const hn = await until(() => dbGet(`ffheld/${heldId(`${code}_${m}`, pids[0])}`), 15000);
-    ok(!!hn && hn.pid === pids[0] && hn.f === 200 && hn.so === 0 && /bottom/.test(hn.ff) && /harbor/.test(hn.ff) && /THE LINE/.test(hn.why), `… ALICE's run waits on /admin's HELD list: ${hn ? `${hn.f} floors · MATCH · "${hn.why}" · cards waiting: ${hn.ff}` : 'NOT RECORDED'}`);
+    ok(!!hn && hn.pid === pids[0] && hn.f === ali.floor && hn.so === 0 && /bottom/.test(hn.ff) && /harbor/.test(hn.ff) && /THE LINE/.test(hn.why), `… ALICE's run waits on /admin's HELD list: ${hn ? `${hn.f} floors · MATCH · "${hn.why}" · cards waiting: ${hn.ff}` : 'NOT RECORDED'}`);
     ok(!(ps[0].it && ps[0].it['card-rockbottom']), '… ROCK BOTTOM waits for the owner\'s RELEASE (server.test proves the RELEASE awards it)');
   } else ok(ps[0].it && ps[0].it['card-rockbottom'] && ps[0].it['card-splashdown'] && ps[0].pa && ps[0].pa.gf && ps[0].pa.gf['freefall-bottom'] === 1, `ROCK BOTTOM awarded to ALICE (floor 200, a match) — the card + SPLASHDOWN on the way (items ${Object.keys(ps[0].it || {}).filter(k => /splash|rock|terminal/.test(k)).join(' ')})`);
   ok(!(ps[1].it && ps[1].it['card-rockbottom']) && !(ps[2].it && ps[2].it['card-rockbottom']), '… nobody else: the cards come from each player\'s OWN replay');
@@ -366,6 +372,8 @@ async function partA() {
   // MATCH 2 — a phone that LOCKS · a phone that DROPS SIGNAL · a REFRESH · a LATE JOINER
   section = '4 lock + signal';
   await all(I, p => hand(p, 'play'));
+  // (the test phones' ONE hand on ONE tower lands alike — THE COPYCAT then rightly refuses one (the go-live's note): ALICE takes a bounce more first)
+  await hand(pages[0], 'safe'); await sleep(1300); await hand(pages[0], 'play');
   await until(async () => (await all(I, floorOf)).every(f => f >= 4), 30000);
   // (a) CHARLIE's phone LOCKS for 3 s on safe ground: NO hold in a match — never PAUSED, the run goes on, he is back in time
   await hand(pages[2], 'safe'); await sleep(900);
@@ -672,7 +680,8 @@ async function partE() {
   await H.shot(b, 'fixb-not-here');
 }
 
-const PARTS = [['a', partA, true], ['b', partB, !FAST], ['c', partC, CAP], ['d', partD, true], ['e', partE, true]];
+// (FREEFALL ENDLESS, Dec 1: part C — THE 3:00 CAP — is the CLASSIC row's; a new match has no clock: `--cap` runs nothing now)
+const PARTS = [['a', partA, true], ['b', partB, !FAST], ['c', partC, false], ['d', partD, true], ['e', partE, true]];
 for (const [id, fn, on] of PARTS) {
   if (ONLY ? !ONLY.split(',').includes(id) : !on) continue;
   let fatal = null;
