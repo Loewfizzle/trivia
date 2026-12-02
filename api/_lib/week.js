@@ -155,3 +155,22 @@ export async function weekView({ pid, now = Date.now(), games = [] }) {
   out.faces = pub;
   return out;
 }
+
+/** THE RACE on THE BOARD (THE XP SCREEN + THE RACE, Dec 1 — the owner: THE BOARD's first tab): the PUBLIC slice of weekView — the REIGNING
+ *  CHAMPION + THE RACE's top 10, public faces only (a board id, the username, the slim card's ids; never a pid), for /board (no sign-in) —
+ *  GET /api/board?race=1, cached like a board. The app's sheet asks weekView itself (signed in: YOUR row under the 10). No new scan: the
+ *  week's one node + the champion record, as weekView reads them. */
+export async function raceView({ now = Date.now() } = {}) {
+  const wk = weekKey(now);
+  const [node, champRec, nc] = await Promise.all([weekNode(wk, now), val('progress/champion'), noCountSet(now)]);
+  const rows0 = raceRows(node.r, { out: nc });
+  const champ = champRec && champRec.pub && champRec.pub.week === weekBack(wk) && !nc.has(champRec.pid) ? champRec : null;
+  const cands = new Set([...(champ ? [champ.pid] : [])]);
+  for (const r of rows0.slice(0, RACE_SHOW + MARGIN)) cands.add(r.k);
+  const faces = await publicFaces([...cands]);
+  const pubFace = f => ({ id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g, ...(f.cw ? { cw: f.cw } : {}) });
+  const rows = reRank(rows0.filter(r => faces[r.k])).slice(0, RACE_SHOW);
+  const out = { day: streakDay(now), week: wk, ends: weekEndsAt(now), champ: null, race: { n: rows.length, rows: rows.map(r => ({ ...pubFace(faces[r.k]), rank: r.rank, t: r.t })) }, pub: true };
+  if (champ && faces[champ.pid]) out.champ = { ...pubFace(faces[champ.pid]), id: champ.pub.id, week: champ.pub.week, pts: champ.pub.pts };
+  return out;
+}

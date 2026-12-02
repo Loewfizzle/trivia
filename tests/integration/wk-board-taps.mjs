@@ -25,7 +25,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const { webkit } = await import(pathToFileURL(process.env.WK_PLAYWRIGHT || join(homedir(), 'wk', 'node_modules', 'playwright', 'index.mjs')).href);
 const results = [];
 const ok = (c, what) => { results.push({ ok: !!c, what }); console.log(c ? 'OK  ' : 'FAIL', what); };
-const TABS = ['xp', 'dailies', 'jaywalk', 'highrise', 'freefall', 'overclock', 'prism', 'holdem'];
+// (THE XP SCREEN + THE RACE, Dec 1 — the owner's order: THE RACE first (the board opens on it), then XP · FREEFALL · JAYWALK · HIGH RISE · DAILIES · …)
+const TABS = ['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'dailies', 'overclock', 'prism', 'holdem'];
 // (CITY H2 — LAYOUT B: THIS WEEK | ALL TIME (.bd-period) + ONE picker button (.bd-pick → a sheet) — no RECORDS / CAREER switch, no chips; a
 //  row's control = its CARD (on /board a tap reports — no ⋯ line))
 const VERDICT_MS = 550;   // (the watch judges a tap RESCUE_MS = 350 ms after the lift — its verdict window, then the count is final)
@@ -48,7 +49,8 @@ const frames = () => p.evaluate(() => new Promise(r => requestAnimationFrame(() 
 
 await p.goto(guardUrl(`${BASE}/board`, 'wk-board-taps.mjs'));
 const up = await waitFor(`!!(window.__board && window.__tapwatch && document.querySelectorAll('.bd-tabs .bd-tab').length === ${TABS.length} && !document.querySelector('.bd-rows.is-skel'))`, 30000);
-ok(up, 'THE BOARD is up (/board, the public page): the eight tabs (THE CHAMPION’S WEEK — the owner’s order; the row scrolls sideways), the first rows painted');
+ok(up, 'THE BOARD is up (/board, the public page): the nine tabs (THE RACE first — the owner’s order; the row scrolls sideways), the first rows painted');
+ok(await p.evaluate(() => window.__board.state().tab === "race" && !!document.querySelector('.bd-tabs .bd-tab.is-on[data-id="race"]')), 'it OPENS on THE RACE');
 if (!up) { await browser.close(); process.exit(1); }
 await p.evaluate('window.__tapwatch.rescue(false)');   // (THE RESCUE OFF: only the page's own click may land the tap)
 

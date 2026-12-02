@@ -143,6 +143,25 @@ test('MONDAY 4 AM: last week’s winner — ONE record, the first call after the
   await ref(`week/${WK}/r/${bob}`).update({ t: (await val(`pstats/${bob}/dp`)).w[WK].t });
 });
 
+// THE XP SCREEN + THE RACE (Dec 1) — THE RACE on /board (no sign-in): GET /api/board?race=1 = the reigning champion + this week's top 10, every key a
+// public row's (api/board.js#ROW_KEYS + the week's points `t`), never a pid; the champion only for the week just crowned
+test('THE RACE on /board: the reigning champion + the top 10, public faces only (ROW_KEYS + t), never a pid', async () => {
+  const { raceQuery, ROW_KEYS } = await import('../../api/board.js');
+  const [ann, bob, cat] = await Promise.all(['w-ann', 'w-bob', 'w-cat'].map(pidOf));
+  fresh();
+  const q = await raceQuery(NEXT + 30e3);
+  assert.deepEqual([q.champ.n, q.champ.id, q.champ.week, q.champ.pts, q.week, q.race.n], ['ANN', boardId(ann), WK, (await val(`week/${WK}/r/${ann}`)).t, 'w20261214', 0], 'Monday: the reigning champion, a new race');
+  fresh();
+  const mid = await raceQuery(at(5, 6));
+  assert.ok(mid.race.n >= 2 && mid.race.rows[0].rank === 1 && mid.race.rows.every((r, i) => !i || r.t <= mid.race.rows[i - 1].t), `the week's race, best first (${mid.race.rows.map(r => `${r.n} ${r.t}`).join(' · ')})`);
+  assert.equal(mid.champ, null, 'no champion of the week before this one → none (never an empty box: the race alone)');
+  for (const x of [q, mid]) {
+    for (const r of [...x.race.rows, ...(x.champ ? [x.champ] : [])]) for (const k of Object.keys(r)) assert.ok([...ROW_KEYS, 't', 'week', 'pts'].includes(k), `a public key: ${k}`);
+    const dump = JSON.stringify(x);
+    for (const p of [ann, bob, cat]) assert.ok(!dump.includes(p), 'never a pid');
+  }
+});
+
 test('DON’T COUNT: the owner flags the champion → decided afresh (second place); UNDO → back; a flag on anyone else moves nothing', async () => {
   const [ann, bob, cat] = await Promise.all(['w-ann', 'w-bob', 'w-cat'].map(pidOf));
   await ensure('w-own', 'OWNER'); process.env.ADMIN_PIDS = await pidOf('w-own');

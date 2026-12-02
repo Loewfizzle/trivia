@@ -73,6 +73,8 @@ export async function board(b, p = 'week', { start = 0, n = 100, fresh = false }
 }
 
 export const clearBoardCache = () => cache.clear();
+/** THE RACE on /board (no sign-in — THE XP SCREEN + THE RACE): the reigning champion + this week's top 10 (GET /api/board?race=1, public faces) */
+export const raceBoard = () => fetchJson('/api/board?race=1', { timeout: 7000 });
 
 /** BNAME: REPORT a board row (no sign-in; the server limits it per device + IP). why: 'score' | 'name'. */
 export function reportRow(b, id, why, dev = '') {

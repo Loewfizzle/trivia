@@ -1,6 +1,6 @@
 // THIS WEEK (the owner, Nov 29) on the dailies screen — the REAL screen on its preview (daily-preview.html: a scripted `today` + the `week` answer built
 // through the real rules — week-sample.js), any static server:   node e2e-this-week.mjs "<browser>" [./shots]     (E2E_BASE; SHOTS=0)
-//   the three tabs · LAST WEEK'S CHAMPION (a slim card, the week, the points; none = no banner; FRIENDS never hides it) · THE RACE (the top 10 + YOU below it,
+//   the three tabs · THE REIGNING CHAMPION (a slim card, the week, the points; none = no banner; FRIENDS never hides it) · THE RACE (the top 10 + YOU below it,
 //   LEADING in gold) · each daily's row: closed on every visit, opens + shuts, ONE at a time, its slim cards built only open · the FRIENDS box on THIS WEEK ·
 //   ONE call a visit, the kept answer at once · no layout jump as it fills · reduced motion = at once · FIT at 375×667 / 390×844 / 430×932, both looks · the
 //   two not-counting tickets · NEW DAILY BEST's foil rule on all six · THE DROP's end card + bar · THE PASSWORD + COAST CLEAR's ends (the other three: their
@@ -49,7 +49,8 @@ try {
       calls: window.__dyWeekCalls };
   });
   ok(all.kids.join('>') === 'dy-champ>race>dy-wk-rows', `top to bottom: the champion → THE RACE → each daily (${all.kids.join(' > ')})`);
-  ok(/LAST WEEK.S CHAMPION/.test(all.champ) && /NOV 2 – 8/.test(all.champ) && /587 PTS/.test(all.champ) && all.foil === 'text' && all.in, `LAST WEEK'S CHAMPION: "${all.champ}", the words in gold foil, the card inside its frame`);
+  // (THE XP SCREEN + THE RACE, Dec 1 — the owner's words: REIGNING CHAMPION · WON <the dates>)
+  ok(/REIGNING CHAMPION/.test(all.champ) && /WON NOV 2 – 8/.test(all.champ) && /587 PTS/.test(all.champ) && all.foil === 'text' && all.in, `REIGNING CHAMPION: "${all.champ}", the words in gold foil, the card inside its frame`);
   ok(all.sw > all.rowW && all.sh > 70, `its slim card LARGE: ${all.sw} × ${all.sh} pt (a race row's: ${all.rowW} × 64)`);
   ok(all.head === 'THE RACE · THIS WEEK' && all.line === 'BEST 5 OF 7 DAYS · RESETS MONDAY 4 AM', `${all.head} / ${all.line}`);
   ok(all.n === 11 && all.lead && all.leads === 1 && /LEADING · \d+ PTS/.test(all.first) && /^\d+ PTS$/.test(all.second) && all.medals === 3, `the top 10 + you (${all.n} rows): "${all.first}" in gold, then "${all.second}"; THE DECO MEDALS on 1–3`);

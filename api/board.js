@@ -5,6 +5,7 @@
 // (js/core/nicknames.js); never the typed name, never the profile id. Your own row is found by `profile.bid` on your device.
 // The caller's own exact rank comes from POST /api/profile { action: 'ranks' } (not cacheable).
 //
+// GET /api/board?race=1 — THE RACE (THE BOARD's first tab): the reigning champion + this week's top 10, public faces (the board id, never a pid).
 // POST /api/board { action: 'report', b, id, why: 'score' | 'name', dev? } — REPORT a row (no sign-in): stored in
 // flags/{id} for /admin (api/admin.js `flags`), rate-limited per device + IP + day. → { ok: true }
 import { createHash } from 'node:crypto';
@@ -48,6 +49,12 @@ export async function boardQuery(q, now = Date.now()) {
   const champ = await (await import('./_lib/week.js')).championPub(now).catch(() => null);   // (THE CHAMPION LOOK: the record rides on the answer)
   return { b, p, key: data.p, ...(champ ? { champ } : {}), rows: data.rows.slice(start, start + n).map(pub), more: data.rows.length > start + n, at: data.at, ends: p === 'week' ? weekEndsAt(now) : null,
     ...(/^daily(-|$)/.test(b) ? { live: await liveDailyIds(now) } : {}) };
+}
+
+/** THE RACE on /board: every row through ROW_KEYS' own picker (`pub` — the rank + the week's points as `t`), the champion the same face + its week */
+export async function raceQuery(now = Date.now()) {
+  const v = await (await import('./_lib/week.js')).raceView({ now });
+  return { race: { n: v.race.n, rows: v.race.rows.map(r => ({ ...pub({ ...r, v: r.t }), t: r.t })) }, champ: v.champ ? { ...pub({ ...v.champ, rank: 1, v: v.champ.pts }), week: v.champ.week, pts: v.champ.pts } : null, week: v.week, ends: v.ends, day: v.day, pub: true };
 }
 
 export const FLAG_LIMITS = { ipPerHour: 8, devPerHour: 5, perDay: 400 };
@@ -101,5 +108,7 @@ export default route(['GET', 'POST'], async (req, res) => {
   const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams);
   // ?active=1: which games are played most (THE BOARD opens on the busiest one)
   if (q.active) { send(res, 200, await activity(), { 'Cache-Control': 'public, max-age=60, s-maxage=120, stale-while-revalidate=600' }); return; }
+  // ?race=1 (THE XP SCREEN + THE RACE, Dec 1): THE RACE tab on /board — the reigning champion + this week's top 10, public faces only (week.js#raceView)
+  if (q.race) { send(res, 200, await raceQuery(), { 'Cache-Control': 'public, max-age=10, s-maxage=20, stale-while-revalidate=60' }); return; }
   send(res, 200, await boardQuery(q), { 'Cache-Control': 'public, max-age=10, s-maxage=20, stale-while-revalidate=60' });
 });

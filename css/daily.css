@@ -553,3 +553,9 @@ body[data-look="day"] .dy-wk-you { color: #b0127a; }
 .dy-wk-body[hidden] { display: none; }
 @media (max-width: 380px) { .dy-wk-b { grid-template-columns: 30px minmax(0, 1fr) auto 12px; gap: 0 8px; padding-left: 10px; padding-right: 12px; } .dy-scope-b { padding: 0 9px; letter-spacing: 0.08em; } .dy-fbox { letter-spacing: 0.12em; } }
 @media (prefers-reduced-motion: reduce) { .dy-wk-chev { transition: none; } }
+
+/* THE XP SCREEN + THE RACE (Dec 1): the "?" in THE RACE box's top-right (THE BOARD's THE RACE tab — js/daily/week-tab.js `help`): the dailies'
+   own light-blue "?" (.dy-help), 44 pt, opening the same HOW THE WEEK WORKS */
+.dy-wk-race.has-help { position: relative; }
+.dy-wk-race.has-help .dy-wk-h, .dy-wk-race.has-help .dy-wk-line { padding-right: 38px; }
+.dy-wk-help.dy-help { position: absolute; top: 3px; right: 3px; margin: 0; }

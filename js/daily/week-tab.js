@@ -1,22 +1,43 @@
 // THIS WEEK — SCORES' middle tab (the owner, Nov 29 — docs/progression.md "THIS WEEK + THE CHAMPION"; css/daily.css `.dy-wk-*`). LAZY: loaded with the
 // SCORES screen (js/screens/daily.js#paintScores), never at boot. ONE /api/daily call (`week` — api/_lib/week.js#weekView), asked once a visit, kept per
 // player like the other scores (painted at once, marked UPDATING, replaced in place):
-//   LAST WEEK'S CHAMPION (the gold-framed banner — never hidden by the FRIENDS box; none = no banner) → THE RACE (the week's DAILY POINTS: the top 10 + YOU)
+//   THE REIGNING CHAMPION (the gold-framed banner — never hidden by the FRIENDS box; none = no banner) → THE RACE (the week's DAILY POINTS: the top 10 + YOU)
 //   → each daily's week as a COLLAPSIBLE row in the tickets' order: closed = its mark + name, the week's leader + result, YOUR place; a tap opens it — the
 //   top 10 + you as slim cards, each with its result in the game's own measure. ONE open at a time, all closed on every visit; the slim cards are built only
 //   as a row opens (THE LIVE LANE); transform + opacity only (a FLIP measured once, at the tap); reduced motion = at once.
-//   createWeek(env) → { paint(host, t), load(key), reset(), seed(kept), drop() }   env = the screen's own pieces (the ink vars, the opener, the result …)
+//   createWeek(env) → { paint(host, t), load(key), refresh(), reset(), seed(kept), drop() }   env = the screen's own pieces (the ink vars, the opener, the result …)
+// THE XP SCREEN + THE RACE (Dec 1 — the owner): THE BOARD's first tab THE RACE is THIS builder too (env.raceOnly: the champion + THE RACE, no
+// daily rows; env.help: the light-blue "?" top-right of THE RACE box → the SAME week-help.js sheet; env.fetch: /board's public answer). The gold
+// box reads REIGNING CHAMPION · WON <dates> (the box only — the sky show's words stay).
 import { h, reducedMotion } from '../ui/dom.js';
 import { rankMedal } from '../ui/medal.js';
 import { sfx } from '../audio/sfx.js';
 import { api } from '../profile/api.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { stripKit, stripFor, stripFx, markMine } from '../ui/strip-board.js';
+import { noteChampion } from '../core/champ.js';
 import { TICKET_ART } from './ticket-art.js';
 import { weekLabel, youLine, ordOf, ofDays, avgValue, avgLine, RACE_LINE } from './week-text.js';
 
 const ptsOf = n => `${n} ${n === 1 ? 'PT' : 'PTS'}`;
-/** env: { inkVars, opener, resultEl, upd, me(), names(), friendCard(pid), myPublic(), friendsOnly(), repaint(), keep(w), gone() , scroller() } */
+export const CHAMP_TITLE = 'REIGNING CHAMPION';
+/** THE DAILIES' sheet (css/daily.css) — the week's blocks are styled there; THE BOARD asks for it when THE RACE opens (the same link the
+ *  dailies' own screens/daily.js#dailySheet adds — one marker, never twice) */
+let sheetP = null;
+export function weekSheet() {
+  if (sheetP) return sheetP;
+  sheetP = new Promise(res => {
+    if (document.querySelector('link[data-dy]')) { res(); return; }
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/daily.css'; l.dataset.dy = '1';
+    l.onload = () => res(); l.onerror = () => res(); document.head.append(l); setTimeout(res, 2500);
+  });
+  return sheetP;
+}
+/** the "?" → HOW THE WEEK WORKS (week-help.js — lazy, ONE opener; the dailies' "?" beside SCORES opens the same) */
+export const helpButton = (gone = () => false) => h('button.dy-help.dy-wk-help', { type: 'button', 'data-press': true, 'aria-label': 'How the week works', 'aria-haspopup': 'dialog',
+  onclick: () => lazyImport(import('./week-help.js'), './week-help.js').then(m => { if (!gone()) m.openWeekHelp(); }).catch(() => {}) }, h('i', { 'aria-hidden': 'true' }, '?'));
+/** env: { inkVars, opener, resultEl, upd, me(), names(), friendCard(pid), myPublic(), friendsOnly(), repaint(), keep(w), gone() , scroller(),
+ *        raceOnly?, help?, fetch?() } */
 export function createWeek(env) {
   let w = null, cached = false, failed = false, p = null, again = false, key = '', open = null, rowEls = new Map(), surfaces = [];
   const drop = () => { for (const s of surfaces) { try { s.destroy(); } catch { /* fine */ } } surfaces = []; };
@@ -29,7 +50,7 @@ export function createWeek(env) {
   }
   function ask() {
     if (p) { again = true; return; }
-    p = api('daily', { action: 'week' }).then(r => { if (r && r.race) { w = r; cached = false; failed = false; env.keep(r); } else throw new Error('no week'); })
+    p = (env.fetch ? env.fetch() : api('daily', { action: 'week' })).then(r => { if (r && r.race) { w = r; cached = false; failed = false; env.keep(r); } else throw new Error('no week'); })
       .catch(() => { if (w && cached) { cached = false; failed = true; } else if (!w) w = { down: true }; })
       .finally(() => { p = null; if (again) { again = false; ask(); } else if (!env.gone()) env.repaint(); });
   }
@@ -67,11 +88,11 @@ export function createWeek(env) {
     return surface;
   }
 
-  // ---- LAST WEEK'S CHAMPION
+  // ---- THE REIGNING CHAMPION (was LAST WEEK'S CHAMPION — the owner, Dec 1 8:09 pm: the champion holds the title this week)
   function champEl(c) {
     const slot = h('div.dy-champ-card', env.opener(c.me ? { pid: env.me().pid } : { id: c.id, dg: 'week', row: c }, c.n));
-    const el = h('section.dy-champ', { 'aria-label': `Last week’s champion: ${c.n}, ${ptsOf(c.pts)}` },
-      h('i.dy-champ-fr', { 'aria-hidden': 'true' }), h('h2.dy-champ-t', 'LAST WEEK’S CHAMPION'), h('div.dy-champ-w', weekLabel(c.week)), slot, h('div.dy-champ-p', ptsOf(c.pts)));
+    const el = h('section.dy-champ', { 'aria-label': `Reigning champion: ${c.n}, won ${weekLabel(c.week)} with ${ptsOf(c.pts)}` },
+      h('i.dy-champ-fr', { 'aria-hidden': 'true' }), h('h2.dy-champ-t', CHAMP_TITLE), h('div.dy-champ-w', `WON ${weekLabel(c.week)}`), slot, h('div.dy-champ-p', ptsOf(c.pts)));
     stripKit().then(K => {
       if (env.gone() || !slot.isConnected) return;
       const surface = K.liveList(slot, { label: 'week:champion' });
@@ -86,7 +107,7 @@ export function createWeek(env) {
   // ---- THE RACE
   function raceEl(fr) {
     const rows = fr ? table(w.friends && w.friends.race) : everyone(w.race);
-    const sec = h('section.dy-sec.dy-wk-race', h('h2.dy-sec-h.dy-wk-h', fr ? 'THE RACE · YOUR FRIENDS' : 'THE RACE · THIS WEEK', env.upd(cached, failed)), h('p.dy-wk-line', RACE_LINE));
+    const sec = h(`section.dy-sec.dy-wk-race${env.help ? '.has-help' : ''}`, h('h2.dy-sec-h.dy-wk-h', fr ? 'THE RACE · YOUR FRIENDS' : 'THE RACE · THIS WEEK', env.upd(cached, failed)), h('p.dy-wk-line', RACE_LINE), env.help ? helpButton(env.gone) : null);
     if (!rows.length) { sec.append(h('p.dy-none', 'NO POINTS YET THIS WEEK')); return sec; }
     const list = h('ol.board-list.is-strips.dy-cards.dy-wkl', { 'aria-label': fr ? 'The race — your friends, this week' : 'The race — everyone, this week' },
       ...rows.map(r => rowEl(r, r.rank === 1 ? h('span.lb-score.dy-cscore.dy-wk-lead', 'LEADING · ', h('b', ptsOf(r.t))) : h('span.lb-score.dy-cscore', ptsOf(r.t)))));
@@ -149,11 +170,12 @@ export function createWeek(env) {
     drop(); rowEls = new Map();
     if (!w) { host.append(h('p.dy-quiet', '…')); return; }
     if (w.down) { host.append(h('p.dy-quiet', 'The week is resting. Try again in a minute.')); return; }
+    if (w.champ) noteChampion(w.champ);   // (THE CHAMPION LOOK on the champion's card — the record rides on this answer, as on a board's)
     const fr = env.friendsOnly(), keepOpen = open;
     open = null;
     const ds = (t.dailies || []).filter(d => w.games && w.games[d.id]);
-    host.append(...[w.champ ? champEl(w.champ) : null, raceEl(fr), ds.length ? h('div.dy-wk-rows', ...ds.map(d => dailyEl(d, fr))) : null].filter(Boolean));
+    host.append(...[w.champ ? champEl(w.champ) : null, raceEl(fr), ds.length && !env.raceOnly ? h('div.dy-wk-rows', ...ds.map(d => dailyEl(d, fr))) : null].filter(Boolean));
     if (keepOpen && rowEls.has(keepOpen)) toggle(keepOpen, { still: true });   // (a repaint — a fresh answer, the FRIENDS box — keeps the row you opened)
   }
-  return { paint, load, seed, drop, reset() { open = null; }, has: () => !!w, test: { open: () => open, toggle, surfaces: () => surfaces.length } };
+  return { paint, load, seed, drop, refresh: ask, reset() { open = null; }, has: () => !!w, cached: () => cached, test: { open: () => open, toggle, surfaces: () => surfaces.length } };
 }

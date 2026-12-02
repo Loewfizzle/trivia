@@ -225,7 +225,7 @@ test('THE BOARD + THE AVERAGE (the owner: "like JAYWALK, in all the same spots")
   // THE BOARD's tab: PUBLIC since THE GO-LIVE (Nov 28 — the eighth; it was wired + hidden on the owner's phone from F4A)
   const bv = read('js/board/view.js');
   assert.match(bv, /export const HIDDEN_TABS = Object\.freeze\(\[\]\);/, 'nothing hidden');
-  assert.match(bv, /export const TABS = Object\.freeze\(\['xp', 'dailies', 'jaywalk', 'highrise', 'freefall', 'overclock', 'prism', 'holdem'\]\);/, 'a public tab');
+  assert.match(bv, /export const TABS = Object\.freeze\(\['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'dailies', 'overclock', 'prism', 'holdem'\]\);/, 'a public tab (THE XP SCREEN + THE RACE: the owner’s order)');
   assert.match(bv, /freefall: \['#27e0e6', '#ff4fa8'\]/);
 });
 

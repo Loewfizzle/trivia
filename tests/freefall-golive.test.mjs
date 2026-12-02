@@ -40,7 +40,7 @@ test('GROUP 1 — THE TWO FLIPS: playable (NEW from Nov 28), counting ON with th
   const ff = read('api/_lib/freefall.js');
   assert.match(ff, /export const FREEFALL_COUNTS = true;/);
   assert.match(read('api/report.js'), /export const freefallCounts = async \(\) => \{ if \(emulated\(\)\) \{ const t = await val\('testFreefallCounts'\); if \(t === true \|\| t === false\) return t; \} return FREEFALL_COUNTS; \};/, 'the emulators\' flip is TWO-WAY: the OFF path stays tested');
-  assert.match(read('js/board/view.js'), /export const TABS = Object\.freeze\(\[[^\]]*'highrise', 'freefall'[^\]]*\]\);/);
+  assert.match(read('js/board/view.js'), /export const TABS = Object\.freeze\(\[[^\]]*'xp', 'freefall'[^\]]*\]\);/);   // (THE XP SCREEN + THE RACE, Dec 1 — the owner's order: THE RACE · XP · FREEFALL …)
   assert.match(read('js/board/view.js'), /export const HIDDEN_TABS = Object\.freeze\(\[\]\);/);
   assert.deepEqual([...SIGN_HOLD], [], 'held off every city sign at its go-live — THE FREEFALL CITY PASS installed its sign + lifted the hold');
   assert.ok(signRoster(GAMES).some(x => x.id === 'freefall'));

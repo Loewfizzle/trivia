@@ -35,7 +35,7 @@ import { GAMES, DAILIES, isOwnerTest } from '../config.js';
 import { boardDef, recordBoards, careerBoards, tabBoards, fmtValue, MIN_WR_GAMES } from '../core/boards.js';
 import { avgLabel } from '../core/board-avg.js';
 import { POINT_DAILIES } from '../core/daily-points.js';
-import { weekEndsAt } from '../core/week.js';
+import { weekEndsAt, weekKey } from '../core/week.js';
 import { board as fetchBoard, reportRow } from '../profile/api.js';
 import { stripKit, stripFor, stripFx, markMine, noteChampion } from '../ui/strip-board.js';
 import { boardSfx } from './audio.js';
@@ -45,6 +45,7 @@ import { neonTabs } from '../ui/neon-tabs.js';   // (CITY E: THE NEON TABS — O
 
 // each tab's light: [key colour, second colour] (the tab's lit pill + the panel's glow)
 export const GAME_LIGHT = {
+  race: ['#ffd36a', '#7fd8ff'],   // (THE RACE: the champion's gold + the "?"'s light blue)
   xp: ['#f2c869', '#ff7ccb'], dailies: ['#ff7ccb', '#5aa9ff'],
   cipher: ['#3dff8b', '#00f0ff'], signal: ['#ff3355', '#ff8c1a'], slip: ['#ffc46b', '#5aa9ff'], prism: ['#9fe8ff', '#ff7ccb'],
   gridlock: ['#7fb2ff', '#ff8c1a'], overclock: ['#ff6a1a', '#2e8bff'], golf: ['#2ff5d2', '#a66bff'], agent: ['#e6e9ef', '#ff3355'],
@@ -59,8 +60,10 @@ const gameName = id => (GAMES.find(g => g.id === id) || DAILIES.find(g => g.id =
  *  FIVE tabs at 390 without a sideways scroll: PRISM DROP's tab reads PRISM; THE GO-LIVE PASS, Nov 17: + JAYWALK — SIX; HIGH RISE's GO-LIVE,
  *  Nov 20 (the owner: its own tab): + HIGH RISE — SEVEN; FREEFALL's GO-LIVE, Nov 28: + FREEFALL — EIGHT, the row scrolls; THE ORDER, the owner Nov 29: where the action is first — the quiet games at the row's end; a future
  *  game's tab goes after FREEFALL) */
-export const TABS = Object.freeze(['xp', 'dailies', 'jaywalk', 'highrise', 'freefall', 'overclock', 'prism', 'holdem']);
-const TAB_NAMES = Object.freeze({ xp: 'XP', dailies: 'DAILIES' });   // (THE CITY POLISH PASS: every game by its full name — PRISM DROP, HIGH RISE — on one line; the row scrolls)
+// (THE XP SCREEN + THE RACE, Dec 1 — the owner: THE RACE first + the board OPENS on it, then XP · FREEFALL · JAYWALK · HIGH RISE · DAILIES ·
+//  OVERCLOCK · PRISM DROP · HOLD'EM)
+export const TABS = Object.freeze(['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'dailies', 'overclock', 'prism', 'holdem']);
+const TAB_NAMES = Object.freeze({ race: 'THE RACE', xp: 'XP', dailies: 'DAILIES' });   // (THE CITY POLISH PASS: every game by its full name — PRISM DROP, HIGH RISE — on one line; the row scrolls)
 const tabName = id => TAB_NAMES[id] || gameName(id);
 /** a deep link's / the title preview's game → its tab (a game without a tab → XP) */
 /** FREEFALL F4A — a game BEING BUILT has its tab WIRED + HIDDEN: on the owner's phone only (config.js#isOwnerTest — THE OWNER'S LIVE TEST), never on
@@ -102,7 +105,7 @@ export function emptyOf(def, period) {
 export function createBoardView({ mode = 'app', me = () => null, ranks = null, onBack = null, onProfile = null, onPlay = null, onPlayer = null, initial = {} } = {}) {
   const pub = mode === 'public';
   const S = {
-    tab: tabOf(initial.tab || initial.game || (initial.board && boardDef(initial.board) && (boardDef(initial.board).game || initial.board)) || 'xp'),
+    tab: tabOf(initial.tab || initial.game || (initial.board && boardDef(initial.board) && (boardDef(initial.board).game || initial.board)) || 'race'),   // (THE RACE: the default)
     period: initial.period === 'all' ? 'all' : 'week',     // (the owner: it opens on THIS WEEK)
     board: initial.board || null,
     rows: [], more: false, all: false, ends: null,
@@ -154,9 +157,10 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
   // was a new node at the lift and iOS sent no click). The tabs, the two switches and every set of picks keep their nodes for the page's life;
   // a change only flips classes / aria / disabled / hidden. tests/integration/wk-board-taps.mjs.
   let ctrlSig = '', picker = null;
-  const isGame = () => S.tab !== 'xp' && S.tab !== 'dailies';
+  const isGame = () => S.tab !== 'xp' && S.tab !== 'dailies' && S.tab !== 'race';
   /** the boards a tab offers (a game: RECORDS first, then CAREER — each tagged `sec` for the picker's sheet) */
   function boardsNow() {
+    if (S.tab === 'race') return [];   // (THE RACE: no boards to pick, no period — its own blocks)
     if (S.tab === 'xp') return [boardDef('xp')];
     if (S.tab === 'dailies') return [{ ...boardDef('daily'), chip: 'ALL DAILIES' }, ...POINT_DAILIES.filter(g => (DAILIES.find(d => d.id === g) || {}).on !== false || (S.live || []).includes(g)).map(g => ({ ...boardDef(`daily-${g}`), chip: gameName(g) }))];   // (THE DROP A: a row that ships OFF gets no chip — THE DROP B: until its scheduled go-live day: the daily board's `live`)
     const own = tabBoards(S.tab);   // (HOLD'EM: its one board — no RECORDS / CAREER)
@@ -308,6 +312,9 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
   const swapRows = (token, fn) => afterTap(() => { if (token === S.token && !destroyed) fn(); });
 
   async function refresh() {
+    if (S.tab === 'race') { paintRace(); return; }
+    if (race) race.drop();
+    els.ctrl.hidden = false;
     renderControls();
     const def = boardDef(S.board);
     S.ends = null;
@@ -340,6 +347,58 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
       });
     }
     loadMe(def, token);
+  }
+
+  // ------------------------------------------------------------------ THE RACE (THE XP SCREEN + THE RACE, Dec 1 — the owner's first tab): THE
+  // DAILIES' THIS WEEK through its ONE builder (js/daily/week-tab.js — the reigning champion + THE RACE, raceOnly; the "?" top-right of THE RACE
+  // box → the same HOW THE WEEK WORKS sheet). FRESH on every open + every tap of the tab: the kept answer painted at once (UPDATING), the new one
+  // replaces it in place; no poll. The app asks the signed-in week (YOUR row under the 10); /board — or a phone with no profile yet — the
+  // public one (GET /api/board?race=1: public faces; your row lit by your board id).
+  let race = null, raceP = null;
+  const RKEY = 'ns:bd:race';
+  const raceKept = () => { try { const v = JSON.parse(localStorage.getItem(RKEY) || 'null'), m = me(); return v && v.w && v.w.week === weekKey(Date.now()) && (v.pid || null) === ((m && m.pid) || null) ? v.w : null; } catch { return null; } };
+  const keepRace = w => { try { const m = me(); localStorage.setItem(RKEY, JSON.stringify({ pid: (m && m.pid) || null, w })); } catch { /* private mode */ } };
+  /** the public answer, YOUR row lit by your board id (the public rows carry no `me`) */
+  const markBid = w => { const bid = myBid(); if (bid && w) { for (const r of (w.race && w.race.rows) || []) if (r.id === bid) r.me = 1; if (w.champ && w.champ.id === bid) w.champ.me = 1; } return w; };
+  const publicRace = () => lazyImport(import('../profile/api.js'), '../profile/api.js').then(A => A.raceBoard()).then(markBid);
+  function raceKit() {
+    if (race) return Promise.resolve(race);
+    if (!raceP) raceP = lazyImport(import('../daily/week-tab.js'), '../daily/week-tab.js').then(async M => {
+      await M.weekSheet();
+      const m0 = me();
+      race = M.createWeek({
+        raceOnly: true, help: true,
+        fetch: pub || !(m0 && m0.pid) ? publicRace : () => lazyImport(import('../profile/api.js'), '../profile/api.js').then(A => A.api('daily', { action: 'week' })).catch(() => publicRace()),
+        inkVars: () => ({}), resultEl: () => null,
+        opener: (target, name) => (pub || !onPlayer ? {} : { role: 'button', tabindex: '0', 'data-press': true, 'aria-label': `${String(name || '').toUpperCase()} — their card`, onclick: () => { boardSfx('tab'); onPlayer(target); } }),
+        upd: (on, failed) => (on ? h('span.dy-upd', ' · UPDATING…') : failed ? h('span.dy-upd.is-failed', ' · COULDN’T UPDATE') : null),
+        me: () => { const m = me(); return { pid: (m && m.pid) || null, name: String((m && m.profile && m.profile.n) || 'YOU').toUpperCase() }; },
+        names: () => ({}), friendCard: () => null, friendsOnly: () => false,
+        myPublic: () => (me() ? myPub() : null),
+        repaint: () => swapRows(S.token, drawRace), keep: keepRace,
+        gone: () => destroyed || S.tab !== 'race', scroller: () => els.wrap,
+      });
+      race.seed(raceKept());
+      return race;
+    }).catch(e => { raceP = null; throw e; });
+    return raceP;
+  }
+  function drawRace() {
+    if (!race || S.tab !== 'race' || destroyed) return;
+    race.drop();
+    dropSurface();
+    const host = h('div.dy-week.bd-race-in');
+    race.paint(host, { dailies: [] });
+    els.scroll.replaceChildren(h('div.bd-race', h('p.bd-race-k', 'WIN THE WEEK · TAKE THE CROWN'), host));
+  }
+  function paintRace() {
+    const token = ++S.token;
+    renderControls();
+    els.ctrl.hidden = true; els.me.hidden = true;
+    setText(els.label, 'THE RACE · THIS WEEK'); setText(els.note, '');
+    if (!race) swapRows(token, skeleton);
+    raceKit().then(R => { if (token !== S.token || destroyed) return; R.refresh(); swapRows(token, drawRace); })
+      .catch(() => swapRows(token, () => { dropSurface(); els.scroll.replaceChildren(h('ol.bd-rows', h('li.bd-empty.is-error', h('b', 'THE RACE IS DARK RIGHT NOW'), h('span', 'Try again in a moment.'), tubeButton('TRY AGAIN', { size: 'sm', cls: 'bd-retry', attrs: { 'data-press': true }, onClick: () => refresh() })))); }));
   }
 
   function empty(def) {
@@ -502,6 +561,7 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
       io && io.disconnect();
       if (seeMine) seeMine.disconnect();
       dropSurface();
+      if (race) race.drop();
     },
   };
 }
