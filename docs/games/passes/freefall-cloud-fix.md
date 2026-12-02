@@ -46,6 +46,9 @@ the switch back in `t.after`. No check changed. (TESTS ARE NEVER DATE-BOUND.)
 - origin/main as found: `server.test.mjs` **81 / 83** (the same two cases, the same messages as the cloud)
 - after the fix: `server.test.mjs` **83 / 83** today · **82 / 83** with the clock at Dec 3 17:00 UTC (only the shim's HTTP token artifact)
 - the cloud step's order on one set of emulators: `rules.test.mjs` **112 / 112** → `server.test.mjs` **83 / 83** → smoke **27 / 27** (errors none)
+- **THE CLOUD (run 46923433027, 604f468c): GREEN.** The step ran to its end for the first time since 447bab95: rules 112 · /api **83 / 83** ·
+  progression, sightings, lab, vault-2b/2c, daily-module, password, coastclear, friends, holdem-server all green · smoke **19 / 19**
+  (Chromium only; the cloud has no WebKit) · CONN **21 / 21** · presence **13 / 13** · unit 3,137
 - every server this pass started is stopped (the emulators by `emulators:exec`; serve.mjs --emu by PID; Ben's :5190 preview left running)
 - unit `node --test tests/*.test.mjs` **3,137 / 3,137** (FREEFALL's unit suites inside; no game code changed)
 - no shared file changed (match-report.js, report.js, progress.js, held.js untouched); the other /api suites in the cloud step write no `cv: 2` node
