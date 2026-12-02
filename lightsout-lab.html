@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" class="lo-lab-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05030d">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Lights Out — the net lab — NEON SPEAKEASY</title>
+  <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/lightsout-lab.css">
+  <!-- LIGHTS OUT, THE NET LAB (P1 — docs/lightsout.md "THE LAB"): UNLISTED (noindex nofollow, linked from nowhere), OPEN (no gate).
+       No art: a plain top-down canvas over the real engine + the real lockstep net. NOTHING COUNTS: no profile, no XP, no board —
+       it writes only its own match under lo/{code} and asks /api/report for the replay's verdict at a run's end. -->
+</head>
+<body class="lo-lab-on">
+  <main id="app" class="lo-app"><p class="lo-p">Opening the lab…</p></main>
+  <script type="module" src="js/games/lightsout/lab.js" onerror="document.getElementById('app').firstElementChild.textContent = 'Can’t open the lab — check the connection, then reload.'"></script>
+</body>
+</html>

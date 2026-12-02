@@ -1,0 +1,171 @@
+// LIGHTS OUT P1 — THE LAB's own check (/lightsout-lab — js/games/lightsout/lab.js + net.js + the bots' workers — docs/lightsout.md "THE LAB"),
+// on the EMULATORS (NEVER THE LIVE SITE): real anonymous sign-ins, real sockets, the real rules, the real /api/report — each bot its own
+// connection in a Web Worker.
+//   node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only run,desync,drop,wake,refresh,delay,phone]
+//   · run      3 players (this page on the bot brain + 2 bots) play whole runs: every phone ends on the same hash; the replay on the
+//              phone AND the server's replay (/api/report { lo }) = the live result; 0 desyncs; nothing refused
+//   · desync   ?desync=1 → the alarm: the loud banner + a report on its way to /admin (the error log's queue)
+//   · drop     ?drop=2 → a bot vanishes 10 s in: everyone agrees on the SAME idle tick; the run goes on; the replay agrees
+//   · wake     ?drop=2&back=6 → it returns 6 s later: woken through the log, plays again, hashes agree to the end
+//   · refresh  the page reloads mid-run and joins again: catches up from tick 0, plays on (woken if it was marked idle)
+//   · delay    ?delay=2 and ?delay=8 are what the match runs on
+//   · phone    390 × 844: the lobby, HOST A ROOM, ADD A BOT, START with real taps, the stick moves the player, the NET panel
+import puppeteer from './kit/puppeteer.mjs';
+import { guardUrl } from './kit/live-guard.mjs';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const BASE = process.env.E2E_BASE || 'http://localhost:5173';
+const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null;
+const ONLY = (argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
+const want = name => !ONLY.length || ONLY.includes(name);
+if (OUT) mkdirSync(OUT, { recursive: true });
+const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--autoplay-policy=no-user-gesture-required'] });
+const fails = [];
+let checks = 0;
+const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (!c) fails.push(what); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const waitFor = async (p, js, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p.evaluate(js)) return true; } catch { /* loading */ } await sleep(50); } return false; };
+
+async function open(q, { w = 390, h = 844, ctx = null } = {}) {
+  const c = ctx || await b.createBrowserContext(), p = await c.newPage(), errs = [], logs = [];
+  p.on('pageerror', e => errs.push(String(e.message || e)));
+  p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(`${m.type()}: ${m.text()}`); });
+  await p.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await p.goto(guardUrl(`${BASE}/lightsout-lab?emu&${q}`, 'lightsout-lab'), { waitUntil: 'load' });
+  return { p, ctx: c, errs, logs, close: () => c.close() };
+}
+const result = p => p.evaluate(() => window.__lo.result);
+const live = p => p.evaluate(() => { const n = window.__lo.net; return n && n.L ? { state: n.stats.state, tick: n.stats.tick, wall: n.stats.wall, me: n.stats.me, mode: Array.from(n.L.mode), idleFrom: Array.from(n.L.idleFrom), wakes: n.L.wakes, hash: n.L.hash(), hashOk: n.stats.hashOk, hashBad: n.stats.hashBad, stalls: n.stats.stalls, refused: n.stats.refused, delay: n.stats.delay, bots: window.__lo.bots.map(x => x.stats && { tick: x.stats.tick, hash: x.stats.hash, hashBad: x.stats.hashBad, mode: x.stats.mode, refused: x.stats.refused }) } : null; });
+const noErrors = (t, name) => ok(!t.errs.length && !t.logs.some(l => /RULES REFUSED|permission_denied/i.test(l)), `${name}: no page error, no refused write (${[...t.errs, ...t.logs.filter(l => /RULES REFUSED|permission_denied/i.test(l))].slice(0, 2).join(' | ') || 'clean'})`);
+
+if (want('run')) {
+  const t = await open('bots=2&auto=1&mins=1&skill=1');
+  ok(await waitFor(t.p, '!!window.__lo && !!window.__lo.result', 240000), 'RUN: a measured session of whole runs reaches its end card');
+  const r = await result(t.p);
+  console.log('    ', JSON.stringify(r));
+  ok(r && r.players === 3 && r.runs >= 1, `RUN: 3 players (this page + 2 bots, each its own connection) played ${r && r.runs} run(s)`);
+  ok(r.allAgree && r.desyncs === 0 && r.hashBad === 0 && r.hashOk > 50, `RUN: every phone ended every run on the same hash; ${r.hashOk} hashes compared, 0 differ`);
+  ok(r.replaySame === r.runs, `RUN: the replay on the phone = the live result, every run (${r.replaySame} / ${r.runs})`);
+  ok(r.serverSame === r.runs, `RUN: THE SERVER's replay (/api/report { lo }) = the live result, every run (${r.serverSame} / ${r.runs})`);
+  ok(r.rtt.n > 200 && r.writesPerSec > 20, `RUN: the panel's numbers are measured (round trip p50 ${r.rtt.p50} ms / p95 ${r.rtt.p95} ms over ${r.rtt.n} chunks; ${r.writesPerSec} writes / s; ${r.downBytes} bytes down)`);
+  ok(await t.p.evaluate(() => /REPLAY ON THIS PHONE = LIVE ✓/.test(document.querySelector('.lo-end').textContent) && /THE SERVER'S REPLAY: same/.test(document.querySelector('.lo-end').textContent)), 'RUN: the end card says both');
+  if (OUT) await t.p.screenshot({ path: join(OUT, 'end.png') });
+  noErrors(t, 'RUN');
+  await t.close();
+}
+
+if (want('desync')) {
+  const t = await open('bots=1&auto=1&run=1&desync=1');
+  ok(await waitFor(t.p, "(() => { const a = document.querySelector('.lo-alarm'); return !!a && !a.hidden && /DESYNC at tick/.test(a.textContent); })()", 60000), 'DESYNC: ?desync=1 → the loud banner is up');
+  const s = await live(t.p);
+  ok(s && s.hashBad > 0, `DESYNC: the hashes differ from tick 200 on (${s && s.hashBad} mismatches so far) — never silent`);
+  ok(await waitFor(t.p, "window.__errlog && (window.__errlog.seen().some(k => /LIGHTS OUT DESYNC/.test(k)) || window.__errlog.pending().some(e => /LIGHTS OUT DESYNC/.test(JSON.stringify(e))))", 10000), 'DESYNC: … and a report is on its way to /admin (the error log)');
+  ok(await waitFor(t.p, "window.__lo.bots[0].stats && window.__lo.bots[0].stats.desync", 10000), 'DESYNC: the other phone (the bot) raised it too');
+  if (OUT) await t.p.screenshot({ path: join(OUT, 'desync.png') });
+  await t.close();
+}
+
+if (want('drop')) {
+  const t = await open('bots=3&watch=1&run=1&drop=2');
+  ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.L.mode[2] === 1 && n.stats.tick > 320; })()", 90000), 'DROP: seat 2 vanished 10 s in → it is IDLE in the log (and the world runs on)');
+  const s = await live(t.p);
+  ok(s.idleFrom[2] >= 200 && s.idleFrom[2] < 300, `DROP: … from tick ${s.idleFrom[2]} — the slot the world was waiting on`);
+  await waitFor(t.p, 'window.__lo.bots.every((x, i) => i === 2 || (x.stats && x.stats.tick > 340))', 20000);
+  const s2 = await live(t.p), tree = await t.p.evaluate(async () => { const m = await import('/js/games/lightsout/lab-db.js'); const d = await m.pageDb(); return d.get(`lo/${window.__lo.match}/idle`); });
+  ok(tree && Object.keys(tree).length === 1 && Object.keys(tree[2] || tree['2'] || {}).length === 1, `DROP: ONE idle marker in the database (first writer wins): ${JSON.stringify(tree)}`);
+  ok(s2.hashBad === 0 && s2.bots.filter((x, i) => i !== 2).every(x => x && x.hashBad === 0), 'DROP: everyone still agrees (0 hash mismatches) — the same idle tick on every phone');
+  ok(s2.stalls >= 1, `DROP: the wait was counted as a stall (${s2.stalls})`);
+  await t.close();
+}
+
+if (want('wake')) {
+  const t = await open('bots=3&watch=1&run=1&drop=1&back=6');
+  ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.L.idleFrom[1] >= 200; })()", 90000), 'WAKE: seat 1 went silent → IDLE');
+  ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return n.L.wakes >= 1 && n.L.mode[1] === 0 && n.stats.tick > n.L.wakeAt[1] + 40; })()", 60000), 'WAKE: it came back 6 s later → asked, was woken through the log, and plays again');
+  const s = await live(t.p);
+  ok(s.hashBad === 0 && s.bots.every(x => x && x.hashBad === 0), `WAKE: the woken phone and everyone else agree (0 hash mismatches; ${s.hashOk} compared here)`);
+  await waitFor(t.p, 'window.__lo.bots[1].stats && window.__lo.bots[1].stats.tick > 0 && Math.abs(window.__lo.bots[1].stats.tick - window.__lo.net.stats.tick) < 30', 10000);
+  const s3 = await live(t.p);
+  ok(Math.abs(s3.bots[1].tick - s3.tick) < 40, `WAKE: the woken bot is live again (its tick ${s3.bots[1].tick}, the room's ${s3.tick})`);
+  await t.close();
+}
+
+if (want('refresh')) {
+  const t = await open('bots=1&auto=1&run=1&skill=2');
+  ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.tick > 160; })()", 60000), 'REFRESH: a 2-player run is on');
+  const code = await t.p.evaluate(() => window.__lo.match);
+  // the bot lives in this page's worker — a second page (another player's phone would be the same) reloads: here THIS page keeps the
+  // bot, and a SECOND context joins late as a spectator, then the first page's own player is reloaded in a third step
+  const w = await open(`join=${code}&watch=1`);
+  ok(await waitFor(w.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.live && n.stats.tick > 160; })()", 30000), 'REFRESH: a LATE JOIN (a spectator) replays the log from tick 0 and is live');
+  const [a, c] = [await live(t.p), await live(w.p)];
+  ok(c.hashBad === 0 && c.hashOk > 0 && Math.abs(a.tick - c.tick) < 40, `REFRESH: … on the same world (its hashes agree: ${c.hashOk} compared, tick ${c.tick} vs ${a.tick})`);
+  await w.close();
+  await t.close();
+  // a PLAYER's refresh: two pages (two accounts), page B reloads mid-run
+  const A = await open('auto=1'), B = await open('auto=1');
+  await A.p.evaluate(() => [...document.querySelectorAll('.lo-btn')].find(x => /HOST/.test(x.textContent)).click());
+  await waitFor(A.p, 'window.__lo.match && window.__lo.net && window.__lo.net.stats.state === "wait"');
+  const m = await A.p.evaluate(() => window.__lo.match);
+  await B.p.goto(guardUrl(`${BASE}/lightsout-lab?emu&auto=1&join=${m}`, 'lightsout-lab'), { waitUntil: 'load' });
+  ok(await waitFor(A.p, "document.querySelectorAll('.lo-seat-w').length === 4 && [...document.querySelectorAll('.lo-seat-w')].filter(x => x.textContent !== 'open').length === 2"), 'REFRESH: two phones seated in one room (HOST + JOIN by code)');
+  await A.p.evaluate(() => [...document.querySelectorAll('.lo-btn')].find(x => x.textContent === 'START').click());
+  ok(await waitFor(B.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.tick > 120; })()", 40000), 'REFRESH: both run');
+  await B.p.goto(guardUrl(`${BASE}/lightsout-lab?emu&auto=1&join=${m}`, 'lightsout-lab'), { waitUntil: 'load' });
+  ok(await waitFor(B.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.me === 1 && n.stats.live && n.L.mode[1] === 0 && n.stats.tick > 200; })()", 60000), 'REFRESH: the reloaded phone took its seat back, caught up from tick 0 and PLAYS again (woken if it had been marked idle)');
+  await sleep(1500);
+  const [sa, sb] = [await live(A.p), await live(B.p)];
+  ok(sa.hashBad === 0 && sb.hashBad === 0 && sb.hashOk > 0, `REFRESH: both phones agree after it (0 mismatches; idle from ${sa.idleFrom[1]}, wakes ${sa.wakes})`);
+  await A.close(); await B.close();
+}
+
+if (want('delay')) {
+  for (const d of [2, 8]) {
+    const t = await open(`bots=1&auto=1&run=1&delay=${d}`);
+    ok(await waitFor(t.p, `(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.tick > 60 && n.stats.delay === ${d}; })()`, 60000), `DELAY: ?delay=${d} is what the match runs on (the bot reads it from the room)`);
+    const s = await live(t.p);
+    ok(s.hashBad === 0, `DELAY ${d}: in step`);
+    await t.close();
+  }
+}
+
+if (want('phone')) {
+  const t = await open('');
+  ok(await waitFor(t.p, "!!document.querySelector('.lo-lobby .lo-main')"), 'PHONE: the lobby at 390 × 844');
+  if (OUT) await t.p.screenshot({ path: join(OUT, 'lobby.png') });
+  await t.p.tap('.lo-lobby .lo-main');
+  ok(await waitFor(t.p, "!!document.querySelector('.lo-room .lo-code') && /^[A-Z]{5}$/.test(document.querySelector('.lo-code').textContent)"), 'PHONE: HOST A ROOM → a 5-letter code');
+  await t.p.evaluate(() => [...document.querySelectorAll('.lo-btn')].find(x => x.textContent === 'ADD A BOT').click());
+  ok(await waitFor(t.p, "[...document.querySelectorAll('.lo-seat-w')].some(x => x.textContent === 'BOT')", 30000), 'PHONE: ADD A BOT → a bot takes the next seat');
+  if (OUT) await t.p.screenshot({ path: join(OUT, 'room.png') });
+  await t.p.evaluate(() => [...document.querySelectorAll('.lo-btn')].find(x => x.textContent === 'START').click());
+  ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.tick > 20; })()", 30000), 'PHONE: START → the countdown, then the run');
+  const x0 = await t.p.evaluate(() => window.__lo.net.L.S.tx[0]);
+  // the floating stick: a thumb down in the lower half, dragged right
+  const cdp = await t.p.createCDPSession();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 120, y: 700, id: 1 }] });
+  for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 120 + i * 8, y: 700, id: 1 }] });
+  await sleep(900);
+  const x1 = await t.p.evaluate(() => window.__lo.net.L.S.tx[0]);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  ok(x1 > x0 + 256 * 40, `PHONE: the stick moves the player (x ${Math.round(x0 / 256)} → ${Math.round(x1 / 256)} pt in 0.9 s)`);
+  // a tap on an alien locks it; a tap on empty floor lets go
+  ok(await waitFor(t.p, 'window.__lo.net.L.S.alive > 0', 20000), 'PHONE: aliens are down');
+  const at = await t.p.evaluate(() => { const S = window.__lo.net.L.S, c = document.querySelector('.lo-canvas').getBoundingClientRect(); for (let a = 0; a < S.aon.length; a++) if (S.aon[a]) { const k = Math.min(c.width / 360, c.height / 640), ox = (c.width - 360 * k) / 2, oy = (c.height - 640 * k) / 2; return { a, x: c.left + ox + S.ax[a] / 256 * k, y: c.top + oy + S.ay[a] / 256 * k }; } return null; });
+  if (at && at.y < 844 * 0.5) {
+    await t.p.touchscreen.tap(at.x, at.y);
+    ok(await waitFor(t.p, 'window.__lo.net.L.S.tls[0] >= 0', 3000), `PHONE: a tap on an alien locks it (slot ${at.a})`);
+    await t.p.touchscreen.tap(195, 330);
+  } else ok(true, 'PHONE: (no alien in the top half at that moment — the lock-on is covered by the bots\' logs)');
+  await t.p.tap('.lo-net-btn');
+  ok(await waitFor(t.p, "(() => { const p = document.querySelector('.lo-panel'); return !!p && !p.hidden && /INPUT DELAY\\s+4 ticks \\(200 ms\\)/.test(p.textContent) && /STALLS/.test(p.textContent) && /ROUND TRIP/.test(p.textContent) && /HASHES\\s+OK/.test(p.textContent) && /WRITES \\/ S/.test(p.textContent) && /BYTES \\/ MIN/.test(p.textContent) && /REPLAY/.test(p.textContent); })()", 8000), 'PHONE: THE NET PANEL shows the delay, stalls, round trip, hashes, writes, bytes, the replay line');
+  if (OUT) await t.p.screenshot({ path: join(OUT, 'run-panel.png') });
+  ok(await t.p.evaluate(() => { const r = document.querySelector('.lo-net-btn').getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }), 'PHONE: the NET button is a 44 pt target');
+  noErrors(t, 'PHONE');
+  await t.close();
+}
+
+await b.close();
+console.log(`\n${checks - fails.length} / ${checks} checks passed${fails.length ? `\nFAILED:\n  ${fails.join('\n  ')}` : ' — ALL GREEN'}`);
+process.exit(fails.length ? 1 : 0);

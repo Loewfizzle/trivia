@@ -110,6 +110,7 @@ export const set = write('set');
 export const update = write('update');
 export const remove = write('remove');
 export const onValue = call('onValue');
+export const onChildAdded = call('onChildAdded');   // (LIGHTS OUT P1: the lockstep's input log arrives child by child — never the whole node again)
 export const off = call('off');
 export const onDisconnect = call('onDisconnect');
 export const serverTimestamp = call('serverTimestamp');
