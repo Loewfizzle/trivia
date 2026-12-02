@@ -67,3 +67,9 @@ CUSTOMIZE: r1 (CARD, held card + held emblem) → r2 (CARD · GLOW · TUBE, tigh
 ## OPEN FOR BEN
 - Nothing new needs his call. Two picks to eyeball on his phone: the house's pink flame on the XP screen (the mockup drew an orange one) and the tile line
   wrapping "ACHIEVEMENT · 24%" onto two lines on 390's narrow tiles (never cut).
+
+## FINAL TESTS (the mini PC, fresh emulators + serve.mjs --emu, nothing else busy)
+unit 3,115 · smoke 27 / 27 · e2e-profiles 148 / 148 · e2e-endboard 325 / 325 · e2e-this-week 79 / 79 · wk-board-taps 53 / 53 (WebKit, the nine tabs) · /api server
+83 / 83 · daily-week 8 / 8 · rules 112 / 112 · harbor 330 checks in 18 groups: core · dock · holiday · champsky · panel (152 / 152) + the show job's nine
+(neon · party · sky · life · quietbuilding · billboard · trivision · trivision-rebuild · trionce) + the holiday job's thanks · panelrows · citylife ·
+sightings (178 / 178). The full harbor suite runs in the cloud on the tagged push.
