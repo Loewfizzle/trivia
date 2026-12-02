@@ -126,3 +126,8 @@ the rare moment (H6A's word). Most runs end by a car (57–82 %), then the Black
 3. **YOUR CALL — THE FAR LINE** (1,300 lanes, v3 match / daily — held, never refused): the number is `hold.js#HOLD_FAR`.
 4. YOUR iPHONE: https://neonspeakeasy.com/jaywalk-lab.html?cv=3&mode=match&ship=1 (the flyby, 15 s in) · …&mode=daily&ship=1&tod=noon (by day) ·
    a real match with the family after 4 am Dec 3 — the podium only after the LAST one is out.
+
+## THE CLOUD (the tagged push fafa5971 — GitHub run 46903707966)
+unit + whole-match simulations ✓ · rules 112 / 112 ✓ · `/api` 81 / 83 — the SAME 2 FREEFALL cases as the run before this pass (46890008996, HIGH
+RISE ENDLESS: `F4B → THE GO-LIVE` · THE HELD WINNER's FREEFALL fixture) — that step stops the job, so the cloud's smoke + CONN did not run
+(smoke 27 / 27 locally). Every JAYWALK case green. Not this pass's: the FREEFALL chat.
