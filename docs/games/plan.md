@@ -1150,3 +1150,13 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - (Dec 1) HE11: the four-colour deck's clubs are a deeper, darker green that reads on every felt (casino, cabin, apartment).
 - (Dec 1) HE11: ONE EXIT BUTTON, ONE SPOT (top-left, under the ☰). A player who isn't the host sees LEAVE TABLE. The host taps it and gets a two-button choice: LEAVE TABLE (the game goes on, the host passes to someone else) or END SESSION FOR EVERYONE (CASH: the ledger; TOURNAMENT: END GAME, placed by chips). The separate END SESSION bar and the LEAVE button by your cards are retired. The leave rules stay as they are (between hands at once; in a hand LEAVE AFTER THIS HAND / CANCEL).
 - (Dec 1) HE11: NO PILLS in HOLD'EM (Ben's standing rule, Nov 13): every pill-shaped badge or label (the seat's hand tag e.g. PAIR, the winning hand line e.g. PAIR OF TENS, the POT · 620 → ZACK line, any other) becomes the house's non-pill style (a foil text line / a tag).
+
+## FREEFALL — ENDLESS (Dec 1)
+- (Dec 1) Every mode (solo, match, daily) is ENDLESS: a run ends only at the player's own out (red, the dark, a leave). No finish floor, no time cap, no clock. ("The one time someone gets to 400, the game must not end because of an arbitrary rule.")
+- (Dec 1) THE BOTTOM (floor 200) is a moment you fall THROUGH in every mode (solo's existing path). ROCK BOTTOM still = reached 200 in one counted run.
+- (Dec 1) THE TRENCH keeps getting slowly harder past its 4th lap (it leveled off ~floor 360) — inside every fairness rule — so every run ends by skill. The darkness pace is unchanged.
+- (Dec 1) A HIDDEN SAFETY CEILING (server only: replay length / proof size / function time), set far past anything human, measured from the bots; never felt as a rule; the number named in docs/freefall.md.
+- (Dec 1) MATCHES: an out player watches (WATCH) as today and can leave any time; their own XP / floors / cards settle at their OWN out; the winner, the podium and Call the Winner settle when the LAST player is out. Leaving never blocks anyone.
+- (Dec 1) THE DAILY: each of the 3 tries runs to the player's own out. DAILY POINTS unchanged (core/daily-points.js — 100 max; anything past the top = 100); the daily's board ranks the real floors.
+- (Dec 1) A NEW RULE SET (the server replays every result): every existing run keeps 'classic'; new runs play the new set.
+- (Dec 1) The WRAP pass's match countdown (the last-10-s clock, tick, bell, TIME'S UP) is removed — there is no clock.
