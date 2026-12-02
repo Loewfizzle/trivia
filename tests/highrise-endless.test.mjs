@@ -15,6 +15,7 @@ import { createGame, nextStep, finalPatch, rescore } from '../js/games/highrise/
 import { capAt, lastTickOf, liveOf, END_GRACE_MS, IDLE_OUT_MS } from '../js/games/highrise/match.js';
 import { HOLDS, ROOM_HOLDS, ENDLESS_DAY, dayRules, legEnd, nextHoldTick, standAfter, floorsAfter, judgeHeld, shareOf, GRACE_MS } from '../js/games/highrise/held.js';
 import { highriseMatch } from '../api/_lib/highrise.js';
+import { isCopy as isCopyOf } from '../js/games/highrise/copycat.js';
 import { hashString } from '../js/core/rng.js';
 import { hrInputs, F_MAX } from '../js/games/highrise/daily-share.js';
 import { dailyPoints } from '../js/core/daily-points.js';
@@ -180,4 +181,23 @@ export function endlessDigest() {
 if (process.argv.includes('--print')) console.log(endlessDigest());
 test('THE ENDLESS ROW\'s DIGEST: the same tap logs → the same runs on every engine, to the tick (pinned Dec 2)', () => {
   assert.equal(endlessDigest(), ENDLESS_GOLD);
+});
+
+test('ANTI-CHEAT PAST 200 (Group 4 — scripts/highrise-hold-sim.mjs 4000 --endless): no honest near-perfect run held on the endless row, every script still is; THE COPYCAT flags no honest room, every copy — the lines unchanged', async () => {
+  const { playLog, judged, honestBot, SCRIPTS, copySweep, copyOf } = await import('../scripts/highrise-hold-sim.mjs');
+  const { HOLD } = await import('../js/games/highrise/hold.js');
+  assert.deepEqual(JSON.parse(JSON.stringify(HOLD)), { exact: { from: 40, share: 0.85 }, even: { from: 40, share: 0.9 }, streak: 340, window: { streak: 190, floors: 200, loose: 0.085 }, spread: { from: 80, zero: 0.42 } }, 'THE HOLD\'s lines: unchanged by ENDLESS');
+  for (const mode of ['match', 'daily']) {
+    for (const id of ['sim9', 'nearPerfect', 'good']) for (let i = 0; i < 60; i++) {
+      const seed = `ac-${mode}-${id}-${i}`, P = playLog(seed, mode, honestBot(id, seed), { rules: 'endless', holdAt: mode === 'daily' && i % 2 ? 17 : 0 });
+      assert.equal(judged(seed, mode, P, 'endless').h, null, `${id} ${mode} ${i} (${P.floor} floors): never held`);
+    }
+    for (const k of ['perfect', 'coin', 'window', 'late', 'slip']) for (let i = 0; i < 20; i++) {
+      const seed = `sc-${mode}-${k}-${i}`, P = playLog(seed, mode, SCRIPTS[k](seed), { rules: 'endless' });
+      assert.ok(P.floor > 150 && judged(seed, mode, P, 'endless').h, `the ${k} script on ${mode}: HELD (${P.floor} floors)`);
+    }
+  }
+  const o = copySweep(6, undefined, 'endless-room', 'endless');
+  assert.equal(o.flagged, 0, 'honest rooms on the endless row: no copy called');
+  for (const j of [0, 1]) { const c = copyOf('endless-cp', 10, j, 'L', 'endless'); assert.ok(c.C.length >= 60 && isCopyOf(c.s), `a ±${j} copy of a σ 10 leader: called (${c.C.length} floors)`); }
 });

@@ -986,7 +986,7 @@ export function createStage(app, o = {}) {
       setNum(run.floor);
       const b = bandAt(run.floor); if (band.textContent !== BANDS[b].name) band.textContent = BANDS[b].name;
       // (S4B: the clock's ONE text node — a second's change writes its data, never a new node; no clock at all in solo)
-      if (cap != null) { const text = clockText(left * TICK_HZ); if (clockT.data !== text) clockT.data = text; }
+      if (cap != null) { const text = clockText(left * TICK_HZ); if (clockT.data !== text) clockT.data = text; } else if (clockT.data !== '') clockT.data = '';   // (ENDLESS: no clock — a classic run's last time cleared)
       if (TR) TR.lap(PH.num);
     }
     if (run.floor !== needFloor && frameN >= landF + LATER_NUM) { needFloor = run.floor; flyCheck(); }   // (S4A FIX 2: never on the landing frame — a model's fetch / THE MOTHERSHIP's hull is begun two frames later)

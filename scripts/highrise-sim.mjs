@@ -3,15 +3,18 @@
 // floor 200 for those who do. THE SPEED CURVE (tuning.js#SWEEP) is tuned until the table hits the owner's targets:
 //   sloppy median 30–60 s · good median 2–3 min · near-perfect floor 200 in ≈ 3:00–4:00, most of its runs · casual between.
 //   node scripts/highrise-sim.mjs [seeds = 2000] [--json]
+//   node scripts/highrise-sim.mjs --endless [seeds = 4000]   (ENDLESS, Dec 1 — the endless row's match + daily: every bot + the perfect-timing
+//   ORACLE to its own out, no stop floor — the longest runs THE CEILING is set from; docs/highrise.md "ENDLESS")
 // (an endless SOLO run is stopped at floor SOLO_STOP — S1: a bot that never slipped never ended; S2's SOLO PAST 200 tightening ends
 //  every run long before it — the table still says if any was stopped)
-import { createRun, isOver } from '../js/games/highrise/engine.js';
+import { createRun, isOver, slideOff } from '../js/games/highrise/engine.js';
+import { RULE_SETS, runTicksMax } from '../js/games/highrise/rules.js';
 import { BOTS, BOT_IDS, gaussBot, playBot } from '../js/games/highrise/bot.js';
 import { TICK_HZ, SWEEP, TIGHT, WOBBLE, PERFECT, GROW, GROW_STREAK, BEAT, MODES, CLOUDS_FLOOR, TOP_FLOOR } from '../js/games/highrise/tuning.js';
 
 export const SOLO_STOP = 1200;
 const pct = (sorted, p) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : 0);
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const mmss = s => { const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };   // (ENDLESS: whole seconds first — never "5:60")
 
 /** one bot, one mode, `n` seeds → its numbers (times in seconds) */
 export function simBot(id, mode, n, tag = 's') {
@@ -37,8 +40,32 @@ export function simBot(id, mode, n, tag = 's') {
   };
 }
 
+/** THE ORACLE: the best ANY player can do — the tick of the slab's two sweeps with the smallest offset */
+export const oracle = r => { let best = r.s0, bo = 1e9; for (let t = r.s0; t < r.s0 + 2 * r.S; t++) { const o = Math.abs(slideOff(r.S, r.e, t - r.s0, r.R.travel)); if (o < bo) { bo = o; best = t; } } return best; };
+/** ENDLESS — one player on the endless row, `n` seeds, to its own out → floors + minutes (p50 · p90 · p99 · max) + how they ended */
+export function simEndless(bot, mode, n, tag) {
+  const fl = [], mn = [], end = {};
+  for (let i = 0; i < n; i++) {
+    const seed = `${tag}${i}`, run = createRun({ seed, mode, rules: 'endless' });
+    playBot(run, typeof bot === 'number' ? gaussBot({ sigmaMs: bot, seed }) : bot);
+    fl.push(run.floor); mn.push(run.end / TICK_HZ / 60); end[run.st === 'out' ? run.cause : run.st] = (end[run.st === 'out' ? run.cause : run.st] || 0) + 1;
+  }
+  fl.sort((a, b) => a - b); mn.sort((a, b) => a - b);
+  const q = a => [pct(a, 0.5), pct(a, 0.9), pct(a, 0.99), a[a.length - 1]];
+  return { floors: q(fl), mins: q(mn), end };
+}
+
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop());
-if (isMain) {
+if (isMain && process.argv.includes('--endless')) {
+  const n = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 4000, E = RULE_SETS.endless;
+  console.log(`HIGH RISE ENDLESS — the endless row (THE CEILING ${E.ceiling} floors · the longest a run can last ${mmss(runTicksMax(E) / TICK_HZ)}) · ${n} seeds a player a mode`);
+  console.log('| mode | player | floors p50 · p90 · p99 · max | minutes p50 · p90 · p99 · max | how they ended |');
+  console.log('| --- | --- | --- | --- | --- |');
+  for (const mode of ['match', 'daily']) for (const [name, bot] of [['oracle', oracle], ...[1, 3, 5, 7, 10, 15, 25, 40, 60].map(s => [`σ ${s} ms`, s])]) {
+    const r = simEndless(bot, mode, n, `e${mode[0]}${name}`);
+    console.log(`| ${mode} | ${name} | ${r.floors.join(' · ')} | ${r.mins.map(m => mmss(m * 60)).join(' · ')} | ${Object.entries(r.end).map(([k, v]) => `${k} ${v}`).join(' · ')} |`);
+  }
+} else if (isMain) {
   const n = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 2000, json = process.argv.includes('--json'), rows = [];
   for (const mode of ['solo', 'match']) for (const id of BOT_IDS) rows.push(simBot(id, mode, n));
   if (json) console.log(JSON.stringify(rows));
