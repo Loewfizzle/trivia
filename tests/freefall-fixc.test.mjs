@@ -17,8 +17,8 @@ import { freefallMatch, copyScore, isCopy, COPY, prefixFloor } from '../api/_lib
 
 const MS = 1000 / 60, CODE = 'TEST', G0 = 1_800_000_000_000;
 /** THE PERFECT SCRIPT (the review's p1): reads the tower, spins toward the nearest gap at `spin` a tick */
-function perfectRun(seed, mode, { spin = MAX_SPIN, maxFloor = Infinity } = {}) {
-  const run = createRun({ seed, mode }), cap = MODES[mode].capTicks;
+function perfectRun(seed, mode, { spin = MAX_SPIN, maxFloor = Infinity, rules = 'classic' } = {}) {
+  const run = createRun({ seed, mode, rules }), cap = run.R.modes[mode].capTicks;
   for (let T = 0; !isOver(run) && T < cap && run.floor < maxFloor; T++) {
     const fl = floorNow(run);
     let best = null;
@@ -29,18 +29,20 @@ function perfectRun(seed, mode, { spin = MAX_SPIN, maxFloor = Infinity } = {}) {
   if (!isOver(run)) stepTo(run, cap);
   return run;
 }
-const nodeOfBot = (B, S, lagMs = 0, go = S.g0) => ({ go, c: Object.fromEntries(B.chunks.map((k, i) => [i, { s: k.s, at: Math.round(S.playAt + k.at * MS) + lagMs }])), e: B.end.e });
+// (FREEFALL ENDLESS: the bots play the deep row — what new matches play — and their nodes name it, as the phone's do)
+const nodeOfBot = (B, S, lagMs = 0, go = S.g0) => ({ go, rs: S.rs, c: Object.fromEntries(B.chunks.map((k, i) => [i, { s: k.s, at: Math.round(S.playAt + k.at * MS) + lagMs }])), e: B.end.e });
 
 test('S3 THE HOLD: no sim bot is ever held (4 bots × solo + match × 30 seeds); the scripts always are', () => {
   assert.deepEqual(FF_HOLD, { bestRun: 40, from: 100, rate: 0.3 });
-  for (const mode of ['solo', 'match']) for (const id of BOT_IDS) for (let i = 0; i < 30; i++) {
-    const run = createRun({ seed: `fxh-${mode}-${id}-${i}`, mode });
+  // (FREEFALL ENDLESS: both rows, every mode — the deep row's match + daily fall past floor 200 now: the line still holds no honest run there)
+  for (const rules of ['classic', 'deep']) for (const mode of ['solo', 'match', 'daily']) for (const id of BOT_IDS) for (let i = 0; i < 30; i++) {
+    const run = createRun({ seed: `fxh-${mode}-${id}-${i}`, mode, rules });
     playBot(run, makeBot(id, `b${i}`));
     const r = resultOf(run), row = { f: r.floor, b: r.bounces, br: r.bestRun };
     assert.equal(ffTooPerfect(row), false, `${mode} ${id} #${i}: floor ${r.floor} · ${r.bounces} bounces · best run ${r.bestRun} — never held`);
   }
-  for (const [spin, why] of [[MAX_SPIN, 'MAX SPIN'], [68, 'a human\'s spin'], [40, 'a slow spin']]) for (let i = 0; i < 6; i++) {
-    const r = resultOf(perfectRun(`fxs-${i}`, 'solo', { spin, maxFloor: 400 }));
+  for (const rules of ['classic', 'deep']) for (const mode of ['solo', 'match']) for (const [spin, why] of [[MAX_SPIN, 'MAX SPIN'], [68, 'a human\'s spin'], [40, 'a slow spin']]) for (let i = 0; i < 6; i++) {
+    const r = resultOf(perfectRun(`fxs-${i}`, mode, { spin, maxFloor: 400, rules }));
     if (r.floor < 60) continue;   // (a slow script that died early earns nothing worth holding)
     assert.equal(ffTooPerfect({ f: r.floor, b: r.bounces, br: r.bestRun }), true, `the script at ${why}: floor ${r.floor} · ${r.bounces} bounces · best run ${r.bestRun} — HELD`);
   }
@@ -53,19 +55,19 @@ test('S3 THE HOLD: no sim bot is ever held (4 bots × solo + match × 30 seeds);
 
 test('S2 THE COPYCAT: the review\'s probes — a copy 400 ms behind, a copy 1.5 s behind (+ the copy + ONE landing: the pass log) — are refused as `copy` (still PLAYED); honest rooms never', () => {
   for (let m = 0; m < 6; m++) {
-    const matchId = `cp${m}`, S = matchStart(CODE, matchId, { A: { go: G0 } });
+    const matchId = `cp${m}`, S = matchStart(CODE, matchId, { A: { go: G0, rs: 'deep' } });
     const A = botRun(S.seed, 1, { bot: 'great' }), nodeA = nodeOfBot(A, S);
-    const copy = { go: G0 + 30, c: Object.fromEntries(Object.entries(nodeA.c).map(([i, k]) => [i, { s: k.s, at: k.at + 400 }])) };
+    const copy = { go: G0 + 30, rs: 'deep', c: Object.fromEntries(Object.entries(nodeA.c).map(([i, k]) => [i, { s: k.s, at: k.at + 400 }])) };
     const M = freefallMatch({ code: CODE, matchId, uids: ['A', 'B'], nodes: { A: nodeA, B: copy } });
     assert.equal(M.game.results.B.bad, 'copy', `room ${m}: the copy is refused`); assert.ok(!M.game.results.A.bad);
     assert.ok(M.played.includes('B'), '… it still PLAYED (prefixFloor)'); assert.equal(gameStandings(M.game)[0].uid, 'A');
     // a copy of A's moves 1.5 s behind on its own clock: the same landings — refused
-    const late = { go: G0 + 30, c: Object.fromEntries(Object.entries(nodeA.c).map(([i, k]) => [i, { s: k.s, at: k.at + 1500 }])) };
+    const late = { go: G0 + 30, rs: 'deep', c: Object.fromEntries(Object.entries(nodeA.c).map(([i, k]) => [i, { s: k.s, at: k.at + 1500 }])) };
     assert.equal(freefallMatch({ code: CODE, matchId, uids: ['A', 'B'], nodes: { A: nodeA, B: late } }).game.results.B.bad, 'copy');
   }
   // honest rooms (8 bots, the same tower): no pair is a copy — the pass's sims ran 60 rooms / 1,680 pairs (most alike: 17 in a row, 73 %)
   for (let m = 0; m < 6; m++) {
-    const matchId = `hn${m}`, S = matchStart(CODE, matchId, { b0: { go: G0 } }), nodes = {}, uids = [];
+    const matchId = `hn${m}`, S = matchStart(CODE, matchId, { b0: { go: G0, rs: 'deep' } }), nodes = {}, uids = [];
     for (let k = 0; k < 8; k++) { const B = botRun(S.seed, k, { bot: ['great', 'great', 'good', 'human', 'great', 'good', 'human', 'sloppy'][k] }); nodes[B.uid] = nodeOfBot(B, S, 0, G0 + k); uids.push(B.uid); }
     const M = freefallMatch({ code: CODE, matchId, uids, nodes });
     for (const u of uids) assert.notEqual(M.game.results[u].bad, 'copy', `room ${m}: ${u} is never called a copy`);
@@ -80,7 +82,7 @@ test('S2 THE COPYCAT: the review\'s probes — a copy 400 ms behind, a copy 1.5 
 
 test('S4 A MATCH\'s END-BURST: a run that ends inside a burst counts it only after ≤ 20 s of silence; a solo keeps the old rule', () => {
   assert.equal(END_BURST_MS, 20000);
-  const S = matchStart(CODE, 'eb1', { A: { go: G0 } });
+  const S = matchStart(CODE, 'eb1', { A: { go: G0, rs: 'deep' } });
   const B = botRun(S.seed, 2, { bot: 'great' }), honest = nodeOfBot(B, S);
   const whole = judgeMatch({ seed: S.seed, node: honest, playAt: S.playAt });
   assert.ok(whole.ok && !whole.cut, whole.why);
@@ -160,10 +162,10 @@ test('GROUP 5 — N1 the call\'s picks (on-time GO, not lost; no sheet past the 
 
 test('S2 — WHO CAME LATER is judged PER SHARED LANDING (the review: a mean over chunks can be gamed): an honest leader whose last chunks came in a 5 s burst is never the one refused', async () => {
   const { laterOf } = await import('../api/_lib/freefall.js');
-  const S = matchStart(CODE, 'lt1', { A: { go: G0 } });
+  const S = matchStart(CODE, 'lt1', { A: { go: G0, rs: 'deep' } });
   const A = botRun(S.seed, 1, { bot: 'great' }), nodeA = nodeOfBot(A, S), keys = Object.keys(nodeA.c).map(Number), cut = keys.length - 20;
   for (const k of keys) if (k >= cut) nodeA.c[k] = { ...nodeA.c[k], at: nodeA.c[k].at + 5000 };   // (A's own dropped signal at the end)
-  const copy = { go: G0 + 30, c: Object.fromEntries(keys.map(k => [k, { s: nodeA.c[k].s, at: nodeA.c[k].at + 400 }])) };
+  const copy = { go: G0 + 30, rs: 'deep', c: Object.fromEntries(keys.map(k => [k, { s: nodeA.c[k].s, at: nodeA.c[k].at + 400 }])) };
   const M = freefallMatch({ code: CODE, matchId: 'lt1', uids: ['A', 'B'], nodes: { A: nodeA, B: copy } });
   assert.equal(M.game.results.B.bad, 'copy'); assert.ok(!M.game.results.A.bad, JSON.stringify(M.game.results.A));
   assert.equal(typeof laterOf, 'function');

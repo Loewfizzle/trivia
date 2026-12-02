@@ -7,9 +7,11 @@ import assert from 'node:assert/strict';
 import { createRun, stepTo, turn, hold, isOver, resultOf, logOf as engineLog, floorNow } from '../js/games/freefall/engine.js';
 import { judgeRun, isHold, replay } from '../js/games/freefall/replay.js';
 import { makeBot, playBot, BOT_IDS } from '../js/games/freefall/bot.js';
-import { MODES, TICK_HZ, SLICES, BALL, GAP, TURN } from '../js/games/freefall/tuning.js';
+import { RULE_SETS, TICK_HZ, SLICES, BALL, GAP, TURN } from '../js/games/freefall/tuning.js';
 import { kindAtTick, sliceStart, wrap, angDiff } from '../js/games/freefall/tower-gen.js';
 import { HOLDS, ROOM_HOLDS, LEAD_MS, legEnd, logOf, judgeTry, judgedLog, standAfter, resumeProblem, packLeg, ffScore, ffFloors, ffTick, nextHoldKind, holdsLeft, holdsOf, legsOf, eventsBefore } from '../js/games/freefall/legs.js';
+// (FREEFALL ENDLESS, Dec 1: a run made here names no rule set = a CLASSIC run — this file's numbers are the classic row's)
+const MODES = RULE_SETS.classic.modes;
 
 const MS = 1000 / TICK_HZ;
 const G0 = Date.UTC(2026, 10, 28, 18, 0, 0);

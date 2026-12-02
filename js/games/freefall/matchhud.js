@@ -1,5 +1,5 @@
 // FREEFALL — THE MATCH's HUD (F4B — docs/freefall.md "THE … matchhud.js#1
-// FIX D: THE RAIL, the callouts, LAST ONE STANDING, the clock + the watch line are drawn IN THE 3D PICTURE (hudgl.js); their nodes here are the
+// FIX D: THE RAIL, the callouts, LAST ONE STANDING + the watch line are drawn IN THE 3D PICTURE (hudgl.js); their nodes here are the
 // hidden sources of their look. 3 · 2 · 1 (before the fall) + the OUT card + Call the Winner's sheet (after it) stay in the page.
 import { h } from '../../ui/dom.js';
 import { MODES } from './tuning.js';
@@ -23,12 +23,12 @@ export function createMatchHud({ busy = () => false, hud: H } = {}) {
   const count = h('div.ff-count', { hidden: true, 'aria-live': 'assertive' }, countN, countNames);
   const railIn = h('div.ff-rail-in'), rail = h('div.ff-rail', { hidden: true, 'aria-hidden': 'true' }, h('i.ff-rail-line'), h('i.ff-rail-foot'), railIn);
   const src = { dot: h('i.ff-rail-dot'), name: h('span.ff-rail-name') };
-  const clock = h('div.ff-clock'), over = h('div.ff-over'), watch = h('div.ff-watch', { role: 'status' });
+  const over = h('div.ff-over'), watch = h('div.ff-watch', { role: 'status' });
   const outs = h('div.ff-outs'), out = h('div.ff-out'), outQ = [];
   const i1 = h('i'), i2 = h('i'), lspan = h('span', i1, i2), lastEl = h('div.ff-last', { hidden: true, 'aria-hidden': 'true' }, h('b', 'LAST ONE STANDING'), lspan);
   const sr = h('span.ff-banner-live', { role: 'status', 'aria-live': 'polite' });   // (LAST ONE STANDING + a rival out, for a reader)
   let outN = 0, outTotal = 0, lastTotal = 0, lastText = '', lastT = 0;
-  const el = h('div.ff-match', rail, clock, count, outs, over, watch, lastEl, sr);
+  const el = h('div.ff-match', rail, count, outs, over, watch, lastEl, sr);
   let outWait = 0, gen = 0; // matchhud#4
   const lines = [];
   function nextOut() {
@@ -43,12 +43,12 @@ export function createMatchHud({ busy = () => false, hud: H } = {}) {
   }
   const recs = new Map();   // uid → the rail's record { uid, me, hex, name, rn, out, cls, y, ny } (the GL HUD eases + draws it)
   const list = [], spread = [];
-  let railH = 0, countKey = null, namesKey = null, clockKey = '', watchKey = '', outCard = null, keyNow = '';
+  let railH = 0, countKey = null, namesKey = null, watchKey = '', outCard = null, keyNow = '';
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { railH = railIn.clientHeight; }) : null;
   if (ro) ro.observe(railIn);
 
   return {
-    el, over, src: { rail: { el: rail, inner: railIn, dot: src.dot, name: src.name }, outs, out, last: { el: lastEl, span: lspan, i: [i1, i2] }, clock, watch },
+    el, over, src: { rail: { el: rail, inner: railIn, dot: src.dot, name: src.name }, outs, out, last: { el: lastEl, span: lspan, i: [i1, i2] }, watch },
     /** 3 · 2 · 1 · GO (+ GET READY) — and, once, the names lined up ([{ name, hex, me }]) */
     count(text, names) {
       const key = text || '';
@@ -96,7 +96,6 @@ export function createMatchHud({ busy = () => false, hud: H } = {}) {
       clearTimeout(lastT); const g0 = gen; lastT = setTimeout(() => { if (g0 === gen) lastText = ''; }, LAST_CARD_MS);
     },
     /** the last half minute: "0:27" ('' = hidden) · `ten` = the last 10 s (the big one) */
-    clock(text, ten) { if (text !== clockKey) { clockKey = text; H.clock(text, ten); } },
     // OUT / THE BOTTOM / TIME'S UP — the cause's words over the … matchhud.js#7
     outCard(o) {
       if (outCard) { outCard.remove(); outCard = null; }
@@ -113,14 +112,14 @@ export function createMatchHud({ busy = () => false, hud: H } = {}) {
     reset() {
       countKey = null; namesKey = null; count.hidden = true; countN.textContent = ''; countNames.replaceChildren();
       recs.clear(); list.length = 0; rail.hidden = true; H.railOff();
-      clockKey = ''; watchKey = ''; H.clock(''); H.watch('');
+      watchKey = ''; H.watch('');
       gen++; clearTimeout(outWait); outWait = 0; clearTimeout(lastT);
       outQ.length = 0; lines.length = 0; outN = 0; outTotal = 0; lastTotal = 0; lastText = '';
       H.reset();
       if (outCard) { outCard.remove(); outCard = null; }
       over.replaceChildren();
     },
-    info: () => ({ count: countKey || '', names: countNames.childElementCount, rail: !rail.hidden, dots: list.map(d => ({ uid: d.uid, y: d.y, cls: d.cls, name: d.me ? '' : d.rn, ny: d.ny })), clock: clockKey, watching: watchKey, outCard: !!outCard, railH, outs: lines.slice(), outTotal, last: lastText, lastTotal, key: keyNow }),
+    info: () => ({ count: countKey || '', names: countNames.childElementCount, rail: !rail.hidden, dots: list.map(d => ({ uid: d.uid, y: d.y, cls: d.cls, name: d.me ? '' : d.rn, ny: d.ny })), watching: watchKey, outCard: !!outCard, railH, outs: lines.slice(), outTotal, last: lastText, lastTotal, key: keyNow }),
     destroy() { if (ro) ro.disconnect(); clearTimeout(lastT); },
   };
 }

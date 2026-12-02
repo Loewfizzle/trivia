@@ -1,8 +1,8 @@
 // FREEFALL — THE REPLAY + THE JUDGE (F1 — docs/freefall.md … replay.js#1
-import { TURN, MAX_LOG, HOLDS_MAX, SEED_MAX, ENTRY_CHARS_MAX, RULE_SETS, RULES_DEFAULT, ruleSet } from './tuning.js';
+import { TURN, MAX_LOG, HOLDS_MAX, SEED_MAX, ENTRY_CHARS_MAX, RULE_SETS, RULES_LEGACY, ruleSet } from './tuning.js';
 import { createRun, stepTo, turn, hold, isOver, resultOf, modeRow, angDiff } from './engine.js';
 
-const CLASSIC = RULE_SETS[RULES_DEFAULT];
+const CLASSIC = RULE_SETS[RULES_LEGACY];   // (ENDLESS: a log that names NO set = an old run = classic — new runs always name theirs)
 /** the rule set a log names: none named = "classic"; an unknown one = null (THE JUDGE refuses it) */
 export const rulesOf = rules => (rules == null ? CLASSIC : ruleSet(rules));
 
@@ -62,7 +62,7 @@ export function logProblem(log, mode, R = CLASSIC) {
  * did not take exactly as written, −1 = none) + `why` for it. Without `until` the run is played to its END — after the last move THE
  * DARKNESS (or the finish, or THE CAP) always ends it. `until` (a tick) = the run as it stands then (a run still going — a match scored live).
  */
-export function replay({ seed, mode = 'solo', log = [], until = null, rules = RULES_DEFAULT, ev = null } = {}) {
+export function replay({ seed, mode = 'solo', log = [], until = null, rules = RULES_LEGACY, ev = null } = {}) {
   if (until != null && !(Number.isSafeInteger(until) && until >= 0)) until = 0;   // (a bad `until` counts nothing — never the whole run)
   const run = createRun({ seed, mode, rules });
   let used = 0, bad = -1, why = '';

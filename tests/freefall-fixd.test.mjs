@@ -29,7 +29,7 @@ test('FIX D — IN A FALL NOTHING OVER THE CANVAS IS WRITTEN: the floor, the dar
   const f = body(s, '  function frame(now) {');
   assert.ok(f.indexOf('hudFrame(now);') > 0 && f.indexOf('hudFrame(now);') < f.indexOf('view.draw(R0, tauD, dt, lead);'));
   const mh = read(`${FF}matchhud.js`);
-  for (const head of ['    callout(text, hex) {', '    clock(text, ten) {', '    watching(text) {', '    sheet() {']) assert.doesNotMatch(body(mh, head), WRITES, `MH.${head.trim()} writes no page`);
+  for (const head of ['    callout(text, hex) {', '    watching(text) {', '    sheet() {']) assert.doesNotMatch(body(mh, head), WRITES, `MH.${head.trim()} writes no page`);
   assert.doesNotMatch(body(mh, '    rail(rows) {').replace('if (rail.hidden) { rail.hidden = false;', ''), WRITES, 'the rail: records only (the GL HUD eases + draws them) — the source shown once, at the match\'s start');
   const bn = read(`${FF}banner.js`);
   assert.doesNotMatch(body(bn, '    show(name, sub, onDone, cls) {').replace("live.textContent = `${name} — ${sub}`", ''), WRITES, 'a band\'s arrival: the GL HUD\'s frames (+ the reader\'s line 350 ms later)');
@@ -66,7 +66,7 @@ test('FIX D — THE SAME MOTION: the GL HUD\'s keyframes are the stylesheet\'s (
 
 test('FIX D — THE SOURCES: hidden (the look painted from them), the reader\'s line kept; HOW TO PLAY says "Multiplayer never pauses."', () => {
   const css = read('css/freefall-play.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.match(css, /\.ff-stage\.ff-gl :is\(\.ff-best, \.ff-hud, \.ff-banner, \.ff-rail, \.ff-clock, \.ff-outs, \.ff-last, \.ff-watch\) \{ visibility: hidden; will-change: auto; \}/);
+  assert.match(css, /\.ff-stage\.ff-gl :is\(\.ff-best, \.ff-hud, \.ff-banner, \.ff-rail, \.ff-outs, \.ff-last, \.ff-watch\) \{ visibility: hidden; will-change: auto; \}/);
   assert.match(css, /\.ff-stage\.ff-gl:is\(\.is-live, \.is-starting\) :is\(\.ff-note, \.ff-fps\) \{ visibility: hidden; \}/, 'the note + the fps line: in the picture / away while a run is on (the fps summary is back at the end)');
   assert.doesNotMatch(css, /\.ff-gl[^{]*\.ff-banners[^-]/, 'the bands\' box stays: the screen-reader line lives in it');
   assert.match(read(`${FF}stage.js`), /h\(`div\.ff-stage\.is-open\.ff-gl/);

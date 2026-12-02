@@ -1,7 +1,7 @@
 // FREEFALL — THE STAGE (F2 — docs/freefall.md "THE TEST … stage.js#1
 import { h } from '../../ui/dom.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { TICK_MS, TURN, SLICES, BALL, SAFE, GAP, RED, MODES, MODE_IDS, MAX_SPIN, SEED_MAX, FIRST, AREAS } from './tuning.js';
+import { TICK_MS, TURN, SLICES, BALL, SAFE, GAP, RED, MODES, MODE_IDS, MAX_SPIN, SEED_MAX, FIRST, AREAS, RULES_DEFAULT, ruleSet } from './tuning.js';
 import { createRun, stepTo, turn, setAngle, hold, isOver, resultOf, logOf, darkGap, floorNow } from './engine.js';
 import { sliceStart, sliceUnder, kindAtTick, wrap, angDiff, floorInto } from './tower-gen.js';
 import { replay, judgeRun, isHold } from './replay.js';
@@ -88,6 +88,9 @@ export function createStage(app0, o = {}) {
   let app = app0, acIn = new AbortController(); // stage#8
   const PAGE = !!o.page, FIXED = String(o.seed || '').slice(0, SEED_MAX);
   let MODE = MODE_IDS.includes(o.mode) ? o.mode : 'solo';   // (F4B: the cartridge's match sets it — setMatch)
+  // (ENDLESS: the rule set this page's runs play — a new run: RULES_DEFAULT ('deep'); a match: the MATCH's (adopt's `rs`); a held daily try: its own)
+  const rulesOf_ = rs => (rs && ruleSet(rs) ? rs : RULES_DEFAULT);
+  let RULES = rulesOf_(o.rules);
   const FROM = Math.max(0, Math.min(600, Math.floor(Number(o.from) || 0)));
   // THE LOOK (F3 — the match kit's shared DAY / NIGHT, … stage.js#9
   const LOOK_Q = o.look === 'day' || o.look === 'night' ? o.look : null, cleanLk = l => (l === 'day' ? 'day' : 'night');
@@ -303,14 +306,14 @@ export function createStage(app0, o = {}) {
   let momentsAt = Infinity, lastSaid = false;
   // (FIX A — S14: LAST ONE STANDING is said ONCE a match — a … stage.js#34
   const saidSeen = () => !!(o.said && o.said.seen(seed)), saidKeep = () => { if (o.said) o.said.keep(seed); };
-  let match = MODE === 'match' && (!!o.match || !!o.rivals), spect = false, sim = null, simShift = Math.max(0, Math.floor(Number(o.simShift) || 0)), playing = -1, clockSec = -1;
+  let match = MODE === 'match' && (!!o.match || !!o.rivals), spect = false, sim = null, simShift = Math.max(0, Math.floor(Number(o.simShift) || 0)), playing = -1;
   const ghosts = [], gData = new Float32Array(GHOSTS_MAX * GHOST_STRIDE), rows = [];
   const meRow = { uid: 'me', name: 'YOU', hex: '#ffffff', floor: 0, over: false, end: '', lost: false, gone: false, me: true };
   let watchUid = '', WA = null, evW = [], wfed = 0, wNew = false, rowsDirty = true, simNear = false, watchDelay = WATCH_DELAY;
   const UNIT = 2 * Math.PI / TURN;
   const reduceM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function restart(s = FIXED || newSeed()) {
-    seed = s; run = createRun({ seed, mode: MODE }); t0 = null; shown = false; endedAt = 0; starting = false; startN++; restartAt = performance.now();
+    seed = s; run = createRun({ seed, mode: MODE, rules: RULES }); t0 = null; shown = false; endedAt = 0; starting = false; startN++; restartAt = performance.now();
     ev = []; fed = 0; owed = 0; carry = 0; pre = 0; clamped = 0; drag = null; keyDir = 0; autoTick = 0;
     held = false; countAt = 0; away = false; hitches = 0; cN.fill(0); cMax.fill(0); spikeK = 0; kN.fill(0); kSum.fill(0); kMax.fill(0); pSum.fill(0); allWork = 0; allN = 0; longN = 0; longMax = 0; if (teach) teachOn(false); whipAt = -1e9; countN++; countTries = 0; stamped = false; overTold = false; runNote = '';
     if (!PAGE) setNote('');
@@ -326,7 +329,7 @@ export function createStage(app0, o = {}) {
     bedDue = 0; pendText = ''; pendPri = 0; finished = null; handed = false;
     darkV = ''; vDark = 0;
     // (F4B: a new run has no rivals yet — the bot room / the match's view sets them again)
-    sim = null; spect = false; ghosts.length = 0; rows.length = 0; view.ghosts(0, null); watchUid = ''; WA = null; playing = -1; clockSec = -1; rowsDirty = true;
+    sim = null; spect = false; ghosts.length = 0; rows.length = 0; view.ghosts(0, null); watchUid = ''; WA = null; playing = -1; rowsDirty = true;
     MH.reset(); stage.classList.remove('is-watch'); momentsAt = Infinity; lastSaid = false; unduck();
   }
   // `n` floors played at once through the REAL engine (a gap … stage.js#36
@@ -379,8 +382,9 @@ export function createStage(app0, o = {}) {
   /** F4A — the GO's answer: the run is the GO's own seed's (the opening stood on a stand-in tower: the real floors take their place as the
    *  tower SPINS UP — WHIP_MS), tick 0 = `G.t0` */
   function adoptGo(G) {
-    if (G.events) { adoptHeld(G.seed, G.events); if (G.at) resumeAt(G.at); return; }   // (DAILY A: a held try goes on)
-    seed = String(G.seed); run = createRun({ seed, mode: MODE }); ev = []; fed = 0;
+    RULES = rulesOf_(G.rs);   // (ENDLESS: the try's own rule set — the server's; a try that names none is a classic one)
+    if (G.events) { adoptHeld(G.seed, G.events, G.rs); if (G.at) resumeAt(G.at); return; }   // (DAILY A: a held try goes on)
+    seed = String(G.seed); run = createRun({ seed, mode: MODE, rules: RULES }); ev = []; fed = 0;
     view.reset(run); view.setBest(tapeFloor);
     whipAt = reduceM ? -1e9 : performance.now();
     runNote = String(G.note || ''); setNote(runNote);
@@ -478,7 +482,7 @@ export function createStage(app0, o = {}) {
     for (let i = 0; i < L.length; i++) {
       const p = L[i], hex = hexOk(p.hex), name = String(p.name || 'GHOST').toUpperCase().slice(0, 12);
       let g = ghosts[i];
-      if (!g || g.uid !== p.uid) { g = { uid: p.uid, name: '', hex: '', r: 0, g: 0, b: 0, G: createGhost(seed, 'match'), row: { uid: p.uid, name: '', hex: '', floor: 0, over: false, end: '', lost: false, gone: false, me: false, side: 1 } }; ghosts[i] = g; changed = true; }
+      if (!g || g.uid !== p.uid) { g = { uid: p.uid, name: '', hex: '', r: 0, g: 0, b: 0, G: createGhost(seed, 'match', RULES), row: { uid: p.uid, name: '', hex: '', floor: 0, over: false, end: '', lost: false, gone: false, me: false, side: 1 } }; ghosts[i] = g; changed = true; }
       if (g.name !== name || g.hex !== hex) { g.name = name; g.hex = hex; g.r = lin(parseInt(hex.slice(1, 3), 16)); g.g = lin(parseInt(hex.slice(3, 5), 16)); g.b = lin(parseInt(hex.slice(5, 7), 16)); g.row.name = name; g.row.hex = hex; changed = true; }
     }
     ghosts.length = L.length;
@@ -489,20 +493,20 @@ export function createStage(app0, o = {}) {
     const g = uid ? ghostOf(uid) : null;
     if (!g) { if (watchUid) { watchUid = ''; WA = null; stage.classList.remove('is-watch'); view.reset(run); view.adopt(run, ev, ev.length); hudFloor = -1; hudGap = -99; rowsDirty = true; if (sim) MH.watching(''); } return; }
     if (uid === watchUid) return;
-    watchUid = uid; WA = createWatch(seed, 'match'); evW = []; wfed = 0; wNew = true; watchDelay = WATCH_DELAY;
+    watchUid = uid; WA = createWatch(seed, 'match', RULES); evW = []; wfed = 0; wNew = true; watchDelay = WATCH_DELAY;
     view.pose('play'); hudFloor = -1; hudGap = -99; rowsDirty = true;
     stage.classList.add('is-watch'); setGold(false);
     if (sim) MH.watching(`WATCHING ${g.name} · TAP FOR THE NEXT`);   // (the bot room's own line — in the cartridge the view writes it, with the floor)
   }
   // the match's run lands (THE FIRST GO's seed + tick 0 — it … stage.js#51
   function adoptMatch(A) {
-    seed = String(A.seed); spect = !!A.spectate;
+    seed = String(A.seed); spect = !!A.spectate; RULES = rulesOf_(A.rs);
     startN++; // stage#52
-    run = createRun({ seed, mode: 'match' }); ev = []; fed = 0;
+    run = createRun({ seed, mode: 'match', rules: RULES }); ev = []; fed = 0;
     shown = spect; endedAt = 0; overTold = false; handed = false; finished = null; away = false; held = false; owed = 0; pre = 0; newBest = false; drag = null;
     view.reset(run); view.setBest(spect ? 0 : tapeFloor);
     whipAt = reduceM ? -1e9 : performance.now();
-    for (let i = 0; i < ghosts.length; i++) resetGhost(ghosts[i].G, seed, 'match');
+    for (let i = 0; i < ghosts.length; i++) resetGhost(ghosts[i].G, seed, 'match', RULES);
     watchUid = ''; WA = null; end.hidden = true;
     stage.classList.remove('is-watch', 'is-over', 'is-open', 'is-starting'); stage.classList.add('is-live'); setGold(false);
     view.pose('play'); prepBanner(0);
@@ -516,7 +520,7 @@ export function createStage(app0, o = {}) {
       fed = ev.length; view.adopt(run, ev, fed);
     }
     rows.length = 0; for (let i = 0; i < ghosts.length; i++) rows.push(ghosts[i].row); if (!spect) rows.push(meRow);
-    rowsDirty = true; playing = -1; clockSec = -1; hudFloor = -1; hudGap = -99;
+    rowsDirty = true; playing = -1; hudFloor = -1; hudGap = -99;
   }
   // the test page's BOT ROOM (matchsim.js — lazy: never in the … stage.js#54
   function startSim() {
@@ -526,10 +530,9 @@ export function createStage(app0, o = {}) {
       if (gone || t0 == null || s !== seed) return;
       sim = MS.createSim(seed, Math.max(1, Math.min(GHOSTS_MAX, Math.floor(o.rivals))), o.simOpts || {});
       setGhosts(sim.players);
-      for (let i = 0; i < ghosts.length; i++) resetGhost(ghosts[i].G, seed, 'match');
+      for (let i = 0; i < ghosts.length; i++) resetGhost(ghosts[i].G, seed, 'match', RULES);
     }).catch(() => {});
   }
-  const clockText = left => `${Math.floor(left / 60)}:${left % 60 < 10 ? '0' : ''}${left % 60}`;
   // the rail + the markers + the top line — built where … stage.js#55
   function matchHudNow(R0) {
     rowsDirty = false; domAt = performance.now();
@@ -572,20 +575,13 @@ export function createStage(app0, o = {}) {
         row.floor = G.floor; row.over = G.over; row.lost = G.lost; row.gone = gn; row.dead = dead; row.end = G.end; rowsDirty = true;
       }
     }
-    if (rowsDirty) matchHudNow(R0);
-    // the last half minute's clock (one write a second)
-    const left = Math.ceil((MODES.match.capTicks - tauW) / 60);
-    if (left !== clockSec) {
-      // (THE WRAP — THE LAST 10 s: the big clock + a soft tick a second; at 0 THE BELL, right before TIME'S UP. Never on the podium, never for a second that went by unseen)
-      const on = snd && clockSec - left === 1 && !stage.classList.contains('is-final');
-      clockSec = left; MH.clock(left <= 30 && left > 0 ? clockText(left) : '', left <= 10 ? left : 0);
-      if (on && left >= 0 && left <= 10) snd.play(left ? 'tick' : 'bell');
-    }
+    if (rowsDirty) matchHudNow(R0);   // (FREEFALL ENDLESS, Dec 1: no match clock — the WRAP's last-10-s countdown, tick + bell are gone)
   }
 
   // ---- THE HOLD: the page hidden / the phone locked holds a … stage.js#62
   /** DAILY A — a held try rebuilt from the server's log (legs.js#standAfter's way), held at its last hold, no count until resumeAt */
-  function adoptHeld(s, list) {
+  function adoptHeld(s, list, rs) {
+    if (rs !== undefined) RULES = rulesOf_(rs);
     restart(String(s)); live(performance.now()); stage.classList.remove('is-open');
     for (const x of list) { if (isHold(x)) hold(run, x.t, ev, x.r === 1); else turn(run, x.t, angDiff(x.a, run.a), ev); }
     fed = ev.length; prepBanner(run.floor); view.pose('play');
@@ -731,7 +727,7 @@ export function createStage(app0, o = {}) {
   function runBefore(ticks) {
     const until = run.end - ticks;
     if (!(ticks > 0) || !(until > 0)) return null;
-    const rb = createRun({ seed, mode: MODE }), log = logOf(run);
+    const rb = createRun({ seed, mode: MODE, rules: run.rules }), log = logOf(run);
     for (let i = 0; i < log.length; i++) { const e = log[i]; if (e.t > until) break; if (isHold(e)) hold(rb, e.t); else turn(rb, e.t, angDiff(e.a, rb.a)); }
     stepTo(rb, until);
     if (isOver(rb) || rb.floor > run.floor || rb.floor < run.floor - 1) return null;
@@ -1022,7 +1018,7 @@ export function createStage(app0, o = {}) {
     run: () => run, result: () => resultOf(run), state: () => ({ started: t0 != null, starting, shown, held, over: isOver(run), seed, note: runNote }),
     /** F4B — THE MATCH's hands (view.js): the mode · 3 · 2 · 1 + the names · the run on THE FIRST GO's seed + clock · the rivals + their
      *  proof nodes · WATCH · the OUT card + the WATCHING line · the overlay Call the Winner sits in · my own numbers */
-    setMatch(on) { match = !!on; MODE = on ? 'match' : MODE_IDS.includes(o.mode) ? o.mode : 'solo'; stage.classList.toggle('is-match', match); run = createRun({ seed, mode: MODE }); view.reset(run); },
+    setMatch(on) { match = !!on; MODE = on ? 'match' : MODE_IDS.includes(o.mode) ? o.mode : 'solo'; stage.classList.toggle('is-match', match); run = createRun({ seed, mode: MODE, rules: RULES }); view.reset(run); },
     count: (text, names) => MH.count(text, names),
     adopt: A => adoptMatch(A),
     setGhosts,

@@ -10,8 +10,10 @@ import { simBot, simStaller, SOLO_STOP } from '../scripts/freefall-sim.mjs';
 import { BOTS, BOT_IDS, makeBot, playBot } from '../js/games/freefall/bot.js';
 import { createRun, stepTo, isOver, logOf, resultOf } from '../js/games/freefall/engine.js';
 import { judgeRun } from '../js/games/freefall/replay.js';
-import { MODES, MODE_IDS, TICK_HZ, DARK, BOUNCE, FALL, RULE_SETS, makeRuleSet, darkPaceAt } from '../js/games/freefall/tuning.js';
+import { MODE_IDS, TICK_HZ, DARK, BOUNCE, FALL, RULE_SETS, makeRuleSet, darkPaceAt } from '../js/games/freefall/tuning.js';
 import { createHash } from 'node:crypto';
+// (FREEFALL ENDLESS, Dec 1: the sims above the ENDLESS tests are THE CLASSIC ROW's — a run that names no set; their numbers are its)
+const MODES = RULE_SETS.classic.modes;
 
 const N = 200;
 const solo = Object.fromEntries(BOT_IDS.map(id => [id, simBot(id, 'solo', N, 't')]));
@@ -170,4 +172,40 @@ test('F2 — THE TRENCH KEEPS GETTING HARDER (solo, the GREAT bot — the only o
   assert.ok(a.trench < b.trench * 0.92, `trench floors a run: ${a.trench.toFixed(0)} with moving red · ${b.trench.toFixed(0)} without`);
   assert.ok(a.floor.p90 < b.floor.p90, `the deepest tenth: floor ${a.floor.p90} · ${b.floor.p90}`);
   assert.ok(a.stopped <= b.stopped && a.stopped <= 2);
+});
+
+// ---- FREEFALL ENDLESS (Dec 1 — docs/freefall.md "ENDLESS"): THE DEEP ROW, every mode endless — 2,000 seeds a bot, NO stop floor
+test('ENDLESS — 2,000 seeds a bot on the deep row, no stop floor: every run ends at its own out (no bot ever meets THE CEILING — it sits ≥ 3× past the longest run), the GREAT bot\'s p99 well below it; THE DEEP ROW plays the classic row\'s numbers above floor 360 (the same floors for SLOPPY, GOOD + the human), its tail tighter', async () => {
+  const { endlessRow } = await import('../scripts/freefall-sim.mjs');
+  const { CEILING_TICKS } = await import('../js/games/freefall/tuning.js');
+  const ceil = CEILING_TICKS / TICK_HZ, rows = {};
+  for (const id of BOT_IDS) rows[id] = endlessRow(id, 2000, 'deep');
+  const G = rows.great, Gc = endlessRow('great', 2000, 'classic');
+  console.log(`[freefall-sim] ENDLESS (deep, 2,000 seeds) — ${BOT_IDS.map(id => `${id}: floors ${rows[id].floor.p50} · ${rows[id].floor.p90} · ${rows[id].floor.p99} · max ${rows[id].floor.max}, ${(rows[id].time.max / 60).toFixed(1)} min max`).join(' | ')} · classic great p99 ${Gc.floor.p99} max ${Gc.floor.max}`);
+  for (const id of BOT_IDS) {
+    const r = rows[id];
+    assert.equal(r.causes.cap, 0, `${id}: no run ever reaches THE CEILING`);
+    assert.equal(r.causes.made, 0, `${id}: there is no finish`);
+    assert.ok(r.causes.dark <= 4, `${id}: the dark takes ${r.causes.dark} of 2,000 (red ends the rest)`);
+    assert.ok(r.time.max * 3 <= ceil, `${id}: THE CEILING ${ceil / 60} min ≥ 3× its longest run (${(r.time.max / 60).toFixed(1)} min)`);
+  }
+  assert.ok(G.floor.p50 > 200 && G.floor.p99 < 600 && G.time.p99 < 8 * 60, `GREAT: p50 ${G.floor.p50} · p99 ${G.floor.p99} floors, ${(G.time.p99 / 60).toFixed(1)} min`);
+  assert.ok(G.floor.p99 <= Gc.floor.p99 && G.floor.max <= Gc.floor.max, `the deep row's tail is tighter: p99 ${G.floor.p99} ≤ ${Gc.floor.p99}, max ${G.floor.max} ≤ ${Gc.floor.max}`);
+  for (const id of ['sloppy', 'good', 'human']) assert.deepEqual(rows[id].floor, endlessRow(id, 2000, 'classic').floor, `${id}: never below floor 360 — the same game`);
+});
+
+test('ENDLESS — THE JUDGE == THE LIVE RUN on the deep row, in every mode (match + daily pass THE BOTTOM and fall on; nothing ends at 200 or 3:00)', () => {
+  let past200 = 0;
+  for (const mode of MODE_IDS) for (let i = 0; i < 60; i++) {
+    const seed = `jd${mode}${i}`, run = createRun({ seed, mode, rules: 'deep' });
+    playBot(run, makeBot(BOT_IDS[i % 4], seed));
+    assert.ok(isOver(run) && run.st === 'out', `${mode} ${seed}: an out ends it (${run.st})`);
+    if (run.floor > 200) past200++;
+    const v = judgeRun({ seed, mode, log: logOf(run), rules: 'deep' }), r = resultOf(run);
+    assert.ok(v.ok, v.why);
+    assert.deepEqual([v.floor, v.tick, v.end, v.cause, v.rules], [r.floor, r.tick, r.end, r.cause, 'deep']);
+    // the same log judged on the classic row (a node that names no set): THE BOTTOM was its finish — the moves after it are refused by name
+    if (mode !== 'solo' && r.floor > 200) assert.ok(['past the end', 'past the cap'].includes(judgeRun({ seed, mode, log: logOf(run) }).why), 'classic: THE BOTTOM (or the 3:00 cap) was the end');
+  }
+  assert.ok(past200 > 20, `${past200} runs fell past THE BOTTOM`);
 });

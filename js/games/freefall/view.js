@@ -274,7 +274,7 @@ export function createView() {
   function ballGone(St) {
     const tick = Math.floor((serverNow() - St.playAt) * TICK_HZ / 1000);
     if (tick <= 0) return false;
-    const r = createRun({ seed: St.seed, mode: 'match' });
+    const r = createRun({ seed: St.seed, mode: 'match', rules: St.rs || RULES_DEFAULT });
     stepTo(r, tick);
     return isOver(r);
   }
@@ -293,10 +293,10 @@ export function createView() {
     missed = mine(g) && !moves.length && !(node && node.e) && ballGone(St);
     dupSeen = dup();
     feedRivals(g, runs || {}); // view#33
-    if (dupSeen) { missed = false; S.adopt({ seed: St.seed, t0: perfOf(St.playAt), spectate: true }); }   // (FIX B: a yielded tab only WATCHES its own match)
-    else if (missed) { callDone = true; S.adopt({ seed: St.seed, t0: perfOf(St.playAt), spectate: true }); }
-    else if (mine(g)) S.adopt({ seed: St.seed, t0: perfOf(St.playAt), log: moves });
-    else S.adopt({ seed: St.seed, t0: perfOf(St.playAt), spectate: true });
+    if (dupSeen) { missed = false; S.adopt({ seed: St.seed, rs: St.rs || RULES_DEFAULT, t0: perfOf(St.playAt), spectate: true }); }   // (FIX B: a yielded tab only WATCHES its own match)
+    else if (missed) { callDone = true; S.adopt({ seed: St.seed, rs: St.rs || RULES_DEFAULT, t0: perfOf(St.playAt), spectate: true }); }
+    else if (mine(g)) S.adopt({ seed: St.seed, rs: St.rs || RULES_DEFAULT, t0: perfOf(St.playAt), log: moves });
+    else S.adopt({ seed: St.seed, rs: St.rs || RULES_DEFAULT, t0: perfOf(St.playAt), spectate: true });
   }
   /** 3 · 2 · 1 · GO — from the match's own tick 0 once the first GO has landed (till then the count the host set) */
   function drawCount(g, now) {

@@ -8,7 +8,7 @@
 // Every roll comes from the bot's own seeded rng, never Math.random. They play through the REAL engine (turn + stepTo): what they log is
 // what the judge replays. Not rules: a float is fine here.
 import { rngFrom, hashString } from '../../core/rng.js';
-import { TURN, SLICES, BALL, GAP, RED } from './tuning.js';
+import { TURN, SLICES, BALL, GAP, RED, movePaceAt } from './tuning.js';
 import { stepTo, turn, isOver, floorNow } from './engine.js';
 import { wrap, sliceStart, sliceOf, kindAt, floorAt, moversAt } from './tower-gen.js';
 
@@ -114,7 +114,7 @@ export function planFlight(run, bot) {
   // (F2 — MOVING RED, THE TRENCH: as a person does, a bot keeps off the slice a moving red stands on NOW — and a CAREFUL one off the
   //  slice it is stepping to as well (where it stands a slice's time from now: the landing lies between the two). A floor with no
   //  mover rolls no dice: floors 0–200 play exactly as in F1.)
-  const mv = fl0.m1 ? moversAt(fl0, run.t, R) | (bot.rand() < P.care ? moversAt(fl0, run.t + R.gen.move.pace, R) | moversAt(fl0, run.nl, R) : 0) : 0;
+  const mv = fl0.m1 ? moversAt(fl0, run.t, R) | (bot.rand() < P.care ? moversAt(fl0, run.t + movePaceAt(R, fl0.i), R) | moversAt(fl0, run.nl, R) : 0) : 0;
   const fl = !mv ? fl0 : { twist: fl0.twist, gap: fl0.gap, red: fl0.red | mv };
   const p = wrap(BALL - run.a - fl.twist), left = run.nl - run.t;
   const fresh = bot.seen !== run.floor;

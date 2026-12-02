@@ -8,8 +8,10 @@ import { createRun, stepTo, turn, hold, isOver, resultOf, logOf } from '../js/ga
 import { packLog, packRun, unpackLog, logProblem, seedProblem, maxEntries, replay, rulesOf } from '../js/games/freefall/replay.js';
 import { angDiff } from '../js/games/freefall/tower-gen.js';
 import { BOT_IDS, makeBot, playBot } from '../js/games/freefall/bot.js';
-import { MODES, MODE_IDS, MAX_SPIN, TURN, DARK, MAX_LOG, SEED_MAX, RULE_SETS } from '../js/games/freefall/tuning.js';
+import { MODE_IDS, MAX_SPIN, TURN, DARK, MAX_LOG, SEED_MAX, RULE_SETS } from '../js/games/freefall/tuning.js';
 import { hashString } from '../js/core/rng.js';
+// (FREEFALL ENDLESS, Dec 1: a run made here names no rule set = a CLASSIC run — this file's numbers are the classic row's)
+const MODES = RULE_SETS.classic.modes;
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 /** a bot's whole run → { log, live: the LIVE engine's result } (an endless solo run is stopped at `maxFloor`, then left alone: the darkness ends it — as the judge will see it) */

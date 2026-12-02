@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TRIES, triesOf, openOf, usedOf, leftOf, openTry, addLeg, closeTry, bestTry, heldDay, dayScore, triesView, shareOf, roomFree, roomHold } from '../api/_lib/freefall-tries.js';
-import { ffScore, ffFloors, LEAD_MS, legEnd, HOLDS } from '../js/games/freefall/legs.js';
+import { ffScore, ffFloors, LEAD_MS, legEnd, HOLDS, tryRules } from '../js/games/freefall/legs.js';
 import { dailyPoints, POINTS, FF_TOP, POINTS_MAX, POINTS_FLOOR } from '../js/core/daily-points.js';
 import { BEST_RULES, isBetter } from '../js/core/daily-best.js';
 import { META } from '../js/games/metas.js';
@@ -16,13 +16,17 @@ const NOW = Date.UTC(2026, 10, 28, 18);
 
 test('THE TRIES: a fresh try (leg 0 at GO = now + the 3 · 2 · 1), one open at a time, 3 a day; a hold\'s new leg AT its tick; the close keeps the judge\'s answer', () => {
   let r = openTry(null, { uid: 'u1', now: NOW, startedAt: NOW });
-  assert.equal(r.i, 0); assert.equal(r.go, NOW + LEAD_MS); assert.equal(r.z, legEnd(r.go, 0));
-  assert.deepEqual(r.record.t[0].l[0], { u: 'u1', go: NOW + LEAD_MS, z: legEnd(NOW + LEAD_MS, 0), t: 0 });
+  // (FREEFALL ENDLESS: a NEW try is written on the deep row — `rs`, server-side; its leg's window = THE CEILING + the grace; a try with no `rs` = classic)
+  assert.equal(r.i, 0); assert.equal(r.go, NOW + LEAD_MS); assert.equal(r.z, legEnd(r.go, 0, 'deep')); assert.equal(r.record.t[0].rs, 'deep');
+  assert.equal(Math.round((r.z - r.go) / 1000), 30 * 60 + 90, 'a new try’s leg window: THE CEILING (30:00) + the 90 s grace');
+  assert.equal(Math.round((legEnd(r.go, 0) - r.go) / 1000), 3 * 60 + 90, 'a classic try’s: the 3:00 cap + the grace');
+  assert.deepEqual([tryRules(r.record.t[0]), tryRules({}), tryRules({ rs: 'zz' }), tryRules(null)], ['deep', 'classic', 'classic', 'classic']);
+  assert.deepEqual(r.record.t[0].l[0], { u: 'u1', go: NOW + LEAD_MS, z: legEnd(NOW + LEAD_MS, 0, 'deep'), t: 0 });
   let rec = r.record;
   assert.deepEqual(openTry(rec, { uid: 'u1', now: NOW + 1 }), { refused: 'open' }, 'one try open at a time');
   // a hold: leg 1 at tick 555 — only while the legs are still 1 (no other START in between)
   const L = addLeg(rec, 0, { uid: 'u1', now: NOW + 60e3, T: 555, kind: 'hold', n: 1 });
-  assert.equal(L.leg, 1); assert.deepEqual(L.record.t[0].l[1], { u: 'u1', go: NOW + 60e3 + LEAD_MS, z: legEnd(NOW + 60e3 + LEAD_MS, 555), t: 555 });
+  assert.equal(L.leg, 1); assert.deepEqual(L.record.t[0].l[1], { u: 'u1', go: NOW + 60e3 + LEAD_MS, z: legEnd(NOW + 60e3 + LEAD_MS, 555, 'deep'), t: 555 });
   assert.equal(addLeg(rec, 0, { uid: 'u1', now: NOW, T: 5, kind: 'hold', n: 2 }), null, 'moved on: retried');
   const Rm = addLeg({ ...rec, t: { 0: { ...rec.t[0], room: 1 } } }, 0, { uid: 'u1', now: NOW, T: 9, kind: 'room', n: 1 });
   assert.equal(Rm.record.t[0].l[1].r, 1); assert.equal(Rm.record.t[0].room, undefined, 'the owed free hold is spent');

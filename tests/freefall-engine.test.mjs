@@ -3,13 +3,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TICK_HZ, TICK_MS, TURN, SLICES, BALL, SAFE, GAP, RED, MAX_SPIN, FIRST, BOUNCE, FALL, BLAZE, DARK, HUMAN, MODES, MODE_IDS, AREAS, HARBOR_FLOOR, BOTTOM_FLOOR, TERMINAL_RUN, MAX_LOG, SEED_MAX, RULE_SETS, RULES_DEFAULT, ruleSet, makeRuleSet, isRuleRow, darkPaceAt } from '../js/games/freefall/tuning.js';
+import { TICK_HZ, TICK_MS, TURN, SLICES, BALL, SAFE, GAP, RED, MAX_SPIN, FIRST, BOUNCE, FALL, BLAZE, DARK, HUMAN, MODES as MODES_NEW, MODE_IDS, AREAS, HARBOR_FLOOR, BOTTOM_FLOOR, TERMINAL_RUN, MAX_LOG, SEED_MAX, RULE_SETS, RULES_DEFAULT, RULES_LEGACY, CEILING_TICKS, ruleSet, makeRuleSet, isRuleRow, darkPaceAt } from '../js/games/freefall/tuning.js';
 import { createRun, stepTo, turn, setAngle, hold, isOver, resultOf, logOf, floorNow, sliceNow, darkGap, modeRow, seedHash } from '../js/games/freefall/engine.js';
 import { sliceStart, sliceUnder, kindAt, kindAtTick, moversAt, wrap, angDiff, floorAt } from '../js/games/freefall/tower-gen.js';
 import { END_WORDS, endWords, seedOf, tickOf, areaOf, areaIndex, featsOf, FEAT_NAMES, rankCompare, standings, gameStandings } from '../js/games/freefall/logic.js';
 import { replay, judgeRun, logProblem, packLog, packRun, unpackLog, isHold, maxEntries } from '../js/games/freefall/replay.js';
 import { BOTS, BOT_IDS, makeBot, playBot, planFlight as planFlightOf } from '../js/games/freefall/bot.js';
 import { hashString } from '../js/core/rng.js';
+// (FREEFALL ENDLESS, Dec 1: a run made here names no rule set = a CLASSIC run — this file's numbers are the classic row's; the deep row's: the ENDLESS tests at the end)
+const MODES = RULE_SETS.classic.modes;
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const code = f => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
@@ -63,13 +65,16 @@ test('THE NUMBERS: 60 ticks a second · one turn = 4096 units, 12 slices · MAX 
   assert.deepEqual(AREAS.map(a => [a.from, a.id, a.name]), [[0, 'rooftop', 'THE ROOFTOP'], [40, 'offices', 'THE OFFICES'], [80, 'speakeasy', 'THE SPEAKEASY'], [120, 'harbor', 'UNDER THE HARBOR'], [160, 'deep', 'THE DEEP'], [200, 'bottom', 'THE BOTTOM'], [201, 'trench', 'THE TRENCH']]);
   assert.deepEqual([HARBOR_FLOOR, BOTTOM_FLOOR, TERMINAL_RUN], [120, 200, 15]);
   assert.equal(MAX_LOG, 108000, 'one entry a tick at most: never more entries than the longest mode has ticks');
+  // (ENDLESS: the deep row — what new runs play — has NO finish in any mode; THE CEILING (30:00) is its only bound, the log's bound unchanged)
+  assert.deepEqual(MODES_NEW, { solo: { finish: null, capTicks: CEILING_TICKS, holds: 3 }, match: { finish: null, capTicks: CEILING_TICKS, holds: 0 }, daily: { finish: null, capTicks: CEILING_TICKS, holds: 3, roomHolds: 3 } });
+  assert.equal(CEILING_TICKS, 30 * 60 * 60);
   // the modes' own names only; a rule set by its id (or a sim's own row)
   assert.equal(modeRow('constructor'), null); assert.equal(modeRow('__proto__'), null); assert.equal(modeRow(undefined), null); assert.equal(modeRow('match'), MODES.match);
   assert.throws(() => createRun({ seed: 'a', mode: 'toString' }), /unknown mode/);
   assert.throws(() => createRun({ seed: 'a', rules: 'nope' }), /unknown rule set/);
   assert.throws(() => createRun({ seed: 'a', rules: { ...C } }), /unknown rule set/, 'a look-alike object is not a rule set');
   assert.equal(ruleSet('classic'), C); assert.equal(ruleSet('constructor'), null); assert.equal(ruleSet('CLASSIC'), null); assert.equal(ruleSet(null), null);
-  assert.equal(RULES_DEFAULT, 'classic'); assert.ok(isRuleRow(C) && !isRuleRow({ ...C }) && !isRuleRow(null));
+  assert.equal(RULES_DEFAULT, 'deep'); assert.equal(RULES_LEGACY, 'classic'); assert.ok(isRuleRow(C) && !isRuleRow({ ...C }) && !isRuleRow(null));
   assert.equal(createRun({ seed: 'a' }).rules, 'classic');
 });
 

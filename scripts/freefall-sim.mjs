@@ -7,12 +7,15 @@
 //   node scripts/freefall-sim.mjs [seeds = 2000] [--json]
 import { createRun, stepTo, isOver } from '../js/games/freefall/engine.js';
 import { BOTS, BOT_IDS, makeBot, playBot } from '../js/games/freefall/bot.js';
-import { TICK_HZ, BOUNCE, FALL, FIRST, BLAZE, DARK, MAX_SPIN, GEN, MODES, HARBOR_FLOOR, BOTTOM_FLOOR, TERMINAL_RUN, darkPaceAt } from '../js/games/freefall/tuning.js';
+import { TICK_HZ, BOUNCE, FALL, FIRST, BLAZE, DARK, MAX_SPIN, GEN, HARBOR_FLOOR, BOTTOM_FLOOR, TERMINAL_RUN, darkPaceAt, RULE_SETS, RULES_DEFAULT, CEILING_TICKS, SLICES } from '../js/games/freefall/tuning.js';
+import { floorInto, seedHash, windowOk, reachOk, reachAt, moversAt, trackOf } from '../js/games/freefall/tower-gen.js';
+// (FREEFALL ENDLESS, Dec 1: the F1 … F3B tables below are THE CLASSIC ROW's (a run that names no set) — `MODES` here is its; the deep row's: endlessTable)
+const MODES = RULE_SETS.classic.modes;
 
 /** an endless SOLO run is stopped here (a bot that never slips would fall to the 30:00 cap) — the table says how many were */
 export const SOLO_STOP = 600;
 const pct = (sorted, p) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : 0);
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const mmss = s => { const r = Math.round(s); return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; };   // (ENDLESS: rounded once — never "1:60")
 
 /** one bot, one mode, `n` seeds → its numbers (times in seconds) */
 export function simBot(id, mode, n, tag = 's', rules = undefined, bots = BOTS) {
@@ -75,9 +78,72 @@ export function simStaller(n, mode = 'solo', tag = 's', rules = undefined) {
   return { n, dark, lo, hi };
 }
 
+/**
+ * FREEFALL ENDLESS — a bot's runs with NO stop floor (each ends at its own out — or THE CEILING, which no bot should ever reach) on a rule
+ * set → the depth + the run's length: p50 · p90 · p99 · max (floors · seconds) + what ended them. The ceiling's margin = THE CEILING over the
+ * longest run.
+ */
+export function endlessRow(id, n, rules = RULES_DEFAULT, mode = 'solo', tag = 'e') {
+  const fl = [], tm = [], causes = { red: 0, dark: 0, made: 0, cap: 0 };
+  for (let i = 0; i < n; i++) {
+    const seed = `${tag}${i}`, run = createRun({ seed, mode, rules }), bot = makeBot(id, seed);
+    playBot(run, bot);
+    if (!isOver(run)) stepTo(run, run.R.modes[mode].capTicks);
+    fl.push(run.floor); tm.push(run.end / TICK_HZ); causes[run.st === 'out' ? run.cause : run.st]++;
+  }
+  fl.sort((a, b) => a - b); tm.sort((a, b) => a - b);
+  const q = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
+  return { bot: id, rules, mode, n, causes, floor: { p50: q(fl, 0.5), p90: q(fl, 0.9), p99: q(fl, 0.99), max: fl[fl.length - 1] }, time: { p50: q(tm, 0.5), p90: q(tm, 0.9), p99: q(tm, 0.99), max: tm[tm.length - 1] } };
+}
+/** the ENDLESS table (classic vs deep, every bot) as markdown lines */
+export function endlessTable(n) {
+  const out = ['| row | bot | floors p50 · p90 · p99 · max | minutes p50 · p90 · p99 · max | red · dark · made · cap |', '| --- | --- | --- | --- | --- |'], rows = [];
+  for (const id of BOT_IDS) for (const rules of ['classic', 'deep']) {
+    const r = endlessRow(id, n, rules); rows.push(r);
+    const F = r.floor, T = r.time, c = r.causes;
+    out.push(`| ${rules} | ${id} | ${F.p50} · ${F.p90} · ${F.p99} · ${F.max} | ${mmss(T.p50)} · ${mmss(T.p90)} · ${mmss(T.p99)} · ${mmss(T.max)} | ${c.red} · ${c.dark} · ${c.made} · ${c.cap} |`);
+  }
+  return { lines: out, rows };
+}
+/**
+ * THE TOWER TO THE CEILING's FLOORS (ENDLESS): the deep row's floors `from` … `to` over `seeds` towers — the generator's own fairness checks on
+ * every floor + every stand of its movers (≥ 1 gap · ≥ 3 safe · red ≤ 8 · THE FALL WINDOW · NO ISLAND) → { floors, stands, bad }. (The unit
+ * test proves them FROM THE OUTSIDE down to floor 1,400 — past every knob's bound; this sweeps on to the deepest floor THE CEILING allows.)
+ */
+export function towerSweep(seeds, from, to, R = RULE_SETS[RULES_DEFAULT]) {
+  const bits = m => { let k = 0; for (let s = 0; s < SLICES; s++) k += (m >> s) & 1; return k; };
+  const a = { i: 0, twist: 0, gap: 0, red: 0, m1: 0, m2: 0 }, b = { i: 0, twist: 0, gap: 0, red: 0, m1: 0, m2: 0 };
+  let floors = 0, stands = 0, bad = 0;
+  for (let k = 0; k < seeds; k++) {
+    const h = seedHash(`c${k}`);
+    for (let i = from; i < to; i++) {
+      const up = floorInto(h, i - 1, R, a), fl = floorInto(h, i, R, b), reach = reachAt(i, R);
+      floors++;
+      const check = red => { stands++; if (!fl.gap || SLICES - bits(fl.gap) - bits(red) < 3 || bits(red) > 8 || !windowOk(red, fl.twist, up.gap, up.twist, reach) || !reachOk(fl.gap, red, R.hop)) bad++; };
+      if (!fl.m1) { check(fl.red); continue; }
+      const per = 2 * 4 * 45;   // (every stand of the movers: a whole back-and-forth at any pace ≤ 45 ticks a slice)
+      for (let t = 0; t < per; t += 15) check(fl.red | moversAt(fl, t, R));
+      if (trackOf(fl) & (fl.gap | fl.red)) bad++;
+    }
+  }
+  return { floors, stands, bad };
+}
+
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop());
 if (isMain) {
   const n = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 2000, json = process.argv.includes('--json'), rows = [];
+  if (process.argv.includes('--endless')) {
+    // node scripts/freefall-sim.mjs 4000 --endless — THE ENDLESS TABLE (no stop floor) + the margin to THE CEILING + the tower swept to the ceiling's floors
+    const T = endlessTable(n);
+    console.log(`FREEFALL ENDLESS — ${n} seeds a bot a row, solo, no stop floor (THE CEILING ${mmss(CEILING_TICKS / TICK_HZ)})`);
+    for (const l of T.lines) console.log(l);
+    const longest = Math.max(...T.rows.filter(r => r.rules === 'deep').map(r => r.time.max));
+    console.log(`THE CEILING over the longest deep bot run: ${(CEILING_TICKS / TICK_HZ / longest).toFixed(2)}× (${mmss(longest)})`);
+    const deepest = Math.ceil(CEILING_TICKS / FALL);   // (a ball that never bounced: one floor a FALL — the deepest any run can reach before THE CEILING)
+    const tw = towerSweep(Number(process.argv.find(a => a.startsWith('--seeds='))?.slice(8)) || 12, 361, deepest + 1);
+    console.log(`THE TOWER TO THE CEILING's FLOORS (361 … ${deepest}, ${tw.floors} floors, ${tw.stands} stands): ${tw.bad} unfair`);
+    process.exit(0);
+  }
   for (const mode of ['solo', 'match']) for (const id of BOT_IDS) rows.push(simBot(id, mode, n));
   const stall = simStaller(n);
   if (json) console.log(JSON.stringify({ rows, stall }));

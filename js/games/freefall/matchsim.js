@@ -6,7 +6,7 @@
 import { createRun, stepTo, turn, isOver, resultOf, logOf } from './engine.js';
 import { makeBot, playBot, BOT_IDS } from './bot.js';
 import { finalCount, packRange } from './proof.js';
-import { MODES } from './tuning.js';
+import { MODES, RULES_DEFAULT } from './tuning.js';
 
 /** a bot's phone sends its new final events every this many ticks (250 ms) · they arrive this many ticks later (the line: 200 ms) */
 export const SIM_FLUSH_TICKS = 15, SIM_LAG_TICKS = 12;
@@ -14,11 +14,11 @@ export const SIM_NAMES = Object.freeze(['MIA', 'LIAM', 'CHARLIE', 'ZOE', 'NOAH',
 export const SIM_HEX = Object.freeze(['#00f0ff', '#ffd23f', '#7dff7a', '#ff8a3d', '#c35bff', '#ff5fa2', '#5db8ff', '#f4f1de']);
 
 /** ONE bot's run on `seed` as its phone sends it → { uid, name, hex, chunks: [{ at (the tick it arrives), s }], end: { at, e: { f, t, w } }, result, log } */
-export function botRun(seed, k, { bot = BOT_IDS[k % BOT_IDS.length], maxFloor = 400, flush = SIM_FLUSH_TICKS, lag = SIM_LAG_TICKS, mode = 'match' } = {}) {
-  const plan = createRun({ seed, mode });
+export function botRun(seed, k, { bot = BOT_IDS[k % BOT_IDS.length], maxFloor = 400, flush = SIM_FLUSH_TICKS, lag = SIM_LAG_TICKS, mode = 'match', rules = RULES_DEFAULT } = {}) {
+  const plan = createRun({ seed, mode, rules });
   playBot(plan, makeBot(bot, `${seed}:${k}`), { maxFloor });
-  if (!isOver(plan)) stepTo(plan, MODES[mode].capTicks);
-  const log = logOf(plan), run = createRun({ seed, mode }), chunks = [];
+  if (!isOver(plan)) stepTo(plan, plan.R.modes[mode].capTicks);
+  const log = logOf(plan), run = createRun({ seed, mode, rules }), chunks = [];
   let sent = 0, i = 0;
   const send = T => { const n = finalCount(run); if (n > sent) { chunks.push({ at: T + lag, s: packRange(run, sent, n) }); sent = n; } };
   for (let T = 0; !isOver(run); T++) {
@@ -36,7 +36,7 @@ export function botRun(seed, k, { bot = BOT_IDS[k % BOT_IDS.length], maxFloor = 
  */
 export function createSim(seed, n, o = {}) {
   const runs = [], nodes = {}, next = [];
-  for (let k = 0; k < n; k++) { const B = botRun(seed, k, { ...o, bot: o.bots ? o.bots[k % o.bots.length] : undefined }); runs.push(B); nodes[B.uid] = { go: 1, c: {} }; next.push(0); }
+  for (let k = 0; k < n; k++) { const B = botRun(seed, k, { ...o, bot: o.bots ? o.bots[k % o.bots.length] : undefined }); runs.push(B); nodes[B.uid] = { go: 1, c: {}, rs: o.rules || RULES_DEFAULT }; next.push(0); }
   return {
     players: runs.map(B => ({ uid: B.uid, name: B.name, hex: B.hex })), nodes, runs,
     results: Object.fromEntries(runs.map(B => [B.uid, B.result])),

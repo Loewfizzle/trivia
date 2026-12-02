@@ -3,25 +3,28 @@
 // FROM THE OUTSIDE (this file's own maths, angle by angle or slice by slice — never the generator's own helpers for the rule under test).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TURN, SLICES, BALL, SAFE, GAP, RED, GEN, REACH, HOP, FALL, BOUNCE, HUMAN, MOVE, RULE_SETS, makeRuleSet, rampOf } from '../js/games/freefall/tuning.js';
+import { TURN, SLICES, BALL, SAFE, GAP, RED, GEN, REACH, HOP, FALL, BOUNCE, HUMAN, MOVE, RULE_SETS, makeRuleSet, rampOf, movePaceAt, deepLapOf, RULES_DEFAULT, RULES_LEGACY } from '../js/games/freefall/tuning.js';
 import { createHash } from 'node:crypto';
 import { buildFloor, floorAt, floorInto, seedHash, twistOf, gapsOf, sliceStart, sliceOf, sliceUnder, kindAt, kindAtTick, wrap, angDiff, windowOk, reachOk, reachAt, underGaps, trackOf, trackMask, moverSlice, moversAt, moverCount } from '../js/games/freefall/tower-gen.js';
 
 const SEEDS = 2000, FLOORS = 240;          // every seed: floors 0 … 239 (THE ROOFTOP … THE BOTTOM + the first lap of THE TRENCH)
 const DEEP_SEEDS = 250, DEEP_TO = 520;     // + THE TRENCH's laps for 250 seeds
+// (FREEFALL ENDLESS — THE DEEP ROW, what new runs play: its ramp past floor 360 saturates by floor 1000 (the far gap at 840, moving red's pace at
+//  960, the red ring at 1000) — 120 seeds down to floor 1400, every proof; scripts/freefall-sim.mjs --tower-deep sweeps to the ceiling's floors)
+const ENDLESS_SEEDS = 120, ENDLESS_TO = 1400;
 const bit = (m, s) => (m >> ((s % SLICES + SLICES) % SLICES)) & 1;
 const count = m => { let n = 0; for (let s = 0; s < SLICES; s++) n += bit(m, s); return n; };
 const row = fl => Array.from({ length: SLICES }, (_, s) => 'sGR'[kindAt(fl, s)]).join('');
 /** every floor of the proof, once: (h, i, floor, the floor above | null, seed index) */
-function eachFloor(fn, seeds = SEEDS, floors = FLOORS, from = 0) {
+function eachFloor(fn, seeds = SEEDS, floors = FLOORS, from = 0, R = RULE_SETS.classic) {
   const a = { i: 0, twist: 0, gap: 0, red: 0, m1: 0, m2: 0 }, b = { i: 0, twist: 0, gap: 0, red: 0, m1: 0, m2: 0 };
   for (let k = 0; k < seeds; k++) {
     const h = seedHash(`t${k}`);
     let up = null, cur = a;
     for (let i = from; i < floors; i++) {
       if (i > from || from === 0) { /* (the floor above is the one built in the pass before) */ }
-      floorInto(h, i, RULE_SETS.classic, cur);
-      if (i > 0 && !up) { up = cur === a ? b : a; floorInto(h, i - 1, RULE_SETS.classic, up); }
+      floorInto(h, i, R, cur);
+      if (i > 0 && !up) { up = cur === a ? b : a; floorInto(h, i - 1, R, up); }
       fn(h, i, cur, i > 0 ? up : null, k);
       up = cur; cur = cur === a ? b : a;
     }
@@ -39,7 +42,7 @@ function verdict(p) {
     for (let live = PROOFS.slice(); live.length;) {
       let at = null;
       const all = (h, i, fl, up, k) => { for (let n = 0; n < live.length; n++) { at = live[n]; at.check(h, i, fl, up, k); } };
-      try { eachFloor(all); eachFloor(all, DEEP_SEEDS, DEEP_TO, FLOORS); break; }
+      try { eachFloor(all); eachFloor(all, DEEP_SEEDS, DEEP_TO, FLOORS); eachFloor(all, ENDLESS_SEEDS, ENDLESS_TO, 340, RULE_SETS.deep); break; }
       catch (e) { at.err = e; live = live.filter(q => q !== at); for (const P of [P1, P2, P3, P4]) for (const key of Object.keys(P)) P[key] = key === 'minSafe' ? 12 : 0; }
     }
   }
@@ -115,7 +118,7 @@ test(`FAIR BY CONSTRUCTION 1 — over ${SEEDS} seeds × ${FLOORS} floors (+ ${DE
   verdict(proof1);
   const { floors, hugEarly, maxRed, minSafe } = P1;
   assert.equal(hugEarly, 0, 'above floor 40 no red slice touches a gap');
-  assert.equal(floors, SEEDS * FLOORS + DEEP_SEEDS * (DEEP_TO - FLOORS));
+  assert.equal(floors, SEEDS * FLOORS + DEEP_SEEDS * (DEEP_TO - FLOORS) + ENDLESS_SEEDS * (ENDLESS_TO - 340));
   assert.ok(maxRed === 8 && minSafe === 3, `the bounds are reached deep down (red ≤ ${maxRed}, safe ≥ ${minSafe}) — and never passed`);
 });
 
@@ -327,18 +330,18 @@ test('F2 — FLOORS 0–200 ARE F1\'s, TO THE BIT: the moving red changes nothin
   const plain = JSON.parse(JSON.stringify(RULE_SETS.classic)); delete plain.reach; delete plain.hop;
   const still = makeRuleSet({ ...plain, id: 'still', gen: { ...plain.gen, move: null } });
   const h = seedHash('still');
-  for (let i = 201; i < 420; i++) { const a = floorAt(h, i), b = floorAt(h, i, still); assert.equal(b.m1 | b.m2, 0); assert.equal(a.gap, b.gap); assert.equal(a.twist, b.twist); assert.equal(a.red & ~trackOf(a), b.red & ~trackOf(a), 'outside a track the static red is F1\'s'); assert.ok(count(b.red & trackOf(a)) <= moverCount(a), 'a track takes at most ONE static red — the one that moves now'); }
+  for (let i = 201; i < 420; i++) { const a = floorAt(h, i, RULE_SETS.classic), b = floorAt(h, i, still); assert.equal(b.m1 | b.m2, 0); assert.equal(a.gap, b.gap); assert.equal(a.twist, b.twist); assert.equal(a.red & ~trackOf(a), b.red & ~trackOf(a), 'outside a track the static red is F1\'s'); assert.ok(count(b.red & trackOf(a)) <= moverCount(a), 'a track takes at most ONE static red — the one that moves now'); }
 });
 
 test('F2 — MOVING RED, FAIR BY CONSTRUCTION — wherever the movers stand: ≥ 3 safe slices, red ≤ 8, THE FALL WINDOW + NO ISLAND hold; a track is 2–4 solid slices, never a slice STRAIGHT BELOW A GAP of the floor above (angle by angle), two tracks never share a slice', () => {
   const a = { i: 0, twist: 0, gap: 0, red: 0, m1: 0, m2: 0 }, b = { i: 0, twist: 0, gap: 0, red: 0, m1: 0, m2: 0 }, x = { i: 0, twist: 0, gap: 0, red: 0, m1: 0, m2: 0 };
   const lapN = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], lapM = lapN.slice(), lap2 = lapN.slice();
-  const sweep = (seeds, from, to, angles) => {
+  const sweep = (seeds, from, to, angles, R = RULE_SETS.classic, count5 = true) => {
     for (let k = 0; k < seeds; k++) {
       const h = seedHash(`mv${k}`);
       for (let i = from; i < to; i++) {
-        const up = floorInto(h, i - 1, RULE_SETS.classic, a), fl = floorInto(h, i, RULE_SETS.classic, b);
-        const lap = Math.floor((i - 201) / 40) + 1;
+        const up = floorInto(h, i - 1, R, a), fl = floorInto(h, i, R, b);
+        const lap = count5 ? Math.floor((i - 201) / 40) + 1 : 0;
         P5.floors++; lapN[Math.min(9, lap)]++;
         if (!fl.m1) { assert.equal(fl.m2, 0, 'never a second mover without a first'); continue; }
         P5.movers++; lapM[Math.min(9, lap)]++; if (fl.m2) { P5.two++; lap2[Math.min(9, lap)]++; }
@@ -370,6 +373,8 @@ test('F2 — MOVING RED, FAIR BY CONSTRUCTION — wherever the movers stand: ≥
     }
   };
   sweep(500, 201, 281, false); sweep(150, 281, 521, false); sweep(30, 201, 441, true);
+  // (FREEFALL ENDLESS — THE DEEP ROW: every stand of every mover past THE TRENCH's 4th lap, the far gaps' twists counted, angle by angle on a share)
+  sweep(60, 361, 1400, false, RULE_SETS.deep, false); sweep(8, 361, 1100, true, RULE_SETS.deep, false);
   const share = l => lapM[l] / lapN[l], twos = l => lap2[l] / lapN[l];
   console.log(`[freefall-tower] moving red — ${P5.floors} trench floors, ${P5.movers} with a mover (${P5.two} with two), ${P5.stands} stands checked, ${P5.points} gap points · by lap: ${[1, 2, 3, 4, 5, 6].map(l => `${l}: ${(share(l) * 100).toFixed(0)} % (two ${(twos(l) * 100).toFixed(0)} %)`).join(' · ')}`);
   assert.ok(P5.movers > 30000 && P5.two > 5000 && P5.stands > 150000 && P5.points > 500000);
@@ -383,7 +388,7 @@ test('F2 — MOVING RED\'s SLICE IS A PURE FUNCTION OF (seed, floor, tick): a fi
   for (let k = 0; k < 60 && seen < 400; k++) {
     const h = seedHash(`mt${k}`);
     for (let i = 201; i < 400; i++) {
-      const fl = floorAt(h, i);
+      const fl = floorAt(h, i, RULE_SETS.classic);
       for (const m of [fl.m1, fl.m2]) {
         if (!m) continue;
         seen++;
@@ -407,7 +412,7 @@ test('F2 — MOVING RED\'s SLICE IS A PURE FUNCTION OF (seed, floor, tick): a fi
         for (let s = 0; s < SLICES; s++) assert.equal(kindAtTick(fl, s, t), bit(fl.gap, s) ? GAP : bit(fl.red | at, s) ? RED : SAFE);
       }
       // the same floor asked again, in another order, is the same floor
-      assert.deepEqual(floorAt(h, i), fl);
+      assert.deepEqual(floorAt(h, i, RULE_SETS.classic), fl);
     }
   }
   assert.ok(seen >= 400);
@@ -429,4 +434,31 @@ test('F5B — THE BLIND FLOORS: floors 40 + 120 carry NO red on 2,400 towers; ev
   }
   assert.ok(had > 3000, `the rule did something: ${had} of 4,800 blind floors had red before it`);
   const f = buildFloor('poster1', 120); assert.ok(f.slices.every(x => x !== RED), 'buildFloor (the judge and the view) agrees');
+});
+
+// ---- FREEFALL ENDLESS (Dec 1 — docs/freefall.md "ENDLESS"): THE DEEP ROW — what new runs play
+test('ENDLESS — THE DEEP ROW: floors 0 … 360 are the classic row\'s, TO THE BIT (twist, gaps, red, movers, the movers\' pace); new runs play it, a run that names none is classic', () => {
+  assert.equal(RULES_DEFAULT, 'deep'); assert.equal(RULES_LEGACY, 'classic');
+  const C = RULE_SETS.classic, D = RULE_SETS.deep;
+  for (let k = 0; k < 200; k++) { const h = seedHash(`e${k}`); for (let i = 0; i <= 360; i++) assert.deepEqual(floorAt(h, i, D), floorAt(h, i, C), `seed e${k} floor ${i}`); }
+  for (let i = 0; i <= 360; i++) assert.equal(movePaceAt(D, i), 45);
+  assert.equal(C.gen.deep, null, 'the classic row has no ramp');
+  for (const k of ['maxSpin', 'first', 'bounce', 'fall', 'blaze', 'shatterSafe', 'reach', 'hop']) assert.equal(D[k], C[k], k);
+  assert.deepEqual(D.dark, C.dark, 'THE DARKNESS is unchanged');
+});
+
+test('ENDLESS — THE TRENCH KEEPS GETTING HARDER past its 4th lap (pure, a lap of 40 floors at a time): the gap lies further round from the gap above, red gathers round the gap, moving red a tick faster a lap — each to its bound', () => {
+  const C = RULE_SETS.classic, D = RULE_SETS.deep;
+  assert.deepEqual([deepLapOf(D, 360), deepLapOf(D, 361), deepLapOf(D, 400), deepLapOf(D, 401), deepLapOf(C, 900)], [0, 1, 1, 2, 0]);
+  assert.deepEqual([movePaceAt(D, 361), movePaceAt(D, 401), movePaceAt(D, 760), movePaceAt(D, 961), movePaceAt(D, 5000), movePaceAt(C, 5000)], [44, 43, 35, 30, 30, 45]);
+  // the far gap: the shortest turn from the gap above to this floor's (world angles), by lap
+  const turnAt = (R, from, to, seeds = 150) => { let sum = 0, n = 0, least = TURN; for (let k = 0; k < seeds; k++) { const h = seedHash(`f${k}`); for (let i = from; i < to; i++) { const a = floorAt(h, i - 1, R), b = floorAt(h, i, R); let ga = 0, gb = 0; while (!bit(a.gap, ga)) ga++; while (!bit(b.gap, gb)) gb++; const d = Math.abs(angDiff(sliceStart(gb) + b.twist, sliceStart(ga) + a.twist)); sum += d; n++; if (d < least) least = d; } } return { avg: sum / n, least }; };
+  const c = turnAt(C, 841, 880), d1 = turnAt(D, 362, 400), d12 = turnAt(D, 841, 880);
+  assert.ok(d1.least >= 128 && d12.least >= 1536, `the least turn: ${d1.least} on lap 1, ${d12.least} from lap 12 (at most half a turn)`);
+  assert.ok(c.avg < 1100 && d12.avg > c.avg + 500, `the average turn deep down: classic ${c.avg.toFixed(0)} → deep ${d12.avg.toFixed(0)} units`);
+  // the red ring: the safe slices sit further from the gap
+  const safeDist = (R, from, to) => { let sum = 0, n = 0; for (let k = 0; k < 150; k++) { const h = seedHash(`r${k}`); for (let i = from; i < to; i++) { const f = floorAt(h, i, R); let g = 0; while (!bit(f.gap, g)) g++; for (let s = 0; s < SLICES; s++) if (!bit(f.gap | f.red, s)) { sum += Math.min((s - g + SLICES) % SLICES, (g - s + SLICES) % SLICES); n++; } } } return sum / n; };
+  const sc = safeDist(C, 961, 1000), sd = safeDist(D, 961, 1000);
+  assert.ok(sd > sc + 0.5, `the safe ground's distance from the gap: classic ${sc.toFixed(2)} → deep ${sd.toFixed(2)} slices`);
+  console.log(`[freefall-tower] ENDLESS — the turn gap → gap: classic ${c.avg.toFixed(0)} · deep lap 1 ${d1.avg.toFixed(0)} · deep lap 12 ${d12.avg.toFixed(0)} units · the safe ground off the gap: ${sc.toFixed(2)} → ${sd.toFixed(2)} slices`);
 });

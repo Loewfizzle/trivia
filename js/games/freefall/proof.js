@@ -1,6 +1,6 @@
 // FREEFALL — THE PROOF (F4A — docs/freefall.md "THE PROOF"; … proof.js#1
 import { judgeRun, unpackLog, isHold, packMove } from './replay.js';
-import { TICK_HZ, ENTRY_CHARS_MAX, MAX_LOG, HOLDS_MAX, MODES, RULES_DEFAULT } from './tuning.js';
+import { TICK_HZ, ENTRY_CHARS_MAX, MAX_LOG, HOLDS_MAX, MODES, RULES_LEGACY } from './tuning.js';
 import { seedOf } from './logic.js';
 import { overChunkCeiling } from '../../core/proof.js';
 
@@ -196,7 +196,7 @@ export function clockProblem(go, times, holdTicks = [], stamps = [], endBurst = 
 export function judgeNode({ seed, mode = 'solo', node, mirror = false, ev = null, rules = null } = {}) {
   if (!node || typeof node !== 'object' || !(Number(node.go) > 0)) return { ok: false, why: 'no go' };
   // (FIX C — N7 THE RULE SET: the node's own `rs` — none = "classic"; `rules` = the set a MATCH is played on: a node naming another is refused)
-  const rs = node.rs == null ? RULES_DEFAULT : node.rs;
+  const rs = node.rs == null ? RULES_LEGACY : node.rs;   // (ENDLESS: a node without `rs` = an old phone's run = classic)
   if (rules != null && rs !== rules) return { ok: false, why: 'rules' };
   if (overChunkCeiling(node, CHUNKS_PER_SEC)) return { ok: false, why: 'too many chunks' };   // (before anything is unpacked)
   const L = logFromChunks(node.c), times = chunkTimes(node.c, L);

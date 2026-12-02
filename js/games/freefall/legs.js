@@ -18,7 +18,7 @@ import { createRun, stepTo, turn, hold, isOver, resultOf, angDiff } from './engi
 import { judgeRun, isHold, packMove } from './replay.js';
 import { logFromChunks, chunkTimes, clockProblem, START_LEAD_MS, CHUNKS_PER_SEC } from './proof.js';
 import { overChunkCeiling } from '../../core/proof.js';
-import { MODES, TICK_HZ, TURN, BOTTOM_FLOOR, HARBOR_FLOOR } from './tuning.js';
+import { MODES, TICK_HZ, TURN, BOTTOM_FLOOR, HARBOR_FLOOR, RULES_DEFAULT, RULES_LEGACY, ruleSet } from './tuning.js';
 
 export const MODE = 'daily';
 const M = MODES[MODE];
@@ -34,8 +34,14 @@ export const QUIET_MS = 20_000;
 /** the proof nodes are pruned past this many days (the tries' results stay in the record) */
 export const PROOF_DAYS = 7;
 const MS = 1000 / TICK_HZ;
-/** a leg's last moment: its GO + the play left to the cap + the grace */
-export const legEnd = (go, t) => go + Math.ceil(Math.max(0, M.capTicks - t) * MS) + GRACE_MS;
+/** ENDLESS (Dec 1): a TRY's rule set — the server writes it on the try at its START (`rs`: RULES_DEFAULT, 'deep' — endless, THE CEILING its only
+ *  bound); a try that names none was opened before ENDLESS = classic (THE BOTTOM at 200, the 3:00 cap). Never the phone's word. */
+export const tryRules = tr => (tr && typeof tr.rs === 'string' && ruleSet(tr.rs) ? tr.rs : RULES_LEGACY);
+/** the rule set a NEW try is opened on */
+export const NEW_TRY_RULES = RULES_DEFAULT;
+const capOf = rs => (ruleSet(rs) || ruleSet(RULES_LEGACY)).modes[MODE].capTicks;
+/** a leg's last moment: its GO + the play left to the cap (ENDLESS: THE CEILING) + the grace */
+export const legEnd = (go, t, rs = RULES_LEGACY) => go + Math.ceil(Math.max(0, capOf(rs) - t) * MS) + GRACE_MS;
 
 /** THE RANKING (the owner): the most floors, then the EARLIER tick they were reached — ONE number, `better: 'high'` (JAYWALK's layout) */
 export const FF_SPAN = 100000;
@@ -135,8 +141,8 @@ export function logOf(tr, nodes) {
 export const judgedLog = events => (events.length && isHold(events[events.length - 1]) ? events.slice(0, -1) : events);
 
 /** the run AS IT STANDS right after its last event (no step past it — what a hold goes on from; the phone's adopt) */
-export function standAfter(seed, events) {
-  const run = createRun({ seed: String(seed), mode: MODE });
+export function standAfter(seed, events, rs = RULES_LEGACY) {
+  const run = createRun({ seed: String(seed), mode: MODE, rules: rs });
   for (const x of events) {
     if (isOver(run)) break;
     if (isHold(x)) { if (!hold(run, x.t, null, x.r === 1)) break; continue; }
@@ -146,12 +152,12 @@ export function standAfter(seed, events) {
   return run;
 }
 /** the floor a try stands on after its events (a held try's ticket: "FLOOR 47 · 2 HOLDS LEFT") */
-export const floorsAfter = (seed, events) => resultOf(standAfter(seed, events)).floor;
+export const floorsAfter = (seed, events, rs = RULES_LEGACY) => resultOf(standAfter(seed, events, rs)).floor;
 /** may the try go on at the hold `held` (its tick)? null = yes, else why not ('over' — the run ended before it · 'cap') */
-export function resumeProblem(seed, events, held) {
+export function resumeProblem(seed, events, held, rs = RULES_LEGACY) {
   if (!held) return 'gone';
-  if (held.t >= M.capTicks) return 'cap';
-  const run = standAfter(seed, events);
+  if (held.t >= capOf(rs)) return 'cap';
+  const run = standAfter(seed, events, rs);
   if (isOver(run) || run.t > held.t) return 'over';
   return null;
 }
@@ -168,7 +174,7 @@ export function judgeTry({ seed, tr, nodes }) {
   const bad = why => ({ f: 0, k: 0, s: 0, w: '',   // (a REFUSED try scores 0 — never above an honest 0-floor try)
     h: 0, rh: 0, b: 0, br: 0, sh: 0, bl: 0, ft: '', bad: String(why || 'refused').slice(0, 24) });
   if (L.why) return bad(L.why);
-  const v = judgeRun({ seed: String(seed), mode: MODE, log: judgedLog(L.events) });
+  const v = judgeRun({ seed: String(seed), mode: MODE, log: judgedLog(L.events), rules: tryRules(tr) });   // (ENDLESS: the try's own rule set)
   if (!v.ok) return bad(v.why);
   return { f: v.floor, k: v.tick, s: ffScore(v.floor, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, b: v.bounces, br: v.bestRun, sh: v.shatters, bl: v.blazes, ft: featsOf(v), ...(v.made ? { made: 1 } : {}), ...(L.cut ? { cut: 1 } : {}) };
 }

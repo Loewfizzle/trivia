@@ -44,7 +44,7 @@ export const makeRuleSet = r => {
     ...r,
     dark: Object.freeze({ ...r.dark }),
     human: Object.freeze({ ...r.human }),
-    gen: Object.freeze({ ...r.gen, gaps: freezeKnots(r.gen.gaps), wide: freezeKnots(r.gen.wide), red: freezeKnots(r.gen.red), hug: freezeKnots(r.gen.hug), lap: Object.freeze({ ...r.gen.lap }), move: r.gen.move ? Object.freeze({ ...r.gen.move }) : null, blind: Object.freeze([...(r.gen.blind || [])]) }),
+    gen: Object.freeze({ ...r.gen, gaps: freezeKnots(r.gen.gaps), wide: freezeKnots(r.gen.wide), red: freezeKnots(r.gen.red), hug: freezeKnots(r.gen.hug), lap: Object.freeze({ ...r.gen.lap }), move: r.gen.move ? Object.freeze({ ...r.gen.move }) : null, blind: Object.freeze([...(r.gen.blind || [])]), deep: r.gen.deep ? Object.freeze({ ...r.gen.deep, ring: Object.freeze([...r.gen.deep.ring]) }) : null }),
     modes: Object.freeze(Object.fromEntries(Object.entries(r.modes).map(([k, v]) => [k, Object.freeze({ ...v })]))),
     reach, hop: hop < 1 ? 1 : hop,
   });
@@ -53,8 +53,8 @@ export const makeRuleSet = r => {
 };
 
 // THE TABLE. A row: … tuning.js#wrap (docs/freefall.md)
-export const RULE_SETS = Object.freeze({
-  classic: makeRuleSet({
+// THE CLASSIC ROW (F1 … THE WRAP): every run recorded before FREEFALL ENDLESS (Dec 1) replays on it, unchanged for ever
+const CLASSIC_ROW = {
     id: 'classic',
     maxSpin: 171,
     first: 18, bounce: 36, fall: 18,
@@ -80,8 +80,32 @@ export const RULE_SETS = Object.freeze({
       match: { finish: 200, capTicks: 3 * 60 * TICK_HZ, holds: 0 },
       daily: { finish: 200, capTicks: 3 * 60 * TICK_HZ, holds: 3, roomHolds: 3 },   // (DAILY A: + THE ROOM WINS' free ones — legs.js)
     },
-  }),
+};
+// FREEFALL ENDLESS (Dec 1) = THE DEEP ROW: every mode endless, THE CEILING, the trench ramp … tuning.js#endless (docs/freefall.md)
+export const CEILING_TICKS = 30 * 60 * TICK_HZ;
+const DEEP_ROW = {
+  ...CLASSIC_ROW,
+  id: 'deep',
+  gen: { ...CLASSIC_ROW.gen, deep: { from: 360, every: 40, ring: [32, 16], pace: 1, paceMin: 30, far: 128, farMax: 1536 } },
+  modes: {
+    solo: { finish: null, capTicks: CEILING_TICKS, holds: 3 },
+    match: { finish: null, capTicks: CEILING_TICKS, holds: 0 },
+    daily: { finish: null, capTicks: CEILING_TICKS, holds: 3, roomHolds: 3 },
+  },
+};
+export const RULE_SETS = Object.freeze({
+  classic: makeRuleSet(CLASSIC_ROW),
+  deep: makeRuleSet(DEEP_ROW),
 });
+/** THE DEEP LAP of floor `i` on row `R` (0 = above `gen.deep.from`, or a row without the ramp — classic) */
+export const deepLapOf = (R, i) => { const D = R.gen.deep; return D && i > D.from ? Math.floor((i - D.from - 1) / D.every) + 1 : 0; };
+/** MOVING RED's PACE on floor `i` (ticks a slice): the row's `move.pace` — a tick faster each deep lap down to `paceMin` (ENDLESS). PURE. */
+export function movePaceAt(R, i) {
+  const P = R.gen.move.pace, k = deepLapOf(R, i);
+  if (!k) return P;
+  const p = P - k * R.gen.deep.pace;
+  return p < R.gen.deep.paceMin ? R.gen.deep.paceMin : p;
+}
 /**
  * THE DARKNESS's PACE AT A DEPTH (F3B — THE DARKNESS EASES WITH DEPTH): the ticks to its next floor down, by the floor the BALL is on when
  * the step is set — `pace` down to `easeFrom`, a straight line to `paceDeep` at `easeTo`, `paceDeep` below. PURE, integers only (the phone's
@@ -93,15 +117,17 @@ export function darkPaceAt(R, floor) {
   if (floor >= D.easeTo) return D.paceDeep;
   return D.pace + Math.floor((D.paceDeep - D.pace) * (floor - D.easeFrom) / (D.easeTo - D.easeFrom));
 }
-/** the rule set a run is played on when it names none */
-export const RULES_DEFAULT = 'classic';
+/** the rule set every NEW run is played on (FREEFALL ENDLESS, Dec 1: 'deep' — the phone writes it in its proof node's `rs`) */
+export const RULES_DEFAULT = 'deep';
+/** the rule set a log / a proof node / a daily try that NAMES NONE is judged on — everything recorded before ENDLESS: 'classic', for ever */
+export const RULES_LEGACY = 'classic';
 /** a rule set's id is short + plain (F4's proof node `rs` — the rules will allow nothing else) */
 export const RULES_ID_MAX = 16;
 /** an id → its row, or null (an unknown id · anything that is not a plain id: never 'constructor' / '__proto__') */
 export const ruleSet = id => (typeof id === 'string' && id.length <= RULES_ID_MAX && /^[a-z0-9-]+$/.test(id) && Object.prototype.hasOwnProperty.call(RULE_SETS, id) ? RULE_SETS[id] : null);
 
-// ---- THE CLASSIC ROW BY NAME (for the views, the sims + the … tuning.js#9
-const C = RULE_SETS.classic;
+// ---- THE DEFAULT ROW BY NAME (for the views, the sims + the … tuning.js#9 — ENDLESS: the row NEW runs play ('deep'); the classic row's numbers are its own: RULE_SETS.classic)
+const C = RULE_SETS[RULES_DEFAULT];
 export const MAX_SPIN = C.maxSpin;
 export const FIRST = C.first;
 export const BOUNCE = C.bounce;
@@ -142,8 +168,10 @@ export const TERMINAL_RUN = 15;
 // ---- THE INPUT LOG's BOUNDS
 export const SEED_MAX = 64;
 // a run's whole log at most: ONE entry a tick (the ticks … tuning.js#12
-export const MAX_LOG = Object.values(C.modes).reduce((m, v) => (v.capTicks > m ? v.capTicks : m), 0);
+//  (ENDLESS: over EVERY row's modes — an old classic run unpacks as it always did; the deep row's longest = THE CEILING)
+const ALL_MODES = Object.values(RULE_SETS).flatMap(r => Object.values(r.modes));
+export const MAX_LOG = ALL_MODES.reduce((m, v) => (v.capTicks > m ? v.capTicks : m), 0);
 /** F2 — THE HOLD: the most holds any mode allows (the log's bound: its entries + this many holds) */
-export const HOLDS_MAX = Object.values(C.modes).reduce((m, v) => ((v.holds || 0) > m ? v.holds : m), 0);
+export const HOLDS_MAX = ALL_MODES.reduce((m, v) => ((v.holds || 0) > m ? v.holds : m), 0);
 // the longest a packed entry is: '.' + a gap (≤ 4 base-36 … tuning.js#13
 export const ENTRY_CHARS_MAX = 9;

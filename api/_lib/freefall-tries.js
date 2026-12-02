@@ -10,7 +10,7 @@
 // THE DAY = the BEST closed try (floors, then the earlier tick — legs.js#ffScore); the FIRST closed try counts the day (api/daily.js#finishRun:
 // the streak, the XP once, THE SWEEP, THE THROWAWAY GATE), a better later one RAISES it (the lists, the points, DAILY BEST). A HELD try (`hh`)
 // is the day's only when every closed try is held — an honest try always wins the day.
-import { legsOf, holdsOf, holdsLeft, nextHoldKind, legEnd, LEAD_MS, TRIES, ROOM_HOLDS } from '../../js/games/freefall/legs.js';
+import { legsOf, holdsOf, holdsLeft, nextHoldKind, legEnd, LEAD_MS, TRIES, ROOM_HOLDS, NEW_TRY_RULES, tryRules } from '../../js/games/freefall/legs.js';
 
 export { TRIES };
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
@@ -32,8 +32,8 @@ export function openTry(rec0, { uid, now, startedAt }) {
   if (openOf(rec)) return { refused: 'open' };
   const i = usedOf(rec);
   if (i >= TRIES) return { refused: 'no_tries' };
-  const go = now + LEAD_MS, z = legEnd(go, 0);
-  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), l: { 0: { u: String(uid), go, z, t: 0 } } } } }, i, go, z };
+  const go = now + LEAD_MS, z = legEnd(go, 0, NEW_TRY_RULES);   // (ENDLESS: a new try is played on NEW_TRY_RULES — written on the try: `rs`)
+  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), rs: NEW_TRY_RULES, l: { 0: { u: String(uid), go, z, t: 0 } } } } }, i, go, z };
 }
 /**
  * A HOLD's NEW LEG on the open try `i` (inside the transaction): the try's legs must still be `n` (no other START in between), its GO = now +
@@ -42,7 +42,7 @@ export function openTry(rec0, { uid, now, startedAt }) {
 export function addLeg(rec, i, { uid, now, T, kind, n }) {
   const tr = rec && rec.t && rec.t[i];
   if (!tr || isNum(tr.e) || legsOf(tr).length !== n || !kind) return null;
-  const go = now + LEAD_MS, z = legEnd(go, T), { room, ...keep } = tr;
+  const go = now + LEAD_MS, z = legEnd(go, T, tryRules(tr)), { room, ...keep } = tr;
   void room;
   const next = { ...keep, l: { ...(tr.l || {}), [n]: { u: String(uid), go, z, t: T, ...(kind === 'room' ? { r: 1 } : {}) } } };
   return { record: { ...rec, t: { ...rec.t, [i]: next } }, leg: n, go, z };

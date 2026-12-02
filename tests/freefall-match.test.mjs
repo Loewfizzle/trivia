@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRun, stepTo, setAngle, isOver, resultOf } from '../js/games/freefall/engine.js';
-import { TICK_HZ, MODES, BALL } from '../js/games/freefall/tuning.js';
+import { TICK_HZ, MODES, BALL, CEILING_TICKS } from '../js/games/freefall/tuning.js';
 import { seedOf, gameStandings } from '../js/games/freefall/logic.js';
 import { CLOCK, START_LEAD_MS, judgeMatch } from '../js/games/freefall/proof.js';
 import * as M from '../js/games/freefall/match.js';
@@ -24,21 +24,22 @@ const parts = n => Object.fromEntries(ids(n).map(u => [u, true]));
 /** a finished sim as the room holds it: every bot's proof node — its GO (the first one = bot0's), its chunks stamped with the SERVER's
  *  time they arrived at, its end. → { tree, S (the match's start), sim } */
 function roomOf(n, o = {}) {
-  const S = M.matchStart(CODE, MID, { a: { go: GO } }), sim = createSim(S.seed, n, o), tree = { t0: GO - 5 };
+  // (FREEFALL ENDLESS: a new match is played on the deep row — the first GO's node names it, every bot plays it)
+  const S = M.matchStart(CODE, MID, { a: { go: GO, rs: 'deep' } }), sim = createSim(S.seed, n, o), tree = { t0: GO - 5 };
   sim.runs.forEach((B, k) => {
     const c = {};
     B.chunks.forEach((x, i) => { c[i] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; });
-    tree[B.uid] = { go: GO + k * 40, c, e: B.end.e };
+    tree[B.uid] = { go: GO + k * 40, rs: 'deep', c, e: B.end.e };
   });
   return { tree, S, sim };
 }
 
-test('THE NUMBERS: the count, the GO lead, the idle-out + the dropped signal are JAYWALK\'s / HIGH RISE\'s own; a match has NO holds, THE FINISH at floor 200, a 3:00 cap', () => {
+test('THE NUMBERS: the count, the GO lead, the idle-out + the dropped signal are JAYWALK\'s / HIGH RISE\'s own; a match has NO holds — ENDLESS (Dec 1): no finish floor, no clock (THE CEILING alone, never felt)', () => {
   assert.equal(M.COUNT_MS, HR.COUNT_MS); assert.equal(M.GO_LEAD_MS, 2000); assert.equal(M.NO_GO_MS, HR.NO_GO_MS);
   assert.equal(M.IDLE_OUT_MS, HR.IDLE_OUT_MS); assert.equal(M.DROP_WAIT_MS, CLOCK.drop); assert.equal(M.UNPROVEN_MS, HR.UNPROVEN_MS);
   assert.deepEqual([M.MATCH_MIN, M.MATCH_MAX], [2, 8]);
-  assert.deepEqual([MODES.match.holds || 0, MODES.match.finish, MODES.match.capTicks], [0, 200, 10800]);
-  assert.equal(M.capAt({ playAt: 1000 }), 1000 + 180000);
+  assert.deepEqual([MODES.match.holds || 0, MODES.match.finish, MODES.match.capTicks], [0, null, CEILING_TICKS]);
+  assert.equal(M.capAt({ playAt: 1000 }), 1000 + 30 * 60 * 1000, 'the director’s last resort = THE CEILING, never a match clock');
   // the ghost's arc = the view's own (night.js#SHAPE) — this file imports no view
   const shape = read('js/games/freefall/night.js').match(/export const SHAPE = Object\.freeze\(\{([^}]*)\}/)[1];
   assert.equal(Number(/\bH: ([\d.]+)/.exec(shape)[1]), G.LIFT.H); assert.equal(Number(/\bHOP: ([\d.]+)/.exec(shape)[1]), G.LIFT.HOP);
@@ -224,7 +225,7 @@ test('WHERE A GHOST STANDS: on its real floor over the SAME slice — the world 
 test('WATCH THE LEADER = an EXACT playback, 1.5 s behind the world: at every tick the watched run is the player\'s own run at that tick (floor, angle, flight) — and it never ends before their own end is here', () => {
   const { sim, S } = roomOf(3, { bots: ['great', 'good', 'sloppy'] });
   for (let k = 0; k < 3; k++) {
-    const B = sim.runs[k], gh = G.createGhost(S.seed), W = G.createWatch(S.seed), ref = createRun({ seed: S.seed, mode: 'match' }), ev = [];
+    const B = sim.runs[k], gh = G.createGhost(S.seed), W = G.createWatch(S.seed), ref = createRun({ seed: S.seed, mode: 'match', rules: 'deep' }), ev = [];
     let li = 0, rebuilt = 0, checked = 0;
     for (let tick = 0; tick <= B.end.at + G.WATCH_DELAY + 5; tick++) {
       G.feedGhost(gh, sim.reveal(tick)[B.uid]);

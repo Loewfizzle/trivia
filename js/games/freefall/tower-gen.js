@@ -1,8 +1,8 @@
 // FREEFALL — THE TOWER (F1 — docs/freefall.md "THE TOWER" · … tower-gen.js#1
 import { hashString } from '../../core/rng.js';
-import { TURN, SLICES, BALL, SAFE, GAP, RED, RULE_SETS, RULES_DEFAULT, rampOf } from './tuning.js';
+import { TURN, SLICES, BALL, SAFE, GAP, RED, RULE_SETS, RULES_LEGACY, rampOf, deepLapOf, movePaceAt } from './tuning.js';
 
-const CLASSIC = RULE_SETS[RULES_DEFAULT];
+const CLASSIC = RULE_SETS[RULES_LEGACY];   // (ENDLESS: a floor asked with no row = the classic row's — every run passes its own `run.R`)
 const FULL = (1 << SLICES) - 1;
 
 /** uint32 → uint32, scrambled (Math.imul + shifts: exact on every engine) */
@@ -31,8 +31,23 @@ const lapOf = (i, G) => (i > G.lap.from ? Math.floor((i - G.lap.from - 1) / G.la
 /** a curve's value (256ths) at floor `i` with a seeded roll: the whole part + one more by the fraction's chance */
 const count256 = (v, roll) => Math.floor(v / 256) + ((roll & 255) < (v & 255) ? 1 : 0);
 
-/** a floor's TWIST: its rotation offset, 0 … TURN − 1 — the seed's pick */
-export const twistOf = (h, i) => pick(h, i, 0x7715a1) % TURN;
+/** a floor's TWIST: its rotation offset, 0 … TURN − 1 — the seed's pick (ENDLESS: past the deep row's `gen.deep.from`, farTwist) */
+export const twistOf = (h, i, R = CLASSIC) => (R.gen.deep && R.gen.deep.far && i > R.gen.deep.from ? farTwist(h, i, R) : pick(h, i, 0x7715a1) % TURN);
+/** the first slice of a floor's gap (past THE BOTTOM a floor has ONE, one slice wide — the lowest one if ever more) */
+const gapStart = m => { let s = 0; while (s < SLICES - 1 && !((m >> s) & 1)) s++; return s; };
+// ENDLESS — THE FAR GAP (the deep row) + THE WALK's CACHE … tower-gen.js#endless1 (docs/freefall.md)
+let fwR = null, fwH = 0, fwK = -1, fwW = 0, fwP = 0;
+const farStep = (h, k, D) => { let d = Math.floor((k - D.from - 1) / D.every + 1) * D.far; if (d > D.farMax) d = D.farMax; return d + pick(h, k, 0xfa7c01) % (TURN - 2 * d + 1); };
+function farWalk(h, i, R) {
+  const D = R.gen.deep;
+  if (fwR === R && fwH === h && fwK >= D.from) { if (i === fwK) return fwW; if (i === fwK - 1) return fwP; }
+  let k = D.from, w = sliceStart(gapStart(gapsOf(h, D.from, R))) + pick(h, D.from, 0x7715a1) % TURN, p = w;
+  if (fwR === R && fwH === h && fwK >= D.from && fwK < i) { k = fwK; w = fwW; p = fwP; }
+  while (k < i) { k++; p = w; w = (w + farStep(h, k, D)) % TURN; }
+  fwR = R; fwH = h; fwK = k; fwW = w; fwP = p;
+  return w;
+}
+function farTwist(h, i, R) { return wrap(farWalk(h, i, R) - sliceStart(gapStart(gapsOf(h, i, R)))); }
 
 // a floor's GAPS (a 12-bit mask) — a function of (seed, … tower-gen.js#4
 export function gapsOf(h, i, R = CLASSIC) {
@@ -55,7 +70,7 @@ export function gapsOf(h, i, R = CLASSIC) {
   if (!mask) mask = 1 << (pick(h, i, 0x3c5d00) % SLICES);
   // FLOOR 0: the slice under the ball at the start (A = 0) is solid — the gaps are turned round the ring until it is
   if (i === 0) {
-    const s0 = sliceUnder(0, twistOf(h, 0));
+    const s0 = sliceUnder(0, twistOf(h, 0, R));
     for (let r = 0; r < SLICES && ((mask >> s0) & 1); r++) mask = rot(mask, 1);
   }
   return mask;
@@ -163,6 +178,21 @@ function redOf(h, i, R, gap, twist, gapUp, twistUp) {
       if (((beside >> s) & 1) && (pick(h, i, 0x6f1700 + s) & 255) < chance) lay(s);
     }
   }
+  // 1b — ENDLESS: RED GATHERS ROUND THE GAP … tower-gen.js#endless2 (docs/freefall.md)
+  const dl = deepLapOf(R, i);
+  if (dl) {
+    let taken = gap | beside;
+    for (let d = 2; d <= 3; d++) {
+      let chance = dl * G.deep.ring[d - 2];
+      if (chance > 256) chance = 256;
+      const ring = (rot(gap, d) | rot(gap, SLICES - d)) & ~taken & FULL, c1 = pick(h, i, 0xd1e900 + d) % SLICES;
+      for (let j = 0; j < SLICES && n < want; j++) {
+        const s = (c1 + j) % SLICES;
+        if (((ring >> s) & 1) && (pick(h, i, 0xd1f000 + d * 16 + s) & 255) < chance) lay(s);
+      }
+      taken |= ring;
+    }
+  }
   // 2 — THE REST, away from the gaps: the seed's own walk round the ring (a start + a stride that visits every slice)
   const c0 = pick(h, i, 0x7a0501) % SLICES, stride = [1, 5, 7, 11][pick(h, i, 0x8b9301) & 3];
   for (let j = 0; j < SLICES && n < want; j++) {
@@ -191,11 +221,12 @@ export function trackMask(m) {
   for (let q = 0, n = (m >> 4) & 15; q < n; q++) t |= 1 << (((m & 15) + q) % SLICES);
   return t;
 }
-/** a mover's slice at tick `t` (−1 = no mover): back and forth along its track, a slice every `pace` ticks */
-export function moverSlice(m, t, R = CLASSIC) {
+/** a mover's slice at tick `t` (−1 = no mover): back and forth along its track, a slice every `pace` ticks (ENDLESS: the floor's own —
+ *  tuning.js#movePaceAt; moversAt passes it) */
+export function moverSlice(m, t, R = CLASSIC, pace = R.gen.move.pace) {
   const n = (m >> 4) & 15;
   if (!n) return -1;
-  const per = 2 * n - 2, j = (Math.floor(t / R.gen.move.pace) + (m >> 8)) % per;
+  const per = 2 * n - 2, j = (Math.floor(t / pace) + (m >> 8)) % per;
   return ((m & 15) + (j < n ? j : per - j)) % SLICES;
 }
 
@@ -247,8 +278,9 @@ export const moverCount = fl => (fl.m1 ? 1 : 0) + (fl.m2 ? 1 : 0);
 /** THE MOVING RED's slices on floor record `fl` at tick `t` → a 12-bit mask (0 = none) */
 export function moversAt(fl, t, R = CLASSIC) {
   let m = 0;
-  if (fl.m1) m |= 1 << moverSlice(fl.m1, t, R);
-  if (fl.m2) m |= 1 << moverSlice(fl.m2, t, R);
+  const pace = movePaceAt(R, fl.i);
+  if (fl.m1) m |= 1 << moverSlice(fl.m1, t, R, pace);
+  if (fl.m2) m |= 1 << moverSlice(fl.m2, t, R, pace);
   return m;
 }
 /** every slice a mover of the floor ever stands on (a 12-bit mask; 0 = none) */
@@ -258,7 +290,7 @@ export const kindAtTick = (fl, s, t, R = CLASSIC) => ((fl.gap >> s) & 1 ? GAP : 
 
 // floor `i` of the tower with seed hash `h`, written INTO … tower-gen.js#11
 export function floorInto(h, i, R, out) {
-  const twist = twistOf(h, i), gap = gapsOf(h, i, R), gapUp = i > 0 ? gapsOf(h, i - 1, R) : 0, twistUp = i > 0 ? twistOf(h, i - 1) : 0;
+  const twist = twistOf(h, i, R), gap = gapsOf(h, i, R), gapUp = i > 0 ? gapsOf(h, i - 1, R) : 0, twistUp = i > 0 ? twistOf(h, i - 1, R) : 0;
   out.i = i; out.twist = twist; out.gap = gap;
   out.red = redOf(h, i, R, gap, twist, gapUp, twistUp);
   moversInto(h, i, R, out, gapUp, twistUp);

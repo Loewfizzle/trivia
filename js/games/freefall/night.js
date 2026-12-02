@@ -1,6 +1,6 @@
 // FREEFALL — THE SCENE: THE NIGHT LOOK (F2) + THE DAY LOOK … night.js#1
 import * as THREE from 'three';
-import { TURN, SLICES, AREAS, FIRST, FALL, RULE_SETS, RULES_DEFAULT } from './tuning.js';
+import { TURN, SLICES, AREAS, FIRST, FALL, RULE_SETS, RULES_DEFAULT, movePaceAt } from './tuning.js';
 import { floorInto, sliceStart, sliceUnder, moversAt } from './tower-gen.js';
 import { areaIndex } from './logic.js';
 import { PALETTES, TRENCH_PALETTES, GOLD_AREAS } from './palettes.js';
@@ -141,7 +141,7 @@ export function createNight(host, o = {}) {
   el.className = 'ff-canvas';
   host.append(el);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(CAM.fov, 1, 0.5, 80), pcam = new THREE.PerspectiveCamera(CAM.fov, 1, 0.5, 80);
-  const R = RULE_SETS[RULES_DEFAULT], PACE = R.gen.move.pace;
+  const R = RULE_SETS[RULES_DEFAULT];
   const col = new THREE.Color();
   const lin = hex => { col.set(hex); return [col.r, col.g, col.b]; };
   // (the palettes in linear light, flat: an area's 15 numbers — … night.js#13
@@ -563,7 +563,7 @@ export function createNight(host, o = {}) {
     const rec = floorRec(i), slot = i % RING, gone_ = broken[slot], crk = cracked[slot];
     const mv = rec.m1 ? moversAt(rec, tick, RR) : 0;
     let warn = 0, wk = 0;
-    if (rec.m1) { warn = moversAt(rec, tick + PACE, RR) & ~mv; const into = tick % PACE; wk = 0.35 + 0.65 * Math.min(1, Math.max(0, (into - (PACE - 18)) / 18)); }
+    if (rec.m1) { const PACE = movePaceAt(RR, rec.i); warn = moversAt(rec, tick + PACE, RR) & ~mv; const into = tick % PACE; wk = 0.35 + 0.65 * Math.min(1, Math.max(0, (into - (PACE - 18)) / 18)); }   // (ENDLESS: the floor's own pace — faster past 360)
     const y = -i * SHAPE.H, s3 = slot * 3, tc = day ? fday : fcol, rc = day ? fdrim : frim, r = tc[s3], g = tc[s3 + 1], b = tc[s3 + 2], I = aI.array, C = aC.array, F = aF.array, RM = aR.array;
     for (let s = 0; s < SLICES; s++) {
       if (((rec.gap | gone_) >> s) & 1) continue;

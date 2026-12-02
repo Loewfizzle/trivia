@@ -14,7 +14,7 @@ import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists thi
 import { streakDay } from '../../js/core/streak.js';
 import { bestView } from '../../js/core/daily-best.js';
 import { ffTooPerfect, ffHoldWhy } from '../../js/core/match-report.js';
-import { PROOF_DAYS, legsOf, legLive, logOf, judgeTry, resumeProblem, nextHoldKind, holdsLeft } from '../../js/games/freefall/legs.js';
+import { PROOF_DAYS, legsOf, legLive, logOf, judgeTry, resumeProblem, nextHoldKind, holdsLeft, tryRules } from '../../js/games/freefall/legs.js';
 import { TRIES, triesOf, openOf, leftOf, usedOf, lastLeg, openTry, addLeg, closeTry, bestTry, heldDay, dayScore, triesView, shareOf, roomHold } from './freefall-tries.js';
 
 export const GAME = 'freefall';
@@ -91,7 +91,7 @@ async function gone(day, tr, now, today) {
   // (quiet + a hold left: still RESUME-able only if its log ends in a hold that COUNTED — else nothing can bring it back)
   const [{ seed }, nodes] = await Promise.all([ffDay(day), nodesOf(day, tr)]);
   const Lg = logOf(tr, nodes);
-  return !!(Lg.why || Lg.cut || resumeProblem(seed, Lg.events, Lg.held));
+  return !!(Lg.why || Lg.cut || resumeProblem(seed, Lg.events, Lg.held, tryRules(tr)));
 }
 
 /** THE FIX PASS — S5 (HIGH RISE's / JAYWALK's): another profile's leg node at this path (the same phone's uid, a restore key) — that
@@ -100,7 +100,7 @@ async function takeNode(day, uid, tri, leg, pid, now) {
   const n = await val(proofPath(day, uid, tri, leg)).catch(() => null);
   if (n && n.p && n.p !== pid) await closeOpen({ pid: String(n.p), day, now, why: 'close' }).catch(() => null);
 }
-const legOut = ({ seed, day, uid, tri, leg, go, z, t, ev = [], rec, tr, room = false }) => ({ seed, try: tri, leg, go, z, t, path: proofPath(day, uid, tri, leg), ev,
+const legOut = ({ seed, day, uid, tri, leg, go, z, t, ev = [], rec, tr, room = false }) => ({ seed, rs: tryRules(tr), try: tri, leg, go, z, t, path: proofPath(day, uid, tri, leg), ev,
   left: leftOf(rec), tries: triesView(rec), holds: holdsLeft(tr), ...(leg > 0 ? { held: 1 } : {}), ...(room ? { room: 1 } : {}) });
 
 /**
@@ -124,7 +124,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
     if (Lg.why) return end('bad');
     if (Lg.cut) return end(Lg.cut.why === 'pause' ? 'hold' : 'cut');   // (a hold whose chunk came late: no pause — the card says so)
     if (!Lg.held) return end('hold');                                         // (hidden, and no hold reached the server in time: no pause)
-    const kind = nextHoldKind(tr), rp = resumeProblem(seed, Lg.events, Lg.held);
+    const kind = nextHoldKind(tr), rp = resumeProblem(seed, Lg.events, Lg.held, tryRules(tr));
     if (rp) return end('over');
     if (!kind) return end('hold');                                            // (a hold the rules can't take — the 4th)
     const n = legsOf(tr).length, T = Lg.held.t;

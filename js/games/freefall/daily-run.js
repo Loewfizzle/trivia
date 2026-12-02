@@ -124,7 +124,7 @@ export function createView() {
     pauseHead(kickLine(run.try + 1), leg.holds <= 0 ? LAST_HOLD : onCover ? '' : holdsLine(leg.holds));
     if (resume) line(''); else line(`${tryLine(run.try + 1)} · ${holdsLine(leg.holds)}`, leg.holds <= 0 ? LAST_HOLD : bestNow());
     if (document.visibilityState === 'hidden') setTimeout(away, 0);
-    return resume ? { seed: run.seed, events: leg.ev, at: perfOf(run.go) } : { seed: run.seed, t0: perfOf(run.go), note: '' };
+    return resume ? { seed: run.seed, rs: run.rs || 'classic', events: leg.ev, at: perfOf(run.go) } : { seed: run.seed, rs: run.rs || 'classic', t0: perfOf(run.go), note: '' };   // (ENDLESS: the try's own rule set — the server's; none = a classic try)
   }
   /** the way back on THIS page: the stage is held — the server's log adopted only when it differs (REPLAY = LIVE), the count to the leg's GO */
   function goOn(G) {
@@ -132,7 +132,7 @@ export function createView() {
     if (!G.events) return;   // (#2: never a fresh try from the way back)
     const lastH = G.events.length ? G.events[G.events.length - 1] : null;
     const same = S.state().held && !(lastH && lastH.r === 1) && packLog(runLog(S.run())) === packLog(G.events);
-    if (!same) { S.adoptHeld(G.seed, G.events); if (leg && leg.holds > 0) pauseHead(kickLine(leg.tri + 1), holdsLine(leg.holds)); }   // (#10: a room hold the server counted — the engine's own count follows)
+    if (!same) { S.adoptHeld(G.seed, G.events, G.rs); if (leg && leg.holds > 0) pauseHead(kickLine(leg.tri + 1), holdsLine(leg.holds)); }   // (#10: a room hold the server counted — the engine's own count follows)
     S.resumeAt(G.at);
   }
 

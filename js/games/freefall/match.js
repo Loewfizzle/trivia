@@ -1,6 +1,6 @@
 // FREEFALL — THE MATCH's RULES (F4B — docs/freefall.md "THE … match.js#1
 import { CALL_MS, callBonus } from '../../core/playlist.js';
-import { TICK_HZ, MODES, RULES_DEFAULT, ruleSet } from './tuning.js';
+import { TICK_HZ, MODES, RULES_DEFAULT, RULES_LEGACY, ruleSet } from './tuning.js';
 import { seedOf, gameStandings } from './logic.js';
 import { firstGo, inMatch, fullDraw, liveGoers, onTime, GO_WINDOW_MS } from '../../core/proof.js';
 
@@ -36,7 +36,7 @@ export function matchRules(runs, g0 = firstGo(runs)) {
   let first = null;
   for (const u of Object.keys(runs || {})) { const n = runs[u]; if (n && Number(n.go) === g0 && (first === null || u < first)) first = u; }
   const rs = first === null ? null : runs[first].rs;
-  return rs != null && ruleSet(rs) ? rs : RULES_DEFAULT;
+  return rs != null && ruleSet(rs) ? rs : RULES_LEGACY;   // (ENDLESS: a first GO that names none / an unknown one = an old phone = classic)
 }
 
 /**

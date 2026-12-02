@@ -1,6 +1,6 @@
 // FREEFALL — THE GHOSTS (F4B — docs/freefall.md "THE GHOSTS"; … ghosts.js#1
 import { createRun, stepTo, setAngle, isOver } from './engine.js';
-import { TURN, BALL, MODES } from './tuning.js';
+import { TURN, BALL, MODES, RULES_DEFAULT } from './tuning.js';
 import { wrap, angDiff } from './tower-gen.js';
 
 /** a late chunk's catch-up lasts this long (ms) + this per floor it has to close, never longer than the max */
@@ -36,9 +36,10 @@ export function liftOf(run, tau) {
   return LIFT.H * (1 - u) * (1 - 0.45 * u);
 }
 
-export function createGhost(seed, mode = 'match') {
+// (ENDLESS: `rules` = the MATCH's rule set — every rival plays it, as the judge requires; new matches: RULES_DEFAULT)
+export function createGhost(seed, mode = 'match', rules = RULES_DEFAULT) {
   return {
-    seed, mode, conf: createRun({ seed, mode }), run: createRun({ seed, mode }), keep: createRun({ seed, mode }),
+    seed, mode, rules, conf: createRun({ seed, mode, rules }), run: createRun({ seed, mode, rules }), keep: createRun({ seed, mode, rules }),
     n: 0, pt: -1, pa: 0, moves: 0, // ghosts#10
     lt: [], la: [],                          // their LANDED log (WATCH's playback reads it)
     done: false, bad: false, fresh: false, seen: false, // ghosts#11
@@ -48,8 +49,8 @@ export function createGhost(seed, mode = 'match') {
   };
 }
 // the match's seed moved (THE FIRST GO landed late on this … ghosts.js#14
-export function resetGhost(G, seed, mode = G.mode) {
-  G.seed = seed; G.mode = mode; G.conf = createRun({ seed, mode }); G.run = createRun({ seed, mode }); G.keep = createRun({ seed, mode });
+export function resetGhost(G, seed, mode = G.mode, rules = G.rules || RULES_DEFAULT) {
+  G.seed = seed; G.mode = mode; G.rules = rules; G.conf = createRun({ seed, mode, rules }); G.run = createRun({ seed, mode, rules }); G.keep = createRun({ seed, mode, rules });
   G.n = 0; G.pt = -1; G.pa = 0; G.moves = 0; G.lt.length = 0; G.la.length = 0; G.done = false; G.bad = false; G.fresh = false; G.seen = false; G.held = false; G.off = false;
   G.a = 0; G.y = 0; G.floor = 0; G.lost = false; G.lostAt = 0; G.over = false; G.end = ''; G.capped = false;
 }
@@ -96,7 +97,7 @@ export function feedGhost(G, node) {
     }
     if (G.moves > before) { stepTo(G.conf, G.pt); G.fresh = true; }   // (every landing up to their last LANDED move is decided)
   }
-  if (node && node.e && !G.done) { G.done = true; if (!isOver(G.conf)) stepTo(G.conf, MODES[G.mode].capTicks); G.fresh = true; }
+  if (node && node.e && !G.done) { G.done = true; if (!isOver(G.conf)) stepTo(G.conf, G.conf.R.modes[G.mode].capTicks); G.fresh = true; }
   return G.moves - before;
 }
 
@@ -239,11 +240,11 @@ export function nextFollow(rows, cur) {
  * tick ≤ `tick` and steps to it; a move that lands LATER than its tick was played (the line was slower than WATCH_DELAY) rebuilds the
  * playback from the log — rare, and never a wrong picture for more than a frame. → true = rebuilt (the caller adopts the events again)
  */
-export function createWatch(seed, mode = 'match') { return { seed, mode, run: createRun({ seed, mode }), i: 0 }; }
+export function createWatch(seed, mode = 'match', rules = RULES_DEFAULT) { return { seed, mode, rules, run: createRun({ seed, mode, rules }), i: 0 }; }
 export function stepWatch(W, G, tick, ev) {
   let rebuilt = false;
   if (W.i < G.lt.length && G.lt[W.i] <= W.run.ll && W.run.st === 'live') {   // (a landing was already decided past this move's tick: play it again from the start)
-    W.run = createRun({ seed: W.seed, mode: W.mode }); W.i = 0; rebuilt = true;
+    W.run = createRun({ seed: W.seed, mode: W.mode, rules: W.rules }); W.i = 0; rebuilt = true;
     if (ev) ev.length = 0;
   }
   const r = W.run;
@@ -266,7 +267,7 @@ export function stepWatch(W, G, tick, ev) {
 }
 // would the next landing / the darkness's next step END this … ghosts.js#27
 function endsAt(W, r, next) {
-  const k = W.keep || (W.keep = createRun({ seed: W.seed, mode: W.mode }));
+  const k = W.keep || (W.keep = createRun({ seed: W.seed, mode: W.mode, rules: W.rules }));
   copyState(k, r);
   stepTo(k, next);
   return k.st === 'out' || k.st === 'made';

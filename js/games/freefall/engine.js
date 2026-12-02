@@ -1,9 +1,10 @@
 // FREEFALL — THE ENGINE (F1 — docs/freefall.md "THE ENGINE"): … engine.js#1
-import { TURN, GAP, RED, MODE_IDS, MAX_LOG, HARBOR_FLOOR, BOTTOM_FLOOR, TERMINAL_RUN, RULE_SETS, RULES_DEFAULT, ruleSet, isRuleRow, AREAS, darkPaceAt } from './tuning.js';
+import { TURN, GAP, RED, MODE_IDS, MAX_LOG, HARBOR_FLOOR, BOTTOM_FLOOR, TERMINAL_RUN, RULE_SETS, RULES_LEGACY, ruleSet, isRuleRow, AREAS, darkPaceAt } from './tuning.js';
 import { seedHash, floorInto, sliceUnder, kindAtTick, wrap, angDiff } from './tower-gen.js';
 import { areaIndex } from './logic.js';
 
-const CLASSIC = RULE_SETS[RULES_DEFAULT];
+// (ENDLESS, Dec 1: a run that NAMES NO rule set is a classic one — as the judge reads it; every new run names RULES_DEFAULT itself)
+const CLASSIC = RULE_SETS[RULES_LEGACY];
 export { seedHash, angDiff };
 
 /** a mode's row on rule set `R` — only the modes' own names (never 'constructor' / '__proto__') */
@@ -14,7 +15,7 @@ export const modeRow = (mode, R = CLASSIC) => (typeof mode === 'string' && MODE_
  * (its first landing at tick `first`; the slice under it there is SAFE), THE DARKNESS `lead` floors above. The run RECORDS its rule set
  * (`rules`), carries its row (`R`) and keeps its own INPUT LOG (`lt` the ticks · `la` the angles — logOf(run)).
  */
-export function createRun({ seed, mode = 'solo', rules = RULES_DEFAULT } = {}) {
+export function createRun({ seed, mode = 'solo', rules = RULES_LEGACY } = {}) {
   const R = isRuleRow(rules) ? rules : ruleSet(rules);   // (an id of THE TABLE — or a sim's own what-if row, tuning.js#makeRuleSet)
   if (!R) throw new Error(`freefall: unknown rule set ${rules}`);
   if (!modeRow(mode, R)) throw new Error(`freefall: unknown mode ${mode}`);
