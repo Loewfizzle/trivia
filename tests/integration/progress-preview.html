@@ -22,7 +22,9 @@
 <body>
 <div id="stage"></div>
 <script type="module">
-import '/__dev/api-lib/catalog.js';   // (THE VAULT 1B: the server-only catalog — this look page runs on the local server only)
+import { ITEM_ROWS, displayOf } from '/__dev/api-lib/catalog.js';   // (THE VAULT 1B: the server-only catalog — this look page runs on the local server only)
+import { registerItems, STARTER } from '/js/core/items.js';
+registerItems(displayOf([...ITEM_ROWS.map(x => x.id), ...STARTER]));   // (THE XP SCREEN + THE RACE: the rows as a phone gets them for what it owns — + WHERE IT CAME FROM)
 import { preview } from '/js/progress/preview.js';
 const q = new URLSearchParams(location.search);
 preview(q.get('view') || 'moment', q, document.getElementById('stage')).then(() => { document.body.dataset.ready = '1'; });

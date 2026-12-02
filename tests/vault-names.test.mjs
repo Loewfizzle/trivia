@@ -56,7 +56,10 @@ test('THE SHARED MODULES alone (as a phone loads them): the ORIGINAL GILDED only
 test('THE APPROVED EXCEPTION — the player page alone names achievements a viewer may not hold (top 3, held); no other /api file reads the names', () => {
   const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : extname(p) === '.js' ? [p] : []; });
   const readers = walk(join(ROOT, 'api')).filter(p => /\bACH_ROWS\b|\bITEM_ROWS\b/.test(readFileSync(p, 'utf8'))).map(p => p.slice(ROOT.length).replace(/\\/g, '/').replace(/^\//, '')).sort();
-  assert.deepEqual(readers, ['api/_lib/catalog.js', 'api/_lib/player.js']);
+  // (THE XP SCREEN + THE RACE, Dec 1 — WHERE IT CAME FROM: item-source.js reads the tables to say how an item is earned; its words ride ONLY on an OWNED
+  //  item's display row — catalog.js#displayOf is its one importer (tests/item-source.test.mjs proves the rows))
+  assert.deepEqual(readers, ['api/_lib/catalog.js', 'api/_lib/item-source.js', 'api/_lib/player.js']);
+  assert.deepEqual(walk(join(ROOT, 'api')).filter(p => /from '\.\/item-source\.js'|item-source\.js'\)/.test(readFileSync(p, 'utf8'))).map(p => p.slice(ROOT.length).replace(/\\/g, '/').replace(/^\//, '')), ['api/_lib/catalog.js'], 'item-source.js: catalog.js#displayOf alone');
   const src = readFileSync(join(ROOT, 'api/_lib/player.js'), 'utf8');
   assert.match(src, /rarestThree\(held/, 'the names come only from the player\'s HELD achievements');
   const core = readFileSync(join(ROOT, 'js/core/player.js'), 'utf8');

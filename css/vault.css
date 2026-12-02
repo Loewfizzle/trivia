@@ -1336,6 +1336,18 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 .pg-card-lv > .vl-ch-w { display: block; width: max-content; margin-bottom: 0.4em; letter-spacing: 0.14em; }
 .vl-fc-lv > .vl-ch-w { display: block; width: max-content; margin-bottom: 0.45em; letter-spacing: 0.12em; }
 
+/* WHERE IT CAME FROM (THE XP SCREEN + THE RACE, Dec 1 — js/vault/source.js): an OWNED tile's second line — light blue (the house's "how it works"
+   colour), small UI caps, never cut (it wraps under a two-line name; the tile grows); the held card's panel: HOW YOU GOT IT · HOW RARE */
+.vl-dt-src { margin-top: -4px; font: 700 10px/1.25 var(--font-ui); letter-spacing: 0.08em; text-align: center; color: #9fd8ff; overflow-wrap: anywhere; }
+.vl-dt.is-on .vl-dt-src { color: #bfe6ff; }
+.vl-src { width: 100%; box-sizing: border-box; display: grid; gap: 10px; padding: 12px 14px; border-radius: 12px; text-align: left;
+  background: rgba(14, 10, 24, 0.86); box-shadow: inset 0 0 0 1px rgba(143, 211, 255, 0.35); }
+.vl-src-row { display: grid; gap: 3px; }
+.vl-src-k { font: 800 10.5px/1.2 var(--font-display); letter-spacing: 0.22em; color: #9fd8ff; }
+.vl-src-v { margin: 0; font: 600 14.5px/1.35 var(--font-ui); letter-spacing: 0.01em; color: #f5ecda; }
+.vl-src-rare { color: #ffa6dc; font-weight: 700; }
+.vl-src-sheet .vl-src { background: rgba(255, 255, 255, 0.04); }
+
 /* CARD STILLS (GENERATED: node scripts/build-card-stills.mjs — LOAD FIX 3, NO BLACK TILES; js/vault/stills.js) */
 .vl-s-prism:not(.vl-strip):not(.vl-fc):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-prism-s.webp') 64% 50% / cover no-repeat; }
 .vl-s-legend:not(.vl-strip):not(.vl-fc):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-legend-s.webp') 66% 50% / cover no-repeat; }

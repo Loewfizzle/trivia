@@ -8,6 +8,7 @@ import { ITEM, DEFAULT_CARD } from '../core/items.js';
 import { api } from '../profile/api.js';
 import { loadMe } from '../identity.js';
 import { flameArt } from './flame-art.js';
+import { pctShort } from '../core/pct.js';
 
 export const reduced = () => !!settings.reducedFx || reducedMotion();
 export const num = n => Math.round(n || 0).toLocaleString('en-US');
@@ -77,5 +78,6 @@ export async function pctFor({ fresh = false } = {}) {
   return pctMemo.v;
 }
 // (the owner's PROGRESSION A review — IVORY NAMES: the X% line pink, in sentence case)
-export const pctLine = p => (p ? `${p}% of players have this` : '');
+export const pctLine = p => (p ? `${pctShort(p)} of players have this` : '');   // (under 1 % = "<1%" — core/pct.js)
+export { pctShort };
 export const setPctForTest = v => { pctMemo = { at: Date.now(), ttl: 1e12, who: 'test', test: true, v }; };

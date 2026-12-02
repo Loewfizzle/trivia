@@ -724,3 +724,5 @@ body.reduced-fx .pg-bar .pg-bar-glint > i { animation: none; opacity: 0; }
   .pg-ab .pg-ring-wrap { min-height: 100px; }   /* (the fullest screen — four XP lines, an unlock + MORE — still fits 667 with no scroll) */
   .pg-moment .pg-ab .pg-line { font-size: 11.5px; }
 }
+/* WHERE IT CAME FROM (THE XP SCREEN + THE RACE, Dec 1): YOU's ACHIEVEMENTS · N EARNED › row under the collection's count line — THE ROW */
+.pg-cz .pg-cz-ach { margin-top: 2px; }

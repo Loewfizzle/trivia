@@ -12,7 +12,8 @@ import { ITEM, ownedOf, signOf } from '../core/items.js';
 import { num, pctFor, pctLine, flameIcon } from './look.js';
 import { albumSection } from './album-view.js';
 import { favorPanel } from './extras.js';
-import { trophiesSection } from './trophies.js';
+import { trophiesSection, openTrophyCase } from './trophies.js';
+import { row } from '../ui/components.js';
 import { openDress } from '../vault/dress.js';
 import { vaultSheet } from '../vault/sheet.js';
 import { goalPaid, weeklyGoal, goalProgress, GOAL_XP } from '../core/ranks.js';
@@ -22,15 +23,17 @@ import { GAMES } from '../config.js';
 
 const sum = (g, k) => Object.values(g || {}).reduce((a, x) => a + ((x && x[k]) || 0), 0);
 
-/** under the hero card: CUSTOMIZE YOUR CARD (gold — the most used) + YOUR COLLECTION's count line (what you own, never a total) */
+/** under the hero card: CUSTOMIZE YOUR CARD (gold — the most used) + YOUR COLLECTION's count line (what you own, never a total) + (THE XP SCREEN +
+ *  THE RACE — WHERE IT CAME FROM, Dec 1) ONE row: ACHIEVEMENTS · N EARNED › → THE TROPHY CASE (THE ROW — never a second pink tube; none held = no row) */
 export function customizeBar(data, o = {}) {
   vaultSheet();
-  const owned = (data.stats || {}).it || {};
+  const owned = (data.stats || {}).it || {}, held = heldOf((data.stats || {}).ac).length;
   const n = k => ownedOf(owned, k).length;
   const cnt = (v, one, many) => h('span', h('b', String(v)), ` ${v === 1 ? one : many}`);
   return h('div.pg-cz',
     h('button.btn.btn-primary.btn-block.vl-dp-go.pg-cz-go', { type: 'button', onclick: () => openDress(data, { name: o.name, wear: o.onWear, view: o.onView, onYou: o.onYou }) }, 'CUSTOMIZE YOUR CARD'),
-    h('div.vl-dc-row.pg-cz-n', { 'aria-label': 'Your collection' }, cnt(n('card'), 'card', 'cards'), cnt(n('emblem'), 'emblem', 'emblems'), cnt(n('glow'), 'glow', 'glows'), cnt(n('tube'), 'tube', 'tubes')));
+    h('div.vl-dc-row.pg-cz-n', { 'aria-label': 'Your collection' }, cnt(n('card'), 'card', 'cards'), cnt(n('emblem'), 'emblem', 'emblems'), cnt(n('glow'), 'glow', 'glows'), cnt(n('tube'), 'tube', 'tubes')),
+    held ? row({ icon: 'board', label: 'ACHIEVEMENTS', value: `${held} EARNED`, cls: 'pg-cz-ach', attrs: { 'data-press': true, 'aria-label': `Achievements — ${held} earned — open the trophy case` }, onClick: () => openTrophyCase(data, { onWear: o.onWear }) }) : null);
 }
 
 /**

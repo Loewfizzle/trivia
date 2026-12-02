@@ -38,6 +38,7 @@ import { fitName } from '../ui/fit.js';
 import { colorHex } from '../config.js';
 import { openYouEditor } from '../profile/edit.js';
 import { lazyImport } from '../ui/lazy-import.js';
+import { sourceLine, sourcePanel, openSourceSheet } from './source.js';   // (THE XP SCREEN + THE RACE — WHERE IT CAME FROM)
 
 const SLOT = { card: 'card', emblem: 'shape', glow: 'glow', tube: 'tube' };
 const TABS = [['card', 'CARD'], ['emblem', 'EMBLEM'], ['glow', 'GLOW'], ['tube', 'TUBE']];
@@ -115,7 +116,9 @@ export function openDress(data, o = {}) {
   const pinBox = h('div.vl-dr-pinbox'), pin = h('div.vl-dr-pin.fx-host', pinBox);
   const pinSurf = tracked(pin, 'dress-pin');
   const paintPin = () => { pinSurf.clear(); pinBox.replaceChildren(wornStrip(pinSurf, W, who, approved)); pin.dataset.card = W.card; };
-  const view = () => (o.view ? o.view(W.card, { ...who, shape: W.shape, tube: W.tube, glow: W.glow }) : lazyImport(import('./full.js'), './full.js').then(m => m.openFullCard(W.card, { ...who, shape: W.shape, tube: W.tube, glow: W.glow })));
+  // (THE XP SCREEN + THE RACE — WHERE IT CAME FROM: a full card opened from here carries HOW YOU GOT IT · HOW RARE under it — `foot`)
+  const full = id => { const w = { ...who, shape: W.shape, tube: W.tube, glow: W.glow, foot: sourcePanel(id) || '' }; return o.view ? o.view(id, w) : lazyImport(import('./full.js'), './full.js').then(m => m.openFullCard(id, w)); };
+  const view = () => full(W.card);
 
   // the tabs + the grid (one surface for the tiles, inside the scrolling list)
   const tabBtns = TABS.map(([k, label]) => h('button.vl-dr-tab', { type: 'button', role: 'tab', dataset: { tab: k }, 'aria-selected': String(k === tab), onclick: () => { if (tab !== k) { tab = k; paintGrid(); } } }, label));
@@ -149,8 +152,9 @@ export function openDress(data, o = {}) {
     const label = it ? it.name : NONE[kind];
     const t = h('button.vl-dt', { type: 'button', class: `vl-dt-${tier}${on ? ' is-on' : ''}${it && isOneOfOne(id) ? ' is-one' : ''}${it ? '' : ' is-none'}`,
       dataset: { id: id || 'none', tier: it ? tier : '' }, 'aria-pressed': String(on), 'aria-label': `${on ? 'Equipped' : 'Equip'} ${label}${it ? ` (${isOneOfOne(id) ? ONE_OF_ONE : TIER_NAMES[tier]})` : ''}` },
-      art, h('span.vl-dt-n', label), on ? h('i.vl-dt-on', { 'aria-hidden': 'true' }, '✓') : null);
-    press(t, () => wear(kind, id), kind === 'card' && it ? () => (o.view ? o.view(id, { ...who, shape: W.shape, tube: W.tube, glow: W.glow }) : lazyImport(import('./full.js'), './full.js').then(m => m.openFullCard(id, { ...who, shape: W.shape, tube: W.tube, glow: W.glow }))) : null);
+      art, h('span.vl-dt-n', label), it ? sourceLine(id) : null, on ? h('i.vl-dt-on', { 'aria-hidden': 'true' }, '✓') : null);
+    // (a HOLD: a card → its full card + WHERE IT CAME FROM under it; an emblem / glow / tube → the same panel in THE SHEET. A tap wears, as ever)
+    press(t, () => wear(kind, id), !it ? null : kind === 'card' ? () => full(id) : () => openSourceSheet(id));
     return t;
   }
   // THE SPEED PASS — EDIT USERNAME (the owner's FINAL, Nov 4 6:25 pm): ONE row at the VERY TOP of CUSTOMIZE — your name + its colour dot —
@@ -171,7 +175,7 @@ export function openDress(data, o = {}) {
     // (a tube style lights NEON emblems — said when a special finish is worn; the tiles show it on your own shape)
     const special = tab === 'tube' && !tubeApplies(W.shape);
     note.textContent = special ? `Tube styles light NEON emblems — ${nameOf(W.shape)} keeps its own light. Shown on your own shape.`
-      : tab === 'card' ? 'Hold a card to see it full size.' : '';
+      : tab === 'card' ? 'Hold a card to see it full size — and where it came from.' : 'Hold one to see where it came from.';
     note.hidden = !note.textContent;
   }
   async function wear(kind, id) {

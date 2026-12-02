@@ -11,6 +11,8 @@ import { registerLevelRewards } from '../../js/core/levels.js';
 import { registerMilestoneItems } from '../../js/core/streak.js';
 import { registerSeasonalItems } from '../../js/core/progress.js';
 import { LEGENDARIES } from '../../js/core/achievements.js';
+import { ITEM, STARTER } from '../../js/core/items.js';
+import { itemSource } from './item-source.js';
 
 const C = (id, name, tier, lac, foil, acc, line, x = {}) => ({ id, kind: 'card', name, tier, look: { lac, foil, ink: x.ink || foil, acc }, line, ...x });
 const E = (id, name, tier, glyph, line) => ({ id, kind: 'emblem', name, tier, glyph, line });
@@ -363,13 +365,15 @@ registerSeasonalItems(SEASONAL_ITEMS);
 const levelOfItem = Object.fromEntries(LEVEL_REWARD_ROWS.map(r => [r.item, r.lvl]));
 const ROW = Object.fromEntries(ITEM_ROWS.map(x => [x.id, x]));
 const AROW = Object.fromEntries(ACH_ROWS.map(a => [a.id, a]));
-/** the display rows a phone may have: only these ids (what its player owns / just unlocked) → { id: { kind, name, tier, line, look?, glyph?, old?, sg?, lv? } } */
+/** the display rows a phone may have: only these ids (what its player owns / just unlocked) → { id: { kind, name, tier, line, look?, glyph?, old?, sg?, lv?,
+ *  src } } — `src` = WHERE IT CAME FROM (item-source.js — THE XP SCREEN + THE RACE, Dec 1): only ever on an OWNED item's row. The starter set (public —
+ *  core/items.js#STARTER) gets its `src` too */
 export function displayOf(ids) {
   const out = {};
   for (const id of ids || []) {
-    const x = ROW[id]; if (!x) continue;
-    const { id: _, ...rest } = x;
-    out[id] = levelOfItem[id] ? { ...rest, lv: levelOfItem[id] } : rest;
+    const x = ROW[id] || (STARTER.includes(id) ? ITEM[id] : null); if (!x) continue;
+    const { id: _, ...rest } = x, src = itemSource(id);
+    out[id] = { ...rest, ...(levelOfItem[id] && ROW[id] ? { lv: levelOfItem[id] } : {}), ...(src ? { src } : {}) };
   }
   return out;
 }
@@ -397,7 +401,7 @@ export function withShow(r) {
   const ids = [], achs = [];
   const take = o => { if (!o) return; if (Array.isArray(o.items)) ids.push(...o.items); if (Array.isArray(o.ach)) achs.push(...o.ach); };
   take(r); take(r.outcome);
-  if (r.stats) { ids.push(...Object.keys(r.stats.it || {})); achs.push(...Object.keys(r.stats.ac || {})); }
+  if (r.stats) { ids.push(...Object.keys(r.stats.it || {}), ...STARTER); achs.push(...Object.keys(r.stats.ac || {})); }   // (+ the starter set: its WHERE IT CAME FROM)
   if (!ids.length && !achs.length) return r;
   return { ...r, show: { items: displayOf([...new Set(ids)]), ach: achDisplayOf([...new Set(achs)]) } };
 }
