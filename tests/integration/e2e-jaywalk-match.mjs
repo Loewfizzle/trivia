@@ -571,32 +571,33 @@ try {
     await waitFor(host, s => s.meta && s.meta.status === 'lobby', 'in the room (before the scripted match)', 30000);
     // (JAYWALK FIXES + MATCH, Nov 28 — never date-bound: the nodes are written as a phone writes them NOW — the course version in force at
     //  the first GO (`cv` — versions.js; an unversioned node is refused since THE GRACE ended Nov 27 09:00 UTC) + THE STAMP `t0`)
-    const g0 = Date.now() - 420_000, { T } = JW, CV = JW.versionAt(g0);
+    const g0 = Date.now() - 420_000, { T } = JW, CV = JW.versionAt(g0), V3 = CV >= 3;   // (JAYWALK ENDLESS — v3: THE MOTHERSHIP passes over; the run plays on to its out)
     let pick = null;
     for (let k = 0; k < 2500 && !(pick && pick.n === 4) && !(pick && k > 600); k++) for (const K of [2, 3, 4]) {
-      const matchId = `h6a${k.toString(36)}${(g0 % 1e5).toString(36)}`.slice(0, 12), S = JW.matchStart(code, matchId, { a: { go: g0 } }), course = JW.createCourse(S.seed, { cv: CV }), run = JW.createRun({ seed: S.seed, mode: 'match' }), bot = JW.greedyBot({ seed: `ship${k}` }), lg = [];
+      const matchId = `h6a${k.toString(36)}${(g0 % 1e5).toString(36)}`.slice(0, 12), S = JW.matchStart(code, matchId, { a: { go: g0 } }), course = JW.createCourse(S.seed, { cv: CV }), run = JW.createRun({ seed: S.seed, mode: 'match', cv: CV }), bot = JW.greedyBot({ seed: `ship${k}` }), lg = [];
       let last = -9;
-      while (!JW.isOver(run) && run.t <= T.MODES.match.cap + 5) {
+      while (!JW.isOver(run) && run.t <= T.MODES.match.cap + (V3 ? 300 : 5)) {
         const L = course.lane(run.y);
         let d = run.st === 'idle' && L.type === 'grass' && !L.ufo && run.y - run.wall / T.FP > K ? '' : bot(run, course);
         if (d && run.t - last < T.MIN_INPUT_GAP) d = '';
         if (d) { lg.push({ t: run.t, d }); last = run.t; }
         JW.step(run, course, d);
       }
-      if (run.st !== 'taken') continue;
+      if (V3 ? run.ms !== 1 : run.st !== 'taken') continue;
+      while (!JW.isOver(run)) JW.step(run, course, '');   // (v3: no more hops — the blackout takes the kid: the run's OWN out)
       const live = JW.resultOf(run), n = Object.values(live.feats).filter(Boolean).length;
       if (!pick || n > pick.n) pick = { matchId, S, log: lg, live, n };
     }
     ok(!!pick, `a paced run still in at THE MOTHERSHIP's tick on this room's course (${pick ? `lane ${pick.live.lanes}, feats "${JW.featsOf(pick.live)}"` : 'none found'})`);
     const { matchId: sm, S } = pick, chunks = lg => { const c = {}; let from = 0, k = 0; while (from < lg.length) { const edge = (Math.floor(lg[from].t / 30) + 1) * 30; let to = from; while (to < lg.length && lg[to].t < edge) to++; c[k++] = { s: JW.packLog(lg.slice(0, to), from), at: S.playAt + Math.ceil(edge * 1000 / 60) + 140 }; from = to; } return c; };
-    const snodes = { t0: g0 - 400, [uids[0]]: { go: g0, cv: CV, c: chunks(pick.log), e: { l: pick.live.lanes, t: pick.live.tick, w: 'taken' } } };
+    const snodes = { t0: g0 - 400, [uids[0]]: { go: g0, cv: CV, c: chunks(pick.log), e: { l: pick.live.lanes, t: pick.live.tick, w: V3 ? pick.live.cause : 'taken' } } };
     for (let i = 1; i < N; i++) {
-      const course = JW.createCourse(S.seed, { cv: CV }), run = JW.createRun({ seed: S.seed, mode: 'match' }), lg = JW.playBot(run, course, JW.greedyBot({ seed: S.seed + i }), 300 + i * 500);
+      const course = JW.createCourse(S.seed, { cv: CV }), run = JW.createRun({ seed: S.seed, mode: 'match', cv: CV }), lg = JW.playBot(run, course, JW.greedyBot({ seed: S.seed + i }), 300 + i * 500);
       while (!JW.isOver(run)) JW.step(run, course, '');
       snodes[uids[i]] = { go: g0 + i * 29, cv: CV, ...(lg.length ? { c: chunks(lg) } : {}), e: { l: run.best, t: run.bestT, w: run.cause } };
     }
     const results = Object.fromEntries(uids.slice(0, N).map(u => [u, JW.scoreNode({ seed: S.seed, mode: 'match', node: snodes[u], t0: S.playAt, from: S.g0, cv: CV })]));
-    ok(results[uids[0]].x === 1 && /mothership/.test(results[uids[0]].f) && !results[uids[0]].bad, `THE JUDGE on the scripted log: ${results[uids[0]].l} lanes, still in at the cap, feats "${results[uids[0]].f}"`);
+    ok((V3 ? !results[uids[0]].x && results[uids[0]].e > T.MODES.match.cap : results[uids[0]].x === 1) && /mothership/.test(results[uids[0]].f) && !results[uids[0]].bad, `THE JUDGE on the scripted log: ${results[uids[0]].l} lanes, still in at ${V3 ? 'THE MOTHERSHIP flyby (v3 — out later, at tick ' + results[uids[0]].e + ')' : 'the cap'}, feats "${results[uids[0]].f}"`);
     const pidsS = await Promise.all(uids.slice(0, N).map(pidFor));
     const before = (await dbGet(`pstats/${pidsS[0]}/b/jaywalk-solo`)) || {};
     for (const pid of pidsS) await dbPut(`pstats/${pid}/last`, null);   // (the server's 45-s gap between counted matches)
@@ -641,8 +642,9 @@ try {
     for (const pg of [host, pages[1]]) await pg.evaluate(() => { const b = document.querySelector('.kp-later'); if (b) b.click(); });
     await sleep(700);
     // her end screen: the gold finish (never "TAKEN") + NEW BEST; a guest's podium reads her line in the list
-    const gold = await host.evaluate(() => { const f = document.querySelector('.jw-final .jw-fin'); return { ship: !!f && f.classList.contains('is-ship'), crown: !!document.querySelector('.jw-final .jw-fin-crown'), cause: (document.querySelector('.jw-final .jw-fin-cause') || {}).textContent, big: (document.querySelector('.jw-final .jw-fin-n b') || {}).textContent, best: [...document.querySelectorAll('.jw-final .jw-fin-best')].map(e => e.textContent), text: document.querySelector('.jw-final').innerText }; });
-    ok(gold.ship && gold.crown && gold.cause === 'YOU MADE IT TO THE MOTHERSHIP' && Number(String(gold.big).replace(/\D/g, '')) === pick.live.lanes, `THE GOLD FINISH: "${gold.cause}" · ${gold.big} LANES + the crown`);
+    const gold = await host.evaluate(() => { const f = document.querySelector('.jw-final .jw-fin'); return { ship: !!f && f.classList.contains('is-ship'), crown: !!document.querySelector('.jw-final .jw-fin-crown'), cause: (document.querySelector('.jw-final .jw-fin-cause') || {}).textContent, past: (document.querySelector('.jw-final .jw-fin-past') || {}).textContent, big: (document.querySelector('.jw-final .jw-fin-n b') || {}).textContent, best: [...document.querySelectorAll('.jw-final .jw-fin-best')].map(e => e.textContent), text: document.querySelector('.jw-final').innerText }; });
+    if (V3) ok(!gold.ship && !gold.crown && gold.past === 'STILL IN AT THE MOTHERSHIP' && !/MOTHERSHIP/.test(gold.cause) && Number(String(gold.big).replace(/\D/g, '')) === pick.live.lanes, `JAYWALK ENDLESS — no gold finish: her own out "${gold.cause}" · ${gold.big} LANES + "${gold.past}"`);
+    else ok(gold.ship && gold.crown && gold.cause === 'YOU MADE IT TO THE MOTHERSHIP' && Number(String(gold.big).replace(/\D/g, '')) === pick.live.lanes, `THE GOLD FINISH: "${gold.cause}" · ${gold.big} LANES + the crown`);
     ok(gold.best.some(t => /^NEW BEST/.test(t)), `NEW BEST on a MATCH end screen: ${gold.best.join(' | ')}`);
     ok(!/TAKEN/.test(gold.text), 'nothing on the end screen says TAKEN');
     { await sleep(1200); const q = await memAt(host); console.log(memLine('the owner — THE MOTHERSHIP\'s final screen', q, null)); console.log(seasonLine('the owner — THE MOTHERSHIP', q)); ok(q.rest && q.seasonRest && q.pix <= JW_FINAL_BUDGET_MB, `THE END SCREEN's MEMORY after THE MOTHERSHIP (its sprite is up behind the gold finish): ${q.pix} MB of pixels held (the budget ${JW_FINAL_BUDGET_MB})`); }

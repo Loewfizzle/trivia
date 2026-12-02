@@ -46,9 +46,53 @@ import map); the RULES are a pure engine that never knows about it.
 | THE ANTI-CHEAT PASS | Nov 28 2026 | `docs/games/passes/jaywalk-anticheat.md` | THE HOLD + THE COPYCAT (FREEFALL FIX C's, from JAYWALK's own sims) · S4 a match's END-BURST · S5 nothing to cap · "MIA LEFT" · THE DOCKS HITCH — "THE ANTI-CHEAT" below |
 | TAP — QUICK TAPS COUNT · THE MASH TRIMMED · THE TAP FRAME · THE TAP METER | Nov 30 2026 | `docs/games/passes/jaywalk-tap.md` | no rules, proof or judge change: the view's TAP QUEUE ("THE CONTROLS" below), the next lane's number baked ahead, the sounds armed ahead, a live touch taken whole; the lab's TAP line (`&hud=1`) |
 | SEASONS 2 — THE FIXES · THE BOTTOM BAND · ONE CALENDAR · HALLOWEEN · SPRING · THE FOURTH OF JULY | Nov 30 2026 | `docs/games/passes/jaywalk-seasons2.md` | no rules change: the gold on the day's best try alone · a HELD run says YOUR SCORE IS BEING CHECKED · the match grace 9 s · sunrise to +12° · the TAP meter's refused hops · the lanes run to the screen's foot · Halloween by the city's own calendar, spring, Jul 4 ("SEASONS 2" below) |
+| ENDLESS — COURSE RULES v3 | Dec 2 2026 | `docs/games/passes/jaywalk-endless.md` | a RULES CHANGE (`jw/{match}/{uid}/cv` may be 3): no clock in a match or the daily — a run ends only at its own out · THE MOTHERSHIP a flyby (its card to everyone still in) · THE CEILING 30:00 · THE FAR LINE · "ENDLESS" below |
 
 Art style: **SMOOTH STYLIZED 3D** (the owner, Nov 16 — rounded, glossy, toy-like; the target `Downloads\grok\jaywalk\concept\jaywalk-night-smooth.png`;
 this page's layout wins over the render's). The engine never cares. JAYWALK's flying hazards (THE BLACKBIRD, THE UFO, THE MOTHERSHIP) are REAL since H6A — "THE BIG MOMENTS", below.
+
+## ENDLESS — COURSE RULES v3 (Dec 2 2026 — the owner, Dec 1; `docs/games/plan.md` "JAYWALK — ENDLESS"; the pass log `docs/games/passes/jaywalk-endless.md`)
+The same rule as FREEFALL + HIGH RISE: **no clock in a match or the daily — a run ends only when the player goes out.** Solo is unchanged (it never
+had a clock). v1 + v2 stay FROZEN: every run replays on the version it was started on.
+- **v3 = v2's course + wall, to the tick** (`course.js` reads `cv >= 2` everywhere; `createCourse(seed, { cv: 3 })` builds v2's lanes, `course.cv` keeps 3).
+  `tuning.js#MODES_V3` — a match / the daily: `cap: 0` (no end), `ship` = the old cap's tick (6:00 · 5:00), `ceil` = **THE CEILING** (30:00 =
+  108,000 ticks); `rulesOf(mode, cv)` · `shipTick` · `endTick`. THE BLACKOUT's ramp is UNCHANGED (match 4:00 → 6:00, daily 3:00 → 5:00, up to 30
+  FP a tick = 1.8 lanes a second) — it is the real ending now.
+- **THE SWITCH:** `versions.js#CV3_SWITCH_MS` = **2026-12-03 09:00 UTC** (the 4 am Eastern turn; the streak day `d20261203`); `CV_LATEST` 3. A run's
+  version = the one in force at its GO (a match: THE FIRST GO — **a match that spans 4 am stays on its version**); the daily's = its day's 4 am
+  (`tryVersion` — a v2-only phone on a v3 day is told to refresh). The engine carries it: `createRun({ seed, mode, cv })` (`run.cv`), and every
+  replay path reads the run's own — `replay` · `judgeRun` · `logProblem` / `inputProblem` / `canLog` · `holdStats` · `hopsOf` · the ghosts ·
+  `jaywalk-tries.js` (`cvOf(t.cv)` — never `=== 2 ? 2 : 1` again) · `victory.js` · the lab (`?cv=3`).
+- **THE RULES-LAG fallback:** the proof node's `cv` may be 3 (`database.rules.json` — RE-PUBLISH); until then the old rules refuse the write, the
+  node names NO version, and `runVersion(null, 3)` = 3 — the phone and the server agree (a v2 GO with no cv is still refused).
+- **THE MOTHERSHIP = A FLYBY, never an end** (`engine.js#step`): at `ship` everyone still in gets the EVENT `{ e: 'mothership' }` (`run.ms` = 1 →
+  `feats.mothership` = THE CARD — BEAM ME UP / `jaywalk-mothership`, as ever only from a counted run); the run goes on; one already out never gets
+  it. Never `taken`. The view (`flyers.js#shipAt(…, fly)`): THE WARNING as ever (the red 0:10, the shadow, the hum), the ship comes down, the beam
+  (the dark outside it at most `FLY.flyShade` 0.35 — the lanes stay readable), **STILL IN · KEEP GOING** in gold over his own kid (`.jw-ship-t.is-in`
+  — the card's name is never on the play screen: ITEM NAMES ONLY TO OWNERS), then she LIFTS AWAY (`FLY.stay` 3.4 s → + `FLY.leave` 1.6 s); no end
+  screen, no pause, the world never freezes (`night.js`: no cap on v3); the sounds as ever. The arrival banner waits the warning + 5 s
+  (`view.js#shipWarn`). The end screen of a v3 run still in at it: **STILL IN AT THE MOTHERSHIP** (`causes.js#SHIP_PAST`, `.jw-fin-past` — the match
+  podium + the daily end card). The lab: `jaywalk-lab.html?cv=3&mode=match&ship=1` = a look check 15 s before it.
+- **THE CEILING** (`engine.js`): a v3 match / daily run still in at 30:00 ends there AS IT STANDS — `st: 'out'`, cause **`cap`** = **OFF THE
+  CHARTS** (`causes.js`), its lanes kept; no hop at / past it (`'past the cap'`), the log ≤ 54,000 hops. Never felt: only the course-reading
+  planner (a script) reaches it. **Measured (the Beelink):** a 30:00 replay (the planner, 4,465 hops, 3,702 lanes — `tests/fixtures/jaywalk-ceiling.json`)
+  **20–25 ms**; THE HOLD's measure on it 77–87 ms; THE COPYCAT's hops 26–32 ms; a whole MATCH of 8 players all at 30:00 through `jaywalkMatch`
+  **2.2 s** (the report's own budget 10–15 s). The proof at 30:00: ≈ 4,500 chunks a match node (one a hop — the rules allow 10,000; a phone
+  writes ≤ 8 a second, so only a finger hopping 5.5+ times a second for all 30 minutes could pass 9,999), ≈ 9.9 K packed characters; a daily
+  try ≤ 1 chunk a second (≤ 1,800). The daily try's window `z` = GO + 30:00 + the 90 s grace on v3 (`jaywalk-tries.js#endMs`; v1 / v2 keep 5:00);
+  a killed page is closed as it stands by QUIET_MS, as ever. `jwScore` clamps the tick at 99,999 (27:46) — lanes always rank first.
+- **THE MATCH:** the podium settles at the LAST out (the director's own `endedFor` — the idle rule 18 s is still right at the full pace: an idle kid
+  is caught in ≤ 3 s); THE CEILING + the 9 s grace is the last resort (`logic.js#capAt` — v3 = THE CEILING's moment: the director, the rescore
+  window, the server's `liveOf`). THE CONSOLE FIX holds: a live proven run plays to its own end; spectating + leaving as ever.
+- **THE FAR LINE** (`hold.js#HOLD_FAR` 1,300 lanes — THE HOLD on v3, the sims' answer): 4,800 human-like runs (five skills + ACE, the sharpest —
+  `scripts/jaywalk-hold-sim.mjs 400 --endless`) — the longest **665 lanes, 4:43**, none still in at THE MOTHERSHIP; the course-reading PLANNER
+  (`bot.js#steadyBot`) outruns the blackout to THE CEILING with 3,700+ lanes and its waits spread like a human's (13 % on one delay — THE LINE never
+  sees it). A v3 match / daily run of 1,300+ lanes is HELD (`hf: 1` + `hh`; XP paid, the board waits for RELEASE on /admin's HELD LIST — "PAST THE
+  FAR LINE"). Solo + v1 / v2 untouched.
+- **The checks:** `tests/jaywalk-endless.test.mjs` (v2 still ends at 6:00 / 5:00 · v3 plays past them to its out · the card · a match spanning
+  4 am · THE CEILING by the engine + the judge on the fixture · the podium at the last out · the daily's window · THE FAR LINE) ·
+  `tests/jaywalk-versions.test.mjs` (the switch) · `rules.test.mjs` (cv 3) · `e2e-jaywalk-match.mjs` 8c on v3 (`JW_CV=0` = the newest from the start;
+  `JW_CV3_SWITCH_MS` / `?emu&jwcv3=` move v3's switch alone).
 
 ## THE RULES (js/games/jaywalk/ — `tuning.js` holds EVERY number)
 > **J2 — COURSE RULES v2 from 2026-11-22 09:00 UTC** ("J2" below): EVEN STARTS + THE BLACKBIRD's RUNWAYS; this section is v1's (kept byte for byte —
@@ -152,7 +196,7 @@ area, no lean — the calm start every course has). `course.js#area(lane)` → `
 | `match` | 0.6 → 1.8 lanes / s from 4:00 to 6:00 | tick 21,600 (6:00) — it LIFTS whoever is still in: the finish line (H6A) |
 | `daily` (built later — DAILY A / B) | 0.6 → 1.8 from 3:00 to 5:00 | tick 18,000 (5:00) |
 
-ONE LIFE in all three.
+ONE LIFE in all three. **v3 (ENDLESS, Dec 2 — "ENDLESS" above): a match + the daily have NO cap — THE MOTHERSHIP passes over at 6:00 · 5:00 (a flyby + its card), THE CEILING 30:00 is the last resort; this table is v1 + v2.**
 
 ### FAIR BY CONSTRUCTION (`tests/jaywalk-sim.test.mjs` + `jaywalk-deep.test.mjs` — 2,000 seeds per mode)
 Every lane has a crossable window: a car gap is never under 2.6 cells + what the car covers in 26 ticks; logs 1–4 cells (H3 — each its own
@@ -1495,6 +1539,7 @@ kid BRIGHT in a thick halo of their own colour + a trail, drawn to the beam's mi
   comes back over it afterwards. A ghost taken = the same, smaller (`lift`). The end screen waits ≈ 2.25 s (`holdMs`).
 
 ### THE MOTHERSHIP = A FINISH LINE, NOT A DEATH (a capped run: a MATCH at 6:00 · the daily at 5:00, built later · solo: never)
+> **JAYWALK ENDLESS (Dec 2): on COURSE RULES v3 she is a FLYBY, never the finish — "ENDLESS" at the top of this page. Below = v1 + v2 (their runs replay as ever).**
 - **THE WARNING (the cap − 10 s, `FLY.warn`):** a red, pulsing **"THE MOTHERSHIP · 0:10"** under the lane count (`.jw-ship-t` — it
   counts down; still with reduce motion) · **a giant soft shadow slides down the road** toward him · **the skyline darkens**
   (`.jw-ship-dim`) · **the deep hum + a rumble build** (the UFO's hum at half speed + two seconds of brown noise under an 85 Hz

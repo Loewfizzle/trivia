@@ -30,7 +30,7 @@ import { todaysDailies } from '../../js/core/daily.js';
 import { streakDay, dayStartAt, dayNum, dayOf } from '../../js/core/streak.js';
 import { createRun, step, isOver, resultOf, canLog } from '../../js/games/jaywalk/engine.js';
 import { createCourse } from '../../js/games/jaywalk/course.js';
-import { greedyBot } from '../../js/games/jaywalk/bot.js';
+import { greedyBot, steadyBot } from '../../js/games/jaywalk/bot.js';
 import { packLog } from '../../js/games/jaywalk/replay.js';
 import { TICK_HZ } from '../../js/games/jaywalk/tuning.js';
 import { jwScore, jwLanes } from '../../js/core/daily-best.js';
@@ -60,12 +60,12 @@ const pidOf = uid => val(`uids/${uid}`);
  * own clock — each chunk stamped `go + its time + lag` (what the database's server timestamp would say). stopAt = a tick to stop at (a refresh /
  * hidden / THE ROOM WINS mid-run); warp = the chunks' times stretched (a slowed game); → { live, end (the server time the run ended / stopped) }
  */
-async function playTry(start, { lazy = false, stopAt = null, lag = 300, warp = 1, botSeed = 'b' } = {}) {
-  const { seed, go, path } = start.run;
-  const run = createRun({ seed, mode: 'daily' }), course = createCourse(seed), bot = greedyBot({ seed: botSeed, lazy }), log = [];
+async function playTry(start, { lazy = false, stopAt = null, lag = 300, warp = 1, botSeed = 'b', planner = false } = {}) {
+  const { seed, go, path } = start.run, cv = start.run.cv || 1;   // (JAYWALK ENDLESS: the try's own version — START answers it)
+  const run = createRun({ seed, mode: 'daily', cv }), course = createCourse(seed, { cv }), bot = planner ? steadyBot({ seed: botSeed, horizon: 240, budget: 4000 }) : greedyBot({ seed: botSeed, lazy }), log = [];
   while (!isOver(run) && (stopAt == null || run.t < stopAt)) {
     let d = (run.t % (lazy ? 7 : 1) === 0 ? bot(run, course) : '') || '';
-    if (d && !canLog(log, run.t, d, 'daily')) d = '';
+    if (d && !canLog(log, run.t, d, 'daily', cv)) d = '';
     if (d) log.push({ t: run.t, d });
     step(run, course, d);
   }
@@ -327,4 +327,21 @@ test('condition 4 — THE PRUNE: the proof nodes past 7 days are deleted, the tr
   assert.ok(await val(`dly/jaywalk/${old}/p`), 'the tries\' results kept'); assert.equal(await val(`dly/jaywalk/${old}/r/pAAAAAAAAAAA`), 3099990, 'the score kept');
   assert.equal(await JAYWALK_DAILY.prune({ day: old, back: 9 }), 0, 'once');
   assert.equal(await JAYWALK_DAILY.prune({ day: dayOf(dayNum(day) - 5), back: 5 }), 0, 'a recent day keeps them');
+});
+
+// JAYWALK ENDLESS (Dec 2 — COURSE RULES v3 from the 4 am of Dec 3; docs/jaywalk.md "ENDLESS"): a FIXED v3 day (never date-bound) — START hands
+// the phone that knows v3 a v3 try (the window = THE CEILING + the grace, never 5:00), refuses a v2-only phone (told to refresh); a try that
+// plays past THE MOTHERSHIP's 5:00 is judged on v3 to its own out — its lanes past 5:00 count, its card's feat is kept
+test('JAYWALK ENDLESS — a v3 day: START opens a v3 try (its window 30:00 + the grace); a v2-only phone is refused; a try past 5:00 counts to its out + keeps THE MOTHERSHIP', async () => {
+  const AT = Date.UTC(2026, 11, 10, 18, 0, 0), uid = 'jd-v3'; await ensure(uid, 'JayV3');
+  const old = await rejects(D(uid, { action: 'start', game: 'jaywalk', cvs: 2, cvr: 2 }, AT), 409, 'old_version');
+  assert.ok(old, 'a v2-only phone on a v3 day: refused (ONE COURSE A DAY)');
+  const s = await D(uid, { action: 'start', game: 'jaywalk', cvs: 3, cvr: 2 }, AT + 1000);
+  assert.equal(s.run.cv, 3, 'the try is v3'); assert.equal(s.run.z - s.run.go, 30 * 60 * 1000 + GRACE_MS, 'its window = THE CEILING + the grace');
+  const p = await playTry(s, { planner: true, botSeed: 'v3' });
+  assert.ok(p.live.end > 5 * 60 * TICK_HZ, `the try played past 5:00 (out at tick ${p.live.end})`);
+  const f = await D(uid, { action: 'finish', game: 'jaywalk' }, p.end);
+  assert.equal(f.try.l, p.live.lanes, `the server's replay on v3 = the phone's run (${f.try.l} lanes)`);
+  const rec = await val(`dly/jaywalk/${s.day}/p/${await pidOf(uid)}`);
+  assert.equal(rec.t[0].cv, 3); assert.match(String(rec.t[0].f || ''), /mothership/, 'still in at 5:00 → the card feat');
 });

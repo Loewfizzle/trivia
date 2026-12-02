@@ -192,7 +192,7 @@ async function mount() {
     // held behind him. WARPED: the run is no longer its log's — it never counts, is never replayed (the end says so), nothing is sent.
     // J2 — `?rw=N` (+ `?cv=2`): the same look check, the kid on the SAFE lane before the course's Nth Blackbird runway (v1: its Nth band)
     const RW = /^\d{1,2}$/.test(Q.get('rw') || '') ? Number(Q.get('rw')) : 0, R = RW ? runwayFrom(0, RW) : null, LANE0 = R ? R.y0 - 1 : LANE_Q;
-    if (SHIP_Q && shipTick(mode, CV)) { warped = true; safe = true; run.t = Math.max(0, shipTick(mode, CV) - 15 * TICK_HZ); started = true; mark.textContent = 'LOOK CHECK · THE MOTHERSHIP IN 15 S'; }
+    if (SHIP_Q && shipTick(mode, CV)) { warped = true; safe = true; run.t = Math.max(0, shipTick(mode, CV) - 15 * TICK_HZ); started = true; mark.textContent = 'LOOK CHECK · THE MOTHERSHIP IN 15 S'; markUntil = performance.now() + 3500; }
     if (LANE0) { let y = LANE0; for (let d = 0; d < 40; d++) { if (LANE0 - d > 0 && course.lane(LANE0 - d).type === 'grass') { y = LANE0 - d; break; } if (course.lane(LANE0 + d).type === 'grass') { y = LANE0 + d; break; } } warped = true; safe = true; run.y = y; run.best = y; run.wall = (y - 5) * FP; mark.textContent = `LOOK CHECK · LANE ${y} · TAP TO HOP`; }
     // JT2 — `?friend=N`: THE NEXT FRIEND's line N lanes ahead of the kid's start (LIAM · lane) — hop toward it to watch it fade
     if (FRIEND_Q && view.setLines) { const fl = run.y + FRIEND_Q; view.setLines({ best: null, friend: { lane: fl, text: `LIAM · ${fl}` } }); }

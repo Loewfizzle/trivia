@@ -142,8 +142,8 @@ async function start() {
   let r;
   try { r = await judge.call({ action: 'start' }); } catch (e) { S.err = e.code || e.message; msg(e.code === 'no_tries' ? 'NO TRIES LEFT TODAY — they come back at 4 am.' : `START failed (${e.code || e.message})`); if (e.extra) take(e.extra); paint(); return; }
   sample(r, d0, Date.now()); take(r);
-  const { seed, go, path } = r.run, cv = r.run.cv === 2 ? 2 : 1;
-  T = { seed, go, path, cv, i: r.run.try, run: createRun({ seed, mode: 'daily' }), course: createCourse(seed, { cv }), log: [], queue: [], sent: 0, k: 0, done: false, bot: auto ? greedyBot({ seed: q.get('bot') || 'auto' }) : null, upT: 0 };
+  const { seed, go, path } = r.run, cv = r.run.cv === 2 || r.run.cv === 3 ? r.run.cv : 1;   // (JAYWALK ENDLESS: the try's own version — 3 = no clock)
+  T = { seed, go, path, cv, i: r.run.try, run: createRun({ seed, mode: 'daily', cv }), course: createCourse(seed, { cv }), log: [], queue: [], sent: 0, k: 0, done: false, bot: auto ? greedyBot({ seed: q.get('bot') || 'auto' }) : null, upT: 0 };
   view.draw(T.run, T.course, 0, 16);
   T.upT = setInterval(upload, 1000);
   paint();
@@ -184,7 +184,7 @@ function frame(now) {
     while (T.run.t < target && !isOver(T.run) && n < 30) {
       let d = '';
       if (T.bot && !T.queue.length) { const b = T.bot(T.run, T.course); if (b) T.queue.push(b); }
-      if (T.queue.length && canLog(T.log, T.run.t, T.queue[0], 'daily')) { d = T.queue.shift(); T.log.push({ t: T.run.t, d }); }
+      if (T.queue.length && canLog(T.log, T.run.t, T.queue[0], 'daily', T.cv)) { d = T.queue.shift(); T.log.push({ t: T.run.t, d }); }
       step(T.run, T.course, d); n++;
     }
     $('jd-hud').firstChild.textContent = target < 0 ? String(Math.ceil(-target / TICK_HZ)) : String(T.run.best);
