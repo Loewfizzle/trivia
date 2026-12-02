@@ -855,7 +855,7 @@ owner's CREW row); the title is the stage of THE GIFT's reveal (6 s after it is 
 ONE builder for a tab row that isn't a page nav: `neonTabs([{ v, l, id? }], { onPick, value, cls, btnCls, scroll, even, tag })` (`js/ui/neon-tabs.js`)
 → `{ el, set(v, off), btns }`. The words on the glass, the chosen one pink (#ff8fe0) over a glowing 2-pt line (static), a hairline under the row,
 44-pt taps, every button `data-press`; built ONCE, `set()` flips classes / aria / disabled in place (THE TAP WATCH). `.is-even` = shared width
-(THE BOARD), `.is-scroll` = one sideways row. Users: THE BOARD (games — NINE since THE XP SCREEN + THE RACE, Dec 1: THE RACE first + the default, then XP · FREEFALL · JAYWALK · HIGH RISE · DAILIES · OVERCLOCK · PRISM DROP · HOLD'EM; THE RACE hides THIS WEEK / ALL TIME + the picker · RECORDS / CAREER · THIS WEEK / ALL TIME · a tab's boards), the STATS sheet
+(THE BOARD), `.is-scroll` = one sideways row. Users: THE BOARD (games — EIGHT since THE BOARD TIDY, Dec 2 (no DAILIES tab — the dailies' scores live on THE DAILIES → SCORES; an old link lands there): THE RACE first + the default, then XP · FREEFALL · JAYWALK · HIGH RISE · OVERCLOCK · PRISM DROP · HOLD'EM; THE RACE hides THIS WEEK / ALL TIME + the picker · RECORDS / CAREER · THIS WEEK / ALL TIME · a tab's boards), the STATS sheet
 + /admin's stats (`js/admin/stats-view.js`). NO PILLS: it replaced the board's pills and /admin's gold pill tabs.
 
 ## FR7 FIXES B — UMBRELLAS IN THE RAIN (Nov 12)
@@ -1089,6 +1089,11 @@ keychain, setup's HUSH WORD / CALLSIGN, /admin's date) get the lift for free whe
 - A SCREEN ON TOP OF THE CITY OWNS THE TOUCH: the city answers a touch only through `title-taps.js#covered` (`ui/layers.js#cityCovered` — a layer open · the city held · a touch begun off the city: `touchInCity` = the root, its ancestors, the scene's wrap); never a per-screen class list → docs/title.md.
 
 ## THE BOARD's TAB ORDER (the owner, Nov 29 2026 — THE CHAMPION'S WEEK, the inbox)
+**NOW (Dec 2 2026 — THE BOARD TIDY, passes/xmas-ramp.md):** THE RACE · XP · FREEFALL · JAYWALK · HIGH RISE · OVERCLOCK · PRISM DROP · HOLD'EM — NO DAILIES TAB
+(the owner: THE BOARD is for XP + the games; the dailies' scores = THE DAILIES → SCORES). An old link to the tab never opens a dead tab: /board?g=dailies (or a
+daily's board) → `/?daily=scores` (app.js), an app route to it → SCORES (`board/screen.js`), a stray daily id → THE RACE (`view.js#isDailyLink` · `tabOf`);
+SCORES' own SEE THE FULL BOARD › went with it. The daily boards themselves stay (SCORES + the server read them). `tests/board-tidy.test.mjs` · wk-board-taps on the 8-tab row.
+The history below:
 XP · DAILIES · JAYWALK · HIGH RISE · FREEFALL · OVERCLOCK · PRISM DROP · HOLD'EM (`js/board/view.js#TABS`) — where the action is first, the quiet games at the end of the
 sideways row; the opening tab is unchanged (XP / the deep link). A future game's tab goes after FREEFALL until the owner says otherwise. Nowhere else lists these tabs
 (STATS / /admin's stats rows are by period; the title's preview has no tabs; /board draws the same view).

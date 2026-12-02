@@ -1059,7 +1059,7 @@ at a time, all closed on every visit, the cards built only as a row opens.
 ## BEST 5 OF 7 · THE AVERAGES · THE CROWN COUNT (THE CHAMPION'S WEEK, Nov 29 2026 — docs/harbor/passes/champions-week.md; the owner's decisions: docs/harbor/decisions.md "THE CHAMPION'S WEEK")
 From the week **w20261130** (`weekly.js#BEST_FROM`; the weeks before keep their old rules):
 - **THE RACE = the player's BEST 5 DAYS of the 7** (`weekly.js#raceOf` — PURE, the one rule the finish, the copy, the tab, the crown, DON'T COUNT, the backfill and THE RELEASE share). The days' points are
-  the ones already kept (`pstats dp.d/{day}`; a run is never re-scored); `dp.w/{wk}.t` stays the SUM (THE BOARD's DAILIES tab, unchanged). `dt/{day}` = when that day's points were reached → `at` = when the
+  the ones already kept (`pstats dp.d/{day}`; a run is never re-scored); `dp.w/{wk}.t` stays the SUM (THE BOARD's DAILIES tab, unchanged — the tab itself gone since THE BOARD TIDY, Dec 2: THE DAILIES → SCORES reads the boards). `dt/{day}` = when that day's points were reached → `at` = when the
   CURRENT best-5 total was first reached: a later better day replaces a lower one and moves both; a day outside the five changes nothing. Copy: `week/{wk}/r/{pid}` = { t, at, d: { day: { t, at } } } (`d` = what
   THE RELEASE reads an old week back from). A day recorded before the rule shipped reads the same: its points are in `dp.d`, its time = the week's own `at`.
 - **EACH DAILY's WEEK = THE AVERAGE OF YOUR BEST 5 DAYS of that daily** (`weekly.js#avgOf` / `avgRows`, the inbox Nov 29 11:37 pm): each day's result kept (`dp.w/{wk}/ds/{game}/{day}` = { s, at } — in the finish's

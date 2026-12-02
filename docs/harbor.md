@@ -975,7 +975,7 @@ Grok's real fir greenery as a SOLID BANK behind the WHOLE neon sign (NEON + SPEA
   a contact shadow inside the opening; the weather's overlay (snow, wet highlights) never over the hat (`glasswx.js` `cut` → `cutHat`). It all fades with the wrap (the sign's dims, the room's START).
 - **THE TWINKLE**: six small baked glows breathing on the compositor (WAAPI; none at tier 0 / reduced motion — 19 of them cost a throttled phone ~5 ms a frame). **A/B**: `&xsign=0` · `&xsign=still` · `&xsign=nohat`.
 - **Measured** (cores vs 5–14 pt beside, 390 / 402 / 430): night 7.7 / 7.6 / 7.7 (a plain night 7.5 / 7.2 / 7.3), day 11.7 / 9.7 / 9.5 (plain 4.9 / 3.9 / 4.3); SPEAKEASY 18.6+ (plain 12–13).
-- **THE ARC** = the timetable row `xmas.sign` (`core/harbor-holiday.js#xmasSign`; days turn at 4 am): the bank + all its bulbs Dec 1 → Jan 1; lit = round(N × day / 15) to Dec 15; THE PEAK + the hat Dec 16–26; Dec 27 → Jan 1 dark a few a
+- **THE ARC** (the speakeasy's strings + the two trees' lights RAMP WITH IT since Dec 2 — "THE CHRISTMAS RAMP" below) = the timetable row `xmas.sign` (`core/harbor-holiday.js#xmasSign`; days turn at 4 am): the bank + all its bulbs Dec 1 → Jan 1; lit = round(N × day / 15) to Dec 15; THE PEAK + the hat Dec 16–26; Dec 27 → Jan 1 dark a few a
   night in reverse (3 left on Jan 1); gone Jan 2. The bank + the hat change only off-camera (`scene-holiday.js` `xsHeld`). `&force=sign-xmas` (a panel row) = the PEAK any day; the HOLIDAYS list has its dates. Debug: `__district.harbor().xsign`.
 - **RETIRED** with it: the drawn C9 wrap, the drawn hat + the red / green tubes of Dec 24–26 (title.js, css) — the tubes stay pink; New Year's Eve's gold tubes light the needles gold.
 
@@ -1001,6 +1001,21 @@ THE BIG TREE on the compass, Grok's PRESENTS growing under it, his velvet BOWS o
   Debug: `__district.harbor().xprom`. Tests: `tests/xmas-prom.test.mjs`, the harbor `xmasprom` group. The harness: title-perf `xp-on` / `xp-off`.
 - **THE CHAMPION'S ANNOUNCEMENT** (the inbox, Nov 30 → **REPLACED Dec 1** by THE XP SCREEN + THE RACE: SEEN after 5 s of its own pieces visibly on screen — "THE CHAMPION'S ANNOUNCEMENT" below): was SEEN only while the NAME is up on a visible page with the city bare (`nameWindow` / `nameSeen`, removed); a show stopped / held / covered before it is not seen — the next VISIT tries
   again, one shown a day; each such hold (≥ 12 s, or the page leaving) / stop = a quiet count `champ-held:<why>` / `champ-stop:<why>` (/admin's counted line); THE CHAMPION in the radio panel shows this phone's state + CLEAR MY SEEN.
+
+## THE CHRISTMAS RAMP (Dec 2 2026 — passes/xmas-ramp.md; the owner's decision: harbor/decisions.md "THE CHRISTMAS RAMP")
+
+The speakeasy's STRINGS (the Black Friday crew's) + the lights on the TWO PROMENADE TREES build WITH THE SIGN's bulbs — bottom-up, a share more each night, all lit Dec 15.
+- **THE RULE** = the timetable row `xmas.ramp` (`from` Dec 1 · `full` Dec 15 = `xmas.sign`'s `full`, one day line — a unit test holds them together · `turnH` 4 · `fadeS` 2.5) →
+  `core/harbor-holiday.js#xmasRamp(lc)` → { day, share } = the sign's own build share (day / 15); Black Friday → Nov 30 = the first night's share; FULL from Dec 15 to each piece's
+  own end (Jan 6 — they never go dark with the sign's Dec 27 → Jan 1). `rampRanks` = the order (lowest first, then left → right). The golden table: its own key `xmas.ramp`.
+- **THE STRINGS** (`screens/harbor/xlights.js`): lit in whole STRANDS — the awning's string in two, each sill's in two, the cornice's in four = 18; `xlRuns(s, share)` = tonight's
+  (at least one): Dec 1 one · Dec 2 the awning · Dec 8 the lower floor + a strand · Dec 15 all. The rest hang dark (dim glass). scene.js eases the count over `fadeS` only while
+  they shine (a clock jump, the panel); at a load / off it is simply tonight's — a night's new strands come on with the rest at dusk. THE CHRISTMAS LIGHT RULE: the painter allocates
+  nothing in a frame (ONE baked halo a colour drawn with its alpha, the geometry cached a camera, the fills cached a step, one kept options object — `xlOrder` lists the strands).
+- **THE TWO TREES** (`screens/harbor/xmas-prom.js#litOf`): each bakes only its LOWEST share of lights (+ the branch light up to the highest lit one); a new share re-bakes once —
+  while it shines the old picture cross-fades out under the new one over `fadeS` (two canvases a tree, numeric cache keys).
+- **FORCES** = the full look (`&force=xmas-lights`, `xmas-peak`, `xmas-tree`, `xmas-ceremony`); the per-day preview = the panel's CHRISTMAS dates (DEC 1 · 4 · 8 · 15 · 20 …, or
+  `&when=`). Debug: `__district.harbor().xmas` (`share`, `xlS`, `strings` { n, runs, on, lit }) · `.xprom.lights` (n / of a tree). Tests: `tests/harbor-xmas.test.mjs`, `tests/xmas-prom.test.mjs`.
 
 ## KNOWN ISSUES — OPEN (C4d, Oct 29 2026: one list; each pass's own section in its log keeps the history)
 
@@ -1451,6 +1466,7 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | FRIENDS A | Nov 8 | [passes/friends-a.md](harbor/passes/friends-a.md) | the friends list (pfr/{pid} — RULES CHANGED), the profile's FRIENDS section + the badge + ADD FRIEND on name tags + the INVITE sheet, invites that wait (push + card), YOUR TABLE's data, THE CREW INTERCOM (the owner's switch on THE LEDGER), SAVE TO PASSWORDS |
 | THE CARD PASS | Nov 7 | [passes/card-pass.md](harbor/passes/card-pass.md) | THE GIFT QUEUE (a line in ppriv, the reveal one card at a time) + B1 / B3 / B8 + seven 1-of-1 gift cards (FX plates as light with alpha, new engine layers) + THE HORSESHOE's art + THE SLIM-CARD LONG-NAME STANDARD (every strip's plate capped at its hero, nine strips moved right, harbor `stripfit`); a Safari plate-cap bug on every gift full card; no rules change |
 | SHELL 2.0 B2 | Nov 5 | [passes/shell-b2.md](harbor/passes/shell-b2.md) | green means green (CREW 10/10, the panel, the profile E2E 81/81) + the owner's B1 fixes (THE HERO-SPOT AUDIT, the 1 OF 1's gradient, THE GAME LOOK in Settings, the airliner); THE GIFT CARDS + THE GIFT TOOL; MAKE HOST (rules) + the crew switch live; the idle cutoff, YOUR PREVIOUS KEY, og.png, two songs dropped; the display check |
+| THE CHRISTMAS RAMP + THE BOARD TIDY | Dec 2 2026 | [passes/xmas-ramp.md](harbor/passes/xmas-ramp.md) | the speakeasy's strings + the two trees' lights build with the sign (whole strands, bottom-up, all lit Dec 15); the lighthouse's words; THE BOARD without its DAILIES tab (old links → SCORES) |
 | THE XP SCREEN + THE RACE | Dec 1 2026 | [passes/xp-race.md](harbor/passes/xp-race.md) | THE XP SCREEN A + B, THE RACE (THE BOARD's first tab) + REIGNING CHAMPION, the champion's show starts quick + is seen after 5 visible s, WHERE IT CAME FROM; Group 0's three cloud reds |
 | THE BOOT CLEANUP | Dec 1 2026 | [passes/boot-cleanup.md](harbor/passes/boot-cleanup.md) | the white flash (the launch pictures, NO LIGHT FRAME), NOTHING STARTS COLD (the TR-3B's stall), the tiers (a remembered step to 4 am, known causes, THE TIER row), the wheel + its reflection every painted frame, the boot 6,439 → 6,408 KB, BATTERY |
 | THE CARD + TAP FIX | Dec 1 2026 | [passes/card-tap-fix.md](harbor/passes/card-tap-fix.md) | a card never fades through layers (the invisible swap, slim + full; the gifts' whole pictures), THE GHOST TAP (one swallow for every tap a control took), the solo room a held report kept open |
