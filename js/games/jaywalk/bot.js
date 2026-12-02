@@ -55,14 +55,16 @@ export function steadyBot({ horizon = 480, seed = 'steady', budget = 20000, lazy
   const rand = rngFrom(hashString(`jwsteady:${seed}`));
   let plan = [], course0 = null, spent = 0, dead = new Set();
   /** one move on a copy, then on to the next choice (a hop: till it lands · a wait: 6 ticks) — false = it dies on the way */
-  const settle = (c, d) => { const hits = c.hits; step(c, course0, d); if (d && c.st !== 'hop') return false; for (let i = 0; i < (d ? 24 : 6) && (!d || c.st === 'hop') && c.hits === hits && !isOver(c); i++) step(c, course0, ''); return c.hits === hits && !isOver(c); };
+  // (JAYWALK ENDLESS: a copy that reaches v3's CEILING — `cap` — has lived: the planner never flinches at 30:00)
+  const lived = (c, hits) => c.hits === hits && (!isOver(c) || c.cause === 'cap');
+  const settle = (c, d) => { const hits = c.hits; step(c, course0, d); if (d && c.st !== 'hop' && c.cause !== 'cap') return false; for (let i = 0; i < (d ? 24 : 6) && (!d || c.st === 'hop') && c.hits === hits && !isOver(c); i++) step(c, course0, ''); return lived(c, hits); };
   const order = c => {
     const gap = c.y - Math.floor(c.wall / FP), grass = course0.lane(c.y).type === 'grass';
     const side = rand() < 0.5 ? ['l', 'r'] : ['r', 'l'];
     return lazy && grass && gap > WALL.behind - 2 ? ['', 'u', ...side, 'd'] : ['u', '', ...side, 'd'];
   };
   function dfs(c, until, path) {
-    if (c.t >= until) return true;
+    if (c.t >= until || c.cause === 'cap') return true;   // (THE CEILING: the end of every plan)
     const key = `${c.t}:${c.x}:${c.y}:${c.best}`;
     if (dead.has(key) || ++spent > budget) return false;
     for (const d of order(c)) {

@@ -7,7 +7,7 @@
 // WRAPPER asks the deploy's id if a module ever fails to link — ui/lazy-import.js, the rule for every dynamic import.)
 import { h } from '../../ui/dom.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { TICK_MS, TICK_HZ, MODES, MODE_IDS, FP } from './tuning.js';
+import { TICK_MS, TICK_HZ, MODE_IDS, FP, rulesOf, shipTick } from './tuning.js';
 import { createCourse, pulseAt, moverLeft, gateName, ufoX, ufoY } from './course.js';
 import { createArrival } from './arrival.js';
 import { LOOKS as AREA_LOOKS } from './areas.js';
@@ -33,7 +33,10 @@ const SMOOTH = Q.get('smooth') !== '0';
 const BLEND_OLD = Q.get('blend') === 'old';
 if (BLEND_OLD) { const s = document.createElement('style'); s.textContent = ".jw-skyline { isolation: auto !important; } .jw-skyline[data-look='day']::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: clamp(13px, 1.9vh, 18px); pointer-events: none; opacity: 0; mix-blend-mode: color; }"; document.head.prepend(s); }
 /** J2 — COURSE RULES v2: `?cv=2` previews v2 any time, `?cv=1` today's; none = the version in force by this phone's clock (a look check — the lab never counts) */
-const CV = Q.get('cv') === '2' ? 2 : Q.get('cv') === '1' ? 1 : versionAt(Date.now());
+// (JAYWALK ENDLESS: `?cv=3` — COURSE RULES v3: no clock in a match / the daily, THE MOTHERSHIP a flyby; `&ship=1` — a LOOK CHECK from 15 s
+//  before THE MOTHERSHIP's tick (`&mode=match` 6:00 · `&mode=daily` 5:00): the blackout holds still behind the kid, never counts)
+const CV = /^[123]$/.test(Q.get('cv') || '') ? Number(Q.get('cv')) : versionAt(Date.now());
+const SHIP_Q = Q.get('ship') === '1';
 /** J4 — WINTER's lab switches: `&date=YYYY-MM-DD` (the season clock forced to that day) · `&snow=none|light|heavy` · `&wet=1` (WET NEON STREETS) —
  *  JT1: `&clock=HH:MM` (the phone's LOCAL time forced — the New Year's finale before midnight) — a look check only: they never reach the live
  *  game or any count. None = today's season by this phone's clock. */
@@ -178,7 +181,7 @@ async function mount() {
   }
   function restart(m = mode, s = Q.get('seed') && !seed ? Q.get('seed') : newSeed()) {
     if (pin == null && QUIET_TIERS) tiers.flush(performance.now());   // (LAST MILE: a restart's start line is a quiet moment — it may last less than a frame)
-    mode = m; seed = s; course = createCourse(seed, { cv: CV }); run = createRun({ seed, mode }); log = []; queue.clear(); acc = 0; shown = false; overAt = 0; warped = false; started = false; safe = false; tapAt = 0;
+    mode = m; seed = s; course = createCourse(seed, { cv: CV }); run = createRun({ seed, mode, cv: CV }); log = []; queue.clear(); acc = 0; shown = false; overAt = 0; warped = false; started = false; safe = false; tapAt = 0;
     cues = createCues(); if (snd) { snd.onCue({ cue: 'bell-off' }); snd.onCue({ cue: 'tick-off' }); }
     end.hidden = true; mark.textContent = 'TAP TO HOP · SWIPE TO MOVE'; markUntil = 0;
     for (const t of tabs) t.classList.toggle('is-on', t.dataset.mode === mode);
@@ -189,6 +192,7 @@ async function mount() {
     // held behind him. WARPED: the run is no longer its log's — it never counts, is never replayed (the end says so), nothing is sent.
     // J2 — `?rw=N` (+ `?cv=2`): the same look check, the kid on the SAFE lane before the course's Nth Blackbird runway (v1: its Nth band)
     const RW = /^\d{1,2}$/.test(Q.get('rw') || '') ? Number(Q.get('rw')) : 0, R = RW ? runwayFrom(0, RW) : null, LANE0 = R ? R.y0 - 1 : LANE_Q;
+    if (SHIP_Q && shipTick(mode, CV)) { warped = true; safe = true; run.t = Math.max(0, shipTick(mode, CV) - 15 * TICK_HZ); started = true; mark.textContent = 'LOOK CHECK · THE MOTHERSHIP IN 15 S'; }
     if (LANE0) { let y = LANE0; for (let d = 0; d < 40; d++) { if (LANE0 - d > 0 && course.lane(LANE0 - d).type === 'grass') { y = LANE0 - d; break; } if (course.lane(LANE0 + d).type === 'grass') { y = LANE0 + d; break; } } warped = true; safe = true; run.y = y; run.best = y; run.wall = (y - 5) * FP; mark.textContent = `LOOK CHECK · LANE ${y} · TAP TO HOP`; }
     // JT2 — `?friend=N`: THE NEXT FRIEND's line N lanes ahead of the kid's start (LIAM · lane) — hop toward it to watch it fade
     if (FRIEND_Q && view.setLines) { const fl = run.y + FRIEND_Q; view.setLines({ best: null, friend: { lane: fl, text: `LIAM · ${fl}` } }); }
@@ -270,7 +274,7 @@ async function mount() {
     if (fakes) for (let k = 0; k < fakes.length; k++) { if (fakes[k].still) continue; const dx = ((k + 1) % 2 ? 1 : -1) * Math.ceil((k + 1) / 2) * FP, r = fakes[k].run; Object.assign(r, run); r.x = Math.max(FP / 2, Math.min(8.5 * FP, run.x + dx)); r.fx = run.fx + (r.x - run.x); r.tx = run.tx + (r.x - run.x); }
     view.draw(run, course, isOver(run) || held() ? 0 : acc / TICK_MS, dt, fakes ? { ghosts: fakes } : null);
     tiers.sample(now, performance.now() - t0); if (pin == null && !GRAY) tiers.tick(now);
-    const M = MODES[mode];
+    const M = rulesOf(mode, CV);
     const key = `${run.best}|${M.cap ? Math.ceil((M.cap - run.t) / TICK_HZ) : ''}`;
     if (key !== hudKey && !NOHUD) {
       if (lanes.dataset.num !== String(run.best)) { count.set(run.best); popN ^= 1; lanes.classList.remove('is-pop', 'is-pop2'); lanes.classList.add(popN ? 'is-pop2' : 'is-pop'); }

@@ -291,7 +291,7 @@ export function carNear(lane, tick, x, reach) {
 
 /** THE COURSE of one seed: lane(i) built on demand + kept (a few hundred at most) — the same lanes whatever the order asked */
 export function createCourse(seed, o = {}) {
-  const key = String(seed), lanes = new Map(), keep = o.keep || 700, cv = o.cv === 2 ? 2 : 1;
+  const key = String(seed), lanes = new Map(), keep = o.keep || 700, cv = o.cv === 2 || o.cv === 3 ? o.cv : 1;   // (JAYWALK ENDLESS: v3 = v2's lanes — every lane rule reads `cv >= 2`; `course.cv` keeps the run's own version)
   return {
     seed: key, cv,
     lane(i) {

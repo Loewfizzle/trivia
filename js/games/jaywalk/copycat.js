@@ -9,12 +9,13 @@
 // units). The course rules, the hits and the replay are NOT touched.
 import { createCourse } from './course.js';
 import { createRun, step, isOver } from './engine.js';
+import { cvOf } from './versions.js';
 
 /** THE LINE (tests/jaywalk-anticheat.test.mjs + scripts/jaywalk-hold-sim.mjs --copy calibrate it: the margins in docs/jaywalk.md) */
 export const COPY = Object.freeze({ run: 30, min: 80, share: 0.8, tick: 2, x: 200 });
 
 export function hopsOf({ seed, mode = 'match', log = [], cv = 1, until = null } = {}) {
-  const run = createRun({ seed, mode }), course = createCourse(seed, { cv: cv === 2 ? 2 : 1 }), out = [], ev = [];
+  const run = createRun({ seed, mode, cv: cvOf(cv) }), course = createCourse(seed, { cv: cvOf(cv) }), out = [], ev = [];
   const n = Array.isArray(log) ? log.length : 0;
   let i = 0;
   while (!isOver(run) && (until == null || run.t < until) && (i < n || run.st === 'hop')) {

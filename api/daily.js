@@ -659,7 +659,7 @@ async function creditTry({ pid, cart, day, now, closed }) {
   //  HELD LIST (api/_lib/held.js — RELEASE = YOUR BEST + the cards, as if it had counted); once a try, a resend finds its row)
   if (closed.hh) {
     const { recordHeld } = await import('./_lib/held.js');
-    await recordHeld({ key: `dly_${cart.id}_${day}_${closed.i}`, ex: { gid: 'jaywalk', rejected: [{ uid: pid, board: 'jaywalk-solo', v: 'held', g: 'jaywalk', f: closed.l, ff: String(closed.f || ''), so: 0, hw: closed.hw, hm: closed.hm, hmd: closed.hmd }] }, pids: { [pid]: pid }, at: Number(startedAt) || now, now });
+    await recordHeld({ key: `dly_${cart.id}_${day}_${closed.i}`, ex: { gid: 'jaywalk', rejected: [{ uid: pid, board: 'jaywalk-solo', v: 'held', g: 'jaywalk', f: closed.l, ff: String(closed.f || ''), so: 0, hw: closed.hw, hm: closed.hm, hmd: closed.hmd, ...(closed.hf ? { hf: 1 } : {}) }] }, pids: { [pid]: pid }, at: Number(startedAt) || now, now });
     return null;
   }
   const { founderOpen } = await import('./_lib/founder.js');

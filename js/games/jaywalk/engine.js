@@ -1,16 +1,17 @@
 // JAYWALK — THE ENGINE (H1 — docs/jaywalk.md): FIXED-STEP TICKS (tuning.js#TICK_HZ = 60 a second). The KID's state is the only thing
 // The long notes: docs/games/jaywalk-notes.md
-import { FP, COLS, WIDTH, MID_COL, HOP_TICKS, MODES, WALL, wallPace, KID_HALF, LOOP_LANES, MIN_INPUT_GAP, DIRS, MAX_INPUTS_PER_SEC, MAX_LOG, TICK_HZ, SPLIT_EVERY } from './tuning.js';
+import { FP, COLS, WIDTH, MID_COL, HOP_TICKS, MODES, rulesOf, WALL, wallPace, KID_HALF, LOOP_LANES, MIN_INPUT_GAP, DIRS, MAX_INPUTS_PER_SEC, MAX_LOG, TICK_HZ, SPLIT_EVERY } from './tuning.js';
 import { laneHit, logUnder, carNear, ufoX, ufoY, mod } from './course.js';
 
 const colOf = x => { const c = Math.floor(x / FP); return c < 0 ? 0 : c >= COLS ? COLS - 1 : c; };
 
 /** a new run — ONE LIFE (H4): the first hit ends it */
-export function createRun({ seed, mode = 'solo' } = {}) {
+// (JAYWALK ENDLESS: + `cv` — the COURSE RULES version the run plays: v3's match / daily has no cap, THE MOTHERSHIP an event, THE CEILING)
+export function createRun({ seed, mode = 'solo', cv = 1 } = {}) {
   const M = MODES[mode];
   if (!M) throw new Error(`jaywalk: unknown mode ${mode}`);
   return {
-    seed: String(seed), mode,
+    seed: String(seed), mode, cv: cv === 3 || cv === 2 ? cv : 1, ms: 0,
     t: 0, st: 'idle',
     x: MID_COL * FP + FP / 2, y: 0,
     fx: 0, fy: 0, tx: 0, ty: 0, k: 0,
@@ -68,9 +69,13 @@ function land(run, course, T, ev) {
 /** … */
 export function step(run, course, d, ev) {
   if (run.st === 'out' || run.st === 'taken') return run;
-  const M = MODES[run.mode];
-  // THE MOTHERSHIP: everyone still standing is taken at its fixed tick — never in solo endless
+  const M = rulesOf(run.mode, run.cv);
+  // THE MOTHERSHIP (v1 / v2): everyone still standing is taken at its fixed tick — never in solo endless
   if (M.cap && run.t >= M.cap) { run.st = 'taken'; run.end = run.t; run.cause = 'taken'; if (ev) ev.push({ e: 'taken', lane: run.best }); return run; }
+  // JAYWALK ENDLESS (v3): THE CEILING — the run ends AS IT STANDS (OFF THE CHARTS; never reached by a human) · THE MOTHERSHIP passes over at
+  // its old tick: everyone still in gets its card (feats.mothership) — the run goes on
+  if (M.ceil && run.t >= M.ceil) { run.st = 'out'; run.end = run.t; run.cause = 'cap'; run.buf = ''; if (ev) ev.push({ e: 'out', cause: 'cap', lane: run.y }); return run; }
+  if (M.ship && !run.ms && run.t >= M.ship) { run.ms = 1; if (ev) ev.push({ e: 'mothership', lane: run.best }); }
   const T = run.t + 1;
   if (d) { if (run.st === 'idle') startHop(run, course, d, ev); else if (run.st === 'hop' && !run.buf) run.buf = d; }
 
@@ -155,22 +160,24 @@ export function resultOf(run) {
       boom: run.boom === 1,                                           // jaywalk-boom
       ufo: ids.some(id => !run.took[id]),
       airfield: run.best >= LOOP_LANES,
-      mothership: run.st === 'taken',
+      mothership: run.st === 'taken' || run.ms === 1,                // (v3: still in at THE MOTHERSHIP's flyby)
     },
   };
 }
 
 /** … */
-export function inputProblem(log, i, t, d, mode = 'solo') {
-  const M = MODES[mode];
+// (JAYWALK ENDLESS: `cv` — v3's last playable tick is THE CEILING, its length cap the ceiling's: the cap's rule, a later tick)
+export function inputProblem(log, i, t, d, mode = 'solo', cv = 1) {
+  const M = rulesOf(mode, cv);
   if (!M) return 'mode';
+  const E = M.cap || M.ceil || 0;
   if (!Number.isInteger(t) || t < 0 || !DIRS.includes(d)) return 'entry';
-  if (i >= (M.cap ? Math.min(MAX_LOG, Math.floor(M.cap / MIN_INPUT_GAP)) : MAX_LOG)) return 'too long';
+  if (i >= (E ? Math.min(MAX_LOG, Math.floor(E / MIN_INPUT_GAP)) : MAX_LOG)) return 'too long';
   if (i && t <= log[i - 1].t) return 'ticks not rising';
   if (i && t - log[i - 1].t < MIN_INPUT_GAP) return 'too fast';
-  if (M.cap && t >= M.cap) return 'past the cap';
+  if (E && t >= E) return 'past the cap';
   if (i >= MAX_INPUTS_PER_SEC && t - log[i - MAX_INPUTS_PER_SEC].t < TICK_HZ) return 'too fast';
   return null;
 }
 /** the phone's recorder: may this input be logged (and so played) at this tick of a `mode` run? */
-export const canLog = (log, tick, d, mode = 'solo') => inputProblem(log, log.length, tick, d, mode) === null;
+export const canLog = (log, tick, d, mode = 'solo', cv = 1) => inputProblem(log, log.length, tick, d, mode, cv) === null;

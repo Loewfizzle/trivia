@@ -1,6 +1,6 @@
 // JAYWALK — THE REPLAY (H1 — docs/jaywalk.md): replay({ seed, mode, log }) → the run's result, PURE — the SAME code the phone runs
 // The long notes: docs/games/jaywalk-notes.md
-import { MODES, DIRS, MIN_INPUT_GAP, MAX_INPUTS_PER_SEC, MAX_LOG, SEED_MAX, TICK_HZ, CLOCK } from './tuning.js';
+import { rulesOf, DIRS, MIN_INPUT_GAP, MAX_INPUTS_PER_SEC, MAX_LOG, SEED_MAX, TICK_HZ, CLOCK } from './tuning.js';
 import { createCourse } from './course.js';
 import { createRun, step, isOver, resultOf, inputProblem } from './engine.js';
 
@@ -9,7 +9,7 @@ const IDLE_TICKS = 5 * 60 * TICK_HZ;
 
 /** … */
 export function replay({ seed, mode = 'solo', log = [], until = null, cv = 1 } = {}) {
-  const run = createRun({ seed, mode }), course = createCourse(seed, { cv });
+  const run = createRun({ seed, mode, cv }), course = createCourse(seed, { cv });
   const n = log.length, stop = (n ? log[n - 1].t : 0) + IDLE_TICKS;
   let i = 0;
   while (!isOver(run) && run.t <= stop && (until == null || run.t < until)) {
@@ -21,16 +21,16 @@ export function replay({ seed, mode = 'solo', log = [], until = null, cv = 1 } =
 }
 
 /** THE HOP LOG's BOUNDS (PURE — the server refuses a log that breaks one; the phone's recorder never makes one): null = fine, else why */
-export function logProblem(log, mode = 'solo') {
-  const M = MODES[mode];
+export function logProblem(log, mode = 'solo', cv = 1) {
+  const M = rulesOf(mode, cv);
   if (!M) return 'mode';
   if (!Array.isArray(log)) return 'log';
-  const cap = M.cap ? Math.min(MAX_LOG, Math.floor(M.cap / MIN_INPUT_GAP)) : MAX_LOG;
+  const E = M.cap || M.ceil || 0, cap = E ? Math.min(MAX_LOG, Math.floor(E / MIN_INPUT_GAP)) : MAX_LOG;
   if (log.length > cap) return 'too long';
   for (let i = 0; i < log.length; i++) {
     const h = log[i];
     if (!h || typeof h !== 'object') return 'entry';
-    const why = inputProblem(log, i, h && h.t, h && h.d, mode);
+    const why = inputProblem(log, i, h && h.t, h && h.d, mode, cv);
     if (why) return why;
   }
   return null;
@@ -123,8 +123,8 @@ export function clockProblem(go, times, { from = null, endBurst = 0 } = {}) {
 
 /** … */
 export function judgeRun({ seed, mode = 'solo', log, go = null, times = null, from = null, until = null, cv = 1, end = null } = {}) {
-  if (cv !== 1 && cv !== 2) return { ok: false, why: 'version' };
-  const bad = logProblem(log, mode);
+  if (cv !== 1 && cv !== 2 && cv !== 3) return { ok: false, why: 'version' };
+  const bad = logProblem(log, mode, cv);
   if (bad) return { ok: false, why: bad };
   let cut = null;
   if (go != null || times != null) {
@@ -136,7 +136,7 @@ export function judgeRun({ seed, mode = 'solo', log, go = null, times = null, fr
   const r = replay({ seed, mode, log, cv, until: cut ? (until == null ? cut.tick : Math.min(until, cut.tick)) : until });
   if (!cut && r.over && r.used < log.length) return { ok: false, why: 'past the end' };
   const { used, over, ...result } = r;
-  if (cv === 2 && !cut && over && end && typeof end.l === 'number' && typeof end.t === 'number' && (end.l !== result.lanes || end.t !== result.tick)) return { ok: false, why: 'old build' };
+  if (cv >= 2 && !cut && over && end && typeof end.l === 'number' && typeof end.t === 'number' && (end.l !== result.lanes || end.t !== result.tick)) return { ok: false, why: 'old build' };
   // (THE PROOF PASS: + `hops` — the hops the replay PLAYED: "a GO alone is not a player" reads it, never a phone's claim)
   return cut ? { ok: true, result, over, cut, hops: used } : { ok: true, result, over, hops: used };
 }

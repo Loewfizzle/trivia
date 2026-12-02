@@ -361,6 +361,7 @@
 .jw-fin[data-mode='match'] .jw-fin-n { display: none; }
 .jw-fin[data-mode='match'] .jw-fin-best { font-size: 16px; color: #fff; }
 .jw-fin-call { font: 700 13px/1.3 var(--font-ui); letter-spacing: 0.16em; color: #eaffd0; }
+.jw-fin-past { font: 700 13px/1.3 var(--font-ui); letter-spacing: 0.16em; color: #ffe2a0; text-shadow: 0 0 10px rgba(255, 184, 74, 0.45); }   /* JAYWALK ENDLESS — still in at THE MOTHERSHIP's flyby (a moment survived) */
 
 /* ---------------------------------------------------------------- H4 — THE POSTER (the lab's ?poster=1 — js/games/jaywalk/poster.js) */
 .jw-poster { min-height: 100dvh; padding: calc(env(safe-area-inset-top) + 20px) 14px 30px; display: grid; align-content: start; justify-items: center; gap: 12px; background: #07060b; color: #fff; text-align: center; }
@@ -446,6 +447,9 @@
 .jw-stage > .jw-hud { z-index: 3; }
 .jw-stage[data-look='day'] .jw-ship-t { color: #ff2a1c; text-shadow: 0 0 2px #fff, 0 2px 0 rgba(40, 0, 0, 0.95), 0 0 10px rgba(60, 0, 0, 0.8), 0 0 22px rgba(255, 42, 28, 0.7); }
 @media (prefers-reduced-motion: reduce) { .jw-ship-t { animation: none; } }
+/* JAYWALK ENDLESS — THE FLYBY (v3): the words over his own kid while the beam is on him — gold, still (the run goes on under them) */
+.jw-ship-t.is-in { animation: none; font-size: 16px; color: #ffe7a6; text-shadow: 0 0 3px #fff, 0 0 12px #ffb84a, 0 0 24px rgba(255, 184, 74, 0.8), 0 2px 0 rgba(0, 0, 0, 0.9); }
+.jw-stage[data-look='day'] .jw-ship-t.is-in { color: #fff3cf; text-shadow: 0 0 2px #fff, 0 2px 0 rgba(60, 30, 0, 0.95), 0 0 10px rgba(90, 50, 0, 0.85), 0 0 22px rgba(255, 170, 40, 0.75); }
 /* THE MOTHERSHIP = A FINISH LINE: its gold card over the scene, the gold end screen — the crown + its burst */
 .jw-outcard.is-ship .jw-outcard-k { color: #ffe9b0; }
 .jw-outcard.is-ship .jw-fin-cause { color: #fff6dc; text-shadow: 0 0 3px #fff, 0 0 14px #ffc53a, 0 0 34px rgba(255, 190, 60, 0.85), 0 3px 0 rgba(60, 30, 0, 0.9); }

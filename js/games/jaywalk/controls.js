@@ -47,7 +47,7 @@ export function createTapQueue() {
     },
     take(run, log) {
       while (n && run.t - T[0] > TAP_WAIT_TICKS) { shift(); eaten++; }
-      return n && (run.st === 'idle' || (run.st === 'hop' && !run.buf)) && canLog(log, run.t, D[0], run.mode) ? shift() : '';
+      return n && (run.st === 'idle' || (run.st === 'hop' && !run.buf)) && canLog(log, run.t, D[0], run.mode, run.cv) ? shift() : '';
     },
     clear() { n = 0; },
     get length() { return n; },

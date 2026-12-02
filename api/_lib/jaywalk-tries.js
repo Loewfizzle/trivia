@@ -15,13 +15,17 @@
 import { verifyRun, holdFields } from './jaywalk.js';
 import { featsOf } from '../../js/games/jaywalk/logic.js';
 import { logFromChunks, chunkTimes } from '../../js/games/jaywalk/replay.js';
-import { MODES, TICK_HZ } from '../../js/games/jaywalk/tuning.js';
+import { MODES, TICK_HZ, endTick } from '../../js/games/jaywalk/tuning.js';
+import { cvOf } from '../../js/games/jaywalk/versions.js';
 import { jwScore } from '../../js/core/daily-best.js';
 import { shareBest } from '../../js/core/jw-times.js';
 
 export const TRIES = 3;
-/** THE MOTHERSHIP's moment in ms (MODES.daily.cap — 5:00) */
+/** THE MOTHERSHIP's moment in ms (MODES.daily.cap — 5:00): the end of a v1 / v2 try */
 export const CAP_MS = Math.round(MODES.daily.cap * 1000 / TICK_HZ);
+/** the last moment a try on this version can be played to (ms past its GO): v1 / v2 = THE MOTHERSHIP's 5:00 · v3 (JAYWALK ENDLESS) = THE
+ *  CEILING's 30:00 — a v3 try runs to its own out; the window only bounds what the rules take (a killed page is closed by QUIET_MS, as before) */
+export const endMs = cv => Math.round(endTick('daily', cvOf(cv)) * 1000 / TICK_HZ);
 /** GO = the START's server time + this (the phone's count-in: the answer reaches it before tick 0) */
 export const LEAD_MS = 3000;
 /** the chunks' window past THE MOTHERSHIP — THE DROPPED SIGNAL's burst lands after a silence of ≤ 75 s (tuning.js#CLOCK.drop) */
@@ -62,10 +66,10 @@ export function openTry(rec0, { uid, now, startedAt, cv = 1 }) {
   if (openOf(rec)) return { refused: 'open' };
   const i = usedOf(rec);
   if (i >= TRIES) return { refused: 'no_tries' };
-  const go = now + LEAD_MS, z = go + CAP_MS + GRACE_MS;
+  const go = now + LEAD_MS, z = go + endMs(cv) + GRACE_MS;
   // (J2 — COURSE RULES v2: the try keeps the COURSE VERSION it is played on — the day's (versions.js#tryVersion, chosen by the SERVER at
   //  START); a v1 try writes nothing new — a try with no `cv` is v1, as every try before J2 was)
-  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), go, z, ...(cv === 2 ? { cv: 2 } : {}) } } }, i, go, z, cv: cv === 2 ? 2 : 1 };
+  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), go, z, ...(cv === 2 || cv === 3 ? { cv } : {}) } } }, i, go, z, cv: cvOf(cv) };
 }
 
 /** is an open try still possibly in play at `now`? (no `e` on its node, z not passed, a chunk / GO within QUIET_MS) */
@@ -90,7 +94,7 @@ export function scoreTry({ seed, go, z = null, node, cv = 1 }) {
   const log = logFromChunks(c), times = chunkTimes(c);
   const bad = why => ({ l: 0, k: 0, s: jwScore(0, 0), w: '', bad: String(why || 'refused').slice(0, 24) });
   if (!log || !times) return bad('chunks');
-  const v = verifyRun({ seed: String(seed), mode: 'daily', log, go, times, cv: cv === 2 ? 2 : 1 });   // (J2: the try's own version — its record's `cv`)
+  const v = verifyRun({ seed: String(seed), mode: 'daily', log, go, times, cv: cvOf(cv) });   // (J2: the try's own version — its record's `cv`)
   if (!v.ok) return bad(v.why);
   const r = v.result;
   // (DAILY B: + the try's FEATS from the replay — `f`, the match's own word list: its four cards + YOUR BEST are credited from THIS — jaywalk-credit.js)
@@ -100,7 +104,7 @@ export function scoreTry({ seed, go, z = null, node, cv = 1 }) {
   const out = { l: r.lanes, k: r.tick, s: jwScore(r.lanes, r.tick), w: r.cause || '', ...(f ? { f } : {}), ...(sp ? { sp } : {}), ...(v.cut ? { cut: 1 } : {}) };
   // (THE ANTI-CHEAT PASS — THE HOLD on a daily try: `hh` = too perfect for a human (api/_lib/jaywalk.js#holdFields) — the day's XP + streak
   //  are paid, the day's row, DAILY BEST, YOUR BEST + the cards wait on /admin's HELD LIST: heldDay · api/daily.js)
-  return { ...out, ...holdFields({ seed: String(seed), mode: 'daily', log, cv: cv === 2 ? 2 : 1, row: { l: r.lanes, e: r.end }, until: v.cut ? v.cut.tick : null }) };
+  return { ...out, ...holdFields({ seed: String(seed), mode: 'daily', log, cv: cvOf(cv), row: { l: r.lanes, e: r.end }, until: v.cut ? v.cut.tick : null }) };
 }
 
 /** CLOSE a try (inside the record's transaction): its result + `e` (server time) — a try already closed is left alone → the record | null */

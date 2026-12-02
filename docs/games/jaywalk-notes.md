@@ -2869,3 +2869,455 @@ Every trailing `//` note (≥ 30 characters) and every multi-line `/** … */` b
   // (YOUR TABLE is gone from the body: THE END-SCREEN BOARD — the console's shared block, index.js#END_BOARD — shows the board's top 3 under
   //  the ☐ FRIENDS ONLY tick: everyone, or you + your friends)
 ```
+
+## JAYWALK ENDLESS (Dec 2) — THE TRAILING NOTES (moved out of the code to keep the game under its 530 KB line; the code each sat over is named)
+
+### js/games/jaywalk/view.js — before `const CALM = 3;`
+
+```js
+  // TAP (Nov 30) — A QUIET FRAME: `calm` = frames since a lift / a hop's start / a landing; the count's next face, the armed …
+```
+
+### js/games/jaywalk/view.js — before `let glTries = 0, waitTap = false, startEl = null, firstHop = '', veilAt = 0, vei`
+
+```js
+  // JT2 — TAP TO START (solo + the daily; a match keeps the host's count): the run waits on the start line for the FIRST hop / …
+```
+
+### js/games/jaywalk/view.js — before `let quietNow = true;`
+
+```js
+  // LAST MILE — TIER SWITCHES ONLY AT QUIET MOMENTS (kit/tiers.js `quiet`): true on the start line / TAP TO START / a match's …
+```
+
+### js/games/jaywalk/view.js — before `const dup = () => !!(st && st.dupTab);`
+
+```js
+  // JAYWALK FIXES + MATCH (FREEFALL FIX B, ported — docs/jaywalk.md "THE MATCH FIXES"): A YIELDED DUPLICATE TAB (the same slot open twice: …
+```
+
+### js/games/jaywalk/view.js — before `const pingRouter = createRouterPing(), liveWait = createLiveWait(liveOf);`
+
+```js
+  // THE CONSOLE FIX — THE RUN HOLD (kit/run-hold.js; docs/match-kit.md "A LIVE PROVEN RUN IS NEVER TAKEN AWAY BY THE HOST"): this phone's …
+```
+
+### js/games/jaywalk/view.js — before `let awakeAt = 0;`
+
+```js
+  // HIGH RISE S4A — THE SOUND SYNC (the owner plays with MUSIC OFF): PODCAST MODE naps the audio context between two effects — every hop's …
+```
+
+### js/games/jaywalk/view.js — before `const seenP = new Map();`
+
+```js
+  // (THE ANTI-CHEAT PASS — "MIA LEFT": a player who LEFT is gone from players/ — the name + colour last seen are kept, so the …
+```
+
+### js/games/jaywalk/view.js — before `offControls = wireControls(play, { live: () => mode === 'run' && !!run && !isOve`
+
+```js
+    // (LAST MILE — THE CROUCH ON TOUCH: the kid squashes while a finger is down — visual only; the hop still fires on the release)
+```
+
+### js/games/jaywalk/view.js — before `const LOOK_WAIT_MS = 2000;`
+
+```js
+  // ---- JAYWALK FINAL — THE LOAD SNAP (the owner, Nov 24): a fresh solo / daily scene stays under its look's haze until its FINAL look is in — the …
+```
+
+### js/games/jaywalk/view.js — before `let seasonRun = null;`
+
+```js
+  // ---- J4 — THE SEASON (season.js — a VIEW: the run's own day → the winter look; the rules never see it): a solo run + the daily = their GO's …
+```
+
+### js/games/jaywalk/view.js — before `lines = { best: Math.floor(Number(getPref('best', '0')) || 0), friends: [] }; re`
+
+```js
+    // THE LINES: the best the server last told this phone at once; the table (the server's own, ONE call a run at most) right behind it
+```
+
+### js/games/jaywalk/view.js — before `goBehind({ stamp: () => stampT0(treePath(), 'jaywalk'), gate: startGate, waiting`
+
+```js
+    // (THE PROOF PASS — THE STAMP: the tree's first write, right ahead of the GO — core/proof.js; THE CONSOLE FIX: the GO behind its answer) …
+```
+
+### js/games/jaywalk/view.js — before `writeMatchGo(treePath(), uid, 'jaywalk', runs).then(ok => { if (gone || m !== ma`
+
+```js
+    // (a TRANSACTION, never applied locally — THE NODES ARE THE TRUTH. THE PROOF PASS: the stamp + the GO are the kit's — …
+```
+
+### js/games/jaywalk/view.js — before `const target = Math.max(tickNow().t, log[log.length - 1].t + 1);`
+
+```js
+    // (J2 FIX — the fresh-eyes review: never stop short of a hop already on the server — a clock estimate that moved back would leave it …
+```
+
+### js/games/jaywalk/view.js — before `course = createCourse(seed, { cv: cv === 3 || cv === 2 || cv === 1 ? cv : versio`
+
+```js
+    // (J2: the COURSE VERSION — the daily's from its START, a solo run's from its GO (writeCv), an unproven run's the one in force now)
+```
+
+### js/games/jaywalk/view.js — before `const shipWarn = () => { const s = run ? shipTick(run.mode, run.cv) : 0; return `
+
+```js
+  // (JAYWALK ENDLESS — v3: the Mothership's moment = its warning + THE FLYBY's ~5 s; then the banner may show again — the run goes on)
+```
+
+### js/games/jaywalk/view.js — before `if (e.e === 'landmark') {`
+
+```js
+      // THE ARRIVAL BANNER: the area's name + its LANE with its sound — this phone's own kid only; the Mothership's warning / OUT / the end win
+```
+
+### js/games/jaywalk/view.js — before `const countQuietLate = () => lazyImport(import('../../errlog.js'), '../../errlog`
+
+```js
+  // CITY I — A LATE PROOF CHUNK = A QUIET COUNT, NEVER A RULES REFUSED ROW (the inbox's 8:05 pm entry — the late k write's family, docs/jaywalk.md …
+```
+
+### js/games/jaywalk/view.js — before `let W = null;`
+
+```js
+  // THE PROOF PASS — THE PROOF WRITER (kit/proof-writer.js, HIGH RISE's too — the review's MUST 2 a): ONE burst at a time (the next chunk …
+```
+
+### js/games/jaywalk/view.js — before `W = createProofWriter({`
+
+```js
+    // (FIX B: a yielded duplicate tab hands nothing new over — `count` stands at what was sent — not even at close)
+```
+
+### js/games/jaywalk/view.js — before `const left = !me && !!e && e.w === 'left';`
+
+```js
+      // (THE ANTI-CHEAT PASS — a player who LEFT (their `e` says w 'left'): the row says LEFT — a hollow ring for the dot, never the OUT cross)
+```
+
+### js/games/jaywalk/view.js — before `function pumpMoments(g, runs) {`
+
+```js
+  // ---- J1 — THE MATCH MOMENTS (moments.js + moments-view.js): every OUT from that player's OWN end — their node's `e`, this phone's own …
+```
+
+### js/games/jaywalk/view.js — before `const alive = mode === 'run' && !isOver(run), wt = alive ? run.t : Math.max(0, c`
+
+```js
+      // THE WORLD's TICK this frame (H4B): while this phone's kid runs, HIS (a stall is caught up over a few frames — the cars with him); …
+```
+
+### js/games/jaywalk/view.js — before `const placed = [], counting = !!rosterEl && rosterEl.classList.contains('is-on')`
+
+```js
+    // the ghosts' name tags: each over its kid; two that would sit on each other (everyone on the start cell) stack upward …
+```
+
+### js/games/jaywalk/view.js — before `if (!g.unproven && liveWait.wait({ code, matchId, runs: runsNow(), presence: st.`
+
+```js
+      // (… and a rival's run still LIVE — the host's `final` came early: this phone keeps watching; the cap ends the wait)
+```
+
+### js/games/jaywalk/view.js — before `clearTimeout(plainT);`
+
+```js
+    // S9 — THE PODIUM's FALLBACK (FREEFALL FIX B's, ported): in a match the shared block (ui/end-board.js — lazy) is the only LIST of the …
+```
+
+### js/games/jaywalk/view.js — before `const P = h('div.jw-fin-plain', h('ol', ...rows.map(r => h('li', { class: r.uid `
+
+```js
+    // (JAYWALK's frame already names the winner over its body — "ALICE WENT THE FARTHEST" — so the list is the rows alone: …
+```
+
+### js/games/jaywalk/view.js — before `const again = waiting ? null : h('button.btn.btn-primary.btn-block', { type: 'bu`
+
+```js
+    // (J1's YOUR SPLITS card is off the end screen — THE END-BOARD SWITCH-ON's add-on, Nov 27: the run's splits are still kept) …
+```
+
+### js/games/jaywalk/view.js — before `const S = startOf(g, runs, code);`
+
+```js
+    // the course + tick 0 (H4B — logic.js#startOf: THE NODES ARE THE TRUTH): THE FIRST GO among the proof nodes the SERVER sent — in the …
+```
+
+### js/games/jaywalk/view.js — before `const myN = runs && mine(g) ? runs[uid] : null, E = S ? matchVersion(S) : 1;`
+
+```js
+    // (J2 — COURSE RULES v2: the match's version = the one in force at THE FIRST GO; this phone writes it beside its own GO once the first …
+```
+
+### js/games/jaywalk/view.js — before `const late = !!myN && goOf(myN) > 0 && S && !onTime(myN, S.g0);`
+
+```js
+    // (the course is taken ONCE its version is SETTLED — a watcher / an unproven match: the version in force; a player: its node's cv, or its …
+```
+
+### js/games/jaywalk/view.js — before `const V = !mine(g) || g.unproven || late ? E : cvAsked ? cvMine || (S && srvNow(`
+
+```js
+    //  (its OWN write still in the air: the answer, never the mirror — the database shows a write locally before the server has taken it)
+```
+
+### js/games/jaywalk/view.js — before `if (S && V && (course.seed !== S.seed || go !== S.playAt || course.cv !== V) && `
+
+```js
+    // (THE PROOF PASS — the inbox, Nov 20 ~12:49 am (2), HIGH RISE S4B's own fix: never adopted from the game ALONE while the proof mirror …
+```
+
+### js/games/jaywalk/view.js — before `const myNode = runs ? runs[uid] : null;`
+
+```js
+    // (THE PROOF PASS: a GO of this phone's own that landed LATER than the window after THE FIRST GO is no run — the server drops it …
+```
+
+### js/games/jaywalk/view.js — before `proven = !lateGo && ((haveGo && !g.unproven && mine(g)) || everProven);`
+
+```js
+    // (THE CONSOLE FIX: once proven, the host's game can not take it back — a participants list without this phone, or `unproven` written …
+```
+
+### js/games/jaywalk/view.js — before `if (proven && mode === 'over' && !wroteE && run && isOver(run)) sendEnd();`
+
+```js
+    // (THE PROOF PASS — A HOST HICCUP AT GO, the take-back (HIGH RISE's REVIEW FIX A): a run that ENDED while the match was marked …
+```
+
+### js/games/jaywalk/view.js — before `const d = dup() && !D;`
+
+```js
+    // (FIX B — A YIELDED DUPLICATE TAB, EVERY EDGE (FREEFALL's fresh-eyes MUST, ported): a match tab that yields is adopted again as a …
+```
+
+### js/games/jaywalk/night.js — before `const RWN = o.rwNight === true;`
+
+```js
+  // (J2 FIX — THE NIGHT COMPARE: the new crisp runway lamps + the heat trail by NIGHT too, on the LAB's `&rwnight=new` only — the game never …
+```
+
+### js/games/jaywalk/night.js — before `let sunCut = -Infinity, shOff = false;`
+
+```js
+  // SMOOTH — THE SUN'S CUT: a shadow falls AWAY from the camera (SUN.z < 0), so a caster wholly past the last ground the fog leaves visible can't land on anything seen
+```
+
+### js/games/jaywalk/night.js — before `done() {`
+
+```js
+      // (JAYWALK FINAL — Grok's review: an EMPTY kind uploads nothing and is hidden — no program bound, no draw; only the …
+```
+
+### js/games/jaywalk/night.js — before `const upRange = uploadRange;`
+
+```js
+  // (J4 — the fresh-eyes review: ONLY the instances in use go to the GPU — three's own kept range record, HIGH RISE's S4A …
+```
+
+### js/games/jaywalk/night.js — before `const seaMats = [];`
+
+```js
+  // (fogUp — H5C: a thing fades into the far haze as the ground under it does · J4 / JT1: THE SEASONAL PACK patches these — the snow on the …
+```
+
+### js/games/jaywalk/night.js — before `let TD = null, GR = null, TL = lightsOf('night', -20), sunReal = false, fogDark `
+
+```js
+  // VARIETY A — THE TIMES OF DAY (daylook.js): TD = the look this phone shows ({ tod, look, el, overcast, lights }), GR = its …
+```
+
+### js/games/jaywalk/night.js — before `const a = a1 == null ? 1 : a1, L = VA && GR ? GR.len : 1, sunK = (1 - ease(sunF `
+
+```js
+    // by day: a tight CONTACT shadow (every tier) + THE SUN's — this cheap offset copy on tiers 1 / 0 (tier 2: the depth pass …
+```
+
+### js/games/jaywalk/night.js — before `let vMat = null;`
+
+```js
+  // VARIETY B1 — THE AREA TRAFFIC (variety.js): each area's models fetched a stretch AHEAD of it, parsed one a frame, freed once …
+```
+
+### js/games/jaywalk/night.js — before `const taxiCv = document.createElement('canvas'); taxiCv.width = 128; taxiCv.heig`
+
+```js
+  // VARIETY B1 — THE TAXI, UNMISTAKABLE: a checker band along both its sides (black + white squares — the posts' box, its own …
+```
+
+### js/games/jaywalk/night.js — before `let SZ = NO_SEASON, wetOn = false, spAsk = null, onSound = null, winterT = false`
+
+```js
+  // ---- J4 + JT1 — THE SEASON (setSeason — the view's, from the run's own DAY): THE SEASONAL PACK (seasonal.js — its code; the winter models …
+```
+
+### js/games/jaywalk/night.js — before `c.shadowColor = 'rgba(6, 4, 18, 0.95)'; c.shadowBlur = 16; c.fillStyle = '#0c102`
+
+```js
+    // (THE TOUCH-UP PASS: a THICKER dark edge — two rings + a soft shadow: pink / gold words read over a yellow taxi + the day's ground)
+```
+
+### js/games/jaywalk/night.js — before `let PR = null, prAsk = null;`
+
+```js
+  // VARIETY B2 — THE AREA TREES + THE EDGE DECORATION (props.js — lazy: until it is in, today's round tree draws); its own per-area loader
+```
+
+### js/games/jaywalk/night.js — before `const coverEl = document.createElement('div'); coverEl.className = 'jw-cover'; c`
+
+```js
+  // JAYWALK FINAL — THE LOAD SNAP (the owner, Nov 24: the game never shows the scene before its final look — season, time of …
+```
+
+### js/games/jaywalk/night.js — before `let bloom = null, bloomKeep = null, tier = 2, w = 0, h = 0, dpr = devDpr, kAt = `
+
+```js
+  // LAST MILE — TIER 2's PROGRAMS STAY WARM (a tier step is made only at a quiet moment — kit/tiers.js `quiet` — and PLAY AGAIN …
+```
+
+### js/games/jaywalk/night.js — before `const CROUCH = 0.15;`
+
+```js
+  // LAST MILE — THE CROUCH ON TOUCH (visual only — no rule, no replay reads it): a finger down squashes the kid (eased in ~45 …
+```
+
+### js/games/jaywalk/night.js — before `const partFree = [], NO_PART = Object.freeze({});`
+
+```js
+  // (SMOOTH 2 — THE POOL: a particle's record is reused, every optional field written each time: a burst makes no garbage)
+```
+
+### js/games/jaywalk/night.js — before `const flyWarm = (() => {`
+
+```js
+  // SMOOTH 2 — THE FLYERS' PROGRAMS, warmed at the quiet frame: the UFO · the jet · its flame are fetched on demand, mid-run, …
+```
+
+### js/games/jaywalk/night.js — before `const WARM_MAX = 4000;`
+
+```js
+  // SMOOTH 3 — THE WARM-UP: at a quiet frame (the start line, a run's end) the shaders are LINKED IN THE BACKGROUND first …
+```
+
+### js/games/jaywalk/night.js — before `if (bg && !calm) { try { renderer.compile(scene, cam); } catch { /* as above */ `
+
+```js
+    // (a piece that lands MID-RUN — the flyers, the shops, the props: its shaders start linking in the background, and the full warm waits for the next quiet frame)
+```
+
+### js/games/jaywalk/night.js — before `let stillGot = 0, stillWanted = 0, stillWinter = false, nearNow = STILL.areas;`
+
+```js
+  // SMOOTH 4 — THE STILL SCREEN LOADS IN BIG CHUNKS (TAP TO START, a match before GO — docs/jaywalk.md "SMOOTH 4"): a hitch on a …
+```
+
+### js/games/jaywalk/night.js — before `if (!stillWanted || stillWinter !== winterT) { stillWanted = 1; stillWinter = wi`
+
+```js
+    // (the first frames hold for the links: ask already — the traffic at once (again when winter's trucks join), the props the moment their module is in)
+```
+
+### js/games/jaywalk/night.js — before `K.flat.put(cx, 0.045, z, w, 1, 1.0, 0, 0xff2aa8, 1, 4, 0.62 * heat * fl * lt);`
+
+```js
+    // (BY NIGHT, as J2 shipped it — the owner: "looks amazing". The day's plasma paint gave way to J2 FIX's heat trail, heatTrail)
+```
+
+### js/games/jaywalk/night.js — before `for (let c = Math.ceil(x0 / 0.85) * 0.85; c < x1; c += 0.85) {`
+
+```js
+    // THE PLASMA TONGUES: one every 0.85 of a cell, each its own flicker (still with reduce motion: a steady height) — blue body, white heart, pink tip
+```
+
+### js/games/jaywalk/night.js — before `if (!reduce) for (let k = 0; k < 3; k++) {`
+
+```js
+      // THE HEAT SHIMMER: three translucent bands over the trail, each wavering on its own (a picture of heat — no distortion pass)
+```
+
+### js/games/jaywalk/night.js — before `for (let c = Math.ceil(x0 / 0.85) * 0.85; c < x1; c += 0.85) {`
+
+```js
+      // THE FLAME TONGUES: one every 0.85 of a cell, each its own flicker + sway (still with reduce motion: a steady height)
+```
+
+### js/games/jaywalk/night.js — before `const lfDay = (x, y, z, sx, sy, sz, ry, hex, k, a0, a1) => K.flat.put(x, y, z, s`
+
+```js
+  // VARIETY A — THE LIGHTS BY TIME in a DAY look (sunrise · sunset): the glow pools + beams at the time's `beams`, the lamps' …
+```
+
+### js/games/jaywalk/night.js — before `const KID_DRAW = new Float64Array(14), LOGQ = [null, K.log1, K.log2, K.log3, K.l`
+
+```js
+  // SMOOTH 2 — NO GARBAGE IN THE FRAME: the hot loops' names + small lists, made once (docs/jaywalk.md "SMOOTH 2")
+```
+
+### js/games/jaywalk/night.js — before `warmQ = null; if (calm) warmStage = 1; else warmLater = true; }`
+
+```js
+        // (SMOOTH 4 — THE FIRST TAP IS NEVER HELD: a run that begins with links in flight lets them finish in the background; its full warm waits for the next quiet frame)
+```
+
+### js/games/jaywalk/night.js — before `const capT = rulesOf(run.mode, run.cv).cap, shipT = shipTick(run.mode, run.cv), `
+
+```js
+    // (JAYWALK ENDLESS — v3: no cap, the world never freezes; THE MOTHERSHIP passes over at shipT — a flyby, `fly`)
+```
+
+### js/games/jaywalk/night.js — before `if (day || RWN) runwayLamps(p, st, tellF, head, z, lt);`
+
+```js
+          // (J2 FIX — the crisp lamps by day (+ the lab's night compare): runwayLamps. BY NIGHT the lamps J2 shipped, untouched)
+```
+
+### js/games/jaywalk/night.js — before `if (!gateSeen && run.t === 0) { const k = '${day ? 'd' : 'n'}'; if (gatePre !== `
+
+```js
+    // (THE ANTI-CHEAT PASS — THE DOCKS HITCH: the FIRST gate's sign (lane 50) is drawn while the kid is still at the start line …
+```
+
+### js/games/jaywalk/night.js — before `const fr = k === 'friend', fd = fr ? friendFade(Ln.lane - ky + 0.5) : 1;`
+
+```js
+      // (JT2 — THE FRIEND LINE: thinner + see-through (half), ON the ground — under every vehicle — and it FADES as the kid comes: lines.js#friendFade)
+```
+
+### js/games/jaywalk/night.js — before `if (SE) { v3.copy(kidPos).project(cam); FR.kidX = v3.x; FR.kidY = v3.y; FR.camX `
+
+```js
+    // J4 + JT1 — THE SEASON's frame (seasonal.js): the tree lights LAST (whatever room the glow billboards have left after every gameplay …
+```
+
+### js/games/jaywalk/night.js — before `const sunAble = day && VA && !!GR && GR.sun > 0 && !resting, sunT = sunAble && t`
+
+```js
+    // (VARIETY B1 — THE SHADOW POPS: the depth pass's shadow FADES (1 s) into the cheap blob when the tier steps down, and back …
+```
+
+### js/games/jaywalk/night.js — before `const bloomNow = bloom && !day ? bloom : null;`
+
+```js
+    // (JAYWALK FINAL — THE BLOOM SPLIT: the glow's offscreen passes first, then the canvas in ONE pass, its glow added right after)
+```
+
+### js/games/jaywalk/night.js — before `if (still) stillPump();`
+
+```js
+    // VARIETY B2 — THE TAPS: ONE loading step a frame (a parse OR a kind made), at the END — none in a busy frame or the one a hop starts in
+```
+
+### js/games/jaywalk/night.js — before `let SHD = null, sunWarmRT = null;`
+
+```js
+  // VARIETY A — THE SUN's SHADOWS (tier 2 only, a DAY look with sun): ONE depth pass of the casters (their own layer — the kid + …
+```
+
+### js/games/jaywalk/night.js — before `if (SMOOTH) { const G = renderer.getContext(); if (G.invalidateFramebuffer) G.in`
+
+```js
+      // (SMOOTH: a phone's tiled GPU would write the map's whole depth buffer back to memory each frame — nothing ever reads it)
+```

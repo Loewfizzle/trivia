@@ -10,6 +10,7 @@
 import { createCourse } from './course.js';
 import { createRun, step, isOver } from './engine.js';
 import { HOP_TICKS } from './tuning.js';
+import { cvOf } from './versions.js';
 
 /** look = idle ticks after the landing a hop must live through to call its tick SAFE · back = the most ticks a wait is looked back through
  *  · maxDelay = the delays counted (a longer one is a hesitation — counted as a wait, never in the commonest value) · from + share = THE LINE
@@ -29,7 +30,7 @@ export function safeHop(c0, course, d, look = HOLD.look) {
 }
 
 export function holdStats({ seed, mode = 'solo', log = [], cv = 1, until = null } = {}) {
-  const run = createRun({ seed, mode }), course = createCourse(seed, { cv: cv === 2 ? 2 : 1 });
+  const run = createRun({ seed, mode, cv: cvOf(cv) }), course = createCourse(seed, { cv: cvOf(cv) });
   const n = Array.isArray(log) ? log.length : 0, hist = new Map();
   let i = 0, ring = [], w = 0, z = 0;
   while (i < n && !isOver(run) && (until == null || run.t < until)) {
@@ -56,5 +57,12 @@ export function holdStats({ seed, mode = 'solo', log = [], cv = 1, until = null 
 }
 
 export const tooPerfect = s => !!s && s.w >= HOLD.from && s.m / s.w >= HOLD.share;
-/** THE HELD LIST's words (the /admin row): which line a held run crossed */
-export const holdWhy = s => `${s.m} OF ${s.w} WAITS WENT ${s.md} TICK${s.md === 1 ? '' : 'S'} AFTER THE GAP OPENED (THE LINE: ${Math.round(HOLD.share * 100)} % FROM ${HOLD.from})`;
+/** JAYWALK ENDLESS (Dec 2) — THE FAR LINE (COURSE RULES v3, a match / the daily: the blackout's full pace past 6:00 / 5:00). The sims
+ *  (`scripts/jaywalk-hold-sim.mjs 400 --endless --planner`): 4,800 human-like runs (+ ACE, the sharpest) — the longest 665 lanes (4:43), none
+ *  still in at THE MOTHERSHIP; the course-reading PLANNER (bot.js#steadyBot — a script whose waits spread like a human's: THE LINE above never
+ *  sees it) outruns the blackout to THE CEILING with 3,700+ lanes. A v3 match / daily run of this many lanes or more is HELD for the owner's
+ *  look (XP paid, never refused — RELEASE on /admin's HELD LIST). ≈ 2× the longest human-like run. Solo is unchanged (its wall never speeds up) */
+export const HOLD_FAR = 1300;
+export const tooFar = (mode, cv, lanes) => cv >= 3 && (mode === 'match' || mode === 'daily') && Number(lanes) >= HOLD_FAR;
+/** THE HELD LIST's words (the /admin row): which line a held run crossed (`far` + `l` — THE FAR LINE's) */
+export const holdWhy = s => (s && s.far ? `${s.l} LANES — PAST THE FAR LINE (${HOLD_FAR}: NO HUMAN-LIKE RUN WENT PAST 665)` : `${s.m} OF ${s.w} WAITS WENT ${s.md} TICK${s.md === 1 ? '' : 'S'} AFTER THE GAP OPENED (THE LINE: ${Math.round(HOLD.share * 100)} % FROM ${HOLD.from})`);

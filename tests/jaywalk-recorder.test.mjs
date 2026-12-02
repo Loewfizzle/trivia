@@ -89,9 +89,9 @@ test('the views pass the run\'s mode to the recorder (the cap is the mode\'s) â€
   const { readFileSync } = require_fs(), v = readFileSync(new URL('../js/games/jaywalk/view.js', import.meta.url), 'utf8'), l = readFileSync(new URL('../js/games/jaywalk/lab.js', import.meta.url), 'utf8');
   // (TAP, Nov 30: the hand-over is controls.js#createTapQueue's, in both â€” the recorder's own question inside it)
   const c = readFileSync(new URL('../js/games/jaywalk/controls.js', import.meta.url), 'utf8');
-  assert.match(c, /canLog\(log, run\.t, D\[0\], run\.mode\)/); for (const t of [v, l]) assert.match(t, /const d = queue\.take\(run, log\);\n {4}if \(d\) log\.push/);
+  assert.match(c, /canLog\(log, run\.t, D\[0\], run\.mode, run\.cv\)/); for (const t of [v, l]) assert.match(t, /const d = queue\.take\(run, log\);\n {4}if \(d\) log\.push/);
   const r = readFileSync(new URL('../js/games/jaywalk/replay.js', import.meta.url), 'utf8');
-  assert.match(r, /const why = inputProblem\(log, i, h && h\.t, h && h\.d, mode\);/, 'the judge reads the SAME function');
+  assert.match(r, /const why = inputProblem\(log, i, h && h\.t, h && h\.d, mode, cv\);/, 'the judge reads the SAME function');
   assert.ok(MIN_INPUT_GAP === 2 && MAX_INPUTS_PER_SEC === 20, 'the bounds themselves are unchanged');
 });
 import * as FS from 'node:fs';

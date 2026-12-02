@@ -12,9 +12,10 @@ import { createFinal } from '../../ui/final.js';
 import { backToLobby } from '../../host.js';
 import { createTiers } from '../kit/tiers.js';
 import { showCall } from '../kit/call.js';
-import { TICK_HZ, CLOCK, FP, MODES } from './tuning.js';
+import { TICK_HZ, CLOCK, FP, MODES, shipTick } from './tuning.js';
 const SHIP_SEEN = 252;
 const SHIP_WARN = 600;
+const SHIP_FLY = 300;
 import { createCourse, laneHit, logUnder } from './course.js';
 import { createArrival } from './arrival.js';
 import { LOOKS as AREA_LOOKS } from './areas.js';
@@ -118,7 +119,6 @@ export function createView() {
   let code = '', uid = '', matchId = '', mode = 'wait', D = null;
   let run = null, course = START, log = [], go = 0, proven = false, asked = false, goTries = 0, haveGo = false, cvAsked = false, cvMine = 0;
   const queue = createTapQueue();
-  // TAP (Nov 30) — A QUIET FRAME: `calm` = frames since a lift / a hop's start / a landing; the count's next face, the armed …
   const CALM = 3;
   let calm = 0, held = 0, count = null;
   let wroteE = false, overAt = 0, goTimer = 0, shotAt = 0, lastPump = 0, lateGo = false;
@@ -132,19 +132,15 @@ export function createView() {
   let lines = { best: 0, friends: [] }, record = false, lineKey = '', tableN = 0;
   let mom = null, momAt = 0, stageW = 390, stageH = 844, offSize = null;
   let isMatch = false, watching = false, followUid = '', followPick = '', callEl = null, callLine = '', callDone = false, liveRuns = null, orderKey = '', countKey = '', watchKey = '';
-  // JT2 — TAP TO START (solo + the daily; a match keeps the host's count): the run waits on the start line for the FIRST hop / …
   let glTries = 0, waitTap = false, startEl = null, firstHop = '', veilAt = 0, veilFrom = 0, offPad = null, tapAt = 0, heldMs = -1;
-  // LAST MILE — TIER SWITCHES ONLY AT QUIET MOMENTS (kit/tiers.js `quiet`): true on the start line / TAP TO START / a match's …
   let quietNow = true;
   let mergedSeen = '';
-  // JAYWALK FIXES + MATCH (FREEFALL FIX B, ported — docs/jaywalk.md "THE MATCH FIXES"): A YIELDED DUPLICATE TAB (the same slot open twice: …
   const dup = () => !!(st && st.dupTab);
   let wasDup = false, soloHeld = false, whyNot = '', outSrv = 0, finalRes = '', plainT = 0, leftSent = false;
   const frames = [], cost = [], stamps = [], adopts = [], watch = { n: 0, car: 0, water: 0, logs: 0, held: 0, air: 0, late: 0, undead: 0 };
   if (VIEWS) VIEWS.push(new WeakRef(frames));
   /** how long a run's end is seen before the end screen / the spectator's view covers it: THE ABDUCTION + THE MOTHERSHIP's lift are longer (H6A) */
   const hold = () => Math.max(END_HOLD_MS, night ? night.holdMs(run) : 0);
-  // THE CONSOLE FIX — THE RUN HOLD (kit/run-hold.js; docs/match-kit.md "A LIVE PROVEN RUN IS NEVER TAKEN AWAY BY THE HOST"): this phone's …
   const pingRouter = createRouterPing(), liveWait = createLiveWait(liveOf);
   let everProven = false;
   const runLive = () => isMatch && proven && !D && mode === 'run' && !!run && !isOver(run);
@@ -162,7 +158,6 @@ export function createView() {
   const lateMine = g => !!outSrv && mine(g) && g.endAt > 0 && outSrv > g.endAt;
   const podiumGame = g => (liveWait.waited() || lateMine(g) ? scoredNow(g) : g);
   const resKey = g => String((g && g.rescored) || 0);   // (a podium is built again only when the HOST re-scored)
-  // HIGH RISE S4A — THE SOUND SYNC (the owner plays with MUSIC OFF): PODCAST MODE naps the audio context between two effects — every hop's …
   let awakeAt = 0;
   const awake = on => { const f = globalThis.__nsHoldAwake; if (f) { try { f(on, 'jaywalk'); } catch { /* audio is polish */ } } };
   const syncs = TEST ? [] : null;
@@ -172,7 +167,6 @@ export function createView() {
   const mine = g => !!(g && g.participants && g.participants[uid]);
   const treePath = () => `rooms/${code}/jw/${matchId}`, nodePath = () => (D ? D.path : `${treePath()}/${uid}`);
   const runsNow = () => (st && st.game && st.liveKey === liveKeyFor(st.game) && st.live && st.live.runs) || null;
-  // (THE ANTI-CHEAT PASS — "MIA LEFT": a player who LEFT is gone from players/ — the name + colour last seen are kept, so the …
   const seenP = new Map();
   const playerOf = u => { const p = st.players && st.players[u]; if (p && p.name) seenP.set(u, p); return p || seenP.get(u) || {}; };
   const nameOf = u => String(playerOf(u).name || 'GHOST').toUpperCase();
@@ -209,7 +203,6 @@ export function createView() {
     if (!had && !isMatch) coverUntilLook();   // (JAYWALK FINAL — THE LOAD SNAP: a fresh scene shows once, in its final look)
     // (H4B — THE TIER IS REMEMBERED: a phone that stepped down starts there next time)
     tiers = createTiers({ apply: t => { if (night) night.setTier(t); if (!pinned) setPref('tier', `${t}:${Math.round(serverNow())}`); }, initial: night.tier(), stutter: true, quiet: () => quietNow });
-    // (LAST MILE — THE CROUCH ON TOUCH: the kid squashes while a finger is down — visual only; the hop still fires on the release)
     offControls = wireControls(play, { live: () => mode === 'run' && !!run && !isOver(run) && !watching && !waitTap, onHop: hop, onAny: nextFollow, onPress: on => { if (night) night.press(on && !watching && (waitTap || (mode === 'run' && !!run && !isOver(run)))); } });
     // the sounds: the SHARED SFX bus; silent if anything fails — audio is polish …
     try { SFX.fetchSounds(); if (isMatch) SFX.fetchSounds(SFX.MATCH_SOUNDS); seasonSounds(dayOfRun(serverNow())); sndOn = true; Promise.resolve(SFX.decode()).catch(() => {}); } catch { sndOn = false; }
@@ -241,7 +234,6 @@ export function createView() {
     offGL = () => { offGL = null; clearTimeout(t); cv.removeEventListener('webglcontextlost', lost); cv.removeEventListener('webglcontextrestored', remake); };
   }
 
-  // ---- JAYWALK FINAL — THE LOAD SNAP (the owner, Nov 24): a fresh solo / daily scene stays under its look's haze until its FINAL look is in — the …
   const LOOK_WAIT_MS = 2000;
   function coverUntilLook() {
     const n = night, t0 = performance.now(), day = dayOfRun(serverNow());
@@ -264,7 +256,6 @@ export function createView() {
     };
     chk();
   }
-  // ---- J4 — THE SEASON (season.js — a VIEW: the run's own day → the winter look; the rules never see it): a solo run + the daily = their GO's …
   let seasonRun = null;
   function seasonFor(at) { const d = at > 0 ? dayOfRun(at) : ''; seasonRun = null; if (night) { try { seasonRun = night.setSeason(d, { wet: WET_LIVE, now: srvNow }); seasonSounds(d); } catch { /* polish */ } } }
   /** JT1 — THE SEASON's sounds (sounds.js `season` rows): fetched on their day only (a leaf pile's crunch in autumn · the fireworks Dec 31 + Jan 1) */
@@ -292,7 +283,6 @@ export function createView() {
     if (tiers && !pinned) tiers.flush(performance.now());   // (LAST MILE: a new run's start line is a quiet moment)
     for (const G of ghosts.values()) if (G.tagEl) G.tagEl.remove();
     ghosts.clear();
-    // THE LINES: the best the server last told this phone at once; the table (the server's own, ONE call a run at most) right behind it
     lines = { best: Math.floor(Number(getPref('best', '0')) || 0), friends: [] }; record = false; lineKey = '';
     if (lanesEl) lanesEl.classList.remove('is-record', 'is-flash');
     if (night) night.setLines(null);
@@ -319,7 +309,6 @@ export function createView() {
     clearTimeout(goTimer);
     goTimer = setTimeout(() => { if (!gone && m === matchId && mode === 'wait') unproven('no answer'); }, GO_WAIT_MS);
     expectRefusal(path, 'jaywalk GO: already written (a rejoin) or the rules are not published yet');
-    // (THE PROOF PASS — THE STAMP: the tree's first write, right ahead of the GO — core/proof.js; THE CONSOLE FIX: the GO behind its answer) …
     goBehind({ stamp: () => stampT0(treePath(), 'jaywalk'), gate: startGate, waiting: () => !gone && m === matchId && mode === 'wait',
       rearm() { clearTimeout(goTimer); goTimer = setTimeout(() => { if (!gone && m === matchId && mode === 'wait') unproven('no answer'); }, GO_WAIT_MS); },
       write: () => dbSet(dbRef(path), serverTimestamp()), read: () => dbGet(dbRef(path)) }).then(snap => {
@@ -357,14 +346,12 @@ export function createView() {
     const m = matchId, runs = runsNow(), node = runs ? runs[uid] : null;
     if (node && node.go > 0) { haveGo = true; return; }
     const again = () => { if (gone || m !== matchId) return; if (goTries++ < 7) setTimeout(() => { asked = false; }, 420); else refused(); };
-    // (a TRANSACTION, never applied locally — THE NODES ARE THE TRUTH. THE PROOF PASS: the stamp + the GO are the kit's — …
     writeMatchGo(treePath(), uid, 'jaywalk', runs).then(ok => { if (gone || m !== matchId) return; if (ok) haveGo = true; else again(); }, again);
   }
   /** the engine caught up to the clock from a node's hop log (a refresh / a rejoin mid-run) */
   function catchUp() {
     if (!log.length) return;
     let i = 0;
-    // (J2 FIX — the fresh-eyes review: never stop short of a hop already on the server — a clock estimate that moved back would leave it …
     const target = Math.max(tickNow().t, log[log.length - 1].t + 1);
     while (!isOver(run) && run.t < target) { let d = ''; if (i < log.length && log[i].t === run.t) d = log[i++].d; step(run, course, d); }
   }
@@ -373,8 +360,7 @@ export function createView() {
     clearTimeout(goTimer);
     go = goAt; proven = !!isProof;
     const seed = ds || isProof ? ds || seedOf(code, matchId, go) : `u${Math.floor(go).toString(36)}${Math.floor(Math.random() * 1e9).toString(36)}`;
-    // (J2: the COURSE VERSION — the daily's from its START, a solo run's from its GO (writeCv), an unproven run's the one in force now)
-    course = createCourse(seed, { cv: cv === 2 || cv === 1 ? cv : versionAt(go) }); run = createRun({ seed, mode: ds ? 'daily' : 'solo' });
+    course = createCourse(seed, { cv: cv === 3 || cv === 2 || cv === 1 ? cv : versionAt(go) }); run = createRun({ seed, mode: ds ? 'daily' : 'solo', cv: course.cv });
     seasonFor(go);
     const old = chunks ? logFromChunks(chunks) : null;
     log = old || []; W.reset({ sent: log.length, next: chunks ? Object.keys(chunks).length : 0, verify: !!chunks });
@@ -391,13 +377,13 @@ export function createView() {
   }
   /** a MATCH's course lands (THE FIRST GO → the seed + tick 0; in `play` the game's own): the kid stands on it, the engine waits for … */
   function adoptMatch(S, runs, cv) {
-    go = S.playAt; course = createCourse(S.seed, { cv }); run = createRun({ seed: S.seed, mode: 'match' });
+    go = S.playAt; course = createCourse(S.seed, { cv }); run = createRun({ seed: S.seed, mode: 'match', cv: course.cv });
     seasonFor(S.playAt);
     const node = runs && mine(st.game) ? runs[uid] : null, old = node && node.c ? logFromChunks(node.c) : null;
     log = old || []; W.reset({ sent: log.length, next: node && node.c ? Object.keys(node.c).length : 0, verify: !!(node && node.c) }); queue.clear();   // (CITY I)
     if (node && node.go > 0) haveGo = true;
     if (node && node.e) wroteE = true;
-    for (const G of ghosts.values()) resetGhost(G, S.seed);
+    for (const G of ghosts.values()) resetGhost(G, S.seed, 'match', course.cv);
     anchor();
     catchUp();
     revealed = false; lanesShown = -1;
@@ -465,7 +451,7 @@ export function createView() {
     padT = setTimeout(() => { if (padEl) padEl.classList.remove('is-on'); }, ms);
   }
   /** THE ARRIVAL BANNER may show now: a run on, nothing bigger on the top of the screen (the Mothership's warning in a match, the OUT card, the end, the console's moment) */
-  const shipWarn = () => !!run && !!MODES[run.mode].cap && run.t >= MODES[run.mode].cap - SHIP_WARN;
+  const shipWarn = () => { const s = run ? shipTick(run.mode, run.cv) : 0; return !!s && run.t >= s - SHIP_WARN && (run.cv < 3 || run.t < s + SHIP_FLY); };
   const arriveNow = () => !!arriveEl && mode === 'run' && !watching && !outCard && !final && !localEnd && !shipWarn() && !isOver(run);
   function tick() {
     if (bot && !queue.length) { const b = bot(run, course); if (b) queue.ask(run, b, run.t); }
@@ -476,7 +462,6 @@ export function createView() {
     for (const e of ev) {
       if (e.e === 'hop' || e.e === 'land') calm = 0;
       if (e.e === 'best') onBest(e.lane);
-      // THE ARRIVAL BANNER: the area's name + its LANE with its sound — this phone's own kid only; the Mothership's warning / OUT / the end win
       if (e.e === 'landmark') {
         if (arriveNow()) arriveEl.show(e.lane, look);
         if (sndOn) { try { SFX.play('area-arrive'); } catch { /* silent */ } }
@@ -528,7 +513,6 @@ export function createView() {
     lineKey = key; night.setLines(want);
   }
   /** THE PROOF: the new hops go up in chunks, each server-stamped on ARRIVAL; offline they queue + land together (THE DROPPED SIGNAL) */
-  // CITY I — A LATE PROOF CHUNK = A QUIET COUNT, NEVER A RULES REFUSED ROW (the inbox's 8:05 pm entry — the late k write's family, docs/jaywalk.md …
   const countQuietLate = () => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => { if (typeof m.countQuiet === 'function') m.countQuiet('late-proof'); }).catch(() => {});
   const matchLeft = () => !D && !!matchId && (!st.game || st.game.matchId !== matchId || (st.game.phase !== 'play' && st.game.phase !== 'count'));
   let lateSeen = '';
@@ -538,11 +522,9 @@ export function createView() {
     expectRefusal(`${nodePath()}/c`, `jaywalk: a proof chunk after the match ended (${why})`, 90_000, 'late-proof');
     expectRefusal(`${nodePath()}/e`, `jaywalk: the end after the match ended (${why})`, 90_000, 'late-proof');
   }
-  // THE PROOF PASS — THE PROOF WRITER (kit/proof-writer.js, HIGH RISE's too — the review's MUST 2 a): ONE burst at a time (the next chunk …
   let W = null;
   function newWriter() {
     if (W) W.close();
-    // (FIX B: a yielded duplicate tab hands nothing new over — `count` stands at what was sent — not even at close)
     W = createProofWriter({
       count: () => (dup() && W ? Math.min(log.length, W.state().sent) : log.length), pack: (a, b) => packLog(log.slice(0, b), a), entriesOf: c => { const l = logFromChunks(c); return l ? l.length : -1; },
       chunkMax: CLOCK.chunkMax, chunks: CLOCK.chunks, flushMs: () => (isMatch ? CLOCK.flushMatchMs : CLOCK.flushMs), left: matchLeft, gone: roomLeftOf(() => (D ? '' : code)),
@@ -595,7 +577,7 @@ export function createView() {
       let G = ghosts.get(u);
       if (!G) {
         const p = (st.players && st.players[u]) || {};
-        G = { ...createGhost(course.seed), uid: u, n: 0, lastT: 0, hex: hexNum(p.color), name: nameOf(u), tagEl: h('div.jw-tag', { style: { '--c': colorHex(p.color) } }, nameOf(u)), tagKey: '', dir: 'u', outAt: 0, tag: null };
+        G = { ...createGhost(course.seed, 'match', course.cv), uid: u, n: 0, lastT: 0, hex: hexNum(p.color), name: nameOf(u), tagEl: h('div.jw-tag', { style: { '--c': colorHex(p.color) } }, nameOf(u)), tagKey: '', dir: 'u', outAt: 0, tag: null };
         tagsEl.append(G.tagEl); ghosts.set(u, G);
       }
       const node = runs && runs[u], c = node && node.c;
@@ -636,7 +618,6 @@ export function createView() {
     const rows = Object.keys(g.participants || {}).map(u => {
       const G = ghosts.get(u), me = u === uid, e = runs && runs[u] && runs[u].e;
       const lanes = me ? run.best : Math.max(G ? G.run.best : 0, e ? Number(e.l) || 0 : 0);
-      // (THE ANTI-CHEAT PASS — a player who LEFT (their `e` says w 'left'): the row says LEFT — a hollow ring for the dot, never the OUT cross)
       const left = !me && !!e && e.w === 'left';
       return { u, me, lanes, left, out: !left && (me ? isOver(run) : !!e || (!!G && isOver(G.run))), name: nameOf(u), c: colorHex(playerOf(u).color) };
     }).sort((a, b) => b.lanes - a.lanes || (a.u < b.u ? -1 : 1));
@@ -721,7 +702,6 @@ export function createView() {
     }
   }
 
-  // ---- J1 — THE MATCH MOMENTS (moments.js + moments-view.js): every OUT from that player's OWN end — their node's `e`, this phone's own …
   function pumpMoments(g, runs) {
     const g0 = firstGo(runs), ids = Object.keys(g.participants || {}).filter(u => u === uid ? mine(g) && (!runs[u] || onTime(runs[u], g0) || !goOf(runs[u])) : onTime(runs[u], g0)), ends = {}, lanes = {};
     let live = null;
@@ -780,7 +760,6 @@ export function createView() {
     if (isMatch && c) {
       const runs = runsNow();
       if (!revealed && srvNow() >= go - 260) { revealed = true; night.setReveal(1); }
-      // THE WORLD's TICK this frame (H4B): while this phone's kid runs, HIS (a stall is caught up over a few frames — the cars with him); …
       const alive = mode === 'run' && !isOver(run), wt = alive ? run.t : Math.max(0, c.t), wa = alive ? a : c.t < 0 ? 0 : c.a;
       stepGhosts(wt);
       if (mode === 'over') afterOut(g, runs);
@@ -805,7 +784,6 @@ export function createView() {
     drawLines(mine(g) && drawRun === run);
     night.draw(drawRun, course, a, dt, extra); duckMoment();
     if (shotAt && performance.now() >= shotAt) takeShot();
-    // the ghosts' name tags: each over its kid; two that would sit on each other (everyone on the start cell) stack upward …
     const placed = [], counting = !!rosterEl && rosterEl.classList.contains('is-on');
     if (extra) {
       const shown = counting ? [] : extra.ghosts.filter(G => G.tag), lead = new Map();
@@ -843,13 +821,12 @@ export function createView() {
       { const RH = globalThis.__nsRunHold; if (RH && RH.on) return; }
       const ship = mode === 'over' && Object.values(g.results || {}).some(r => r && r.x) && tickNow().t < MODES.match.cap + SHIP_SEEN;
       if (ship || (mode === 'over' && performance.now() - overAt < hold())) return;
-      // (… and a rival's run still LIVE — the host's `final` came early: this phone keeps watching; the cap ends the wait)
       if (!g.unproven && liveWait.wait({ code, matchId, runs: runsNow(), presence: st.presence, now: srvNow(), skip: uid }).length) return;
       showFinal(podiumGame(g));
       return;
     }
     if (performance.now() - overAt < hold()) return;
-    if (D) { if (!localEnd) { localEnd = D.end(isOver(run), lineOf(run, course), run.sp.slice()); root.classList.add('is-over'); root.append(localEnd); night.rest(true); } return; }
+    if (D) { if (!localEnd) { localEnd = D.end(isOver(run), lineOf(run, course), run.sp.slice(), run.ms === 1); root.classList.add('is-over'); root.append(localEnd); night.rest(true); } return; }
     if (proven) {
       if (g && g.phase === 'final') { if (!final) { hideLocalEnd(); showFinal(g); } }
       else if (!final && !localEnd && performance.now() - overAt > 6000) showLocalEnd(true);
@@ -866,14 +843,12 @@ export function createView() {
     finalWrap = h('div.jw-final', final.el);
     root.classList.add('is-over'); root.append(finalWrap); night.rest(true);
     finalRes = resKey(st.game || g);
-    // S9 — THE PODIUM's FALLBACK (FREEFALL FIX B's, ported): in a match the shared block (ui/end-board.js — lazy) is the only LIST of the …
     clearTimeout(plainT);
     if (!solo) { const rows = finalRows(g, code).slice(0, 3), F = final; plainT = setTimeout(() => plainList(F, rows), PLAIN_AFTER_MS); }
   }
   function plainList(F, rows) {
     if (gone || F !== final || !F.el.isConnected || F.el.querySelector('.eb.has-rows') || F.el.querySelector('.jw-fin-plain')) return;
     const body = F.el.querySelector('.final-body') || F.el, n = r => Math.max(0, Math.floor(Number(r.lanes) || 0));
-    // (JAYWALK's frame already names the winner over its body — "ALICE WENT THE FARTHEST" — so the list is the rows alone: …
     const P = h('div.jw-fin-plain', h('ol', ...rows.map(r => h('li', { class: r.uid === uid ? 'is-me' : null }, h('b', String(r.rank)), h('span', nameOf(r.uid)), h('i', `${n(r)} ${n(r) === 1 ? 'LANE' : 'LANES'}`)))));
     body.append(P);
     // (the block that comes LATE — a slow line — takes over: the plain list goes)
@@ -884,7 +859,6 @@ export function createView() {
   function showLocalEnd(waiting) {
     const body = h('div.final-body.jw-fin-local');
     buildEnd(body, { line: lineOf(run, course), lanes: run.best, note: waiting ? 'NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK' : whyNot === 'dup' ? NOT_HERE_DUP : 'NOT COUNTED — NO LINE TO THE BOARD' });
-    // (J1's YOUR SPLITS card is off the end screen — THE END-BOARD SWITCH-ON's add-on, Nov 27: the run's splits are still kept) …
     const again = waiting ? null : h('button.btn.btn-primary.btn-block', { type: 'button', 'data-pad': 'a', onclick: () => { hideLocalEnd(); reset(); asked = true; unproven('again'); } }, h('span', 'PLAY AGAIN'));
     const PN = globalThis.__nsPlayNow, soloRoom = !!(PN && PN.isSolo && PN.isSolo());
     const leave = h(`button.btn.${waiting ? 'btn-primary' : 'btn-ghost'}.btn-block`, { type: 'button', 'data-pad': waiting ? 'a' : 'b', onclick: () => { leave.classList.add('is-busy'); Promise.resolve(soloRoom ? PN.leave() : backToLobby()).catch(() => leave.classList.remove('is-busy')); } }, h('span', soloRoom ? 'BACK HOME' : 'BACK TO THE ROOM'));
@@ -899,36 +873,27 @@ export function createView() {
     if (!leftSent) leaveEnd();   // (S6 (a): the room is being left — the end goes up now)
     const runs = runsNow();
     if (mine(g) && !asked && !haveGo && (g.phase === 'play' || (g.phase === 'count' && srvNow() >= g.playAt - GO_EARLY_MS))) askGoMatch();
-    // the course + tick 0 (H4B — logic.js#startOf: THE NODES ARE THE TRUTH): THE FIRST GO among the proof nodes the SERVER sent — in the …
     const S = startOf(g, runs, code);
-    // (J2 — COURSE RULES v2: the match's version = the one in force at THE FIRST GO; this phone writes it beside its own GO once the first …
     const myN = runs && mine(g) ? runs[uid] : null, E = S ? matchVersion(S) : 1;
     if (S && runs && myN && myN.go > 0 && myN.cv == null && !cvAsked && mine(g) && !dup()) {
       cvAsked = true; const m = matchId, p = `${nodePath()}/cv`;
       expectRefusal(p, 'jaywalk cv: the rules are not re-published yet (J2) — the match plays v1');
       dbSet(dbRef(p), E).then(() => { if (!gone && m === matchId) { cvMine = E; sync(); } }, () => { if (!gone && m === matchId) { cvMine = runVersion(null, E, myN.go) || E; sync(); } });
     }
-    // (the course is taken ONCE its version is SETTLED — a watcher / an unproven match: the version in force; a player: its node's cv, or its …
     const late = !!myN && goOf(myN) > 0 && S && !onTime(myN, S.g0);
-    //  (its OWN write still in the air: the answer, never the mirror — the database shows a write locally before the server has taken it)
     const V = !mine(g) || g.unproven || late ? E : cvAsked ? cvMine || (S && srvNow() >= S.playAt ? E : 0) : myN && myN.cv != null ? nodeVersion(myN, E) || E : S && srvNow() >= S.playAt ? E : 0;
-    // (THE PROOF PASS — the inbox, Nov 20 ~12:49 am (2), HIGH RISE S4B's own fix: never adopted from the game ALONE while the proof mirror …
     if (S && V && (course.seed !== S.seed || go !== S.playAt || course.cv !== V) && (runs || g.unproven)) { if (TEST) adopts.push({ at: Math.round(srvNow() - S.playAt), seed: S.seed, t: run.t, hops: log.length, cv: V }); adoptMatch(S, runs, V); }
-    // (THE PROOF PASS: a GO of this phone's own that landed LATER than the window after THE FIRST GO is no run — the server drops it …
     const myNode = runs ? runs[uid] : null;
     lateGo = !!myNode && goOf(myNode) > 0 && !onTime(myNode, firstGo(runs));
-    // (THE CONSOLE FIX: once proven, the host's game can not take it back — a participants list without this phone, or `unproven` written …
     proven = !lateGo && ((haveGo && !g.unproven && mine(g)) || everProven);
     if (dup()) proven = false;   // (FIX B: a yielded duplicate tab is never proven — it writes nothing)
     if (proven) everProven = true;
-    // (THE PROOF PASS — A HOST HICCUP AT GO, the take-back (HIGH RISE's REVIEW FIX A): a run that ENDED while the match was marked …
     if (proven && mode === 'over' && !wroteE && run && isOver(run)) sendEnd();
     if (course !== START && runs) feedGhosts(g, runs);
   }
   function sync() {
     const g = st.game;
     if (!g || !night) return;
-    // (FIX B — A YIELDED DUPLICATE TAB, EVERY EDGE (FREEFALL's fresh-eyes MUST, ported): a match tab that yields is adopted again as a …
     const d = dup() && !D;
     if (d !== wasDup) {
       if (isMatch && course !== START) { go = 0; if (!d) { watching = false; followUid = ''; followPick = ''; callDone = false; if (root) root.classList.remove('is-watching'); } }
@@ -936,7 +901,7 @@ export function createView() {
       wasDup = d;
     }
     if (isMatch) { syncMatch(g); if (final) final.refresh(); return; }
-    if (D) { if (!asked && !waitTap) { asked = true; D.start().then(r => { if (!gone && r) adopt(r.go, null, true, r.seed, r.cv === 2 ? 2 : 1); }, () => {}); } return; }
+    if (D) { if (!asked && !waitTap) { asked = true; D.start().then(r => { if (!gone && r) adopt(r.go, null, true, r.seed, r.cv === 2 || r.cv === 3 ? r.cv : 1); }, () => {}); } return; }
     if (g.phase === 'play' && mine(g) && soloGame(g)) {
       const runs = runsNow(), n = runs ? runs[uid] : null;
       if (waitTap && n && n.go > 0) { waitTap = false; hideStart(); }

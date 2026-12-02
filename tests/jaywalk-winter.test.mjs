@@ -104,8 +104,8 @@ test('THE SEASONAL PACK: its own folder (≤ 150 KB), never in JAYWALK\'s preloa
 
 test('THE RUN\'s DAY + WET NEON STREETS OFF: solo + the daily = their GO\'s day, a match = THE FIRST GO\'s playAt; the game passes WET_LIVE (false)', () => {
   const v = strip(read('js/games/jaywalk/view.js'));
-  assert.match(v, /run = createRun\(\{ seed, mode: ds \? 'daily' : 'solo' \}\);\n\s*seasonFor\(go\);/, 'solo + the daily: the GO\'s day');
-  assert.match(v, /run = createRun\(\{ seed: S\.seed, mode: 'match' \}\);\n\s*seasonFor\(S\.playAt\);/, 'a match: the room\'s one start — every phone the same winter');
+  assert.match(v, /run = createRun\(\{ seed, mode: ds \? 'daily' : 'solo', cv: course\.cv \}\);\n\s*seasonFor\(go\);/, 'solo + the daily: the GO\'s day');
+  assert.match(v, /run = createRun\(\{ seed: S\.seed, mode: 'match', cv: course\.cv \}\);\n\s*seasonFor\(S\.playAt\);/, 'a match: the room\'s one start — every phone the same winter');
   assert.match(v, /seasonRun = night\.setSeason\(d, \{ wet: WET_LIVE, now: srvNow \}\)/, 'the run keeps the season it APPLIED (a rebuilt scene never turns winter on mid-run)'); assert.equal(WET_LIVE, false); assert.match(v, /const WET_LIVE = false;/, 'the game passes it OFF');
   assert.doesNotMatch(v, /labSeason|[?&]date=|get\('wet'\)/, 'the lab\'s switches never reach the game');
   assert.equal(seasonOf('2026-12-24').winter, 1);

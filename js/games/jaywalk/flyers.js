@@ -42,6 +42,7 @@ export const FLY = Object.freeze({
   ufoY: 5.0, ufoD: 2.3,                          // (the saucer: how high, how wide — H6B: SMALLER + HIGHER (was 3.0 across at 4.7; any higher and the skyline band hides it): it stands over the lanes ≈ 5 ahead of its ring, never on a car / a log / a train he must read now; its beam circle is 2.5 cells across)
   abductMs: 2000,                                // (THE ABDUCTION, start to end)
   warn: 10 * TICK_HZ, liftMs: 2600,              // (THE MOTHERSHIP's warning: the cap − 10 s · how long a kid takes to rise into it)
+  stay: 3400, leave: 1600, flyShade: 0.35,       // (JAYWALK ENDLESS — THE FLYBY (v3): the beam holds this long after the arrival, then she lifts away over `leave` ms; the dark outside the beam at most this — the lanes stay readable: play goes on)
 });
 /**
  * THE MIX (H6B — docs/jaywalk.md "THE MIX"; measured by tests/integration/jaywalk-mix.mjs): every city sound the moments play — its
@@ -560,24 +561,29 @@ export function createFlyers(C) {
   /**
    * THE MOTHERSHIP this frame: `t` = the world's tick, `cap` = its tick (0 = never — solo), `after` = ms since the kid on screen was
    * taken (−1 = not yet). The warning from the cap − 10 s; the arrival from the cap.
+   * JAYWALK ENDLESS — `fly` (v3): A FLYBY, never an end: the same warning, the arrival + the beam over everyone still in (STILL IN · KEEP
+   * GOING over his own kid), then she LIFTS AWAY (FLY.stay → + FLY.leave) and the run goes on — no end screen, no pause; the sounds as ever.
    */
-  function shipAt(t, cap, after, lt) {
+  function shipAt(t, cap, after, lt, fly = false) {
     if (cap) need('mothership');   // (… and its bake: in the run's first frames — the count — never at the warning)
     if (ship.prime > 0 && --ship.prime === 0 && !ship.on) { ship.el.dataset.o = ship.el.dataset.t = ''; set(ship.el, 'o', '0'); }
     const w = cap ? clamp01((t - (cap - FLY.warn)) / FLY.warn) : 0, arr = after >= 0 ? after : cap && t >= cap ? (t - cap) * 1000 / TICK_HZ : -1;
-    if (!cap || (w <= 0 && arr < 0)) { if (ship.on) shipOff(); return; }
+    if (!cap || (w <= 0 && arr < 0) || (fly && arr > FLY.stay + FLY.leave)) { if (ship.on) shipOff(); return; }
     sfetch('ufo-hum'); sfetch('ufo-beam-on'); sfetch('ufo-lift');
     shipDom(); ship.on = true;
-    const down = arr >= 0 ? easeOut(clamp01(arr / 700)) : 0, peek = ease(clamp01((w - 0.62) / 0.38)), b = arr >= 0 ? ease(clamp01((arr - 380) / 420)) : 0;
+    // (THE FLYBY's leaving: `up` 0 → 1 as she lifts away — everything she brought goes with her)
+    const up = fly && arr > FLY.stay ? ease(clamp01((arr - FLY.stay) / FLY.leave)) : 0, stay = 1 - up;
+    const down = arr >= 0 ? easeOut(clamp01(arr / 700)) * stay : 0, peek = ease(clamp01((w - 0.62) / 0.38)) * stay, b = arr >= 0 ? ease(clamp01((arr - 380) / 420)) * (fly ? 1 - ease(clamp01((arr - FLY.stay) / 500)) : 1) : 0;
     // the words: THE MOTHERSHIP · 0:10 — red, pulsing (the css; on a dark band — they read over the day's skyline); gone as it arrives
-    const sec = Math.max(0, Math.ceil((cap - t) / TICK_HZ));
-    if (sec !== ship.sec) { ship.sec = sec; ship.txt.textContent = arr >= 0 ? '' : `THE MOTHERSHIP · 0:${String(sec).padStart(2, '0')}`; }
-    set(ship.txt, 'o', arr >= 0 ? '0' : '1'); ship.txt.classList.toggle('is-still', reduce);
+    // (the FLYBY: STILL IN · KEEP GOING over his own kid while the beam is on him — gold, still)
+    const sec = Math.max(0, Math.ceil((cap - t) / TICK_HZ)), still = fly && arr >= 700 && arr < FLY.stay && F.own && F.alive, sk = still ? -2 : sec;
+    if (sk !== ship.sec) { ship.sec = sk; ship.txt.textContent = still ? 'STILL IN · KEEP GOING' : arr >= 0 ? '' : `THE MOTHERSHIP · 0:${String(sec).padStart(2, '0')}`; ship.txt.classList.toggle('is-in', still); }
+    set(ship.txt, 'o', still ? '1' : arr >= 0 ? '0' : '1'); ship.txt.classList.toggle('is-still', reduce);
     // the skyline darkens under it from the warning's first seconds
-    set(ship.dim, 'o', (0.72 * Math.max(Math.min(1, w * 2.6), down)).toFixed(2));
+    set(ship.dim, 'o', (0.72 * Math.max(Math.min(1, w * 2.6) * stay, down)).toFixed(2));
     // THE GIANT SHADOW: a hard-edged ellipse that comes in from the far side and crosses the road lane after lane toward him — by the
     // warning's end it lies over him (a dark heart, a soft rim)
-    const sh = arr >= 0 ? 1 : w, sz = F.kz - 21 + 21.5 * sh;
+    const sh = (arr >= 0 ? 1 : w) * stay, sz = F.kz - 21 + 21.5 * sh;
     K.shadow.raw(F.camX, 0.09, sz, 44, 1, 27, 0, 0, 1, 5, (day ? 0.62 : 0.74) * Math.min(1, 0.45 + sh) * (1 - 0.6 * b) * Math.min(1, lt));
     if (!day && sh > 0.3) for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + F.clock / 2600; K.flat.put(F.camX + Math.cos(a) * 8.6, 0.092, sz - Math.sin(a) * 5.2, 1.5, 1, 1.0, 0, 0xffd28a, 1, 0, 0.3 * (sh - 0.3) * (1 - b)); }   // (its rim lights on the road)
     // THE SHIP: its lit rim peeks over the top in the warning's last seconds, then it comes down over the top third
@@ -589,8 +595,8 @@ export function createFlyers(C) {
     }
     // THE BEAM (the arrival): ONE huge white-gold beam from its port over the road — a real cone (a bright heart, a soft edge), its pool
     // + ring on the lanes, motes rising — and everything OUTSIDE it goes dark (.jw-ship-shade): the beam + the kids are what is lit
-    set(ship.shade, 'o', b.toFixed(2));
-    set(ship.wash, 'o', (arr >= 0 ? 0.55 * Math.max(0, 1 - Math.abs(arr - 520) / 200) : 0).toFixed(2));
+    set(ship.shade, 'o', (b * (fly ? FLY.flyShade : 1)).toFixed(2));
+    set(ship.wash, 'o', (arr >= 0 ? (fly ? 0.3 : 0.55) * Math.max(0, 1 - Math.abs(arr - 520) / 200) : 0).toFixed(2));
     if (b > 0.004) {
       const cz = F.kz - 4.5, pu = reduce ? 1 : 0.9 + 0.1 * Math.sin(F.clock / 150), h = 17, y = h / 2 - 0.2;
       K.bill.put(F.camX, y, cz - 1.5, 12.5, h, 1, 0, 0xffd98a, 1, 9, (day ? 0.5 : 0.3) * b * pu);

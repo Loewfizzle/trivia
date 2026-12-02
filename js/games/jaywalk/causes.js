@@ -56,8 +56,11 @@ export const CAUSE_LINES = Object.freeze({
   wall: 'THE LIGHTS WENT OUT',
   blackbird: 'BUZZED BY THE BLACKBIRD',
   ufo: 'ABDUCTED',
+  cap: 'OFF THE CHARTS',   // (JAYWALK ENDLESS — v3's CEILING, 30:00: never a human's — FREEFALL's + HIGH RISE's word)
 });
-export const SHIP_LINE = 'MADE IT TO THE MOTHERSHIP';
+export const SHIP_LINE = 'MADE IT TO THE MOTHERSHIP';   // (v1 + v2 only: THE MOTHERSHIP ended a match / the daily — an old row keeps its words)
+/** JAYWALK ENDLESS (v3): THE MOTHERSHIP is a moment you SURVIVE — the end screen's quiet line for a run still in at its flyby */
+export const SHIP_PAST = 'STILL IN AT THE MOTHERSHIP';
 /** → the end screen's line: { cause, vehicle?, lanes?, taken? } */
 /** H5B — THE DAY LOOK's own words: by day the wall is A FOG BANK, never "the lights" (the same cause, the same rules) */
 export const DAY_LINES = Object.freeze({ wall: 'LOST IN THE FOG' });

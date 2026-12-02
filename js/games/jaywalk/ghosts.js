@@ -18,12 +18,13 @@ const BEHIND_TICKS = 30;
 
 const copyRun = (to, r) => { Object.assign(to, r); to.near = { ...r.near }; to.took = { ...r.took }; to.sp = r.sp.slice(); return to; };
 
-export function createGhost(seed, mode = 'match') {
-  return { conf: createRun({ seed, mode }), ci: 0, run: createRun({ seed, mode }), keep: {}, log: [], done: false, held: false, heldAt: 0, off: null, vis: null, behind: false };
+// (JAYWALK ENDLESS: + `cv` — a ghost plays the match's course rules: on v3 THE MOTHERSHIP passes over them, never takes them)
+export function createGhost(seed, mode = 'match', cv = 1) {
+  return { conf: createRun({ seed, mode, cv }), ci: 0, run: createRun({ seed, mode, cv }), keep: {}, log: [], done: false, held: false, heldAt: 0, off: null, vis: null, behind: false };
 }
 /** the course changed (THE FIRST GO landed / a rejoin): their run from the start again — the log is kept */
-export function resetGhost(G, seed, mode = 'match') {
-  G.conf = createRun({ seed, mode }); G.run = createRun({ seed, mode }); G.ci = 0; G.held = false; G.off = null; G.vis = null; G.behind = false;
+export function resetGhost(G, seed, mode = 'match', cv = 1) {
+  G.conf = createRun({ seed, mode, cv }); G.run = createRun({ seed, mode, cv }); G.ci = 0; G.held = false; G.off = null; G.vis = null; G.behind = false;
 }
 /** their new hops (in order — the proof's chunks) + whether their own END is here (`e`: the log is complete — a death may be shown) */
 export function feedGhost(G, hops, done) {

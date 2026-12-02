@@ -80,7 +80,7 @@ export function setUrlRoom(code) {
   //  a match (THE CITY PAUSE) reads them again; dropping them gave a city on another clock once HOST stopped remounting the title)
   // (THE SPEED PASS — FR6 A7: + lgnow (a forced legendary at once) + labmarks (localhost previews only) — a party night with a legendary in a
   //  ROOM can be measured from a link; a real visitor's link has none of these) (J2: + jwcv — JAYWALK's course-version switch, a local emulator page only; J4: + jwday — its season's day)
-  for (const k of ['when', 'tz', 'at', 'wx', 'force', 'lgnow', 'labmarks', 'jwcv', 'jwday']) if (params.has(k)) p.set(k, params.get(k));
+  for (const k of ['when', 'tz', 'at', 'wx', 'force', 'lgnow', 'labmarks', 'jwcv', 'jwcv3', 'jwday']) if (params.has(k)) p.set(k, params.get(k));
   const qs = p.toString();
   history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : ''));
 }

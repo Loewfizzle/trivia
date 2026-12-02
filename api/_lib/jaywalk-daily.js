@@ -9,7 +9,7 @@ import { setAntiCheat } from './jaywalk.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { TRIES, PROOF_DAYS, openTry, openOf, liveTry, scoreTry, closeTry, triesOf, triesView, leftOf, usedOf, dayScore, bestTry, shareOf, heldDay } from './jaywalk-tries.js';
 import { jwLanes, bestView } from '../../js/core/daily-best.js';
-import { tryVersion } from '../../js/games/jaywalk/versions.js';
+import { tryVersion, cvOf } from '../../js/games/jaywalk/versions.js';
 
 const SEEDS = new Map();
 /** THE DAY: its seed (an HMAC of THE DAILY SECRET — the same for everyone, memoised per warm function) */
@@ -41,7 +41,7 @@ export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false
   const { seed } = await jwDay(day);
   // (THE FIX PASS — S5: a node whose GO is not this try's is ANOTHER profile's (the same phone's uid, a restore key): never judged as this try)
   const mine = node && node.go != null && Number(node.go) !== Number(t.go) ? null : node;
-  const result = scoreTry({ seed, go: t.go, z: t.z, node: mine, cv: t.cv === 2 ? 2 : 1 });   // (J2: the version the try was opened on)
+  const result = scoreTry({ seed, go: t.go, z: t.z, node: mine, cv: cvOf(t.cv) });   // (J2: the version the try was opened on)
   let closed = null;
   await ref(`${base}/p/${pid}`).transaction(cur => {
     if (cur == null) return null;
@@ -82,7 +82,7 @@ export async function startTry({ pid, uid, day, now, startedAt, cvs = null, cvr 
   const was = await val(proofPath(day, uid, opened.i)).catch(() => null);
   if (was && was.p && was.p !== pid) await closeOpen({ pid: String(was.p), day, now, why: 'close' }).catch(() => null);
   await ref(proofPath(day, uid, opened.i)).set({ go: opened.go, z: opened.z, p: pid });
-  return { prior, run: { seed, try: opened.i, go: opened.go, z: opened.z, path: proofPath(day, uid, opened.i), left: leftOf(opened.record), tries: triesView(opened.record), ...(opened.cv === 2 ? { cv: 2 } : {}) } };
+  return { prior, run: { seed, try: opened.i, go: opened.go, z: opened.z, path: proofPath(day, uid, opened.i), left: leftOf(opened.record), tries: triesView(opened.record), ...(opened.cv >= 2 ? { cv: opened.cv } : {}) } };
 }
 
 export const JW_BUCKETS = 121;

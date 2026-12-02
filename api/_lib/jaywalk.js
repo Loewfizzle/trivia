@@ -7,20 +7,23 @@
 import { judgeRun, seedProblem, logFromChunks, chunkTimes } from '../../js/games/jaywalk/replay.js';
 import { MODES } from '../../js/games/jaywalk/tuning.js';
 import { seedOf, matchStart, scoreNode, scoreCalls, featsOf, matchVersion, nodeVersion } from '../../js/games/jaywalk/logic.js';
-import { versionAt, setCvSwitch } from '../../js/games/jaywalk/versions.js';
+import { versionAt, setCvSwitch, setCv3Switch, cvOf } from '../../js/games/jaywalk/versions.js';
 import { onTime, goOf } from '../../js/core/proof.js';
-import { holdStats, tooPerfect, HOLD_MIN_LANES } from '../../js/games/jaywalk/hold.js';
+import { holdStats, tooPerfect, tooFar, HOLD_MIN_LANES } from '../../js/games/jaywalk/hold.js';
 import { hopsOf, copyPairs, laterOf } from '../../js/games/jaywalk/copycat.js';
 
 export { logFromChunks, seedOf };
 
 // J2 — COURSE RULES v2: the local emulator's E2E may move the switch (JW_CV_SWITCH_MS) — honoured OFF Vercel only (the deployed site never
 // moves it: api/_lib/dailies.js#testingEnv's rule). The page does the same from `?emu&jwcv=` (view.js) so the two agree.
+// (JAYWALK ENDLESS: JW_CV_SWITCH_MS=0 = the NEWEST rules (v3) from the start, as the page's `jwcv=0`; + JW_CV3_SWITCH_MS moves v3's alone)
 export function cvFromEnv(env = process.env) {
-  if (env.VERCEL || env.VERCEL_ENV || env.JW_CV_SWITCH_MS == null || env.JW_CV_SWITCH_MS === '') return false;
-  const ms = Number(env.JW_CV_SWITCH_MS);
-  if (!Number.isFinite(ms)) return false;
-  setCvSwitch(ms);
+  if (env.VERCEL || env.VERCEL_ENV) return false;
+  const num = v => (v == null || v === '' ? null : v === 'Infinity' ? Infinity : Number.isFinite(Number(v)) ? Number(v) : null);
+  const ms = num(env.JW_CV_SWITCH_MS), ms3 = num(env.JW_CV3_SWITCH_MS);
+  if (ms == null && ms3 == null) return false;
+  if (ms != null) setCvSwitch(ms);
+  if (ms3 != null) setCv3Switch(ms3);
   return true;
 }
 cvFromEnv();
@@ -55,12 +58,12 @@ export function verifyNode({ code, matchId, node } = {}) {
   // (J2: the course version in force at its GO, checked against the node's own `cv` — none on v2 = an old-code phone: refused, its grace closed Nov 27)
   const cv = nodeVersion(node, versionAt(node.go));
   const v = verifyRun({ seed: seedOf(String(code), String(matchId), node.go), mode: 'solo', log, go: node.go, times, cv, end: node.e || null });
-  return v.ok && cv === 2 ? { ...v, cv } : v;
+  return v.ok && cv >= 2 ? { ...v, cv } : v;
 }
 
 /** the result row the match report reads (logic.js#scoreNode's shape) from the server's own verify — a refused run = a kid who never hopped */
 // (J1 — SPLIT TIMES: + `sp` — the ticks each 50 lanes was first reached in THE SERVER's replay; core/match-report.js#jaywalkExtra passes them on)
-export const serverRow = v => (v && v.ok ? { l: v.result.lanes, t: v.result.tick, w: v.result.cause || '', e: v.result.end, ...(v.result.taken ? { x: 1 } : {}), ...(featsOf(v.result) ? { f: featsOf(v.result) } : {}), ...(v.result.splits && v.result.splits.length ? { sp: v.result.splits } : {}), ...(v.cut ? { cut: 1 } : {}), ...(v.cv === 2 ? { cv: 2 } : {}) } : { l: 0, t: 0, w: '', e: -1, bad: String((v && v.why) || 'refused').slice(0, 24) });
+export const serverRow = v => (v && v.ok ? { l: v.result.lanes, t: v.result.tick, w: v.result.cause || '', e: v.result.end, ...(v.result.taken ? { x: 1 } : {}), ...(featsOf(v.result) ? { f: featsOf(v.result) } : {}), ...(v.result.splits && v.result.splits.length ? { sp: v.result.splits } : {}), ...(v.cut ? { cut: 1 } : {}), ...(v.cv === 2 || v.cv === 3 ? { cv: v.cv } : {}) } : { l: 0, t: 0, w: '', e: -1, bad: String((v && v.why) || 'refused').slice(0, 24) });
 
 /**
  * THE ANTI-CHEAT PASS (Nov 28 — FREEFALL FIX C's S3) — THE HOLD's fields on a judged row (js/games/jaywalk/hold.js): the replay's waits
@@ -77,7 +80,9 @@ export const setAntiCheat = on => { ANTI = on !== false; };
 export function holdFields({ seed, mode, log, cv = 1, row, until = null }) {
   if (!ANTI || !row || row.bad || !(Number(row.l) >= HOLD_MIN_LANES) || !Array.isArray(log)) return {};
   const s = holdStats({ seed, mode, log, cv, until: until != null ? until : row.e >= 0 ? row.e + 1 : null });
-  return { hw: s.w, hm: s.m, hmd: s.md, ...(tooPerfect(s) ? { hh: 1 } : {}) };
+  // (JAYWALK ENDLESS — THE FAR LINE: a v3 match / daily run past HOLD_FAR lanes is held too — `hf` names why)
+  const far = tooFar(mode, cv, row.l);
+  return { hw: s.w, hm: s.m, hmd: s.md, ...(tooPerfect(s) || far ? { hh: 1 } : {}), ...(far ? { hf: 1 } : {}) };
 }
 
 /**
@@ -90,7 +95,7 @@ export function holdFields({ seed, mode, log, cv = 1, row, until = null }) {
 export function jaywalkSolo({ code, matchId, uid, node }) {
   const v = verifyNode({ code, matchId, node });
   const row = serverRow(v);
-  if (v.ok) Object.assign(row, holdFields({ seed: seedOf(String(code), String(matchId), node.go), mode: 'solo', log: logFromChunks(node.c), cv: v.cv === 2 ? 2 : 1, row, until: v.cut ? v.cut.tick : null }));
+  if (v.ok) Object.assign(row, holdFields({ seed: seedOf(String(code), String(matchId), node.go), mode: 'solo', log: logFromChunks(node.c), cv: cvOf(v.cv), row, until: v.cut ? v.cut.tick : null }));
   return { game: { id: 'jaywalk', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: row } }, v };
 }
 

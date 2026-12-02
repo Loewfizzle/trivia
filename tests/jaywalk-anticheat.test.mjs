@@ -17,6 +17,8 @@ import { scoreTry, bestTry, heldDay } from '../api/_lib/jaywalk-tries.js';
 import { extractMatch, heldNode } from '../js/core/match-report.js';
 import { releaseStep } from '../js/core/progress.js';
 import { humanBot, scriptBot, playLog, SKILLS } from '../scripts/jaywalk-humans.mjs';
+import { setCv3Switch } from '../js/games/jaywalk/versions.js';
+setCv3Switch(Infinity);   // (JAYWALK ENDLESS: these cases are THE HOLD + THE COPYCAT on v2 at a fixed future GO — v3's own: tests/jaywalk-endless.test.mjs)
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const GO = 1_800_000_000_000, CODE = 'HOLD', msOf = tick => Math.ceil(tick * 1000 / T.TICK_HZ);

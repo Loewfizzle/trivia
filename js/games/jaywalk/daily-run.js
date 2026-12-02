@@ -22,7 +22,8 @@ import { placeLine, tryEndedLine, COUNTS_FROM_TOMORROW } from '../../daily/today
 import { stampSvg } from '../../daily/ticket-art.js';
 import { splitsCard } from './splits-card.js';
 import { tryNote } from './daily-note.js';
-import { CV_LATEST, CV_REV } from './versions.js';
+import { CV_LATEST, CV_REV, cvOf } from './versions.js';
+import { SHIP_PAST } from './causes.js';
 
 export const GAME_ID = 'jaywalk';
 export const TRIES = 3;
@@ -83,22 +84,22 @@ export function createView() {
         if (!run || !run.path) { showRefused({ code: 'no_tries', extra: r }); throw new Error('no run'); }
         D.path = run.path;
         cur = { i: Number(run.try) || 0, left: Number(run.left) || 0, path: run.path, day: r.day || null, ended: false };
-        return { seed: run.seed, go: run.go, cv: run.cv === 2 ? 2 : 1 };
+        return { seed: run.seed, go: run.go, cv: cvOf(run.cv) };
       },
-      end: (over, line, sp) => endCard(over, line, sp),
+      end: (over, line, sp, past) => endCard(over, line, sp, past),
     };
     inner = JW();
     inner.mount(stage, { uid: ctx.uid, code: '', game: ctx.game, players: ctx.players || {}, meta: { status: 'playing' }, live: {}, liveKey: null, presence: {}, jwDaily: D });
   }
   /** the END CARD over the resting scene: the server's lanes for THIS try, DAILY BEST / the gold, TRY AGAIN (n TRIES LEFT) · SHARE · BACK TO THE DAILIES —
    *  or (the 3rd try) ADMITTED */
-  function endCard(over, line, sp) {
+  function endCard(over, line, sp, past = false) {
     const big = h('div.dy-jw-big', '…');
     splits = splitsCard(sp);   // (J1 — YOUR SPLITS: at once from the phone's own engine; the server's answer marks the new bests)
     const note = h('div.dy-jw-note.dy-jw-end-rec', 'SCORING YOUR TRY');
     const foot = h('div.dy-jw-foot');
     const kick = h('div.dy-jw-kick', cur ? `JAYWALK · TRY ${cur.i + 1} OF ${TRIES}` : 'JAYWALK');
-    card = h('div.jw-final.dy-jw-end', h('div.dy-jw-in', kick, over && line ? h('div.dy-jw-cause', line) : null, big, note, splits.el, foot));
+    card = h('div.jw-final.dy-jw-end', h('div.dy-jw-in', kick, over && line ? h('div.dy-jw-cause', line) : null, big, past ? h('div.jw-fin-past', SHIP_PAST) : null, note, splits.el, foot));   // (JAYWALK ENDLESS: still in at THE MOTHERSHIP's flyby — a moment survived)
     const ended = cur && !cur.ended ? (cur.ended = true, writeEnd(cur.path)) : Promise.resolve();
     ended.then(() => ctx.judge.finish()).then(r => fill(r, big, note, foot, kick)).catch(e => {
       note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL';

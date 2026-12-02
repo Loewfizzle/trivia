@@ -4,7 +4,7 @@ import { h } from '../../ui/dom.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { createCourse } from './course.js';
 import { seedOf, standings } from './logic.js';
-import { causeLine, runLine, hitVehicle } from './causes.js';
+import { causeLine, runLine, hitVehicle, SHIP_PAST } from './causes.js';
 import { getPref, setPref } from './lab-prefs.js';
 import { setNum, prepNums } from './numerals.js';
 import { finLine } from '../../ui/fin-neon.js';
@@ -52,7 +52,7 @@ export function endOf(game, uid, code, courses = null) {
   let course = null;
   if (r.w === 'car' && r.e >= 0 && (solo ? r.go > 0 : !!(game && game.seed))) {
     try {
-      const seed = solo ? seedOf(code, game.matchId, r.go) : game.seed, cv = r.cv === 2 ? 2 : 1, key = `${seed}:${cv}`;
+      const seed = solo ? seedOf(code, game.matchId, r.go) : game.seed, cv = r.cv === 2 || r.cv === 3 ? r.cv : 1, key = `${seed}:${cv}`;
       course = (courses && courses[key]) || createCourse(seed, { cv });
       if (courses) courses[key] = course;
     } catch { course = null; }
@@ -61,7 +61,8 @@ export function endOf(game, uid, code, courses = null) {
   const vehicle = course ? hitVehicle(course, { y: r.y, x: r.px, end: r.e }) : '';
   const look = typeof document !== 'undefined' && document.body && document.body.dataset.look === 'day' ? 'day' : 'night';
   const line = course ? runLine(course, { cause: r.w, y: r.y, x: r.px, end: r.e, lanes: r.l || 0, taken: !!r.x }, look) : causeLine({ cause: r.w, lanes: r.l || 0, taken: !!r.x, look });
-  return { line, lanes: r.l || 0, vehicle, ship: !!r.x };
+  // (JAYWALK ENDLESS — `past`: a v3 run still in at THE MOTHERSHIP's flyby (its card's feat) — a moment survived, never the finish)
+  return { line, lanes: r.l || 0, vehicle, ship: !!r.x, past: !r.x && String(r.f || '').split(' ').includes('mothership') };
 }
 /** H4 — the podium's rows (the console's results list — slim cards): the order + each player's lanes + their own cause line */
 export function finalRows(game, code) {
@@ -90,6 +91,7 @@ function matchScene(el, game, state) {
     show(Q.outcomeFor(k));
     const off = Q.onOutcome((kk, o) => { if (kk === k) show(o); }), iv = setInterval(() => { if (!el.isConnected) { clearInterval(iv); off(); } }, 3000);
   }).catch(() => {});
+  if (E.past) el.append(h('div.jw-fin-past', SHIP_PAST));
   const calls = game.calls || {}, c = calls[uid];
   if (c) el.append(h('div.jw-fin-call', c.ok ? `YOUR CALL WAS RIGHT · +${c.bonus} POINTS` : 'YOUR CALL MISSED'));
   // (SHARE MY RUN moved to the console's foot — CITY F, END-SCREEN STANDARD A: ui/final.js's SHARE link calls index.js#shareRun for a match too) …

@@ -115,6 +115,22 @@ export const MODES = Object.freeze({
   daily: Object.freeze({ wall: { base: 10, rampAt: 3 * 60 * TICK_HZ, rampTicks: 2 * 60 * TICK_HZ, max: 30 }, cap: 5 * 60 * TICK_HZ }),
 });
 export const MODE_IDS = Object.freeze(Object.keys(MODES));
+/** JAYWALK ENDLESS (Dec 2 — COURSE RULES v3, versions.js; docs/jaywalk.md "ENDLESS"): THE CEILING — 30:00 of play, never felt: a match /
+ *  daily run on v3 ends here AS IT STANDS (cause `cap` — OFF THE CHARTS; FREEFALL's rule). Far past any human at the blackout's full pace */
+export const CEILING = 30 * 60 * TICK_HZ;
+/** v3's modes: the course + the wall are v2's to the tick; a match / the daily has NO cap (a run ends only at its out) — THE MOTHERSHIP comes
+ *  at the old tick (`ship`) as an EVENT (a flyby + its card, never an end); `ceil` = THE CEILING. Solo is unchanged (it never had a clock) */
+export const MODES_V3 = Object.freeze({
+  solo: MODES.solo,
+  match: Object.freeze({ wall: MODES.match.wall, cap: 0, ship: MODES.match.cap, ceil: CEILING }),
+  daily: Object.freeze({ wall: MODES.daily.wall, cap: 0, ship: MODES.daily.cap, ceil: CEILING }),
+});
+/** a mode's row on a course version: v1 + v2 = MODES (frozen), v3 = MODES_V3 */
+export const rulesOf = (mode, cv = 1) => (cv >= 3 ? MODES_V3 : MODES)[mode];
+/** THE MOTHERSHIP's tick in a mode on a version (0 = never — solo): v1 / v2 = the cap (it ends the run) · v3 = the flyby's (the run goes on) */
+export const shipTick = (mode, cv = 1) => { const M = rulesOf(mode, cv); return M ? M.cap || M.ship || 0 : 0; };
+/** the last tick a run in this mode on this version can be played to (0 = none — solo): the cap (v1 / v2) or THE CEILING (v3) */
+export const endTick = (mode, cv = 1) => { const M = rulesOf(mode, cv); return M ? M.cap || M.ceil || 0 : 0; };
 /** the wall's pace at a tick (FP a tick): still for the delay, the base, then the ramp to its max */
 export function wallPace(mode, tick) {
   const w = MODES[mode].wall;
@@ -145,4 +161,4 @@ export const CLOCK = Object.freeze({
 });
 
 /** the hit causes, the run's states */
-export const CAUSES = Object.freeze(['car', 'water', 'train', 'edge', 'blackbird', 'ufo', 'wall']);
+export const CAUSES = Object.freeze(['car', 'water', 'train', 'edge', 'blackbird', 'ufo', 'wall', 'cap']);   // (`cap` = v3's CEILING — OFF THE CHARTS)

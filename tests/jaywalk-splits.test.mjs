@@ -174,6 +174,6 @@ test('THE END CARD\'s words: m:ss from the ticks · the gain −0:04 · the card
   const v = readFileSync(new URL('../js/games/jaywalk/victory.js', import.meta.url), 'utf8'), vw = readFileSync(new URL('../js/games/jaywalk/view.js', import.meta.url), 'utf8'), dr = readFileSync(new URL('../js/games/jaywalk/daily-run.js', import.meta.url), 'utf8');
   assert.doesNotMatch(v, /splitsCard|addSplits|SC\.server/, 'the podium (solo + match): no YOUR SPLITS card');
   assert.match(v, /rememberBests\(o\.sp\.b\)/, 'the best splits still remembered from the server\'s answer');
-  assert.match(vw, /keepOwnSplits\(matchId, run\.sp\)/); assert.doesNotMatch(vw, /splitsCard\(/, 'the local end: none either'); assert.match(vw, /D\.end\(isOver\(run\), lineOf\(run, course\), run\.sp\.slice\(\)\)/);
+  assert.match(vw, /keepOwnSplits\(matchId, run\.sp\)/); assert.doesNotMatch(vw, /splitsCard\(/, 'the local end: none either'); assert.match(vw, /D\.end\(isOver\(run\), lineOf\(run, course\), run\.sp\.slice\(\), run\.ms === 1\)/);
   assert.match(dr, /splitsCard\(sp\)/); assert.match(dr, /splits\.server\(/);
 });

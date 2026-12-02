@@ -264,7 +264,7 @@ RULES.jaywalk = {
       'RUNWAY: the lights race, then the jet flies by.',
       'A GREEN RING: a UFO is landing. Step out of it.',
       'THE LIGHTS go out behind you (fog by day). Move!',
-      'A MATCH ends at 6:00: the MOTHERSHIP lifts everyone.',
+      'A MATCH has no clock. 6:00: the MOTHERSHIP flies by.',
     ]],
   ],
 };

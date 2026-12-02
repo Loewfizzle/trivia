@@ -774,7 +774,7 @@
               },
               "cv": {
                 ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/jw/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/jw/' + $match + '/' + $uid + '/go').val() + 10800000",
-                ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2)"
+                ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3)"
               },
               "c": {
                 "$i": {

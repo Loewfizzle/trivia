@@ -1,14 +1,14 @@
 // JAYWALK — THE MATCH's RULES (H1 + H4 — docs/jaywalk.md "THE MATCH"): one run each on the SAME course, ONE LIFE; the results are REPLAYED
 // The long notes: docs/games/jaywalk-notes.md
 import { DEFAULT_SETTINGS, cleanSettings, chatLocked } from './meta.js';
-import { MODES, TICK_HZ, CLOCK } from './tuning.js';
+import { TICK_HZ, CLOCK, endTick } from './tuning.js';
 import { hashString } from '../../core/rng.js';
 import { CALL_MS, callBonus } from '../../core/playlist.js';
 import { judgeRun, logFromChunks, chunkTimes } from './replay.js';
 import { firstGo, onTime, goOf, inMatch, fullDraw, overChunkCeiling } from '../../core/proof.js';
 /** THE FIX PASS — S3 a: the most chunks a second this game's writer can send (a match: each move within CLOCK.flushMatchMs, stop-and-wait) */
 export const CHUNKS_PER_SEC = Math.ceil(1000 / CLOCK.flushMatchMs);
-import { versionAt, runVersion } from './versions.js';
+import { versionAt, runVersion, cvOf } from './versions.js';
 
 export { DEFAULT_SETTINGS, cleanSettings, chatLocked, CALL_MS };
 
@@ -26,8 +26,10 @@ export const CALL_WINDOW_MS = CALL_MS + 6000;
 export const modeOf = participants => (Object.keys(participants || {}).length === 1 ? 'solo' : 'match');
 /** a tick ↔ the server clock: tick 0 is GO (game.playAt) */
 export const tickAt = (game, now) => Math.floor((now - game.playAt) * TICK_HZ / 1000);
-/** the moment THE MOTHERSHIP comes (ms) — null in solo endless */
-export const capAt = game => { const c = MODES[game.mode] ? MODES[game.mode].cap : 0; return c ? game.playAt + Math.ceil(c * 1000 / TICK_HZ) : null; };
+/** the last moment a match's runs can be played to (ms) — null in solo endless: v1 / v2 = THE MOTHERSHIP's (it ends every run) · v3 (JAYWALK
+ *  ENDLESS) = THE CEILING's — the director's LAST RESORT only (a v3 match settles at its last out), the rescore window, the server's liveOf.
+ *  The match's version = the one in force at THE FIRST GO (matchVersion — below; hoisted) */
+export const capAt = game => { const c = game ? endTick(game.mode, game.mode === 'solo' ? 1 : matchVersion(game)) : 0; return c ? game.playAt + Math.ceil(c * 1000 / TICK_HZ) : null; };
 
 /** … */
 export const seedOf = (code, matchId, go) => `g${hashString(`${code}:${matchId}:${go}`).toString(36)}${hashString(`jw:${go}:${matchId}:${code}`).toString(36)}`;
@@ -46,7 +48,7 @@ export function startOf(game, runs, code) {
 /** THE PROOF PASS — A HOST HICCUP AT GO (HIGH RISE's REVIEW FIX A, SHOULD 1 — js/games/highrise/match.js#goBeforeGiveUp, ported): the … */
 export const goBeforeGiveUp = (game, S) => !!(S && game && game.phaseStartAt && S.g0 <= game.phaseStartAt);
 /** J2 — COURSE RULES v2 (versions.js): the version a MATCH is played on = the one in force at THE FIRST GO (`g0`; a stand-in course with no … */
-export const matchVersion = S => versionAt(S && S.g0 > 0 ? S.g0 : S ? S.playAt - GO_LEAD_MS : 0);
+export function matchVersion(S) { return versionAt(S && S.g0 > 0 ? S.g0 : S ? S.playAt - GO_LEAD_MS : 0); }
 /** the version ONE run replays on, from its proof node: its own `cv` checked against the version in force at its GO (a solo run: its own … */
 export const nodeVersion = (node, E) => runVersion(node && node.cv != null ? node.cv : null, E);
 /** the seed one player's run is played on: SOLO = from their own GO (null before it) · a MATCH = the game's (the director's GO patch) */
@@ -58,16 +60,16 @@ export const featsOf = r => Object.keys(r.feats || {}).filter(k => r.feats[k]).j
 /** … */
 export function scoreNode({ seed, mode, node, t0, from = null, until = null, out = null, cv = 1 }) {
   // (THE FIX PASS — S3 a: THE CHUNK CEILING before anything is unpacked — a node fatter than its own clock allows is a refused log)
-  if (overChunkCeiling(node, CHUNKS_PER_SEC)) { if (out) out.hops = 0; return { ...scoreNode({ seed, mode, node: null, t0, until, cv: cv === 2 ? 2 : 1 }), bad: 'too many chunks' }; }
+  if (overChunkCeiling(node, CHUNKS_PER_SEC)) { if (out) out.hops = 0; return { ...scoreNode({ seed, mode, node: null, t0, until, cv: cvOf(cv) }), bad: 'too many chunks' }; }
   const log = node && node.c != null ? logFromChunks(node.c) : [], times = node && node.c != null ? chunkTimes(node.c) : [];
   let j = log && times ? judgeRun({ seed, mode, log, go: t0, times, from, until, cv, end: (node && node.e) || null }) : { ok: false, why: 'chunks' }, bad = '';
-  if (!j.ok) { bad = String(j.why || 'refused').slice(0, 24); j = judgeRun({ seed, mode, log: [], until, cv: cv === 2 ? 2 : 1 }); }
+  if (!j.ok) { bad = String(j.why || 'refused').slice(0, 24); j = judgeRun({ seed, mode, log: [], until, cv: cvOf(cv) }); }
   const r = j.result, f = bad ? '' : featsOf(r);
   if (out) out.hops = bad ? 0 : j.hops;
   // (J1 — SPLIT TIMES: `sp` = the ticks each 50 lanes was first reached, from THE JUDGE's own replay — none for a refused log)
   const sp = !bad && r.splits && r.splits.length ? r.splits : null;
   // (J2: + `cv` 2 — the course version the row was judged on, so its end line can rebuild the lane that hit them; a v1 row is unchanged)
-  return { l: r.lanes, t: r.tick, w: r.cause || '', e: r.end, y: r.y, px: r.x, ...(r.taken ? { x: 1 } : {}), ...(f ? { f } : {}), ...(sp ? { sp } : {}), ...(j.cut ? { cut: 1 } : {}), ...(bad ? { bad } : {}), ...(cv === 2 ? { cv: 2 } : {}) };
+  return { l: r.lanes, t: r.tick, w: r.cause || '', e: r.end, y: r.y, px: r.x, ...(r.taken ? { x: 1 } : {}), ...(f ? { f } : {}), ...(sp ? { sp } : {}), ...(j.cut ? { cut: 1 } : {}), ...(bad ? { bad } : {}), ...(cv === 2 || cv === 3 ? { cv } : {}) };
 }
 /** … */
 export function scoreRun(game, node, now = null, code = '') {
