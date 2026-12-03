@@ -1,0 +1,11 @@
+{
+ "fx/burst.webp": "a835111b068ff87be5d19b97597834f75882c66c8e51b9625a694e126ae2203d",
+ "lab/roof.webp": "9d5193ed862c5aed21427823a22cd83b6f1322c0774a217fd0aa4d684c4f22fa",
+ "models/brute.glb": "aecad8c5ca394ec2f1e92432626c7e146b48db3dbd3e2735f48680d02aa70701",
+ "models/mothership.glb": "8cd80eb09ca0060539ffbf097a24f92a1bd0643da72f66cc29dc7a31dd6d9155",
+ "models/overlord.glb": "4f3b7f716e320b6b8ac2c9b90d9f83ab71f8c38fe2e5ca3bbe8742d404c56a01",
+ "models/scout.glb": "86114201d7d41b074e782d1b1ddd379d4fc3e03dace3a37bd38b2408ed6723d5",
+ "models/swarmer.glb": "5948356acd9d8c4bc0502cfbc33940f917d1cf170715e9a74274790936c4a9eb",
+ "models/trooper.glb": "cde724e7176e1bbb7f95f0767798b92f3d23b6f1dda2f2b4014ab96ae545f94c",
+ "models/walker.glb": "ef53bf43dc35d79437052053dd2406b41c07bf11f5d87479df9bf25740bbdf18"
+}

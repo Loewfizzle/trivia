@@ -1,0 +1,763 @@
+#!/usr/bin/env python3
+"""LIGHTS OUT P3 — THE PACKER (docs/lightsout.md "THE PACKER"): the owner's delivered models → small game files. Modelled on
+scripts/build-jaywalk-assets.py (one mesh, vertex colours, quantized, poses in the file's own buffer). The originals are only READ.
+
+    python -P -E scripts/build-lightsout-assets.py [--out=<folder>] [--only=trooper,walker]
+
+  rigged\\trooper.glb   → models/trooper.glb   Quaternius SWAT (CC0): its 7 flat materials BAKED INTO VERTEX COLOURS (the armour = the PAINT,
+                                              COLOR_0's alpha 0 — the view gives it the player's colour); the pistol kept; no texture
+  rigged\\walker.glb    → models/walker.glb    Smithy217 "Alien low poly" (CC0 mesh, Meshy rig): decimated, ONE 512 texture
+  rigged\\swarmer.glb   → models/swarmer.glb   Meshy Pro (owned): decimated, ONE 512 texture + the emissive glow (256)
+  rigged\\brute.glb     → models/brute.glb     Meshy free plan ("3D model generated with Meshy"): decimated, ONE 512 texture + the glow (256)
+  bosses\\models\\overlord.glb → models/overlord.glb  Meshy Pro (owned), NOT rigged: decimated, ONE 512 texture + the glow, the CAPE's
+                                              sway weight a vertex (`_SWAY` — the view sways it in a vertex shader)
+  mothership\\mothership.glb → models/mothership.glb  Quaternius "Pancake" (CC0): its palette texture → vertex colours (the view re-tints)
+  level\\scout.glb     → models/scout.glb      Quaternius "Striker" (CC0): the same
+  (freefall) kenney_particlePack.zip → fx/burst.webp  4 sprites of Kenney's Particle Pack (CC0) in a 2 × 2 atlas — the death burst
+
+A SKINNED model keeps: the bones its vertices use (a finger / a thumb / an `_End` leaf → its hand / its parent: nothing the game can see at
+its size), at most 4 weights a vertex (bytes, summing to 255), and THE POSES — every kept clip SAMPLED: a row a frame, a bone = 2 texels
+(the skin transform as a unit quaternion + a translation, half floats; the skin is rigid — checked), each clip followed by one wrap row (a
+loop's first frame / a one-shot's last) so a row and the next can always be blended. The clips' in-place speeds (NOTES.md) ride along:
+the view scales a clip's rate from its speed (no foot slide). The raw clips (Mixamo's or anyone's) never ship as clips: only these baked
+poses do (THE LICENCES). Every number about a clip — its trim, its retime — is in CAST below.
+
+THE DECIMATION: a half-edge collapse under quadric error (Garland-Heckbert) that never crosses a UV seam or a material edge (a corner's
+attributes = a WEDGE; a collapse must map every wedge of the vertex it removes onto one of the vertex it keeps), never folds a face, keeps
+the mesh manifold, weighs the border + the seams, and charges a collapse for the skin weights it would merge. The kept vertex keeps its
+own normal, UV, colour and weights (nothing is interpolated). DETERMINISTIC: re-running gives byte-identical files (the manifest's
+sha256 — tests/integration/lightsout-packer.mjs runs it twice).
+"""
+import sys, os, io, json, struct, math, hashlib, heapq, zipfile
+import numpy as np
+from PIL import Image
+sys.stdout.reconfigure(encoding='utf-8')
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1:] if a.startswith('--'))
+import importlib.util as _ilu
+_s = _ilu.spec_from_file_location('art_src', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art_src.py'))
+art_src = _ilu.module_from_spec(_s); _s.loader.exec_module(art_src)
+SRC = art_src.need(ARGS[0]) if ARGS else art_src.source_dir('lightsout', r'C:\Users\benja\Downloads\grok\last-call')
+PARTICLES = os.path.join(art_src.source_dir('freefall', r'C:\Users\benja\Downloads\grok\freefall'), 'breakthroughs', 'kenney-particles', 'kenney_particlePack.zip')
+OUT = os.path.abspath(OPT['out']) if 'out' in OPT else os.path.join(ROOT, 'assets', 'lightsout')
+ONLY = OPT['only'].split(',') if 'only' in OPT else None
+OUT_M = os.path.join(OUT, 'models')
+os.makedirs(OUT_M, exist_ok=True); os.makedirs(os.path.join(OUT, 'fx'), exist_ok=True)
+
+# ---------------------------------------------------------------- THE CAST — every number about a model is here
+# flat = FACETED (Quaternius' low-poly: 96–98 % of the delivered corner normals are their face's own, within 18°) → no NORMAL ships, the
+#   view shades each face flat from the screen's derivatives (three's `flatShading`); the corners weld by position + colour + skin alone
+# fps = the poses' sample rate · tris = the decimation's target (None = as delivered) · tex = the albedo's size (None = vertex colours)
+# a clip: (its name in the game, its name in the file, loop, the in-place speed m/s or None, trim [from, to] s or None, the length it is
+# RETIMED to (s) or None). 'auto-fall' = the fall alone (the hips' drop, found from the clip) then ≤ 1 s (DEATHS STAY SHORT AND PUNCHY).
+CAST = {
+    'trooper': dict(src='rigged/trooper.glb', fps=20, tris=None, tex=None, flat=True, paint='Swat', credit='Quaternius — "SWAT" (CC0 1.0); Downed + Revive: Mixamo, baked',
+                    clips=[('idle', 'Idle_Gun_Pointing', True, None, None, None),
+                           ('run', 'Run', True, 3.1, None, None),
+                           ('runShoot', 'Run_Shoot', True, 3.08, None, None),
+                           ('runBack', 'Run_Back', True, 3.08, None, None),
+                           ('runLeft', 'Run_Left', True, 3.08, None, None),
+                           ('runRight', 'Run_Right', True, 3.08, None, None),
+                           ('downed', 'Downed', False, None, 'auto-settle', None),
+                           # (the engine's revive = a teammate beside you for 3 s: the clip is retimed to the same 3 s, so the view
+                           #  plays it BY THE REVIVE's PROGRESS — a scrub, never a clock of its own)
+                           ('revive', 'Revive', False, None, None, 3.0)]),
+    'walker': dict(src='rigged/walker.glb', fps=20, tris=1800, tex=512, credit='Smithy217 — "Alien low poly" (CC0, BlendSwap 66561); rig + Walk / Death: Meshy presets; Attack: Mixamo, baked',
+                   clips=[('walk', 'Walk', True, 0.64, None, None),
+                          ('attack', 'Attack', False, None, None, None),
+                          ('death', 'Death', False, None, 'auto-fall', None)]),
+    # THE SWARMER NEVER STANDS UP (the owner, Dec 2): its upright Attack / Hit / Death are NOT packed — the lunge + the collapse are code
+    'swarmer': dict(src='rigged/swarmer.glb', fps=30, tris=1600, tex=512, glow=256, credit='Meshy (Ben\'s Pro plan — owned); Run: Mixamo "Running Crawl", baked',
+                    clips=[('run', 'Run', True, 2.4, None, None)]),
+    'brute': dict(src='rigged/brute.glb', fps=20, tris=3200, tex=512, glow=256, credit='3D model generated with Meshy (free plan — the credit is required); Aim: Mixamo + hand-set, baked',
+                  clips=[('walk', 'Walk', True, 0.49, None, None),
+                         ('aim', 'Aim', True, None, None, None),
+                         ('death', 'Death', False, None, 'auto-fall', None)]),
+    'overlord': dict(src='bosses/models/overlord.glb', tris=6000, tex=512, glow=256, sway=True, credit='Meshy (Ben\'s Pro plan — owned)'),
+    'mothership': dict(src='mothership/mothership.glb', tris=None, tex=None, flat=True, credit='Quaternius — "Pancake", Ultimate Spaceships Pack (CC0 1.0)'),
+    'scout': dict(src='level/scout.glb', tris=None, tex=None, flat=True, credit='Quaternius — "Striker", Ultimate Spaceships Pack (CC0 1.0)'),
+}
+FINGER = ('thumb', 'index', 'middle', 'ring', 'pinky')
+DEATH_MAX = 1.0          # s — DEATHS STAY SHORT AND PUNCHY (the owner): a death clip is the fall alone, at most this long
+WEIGHT_PEN = 0.02        # the decimation's charge for merging two different skins (× the weights' L1 gap × the edge's length²)
+SEAM_W = 1.0             # the quadric weight of a UV seam / a material edge (× its length²)
+BORDER_W = 10.0          # … of an open border
+
+N = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+DT = {5126: np.float32, 5123: np.uint16, 5121: np.uint8, 5125: np.uint32, 5122: np.int16, 5120: np.int8}
+
+
+def read_glb(path):
+    b = open(path, 'rb').read(); off, ch = 12, []
+    while off < len(b):
+        l, _ = struct.unpack_from('<I4s', b, off); ch.append(b[off + 8: off + 8 + l]); off += 8 + l
+    return json.loads(ch[0]), ch[1]
+
+
+def acc(j, bn, i):
+    a = j['accessors'][i]; bv = j['bufferViews'][a['bufferView']]; n = N[a['type']]; dt = np.dtype(DT[a['componentType']])
+    st = bv.get('byteStride', dt.itemsize * n); o = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+    raw = np.frombuffer(bn, dtype=np.uint8, count=st * (a['count'] - 1) + dt.itemsize * n, offset=o)
+    out = np.lib.stride_tricks.as_strided(raw, shape=(a['count'], dt.itemsize * n), strides=(st, 1)).copy().view(dt).reshape(a['count'], n)
+    if a.get('normalized'): out = out.astype(np.float64) / {5120: 127.0, 5121: 255.0, 5122: 32767.0, 5123: 65535.0}[a['componentType']]
+    return out
+
+
+def image_of(j, bn, tex_index):
+    img = j['images'][j['textures'][tex_index]['source']]; bv = j['bufferViews'][img['bufferView']]
+    o = bv.get('byteOffset', 0)
+    return Image.open(io.BytesIO(bn[o:o + bv['byteLength']])).convert('RGB')
+
+
+# ---------------------------------------------------------------- transforms
+def qmat(q):
+    x, y, z, w = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def trs(t, r, s):
+    M = np.eye(4); M[:3, :3] = qmat(r) * np.asarray(s)[None, :]; M[:3, 3] = t; return M
+
+
+def mat_quat(R):
+    """a rotation matrix → (x, y, z, w), w ≥ 0 (Shepperd — deterministic)"""
+    tr = R[0, 0] + R[1, 1] + R[2, 2]
+    if tr > 0:
+        s = math.sqrt(tr + 1.0) * 2; w = 0.25 * s; x = (R[2, 1] - R[1, 2]) / s; y = (R[0, 2] - R[2, 0]) / s; z = (R[1, 0] - R[0, 1]) / s
+    elif R[0, 0] > R[1, 1] and R[0, 0] > R[2, 2]:
+        s = math.sqrt(1.0 + R[0, 0] - R[1, 1] - R[2, 2]) * 2; w = (R[2, 1] - R[1, 2]) / s; x = 0.25 * s; y = (R[0, 1] + R[1, 0]) / s; z = (R[0, 2] + R[2, 0]) / s
+    elif R[1, 1] > R[2, 2]:
+        s = math.sqrt(1.0 + R[1, 1] - R[0, 0] - R[2, 2]) * 2; w = (R[0, 2] - R[2, 0]) / s; x = (R[0, 1] + R[1, 0]) / s; y = 0.25 * s; z = (R[1, 2] + R[2, 1]) / s
+    else:
+        s = math.sqrt(1.0 + R[2, 2] - R[0, 0] - R[1, 1]) * 2; w = (R[1, 0] - R[0, 1]) / s; x = (R[0, 2] + R[2, 0]) / s; y = (R[1, 2] + R[2, 1]) / s; z = 0.25 * s
+    q = np.array([x, y, z, w]); q /= np.linalg.norm(q)
+    return q if q[3] >= 0 else -q
+
+
+def slerp(a, b, t):
+    d = float(np.dot(a, b))
+    if d < 0: b = -b; d = -d
+    if d > 0.9995: q = a + (b - a) * t; return q / np.linalg.norm(q)
+    th = math.acos(d); s = math.sin(th)
+    return (math.sin((1 - t) * th) * a + math.sin(t * th) * b) / s
+
+
+class Rig:
+    """the node tree + one animation's sampler"""
+    def __init__(self, j, bn):
+        self.j, self.bn, self.nodes = j, bn, j['nodes']
+        self.parent = {}
+        for i, n in enumerate(self.nodes):
+            for c in n.get('children', []): self.parent[c] = i
+        self.rest = [(np.array(n.get('translation', [0, 0, 0]), float), np.array(n.get('rotation', [0, 0, 0, 1]), float), np.array(n.get('scale', [1, 1, 1]), float)) for n in self.nodes]
+        for n in self.nodes: assert 'matrix' not in n, 'a node matrix: not in these files'
+        self.order = []   # parents before children
+        seen = set()
+        def visit(i):
+            if i in seen: return
+            if i in self.parent: visit(self.parent[i])
+            seen.add(i); self.order.append(i)
+        for i in range(len(self.nodes)): visit(i)
+
+    def anim(self, name):
+        for a in self.j.get('animations', []):
+            if a['name'] == name: return a
+        raise SystemExit(f'no clip "{name}"')
+
+    def length(self, a):
+        return max(float(acc(self.j, self.bn, s['input']).max()) for s in a['samplers'])
+
+    def channels(self, a):
+        out = []
+        for c in a['channels']:
+            s = a['samplers'][c['sampler']]
+            out.append((c['target']['node'], c['target']['path'], acc(self.j, self.bn, s['input'])[:, 0].astype(np.float64), acc(self.j, self.bn, s['output']).astype(np.float64), s.get('interpolation', 'LINEAR')))
+        return out
+
+    def world_at(self, chans, t):
+        loc = [list(r) for r in self.rest]
+        for node, path, ti, out, interp in chans:
+            assert interp in ('LINEAR', 'STEP'), interp
+            k = int(np.searchsorted(ti, t, side='right')) - 1
+            if k < 0: v = out[0]
+            elif k >= len(ti) - 1: v = out[-1]
+            elif interp == 'STEP': v = out[k]
+            else:
+                f = (t - ti[k]) / (ti[k + 1] - ti[k])
+                v = slerp(out[k], out[k + 1], f) if path == 'rotation' else out[k] + (out[k + 1] - out[k]) * f
+            loc[node][{'translation': 0, 'rotation': 1, 'scale': 2}[path]] = np.array(v, float)
+        W = [None] * len(self.nodes)
+        for i in self.order:
+            L = trs(*loc[i])
+            W[i] = W[self.parent[i]] @ L if i in self.parent else L
+        return W
+
+
+# ---------------------------------------------------------------- the mesh in: one list of corners (wedges) + faces
+def load_mesh(j, bn, spec):
+    """every primitive of every mesh node → P (verts × 3), Nn, UV or None, COL (rgb 0..1) or None, PAINT (0/1), JOINTS (verts × 4), WEIGHTS, faces"""
+    P, Nn, UV, COL, PAINT, JO, WE, F = [], [], [], [], [], [], [], []
+    textured = None
+    base = 0
+    for ni, n in enumerate(j['nodes']):
+        if 'mesh' not in n: continue
+        for pr in j['meshes'][n['mesh']]['primitives']:
+            at = pr['attributes']; p = acc(j, bn, at['POSITION']).astype(np.float64); cnt = len(p)
+            if 'skin' not in n:   # (an unskinned node: its own transform applies — none in these files moves)
+                t, r, s = j['nodes'][ni].get('translation', [0, 0, 0]), j['nodes'][ni].get('rotation', [0, 0, 0, 1]), j['nodes'][ni].get('scale', [1, 1, 1])
+                assert t == [0, 0, 0] and r == [0, 0, 0, 1] and s == [1, 1, 1], 'an unskinned node with a transform'
+            P.append(p); Nn.append(acc(j, bn, at['NORMAL']).astype(np.float64))
+            mat = j['materials'][pr['material']]
+            has_tex = 'baseColorTexture' in mat.get('pbrMetallicRoughness', {})
+            textured = has_tex if textured is None else textured
+            assert textured == has_tex, 'mixed textured + flat primitives'
+            UV.append(acc(j, bn, at['TEXCOORD_0']).astype(np.float64) if 'TEXCOORD_0' in at else np.zeros((cnt, 2)))
+            c = mat.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1])
+            COL.append(np.tile(np.array(c[:3], float), (cnt, 1)))
+            PAINT.append(np.full(cnt, 1 if spec.get('paint') and mat.get('name') == spec['paint'] else 0, np.int64))
+            if 'JOINTS_0' in at:
+                JO.append(acc(j, bn, at['JOINTS_0']).astype(np.int64)); WE.append(acc(j, bn, at['WEIGHTS_0']).astype(np.float64))
+            else:
+                JO.append(np.zeros((cnt, 4), np.int64)); WE.append(np.zeros((cnt, 4)))
+            idx = acc(j, bn, pr['indices'])[:, 0].astype(np.int64) if 'indices' in pr else np.arange(cnt)
+            F.append(idx.reshape(-1, 3) + base); base += cnt
+    return dict(P=np.vstack(P), N=np.vstack(Nn), UV=np.vstack(UV) if textured else None, COL=None if textured else np.vstack(COL),
+                PAINT=np.concatenate(PAINT), J=np.vstack(JO), W=np.vstack(WE), F=np.vstack(F), textured=bool(textured))
+
+
+def lin_to_srgb(c):
+    c = np.clip(c, 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
+
+
+def palette_colours(j, bn, M):
+    """a Quaternius palette texture → a colour a corner (each face sits on one swatch: sampled at the corner's UV, as JAYWALK's Kenney models)"""
+    img = image_of(j, bn, j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index'])
+    A = np.asarray(img, dtype=np.float64) / 255.0; H, W = A.shape[:2]
+    uv = M['UV']
+    x = np.clip((uv[:, 0] * W).astype(np.int64), 0, W - 1); y = np.clip((uv[:, 1] * H).astype(np.int64), 0, H - 1)
+    # the face's swatch = the colour at the face's centroid UV (a corner on a swatch's edge must not pick its neighbour)
+    F = M['F']; cu = uv[F].mean(axis=1)
+    fx = np.clip((cu[:, 0] * W).astype(np.int64), 0, W - 1); fy = np.clip((cu[:, 1] * H).astype(np.int64), 0, H - 1)
+    fc = A[fy, fx, :3]
+    return fc, img.size   # (sRGB 0..1, a face)
+
+
+# ---------------------------------------------------------------- the bones a vertex may follow
+def reduce_bones(j, M):
+    """finger / thumb / leaf bones → their nearest kept ancestor; → the used joints (in skin order), the new 4 indices + uint8 weights"""
+    skin = j['skins'][0]; joints = skin['joints']; names = [j['nodes'][k].get('name', '') for k in joints]
+    parent = {}
+    for i, n in enumerate(j['nodes']):
+        for c in n.get('children', []): parent[c] = i
+    jpos = {nd: k for k, nd in enumerate(joints)}
+    def dropped(k):
+        nm = names[k].lower()
+        return any(f in nm for f in FINGER) or nm.endswith('_end')
+    target = []
+    for k in range(len(joints)):
+        t = k
+        while dropped(t):
+            p = parent.get(joints[t]); assert p in jpos, f'{names[t]}: no joint above it'
+            t = jpos[p]
+        target.append(t)
+    J, W = M['J'], M['W']
+    nv = len(J); acc_w = [dict() for _ in range(nv)]
+    for v in range(nv):
+        for c in range(4):
+            if W[v, c] > 0: t = target[J[v, c]]; acc_w[v][t] = acc_w[v].get(t, 0.0) + W[v, c]
+    used = sorted({t for d in acc_w for t in d})
+    remap = {t: i for i, t in enumerate(used)}
+    J2 = np.zeros((nv, 4), np.int64); W2 = np.zeros((nv, 4), np.int64)
+    for v in range(nv):
+        items = sorted(acc_w[v].items(), key=lambda kv: (-kv[1], kv[0]))[:4]
+        tot = sum(w for _, w in items) or 1.0
+        q = [int(round(w / tot * 255)) for _, w in items]
+        q[0] += 255 - sum(q)
+        for c, ((t, _), w) in enumerate(zip(items, q)):
+            J2[v, c] = remap[t]; W2[v, c] = w
+    return [joints[t] for t in used], [names[t] for t in used], J2, W2, skin
+
+
+def sample_clips(j, bn, spec, used_joints, skin):
+    """THE POSES: every kept clip → rows (frames + 1 wrap row) × bones × (quat 4 + translation 3 + pad 1), float64; + the clip table"""
+    rig = Rig(j, bn)
+    IBM = acc(j, bn, skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
+    jidx = {nd: k for k, nd in enumerate(skin['joints'])}
+    hips = next((nd for nd in skin['joints'] if j['nodes'][nd].get('name', '').lower().endswith(('hips', 'body'))), skin['joints'][0])
+    rows, table, report = [], {}, []
+    fps = spec['fps']
+    for gname, fname, loop, speed, trim, retime in spec['clips']:
+        a = rig.anim(fname); L = rig.length(a); ch = rig.channels(a)
+        t0, t1 = 0.0, L
+        if trim in ('auto-fall', 'auto-settle'):
+            ts = np.linspace(0, L, int(L * 60) + 1)
+            hy = np.array([rig.world_at(ch, t)[hips][1, 3] for t in ts])
+            hi, lo = hy[0], hy.min()
+            drop = hi - lo
+            if trim == 'auto-fall':
+                start = ts[np.argmax(hy < hi - 0.08 * drop)]
+                end = ts[np.argmax(hy < lo + 0.04 * drop)]
+                t0, t1 = max(0.0, start - 0.12), min(L, end + 0.1)
+            else:   # the body is down: the rest of the clip is a hold
+                end = ts[np.argmax(hy < lo + 0.03 * drop)]
+                t0, t1 = 0.0, min(L, end + 0.25)
+        elif trim: t0, t1 = trim
+        src_len = t1 - t0
+        out_len = retime if retime else (min(src_len, DEATH_MAX) if trim == 'auto-fall' else src_len)
+        frames = max(2, int(round(out_len * fps)) + (0 if loop else 1))   # a loop's last frame IS its first: the wrap row repeats it
+        start_row = len(rows)
+        prevq = None
+        for f in range(frames + 1):
+            if loop: tt = t0 + (f % frames) / frames * src_len
+            else: tt = t0 + min(f, frames - 1) / (frames - 1) * src_len
+            W = rig.world_at(ch, tt)
+            row = []
+            for b, nd in enumerate(used_joints):
+                S = W[nd] @ IBM[jidx[nd]]
+                R = S[:3, :3]
+                dev = np.abs(R.T @ R - np.eye(3)).max()
+                assert dev < 2e-3, f'{gname}: the skin is not rigid ({dev:.4f}) — the packer stores quaternions'
+                q = mat_quat(R)
+                if prevq is not None and np.dot(q, prevq[b]) < 0: q = -q
+                row.append((q, S[:3, 3]))
+            prevq = [r[0] for r in row]
+            rows.append(row)
+        table[gname] = dict(row=start_row, frames=frames, len=round(out_len, 4), loop=loop, **({'speed': speed} if speed else {}))
+        report.append(f'{gname} ← "{fname}" {L:.2f} s' + (f' · trim {t0:.2f}–{t1:.2f}' if (t0, t1) != (0.0, L) else '') + (f' · retimed → {out_len:.2f} s' if abs(out_len - src_len) > 1e-6 else '') + f' · {frames} frames @ {fps}' + (f' · {speed} m/s' if speed else ''))
+    return rows, table, report
+
+
+# ---------------------------------------------------------------- THE DECIMATION (half-edge collapse, quadric error, seams kept)
+def decimate(M, target, weights_of=None):
+    P0, F0 = M['P'], M['F']
+    # positions welded (a seam's corners share one position)
+    key = np.round(P0, 6)
+    uniq, pos_of = np.unique(key, axis=0, return_inverse=True)
+    pos_of = pos_of.reshape(-1)
+    # each position's coordinates = the first corner's (exact, deterministic)
+    first = np.full(len(uniq), -1, np.int64)
+    for v in range(len(P0)):
+        if first[pos_of[v]] < 0: first[pos_of[v]] = v
+    X = P0[first].copy()
+    # a corner's WEDGE = its attributes (uv / colour+paint / normal) at its position
+    def attr_key(v):
+        k = [round(float(x), 4) for x in M['N'][v]]
+        if M['UV'] is not None: k += [round(float(x), 5) for x in M['UV'][v]]
+        if M['COL'] is not None: k += [round(float(x), 4) for x in M['COL'][v]] + [int(M['PAINT'][v])]
+        return (int(pos_of[v]), tuple(k))
+    wid, wedge_rep = {}, []
+    corner_w = np.zeros(len(P0), np.int64)
+    for v in range(len(P0)):
+        k = attr_key(v)
+        if k not in wid: wid[k] = len(wedge_rep); wedge_rep.append(v)
+        corner_w[v] = wid[k]
+    wpos = np.array([pos_of[v] for v in wedge_rep], np.int64)
+    faces = []   # [p0, p1, p2, w0, w1, w2]
+    for f in F0:
+        p = [int(pos_of[c]) for c in f]
+        if p[0] == p[1] or p[1] == p[2] or p[0] == p[2]: continue
+        faces.append([p[0], p[1], p[2], int(corner_w[f[0]]), int(corner_w[f[1]]), int(corner_w[f[2]])])
+    nf = len(faces); alive = [True] * nf
+    pf = [set() for _ in range(len(X))]
+    for fi, f in enumerate(faces):
+        for c in range(3): pf[f[c]].add(fi)
+    # skin per position (seam corners carry the same weights) → a dense row for the merge charge
+    SK = None
+    if weights_of is not None:
+        J, W = weights_of; nb = int(J.max()) + 1
+        SK = np.zeros((len(X), nb))
+        for p_ in range(len(X)):
+            v = first[p_]
+            for c in range(4): SK[p_, J[v, c]] += W[v, c] / 255.0
+    # quadrics
+    Q = np.zeros((len(X), 4, 4))
+    def plane_q(a, b, c):
+        n = np.cross(X[b] - X[a], X[c] - X[a]); ar = np.linalg.norm(n)
+        if ar < 1e-14: return None, 0.0
+        n = n / ar; d = -float(np.dot(n, X[a])); p = np.array([n[0], n[1], n[2], d])
+        return np.outer(p, p), ar / 2
+    for f in faces:
+        K, ar = plane_q(f[0], f[1], f[2])
+        if K is None: continue
+        for c in range(3): Q[f[c]] += K * ar
+    # border + seam edges: a plane through the edge, perpendicular to its face
+    edge_faces = {}
+    for fi, f in enumerate(faces):
+        for c in range(3):
+            a, b = f[c], f[(c + 1) % 3]; e = (min(a, b), max(a, b))
+            edge_faces.setdefault(e, []).append((fi, c))
+    for e in sorted(edge_faces):
+        lst = edge_faces[e]
+        seam = False
+        if len(lst) == 2:
+            (f1, c1), (f2, c2) = lst
+            w1 = {faces[f1][c1]: faces[f1][3 + c1], faces[f1][(c1 + 1) % 3]: faces[f1][3 + (c1 + 1) % 3]}
+            w2 = {faces[f2][c2]: faces[f2][3 + c2], faces[f2][(c2 + 1) % 3]: faces[f2][3 + (c2 + 1) % 3]}
+            seam = w1 != w2
+        if len(lst) == 1 or seam:
+            fi, c = lst[0]; f = faces[fi]
+            a, b, o = f[c], f[(c + 1) % 3], f[(c + 2) % 3]
+            fn = np.cross(X[b] - X[a], X[o] - X[a]); ln = np.linalg.norm(fn)
+            if ln < 1e-14: continue
+            ed = X[b] - X[a]; el = np.linalg.norm(ed)
+            if el < 1e-14: continue
+            n = np.cross(ed, fn / ln); n /= np.linalg.norm(n); d = -float(np.dot(n, X[a]))
+            p = np.array([n[0], n[1], n[2], d]); K = np.outer(p, p) * (BORDER_W if len(lst) == 1 else SEAM_W) * el * el
+            Q[a] += K; Q[b] += K
+    nbr = [set() for _ in range(len(X))]
+    for f in faces:
+        for c in range(3): nbr[f[c]].update((f[(c + 1) % 3], f[(c + 2) % 3]))
+    ver = [0] * len(X); dead = [False] * len(X)
+
+    def cost(u, v):
+        x = np.array([X[v][0], X[v][1], X[v][2], 1.0])
+        c = float(x @ (Q[u] + Q[v]) @ x)
+        if SK is not None:
+            l2 = float(np.sum((X[u] - X[v]) ** 2))
+            c += WEIGHT_PEN * float(np.abs(SK[u] - SK[v]).sum()) * l2
+        return max(c, 0.0)
+
+    heap = []
+    def push(u):
+        ver[u] += 1
+        for v in sorted(nbr[u]):
+            heapq.heappush(heap, (cost(u, v), u, v, ver[u], ver[v]))
+            heapq.heappush(heap, (cost(v, u), v, u, ver[v], ver[u]))
+    for u in range(len(X)): ver[u] = 0
+    for u in range(len(X)):
+        for v in sorted(nbr[u]):
+            if u < v:
+                heapq.heappush(heap, (cost(u, v), u, v, 0, 0)); heapq.heappush(heap, (cost(v, u), v, u, 0, 0))
+
+    # the silhouette's six extremes never move (the overlord's crown lost 7 cm without it: its tip is one vertex)
+    keep = {int(np.argmax(X[:, k])) for k in range(3)} | {int(np.argmin(X[:, k])) for k in range(3)}
+
+    def try_collapse(u, v):
+        """u → v (u goes away). None = refused, else the new wedge map"""
+        if u in keep: return None
+        fu = pf[u]; shared = [fi for fi in fu if v in faces[fi][:3]]
+        if not shared or len(shared) > 2: return None
+        # the link condition: the common neighbours are exactly the shared faces' third corners
+        third = {next(x for x in faces[fi][:3] if x != u and x != v) for fi in shared}
+        if (nbr[u] & nbr[v]) != third: return None
+        # every wedge of u must map onto ONE wedge of v (never across a seam)
+        m = {}
+        for fi in shared:
+            f = faces[fi]; cu = f[:3].index(u); cv = f[:3].index(v)
+            wu, wv = f[3 + cu], f[3 + cv]
+            if wu in m and m[wu] != wv: return None
+            m[wu] = wv
+        for fi in fu:
+            if fi in shared: continue
+            f = faces[fi]; cu = f[:3].index(u)
+            if f[3 + cu] not in m: return None
+            # no fold: the face's normal keeps its side
+            a, b, c = [X[x] for x in f[:3]]
+            n0 = np.cross(b - a, c - a)
+            pts = [X[v] if x == u else X[x] for x in f[:3]]
+            n1 = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+            l0, l1 = np.linalg.norm(n0), np.linalg.norm(n1)
+            if l1 < 1e-12: return None
+            if l0 > 1e-12 and np.dot(n0, n1) / (l0 * l1) < 0.25: return None
+        return m
+
+    live = nf
+    while live > target and heap:
+        c, u, v, vu, vv = heapq.heappop(heap)
+        if dead[u] or dead[v] or vu != ver[u] or vv != ver[v]: continue
+        m = try_collapse(u, v)
+        if m is None: continue
+        for fi in sorted(pf[u]):
+            f = faces[fi]
+            if v in f[:3]:
+                alive[fi] = False; live -= 1
+                for x in f[:3]:
+                    if x != u: pf[x].discard(fi)
+            else:
+                cu = f[:3].index(u); f[cu] = v; f[3 + cu] = m[f[3 + cu]]; pf[v].add(fi)
+        pf[u] = set()
+        for x in nbr[u]:
+            nbr[x].discard(u)
+            if x != v: nbr[x].add(v); nbr[v].add(x)
+        nbr[v].discard(u); nbr[u] = set(); dead[u] = True
+        Q[v] += Q[u]
+        push(v)
+    out_f = [f for fi, f in enumerate(faces) if alive[fi]]
+    # the kept wedges → new vertices (each keeps its own representative corner's attributes)
+    used, newf = {}, []
+    for f in out_f:
+        tri = []
+        for c in range(3):
+            w = f[3 + c]
+            if w not in used: used[w] = len(used)
+            tri.append(used[w])
+        newf.append(tri)
+    rep = np.zeros(len(used), np.int64)
+    for w, k in used.items(): rep[k] = wedge_rep[w]
+    out = {k: (val[rep] if isinstance(val, np.ndarray) and k != 'F' and len(val) == len(P0) else val) for k, val in M.items()}
+    out['P'] = X[wpos[np.array(sorted(used, key=lambda w: used[w]))]]
+    out['F'] = np.array(newf, np.int64)
+    return out
+
+
+def weld(M):
+    """identical corners → one (the decimation-free models: their exporter split every corner a face)"""
+    keys = {}
+    rep, remap = [], np.zeros(len(M['P']), np.int64)
+    for v in range(len(M['P'])):
+        k = (tuple(np.round(M['P'][v], 6)), tuple(np.round(M['N'][v], 4)),
+             tuple(np.round(M['UV'][v], 5)) if M['UV'] is not None else (), tuple(np.round(M['COL'][v], 4)) if M['COL'] is not None else (),
+             int(M['PAINT'][v]), tuple(M['J'][v]), tuple(M['W'][v]))
+        if k not in keys: keys[k] = len(rep); rep.append(v)
+        remap[v] = keys[k]
+    rep = np.array(rep, np.int64)
+    out = {k: (val[rep] if isinstance(val, np.ndarray) and k != 'F' and len(val) == len(M['P']) else val) for k, val in M.items()}
+    out['F'] = remap[M['F']]
+    return out
+
+
+# ---------------------------------------------------------------- the file out
+class GlbOut:
+    def __init__(self):
+        self.bin = bytearray(); self.views = []; self.accs = []
+    def view(self, data, target=None, stride=None):
+        while len(self.bin) % 4: self.bin.append(0)
+        v = {'buffer': 0, 'byteOffset': len(self.bin), 'byteLength': len(data)}
+        if target: v['target'] = target
+        if stride: v['byteStride'] = stride
+        self.bin += data; self.views.append(v); return len(self.views) - 1
+    def acc(self, view, ctype, count, typ, normalized=False, mn=None, mx=None):
+        a = {'bufferView': view, 'componentType': ctype, 'count': count, 'type': typ}
+        if normalized: a['normalized'] = True
+        if mn is not None: a['min'] = mn; a['max'] = mx
+        self.accs.append(a); return len(self.accs) - 1
+
+
+def f4(x): return float(f'{x:.6g}')
+
+
+def write_model(path, name, M, spec, extras, tex=None, glow=None, sway=None):
+    g = GlbOut()
+    P = M['P']; nv = len(P)
+    ext = float(np.abs(P).max()) or 1.0
+    s = ext / 32767.0
+    q = np.clip(np.round(P / s), -32767, 32767).astype(np.int16)
+    pos = np.zeros((nv, 4), np.int16); pos[:, :3] = q
+    attrs = {}
+    attrs['POSITION'] = g.acc(g.view(pos.tobytes(), 34962, 8), 5122, nv, 'VEC3', mn=[int(x) for x in q.min(0)], mx=[int(x) for x in q.max(0)])
+    if not spec.get('flat'):
+        Nn = M['N'] / np.maximum(np.linalg.norm(M['N'], axis=1, keepdims=True), 1e-12)
+        nq = np.zeros((nv, 4), np.int8); nq[:, :3] = np.clip(np.round(Nn * 127), -127, 127)
+        attrs['NORMAL'] = g.acc(g.view(nq.tobytes(), 34962, 4), 5120, nv, 'VEC3', normalized=True)
+    if M['UV'] is not None:
+        uv = np.clip(np.round(M['UV'] * 65535), 0, 65535).astype(np.uint16)
+        attrs['TEXCOORD_0'] = g.acc(g.view(uv.tobytes(), 34962, 4), 5123, nv, 'VEC2', normalized=True)
+    if M['COL'] is not None:
+        c = np.zeros((nv, 4), np.uint8); c[:, :3] = np.clip(np.round(M['COL'] * 255), 0, 255); c[:, 3] = np.where(M['PAINT'] > 0, 0, 255)
+        attrs['COLOR_0'] = g.acc(g.view(c.tobytes(), 34962, 4), 5121, nv, 'VEC4', normalized=True)
+    if extras.get('bones'):
+        attrs['JOINTS_0'] = g.acc(g.view(M['J'].astype(np.uint8).tobytes(), 34962, 4), 5121, nv, 'VEC4')
+        attrs['WEIGHTS_0'] = g.acc(g.view(M['W'].astype(np.uint8).tobytes(), 34962, 4), 5121, nv, 'VEC4', normalized=True)
+    if sway is not None:
+        sw = np.zeros((nv, 4), np.uint8); sw[:, 0] = np.clip(np.round(sway * 255), 0, 255)
+        attrs['_SWAY'] = g.acc(g.view(sw.tobytes(), 34962, 4), 5121, nv, 'SCALAR', normalized=True)
+    F = M['F'].astype(np.uint16 if nv < 65536 else np.uint32)
+    ind = g.acc(g.view(F.reshape(-1).tobytes(), 34963), 5123 if nv < 65536 else 5125, F.size, 'SCALAR')
+    j = {'asset': {'version': '2.0', 'generator': 'NEON SPEAKEASY scripts/build-lightsout-assets.py', 'copyright': spec['credit']},
+         'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization'],
+         'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'name': name, 'mesh': 0, 'scale': [f4(s)] * 3}],
+         'meshes': [{'name': name, 'primitives': [{'attributes': attrs, 'indices': ind, 'material': 0}]}],
+         'materials': [{'name': name, 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.6}}]}
+    if tex is not None:
+        imgs = [{'bufferView': g.view(tex), 'mimeType': 'image/webp'}]
+        if glow is not None: imgs.append({'bufferView': g.view(glow), 'mimeType': 'image/webp'})
+        j['images'] = imgs   # (WebP inside a GLB: our own reader decodes it — EXT_texture_webp is not claimed; no stock viewer is the target)
+        extras['tex'] = 0
+        if glow is not None: extras['glow'] = 1
+    if 'poses' in extras:
+        data = extras.pop('poses')
+        extras['pose'] = {'bufferView': g.view(data), 'w': extras['bones'] * 2, 'h': extras['rows'], 'type': 'rgba16f'}
+    j['extras'] = {'lo': extras}
+    j['accessors'] = g.accs; j['bufferViews'] = g.views; j['buffers'] = [{'byteLength': len(g.bin)}]
+    js = json.dumps(j, separators=(',', ':'), sort_keys=True).encode()
+    while len(js) % 4: js += b' '
+    while len(g.bin) % 4: g.bin.append(0)
+    total = 12 + 8 + len(js) + 8 + len(g.bin)
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<III', 0x46546C67, 2, total)); f.write(struct.pack('<I4s', len(js), b'JSON')); f.write(js)
+        f.write(struct.pack('<I4s', len(g.bin), b'BIN\x00')); f.write(bytes(g.bin))
+
+
+def webp(img, quality, lossless=False):
+    b = io.BytesIO()
+    img.save(b, 'WEBP', quality=quality, method=6, lossless=lossless, exact=False)
+    return b.getvalue()
+
+
+def order_mesh(M):
+    """vertices renumbered by first use in the face list (stable — the same input, the same file)"""
+    newid, order = {}, []
+    F = M['F']
+    for f in F:
+        for v in f:
+            v = int(v)
+            if v not in newid: newid[v] = len(order); order.append(v)
+    order = np.array(order, np.int64)
+    out = {k: (val[order] if isinstance(val, np.ndarray) and k != 'F' and len(val) == len(M['P']) else val) for k, val in M.items()}
+    remap = np.zeros(len(M['P']), np.int64); remap[order] = np.arange(len(order))
+    out['F'] = remap[F]
+    return out
+
+
+# ---------------------------------------------------------------- one model
+def pack(name, spec, manifest):
+    src = art_src.need(os.path.join(SRC, *spec['src'].split('/')))
+    j, bn = read_glb(src)
+    before = os.path.getsize(src)
+    M = load_mesh(j, bn, spec)
+    tris0 = len(M['F'])
+    extras = {'v': 1, 'name': name}
+    lines = []
+    tex = glow = None
+    skinned = bool(j.get('skins'))
+    # the Quaternius ships: a palette texture → a colour a face, split so each face owns its corners (flat swatches)
+    if M['textured'] and spec['tex'] is None:
+        fc, size = palette_colours(j, bn, M)
+        F = M['F']; nfc = len(F)
+        idx = F.reshape(-1)
+        M = {k: (val[idx] if isinstance(val, np.ndarray) and k != 'F' and len(val) == len(M['P']) else val) for k, val in M.items()}
+        M['F'] = np.arange(nfc * 3).reshape(-1, 3)
+        M['COL'] = np.repeat(fc, 3, axis=0)
+        # (the palette's own sRGB colours: written as they are; the reader treats COLOR_0 as sRGB, as JAYWALK's)
+        M['COL_SRGB'] = True
+        M['UV'] = None; M['textured'] = False
+        lines.append(f'palette {size[0]}×{size[1]} → vertex colours')
+    elif not M['textured']:
+        M['COL'] = lin_to_srgb(M['COL'])   # (the material factors are linear: the file stores sRGB bytes, as JAYWALK's)
+    if skinned:
+        used, bnames, J2, W2, skin = reduce_bones(j, M)
+        M['J'], M['W'] = J2, W2
+        rows, table, rep = sample_clips(j, bn, spec, used, skin)
+        nb = len(used)
+        data = np.zeros((len(rows), nb, 8), np.float64)
+        for r, row in enumerate(rows):
+            for b, (q, t) in enumerate(row): data[r, b, :4] = q; data[r, b, 4:7] = t
+        extras.update(bones=nb, rows=len(rows), fps=spec['fps'], clips=table, boneNames=[b.split(':')[-1] for b in bnames])
+        extras['poses'] = data.astype(np.float16).tobytes()
+        lines.append(f'bones {len(skin["joints"])} → {nb} (fingers + leaf ends folded into their hands / parents)')
+        lines += ['  ' + x for x in rep]
+    if M['COL'] is not None: M['COL'] = np.round(M['COL'] * 255) / 255   # (the bytes the file keeps: equal bytes weld)
+    if spec.get('flat'):
+        M['N'] = np.zeros_like(M['N']); extras['flat'] = 1
+        lines.append('faceted: no normals ship (flat-shaded in the view)')
+    # the mesh: decimated (seams kept) or welded
+    if spec.get('tris') and len(M['F']) > spec['tris']:
+        M = decimate(M, spec['tris'], (M['J'], M['W']) if skinned else None)
+    else:
+        M = weld(M)
+    M = order_mesh(M)
+    # THE OVERLORD's cape: the sway weight a vertex — behind the back plane, below the collar, more the lower it hangs
+    sway = None
+    if spec.get('sway'):
+        P = M['P']; H = P[:, 1].max()
+        back = np.clip((-P[:, 2] - 0.15) / 0.35, 0, 1)          # behind the body's back (the cape hangs at −z)
+        low = np.clip((0.80 * H - P[:, 1]) / (0.70 * H), 0, 1)   # 0 at the shoulders → 1 at the hem
+        side = np.clip((np.abs(P[:, 0]) - 0.55) / 0.6, 0, 1)    # the cape's wide edges past the arms
+        sway = np.clip(np.maximum(back, side * 0.8) * low, 0, 1)
+        lines.append(f'cape sway: {int((sway > 0.05).sum())} of {len(P)} vertices move')
+    if M['textured']:
+        mat = j['materials'][0]
+        alb = image_of(j, bn, mat['pbrMetallicRoughness']['baseColorTexture']['index'])
+        tex = webp(alb.resize((spec['tex'], spec['tex']), Image.LANCZOS), 80)
+        lines.append(f'albedo {alb.size[0]} → {spec["tex"]} WebP ({len(tex) // 1024} KB); the normal + roughness maps dropped (they don\'t read at game size)')
+        if spec.get('glow') and 'emissiveTexture' in mat:
+            em = image_of(j, bn, mat['emissiveTexture']['index'])
+            glow = webp(em.resize((spec['glow'], spec['glow']), Image.LANCZOS), 85)
+            extras['glowK'] = f4(mat.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1.0))
+            lines.append(f'glow {em.size[0]} → {spec["glow"]} WebP ({len(glow) // 1024} KB)')
+    # an OPEN mesh (the Meshy plates: open shells straight from the delivery) whose material was double-sided stays double-sided
+    if j['materials'][0].get('doubleSided'):
+        # (corners split by a seam are separate vertices: count by POSITION)
+        _, inv = np.unique(np.round(M['P'], 5), axis=0, return_inverse=True); inv = inv.reshape(-1); E = {}
+        for f in M['F']:
+            for k in range(3):
+                a, b = int(inv[f[k]]), int(inv[f[(k + 1) % 3]]); key = (min(a, b), max(a, b)); E[key] = E.get(key, 0) + 1
+        open_edges = sum(1 for v in E.values() if v == 1)
+        if open_edges:
+            extras['double'] = 1; lines.append(f'{open_edges} open edges (as delivered): drawn DOUBLE-SIDED, as the source material')
+    P = M['P']
+    extras['size'] = [f4(float(P[:, k].max() - P[:, k].min())) for k in range(3)]
+    extras['tris'] = int(len(M['F']))
+    path = os.path.join(OUT_M, f'{name}.glb')
+    write_model(path, name, M, spec, extras, tex, glow, sway)
+    after = os.path.getsize(path)
+    manifest[f'models/{name}.glb'] = hashlib.sha256(open(path, 'rb').read()).hexdigest()
+    print(f'{name}: {before / 1048576:.2f} MB → {after / 1024:.0f} KB · tris {tris0} → {len(M["F"])} · verts {len(P)}')
+    for l in lines: print('  ' + l)
+    return before, after
+
+
+def burst_atlas(manifest):
+    """the death burst's sprites: Kenney's Particle Pack (CC0) — 4 cells, 128 px each, white on black alpha (the view colours them)"""
+    z = zipfile.ZipFile(art_src.need(PARTICLES))
+    names = ['circle_05', 'spark_04', 'star_06', 'smoke_04']
+    atlas = Image.new('LA', (256, 256), (0, 0))
+    for i, n in enumerate(names):
+        im = Image.open(io.BytesIO(z.read(f'PNG/{n}.png'))).convert('LA').resize((128, 128), Image.LANCZOS)
+        L, A = im.split()
+        a = Image.fromarray(np.minimum(np.asarray(L, dtype=np.uint16), np.asarray(A, dtype=np.uint16)).astype(np.uint8))
+        atlas.paste(Image.merge('LA', (Image.new('L', (128, 128), 255), a)), ((i % 2) * 128, (i // 2) * 128))
+    out = os.path.join(OUT, 'fx', 'burst.webp')
+    atlas.convert('RGBA').save(out, 'WEBP', lossless=True, method=6, exact=False)
+    manifest['fx/burst.webp'] = hashlib.sha256(open(out, 'rb').read()).hexdigest()
+    print(f'fx/burst.webp: {", ".join(names)} (Kenney Particle Pack, CC0) → {os.path.getsize(out) // 1024} KB')
+
+
+def lab_floor(manifest):
+    """THE MODELS LAB's floor only (rough — the real roof is P6's): the Space Kit's roof concrete, 512 px, WebP"""
+    im = Image.open(art_src.need(os.path.join(SRC, 'textures', 'roof-concrete-color.jpg'))).convert('RGB').resize((512, 512), Image.LANCZOS)
+    os.makedirs(os.path.join(OUT, 'lab'), exist_ok=True)
+    out = os.path.join(OUT, 'lab', 'roof.webp'); im.save(out, 'WEBP', quality=72, method=6)
+    manifest['lab/roof.webp'] = hashlib.sha256(open(out, 'rb').read()).hexdigest()
+    print(f'lab/roof.webp: textures/roof-concrete-color.jpg → 512 px → {os.path.getsize(out) // 1024} KB (the models lab floor)')
+
+
+CREDITS_MD = """# LIGHTS OUT — the packed files' credits (written by scripts/build-lightsout-assets.py)
+
+- `models/brute.glb` — **3D model generated with Meshy** (Meshy free plan: this credit is REQUIRED). Rig + Walk / Hit / Death: Meshy presets; Aim: Mixamo "Rifle Aiming Idle" + a hand-set cannon arm, baked.
+- `models/trooper.glb` — "SWAT" by **Quaternius** (quaternius.com), CC0 1.0. Downed + Revive: Mixamo, retargeted, baked.
+- `models/walker.glb` — "Alien low poly" by **Smithy217** (BlendSwap 66561), CC0 1.0. Rig + Walk / Death: Meshy presets; Attack: Mixamo "Mutant Swiping", baked.
+- `models/swarmer.glb` — made with Meshy on Ben's paid Pro plan (owned). Run: Mixamo "Running Crawl", baked.
+- `models/overlord.glb` — made with Meshy on Ben's paid Pro plan (owned). Not rigged.
+- `models/mothership.glb` — "Pancake", `models/scout.glb` — "Striker": **Quaternius**, Ultimate Spaceships Pack (May 2021), CC0 1.0 (re-tinted in code).
+- `fx/burst.webp` — circle_05 · spark_04 · star_06 · smoke_04 from **Particle Pack** by Kenney Vleugels (kenney.nl), CC0 1.0.
+- `lab/roof.webp` (the models lab's floor only) — Concrete 049 from **ambientCG** (ambientcg.com), CC0 1.0.
+
+THE MIXAMO CLIPS: used only BAKED into these files (a pose a frame); the raw FBX / clip files are never committed or shipped (Adobe's terms:
+royalty-free in games, no raw redistribution, no AI training).
+"""
+
+
+def main():
+    man_path = os.path.join(OUT, 'manifest.json')
+    manifest = json.load(open(man_path)) if os.path.exists(man_path) and ONLY else {}
+    sizes = {}
+    for name, spec in CAST.items():
+        if ONLY and name not in ONLY: continue
+        sizes[name] = pack(name, spec, manifest)
+    if not ONLY or 'fx' in ONLY: burst_atlas(manifest)
+    if not ONLY or 'lab' in ONLY: lab_floor(manifest)
+    with open(os.path.join(OUT, 'CREDITS.md'), 'w', newline='\n', encoding='utf-8') as f: f.write(CREDITS_MD)
+    with open(man_path, 'w', newline='\n') as f:
+        json.dump({k: manifest[k] for k in sorted(manifest)}, f, indent=1); f.write('\n')
+    print('\n| model | before | after |\n| --- | --- | --- |')
+    for n, (b, a) in sizes.items(): print(f'| {n} | {b / 1048576:.2f} MB | {a / 1024:.0f} KB |')
+
+
+if __name__ == '__main__':
+    main()
