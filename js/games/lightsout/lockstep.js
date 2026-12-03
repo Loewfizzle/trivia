@@ -36,11 +36,11 @@ const HEX = '0123456789abcdef';
 export const packChunk = (a, b, wake = -1) => HEX[a >> 4] + HEX[a & 15] + HEX[b >> 4] + HEX[b & 15] + (wake >= 0 && wake < MAX_TROOPERS ? String(wake) : '');
 // (the state's fields, read ONCE from a made state: a snapshot copies whatever the engine holds — a new array is never forgotten)
 const PROTO = createState();
-const NUMS = Object.keys(PROTO).filter(k => typeof PROTO[k] === 'number'), ARRS = Object.keys(PROTO).filter(k => ArrayBuffer.isView(PROTO[k]));
-/** A SNAPSHOT: one state copied INTO another (typed-array copies — nothing is made) */
+const NUMS = Object.keys(PROTO).filter(k => typeof PROTO[k] === 'number');
+/** A SNAPSHOT: one state copied INTO another — its numbers + its ONE block (every array of a state is a view on `mem`: nothing is made, nothing forgotten) */
 export function copyState(dst, src) {
   for (let i = 0; i < NUMS.length; i++) dst[NUMS[i]] = src[NUMS[i]];
-  for (let i = 0; i < ARRS.length; i++) dst[ARRS[i]].set(src[ARRS[i]]);
+  dst.mem.set(src.mem);
   return dst;
 }
 /** a match's `meta.lab` (THE LAB's switches — the real database's rules refuse the field: only the lab's own in-page database holds one) → the engine's `lab`, or 0 */

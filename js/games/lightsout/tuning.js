@@ -79,8 +79,8 @@ export const ALIEN = F({
   detour: 80,       // … at most this many ticks on one side, then the other
   sep: 160,         // two aliens on top of each other push apart by this (sub-units a tick)
   hpPer: 10,        // + % health a wave …
-  hpOver: 40,       // … and this much MORE a wave of OVERTIME (it has to end one day)
-  dmgOver: 15,      // + % damage a wave of OVERTIME
+  hpOver: 60,       // … and this much MORE a wave of OVERTIME (it has to end one day)
+  dmgOver: 25,      // + % damage a wave of OVERTIME
   packGap: 4,       // ticks between the swarmers of one pack
   touch: 5,         // WALKING INTO an alien costs this much health …
   touchCd: 10,      // … at most twice a second a trooper (0 health a touch = off)

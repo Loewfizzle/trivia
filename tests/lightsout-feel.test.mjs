@@ -141,7 +141,7 @@ test('ZERO GARBAGE (HIGH RISE\'s LAG RULES): a snapshot is a typed-array copy in
   for (const fn of ['guess', 'keep', 'fix']) assert.doesNotMatch(body(fn), NO, `${fn}: no object, array, closure or string is made`);
   assert.doesNotMatch(body('predict', '    predict(wall, ownTo = 0) {'), NO, 'predict: nothing is made');
   const cs = src.slice(src.indexOf('export function copyState('), src.indexOf('\n}\n', src.indexOf('export function copyState(')));
-  assert.doesNotMatch(cs, NO); assert.match(cs, /dst\[ARRS\[i\]\]\.set\(src\[ARRS\[i\]\]\)/, 'a typed-array copy');
+  assert.doesNotMatch(cs, NO); assert.match(cs, /dst\.mem\.set\(src\.mem\)/, 'ONE typed-array copy: every array of a state is a view on its one block');
   // copyState covers EVERY field the engine holds (it reads them off a made state — a new array is never forgotten)
   const a = crowdedState(3), b = createState();
   copyState(b, a);
@@ -255,10 +255,11 @@ test('THE RE-SIMULATION COST: the deepest rollback (the whole window, the alien 
   assert.doesNotMatch(view, /\bS\.\w+\[[^\]]*\]\s*[-+*]?=[^=]/, 'the view never assigns into the world');
   assert.match(view, /ease\.push\(NT \+ a, cx, cy, now\)/, 'an alien\'s correction is eased'); assert.match(view, /if \(i !== me\) ease\.push\(i, cx, cy, now\)/, 'another trooper\'s too');
   assert.match(view, /if \(eas\[a\] !== S\.asr\[a\]\) \{ ease\.drop\(NT \+ a\); eas\[a\] = S\.asr\[a\]; \}/, 'an offset belongs to an alien\'s serial, never to a re-used slot');
-  assert.match(view, /const f = mine && S\.sow\[s\] === me \? S\.stl\[s\] \/ SHOT\.ttl : 0;/, 'the own shots start from the DRAWN trooper and fly into their true line');
+  assert.match(view, /const f = mine && S\.sow\[s\] === me \? Math\.min\(1, S\.stl\[s\] \/ ttl0\) : 0;/, 'the own slugs start from the DRAWN trooper and fly into their true line');
+  assert.match(view, /S\.sx\[s\] - S\.svx\[s\] \* SHOT\.sub \* \(1 - a\) \+ leadX \* f/);
   assert.match(view, /ctx\.moveTo\(sx\(own\.x\), sy\(own\.y\)\); ctx\.lineTo\(lockX, lockY\)/, 'the aim line starts from the DRAWN trooper');
   for (const q of ["P.get('predict') !== '0'", "num('rollback', NET.rollback)", "num('spike', 0)", "ownDelay: P.has('delay')"]) assert.ok(lab.includes(q), q);
   assert.match(lab, /if \(OPT\.predict && W\.tst\[me\] === UP && L\.mode\[me\] === PLAYING && !W\.over\) \{/, 'predicted only while the own trooper stands and plays');
   assert.match(lab, /const W = L\.P, me = net\.stats\.me;/, 'the picture is the lockstep\'s predicted world');
-  assert.match(lab, /view\.hold\(W\); net\.pump\(\); view\.stepped\(W, now, L, me\);/);
+  assert.match(lab, /view\.hold\(W\); net\.pump\(\); for \(let i = 0; i < bots\.length; i\+\+\) if \(bots\[i\]\.local\) bots\[i\]\.pump\(\); view\.stepped\(W, now, L, me\);/);
 });

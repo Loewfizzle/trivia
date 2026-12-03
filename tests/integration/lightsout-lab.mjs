@@ -1,13 +1,13 @@
 // LIGHTS OUT P1 — THE LAB's own check (/lightsout-lab — js/games/lightsout/lab.js + net.js + the bots' workers — docs/lightsout.md "THE LAB"),
 // on the EMULATORS (NEVER THE LIVE SITE): real anonymous sign-ins, real sockets, the real rules, the real /api/report — each bot its own
 // connection in a Web Worker.
-//   node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only=run,desync,drop,wake,away,refresh,delay,phone,feel,rollback,bench]
+//   node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only=run,desync,drop,wake,away,refresh,delay,phone,feel,rollback,bench,p4]
 //   · run      3 players (this page on the bot brain + 2 bots) play whole runs: every phone ends on the same hash; the replay on the
 //              phone AND the server's replay (/api/report { lo }) = the live result; 0 desyncs; nothing refused
 //   · desync   ?desync=1 → the alarm: the loud banner + a report on its way to /admin (the error log's queue)
 //   · drop     ?drop=2 → a bot vanishes 10 s in: everyone agrees on the SAME idle tick; the run goes on; the replay agrees
-//   · wake     ?drop=2&back=6 → it returns 6 s later: woken through the log, plays again, hashes agree to the end
-//   · away     ?drop=me&back=6 → THIS phone goes silent (a locked phone): marked idle, woken on its return
+//   · wake     ?drop=2&back=12 → it returns 12 s later (past the 8 s give-up — THE DROP-OUT RULE): woken through the log, plays again, hashes agree to the end
+//   · away     ?drop=me&back=12 → THIS phone goes silent (a locked phone): marked idle, woken on its return
 //   · refresh  the page reloads mid-run and joins again: catches up from tick 0, plays on (woken if it was marked idle)
 //   · delay    ?delay=2 and ?delay=8 are what the match runs on
 //   · phone    390 × 844: the lobby, HOST A ROOM, ADD A BOT, START with real taps, the stick moves the player, the NET panel
@@ -17,6 +17,9 @@
 //   · rollback ?spike=40 at delay 4, rollback OFF vs ON: the same hangs freeze the one and are rolled back in the other — both exact
 //              (0 desyncs, replay = live, the server's too); delay 1: rollbacks all the time, still exact
 //   · bench    the deepest rollback at the alien cap under a 4× CPU throttle
+// P4, CORE RULES:
+//   · p4       THE REAL RUN on the gray box, in LOCAL runs: the gun pick by real taps (kept, through the input log), THE PICK's sheet by a real
+//              tap, THE CRASH / THE BLACKOUT / THE OVERLORD's bar / LIGHTS ON, the end card (the awards, replay = live, a lab run never counts)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { mkdirSync } from 'node:fs';
@@ -89,9 +92,9 @@ if (want('drop')) {
 }
 
 if (want('wake')) {
-  const t = await open('bots=3&watch=1&run=1&drop=1&back=6');
+  const t = await open('bots=3&watch=1&run=1&drop=1&back=12');
   ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.L.idleFrom[1] >= 200; })()", 90000), 'WAKE: seat 1 went silent → IDLE');
-  ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return n.L.wakes >= 1 && n.L.mode[1] === 0 && n.stats.tick > n.L.wakeAt[1] + 40; })()", 60000), 'WAKE: it came back 6 s later → asked, was woken through the log, and plays again');
+  ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return n.L.wakes >= 1 && n.L.mode[1] === 0 && n.stats.tick > n.L.wakeAt[1] + 40; })()", 60000), 'WAKE: it came back 12 s later (past the 8 s give-up) → asked, was woken through the log, and plays again');
   const s = await live(t.p);
   ok(s.hashBad === 0 && s.bots.every(x => x && x.hashBad === 0), `WAKE: the woken phone and everyone else agree (0 hash mismatches; ${s.hashOk} compared here)`);
   await waitFor(t.p, 'window.__lo.bots[1].stats && window.__lo.bots[1].stats.tick > 0 && Math.abs(window.__lo.bots[1].stats.tick - window.__lo.net.stats.tick) < 30', 10000);
@@ -102,7 +105,7 @@ if (want('wake')) {
 
 if (want('away')) {
   // (what a locked iPhone does: this page goes silent for 6 s, 10 s into the run — the bot marks it idle; back, it asks, is woken, plays)
-  const t = await open('bots=1&auto=1&run=1&drop=me&back=6');
+  const t = await open('bots=1&auto=1&run=1&drop=me&back=12');
   ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.L.idleFrom[0] >= 200 && n.L.wakes >= 1 && n.L.mode[0] === 0 && n.stats.tick > n.L.wakeAt[0] + 40 && n.stats.live; })()", 90000), 'AWAY: this phone went silent → marked IDLE by the other → back: woken through the log and playing');
   const s = await live(t.p);
   ok(s.hashBad === 0 && s.bots[0].hashBad === 0 && s.hashOk > 10, `AWAY: in step after it (idle from tick ${s.idleFrom[0]}, ${s.hashOk} hashes compared, 0 differ)`);
@@ -231,7 +234,7 @@ if (want('phone')) {
   const t = await open('');
   ok(await waitFor(t.p, "!!document.querySelector('.lo-lobby .lo-main')"), 'PHONE: the lobby at 390 × 844');
   if (OUT) await t.p.screenshot({ path: join(OUT, 'lobby.png') });
-  await t.p.tap('.lo-lobby .lo-main');
+  await t.p.evaluate(() => [...document.querySelectorAll('.lo-btn')].find(x => x.textContent === 'HOST A ROOM').click());
   ok(await waitFor(t.p, "!!document.querySelector('.lo-room .lo-code') && /^[A-Z]{5}$/.test(document.querySelector('.lo-code').textContent)"), 'PHONE: HOST A ROOM → a 5-letter code');
   await t.p.evaluate(() => [...document.querySelectorAll('.lo-btn')].find(x => x.textContent === 'ADD A BOT').click());
   ok(await waitFor(t.p, "[...document.querySelectorAll('.lo-seat-w')].some(x => x.textContent === 'BOT')", 30000), 'PHONE: ADD A BOT → a bot takes the next seat');
@@ -249,10 +252,13 @@ if (want('phone')) {
   ok(x1 > x0 + 256 * 40, `PHONE: the stick moves the player (x ${Math.round(x0 / 256)} → ${Math.round(x1 / 256)} pt in 0.9 s)`);
   // a tap on an alien locks it; a tap on empty floor lets go
   ok(await waitFor(t.p, 'window.__lo.net.L.S.alive > 0', 20000), 'PHONE: aliens are down');
-  const at = await t.p.evaluate(() => { const S = window.__lo.net.L.S, c = document.querySelector('.lo-canvas').getBoundingClientRect(); for (let a = 0; a < S.aon.length; a++) if (S.aon[a]) { const k = Math.min(c.width / 360, c.height / 640), ox = (c.width - 360 * k) / 2, oy = (c.height - 640 * k) / 2; return { a, x: c.left + ox + S.ax[a] / 256 * k, y: c.top + oy + S.ay[a] / 256 * k }; } return null; });
+  // (P4: an alien that has LANDED, IN RANGE of this trooper — a lock holds only on one the gun can reach; the tap goes where it is drawn)
+  const FIND = "(() => { const S = window.__lo.net.L.P, c = document.querySelector('.lo-canvas').getBoundingClientRect(), k = Math.min(c.width / 360, c.height / 640), ox = (c.width - 360 * k) / 2, oy = (c.height - 640 * k) / 2, R = S.trng[0] * 256 * 0.8; for (let a = 0; a < 64; a++) { if (!S.aon[a] || S.ast[a] === 0) continue; const dx = S.ax[a] - S.tx[0], dy = S.ay[a] - S.ty[0]; if (dx * dx + dy * dy > R * R) continue; const y = c.top + oy + S.ay[a] / 256 * k; if (y > 844 * 0.5) continue; return { a, x: c.left + ox + S.ax[a] / 256 * k, y }; } return null; })()";
+  await waitFor(t.p, FIND, 20000);
+  const at = await t.p.evaluate(FIND);
   if (at && at.y < 844 * 0.5) {
     await t.p.touchscreen.tap(at.x, at.y);
-    ok(await waitFor(t.p, 'window.__lo.net.L.S.tls[0] >= 0', 3000), `PHONE: a tap on an alien locks it (slot ${at.a})`);
+    ok(await waitFor(t.p, 'window.__lo.net.L.S.tls[0] >= 0 || window.__lo.net.L.P.tls[0] >= 0', 3000), `PHONE: a tap on an alien locks it (slot ${at.a})`);
     await t.p.touchscreen.tap(195, 330);
   } else ok(true, 'PHONE: (no alien in the top half at that moment — the lock-on is covered by the bots\' logs)');
   await t.p.tap('.lo-net-btn');
@@ -264,6 +270,81 @@ if (want('phone')) {
   ok(await t.p.evaluate(() => { const r = document.querySelector('.lo-net-btn').getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }), 'PHONE: the NET button is a 44 pt target');
   noErrors(t, 'PHONE');
   await t.close();
+}
+
+
+// ---- P4, CORE RULES: THE REAL RUN on the gray box — LOCAL runs (PRACTICE: the same net + engine over a tree in the page; nothing leaves it)
+const world = p => p.evaluate(() => { const n = window.__lo.net; if (!n || !n.L) return null; const S = n.L.S, P = n.L.P, me = n.stats.me; return { tick: S.tick, wave: P.wave, ph: P.ph, over: S.over, lab: S.lab, gun: Array.from(P.tgun).slice(0, P.n), n: P.n, me, alive: P.alive, boss: P.boss, won: P.won, dark: P.dark, wreck: P.wreck, crash: P.crash, gate: P.gate, tpk: Array.from(P.tpk), tdl: Array.from(P.tdl), hp: Array.from(P.thp), cards: Array.from(P.tcn) }; });
+const shot = async (t, name) => { if (OUT) await t.p.screenshot({ path: join(OUT, name) }); };
+const tapText = (p, sel, text) => p.evaluate((q, x) => { const el = [...document.querySelectorAll(q)].find(e => e.textContent.includes(x)); if (!el) return false; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }, sel, text);
+if (want('p4')) {
+  // THE START SCREEN at 390 × 844, by real taps: the gun pick (one tap, kept), PRACTICE's switches, START PRACTICE
+  const t = await open('');
+  ok(await waitFor(t.p, "!!document.querySelector('.lo-lobby .lo-guns')"), 'P4: the start screen — the gun pick');
+  const guns = await t.p.evaluate(() => [...document.querySelectorAll('.lo-gun')].map(e => { const r = e.getBoundingClientRect(); return { n: e.querySelector('.lo-gun-n').textContent, on: e.classList.contains('lo-on'), w: r.width, h: r.height }; }));
+  ok(guns.length === 2 && guns[0].n === 'RAILGUN' && guns[1].n === 'LASER' && guns[0].on && !guns[1].on && guns.every(g => g.h >= 44 && g.w >= 44), `P4: RAILGUN / LASER, two 44 pt+ targets, the railgun lit first (${guns.map(g => `${g.n} ${Math.round(g.w)}×${Math.round(g.h)}`).join(' · ')})`);
+  await t.p.tap('.lo-gun[data-gun="1"]');
+  ok(await t.p.evaluate(() => document.querySelector('.lo-gun[data-gun="1"]').classList.contains('lo-on') && !document.querySelector('.lo-gun[data-gun="0"]').classList.contains('lo-on') && localStorage.getItem('lo:gun') === '1'), 'P4: one tap picks the LASER (kept on this phone)');
+  ok(await t.p.evaluate(() => { const els = [...document.querySelectorAll('.lo-lobby button, .lo-lobby input')]; return els.every(e => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.right <= innerWidth + 0.5 && r.left >= -0.5; }) && document.documentElement.scrollWidth <= innerWidth; }), 'P4: every control on the start screen is a 44 pt target inside 390 pt');
+  await shot(t, 'p4-lobby.png');
+  const bots = await tapText(t.p, '.lo-prac .lo-btn', 'BOTS'); await t.p.touchscreen.tap(bots.x, bots.y); await t.p.touchscreen.tap(bots.x, bots.y);
+  ok(await t.p.evaluate(() => [...document.querySelectorAll('.lo-prac .lo-btn')].map(e => e.textContent).join('|') === 'BOTS 2|WAVE 1|GOD OFF'), 'P4: PRACTICE — BOTS 2 by two taps');
+  const go = await tapText(t.p, '.lo-btn', 'START PRACTICE'); await t.p.touchscreen.tap(go.x, go.y);
+  ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.L.S.wave >= 1 && n.L.S.alive > 0; })()", 30000), 'P4: START PRACTICE → a LOCAL run with 2 bots, wave 1 is on');
+  let w = await world(t.p);
+  ok(w.n === 3 && w.gun[w.me] === 1 && w.lab === 0, `P4: the starting gun travelled through the input log — this phone holds the LASER (guns by seat: ${w.gun.join(' ')})`);
+  ok(await t.p.evaluate(() => /LOCAL/.test(document.querySelector('.lo-top').textContent)), 'P4: the top line says LOCAL');
+  await shot(t, 'p4-wave1.png');
+  // a refresh keeps the gun on the start screen
+  await t.p.reload({ waitUntil: 'load' });
+  ok(await waitFor(t.p, "!!document.querySelector('.lo-gun[data-gun=\"1\"].lo-on')"), 'P4: after a reload the LASER is still the picked gun');
+  noErrors(t, 'P4 start');
+  await t.close();
+
+  // THE PICK by a real tap: a wave is cleared → the sheet (3 cards, the timer) → a tap → the card is this trooper's → the next wave
+  const k = await open('local=1&wave=2&god=1&bots=2&gun=0');
+  ok(await waitFor(k.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.L.P.ph === 2; })()", 180000), 'P4 PICK: wave 2 is cleared (this phone standing, GOD on, two bots playing) → THE PICK');
+  ok(await waitFor(k.p, "!!document.querySelector('.lo-pick:not([hidden]) .lo-card')", 3000), 'P4 PICK: the sheet is up');
+  const sheet = await k.p.evaluate(() => { const cs = [...document.querySelectorAll('.lo-card')].map(e => { const r = e.getBoundingClientRect(); return { n: e.querySelector('.lo-card-n').textContent, w: r.width, h: r.height, r: r.right }; }); return { cs, t: document.querySelector('.lo-pick-t').textContent, vote: !document.querySelector('.lo-vote').hidden }; });
+  ok(sheet.cs.length === 3 && new Set(sheet.cs.map(c => c.n)).size === 3 && sheet.cs.every(c => c.h >= 44 && c.w >= 44 && c.r <= 390.5) && /^\d+ s/.test(sheet.t) && !sheet.vote, `P4 PICK: three different cards, 44 pt+ each, the 10 s timer running, no CALL IT A NIGHT before the overlord (${sheet.cs.map(c => c.n).join(' · ')} — ${sheet.t})`);
+  await shot(k, 'p4-pick.png');
+  w = await world(k.p);
+  const wantCard = w.tdl[w.me * 3 + 1];
+  const card = await k.p.evaluate(() => { const r = document.querySelectorAll('.lo-card')[1].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await k.p.touchscreen.tap(card.x, card.y);
+  ok(await waitFor(k.p, `(() => { const P = window.__lo.net.L.P; return P.tpk[${w.me}] === ${wantCard} || P.wave > 2; })()`, 5000), 'P4 PICK: a tap on the 2nd card → the world holds that pick');
+  ok(await waitFor(k.p, "window.__lo.net.L.P.wave === 3 && window.__lo.net.L.P.ph === 1", 20000), 'P4 PICK: everyone picked → the breather → wave 3');
+  w = await world(k.p);
+  ok(w.cards[w.me * 6 + wantCard] >= 1 && await k.p.evaluate(() => document.querySelector('.lo-pick').hidden), `P4 PICK: the card is this trooper's (card ${wantCard}); the sheet is gone`);
+  noErrors(k, 'P4 pick');
+  await k.close();
+
+  // THE EVENTS + THE OVERLORD on the gray box (the bot brain on this phone, GOD on): the crash's corner, the blackout, the health bar, LIGHTS ON
+  const e = await open('local=1&wave=7&god=1&bots=3&auto=1');
+  ok(await waitFor(e.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.L.P.wave === 7 && n.L.P.crash > 0 && n.L.P.crash < 45; })()", 30000), 'P4 EVENTS: wave 7 — THE CRASH\'s corner glows before the wreck lands');
+  await shot(e, 'p4-crash.png');
+  ok(await waitFor(e.p, 'window.__lo.net.L.P.wreck > 0', 10000) && await e.p.evaluate(() => /WAVE 7 — THE CRASH/.test(document.querySelector('.lo-wave').textContent)), 'P4 EVENTS: the wreck lands; the wave\'s own line said so');
+  ok(await waitFor(e.p, 'window.__lo.net.L.P.wave === 8 && window.__lo.net.L.P.dark === 1 && window.__lo.net.L.P.alive > 6', 240000), 'P4 EVENTS: wave 8 — THE BLACKOUT');
+  await shot(e, 'p4-blackout.png');
+  ok(await waitFor(e.p, "window.__lo.net.L.P.boss > 0 && !document.querySelector('.lo-boss').hidden", 420000), 'P4 EVENTS: wave 10 — THE OVERLORD is down, its health bar is up');
+  await sleep(2500); await shot(e, 'p4-overlord.png');
+  ok(await waitFor(e.p, 'window.__lo.net.L.P.won > 0', 300000), 'P4 EVENTS: THE OVERLORD beaten → LIGHTS ON');
+  ok(await waitFor(e.p, "document.querySelector('.lo-boss').hidden && / · OVERTIME/.test(document.querySelector('.lo-top').textContent) && / · LAB/.test(document.querySelector('.lo-top').textContent)", 5000), 'P4 EVENTS: the bar is gone; the top line says OVERTIME (+ LAB: a switch is on)');
+  const hashes = await e.p.evaluate(() => { const n = window.__lo.net; return { bad: n.stats.hashBad, ok: n.stats.hashOk, bots: window.__lo.bots.map(b => b.stats && b.stats.hashBad) }; });
+  ok(hashes.bad === 0 && hashes.ok > 100 && hashes.bots.every(v => v === 0), `P4 EVENTS: four local phones in step the whole way (${hashes.ok} hashes compared, 0 differ)`);
+  noErrors(e, 'P4 events');
+  await e.close();
+
+  // THE END CARD: a run that ends (everyone gives up, no GOD) — the wave reached, the awards, replay = live, never on THE BOARD
+  const d = await open('local=1&wave=6&bots=2&auto=1&skill=-1');   // (everyone walks into the aliens: the run ends in under a minute)
+  ok(await waitFor(d.p, "!!document.querySelector('.lo-end')", 240000), 'P4 END: the run ends → the end card');
+  const end = await d.p.evaluate(() => { const el = document.querySelector('.lo-end') || document.body; return { text: el.innerText, wide: document.documentElement.scrollWidth <= innerWidth, run: window.__lo.session.runs[0] }; });
+  ok(/RUN OVER/.test(end.text) && /WAVE \d+/.test(end.text) && /MOST KILLS/.test(end.text) && /MOST REVIVES/.test(end.text) && /LAST STANDING/.test(end.text) && /EVERYONE DOWN/.test(end.text), 'P4 END: the wave reached + the three awards');
+  ok(/REPLAY ON THIS PHONE = LIVE ✓/.test(end.text) && !!end.run && end.run.ok && end.run.agree, 'P4 END: the replay of the local log = the live run; every local phone ended on the same hash');
+  ok(/A LAB RUN \(a switch was on\): never on THE BOARD/.test(end.text) && /not asked \(a local run/.test(end.text) && end.wide, 'P4 END: a lab run — nobody was asked, nothing can count; the card fits 390 pt');
+  await shot(d, 'p4-end.png');
+  noErrors(d, 'P4 end');
+  await d.close();
 }
 
 await b.close();

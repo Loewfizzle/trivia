@@ -81,12 +81,16 @@ const B_RANGE2 = sq(BRUTE.range), B_STOMP2 = sq(BRUTE.stompR), B_BLAST = BRUTE.b
 const O_SLAM = OVERLORD.slamR * FP, O_NEAR2 = sq(OVERLORD.slamNear), O_LAND = OVERLORD.landR * FP, O_SP = Math.floor(OVERLORD.speed * FP / TICK_HZ), O_SP2 = Math.floor(OVERLORD.speed2 * FP / TICK_HZ);
 const TOUCH_R = Int32Array.from(KROW.map(k => (k.r + TROOPER.r) * FP));
 const SEP = ALIEN.sep, NXS = new Int32Array(NA), NYS = new Int32Array(NA);   // (a tick's scratch: who pushes whom apart — never read across ticks)
+const MI = new Int32Array(NA), MX = new Int32Array(NA), MY = new Int32Array(NA), MR = new Int32Array(NA);   // (… and the walkers of this tick, side by side: the pair loop reads nothing else)
 const GUN_SHOT = Uint8Array.from(GUNS.map(g => g.shot));
 let GX = 0, GY = 0;   // (goal()'s answer)
 
-/** the whole world, made ONCE (typed arrays — a tick never allocates). Read it, never write it from outside the engine. */
-export function createState() {
-  const T = MAX_TROOPERS, I = n => new Int32Array(n);
+/**
+ * the whole world, made ONCE (typed arrays — a tick never allocates). Read it, never write it from outside the engine.
+ * EVERY ARRAY IS A VIEW ON ONE BLOCK (`mem`): a snapshot (lockstep.js#copyState — a rollback makes one a tick) is ONE copy, the hash ONE walk.
+ */
+function layout(I) {
+  const T = MAX_TROOPERS;
   return {
     tick: 0, over: 0, cause: 0, n: 0, rng: 0, lab: 0,
     // the run: the wave, the phase + its countdown, what is still to beam down (walkers · swarmers · brutes · the overlord · a CAST's pack),
@@ -103,14 +107,23 @@ export function createState() {
     tcn: I(T * NC), tdl: I(T * PN), tpk: I(T), tvt: I(T),
     tkl: I(T), trvs: I(T), tlu: I(T), tht: I(T), tdt: I(T), tct: I(T),
     // the aliens (a pool)
-    aon: new Uint8Array(NA), akd: I(NA), ast: I(NA), atm: I(NA), ax: I(NA), ay: I(NA), ahp: I(NA), amx: I(NA), asr: I(NA), acd: I(NA), asp: I(NA),
+    aon: I(NA), akd: I(NA), ast: I(NA), atm: I(NA), ax: I(NA), ay: I(NA), ahp: I(NA), amx: I(NA), asr: I(NA), acd: I(NA), asp: I(NA),
     avx: I(NA), avy: I(NA), atg: I(NA), apx: I(NA), apy: I(NA), abl: I(NA), adt: I(NA), add: I(NA),
     // the shots (a pool): the railgun's slugs — the damage each carries, the aliens it may still go through, the last one it hit
-    son: new Uint8Array(NS), sx: I(NS), sy: I(NS), svx: I(NS), svy: I(NS), stl: I(NS), sow: I(NS), sdm: I(NS), spr: I(NS), slh: I(NS), scr: I(NS),
+    son: I(NS), sx: I(NS), sy: I(NS), svx: I(NS), svy: I(NS), stl: I(NS), sow: I(NS), sdm: I(NS), spr: I(NS), slh: I(NS), scr: I(NS),
   };
 }
-// (the state's fields, read ONCE from a made state: the reset + the hash walk whatever the state holds — a new field is never forgotten)
-const PROTO = createState(), NUMS = Object.keys(PROTO).filter(k => typeof PROTO[k] === 'number'), ARRS = Object.keys(PROTO).filter(k => ArrayBuffer.isView(PROTO[k]));
+let MEM_LEN = 0;
+layout(n => { MEM_LEN += n; return null; });
+export function createState() {
+  const mem = new Int32Array(MEM_LEN);
+  let at = 0;
+  const S = layout(n => { const v = mem.subarray(at, at + n); at += n; return v; });
+  S.mem = mem;
+  return S;
+}
+// (the state's numbers, read ONCE from a made state: the reset + the hash walk them and the one block — a new field is never forgotten)
+const PROTO = createState(), NUMS = Object.keys(PROTO).filter(k => typeof PROTO[k] === 'number');
 
 /** a trooper's stats = its gun's row + every card it holds (called when a gun / a card is taken — never in a fight's tick) */
 function restat(S, i) {
@@ -132,7 +145,7 @@ function restat(S, i) {
  */
 export function resetState(S, seed, n, lab = 0) {
   for (let k = 0; k < NUMS.length; k++) S[NUMS[k]] = 0;
-  for (let k = 0; k < ARRS.length; k++) S[ARRS[k]].fill(0);
+  S.mem.fill(0);
   S.n = Math.max(1, Math.min(MAX_TROOPERS, n | 0)); S.rng = seedRng(seed); S.lab = lab | 0;
   S.ph = PH_OPEN; S.cd = WAVE.first; S.gate = 1; S.dmg = 100;
   const jump = S.lab & 255;
@@ -268,7 +281,7 @@ function goal(S, a, t) {
 function steer(S, a, gx, gy) {
   const sp = S.asp[a], r = KR[S.akd[a]], ox = S.ax[a], oy = S.ay[a], d = dirTo(gx - ox, gy - oy);
   let vx = Math.trunc(sp * DXI[d] / 1024), vy = Math.trunc(sp * DYI[d] / 1024);
-  moveBody(S.ax, S.ay, a, vx, vy, r);
+  moveBody(S.ax, S.ay, a, vx + NXS[a], vy + NYS[a], r);   // (its own step + the push of whoever stands on it — one move)
   let mx = S.ax[a] - ox, my = S.ay[a] - oy;
   if (mx < 0) mx = -mx; if (my < 0) my = -my;
   const ax0 = vx < 0 ? -vx : vx, ay0 = vy < 0 ? -vy : vy;
@@ -284,14 +297,13 @@ function steer(S, a, gx, gy) {
       S.ax[a] = ox; S.ay[a] = oy;   // (the blocked step is not taken: the side-step is)
       const e = S.add[a];
       vx = Math.trunc(sp * DXI[e] / 1024); vy = Math.trunc(sp * DYI[e] / 1024);
-      moveBody(S.ax, S.ay, a, vx, vy, r);
+      moveBody(S.ax, S.ay, a, vx + NXS[a], vy + NYS[a], r);
       mx = S.ax[a] - ox; my = S.ay[a] - oy;
       if (mx < 0) mx = -mx; if (my < 0) my = -my;
       if ((mx + my) * 2 < sp || --S.adt[a] === 0) { S.add[a] = (e + 8) & 15; S.adt[a] = ALIEN.detour; }
     }
   }
   S.avx[a] = vx; S.avy[a] = vy;
-  if (NXS[a] !== 0 || NYS[a] !== 0) moveBody(S.ax, S.ay, a, NXS[a], NYS[a], r);
 }
 /** one alien beams down at a beam point (the pool full → −1; the caller waits) */
 function spawn(S, kd, beam) {
@@ -497,16 +509,19 @@ export function stepInto(S, inp) {
   }
 
   // 5 — THE ALIENS. First who pushes whom apart (two bodies on one spot), then each one's turn by its kind.
-  for (let a = 0; a < NA; a++) { NXS[a] = 0; NYS[a] = 0; }
+  let mv = 0;
   for (let a = 0; a < NA; a++) {
-    if (!aon[a] || ast[a] !== A_MOVE || S.akd[a] === K_OVERLORD) continue;
-    for (let b = a + 1; b < NA; b++) {
-      if (!aon[b] || ast[b] !== A_MOVE || S.akd[b] === K_OVERLORD) continue;
-      const R = KR[S.akd[a]] + KR[S.akd[b]], dx = ax[b] - ax[a];
+    NXS[a] = 0; NYS[a] = 0;
+    if (aon[a] && ast[a] === A_MOVE && S.akd[a] !== K_OVERLORD) { MI[mv] = a; MX[mv] = ax[a]; MY[mv] = ay[a]; MR[mv] = KR[S.akd[a]]; mv++; }
+  }
+  for (let i = 0; i < mv; i++) {
+    const xa = MX[i], ya = MY[i], ra = MR[i], a = MI[i];
+    for (let j = i + 1; j < mv; j++) {
+      const R = ra + MR[j], dx = MX[j] - xa;
       if (dx >= R || dx <= -R) continue;
-      const dy = ay[b] - ay[a];
+      const dy = MY[j] - ya;
       if (dy >= R || dy <= -R) continue;
-      const adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy;
+      const adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy, b = MI[j];
       if (adx >= ady) { const s = dx >= 0 ? SEP : -SEP; NXS[a] -= s; NXS[b] += s; } else { const s = dy >= 0 ? SEP : -SEP; NYS[a] -= s; NYS[b] += s; }
     }
   }
@@ -663,7 +678,8 @@ export function stepInto(S, inp) {
 export function hashOf(S) {
   let h = 0x811c9dc5 | 0;
   for (let k = 0; k < NUMS.length; k++) h = Math.imul(h ^ S[NUMS[k]], 16777619);
-  for (let k = 0; k < ARRS.length; k++) { const A = S[ARRS[k]], len = A.length; for (let i = 0; i < len; i++) h = Math.imul(h ^ A[i], 16777619); }
+  const M = S.mem, len = M.length;
+  for (let i = 0; i < len; i++) h = Math.imul(h ^ M[i], 16777619);
   h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12;
   return h >>> 0;
 }

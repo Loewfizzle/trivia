@@ -13,6 +13,7 @@ const FLEE = 96 * FP, FLEE2 = FLEE * FLEE, HX = 180 * FP, HY = 255 * FP;   // (h
 const ROUND = Object.freeze([0, 2, -2, 4, -4]);
 const toward = (dx, dy) => { let d = 0, top = dx * DX[0] + dy * DY[0]; for (let k = 1; k < DIRS; k++) { const v = dx * DX[k] + dy * DY[k]; if (v > top) { top = v; d = k; } } return d; };
 const PAD = 16 * FP, sq = v => v * v;
+const SPREAD2 = (44 * FP) * (44 * FP);
 const HIT_WALK = sq(WALKER.hit * FP + PAD), HIT_BLAST = sq(BRUTE.blastR * FP + PAD), HIT_STOMP = sq(BRUTE.stompHit * FP + PAD), HIT_SLAM = sq(OVERLORD.slamR * FP + PAD), HIT_LAND = sq(OVERLORD.landR * FP + PAD);
 const LUNGE_W = (SWARMER.touch + 12) * FP * Math.floor(SWARMER.dashSpeed * FP / TICK_HZ), WX0 = WRECK[0] * FP - TR - PAD, WY1 = (WRECK[1] + WRECK[3]) * FP + TR + PAD;
 /** a bot's reaction time (ticks: a quarter of a second) + how long each wind-up lasts ([kind × 8 + state]) */
@@ -117,7 +118,6 @@ export function botInput(S, seat, mem, skill = 2) {
       break;
     }
   }
-  if (helping) { /* (the teammate first) */ }
   // aliens are about and none is in its sights (behind cover, on the other roof): it goes and finds the nearest
   else if (S.tat[seat] < 0 && nd > FLEE2) { goX = S.ax[near]; goY = S.ay[near]; pull = 1; }
   // of the 16 steps (and standing): never into a telegraph; the one farthest from its nearest alien — a pull to where it wants to be
@@ -136,6 +136,8 @@ export function botInput(S, seat, mem, skill = 2) {
     }
     const cx = goX - px, cy = goY - py;
     let score = m - Math.floor((cx * cx + cy * cy) / pull);
+    // (not on top of a teammate: one blast should never catch two — unless it is there to revive)
+    if (!helping) for (let j = 0; j < S.n; j++) { if (j === seat || S.tst[j] !== UP) continue; const ex = S.tx[j] - px, ey = S.ty[j] - py, e2 = ex * ex + ey * ey; if (e2 < SPREAD2) score -= (SPREAD2 - e2) * 4; }
     const deep = inDanger(S, px, py);
     if (deep > 0) score -= FLEE2 * 64 + deep * 8;
     if (score > top) { top = score; best = k; }

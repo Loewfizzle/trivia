@@ -63,7 +63,7 @@ test('P2 — NET FEEL in the lab: a bot is a whole client with the same rollback
   assert.match(lab, /else if \(m\.name === 'late' && net\) net\.noteLate\(m\.data\.seat, m\.data\.from, m\.data\.to\);/, 'THROTTLED: the late timer of a bot reaches the wait classes of the page');
   assert.match(net, /say\('late', \{ seat: me, from: p0, to: prod - 1, ms: gap \}\);/);
   assert.match(lab, /createNet\(\{ db, match: m, uid, input, watch: OPT\.watch, onEvent, bendAt: OPT\.desync \? 200 : -1, rollback: OPT\.rollback, ownDelay: OPT\.ownDelay \? OPT\.delay : 0, spike: OPT\.spike, spikeSeed: 9001 \}\);/);
-  assert.match(lab, /hostMatch\(db, m, uid, \{ seed: [^}]+, delay: roomDelay\(OPT\.delay\) \}\)/, 'the meta.d of the room stays what the rules take (2 … 8) — a lower delay is the own delay of each phone');
+  assert.match(lab, /hostMatch\(db, m, uid, \{ seed: [^}]+, delay: roomDelay\(OPT\.delay\), lab: local \? OPT\.lab \|\| 0 : 0 \}\)/, 'the meta.d of the room stays what the rules take (2 … 8) — a lower delay is the own delay of each phone');
   assert.match(lab, /lightsout-lab\?join=\$\{match\.toUpperCase\(\)\}/, 'A REAL SECOND DEVICE: the room shows its join link');
   // (the net + the lockstep import no view: feel.js + the bench are the lab's / the view's)
   for (const f of ['engine.js', 'lockstep.js', 'replay.js', 'net.js', 'bot.js', 'tuning.js', 'rng.js']) assert.ok(![...read(`${LO}${f}`).matchAll(/from '([^']+)'/g)].some(m => /feel|bench/.test(m[1])), `${f} imports no view math`);
@@ -80,4 +80,34 @@ test('THE VIEW: the colour rules + no layout read in a frame', () => {
   const css = read('css/lightsout-lab.css');
   assert.ok([...css.matchAll(/^\.([a-z-]+)/gm)].every(m => m[1].startsWith('lo-')), 'every class is lo-');
   assert.match(css, /\.lo-net-btn \{[^}]*min-width: 56px; min-height: 44px;/); assert.match(css, /\.lo-btn \{ min-height: 52px;/); assert.match(css, /\.lo-code-in \{[^}]*font-size: 22px;/, 'inputs ≥ 16 px');
+});
+
+test('P4 — THE REAL RUN in the lab: the gun pick + THE PICK travel as input bytes; PRACTICE is LOCAL (no database); a lab switch never leaves the phone; the view makes nothing in a frame', () => {
+  const lab = read(`${LO}lab.js`), loc = read(`${LO}lab-local.js`), view = read(`${LO}lab-view.js`), css = read('css/lightsout-lab.css');
+  // the starting gun + the pick ride on the byte until the world holds them (no side channel: the log is the only thing that travels)
+  assert.match(lab, /if \(W\.ph === PH_OPEN\) \{ lockQ\.length = 0; return packInput\(move, W\.tgun\[me\] === gun \? 0 : gunHalf\(gun\)\); \}/);
+  assert.match(lab, /if \(pickWant >= 0 && W\.tpk\[me\] < 0\) return packInput\(move, pickHalf\(pickWant\)\);/);
+  assert.match(lab, /if \(W\.won && \(W\.tvt\[me\] === 1\) !== voteWant\) return packInput\(move, voteWant \? VOTE_ON : VOTE_OFF\);/, 'CALL IT A NIGHT: only once the overlord is beaten');
+  assert.match(lab, /store\('lo:gun', String\(i\)\)/, 'the gun is kept on this phone');
+  // a switch (a jump to a wave, GOD) = a LOCAL run by force; only a local host writes `meta.lab`
+  assert.match(lab, /local: P\.get\('local'\) === '1' \|\| P\.has\('wave'\) \|\| P\.get\('god'\) === '1',/);
+  assert.match(lab, /local = createLocalDb\(\); db = local\.client\(\); uid = 'you';/);
+  assert.match(lab, /if \(local\) server = 'not asked \(a local run: nothing left this phone\)';/);
+  // lab-local.js: the same net over a tree in memory — no database, no network
+  assert.deepEqual([...loc.replace(/\/\/.*$/gm, '').matchAll(/from '([^']+)'/g)].map(m => m[1]).sort(), ['./bot.js', './engine.js', './net.js']);
+  assert.doesNotMatch(loc.replace(/\/\/.*$/gm, ''), /firebase|fetch\(|WebSocket|XMLHttpRequest|import\(/);
+  assert.match(loc, /return q\[2\] === 'n' \? v === cur \+ 1 : read\(path\) === null && v === String\(cur\);/, 'a seat is taken with the counter: two bots never share one');
+  // THE PICK's sheet is built once a pick, then only set in place (never re-rendered under a finger)
+  assert.match(lab, /if \(!pickUi \|\| pickUi\.key !== key\) \{/); assert.match(lab, /hud\.bossFill\.style\.transform = `scaleX\(/, 'the bar of the overlord moves by transform only');
+  // ZERO GARBAGE IN THE LIVE FRAME: the view's draw makes no object, array, closure or string
+  const i = view.indexOf('    draw(S, o) {'), j = view.indexOf('    close() {', i), draw = view.slice(i, j).replace(/\/\/.*$/gm, '');
+  assert.ok(i > 0 && j > i && draw.length > 6000);
+  assert.doesNotMatch(draw, /\bnew \w|=>|\[\s*\]|\{\s*\}|\.\.\.|\.(map|filter|slice|concat|push|forEach|keys|entries|join)\(|`/, 'draw(): nothing is made in a frame');
+  assert.doesNotMatch(draw, /getBoundingClientRect|clientWidth|offsetWidth/, 'no layout read in a frame');
+  // every tap target of the new pieces is ≥ 44 pt; no capsule shapes (NO PILLS)
+  for (const [cls, min] of [['lo-gun', 72], ['lo-card', 104], ['lo-vote', 48], ['lo-btn.lo-sm', 48]]) {
+    const at = css.indexOf(`.${cls} {`), rule = at >= 0 ? css.slice(at, css.indexOf('}', at)) : '';
+    assert.ok(rule.includes(`min-height: ${min}px`), `.${cls}: a ${min} pt target`);
+  }
+  assert.doesNotMatch(css, /border-radius: (999|9999|50)px|border-radius: 100px/);
 });

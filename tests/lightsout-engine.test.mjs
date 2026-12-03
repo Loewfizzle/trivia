@@ -454,7 +454,7 @@ test('OVERTIME never ends by a clock: every wave tougher (health, damage, more o
   const B = resetState(createState(), 3, 1, labOf(15, true)); run(B, WAVE.first + 3);
   assert.ok(B.boss > 0 && B.bmax === Math.floor(OVERLORD.hp * (100 + OVERLORD.hpPer) / 100), 'wave 15: the overlord again, tougher');
   // (a hit in OVERTIME is harder)
-  const H = field(1, { lab: labOf(12) }); put(H, 0, K_WALKER, 120, 360, { st: A_REC, tm: 1e9 }); run(H, 1); assert.equal(H.thp[0], H.tmhp[0] - Math.floor(ALIEN.touch * 130 / 100));
+  const H = field(1, { lab: labOf(12) }); put(H, 0, K_WALKER, 120, 360, { st: A_REC, tm: 1e9 }); run(H, 1); assert.equal(H.thp[0], H.tmhp[0] - Math.floor(ALIEN.touch * (100 + ALIEN.dmgOver * 2) / 100));
 });
 
 test('THE LAB\'s switches (never on THE BOARD): a jump to a wave hands out that many cards less one; GOD = nothing hurts', () => {
@@ -481,8 +481,12 @@ test('THE HASH: a uint32 over EVERYTHING the state holds — equal worlds agree,
   assert.equal(hashOf(B), h); assert.ok(nums >= 30 && arrs >= 60, `${nums} numbers + ${arrs} arrays, every one in the hash`);
   // (the hash + the reset walk the state's own field list: a new field can not be forgotten)
   const src = code(`${LO}engine.js`);
-  assert.match(src, /const PROTO = createState\(\), NUMS = Object\.keys\(PROTO\)\.filter\(k => typeof PROTO\[k\] === 'number'\), ARRS = Object\.keys\(PROTO\)\.filter\(k => ArrayBuffer\.isView\(PROTO\[k\]\)\);/);
-  assert.match(src.slice(src.indexOf('export function hashOf')), /for \(let k = 0; k < NUMS\.length; k\+\+\)[\s\S]*for \(let k = 0; k < ARRS\.length; k\+\+\)/);
+  // (every array is a VIEW on the state's one block `mem`: the reset fills it, the hash walks it, a snapshot copies it — whatever the state holds)
+  const S0 = createState();
+  for (const [k, v] of Object.entries(S0)) if (k !== 'mem' && ArrayBuffer.isView(v)) assert.ok(v.buffer === S0.mem.buffer && v instanceof Int32Array, `S.${k} is a view on the one block`);
+  assert.equal(Object.entries(S0).filter(([k, v]) => k !== 'mem' && ArrayBuffer.isView(v)).reduce((n, [, v]) => n + v.length, 0), S0.mem.length, 'the views cover the block exactly');
+  assert.match(src, /const PROTO = createState\(\), NUMS = Object\.keys\(PROTO\)\.filter\(k => typeof PROTO\[k\] === 'number'\);/);
+  assert.match(src.slice(src.indexOf('export function hashOf')), /for \(let k = 0; k < NUMS\.length; k\+\+\)[\s\S]*const M = S\.mem, len = M\.length;\s*for \(let i = 0; i < len; i\+\+\) h = Math\.imul\(h \^ M\[i\], 16777619\);/);
 });
 
 test('ZERO GARBAGE IN A TICK: the world is typed arrays made once; stepInto + hashOf (and everything a tick calls) allocate nothing', () => {

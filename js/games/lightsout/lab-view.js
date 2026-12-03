@@ -1,5 +1,5 @@
-// LIGHTS OUT — THE LAB's VIEW (P1 — docs/lightsout.md "THE LAB"): a plain 2D top-down canvas — circles + lines, no art (the models come in
-// P3, the look in P6 / P7). It only READS the engine's state. THE COLOUR RULES: the aliens one green family with glowing eyes · the
+// LIGHTS OUT — THE LAB's VIEW (docs/lightsout.md "THE LAB"): a plain 2D top-down canvas — circles + lines, no art: THE GRAY BOX (the models are
+// P3's lab, the look P6 / P7). It only READS the engine's state. THE COLOUR RULES: the aliens one green family with glowing eyes · the
 // players CYAN · BLUE · VIOLET · WHITE with a glowing ring · RED = danger only (a downed player, low health) · no gold.
 // The world steps 20 times a second; the picture is drawn every frame BETWEEN the last two ticks (a view-only blend — floats are fine
 // here: nothing drawn is ever read by the rules). Sizes come from a ResizeObserver, never from a layout read in the frame.
@@ -8,13 +8,17 @@
 // eases to the corrected one (feel.js#createEase — ≤ 150 ms, a big gap snaps). The player's OWN trooper is drawn where the lab says
 // (`own` — feel.js#createOwn: the world's + the pending inputs), its shots + its aim line start from that drawn spot. Display only:
 // nothing here writes the world.
-import { FP, ARENA, BOXES, BEAMS, TROOPER, ALIEN, SHOT, TICK_MS } from './tuning.js';
-import { UP, DOWNED, OUT } from './engine.js';
+import { FP, ARENA, GAP, BOXES, WRECK, BEAMS, HELIPAD, TROOPER, ALIEN, SHOT, WALKER, SWARMER, BRUTE, OVERLORD, GUNS, CRASH, TICK_MS, TICK_HZ } from './tuning.js';
+import { UP, DOWNED, OUT, K_WALKER, K_SWARMER, K_BRUTE, K_OVERLORD, A_DROP, A_WIND, A_DASH, A_WIND2 } from './engine.js';
 import { createEase, createOwn } from './feel.js';
 
 export const SEAT_COLORS = Object.freeze(['#35e0ff', '#4d7dff', '#b06bff', '#ffffff']);
 export const SEAT_NAMES = Object.freeze(['CYAN', 'BLUE', 'VIOLET', 'WHITE']);
-const GREEN = '#57f287', GREEN_DARK = '#0f5a2c', EYE = '#eaffb0', RED = '#ff3b4f';
+const GREEN = '#57f287', GREEN_DARK = '#0f5a2c', GREEN_DEEP = '#0a3a1e', EYE = '#eaffb0', RED = '#ff3b4f', WHITE = '#ffffff', CYAN = '#2de2ff';
+const KRAD = Object.freeze([WALKER.r, SWARMER.r, BRUTE.r, OVERLORD.r]), TAU = 6.2832;
+// (P4: the gray box of THE REAL RUN — the two roofs + the gap + the walkway, the wreck, every alien kind and ITS TELEGRAPH (red = danger
+//  only: where an attack is about to land), the laser's beam, the slugs, THE BLACKOUT (the floor goes dark; the aliens' glow, the rings and
+//  the shots are what is left to see). Nothing is made in a frame: no array, no closure, no string — the colours are constants.)
 
 export function createView(canvas) {
   const ctx = canvas.getContext('2d');
@@ -25,6 +29,8 @@ export function createView(canvas) {
   let stepAt = 0, lastTick = -1, heldTick = -1, lastDraw = 0;
   // (THE EASE: 4 troopers, then the aliens — an alien's offset belongs to its serial, never to a re-used slot)
   const NT = 4, NA = ALIEN.max, ease = createEase(NT + NA), eas = new Int32Array(NA), own = createOwn();
+  // (the hit flash: an alien's health as last drawn + when it last dropped — the view's own memory, never the world's)
+  const vhp = new Int32Array(NA), vfl = new Float64Array(NA), DASH = [5, 5], SOLID = [], DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
   const fit = () => {
     k = Math.min(w / ARENA.w, h / ARENA.h); ox = (w - ARENA.w * k) / 2; oy = (h - ARENA.h * k) / 2;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
@@ -79,80 +85,146 @@ export function createView(canvas) {
       const a = o.a >= 0 ? o.a : lastTick === S.tick ? Math.max(0, Math.min(1, (now - stepAt) / TICK_MS)) : 1;
       if (lastDraw) ease.tick(lastDraw, now);
       lastDraw = now;
-      // (where the own trooper is DRAWN, less where the world has it: its shots start from the drawn one and fly into their true line)
-      const mine = o.own && me >= 0, leadX = mine ? own.x - (ptx[me] + (S.tx[me] - ptx[me]) * a) : 0, leadY = mine ? own.y - (pty[me] + (S.ty[me] - pty[me]) * a) : 0;
+      const mine = o.own && me >= 0, pulse = 0.5 + 0.5 * Math.sin(now / 90);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = '#05030d'; ctx.fillRect(0, 0, w, h);
-      // the roof + its glowing railing
-      ctx.fillStyle = '#0c1020'; ctx.fillRect(ox, oy, ARENA.w * k, ARENA.h * k);
-      ctx.strokeStyle = stalled ? '#6b7393' : '#2de2ff'; ctx.lineWidth = 2; ctx.strokeRect(ox + 1, oy + 1, ARENA.w * k - 2, ARENA.h * k - 2);
-      // the beam points (the helipad first)
-      for (let b = 0; b < BEAMS.length; b++) {
-        ctx.strokeStyle = 'rgba(87, 242, 135, 0.45)'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(ox + BEAMS[b][0] * k, oy + BEAMS[b][1] * k, (b === 0 ? 26 : 18) * k, 0, 6.2832); ctx.stroke();
-      }
-      // the boxes (crates + vents)
+      // THE TWO ROOFS + their glowing railings; the gap between them; THE WALKWAY (from wave 4)
+      const gy0 = oy + GAP.y0 * k, gy1 = oy + GAP.y1 * k, gx0 = ox + GAP.x0 * k, gx1 = ox + GAP.x1 * k, rail = stalled ? '#6b7393' : CYAN;
+      ctx.fillStyle = '#0c1020'; ctx.fillRect(ox, oy, ARENA.w * k, GAP.y0 * k); ctx.fillRect(ox, gy1, ARENA.w * k, (ARENA.h - GAP.y1) * k);
+      if (!S.gate) { ctx.fillStyle = '#141a30'; ctx.fillRect(gx0, gy0, gx1 - gx0, gy1 - gy0); }
+      ctx.strokeStyle = rail; ctx.lineWidth = 2;
+      ctx.strokeRect(ox + 1, oy + 1, ARENA.w * k - 2, GAP.y0 * k - 2); ctx.strokeRect(ox + 1, gy1 + 1, ARENA.w * k - 2, (ARENA.h - GAP.y1) * k - 2);
+      if (!S.gate) { ctx.fillStyle = '#141a30'; ctx.fillRect(gx0 + 2, gy0 - 3, gx1 - gx0 - 4, 6); ctx.fillRect(gx0 + 2, gy1 - 3, gx1 - gx0 - 4, 6); ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx0, gy1); ctx.moveTo(gx1, gy0); ctx.lineTo(gx1, gy1); ctx.stroke(); }
+      // the helipad + the beam points that are active (the helipad · the lower roof from wave 4 · beside the wreck once it has landed)
+      ctx.strokeStyle = GREEN; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(ox + HELIPAD.x * k, oy + HELIPAD.y * k, HELIPAD.r * k, 0, TAU); ctx.stroke();
+      if (!S.gate) { ctx.beginPath(); ctx.arc(ox + BEAMS[1][0] * k, oy + BEAMS[1][1] * k, 20 * k, 0, TAU); ctx.stroke(); }
+      if (S.wreck) { ctx.beginPath(); ctx.arc(ox + BEAMS[2][0] * k, oy + BEAMS[2][1] * k, 16 * k, 0, TAU); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+      // the cover (crates + vents) · THE WRECK (alien fire: green → cyan, never orange) or its warning (the corner glows red before it lands)
       ctx.fillStyle = '#1b2238'; ctx.strokeStyle = '#3a4466'; ctx.lineWidth = 1;
-      for (const [bx, by, bw, bh] of BOXES) { ctx.fillRect(ox + bx * k, oy + by * k, bw * k, bh * k); ctx.strokeRect(ox + bx * k + 0.5, oy + by * k + 0.5, bw * k - 1, bh * k - 1); }
-      // the shots
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let b = 0; b < BOXES.length; b++) { const B = BOXES[b]; ctx.fillRect(ox + B[0] * k, oy + B[1] * k, B[2] * k, B[3] * k); ctx.strokeRect(ox + B[0] * k + 0.5, oy + B[1] * k + 0.5, B[2] * k - 1, B[3] * k - 1); }
+      if (S.wreck) {
+        ctx.fillStyle = '#10161f'; ctx.fillRect(ox + WRECK[0] * k, oy + WRECK[1] * k, WRECK[2] * k, WRECK[3] * k);
+        ctx.strokeStyle = pulse > 0.5 ? GREEN : CYAN; ctx.lineWidth = 2; ctx.strokeRect(ox + WRECK[0] * k + 1, oy + WRECK[1] * k + 1, WRECK[2] * k - 2, WRECK[3] * k - 2);
+      }
+      // THE BLACKOUT: the floor goes dark — everything drawn from here on glows through it
+      if (S.dark) { ctx.fillStyle = '#000000'; ctx.globalAlpha = 0.78; ctx.fillRect(ox, oy, ARENA.w * k, ARENA.h * k); ctx.globalAlpha = 1; }
+      if (S.crash > 0) {
+        ctx.fillStyle = RED; ctx.globalAlpha = 0.15 + 0.25 * pulse; ctx.fillRect(ox + WRECK[0] * k, oy + WRECK[1] * k, WRECK[2] * k, WRECK[3] * k);
+        ctx.globalAlpha = 1; ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.strokeRect(ox + WRECK[0] * k + 1, oy + WRECK[1] * k + 1, WRECK[2] * k - 2, WRECK[3] * k - 2);
+        // (the falling ship's shadow closes in)
+        const f = S.crash / CRASH.warn; ctx.beginPath(); ctx.arc(ox + (WRECK[0] + WRECK[2] / 2) * k, oy + (WRECK[1] + WRECK[3] / 2) * k, (10 + 60 * f) * k, 0, TAU); ctx.stroke();
+      }
+      // THE TELEGRAPHS (red = danger: where an attack is about to land) — under the bodies
+      ctx.strokeStyle = RED; ctx.fillStyle = RED;
+      for (let i = 0; i < NA; i++) {
+        if (!S.aon[i]) continue;
+        const st = S.ast[i], kd = S.akd[i];
+        if (st !== A_WIND && st !== A_WIND2 && st !== A_DASH && !(st === A_DROP && kd === K_OVERLORD)) continue;
+        const x = sx(S.ax[i]), y = sy(S.ay[i]);
+        if (kd === K_WALKER) { ctx.globalAlpha = 0.5; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, WALKER.hit * k, 0, TAU); ctx.stroke(); }
+        else if (kd === K_SWARMER) { ctx.globalAlpha = st === A_DASH ? 0.9 : 0.55; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (S.apx[i] / FP) * k * SWARMER.dash * (st === A_DASH ? S.atm[i] / SWARMER.dash : 1), y + (S.apy[i] / FP) * k * SWARMER.dash * (st === A_DASH ? S.atm[i] / SWARMER.dash : 1)); ctx.stroke(); }
+        else if (kd === K_BRUTE) {
+          if (st === A_WIND2) { ctx.globalAlpha = 0.25 + 0.35 * (1 - S.atm[i] / BRUTE.stompWind); ctx.beginPath(); ctx.arc(x, y, BRUTE.stompHit * k, 0, TAU); ctx.fill(); }
+          else {
+            // THE BRUTE'S WARNING: the thin aim line, the blast's circle at its end — fainter while it still follows, solid once it HOLDS; the muzzle charges brighter
+            const px = sx(S.apx[i]), py = sy(S.apy[i]), held = S.atm[i] <= BRUTE.lock, ch = 1 - S.atm[i] / (BRUTE.track + BRUTE.lock);
+            ctx.globalAlpha = held ? 0.9 : 0.45; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(px, py); ctx.stroke();
+            ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, BRUTE.blastR * k, 0, TAU); ctx.stroke();
+            if (held) { ctx.globalAlpha = 0.18 + 0.3 * ch; ctx.fill(); }
+            ctx.globalAlpha = 1; ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(x, y, (3 + 9 * ch) * k, 0, TAU); ctx.fill(); ctx.fillStyle = RED;
+          }
+        } else if (st === A_DROP) { ctx.globalAlpha = 0.2 + 0.3 * (1 - S.atm[i] / OVERLORD.land); ctx.beginPath(); ctx.arc(x, y, OVERLORD.landR * k, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.8; ctx.lineWidth = 2; ctx.stroke(); }
+        else if (st === A_WIND) { ctx.globalAlpha = 0.12 + 0.3 * (1 - S.atm[i] / OVERLORD.slamWind); ctx.beginPath(); ctx.arc(x, y, OVERLORD.slamR * k, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.9; ctx.lineWidth = 2; ctx.stroke(); }
+        else { ctx.strokeStyle = GREEN; ctx.globalAlpha = 0.4 + 0.5 * pulse; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, (OVERLORD.r + 10 + 14 * (1 - S.atm[i] / OVERLORD.castT)) * k, 0, TAU); ctx.stroke(); ctx.strokeStyle = RED; }
+      }
+      ctx.globalAlpha = 1;
+      // the slugs (the railgun's)
+      ctx.strokeStyle = WHITE; ctx.lineWidth = 2.5; ctx.beginPath();
+      // (where the own trooper is DRAWN, less where the world has it: its slugs start from the drawn one and fly into their true line)
+      const leadX = mine ? own.x - (ptx[me] + (S.tx[me] - ptx[me]) * a) : 0, leadY = mine ? own.y - (pty[me] + (S.ty[me] - pty[me]) * a) : 0, ttl0 = mine ? Math.max(1, Math.ceil(S.trng[me] * TICK_HZ / SHOT.speed)) : 1;
       for (let s = 0; s < SHOT.max; s++) {
         if (!S.son[s]) continue;
-        const f = mine && S.sow[s] === me ? S.stl[s] / SHOT.ttl : 0;
-        const x = sx(S.sx[s] - S.svx[s] * (1 - a) + leadX * f), y = sy(S.sy[s] - S.svy[s] * (1 - a) + leadY * f);
-        ctx.moveTo(x, y); ctx.lineTo(x - (S.svx[s] / FP) * k * 0.45, y - (S.svy[s] / FP) * k * 0.45);
+        const f = mine && S.sow[s] === me ? Math.min(1, S.stl[s] / ttl0) : 0;
+        const x = sx(S.sx[s] - S.svx[s] * SHOT.sub * (1 - a) + leadX * f), y = sy(S.sy[s] - S.svy[s] * SHOT.sub * (1 - a) + leadY * f);
+        ctx.moveTo(x, y); ctx.lineTo(x - (S.svx[s] * SHOT.sub / FP) * k * 0.7, y - (S.svy[s] * SHOT.sub / FP) * k * 0.7);
       }
       ctx.stroke();
-      // the aliens: one green family, glowing eyes
-      const ar = ALIEN.r * k, lock = me >= 0 ? S.tls[me] : -1;
+      // the aliens: one green family, glowing eyes — each kind its own size + shape; a hit flashes white; a drop comes down its beam
+      const lock = me >= 0 ? S.tls[me] : -1;
       let lockX = 0, lockY = 0, locked = false;
-      for (let i = 0; i < ALIEN.max; i++) {
-        if (!S.aon[i]) continue;
-        if (eas[i] !== S.asr[i]) { ease.drop(NT + i); eas[i] = S.asr[i]; }
-        const from = pas[i] === S.asr[i], x = sx((from ? pax[i] + (S.ax[i] - pax[i]) * a : S.ax[i]) + ease.ox[NT + i]), y = sy((from ? pay[i] + (S.ay[i] - pay[i]) * a : S.ay[i]) + ease.oy[NT + i]);
+      for (let i = 0; i < NA; i++) {
+        if (!S.aon[i]) { vhp[i] = 0; continue; }
+        if (eas[i] !== S.asr[i]) { ease.drop(NT + i); eas[i] = S.asr[i]; vhp[i] = S.ahp[i]; vfl[i] = 0; }
+        if (S.ahp[i] < vhp[i]) vfl[i] = now;
+        vhp[i] = S.ahp[i];
+        const kd = S.akd[i], st = S.ast[i], from = pas[i] === S.asr[i], x = sx((from ? pax[i] + (S.ax[i] - pax[i]) * a : S.ax[i]) + ease.ox[NT + i]), y = sy((from ? pay[i] + (S.ay[i] - pay[i]) * a : S.ay[i]) + ease.oy[NT + i]);
+        const flash = now - vfl[i] < 60, big = kd >= K_BRUTE;   // (a hit: the small ones flash white; a brute / the overlord only its rim — a beam on it would hold it white)
+        let ar = KRAD[kd] * k;
         if (i === lock) { lockX = x; lockY = y; locked = true; }
-        ctx.fillStyle = GREEN_DARK; ctx.beginPath(); ctx.arc(x, y, ar, 0, 6.2832); ctx.fill();
-        ctx.strokeStyle = GREEN; ctx.lineWidth = 2; ctx.stroke();
+        if (st === A_DROP) {
+          // (the beam: a soft column of light, the body growing as it lands)
+          const f = 1 - S.atm[i] / (kd === K_OVERLORD ? OVERLORD.land : ALIEN.drop);
+          ctx.strokeStyle = GREEN; ctx.globalAlpha = 0.35; ctx.lineWidth = ar * 1.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - (1 - f) * 90 * k - 6); ctx.stroke(); ctx.globalAlpha = 0.5 + 0.5 * f;
+          ar *= 0.5 + 0.5 * f;
+        }
+        ctx.fillStyle = flash && !big ? WHITE : kd === K_BRUTE ? GREEN_DEEP : GREEN_DARK;
+        ctx.beginPath();
+        if (kd === K_SWARMER) ctx.ellipse(x, y, ar * 1.25, ar * 0.8, 0, 0, TAU); else ctx.arc(x, y, ar, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = flash && big ? WHITE : GREEN; ctx.lineWidth = big ? 3 : 2; ctx.stroke();
         ctx.fillStyle = EYE; ctx.fillRect(x - ar * 0.5, y - ar * 0.25, ar * 0.32, ar * 0.32); ctx.fillRect(x + ar * 0.18, y - ar * 0.25, ar * 0.32, ar * 0.32);
-        if (i === lock) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, ar + 6, 0, 6.2832); ctx.stroke(); }
+        if (kd === K_OVERLORD) { ctx.fillStyle = EYE; ctx.globalAlpha = 0.5 + 0.5 * pulse; ctx.beginPath(); ctx.arc(x, y - ar * 0.45, ar * 0.3, 0, TAU); ctx.fill(); }   // (the glowing brain)
+        ctx.globalAlpha = 1;
+        if (kd === K_BRUTE && S.ahp[i] < S.amx[i]) { ctx.fillStyle = GREEN_DEEP; ctx.fillRect(x - ar, y - ar - 7, ar * 2, 3); ctx.fillStyle = GREEN; ctx.fillRect(x - ar, y - ar - 7, ar * 2 * S.ahp[i] / S.amx[i], 3); }
+        if (i === lock) { ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, ar + 6, 0, TAU); ctx.stroke(); }
       }
-      // the troopers: their colour + a glowing ring; DOWNED = red (danger), OUT = a faint mark
+      // the troopers: their colour + a glowing ring; DOWNED = red (danger), OUT = a faint mark, AWAY (the drop-out rule) = a dashed, dim ring
       const tr = TROOPER.r * k;
       // (THE AIM LINE: the own lock-on, from the DRAWN trooper)
-      if (mine && locked && S.tst[me] === UP) { ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx(own.x), sy(own.y)); ctx.lineTo(lockX, lockY); ctx.stroke(); }
+      if (mine && locked && S.tst[me] === UP) { ctx.strokeStyle = WHITE; ctx.globalAlpha = 0.28; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx(own.x), sy(own.y)); ctx.lineTo(lockX, lockY); ctx.stroke(); ctx.globalAlpha = 1; }
       for (let i = 0; i < S.n; i++) {
-        const self = mine && i === me, st = S.tst[i], c = SEAT_COLORS[i];
+        const self = mine && i === me, st = S.tst[i], c = SEAT_COLORS[i], away = S.taw[i] === 1;
         const x = sx(self ? own.x : ptx[i] + (S.tx[i] - ptx[i]) * a + ease.ox[i]), y = sy(self ? own.y : pty[i] + (S.ty[i] - pty[i]) * a + ease.oy[i]);
-        if (st === OUT) { ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, tr, 0, 6.2832); ctx.stroke(); continue; }
-        ctx.globalAlpha = st === DOWNED ? 0.45 : 1;
-        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, tr * 0.72, 0, 6.2832); ctx.fill();
+        if (st === OUT) { ctx.strokeStyle = WHITE; ctx.globalAlpha = 0.25; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, tr, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; continue; }
+        // THE LASER's beam (it fired within the last two ticks): from the drawn trooper to where it ends · the railgun's muzzle flash
+        if (st === UP && S.tick - S.tft[i] <= 2 && S.tgun[i] >= 0) {
+          if (!GUNS[S.tgun[i]].shot) { ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(sx(S.tex[i]), sy(S.tey[i])); ctx.stroke(); ctx.globalAlpha = 1; }
+          else { ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(x, y, tr * 0.5, 0, TAU); ctx.fill(); }
+        }
+        ctx.globalAlpha = st === DOWNED || away ? 0.45 : 1;
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, tr * 0.72, 0, TAU); ctx.fill();
         ctx.globalAlpha = 1;
         // (the glowing ring — at most four a frame: the only blur on the page)
-        ctx.strokeStyle = st === DOWNED ? RED : c; ctx.lineWidth = i === me ? 3 : 2; ctx.shadowColor = st === DOWNED ? RED : c; ctx.shadowBlur = 10;
-        ctx.beginPath(); ctx.arc(x, y, tr + 3, 0, 6.2832); ctx.stroke();
+        ctx.strokeStyle = st === DOWNED ? RED : c; ctx.lineWidth = i === me ? 3 : 2; ctx.shadowColor = st === DOWNED ? RED : c; ctx.shadowBlur = away ? 0 : 10;
+        if (away) ctx.setLineDash(DASH);
+        ctx.beginPath(); ctx.arc(x, y, tr + 3, 0, TAU); ctx.stroke();
+        if (away) ctx.setLineDash(SOLID);
         ctx.shadowBlur = 0;
+        if (S.tick - S.tht[i] <= 3) { ctx.strokeStyle = RED; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, tr + 5, 0, TAU); ctx.stroke(); }   // (it was just hurt)
         if (st === UP) {
           // (health: an arc of the ring's colour — red under a third)
-          const hp = S.thp[i] / TROOPER.hp;
-          ctx.strokeStyle = hp < 0.34 ? RED : '#ffffff'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(x, y, tr + 7, -1.5708, -1.5708 + 6.2832 * hp); ctx.stroke();
+          const hp = S.tmhp[i] > 0 ? S.thp[i] / S.tmhp[i] : 0;
+          ctx.strokeStyle = hp < 0.34 ? RED : WHITE; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(x, y, tr + 7, -1.5708, -1.5708 + TAU * hp); ctx.stroke();
         } else {
           // (the bleed-out runs down red; a revive fills white)
           const left = 1 - S.tbl[i] / TROOPER.bleed, rev = S.trv[i] / TROOPER.revive;
-          ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, tr + 7, -1.5708, -1.5708 + 6.2832 * left); ctx.stroke();
-          if (rev > 0) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, tr + 11, -1.5708, -1.5708 + 6.2832 * rev); ctx.stroke(); }
+          ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, tr + 7, -1.5708, -1.5708 + TAU * left); ctx.stroke();
+          if (rev > 0) { ctx.strokeStyle = WHITE; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, tr + 11, -1.5708, -1.5708 + TAU * rev); ctx.stroke(); }
         }
-        if (i === me) { ctx.fillStyle = '#05030d'; ctx.beginPath(); ctx.arc(x, y, tr * 0.22, 0, 6.2832); ctx.fill(); }
+        if (i === me) { ctx.fillStyle = '#05030d'; ctx.beginPath(); ctx.arc(x, y, tr * 0.22, 0, TAU); ctx.fill(); }
       }
       // the floating stick (where the thumb went down)
       if (stick) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x0, stick.y0, 44, 0, 6.2832); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(stick.x, stick.y, 20, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = WHITE; ctx.globalAlpha = 0.35; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x0, stick.y0, 44, 0, TAU); ctx.stroke();
+        ctx.fillStyle = WHITE; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(stick.x, stick.y, 20, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
       }
       if (countdown > 0) {
-        ctx.fillStyle = 'rgba(5, 3, 13, 0.6)'; ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#ffffff'; ctx.font = '900 96px Orbitron, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(String(Math.ceil(countdown / 1000)), w / 2, h / 2);
+        ctx.fillStyle = '#05030d'; ctx.globalAlpha = 0.6; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
+        ctx.fillStyle = WHITE; ctx.font = '900 96px Orbitron, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(DIGITS[Math.min(9, Math.ceil(countdown / 1000))], w / 2, h / 2);
       }
     },
     close() { if (ro) ro.disconnect(); },
