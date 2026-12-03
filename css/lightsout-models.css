@@ -1,0 +1,20 @@
+/* LIGHTS OUT P3 — THE MODELS LAB (/lightsout-models — docs/lightsout.md "THE MODELS LAB"). Prefix `lom-`. Everything fits a 390-pt phone. */
+html.lom-html, body.lom-on { margin: 0; height: 100%; background: #05030d; overflow: hidden; touch-action: pan-x pan-y; }
+.lom-app { position: fixed; inset: 0; height: 100dvh; color: var(--text, #f2f0ff); font-family: var(--font-ui, 'Chakra Petch', sans-serif); }
+.lom-wait { margin: 0; padding: 24px 16px; font-size: 16px; }
+.lom-stage { position: absolute; inset: 0; }
+.lom-stage canvas { display: block; }
+.lom-panel { position: absolute; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 8px); padding: 6px 10px; background: rgba(5, 3, 13, 0.72);
+  border: 1px solid rgba(120, 230, 255, 0.35); border-radius: 6px; font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 12px; line-height: 1.45; pointer-events: none; }
+.lom-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e9f7ff; }
+.lom-dim { color: #b9c4dc; }
+.lom-bar { position: absolute; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 74px); display: flex; gap: 6px; }
+.lom-dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 8px calc(env(safe-area-inset-bottom, 0px) + 8px); background: linear-gradient(transparent, rgba(5, 3, 13, 0.82) 30%); }
+.lom-chips, .lom-clips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lom-chips { margin-bottom: 6px; }
+.lom-b { min-height: 44px; min-width: 44px; padding: 0 10px; border: 1px solid rgba(120, 230, 255, 0.55); border-radius: 6px; background: rgba(8, 10, 24, 0.82); color: #eaf8ff;
+  font: 600 13px/1 var(--font-ui, 'Chakra Petch', sans-serif); letter-spacing: 0.04em; cursor: pointer; touch-action: manipulation; }
+.lom-chip { flex: 1 1 0; padding: 0 4px; font-size: 12px; }
+.lom-chip.is-on { border-color: #ff4fd8; color: #fff; background: rgba(60, 8, 52, 0.9); }
+.lom-clips .lom-b { flex: 1 0 auto; }
+@media (hover: hover) { .lom-b:hover { border-color: #9ff0ff; } }
