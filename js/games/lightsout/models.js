@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 
 const DIR = new URL('../../../assets/lightsout/models/', import.meta.url);
-/** a model file replaced → bump (the cache's key) */
-export const MODELS_REV = 1;
+/** a model file replaced → bump (the cache's key). 2 = P4, THE BOSSES' LOOK FIX: the brute + the overlord re-packed at the full delivered mesh, the brute's AIM 15° up */
+export const MODELS_REV = 2;
 export const CAST = Object.freeze(['trooper', 'walker', 'swarmer', 'brute', 'overlord', 'mothership', 'scout']);
 const LIN8 = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
 
@@ -43,7 +43,8 @@ export async function parseModel(buf) {
     g.setAttribute('aJ', new THREE.BufferAttribute(new Uint8Array(buf, at(A.JOINTS_0).off, n * 4).slice(), 4));
     g.setAttribute('aW', new THREE.BufferAttribute(new Uint8Array(buf, at(A.WEIGHTS_0).off, n * 4).slice(), 4, true));
   }
-  if (A._SWAY != null) { const q = new Uint8Array(buf, at(A._SWAY).off, n * 4), o = new Float32Array(n); for (let v = 0; v < n; v++) o[v] = q[v * 4] / 255; g.setAttribute('sway', new THREE.BufferAttribute(o, 1)); }
+  // (the sway = one byte a vertex, a step of its view's stride apart — P4: it rides in the normal's spare 4th byte, its accessor 3 bytes in)
+  if (A._SWAY != null) { const { off, stride } = at(A._SWAY), st = stride || 4, q = new Uint8Array(buf), o = new Float32Array(n); for (let v = 0; v < n; v++) o[v] = q[off + v * st] / 255; g.setAttribute('sway', new THREE.BufferAttribute(o, 1)); }
   { const { a, off } = at(prim.indices); g.setIndex(new THREE.BufferAttribute(a.componentType === 5125 ? new Uint32Array(buf, off, a.count).slice() : new Uint16Array(buf, off, a.count).slice(), 1)); }
   g.computeBoundingBox(); g.computeBoundingSphere();
   let pose = null;

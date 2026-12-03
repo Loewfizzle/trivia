@@ -8,9 +8,10 @@ scripts/build-jaywalk-assets.py (one mesh, vertex colours, quantized, poses in t
                                               COLOR_0's alpha 0 — the view gives it the player's colour); the pistol kept; no texture
   rigged\\walker.glb    → models/walker.glb    Smithy217 "Alien low poly" (CC0 mesh, Meshy rig): decimated, ONE 512 texture
   rigged\\swarmer.glb   → models/swarmer.glb   Meshy Pro (owned): decimated, ONE 512 texture + the emissive glow (256)
-  rigged\\brute.glb     → models/brute.glb     Meshy free plan ("3D model generated with Meshy"): decimated, ONE 512 texture + the glow (256)
-  bosses\\models\\overlord.glb → models/overlord.glb  Meshy Pro (owned), NOT rigged: decimated, ONE 512 texture + the glow, the CAPE's
-                                              sway weight a vertex (`_SWAY` — the view sways it in a vertex shader)
+  rigged\\brute.glb     → models/brute.glb     Meshy free plan ("3D model generated with Meshy"): THE FULL DELIVERED MESH (P4 — below), ONE 512
+                                              texture + the glow (256); the AIM clip's cannon raised 15° (`tilt`)
+  bosses\\models\\overlord.glb → models/overlord.glb  Meshy Pro (owned), NOT rigged: THE FULL DELIVERED MESH (P4), ONE 512 texture + the glow,
+                                              the CAPE's sway weight a vertex (`_SWAY` — the view sways it in a vertex shader)
   mothership\\mothership.glb → models/mothership.glb  Quaternius "Pancake" (CC0): its palette texture → vertex colours (the view re-tints)
   level\\scout.glb     → models/scout.glb      Quaternius "Striker" (CC0): the same
   (freefall) kenney_particlePack.zip → fx/burst.webp  4 sprites of Kenney's Particle Pack (CC0) in a 2 × 2 atlas — the death burst
@@ -27,6 +28,15 @@ attributes = a WEDGE; a collapse must map every wedge of the vertex it removes o
 the mesh manifold, weighs the border + the seams, and charges a collapse for the skin weights it would merge. The kept vertex keeps its
 own normal, UV, colour and weights (nothing is interpolated). DETERMINISTIC: re-running gives byte-identical files (the manifest's
 sha256 — tests/integration/lightsout-packer.mjs runs it twice).
+
+THE BOSSES ARE NOT DECIMATED (P4 — THE BOSSES' LOOK FIX, the owner: "they look like they're missing pieces"): the two Meshy bosses arrive
+CRACKED, not holed — the brute 1,367 open edges in 222 borders, the overlord 1,143 in 213, every one a HAIRLINE SLIT along a seam the
+delivery left unwelded (measured: no loop wider than 4 mm on the brute, 2 mm on the overlord — ~1–2 dm² of open area in all). Drawn
+double-sided at the delivered density nothing shows through but a one-pixel line in the big close-up. The collapse to 3,200 / 6,000
+triangles is what broke them: it cannot cross a border, so 200-odd slits left it the faces between — the overlord's eye folded shut, the
+chest + the cape opened into shards. Only ONE of each is ever on screen, so both ship THE FULL DELIVERED MESH (`tris=None`: welded, never
+collapsed); the horde's two (the walker, the swarmer) keep their decimation. The slits are NOT capped (half of them branch; a cap would be
+~450 sliver faces a model for a line nobody sees at game size): they stay double-sided.
 """
 import sys, os, io, json, struct, math, hashlib, heapq, zipfile
 import numpy as np
@@ -52,6 +62,8 @@ os.makedirs(OUT_M, exist_ok=True); os.makedirs(os.path.join(OUT, 'fx'), exist_ok
 # fps = the poses' sample rate · tris = the decimation's target (None = as delivered) · tex = the albedo's size (None = vertex colours)
 # a clip: (its name in the game, its name in the file, loop, the in-place speed m/s or None, trim [from, to] s or None, the length it is
 # RETIMED to (s) or None). 'auto-fall' = the fall alone (the hips' drop, found from the clip) then ≤ 1 s (DEATHS STAY SHORT AND PUNCHY).
+# tilt = a clip's HAND-SET CORRECTION: {the clip's game name: (a bone, degrees)} — that bone + everything below it turned UP by the angle
+#   about the character's side-to-side axis through the bone's joint, in every frame of the clip (the character faces +z: +z turns to +y)
 CAST = {
     'trooper': dict(src='rigged/trooper.glb', fps=20, tris=None, tex=None, flat=True, paint='Swat', credit='Quaternius — "SWAT" (CC0 1.0); Downed + Revive: Mixamo, baked',
                     clips=[('idle', 'Idle_Gun_Pointing', True, None, None, None),
@@ -71,11 +83,14 @@ CAST = {
     # THE SWARMER NEVER STANDS UP (the owner, Dec 2): its upright Attack / Hit / Death are NOT packed — the lunge + the collapse are code
     'swarmer': dict(src='rigged/swarmer.glb', fps=30, tris=1600, tex=512, glow=256, credit='Meshy (Ben\'s Pro plan — owned); Run: Mixamo "Running Crawl", baked',
                     clips=[('run', 'Run', True, 2.4, None, None)]),
-    'brute': dict(src='rigged/brute.glb', fps=20, tris=3200, tex=512, glow=256, credit='3D model generated with Meshy (free plan — the credit is required); Aim: Mixamo + hand-set, baked',
+    # THE BRUTE's AIM (the owner, P4): the delivery's hand-set cannon arm levels the barrel (≈ 2° above the horizon); the owner wants it
+    # ~15° UP so the pose matches the aim line — the right forearm (the cannon, the hand, its two cannon bones) turned 15° up at the elbow
+    'brute': dict(src='rigged/brute.glb', fps=20, tris=None, tex=512, glow=256, credit='3D model generated with Meshy (free plan — the credit is required); Aim: Mixamo + hand-set, baked',
+                  tilt={'aim': ('mixamorig:RightForeArm', 15.0)},
                   clips=[('walk', 'Walk', True, 0.49, None, None),
                          ('aim', 'Aim', True, None, None, None),
                          ('death', 'Death', False, None, 'auto-fall', None)]),
-    'overlord': dict(src='bosses/models/overlord.glb', tris=6000, tex=512, glow=256, sway=True, credit='Meshy (Ben\'s Pro plan — owned)'),
+    'overlord': dict(src='bosses/models/overlord.glb', tris=None, tex=512, glow=256, sway=True, credit='Meshy (Ben\'s Pro plan — owned)'),
     'mothership': dict(src='mothership/mothership.glb', tris=None, tex=None, flat=True, credit='Quaternius — "Pancake", Ultimate Spaceships Pack (CC0 1.0)'),
     'scout': dict(src='level/scout.glb', tris=None, tex=None, flat=True, credit='Quaternius — "Striker", Ultimate Spaceships Pack (CC0 1.0)'),
 }
@@ -283,6 +298,25 @@ def reduce_bones(j, M):
     return [joints[t] for t in used], [names[t] for t in used], J2, W2, skin
 
 
+def tilt_up(rig, W, node, deg):
+    """a clip's hand-set correction: `node` + every node below it turned `deg` UP about the side-to-side axis (x) through the node's own
+    joint — the world matrices of one frame in, a new list out (the character faces +z: a barrel along +z rises towards +y)"""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    p = W[node][:3, 3]
+    R = np.eye(4); R[:3, :3] = np.array([[1, 0, 0], [0, c, s], [0, -s, c]])
+    T0 = np.eye(4); T0[:3, 3] = -p; T1 = np.eye(4); T1[:3, 3] = p
+    X = T1 @ R @ T0
+    out = list(W)
+    for i in rig.order:   # (parents first: a node is below `node` when it is `node` or its parent is below it)
+        k, below = i, False
+        while True:
+            if k == node: below = True; break
+            if k not in rig.parent: break
+            k = rig.parent[k]
+        if below: out[i] = X @ W[i]
+    return out
+
+
 def sample_clips(j, bn, spec, used_joints, skin):
     """THE POSES: every kept clip → rows (frames + 1 wrap row) × bones × (quat 4 + translation 3 + pad 1), float64; + the clip table"""
     rig = Rig(j, bn)
@@ -291,6 +325,7 @@ def sample_clips(j, bn, spec, used_joints, skin):
     hips = next((nd for nd in skin['joints'] if j['nodes'][nd].get('name', '').lower().endswith(('hips', 'body'))), skin['joints'][0])
     rows, table, report = [], {}, []
     fps = spec['fps']
+    names = {j['nodes'][i].get('name', ''): i for i in range(len(j['nodes']))}
     for gname, fname, loop, speed, trim, retime in spec['clips']:
         a = rig.anim(fname); L = rig.length(a); ch = rig.channels(a)
         t0, t1 = 0.0, L
@@ -316,6 +351,7 @@ def sample_clips(j, bn, spec, used_joints, skin):
             if loop: tt = t0 + (f % frames) / frames * src_len
             else: tt = t0 + min(f, frames - 1) / (frames - 1) * src_len
             W = rig.world_at(ch, tt)
+            if gname in spec.get('tilt', {}): W = tilt_up(rig, W, names[spec['tilt'][gname][0]], spec['tilt'][gname][1])
             row = []
             for b, nd in enumerate(used_joints):
                 S = W[nd] @ IBM[jidx[nd]]
@@ -328,7 +364,8 @@ def sample_clips(j, bn, spec, used_joints, skin):
             prevq = [r[0] for r in row]
             rows.append(row)
         table[gname] = dict(row=start_row, frames=frames, len=round(out_len, 4), loop=loop, **({'speed': speed} if speed else {}))
-        report.append(f'{gname} ← "{fname}" {L:.2f} s' + (f' · trim {t0:.2f}–{t1:.2f}' if (t0, t1) != (0.0, L) else '') + (f' · retimed → {out_len:.2f} s' if abs(out_len - src_len) > 1e-6 else '') + f' · {frames} frames @ {fps}' + (f' · {speed} m/s' if speed else ''))
+        report.append(f'{gname} ← "{fname}" {L:.2f} s' + (f' · trim {t0:.2f}–{t1:.2f}' if (t0, t1) != (0.0, L) else '') + (f' · retimed → {out_len:.2f} s' if abs(out_len - src_len) > 1e-6 else '') + f' · {frames} frames @ {fps}' + (f' · {speed} m/s' if speed else '')
+                      + (f' · {spec["tilt"][gname][0].split(":")[-1]} + what it carries turned {spec["tilt"][gname][1]:g}° UP' if gname in spec.get('tilt', {}) else ''))
     return rows, table, report
 
 
@@ -531,8 +568,9 @@ class GlbOut:
         if target: v['target'] = target
         if stride: v['byteStride'] = stride
         self.bin += data; self.views.append(v); return len(self.views) - 1
-    def acc(self, view, ctype, count, typ, normalized=False, mn=None, mx=None):
+    def acc(self, view, ctype, count, typ, normalized=False, mn=None, mx=None, off=0):
         a = {'bufferView': view, 'componentType': ctype, 'count': count, 'type': typ}
+        if off: a['byteOffset'] = off
         if normalized: a['normalized'] = True
         if mn is not None: a['min'] = mn; a['max'] = mx
         self.accs.append(a); return len(self.accs) - 1
@@ -550,10 +588,15 @@ def write_model(path, name, M, spec, extras, tex=None, glow=None, sway=None):
     pos = np.zeros((nv, 4), np.int16); pos[:, :3] = q
     attrs = {}
     attrs['POSITION'] = g.acc(g.view(pos.tobytes(), 34962, 8), 5122, nv, 'VEC3', mn=[int(x) for x in q.min(0)], mx=[int(x) for x in q.max(0)])
+    sway_done = False
     if not spec.get('flat'):
         Nn = M['N'] / np.maximum(np.linalg.norm(M['N'], axis=1, keepdims=True), 1e-12)
         nq = np.zeros((nv, 4), np.int8); nq[:, :3] = np.clip(np.round(Nn * 127), -127, 127)
-        attrs['NORMAL'] = g.acc(g.view(nq.tobytes(), 34962, 4), 5120, nv, 'VEC3', normalized=True)
+        nview = nq.view(np.uint8)
+        if sway is not None: nview[:, 3] = np.clip(np.round(sway * 255), 0, 255)   # (P4: the sway rides in the normal's 4th — spare — byte: 4 bytes a vertex saved)
+        nv_ = g.view(nview.tobytes(), 34962, 4)
+        attrs['NORMAL'] = g.acc(nv_, 5120, nv, 'VEC3', normalized=True)
+        if sway is not None: attrs['_SWAY'] = g.acc(nv_, 5121, nv, 'SCALAR', normalized=True, off=3); sway_done = True
     if M['UV'] is not None:
         uv = np.clip(np.round(M['UV'] * 65535), 0, 65535).astype(np.uint16)
         attrs['TEXCOORD_0'] = g.acc(g.view(uv.tobytes(), 34962, 4), 5123, nv, 'VEC2', normalized=True)
@@ -563,7 +606,7 @@ def write_model(path, name, M, spec, extras, tex=None, glow=None, sway=None):
     if extras.get('bones'):
         attrs['JOINTS_0'] = g.acc(g.view(M['J'].astype(np.uint8).tobytes(), 34962, 4), 5121, nv, 'VEC4')
         attrs['WEIGHTS_0'] = g.acc(g.view(M['W'].astype(np.uint8).tobytes(), 34962, 4), 5121, nv, 'VEC4', normalized=True)
-    if sway is not None:
+    if sway is not None and not sway_done:
         sw = np.zeros((nv, 4), np.uint8); sw[:, 0] = np.clip(np.round(sway * 255), 0, 255)
         attrs['_SWAY'] = g.acc(g.view(sw.tobytes(), 34962, 4), 5121, nv, 'SCALAR', normalized=True)
     F = M['F'].astype(np.uint16 if nv < 65536 else np.uint32)

@@ -75,6 +75,23 @@ test('THE CAST: the kept clips + their in-place speeds (NOTES.md), THE SWARMER N
   assert.ok(glbJson(`${AS}models/overlord.glb`).meshes[0].primitives[0].attributes._SWAY != null, 'the cape\'s sway weight a vertex');
 });
 
+test('THE BOSSES\' LOOK FIX (P4): the brute + the overlord ship THE FULL DELIVERED MESH (never collapsed — the collapse tore their cracked shells), the horde\'s two keep theirs; the AIM 15° up; the sway in the normal\'s spare byte', () => {
+  const lo = n => glbJson(`${AS}models/${n}.glb`).extras.lo, py = read('scripts/build-lightsout-assets.py');
+  assert.deepEqual([lo('brute').tris, lo('overlord').tris], [7643, 14503], 'the two bosses: every delivered triangle (only one of each is ever on screen)');
+  assert.deepEqual([lo('walker').tris, lo('swarmer').tris, lo('trooper').tris], [1800, 1600, 8794], 'the horde\'s two stay decimated, the trooper as delivered');
+  assert.deepEqual([lo('brute').double, lo('overlord').double], [1, 1], 'their hairline slits are not capped: both stay double-sided');
+  assert.match(py, /'brute': dict\(src='rigged\/brute\.glb', fps=20, tris=None,/); assert.match(py, /'overlord': dict\(src='bosses\/models\/overlord\.glb', tris=None,/);
+  assert.match(py, /'walker': dict\(src='rigged\/walker\.glb', fps=20, tris=1800,/); assert.match(py, /'swarmer': dict\(src='rigged\/swarmer\.glb', fps=30, tris=1600,/);
+  assert.ok(py.includes("tilt={'aim': ('mixamorig:RightForeArm', 15.0)},"), 'THE BRUTE\'s AIM: the cannon forearm turned 15° up at the elbow, in the packer (the delivery is never edited)');
+  // the overlord's sway = the 4th byte of its normals (the same view, 3 bytes in): 4 bytes a vertex saved — models.js reads it by the view's stride
+  const j = glbJson(`${AS}models/overlord.glb`), A = j.meshes[0].primitives[0].attributes, sw = j.accessors[A._SWAY], nr = j.accessors[A.NORMAL];
+  assert.deepEqual([sw.bufferView, sw.byteOffset, sw.componentType, sw.normalized, sw.count], [nr.bufferView, 3, 5121, true, nr.count]);
+  assert.equal(j.bufferViews[nr.bufferView].byteStride, 4);
+  assert.match(read(`${LO}models.js`), /const \{ off, stride \} = at\(A\._SWAY\), st = stride \|\| 4, q = new Uint8Array\(buf\)/);
+  assert.match(read(`${LO}models.js`), /export const MODELS_REV = 2;/, 'a model file replaced → the rev bumped');
+  assert.match(read(`${LO}models-lab.js`), /export const HORDE = Object\.freeze\(\{ count: 64, max: 128 \}\);/, 'the stress scene: 64 unless asked, ?count= up to 128');
+});
+
 test('A VIEW ONLY: the engine, the lockstep, the net, the replay, the bot never import the models, the horde, three.js', () => {
   for (const f of ['engine.js', 'lockstep.js', 'net.js', 'replay.js', 'bot.js', 'tuning.js', 'rng.js', 'feel.js'])
     assert.ok(![...read(`${LO}${f}`).matchAll(/from '([^']+)'/g)].some(m => /models|horde|bosses|three/.test(m[1])), `${f} imports no view`);

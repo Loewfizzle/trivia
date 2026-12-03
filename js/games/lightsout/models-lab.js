@@ -5,14 +5,15 @@
 //   STRESS — 64 aliens (walkers + swarmers) + 4 troopers + a brute + the overlord hovering + the mothership overhead, all animating, hits +
 //            deaths firing (a view-only sim on the page's own clock — not the engine)
 // The panel (fits 390 px): fps (avg + 1 % low) · draw calls · triangles · MB loaded · the tier.
-// Switches: ?panel=0 (the allocation guard's) · ?night=1 · ?stress=1 · ?count=N (aliens, 0 … 64) · ?tier=0|1|2 (pinned) · ?cam=deg (the tilt, 50) · ?view=brute|overlord ·
-//           ?orbit=0 (the close views hold still) · ?zoom=1 (STRESS on the thumb camera — its default fits the whole arena)
+// Switches: ?panel=0 (the allocation guard's) · ?night=1 · ?stress=1 · ?count=N (aliens, 0 … 128; 64 unless asked — HORDE) · ?tier=0|1|2 (pinned) · ?cam=deg (the tilt, 50) ·
+//           ?view=brute|overlord · ?orbit=0 (the close views hold still) · ?yaw=deg (a still close view from another side — the look for holes) ·
+//           ?zoom=1 (STRESS on the thumb camera — its default fits the whole arena)
 import * as THREE from 'three';
 import { loadModel, loaded, rateFor } from './models.js';
 import { createKind, createMarks, createBurst, createBloom } from './horde.js';
 import { createOverlord, createShip } from './bosses.js';
 import { createTiers } from '../kit/tiers.js';
-import { ARENA, BEAMS, ALIEN as ENGINE_ALIEN } from './tuning.js';
+import { ARENA, BEAMS } from './tuning.js';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Number.isFinite(Number(Q.get(k))) ? Number(Q.get(k)) : d);
@@ -23,10 +24,13 @@ export const PT_PER_M = 36;
 const AW = ARENA.w / PT_PER_M, AH = ARENA.h / PT_PER_M;
 /** the four players' colours on the armour (red = danger only, no gold): CYAN · BLUE · VIOLET · WHITE */
 export const PLAYER_RGB = Object.freeze([[0.05, 0.85, 1.0], [0.12, 0.32, 1.0], [0.5, 0.18, 1.0], [0.9, 0.93, 1.0]]);
+/** THE STRESS SCENE's horde (the lab's own numbers — a view-only toy, not the engine's pool): 64 unless asked, `?count=` up to 128 (P4: where the frame rate breaks) */
+export const HORDE = Object.freeze({ count: 64, max: 128 });
 
 const PANEL = Q.get('panel') !== '0';   // (?panel=0: the panel's words stop — THE ALLOCATION GUARD's own switch: the text is the lab's, not the horde's)
 const STRESS = Q.get('stress') === '1', VIEW = Q.get('view') || '', ORBIT = Q.get('orbit') !== '0';
-const COUNT = Math.max(0, Math.min(ENGINE_ALIEN.max, Math.round(num('count', ENGINE_ALIEN.max))));
+const COUNT = Math.max(0, Math.min(HORDE.max, Math.round(num('count', HORDE.count))));   // (every pool below is sized from it ONCE, at the start)
+const YAW = Q.has('yaw') ? num('yaw', 0) * Math.PI / 180 : null;
 const PIN = Q.has('tier') ? Math.max(0, Math.min(2, num('tier', 2))) : null;
 let night = Q.get('night') === '1';
 const tilt = num('cam', CAM.tilt) * Math.PI / 180;
@@ -360,7 +364,7 @@ async function boot() {
     for (let k = 0; k < KINDS.length; k++) KINDS[k].update(dt);
     if (OV) OV.frame(now);
     if (MS) MS.root.rotation.y = now * 0.08;
-    if ((VIEW === 'brute' || VIEW === 'overlord') && ORBIT) camYaw = (VIEW === 'brute' ? -0.9 : 0) + Math.sin(now * 0.35) * 0.7; else if (VIEW === 'brute') camYaw = -1.25;   // (from its right: the cannon arm in profile, the barrel across the screen) else camYaw = 0;
+    if ((VIEW === 'brute' || VIEW === 'overlord') && ORBIT) camYaw = (VIEW === 'brute' ? -0.9 : 0) + Math.sin(now * 0.35) * 0.7; else if (YAW != null) camYaw = YAW; else if (VIEW === 'brute') camYaw = -1.25;   // (from its right: the cannon arm in profile, the barrel across the screen) else camYaw = 0;
     placeCam();
     burst.frame(now, renderer.domElement.height / (2 * Math.tan(CAM.fov * Math.PI / 360)));
     renderer.info.reset();
@@ -411,7 +415,7 @@ async function boot() {
     dock.append(chips, clipRow); showClips();
   }
 
-  window.__lom = { ready: true, meter, missing, tier: () => tier, setTier: t => tiers.set(t), counts: () => ({ troopers: TR ? TR.count : 0, walkers: WK ? WK.count : 0, swarmers: SW ? SW.count : 0 }), sizes: () => Object.fromEntries(names.map(n => [n, MD[n] ? { tris: MD[n].tris, size: MD[n].size, clips: MD[n].clips } : null])), act: (k, i) => CLIPS[k][i][1]() };
+  window.__lom = { ready: true, meter, missing, scene, tier: () => tier, setTier: t => tiers.set(t), counts: () => ({ troopers: TR ? TR.count : 0, walkers: WK ? WK.count : 0, swarmers: SW ? SW.count : 0 }), sizes: () => Object.fromEntries(names.map(n => [n, MD[n] ? { tris: MD[n].tris, size: MD[n].size, clips: MD[n].clips } : null])), act: (k, i) => CLIPS[k][i][1]() };
   requestAnimationFrame(frame);
 }
 boot();
