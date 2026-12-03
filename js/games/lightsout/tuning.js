@@ -267,6 +267,10 @@ export const NET = Object.freeze({
   throttleMs: 100,                      // a pump this late after the last one = this phone's own timer drifted (the wait class THROTTLED)
   hangMs: 250,                          // a wait of the confirmed world this long = a HANG (told to the lab: when, how long, which class)
   spikeMinMs: 150, spikeMaxMs: 600,     // the lab's `?spike=N`: an injected hang lasts this long (seeded)
+  // SOLO NEVER WAITS ON THE NETWORK (P6): a one-seat run plays on this phone — its log leaves BEHIND it, one write this often, never waited on
+  soloMs: 1000,                         // the solo log's upload beat (its chunks + hashes + the heartbeat in ONE write)
+  soloBatch: 400,                       // … at most this many entries a write (a line that was cut catches up in a few writes)
+  soloRetryMs: 2000,                    // a refused solo write goes again after this (three times whole, then entry by entry)
 });
 /** THE FEEL (P2 — VIEW ONLY: nothing here reaches the rules, the hash or the log — feel.js, lab-view.js) */
 export const FEEL = Object.freeze({

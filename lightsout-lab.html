@@ -15,7 +15,9 @@
   <link rel="stylesheet" href="css/lightsout-lab.css">
   <!-- LIGHTS OUT, THE NET LAB (P1 — docs/lightsout.md "THE LAB"): UNLISTED (noindex nofollow, linked from nowhere), OPEN (no gate).
        No art: a plain top-down canvas over the real engine + the real lockstep net. NOTHING COUNTS: no profile, no XP, no board —
-       it writes only its own match under lo/{code} and asks /api/report for the replay's verdict at a run's end. -->
+       it writes only its own match under lo/{code} and asks /api/report for the replay's verdict at a run's end.
+       P6 — THE WORLD: the run is drawn in 3D (js/games/lightsout/view3d.js, loaded by itself; ?view=2d = the gray box). three.js from its CDN, as every 3D page. -->
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
 </head>
 <body class="lo-lab-on">
   <main id="app" class="lo-app"><p class="lo-p">Opening the lab…</p></main>

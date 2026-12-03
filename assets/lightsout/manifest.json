@@ -7,5 +7,7 @@
  "models/scout.glb": "86114201d7d41b074e782d1b1ddd379d4fc3e03dace3a37bd38b2408ed6723d5",
  "models/swarmer.glb": "5948356acd9d8c4bc0502cfbc33940f917d1cf170715e9a74274790936c4a9eb",
  "models/trooper.glb": "cde724e7176e1bbb7f95f0767798b92f3d23b6f1dda2f2b4014ab96ae545f94c",
- "models/walker.glb": "ef53bf43dc35d79437052053dd2406b41c07bf11f5d87479df9bf25740bbdf18"
+ "models/walker.glb": "ef53bf43dc35d79437052053dd2406b41c07bf11f5d87479df9bf25740bbdf18",
+ "world/sky-day.webp": "60ff0aca128881bc23d2a83bb05050af156021ae67c803f915f2f0d318f62421",
+ "world/sky-night.webp": "7ed7c9a3bf62be94726a733a691f0423ab902e2a35252734f3bbe2e840d9359e"
 }

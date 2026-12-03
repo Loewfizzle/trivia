@@ -40,6 +40,8 @@ import { benchResim } from './lab-bench.js';
 import { FP, ALIEN, NET, TICK_MS, TICK_HZ, GUNS, CARDS, CATS, RARE_NAMES, PICK, EVENTS } from './tuning.js';
 import { createLocalDb, localBot } from './lab-local.js';
 import { inputStats } from './hold.js';
+import { seedFor, skyOf, skyRow } from './look.js';
+import { lazyImport } from '../../ui/lazy-import.js';
 
 const meter = installWsMeter();   // (before initFirebase() loads the SDK: the socket it opens is the counted one)
 const P = new URLSearchParams(location.search);
@@ -53,11 +55,25 @@ const OPT = {
   // P5 — the bots play like PEOPLE by default (`?botp=sharp|decent|first` — bot.js#PROFILES)
   botp: ['sharp', 'decent', 'first'].includes(P.get('botp')) ? P.get('botp') : 'decent',
   wave: Math.max(0, Math.min(60, Math.floor(num('wave', 0)))), god: P.get('god') === '1', local: P.get('local') === '1' || P.has('wave') || P.get('god') === '1',
+  // P6 — `?cut=N`: N seconds into the run THE LINE IS CUT (the socket goes offline; the page keeps playing) — `&back=M` brings it back M s later.
+  // SOLO NEVER WAITS ON THE NETWORK: a solo run plays on with 0 freezes and its log lands when the line is back
+  cut: Math.max(0, num('cut', 0)),
+  // P6 — THE WORLD: `?view=2d` = the gray box · `?look=day|night|auto` (a HOST's pick for its matches — it rides in the seed) · `?sky=0|1` (the
+  // variant, a host's) · `?tier=0|1|2` (pinned) · `?bg=full` (the background at the canvas's own resolution — the A/B) · `?fps=1` (the meter's
+  // line, always on) · `?hud=0` (nothing over the canvas in a wave — the A/B for the page's own words)
+  view2d: P.get('view') === '2d', look: ['day', 'night', 'auto'].includes(P.get('look')) ? P.get('look') : '', sky: P.has('sky') ? (num('sky', 0) ? 1 : 0) : -1,
+  tier: P.has('tier') ? Math.max(0, Math.min(2, Math.floor(num('tier', 2)))) : null, bg: P.get('bg') === 'full' ? 'full' : 'half', fps: P.get('fps') === '1', hud: P.get('hud') !== '0',
 };
 const stored = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch { /* fine */ } };
 /** THE STARTING GUN: the one tapped on the start screen (kept on this phone); `?gun=0|1` picks it for a test */
 let gun = P.has('gun') ? (num('gun', 0) === 1 ? 1 : 0) : stored('lo:gun') === '1' ? 1 : 0;
+/** THE LOOK (the match kit's AUTO · DAY · NIGHT): the HOST's pick, resolved once when it hosts and written into the seed — locked for the match, the same on every phone */
+let lookPick = OPT.look || (['day', 'night'].includes(stored('lo:look')) ? stored('lo:look') : 'auto'), V3 = null;
+async function nightNow() {
+  if (lookPick === 'day' || lookPick === 'night') return lookPick === 'night';
+  try { const K = await lazyImport(import('../kit/look.js'), '../kit/look.js'); return !(await K.sunUpNow(Date.now())); } catch { const hr = new Date().getHours(); return hr < 7 || hr >= 19; }
+}
 let buildOn = false, buildSeen = '', pickWant = -1, voteWant = false, pickUi = null, waveSeen = 0, waveNote = '', waveNoteAt = 0, local = null;
 if (!OPT.watch) OPT.bots = Math.min(3, OPT.bots);
 const app = document.getElementById('app');
@@ -67,7 +83,7 @@ const code = () => 'bcdfghjklmnpqrstvwxz'.split('').sort(() => Math.random() - 0
 let db = null, uid = '', net = null, view = null, match = '', isHost = false, seats = {}, raf = 0, beat = 0, panelOn = P.get('net') === '1', lastFrame = 0, dropped = false, silent = false;
 const bots = [];   // { w, id, uid, seat, stats, over, ready }
 const mem = botMemory(), lockQ = [];
-let move = STOP;
+let move = STOP, cutDone = false;
 // (YOUR THUMB: how long from a thumb that starts to move until the DRAWN own trooper moves — measured on this device, in the frame loop)
 //  `ahead` = how many of those answers came while the WORLD's own trooper had not moved yet: the picture answered, not the network)
 const feel = { at: 0, frames: 0, lx: 0, ly: 0, still: 0, n: 0, last: 0, lastFrames: 0, ahead: 0, wx: 0, wy: 0, hist: createHist(1, 600) };
@@ -86,7 +102,8 @@ const keys = new Set();
 const session = { started: 0, runs: [], clients: {}, rtt: createHist(), ack: createHist(), verifyDown: 0, verifyUp: 0, done: false, gaveUp: false, hangs: [] };
 /** a HANG (a wait of ≥ 250 ms of someone's confirmed world): when (this device's clock), who saw it, on which seat, how long, which class */
 const noteHang = (who, d) => { if (session.hangs.length < 600) session.hangs.push({ at: Date.now(), who, seat: d.seat, ms: d.ms, cls: d.cls, all: !!d.all }); };
-window.__lo = { session, get net() { return net; }, get match() { return match; }, get view() { return view; }, get bench() { return bench; }, bots, meter, feel, result: null, opt: OPT,
+void skyRow;
+window.__lo = { session, get v3() { return !!V3; }, get net() { return net; }, get match() { return match; }, get view() { return view; }, get bench() { return bench; }, bots, meter, feel, result: null, opt: OPT,
   /** the measure tool's last step: the host removes the session's last match (a finished run — the rules let its host) so nothing is left in the database */
   clean: () => (isHost && match && db ? db.remove(loRoot(match)).then(() => true, () => false) : Promise.resolve(false)) };
 
@@ -119,7 +136,7 @@ function wireInput(canvas) {
   const pos = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.height]; };
   canvas.addEventListener('pointerdown', e => {
     const [x, y, hh] = pos(e);
-    if (y > hh / 2 && !stick.on) { stick.on = true; stick.id = e.pointerId; stick.x0 = stick.x = x; stick.y0 = stick.y = y; stick.at = performance.now(); stick.moved = false; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine */ } }
+    if (y > hh / 2 && !stick.on) { stick.on = true; stick.id = e.pointerId; stick.x0 = stick.x = x; stick.y0 = stick.y = y; stick.at = performance.now(); stick.moved = false; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine */ } paintStick(); }
     else if (y <= hh * 2 / 3) tapAt(x, y);
     e.preventDefault();
   });
@@ -128,15 +145,23 @@ function wireInput(canvas) {
     const [x, y] = pos(e), dx = x - stick.x0, dy = y - stick.y0, d = Math.hypot(dx, dy);
     stick.x = d > 44 ? stick.x0 + dx / d * 44 : x; stick.y = d > 44 ? stick.y0 + dy / d * 44 : y;
     if (d > 10) { stick.moved = true; setMove(((Math.round(Math.atan2(dy, dx) / (Math.PI / 8)) % 16) + 16) % 16); } else setMove(STOP);
+    paintStick();
   });
   const up = e => {
     if (!stick.on || e.pointerId !== stick.id) return;
     const [x, y, hh] = pos(e);
     // (a quick touch that never moved, in the band where the stick's half and the tap's two-thirds overlap = a tap)
     if (!stick.moved && performance.now() - stick.at < 250 && y <= hh * 2 / 3) tapAt(x, y);
-    stick.on = false; setMove(keyMove());
+    stick.on = false; setMove(keyMove()); paintStick();
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+}
+/** THE 3D VIEW's STICK: a ring + a knob in the page, moved by transform on a touch — nothing over the canvas changes in a frame (the gray box draws its own) */
+function paintStick() {
+  if (!hud || !hud.stick) return;
+  hud.stick.hidden = hud.knob.hidden = !stick.on;
+  if (!stick.on) return;
+  hud.stick.style.transform = `translate3d(${stick.x0 - 44}px, ${stick.y0 - 44}px, 0)`; hud.knob.style.transform = `translate3d(${stick.x - 20}px, ${stick.y - 20}px, 0)`;
 }
 const KEY_DIR = { '1,0': 0, '1,1': 2, '0,1': 4, '-1,1': 6, '-1,0': 8, '-1,-1': 10, '0,-1': 12, '1,-1': 14 };
 function keyMove() {
@@ -189,6 +214,14 @@ function gunPick() {
   paint();
   return h('div.lo-gunbox', say('lo-k', 'YOUR GUN'), row);
 }
+/** THE LOOK: three plain choices (the host's — a joiner gets the room's) */
+function lookRow() {
+  const row = h('div.lo-guns.lo-looks', { role: 'group', 'aria-label': 'The look of the matches you host' });
+  const paint = () => { for (const el of row.children) { const on = el.dataset.look === lookPick; el.classList.toggle('lo-on', on); el.setAttribute('aria-pressed', String(on)); } };
+  for (const [k, name, text] of [['auto', 'AUTO', 'The real sun'], ['day', 'DAY', 'Sunlight'], ['night', 'NIGHT', 'Neon']]) row.append(h('button.lo-gun', { type: 'button', dataset: { look: k }, onclick: () => { lookPick = k; store('lo:look', k); paint(); } }, h('span.lo-gun-n', name), h('span.lo-gun-t', text)));
+  paint();
+  return h('div.lo-gunbox', say('lo-k', 'THE LOOK — WHEN YOU HOST'), row);
+}
 const practice = { bots: Math.min(3, OPT.bots), wave: OPT.wave || 1, god: OPT.god };
 function lobby(note = '') {
   cancelAnimationFrame(raf); clearInterval(beat);
@@ -199,10 +232,11 @@ function lobby(note = '') {
   const paint = () => { bBots.textContent = `BOTS ${practice.bots}`; bWave.textContent = `WAVE ${practice.wave}`; bGod.textContent = practice.god ? 'GOD ON' : 'GOD OFF'; };
   paint();
   app.replaceChildren(h('section.lo-lobby',
-    say('lo-k', 'LIGHTS OUT · P4'), h('h1.lo-h', 'THE CORE RULES'),
-    h('p.lo-p', 'The real game on a gray box: circles and lines, no art yet. Ten waves, THE OVERLORD on wave 10, then OVERTIME.'),
+    say('lo-k', 'LIGHTS OUT · P6'), h('h1.lo-h', 'THE ROOFTOP'),
+    h('p.lo-p', V3 ? 'The real game on its rooftop, by day or by night. Ten waves, THE OVERLORD on wave 10, then OVERTIME.' : 'The real game on the gray box (this browser has no WebGL 2, or ?view=2d). Ten waves, THE OVERLORD on wave 10, then OVERTIME.'),
     note ? h('p.lo-note', note) : null,
     gunPick(),
+    lookRow(),
     isConfigured && !OPT.local ? h('button.lo-btn.lo-main', { type: 'button', onclick: () => { OPT.run = true; host(); } }, 'PLAY SOLO') : null,
     isConfigured && !OPT.local ? h('button.lo-btn', { type: 'button', onclick: () => host() }, 'HOST A ROOM') : null,
     isConfigured && !OPT.local ? h('div.lo-join', inp, h('button.lo-btn', { type: 'button', onclick: () => join(inp.value) }, 'JOIN')) : null,
@@ -242,9 +276,13 @@ function runScreen() {
   // (P5 — YOUR BUILD: a small strip of your cards as short tags — its button shows only BETWEEN waves (the pick, the breather): it never covers the play)
   const build = h('div.lo-build', { hidden: true }), buildBtn = h('button.lo-build-btn', { type: 'button', hidden: true, onclick: () => { buildOn = !buildOn; buildSeen = ''; } }, 'BUILD');
   panel.hidden = !panelOn; alarmEl.hidden = true; banner.hidden = true;
-  app.replaceChildren(h('section.lo-run', canvas, top, btn, buildBtn, build, boss, note, banner, pick, alarmEl, panel));
-  view = createView(canvas); wireInput(canvas);
-  hud = { top, banner, alarmEl, panel, boss, bossFill, note, pick, build, buildBtn, at: 0, wRate: null };
+  // (P6 — the 3D view's own page pieces: the stick's ring + knob, the countdown's digit, the meter's line — none of them changes in a wave's frame)
+  const stickEl = h('div.lo-stick', { hidden: true }), knob = h('div.lo-knob', { hidden: true }), count = h('div.lo-count', { hidden: true }), fpsEl = h('div.lo-fps', { hidden: !OPT.fps });
+  app.replaceChildren(h('section.lo-run', { class: OPT.hud ? '' : 'lo-nohud' }, canvas, top, btn, buildBtn, build, boss, note, banner, pick, alarmEl, stickEl, knob, count, fpsEl, panel));
+  const seed = (net.info().meta && net.info().meta.seed) >>> 0;
+  view = V3 ? V3.createView3D(canvas, { seed, tier: OPT.tier, bg: OPT.bg, reduce: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches }) : createView(canvas);
+  wireInput(canvas);
+  hud = { top, banner, alarmEl, panel, boss, bossFill, note, pick, build, buildBtn, at: 0, wRate: null, stick: V3 ? stickEl : null, knob, count: V3 ? count : null, fps: fpsEl, cd: -1, seed };
   if (net.L) net.L.view = true;   // (the lockstep keeps each rollback's correction for this view to ease)
   // (what the DEEPEST rollback costs on this device — once, in the countdown: the window's ticks with the alien pool full)
   if (!bench && OPT.rollback) bench = benchResim({ window: OPT.rollback, reps: 200 });
@@ -272,6 +310,7 @@ function step(now, draw) {
     if (OPT.drop === 'me') { silent = true; goOffline(); if (OPT.back) setTimeout(() => { silent = false; goOnline(); }, OPT.back); }
     else { const b = bots.find(x => x.seat === Number(OPT.drop)); if (b) b.w.postMessage({ cmd: 'drop', back: OPT.back }); }
   }
+  if (OPT.cut && !cutDone && S.tick >= OPT.cut * TICK_HZ && !local) { cutDone = true; goOffline(); if (OPT.back) setTimeout(goOnline, OPT.back); }
   // (a measured session's time is up: every bot GIVES UP — walks into the aliens — so the run ends within seconds and is verified like any other.
   //  P1's bots stood still: a kiting run whose aliens were stuck behind a box then lasted to THE CEILING)
   if (OPT.mins && !session.gaveUp && playedMs() >= OPT.mins * 60000) { session.gaveUp = true; OPT.skill = -1; for (const b of bots) b.w.postMessage({ cmd: 'skill', skill: -1 }); }
@@ -296,6 +335,8 @@ function step(now, draw) {
       feel.still = moved ? 0 : feel.still + 1; feel.lx = view.own.x; feel.ly = view.own.y;
     }
     view.draw(W, DRAW);
+    // (the 3D view's countdown: one digit in the page, set only when it changes — before tick 0, never in a wave)
+    if (hud.count) { const d = DRAW.countdown > 0 ? Math.ceil(DRAW.countdown / 1000) : 0; if (d !== hud.cd) { hud.cd = d; hud.count.hidden = !d; if (d) hud.count.textContent = String(Math.min(9, d)); } }
   }
   if (now - hud.at > 250) { hud.at = now; renderHud(now); }
 }
@@ -334,10 +375,15 @@ function panelText(now) {
     `WAITS     own ack ${s.waitOwn} · remote ${s.waitRemote} · throttled ${s.waitThrottled}`,
     `  longest ${Math.round(s.waitLongest)} · 250+ ms ${s.hangs} · all late ${s.waitAll} · ${s.waitBySeat.slice(0, s.seats).map((n, i) => `${SEAT_NAMES[i][0]}${n}`).join(' ')}`,
     `THUMB     ${feel.n ? `p50 ${feel.hist.pct(0.5)} · p95 ${feel.hist.pct(0.95)} ms (${feel.n}) · last ${feel.lastFrames} fr` : 'move the stick: measured here'}`,
-    `ROUND TRIP p50 ${s.rtt.pct(0.5)} · p95 ${s.rtt.pct(0.95)} ms (${s.rtt.count()})${s.over2s ? ` · >2 s ${s.over2s}` : ''}`,
+    // (the round trip times OTHER seats' chunks: a solo run has none — it says so instead of a row of zeros)
+    s.seats === 1 ? 'ROUND TRIP —  (solo: no other seat to time)' : `ROUND TRIP p50 ${s.rtt.pct(0.5)} · p95 ${s.rtt.pct(0.95)} ms (${s.rtt.count()})${s.over2s ? ` · >2 s ${s.over2s}` : ''}`,
     `OWN ACK   p50 ${s.ack.pct(0.5)} · p95 ${s.ack.pct(0.95)} ms · timer late ${s.throttles}×`,
+    // (P6 — SOLO NEVER WAITS ON THE NETWORK: the run plays on this phone; its log leaves behind it, one write a second)
+    ...(s.solo ? [`SOLO      runs HERE · log: ${s.sends} sends · ${s.pending} waiting`] : []),
     `HASHES    ${s.hashBad ? `MISMATCH ${s.hashBad}` : 'OK'} (${s.hashOk})`,
-    `WRITES/S  you ${rate.own.toFixed(1)}${bots.length ? ` · room ${rate.w.toFixed(1)}` : ''} · refused ${s.refused}`,
+    ...(view.meter ? [`VIEW      ${view.sky.night ? 'NIGHT' : 'DAY'} · ${view.sky.name} · tier ${view.meter.tier} · bg ${view.meter.bg}`, `  ${view.meter.fps.toFixed(1)} fps · 1% low ${view.meter.low.toFixed(1)} · calls ${view.meter.calls} (max ${view.meter.callsMax}) · ${(view.meter.tris / 1000).toFixed(0)}k tris`] : []),
+    // (a RATE over the last second — 0 once the run is over; the run's total beside it)
+    `WRITES/S  you ${rate.own.toFixed(1)}${bots.length ? ` · room ${rate.w.toFixed(1)}` : ''} · all ${s.writes} · refused ${s.refused}`,
     `DOWN      ${bots.length ? 'room' : 'you'} ${(rate.d / 1024).toFixed(0)} KB/min = ${(rate.d * 60 / 1048576).toFixed(1)} MB/h · up ${(rate.u / 1024).toFixed(0)}`,
     `IDLE      ${Array.from(L.idleFrom).slice(0, s.seats).map((t, i) => (L.mode[i] === IDLE ? `${SEAT_NAMES[i]} from ${t}` : L.mode[i] === WAKING ? `${SEAT_NAMES[i]} wakes at ${L.wakeAt[i]}` : '')).filter(Boolean).join(' · ') || 'nobody'}`,
     `REPLAY    ${hud.verdict || 'at the end of the run'}`,
@@ -444,6 +490,8 @@ function renderHud(now) {
   if (me >= 0 && W.ph === PH_PICK && !W.over && W.tst[me] !== 2 && !OPT.auto) showPick(W, me); else { hud.pick.hidden = true; if (W.ph !== PH_PICK) pickUi = null; }
   paintBuild(W, me);
   if (panelOn) hud.panel.textContent = panelText(now);
+  // (`?fps=1` — the lab's meter for a real phone: the frame rate, the 1 % low, the busiest frame's draw calls, the tier, the sky — twice a second)
+  if (OPT.fps && view.meter && now - (hud.fpsAt || 0) > 480) { hud.fpsAt = now; const m = view.meter; hud.fps.textContent = `${m.fps.toFixed(0)} fps · low ${m.low.toFixed(0)} · ${m.calls} calls (max ${m.callsMax}) · tier ${m.tier} · ${view.sky.night ? 'NIGHT' : 'DAY'} ${view.sky.name}`; }
 }
 
 // ---- a run's end: the bots' totals, the replay on this phone, the server's verdict
@@ -451,6 +499,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function finish() {
   const L = net.L, mine = { tick: L.S.tick, hash: L.hash(), wave: L.S.wave }, m = match;
   for (let t = 0; t < 60 && bots.some(b => b.seat >= 0 && !b.over); t++) await sleep(100);
+  // (P6 — SOLO: the run played on this phone; what is left of its log is sent now — a cut line: it waits here, up to a minute, never in the run)
+  if (net.stats.solo && net.stats.pending) { if (hud) { hud.banner.hidden = false; hud.banner.textContent = 'SENDING THE RUN…'; } await Promise.race([net.settled(), sleep(60000)]); if (hud) hud.banner.hidden = true; }
   await sleep(600);   // (every phone's own end has landed)
   const d0 = meter.down, u0 = meter.up, dn0 = meter.downN, un0 = meter.upN;
   let localSay = 'unread', server = 'not asked';
@@ -564,7 +614,7 @@ function onEvent(name, data) {
   else if (name === 'gone') lobby('That room is not there (any more).');
 }
 async function open(m) {
-  match = m; dropped = false; silent = false;
+  match = m; dropped = false; silent = false; cutDone = false;
   if (!OPT.watch) await takeSeat(db, m, uid);
   net = createNet({ db, match: m, uid, input, watch: OPT.watch, onEvent, bendAt: OPT.desync ? 200 : -1, rollback: OPT.rollback, ownDelay: OPT.ownDelay ? OPT.delay : 0, spike: OPT.spike, spikeSeed: 9001 });
   await net.start();
@@ -581,7 +631,10 @@ async function host(again = false) {
   const m = code();
   isHost = true;
   if (!session.started) session.started = performance.now();
-  try { await hostMatch(db, m, uid, { seed: OPT.seed >= 0 && !again ? OPT.seed : (Math.random() * 0x100000000) >>> 0, delay: roomDelay(OPT.delay), lab: local ? OPT.lab || 0 : 0 }); } catch (e) { lobby(`The room could not be opened (${e && e.message || e}). Are the database rules published?`); return; }
+  // (THE LOOK RIDES IN THE SEED — look.js: bit 0 = night, bit 1 = the sky variant; a `?seed=` is taken as it is unless `?look=` / `?sky=` say otherwise)
+  const given = OPT.seed >= 0 && !again, raw = given ? OPT.seed : (Math.random() * 0x100000000) >>> 0;
+  const seed = given && !OPT.look && OPT.sky < 0 ? raw : seedFor(raw, given && !OPT.look ? skyOf(raw).night : await nightNow(), OPT.sky);
+  try { await hostMatch(db, m, uid, { seed, delay: roomDelay(OPT.delay), lab: local ? OPT.lab || 0 : 0 }); } catch (e) { lobby(`The room could not be opened (${e && e.message || e}). Are the database rules published?`); return; }
   await open(m);
   while (bots.length < OPT.bots) addBot();
   renderRoom();
@@ -606,6 +659,8 @@ function leave(clean = false) {
 let uid0 = '';
 (async () => {
   // (a LOCAL run needs no database at all: the switches in the address start one at once)
+  // (THE 3D VIEW comes in by itself — three.js from its CDN: without it, or without WebGL 2, the lab keeps the gray box and still plays)
+  if (!OPT.view2d) V3 = await lazyImport(import('./view3d.js'), './view3d.js').then(m => (m.can3D() ? m : null), () => null);
   if (OPT.local || !isConfigured) {
     if (OPT.local && (P.has('wave') || P.has('god') || P.has('bots') || P.get('run') === '1')) { await startLocal({ bots: OPT.bots, wave: OPT.wave, god: OPT.god }); return; }
     OPT.local = true; lobby(isConfigured ? '' : 'Firebase is not configured: PRACTICE only.');

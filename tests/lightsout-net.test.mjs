@@ -380,6 +380,63 @@ test('THE SEATS: five phones at once → seats 0 … 3, each once, the fifth tol
   assert.equal(await again, 2, 'asking again = the seat it has');
 });
 
+// ---- P6 — SOLO NEVER WAITS ON THE NETWORK (docs/lightsout.md "SOLO RUNS ON THE PHONE")
+for (const [rollback, how] of BOTH) test(`SOLO NEVER WAITS ON THE NETWORK (${how}): the line CUT for most of the run → 0 freezes, 0 waits, the world on the clock every frame; the log lands when the line is back and THE REPLAY = LIVE`, async () => {
+  // (the line is cut from 8 s to 150 s: everything sent meanwhile arrives when it is back — what a dead socket's queue does)
+  const CUT0 = 8000, CUT1 = 150_000, player = { skill: 1, up: t => (t > CUT0 && t < CUT1 ? CUT1 - t + 30 : 30), down: 30 };
+  const R = await createRoom({ rollback, players: [player], seed: 4242 }), n = R.nets[0];
+  let behind = 0, frames = 0;
+  const watch = async ms => { for (let t = 0; t < ms; t += 16) { await R.run(16); if (n.L && n.L.S.tick > 0 && !n.L.S.over) { frames++; if (n.L.S.tick <= n.stats.wall || n.L.P.tick <= n.stats.wall) behind++; } } };
+  await watch(30_000);
+  assert.ok(n.stats.solo, 'one seat = SOLO');
+  player.skill = -1;                                  // (the bot gives up: the run comes to its own end — INSIDE the cut)
+  for (let t = 0; t < 110_000 && n.stats.state !== 'over'; t += 16) await watch(16);
+  assert.equal(n.stats.state, 'over', 'the run ended'); assert.ok(R.db.now() - 1_700_000_000_000 < CUT1, 'while the line was still cut');
+  assert.ok(frames > 1500 && behind === 0, `the confirmed world AND the picture were on the clock in every one of ${frames} frames (behind: ${behind})`);
+  assert.deepEqual([n.stats.stalls, n.stats.lates, n.stats.waitOwn, n.stats.waitRemote, n.stats.waitThrottled, n.stats.waitShort, n.stats.hangs, Math.round(n.stats.longest)], [0, 0, 0, 0, 0, 0, 0, 0], '0 freezes · 0 waits of any class');
+  const live = { tick: n.L.S.tick, hash: n.L.hash(), wave: n.L.S.wave };
+  // the database holds only what left before the cut — the rest is on its way
+  const before = Object.keys(R.db.read('lo/testm/in/0') || {}).length * 2;
+  assert.ok(before < live.tick - 200 && n.stats.pending > 100 && R.db.read('lo/testm/e') === null, `the log is BEHIND the run (${before} of ${live.tick} ticks in the database, ${n.stats.pending} entries waiting)`);
+  let done = false; n.settled().then(() => { done = true; });
+  await R.run(CUT1 - (R.db.now() - 1_700_000_000_000) + 3000);
+  assert.ok(done && n.stats.pending === 0, 'the line is back: the whole log landed (settled)');
+  const v = replayTree(R.db.read('lo/testm'));
+  assert.deepEqual([v.ok, v.over, v.same, v.tick, v.hash, v.wave, v.hashes.bad], [true, true, true, live.tick, live.hash, live.wave, 0], 'THE REPLAY of the database\'s log = the live run (its end + every hash it wrote)');
+  assert.ok(v.hashes.n > 50 && n.stats.refused === 0, 'the hashes rode along; nothing was refused');
+});
+
+test('SOLO — THE LOG LEAVES BEHIND THE RUN: one write a second (was twelve); a REFRESH resumes from the log with no hole; a room of two still waits for its own acks', async () => {
+  const R = await createRoom({ rollback: RB, players: [{ skill: 1 }], seed: 99 }), n = R.nets[0];
+  await R.run(20_000);
+  const w = R.db.stats.writes;
+  await R.run(20_000);
+  assert.ok(R.db.stats.writes - w >= 18 && R.db.stats.writes - w <= 23, `~1 write a second (${R.db.stats.writes - w} in 20 s)`);
+  assert.ok(n.stats.pending <= 14 && n.stats.ack.count() > 30, 'at most a second of the log waits; every write\'s answer is timed');
+  // a refresh: the fresh phone reads the log back, plays on from the first slot the database does not hold
+  R.kill(0); await R.run(2500);
+  const m = R.join(0, { skill: 1 });
+  await R.run(6000);
+  assert.ok(m.stats.solo && m.stats.live && m.stats.stalls === 0, 'the refreshed phone is solo, live, never frozen');
+  const keys = Object.keys(R.db.read('lo/testm/in/0')).map(Number).sort((a, b) => a - b);
+  assert.ok(keys.every((k, i) => k === i * 2), 'no hole in the log');
+  // the run to its end, then the replay
+  const R2 = await createRoom({ rollback: RB, players: [{ skill: -1 }], seed: 7 }), s2 = R2.nets[0];
+  assert.ok(await R2.runUntil(() => s2.stats.state === 'over', 200_000));
+  let landed = false; s2.settled().then(() => { landed = true; });
+  await R2.run(3000);
+  assert.ok(landed && s2.stats.pending === 0, 'the end rode behind the last of the log: settled');
+  const v = replayTree(R2.db.read('lo/testm'));
+  assert.deepEqual([v.ok, v.over, v.same, v.tick, v.hash], [true, true, true, s2.L.S.tick, s2.L.hash()], 'a plain solo run: the replay = live');
+  // a room of two keeps THE OWN-ACK GATE for its confirmed world
+  const slow = t => (t > 6000 ? 300 : 30);
+  const D = await createRoom({ rollback: RB, players: [{ up: slow, down: slow }, { up: slow, down: slow }] });
+  await D.run(14_000);
+  assert.ok(D.nets.every(x => !x.stats.solo && x.stats.pending === 0 && x.L.S.tick <= x.stats.wall && x.stats.waitOwn + x.stats.waitRemote > 20), 'two seats: not solo — the confirmed world waits for the database as before');
+  const src = read('js/games/lightsout/net.js'), lab = read('js/games/lightsout/lab.js');
+  assert.match(src, /solo = stats\.solo = roster\.length === 1 && me === 0/); assert.match(lab, /net\.settled\(\)/, 'the lab waits for the log before it asks for the replay');
+});
+
 test('THE COUNTS: the histogram is fixed-size (5 ms buckets to 2 s) and merges', () => {
   const h = createHist();
   for (let i = 1; i <= 100; i++) h.add(i);

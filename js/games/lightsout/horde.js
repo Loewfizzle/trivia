@@ -232,6 +232,8 @@ export function createBurst(atlas, { max = 512 } = {}) {
         one(x + Math.cos(a) * 0.2, y + 0.1, z + Math.sin(a) * 0.2, Math.cos(a) * 0.3, 0.5, Math.sin(a) * 0.3, 0.9, 1.0 * k, 3, 0.06, 0.22, 0.12, now); }   // a dark-green puff (smoke_04)
       dirty = true;
     },
+    /** ONE sprite into the ring (P6 — the wreck's alien fire, a trail): where · its velocity · its life (s) · its size · its cell (0 soft · 1 spark · 2 star · 3 smoke) · its colour */
+    emit(x, y, z, vx, vy, vz, life, size, cell, r, g, b, now) { one(x, y, z, vx, vy, vz, life, size, cell, r, g, b, now); dirty = true; },
     /** once a frame: the clock + the upload when something spawned */
     frame(now, scale) { U.uTime.value = now; U.uScale.value = scale; if (dirty) { aP.needsUpdate = aV.needsUpdate = aT.needsUpdate = aC.needsUpdate = true; dirty = false; } },
   };

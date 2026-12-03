@@ -235,6 +235,8 @@ export const CREDITS = [
   { game: 'lightsout', group: 'LIGHTS OUT', title: 'The troopers — "SWAT"', by: 'Quaternius (quaternius.com)', licence: 'CC0 1.0', link: 'https://quaternius.com/' },
   { game: 'lightsout', group: 'LIGHTS OUT', title: 'The walker — "Alien low poly"', by: 'Smithy217 (BlendSwap 66561)', licence: 'CC0 1.0', link: 'https://www.blendswap.com/blend/66561' },
   { game: 'lightsout', group: 'LIGHTS OUT', title: 'The mothership + the scout ship — "Pancake" + "Striker", Ultimate Spaceships Pack', by: 'Quaternius (quaternius.com)', licence: 'CC0 1.0', link: 'https://quaternius.com/' },
+  { game: 'lightsout', group: 'LIGHTS OUT', title: 'The skylines (day + night)', by: 'Made for NEON SPEAKEASY with Grok Imagine (xAI)', licence: 'AI-generated — made for NEON SPEAKEASY' },
+  { game: 'lightsout', group: 'LIGHTS OUT', title: 'The rooftop — Concrete 049', by: 'ambientCG (ambientcg.com)', licence: 'CC0 1.0', link: 'https://ambientcg.com/view?id=Concrete049' },
   { game: 'lightsout', group: 'LIGHTS OUT', title: 'The swarmer + the overlord', by: 'Made for NEON SPEAKEASY with Meshy (paid plan — owned)', licence: 'Owned (Meshy Pro)' },
   { game: 'lightsout', group: 'LIGHTS OUT', title: 'Some of the animation', by: 'Mixamo (Adobe) — baked into the game’s own files', licence: 'Mixamo terms — royalty-free in games', link: 'https://www.mixamo.com/' },
   { game: 'lightsout', group: 'LIGHTS OUT', title: 'The death bursts', by: 'Particle Pack by Kenney Vleugels (kenney.nl) — four of its sprites', licence: 'CC0 1.0', link: 'https://kenney.nl/assets/particle-pack' },

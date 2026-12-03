@@ -40,6 +40,12 @@
 //     pump came ≥ 100 ms after the one before, so it SAMPLED late — known for this phone, and for the seats that tell it: `noteLate`).
 //     The seat named is the FIRST one missing (lockstep.js#stall). A wait of ≥ 250 ms is a HANG; `waitAll` counts the hangs where EVERY
 //     playing seat's slot was still missing 250 ms in — nobody's seat in particular: this phone's line, or the database itself.
+// P6 — SOLO NEVER WAITS ON THE NETWORK (docs/lightsout.md "SOLO RUNS ON THE PHONE"): a match with ONE seat has nobody to stay in step
+//   with, so its own chunk counts THE MOMENT IT IS SAMPLED — the world never waits for the server's answer, never freezes, whatever the
+//   line does. The log leaves BEHIND the run: once a second ONE write carries the chunks + the hashes + the heartbeat sampled since
+//   (never waited on; a line that is cut queues them — they land when it is back). The end waits for the last write (`settled()`), THEN
+//   the server replays the tree as for any run: a run still counts ONLY from the server's replay of the log the database holds.
+//   A room of two or more is untouched: the own-ack gate stays for its CONFIRMED world.
 import { createLockstep, packChunk, labOfMeta, PLAYING, IDLE, WAKING } from './lockstep.js';
 import { rosterOf } from './replay.js';
 import { STOP_BYTE } from './engine.js';
@@ -117,6 +123,9 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
   let prod = 0, blockedAt = -1, resendAt = 0, resending = false, lastHb = -1e9, lastWakeAsk = -1e9, lastIdleTry = -1e9, wakeFirst = true;
   let inEp = false, epTick = 0, epSeat = -1, liveOnce = false, liveSince = 0, overAt = 0, hashFrom = 1, rttFrom = 0, endSent = false, closed = false;
   let wTick = -1, wSeat = -1, wFrom = 0, wAll = false, wAsked = false, ranAt = 0, lastPump = -1, spikeRng = (spikeSeed >>> 0) || 1, holdUntil = 0;
+  // (SOLO — P6: what is sampled but not sent yet [path, value, path, value …] · the writes in flight · when the last one left · who waits for the end)
+  let solo = false, soloAt = -1e9, soloFly = 0, soloBad = 0, soloRetryAt = 0;
+  const soloQ = [], soloWait = [];
   const wakeSeen = [], wakeQ = [], lastRx = [], theirs = [], theirGot = [], heldQ = [];
   // (the ticks a seat SAMPLED late — its own timer drifted: the last 8 stretches a seat, [from, to])
   const lateRing = [0, 1, 2, 3].map(() => new Int32Array(16).fill(-9)), lateAt = new Uint8Array(4);
@@ -129,6 +138,8 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
     //  seat's fault — this phone's line, or the database)
     waitOwn: 0, waitRemote: 0, waitThrottled: 0, waitShort: 0, waitMs: 0, waitLongest: 0, waitBySeat: [0, 0, 0, 0], waitAll: 0, hangs: 0,
     throttles: 0, throttleMs: 0, spikes: 0,
+    // SOLO (P6): a one-seat run never waits — `pending` = the entries of its log the database has not acknowledged yet · `sends` = its writes
+    solo: false, pending: 0, sends: 0,
     // ROLLBACK: the lockstep's own counts (rb = { n, ticks, deepest, depth[] } once the match runs) + what the re-runs cost here
     rb: null, resimMs: 0, resimMax: 0,
     writes: 0, chunks: 0, refused: 0,
@@ -206,6 +217,43 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
       if (done) done(); else resendAt = perf() + NET.resendMs;
     });
   }
+  // ---- SOLO NEVER WAITS ON THE NETWORK (P6): the log leaves behind the run
+  const soloSettle = () => { if (!soloQ.length && !soloFly) while (soloWait.length) soloWait.shift()(); };
+  /** one entry alone (after a write was refused three times whole): it lands, or it is already there (refused → dropped: the database's copy stays) */
+  function soloOne(path, v) {
+    soloFly++; stats.writes++;
+    db.set(`${root}/${path}`, v).then(() => {}, () => { stats.refused++; }).then(() => { soloFly--; stats.pending--; soloSettle(); });
+  }
+  /** what was sampled since the last write goes out in ONE write (+ the heartbeat) — never waited on. `force` = the end: at once */
+  function soloFlush(now, force) {
+    if (closed || !soloQ.length || perf() < soloRetryAt) return;
+    if (!force && now - soloAt < NET.soloMs) return;
+    if (spike > 0) {
+      // (LAB ONLY — `?spike=N`: a seeded hang holds the solo log back; the run itself never notices)
+      const at = perf();
+      if (at >= holdUntil) { spikeRng = xs32(spikeRng); if (spikeRng % 1000 < spike) { spikeRng = xs32(spikeRng); holdUntil = at + NET.spikeMinMs + spikeRng % (NET.spikeMaxMs - NET.spikeMinMs + 1); stats.spikes++; } }
+      if (at < holdUntil && !force) return;
+    }
+    soloAt = now;
+    while (soloQ.length) {
+      const list = soloQ.splice(0, NET.soloBatch * 2);
+      if (soloBad >= 3) { for (let i = 0; i < list.length; i += 2) soloOne(list[i], list[i + 1]); continue; }
+      const patch = {}, at = perf();
+      for (let i = 0; i < list.length; i += 2) patch[list[i]] = list[i + 1];
+      patch[`hb/${me}`] = db.TS; lastHb = now;
+      soloFly++; stats.writes++; stats.sends++;
+      db.update(root, patch).then(() => {
+        soloFly--; soloBad = 0; stats.pending -= list.length >> 1;
+        if (!closed) stats.ack.add(perf() - at);
+        soloSettle();
+      }, () => {
+        // (refused whole — the rules take a multi-path write all or nothing: it goes again, in order, a little later)
+        soloFly--; soloBad++; stats.refused++;
+        soloQ.unshift(...list); soloRetryAt = perf() + NET.soloRetryMs;
+      });
+    }
+    if (soloBad >= 3) soloBad = 0;
+  }
   /** a refused chunk: an idle marker took its slot (→ the log says so soon: nothing to do), or what is missing goes again */
   function resend(now) {
     let k = blockedAt;
@@ -230,6 +278,15 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
     if (blockedAt >= 0) { resend(now); if (blockedAt >= 0) return; }
     const to = Math.min(wall + delay, L.ceiling - 1);
     if (prod > to) return;
+    if (solo) {
+      // SOLO (P6): the chunk is in the log THE MOMENT IT IS SAMPLED — the world never waits for the server's answer; it leaves in the next solo write
+      while (prod <= to) {
+        mine[prod] = prod < wall ? STOP_BYTE : input(prod) & 255;
+        if (prod & 1) { const c = packChunk(mine[prod - 1], mine[prod]); if (L.addChunk(me, prod - 1, c)) { soloQ.push(`in/${me}/${prod - 1}`, c); stats.pending++; stats.chunks++; } }
+        prod++;
+      }
+      return;
+    }
     const list = [];
     while (prod <= to) {
       mine[prod] = prod < wall ? STOP_BYTE : input(prod) & 255;   // (a tick the clock has passed — a refresh, a wake — is STOP: it is only there to fill the slot)
@@ -239,11 +296,19 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
     send(list, now);
   }
   function hashTick(n) {
+    if (solo) { if (n >= hashFrom) { soloQ.push(`h/${me}/${n}`, L.hashes[n]); stats.pending++; } return; }   // (SOLO: the hash rides in the next solo write)
     if (me >= 0 && n >= hashFrom) { stats.writes++; db.set(`${root}/h/${me}/${n}`, L.hashes[n]).then(null, () => {}); }
     for (let s = 0; s < roster.length; s++) if (s !== me && theirGot[s][n]) check(s, n);
   }
   function finish(now) {
     endSent = true; overAt = perf(); state = stats.state = 'over';
+    if (solo) {
+      // SOLO (P6): the end rides behind the last of the log, in order — `settled()` says when the database holds all of it
+      soloQ.push(`e/${me}`, { t: L.S.tick, h: L.hash(), w: L.S.wave }); stats.pending++;
+      soloFlush(now, true);
+      say('over', { tick: L.S.tick, wave: L.S.wave, hash: L.hash(), cause: L.S.cause, at: now });
+      return;
+    }
     if (me >= 0) { db.expect(`${root}/e/${me}`, 'lightsout end: already written (a rejoin)'); stats.writes++; db.set(`${root}/e/${me}`, { t: L.S.tick, h: L.hash(), w: L.S.wave }).then(null, () => {}); }
     say('over', { tick: L.S.tick, wave: L.S.wave, hash: L.hash(), cause: L.S.cause, at: now });
   }
@@ -349,11 +414,14 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
       }
       wakeFirst = false;
     }));
+    // SOLO NEVER WAITS ON THE NETWORK (P6): one seat, and it is this phone's
+    solo = stats.solo = roster.length === 1 && me === 0;
     if (me >= 0) {
       const own = await db.get(`${root}/in/${me}`);   // (a refresh: this seat's own log back — its chunks count as acknowledged)
       if (closed) return;
       if (own && typeof own === 'object') for (const k in own) if (typeof own[k] === 'string') L.addChunk(me, k, own[k]);
-      prod = L.top(me);
+      // (SOLO: from the FIRST slot the database does not hold — a write that never landed before the refresh leaves no hole behind it)
+      prod = solo ? L.next(me) : L.top(me);
       // (expected for the whole match: a chunk refused because another seat marked this one idle at that slot · a hash / an end already there after a rejoin)
       db.expect(`${root}/in/${me}`, 'lightsout chunk: this seat was marked idle at that slot', NET.lifeMs); db.expect(`${root}/hb/${me}`, 'lightsout chunk: this seat was marked idle at that slot', NET.lifeMs);
       db.expect(`${root}/h/${me}`, 'lightsout hash: already written (a rejoin)', NET.lifeMs);
@@ -383,7 +451,11 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
       offs.push(db.onValue(`${root}/seat`, v => { if (state === 'wait') say('seats', v || {}); }));
       offs.push(db.onValue(`${root}/t0`, v => { if (typeof v === 'number' && state === 'wait') begin(v); }));
     },
+    /** SOLO (P6): resolves once the database holds the whole log this phone played (at once in a room: every tick there ran on acknowledged chunks) */
+    settled: () => new Promise(res => { if (!solo || (!soloQ.length && !soloFly)) res(); else soloWait.push(res); }),
     pump() {
+      // (SOLO: a run that is over still sends what is left of its log — a line that was cut, a refused write going again)
+      if (solo && state === 'over' && !closed) { soloFlush(db.now(), true); return; }
       if (state !== 'run' || closed) return;
       const now = db.now(), wall = Math.floor((now - T0) / TICK_MS);
       if (heldQ.length && perf() >= holdUntil) flush(now);
@@ -395,6 +467,7 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
       if (gap >= NET.throttleMs && me >= 0 && prod > p0 && wall >= 0) { stats.throttles++; stats.throttleMs += gap; noteLate(me, p0, prod - 1); say('late', { seat: me, from: p0, to: prod - 1, ms: gap }); }
       if (wall < 0) return;
       advance(now, wall);
+      if (solo) soloFlush(now, false);
       if (state !== 'run') return;
       watchIdle(now);
       wakeAsk();

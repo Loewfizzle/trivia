@@ -770,6 +770,18 @@ def lab_floor(manifest):
     print(f'lab/roof.webp: textures/roof-concrete-color.jpg → 512 px → {os.path.getsize(out) // 1024} KB (the models lab floor)')
 
 
+def world_art(manifest):
+    """P6 — THE WORLD's pictures: the two APPROVED skylines (level/skyline-night.png · skyline-day-v3A.png, 3072 × 1024 wraps), each cut to
+    the band the game shows — rows 20 … 700, a 2,048-px window round its moon / its sun + bridge — at 1280 × 425 (the background is drawn
+    at half the canvas's resolution: a phone shows ~600 of its pixels across). The sky VARIANTS are a grade in the view: no second picture."""
+    os.makedirs(os.path.join(OUT, 'world'), exist_ok=True)
+    for name, src, x0 in (('sky-night', 'skyline-night.png', 366), ('sky-day', 'skyline-day-v3A.png', 160)):
+        im = Image.open(art_src.need(os.path.join(SRC, 'level', src))).convert('RGB').crop((x0, 20, x0 + 2048, 700)).resize((1280, 425), Image.LANCZOS)
+        out = os.path.join(OUT, 'world', name + '.webp'); im.save(out, 'WEBP', quality=80, method=6)
+        manifest[f'world/{name}.webp'] = hashlib.sha256(open(out, 'rb').read()).hexdigest()
+        print(f'world/{name}.webp: level/{src} [{x0} … {x0 + 2048}] × [20 … 700] → 1280 × 425 → {os.path.getsize(out) // 1024} KB')
+
+
 CREDITS_MD = """# LIGHTS OUT — the packed files' credits (written by scripts/build-lightsout-assets.py)
 
 - `models/brute.glb` — **3D model generated with Meshy** (Meshy free plan: this credit is REQUIRED). Rig + Walk / Hit / Death: Meshy presets; Aim: Mixamo "Rifle Aiming Idle" + a hand-set cannon arm, baked.
@@ -779,7 +791,9 @@ CREDITS_MD = """# LIGHTS OUT — the packed files' credits (written by scripts/b
 - `models/overlord.glb` — made with Meshy on Ben's paid Pro plan (owned). Not rigged.
 - `models/mothership.glb` — "Pancake", `models/scout.glb` — "Striker": **Quaternius**, Ultimate Spaceships Pack (May 2021), CC0 1.0 (re-tinted in code).
 - `fx/burst.webp` — circle_05 · spark_04 · star_06 · smoke_04 from **Particle Pack** by Kenney Vleugels (kenney.nl), CC0 1.0.
-- `lab/roof.webp` (the models lab's floor only) — Concrete 049 from **ambientCG** (ambientcg.com), CC0 1.0.
+- `lab/roof.webp` (the roof's concrete: the game's rooftop + the models lab's floor) — Concrete 049 from **ambientCG** (ambientcg.com), CC0 1.0.
+- `world/sky-night.webp` · `world/sky-day.webp` — the two approved skylines: original art made for the game with Grok (owned), cut to the band the game shows.
+- THE ROOFTOP (the cover, the helipad, the railings, the walkway) and THE STREETS BELOW (the blocks, the lamps, the traffic) are built in code: no file.
 
 THE MIXAMO CLIPS: used only BAKED into these files (a pose a frame); the raw FBX / clip files are never committed or shipped (Adobe's terms:
 royalty-free in games, no raw redistribution, no AI training).
@@ -795,6 +809,7 @@ def main():
         sizes[name] = pack(name, spec, manifest)
     if not ONLY or 'fx' in ONLY: burst_atlas(manifest)
     if not ONLY or 'lab' in ONLY: lab_floor(manifest)
+    if not ONLY or 'world' in ONLY: world_art(manifest)
     with open(os.path.join(OUT, 'CREDITS.md'), 'w', newline='\n', encoding='utf-8') as f: f.write(CREDITS_MD)
     with open(man_path, 'w', newline='\n') as f:
         json.dump({k: manifest[k] for k in sorted(manifest)}, f, indent=1); f.write('\n')

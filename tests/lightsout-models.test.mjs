@@ -26,7 +26,7 @@ function body(src, head) {
 
 test('THE PACKED FILES = the packer\'s own output (the manifest\'s sha256), every one under its budget (game-budget.json "lightsout")', () => {
   const man = JSON.parse(read(`${AS}manifest.json`));
-  assert.deepEqual(Object.keys(man).sort(), [...CAST.map(n => `models/${n}.glb`), 'fx/burst.webp', 'lab/roof.webp'].sort(), 'the manifest names every file the packer writes');
+  assert.deepEqual(Object.keys(man).sort(), [...CAST.map(n => `models/${n}.glb`), 'fx/burst.webp', 'lab/roof.webp', 'world/sky-day.webp', 'world/sky-night.webp'].sort(), 'the manifest names every file the packer writes');
   for (const [f, sha] of Object.entries(man)) assert.equal(createHash('sha256').update(bytes(`${AS}${f}`)).digest('hex'), sha, `${f}: byte-identical to the packer's last run`);
   assert.deepEqual(readdirSync(new URL(`../${AS}models/`, import.meta.url)).sort(), CAST.map(n => `${n}.glb`).sort(), 'nothing else under models/');
   const B = JSON.parse(read('tests/integration/game-budget.json')).games.lightsout;

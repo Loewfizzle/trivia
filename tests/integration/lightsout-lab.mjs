@@ -39,11 +39,11 @@ const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const waitFor = async (p, js, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p.evaluate(js)) return true; } catch { /* loading */ } await sleep(50); } return false; };
 
-async function open(q, { w = 390, h = 844, ctx = null } = {}) {
+async function open(q, { w = 390, h = 844, ctx = null, dpr = 2 } = {}) {
   const c = ctx || await b.createBrowserContext(), p = await c.newPage(), errs = [], logs = [];
   p.on('pageerror', e => errs.push(String(e.message || e)));
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(`${m.type()}: ${m.text()}`); });
-  await p.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 });
   await p.goto(guardUrl(`${BASE}/lightsout-lab?emu&${q}`, 'lightsout-lab'), { waitUntil: 'load' });
   return { p, ctx: c, errs, logs, close: () => c.close() };
 }
@@ -440,6 +440,120 @@ if (want('p5bench')) {
   ok(H.work95 < 12 && 1000 / H.gap50 > 57 && H.late <= P.late + Math.ceil(P.frames * 0.02), `P5 FRAME (4× CPU): ${(1000 / H.gap50).toFixed(1)} fps — a frame's whole work (a tick + the draw) p50 ${H.work50.toFixed(2)} / p95 ${H.work95.toFixed(2)} ms (no card: ${P.work95.toFixed(2)}); late frames ${H.late} of ${H.frames} (no card: ${P.late} of ${P.frames} — the headless browser's own)`);
   ok(r.plain < 2 && r.rb < 4, `P5 ROLLBACK (4× CPU): the deepest rollback ${r.plain.toFixed(3)} ms (the P2 line: 2) — with EVERY gadget on all four ${r.rb.toFixed(3)} ms (worst ${r.rbWorst.toFixed(3)}; the line: a quarter of a frame, 4)`);
   await f.close();
+}
+
+// ---- P6, GROUP 0 — SOLO NEVER WAITS ON THE NETWORK (docs/lightsout.md "SOLO RUNS ON THE PHONE"): a real one-seat run on the emulators
+if (want('solo')) {
+  // (1) 30 % of this phone's writes HANG 150 … 600 ms (the lab's spike switch — what a slow 5G line does): the run never notices
+  const a = await open('run=1&auto=1&spike=300&mins=0.4&net=1');
+  ok(await waitFor(a.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.tick > 100; })()", 40000), 'SOLO: a real network run alone is on (hangs on 30 % of its writes)');
+  const mid = await a.p.evaluate(() => { const n = window.__lo.net, s = n.stats; return { solo: !!s.solo, tick: s.tick, wall: s.wall, writes: s.writes, sends: s.sends || 0, pending: s.pending || 0, waitOwn: s.waitOwn, stalls: s.stalls, spikes: s.spikes, panel: (document.querySelector('.lo-panel') || {}).textContent || '' }; });
+  console.log('    ', JSON.stringify({ ...mid, panel: undefined }));
+  ok(await waitFor(a.p, '!!window.__lo && !!window.__lo.result', 120000), 'SOLO: the run comes to its end card');
+  const r = await result(a.p), c = r.runList[0] || {};
+  console.log('    ', JSON.stringify({ stalls: r.stalls, waits: r.waits, spikes: r.spikes, writesPerSec: r.writesPerSec, ack: r.ack, runs: r.runs, replaySame: r.replaySame, serverSame: r.serverSame, run: c }));
+  if (mid.solo) {
+    ok(mid.tick >= mid.wall && mid.waitOwn === 0 && mid.stalls === 0, `SOLO: mid-run the world is ON the clock (tick ${mid.tick} · clock ${mid.wall}) — 0 own-ack waits, 0 freezes with ${mid.spikes} hangs so far`);
+    ok(/SOLO +runs HERE/.test(mid.panel), 'SOLO: the NET panel says so (runs HERE · the log behind it)');
+    ok(r.stalls[0] === 0 && r.waits.own === 0 && r.waits.short === 0 && r.spikes > 3, `SOLO: the whole run — 0 freezes, 0 waits of any class, ${r.spikes} writes hung`);
+    ok(r.writesPerSec <= 2.2, `SOLO: the log leaves in about ONE write a second (${r.writesPerSec} — a room's seat writes ~11)`);
+    ok(r.replaySame === r.runs && r.serverSame === r.runs && r.runs >= 1, `SOLO: the replay on the phone AND the server's replay = the live run (${r.replaySame} · ${r.serverSame} of ${r.runs})`);
+  } else {
+    // (the code BEFORE P6 — an old worktree on E2E_BASE: the numbers the owner saw, on the emulators)
+    console.log(`     BEFORE P6: own-ack waits ${r.waits.own} (+ ${r.waits.short} short) · freezes ${r.stalls[0]} · ${r.writesPerSec} writes a second · ${r.spikes} hangs · replay ${r.replaySame}/${r.runs}`);
+    ok(r.waits.own + r.waits.short > 0, 'BEFORE P6: a solo run waited on its own acks (the gate) — the count the owner saw is real');
+  }
+  ok(!a.errs.length, `SOLO: no page error${a.errs.length ? ': ' + a.errs.join(' | ') : ''}`);
+  await a.close();
+  if (mid.solo) {
+    // (2) THE LINE IS CUT 4 s in, back 14 s later — the run plays on, ends, and its log lands when the line is back
+    const b2 = await open('run=1&auto=1&cut=4&back=14&mins=0.2');
+    ok(await waitFor(b2.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.tick > 160 && n.stats.pending > 40; })()", 60000), 'SOLO CUT: the line is cut — the log piles up, the world runs on');
+    const cut = await b2.p.evaluate(() => { const s = window.__lo.net.stats; return { tick: s.tick, wall: s.wall, pending: s.pending, stalls: s.stalls, waitOwn: s.waitOwn }; });
+    ok(cut.tick >= cut.wall && cut.stalls === 0 && cut.waitOwn === 0, `SOLO CUT: on the clock with ${cut.pending} entries waiting — 0 freezes`);
+    ok(await waitFor(b2.p, '!!window.__lo && !!window.__lo.result', 120000), 'SOLO CUT: the run ends; the line comes back; the end card');
+    const r2 = await result(b2.p);
+    console.log('    ', JSON.stringify({ stalls: r2.stalls, waits: r2.waits, runs: r2.runs, replaySame: r2.replaySame, serverSame: r2.serverSame, run: r2.runList[0] }));
+    ok(r2.stalls[0] === 0 && r2.waits.own === 0 && r2.replaySame === r2.runs && r2.serverSame === r2.runs, `SOLO CUT: 0 freezes, and the replay (this phone's + the server's) = the live run (${r2.replaySame} · ${r2.serverSame} of ${r2.runs})`);
+    await b2.close();
+  }
+}
+
+// ---- P6, THE WORLD'S LOOK (docs/lightsout.md "THE WORLD") — LOCAL runs on the 3D view (three.js from its CDN; nothing leaves the page)
+const V3_READY = "(() => { const v = window.__lo && window.__lo.view; return !!v && v.kind === '3d' && v.meter.frames > 90 && v.meter.mb > 0.6; })()";
+/** a local run on the bot brain at a wave, GOD on, a given look + sky → the page once the 3D view draws the cast */
+async function world3d(q, o = {}) {
+  const t = await open(`local=1&god=1&auto=1&${q}`, { dpr: 3, ...o });
+  const up = await waitFor(t.p, V3_READY, 60000);
+  return { ...t, up };
+}
+const SHOTS = OUT || null;
+const snap = async (t, name) => { if (SHOTS) await t.p.screenshot({ path: join(SHOTS, `${name}.png`) }); };
+if (want('p6early')) {
+  // THE EARLY SHOTS: day + night, both variants each, the real cast + a wave of aliens — do the aliens + the troopers read against the roof?
+  for (const [look, sky] of [['day', 0], ['day', 1], ['night', 0], ['night', 1]]) {
+    const t = await world3d(`wave=5&bots=3&seed=7&look=${look}&sky=${sky}&tier=2&botp=first`);
+    ok(t.up, `P6 EARLY: ${look} · variant ${sky} — the 3D view draws (the roof, the sky, the cast)`);
+    ok(await waitFor(t.p, 'window.__lo.net.L.P.alive >= 6 && window.__lo.net.L.P.ph === 1', 30000), `P6 EARLY: ${look} · ${sky} — a wave of aliens is on the roof`);
+    await sleep(600);
+    await snap(t, `early-${look}-${sky}`);
+    ok(!t.errs.length, `P6 EARLY: ${look} · ${sky} — no page error${t.errs.length ? ': ' + t.errs.join(' | ') : ''}`);
+    if (t.logs.length) console.log('    ', t.logs.slice(0, 6).join(' || '));
+    await t.close();
+  }
+}
+
+if (want('p6moments')) {
+  // THE MOMENTS, by day + by night — each driven by the engine's own events (the lab's wave jump), each read back off the STATE
+  const P = js => `(() => { const n = window.__lo.net; if (!n || !n.L) return false; const S = n.L.P; return ${js}; })()`;
+  for (const look of ['day', 'night']) {
+    // WAVE 4 — before it the walkway is UP and the lower roof out of play; then it slams down, the lamps come on one after the other
+    let t = await world3d(`wave=3&bots=1&seed=11&look=${look}&sky=0&tier=2`);
+    ok(t.up && await waitFor(t.p, P('S.wave === 3 && S.ph === 1 && S.gate === 1 && S.tick > 80'), 30000), `P6 WALKWAY (${look}): wave 3 — the gate is shut`);
+    const before = await t.p.evaluate(() => { const w = window.__lo.view.world; return { lower: w.U.uLower.value, walk: w.root.children[3].rotation.x }; });
+    ok(before.lower === 0 && before.walk < -1.3, `P6 WALKWAY (${look}): the lower roof is out of play (${before.lower}) and the drawbridge stands up (${before.walk.toFixed(2)} rad)`);
+    await snap(t, `walkway-${look}-1-shut`);
+    await t.close();
+    t = await world3d(`wave=4&bots=1&seed=11&look=${look}&sky=0&tier=2`);
+    ok(t.up && await waitFor(t.p, P('S.gate === 0 && S.tick - S.walk >= 8 && S.tick - S.walk <= 24'), 40000), `P6 WALKWAY (${look}): wave 4 — the gate opens (the slide is on)`);
+    await snap(t, `walkway-${look}-2-slam`);
+    ok(await waitFor(t.p, P('S.gate === 0 && S.tick - S.walk >= 110'), 30000), `P6 WALKWAY (${look}): … and it is down`);
+    const after = await t.p.evaluate(() => { const w = window.__lo.view.world; return { lower: w.U.uLower.value, walk: w.root.children[3].rotation.x }; });
+    ok(after.lower === 1 && after.walk > -0.6, `P6 WALKWAY (${look}): the lower roof is lit (${after.lower}), the bridge lies down (${after.walk.toFixed(2)} rad)`);
+    await snap(t, `walkway-${look}-3-open`);
+    await t.close();
+    // WAVE 7 — THE CRASH: the scout streaks in, the hit (a flash + a short shake), the wreck burns green
+    t = await world3d(`wave=7&bots=1&seed=11&look=${look}&sky=0&tier=2`);
+    ok(t.up && await waitFor(t.p, P('S.crash > 14 && S.crash < 34'), 40000), `P6 CRASH (${look}): the corner's warning is on, the scout is in the air`);
+    await snap(t, `crash-${look}-1-flight`);
+    ok(await waitFor(t.p, P('S.wreck > 0 && S.tick - S.wreck <= 4'), 20000), `P6 CRASH (${look}): it hits`);
+    await snap(t, `crash-${look}-2-hit`);
+    ok(await waitFor(t.p, P('S.wreck > 0 && S.tick - S.wreck >= 70'), 20000), `P6 CRASH (${look}): the wreck is there`);
+    const wr = await t.p.evaluate(() => { const w = window.__lo.view.world; return { wreck: w.root.children[4].visible, corner: w.root.children[2].visible }; });
+    ok(wr.wreck && !wr.corner, `P6 CRASH (${look}): the wreck is drawn, the corner's railings are gone`);
+    await snap(t, `crash-${look}-3-wreck`);
+    await t.close();
+    // WAVE 8 — THE BLACKOUT: the lights cut (night) / the mothership over the sun (day), a flashlight cone a trooper
+    t = await world3d(`wave=8&bots=3&seed=11&look=${look}&sky=0&tier=2`);
+    ok(t.up && await waitFor(t.p, P('S.dark === 1 && S.ph === 1 && S.alive >= 4'), 40000), `P6 BLACKOUT (${look}): wave 8 — the engine's event is on`);
+    await sleep(1800);
+    const dk = await t.p.evaluate(() => { const w = window.__lo.view.world; return { dark: w.U.uDark.value, torch: Array.from(w.U.uTorchK.value), city: w.U.uCityDark.value }; });
+    ok(dk.dark > 0.95 && dk.torch.filter(k => k > 0).length === 4, `P6 BLACKOUT (${look}): the roof is dark (${dk.dark.toFixed(2)}), four flashlights are on`);
+    ok(look === 'night' ? dk.city > 0.95 : dk.city === 0, `P6 BLACKOUT (${look}): ${look === 'night' ? "the city's lights are cut" : 'the city stays in the sun (only the roof falls into the shadow)'}`);
+    await snap(t, `blackout-${look}`);
+    await t.close();
+    // WAVE 10 — THE HELIPAD lights up for THE OVERLORD's landing
+    t = await world3d(`wave=10&bots=1&seed=11&look=${look}&sky=0&tier=2`);
+    ok(t.up && await waitFor(t.p, P('S.boss > 0 && S.ast[S.boss - 1] === 0 && S.atm[S.boss - 1] < 24'), 60000), `P6 OVERLORD (${look}): wave 10 — it is landing on the helipad`);
+    await snap(t, `overlord-${look}-1-landing`);
+    ok(await waitFor(t.p, P('S.boss > 0 && S.ast[S.boss - 1] !== 0'), 20000), `P6 OVERLORD (${look}): it is down`);
+    await sleep(1500);
+    const pad = await t.p.evaluate(() => window.__lo.view.world.root.children[0].material.uniforms.uPadK.value);
+    ok(pad > 0.5, `P6 OVERLORD (${look}): the pad stays lit while it lives (${pad.toFixed(2)})`);
+    await snap(t, `overlord-${look}-2-fight`);
+    ok(!t.errs.length, `P6 MOMENTS (${look}): no page error${t.errs.length ? ': ' + t.errs.join(' | ') : ''}`);
+    await t.close();
+  }
 }
 
 await b.close();

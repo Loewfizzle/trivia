@@ -83,3 +83,13 @@
 .lo-award-v { font-family: var(--font-mono); font-size: 14px; color: #fff; }
 /* (the desk: the sheet's content keeps a phone's width, centred — DESKTOP COMES FREE) */
 .lo-pick > * { width: min(100%, 520px); align-self: center; box-sizing: border-box; }
+
+/* P6 — THE 3D VIEW's page pieces: the stick (a ring + a knob moved by transform on a touch), the countdown's digit, the meter's line; ?hud=0 */
+.lo-stick, .lo-knob { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: 50%; will-change: transform; }
+.lo-stick { width: 88px; height: 88px; border: 2px solid rgba(255, 255, 255, 0.4); }
+.lo-knob { width: 40px; height: 40px; background: rgba(255, 255, 255, 0.5); }
+.lo-count { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; background: rgba(5, 3, 13, 0.55); color: #fff; font-family: var(--font-display); font-weight: 900; font-size: 96px; }
+.lo-fps { position: absolute; left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); pointer-events: none; font-family: var(--font-mono); font-size: 12px; line-height: 1.3; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; text-align: center; }
+.lo-nohud .lo-top, .lo-nohud .lo-banner, .lo-nohud .lo-wave, .lo-nohud .lo-net-btn, .lo-nohud .lo-build-btn { visibility: hidden; }
+.lo-looks .lo-gun { min-height: 52px; }
+[hidden].lo-stick, [hidden].lo-knob, [hidden].lo-count, [hidden].lo-fps { display: none; }
