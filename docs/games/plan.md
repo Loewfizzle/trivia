@@ -1220,6 +1220,11 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - (Dec 3 — P6) VARIETY: each match gets a SKY VARIANT from its seed — DAY noon or golden hour · NIGHT deep blue or purple-pink — a colour shift of the approved skylines (no new art). No rain, no wet reflections.
 - (Dec 3 — P6) THE CRASH (wave 7): the scout ship streaks across the skyline, hits the roof corner (flash + a short screen shake), leaves a wreck burning green alien fire = cover + the 3rd alien entry. P6 builds the crash + the wreck; the fire / sparks get their final polish in P7.
 - (Dec 3 — P6) THE CAMERA stays at 50°: the skyline fills the top band beyond the far railing, the streets show below the near railing — you always feel high up.
+- (Dec 3 — P7) THE OWNER'S VERDICT after P6 (his iPhone): "It's alright. I'm not impressed. I beat it the first time I tried, I made it to overtime. Controls are a little clunky. Doesn't look premium. I don't like it." On the controls: "not very responsive" — "the stick is too big, you have to make big motions."
+- (Dec 3 — P7) THE OWNER'S CALL: STOP the look work; a FEEL pass first. The new pass plan: P1–P6 ✓ · **P7 FEEL** · P8 look: characters + effects · P9 title + end screen + sound · P10 go-live · P11 fresh-eyes review · P12 fixes. If the game still doesn't grab him after P7, the game itself gets rethought before more passes.
+- (Dec 3 — P7) THE FEEL RULE grows: your trooper goes exactly where your thumb says, the moment you move it — small thumb motions, never big swipes.
+- (Dec 3 — P7) THE CAMERA RULE: characters must be big enough to FEEL on an upright iPhone (P6's whole-roof camera, trooper ~42 pt, is too far).
+- (Dec 3 — P7) THE DIFFICULTY was tuned to bots weaker than real players: a skilled player beat the overlord on his FIRST try. Retune to real players.
 
 ## FREEFALL — A RUN ALONE IN A ROOM (Dec 2)
 - (Dec 2) A FREEFALL match where only ONE player really played (passed a floor): that player's run counts as a PROVEN SOLO RUN — the freefall-solo DEEPEST RUN board (all time + this week), THE AVERAGE, the cards (SPLASHDOWN / TERMINAL VELOCITY / ROCK BOTTOM), exactly as a solo cartridge run would. NO win, no placing, no win rate, no wins board, no night points, no Call the Winner — nothing a lone room could farm.
