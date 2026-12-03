@@ -48,6 +48,8 @@ export function createView(canvas) {
   return {
     /** screen (CSS px, inside the canvas) → the world (sub-units) */
     toWorld: (px, py) => [((px - ox) / k) * FP, ((py - oy) / k) * FP],
+    /** the world (sub-units) → the screen (CSS px inside the canvas) */
+    toScreen: (x, y) => [ox + (x / FP) * k, oy + (y / FP) * k],
     scale: () => k,
     size: () => [w, h],
     ease, own,

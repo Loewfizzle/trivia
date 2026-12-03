@@ -54,11 +54,16 @@ function createMarkPool(max) {
   g.setAttribute('aC', aC); g.setAttribute('aS', aS);
   const m = new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide });
   const mesh = new THREE.InstancedMesh(g, m, max);
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 4; mesh.layers.enable(LAYER_GLOW);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 4; mesh.layers.set(0);
+  // (THE BLOOM PASS DRAWS TWINS — HIGH RISE's LAG RULE 2: a material drawn to the screen AND into a render target is re-keyed by three at
+  //  every switch, megabytes of garbage a second. The twin = the same geometry + instance buffer, its OWN material, on the glow's layer only)
+  const m2 = new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide });
+  const twin = new THREE.InstancedMesh(g, m2, max);
+  twin.instanceMatrix = mesh.instanceMatrix; twin.frustumCulled = false; twin.count = 0; twin.renderOrder = 4; twin.layers.set(LAYER_GLOW);
   const A = mesh.instanceMatrix.array;
   let n = 0;
   const P = {
-    mesh,
+    mesh, twin,
     begin() { n = 0; },
     /** a mark: its middle, its two half-axes on the ground as vectors (ux, uz) + (vx, vz) — a circle: (d, 0) + (0, d) — its colour, its shape + numbers */
     put(x, y, z, ux, uz, vx, vz, c, a, type, p1, p2, add) {
@@ -78,8 +83,8 @@ function createMarkPool(max) {
       if (L < 1e-4) return;
       P.put((ax + bx) / 2, y, (az + bz) / 2, dx, dz, -dz / L * w, dx / L * w, c, a, M_LINE, 0.6, 0, add);
     },
-    end() { mesh.count = n; mesh.instanceMatrix.needsUpdate = true; aC.needsUpdate = true; aS.needsUpdate = true; },
-    dispose() { g.dispose(); m.dispose(); },
+    end() { mesh.count = n; twin.count = n; mesh.instanceMatrix.needsUpdate = true; aC.needsUpdate = true; aS.needsUpdate = true; },
+    dispose() { g.dispose(); m.dispose(); m2.dispose(); },
   };
   return P;
 }
@@ -115,9 +120,12 @@ export function can3D() {
  *   tier   pin a tier (0 · 1 · 2), else the kit's rule
  *   bg     'full' = the background at the canvas's own resolution (the A/B); else at half
  */
-export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 'half', reduce = false } = {}) {
+export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 'half', reduce = false, aa = null } = {}) {
   const sky = skyOf(seed), row = skyRow(seed), night = !!sky.night;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
+  // (NO MSAA ON A SHARP SCREEN — the site's 3D games' rule: a 2× / 3× phone's own pixels are the antialiasing; 4× MSAA on top was the whole
+  //  GPU cost of the busiest frame at 3×. A 1× desktop keeps it. `aa` = the lab's A/B)
+  const devDpr = globalThis.devicePixelRatio || 1;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: aa == null ? devDpr < 2 : !!aa, powerPreference: 'high-performance', alpha: false });
   renderer.info.autoReset = false; renderer.setClearColor(new THREE.Color().setRGB(row.haze[0], row.haze[1], row.haze[2]), 1);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(CAM.fov, 390 / 844, 4, 1100);
   scene.add(cam);
@@ -131,20 +139,24 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
   const sun = new THREE.DirectionalLight(new THREE.Color().fromArray(row.sun.c), row.sun.k), fill = new THREE.DirectionalLight(0x7fe8ff, night ? 0.9 : 0);
   sun.position.set(row.sun.dir[0] * 20, row.sun.dir[1] * 20, row.sun.dir[2] * 20); fill.position.set(4, 6, 14);
   scene.add(hemi, sun, sun.target, fill, fill.target);
+  // (THE LIGHTS ARE ON EVERY LAYER: three counts a pass's lights by the camera's layers — the glow pass + the background pass saw NONE, so
+  //  its lights' version changed twice a frame and EVERY lit material was re-keyed twice a frame: 1 MB of garbage a second, found by the sampler)
+  hemi.layers.enableAll(); sun.layers.enableAll(); fill.layers.enableAll();
   const blobs = createMarks('blob', NT + NA), marks = createMarkPool(MARKS);
-  scene.add(blobs.mesh, marks.mesh);
+  scene.add(blobs.mesh, marks.mesh, marks.twin);
   // the background, drawn apart at half the resolution (its own target, shown as the scene's backdrop) — "full" = with the main picture
   const bgT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType });
   const bgHalf = bgMode !== 'full';
 
   // ---- THE CAST (loaded behind the first frame: what is in is drawn; an alien whose model is not in yet is a plain green mark)
   const K = [null, null, null], KMAX = [NA, NA, 24];   // walkers · swarmers · brutes
-  let TR = null, OV = null, MS = null, SC = null, burst = null, firstIn = false;
+  let TR = null, OV = null, MS = null, SC = null, burst = null, firstIn = false, laterAll = null;
   const emis = [0.7, 1.4, 1.6];
   function addKind(kd, model) {
     if (!model) return;
     const k = createKind(model, { max: KMAX[kd], glow: emis[kd] });
     K[kd] = k; scene.add(k.mesh, k.twin);
+    k.twin.visible = !!model.glow;   // (no glow map = nothing to add to the glow pass: its twin is not drawn — the walkers' 65k triangles a frame saved)
     try { renderer.compile(scene, cam); } catch { /* compiled at its first draw instead */ }
   }
   const ready = (async () => {
@@ -152,19 +164,19 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
     const F = firstFiles(night), model = f => loadModel(f.slice(7, -4));
     const first = await Promise.all([model(F[0]), model(F[1]), model(F[2]), model(F[3]), picture(F[4], { srgb: false }), picture(F[5], { repeat: true }), picture(F[6])]);
     if (closed) return;
-    if (first[0]) { TR = createKind(first[0], { max: NT, rough: 0.55, metal: 0.15 }); scene.add(TR.mesh, TR.twin); TR.count = NT; for (let i = 0; i < NT; i++) { const c = PLAYER_RGB[i]; TR.tint(i, c[0], c[1], c[2], 1); TR.place(i, 0, -60, 0, 0, 0.001); } }
+    if (first[0]) { TR = createKind(first[0], { max: NT, rough: 0.55, metal: 0.15 }); scene.add(TR.mesh, TR.twin); TR.twin.visible = false; TR.count = NT; for (let i = 0; i < NT; i++) { const c = PLAYER_RGB[i]; TR.tint(i, c[0], c[1], c[2], 1); TR.place(i, 0, -60, 0, 0, 0.001); } }
     addKind(K_WALKER, first[1]); addKind(K_SWARMER, first[2]);
     if (first[3]) { MS = createShip(first[3], { metal: [0.5, 0.58, 0.68], accent: [0.08, 0.95, 0.85], glow: night ? 0.9 : 0.4 }); scene.add(MS.root); }
-    if (first[4]) { first[4].flipY = false; burst = createBurst(first[4], { max: 512 }); burst.setCap(tier === 0 ? 256 : 512); scene.add(burst.points); burst.spawn(0, -80, 0, false, -10); world.emitter(burst); }
+    if (first[4]) { first[4].flipY = false; burst = createBurst(first[4], { max: 512 }); burst.setCap(tier === 0 ? 256 : 512); scene.add(burst.points, burst.twin); burst.spawn(0, -80, 0, false, -10); world.emitter(burst); }
     if (first[5]) world.setDetail(first[5]);
     if (first[6]) world.setSky(first[6]);
     world.ships(MS, SC);
     try { renderer.compile(scene, cam); } catch { /* at the first draw */ }
     firstIn = true;
     // (the later waves' models, behind the run: the brute from wave 5, the scout for the crash at 7, the overlord at 10)
-    model(LATER_FILES[0]).then(m => { if (!closed) addKind(K_BRUTE, m); });
-    model(LATER_FILES[1]).then(m => { if (closed || !m) return; SC = createShip(m, { metal: [0.42, 0.46, 0.52], accent: [0.35, 1.0, 0.42], glow: night ? 1.8 : 0.6 }); scene.add(SC.root); world.ships(MS, SC); });
-    model(LATER_FILES[2]).then(m => { if (closed || !m) return; OV = createOverlord(m); OV.root.visible = false; scene.add(OV.root); });
+    laterAll = Promise.all([model(LATER_FILES[0]).then(m => { if (!closed) addKind(K_BRUTE, m); }),
+      model(LATER_FILES[1]).then(m => { if (closed || !m) return; SC = createShip(m, { metal: [0.42, 0.46, 0.52], accent: [0.35, 1.0, 0.42], glow: night ? 1.8 : 0.6 }); scene.add(SC.root); world.ships(MS, SC); }),
+      model(LATER_FILES[2]).then(m => { if (closed || !m) return; OV = createOverlord(m); OV.root.visible = false; scene.add(OV.root); })]);
   })();
 
   // ---- the size, the tiers, THE CAMERA's fit
@@ -303,7 +315,9 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
   let nb = 0, shadowA = 0.45;
 
   const V = {
-    kind: '3d', ready, meter, sky: { night, variant: sky.variant, id: row.id, name: row.name }, ease, own, world,
+    kind: '3d', ready, meter,
+    /** every model is in (the first wave's + the ones that load behind the run) — the measure's */
+    all: () => ready.then(() => laterAll), sky: { night, variant: sky.variant, id: row.id, name: row.name }, ease, own, world,
     /** screen (CSS px inside the canvas) → the world (sub-units): the ray onto the roof it lands on */
     toWorld(px, py) {
       const nx = (px / w) * 2 - 1, ny = 1 - (py / h) * 2, asp = w / h;
@@ -314,6 +328,11 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       if (fy !== 0) { t = (fy - camPos.y) / dy; z = camPos.z + dz * t; }
       const x = camPos.x + dx * t;
       return [(x * PT_PER_M + ARENA.w / 2) * FP, (z * PT_PER_M + ARENA.h / 2) * FP];
+    },
+    /** the world (sub-units) → the screen (CSS px inside the canvas): where that spot of the roof is drawn */
+    toScreen(sx, sy) {
+      const x = X(sx), z = Z(sy), ry = floorY(z) - camPos.y, rz = z - camPos.z, dep = -ry * ST - rz * CT;
+      return [((x - camPos.x) / (dep * tanV * (w / h)) + 1) / 2 * w, (1 - (ry * CT - rz * ST) / (dep * tanV)) / 2 * h];
     },
     scale: () => pxPerM / PT_PER_M,
     size: () => [w, h],
@@ -526,6 +545,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       for (const k of K) if (k) k.dispose();
       if (TR) TR.dispose();
       marks.dispose(); bloom.dispose(); bgT.dispose(); world.dispose(); renderer.dispose();
+      try { renderer.forceContextLoss(); } catch { /* the context is gone already */ }   // (the GPU's memory back at once, not at a collection)
     },
   };
   return V;

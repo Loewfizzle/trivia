@@ -207,7 +207,11 @@ export function createBurst(atlas, { max = 512 } = {}) {
   g.setAttribute('position', aP); g.setAttribute('aV', aV); g.setAttribute('aT', aT); g.setAttribute('aC', aC);
   const U = { uTime: { value: 0 }, uScale: { value: 400 }, uAtlas: { value: atlas } };
   const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: BURST_V, fragmentShader: BURST_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 5; pts.layers.enable(1);
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 5; pts.layers.set(0);
+  // (P6 — THE BLOOM PASS DRAWS TWINS, HIGH RISE's LAG RULE 2: the same points + the same uniforms through a material of their own, on layer 1 only —
+  //  one material drawn to the screen AND into the glow's target was re-keyed by three at every switch)
+  const m2 = new THREE.ShaderMaterial({ uniforms: U, vertexShader: BURST_V, fragmentShader: BURST_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const twin = new THREE.Points(g, m2); twin.frustumCulled = false; twin.renderOrder = 5; twin.layers.set(1);
   let head = 0, dirty = false, seed = 0x2545f491, cap = max;
   const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
   const one = (x, y, z, vx, vy, vz, life, size, cell, r, gg, b, now) => {
@@ -216,7 +220,7 @@ export function createBurst(atlas, { max = 512 } = {}) {
     T[i * 4] = now; T[i * 4 + 1] = life; T[i * 4 + 2] = size; T[i * 4 + 3] = cell; C[i * 3] = r; C[i * 3 + 1] = gg; C[i * 3 + 2] = b;
   };
   return {
-    points: pts, U,
+    points: pts, twin, U,
     /** the tiers trim the COUNT, never the look (FREEFALL's rule): tier 0 → half the pool */
     setCap(n) { cap = Math.max(32, Math.min(max, n)); head %= cap; },
     /** a death's burst: the green family — a white-hot core, green, cyan edges (never orange / red) */

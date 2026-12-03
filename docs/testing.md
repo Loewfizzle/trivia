@@ -1510,6 +1510,22 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   `lightsout-lab.mjs --only=p4` (≈ 6 min, 30 checks): LOCAL runs, no emulator needed for that section. The lab E2E's `wake` / `away` now use `back=12`
   (past the 8 s give-up).
 
+## LIGHTS OUT P6 — THE WORLD'S LOOK (Dec 3 2026 — docs/lightsout.md "THE WORLD" · "SOLO RUNS ON THE PHONE"; docs/games/passes/lightsout-p6.md)
+- Unit: `tests/lightsout-world.test.mjs` (7: THE LOOK RIDES IN THE SEED, every MOMENT from the state on the real engine, a view only, zero garbage as source, the
+  files + the budget + the credits — it never imports `world.js` / `view3d.js`: they import three, which Node can not resolve; the pure half is `look.js`) ·
+  `tests/lightsout-net.test.mjs` gained the SOLO cases (a cut line = a latency FUNCTION on the fake database: everything sent in the cut arrives when it ends).
+- `lightsout-lab.mjs` gained `--only=solo` (the emulators: a real one-seat run with `?spike=300`, then `?cut=4&back=14`) · `p6early` · `p6moments` · `p6refresh` (a
+  SECOND view made from the same seed + the same state must draw what the live one draws — a refresh has only the state; + two real phones in one room: the same
+  sky) · `p6sizes` · `p6bench` (the fps table + the draw calls + the allocation sampler; `LO_BENCH_S=6` s a case, `LO_SITES=1` lists every allocation site,
+  `LO_BENCH_ONLY=alloc`) · `p6diag` (a TOOL, only when named: each part of the picture switched off in turn at 3× / 4× CPU). An outDir = the pictures.
+- **A 3D CHECK LAUNCHES CHROMIUM WITH THE GPU** (`--enable-gpu --use-angle=d3d11 --enable-webgl --ignore-gpu-blocklist`, as `lightsout-models.mjs`): headless
+  Chromium without them draws WebGL in SOFTWARE — the pictures are right, the frame rate is not (an empty 3× scene read 48 fps). A speed number from a browser
+  launched without them is not a number.
+- A lab WAVE JUMP past wave 4 / 7 opens the gate / drops the wreck AS ITS WAVE BEGINS (the same engine event, its tick in the state): a moment's check waits on
+  the state (`S.gate === 0 && S.tick - S.walk …`), never on a sleep.
+- To compare with the code BEFORE a pass: `git worktree add <scratch> <commit>` → `node scripts/serve.mjs 5174 --emu --root <scratch>` → `E2E_BASE=http://localhost:5174`
+  (the `solo` section prints the old numbers when the page is not solo); stop that server by its PID, then `git worktree remove`.
+
 ## LIGHTS OUT P2 — NET FEEL (Dec 2 2026 — docs/lightsout.md "THE FEEL RULE" · "ROLLBACK"; docs/games/passes/lightsout-p2.md)
 - Unit: `tests/lightsout-rollback-1…4.test.mjs` (2,000 seeds × whole runs: a rollback lockstep that hears each log LATE ends on plain lockstep's final hash + hash
   log — `tests/fixtures/lightsout-rollback.mjs`; ~13 s, the four files side by side) · `lightsout-feel.test.mjs` (the picture's guesses, a wrong guess rolled back, the

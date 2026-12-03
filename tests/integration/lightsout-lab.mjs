@@ -32,7 +32,9 @@ const ONLY = (argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',')
 const want = name => !ONLY.length || ONLY.includes(name);
 const DELAY = NET.delay, WINDOW = NET.rollback;
 if (OUT) mkdirSync(OUT, { recursive: true });
-const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--autoplay-policy=no-user-gesture-required'] });
+// (P6: the real GPU, as the models lab's check launches it — without these flags headless Chromium draws WebGL in SOFTWARE: the 3D view
+//  works, but a 3× canvas can not hold 60 fps there whatever is in it — an empty scene read 48)
+const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--autoplay-policy=no-user-gesture-required', '--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
 const fails = [];
 let checks = 0;
 const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (!c) fails.push(what); };
@@ -253,7 +255,7 @@ if (want('phone')) {
   // a tap on an alien locks it; a tap on empty floor lets go
   ok(await waitFor(t.p, 'window.__lo.net.L.S.alive > 0', 20000), 'PHONE: aliens are down');
   // (P4: an alien that has LANDED, IN RANGE of this trooper — a lock holds only on one the gun can reach; the tap goes where it is drawn)
-  const FIND = "(() => { const S = window.__lo.net.L.P, c = document.querySelector('.lo-canvas').getBoundingClientRect(), k = Math.min(c.width / 360, c.height / 640), ox = (c.width - 360 * k) / 2, oy = (c.height - 640 * k) / 2, R = S.trng[0] * 256 * 0.8; for (let a = 0; a < 64; a++) { if (!S.aon[a] || S.ast[a] === 0) continue; const dx = S.ax[a] - S.tx[0], dy = S.ay[a] - S.ty[0]; if (dx * dx + dy * dy > R * R) continue; const y = c.top + oy + S.ay[a] / 256 * k; if (y > 844 * 0.5) continue; return { a, x: c.left + ox + S.ax[a] / 256 * k, y }; } return null; })()";
+  const FIND = "(() => { const S = window.__lo.net.L.P, v = window.__lo.view, R = S.trng[0] * 256 * 0.8; for (let a = 0; a < 64; a++) { if (!S.aon[a] || S.ast[a] === 0) continue; const dx = S.ax[a] - S.tx[0], dy = S.ay[a] - S.ty[0]; if (dx * dx + dy * dy > R * R) continue; const q = v.toScreen(S.ax[a], S.ay[a]); if (q[1] < 844 * 0.5 && q[1] > 60 && q[0] > 10 && q[0] < 380) return { a, x: q[0], y: q[1] }; } return null; })()";
   await waitFor(t.p, FIND, 20000);
   const at = await t.p.evaluate(FIND);
   if (at && at.y < 844 * 0.5) {
@@ -549,9 +551,229 @@ if (want('p6moments')) {
     ok(await waitFor(t.p, P('S.boss > 0 && S.ast[S.boss - 1] !== 0'), 20000), `P6 OVERLORD (${look}): it is down`);
     await sleep(1500);
     const pad = await t.p.evaluate(() => window.__lo.view.world.root.children[0].material.uniforms.uPadK.value);
-    ok(pad > 0.5, `P6 OVERLORD (${look}): the pad stays lit while it lives (${pad.toFixed(2)})`);
+    ok(pad > 0.4, `P6 OVERLORD (${look}): the pad stays lit while it lives (${pad.toFixed(2)} — it pulses 0.5 … 0.8 by day, 0.9 … 1.5 by night)`);
     await snap(t, `overlord-${look}-2-fight`);
     ok(!t.errs.length, `P6 MOMENTS (${look}): no page error${t.errs.length ? ': ' + t.errs.join(' | ') : ''}`);
+    await t.close();
+  }
+}
+
+if (want('p6refresh')) {
+  // A REFRESH MID-MOMENT: a fresh phone has ONLY the state. A SECOND view made right there from the same seed + the same state must draw
+  // what the live one draws — the walkway mid-slide, the scout mid-flight, the hit's flash, the wreck, the blackout, the lit pad
+  const PREP = t => t.p.evaluate(async () => {
+    const V = await import('/js/games/lightsout/view3d.js'), lo = window.__lo;
+    const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;left:0;top:0;width:390px;height:844px;visibility:hidden'; document.body.append(cv);
+    const fresh = V.createView3D(cv, { seed: lo.net.info().meta.seed >>> 0, tier: 2 });
+    await fresh.all(); await lo.view.all();
+    window.__fresh = { fresh, cv };
+    return true;
+  });
+  const FRESH = async (t, eps = 1e-4) => t.p.evaluate(eps2 => {
+    const lo = window.__lo, S = lo.net.L.P, live = lo.view, { fresh, cv } = window.__fresh;
+    // (both drawn on the SAME state in the same task: the live one as its frame does, the fresh one for the first time)
+    const now = performance.now(), o = { me: lo.net.stats.me, now, a: 1, own: false, stick: null, countdown: 0, stalled: false };
+    live.draw(S, o); fresh.hold(S); fresh.stepped(S, now); fresh.draw(S, o);
+    const read = v => { const w = v.world, F = w.root.children[0].material.uniforms, s0 = w.scout(), sc = s0 && s0.visible ? s0 : null;
+      return { lower: w.U.uLower.value, walk: w.root.children[3].rotation.x, wreck: w.root.children[4].visible, corner: w.root.children[2].visible, flash: F.uFlash.value, dark: w.U.uDark.value, city: w.U.uCityDark.value,
+        torch: Array.from(w.U.uTorchK.value).join(','), rail: F.uRailK.value, lowerGlow: F.uLowerGlowK.value, pad: F.uPadK.value, scout: sc ? [sc.position.x, sc.position.y, sc.position.z] : null, sky: v.sky.id }; };
+    const A = read(live), B = read(fresh), diff = [];
+    for (const k of Object.keys(A)) {
+      const x = A[k], y = B[k];
+      if (Array.isArray(x) && Array.isArray(y)) { if (x.some((q, i) => Math.abs(q - y[i]) > 0.02)) diff.push(`${k}: ${x.map(q => q.toFixed(2))} ≠ ${y.map(q => q.toFixed(2))}`); }
+      else if (typeof x === 'number') { if (Math.abs(x - y) > eps2) diff.push(`${k}: ${x} ≠ ${y}`); }
+      else if (String(x) !== String(y)) diff.push(`${k}: ${x} ≠ ${y}`);
+    }
+    fresh.close(); cv.remove(); window.__fresh = null;
+    return { A, diff, tick: S.tick, walk: S.walk, crash: S.crash, wreck: S.wreck, dark: S.dark, boss: S.boss };
+  }, eps);
+  const P = js => `(() => { const n = window.__lo.net; if (!n || !n.L) return false; const S = n.L.P; return ${js}; })()`;
+  for (const look of ['night', 'day']) {
+    let t = await world3d(`wave=4&bots=1&seed=11&look=${look}&sky=1&tier=2`);
+    ok(t.up && await PREP(t) && await waitFor(t.p, P('S.gate === 0 && S.tick - S.walk >= 3 && S.tick - S.walk <= 9'), 40000), `P6 REFRESH (${look}): the walkway is mid-slide`);
+    let r = await FRESH(t);
+    ok(r.diff.length === 0 && r.A.walk < -0.5 && r.A.walk > -1.44, `P6 REFRESH (${look}): a fresh view draws the SAME frame of the slide (${r.A.walk.toFixed(3)} rad, ${r.tick - r.walk} ticks in)${r.diff.length ? ' — ' + r.diff.join(' · ') : ''}`);
+    await t.close();
+    t = await world3d(`wave=7&bots=1&seed=11&look=${look}&sky=1&tier=2`);
+    ok(t.up && await PREP(t) && await waitFor(t.p, P('S.crash > 20 && S.crash < 44'), 40000), `P6 REFRESH (${look}): the scout is mid-flight`);
+    r = await FRESH(t);
+    ok(r.diff.length === 0 && r.A.scout && !r.A.wreck && r.A.corner, `P6 REFRESH (${look}): a fresh view puts the scout at the SAME place in the sky (${r.A.scout ? r.A.scout.map(q => q.toFixed(1)).join(', ') : 'none'})${r.diff.length ? ' — ' + r.diff.join(' · ') : ''}`);
+    await PREP(t);
+    ok(await waitFor(t.p, P('S.wreck > 0 && S.tick - S.wreck >= 1 && S.tick - S.wreck <= 5'), 20000), `P6 REFRESH (${look}): the hit`);
+    r = await FRESH(t);
+    ok(r.diff.length === 0 && r.A.flash > 0.1 && r.A.wreck && !r.A.corner, `P6 REFRESH (${look}): the hit's flash is the same on a fresh view (${r.A.flash.toFixed(2)}), the wreck there, the corner's railings gone${r.diff.length ? ' — ' + r.diff.join(' · ') : ''}`);
+    await t.close();
+    t = await world3d(`wave=8&bots=3&seed=11&look=${look}&sky=1&tier=2`);
+    ok(t.up && await waitFor(t.p, P('S.dark === 1 && S.ph === 1 && S.wreck > 0 && S.tick - S.wreck > 80'), 60000), `P6 REFRESH (${look}): the blackout is on (the fade has settled)`);
+    await sleep(2500); await PREP(t);
+    r = await FRESH(t, 0.02);
+    ok(r.diff.length === 0 && r.A.dark > 0.97 && r.A.torch === '1,1,1,1', `P6 REFRESH (${look}): a fresh view is in the blackout AT ONCE — dark ${r.A.dark.toFixed(2)}, four flashlights, the city ${look === 'night' ? 'cut' : 'in the sun'} (${r.A.city.toFixed(2)})${r.diff.length ? ' — ' + r.diff.join(' · ') : ''}`);
+    await t.close();
+    t = await world3d(`wave=10&bots=1&seed=11&look=${look}&sky=1&tier=2`);
+    ok(t.up && await waitFor(t.p, P('S.boss > 0 && S.ast[S.boss - 1] !== 0'), 70000), `P6 REFRESH (${look}): the overlord has landed`);
+    await sleep(2500); await PREP(t);
+    r = await FRESH(t, 0.25);
+    ok(r.diff.length === 0 && r.A.pad > 0.4, `P6 REFRESH (${look}): a fresh view has the pad lit (${r.A.pad.toFixed(2)})${r.diff.length ? ' — ' + r.diff.join(' · ') : ''}`);
+    ok(!t.errs.length, `P6 REFRESH (${look}): no page error${t.errs.length ? ': ' + t.errs.join(' | ') : ''}`);
+    await t.close();
+  }
+  // THE SAME MATCH = THE SAME SKY ON EVERY PHONE: a real room on the emulators — the host hosts NIGHT · variant 1; the joiner (whose own pick is DAY) gets the room's
+  const A = await open('look=night&sky=1', { dpr: 2 });
+  await waitFor(A.p, "!!document.querySelector('.lo-lobby')");
+  await A.p.evaluate(() => [...document.querySelectorAll('.lo-btn')].find(x => x.textContent === 'HOST A ROOM').click());
+  ok(await waitFor(A.p, 'window.__lo.match && window.__lo.net && window.__lo.net.stats.state === "wait"', 30000), 'P6 SKY: a room is hosted (NIGHT · variant 1)');
+  const code = await A.p.evaluate(() => window.__lo.match);
+  const B2 = await open(`join=${code}&look=day&sky=0`, { dpr: 2 });
+  ok(await waitFor(B2.p, 'window.__lo.net && window.__lo.net.stats.state === "wait"', 30000) && await waitFor(A.p, "document.querySelectorAll('.lo-seat-w').length === 4 && [...document.querySelectorAll('.lo-seat-w')].filter(x => x.textContent !== 'open').length === 2", 20000), 'P6 SKY: a second phone joined');
+  await A.p.evaluate(() => [...document.querySelectorAll('.lo-btn')].find(x => x.textContent === 'START').click());
+  ok(await waitFor(A.p, V3_READY, 60000) && await waitFor(B2.p, V3_READY, 60000), 'P6 SKY: both draw the run in 3D');
+  const sa = await A.p.evaluate(() => ({ ...window.__lo.view.sky, seed: window.__lo.net.info().meta.seed })), sb = await B2.p.evaluate(() => ({ ...window.__lo.view.sky, seed: window.__lo.net.info().meta.seed }));
+  ok(sa.seed === sb.seed && sa.night && sa.variant === 1 && sb.night && sb.variant === 1 && sa.id === "pink" && sb.id === "pink", `P6 SKY: the same match = the same sky on both phones (${sa.name} · ${sb.name}) — the host's pick, locked in the seed; the joiner's own DAY pick does not count`);
+  await A.close(); await B2.close();
+}
+if (want('p6sizes')) {
+  // DESKTOP COMES FREE + the three phones: the whole roof on screen at every size, the sky band above it, the streets below
+  for (const [w, h, look] of [[402, 874, 'night'], [430, 932, 'day'], [1440, 900, 'night'], [1440, 900, 'day'], [844, 390, 'night']]) {
+    const t = await world3d(`wave=5&bots=3&seed=7&look=${look}&sky=0&botp=first`, { w, h, dpr: w > 1000 ? 1 : 3 });
+    ok(t.up, `P6 SIZES: ${w} × ${h} (${look}) — the 3D view draws`);
+    await waitFor(t.p, 'window.__lo.net.L.P.alive >= 5 && window.__lo.net.L.P.ph === 1', 30000);
+    const box = await t.p.evaluate(() => { const v = window.__lo.view, F = 256, c = [[0, 0], [360, 0], [0, 640], [360, 640]].map(q => v.toScreen(q[0] * F, q[1] * F)), s = v.size(); return { c, w: s[0], h: s[1] }; });
+    const xs = box.c.map(q => q[0]), ys = box.c.map(q => q[1]);
+    ok(Math.min(...xs) >= 0 && Math.max(...xs) <= box.w && Math.min(...ys) >= box.h * 0.1 && Math.max(...ys) <= box.h * 0.97, `P6 SIZES: ${w} × ${h} — the whole roof is on screen (x ${Math.round(Math.min(...xs))} … ${Math.round(Math.max(...xs))} of ${box.w} · y ${Math.round(Math.min(...ys))} … ${Math.round(Math.max(...ys))} of ${box.h}): the sky band above, the streets below`);
+    await sleep(500);
+    await snap(t, `size-${w}x${h}-${look}`);
+    ok(!t.errs.length, `P6 SIZES: ${w} × ${h} — no page error${t.errs.length ? ': ' + t.errs.join(' | ') : ''}`);
+    await t.close();
+  }
+}
+
+// ---- P6, GROUP 3 — SPEED: the busiest frames (64 aliens — walkers, swarmers, 7 brutes, THE OVERLORD — + 4 troopers with EVERY gadget at
+//      level 3) on the 3D view at 390 × 844 @3 under a 4× CPU throttle, by day + by night, as waves 4 / 7 / 8 / 10 look; the draw calls
+//      of the busiest frame; the tiers; the background's A/B; the allocation sampler (ZERO GARBAGE in a live frame)
+async function benchPage({ night, sky = 0, tier = 2, bg = 'half' }) {
+  const t = await open('local=1', { dpr: 3 });
+  await waitFor(t.p, "!!document.querySelector('#app .lo-lobby')", 30000);
+  const up = await t.p.evaluate(async cfg => {
+    const [V, B, E, T, L] = await Promise.all([import('/js/games/lightsout/view3d.js'), import('/js/games/lightsout/lab-bench.js'), import('/js/games/lightsout/engine.js'), import('/js/games/lightsout/tuning.js'), import('/js/games/lightsout/look.js')]);
+    document.body.textContent = '';
+    const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;display:block'; document.body.append(cv);
+    const view = V.createView3D(cv, { seed: L.seedFor(0x51f3a7c8, cfg.night, cfg.sky), tier: cfg.tier, bg: cfg.bg });
+    await view.all();
+    // a world at the cap with THE HEAVIEST BUILD on all four (lab-bench.js) + 7 brutes + THE OVERLORD's slot (a bench's licence: no match ever sees this state)
+    const S = B.crowdedState(7, { gadgets: true }), BOSS = 63, inp = new Uint8Array(4), o = { me: 0, now: 0, a: 1, own: false, stick: null, countdown: 0, stalled: false };
+    for (let a = 0; a < 64; a++) if (a % 9 === 4) { S.akd[a] = E.K_BRUTE; S.asp[a] = Math.floor(T.BRUTE.speed * T.FP / 20); S.acd[a] = 0; }
+    let sc = 'wave4', on = true, last = 0, acc = 0, gaps = [], work = [], skip = 40;
+    const set = name => {
+      sc = name;
+      const boss = name === 'wave10';
+      S.akd[BOSS] = boss ? E.K_OVERLORD : E.K_WALKER; S.ast[BOSS] = E.A_MOVE; S.atm[BOSS] = 0; S.acd[BOSS] = boss ? 60 : 0; S.boss = boss ? BOSS + 1 : 0; S.bmax = 1e6; S.ahp[BOSS] = 1e6; S.amx[BOSS] = 1e6;
+      S.asp[BOSS] = Math.floor((boss ? T.OVERLORD.speed : T.WALKER.speed) * T.FP / 20); S.asr[BOSS] = ++S.serial;
+      if (boss) { S.ax[BOSS] = T.HELIPAD.x * T.FP; S.ay[BOSS] = T.HELIPAD.y * T.FP; }
+      gaps = []; work = []; skip = 40; view.resetMax();
+    };
+    const fr = now => {
+      if (!on) return;
+      requestAnimationFrame(fr);
+      // (the scenario's own events, held every frame: the walkway open; no wreck at wave 4, the wreck burning from 7; THE BLACKOUT at 8)
+      S.gate = 0; S.crash = 0; S.dark = sc === 'wave8' ? 1 : 0; S.wreck = sc === 'wave4' ? 0 : S.wreck || Math.max(1, S.tick - 200);
+      const dt = last ? now - last : 16.7; acc = Math.min(150, acc + dt);
+      while (acc >= 50) { acc -= 50; B.refill(S); view.hold(S); for (let q = 0; q < 4; q++) inp[q] = E.packInput((S.tick + q * 4) % 17); E.stepInto(S, inp); view.stepped(S, now); }
+      o.now = now; o.a = acc / 50; view.draw(S, o);
+      if (skip > 0) skip--; else { if (last) gaps.push(now - last); work.push(view.meter.work); }
+      last = now;
+    };
+    const pct = (a, q) => { const z = [...a].sort((x, y) => x - y); return z.length ? z[Math.min(z.length - 1, Math.floor(z.length * q))] : 0; };
+    window.__p6 = { set, view, stop() { on = false; view.close(); },
+      stats() { const sum = gaps.reduce((x, y) => x + y, 0); return { sc, frames: gaps.length, fps: gaps.length ? 1000 * gaps.length / sum : 0, gap95: pct(gaps, 0.95), late: gaps.filter(g => g > 25).length, work50: pct(work, 0.5), work95: pct(work, 0.95), calls: view.meter.callsMax, tris: view.meter.trisMax, alive: S.alive, tier: view.meter.tier, bg: view.meter.bg, mb: view.meter.mb, sky: view.sky.name }; } };
+    requestAnimationFrame(fr);
+    return true;
+  }, { night, sky, tier, bg });
+  return { ...t, up };
+}
+const BENCH = {};
+if (want('p6bench')) {
+  const SECS = Number(process.env.LO_BENCH_S) || 6;
+  const run = async (label, cfg, scenarios, rate = 4) => {
+    const t = await benchPage(cfg), cdp = await t.p.target().createCDPSession();
+    ok(t.up, `P6 SPEED: ${label} — the view is up with every model`);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+    const out = {};
+    for (const sc of scenarios) { await t.p.evaluate(n => window.__p6.set(n), sc); await sleep(SECS * 1000 + 900); out[sc] = await t.p.evaluate(() => window.__p6.stats()); console.log(`     ${label} · ${sc}: ${JSON.stringify(out[sc])}`); }
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    ok(!t.errs.length, `P6 SPEED: ${label} — no page error${t.errs.length ? ': ' + t.errs.join(' | ') : ''}`);
+    return { t, out, cdp };
+  };
+  const ALL = ['wave4', 'wave7', 'wave8', 'wave10'];
+  // by night + by day, tier 2 (the device's sharpness — 3× here — the bloom by night), the background at half resolution
+  for (const [name, night] of process.env.LO_BENCH_ONLY === 'alloc' ? [] : [['night', 1], ['day', 0]]) {
+    const { t, out } = await run(`${name} · tier 2`, { night }, ALL);
+    BENCH[name] = out;
+    for (const sc of ALL) {
+      const r = out[sc];
+      ok(r.alive === 64 && r.fps >= 57 && r.work95 < 12, `P6 SPEED (${name} · ${sc} · 4× CPU): ${r.fps.toFixed(1)} fps with 64 aliens + 4 troopers + every gadget — a frame's work p50 ${r.work50.toFixed(1)} / p95 ${r.work95.toFixed(1)} ms, late frames ${r.late} of ${r.frames}`);
+      ok(r.calls <= 40, `P6 SPEED (${name} · ${sc}): the busiest frame = ${r.calls} draw calls (the line: 40 — P3's) · ${(r.tris / 1000).toFixed(0)}k triangles`);
+    }
+    await t.close();
+  }
+  // the tiers trim the SHARPNESS + the bloom, never the look; the background at the canvas's own resolution = the A/B
+  for (const [label, cfg] of process.env.LO_BENCH_ONLY === 'alloc' ? [] : [['night · tier 1', { night: 1, tier: 1 }], ['night · tier 0', { night: 1, tier: 0 }], ['night · tier 2 · bg full', { night: 1, bg: 'full' }]]) {
+    const { t, out } = await run(label, cfg, ['wave8', 'wave10']);
+    BENCH[label] = out;
+    ok(out.wave8.fps >= 57 && out.wave10.fps >= 57, `P6 SPEED (${label} · 4× CPU): ${out.wave8.fps.toFixed(1)} / ${out.wave10.fps.toFixed(1)} fps at waves 8 / 10 — ${out.wave8.calls} / ${out.wave10.calls} calls`);
+    await t.close();
+  }
+  // THE ALLOCATION GUARD (no throttle): the world's + the view's frame code makes no objects (the sampler; HIGH RISE's one-off rule)
+  {
+    const t = await benchPage({ night: 1 }), cdp = await t.p.target().createCDPSession();
+    await t.p.evaluate(() => window.__p6.set('wave8'));
+    await sleep(Number(process.env.LO_WARM) || 12000);
+    await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.collectGarbage');
+    await cdp.send('HeapProfiler.startSampling', { samplingInterval: 4, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+    const t0 = Date.now(); await sleep(Number(process.env.LO_ALLOC_S) || 15000); const secs = (Date.now() - t0) / 1000;
+    const { profile } = await cdp.send('HeapProfiler.stopSampling');
+    const site = new Map();
+    (function walk(n, js) { const f = n.callFrame, own = f.url ? `${f.functionName || '(anonymous)'} ${f.url.replace(BASE, '').replace(/\?.*$/, '')}:${f.lineNumber + 1}` : null; site.set(n.id, own || js || f.functionName); for (const ch of n.children || []) walk(ch, own || js); })(profile.head, '');
+    const seen = new Map(), per = new Map(), every = new Map();
+    for (const q of profile.samples || []) { const k = `${site.get(q.nodeId)}|${q.size}`; seen.set(k, (seen.get(k) || 0) + 1); }
+    let own = 0, once = 0, all = 0;
+    for (const q of profile.samples || []) {
+      all += q.size; { const k2 = site.get(q.nodeId) || '?'; every.set(k2, (every.get(k2) || 0) + q.size); }
+      if (q.size === 12) continue;                                   // (a boxed number — Chromium's own)
+      const s2 = site.get(q.nodeId) || '?';
+      if (!/\/js\/games\/lightsout\//.test(s2) || /lightsout-lab\.mjs|__puppeteer/.test(s2)) continue;
+      if (q.size >= 1024 && seen.get(`${s2}|${q.size}`) <= 3) { once += q.size; continue; }
+      own += q.size; per.set(s2, (per.get(s2) || 0) + q.size);
+    }
+    const top = [...per.entries()].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, v]) => `${k} ${(v / secs / 1024).toFixed(2)} KB/s`);
+    BENCH.alloc = { own: own / secs / 1024, all: all / secs / 1024, once: once / 1024 };
+    if (process.env.LO_SITES) console.log('     EVERY SITE:\n       ' + [...every.entries()].sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => `${(v / secs / 1024).toFixed(1)} KB/s  ${k}`).join('\n       '));
+    console.log(`     ALLOC: the lightsout code ${(own / secs / 1024).toFixed(2)} KB/s · everything ${(all / secs / 1024).toFixed(1)} KB/s (three.js's own lists) · one-offs ${(once / 1024).toFixed(1)} KB${top.length ? '\n       ' + top.join('\n       ') : ''}`);
+    ok(own / secs / 1024 <= 2, `P6 ZERO GARBAGE (run time): the lightsout code makes ${(own / secs / 1024).toFixed(2)} KB of objects a second in the busiest scene (the line: 2; HIGH RISE's game line is 12)`);
+    await t.close();
+  }
+}
+
+// ---- P6 — THE DIAGNOSTIC (a tool, never in a default run: `--only=p6diag`): at 3× + a 4× CPU throttle, each part of the picture switched off
+//      in turn — "if anything misses, name what costs most and fix that first"
+if (ONLY.includes('p6diag')) {
+  for (const night of [0, 1]) {
+    const t = await benchPage({ night }), cdp = await t.p.target().createCDPSession();
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await t.p.evaluate(() => window.__p6.set('wave8'));
+    const measure = async (label, js) => {
+      await t.p.evaluate(`(() => { ${js} })()`); await t.p.evaluate(() => window.__p6.set("wave8")); await sleep(4200);
+      const r = await t.p.evaluate(() => window.__p6.stats());
+      console.log(`     ${night ? 'night' : 'day'} · ${label.padEnd(34)} ${r.fps.toFixed(1)} fps · late ${r.late}/${r.frames} · work ${r.work50.toFixed(1)} ms · ${r.calls} calls · ${(r.tris / 1000).toFixed(0)}k tris`);
+    };
+    const W = 'const v = window.__p6.view, w = v.world, sc = w.root.parent;';
+    await measure('everything', `${W}`);
+    await measure('no floor', `${W} w.root.children[0].visible = false;`);
+    await measure('no floor, no props', `${W} w.root.children[1].visible = false;`);
+    await measure('… no background (city + sky)', `${W} w.bg.visible = false; w.skyMesh.visible = false;`);
+    await measure('… no world at all', `${W} w.root.visible = false;`);
+    await measure('… no cast, no marks (empty)', `${W} for (const o of sc.children) if (o !== w.root && o !== w.bg && !o.isCamera && !o.isLight) o.visible = false;`);
+    await measure('everything back, cast hidden', `${W} w.root.visible = true; w.root.children[0].visible = true; w.root.children[1].visible = true; w.bg.visible = true; w.skyMesh.visible = true;`);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await t.close();
   }
 }

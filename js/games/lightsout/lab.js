@@ -69,7 +69,7 @@ const store = (k, v) => { try { localStorage.setItem(k, v); } catch { /* fine */
 /** THE STARTING GUN: the one tapped on the start screen (kept on this phone); `?gun=0|1` picks it for a test */
 let gun = P.has('gun') ? (num('gun', 0) === 1 ? 1 : 0) : stored('lo:gun') === '1' ? 1 : 0;
 /** THE LOOK (the match kit's AUTO · DAY · NIGHT): the HOST's pick, resolved once when it hosts and written into the seed — locked for the match, the same on every phone */
-let lookPick = OPT.look || (['day', 'night'].includes(stored('lo:look')) ? stored('lo:look') : 'auto'), V3 = null;
+let lookPick = OPT.look || (['day', 'night'].includes(stored('lo:look')) ? stored('lo:look') : 'auto'), V3 = null, V3P = Promise.resolve(null);
 async function nightNow() {
   if (lookPick === 'day' || lookPick === 'night') return lookPick === 'night';
   try { const K = await lazyImport(import('../kit/look.js'), '../kit/look.js'); return !(await K.sunUpNow(Date.now())); } catch { const hr = new Date().getHours(); return hr < 7 || hr >= 19; }
@@ -218,7 +218,7 @@ function gunPick() {
 function lookRow() {
   const row = h('div.lo-guns.lo-looks', { role: 'group', 'aria-label': 'The look of the matches you host' });
   const paint = () => { for (const el of row.children) { const on = el.dataset.look === lookPick; el.classList.toggle('lo-on', on); el.setAttribute('aria-pressed', String(on)); } };
-  for (const [k, name, text] of [['auto', 'AUTO', 'The real sun'], ['day', 'DAY', 'Sunlight'], ['night', 'NIGHT', 'Neon']]) row.append(h('button.lo-gun', { type: 'button', dataset: { look: k }, onclick: () => { lookPick = k; store('lo:look', k); paint(); } }, h('span.lo-gun-n', name), h('span.lo-gun-t', text)));
+  for (const [k, name, text] of [['auto', 'AUTO', 'The real sun'], ['day', 'DAY', 'Sunlight'], ['night', 'NIGHT', 'Neon']]) row.append(h('button.lo-look', { type: 'button', dataset: { look: k }, onclick: () => { lookPick = k; store('lo:look', k); paint(); } }, h('span.lo-gun-n', name), h('span.lo-gun-t', text)));
   paint();
   return h('div.lo-gunbox', say('lo-k', 'THE LOOK — WHEN YOU HOST'), row);
 }
@@ -233,7 +233,7 @@ function lobby(note = '') {
   paint();
   app.replaceChildren(h('section.lo-lobby',
     say('lo-k', 'LIGHTS OUT · P6'), h('h1.lo-h', 'THE ROOFTOP'),
-    h('p.lo-p', V3 ? 'The real game on its rooftop, by day or by night. Ten waves, THE OVERLORD on wave 10, then OVERTIME.' : 'The real game on the gray box (this browser has no WebGL 2, or ?view=2d). Ten waves, THE OVERLORD on wave 10, then OVERTIME.'),
+    h('p.lo-p', OPT.view2d ? 'The real game on the gray box (?view=2d). Ten waves, THE OVERLORD on wave 10, then OVERTIME.' : 'The real game on its rooftop, by day or by night. Ten waves, THE OVERLORD on wave 10, then OVERTIME.'),
     note ? h('p.lo-note', note) : null,
     gunPick(),
     lookRow(),
@@ -280,6 +280,7 @@ function runScreen() {
   const stickEl = h('div.lo-stick', { hidden: true }), knob = h('div.lo-knob', { hidden: true }), count = h('div.lo-count', { hidden: true }), fpsEl = h('div.lo-fps', { hidden: !OPT.fps });
   app.replaceChildren(h('section.lo-run', { class: OPT.hud ? '' : 'lo-nohud' }, canvas, top, btn, buildBtn, build, boss, note, banner, pick, alarmEl, stickEl, knob, count, fpsEl, panel));
   const seed = (net.info().meta && net.info().meta.seed) >>> 0;
+  if (view) { try { view.close(); } catch { /* already gone */ } view = null; }
   view = V3 ? V3.createView3D(canvas, { seed, tier: OPT.tier, bg: OPT.bg, reduce: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches }) : createView(canvas);
   wireInput(canvas);
   hud = { top, banner, alarmEl, panel, boss, bossFill, note, pick, build, buildBtn, at: 0, wRate: null, stick: V3 ? stickEl : null, knob, count: V3 ? count : null, fps: fpsEl, cd: -1, seed };
@@ -381,9 +382,9 @@ function panelText(now) {
     // (P6 — SOLO NEVER WAITS ON THE NETWORK: the run plays on this phone; its log leaves behind it, one write a second)
     ...(s.solo ? [`SOLO      runs HERE · log: ${s.sends} sends · ${s.pending} waiting`] : []),
     `HASHES    ${s.hashBad ? `MISMATCH ${s.hashBad}` : 'OK'} (${s.hashOk})`,
-    ...(view.meter ? [`VIEW      ${view.sky.night ? 'NIGHT' : 'DAY'} · ${view.sky.name} · tier ${view.meter.tier} · bg ${view.meter.bg}`, `  ${view.meter.fps.toFixed(1)} fps · 1% low ${view.meter.low.toFixed(1)} · calls ${view.meter.calls} (max ${view.meter.callsMax}) · ${(view.meter.tris / 1000).toFixed(0)}k tris`] : []),
+    ...(view.meter ? [`VIEW      ${view.sky.night ? 'NIGHT' : 'DAY'} · ${view.sky.name} · tier ${view.meter.tier} · bg ${view.meter.bg}`, `  ${view.meter.fps.toFixed(0)} fps · low ${view.meter.low.toFixed(0)} · calls ${view.meter.calls} (max ${view.meter.callsMax}) · ${(view.meter.tris / 1000).toFixed(0)}k tris`] : []),
     // (a RATE over the last second — 0 once the run is over; the run's total beside it)
-    `WRITES/S  you ${rate.own.toFixed(1)}${bots.length ? ` · room ${rate.w.toFixed(1)}` : ''} · all ${s.writes} · refused ${s.refused}`,
+    `WRITES/S  you ${rate.own.toFixed(1)}${bots.length ? ` · room ${rate.w.toFixed(1)}` : ` now · all ${s.writes}`} · refused ${s.refused}`,
     `DOWN      ${bots.length ? 'room' : 'you'} ${(rate.d / 1024).toFixed(0)} KB/min = ${(rate.d * 60 / 1048576).toFixed(1)} MB/h · up ${(rate.u / 1024).toFixed(0)}`,
     `IDLE      ${Array.from(L.idleFrom).slice(0, s.seats).map((t, i) => (L.mode[i] === IDLE ? `${SEAT_NAMES[i]} from ${t}` : L.mode[i] === WAKING ? `${SEAT_NAMES[i]} wakes at ${L.wakeAt[i]}` : '')).filter(Boolean).join(' · ') || 'nobody'}`,
     `REPLAY    ${hud.verdict || 'at the end of the run'}`,
@@ -615,6 +616,7 @@ function onEvent(name, data) {
 }
 async function open(m) {
   match = m; dropped = false; silent = false; cutDone = false;
+  await Promise.race([V3P, sleep(4000)]);   // (the 3D view: in by now, or the gray box)
   if (!OPT.watch) await takeSeat(db, m, uid);
   net = createNet({ db, match: m, uid, input, watch: OPT.watch, onEvent, bendAt: OPT.desync ? 200 : -1, rollback: OPT.rollback, ownDelay: OPT.ownDelay ? OPT.delay : 0, spike: OPT.spike, spikeSeed: 9001 });
   await net.start();
@@ -659,8 +661,9 @@ function leave(clean = false) {
 let uid0 = '';
 (async () => {
   // (a LOCAL run needs no database at all: the switches in the address start one at once)
-  // (THE 3D VIEW comes in by itself — three.js from its CDN: without it, or without WebGL 2, the lab keeps the gray box and still plays)
-  if (!OPT.view2d) V3 = await lazyImport(import('./view3d.js'), './view3d.js').then(m => (m.can3D() ? m : null), () => null);
+  // (THE 3D VIEW comes in by itself, BEHIND THE START SCREEN — three.js from its CDN: the lobby never waits for it; a room waits at most 4 s
+  //  (`open`); without it, or without WebGL 2, the lab keeps the gray box and still plays)
+  if (!OPT.view2d) V3P = lazyImport(import('./view3d.js'), './view3d.js').then(m => (m.can3D() ? m : null), () => null).then(m => (V3 = m));
   if (OPT.local || !isConfigured) {
     if (OPT.local && (P.has('wave') || P.has('god') || P.has('bots') || P.get('run') === '1')) { await startLocal({ bots: OPT.bots, wave: OPT.wave, god: OPT.god }); return; }
     OPT.local = true; lobby(isConfigured ? '' : 'Firebase is not configured: PRACTICE only.');

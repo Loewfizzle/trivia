@@ -8,7 +8,8 @@
 // is a few uniforms. THE FLASHLIGHTS (the blackout) are cones computed in the floor's + the props' shader: no light, no shadow map.
 // EVERY MOMENT IS READ OFF THE ENGINE's STATE (look.js): a refresh / a rejoin redraws it exactly — nothing here remembers "I saw it happen"
 // but an ease that starts AT its target. ZERO GARBAGE IN A FRAME (HIGH RISE's LAG RULES): `frame` + `torch` write numbers into uniforms
-// and matrices made once. Draw calls: the world is 9 (floor · props · glow · walkway · sky · blocks · streets · cars · the corner rails).
+// and matrices made once. Draw calls: the world is 9 (floor · props · glow · walkway · sky · blocks · streets · cars · the corner rails / the wreck)
+// + the glow's twin in the bloom pass (HIGH RISE's LAG RULE 2: nothing is drawn to the screen AND into a target with one material).
 import * as THREE from 'three';
 import { ARENA, GAP, BOXES, WRECK, BEAMS, HELIPAD } from './tuning.js';
 import { walkwayK, walkwayLamps, lowerK, crashFlight, wreckAge, crashFlash, crashShake, darkOn, padState, WALKWAY } from './look.js';
@@ -44,7 +45,7 @@ vec3 loShade(vec3 alb, vec3 n, vec3 wp) {
   vec3 l = mix(uHemiG, uHemiS, n.y * 0.5 + 0.5) * uHemiK + uSunC * max(dot(n, uSunD), 0.0);
   l *= mix(1.0, mix(uLowerDim, 1.0, uLower), step(uGapZ, wp.z));
   l = mix(l, uDarkC * (0.35 + 0.65 * max(n.y, 0.0)), uDark);
-  l += uTorchC * (loTorch(wp) * uDark) * (0.45 + 0.55 * max(n.y, 0.0));
+  if (uDark > 0.002) l += uTorchC * (loTorch(wp) * uDark) * (0.45 + 0.55 * max(n.y, 0.0));
   return alb * l;
 }`;
 const WORLD_V = 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
@@ -477,7 +478,7 @@ export function createWorld({ night, row, detail, sky = null }) {
   const torchP = [new THREE.Vector4(0, 0, 0, 1), new THREE.Vector4(0, 0, 0, 1), new THREE.Vector4(0, 0, 0, 1), new THREE.Vector4(0, 0, 0, 1)];
   const sunD = v3(row.sun.dir).normalize();
   const U = {
-    uSunD: { value: sunD }, uSunC: { value: v3(row.sun.c).multiplyScalar(row.sun.k * (night ? 0.5 : 0.36)) }, uHemiS: { value: v3(row.hemi.sky) }, uHemiG: { value: v3(row.hemi.ground) }, uHemiK: { value: row.hemi.k * (night ? 0.62 : 0.4) },
+    uSunD: { value: sunD }, uSunC: { value: v3(row.sun.c).multiplyScalar(row.sun.k * (night ? 0.5 : 0.36)) }, uHemiS: { value: v3(row.hemi.sky) }, uHemiG: { value: v3(row.hemi.ground) }, uHemiK: { value: row.hemi.k * (night ? 0.52 : 0.4) },
     uDark: { value: 0 }, uDarkC: { value: night ? new THREE.Vector3(0.02, 0.026, 0.05) : new THREE.Vector3(0.17, 0.2, 0.3) }, uTorch: { value: torchP }, uTorchK: { value: new Float32Array(4) }, uTorchC: { value: new THREE.Vector3(1.25, 1.2, 1.05) },
     uLower: { value: 0 }, uLowerDim: { value: night ? 0.2 : 0.5 }, uGapZ: { value: (ZG0 + ZG1) / 2 },
     uHaze: { value: v3(row.haze) }, uNight: { value: night ? 1 : 0 }, uTime: { value: 0 },
@@ -547,7 +548,10 @@ void main() { int g = int(aG.x + 0.5); float k = uG[g];
   #include <colorspace_fragment>
 }`,
   });
-  const glow = new THREE.Mesh(buildGlow(row, night), glowMat); glow.frustumCulled = false; glow.renderOrder = 3; glow.layers.enable(LAYER_GLOW); root.add(glow);
+  const glow = new THREE.Mesh(buildGlow(row, night), glowMat); glow.frustumCulled = false; glow.renderOrder = 3; root.add(glow);
+  // (THE BLOOM PASS DRAWS TWINS — HIGH RISE's LAG RULE 2: the same geometry + the same uniforms, its own material, on the glow's layer only)
+  const glowMat2 = new THREE.ShaderMaterial({ uniforms: glowU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: glowMat.vertexShader, fragmentShader: glowMat.fragmentShader });
+  const glowTwin = new THREE.Mesh(glow.geometry, glowMat2); glowTwin.frustumCulled = false; glowTwin.renderOrder = 3; glowTwin.layers.set(LAYER_GLOW); root.add(glowTwin);
 
   // ---- THE STREETS BELOW (the background's layer)
   const blocks = cityBlocks();
@@ -594,16 +598,19 @@ void main() { int g = int(aG.x + 0.5); float k = uG[g];
     setSky(tex) { if (tex) { tex.wrapS = THREE.MirroredRepeatWrapping; tex.needsUpdate = true; } SU.tSky.value = tex; skyMesh.visible = !!tex; },
     setDetail(tex) { if (tex) FU.tDetail.value = tex; },
     ships(mothership, scout) { ms = mothership; sc = scout; if (sc) sc.root.visible = false; },
+    /** the scout ship's own object (null until its model is in) — the checks read where it is */
+    scout: () => (sc ? sc.root : null),
     emitter(b) { burst = b; },
     /** the sky band: the camera's vertical tan, its aspect, and the screen line (NDC y) the far railing sits on — the picture's foot hides just under it */
     place(cam, tanV, aspect, lineY) {
       const y0 = lineY - 0.16, hh = (1.0 - y0) / 2, hw = 1.02;
       camTan = tanV; camAsp = aspect; bandY = lineY + (1 - lineY) * 0.6;
       skyMesh.position.set(0, (y0 + hh) * tanV * SKY_D, -SKY_D); skyMesh.scale.set(hw * tanV * aspect * SKY_D, hh * tanV * SKY_D, 1);
-      // the picture: its whole height in the band; as wide as the band's shape asks, centred on the look's own middle (a wide screen sees more of it)
-      const vis = (hw * aspect) / hh * (680 / 2048);
-      SU.uUV.value.set(art.cx - vis / 2, 0, vis, 1);
-      const ou = (art.orb[0] - (art.cx - vis / 2)) / vis, ov = art.orb[1];
+      // the picture: on a phone its whole height, a window of its width round the look's own middle; on a WIDE screen its whole width and only
+      // its top rows (the sky, the horizon, the towers' tops) — never stretched, never repeated (a mirrored copy showed a second moon)
+      const want = (hw * aspect) / hh * (680 / 2048), vis = Math.min(1, want), rows = vis / want, u0 = Math.max(0, Math.min(1 - vis, art.cx - vis / 2));
+      SU.uUV.value.set(u0, 0, vis, rows);
+      const ou = (art.orb[0] - u0) / vis, ov = art.orb[1] / rows;
       orbX = (ou * 2 - 1) * hw * tanV * aspect; orbY = (y0 + hh) * tanV + (1 - ov * 2) * hh * tanV;
       if (cam) cam.updateMatrixWorld();
     },
@@ -651,10 +658,10 @@ void main() { int g = int(aG.x + 0.5); float k = uG[g];
         if (fl >= 0) {
           // (it streaks ACROSS THE SKYLINE — from the far left of the sky band, 200 m out — down an arc over the roof's far edge into the corner:
           //  the same place for the same countdown on every phone; it grows as it comes)
-          const k = fl * fl, u = 1 - k, mx = wcx - 7, my = 15, mz = wcz - 9;
+          const k = fl * fl, u = 1 - k, mx = wcx - 4, my = 9, mz = wcz - 15;
           if (cam) tmpQ.set(-0.82 * camTan * camAsp * 200, (bandY + 0.1) * camTan * 200, -200).applyMatrix4(cam.matrixWorld); else tmpQ.set(wcx - 70, 70, wcz - 150);
           sc.root.visible = true; sc.root.position.set(u * u * tmpQ.x + 2 * u * k * mx + k * k * wcx, u * u * tmpQ.y + 2 * u * k * my + k * k * 1.0, u * u * tmpQ.z + 2 * u * k * mz + k * k * wcz);
-          sc.root.rotation.set(0.35 + 0.3 * k, 1.1, now * 9, 'YXZ'); sc.root.scale.setScalar(0.5 + u * 1.6);
+          sc.root.rotation.set(0.35 + 0.3 * k, 1.1, now * 9, 'YXZ'); sc.root.scale.setScalar(0.5 + u * u * u * 1.2);
           if (burst && S.tick !== lastTick) { const P = sc.root.position; burst.emit(P.x, P.y, P.z, 0, 0.4, 0, 0.7, 2.2 + u * 5, 0, 0.3, 1, 0.55, now); burst.emit(P.x, P.y, P.z, 0, 0, 0, 0.35, 1.2 + u * 3, 0, 0.9, 1, 0.9, now); }
         } else if (age >= 0) { sc.root.visible = true; sc.root.position.set(wcx + 0.15, 0.95, wcz - 0.1); sc.root.rotation.set(0.62, -0.62, 0.38, 'YXZ'); sc.root.scale.setScalar(0.5); }
         else sc.root.visible = false;
@@ -677,7 +684,7 @@ void main() { int g = int(aG.x + 0.5); float k = uG[g];
         ms.root.scale.setScalar(0.52 + (!night ? darkK * 1.1 : 0));
       }
     },
-    dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); bg.traverse(o => { if (o.geometry) o.geometry.dispose(); }); FU.tPaint.value.dispose(); FU.tGlow.value.dispose(); floorMat.dispose(); propMat.dispose(); glowMat.dispose(); skyMesh.material.dispose(); },
+    dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); bg.traverse(o => { if (o.geometry) o.geometry.dispose(); }); FU.tPaint.value.dispose(); FU.tGlow.value.dispose(); floorMat.dispose(); propMat.dispose(); glowMat.dispose(); glowMat2.dispose(); skyMesh.material.dispose(); },
   };
   return W;
 }

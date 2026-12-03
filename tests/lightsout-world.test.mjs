@@ -144,7 +144,8 @@ test('THE WORLD IS A VIEW ONLY: the rules, the lockstep, the net, the replay, th
   for (const f of ['js/config.js', 'js/games/metas.js', 'js/games/registry.js', 'js/games/preload-graph.js', 'js/app.js']) assert.ok(!/lightsout/i.test(read(f)), `${f} does not name it`);
   // the lab keeps the gray box as its fallback (no WebGL 2, three's CDN down, ?view=2d)
   const lab = read(`${LO}lab.js`), html = read('lightsout-lab.html');
-  assert.ok(lab.includes("if (!OPT.view2d) V3 = await lazyImport(import('./view3d.js'), './view3d.js').then(m => (m.can3D() ? m : null), () => null);"), 'the 3D view comes in by itself (THE SKEW WRAPPER); a failure = the gray box');
+  assert.ok(lab.includes("if (!OPT.view2d) V3P = lazyImport(import('./view3d.js'), './view3d.js').then(m => (m.can3D() ? m : null), () => null).then(m => (V3 = m));"), 'the 3D view comes in by itself (THE SKEW WRAPPER), behind the start screen; a failure = the gray box');
+  assert.ok(lab.includes('await Promise.race([V3P, sleep(4000)]);'), 'a room waits at most 4 s for it — the lobby never');
   assert.doesNotMatch(lab, /^import [^\n]*(view3d|world)\.js/m, 'never a static import (three would block the lab)');
   assert.match(html, /<script type="importmap">\{ "imports": \{ "three": "https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.160\.0\/build\/three\.module\.js" \} \}<\/script>/);
 });

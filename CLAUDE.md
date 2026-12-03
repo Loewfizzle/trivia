@@ -33,7 +33,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/jaywalk.md` | **JAYWALK**: the engine, the replay + the proof node, THE SOLO GAME + its anti-cheat, THE LAB (/jaywalk-lab), THE DAILY |
 | `docs/highrise.md` | **HIGH RISE** (LIVE since Nov 20 — the rules, the looks, THE MATCH, THE SWITCH ON, THE POSTER; every pass indexed there) |
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), the judge + THE TIE-BREAK, THE SWITCH ON, THE HOLD + /admin's HELD LIST, the board, /freefall-play; every pass indexed there) |
-| `docs/lightsout.md` | **LIGHTS OUT** (NOT a game yet — P1 – P5: the engine, THE RULES + THE DECK, the lockstep net `lo/{match}`, rollback, the server replay, THE SIM, /lightsout-lab) |
+| `docs/lightsout.md` | **LIGHTS OUT** (NOT a game yet — P1 – P6: the engine, THE RULES + THE DECK, the lockstep net `lo/{match}`, rollback, the server replay, THE SIM, THE WORLD (the rooftop, day + night), /lightsout-lab) |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions) |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |
 
@@ -166,6 +166,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - HIGH RISE: ENDLESS in every mode (THE CEILING 1,500; the daily's DAY LINE); the rules PURE + INTEGERS ONLY, a result = THE REPLAY; THE LAG RULES (ZERO GARBAGE IN PLAY); THE CONTROLLER = ONE wiring; THE AUDIO HOLD only RECORDS itself · THE HOLD + THE COPYCAT → docs/highrise.md (moved Dec 3).
 - FREEFALL: ENDLESS in every mode (no set named = `classic`); a result = THE REPLAY (`ff`); THE HOLD (paid XP; the rest waits on /admin's HELD LIST); THE HELD WINNER + A RUN ALONE IN A ROOM (all 3 proof games); THE DAILY = three HELD RUNS in LEGS → docs/freefall.md (moved Dec 3).
 - LIGHTS OUT (not in GAMES): DETERMINISTIC LOCKSTEP (only inputs travel); the engine PURE + INTEGERS ONLY, ZERO GARBAGE, every RULE + CARD a seeded test; THE CONFIRMED WORLD; THE FEEL RULE + ROLLBACK (on top of the gate, never instead); THE MODELS are a VIEW → docs/lightsout.md (moved Dec 3).
+- LIGHTS OUT P6: SOLO NEVER WAITS ON THE NETWORK (a one-seat run plays on the phone, its log uploads behind it); THE WORLD is a VIEW — THE LOOK RIDES IN THE SEED, every MOMENT is read off the STATE (`look.js`); THE BLOOM PASS DRAWS TWINS; a 3D speed check launches Chromium WITH THE GPU FLAGS → docs/lightsout.md "THE WORLD".
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))
 - NEVER THE LIVE SITE: tests + repros on the emulators (`kit/live-guard.mjs`; `LIVE=1` on purpose only).

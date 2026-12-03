@@ -60,6 +60,7 @@ async function boot() {
   // ---- the lights (rough: a sky light + a sun / a moon) + the floor (the roof's concrete, the arena's glowing edge)
   const hemi = new THREE.HemisphereLight(0xffffff, 0x404858, 1), sun = new THREE.DirectionalLight(0xffffff, 2), fill = new THREE.DirectionalLight(0x7fe8ff, 0);
   sun.position.set(-6, 14, 8); fill.position.set(4, 6, 14); scene.add(hemi, sun, sun.target, fill, fill.target);
+  hemi.layers.enableAll(); sun.layers.enableAll(); fill.layers.enableAll();   // (P6: the glow pass must see the same lights — else three re-keys every lit material twice a frame)
   const floorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(AW + 0.6, AH + 0.6), floorMat); floor.rotation.x = -Math.PI / 2; scene.add(floor);
   const below = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshBasicMaterial({ color: 0x0b0d16 })); below.rotation.x = -Math.PI / 2; below.position.y = -6; scene.add(below);
@@ -101,7 +102,7 @@ async function boot() {
   const blobs = createMarks('blob', NB), rings = createMarks('ring', 4);
   scene.add(blobs.mesh, rings.mesh);
   const burst = createBurst(atlas, { max: 512 });
-  scene.add(burst.points);
+  scene.add(burst.points, burst.twin);
 
   // ---- the look: day / night (rough)
   function setLook(n) {

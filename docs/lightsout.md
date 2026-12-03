@@ -2,10 +2,14 @@
 
 A co-op alien-invasion horde shooter, 2–4 players + solo, one shared world, **no game server**. The owner's decisions: `docs/games/plan.md`
 "LIGHTS OUT". The pass plan (Dec 2, after the first real-network run): P1 network spike ✓ · P2 NET FEEL ✓ · P3 model check + packer ✓ ·
-**P4 core rules ✓** · **P5 cards + balance ✓** · P6 look: the world · P7 look: characters + effects · P8 title + end screen + sound · P9 go-live ·
+**P4 core rules ✓** · **P5 cards + balance ✓** · **P6 look: the world ✓** · P7 look: characters + effects · P8 title + end screen + sound · P9 go-live ·
 P10 fresh-eyes review · P11 fixes.
 
-**WHERE IT STANDS (P5, Dec 3 2026 — CARDS + BALANCE):** the REAL GAME runs on the gray box with its REAL DECK — 36 cards (COMMON / RARE /
+**WHERE IT STANDS (P6, Dec 3 2026 — THE WORLD'S LOOK):** the real run is drawn on ITS ROOFTOP, in 3D, by day or by night — the two roofs at the
+arena's real size with the cover on P4's footprints, the helipad, the glowing railings, the approved skylines as a far band, the streets
+below with traffic, a SKY VARIANT from the match's seed, and the four MOMENTS (the walkway at 4, THE CRASH at 7, THE BLACKOUT at 8, the
+overlord's helipad at 10) read off the engine's state ("THE WORLD" below). The rules + the hash are untouched; a SOLO run no longer waits on
+the network ("SOLO RUNS ON THE PHONE"). **Before it (P5):** the REAL GAME with its REAL DECK — 36 cards (COMMON / RARE /
 EPIC · STATS · SUSTAIN · GUN MODS · the GUN SWAP to MINIGUN or SHOTGUN · five GADGETS that fire by themselves · TEAM · WILD), each a data row
 the pure engine reads ("THE DECK" below), dealt from the seed; the card sheet reads on an upright iPhone; and the run is BALANCED against
 the owner's DIFFICULTY TARGETS with human-like bots ("THE SIM"): a first-timer solo goes down at wave 6, a decent player beats THE
@@ -13,9 +17,9 @@ OVERLORD one try in three, a decent team of four about six in ten, OVERTIME stop
 the core rules (the two starting guns, the four aliens + their telegraphed attacks, the ten waves + THE OVERLORD + OVERTIME, down +
 revive, THE DROP-OUT RULE, the awards: "THE RULES"; the server replays every run and answers the board row it WOULD write, with THE HOLD
 + THE COPYCAT), P3 the models (packed small, drawn on `/lightsout-models`), P2 NET FEEL (the instant own trooper + rollback), P1 the
-lockstep net + the server's replay. The look is still circles and lines (P6 / P7). **Not a game yet:** no `GAMES` row, no meta, no
+lockstep net + the server's replay. The characters + the effects keep their plain placing (their polish is P7). **Not a game yet:** no `GAMES` row, no meta, no
 cartridge — nothing in the city reaches it, nothing counts (`api/_lib/lightsout.js#LIGHTSOUT_COUNTS = false`). The pass logs: `docs/games/passes/lightsout-p1.md` ·
-`lightsout-p2.md` · `lightsout-p3.md` · `lightsout-p4.md` · `lightsout-p5.md`.
+`lightsout-p2.md` · `lightsout-p3.md` · `lightsout-p4.md` · `lightsout-p5.md` · `lightsout-p6.md`.
 
 | file | what it is |
 | --- | --- |
@@ -38,6 +42,9 @@ cartridge — nothing in the city reaches it, nothing counts (`api/_lib/lightsou
 | `js/games/lightsout/horde.js` | DRAWING THE HORDE (P3 — a VIEW): the skin GLSL, a kind = one instanced mesh + its glow twin, the floor marks, THE DEATH BURST, the bloom |
 | `js/games/lightsout/bosses.js` | THE OVERLORD (code motion + the cape's sway) · THE MOTHERSHIP + THE SCOUT (re-tinted in code) |
 | `lightsout-models.html` · `css/lightsout-models.css` · `models-lab.js` | **THE MODELS LAB** (P3): the lineup, the stress scene, the meter (noindex, linked from nowhere, zero server calls; prefix `lom-`) |
+| `js/games/lightsout/look.js` | **THE LOOK (P6 — PURE)**: THE LOOK RIDES IN THE SEED (`skyOf` · `seedFor`), the four SKIES, every MOMENT as a function of the state, the files a match needs first |
+| `js/games/lightsout/world.js` | **THE WORLD (P6 — a VIEW)**: the rooftop, the cover, the helipad, the railings, the walkway, the wreck; the light pools + the flashlight cones (shaders, no light); the skyline band; the streets below in code |
+| `js/games/lightsout/view3d.js` | **THE GAME's VIEW (P6)**: the real run in 3D — the fixed 50° camera, the cast from the state (P3's horde), THE MARKS (every telegraph / shot / ring: one instanced mesh inside the picture), the tiers |
 
 ## THE ENGINE (`engine.js` · `tuning.js` · `rng.js` — PURE)
 - **A fixed step: 20 ticks a second.** The rules never see a frame time. `stepInto(S, inp)` = ONE tick, written INTO the state.
@@ -345,7 +352,7 @@ e/{seat}           { t, h, w }             that phone's own end (once): the tick
   "stopped from this tick", the SAME tick for every phone and for the server — whoever reads the log finds the marker where a chunk
   would be. **A seat set aside = AWAY** (its byte = 255, from the lockstep alone): the engine stands its trooper still, PROTECTED — nothing
   aims at it, nothing hurts it — NOT downed, not counted for the wave or the pick; the room plays on. It plays again through THE WAKE RULE
-  the moment its phone is back. (A SOLO phone that drops: nobody is there to stamp it — the world simply waits: a pause.)
+  the moment its phone is back. (A SOLO phone has nobody to stamp it — and since P6 nothing to wait for: "SOLO RUNS ON THE PHONE" below.)
 - **THE WAKE RULE:** an idle seat plays again only through the log. Its phone (back, caught up) writes `wake/{seat}`; a playing seat
   answers in its own next chunk (the 5th character = the seat it wakes); the woken seat plays from that chunk's tick + 40 (2 s) —
   its slot there is its chunk, or a new idle marker if it never came. The first ack in (tick, seat) order counts. No clock is read:
@@ -362,8 +369,31 @@ e/{seat}           { t, h, w }             that phone's own end (once): the tick
   the lab page's (`lab-db.js#pageDb` — js/firebase.js's wrappers, THE RULES-LAG's one write path), a bot's (`sdkDb` — its own SDK in its
   worker), the tests' (`tests/fixtures/lightsout-fakedb.mjs` — one tree, a virtual clock, a latency a client, the rules' limits).
 
+### SOLO RUNS ON THE PHONE (P6 — `net.js`: `solo`; the owner: "a solo run must never wait on, or freeze for, the network")
+- **WHAT THE OWNER SAW** (a solo run on 5G: WRITES 0 · DOWN 0 · ROUND TRIP 0, but OWN ACK 2,466 waits, p95 170 ms, + 1 freeze) **was all true.** A
+  one-seat run went through THE OWN-ACK GATE like a room: every chunk waited for the server's answer before its tick counted (the waits —
+  rollback hid each one; the one answer that took longer than the 1.5 s window was the freeze). The three zeros were the panel's: WRITES/S
+  and DOWN are rates over the last second (0 once the run is over), ROUND TRIP times OTHER seats' chunks (a solo run has none).
+- **THE FIX IS THE ENGINE PATH:** a match with ONE seat, played by this phone, counts its own chunk THE MOMENT IT IS SAMPLED — the
+  confirmed world (and so the picture) is on the clock every frame, whatever the line does: no wait, no freeze, no rollback. Nothing else
+  changes: the same lockstep, the same engine, the same log.
+- **THE LOG LEAVES BEHIND THE RUN:** once a second ONE write (`NET.soloMs`) carries the chunks + the hashes + the heartbeat sampled since
+  (≤ `NET.soloBatch` entries a write; about 1 write a second — a room's seat writes ~11). It is never waited on: a line that is cut queues
+  it, and it lands when the line is back. A refused write goes again whole (three times, `NET.soloRetryMs` apart), then entry by entry.
+- **THE END WAITS FOR THE LOG:** the run's own end rides behind the last chunk; `net.settled()` resolves once the database holds all of
+  it; THEN the lab reads the tree back (replay on this phone = live) and asks the server. **A run still counts ONLY from the server's
+  replay of the log the database holds** — nothing about trust changed: the log is the same bytes, a minute later.
+- **A REFRESH** resumes from the log: the phone reads its own chunks back and plays on from the FIRST slot the database does not hold
+  (what was sampled but not sent before the reload is filled with STOP, as a room's refresh does).
+- **A ROOM OF TWO OR MORE IS UNTOUCHED:** the own-ack gate stays for its confirmed world (THE FEEL RULE: prediction + rollback on top).
+- **MEASURED** (the emulators, the lab's `?spike=300`: 30 % of this phone's writes hang 150 – 600 ms): before — 58 own-ack waits (+ 134
+  short), 47 hangs ≥ 250 ms, the confirmed world 22.6 s behind in a 37 s run, 12 writes a second · after — **0 waits, 0 freezes, 0.9
+  writes a second**, replay = live on the phone + the server. The line CUT for 14 s (`?cut=4&back=14`): 0 freezes, the run ends inside the
+  cut, the log lands when the line is back, both replays = live.
+- Known + named: one account playing ONE solo match on two devices at once writes two logs at the same keys (the second is refused) —
+  the server still counts only its own replay of what the database holds; the phone whose writes were refused sees `replay ≠ live`.
+
 ### What is NOT built (named for P4+)
-- A SOLO run on a dead line simply waits (nobody stamps a marker): a pause the player can not use to gain anything — the log holds only what was played.
 - No server sweep of old `lo/` trees yet (the host removes its own; a dead host's tree stays until the go-live pass adds the sweep).
 - A modified client can write a bad idle marker for a silent seat at a later slot (the rules cannot check "the next slot"); it can
   stall its own co-op room, never score: the server replays whatever the log says.
@@ -580,6 +610,108 @@ fused to the body in the Meshy mesh, so the weight is a measure, not a separate 
   `tests/integration/lightsout-models.mjs` (every model + clip in a real browser, the panel at 390, the 4× stress measure, the allocation
   sampler; `--measure` = THE NUMBERS — P3; `--shots=<dir>` = the owner's pictures) · `tests/integration/lightsout-packer.mjs` (byte-identical).
 
+## THE WORLD (P6 — `look.js` · `world.js` · `view3d.js`: a VIEW only — the rules, the lockstep, the net, the replay and the server never import it)
+**THE RULE:** the look of a match is decided by NUMBERS every phone has — the match's SEED and the engine's STATE. Nothing is drawn from
+"I saw it happen": a refresh / a rejoin shows the same picture at once.
+
+### THE LOOK RIDES IN THE SEED (`look.js#skyOf` · `seedFor` — no new database field, no rules change)
+- **Bit 0 of the seed = NIGHT, bit 1 = THE SKY VARIANT.** The host's AUTO · DAY · NIGHT (the match kit's switch; AUTO = the real sun,
+  `kit/look.js#sunUpNow`) is resolved ONCE, when it hosts, and written into the seed (`seedFor(rand, night)`): locked for the match, the same
+  on every phone, kept by a refresh, the same rules in both. The other 30 bits stay the dice's. A joiner reads the room's seed.
+- **THE FOUR SKIES** (`look.js#SKIES` — a colour shift of the two APPROVED skylines, no new art; no rain, no wet reflections):
+  | look | variant | the grade | the roof |
+  | --- | --- | --- | --- |
+  | DAY | **NOON** | the picture as painted; a high white sun, short shadows | warm light concrete |
+  | DAY | **GOLDEN HOUR** | warmer + a little richer; a low amber sun, long shadows | warm, a shade deeper |
+  | NIGHT | **DEEP BLUE** | cooler; a blue moon | dark blue |
+  | NIGHT | **PURPLE-PINK** | toward magenta; a pink moon | dark violet |
+  A row holds every colour of its look (the sky's grade, the sun / the moon + where it comes from, the sky light, the roof's two tints,
+  the railings, the haze, the city's walls + windows + lamps). **THE ROOF MUST CONTRAST WITH THE GREY ALIENS:** by day a WARM LIGHT floor
+  (never a grey), by night a DARK one — the unit test holds both.
+
+### THE ROOFTOP (`world.js` — built in CODE at the arena's real size: 360 × 640 pt = 10 × 17.8 m, 36 pt a metre)
+- **THE TWO ROOFS + THE GAP:** the central roof (y 0 … 400), the lower roof (y 440 … 640 — drawn HALF A METRE LOWER, `LOWER_Y`: a view's
+  number, the rules are flat; `floorY(z)` is the one place everything asks), the 1.1 m gap between them (the central roof's wall shows in
+  it; the lower roof is a thin slab so THE STREETS show under its near edge).
+- **THE FLOOR** = ONE mesh, its own shader: the roof's concrete (ambientCG Concrete 049 — the one tiling texture, sampled at two scales
+  so it never looks repeated, its grain turned down so the cast reads) × the look's tint × **THE PAINT MAP** (512 × 1024, made once at the
+  start by distance maths — no canvas, no blur filter: the membrane's panels + seams, slow stains, THE HELIPAD's ring + H, the lower roof's
+  beam point, a white safety line inside every edge, the cover's contact shade and — by day — its SUN SHADOW + the railings', along the
+  look's own sun) + **THE GLOW MAP** (256 × 512, four channels of LIGHT POOLS: R the central railings · G the helipad · B the lower roof
+  (its railings, its lamps, its beam point) · A the wreck's fire + its beam point) — every moment is a few uniforms.
+- **THE COVER = P4's gray boxes, the SAME footprints, the SAME rules** (`COVER`, in `BOXES`' order — each stands on a plinth of its EXACT
+  footprint: what stops a body is what you see): an **AC UNIT** · a **WATER TANK** · a row of **CRATES** · a **VENT** (the central roof) ·
+  the **RADIO ANTENNA** on its cabinet · a long **AC DUCT** (the lower roof). ONE merged mesh, flat-shaded, with the railings' metal, the
+  ledges and the two slabs.
+- **THE HELIPAD** in the middle (the mothership's main beam): its ring + H painted; **by night the H is LIT** (the glow map's G channel +
+  a ring of 12 lamps).
+- **THE RAILINGS** on every edge + along the gap (nobody falls): posts + two bars — **plain metal by day; by night a CYAN tube glows over
+  the top bar** (the glow mesh, on the bloom's layer) with its pool on the floor. The wreck's corner has its own piece (gone when it lands).
+- **THE BEAM POINTS:** the helipad · a painted target on the lower roof (it glows once the walkway is down) · beside the wreck (a ring of
+  alien light, with the wreck). A column of light flares at a beam point while something comes down it.
+- **NO REAL LIGHT FOR A GLOW** (JAYWALK's way): the neon = emissive tubes on layer 1 + the light pools in the floor's shader; the
+  flashlights = cones computed in the floor's + the props' shaders. The scene's only lights are the cast's three (a sky light, the sun /
+  the moon, a cool fill by night). **Sun shadows are PAINTED** (the cover's + the railings', in the paint map) + the cast's blob shadows —
+  a real shadow map did not fit (it would skin the whole horde a second time): named, not built.
+
+### THE SKY + THE STREETS BELOW
+- **THE SKYLINE = a far backdrop band** (`world.js#skyMesh`, riding on the camera 220 m out — in front of the far city, behind the roof,
+  the mothership and the scout's whole flight): the look's approved skyline (`assets/lightsout/world/sky-night.webp` · `sky-day.webp`: the
+  packer's cut of rows 20 … 700, a 2,048-px window round the moon / the sun + the bridge, at 1280 × 425 — 67 + 58 KB), graded by the
+  variant, its foot dissolving into the 3D blocks. A wide screen shows its whole width and only its top rows (never stretched, never repeated).
+- **THE STREETS BELOW are CODE** (220 m under the roof, a 46 m grid: a 32 m block + a 14 m street; a street runs right under the roof so
+  the band below the near railing looks DOWN ITS LENGTH, the avenue crossing it): ~150 instanced BLOCKS (one draw: walls in three tones,
+  windows lit warm / cyan / pink by night, dark panes by day, a roof each) · the GROUND (one quad: asphalt, kerbs, lane dashes, a street
+  lamp's pool every 23 m by night) · the TRAFFIC (150 cars, one draw, **each car's place worked out in the VERTEX shader from the clock** —
+  nothing on the CPU a frame; head + tail lights by night). The far city fades into the look's haze.
+- **THE MOTHERSHIP** (P3's model, not an impostor: 2,688 triangles) hovers in the sky band over the roof's far end — a slow drift, its
+  teal glow by night; its beam comes down onto the helipad.
+- **THE BACKGROUND IS DRAWN APART at HALF the canvas's resolution** (its own target, shown as the scene's backdrop; `?bg=full` = the A/B):
+  the sky + the blocks + the ground + the traffic never cost full-resolution pixels; edges, characters and marks keep the device's own.
+
+### THE MOMENTS — each a function of the STATE (`look.js`; the rules unchanged; a refresh mid-moment lands on the same frame of it)
+| wave | the engine's event | what the world does | read from |
+| --- | --- | --- | --- |
+| before 4 | the gate is shut | the WALKWAY stands UP (a drawbridge on the lower roof's edge); the lower roof is OUT OF PLAY — dim (by night dark), its lamps off | `S.gate` |
+| **4** | THE WALKWAY opens | the bridge SLAMS DOWN (0.8 s, a small bounce), the lower roof lights up, its edge lamps switch on ONE AFTER THE OTHER from the walkway's mouth outward, the gate's lamps go cyan | `S.gate` · `S.walk` (the tick it opened): `walkwayK` · `walkwayLamps` · `lowerK` |
+| **7** | THE CRASH (a 3 s warning, then the wreck) | the corner glows RED (danger: get out) while THE SCOUT SHIP STREAKS ACROSS THE SKYLINE from the far left of the sky band, growing, a green trail behind it; the hit = a FLASH + a SHORT SCREEN SHAKE (0.45 s; never with reduced motion); then the WRECK: its debris on its exact footprint, the scout's hull on it, GREEN ALIEN FIRE (the burst's own pool: white-hot → green → cyan, a dark puff — never orange), a green pool on the floor, the corner's railings gone, the 3rd beam point's ring | `S.crash` (the countdown): `crashFlight` · `S.wreck` (the tick it landed): `wreckAge` · `crashFlash` · `crashShake` |
+| **8** | THE BLACKOUT (`S.dark`) | **NIGHT: the whole city's lights are CUT** — the skyline a dark shape under the moon, the windows + the street lamps off (the cars keep their own), the railings + the helipad dark. **DAY: THE MOTHERSHIP MOVES OVER THE SUN** — the roof falls into a deep shadow while the city stays in sunlight. Both: **a FLASHLIGHT CONE a trooper** (where it faces) and **the aliens' GREEN GLOW on the floor is what you see coming**. Back for the breather | `S.dark`: `darkOn` |
+| **10** | THE OVERLORD | THE HELIPAD LIGHTS UP as the wave begins — its ring of lamps running, its pool bright — at FULL BLAZE while it lands, lit while it lives | `S.lo` · `S.boss` + its state: `padState` |
+The eases (the blackout's fade, the pad) START AT THEIR TARGET on the first frame / a jump — a refresh shows the state as it is.
+P6 builds the crash + the wreck; the fire / the sparks get their final polish in P7.
+
+### THE GAME's VIEW (`view3d.js` — the gray box's interface, so the lab swaps one for the other: `?view=2d`)
+- **THE CAMERA STAYS AT 50°** (30° field of view), FIXED ON THE WHOLE ROOF: on an upright phone the far railing sits a quarter down the
+  screen with the skyline band above it, the near railing three quarters down with the streets below it — you always feel high up. The
+  fit is worked out at a resize (`fitCam`: the near edge fits the width on a phone, the height on a wide screen). The trooper is ≈ 42 pt
+  tall at 390 pt. *(A call: the whole roof on screen rather than P3's thumb-width follow camera — every beam, the gap and both skylines
+  stay in view; the tap-to-lock reaches by the screen's own scale.)*
+- **THE CAST from the state:** the troopers + the three alien kinds through P3's `createKind` (one instanced draw a kind; an alien keeps
+  ITS instance for its whole life — a free list a kind — so its clip never jumps); the clip by its state (the walker's swipe, the
+  swarmer's crouch + lunge in code, the brute's aim + stomp, the trooper's aim-while-moving, down + the revive by its progress); a hit =
+  a short flash (never a white statue under a beam); a death = THE GREEN BURST where it stood; THE OVERLORD by `bosses.js` (its landing
+  from the state's own countdown). A model that has not loaded yet = a plain green mark: the run is playable from the first frame.
+- **THE MARKS — ONE instanced mesh INSIDE the 3D picture** (`createMarkPool`: a ring · a disc · an arc · a line · a fan · a dashed ring ·
+  a rectangle, by a shape number in the shader; premultiplied, each mark choosing how additive it is): the troopers' rings (the player's
+  colour; DOWNED red; away dashed), the health arcs, the shield, every TELEGRAPH in red (the walker's ring, the swarmer's lunge line, THE
+  BRUTE'S WARNING + its blast circle, the stomp, the overlord's landing + SLAM, the CAST in green), the crash's corner, the slugs, the
+  beams, the shotgun's cone, the blasts, the zaps, the turret + the drones (plain marks: their look is P7's), the own lock + its aim
+  line, a brute's health, the aliens' green glow. **Nothing over the canvas changes in a wave's frame** (FREEFALL's GL-HUD lesson): the
+  stick is two page elements moved by transform on a touch, the countdown one digit set when it changes.
+- **THE PASSES:** the glow (layer 1 at half size, blurred at a quarter — tier 2, by night) · the background (half size) · the picture ·
+  the glow added back. **THE BLOOM PASS DRAWS TWINS** (HIGH RISE's LAG RULE 2): nothing is drawn to the screen AND into a target with one
+  material — the glow mesh, the marks and the burst each have a twin for the glow pass (one material in both was re-keyed by three.js at
+  every switch: 4 MB of garbage a second). A body with no glow map (the trooper, the walker) has NO glow twin.
+- **NO MSAA ON A SHARP SCREEN** (the site's 3D games' rule): `antialias` only under DPR 2 — a 2× / 3× phone's own pixels are the
+  antialiasing (4× MSAA on top was the whole GPU cost of the busiest frame at 3×).
+- **THE TIERS** (the match kit's `createTiers`, FREEFALL's way — they trim sharpness + the bloom, never the look): **2** = the device's
+  sharpness (DPR ≤ 3) + the bloom by night · **1** = DPR ≤ 2, no bloom · **0** = DPR ≤ 1.5, half the particle pool. `?tier=N` pins.
+- **THE FILES** (`look.js#firstFiles` · `LATER_FILES`): before its first wave a match needs the trooper, the walker, the swarmer, the
+  mothership, the burst, the concrete and ONE look's skyline (678 KB — the cartridge's `preload` when the game is one: ≤ 1.5 MB); the
+  brute (wave 5), the scout (7) and the overlord (10) load behind the run.
+- **ZERO GARBAGE IN A FRAME** (source + the browser's sampler): `draw`, `placeAliens`, the marks, the world's `frame` / `torch` / `beam`
+  write numbers into typed arrays + uniforms made once.
+
 ## THE LAB (`/lightsout-lab` — noindex, linked from nowhere, open)
 - **P4 — IT PLAYS THE REAL RUN.** The start screen: **YOUR GUN** (RAILGUN / LASER — one tap, kept on this phone; it travels in the input
   log) · **PLAY SOLO** (a real network run alone: the server replays it and answers the board row it would write) · HOST A ROOM / JOIN ·
@@ -594,6 +726,14 @@ fused to the body in the Meshy mesh, so the weight is a measure, not a separate 
   10 s timer, then WAITING FOR <name> once you picked (TAKE YOUR TIME solo); YOUR BUILD as short tags in the sheet (a stack ×n, a gadget its
   level, a resting gun mod dashed) and a BUILD button + strip only BETWEEN waves (it never covers the play); on a desk the sheet keeps a
   phone's width. The lab's bots play DECENT by default (`?botp=sharp|decent|first`). The real card art is a later Grok job.
+- **P6 — IT PLAYS ON THE ROOFTOP:** the run screen is THE GAME's VIEW (`view3d.js`, loaded by itself BEHIND THE START SCREEN through THE SKEW
+  WRAPPER — three.js from its CDN: the lobby never waits for it, a room at most 4 s; no WebGL 2, the CDN down or `?view=2d` = the gray box
+  below, and the lab still plays). A new run closes the view of the one before it (its WebGL context released at once). The start screen has **THE LOOK — WHEN YOU
+  HOST: AUTO · DAY · NIGHT** (kept on this phone; it goes into the seed of the matches you host — a joiner gets the room's). Switches:
+  `?look=day|night|auto` + `?sky=0|1` (a host's) · `?tier=0|1|2` · `?bg=full` · `?fps=1` (**THE METER's LINE**, always on: fps · the 1 % low ·
+  the draw calls now + the busiest · the tier · the sky — the number for a real iPhone) · `?hud=0` (nothing over the canvas in a wave: the
+  A/B for the page's own words) · `?cut=N&back=M` (the line cut N s in, back M s later — SOLO NEVER WAITS). The NET panel gains `SOLO` and
+  `VIEW` lines.
 - **THE GRAY BOX** (`lab-view.js`): the two roofs + the gap + the walkway, the cover, the wreck (its corner glowing red first); every
   alien kind its own size + shape, a drop coming down its beam; **RED = where an attack is about to land** — the walker's ring, the
   swarmer's lunge line, THE BRUTE'S WARNING (the thin aim line, the blast's circle: faint while it follows, solid once it holds, the
@@ -638,6 +778,11 @@ fused to the body in the Meshy mesh, so the weight is a measure, not a separate 
 | --- | --- |
 | 2,000 seeds: a second engine fed only the recorded bytes ends on the same hash (checked every 10 ticks) — P4: up to 2.5 minutes a seed, two in three starting at a later wave (the lab's switch), so THE WALKWAY, THE CRASH, THE BLACKOUT, THE OVERLORD and OVERTIME are all inside | `tests/lightsout-seeds-1…4.test.mjs` (`tests/fixtures/lightsout-seeds.mjs`) |
 | Node (V8) = Chromium = WebKit (JavaScriptCore) ON THE NEW RULES: 400 seeds' tick · wave · hash + three recorded logs replayed in the page (a 30:00 run, a short one, a real run that beat THE OVERLORD) + 60 rollback seeds | `tests/integration/lightsout-cross.mjs` |
+| **P6 — SOLO NEVER WAITS ON THE NETWORK**: the line CUT for most of a solo run on the in-memory database (plain · rollback) → the world on the clock in every frame, 0 freezes, 0 waits; the log lands when the line is back; the replay = live · one write a second · a refresh with no hole · a room of two still waits for its acks | `tests/lightsout-net.test.mjs` (3 tests) |
+| **P6 — … in Chromium on the emulators**: a real solo run with 30 % of its writes hung, then with the line cut 14 s → 0 freezes, ~1 write a second, the phone's + the server's replay = live | `tests/integration/lightsout-lab.mjs --only=solo` (12 checks) |
+| **P6 — THE WORLD**: THE LOOK RIDES IN THE SEED (4,000 seeds: the same sky from the same seed, every sky comes up, a host's pick written in once, the roof contrasts); EVERY MOMENT from the state on the real engine (the walkway's slide + lamps + a refresh mid-slide, the crash's flight / flash / shake, the blackout, the pad's three states); A VIEW ONLY (source); ZERO GARBAGE as source; the files = the packer's, the first wave under 1.5 MB, the credits | `tests/lightsout-world.test.mjs` (7 tests) |
+| **P6 — … in Chromium at 390 × 844 @3**: the early pictures (day + night × both variants, the cast + a wave); THE MOMENTS on real local runs by day + by night (wave 3 shut → 4 the slam → open; 7 the flight → the hit → the wreck; 8 the blackout: dark + four flashlights, the city cut by night / in the sun by day; 10 the landing → the pad stays lit); a REFRESH mid-moment draws the same; the same seed = the same sky on two phones; 402 · 430 · 1440 × 900 · sideways | `tests/integration/lightsout-lab.mjs --only=p6early,p6moments,p6refresh,p6sizes` |
+| **P6 — SPEED**: the busiest frames (64 aliens — walkers, swarmers, 7 brutes, THE OVERLORD — + 4 troopers with every gadget at level 3) at a 4× CPU throttle, by day + by night as waves 4 / 7 / 8 / 10 look, the three tiers, the background's A/B; the busiest frame's draw calls; the allocation sampler | `tests/integration/lightsout-lab.mjs --only=p6bench` |
 | **P5 — THE DECK: every card its own seeded test** (its effect, its rest with another gun, its cap) · THE DEAL (seeded, 3 different, never a card it can't hold, the odds rising, a held gadget as EPIC) · THE CAPS · the gun swap keeps the stat cards · the gadgets fire by themselves · every card is in the hash · a card run replays · ZERO GARBAGE with every gadget at level 3 + every effect on four troopers | `tests/lightsout-deck.test.mjs` (14 tests) |
 | the engine: pure, integers, the byte, the hash, zero garbage — **and (P4) a seeded test for EVERY rule**: the rooftop, the lock-on, the two guns (the same damage a second), the railgun's pierce, the laser, LINE OF SIGHT, the cards + THE PICK, the arrivals (beams, order, counts by players, the 64 cap), the walker's swipe + touch, the swarmer's packs + lunge, THE BRUTE'S WARNING + stomp, THE OVERLORD (land · SLAM · CAST · half health · LIGHTS ON), THE CRASH + THE BLACKOUT, a wave ends when cleared, down + revive, the second wind, THE DROP-OUT RULE, the score + the awards + CALL IT A NIGHT + THE CEILING, OVERTIME, the lab's switches | `tests/lightsout-engine.test.mjs` (27 tests — P5: the brute walks between blasts, an alien keeps its trooper, THE STATE STAYS A FAST OBJECT, the zero-garbage list walks every function a tick reaches) |
 | the lockstep's STALL · IDLE · WAKE rules; a recorded log replayed = the live result; whole matches of the real `net.js` on the in-memory database (the stall, own-ack, the delay, idle = the same tick everywhere, a refresh, a late join, the desync alarm, the seats) | `tests/lightsout-net.test.mjs` |
@@ -656,6 +801,34 @@ fused to the body in the Meshy mesh, so the weight is a measure, not a separate 
 | **P3 — the packed files = the packer's (sha256), each under its budget; no raw clip ships (no Mixamo / FBX file, no glTF animation); THE CAST's clips + speeds, THE SWARMER NEVER STANDS UP, deaths ≤ 1 s, the revive = 3 s; real sizes; a view only; ZERO GARBAGE as source; the page unlisted** | `tests/lightsout-models.test.mjs` |
 | **P3 — in Chromium at 390 × 844 @3: every model + clip, the panel at 390, the 4× stress measure (fps + the busiest frame's draw calls), the allocation sampler; `--measure` · `--shots`** | `tests/integration/lightsout-models.mjs` |
 | **P3 — the packer twice → byte-identical, = the committed files** | `tests/integration/lightsout-packer.mjs` |
+
+## THE NUMBERS — P6 (Dec 3 2026 — the Beelink, Chromium ON ITS GPU; the pass log: `docs/games/passes/lightsout-p6.md`)
+**THE FPS TABLE** — `lightsout-lab.mjs --only=p6bench`: 390 × 844 @3 under a 4× CPU throttle, the real tick rate (20 a second), the busiest
+frames: 64 aliens (walkers, swarmers, 7 brutes, THE OVERLORD at wave 10) + 4 troopers with EVERY gadget at level 3 (`lab-bench.js`), each
+scenario held by the bench (the walkway open; the wreck burning from 7; the blackout at 8; the overlord + the lit pad at 10).
+| look · tier | wave 4 | wave 7 | wave 8 (THE BLACKOUT) | wave 10 (THE OVERLORD) | a frame's work p50 / p95 | draw calls (the busiest frame) | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **NIGHT · tier 2** (3×, the bloom) | 60.0 | 60.0 | 60.0 | 60.0 | 2.1 – 2.4 / 3.1 – 4.3 ms | 27 · 29 · 29 · **31** | 286k – 322k |
+| **DAY · tier 2** (3×) | 60.0 | 60.0 | 60.0 | 60.0 | 1.8 – 2.0 / 2.5 – 3.8 ms | 18 · 19 · 19 · 20 | 195k – 212k |
+| NIGHT · tier 1 (2×, no bloom) | | | 60.0 | 60.0 | 2.0 / 3.7 ms | 19 · 20 | 200k – 212k |
+| NIGHT · tier 0 (1.5×) | | | 60.0 | 60.0 | 1.9 / 3.2 ms | 19 · 20 | 200k – 212k |
+| NIGHT · tier 2 · the background at FULL resolution (the A/B) | | | 60.0 | 60.0 | 2.2 / 4.2 ms | 28 · 30 | 295k – 322k |
+**Late frames: 0 in every case** (0 of ~370 a case). **The busiest frame = 31 draw calls** (night, wave 10: the glow pass 9 · the two blurs · the
+background 4 · the picture 15 · the glow added back; the line in the test: 40 — P3's). **ZERO GARBAGE (the sampler, the busiest night
+scene):** the lightsout code makes **0.11 KB of objects a second** (the line: 2); everything on the page 1.0 MB/s — Chromium boxing numbers
+at call boundaries (Safari never does) — down from 4.1 MB/s: three.js was re-keying every lit material twice a frame (the lights were on
+layer 0 only: the glow + the background pass saw none) and three more twice (one material drawn to the screen AND into the glow's target).
+- **WHAT COST MOST, AND IN WHICH ORDER IT WAS FOUND** (the prompt: "name what costs most and fix that first"): the first measure read
+  ~42 fps at 3× by day AND by night. `--only=p6diag` switches each part of the picture off in turn: an EMPTY scene (2 draw calls) still
+  read 48 — **the E2E was drawing WebGL in SOFTWARE** (headless Chromium without the GPU flags the models lab's check launches with). On
+  the GPU: 60.0 with everything on. Fixed on the way, each real for a phone: **NO MSAA ON A SHARP SCREEN** (4× MSAA at 3× was asked
+  for) · **THE BLOOM PASS DRAWS TWINS** + **THE LIGHTS ON EVERY LAYER** (three.js's 4 MB/s) · no glow twin for a body with no glow map
+  (the walkers' 65k triangles a frame out of the glow pass: 386k → 295k) · the flashlights' maths only in the blackout.
+- **THE OWNER's iPHONE** is the real proof: `/lightsout-lab?fps=1` shows the meter's line (fps · the 1 % low · the draw calls · the tier ·
+  the sky) through a run; `&tier=1` / `&bg=full` / `&hud=0` are the A/Bs.
+- **SOLO** (the emulators): "SOLO RUNS ON THE PHONE" above. **THE FILES:** the two skylines 67 + 58 KB; the first wave's download 678 KB
+  (the line 750; the cartridge's 1.5 MB); every packed file 1,595 KB (the line 1,750); the view's module graph 14 modules / 305 KB (the
+  line 16 / 350).
 
 ## THE NUMBERS — P5 (Dec 3 2026 — the Beelink; the pass log: `docs/games/passes/lightsout-p5.md`)
 - **THE HEAVIEST BUILD** (`lab-bench.js#HEAVY_BUILD` — every gadget at level 3 + bounces, arcs, blasts, the burn, the split beam on all
