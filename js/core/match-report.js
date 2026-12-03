@@ -493,6 +493,38 @@ function freefallExtra(game, uid, out) {
   if (solo) out.av = { 'freefall-solo': Math.max(0, Math.floor(num(r.f))) };
 }
 
+/**
+ * FREEFALL LONE ROOM (the owner, Dec 2 — docs/freefall.md TRUSTED SCORING "A RUN ALONE IN A ROOM"): a proof game's MATCH where only ONE player
+ * really played (the replay saw only them move — api/report.js's REAL PLAYER COUNT < 2) is paid as a solo run (api/report.js#asSoloRow: no win,
+ * no placing, no night). Its PROVEN run keeps what a SOLO CARTRIDGE run of that game would earn — the per-run board, THE AVERAGE, the cards its
+ * replay earned (+ JAYWALK's splits) — never a match-only thing (`drop`: JAYWALK's mothership, a match card a solo run never earns). An explicit
+ * list: every other game's lone room keeps the bare solo row. A HELD / refused run has no `sv` → nothing here (THE HOLD keeps it, ffheld/).
+ * → the fields to lay over the solo row, or null (PURE — tests/lone-room.test.mjs)
+ */
+export const LONE_RUN = Object.freeze({
+  freefall: Object.freeze({ board: 'freefall-solo', av: r => Math.max(0, Math.floor(num(r.f))) }),
+  // (Group 2: JAYWALK + HIGH RISE's lone room dropped their per-run best the SAME way — the one asSoloRow — so the same rule; nothing else of theirs is match-only but the mothership)
+  highrise: Object.freeze({ board: 'highrise-solo', av: r => Math.max(0, Math.floor(num(r.f))) }),   // (THE AVERAGE = the floors, never the tower's sort number)
+  jaywalk: Object.freeze({ board: 'jaywalk-solo', av: r => Math.max(0, Math.floor(num(r.l))), drop: Object.freeze(['mothership']) }),
+});
+export function loneExtras(gid, row, result) {
+  const L = LONE_RUN[gid];
+  if (!L || !row || row.sv !== 1 || !result || result.bad) return null;
+  const out = { lr: 1, rec: {}, av: { [L.board]: L.av(result) } };
+  const v = row.rec && row.rec[L.board];
+  if (v != null) out.rec[L.board] = v;
+  for (const k of Object.keys(row.f || {})) if (!(L.drop || []).includes(k)) (out.f ||= {})[k] = 1;
+  if (Array.isArray(row.sp)) out.sp = row.sp;
+  return out;
+}
+/** the same rule for a HELD run of a lone room (THE HOLD still applies): its /admin row is a SOLO run's — a RELEASE writes the average + the
+ *  counted play as for a solo run, never a match-only card (PURE) */
+export function loneHeld(gid, r) {
+  const L = LONE_RUN[gid];
+  if (!L || !r || r.v !== 'held') return r;
+  return { ...r, so: 1, ff: String(r.ff || '').split(' ').filter(k => k && !(L.drop || []).includes(k)).join(' ') };
+}
+
 const EXTRA = { freefall: freefallExtra, highrise: highriseExtra, jaywalk: jaywalkExtra, cipher: cipherExtra, signal: signalExtra, overclock: overclockExtra, bluff: bluffExtra, pulse: pulseExtra, golf: golfExtra, agent: agentExtra, prism: prismExtra, slip: slipExtra, gridlock: gridlockExtra, stakes: stakesExtra, rum: rumExtra };
 /** THE FIX PASS — M1: does a game have its report extract? (a missed EXTRA threw on every report — tests/proof-lists.test.mjs) */
 export const hasExtra = id => Object.prototype.hasOwnProperty.call(EXTRA, id);

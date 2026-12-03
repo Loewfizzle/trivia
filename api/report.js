@@ -38,7 +38,7 @@ import { pidOf } from './_lib/profiles.js';
 import { dedupePids } from '../js/core/progress.js';
 import { applyMatch, wouldApply, needsRetry, mergeOutcomes, MIN_MATCH_GAP_MS } from './_lib/stats.js';
 import { bumpPlayed } from './_lib/activity.js';
-import { extractMatch, unreportable, REPORT_GAMES, DEALER_GAMES, SOLO_OK, prismVerify } from '../js/core/match-report.js';
+import { extractMatch, unreportable, REPORT_GAMES, DEALER_GAMES, SOLO_OK, prismVerify, loneExtras, loneHeld } from '../js/core/match-report.js';
 import { ocRegrade } from '../js/games/overclock/regrade.js';
 import { ocBank } from './_lib/oc-banks.js';
 import { GAMES, MAX_PLAYERS } from '../js/config.js';
@@ -371,7 +371,11 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   const real = realPlayers(named.filter(playedIt), players, known).length;
   if (real < 2 && !ex.solo) {
     if (!SOLO_OK[ex.gid]) throw new ApiError(409, 'unverifiable', 'This match had no second player.');
-    ex.rows = { [uid]: asSoloRow(ex.rows[uid]) };
+    // (FREEFALL LONE ROOM, Dec 2 — the owner: a proof game's lone PROVEN run keeps what a solo cartridge run earns — its per-run board, THE
+    //  AVERAGE, the replay's cards (match-report.js#LONE_RUN, an explicit list); `lr` = THE DAILY CEILING still applies (core/progress.js#matchStep).
+    //  Its HELD run's /admin row is a solo run's (loneHeld). Every other game's lone room: the bare solo row, as before.)
+    ex.rows = { [uid]: { ...asSoloRow(ex.rows[uid]), ...(loneExtras(ex.gid, ex.rows[uid], matchGame && matchGame.results ? matchGame.results[uid] : null) || {}) } };
+    ex.rejected = ex.rejected.map(r => (r && r.uid === uid ? loneHeld(ex.gid, r) : r));
     ex.solo = true;
   }
   ex.n = ex.solo ? 1 : Math.min(MAX_PLAYERS, real);

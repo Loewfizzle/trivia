@@ -4204,6 +4204,147 @@ test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match who
 
 // ---- LIGHTS OUT P1 — THE NETWORK SPIKE (docs/lightsout.md "THE REPLAY"): /api/report { lo: match } — the SAME function (the count stays 8)
 // reads the match's lockstep tree and replays its input log through the phones' own engine. The answer is the server's; nothing is written.
+// FREEFALL LONE ROOM (Dec 2 — the owner's own 208: a 2-player FREEFALL match, the rival never passed a floor → the run reached no board) —
+// a proof game's match where only ONE player really played: that player's PROVEN run = a proven SOLO run (the per-run board all time + this
+// week, THE AVERAGE, the replay's cards); no win, no wins board; THE HOLD still keeps a too-perfect run off (its /admin row a solo run's);
+// a real 2-player match unchanged. FREEFALL · HIGH RISE · JAYWALK (Group 2: their lone room dropped the per-run best the same way).
+test('FREEFALL LONE ROOM — FREEFALL · HIGH RISE · JAYWALK: a match where the rival never played → the run counts as a proven SOLO run (the best all time + this week, THE AVERAGE, the cards); no win, no wins board; a too-perfect lone run HELD (a solo run\'s /admin row); a real 2-player match unchanged', async (t) => {
+  t.after(async () => { await ref('testJwAntiCheat').set(false); await ref('testHrAntiCheat').set(null); await ref('testFreefallCounts').set(null); });
+  await ref('/').update({ testJwAntiCheat: null, testHrAntiCheat: null, testFreefallCounts: null, testHighriseCounts: null, testReportAll: null, 'progress/resetAt': null });
+  onV2Day(t); tick(900_000);
+  const { extractMatch } = await import('../../js/core/match-report.js');
+  const FM = await import('../../js/games/freefall/match.js'), FE = await import('../../js/games/freefall/engine.js'), FP = await import('../../js/games/freefall/proof.js'), FT = await import('../../js/games/freefall/tuning.js'), FG = await import('../../js/games/freefall/tower-gen.js');
+  const { botRun } = await import('../../js/games/freefall/matchsim.js');
+  const HL = await import('../../js/games/highrise/logic.js'), HP = await import('../../js/games/highrise/proof.js'), HS = await import('../../scripts/highrise-hold-sim.mjs');
+  const JL = await import('../../js/games/jaywalk/logic.js'), JE = await import('../../js/games/jaywalk/engine.js'), JC = await import('../../js/games/jaywalk/course.js'), JT = await import('../../js/games/jaywalk/tuning.js'), JH = await import('../../scripts/jaywalk-humans.mjs'), { packLog } = await import('../../js/games/jaywalk/replay.js');
+  const { freefallMatch } = await import('../../api/_lib/freefall.js'), { highriseMatch } = await import('../../api/_lib/highrise.js'), { jaywalkMatch } = await import('../../api/_lib/jaywalk.js');
+  const MS = 1000 / 60;
+  const ffScript = (seed, maxFloor) => {
+    const run = FE.createRun({ seed, mode: 'match', rules: FT.RULES_DEFAULT });
+    for (let T = 0; !FE.isOver(run) && T < 20000 && run.floor < maxFloor; T++) {
+      const fl = FE.floorNow(run); let best = null;
+      for (let k = 0; k < FT.SLICES; k++) { if (!((fl.gap >> k) & 1)) continue; const a = FG.wrap(-Math.floor((FG.sliceStart(k) + FG.sliceStart(k + 1)) / 2) - fl.twist), d = FG.angDiff(a, run.a); if (best === null || Math.abs(d) < Math.abs(best)) best = d; }
+      if (best) FE.turn(run, T, Math.max(-FT.MAX_SPIN, Math.min(FT.MAX_SPIN, best)));
+      FE.stepTo(run, T);
+    }
+    if (!FE.isOver(run)) FE.stepTo(run, 20000);
+    const log = FE.logOf(run), r2 = FE.createRun({ seed, mode: 'match', rules: FT.RULES_DEFAULT }), chunks = []; let i = 0, sent = 0;
+    const flush = T => { const n = FP.finalCount(r2); if (n > sent) { chunks.push({ s: FP.packRange(r2, sent, n), at: T + 9 }); sent = n; } };
+    for (let T = 0; !FE.isOver(r2) && T < 20000; T++) { while (i < log.length && log[i].t === T) { const e = log[i++]; FE.turn(r2, T, ((e.a - r2.a + 6144) % 4096) - 2048); } FE.stepTo(r2, T); if (T % 15 === 0) flush(T); }
+    flush(r2.end);
+    return { chunks, result: FE.resultOf(r2) };
+  };
+  const ffNode = (S, B, go) => { const c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); return { go, rs: FT.RULES_DEFAULT, c, e: B.end ? B.end.e : { f: B.result.floor, t: B.result.tick, w: B.result.cause } }; };
+  // (each game: its tree, its per-run board, the server's match judge, a HELD run (a script), an honest run of size k (0 small · 1 bigger),
+  //  THE RIVAL WHO NEVER PLAYED (on time, then nothing — the owner's Zack: sat at the top, closed the app), the run's measure)
+  const GAMES = {
+    freefall: { tree: 'ff', board: 'freefall-solo', match: freefallMatch, start: (code, id, go) => FM.matchStart(code, id, { x: { go } }),
+      held: (S, go) => ffNode(S, ffScript(S.seed, 160), go), honest: (S, go, k) => ffNode(S, botRun(S.seed, k, { bot: k ? 'great' : 'good', maxFloor: k ? 90 : 20 }), go),
+      idle: (S, go) => ffNode(S, botRun(S.seed, 1, { bot: 'good', maxFloor: 0 }), go), m: r => r.f, av: r => r.f },
+    highrise: { tree: 'hr', board: 'highrise-solo', match: highriseMatch, start: (code, id, go) => HL.matchStart(code, id, { x: { go } }),
+      node: (S, bot, go, cap) => { const P = HS.playLog(S.seed, 'match', bot, { maxFloor: cap }), c = {}; P.taps.forEach((x, i) => { c[i] = { s: HP.packFrom(P.taps, i, i + 1), at: S.playAt + Math.round(x * MS) + 250 }; }); return { go, c, e: { f: 0, t: 0, w: 'x' } }; },
+      held(S, go) { return this.node(S, HS.SCRIPTS.window('s'), go, 400); }, honest(S, go, k) { return this.node(S, HS.honestBot(k ? 'good' : 'casual', `h${k}`), go, k ? 60 : 12); },
+      idle: (S, go) => ({ go, e: { f: 0, t: 0, w: 'x' } }), m: r => r.f, av: r => r.f },
+    jaywalk: { tree: 'jw', board: 'jaywalk-solo', match: jaywalkMatch, start: (code, id, go) => JL.matchStart(code, id, { x: { go } }),
+      node: (S, bot, go, lanes) => { const run = JE.createRun({ seed: S.seed, mode: 'match' }), course = JC.createCourse(S.seed, { cv: 2 }), log = JH.playLog(run, course, bot, JT.MODES.match.cap, lanes), c = {}; let from = 0, k = 0;
+        while (from < log.length) { const edge = (Math.floor(log[from].t / 60) + 1) * 60; let to = from; while (to < log.length && log[to].t < edge) to++; c[k++] = { s: packLog(log.slice(0, to), from), at: S.playAt + Math.round(edge * MS) + 120 }; from = to; } while (!JE.isOver(run)) JE.step(run, course, ''); return { go, cv: 2, c, e: { l: run.best, t: run.bestT, w: run.cause || '' } }; },
+      held(S, go) { return this.node(S, JH.scriptBot({ look: 22, seed: S.seed }), go, 200); }, honest(S, go, k) { return this.node(S, JH.humanBot(k ? JH.SKILLS.elite || 'elite' : JH.SKILLS.good || 'good', { seed: `h${k}` }), go, k ? 40 : 12); },
+      idle: (S, go) => ({ go, cv: 2, e: { l: 0, t: 0, w: '' } }), m: r => r.l, av: r => r.l },
+  };
+  let mN = 0;
+  for (const [gid, G] of Object.entries(GAMES)) {
+    const U = ['a', 'z'].map(x => `u-lr-${gid}-${x}`), code = nextCode();
+    for (const u of U) await ensure(u, `LR${u.slice(-1).toUpperCase()}${gid.slice(0, 4).toUpperCase()}`);
+    const P = await Promise.all(U.map(u => val(`uids/${u}`)));
+    // (TESTS ARE NEVER DATE-BOUND: the fixture is SEARCHED for the shape this case needs — the server's checks below are untouched)
+    const play = async (build, want) => {
+      for (let tries = 0; ; tries++) {
+        assert.ok(tries < 30, `${gid}: no fixture in 30`);
+        const matchId = `lr${(mN++).toString(36)}${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12), go = clock - 420_000, S = G.start(code, matchId, go), nodes = build(S, go);
+        if (!nodes) continue;
+        const J = G.match({ code, matchId, uids: U, nodes }), R = J.game && J.game.results;
+        if (!J.game || (R[U[0]] || {}).bad) continue;
+        const ex = extractMatch(J.game), F = { code, matchId, go, S, nodes, J, R, ex, played: [...(J.played || [])].sort() };
+        if (want(F)) return F;
+      }
+    };
+    // the room as the host leaves it: BOTH named (the game + the night record — the host's 3 to the faller), the rival offline
+    const room = async (F, { both = false } = {}) => {
+      await ref(`rooms/${code}`).update({
+        meta: { hostId: U[1], status: 'playing', createdAt: clock - 600_000, activeAt: clock },
+        players: Object.fromEntries(U.map((u, i) => [u, { name: `N${i}`, color: 'cyan', avatar: 'bolt', joinedAt: i + 1, pid: P[i] }])),
+        presence: { [U[0]]: { online: true, lastSeen: clock, v: 2, c: { a: true } }, ...(both ? { [U[1]]: { online: true, lastSeen: clock, v: 2, c: { a: true } } } : {}) },
+        game: { id: gid, matchId: F.matchId, phase: 'final', mode: 'match', seed: F.S.seed, playAt: F.S.playAt, g0: F.go, participants: Object.fromEntries(U.map(u => [u, true])), settings: {}, phaseStartAt: clock, results: F.R },
+        [`night/${F.matchId}`]: { g: gid, at: clock, p: { [U[0]]: 3, [U[1]]: 1 }, n: Object.fromEntries(U.map((u, i) => [u, `N${i}`])) },
+        [`${G.tree}/${F.matchId}`]: F.nodes,
+      });
+    };
+    const lone = F => F.played.length === 1 && F.played[0] === U[0] && G.m(F.R[U[0]]) > 0;
+    const wins = s => (s && s.g && s.g[gid] && s.g[gid].w) || 0;
+    // ---- (a) A LONE RUN: the rival never played → the faller's run = a proven SOLO run
+    tick(600_000);
+    const A = await play((S, go) => ({ [U[0]]: G.honest(S, go, 0), [U[1]]: G.idle(S, go) }), F => lone(F) && !F.ex.rejected.length);
+    await room(A);
+    const s0 = await stats(U[0]), z0 = JSON.stringify(await stats(U[1]));
+    const ra = await report(U[0], A);
+    assert.equal(ra.status, 'counted', `${gid}: a lone room's run is counted`);
+    const va = A.ex.rows[U[0]].rec[G.board], wk = weekKey(clock);
+    assert.ok(va > 0, `${gid}: the fixture's run (${G.m(A.R[U[0]])})`);
+    assert.deepEqual([ra.outcome.win, ra.outcome.rank, ra.outcome.n], [false, 1, 1], `${gid}: no win, no placing — a solo run (n 1)`);
+    assert.deepEqual((ra.outcome.pbs || []).filter(x => x.b === G.board).map(x => x.v), [va], `${gid}: the run reaches its per-run board (${G.board}) — the server's replay (${va})`);
+    let s1 = await stats(U[0]);
+    assert.deepEqual([s1.b[G.board].a, s1.b[G.board].w, s1.b[G.board].wk], [va, va, wk], `${gid}: the best, all time + this week`);
+    assert.deepEqual(await Promise.all([val(`lb/${G.board}/all/${P[0]}`), val(`lb/${G.board}/${wk}/${P[0]}`)]), [va, va], `${gid}: THE BOARD's rows, all time + this week`);
+    assert.ok(s1.av && s1.av[G.board] && ra.outcome.av && G.board in ra.outcome.av, `${gid}: THE AVERAGE's day row (+ the end card's answer)`);
+    assert.equal(Object.values(s1.av[G.board]).reduce((n, d) => n + d[1], 0), G.av(A.R[U[0]]), `${gid}: … the average takes the run's own ${gid === 'jaywalk' ? 'lanes' : 'floors'}`);
+    for (const k of Object.keys(A.ex.rows[U[0]].f || {})) if (k !== 'mothership') assert.equal(s1.pa.gf[`${gid}-${k}`], 1, `${gid}: the card flag ${k} from the server's replay`);
+    assert.equal(wins(s1) - wins(s0), 0, `${gid}: no win counted`);
+    assert.equal(await val(`lb/${gid}-wins/all/${P[0]}`), null, `${gid}: no wins board row`);
+    assert.equal(s1.cp - ((s0 && s0.cp) || 0), 1, `${gid}: a counted play (WHO GETS LISTED)`);
+    const oa = (await val(`results/${code}_${A.matchId}`)).o;
+    assert.deepEqual(Object.keys(oa), [P[0]], `${gid}: the rival who never played: nothing`);
+    assert.equal(JSON.stringify(await stats(U[1])), z0, `${gid}: … their stats untouched`);
+    // ---- (a2) a DEEPER lone run: the best rises, all time + this week
+    tick(600_000);
+    const B = await play((S, go) => ({ [U[0]]: G.honest(S, go, 1), [U[1]]: G.idle(S, go) }), F => lone(F) && !F.ex.rejected.length && F.ex.rows[U[0]].rec[G.board] > va);
+    await room(B);
+    const rb = await report(U[0], B), vb = B.ex.rows[U[0]].rec[G.board];
+    assert.equal(rb.status, 'counted');
+    assert.deepEqual((rb.outcome.pbs || []).filter(x => x.b === G.board).map(x => [x.v, x.prev]), [[vb, va]], `${gid}: a deeper lone run beats the best (${va} → ${vb})`);
+    s1 = await stats(U[0]);
+    assert.deepEqual([s1.b[G.board].a, s1.b[G.board].w], [vb, vb], `${gid}: … all time + this week`);
+    assert.deepEqual(await Promise.all([val(`lb/${G.board}/all/${P[0]}`), val(`lb/${G.board}/${wk}/${P[0]}`)]), [vb, vb], `${gid}: … THE BOARD's rows`);
+    // ---- (b) A TOO-PERFECT lone run: HELD — XP paid, nothing on the board, no average, no card; its /admin row = a SOLO run's
+    tick(600_000);
+    const H = await play((S, go) => ({ [U[0]]: G.held(S, go), [U[1]]: G.idle(S, go) }), F => lone(F) && F.ex.rejected.some(r => r.uid === U[0] && r.v === 'held'));
+    await room(H);
+    const pre = await stats(U[0]);
+    const rh = await report(U[0], H);
+    assert.equal(rh.status, 'counted');
+    assert.ok(rh.outcome.xp.gain > 0 && (rh.rejected || []).includes(G.board), `${gid}: held — the XP paid, the board named in \`rejected\``);
+    const sh = await stats(U[0]);
+    assert.ok(JSON.stringify(sh.b) === JSON.stringify(pre.b) && JSON.stringify(sh.av) === JSON.stringify(pre.av), `${gid}: … NO board row, NO average`);
+    assert.equal(await val(`lb/${G.board}/all/${P[0]}`), vb, `${gid}: … the board keeps the honest ${vb}`);
+    const hn = await val(`ffheld/${code}_${H.matchId}_${P[0]}`);
+    assert.ok(hn && hn.so === 1 && !/mothership/.test(hn.ff || ''), `${gid}: on the HELD LIST as a SOLO run (${JSON.stringify(hn && { so: hn.so, ff: hn.ff })})`);
+    assert.equal(wins(sh) - wins(s0), 0, `${gid}: still no win`);
+    // ---- (c) A REAL 2-PLAYER MATCH (both played): unchanged — the win, n 2
+    if (gid === 'freefall') {
+      tick(600_000);
+      const C = await play((S, go) => ({ [U[0]]: G.honest(S, go, 1), [U[1]]: G.honest(S, go, 0) }), F => F.played.length === 2 && !F.ex.rejected.length && G.m(F.R[U[0]]) > G.m(F.R[U[1]]));
+      await room(C, { both: true });
+      const rc = await report(U[0], C);
+      assert.equal(rc.status, 'counted');
+      assert.deepEqual([rc.outcome.win, rc.outcome.n], [true, 2], 'a real 2-player match: the win, n 2 — as ever');
+      const oc = (await val(`results/${code}_${C.matchId}`)).o;
+      assert.deepEqual(Object.keys(oc).sort(), [...P].sort(), '… both credited');
+      assert.equal(wins(await stats(U[0])) - wins(s0), 1, '… the win counted');
+    }
+  }
+  await ref('testReportAll').set(true);
+  tick();
+});
+
 test('LIGHTS OUT — THE SERVER REPLAY: { lo } answers the server\'s own wave / tick / hash from the input log, agrees with the phones\' ends, writes nothing — and THE CEILING fits', async () => {
   const { recordRun } = await import('../fixtures/lightsout-logs.mjs');
   const { lightsoutReplay } = await import('../../api/report.js');

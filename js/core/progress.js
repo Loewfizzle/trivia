@@ -103,7 +103,10 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   //  never at midnight; the day before keeps its own counters as `pd`, so a late report for it is capped + counted on ITS day)
   const box = dayBox(s, dk);
   const roomsToday = Number(box.n) || 0;
-  if (n !== 1 && roomsToday >= ceiling) return ceilingStep(s, { key, now, dk, wk, ctx, box, outage });
+  // (FREEFALL LONE ROOM, Dec 2: a proof game's lone ROOM run — the row's `lr`, core/match-report.js#loneExtras — is paid as a solo run, but it was a
+  //  ROOM match: THE DAILY CEILING still applies to it and it counts toward it — a lone room is never a way round the 20)
+  const room = n !== 1 || !!(row && row.lr);
+  if (room && roomsToday >= ceiling) return ceilingStep(s, { key, now, dk, wk, ctx, box, outage });
   const next = { ...s, g: { ...(s.g || {}) }, b: { ...(s.b || {}) }, m: { ...(s.m || {}) } };
   // (S1: a match of the week BEFORE the stats' week — a late report across the Monday 4 am line — never resets this week's counters)
   const oldWeek = !!(s.wk && wk < s.wk);
@@ -111,7 +114,7 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   else if (next.wk !== wk) { next.wk = wk; next.gw = {}; next.gs = {}; } else { next.gw = { ...(s.gw || {}) }; next.gs = { ...(s.gs || {}) }; }
   const day = { k: dk, g: { ...(box.g || {}) }, ...(box.so ? { so: box.so } : {}), ...(box.n ? { n: box.n } : {}) };
   const solo = n === 1;   // (SHELL 2.0 B1 — THE SOLO LANE: a room of one)
-  if (!solo) day.n = roomsToday + 1;   // (THE DAILY CEILING's count)
+  if (room) day.n = roomsToday + 1;   // (THE DAILY CEILING's count — + a lone room's run)
   // (PD-3 Group 0 — WHO GETS LISTED: a room match counts. THE PROOF PASS, Nov 20 — A VERIFIED SOLO RUN IS A COUNTED PLAY: a solo run counts
   //  ONLY when THE SERVER replayed it itself from the player's proof node and did not refuse it — the row's `sv`, core/match-report.js#
   //  VERIFIED_SOLO: JAYWALK, HIGH RISE. Any other solo run (a game the host grades): never.)
