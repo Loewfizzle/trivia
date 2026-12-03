@@ -1,0 +1,278 @@
+// LIGHTS OUT P3 — DRAWING THE HORDE (a VIEW only: the engine, the lockstep and the net never import it — docs/lightsout.md "DRAWING THE HORDE").
+// · POSE-TEXTURE SKINNED INSTANCING (JAYWALK's method, grown up for real skins): ONE draw call per enemy type however many are on screen.
+//   The packer baked every kept clip into a texture (a row a frame, a bone = 2 texels: its skin rotation as a quaternion + its translation);
+//   each INSTANCE carries `aAnim` = (the current clip's row + its fraction · the old clip's row · the old clip's weight while a cross-fade
+//   runs · the hit FLASH) and the vertex shader skins every vertex by its 4 bones from those rows. No bone objects, no mixer, no per-instance
+//   upload but 16 floats of matrix + 4 of animation + 4 of tint.
+// · THE TROOPERS ride the same path (one draw for the four, the player's colour on the armour through `aTint` × THE PAINT) — their
+//   Revive → Idle blend + the aim-while-moving clips are the same cross-fade.
+// · THE NIGHT GLOW: every kind has a TWIN on layer 1 (the same geometry + the same instance buffers, an emissive-only material — black where
+//   nothing glows, so a body in front blocks the glow behind it); the bloom renders layer 1 alone at half size, blurs it, adds it back.
+// · THE DEATH BURST: Kenney's Particle Pack (CC0) sprites in a GPU particle pool made ONCE (a ring; a spawn writes a few floats; the shader
+//   moves them) — PRE-WARMED (its program compiled + drawn once at the start).
+// ZERO GARBAGE IN A FRAME (HIGH RISE's LAG RULES): `update` / `place` / `spawn` / `bloom.prepare` make no object — typed arrays made once.
+import * as THREE from 'three';
+import { clipRow } from './models.js';
+
+// ---------------------------------------------------------------- THE SKIN (GLSL, shared by the lit material + the glow twin)
+export const SKIN_GLSL = `
+uniform highp sampler2D uPose;
+attribute vec4 aJ;
+attribute vec4 aW;
+attribute vec4 aAnim;
+attribute vec4 aTint;
+attribute float paint;
+vec3 loRot(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+void loPose(float row, int b, out vec4 q, out vec3 t) {
+  float r = floor(row); float f = row - r;
+  ivec2 c = ivec2(b * 2, int(r));
+  vec4 q0 = texelFetch(uPose, c, 0); vec4 q1 = texelFetch(uPose, c + ivec2(0, 1), 0);
+  vec3 t0 = texelFetch(uPose, c + ivec2(1, 0), 0).xyz; vec3 t1 = texelFetch(uPose, c + ivec2(1, 1), 0).xyz;
+  if (dot(q0, q1) < 0.0) q1 = -q1;
+  q = normalize(mix(q0, q1, f)); t = mix(t0, t1, f);
+}
+void loBone(float bone, out vec4 q, out vec3 t) {
+  int b = int(bone + 0.5);
+  loPose(aAnim.x, b, q, t);
+  if (aAnim.z > 0.001) {
+    vec4 q2; vec3 t2; loPose(aAnim.y, b, q2, t2);
+    if (dot(q, q2) < 0.0) q2 = -q2;
+    q = normalize(mix(q, q2, aAnim.z)); t = mix(t, t2, aAnim.z);
+  }
+}
+void loSkin(vec3 p, vec3 n, out vec3 op, out vec3 on) {
+  vec4 q; vec3 t;
+  loBone(aJ.x, q, t); op = aW.x * (loRot(q, p) + t); on = aW.x * loRot(q, n);
+  if (aW.y > 0.0) { loBone(aJ.y, q, t); op += aW.y * (loRot(q, p) + t); on += aW.y * loRot(q, n); }
+  if (aW.z > 0.0) { loBone(aJ.z, q, t); op += aW.z * (loRot(q, p) + t); on += aW.z * loRot(q, n); }
+  if (aW.w > 0.0) { loBone(aJ.w, q, t); op += aW.w * (loRot(q, p) + t); on += aW.w * loRot(q, n); }
+}
+`;
+const VARY = 'varying float vLoFlash; varying vec4 vLoTint; varying float vLoPaint;';
+
+/** the lit material of a skinned kind: three's standard material + the skin in its vertex stage + THE PAINT's tint + the flash */
+export function skinMaterial(model, { rough = 0.62, metal = 0.08, glow = 1 } = {}) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: rough, metalness: metal, vertexColors: true, flatShading: model.flat, side: model.double ? THREE.DoubleSide : THREE.FrontSide });
+  if (model.map) m.map = model.map;
+  if (model.glow) { m.emissiveMap = model.glow; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = glow; }
+  const U = { uPose: { value: model.pose } };
+  m.userData.U = U;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uPose = U.uPose;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\n${SKIN_GLSL}\n${VARY}`)
+      .replace('#include <beginnormal_vertex>', 'vec3 loP; vec3 loN; loSkin(position, normal, loP, loN);\nvec3 objectNormal = loN;\nvLoFlash = aAnim.w; vLoTint = aTint; vLoPaint = paint;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = loP;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\n${VARY}`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, vLoTint.rgb * (0.3 + 2.2 * dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), vLoPaint * vLoTint.a);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(vLoFlash) * 1.6;');
+  };
+  const key = `lo-skin-${model.double ? 1 : 0}-${model.flat ? 1 : 0}-${model.map ? 1 : 0}-${model.glow ? 1 : 0}`;   // (made ONCE: three asks for it at every draw)
+  m.customProgramCacheKey = () => key;
+  return m;
+}
+
+/** the glow TWIN's material (layer 1): the same skin, only what glows (the glow map × k, the flash) — black elsewhere: an occluder */
+export function skinGlowMaterial(model) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uPose: { value: model.pose }, uGlow: { value: model.glow }, uK: { value: model.glow ? 1 : 0 } },
+    vertexShader: `${SKIN_GLSL}
+varying vec2 vUv; varying float vF;
+void main() { vec3 p; vec3 n; loSkin(position, normal, p, n); vUv = uv; vF = aAnim.w;
+  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `uniform sampler2D uGlow; uniform float uK; varying vec2 vUv; varying float vF;
+void main() { vec3 g = uK > 0.0 ? texture2D(uGlow, vUv).rgb * uK : vec3(0.0); gl_FragColor = vec4(g + vec3(0.55, 1.0, 0.7) * vF * 0.7, 1.0); }`,
+    side: model.double ? THREE.DoubleSide : THREE.FrontSide,
+  });
+}
+
+// ---------------------------------------------------------------- ONE KIND = one instanced mesh (+ its glow twin)
+/** a model + how many at most → the kind: its meshes, its per-instance state (typed arrays), `place` + `update` (zero garbage) */
+export function createKind(model, { max, glow = 1, rough, metal } = {}) {
+  const geo = model.geo;
+  const anim = new Float32Array(max * 4), tint = new Float32Array(max * 4);
+  const aAnim = new THREE.InstancedBufferAttribute(anim, 4).setUsage(THREE.DynamicDrawUsage);
+  const aTint = new THREE.InstancedBufferAttribute(tint, 4).setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('aAnim', aAnim); geo.setAttribute('aTint', aTint);
+  const mat = skinMaterial(model, { glow, rough, metal });
+  const mesh = new THREE.InstancedMesh(geo, mat, max);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.layers.set(0);
+  const twinMat = skinGlowMaterial(model);
+  const twin = new THREE.InstancedMesh(geo, twinMat, max);
+  twin.instanceMatrix = mesh.instanceMatrix; twin.frustumCulled = false; twin.count = 0; twin.layers.set(1);
+  // the clips by number (a frame never looks one up by name)
+  const list = Object.keys(model.clips).map(k => model.clips[k]);
+  const ids = {}; Object.keys(model.clips).forEach((k, i) => { ids[k] = i; });
+  const cur = new Int16Array(max), old = new Int16Array(max), curT = new Float32Array(max), oldT = new Float32Array(max);
+  const rate = new Float32Array(max).fill(1), fade = new Float32Array(max), fadeDur = new Float32Array(max), flash = new Float32Array(max), scrub = new Uint8Array(max);
+  const K = {
+    model, mesh, twin, max, ids, list, rate, flash, curT, cur,
+    get count() { return mesh.count; },
+    set count(n) { mesh.count = n; twin.count = n; },
+    /** a clip by its number; `fade` s of cross-fade from what played (the same clip again: nothing changes) */
+    play(i, clip, fadeS = 0.12, from = 0) {
+      if (cur[i] === clip && !scrub[i]) return;
+      old[i] = cur[i]; oldT[i] = curT[i]; cur[i] = clip; curT[i] = from; scrub[i] = 0;
+      fade[i] = fadeDur[i] = fadeS;
+    },
+    /** hold a clip at a time (s) — a scrub (THE REVIVE plays by its progress) */
+    hold(i, clip, t) { if (cur[i] !== clip) { old[i] = cur[i]; oldT[i] = curT[i]; fade[i] = fadeDur[i] = 0.12; cur[i] = clip; } curT[i] = t; scrub[i] = 1; },
+    /** the player's colour on THE PAINT (a = how much) */
+    tint(i, r, g, b, a = 1) { tint[i * 4] = r; tint[i * 4 + 1] = g; tint[i * 4 + 2] = b; tint[i * 4 + 3] = a; aTint.needsUpdate = true; },
+    /** where it stands: x, y (up), z, its yaw (+z = 0), a scale; pitch (a lunge, a collapse), and a squash along its up (a collapse) */
+    place(i, x, y, z, yaw, s, pitch = 0, squash = 1) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), a = mesh.instanceMatrix.array, o = i * 16, u = s * squash;
+      // R = Ry(yaw) · Rx(pitch), then the scale (x, z by s; y by s × squash)
+      a[o] = cy * s; a[o + 1] = 0; a[o + 2] = -sy * s; a[o + 3] = 0;
+      a[o + 4] = sy * sp * u; a[o + 5] = cp * u; a[o + 6] = cy * sp * u; a[o + 7] = 0;
+      a[o + 8] = sy * cp * s; a[o + 9] = -sp * s; a[o + 10] = cy * cp * s; a[o + 11] = 0;
+      a[o + 12] = x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1;
+    },
+    /** advance every clip by dt (s) × its rate and write the rows (ZERO GARBAGE) */
+    update(dt) {
+      const n = mesh.count;
+      for (let i = 0; i < n; i++) {
+        const c = list[cur[i]];
+        if (!scrub[i]) curT[i] += dt * rate[i];
+        let w = 0;
+        if (fade[i] > 0) { fade[i] -= dt; oldT[i] += dt * rate[i]; w = fade[i] > 0 ? fade[i] / fadeDur[i] : 0; }
+        anim[i * 4] = clipRow(c, curT[i]);
+        anim[i * 4 + 1] = w > 0 ? clipRow(list[old[i]], oldT[i]) : 0;
+        anim[i * 4 + 2] = w;
+        anim[i * 4 + 3] = flash[i];
+      }
+      aAnim.needsUpdate = true; mesh.instanceMatrix.needsUpdate = true;
+    },
+    /** a one-shot's end (s) — the view knows when a death has fallen */
+    lenOf: clip => list[clip].len,
+    dispose() { mat.dispose(); twinMat.dispose(); },
+  };
+  return K;
+}
+
+// ---------------------------------------------------------------- the floor marks: the troopers' RINGS (they glow) + every BLOB shadow
+const MARK_V = `attribute vec4 aC; varying vec2 vUv; varying vec4 vC;
+void main() { vUv = uv; vC = aC; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`;
+/** kind 'ring' (additive, layers 0 + 1) or 'blob' (a soft dark pool) */
+export function createMarks(kind, max) {
+  const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
+  const col = new Float32Array(max * 4), aC = new THREE.InstancedBufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('aC', aC);
+  const ring = kind === 'ring';
+  const m = new THREE.ShaderMaterial({
+    vertexShader: MARK_V,
+    fragmentShader: ring
+      ? 'varying vec2 vUv; varying vec4 vC; void main() { float d = length(vUv - 0.5) * 2.0; float a = smoothstep(0.62, 0.8, d) * (1.0 - smoothstep(0.86, 1.0, d)) + 0.25 * (1.0 - smoothstep(0.0, 0.8, d)) * step(d, 0.8); gl_FragColor = vec4(vC.rgb * a * vC.a, 1.0); }'
+      : 'varying vec2 vUv; varying vec4 vC; void main() { float d = length(vUv - 0.5) * 2.0; float a = (1.0 - smoothstep(0.2, 1.0, d)) * vC.a; gl_FragColor = vec4(0.0, 0.0, 0.0, a); }',
+    transparent: true, depthWrite: false, blending: ring ? THREE.AdditiveBlending : THREE.NormalBlending,
+  });
+  const mesh = new THREE.InstancedMesh(g, m, max);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = ring ? 2 : 1;
+  if (ring) mesh.layers.enable(1);
+  return {
+    mesh,
+    set count(n) { mesh.count = n; }, get count() { return mesh.count; },
+    put(i, x, z, r, cr, cg, cb, a) {
+      const A = mesh.instanceMatrix.array, o = i * 16;
+      A[o] = r * 2; A[o + 1] = 0; A[o + 2] = 0; A[o + 3] = 0; A[o + 4] = 0; A[o + 5] = 1; A[o + 6] = 0; A[o + 7] = 0;
+      A[o + 8] = 0; A[o + 9] = 0; A[o + 10] = r * 2; A[o + 11] = 0; A[o + 12] = x; A[o + 13] = ring ? 0.02 : 0.01; A[o + 14] = z; A[o + 15] = 1;
+      col[i * 4] = cr; col[i * 4 + 1] = cg; col[i * 4 + 2] = cb; col[i * 4 + 3] = a;
+    },
+    flush() { mesh.instanceMatrix.needsUpdate = true; aC.needsUpdate = true; },
+  };
+}
+
+// ---------------------------------------------------------------- THE DEATH BURST (GPU particles, one pool made once)
+const BURST_V = `uniform float uTime; uniform float uScale; attribute vec3 aV; attribute vec4 aT; attribute vec3 aC;
+varying float vA; varying float vCell; varying vec3 vC;
+void main() {
+  float age = uTime - aT.x; float k = age / aT.y;
+  if (age < 0.0 || k > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vA = 0.0; return; }
+  float drag = 1.0 - 0.45 * k;
+  vec3 p = position + aV * age * drag + vec3(0.0, -3.2 * step(0.5, mod(aT.w, 2.0)) + 0.6 * step(2.5, aT.w), 0.0) * age * age * 0.5;
+  vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+  gl_PointSize = aT.z * (0.7 + 0.8 * k) * uScale / max(0.5, -mv.z);
+  vA = (1.0 - k) * (1.0 - k * 0.4); vCell = aT.w; vC = aC;
+}`;
+const BURST_F = `uniform sampler2D uAtlas; varying float vA; varying float vCell; varying vec3 vC;
+void main() { vec2 uv = (gl_PointCoord + vec2(mod(vCell, 2.0), floor(vCell / 2.0))) * 0.5; float a = texture2D(uAtlas, uv).a * vA; gl_FragColor = vec4(vC * a, a); }`;
+/** the pool: `spawn(x, y, z, big)` writes ~24 particles (a soft core, sparks, stars, a puff) into the ring; the time is the page's (s) */
+export function createBurst(atlas, { max = 512 } = {}) {
+  const g = new THREE.BufferGeometry();
+  const P = new Float32Array(max * 3), V = new Float32Array(max * 3), T = new Float32Array(max * 4), C = new Float32Array(max * 3);
+  for (let i = 0; i < max; i++) T[i * 4] = -999;   // (born long ago, dead)
+  const aP = new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage), aV = new THREE.BufferAttribute(V, 3).setUsage(THREE.DynamicDrawUsage);
+  const aT = new THREE.BufferAttribute(T, 4).setUsage(THREE.DynamicDrawUsage), aC = new THREE.BufferAttribute(C, 3).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('position', aP); g.setAttribute('aV', aV); g.setAttribute('aT', aT); g.setAttribute('aC', aC);
+  const U = { uTime: { value: 0 }, uScale: { value: 400 }, uAtlas: { value: atlas } };
+  const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: BURST_V, fragmentShader: BURST_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 5; pts.layers.enable(1);
+  let head = 0, dirty = false, seed = 0x2545f491, cap = max;
+  const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
+  const one = (x, y, z, vx, vy, vz, life, size, cell, r, gg, b, now) => {
+    const i = head; head = (head + 1) % cap;
+    P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; V[i * 3] = vx; V[i * 3 + 1] = vy; V[i * 3 + 2] = vz;
+    T[i * 4] = now; T[i * 4 + 1] = life; T[i * 4 + 2] = size; T[i * 4 + 3] = cell; C[i * 3] = r; C[i * 3 + 1] = gg; C[i * 3 + 2] = b;
+  };
+  return {
+    points: pts, U,
+    /** the tiers trim the COUNT, never the look (FREEFALL's rule): tier 0 → half the pool */
+    setCap(n) { cap = Math.max(32, Math.min(max, n)); head %= cap; },
+    /** a death's burst: the green family — a white-hot core, green, cyan edges (never orange / red) */
+    spawn(x, y, z, big, now) {
+      const k = big ? 1.6 : 1;
+      one(x, y, z, 0, 0.4, 0, 0.32, 1.5 * k, 0, 0.75, 1.0, 0.8, now);              // the flash (circle_05)
+      one(x, y, z, 0, 0.25, 0, 0.55, 1.1 * k, 0, 0.25, 1.0, 0.45, now);
+      for (let s = 0; s < 12; s++) { const a = rnd() * 6.283, e = 0.3 + rnd() * 0.9, sp = (2.4 + rnd() * 2.6) * k;
+        one(x, y, z, Math.cos(a) * sp * Math.cos(e), Math.sin(e) * sp, Math.sin(a) * sp * Math.cos(e), 0.35 + rnd() * 0.3, 0.22 * k, 1, 0.45, 1.0, 0.55 + rnd() * 0.4, now); }   // sparks (spark_04)
+      for (let s = 0; s < 6; s++) { const a = rnd() * 6.283, sp = (0.8 + rnd() * 1.4) * k;
+        one(x, y + 0.2, z, Math.cos(a) * sp, 0.6 + rnd() * 1.2, Math.sin(a) * sp, 0.5 + rnd() * 0.3, 0.32 * k, 2, 0.3, 0.95, 1.0, now); }   // stars (star_06) — the cyan edge
+      for (let s = 0; s < 3; s++) { const a = rnd() * 6.283;
+        one(x + Math.cos(a) * 0.2, y + 0.1, z + Math.sin(a) * 0.2, Math.cos(a) * 0.3, 0.5, Math.sin(a) * 0.3, 0.9, 1.0 * k, 3, 0.06, 0.22, 0.12, now); }   // a dark-green puff (smoke_04)
+      dirty = true;
+    },
+    /** once a frame: the clock + the upload when something spawned */
+    frame(now, scale) { U.uTime.value = now; U.uScale.value = scale; if (dirty) { aP.needsUpdate = aV.needsUpdate = aT.needsUpdate = aC.needsUpdate = true; dirty = false; } },
+  };
+}
+
+// ---------------------------------------------------------------- THE BLOOM (layer 1 → half size → blurred at a quarter → added back)
+const QUAD_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const BLUR_F = `uniform sampler2D tMap; uniform vec2 uStep; varying vec2 vUv;
+void main() { vec3 c = texture2D(tMap, vUv).rgb * 0.227; c += (texture2D(tMap, vUv + uStep * 1.385).rgb + texture2D(tMap, vUv - uStep * 1.385).rgb) * 0.316;
+  c += (texture2D(tMap, vUv + uStep * 3.231).rgb + texture2D(tMap, vUv - uStep * 3.231).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }`;
+export function createBloom(renderer) {
+  const opt = { depthBuffer: true, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType };
+  const a = new THREE.WebGLRenderTarget(4, 4, opt), b = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: false }), c = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: false });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.Camera();
+  quad.frustumCulled = false; qs.add(quad);
+  const blur = new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: BLUR_F, uniforms: { tMap: { value: null }, uStep: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
+  const add = new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: 'uniform sampler2D tMap; uniform float uK; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tMap, vUv).rgb * uK, 1.0); }',
+    uniforms: { tMap: { value: null }, uK: { value: 1.1 } }, depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending });
+  const black = new THREE.Color(0x000000), keep = new THREE.Color();
+  return {
+    k: add.uniforms.uK,
+    size(w, h) { a.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1)); b.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); c.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); },
+    /** the offscreen passes BEFORE the main picture (a tiled GPU never breaks its canvas pass off — JAYWALK's BLOOM SPLIT) */
+    prepare(scene, cam) {
+      const bg = scene.background, auto = renderer.autoClear;
+      renderer.getClearColor(keep); const alpha = renderer.getClearAlpha();
+      scene.background = null; renderer.setClearColor(black, 1);
+      renderer.setRenderTarget(a); renderer.clear();
+      cam.layers.set(1); renderer.render(scene, cam); cam.layers.set(0);
+      scene.background = bg;
+      quad.material = blur;
+      blur.uniforms.tMap.value = a.texture; blur.uniforms.uStep.value.set(1 / b.width, 0); renderer.setRenderTarget(b); renderer.render(qs, qc);
+      blur.uniforms.tMap.value = b.texture; blur.uniforms.uStep.value.set(0, 1 / c.height); renderer.setRenderTarget(c); renderer.render(qs, qc);
+      renderer.setRenderTarget(null); renderer.setClearColor(keep, alpha); renderer.autoClear = auto;
+    },
+    /** the blurred lights ADDED over the canvas, right after the main picture */
+    composite() {
+      const auto = renderer.autoClear;
+      quad.material = add; add.uniforms.tMap.value = c.texture;
+      renderer.autoClear = false; renderer.render(qs, qc); renderer.autoClear = auto;
+    },
+    dispose() { a.dispose(); b.dispose(); c.dispose(); quad.geometry.dispose(); blur.dispose(); add.dispose(); },
+  };
+}
