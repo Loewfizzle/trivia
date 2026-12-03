@@ -11,7 +11,7 @@ import { TICK_HZ } from './tuning.js';
 
 /** THE HOLD's lines · THE COPYCAT's lines · what "played" means */
 export const HOLD = Object.freeze({
-  wave: 26,          // THE FAR LINE: 2,000 sim runs of sharp bots top out at wave 24
+  wave: 26,          // THE FAR LINE: 2,000 sim runs of sharp bots top out at wave 20 (scripts/lightsout-sim.mjs)
   turns: 9,          // a seat whose stick changes direction more than this many times a SECOND, a whole run long, is a program (the sim's own bots: 4 – 7.5)
   minTicks: 1200,    // … judged only on a minute or more of play
 });

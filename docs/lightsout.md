@@ -1,16 +1,19 @@
 # LIGHTS OUT (id `lightsout`) — the game's doc
 
 A co-op alien-invasion horde shooter, 2–4 players + solo, one shared world, **no game server**. The owner's decisions: `docs/games/plan.md`
-"LIGHTS OUT". The pass plan (Dec 2, after the first real-network run): P1 network spike ✓ · P2 NET FEEL ✓ · **P3 model check + packer ✓** ·
-P4 core rules · P5 cards + balance · P6 look: the world · P7 look: characters + effects · P8 title + end screen + sound · P9 go-live ·
+"LIGHTS OUT". The pass plan (Dec 2, after the first real-network run): P1 network spike ✓ · P2 NET FEEL ✓ · P3 model check + packer ✓ ·
+**P4 core rules ✓** · P5 cards + balance · P6 look: the world · P7 look: characters + effects · P8 title + end screen + sound · P9 go-live ·
 P10 fresh-eyes review · P11 fixes.
 
-**WHERE IT STANDS (P3, Dec 2 2026 — THE MODELS IN):** the real models are packed small (`scripts/build-lightsout-assets.py` →
-`assets/lightsout/`, 1.13 MB for all seven) and drawn by the view (pose-texture skinned instancing: ONE draw call an enemy type) on the
-models lab `/lightsout-models` — rough lighting only; no game rules changed (P4), no final look (P6 / P7). **Before it (P2, NET FEEL):** the pure engine, the lockstep net over the Realtime Database, **the instant
-own trooper + rollback on top of it** (the confirmed world unchanged), the server's replay inside the existing `/api/report`, and the lab
-page `/lightsout-lab`. **Not a game yet:** no `GAMES` row, no meta, no cartridge — nothing in the city reaches it, nothing counts
-(`api/_lib/lightsout.js#LIGHTSOUT_COUNTS = false`). The pass logs: `docs/games/passes/lightsout-p1.md` · `lightsout-p2.md` · `lightsout-p3.md`.
+**WHERE IT STANDS (P4, Dec 3 2026 — THE CORE RULES):** the REAL GAME runs on the gray box — the pure engine holds every rule of the run
+(the two starting guns, the four aliens and their telegraphed attacks, the ten waves + THE OVERLORD + OVERTIME, the cards' flow, down +
+revive, THE DROP-OUT RULE, the awards: "THE RULES" below), the lab plays it (solo, with bots, on real phones; PRACTICE = a local run with
+the lab's switches), the server replays every run and answers the board row it WOULD write, with THE HOLD + THE COPYCAT (the switch OFF).
+The six cards are STUBS (P5 writes the real ~30 + the balance); the look is still circles and lines (P6 / P7). **Before it:** P3 the models
+(packed small, drawn on `/lightsout-models` — P4 re-packed the two bosses at their full mesh), P2 NET FEEL (the instant own trooper +
+rollback), P1 the lockstep net + the server's replay. **Not a game yet:** no `GAMES` row, no meta, no cartridge — nothing in the city
+reaches it, nothing counts (`api/_lib/lightsout.js#LIGHTSOUT_COUNTS = false`). The pass logs: `docs/games/passes/lightsout-p1.md` ·
+`lightsout-p2.md` · `lightsout-p3.md` · `lightsout-p4.md`.
 
 | file | what it is |
 | --- | --- |
@@ -21,9 +24,12 @@ page `/lightsout-lab`. **Not a game yet:** no `GAMES` row, no meta, no cartridge
 | `js/games/lightsout/feel.js` | THE FEEL (P2 — VIEW-ONLY math, pure): THE INSTANT OWN TROOPER (`ownAhead`), the ease (`createEase` · `createOwn`) |
 | `js/games/lightsout/replay.js` | THE REPLAY (pure): a `lo/{match}` tree → the run (the server's + the lab's) |
 | `js/games/lightsout/net.js` | THE NET: the transport over a small `db` adapter (no database import of its own) |
-| `js/games/lightsout/bot.js` | the bot brain (pure): a state + a seat → a byte |
+| `js/games/lightsout/bot.js` | the bot brain (pure): a state + a seat → a byte — P4: it plays the real run (the gun, the pick, the telegraphs, the revive) |
+| `js/games/lightsout/hold.js` | **THE HOLD + THE COPYCAT (P4 — pure, the SERVER's)**: who really played, which seat only copies, a run too perfect |
+| `js/games/lightsout/lab-local.js` | **PRACTICE (P4)**: the lab's LOCAL run — the same net over a tree in the page + in-page bots |
+| `scripts/lightsout-sim.mjs` | **THE SIM (P4)**: seeded bot runs of the real engine → how far a team gets, how long it takes |
 | `js/games/lightsout/lab*.js` · `wsmeter.js` | THE LAB only: the page, the canvas view, the two real adapters, the bots' worker, the wire meter, the re-simulation bench (`lab-bench.js`) |
-| `api/_lib/lightsout.js` | THE SERVER HALF (pure): `loVerdict` — wired into `api/report.js#lightsoutReplay` |
+| `api/_lib/lightsout.js` | THE SERVER HALF (pure): `loVerdict` (the replay) + `loJudge` (P4: the board row a run would write) — wired into `api/report.js#lightsoutReplay` |
 | `lightsout-lab.html` · `css/lightsout-lab.css` | the lab page (noindex, linked from nowhere; prefix `lo-`) |
 | `scripts/build-lightsout-assets.py` → `assets/lightsout/` | **THE PACKER (P3)**: the delivery → `models/*.glb` (7) + `fx/burst.webp` + `lab/roof.webp` + `CREDITS.md` + `manifest.json` |
 | `js/games/lightsout/models.js` | the packed files' reader (P3 — a VIEW): geometry + the pose texture + the clip table + the two pictures; `clipRow` · `rateFor` |
@@ -37,18 +43,150 @@ page `/lightsout-lab`. **Not a game yet:** no `GAMES` row, no meta, no cartridge
   float trig: a direction is one of 16 from an integer table (`DX` / `DY`, × 1024). The one `Math.sqrt` sits inside `isqrt`, corrected
   with integer checks, so its rounding never reaches the rules. The dice = xorshift32 on the match's seed, kept in the state (`S.rng`).
 - **ZERO GARBAGE IN A TICK** (HIGH RISE's LAG RULES): the whole world is typed arrays made once (`createState`) — troopers, the alien pool
-  (64), the shot pool (48). `stepInto` + `hashOf` allocate nothing (`tests/lightsout-engine.test.mjs` reads the source AND runs it).
-- **THE INPUT = ONE BYTE a player a tick:** `move × 15 + lock`. move = a direction 0 … 15 or 16 = stop. lock = 0 or HALF a lock-on id:
-  one byte cannot hold 17 moves × the alien pool, so **a lock-on is two ticks wide** (14 × 14 = 196 ids: an alien's slot, or 195 = let
-  go, back to auto-aim). A half with no second half right behind it is dropped. (P1's call — named in the pass log.)
-- **THE SPIKE's RULES (simple, NOT final — P4 writes the real ones):** troopers move (speed 120 pt/s) and slide on the boxes; auto-aim at
-  the nearest alien in range (220 pt), a lock-on overrides; the one test gun fires 4 shots a second (real shots: 520 pt/s, 10 damage);
-  aliens beam down at 3 points from the seed, re-pick one of 16 directions toward the nearest STANDING trooper every 4 ticks, slide on
-  the boxes, hurt on touch (8, at most twice a second each); DOWNED → 15 s to bleed out, a standing teammate beside you for 3 s = back at
-  half health (the bleed-out waits meanwhile); SOLO = one SECOND WIND; wave n = 8 + 4 × (n − 1) aliens, each wave a little faster and
-  tougher, a 5 s breather between; the run is over when nobody stands. Score = the wave reached.
+  (64), the slug pool (48). `stepInto` + `hashOf` + everything a tick calls allocate nothing (`tests/lightsout-engine.test.mjs` reads the
+  source AND runs it). **P4: every array is a VIEW ON ONE BLOCK** (`S.mem`, an Int32Array): a snapshot (a rollback makes one a tick) is
+  ONE copy, the reset ONE fill, the hash ONE walk — a new field can not be forgotten by any of the three.
+- **THE INPUT = ONE BYTE a player a tick:** `move × 15 + half`. move = a direction 0 … 15 or 16 = stop. half = 0 or 1 … 14, READ BY THE
+  PHASE (P4): **in a wave** HALF a lock-on id — one byte cannot hold 17 moves × the alien pool, so **a lock-on is two ticks wide**
+  (14 × 14 = 196 ids: an alien's slot, or 195 = let go, back to auto-aim; a half with no second half right behind it is dropped) · **in
+  the opening** 1 = RAILGUN · 2 = LASER · **in THE PICK** 1 … 3 = that card, 4 / 5 = CALL IT A NIGHT on / off. So the gun and the card
+  are IN THE INPUT LOG: every phone, a refresh and the server's replay read the same pick. **255 = AWAY** (THE DROP-OUT RULE) — handed in
+  by the LOCKSTEP for a seat it has set aside, never by a player: a chunk that carries 255 is read as STOP (nobody can ask to be protected).
+- **THE RULES** — every one of them lives here: "THE RULES (P4)" below.
 - **THE CEILING** (the site's ENDLESS RULE — server only, never felt): 30:00 = 36,000 ticks. The run ends there as it stands (`cap`).
-- **THE STATE HASH:** `hashOf(S)` = one uint32 over everything the rules read (FNV-style, `Math.imul`), kept every 10 ticks.
+- **THE STATE HASH:** `hashOf(S)` = one uint32 over EVERYTHING the state holds (its numbers + its one block; FNV-style, `Math.imul`), kept every 10 ticks.
+
+## THE RULES (P4 — CORE RULES: all of them in `engine.js` + `tuning.js`; every one has a seeded test in `tests/lightsout-engine.test.mjs`)
+**THE ENGINE RULE:** same inputs → same hash on every phone and in the server's replay. Nothing random outside the seeded dice, no float in
+the world, no clock. The view only draws: everything it shows (a wind-up, an aim point, the wreck's countdown, the overlord's health) is
+read from the state.
+
+### THE ROOFTOP (`tuning.js`: ARENA 360 × 640 pt)
+- **THE CENTRAL ROOF** (y 0 … 400: THE HELIPAD = the main beam, four pieces of cover) · **THE GAP** (y 400 … 440: a glowing railing either
+  side — nobody falls) · **THE LOWER ROOF** (y 440 … 640: the 2nd beam, two pieces of cover) · **THE WALKWAY** across the gap (x 150 … 210),
+  shut by THE GATE until wave 4 · **THE WRECK** (wave 7), flush in the central roof's top-right corner.
+- **SOLID COVER** (the crates, the vents, the wreck) stops bodies, SLUGS and LINE OF SIGHT. A railing stops bodies only.
+
+### THE TROOPER + THE GUNS
+- **One-thumb move** (P2's input, unchanged). **AUTO-AIM + AUTO-FIRE** at the nearest alien in range WITH A CLEAR LINE OF SIGHT.
+  **TAP AN ALIEN = a lock-on** until it dies or leaves range, then the nearest again (behind cover the lock is kept, the gun fires at what
+  it can see meanwhile).
+- **THE STARTING GUN** — RAILGUN or LASER, one tap on the start screen. It travels as an input byte in the opening (3 s; the last tap
+  counts, none = the railgun), so it is kept with the seat: a refresh replays it. MINIGUN + SHOTGUN come from P5's cards.
+  - **RAILGUN:** slow, hard — a real SLUG (640 pt / s, in 2 sub-steps a tick: it never jumps an alien) that goes THROUGH a line of aliens
+    (pierce 3 = up to 4 hit) and dies in cover. 60 shots a 1,000 ticks × 42 = **50 a second** on one alien.
+  - **LASER:** a beam that hits at once, the CLOSEST alien on its line (a pierce: one more); never through cover. 500 ‰ × 5 = **50 a second**.
+  - The fire rate is an ACCUMULATOR (shots per 1,000 ticks): a +20 % card never rounds to nothing.
+- **THE STAT ROWS** (a trooper's stats = its gun's row + every card it holds; `restat`): fire rate · damage · pierce · range · crit % (5) ·
+  crit damage (200 %) · move speed (120 pt / s) · max health (100) · regen. The crit is rolled on the seeded dice.
+
+### THE ALIENS (every attack is TELEGRAPHED — a wind-up the view shows — and DODGEABLE: it lands where it was aimed)
+- **They all ARRIVE through the beam** at the ACTIVE beam points (the helipad · the lower roof from wave 4 · beside the wreck from the
+  crash): a 0.6 s drop in which an alien can not move, hit or be hit; the order (which kind, which beam) comes from the seed.
+- **WALKING INTO an alien hurts** (5, at most twice a second a trooper) — the overlord hovers: you can run under it. *(A call of this
+  pass: without it a trooper could walk through the horde for free — the sim's bots took no damage at all. `ALIEN.touch: 0` turns it off.)*
+- **WALKER:** a steady upright advance (46 pt / s, + 2 a wave); in reach it stops and winds up 0.4 s, then THE SWIPE hits whoever is still
+  within 32 pt (10). Step away and it hits nothing.
+- **SWARMER:** fast (104 pt / s, up to 126 — the trooper walks 120), low health, in PACKS of 4 down one beam. **THE LUNGE:** within 64 pt
+  it crouches 0.3 s AIMED WHERE THE TROOPER IS NOW, then dashes 0.4 s along that line (6 to the first trooper it touches). A step aside
+  and it flies past.
+- **BRUTE (from wave 5):** slow (30 pt / s), tanky (420). In range (180 pt) and in sight it stops for **THE BRUTE'S WARNING — 1 s:** the
+  thin aim line FOLLOWS its trooper for 0.4 s, then HOLDS for 0.6 s (the muzzle charging brighter the whole second), then the blast lands
+  where it held (30 pt around, 30 damage). Always dodgeable by stepping aside once it holds. Standing on it: THE STOMP (0.6 s wind-up, 44 pt
+  around, 22). Behind cover it does not fire: it walks round.
+- **THE OVERLORD (wave 10, then every 5th wave of OVERTIME):** LANDS on the helipad (1.6 s — the pad glows; 20 to whoever stands under
+  it), then HOVERS and DRIFTS at the nearest trooper, over the cover, never off the central roof. Every 5 s an attack: **SLAM** when a
+  trooper is near (the ring around it glows 1.1 s, then 34 to everyone inside 110 pt) — else **CAST** (1.2 s, then a pack of 5 swarmers
+  comes whole down one beam, at once). **Past half health:** faster (34 pt / s), an attack every 3.2 s, packs of 7. Its health (3,200 solo ·
+  ×1.8 · ×2.5 · ×3.1 for 2 · 3 · 4) shows on every phone (`S.boss`, `S.bmax`).
+- **They walk round cover:** an alien held up by a crate / a vent / a railing side-steps along the face that stopped it, on the side its
+  goal is, until the way is free. To reach a trooper on the other roof it heads for THE WALKWAY's mouth, then through.
+- **Two aliens on one spot push apart** (a small nudge a tick): a horde, not a stack.
+- **COUNTS SCALE WITH THE PLAYERS** (the troopers that count when the wave begins — not OUT, not away): ×1 · ×1.5 · ×1.9 · ×2.25, never
+  doubled a player; they ARRIVE that much faster, so a wave lasts as long for a team as solo. **THE CAP of aliens alive = 64** (the pool:
+  arrivals wait).
+
+### THE RUN
+| wave | walkers · swarmers · brutes (solo) | what happens |
+| --- | --- | --- |
+| 1 – 3 | 16 · 0 · 0 → 30 · 24 · 0 | the central roof, the helipad's beam |
+| 4 | 32 · 28 · 0 | **THE WALKWAY opens** (the gate goes) + the lower roof's beam |
+| 5 – 6 | 30 · 28 · 1 → 32 · 32 · 2 | the first BRUTE |
+| 7 | 34 · 36 · 3 | **THE CRASH:** the corner glows 3 s, the wreck lands — solid cover + the 3rd entry; anything under it is thrown clear (a trooper: 25) |
+| 8 | 36 · 40 · 3 | **THE BLACKOUT** — an EVENT (`S.dark`): the rules change nothing, the view drops the lights; back for the breather |
+| 9 | 38 · 44 · 4 | |
+| 10 | THE OVERLORD + 16 · 16 | its fall = **LIGHTS ON** (`S.won`) |
+| 11 + | 40 · 48 · 4, + 2 · + 4 a wave, a brute more every 2nd | **OVERTIME** — endless: + 60 % alien health and + 25 % damage a wave (on top of + 10 % health a wave from wave 1), THE OVERLORD again every 5th, THE BLACKOUT every 4th |
+- **A WAVE ENDS when every alien is cleared — never by a clock.** Then: + 20 health to whoever stands, THE PICK, a 3 s breather, the next wave.
+- **THE PICK:** 3 different cards a trooper, dealt from the seed; everyone picks AT ONCE; 10 s (no pick = the first card); the moment
+  everyone who counts has picked, it ends. **SOLO: no timer.** P4's six STUB cards (one row each — P5 writes the real ~30): RAPID FIRE
+  (+ 20 % fire rate) · HEAVY ROUNDS (+ 25 % damage) · PIERCE (+ 1) · EAGLE EYE (+ 15 % range, + 10 % crit, + 50 % crit damage) · QUICK
+  BOOTS (+ 10 % speed) · FIELD MEDIC (+ 25 health, 1 a second).
+- **CALL IT A NIGHT** (the plan's): in an OVERTIME pick, every standing trooper votes → the run ends as it stands (`cause: 'call'`).
+- **THE ENDLESS RULE + THE CEILING:** OVERTIME never ends by a clock; the hidden server-only ceiling at 30:00 (36,000 ticks, `cause: 'cap'`).
+
+### DOWN, REVIVE, THE DROP-OUT, THE SCORE
+- **DOWNED at 0 health:** 15 s to bleed out, CRAWLING (22 pt / s), no shots; nothing aims at a downed trooper. **A standing teammate
+  within 36 pt for 3 s revives** at HALF health (2 s safe); stepping away starts the count over; the bleed-out waits while the count runs.
+  Bled out = OUT for the run. **Everyone down = the run ends.** **SOLO:** one SECOND WIND (the first fall is a save at half health).
+- **THE DROP-OUT RULE:** a seat whose line is dead for 8 s is set aside (THE NET's idle marker): its trooper stands still, PROTECTED, not
+  downed, not counted for the next wave's size or the pick; it rejoins the moment the phone reconnects. A trooper that is away still
+  STANDS: the run does not end because the only one left standing dropped.
+- **TEAM SCORE = the wave reached** (`S.wave`; LIGHTS ON = the overlord beaten). **The podium's fun awards** (`awardsOf` — a seat each, a
+  tie = nobody): MOST KILLS · MOST REVIVES · LAST STANDING (co-op, a run that ended with everyone down). No individual ranking.
+- **THE LAB's switches** (`resetState(S, seed, n, lab)` — `labOf(wave, god)`): a jump to a wave hands each trooper that many cards less
+  one (dealt in turn); GOD = nothing hurts. The switch is PART OF THE WORLD (hashed): a lab run never looks like a real one, and the
+  server answers `lab` for it — never a board row.
+
+### THE TUNING TABLE (`tuning.js` — every number; P5 balances)
+| what | numbers |
+| --- | --- |
+| the trooper | r 11 · 120 pt / s · crawl 22 · health 100 · crit 5 % × 200 % · bleed-out 15 s · revive 3 s within 36 pt at half health · 2 s safe · solo: 1 second wind |
+| RAILGUN · LASER | 60 ‰ × 42, pierce 3, range 260, a slug (640 pt / s, r 5) · 500 ‰ × 5, pierce 0, range 200, a beam (half width 4) |
+| the aliens | pool 64 · drop 0.6 s · + 10 % health a wave (+ 60 % a wave of OVERTIME) · + 25 % damage a wave of OVERTIME · touch 5 (twice a second) · packs: 4 ticks apart |
+| WALKER | r 10 · 46 pt / s (+ 2 a wave, ≤ 70) · health 50 · reach 26 · wind-up 0.4 s · the swipe 32 pt, 10 · recover 0.4 s |
+| SWARMER | r 8 · 104 pt / s (+ 2 a wave, ≤ 126) · health 20 · packs of 4 · the lunge from 64 pt: 0.3 s crouch, 0.4 s dash at 300 pt / s, 6 · recover 0.5 s |
+| BRUTE | r 16 · 30 pt / s · health 420 · from wave 5 · THE WARNING from 180 pt: follows 0.4 s + holds 0.6 s, the blast 30 pt, 30 · recover 1.5 s · the stomp: within 36 pt, 0.6 s, 44 pt, 22 |
+| THE OVERLORD | r 30 · 22 pt / s (34 past half) · health 3,200 × 1 / 1.8 / 2.5 / 3.1 (+ 25 % each time it returns) · lands 1.6 s (64 pt, 20) · first attack after 3 s, then every 5 s (3.2 s past half) · SLAM: near 84 pt → 1.1 s → 110 pt, 34 · CAST: 1.2 s → 5 swarmers (7 past half) |
+| the run | the opening 3 s · the breather 3 s · + 20 health a cleared wave · THE PICK 10 s, 3 cards · arrivals: a gap of 28 → 19 ticks (÷ the player scale) · THE CRASH: 3 s warning, 25 · THE CEILING 30:00 |
+| the net (P4) | THE DROP-OUT's give-up time 8 s (`NET.giveUpMs`); the rules' floor stays 3 s of silence |
+
+## THE BOARD (P4 — the server's verdict; the switch OFF, the WRITE at the go-live)
+- **Every run is replayed by the server** (`/api/report { lo }` → `loVerdict`) and JUDGED (`api/_lib/lightsout.js#loJudge`, pure): the
+  answer's `run` = `{ board, why, value, players, seats[], held, would }` — **`would` = the board row this run WOULD write**:
+  `lightsout-solo` (a solo run) or `lightsout-team` (two or more REAL players), value = the wave reached, `t` = its length.
+- **A SEAT IS NOT A PLAY** (`hold.js#seatPlayed`): a seat that moved on under 5 % of its ticks, or was set aside over half the run, is not
+  a player. **THE COPYCAT** (`copySeats`): in a lockstep room every phone sees every seat's bytes — a seat whose moves are the same as
+  another's on ≥ 92 % of the ticks either walks (at a lag of up to 3 ticks) is ONE player twice; the one BEHIND is the copy. A room where
+  only ONE seat really played gets NEITHER board (`not_a_team`: its aliens were sized for more, a second gun fired beside it).
+- **THE HOLD** (`tooPerfect` — paid, its row waits for the owner, as the other games' held runs): THE FAR LINE (wave 26 — the sim's best is
+  20) · THE OVERLORD beaten with nobody ever hurt · a thumb that turns 9 + times a second for a whole run (the sim's bots: 4 – 7.5).
+  **CALIBRATED ON THE SIM ONLY** — the real lines come from the owner's own runs before the go-live (the lab's end card prints "your stick:
+  N turns a second").
+- Never a row: THE LAB's switches (`lab`) · a log that stops before the run does (`unfinished`) · nobody played.
+- **WHAT IS NOT WIRED (named, for the go-live pass):** the WRITE — the `pstats` transaction, the `lb/` rows, the XP, the `ffheld/` row and
+  /admin's HELD LIST branch. The site's boards take only games in `config.js#GAMES` (`js/core/boards.js#GAME_BOARDS` — `tests/profiles.test.mjs`
+  pins the two lists equal), and FREEFALL's credit path needs a room + a night record (`rooms/{CODE}/night`); LIGHTS OUT has neither until
+  its cartridge exists. So P4 stops at the verdict: `LIGHTSOUT_COUNTS = false`, `/api/report`'s `lo` branch writes NOTHING (tested).
+
+## THE SIM (`node scripts/lightsout-sim.mjs` — 2,000 seeded bot runs of the real engine: 500 a player count, to their own end; Dec 3 2026)
+| players | beat THE OVERLORD | … at (p10 – **p50** – p90) | wave reached p10 / p50 / p90 / the best | run length p50 / p90 | ended before the overlord | at THE CEILING |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 99 % | 9:11 – **9:37** – 10:19 | 12 / 14 / 15 / 17 | 14:31 / 16:29 | 5 of 500 (waves 7 – 9) | 0 |
+| 2 | 100 % | 9:22 – **9:43** – 10:05 | 13 / 14 / 15 / 17 | 15:28 / 17:09 | 0 | 0 |
+| 3 | 100 % | 9:32 – **9:48** – 10:07 | 15 / 15 / 18 / 20 | 17:51 / 21:36 | 0 | 0 |
+| 4 | 100 % | 9:51 – **10:08** – 10:27 | 15 / 16 / 18 / 20 | 20:06 / 23:56 | 0 | 0 |
+- **THE TARGET (~9 – 11 min to beat the overlord, solo too): MET** — 9:37 solo, 10:08 with four. Solo, wave n begins at (p50): 0:03 · 0:31 ·
+  1:14 · 2:03 · 2:58 · 3:54 · 4:59 · 6:10 · 7:24 · 8:44 (THE OVERLORD) · 9:40 (OVERTIME).
+- **No wave a bot team can't see coming:** health lost a trooper a wave, solo: 0 · 0 · 0 · 12 · 10 · 18 · 27 · 26 · 29 · 39 · 64 · 132 — a steady
+  climb, no cliff; no run ends in waves 1 – 6.
+- **READ IT HONESTLY: these bots are SHARP, not "decent".** They never stop moving, keep the horde at arm's length and step out of every
+  telegraph a quarter of a second after it shows — so they beat the overlord nearly every time. A person will find the same waves much
+  harder. The table proves the RUN'S LENGTH and that nothing is unfair or stuck; **the difficulty is P5's** (cards + balance).
+- **What the sim found and this pass fixed** (the pass log has each): a brute stuck behind a vent for 25 minutes (→ the side-step rule) ·
+  a horde that could never touch a moving trooper (→ touch damage, bigger faster waves) · team waves twice as long as solo (→ arrivals
+  scale with the team) · teams that never died in OVERTIME (→ its steeper climb) · bots standing on one spot (→ they spread).
+- `--runs=N --players=1,2,3,4 --skill=2 --gun=0|1 --json`; ~30 s for the 2,000 on the Beelink (the engine: ~10 µs a tick at a full pool).
 
 ## THE NET (`lockstep.js` + `net.js` — deterministic lockstep over the Realtime Database)
 **Only inputs travel.** Every phone feeds what the database holds into the same pure lockstep and so runs the same world.
@@ -83,11 +221,13 @@ e/{seat}           { t, h, w }             that phone's own end (once): the tick
   once the server has acknowledged the write — a phone never plays ahead of what the database holds. Until then the world waits and the
   view keeps drawing. Counted: a **STALL** = the world a whole tick (50 ms) or more behind the clock (count + longest + which seat it
   waited on); shorter = **LATE**, counted apart (nobody can see it: the tick still ran inside its own 50 ms).
-- **THE IDLE RULE:** a slot is filled by exactly one of the seat's chunk or an idle marker `idle/{seat}/{tick}`. Any OTHER seat stamps the
-  marker (a transaction, first writer wins) once the world has waited 3 s on that slot; the rules take it only where no chunk is, only
-  after 3 s of that seat's silence (its heartbeat), and from then refuse that seat's chunk at that key. So the marker is the seat's
+- **THE IDLE RULE = THE DROP-OUT RULE (P4):** a slot is filled by exactly one of the seat's chunk or an idle marker `idle/{seat}/{tick}`. Any OTHER seat stamps the
+  marker (a transaction, first writer wins) once the world has waited **8 s** on that slot (`NET.giveUpMs` — a tuning number; P1 – P3: 3 s); the rules take it only where no chunk is, only
+  after 3 s of that seat's silence (its heartbeat — the rules' own floor, unchanged: `NET.idleMs`), and from then refuse that seat's chunk at that key. So the marker is the seat's
   "stopped from this tick", the SAME tick for every phone and for the server — whoever reads the log finds the marker where a chunk
-  would be. A stopped seat's byte = STOP.
+  would be. **A seat set aside = AWAY** (its byte = 255, from the lockstep alone): the engine stands its trooper still, PROTECTED — nothing
+  aims at it, nothing hurts it — NOT downed, not counted for the wave or the pick; the room plays on. It plays again through THE WAKE RULE
+  the moment its phone is back. (A SOLO phone that drops: nobody is there to stamp it — the world simply waits: a pause.)
 - **THE WAKE RULE:** an idle seat plays again only through the log. Its phone (back, caught up) writes `wake/{seat}`; a playing seat
   answers in its own next chunk (the 5th character = the seat it wakes); the woken seat plays from that chunk's tick + 40 (2 s) —
   its slot there is its chunk, or a new idle marker if it never came. The first ack in (tick, seat) order counts. No clock is read:
@@ -105,7 +245,7 @@ e/{seat}           { t, h, w }             that phone's own end (once): the tick
   worker), the tests' (`tests/fixtures/lightsout-fakedb.mjs` — one tree, a virtual clock, a latency a client, the rules' limits).
 
 ### What is NOT built (named for P4+)
-- A solo run does not pause: a phone locked for 30 s comes back to a world that ran on (the HOLD is P4's call).
+- A SOLO run on a dead line simply waits (nobody stamps a marker): a pause the player can not use to gain anything — the log holds only what was played.
 - No server sweep of old `lo/` trees yet (the host removes its own; a dead host's tree stays until the go-live pass adds the sweep).
 - A modified client can write a bad idle marker for a silent seat at a later slot (the rules cannot check "the next slot"); it can
   stall its own co-op room, never score: the server replays whatever the log says.
@@ -182,6 +322,8 @@ A **WAIT** = the confirmed world held a whole tick (50 ms) or more on ONE due ti
 - **A run counts ONLY from this replay** — a phone's claimed end is only compared. P1 writes NOTHING (no result, no XP, no board row):
   the lab shows the verdict. Only a seat of the match or its host is answered; the report's call budget applies.
 - A log that stops before the run does (every phone gone) is scored as it stands (`over: false`).
+- **P4:** the answer also carries the run AS THE RULES SCORED IT — `won` / `wonAt` (LIGHTS ON), `awards`, `troopers[]` (gun · kills · revives ·
+  health lost · cards), `lab` (THE LAB's switches were on) — and `run` = `loJudge`'s verdict: "THE BOARD" below.
 - THE CEILING's cost: see THE NUMBERS.
 
 ## THE MODELS (P3 — the model check + the packer; a VIEW only: the engine, the lockstep, the net and the replay never import them)
@@ -192,7 +334,7 @@ A **WAIT** = the confirmed world held a whole tick (50 ms) or more on ONE due ti
 | **THE TROOPER** (the players) | Quaternius "SWAT" | CC0 | 1.85 m | the clips below; the player's colour on the armour |
 | **THE WALKER** | Smithy217 "Alien low poly" (mesh) + a Meshy rig | CC0 mesh | 1.40 m | a plain UPRIGHT walk (no zombie shamble — zombies were left out on purpose) |
 | **THE SWARMER** | Meshy Pro (owned) | owned | rig 1.90 m, **~0.9 m running** | the low knuckle-run — **it NEVER STANDS UP** (below) |
-| **THE BRUTE** | Meshy free plan | **credit: "3D model generated with Meshy"** | 2.59 m | a stooped stomp; the cannon levelled (AIM) |
+| **THE BRUTE** | Meshy free plan | **credit: "3D model generated with Meshy"** | 2.59 m | a stooped stomp; the cannon AIMED 15° up (P4) |
 | **THE OVERLORD** | Meshy Pro (owned), NOT rigged | owned | 5.55 m | hovers: every motion is code (below) |
 | **THE MOTHERSHIP** | Quaternius "Pancake" | CC0 | 10.5 m (the lab shows it 1.6×) | turns slowly, overhead |
 | **THE SCOUT SHIP** | Quaternius "Striker" | CC0 | 8.4 m long, shown **~0.5×** | re-tinted in code: gunmetal + a green glow |
@@ -216,14 +358,28 @@ SETTING (`scripts/art_src.py`: `NS_ART_SRC\lightsout`, else `Downloads\grok\last
   unit quaternion + a translation (half floats; the skin is rigid — checked, the build stops otherwise). Each clip is followed by ONE wrap row
   (a loop's first frame, a one-shot's last) so a row and the next can always be blended. The clip table rides in `extras.lo.clips` (row ·
   frames · len · loop · **the in-place speed** from NOTES.md).
-- **THE DECIMATION** (the horde's three: the walker 4,842 → 1,800 tris, the swarmer 7,326 → 1,600, the brute 7,643 → 3,200; the overlord
-  14,503 → 6,000): a half-edge collapse under quadric error that never crosses a UV seam or a material edge (a corner's attributes = a WEDGE;
+- **THE DECIMATION** (the horde's two ONLY: the walker 4,842 → 1,800 tris, the swarmer 7,326 → 1,600 — **the brute + the overlord are NOT
+  decimated since P4**, below): a half-edge collapse under quadric error that never crosses a UV seam or a material edge (a corner's attributes = a WEDGE;
   every wedge of the removed vertex must map onto ONE of the kept vertex), never folds a face (≥ 75° turn refused), keeps the mesh manifold
   (the link condition), weighs open borders ×10 + seams ×1, charges a collapse for the skin weights it would merge, and never moves the
   silhouette's six extremes (the overlord's crown lost 7 cm before that rule). The kept vertex keeps its own normal / UV / weights (nothing
   interpolated — the dense mesh's normals on the coarse one: a free normal map).
-- **OPEN MESHES** (the delivered Meshy plates + the ships: 140 … 1,106 open edges as delivered): drawn DOUBLE-SIDED, as their source material
-  was (`extras.lo.double`) — without it the brute's armour showed holes.
+- **THE BOSSES SHIP THE FULL DELIVERED MESH (P4 — THE BOSSES' LOOK FIX; the owner: "they look like they're missing pieces"):** the brute
+  7,643 triangles, the overlord 14,503 (`tris=None`: welded, never collapsed — P3 shipped 3,200 / 6,000). The delivery is CRACKED, not
+  holed: the brute 1,367 open edges in 222 borders, the overlord 1,143 in 213 — every loop a HAIRLINE SLIT along a seam the delivery left
+  unwelded (none wider than 4 mm on the brute, 2 mm on the overlord). The visible damage was the collapse's: the overlord's eye folded
+  shut, the chest + the cape opened into shards. Only ONE of each is ever on screen, so the triangles are affordable. The slits are NOT
+  capped (about 40 % of the brute's open edges branch; a cap = ~450 sliver faces a model for a line nobody sees at game size).
+- **OPEN MESHES** (the delivered Meshy shells + the ships; the brute 1,367 + the overlord 1,143 open edges AS DELIVERED — hairline slits):
+  drawn DOUBLE-SIDED, as their source material was (`extras.lo.double`). Proven (P4) by drawing both bosses FRONT-SIDE ONLY on magenta
+  from six sides: the overlord shows nothing, the brute a few one-pixel hairlines at armour joints; double-sided no see-through gap shows
+  in the big views or on the game camera. STILL VISIBLE: a one-pixel zig-zag hairline on the brute's skull in `?view=brute` (in the
+  delivery; not at game size).
+- **A CLIP's HAND-SET CORRECTION (`tilt`, P4):** `{clip: (bone, degrees)}` — that bone + everything below it turned UP about the
+  side-to-side axis through its joint, in every sampled frame (`tilt_up`). THE BRUTE's AIM: `('mixamorig:RightForeArm', 15.0)` — the cannon
+  forearm (the hand, its two cannon bones) 15° up at the elbow: the barrel's bone line + 5.8° → + 20.8° above the horizon. The delivery is
+  never edited.
+- **THE OVERLORD's `_SWAY` rides in the normal's spare 4th byte** (P4: 4 bytes a vertex, 77 KB, saved; `models.js` reads it by the view's stride).
 - **DETERMINISTIC:** the same delivery → byte-identical files (a fixed collapse order, ties by vertex number, sorted JSON, no clock, no
   dice): `tests/integration/lightsout-packer.mjs` runs it twice and compares with the committed files; `assets/lightsout/manifest.json`
   holds every file's sha256 (the unit test checks the committed files against it — the cloud has no delivery).
@@ -242,7 +398,7 @@ SETTING (`scripts/art_src.py`: `NS_ART_SRC\lightsout`, else `Downloads\grok\last
 | walker | `death` ← Death (Meshy "Dead") | **0.87 s** (the fall alone, 1.30–2.17 s of 2.97) | — | then a sink + THE GREEN BURST |
 | swarmer | `run` ← Run (Mixamo "Running Crawl") | 0.67 s loop @ 30 fps | 2.4 m/s | its ONLY clip |
 | brute | `walk` ← Walk (Meshy "Slow Orc Walk") | 5.5 s loop | 0.49 m/s | the stooped stomp |
-| brute | `aim` ← Aim (Mixamo "Rifle Aiming Idle" + the hand-set cannon arm) | 3.1 s loop | — | **the owner judges it**: `/lightsout-models?view=brute` |
+| brute | `aim` ← Aim (Mixamo "Rifle Aiming Idle" + the hand-set cannon arm) | 3.1 s loop | — | **P4: the cannon forearm 15° UP at the elbow** (the packer's `tilt`), so the pose matches the aim line: `/lightsout-models?view=brute` |
 | brute | `death` ← Death (Meshy "Dead") | **1.0 s** (its fall, 0–2.13 s, played 2.13× faster) | — | then THE GREEN BURST (bigger) |
 Dropped (never packed): the SWAT's other 18 clips · the walker's + the brute's Hit (a flash + a knockback instead) · **all three upright
 swarmer clips** · the Meshy default Running / Walking (already gone in the delivery).
@@ -257,7 +413,7 @@ same flash + knockback (no hit clip). **DEATHS everywhere stay ≤ 1 s, then the
 ### THE OVERLORD (not rigged — `bosses.js#createOverlord`)
 **HOVER** (1.4 m up, a bob + a slow tilt) · **LAND** (1.6 s down onto the pad, easing) · **SLAM** (rise 0.5 s, drive down 0.25 s, a 4 % squash,
 back up) · **CAST** (1.2 s: a lean back, a shiver, the brain + trim flare) — all code. **THE CAPE sways in the vertex shader** by the packer's
-per-vertex `_SWAY` weight (behind the back plane + below the collar, more the lower it hangs; 5,156 of 11,553 vertices move — the cape is
+per-vertex `_SWAY` weight (behind the back plane + below the collar, more the lower it hangs; 7,839 of 19,381 vertices move — the cape is
 fused to the body in the Meshy mesh, so the weight is a measure, not a separate mesh).
 
 ### DRAWING THE HORDE (`horde.js` · `bosses.js` · `models.js` — VIEW only)
@@ -284,7 +440,7 @@ fused to the body in the Meshy mesh, so the weight is a measure, not a separate 
   overlord's `frame` make nothing (the source test) — Chromium's allocation sampler on the stress scene: **≤ 1 KB of objects a second
   from the lightsout code** (0.5 measured after the warm-up — V8's own tiering records; HIGH RISE's game line is 12). Found + fixed on the
   way: three asks a material's `customProgramCacheKey()` at EVERY draw — a template string there was 36 KB a second.
-- **THE DRAW-CALL CAP:** the stress scene's busiest frame = **32 calls by night** (16 by day) — the line in the test: ≤ 40.
+- **THE DRAW-CALL CAP:** the stress scene's busiest frame = **32 calls by night** (16 by day) — the line in the test: ≤ 40 — the same 32 with 128 aliens (P4's sweep).
 - **THE TIERS** (the match kit's `createTiers`, as FREEFALL): **2** = the device's sharpness (DPR ≤ 3) + the bloom by night · **1** = DPR ≤ 2,
   no bloom · **0** = DPR ≤ 1.5, half the particle pool. `?tier=N` pins.
 
@@ -294,12 +450,12 @@ fused to the body in the Meshy mesh, so the weight is a measure, not a separate 
   trooper's 8 + COLOUR; the walker's 3 + HIT; the swarmer's RUN · LUNGE · HIT · DEATH; the brute's 3 + HIT; the overlord's HOVER · LAND · SLAM ·
   CAST) — a hit / a death fires the flash / the burst. **AIM BIG** = `?view=brute`: THE BRUTE's AIM pose alone, big, from its right (the
   cannon in profile; it slowly swings ±40° unless `&orbit=0`). **BIG** = `?view=overlord`.
-- **STRESS** (`?stress=1`): 64 aliens (38 walkers + 26 swarmers; `?count=N`) + 4 troopers circling + shooting (each picks its run clip by the
+- **STRESS** (`?stress=1`): 64 aliens (38 walkers + 26 swarmers; `?count=N` up to **128** since P4 — `HORDE` in models-lab.js, the lab's own numbers, every pool sized from it once) + 4 troopers circling + shooting (each picks its run clip by the
   move ↔ aim angle) + the brute (stomps, stops, levels the cannon) + the overlord hovering (casts / slams every 8 s) + the mothership
   overhead + the scout parked — all animating, ~16 hits + ~6 deaths a second (flash · knockback · lunge · collapse · the death clips · the
   bursts). A view-only sim on the page's own clock — NOT the engine. Its camera fits the whole arena (10 × 17.8 m); `&zoom=1` = the thumb camera.
 - **THE PANEL** (fits 390 pt): fps (5 s average + the 1 % low) · draw calls (now + the busiest) · triangles · MB loaded · the tier.
-- **Switches:** `?night=1` · `?stress=1` · `?count=N` · `?tier=0|1|2` · `?cam=<degrees>` (the tilt) · `?view=brute|overlord` · `?orbit=0` ·
+- **Switches:** `?night=1` · `?stress=1` · `?count=N` · `?tier=0|1|2` · `?cam=<degrees>` (the tilt) · `?view=brute|overlord` · `?orbit=0` · `?yaw=<degrees>` (P4: a still close view from another side) ·
   `?zoom=1` · `?panel=0` (the allocation guard's).
 - Its floor = the Space Kit's roof concrete (ambientCG Concrete 049, CC0 — `lab/roof.webp`, the lab's only); a glowing edge marks the arena.
 - Tests: `tests/lightsout-models.test.mjs` (the files, the licences, the cast, the view-only rule, zero garbage as source, the page) ·
@@ -307,6 +463,22 @@ fused to the body in the Meshy mesh, so the weight is a measure, not a separate 
   sampler; `--measure` = THE NUMBERS — P3; `--shots=<dir>` = the owner's pictures) · `tests/integration/lightsout-packer.mjs` (byte-identical).
 
 ## THE LAB (`/lightsout-lab` — noindex, linked from nowhere, open)
+- **P4 — IT PLAYS THE REAL RUN.** The start screen: **YOUR GUN** (RAILGUN / LASER — one tap, kept on this phone; it travels in the input
+  log) · **PLAY SOLO** (a real network run alone: the server replays it and answers the board row it would write) · HOST A ROOM / JOIN ·
+  **PRACTICE — THIS PHONE ONLY**: BOTS 0 – 3 · WAVE 1 – 12 · GOD ON / OFF · START PRACTICE = a LOCAL run (`lab-local.js`: the same `net.js` +
+  lockstep + engine over a tree in the page's memory, the bots in the page — nothing leaves the phone, no database needed). In a run:
+  the wave's own line as it begins, **THE OVERLORD's health bar**, **THE PICK's sheet** (3 cards, the 10 s timer, who is still picking;
+  in OVERTIME + CALL IT A NIGHT with the vote's count), DOWN / DROPPED OUT banners; the end card: the wave reached, LIGHTS ON, MOST
+  KILLS · MOST REVIVES · LAST STANDING, each seat's gun + kills, replay = live, the server's verdict + the board row it would write (or
+  "A LAB RUN: never on THE BOARD"), "your stick: N turns a second" (the hold's measure).
+- **THE GRAY BOX** (`lab-view.js`): the two roofs + the gap + the walkway, the cover, the wreck (its corner glowing red first); every
+  alien kind its own size + shape, a drop coming down its beam; **RED = where an attack is about to land** — the walker's ring, the
+  swarmer's lunge line, THE BRUTE'S WARNING (the thin aim line, the blast's circle: faint while it follows, solid once it holds, the
+  muzzle growing brighter), the stomp, the overlord's landing + SLAM rings, the CAST's flare; the laser's beam, the slugs; THE BLACKOUT
+  (the floor goes dark, the aliens' glow + the rings + the shots are what is left). Nothing is made in a frame (a source test).
+- **P4's switches:** `?wave=N` (jump to a wave, with the cards a run would hold by then) · `?god=1` · `?local=1` · `?bots=N` · `?gun=0|1` ·
+  `?skill=-1` (the bots give up) — a wave jump / GOD is LOCAL BY FORCE and never on THE BOARD (the real rules refuse `meta.lab`; the
+  server's judge answers `lab`).
 - A plain 2D top-down canvas at 390 × 844 (circles + lines; THE COLOUR RULES: aliens one green family with glowing eyes, players CYAN ·
   BLUE · VIOLET · WHITE with a glowing ring, red = danger only, no gold). The picture is blended between the last two ticks (view only).
 - **Controls:** a floating move stick (thumb down anywhere on the lower half, 16 directions); a tap on an alien in the top two-thirds
@@ -330,8 +502,8 @@ fused to the body in the Meshy mesh, so the weight is a measure, not a separate 
 - **Switches:** `?delay=N` (1 … 8 — THIS phone's own, and its bots'; the join link carries it) · **`?predict=0`** (the instant own trooper
   off) · **`?rollback=0`** (plain lockstep = P1) / `?rollback=N` (another window, ≤ 40) · **`?spike=N`** (N in 1,000 chunk writes of this
   phone — and of each of its bots, on its own seed — HANG 150 … 600 ms; everything sent meanwhile queues behind it, in order: rollback's
-  proof on demand) · `?desync=1` (bends THIS phone's world 10 s in → the alarm) · `?drop=N` (seat N's bot vanishes 10 s in → IDLE;
-  `&back=8` → it returns 8 s later → woken) · `?drop=me` (this phone goes silent) · `?auto=1` (this phone's player = the bot brain) ·
+  proof on demand) · `?desync=1` (bends THIS phone's world 10 s in → the alarm) · `?drop=N` (seat N's bot vanishes 10 s in → set aside after the 8 s give-up;
+  `&back=12` → it returns 12 s later → woken) · `?drop=me` (this phone goes silent) · `?auto=1` (this phone's player = the bot brain) ·
   `?watch=1` · `?seed=N` · `?skill=0|1|2` · `?mins=M` (a measured session: runs follow each other, the totals in `window.__lo.result`;
   at its time every bot GIVES UP — walks into the aliens — so the last run ends in seconds and is verified whole).
 - **The old way, to feel the difference:** `/lightsout-lab?predict=0&rollback=0&delay=4`.
@@ -341,12 +513,14 @@ fused to the body in the Meshy mesh, so the weight is a measure, not a separate 
 ## THE PROOFS (what is tested, where)
 | what | where |
 | --- | --- |
-| 2,000 seeds × whole runs: a second engine fed only the recorded bytes ends on the same hash (checked every 10 ticks) | `tests/lightsout-seeds-1…4.test.mjs` |
-| Node (V8) = Chromium = WebKit (JavaScriptCore): 400 seeds' tick · wave · hash + two recorded logs replayed in the page | `tests/integration/lightsout-cross.mjs` |
-| the engine: pure, integers, the rules, the byte, the hash, zero garbage | `tests/lightsout-engine.test.mjs` |
+| 2,000 seeds: a second engine fed only the recorded bytes ends on the same hash (checked every 10 ticks) — P4: up to 2.5 minutes a seed, two in three starting at a later wave (the lab's switch), so THE WALKWAY, THE CRASH, THE BLACKOUT, THE OVERLORD and OVERTIME are all inside | `tests/lightsout-seeds-1…4.test.mjs` (`tests/fixtures/lightsout-seeds.mjs`) |
+| Node (V8) = Chromium = WebKit (JavaScriptCore) ON THE NEW RULES: 400 seeds' tick · wave · hash + three recorded logs replayed in the page (a 30:00 run, a short one, a real run that beat THE OVERLORD) + 60 rollback seeds | `tests/integration/lightsout-cross.mjs` |
+| the engine: pure, integers, the byte, the hash, zero garbage — **and (P4) a seeded test for EVERY rule**: the rooftop, the lock-on, the two guns (the same damage a second), the railgun's pierce, the laser, LINE OF SIGHT, the cards + THE PICK, the arrivals (beams, order, counts by players, the 64 cap), the walker's swipe + touch, the swarmer's packs + lunge, THE BRUTE'S WARNING + stomp, THE OVERLORD (land · SLAM · CAST · half health · LIGHTS ON), THE CRASH + THE BLACKOUT, a wave ends when cleared, down + revive, the second wind, THE DROP-OUT RULE, the score + the awards + CALL IT A NIGHT + THE CEILING, OVERTIME, the lab's switches | `tests/lightsout-engine.test.mjs` (26 tests) |
 | the lockstep's STALL · IDLE · WAKE rules; a recorded log replayed = the live result; whole matches of the real `net.js` on the in-memory database (the stall, own-ack, the delay, idle = the same tick everywhere, a refresh, a late join, the desync alarm, the seats) | `tests/lightsout-net.test.mjs` |
-| the server half (pure) + its wiring | `tests/lightsout-server.test.mjs` |
-| the lab page as source | `tests/lightsout-lab.test.mjs` |
+| the server half (pure) + its wiring — **P4: THE BOARD's verdict (solo / team, the row it would write, lab + unfinished = never), A SEAT IS NOT A PLAY, THE COPYCAT, THE HOLD** | `tests/lightsout-server.test.mjs` |
+| the lab page as source — P4: the gun + the pick travel as bytes, PRACTICE is local (no database import), a switch never leaves the phone, the view's draw makes nothing in a frame | `tests/lightsout-lab.test.mjs` |
+| **P4 — THE DROP-OUT RULE on the in-memory database (plain · rollback): a phone vanishes → the room waits 8 s → ONE marker → its trooper is away (standing, protected); a 5 s hang is never marked; a 12 s refresh is woken through the log; only the lockstep can say AWAY (a chunk's 255 = STOP)** | `tests/lightsout-net.test.mjs` |
+| **P4 — the lab in Chromium at 390 × 844 (LOCAL runs): the gun pick by real taps (kept, through the log), THE PICK's sheet by a real tap, THE CRASH · THE BLACKOUT · THE OVERLORD's bar · LIGHTS ON with four local phones in step, the end card (the awards, replay = live, a lab run never counts)** | `tests/integration/lightsout-lab.mjs --only=p4` (30 checks) |
 | **P2 — rollback = plain lockstep on the final hash + the hash log: 2,000 seeds × whole runs heard late (0 … 3 ticks, spikes of 4 … window + 12), delay 1 / 2 / 3; + 60 seeds at windows 3 · 10 · 40; the picture never past the window; 1 seed in 10 against a full re-run after every predict** | `tests/lightsout-rollback-1…4.test.mjs` (`tests/fixtures/lightsout-rollback.mjs`) |
 | **P2 — the picture's guesses, a wrong guess rolled back, the window cap → the stall, snapshots + predict zero-garbage (source + run time), the confirmed world never sees the picture; the instant own trooper never writes the world + the world arrives there; the ease; the re-run's cost** | `tests/lightsout-feel.test.mjs` |
 | **P2 — on the in-memory database, BOTH ways (plain · rollback): idle, a refresh, a wake, a late join, a whole run, the desync alarm; + rollback covers a 450 ms hang (the own-ack gate still holds), a 2 s hang freezes past the window, THE WAIT CLASSES (own ack · remote · throttled), the spike switch (seeded), a phone's own delay 1** | `tests/lightsout-net.test.mjs` |
@@ -357,6 +531,49 @@ fused to the body in the Meshy mesh, so the weight is a measure, not a separate 
 | **P3 — the packed files = the packer's (sha256), each under its budget; no raw clip ships (no Mixamo / FBX file, no glTF animation); THE CAST's clips + speeds, THE SWARMER NEVER STANDS UP, deaths ≤ 1 s, the revive = 3 s; real sizes; a view only; ZERO GARBAGE as source; the page unlisted** | `tests/lightsout-models.test.mjs` |
 | **P3 — in Chromium at 390 × 844 @3: every model + clip, the panel at 390, the 4× stress measure (fps + the busiest frame's draw calls), the allocation sampler; `--measure` · `--shots`** | `tests/integration/lightsout-models.mjs` |
 | **P3 — the packer twice → byte-identical, = the committed files** | `tests/integration/lightsout-packer.mjs` |
+
+## THE NUMBERS — P4 (Dec 3 2026 — the Beelink; the pass log: `docs/games/passes/lightsout-p4.md`)
+### THE RULES' COST (the engine got heavier — a full pool of four kinds, line of sight, the push-apart — and stays a small part of a frame)
+| | P3's engine | P4's |
+| --- | --- | --- |
+| one tick at a full pool (64 aliens, 4 troopers firing), Node | ~3 µs | **10 µs** |
+| a snapshot (a rollback makes one a tick) | ~3 µs (68 array copies) | **0.9 µs** (ONE block) |
+| THE DEEPEST ROLLBACK — the whole 30-tick window re-run at the cap, Node | 0.12 ms | **0.31 ms** |
+| … in Chromium at a 4× CPU throttle (the E2E's `bench`; the line: < 2 ms) | 0.63 ms | **1.70 ms** (40 ticks: 2.0 ms) |
+| THE CEILING's replay (30:00, 4 players, 72,000 chunks + 14,400 hashes, a 1.3 MB tree) — on the emulators | 34 ms · read + replay 84 ms | **143 ms · read + replay 190 ms** (the function's limit: 15,000 ms) |
+A 60 fps frame is 16.7 ms: the deepest rollback is a tenth of it on a phone-class CPU.
+
+### THE SIM — the table is in "THE SIM" above (2,000 runs: THE OVERLORD beaten at 9:37 solo … 10:08 with four; nothing stuck, nothing at THE CEILING).
+
+### THE MODELS (the two bosses re-packed at the full delivered mesh — the other five files are byte-identical to P3's)
+| file | packed (P3 → P4) | triangles (P3 → P4) | vertices (P3 → P4) |
+| --- | --- | --- | --- |
+| brute | 215 → **310 KB** | 3,200 → **7,643** (all delivered) | 3,314 → 6,225 |
+| overlord | 310 → **437 KB** | 6,000 → **14,503** (all delivered) | 11,553 → 19,381 |
+| **all seven** | 1.13 → **1.34 MB** | | |
+The budget lines (`tests/integration/game-budget.json` "lightsout"): brute 245 → 345 KB · overlord 350 → 480 KB (still under the owner's
+~0.5 MB a character) · `assetsKb` 1300 → 1530. `models.js#MODELS_REV` = 2.
+
+**THE COUNT SWEEP** (`lightsout-models.mjs --sweep`: the stress scene by night, tier 2, Chromium headless on the Beelink's real GPU, 4× CPU,
+390 × 844 @3, 20 s a row; other work was running on the box):
+| aliens | fps | 1 % low | draw calls (busiest) | triangles |
+| --- | --- | --- | --- | --- |
+| 64 (38 walkers + 26 swarmers) | 60.0 | 59.2 | 32 | 349k |
+| 80 | 59.6 | 59.5 | 32 | 405k |
+| 96 | 59.1 · re-runs 60.0 · 59.9 | 20.0 · re-runs 59.5 · 59.5 | 32 | 460k |
+| 112 | 59.8 | 59.5 | 32 | 515k |
+| 128 (77 + 51) | 60.0 · re-runs 60.0 · 60.0 | 59.2 · re-runs 59.5 · 59.2 | 32 | 570k |
+- **WHERE IT BREAKS: nowhere up to 128 on the Beelink.** The first run's 96 row was ONE hitch (112 + 128 in the same run were clean, two
+  re-runs of 96 were clean). The draw calls never change with the count (32 by night, 16 by day).
+- **NOT PROVEN:** the owner's iPhone (its GPU): `/lightsout-models?stress=1&night=1&count=128` shows its own panel.
+- The default scene (64) after the re-pack: day 60.0 fps (1 % low 57.5 at 1×, 59.5 at 4×), night 60.0 / 59.8 (57.8 / 59.5); the triangles
+  162k → 175k by day, 323k → 349k by night (the bosses' extra 12,946, twice by night) — nothing measurable.
+
+**THE LOOK** (the owner's shots: `Downloads\NEON\lightsout\shots\{brute,overlord}-repack-{before,after}-{day,night}.png`):
+- **THE OVERLORD: fixed** — the eye, the chest, the robe and the cape are whole (P3's collapse had folded the eye and opened shards).
+- **THE BRUTE: whole, still rough in the AIM close-up** — from the front and at game size nothing is missing; in `?view=brute` the
+  shoulder → cannon is a stretched trunk and the collar a wrinkled mass (the rig's skin stretch in the hand-set pose), and the skull keeps
+  a one-pixel hairline (the delivery's unwelded seam). A re-pack cannot fix those: a re-rig or a new model would.
 
 ## THE NUMBERS — P2, NET FEEL (Dec 2 2026 — the real database, from the Beelink; the pass log: `docs/games/passes/lightsout-p2.md`)
 **What is measured, and where.** `lightsout-measure.mjs --live`: N bots — each its own anonymous connection in a worker of a headless

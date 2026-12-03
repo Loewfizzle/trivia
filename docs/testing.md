@@ -1503,6 +1503,12 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   **`--live` = THE REAL DATABASE** — needs `LIVE=1` (on purpose) + the `lo/` rules published; the page still comes from the local server; it opens no room of the city and
   makes no profile; every match is removed once its run is read. A local round trip is ~5 ms: the emulators' stall numbers say nothing about the internet.
 - `/lightsout-lab` is in THE PAGES LOAD list (`kit/page-loads.mjs`): its lobby must come up.
+- **P4 (CORE RULES):** `tests/lightsout-engine.test.mjs` = a seeded test a rule (26). The seed + rollback sweeps play up to 2.5 / 1.5 minutes a seed, two in three
+  starting at a later wave through the lab's switch (`tests/fixtures/lightsout-seeds.mjs#mixOf`) — the real run lasts a quarter of an hour.
+  `recordRun({ giveUpAt, lab })`: the bots give up at `giveUpAt` ticks (default 1,400) so a recorded run comes to its own end; `lab: 256` (GOD) is
+  the only way to a log at THE CEILING. `node scripts/lightsout-sim.mjs` (THE SIM — a tuning tool, not a test; ~30 s for 2,000 runs).
+  `lightsout-lab.mjs --only=p4` (≈ 6 min, 30 checks): LOCAL runs, no emulator needed for that section. The lab E2E's `wake` / `away` now use `back=12`
+  (past the 8 s give-up).
 
 ## LIGHTS OUT P2 — NET FEEL (Dec 2 2026 — docs/lightsout.md "THE FEEL RULE" · "ROLLBACK"; docs/games/passes/lightsout-p2.md)
 - Unit: `tests/lightsout-rollback-1…4.test.mjs` (2,000 seeds × whole runs: a rollback lockstep that hears each log LATE ends on plain lockstep's final hash + hash
