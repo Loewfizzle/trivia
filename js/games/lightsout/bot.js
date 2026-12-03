@@ -20,8 +20,10 @@ const LUNGE_W = (SWARMER.touch + 12) * FP * Math.floor(SWARMER.dashSpeed * FP / 
 const REACT = 5, WIND_OF = new Int32Array(32);
 WIND_OF[K_WALKER * 8 + A_WIND] = WALKER.wind; WIND_OF[K_SWARMER * 8 + A_WIND] = SWARMER.wind; WIND_OF[K_BRUTE * 8 + A_WIND] = BRUTE.track + BRUTE.lock; WIND_OF[K_BRUTE * 8 + A_WIND2] = BRUTE.stompWind;
 WIND_OF[K_OVERLORD * 8 + A_WIND] = OVERLORD.slamWind; WIND_OF[K_OVERLORD * 8 + A_WIND2] = OVERLORD.castT; WIND_OF[K_OVERLORD * 8 + A_DROP] = OVERLORD.land;
-/** the cards a bot likes, best first (the six stubs — P5 writes the real list) */
-const LIKES = Object.freeze(['heavy', 'rapid', 'medic', 'pierce', 'eagle', 'boots'].map(id => CARDS.findIndex(c => c.id === id)));
+/** the cards a bot likes, best first (any card not named: after these, in the deck's order) */
+const LIKES = Object.freeze(['grenades', 'drones', 'turret', 'heavy', 'rapid', 'boom', 'shock', 'hole', 'tough', 'barrier', 'nano', 'field', 'hands', 'ricochet', 'chain', 'split', 'twin', 'deepcore',
+  'plasma', 'vampire', 'patch', 'formation', 'guardian', 'laststand', 'minigun', 'motor', 'sharp', 'hollow', 'boots', 'barrel', 'glass', 'berserk', 'overclock', 'shotgun', 'buck', 'slam']
+  .map(id => CARDS.findIndex(c => c.id === id)).filter(c => c >= 0));
 
 /** a bot's own memory (the second half of a lock-on waits a tick · the move it keeps between two looks · how long it has looked at its cards ·
  *  the gun it wants: −1 = even seats the railgun, odd the laser) — one a seat */

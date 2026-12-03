@@ -156,7 +156,8 @@ test('THE STARTING GUN: one tap in the opening (the last one counts; none = the 
   const two = resetState(createState(), 3, 1), inp = bytes();
   inp[0] = packInput(STOP, gunHalf(0)); run(two, 5, inp); inp[0] = packInput(STOP, gunHalf(1)); run(two, 5, inp); inp[0] = STOP_BYTE; run(two, WAVE.first, inp);
   assert.equal(two.tgun[0], 1, 'the last tap counts'); inp[0] = packInput(STOP, gunHalf(0)); run(two, 3, inp); assert.equal(two.tgun[0], 1, 'after the opening the gun stays');
-  assert.deepEqual([GUNS.length, GUNS[0].id, GUNS[1].id, GUNS[0].shot, GUNS[1].shot], [2, 'railgun', 'laser', 1, 0]);
+  assert.deepEqual([GUNS.filter(g => g.start).map(g => g.id), GUNS[0].shot, GUNS[1].shot], [['railgun', 'laser'], 1, 0], 'the STARTING two (MINIGUN + SHOTGUN come from cards: tests/lightsout-deck.test.mjs)');
+  assert.deepEqual(GUNS.slice(0, 2).map(g => g.start), [1, 1], 'the opening\'s byte names the first two');
   // (the same ballpark: 1,000 ticks on one tough alien, 80 pt away)
   const dealt = S => { put(S, 0, K_WALKER, 120, 280, { st: A_REC, tm: 1e9 }); run(S, 1000); return 1e6 - S.ahp[0]; };
   const dr = dealt(rail), dl = dealt(laser), want = GUNS[0].rate * GUNS[0].dmg;
@@ -201,8 +202,7 @@ test('LINE OF SIGHT: solid cover blocks the aim — an alien behind a crate is n
 });
 
 test('THE CARDS + THE PICK: a cleared wave heals, deals 3 different cards each from the seed; everyone picks at once, 10 s, no pick = the first card; SOLO has no timer', () => {
-  assert.equal(CARDS.length, 6); assert.equal(new Set(CARDS.map(c => c.id)).size, 6);
-  for (const k of ['fire', 'dmg', 'pierce', 'range', 'crit', 'critDmg', 'speed', 'hp', 'regen']) assert.ok(CARDS.some(c => c[k] > 0), `a stub card moves the ${k} row`);
+  // (THE DECK itself — every card, the deal's odds, the caps: tests/lightsout-deck.test.mjs)
   const S = field(2, { seed: 11 }), inp = bytes();
   S.thp[0] = 40; clear(S);
   assert.deepEqual([S.ph, S.cd, S.thp[0]], [PH_PICK, PICK.ticks, 40 + WAVE.heal], 'cleared → the heal, THE PICK, 10 s');
@@ -220,13 +220,11 @@ test('THE CARDS + THE PICK: a cleared wave heals, deals 3 different cards each f
   // SOLO: no timer
   const solo = clear(field(1)); run(solo, PICK.ticks * 5); assert.equal(solo.ph, PH_PICK, 'solo: the cards wait for the tap');
   inp[0] = packInput(STOP, pickHalf(2)); run(solo, 1, inp); assert.equal(solo.ph, PH_REST);
-  // each stub card moves its own rows (the gun's row × the card's, whole numbers)
+  // a card is a row of the trooper's stats (the gun's row × the card's, whole numbers)
   const take = id => { const s = clear(field(1, { gun: 0 })); s.tdl[0] = CARDS.findIndex(c => c.id === id); s.thp[0] = 60; inp[0] = packInput(STOP, pickHalf(0)); run(s, 1, inp); return s; };
-  assert.equal(take('rapid').trat[0], Math.floor(GUNS[0].rate * 120 / 100)); assert.equal(take('heavy').tdmg[0], Math.floor(GUNS[0].dmg * 125 / 100)); assert.equal(take('pierce').tprc[0], GUNS[0].pierce + 1);
-  const eagle = take('eagle'); assert.deepEqual([eagle.trng[0], eagle.tcrt[0], eagle.tcdm[0]], [Math.floor(GUNS[0].range * 115 / 100), TROOPER.crit + 10, TROOPER.critDmg + 50]);
-  assert.equal(take('boots').tspd[0], Math.floor(TROOPER.speed * 110 / 100 * FP / TICK_HZ));
-  const medic = take('medic'); assert.deepEqual([medic.tmhp[0], medic.trgn[0], medic.thp[0]], [TROOPER.hp + 25, 1, 60 + 25], '+25 health (healed too) · 1 a second');
-  run(medic, WAVE.breather + TICK_HZ * 3 + 1); assert.ok(medic.thp[0] >= 60 + 25 + 3, 'the regen ticks once a second');
+  assert.equal(take('rapid').trat[0], Math.floor(GUNS[0].rate * 115 / 100)); assert.equal(take('heavy').tdmg[0], Math.floor(GUNS[0].dmg * 120 / 100));
+  const tough = take('tough'); assert.deepEqual([tough.tmhp[0], tough.thp[0]], [TROOPER.hp + 20, 60 + 20], '+20 max health — healed too');
+  const nano = take('nano'); run(nano, WAVE.breather + TICK_HZ * 3 + 1); assert.ok(nano.thp[0] >= 60 + 3, 'the regen ticks once a second');
 });
 
 test('THE ALIENS ARRIVE through the beam (a short drop: untouchable, harmless), at the ACTIVE beam points, in the seed\'s order; how many = the wave\'s row', () => {
@@ -262,7 +260,7 @@ test('THE ALIENS ARRIVE through the beam (a short drop: untouchable, harmless), 
   const F = watch(7, 4, 2);
   assert.deepEqual([F.per[1].k[0], F.per[2].k[0], F.per[2].k[1]], [Math.floor(WAVES[0][0] * SCALE[3] / 100), Math.floor(WAVES[1][0] * SCALE[3] / 100), Math.floor(WAVES[1][1] * SCALE[3] / 100)]);
   assert.ok(SCALE[0] === 100 && SCALE.every((v, i) => i === 0 || (v > SCALE[i - 1] && v < 100 * (i + 1))), 'solo fewer; 2 – 4 more, not doubled per player');
-  const late = run(resetState(createState(), 5, 4, labOf(12, true)), WAVE.first + 1); late.trat.fill(0); let top = 0;   // (nobody fires: the roof fills)
+  const late = run(resetState(createState(), 5, 4, labOf(12, true)), WAVE.first + 1); late.trat.fill(0); late.d.tgl.fill(0); let top = 0;   // (nobody fires, no gadget: the roof fills)
   for (let i = 0; i < 1500; i++) { stepInto(late, bytes()); if (late.alive > top) top = late.alive; }
   assert.equal(top, ALIEN.max, 'a 4-player OVERTIME wave fills the pool — and never passes it (64)'); assert.equal(ALIEN.max, 64);
 });
@@ -449,12 +447,13 @@ test('OVERTIME never ends by a clock: every wave tougher (health, damage, more o
   const S = resetState(createState(), 3, 1, labOf(12, true)); run(S, WAVE.first + 1);
   assert.deepEqual([S.wave, S.dmg, S.lo, S.dark], [12, 100 + ALIEN.dmgOver * 2, 0, 1]);
   const O = OVERTIME, k = 2; assert.equal(S.lw + S.ls + S.lb + S.alive, O.walkers + O.walkersPer * k + O.swarmers + O.swarmersPer * k + O.brutes + Math.floor(k / O.brutesEvery));
-  while (!S.aon.includes(1) || S.akd[S.aon.indexOf(1)] !== K_WALKER) run(S, 1);
-  assert.equal(S.amx[S.aon.indexOf(1)], Math.floor(WALKER.hp * (100 + ALIEN.hpPer * 11 + ALIEN.hpOver * 2) / 100), 'a walker of wave 12');
+  const walker = () => { for (let a = 0; a < ALIEN.max; a++) if (S.aon[a] && S.akd[a] === K_WALKER) return a; return -1; };
+  for (let k = 0; k < 2000 && walker() < 0; k++) run(S, 1);
+  assert.equal(S.amx[walker()], Math.floor(WALKER.hp * (100 + ALIEN.hpPer * 11 + ALIEN.hpOver * 2) / 100), 'a walker of wave 12');
   const B = resetState(createState(), 3, 1, labOf(15, true)); run(B, WAVE.first + 3);
   assert.ok(B.boss > 0 && B.bmax === Math.floor(OVERLORD.hp * (100 + OVERLORD.hpPer) / 100), 'wave 15: the overlord again, tougher');
   // (a hit in OVERTIME is harder)
-  const H = field(1, { lab: labOf(12) }); put(H, 0, K_WALKER, 120, 360, { st: A_REC, tm: 1e9 }); run(H, 1); assert.equal(H.thp[0], H.tmhp[0] - Math.floor(ALIEN.touch * (100 + ALIEN.dmgOver * 2) / 100));
+  const H = field(1, { lab: labOf(12) }); H.d.tsh.fill(0); H.d.tshm.fill(0); put(H, 0, K_WALKER, 120, 360, { st: A_REC, tm: 1e9 }); run(H, 1); assert.equal(H.thp[0], H.tmhp[0] - Math.floor(ALIEN.touch * (100 + ALIEN.dmgOver * 2) / 100));
 });
 
 test('THE LAB\'s switches (never on THE BOARD): a jump to a wave hands out that many cards less one; GOD = nothing hurts', () => {
@@ -474,34 +473,37 @@ test('THE HASH: a uint32 over EVERYTHING the state holds — equal worlds agree,
   assert.ok(Number.isInteger(h) && h >= 0 && h <= 0xffffffff); assert.equal(hashOf(B), h);
   assert.notEqual(hashOf(fresh(6, 3)), hashOf(fresh(5, 3)), 'another seed'); assert.notEqual(hashOf(fresh(5, 2)), hashOf(fresh(5, 3)), 'another seat count');
   let nums = 0, arrs = 0;
-  for (const [k, v] of Object.entries(B)) {
-    if (typeof v === 'number') { B[k]++; assert.notEqual(hashOf(B), h, `S.${k}`); B[k]--; nums++; }
-    else { for (const i of [0, v.length - 1]) { v[i]++; assert.notEqual(hashOf(B), h, `S.${k}[${i}]`); v[i]--; } arrs++; }
-  }
+  for (const [k, v] of Object.entries(B)) if (typeof v === 'number') { B[k]++; assert.notEqual(hashOf(B), h, `S.${k}`); B[k]--; nums++; }
+  for (const [k, v] of E.viewsOf(B)) { for (const i of [0, v.length - 1]) { v[i]++; assert.notEqual(hashOf(B), h, `S.${k}[${i}]`); v[i]--; } arrs++; }
   assert.equal(hashOf(B), h); assert.ok(nums >= 30 && arrs >= 60, `${nums} numbers + ${arrs} arrays, every one in the hash`);
   // (the hash + the reset walk the state's own field list: a new field can not be forgotten)
   const src = code(`${LO}engine.js`);
   // (every array is a VIEW on the state's one block `mem`: the reset fills it, the hash walks it, a snapshot copies it — whatever the state holds)
   const S0 = createState();
-  for (const [k, v] of Object.entries(S0)) if (k !== 'mem' && ArrayBuffer.isView(v)) assert.ok(v.buffer === S0.mem.buffer && v instanceof Int32Array, `S.${k} is a view on the one block`);
-  assert.equal(Object.entries(S0).filter(([k, v]) => k !== 'mem' && ArrayBuffer.isView(v)).reduce((n, [, v]) => n + v.length, 0), S0.mem.length, 'the views cover the block exactly');
+  for (const [k, v] of E.viewsOf(S0)) assert.ok(v.buffer === S0.mem.buffer && v instanceof Int32Array, `S.${k} is a view on the one block`);
+  assert.equal(E.viewsOf(S0).reduce((n, [, v]) => n + v.length, 0), S0.mem.length, 'the views cover the block exactly (P5: the groups d + p too)');
+  assert.ok(Object.keys(S0).length <= 110, `THE STATE STAYS A FAST OBJECT: ${Object.keys(S0).length} top-level keys (V8 turns an object literal of ~126+ into a slow dictionary — new arrays go in a group)`);
   assert.match(src, /const PROTO = createState\(\), NUMS = Object\.keys\(PROTO\)\.filter\(k => typeof PROTO\[k\] === 'number'\);/);
   assert.match(src.slice(src.indexOf('export function hashOf')), /for \(let k = 0; k < NUMS\.length; k\+\+\)[\s\S]*const M = S\.mem, len = M\.length;\s*for \(let i = 0; i < len; i\+\+\) h = Math\.imul\(h \^ M\[i\], 16777619\);/);
 });
 
 test('ZERO GARBAGE IN A TICK: the world is typed arrays made once; stepInto + hashOf (and everything a tick calls) allocate nothing', () => {
   const S = createState();
-  for (const [k, v] of Object.entries(S)) assert.ok(typeof v === 'number' || ArrayBuffer.isView(v), `S.${k} is a number or a typed array`);
+  for (const [k, v] of Object.entries(S)) assert.ok(typeof v === 'number' || ArrayBuffer.isView(v) || ((k === 'd' || k === 'p') && Object.values(v).every(x => ArrayBuffer.isView(x))), `S.${k} is a number, a typed array or a group of them`);
   const src = code(`${LO}engine.js`);
   const body = name => { const i = src.indexOf(`function ${name}(`), j = src.indexOf('\n}\n', i); assert.ok(i >= 0 && j > i, name); return src.slice(i, j); };
-  const TICK = ['stepInto', 'hashOf', 'moveBody', 'walk', 'moveTrooper', 'hurt', 'isqrt', 'dirTo', 'inCover', 'los', 'area', 'hitAlien', 'nearest', 'goal', 'steer', 'spawn', 'crashLand', 'beginWave', 'waveCleared', 'restat'];
+  const TICK = ['stepInto', 'hashOf', 'moveBody', 'walk', 'moveTrooper', 'hurt', 'isqrt', 'dirTo', 'inCover', 'los', 'area', 'hitAlien', 'nearest', 'goal', 'steer', 'spawn', 'crashLand', 'beginWave', 'waveCleared', 'restat',
+    // P5 — THE DECK's effects + THE GADGETS
+    'missing', 'spdOf', 'teamSum', 'dealTo', 'takeCard', 'blast', 'zap', 'shove', 'blastAliens', 'nearestSeen', 'thickest', 'turn', 'jitter', 'ricochet', 'onHit', 'ray', 'slug', 'fireOnce', 'droneAt', 'gpow', 'gadgets', 'pools'];
   for (const fn of TICK) assert.doesNotMatch(body(fn), /\bnew \w|=>|\[\s*\]|\{\s*\}|\.\.\.|\.(map|filter|slice|concat|push|forEach|keys|entries)\(|`/, `${fn}: no object, array, closure or string is made`);
-  // (every function stepInto calls is in that list)
-  const called = new Set([...body('stepInto').matchAll(/\b([a-zA-Z]\w*)\(/g)].map(m => m[1]).filter(n => src.includes(`function ${n}(`)));
-  for (const n of called) assert.ok(TICK.includes(n), `${n}() is called from a tick: it must be in the list`);
+  // (every function a tick reaches — stepInto's calls, and THEIR calls — is in that list)
+  for (const fn of TICK) {
+    const called = new Set([...body(fn).matchAll(/\b([a-zA-Z]\w*)\(/g)].map(m => m[1]).filter(n => n !== fn && src.includes(`function ${n}(`)));
+    for (const n of called) assert.ok(TICK.includes(n), `${n}() is called from a tick (by ${fn}): it must be in the list`);
+  }
   // … and it holds at run time: 6,000 ticks of a full 4-player world (through the waves, the picks, the crash) leave every array the SAME object
-  const R = resetState(createState(), 3, 4, labOf(5)), before = Object.entries(R).filter(([, v]) => ArrayBuffer.isView(v)), mem = [0, 1, 2, 3].map(() => botMemory()), inp = new Uint8Array(4);
+  const R = resetState(createState(), 3, 4, labOf(5)), before = E.viewsOf(R), mem = [0, 1, 2, 3].map(() => botMemory()), inp = new Uint8Array(4);
   for (let i = 0; i < 6000 && !R.over; i++) { for (let k = 0; k < 4; k++) inp[k] = botInput(R, k, mem[k], 2); assert.equal(stepInto(R, inp), R); }
   assert.ok(R.wave >= 8 && R.wreck > 0, `the run went through its events (wave ${R.wave})`);
-  for (const [k, v] of before) assert.equal(R[k], v, `S.${k} is still the array it was`);
+  const after = new Map(E.viewsOf(R)); for (const [k, v] of before) assert.equal(after.get(k), v, `S.${k} is still the array it was`);
 });

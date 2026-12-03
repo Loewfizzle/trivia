@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createLockstep, copyState, runAll, packChunk, IDLE } from '../js/games/lightsout/lockstep.js';
-import { createState, resetState, stepInto, hashOf, moveTrooper, packInput, STOP, STOP_BYTE, UP, DOWNED } from '../js/games/lightsout/engine.js';
+import { createState, resetState, stepInto, hashOf, moveTrooper, viewsOf, packInput, STOP, STOP_BYTE, UP, DOWNED } from '../js/games/lightsout/engine.js';
 import { ownAhead, createEase, createOwn } from '../js/games/lightsout/feel.js';
 import { benchResim, crowdedState } from '../js/games/lightsout/lab-bench.js';
 import { NET, FEEL, FP, TROOPER, ALIEN, TICK_MS } from '../js/games/lightsout/tuning.js';
@@ -146,11 +146,12 @@ test('ZERO GARBAGE (HIGH RISE\'s LAG RULES): a snapshot is a typed-array copy in
   const a = crowdedState(3), b = createState();
   copyState(b, a);
   assert.equal(hashOf(b), hashOf(a));
-  for (const k of Object.keys(a)) { if (ArrayBuffer.isView(a[k])) { assert.notEqual(b[k], a[k], `${k}: its own array`); assert.deepEqual(Array.from(b[k]), Array.from(a[k]), k); } else assert.equal(b[k], a[k], k); }
+  for (const k of Object.keys(a)) { if (ArrayBuffer.isView(a[k]) || k === 'd' || k === 'p') continue; assert.equal(b[k], a[k], k); }
+  const vb = new Map(viewsOf(b)); for (const [k, v] of viewsOf(a)) { assert.notEqual(vb.get(k), v, `${k}: its own array`); assert.deepEqual(Array.from(vb.get(k)), Array.from(v), k); }
   // … and it holds at run time: 3,000 clock ticks of guessing + rolling back leave every array of the picture, the confirmed world and the ring the SAME object
   const L = createLockstep({ seats: 4, seed: 77, rollback: W }), own = new Uint8Array(4000).fill(EAST);
   L.own(0, own); L.view = true;
-  const arrays = S => Object.values(S).filter(v => ArrayBuffer.isView(v));
+  const arrays = S => viewsOf(S).map(([, v]) => v);
   const before = [...arrays(L.S), ...arrays(L.P), L.ctx, L.cty, L.cax, L.cay, L.rb.depth];
   for (let wall = 0; wall < 3000 && !L.S.over; wall++) {
     for (let s = 0; s < 4; s++) { const k = (wall - s * 3) & ~1; if (k >= 0) L.addChunk(s, k, chunk(packInput((k >> 3) % 17 + s))); }
@@ -161,7 +162,8 @@ test('ZERO GARBAGE (HIGH RISE\'s LAG RULES): a snapshot is a typed-array copy in
   for (let i = 0; i < before.length; i++) assert.equal(after[i], before[i], 'still the array it was');
   // the engine: the walk both the tick and the view's own trooper run is ONE function
   const eng = code(`${LO}engine.js`);
-  assert.match(eng, /if \(m < DIRS\) \{ S\.tdir\[i\] = m; walk\(tx, ty, i, m, st === UP \? S\.tspd\[i\] : CRAWL\); \}/); assert.match(eng, /walk\(xs, ys, i, m, S\.tst\[seat\] === UP \? S\.tspd\[seat\] : CRAWL\);/);
+  // (P5: the speed is ONE function too — spdOf: the stat + BERSERK — read by both)
+  assert.match(eng, /if \(m < DIRS\) \{ S\.tdir\[i\] = m; walk\(tx, ty, i, m, st === UP \? spdOf\(S, i\) : CRAWL\); \}/); assert.match(eng, /walk\(xs, ys, i, m, S\.tst\[seat\] === UP \? spdOf\(S, seat\) : CRAWL\);/);
 });
 
 test('THE INSTANT OWN TROOPER: the world\'s own trooper + the pending inputs, on a scratch copy — it NEVER writes the world, and the world arrives exactly there', () => {

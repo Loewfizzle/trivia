@@ -1,7 +1,7 @@
 // LIGHTS OUT — EVERY NUMBER (docs/lightsout.md "THE ENGINE" · "THE TUNING TABLE"). PURE: imported by the phone's engine, the lockstep net,
 // the lab, the sims and the SERVER's replay (api/_lib/lightsout.js) — the same numbers on both sides. INTEGERS ONLY.
-// P4, CORE RULES: the real game's numbers (the guns, the four aliens, the run's ten waves + OVERTIME, the cards' stat rows). The six
-// cards here are STUBS (P5 writes the real ~30 + the balance): they exist to prove the pick's flow, its timer, the seeded deal, the replay.
+// P4, CORE RULES: the real game's numbers (the guns, the four aliens, the run's ten waves + OVERTIME). P5, CARDS + BALANCE: THE DECK
+// (36 data rows), the two gun-swap guns, THE GADGETS, THE CAPS, THE DEAL's odds — and the balance (docs/lightsout.md "THE DECK" · "THE SIM").
 
 /** the fixed step: 20 ticks a second — the rules never see a frame time */
 export const TICK_HZ = 20, TICK_MS = 50;
@@ -43,31 +43,146 @@ export const TROOPER = F({
   secondWind: 1,    // SOLO: one second wind
 });
 /**
- * THE GUNS (the starting two — MINIGUN + SHOTGUN come from P5's cards). rate = shots per 1,000 ticks (an accumulator: a fire-rate card
- * never rounds to nothing) · shot 1 = a real slug that flies + pierces · shot 0 = a beam (hits at once). The same damage a second at the start:
- *   RAILGUN 60 ‰ × 42 = 50 a second on one alien — and the slug goes THROUGH a line of them · LASER 500 ‰ × 5 = 50 a second on the closest.
+ * THE GUNS — RAILGUN + LASER are the STARTING two (`start: 1` — the start screen's tap); MINIGUN + SHOTGUN arrive as RARE gun-swap cards
+ * (P5). rate = shots per 1,000 ticks (an accumulator: a fire-rate card never rounds to nothing; past 1,000 a tick fires twice) · shot:
+ * 0 = a BEAM (hits at once, the closest on its line) · 1 = a SLUG (flies + pierces) · 2 = SPRAY (a beam with a drift: `spread` ‰ of a
+ * sideways nudge each shot) · 3 = PELLETS (`pellets` beams in a fan `fan` ‰ wide each side, one alien each). spin = the MINIGUN's
+ * SPIN-UP: it fires at `spin0` % of its rate and climbs `spin` ‰ a tick while it has a target (falls 4× as fast without one).
+ *   RAILGUN 60 ‰ × 42 = 50 a second on one alien — through a line of them · LASER 500 ‰ × 5 = 50 a second on the closest ·
+ *   MINIGUN 800 ‰ × 4 = 64 a second spun up (30 % at the first shot, full in 2 s; it drifts) · SHOTGUN 45 ‰ × 6 pellets × 11 = 59 a second
+ *   when every pellet lands (close: 120 pt).
  */
 export const GUNS = F([
-  F({ id: 'railgun', name: 'RAILGUN', text: 'Slow. Hits hard. Goes through a whole line.', rate: 60, dmg: 42, pierce: 3, range: 260, shot: 1 }),
-  F({ id: 'laser', name: 'LASER', text: 'A steady beam. Melts the closest one.', rate: 500, dmg: 5, pierce: 0, range: 200, shot: 0 }),
+  F({ id: 'railgun', name: 'RAILGUN', text: 'Slow. Hits hard. Goes through a whole line.', start: 1, rate: 60, dmg: 42, pierce: 3, range: 260, shot: 1, spread: 0, pellets: 1, fan: 0, spin: 0, spin0: 100 }),
+  F({ id: 'laser', name: 'LASER', text: 'A steady beam. Melts the closest one.', start: 1, rate: 500, dmg: 5, pierce: 0, range: 200, shot: 0, spread: 0, pellets: 1, fan: 0, spin: 0, spin0: 100 }),
+  F({ id: 'minigun', name: 'MINIGUN', text: 'Sprays. Spins up the longer it fires.', start: 0, rate: 800, dmg: 4, pierce: 0, range: 170, shot: 2, spread: 110, pellets: 1, fan: 0, spin: 25, spin0: 30 }),
+  F({ id: 'shotgun', name: 'SHOTGUN', text: 'A wide blast. Close up.', start: 0, rate: 45, dmg: 11, pierce: 0, range: 120, shot: 3, spread: 0, pellets: 6, fan: 260, spin: 0, spin0: 100 }),
 ]);
 export const SHOT = F({ max: 48, speed: 640, r: 5, sub: 2 });   // (a slug moves in 2 sub-steps a tick: it never jumps over an alien)
-export const LASER = F({ w: 4 });                                // the beam's half width (pt)
+export const LASER = F({ w: 4 });                                // a beam's half width (pt) — every beam-like shot (laser, spray, pellet)
+export const SHOTS_A_TICK = 3;                                   // (a fire rate past 1,000 ‰ fires up to this many a tick)
+
 /**
- * THE CARDS — P4's SIX STUBS (a card = a row of the trooper's stats, added once a copy): fire = + % fire rate · dmg = + % damage ·
- * pierce = + aliens a shot goes through · range = + % · crit = + % chance · critDmg = + % · speed = + % move speed · hp = + max health
- * (and that much healed) · regen = + health a second. P5 writes the real ~30 on these same rows.
+ * THE DECK (P5 — docs/lightsout.md "THE DECK"). A CARD = ONE DATA ROW: its effect fields (missing = 0) are ADDED to the holder's stats once
+ * a copy (`restat` — then THE CAPS below), so a new card later is a new row. rare: 0 COMMON · 1 RARE · 2 EPIC · cat: CATS · max = copies a
+ * trooper can hold (the deal stops offering it there) · need = only with that gun (its index + 1) · co = co-op only (it does nothing alone).
+ * THE EFFECT FIELDS:
+ *   fire · dmg · speed · range · critDmg = + % · crit = + % chance · hp = + max health (and that much healed — a minus takes it away) ·
+ *   regen = health a second · heal = health a cleared wave · steal = health a kill · shield = hits a SHIELD soaks (each back in 8 s) ·
+ *   pierce = + aliens a slug goes through · slug = + slugs a shot (side by side) · split = a 2nd beam on the 2nd-nearest alien at this % ·
+ *   burn = a hit sets the alien burning: this % of your damage a second for 2 s · spin = + % spin-up speed · pellets = + pellets · knock =
+ *   a pellet pushes its alien back (pt) · ric = the shot's last hit BOUNCES to this many more (60 %) · chain = CHAIN LIGHTNING (each hit:
+ *   20 % a copy to arc through 2 more, 50 %) · boom = a kill blows up (40 pt, 60 % of your damage a second) · drift = + ‰ aim drift ·
+ *   berserk = faster the more you are hurt · last = LAST STAND (once a run) · gun = THE GUN SWAP (the gun's index + 1 — your stat cards stay;
+ *   a gun mod for another gun rests until you hold that gun again) · gad = a GADGET (its index + 1; a 2nd + 3rd copy = level 2 + 3, dealt as
+ *   EPIC) · TEAM (they help everyone, holders added up): trev = revives twice as fast · tform = + 15 % damage for whoever stands near a
+ *   teammate · tguard = a revive gives the reviver a shield · tfield = everyone heals + 15 a cleared wave.
  */
+export const CARD_FIELDS = F(['fire', 'dmg', 'speed', 'hp', 'range', 'crit', 'critDmg', 'regen', 'heal', 'steal', 'shield', 'pierce', 'slug', 'split', 'burn', 'spin', 'pellets',
+  'knock', 'ric', 'chain', 'boom', 'drift', 'berserk', 'last', 'gun', 'gad', 'trev', 'tform', 'tguard', 'tfield']);
+export const RARE_NAMES = F(['COMMON', 'RARE', 'EPIC']);
+export const CATS = F(['STATS', 'SUSTAIN', 'GUN MOD', 'GUN', 'GADGET', 'TEAM', 'WILD']);
+const ZERO = F(Object.fromEntries(CARD_FIELDS.map(k => [k, 0])));
+const card = (id, name, tag, text, rare, cat, max, fx, { need = 0, co = 0 } = {}) => F({ ...ZERO, id, name, tag, text, rare, cat, max, need, co, ...fx });
 export const CARDS = F([
-  F({ id: 'rapid', name: 'RAPID FIRE', text: '+20 % fire rate', fire: 20, dmg: 0, pierce: 0, range: 0, crit: 0, critDmg: 0, speed: 0, hp: 0, regen: 0 }),
-  F({ id: 'heavy', name: 'HEAVY ROUNDS', text: '+25 % damage', fire: 0, dmg: 25, pierce: 0, range: 0, crit: 0, critDmg: 0, speed: 0, hp: 0, regen: 0 }),
-  F({ id: 'pierce', name: 'PIERCE', text: 'Shots go through 1 more', fire: 0, dmg: 0, pierce: 1, range: 0, crit: 0, critDmg: 0, speed: 0, hp: 0, regen: 0 }),
-  F({ id: 'eagle', name: 'EAGLE EYE', text: '+15 % range · +10 % crit · crits hit harder', fire: 0, dmg: 0, pierce: 0, range: 15, crit: 10, critDmg: 50, speed: 0, hp: 0, regen: 0 }),
-  F({ id: 'boots', name: 'QUICK BOOTS', text: '+10 % move speed', fire: 0, dmg: 0, pierce: 0, range: 0, crit: 0, critDmg: 0, speed: 10, hp: 0, regen: 0 }),
-  F({ id: 'medic', name: 'FIELD MEDIC', text: '+25 health · heals 1 a second', fire: 0, dmg: 0, pierce: 0, range: 0, crit: 0, critDmg: 0, speed: 0, hp: 25, regen: 1 }),
+  // STATS — common, stackable
+  card('heavy', 'HEAVY ROUNDS', 'DMG', '+20 % damage', 0, 0, 8, { dmg: 20 }),
+  card('rapid', 'RAPID FIRE', 'FIRE', '+15 % fire rate', 0, 0, 8, { fire: 15 }),
+  card('boots', 'QUICK BOOTS', 'SPEED', '+8 % move speed', 0, 0, 4, { speed: 8 }),
+  card('tough', 'TOUGH SKIN', 'HP', '+20 max health', 0, 0, 6, { hp: 20 }),
+  card('barrel', 'LONG BARREL', 'RANGE', '+12 % range', 0, 0, 4, { range: 12 }),
+  card('sharp', 'SHARP EYE', 'CRIT', '+8 % crit chance', 0, 0, 5, { crit: 8 }),
+  card('hollow', 'HOLLOW POINTS', 'CRIT DMG', 'Crits hit 40 % harder', 0, 0, 5, { critDmg: 40 }),
+  // SUSTAIN
+  card('nano', 'NANO REPAIR', 'REGEN', 'Heal 1 health a second', 0, 1, 3, { regen: 1 }),
+  card('patch', 'PATCH UP', 'PATCH', '+15 health after each wave', 0, 1, 3, { heal: 15 }),
+  card('vampire', 'VAMPIRE ROUNDS', 'VAMP', 'Heal 1 health a kill', 1, 1, 2, { steal: 1 }),
+  card('barrier', 'BARRIER', 'SHIELD', 'A shield blocks 1 hit, back in 8 s', 1, 1, 2, { shield: 1 }),
+  // GUN MODS — rare (per gun where it makes sense; the last three for any gun)
+  card('deepcore', 'DEEP CORE', 'PIERCE', 'Slugs go through 2 more', 1, 2, 2, { pierce: 2 }, { need: 1 }),
+  card('twin', 'TWIN SLUG', 'TWIN', 'Fire 2 slugs at once', 1, 2, 1, { slug: 1 }, { need: 1 }),
+  card('split', 'SPLIT BEAM', 'SPLIT', 'A 2nd beam hits another alien', 1, 2, 1, { split: 60 }, { need: 2 }),
+  card('plasma', 'PLASMA BURN', 'BURN', 'Hits set aliens on fire', 1, 2, 2, { burn: 40 }, { need: 2 }),
+  card('motor', 'SPIN MOTOR', 'SPIN', 'Spins up twice as fast', 1, 2, 2, { spin: 100 }, { need: 3 }),
+  card('buck', 'BUCKSHOT', 'PELLETS', '+2 pellets a blast', 1, 2, 2, { pellets: 2 }, { need: 4 }),
+  card('slam', 'SLAM SHELLS', 'KNOCK', 'Pellets knock aliens back', 1, 2, 1, { knock: 6 }, { need: 4 }),
+  card('ricochet', 'RICOCHET', 'BOUNCE', 'Shots bounce to 1 more alien', 1, 2, 2, { ric: 1 }),
+  card('chain', 'CHAIN LIGHTNING', 'ZAP', 'Hits can zap 2 aliens nearby', 1, 2, 2, { chain: 1 }),
+  card('boom', 'EXPLOSIVE KILLS', 'BOOM', 'Aliens blow up when they die', 1, 2, 1, { boom: 1 }),
+  // GUN SWAP — rare: the new gun replaces yours, your stat cards stay
+  card('minigun', 'MINIGUN', 'MINIGUN', 'Swap to a spray gun. Mid range', 1, 3, 1, { gun: 3 }),
+  card('shotgun', 'SHOTGUN', 'SHOTGUN', 'Swap to a wide blast. Close up', 1, 3, 1, { gun: 4 }),
+  // GADGETS — they fire BY THEMSELVES on a cooldown (one thumb, never a button); a 2nd + 3rd copy level it up (dealt as EPIC)
+  card('grenades', 'GRENADES', 'GREN', 'Lobs a grenade at the biggest crowd', 1, 4, 3, { gad: 1 }),
+  card('drones', 'ORBIT DRONES', 'DRONE', 'Drones circle you and shoot', 1, 4, 3, { gad: 2 }),
+  card('turret', 'AUTO TURRET', 'TURRET', 'Drops a turret each wave', 1, 4, 3, { gad: 3 }),
+  card('shock', 'SHOCKWAVE', 'SHOCK', 'Blasts aliens near you away', 1, 4, 3, { gad: 4 }),
+  card('hole', 'BLACK HOLE', 'HOLE', 'Pulls a crowd together and crushes it', 2, 4, 3, { gad: 5 }),
+  // TEAM — rare, they help everyone (co = they do nothing alone, so solo is never dealt them)
+  card('hands', 'QUICK HANDS', 'REVIVE', 'Team: revives twice as fast', 1, 5, 1, { trev: 1 }, { co: 1 }),
+  card('formation', 'TIGHT FORMATION', 'FORM', 'Team: +15 % damage close together', 1, 5, 1, { tform: 1 }, { co: 1 }),
+  card('guardian', 'GUARDIAN ANGEL', 'ANGEL', 'Team: reviving gives you a shield', 1, 5, 1, { tguard: 1 }, { co: 1 }),
+  card('field', 'HEAL FIELD', 'FIELD', 'Team: everyone heals 15 after a wave', 1, 5, 1, { tfield: 1 }),
+  // WILD — epic, a trade-off
+  card('glass', 'GLASS CANNON', 'GLASS', '+60 % damage, −40 max health', 2, 6, 1, { dmg: 60, hp: -40 }),
+  card('berserk', 'BERSERK', 'BERSERK', 'Faster the more you are hurt', 2, 6, 1, { berserk: 1 }),
+  card('laststand', 'LAST STAND', 'LAST', 'Once: blast everything instead of going down', 2, 6, 1, { last: 1 }),
+  card('overclock', 'OVERCLOCKED', 'OVERCLOCK', '+50 % fire rate, aim drifts', 2, 6, 1, { fire: 50, drift: 90 }),
 ]);
 /** THE PICK between waves: everyone at once, 3 cards each, 10 s (no pick = the first card). SOLO: no timer. */
 export const PICK = F({ n: 3, ticks: 200 });
+/**
+ * THE DEAL (seeded — S.rng): 3 DIFFERENT cards a trooper, each drawn by its WEIGHT, the weights rising with the wave just cleared (w):
+ * COMMON 100 · RARE 22 + 6 w (≤ 110) · EPIC 2 + 3 w (≤ 60). A card at its `max`, a gun mod for another gun, a gun you hold, a co-op card
+ * solo: weight 0.
+ */
+export const DEAL = F({ common: 100, rare: 22, rarePer: 6, rareMax: 110, epic: 2, epicPer: 3, epicMax: 60 });
+/** THE CAPS — so no stat runs away, whatever the cards (`restat` clamps every total to these) */
+export const CAPS = F({
+  fire: 300,        // % of the gun's fire rate (cards + BERSERK's top together)
+  dmg: 400,         // % of the gun's damage (GLASS CANNON included) — the gadgets' power too
+  speed: 140,       // % of the trooper's move speed (BERSERK's top included)
+  hpMax: 260, hpMin: 40,   // max health
+  range: 150,       // % of the gun's range
+  crit: 60,         // % crit chance
+  critDmg: 400,     // % a crit hits for
+  regen: 4,         // health a second
+  heal: 45,         // health a cleared wave (PATCH UP)
+  steal: 3,         // health a kill
+  shield: 2,        // hits the shield holds
+  pierce: 4,        // + aliens a slug goes through (DEEP CORE)
+  pellets: 4,       // + pellets
+  ric: 2, chain: 2, // bounces · chain copies
+  level: 3,         // a gadget's level
+  team: 2,          // a TEAM card counts at most this many holders
+});
+/** the effects' numbers */
+export const FX = F({
+  shieldBack: 160,                                     // BARRIER: a soaked hit comes back in 8 s
+  burnTicks: 40, burnEvery: 10,                        // PLASMA BURN: 2 s, a pulse every half second
+  ricR: 90, ricPct: 60,                                // RICOCHET: to the nearest within 90 pt, 60 % of the hit
+  chainPct: 20, chainJumps: 2, chainR: 70, chainDmg: 50,   // CHAIN LIGHTNING: 20 % a copy, 2 jumps of ≤ 70 pt, 50 %
+  boomR: 40, boomPct: 60,                              // EXPLOSIVE KILLS: 40 pt, 60 % of the holder's damage a second
+  spinFall: 4,                                         // the MINIGUN's spin falls this many times as fast as it climbs
+  berserkFire: 60, berserkSpeed: 25,                   // BERSERK at no health left: + 60 % fire rate, + 25 % speed (by the health missing)
+  lastHp: 30, lastR: 120, lastDmg: 400, lastKnock: 40, // LAST STAND: back at 30 %, a blast of 120 pt (400 × your damage %), aliens thrown 40 pt
+  formR: 100, formPct: 15,                             // TIGHT FORMATION: within 100 pt of a standing teammate, + 15 % a holder
+  fieldHeal: 15,                                       // HEAL FIELD: + 15 a holder
+  revDiv: 2,                                           // QUICK HANDS: a revive takes ÷ (1 + holders) of its time … at most ÷ (1 + CAPS.team)
+  zaps: 24, blasts: 16,                                // the pools the view draws from (a zap = a line for 4 ticks: a bounce, an arc, a drone's / turret's shot)
+});
+/**
+ * THE GADGETS (index = `gad` − 1) — each fires BY ITSELF while its trooper stands in a wave; a level's numbers [L1, L2, L3]. Their damage
+ * × the holder's damage % (the dmg cards count). cd = ticks between two (GRENADES · SHOCKWAVE · BLACK HOLE — it waits, ready, until it has
+ * something to hit) · every = ticks between two shots (DRONES · TURRET).
+ */
+export const GADGETS = F([
+  F({ id: 'grenades', cd: F([80, 64, 50]), range: 200, fly: 12, r: F([44, 50, 56]), dmg: F([60, 85, 115]), pack: 48 }),
+  F({ id: 'drones', n: F([1, 2, 3]), orbit: 30, range: 130, every: F([10, 9, 8]), dmg: F([8, 9, 10]) }),
+  F({ id: 'turret', every: F([8, 6, 5]), range: 150, dmg: F([10, 11, 12]) }),
+  F({ id: 'shock', cd: F([100, 80, 64]), r: F([70, 78, 86]), dmg: F([30, 40, 55]), knock: 28 }),
+  F({ id: 'hole', cd: F([180, 150, 120]), range: 200, r: F([80, 90, 100]), last: F([50, 60, 70]), pull: 3, every: 10, dmg: F([8, 11, 14]), pack: 48 }),
+]);
 
 // ---- THE ALIENS (kinds 0 … 3). Every attack is TELEGRAPHED (a wind-up the view shows) and DODGEABLE (it lands where it was aimed).
 export const ALIEN = F({
