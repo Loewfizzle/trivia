@@ -28,7 +28,7 @@
 //   THE DROP-OUT RULE — a seat the lockstep has set aside (its byte = AWAY_BYTE, which only the lockstep can hand in) stands still,
 //     PROTECTED, not downed, not counted for the wave; it plays again the tick its bytes come back.
 import { FP, TICK_HZ, ARENA, GAP, BOXES, WRECK, RAILS, GATE, BEAMS, STARTS, MAX_TROOPERS, TROOPER, GUNS, SHOT, LASER, SHOTS_A_TICK, CARDS, CARD_FIELDS, PICK, DEAL, CAPS, FX, GADGETS,
-  ALIEN, WALKER, SWARMER, BRUTE, OVERLORD, SCALE, BOSS_SCALE, WAVES, OVERTIME, EVENTS, CRASH, WAVE, CEILING_TICKS } from './tuning.js';
+  ALIEN, WALKER, SWARMER, BRUTE, OVERLORD, SCALE, BOSS_SCALE, DMG_SCALE, HP_SCALE, WAVES, OVERTIME, EVENTS, CRASH, WAVE, CEILING_TICKS } from './tuning.js';
 import { seedRng, nextRng } from './rng.js';
 
 /** THE 16 DIRECTIONS (× 1024): the integer table — never Math.cos in the rules. 0 = +x, 4 = +y (down the screen), clockwise on screen */
@@ -577,7 +577,7 @@ function fireOnce(S, i, gi, t, t2) {
     let vx = Math.trunc(dx * SSUB / d), vy = Math.trunc(dy * SSUB / d);
     if (drift) { jitter(S, ux, uy, drift); ux = JX; uy = JY; vx = Math.trunc(ux * SSUB / 1024); vy = Math.trunc(uy * SSUB / 1024); }
     slug(S, i, x, y, vx, vy, R, dmg, crit);
-    if (S.d.tslg[i]) slug(S, i, x - Math.trunc(uy * 9 * FP / 1024), y + Math.trunc(ux * 9 * FP / 1024), vx, vy, R, dmg, crit);
+    if (S.d.tslg[i]) slug(S, i, x - Math.trunc(uy * 9 * FP / 1024), y + Math.trunc(ux * 9 * FP / 1024), vx, vy, R, Math.max(1, Math.floor(dmg * FX.twinPct / 100)), crit);
   } else if (shot === 3) {
     // THE SHOTGUN: its pellets in a fan, one alien each
     const P = S.d.tpel[i], fan = GUN_FAN[gi];
@@ -673,7 +673,7 @@ function spawn(S, kd, beam) {
   const r = S.rng = nextRng(S.rng), J = ALIEN.jitter, w = S.wave - 1, K = KROW[kd], over = kd === K_OVERLORD;
   const jx = over ? 0 : (r % (2 * J + 1)) - J, jy = over ? 0 : ((r >>> 8) % (2 * J + 1)) - J;
   const ot = S.wave > EVENTS.boss ? S.wave - EVENTS.boss : 0;
-  let hp = Math.floor(K.hp * (100 + ALIEN.hpPer * w + ALIEN.hpOver * ot) / 100), sp = over ? OVERLORD.speed : K.speed + K.speedPer * w;
+  let hp = Math.floor(Math.floor(K.hp * (100 + ALIEN.hpPer * w + ALIEN.hpOver * ot) / 100) * HP_SCALE[S.act - 1] / 100), sp = over ? OVERLORD.speed : K.speed + K.speedPer * w;
   if (!over && sp > K.speedMax) sp = K.speedMax;
   if (over) { hp = Math.floor(K.hp * BOSS_SCALE[S.act - 1] / 100 * (100 + OVERLORD.hpPer * Math.floor((S.wave - EVENTS.boss) / OVERTIME.boss)) / 100); S.boss = a + 1; S.bmax = hp; }
   S.aon[a] = 1; S.akd[a] = kd; S.ast[a] = A_DROP; S.atm[a] = over ? OVERLORD.land : ALIEN.drop; S.ax[a] = (BEAMS[beam][0] + jx) * FP; S.ay[a] = (BEAMS[beam][1] + jy) * FP;
@@ -717,7 +717,8 @@ function beginWave(S) {
     S.lw = scaled(O.walkers + O.walkersPer * k, S.act); S.ls = scaled(O.swarmers + O.swarmersPer * k, S.act); S.lb = scaled(b > O.brutesMax ? O.brutesMax : b, S.act); S.gap = g < O.gapMin ? O.gapMin : g;
   }
   S.gap = Math.max(2, Math.floor(S.gap * 100 / SCALE[S.act - 1]));   // (more troopers = more aliens, arriving that much faster: a wave lasts as long)
-  S.dmg = w > EVENTS.boss ? 100 + ALIEN.dmgOver * (w - EVENTS.boss) : 100;
+  // (how hard a hit is: + a step a wave of OVERTIME, × the team's own scale — a bigger team is hit harder)
+  S.dmg = Math.floor((w > EVENTS.boss ? 100 + ALIEN.dmgOver * (w - EVENTS.boss) : 100) * DMG_SCALE[S.act - 1] / 100);
   S.lo = bossWave(w) ? 1 : 0; S.cast = 0; S.pack = 0; S.cd = 0; S.ph = PH_WAVE;
   // (AUTO TURRET: dropped where its trooper stands — it lasts the wave)
   for (let i = 0; i < S.n; i++) if (S.d.tgl[i * NGD + G_TURRET] > 0 && S.tst[i] !== OUT) { S.d.ton[i] = 1; S.d.tux[i] = S.tx[i]; S.d.tuy[i] = S.ty[i]; }
@@ -989,7 +990,13 @@ export function stepInto(S, inp) {
     if (st === A_MOVE) {
       // (who it is after: re-picked every few ticks, or at once when that trooper went down / away)
       let t = S.atg[a];
-      if ((S.tick + a) % ALIEN.think === 0 || t < 0 || tst[t] !== UP || taw[t]) t = S.atg[a] = nearest(S, ax[a], ay[a]);
+      // (P5 — STICKY: on a re-pick it keeps its trooper unless another is clearly nearer (d² under ¾ of its own) — two troopers about as far
+      //  away never make it flip between them, sliding to and fro along a crate for ever)
+      if (t < 0 || tst[t] !== UP || taw[t]) t = S.atg[a] = nearest(S, ax[a], ay[a]);
+      else if ((S.tick + a) % ALIEN.think === 0) {
+        const u = nearest(S, ax[a], ay[a]);
+        if (u !== t) { const ex = tx[t] - ax[a], ey = ty[t] - ay[a], fx = tx[u] - ax[a], fy = ty[u] - ay[a]; if ((fx * fx + fy * fy) * 4 < (ex * ex + ey * ey) * 3) t = S.atg[a] = u; }
+      }
       if (t < 0) { S.avx[a] = 0; S.avy[a] = 0; continue; }
       const dx = tx[t] - ax[a], dy = ty[t] - ay[a], d2 = dx * dx + dy * dy;
       if (kd === K_WALKER) {
@@ -1001,8 +1008,9 @@ export function stepInto(S, inp) {
           ast[a] = A_WIND; S.atm[a] = SWARMER.wind; S.apx[a] = Math.trunc(dx * S_DASH / d); S.apy[a] = Math.trunc(dy * S_DASH / d); S.avx[a] = 0; S.avy[a] = 0;
         } else { goal(S, a, t); steer(S, a, GX, GY); }
       } else if (kd === K_BRUTE) {
+        if (S.acd[a] > 0) S.acd[a]--;   // (P5: it walks a second after a blast before the next warning)
         if (d2 <= B_STOMP2) { ast[a] = A_WIND2; S.atm[a] = BRUTE.stompWind; S.avx[a] = 0; S.avy[a] = 0; }
-        else if (d2 <= B_RANGE2 && los(ax[a], ay[a], tx[t], ty[t])) { ast[a] = A_WIND; S.atm[a] = BRUTE.track + BRUTE.lock; S.apx[a] = tx[t]; S.apy[a] = ty[t]; S.avx[a] = 0; S.avy[a] = 0; }
+        else if (S.acd[a] <= 0 && d2 <= B_RANGE2 && los(ax[a], ay[a], tx[t], ty[t])) { ast[a] = A_WIND; S.atm[a] = BRUTE.track + BRUTE.lock; S.apx[a] = tx[t]; S.apy[a] = ty[t]; S.avx[a] = 0; S.avy[a] = 0; }
         else { goal(S, a, t); steer(S, a, GX, GY); }
       } else {
         // THE OVERLORD hovers: it drifts at the nearest trooper over the cover, never off the central roof; then SLAM or CAST
@@ -1042,7 +1050,7 @@ export function stepInto(S, inp) {
         // THE BRUTE'S WARNING: the aim line follows its trooper, then HOLDS — the blast lands where it held
         const t = S.atg[a];
         if (S.atm[a] > BRUTE.lock && t >= 0 && tst[t] === UP && !taw[t]) { S.apx[a] = tx[t]; S.apy[a] = ty[t]; }
-        if (--S.atm[a] <= 0) { area(S, S.apx[a], S.apy[a], B_BLAST, BRUTE.dmg); ast[a] = A_REC; S.atm[a] = BRUTE.rec; }
+        if (--S.atm[a] <= 0) { area(S, S.apx[a], S.apy[a], B_BLAST, BRUTE.dmg); ast[a] = A_REC; S.atm[a] = BRUTE.rec; S.acd[a] = BRUTE.walk; }
       } else if (--S.atm[a] <= 0) { area(S, ax[a], ay[a], B_STOMPHIT, BRUTE.stompDmg); ast[a] = A_REC; S.atm[a] = BRUTE.rec; }
     } else if (st === A_WIND) {
       // THE OVERLORD's SLAM: the ring around it

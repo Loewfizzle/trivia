@@ -55,8 +55,8 @@ export const TROOPER = F({
 export const GUNS = F([
   F({ id: 'railgun', name: 'RAILGUN', text: 'Slow. Hits hard. Goes through a whole line.', start: 1, rate: 60, dmg: 42, pierce: 3, range: 260, shot: 1, spread: 0, pellets: 1, fan: 0, spin: 0, spin0: 100 }),
   F({ id: 'laser', name: 'LASER', text: 'A steady beam. Melts the closest one.', start: 1, rate: 500, dmg: 5, pierce: 0, range: 200, shot: 0, spread: 0, pellets: 1, fan: 0, spin: 0, spin0: 100 }),
-  F({ id: 'minigun', name: 'MINIGUN', text: 'Sprays. Spins up the longer it fires.', start: 0, rate: 800, dmg: 4, pierce: 0, range: 170, shot: 2, spread: 110, pellets: 1, fan: 0, spin: 25, spin0: 30 }),
-  F({ id: 'shotgun', name: 'SHOTGUN', text: 'A wide blast. Close up.', start: 0, rate: 45, dmg: 11, pierce: 0, range: 120, shot: 3, spread: 0, pellets: 6, fan: 260, spin: 0, spin0: 100 }),
+  F({ id: 'minigun', name: 'MINIGUN', text: 'Sprays. Spins up the longer it fires.', start: 0, rate: 900, dmg: 5, pierce: 0, range: 180, shot: 2, spread: 90, pellets: 1, fan: 0, spin: 34, spin0: 40 }),
+  F({ id: 'shotgun', name: 'SHOTGUN', text: 'A wide blast. Close up.', start: 0, rate: 55, dmg: 16, pierce: 0, range: 150, shot: 3, spread: 0, pellets: 6, fan: 150, spin: 0, spin0: 100 }),
 ]);
 export const SHOT = F({ max: 48, speed: 640, r: 5, sub: 2 });   // (a slug moves in 2 sub-steps a tick: it never jumps over an alien)
 export const LASER = F({ w: 4 });                                // a beam's half width (pt) — every beam-like shot (laser, spray, pellet)
@@ -88,24 +88,24 @@ export const CARDS = F([
   // STATS — common, stackable
   card('heavy', 'HEAVY ROUNDS', 'DMG', '+20 % damage', 0, 0, 8, { dmg: 20 }),
   card('rapid', 'RAPID FIRE', 'FIRE', '+15 % fire rate', 0, 0, 8, { fire: 15 }),
-  card('boots', 'QUICK BOOTS', 'SPEED', '+8 % move speed', 0, 0, 4, { speed: 8 }),
-  card('tough', 'TOUGH SKIN', 'HP', '+20 max health', 0, 0, 6, { hp: 20 }),
-  card('barrel', 'LONG BARREL', 'RANGE', '+12 % range', 0, 0, 4, { range: 12 }),
-  card('sharp', 'SHARP EYE', 'CRIT', '+8 % crit chance', 0, 0, 5, { crit: 8 }),
-  card('hollow', 'HOLLOW POINTS', 'CRIT DMG', 'Crits hit 40 % harder', 0, 0, 5, { critDmg: 40 }),
+  card('boots', 'QUICK BOOTS', 'SPEED', '+15 % move speed', 0, 0, 3, { speed: 15, hp: 10 }),
+  card('tough', 'TOUGH SKIN', 'HP', '+30 max health', 0, 0, 5, { hp: 30 }),
+  card('barrel', 'LONG BARREL', 'RANGE', '+25 % range', 0, 0, 2, { range: 25, dmg: 5 }),
+  card('sharp', 'SHARP EYE', 'CRIT', '+10 % crit chance', 0, 0, 5, { crit: 10 }),
+  card('hollow', 'HOLLOW POINTS', 'CRIT DMG', '+5 % crits, and they hit 80 % harder', 0, 0, 4, { critDmg: 80, crit: 5 }),
   // SUSTAIN
   card('nano', 'NANO REPAIR', 'REGEN', 'Heal 1 health a second', 0, 1, 3, { regen: 1 }),
-  card('patch', 'PATCH UP', 'PATCH', '+15 health after each wave', 0, 1, 3, { heal: 15 }),
-  card('vampire', 'VAMPIRE ROUNDS', 'VAMP', 'Heal 1 health a kill', 1, 1, 2, { steal: 1 }),
+  card('patch', 'PATCH UP', 'PATCH', '+50 health after each wave', 0, 1, 2, { heal: 50 }),
+  card('vampire', 'VAMPIRE ROUNDS', 'VAMP', 'Heal 2 health a kill', 1, 1, 2, { steal: 2 }),
   card('barrier', 'BARRIER', 'SHIELD', 'A shield blocks 1 hit, back in 8 s', 1, 1, 2, { shield: 1 }),
   // GUN MODS — rare (per gun where it makes sense; the last three for any gun)
   card('deepcore', 'DEEP CORE', 'PIERCE', 'Slugs go through 2 more', 1, 2, 2, { pierce: 2 }, { need: 1 }),
-  card('twin', 'TWIN SLUG', 'TWIN', 'Fire 2 slugs at once', 1, 2, 1, { slug: 1 }, { need: 1 }),
-  card('split', 'SPLIT BEAM', 'SPLIT', 'A 2nd beam hits another alien', 1, 2, 1, { split: 60 }, { need: 2 }),
-  card('plasma', 'PLASMA BURN', 'BURN', 'Hits set aliens on fire', 1, 2, 2, { burn: 40 }, { need: 2 }),
+  card('twin', 'TWIN SLUG', 'TWIN', 'A 2nd, smaller slug beside each shot', 1, 2, 1, { slug: 1 }, { need: 1 }),
+  card('split', 'SPLIT BEAM', 'SPLIT', 'A 2nd beam hits another alien', 1, 2, 1, { split: 80 }, { need: 2 }),
+  card('plasma', 'PLASMA BURN', 'BURN', 'Hits set aliens on fire', 1, 2, 2, { burn: 100 }, { need: 2 }),
   card('motor', 'SPIN MOTOR', 'SPIN', 'Spins up twice as fast', 1, 2, 2, { spin: 100 }, { need: 3 }),
   card('buck', 'BUCKSHOT', 'PELLETS', '+2 pellets a blast', 1, 2, 2, { pellets: 2 }, { need: 4 }),
-  card('slam', 'SLAM SHELLS', 'KNOCK', 'Pellets knock aliens back', 1, 2, 1, { knock: 6 }, { need: 4 }),
+  card('slam', 'SLAM SHELLS', 'KNOCK', 'Pellets knock aliens back', 1, 2, 1, { knock: 6, dmg: 15 }, { need: 4 }),
   card('ricochet', 'RICOCHET', 'BOUNCE', 'Shots bounce to 1 more alien', 1, 2, 2, { ric: 1 }),
   card('chain', 'CHAIN LIGHTNING', 'ZAP', 'Hits can zap 2 aliens nearby', 1, 2, 2, { chain: 1 }),
   card('boom', 'EXPLOSIVE KILLS', 'BOOM', 'Aliens blow up when they die', 1, 2, 1, { boom: 1 }),
@@ -120,9 +120,9 @@ export const CARDS = F([
   card('hole', 'BLACK HOLE', 'HOLE', 'Pulls a crowd together and crushes it', 2, 4, 3, { gad: 5 }),
   // TEAM — rare, they help everyone (co = they do nothing alone, so solo is never dealt them)
   card('hands', 'QUICK HANDS', 'REVIVE', 'Team: revives twice as fast', 1, 5, 1, { trev: 1 }, { co: 1 }),
-  card('formation', 'TIGHT FORMATION', 'FORM', 'Team: +15 % damage close together', 1, 5, 1, { tform: 1 }, { co: 1 }),
+  card('formation', 'TIGHT FORMATION', 'FORM', 'Team: +20 % damage close together', 1, 5, 1, { tform: 1 }, { co: 1 }),
   card('guardian', 'GUARDIAN ANGEL', 'ANGEL', 'Team: reviving gives you a shield', 1, 5, 1, { tguard: 1 }, { co: 1 }),
-  card('field', 'HEAL FIELD', 'FIELD', 'Team: everyone heals 15 after a wave', 1, 5, 1, { tfield: 1 }),
+  card('field', 'HEAL FIELD', 'FIELD', 'Team: everyone heals 35 after a wave', 1, 5, 1, { tfield: 1 }),
   // WILD — epic, a trade-off
   card('glass', 'GLASS CANNON', 'GLASS', '+60 % damage, −40 max health', 2, 6, 1, { dmg: 60, hp: -40 }),
   card('berserk', 'BERSERK', 'BERSERK', 'Faster the more you are hurt', 2, 6, 1, { berserk: 1 }),
@@ -147,7 +147,7 @@ export const CAPS = F({
   crit: 60,         // % crit chance
   critDmg: 400,     // % a crit hits for
   regen: 4,         // health a second
-  heal: 45,         // health a cleared wave (PATCH UP)
+  heal: 80,         // health a cleared wave (PATCH UP)
   steal: 3,         // health a kill
   shield: 2,        // hits the shield holds
   pierce: 4,        // + aliens a slug goes through (DEEP CORE)
@@ -166,8 +166,9 @@ export const FX = F({
   spinFall: 4,                                         // the MINIGUN's spin falls this many times as fast as it climbs
   berserkFire: 60, berserkSpeed: 25,                   // BERSERK at no health left: + 60 % fire rate, + 25 % speed (by the health missing)
   lastHp: 30, lastR: 120, lastDmg: 400, lastKnock: 40, // LAST STAND: back at 30 %, a blast of 120 pt (400 × your damage %), aliens thrown 40 pt
-  formR: 100, formPct: 15,                             // TIGHT FORMATION: within 100 pt of a standing teammate, + 15 % a holder
-  fieldHeal: 15,                                       // HEAL FIELD: + 15 a holder
+  formR: 100, formPct: 20,                             // TIGHT FORMATION: within 100 pt of a standing teammate, + 20 % a holder
+  fieldHeal: 35,                                       // HEAL FIELD: + 35 a holder
+  twinPct: 40,                                         // TWIN SLUG: the second slug hits for 60 %
   revDiv: 2,                                           // QUICK HANDS: a revive takes ÷ (1 + holders) of its time … at most ÷ (1 + CAPS.team)
   zaps: 24, blasts: 16,                                // the pools the view draws from (a zap = a line for 4 ticks: a bounce, an arc, a drone's / turret's shot)
 });
@@ -177,10 +178,10 @@ export const FX = F({
  * something to hit) · every = ticks between two shots (DRONES · TURRET).
  */
 export const GADGETS = F([
-  F({ id: 'grenades', cd: F([80, 64, 50]), range: 200, fly: 12, r: F([44, 50, 56]), dmg: F([60, 85, 115]), pack: 48 }),
-  F({ id: 'drones', n: F([1, 2, 3]), orbit: 30, range: 130, every: F([10, 9, 8]), dmg: F([8, 9, 10]) }),
+  F({ id: 'grenades', cd: F([90, 72, 56]), range: 200, fly: 12, r: F([44, 50, 56]), dmg: F([55, 78, 105]), pack: 48 }),
+  F({ id: 'drones', n: F([1, 2, 3]), orbit: 30, range: 130, every: F([10, 9, 8]), dmg: F([11, 13, 15]) }),
   F({ id: 'turret', every: F([8, 6, 5]), range: 150, dmg: F([10, 11, 12]) }),
-  F({ id: 'shock', cd: F([100, 80, 64]), r: F([70, 78, 86]), dmg: F([30, 40, 55]), knock: 28 }),
+  F({ id: 'shock', cd: F([80, 64, 52]), r: F([70, 78, 86]), dmg: F([45, 60, 80]), knock: 28 }),
   F({ id: 'hole', cd: F([180, 150, 120]), range: 200, r: F([80, 90, 100]), last: F([50, 60, 70]), pull: 3, every: 10, dmg: F([8, 11, 14]), pack: 48 }),
 ]);
 
@@ -193,9 +194,9 @@ export const ALIEN = F({
   stuck: 3,         // blocked this many ticks in a row → it side-steps, until the way is free …
   detour: 80,       // … at most this many ticks on one side, then the other
   sep: 160,         // two aliens on top of each other push apart by this (sub-units a tick)
-  hpPer: 10,        // + % health a wave …
-  hpOver: 60,       // … and this much MORE a wave of OVERTIME (it has to end one day)
-  dmgOver: 25,      // + % damage a wave of OVERTIME
+  hpPer: 20,        // + % health a wave …
+  hpOver: 80,       // … and this much MORE a wave of OVERTIME (it has to end one day)
+  dmgOver: 35,      // + % damage a wave of OVERTIME
   packGap: 4,       // ticks between the swarmers of one pack
   touch: 5,         // WALKING INTO an alien costs this much health …
   touchCd: 10,      // … at most twice a second a trooper (0 health a touch = off)
@@ -204,15 +205,20 @@ export const WALKER = F({ r: 10, speed: 46, speedPer: 2, speedMax: 70, hp: 50, r
 export const SWARMER = F({ r: 8, speed: 104, speedPer: 2, speedMax: 126, hp: 20, pack: 4, lungeR: 64, wind: 6, dash: 8, dashSpeed: 300, touch: 21, dmg: 6, rec: 10 });
 export const BRUTE = F({ r: 16, speed: 30, speedPer: 0, speedMax: 30, hp: 420, from: 5,
   range: 180, track: 8, lock: 12, blastR: 30, dmg: 30, rec: 30,        // THE BRUTE'S WARNING: 1 s — the aim line follows for 0.4 s, then HOLDS 0.6 s, then the blast
-  stompR: 36, stompWind: 12, stompHit: 44, stompDmg: 22 });           // on top of it: the stomp
-export const OVERLORD = F({ r: 30, speed: 22, speed2: 34, hp: 3200, hpPer: 25,
+  stompR: 36, stompWind: 12, stompHit: 44, stompDmg: 22,              // on top of it: the stomp
+  walk: 20 });                                                         // P5: after a blast it WALKS 1 s before the next warning — it never stands off a short gun for ever
+export const OVERLORD = F({ r: 30, speed: 22, speed2: 34, hp: 4000, hpPer: 25,
   land: 32, landR: 64, landDmg: 20,                                    // it lands on the helipad (1.6 s, the pad glows)
   first: 60, every: 100, every2: 64,                                   // its first attack, then one every 5 s — 3.2 s past half health
   slamR: 110, slamNear: 84, slamWind: 22, slamDmg: 34,                 // SLAM: a ring around it, the circle glows ~1 s first
   castT: 24, pack: 5, pack2: 7, rec: 12 });                            // CAST: a swarmer pack through the beam
 /** how many aliens a wave brings, by the troopers that count (solo fewer; 2 – 4 more, never doubled a player — they arrive that much faster, so a wave lasts as long) + the overlord's health (%) */
-export const SCALE = F([100, 150, 190, 225]);
-export const BOSS_SCALE = F([100, 180, 250, 310]);
+export const SCALE = F([100, 145, 185, 215]);
+export const BOSS_SCALE = F([100, 150, 200, 230]);
+/** P5 — a bigger team is HIT HARDER (%, by the troopers that count): a team revives, so it must be pressed — without longer waves */
+export const DMG_SCALE = F([100, 135, 205, 330]);
+/** P5 — … and its aliens are TOUGHER (health %, the overlord aside — BOSS_SCALE is its own): fewer of them, each one in the fight longer */
+export const HP_SCALE = F([100, 115, 135, 160]);
 /**
  * THE RUN — a wave = [walkers, swarmers, brutes, the gap between arrivals (ticks)] for ONE trooper (× SCALE). A WAVE ENDS when every
  * alien is cleared (no wave timers). 1 – 3 the central roof · 4 THE WALKWAY opens (the 2nd beam) · 5 the first brute · 7 THE CRASH (the
@@ -226,7 +232,7 @@ export const WAVES = F([
 export const OVERTIME = F({ walkers: 38, walkersPer: 2, swarmers: 44, swarmersPer: 4, brutes: 4, brutesEvery: 2, brutesMax: 8, gap: 18, gapPer: 1, gapMin: 8, boss: 5, dark: 4 });
 export const EVENTS = F({ walkway: 4, crash: 7, blackout: 8, boss: 10 });
 export const CRASH = F({ warn: 60, dmg: 25 });                         // the corner glows 3 s, then the wreck lands (anyone under it is thrown clear, hurt)
-export const WAVE = F({ first: 60, breather: 60, heal: 20 });          // the opening (3 s: the gun picks) · the breather after a pick (3 s) · a cleared wave heals this much
+export const WAVE = F({ first: 60, breather: 60, heal: 12 });          // the opening (3 s: the gun picks) · the breather after a pick (3 s) · a cleared wave heals this much
 /** THE CEILING (the site's ENDLESS RULE — server only, never felt): 30:00. The replay stops there and scores the run as it stands. */
 export const CEILING_TICKS = 30 * 60 * TICK_HZ;
 /** a state hash every 10 ticks (twice a second) */

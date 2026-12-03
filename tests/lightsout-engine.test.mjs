@@ -25,7 +25,7 @@ const run = (S, n, inp = bytes()) => { for (let i = 0; i < n && !S.over; i++) st
 /** an alien put on the roof by hand (it stands unless given a speed; nothing kills it unless given a health) */
 const put = (S, a, kind, x, y, { hp = 1e6, st = A_MOVE, tm = 0, speed = 0 } = {}) => {
   S.aon[a] = 1; S.akd[a] = kind; S.ast[a] = st; S.atm[a] = tm; S.ax[a] = x * FP; S.ay[a] = y * FP; S.ahp[a] = hp; S.amx[a] = hp; S.asr[a] = ++S.serial;
-  S.asp[a] = Math.floor(speed * FP / TICK_HZ); S.atg[a] = -1; S.acd[a] = 1e9; S.abl[a] = 0; S.adt[a] = 0; S.alive++;
+  S.asp[a] = Math.floor(speed * FP / TICK_HZ); S.atg[a] = -1; S.acd[a] = kind === K_OVERLORD ? 1e9 : 0; S.abl[a] = 0; S.adt[a] = 0; S.alive++;
   return a;
 };
 /**
@@ -222,8 +222,9 @@ test('THE CARDS + THE PICK: a cleared wave heals, deals 3 different cards each f
   inp[0] = packInput(STOP, pickHalf(2)); run(solo, 1, inp); assert.equal(solo.ph, PH_REST);
   // a card is a row of the trooper's stats (the gun's row × the card's, whole numbers)
   const take = id => { const s = clear(field(1, { gun: 0 })); s.tdl[0] = CARDS.findIndex(c => c.id === id); s.thp[0] = 60; inp[0] = packInput(STOP, pickHalf(0)); run(s, 1, inp); return s; };
-  assert.equal(take('rapid').trat[0], Math.floor(GUNS[0].rate * 115 / 100)); assert.equal(take('heavy').tdmg[0], Math.floor(GUNS[0].dmg * 120 / 100));
-  const tough = take('tough'); assert.deepEqual([tough.tmhp[0], tough.thp[0]], [TROOPER.hp + 20, 60 + 20], '+20 max health — healed too');
+  const row = id => CARDS.find(c => c.id === id);
+  assert.equal(take('rapid').trat[0], Math.floor(GUNS[0].rate * (100 + row('rapid').fire) / 100)); assert.equal(take('heavy').tdmg[0], Math.floor(GUNS[0].dmg * (100 + row('heavy').dmg) / 100));
+  const T0 = CARDS.find(c => c.id === 'tough').hp, tough = take('tough'); assert.deepEqual([tough.tmhp[0], tough.thp[0]], [TROOPER.hp + T0, 60 + T0], 'TOUGH SKIN: + max health — healed too');
   const nano = take('nano'); run(nano, WAVE.breather + TICK_HZ * 3 + 1); assert.ok(nano.thp[0] >= 60 + 3, 'the regen ticks once a second');
 });
 
@@ -316,6 +317,18 @@ test('THE BRUTE\'S WARNING: ~1 s — the aim line follows, then HOLDS, then the 
   // the stomp
   const St = field(1), d = put(St, 0, K_BRUTE, 120, 330);
   run(St, 1); assert.equal(St.ast[d], A_WIND2); run(St, BRUTE.stompWind - 1); assert.equal(St.thp[0], TROOPER.hp); run(St, 1); assert.equal(St.thp[0], TROOPER.hp - BRUTE.stompDmg, 'standing on it: the stomp');
+  // P5 — after a blast it WALKS a second before the next warning (it never stands off a short gun for ever — the sim found one doing it)
+  const Wk = field(1), e = put(Wk, 0, K_BRUTE, 120, 240, { speed: BRUTE.speed });
+  run(Wk, BRUTE.track + BRUTE.lock + 1); assert.equal(Wk.ast[e], A_REC, 'the blast'); run(Wk, BRUTE.rec);
+  assert.equal(Wk.ast[e], A_MOVE); const y0 = Wk.ay[e];
+  run(Wk, BRUTE.walk - 1); assert.ok(Wk.ast[e] === A_MOVE && Wk.ay[e] > y0, 'it walks on, closer'); run(Wk, 2); assert.equal(Wk.ast[e], A_WIND, 'then the next warning');
+});
+
+test('P5 — an alien KEEPS its trooper unless another is clearly nearer (no flip-flop between two about as far away; the sim found a brute sliding to and fro along a crate)', () => {
+  const S = field(2); at(S, 0, 60, 380); at(S, 1, 300, 380); S.tst[1] = UP;
+  const a = put(S, 0, K_WALKER, 180, 360, { speed: WALKER.speed }); S.atg[a] = 1; S.trat.fill(0);   // (as far from each)
+  run(S, ALIEN.think * 3); assert.equal(S.atg[a], 1, 'about as near: it keeps the one it had');
+  at(S, 0, S.ax[a] / FP - 30, S.ay[a] / FP + 20); run(S, ALIEN.think + 1); assert.equal(S.atg[a], 0, 'clearly nearer: it turns');
 });
 
 test('THE OVERLORD (wave 10): lands on the helipad, drifts, SLAM (a ring, the circle shows ~1 s), CAST (a swarmer pack), faster past half health; its fall = LIGHTS ON', () => {

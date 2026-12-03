@@ -12,7 +12,7 @@ const { createState, resetState, stepInto, hashOf, giveCard, offerOf, dronePos, 
   K_WALKER, K_BRUTE, K_OVERLORD, A_DROP, A_MOVE, A_REC, labOf, NGD, G_GREN, G_DRONE, G_TURRET, G_SHOCK, G_HOLE, X_GREN, X_HOLE, X_BOOM, X_RING } = E;
 const { FP, TICK_HZ, TROOPER, GUNS, CARDS, CARD_FIELDS, CATS, RARE_NAMES, PICK, DEAL, CAPS, FX, GADGETS, ALIEN, WAVE } = T;
 
-const NC = CARDS.length, ID = id => { const c = CARDS.findIndex(k => k.id === id); assert.ok(c >= 0, id); return c; };
+const NC = CARDS.length, ID = id => { const c = CARDS.findIndex(k => k.id === id); assert.ok(c >= 0, id); return c; }, ROW = id => CARDS[ID(id)];
 const bytes = (b = STOP_BYTE) => new Uint8Array(4).fill(b);
 const run = (S, n, inp = bytes()) => { for (let i = 0; i < n && !S.over; i++) stepInto(S, inp); return S; };
 const put = (S, a, kind, x, y, { hp = 1e6, st = A_REC, tm = 1e9 } = {}) => {
@@ -115,11 +115,12 @@ test('THE CAPS: stack every card far past sense — every stat stops at its cap 
 
 test('STATS: HEAVY ROUNDS · RAPID FIRE · QUICK BOOTS · TOUGH SKIN · LONG BARREL · SHARP EYE · HOLLOW POINTS — each its own row, stacking', () => {
   const g = GUNS[1], one = id => field(1, { cards: [id, id] });
-  assert.equal(one('heavy').tdmg[0], Math.floor(g.dmg * 140 / 100)); assert.equal(one('rapid').trat[0], Math.floor(g.rate * 130 / 100));
-  assert.equal(one('boots').tspd[0], Math.floor(TROOPER.speed * 116 / 100 * FP / TICK_HZ)); assert.equal(one('tough').tmhp[0], TROOPER.hp + 40);
-  assert.equal(one('barrel').trng[0], Math.floor(g.range * 124 / 100));
-  const sharp = field(1); giveCard(sharp, 0, ID('sharp')); giveCard(sharp, 0, ID('sharp')); assert.equal(sharp.tcrt[0], TROOPER.crit + 16);
-  assert.equal(one('hollow').tcdm[0], TROOPER.critDmg + 80);
+  // (two copies each: every number from the card's own row)
+  assert.equal(one('heavy').tdmg[0], Math.floor(g.dmg * (100 + 2 * ROW('heavy').dmg) / 100)); assert.equal(one('rapid').trat[0], Math.floor(g.rate * (100 + 2 * ROW('rapid').fire) / 100));
+  assert.equal(one('boots').tspd[0], Math.floor(TROOPER.speed * (100 + 2 * ROW('boots').speed) / 100 * FP / TICK_HZ)); assert.equal(one('tough').tmhp[0], TROOPER.hp + 2 * ROW('tough').hp);
+  assert.equal(one('barrel').trng[0], Math.floor(g.range * (100 + 2 * ROW('barrel').range) / 100));
+  const sharp = field(1); giveCard(sharp, 0, ID('sharp')); giveCard(sharp, 0, ID('sharp')); assert.equal(sharp.tcrt[0], TROOPER.crit + 2 * ROW('sharp').crit);
+  assert.equal(one('hollow').tcdm[0], TROOPER.critDmg + 2 * ROW('hollow').critDmg);
   // (a hit with them: more damage a second on a real alien)
   const plain = field(1), heavy = field(1, { cards: ['heavy', 'heavy'] });
   for (const S of [plain, heavy]) { put(S, 0, K_WALKER, 120, 300); run(S, 200); }
@@ -128,8 +129,8 @@ test('STATS: HEAVY ROUNDS · RAPID FIRE · QUICK BOOTS · TOUGH SKIN · LONG BAR
 
 test('SUSTAIN: NANO REPAIR heals a second · PATCH UP a cleared wave · VAMPIRE ROUNDS a kill · BARRIER soaks a whole hit, back in 8 s', () => {
   const nano = field(1, { cards: ['nano'] }); nano.thp[0] = 50; run(nano, TICK_HZ * 4); assert.ok(nano.thp[0] >= 53 && nano.thp[0] <= 55, `regen ${nano.thp[0]}`);
-  const patch = field(1, { cards: ['patch'] }); patch.thp[0] = 40; clear(patch); assert.equal(patch.thp[0], 40 + WAVE.heal + 15);
-  const vamp = field(1, { cards: ['vampire'] }); vamp.thp[0] = 50; put(vamp, 0, K_WALKER, 120, 300, { hp: 1 }); run(vamp, 5); assert.equal(vamp.aon[0], 0); assert.equal(vamp.thp[0], 51, '+1 a kill');
+  const patch = field(1, { cards: ['patch'] }); patch.thp[0] = 20; clear(patch); assert.equal(patch.thp[0], 20 + WAVE.heal + ROW('patch').heal);
+  const vamp = field(1, { cards: ['vampire'] }); vamp.thp[0] = 50; put(vamp, 0, K_WALKER, 120, 300, { hp: 1 }); run(vamp, 5); assert.equal(vamp.aon[0], 0); assert.equal(vamp.thp[0], 50 + ROW('vampire').steal, 'health a kill');
   const bar = field(1, { cards: ['barrier'] });
   assert.deepEqual([bar.d.tsh[0], bar.d.tshm[0]], [1, 1], 'it starts charged');
   put(bar, 0, K_WALKER, 120, 360); run(bar, 1);
@@ -138,7 +139,7 @@ test('SUSTAIN: NANO REPAIR heals a second · PATCH UP a cleared wave · VAMPIRE 
   bar.aon[0] = 0; bar.alive--; run(bar, FX.shieldBack); assert.equal(bar.d.tsh[0], 1, 'back after 8 s');
 });
 
-test('GUN MODS — RAILGUN: DEEP CORE (+2 pierce) · TWIN SLUG (2 slugs) — and both REST with another gun', () => {
+test('GUN MODS — RAILGUN: DEEP CORE (+2 pierce) · TWIN SLUG (a 2nd, smaller slug) — and both REST with another gun', () => {
   assert.equal(field(1, { gun: 0, cards: ['deepcore'] }).tprc[0], GUNS[0].pierce + 2);
   assert.equal(field(1, { gun: 1, cards: ['deepcore'] }).tprc[0], GUNS[1].pierce, 'a laser: the railgun\'s mod rests');
   const S = field(1, { gun: 0, cards: ['twin'] }); put(S, 0, K_WALKER, 120, 250);
@@ -146,12 +147,13 @@ test('GUN MODS — RAILGUN: DEEP CORE (+2 pierce) · TWIN SLUG (2 slugs) — and
   assert.equal(most, 2, 'two slugs a shot');
   const one = field(1, { gun: 0 }); put(one, 0, K_WALKER, 120, 250); run(one, 60);
   const two = field(1, { gun: 0, cards: ['twin'] }); put(two, 0, K_WALKER, 120, 250); run(two, 60);
-  assert.equal(lost(two, 0), lost(one, 0) * 2, 'both slugs land');
+  const shots = lost(one, 0) / GUNS[0].dmg;
+  assert.equal(lost(two, 0), shots * (GUNS[0].dmg + Math.floor(GUNS[0].dmg * FX.twinPct / 100)), 'both slugs land — the second at its own %');
 });
 
-test('GUN MODS — LASER: SPLIT BEAM (a 2nd beam on another alien, 60 %) · PLASMA BURN (it keeps burning after the beam)', () => {
+test('GUN MODS — LASER: SPLIT BEAM (a 2nd beam on another alien) · PLASMA BURN (it keeps burning after the beam)', () => {
   const S = field(1, { cards: ['split'] }); put(S, 0, K_WALKER, 120, 300); put(S, 1, K_WALKER, 85, 300); run(S, 100);
-  assert.ok(lost(S, 1) > 0 && Math.abs(lost(S, 1) - Math.floor(lost(S, 0) * 60 / 100)) <= 3, `the 2nd beam: ${lost(S, 1)} of ${lost(S, 0)}`);
+  assert.ok(lost(S, 1) > 0 && Math.abs(lost(S, 1) - Math.floor(GUNS[1].dmg * ROW('split').split / 100) * (lost(S, 0) / GUNS[1].dmg)) <= 3, `the 2nd beam: ${lost(S, 1)} of ${lost(S, 0)}`);
   const plain = field(1); put(plain, 0, K_WALKER, 120, 300); put(plain, 1, K_WALKER, 85, 300); run(plain, 100); assert.equal(lost(plain, 1), 0, 'no split: the far one is untouched');
   const B = field(1, { cards: ['plasma'] }); put(B, 0, K_WALKER, 120, 300); run(B, 6);
   assert.ok(B.d.abn[0] > 0 && B.d.abd[0] > 0, 'burning');
@@ -161,18 +163,19 @@ test('GUN MODS — LASER: SPLIT BEAM (a 2nd beam on another alien, 60 %) · PLAS
 
 test('THE GUN SWAP: MINIGUN (spins up, drifts) · SHOTGUN (a fan of pellets, close) — the stat cards STAY; SPIN MOTOR · BUCKSHOT · SLAM SHELLS', () => {
   const M = field(1, { cards: ['heavy', 'heavy', 'minigun'] });
-  assert.deepEqual([M.tgun[0], M.tdmg[0], M.d.tdrf[0], M.d.tspn[0]], [2, Math.floor(GUNS[2].dmg * 140 / 100), GUNS[2].spread, 0], 'the minigun with the damage cards it had');
+  assert.deepEqual([M.tgun[0], M.tdmg[0], M.d.tdrf[0], M.d.tspn[0]], [2, Math.floor(GUNS[2].dmg * (100 + 2 * ROW('heavy').dmg) / 100), GUNS[2].spread, 0], 'the minigun with the damage cards it had');
   put(M, 0, K_WALKER, 120, 260); run(M, 10); const early = lost(M, 0); run(M, 40); const h1 = lost(M, 0); run(M, 10);
   assert.ok(lost(M, 0) - h1 > early * 2, `spun up: ${lost(M, 0) - h1} in 10 ticks vs ${early} at first`);
   assert.equal(M.d.tspn[0], 1000, 'full spin');
-  const motor = field(1, { cards: ['minigun', 'motor'] }); put(motor, 0, K_WALKER, 120, 260); run(motor, 21); assert.equal(motor.d.tspn[0], 1000, 'SPIN MOTOR: full in half the time');
+  const full = Math.ceil(1000 / GUNS[2].spin), motor = field(1, { cards: ['minigun', 'motor'] }); put(motor, 0, K_WALKER, 120, 260); run(motor, Math.ceil(full / 2) + 1);
+  assert.equal(motor.d.tspn[0], 1000, 'SPIN MOTOR: full in half the time');
   M.aon[0] = 0; M.alive--; run(M, 3); assert.ok(M.d.tspn[0] < 1000, 'no target: it spins down');
   const G = field(1, { cards: ['tough', 'shotgun'] });
-  assert.deepEqual([G.tgun[0], G.d.tpel[0], G.tmhp[0], G.trng[0]], [3, GUNS[3].pellets, TROOPER.hp + 20, GUNS[3].range]);
-  put(G, 0, K_WALKER, 120, 280); put(G, 1, K_WALKER, 104, 284); put(G, 2, K_WALKER, 136, 284); put(G, 3, K_WALKER, 120, 200);
+  assert.deepEqual([G.tgun[0], G.d.tpel[0], G.tmhp[0], G.trng[0]], [3, GUNS[3].pellets, TROOPER.hp + ROW('tough').hp, GUNS[3].range]);
+  put(G, 0, K_WALKER, 120, 280); put(G, 1, K_WALKER, 104, 284); put(G, 2, K_WALKER, 136, 284); put(G, 3, K_WALKER, 120, 360 - GUNS[3].range - 20);
   G.tls[0] = 0; G.tlq[0] = G.asr[0]; run(G, 40);
-  assert.ok([0, 1, 2].filter(a => lost(G, a) > 0).length >= 2 && G.tft[0] > 0, 'one blast hits across the fan (the nearer ones soak the pellets on their lines)'); assert.equal(lost(G, 3), 0, 'past its 120 pt: nothing');
-  assert.equal(field(1, { cards: ['shotgun', 'buck'] }).d.tpel[0], GUNS[3].pellets + 2, 'BUCKSHOT');
+  assert.ok([0, 1, 2].filter(a => lost(G, a) > 0).length >= 2 && G.tft[0] > 0, 'one blast hits across the fan (the nearer ones soak the pellets on their lines)'); assert.equal(lost(G, 3), 0, 'past its range: nothing');
+  assert.equal(field(1, { cards: ['shotgun', 'buck'] }).d.tpel[0], GUNS[3].pellets + ROW('buck').pellets, 'BUCKSHOT');
   const push = cards => { const S = field(1, { cards }); put(S, 0, K_WALKER, 120, 300); run(S, 30); return S.ay[0] / FP; };
   assert.ok(push(['shotgun', 'slam']) < push(['shotgun']) - 5, 'SLAM SHELLS knock it back');
   // the gun mods follow the gun: back to... a mod for the railgun rests while the shotgun is held
@@ -200,7 +203,7 @@ test('THE GADGETS fire BY THEMSELVES (no button, no gun needed): GRENADES · ORB
   // GRENADES: at the biggest crowd within 200 pt, landing 0.6 s later
   const G = quiet(['grenades']); put(G, 0, K_WALKER, 220, 260); put(G, 1, K_WALKER, 240, 260); put(G, 2, K_WALKER, 230, 280); put(G, 3, K_WALKER, 90, 330);
   run(G, 1); assert.equal(blasts(G, X_GREN), 1, 'thrown'); assert.ok(G.d.tgc[G_GREN] === GADGETS[G_GREN].cd[0], 'its cooldown');
-  run(G, GADGETS[G_GREN].fly); assert.deepEqual([0, 1, 2, 3].map(a => lost(G, a)), [60, 60, 60, 0], 'the crowd, not the one alone');
+  run(G, GADGETS[G_GREN].fly); const gd = GADGETS[G_GREN].dmg[0]; assert.deepEqual([0, 1, 2, 3].map(a => lost(G, a)), [gd, gd, gd, 0], 'the crowd, not the one alone');
   const G2 = quiet(['grenades', 'grenades']); assert.equal(G2.d.tgl[G_GREN], 2); put(G2, 0, K_WALKER, 220, 260); run(G2, 1); assert.equal(G2.d.tgc[G_GREN], GADGETS[G_GREN].cd[1], 'level 2: sooner');
   // ORBIT DRONES: circle the trooper, shoot the nearest
   const D = quiet(['drones']); put(D, 0, K_WALKER, 120, 300); run(D, 40); assert.equal(lost(D, 0), 4 * GADGETS[G_DRONE].dmg[0], 'one drone, every half second');
@@ -224,19 +227,19 @@ test('THE GADGETS fire BY THEMSELVES (no button, no gun needed): GRENADES · ORB
   const down = quiet(['shock']); put(down, 0, K_WALKER, 120, 320); down.tst[0] = DOWNED; down.n = 1; run(down, 1); assert.equal(lost(down, 0), 0);
 });
 
-test('TEAM: QUICK HANDS (revives twice as fast) · TIGHT FORMATION (+15 % near a teammate) · GUARDIAN ANGEL (a revive → a shield) · HEAL FIELD (everyone + 15 a wave)', () => {
+test('TEAM: QUICK HANDS (revives twice as fast) · TIGHT FORMATION (+ % near a teammate) · GUARDIAN ANGEL (a revive → a shield) · HEAL FIELD (everyone heals a wave)', () => {
   const revive = cards => { const S = field(2, { cards }); S.tx[1] = 130 * FP; S.ty[1] = 360 * FP; S.tst[1] = DOWNED; let t = 0; while (S.tst[1] !== UP && t < 200) { run(S, 1); t++; } return [t, S]; };
   const [slow] = revive([]), [fast] = revive(['hands']), [, guard] = revive(['guardian']);
   assert.equal(slow, TROOPER.revive); assert.equal(fast, TROOPER.revive / 2);
   assert.equal(guard.d.tsh[0], 1, 'the reviver got a shield');
   const shoot = near => { const S = field(2, { cards: ['formation'] }); S.trat[1] = 0; S.tx[1] = (near ? 160 : 330) * FP; S.ty[1] = (near ? 380 : 120) * FP; put(S, 0, K_WALKER, 120, 300); run(S, 100); return lost(S, 0); };
-  assert.equal(shoot(true), Math.floor(GUNS[1].dmg * 115 / 100) * (shoot(false) / GUNS[1].dmg), 'near a teammate: + 15 %');
+  assert.equal(shoot(true), Math.floor(GUNS[1].dmg * (100 + FX.formPct) / 100) * (shoot(false) / GUNS[1].dmg), 'near a teammate: + its %');
   const F = field(2, { cards: ['field'] }); F.thp[0] = 30; F.thp[1] = 30; clear(F); assert.deepEqual([F.thp[0], F.thp[1]], [30 + WAVE.heal + FX.fieldHeal, 30 + WAVE.heal + FX.fieldHeal], 'both');
   const solo = field(1, { cards: ['field'] }); solo.thp[0] = 30; clear(solo); assert.equal(solo.thp[0], 30 + WAVE.heal + FX.fieldHeal, 'HEAL FIELD heals you alone too');
 });
 
-test('WILD: GLASS CANNON (+60 % / −40 health) · BERSERK (faster the more it hurts) · LAST STAND (once: a blast instead of going down) · OVERCLOCKED (+50 % fire, the aim drifts)', () => {
-  const glass = field(1, { cards: ['glass'] }); assert.deepEqual([glass.tdmg[0], glass.tmhp[0], glass.thp[0]], [Math.floor(GUNS[1].dmg * 160 / 100), TROOPER.hp - 40, TROOPER.hp - 40]);
+test('WILD: GLASS CANNON (+ damage / − health) · BERSERK (faster the more it hurts) · LAST STAND (once: a blast instead of going down) · OVERCLOCKED (+50 % fire, the aim drifts)', () => {
+  const G0 = ROW('glass'), glass = field(1, { cards: ['glass'] }); assert.deepEqual([glass.tdmg[0], glass.tmhp[0], glass.thp[0]], [Math.floor(GUNS[1].dmg * (100 + G0.dmg) / 100), TROOPER.hp + G0.hp, TROOPER.hp + G0.hp]);
   const walkFar = hp => { const S = field(1, { cards: ['berserk'] }); S.thp[0] = hp; const b = bytes(); b[0] = packInput(0, 0); const x = S.tx[0]; run(S, 10, b); return S.tx[0] - x; };
   assert.ok(walkFar(10) > walkFar(100) * 1.18, `hurt = faster: ${walkFar(10)} vs ${walkFar(100)}`);
   const fire = hp => { const S = field(1, { cards: ['berserk'] }); S.thp[0] = hp; put(S, 0, K_WALKER, 120, 300); S.tin[0] = 1e9; run(S, 200); return lost(S, 0); };
@@ -246,9 +249,9 @@ test('WILD: GLASS CANNON (+60 % / −40 health) · BERSERK (faster the more it h
   assert.deepEqual([L.tst[0], L.thp[0], L.d.tlst[0], L.tin[0] > 0], [UP, Math.floor(L.tmhp[0] * FX.lastHp / 100), 0, true], 'still up, once');
   assert.ok(lost(L, 1) >= Math.floor(FX.lastDmg * L.d.tpow[0] / 100) && blasts(L, X_RING) >= 1, 'the blast'); assert.ok(L.ax[1] > 190 * FP + 20 * FP, 'thrown back');
   L.tin[0] = 0; L.thp[0] = 3; put(L, 2, K_WALKER, L.tx[0] / FP, L.ty[0] / FP); run(L, ALIEN.touchCd + 1); assert.equal(L.tst[0], DOWNED, 'the second time: down');
-  const O = field(1, { cards: ['overclock'] }); assert.deepEqual([O.trat[0], O.d.tdrf[0]], [Math.floor(GUNS[1].rate * 150 / 100), 90]);
+  const O0 = ROW('overclock'), O = field(1, { cards: ['overclock'] }); assert.deepEqual([O.trat[0], O.d.tdrf[0]], [Math.floor(GUNS[1].rate * (100 + O0.fire) / 100), O0.drift]);
   const aim = drift => { const S = field(1, { cards: drift ? ['overclock'] : [] }); put(S, 0, K_WALKER, 120, 160); run(S, 400); return lost(S, 0) / S.tdmg[0]; };
-  assert.ok(aim(true) < aim(false) * 1.5 * 0.97, `the drift makes some shots miss far off (${aim(true)} hits vs ${aim(false)} × 1.5)`);
+  assert.ok(aim(true) < aim(false) * (100 + O0.fire) / 100 * 0.97, `the drift makes some shots miss far off (${aim(true)} hits vs ${aim(false)} × 1.5)`);
 });
 
 test('EVERY CARD changes the world (the hash) — a card run replays: the same bytes, the same deal, the same picks, the same end', () => {

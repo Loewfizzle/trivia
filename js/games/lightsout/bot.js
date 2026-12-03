@@ -196,6 +196,10 @@ export function botInput(S, seat, mem, skill = 2) {
     }
   }
   if (!anyDown && (near < 0 || nd > FLEE2 / 2)) mem.helps = -1;
+  // (P5 — nothing in its sights and the nearest alien past its gun's reach: it walks in — a short gun (the SHOTGUN) never stands off a brute
+  //  that shoots from further away; P4's version of this line could never run)
+  const reach = S.trng[seat] * FP;
+  if (!helping && near >= 0 && S.tat[seat] < 0 && nd > reach * reach) { goX = S.ax[near]; goY = S.ay[near]; pull = 1; }
   const KEEP = (P.keep * 2 * FP) * (P.keep * 2 * FP);
   // of the 16 steps (and standing): never into a telegraph; the one farthest from its nearest alien — a pull to where it wants to be
   let best = -1, top = -Infinity;
