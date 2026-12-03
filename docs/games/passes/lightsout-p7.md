@@ -106,6 +106,24 @@ Nothing else is yours to decide; the calls below are yours to overrule.
 | the trooper on a 390 × 844 phone | 72 pt tall (`?cam=roof`: 37 – 42) · 402: 75 · 430: 80 · 1440 × 900: 77 · sideways: 48 |
 | the unit proof (a thumb at 30 / 60 / 120 fps, jittering frames, delay 1 / 2 / 4) | never a step back, stopped dead, the world within a third of a step; the direction within 1.2° over 9 angles |
 
+### THE SPEED (the same bench as P6 — 390 × 844 @3, 4× CPU throttle, 64 aliens + 4 troopers with every gadget; the camera now follows)
+60.0 fps in every case (night + day × waves 4 / 7 / 8 / 10, tiers 2 / 1 / 0), 0 late frames; a frame's work p50 1.8 – 2.3 / p95 2.6 – 4.1 ms;
+the busiest frame 31 draw calls (+ 1 while the hurt edge shows; the line: 40); the lightsout code makes 0.48 KB of objects a second (the
+line: 2); the deepest rollback 1.77 ms (with every gadget on all four: 3.84).
+
+## THE TESTS THIS PASS RAN (the Beelink, its own emulators + server, nothing else busy)
+| suite | result |
+| --- | --- |
+| `node --test tests/*.test.mjs` | 3,269 / 3,269 |
+| the rules (`rules.test.mjs`) · `/api` (`server.test.mjs`) | 121 / 121 · 85 / 85 (the server's replay of a LIGHTS OUT log on the new byte) |
+| `lightsout-cross.mjs` — Node = Chromium = WebKit | 7 / 7 (300 seeds — one in four steering with an analog thumb: the 64 directions, the 3 speeds, KEEP — + three recorded logs + 60 rollback seeds) |
+| `lightsout-lab.mjs`, the whole suite | 356 checks: the final clean run 355 / 356 — the one red was a race in a P4 check (a tap on an alien that the gun kills inside the check's 50 ms look), made to retry: `--only=phone` 11 / 11 three runs in a row. `--only=p7`: 71 / 71 |
+| the smoke test (`e2e-smoke.mjs`) | 31 / 31 |
+**Found on the way, all in tests:** three unit tests + one E2E whose BOTS no longer lived as long on the retuned numbers (a room that must
+outlive its test now runs with GOD on) · the lab's thumb meter armed while the world was still walking to where the trooper had already
+stopped · P6's whole-roof checks (the sizes, a refresh's scout) now run on `?cam=roof` — the camera that follows has its own · my own
+P7 checks twice walked into the crates and once read a pose mid-swing (docs/testing.md has the two rules).
+
 ## WHAT IS NOT PROVEN
 - **The owner's iPhone** is the proof of feel: every number above is Chromium on the Beelink with scripted touches.
 - **The difficulty for real players:** one run by one player set the reading; the sim's bots still steer with the 16 directions.

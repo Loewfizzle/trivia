@@ -257,10 +257,17 @@ if (want('phone')) {
   // (P4: an alien that has LANDED, IN RANGE of this trooper — a lock holds only on one the gun can reach; the tap goes where it is drawn)
   const FIND = "(() => { const S = window.__lo.net.L.P, v = window.__lo.view, R = S.trng[0] * 256 * 0.8; for (let a = 0; a < 64; a++) { if (!S.aon[a] || S.ast[a] === 0) continue; const dx = S.ax[a] - S.tx[0], dy = S.ay[a] - S.ty[0]; if (dx * dx + dy * dy > R * R) continue; const q = v.toScreen(S.ax[a], S.ay[a]); if (q[1] < 844 * 0.5 && q[1] > 60 && q[0] > 10 && q[0] < 380) return { a, x: q[0], y: q[1] }; } return null; })()";
   await waitFor(t.p, FIND, 20000);
-  const at = await t.p.evaluate(FIND);
+  let at = await t.p.evaluate(FIND);
   if (at && at.y < 844 * 0.5) {
-    await t.p.touchscreen.tap(at.x, at.y);
-    ok(await waitFor(t.p, 'window.__lo.net.L.S.tls[0] >= 0 || window.__lo.net.L.P.tls[0] >= 0', 3000), `PHONE: a tap on an alien locks it (slot ${at.a})`);
+    // (P7: up to three taps — the alien under the finger can fall to the gun inside the 50 ms this check looks every, and the camera glides
+    //  after the trooper: each try reads where it is drawn NOW)
+    let locked = false;
+    for (let k = 0; k < 3 && !locked && at; k++) {
+      await t.p.touchscreen.tap(at.x, at.y);
+      locked = await waitFor(t.p, 'window.__lo.net.L.S.tls[0] >= 0 || window.__lo.net.L.P.tls[0] >= 0', 1500);
+      if (!locked) { await waitFor(t.p, FIND, 8000); at = await t.p.evaluate(FIND); }
+    }
+    ok(locked, `PHONE: a tap on an alien locks it${at ? ` (slot ${at.a})` : ''}`);
     await t.p.touchscreen.tap(195, 330);
   } else ok(true, 'PHONE: (no alien in the top half at that moment — the lock-on is covered by the bots\' logs)');
   await t.p.tap('.lo-net-btn');
