@@ -1072,3 +1072,6 @@ From the week **w20261130** (`weekly.js#BEST_FROM`; the weeks before keep their 
 - **THE "?"** right after SCORES (light blue `--info`, 44 pt) → HOW THE WEEK WORKS (`js/daily/week-help.js`, lazy; the lines: `week-text.js#WEEK_RULES`) + SAVE YOUR KEY (the profile's own key sheet; a passkey on the
   account = told so) + CLOSE at the foot.
 Tests: `weekly.test.mjs`, `champion.test.mjs`, `daily-week.test.mjs`, `e2e-this-week.mjs`, `e2e-champion.mjs`.
+
+## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
+- THIS WEEK + THE CHAMPION: the week's truth = `pstats/dp/w` (the finish's one transaction, `core/weekly.js` — BEST 5 DAYS + the averages, ONE pure rule), its copy `week/` (server-only); the public record = `progress/champion/pub` (a BOARD id), the crowns' ledger `.log` (server-only; public = `cw`); every daily's end = SHARE + BACK TO THE DAILIES; THE RELEASE of a held day (`api/daily.js#releaseDay`) = the FINISH's own writers, never a second copy → docs/progression.md.

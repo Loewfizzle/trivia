@@ -2922,3 +2922,6 @@ a moved trailing comment left `// <file>#<n>`. The note below has the same `<fil
 - **hudgl.js#58** — the other look made ready while nothing runs (a look change costs no bake)
 - **hudgl.js#59** — (the checks' own: the picture without its HUD pass — a contrast check's background)
 - **hudgl.js#60** — (the number's layers into its own target at full strength — then faded ONCE, in the pass)
+
+## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
+- FREEFALL: ENDLESS in every mode (Dec 1 — the `deep` row; no finish, no clock; anything that names no set = `classic`); a result = THE REPLAY (`ff`); THE HOLD — a too-perfect run is paid XP, its board / average / cards wait on /admin's HELD LIST (`ffheld/`, RELEASE once); THE HELD WINNER (`match-report.js#heldWinners` — all three proof games): a held run never takes a match's win, the best non-held run does; THE DAILY = three tries, each a HELD RUN in LEGS (`legs.js` — a hold counts only within 2 s); A RUN ALONE IN A ROOM = a proven SOLO run, never a win (`match-report.js#LONE_RUN` — all 3 proof games) → docs/freefall.md.

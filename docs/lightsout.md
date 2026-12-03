@@ -723,3 +723,6 @@ The network has (delay − 1) × 50 ms for a chunk's first tick. Modelled lines 
 **P1's verdict, closed by P2: the two correctness lines PASS; the stall line FAILED on the real database** — not on the round trip (p95
 95 ms, under the ~135 the model asks for) but on the hangs: a second long, every seat at once, ~2 a minute. No delay covers a second —
 "rollback only if the spikes alone break the line": they did. P2 built it (THE NUMBERS — P2, above).
+
+## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
+- LIGHTS OUT (P4 — not in GAMES): DETERMINISTIC LOCKSTEP — only inputs travel (`lo/{match}`); the engine PURE + INTEGERS ONLY, ZERO GARBAGE in a tick; every RULE in it with a seeded test (P4: a gun / card pick = an input byte; AWAY only from the lockstep — THE DROP-OUT RULE); THE CONFIRMED WORLD runs a tick only when every seat's slot is IN THE DATABASE (own chunks too) — hashes, IDLE / WAKE, the server's replay read ONLY it; THE FEEL RULE: the own trooper answers the next frame (`feel.js`, view-only) + ROLLBACK = the picture's world run ahead on guesses inside a window (`lockstep.js#predict`) — on top of the gate, never instead; THE MODELS (P3) are a VIEW — the packer's files only, ONE draw a kind (pose-texture instancing), THE SWARMER NEVER STANDS UP → docs/lightsout.md.

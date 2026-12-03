@@ -1156,3 +1156,6 @@ names item ids). THE REPORT LOCK: `oc/{match}` + `ocm/{match}` as PRISM's; the O
   began = today's card; the 3-2-1 is never taken back. The slam's `endsAt` may be a function + `setFoot(el)` (kit/slam.js).
 - **Tests:** `tests/overclock-oc9.test.mjs` (whole-match sims) · rules.test.mjs "OC9" · e2e-oc-new (DANA is new to TIMELINE) · e2e-endboard `ONLY=match` ·
   e2e-oc-sideways (+ cuts, the header, the end screen's height, the rules card; 375 × 667). A test phone = a regular: `kit/oc-seen.mjs#seenAll`.
+
+## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
+- OVERCLOCK: its timings are the owner's (the ONE exception: THE FIRST-TIME RULES CARD waits for GOT IT, ≤ 15 s — OC9), NO SIDEWAYS SCROLL, right / wrong never ✓ / ✕, the pools are BUILT; ONE BOARD (CITY PART 1): BEST QUICK RUN — ROOM matches with 2+ verified players only (THE FIX PASS S4: a solo run plays + pays XP, no row), DUMB LUCK's points left out → docs/overclock.md.

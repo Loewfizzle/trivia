@@ -1981,3 +1981,5 @@ hooks in scene.js / skyfx.js / smoke.js / drones.js / scene-fireworks.js / glass
 - **A FRESH BAKE IS NEVER READ BACK on a running city** (the sentinel: as the window blurs); **a layer's paint lands in its own slices** (`bake.js#settlePaint`: one pixel of it drawn onto a 1×1 canvas four times on its way — the swap's frame ran every layer's recording).
 - **BLURRED IS NO STALL** (`ui/long-tasks.js#blurredAt`): a gap that began while the window was blurred → no step, no row, the quiet 'blur-gap'. **A REPORT THAT NAMES ITS CAUSE:** focus / blur, the last lazy imports and long tasks (`causeLines`).
 
+## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
+- THE CARRY (CITY A): `node scripts/build-file-hashes.mjs` after ANY change under js/ css/ assets/ data/ (`tests/file-hashes.test.mjs`) — a deploy downloads only the changed files; /audio kept by version. THE FIRST-VISIT BUNDLE is BUILT AT DEPLOY (`scripts/deploy-build.mjs`, vercel.json's buildCommand — never committed; `serve.mjs` serves it from memory; `tests/integration/deploy-sim.mjs` = the deploy's step locally) → docs/harbor.md.
