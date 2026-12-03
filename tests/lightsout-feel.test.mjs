@@ -37,7 +37,7 @@ test('WITHOUT ROLLBACK (the server\'s replay, P1): the picture IS the confirmed 
   assert.deepEqual([L.S.tick, L.P.tick, L.rb.n], [20, 20, 0]);
   // (the replay + the server never ask for it: createLockstep's default)
   assert.doesNotMatch(code(`${LO}replay.js`), /rollback/); assert.doesNotMatch(code('api/_lib/lightsout.js'), /rollback|predict/);
-  assert.match(read(`${LO}lockstep.js`), /export function createLockstep\(\{ seats, seed, ceiling = CEILING_TICKS, rollback = 0 \}\)/);
+  assert.match(read(`${LO}lockstep.js`), /export function createLockstep\(\{ seats, seed, ceiling = CEILING_TICKS, rollback = 0, lab = 0 \}\)/);
 });
 
 test('THE PICTURE RUNS AHEAD: a missing slot = that seat\'s last known move going on; this phone\'s own seat = its real input', () => {
@@ -161,7 +161,7 @@ test('ZERO GARBAGE (HIGH RISE\'s LAG RULES): a snapshot is a typed-array copy in
   for (let i = 0; i < before.length; i++) assert.equal(after[i], before[i], 'still the array it was');
   // the engine: the walk both the tick and the view's own trooper run is ONE function
   const eng = code(`${LO}engine.js`);
-  assert.match(eng, /if \(m < DIRS\) \{ S\.tdir\[i\] = m; walk\(tx, ty, i, m\); \}/); assert.match(eng, /if \(m < DIRS\) walk\(xs, ys, i, m\);/);
+  assert.match(eng, /if \(m < DIRS\) \{ S\.tdir\[i\] = m; walk\(tx, ty, i, m, st === UP \? S\.tspd\[i\] : CRAWL\); \}/); assert.match(eng, /walk\(xs, ys, i, m, S\.tst\[seat\] === UP \? S\.tspd\[seat\] : CRAWL\);/);
 });
 
 test('THE INSTANT OWN TROOPER: the world\'s own trooper + the pending inputs, on a scratch copy — it NEVER writes the world, and the world arrives exactly there', () => {
@@ -200,10 +200,10 @@ test('THE INSTANT OWN TROOPER: the world\'s own trooper + the pending inputs, on
   // source: the view math writes no state; it moves with the engine's own function
   const f = code(`${LO}feel.js`);
   assert.doesNotMatch(f, /\b[SW]\.\w+\[[^\]]*\]\s*[-+*]?=[^=]/, 'feel.js never assigns into a state');
-  assert.match(f, /moveTrooper\(sx, sy, 0, mine\[t\]\)/); assert.match(read(`${LO}feel.js`), /import \{ moveTrooper, packInput, STOP \} from '\.\/engine\.js';/);
+  assert.match(f, /moveTrooper\(sx, sy, 0, mine\[t\], W, me\)/); assert.match(read(`${LO}feel.js`), /import \{ moveTrooper, packInput, STOP \} from '\.\/engine\.js';/);
   // moveTrooper = the tick's own move
   const A = resetState(createState(), 9, 1), xs = new Int32Array([A.tx[0]]), ys = new Int32Array([A.ty[0]]);
-  for (let t = 0; t < 200; t++) { const b = packInput((t >> 2) % 17, t % 15); inp[0] = b; stepInto(A, inp); moveTrooper(xs, ys, 0, b); assert.equal(xs[0], A.tx[0]); assert.equal(ys[0], A.ty[0]); }
+  for (let t = 0; t < 200; t++) { const b = packInput((t >> 2) % 17, t % 15); inp[0] = b; stepInto(A, inp); moveTrooper(xs, ys, 0, b, A, 0); assert.equal(xs[0], A.tx[0]); assert.equal(ys[0], A.ty[0]); }
   moveTrooper(xs, ys, 0, 255); moveTrooper(xs, ys, 0, STOP_BYTE); assert.equal(xs[0], A.tx[0], '255 and STOP move nothing');
   assert.equal(DOWNED, 1); assert.equal(STOP, 16);
 });

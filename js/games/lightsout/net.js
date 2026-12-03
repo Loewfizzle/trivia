@@ -40,7 +40,7 @@
 //     pump came ≥ 100 ms after the one before, so it SAMPLED late — known for this phone, and for the seats that tell it: `noteLate`).
 //     The seat named is the FIRST one missing (lockstep.js#stall). A wait of ≥ 250 ms is a HANG; `waitAll` counts the hangs where EVERY
 //     playing seat's slot was still missing 250 ms in — nobody's seat in particular: this phone's line, or the database itself.
-import { createLockstep, packChunk, PLAYING, IDLE, WAKING } from './lockstep.js';
+import { createLockstep, packChunk, labOfMeta, PLAYING, IDLE, WAKING } from './lockstep.js';
 import { rosterOf } from './replay.js';
 import { STOP_BYTE } from './engine.js';
 import { TICK_MS, HASH_EVERY, NET } from './tuning.js';
@@ -55,7 +55,7 @@ export const clampDelay = d => Math.max(NET.delayMin, Math.min(NET.delayMax, Mat
 export const roomDelay = d => Math.max(NET.roomDelayMin, clampDelay(d));
 
 /** HOST: a new match — its seed (a uint32) + the input delay. Once; a taken id is refused by the rules. */
-export const hostMatch = (db, match, uid, { seed, delay = NET.delay }) => db.set(`${loRoot(match)}/meta`, { host: uid, seed: seed >>> 0, at: db.TS, d: roomDelay(delay) });
+export const hostMatch = (db, match, uid, { seed, delay = NET.delay, lab = 0 }) => db.set(`${loRoot(match)}/meta`, { host: uid, seed: seed >>> 0, at: db.TS, d: roomDelay(delay), ...(lab ? { lab } : {}) });
 /** take a seat: the next free one, with the counter in ONE update (two phones at once: one is refused and reads again). → 0 … 3, −1 = full / started */
 export async function takeSeat(db, match, uid) {
   const root = loRoot(match);
@@ -304,7 +304,8 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
   function watchIdle(now) {
     const s = L.stall;
     if (me < 0 || s < 0 || s === me || L.S.over || L.S.tick & 1) return;
-    if (now - (T0 + L.S.tick * TICK_MS) < NET.idleMs || perf() - lastRx[s] < NET.idleMs || perf() - lastIdleTry < NET.idleRetryMs) return;
+    // (THE DROP-OUT RULE — P4: the room waits 8 s on a dead line, THEN sets the seat aside; the rules' own floor stays 3 s of silence)
+    if (now - (T0 + L.S.tick * TICK_MS) < NET.giveUpMs || perf() - lastRx[s] < NET.giveUpMs || perf() - lastIdleTry < NET.idleRetryMs) return;
     lastIdleTry = perf();
     const path = `${root}/idle/${s}/${L.S.tick}`;
     db.expect(path, 'lightsout idle: another phone marked it first, or that seat wrote meanwhile');
@@ -326,7 +327,7 @@ export function createNet({ db, match, uid, input = () => STOP_BYTE, watch = fal
     if (!roster.length) { state = stats.state = 'gone'; say('gone', 'seats'); return; }
     me = watch ? -1 : roster.indexOf(uid);
     T0 = t0 + NET.leadMs;
-    L = createLockstep({ seats: roster.length, seed: meta.seed, rollback: RB });
+    L = createLockstep({ seats: roster.length, seed: meta.seed, rollback: RB, lab: labOfMeta(meta) });
     mine = new Uint8Array(L.ceiling + 2).fill(STOP_BYTE);
     if (me >= 0) L.own(me, mine);
     stats.rb = L.rb;

@@ -7,8 +7,9 @@
 //   · an IDLE MARKER (written by another seat after 3 s of silence — the rules allow one or the other at a key, never both).
 // THE STALL RULE: tick T runs ONLY when every seat that is PLAYING has its slot for T — a missing slot is never guessed: step() answers
 //   0 and names the seat (`stall`). Nothing here knows about time; the caller decides when to ask again.
-// THE IDLE RULE: an idle marker at slot K = that seat is STOPPED from tick K on (its byte = STOP), the same tick for everyone: whoever
-//   reads the log sees the marker where a chunk would be.
+// THE IDLE RULE: an idle marker at slot K = that seat is SET ASIDE from tick K on (its byte = AWAY_BYTE — P4, THE DROP-OUT RULE: the
+//   engine stands its trooper still, protected, not counted), the same tick for everyone: whoever reads the log sees the marker where a
+//   chunk would be. ONLY the lockstep hands the engine AWAY_BYTE: a chunk that carries 255 is read as STOP (nobody can ASK to be protected).
 // THE WAKE RULE: an idle seat comes back ONLY through the log — a playing seat's chunk at tick T names it (the 5th character); it then
 //   plays again from tick T + WAKE (its slot there: its chunk, or a new idle marker if it never came). The first ack in (tick, seat)
 //   order counts; an ack for a seat that is not idle changes nothing. No clock is read: the same answer in every replay.
@@ -23,7 +24,7 @@
 //   garbage). NEVER more than W ticks ahead of the confirmed world: past that the picture waits like the confirmed world does (THE STALL).
 //   The engine is untouched: P is stepped by the same stepInto on a copy. A lockstep made without `rollback` (the server's, the replay's)
 //   has P === S and predict() does nothing.
-import { createState, resetState, stepInto, hashOf, STOP_BYTE } from './engine.js';
+import { createState, resetState, stepInto, hashOf, STOP_BYTE, AWAY_BYTE } from './engine.js';
 import { CEILING_TICKS, HASH_EVERY, NET, MAX_TROOPERS, ALIEN } from './tuning.js';
 
 /** a seat's mode */
@@ -42,6 +43,8 @@ export function copyState(dst, src) {
   for (let i = 0; i < ARRS.length; i++) dst[ARRS[i]].set(src[ARRS[i]]);
   return dst;
 }
+/** a match's `meta.lab` (THE LAB's switches — the real database's rules refuse the field: only the lab's own in-page database holds one) → the engine's `lab`, or 0 */
+export const labOfMeta = meta => (meta && Number.isInteger(meta.lab) && meta.lab > 0 && meta.lab < 512 ? meta.lab : 0);
 /** a slot key as the database holds it → its tick, or −1 (not a whole even tick inside the ceiling) */
 export function slotTick(key, ceiling = CEILING_TICKS) {
   const k = typeof key === 'number' ? key : /^(0|[1-9][0-9]{0,5})$/.test(String(key)) ? Number(key) : -1;
@@ -49,7 +52,7 @@ export function slotTick(key, ceiling = CEILING_TICKS) {
 }
 
 /**
- * createLockstep({ seats, seed, ceiling? }) → the match's world + its log.
+ * createLockstep({ seats, seed, ceiling?, lab? }) → the match's world + its log (`lab` = THE LAB's switches, engine.js#labOf — 0 in every real run).
  *   addChunk(seat, key, s) → true when taken (a bad seat / key / string, or a slot already filled, is dropped)
  *   addIdle(seat, key)     → true when taken
  *   step()                 → 1 = the next tick ran · 0 = it can not (over, or STALLED on `stall` — the seat whose slot is missing)
@@ -64,9 +67,9 @@ export function slotTick(key, ceiling = CEILING_TICKS) {
  *                          alien WAS) − (where it IS now, at the same tick) in sub-units — the view eases by them and calls taken()
  *   drop()                 forget every predicted tick (the next predict() starts again from the confirmed world)
  */
-export function createLockstep({ seats, seed, ceiling = CEILING_TICKS, rollback = 0 }) {
+export function createLockstep({ seats, seed, ceiling = CEILING_TICKS, rollback = 0, lab = 0 }) {
   const n = Math.max(1, Math.min(MAX_TROOPERS, seats | 0)), slots = (ceiling >> 1) + 1;
-  const S = resetState(createState(), seed, n);
+  const S = resetState(createState(), seed, n, lab);
   const bytes = [], got = [], ack = [], marks = [], nextSlot = new Int32Array(n);
   for (let s = 0; s < n; s++) { bytes.push(new Uint8Array(slots * 2)); got.push(new Uint8Array(slots)); ack.push(new Int8Array(slots).fill(-1)); marks.push(new Uint8Array(slots)); }
   const mode = new Uint8Array(n), wakeAt = new Int32Array(n).fill(-1), idleFrom = new Int32Array(n).fill(-1);
@@ -87,9 +90,9 @@ export function createLockstep({ seats, seed, ceiling = CEILING_TICKS, rollback 
     const i = t >> 1, even = !(t & 1);
     for (let s = 0; s < n; s++) {
       const m = pm[s];
-      if (m === IDLE || (m === WAKING && t < wakeAt[s])) { pin[s] = STOP_BYTE; continue; }
+      if (m === IDLE || (m === WAKING && t < wakeAt[s])) { pin[s] = AWAY_BYTE; continue; }
       if (got[s][i]) { pin[s] = pc[s] = bytes[s][t]; pm[s] = PLAYING; continue; }       // in the database: the real byte
-      if (even && marks[s][i]) { pm[s] = IDLE; pin[s] = STOP_BYTE; continue; }           // an idle marker where the chunk would be
+      if (even && marks[s][i]) { pm[s] = IDLE; pin[s] = AWAY_BYTE; continue; }           // an idle marker where the chunk would be
       if (s === own && t < L.ownTo) { pin[s] = pc[s] = ownBytes[t]; continue; }          // this phone's own input: sampled, not acknowledged yet
       const b = pc[s];
       pin[s] = b >= 255 ? STOP_BYTE : b - b % 15;                                        // THE GUESS: its last known move goes on (no new lock-on half — the lock the state holds stays)
@@ -123,7 +126,8 @@ export function createLockstep({ seats, seed, ceiling = CEILING_TICKS, rollback 
       if (!(seat >= 0 && seat < n) || k < 0 || typeof s !== 'string' || !CHUNK_RE.test(s)) return false;
       const i = k >> 1;
       if (got[seat][i]) return false;
-      bytes[seat][k] = parseInt(s.slice(0, 2), 16); bytes[seat][k + 1] = parseInt(s.slice(2, 4), 16);
+      const b0 = parseInt(s.slice(0, 2), 16), b1 = parseInt(s.slice(2, 4), 16);
+      bytes[seat][k] = b0 === AWAY_BYTE ? STOP_BYTE : b0; bytes[seat][k + 1] = b1 === AWAY_BYTE ? STOP_BYTE : b1;   // (AWAY is the lockstep's own word, never a player's)
       ack[seat][i] = s.length > 4 ? s.charCodeAt(4) - 48 : -1;
       got[seat][i] = 1;
       return true;
@@ -141,9 +145,9 @@ export function createLockstep({ seats, seed, ceiling = CEILING_TICKS, rollback 
       const T = S.tick, i = T >> 1, even = !(T & 1);
       for (let s = 0; s < n; s++) {
         const m = mode[s];
-        if (m === IDLE || (m === WAKING && T < wakeAt[s])) { inp[s] = STOP_BYTE; continue; }
+        if (m === IDLE || (m === WAKING && T < wakeAt[s])) { inp[s] = AWAY_BYTE; continue; }
         if (got[s][i]) { inp[s] = bytes[s][T]; if (m === WAKING) mode[s] = PLAYING; continue; }
-        if (even && marks[s][i]) { mode[s] = IDLE; idleFrom[s] = T; wakeAt[s] = -1; inp[s] = STOP_BYTE; continue; }
+        if (even && marks[s][i]) { mode[s] = IDLE; idleFrom[s] = T; wakeAt[s] = -1; inp[s] = AWAY_BYTE; continue; }
         L.stall = s;
         return 0;
       }

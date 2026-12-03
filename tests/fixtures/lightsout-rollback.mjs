@@ -12,17 +12,21 @@
 import { createState, resetState, stepInto, hashOf } from '../../js/games/lightsout/engine.js';
 import { createLockstep, runAll, packChunk } from '../../js/games/lightsout/lockstep.js';
 import { botInput, botMemory } from '../../js/games/lightsout/bot.js';
-import { CEILING_TICKS, NET } from '../../js/games/lightsout/tuning.js';
+import { NET } from '../../js/games/lightsout/tuning.js';
 import { mixOf } from './lightsout-seeds.mjs';
 
-const A = createState(), inp = new Uint8Array(4), log = new Uint8Array(4 * (CEILING_TICKS + 2)), own = new Uint8Array(CEILING_TICKS + 2);
+/** P4: a seed plays up to this many ticks (a minute and a half) — the later waves come in through the seed's own lab switch (mixOf) */
+export const RB_TICKS = 1800;
+
+const A = createState(), inp = new Uint8Array(4), log = new Uint8Array(4 * (RB_TICKS + 2)), own = new Uint8Array(RB_TICKS + 2);
 const rnd = x => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; return x >>> 0; };
 
 /** → { seed, n, tick, hash, ok, why, rollbacks, deepest, ahead (the furthest the picture ran past the confirmed world), froze (clock ticks the picture could not reach) } */
-export function playRollback(seed, { window = NET.rollback, delay = 2, spike = 12, brute = false, maxTicks = CEILING_TICKS } = {}) {
-  const { n, skill } = mixOf(seed), mem = [0, 1, 2, 3].map(botMemory);
+export function playRollback(seed, { window = NET.rollback, delay = 2, spike = 12, brute = false, maxTicks = RB_TICKS } = {}) {
+  const { n, skill, lab } = mixOf(seed), mem = [0, 1, 2, 3].map(() => botMemory());
+  if (maxTicks > RB_TICKS) maxTicks = RB_TICKS;
   // 1 — live
-  resetState(A, seed, n);
+  resetState(A, seed, n, lab);
   while (!A.over && A.tick < maxTicks) {
     const t = A.tick;
     for (let i = 0; i < n; i++) { inp[i] = botInput(A, i, mem[i], skill); log[t * 4 + i] = inp[i]; }
@@ -32,11 +36,11 @@ export function playRollback(seed, { window = NET.rollback, delay = 2, spike = 1
   for (let i = 0; i < n; i++) log[end * 4 + i] = 240;   // (a run that ends on an odd tick: its last slot's second byte)
   const chunk = (s, k) => packChunk(log[k * 4 + s], log[(k + 1) * 4 + s]);
   // 2 — plain lockstep
-  const plain = createLockstep({ seats: n, seed });
+  const plain = createLockstep({ seats: n, seed, lab });
   for (let s = 0; s < n; s++) for (let k = 0; k < slots * 2; k += 2) plain.addChunk(s, k, chunk(s, k));
   runAll(plain);
   // 3 — rollback, on a bad line
-  const L = createLockstep({ seats: n, seed, rollback: window }), B = brute ? createLockstep({ seats: n, seed, rollback: window }) : null;
+  const L = createLockstep({ seats: n, seed, rollback: window, lab }), B = brute ? createLockstep({ seats: n, seed, rollback: window, lab }) : null;
   for (let t = 0; t <= end + 1; t++) own[t] = log[t * 4];
   L.own(0, own); if (B) B.own(0, own);
   // (when each chunk arrives, in clock ticks: sent when its second tick is sampled (k + 1 − delay), then late by the line — never before the one before it)
@@ -79,6 +83,9 @@ export function playRollback(seed, { window = NET.rollback, delay = 2, spike = 1
   }
   if (L.S.tick !== plain.S.tick || L.hash() !== plain.hash() || L.S.over !== plain.S.over || L.S.wave !== plain.S.wave) fail(`the confirmed world ended on ${L.S.tick} / ${L.hash()}, plain lockstep on ${plain.S.tick} / ${plain.hash()}`);
   for (let i = 0; i < plain.hashes.length && out.ok; i++) if (L.hashes[i] !== plain.hashes[i]) fail(`the hash log differs at entry ${i}`);
+  // (a run cut at RB_TICKS has not ended: its picture is still ahead on guesses — started again and asked for the confirmed tick itself, it must
+  //  BE the confirmed world; that the guesses themselves were right is the full re-run's check above, 1 seed in 10)
+  if (!L.S.over) { L.drop(); L.predict(L.S.tick - 1, 0); }
   if (hashOf(L.P) !== L.hash()) fail('the whole log is in, and the picture is not the confirmed world');
   out.rollbacks = L.rb.n; out.deepest = L.rb.deepest;
   return out;

@@ -62,18 +62,23 @@ test('THE STALL RULE: a tick runs ONLY when every playing seat\'s slot for it is
 });
 function createHashAt(seed, seats, tick) { const L = createLockstep({ seats, seed }); for (let s = 0; s < seats; s++) fill(L, s, 0, tick); runAll(L); return hashOf(L.S); }
 
-test('THE IDLE RULE: an idle marker where a chunk would be = that seat is stopped from that tick — the same tick for whoever reads the log', () => {
+test('THE IDLE RULE: an idle marker where a chunk would be = that seat is SET ASIDE from that tick (THE DROP-OUT RULE: away, protected) — the same tick for whoever reads the log', () => {
   const A = createLockstep({ seats: 2, seed: 4 });
   fill(A, 0, 0, 200, EAST); fill(A, 1, 0, 60, EAST);
   assert.ok(A.addIdle(1, 60)); assert.ok(A.marked(1, 60)); assert.ok(!A.addIdle(1, 61));
   A.addChunk(1, 64, EAST); A.addChunk(1, 70, EAST);   // (chunks the idle phone wrote before it knew: never read)
   runAll(A);
   assert.deepEqual([A.tick(), A.mode[1], A.idleFrom[1], A.stall], [200, IDLE, 60, 0], 'the world runs on without seat 1, from tick 60');
-  // the SAME world as "seat 1 sent STOP from tick 60"
+  // NOT the world of "seat 1 sent STOP from tick 60": an idle seat is AWAY (the engine protects it, counts it out) — it stands on the same spot
   const B = createLockstep({ seats: 2, seed: 4 });
   fill(B, 0, 0, 200, EAST); fill(B, 1, 0, 60, EAST); fill(B, 1, 60, 200, STOPS);
   runAll(B);
-  assert.equal(A.hash(), B.hash());
+  assert.deepEqual([A.S.taw[1], B.S.taw[1], A.S.tx[1], A.S.ty[1]], [1, 0, B.S.tx[1], B.S.ty[1]]); assert.notEqual(A.hash(), B.hash());
+  // … and ONLY the lockstep can say AWAY: a chunk that carries 255 is read as STOP (nobody can ask to be protected)
+  const F = createLockstep({ seats: 2, seed: 4 });
+  fill(F, 0, 0, 200, EAST); fill(F, 1, 0, 60, EAST); fill(F, 1, 60, 200, 'ffff');
+  runAll(F);
+  assert.deepEqual([F.byteAt(1, 100), F.S.taw[1], F.hash()], [STOP_BYTE, 0, B.hash()]);
   // the marker is read in any order of arrival: before the chunks, after them — the same tick
   const C = createLockstep({ seats: 2, seed: 4 });
   C.addIdle(1, 60); fill(C, 1, 0, 60, EAST); fill(C, 0, 0, 200, EAST);
@@ -125,9 +130,9 @@ test('THE REPLAY: a recorded log replayed = the live result — the same tick, w
   }
   const R = recordRun({ seed: 7, seats: 2 });
   // one byte changed = another run (the replay follows the log, not the claim)
-  const t = JSON.parse(JSON.stringify(R.tree)); t.in[0][40] = t.in[0][40] === 'f0f0' ? '0000' : 'f0f0';
+  const t = JSON.parse(JSON.stringify(R.tree)); t.in[0][100] = t.in[0][100] === '0000' ? '7878' : '0000';   // (a step east / west in wave 1)
   const v = replayTree(t);
-  assert.ok(v.ok && (v.hash !== R.hash) && !v.same && v.hashes.bad > 0 && v.hashes.first > 40, `a changed input → the phones' ends + hashes no longer agree (first at tick ${v.hashes.first})`);
+  assert.ok(v.ok && (v.hash !== R.hash) && !v.same && v.hashes.bad > 0 && v.hashes.first > 100, `a changed input → the phones' ends + hashes no longer agree (first at tick ${v.hashes.first})`);
   // a log that stops early: scored as it stands, never "over"
   const cut = recordRun({ seed: 7, seats: 2, maxTicks: 400 }), vc = replayTree(cut.tree);
   assert.deepEqual([vc.ok, vc.over, vc.tick, vc.same], [true, false, 400, false]);
@@ -182,9 +187,9 @@ test('THE NET — THE INPUT DELAY: with a 120 ms way from phone to phone, delay 
   assert.ok(ahead >= 6 && ahead <= 10, `the log is ${ahead} ticks ahead of the clock at delay 8`);
 });
 
-for (const [rollback, how] of BOTH) test(`THE NET — THE IDLE RULE (${how}): a phone vanishes → after 3 s ONE marker (first writer wins) and everyone agrees on the same idle tick`, async () => {
+for (const [rollback, how] of BOTH) test(`THE NET — THE DROP-OUT RULE (${how}): a phone vanishes → the room waits 8 s, then ONE marker (first writer wins): everyone agrees on the same idle tick, its trooper is set aside`, async () => {
   const R = await createRoom({ rollback, players: [{ up: jit(30, 20, 1), down: 30 }, { up: 40, down: jit(30, 30, 2) }, {}, { up: 25, down: 25 }] });
-  await R.run(9000); R.kill(2); await R.run(9000);
+  await R.run(9000); R.kill(2); await R.run(NET.giveUpMs + 4000);
   const A = [0, 1, 3].map(i => R.nets[i]);
   const idle = A.map(n => n.L.idleFrom[2]);
   assert.ok(idle[0] > 100 && idle.every(t => t === idle[0]), `the same idle tick on every phone (${idle.join(' ')})`);
@@ -193,15 +198,17 @@ for (const [rollback, how] of BOTH) test(`THE NET — THE IDLE RULE (${how}): a 
   assert.deepEqual(Object.keys(marks), ['2']); assert.deepEqual(Object.keys(marks[2]), [String(idle[0])], 'ONE marker in the database, at that slot');
   assert.equal(R.db.read(`lo/testm/in/2/${idle[0]}`), null, '… where no chunk is');
   assert.equal(A.reduce((a, n) => a + n.stats.idleMarks, 0), 1, 'one phone\'s stamp landed; the others\' were refused');
-  // (the picture: plain lockstep freezes the whole 3 s; with rollback it runs the window on first — a silent seat is the one wait it can not cover)
-  assert.ok(A.every(n => n.stats.stalls === 1 && n.stats.longest >= 3000 - rollback * TICK_MS - 300 && n.stats.longest < 4500 - rollback * TICK_MS), `one freeze of ~${3 - rollback * TICK_MS / 1000} s each (${A.map(n => Math.round(n.stats.longest)).join(' ')} ms)`);
+  // (the picture: plain lockstep freezes the whole 8 s; with rollback it runs the window on first — a silent seat is the one wait it can not cover)
+  const G = NET.giveUpMs;
+  assert.ok(A.every(n => n.stats.stalls === 1 && n.stats.longest >= G - rollback * TICK_MS - 300 && n.stats.longest < G + 1500 - rollback * TICK_MS), `one freeze of ~${(G - rollback * TICK_MS) / 1000} s each (${A.map(n => Math.round(n.stats.longest)).join(' ')} ms)`);
+  assert.ok(A.every(n => n.L.S.taw[2] === 1 && n.L.S.tst[2] === 0), 'THE DROP-OUT RULE: its trooper is away — standing, protected, not downed');
   assert.ok(A.every(n => n.L.P.tick >= n.L.S.tick && n.L.P.tick - n.L.S.tick <= rollback && n.L.P.tst[2] === n.L.S.tst[2]), 'the picture is the confirmed world again (the vanished trooper stands where the log stopped it)');
   const v = replayTree(R.db.read('lo/testm'));
   assert.deepEqual([v.ok, v.idle[2], v.hashes.bad], [true, idle[0], 0], 'THE SERVER\'s replay reads the same idle tick');
-  // a phone that only hiccups for 2 s is never marked
-  const H = await createRoom({ rollback, players: [{}, { up: t => (t > 8000 && t < 10_000 ? 2000 : 30), down: 30 }] });
-  await H.run(16_000);
-  assert.ok(!H.db.tree.lo.testm.idle && H.nets.every(n => n.L.mode[1] === PLAYING && n.stats.hashBad === 0), 'a 2 s hang: a stall, never idle');
+  // a phone that only hiccups for 5 s is never marked (the give-up time is 8 s — the rules' own floor is 3 s of silence)
+  const H = await createRoom({ rollback, players: [{}, { up: t => (t > 8000 && t < 13_000 ? 5000 : 30), down: 30 }] });
+  await H.run(22_000);
+  assert.ok(!H.db.tree.lo.testm.idle && H.nets.every(n => n.L.mode[1] === PLAYING && n.stats.hashBad === 0), 'a 5 s hang: a stall, never idle');
 });
 
 for (const [rollback, how] of BOTH) test(`THE NET — A REFRESH (${how}): the phone replays the log from tick 0, takes its seat back (woken through the log if it was marked idle) and plays on in step`, async () => {
@@ -212,9 +219,9 @@ for (const [rollback, how] of BOTH) test(`THE NET — A REFRESH (${how}): the ph
   assert.ok(!R.db.tree.lo.testm.idle && R.nets.every(n => n.stats.live && n.L.mode[1] === PLAYING), 'a 1.5 s refresh: never idle, both live');
   assert.equal(R.nets[0].L.hash(), R.nets[1].L.hash()); assert.ok(inStep(R) && R.nets[1].stats.hashOk > 5);
   assert.ok(R.nets[1].stats.tick > 280 && R.nets[1].stats.refused === 0, 'the fresh phone replayed every tick since 0');
-  // a slow refresh (8 s): marked idle meanwhile → asks, is woken, plays again
+  // a slow refresh (12 s — past the 8 s give-up): marked idle meanwhile → asks, is woken, plays again
   R = await createRoom({ rollback, players: [{}, {}, { skill: 1 }] });
-  await R.run(6000); R.kill(2); await R.run(8000);
+  await R.run(6000); R.kill(2); await R.run(NET.giveUpMs + 4000);
   const idleAt = R.nets[0].L.idleFrom[2];
   assert.ok(idleAt > 60 && R.nets[0].L.mode[2] === IDLE);
   const back = R.join(2, { skill: 1 });
@@ -236,7 +243,11 @@ for (const [rollback, how] of BOTH) test(`THE NET — A REFRESH (${how}): the ph
 });
 
 for (const [rollback, how] of BOTH) test(`THE NET — A WHOLE RUN (${how}): every phone writes the same end; the replay of the tree = the live result`, async () => {
-  const R = await createRoom({ rollback, players: [{ skill: 1, up: jit(40, 60, 7), down: 35 }, { skill: 1, up: 45, down: jit(30, 50, 8) }, { skill: 0 }], seed: 77 });
+  // (P4: the real run lasts a quarter of an hour — a minute in, every bot GIVES UP (walks into the aliens): the run comes to its own end)
+  const players = [{ skill: 1, up: jit(40, 60, 7), down: 35 }, { skill: 1, up: 45, down: jit(30, 50, 8) }, { skill: 0 }];
+  const R = await createRoom({ rollback, players, seed: 77 });
+  await R.run(60_000); for (const p of players) p.skill = -1;
+  assert.ok(R.nets.every(n => n.L.S.wave >= 2 && n.L.S.tgun[0] === 0 && n.L.S.tgun[1] === 1), 'a minute in: wave 2+, the starting guns picked through the log');
   assert.ok(await R.runUntil(() => R.nets.every(n => n.stats.state === 'over'), 400_000), 'the run ends (everyone down)');
   await R.run(1000);
   const v = replayTree(R.db.read('lo/testm')), h = hashesOf(R);

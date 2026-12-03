@@ -3,18 +3,20 @@
 // troopers walking + firing). PURE (the caller hands the stopwatch): the lab's NET panel shows it (the owner's iPhone), the E2E reads it
 // under a 4× CPU throttle, a unit test runs it in Node. It builds its own crowded world by writing a fresh state directly — a BENCH's
 // licence only: nothing here is a rule, and no match ever sees this state.
-import { createState, resetState, stepInto, packInput, UP } from './engine.js';
+import { createState, resetState, stepInto, packInput, gunHalf, labOf, PH_OPEN, K_WALKER, K_SWARMER, A_MOVE } from './engine.js';
 import { copyState } from './lockstep.js';
-import { FP, ALIEN, NET, MAX_TROOPERS } from './tuning.js';
+import { FP, ALIEN, WALKER, SWARMER, NET, MAX_TROOPERS } from './tuning.js';
 
-/** a world at the cap: every alien slot alive (tough, spread over the roof), four standing troopers that nothing can down for the bench's length */
+/** a world at the cap: every alien slot alive (tough, spread over the central roof, walking), four standing troopers that nothing can down (the lab's GOD) */
 export function crowdedState(seed = 7) {
-  const S = resetState(createState(), seed, MAX_TROOPERS);
-  for (let i = 0; i < MAX_TROOPERS; i++) { S.tst[i] = UP; S.thp[i] = 1e6; }
+  const S = resetState(createState(), seed, MAX_TROOPERS, labOf(9, true)), inp = new Uint8Array(MAX_TROOPERS);
+  for (let i = 0; i < MAX_TROOPERS; i++) inp[i] = packInput(16, gunHalf(i & 1));
+  while (S.ph === PH_OPEN) stepInto(S, inp);   // (the opening: two railguns, two lasers)
   for (let a = 0; a < ALIEN.max; a++) {
-    S.aon[a] = 1; S.ax[a] = (20 + (a % 8) * 44) * FP; S.ay[a] = (30 + Math.floor(a / 8) * 76) * FP; S.ahp[a] = 1e6; S.asr[a] = a + 1; S.acd[a] = 0; S.asp[a] = Math.floor(ALIEN.speed * FP / 20);
+    S.aon[a] = 1; S.akd[a] = a % 3 === 0 ? K_SWARMER : K_WALKER; S.ast[a] = A_MOVE; S.atm[a] = 0; S.ax[a] = (24 + (a % 8) * 44) * FP; S.ay[a] = (20 + Math.floor(a / 8) * 46) * FP;
+    S.ahp[a] = 1e6; S.amx[a] = 1e6; S.asr[a] = a + 1; S.acd[a] = 0; S.asp[a] = Math.floor((S.akd[a] === K_SWARMER ? SWARMER.speed : WALKER.speed) * FP / 20); S.atg[a] = -1;
   }
-  S.alive = ALIEN.max; S.serial = ALIEN.max; S.wave = 9; S.phase = 1; S.left = 0;
+  S.alive = ALIEN.max; S.serial = ALIEN.max; S.lw = 0; S.ls = 0; S.lb = 0; S.lo = 0; S.cast = 0;
   return S;
 }
 

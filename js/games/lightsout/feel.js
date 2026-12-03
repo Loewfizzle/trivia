@@ -20,11 +20,11 @@ const sx = new Int32Array(1), sy = new Int32Array(1);   // THE SCRATCH COPY: one
 export function ownAhead(W, me, mine, to, move, phase, out) {
   const f = phase > 1 ? 1 : phase > 0 ? phase : 0, last = move < 0 && to > W.tick ? to - 1 : to;
   sx[0] = W.tx[me]; sy[0] = W.ty[me];
-  for (let t = W.tick; t < last; t++) moveTrooper(sx, sy, 0, mine[t]);
+  for (let t = W.tick; t < last; t++) moveTrooper(sx, sy, 0, mine[t], W, me);
   const x = sx[0], y = sy[0];
   out[0] = x; out[1] = y;
   // (the part of a tick that is on: the thumb's direction now — or, with no thumb to read (`move` < 0: a bot brain), the last sampled tick blended in)
-  if (last < to) moveTrooper(sx, sy, 0, mine[last]); else if (move >= 0 && move !== STOP) moveTrooper(sx, sy, 0, packInput(move)); else return out;
+  if (last < to) moveTrooper(sx, sy, 0, mine[last], W, me); else if (move >= 0 && move !== STOP) moveTrooper(sx, sy, 0, packInput(move), W, me); else return out;
   out[0] = x + (sx[0] - x) * f; out[1] = y + (sy[0] - y) * f;
   return out;
 }
