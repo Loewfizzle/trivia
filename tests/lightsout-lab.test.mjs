@@ -85,9 +85,11 @@ test('THE VIEW: the colour rules + no layout read in a frame', () => {
 test('P4 — THE REAL RUN in the lab: the gun pick + THE PICK travel as input bytes; PRACTICE is LOCAL (no database); a lab switch never leaves the phone; the view makes nothing in a frame', () => {
   const lab = read(`${LO}lab.js`), loc = read(`${LO}lab-local.js`), view = read(`${LO}lab-view.js`), css = read('css/lightsout-lab.css');
   // the starting gun + the pick ride on the byte until the world holds them (no side channel: the log is the only thing that travels)
-  assert.match(lab, /if \(W\.ph === PH_OPEN\) \{ lockQ\.length = 0; return packInput\(move, W\.tgun\[me\] === gun \? 0 : gunHalf\(gun\)\); \}/);
-  assert.match(lab, /if \(pickWant >= 0 && W\.tpk\[me\] < 0\) return packInput\(move, pickHalf\(pickWant\)\);/);
-  assert.match(lab, /if \(W\.won && \(W\.tvt\[me\] === 1\) !== voteWant\) return packInput\(move, voteWant \? VOTE_ON : VOTE_OFF\);/, 'CALL IT A NIGHT: only once the overlord is beaten');
+  assert.match(lab, /if \(W\.ph === PH_OPEN\) \{ lockQ\.length = 0; if \(W\.tgun\[me\] !== gun\) half = gunHalf\(gun\); \}/);
+  assert.match(lab, /if \(pickWant >= 0 && W\.tpk\[me\] < 0\) half = pickHalf\(pickWant\);/);
+  assert.match(lab, /else if \(W\.won && \(W\.tvt\[me\] === 1\) !== voteWant\) half = voteWant \? VOTE_ON : VOTE_OFF;/, 'CALL IT A NIGHT: only once the overlord is beaten');
+  // P7 — the tick's byte = what the thumb WALKED since the last one (the thumb's integral), the half riding on it
+  assert.match(lab, /return liveThumb\(L, W, me\) \? thumb\.take\(performance\.now\(\), speedOf\(W, me\), half, \(net\.clock\(\) - \(tick - net\.stats\.delay\)\) \* TICK_MS\) : thumb\.plain\(half\);/);
   assert.match(lab, /store\('lo:gun', String\(i\)\)/, 'the gun is kept on this phone');
   // a switch (a jump to a wave, GOD) = a LOCAL run by force; only a local host writes `meta.lab`
   assert.match(lab, /local: P\.get\('local'\) === '1' \|\| P\.has\('wave'\) \|\| P\.get\('god'\) === '1',/);

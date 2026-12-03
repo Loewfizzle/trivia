@@ -270,8 +270,8 @@ export function createView(canvas) {
       }
       // the floating stick (where the thumb went down)
       if (stick) {
-        ctx.strokeStyle = WHITE; ctx.globalAlpha = 0.35; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x0, stick.y0, 44, 0, TAU); ctx.stroke();
-        ctx.fillStyle = WHITE; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(stick.x, stick.y, 20, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = WHITE; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(stick.x0, stick.y0, stick.r || 44, 0, TAU); ctx.stroke();
+        ctx.fillStyle = WHITE; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.arc(stick.x, stick.y, stick.dot || 20, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
       }
       if (countdown > 0) {
         ctx.fillStyle = '#05030d'; ctx.globalAlpha = 0.6; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;

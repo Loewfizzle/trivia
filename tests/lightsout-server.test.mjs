@@ -8,7 +8,7 @@ import { HOLD, COPY, PLAYED, inputStats, copyScore, isCopy, copySeats, seatPlaye
 import { replayTree } from '../js/games/lightsout/replay.js';
 import { packChunk } from '../js/games/lightsout/lockstep.js';
 import { recordRun } from './fixtures/lightsout-logs.mjs';
-import { labOf } from '../js/games/lightsout/engine.js';
+import { labOf, packInput as PI, packMove as PM, packHalf as PH, STOP_BYTE as SB } from '../js/games/lightsout/engine.js';
 import { LIVE, DURABLE, SECRET } from '../api/_lib/backup-pure.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -102,11 +102,16 @@ test('A SEAT IS NOT A PLAY + THE COPYCAT (P4): a seat that never moves, or that 
   assert.equal(vc.run.board, '');
   // the pure halves
   const log = (rows) => (s, t) => (t < rows[s].length ? rows[s][t] : 255);
-  const walk = n => Array.from({ length: n }, (_, t) => (Math.floor(t / 9) % 16) * 15), still = n => new Array(n).fill(240);
+  const walk = n => Array.from({ length: n }, (_, t) => PI((Math.floor(t / 9) % 16))), still = n => new Array(n).fill(SB);
   const st = inputStats(log([walk(900)]), 0, 900);
   assert.deepEqual([st.ticks, st.moves, st.turns, st.perSec], [900, 900, 99, 2.2]);
   assert.deepEqual([seatPlayed(st, 900), seatPlayed(inputStats(log([still(900)]), 0, 900), 900), seatPlayed(inputStats(log([walk(300)]), 0, 900), 900)], [true, false, false], 'played · never moved · away two thirds of the run');
-  const a = walk(900), b = [240, 240, ...a.slice(0, 898)], other = Array.from({ length: 900 }, (_, t) => (Math.floor(t / 7 + 5) % 16) * 15);
+  // P7 — AN ANALOG THUMB WANDERS: a step or two of the 64 every tick is a hand, not a turn; a half's byte keeps the walk (KEEP = the tick before's move)
+  const wander = Array.from({ length: 900 }, (_, t) => PM(20 + (t % 3) - 1, 1 + (t % 3))), sw = inputStats(log([wander]), 0, 900);
+  assert.deepEqual([sw.ticks, sw.moves, sw.turns], [900, 900, 0], 'the direction never leaves 19 … 21 of 64: no turn');
+  const kept = Array.from({ length: 900 }, (_, t) => (t % 10 === 5 ? PH(3, true) : PI(Math.floor(t / 9) % 16))), sk = inputStats(log([kept]), 0, 900);
+  assert.deepEqual([sk.ticks, sk.moves, sk.turns], [900, 900, 99], 'a KEEP byte walks on: the same moves, the same turns');
+  const a = walk(900), b = [SB, SB, ...a.slice(0, 898)], other = Array.from({ length: 900 }, (_, t) => PI(Math.floor(t / 7 + 5) % 16));
   const sc = copyScore(log([a, b]), 0, 1, 900); assert.deepEqual([sc.same >= COPY.same, sc.lag, isCopy(sc)], [true, 2, true]);
   assert.equal(isCopy(copyScore(log([a, other]), 0, 1, 900)), false, 'two players each with their own thumb');
   assert.deepEqual([...copySeats(log([a, b, other]), 3, 900)], [1]); assert.deepEqual([...copySeats(log([b, a]), 2, 900)], [0], 'whichever seat is behind');

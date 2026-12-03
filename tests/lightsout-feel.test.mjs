@@ -6,8 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createLockstep, copyState, runAll, packChunk, IDLE } from '../js/games/lightsout/lockstep.js';
-import { createState, resetState, stepInto, hashOf, moveTrooper, viewsOf, packInput, STOP, STOP_BYTE, UP, DOWNED } from '../js/games/lightsout/engine.js';
-import { ownAhead, createEase, createOwn } from '../js/games/lightsout/feel.js';
+import { createState, resetState, stepInto, hashOf, moveTrooper, speedOf, viewsOf, packInput, packMove, packHalf, moveOf, halfOf, STOP, STOP_BYTE, KEEP_BYTE, MOVES, MAGS, MDIRS, MVX, MVY, UP, DOWNED } from '../js/games/lightsout/engine.js';
+import { ownAhead, ownNow, createThumb, createEase, createOwn } from '../js/games/lightsout/feel.js';
 import { benchResim, crowdedState } from '../js/games/lightsout/lab-bench.js';
 import { NET, FEEL, FP, TROOPER, ALIEN, TICK_MS } from '../js/games/lightsout/tuning.js';
 
@@ -57,10 +57,12 @@ test('THE PICTURE RUNS AHEAD: a missing slot = that seat\'s last known move goin
   assert.equal(L.hashes[2], hashOf(C), 'the hash log is the confirmed world\'s');
   // (a guess carries the MOVE only: a lock-on half is never repeated)
   const G = createLockstep({ seats: 2, seed: 5, rollback: W });
-  fill(G, 0, 0, 40); G.addChunk(1, 0, chunk(packInput(2, 3))); fill(G, 0, 40, 60);
+  // (P7: a half's byte = "the move of the tick before goes on" — the guess after it = KEEP: the same walk, no half)
+  fill(G, 0, 0, 40); G.addChunk(1, 0, chunk(packInput(2), packHalf(3, true))); fill(G, 0, 40, 60);
   pump(G, 6);
   const Q = resetState(createState(), 5, 2);
-  for (let t = 0; t < 7; t++) { inp[0] = STOP_BYTE; inp[1] = t < 2 ? packInput(2, 3) : packInput(2, 0); stepInto(Q, inp); }
+  for (let t = 0; t < 7; t++) { inp[0] = STOP_BYTE; inp[1] = t < 1 ? packInput(2) : t < 2 ? packHalf(3, true) : packInput(2); stepInto(Q, inp); }
+  assert.ok(Q.tx[1] !== resetState(createState(), 5, 2).tx[1] || Q.ty[1] !== resetState(createState(), 5, 2).ty[1], 'it walked on');
   assert.equal(hashOf(G.P), hashOf(Q));
 });
 
@@ -163,7 +165,7 @@ test('ZERO GARBAGE (HIGH RISE\'s LAG RULES): a snapshot is a typed-array copy in
   // the engine: the walk both the tick and the view's own trooper run is ONE function
   const eng = code(`${LO}engine.js`);
   // (P5: the speed is ONE function too — spdOf: the stat + BERSERK — read by both)
-  assert.match(eng, /if \(m < DIRS\) \{ S\.tdir\[i\] = m; walk\(tx, ty, i, m, st === UP \? spdOf\(S, i\) : CRAWL\); \}/); assert.match(eng, /walk\(xs, ys, i, m, S\.tst\[seat\] === UP \? spdOf\(S, seat\) : CRAWL\);/);
+  assert.match(eng, /if \(m < MOVES\) \{ S\.tdir\[i\] = \(m \/ MAGS\) \| 0; walk\(tx, ty, i, m, st === UP \? spdOf\(S, i\) : CRAWL\); \}/); assert.match(eng, /walk\(xs, ys, i, mv, S\.tst\[seat\] === UP \? spdOf\(S, seat\) : CRAWL\);/);
 });
 
 test('THE INSTANT OWN TROOPER: the world\'s own trooper + the pending inputs, on a scratch copy — it NEVER writes the world, and the world arrives exactly there', () => {
@@ -171,7 +173,7 @@ test('THE INSTANT OWN TROOPER: the world\'s own trooper + the pending inputs, on
   for (let t = 0; t < 400; t++) mine[t] = packInput(Math.floor(t / 7) % 17, t % 11 === 0 ? 5 : 0);   // (turns, stops, a lock-on half now and then)
   for (let t = 0; t < 30; t++) { inp[0] = mine[t]; inp[1] = STOP_BYTE; stepInto(S, inp); }
   const h0 = hashOf(S), delay = 4;
-  ownAhead(S, 0, mine, S.tick + delay, STOP, 0, out);
+  ownAhead(S, 0, mine, S.tick + delay, STOP_BYTE, 0, out);
   assert.equal(hashOf(S), h0, 'the world is untouched');
   const ax = out[0], ay = out[1];
   for (let t = 30; t < 30 + delay; t++) { inp[0] = mine[t]; stepInto(S, inp); }
@@ -179,7 +181,7 @@ test('THE INSTANT OWN TROOPER: the world\'s own trooper + the pending inputs, on
   // every tick of a long walk into the boxes and the railing: always exact
   let bad = 0;
   for (let t = S.tick; t < 380; t++) {
-    ownAhead(S, 0, mine, t + 8, STOP, 0, out);
+    ownAhead(S, 0, mine, t + 8, STOP_BYTE, 0, out);
     const px = out[0], py = out[1], T = resetState(createState(), 4, 2);
     copyState(T, S);
     for (let k = t; k < t + 8; k++) { inp[0] = mine[k]; stepInto(T, inp); }
@@ -188,12 +190,12 @@ test('THE INSTANT OWN TROOPER: the world\'s own trooper + the pending inputs, on
   }
   assert.equal(bad, 0);
   // the thumb NOW: the part of the tick that is on — a blend toward one more step in that direction (0 at the tick's start, the whole step at its end)
-  const x0 = (ownAhead(S, 0, mine, S.tick, STOP, 0.5, out), out[0]);
+  const x0 = (ownAhead(S, 0, mine, S.tick, STOP_BYTE, 0.5, out), out[0]);
   assert.equal(x0, S.tx[0], 'no pending input, no thumb: the world\'s own spot');
   const step = Math.floor(TROOPER.speed * FP / 20);
-  ownAhead(S, 0, mine, S.tick, 0, 0.5, out);
+  ownAhead(S, 0, mine, S.tick, EAST, 0.5, out);
   const half = out[0] - S.tx[0];
-  ownAhead(S, 0, mine, S.tick, 0, 1, out);
+  ownAhead(S, 0, mine, S.tick, EAST, 1, out);
   assert.ok(Math.abs(half - step / 2) <= 1 && out[0] - S.tx[0] === step, `half a tick = half a step (${half} of ${step})`);
   // no thumb to read (a bot brain): the last sampled tick is blended in instead
   mine[S.tick] = EAST;
@@ -202,11 +204,11 @@ test('THE INSTANT OWN TROOPER: the world\'s own trooper + the pending inputs, on
   // source: the view math writes no state; it moves with the engine's own function
   const f = code(`${LO}feel.js`);
   assert.doesNotMatch(f, /\b[SW]\.\w+\[[^\]]*\]\s*[-+*]?=[^=]/, 'feel.js never assigns into a state');
-  assert.match(f, /moveTrooper\(sx, sy, 0, mine\[t\], W, me\)/); assert.match(read(`${LO}feel.js`), /import \{ moveTrooper, packInput, STOP \} from '\.\/engine\.js';/);
+  assert.match(f, /prev = moveTrooper\(sx, sy, 0, mine\[t\], W, me, prev\)/); assert.match(read(`${LO}feel.js`), /import \{ moveTrooper, slideTrooper, packHalf, STOP_BYTE, MOVES, MAGS, MDIRS, MVX, MVY \} from '\.\/engine\.js';/);
   // moveTrooper = the tick's own move
   const A = resetState(createState(), 9, 1), xs = new Int32Array([A.tx[0]]), ys = new Int32Array([A.ty[0]]);
   for (let t = 0; t < 200; t++) { const b = packInput((t >> 2) % 17, t % 15); inp[0] = b; stepInto(A, inp); moveTrooper(xs, ys, 0, b, A, 0); assert.equal(xs[0], A.tx[0]); assert.equal(ys[0], A.ty[0]); }
-  moveTrooper(xs, ys, 0, 255); moveTrooper(xs, ys, 0, STOP_BYTE); assert.equal(xs[0], A.tx[0], '255 and STOP move nothing');
+  moveTrooper(xs, ys, 0, 255, A, 0); moveTrooper(xs, ys, 0, STOP_BYTE, A, 0); assert.equal(xs[0], A.tx[0], '255 and STOP move nothing');
   assert.equal(DOWNED, 1); assert.equal(STOP, 16);
 });
 
@@ -264,4 +266,107 @@ test('THE RE-SIMULATION COST: the deepest rollback (the whole window, the alien 
   assert.match(lab, /if \(OPT\.predict && W\.tst\[me\] === UP && L\.mode\[me\] === PLAYING && !W\.over\) \{/, 'predicted only while the own trooper stands and plays');
   assert.match(lab, /const W = L\.P, me = net\.stats\.me;/, 'the picture is the lockstep\'s predicted world');
   assert.match(lab, /view\.hold\(W\); net\.pump\(\); for \(let i = 0; i < bots\.length; i\+\+\) if \(bots\[i\]\.local\) bots\[i\]\.pump\(\); view\.stepped\(W, now, L, me\);/);
+});
+
+// ---------------------------------------------------------------- P7 — FEEL: THE THUMB'S INTEGRAL
+/** a thumb played at `fps` against a world: each frame feeds; each tick's boundary samples a byte that the world runs `delay` ticks later → the drawn own trooper every frame */
+function playThumb({ vec, seconds = 4, fps = 60, delay = 1, jitter = 0, start = [180, 160] }) {
+  const S = resetState(createState(), 4, 1), inp = new Uint8Array(4).fill(STOP_BYTE), mine = new Uint8Array(4000).fill(STOP_BYTE), out = [0, 0], T = createThumb();
+  while (S.ph === 0) stepInto(S, inp);
+  S.tx[0] = start[0] * FP; S.ty[0] = start[1] * FP;
+  const t0 = S.tick, frames = [], dtF = 1000 / fps;
+  let prod = t0, clock = 0, seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  T.set(0, 0, 0, speedOf(S, 0));
+  for (let f = 1; f <= seconds * fps; f++) {
+    const now = f * dtF + (jitter ? (rnd() - 0.5) * jitter : 0);
+    const v = vec(now); T.set(v[0], v[1], now, speedOf(S, 0));
+    // (the net's pump: every tick the clock has reached is sampled — it plays `delay` ticks later — and the world runs what is due)
+    const wall = t0 + Math.floor(now / TICK_MS);
+    while (prod <= wall + delay) { mine[prod] = T.take(now, speedOf(S, 0), 0, now - (prod - delay - t0) * TICK_MS); prod++; }
+    while (S.tick <= wall) { inp[0] = mine[S.tick]; stepInto(S, inp); }
+    T.feed(now, speedOf(S, 0));
+    ownNow(S, 0, mine, prod, T, out);
+    frames.push({ now, x: out[0], y: out[1], wx: S.tx[0], wy: S.ty[0] }); clock = now;
+  }
+  // (the thumb is lifted for good: the world runs out what is pending)
+  T.set(0, 0, clock, speedOf(S, 0));
+  while (prod <= S.tick + 6) { mine[prod] = T.take(clock, speedOf(S, 0)); prod++; }
+  for (let k = 0; k < 6; k++) { inp[0] = mine[S.tick]; stepInto(S, inp); }
+  return { S, frames, T, mine, t0 };
+}
+
+test('P7 — THE THUMB\'S INTEGRAL: the drawn own trooper is the thumb\'s whole walk up to this frame — it starts in the frame the thumb moves, STOPS DEAD in the frame it lifts, never slides back; the world arrives there', () => {
+  const step = Math.floor(TROOPER.speed * FP / 20), perMs = step / TICK_MS;
+  // a push east from 0.5 s to 2.02 s (lifted mid-tick), then nothing
+  const r = playThumb({ vec: t => (t >= 500 && t < 2020 ? [1, 0] : [0, 0]), seconds: 3, start: [60, 160] });   // (a clear run east: nothing in its way)
+  const F = r.frames, at = ms => F.findIndex(f => f.now >= ms);
+  const a = at(500), b = at(2020);
+  assert.equal(F[a - 1].x, F[0].x, 'still before the thumb moves');
+  assert.ok(F[a + 1].x > F[a].x && F[a + 1].x - F[a].x >= perMs * 16 * 0.9, 'it moves in the very next frame, at full speed (no ramp)');
+  for (let i = a + 1; i < b; i++) {
+    const d = F[i].x - F[i - 1].x;
+    assert.ok(d >= perMs * 16.6 * 0.7 && d <= perMs * 16.7 * 1.3, `frame ${i}: one frame's walk (${Math.round(d)} sub-units), never a jump, never a stall`);
+    assert.ok(F[i].x >= F[i].wx, 'the drawn trooper leads the world (the input delay), never trails it');
+  }
+  const stop = F[b + 1].x;
+  for (let i = b + 1; i < F.length; i++) assert.ok(Math.abs(F[i].x - stop) <= FP, `frame ${i}: it stopped dead where the thumb lifted — never a step back, never a slide on (${F[i].x - stop})`);
+  assert.ok(Math.abs(r.S.tx[0] - stop) <= step / 6 + FP, `the world arrives where it was drawn (${r.S.tx[0] - stop} sub-units off — under a sixth of a step)`);
+  // … at every delay, with frame times that jitter, at 120 Hz and at 30
+  for (const [delay, fps, jitter] of [[1, 60, 6], [4, 60, 6], [1, 120, 3], [2, 30, 10]]) {
+    const q = playThumb({ vec: t => (t >= 300 && t < 1710 ? [0.6, -0.8] : [0, 0]), seconds: 2.5, delay, fps, jitter, start: [120, 200] });
+    const G = q.frames, e = G.findIndex(f => f.now >= 1710), sx = G[e + 1].x, sy = G[e + 1].y;
+    let back = 0;
+    for (let i = 1; i < G.length; i++) { const dx = G[i].x - G[i - 1].x, dy = G[i].y - G[i - 1].y; if (dx * 0.6 - dy * 0.8 < -FP / 2) back++; }
+    assert.equal(back, 0, `delay ${delay} · ${fps} fps: it never steps back`);
+    for (let i = e + 1; i < G.length; i++) assert.ok(Math.hypot(G[i].x - sx, G[i].y - sy) <= FP * 1.5, `delay ${delay} · ${fps} fps: stopped dead`);
+    assert.ok(Math.hypot(q.S.tx[0] - sx, q.S.ty[0] - sy) <= step / 3, `delay ${delay} · ${fps} fps: the world arrives there (${Math.round(Math.hypot(q.S.tx[0] - sx, q.S.ty[0] - sy))} of a ${step} step)`);
+  }
+});
+
+test('P7 — FULL-ANALOG: the walk averages out to the thumb\'s EXACT direction (finer than the 64) and its speed; a small flick reverses it at once; the bytes are 64 directions × 3 speeds', () => {
+  const step = Math.floor(TROOPER.speed * FP / 20);
+  for (const deg of [0, 3, 7.3, 22.5, 41, 88.8, 133, 201.7, 359]) {
+    const a = deg * Math.PI / 180, r = playThumb({ vec: t => (t < 500 ? [Math.cos(a), Math.sin(a)] : [0, 0]), seconds: 1, start: [180, 200] });   // (10 steps = 60 pt: clear all round)
+    const dx = r.S.tx[0] - 180 * FP, dy = r.S.ty[0] - 200 * FP, got = Math.atan2(dy, dx), len = Math.hypot(dx, dy);
+    let off = (got - a) * 180 / Math.PI; off -= Math.round(off / 360) * 360;
+    assert.ok(Math.abs(off) < 1.2, `${deg}°: walked at ${(got * 180 / Math.PI).toFixed(2)}° (${off.toFixed(2)}° off — the 64 alone are up to 2.8° off, the 16 up to 11.25°)`);
+    assert.ok(Math.abs(len - 10 * step) <= step * 0.4, `${deg}°: half a second at full speed = 10 steps (${(len / step).toFixed(2)})`);
+  }
+  // half a throw = half the speed (the three speeds dithered)
+  const h = playThumb({ vec: t => (t < 2000 ? [0.5, 0] : [0, 0]), seconds: 2.5 });
+  assert.ok(Math.abs(h.S.tx[0] - 180 * FP - 20 * step) <= step * 0.6, `a thumb at half its throw walks half as far (${((h.S.tx[0] - 180 * FP) / step).toFixed(2)} of 20 steps)`);
+  const used = new Set(); for (let t = h.t0; t < h.t0 + 40; t++) used.add(h.mine[t] % 3);
+  assert.ok(used.size >= 2, 'the speed steps are mixed to say a speed between them');
+  // a reversal: east, then west at 1.0 s — the drawn trooper turns in that very frame
+  const v = playThumb({ vec: t => (t < 1000 ? [1, 0] : t < 1600 ? [-1, 0] : [0, 0]), seconds: 2 });
+  const k = v.frames.findIndex(f => f.now >= 1000);
+  assert.ok(v.frames[k + 1].x < v.frames[k].x && v.frames[k].x >= v.frames[k - 1].x, 'it turns back the frame after the thumb does');
+  // every byte a thumb makes is a move (0 … 191) or STOP; with a half: keep / stop
+  const T = createThumb(); T.set(0.7, -0.7, 0, 1536);
+  for (let i = 1; i < 200; i++) { const b = T.take(i * 50, 1536, i % 17 === 0 ? 3 : 0); assert.ok(i % 17 === 0 ? halfOf(b) === 3 && moveOf(b, 5) === 5 : b < MOVES, `byte ${b}`); }
+  T.set(0, 0, 10000, 1536); T.take(10050, 1536); T.take(10100, 1536);
+  assert.equal(T.take(10150, 1536), STOP_BYTE); assert.equal(halfOf(T.take(10200, 1536, 4)), 4); assert.equal(moveOf(T.take(10250, 1536, 4), 9), MOVES, 'a half with the thumb lifted = stop');
+  assert.deepEqual([T.peek(), T.plain()], [STOP_BYTE, STOP_BYTE]);
+  T.set(1, 0, 10300, 0); assert.deepEqual([T.peek(), T.plain()], [packMove(0, 3), packMove(0, 3)]); T.set(0, 0.2, 10300, 0); assert.equal(T.peek(), packMove(16, 1));
+});
+
+test('P7 — THE THUMB\'S INTEGRAL into the boxes: the drawn trooper never enters cover; a late frame (two ticks sampled at once) loses nothing; a long gap walked nothing; the view math makes no garbage', () => {
+  // south-east into the crates (150 … 210 × 300 … 328) from above: it slides along them, never inside
+  const r = playThumb({ vec: t => (t < 2500 ? [0.5, 0.86] : [0, 0]), seconds: 3, start: [160, 250] });
+  for (const f of r.frames) assert.ok(!(f.x > (150 - 10.5) * FP && f.x < (210 + 10.5) * FP && f.y > (300 - 10.5) * FP && f.y < (328 + 10.5) * FP), `drawn inside the crates at ${f.x / FP}, ${f.y / FP}`);
+  // a late frame: 100 ms between two frames → two ticks sampled in one pump: the second is paid from THE CARRY
+  const T = createThumb(), spd = 1536;
+  T.set(1, 0, 0, spd); let walked = 0;
+  const q = b => { walked += b < MOVES ? Math.trunc((b % 3 === 2 ? spd : Math.floor(spd * (b % 3 + 1) / 3)) * MVX[(b / 3) | 0] / 1024) : 0; };
+  q(T.take(50, spd)); q(T.take(150, spd, 0, 50)); q(T.take(150, spd)); q(T.take(200, spd));
+  assert.ok(Math.abs(walked + T.ax - 4 * spd) <= spd * 0.12, `200 ms of pushing = 4 steps, said or carried (${((walked + T.ax) / spd).toFixed(2)})`);
+  // a gap longer than FEEL.gapMs (a hidden tab) walked nothing; the carry is capped; at full speed it leaks
+  const G = createThumb(); G.set(1, 0, 0, spd); G.feed(5000, spd); assert.equal(G.ax, 0);
+  G.feed(5100, spd); G.feed(5200, spd); G.feed(5300, spd); G.take(5300, spd); assert.ok(Math.hypot(G.ax, G.ay) <= spd * FEEL.carry / 100 + 1);
+  const Lk = createThumb(); Lk.set(1, 0, 0, spd); for (let i = 1; i <= 2000; i++) Lk.take(i * 50, spd); assert.ok(Math.abs(Lk.ax) < spd * 0.2, `40 minutes of running east: the carry stays small (${Math.round(Lk.ax)})`);
+  // source: zero garbage in the thumb + the own trooper's frame code
+  const f = code(`${LO}feel.js`), body = f.slice(f.indexOf('function pending'), f.indexOf('export function createEase'));
+  const frameCode = body.replace(/export function createThumb\(\) \{\s*let at = -1, last = MOVES;\s*const T = \{/, '');
+  assert.doesNotMatch(frameCode, /\bnew\b|\[\s*\]|=>|\{\s*\w+:|`|\.map\(|\.slice\(|\.push\(/, 'no object, no list, no closure, no string in a frame');
 });

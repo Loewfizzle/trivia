@@ -276,4 +276,23 @@ export const NET = Object.freeze({
 export const FEEL = Object.freeze({
   easeMs: 150,                          // a drawn thing that the truth moved under eases to it in at most this long …
   snapPt: 96,                           // … unless the gap is bigger than this (pt): then it snaps
+  // P7 — THE THUMB'S INTEGRAL (feel.js#createThumb): what the thumb walked that a tick's byte could not say is CARRIED to the next tick —
+  // at most this many ticks' walk (a late frame samples two ticks at once: the second is paid from it) …
+  carry: 134,                           // (% of a tick's walk)
+  keep: 34,                             // … what is carried past this much of a tick's walk (%) …
+  leak: 90,                             // … at full speed (%, a tick) it leaks away (a byte never walks more than a tick: a rounding lead must not pile up)
+  gapMs: 120,                           // a frame gap longer than this walked nothing (a hidden tab, a hitch): the thumb's count starts again
+});
+/**
+ * THE STICK (P7 — VIEW ONLY; the lab's `?stick=s|m|l|p6`): FLOATING (it appears where the thumb lands), a SHORT THROW (full speed at
+ * `throw` pt of drag), IT FOLLOWS THE THUMB (dragging past the edge slides its base along: a reversal is a flick), a tiny dead zone.
+ * `p6` = P6's stick as it was (a fixed base, on / off past 10 pt, a 44 pt ring) — the A/B.
+ */
+export const STICK = Object.freeze({
+  s: Object.freeze({ throw: 30, dead: 3, follow: true }),
+  m: Object.freeze({ throw: 45, dead: 3, follow: true }),
+  l: Object.freeze({ throw: 60, dead: 3, follow: true }),
+  p6: Object.freeze({ throw: 44, dead: 10, follow: false }),
+  zone: 67,                             // the thumb lands anywhere in the lower two thirds of the screen (%)
+  tapMs: 250,                           // a touch that never left the dead zone and lifts this soon = a TAP (the lock-on), not a move
 });

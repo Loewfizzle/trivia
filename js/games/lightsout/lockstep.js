@@ -24,7 +24,7 @@
 //   garbage). NEVER more than W ticks ahead of the confirmed world: past that the picture waits like the confirmed world does (THE STALL).
 //   The engine is untouched: P is stepped by the same stepInto on a copy. A lockstep made without `rollback` (the server's, the replay's)
 //   has P === S and predict() does nothing.
-import { createState, resetState, stepInto, hashOf, STOP_BYTE, AWAY_BYTE } from './engine.js';
+import { createState, resetState, stepInto, hashOf, goOn, STOP_BYTE, AWAY_BYTE } from './engine.js';
 import { CEILING_TICKS, HASH_EVERY, NET, MAX_TROOPERS, ALIEN } from './tuning.js';
 
 /** a seat's mode */
@@ -95,7 +95,7 @@ export function createLockstep({ seats, seed, ceiling = CEILING_TICKS, rollback 
       if (even && marks[s][i]) { pm[s] = IDLE; pin[s] = AWAY_BYTE; continue; }           // an idle marker where the chunk would be
       if (s === own && t < L.ownTo) { pin[s] = pc[s] = ownBytes[t]; continue; }          // this phone's own input: sampled, not acknowledged yet
       const b = pc[s];
-      pin[s] = b >= 255 ? STOP_BYTE : b - b % 15;                                        // THE GUESS: its last known move goes on (no new lock-on half — the lock the state holds stays)
+      pin[s] = goOn(b);                                                                  // THE GUESS: its last known move goes on (no new lock-on half — the lock the state holds stays; P7: engine.js#goOn)
     }
   }
   /** where every trooper + alien of the picture is, before a rollback moves them */

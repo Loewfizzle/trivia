@@ -86,8 +86,11 @@
 
 /* P6 — THE 3D VIEW's page pieces: the stick (a ring + a knob moved by transform on a touch), the countdown's digit, the meter's line; ?hud=0 */
 .lo-stick, .lo-knob { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: 50%; will-change: transform; }
-.lo-stick { width: 88px; height: 88px; border: 2px solid rgba(255, 255, 255, 0.4); }
-.lo-knob { width: 40px; height: 40px; background: rgba(255, 255, 255, 0.5); }
+/* P7 — THE STICK: small + subtle (a thin ring = its throw, a dot = the thumb) — sized by the lab's `?stick=`; never a slab over the trooper */
+.lo-stick { width: 60px; height: 60px; border: 1.5px solid rgba(255, 255, 255, 0.34); box-sizing: border-box; }
+.lo-knob { width: 16px; height: 16px; background: rgba(255, 255, 255, 0.62); }
+.lo-stick-p6 { border: 2px solid rgba(255, 255, 255, 0.4); }
+.lo-knob-p6 { background: rgba(255, 255, 255, 0.5); }
 .lo-count { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; background: rgba(5, 3, 13, 0.55); color: #fff; font-family: var(--font-display); font-weight: 900; font-size: 96px; }
 .lo-fps { position: absolute; left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); pointer-events: none; font-family: var(--font-mono); font-size: 12px; line-height: 1.3; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; text-align: center; }
 .lo-nohud .lo-top, .lo-nohud .lo-banner, .lo-nohud .lo-wave, .lo-nohud .lo-net-btn, .lo-nohud .lo-build-btn { visibility: hidden; }

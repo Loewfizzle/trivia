@@ -470,7 +470,7 @@ export const SKY_ART = Object.freeze({
  * that look's skyline (null until it has loaded: `setSky`) →
  *   root (layer 0 + the glow on layer 1) · bg (the streets: LAYER_BG) · skyMesh (add it to the CAMERA) · U (the shared uniforms)
  *   light { hemi, sun, fill } — what the characters' real lights should be this frame (the blackout dims them)
- *   place(cam, tanV, aspect, ndcY) — the sky band: from that screen line up, past the top
+ *   place(cam, tanV, aspect, ndcY, band) — the sky band: from that screen line up, past the top (P7: `band` = a fixed half height for a camera that moves)
  *   torch(i, x, z, dx, dz, on) · beam(q, k) · frame(S, now, dt, snap) · shake { x, y } · ships(mothership, scout) · emitter(burst)
  */
 export function createWorld({ night, row, detail, sky = null }) {
@@ -602,8 +602,9 @@ void main() { int g = int(aG.x + 0.5); float k = uG[g];
     scout: () => (sc ? sc.root : null),
     emitter(b) { burst = b; },
     /** the sky band: the camera's vertical tan, its aspect, and the screen line (NDC y) the far railing sits on — the picture's foot hides just under it */
-    place(cam, tanV, aspect, lineY) {
-      const y0 = lineY - 0.16, hh = (1.0 - y0) / 2, hw = 1.02;
+    place(cam, tanV, aspect, lineY, band = 0) {
+      // (P7 — `band` = the band's own half height, FIXED while a camera that follows moves the line: the picture never stretches; 0 = from the line to the top)
+      const y0 = lineY - 0.16, hh = band > 0 ? band : (1.0 - y0) / 2, hw = 1.02;
       camTan = tanV; camAsp = aspect; bandY = lineY + (1 - lineY) * 0.6;
       skyMesh.position.set(0, (y0 + hh) * tanV * SKY_D, -SKY_D); skyMesh.scale.set(hw * tanV * aspect * SKY_D, hh * tanV * SKY_D, 1);
       // the picture: on a phone its whole height, a window of its width round the look's own middle; on a WIDE screen its whole width and only

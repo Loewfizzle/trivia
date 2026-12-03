@@ -22,6 +22,9 @@ attribute vec4 aW;
 attribute vec4 aAnim;
 attribute vec4 aTint;
 attribute float paint;
+#ifdef LO_TWIST
+attribute float aTwist;
+#endif
 vec3 loRot(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void loPose(float row, int b, out vec4 q, out vec3 t) {
   float r = floor(row); float f = row - r;
@@ -46,13 +49,20 @@ void loSkin(vec3 p, vec3 n, out vec3 op, out vec3 on) {
   if (aW.y > 0.0) { loBone(aJ.y, q, t); op += aW.y * (loRot(q, p) + t); on += aW.y * loRot(q, n); }
   if (aW.z > 0.0) { loBone(aJ.z, q, t); op += aW.z * (loRot(q, p) + t); on += aW.z * loRot(q, n); }
   if (aW.w > 0.0) { loBone(aJ.w, q, t); op += aW.w * (loRot(q, p) + t); on += aW.w * loRot(q, n); }
+#ifdef LO_TWIST
+  // P7 — THE UPPER BODY SWINGS TO THE AIM: everything above the belt (by its height in the bind pose, eased over the waist) turns about
+  // the body's own upright by aTwist — the legs keep facing the way they run
+  float lk = aTwist * smoothstep(0.86, 1.22, p.y); float lc = cos(lk); float ls = sin(lk);
+  op = vec3(lc * op.x + ls * op.z, op.y, lc * op.z - ls * op.x); on = vec3(lc * on.x + ls * on.z, on.y, lc * on.z - ls * on.x);
+#endif
 }
 `;
 const VARY = 'varying float vLoFlash; varying vec4 vLoTint; varying float vLoPaint;';
 
 /** the lit material of a skinned kind: three's standard material + the skin in its vertex stage + THE PAINT's tint + the flash */
-export function skinMaterial(model, { rough = 0.62, metal = 0.08, glow = 1 } = {}) {
+export function skinMaterial(model, { rough = 0.62, metal = 0.08, glow = 1, twist = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: rough, metalness: metal, vertexColors: true, flatShading: model.flat, side: model.double ? THREE.DoubleSide : THREE.FrontSide });
+  if (twist) m.defines = { ...(m.defines || {}), LO_TWIST: '' };
   if (model.map) m.map = model.map;
   if (model.glow) { m.emissiveMap = model.glow; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = glow; }
   const U = { uPose: { value: model.pose } };
@@ -68,7 +78,7 @@ export function skinMaterial(model, { rough = 0.62, metal = 0.08, glow = 1 } = {
       .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, vLoTint.rgb * (0.3 + 2.2 * dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), vLoPaint * vLoTint.a);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(vLoFlash) * 1.6;');
   };
-  const key = `lo-skin-${model.double ? 1 : 0}-${model.flat ? 1 : 0}-${model.map ? 1 : 0}-${model.glow ? 1 : 0}`;   // (made ONCE: three asks for it at every draw)
+  const key = `lo-skin-${model.double ? 1 : 0}-${model.flat ? 1 : 0}-${model.map ? 1 : 0}-${model.glow ? 1 : 0}-${twist ? 1 : 0}`;   // (made ONCE: three asks for it at every draw)
   m.customProgramCacheKey = () => key;
   return m;
 }
@@ -89,13 +99,16 @@ void main() { vec3 g = uK > 0.0 ? texture2D(uGlow, vUv).rgb * uK : vec3(0.0); gl
 
 // ---------------------------------------------------------------- ONE KIND = one instanced mesh (+ its glow twin)
 /** a model + how many at most → the kind: its meshes, its per-instance state (typed arrays), `place` + `update` (zero garbage) */
-export function createKind(model, { max, glow = 1, rough, metal } = {}) {
+export function createKind(model, { max, glow = 1, rough, metal, twist = false } = {}) {
   const geo = model.geo;
   const anim = new Float32Array(max * 4), tint = new Float32Array(max * 4);
   const aAnim = new THREE.InstancedBufferAttribute(anim, 4).setUsage(THREE.DynamicDrawUsage);
   const aTint = new THREE.InstancedBufferAttribute(tint, 4).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aAnim', aAnim); geo.setAttribute('aTint', aTint);
-  const mat = skinMaterial(model, { glow, rough, metal });
+  // (P7 — `twist`: an upper-body turn an instance (the troopers': the gun swings to its aim while the legs run where the thumb says))
+  const tw = twist ? new Float32Array(max) : null, aTwist = twist ? new THREE.InstancedBufferAttribute(tw, 1).setUsage(THREE.DynamicDrawUsage) : null;
+  if (aTwist) geo.setAttribute('aTwist', aTwist);
+  const mat = skinMaterial(model, { glow, rough, metal, twist });
   const mesh = new THREE.InstancedMesh(geo, mat, max);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.layers.set(0);
   const twinMat = skinGlowMaterial(model);
@@ -107,7 +120,7 @@ export function createKind(model, { max, glow = 1, rough, metal } = {}) {
   const cur = new Int16Array(max), old = new Int16Array(max), curT = new Float32Array(max), oldT = new Float32Array(max);
   const rate = new Float32Array(max).fill(1), fade = new Float32Array(max), fadeDur = new Float32Array(max), flash = new Float32Array(max), scrub = new Uint8Array(max);
   const K = {
-    model, mesh, twin, max, ids, list, rate, flash, curT, cur,
+    model, mesh, twin, max, ids, list, rate, flash, curT, cur, twist: tw,
     get count() { return mesh.count; },
     set count(n) { mesh.count = n; twin.count = n; },
     /** a clip by its number; `fade` s of cross-fade from what played (the same clip again: nothing changes) */
@@ -142,7 +155,7 @@ export function createKind(model, { max, glow = 1, rough, metal } = {}) {
         anim[i * 4 + 2] = w;
         anim[i * 4 + 3] = flash[i];
       }
-      aAnim.needsUpdate = true; mesh.instanceMatrix.needsUpdate = true;
+      aAnim.needsUpdate = true; mesh.instanceMatrix.needsUpdate = true; if (aTwist) aTwist.needsUpdate = true;
     },
     /** a one-shot's end (s) — the view knows when a death has fallen */
     lenOf: clip => list[clip].len,

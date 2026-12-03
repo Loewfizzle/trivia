@@ -32,12 +32,12 @@ import { pageDb } from './lab-db-page.js';
 import { createNet, createHist, hostMatch, takeSeat, startMatch, roomDelay, MATCH_RE, loRoot } from './net.js';
 import { replayTree } from './replay.js';
 import { botInput, botMemory } from './bot.js';
-import { packInput, lockHalves, gunHalf, pickHalf, labOf, awardsOf, causeName, bossWave, LOCK_RELEASE, STOP, STOP_BYTE, UP, DOWNED, VOTE_ON, VOTE_OFF, PH_OPEN, PH_WAVE, PH_PICK, PH_REST, A_DROP, offerOf } from './engine.js';
+import { lockHalves, gunHalf, pickHalf, labOf, awardsOf, causeName, bossWave, speedOf, LOCK_RELEASE, STOP_BYTE, UP, DOWNED, VOTE_ON, VOTE_OFF, PH_OPEN, PH_WAVE, PH_PICK, PH_REST, A_DROP, offerOf } from './engine.js';
 import { IDLE, WAKING, PLAYING } from './lockstep.js';
 import { createView, SEAT_COLORS, SEAT_NAMES } from './lab-view.js';
-import { ownAhead } from './feel.js';
+import { ownAhead, ownNow, createThumb } from './feel.js';
 import { benchResim } from './lab-bench.js';
-import { FP, ALIEN, NET, TICK_MS, TICK_HZ, GUNS, CARDS, CATS, RARE_NAMES, PICK, EVENTS } from './tuning.js';
+import { FP, ALIEN, NET, TICK_MS, TICK_HZ, GUNS, CARDS, CATS, RARE_NAMES, PICK, EVENTS, STICK } from './tuning.js';
 import { createLocalDb, localBot } from './lab-local.js';
 import { inputStats } from './hold.js';
 import { seedFor, skyOf, skyRow } from './look.js';
@@ -63,7 +63,14 @@ const OPT = {
   // line, always on) · `?hud=0` (nothing over the canvas in a wave — the A/B for the page's own words)
   view2d: P.get('view') === '2d', look: ['day', 'night', 'auto'].includes(P.get('look')) ? P.get('look') : '', sky: P.has('sky') ? (num('sky', 0) ? 1 : 0) : -1,
   tier: P.has('tier') ? Math.max(0, Math.min(2, Math.floor(num('tier', 2)))) : null, bg: P.get('bg') === 'full' ? 'full' : 'half', fps: P.get('fps') === '1', hud: P.get('hud') !== '0',
+  // P7 — FEEL: `?stick=s|m|l|p6` (the throw: 30 · 45 · 60 pt; p6 = P6's stick as it was) · `?dirs=16` (the old 16 directions, on / off) ·
+  // `?accel=eased` (P6's own trooper: the thumb's direction NOW + an ease, never the thumb's integral) · `?face=aim` (P6's facing: the whole
+  // body turns to the target) · `?cam=roof` (P6's whole-roof camera) · `?tall=N` (the trooper's height on an upright phone, pt) · `?juice=0`
+  stick: ['s', 'm', 'l', 'p6'].includes(P.get('stick')) ? P.get('stick') : 's', dirs16: P.get('dirs') === '16', eased: P.get('accel') === 'eased',
+  face: P.get('face') === 'aim' ? 'aim' : 'thumb', cam: P.get('cam') === 'roof' ? 'roof' : 'follow', tall: Math.max(42, Math.min(120, Math.floor(num('tall', 0)))) , juice: P.get('juice') !== '0',
 };
+if (!P.has('tall')) OPT.tall = 0;   // (0 = the view's own number — view3d.js#CAM.tall)
+OPT.instant = OPT.dirs16 || OPT.eased;
 const stored = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch { /* fine */ } };
 /** THE STARTING GUN: the one tapped on the start screen (kept on this phone); `?gun=0|1` picks it for a test */
@@ -83,45 +90,53 @@ const code = () => 'bcdfghjklmnpqrstvwxz'.split('').sort(() => Math.random() - 0
 let db = null, uid = '', net = null, view = null, match = '', isHost = false, seats = {}, raf = 0, beat = 0, panelOn = P.get('net') === '1', lastFrame = 0, dropped = false, silent = false;
 const bots = [];   // { w, id, uid, seat, stats, over, ready }
 const mem = botMemory(), lockQ = [];
-let move = STOP, cutDone = false;
+let cutDone = false;
+// P7 — THE THUMB: its vector (a direction × how far it is dragged) added up frame by frame — feel.js#createThumb
+const thumb = createThumb(), SK = STICK[OPT.stick];
 // (YOUR THUMB: how long from a thumb that starts to move until the DRAWN own trooper moves — measured on this device, in the frame loop)
 //  `ahead` = how many of those answers came while the WORLD's own trooper had not moved yet: the picture answered, not the network)
 const feel = { at: 0, frames: 0, lx: 0, ly: 0, still: 0, n: 0, last: 0, lastFrames: 0, ahead: 0, wx: 0, wy: 0, hist: createHist(1, 600) };
-function setMove(m) {
-  if (m === move) return;
-  if (move === STOP && m !== STOP && feel.still >= 2 && !feel.at && net && net.L && net.stats.me >= 0) {
-    feel.at = performance.now(); feel.frames = 0; feel.wx = net.L.P.tx[net.stats.me]; feel.wy = net.L.P.ty[net.stats.me];
-  }
-  move = m;
+/** is the own trooper drawn from the thumb's integral now? (it stands, its seat plays, the run is on — and the lab did not ask for P6's way) */
+const liveThumb = (L, W, me) => OPT.predict && !OPT.instant && !OPT.auto && me >= 0 && W.tst[me] === UP && L.mode[me] === PLAYING && !W.over;
+/** the thumb's vector from now on: (x, y) = a direction × 0 … 1 (0, 0 = lifted) */
+function setThumb(x, y) {
+  // (`?dirs=16`: the old stick — one of 16 directions, on / off)
+  if (OPT.dirs16 && (x || y)) { const a = Math.round(Math.atan2(y, x) / (Math.PI / 8)) * (Math.PI / 8); x = Math.cos(a); y = Math.sin(a); }
+  const L = net && net.L, me = net ? net.stats.me : -1, now = performance.now(), was = thumb.on;
+  thumb.set(x, y, now, L && liveThumb(L, L.P, me) ? speedOf(L.P, me) : 0);
+  if (!was && thumb.on && feel.still >= 2 && !feel.at && L && me >= 0) { feel.at = now; feel.frames = 0; feel.wx = L.P.tx[me]; feel.wy = L.P.ty[me]; }
 }
-const out2 = [0, 0], DRAW = { me: -1, now: 0, a: 1, stick: null, countdown: 0, stalled: false, own: false };
+const out2 = [0, 0], DRAW = { me: -1, now: 0, a: 1, stick: null, countdown: 0, stalled: false, own: false, mvx: 0, mvy: 0, thumb: false };
 let bench = null;
-const stick = { on: false, id: -1, x0: 0, y0: 0, x: 0, y: 0, at: 0, moved: false };
+const stick = { on: false, id: -1, x0: 0, y0: 0, x: 0, y: 0, at: 0, moved: false, r: SK.throw, dot: OPT.stick === 'p6' ? 20 : 8 };
 const keys = new Set();
 // (a measured session: the runs + every client's totals)
 const session = { started: 0, runs: [], clients: {}, rtt: createHist(), ack: createHist(), verifyDown: 0, verifyUp: 0, done: false, gaveUp: false, hangs: [] };
 /** a HANG (a wait of ≥ 250 ms of someone's confirmed world): when (this device's clock), who saw it, on which seat, how long, which class */
 const noteHang = (who, d) => { if (session.hangs.length < 600) session.hangs.push({ at: Date.now(), who, seat: d.seat, ms: d.ms, cls: d.cls, all: !!d.all }); };
 void skyRow;
-window.__lo = { session, get v3() { return !!V3; }, get net() { return net; }, get match() { return match; }, get view() { return view; }, get bench() { return bench; }, bots, meter, feel, result: null, opt: OPT,
+window.__lo = { session, get v3() { return !!V3; }, get net() { return net; }, get match() { return match; }, get view() { return view; }, get bench() { return bench; }, bots, meter, feel, thumb, stick, result: null, opt: OPT,
   /** the measure tool's last step: the host removes the session's last match (a finished run — the rules let its host) so nothing is left in the database */
   clean: () => (isHost && match && db ? db.remove(loRoot(match)).then(() => true, () => false) : Promise.resolve(false)) };
 
 // ---- the input: the floating stick (lower half) + a tap on an alien (the top two-thirds) + the keys
-function input() {
+function input(tick) {
   const L = net && net.L, me = net ? net.stats.me : -1;
   if (!L || me < 0) return STOP_BYTE;
   if (OPT.auto) return botInput(L.P, me, mem, OPT.skill);   // (a bot looks at THE PICTURE's world, like a thumb does)
   const W = L.P;
+  let half = 0;
   // (THE OPENING: the starting gun rides on the byte until the world holds it · THE PICK: the tapped card — then, in OVERTIME, the vote)
-  if (W.ph === PH_OPEN) { lockQ.length = 0; return packInput(move, W.tgun[me] === gun ? 0 : gunHalf(gun)); }
-  if (W.ph === PH_PICK) {
+  if (W.ph === PH_OPEN) { lockQ.length = 0; if (W.tgun[me] !== gun) half = gunHalf(gun); }
+  else if (W.ph === PH_PICK) {
     lockQ.length = 0;
-    if (pickWant >= 0 && W.tpk[me] < 0) return packInput(move, pickHalf(pickWant));
-    if (W.won && (W.tvt[me] === 1) !== voteWant) return packInput(move, voteWant ? VOTE_ON : VOTE_OFF);
-    return packInput(move, 0);
-  }
-  return packInput(move, lockQ.length ? lockQ.shift() : 0);
+    if (pickWant >= 0 && W.tpk[me] < 0) half = pickHalf(pickWant);
+    else if (W.won && (W.tvt[me] === 1) !== voteWant) half = voteWant ? VOTE_ON : VOTE_OFF;
+  } else if (lockQ.length) half = lockQ.shift();
+  // P7 — THE TICK's BYTE = what the thumb WALKED since the last one (64 directions × 3 speeds; the rest is carried) — a trooper that is
+  // not drawn from the integral (downed: its crawl; P6's way) = the thumb as it is now
+  // (`tick` plays `delay` ticks after the clock tick it is sampled for: how long ago THAT tick began = what the thumb walked since is the next byte's)
+  return liveThumb(L, W, me) ? thumb.take(performance.now(), speedOf(W, me), half, (net.clock() - (tick - net.stats.delay)) * TICK_MS) : thumb.plain(half);
 }
 function tapAt(px, py) {
   const L = net && net.L, me = net ? net.stats.me : -1;
@@ -136,23 +151,30 @@ function wireInput(canvas) {
   const pos = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.height]; };
   canvas.addEventListener('pointerdown', e => {
     const [x, y, hh] = pos(e);
-    if (y > hh / 2 && !stick.on) { stick.on = true; stick.id = e.pointerId; stick.x0 = stick.x = x; stick.y0 = stick.y = y; stick.at = performance.now(); stick.moved = false; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine */ } paintStick(); }
-    else if (y <= hh * 2 / 3) tapAt(x, y);
+    // P7 — THE STICK IS FLOATING: it appears where the thumb lands, anywhere in the lower two thirds (the page's own buttons sit over the
+    // canvas: a touch on one never gets here). Above that — or a second finger while the stick is held — = a TAP (the lock-on)
+    if (!stick.on && y > hh * (100 - STICK.zone) / 100) { stick.on = true; stick.id = e.pointerId; stick.x0 = stick.x = x; stick.y0 = stick.y = y; stick.at = performance.now(); stick.moved = false; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine */ } paintStick(); }
+    else tapAt(x, y);
     e.preventDefault();
   });
   canvas.addEventListener('pointermove', e => {
     if (!stick.on || e.pointerId !== stick.id) return;
-    const [x, y] = pos(e), dx = x - stick.x0, dy = y - stick.y0, d = Math.hypot(dx, dy);
-    stick.x = d > 44 ? stick.x0 + dx / d * 44 : x; stick.y = d > 44 ? stick.y0 + dy / d * 44 : y;
-    if (d > 10) { stick.moved = true; setMove(((Math.round(Math.atan2(dy, dx) / (Math.PI / 8)) % 16) + 16) % 16); } else setMove(STOP);
+    const [x, y] = pos(e);
+    let dx = x - stick.x0, dy = y - stick.y0, d = Math.hypot(dx, dy);
+    // IT FOLLOWS THE THUMB: dragged past its edge the base slides along — the thumb is never further than the throw from it, so a
+    // reversal is a flick of one throw, never a swipe back across the screen
+    if (SK.follow && d > SK.throw) { stick.x0 = x - dx / d * SK.throw; stick.y0 = y - dy / d * SK.throw; dx = x - stick.x0; dy = y - stick.y0; d = SK.throw; }
+    stick.x = d > SK.throw ? stick.x0 + dx / d * SK.throw : x; stick.y = d > SK.throw ? stick.y0 + dy / d * SK.throw : y;
+    // A SHORT THROW: the speed grows with the drag past a tiny dead zone, full at the edge (p6: on / off)
+    if (d > SK.dead) { const m = SK.follow ? Math.min(1, (d - SK.dead) / (SK.throw - SK.dead)) : 1; stick.moved = true; setThumb(dx / d * m, dy / d * m); } else setThumb(0, 0);
     paintStick();
   });
   const up = e => {
     if (!stick.on || e.pointerId !== stick.id) return;
-    const [x, y, hh] = pos(e);
-    // (a quick touch that never moved, in the band where the stick's half and the tap's two-thirds overlap = a tap)
-    if (!stick.moved && performance.now() - stick.at < 250 && y <= hh * 2 / 3) tapAt(x, y);
-    stick.on = false; setMove(keyMove()); paintStick();
+    const [x, y] = pos(e);
+    // (a quick touch that never left the dead zone = a tap, wherever it was)
+    if (!stick.moved && performance.now() - stick.at < STICK.tapMs) tapAt(x, y);
+    stick.on = false; keyMove(); paintStick();
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 }
@@ -161,15 +183,16 @@ function paintStick() {
   if (!hud || !hud.stick) return;
   hud.stick.hidden = hud.knob.hidden = !stick.on;
   if (!stick.on) return;
-  hud.stick.style.transform = `translate3d(${stick.x0 - 44}px, ${stick.y0 - 44}px, 0)`; hud.knob.style.transform = `translate3d(${stick.x - 20}px, ${stick.y - 20}px, 0)`;
+  hud.stick.style.transform = `translate3d(${stick.x0 - stick.r}px, ${stick.y0 - stick.r}px, 0)`; hud.knob.style.transform = `translate3d(${stick.x - stick.dot}px, ${stick.y - stick.dot}px, 0)`;
 }
-const KEY_DIR = { '1,0': 0, '1,1': 2, '0,1': 4, '-1,1': 6, '-1,0': 8, '-1,-1': 10, '0,-1': 12, '1,-1': 14 };
+/** the keys → the thumb's vector (WASD / the arrows: eight ways, full speed) */
 function keyMove() {
   const x = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0), y = (keys.has('ArrowDown') || keys.has('s') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') ? 1 : 0);
-  return x || y ? KEY_DIR[`${x},${y}`] : STOP;
+  const k = x && y ? Math.SQRT1_2 : 1;
+  setThumb(x * k, y * k);
 }
-addEventListener('keydown', e => { keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (!stick.on) setMove(keyMove()); });
-addEventListener('keyup', e => { keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (!stick.on) setMove(keyMove()); });
+addEventListener('keydown', e => { keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (!stick.on) keyMove(); });
+addEventListener('keyup', e => { keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (!stick.on) keyMove(); });
 
 // ---- the bots
 function addBot() {
@@ -281,8 +304,12 @@ function runScreen() {
   app.replaceChildren(h('section.lo-run', { class: OPT.hud ? '' : 'lo-nohud' }, canvas, top, btn, buildBtn, build, boss, note, banner, pick, alarmEl, stickEl, knob, count, fpsEl, panel));
   const seed = (net.info().meta && net.info().meta.seed) >>> 0;
   if (view) { try { view.close(); } catch { /* already gone */ } view = null; }
-  view = V3 ? V3.createView3D(canvas, { seed, tier: OPT.tier, bg: OPT.bg, reduce: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches }) : createView(canvas);
+  view = V3 ? V3.createView3D(canvas, { seed, tier: OPT.tier, bg: OPT.bg, reduce: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, cam: OPT.cam, tall: OPT.tall, face: OPT.face, juice: OPT.juice }) : createView(canvas);
   wireInput(canvas);
+  // (P7 — the stick's ring = its throw; a thin ring + a dot — p6: the old ring + knob)
+  stickEl.style.width = stickEl.style.height = `${SK.throw * 2}px`; knob.style.width = knob.style.height = `${stick.dot * 2}px`;
+  if (OPT.stick === 'p6') { stickEl.classList.add('lo-stick-p6'); knob.classList.add('lo-knob-p6'); }
+  thumb.reset(); stick.on = false;
   hud = { top, banner, alarmEl, panel, boss, bossFill, note, pick, build, buildBtn, at: 0, wRate: null, stick: V3 ? stickEl : null, knob, count: V3 ? count : null, fps: fpsEl, cd: -1, seed };
   if (net.L) net.L.view = true;   // (the lockstep keeps each rollback's correction for this view to ease)
   // (what the DEEPEST rollback costs on this device — once, in the countdown: the window's ticks with the alien pool full)
@@ -321,11 +348,16 @@ function step(now, draw) {
   if (draw) {
     const c = net.clock(), wall = Math.floor(c), phase = c - wall;
     DRAW.me = me; DRAW.now = now; DRAW.a = W.tick > wall ? phase : 1; DRAW.stick = stick.on ? stick : null; DRAW.countdown = net.countdown(); DRAW.stalled = net.stats.frozen; DRAW.own = me >= 0;
+    // (the thumb's vector now: the own trooper's body faces it AT ONCE — view3d.js; a bot brain has none: the view reads the world's own move)
+    DRAW.mvx = OPT.auto ? 0 : thumb.vx; DRAW.mvy = OPT.auto ? 0 : thumb.vy; DRAW.thumb = !OPT.auto;
     if (me >= 0) {
-      // THE INSTANT OWN TROOPER: the picture's own trooper + this thumb's pending inputs (+ its direction now) — else the world's, as blended
-      if (OPT.predict && W.tst[me] === UP && L.mode[me] === PLAYING && !W.over) {
+      // THE OWN TROOPER = THE THUMB'S WHOLE WALK up to this frame (P7 — feel.js#ownNow): the picture's own trooper + every sampled tick it
+      // has not run + what the thumb walked since. P6's way (`?accel=eased` / `?dirs=16`, a bot brain): the pending inputs + the thumb's
+      // direction now for the part of the tick that is on. Else the world's, as blended
+      if (liveThumb(L, W, me)) { thumb.feed(now, speedOf(W, me)); ownNow(W, me, net.mine, net.prod(), thumb, out2); }
+      else if (OPT.predict && W.tst[me] === UP && L.mode[me] === PLAYING && !W.over) {
         const to = net.prod();
-        ownAhead(W, me, net.mine, to, OPT.auto ? -1 : move, phase, out2);   // (the bot brain has no thumb to read ahead: its last sampled tick is blended in)
+        ownAhead(W, me, net.mine, to, OPT.auto ? -1 : thumb.peek(), phase, out2);   // (the bot brain has no thumb to read ahead: its last sampled tick is blended in)
       } else view.at(W, me, DRAW.a, out2);
       view.own.aim(out2[0], out2[1], now);
       const dx = view.own.x - feel.lx, dy = view.own.y - feel.ly, moved = dx * dx + dy * dy > 256;

@@ -11,7 +11,7 @@ import * as T from '../js/games/lightsout/tuning.js';
 import { seedRng, nextRng } from '../js/games/lightsout/rng.js';
 import { botInput, botMemory } from '../js/games/lightsout/bot.js';
 
-const { createState, resetState, stepInto, hashOf, DX, DY, DIRS, STOP, STOP_BYTE, AWAY_BYTE, VOTE_ON, VOTE_OFF, packInput, lockHalves, gunHalf, pickHalf, LOCK_RELEASE, UP, DOWNED, OUT,
+const { createState, resetState, stepInto, hashOf, DX, DY, DIRS, STOP, MVX, MVY, MDIRS, MAGS, MOVES, HALF_KEEP, HALF_STOP, KEEP_BYTE, packMove, packHalf, moveOf, halfOf, goOn, moveTrooper, speedOf, STOP_BYTE, AWAY_BYTE, VOTE_ON, VOTE_OFF, packInput, lockHalves, gunHalf, pickHalf, LOCK_RELEASE, UP, DOWNED, OUT,
   PH_OPEN, PH_WAVE, PH_PICK, PH_REST, K_WALKER, K_SWARMER, K_BRUTE, K_OVERLORD, A_DROP, A_MOVE, A_WIND, A_DASH, A_REC, A_WIND2, CAUSE_DOWN, CAUSE_CAP, CAUSE_CALL, causeName, labOf, awardsOf, bossWave, darkWave, canSee, solidAt } = E;
 const { FP, ARENA, GAP, BOXES, WRECK, RAILS, GATE, BEAMS, HELIPAD, STARTS, TROOPER, GUNS, SHOT, CARDS, PICK, ALIEN, WALKER, SWARMER, BRUTE, OVERLORD, SCALE, BOSS_SCALE, WAVES, OVERTIME, EVENTS, CRASH, WAVE,
   CEILING_TICKS, TICK_HZ, TICK_MS, HASH_EVERY, NET, MAX_TROOPERS } = T;
@@ -48,7 +48,7 @@ const dist = (S, i, a) => Math.hypot(S.tx[i] - S.ax[a], S.ty[i] - S.ay[a]) / FP;
 const clear = S => { for (let a = 0; a < ALIEN.max; a++) S.aon[a] = 0; S.alive = 0; S.lw = S.ls = S.lb = S.lo = S.cast = 0; return run(S, 1); };
 
 test('PURE: the rules import only their own files — no view, no DOM, no database, no clock, no dice but the seed\'s', () => {
-  const allow = { 'engine.js': ['./tuning.js', './rng.js'], 'tuning.js': [], 'rng.js': [], 'lockstep.js': ['./engine.js', './tuning.js'], 'replay.js': ['./lockstep.js', './engine.js', './tuning.js'], 'bot.js': ['./tuning.js', './engine.js', './rng.js'], 'hold.js': ['./tuning.js'] };
+  const allow = { 'engine.js': ['./tuning.js', './rng.js'], 'tuning.js': [], 'rng.js': [], 'lockstep.js': ['./engine.js', './tuning.js'], 'replay.js': ['./lockstep.js', './engine.js', './tuning.js'], 'bot.js': ['./tuning.js', './engine.js', './rng.js'], 'hold.js': ['./tuning.js', './engine.js'] };
   for (const f of PURE) {
     const src = code(`${LO}${f}`);
     assert.deepEqual([...src.matchAll(/from '([^']+)'/g)].map(m => m[1]).sort(), [...allow[f]].sort(), `${f}: its imports`);
@@ -69,6 +69,15 @@ test('INTEGERS: every tuning number is a whole number; the 16 directions are an 
     assert.equal(DX[(d + 8) % 16] + DX[d], 0, 'the opposite direction is the exact mirror'); assert.equal(DY[(d + 8) % 16] + DY[d], 0);
     assert.equal(DX[(d + 4) % 16] + DY[d], 0, 'a quarter turn swaps the axes'); assert.equal(DY[(d + 4) % 16], DX[d]);
     const len = Math.sqrt(DX[d] ** 2 + DY[d] ** 2); assert.ok(Math.abs(len - 1024) < 1.5, `direction ${d} is a unit step (× 1024): ${len}`);
+  }
+  // P7 — A TROOPER's 64 DIRECTIONS: the same kind of table, a LITERAL; every 4th = one of the 16 (the old stick at full speed walks as it did)
+  assert.deepEqual([MDIRS, MAGS, MOVES, MVX.length, MVY.length], [64, 3, 192, 64, 64]);
+  for (let d = 0; d < 64; d++) {
+    assert.ok(Number.isInteger(MVX[d]) && Number.isInteger(MVY[d]));
+    assert.equal(MVX[(d + 32) % 64] + MVX[d], 0, 'the opposite direction is the exact mirror'); assert.equal(MVY[(d + 32) % 64] + MVY[d], 0);
+    assert.equal(MVX[(d + 16) % 64] + MVY[d], 0, 'a quarter turn swaps the axes'); assert.equal(MVY[(d + 16) % 64], MVX[d]);
+    const len = Math.sqrt(MVX[d] ** 2 + MVY[d] ** 2); assert.ok(Math.abs(len - 1024) < 1.5, `direction ${d} of 64 is a unit step (× 1024): ${len}`);
+    if (d % 4 === 0) assert.deepEqual([MVX[d], MVY[d]], [DX[d / 4], DY[d / 4]], 'every 4th of the 64 = one of the 16');
   }
   assert.ok(ARENA.w * FP < 2 ** 31 && ARENA.h * FP < 2 ** 31 && (ARENA.w * FP) ** 2 + (ARENA.h * FP) ** 2 < 2 ** 53, 'positions fit an Int32; a squared distance is an exact double');
 });
@@ -102,7 +111,19 @@ test('THE DICE: xorshift32 — 32-bit whole numbers, never 0, the same stream fo
 });
 
 test('THE INPUT = ONE BYTE: a move × a half; TAP AN ALIEN = a lock-on (two ticks wide) until it dies or leaves range, then the nearest again', () => {
-  assert.deepEqual([STOP_BYTE, AWAY_BYTE, packInput(0), packInput(15, 14), packInput(STOP, 14), packInput(99), packInput(-1)], [240, 255, 0, 239, 254, 240, 240]);
+  // (P7's byte: 0 … 191 a move — 64 directions × 3 speeds · 192 STOP · 193 … 206 a half while the last move goes on · 207 … 220 a half + stop · 221 KEEP · 255 AWAY)
+  assert.deepEqual([STOP_BYTE, HALF_KEEP, HALF_STOP, KEEP_BYTE, AWAY_BYTE], [192, 193, 207, 221, 255]);
+  assert.deepEqual([packInput(0), packInput(15), packInput(15, 14), packInput(STOP, 14), packInput(99), packInput(-1)], [2, 182, 206, 220, 192, 192], 'the 16-direction way: one of the 16 at full speed; with a half = keep going / stop');
+  assert.deepEqual([packMove(0), packMove(63), packMove(5, 1), packMove(5, 2), packMove(64 + 5, 9), packMove(5, 0), packMove(-1)], [2, 191, 15, 16, 17, 192, 192]);
+  assert.deepEqual([packHalf(1), packHalf(14), packHalf(1, true), packHalf(14, true)], [207, 220, 193, 206]);
+  for (let b = 0; b < 256; b++) {
+    const h = halfOf(b), m = moveOf(b, 77);
+    assert.ok(h >= 0 && h <= 14 && m >= 0 && m <= MOVES, `byte ${b}`);
+    assert.equal(h > 0, b >= 193 && b <= 220, `byte ${b}: a half only in its two bands`);
+    assert.equal(m, b < 192 ? b : (b >= 193 && b <= 206) || b === 221 ? 77 : MOVES, `byte ${b}: its move (KEEP = the tick before's)`);
+    assert.equal(goOn(b), b <= 192 ? b : (b >= 193 && b <= 206) || b === 221 ? KEEP_BYTE : STOP_BYTE, `byte ${b}: THE GUESS never carries a half`);
+    assert.equal(halfOf(goOn(b)), 0);
+  }
   assert.deepEqual([lockHalves(0), lockHalves(63), lockHalves(LOCK_RELEASE), gunHalf(0), gunHalf(1), pickHalf(0), pickHalf(2)], [[1, 1], [5, 8], [14, 14], 1, 2, 1, 3]);
   assert.ok(ALIEN.max <= LOCK_RELEASE && PICK.n < VOTE_ON && VOTE_OFF <= 14, 'every alien slot has an id; the last id = let go; the pick\'s halves do not overlap');
   const S = field(1), inp = bytes();
@@ -519,4 +540,41 @@ test('ZERO GARBAGE IN A TICK: the world is typed arrays made once; stepInto + ha
   for (let i = 0; i < 6000 && !R.over; i++) { for (let k = 0; k < 4; k++) inp[k] = botInput(R, k, mem[k], 2); assert.equal(stepInto(R, inp), R); }
   assert.ok(R.wave >= 8 && R.wreck > 0, `the run went through its events (wave ${R.wave})`);
   const after = new Map(E.viewsOf(R)); for (const [k, v] of before) assert.equal(after.get(k), v, `S.${k} is still the array it was`);
+});
+
+test('P7 — FULL-ANALOG MOVE: one of 64 directions at a third · two thirds · all of the speed; the old 16 at full speed walk exactly as they did; INSTANT START + STOP; a half\'s byte keeps the move of the tick before', () => {
+  const step = Math.floor(TROOPER.speed * FP / TICK_HZ), X0 = 180 * FP, Y0 = 160 * FP, inp = bytes();
+  const S = field(1);
+  for (let d = 0; d < 64; d++) for (let k = 1; k <= 3; k++) {
+    S.tx[0] = X0; S.ty[0] = Y0; inp[0] = packMove(d, k); stepInto(S, inp);
+    const st = k === 3 ? step : Math.floor(step * k / 3);
+    assert.deepEqual([S.tx[0] - X0, S.ty[0] - Y0], [Math.trunc(st * MVX[d] / 1024), Math.trunc(st * MVY[d] / 1024)], `direction ${d} of 64 at speed ${k}: one tick`);
+    assert.deepEqual([S.tdir[0], S.tmv[0]], [d, d * 3 + k - 1], 'the state holds the direction + the move');
+    assert.equal(speedOf(S, 0), step);
+  }
+  // the 16-direction way = every 4th of the 64 at full speed: the same step the old table gave
+  for (let m = 0; m < 16; m++) { S.tx[0] = X0; S.ty[0] = Y0; inp[0] = packInput(m); stepInto(S, inp); assert.deepEqual([S.tx[0] - X0, S.ty[0] - Y0], [Math.trunc(step * DX[m] / 1024), Math.trunc(step * DY[m] / 1024)]); }
+  // INSTANT START + STOP: the first tick of a move is a whole step, the tick the thumb lifts moves nothing (no ramp either way in the rules)
+  S.tx[0] = X0; S.ty[0] = Y0; inp[0] = STOP_BYTE; stepInto(S, inp); assert.deepEqual([S.tx[0], S.tmv[0]], [X0, MOVES]);
+  inp[0] = packMove(0); stepInto(S, inp); assert.equal(S.tx[0] - X0, step, 'full speed in its first tick');
+  inp[0] = STOP_BYTE; stepInto(S, inp); assert.equal(S.tx[0] - X0, step, 'it stops dead');
+  // A HALF's BYTE: "the move of the tick before goes on" (KEEP) or stop — the half is read as ever
+  S.tx[0] = X0; S.ty[0] = Y0;
+  inp[0] = packMove(16, 2); stepInto(S, inp); const y1 = S.ty[0];
+  inp[0] = packHalf(5, true); stepInto(S, inp); assert.equal(S.ty[0] - y1, y1 - Y0, 'a half + KEEP: the same step again'); assert.equal(S.tpd[0], 5, 'the half is pending (a lock-on\'s first)');
+  inp[0] = KEEP_BYTE; stepInto(S, inp); assert.equal(S.ty[0] - Y0, 3 * (y1 - Y0), 'KEEP (the lockstep\'s guess): on it goes');
+  inp[0] = packHalf(5); const y3 = S.ty[0]; stepInto(S, inp); assert.equal(S.ty[0], y3, 'a half + stop'); assert.equal(S.tmv[0], MOVES);
+  inp[0] = KEEP_BYTE; stepInto(S, inp); assert.equal(S.ty[0], y3, 'KEEP after a stop = it stands');
+  inp[0] = packMove(16); stepInto(S, inp); inp[0] = AWAY_BYTE; stepInto(S, inp); inp[0] = KEEP_BYTE; const y4 = S.ty[0]; stepInto(S, inp); assert.equal(S.ty[0], y4, 'a seat that was set aside does not walk on when it is back');
+  // moveTrooper = the tick's own move, KEEP included (the view's scratch copy carries the move code along)
+  const A = field(1), xs = new Int32Array([A.tx[0]]), ys = new Int32Array([A.ty[0]]);
+  let prev = A.tmv[0];
+  for (let t = 0; t < 400; t++) {
+    const b = t % 9 === 4 ? packHalf(1 + t % 14, t % 2 === 0) : t % 13 === 7 ? KEEP_BYTE : t % 31 === 0 ? STOP_BYTE : packMove((t * 7) % 64, 1 + t % 3);
+    prev = moveTrooper(xs, ys, 0, b, A, 0, prev); inp[0] = b; stepInto(A, inp);
+    assert.deepEqual([xs[0], ys[0], prev], [A.tx[0], A.ty[0], A.tmv[0]], `tick ${t}: the scratch copy = the world`);
+  }
+  // unknown bytes stand; the hash sees the move
+  for (const b of [222, 240, 254]) { S.tx[0] = X0; inp[0] = b; stepInto(S, inp); assert.equal(S.tx[0], X0, `byte ${b} = STOP`); }
+  const H1 = field(1), H2 = field(1); assert.equal(hashOf(H1), hashOf(H2)); H2.tmv[0] = 5; assert.notEqual(hashOf(H1), hashOf(H2), 'tmv is in the hash');
 });

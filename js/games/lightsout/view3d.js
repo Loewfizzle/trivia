@@ -3,12 +3,15 @@
 // circles and lines — the troopers' rings + health, every TELEGRAPH, the shots, the blasts, the zaps — as ONE instanced mesh INSIDE the 3D
 // picture: nothing over the canvas changes while a wave is on, FREEFALL's GL-HUD lesson). It only READS the engine's state; the same
 // interface as the gray box (lab-view.js#createView) so the lab swaps one for the other (`?view=2d`).
-// THE CAMERA stays at 50° (the plan's), FIXED on the whole roof: the skyline fills the band beyond the far railing, the streets show below
-// the near one. Characters + effects are P7's polish: this pass gives them their world and a plain, readable placing.
+// THE CAMERA stays at 50° (the plan's). P7 — FEEL (THE CAMERA RULE: "characters must be big enough to FEEL on an upright iPhone"): it
+// FOLLOWS the own trooper, close (the trooper CAM.tall pt high on an upright phone — P6's whole-roof camera, ~42 pt, was too far; the lab's
+// `?cam=roof` keeps it for the A/B); the skyline still fills the band beyond the far railing, the streets show below the near one.
+// P7 — FACING: a trooper's body + legs face THE THUMB at once; only its upper body + gun swing to the auto-aim (horde.js's twist) —
+// `?face=aim` = P6's way. P7 — BASIC JUICE: the hit's shake, the hurt edge, the muzzle flash, the hit sparks, a kill's ring (`?juice=0`).
 // ZERO GARBAGE IN A FRAME (HIGH RISE's LAG RULES): `draw` + everything it calls write numbers into typed arrays + uniforms made once.
 import * as THREE from 'three';
 import { FP, ARENA, WRECK, BEAMS, TROOPER, ALIEN, SHOT, WALKER, SWARMER, BRUTE, OVERLORD, GUNS, CRASH, TICK_MS, TICK_HZ, FX, GADGETS } from './tuning.js';
-import { UP, DOWNED, OUT, K_WALKER, K_SWARMER, K_BRUTE, K_OVERLORD, A_DROP, A_MOVE, A_WIND, A_DASH, A_REC, A_WIND2, NGD, G_DRONE, X_GREN, X_HOLE, X_BOOM, X_RING, dronePos } from './engine.js';
+import { UP, DOWNED, OUT, K_WALKER, K_SWARMER, K_BRUTE, K_OVERLORD, A_DROP, A_MOVE, A_WIND, A_DASH, A_REC, A_WIND2, NGD, G_DRONE, X_GREN, X_HOLE, X_BOOM, X_RING, dronePos, MOVES, MAGS, MVX, MVY } from './engine.js';
 import { createEase, createOwn } from './feel.js';
 import { loadModel, loaded, rateFor } from './models.js';
 import { createKind, createMarks, createBurst, createBloom } from './horde.js';
@@ -17,12 +20,23 @@ import { createWorld, PT_PER_M, LOWER_Y, floorY, LAYER_GLOW, LAYER_BG } from './
 import { skyOf, skyRow, firstFiles, LATER_FILES } from './look.js';
 import { createTiers } from '../kit/tiers.js';
 
-/** THE CAMERA (the plan's 50°; a tuning number): fixed on the whole roof — where the far edge + the near edge sit on the screen (NDC y) */
-export const CAM = Object.freeze({ tilt: 50, fov: 30, top: 0.5, topWide: 0.56, side: 0.965, bottom: -0.9 });
+/**
+ * THE CAMERA (the plan's 50°; tuning numbers). P6's fit (`?cam=roof`): fixed on the whole roof — where the far edge + the near edge sit
+ * on the screen (NDC y: top · topWide · side · bottom). P7 — IT FOLLOWS THE OWN TROOPER:
+ *   tall      the trooper's height on an upright phone (pt at 844 pt of screen height; the lab's `?tall=N`) — P6's whole roof = ~42
+ *   own       where the trooper stands on the screen (NDC y: a little under the middle — more of the roof AHEAD of it than behind)
+ *   follow    how fast the camera closes on it (1 / s): the trooper answers at once, the camera glides after it
+ *   farLine   the far railing never sits lower than this (NDC y): the skyline band keeps its place beyond it
+ *   nearLine  the near edge never sits higher than this: the streets below stay a band, not half the screen
+ *   sideM     how far past a side railing the picture may look (m) · minH the screen height the size is worked out for at least (a phone held sideways)
+ */
+export const CAM = Object.freeze({ tilt: 50, fov: 30, top: 0.5, topWide: 0.56, side: 0.965, bottom: -0.9, tall: 72, own: -0.12, follow: 7, farLine: 0.45, nearLine: -0.7, sideM: 0.9, minH: 560 });
+/** P7 — BASIC JUICE (view only; never with reduced motion where it MOVES the picture): the shake's size (m) + how fast it dies · what adds to it */
+export const JUICE = Object.freeze({ shakeX: 0.11, shakeY: 0.14, die: 2.4, hurt: 0.45, brute: 0.3, slam: 0.7, land: 0.9, edge: 0.8, low: 0.34, pops: 16, popS: 0.2, sparks: 6 });
 /** the four players' colours (red = danger only, no gold): CYAN · BLUE · VIOLET · WHITE — linear RGB */
 export const PLAYER_RGB = Object.freeze([[0.05, 0.85, 1.0], [0.16, 0.36, 1.0], [0.55, 0.22, 1.0], [0.92, 0.94, 1.0]]);
 const ASSET = new URL('../../../assets/lightsout/', import.meta.url);
-const NA = ALIEN.max, NT = 4, MARKS = 512, TAU = 6.2832;
+const NA = ALIEN.max, NT = 4, MARKS = 512, TAU = 6.2832, TROOPER_M = 1.85;   // (the trooper as packed: 1.85 m)
 const KRAD = Object.freeze([WALKER.r, SWARMER.r, BRUTE.r, OVERLORD.r]);
 // the marks' shapes (the shader's `aS.x`)
 const M_RING = 0, M_DISC = 1, M_ARC = 2, M_LINE = 3, M_FAN = 4, M_DASH = 5, M_RECT = 6;
@@ -120,7 +134,8 @@ export function can3D() {
  *   tier   pin a tier (0 · 1 · 2), else the kit's rule
  *   bg     'full' = the background at the canvas's own resolution (the A/B); else at half
  */
-export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 'half', reduce = false, aa = null } = {}) {
+export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 'half', reduce = false, aa = null, cam: camMode = 'follow', tall = 0, face = 'thumb', juice = true } = {}) {
+  const roofCam = camMode === 'roof', TALL = tall > 0 ? tall : CAM.tall, faceAim = face === 'aim';
   const sky = skyOf(seed), row = skyRow(seed), night = !!sky.night;
   // (NO MSAA ON A SHARP SCREEN — the site's 3D games' rule: a 2× / 3× phone's own pixels are the antialiasing; 4× MSAA on top was the whole
   //  GPU cost of the busiest frame at 3×. A 1× desktop keeps it. `aa` = the lab's A/B)
@@ -164,7 +179,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
     const F = firstFiles(night), model = f => loadModel(f.slice(7, -4));
     const first = await Promise.all([model(F[0]), model(F[1]), model(F[2]), model(F[3]), picture(F[4], { srgb: false }), picture(F[5], { repeat: true }), picture(F[6])]);
     if (closed) return;
-    if (first[0]) { TR = createKind(first[0], { max: NT, rough: 0.55, metal: 0.15 }); scene.add(TR.mesh, TR.twin); TR.twin.visible = false; TR.count = NT; for (let i = 0; i < NT; i++) { const c = PLAYER_RGB[i]; TR.tint(i, c[0], c[1], c[2], 1); TR.place(i, 0, -60, 0, 0, 0.001); } }
+    if (first[0]) { TR = createKind(first[0], { max: NT, rough: 0.55, metal: 0.15, twist: true }); scene.add(TR.mesh, TR.twin); TR.twin.visible = false; TR.count = NT; for (let i = 0; i < NT; i++) { const c = PLAYER_RGB[i]; TR.tint(i, c[0], c[1], c[2], 1); TR.place(i, 0, -60, 0, 0, 0.001); } }
     addKind(K_WALKER, first[1]); addKind(K_SWARMER, first[2]);
     if (first[3]) { MS = createShip(first[3], { metal: [0.5, 0.58, 0.68], accent: [0.08, 0.95, 0.85], glow: night ? 0.9 : 0.4 }); scene.add(MS.root); }
     if (first[4]) { first[4].flipY = false; burst = createBurst(first[4], { max: 512 }); burst.setCap(tier === 0 ? 256 : 512); scene.add(burst.points, burst.twin); burst.spawn(0, -80, 0, false, -10); world.emitter(burst); }
@@ -181,6 +196,8 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
 
   // ---- the size, the tiers, THE CAMERA's fit
   let w = 390, h = 844, dprNow = 1, tier = pin == null ? 2 : pin, closed = false, tanV = Math.tan(CAM.fov * Math.PI / 360), camD = 45, camZ = 0, pxPerM = 38, lineY = 0.5;
+  // (P7 — the camera that follows: where it looks (camX, camZ), how far it may go, how far ahead of the trooper it looks, the sky band's fixed half height)
+  let camX = 0, xMax = 0, zMin = 0, zMax = 0, ahead = 0, bandH = 0, snapCam = true;
   const ST = Math.sin(CAM.tilt * Math.PI / 180), CT = Math.cos(CAM.tilt * Math.PI / 180), HWm = ARENA.w / 2 / PT_PER_M, Zf = -ARENA.h / 2 / PT_PER_M, Zn = ARENA.h / 2 / PT_PER_M;
   const camPos = new THREE.Vector3(), camTo = new THREE.Vector3(), buf = new THREE.Vector2();
   /** a point's screen place for a camera `d` away from (0, 0, zT) → its NDC x (with the aspect) or y */
@@ -196,13 +213,38 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       const fits = Math.abs(ndcX(d, zT, HWm + 0.5, LOWER_Y, Zn + 0.45, asp)) <= CAM.side && ndcY(d, zT, LOWER_Y, Zn + 0.45) >= CAM.bottom;
       if (fits) hi = d; else lo = d;
     }
-    camD = hi; camZ = zFor(camD);
+    camD = hi; camZ = zFor(camD); camX = 0;
     cam.aspect = asp; cam.fov = CAM.fov; cam.updateProjectionMatrix();
-    camPos.set(0, camD * ST, camZ + camD * CT); camTo.set(0, 0, camZ);
+    if (!roofCam) {
+      // P7 — THE CAMERA FOLLOWS, CLOSE: the distance that draws the trooper CAM.tall pt high (never further than the whole-roof fit) …
+      const ref = Math.max(h, CAM.minH), d = TROOPER_M * CT * h / (2 * tanV * (TALL * ref / 844));
+      if (d < camD) camD = d;
+      // … and how far it may go: the far railing never under its line, the near edge never over its own, a side railing just in the picture
+      let lo2 = -40, hi2 = 40;
+      for (let i = 0; i < 28; i++) { const m = (lo2 + hi2) / 2; if (ndcY(camD, m, 1.06, Zf - 0.12) >= CAM.farLine) hi2 = m; else lo2 = m; }
+      zMin = hi2; lo2 = -40; hi2 = 40;
+      for (let i = 0; i < 28; i++) { const m = (lo2 + hi2) / 2; if (ndcY(camD, m, LOWER_Y, Zn + 0.45) <= CAM.nearLine) lo2 = m; else hi2 = m; }
+      zMax = lo2;
+      if (zMin > zMax) zMin = zMax = (zMin + zMax) / 2;
+      xMax = Math.max(0, HWm + CAM.sideM - tanV * asp * camD);
+      ahead = -CAM.own * tanV * camD / ST;
+      bandH = (1 - (CAM.farLine - 0.16)) / 2;
+      camZ = Math.max(zMin, Math.min(zMax, camZ)); snapCam = true;
+    }
+    camPos.set(camX, camD * ST, camZ + camD * CT); camTo.set(camX, 0, camZ);
     cam.position.copy(camPos); cam.lookAt(camTo); cam.updateMatrixWorld();
     lineY = ndcY(camD, camZ, 1.06, Zf - 0.12);
-    world.place(cam, tanV, asp, lineY);
+    world.place(cam, tanV, asp, lineY, roofCam ? 0 : bandH);
     pxPerM = h / (2 * tanV * camD);
+  }
+  /** P7 — once a frame: the camera glides after (fx, fz) — the own trooper as it is DRAWN (m) — inside its limits; `snap` = at once */
+  function followCam(fx, fz, dt, snap) {
+    const wx = fx < -xMax ? -xMax : fx > xMax ? xMax : fx, z0 = fz - ahead, wz = z0 < zMin ? zMin : z0 > zMax ? zMax : z0;
+    const k = snap || snapCam ? 1 : 1 - Math.exp(-dt * CAM.follow);
+    camX += (wx - camX) * k; camZ += (wz - camZ) * k; snapCam = false;
+    camPos.set(camX, camD * ST, camZ + camD * CT);
+    lineY = ndcY(camD, camZ, 1.06, Zf - 0.12);
+    world.place(null, tanV, w / h, lineY, bandH);
   }
   function applySize() {
     const cap = tier === 2 ? 3 : tier === 1 ? 2 : 1.5;
@@ -226,6 +268,16 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
   const free = [new Int16Array(NA), new Int16Array(NA), new Int16Array(24)], nfree = new Int32Array(3), top = new Int32Array(3);
   for (let k = 0; k < 3; k++) { for (let i = 0; i < KMAX[k]; i++) free[k][i] = KMAX[k] - 1 - i; nfree[k] = KMAX[k]; }
   const tyaw = new Float32Array(NT), tlx = new Float32Array(NT), tlz = new Float32Array(NT), tmv = new Float32Array(NT), DP = [0, 0];
+  // (P7 — FACING: tyaw = the BODY's yaw (the legs: where the thumb says) · tgy = the GUN's (the upper body: its aim) · tback = it runs backwards (the aim is behind the run))
+  const tgy = new Float32Array(NT), tback = new Uint8Array(NT);
+  // (P7 — JUICE: the shake's charge · the hurt edge · the last own hit seen · a kill's rings (where + when) · the sparks left this frame)
+  let trauma = 0, hurtK = 0, hurtSeen = -1000, popN = 0, sparkLeft = 0, lowK = 0;
+  const popX = new Float32Array(JUICE.pops), popZ = new Float32Array(JUICE.pops), popT = new Float32Array(JUICE.pops).fill(-9), popR = new Float32Array(JUICE.pops);
+  const edgeU = { uK: { value: 0 } };
+  const edge = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: edgeU, depthTest: false, depthWrite: false, transparent: true,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform float uK; varying vec2 vUv; void main() { vec2 p = (vUv - 0.5) * 2.0; float d = max(abs(p.x), abs(p.y)) * 0.7 + length(p) * 0.3; float a = smoothstep(0.74, 1.04, d); a = a * a * uK; gl_FragColor = vec4(1.0, 0.06, 0.12, a); }' }));
+  edge.frustumCulled = false; edge.renderOrder = 50; edge.visible = false; scene.add(edge);
   let ovState = -1, ovSerial = 0;
   const meter = { fps: 0, low: 0, calls: 0, tris: 0, callsMax: 0, trisMax: 0, tier, mb: 0, work: 0, frames: 0, night, variant: sky.variant, sky: row.id, bg: bgHalf ? 'half' : 'full' };
   const RING = 300, fts = new Float32Array(RING), scratch = new Float32Array(RING);
@@ -244,6 +296,8 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
         if (vsr[i] !== 0) {
           const kd = vkd[i];
           if (burst && !big && kd <= K_OVERLORD) burst.spawn(vx[i], floorY(vz[i]) + (kd === K_BRUTE ? 0.7 : kd === K_OVERLORD ? 1.6 : 0.35), vz[i], kd >= K_BRUTE, now);
+          // (P7 — a kill's RING: a quick white ring where it stood, growing out — a kill reads at a glance)
+          if (juice && !big) { popX[popN] = vx[i]; popZ[popN] = vz[i]; popT[popN] = now; popR[popN] = M(KRAD[kd]); popN = (popN + 1) % JUICE.pops; }
           if (kd < 3 && inst[i] >= 0) { if (K[kd]) K[kd].place(inst[i], 0, -80, 0, 0, 0.001); free[kd][nfree[kd]++] = inst[i]; }
           inst[i] = -1;
         }
@@ -264,6 +318,14 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       vx[i] = x; vz[i] = z;
       const hit = S.ahp[i] < vhp[i]; vhp[i] = S.ahp[i];
       const fy = floorY(z);
+      // (P7 — a hit's SPARKS: two quick sprites off the body, a few a frame at most — and THE BRUTE's blast going off shakes the picture)
+      if (hit && juice && burst && sparkLeft > 0 && !big) {
+        sparkLeft--;
+        const q = Math.sin(i * 12.9898 + frameNo * 78.233) * 43758.5453, r1 = q - Math.floor(q), r2 = q * 1.7 - Math.floor(q * 1.7), hy = fy + (kd === K_BRUTE ? 1.3 : kd === K_OVERLORD ? 2.4 : kd === K_SWARMER ? 0.45 : 0.9);
+        burst.emit(x, hy, z, (r1 - 0.5) * 3.4, 1.4 + r2 * 1.6, (r2 - 0.5) * 3.4, 0.2, 0.2, 1, 0.75, 1.0, 0.8, now);
+        burst.emit(x, hy, z, (r2 - 0.5) * 2.2, 0.6, (r1 - 0.5) * 2.2, 0.12, 0.34, 0, 0.8, 1.0, 0.85, now);
+      }
+      if (kd === K_BRUTE && vst[i] === A_WIND && st === A_REC && juice && !big) trauma += JUICE.brute;
       // (the drop down its beam: from 7 m up, growing as it lands — and the beam's column flares)
       let y = fy, sc = 1, pitch = 0, squash = 1;
       if (st === A_DROP) {
@@ -301,6 +363,8 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
         OV.at(vx[boss], vz[boss], vyaw[boss]);
         if (sr !== ovSerial) { ovSerial = sr; ovState = -1; }
         if (st !== ovState) {
+          // (P7 — its landing + its SLAM going off shake the picture)
+          if (juice && !big && ovState === A_DROP) trauma += JUICE.land; else if (juice && !big && ovState === A_WIND && st !== A_WIND) trauma += JUICE.slam;
           if (st === A_DROP) OV.act('land', now - (1 - S.atm[boss] / OVERLORD.land) * 1.6);
           else if (st === A_WIND2) OV.act('cast', now);
           else if (st !== A_WIND) OV.act('hover', now);
@@ -335,6 +399,10 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       return [((x - camPos.x) / (dep * tanV * (w / h)) + 1) / 2 * w, (1 - (ry * CT - rz * ST) / (dep * tanV)) / 2 * h];
     },
     scale: () => pxPerM / PT_PER_M,
+    /** a trooper's pose as it is drawn (the checks' — it allocates: never in a frame): the body's yaw, the gun's, the upper body's twist, running backwards, its clip */
+    pose: i => ({ body: tyaw[i], gun: tgy[i], back: tback[i], twist: TR && TR.twist ? TR.twist[i] : 0, clip: TR ? Object.keys(TR.ids).find(k => TR.ids[k] === TR.cur[i]) : '' }),
+    /** the camera as it is (the checks': how it follows) */
+    camera: () => ({ x: camX, z: camZ, d: camD, xMax, zMin, zMax, roof: roofCam, tall: TROOPER_M * CT * pxPerM, trauma, edge: edgeU.uK.value }),
     size: () => [w, h],
     at(S, i, a, out) { out[0] = ptx[i] + (S.tx[i] - ptx[i]) * a; out[1] = pty[i] + (S.ty[i] - pty[i]) * a; return out; },
     hold(S) {
@@ -421,17 +489,49 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
         const x = X(self ? own.x : ptx[i] + (S.tx[i] - ptx[i]) * a + ease.ox[i]), z = Z(self ? own.y : pty[i] + (S.ty[i] - pty[i]) * a + ease.oy[i]), fy = floorY(z), y = fy + 0.045;
         // its speed (m/s, smoothed) from where it was drawn last frame; its facing: its target while it fires, else the way it walks
         const mvx = big ? 0 : (x - tlx[i]) / Math.max(dt, 1e-3), mvz = big ? 0 : (z - tlz[i]) / Math.max(dt, 1e-3), spd = Math.hypot(mvx, mvz);
-        tmv[i] = big ? 0 : tmv[i] + (spd - tmv[i]) * Math.min(1, dt * 14); tlx[i] = x; tlz[i] = z;
-        const tg = S.tat[i];
-        let want = tyaw[i];
-        if (st === UP && tg >= 0 && S.aon[tg]) want = yawTo(S.ax[tg] / FP / PT_PER_M - (x + ARENA.w / 2 / PT_PER_M), S.ay[tg] / FP / PT_PER_M - (z + ARENA.h / 2 / PT_PER_M));
-        else if (tmv[i] > 0.4) want = yawTo(mvx, mvz);
-        let dyaw = want - tyaw[i]; dyaw -= Math.round(dyaw / TAU) * TAU;
-        tyaw[i] = big ? want : tyaw[i] + dyaw * Math.min(1, dt * 16);
+        tmv[i] = big ? 0 : tmv[i] + (spd - tmv[i]) * Math.min(1, dt * (faceAim ? 14 : 30)); tlx[i] = x; tlz[i] = z;
+        const tg = S.tat[i], aiming = st === UP && tg >= 0 && S.aon[tg] === 1;
+        const aimYaw = aiming ? yawTo(S.ax[tg] / FP / PT_PER_M - (x + ARENA.w / 2 / PT_PER_M), S.ay[tg] / FP / PT_PER_M - (z + ARENA.h / 2 / PT_PER_M)) : 0;
+        let want = tyaw[i], go = false, twist = 0;
+        if (faceAim) {
+          // (`?face=aim` — P6's way: the whole body turns to its target while it fires, else the way it walks)
+          if (aiming) want = aimYaw; else if (tmv[i] > 0.4) want = yawTo(mvx, mvz);
+          let dyaw = want - tyaw[i]; dyaw -= Math.round(dyaw / TAU) * TAU;
+          tyaw[i] = big ? want : tyaw[i] + dyaw * Math.min(1, dt * 16); tgy[i] = tyaw[i];
+        } else {
+          // P7 — FACING: the body + the legs face THE THUMB at once (the own trooper's = the thumb NOW; another's = the world's own move,
+          // one of the 64); only the upper body + the gun swing to the aim. The aim behind the run = it runs BACKWARDS (never an owl).
+          let gx = 0, gz = 0;
+          if (st === UP) {
+            if (self && o.thumb) { go = o.mvx !== 0 || o.mvy !== 0; gx = o.mvx; gz = o.mvy; }
+            else if (S.tmv[i] < MOVES) { const d = (S.tmv[i] / MAGS) | 0; go = true; gx = MVX[d]; gz = MVY[d]; }
+            else go = !self && tmv[i] > 0.6;
+            if (go && gx === 0 && gz === 0) { gx = mvx; gz = mvz; }
+          }
+          if (go) {
+            const moveYaw = yawTo(gx, gz);
+            let rel = aiming ? aimYaw - moveYaw : 0; rel -= Math.round(rel / TAU) * TAU;
+            tback[i] = aiming && Math.abs(rel) > (tback[i] ? 1.45 : 1.95) ? 1 : 0;   // (≈ 83° back in · 112° out: it never flickers on the line)
+            want = tback[i] ? moveYaw + Math.PI : moveYaw;
+          } else { tback[i] = 0; if (aiming) want = aimYaw; }
+          let dyaw = want - tyaw[i]; dyaw -= Math.round(dyaw / TAU) * TAU;
+          tyaw[i] = big ? want : tyaw[i] + dyaw * Math.min(1, dt * (go ? 40 : 16));
+          const gw = aiming ? aimYaw : tyaw[i];
+          let dg = gw - tgy[i]; dg -= Math.round(dg / TAU) * TAU;
+          tgy[i] = big ? gw : tgy[i] + dg * Math.min(1, dt * 20);
+          twist = tgy[i] - tyaw[i]; twist -= Math.round(twist / TAU) * TAU;
+          if (twist > 2.2) twist = 2.2; else if (twist < -2.2) twist = -2.2;
+          if (st !== UP) twist = 0;
+        }
         if (TR) {
+          if (TR.twist) TR.twist[i] = twist;
           if (st === DOWNED) {
             if (S.trv[i] > 0) TR.hold(i, TR.ids.revive, S.trv[i] / TROOPER.revive * TR.lenOf(TR.ids.revive));
             else if (big) TR.play(i, TR.ids.downed, 0, 9); else TR.play(i, TR.ids.downed, 0.1);
+          } else if (!faceAim) {
+            // (THE RUN STARTS + STOPS WITH THE THUMB — the clip at once, its speed the speed it really moves: no foot slide)
+            if (go) { const clip = tback[i] ? TR.ids.runBack : aiming ? TR.ids.runShoot : TR.ids.run; TR.play(i, clip, 0.08); TR.rate[i] = rateFor(TR.list[clip], Math.max(tmv[i], 1.1)); }
+            else { TR.play(i, TR.ids.idle, 0.12); TR.rate[i] = 1; }
           } else if (tmv[i] > 0.5) {
             // AIM WHILE MOVING: the clip by the angle between the move + the aim (it faces its target)
             const cy = Math.cos(tyaw[i]), sy = Math.sin(tyaw[i]), lx = mvx * cy - mvz * sy, lz = mvx * sy + mvz * cy;
@@ -443,8 +543,13 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
           TR.place(i, x, fy, z, tyaw[i], 1);
         }
         blobs.put(nb++, x, z, 0.55, 0, 0, 0, shadowA);
-        // THE FLASHLIGHT (the blackout): its cone where it faces
-        world.torch(i, x, z, Math.sin(tyaw[i]), Math.cos(tyaw[i]), st === UP ? 1 : 0.25);
+        // THE FLASHLIGHT (the blackout): its cone where its gun points
+        world.torch(i, x, z, Math.sin(tgy[i]), Math.cos(tgy[i]), st === UP ? 1 : 0.25);
+        // (P7 — the own trooper is HIT: the picture shakes, the screen's edge flashes red; low on health it stays, pulsing)
+        if (self && juice) {
+          if (S.tht[i] > hurtSeen) { if (!big && S.tick - S.tht[i] <= 2) { trauma += JUICE.hurt; hurtK = 1; } hurtSeen = S.tht[i]; } else if (S.tht[i] < hurtSeen - 40) hurtSeen = S.tht[i];
+          lowK = st === UP && S.tmhp[i] > 0 && S.thp[i] < S.tmhp[i] * JUICE.low ? 1 : 0;
+        }
         // its shots: the laser's beam / the minigun's tracer (+ a split beam), the shotgun's cone, the railgun's muzzle flash
         if (st === UP && S.tick - S.tft[i] <= 2 && S.tgun[i] >= 0) {
           const kind = GUNS[S.tgun[i]].shot, ex = X(S.tex[i]), ez = Z(S.tey[i]), gy = fy + 1.12;
@@ -452,7 +557,9 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
             marks.line(x, z, ex, ez, gy, kind ? 0.05 : 0.11, c, 0.9, 0.8);
             if (S.d.tsx[i] || S.d.tsy[i]) marks.line(x, z, X(S.d.tsx[i]), Z(S.d.tsy[i]), gy, 0.09, c, 0.9, 0.8);
           } else if (kind === 3) { const sp = GUNS[3].fan / 1000, dx = ex - x, dz = ez - z; marks.put(x + dx / 2, gy, z + dz / 2, dx, dz, -dz * sp * 2, dx * sp * 2, c, 0.35, M_FAN, 0, 0, 0.7); }
-          else marks.circle(x + Math.sin(tyaw[i]) * 0.5, gy, z + Math.cos(tyaw[i]) * 0.5, 0.22, WHITE, 0.95, M_DISC, 0.5, 0, 1);
+          else marks.circle(x + Math.sin(tgy[i]) * 0.5, gy, z + Math.cos(tgy[i]) * 0.5, 0.22, WHITE, 0.95, M_DISC, 0.5, 0, 1);
+          // (P7 — THE MUZZLE FLASH, every gun, on the tick it fires: a white-hot disc + a ring in the player's colour at the barrel)
+          if (juice && S.tick - S.tft[i] <= 1) { const mx = x + Math.sin(tgy[i]) * 0.62, mz = z + Math.cos(tgy[i]) * 0.62; marks.circle(mx, gy, mz, kind === 1 || kind === 3 ? 0.17 : 0.1, WHITE, 0.95, M_DISC, 0.4, 0, 1); marks.circle(mx, gy, mz, kind === 1 || kind === 3 ? 0.27 : 0.16, c, 0.6, M_DISC, 0.15, 0, 1); }
         }
         // its ring (its colour; DOWNED = red; away = dashed + dim), its health as an arc, a hit, the shield
         const rc = st === DOWNED ? RED : c, rr = M(TROOPER.r) + 0.12;
@@ -486,7 +593,10 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       }
 
       // THE CAST: the aliens (their bursts, their flashes, their clips), the overlord
+      sparkLeft = JUICE.sparks;
       placeAliens(S, a, now, dt, big);
+      // (P7 — a kill's rings: white, growing out + fading over a fifth of a second)
+      if (juice) for (let q = 0; q < JUICE.pops; q++) { const f = (now - popT[q]) / JUICE.popS; if (f >= 0 && f < 1) marks.circle(popX[q], floorY(popZ[q]) + 0.06, popZ[q], popR[q] * (1.1 + 2.2 * f), WHITE, 0.8 * (1 - f) * (1 - f), M_RING, 0.84, 0, 0.8); }
       // the aliens' green glow on the floor (night; stronger in THE BLACKOUT — by day only there) · a burning alien's cyan flicker (alien fire is never orange) · the own lock's ring · a brute's health
       const under = (night ? 0.2 : 0) + dark * (night ? 0.3 : 0.4);
       for (let i = 0; i < NA; i++) {
@@ -502,15 +612,29 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       if (TR) TR.update(dt);
       for (let k = 0; k < 3; k++) if (K[k]) K[k].update(dt);
 
+      // P7 — THE CAMERA FOLLOWS the own trooper as it is DRAWN (a watcher / a trooper that is out: the middle of those still in the run)
+      if (!roofCam) {
+        let fx = 0, fz = 0, fn = 0;
+        if (mine && S.tst[me] !== OUT) { fx = X(own.x); fz = Z(own.y); fn = 1; }
+        else for (let i = 0; i < S.n; i++) if (S.tst[i] !== OUT) { fx += tlx[i]; fz += tlz[i]; fn++; }
+        if (fn > 0) followCam(fx / fn, fz / fn, dt, big);
+        cam.position.copy(camPos); cam.updateMatrixWorld();
+      }
       // THE WORLD's moments from the state; the cast's lights follow it (the blackout dims them — the aliens' glow is what is left)
       world.frame(S, now, dt, big, cam);
       const L = world.light;
       hemi.intensity = L.hemi; sun.intensity = L.sun; fill.intensity = L.fill;
       for (let k = 0; k < 3; k++) if (K[k] && K[k].mesh.material.emissiveMap) K[k].mesh.material.emissiveIntensity = emis[k] * (night ? 1.3 : 0.6) * L.glow;
       if (OV && OV.mode !== 'cast') OV.U.glow.emissiveIntensity = (night ? 2.6 : 1.2) * (0.6 + 0.4 * L.glow);
-      // the hit's short screen shake (never with reduced motion)
-      if (!reduce && (world.shake.x || world.shake.y)) { cam.position.set(camPos.x + world.shake.x, camPos.y + world.shake.y * CT, camPos.z - world.shake.y * ST); } else cam.position.copy(camPos);
+      // the hit's short screen shake (never with reduced motion) — the crash's (the world's) + P7's own: a hit on you, a brute's blast, the overlord's slam + landing
+      if (trauma > 1) trauma = 1;
+      const tq = trauma * trauma, shX = world.shake.x + (tq > 0.0004 ? Math.sin(now * 83) * JUICE.shakeX * tq : 0), shY = world.shake.y + (tq > 0.0004 ? Math.cos(now * 97) * JUICE.shakeY * tq : 0);
+      trauma = big ? 0 : Math.max(0, trauma - dt * JUICE.die);
+      if (!reduce && (shX || shY)) { cam.position.set(camPos.x + shX, camPos.y + shY * CT, camPos.z - shY * ST); } else cam.position.copy(camPos);
       cam.updateMatrixWorld();
+      // (P7 — THE HURT EDGE: the screen's edge flashes red on a hit and stays, pulsing, while the own trooper is low — one quad, drawn only then)
+      hurtK = big ? 0 : Math.max(0, hurtK - dt * 2.6);
+      edgeU.uK.value = juice ? Math.min(1, hurtK * JUICE.edge + lowK * (0.3 + 0.15 * pulse)) : 0; edge.visible = edgeU.uK.value > 0.004;
       if (burst) burst.frame(now, canvas.height / (2 * tanV));
 
       // ---- the passes: the glow (layer 1, half size — tier 2, by night) · the background (half size) · the picture · the glow added back
@@ -544,7 +668,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       if (ro) ro.disconnect();
       for (const k of K) if (k) k.dispose();
       if (TR) TR.dispose();
-      marks.dispose(); bloom.dispose(); bgT.dispose(); world.dispose(); renderer.dispose();
+      marks.dispose(); bloom.dispose(); bgT.dispose(); world.dispose(); edge.geometry.dispose(); edge.material.dispose(); renderer.dispose();
       try { renderer.forceContextLoss(); } catch { /* the context is gone already */ }   // (the GPU's memory back at once, not at a collection)
     },
   };

@@ -1,6 +1,7 @@
 // LIGHTS OUT — THE PURE ENGINE (P4, CORE RULES — docs/lightsout.md "THE ENGINE" · "THE RULES"). The ONE set of rules every phone, every bot
 // and THE SERVER's replay (api/_lib/lightsout.js) run: a fixed 20 ticks a second, INTEGERS ONLY (fixed point, 256 sub-units a point), no
-// Math.random, no Date.now, no frame time, no float trig — a direction is one of 16 from an integer table. PURE + CROSS-ENGINE SAFE:
+// Math.random, no Date.now, no frame time, no float trig — a direction is one of 64 (a trooper's thumb — P7) or 16 (an alien's way) from
+// an integer table. PURE + CROSS-ENGINE SAFE:
 // it imports the tuning + the dice and NOTHING ELSE (no view, no DOM, no database). ZERO GARBAGE IN A TICK: the whole world lives in
 // typed arrays made once (createState); stepInto() writes into them and allocates nothing. THE VIEW ONLY DRAWS: everything it shows
 // (a wind-up, an aim point, the wreck's countdown, the overlord's health) is read from this state.
@@ -31,26 +32,55 @@ import { FP, TICK_HZ, ARENA, GAP, BOXES, WRECK, RAILS, GATE, BEAMS, STARTS, MAX_
   ALIEN, WALKER, SWARMER, BRUTE, OVERLORD, SCALE, BOSS_SCALE, DMG_SCALE, HP_SCALE, WAVES, OVERTIME, EVENTS, CRASH, WAVE, CEILING_TICKS } from './tuning.js';
 import { seedRng, nextRng } from './rng.js';
 
-/** THE 16 DIRECTIONS (× 1024): the integer table — never Math.cos in the rules. 0 = +x, 4 = +y (down the screen), clockwise on screen */
+/** THE 16 DIRECTIONS (× 1024): the integer table — never Math.cos in the rules. 0 = +x, 4 = +y (down the screen), clockwise on screen.
+ *  The aliens' way, the bots' thumb and the drones' orbit stay on these (P4's — the horde walks exactly as it did). */
 export const DIRS = 16, STOP = 16;
 export const DX = Object.freeze([1024, 946, 724, 392, 0, -392, -724, -946, -1024, -946, -724, -392, 0, 392, 724, 946]);
 export const DY = Object.freeze([0, 392, 724, 946, 1024, 946, 724, 392, 0, -392, -724, -946, -1024, -946, -724, -392]);
 const DXI = Int32Array.from(DX), DYI = Int32Array.from(DY);
+/**
+ * P7 — A TROOPER's MOVE = one of 64 DIRECTIONS × 3 SPEEDS (FULL-ANALOG, THE FEEL RULE: "your trooper goes exactly where your thumb says").
+ * The same kind of table (× 1024, a LITERAL — never Math.cos): MVX[4 k] = DX[k], so one of the old 16 at full speed walks exactly as it did.
+ * A move code = dir × 3 + (speed − 1): 0 … 191; MOVES (192) = stop. Speed 1 · 2 · 3 = a third · two thirds · all of the trooper's speed.
+ */
+export const MDIRS = 64, MAGS = 3, MOVES = MDIRS * MAGS;
+export const MVX = Object.freeze([1024, 1019, 1004, 980, 946, 903, 851, 792, 724, 650, 569, 483, 392, 297, 200, 100, 0, -100, -200, -297, -392, -483, -569, -650, -724, -792, -851, -903, -946, -980, -1004, -1019,
+  -1024, -1019, -1004, -980, -946, -903, -851, -792, -724, -650, -569, -483, -392, -297, -200, -100, 0, 100, 200, 297, 392, 483, 569, 650, 724, 792, 851, 903, 946, 980, 1004, 1019]);
+export const MVY = Object.freeze([0, 100, 200, 297, 392, 483, 569, 650, 724, 792, 851, 903, 946, 980, 1004, 1019, 1024, 1019, 1004, 980, 946, 903, 851, 792, 724, 650, 569, 483, 392, 297, 200, 100,
+  0, -100, -200, -297, -392, -483, -569, -650, -724, -792, -851, -903, -946, -980, -1004, -1019, -1024, -1019, -1004, -980, -946, -903, -851, -792, -724, -650, -569, -483, -392, -297, -200, -100]);
+const MXI = Int32Array.from(MVX), MYI = Int32Array.from(MVY);
 
 /**
- * THE INPUT = ONE BYTE a player a tick: move × 15 + half. move = a direction 0 … 15, or 16 = stop. half = 0 (nothing) or 1 … 14, read BY
- * THE PHASE the world is in:
- *   IN A WAVE   HALF a lock-on id: one byte can not hold 17 moves × the alien pool, so a lock-on is TWO TICKS wide (14 × 14 = 196 ids):
- *               id = an alien's slot (0 … 194) or LOCK_RELEASE (195 = back to auto-aim). A half with no second half right behind it is dropped.
+ * THE INPUT = ONE BYTE a player a tick (P7's format — still one byte: the chunk, the database's rules and the download are P1's):
+ *   0 … 191        A MOVE: dir × 3 + (speed − 1) — 64 directions × 3 speeds
+ *   192            STOP (STOP_BYTE)
+ *   193 … 206      a HALF (1 … 14) while THE MOVE OF THE TICK BEFORE GOES ON (a byte can not hold 193 moves × 14 halves: for the one tick
+ *                  a half takes, the thumb's last move is kept — the state holds it: `tmv`)
+ *   207 … 220      a HALF (1 … 14) + STOP
+ *   221            KEEP: the move of the tick before goes on, no half (the lockstep's GUESS for a seat whose last byte carried a half)
+ *   255            AWAY_BYTE = THE DROP-OUT RULE: handed in by the LOCKSTEP for a seat it has set aside — never by a player (the lockstep
+ *                  turns a chunk's 255 into STOP: nobody can ask to be protected). Any other value = STOP.
+ * THE HALF (1 … 14) is read BY THE PHASE the world is in:
+ *   IN A WAVE   HALF a lock-on id: a lock-on is TWO TICKS wide (14 × 14 = 196 ids): id = an alien's slot (0 … 194) or LOCK_RELEASE
+ *               (195 = back to auto-aim). A half with no second half right behind it is dropped.
  *   THE OPENING 1 = RAILGUN · 2 = LASER (the starting gun — the last one sent before wave 1 counts; none = RAILGUN)
  *   THE PICK    1 … 3 = that card (the first one sent counts) · VOTE_ON / VOTE_OFF = CALL IT A NIGHT (OVERTIME only)
- * AWAY_BYTE (255) = THE DROP-OUT RULE: handed in by the LOCKSTEP for a seat it has set aside — never by a player (the lockstep turns a
- * chunk's 255 into STOP: nobody can ask to be protected).
  */
 export const LOCK_BASE = 14, LOCK_RELEASE = LOCK_BASE * LOCK_BASE - 1;
-export const STOP_BYTE = STOP * 15, AWAY_BYTE = 255;
+export const STOP_BYTE = MOVES, HALF_KEEP = MOVES + 1, HALF_STOP = HALF_KEEP + LOCK_BASE, KEEP_BYTE = HALF_STOP + LOCK_BASE, AWAY_BYTE = 255;
 export const VOTE_ON = 4, VOTE_OFF = 5;
-export const packInput = (move, half = 0) => (move >= 0 && move < DIRS ? move : STOP) * 15 + half;
+/** a move byte: one of the 64 directions at speed 1 … 3 (0 or less = STOP) */
+export const packMove = (dir, mag = MAGS) => (mag <= 0 || dir < 0 ? STOP_BYTE : (dir % MDIRS) * MAGS + (mag > MAGS ? MAGS : mag) - 1);
+/** a half's byte: the half (1 … 14) + whether the move of the tick before goes on */
+export const packHalf = (half, keep = false) => (keep ? HALF_KEEP : HALF_STOP) + half - 1;
+/** THE 16-DIRECTION WAY to say it (the bots, the keys, the tests): one of the 16 at full speed, or STOP — with a half the move is "keep going" / stop */
+export const packInput = (move, half = 0) => { const go = move >= 0 && move < DIRS; return half ? packHalf(half, go) : go ? move * 4 * MAGS + MAGS - 1 : STOP_BYTE; };
+/** a byte's MOVE CODE (0 … 191, MOVES = stop) — `prev` = the move of the tick before (what KEEP means) */
+export const moveOf = (b, prev = MOVES) => (b < MOVES ? b : b === KEEP_BYTE || (b >= HALF_KEEP && b < HALF_STOP) ? prev : MOVES);
+/** a byte's HALF (0 = none) */
+export const halfOf = b => (b >= HALF_KEEP && b < KEEP_BYTE ? (b - HALF_KEEP) % LOCK_BASE + 1 : 0);
+/** THE GUESS for a slot that is not in yet (the lockstep's): that seat's last known move goes on — never a new half */
+export const goOn = b => (b <= STOP_BYTE ? b : b === KEEP_BYTE || (b >= HALF_KEEP && b < HALF_STOP) ? KEEP_BYTE : STOP_BYTE);
 /** a lock-on id → its two halves (the VIEW's helper — it allocates; never called from a tick) */
 export const lockHalves = id => [1 + Math.floor(id / LOCK_BASE), 1 + (id % LOCK_BASE)];
 export const gunHalf = g => g + 1, pickHalf = k => k + 1;
@@ -121,8 +151,8 @@ function layout(I) {
     // the events: the gate (1 = the walkway still shut) + when it opened · THE CRASH's countdown, the wreck (the tick it landed, 0 = not yet) ·
     // THE BLACKOUT · LIGHTS ON (the tick the overlord fell, 0 = not yet) · the overlord's slot + 1 (0 = none) + its full health · how hard a hit is (%)
     gate: 1, walk: 0, crash: 0, wreck: 0, dark: 0, won: 0, boss: 0, bmax: 0, dmg: 100,
-    // the troopers
-    tx: I(T), ty: I(T), thp: I(T), tst: I(T), taw: I(T), tbl: I(T), trv: I(T), tin: I(T), tsw: I(T), tdir: I(T),
+    // the troopers (P7: tdir = the last of the 64 directions it walked · tmv = its move code this tick, MOVES = it stands — what KEEP reads)
+    tx: I(T), ty: I(T), thp: I(T), tst: I(T), taw: I(T), tbl: I(T), trv: I(T), tin: I(T), tsw: I(T), tdir: I(T), tmv: I(T),
     tls: I(T), tlq: I(T), tpd: I(T), tat: I(T), tacc: I(T), tft: I(T), tex: I(T), tey: I(T),
     tgun: I(T), tmhp: I(T), tdmg: I(T), trat: I(T), tprc: I(T), trng: I(T), tcrt: I(T), tcdm: I(T), tspd: I(T), trgn: I(T),
     tcn: I(T * NC), tdl: I(T * PN), tpk: I(T), tvt: I(T),
@@ -248,7 +278,7 @@ export function resetState(S, seed, n, lab = 0) {
   const jump = S.lab & 255;
   for (let i = 0; i < MAX_TROOPERS; i++) {
     const on = i < S.n;
-    S.tx[i] = STARTS[i][0] * FP; S.ty[i] = STARTS[i][1] * FP; S.tst[i] = on ? UP : OUT; S.tsw[i] = S.n === 1 ? TROOPER.secondWind : 0; S.tdir[i] = 12;
+    S.tx[i] = STARTS[i][0] * FP; S.ty[i] = STARTS[i][1] * FP; S.tst[i] = on ? UP : OUT; S.tsw[i] = S.n === 1 ? TROOPER.secondWind : 0; S.tdir[i] = 48; S.tmv[i] = MOVES;
     S.tls[i] = -1; S.tat[i] = -1; S.tgun[i] = -1; S.tpk[i] = -1; S.tft[i] = -1000; S.tht[i] = -1000;
     for (let k = 0; k < PN; k++) S.tdl[i * PN + k] = -1;
     restat(S, i);
@@ -293,21 +323,28 @@ function moveBody(xs, ys, i, dx, dy, r) {
   }
   xs[i] = x; ys[i] = y;
 }
-/** a trooper WALKS one tick in direction m (0 … 15) at `spd` — the one piece of code that moves a trooper (the tick's, and moveTrooper's below) */
-function walk(xs, ys, i, m, spd) {
-  moveBody(xs, ys, i, Math.trunc(spd * DXI[m] / 1024), Math.trunc(spd * DYI[m] / 1024), TR);
+/** a trooper WALKS one tick by move code mv (0 … 191: one of 64 directions at a third · two thirds · all of `spd`) — the one piece of code that moves a trooper (the tick's, and moveTrooper's below) */
+function walk(xs, ys, i, mv, spd) {
+  const d = (mv / MAGS) | 0, k = mv - d * MAGS + 1, st = k === MAGS ? spd : Math.floor(spd * k / MAGS);
+  moveBody(xs, ys, i, Math.trunc(st * MXI[d] / 1024), Math.trunc(st * MYI[d] / 1024), TR);
 }
 /**
  * A TROOPER's MOVE ALONE, from an input byte (P2 — THE INSTANT OWN TROOPER, feel.js): the VIEW re-applies a player's own pending inputs
  * on a scratch copy with THE SAME code a tick runs — no rule is forked. `xs` / `ys` = any Int32Array pair (never the world's own);
- * `S` + `seat` = the world it walks in (which boxes are there, that trooper's speed — a crawl when it is downed).
+ * `S` + `seat` = the world it walks in (which boxes are there, that trooper's speed — a crawl when it is downed); `prev` = the move code
+ * of the tick before (what a KEEP byte means — the world's own when the walk starts there). → the move code it walked (the next `prev`).
  */
-export function moveTrooper(xs, ys, i, b, S, seat) {
-  const m = b >= 255 ? STOP : Math.floor(b / 15);
-  if (m >= DIRS || S.tst[seat] === OUT) return;
+export function moveTrooper(xs, ys, i, b, S, seat, prev = S.tmv[seat]) {
+  const mv = moveOf(b, prev);
+  if (mv >= MOVES || S.tst[seat] === OUT) return mv;
   ON = maskOf(S);
-  walk(xs, ys, i, m, S.tst[seat] === UP ? spdOf(S, seat) : CRAWL);
+  walk(xs, ys, i, mv, S.tst[seat] === UP ? spdOf(S, seat) : CRAWL);
+  return mv;
 }
+/** a trooper's speed NOW (sub-units a tick): its walk while it stands (cards + BERSERK), the crawl when it is downed, 0 when it is out — the VIEW's (the thumb's integral) */
+export function speedOf(S, seat) { return S.tst[seat] === UP ? spdOf(S, seat) : S.tst[seat] === DOWNED ? CRAWL : 0; }
+/** a trooper's body pushed by (dx, dy) sub-units through the SAME boxes + edges a walk meets — the VIEW's (what the thumb has walked since the last sampled tick, on a scratch copy; never the world's arrays) */
+export function slideTrooper(xs, ys, i, dx, dy, S) { ON = maskOf(S); moveBody(xs, ys, i, Math.trunc(dx), Math.trunc(dy), TR); }
 /** how much of its health a trooper is missing (%, 0 … 100) */
 function missing(S, i) {
   const m = S.tmhp[i], h = S.thp[i];
@@ -824,11 +861,16 @@ export function stepInto(S, inp) {
     if (S.tin[i] > 0) S.tin[i]--;
     if (S.tct[i] > 0) S.tct[i]--;
     const b = inp[i];
-    if (b === AWAY_BYTE) { taw[i] = 1; S.tpd[i] = 0; continue; }
+    if (b === AWAY_BYTE) { taw[i] = 1; S.tpd[i] = 0; S.tmv[i] = MOVES; continue; }
     taw[i] = 0;
     const st = tst[i];
-    if (st === OUT) continue;
-    const m = Math.floor(b / 15), half = b % 15;
+    if (st === OUT) { S.tmv[i] = MOVES; continue; }
+    // (the byte: a move · STOP · a half while the last move goes on / + stop · KEEP — anything else stands)
+    let m = MOVES, half = 0;
+    if (b < MOVES) m = b;
+    else if (b >= HALF_KEEP && b < KEEP_BYTE) { half = (b - HALF_KEEP) % LOCK_BASE + 1; if (b < HALF_STOP) m = S.tmv[i]; }
+    else if (b === KEEP_BYTE) m = S.tmv[i];
+    S.tmv[i] = m;
     if (ph === PH_OPEN) { if (half === 1 || half === 2) S.tgun[i] = half - 1; S.tpd[i] = 0; }
     else if (ph === PH_PICK) {
       if (half >= 1 && half <= PN) { if (S.tpk[i] < 0) S.tpk[i] = S.tdl[i * PN + half - 1]; }
@@ -842,7 +884,7 @@ export function stepInto(S, inp) {
         else if (id < NA && aon[id]) { S.tls[i] = id; S.tlq[i] = S.asr[id]; }
       } else S.tpd[i] = half;
     } else S.tpd[i] = 0;
-    if (m < DIRS) { S.tdir[i] = m; walk(tx, ty, i, m, st === UP ? spdOf(S, i) : CRAWL); }
+    if (m < MOVES) { S.tdir[i] = (m / MAGS) | 0; walk(tx, ty, i, m, st === UP ? spdOf(S, i) : CRAWL); }
   }
 
   // 2 — DOWNED: a standing teammate within reach counts the revive up (the bleed-out waits meanwhile; stepping away starts it over) · the regen

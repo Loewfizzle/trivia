@@ -8,39 +8,56 @@
 //     its board row waits for the owner (as FREEFALL's / HIGH RISE's / JAYWALK's held runs do). CALIBRATED ON THE SIM's BOTS ONLY (P4):
 //     the owner's own runs set the real lines before the go-live — the lab's end card prints these numbers for every run.
 import { TICK_HZ } from './tuning.js';
+import { moveOf, MOVES, MAGS, MDIRS } from './engine.js';
 
 /** THE HOLD's lines · THE COPYCAT's lines · what "played" means */
 export const HOLD = Object.freeze({
   wave: 26,          // THE FAR LINE: 2,000 sim runs of sharp bots top out at wave 20 (scripts/lightsout-sim.mjs)
   turns: 9,          // a seat whose stick changes direction more than this many times a SECOND, a whole run long, is a program (the sim's own bots: 4 – 7.5)
+  turn: 4,           // P7 — A TURN = the walk's direction moved by 4 or more of the 64 (a sixteenth of a circle: one step of the old stick) from where it last settled:
+                     // an analog thumb wanders a step or two every tick — that is a hand, not a turn
   minTicks: 1200,    // … judged only on a minute or more of play
 });
 export const COPY = Object.freeze({ same: 92, minMoves: 400, lags: 4 });      // the same move on ≥ 92 % of the ticks one of them moves (≥ 20 s of moving), the copy up to 3 ticks behind
 export const PLAYED = Object.freeze({ moves: 5, here: 50 });                   // it moved on ≥ 5 % of its ticks and was there (not set aside) ≥ 50 % of the run
 
-const moveOf = b => (b >= 255 ? 17 : Math.floor(b / 15));   // 0 … 15 a direction · 16 stop · 17 = set aside / no byte
+const GONE = MOVES + 1;   // (set aside / no byte)
+/** a seat's MOVE CODE at every tick, as the engine reads it (0 … 191 · MOVES = it stands · GONE) — a KEEP byte = the move of the tick before */
+function movesOf(byteAt, seat, upTo) {
+  const out = new Uint8Array(upTo);
+  let prev = MOVES;
+  for (let t = 0; t < upTo; t++) { const b = byteAt(seat, t); if (b >= 255) { out[t] = GONE; prev = MOVES; } else { prev = moveOf(b, prev); out[t] = prev; } }
+  return out;
+}
 /**
- * a seat's inputs → { ticks (it had a byte), moves (it walked), turns (its direction changed), perSec (turns a second while there) }
+ * a seat's inputs → { ticks (it had a byte), moves (it walked), turns (its direction changed — HOLD.turn), perSec (turns a second while there) }
  *   byteAt(seat, tick) = the log's byte (255 = none: set aside) — lockstep.js#byteAt
  */
 export function inputStats(byteAt, seat, upTo) {
+  const mv = movesOf(byteAt, seat, upTo);
   let ticks = 0, moves = 0, turns = 0, last = -1;
   for (let t = 0; t < upTo; t++) {
-    const m = moveOf(byteAt(seat, t));
-    if (m > 16) continue;
+    const m = mv[t];
+    if (m === GONE) continue;
     ticks++;
-    if (m < 16) { moves++; if (last >= 0 && m !== last) turns++; last = m; }
+    if (m < MOVES) {
+      const d = (m / MAGS) | 0;
+      moves++;
+      if (last < 0) last = d;
+      else { let off = d - last; if (off < 0) off = -off; if (off > MDIRS / 2) off = MDIRS - off; if (off >= HOLD.turn) { turns++; last = d; } }
+    }
   }
   return { ticks, moves, turns, perSec: ticks ? Math.round(turns * TICK_HZ * 100 / ticks) / 100 : 0 };
 }
 /** how alike two seats' moves are → { same (% of the ticks where either walks and both do the same, at the best lag), lag (b behind a: > 0; a behind b: < 0), moves } */
 export function copyScore(byteAt, a, b, upTo) {
   let best = { same: 0, lag: 0, moves: 0 };
+  const A = movesOf(byteAt, a, upTo), B = movesOf(byteAt, b, upTo);
   for (let lag = -(COPY.lags - 1); lag < COPY.lags; lag++) {
     let both = 0, any = 0;
     for (let t = Math.max(0, -lag); t < upTo - Math.max(0, lag); t++) {
-      const ma = moveOf(byteAt(a, t)), mb = moveOf(byteAt(b, t + lag));
-      if (ma >= 16 && mb >= 16) continue;
+      const ma = A[t], mb = B[t + lag];
+      if (ma >= MOVES && mb >= MOVES) continue;
       any++; if (ma === mb) both++;
     }
     const same = any ? Math.floor(both * 100 / any) : 0;

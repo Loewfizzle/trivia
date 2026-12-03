@@ -1,7 +1,7 @@
 // LIGHTS OUT P1 — THE LAB's own check (/lightsout-lab — js/games/lightsout/lab.js + net.js + the bots' workers — docs/lightsout.md "THE LAB"),
 // on the EMULATORS (NEVER THE LIVE SITE): real anonymous sign-ins, real sockets, the real rules, the real /api/report — each bot its own
 // connection in a Web Worker.
-//   node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only=run,desync,drop,wake,away,refresh,delay,phone,feel,rollback,bench,p4,p5,p5bench]
+//   node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only=run,desync,drop,wake,away,refresh,delay,phone,feel,rollback,bench,p4,p5,p5bench,p7]
 //   · run      3 players (this page on the bot brain + 2 bots) play whole runs: every phone ends on the same hash; the replay on the
 //              phone AND the server's replay (/api/report { lo }) = the live result; 0 desyncs; nothing refused
 //   · desync   ?desync=1 → the alarm: the loud banner + a report on its way to /admin (the error log's queue)
@@ -774,6 +774,204 @@ if (ONLY.includes('p6diag')) {
     await measure('… no cast, no marks (empty)', `${W} for (const o of sc.children) if (o !== w.root && o !== w.bg && !o.isCamera && !o.isLight) o.visible = false;`);
     await measure('everything back, cast hidden', `${W} w.root.visible = true; w.root.children[0].visible = true; w.root.children[1].visible = true; w.bg.visible = true; w.skyMesh.visible = true;`);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await t.close();
+  }
+}
+
+// ---- P7 — FEEL: the stick, the full-analog move, the instant start + stop, the facing, the camera, the juice — LOCAL runs, a REAL thumb (CDP touches)
+if (want('p7')) {
+  const SUB = 256, lo = js => `(() => { const o = window.__lo, n = o.net, S = n && n.L ? n.L.P : null, v = o.view; return ${js}; })()`;
+  const RUN = lo('!!S && S.ph === 1 && S.tick > 70');
+  const touch = async (cdp, type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  /** the drawn own trooper over the next n frames → [{ x, y, wx, wy }] (pt) */
+  const frames = (p, n) => p.evaluate(n => new Promise(res => { const out = [], o = window.__lo; const f = () => { const S = o.net.L.P; out.push({ x: o.view.own.x / 256, y: o.view.own.y / 256, wx: S.tx[0] / 256, wy: S.ty[0] / 256 }); if (out.length < n) requestAnimationFrame(f); else res(out); }; requestAnimationFrame(f); }), n);
+
+  // A — THE STICK: floating, a short throw, it follows the thumb, a tiny dead zone — and the trooper starts at once + stops dead
+  {
+    const t = await open('local=1&god=1&run=1&seed=3&look=day&sky=0&tier=2', { dpr: 3 });
+    ok(await waitFor(t.p, V3_READY, 60000) && await waitFor(t.p, RUN, 30000), 'P7 STICK: a local run alone, this page the player (a real thumb)');
+    const cdp = await t.p.createCDPSession();
+    ok(await t.p.evaluate(() => document.querySelector('.lo-stick').hidden && document.querySelector('.lo-knob').hidden), 'P7 STICK: nothing on screen until a thumb lands');
+    await touch(cdp, 'touchStart', 200, 640); await sleep(60);
+    const s0 = await t.p.evaluate(() => { const r = document.querySelector('.lo-stick').getBoundingClientRect(), k = document.querySelector('.lo-knob').getBoundingClientRect(), o = window.__lo; return { on: o.stick.on, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, kw: k.width, hidden: document.querySelector('.lo-stick').hidden, thumb: o.thumb.on }; });
+    ok(s0.on && !s0.hidden && Math.abs(s0.cx - 200) <= 1 && Math.abs(s0.cy - 640) <= 1, `P7 STICK: FLOATING — it appears where the thumb lands (${Math.round(s0.cx)}, ${Math.round(s0.cy)})`);
+    ok(s0.w === 60 && s0.kw <= 18, `P7 STICK: small + subtle — a thin ${s0.w} pt ring (its throw: 30 pt) + a ${s0.kw} pt dot`);
+    await touch(cdp, 'touchMove', 202, 641); await sleep(50);
+    ok(!(await t.p.evaluate(() => window.__lo.thumb.on)), 'P7 STICK: a tiny dead zone — 2 pt of drift moves nothing');
+    await touch(cdp, 'touchMove', 215, 640); await sleep(50);
+    const half = await t.p.evaluate(() => Math.hypot(window.__lo.thumb.vx, window.__lo.thumb.vy));
+    ok(half > 0.35 && half < 0.55, `P7 STICK: the speed grows with the drag — 15 pt = ${(half * 100).toFixed(0)} % of full`);
+    await touch(cdp, 'touchMove', 230, 640); await sleep(50);
+    const full = await t.p.evaluate(() => Math.hypot(window.__lo.thumb.vx, window.__lo.thumb.vy));
+    ok(full > 0.99, `P7 STICK: A SHORT THROW — full speed at 30 pt of drag (${(full * 100).toFixed(0)} %)`);
+    // IT FOLLOWS THE THUMB: dragged 130 pt, its base has slid along → a 60 pt flick back is full speed the OTHER way
+    for (let x = 240; x <= 330; x += 10) await touch(cdp, 'touchMove', x, 640);
+    await sleep(60);
+    const far = await t.p.evaluate(() => ({ x0: window.__lo.stick.x0, vx: window.__lo.thumb.vx }));
+    ok(Math.abs(far.x0 - 300) <= 1 && far.vx > 0.99, `P7 STICK: IT FOLLOWS THE THUMB — dragged 130 pt, its base slid to ${Math.round(far.x0)} (the thumb is never more than the throw from it)`);
+    const fa = await frames(t.p, 6);
+    for (let x = 320; x >= 270; x -= 10) await touch(cdp, 'touchMove', x, 640);
+    const fb = await frames(t.p, 8), rev = await t.p.evaluate(() => window.__lo.thumb.vx);
+    ok(rev < -0.99, `P7 STICK: a 60 pt flick back = full speed the other way (${rev.toFixed(2)}) — never a swipe back across the screen`);
+    ok(fa[5].x > fa[0].x && fb[7].x < fb[1].x, `P7 MOVE: the drawn trooper turned with it (east ${(fa[5].x - fa[0].x).toFixed(1)} pt, then west ${(fb[7].x - fb[1].x).toFixed(1)} pt in 7 frames)`);
+    // INSTANT STOP: the thumb lifts → the drawn trooper stops dead that frame, never slides back; the world arrives there
+    await sleep(300);
+    await touch(cdp, 'touchEnd', 0, 0);
+    const fs = await frames(t.p, 24);
+    const drift = Math.max(...fs.slice(1).map(f => Math.hypot(f.x - fs[1].x, f.y - fs[1].y)));
+    ok(drift <= 0.5, `P7 MOVE: IT STOPS DEAD when the thumb lifts — the drawn trooper moves ${drift.toFixed(2)} pt in the next 23 frames (never a slide back)`);
+    const end = fs[fs.length - 1];
+    ok(Math.hypot(end.x - end.wx, end.y - end.wy) <= 1.2, `P7 MOVE: … and the world's own trooper arrives where it was drawn (${Math.hypot(end.x - end.wx, end.y - end.wy).toFixed(2)} pt apart)`);
+    ok(await t.p.evaluate(() => document.querySelector('.lo-stick').hidden), 'P7 STICK: gone when the thumb lifts');
+    // INSTANT START: a thumb down + dragged → the drawn trooper moves within two frames (the page's own meter), at full speed at once
+    const n0 = await t.p.evaluate(() => window.__lo.feel.n);
+    for (let k = 0; k < 6; k++) {
+      await sleep(260);
+      await touch(cdp, 'touchStart', 120, 700); await touch(cdp, 'touchMove', 150, 700 + (k % 2 ? 20 : -20));
+      const f = await frames(t.p, 7);
+      await touch(cdp, 'touchEnd', 0, 0);
+      const d = Math.hypot(f[6].x - f[1].x, f[6].y - f[1].y);
+      if (k === 5) ok(d >= 120 / 60 * 5 * 0.8, `P7 MOVE: FULL SPEED AT ONCE — ${d.toFixed(1)} pt in its first 5 frames (a full-speed walk = ${(120 / 60 * 5).toFixed(0)} pt)`);
+    }
+    const fm = await t.p.evaluate(() => { const f = window.__lo.feel; return { n: f.n, p50: f.hist.pct(0.5), p95: f.hist.pct(0.95) }; });
+    ok(fm.n - n0 >= 4 && fm.p95 <= 40, `P7 MOVE: thumb → the drawn trooper moves: p50 ${fm.p50} ms · p95 ${fm.p95} ms over ${fm.n} starts (a frame = 16.7 ms)`);
+    // the top third is not the stick's: a touch there is a TAP (the lock-on)
+    await touch(cdp, 'touchStart', 200, 200); await sleep(40);
+    ok(!(await t.p.evaluate(() => window.__lo.stick.on)), 'P7 STICK: the top third is the tap\'s — no stick there'); await touch(cdp, 'touchEnd', 0, 0);
+    await touch(cdp, 'touchStart', 200, 320); await sleep(40);
+    ok(await t.p.evaluate(() => window.__lo.stick.on), 'P7 STICK: … anywhere in the lower two thirds it is');
+    await touch(cdp, 'touchMove', 222, 335); await sleep(250);
+    await snap(t, 'p7-stick-390');
+    await touch(cdp, 'touchEnd', 0, 0);
+    noErrors(t, 'P7 STICK');
+    await t.close();
+  }
+
+  // B — FULL-ANALOG: a thumb held at 31° (between two of the old 16, and between two of the 64) walks at 31°; `?dirs=16` walks at 22.5° or 45°
+  for (const [q, name] of [['', 'the 64'], ['&dirs=16', '?dirs=16']]) {
+    const t = await open(`local=1&god=1&run=1&seed=3&look=day&sky=0&tier=1${q}`, { dpr: 2 });
+    ok(await waitFor(t.p, V3_READY, 60000) && await waitFor(t.p, RUN, 30000), `P7 ANALOG (${name}): a run`);
+    const cdp = await t.p.createCDPSession(), a = (180 + 31) * Math.PI / 180;   // (up + LEFT, 31° off the west: clear floor north-west of the start)
+    const p0 = await t.p.evaluate(() => { const S = window.__lo.net.L.P; return [S.tx[0], S.ty[0], S.tick]; });
+    await touch(cdp, 'touchStart', 150, 650); await touch(cdp, 'touchMove', 150 + Math.cos(a) * 40, 650 + Math.sin(a) * 40);
+    await sleep(700);
+    await touch(cdp, 'touchEnd', 0, 0); await sleep(250);
+    const p1 = await t.p.evaluate(t0 => { const o = window.__lo, S = o.net.L.P, by = []; for (let k = t0; k < S.tick; k++) by.push(o.net.mine[k]); return [S.tx[0], S.ty[0], by]; }, p0[2]);
+    const deg = Math.atan2(p0[1] - p1[1], p0[0] - p1[0]) * 180 / Math.PI, moves = p1[2].filter(b => b < 192), dirs = new Set(moves.map(b => Math.floor(b / 3))), mags = new Set(moves.map(b => b % 3));
+    console.log('    ', name, 'walked at', deg.toFixed(2), '° over', (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / SUB).toFixed(1), 'pt · directions', [...dirs].join(','), '· speeds', [...mags].join(','));
+    if (!q) {
+      ok(Math.abs(deg - 31) <= 1.5, `P7 ANALOG: a thumb at 31° walks at ${deg.toFixed(2)}° — exactly where it points (the nearest of the old 16 is 8.5° off, the nearest of the 64 2.75°)`);
+      ok([...dirs].some(d => d % 4 !== 0) && dirs.size >= 2, `P7 ANALOG: the log's bytes mix two of the 64 directions to say an angle between them (${[...dirs].join(', ')})`);
+    } else {
+      ok(Math.min(Math.abs(deg - 22.5), Math.abs(deg - 45)) <= 1.5 && [...dirs].every(d => d % 4 === 0), `P7 ANALOG: ?dirs=16 keeps the old way for the A/B — it walks at ${deg.toFixed(2)}° (22.5° or 45°), every byte one of the 16`);
+    }
+    noErrors(t, `P7 ANALOG (${name})`);
+    await t.close();
+  }
+
+  // C — FACING: the body + legs face THE THUMB at once; only the upper body + the gun swing to the aim; the aim behind the run = backwards. `?face=aim` = P6's
+  for (const [q, name] of [['', 'thumb'], ['&face=aim', '?face=aim']]) {
+    const t = await open(`local=1&god=1&run=1&wave=2&seed=5&look=day&sky=0&tier=1${q}`, { dpr: 2 });
+    ok(await waitFor(t.p, V3_READY, 60000) && await waitFor(t.p, lo('!!S && S.ph === 1 && S.tat[0] >= 0'), 40000), `P7 FACING (${name}): a run, an alien in the gun's sight`);
+    const cdp = await t.p.createCDPSession();
+    // (the pose once the gun has swung onto its target — the target changes as aliens fall: read it settled, pose + aim in ONE look)
+    const SETTLED = lo(`(() => { if (S.tat[0] < 0) return null; const p = v.pose(0), aim = Math.atan2(S.ax[S.tat[0]] - S.tx[0], S.ay[S.tat[0]] - S.ty[0]), d = (${q ? 'p.body' : 'p.gun'}) - aim; return Math.abs(d - Math.round(d / 6.2832) * 6.2832) < 0.15 ? { ...p, aim, thumb: [o.thumb.vx, o.thumb.vy] } : null; })()`);
+    const pose = async () => { await sleep(200); await waitFor(t.p, SETTLED, 4000); return t.p.evaluate(SETTLED); };
+    // (the aliens come down the helipad, NORTH of the start: a run WEST is across the aim — a clear line of sight — a run SOUTH is away from it)
+    await touch(cdp, 'touchStart', 150, 650); await touch(cdp, 'touchMove', 110, 650);
+    const east = await pose();
+    await snap(t, `p7-facing-${name === 'thumb' ? 'thumb' : 'aim'}-west`);
+    await touch(cdp, 'touchMove', 140, 690); await touch(cdp, 'touchMove', 140, 700);
+    const south = await pose();
+    await touch(cdp, 'touchEnd', 0, 0); await sleep(300);
+    const still = await pose();
+    const wrap = a => a - Math.round(a / 6.2832) * 6.2832, deg = r => Math.round(r * 180 / Math.PI);
+    console.log('    ', name, JSON.stringify({ east, south, still }));
+    if (east && south && still) {
+      if (!q) {
+        ok(Math.abs(wrap(east.body + Math.PI / 2)) < 0.2, `P7 FACING: running WEST its body + legs face west at once (${deg(east.body)}°; the aim is at ${deg(east.aim)}°)`);
+        ok(Math.abs(wrap(east.gun - east.aim)) < 0.35 && Math.abs(east.twist) > 0.5 && !east.back && east.clip === 'runShoot', `P7 FACING: … only the upper body + the gun swing to the aim (the gun at ${deg(east.gun)}°, a ${deg(east.twist)}° twist, the ${east.clip} clip)`);
+        ok(south.back === 1 && south.clip === 'runBack' && Math.abs(wrap(south.body - Math.PI)) < 0.35, `P7 FACING: running AWAY from its target it runs BACKWARDS, the gun still on it (body ${deg(south.body)}°, the ${south.clip} clip, twist ${deg(south.twist)}°)`);
+        ok(Math.abs(wrap(still.body - still.aim)) < 0.3 && Math.abs(still.twist) < 0.3 && still.clip === 'idle', `P7 FACING: standing, the whole body turns to its target (body ${deg(still.body)}° · aim ${deg(still.aim)}°, the ${still.clip} clip)`);
+      } else {
+        ok(Math.abs(wrap(east.body - east.aim)) < 0.4 && east.twist === 0 && Math.abs(wrap(south.body - south.aim)) < 0.4, `P7 FACING: ?face=aim = P6's way — the whole body faces the target while it runs (body ${deg(east.body)}° · aim ${deg(east.aim)}°), no twist`);
+      }
+    } else ok(false, `P7 FACING (${name}): an alien stayed in sight`);
+    noErrors(t, `P7 FACING (${name})`);
+    await t.close();
+  }
+
+  // D — THE CAMERA: the trooper big (the tall line), it follows the own trooper, stays inside its limits; `?cam=roof` = P6's
+  {
+    const t = await open('local=1&god=1&run=1&seed=3&look=night&sky=0&tier=2', { dpr: 3 });
+    ok(await waitFor(t.p, V3_READY, 60000) && await waitFor(t.p, RUN, 30000), 'P7 CAMERA: a run');
+    const c0 = await t.p.evaluate(lo('({ ...v.camera(), at: v.toScreen(o.view.own.x, o.view.own.y), size: v.size() })'));
+    ok(c0.tall >= 66 && c0.tall <= 78 && !c0.roof, `P7 CAMERA: the trooper stands ${c0.tall.toFixed(0)} pt tall on a 390 × 844 phone (P6's whole-roof camera: ~42)`);
+    ok(c0.at[1] > 844 * 0.45 && c0.at[1] < 844 * 0.66 && c0.at[0] > 390 * 0.25 && c0.at[0] < 390 * 0.75, `P7 CAMERA: it sits a little under the middle of the screen (${Math.round(c0.at[0])}, ${Math.round(c0.at[1])})`);
+    const cdp = await t.p.createCDPSession();
+    await touch(cdp, 'touchStart', 150, 650); await touch(cdp, 'touchMove', 190, 650); await sleep(1500);
+    const c1 = await t.p.evaluate(lo('({ ...v.camera(), at: v.toScreen(o.view.own.x, o.view.own.y), wx: S.tx[0] / 256 })'));
+    ok(c1.x > c0.x + 0.8 && c1.x <= c1.xMax + 1e-6, `P7 CAMERA: it FOLLOWS — the trooper ran east to x ${Math.round(c1.wx)} pt, the camera went with it (${c0.x.toFixed(2)} → ${c1.x.toFixed(2)} m, its limit ${c1.xMax.toFixed(2)})`);
+    await sleep(1800);
+    const c2 = await t.p.evaluate(lo('({ ...v.camera(), at: v.toScreen(o.view.own.x, o.view.own.y), wx: S.tx[0] / 256 })'));
+    ok(Math.abs(c2.x - c2.xMax) < 0.05 && c2.at[0] < 390 - 8, `P7 CAMERA: at the east railing it stops at its limit (${c2.x.toFixed(2)} m) with the trooper still on screen (x ${Math.round(c2.at[0])})`);
+    await snap(t, 'p7-camera-east-night');
+    await touch(cdp, 'touchEnd', 0, 0);
+    noErrors(t, 'P7 CAMERA');
+    await t.close();
+    const r = await open('local=1&god=1&run=1&seed=3&look=night&sky=0&tier=2&cam=roof', { dpr: 2 });
+    ok(await waitFor(r.p, V3_READY, 60000) && await waitFor(r.p, RUN, 30000), 'P7 CAMERA: ?cam=roof — a run');
+    const cr = await r.p.evaluate(lo('v.camera()'));
+    ok(cr.roof && cr.tall > 36 && cr.tall < 48 && cr.x === 0, `P7 CAMERA: ?cam=roof = P6's whole-roof camera (the trooper ${cr.tall.toFixed(0)} pt, fixed)`);
+    await r.close();
+    const tl = await open('local=1&god=1&run=1&seed=3&look=day&sky=1&tier=2&tall=96', { dpr: 2 });
+    ok(await waitFor(tl.p, V3_READY, 60000) && await waitFor(tl.p, RUN, 30000), 'P7 CAMERA: ?tall=96 — a run');
+    const ct = await tl.p.evaluate(lo('v.camera()'));
+    ok(ct.tall > 90 && ct.tall < 102, `P7 CAMERA: ?tall=96 → the trooper ${ct.tall.toFixed(0)} pt`);
+    await snap(tl, 'p7-camera-tall96-day');
+    await tl.close();
+  }
+
+  // E — JUICE: a hit on the own trooper shakes the picture + flashes the screen's edge red; `?juice=0` = none
+  for (const [q, name] of [['', 'on'], ['&juice=0', '?juice=0']]) {
+    const t = await open(`local=1&run=1&wave=3&seed=9&look=night&sky=1&tier=2${q}`, { dpr: 2 });
+    ok(await waitFor(t.p, V3_READY, 60000) && await waitFor(t.p, lo('!!S && S.ph === 1'), 30000), `P7 JUICE (${name}): a run at wave 3, GOD off, the trooper standing still`);
+    // (the page records the strongest shake + edge it saw, frame by frame)
+    await t.p.evaluate(() => { const o = window.__lo; o.jz = { trauma: 0, edge: 0, hits: 0 }; const f = () => { const c = o.view && o.view.camera ? o.view.camera() : null; if (c) { o.jz.trauma = Math.max(o.jz.trauma, c.trauma); o.jz.edge = Math.max(o.jz.edge, c.edge); } if (o.net && o.net.L) o.jz.hits = o.net.L.P.tdt[0]; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    ok(await waitFor(t.p, 'window.__lo.jz.hits >= 20', 60000), `P7 JUICE (${name}): the aliens reach it and hit it`);
+    await sleep(300);
+    const j = await t.p.evaluate(() => window.__lo.jz);
+    if (!q) { ok(j.trauma > 0.15 && j.edge > 0.2, `P7 JUICE: a hit SHAKES the picture (${j.trauma.toFixed(2)}) and the screen's edge flashes red (${j.edge.toFixed(2)})`); await snap(t, 'p7-juice-hurt'); }
+    else ok(j.trauma === 0 && j.edge === 0, `P7 JUICE: ?juice=0 → no shake, no edge (${j.trauma}, ${j.edge})`);
+    noErrors(t, `P7 JUICE (${name})`);
+    await t.close();
+  }
+
+  // F — P6's WHOLE FEEL, every switch at once (the A/B the owner can open): it still plays
+  {
+    const t = await open('local=1&god=1&run=1&seed=3&look=day&sky=0&tier=1&stick=p6&dirs=16&accel=eased&face=aim&cam=roof&juice=0', { dpr: 2 });
+    ok(await waitFor(t.p, V3_READY, 60000) && await waitFor(t.p, RUN, 30000), 'P7 A/B: stick=p6 · dirs=16 · accel=eased · face=aim · cam=roof · juice=0 — a run');
+    const cdp = await t.p.createCDPSession(), x0 = await t.p.evaluate(() => window.__lo.net.L.P.tx[0]);
+    await touch(cdp, 'touchStart', 120, 700); for (let i = 1; i <= 6; i++) await touch(cdp, 'touchMove', 120 + i * 8, 700);
+    await sleep(60);
+    const sk = await t.p.evaluate(() => ({ w: document.querySelector('.lo-stick').getBoundingClientRect().width, x0: window.__lo.stick.x0 }));
+    await sleep(600);
+    const x1 = await t.p.evaluate(() => window.__lo.net.L.P.tx[0]);
+    await touch(cdp, 'touchEnd', 0, 0);
+    ok(sk.w === 88 && sk.x0 === 120 && x1 > x0 + SUB * 30, `P7 A/B: P6's stick as it was (an ${sk.w} pt ring, a fixed base) still moves the trooper (${Math.round((x1 - x0) / SUB)} pt)`);
+    noErrors(t, 'P7 A/B');
+    await t.close();
+  }
+
+  // G — THE SIZES: 402 · 430 · 1440 × 900 · sideways, by day + by night, a wave on (the bot brain plays; the camera follows it)
+  for (const [w, h, dpr, look, nm] of [[402, 874, 3, 'day', '402'], [430, 932, 3, 'night', '430'], [1440, 900, 1, 'day', '1440'], [1440, 900, 1, 'night', '1440-night'], [844, 390, 2, 'night', 'sideways']]) {
+    const t = await world3d(`wave=5&bots=2&seed=7&look=${look}&sky=1&tier=2&botp=decent`, { w, h, dpr });
+    ok(t.up && await waitFor(t.p, 'window.__lo.net.L.P.alive >= 8 && window.__lo.net.L.P.ph === 1', 40000), `P7 SIZES: ${w} × ${h} (${look}) — a wave on`);
+    await sleep(900);
+    const c = await t.p.evaluate(lo('({ ...v.camera(), at: v.toScreen(o.view.own.x, o.view.own.y) })'));
+    ok(c.at[0] > 0 && c.at[0] < w && c.at[1] > h * 0.2 && c.at[1] < h * 0.85, `P7 SIZES: ${w} × ${h} — the own trooper is on screen (${Math.round(c.at[0])}, ${Math.round(c.at[1])}), ${c.tall.toFixed(0)} pt tall`);
+    await snap(t, `p7-size-${nm}`);
+    ok(!t.errs.length, `P7 SIZES: ${w} × ${h} — no page error${t.errs.length ? ': ' + t.errs.join(' | ') : ''}`);
     await t.close();
   }
 }
