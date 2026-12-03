@@ -71,8 +71,8 @@ export function createLocalDb() {
 }
 
 /** a local bot: the worker bot's shape (lab.js treats both alike), its net pumped by the page */
-export function localBot(local, id, { skill = 2, rollback = 0, onMessage = () => {} } = {}) {
-  const db = local.client(), uid = `bot${id}`, mem = botMemory();
+export function localBot(local, id, { skill = 2, rollback = 0, profile = 'decent', onMessage = () => {} } = {}) {
+  const db = local.client(), uid = `bot${id}`, mem = botMemory(-1, profile, id);   // (P5: a person's bot — it reads its cards a few seconds)
   let net = null, lvl = skill, asleep = false, dead = false;
   const snapshot = () => {
     if (!net) return null;

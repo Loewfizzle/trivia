@@ -1,7 +1,7 @@
 // LIGHTS OUT P1 — THE LAB's own check (/lightsout-lab — js/games/lightsout/lab.js + net.js + the bots' workers — docs/lightsout.md "THE LAB"),
 // on the EMULATORS (NEVER THE LIVE SITE): real anonymous sign-ins, real sockets, the real rules, the real /api/report — each bot its own
 // connection in a Web Worker.
-//   node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only=run,desync,drop,wake,away,refresh,delay,phone,feel,rollback,bench,p4]
+//   node tests/integration/lightsout-lab.mjs "<chromium>" [outDir] [--only=run,desync,drop,wake,away,refresh,delay,phone,feel,rollback,bench,p4,p5,p5bench]
 //   · run      3 players (this page on the bot brain + 2 bots) play whole runs: every phone ends on the same hash; the replay on the
 //              phone AND the server's replay (/api/report { lo }) = the live result; 0 desyncs; nothing refused
 //   · desync   ?desync=1 → the alarm: the loud banner + a report on its way to /admin (the error log's queue)
@@ -24,7 +24,7 @@ import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { NET } from '../../js/games/lightsout/tuning.js';
+import { NET, CARDS, RARE_NAMES } from '../../js/games/lightsout/tuning.js';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
 const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null;
@@ -315,7 +315,7 @@ if (want('p4')) {
   ok(await waitFor(k.p, `(() => { const P = window.__lo.net.L.P; return P.tpk[${w.me}] === ${wantCard} || P.wave > 2; })()`, 5000), 'P4 PICK: a tap on the 2nd card → the world holds that pick');
   ok(await waitFor(k.p, "window.__lo.net.L.P.wave === 3 && window.__lo.net.L.P.ph === 1", 20000), 'P4 PICK: everyone picked → the breather → wave 3');
   w = await world(k.p);
-  ok(w.cards[w.me * 6 + wantCard] >= 1 && await k.p.evaluate(() => document.querySelector('.lo-pick').hidden), `P4 PICK: the card is this trooper's (card ${wantCard}); the sheet is gone`);
+  ok(w.cards[w.me * CARDS.length + wantCard] >= 1 && await k.p.evaluate(() => document.querySelector('.lo-pick').hidden), `P4 PICK: the card is this trooper's (card ${wantCard}); the sheet is gone`);
   noErrors(k, 'P4 pick');
   await k.close();
 
@@ -345,6 +345,101 @@ if (want('p4')) {
   await shot(d, 'p4-end.png');
   noErrors(d, 'P4 end');
   await d.close();
+}
+
+// ---- P5, CARDS + BALANCE: THE CARD SHEET (readable on an upright iPhone, unzoomed — the three phones + the desk), YOUR BUILD between waves,
+//      the gadgets drawn, the frame + the rollback with EVERY gadget firing at 64 aliens on a 4× throttled CPU
+if (want('p5')) {
+  for (const [W, H] of [[390, 844], [402, 874], [430, 932], [1440, 900]]) {
+    // (2 players — this phone + a DECENT bot that reads its cards a few seconds: the timer, then WAITING FOR its name)
+    const t = await open('local=1&wave=9&god=1&bots=1&gun=1&seed=5', { w: W, h: H });
+    ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.L.P.ph === 2; })()", 240000), `P5 ${W}: wave 9 is cleared → THE PICK`);
+    ok(await waitFor(t.p, "!!document.querySelector('.lo-pick:not([hidden]) .lo-card')", 3000), `P5 ${W}: the sheet is up`);
+    const m = await t.p.evaluate(() => {
+      const fs = e => parseFloat(getComputedStyle(e).fontSize);
+      const cards = [...document.querySelectorAll('.lo-card')].map(e => { const r = e.getBoundingClientRect(), n = e.querySelector('.lo-card-n'), x = e.querySelector('.lo-card-t'), q = e.querySelector('.lo-card-r');
+        return { w: r.width, h: r.height, top: r.top, bottom: r.bottom, right: r.right, id: e.dataset.card, name: n.textContent, nameFs: fs(n), text: x.textContent, textFs: fs(x), rare: q.textContent, cls: e.className,
+          clipped: n.scrollWidth > n.clientWidth + 1 || x.scrollWidth > x.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, icon: !!e.querySelector('svg.lo-card-i path') }; });
+      return { cards, timer: document.querySelector('.lo-pick-t').textContent, tags: [...document.querySelectorAll('.lo-pick .lo-tag')].map(e => e.textContent), wide: document.documentElement.scrollWidth <= innerWidth, vh: innerHeight, vw: innerWidth };
+    });
+    const C = m.cards;
+    ok(C.length === 3 && new Set(C.map(c => c.id)).size === 3, `P5 ${W}: three different cards (${C.map(c => c.name).join(' · ')})`);
+    ok(C.every(c => c.icon && c.nameFs >= 14 && c.textFs >= 15 && !c.clipped && c.h >= 196 && c.w >= 100 && c.bottom <= m.vh && c.right <= m.vw + 0.5), `P5 ${W}: each card whole on screen — an icon, the name ≥ 14 px, ONE plain line ≥ 15 px, nothing cut (${C.map(c => `${Math.round(c.w)}×${Math.round(c.h)}`).join(' · ')})`);
+    ok(C.every(c => RARE_NAMES.includes(c.rare) && c.cls.includes(`lo-r${RARE_NAMES.indexOf(c.rare)}`)), `P5 ${W}: the rarity is a colour AND its word (${C.map(c => c.rare).join(' · ')})`);
+    ok(C.every(c => { const D = CARDS.find(k => k.id === c.id); return D && c.text === D.text && c.name.startsWith(D.name); }), `P5 ${W}: the card says the deck's own words`);
+    ok(/^\d+ s$/.test(m.timer) && m.tags.length >= 4 && m.wide, `P5 ${W}: the 10 s timer (${m.timer}); YOUR BUILD on the sheet (${m.tags.length} tags: ${m.tags.slice(0, 5).join(' ')} …); no sideways scroll`);
+    // a tap on the first card → the timer says who is still picking, by name
+    const c0 = await t.p.evaluate(() => { const r = document.querySelector('.lo-card').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await t.p.touchscreen.tap(c0.x, c0.y);
+    ok(await waitFor(t.p, "/^WAITING FOR BLUE — \\d+ s$/.test(document.querySelector('.lo-pick-t').textContent)", 1500), `P5 ${W}: picked → "WAITING FOR BLUE" (the bot still reads)`);
+    await shot(t, `p5-pick-${W}.png`);
+    // the breather: the BUILD button; a tap → the strip with the new card as a tag; the next wave: both gone
+    ok(await waitFor(t.p, "window.__lo.net.L.P.ph === 3 && !document.querySelector('.lo-build-btn').hidden", 15000), `P5 ${W}: the breather — the BUILD button is there`);
+    const bb = await t.p.evaluate(() => { const r = document.querySelector('.lo-build-btn').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; });
+    await t.p.touchscreen.tap(bb.x, bb.y);
+    ok(bb.w >= 44 && bb.h >= 44 && await waitFor(t.p, "!document.querySelector('.lo-build').hidden && document.querySelectorAll('.lo-build .lo-tag').length >= 4", 1500), `P5 ${W}: BUILD (${Math.round(bb.w)}×${Math.round(bb.h)}) → YOUR BUILD strip`);
+    if (W === 390) await shot(t, 'p5-build.png');
+    ok(await waitFor(t.p, "window.__lo.net.L.P.ph === 1 && document.querySelector('.lo-build').hidden && document.querySelector('.lo-build-btn').hidden", 8000), `P5 ${W}: the next wave — the strip + its button are gone (never over the play)`);
+    noErrors(t, `P5 ${W}`);
+    await t.close();
+  }
+  // SOLO: no timer — TAKE YOUR TIME
+  const solo = await open('local=1&wave=3&god=1&gun=0&seed=4');
+  ok(await waitFor(solo.p, "!!document.querySelector('.lo-pick:not([hidden]) .lo-card')", 120000) && await solo.p.evaluate(() => document.querySelector('.lo-pick-t').textContent === 'TAKE YOUR TIME'), 'P5 SOLO: THE PICK has no timer — TAKE YOUR TIME');
+  noErrors(solo, 'P5 solo');
+  await solo.close();
+  // THE GADGETS DRAWN (a solo local run, plain lockstep: every gadget at level 3 handed to the world on this page — a look check, never a real run)
+  const g = await open('local=1&wave=6&god=1&auto=1&rollback=0&gun=1&seed=3');
+  ok(await waitFor(g.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.L.S.wave === 6 && n.L.S.alive > 8; })()", 60000), 'P5 GADGETS: wave 6 is on');
+  await g.p.evaluate(async () => { const E = await import('/js/games/lightsout/engine.js'), T = await import('/js/games/lightsout/tuning.js'), L = window.__lo.net.L, me = window.__lo.net.stats.me;
+    for (const id of ['grenades', 'grenades', 'grenades', 'drones', 'drones', 'drones', 'turret', 'shock', 'shock', 'hole', 'hole', 'hole', 'ricochet', 'chain', 'chain', 'boom', 'split', 'barrier']) for (const W of new Set([L.S, L.P])) E.giveCard(W, me, T.CARDS.findIndex(c => c.id === id)); });
+  const seen = { gren: 0, hole: 0, boom: 0, ring: 0, zap: 0 };
+  for (let k = 0; k < 60; k++) {
+    const v = await g.p.evaluate(() => { const P = window.__lo.net.L.P, x = Array.from(P.p.xk); return { gren: x.includes(1), hole: x.includes(2), boom: x.includes(3), ring: x.includes(4), zap: Array.from(P.p.zt).some(z => z > 0) }; });
+    for (const key of Object.keys(seen)) if (v[key]) seen[key]++;
+    if (k === 30) await shot(g, 'p5-gadgets.png');
+    await sleep(100);
+  }
+  ok(seen.gren && seen.hole && seen.boom && seen.zap, `P5 GADGETS: grenades, a black hole, the blasts and the zaps are drawn (${JSON.stringify(seen)})`);
+  noErrors(g, 'P5 gadgets');
+  await g.close();
+}
+
+if (want('p5bench')) {
+  // 60 FPS WITH EVERY GADGET FIRING AT 64 ALIENS (4× CPU): four troopers with every gadget at level 3 + the heaviest effects, the pool kept full of
+  // tough aliens, ONE TICK EVERY FRAME (three times the real rate) + the view's whole draw — beside the SAME bench with no card at all (the
+  // headless browser's own dropped frames are the baseline) — and the deepest rollback with the same build
+  const f = await open('');
+  const cdp = await f.p.createCDPSession();
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const r = await f.p.evaluate(async () => {
+    const B = await import('/js/games/lightsout/lab-bench.js'), E = await import('/js/games/lightsout/engine.js'), V = await import('/js/games/lightsout/lab-view.js');
+    const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:9'; document.body.append(cv);
+    const view = V.createView(cv), inp = new Uint8Array(4), o = { me: 0, now: 0, a: -1, own: false, stick: null, countdown: 0, stalled: false };
+    const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
+    const frames = gadgets => new Promise(res => {
+      const S = B.crowdedState(7, { gadgets }), work = [], gaps = []; let last = 0, blasts = 0, zaps = 0, t0 = 0;
+      const fr = now => {
+        if (!t0) t0 = now;
+        const w0 = performance.now(); B.refill(S); view.hold(S); for (let s = 0; s < 4; s++) inp[s] = E.packInput((S.tick + s * 4) % 17); E.stepInto(S, inp); view.stepped(S, now); o.now = now; view.draw(S, o); work.push(performance.now() - w0);
+        if (last) gaps.push(now - last); last = now;
+        for (let c = 0; c < 16; c++) if (S.p.xk[c]) blasts++; for (let c = 0; c < 24; c++) if (S.p.zt[c] > 0) zaps++;
+        if (now - t0 < 6000) requestAnimationFrame(fr); else res({ frames: work.length, work50: pct(work, 0.5), work95: pct(work, 0.95), gap50: pct(gaps, 0.5), gap95: pct(gaps, 0.95), late: gaps.filter(g => g > 25).length, alive: S.alive, blasts, zaps });
+      };
+      requestAnimationFrame(fr);
+    });
+    await new Promise(res => requestAnimationFrame(res));
+    const plainF = await frames(false), heavyF = await frames(true);
+    const rb = B.benchResim({ reps: 200, gadgets: true }), plain = B.benchResim({ reps: 200 });
+    return { plainF, heavyF, rb: rb.ms, rbWorst: rb.worst, plain: plain.ms };
+  });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  console.log('    ', JSON.stringify(r));
+  const P = r.plainF, H = r.heavyF;
+  ok(H.alive === 64 && H.blasts > 100 && H.zaps > 100, `P5 FRAME (4× CPU): every gadget firing at ${H.alive} aliens (${H.blasts} blast-frames, ${H.zaps} zap-frames)`);
+  ok(H.work95 < 12 && 1000 / H.gap50 > 57 && H.late <= P.late + Math.ceil(P.frames * 0.02), `P5 FRAME (4× CPU): ${(1000 / H.gap50).toFixed(1)} fps — a frame's whole work (a tick + the draw) p50 ${H.work50.toFixed(2)} / p95 ${H.work95.toFixed(2)} ms (no card: ${P.work95.toFixed(2)}); late frames ${H.late} of ${H.frames} (no card: ${P.late} of ${P.frames} — the headless browser's own)`);
+  ok(r.plain < 2 && r.rb < 4, `P5 ROLLBACK (4× CPU): the deepest rollback ${r.plain.toFixed(3)} ms (the P2 line: 2) — with EVERY gadget on all four ${r.rb.toFixed(3)} ms (worst ${r.rbWorst.toFixed(3)}; the line: a quarter of a frame, 4)`);
+  await f.close();
 }
 
 await b.close();

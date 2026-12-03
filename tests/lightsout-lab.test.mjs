@@ -59,7 +59,7 @@ test('P2 — NET FEEL in the lab: a bot is a whole client with the same rollback
   const w = read(`${LO}lab-bot.worker.js`), lab = read(`${LO}lab.js`), net = read(`${LO}net.js`);
   assert.match(w, /botInput\(net\.L\.P, net\.stats\.me, mem, skill\)/, 'a bot reads the world of THE PICTURE, like a thumb');
   assert.match(w, /rollback, ownDelay: delay \|\| 0, spike, spikeSeed: 7919 \* id,/, 'the rollback window of the page, delay + spike switch — its own seed');
-  assert.match(lab, /b\.w\.postMessage\(\{ cmd: 'boot', id: b\.id, emu: useEmulator, skill: OPT\.skill, rollback: OPT\.rollback, spike: OPT\.spike \}\);/);
+  assert.match(lab, /b\.w\.postMessage\(\{ cmd: 'boot', id: b\.id, emu: useEmulator, skill: OPT\.skill, rollback: OPT\.rollback, spike: OPT\.spike, profile: OPT\.botp \}\);/);
   assert.match(lab, /else if \(m\.name === 'late' && net\) net\.noteLate\(m\.data\.seat, m\.data\.from, m\.data\.to\);/, 'THROTTLED: the late timer of a bot reaches the wait classes of the page');
   assert.match(net, /say\('late', \{ seat: me, from: p0, to: prod - 1, ms: gap \}\);/);
   assert.match(lab, /createNet\(\{ db, match: m, uid, input, watch: OPT\.watch, onEvent, bendAt: OPT\.desync \? 200 : -1, rollback: OPT\.rollback, ownDelay: OPT\.ownDelay \? OPT\.delay : 0, spike: OPT\.spike, spikeSeed: 9001 \}\);/);
@@ -105,9 +105,13 @@ test('P4 — THE REAL RUN in the lab: the gun pick + THE PICK travel as input by
   assert.doesNotMatch(draw, /\bnew \w|=>|\[\s*\]|\{\s*\}|\.\.\.|\.(map|filter|slice|concat|push|forEach|keys|entries|join)\(|`/, 'draw(): nothing is made in a frame');
   assert.doesNotMatch(draw, /getBoundingClientRect|clientWidth|offsetWidth/, 'no layout read in a frame');
   // every tap target of the new pieces is ≥ 44 pt; no capsule shapes (NO PILLS)
-  for (const [cls, min] of [['lo-gun', 72], ['lo-card', 104], ['lo-vote', 48], ['lo-btn.lo-sm', 48]]) {
+  for (const [cls, min] of [['lo-gun', 72], ['lo-card', 196], ['lo-vote', 48], ['lo-btn.lo-sm', 48]]) {   // (P5: THE CARD is a big card now)
     const at = css.indexOf(`.${cls} {`), rule = at >= 0 ? css.slice(at, css.indexOf('}', at)) : '';
     assert.ok(rule.includes(`min-height: ${min}px`), `.${cls}: a ${min} pt target`);
   }
   assert.doesNotMatch(css, /border-radius: (999|9999|50)px|border-radius: 100px/);
+  // P5 — YOUR BUILD's button is a 44 pt target; its strip never takes a touch (it never covers the play: only between waves)
+  for (const cls of ['lo-build-btn']) { const at = css.indexOf(`.${cls} {`), rule = css.slice(at, css.indexOf('}', at)); assert.ok(/min-height: 44px/.test(rule) && /min-width: (4[4-9]|[5-9]\d)px/.test(rule), `.${cls}: 44 pt`); }
+  assert.match(css.slice(css.indexOf('.lo-build {'), css.indexOf('}', css.indexOf('.lo-build {'))), /pointer-events: none/);
+  assert.match(lab, /const between = me >= 0 && !W\.over && \(W\.ph === PH_REST \|\| W\.ph === PH_OPEN\)/, 'the BUILD button only between waves');
 });

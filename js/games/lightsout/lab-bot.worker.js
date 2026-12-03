@@ -12,7 +12,7 @@ import { firebaseConfig } from '../../firebase-config.js';
 const meter = installWsMeter(self);
 const SDK = 'https://www.gstatic.com/firebasejs/11.10.0';
 const EMU_CONFIG = { apiKey: 'demo-key', authDomain: 'demo-arcade.firebaseapp.com', projectId: 'demo-arcade', databaseURL: 'http://127.0.0.1:9000?ns=demo-arcade-default-rtdb', appId: 'demo' };
-let sdk = null, raw = null, db = null, uid = '', net = null, timer = 0, asleep = false, skill = 2, id = 0, rollback, spike = 0;
+let sdk = null, raw = null, db = null, uid = '', net = null, timer = 0, asleep = false, skill = 2, id = 0, rollback, spike = 0, profile = 'decent';
 const post = (ev, data) => self.postMessage({ ev, id, ...data });
 
 async function boot(emu) {
@@ -40,7 +40,7 @@ async function play(match, delay) {
   const seat = await takeSeat(db, match, uid);
   post('seat', { seat, uid });
   if (seat < 0) return;
-  const mem = botMemory();
+  const mem = botMemory(-1, profile, id);   // (P5: a person's bot by default — `?botp=`)
   // (a bot reads THE PICTURE's world — the predicted one with rollback on — like a thumb would; `late` = its own timer drifted: it tells the page)
   net = createNet({ db, match, uid, input: () => (net && net.L && net.stats.me >= 0 ? botInput(net.L.P, net.stats.me, mem, skill) : STOP_BYTE),
     rollback, ownDelay: delay || 0, spike, spikeSeed: 7919 * id,
@@ -51,7 +51,7 @@ self.onmessage = async e => {
   const m = e.data || {};
   try {
     if (m.cmd === 'boot') {
-      id = m.id; skill = m.skill === undefined ? 2 : m.skill; rollback = m.rollback; spike = m.spike || 0;
+      id = m.id; skill = m.skill === undefined ? 2 : m.skill; rollback = m.rollback; spike = m.spike || 0; profile = m.profile || 'decent';
       await boot(!!m.emu);
       clearInterval(timer);
       timer = setInterval(() => { if (net && !asleep) net.pump(); }, 16);

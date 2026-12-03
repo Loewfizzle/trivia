@@ -8,14 +8,19 @@
 // eases to the corrected one (feel.js#createEase — ≤ 150 ms, a big gap snaps). The player's OWN trooper is drawn where the lab says
 // (`own` — feel.js#createOwn: the world's + the pending inputs), its shots + its aim line start from that drawn spot. Display only:
 // nothing here writes the world.
-import { FP, ARENA, GAP, BOXES, WRECK, BEAMS, HELIPAD, TROOPER, ALIEN, SHOT, WALKER, SWARMER, BRUTE, OVERLORD, GUNS, CRASH, TICK_MS, TICK_HZ } from './tuning.js';
-import { UP, DOWNED, OUT, K_WALKER, K_SWARMER, K_BRUTE, K_OVERLORD, A_DROP, A_WIND, A_DASH, A_WIND2 } from './engine.js';
+import { FP, ARENA, GAP, BOXES, WRECK, BEAMS, HELIPAD, TROOPER, ALIEN, SHOT, WALKER, SWARMER, BRUTE, OVERLORD, GUNS, CRASH, TICK_MS, TICK_HZ, FX, GADGETS } from './tuning.js';
+import { UP, DOWNED, OUT, K_WALKER, K_SWARMER, K_BRUTE, K_OVERLORD, A_DROP, A_WIND, A_DASH, A_WIND2, NGD, G_DRONE, X_GREN, X_HOLE, X_BOOM, X_RING, dronePos } from './engine.js';
 import { createEase, createOwn } from './feel.js';
 
 export const SEAT_COLORS = Object.freeze(['#35e0ff', '#4d7dff', '#b06bff', '#ffffff']);
 export const SEAT_NAMES = Object.freeze(['CYAN', 'BLUE', 'VIOLET', 'WHITE']);
 const GREEN = '#57f287', GREEN_DARK = '#0f5a2c', GREEN_DEEP = '#0a3a1e', EYE = '#eaffb0', RED = '#ff3b4f', WHITE = '#ffffff', CYAN = '#2de2ff';
 const KRAD = Object.freeze([WALKER.r, SWARMER.r, BRUTE.r, OVERLORD.r]), TAU = 6.2832;
+// (P5 — THE DECK's gray box: a burn = a cyan flicker on the alien (alien fire is never orange / red) · a blast: a grenade's landing ring
+//  shrinking in, the flash of a kill / a grenade, a shockwave's ring, a black hole's dark swirl · a ZAP = the owner's colour, a line for 4
+//  ticks (a bounce, an arc, a drone's or a turret's shot) · the drones = small dots round their trooper · the turret = a small square ·
+//  a SHIELD = a second, white ring (blasts are RINGS, never big see-through discs: those are costly to paint) · the MINIGUN a thin tracer, the SHOTGUN a cone, a SPLIT BEAM its second line)
+const VIOLET_DARK = '#1a0b33', HOLE_RIM = '#b06bff', BURN = '#9ff6ff', DRONE_N = GADGETS[G_DRONE].n;
 // (P4: the gray box of THE REAL RUN — the two roofs + the gap + the walkway, the wreck, every alien kind and ITS TELEGRAPH (red = danger
 //  only: where an attack is about to land), the laser's beam, the slugs, THE BLACKOUT (the floor goes dark; the aliens' glow, the rings and
 //  the shots are what is left to see). Nothing is made in a frame: no array, no closure, no string — the colours are constants.)
@@ -30,7 +35,7 @@ export function createView(canvas) {
   // (THE EASE: 4 troopers, then the aliens — an alien's offset belongs to its serial, never to a re-used slot)
   const NT = 4, NA = ALIEN.max, ease = createEase(NT + NA), eas = new Int32Array(NA), own = createOwn();
   // (the hit flash: an alien's health as last drawn + when it last dropped — the view's own memory, never the world's)
-  const vhp = new Int32Array(NA), vfl = new Float64Array(NA), DASH = [5, 5], SOLID = [], DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  const vhp = new Int32Array(NA), vfl = new Float64Array(NA), DASH = [5, 5], SOLID = [], DP = [0, 0], DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
   const fit = () => {
     k = Math.min(w / ARENA.w, h / ARENA.h); ox = (w - ARENA.w * k) / 2; oy = (h - ARENA.h * k) / 2;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
@@ -140,6 +145,22 @@ export function createView(canvas) {
         else { ctx.strokeStyle = GREEN; ctx.globalAlpha = 0.4 + 0.5 * pulse; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, (OVERLORD.r + 10 + 14 * (1 - S.atm[i] / OVERLORD.castT)) * k, 0, TAU); ctx.stroke(); ctx.strokeStyle = RED; }
       }
       ctx.globalAlpha = 1;
+      // THE BLASTS (P5): a grenade on its way (its ring closing in) · the flash · a shockwave's / LAST STAND's ring · a black hole
+      for (let c = 0; c < FX.blasts; c++) {
+        const kd = S.p.xk[c];
+        if (!kd) continue;
+        const x = sx(S.p.xx[c]), y = sy(S.p.xy[c]), r = (S.p.xr[c] / FP) * k, f = S.p.xm[c] > 0 ? S.p.xt[c] / S.p.xm[c] : 0;
+        if (kd === X_GREN) { ctx.strokeStyle = WHITE; ctx.globalAlpha = 0.7; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r * (0.35 + 0.65 * f), 0, TAU); ctx.stroke(); ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(x, y, 3, 0, TAU); ctx.fill(); }
+        else if (kd === X_BOOM) { ctx.strokeStyle = BURN; ctx.globalAlpha = 0.8 * f; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r * (1.1 - 0.5 * f), 0, TAU); ctx.stroke(); }
+        else if (kd === X_RING) { ctx.strokeStyle = WHITE; ctx.globalAlpha = 0.8 * f; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r * (1 - 0.6 * f), 0, TAU); ctx.stroke(); }
+        else if (kd === X_HOLE) {
+          // (rings only — a big see-through disc is costly to paint; the dark core + the rim + the swirl read as the hole)
+          ctx.fillStyle = VIOLET_DARK; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(x, y, 14, 0, TAU); ctx.fill();
+          ctx.strokeStyle = HOLE_RIM; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+          ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r * 0.45, now / 120, now / 120 + 2.4); ctx.stroke(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x, y, 6, 0, TAU); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
       // the slugs (the railgun's)
       ctx.strokeStyle = WHITE; ctx.lineWidth = 2.5; ctx.beginPath();
       // (where the own trooper is DRAWN, less where the world has it: its slugs start from the drawn one and fly into their true line)
@@ -180,8 +201,27 @@ export function createView(canvas) {
         if (kd === K_BRUTE && S.ahp[i] < S.amx[i]) { ctx.fillStyle = GREEN_DEEP; ctx.fillRect(x - ar, y - ar - 7, ar * 2, 3); ctx.fillStyle = GREEN; ctx.fillRect(x - ar, y - ar - 7, ar * 2 * S.ahp[i] / S.amx[i], 3); }
         if (i === lock) { ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, ar + 6, 0, TAU); ctx.stroke(); }
       }
+      // THE ZAPS (P5 — a bounce, an arc, a drone's / a turret's shot: the owner's colour, fading over 4 ticks) · a burning alien's flicker
+      ctx.lineWidth = 2;
+      for (let c = 0; c < FX.zaps; c++) {
+        if (S.p.zt[c] <= 0) continue;
+        ctx.strokeStyle = SEAT_COLORS[S.p.zo[c] & 3]; ctx.globalAlpha = S.p.zt[c] / 4;
+        ctx.beginPath(); ctx.moveTo(sx(S.p.zx0[c]), sy(S.p.zy0[c])); ctx.lineTo(sx(S.p.zx1[c]), sy(S.p.zy1[c])); ctx.stroke();
+      }
+      ctx.fillStyle = BURN;
+      for (let i = 0; i < NA; i++) if (S.aon[i] && S.d.abn[i] > 0) { ctx.globalAlpha = 0.5 + 0.5 * pulse; ctx.beginPath(); ctx.arc(sx(S.ax[i]), sy(S.ay[i]) - KRAD[S.akd[i]] * k, 3, 0, TAU); ctx.fill(); }
+      ctx.globalAlpha = 1;
       // the troopers: their colour + a glowing ring; DOWNED = red (danger), OUT = a faint mark, AWAY (the drop-out rule) = a dashed, dim ring
       const tr = TROOPER.r * k;
+      // (THE TURRETS, where each was dropped this wave · THE DRONES round their trooper)
+      for (let i = 0; i < S.n; i++) {
+        if (S.d.ton[i]) { const x = sx(S.d.tux[i]), y = sy(S.d.tuy[i]); ctx.fillStyle = '#05030d'; ctx.fillRect(x - 6, y - 6, 12, 12); ctx.strokeStyle = SEAT_COLORS[i]; ctx.lineWidth = 2; ctx.strokeRect(x - 6, y - 6, 12, 12); }
+        const L = S.d.tgl[i * NGD + G_DRONE];
+        if (L > 0 && S.tst[i] === UP) {
+          ctx.fillStyle = SEAT_COLORS[i];
+          for (let q = 0; q < DRONE_N[L - 1]; q++) { dronePos(S, i, q, DP); ctx.beginPath(); ctx.arc(sx(DP[0]), sy(DP[1]), 3.5, 0, TAU); ctx.fill(); }
+        }
+      }
       // (THE AIM LINE: the own lock-on, from the DRAWN trooper)
       if (mine && locked && S.tst[me] === UP) { ctx.strokeStyle = WHITE; ctx.globalAlpha = 0.28; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx(own.x), sy(own.y)); ctx.lineTo(lockX, lockY); ctx.stroke(); ctx.globalAlpha = 1; }
       for (let i = 0; i < S.n; i++) {
@@ -190,8 +230,17 @@ export function createView(canvas) {
         if (st === OUT) { ctx.strokeStyle = WHITE; ctx.globalAlpha = 0.25; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, tr, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; continue; }
         // THE LASER's beam (it fired within the last two ticks): from the drawn trooper to where it ends · the railgun's muzzle flash
         if (st === UP && S.tick - S.tft[i] <= 2 && S.tgun[i] >= 0) {
-          if (!GUNS[S.tgun[i]].shot) { ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(sx(S.tex[i]), sy(S.tey[i])); ctx.stroke(); ctx.globalAlpha = 1; }
-          else { ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(x, y, tr * 0.5, 0, TAU); ctx.fill(); }
+          const kind = GUNS[S.tgun[i]].shot;
+          if (kind === 0 || kind === 2) {
+            // (the LASER's beam · the MINIGUN's thin tracer — and a SPLIT BEAM's second line)
+            ctx.strokeStyle = c; ctx.lineWidth = kind ? 1.5 : 3; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(sx(S.tex[i]), sy(S.tey[i]));
+            if (S.d.tsx[i] || S.d.tsy[i]) { ctx.moveTo(x, y); ctx.lineTo(sx(S.d.tsx[i]), sy(S.d.tsy[i])); }
+            ctx.stroke(); ctx.globalAlpha = 1;
+          } else if (kind === 3) {
+            // (the SHOTGUN's cone, to its range)
+            const ex = sx(S.tex[i]) - x, ey = sy(S.tey[i]) - y, sp = GUNS[3].fan / 1000;
+            ctx.fillStyle = c; ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + ex - ey * sp, y + ey + ex * sp); ctx.lineTo(x + ex + ey * sp, y + ey - ex * sp); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+          } else { ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(x, y, tr * 0.5, 0, TAU); ctx.fill(); }
         }
         ctx.globalAlpha = st === DOWNED || away ? 0.45 : 1;
         ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, tr * 0.72, 0, TAU); ctx.fill();
@@ -203,6 +252,7 @@ export function createView(canvas) {
         if (away) ctx.setLineDash(SOLID);
         ctx.shadowBlur = 0;
         if (S.tick - S.tht[i] <= 3) { ctx.strokeStyle = RED; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, tr + 5, 0, TAU); ctx.stroke(); }   // (it was just hurt)
+        if (st === UP && S.d.tsh[i] > 0) { ctx.strokeStyle = WHITE; ctx.globalAlpha = 0.75; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, tr + 12, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }   // (BARRIER: the shield)
         if (st === UP) {
           // (health: an arc of the ring's colour — red under a third)
           const hp = S.tmhp[i] > 0 ? S.thp[i] / S.tmhp[i] : 0;

@@ -48,7 +48,7 @@ const dist = (S, i, a) => Math.hypot(S.tx[i] - S.ax[a], S.ty[i] - S.ay[a]) / FP;
 const clear = S => { for (let a = 0; a < ALIEN.max; a++) S.aon[a] = 0; S.alive = 0; S.lw = S.ls = S.lb = S.lo = S.cast = 0; return run(S, 1); };
 
 test('PURE: the rules import only their own files — no view, no DOM, no database, no clock, no dice but the seed\'s', () => {
-  const allow = { 'engine.js': ['./tuning.js', './rng.js'], 'tuning.js': [], 'rng.js': [], 'lockstep.js': ['./engine.js', './tuning.js'], 'replay.js': ['./lockstep.js', './engine.js', './tuning.js'], 'bot.js': ['./tuning.js', './engine.js'], 'hold.js': ['./tuning.js'] };
+  const allow = { 'engine.js': ['./tuning.js', './rng.js'], 'tuning.js': [], 'rng.js': [], 'lockstep.js': ['./engine.js', './tuning.js'], 'replay.js': ['./lockstep.js', './engine.js', './tuning.js'], 'bot.js': ['./tuning.js', './engine.js', './rng.js'], 'hold.js': ['./tuning.js'] };
   for (const f of PURE) {
     const src = code(`${LO}${f}`);
     assert.deepEqual([...src.matchAll(/from '([^']+)'/g)].map(m => m[1]).sort(), [...allow[f]].sort(), `${f}: its imports`);
@@ -494,7 +494,7 @@ test('ZERO GARBAGE IN A TICK: the world is typed arrays made once; stepInto + ha
   const body = name => { const i = src.indexOf(`function ${name}(`), j = src.indexOf('\n}\n', i); assert.ok(i >= 0 && j > i, name); return src.slice(i, j); };
   const TICK = ['stepInto', 'hashOf', 'moveBody', 'walk', 'moveTrooper', 'hurt', 'isqrt', 'dirTo', 'inCover', 'los', 'area', 'hitAlien', 'nearest', 'goal', 'steer', 'spawn', 'crashLand', 'beginWave', 'waveCleared', 'restat',
     // P5 — THE DECK's effects + THE GADGETS
-    'missing', 'spdOf', 'teamSum', 'dealTo', 'takeCard', 'blast', 'zap', 'shove', 'blastAliens', 'nearestSeen', 'thickest', 'turn', 'jitter', 'ricochet', 'onHit', 'ray', 'slug', 'fireOnce', 'droneAt', 'gpow', 'gadgets', 'pools'];
+    'missing', 'spdOf', 'teamSum', 'dealTo', 'takeCard', 'blast', 'zap', 'shove', 'blastAliens', 'nearestSeen', 'thickest', 'turn', 'jitter', 'ricochet', 'onHit', 'ray', 'slug', 'fireOnce', 'droneAt', 'gpow', 'gadgets', 'pools', 'anyWithin'];
   for (const fn of TICK) assert.doesNotMatch(body(fn), /\bnew \w|=>|\[\s*\]|\{\s*\}|\.\.\.|\.(map|filter|slice|concat|push|forEach|keys|entries)\(|`/, `${fn}: no object, array, closure or string is made`);
   // (every function a tick reaches — stepInto's calls, and THEIR calls — is in that list)
   for (const fn of TICK) {

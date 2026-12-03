@@ -32,12 +32,12 @@ import { pageDb } from './lab-db-page.js';
 import { createNet, createHist, hostMatch, takeSeat, startMatch, roomDelay, MATCH_RE, loRoot } from './net.js';
 import { replayTree } from './replay.js';
 import { botInput, botMemory } from './bot.js';
-import { packInput, lockHalves, gunHalf, pickHalf, labOf, awardsOf, causeName, bossWave, LOCK_RELEASE, STOP, STOP_BYTE, UP, DOWNED, VOTE_ON, VOTE_OFF, PH_OPEN, PH_WAVE, PH_PICK, A_DROP } from './engine.js';
+import { packInput, lockHalves, gunHalf, pickHalf, labOf, awardsOf, causeName, bossWave, LOCK_RELEASE, STOP, STOP_BYTE, UP, DOWNED, VOTE_ON, VOTE_OFF, PH_OPEN, PH_WAVE, PH_PICK, PH_REST, A_DROP, offerOf } from './engine.js';
 import { IDLE, WAKING, PLAYING } from './lockstep.js';
 import { createView, SEAT_COLORS, SEAT_NAMES } from './lab-view.js';
 import { ownAhead } from './feel.js';
 import { benchResim } from './lab-bench.js';
-import { FP, ALIEN, NET, TICK_MS, TICK_HZ, GUNS, CARDS, PICK, EVENTS } from './tuning.js';
+import { FP, ALIEN, NET, TICK_MS, TICK_HZ, GUNS, CARDS, CATS, RARE_NAMES, PICK, EVENTS } from './tuning.js';
 import { createLocalDb, localBot } from './lab-local.js';
 import { inputStats } from './hold.js';
 
@@ -50,13 +50,15 @@ const OPT = {
   desync: P.get('desync') === '1', drop: P.get('drop'), back: Math.max(0, num('back', 0)) * 1000, mins: Math.max(0, num('mins', 0)), skill: Math.max(-1, Math.min(2, Math.floor(num('skill', 2)))),
   seed: P.has('seed') ? num('seed', 1) >>> 0 : -1, run: P.get('run') === '1' || P.has('mins'),
   // P4 — THE LAB's switches: a jump to a wave / GOD = a LOCAL run by force (the real database refuses them; the server would never count one)
+  // P5 — the bots play like PEOPLE by default (`?botp=sharp|decent|first` — bot.js#PROFILES)
+  botp: ['sharp', 'decent', 'first'].includes(P.get('botp')) ? P.get('botp') : 'decent',
   wave: Math.max(0, Math.min(60, Math.floor(num('wave', 0)))), god: P.get('god') === '1', local: P.get('local') === '1' || P.has('wave') || P.get('god') === '1',
 };
 const stored = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch { /* fine */ } };
 /** THE STARTING GUN: the one tapped on the start screen (kept on this phone); `?gun=0|1` picks it for a test */
 let gun = P.has('gun') ? (num('gun', 0) === 1 ? 1 : 0) : stored('lo:gun') === '1' ? 1 : 0;
-let pickWant = -1, voteWant = false, pickUi = null, waveSeen = 0, waveNote = '', waveNoteAt = 0, local = null;
+let buildOn = false, buildSeen = '', pickWant = -1, voteWant = false, pickUi = null, waveSeen = 0, waveNote = '', waveNoteAt = 0, local = null;
 if (!OPT.watch) OPT.bots = Math.min(3, OPT.bots);
 const app = document.getElementById('app');
 const fmtClock = ticks => { const s = Math.floor(ticks / TICK_HZ); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -149,14 +151,14 @@ function addBot() {
   if (bots.length >= (OPT.watch ? 4 : 3)) return null;
   if (local) {
     // (a LOCAL run's bot: its own net client on the page's own tree — lab-local.js; the same messages a worker bot sends)
-    const lb = localBot(local, bots.length + 1, { skill: OPT.skill, rollback: OPT.rollback, onMessage: e => botSays(lb, e) });
+    const lb = localBot(local, bots.length + 1, { skill: OPT.skill, rollback: OPT.rollback, profile: OPT.botp, onMessage: e => botSays(lb, e) });
     bots.push(lb);
     if (match) lb.w.postMessage({ cmd: 'play', match });
     return lb;
   }
   const b = { w: new Worker(new URL('./lab-bot.worker.js', import.meta.url), { type: 'module' }), id: bots.length + 1, uid: '', seat: -1, stats: null, over: null, ready: false };
   b.w.onmessage = e => botSays(b, e);
-  b.w.postMessage({ cmd: 'boot', id: b.id, emu: useEmulator, skill: OPT.skill, rollback: OPT.rollback, spike: OPT.spike });
+  b.w.postMessage({ cmd: 'boot', id: b.id, emu: useEmulator, skill: OPT.skill, rollback: OPT.rollback, spike: OPT.spike, profile: OPT.botp });
   bots.push(b);
   return b;
 }
@@ -183,7 +185,7 @@ const say = (cls, ...kids) => h(`div.${cls}`, ...kids);
 function gunPick() {
   const row = h('div.lo-guns', { role: 'group', 'aria-label': 'Your starting gun' });
   const paint = () => { for (const el of row.children) { const on = Number(el.dataset.gun) === gun; el.classList.toggle('lo-on', on); el.setAttribute('aria-pressed', String(on)); } };
-  GUNS.forEach((g, i) => row.append(h('button.lo-gun', { type: 'button', dataset: { gun: String(i) }, onclick: () => { gun = i; store('lo:gun', String(i)); paint(); } }, h('span.lo-gun-n', g.name), h('span.lo-gun-t', g.text))));
+  GUNS.forEach((g, i) => g.start && row.append(h('button.lo-gun', { type: 'button', dataset: { gun: String(i) }, onclick: () => { gun = i; store('lo:gun', String(i)); paint(); } }, h('span.lo-gun-n', g.name), h('span.lo-gun-t', g.text))));
   paint();
   return h('div.lo-gunbox', say('lo-k', 'YOUR GUN'), row);
 }
@@ -237,10 +239,12 @@ function runScreen() {
   const bossFill = say('lo-boss-fill'), boss = h('div.lo-boss', { hidden: true }, say('lo-boss-n', 'THE OVERLORD'), h('div.lo-boss-bar', bossFill)), note = say('lo-wave'), pick = h('div.lo-pick', { hidden: true });
   note.hidden = true; pickUi = null; pickWant = -1; voteWant = false; waveSeen = 0; waveNote = '';
   const btn = h('button.lo-net-btn', { type: 'button', onclick: () => { panelOn = !panelOn; panel.hidden = !panelOn; } }, 'NET');
+  // (P5 — YOUR BUILD: a small strip of your cards as short tags — its button shows only BETWEEN waves (the pick, the breather): it never covers the play)
+  const build = h('div.lo-build', { hidden: true }), buildBtn = h('button.lo-build-btn', { type: 'button', hidden: true, onclick: () => { buildOn = !buildOn; buildSeen = ''; } }, 'BUILD');
   panel.hidden = !panelOn; alarmEl.hidden = true; banner.hidden = true;
-  app.replaceChildren(h('section.lo-run', canvas, top, btn, boss, note, banner, pick, alarmEl, panel));
+  app.replaceChildren(h('section.lo-run', canvas, top, btn, buildBtn, build, boss, note, banner, pick, alarmEl, panel));
   view = createView(canvas); wireInput(canvas);
-  hud = { top, banner, alarmEl, panel, boss, bossFill, note, pick, at: 0, wRate: null };
+  hud = { top, banner, alarmEl, panel, boss, bossFill, note, pick, build, buildBtn, at: 0, wRate: null };
   if (net.L) net.L.view = true;   // (the lockstep keeps each rollback's correction for this view to ease)
   // (what the DEEPEST rollback costs on this device — once, in the countdown: the window's ticks with the alien pool full)
   if (!bench && OPT.rollback) bench = benchResim({ window: OPT.rollback, reps: 200 });
@@ -348,14 +352,50 @@ function panelText(now) {
   return lines.join('\n');
 }
 const WAVE_NOTES = { [EVENTS.walkway]: 'THE WALKWAY OPENS', [EVENTS.crash]: 'THE CRASH', [EVENTS.blackout]: 'THE BLACKOUT', [EVENTS.boss]: 'THE OVERLORD' };
+/** a category's placeholder icon (P5 — a simple line drawing; the real card art is a later job): an SVG built once per card, never in a frame */
+const ICON = Object.freeze({
+  'STATS': 'M5 19V13M12 19V8M19 19V4',                                   // (three rising bars)
+  'SUSTAIN': 'M12 5v14M5 12h14',                                         // (a plus)
+  'GUN MOD': 'M12 3v5M12 16v5M3 12h5M16 12h5M12 8a4 4 0 1 0 .01 0',      // (a crosshair)
+  'GUN': 'M3 9h14l3 2v2H9l-1 5H5l1-5H3z',                               // (a gun)
+  'GADGET': 'M12 8a4 4 0 1 0 .01 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',   // (a gear)
+  'TEAM': 'M8 11a3 3 0 1 0 .01 0M16 11a3 3 0 1 0 .01 0M3 20c1-4 9-4 10 0M11 20c1-4 9-4 10 0',            // (two people)
+  'WILD': 'M13 2L5 14h6l-1 8 8-12h-6z',                                 // (a bolt)
+});
+function catIcon(cat) {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'lo-card-i'); svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', ICON[CATS[cat]] || ICON.STATS); svg.append(path);
+  return svg;
+}
+/** YOUR BUILD as short tags: the gun, then every card held (a stack ×n, a gadget its level; a gun mod that rests while another gun is held: dimmed) */
+function buildTags(W, me) {
+  const g = W.tgun[me] >= 0 ? W.tgun[me] : 0, tags = [[GUNS[g].name, 'gun']];
+  for (let c = 0; c < CARDS.length; c++) {
+    const n = W.tcn[me * CARDS.length + c], C = CARDS[c];
+    if (!n || C.gun) continue;
+    tags.push([C.gad ? `${C.tag} ${n}` : n > 1 ? `${C.tag} ×${n}` : C.tag, C.need && C.need !== g + 1 ? 'rest' : RARE_NAMES[C.rare].toLowerCase()]);
+  }
+  return tags;
+}
+const tagRow = tags => h('div.lo-tags', ...tags.map(([t, k]) => h(`span.lo-tag.lo-tag-${k}`, t)));
 /** THE PICK's sheet: built ONCE a pick (never re-rendered under a finger), then only its marks + its timer are set */
 function showPick(W, me) {
   const key = W.wave;
   if (!pickUi || pickUi.key !== key) {
     pickWant = -1; voteWant = false;
-    const cards = [0, 1, 2].map(k => { const c = CARDS[W.tdl[me * PICK.n + k]] || CARDS[0]; return h('button.lo-card', { type: 'button', onclick: () => { if (pickWant < 0) { pickWant = k; paintPick(); } } }, h('span.lo-card-n', c.name), h('span.lo-card-t', c.text)); });
+    const cards = [0, 1, 2].map(k => {
+      const o = offerOf(W, me, k);
+      if (!o) return h('button.lo-card', { type: 'button', disabled: true }, h('span.lo-card-t', '—'));
+      const C = CARDS[o.card], rare = RARE_NAMES[o.rare];
+      // (THE CARD: the category's icon · the NAME big (a gadget's next level after it) · ONE line in plain words · the rarity as its colour AND its word)
+      return h(`button.lo-card.lo-r${o.rare}`, { type: 'button', dataset: { card: C.id }, onclick: () => { if (pickWant < 0) { pickWant = k; paintPick(); } } },
+        catIcon(C.cat), h('span.lo-card-n', o.level > 1 ? `${C.name} ${o.level}` : C.name), h('span.lo-card-t', C.text), h('span.lo-card-r', rare));
+    });
     const timer = say('lo-pick-t'), vote = h('button.lo-btn.lo-quiet.lo-vote', { type: 'button', hidden: !W.won, onclick: () => { voteWant = !voteWant; paintPick(); } });
-    hud.pick.replaceChildren(say('lo-k', W.won && W.wave === EVENTS.boss ? 'LIGHTS ON — PICK A CARD' : 'PICK A CARD'), timer, h('div.lo-cards', ...cards), vote);
+    const tags = buildTags(W, me);
+    hud.pick.replaceChildren(say('lo-k', W.won && W.wave === EVENTS.boss ? 'LIGHTS ON — PICK A CARD' : 'PICK A CARD'), timer, h('div.lo-cards', ...cards),
+      h('div.lo-pick-build', say('lo-build-k', 'YOUR BUILD'), tagRow(tags)), vote);
     pickUi = { key, cards, timer, vote };
   }
   hud.pick.hidden = false;
@@ -364,10 +404,22 @@ function showPick(W, me) {
 function paintPick(W = net && net.L && net.L.P, me = net ? net.stats.me : -1) {
   if (!pickUi || !W || me < 0) return;
   const got = W.tpk[me], mine = got >= 0 ? [0, 1, 2].findIndex(k => W.tdl[me * PICK.n + k] === got) : pickWant;
-  pickUi.cards.forEach((el, k) => { el.classList.toggle('lo-on', k === mine); el.disabled = mine >= 0 && k !== mine; });
-  let waiting = 0; for (let i = 0; i < W.n; i++) if (i !== me && W.tst[i] !== 2 && !W.taw[i] && W.tpk[i] < 0) waiting++;
-  pickUi.timer.textContent = W.n > 1 ? `${Math.max(0, Math.ceil(W.cd / TICK_HZ))} s${mine >= 0 && waiting ? ` · waiting for ${waiting}` : ''}` : mine >= 0 ? '' : 'take your time';
+  pickUi.cards.forEach((el, k) => { el.classList.toggle('lo-on', k === mine); if (el.dataset.card) el.disabled = mine >= 0 && k !== mine; });
+  // (co-op: each phone picks its own — the timer, then who is still picking by name; solo: no timer)
+  const left = []; for (let i = 0; i < W.n; i++) if (i !== me && W.tst[i] !== 2 && !W.taw[i] && W.tpk[i] < 0) left.push(SEAT_NAMES[i]);
+  const secs = `${Math.max(0, Math.ceil(W.cd / TICK_HZ))} s`;
+  pickUi.timer.textContent = W.n > 1 ? (mine >= 0 ? (left.length ? `WAITING FOR ${left.join(' · ')} — ${secs}` : 'EVERYONE PICKED') : secs) : mine >= 0 ? '' : 'TAKE YOUR TIME';
   if (W.won) { let v = 0, n = 0; for (let i = 0; i < W.n; i++) if (W.tst[i] === UP && !W.taw[i]) { n++; if (W.tvt[i]) v++; } pickUi.vote.textContent = voteWant ? `CALLING IT A NIGHT… ${v} / ${n} (tap to stay)` : `CALL IT A NIGHT (${v} / ${n})`; pickUi.vote.classList.toggle('lo-on', voteWant); }
+}
+/** YOUR BUILD's strip: its button only between waves; the strip only when opened (rebuilt only when the build changed) */
+function paintBuild(W, me) {
+  const between = me >= 0 && !W.over && (W.ph === PH_REST || W.ph === PH_OPEN) && W.tst[me] !== 2;
+  hud.buildBtn.hidden = !between; hud.buildBtn.classList.toggle('lo-on', buildOn);
+  const show = between && buildOn;
+  hud.build.hidden = !show;
+  if (!show) return;
+  const tags = buildTags(W, me), key = tags.map(t => t.join(':')).join('|');
+  if (key !== buildSeen) { buildSeen = key; hud.build.replaceChildren(say('lo-build-k', 'YOUR BUILD'), tagRow(tags)); }
 }
 function renderHud(now) {
   const s = net.stats, L = net.L, S = L.S, me = s.me, W = L.P;
@@ -390,6 +442,7 @@ function renderHud(now) {
   hud.note.hidden = !show; if (show) hud.note.textContent = waveNote;
   // THE PICK
   if (me >= 0 && W.ph === PH_PICK && !W.over && W.tst[me] !== 2 && !OPT.auto) showPick(W, me); else { hud.pick.hidden = true; if (W.ph !== PH_PICK) pickUi = null; }
+  paintBuild(W, me);
   if (panelOn) hud.panel.textContent = panelText(now);
 }
 

@@ -422,28 +422,54 @@ function blastAliens(S, x, y, r, dmg, by, knock) {
 }
 /** the nearest alien within R of (x, y) that it can see (not one still in its beam, not `ex`) → its slot, or −1 */
 function nearestSeen(S, x, y, R, ex) {
+  // (the nearest by distance first — nearly always in sight: ONE line-of-sight test; only when cover hides it, the careful walk)
+  const aon = S.aon, ast = S.ast, ax = S.ax, ay = S.ay;
   let t = -1, best = R * R + 1;
   for (let a = 0; a < NA; a++) {
-    if (!S.aon[a] || S.ast[a] === A_DROP || a === ex) continue;
-    const dx = S.ax[a] - x, dy = S.ay[a] - y;
+    if (!aon[a] || ast[a] === A_DROP || a === ex) continue;
+    const dx = ax[a] - x;
+    if (dx > R || dx < -R) continue;
+    const dy = ay[a] - y;
+    if (dy > R || dy < -R) continue;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < best) { best = d2; t = a; }
+  }
+  if (t < 0 || los(x, y, ax[t], ay[t])) return t;
+  t = -1; best = R * R + 1;
+  for (let a = 0; a < NA; a++) {
+    if (!aon[a] || ast[a] === A_DROP || a === ex) continue;
+    const dx = ax[a] - x, dy = ay[a] - y;
     if (dx > R || dx < -R || dy > R || dy < -R) continue;
     const d2 = dx * dx + dy * dy;
-    if (d2 < best && los(x, y, S.ax[a], S.ay[a])) { best = d2; t = a; }
+    if (d2 < best && los(x, y, ax[a], ay[a])) { best = d2; t = a; }
   }
   return t;
 }
-/** THE BIGGEST CROWD within `range` pt of (x, y): the alien with the most others within `pack` pt of it (a tie → the lower slot) → its slot, or −1 */
-function thickest(S, x, y, range, pack) {
-  const R = range * FP, P2 = (pack * FP) * (pack * FP);
-  let t = -1, top = 0;
+/** is any alien (out of its beam) within R of (x, y)? (a blast's own reach: no line of sight — a ring goes through cover) */
+function anyWithin(S, x, y, R) {
   for (let a = 0; a < NA; a++) {
     if (!S.aon[a] || S.ast[a] === A_DROP) continue;
-    const dx = S.ax[a] - x, dy = S.ay[a] - y;
+    const r = R + KR[S.akd[a]], dx = S.ax[a] - x, dy = S.ay[a] - y;
+    if (dx <= r && dx >= -r && dy <= r && dy >= -r && dx * dx + dy * dy <= r * r) return true;
+  }
+  return false;
+}
+/** THE BIGGEST CROWD within `range` pt of (x, y): the alien with the most others within `pack` pt of it (a tie → the lower slot) → its slot, or −1 */
+function thickest(S, x, y, range, pack) {
+  const R = range * FP, P = pack * FP, P2 = P * P, aon = S.aon, ast = S.ast, ax = S.ax, ay = S.ay;
+  let t = -1, top = 0;
+  for (let a = 0; a < NA; a++) {
+    if (!aon[a] || ast[a] === A_DROP) continue;
+    const dx = ax[a] - x, dy = ay[a] - y;
     if (dx > R || dx < -R || dy > R || dy < -R || dx * dx + dy * dy > R * R) continue;
+    const qx = ax[a], qy = ay[a];
     let k = 0;
     for (let b = 0; b < NA; b++) {
-      if (!S.aon[b] || S.ast[b] === A_DROP) continue;
-      const ex = S.ax[b] - S.ax[a], ey = S.ay[b] - S.ay[a];
+      if (!aon[b] || ast[b] === A_DROP) continue;
+      const ex = ax[b] - qx;
+      if (ex > P || ex < -P) continue;
+      const ey = ay[b] - qy;
+      if (ey > P || ey < -P) continue;
       if (ex * ex + ey * ey <= P2) k++;
     }
     if (k > top) { top = k; t = a; }
@@ -496,9 +522,10 @@ function onHit(S, a, by, dmg, ux, uy) {
 }
 /**
  * A BEAM-LIKE SHOT (the laser, a spray bullet, a pellet) along (ux, uy) from (x, y), out to R: the closest alien on its line, then one more
- * a hit left (`hits`), never through cover → RX, RY = where it ended. Each hit: its effects; the last one may RICOCHET.
+ * a hit left (`hits`), never through cover → RX, RY = where it ended. Each hit: its effects; the last one may RICOCHET. `sec` = a SPLIT
+ * BEAM's second line: a plain hit (src 1) — no burn, no arc, no bounce of its own (the main beam carries those).
  */
-function ray(S, i, x, y, ux, uy, R, hits, dmg) {
+function ray(S, i, x, y, ux, uy, R, hits, dmg, sec) {
   const far = R * 1024;
   let from = -1, last = -1, lx = 0, ly = 0;
   RX = x + Math.trunc(ux * R / 1024); RY = y + Math.trunc(uy * R / 1024);
@@ -514,11 +541,11 @@ function ray(S, i, x, y, ux, uy, R, hits, dmg) {
     }
     if (h < 0 || !los(x, y, S.ax[h], S.ay[h])) break;
     lx = RX = S.ax[h]; ly = RY = S.ay[h]; last = h;
-    hitAlien(S, h, dmg, i, 0);
-    onHit(S, h, i, dmg, ux, uy);
+    hitAlien(S, h, dmg, i, sec);
+    if (!sec) onHit(S, h, i, dmg, ux, uy);
     from = hp;
   }
-  if (last >= 0 && S.d.tric[i]) { const ex = RX, ey = RY; ricochet(S, lx, ly, last, i, dmg, S.d.tric[i]); RX = ex; RY = ey; }
+  if (last >= 0 && !sec && S.d.tric[i]) { const ex = RX, ey = RY; ricochet(S, lx, ly, last, i, dmg, S.d.tric[i]); RX = ex; RY = ey; }
 }
 /** a SLUG from (x, y) with the velocity (vx, vy) a sub-step (the pool full → the shot is lost) */
 function slug(S, i, x, y, vx, vy, R, dmg, crit) {
@@ -558,17 +585,17 @@ function fireOnce(S, i, gi, t, t2) {
       turn(ux, uy, P > 1 ? Math.trunc((2 * p - (P - 1)) * fan / (P - 1)) : 0);
       let vx = JX, vy = JY;
       if (drift) { jitter(S, vx, vy, drift); vx = JX; vy = JY; }
-      ray(S, i, x, y, vx, vy, R, 1 + S.tprc[i], dmg);
+      ray(S, i, x, y, vx, vy, R, 1 + S.tprc[i], dmg, 0);
     }
     S.tex[i] = x + Math.trunc(ux * R / 1024); S.tey[i] = y + Math.trunc(uy * R / 1024);
   } else {
     // THE LASER (a beam) · THE MINIGUN (a spray: it drifts) — SPLIT BEAM: a second beam on the second-nearest
     if (drift) { jitter(S, ux, uy, drift); ux = JX; uy = JY; }
-    ray(S, i, x, y, ux, uy, R, S.tprc[i] + 1, dmg);
+    ray(S, i, x, y, ux, uy, R, S.tprc[i] + 1, dmg, 0);
     S.tex[i] = RX; S.tey[i] = RY; S.d.tsx[i] = 0; S.d.tsy[i] = 0;
     if (S.d.tspl[i] && t2 >= 0 && S.aon[t2]) {
       const ex = S.ax[t2] - x, ey = S.ay[t2] - y, e = isqrt(ex * ex + ey * ey) || 1;
-      ray(S, i, x, y, Math.trunc(ex * 1024 / e), Math.trunc(ey * 1024 / e), R, 1, Math.max(1, Math.floor(dmg * S.d.tspl[i] / 100)));
+      ray(S, i, x, y, Math.trunc(ex * 1024 / e), Math.trunc(ey * 1024 / e), R, 1, Math.max(1, Math.floor(dmg * S.d.tspl[i] / 100)), 1);
       S.d.tsx[i] = RX; S.d.tsy[i] = RY;
     }
   }
@@ -742,7 +769,7 @@ function gadgets(S) {
     L = S.d.tgl[o + G_SHOCK];
     if (L) {
       if (S.d.tgc[o + G_SHOCK] > 0) S.d.tgc[o + G_SHOCK]--;
-      else if (nearestSeen(S, x, y, GS.r[L - 1] * FP, -1) >= 0) {
+      else if (anyWithin(S, x, y, GS.r[L - 1] * FP)) {
         blast(S, X_RING, x, y, BOOM_T, GS.r[L - 1] * FP, 0, i);
         blastAliens(S, x, y, GS.r[L - 1] * FP, gpow(S, i, GS.dmg[L - 1]), i, GS.knock);
         S.d.tgc[o + G_SHOCK] = GS.cd[L - 1];
@@ -765,13 +792,15 @@ function pools(S) {
     if (!k) continue;
     if (k === X_GREN) { if (--S.p.xt[c] <= 0) { blastAliens(S, S.p.xx[c], S.p.xy[c], S.p.xr[c], S.p.xd[c], S.p.xo[c], 0); S.p.xk[c] = X_BOOM; S.p.xt[c] = S.p.xm[c] = BOOM_T; } }
     else if (k === X_HOLE) {
-      const hx = S.p.xx[c], hy = S.p.xy[c], r = S.p.xr[c], step = GH.pull;
-      for (let a = 0; a < NA; a++) {
+      // (the pull: every OTHER tick, twice the step — the same pull, half the work)
+      const hx = S.p.xx[c], hy = S.p.xy[c], r = S.p.xr[c], step = GH.pull * 2;
+      for (let a = 0; a < NA && ((S.p.xm[c] - S.p.xt[c]) & 1) === 0; a++) {
         if (!aon[a] || ast[a] === A_DROP || S.akd[a] === K_OVERLORD) continue;
         const dx = hx - ax[a], dy = hy - ay[a];
         if (dx > r || dx < -r || dy > r || dy < -r || dx * dx + dy * dy > r * r || (dx < 6 * FP && dx > -6 * FP && dy < 6 * FP && dy > -6 * FP)) continue;
-        const d = dirTo(dx, dy);
-        shove(S, a, DXI[d], DYI[d], step);
+        // (straight at the centre: the longer axis gets the whole step — a diagonal pull is a little quicker, never a slower one)
+        const ad = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx) : (dy < 0 ? -dy : dy);
+        shove(S, a, Math.trunc(dx * 1024 / ad), Math.trunc(dy * 1024 / ad), step);
       }
       if ((S.p.xm[c] - S.p.xt[c]) % GH.every === GH.every - 1) blastAliens(S, hx, hy, r, S.p.xd[c], S.p.xo[c], 0);
       if (--S.p.xt[c] <= 0) S.p.xk[c] = 0;
