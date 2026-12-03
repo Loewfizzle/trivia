@@ -1022,6 +1022,11 @@ node of that match — counts for everyone in it, whoever reports first).
   (H4 — `e2e-smoke.mjs`: a local page that asks)**. **WAITING — ONE named list, `JAYWALK_WAITS`:** `meta` · `help` · `art` → the go-live pass.
 - The server never credits it until its row is playable — except a match / a run THE OWNER played (`reportableGame`).
 
+## A RUN ALONE IN A ROOM (FREEFALL LONE ROOM, Dec 2 — docs/freefall.md "TRUSTED SCORING — A RUN ALONE IN A ROOM")
+- A match where only ONE player hopped (the replay's `played`) is paid as a solo run — and since Dec 2 its PROVEN run keeps a solo run's own: jaywalk-solo
+  (YOUR BEST, all time + this week), the splits, THE AVERAGE (its lanes), the replay's cards — NEVER the mothership (a match card), a win or a placing.
+  THE HOLD + THE DAILY CEILING still apply (`core/match-report.js#LONE_RUN` · `loneExtras` · `loneHeld`; `progress.js#matchStep`'s `lr`).
+
 ## THE START (H4B — the first seconds of a match)
 Measured (`e2e-jaywalk-match.mjs --start [--profile]`: BOB's phone at 390 × 844 @3 under a 4× CPU throttle, a cold scene — every frame
 from the count to 3 s after GO, `window.__jwGame.timeline()`): the scene's own start (the WebGL context, the models, the programs — the

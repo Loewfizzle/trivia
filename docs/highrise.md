@@ -823,6 +823,11 @@ Tests: `tests/highrise-s4b.test.mjs` · `highrise-play.mjs --end` (every cause +
 Tests: `highrise-prewarm.mjs` (35: floor 1 → 120 · floor 80 by day · lean · the shortcut) · `highrise-paint.mjs` (13) ·
 `highrise-alloc.mjs` (ZERO GARBAGE: 8) · `highrise-flypath.mjs` (26) · `highrise-landing.mjs` (7).
 
+## A RUN ALONE IN A ROOM (FREEFALL LONE ROOM, Dec 2 — docs/freefall.md "TRUSTED SCORING — A RUN ALONE IN A ROOM")
+- A match where only ONE player landed a slab (the replay's `played`) is paid as a solo run — and since Dec 2 its PROVEN run keeps a solo run's own:
+  highrise-solo (all time + this week), THE AVERAGE (its FLOORS), the replay's cards — never a win or a placing. THE HOLD + THE DAILY CEILING still apply
+  (`core/match-report.js#LONE_RUN` · `loneExtras` · `loneHeld`; `progress.js#matchStep`'s `lr`).
+
 ## THE MATCH (S4B — 2 … 8 players, ONE tower each, the SAME seed; JAYWALK's match is the pattern)
 **The rules** (PURE — `match.js` · `director.js`): `count` (3 · 2 · 1) → `play` → `final`. Every phone writes its own GO on its proof
 node (a transaction, never applied locally); **THE FIRST GO** picks the seed + tick 0 for everyone (`logic.js#matchStart` — the nodes

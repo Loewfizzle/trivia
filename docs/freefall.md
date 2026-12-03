@@ -51,6 +51,7 @@ daily-ready only; its seed will come from the daily module's server-sealed day s
 | THE GO-LIVE | Nov 28 2026 | `docs/games/passes/freefall-golive.md` | Ben's three iPhone fixes (the top line clears the corners · the rail's names never touch · THE SPIKE RULE rests the tier for the page) · THE TWO FLIPS · the checklist · THE HELD LIST + RELEASE on /admin · the counting-ON cases on the emulators |
 | THE WRAP (the last pass) | Nov 30 2026 | `docs/games/passes/freefall-wrap.md` | THE CORNER (the GL HUD never measured from a page that can't be) · a match's LAST 10 s (the big clock, a tick, THE BELL) · THE HELD WINNER (FREEFALL · JAYWALK · HIGH RISE) |
 | FREEFALL ENDLESS | Dec 1 2026 | `docs/games/passes/freefall-endless.md` | THE DEEP ROW (every mode endless) · THE TRENCH RAMP past 360 (the far gap · red round the gap · faster moving red) · THE CEILING 30:00 · the match settles at the last out · the daily's try names its set · the clock gone · THE BOTTOM a pass-through moment · HOW TO PLAY's line · a held run says YOUR SCORE IS BEING CHECKED |
+| FREEFALL LONE ROOM | Dec 2 2026 | `docs/games/passes/freefall-lone-room.md` | TRUSTED SCORING — A RUN ALONE IN A ROOM: a match where only one player played → the proven run = a proven SOLO run (the board, THE AVERAGE, the cards; no win); THE HOLD + THE DAILY CEILING still apply; JAYWALK + HIGH RISE too |
 | FREEFALL CLOUD FIX | Dec 2 2026 | `docs/games/passes/freefall-cloud-fix.md` | the cloud /api job red since FREEFALL ENDLESS: two server.test fixtures built nodes naming no set (= an old phone's classic run, refused in a deep match) — they name `rs` now, as a phone does · the JAYWALK cases' `cv: 2` nodes, due red at v3 (Dec 3 09:00 UTC), move the v3 switch past themselves · no game code changed |
 | THE FIX PASS B — SPEED BY EXPERIMENT + THE MATCH + STABILITY | Nov 27 2026 | `docs/games/passes/freefall-fixb.md` | THE SPIKE RULE steps down only if it HELPS · `?fps=2` THE BREAKDOWN · THE A/B SWITCHES (`?bloom=0 · ?fx=0 · ?wall=0 · ?ghosts=0 · ?smooth=0`) · SMOOTH MOTION (the tower at the real time) · a lost context keeps the rivals · a yielded tab never writes proof · S1 the re-score · S6 leavers · S7 lost phones · S8 not in the run · S9 the podium's fallback · S15 the clock after a lock · the finish card zoomed in · LAST ONE STANDING's two lines |
 
@@ -1454,6 +1455,23 @@ BEST — in every spot JAYWALK's shows: THE BOARD's rows + YOUR row (BEST, then 
 answer (`o.av` — F4B's end card: "YOUR BEST · n · AVG n", `lines.js#bestAvgLine`). THE BOARD's FREEFALL tab is wired + HIDDEN
 (`board/view.js#HIDDEN_TABS`: on the owner's phone only; the go-live moves it into `TABS`). Nothing is written to the board while the
 switch is OFF.
+
+## TRUSTED SCORING — A RUN ALONE IN A ROOM (FREEFALL LONE ROOM, Dec 2 — `docs/games/passes/freefall-lone-room.md`; the owner: `docs/games/plan.md` "FREEFALL — A RUN ALONE IN A ROOM")
+- **THE BUG (the owner's own, Dec 2):** a 2-player match, the rival never passed a floor → THE REAL PLAYER COUNT (`api/report.js` — the names the
+  server's replay saw PLAY) = 1 → the match is paid as a solo run (`asSoloRow`: no win, no placing) — with `rec: {}`: the PROVEN 208-floor run
+  wrote no freefall-solo row, no average, no card (the XP + the streak were paid).
+- **THE RULE:** a proof game's match where only ONE player really played → that player's PROVEN run counts as a PROVEN SOLO RUN — the per-run board
+  (freefall-solo: all time + this week), THE AVERAGE (its floors), the cards from the server's replay (SPLASHDOWN · TERMINAL VELOCITY · ROCK
+  BOTTOM), a counted play — exactly a solo cartridge run's. NEVER a win, a placing, a wins-board row, the win rate, night points from the server,
+  Call the Winner (`ex.hw` dropped as before). PURE: `core/match-report.js#LONE_RUN` (an explicit list: FREEFALL · HIGH RISE · JAYWALK) +
+  `#loneExtras(gid, row, result)` laid over `asSoloRow` in `api/report.js`; every other game's lone room keeps the bare solo row.
+- **THE HOLD still applies:** a too-perfect run has no `sv` → `loneExtras` = null; it is HELD as any run (XP paid; no board, no average, no
+  card) and its /admin row is a SOLO run's (`#loneHeld`: `so: 1` — a RELEASE writes the average + the counted play; JAYWALK's mothership never).
+- **THE DAILY CEILING still applies:** the lone row carries `lr` → `core/progress.js#matchStep` treats it as a ROOM match for the ceiling — past
+  the 20th counted room match of the streak day it pays nothing (`ceilingStep`), and it counts toward the 20. Its XP is a solo run's (the solo cap).
+- **JAYWALK + HIGH RISE** (Group 2): their lone room dropped the per-run best the same way (the one `asSoloRow`) → the same rule: jaywalk-solo
+  (+ the splits, THE AVERAGE = lanes, the replay's cards — never the mothership, a match card a solo run never earns) · highrise-solo (THE AVERAGE =
+  the floors, never the tower's sort number). Tests: `tests/lone-room.test.mjs` (pure) · `tests/integration/server.test.mjs` "FREEFALL LONE ROOM".
 
 ## THE CARDS (F4A — hidden catalog; HIGH RISE S4A's pipeline: `scripts/build-freefall-cards.mjs` · `js/fx/ff-specs.js`)
 | card | tier | unlocked by (the SERVER's replay only) | art |
