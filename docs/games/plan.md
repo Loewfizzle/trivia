@@ -1203,3 +1203,8 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - (Dec 2) ANIMATION SPEED ALWAYS MATCHES MOVE SPEED (the playback rate scales from each clip's in-place speed in NOTES.md) — no foot slide.
 - (Dec 2) LICENCES: the Mixamo clips are used only BAKED into the game's own files — the raw FBX / clip files are never committed. The brute's "3D model generated with Meshy" goes in the credits.
 - (Dec 2) THE CAMERA: tilted (~50°, not straight down), the trooper about a thumb-width tall on an upright iPhone — a tuning number; the final tune in the look passes.
+
+## FREEFALL — A RUN ALONE IN A ROOM (Dec 2)
+- (Dec 2) A FREEFALL match where only ONE player really played (passed a floor): that player's run counts as a PROVEN SOLO RUN — the freefall-solo DEEPEST RUN board (all time + this week), THE AVERAGE, the cards (SPLASHDOWN / TERMINAL VELOCITY / ROCK BOTTOM), exactly as a solo cartridge run would. NO win, no placing, no win rate, no wins board, no night points, no Call the Winner — nothing a lone room could farm.
+- (Dec 2) THE HOLD still applies to that run (too perfect → held as any run); the daily match ceiling (20 room matches a day) still applies.
+- (Dec 2) Same rule for JAYWALK / HIGH RISE ONLY if their per-run "best" board (a proven run replayed from the player's own proof) is dropped the same way — their match-only records stay off.
