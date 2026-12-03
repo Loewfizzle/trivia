@@ -1,14 +1,16 @@
 # LIGHTS OUT (id `lightsout`) — the game's doc
 
 A co-op alien-invasion horde shooter, 2–4 players + solo, one shared world, **no game server**. The owner's decisions: `docs/games/plan.md`
-"LIGHTS OUT". The pass plan (Dec 2, after the first real-network run): P1 network spike ✓ · **P2 NET FEEL ✓** · P3 model check + packer ·
+"LIGHTS OUT". The pass plan (Dec 2, after the first real-network run): P1 network spike ✓ · P2 NET FEEL ✓ · **P3 model check + packer ✓** ·
 P4 core rules · P5 cards + balance · P6 look: the world · P7 look: characters + effects · P8 title + end screen + sound · P9 go-live ·
 P10 fresh-eyes review · P11 fixes.
 
-**WHERE IT STANDS (P2, Dec 2 2026 — NET FEEL, still no art):** the pure engine, the lockstep net over the Realtime Database, **the instant
+**WHERE IT STANDS (P3, Dec 2 2026 — THE MODELS IN):** the real models are packed small (`scripts/build-lightsout-assets.py` →
+`assets/lightsout/`, 1.13 MB for all seven) and drawn by the view (pose-texture skinned instancing: ONE draw call an enemy type) on the
+models lab `/lightsout-models` — rough lighting only; no game rules changed (P4), no final look (P6 / P7). **Before it (P2, NET FEEL):** the pure engine, the lockstep net over the Realtime Database, **the instant
 own trooper + rollback on top of it** (the confirmed world unchanged), the server's replay inside the existing `/api/report`, and the lab
 page `/lightsout-lab`. **Not a game yet:** no `GAMES` row, no meta, no cartridge — nothing in the city reaches it, nothing counts
-(`api/_lib/lightsout.js#LIGHTSOUT_COUNTS = false`). The pass logs: `docs/games/passes/lightsout-p1.md` · `lightsout-p2.md`.
+(`api/_lib/lightsout.js#LIGHTSOUT_COUNTS = false`). The pass logs: `docs/games/passes/lightsout-p1.md` · `lightsout-p2.md` · `lightsout-p3.md`.
 
 | file | what it is |
 | --- | --- |
@@ -23,6 +25,11 @@ page `/lightsout-lab`. **Not a game yet:** no `GAMES` row, no meta, no cartridge
 | `js/games/lightsout/lab*.js` · `wsmeter.js` | THE LAB only: the page, the canvas view, the two real adapters, the bots' worker, the wire meter, the re-simulation bench (`lab-bench.js`) |
 | `api/_lib/lightsout.js` | THE SERVER HALF (pure): `loVerdict` — wired into `api/report.js#lightsoutReplay` |
 | `lightsout-lab.html` · `css/lightsout-lab.css` | the lab page (noindex, linked from nowhere; prefix `lo-`) |
+| `scripts/build-lightsout-assets.py` → `assets/lightsout/` | **THE PACKER (P3)**: the delivery → `models/*.glb` (7) + `fx/burst.webp` + `lab/roof.webp` + `CREDITS.md` + `manifest.json` |
+| `js/games/lightsout/models.js` | the packed files' reader (P3 — a VIEW): geometry + the pose texture + the clip table + the two pictures; `clipRow` · `rateFor` |
+| `js/games/lightsout/horde.js` | DRAWING THE HORDE (P3 — a VIEW): the skin GLSL, a kind = one instanced mesh + its glow twin, the floor marks, THE DEATH BURST, the bloom |
+| `js/games/lightsout/bosses.js` | THE OVERLORD (code motion + the cape's sway) · THE MOTHERSHIP + THE SCOUT (re-tinted in code) |
+| `lightsout-models.html` · `css/lightsout-models.css` · `models-lab.js` | **THE MODELS LAB** (P3): the lineup, the stress scene, the meter (noindex, linked from nowhere, zero server calls; prefix `lom-`) |
 
 ## THE ENGINE (`engine.js` · `tuning.js` · `rng.js` — PURE)
 - **A fixed step: 20 ticks a second.** The rules never see a frame time. `stepInto(S, inp)` = ONE tick, written INTO the state.
@@ -177,6 +184,128 @@ A **WAIT** = the confirmed world held a whole tick (50 ms) or more on ONE due ti
 - A log that stops before the run does (every phone gone) is scored as it stands (`over: false`).
 - THE CEILING's cost: see THE NUMBERS.
 
+## THE MODELS (P3 — the model check + the packer; a VIEW only: the engine, the lockstep, the net and the replay never import them)
+
+### THE CAST (final — the owner, Dec 2; docs/games/plan.md "LIGHTS OUT")
+| who | model | licence | size (as packed) | moves |
+| --- | --- | --- | --- | --- |
+| **THE TROOPER** (the players) | Quaternius "SWAT" | CC0 | 1.85 m | the clips below; the player's colour on the armour |
+| **THE WALKER** | Smithy217 "Alien low poly" (mesh) + a Meshy rig | CC0 mesh | 1.40 m | a plain UPRIGHT walk (no zombie shamble — zombies were left out on purpose) |
+| **THE SWARMER** | Meshy Pro (owned) | owned | rig 1.90 m, **~0.9 m running** | the low knuckle-run — **it NEVER STANDS UP** (below) |
+| **THE BRUTE** | Meshy free plan | **credit: "3D model generated with Meshy"** | 2.59 m | a stooped stomp; the cannon levelled (AIM) |
+| **THE OVERLORD** | Meshy Pro (owned), NOT rigged | owned | 5.55 m | hovers: every motion is code (below) |
+| **THE MOTHERSHIP** | Quaternius "Pancake" | CC0 | 10.5 m (the lab shows it 1.6×) | turns slowly, overhead |
+| **THE SCOUT SHIP** | Quaternius "Striker" | CC0 | 8.4 m long, shown **~0.5×** | re-tinted in code: gunmetal + a green glow |
+Each enemy MOVES differently (the owner): the swarmer a low run, the walker upright, the brute a stooped stomp.
+
+### THE PACKER (`scripts/build-lightsout-assets.py` — modelled on `build-jaywalk-assets.py`)
+`python -P -E scripts/build-lightsout-assets.py [--out=<folder>] [--only=trooper,walker,…,fx,lab]` — reads the delivery through THE ONE PATH
+SETTING (`scripts/art_src.py`: `NS_ART_SRC\lightsout`, else `Downloads\grok\last-call`), never edits it, writes `assets/lightsout/`.
+- **ONE MESH A FILE** (plain glTF 2.0 + `KHR_mesh_quantization`): positions int16 + the node's scale · normals int8 · UVs uint16 · 4 bone bytes + 4
+  weight bytes (summing to 255) a vertex · uint16 indices. Every primitive merged (the SWAT's 5 meshes / 12 primitives → one). Corners
+  renumbered by first use (the GPU's vertex cache). No skin node, **no glTF animation**: nothing but the mesh, two pictures and THE POSES.
+- **FACETED models ship NO NORMALS** (the SWAT + both ships: 96–98 % of the delivered corner normals are their face's own, within 18°): the view
+  shades each face flat from the screen's derivatives (three's `flatShading`) and the corners weld by position + colour + skin alone —
+  the trooper **16,830 corners → 4,879 vertices**.
+- **COLOURS:** the SWAT's 7 flat materials → VERTEX COLOURS (sRGB bytes; the armour = THE PAINT, COLOR_0's alpha 0 — the view tints it the
+  player's colour); the two ships' palette textures (2048², Quaternius' gradient swatches) → a colour a face. **The Meshy skins keep ONE 512 px
+  albedo (WebP q80, 17–41 KB) + their emissive GLOW at 256 px (WebP)** — the normal + roughness maps are dropped (they don't read at game size).
+- **THE BONES:** a finger / a thumb / an `_End` leaf folds into its hand / its parent (the Meshy 58-bone rigs → 22; the SWAT 62 → 21; the brute
+  32 → 26) — nothing the game can see at its size moves differently.
+- **THE POSES:** every kept clip SAMPLED (20 fps; the swarmer's 0.67 s run at 30) into rows: a bone = 2 texels — its skin transform as a
+  unit quaternion + a translation (half floats; the skin is rigid — checked, the build stops otherwise). Each clip is followed by ONE wrap row
+  (a loop's first frame, a one-shot's last) so a row and the next can always be blended. The clip table rides in `extras.lo.clips` (row ·
+  frames · len · loop · **the in-place speed** from NOTES.md).
+- **THE DECIMATION** (the horde's three: the walker 4,842 → 1,800 tris, the swarmer 7,326 → 1,600, the brute 7,643 → 3,200; the overlord
+  14,503 → 6,000): a half-edge collapse under quadric error that never crosses a UV seam or a material edge (a corner's attributes = a WEDGE;
+  every wedge of the removed vertex must map onto ONE of the kept vertex), never folds a face (≥ 75° turn refused), keeps the mesh manifold
+  (the link condition), weighs open borders ×10 + seams ×1, charges a collapse for the skin weights it would merge, and never moves the
+  silhouette's six extremes (the overlord's crown lost 7 cm before that rule). The kept vertex keeps its own normal / UV / weights (nothing
+  interpolated — the dense mesh's normals on the coarse one: a free normal map).
+- **OPEN MESHES** (the delivered Meshy plates + the ships: 140 … 1,106 open edges as delivered): drawn DOUBLE-SIDED, as their source material
+  was (`extras.lo.double`) — without it the brute's armour showed holes.
+- **DETERMINISTIC:** the same delivery → byte-identical files (a fixed collapse order, ties by vertex number, sorted JSON, no clock, no
+  dice): `tests/integration/lightsout-packer.mjs` runs it twice and compares with the committed files; `assets/lightsout/manifest.json`
+  holds every file's sha256 (the unit test checks the committed files against it — the cloud has no delivery).
+- A model replaced: bump `models.js#MODELS_REV`; then `node scripts/build-file-hashes.mjs`.
+
+### THE CLIPS (kept · trimmed · retimed — the in-place speed = NOTES.md's; THE SPEED RULE: `rate = move speed ÷ the clip's speed` — no foot slide)
+| model | clip (game name ← file) | length shipped | in-place speed | notes |
+| --- | --- | --- | --- | --- |
+| trooper | `idle` ← Idle_Gun_Pointing | 1.67 s loop | — | |
+| trooper | `run` ← Run · `runShoot` ← Run_Shoot | 0.79 · 0.83 s loops | 3.1 · 3.08 m/s | |
+| trooper | `runBack` · `runLeft` · `runRight` | 0.83 · 0.79 · 0.79 s loops | 3.08 m/s | AIM WHILE MOVING: the clip by the angle between the move + the aim (the trooper faces its target) |
+| trooper | `downed` ← Downed (Mixamo "Knocked Down") | **1.42 s** (trimmed where the hips settle + 0.25 s; was 2.5) | — | then held prone |
+| trooper | `revive` ← Revive (Mixamo "Getting Up") | **3.0 s** (retimed from 4.33) | — | = the engine's revive (`TROOPER.revive` = 60 ticks): the view plays it BY THE REVIVE's PROGRESS (a scrub), then cross-fades into `idle` over 0.2 s |
+| walker | `walk` ← Walk (Meshy "Frankenstein Walk") | 4.1 s loop | 0.64 m/s | the plain upright walk; played faster as it moves faster |
+| walker | `attack` ← Attack (Mixamo "Mutant Swiping") | 2.67 s | — | the lab plays it at 1.6× |
+| walker | `death` ← Death (Meshy "Dead") | **0.87 s** (the fall alone, 1.30–2.17 s of 2.97) | — | then a sink + THE GREEN BURST |
+| swarmer | `run` ← Run (Mixamo "Running Crawl") | 0.67 s loop @ 30 fps | 2.4 m/s | its ONLY clip |
+| brute | `walk` ← Walk (Meshy "Slow Orc Walk") | 5.5 s loop | 0.49 m/s | the stooped stomp |
+| brute | `aim` ← Aim (Mixamo "Rifle Aiming Idle" + the hand-set cannon arm) | 3.1 s loop | — | **the owner judges it**: `/lightsout-models?view=brute` |
+| brute | `death` ← Death (Meshy "Dead") | **1.0 s** (its fall, 0–2.13 s, played 2.13× faster) | — | then THE GREEN BURST (bigger) |
+Dropped (never packed): the SWAT's other 18 clips · the walker's + the brute's Hit (a flash + a knockback instead) · **all three upright
+swarmer clips** · the Meshy default Running / Walking (already gone in the delivery).
+
+### THE SWARMER NEVER STANDS UP (the owner, Dec 2)
+Its rig is 1.9 m UPRIGHT (taller than the trooper), so Meshy's / Mixamo's upright Attack / Hit / Death would pop it out of the low crawl.
+Only `run` ships. In code (`models-lab.js` today — P4 / P7 take it into the game's view): **a hit** = the white FLASH + a small KNOCKBACK
+(0.25 m, eased out in ~0.1 s) · **its attack** = THE LUNGE (0.4 s: pitched forward up to 24° + a root dash of ~0.8 m, then back) · **its
+death** = a short low COLLAPSE (0.32 s: pitch, squash to 40 %, sink) + THE GREEN BURST at 0.16 s. The walker's + the brute's hits = the
+same flash + knockback (no hit clip). **DEATHS everywhere stay ≤ 1 s, then the burst** (3 s death clips clutter a horde).
+
+### THE OVERLORD (not rigged — `bosses.js#createOverlord`)
+**HOVER** (1.4 m up, a bob + a slow tilt) · **LAND** (1.6 s down onto the pad, easing) · **SLAM** (rise 0.5 s, drive down 0.25 s, a 4 % squash,
+back up) · **CAST** (1.2 s: a lean back, a shiver, the brain + trim flare) — all code. **THE CAPE sways in the vertex shader** by the packer's
+per-vertex `_SWAY` weight (behind the back plane + below the collar, more the lower it hangs; 5,156 of 11,553 vertices move — the cape is
+fused to the body in the Meshy mesh, so the weight is a measure, not a separate mesh).
+
+### DRAWING THE HORDE (`horde.js` · `bosses.js` · `models.js` — VIEW only)
+- **POSE-TEXTURE SKINNED INSTANCING** (JAYWALK's method, grown up for real 4-bone skins): a kind = ONE `InstancedMesh`; its instances carry
+  `aAnim` = (the current clip's row + its fraction · the old clip's row · the old clip's weight while a CROSS-FADE runs · the hit FLASH) and
+  `aTint` (THE PAINT's colour); the vertex shader skins every vertex by its 4 bones from those rows (2 rows blended, + 2 more only during a
+  cross-fade). **ONE draw call an enemy type however many are on screen**; per-instance time, rate (THE SPEED RULE), flash, knockback, lunge,
+  collapse — the CPU writes 16 floats of matrix + 4 of animation a thing.
+- **THE TROOPERS (≤ 4) ride the same path — a named call:** the prompt said "normal skinned meshes"; a three.js SkinnedMesh + AnimationMixer
+  would need the clips as keyframe tracks (~2× the bytes) and makes objects every frame. One instanced draw holds the four, the player's
+  colour (CYAN · BLUE · VIOLET · WHITE — red = danger only, no gold) on the armour; the Revive → Idle blend and the aim-while-moving switch
+  are the same cross-fade.
+- **THE NIGHT GLOW (layer 1):** every kind has a TWIN — the same geometry + instance buffers, an emissive-only material, black where nothing
+  glows (so a body in front hides the glow behind it). The bloom (tier 2, by night) renders layer 1 at half size, blurs at a quarter, adds it
+  back — every offscreen pass before the main picture (JAYWALK's BLOOM SPLIT).
+- **THE DEATH BURST:** Kenney's Particle Pack (CC0) — circle_05 · spark_04 · star_06 · smoke_04 in a 2 × 2 atlas (`fx/burst.webp`, 12 KB) — in ONE
+  GPU particle pool made once (512; tier 0 trims it to 256 — the tiers trim COUNTS, never the look): a spawn writes ~23 particles' numbers
+  into the ring, the shader moves them. The green family only: a white-hot core → green → cyan edges, a dark-green puff — never orange / red.
+  **PRE-WARMED:** every program compiled (`renderer.compile`) + a burst drawn once before the first frame (NOTHING STARTS COLD).
+- **THE SHIPS:** their palette colours RE-TINTED IN CODE (the greys → gunmetal, the accent — the Pancake's orange, the Striker's blue →
+  teal / green that glows by night). **THE MOTHERSHIP stays 3D** (an impostor would cost the same one draw call — it is 2,688 triangles;
+  JAYWALK's sprite trick paid there because its hull filled 2.7 screen widths; here it measured cheaper as it is).
+- **ZERO GARBAGE IN A FRAME** (HIGH RISE's LAG RULES): typed arrays made once; `update` · `place` · `spawn` · the floor marks · the
+  overlord's `frame` make nothing (the source test) — Chromium's allocation sampler on the stress scene: **≤ 1 KB of objects a second
+  from the lightsout code** (0.5 measured after the warm-up — V8's own tiering records; HIGH RISE's game line is 12). Found + fixed on the
+  way: three asks a material's `customProgramCacheKey()` at EVERY draw — a template string there was 36 KB a second.
+- **THE DRAW-CALL CAP:** the stress scene's busiest frame = **32 calls by night** (16 by day) — the line in the test: ≤ 40.
+- **THE TIERS** (the match kit's `createTiers`, as FREEFALL): **2** = the device's sharpness (DPR ≤ 3) + the bloom by night · **1** = DPR ≤ 2,
+  no bloom · **0** = DPR ≤ 1.5, half the particle pool. `?tier=N` pins.
+
+### THE MODELS LAB — `/lightsout-models` (noindex, linked from nowhere, OPEN, zero server calls; rough lighting only — the looks are P6 / P7)
+- **LINEUP** (the default): every character at REAL size on the tilted game camera — **THE CAMERA: 50° tilt, 30° field of view, the trooper
+  ≈ 100 pt tall ≈ a thumb-width on an upright iPhone** (`CAM` — a tuning number; the final tune is the look passes'). A button a clip (the
+  trooper's 8 + COLOUR; the walker's 3 + HIT; the swarmer's RUN · LUNGE · HIT · DEATH; the brute's 3 + HIT; the overlord's HOVER · LAND · SLAM ·
+  CAST) — a hit / a death fires the flash / the burst. **AIM BIG** = `?view=brute`: THE BRUTE's AIM pose alone, big, from its right (the
+  cannon in profile; it slowly swings ±40° unless `&orbit=0`). **BIG** = `?view=overlord`.
+- **STRESS** (`?stress=1`): 64 aliens (38 walkers + 26 swarmers; `?count=N`) + 4 troopers circling + shooting (each picks its run clip by the
+  move ↔ aim angle) + the brute (stomps, stops, levels the cannon) + the overlord hovering (casts / slams every 8 s) + the mothership
+  overhead + the scout parked — all animating, ~16 hits + ~6 deaths a second (flash · knockback · lunge · collapse · the death clips · the
+  bursts). A view-only sim on the page's own clock — NOT the engine. Its camera fits the whole arena (10 × 17.8 m); `&zoom=1` = the thumb camera.
+- **THE PANEL** (fits 390 pt): fps (5 s average + the 1 % low) · draw calls (now + the busiest) · triangles · MB loaded · the tier.
+- **Switches:** `?night=1` · `?stress=1` · `?count=N` · `?tier=0|1|2` · `?cam=<degrees>` (the tilt) · `?view=brute|overlord` · `?orbit=0` ·
+  `?zoom=1` · `?panel=0` (the allocation guard's).
+- Its floor = the Space Kit's roof concrete (ambientCG Concrete 049, CC0 — `lab/roof.webp`, the lab's only); a glowing edge marks the arena.
+- Tests: `tests/lightsout-models.test.mjs` (the files, the licences, the cast, the view-only rule, zero garbage as source, the page) ·
+  `tests/integration/lightsout-models.mjs` (every model + clip in a real browser, the panel at 390, the 4× stress measure, the allocation
+  sampler; `--measure` = THE NUMBERS — P3; `--shots=<dir>` = the owner's pictures) · `tests/integration/lightsout-packer.mjs` (byte-identical).
+
 ## THE LAB (`/lightsout-lab` — noindex, linked from nowhere, open)
 - A plain 2D top-down canvas at 390 × 844 (circles + lines; THE COLOUR RULES: aliens one green family with glowing eyes, players CYAN ·
   BLUE · VIOLET · WHITE with a glowing ring, red = danger only, no gold). The picture is blended between the last two ticks (view only).
@@ -225,6 +354,9 @@ A **WAIT** = the confirmed world held a whole tick (50 ms) or more on ONE due ti
 | `/api/report { lo }` with a real token: the replay = the live run, nothing written, THE CEILING's time | `tests/integration/server.test.mjs` "LIGHTS OUT — THE SERVER REPLAY" |
 | the lab on the emulators: real sockets, a bot a worker — run · desync · drop · wake · away · refresh · delay · phone (rollback ON in all of them) + **P2: feel** (a real player on the keys: the drawn trooper answers the next frame, before the world's; `?predict=0` = the old way) · **rollback** (`?spike=40`, off vs on: the same hangs freeze the one, are rolled back in the other; both exact, the server's replay too; delay 1) · **bench** (the deepest rollback at the alien cap under a 4× CPU throttle) · a real second device's seat line | `tests/integration/lightsout-lab.mjs` |
 | measured sessions (the emulators, or the real database with `--live` + `LIVE=1`) | `tests/integration/lightsout-measure.mjs` |
+| **P3 — the packed files = the packer's (sha256), each under its budget; no raw clip ships (no Mixamo / FBX file, no glTF animation); THE CAST's clips + speeds, THE SWARMER NEVER STANDS UP, deaths ≤ 1 s, the revive = 3 s; real sizes; a view only; ZERO GARBAGE as source; the page unlisted** | `tests/lightsout-models.test.mjs` |
+| **P3 — in Chromium at 390 × 844 @3: every model + clip, the panel at 390, the 4× stress measure (fps + the busiest frame's draw calls), the allocation sampler; `--measure` · `--shots`** | `tests/integration/lightsout-models.mjs` |
+| **P3 — the packer twice → byte-identical, = the committed files** | `tests/integration/lightsout-packer.mjs` |
 
 ## THE NUMBERS — P2, NET FEEL (Dec 2 2026 — the real database, from the Beelink; the pass log: `docs/games/passes/lightsout-p2.md`)
 **What is measured, and where.** `lightsout-measure.mjs --live`: N bots — each its own anonymous connection in a worker of a headless

@@ -229,6 +229,15 @@ export const CREDITS = [
   { game: 'freefall', group: 'FREEFALL', title: 'The blaze’s flames + the breakthroughs’ sprites', by: 'Particle Pack by Kenney Vleugels (kenney.nl) — eleven of its sprites, greyscale', licence: 'CC0 1.0', link: 'https://kenney.nl/assets/particle-pack' },
   { game: 'freefall', group: 'FREEFALL', title: 'The seabed', by: 'Ground 055 S (colour + normal) by ambientCG (Lennart Demes)', licence: 'CC0 1.0', link: 'https://ambientcg.com/view?id=Ground055S' },
   { game: 'freefall', group: 'FREEFALL', title: 'The shaft’s walls, the rooftop, the roof below + its city, the title', by: 'Made for NEON SPEAKEASY with Grok Imagine (xAI)', licence: 'AI-generated — made for NEON SPEAKEASY', link: 'https://x.ai/' },
+  // LIGHTS OUT (P3 — the models; docs/lightsout.md "THE CAST"): listed now, SHOWN once the game is playable (the `game` gate above).
+  // The brute's credit is REQUIRED (Meshy's free plan); the CC0 lines are a thank-you. The Mixamo clips ship only baked into the game's own files.
+  { game: 'lightsout', group: 'LIGHTS OUT', title: 'The brute', by: '3D model generated with Meshy', licence: 'Meshy free plan — the credit is required', link: 'https://www.meshy.ai/' },
+  { game: 'lightsout', group: 'LIGHTS OUT', title: 'The troopers — "SWAT"', by: 'Quaternius (quaternius.com)', licence: 'CC0 1.0', link: 'https://quaternius.com/' },
+  { game: 'lightsout', group: 'LIGHTS OUT', title: 'The walker — "Alien low poly"', by: 'Smithy217 (BlendSwap 66561)', licence: 'CC0 1.0', link: 'https://www.blendswap.com/blend/66561' },
+  { game: 'lightsout', group: 'LIGHTS OUT', title: 'The mothership + the scout ship — "Pancake" + "Striker", Ultimate Spaceships Pack', by: 'Quaternius (quaternius.com)', licence: 'CC0 1.0', link: 'https://quaternius.com/' },
+  { game: 'lightsout', group: 'LIGHTS OUT', title: 'The swarmer + the overlord', by: 'Made for NEON SPEAKEASY with Meshy (paid plan — owned)', licence: 'Owned (Meshy Pro)' },
+  { game: 'lightsout', group: 'LIGHTS OUT', title: 'Some of the animation', by: 'Mixamo (Adobe) — baked into the game’s own files', licence: 'Mixamo terms — royalty-free in games', link: 'https://www.mixamo.com/' },
+  { game: 'lightsout', group: 'LIGHTS OUT', title: 'The death bursts', by: 'Particle Pack by Kenney Vleugels (kenney.nl) — four of its sprites', licence: 'CC0 1.0', link: 'https://kenney.nl/assets/particle-pack' },
   { group: 'THE TYPE', title: 'Orbitron', by: 'Matt McInerney', licence: 'SIL Open Font License 1.1', link: 'https://fonts.google.com/specimen/Orbitron' },
   { group: 'THE TYPE', title: 'Chakra Petch', by: 'Cadson Demak', licence: 'SIL Open Font License 1.1', link: 'https://fonts.google.com/specimen/Chakra+Petch' },
   { group: 'THE TYPE', title: 'JetBrains Mono', by: 'JetBrains', licence: 'SIL Open Font License 1.1', link: 'https://fonts.google.com/specimen/JetBrains+Mono' },
