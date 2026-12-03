@@ -134,7 +134,9 @@ export function createFakeDb({ start = 1_700_000_000_000 } = {}) {
  */
 import { createNet, hostMatch, takeSeat, startMatch } from '../../js/games/lightsout/net.js';
 import { botInput, botMemory } from '../../js/games/lightsout/bot.js';
-export async function createRoom({ players = [{}, {}], seed = 12345, delay = 4, match = 'testm', rollback = 0 } = {}) {
+import { STOP_BYTE } from '../../js/games/lightsout/engine.js';
+export async function createRoom({ players = [{}, {}], seed = 12345, delay = 4, match = 'testm', rollback = 0, lab = 0 } = {}) {
+  // (`lab` = THE LAB's switches — engine.js#labOf: GOD keeps a room alive however the game is balanced, where a test is about the NET, not the run)
   const db = createFakeDb(), nets = [], dbs = [], uids = [], events = [], alive = [];
   const mk = (i, o = {}) => {
     const uid = uids[i] || (uids[i] = `uid${i}`), d = db.client(uid, o), mem = botMemory();
@@ -142,7 +144,7 @@ export async function createRoom({ players = [{}, {}], seed = 12345, delay = 4, 
     //  `ownDelay` / `spike` = the lab's switches. A bot reads THE PICTURE's world, like a thumb would: L.P — the confirmed one without rollback)
     const net = createNet({ db: d, match, uid, watch: !!o.watch, perf: d.perf, bendAt: o.bendAt === undefined ? -1 : o.bendAt,
       rollback: o.rollback === undefined ? rollback : o.rollback, ownDelay: o.ownDelay || 0, spike: o.spike || 0, spikeSeed: o.spikeSeed || i + 1,
-      input: () => (net.L && net.stats.me >= 0 ? botInput(net.L.P, net.stats.me, mem, o.skill === undefined ? 2 : o.skill) : 240),
+      input: () => (net.L && net.stats.me >= 0 ? botInput(net.L.P, net.stats.me, mem, o.skill === undefined ? 2 : o.skill) : STOP_BYTE),
       onEvent: (name, data) => events.push({ i, name, data, at: db.now() }) });
     dbs[i] = d; nets[i] = net; alive[i] = true;
     return net;
@@ -153,7 +155,7 @@ export async function createRoom({ players = [{}, {}], seed = 12345, delay = 4, 
   const run = async ms => { for (let t = 0; t < ms; t += 16) await tick(16); };
   const runUntil = async (fn, maxMs = 600_000) => { for (let t = 0; t < maxMs; t += 16) { await tick(16); if (fn()) return true; } return false; };
   for (let i = 0; i < players.length; i++) mk(i, players[i]);
-  const p0 = hostMatch(dbs[0], match, uids[0], { seed, delay });
+  const p0 = hostMatch(dbs[0], match, uids[0], { seed, delay, lab });
   await db.run(500); await p0;
   for (let i = 0; i < players.length; i++) {
     if (players[i].watch || players[i].late) continue;

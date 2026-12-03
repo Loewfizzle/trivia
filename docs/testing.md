@@ -1518,6 +1518,14 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   SECOND view made from the same seed + the same state must draw what the live one draws — a refresh has only the state; + two real phones in one room: the same
   sky) · `p6sizes` · `p6bench` (the fps table + the draw calls + the allocation sampler; `LO_BENCH_S=6` s a case, `LO_SITES=1` lists every allocation site,
   `LO_BENCH_ONLY=alloc`) · `p6diag` (a TOOL, only when named: each part of the picture switched off in turn at 3× / 4× CPU). An outDir = the pictures.
+- **P7 — FEEL:** `lightsout-lab.mjs --only=p7` (≈ 3 min, 70 checks, LOCAL runs — no emulator needed): **a REAL THUMB by CDP touches** (`Input.dispatchTouchEvent`:
+  the stick's ring where the thumb lands, its dead zone, its throw, its base sliding after a long drag, a flick back), the drawn own trooper frame by frame
+  (`window.__lo.view.own` — the stop: 0 pt of drift; the start: full speed in 5 frames), the log's own bytes (`net.mine`: the 64 directions), a trooper's pose
+  (`view.pose(i)`: the body's yaw, the gun's, the twist, the clip), the camera (`view.camera()`), the juice; each A/B switch (`?stick=p6` · `?dirs=16` · `?accel=eased` ·
+  `?face=aim` · `?cam=roof` · `?juice=0`); 402 · 430 · 1440 × 900 · sideways. **A TEST PATH MUST BE CLEAR FLOOR** (the start is beside the crates: a walk
+  north-east slides along them and reads as a wrong angle) and **a pose is read SETTLED** (the target changes as aliens fall: pose + aim in ONE look, once the
+  gun has swung onto it). A unit test that must OUTLIVE the game's balance runs its room with GOD on (`createRoom({ lab: labOf(0, true) })`) — the P7 retune
+  killed three tests' bots before their assertions (THE BALANCE IS NOT A TEST's BUSINESS unless the test is about it).
 - **A 3D CHECK LAUNCHES CHROMIUM WITH THE GPU** (`--enable-gpu --use-angle=d3d11 --enable-webgl --ignore-gpu-blocklist`, as `lightsout-models.mjs`): headless
   Chromium without them draws WebGL in SOFTWARE — the pictures are right, the frame rate is not (an empty 3× scene read 48 fps). A speed number from a browser
   launched without them is not a number.

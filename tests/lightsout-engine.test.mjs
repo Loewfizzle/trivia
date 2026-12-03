@@ -303,7 +303,8 @@ test('THE WALKER: a steady advance, a SWIPE that is wound up first — it hits w
 });
 
 test('THE SWARMER: fast, in packs; THE LUNGE is aimed where the trooper stands when it crouches — a step aside and it flies past', () => {
-  assert.ok(SWARMER.speed > WALKER.speed * 2 && SWARMER.hp < WALKER.hp && SWARMER.pack >= 3);
+  assert.ok(SWARMER.speed >= WALKER.speed * 2 && SWARMER.hp < WALKER.hp && SWARMER.pack >= 3);
+  assert.ok(SWARMER.speedMax > TROOPER.speed, 'P7: the late swarmers outrun a trooper — they are shot or dodged, never walked away from');
   const S = field(1), a = put(S, 0, K_SWARMER, 120, 310);
   run(S, 1); assert.equal(S.ast[a], A_WIND, 'in range: it crouches'); assert.ok(S.apy[a] > 0 && Math.abs(S.apx[a]) < 4, 'aimed straight at the trooper');
   run(S, SWARMER.wind - 1); assert.equal(S.thp[0], TROOPER.hp); run(S, 1); assert.equal(S.ast[a], A_DASH);
@@ -536,9 +537,15 @@ test('ZERO GARBAGE IN A TICK: the world is typed arrays made once; stepInto + ha
     for (const n of called) assert.ok(TICK.includes(n), `${n}() is called from a tick (by ${fn}): it must be in the list`);
   }
   // … and it holds at run time: 6,000 ticks of a full 4-player world (through the waves, the picks, the crash) leave every array the SAME object
-  const R = resetState(createState(), 3, 4, labOf(5)), before = E.viewsOf(R), mem = [0, 1, 2, 3].map(() => botMemory()), inp = new Uint8Array(4);
+  // (P7: GOD on — the run goes through its events however the game is balanced; a second run with nothing switched takes the hits)
+  const R = resetState(createState(), 3, 4, labOf(5, true)), before = E.viewsOf(R), mem = [0, 1, 2, 3].map(() => botMemory()), inp = new Uint8Array(4);
   for (let i = 0; i < 6000 && !R.over; i++) { for (let k = 0; k < 4; k++) inp[k] = botInput(R, k, mem[k], 2); assert.equal(stepInto(R, inp), R); }
   assert.ok(R.wave >= 8 && R.wreck > 0, `the run went through its events (wave ${R.wave})`);
+  const H = resetState(createState(), 3, 4, labOf(5)), hb = E.viewsOf(H), hm = [0, 1, 2, 3].map(() => botMemory());
+  for (let i = 0; i < 3000 && !H.over; i++) { for (let k = 0; k < 4; k++) inp[k] = botInput(H, k, hm[k], 2); stepInto(H, inp); }
+  let lost = 0; for (let k = 0; k < 4; k++) lost += H.tdt[k];
+  assert.ok(lost > 100, `… and a run that is hurt (${lost} health lost)`);
+  { const ha = new Map(E.viewsOf(H)); for (const [k, v] of hb) assert.equal(ha.get(k), v, `S.${k} is still the array it was`); }
   const after = new Map(E.viewsOf(R)); for (const [k, v] of before) assert.equal(after.get(k), v, `S.${k} is still the array it was`);
 });
 

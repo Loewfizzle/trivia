@@ -95,7 +95,7 @@ let cutDone = false;
 const thumb = createThumb(), SK = STICK[OPT.stick];
 // (YOUR THUMB: how long from a thumb that starts to move until the DRAWN own trooper moves — measured on this device, in the frame loop)
 //  `ahead` = how many of those answers came while the WORLD's own trooper had not moved yet: the picture answered, not the network)
-const feel = { at: 0, frames: 0, lx: 0, ly: 0, still: 0, n: 0, last: 0, lastFrames: 0, ahead: 0, wx: 0, wy: 0, hist: createHist(1, 600) };
+const feel = { at: 0, frames: 0, lx: 0, ly: 0, still: 0, n: 0, last: 0, lastFrames: 0, ahead: 0, wx: 0, wy: 0, wlx: 0, wly: 0, hist: createHist(1, 600) };
 /** is the own trooper drawn from the thumb's integral now? (it stands, its seat plays, the run is on — and the lab did not ask for P6's way) */
 const liveThumb = (L, W, me) => OPT.predict && !OPT.instant && !OPT.auto && me >= 0 && W.tst[me] === UP && L.mode[me] === PLAYING && !W.over;
 /** the thumb's vector from now on: (x, y) = a direction × 0 … 1 (0, 0 = lifted) */
@@ -365,7 +365,9 @@ function step(now, draw) {
         feel.frames++;
         if (moved) { feel.last = now - feel.at; feel.lastFrames = feel.frames; feel.hist.add(feel.last); feel.n++; if (W.tx[me] === feel.wx && W.ty[me] === feel.wy) feel.ahead++; feel.at = 0; } else if (now - feel.at > 1500) feel.at = 0;
       }
-      feel.still = moved ? 0 : feel.still + 1; feel.lx = view.own.x; feel.ly = view.own.y;
+      // (P7: "still" = the drawn trooper AND the world's own — the drawn one stops dead while the world walks its last tick or two to it)
+      const wm = W.tx[me] !== feel.wlx || W.ty[me] !== feel.wly;
+      feel.still = moved || wm ? 0 : feel.still + 1; feel.lx = view.own.x; feel.ly = view.own.y; feel.wlx = W.tx[me]; feel.wly = W.ty[me];
     }
     view.draw(W, DRAW);
     // (the 3D view's countdown: one digit in the page, set only when it changes — before tick 0, never in a wave)

@@ -354,7 +354,7 @@ if (want('p4')) {
 if (want('p5')) {
   for (const [W, H] of [[390, 844], [402, 874], [430, 932], [1440, 900]]) {
     // (2 players — this phone + a DECENT bot that reads its cards a few seconds: the timer, then WAITING FOR its name)
-    const t = await open('local=1&wave=9&god=1&bots=1&gun=1&seed=5', { w: W, h: H });
+    const t = await open('local=1&wave=9&god=1&bots=1&gun=1&seed=6', { w: W, h: H });   // (P7: seed 6 — on the retuned numbers seed 5's wave 9 takes this pair 229 s, the line is 240)
     ok(await waitFor(t.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.L.P.ph === 2; })()", 240000), `P5 ${W}: wave 9 is cleared → THE PICK`);
     ok(await waitFor(t.p, "!!document.querySelector('.lo-pick:not([hidden]) .lo-card')", 3000), `P5 ${W}: the sheet is up`);
     const m = await t.p.evaluate(() => {
@@ -564,7 +564,7 @@ if (want('p6refresh')) {
   const PREP = t => t.p.evaluate(async () => {
     const V = await import('/js/games/lightsout/view3d.js'), lo = window.__lo;
     const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;left:0;top:0;width:390px;height:844px;visibility:hidden'; document.body.append(cv);
-    const fresh = V.createView3D(cv, { seed: lo.net.info().meta.seed >>> 0, tier: 2 });
+    const fresh = V.createView3D(cv, { seed: lo.net.info().meta.seed >>> 0, tier: 2, cam: lo.opt.cam });
     await fresh.all(); await lo.view.all();
     window.__fresh = { fresh, cv };
     return true;
@@ -594,7 +594,9 @@ if (want('p6refresh')) {
     let r = await FRESH(t);
     ok(r.diff.length === 0 && r.A.walk < -0.5 && r.A.walk > -1.44, `P6 REFRESH (${look}): a fresh view draws the SAME frame of the slide (${r.A.walk.toFixed(3)} rad, ${r.tick - r.walk} ticks in)${r.diff.length ? ' — ' + r.diff.join(' · ') : ''}`);
     await t.close();
-    t = await world3d(`wave=7&bots=1&seed=11&look=${look}&sky=1&tier=2`);
+    // (P7: the scout's flight starts at a place in the CAMERA's own sky — on P6's fixed camera (`cam=roof`) a fresh view has the same camera at once;
+    //  the camera that follows GLIDES after its trooper, a fresh one starts on it: the same picture half a second later, not the same metre)
+    t = await world3d(`wave=7&bots=1&seed=11&look=${look}&sky=1&tier=2&cam=roof`);
     ok(t.up && await PREP(t) && await waitFor(t.p, P('S.crash > 20 && S.crash < 44'), 40000), `P6 REFRESH (${look}): the scout is mid-flight`);
     r = await FRESH(t);
     ok(r.diff.length === 0 && r.A.scout && !r.A.wreck && r.A.corner, `P6 REFRESH (${look}): a fresh view puts the scout at the SAME place in the sky (${r.A.scout ? r.A.scout.map(q => q.toFixed(1)).join(', ') : 'none'})${r.diff.length ? ' — ' + r.diff.join(' · ') : ''}`);
@@ -633,8 +635,9 @@ if (want('p6refresh')) {
 }
 if (want('p6sizes')) {
   // DESKTOP COMES FREE + the three phones: the whole roof on screen at every size, the sky band above it, the streets below
+  // (P7: P6's whole-roof camera is the A/B now — `cam=roof`; the camera that follows at these sizes: the p7 section)
   for (const [w, h, look] of [[402, 874, 'night'], [430, 932, 'day'], [1440, 900, 'night'], [1440, 900, 'day'], [844, 390, 'night']]) {
-    const t = await world3d(`wave=5&bots=3&seed=7&look=${look}&sky=0&botp=first`, { w, h, dpr: w > 1000 ? 1 : 3 });
+    const t = await world3d(`wave=5&bots=3&seed=7&look=${look}&sky=0&botp=first&cam=roof`, { w, h, dpr: w > 1000 ? 1 : 3 });
     ok(t.up, `P6 SIZES: ${w} × ${h} (${look}) — the 3D view draws`);
     await waitFor(t.p, 'window.__lo.net.L.P.alive >= 5 && window.__lo.net.L.P.ph === 1', 30000);
     const box = await t.p.evaluate(() => { const v = window.__lo.view, F = 256, c = [[0, 0], [360, 0], [0, 640], [360, 640]].map(q => v.toScreen(q[0] * F, q[1] * F)), s = v.size(); return { c, w: s[0], h: s[1] }; });
@@ -874,29 +877,34 @@ if (want('p7')) {
     const t = await open(`local=1&god=1&run=1&wave=2&seed=5&look=day&sky=0&tier=1${q}`, { dpr: 2 });
     ok(await waitFor(t.p, V3_READY, 60000) && await waitFor(t.p, lo('!!S && S.ph === 1 && S.tat[0] >= 0'), 40000), `P7 FACING (${name}): a run, an alien in the gun's sight`);
     const cdp = await t.p.createCDPSession();
+    const wrap = a => a - Math.round(a / 6.2832) * 6.2832, deg = r => Math.round(r * 180 / Math.PI);
     // (the pose once the gun has swung onto its target — the target changes as aliens fall: read it settled, pose + aim in ONE look)
-    const SETTLED = lo(`(() => { if (S.tat[0] < 0) return null; const p = v.pose(0), aim = Math.atan2(S.ax[S.tat[0]] - S.tx[0], S.ay[S.tat[0]] - S.ty[0]), d = (${q ? 'p.body' : 'p.gun'}) - aim; return Math.abs(d - Math.round(d / 6.2832) * 6.2832) < 0.15 ? { ...p, aim, thumb: [o.thumb.vx, o.thumb.vy] } : null; })()`);
-    const pose = async () => { await sleep(200); await waitFor(t.p, SETTLED, 4000); return t.p.evaluate(SETTLED); };
-    // (the aliens come down the helipad, NORTH of the start: a run WEST is across the aim — a clear line of sight — a run SOUTH is away from it)
-    await touch(cdp, 'touchStart', 150, 650); await touch(cdp, 'touchMove', 110, 650);
-    const east = await pose();
-    await snap(t, `p7-facing-${name === 'thumb' ? 'thumb' : 'aim'}-west`);
-    await touch(cdp, 'touchMove', 140, 690); await touch(cdp, 'touchMove', 140, 700);
-    const south = await pose();
+    const SETTLED = lo(`(() => { if (S.tat[0] < 0) return null; const p = v.pose(0), aim = Math.atan2(S.ax[S.tat[0]] - S.tx[0], S.ay[S.tat[0]] - S.ty[0]), d = (${q ? 'p.body' : 'p.gun'}) - aim; return Math.abs(d - Math.round(d / 6.2832) * 6.2832) < 0.15 ? { ...p, aim, run: Math.atan2(o.thumb.vx, o.thumb.vy) } : null; })()`);
+    const pose = async () => { await sleep(220); await waitFor(t.p, SETTLED, 4000); return t.p.evaluate(SETTLED); };
+    const AIM = lo('S.tat[0] >= 0 ? Math.atan2(S.ax[S.tat[0]] - S.tx[0], S.ay[S.tat[0]] - S.ty[0]) : null');
+    /** the thumb pushed in a direction `off` radians from the aim as it is NOW (a yaw: + z = down the screen) → { p (the settled pose), yaw (the way it runs) } */
+    const push = async off => { const a = await t.p.evaluate(AIM); if (a == null) return null; const want = a + off, at = await t.p.evaluate(() => [window.__lo.stick.x0, window.__lo.stick.y0]); await touch(cdp, 'touchMove', at[0] + Math.sin(want) * 29, at[1] + Math.cos(want) * 29); const p = await pose(); return p ? { p, yaw: p.run } : null; };   // (from the stick's own base — it slides — and the way the THUMB really points, read back)
+    await touch(cdp, 'touchStart', 195, 640);
+    // (a run 60° off the aim: FORWARDS, the upper body twisted onto the target · a run straight away from it: BACKWARDS — up to 4 tries each: the target changes as aliens fall)
+    let fwd = null, back = null, all = [];
+    for (let k = 0; k < 4 && !fwd; k++) { const r = await push(k % 2 ? -1.05 : 1.05); if (r) { all.push(r); if (Math.abs(wrap(r.p.aim - r.yaw)) < 1.4) fwd = r; } }
+    await snap(t, `p7-facing-${name === 'thumb' ? 'thumb' : 'aim'}-across`);
+    for (let k = 0; k < 4 && !back; k++) { const r = await push(Math.PI); if (r) { all.push(r); if (Math.abs(wrap(r.p.aim - r.yaw)) > 2.0) back = r; } }
+    await snap(t, `p7-facing-${name === 'thumb' ? 'thumb' : 'aim'}-away`);
     await touch(cdp, 'touchEnd', 0, 0); await sleep(300);
     const still = await pose();
-    const wrap = a => a - Math.round(a / 6.2832) * 6.2832, deg = r => Math.round(r * 180 / Math.PI);
-    console.log('    ', name, JSON.stringify({ east, south, still }));
-    if (east && south && still) {
+    console.log('    ', name, JSON.stringify({ fwd, back, still }));
+    if (fwd && back && (still || q)) {
       if (!q) {
-        ok(Math.abs(wrap(east.body + Math.PI / 2)) < 0.2, `P7 FACING: running WEST its body + legs face west at once (${deg(east.body)}°; the aim is at ${deg(east.aim)}°)`);
-        ok(Math.abs(wrap(east.gun - east.aim)) < 0.35 && Math.abs(east.twist) > 0.5 && !east.back && east.clip === 'runShoot', `P7 FACING: … only the upper body + the gun swing to the aim (the gun at ${deg(east.gun)}°, a ${deg(east.twist)}° twist, the ${east.clip} clip)`);
-        ok(south.back === 1 && south.clip === 'runBack' && Math.abs(wrap(south.body - Math.PI)) < 0.35, `P7 FACING: running AWAY from its target it runs BACKWARDS, the gun still on it (body ${deg(south.body)}°, the ${south.clip} clip, twist ${deg(south.twist)}°)`);
-        ok(Math.abs(wrap(still.body - still.aim)) < 0.3 && Math.abs(still.twist) < 0.3 && still.clip === 'idle', `P7 FACING: standing, the whole body turns to its target (body ${deg(still.body)}° · aim ${deg(still.aim)}°, the ${still.clip} clip)`);
+        ok(Math.abs(wrap(fwd.p.body - fwd.yaw)) < 0.2 && !fwd.p.back, `P7 FACING: running ${deg(wrap(fwd.p.aim - fwd.yaw))}° off its aim, the body + legs face THE WAY IT RUNS at once (body ${deg(wrap(fwd.p.body))}° · the run ${deg(wrap(fwd.yaw))}° · the aim ${deg(fwd.p.aim)}°)`);
+        ok(Math.abs(wrap(fwd.p.gun - fwd.p.aim)) < 0.35 && Math.abs(fwd.p.twist) > 0.5 && fwd.p.clip === 'runShoot', `P7 FACING: … only the upper body + the gun swing to the aim (the gun ${deg(wrap(fwd.p.gun))}°, a ${deg(fwd.p.twist)}° twist, the ${fwd.p.clip} clip)`);
+        ok(back.p.back === 1 && back.p.clip === 'runBack' && Math.abs(wrap(back.p.body - back.yaw - Math.PI)) < 0.2 && Math.abs(back.p.twist) < 1.2, `P7 FACING: running AWAY from its target it runs BACKWARDS, the gun still on it (body ${deg(wrap(back.p.body))}° · the run ${deg(wrap(back.yaw))}°, the ${back.p.clip} clip, twist ${deg(back.p.twist)}°)`);
+        ok(all.every(r => Math.abs(wrap(r.p.body - (r.p.back ? r.yaw + Math.PI : r.yaw))) < 0.2 && Math.abs(r.p.twist) <= 2.21), `P7 FACING: every pose read (${all.length}) — the legs along the run (or straight against it), the twist inside its limit`);
+        ok(Math.abs(wrap(still.body - still.aim)) < 0.3 && Math.abs(still.twist) < 0.3 && still.clip === 'idle', `P7 FACING: standing, the whole body turns to its target (body ${deg(wrap(still.body))}° · aim ${deg(still.aim)}°, the ${still.clip} clip)`);
       } else {
-        ok(Math.abs(wrap(east.body - east.aim)) < 0.4 && east.twist === 0 && Math.abs(wrap(south.body - south.aim)) < 0.4, `P7 FACING: ?face=aim = P6's way — the whole body faces the target while it runs (body ${deg(east.body)}° · aim ${deg(east.aim)}°), no twist`);
+        ok(all.every(r => Math.abs(wrap(r.p.body - r.p.aim)) < 0.4 && r.p.twist === 0), `P7 FACING: ?face=aim = P6's way — the whole body faces the target however it runs (${all.length} poses), no twist`);
       }
-    } else ok(false, `P7 FACING (${name}): an alien stayed in sight`);
+    } else ok(false, `P7 FACING (${name}): a run across its aim + a run away from it were read (${!!fwd} · ${!!back} · ${!!still})`);
     noErrors(t, `P7 FACING (${name})`);
     await t.close();
   }

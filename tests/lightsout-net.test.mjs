@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs';
 import { createLockstep, runAll, packChunk, slotTick, CHUNK_RE, PLAYING, IDLE, WAKING } from '../js/games/lightsout/lockstep.js';
 import { replayTree, rosterOf, loadLog } from '../js/games/lightsout/replay.js';
 import { createHist, clampDelay, roomDelay, MATCH_RE, takeSeat, hostMatch } from '../js/games/lightsout/net.js';
-import { STOP_BYTE, packInput, hashOf } from '../js/games/lightsout/engine.js';
+import { STOP_BYTE, packInput, hashOf, labOf } from '../js/games/lightsout/engine.js';
+const GOD = labOf(0, true);   // (a room that must outlive its test whatever the balance is: nothing hurts — the NET is what is tested)
 import { NET, HASH_EVERY, CEILING_TICKS, TICK_MS } from '../js/games/lightsout/tuning.js';
 import { createRoom, createFakeDb } from './fixtures/lightsout-fakedb.mjs';
 import { recordRun } from './fixtures/lightsout-logs.mjs';
@@ -220,7 +221,7 @@ for (const [rollback, how] of BOTH) test(`THE NET — A REFRESH (${how}): the ph
   assert.equal(R.nets[0].L.hash(), R.nets[1].L.hash()); assert.ok(inStep(R) && R.nets[1].stats.hashOk > 5);
   assert.ok(R.nets[1].stats.tick > 280 && R.nets[1].stats.refused === 0, 'the fresh phone replayed every tick since 0');
   // a slow refresh (12 s — past the 8 s give-up): marked idle meanwhile → asks, is woken, plays again
-  R = await createRoom({ rollback, players: [{}, {}, { skill: 1 }] });
+  R = await createRoom({ rollback, players: [{}, {}, { skill: 1 }], lab: GOD });
   await R.run(6000); R.kill(2); await R.run(NET.giveUpMs + 4000);
   const idleAt = R.nets[0].L.idleFrom[2];
   assert.ok(idleAt > 60 && R.nets[0].L.mode[2] === IDLE);
@@ -407,7 +408,7 @@ for (const [rollback, how] of BOTH) test(`SOLO NEVER WAITS ON THE NETWORK (${how
 });
 
 test('SOLO — THE LOG LEAVES BEHIND THE RUN: one write a second (was twelve); a REFRESH resumes from the log with no hole; a room of two still waits for its own acks', async () => {
-  const R = await createRoom({ rollback: RB, players: [{ skill: 1 }], seed: 99 }), n = R.nets[0];
+  const R = await createRoom({ rollback: RB, players: [{ skill: 1 }], seed: 99, lab: GOD }), n = R.nets[0];
   await R.run(20_000);
   const w = R.db.stats.writes;
   await R.run(20_000);

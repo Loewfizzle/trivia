@@ -1,11 +1,20 @@
 # LIGHTS OUT (id `lightsout`) — the game's doc
 
 A co-op alien-invasion horde shooter, 2–4 players + solo, one shared world, **no game server**. The owner's decisions: `docs/games/plan.md`
-"LIGHTS OUT". The pass plan (Dec 2, after the first real-network run): P1 network spike ✓ · P2 NET FEEL ✓ · P3 model check + packer ✓ ·
-**P4 core rules ✓** · **P5 cards + balance ✓** · **P6 look: the world ✓** · P7 look: characters + effects · P8 title + end screen + sound · P9 go-live ·
-P10 fresh-eyes review · P11 fixes.
+"LIGHTS OUT". The pass plan (Dec 3, after the owner played P6 on his iPhone — "controls are a little clunky … I beat it the first time I
+tried": STOP the look work, a FEEL pass first): P1 network spike ✓ · P2 NET FEEL ✓ · P3 model check + packer ✓ · P4 core rules ✓ · P5 cards +
+balance ✓ · P6 look: the world ✓ · **P7 FEEL ✓** · P8 look: characters + effects · P9 title + end screen + sound · P10 go-live · P11
+fresh-eyes review · P12 fixes. *(If the game still doesn't grab the owner after P7, the game itself is rethought before more passes.)*
 
-**WHERE IT STANDS (P6, Dec 3 2026 — THE WORLD'S LOOK):** the real run is drawn on ITS ROOFTOP, in 3D, by day or by night — the two roofs at the
+**WHERE IT STANDS (P7, Dec 3 2026 — FEEL):** the trooper goes exactly where the thumb says, the moment it moves. **THE STICK** is floating,
+small, a 30 pt throw, and follows the thumb (a reversal is a flick). **THE MOVE IS FULL-ANALOG** — 64 directions × 3 speeds in the same
+ONE byte a tick (the chunk, the database's rules and the download are P1's: nothing to re-publish) — and the byte is **THE THUMB'S
+INTEGRAL**: what the thumb WALKED up to that tick's boundary, the rest carried, so the drawn trooper starts in the frame the thumb moves,
+STOPS DEAD in the frame it lifts and never slides back. **THE BODY FACES THE THUMB**, only the upper body + the gun swing to the aim.
+**THE CAMERA FOLLOWS**, close: the trooper 72 pt tall on an upright iPhone (P6: ~42). **THE DIFFICULTY is retuned to real players**
+(every bot profile moved up a rung: "THE DIFFICULTY TARGETS"). **BASIC JUICE**: the hit's shake, the hurt edge, the muzzle flash, hit
+sparks, a kill's ring. Every old way stays behind a lab switch for the A/B ("THE FEEL RULE" · "THE LAB").
+**Before it (P6 — THE WORLD'S LOOK):** the real run is drawn on ITS ROOFTOP, in 3D, by day or by night — the two roofs at the
 arena's real size with the cover on P4's footprints, the helipad, the glowing railings, the approved skylines as a far band, the streets
 below with traffic, a SKY VARIANT from the match's seed, and the four MOMENTS (the walkway at 4, THE CRASH at 7, THE BLACKOUT at 8, the
 overlord's helipad at 10) read off the engine's state ("THE WORLD" below). The rules + the hash are untouched; a SOLO run no longer waits on
@@ -17,9 +26,9 @@ OVERLORD one try in three, a decent team of four about six in ten, OVERTIME stop
 the core rules (the two starting guns, the four aliens + their telegraphed attacks, the ten waves + THE OVERLORD + OVERTIME, down +
 revive, THE DROP-OUT RULE, the awards: "THE RULES"; the server replays every run and answers the board row it WOULD write, with THE HOLD
 + THE COPYCAT), P3 the models (packed small, drawn on `/lightsout-models`), P2 NET FEEL (the instant own trooper + rollback), P1 the
-lockstep net + the server's replay. The characters + the effects keep their plain placing (their polish is P7). **Not a game yet:** no `GAMES` row, no meta, no
+lockstep net + the server's replay. The characters + the effects keep their plain placing (their polish is P8). **Not a game yet:** no `GAMES` row, no meta, no
 cartridge — nothing in the city reaches it, nothing counts (`api/_lib/lightsout.js#LIGHTSOUT_COUNTS = false`). The pass logs: `docs/games/passes/lightsout-p1.md` ·
-`lightsout-p2.md` · `lightsout-p3.md` · `lightsout-p4.md` · `lightsout-p5.md` · `lightsout-p6.md`.
+`lightsout-p2.md` · `lightsout-p3.md` · `lightsout-p4.md` · `lightsout-p5.md` · `lightsout-p6.md` · `lightsout-p7.md`.
 
 | file | what it is |
 | --- | --- |
@@ -27,7 +36,7 @@ cartridge — nothing in the city reaches it, nothing counts (`api/_lib/lightsou
 | `js/games/lightsout/rng.js` | the seeded dice (xorshift32) |
 | `js/games/lightsout/engine.js` | THE PURE ENGINE: `createState` · `resetState` · `stepInto` · `hashOf` · the input byte |
 | `js/games/lightsout/lockstep.js` | THE LOCKSTEP (pure): the slot log → the world; THE STALL / IDLE / WAKE rules; the hash log · **ROLLBACK** (P2): the picture's world, the snapshot ring, `predict` |
-| `js/games/lightsout/feel.js` | THE FEEL (P2 — VIEW-ONLY math, pure): THE INSTANT OWN TROOPER (`ownAhead`), the ease (`createEase` · `createOwn`) |
+| `js/games/lightsout/feel.js` | THE FEEL (P2 · P7 — VIEW-ONLY math, pure): **THE THUMB'S INTEGRAL** (`createThumb` · `ownNow` — P7), P2's instant own trooper (`ownAhead` — the A/B), the ease (`createEase` · `createOwn`) |
 | `js/games/lightsout/replay.js` | THE REPLAY (pure): a `lo/{match}` tree → the run (the server's + the lab's) |
 | `js/games/lightsout/net.js` | THE NET: the transport over a small `db` adapter (no database import of its own) |
 | `js/games/lightsout/bot.js` | the bot brain (pure): a state + a seat → a byte — it plays the real run (the gun, the pick, the telegraphs, the revive); **P5: by a PROFILE** — SHARP (P4's: the tests' + the sweeps') · DECENT · FIRST-TIMER (human-like: reaction, missed telegraphs, a sloppy thumb, how it reads + picks its cards) |
@@ -44,23 +53,34 @@ cartridge — nothing in the city reaches it, nothing counts (`api/_lib/lightsou
 | `lightsout-models.html` · `css/lightsout-models.css` · `models-lab.js` | **THE MODELS LAB** (P3): the lineup, the stress scene, the meter (noindex, linked from nowhere, zero server calls; prefix `lom-`) |
 | `js/games/lightsout/look.js` | **THE LOOK (P6 — PURE)**: THE LOOK RIDES IN THE SEED (`skyOf` · `seedFor`), the four SKIES, every MOMENT as a function of the state, the files a match needs first |
 | `js/games/lightsout/world.js` | **THE WORLD (P6 — a VIEW)**: the rooftop, the cover, the helipad, the railings, the walkway, the wreck; the light pools + the flashlight cones (shaders, no light); the skyline band; the streets below in code |
-| `js/games/lightsout/view3d.js` | **THE GAME's VIEW (P6)**: the real run in 3D — the fixed 50° camera, the cast from the state (P3's horde), THE MARKS (every telegraph / shot / ring: one instanced mesh inside the picture), the tiers |
+| `js/games/lightsout/view3d.js` | **THE GAME's VIEW (P6 · P7)**: the real run in 3D — the 50° camera (P7: it FOLLOWS the own trooper, close), the cast from the state (P3's horde; P7: the body faces the thumb, the upper body the aim), THE MARKS (every telegraph / shot / ring: one instanced mesh inside the picture), the tiers, P7's juice |
 
 ## THE ENGINE (`engine.js` · `tuning.js` · `rng.js` — PURE)
 - **A fixed step: 20 ticks a second.** The rules never see a frame time. `stepInto(S, inp)` = ONE tick, written INTO the state.
 - **INTEGERS ONLY.** A position is in sub-units, 256 to the point (`FP`); the arena is 360 × 640 pt. No `Math.random`, no `Date.now`, no
-  float trig: a direction is one of 16 from an integer table (`DX` / `DY`, × 1024). The one `Math.sqrt` sits inside `isqrt`, corrected
-  with integer checks, so its rounding never reaches the rules. The dice = xorshift32 on the match's seed, kept in the state (`S.rng`).
+  float trig: a direction is one of an integer table, × 1024, a LITERAL — **a trooper's thumb one of 64** (`MVX` / `MVY` — P7), an alien's
+  way / a bot's thumb / a drone's orbit one of 16 (`DX` / `DY`; every 4th of the 64 IS one of the 16). The one `Math.sqrt` sits inside
+  `isqrt`, corrected with integer checks, so its rounding never reaches the rules. The dice = xorshift32 on the match's seed, kept in the
+  state (`S.rng`).
 - **ZERO GARBAGE IN A TICK** (HIGH RISE's LAG RULES): the whole world is typed arrays made once (`createState`) — troopers, the alien pool
   (64), the slug pool (48). `stepInto` + `hashOf` + everything a tick calls allocate nothing (`tests/lightsout-engine.test.mjs` reads the
   source AND runs it). **P4: every array is a VIEW ON ONE BLOCK** (`S.mem`, an Int32Array): a snapshot (a rollback makes one a tick) is
   ONE copy, the reset ONE fill, the hash ONE walk — a new field can not be forgotten by any of the three.
-- **THE INPUT = ONE BYTE a player a tick:** `move × 15 + half`. move = a direction 0 … 15 or 16 = stop. half = 0 or 1 … 14, READ BY THE
-  PHASE (P4): **in a wave** HALF a lock-on id — one byte cannot hold 17 moves × the alien pool, so **a lock-on is two ticks wide**
-  (14 × 14 = 196 ids: an alien's slot, or 195 = let go, back to auto-aim; a half with no second half right behind it is dropped) · **in
-  the opening** 1 = RAILGUN · 2 = LASER · **in THE PICK** 1 … 3 = that card, 4 / 5 = CALL IT A NIGHT on / off. So the gun and the card
-  are IN THE INPUT LOG: every phone, a refresh and the server's replay read the same pick. **255 = AWAY** (THE DROP-OUT RULE) — handed in
-  by the LOCKSTEP for a seat it has set aside, never by a player: a chunk that carries 255 is read as STOP (nobody can ask to be protected).
+- **THE INPUT = ONE BYTE a player a tick (P7's format — still one byte: the chunk `'c0c0'`, the database's rules, the download are P1's):**
+  | byte | what it says |
+  | --- | --- |
+  | 0 … 191 | **A MOVE: `dir × 3 + (speed − 1)`** — one of **64 DIRECTIONS** at a third · two thirds · all of the trooper's speed (FULL-ANALOG) |
+  | 192 | STOP (`STOP_BYTE`) |
+  | 193 … 206 | a HALF (1 … 14) **while the move of the tick before goes on** (a byte cannot hold 193 moves × 14 halves: for the one tick a half takes, the last move is kept — the state holds it: `S.tmv`) |
+  | 207 … 220 | a HALF (1 … 14) + stop |
+  | 221 | KEEP: the move of the tick before goes on, no half — the lockstep's GUESS for a seat whose last known byte carried a half (`goOn`) |
+  | 255 | **AWAY** (THE DROP-OUT RULE) — handed in by the LOCKSTEP for a seat it has set aside, never by a player: a chunk that carries 255 is read as STOP (nobody can ask to be protected). Anything else = STOP |
+  THE HALF is READ BY THE PHASE (P4): **in a wave** HALF a lock-on id — **a lock-on is two ticks wide** (14 × 14 = 196 ids: an alien's
+  slot, or 195 = let go, back to auto-aim; a half with no second half right behind it is dropped) · **in the opening** 1 = RAILGUN · 2 =
+  LASER · **in THE PICK** 1 … 3 = that card, 4 / 5 = CALL IT A NIGHT on / off. So the gun and the card are IN THE INPUT LOG: every phone,
+  a refresh and the server's replay read the same pick. `packMove(dir, speed)` · `packHalf(half, keep)` · `moveOf` · `halfOf`; the bots,
+  the keys and the tests still say it the 16-direction way (`packInput(move16, half)` = one of the 16 at full speed — it walks exactly
+  as P4's did). **INSTANT START + STOP are the rules':** a move's first tick is a whole step, the tick after the thumb lifts moves nothing.
 - **THE RULES** — every one of them lives here: "THE RULES (P4)" below.
 - **THE CEILING** (the site's ENDLESS RULE — server only, never felt): 30:00 = 36,000 ticks. The run ends there as it stands (`cap`).
 - **THE STATE HASH:** `hashOf(S)` = one uint32 over EVERYTHING the state holds (its numbers + its one block; FNV-style, `Math.imul`), kept every 10 ticks.
@@ -77,7 +97,7 @@ read from the state.
 - **SOLID COVER** (the crates, the vents, the wreck) stops bodies, SLUGS and LINE OF SIGHT. A railing stops bodies only.
 
 ### THE TROOPER + THE GUNS
-- **One-thumb move** (P2's input, unchanged). **AUTO-AIM + AUTO-FIRE** at the nearest alien in range WITH A CLEAR LINE OF SIGHT.
+- **One-thumb move — FULL-ANALOG since P7** (64 directions × 3 speeds: "THE ENGINE"). **AUTO-AIM + AUTO-FIRE** at the nearest alien in range WITH A CLEAR LINE OF SIGHT.
   **TAP AN ALIEN = a lock-on** until it dies or leaves range, then the nearest again (behind cover the lock is kept, the gun fires at what
   it can see meanwhile).
 - **THE STARTING GUN** — RAILGUN or LASER, one tap on the start screen. It travels as an input byte in the opening (3 s; the last tap
@@ -92,23 +112,24 @@ read from the state.
 ### THE ALIENS (every attack is TELEGRAPHED — a wind-up the view shows — and DODGEABLE: it lands where it was aimed)
 - **They all ARRIVE through the beam** at the ACTIVE beam points (the helipad · the lower roof from wave 4 · beside the wreck from the
   crash): a 0.6 s drop in which an alien can not move, hit or be hit; the order (which kind, which beam) comes from the seed.
-- **WALKING INTO an alien hurts** (5, at most twice a second a trooper) — the overlord hovers: you can run under it. *(A call of this
+- **WALKING INTO an alien hurts** (7 — P7; at most twice a second a trooper) — the overlord hovers: you can run under it. *(A call of this
   pass: without it a trooper could walk through the horde for free — the sim's bots took no damage at all. `ALIEN.touch: 0` turns it off.)*
-- **WALKER:** a steady upright advance (46 pt / s, + 2 a wave); in reach it stops and winds up 0.4 s, then THE SWIPE hits whoever is still
-  within 32 pt (10). Step away and it hits nothing.
-- **SWARMER:** fast (104 pt / s, up to 126 — the trooper walks 120), low health, in PACKS of 4 down one beam. **THE LUNGE:** within 64 pt
-  it crouches 0.3 s AIMED WHERE THE TROOPER IS NOW, then dashes 0.4 s along that line (6 to the first trooper it touches). A step aside
-  and it flies past.
-- **BRUTE (from wave 5):** slow (30 pt / s), tanky (420). In range (180 pt) and in sight it stops for **THE BRUTE'S WARNING — 1 s:** the
+- **WALKER:** a steady upright advance (56 pt / s, + 2 a wave, ≤ 84 — P7; P5: 46 … 70); in reach it stops and winds up 0.4 s, then THE
+  SWIPE hits whoever is still within 32 pt (14). Step away and it hits nothing.
+- **SWARMER:** fast (112 pt / s, up to 134 — P7: **the late ones OUTRUN a trooper**, who walks 120: they are shot or dodged, never walked
+  away from), low health, in PACKS of 4 down one beam. **THE LUNGE:** within 64 pt it crouches 0.3 s AIMED WHERE THE TROOPER IS NOW, then
+  dashes 0.4 s along that line (9 to the first trooper it touches). A step aside and it flies past.
+- **BRUTE (from wave 4 — P7):** slow (30 pt / s), tanky (420). In range (180 pt) and in sight it stops for **THE BRUTE'S WARNING — 1 s:** the
   thin aim line FOLLOWS its trooper for 0.4 s, then HOLDS for 0.6 s (the muzzle charging brighter the whole second), then the blast lands
   where it held (30 pt around, 30 damage). Always dodgeable by stepping aside once it holds. Standing on it: THE STOMP (0.6 s wind-up, 44 pt
-  around, 22). Behind cover it does not fire: it walks round. **P5: after a blast it WALKS 1 s before the next warning** — it never stands
+  around, 26). Behind cover it does not fire: it walks round. **P5: after a blast it WALKS 1 s before the next warning** — it never stands
   off a short gun (the SHOTGUN, 150 pt; the MINIGUN, 180) for ever from its own range (the sim found one doing it for 25 minutes).
-- **THE OVERLORD (wave 10, then every 5th wave of OVERTIME):** LANDS on the helipad (1.6 s — the pad glows; 20 to whoever stands under
-  it), then HOVERS and DRIFTS at the nearest trooper, over the cover, never off the central roof. Every 5 s an attack: **SLAM** when a
-  trooper is near (the ring around it glows 1.1 s, then 34 to everyone inside 110 pt) — else **CAST** (1.2 s, then a pack of 5 swarmers
-  comes whole down one beam, at once). **Past half health:** faster (34 pt / s), an attack every 3.2 s, packs of 7. Its health (P5: 4,000
-  solo · ×1.44 · ×1.9 · ×2.3 for 2 · 3 · 4) shows on every phone (`S.boss`, `S.bmax`).
+- **THE OVERLORD (wave 10, then every 5th wave of OVERTIME):** LANDS on the helipad (1.6 s — the pad glows; 24 to whoever stands under
+  it), then HOVERS and DRIFTS at the nearest trooper (26 pt / s), over the cover, never off the central roof. Every 4.2 s an attack:
+  **SLAM** when a trooper is near (the ring around it glows 1.1 s, then 42 to everyone inside 110 pt) — else **CAST** (1.2 s, then a pack
+  of 6 swarmers comes whole down one beam, at once). **Past half health:** faster (38 pt / s), an attack every 2.7 s, packs of 8. Its
+  health (P7: 5,000 solo · ×1.5 · ×2 · ×2.3 for 2 · 3 · 4 — `BOSS_SCALE`) shows on every phone (`S.boss`, `S.bmax`). *(P5: 4,000, 22 / 34
+  pt / s, every 5 / 3.2 s, packs of 5 / 7, slam 34.)*
 - **They walk round cover:** an alien held up by a crate / a vent / a railing side-steps along the face that stopped it, on the side its
   goal is, until the way is free. To reach a trooper on the other roof it heads for THE WALKWAY's mouth, then through. **P5 — it KEEPS its
   trooper** on a re-pick unless another is clearly nearer (d² under ¾ of its own): two troopers about as far away never make it flip
@@ -116,22 +137,22 @@ read from the state.
 - **Two aliens on one spot push apart** (a small nudge a tick): a horde, not a stack.
 - **THE TEAM's SCALES** (by the troopers that count when the wave begins — not OUT, not away; P5 balanced them — a team revives, so it is
   pressed harder without longer waves): MORE aliens ×1 · ×1.45 · ×1.85 · ×2.15 (they ARRIVE that much faster, so a wave lasts as long) ·
-  TOUGHER ×1 · ×1.15 · ×1.35 · ×1.6 health · they HIT HARDER ×1 · ×1.35 · ×2.05 · ×3.3 (a brute's blast on a team of four = 99 — never a
+  TOUGHER ×1 · ×1.15 · ×1.38 · ×1.54 health (P7) · they HIT HARDER ×1 · ×1.35 · ×2.05 · ×3.3 (a brute's blast on a team of four = 99 — never a
   one-shot from full health; at ×3.4 it was, and the run fell off a cliff) · THE OVERLORD's health above. **THE CAP of aliens alive = 64**
   (the pool: arrivals wait).
 
 ### THE RUN
 | wave | walkers · swarmers · brutes (solo) | what happens |
 | --- | --- | --- |
-| 1 – 3 | 16 · 0 · 0 → 30 · 24 · 0 | the central roof, the helipad's beam |
-| 4 | 32 · 28 · 0 | **THE WALKWAY opens** (the gate goes) + the lower roof's beam |
-| 5 – 6 | 30 · 28 · 1 → 32 · 32 · 2 | the first BRUTE |
+| 1 – 3 | 18 · 8 · 0 → 28 · 28 · 0 | the central roof, the helipad's beam — P7: swarmers from wave 1, the arrivals closer together (a gap of 19 → 18 ticks) |
+| 4 | 32 · 28 · 1 | **THE WALKWAY opens** (the gate goes) + the lower roof's beam + **the first BRUTE** (P7: a wave earlier) |
+| 5 – 6 | 30 · 28 · 2 → 32 · 32 · 2 | |
 | 7 | 34 · 36 · 3 | **THE CRASH:** the corner glows 3 s, the wreck lands — solid cover + the 3rd entry; anything under it is thrown clear (a trooper: 25) |
 | 8 | 36 · 40 · 3 | **THE BLACKOUT** — an EVENT (`S.dark`): the rules change nothing, the view drops the lights; back for the breather |
 | 9 | 38 · 44 · 4 | |
 | 10 | THE OVERLORD + 16 · 16 | its fall = **LIGHTS ON** (`S.won`) |
-| 11 + | 40 · 48 · 4, + 2 · + 4 a wave, a brute more every 2nd | **OVERTIME** — endless: + 80 % alien health and + 35 % damage a wave (P5; on top of + 20 % health a wave from wave 1), THE OVERLORD again every 5th, THE BLACKOUT every 4th |
-- **A WAVE ENDS when every alien is cleared — never by a clock.** Then: + 12 health to whoever stands (P5: was 20), THE PICK, a 3 s breather, the next wave.
+| 11 + | 40 · 48 · 4, + 2 · + 4 a wave, a brute more every 2nd | **OVERTIME** — endless: + 80 % alien health and + 35 % damage a wave (P5; on top of + 24 % health a wave from wave 1 — P7), THE OVERLORD again every 5th, THE BLACKOUT every 4th |
+- **A WAVE ENDS when every alien is cleared — never by a clock.** Then: + 8 health to whoever stands (P7; P5: 12), THE PICK, a 3 s breather, the next wave.
 - **THE PICK:** 3 different cards a trooper, dealt from the seed (THE DEAL — "THE DECK" below); everyone picks AT ONCE; 10 s (no pick = the
   first card); the moment everyone who counts has picked, it ends. **SOLO: no timer.**
 - **CALL IT A NIGHT** (the plan's): in an OVERTIME pick, every standing trooper votes → the run ends as it stands (`cause: 'call'`).
@@ -150,19 +171,20 @@ read from the state.
   one (dealt in turn); GOD = nothing hurts. The switch is PART OF THE WORLD (hashed): a lab run never looks like a real one, and the
   server answers `lab` for it — never a board row.
 
-### THE TUNING TABLE (`tuning.js` — every number; P5 balances)
+### THE TUNING TABLE (`tuning.js` — every number; P7's retune to real players — "THE DIFFICULTY TARGETS")
 | what | numbers |
 | --- | --- |
 | the trooper | r 11 · 120 pt / s · crawl 22 · health 100 · crit 5 % × 200 % · bleed-out 15 s · revive 3 s within 36 pt at half health · 2 s safe · solo: 1 second wind |
 | RAILGUN · LASER (the starting two) | 60 ‰ × 42, pierce 3, range 260, a slug (640 pt / s, r 5) · 500 ‰ × 5, pierce 0, range 200, a beam (half width 4) |
 | MINIGUN · SHOTGUN (P5 — the gun swap) | 900 ‰ × 5, range 180, a drift ± 90 ‰, the spin-up: 40 % → 100 % in 1.8 s (falls 4× as fast) · 55 ‰ × 6 pellets × 16, range 150, a fan ± 150 ‰ |
-| the aliens | pool 64 · drop 0.6 s · + 20 % health a wave (+ 80 % a wave of OVERTIME) · + 35 % damage a wave of OVERTIME · touch 5 (twice a second) · packs: 4 ticks apart · keeps its trooper unless another is ¾ as far (d²) |
-| WALKER | r 10 · 46 pt / s (+ 2 a wave, ≤ 70) · health 50 · reach 26 · wind-up 0.4 s · the swipe 32 pt, 10 · recover 0.4 s |
-| SWARMER | r 8 · 104 pt / s (+ 2 a wave, ≤ 126) · health 20 · packs of 4 · the lunge from 64 pt: 0.3 s crouch, 0.4 s dash at 300 pt / s, 6 · recover 0.5 s |
-| BRUTE | r 16 · 30 pt / s · health 420 · from wave 5 · THE WARNING from 180 pt: follows 0.4 s + holds 0.6 s, the blast 30 pt, 30 · recover 1.5 s · then WALKS 1 s · the stomp: within 36 pt, 0.6 s, 44 pt, 22 |
-| THE OVERLORD | r 30 · 22 pt / s (34 past half) · health 4,000 × 1 / 1.44 / 1.9 / 2.3 (+ 25 % each time it returns) · lands 1.6 s (64 pt, 20) · first attack after 3 s, then every 5 s (3.2 s past half) · SLAM: near 84 pt → 1.1 s → 110 pt, 34 · CAST: 1.2 s → 5 swarmers (7 past half) |
-| the team (P5) | more ×1 / 1.45 / 1.85 / 2.15 · tougher ×1 / 1.15 / 1.35 / 1.6 · harder hits ×1 / 1.35 / 2.05 / 3.3 (`SCALE` · `HP_SCALE` · `DMG_SCALE`) |
-| the run | the opening 3 s · the breather 3 s · + 12 health a cleared wave · THE PICK 10 s, 3 cards · arrivals: a gap of 28 → 19 ticks (÷ the player scale) · THE CRASH: 3 s warning, 25 · THE CEILING 30:00 |
+| the aliens | pool 64 · drop 0.6 s · + 24 % health a wave (+ 80 % a wave of OVERTIME) · + 35 % damage a wave of OVERTIME · touch 7 (twice a second) · packs: 4 ticks apart · keeps its trooper unless another is ¾ as far (d²) |
+| WALKER | r 10 · 56 pt / s (+ 2 a wave, ≤ 84) · health 50 · reach 26 · wind-up 0.4 s · the swipe 32 pt, 14 · recover 0.4 s |
+| SWARMER | r 8 · 112 pt / s (+ 2 a wave, ≤ 134) · health 20 · packs of 4 · the lunge from 64 pt: 0.3 s crouch, 0.4 s dash at 300 pt / s, 9 · recover 0.5 s |
+| BRUTE | r 16 · 30 pt / s · health 420 · from wave 4 · THE WARNING from 180 pt: follows 0.4 s + holds 0.6 s, the blast 30 pt, 30 (× 3.3 for four = 99: never a one-shot from full health) · recover 1.5 s · then WALKS 1 s · the stomp: within 36 pt, 0.6 s, 44 pt, 26 |
+| THE OVERLORD | r 30 · 26 pt / s (38 past half) · health 5,000 × 1 / 1.5 / 2 / 2.3 (+ 25 % each time it returns) · lands 1.6 s (64 pt, 24) · first attack after 3 s, then every 4.2 s (2.7 s past half) · SLAM: near 84 pt → 1.1 s → 110 pt, 42 · CAST: 1.2 s → 6 swarmers (8 past half) |
+| the team | more ×1 / 1.45 / 1.85 / 2.15 · tougher ×1 / 1.15 / 1.38 / 1.54 (P7) · harder hits ×1 / 1.35 / 2.05 / 3.3 (`SCALE` · `HP_SCALE` · `DMG_SCALE`) |
+| the run | the opening 3 s · the breather 3 s · + 8 health a cleared wave · THE PICK 10 s, 3 cards · arrivals: a gap of 19 → 18 → 19 → 20 ticks (÷ the player scale) · THE CRASH: 3 s warning, 25 · THE CEILING 30:00 |
+| P5's numbers (what P7 changed) | walker 46 … 70, 10 · swarmer 104 … 126, 6 · touch 5 · the brute from wave 5, stomp 22 · + 20 % health a wave · the overlord 4,000, 22 / 34 pt / s, every 5 / 3.2 s, packs 5 / 7, slam 34, land 20 · tougher ×1.15 / 1.35 / 1.6 · + 12 health a wave · waves 1 – 3: 16 · 0 → 26 · 16 → 30 · 24 at gaps 28 / 22 / 21, wave 4 no brute |
 | the net (P4) | THE DROP-OUT's give-up time 8 s (`NET.giveUpMs`); the rules' floor stays 3 s of silence |
 
 ## THE DECK (P5 — `tuning.js#CARDS` · `DEAL` · `CAPS` · `FX` · `GADGETS`; every card a seeded test in `tests/lightsout-deck.test.mjs`)
@@ -244,7 +266,20 @@ themselves (one thumb, never a button), no homing.
 ## THE DIFFICULTY TARGETS (the owner, Dec 3 — judged with HUMAN-LIKE bots: "THE SIM")
 - a FIRST-TIMER solo goes down around waves 5 – 7 · a DECENT player beats THE OVERLORD about 1 try in 3 · a decent 4-player team about
   60 % · OVERTIME ramps until even great teams fall (median a few waves past 10; nobody near THE CEILING) · a winning team's run stays
-  9 – 11 minutes to the overlord. **All met** — the table in "THE SIM".
+  9 – 11 minutes to the overlord.
+- **P7 — RETUNED TO REAL PLAYERS** (the owner, after P6: "I beat it the first time I tried, I made it to overtime" — the difficulty was
+  tuned to bots weaker than real players). The targets stand; **who plays them moved up a rung**: a REAL first-timer plays like the
+  DECENT bot (P5 judged it with the FIRST-TIMER bot), a REAL decent player like the SHARP bot (P5: the DECENT bot). So: **the DECENT
+  bot solo goes down around waves 5 – 7 · the SHARP bot beats THE OVERLORD about 1 try in 3 solo, about 60 % as a team of four** · great
+  teams fall a few waves past 10 · a win stays 9 – 11 minutes. **All met** — the table in "THE SIM". The FIRST-TIMER bot now stands for
+  somebody who has never held a stick (down at wave 5). *(A call, the owner's to overrule — ONE run by ONE player is the whole
+  calibration; the real proof is his next run. If it is still too easy / too hard the levers are `ALIEN.hpPer`, the walkers' + swarmers'
+  speed and the `dmg` numbers in `tuning.js`; the sim says in a minute what a change does.)*
+- **WHAT CHANGED** (the pressure a skilled player feels, not a longer run): the aliens are FASTER (walkers 56 → 84 pt / s, swarmers 112 →
+  134 — the late ones outrun a trooper), hit HARDER (walker 14 · swarmer 9 · touch 7 · stomp 26 · slam 42), are TOUGHER by the wave
+  (+ 24 %), swarmers come from WAVE 1 and the first BRUTE at WAVE 4, the early waves' arrivals are closer together, a cleared wave heals
+  8, THE OVERLORD has 5,000 health, moves + attacks faster and casts bigger packs. The brute's blast stays 30 (× 3.3 for a team of four =
+  99: never a one-shot from full health). Every number: "THE TUNING TABLE".
 
 ## THE BOARD (P4 — the server's verdict; the switch OFF, the WRITE at the go-live)
 - **Every run is replayed by the server** (`/api/report { lo }` → `loVerdict`) and JUDGED (`api/_lib/lightsout.js#loJudge`, pure): the
@@ -255,7 +290,9 @@ themselves (one thumb, never a button), no homing.
   another's on ≥ 92 % of the ticks either walks (at a lag of up to 3 ticks) is ONE player twice; the one BEHIND is the copy. A room where
   only ONE seat really played gets NEITHER board (`not_a_team`: its aliens were sized for more, a second gun fired beside it).
 - **THE HOLD** (`tooPerfect` — paid, its row waits for the owner, as the other games' held runs): THE FAR LINE (wave 26 — the sim's best is
-  20) · THE OVERLORD beaten with nobody ever hurt · a thumb that turns 9 + times a second for a whole run (the sim's bots: 4 – 7.5).
+  20) · THE OVERLORD beaten with nobody ever hurt · a thumb that turns 9 + times a second for a whole run (the sim's bots: 4 – 7.5; **P7 — a
+  TURN = the walk's direction moved by 4 or more of the 64** — a sixteenth of a circle, one step of the old stick — from where it last
+  settled: an analog thumb wanders a step or two every tick, that is a hand, not a turn; a KEEP byte = the move of the tick before).
   **CALIBRATED ON THE SIM ONLY** — the real lines come from the owner's own runs before the go-live (the lab's end card prints "your stick:
   N turns a second").
 - Never a row: THE LAB's switches (`lab`) · a log that stops before the run does (`unfinished`) · nobody played.
@@ -273,8 +310,31 @@ themselves (one thumb, never a button), no homing.
 | DECENT | 0.4 – 0.6 s (its own) | 75 % (− 4 a % an alien within 72 pt past three, ≥ 40) | every 3 ticks, 12 % of looks it keeps its old way | 96 pt | reads 2 – 4.5 s; the most sensible (what it needs now counts), 25 % the rarest | always |
 | FIRST-TIMER | 0.55 – 0.7 s | 55 % (− 5 a crowd, ≥ 25) | every 5 ticks, 25 % sloppy | 64 pt | reads 4 – 8 s; 40 % any card, 20 % the rarest | 60 % of the time |
 
-Every profile walks in when nothing is in its gun's reach (P4's line for it could never run). **2,000 runs a profile a player count:**
+Every profile walks in when nothing is in its gun's reach (P4's line for it could never run).
 
+### P7's table — RETUNED TO REAL PLAYERS (2,000 runs a profile a player count, Dec 3 2026)
+| profile · players | stands for | beat THE OVERLORD | … at (p10 – **p50** – p90) | wave reached p10 / p50 / p90 / best | run length p50 / p90 | at THE CEILING |
+| --- | --- | --- | --- | --- | --- | --- |
+| FIRST-TIMER · 1 | never held a stick | 0 % | — | 3 / **5** / 6 / 9 | 3:49 / 5:23 | 0 |
+| FIRST-TIMER · 2 · 3 · 4 | | 0.2 · 0.4 · 0.7 % | — | 4 – 5 / **5 – 6** / 7 – 8 / 12 | 4:49 – 5:11 | 0 |
+| DECENT · 1 | **a real first-timer** | 6.6 % | 10:26 – **11:18** – 12:17 | 5 / **7** / 10 / 13 | 5:45 / 10:20 | 0 |
+| DECENT · 2 · 3 · 4 | | 15.3 · 21.4 · 26.5 % | 10:41 – 11:05 (p50) | 5 – 6 / **7 – 9** / 11 – 12 / 14 | 6:58 – 9:53 | 0 |
+| SHARP · 1 | **a real decent player** | **31.9 %** | 10:02 – **10:56** – 12:04 | 6 / 9 / 12 / 14 | 8:29 / 12:56 | 0 |
+| SHARP · 2 | | 52.5 % | 9:49 – **10:23** – 11:10 | 7 / 11 / 12 / 13 | 10:44 / 12:39 | 0 |
+| SHARP · 3 | | 62.4 % | 10:03 – **10:32** – 11:07 | 7 / 11 / 12 / 13 | 11:24 / 12:58 | 0 |
+| SHARP · 4 | | **61.1 %** | 10:19 – **10:43** – 11:16 | 7 / 11 / 12 / 13 | 11:34 / 13:13 | 0 |
+
+**AGAINST THE TARGETS (P7):** a real first-timer (the DECENT bot) solo goes down at wave 7 (p10 5 · p90 10) ✓ · a real decent player (the
+SHARP bot) beats the overlord 31.9 % (1 in 3) ✓ · a team of four of them 61.1 % ✓ (two 52 %, three 62 %) · great teams stop at wave 11 – 12,
+the very best 13 – 14 — nobody near THE CEILING in 24,000 runs ✓ · a win at 10:23 – 10:56 (p50) ✓. **Health lost a trooper a wave, the
+SHARP bot solo:** 0 · 0 · 0 · 54 · 47 · 61 · 76 · 78 · 92 · 92 — waves 1 – 3 are still a warm-up for a player who kites well (1:51 of the
+run); the fight starts with the walkway + the first brute. **THE CARDS on the new numbers** (SHARP, `--pick=random --cards`, 8,000 runs,
+by the build held at wave 7): with / without 0.90 – 1.57 where the sample is real (the widest: OVERCLOCKED 1.57 · GLASS CANNON 1.55 ·
+SPLIT BEAM 1.48 · EXPLOSIVE KILLS 1.43 · BLACK HOLE 1.41 — the damage cards weigh more now that the aliens are tougher; the least: DEEP
+CORE 0.90 · GUARDIAN ANGEL 0.90 · PATCH UP 0.93); the shotgun's two mods read 0.74 / 0.80 on ~100 runs each (noise ± 0.15). The deck was
+not re-balanced in P7 — named for the next balance look.
+
+### P5's table (the numbers before P7 — DECENT bots as "a decent player")
 | profile · players | beat THE OVERLORD | … at (p10 – **p50** – p90) | wave reached p10 / p50 / p90 / best | run length p50 / p90 | at THE CEILING |
 | --- | --- | --- | --- | --- | --- |
 | FIRST-TIMER · 1 | 1.4 % | — | 5 / **6** / 8 / 12 | 5:37 / 7:50 | 0 |
@@ -285,7 +345,7 @@ Every profile walks in when nothing is in its gun's reach (P4's line for it coul
 | DECENT · 4 | **64.5 %** | 10:35 – **10:56** – 11:22 | 7 / 11 / 12 / 15 | 12:17 / 14:28 | 0 |
 | SHARP · 1 · 2 · 3 · 4 (great players) | 85 · 94 · 97 · 93.8 % | 10:02 – 10:31 (p50) | 9 – 11 / **12** / 13 / 14 – 15 | 12:28 – 13:00 | 0 |
 
-**AGAINST THE TARGETS:** a first-timer solo goes down at wave 6 (p10 5 · p90 8) ✓ · a decent player beats the overlord 33.7 % (1 in 3) ✓ ·
+**AGAINST THE TARGETS (P5's reading):** a first-timer solo goes down at wave 6 (p10 5 · p90 8) ✓ · a decent player beats the overlord 33.7 % (1 in 3) ✓ ·
 a decent four 64.5 % (about 60) ✓ · great teams stop at wave 12, the very best 15 — nobody near THE CEILING (30:00) in 24,000 runs ✓ · a
 win at 10:28 – 10:56 (p50) ✓. The second and third player add less each than the first (47 → 64 → 65 %): a team revives, and is pressed
 for it (THE TEAM's SCALES).
@@ -399,9 +459,52 @@ e/{seat}           { t, h, w }             that phone's own end (once): the tick
   stall its own co-op room, never score: the server replays whatever the log says.
 - (Rollback: BUILT in P2 — the first real-network run demanded it. "ROLLBACK" below.)
 
-## THE FEEL RULE (P2 — the owner's)
+## THE FEEL RULE (P2 — the owner's; P7: it grows)
 **Your OWN trooper always answers your thumb at once (the next frame), whatever the network does. Freezes are the last resort, not the
-normal answer to a late message.** The own-ack gate STAYS for the CONFIRMED world (a phone never commits ahead of what the database
+normal answer to a late message.** **P7 (the owner, after P6 on his iPhone — "controls are a little clunky … not very responsive … the
+stick is too big, you have to make big motions"): YOUR TROOPER GOES EXACTLY WHERE YOUR THUMB SAYS, THE MOMENT YOU MOVE IT — small thumb
+motions, never big swipes.** What P7 built for it — each with its old way behind a lab switch:
+
+### THE STICK (P7 — `tuning.js#STICK`, the lab's `wireInput`; `?stick=s|m|l|p6`, default `s`)
+- **FLOATING:** it appears where the thumb lands, anywhere in the lower two thirds of the screen (the page's own buttons sit over the
+  canvas: a touch on one never reaches it). The top third — or a second finger while the stick is held — is a TAP (the lock-on); a quick
+  touch that never left the dead zone is a tap too, wherever it was.
+- **A SHORT THROW:** full speed at **30 pt** of drag (`s`; `m` 45 · `l` 60). The speed grows with the drag past a **3 pt** dead zone.
+- **IT FOLLOWS THE THUMB:** dragged past its edge the base slides along — the thumb is never further than the throw from it, so **a
+  reversal is a flick of two throws (60 pt), never a swipe back across the screen** (P6's base stayed where the thumb landed: after a long
+  drag, turning round meant dragging all the way back — "you have to make big motions").
+- **Small + subtle:** a thin ring (its throw) + a dot (the thumb) — two page elements moved by transform on a touch, never in a frame.
+- `?stick=p6` = P6's stick as it was (a fixed base, on / off past 10 pt, the 88 pt ring + the knob).
+
+### FULL-ANALOG + THE THUMB'S INTEGRAL (P7 — `engine.js` · `feel.js#createThumb` · `ownNow`; `?dirs=16` · `?accel=eased` = the A/Bs)
+- **THE MOVE = 64 DIRECTIONS × 3 SPEEDS, in the same one byte** ("THE ENGINE"). P6 snapped the thumb to one of 16 (up to 11.25° off
+  where it pointed) at one speed.
+- **A TICK's BYTE = WHAT THE THUMB WALKED** — not where it points at the instant of the sample. The thumb's vector (a direction × how far
+  it is dragged) is ADDED UP frame by frame; when a tick is sampled its byte says the walk **up to that tick's own boundary** as one of
+  the 64 × a speed, and **what the byte could not say is CARRIED** to the next tick. So: the walk averages out to the thumb's EXACT
+  direction (two neighbours of the 64 mixed — measured within 1.2°) and its exact speed (the three speeds mixed); a thumb lifted mid-tick
+  leaves a PART step, not a whole one; a late frame that samples two ticks at once pays the second from the carry (≤ 1.34 ticks' walk;
+  what is past a third leaks away at full speed so a rounding lead never piles up).
+- **THE DRAWN OWN TROOPER = THE THUMB'S WHOLE WALK UP TO THIS FRAME** (`ownNow`): the picture's own trooper + every sampled tick the
+  world has not run + the carry, through the same boxes (the engine's own move — no rule forked). **INSTANT START + STOP:** it moves in
+  the frame the thumb moves, at full speed (the rules have no ramp); **it stops dead in the frame the thumb lifts and never slides
+  back** — the world arrives exactly there a tick or two later. *(P2's way, kept as `?accel=eased`: the pending bytes + the thumb's
+  direction NOW for the part of the tick that is on — a mid-tick stop or turn was a jump of up to a step, eased back over 150 ms: the
+  trooper slid back after every stop.)* Predicted, as before, only while the own trooper STANDS and its seat PLAYS (downed: its crawl
+  is the thumb as it is, the world's own place).
+- Nothing in the confirmed world, the hash or the log changes: a byte is a byte, whoever made it; `feel.js` never assigns into a state.
+
+### FACING (P7 — `view3d.js` + the skin's twist in `horde.js`; `?face=aim` = P6's)
+- **The trooper's BODY + LEGS face THE THUMB's direction at once** (the own trooper's: the thumb NOW; another's: the world's own move —
+  `S.tmv`, one of the 64); **only the UPPER BODY + the gun swing to the auto-aim target** — a turn about the body's upright of every
+  vertex above the belt, eased over the waist, in the skin's vertex shader (`LO_TWIST` · `aTwist`: one float an instance; the aliens'
+  kinds do not carry it). The aim behind the run (past ~112°, back in under ~83°) = **it runs BACKWARDS** (the `runBack` clip, the gun
+  still on its target — never an owl). Standing, the whole body turns to its target.
+- **The run clip starts + stops with the thumb**, and plays at the speed the trooper really moves (THE SPEED RULE: no foot slide).
+- P6 turned the whole body to the target and picked a strafe clip by the angle: the legs never said where you were going.
+
+### P2's rules (unchanged)
+The own-ack gate STAYS for the CONFIRMED world (a phone never commits ahead of what the database
 holds) — prediction and rollback live ON TOP of it, never instead of it. Three worlds, one truth:
 
 | | what it is | who reads it |
@@ -410,7 +513,7 @@ holds) — prediction and rollback live ON TOP of it, never instead of it. Three
 | **THE PICTURE's WORLD** `L.P` | the confirmed world + up to `NET.rollback` ticks run AHEAD to the clock on predicted inputs | the view, the tap-to-lock, a bot's eyes |
 | **THE DRAWN OWN TROOPER** | the picture's own trooper + this thumb's pending inputs + its direction now | the view only |
 
-### THE INSTANT OWN TROOPER (`feel.js#ownAhead` · `createOwn` — view only; `?predict=0` = off, the A/B)
+### THE INSTANT OWN TROOPER — P2's way (`feel.js#ownAhead` · `createOwn` — view only; since P7 the A/B behind `?accel=eased` / `?dirs=16`, and a bot brain's; `?predict=0` = off)
 - The view draws the player's own trooper from the world it draws **+ the player's own PENDING inputs** (sampled, not played yet: the input
   delay — and, in a wait, everything sampled since) re-applied on a SCRATCH copy with the engine's own move (`engine.js#moveTrooper` = the
   one `walk()` a tick runs: no rule forked) **+ the thumb's direction NOW** for the part of the clock's tick that is on. A trooper's walk
@@ -681,11 +784,24 @@ The eases (the blackout's fade, the pad) START AT THEIR TARGET on the first fram
 P6 builds the crash + the wreck; the fire / the sparks get their final polish in P7.
 
 ### THE GAME's VIEW (`view3d.js` — the gray box's interface, so the lab swaps one for the other: `?view=2d`)
-- **THE CAMERA STAYS AT 50°** (30° field of view), FIXED ON THE WHOLE ROOF: on an upright phone the far railing sits a quarter down the
-  screen with the skyline band above it, the near railing three quarters down with the streets below it — you always feel high up. The
-  fit is worked out at a resize (`fitCam`: the near edge fits the width on a phone, the height on a wide screen). The trooper is ≈ 42 pt
-  tall at 390 pt. *(A call: the whole roof on screen rather than P3's thumb-width follow camera — every beam, the gap and both skylines
-  stay in view; the tap-to-lock reaches by the screen's own scale.)*
+- **THE CAMERA STAYS AT 50°** (30° field of view). **P7 — THE CAMERA RULE (the owner: "characters must be big enough to FEEL on an
+  upright iPhone" — P6's whole-roof camera, the trooper ~42 pt, was too far): IT FOLLOWS THE OWN TROOPER, CLOSE** (`CAM` · `fitCam` ·
+  `followCam`):
+  - **the trooper stands 72 pt tall** on an upright phone (`CAM.tall`; the lab's `?tall=N`, 42 … 120) — 1.7 × P6's; a walker ~54 pt, a
+    brute ~100, the overlord ~215. On a 390 pt phone the picture is ~6.4 m of the roof's 10 m wide and nearly its whole length deep: the
+    camera pans SIDEWAYS with the trooper and barely up or down;
+  - the trooper sits a little under the middle of the screen (`CAM.own`: more of the roof AHEAD of it than behind);
+  - the camera GLIDES after the DRAWN own trooper (`CAM.follow` = 7 a second: the trooper answers at once, the camera follows it) and
+    stops at its limits — the far railing never lower than its line (the skyline band keeps its place beyond it, at a FIXED height: the
+    picture never stretches as the camera moves), the near edge never higher than its own (the streets below stay a band), a side railing
+    just inside the picture (`CAM.sideM`);
+  - a watcher / a trooper that is out follows the middle of those still in the run; a wide screen (a desk) sees the whole width and does
+    not pan; a phone held sideways sizes the trooper for a 560 pt screen at least (48 pt);
+  - **`?cam=roof` = P6's camera, as it was** (fixed on the whole roof: the far railing a quarter down the screen, the near one three
+    quarters down, the trooper ≈ 42 pt) — the A/B.
+  *(Named: the skyline band rides the far railing's line, so it moves with the railing as the camera does — a painted backdrop right
+  behind the roof, not a far horizon; with the camera this close it moves only a little. The gun's reach (200 – 260 pt) is wider than a
+  phone's picture (±115 pt): an alien at the far side can be shot before it is seen — the beam / the slug shows where.)*
 - **THE CAST from the state:** the troopers + the three alien kinds through P3's `createKind` (one instanced draw a kind; an alien keeps
   ITS instance for its whole life — a free list a kind — so its clip never jumps); the clip by its state (the walker's swipe, the
   swarmer's crouch + lunge in code, the brute's aim + stomp, the trooper's aim-while-moving, down + the revive by its progress); a hit =
@@ -698,6 +814,12 @@ P6 builds the crash + the wreck; the fire / the sparks get their final polish in
   beams, the shotgun's cone, the blasts, the zaps, the turret + the drones (plain marks: their look is P7's), the own lock + its aim
   line, a brute's health, the aliens' green glow. **Nothing over the canvas changes in a wave's frame** (FREEFALL's GL-HUD lesson): the
   stick is two page elements moved by transform on a touch, the countdown one digit set when it changes.
+- **BASIC JUICE (P7 — `JUICE`; view only, zero garbage; `?juice=0` = off):** **THE HIT's SHAKE** — a hit on the own trooper, a brute's
+  blast going off, the overlord's SLAM + its landing add to one charge that shakes the camera and dies in under half a second (never with
+  reduced motion; the crash's own shake is the world's) · **THE HURT EDGE** — the screen's edge flashes red on a hit and stays, pulsing,
+  while the own trooper is under a third of its health (ONE quad in the picture, drawn only then — red = danger only) · **THE MUZZLE
+  FLASH** — every gun, on the tick it fires · **HIT SPARKS** — two quick sprites off a body that is hit (the burst's own pool; at most 6
+  hits a frame) · **A KILL's RING** — a white ring growing out where an alien fell (0.2 s). Sound + the characters' own polish: P8 / P9.
 - **THE PASSES:** the glow (layer 1 at half size, blurred at a quarter — tier 2, by night) · the background (half size) · the picture ·
   the glow added back. **THE BLOOM PASS DRAWS TWINS** (HIGH RISE's LAG RULE 2): nothing is drawn to the screen AND into a target with one
   material — the glow mesh, the marks and the burst each have a twin for the glow pass (one material in both was re-keyed by three.js at
@@ -744,9 +866,14 @@ P6 builds the crash + the wreck; the fire / the sparks get their final polish in
   server's judge answers `lab`).
 - A plain 2D top-down canvas at 390 × 844 (circles + lines; THE COLOUR RULES: aliens one green family with glowing eyes, players CYAN ·
   BLUE · VIOLET · WHITE with a glowing ring, red = danger only, no gold). The picture is blended between the last two ticks (view only).
-- **Controls:** a floating move stick (thumb down anywhere on the lower half, 16 directions); a tap on an alien in the top two-thirds
-  (the nearest within ~60 pt) locks fire on it, a tap on empty floor lets go; auto-aim + auto-fire. Keys: WASD / arrows. (The
-  controller comes with the real controls in P4: `kit/gamepad.js` is a 4-way pad today.)
+- **Controls (P7 — "THE FEEL RULE"):** THE STICK — floating (a thumb down anywhere in the lower two thirds), a 30 pt throw, it follows
+  the thumb, full-analog (64 directions × 3 speeds); a tap on an alien (the top third, a second finger, or a quick touch that never
+  moved — the nearest within ~60 pt) locks fire on it, a tap on empty floor lets go; auto-aim + auto-fire. Keys: WASD / arrows (eight
+  ways, full speed). (The controller comes with the real controls later: `kit/gamepad.js` is a 4-way pad today.)
+- **P7's switches (every old way, for the A/B on the owner's iPhone):** `?stick=s|m|l` (the throw: 30 · 45 · 60 pt) · `?stick=p6` (P6's
+  stick) · `?dirs=16` (the old 16 directions, on / off) · `?accel=eased` (P2's own trooper: the thumb's direction now + an ease) ·
+  `?face=aim` (P6's facing) · `?cam=roof` (P6's whole-roof camera) · `?tall=N` (the trooper's height, pt) · `?juice=0`. **P6's whole
+  feel at once:** `?stick=p6&dirs=16&accel=eased&face=aim&cam=roof&juice=0`.
 - **HOST A ROOM / JOIN** by a 5-letter code (real phones) · **ADD A BOT** / `?bots=N` (1 … 3; 4 with `&watch=1`): each bot = its own
   Firebase app + its own anonymous sign-in (kept in memory) + its own socket in a Web Worker (`lab-bot.worker.js`) — real round trips
   through the database, never a local shortcut.
@@ -778,6 +905,10 @@ P6 builds the crash + the wreck; the fire / the sparks get their final polish in
 | --- | --- |
 | 2,000 seeds: a second engine fed only the recorded bytes ends on the same hash (checked every 10 ticks) — P4: up to 2.5 minutes a seed, two in three starting at a later wave (the lab's switch), so THE WALKWAY, THE CRASH, THE BLACKOUT, THE OVERLORD and OVERTIME are all inside | `tests/lightsout-seeds-1…4.test.mjs` (`tests/fixtures/lightsout-seeds.mjs`) |
 | Node (V8) = Chromium = WebKit (JavaScriptCore) ON THE NEW RULES: 400 seeds' tick · wave · hash + three recorded logs replayed in the page (a 30:00 run, a short one, a real run that beat THE OVERLORD) + 60 rollback seeds | `tests/integration/lightsout-cross.mjs` |
+| **P7 — THE INPUT BYTE + THE FULL-ANALOG MOVE**: every byte's move + half (the two bands, KEEP, the guess never carries a half); the 64 directions an integer table, mirrored, every 4th = one of the 16; each of the 64 × 3 speeds walks its own step; the 16-direction way walks as P4's did; instant start + stop; a half keeps the move of the tick before; a seat set aside does not walk on; the scratch copy = the world through 400 mixed bytes; `tmv` is in the hash | `tests/lightsout-engine.test.mjs` (2 tests) |
+| **P7 — THE THUMB'S INTEGRAL** (a thumb played at 30 · 60 · 120 fps with jittering frames, delay 1 · 2 · 4, against the real engine): the drawn own trooper moves the frame after the thumb, a frame's walk a frame (never a jump, never a stall), leads the world, STOPS DEAD when the thumb lifts, never steps back; the world arrives there (≤ a third of a step); the walk = the thumb's exact direction (9 angles, within 1.2°) and speed (half a throw = half as far); a reversal turns it the next frame; into the crates it never enters cover; a late frame loses nothing; a long gap walked nothing; the carry is capped + leaks; zero garbage (source) | `tests/lightsout-feel.test.mjs` (3 tests) |
+| **P7 — a TURN is 4 of the 64; a KEEP byte walks on; an analog thumb's wander is not a turn** (THE HOLD + THE COPYCAT read the moves as the engine does) | `tests/lightsout-server.test.mjs` |
+| **P7 — in Chromium at 390 × 844 @3, a REAL thumb (CDP touches), LOCAL runs**: THE STICK (floating, a 60 pt ring + a dot, the dead zone, 15 pt = 44 %, 30 pt = full, its base slides after a 130 pt drag, a 60 pt flick back = full speed the other way, gone when the thumb lifts, the top third is the tap's); the move (the drawn trooper turns with the flick, STOPS DEAD — 0.00 pt in the next 23 frames — and the world arrives 0.28 pt off; full speed in its first 5 frames; thumb → drawn move p95 18 ms); FULL-ANALOG (a thumb at 31° walks at 30.95°, `?dirs=16` at 22.5°); FACING (running west: the body west, the gun on its target, a twist, `runShoot`; away from the target: backwards; standing: the whole body; `?face=aim` = P6's); THE CAMERA (72 pt, follows east to its limit, `?cam=roof` 37 pt, `?tall=96`); JUICE (a hit shakes + the edge flashes; `?juice=0` = none); P6's whole feel still plays; 402 · 430 · 1440 × 900 · sideways | `tests/integration/lightsout-lab.mjs --only=p7` (70 checks) |
 | **P6 — SOLO NEVER WAITS ON THE NETWORK**: the line CUT for most of a solo run on the in-memory database (plain · rollback) → the world on the clock in every frame, 0 freezes, 0 waits; the log lands when the line is back; the replay = live · one write a second · a refresh with no hole · a room of two still waits for its acks | `tests/lightsout-net.test.mjs` (3 tests) |
 | **P6 — … in Chromium on the emulators**: a real solo run with 30 % of its writes hung, then with the line cut 14 s → 0 freezes, ~1 write a second, the phone's + the server's replay = live | `tests/integration/lightsout-lab.mjs --only=solo` (12 checks) |
 | **P6 — THE WORLD**: THE LOOK RIDES IN THE SEED (4,000 seeds: the same sky from the same seed, every sky comes up, a host's pick written in once, the roof contrasts); EVERY MOMENT from the state on the real engine (the walkway's slide + lamps + a refresh mid-slide, the crash's flight / flash / shake, the blackout, the pad's three states); A VIEW ONLY (source); ZERO GARBAGE as source; the files = the packer's, the first wave under 1.5 MB, the credits | `tests/lightsout-world.test.mjs` (7 tests) |
@@ -801,6 +932,26 @@ P6 builds the crash + the wreck; the fire / the sparks get their final polish in
 | **P3 — the packed files = the packer's (sha256), each under its budget; no raw clip ships (no Mixamo / FBX file, no glTF animation); THE CAST's clips + speeds, THE SWARMER NEVER STANDS UP, deaths ≤ 1 s, the revive = 3 s; real sizes; a view only; ZERO GARBAGE as source; the page unlisted** | `tests/lightsout-models.test.mjs` |
 | **P3 — in Chromium at 390 × 844 @3: every model + clip, the panel at 390, the 4× stress measure (fps + the busiest frame's draw calls), the allocation sampler; `--measure` · `--shots`** | `tests/integration/lightsout-models.mjs` |
 | **P3 — the packer twice → byte-identical, = the committed files** | `tests/integration/lightsout-packer.mjs` |
+
+## THE NUMBERS — P7, FEEL (Dec 3 2026 — the Beelink, Chromium on its GPU, 390 × 844 @3, a REAL thumb by CDP touches; the pass log: `docs/games/passes/lightsout-p7.md`)
+| what | measured | P6's way (the same check with its switch) |
+| --- | --- | --- |
+| THE STICK: a 15 pt drag · a 30 pt drag | 44 % · 100 % of full speed | on / off past 10 pt |
+| dragged 130 pt, then a 60 pt flick back | full speed the OTHER way (its base slid along to 300) | still running forwards (the base stays at 200: the thumb is 70 pt past it) |
+| thumb → the drawn own trooper moves | p50 17 ms · p95 18 ms (a frame = 16.7 ms) | p50 13 · p95 16 ms (P2's number — the same frame) |
+| its first 5 frames | 10.0 pt — a full-speed walk (10 pt): no ramp | a jump of up to a step, then eased |
+| the thumb lifts → the drawn own trooper | **0.00 pt in the next 23 frames; the world arrives 0.28 pt from it** | slid back up to a step (6 pt) over 150 ms |
+| a thumb held at 31° walks at | **30.95°** (two of the 64 mixed) | 22.51° (`?dirs=16`: the nearest of the 16) |
+| the trooper's height on screen | **72 pt** at 390 × 844 · 75 at 402 · 80 at 430 · 77 at 1440 × 900 · 48 sideways | 37 – 42 pt (`?cam=roof`) |
+| FACING, running west with its target north-east | the body − 90° (west), the gun on the target, a − 104° twist, `runShoot`; away from it: backwards (`runBack`) | the whole body on the target, a strafe clip (`?face=aim`) |
+- **The unit proof** (`tests/lightsout-feel.test.mjs`: a thumb played against the real engine at 30 · 60 · 120 fps, frame times jittering
+  ± 3 … 10 ms, delay 1 · 2 · 4): never a step back; stopped dead within 1.5 sub-units a frame of jitter; the world within a third of a
+  step of where it was drawn; the walked direction within 1.2° of the thumb's over 9 angles (the 64 alone: up to 2.8°; the 16: 11.25°);
+  half a throw walks half as far (20.0 of 20 steps ± 0.6).
+- **What it costs:** nothing a frame can see — the thumb's count is four floats; the twist is one float an instance for the four
+  troopers; the hurt edge is one quad drawn only while it shows; the camera's follow is a few multiplies. The speed table: below.
+- **THE DIFFICULTY:** "THE SIM" — P7's table.
+- **NOT PROVEN:** the owner's iPhone (the feel itself); the difficulty for real players.
 
 ## THE NUMBERS — P6 (Dec 3 2026 — the Beelink, Chromium ON ITS GPU; the pass log: `docs/games/passes/lightsout-p6.md`)
 **THE FPS TABLE** — `lightsout-lab.mjs --only=p6bench`: 390 × 844 @3 under a 4× CPU throttle, the real tick rate (20 a second), the busiest

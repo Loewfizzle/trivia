@@ -194,45 +194,45 @@ export const ALIEN = F({
   stuck: 3,         // blocked this many ticks in a row → it side-steps, until the way is free …
   detour: 80,       // … at most this many ticks on one side, then the other
   sep: 160,         // two aliens on top of each other push apart by this (sub-units a tick)
-  hpPer: 20,        // + % health a wave …
+  hpPer: 24,        // + % health a wave …
   hpOver: 80,       // … and this much MORE a wave of OVERTIME (it has to end one day)
   dmgOver: 35,      // + % damage a wave of OVERTIME
   packGap: 4,       // ticks between the swarmers of one pack
-  touch: 5,         // WALKING INTO an alien costs this much health …
+  touch: 7,         // WALKING INTO an alien costs this much health …
   touchCd: 10,      // … at most twice a second a trooper (0 health a touch = off)
 });
-export const WALKER = F({ r: 10, speed: 46, speedPer: 2, speedMax: 70, hp: 50, reach: 26, wind: 8, hit: 32, dmg: 10, rec: 8 });
-export const SWARMER = F({ r: 8, speed: 104, speedPer: 2, speedMax: 126, hp: 20, pack: 4, lungeR: 64, wind: 6, dash: 8, dashSpeed: 300, touch: 21, dmg: 6, rec: 10 });
-export const BRUTE = F({ r: 16, speed: 30, speedPer: 0, speedMax: 30, hp: 420, from: 5,
+export const WALKER = F({ r: 10, speed: 56, speedPer: 2, speedMax: 84, hp: 50, reach: 26, wind: 8, hit: 32, dmg: 14, rec: 8 });
+export const SWARMER = F({ r: 8, speed: 112, speedPer: 2, speedMax: 134, hp: 20, pack: 4, lungeR: 64, wind: 6, dash: 8, dashSpeed: 300, touch: 21, dmg: 9, rec: 10 });
+export const BRUTE = F({ r: 16, speed: 30, speedPer: 0, speedMax: 30, hp: 420, from: 4,
   range: 180, track: 8, lock: 12, blastR: 30, dmg: 30, rec: 30,        // THE BRUTE'S WARNING: 1 s — the aim line follows for 0.4 s, then HOLDS 0.6 s, then the blast
-  stompR: 36, stompWind: 12, stompHit: 44, stompDmg: 22,              // on top of it: the stomp
+  stompR: 36, stompWind: 12, stompHit: 44, stompDmg: 26,              // on top of it: the stomp
   walk: 20 });                                                         // P5: after a blast it WALKS 1 s before the next warning — it never stands off a short gun for ever
-export const OVERLORD = F({ r: 30, speed: 22, speed2: 34, hp: 4000, hpPer: 25,
-  land: 32, landR: 64, landDmg: 20,                                    // it lands on the helipad (1.6 s, the pad glows)
-  first: 60, every: 100, every2: 64,                                   // its first attack, then one every 5 s — 3.2 s past half health
-  slamR: 110, slamNear: 84, slamWind: 22, slamDmg: 34,                 // SLAM: a ring around it, the circle glows ~1 s first
-  castT: 24, pack: 5, pack2: 7, rec: 12 });                            // CAST: a swarmer pack through the beam
+export const OVERLORD = F({ r: 30, speed: 26, speed2: 38, hp: 5000, hpPer: 25,
+  land: 32, landR: 64, landDmg: 24,                                    // it lands on the helipad (1.6 s, the pad glows)
+  first: 60, every: 84, every2: 54,                                    // its first attack, then one every 5 s — 3.2 s past half health
+  slamR: 110, slamNear: 84, slamWind: 22, slamDmg: 42,                 // SLAM: a ring around it, the circle glows ~1 s first
+  castT: 24, pack: 6, pack2: 8, rec: 12 });                            // CAST: a swarmer pack through the beam
 /** how many aliens a wave brings, by the troopers that count (solo fewer; 2 – 4 more, never doubled a player — they arrive that much faster, so a wave lasts as long) + the overlord's health (%) */
 export const SCALE = F([100, 145, 185, 215]);
 export const BOSS_SCALE = F([100, 150, 200, 230]);
 /** P5 — a bigger team is HIT HARDER (%, by the troopers that count): a team revives, so it must be pressed — without longer waves */
 export const DMG_SCALE = F([100, 135, 205, 330]);
 /** P5 — … and its aliens are TOUGHER (health %, the overlord aside — BOSS_SCALE is its own): fewer of them, each one in the fight longer */
-export const HP_SCALE = F([100, 115, 135, 160]);
+export const HP_SCALE = F([100, 115, 138, 154]);
 /**
  * THE RUN — a wave = [walkers, swarmers, brutes, the gap between arrivals (ticks)] for ONE trooper (× SCALE). A WAVE ENDS when every
  * alien is cleared (no wave timers). 1 – 3 the central roof · 4 THE WALKWAY opens (the 2nd beam) · 5 the first brute · 7 THE CRASH (the
  * wreck: cover + the 3rd entry) · 8 THE BLACKOUT · 10 THE OVERLORD · then OVERTIME (below), endless.
  */
 export const WAVES = F([
-  F([16, 0, 0, 28]), F([26, 16, 0, 22]), F([30, 24, 0, 21]), F([32, 28, 0, 20]), F([30, 28, 1, 19]),
+  F([18, 8, 0, 19]), F([24, 20, 0, 18]), F([28, 28, 0, 18]), F([32, 28, 1, 19]), F([30, 28, 2, 19]),
   F([32, 32, 2, 19]), F([34, 36, 3, 19]), F([36, 40, 3, 20]), F([38, 44, 4, 20]), F([16, 16, 0, 36]),
 ]);
 /** OVERTIME (wave 11 + k): everything, a little more each wave; THE OVERLORD again every 5th; THE BLACKOUT every 4th */
 export const OVERTIME = F({ walkers: 38, walkersPer: 2, swarmers: 44, swarmersPer: 4, brutes: 4, brutesEvery: 2, brutesMax: 8, gap: 18, gapPer: 1, gapMin: 8, boss: 5, dark: 4 });
 export const EVENTS = F({ walkway: 4, crash: 7, blackout: 8, boss: 10 });
 export const CRASH = F({ warn: 60, dmg: 25 });                         // the corner glows 3 s, then the wreck lands (anyone under it is thrown clear, hurt)
-export const WAVE = F({ first: 60, breather: 60, heal: 12 });          // the opening (3 s: the gun picks) · the breather after a pick (3 s) · a cleared wave heals this much
+export const WAVE = F({ first: 60, breather: 60, heal: 8 });          // the opening (3 s: the gun picks) · the breather after a pick (3 s) · a cleared wave heals this much
 /** THE CEILING (the site's ENDLESS RULE — server only, never felt): 30:00. The replay stops there and scores the run as it stands. */
 export const CEILING_TICKS = 30 * 60 * TICK_HZ;
 /** a state hash every 10 ticks (twice a second) */

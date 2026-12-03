@@ -4,7 +4,7 @@
 // P4 (the real run lasts ~15 minutes): a seed plays up to RUN_TICKS (2.5 minutes) and, two seeds in three, STARTS AT A LATER WAVE through
 // THE LAB's own switch (engine.js#labOf — wave 2 … 13; one seed in seven with GOD on, so a boss fight runs its whole length): THE WALKWAY,
 // THE CRASH, THE BLACKOUT, THE OVERLORD and OVERTIME are all inside the sweep. The same lab number goes to both instances.
-import { createState, resetState, stepInto, hashOf, labOf } from '../../js/games/lightsout/engine.js';
+import { createState, resetState, stepInto, hashOf, labOf, MOVES, MAGS, MDIRS, STOP_BYTE, KEEP_BYTE } from '../../js/games/lightsout/engine.js';
 import { botInput, botMemory } from '../../js/games/lightsout/bot.js';
 import { HASH_EVERY } from '../../js/games/lightsout/tuning.js';
 
@@ -13,13 +13,24 @@ const A = createState(), B = createState(), inp = new Uint8Array(4), log = new U
 /** the seat count + the bots' skill + THE LAB's switches a seed plays with (every mix comes up; the players that last are 1 seed in 5) */
 export const mixOf = seed => ({ n: 1 + (seed % 4), skill: seed % 5 === 0 ? 2 : seed % 5 < 3 ? 1 : 0, lab: seed % 3 === 0 ? 0 : labOf(2 + (seed % 12), seed % 7 === 0) });
 
+/**
+ * P7 — AN ANALOG THUMB on one seed in four (the bots steer by the old 16 directions at full speed: left alone, the sweep would never
+ * run a byte of the other 48, a slower speed or a KEEP): the bot's move, wandered ± 2 of the 64, one tick in four at a third / two thirds /
+ * all of the speed, and now and then KEEP where it stood (= the move of the tick before goes on). Seeded by the tick + the seed: the
+ * same bytes every time, in Node and in a browser.
+ */
+export const analog = (b, t, seed) => {
+  if (b >= MOVES) return b === STOP_BYTE && (t + seed) % 23 === 0 ? KEEP_BYTE : b;
+  const d = (((b / MAGS) | 0) + ((t * 7 + seed) % 5) - 2 + MDIRS) % MDIRS;
+  return d * MAGS + ((t + seed) % 4 === 0 ? (t >> 2) % MAGS : MAGS - 1);
+};
 /** → { seed, n, skill, lab, tick, wave, cause, hash, ok, at } — ok = B's hash equals A's at every check; at = the first tick that differed */
 export function playSeed(seed, maxTicks = RUN_TICKS) {
-  const { n, skill, lab } = mixOf(seed), mem = [0, 1, 2, 3].map(() => botMemory());
+  const { n, skill, lab } = mixOf(seed), mem = [0, 1, 2, 3].map(() => botMemory()), an = seed % 4 === 1;
   resetState(A, seed, n, lab);
   while (!A.over && A.tick < maxTicks) {
     const t = A.tick;
-    for (let i = 0; i < n; i++) { inp[i] = botInput(A, i, mem[i], skill); log[t * 4 + i] = inp[i]; }
+    for (let i = 0; i < n; i++) { const b = botInput(A, i, mem[i], skill); inp[i] = an ? analog(b, t + i, seed) : b; log[t * 4 + i] = inp[i]; }
     stepInto(A, inp);
     if (A.tick % HASH_EVERY === 0) hashes[A.tick / HASH_EVERY] = hashOf(A);
   }
