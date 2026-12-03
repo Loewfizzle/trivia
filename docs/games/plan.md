@@ -1230,3 +1230,13 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - (Dec 2) A FREEFALL match where only ONE player really played (passed a floor): that player's run counts as a PROVEN SOLO RUN — the freefall-solo DEEPEST RUN board (all time + this week), THE AVERAGE, the cards (SPLASHDOWN / TERMINAL VELOCITY / ROCK BOTTOM), exactly as a solo cartridge run would. NO win, no placing, no win rate, no wins board, no night points, no Call the Winner — nothing a lone room could farm.
 - (Dec 2) THE HOLD still applies to that run (too perfect → held as any run); the daily match ceiling (20 room matches a day) still applies.
 - (Dec 2) Same rule for JAYWALK / HIGH RISE ONLY if their per-run "best" board (a proven run replayed from the player's own proof) is dropped the same way — their match-only records stay off.
+
+## SIDEWAYS (Dec 3) — the owner's decisions
+- A HOLD-input driving game: a neon car auto-drives an ELEVATED HIGHWAY of corners above THE HARBOR. HOLD = drift (the car slides sideways into the corner), RELEASE = straighten. Off the road = out. ENDLESS (no finish, no clock): faster, sharper, trickier the longer you last.
+- Game id `sw`. Built on the beelink.
+- Camera: ANGLED OVERHEAD that follows the car (like JAYWALK); the road climbs the screen.
+- Score: CORNERS CLEARED (one number). Drift-combo bonus = maybe later, after the feel is proven.
+- The car: "80s Car" by Nick Ladd (CC BY 3.0, credited) — a 1980s wedge supercar, Vice City / Miami-night vibes, UNBRANDED (no make, badge or text). One "Paint" material = the car's colour (later: each ghost its own colour).
+- The road: elevated highway only; the skyline as backdrop; bridges = later variety; NO tunnels (they hide the car from the overhead camera).
+- Pass 1 = THE FEEL LAB only (fun on the iPhone in 5 minutes → build the rest).
+- The formula it keeps: one input · answers the finger instantly · same course for everyone (matches = ghosts on one seed, never real-time netcode) · readable at a glance, hard to master · endless + escalating.
