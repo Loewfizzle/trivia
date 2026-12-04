@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" class="sw-lab-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0618">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sideways — the feel lab — NEON SPEAKEASY</title>
+  <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/sideways-lab.css">
+  <!-- SIDEWAYS, THE FEEL LAB (P1 — docs/sideways.md "THE LAB"): OPEN (no gate), UNLISTED (noindex nofollow, linked from nowhere),
+       ZERO SERVER WRITES (no Firebase, no /api). The real engine + a 3D view; nothing counts. three.js 0.160, the READABLE build, from
+       its CDN — as every 3D page (never the minified build). -->
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body class="sw-lab-on">
+  <main id="app" class="sw-app"><p class="sw-wait">Opening the lab…</p></main>
+  <script type="module" src="js/games/sideways/lab.js" onerror="document.getElementById('app').firstElementChild.textContent = 'Can’t open the lab — check the connection, then reload.'"></script>
+</body>
+</html>

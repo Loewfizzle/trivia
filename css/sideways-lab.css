@@ -1,0 +1,56 @@
+/* SIDEWAYS — THE FEEL LAB (P1 — /sideways-lab; docs/sideways.md "THE LAB"). Prefix sw-. The whole screen is ONE touch surface: nothing
+   scrolls, selects, zooms or calls out — the thumb is the game's. Motion: transform + opacity only. */
+.sw-lab-html, .sw-lab-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #0a0618; }
+.sw-lab-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.sw-app { position: fixed; inset: 0; height: 100dvh; overflow: hidden; font-family: var(--font-ui); color: #fff; }
+.sw-wait, .sw-nogl { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; color: var(--text-dim); font-size: 16px; }
+.sw-stage { position: absolute; inset: 0; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; cursor: pointer; }
+.sw-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+/* ---- THE HUD: CORNERS, big, at the top (nothing here takes a touch) */
+.sw-hud { position: absolute; left: 0; right: 0; top: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; justify-content: center; pointer-events: none; }
+.sw-corners { display: flex; flex-direction: column; align-items: center; line-height: 1; text-shadow: 0 2px 0 rgba(6, 3, 18, 0.9), 0 0 18px rgba(6, 3, 18, 0.85), 0 0 3px rgba(6, 3, 18, 1); }
+.sw-num { font-family: var(--font-num); font-weight: 900; font-size: 72px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.sw-cap { margin-top: 2px; font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.34em; padding-left: 0.34em; }
+
+/* ---- before the first tap */
+.sw-hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 13dvh); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+  text-shadow: 0 2px 0 rgba(6, 3, 18, 0.9), 0 0 16px rgba(6, 3, 18, 0.9), 0 0 3px rgba(6, 3, 18, 1); }
+.sw-hint[hidden] { display: none; }
+.sw-hint b { font-family: var(--font-display); font-weight: 900; font-size: 26px; letter-spacing: 0.12em; }
+.sw-hint span { font-size: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.sw-go { margin-top: 14px; font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: 0.3em; color: #ff8fe0; animation: sw-breathe 1.6s ease-in-out infinite; }
+.sw-best { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; }
+.sw-best:empty { display: none; }
+@keyframes sw-breathe { 50% { opacity: 0.45; } }
+
+/* ---- OUT: the score + the one pink tube */
+.sw-out { position: absolute; left: 50%; top: 50%; width: min(320px, 84vw); transform: translate(-50%, -50%); padding: 22px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: rgba(9, 6, 22, 0.9); border: 1px solid rgba(255, 79, 216, 0.55); border-radius: 6px; box-shadow: 0 0 34px rgba(255, 63, 192, 0.22), 0 18px 60px rgba(0, 0, 0, 0.55); animation: sw-in 0.22s ease-out both; }
+.sw-out[hidden] { display: none; }
+.sw-out-h { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 30px; letter-spacing: 0.3em; padding-left: 0.3em; color: #ff6fdc; }
+.sw-out-num { font-family: var(--font-num); font-weight: 900; font-size: 84px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sw-out-cap { font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.3em; padding-left: 0.3em; color: var(--text-dim); }
+.sw-out-sub { margin: 6px 0 14px; font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); }
+.sw-again { pointer-events: auto; }
+@keyframes sw-in { from { opacity: 0; transform: translate(-50%, -46%); } }
+
+/* ---- THE LAB TAB (a corner, 44 pt of touch) + its panel */
+.sw-tab { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 4px); top: calc(env(safe-area-inset-top, 0px) + 4px); width: 48px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.sw-tab span { padding: 5px 7px; background: rgba(9, 6, 22, 0.78); border: 1px solid rgba(190, 180, 255, 0.55); border-radius: 3px; color: #f1eeff; font-family: var(--font-mono); font-weight: 700; font-size: 11px; letter-spacing: 0.12em; }
+.sw-tab[aria-expanded="true"] span { border-color: #ff6fdc; }
+.sw-panel { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 52px); width: min(352px, calc(100vw - 16px)); max-height: calc(100dvh - 70px); overflow: auto; padding: 10px 12px 12px;
+  background: rgba(8, 6, 20, 0.93); border: 1px solid rgba(190, 180, 255, 0.4); border-radius: 4px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; color: #e4e0ff; touch-action: pan-y; }
+.sw-panel[hidden] { display: none; }
+.sw-panel-h { margin: 0 0 4px; font-family: var(--font-display); font-size: 12px; letter-spacing: 0.24em; color: #ff8fe0; }
+.sw-line { margin: 0 0 3px; overflow-wrap: anywhere; }
+.sw-replay { margin-top: 6px; padding: 5px 7px; border: 1px solid rgba(190, 180, 255, 0.35); border-radius: 3px; }
+.sw-replay.is-same { border-color: var(--good, #4be08a); color: #8df0b5; }
+.sw-replay.is-diff { border-color: #ff3d63; color: #ffd0d8; background: rgba(255, 40, 80, 0.3); font-weight: 700; }
+.sw-sws { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.sw-sw-h { flex-basis: 100%; margin-top: 5px; font-weight: 700; letter-spacing: 0.1em; color: #b9b2e6; }
+.sw-sw { min-height: 44px; display: inline-flex; align-items: center; padding: 0 11px; border: 1px solid rgba(190, 180, 255, 0.35); border-radius: 3px; color: #f1eeff; text-decoration: none; }
+.sw-sw.is-on { border-color: #ff8fe0; border-width: 2px; font-weight: 700; color: #fff; }
+@media (hover: hover) { .sw-sw:hover { border-color: #ff6fdc; } }
+
+@media (prefers-reduced-motion: reduce) { .sw-go, .sw-out { animation: none; } }

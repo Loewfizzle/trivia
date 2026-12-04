@@ -1,0 +1,65 @@
+// SIDEWAYS — CROSS-ENGINE (P1 — docs/sideways.md "THE PROOFS"): the SAME seeds driven to the end in Node (V8, this process) and in a real
+// browser page (Chromium's V8 through its own JIT tiers; + WebKit's JavaScriptCore when Playwright's WebKit is installed — the iPhone's
+// engine) must end on the SAME tick · corners · hash — and logs recorded in Node replay to the same result in the browser.
+//   node tests/integration/sideways-cross.mjs "<chromium>" [--seeds=240]
+// A seed = tests/fixtures/sideways-seeds.mjs#playSeed: a ghost bot (THE ACE on three in five, the four skills on the rest) on a road that
+// starts somewhere along THE CURVE, its log replayed. The page is the local server's (scripts/serve.mjs — NEVER THE LIVE SITE).
+import puppeteer from './kit/puppeteer.mjs';
+import { guardUrl } from './kit/live-guard.mjs';
+import { playSeed } from '../fixtures/sideways-seeds.mjs';
+import { playBot } from '../../js/games/sideways/bot.js';
+import { tuneOf } from '../../js/games/sideways/engine.js';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const BASE = process.env.E2E_BASE || 'http://localhost:5173';
+const argv = process.argv.slice(2), N = Number((argv.find(a => a.startsWith('--seeds=')) || '').slice(8)) || 240;
+const fails = [];
+let checks = 0;
+const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (!c) fails.push(what); };
+
+const t0 = performance.now(), node = [];
+for (let s = 1; s <= N; s++) { const r = playSeed(s); node.push([r.seed, r.tick, r.corners, r.hash, r.st, r.ok ? 1 : 0]); }
+const nodeMs = Math.round(performance.now() - t0);
+ok(node.every(r => r[5] === 1), `Node: ${N} runs, each one's log replayed to the same tick · corners · hash (${nodeMs} ms)`);
+ok(node.filter(r => r[4] === 1).length >= N / 12, `Node: real runs — ${node.filter(r => r[4] === 1).length} ended off the road, ${node.reduce((a, r) => a + r[2], 0)} corners cleared`);
+// three logs recorded here: a skill's whole run from the start, one on the hardest road, one by another tuning table (the lab's switches)
+const LOGS = [['decent', 12, {}], ['sharp', 5, { from: 7000 }], ['casual', 31, { turn: 240, grip: 9, assist: 0, speedPct: 110 }]]
+  .map(([skill, seed, over]) => { const r = playBot(skill, seed, tuneOf(over), 20000); return { seed, over, log: r.log, want: [r.st, r.outTick, r.corners, r.distance, r.hash], ticks: r.ticks }; });
+ok(LOGS.every(l => l.want[0] === 1 && l.log.length >= 4), `Node: three recorded runs (${LOGS.map(l => `${l.want[2]} corners / ${l.log.length} flips`).join(' · ')})`);
+
+/** runs IN THE PAGE: the same fixture through the page's own copy of the engine + the bots, then the three recorded logs through its replay */
+const inPage = async ([n, logs]) => {
+  const SD = await import('/tests/fixtures/sideways-seeds.mjs'), E = await import('/js/games/sideways/engine.js'), T = await import('/js/games/sideways/tables.js');
+  const out = [];
+  for (let seed = 1; seed <= n; seed++) { const r = SD.playSeed(seed); out.push([r.seed, r.tick, r.corners, r.hash, r.st, r.ok ? 1 : 0]); }
+  const replays = logs.map(l => { const v = E.replay(l.seed, l.log, E.tuneOf(l.over)); return [v.st, v.outTick, v.corners, v.distance, v.hash]; });
+  let tab = 0; for (let a = 0; a < 65536; a += 16) tab = (Math.imul(tab ^ T.sinA(a), 0x01000193) + T.cosA(a)) >>> 0;
+  return { out, replays, tab, ua: navigator.userAgent };
+};
+const T = await import('../../js/games/sideways/tables.js');
+let tabNode = 0; for (let a = 0; a < 65536; a += 16) tabNode = (Math.imul(tabNode ^ T.sinA(a), 0x01000193) + T.cosA(a)) >>> 0;
+
+async function engine(name, launch) {
+  let b;
+  try { b = await launch(); } catch (e) { console.log(`SKIP ${name}: ${String(e && e.message || e).split('\n')[0]}`); return; }
+  try {
+    const p = await (b.newPage ? b.newPage() : (await b.newContext()).newPage());
+    await p.goto(guardUrl(`${BASE}/404.html`, 'sideways-cross'), { waitUntil: 'load' });
+    const t = performance.now(), r = await p.evaluate(inPage, [N, LOGS]), ms = Math.round(performance.now() - t);
+    const diff = r.out.filter((x, i) => x.join() !== node[i].join());
+    ok(diff.length === 0, `${name}: ${N} seeds (the ace + four skills, every row of THE CURVE) end on the SAME tick · corners · hash as Node (${ms} ms)${diff.length ? ` — differs at seed ${diff[0][0]}: ${diff[0].join(' ')} vs ${node[diff[0][0] - 1].join(' ')}` : ''}`);
+    ok(JSON.stringify(r.replays) === JSON.stringify(LOGS.map(l => l.want)), `${name}: three logs recorded in Node replay to the same result in the page (a run from the start · one on the hardest road · one by another tuning table)`);
+    ok(r.tab === tabNode, `${name}: the direction table reads the same at every step of the circle`);
+    console.log(`     ${r.ua}`);
+  } finally { await b.close(); }
+}
+await engine('Chromium', () => puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000 }));
+// (WebKit through Playwright at ~/wk when it is installed — kit/page-loads.mjs's way; the cloud has none: skipped, named)
+const wk = process.env.WK_PLAYWRIGHT || join(homedir(), 'wk', 'node_modules', 'playwright', 'index.mjs');
+if (existsSync(wk)) await engine('WebKit (JavaScriptCore)', async () => { const { webkit } = await import(pathToFileURL(wk).href); return webkit.launch(); });
+else console.log('SKIP WebKit: the Playwright WebKit is not installed here');
+console.log(`\n${checks - fails.length} / ${checks} checks passed${fails.length ? `\nFAILED:\n  ${fails.join('\n  ')}` : ' — ALL GREEN'}`);
+process.exit(fails.length ? 1 : 0);
