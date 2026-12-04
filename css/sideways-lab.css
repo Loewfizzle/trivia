@@ -1,4 +1,4 @@
-/* SIDEWAYS — THE FEEL LAB (P1 — /sideways-lab; docs/sideways.md "THE LAB"). Prefix sw-. The whole screen is ONE touch surface: nothing
+/* SIDEWAYS — THE FEEL LAB (P1 + P2A — /sideways-lab; docs/sideways.md "THE LAB"). Prefix sw-. The whole screen is ONE touch surface: nothing
    scrolls, selects, zooms or calls out — the thumb is the game's. Motion: transform + opacity only. */
 .sw-lab-html, .sw-lab-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #0a0618; }
 .sw-lab-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -9,13 +9,17 @@
 
 /* ---- THE HUD: CORNERS, big, at the top (nothing here takes a touch) */
 .sw-hud { position: absolute; left: 0; right: 0; top: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; justify-content: center; pointer-events: none; }
-.sw-corners { display: flex; flex-direction: column; align-items: center; line-height: 1; text-shadow: 0 2px 0 rgba(6, 3, 18, 0.9), 0 0 18px rgba(6, 3, 18, 0.85), 0 0 3px rgba(6, 3, 18, 1); }
-.sw-num { font-family: var(--font-num); font-weight: 900; font-size: 72px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+/* (it sits IN the sky band — peach, gold, mint by day, near-black by night — and over the road when it runs up there: white with a hard
+   dark edge all round reads on every one of them) */
+.sw-corners { display: flex; flex-direction: column; align-items: center; line-height: 1;
+  text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 4px 0 rgba(6, 3, 18, 0.85), 0 0 16px rgba(6, 3, 18, 0.7); }
+/* (the ONE thing the page writes in a run — a corner cleared: its own layer, its box fixed, so the write repaints these few pixels only) */
+.sw-num { font-family: var(--font-num); font-weight: 900; font-size: 72px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; min-width: 3ch; height: 72px; text-align: center; contain: layout paint style; will-change: transform; }
 .sw-cap { margin-top: 2px; font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.34em; padding-left: 0.34em; }
 
 /* ---- before the first tap */
 .sw-hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 13dvh); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
-  text-shadow: 0 2px 0 rgba(6, 3, 18, 0.9), 0 0 16px rgba(6, 3, 18, 0.9), 0 0 3px rgba(6, 3, 18, 1); }
+  text-shadow: 1.5px 0 0 #0b0618, -1.5px 0 0 #0b0618, 0 1.5px 0 #0b0618, 0 -1.5px 0 #0b0618, 0 3px 0 rgba(6, 3, 18, 0.85), 0 0 14px rgba(6, 3, 18, 0.9); }
 .sw-hint[hidden] { display: none; }
 .sw-hint b { font-family: var(--font-display); font-weight: 900; font-size: 26px; letter-spacing: 0.12em; }
 .sw-hint span { font-size: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -24,15 +28,26 @@
 .sw-best:empty { display: none; }
 @keyframes sw-breathe { 50% { opacity: 0.45; } }
 
-/* ---- OUT: the score + the one pink tube */
-.sw-out { position: absolute; left: 50%; top: 50%; width: min(320px, 84vw); transform: translate(-50%, -50%); padding: 22px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+/* ---- SPLIT's guide (`?steer=split`): a faint centre line + the two arrows at the bottom; gone (a fade) after the run's first presses */
+.sw-split { position: absolute; inset: 0; pointer-events: none; opacity: 1; transition: opacity 0.6s ease; }
+.sw-split[hidden] { display: none; }
+.sw-split.is-gone { opacity: 0; }
+.sw-split-line { position: absolute; left: 50%; top: 22%; bottom: 0; width: 2px; margin-left: -1px; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.34) 30%, rgba(255, 255, 255, 0.34)); }
+.sw-split-a { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 900; font-size: 17px; letter-spacing: 0.2em; color: #fff;
+  text-shadow: 1.5px 0 0 #0b0618, -1.5px 0 0 #0b0618, 0 1.5px 0 #0b0618, 0 -1.5px 0 #0b0618, 0 0 12px rgba(6, 3, 18, 0.9); }
+.sw-split-a b { font-size: 30px; letter-spacing: 0; }
+.sw-split-a.is-l { left: 22px; } .sw-split-a.is-r { right: 22px; }
+.sw-app[data-state='out'] .sw-split { opacity: 0; }
+
+/* ---- OUT: the score + ONE pink bar (the shell's end-screen BAR — css/components.css .final-bar: a rounded RECTANGLE, never a pill) */
+.sw-out { --fin: #ff4fd8; --fin-ink: #1c0519; position: absolute; left: 50%; top: 50%; width: min(320px, 84vw); transform: translate(-50%, -50%); padding: 22px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 4px;
   background: rgba(9, 6, 22, 0.9); border: 1px solid rgba(255, 79, 216, 0.55); border-radius: 6px; box-shadow: 0 0 34px rgba(255, 63, 192, 0.22), 0 18px 60px rgba(0, 0, 0, 0.55); animation: sw-in 0.22s ease-out both; }
 .sw-out[hidden] { display: none; }
 .sw-out-h { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 30px; letter-spacing: 0.3em; padding-left: 0.3em; color: #ff6fdc; }
 .sw-out-num { font-family: var(--font-num); font-weight: 900; font-size: 84px; line-height: 1; font-variant-numeric: tabular-nums; }
 .sw-out-cap { font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.3em; padding-left: 0.3em; color: var(--text-dim); }
 .sw-out-sub { margin: 6px 0 14px; font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); }
-.sw-again { pointer-events: auto; }
+.sw-again { pointer-events: auto; min-height: 60px; }
 @keyframes sw-in { from { opacity: 0; transform: translate(-50%, -46%); } }
 
 /* ---- THE LAB TAB (a corner, 44 pt of touch) + its panel */
@@ -44,6 +59,7 @@
 .sw-panel[hidden] { display: none; }
 .sw-panel-h { margin: 0 0 4px; font-family: var(--font-display); font-size: 12px; letter-spacing: 0.24em; color: #ff8fe0; }
 .sw-line { margin: 0 0 3px; overflow-wrap: anywhere; }
+.sw-stut { color: #ffe9a8; }
 .sw-replay { margin-top: 6px; padding: 5px 7px; border: 1px solid rgba(190, 180, 255, 0.35); border-radius: 3px; }
 .sw-replay.is-same { border-color: var(--good, #4be08a); color: #8df0b5; }
 .sw-replay.is-diff { border-color: #ff3d63; color: #ffd0d8; background: rgba(255, 40, 80, 0.3); font-weight: 700; }
@@ -55,4 +71,4 @@
 .sw-ext { display: inline-flex; align-items: center; min-height: 44px; color: #fff; text-decoration: underline; }
 @media (hover: hover) { .sw-sw:hover { border-color: #ff6fdc; } }
 
-@media (prefers-reduced-motion: reduce) { .sw-go, .sw-out { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sw-go, .sw-out { animation: none; } .sw-split { transition: none; } }

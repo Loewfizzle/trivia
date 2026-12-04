@@ -1,4 +1,4 @@
-// SIDEWAYS P1 — THE FEEL LAB, read as source (sideways-lab.html · css/sideways-lab.css · js/games/sideways/lab.js · view.js · car.js —
+// SIDEWAYS P1 + P2A — THE FEEL LAB, read as source (sideways-lab.html · css/sideways-lab.css · js/games/sideways/lab.js · view.js · car.js —
 // docs/sideways.md "THE LAB"): unlisted, linked from nowhere, ZERO server calls, not a registered game; the input's rules; the car + its
 // credit; zero garbage as source. The browser half (real touches, Chromium + WebKit, the shots, 4× CPU): tests/integration/sideways-lab.mjs.
 import test from 'node:test';
@@ -47,17 +47,19 @@ test('ZERO SERVER WRITES: the lab opens no database, calls no /api, sends nothin
 
 test('THE INPUT: hold anywhere — pointerdown / up / cancel on the stage, non-passive + prevented; no callout, selection, zoom or scroll', () => {
   const lab = code(`${SW}lab.js`), css = read('css/sideways-lab.css');
-  assert.match(lab, /stage\.addEventListener\('pointerdown', e => \{ e\.preventDefault\(\); downs\+\+; press\(e\);/);
+  assert.match(lab, /stage\.addEventListener\('pointerdown', e => \{ e\.preventDefault\(\); thumbDown\(e\); press\(e\);/);
   assert.match(lab, /stage\.addEventListener\('pointerup', lift, \{ passive: false \}\);/); assert.match(lab, /stage\.addEventListener\('pointercancel', lift, \{ passive: false \}\);/);
   assert.match(lab, /for \(const ev of \['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(ev, e => e\.preventDefault\(\), \{ passive: false \}\);/);
   assert.doesNotMatch(lab, /addEventListener\('click'/, 'never a click on a plain area (iOS sends none)');
-  assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ downs = 0; keyDown = false; \}\);/, 'a page that lost the screen lets go');
+  assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ letGo\(\); \}\);/, 'a page that lost the screen lets go');
+  assert.match(lab, /function letGo\(\) \{ PID\.fill\(-1\); newest = -1; keyInp = IN_NONE; \}/, '… every thumb + every key');
   for (const rule of ['touch-action: none', '-webkit-touch-callout: none', '-webkit-user-select: none', 'user-select: none']) {
     assert.ok(css.match(/\.sw-stage \{[^}]*\}/)[0].includes(rule), `.sw-stage: ${rule}`);
     assert.ok(css.match(/\.sw-lab-on \{[^}]*\}/g).join(' ').includes(rule), `the body: ${rule}`);
   }
   // the press counts at the NEXT tick; the picture = the latest tick + the part of the next already passed, with the thumb as it is NOW
-  assert.match(lab, /const hNow = bot \? bot\.held\(R\) : \(held\(\) \? 1 : 0\);\s*tick\(R, hNow\);/);
+  assert.match(lab, /const hNow = bot \? bot\.held\(R\) : inputNow\(\);\s*tick\(R, hNow\);/);
+  assert.match(lab, /const a = N\[ACC\] \/ TICK_MS, hNow = bot \? K\.inp : inputOf\(T, inputNow\(\)\);/, 'the drawn car reads the thumb as the run\'s steering does');
   assert.match(lab, /copyCar\(S, K\); step\(S, R\.course, hNow\);/, 'the look ahead is THE ENGINE\'s own step on a spare car');
   assert.match(lab, /if \(N\[ACC\] >= TICK_MS\) N\[ACC\] = 0;/, 'a long stall drops its time — never a burst of ticks');
   // the starting thumb is not a drift; the OUT card ignores a thumb for 450 ms
@@ -67,21 +69,122 @@ test('THE INPUT: hold anywhere — pointerdown / up / cancel on the stage, non-p
 test('THE REPLAY LINE + THE PANEL: after every run replay(seed, log) is compared with the live run; a difference is RED and opens the panel', () => {
   const lab = code(`${SW}lab.js`);
   assert.match(lab, /const r = resultOf\(R\), log = logOf\(R\), v = replay\(seed, log, T\);/, 'the run\'s own table');
-  assert.match(lab, /const same = v\.ok && v\.corners === r\.corners && v\.outTick === r\.outTick && v\.hash === r\.hash && v\.distance === r\.distance;/);
+  assert.match(lab, /const same = v\.ok && v\.corners === r\.corners && v\.outTick === r\.outTick && v\.hash === r\.hash && v\.distance === r\.distance && v\.stage === r\.stage;/);
   assert.match(lab, /\? `✓ REPLAY = LIVE —/); assert.match(lab, /: `✕ REPLAY ≠ LIVE —/);
   assert.match(lab, /if \(!same\) \{ panel\.hidden = false;/);
   assert.match(lab, /const panel = h\('div\.sw-panel', \{ id: 'sw-panel', hidden: true \}/, 'closed by default');
-  for (const k of ['seed', 'look', 'car', 'paint', 'turn', 'grip', 'assist', 'speed', 'from', 'bot', 'panel', 'dpr', 'aa']) assert.ok(read(`${SW}lab.js`).includes(`?${k}=`), `the header names ?${k}=`);
-  assert.match(lab, /tubeButton\('TAP TO DRIVE AGAIN', \{ kind: 'main'/, 'THE NEON TUBE: the one pink main');
-  assert.equal((lab.match(/tubeButton\(/g) || []).length, 1);
-  assert.doesNotMatch(read('css/sideways-lab.css'), /border-radius: (?:9999|999|100)px|border-radius: 50%/, 'NO PILLS');
-  assert.doesNotMatch(read('css/sideways-lab.css'), /^\.btn/m, 'the tube is the shell\'s');
+  for (const k of ['seed', 'look', 'steer', 'stage', 'from', 'car', 'paint', 'turn', 'grip', 'assist', 'speed', 'tier', 'bot', 'panel', 'dpr', 'aa']) assert.ok(read(`${SW}lab.js`).includes(`?${k}=`), `the header names ?${k}=`);
+});
+
+test('NO PILLS (P2A): the OUT card\'s button is the shell\'s end-screen BAR — a rounded rectangle, ONE pink main; no capsule anywhere on the page', () => {
+  const lab = code(`${SW}lab.js`), css = read('css/sideways-lab.css'), shell = read('css/components.css');
+  assert.match(lab, /const again = h\('button\.final-bar\.sw-again', \{ type: 'button' \}, h\('span\.final-bar-t', 'DRIVE AGAIN'\)\);/);
+  assert.doesNotMatch(lab, /tubeButton|btn-primary/, 'the neon tube (a capsule) is gone from the page');
+  assert.match(shell, /\.final-bar \{[\s\S]{0,400}border-radius: 12px;/, 'the bar: 12 px corners');
+  assert.match(css, /\.sw-out \{ --fin: #ff4fd8; --fin-ink: #1c0519;/, 'in hot pink, dark ink');
+  // no capsule: every radius on the page's own sheet is a few px (a pill = a radius of half the height or more)
+  const radii = [...css.matchAll(/border-radius: ([^;]+);/g)].map(m => m[1]);
+  assert.ok(radii.length >= 5 && radii.every(r => /^\d+px$/.test(r) && parseInt(r, 10) <= 12), `the page's radii: ${[...new Set(radii)].join(' · ')}`);
+  assert.doesNotMatch(css, /^\.btn/m, 'no button style of its own');
+});
+
+test('THE STEERING on the page (P2A): ?steer=road|split|next is the run\'s table; SPLIT hears the HALF of the screen; its guide goes after the first presses', () => {
+  const lab = code(`${SW}lab.js`), css = read('css/sideways-lab.css');
+  assert.match(lab, /const steerName = STEERS\.includes\(q\.get\('steer'\)\) \? q\.get\('steer'\) : STEERS\[0\];\s*over\.steer = STEERS\.indexOf\(steerName\);/, 'road-ahead unless the link says otherwise');
+  assert.match(lab, /PID\[s\] = e\.pointerId; PSIDE\[s\] = e\.clientX < stageW \/ 2 \? IN_LEFT : IN_RIGHT; newest = s;/, 'a thumb = its half of the stage (the width is the observer\'s — never a layout read in a frame)');
+  assert.match(lab, /const inputNow = \(\) => \(!armed \? IN_NONE : newest >= 0 \? PSIDE\[newest\] : keyInp\);/, 'the newest thumb speaks');
+  assert.match(lab, /const KEYS = new Map\(\[\[' ', IN_HOLD\], \['Enter', IN_HOLD\], \['ArrowUp', IN_HOLD\], \['ArrowDown', IN_HOLD\], \['ArrowLeft', IN_LEFT\], \['ArrowRight', IN_RIGHT\]\]\);/);
+  assert.match(lab, /const splitEl = h\('div\.sw-split', \{ hidden: !SPLIT, 'aria-hidden': 'true' \}, h\('i\.sw-split-line'\), h\('span\.sw-split-a\.is-l', h\('b', '◀'\), 'LEFT'\), h\('span\.sw-split-a\.is-r', 'RIGHT', h\('b', '▶'\)\)\);/);
+  assert.match(lab, /if \(SPLIT && splitN < 4 && \+\+splitN === 4\) \{ splitEl\.classList\.add\('is-gone'\);/, 'gone at the run\'s fourth press');
+  assert.match(lab, /if \(SPLIT\) \{ splitN = 0; splitEl\.classList\.remove\('is-gone'\); \}/, '… back for the next run');
+  assert.match(css, /\.sw-split \{ position: absolute; inset: 0; pointer-events: none; opacity: 1; transition: opacity 0\.6s ease; \}/, 'it never takes a touch; it fades (opacity only)');
+  assert.match(css, /\.sw-split-a \{[^}]*font-size: 17px;/); assert.match(css, /\.sw-split-a b \{ font-size: 30px;/, 'readable at 390');
+  for (const m of ['road', 'split', 'next']) assert.ok(lab.includes(`${m}:`), `the panel says what ${m} does`);
+  assert.match(lab, /h\('span\.sw-sw-h', 'STEERING'\), link\('road-ahead', \{ steer: null \}\), link\('split', \{ steer: 'split' \}\), link\('next \(P1\)', \{ steer: 'next' \}\),/);
+});
+
+test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full sharpness with mipmaps, a crossfade of two pictures; the water mirrors the sky; the clouds are below the deck', async () => {
+  const { SKY, SKY_W, SKY_H, CLOUD_ATLAS } = await import('../js/games/sideways/sky-data.js');
+  const view = code(`${SW}view.js`), lab = code(`${SW}lab.js`), build = read('scripts/build-sideways-assets.py');
+  assert.deepEqual([SKY_W, SKY_H], [1280, 720]);
+  assert.deepEqual(SKY.night.map(s => s.name), ['purple', 'magenta', 'teal', 'midnight']); assert.deepEqual(SKY.day.map(s => s.name), ['peach', 'rose', 'gold', 'mint']);
+  for (const look of ['night', 'day']) for (const [i, s] of SKY[look].entries()) {
+    assert.equal(s.file, `${look}-${i + 1}.webp`);
+    const buf = readFileSync(new URL(`../assets/sideways/sky/${s.file}`, import.meta.url));
+    // a WebP's own header: RIFF … WEBP VP8 (lossy) — its frame's size is in the first frame header (14 bits each)
+    assert.equal(buf.toString('latin1', 0, 4), 'RIFF'); assert.equal(buf.toString('latin1', 8, 15), 'WEBPVP8');
+    const at = buf.indexOf(Buffer.from([0x9d, 0x01, 0x2a]));
+    assert.ok(at > 0 && at < 64); assert.deepEqual([buf.readUInt16LE(at + 3) & 0x3fff, buf.readUInt16LE(at + 5) & 0x3fff], [1280, 720], `${s.file} is the delivery's own 1280 × 720 — never upscaled`);
+    assert.ok(buf.length > 60000 && buf.length < 220000, `${s.file}: ${buf.length} bytes`);
+    assert.ok(Math.abs(s.horizon - SKY[look][0].horizon) <= 2, `${look} ${s.name}: its horizon (row ${s.horizon}) sits on its master's — a crossfade never ghosts`);
+    for (const k of ['top', 'mid', 'hor', 'sun', 'sea']) assert.ok(Number.isInteger(s[k]) && s[k] >= 0 && s[k] <= 0xffffff, `${s.name}.${k}`);
+    assert.ok(s.sunRow <= s.horizon && s.sunRow > s.horizon - 120, 'the sun sits on the horizon');
+  }
+  assert.ok(SKY.night[0].horizon > 520 && SKY.night[0].horizon < 580 && SKY.day[0].horizon > 550 && SKY.day[0].horizon < 600);
+  // the build script: the owner's 8 files by name (the r2 gold, never the old one), read only, kept at their size, the banding check
+  for (const f of ['look/sky/sky-N1-purple.png', 'look/sky/v2/sky-N2-magenta.png', 'look/sky/v2/sky-N3-teal.png', 'look/sky/v2/sky-N4-midnight.png', 'look/sky/sky-D1-peach.png', 'look/sky/v2/sky-D2-rose.png', 'look/sky/v2/sky-D3-gold-r2.png', 'look/sky/v2/sky-D4-mint.png', 'look/clouds/clouds-C1-puffs-alpha.png', 'look/clouds/clouds-C2-wisps-alpha.png'])
+    assert.ok(build.includes(`'${f}'`), `the build reads ${f}`);
+  assert.ok(!/sky-D3-gold\.png'/.test(build.replace(/"""[\s\S]*?"""/, '')), 'never the old gold');
+  assert.match(build, /assert im\.size == \(W, H\)/); assert.match(build, /assert s1 <= s0 \+ STEP_MORE and t1 <= TREAD_MAX/, 'a sky that would band fails the build');
+  assert.doesNotMatch(build, /\.resize\(\(W|upscal(?!ed)/, 'no resize of a sky');
+  assert.match(read('assets/sideways/sky/CREDITS.md'), /made with Grok for this game/);
+  assert.ok(lab.includes('THE SKIES + THE CLOUDS: made with Grok for this game.'), '… and on the page (a .md never ships)');
+  // the clouds' atlas: 11 clouds (6 puffs + 5 wisps), each inside its cell
+  assert.equal(CLOUD_ATLAS.cells.length, 11); assert.equal(CLOUD_ATLAS.cells.filter(c => c[2] === 0).length, 6); assert.equal(CLOUD_ATLAS.cells.filter(c => c[2] === 1).length, 5);
+  assert.ok(CLOUD_ATLAS.cells.every(c => c[0] > 0.3 && c[0] < 1 && c[1] > 0.1 && c[1] < 1) && CLOUD_ATLAS.cols * CLOUD_ATLAS.rows >= 11);
+  assert.ok(existsSync(new URL('../assets/sideways/sky/clouds.webp', import.meta.url)) && existsSync(new URL('../assets/freefall/fx/water-normal.webp', import.meta.url)), 'the atlas + FREEFALL\'s ripple map (reused, no copy)');
+  // THE VIEW. ONE backdrop (never a wrap): a band across the top, sampled at full size, with mipmaps; never upscaled; a wide screen's edges washed
+  assert.match(view, /const back = new THREE\.Mesh\(new THREE\.PlaneGeometry\(2, 2\), backM\);\s*back\.frustumCulled = false; back\.renderOrder = -100;/);
+  assert.match(view, /const hRow = SKY\[look\]\[0\]\.horizon \/ SKY_H, picW = Math\.min\(pxW, SKY_W, BAND_MAX \* pxH \/ \(hRow \* SKY_H \/ SKY_W\)\);/, 'the picture across the screen at its real size at the most');
+  assert.match(view, /t\.generateMipmaps = mips; t\.minFilter = mips \? THREE\.LinearMipmapLinearFilter : THREE\.LinearFilter;/);
+  assert.match(view, /skyTex\[l\]\[i\] = upload\(im, true, false, true\);/, 'a sky: sRGB, clamped, mipmapped');
+  assert.doesNotMatch(view, /SphereGeometry|EquirectangularReflectionMapping|CubeTexture|scene\.background =/, 'never a 360° wrap');
+  // THE CROSSFADE: the two stages' pictures mixed by ONE number; the stage = the GEAR UPs behind the car, looping over 4
+  assert.match(view, /return mix\(texture2D\(tA, c, bias\)\.rgb, texture2D\(tB, c, bias\)\.rgb, uFade\);/);
+  assert.match(view, /const S = SKY\[look\], a = S\[\(\(\(stage - 1\) % 4\) \+ 4\) % 4\], b = S\[\(\(stage % 4\) \+ 4\) % 4\]/, 'N1 → N4 → N1 · D1 → D4 → D1');
+  assert.match(lab, /const FADE_TICKS = 2 \* TICK_HZ;/, '≈ 2 s');
+  assert.match(lab, /if \(pinStage < 0\) \{ D\[DRAWN\.stage\] = K\.stage \+ T\.from; D\[DRAWN\.fade\] = K\.gearTick < 0 \? 1 : Math\.min\(1, \(K\.t - K\.gearTick \+ a\) \/ FADE_TICKS\); \}/);
+  assert.match(lab, /const pinStage = \/\^\[1-4\]\$\/\.test\(q\.get\('stage'\) \|\| ''\) \? Number\(q\.get\('stage'\)\) - 1 : -1;/, '?stage=1..4 pins one');
+  // THE WATER: the SAME sky pictures, mirrored about the horizon line + rippled by FREEFALL's map — no second render of the scene
+  assert.match(view, /const WATER_F = `\$\{SKY_FN\}/); assert.match(view, /const BACK_F = `\$\{SKY_FN\}/);
+  assert.match(view, /const waterU = \{ \.\.\.skyU, tN:/, 'the water reads the sky\'s own uniforms: it follows the crossfade');
+  assert.match(view, /WATER_URL = 'assets\/freefall\/fx\/water-normal\.webp'/);
+  assert.match(view, /float lane = exp\(-pow\(\(sc\.x - 0\.5\) \* uSX \/ \(0\.035 \+ 0\.11 \* t\), 2\.0\)\);/, 'the sun\'s glitter path');
+  const frame = view.slice(view.indexOf('    frame(d) {'), view.indexOf('    meter,\n'));
+  assert.equal((frame.match(/renderer\.render\(scene, cam\)/g) || []).length, 2, 'a frame draws the scene twice — the soft pass (water + clouds only) and the main picture — never a mirrored copy of the world');
+  // THE CLOUDS: three layers, every one BELOW the deck; ONE instanced draw; they wrap around the camera and fade at the wrap
+  const layers = JSON.parse(view.match(/const CLOUD_LAYERS = (\[\[[^;]+\]\]);/)[1]);
+  assert.ok(layers.length === 3 && layers.every(l => l[0] < -10) && layers[0][0] < layers[1][0] && layers[1][0] < layers[2][0], `three layers below the deck, the far one first (${layers.map(l => l[0]).join(' · ')} m)`);
+  assert.match(view, /const cloudG = new THREE\.InstancedBufferGeometry\(\);/); assert.match(view, /vec2 e = 1\.0 - smoothstep\(0\.4, 0\.5, abs\(rel\) \/ uTile\);/);
+  assert.match(view, /clouds\.frustumCulled = false; clouds\.layers\.set\(LAYER_SOFT\);/); assert.match(view, /water\.frustumCulled = false; water\.layers\.set\(LAYER_SOFT\);/);
+  // FULL SHARPNESS: the canvas at the phone's own ratio; the soft pass at half; the bloom at CSS size
+  assert.match(view, /softRT\.setSize\(Math\.max\(2, pxW >> 1\), Math\.max\(2, pxH >> 1\)\);/);
+  assert.match(view, /const gd = Math\.min\(dpr, 2\);\s*bloom\.size\(Math\.round\(w \* gd\), Math\.round\(h \* gd\)\);/);
+  assert.match(view, /const devDpr = Math\.min\(window\.devicePixelRatio \|\| 1, 3\);/); assert.match(lab, /const TIER_DPR = \[1\.5, 2, 3\];/);
+  assert.match(lab, /import \{ createTiers \} from '\.\.\/kit\/tiers\.js';/); assert.match(lab, /quiet: \(\) => state !== 'run' \}\);/, 'a quality step never lands in a run');
+  // the P1 skyline of blocks is gone (the far skyline is the painting's)
+  assert.doesNotMatch(view, /BLOCK_V|MAX_BLOCKS|blocks\./);
+});
+
+test('THE STUTTERS (P2A): every frame over 20 ms is NAMED; everything is uploaded + drawn once BEFORE the first drive', () => {
+  const lab = code(`${SW}lab.js`), view = code(`${SW}view.js`);
+  assert.match(lab, /const WHY = \['frame', 'road', 'pic', 'shader', 'dom', 'gear', 'tier', 'look'\]/);
+  assert.match(lab, /if \(dt > 20 && state === 'run' && K\.t > 20\) \{ meter\.spikes\+\+; meter\.runSpikes\+\+; stutterNow\(dt, now, prevWork\); \}/);
+  assert.match(view, /WORK\[0\] = performance\.now\(\);\s*\}/, 'the road\'s rebuild stamps its clock'); assert.match(view, /renderer\.initTexture\(t\);\s*WORK\[1\] = performance\.now\(\);/, 'an upload stamps its clock');
+  // behind the opening: the look, ITS pictures (decoded off the frame, uploaded), two warm frames of every pass — only then TAP TO DRIVE
+  assert.match(view, /im\.decoding = 'async';/);
+  const open = lab.slice(lab.indexOf('window.__sw.warmed = await view.warm(lookNow);'));
+  assert.ok(open.indexOf('view.frame(D);') > 0 && open.indexOf('view.frame(D);') < open.lastIndexOf('view.frame(D);') && open.lastIndexOf('view.frame(D);') < open.indexOf("state = 'ready';"), 'warm → two frames → ready');
+  assert.match(lab, /let state = 'load'/); assert.match(lab, /if \(state === 'load'\) return;/, 'a tap before it is ready starts nothing');
+  // a look's pictures are in BEFORE the look is shown (a GAME LOOK change mid-run uploads first, then turns)
+  assert.match(lab, /view\.warm\(l\)\.then\(\(\) => \{ if \(lookNow !== l\) return; document\.body\.dataset\.look = l; N\[LOOK_AT\] = performance\.now\(\); view\.setLook\(l\); \}\);/);
+  assert.match(view, /renderer\.shadowMap\.autoUpdate = false;/, 'the sun\'s map is drawn once a frame, not once a pass');
 });
 
 test('THE LOOK: the phone\'s GAME LOOK read live (kit/look.js), ?look= forces; DAY = the sun\'s shadow map, NIGHT = the glow layer\'s twins + the bloom', () => {
   const lab = code(`${SW}lab.js`), view = code(`${SW}view.js`);
   assert.match(lab, /import \{ currentLook, resolveLook, sunUpNow, LOOK_EVENT \} from '\.\.\/kit\/look\.js';/);
-  assert.match(lab, /const l = forcedLook \|\| resolveLook\(currentLook\(\), sunUp\);/); assert.match(lab, /window\.addEventListener\(LOOK_EVENT, paintLook\);/);
+  assert.match(lab, /const wantLook = \(\) => forcedLook \|\| resolveLook\(currentLook\(\), sunUp\);/); assert.match(lab, /window\.addEventListener\(LOOK_EVENT, paintLook\);/);
   assert.match(view, /sun\.castShadow = !night;\s*renderer\.shadowMap\.enabled = !night;/);
   assert.match(view, /topGlow\.layers\.set\(LAYER_GLOW\)/); assert.match(view, /lampGlow\.layers\.set\(LAYER_GLOW\)/);
   assert.match(view, /const topGlowM = new THREE\.MeshBasicMaterial/, 'THE BLOOM PASS DRAWS TWINS: the glow layer has its own materials');
@@ -98,7 +201,7 @@ test('ZERO GARBAGE IN PLAY (as source): the frame + the road\'s rebuild make no 
     assert.doesNotMatch(src, /=>|\bfunction\b|\bnew \w|\[\s*\.\.\.|\{\s*\.\.\.|`|\.map\(|\.filter\(|\.slice\(|\.push\(|\.concat\(|Object\.\w+\(|JSON\./, `${name}: no closure, no new, no spread, no template, no list method`);
     assert.doesNotMatch(src.replace(/TINTS\[[^\]]*\]/g, ''), /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
   }
-  assert.match(lab, /const N = new Float64Array\(5\)/, 'the clocks live in a typed array (a float in a closure\'s variable is a new box a write)');
+  assert.match(lab, /const N = new Float64Array\(9\)/, 'the clocks live in a typed array (a float in a closure\'s variable is a new box a write)');
   assert.match(lab, /const D = new Float64Array\(DRAWN\.n\)/, 'the drawn car = ONE typed record');
   assert.match(view, /const SM = new Float64Array\(4\), NUM = new Float64Array\(2\);/); assert.match(view, /const GV = new Float64Array\(9\);/);
 });

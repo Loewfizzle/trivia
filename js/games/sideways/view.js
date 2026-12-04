@@ -1,37 +1,51 @@
-// SIDEWAYS — THE VIEW (P1, THE FEEL LAB — docs/sideways.md "THE VIEW"): three.js (0.160, the READABLE build — the page's import map), a VIEW
-// only: it reads the engine's road (the ring's integers) + the drawn car the lab hands it, and decides nothing.
-//   THE CAMERA   angled overhead (58° down), FIXED orientation, it follows the car and LEADS toward where the road goes (the next corner is
-//                on screen at 390 pt upright); only the camera is smoothed — the car is drawn where the latest tick put it.
+// SIDEWAYS — THE VIEW (P1 + P2A — docs/sideways.md "THE VIEW" · "THE SKY"): three.js (0.160, the READABLE build — the page's import map), a
+// VIEW only: it reads the engine's road (the ring's integers) + the drawn car the lab hands it, and decides nothing.
+//   THE CAMERA   angled overhead (58° down), FIXED orientation — IT NEVER TURNS — it follows the car and LEADS toward where the road goes;
+//                only the camera is smoothed — the car is drawn where the latest tick put it.
 //   THE ROAD     an elevated deck: ONE ribbon rebuilt from the road's samples every 4 m of driving (into buffers made once) — the surface
 //                (a painted texture: asphalt, lane dashes, the edge lines = the rule's edge), the side barriers + the deck's flanks, the
-//                barrier tops (paint by day, NEON TUBES by night), piers down to the harbor water, a skyline of blocks around it.
-//   DAY          sunlit: a real sun + its shadow map (the car, the barriers).   NIGHT   neon: the glowing barrier tubes, the car's lamps
-//                + their glows + an underglow on the deck, lit windows, a half-resolution bloom (the other games' recipe: a glow layer of
-//                TWINS → blurred at a quarter → added).
+//                barrier tops (paint by day, NEON TUBES by night), piers that sink into the clouds. ALWAYS CRISP: the phone's own pixels.
+//   THE BRIDGE   (P2A: a PLACEHOLDER — P2B builds the real one) where the road's samples say "bridge": two plain towers either side of the
+//                deck + straight cable lines.
+//   THE SKY      ONE BACKDROP up the screen (the camera never turns: never a wrap) — a band across the top of the view, drawn at FULL
+//                sharpness, with mipmaps. 4 stages a look; a GEAR UP crossfades to the next (two pictures mixed — nothing is loaded then).
+//   THE WATER    far below: a plane with FREEFALL's ripple map, REFLECTING THE SKY's CURRENT STAGE (the sky's own picture, flipped about
+//                the horizon + rippled — no second render of the scene) with the sun's glitter path. It follows the crossfade.
+//   THE CLOUDS   below the deck: three drifting layers of camera-facing quads (ONE instanced draw), tinted by the look + the stage.
+//   FULL SHARPNESS  the road, the car, the sky band = the canvas at the phone's own pixel ratio; THE SOFT PASS (the water + the clouds) is
+//                drawn at HALF size into its own target, and the night's bloom at CSS size — FREEFALL's split.
+//   DAY          a real sun + its shadow map (the car, the barriers).   NIGHT   neon: the glowing barrier tubes, the car's lamps + their
+//                glows + an underglow on the deck, a bloom (a glow layer of TWINS → blurred → added).
 //   ZERO GARBAGE IN PLAY: every buffer, vector and matrix is made at the start; a frame allocates nothing.
-// createView({ canvas, car }) → { size, setLook, setPaint, setCar, reset, frame, info, dispose }
+// createView({ canvas, car }) → { size, warm, setLook, setPaint, setCar, reset, frame, info, work, dispose }
 import * as THREE from 'three';
-import { MASK } from './course.js';
-import { FP, A16, DS } from './tuning.js';
+import { MASK, stageRow } from './course.js';
+import { FP, A16, DS, PER_M, COL } from './tuning.js';
+import { SKY, SKY_W, SKY_H, CLOUD_ATLAS } from './sky-data.js';
 
 const TAU = Math.PI * 2, RAD_A = TAU / A16, STEP_M = DS / FP;
 const BACK = 96, FRONT = 448, NS = BACK + FRONT, CHUNK = 8;          // the ribbon's window: 48 m behind … 224 m ahead; rebuilt every 4 m
 const SHOULDER = 1.6, WALL_H = 0.95, WALL_T = 0.55, DECK_T = 2.2;     // metres: the edge line → the barrier; the barrier; the deck
-const WATER_Y = -24, PIER_EVERY = 64, BLOCK_EVERY = 36, MAX_BLOCKS = 96, MAX_PIERS = 24;
-const LAYER_GLOW = 1;
+const WATER_Y = -70, PIER_EVERY = 64, MAX_PIERS = 24, MAX_PARTS = MAX_PIERS * 2 + 24;
+const PIER_FOOT = -44;                                                // (a pier's foot: deep in the clouds — it fades out long before)
+const TOWER_H = 12, TOWER_W = 2.4, CABLE_T = 0.5;                     // THE PLACEHOLDER BRIDGE: its towers above the deck, its cables
+const LAYER_GLOW = 1, LAYER_SOFT = 2;
+const SKY_URL = 'assets/sideways/sky/', WATER_URL = 'assets/freefall/fx/water-normal.webp', ART_REV = 1;
+/** the most of the screen's height the sky band may take (an upright phone's is ≈ a fifth — the picture at its real size across the screen) */
+const BAND_MAX = 0.26;
 /** the drawn car's record (a Float64Array of DRAWN.n): where each number sits */
-export const DRAWN = Object.freeze({ x: 0, y: 1, h: 2, v: 3, idx: 4, spd: 5, out: 6, t: 7, dt: 8, n: 9 });
+export const DRAWN = Object.freeze({ x: 0, y: 1, h: 2, v: 3, idx: 4, spd: 5, out: 6, t: 7, dt: 8, stage: 9, fade: 10, n: 11 });
 const SKID = 320;                                                     // skid pieces kept a wheel
 const PINK = 0xff3fc0, CYAN = 0x2fe9ff;
 
 const LOOKS = {
   day: {
-    bg: 0x9fd4ee, haze: 0xb9e2f2, hemiSky: 0xdff3ff, hemiGround: 0x6b7f8a, hemi: 1.5, sun: 3.0, sunColor: 0xfff1d6,
-    road: 0xd9dbe2, wall: 0xc9ccd4, water: 0x2a86b8, water2: 0x7fd0e8, tops: 0xf2efe6, exposure: 1,
+    hemiSky: 0xfff4ec, hemiGround: 0x8f879c, hemi: 1.55, sun: 2.9, sunColor: 0xfff1d6,
+    road: 0xaeb0bf, wall: 0xdad6de, pier: 0xd9d2de, tower: 0xf3ead8, cable: 0x5a5468,
   },
   night: {
-    bg: 0x0a0618, haze: 0x150a2e, hemiSky: 0x7a76d6, hemiGround: 0x2a1a4a, hemi: 2.1, sun: 0.9, sunColor: 0x9aa6ff,
-    road: 0x8d88bd, wall: 0x5a5590, water: 0x070a1e, water2: 0x1b1040, tops: 0xffffff, exposure: 1,
+    hemiSky: 0x7a76d6, hemiGround: 0x2a1a4a, hemi: 2.1, sun: 0.9, sunColor: 0x9aa6ff,
+    road: 0x8d88bd, wall: 0x5a5590, pier: 0x3d3868, tower: 0x6f66c4, cable: 0xff5fd0,
   },
 };
 
@@ -45,16 +59,27 @@ function roadTexture(halfW) {
   for (let i = 0; i < 5200; i++) { const v = 118 + Math.floor(rnd() * 44); g.fillStyle = `rgba(${v},${v},${v + 8},0.35)`; g.fillRect(rnd() * c.width, rnd() * c.height, 1 + rnd() * 2, 1 + rnd() * 3); }
   // the shoulders: a shade darker
   g.fillStyle = 'rgba(40,42,54,0.34)'; g.fillRect(0, 0, px(SHOULDER), c.height); g.fillRect(c.width - px(SHOULDER), 0, px(SHOULDER), c.height);
-  // the edge lines (solid) + the lane dashes (4 m on, 4 m off — the texture is 8 m of road)
+  // the edge lines (solid, pure white — THE ROAD STAYS CRISP against every sky) + the lane dashes (4 m on, 4 m off — the texture is 8 m of road)
   g.fillStyle = '#ffffff';
-  const lw = Math.max(3, px(0.34));
+  const lw = Math.max(4, px(0.42));
   g.fillRect(px(SHOULDER) - lw / 2, 0, lw, c.height); g.fillRect(c.width - px(SHOULDER) - lw / 2, 0, lw, c.height);
-  g.fillStyle = 'rgba(255,255,255,0.86)';
-  const dw = Math.max(2, px(0.22));
+  g.fillStyle = 'rgba(255,255,255,0.9)';
+  const dw = Math.max(2, px(0.24));
   for (const lane of [-halfW / 3, halfW / 3]) g.fillRect(c.width / 2 + px(lane) - dw / 2, 0, dw, c.height / 2);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
+}
+
+/** a picture, decoded OFF the frame (the upload is the warm-up's: view.warm) */
+function loadPicture(url) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => { if (im.decode) im.decode().then(() => res(im), () => res(im)); else res(im); };
+    im.onerror = () => rej(new Error(`picture: ${url}`));
+    im.src = url;
+  });
 }
 
 // ---- the bloom: the glow layer at half size → blurred at a quarter → added over the picture
@@ -75,12 +100,11 @@ function createBloom(renderer) {
     size(w, h) { a.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1)); b.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); c.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); },
     /** the offscreen passes BEFORE the main picture (JAYWALK's BLOOM SPLIT: a tiled GPU never breaks its canvas pass off) */
     prepare(scene, cam) {
-      const bg = scene.background, fog = scene.fog, auto = renderer.autoClear;
+      const auto = renderer.autoClear;
       renderer.getClearColor(keep); const alpha = renderer.getClearAlpha();
-      scene.background = null; scene.fog = null; renderer.setClearColor(black, 1);
+      renderer.setClearColor(black, 1);
       renderer.setRenderTarget(a); renderer.clear();
       cam.layers.set(LAYER_GLOW); renderer.render(scene, cam); cam.layers.set(0);
-      scene.background = bg; scene.fog = fog;
       quad.material = blur;
       blur.uniforms.tMap.value = a.texture; blur.uniforms.uStep.value.set(1 / b.width, 0); renderer.setRenderTarget(b); renderer.render(qs, qc);
       blur.uniforms.tMap.value = b.texture; blur.uniforms.uStep.value.set(0, 1 / c.height); renderer.setRenderTarget(c); renderer.render(qs, qc);
@@ -95,45 +119,101 @@ function createBloom(renderer) {
   };
 }
 
-// ---- the skyline's blocks: ONE instanced box, its windows drawn by its shader (lit by night, glass by day)
-const BLOCK_V = `attribute vec3 aTint; attribute float aSeed; uniform vec3 uCam;
-varying vec3 vW; varying vec3 vN; varying vec3 vTint; varying float vSeed; varying float vDist;
-void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix * instanceMatrix) * normal);
-  vTint = aTint; vSeed = aSeed; vDist = length(w.xz - uCam.xz); gl_Position = projectionMatrix * viewMatrix * w; }`;
-const BLOCK_F = `uniform float uNight; uniform vec3 uHaze; uniform vec3 uSun;
-varying vec3 vW; varying vec3 vN; varying vec3 vTint; varying float vSeed; varying float vDist;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + vSeed * 17.0) * 43758.5453); }
+// ---- THE SKY: the two stages' pictures, mixed. `uv` = across the picture (it runs past 0 … 1 on a wide screen) · rows from its top.
+// Past the picture's own edge: its edge column, read from a far smaller copy of it (a mipmap) — a soft wash, never a streak.
+const SKY_FN = `uniform sampler2D tA; uniform sampler2D tB; uniform float uFade;
+vec3 skyAt(vec2 uv, float soft) {
+  float out1 = max(abs(uv.x - 0.5) - 0.5, 0.0);
+  vec2 c = vec2(clamp(uv.x, 0.004, 0.996), 1.0 - uv.y);
+  float bias = soft + smoothstep(0.0, 0.05, out1) * 6.5;
+  return mix(texture2D(tA, c, bias).rgb, texture2D(tB, c, bias).rgb, uFade);
+}`;
+// THE BACKDROP (the main picture's first draw, the whole screen): above the horizon line THE SKY BAND — the picture at full sharpness;
+// below it THE SOFT PASS (the water + the clouds, drawn at half size). A grain of ± 1 level: a gradient never bands.
+const BACK_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }';
+const BACK_F = `${SKY_FN}
+uniform sampler2D tSoft; uniform float uBand; uniform float uHRow; uniform float uSX; uniform vec3 uHaze; varying vec2 vUv;
+float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
-  vec3 n = normalize(vN); float roof = step(0.5, n.y);
-  float side = abs(n.x) > abs(n.z) ? vW.z : vW.x;
-  vec2 cell = vec2(side / 3.4, (vW.y + 40.0) / 3.6), f = fract(cell), id = floor(cell);
-  float win = step(0.2, f.x) * step(f.x, 0.8) * step(0.26, f.y) * step(f.y, 0.78) * (1.0 - roof);
-  float lit = step(0.62, hash(id));
-  float light = 0.42 + 0.58 * max(dot(n, uSun), 0.0);
-  vec3 day = mix(vTint * light, vec3(0.16, 0.26, 0.36) * (0.7 + 0.5 * light), win * 0.85);
-  day = mix(day, vTint * 0.78 * light + 0.06, roof * 0.6);
-  vec3 warm = mix(vec3(1.0, 0.72, 0.38), mix(vec3(1.0, 0.25, 0.75), vec3(0.3, 0.9, 1.0), step(0.5, hash(id + 7.0))), step(0.8, hash(id + 3.0)));
-  vec3 night = vTint * (0.05 + 0.05 * roof) + vec3(0.02, 0.012, 0.05);
-  night = mix(night, warm * (0.55 + 0.6 * hash(id + 11.0)), win * lit);
-  vec3 c = mix(day, night, uNight);
-  c = mix(c, uHaze, smoothstep(110.0, 300.0, vDist) * 0.9);
+  float top = 1.0 - vUv.y;
+  vec3 sky = skyAt(vec2((vUv.x - 0.5) * uSX + 0.5, min(top / uBand, 1.0) * uHRow), 0.0);
+  vec3 soft = texture2D(tSoft, vUv).rgb;
+  // the horizon: the sky runs into the water over a short haze (the clouds dissolve into it — they never cover the sky)
+  float k = smoothstep(uBand - 0.012, uBand + 0.02, top);
+  vec3 c = mix(sky, soft, k);
+  c += uHaze * exp(-abs(top - uBand) * 46.0) * 0.16;
+  gl_FragColor = vec4(c, 1.0);
+  #include <colorspace_fragment>
+  gl_FragColor.rgb += (grain(gl_FragCoord.xy) - 0.5) * (2.0 / 255.0);
+}`;
+
+// ---- THE WATER (the soft pass): a plane far below; its ripples live in the WORLD (they slide under the road as the car drives), its
+// picture is the SKY's, mirrored about the horizon line of the screen and stretched as it nears the camera.
+const WATER_V = 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+const WATER_F = `${SKY_FN}
+uniform sampler2D tN; uniform float uBand; uniform float uHRow; uniform float uSX; uniform float uT; uniform float uNight;
+uniform vec2 uRes; uniform vec3 uSea; uniform vec3 uSun; varying vec3 vW;
+void main() {
+  vec2 sc = gl_FragCoord.xy / uRes; float top = 1.0 - sc.y;
+  float t = max(top - uBand, 0.0) / uBand;                         // band heights below the horizon
+  // (FREEFALL's ripple map — its slopes are stored × 10; two layers that drift across each other)
+  vec2 n1 = texture2D(tN, vW.xz * 0.0125 + vec2(uT * 0.011, uT * 0.006)).xy * 2.0 - 1.0;
+  vec2 n2 = texture2D(tN, vW.xz * 0.031 + vec2(-uT * 0.009, uT * 0.014)).xy * 2.0 - 1.0;
+  vec2 n = n1 + n2 * 0.7;
+  float up = 1.0 - exp(-t * 0.62);                                 // how far up the picture the mirror has climbed
+  vec2 uv = vec2((sc.x - 0.5) * uSX + 0.5 + n.x * 0.03, clamp((1.0 - up) * uHRow - n.y * (0.035 + 0.03 * up) - 0.004, 0.01, uHRow));
+  vec3 refl = skyAt(uv, 1.2 + t * 0.8);
+  vec3 c = mix(refl, uSea, 0.22 + 0.38 * up) * (0.95 - 0.2 * up) * (1.0 + n.y * 0.1 + n1.x * 0.05);          // (the ripples catch the light)
+  // the sun's glitter path: a lane under the sun, widening toward the camera — sparks where two ripples cross
+  float lane = exp(-pow((sc.x - 0.5) * uSX / (0.035 + 0.11 * t), 2.0));
+  float spark = smoothstep(0.3, 0.7, n1.x * n2.y + n1.y * n2.x + 0.55 * n.y);
+  float sheen = 0.5 + 0.5 * n.y;
+  c += uSun * lane * (spark * 1.5 + sheen * 0.2) * (mix(0.85, 0.7, uNight) / (1.0 + t * 0.5));
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
 
-// ---- the harbor water: one big plane under everything
-const WATER_V = 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-const WATER_F = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uHaze; uniform vec3 uCam; uniform float uT; uniform float uNight; varying vec3 vW;
+// ---- THE CLOUDS (the soft pass, over the water): camera-facing quads (the camera never turns: they all face one way), ONE instanced
+// draw, far layer first. A cloud lives in a tile of the world that wraps around the camera (it fades at the wrap — never a pop).
+const CLOUD_V = `attribute vec3 aBase; attribute vec4 aInfo; attribute vec4 aCell;
+uniform vec3 uCam; uniform vec3 uUp; uniform vec2 uTile; uniform float uT;
+varying vec2 vUv; varying vec2 vQ; varying float vA;
 void main() {
-  vec2 p = vW.xz * 0.5;
-  float swell = 0.5 + 0.5 * sin(p.x * 0.16 + sin(p.y * 0.11 + uT * 0.2) * 1.7);
-  float line = sin(p.y * 1.9 + sin(p.x * 0.8 + uT * 0.55) * 2.3 + uT * 0.7);
-  // (thin crests, in loose patches — never a wallpaper of the same squiggle)
-  float crest = smoothstep(0.5, 0.95, (0.5 + 0.5 * sin(p.x * 0.21 + 2.0 * sin(p.y * 0.13 + uT * 0.07))) * (0.6 + 0.4 * sin(p.y * 0.17 - 1.3 * sin(p.x * 0.09))));
-  float glint = smoothstep(0.93, 1.0, line) * crest;
-  vec3 c = mix(uA, uB, 0.12 + 0.2 * swell) + max(glint, 0.0) * mix(vec3(0.5, 0.62, 0.66), vec3(0.3, 0.13, 0.46), uNight) * 0.2 * (0.4 + 0.6 * swell);
-  c = mix(c, uHaze, smoothstep(120.0, 330.0, length(vW.xz - uCam.xz)) * 0.92);
-  gl_FragColor = vec4(c, 1.0);
+  vec2 rel = mod(aBase.xz + vec2(aInfo.z * uT, aInfo.z * uT * 0.3) - uCam.xz + 0.5 * uTile, uTile) - 0.5 * uTile;
+  vec3 mid = vec3(uCam.x + rel.x, aBase.y, uCam.z + rel.y);
+  vec3 w = mid + vec3(position.x * aInfo.x, 0.0, 0.0) + uUp * (position.y * aInfo.y);
+  vec2 e = 1.0 - smoothstep(0.4, 0.5, abs(rel) / uTile);
+  vA = e.x * e.y * aInfo.w;
+  vQ = uv; vUv = aCell.xy + uv * aCell.zw;
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+}`;
+const CLOUD_F = `uniform sampler2D tC; uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uGlow; uniform float uNight;
+varying vec2 vUv; varying vec2 vQ; varying float vA;
+void main() {
+  float a = texture2D(tC, vUv).r;
+  float alpha = smoothstep(0.02, 0.42, a) * vA;
+  float lit = smoothstep(0.3, 0.95, a);
+  // DAY: pastel bodies, their tops lit gold · NIGHT: dark bodies lit pink / violet FROM BELOW by the city
+  vec3 day = mix(uShade, uLit, lit * (0.55 + 0.45 * vQ.y));
+  vec3 night = mix(uShade * (0.7 + 0.5 * lit), uGlow, (1.0 - smoothstep(0.05, 0.8, vQ.y)) * (0.35 + 0.65 * lit));
+  gl_FragColor = vec4(mix(day, night, uNight), alpha);
+  #include <colorspace_fragment>
+}`;
+
+// ---- the piers + THE PLACEHOLDER BRIDGE's towers + cables: ONE instanced box. A pier sinks into the clouds (it fades with its depth).
+const PART_V = `attribute float aKind; uniform vec3 uSunDir;
+varying float vY; varying float vLight; varying float vKind;
+void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vY = w.y; vKind = aKind;
+  vec3 n = normalize(mat3(modelMatrix * instanceMatrix) * normal); vLight = 0.5 + 0.5 * max(dot(n, uSunDir), 0.0) + 0.12 * n.y;
+  gl_Position = projectionMatrix * viewMatrix * w; }`;
+const PART_F = `uniform vec3 uPier; uniform vec3 uTower; uniform vec3 uCable; uniform vec3 uHaze; uniform float uNight;
+varying float vY; varying float vLight; varying float vKind;
+void main() {
+  float a = smoothstep(-34.0, -9.0, vY);
+  // 0 a pier · 1 a tower (lit like the deck's walls) · 2 a cable (by night a neon line: unlit)
+  vec3 c = vKind < 0.5 ? uPier * vLight : vKind < 1.5 ? uTower * vLight : uCable * mix(vLight, 1.0, uNight);
+  c = mix(uHaze, c, a * 0.7 + 0.3);
+  gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>
 }`;
 
@@ -159,17 +239,24 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/** THE CLOUDS' three layers: [depth (m, below the deck's 0), how many, width least … most (m), drift (m / s), opacity, wisps (0 … 1: the share)] — far first */
+// (the tile is sized for a wide desktop window; an upright phone sees a twentieth of it — so the field is DENSE: about a third of the
+//  view is cloud, the water shows through the rest)
+const CLOUD_LAYERS = [[-54, 6, 80, 120, 0.5, 0.74, 0.55], [-33, 11, 48, 76, 0.9, 0.88, 0.3], [-16, 22, 26, 44, 1.5, 0.95, 0.15]];
+const CLOUD_N = CLOUD_LAYERS.reduce((a, l) => a + l[1], 0), TILE_X = 300, TILE_Z = 380;
+
 export function createView({ canvas, car: car0, antialias = null }) {
   const devDpr = Math.min(window.devicePixelRatio || 1, 3);
   // (NO MSAA ON A SHARP SCREEN — the site's 3D games' rule: a 2× / 3× phone's own pixels are the antialiasing)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: antialias == null ? devDpr < 2 : !!antialias, powerPreference: 'high-performance', alpha: false });
   renderer.info.autoReset = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;            // (a frame is three passes now: the sun's map is drawn ONCE, for the main picture)
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(); scene.fog = new THREE.Fog(0x000000, 150, 340);
-  const cam = new THREE.PerspectiveCamera(46, 1, 4, 700);
+  scene.fog = new THREE.Fog(0x000000, 150, 340);
+  const cam = new THREE.PerspectiveCamera(46, 1, 4, 900);
   const PITCH = 58 * Math.PI / 180;
-  let camDist = 76, look = 'night', L = LOOKS.night, w = 1, h = 1, dpr = 1;
+  let camDist = 76, look = 'night', L = LOOKS.night, w = 1, h = 1, dpr = 1, pxW = 1, pxH = 1;
 
   // ---- the lights (on every layer: a pass that saw no lights would re-key every material — the other games' rule)
   const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight();
@@ -178,6 +265,50 @@ export function createView({ canvas, car: car0, antialias = null }) {
   const sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.updateProjectionMatrix();
   hemi.layers.enableAll(); sun.layers.enableAll();
   scene.add(hemi, sun, sun.target);
+
+  // ---- THE SKY: the stages' pictures (a look's four — asked for by warm(), uploaded there: nothing is decoded or uploaded in a run)
+  const skyTex = { night: [null, null, null, null], day: [null, null, null, null] };
+  const blank = new THREE.DataTexture(new Uint8Array([20, 12, 40, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true;
+  const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); flat.needsUpdate = true;
+  const skyU = { tA: { value: blank }, tB: { value: blank }, uFade: { value: 1 }, uBand: { value: 0.2 }, uHRow: { value: 0.76 }, uSX: { value: 1 } };
+  const nightU = { value: 1 }, hazeU = { value: new THREE.Color() }, timeU = { value: 0 }, camU = { value: new THREE.Vector3() };
+  const softRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.SRGBColorSpace });
+  const backM = new THREE.ShaderMaterial({ vertexShader: BACK_V, fragmentShader: BACK_F, depthTest: false, depthWrite: false, fog: false,
+    uniforms: { ...skyU, tSoft: { value: softRT.texture }, uHaze: hazeU } });
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backM);
+  back.frustumCulled = false; back.renderOrder = -100; scene.add(back);
+  // ---- THE WATER
+  const waterU = { ...skyU, tN: { value: flat }, uT: timeU, uNight: nightU, uRes: { value: new THREE.Vector2(4, 4) }, uSea: { value: new THREE.Color() }, uSun: { value: new THREE.Color() } };
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: WATER_V, fragmentShader: WATER_F, uniforms: waterU, depthTest: false, depthWrite: false }));
+  water.position.y = WATER_Y; water.frustumCulled = false; water.layers.set(LAYER_SOFT); water.renderOrder = -10; scene.add(water);
+  // ---- THE CLOUDS
+  const cloudG = new THREE.InstancedBufferGeometry();
+  { const q = new THREE.PlaneGeometry(1, 1); cloudG.index = q.index; cloudG.setAttribute('position', q.attributes.position); cloudG.setAttribute('uv', q.attributes.uv); }
+  const cBase = new Float32Array(CLOUD_N * 3), cInfo = new Float32Array(CLOUD_N * 4), cCell = new Float32Array(CLOUD_N * 4);
+  {
+    let s = 9001, i = 0;
+    const rnd = () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return s / 4294967296; };
+    const cells = CLOUD_ATLAS.cells, puffs = [], wisps = [];
+    cells.forEach((c, k) => (c[2] ? wisps : puffs).push(k));
+    for (const [y, n, w0, w1, drift, alpha, wispy] of CLOUD_LAYERS) for (let k = 0; k < n; k++, i++) {
+      const list = rnd() < wispy ? wisps : puffs, cell = list[Math.floor(rnd() * list.length)], c = cells[cell];
+      // (spread through the tile on a loose grid: never all in one corner, never in rows)
+      const across = n > 12 ? 4 : 3, gx = (k % across + 0.1 + rnd() * 0.8) / across, gz = (Math.floor(k / across) + 0.1 + rnd() * 0.8) / Math.ceil(n / across);
+      const wide = w0 + rnd() * (w1 - w0), tall = wide * 0.5 * c[1] / c[0];        // (a cell is 2 : 1 — the cloud keeps its own shape)
+      cBase[i * 3] = gx * TILE_X; cBase[i * 3 + 1] = y - rnd() * 5; cBase[i * 3 + 2] = gz * TILE_Z;
+      cInfo[i * 4] = wide; cInfo[i * 4 + 1] = tall; cInfo[i * 4 + 2] = drift * (0.7 + rnd() * 0.6); cInfo[i * 4 + 3] = alpha;
+      // the cloud's own box inside its cell (its cell is mostly empty: the quad is the cloud, never the cell)
+      const cw = 1 / CLOUD_ATLAS.cols, ch = 1 / CLOUD_ATLAS.rows, col = cell % CLOUD_ATLAS.cols, row = Math.floor(cell / CLOUD_ATLAS.cols);
+      cCell[i * 4] = (col + (1 - c[0]) / 2) * cw; cCell[i * 4 + 1] = 1 - (row + (1 + c[1]) / 2) * ch; cCell[i * 4 + 2] = c[0] * cw; cCell[i * 4 + 3] = c[1] * ch;
+    }
+  }
+  cloudG.setAttribute('aBase', new THREE.InstancedBufferAttribute(cBase, 3)); cloudG.setAttribute('aInfo', new THREE.InstancedBufferAttribute(cInfo, 4)); cloudG.setAttribute('aCell', new THREE.InstancedBufferAttribute(cCell, 4));
+  cloudG.instanceCount = CLOUD_N;
+  const cloudU = { tC: { value: blank }, uCam: camU, uUp: { value: new THREE.Vector3(0, Math.cos(PITCH), -Math.sin(PITCH)) }, uTile: { value: new THREE.Vector2(TILE_X, TILE_Z) }, uT: timeU, uNight: nightU,
+    uLit: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() } };
+  const clouds = new THREE.Mesh(cloudG, new THREE.ShaderMaterial({ vertexShader: CLOUD_V, fragmentShader: CLOUD_F, uniforms: cloudU, transparent: true, depthTest: false, depthWrite: false }));
+  clouds.frustumCulled = false; clouds.layers.set(LAYER_SOFT); clouds.renderOrder = -5; scene.add(clouds);
+  let cloudTex = null, rippleTex = null;
 
   // ---- THE ROAD: one window of samples, buffers made once
   const tex = roadTexture(7.5);
@@ -201,7 +332,7 @@ export function createView({ canvas, car: car0, antialias = null }) {
   const surfG = mk(2, true, false), wallG = mk(10, false, false), topG = mk(4, false, true);
   const surfM = new THREE.MeshLambertMaterial({ map: tex });
   const wallM = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-  const topDayM = new THREE.MeshLambertMaterial({ color: 0xf2efe6 });
+  const topDayM = new THREE.MeshLambertMaterial({ color: 0xfff6e6 });
   const topNightM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   const topGlowM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });      // (THE BLOOM PASS DRAWS TWINS: its own material)
   const road = new THREE.Group();
@@ -213,19 +344,13 @@ export function createView({ canvas, car: car0, antialias = null }) {
   { const col = topG.attributes.color.array, P = new THREE.Color(PINK), C2 = new THREE.Color(CYAN);
     for (let s = 0; s < NS; s++) for (let v = 0; v < 4; v++) { const c = v < 2 ? P : C2, o = (s * 4 + v) * 3; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; } }
 
-  // ---- the piers (a column + a cap, instanced) and the skyline's blocks
-  const pierM = new THREE.MeshLambertMaterial({ color: 0xb9bcc6 });
-  const piers = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), pierM, MAX_PIERS * 2);
-  piers.frustumCulled = false; piers.count = 0; scene.add(piers);
-  const blockG = new THREE.BoxGeometry(1, 1, 1); blockG.translate(0, 0.5, 0);
-  blockG.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(MAX_BLOCKS * 3), 3));
-  blockG.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(MAX_BLOCKS), 1));
-  const blockU = { uNight: { value: 1 }, uHaze: { value: new THREE.Color() }, uSun: { value: SUN_DIR }, uCam: { value: new THREE.Vector3() } };
-  const blocks = new THREE.InstancedMesh(blockG, new THREE.ShaderMaterial({ vertexShader: BLOCK_V, fragmentShader: BLOCK_F, uniforms: blockU }), MAX_BLOCKS);
-  blocks.frustumCulled = false; blocks.count = 0; scene.add(blocks);
-  const waterU = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uHaze: blockU.uHaze, uCam: blockU.uCam, uT: { value: 0 }, uNight: blockU.uNight };
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: WATER_V, fragmentShader: WATER_F, uniforms: waterU }));
-  water.position.y = WATER_Y; water.frustumCulled = false; scene.add(water);
+  // ---- the piers + the placeholder bridge's parts (a column, a cap, a tower leg, a cable — ONE instanced box)
+  const partG = new THREE.BoxGeometry(1, 1, 1);
+  const partKind = new Float32Array(MAX_PARTS);
+  partG.setAttribute('aKind', new THREE.InstancedBufferAttribute(partKind, 1).setUsage(THREE.DynamicDrawUsage));
+  const partU = { uSunDir: { value: SUN_DIR }, uPier: { value: new THREE.Color() }, uTower: { value: new THREE.Color() }, uCable: { value: new THREE.Color() }, uHaze: hazeU, uNight: nightU };
+  const parts = new THREE.InstancedMesh(partG, new THREE.ShaderMaterial({ vertexShader: PART_V, fragmentShader: PART_F, uniforms: partU, transparent: true }), MAX_PARTS);
+  parts.frustumCulled = false; parts.count = 0; scene.add(parts);
 
   // ---- the skid trails
   const skidG = new THREE.BufferGeometry();
@@ -233,7 +358,7 @@ export function createView({ canvas, car: car0, antialias = null }) {
   skidG.setAttribute('position', new THREE.BufferAttribute(skP, 3).setUsage(THREE.DynamicDrawUsage));
   skidG.setAttribute('aT', new THREE.BufferAttribute(skT, 1).setUsage(THREE.DynamicDrawUsage));
   { const idx = new Uint16Array(SKID * 2 * 6); for (let q = 0; q < SKID * 2; q++) { const a = q * 4, o = q * 6; idx[o] = a; idx[o + 1] = a + 2; idx[o + 2] = a + 1; idx[o + 3] = a + 1; idx[o + 4] = a + 2; idx[o + 5] = a + 3; } skidG.setIndex(new THREE.BufferAttribute(idx, 1)); }
-  const skidU = { uT: { value: 0 }, uNight: blockU.uNight, uPaint: { value: new THREE.Color(0xff2fa0) } };
+  const skidU = { uT: timeU, uNight: nightU, uPaint: { value: new THREE.Color(0xff2fa0) } };
   const skid = new THREE.Mesh(skidG, new THREE.ShaderMaterial({ vertexShader: SKID_V, fragmentShader: SKID_F, uniforms: skidU, transparent: true, depthWrite: false,
     side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   skid.frustumCulled = false; skid.renderOrder = 2; scene.add(skid);
@@ -265,44 +390,74 @@ export function createView({ canvas, car: car0, antialias = null }) {
   function setPaint(hex) { paintC.set(hex); skidU.uPaint.value.copy(paintC); if (car) { car.paint.color.copy(paintC); car.paint.emissive.copy(paintC).multiplyScalar(look === 'night' ? 0.42 : 0); } setGlowCol(6, paintC, 0.5); }
 
   const bloom = createBloom(renderer);
+  // (the stage the palette was last painted for: [0] the stage, [1] the fade — a frame repaints it only when one moved)
+  const PAL = new Float64Array([-1, -1]);
   function applyLook() {
     L = LOOKS[look];
     const night = look === 'night';
-    scene.background.set(L.bg); scene.fog.color.set(L.haze);
     hemi.color.set(L.hemiSky); hemi.groundColor.set(L.hemiGround); hemi.intensity = L.hemi;
     sun.color.set(L.sunColor); sun.intensity = L.sun; sun.castShadow = !night;
     renderer.shadowMap.enabled = !night;
-    surfM.color.set(L.road); wallM.color.set(L.wall); pierM.color.set(night ? 0x3b3760 : 0xb9bcc6);
+    surfM.color.set(L.road); wallM.color.set(L.wall); partU.uPier.value.set(L.pier); partU.uTower.value.set(L.tower); partU.uCable.value.set(L.cable);
     topDay.visible = !night; topNight.visible = night; topGlow.visible = night; glow.visible = night;
-    blockU.uNight.value = night ? 1 : 0; blockU.uHaze.value.set(L.haze); waterU.uA.value.set(L.water); waterU.uB.value.set(L.water2);
+    nightU.value = night ? 1 : 0;
     if (car) { car.lampMat.color.setScalar(night ? 1 : 0.62); if (lampGlow) lampGlow.visible = night; car.paint.emissive.copy(paintC).multiplyScalar(night ? 0.42 : 0); }
     setGlowCol(0, HEADC, 1); setGlowCol(1, HEADC, 1); setGlowCol(2, TAILC, 1); setGlowCol(3, TAILC, 1); setGlowCol(4, HEADC, 0.34); setGlowCol(5, HEADC, 0.34); setGlowCol(6, paintC, 0.5);
+    PAL[0] = -1; layoutSky();
     // (a look change re-keys the lit materials once — never in a frame of play)
     scene.traverse(o => { if (o.material && o.material.isMaterial) o.material.needsUpdate = true; });
   }
   setCar(car0);
 
-  // ---- the window: the road's samples → the ribbon, the piers, the blocks
+  // ---- THE SKY's place on the screen: the picture across the screen at its real size (never upscaled, never more than BAND_MAX of the
+  // height — a wide screen gets it narrower, its edges washed outward)
+  function layoutSky() {
+    const hRow = SKY[look][0].horizon / SKY_H, picW = Math.min(pxW, SKY_W, BAND_MAX * pxH / (hRow * SKY_H / SKY_W));
+    skyU.uHRow.value = hRow; skyU.uBand.value = picW * hRow * SKY_H / SKY_W / pxH; skyU.uSX.value = pxW / picW;
+  }
+  // ---- THE STAGE's PALETTE (sky-data.js — measured off each picture): the haze, the water's own colour, the sun's glitter, the clouds
+  const cA = new THREE.Color(), cB = new THREE.Color(), WHITE = new THREE.Color(0xffffff);
+  function paintStage(stage, fade) {
+    const S = SKY[look], a = S[(((stage - 1) % 4) + 4) % 4], b = S[((stage % 4) + 4) % 4], T = skyTex[look], night = look === 'night';
+    skyU.tA.value = T[(((stage - 1) % 4) + 4) % 4] || blank; skyU.tB.value = T[((stage % 4) + 4) % 4] || blank; skyU.uFade.value = fade;
+    hazeU.value.copy(cA.set(a.hor)).lerp(cB.set(b.hor), fade); scene.fog.color.copy(hazeU.value);
+    waterU.uSea.value.copy(cA.set(a.sea)).lerp(cB.set(b.sea), fade);
+    waterU.uSun.value.copy(cA.set(a.sun)).lerp(cB.set(b.sun), fade);
+    // the clouds: DAY — pastel bodies (the upper sky, lightened), tops lit by the sun's own colour · NIGHT — dark bodies (the upper sky),
+    // lit from below by the colour of the sky at the horizon (the city's glow)
+    cloudU.uShade.value.copy(cA.set(a.top)).lerp(cB.set(b.top), fade);
+    cloudU.uLit.value.copy(cA.set(a.sun)).lerp(cB.set(b.sun), fade);
+    cloudU.uGlow.value.copy(cA.set(a.hor)).lerp(cB.set(b.hor), fade);
+    if (night) { cloudU.uShade.value.lerp(cA.set(a.mid), 0.35).multiplyScalar(0.9); cloudU.uGlow.value.lerp(WHITE, 0.18); }
+    else { cloudU.uShade.value.lerp(WHITE, 0.42); cloudU.uLit.value.lerp(WHITE, 0.5); }
+  }
+
+  // ---- the window: the road's samples → the ribbon, the piers, the bridge
   let C = null, base = -1e9, origin = new THREE.Vector3();
-  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), YUP = new THREE.Vector3(0, 1, 0);
-  const TINTS = [[0.96, 0.78, 0.74], [0.74, 0.9, 0.92], [0.98, 0.9, 0.7], [0.86, 0.8, 0.95], [0.95, 0.95, 0.92], [0.7, 0.86, 0.8]];
-  const hash = (a, b) => { let x = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15, 0xc2b2ae35); x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d); return ((x ^ (x >>> 13)) >>> 0) / 4294967296; };
+  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), YUP = new THREE.Vector3(0, 1, 0), XAX = new THREE.Vector3(1, 0, 0);
   // a sample → its place (metres, three's axes: x right, z = −up-the-screen), its heading, its half width; before the road's first sample: straight back
   // (ZERO GARBAGE: every number that changes in a frame lives in a typed array or a local — a float written to a closure's variable or a
   //  fresh object's field is a new box on the heap, 20 KB a frame before this)
   const SM = new Float64Array(4), NUM = new Float64Array(2);          // SM: x, z, heading, half width · NUM: [0] the shake
+  /** THE STUTTER METER's clocks (the lab reads them): [0] when the road's window was last rebuilt · [1] when a picture was last uploaded (ms) */
+  const WORK = new Float64Array(2);
   function sample(k) {
     if (k < 0) { SM[0] = C.px[0] / FP; SM[1] = -(C.py[0] / FP + k * STEP_M); SM[2] = 0; SM[3] = C.pw[0] / FP; return; }
     const m = k & MASK; SM[0] = C.px[m] / FP; SM[1] = -C.py[m] / FP; SM[2] = C.ph[m] * RAD_A; SM[3] = C.pw[m] / FP;
   }
   // (the ribbon's writers — made once: a rebuild allocates nothing)
   function put(P, N, q, x, y, z, nx, ny, nz) { P[q] = x; P[q + 1] = y; P[q + 2] = z; N[q] = nx; N[q + 1] = ny; N[q + 2] = nz; }
+  /** one box of the parts' mesh: its middle, its size, its turn about X (a cable's slope), its kind (0 a pier · 1 a tower · 2 a cable) */
+  function part(i, x, y, z, sx, sy, sz, tilt, kind) {
+    Q.setFromAxisAngle(XAX, tilt);
+    M4.compose(V.set(x, y, z), Q, S3.set(sx, sy, sz)); parts.setMatrixAt(i, M4); partKind[i] = kind;
+  }
   function rebuild(k0) {
     sample(k0); origin.set(SM[0], 0, SM[1]); road.position.copy(origin);
     const ox = SM[0], oz = SM[1];
     const sp = surfG.attributes.position.array, sn = surfG.attributes.normal.array, su = surfG.attributes.uv.array;
     const wp = wallG.attributes.position.array, wn = wallG.attributes.normal.array, tp = topG.attributes.position.array, tn = topG.attributes.normal.array;
-    let np = 0, nb = 0;
+    let np = 0, bridge = -1;
     for (let s = 0; s < NS; s++) {
       const k = k0 + s; sample(k);
       const sx = SM[0], sz = SM[1], sa = SM[2], rx = Math.cos(sa), rz = Math.sin(sa), x = sx - ox, z = sz - oz, e = SM[3] + SHOULDER, o = e + WALL_T;
@@ -322,32 +477,38 @@ export function createView({ canvas, car: car0, antialias = null }) {
       i = s * 12;
       const ty = WALL_H + 0.02;
       put(tp, tn, i, x - rx * o, ty, z - rz * o, 0, 1, 0); put(tp, tn, i + 3, x - rx * e, ty, z - rz * e, 0, 1, 0); put(tp, tn, i + 6, x + rx * e, ty, z + rz * e, 0, 1, 0); put(tp, tn, i + 9, x + rx * o, ty, z + rz * o, 0, 1, 0);
-      // a pier under the deck every 32 m: a column + a cap beam across
-      if (((k % PIER_EVERY) + PIER_EVERY) % PIER_EVERY === 0 && np < MAX_PIERS) {
+      const onBridge = k >= 0 && k < C.n && C.pb[k & MASK] === 1;
+      if (onBridge && bridge < 0) bridge = k;
+      // a pier under the deck every 32 m: a column + a cap beam across (a bridge hangs: none under it)
+      if (!onBridge && ((k % PIER_EVERY) + PIER_EVERY) % PIER_EVERY === 0 && np < MAX_PIERS * 2) {
         Q.setFromAxisAngle(YUP, -sa);
-        M4.compose(V.set(sx, (WATER_Y - DECK_T) / 2 - 1, sz), Q, S3.set(3.2, -WATER_Y - DECK_T + 2, 3.2)); piers.setMatrixAt(np * 2, M4);
-        M4.compose(V.set(sx, -DECK_T - 0.9, sz), Q, S3.set(o * 2 - 1.5, 1.8, 2.6)); piers.setMatrixAt(np * 2 + 1, M4);
-        np++;
+        M4.compose(V.set(sx, (PIER_FOOT - DECK_T) / 2 - 1, sz), Q, S3.set(3.2, -PIER_FOOT - DECK_T + 2, 3.2)); parts.setMatrixAt(np, M4); partKind[np] = 0;
+        M4.compose(V.set(sx, -DECK_T - 0.9, sz), Q, S3.set(o * 2 - 1.5, 1.8, 2.6)); parts.setMatrixAt(np + 1, M4); partKind[np + 1] = 0;
+        np += 2;
       }
-      // the skyline: a block either side of the road every 18 m, set back from it (dropped when the road swings into it)
-      if (((k % BLOCK_EVERY) + BLOCK_EVERY) % BLOCK_EVERY === 0) for (let sd = -1; sd <= 1 && nb < MAX_BLOCKS; sd += 2) {
-        const id = Math.floor(k / BLOCK_EVERY) * 2 + (sd > 0 ? 1 : 0), r1 = hash(id, 1), r2 = hash(id, 2), r3 = hash(id, 3), r4 = hash(id, 4);
-        const far = 30 + r1 * 62, bw = 13 + r2 * 20, bd = 13 + r3 * 22, bx = sx + rx * far * sd, bz = sz + rz * far * sd;
-        let clear = true;
-        for (let j = Math.max(0, k - 360); j <= k + 360 && clear; j += 12) { const m = j & MASK; if (j < C.n) { const dx = C.px[m] / FP - bx, dz = -C.py[m] / FP - bz; if (dx * dx + dz * dz < (C.pw[m] / FP + 14 + bw * 0.75) * (C.pw[m] / FP + 14 + bw * 0.75)) clear = false; } }
-        if (!clear) continue;
-        const top2 = -17 + r4 * 15;
-        Q.setFromAxisAngle(YUP, (hash(id, 5) - 0.5) * 0.5);
-        M4.compose(V.set(bx, WATER_Y - 1, bz), Q, S3.set(bw, top2 - WATER_Y + 1, bd)); blocks.setMatrixAt(nb, M4);
-        const t = TINTS[Math.floor(hash(id, 6) * TINTS.length)], ta = blockG.attributes.aTint.array;
-        ta[nb * 3] = t[0]; ta[nb * 3 + 1] = t[1]; ta[nb * 3 + 2] = t[2]; blockG.attributes.aSeed.array[nb] = hash(id, 7);
-        nb++;
+    }
+    // THE PLACEHOLDER BRIDGE (the first bridge in the window): it runs straight up the screen (the course's rule), so its whole length
+    // is known from its first sample + its stage's row — two towers (a leg either side of the deck), the main cables between them,
+    // the back stays down to the deck at both ends. Plain boxes: P2B builds the real one.
+    if (bridge >= 0 && np + 12 <= MAX_PARTS) {
+      let b0 = bridge;
+      for (let g = 0; g < 320 && b0 > 0 && C.pb[(b0 - 1) & MASK] === 1; g++) b0--;
+      const len = stageRow(C.pg[b0 & MASK] + C.T.from)[COL.b] * PER_M * STEP_M, m = b0 & MASK, bx = C.px[m] / FP, bz = -C.py[m] / FP;
+      const side = C.pw[m] / FP + SHOULDER + WALL_T + TOWER_W / 2 + 0.4, zA = bz - len * 0.22, zB = bz - len * 0.78, top = TOWER_H - CABLE_T;
+      const stay = len * 0.22, slope = Math.atan2(top, stay), stayLen = Math.hypot(top, stay);
+      for (let sd = -1; sd <= 1; sd += 2) {
+        const x = bx + sd * side;
+        part(np++, x, (TOWER_H + PIER_FOOT) / 2, zA, TOWER_W, TOWER_H - PIER_FOOT, TOWER_W, 0, 1);
+        part(np++, x, (TOWER_H + PIER_FOOT) / 2, zB, TOWER_W, TOWER_H - PIER_FOOT, TOWER_W, 0, 1);
+        part(np++, x, top, (zA + zB) / 2, CABLE_T, CABLE_T, zA - zB, 0, 2);                                // the main cable, tower to tower
+        part(np++, x, top / 2, bz - stay / 2, CABLE_T, CABLE_T, stayLen, slope, 2);                        // the near stay
+        part(np++, x, top / 2, bz - len + stay / 2, CABLE_T, CABLE_T, stayLen, -slope, 2);                 // the far stay
       }
     }
     for (const g of [surfG, wallG, topG]) { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; }
     surfG.attributes.uv.needsUpdate = true;
-    piers.count = np * 2; piers.instanceMatrix.needsUpdate = true;
-    blocks.count = nb; blocks.instanceMatrix.needsUpdate = true; blockG.attributes.aTint.needsUpdate = true; blockG.attributes.aSeed.needsUpdate = true;
+    parts.count = np; parts.instanceMatrix.needsUpdate = true; partG.attributes.aKind.needsUpdate = true;
+    WORK[0] = performance.now();
   }
 
   // ---- the camera: fixed orientation; its target is smoothed, the car never is
@@ -358,7 +519,7 @@ export function createView({ canvas, car: car0, antialias = null }) {
     const t = Math.tan(cam.fov * Math.PI / 360), aspect = w / h;
     // 30 m of road across on an upright phone; never less than 52 m up the screen on a wide one
     camDist = Math.max(30 / (2 * t * aspect), 52 / (2 * t));
-    cam.aspect = aspect; cam.far = camDist + 520; cam.updateProjectionMatrix();
+    cam.aspect = aspect; cam.far = camDist + 900; cam.updateProjectionMatrix();
     scene.fog.near = camDist + 70; scene.fog.far = camDist + 290;
   }
 
@@ -370,14 +531,43 @@ export function createView({ canvas, car: car0, antialias = null }) {
     glP[o] = mx - ax - bx; glP[o + 1] = my - ay - by; glP[o + 2] = mz - az - bz; glP[o + 3] = mx + ax - bx; glP[o + 4] = my + ay - by; glP[o + 5] = mz + az - bz;
     glP[o + 6] = mx - ax + bx; glP[o + 7] = my - ay + by; glP[o + 8] = mz - az + bz; glP[o + 9] = mx + ax + bx; glP[o + 10] = my + ay + by; glP[o + 11] = mz + az + bz;
   }
+  /** a picture → a texture ON THE GPU (uploaded now: the warm-up's work, never a frame's) */
+  function upload(im, srgb, repeat, mips) {
+    const t = new THREE.Texture(im);
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+    t.generateMipmaps = mips; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    renderer.initTexture(t);
+    WORK[1] = performance.now();
+    return t;
+  }
   const meter = { calls: 0, tris: 0 };
   const view = {
     canvas, renderer,
-    size(W, H, capDpr = 2) {
+    size(W, H, capDpr = 3) {
       w = Math.max(1, W); h = Math.max(1, H); dpr = Math.min(devDpr, capDpr);
       renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
-      bloom.size(Math.round(w * dpr), Math.round(h * dpr));
-      fit();
+      pxW = Math.round(w * dpr); pxH = Math.round(h * dpr);
+      // THE SOFT PASS at half the canvas · the bloom's targets at CSS size (never the phone's 3×: a blur has no use for it)
+      softRT.setSize(Math.max(2, pxW >> 1), Math.max(2, pxH >> 1)); waterU.uRes.value.set(softRT.width, softRT.height);
+      const gd = Math.min(dpr, 2);
+      bloom.size(Math.round(w * gd), Math.round(h * gd));
+      fit(); layoutSky();
+    },
+    /**
+     * EVERYTHING BUILT + UPLOADED BEHIND THE OPENING (FREEFALL's rule): the look's four sky stages, the clouds' atlas, the ripple map —
+     * decoded off the frame, uploaded here. The lab then draws a frame of every pass before the first drive (its programs compile there).
+     * A picture that will not load leaves its plain stand-in (the page still drives).
+     */
+    async warm(l = look) {
+      const jobs = [];
+      for (let i = 0; i < 4; i++) if (!skyTex[l][i]) jobs.push(loadPicture(`${SKY_URL}${SKY[l][i].file}?v=${ART_REV}`).then(im => { skyTex[l][i] = upload(im, true, false, true); }, () => {}));
+      if (!cloudTex) jobs.push(loadPicture(`${SKY_URL}${CLOUD_ATLAS.file}?v=${ART_REV}`).then(im => { cloudTex = upload(im, false, false, true); cloudU.tC.value = cloudTex; }, () => {}));
+      if (!rippleTex) jobs.push(loadPicture(`${WATER_URL}?v=${ART_REV}`).then(im => { rippleTex = upload(im, false, true, true); waterU.tN.value = rippleTex; }, () => {}));
+      await Promise.all(jobs);
+      PAL[0] = -1;
+      return skyTex[l].every(Boolean) && !!cloudTex && !!rippleTex;
     },
     setLook(l) { if (l !== look && LOOKS[l]) { look = l; applyLook(); } },
     look: () => look,
@@ -388,13 +578,16 @@ export function createView({ canvas, car: car0, antialias = null }) {
     bump() { NUM[0] = 1; },
     /**
      * ONE FRAME. d = the drawn car, a typed record (DRAWN — the lab writes it, never a new object): x, y (metres, the engine's axes), h, v
-     * (radians, clockwise from up), idx (its sample), spd (m / s), out (0 | 1), t (seconds — the picture's clock), dt (seconds since the last frame).
+     * (radians, clockwise from up), idx (its sample), spd (m / s), out (0 | 1), t (seconds — the picture's clock), dt (seconds since the
+     * last frame), stage (the sky's stage: GEAR UPs behind the car), fade (0 … 1: how far the crossfade INTO that stage has come).
      */
     frame(d) {
       renderer.info.reset();
       const dx0 = d[DRAWN.x], dy0 = d[DRAWN.y], dh = d[DRAWN.h], dv = d[DRAWN.v], didx = d[DRAWN.idx], dspd = d[DRAWN.spd], dout = d[DRAWN.out], dt0 = d[DRAWN.t], dt = d[DRAWN.dt];
+      const dstage = d[DRAWN.stage], dfade = d[DRAWN.fade];
       const k0 = Math.floor(didx / CHUNK) * CHUNK - BACK;
       if (k0 !== base) { base = k0; rebuild(k0); }
+      if (dstage !== PAL[0] || dfade !== PAL[1]) { PAL[0] = dstage; PAL[1] = dfade; paintStage(dstage, dfade); }
       // the car — where the latest tick put it, never smoothed
       const cx = dx0, cz = -dy0, slip = dh - dv;
       car.group.position.set(cx, 0, cz); car.group.rotation.set(0, -dh, Math.max(-0.09, Math.min(0.09, slip * 0.16)));
@@ -409,7 +602,7 @@ export function createView({ canvas, car: car0, antialias = null }) {
       NUM[0] *= Math.exp(-dt * 9);
       const sh = NUM[0] * 0.7;
       cam.position.set(tgt.x + Math.sin(dt0 * 71) * sh, Math.sin(PITCH) * camDist, tgt.z + Math.cos(PITCH) * camDist + Math.cos(dt0 * 53) * sh);
-      blockU.uCam.value.copy(tgt); waterU.uT.value = dt0; skidU.uT.value = dt0;
+      camU.value.copy(tgt); timeU.value = dt0;
       water.position.x = Math.round(tgt.x / 40) * 40; water.position.z = Math.round(tgt.z / 40) * 40;
       // the sun rides with the car (its shadow map covers the road around it)
       if (look === 'day') { sun.target.position.set(cx, 0, cz); sun.position.set(cx + SUN_DIR.x * 80, SUN_DIR.y * 80, cz + SUN_DIR.z * 80); }
@@ -429,6 +622,9 @@ export function createView({ canvas, car: car0, antialias = null }) {
       }
       if (sliding && skOn) { skAt++; skidG.attributes.position.needsUpdate = true; skidG.attributes.aT.needsUpdate = true; }
       skOn = sliding;
+      // THE SOFT PASS — the water + the clouds, at half size (before the main picture: a tiled GPU never breaks its canvas pass off)
+      cam.layers.set(LAYER_SOFT); renderer.setRenderTarget(softRT); renderer.render(scene, cam);
+      cam.layers.set(0); renderer.setRenderTarget(null);
       // the glows (night)
       if (look === 'night') {
         const cu = Math.cos(PITCH), su2 = Math.sin(PITCH);
@@ -444,16 +640,20 @@ export function createView({ canvas, car: car0, antialias = null }) {
         GV[0] = cx; GV[1] = 0.045; GV[2] = cz; GV[3] = ch * 3.4; GV[4] = 0; GV[5] = shh * 3.4; GV[6] = fx * 5.2; GV[7] = 0; GV[8] = fz * 5.2; quad(6);
         glowG.attributes.position.needsUpdate = true;
         bloom.prepare(scene, cam);
-      }
+      } else renderer.shadowMap.needsUpdate = true;                                // (the sun's map: once, in the main picture's render)
       renderer.render(scene, cam);
       if (look === 'night') bloom.composite();
       meter.calls = renderer.info.render.calls; meter.tris = renderer.info.render.triangles;
     },
     meter,
-    info: () => ({ look, dpr, w, h, camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, blocks: blocks.count, piers: piers.count / 2 }),
+    /** THE STUTTER METER's eyes: when the road was last rebuilt · when a picture was last uploaded (ms) · the programs compiled so far */
+    work: WORK,
+    programs: () => (renderer.info.programs ? renderer.info.programs.length : 0),
+    info: () => ({ look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
+      band: skyU.uBand.value, skyX: skyU.uSX.value, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
     /** where a point of the road lands on screen (px) — the E2E's eyes: is the next corner on screen? */
     project(xm, ym) { V.set(xm, 0, -ym).project(cam); return { x: (V.x + 1) / 2 * w, y: (1 - V.y) / 2 * h, z: V.z }; },
-    dispose() { bloom.dispose(); renderer.dispose(); },
+    dispose() { bloom.dispose(); softRT.dispose(); renderer.dispose(); },
   };
   return view;
 }

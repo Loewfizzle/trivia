@@ -1,15 +1,21 @@
-// SIDEWAYS P1 — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,look,camera,shots,speed,alloc,webkit] [--secs=20]
+// SIDEWAYS P1 + P2A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,steer,sky,look,camera,shots,speed,stutters,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold anywhere → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
 //           release → the turning stops; nothing scrolls, selects or calls out
 //   run     a scripted hold / release run by real touches (the ace's eyes, a thumb's hands) → corners cleared → OUT → THE REPLAY LINE green
-//   out     the OUT card: the score, ONE pink tube, tap anywhere → a new run (a new road, or the same with ?seed=)
+//   out     the OUT card: the score, ONE pink BAR (never a pill), tap anywhere → a new run (a new road, or the same with ?seed=)
+//   steer   (P2A) each steering mode driven by REAL touches → replay = live in the page AND in Node; SPLIT: the half of the screen is the
+//           side, the log carries it, the guide (the centre line + the arrows) shows and goes after the first presses
+//   sky     (P2A) the sky band + the water + the clouds are in before the first drive; a GEAR UP crossfades to the next stage over ≈ 2 s
+//           and loads / compiles NOTHING; ?stage= pins one; day + night
 //   look    ?look=day|night + the phone's GAME LOOK read LIVE
 //   camera  at 390 pt upright the next corner is on screen, the car too — the whole run
-//   shots   390 / 402 / 430 upright + 1440 × 900, day AND night, the real car (+ the box car, the panel, the OUT card)
-//   speed   a 4× CPU throttle, the hardest road, day + night, the real car + the box: fps, late frames, draw calls; the heap in play
+//   shots   390 / 402 / 430 upright, day AND night, EVERY SKY STAGE (24 shots — LOOK at them: the road must read crisply against each)
+//           + 1440 × 900, a bridge, the GEAR UP mid-fade, SPLIT's guide, the box car, the panel, the OUT card
+//   speed   a 4× CPU throttle, the hardest road, day + night, the real car + the box, FULL SHARPNESS (@3): fps, late frames, draw calls; the heap
+//   stutters (P2A) a WHOLE run at 4× CPU from the start line through GEAR UPs: every frame over 20 ms, named by the page's own stutter meter
 //   alloc   ZERO GARBAGE IN PLAY: Chromium's allocation sampler — the objects the lab's own code makes a second (HIGH RISE's guard + line)
 //   webkit  (Playwright's WebKit when it is installed — the iPhone's engine) the page loads, a held press turns the car, a run ends, shots
 import puppeteer from './kit/puppeteer.mjs';
@@ -32,7 +38,7 @@ let checks = 0;
 const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (!c) fails.push(what); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const waitFor = async (p, js, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p.evaluate(js)) return true; } catch { /* loading */ } await sleep(40); } return false; };
-const READY = "!!window.__sw && !!window.__sw.view && window.__sw.view.meter.calls > 0";
+const READY = "!!window.__sw && !!window.__sw.view && window.__sw.state() !== 'load' && window.__sw.view.meter.calls > 0";
 
 async function open(q = '', { w = 390, h = 844, dpr = 2, look = null } = {}) {
   const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [], logs = [], reqs = [];
@@ -75,6 +81,12 @@ if (want('load')) {
   ok(bad.length === 0 && t.reqs.length > 10, `LOAD: ZERO SERVER CALLS — ${t.reqs.length} requests, all this site's files / the fonts / three.js (${bad.slice(0, 2).join(' | ') || 'none else'})`);
   ok(t.reqs.some(r => /three@0\.160\.0\/build\/three\.module\.js$/.test(r)) && !t.reqs.some(r => /three\.module\.min/.test(r)), 'LOAD: three.js 0.160, the READABLE build');
   ok(t.reqs.some(r => /assets\/sideways\/models\/car\.glb/.test(r)), 'LOAD: the car is the repo\'s own car.glb');
+  // BEHIND THE OPENING: the look's four sky stages + the clouds + the ripple map were asked for, uploaded, and a frame of every pass drawn
+  const pics = t.reqs.filter(r => /assets\/sideways\/sky\/night-[1-4]\.webp/.test(r)).length, other = t.reqs.filter(r => /assets\/sideways\/sky\/day-/.test(r)).length;
+  const w = await t.p.evaluate(() => ({ warmed: window.__sw.warmed, i: window.__sw.view.info() }));
+  ok(pics === 4 && other === 0 && t.reqs.some(r => /sky\/clouds\.webp/.test(r)) && t.reqs.some(r => /freefall\/fx\/water-normal\.webp/.test(r)), `LOAD: the NIGHT's four sky stages + the clouds + the ripple map are asked for before the first drive (${pics} stages; the day's: ${other} — a look loads its own)`);
+  ok(w.warmed === true && w.i.sky === 4 && w.i.cloudsIn && w.i.ripplesIn && w.i.programs >= 10, `LOAD: all of it on the GPU + ${w.i.programs} programs compiled BEFORE "TAP TO DRIVE"`);
+  ok(w.i.dpr === 2 && w.i.softW === Math.round(390 * 2 / 2) && w.i.band > 0.15 && w.i.band < 0.26, `LOAD: the canvas at the screen's own ratio (@${w.i.dpr}), the soft pass at half (${w.i.softW} × ${w.i.softH}); the sky band = ${(w.i.band * 100).toFixed(0)} % of the screen`);
   await snap(t, 'ready-390-night');
   // the LAB tab opens the panel (its own press + lift: the stage never hears it — no run starts)
   const r = await t.p.evaluate(() => { const q = document.querySelector('.sw-tab').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
@@ -166,11 +178,13 @@ if (want('run') || want('out')) {
   if (down) await touch(t.cdp, 'touchEnd');
   ok(await waitFor(t.p, "window.__sw.state() === 'out'", 30000), 'RUN: the thumb lets go for good → the car is OUT');
   const r = await t.p.evaluate(() => ({ last: window.__sw.last, num: document.querySelector('.sw-num').textContent, outNum: document.querySelector('.sw-out-num').textContent, sub: document.querySelector('.sw-out-sub').textContent,
-    card: !document.querySelector('.sw-out').hidden && document.querySelector('.sw-out').textContent, tubes: document.querySelectorAll('.btn-primary').length, replay: document.querySelector('.sw-replay').textContent, cls: document.querySelector('.sw-replay').className }));
-  ok(r.last.corners >= 3 && flips >= 6, `RUN: a scripted hold / release run by REAL touches cleared ${r.last.corners} corners (${flips} flips of the thumb, ${r.last.log.length} in the log, ${(r.last.outTick / 60).toFixed(1)} s)`);
+    card: !document.querySelector('.sw-out').hidden && document.querySelector('.sw-out').textContent, tubes: document.querySelectorAll('.final-bar').length, pills: document.querySelectorAll('.btn').length,
+    bar: (() => { const b = document.querySelector('.sw-again'), r = b.getBoundingClientRect(), c = getComputedStyle(b); return { w: r.width, h: r.height, radius: parseFloat(c.borderTopLeftRadius), bg: c.backgroundColor }; })(), replay: document.querySelector('.sw-replay').textContent, cls: document.querySelector('.sw-replay').className }));
+  ok(r.last.corners >= 3 && flips >= 6, `RUN: a scripted hold / release run by REAL touches cleared ${r.last.corners} corners (${flips} flips of the thumb, ${r.last.log.length} events in the log, ${(r.last.outTick / 60).toFixed(1)} s, ${r.last.stage} GEAR UP)`);
   ok(r.last.same && /^✓ REPLAY = LIVE/.test(r.replay) && /is-same/.test(r.cls) && !/is-diff/.test(r.cls), `RUN: THE REPLAY LINE is green — ${r.replay.slice(0, 96)}`);
   ok(r.num === String(r.last.corners) && r.outNum === String(r.last.corners), 'RUN: CORNERS on the HUD = the run\'s corners = the OUT card\'s score');
-  ok(/OUT/.test(r.card) && /CORNERS CLEARED/.test(r.card) && /TAP TO DRIVE AGAIN/.test(r.card) && r.tubes === 1 && /best \d+/.test(r.sub), `OUT: the card — the score, "${r.sub}", ONE pink tube: TAP TO DRIVE AGAIN`);
+  ok(/OUT/.test(r.card) && /CORNERS CLEARED/.test(r.card) && /DRIVE AGAIN/.test(r.card) && r.tubes === 1 && r.pills === 0 && /best \d+/.test(r.sub), `OUT: the card — the score, "${r.sub}", ONE pink bar: DRIVE AGAIN`);
+  ok(r.bar.h >= 56 && r.bar.radius <= 12 && r.bar.radius < r.bar.h / 4 && /255, 79, 216/.test(r.bar.bg), `OUT: NO PILLS — the bar is a rounded RECTANGLE (${Math.round(r.bar.w)} × ${Math.round(r.bar.h)} pt, ${r.bar.radius} px corners), hot pink`);
   // the same log replays to the same run in NODE (the page's engine = this process's)
   const E = await import('../../js/games/sideways/engine.js');
   const v = E.replay(11, r.last.log, E.tuneOf({ speedPct: 75 }));
@@ -195,6 +209,114 @@ if (want('run') || want('out')) {
   ok(s2.state === 'run' && s2.seed === s1 + 1, `OUT: … then it drives again, on a NEW road (seed ${s1} → ${s2.seed})`);
   noErrors(u, 'OUT');
   await u.close();
+}
+
+if (want('steer')) {
+  // EACH STEERING MODE driven by real touches (the ace's eyes for THAT mode, a thumb's hands), then the thumb lets go: the page's log
+  // replays to the live run in the page AND in Node — the mode is part of the run. SPLIT: the touch's half of the screen is the side.
+  const E = await import('../../js/games/sideways/engine.js'), TU = await import('../../js/games/sideways/tuning.js');
+  for (const mode of ['road', 'split', 'next']) {
+    const t = await open(`seed=11&look=night&speed=75${mode === 'road' ? '' : `&steer=${mode}`}`);
+    ok(await waitFor(t.p, READY) && await t.p.evaluate(m => window.__sw.steer === m && window.__sw.T.steer === ['road', 'split', 'next'].indexOf(m), mode), `STEER (${mode}): the page's run is a ${mode} run${mode === 'road' ? ' (the default: no ?steer=)' : ''}`);
+    const guide = await t.p.evaluate(() => { const g = document.querySelector('.sw-split'), a = g.querySelector('.sw-split-a b'); return { hidden: g.hidden, gone: g.classList.contains('is-gone'), text: g.textContent, px: a ? parseFloat(getComputedStyle(a).fontSize) : 0, line: !!g.querySelector('.sw-split-line') }; });
+    if (mode === 'split') { ok(!guide.hidden && !guide.gone && /LEFT/.test(guide.text) && /RIGHT/.test(guide.text) && guide.line && guide.px >= 28, `STEER (split): the guide — a centre line + ◀ LEFT · RIGHT ▶ (${guide.px} px arrows)`); await snap(t, 'split-guide-390-night'); }
+    else ok(guide.hidden, `STEER (${mode}): no split guide`);
+    await t.p.evaluate(async () => { const B = await import('/js/games/sideways/bot.js'); window.__eyes = B.createBot('ace', 11); });
+    await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
+    let down = 0, flips = 0, sides = [0, 0];
+    const t0 = Date.now();
+    while (Date.now() - t0 < 16000) {
+      const w = await t.p.evaluate(() => (window.__sw.state() === 'run' ? window.__eyes.held(window.__sw.R) : -1));
+      if (w < 0) break;
+      // (SPLIT: the eyes say LEFT (2) or RIGHT (3) — the thumb goes down on that half; the others: anywhere)
+      if (w !== 0 && down !== w) { if (down) { await touch(t.cdp, 'touchEnd'); await sleep(30); } const x = w === 2 ? 70 : w === 3 ? 320 : 195; await touch(t.cdp, 'touchStart', x, 650); if (w >= 2) sides[w - 2]++; down = w; flips++; await sleep(110); }
+      else if (w === 0 && down) { await touch(t.cdp, 'touchEnd'); down = 0; flips++; await sleep(110); }
+      await sleep(20);
+    }
+    if (mode === 'split') {
+      const g = await t.p.evaluate(() => document.querySelector('.sw-split').classList.contains('is-gone'));
+      ok(g && sides[0] >= 1 && sides[1] >= 1, `STEER (split): the left half turned left ${sides[0]}×, the right half right ${sides[1]}× — and the guide is gone after the first presses`);
+      // one more press on each half, read straight off the engine: the side IS the half
+      if ((await st(t.p)).state === 'run') {
+        if (down) { await touch(t.cdp, 'touchEnd'); down = 0; await sleep(140); }
+        const side = async x => { await touch(t.cdp, 'touchStart', x, 500); await sleep(70); const v = await t.p.evaluate(() => ({ side: window.__sw.R.car.side, inp: window.__sw.R.car.inp, st: window.__sw.state() })); await touch(t.cdp, 'touchEnd'); await sleep(140); return v; };
+        const l = await side(40), r2 = await side(350);
+        ok((l.st !== 'run' || (l.side === -1 && l.inp === 2)) && (r2.st !== 'run' || (r2.side === 1 && r2.inp === 3)), `STEER (split): a touch at x = 40 turns LEFT (input ${l.inp}), at x = 350 RIGHT (input ${r2.inp})`);
+      }
+    }
+    if (down) await touch(t.cdp, 'touchEnd');
+    ok(await waitFor(t.p, "window.__sw.state() === 'out'", 40000), `STEER (${mode}): the thumb lets go → OUT`);
+    const r = await t.p.evaluate(() => ({ last: window.__sw.last, replay: document.querySelector('.sw-replay').textContent }));
+    ok(r.last.same && r.last.steer === mode && new RegExp(`^✓ REPLAY = LIVE — seed 11 · ${mode}:`).test(r.replay) && flips >= 4, `STEER (${mode}): THE REPLAY LINE is green — ${r.last.corners} corners, ${r.last.log.length} input events (${flips} moves of the thumb)`);
+    const T = E.tuneOf({ speedPct: 75, steer: TU.STEERS.indexOf(mode) }), v = E.replay(11, r.last.log, T);
+    ok(v.ok && v.hash === r.last.hash && v.corners === r.last.corners && v.outTick === r.last.outTick, `STEER (${mode}): the page's log replays to the same corners · tick · hash in Node (${v.ok ? v.hash.toString(16) : v.why})`);
+    const codes = new Set(r.last.log.map(e => e % 4));
+    ok(mode === 'split' ? (codes.has(2) || codes.has(3)) && !codes.has(1) : !codes.has(2) && !codes.has(3) && codes.has(1), `STEER (${mode}): its log speaks ${mode === 'split' ? 'SIDES (2 left · 3 right), never a bare hold' : 'a bare hold (1), never a side'}`);
+    // … and the same log under ANOTHER mode is refused or another run — never this one
+    const other = E.replay(11, r.last.log, E.tuneOf({ speedPct: 75, steer: (TU.STEERS.indexOf(mode) + 1) % 3 }));
+    ok(!other.ok || other.hash !== r.last.hash, `STEER (${mode}): the mode is part of the run — its log under ${TU.STEERS[(TU.STEERS.indexOf(mode) + 1) % 3]} is ${other.ok ? 'another run' : `refused (${other.why})`}`);
+    noErrors(t, `STEER ${mode}`);
+    await t.close();
+  }
+  // the panel says the mode + marks its switch
+  const t = await open('seed=7&steer=split&panel=1');
+  ok(await waitFor(t.p, READY), 'STEER: the panel');
+  await sleep(300);
+  const pn = await t.p.evaluate(() => ({ text: document.querySelector('.sw-panel').textContent, on: [...document.querySelectorAll('.sw-sw.is-on')].map(a => a.textContent) }));
+  ok(/STEERING: SPLIT — the left half turns left, the right half right/.test(pn.text) && pn.on.includes('● split'), `STEER: THE PANEL shows the mode — "STEERING: SPLIT …", its switch marked (${pn.on.filter(x => /split|road|next/.test(x)).join(', ')})`);
+  await snap(t, 'panel-split-390');
+  await t.close();
+}
+
+if (want('sky')) {
+  for (const l of ['night', 'day']) {
+    // a ghost on a slow car's road is no use here: the real speed, the ace, the first bridge (≈ 30 s in)
+    const t = await open(`seed=7&bot=ace&look=${l}`, { dpr: 3 });
+    ok(await waitFor(t.p, READY), `SKY (${l}): a ghost drives`);
+    const a = await t.p.evaluate(() => { const i = window.__sw.view.info(); return { i, d: Array.from(window.__sw.D) }; });
+    ok(a.i.dpr === 3 && a.i.pxW === 1170 && a.i.softW === 585 && a.i.sky === 4 && a.i.cloudsIn && a.i.ripplesIn, `SKY (${l}): FULL SHARPNESS — the canvas ${a.i.pxW} × ${a.i.pxH} (@3), the soft pass ${a.i.softW} × ${a.i.softH}; the four stages, the clouds, the ripple map are in`);
+    ok(a.i.band > 0.17 && a.i.band < 0.23 && Math.abs(a.i.skyX - 1) < 0.001 && a.d[9] === 0 && a.d[10] === 1, `SKY (${l}): the band = the picture across the screen, 1 : 1 (${(a.i.band * 100).toFixed(1)} % of the height); stage 1, no fade`);
+    // the first bridge: GEAR UP → the fade runs 0 → 1 over ≈ 2 s, the stage goes 1 → 2, and NOTHING is loaded or compiled for it
+    const before = await t.p.evaluate(() => ({ tex: window.__sw.view.info().textures, prog: window.__sw.view.info().programs, reqs: performance.getEntriesByType('resource').length }));
+    ok(await waitFor(t.p, "window.__sw.R.car.bridge === 1", 60000), `SKY (${l}): the car is on the stage's bridge`);
+    await snap(t, `bridge-390-${l}`);
+    const g = await t.p.evaluate(() => new Promise(res => {
+      const s = window.__sw, K = s.R.car, out = { fades: [], at: -1, bridgeAtGear: -1, stages: [] };
+      const f = () => {
+        if (s.state() !== 'run') return res({ ...out, ended: true });
+        if (K.gearTick >= 0) { if (out.at < 0) { out.at = K.gearTick; out.bridgeAtGear = K.bridge; } out.fades.push([K.t - K.gearTick, s.D[10], s.D[9], s.view.info().fade]); }
+        if (K.gearTick >= 0 && K.t - K.gearTick > 150) return res(out);
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }));
+    const mid = g.fades.find(x => x[0] >= 55 && x[0] <= 65), last = g.fades[g.fades.length - 1], rising = g.fades.every((x, i) => i === 0 || x[1] >= g.fades[i - 1][1]);
+    ok(!g.ended && g.bridgeAtGear === 1 && g.fades.length > 60 && g.fades[0][1] < 0.1 && mid && Math.abs(mid[1] - 0.5) < 0.08 && last[1] === 1 && rising && last[2] === 1 && Math.abs(last[3] - 1) < 1e-6,
+      `SKY (${l}): GEAR UP on the bridge → the sky crossfades to stage 2: the fade ${g.fades[0][1].toFixed(2)} → ${mid ? mid[1].toFixed(2) : '?'} (1 s) → ${last[1]} (2 s), never back`);
+    if (OUT) { const u = await open(`seed=7&bot=ace&look=${l}`, { dpr: 3 }); if (await waitFor(u.p, "window.__sw && window.__sw.state() === 'run' && window.__sw.R.car.gearTick >= 0 && window.__sw.R.car.t - window.__sw.R.car.gearTick >= 55", 70000)) await snap(u, `gearup-midfade-390-${l}`); await u.close(); }
+    const after = await t.p.evaluate(() => ({ tex: window.__sw.view.info().textures, prog: window.__sw.view.info().programs, reqs: performance.getEntriesByType('resource').length, st: window.__sw.stutters() }));
+    ok(after.tex === before.tex && after.prog === before.prog && after.reqs === before.reqs, `SKY (${l}): the crossfade loads NOTHING and compiles NOTHING (${after.tex} textures, ${after.prog} programs, ${after.reqs} requests — before and after)`);
+    ok(after.st.why.pic === 0 && after.st.why.shader === 0, `SKY (${l}): the stutter meter names no picture and no shader in the run (${JSON.stringify(after.st.why)})`);
+    noErrors(t, `SKY ${l}`);
+    await t.close();
+  }
+  // ?stage=1..4 pins a stage (no fade, whatever the GEAR UPs); the palette follows it
+  const pal = [];
+  for (const n of [1, 2, 3, 4]) {
+    const t = await open(`seed=7&look=night&stage=${n}&panel=1`);
+    ok(await waitFor(t.p, READY), `SKY: ?stage=${n}`);
+    await sleep(250);
+    const d = await t.p.evaluate(() => ({ stage: window.__sw.D[9], fade: window.__sw.D[10], text: document.querySelector('.sw-panel').textContent }));
+    pal.push(d.stage === n - 1 && d.fade === 1 && new RegExp(`sky ${n} \\(`).test(d.text));
+    await t.close();
+  }
+  ok(pal.every(Boolean), 'SKY: ?stage=1..4 pins one — the panel names it (purple · magenta · teal · midnight)');
+  // a wide window: the picture is never upscaled — the band stays under its line, its edges are washed outward
+  const t = await open('seed=7&look=day', { w: 1440, h: 900, dpr: 1 });
+  ok(await waitFor(t.p, READY), 'SKY: 1440 × 900');
+  const i = await t.p.evaluate(() => window.__sw.view.info());
+  ok(i.band <= 0.2601 && i.skyX > 1.5 && i.pxW / i.skyX <= 1280, `SKY: 1440 × 900 — the band ${(i.band * 100).toFixed(0)} % of the height, the picture ${Math.round(i.pxW / i.skyX)} px wide (its own 1280 at the most), the rest its washed edge`);
+  await t.close();
 }
 
 if (want('look')) {
@@ -245,13 +367,14 @@ if (want('camera')) {
 if (want('shots')) {
   // a ghost mid-drift on the same road at every size, day AND night, the real car — LOOK at them
   const DRIFT = "(() => { const s = window.__sw, K = s.R.car; return s.state() === 'run' && K.corners >= 2 && Math.abs(K.h - K.v) > 2600 && K.held === 1; })()";
-  for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) for (const l of ['day', 'night']) {
-    const t = await open(`seed=7&bot=ace&look=${l}`, { w, h, dpr });
+  // EVERY SKY STAGE at every phone size (the variety check: the road must read crisply against each) + the wide window
+  for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) for (const l of ['day', 'night']) for (const n of (w > 1000 ? [1, 3] : [1, 2, 3, 4])) {
+    const t = await open(`seed=7&bot=ace&look=${l}&stage=${n}`, { w, h, dpr });
     const got = await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000);
-    await snap(t, `drift-${w}x${h}-${l}`);
+    await snap(t, `stage-${w}x${h}-${l}-${n}`);
     const i = await t.p.evaluate(() => window.__sw.view.info());
-    ok(got && i.look === l, `SHOTS: ${w} × ${h} · ${l} — mid-drift, the real car (${i.calls} draw calls, ${(i.tris / 1000).toFixed(1)}k triangles, @${i.dpr})`);
-    noErrors(t, `SHOTS ${w} ${l}`);
+    ok(got && i.look === l && i.stage === n - 1, `SHOTS: ${w} × ${h} · ${l} · sky ${n} — mid-drift (${i.calls} draw calls, ${(i.tris / 1000).toFixed(1)}k triangles, @${i.dpr})`);
+    noErrors(t, `SHOTS ${w} ${l} ${n}`);
     await t.close();
   }
   for (const l of ['day', 'night']) {
@@ -260,7 +383,7 @@ if (want('shots')) {
     await snap(t, `box-390-${l}`);
     await t.close();
   }
-  for (const [name, q2] of [['paint-cyan', 'paint=19e3ff'], ['paint-gold', 'paint=ffc233'], ['from-7km', 'from=7000']]) {
+  for (const [name, q2] of [['paint-cyan', 'paint=19e3ff'], ['paint-gold', 'paint=ffc233'], ['from-stage-9', 'from=8']]) {
     const t = await open(`seed=7&bot=ace&look=night&${q2}`, { dpr: 3 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000), `SHOTS: ?${q2}`);
     await snap(t, `${name}-390-night`);
@@ -269,11 +392,12 @@ if (want('shots')) {
 }
 
 if (want('speed')) {
-  // the hardest road (?from=7000), a ghost driving, 390 × 844 @3 (the view draws at 2), a 4× CPU throttle
+  // the hardest road (?from=8: the table's last stage), a ghost driving, 390 × 844 @3 — FULL SHARPNESS, pinned (?tier=2: the canvas at 3×,
+  // the soft pass at 1.5×) — a 4× CPU throttle
   const rows = [];
   for (const [l, car] of [['night', ''], ['day', ''], ['night', '&car=box'], ['day', '&car=box']]) {
-    const t = await open(`seed=3&bot=ace&from=7000&look=${l}${car}`, { dpr: 3 });
-    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 120"), `SPEED (${l}${car ? ' · box' : ''}): a ghost on the hardest road`);
+    const t = await open(`seed=3&bot=ace&from=8&tier=2&look=${l}${car}`, { dpr: 3 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 120") && await t.p.evaluate(() => window.__sw.view.info().dpr === 3), `SPEED (${l}${car ? ' · box' : ''}): a ghost on the hardest road, the canvas at 3×`);
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await t.cdp.send('HeapProfiler.enable'); await t.cdp.send('HeapProfiler.collectGarbage');
     const r = await t.p.evaluate(secs => new Promise(res => {
@@ -292,13 +416,38 @@ if (want('speed')) {
     rows.push({ l, car, ...r });
     console.log(`     ${l.padEnd(5)}${car ? ' box ' : ' real'}: ${r.fps.toFixed(1)} fps · frame p95 ${r.p95.toFixed(1)} · p99 ${r.p99.toFixed(1)} ms · over 20 ms ${r.late} / ${r.frames} · ${r.calls} draw calls · ${(r.tris / 1000).toFixed(1)}k triangles · heap +${r.grew.toFixed(2)} MB in ${SECS} s (${r.restarts} restarts)`);
     ok(r.fps >= 58 && r.late <= Math.max(3, r.frames * 0.01), `SPEED (${l}${car ? ' · box' : ''} · 4× CPU): a steady 60 — ${r.fps.toFixed(1)} fps, ${r.late} of ${r.frames} frames over 20 ms`);
-    ok(r.calls <= 40, `SPEED (${l}${car ? ' · box' : ''}): ${r.calls} draw calls in the busiest frame (the line: 40, the other 3D games')`);
+    ok(r.calls <= 40, `SPEED (${l}${car ? ' · box' : ''}): ${r.calls} draw calls in the busiest frame, the sky + the water + the clouds in them (the line: 40, the other 3D games')`);
     ok(r.grew < 3, `SPEED (${l}${car ? ' · box' : ''}): ZERO GARBAGE IN PLAY — the heap grew ${r.grew.toFixed(2)} MB in ${SECS} s of driving (no collection ran it down: it was never filled)`);
     noErrors(t, `SPEED ${l}`);
     await t.close();
   }
   const real = rows.find(r => r.l === 'night' && !r.car), box = rows.find(r => r.l === 'night' && r.car);
   if (real && box) console.log(`     draw calls — the real car ${real.calls} · the box car ${box.calls} (night); ${rows.find(r => r.l === 'day' && !r.car).calls} · ${rows.find(r => r.l === 'day' && r.car).calls} (day)`);
+}
+
+if (want('stutters')) {
+  // A WHOLE RUN at 4× CPU, from the start line: a sharp ghost on the real road, through its GEAR UPs, FULL SHARPNESS — every frame over
+  // 20 ms counted + NAMED by the page's own stutter meter. (The beelink's headless Chromium stalls once ≈ 2 min into its life whatever
+  // the page does — a `frame` of 250 ms+ there is that, named in the line.)
+  const S = Number(process.env.STUTTER_S) || 75;
+  for (const l of ['night', 'day']) {
+    // (the throttle goes on while the page is still opening: the warm-up, the start and the whole run are a slow phone's)
+    const t = await open(`seed=5&bot=ace&look=${l}&tier=2`, { dpr: 3 });
+    await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    ok(await waitFor(t.p, "window.__sw && window.__sw.state() === 'run'", 120000), `STUTTERS (${l}): everything warmed, the ghost is off the start line (4× CPU)`);
+    const end = Date.now() + S * 1000;
+    while (Date.now() < end && await t.p.evaluate(() => window.__sw.state() === 'run')) await sleep(500);
+    const r = await t.p.evaluate(() => { const s = window.__sw, K = s.R.car; return { frames: s.meter.n, calls: s.view.meter.calls, t: K.t, stage: K.stage, corners: K.corners, st: s.stutters(), tier: s.tiers.get(), dpr: s.view.info().dpr, state: s.state() }; });
+    await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    const why = Object.entries(r.st.why).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(' · ') || 'none';
+    console.log(`     ${l}: a whole run at 4× CPU — ${(r.t / 60).toFixed(0)} s driven, ${r.corners} corners, ${r.stage} GEAR UPs · ${r.frames} frames · over 20 ms: ${r.st.n} (${why}) · worst ${r.st.worst.toFixed(0)} ms · ${r.calls} draw calls · @${r.dpr} (tier ${r.tier})${r.st.list.length ? ` · the list: ${r.st.list.slice(0, 6).map(x => `${x.why} ${x.ms.toFixed(0)} ms @t${x.tick} (ours ${x.js.toFixed(1)})`).join(', ')}` : ''}`);
+    const named = r.st.n - (r.st.why.frame || 0), stall = r.st.list.filter(x => x.why === 'frame' && x.ms >= 95).length;
+    ok(r.t > 40 * 60 && r.stage >= 1, `STUTTERS (${l}): the run is a real one — ${(r.t / 60).toFixed(0)} s, ${r.stage} GEAR UP(s) crossed`);
+    ok(named === 0, `STUTTERS (${l}): NO frame over 20 ms has a cause of ours — no road rebuild, picture, shader, page write, GEAR UP, tier or look step (${why})`);
+    ok(r.st.n - stall <= Math.max(2, Math.round(r.frames * 0.002)), `STUTTERS (${l} · 4× CPU): ${r.st.n} of ${r.frames} frames over 20 ms in the whole run${stall ? ` (${stall} of them the test browser's own long stall)` : ''}`);
+    noErrors(t, `STUTTERS ${l}`);
+    await t.close();
+  }
 }
 
 if (want('alloc')) {
@@ -308,7 +457,7 @@ if (want('alloc')) {
   // engine: what the guard counts, charged to the code that made it.
   const S = Number(process.env.ALLOC_S) || 15;
   for (const l of ['night', 'day']) {
-    const t = await open(`seed=3&bot=ace&from=7000&look=${l}`, { dpr: 3 });
+    const t = await open(`seed=3&bot=ace&from=8&tier=2&look=${l}`, { dpr: 3 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 240"), `ALLOC (${l}): a ghost on the hardest road`);
     await t.cdp.send('HeapProfiler.enable'); await t.cdp.send('HeapProfiler.collectGarbage');
     await t.cdp.send('HeapProfiler.startSampling', { samplingInterval: 4, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
