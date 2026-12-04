@@ -58,12 +58,13 @@ if (want('load')) {
   const d = await t.p.evaluate(() => ({
     robots: document.querySelector('meta[name=robots]').content, num: document.querySelector('.sw-num').textContent, cap: document.querySelector('.sw-cap').textContent,
     hint: !document.querySelector('.sw-hint').hidden && document.querySelector('.sw-hint').textContent, out: document.querySelector('.sw-out').hidden, panel: document.querySelector('.sw-panel').hidden,
-    tab: (() => { const r = document.querySelector('.sw-tab').getBoundingClientRect(); return [r.width, r.height]; })(), state: window.__sw.state(), links: document.querySelectorAll('a:not(.sw-sw)').length,
+    tab: (() => { const r = document.querySelector('.sw-tab').getBoundingClientRect(); return [r.width, r.height]; })(), state: window.__sw.state(), links: [...document.querySelectorAll('a:not(.sw-sw)')].map(a => a.href), credit: document.querySelector('.sw-credit').textContent,
     numPx: parseFloat(getComputedStyle(document.querySelector('.sw-num')).fontSize), info: window.__sw.view.info(), car: document.getElementById('app').dataset.car || 'real',
     touchAction: getComputedStyle(document.querySelector('.sw-stage')).touchAction, select: getComputedStyle(document.querySelector('.sw-stage')).userSelect || getComputedStyle(document.querySelector('.sw-stage')).webkitUserSelect,
     callout: getComputedStyle(document.body).webkitTouchCallout, viewport: document.querySelector('meta[name=viewport]').content,
   }));
-  ok(d.robots === 'noindex, nofollow' && d.links === 0, 'LOAD: noindex, nofollow; the page links to nothing but its own switches');
+  ok(d.robots === 'noindex, nofollow' && d.links.join() === 'https://poly.pizza/m/7tPSW5UYD20,https://creativecommons.org/licenses/by/3.0/', 'LOAD: noindex, nofollow; the page links to nothing but its own switches + the credit of the car');
+  ok(/“80s Car” by Nick Ladd, licensed under CC BY 3.0, via Poly Pizza/.test(d.credit), `LOAD: THE CAR's CREDIT is on the page that serves it — ${d.credit}`);
   ok(d.num === '0' && d.cap === 'CORNERS' && d.numPx >= 60, `LOAD: CORNERS, big, at the top (${d.numPx} px)`);
   ok(d.state === 'ready' && /HOLD TO DRIFT/.test(d.hint) && /TAP TO DRIVE/.test(d.hint) && d.out && d.panel, 'LOAD: the car waits — HOLD TO DRIFT · TAP TO DRIVE; no OUT card; THE PANEL IS CLOSED');
   ok(d.tab[0] >= 44 && d.tab[1] >= 44, `LOAD: the LAB tab is a corner tab with ${d.tab[0]} × ${d.tab[1]} pt of touch`);

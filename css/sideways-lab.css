@@ -51,6 +51,8 @@
 .sw-sw-h { flex-basis: 100%; margin-top: 5px; font-weight: 700; letter-spacing: 0.1em; color: #b9b2e6; }
 .sw-sw { min-height: 44px; display: inline-flex; align-items: center; padding: 0 11px; border: 1px solid rgba(190, 180, 255, 0.35); border-radius: 3px; color: #f1eeff; text-decoration: none; }
 .sw-sw.is-on { border-color: #ff8fe0; border-width: 2px; font-weight: 700; color: #fff; }
+.sw-credit { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid rgba(190, 180, 255, 0.3); color: #cfc9f2; line-height: 1.4; }
+.sw-ext { display: inline-flex; align-items: center; min-height: 44px; color: #fff; text-decoration: underline; }
 @media (hover: hover) { .sw-sw:hover { border-color: #ff6fdc; } }
 
 @media (prefers-reduced-motion: reduce) { .sw-go, .sw-out { animation: none; } }

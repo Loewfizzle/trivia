@@ -115,6 +115,10 @@ test('THE CAR: the owner\'s file as it came + its exact credit; the Paint materi
   const credits = read('assets/sideways/models/CREDITS.md');
   assert.ok(credits.includes('"80s Car" by Nick Ladd, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Poly Pizza (https://poly.pizza/m/7tPSW5UYD20)'), 'the exact credit line');
   assert.match(credits, /Two changes were made to the file/, 'CC BY: the changes are said');
+  // … and ON THE PAGE that serves the car: a .md never ships (.vercelignore), so the lab's panel carries the credit + both links
+  assert.ok(read('.vercelignore').split(/\r?\n/).includes('*.md'));
+  const page = read(`${SW}lab.js`);
+  assert.ok(page.includes("ext('https://poly.pizza/m/7tPSW5UYD20', '“80s Car” by Nick Ladd'), ', licensed under ', ext('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', via Poly Pizza"), 'the credit line in the panel');
   const car = code(`${SW}car.js`), view = code(`${SW}view.js`), lab = code(`${SW}lab.js`);
   assert.match(car, /else if \(pr\.name === 'Paint'\) paintP\.add\(/); assert.match(car, /const paint = new THREE\.MeshLambertMaterial\(\{ color: 0xff2fa0 \}\);/, 'hot pink by default');
   assert.match(lab, /const paint = \/\^\[0-9a-f\]\{6\}\$\/i\.test\(q\.get\('paint'\) \|\| ''\) \? `#\$\{q\.get\('paint'\)\}` : '#ff2fa0';/);

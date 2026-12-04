@@ -63,7 +63,11 @@ const switches = h('div.sw-sws',
   h('span.sw-sw-h', `FROM ${T.from} m`), link('the start', { from: null }), link('1 km', { from: 1000 }), link('3.7 km', { from: 3700 }), link('7 km', { from: 7000 }),
   h('span.sw-sw-h', 'SEED'), link('a new road each run', { seed: null }), link('keep this road', { seed: String(seed) }),
 );
-const panel = h('div.sw-panel', { id: 'sw-panel', hidden: true }, h('h3.sw-panel-h', 'THE FEEL METER'), mFps, mPress, mGpu, mSeed, mReplay, switches);
+// THE CAR's CREDIT, on the page that serves the car (CC BY: the attribution goes where the work goes — assets/…/CREDITS.md is the repo's copy,
+// and a .md never ships: .vercelignore)
+const ext = (href, label) => h('a.sw-ext', { href, target: '_blank', rel: 'noopener noreferrer' }, label);
+const credit = h('p.sw-credit', 'THE CAR: ', ext('https://poly.pizza/m/7tPSW5UYD20', '“80s Car” by Nick Ladd'), ', licensed under ', ext('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', via Poly Pizza — recoloured, scaled, its lamps lit.');
+const panel = h('div.sw-panel', { id: 'sw-panel', hidden: true }, h('h3.sw-panel-h', 'THE FEEL METER'), mFps, mPress, mGpu, mSeed, mReplay, switches, credit);
 const stage = h('div.sw-stage', canvas);
 app.replaceChildren(stage, hud, hint, outCard, tab, panel);
 

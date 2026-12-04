@@ -82,6 +82,9 @@ radius always ≥ 1.18 × the car's own circle): `docs/sideways.md` "THE TUNING 
   (your "use the existing seeded integer PRNG"); `core/rng.js`'s own dice return fractions, so not those.
 - **The pink tube is the shell's** (`ui/components.js#tubeButton`); it brings `js/firebase.js` along as a FILE (the wrappers — nothing is
   opened, no SDK is loaded; the test's request list shows no database host).
+- **THE CAR's CREDIT is also ON THE LAB's PANEL** (its last line, both links): `CREDITS.md` is in the repo as you asked, but a `.md` never
+  ships to the live site (`.vercelignore`) — CC BY wants the attribution where the car is served. Found after the first push: **this pass
+  made TWO tagged pushes** (the second = this one fix + its tests).
 - **The lab keeps your best score in this browser** (`localStorage sw:lab:best`) — nothing leaves the phone.
 - **PRESS → DRAWN shows two stopwatches** (from the page hearing the press · from the touch's own stamp), because they differ in a
   headless browser and the honest one for the page is the first.
@@ -106,7 +109,7 @@ Rough by design (your "rough is fine"): flat blocks for buildings, no sound, no 
   ACE never out) · `sideways-lab` 8).
 - **Cross-engine** `sideways-cross.mjs`: 9 / 9 — 240 seeds end on the SAME tick · corners · hash in Node, Chromium and WebKit
   (JavaScriptCore); three recorded logs replay the same in each; the direction table reads the same at every step.
-- **The lab E2E** `sideways-lab.mjs`: 108 / 108 on the final code (load · input · run · out · look · camera · shots · speed ·
+- **The lab E2E** `sideways-lab.mjs`: 108 / 108 before the credit fix; after it (one check more) the sections it touches — load · input · run · out · webkit — 53 / 53; the shots · look · camera · speed · alloc sections were not re-run (their code did not change) (load · input · run · out · look · camera · shots · speed ·
   alloc · webkit — Chromium + WebKit).
 - **The smoke test**: 33 / 33, with THE PAGES LOAD (`/sideways-lab` in Chromium + WebKit).
 - NOT RUN (untouched): the rules tests, the `/api` tests, every other game's E2E, the harbor suite.

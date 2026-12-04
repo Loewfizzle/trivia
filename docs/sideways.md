@@ -183,7 +183,7 @@ thing: this browser's best score (`localStorage sw:lab:best`). In THE PAGES LOAD
 ## THE CAR (`car.js` · `assets/sideways/models/`)
 - **"80s Car" by Nick Ladd, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Poly Pizza
   (https://poly.pizza/m/7tPSW5UYD20)** — the credit line, in `assets/sideways/models/CREDITS.md` (with the two changes made to the file:
-  CC BY asks for that). **The credit ships wherever the car ships.** A 1980s wedge supercar, UNBRANDED: no textures, no text, anonymous
+  CC BY asks for that). **The credit ships wherever the car ships:** the lab's panel shows it with both links (a `.md` never deploys — `.vercelignore` — so CREDITS.md alone would leave the live page without it); the game's own credits screen takes it over when there is one. A 1980s wedge supercar, UNBRANDED: no textures, no text, anonymous
   node names (a unit test reads the file for all three).
 - `car.glb` = the owner's `80s-car-nickladd-wheels.glb`, byte for byte (316,224 bytes; 3,735 triangles, 55 nodes, 9 flat materials).
   Our own reader (no GLTFLoader) makes SEVEN pieces of its 51 meshes: `paint` (every "Paint" primitive — ONE material whose colour is
