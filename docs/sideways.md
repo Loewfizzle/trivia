@@ -1,13 +1,14 @@
 # SIDEWAYS — the game's doc
 
-**NOT A GAME YET.** P1 + P2A + P2B + P2C + P3A (Dec 3 – 4 2026) = THE FEEL LAB only: the engine, the sim, one open test page. No GAMES row, no meta, no
+**NOT A GAME YET.** P1 + P2A + P2B + P2C + P3A + P3B (Dec 3 – 4 2026) = THE FEEL LAB only: the engine, the sim, one open test page. No GAMES row, no meta, no
 cartridge, no proof node, no server code. The owner's decisions: `docs/games/plan.md` "SIDEWAYS (Dec 3)" + "SIDEWAYS — the owner's
 decisions after P1 (Dec 3)" + "SIDEWAYS — the owner's verdict after P2A (Dec 3)" + "… after P2B (Dec 4)" + "SIDEWAYS — the owner's
-notes after P2C (Dec 4)". Game id `sw` (CSS prefix `sw-`; the code's folder is `js/games/sideways/` — `sw.js` at the root is the
+notes after P2C (Dec 4)" + "SIDEWAYS — after P3A + the sound (Dec 4)". Game id `sw` (CSS prefix `sw-`; the code's folder is `js/games/sideways/` — `sw.js` at the root is the
 service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| P3B — THE SOUND + THE STUTTERS | Dec 4 2026 | `docs/games/passes/sideways-p3b.md` | **THE STUTTERS** (the owner's iPhone: 40 long frames in a 56 s day run): THE ROAD IN SLICES (the next window built ahead, a slice a frame, into the OTHER set of buffers — the frame that needs it only swaps) · the GPU's cost a frame cut with the canvas still @3 (the day's shadows 16 → 4 reads a pixel, the soft pass at the CSS size, the backdrop drawn last, one sky picture read) · THE SOFT LEVELS + THE SOFT RULE (repeated GPU-side long frames step the soft pass + the glow down FIRST, at once; the canvas's sharpness only after) · the meter's `40 of 3,382` · **THE SOUND** (`sfx.js` + `sounds.js` on the site's shared audio engine: the engine + the drift screech + the scrape as loops, the grip chirp, the backfires — four files mixed, never two alike, THE BIG BANG —, a corner's rising note, PERFECT's shimmer, GEAR UP (+ its reversed take started early: `?gear=rev`), the pop-ups, YOUR BEST, THE CRASH's clang + glass, the fall, the splash; ONE MIX table; the music by the look, ducked under GEAR UP + the crash; every sound decoded before the first drive; THE DOOR) |
 | P3A — THE FIXES + THE FIRE | Dec 4 2026 | `docs/games/passes/sideways-p3a.md` | **THE FIXES:** TWO THUMBS only (ONE THUMB + the setting gone; LOG V4) · the billboards removed · THE BRIDGE solid (no fade under the arch + crown) · THE TITLE (a dark band behind the logo in both looks, everything below the car, no setting, a warm neon pair) · SIDEWAYS's ACCENT = ELECTRIC VIOLET `#7614f5` · **THE FIRE** (`fx.js`: ONE pool of GPU sprites + ONE mesh of ribbons — THE BACKFIRE's flame patterns, tyre smoke, barrier sparks, glowing skid marks, light trails, chase lights, embers) · **THE MOMENTS** (PERFECT — judged by the engine, in the replay + the hash · GEAR UP's shockwave + big bang · THE POP-UP HEADLIGHTS · YOUR BEST's gold line · THE CRASH: through the barrier, slow motion, the drop through the clouds, the splash) · **THE EVENTS** (one bus for 3B's sounds) |
 | P1 — THE FEEL LAB | Dec 3 2026 | `docs/games/passes/sideways-p1.md` | the pure integer engine (the baked direction table, THE COURSE, THE DRIFT, THE REPLAY), THE SIM + the ghost bots, /sideways-lab (the input, the view by day + night, THE FEEL METER, the switches, THE REPLAY LINE), the real car |
 | P2C — THE WORLD | Dec 4 2026 | `docs/games/passes/sideways-p2c.md` | THE BRIDGE (the owner's paintings built in code: two stepped Art Deco towers, the arch + the sunburst crown that fade over the car, sweeping cables, even hangers; neon + strings of lights by night; `bridgeFlash` — P3's hook) · THE TOWERS THROUGH THE CLOUDS (six variants, in the soft pass, following the sky's stage) · THE BILLBOARDS (Kenney's frame, three pictures) · THE TITLE SCREEN (the logo "DRIFT", its black gone; ONE pink bar) · THE SCENERY (where it all stands = f(the course), pure) · **the add-on: THE NEON PALETTES** (eight pairs, a new one every GEAR UP from the seed, a tested table a sky stage, the wave up the bridge, pastels by day — every neon a uniform) |
@@ -36,11 +37,15 @@ js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevr
 js/games/sideways/scenery.js  THE SCENERY (P2C) — WHERE the world's pieces stand = f(the course): bridgeAt · towerAt · neonAt. PURE, as the engine
 js/games/sideways/fx.js       THE FIRE (P3A) — the sprites' pool + the ribbons (the backfire, the smoke, the sparks, the skids, the trails, the
                               embers), THE MOMENTS (the pop-ups, the crash's pose + clock), THE EVENT BUS. No three.js of its own
+js/games/sideways/sounds.js   THE SOUNDS' TABLE + THE MIX (P3B) — PURE: the list, ONE table of levels, a pop's file, a corner's note, the engine's
+                              pitch, the screech's level, when the reversed GEAR UP starts. No audio, no DOM (the unit tests read it)
+js/games/sideways/sfx.js      THE SOUND's PLAYER (P3B) — on the site's shared audio engine: the voices, the three loops, the handlers on THE EVENTS
+js/games/sideways/sound-data.js  THE SOUNDS' NUMBERS — GENERATED (scripts/build-sideways-assets.py --only=audio): seconds, loops, the hit, levels
 js/games/sideways/world.js    THE WORLD's SHAPES (P2C) — Deco BLOCKS (one instanced unit box): THE BRIDGE's template for every stage row, the
                               six tower variants, the blocks' shaders, the windows' picture. No three.js of its own (the unit tests read it)
 sideways-lab.html · css/sideways-lab.css · assets/sideways/models/car.glb · lamp.glb · sign.glb + CREDITS.md · assets/sideways/sky/*.webp + CREDITS.md
 assets/sideways/road/asphalt.webp · asphalt-normal.webp · concrete.webp · concrete-normal.webp + CREDITS.md
-assets/sideways/title/logo.webp + CREDITS.md (P2C) · assets/sideways/fx/fx.webp + CREDITS.md (P3A)
+assets/sideways/title/logo.webp + CREDITS.md (P2C) · assets/sideways/fx/fx.webp + CREDITS.md (P3A) · assets/sideways/audio/*.mp3 + CREDITS.md (P3B)
 scripts/sideways-sim.mjs · scripts/build-sideways-assets.py · tests/fixtures/sideways-seeds.mjs · tests/sideways-*.test.mjs
 tests/integration/sideways-lab.mjs + sideways-cross.mjs
 ```
@@ -241,7 +246,8 @@ TWO THUMBS (the only steering). It prints how long each rank lasts — and its P
 
 ## THE LAB — `/sideways-lab` (`sideways-lab.html` · `js/games/sideways/lab.js`)
 OPEN (no gate), UNLISTED (noindex nofollow, linked from nowhere), **ZERO SERVER CALLS** — no Firebase, no `/api`, no socket: every
-request is the site's own file, a font, or three.js (0.160, the READABLE build, from its CDN — JAYWALK's, to the letter). It keeps two
+request is the site's own file, a font, or three.js (0.160, the READABLE build, from its CDN — JAYWALK's, to the letter). (P3B: the
+page runs the site's shared audio engine + music — behind THE DOOR: any `/api/` request a shared module makes stops on the page.) It keeps two
 things: this browser's best score (`localStorage sw:lab:best`) + its best distance (`sw:lab:bestm` — YOUR BEST's gold line; P3A:
 the steering choice is no longer kept). In THE PAGES LOAD list (`kit/page-loads.mjs`).
 - **THE TITLE SCREEN (P2C — the lab's start screen; the owner's pick: THE LOGO "DRIFT"; LAID OUT AGAIN in P3A — the owner's notes
@@ -319,7 +325,8 @@ the steering choice is no longer kept). In THE PAGES LOAD list (`kit/page-loads.
   `frame` none of those (the browser's own: a collection, the compositor). The panel's line: the count this run, by cause, the worst
   (its cause + tick), the last three with OUR OWN work in the frame before (`ours x ms` — under a millisecond or two = the wait was the
   browser's). `window.__sw.stutters()` = the same, for the tests.
-- **THE QUALITY TIERS** (the match kit's rule — `kit/tiers.js`, with its stutter rule): tier 2 = FULL SHARPNESS (the canvas at the
+- **THE QUALITY TIERS** (the match kit's rule — `kit/tiers.js`, with its stutter rule; P3B: **judged only once THE SOFT LEVEL is at
+  its lowest** — "THE STUTTERS"): tier 2 = FULL SHARPNESS (the canvas at the
   phone's own pixel ratio, 3× at the most) · 1 = 2× · 0 = 1.5×. A step is decided from the frame pacing and MADE ONLY AT A QUIET MOMENT
   (the start line, OUT) — never in a run; a phone capped at 30 Hz is not a slow phone. `?tier=` / `?dpr=` pin one.
 - **PRESS → DRAWN, how it is measured** (LIGHTS OUT P7's way — the page's own stopwatch): started when the page HEARS the press, stopped
@@ -332,7 +339,9 @@ the steering choice is no longer kept). In THE PAGES LOAD list (`kit/page-loads.
   `?bot=ace|great|decent|first|novice` (a ghost drives — the tests' + the speed check's driver) · `?panel=1` · `?live=1` ·
   (P2C) `?neon=1..8` (THE NEON PALETTES: pins one pair) · `?world=0` (THE WORLD off — no bridge, no
   towers: P2B's roadside, the A/B) · (P3A) `?fx=0` (THE FIRE off — P2C's picture: the A/B) · `?chase=0` (the chase lights alone
-  off) · `?gear=soft` (the GEAR UP wave's front as soft as P2C had it — it is bright by default now; P2C's `?gear=flash` is gone).
+  off) · `?gear=soft` (the GEAR UP wave's front as soft as P2C had it — it is bright by default now; P2C's `?gear=flash` is gone) ·
+  (P3B) `?gear=rev` (GEAR UP's reversed take, started early) · `?crash=b` (the crash's glass = sfx-crash) · `?soft=0|1|2` (pins THE
+  SOFT LEVEL) · `?gpu=p3a` (the passes as P3A drew them) · `?road=whole` (the road as P3A built it) — the A/B of THE STUTTERS.
 
 ## THE VIEW (`view.js`)
 - **THE GHOSTING — found + proven gone (P2B; the owner's screenshots: glowing tube lines across the road + the sky, worst in a run's
@@ -364,7 +373,7 @@ the steering choice is no longer kept). In THE PAGES LOAD list (`kit/page-loads.
   rides the lower half (533 – 540 pt down at 844). Proved every frame of a 25 s run at 390 × 844: the car AND the next corner's first
   sample are on screen.
 - **THE ROAD (P2B — real materials; `scripts/build-sideways-assets.py --only=road`):** ONE window of the course's samples (48 m behind
-  … 224 m ahead), rebuilt every 4 m of driving into buffers made once.
+  … 224 m ahead), a new one every 4 m of driving, into buffers made once (P3B: built AHEAD in slices, into the other of two sets — "THE STUTTERS").
   - **THE SURFACE** = three.js's own Lambert (the sun, its shadow map, the fog) + the ASPHALT set: its colour tiled IN THE WORLD at a
     real-world scale (`TILE_A` 5 m a tile — the mesh's uv; it never bends with the road), its normal map bending the light, its
     ROUGHNESS riding in the colour picture's alpha. **THE PAINT is drawn by the surface's own shader, over the asphalt** (`onBeforeCompile`
@@ -426,7 +435,7 @@ the steering choice is no longer kept). In THE PAGES LOAD list (`kit/page-loads.
   the deck or hide the road ahead; at the horizon they dissolve into its haze (they never cover the sky).
 - **FULL SHARPNESS + THE SOFT PASS** (P2A — FREEFALL's split): the main picture (the sky band, the road, the car, the piers) = the
   canvas at the phone's own pixel ratio (3× on the owner's iPhone); **THE SOFT PASS** (the water + the clouds — its own scene of two
-  things) is drawn at HALF that into an 8-bit sRGB target and laid in by the backdrop; the night's bloom (the glow's own scene: the
+  things) is drawn at THE SCREEN's CSS SIZE (P3B — it was half the canvas: 1.5 × that on a 3× phone) into an 8-bit sRGB target and laid in by the backdrop; the night's bloom (the glow's own scene: the
   TWINS, riding their originals' matrices) at CSS size → a quarter. The sun's shadow map is drawn ONCE a frame (the main picture's
   render), never once a pass. No MSAA on a sharp screen.
 - **DAY:** a real sun + its shadow map (1,024; the car, the barriers, the lamps + the signs), the tops as paint, DRY asphalt, no glow.
@@ -689,6 +698,135 @@ keep.** Nothing here is a rule: the engine never hears it.
 A pop that is still queued when the run ends is dropped (never heard after the crash). With `?fx=0` every event still fires
 (the bus is not the view's). The lab E2E's `fx` section hears a whole run on it.
 
+## THE SOUND (P3B — `sounds.js` the table + THE MIX (pure) · `sfx.js` the player · `sound-data.js` GENERATED · `assets/sideways/audio/`)
+**Sound is POLISH: the game works silent** — locked, muted, no audio at all, a missing file: nothing plays, nothing throws, the game
+never asks the sounds anything. Every sound hangs on THE EVENTS (`fx.on`) or on the car the lab draws; the engine, the replay and
+the hash never hear any of it.
+
+- **THE PLAYER** (`sfx.js` — the site's sound-engine pattern, FREEFALL's): a buffer source → its voice's gain → a soft limiter →
+  the console's SFX bus (the Effects slider, THE ONE MUTE, THE CUT apply there). 10 voices by PRIORITY (`sounds.js#admit`: a
+  corner's note never takes a moment's voice). An effect asks `isUnlocked()`; the looping sources are BEDS (a leave stops them at
+  once); a live run holds the audio's lease (`__nsHoldAwake`).
+- **DECODED BEFORE THE FIRST DRIVE:** the 18 files' bytes are asked for as the page opens and decoded AT ONCE through an
+  `OfflineAudioContext` (a decode needs no tap — only a sound does; a buffer belongs to no context, so it survives iOS's context
+  rebuild too). The page says TAP TO DRIVE only once they are in (`whenReady`, 1.5 s at the most). **Nothing is fetched or decoded
+  in a run** (the E2E counts both). A browser without an offline context decodes at the first tap, the shared way.
+- **UNLOCKED AT THE FIRST TAP, the shared way** (`engine.js#installAudio` — the tap that starts the run); the site's SOUND SETTING
+  is the page's (MUSIC ON · HEAR THE HARBOR · ALL OFF — the panel's SOUND switch IS that setting: `sound-state.js#soundTap`).
+- **THE LOOPS** — the engine, the drift screech, the scrape: ONE source each for a whole run (made at its start, let go at the
+  crash); their gain + pitch are set from the frame **only when the target has moved** (a steady car asks the audio nothing).
+  **A loop's file is saved PADDED** — `[its last 0.2 s][the loop][its first 0.2 s]`: ANY window of the loop's own length inside the
+  file is the seamless loop, so the player's window (`at` 0.15 s … + `loop`) holds whatever lead-in a browser's MP3 decoder leaves
+  or trims (no click at the loop point — the build measures the seam: a jump of 0.03 – 0.29 of the sound's own typical step).
+  **THE SCRAPE LOOPS AT EXACTLY 1.700 s.**
+- **ZERO GARBAGE:** a one-shot makes ONE thing — its buffer source (a source plays once: the platform's rule); its voice is one of
+  a pool made once; the frame's numbers live in typed arrays; a handler makes nothing; the three loops' sources are made once a run.
+
+| sound | when (the event) | file | how |
+| --- | --- | --- | --- |
+| THE ENGINE | always while driving | `engine-loop.mp3` | its pitch rises with speed (× 0.80 at 24 m / s → × 1.24 at 32.6) + a little in a slide; a little louder with speed; **a small lift at each GEAR UP** (+ 0.10 of pitch, a sixth of level, gone in half a second); in over 0.25 s; **cut cleanly at the crash** (a 20 ms ramp) |
+| THE DRIFT SCREECH | while the car slides | `screech-loop.mp3` | in with the slide's STRENGTH (nothing under 6°, whole at 22° — its square), out as the car straightens: ramps both ways, never a hard cut |
+| THE GRIP CHIRP | `slide` ends — a REAL straighten | `grip-chirp.mp3` | only after a slide of 0.3 s + that got deep, never two within 0.4 s (a tiny tap makes none) |
+| THE BACKFIRES | `pop` — one sound a pop, in the frame of its flame | `backfire-1.mp3` · `backfire-2.mp3` · `backfire-3.mp3` · `backfire-4.mp3` | a pop = backfire-1 or -4 (the dice); **THE BIG BANG = backfire-2** (the punchiest, the loudest); **backfire-3 (weak) only ever a burst's SMALL LAST pop**; every pop ± 4.5 % of pitch + ± 1.5 dB — no two bursts alike. The four are loudness-matched by the build (3 + 4 arrived 5 – 10 dB quieter); backfire-1's 0.2 s of rumble before its pop is cut |
+| THE SCRAPE | `scrape` on / off | `scrape-loop.mp3` | its loop in while the car's corner is on the barrier, **a quick fade out** (90 ms) |
+| A CORNER CLEARED | the engine's count (the lab's `corner`) | `corner-blip.mp3` | SOFT + short, **rising a step through each stage** (a major pentatonic from an octave under the file's note), back to its first note at every GEAR UP |
+| PERFECT | `perfect` | `corner-blip.mp3` × 3 | a short bright shimmer — the blip itself a fifth, an octave and an octave + a fifth up, 55 ms apart (no file of its own) — over the corner's note; THE BIG BACKFIRE with it is THE FIRE's own burst |
+| GEAR UP | `gear` | `gear-up.mp3` (the default) · `gear-up-rev.mp3` (`?gear=rev`) | the default: its punch on the `gear` tick. **`?gear=rev`: the reversed take is STARTED EARLY** — its punch is at its END (1.242 s in: `sound-data.js` `hit`), so it starts when the road says the shift is that far off (`sounds.js#gearIn`: the first sample ahead whose `pg` steps, by the car's own speed), scheduled on the audio clock to the sample; the forward take is not played over it. The music ducks briefly under either |
+| THE POP-UPS | `popups` (night starts only) | `pop-ups.mp3` | |
+| YOUR BEST | `best` (once a run) | `new-best.mp3` (JAYWALK's — reused, not copied) | |
+| THE CRASH | `crash` | `rail-hit.mp3` + `shatter.mp3` (FREEFALL's — reused) · `?crash=b`: + `crash-b.mp3` (sfx-crash) instead | **a heavy clang + breaking glass**, the glass a moment later + a touch lower (under the clang — never a dropped drink); the engine + the screech cut; the music ducks |
+| THE FALL | `fall` | `fall.mp3` | sfx-fall's whoosh (its last 0.9 s: its loud end lands on the splash) |
+| THE SPLASH | `splash` | `splash.mp3` | sfx-fall's own tail: the splash far below |
+
+**THE MIX — ONE TABLE** (`sounds.js#MIX`: a gain on the file; the level beside it = the file's own loudness + the gain, full scale
+0 dB). The ENGINE is the bed, under everything; the car's sounds over the music; THE MOMENTS on top:
+
+| `MIX` | gain | sits at | |
+| --- | --- | --- | --- |
+| `engine` | 0.15 … 0.21 | −25.5 … −22.5 dB | the bed |
+| `screech` | 0.2 | −22.5 dB at a full slide | |
+| `scrape` | 0.62 | −18.5 dB | |
+| `chirp` | 0.24 | −22 dB | |
+| `corner` | 0.16 | −26.5 dB | the softest one-shot: hundreds a run |
+| `pop` | 0.33 · 0.47 · 0.67 · 0.88 | −20 · −17 · −14 · −8.6 dB | small · a pop · a big pop · THE BIG BANG (`trail` 0.27: backfire-3, −22 dB) |
+| `perfect` | 0.3 | −21 dB | over a corner's note |
+| `gear` | 1.1 | −8 dB | the loudest thing in a run |
+| `popups` | 1.0 | −16 dB | |
+| `best` | 1.2 | | |
+| `rail` | 1.0 | −10.5 dB | + `glass` 0.7 (`glassB` 0.5) |
+| `fall` · `splash` | 1.4 · 1.5 | −14 · −13 dB | |
+| `music` | 0.72 | of the listener's own music level | while the car drives; whole on the start line + the OUT card |
+| `duckGear` · `duckCrash` | 0.4 for 1.0 s · 0.3 for 2.3 s | | in over 0.12 s, back over 0.9 s |
+
+- **THE MUSIC** — the shared music system's mood decks, by THE GAME LOOK (`sounds.js#MUSIC`): **DAY = `mood:day`** (the DAY deck: the
+  lo-fi / chill one) · **NIGHT = `mood:late`** (the LATE NIGHT deck: the nightwave / late-night synth one — the other games play
+  `mood:evening` by night). It starts with the first tap, sits UNDER the car's sounds while it drives (`music`), ducks under GEAR UP
+  + the crash. On the lab a deck's next song is this device's shuffle (`mood.js#nextForDevice` — no server clock on a page with zero
+  server calls); the cartridge will get the console's station.
+- **THE PHONE-SPEAKER CHECK** (the build: every file's level through a model of a phone's speaker — nothing under ≈ 350 Hz —
+  `sound-data.js` `phone`): GEAR UP arrived with 95 % of itself under 250 Hz — **−18.6 dB on a phone**, 7 dB under a backfire pop.
+  The build adds the harmonics of its own lows + lifts its saws + a short punch higher up (a sine falling 420 → 170 Hz, 70 ms):
+  **−11.3 dB on a phone** (a pop's own level there), its sub whole underneath. The reversed take gets the same work, mirrored.
+- **RAIL-HIT** (clipped in its original — the delivery's notes): gain down (× 0.7), a gentle low-pass (3 kHz), a soft limiter
+  (its peak −5.8 dB) — a heavy clang, never crackly. The owner judges it in game.
+- **THE FILES** (`python -P -E scripts/build-sideways-assets.py --only=audio` — the owner's `sounds\` + `fx\sounds\` are only READ;
+  decoded + encoded by the `imageio-ffmpeg` package's own ffmpeg): 16 MP3s, mono 44.1 kHz 96 kbps (GEAR UP's two stereo, 128),
+  **247 KB in all** + the two reused files (54 KB, already the site's). `sound-data.js` is GENERATED (each file's seconds, loop,
+  hit, levels). Not used: `sfx-speed-up.mp3`.
+- **THE CREDITS** (`assets/sideways/audio/CREDITS.md` AND the lab's panel — a `.md` never ships). **Two are CC BY 4.0:**
+  `pop-ups.mp3` — "Pop up headlights.mp3" by TurboTheSergal (https://freesound.org/people/TurboTheSergal/sounds/523355/),
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), trimmed + levelled · `backfire-4.mp3` — "car pass by - afterfire
+  crackle-tune crackle map anti-lag street …" by klankbeeld (https://freesound.org/people/klankbeeld/sounds/873008/), CC BY 4.0,
+  cut to one pop + levelled. CC0 (Freesound; courtesy lines): the engine — "car rev.wav" by erik90 · the screech — "Chrysler LHS
+  tire squeal 04" by audible-edge · the chirp — "tire_skid_02" by loganzsound · backfire-1 + the scrape + the rail hit — Pól ·
+  backfire-2 — "BACKFIRE.ogg" by CeebFrack · backfire-3 — "Car Antilag" by modusmogulus · the fall — "FallingWhoosh3" by Huglex ·
+  the splash — "Big Water Splash" by qubodup · the crash's other glass — "car crash long 1" by Logicogonist. GEAR UP + the corner's
+  note: made for this game.
+- **THE LAB:** the panel's **SOUND line** (ON / OFF + the site's setting, how many sounds are decoded, GEAR UP's take — with
+  `?gear=rev`: how far off the shift its punch landed —, the crash's glass, the song, **each event's last play + its count**) + the
+  SOUND switch; `?gear=rev` · `?crash=b`. **THE DOOR:** the page runs the site's shared audio engine now — a shared module may call
+  the server (the engine counts a leave: a beacon to `/api/log`) — so, as HIGH RISE's + FREEFALL's test pages, every request to
+  `/api/` stops on the page before it leaves the phone: still ZERO SERVER CALLS (the E2E reads every request).
+
+## THE STUTTERS (P3B — the owner's iPhone, a 56 s day run: 59.9 fps · p99 21 ms · **40 frames over 20 ms — "road" 9 · "frame" 31**)
+**"frame" 31 = the GPU** (our own code at ≈ 1 ms in the frame before each). **"road" 9:** a window was rebuilt in one frame of
+seven, so about 6 of any 40 long frames land after one by chance — the rebuild itself is ≈ 0.7 ms on the beelink: at most a small
+part of those 9 was ever the road's own. Both are cut; **what only the iPhone can confirm is named at the end.**
+
+- **THE ROAD IN SLICES** (`view.js` — `stageBegin` · `stageStep` · `build` · `commit` · `roadTo`): P3A rebuilt the WHOLE window (544
+  samples of ribbon, its lamps, signs, piers — every fifth time the towers through the clouds) in the one frame that needed it,
+  into the very buffers the picture was being drawn from. Now **the NEXT window is built AHEAD, a slice a frame** — three frames of
+  ribbon (182 samples each), then its towers in a frame of their own — **into THE OTHER SET of buffers** (the ribbon has two sets;
+  what never changes — the indices, the tops' sides, the flat normals — is shared, written once) + a stage of the small lists.
+  The frame that needs the window only SWAPS the sets + copies the small lists (`commit`): **a buffer is never written while the
+  GPU may still be drawing from it.** A window lasts ≥ 6 frames at the top speed (two slices a frame when the phone draws at half
+  rate). A window needed before it is whole (a new run's first, a long stall) is finished there and then — COUNTED (`view.work[5]`:
+  0 in a run). Both sets + every level's targets are drawn into behind the opening. `?road=whole` = P3A's way (the A/B).
+  The road's towers read their own road built first (`ensure` to the window's end + `REACH`): the same towers whenever they are laid.
+- **THE GPU's COST A FRAME, cut without touching the canvas's own sharpness** (the car, the road's edges, the text stay @3):
+  1. **the day's shadows:** three.js's soft filter read the shadow map **SIXTEEN times a pixel of road**; ours is the same 2 × 2 box
+     with the texel's own weights — **FOUR reads**, an edge one texel soft (≈ 2 px of a 3× phone). The biggest single cut by day.
+  2. **THE SOFT PASS** (the water, the clouds, the towers through them) is drawn at **the screen's CSS size** — 390 × 844 on the
+     owner's phone; P3A drew it at half the canvas (585 × 1266: 2.25 × the pixels). It is what a 2× phone always got.
+  3. **the backdrop is drawn LAST of the solid things**, behind them by its depth (it sits on the far plane): the sky + the soft
+     pass are no longer shaded under the road, the walls and the car (≈ 40 % of an upright phone), then drawn over.
+  4. **ONE sky picture is read, not two,** between GEAR UPs (the crossfade's second picture only while it fades) — the sky band +
+     the water's mirror.
+  `?gpu=p3a` = all four as P3A had them (the A/B — and the "before" of the numbers).
+- **THE SOFT LEVELS + THE SOFT RULE** (`view.js#SOFT` · `lab.js#gpuLate`): the soft pass + the night's glow have three sizes
+  (level 2 = the default · 1 = × 0.8 / × 0.75 · 0 = × 0.62 / × 0.5); every level's targets are made + drawn into behind the
+  opening, so a step is a texture swap. **A long frame against the phone's OWN cadence (a 30 Hz Low Power cap counts none) whose
+  frame before held under 5 ms of OUR work is the GPU's; four of them within 5 s → the level steps DOWN, AT ONCE, in the run**
+  (nothing allocated, nothing compiled — the E2E counts), then 5 s of rest. **Only at level 0 is the canvas's own sharpness (the
+  tiers: 3× → 2× → 1.5×, at a quiet moment) judged at all.** `?soft=0|1|2` pins a level.
+- **THE STUTTER METER:** the panel's line counts the run's frames too — **`STUTTERS … 40 of 3,382 this run`** — and says the road's
+  own work in its worst frame + how many windows were built whole. A long frame is named `road` when a window was built whole just
+  before it, or the road's own slice / swap took over 1.5 ms (P3A named any long frame that followed a rebuild).
+- **WHAT ONLY THE iPHONE CAN CONFIRM:** whether the 31 "frame" stutters are gone at 3× (the beelink's GPU is far faster than a
+  phone's: it shows the cost falling, never the phone's own frames) — the panel now says the soft level + any step the rule made;
+  whether a soft step (the towers + the clouds a little softer) shows; the shadow's crisper edge by day; the mix on the phone's own
+  speaker (the levels are measured through a MODEL of one) — GEAR UP's punch, the rail-hit, the screech's level over a long drift.
+
 ## THE ASSETS (P2A — `python -P -E scripts/build-sideways-assets.py` COPIES the owner's delivery; `Downloads\grok\sideways` is only read)
 - **`assets/sideways/sky/night-1 … night-4.webp` · `day-1 … day-4.webp`** — THE 8 STAGES (made with Grok for this game: no credit
   needed): night = `look\sky\sky-N1-purple.png` + `look\sky\v2\sky-N2-magenta.png` · `sky-N3-teal.png` · `sky-N4-midnight.png`; day =
@@ -717,7 +855,7 @@ A pop that is still queued when the run ends is dropped (never heard after the c
   its panel) and the view colours them itself. `CREDITS.md` (the models' own) carries the Kenney line beside the car's.
 - **The credits ship on the page** (a `.md` never deploys): the lab's panel names the asphalt + the concrete (ambientCG, CC0) and the
   lamps + the signs' frames (Kenney, CC0) + THE FIRE's sprites (Kenney's Particle Pack, CC0) beside the car's CC BY line. CC0 asks for
-  no credit; these are courtesy lines. (The delivery has no new CC BY item in use: the two CC BY sounds wait for P3B.)
+  no credit; these are courtesy lines. P3B: the two CC BY 4.0 sounds (the pop-ups, backfire-4) are credited on the panel with their links — "THE SOUND".
 - **THE TITLE's file (P2C — `--only=title`; the step was `world` while it also copied the billboards):**
   - `assets/sideways/title/logo.webp` — THE LOGO (`title\v3\title-4-drift.png`, made with Grok for this game): the crop x 0 … 1266,
     y 208 … 482 (the word + its trails + 18 px), **never resized**, still on pure black, LOSSLESS (**225 KB** — a lossy save rings
@@ -728,7 +866,8 @@ A pop that is still queued when the run ends is dropped (never heard after the c
     (`look\bridge\` — bridge concept art made with Grok for this game) are the look target only: read, never shipped.
 - NOT USED (the delivery keeps them): title v1 + v2 + v3's other four (the owner picked `title-4-drift`), the 4096 × 2048 skies (a
   360° wrap: the camera never turns), the concrete's roughness map, the billboards' model + pictures (removed in P3A), the particle
-  pack's other 88 sprites, the sounds (P3B).
+  pack's other 88 sprites, `sfx-speed-up.mp3` + the sounds' first takes (the `-v2` ones are used).
+- **THE SOUNDS (P3B — `--only=audio`):** `assets/sideways/audio/` — "THE SOUND" above.
 
 ## THE CAR (`car.js` · `assets/sideways/models/`)
 - **"80s Car" by Nick Ladd, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Poly Pizza
@@ -749,6 +888,27 @@ A pop that is still queued when the run ends is dropped (never heard after the c
   snap on); `POD_DOWN` −0.36 rad lays them flush with the hood. The view turns the group ("THE MOMENTS").
 - `?car=box` = the box-wedge placeholder (the same shape of answer — its pods too; also what the page falls back to if the file will not load).
 - Draw calls: **the same with either car** — P2C: 36 – 40 by night, 31 – 34 by day with the world dressed ("THE NUMBERS — P2C"; P2B: 33 · 27; P2A: 21 · 22; the car is 7 of them + a glow twin + its body's two occluders).
+
+## THE NUMBERS — P3B (THE SOUND on; the beelink — Chromium with the GPU, 390 × 844, THE CANVAS AT 3×)
+| what | number |
+| --- | --- |
+| THE GPU's OWN TIME A FRAME (the browser's timer query, a ghost driving; p50 of 300 frames, the median of 3 visits), **P3A's passes (`?gpu=p3a`) → now** | DAY **2.05 → 1.32 ms (− 36 %)** · NIGHT **2.08 → 1.70 ms (− 18 %)** · at the lowest soft level 1.23 · 1.61 ms. The canvas 1170 × 2532 throughout; the soft pass 585 × 1266 → 390 × 844 (→ 242 × 523 at level 0); the same draw calls (day 31 · night 39) |
+| THE ROAD's own work in its worst frame (4× CPU) | a whole window in one frame (`?road=whole`: P3A's way) mean 0.65 ms · p95 1.6 a rebuild (its worst frame in 20 s: 5.7 ms night · 2.6 day) → in slices a slice: mean 0.28 ms · p95 0.6 · the swap: mean 0.15 · p95 0.4 (its worst frame of a 75 s run: 3.1 ms night · 2.6 day); windows built whole in a run: **0** |
+| A WHOLE RUN at 4× CPU from the start line (75 s, 3 GEAR UPs) | **0 of 4,528 frames over 20 ms by night · 0 of 4,526 by day** — the stutter meter names nothing; `road` 0 |
+| 4× CPU, the hardest road (`?from=8`), THE ACE driving 20 s | **60.0 fps** by night AND by day (the box car by day 59.9); frame p95 16.8 · p99 16.9 ms; 0 of 1,172 frames over 20 ms (1 of 1,171: the box by day); 43 · 34 draw calls |
+| 4× CPU, A WHOLE RUN WITH SOUND + EFFECTS (a first-timer's ghost, seed 14: 33 s, 14 corners, 4 PERFECTs, a GEAR UP, the crash; the audio unlocked by a real tap) | **0 of 1,964 frames over 20 ms**, night AND day; 124 – 125 sounds started in it (72 – 74 pops, 14 corners' notes, 4 shimmers, the GEAR UP, the crash's four) |
+| the reversed GEAR UP (`?gear=rev`) | started 1.240 s before the shift; its punch **3 ms** from the frame that drew the gear tick (a frame is 17). The default: `gear-up.mp3` starts in the `gear` event's own call |
+| decoded before the first drive | **18 of 18**, before any tap; **0 fetches + 0 decodes in a run** |
+| garbage in play, WITH THE SOUND ON | the lab's own code **2.0 KB (night) · 1.9 KB (day)** of objects a second with 88 – 91 sounds started in the 15 s (the line: 4; without the sound 1.3 · 1.5); three.js 51 · 29 KB (P3A's level) |
+| the audio | a steady car makes **0 calls to the audio** in 140 frames; the three loops are ONE source each a run; a one-shot makes one buffer source |
+| compiled / uploaded in a run | **nothing** — 30 by night · 20 by day programs (P3A's count: the shadow's cheaper filter is the same program's), the same after two soft steps (0 programs, 0 textures made) |
+| the sounds' files | **16 files, 247 KB** (`assets/sideways/audio/`) + 2 reused (FREEFALL's shatter 23 KB · JAYWALK's new-best 30 KB); the lab's first visit: + 300 KB of sound + the audio engine's modules |
+| GEAR UP through a phone's speaker (the build's model) | − 18.6 dB as delivered → **− 11.3 dB** (a backfire pop there: − 11.1) |
+
+**NOT MEASURED (P3B):** the owner's iPhone — whether the long frames are gone at 3× (the panel: `STUTTERS n of F` · the soft level ·
+the road's worst frame); THE SOUND itself (nothing here was heard: every level is a measurement) — the mix on the phone's speaker,
+GEAR UP's two takes, the rail-hit's harshness, whether a corner's note stays pleasant; Safari's own decode of the padded loops (the
+window holds for any lead-in from 0 to 100 ms — its seam is proven on the encoded file, not in WebKit's decoder).
 
 ## THE NUMBERS — P3A (THE FIRE on; the beelink — Chromium with the GPU, 390 × 844, THE CANVAS AT 3×)
 | what | number |
@@ -854,13 +1014,37 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   from the course's `ps`, the pods hinged + down by day, YOUR BEST by the road's shader, PERFECT's flash under a second with no
   layout read, the shockwave, the crash's states + clock, reduced motion) · **THE EVENTS** (the ten names, the payloads, each fired
   at its moment, the doc names every one).
+- `tests/sideways-sound.test.mjs` (P3B) — **THE FILES** (every sound a file: the build's 16 + the two reused; under 300 KB; MP3s) ·
+  **THE LOOPS** (padded; the scrape exactly 1.700 s; the build measures the seam) · THE BUILD as source (the delivery only read, the
+  backfires matched, rail-hit tamed, GEAR UP on a phone's speaker, the credits in the repo + on the page) · **THE MIX** (the engine
+  under everything, GEAR UP on top, a corner's note the softest, the music's ducks, the moods) · the engine / screech / chirp rules ·
+  **THE BACKFIRES** (6,000 draws: the bang = backfire-2, backfire-3 only a small last pop, no two alike) · a corner's scale ·
+  **GEAR UP, REVERSED** (the road's reading against the engine's own gear tick: within 2 ticks, 6 seeds) · who keeps a voice ·
+  **THE PLAYER on the real `js/audio/engine.js` over a fake audio:** quiet with audio unavailable (decoded before any tap), EVERY
+  EVENT PLAYS ITS SOUND, nothing fetched or decoded in a run, the loops' windows, `?gear=rev` + `?crash=b`, the music's ducks,
+  MUTE = SILENT · ZERO GARBAGE as source · the lab's wiring (THE DOOR, decoded before TAP TO DRIVE) · the doc names every sound.
+- `tests/sideways-lab.test.mjs` (P3B adds) — **THE ROAD IN SLICES** (a third of the window a call; a frame swaps or builds ONE slice;
+  the build never writes the set on screen nor the lists being drawn; a window built whole is counted; both sets drawn behind the
+  opening) · **THE GPU's COST A FRAME** (the shadow's four reads, the soft levels a share of the CSS size, a step allocates nothing,
+  one sky picture, THE SOFT RULE's numbers, the tiers only at level 0) · ZERO SERVER WRITES with THE DOOR.
 - `tests/integration/sideways-cross.mjs "<chromium>"` — Node = Chromium = WebKit: 240 seeds × every stage end on the same tick ·
   corners · GEAR UPs · **PERFECTS** · hash; three recorded logs replay the same (one by another table — PERFECT's own numbers in
   it); THE COURSE sample for sample; THE SCENERY (the bridges' towers, the towers through the clouds) + the NEON PAIR of each of a
   run's first 40 stages (its first: one of the title's).
 - `tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=…]` — the lab in a real browser (sections: load · input ·
   run · out · **two** (it was `steer`) · sky · **ghost** · **road** · look · **camera** · **world** · **neon** · **title** · **fx**
-  (P3A) · shots · speed · stutters · alloc · webkit).
+  (P3A) · shots · speed · stutters · **gpu** · **sound** (P3B) · alloc · webkit).
+  - **`gpu` (P3B):** THE GPU's OWN TIME A FRAME by the browser's timer query, a ghost driving, 390 × 844 @3 — the passes as P3A
+    drew them (`?gpu=p3a&road=whole`) → now → the lowest soft level, day + night, the median of three visits; the canvas stays
+    1170 × 2532; THE SOFT RULE (four GPU-side long frames → a step at once, the hold, the lowest level, 0 programs + 0 textures
+    made, `?soft=` pins); the A/B shots.
+  - **`sound` (P3B):** 18 of 18 decoded before any tap, 18 files asked for as the page opens; A REAL TAP unlocks the shared audio
+    + starts the run; the engine's loop the whole run, cut at the crash; the clang + the glass + the fall + the splash once
+    each (`?crash=b`); nothing fetched or decoded in the run; the music under the car + ducked; the panel's SOUND line + its
+    switch (the site's three states); GEAR UP's two takes against the bus's own `gear` on the audio clock (the reversed one
+    started a whole take early, its punch within 40 ms of the tick); a whole run WITH sound at 4× CPU.
+  - **`stutters` (P3B adds):** no window built whole, the road's own worst frame, `road` 0 — and `?road=whole` beside it ·
+    **`alloc`** runs WITH THE SOUND ON (a real tap first).
   - **`fx` (P3A):** a ghost's whole run (a first-timer's hands, seed 14: 14 corners, 4 PERFECTs, a GEAR UP, then off the road)
     HEARD ON THE BUS, by day + by night: `popups` once by night (never by day) · `slide` on / off in turn · `pop` — an event a
     pop, the patterns heard, a burst's pops 60 – 330 ms apart · `perfect` = the engine's own count = the HUD's tally, each with
@@ -911,6 +1095,9 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
 A GAMES row / meta / cartridge · the proof node (`docs/match-kit.md` "THE PROOF TREE" — the engine's run + replay are its shape, nothing
 is wired) · ghosts on one seed (a match) · the controller (TWO THUMBS in the kit — with the matches pass) · OBSTACLES + BEST STREAK
 (the owner: later, maybe) · JET FLY-BYS (on hold) · THE NEON MARK (the games-list icon: the owner picks from new sketches) ·
-**P3B = every SOUND + the music + the mix**, hung on THE EVENTS (the backfires' pops, the GEAR UP's punch at `gear`, the scrape,
-the crash · the fall · the splash, the pop-ups, PERFECT, YOUR BEST) · the end screen, the board, a GEAR UP cue on the HUD · the
+the music on the console's STATION (the lab shuffles a deck on the device: it makes no server call) · a credits screen for the two CC BY sounds + the car (the lab's panel holds them for now) ·
+the end screen, the board, a GEAR UP cue on the HUD · the
 title's home in the real game (the lab holds it for now) · YOUR BEST from the player's account (per device for now).
+
+## THE RULES FROM CLAUDE.md (moved Dec 4 — P3B, the file's size: the text CLAUDE.md held, verbatim)
+- SIDEWAYS (not in GAMES — the lab): the engine PURE + INTEGERS ONLY (the direction table is BAKED); a run = seed + its table + its input events (TWO THUMBS, the only steering); PERFECT is the ENGINE's (the result, never the taps — in the replay + the hash); a corner's radius ≥ 1.15 × the car's own circle + THE ACE never out; a glow TWIN carries its original's world matrix in BOTH matrices + has ITS OWN material; `sky-data.js` is GENERATED; the car's CC BY credit ships with it; THE WORLD stands where `scenery.js` (PURE) says — f(the course); THE FIRE (`fx.js`) is a VIEW — ONE sprite pool + ONE ribbon mesh, nothing over the road ahead, the sounds hang on ITS EVENTS (`fx.on`); THE NEON = a PAIR from the seed (`neonAt`, a tested table a sky; the title's a warm one), every neon a UNIFORM → docs/sideways.md.
