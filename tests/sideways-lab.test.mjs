@@ -135,12 +135,13 @@ test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full shar
   assert.ok(existsSync(new URL('../assets/sideways/sky/clouds.webp', import.meta.url)) && existsSync(new URL('../assets/freefall/fx/water-normal.webp', import.meta.url)), 'the atlas + FREEFALL\'s ripple map (reused, no copy)');
   // THE VIEW. ONE backdrop (never a wrap): a band across the top, sampled at full size, with mipmaps; never upscaled; a wide screen's edges washed
   assert.match(view, /const back = new THREE\.Mesh\(new THREE\.PlaneGeometry\(2, 2\), backM\);\s*back\.frustumCulled = false; back\.renderOrder = -100;/);
-  assert.match(view, /const hRow = SKY\[look\]\[0\]\.horizon \/ SKY_H, picW = Math\.min\(pxW, SKY_W, BAND_MAX \* pxH \/ \(hRow \* SKY_H \/ SKY_W\)\);/, 'the picture across the screen at its real size at the most');
+  assert.match(view, /const hRow = SKY\[look\]\[0\]\.horizon \/ SKY_H, scale = pxW \/ SKY_W, whole = hRow \* SKY_H \* scale, band = Math\.min\(whole, BAND_MAX \* pxH\);/, 'the picture across the screen; the band never taller than BAND_MAX of it');
+  assert.match(view, /skyU\.uTop\.value = hRow \* \(1 - band \/ whole\);/, 'a wide window shows the picture\'s lower rows (the sun + the skyline)');
   assert.match(view, /t\.generateMipmaps = mips; t\.minFilter = mips \? THREE\.LinearMipmapLinearFilter : THREE\.LinearFilter;/);
   assert.match(view, /skyTex\[l\]\[i\] = upload\(im, true, false, true\);/, 'a sky: sRGB, clamped, mipmapped');
   assert.doesNotMatch(view, /SphereGeometry|EquirectangularReflectionMapping|CubeTexture|scene\.background =/, 'never a 360° wrap');
   // THE CROSSFADE: the two stages' pictures mixed by ONE number; the stage = the GEAR UPs behind the car, looping over 4
-  assert.match(view, /return mix\(texture2D\(tA, c, bias\)\.rgb, texture2D\(tB, c, bias\)\.rgb, uFade\);/);
+  assert.match(view, /return mix\(texture2D\(tA, c, soft\)\.rgb, texture2D\(tB, c, soft\)\.rgb, uFade\);/);
   assert.match(view, /const S = SKY\[look\], a = S\[\(\(\(stage - 1\) % 4\) \+ 4\) % 4\], b = S\[\(\(stage % 4\) \+ 4\) % 4\]/, 'N1 → N4 → N1 · D1 → D4 → D1');
   assert.match(lab, /const FADE_TICKS = 2 \* TICK_HZ;/, '≈ 2 s');
   assert.match(lab, /if \(pinStage < 0\) \{ D\[DRAWN\.stage\] = K\.stage \+ T\.from; D\[DRAWN\.fade\] = K\.gearTick < 0 \? 1 : Math\.min\(1, \(K\.t - K\.gearTick \+ a\) \/ FADE_TICKS\); \}/);
@@ -149,14 +150,15 @@ test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full shar
   assert.match(view, /const WATER_F = `\$\{SKY_FN\}/); assert.match(view, /const BACK_F = `\$\{SKY_FN\}/);
   assert.match(view, /const waterU = \{ \.\.\.skyU, tN:/, 'the water reads the sky\'s own uniforms: it follows the crossfade');
   assert.match(view, /WATER_URL = 'assets\/freefall\/fx\/water-normal\.webp'/);
-  assert.match(view, /float lane = exp\(-pow\(\(sc\.x - 0\.5\) \* uSX \/ \(0\.035 \+ 0\.11 \* t\), 2\.0\)\);/, 'the sun\'s glitter path');
+  assert.match(view, /float lane = exp\(-pow\(\(sc\.x - 0\.5\) \/ \(0\.035 \+ 0\.11 \* t\), 2\.0\)\);/, 'the sun\'s glitter path');
   const frame = view.slice(view.indexOf('    frame(d) {'), view.indexOf('    meter,\n'));
-  assert.equal((frame.match(/renderer\.render\(scene, cam\)/g) || []).length, 2, 'a frame draws the scene twice — the soft pass (water + clouds only) and the main picture — never a mirrored copy of the world');
+  assert.equal((frame.match(/renderer\.render\(scene, cam\)/g) || []).length, 1, 'a frame draws the world ONCE — never a mirrored copy of it for the water');
+  assert.equal((frame.match(/renderer\.render\(soft, cam\)/g) || []).length, 1, '… + the soft pass: its own scene of two things (the water, the clouds)');
   // THE CLOUDS: three layers, every one BELOW the deck; ONE instanced draw; they wrap around the camera and fade at the wrap
   const layers = JSON.parse(view.match(/const CLOUD_LAYERS = (\[\[[^;]+\]\]);/)[1]);
   assert.ok(layers.length === 3 && layers.every(l => l[0] < -10) && layers[0][0] < layers[1][0] && layers[1][0] < layers[2][0], `three layers below the deck, the far one first (${layers.map(l => l[0]).join(' · ')} m)`);
   assert.match(view, /const cloudG = new THREE\.InstancedBufferGeometry\(\);/); assert.match(view, /vec2 e = 1\.0 - smoothstep\(0\.4, 0\.5, abs\(rel\) \/ uTile\);/);
-  assert.match(view, /clouds\.frustumCulled = false; clouds\.layers\.set\(LAYER_SOFT\);/); assert.match(view, /water\.frustumCulled = false; water\.layers\.set\(LAYER_SOFT\);/);
+  assert.match(view, /clouds\.frustumCulled = false; clouds\.renderOrder = -5; soft\.add\(clouds\);/); assert.match(view, /water\.frustumCulled = false; water\.renderOrder = -10; soft\.add\(water\);/);
   // FULL SHARPNESS: the canvas at the phone's own ratio; the soft pass at half; the bloom at CSS size
   assert.match(view, /softRT\.setSize\(Math\.max\(2, pxW >> 1\), Math\.max\(2, pxH >> 1\)\);/);
   assert.match(view, /const gd = Math\.min\(dpr, 2\);\s*bloom\.size\(Math\.round\(w \* gd\), Math\.round\(h \* gd\)\);/);
@@ -179,6 +181,12 @@ test('THE STUTTERS (P2A): every frame over 20 ms is NAMED; everything is uploade
   // a look's pictures are in BEFORE the look is shown (a GAME LOOK change mid-run uploads first, then turns)
   assert.match(lab, /view\.warm\(l\)\.then\(\(\) => \{ if \(lookNow !== l\) return; document\.body\.dataset\.look = l; N\[LOOK_AT\] = performance\.now\(\); view\.setLook\(l\); \}\);/);
   assert.match(view, /renderer\.shadowMap\.autoUpdate = false;/, 'the sun\'s map is drawn once a frame, not once a pass');
+  // THE PAGE IS NOT WRITTEN IN A RUN: the meter must not be the stutter — an open panel paints at OUT (?live=1 paints it live); the ONE
+  // write a run makes (a corner cleared) lands in a box of its own
+  assert.match(lab, /if \(!panel\.hidden && now - N\[PANEL_AT\] > 500 && \(LIVE \|\| state !== 'run'\)\) \{ N\[PANEL_AT\] = now; paintPanel\(\); \}/);
+  assert.match(lab, /LIVE = q\.get\('live'\) === '1';/); assert.ok(read(`${SW}lab.js`).includes('?live=1'));
+  assert.match(read('css/sideways-lab.css'), /\.sw-num \{[^}]*min-width: 3ch; height: 72px; text-align: center; contain: layout paint style; will-change: transform; \}/);
+  assert.match(lab, /if \(K\.corners !== shown\) \{ shown = K\.corners; numEl\.textContent = String\(shown\); N\[DOM_AT\] = performance\.now\(\); \}/, '… and stamps the meter\'s clock (a stutter there is named `dom`)');
 });
 
 test('THE LOOK: the phone\'s GAME LOOK read live (kit/look.js), ?look= forces; DAY = the sun\'s shadow map, NIGHT = the glow layer\'s twins + the bloom', () => {
@@ -186,7 +194,8 @@ test('THE LOOK: the phone\'s GAME LOOK read live (kit/look.js), ?look= forces; D
   assert.match(lab, /import \{ currentLook, resolveLook, sunUpNow, LOOK_EVENT \} from '\.\.\/kit\/look\.js';/);
   assert.match(lab, /const wantLook = \(\) => forcedLook \|\| resolveLook\(currentLook\(\), sunUp\);/); assert.match(lab, /window\.addEventListener\(LOOK_EVENT, paintLook\);/);
   assert.match(view, /sun\.castShadow = !night;\s*renderer\.shadowMap\.enabled = !night;/);
-  assert.match(view, /topGlow\.layers\.set\(LAYER_GLOW\)/); assert.match(view, /lampGlow\.layers\.set\(LAYER_GLOW\)/);
+  assert.match(view, /glowScene\.add\(topGlow\);/); assert.match(view, /glowScene\.add\(lampGlow\);/); assert.match(view, /bloom\.prepare\(glowScene, cam\);/, 'the glow pass draws its own scene: the twins only');
+  assert.match(view, /lampGlow\.matrixWorld\.copy\(car\.lamps\.matrixWorld\); topGlow\.matrixWorld\.copy\(road\.matrixWorld\);/, '… each riding its original');
   assert.match(view, /const topGlowM = new THREE\.MeshBasicMaterial/, 'THE BLOOM PASS DRAWS TWINS: the glow layer has its own materials');
   assert.match(view, /a\.setSize\(Math\.max\(2, w >> 1\), Math\.max\(2, h >> 1\)\); b\.setSize\(Math\.max\(2, w >> 2\)/, 'the bloom at half + quarter size');
   assert.match(view, /antialias: antialias == null \? devDpr < 2 : !!antialias/, 'NO MSAA ON A SHARP SCREEN');

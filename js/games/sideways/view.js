@@ -8,7 +8,9 @@
 //   THE BRIDGE   (P2A: a PLACEHOLDER — P2B builds the real one) where the road's samples say "bridge": two plain towers either side of the
 //                deck + straight cable lines.
 //   THE SKY      ONE BACKDROP up the screen (the camera never turns: never a wrap) — a band across the top of the view, drawn at FULL
-//                sharpness, with mipmaps. 4 stages a look; a GEAR UP crossfades to the next (two pictures mixed — nothing is loaded then).
+//                sharpness, with mipmaps: the picture ACROSS THE SCREEN (a phone shows it at its real size, the whole sky; a wide window
+//                shows its lower rows — the sun + the skyline — the band never taller than BAND_MAX of the screen). 4 stages a look; a
+//                GEAR UP crossfades to the next (two pictures mixed — nothing is loaded then).
 //   THE WATER    far below: a plane with FREEFALL's ripple map, REFLECTING THE SKY's CURRENT STAGE (the sky's own picture, flipped about
 //                the horizon + rippled — no second render of the scene) with the sun's glitter path. It follows the crossfade.
 //   THE CLOUDS   below the deck: three drifting layers of camera-facing quads (ONE instanced draw), tinted by the look + the stage.
@@ -29,7 +31,6 @@ const SHOULDER = 1.6, WALL_H = 0.95, WALL_T = 0.55, DECK_T = 2.2;     // metres:
 const WATER_Y = -70, PIER_EVERY = 64, MAX_PIERS = 24, MAX_PARTS = MAX_PIERS * 2 + 24;
 const PIER_FOOT = -44;                                                // (a pier's foot: deep in the clouds — it fades out long before)
 const TOWER_H = 12, TOWER_W = 2.4, CABLE_T = 0.5;                     // THE PLACEHOLDER BRIDGE: its towers above the deck, its cables
-const LAYER_GLOW = 1, LAYER_SOFT = 2;
 const SKY_URL = 'assets/sideways/sky/', WATER_URL = 'assets/freefall/fx/water-normal.webp', ART_REV = 1;
 /** the most of the screen's height the sky band may take (an upright phone's is ≈ a fifth — the picture at its real size across the screen) */
 const BAND_MAX = 0.26;
@@ -98,13 +99,14 @@ function createBloom(renderer) {
   const black = new THREE.Color(0x000000), keep = new THREE.Color();
   return {
     size(w, h) { a.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1)); b.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); c.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); },
-    /** the offscreen passes BEFORE the main picture (JAYWALK's BLOOM SPLIT: a tiled GPU never breaks its canvas pass off) */
+    /** the offscreen passes BEFORE the main picture (JAYWALK's BLOOM SPLIT: a tiled GPU never breaks its canvas pass off). `scene` = the
+     *  glow's own scene: the TWINS only */
     prepare(scene, cam) {
       const auto = renderer.autoClear;
       renderer.getClearColor(keep); const alpha = renderer.getClearAlpha();
       renderer.setClearColor(black, 1);
       renderer.setRenderTarget(a); renderer.clear();
-      cam.layers.set(LAYER_GLOW); renderer.render(scene, cam); cam.layers.set(0);
+      renderer.render(scene, cam);
       quad.material = blur;
       blur.uniforms.tMap.value = a.texture; blur.uniforms.uStep.value.set(1 / b.width, 0); renderer.setRenderTarget(b); renderer.render(qs, qc);
       blur.uniforms.tMap.value = b.texture; blur.uniforms.uStep.value.set(0, 1 / c.height); renderer.setRenderTarget(c); renderer.render(qs, qc);
@@ -119,24 +121,22 @@ function createBloom(renderer) {
   };
 }
 
-// ---- THE SKY: the two stages' pictures, mixed. `uv` = across the picture (it runs past 0 … 1 on a wide screen) · rows from its top.
-// Past the picture's own edge: its edge column, read from a far smaller copy of it (a mipmap) — a soft wash, never a streak.
+// ---- THE SKY: the two stages' pictures, mixed. `uv` = across the picture · rows from its top; `soft` = how much smaller a copy of it
+// to read (a mipmap: the water's mirror is softer than the sky).
 const SKY_FN = `uniform sampler2D tA; uniform sampler2D tB; uniform float uFade;
 vec3 skyAt(vec2 uv, float soft) {
-  float out1 = max(abs(uv.x - 0.5) - 0.5, 0.0);
-  vec2 c = vec2(clamp(uv.x, 0.004, 0.996), 1.0 - uv.y);
-  float bias = soft + smoothstep(0.0, 0.05, out1) * 6.5;
-  return mix(texture2D(tA, c, bias).rgb, texture2D(tB, c, bias).rgb, uFade);
+  vec2 c = vec2(clamp(uv.x, 0.002, 0.998), 1.0 - uv.y);
+  return mix(texture2D(tA, c, soft).rgb, texture2D(tB, c, soft).rgb, uFade);
 }`;
 // THE BACKDROP (the main picture's first draw, the whole screen): above the horizon line THE SKY BAND — the picture at full sharpness;
 // below it THE SOFT PASS (the water + the clouds, drawn at half size). A grain of ± 1 level: a gradient never bands.
 const BACK_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }';
 const BACK_F = `${SKY_FN}
-uniform sampler2D tSoft; uniform float uBand; uniform float uHRow; uniform float uSX; uniform vec3 uHaze; varying vec2 vUv;
+uniform sampler2D tSoft; uniform float uBand; uniform float uHRow; uniform float uTop; uniform vec3 uHaze; varying vec2 vUv;
 float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   float top = 1.0 - vUv.y;
-  vec3 sky = skyAt(vec2((vUv.x - 0.5) * uSX + 0.5, min(top / uBand, 1.0) * uHRow), 0.0);
+  vec3 sky = skyAt(vec2(vUv.x, uTop + min(top / uBand, 1.0) * (uHRow - uTop)), 0.0);        // (the band: the picture's rows uTop … the horizon)
   vec3 soft = texture2D(tSoft, vUv).rgb;
   // the horizon: the sky runs into the water over a short haze (the clouds dissolve into it — they never cover the sky)
   float k = smoothstep(uBand - 0.012, uBand + 0.02, top);
@@ -151,7 +151,7 @@ void main() {
 // picture is the SKY's, mirrored about the horizon line of the screen and stretched as it nears the camera.
 const WATER_V = 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
 const WATER_F = `${SKY_FN}
-uniform sampler2D tN; uniform float uBand; uniform float uHRow; uniform float uSX; uniform float uT; uniform float uNight;
+uniform sampler2D tN; uniform float uBand; uniform float uHRow; uniform float uT; uniform float uNight;
 uniform vec2 uRes; uniform vec3 uSea; uniform vec3 uSun; varying vec3 vW;
 void main() {
   vec2 sc = gl_FragCoord.xy / uRes; float top = 1.0 - sc.y;
@@ -161,11 +161,11 @@ void main() {
   vec2 n2 = texture2D(tN, vW.xz * 0.031 + vec2(-uT * 0.009, uT * 0.014)).xy * 2.0 - 1.0;
   vec2 n = n1 + n2 * 0.7;
   float up = 1.0 - exp(-t * 0.62);                                 // how far up the picture the mirror has climbed
-  vec2 uv = vec2((sc.x - 0.5) * uSX + 0.5 + n.x * 0.03, clamp((1.0 - up) * uHRow - n.y * (0.035 + 0.03 * up) - 0.004, 0.01, uHRow));
+  vec2 uv = vec2(sc.x + n.x * 0.03, clamp((1.0 - up) * uHRow - n.y * (0.035 + 0.03 * up) - 0.004, 0.01, uHRow));
   vec3 refl = skyAt(uv, 1.2 + t * 0.8);
   vec3 c = mix(refl, uSea, 0.22 + 0.38 * up) * (0.95 - 0.2 * up) * (1.0 + n.y * 0.1 + n1.x * 0.05);          // (the ripples catch the light)
   // the sun's glitter path: a lane under the sun, widening toward the camera — sparks where two ripples cross
-  float lane = exp(-pow((sc.x - 0.5) * uSX / (0.035 + 0.11 * t), 2.0));
+  float lane = exp(-pow((sc.x - 0.5) / (0.035 + 0.11 * t), 2.0));
   float spark = smoothstep(0.3, 0.7, n1.x * n2.y + n1.y * n2.x + 0.55 * n.y);
   float sheen = 0.5 + 0.5 * n.y;
   c += uSun * lane * (spark * 1.5 + sheen * 0.2) * (mix(0.85, 0.7, uNight) / (1.0 + t * 0.5));
@@ -194,8 +194,8 @@ void main() {
   float alpha = smoothstep(0.02, 0.42, a) * vA;
   float lit = smoothstep(0.3, 0.95, a);
   // DAY: pastel bodies, their tops lit gold · NIGHT: dark bodies lit pink / violet FROM BELOW by the city
-  vec3 day = mix(uShade, uLit, lit * (0.55 + 0.45 * vQ.y));
-  vec3 night = mix(uShade * (0.7 + 0.5 * lit), uGlow, (1.0 - smoothstep(0.05, 0.8, vQ.y)) * (0.35 + 0.65 * lit));
+  vec3 day = mix(uShade, uLit, clamp(0.18 + 0.82 * vQ.y, 0.0, 1.0) * (0.62 + 0.38 * lit));
+  vec3 night = mix(uShade * (0.75 + 0.35 * lit), uGlow, (1.0 - smoothstep(0.0, 0.5, vQ.y)) * (0.25 + 0.4 * lit));
   gl_FragColor = vec4(mix(day, night, uNight), alpha);
   #include <colorspace_fragment>
 }`;
@@ -270,7 +270,7 @@ export function createView({ canvas, car: car0, antialias = null }) {
   const skyTex = { night: [null, null, null, null], day: [null, null, null, null] };
   const blank = new THREE.DataTexture(new Uint8Array([20, 12, 40, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true;
   const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); flat.needsUpdate = true;
-  const skyU = { tA: { value: blank }, tB: { value: blank }, uFade: { value: 1 }, uBand: { value: 0.2 }, uHRow: { value: 0.76 }, uSX: { value: 1 } };
+  const skyU = { tA: { value: blank }, tB: { value: blank }, uFade: { value: 1 }, uBand: { value: 0.2 }, uHRow: { value: 0.76 }, uTop: { value: 0 } };
   const nightU = { value: 1 }, hazeU = { value: new THREE.Color() }, timeU = { value: 0 }, camU = { value: new THREE.Vector3() };
   const softRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.SRGBColorSpace });
   const backM = new THREE.ShaderMaterial({ vertexShader: BACK_V, fragmentShader: BACK_F, depthTest: false, depthWrite: false, fog: false,
@@ -280,7 +280,10 @@ export function createView({ canvas, car: car0, antialias = null }) {
   // ---- THE WATER
   const waterU = { ...skyU, tN: { value: flat }, uT: timeU, uNight: nightU, uRes: { value: new THREE.Vector2(4, 4) }, uSea: { value: new THREE.Color() }, uSun: { value: new THREE.Color() } };
   const water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: WATER_V, fragmentShader: WATER_F, uniforms: waterU, depthTest: false, depthWrite: false }));
-  water.position.y = WATER_Y; water.frustumCulled = false; water.layers.set(LAYER_SOFT); water.renderOrder = -10; scene.add(water);
+  // THE SOFT PASS's own scene: the water + the clouds, nothing else (no light, no walk through the road's objects — a pass's own cost
+  // in three.js is paid per object it has to look at)
+  const soft = new THREE.Scene();
+  water.position.y = WATER_Y; water.frustumCulled = false; water.renderOrder = -10; soft.add(water);
   // ---- THE CLOUDS
   const cloudG = new THREE.InstancedBufferGeometry();
   { const q = new THREE.PlaneGeometry(1, 1); cloudG.index = q.index; cloudG.setAttribute('position', q.attributes.position); cloudG.setAttribute('uv', q.attributes.uv); }
@@ -307,7 +310,7 @@ export function createView({ canvas, car: car0, antialias = null }) {
   const cloudU = { tC: { value: blank }, uCam: camU, uUp: { value: new THREE.Vector3(0, Math.cos(PITCH), -Math.sin(PITCH)) }, uTile: { value: new THREE.Vector2(TILE_X, TILE_Z) }, uT: timeU, uNight: nightU,
     uLit: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() } };
   const clouds = new THREE.Mesh(cloudG, new THREE.ShaderMaterial({ vertexShader: CLOUD_V, fragmentShader: CLOUD_F, uniforms: cloudU, transparent: true, depthTest: false, depthWrite: false }));
-  clouds.frustumCulled = false; clouds.layers.set(LAYER_SOFT); clouds.renderOrder = -5; scene.add(clouds);
+  clouds.frustumCulled = false; clouds.renderOrder = -5; soft.add(clouds);
   let cloudTex = null, rippleTex = null;
 
   // ---- THE ROAD: one window of samples, buffers made once
@@ -337,9 +340,13 @@ export function createView({ canvas, car: car0, antialias = null }) {
   const topGlowM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });      // (THE BLOOM PASS DRAWS TWINS: its own material)
   const road = new THREE.Group();
   const surf = new THREE.Mesh(surfG, surfM), wall = new THREE.Mesh(wallG, wallM), topDay = new THREE.Mesh(topG, topDayM), topNight = new THREE.Mesh(topG, topNightM), topGlow = new THREE.Mesh(topG, topGlowM);
-  surf.receiveShadow = true; wall.castShadow = true; wall.receiveShadow = true; topGlow.layers.set(LAYER_GLOW);
-  for (const m of [surf, wall, topDay, topNight, topGlow]) { m.frustumCulled = false; road.add(m); }
+  surf.receiveShadow = true; wall.castShadow = true; wall.receiveShadow = true;
+  for (const m of [surf, wall, topDay, topNight]) { m.frustumCulled = false; road.add(m); }
   scene.add(road);
+  // THE GLOW's own scene (the bloom's first pass): the TWINS only — the tubes' twin + the lamps' twin, each riding its original's place
+  // (its world matrix is copied, never worked out). A pass that walks two objects, not the world.
+  const glowScene = new THREE.Scene();
+  topGlow.frustumCulled = false; topGlow.matrixAutoUpdate = false; topGlow.matrixWorldAutoUpdate = false; glowScene.add(topGlow);
   // the tubes' colours: pink on the left, cyan on the right (set once: the window only moves the positions)
   { const col = topG.attributes.color.array, P = new THREE.Color(PINK), C2 = new THREE.Color(CYAN);
     for (let s = 0; s < NS; s++) for (let v = 0; v < 4; v++) { const c = v < 2 ? P : C2, o = (s * 4 + v) * 3; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; } }
@@ -380,10 +387,10 @@ export function createView({ canvas, car: car0, antialias = null }) {
   let car = null, lampGlow = null;
   const lampGlowM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   function setCar(c) {
-    if (car) { scene.remove(car.group); if (lampGlow) car.group.remove(lampGlow); }
+    if (car) { scene.remove(car.group); if (lampGlow) glowScene.remove(lampGlow); }
     car = c; car.group.rotation.order = 'YXZ';
     car.paint.color.copy(paintC);
-    lampGlow = new THREE.Mesh(car.lamps.geometry, lampGlowM); lampGlow.frustumCulled = false; lampGlow.layers.set(LAYER_GLOW); car.group.add(lampGlow);
+    lampGlow = new THREE.Mesh(car.lamps.geometry, lampGlowM); lampGlow.frustumCulled = false; lampGlow.matrixAutoUpdate = false; lampGlow.matrixWorldAutoUpdate = false; glowScene.add(lampGlow);
     scene.add(car.group);
     applyLook();
   }
@@ -409,11 +416,13 @@ export function createView({ canvas, car: car0, antialias = null }) {
   }
   setCar(car0);
 
-  // ---- THE SKY's place on the screen: the picture across the screen at its real size (never upscaled, never more than BAND_MAX of the
-  // height — a wide screen gets it narrower, its edges washed outward)
+  // ---- THE SKY's place on the screen: the picture ACROSS the screen; the band = its rows down to the horizon. An upright phone shows
+  // the whole sky at the picture's real size (1170 px of its 1280: never upscaled); where that would be taller than BAND_MAX of the
+  // screen (a wide window), the band keeps to BAND_MAX and shows the picture's LOWER rows — the sun + the skyline. (The water's mirror
+  // still climbs the whole picture.)
   function layoutSky() {
-    const hRow = SKY[look][0].horizon / SKY_H, picW = Math.min(pxW, SKY_W, BAND_MAX * pxH / (hRow * SKY_H / SKY_W));
-    skyU.uHRow.value = hRow; skyU.uBand.value = picW * hRow * SKY_H / SKY_W / pxH; skyU.uSX.value = pxW / picW;
+    const hRow = SKY[look][0].horizon / SKY_H, scale = pxW / SKY_W, whole = hRow * SKY_H * scale, band = Math.min(whole, BAND_MAX * pxH);
+    skyU.uHRow.value = hRow; skyU.uBand.value = band / pxH; skyU.uTop.value = hRow * (1 - band / whole);
   }
   // ---- THE STAGE's PALETTE (sky-data.js — measured off each picture): the haze, the water's own colour, the sun's glitter, the clouds
   const cA = new THREE.Color(), cB = new THREE.Color(), WHITE = new THREE.Color(0xffffff);
@@ -428,8 +437,8 @@ export function createView({ canvas, car: car0, antialias = null }) {
     cloudU.uShade.value.copy(cA.set(a.top)).lerp(cB.set(b.top), fade);
     cloudU.uLit.value.copy(cA.set(a.sun)).lerp(cB.set(b.sun), fade);
     cloudU.uGlow.value.copy(cA.set(a.hor)).lerp(cB.set(b.hor), fade);
-    if (night) { cloudU.uShade.value.lerp(cA.set(a.mid), 0.35).multiplyScalar(0.9); cloudU.uGlow.value.lerp(WHITE, 0.18); }
-    else { cloudU.uShade.value.lerp(WHITE, 0.42); cloudU.uLit.value.lerp(WHITE, 0.5); }
+    if (night) { cloudU.uShade.value.lerp(cA.set(a.mid), 0.3).multiplyScalar(0.8); cloudU.uGlow.value.lerp(WHITE, 0.1); }
+    else { cloudU.uShade.value.lerp(cA.set(a.mid), 0.5).lerp(WHITE, 0.3); cloudU.uLit.value.lerp(WHITE, 0.55); }
   }
 
   // ---- the window: the road's samples → the ribbon, the piers, the bridge
@@ -623,8 +632,7 @@ export function createView({ canvas, car: car0, antialias = null }) {
       if (sliding && skOn) { skAt++; skidG.attributes.position.needsUpdate = true; skidG.attributes.aT.needsUpdate = true; }
       skOn = sliding;
       // THE SOFT PASS — the water + the clouds, at half size (before the main picture: a tiled GPU never breaks its canvas pass off)
-      cam.layers.set(LAYER_SOFT); renderer.setRenderTarget(softRT); renderer.render(scene, cam);
-      cam.layers.set(0); renderer.setRenderTarget(null);
+      renderer.setRenderTarget(softRT); renderer.render(soft, cam); renderer.setRenderTarget(null);
       // the glows (night)
       if (look === 'night') {
         const cu = Math.cos(PITCH), su2 = Math.sin(PITCH);
@@ -639,7 +647,10 @@ export function createView({ canvas, car: car0, antialias = null }) {
         }
         GV[0] = cx; GV[1] = 0.045; GV[2] = cz; GV[3] = ch * 3.4; GV[4] = 0; GV[5] = shh * 3.4; GV[6] = fx * 5.2; GV[7] = 0; GV[8] = fz * 5.2; quad(6);
         glowG.attributes.position.needsUpdate = true;
-        bloom.prepare(scene, cam);
+        // the twins ride their originals (the car's lamps, the road's tubes): this frame's world matrices, copied
+        car.group.updateMatrixWorld(); road.updateMatrixWorld();
+        lampGlow.matrixWorld.copy(car.lamps.matrixWorld); topGlow.matrixWorld.copy(road.matrixWorld);
+        bloom.prepare(glowScene, cam);
       } else renderer.shadowMap.needsUpdate = true;                                // (the sun's map: once, in the main picture's render)
       renderer.render(scene, cam);
       if (look === 'night') bloom.composite();
@@ -650,7 +661,7 @@ export function createView({ canvas, car: car0, antialias = null }) {
     work: WORK,
     programs: () => (renderer.info.programs ? renderer.info.programs.length : 0),
     info: () => ({ look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
-      band: skyU.uBand.value, skyX: skyU.uSX.value, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
+      band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
     /** where a point of the road lands on screen (px) — the E2E's eyes: is the next corner on screen? */
     project(xm, ym) { V.set(xm, 0, -ym).project(cam); return { x: (V.x + 1) / 2 * w, y: (1 - V.y) / 2 * h, z: V.z }; },
     dispose() { bloom.dispose(); softRT.dispose(); renderer.dispose(); },

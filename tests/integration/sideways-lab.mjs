@@ -275,7 +275,7 @@ if (want('sky')) {
     ok(await waitFor(t.p, READY), `SKY (${l}): a ghost drives`);
     const a = await t.p.evaluate(() => { const i = window.__sw.view.info(); return { i, d: Array.from(window.__sw.D) }; });
     ok(a.i.dpr === 3 && a.i.pxW === 1170 && a.i.softW === 585 && a.i.sky === 4 && a.i.cloudsIn && a.i.ripplesIn, `SKY (${l}): FULL SHARPNESS — the canvas ${a.i.pxW} × ${a.i.pxH} (@3), the soft pass ${a.i.softW} × ${a.i.softH}; the four stages, the clouds, the ripple map are in`);
-    ok(a.i.band > 0.17 && a.i.band < 0.23 && Math.abs(a.i.skyX - 1) < 0.001 && a.d[9] === 0 && a.d[10] === 1, `SKY (${l}): the band = the picture across the screen, 1 : 1 (${(a.i.band * 100).toFixed(1)} % of the height); stage 1, no fade`);
+    ok(a.i.band > 0.17 && a.i.band < 0.23 && a.i.skyTop === 0 && a.i.skyScale <= 1 && a.d[9] === 0 && a.d[10] === 1, `SKY (${l}): the band = the WHOLE sky across the screen at ${(a.i.skyScale * 100).toFixed(0)} % of the picture's own size — never upscaled (${(a.i.band * 100).toFixed(1)} % of the height); stage 1, no fade`);
     // the first bridge: GEAR UP → the fade runs 0 → 1 over ≈ 2 s, the stage goes 1 → 2, and NOTHING is loaded or compiled for it
     const before = await t.p.evaluate(() => ({ tex: window.__sw.view.info().textures, prog: window.__sw.view.info().programs, reqs: performance.getEntriesByType('resource').length }));
     ok(await waitFor(t.p, "window.__sw.R.car.bridge === 1", 60000), `SKY (${l}): the car is on the stage's bridge`);
@@ -311,11 +311,11 @@ if (want('sky')) {
     await t.close();
   }
   ok(pal.every(Boolean), 'SKY: ?stage=1..4 pins one — the panel names it (purple · magenta · teal · midnight)');
-  // a wide window: the picture is never upscaled — the band stays under its line, its edges are washed outward
+  // a wide window: the picture across it, the band at its line — the picture's lower rows (the sun + the skyline)
   const t = await open('seed=7&look=day', { w: 1440, h: 900, dpr: 1 });
   ok(await waitFor(t.p, READY), 'SKY: 1440 × 900');
   const i = await t.p.evaluate(() => window.__sw.view.info());
-  ok(i.band <= 0.2601 && i.skyX > 1.5 && i.pxW / i.skyX <= 1280, `SKY: 1440 × 900 — the band ${(i.band * 100).toFixed(0)} % of the height, the picture ${Math.round(i.pxW / i.skyX)} px wide (its own 1280 at the most), the rest its washed edge`);
+  ok(Math.abs(i.band - 0.26) < 0.001 && i.skyTop > 0.3 && i.skyTop < 0.6, `SKY: 1440 × 900 — the band ${(i.band * 100).toFixed(0)} % of the height, the picture across the window from its row ${Math.round(i.skyTop * 720)} down to the horizon`);
   await t.close();
 }
 
@@ -481,7 +481,9 @@ if (want('alloc')) {
     console.log(`     ${l}: objects made again and again — the lab's own code ${kb(sum.own[0])} KB / s · three.js ${kb(sum.three[0])} · the engine's own ${kb(sum.engine[0] + sum.other[0])} — once only: own ${kb(sum.own[2])} · three.js ${kb(sum.three[2])} — boxed numbers: own ${kb(sum.own[1])} · three.js ${kb(sum.three[1])} KB / s (${restarts} restarts in ${S} s)`);
     for (const [name, v] of [...top].sort((a, b) => b[1] - a[1]).slice(0, 5)) console.log(`       ${kb(v).padStart(6)} KB / s  ${name}`);
     ok(sum.own[0] / 1024 / S <= 4, `ALLOC (${l}): ZERO GARBAGE IN PLAY — the lab's own code makes ${kb(sum.own[0])} KB of objects a second while a run is driven (the line: 4 — HIGH RISE's is 12)`);
-    ok(sum.three[0] / 1024 / S <= (l === 'night' ? 45 : 30), `ALLOC (${l}): three.js makes ${kb(sum.three[0])} KB / s of its own (its line: ${l === 'night' ? 45 : 30} — its render lists, a pass more under the bloom)`);
+    // (P2A: THE SOFT PASS is one more render call a frame — three.js's own lists cost ≈ 7 KB / s a call; the soft pass + the glow pass each
+    //  draw a scene of their own, two objects, so a call's cost is its floor. P1's lines were 45 / 30; measured now 48 / 30)
+    ok(sum.three[0] / 1024 / S <= (l === 'night' ? 56 : 37), `ALLOC (${l}): three.js makes ${kb(sum.three[0])} KB / s of its own (its line: ${l === 'night' ? 56 : 37} — its render lists: the soft pass, a pass more under the bloom)`);
     await t.close();
   }
 }

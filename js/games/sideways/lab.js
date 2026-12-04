@@ -53,7 +53,7 @@ const pinTier = /^[0-2]$/.test(q.get('tier') || '') ? Number(q.get('tier')) : -1
 const canvas = h('canvas.sw-canvas');
 const numEl = h('b.sw-num', '0'), bestEl = h('span.sw-best', '');
 const hud = h('div.sw-hud', h('div.sw-corners', numEl, h('span.sw-cap', 'CORNERS')));
-const hint = h('div.sw-hint', { hidden: true }, h('b', 'HOLD TO DRIFT'), h('span', SPLIT ? 'left side turns left · right side turns right' : 'release to straighten'), h('em.sw-go', 'TAP TO DRIVE'), bestEl);
+const hint = h('div.sw-hint', { hidden: true }, h('b', 'HOLD TO DRIFT'), h('span', SPLIT ? 'hold the side you turn to' : 'release to straighten'), h('em.sw-go', 'TAP TO DRIVE'), bestEl);
 // SPLIT's guide: a faint centre line + the two arrows at the bottom — gone after the run's first few presses
 const splitEl = h('div.sw-split', { hidden: !SPLIT, 'aria-hidden': 'true' }, h('i.sw-split-line'), h('span.sw-split-a.is-l', h('b', '◀'), 'LEFT'), h('span.sw-split-a.is-r', 'RIGHT', h('b', '▶')));
 const outNum = h('b.sw-out-num', '0'), outSub = h('span.sw-out-sub', '');
