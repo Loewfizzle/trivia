@@ -18,15 +18,22 @@
 .sw-cap { margin-top: 2px; font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.34em; padding-left: 0.34em; }
 
 /* ---- before the first tap */
-.sw-hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 13dvh); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+/* THE TITLE SCREEN (P2C): everything sits UNDER the parked car — how to play, ONE pink bar, THE STEERING's setting */
+.sw-hint { --fin: #ff4fd8; --fin-ink: #1c0519; position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
   text-shadow: 1.5px 0 0 #0b0618, -1.5px 0 0 #0b0618, 0 1.5px 0 #0b0618, 0 -1.5px 0 #0b0618, 0 3px 0 rgba(6, 3, 18, 0.85), 0 0 14px rgba(6, 3, 18, 0.9); }
 .sw-hint[hidden] { display: none; }
-.sw-hint b { font-family: var(--font-display); font-weight: 900; font-size: 26px; letter-spacing: 0.12em; }
-.sw-hint span { max-width: 92vw; font-size: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
-.sw-go { margin-top: 14px; font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: 0.3em; color: #ff8fe0; animation: sw-breathe 1.6s ease-in-out infinite; }
+.sw-hint > b { font-family: var(--font-display); font-weight: 900; font-size: 21px; letter-spacing: 0.12em; }
+.sw-hint > span { max-width: 92vw; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
+/* (the page's ONE pink main: the shell's end-screen BAR — a rounded rectangle, never a pill) */
+.sw-drive { pointer-events: auto; width: min(300px, 84vw); min-height: 56px; margin: 4px 0 2px; text-shadow: none; }
+/* THE LOGO's place on the page (the view draws the picture there, its black gone): under the corner tab, in the sky; never wider than
+   the picture's own pixels (--sw-logo-w: set by the page for this screen) */
+.sw-logo { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 60px); width: min(94vw, var(--sw-logo-w, 640px)); aspect-ratio: 1266 / 274; margin: 0 auto; pointer-events: none; }
+/* (on the title the score + the split guide wait: they come with the run) */
+.sw-app[data-state='ready'] .sw-hud, .sw-app[data-state='load'] .sw-hud, .sw-app:not([data-state]) .sw-hud { opacity: 0; }
+.sw-app:not([data-state='run']) .sw-split { opacity: 0; transition: none; }
 .sw-best { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; }
 .sw-best:empty { display: none; }
-@keyframes sw-breathe { 50% { opacity: 0.45; } }
 
 /* ---- SPLIT's guide (`?steer=split`): a faint centre line + the two arrows at the bottom; gone (a fade) after the run's first presses */
 .sw-split { position: absolute; inset: 0; pointer-events: none; opacity: 1; transition: opacity 0.6s ease; }
@@ -46,8 +53,7 @@
   text-shadow: 1.5px 0 0 #0b0618, -1.5px 0 0 #0b0618, 0 1.5px 0 #0b0618, 0 -1.5px 0 #0b0618, 0 0 10px rgba(6, 3, 18, 0.9); }
 .sw-steer-b { min-height: 46px; padding: 0 6px; background: rgba(9, 6, 22, 0.86); border: 1px solid rgba(190, 180, 255, 0.55); border-radius: 4px; color: #f1eeff; font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: 0.08em; cursor: pointer; touch-action: manipulation; }
 .sw-steer-b.is-on { border: 2px solid #ff8fe0; color: #fff; font-weight: 900; background: rgba(40, 10, 44, 0.92); }
-.sw-steer.is-top { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 122px); transform: translateX(-50%); display: none; }
-.sw-app[data-state='ready'] .sw-steer.is-top { display: grid; }
+.sw-steer.is-start { text-shadow: none; }
 .sw-out .sw-steer { margin-top: 14px; width: 100%; }
 
 /* ---- OUT: the score + ONE pink bar (the shell's end-screen BAR — css/components.css .final-bar: a rounded RECTANGLE, never a pill) */
@@ -82,4 +88,4 @@
 .sw-ext { display: inline-flex; align-items: center; min-height: 44px; color: #fff; text-decoration: underline; }
 @media (hover: hover) { .sw-sw:hover { border-color: #ff6fdc; } }
 
-@media (prefers-reduced-motion: reduce) { .sw-go, .sw-out { animation: none; } .sw-split { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sw-out { animation: none; } .sw-split { transition: none; } }

@@ -17,7 +17,7 @@ const ONE = tuneOf({ steer: STEER_ONE }), TWO = tuneOf({ steer: STEER_TWO });
 const spd0 = T => Math.floor(STAGES[0][COL.spd] * T.speedPct * FP / (10 * 100 * TICK_HZ));
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-const PURE = ['tables.js', 'tuning.js', 'course.js', 'engine.js', 'bot.js'];
+const PURE = ['tables.js', 'tuning.js', 'course.js', 'engine.js', 'bot.js', 'scenery.js'];   // (P2C: THE SCENERY — where the world's pieces stand — is pure too)
 
 test('THE TABLE: every entry is the rounded sine; the file is what its builder writes; the whole circle by symmetry', () => {
   assert.equal(SINQ.length, 1025); assert.equal(SIN_AMP, 16384);

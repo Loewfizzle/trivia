@@ -1,13 +1,14 @@
 # SIDEWAYS — the game's doc
 
-**NOT A GAME YET.** P1 + P2A + P2B (Dec 3 – 4 2026) = THE FEEL LAB only: the engine, the sim, one open test page. No GAMES row, no meta, no
+**NOT A GAME YET.** P1 + P2A + P2B + P2C (Dec 3 – 4 2026) = THE FEEL LAB only: the engine, the sim, one open test page. No GAMES row, no meta, no
 cartridge, no proof node, no server code. The owner's decisions: `docs/games/plan.md` "SIDEWAYS (Dec 3)" + "SIDEWAYS — the owner's
-decisions after P1 (Dec 3)" + "SIDEWAYS — the owner's verdict after P2A (Dec 3)". Game id `sw` (CSS prefix `sw-`; the code's folder is `js/games/sideways/` — `sw.js` at the root is the
+decisions after P1 (Dec 3)" + "SIDEWAYS — the owner's verdict after P2A (Dec 3)" + "… after P2B (Dec 4)". Game id `sw` (CSS prefix `sw-`; the code's folder is `js/games/sideways/` — `sw.js` at the root is the
 service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
 | P1 — THE FEEL LAB | Dec 3 2026 | `docs/games/passes/sideways-p1.md` | the pure integer engine (the baked direction table, THE COURSE, THE DRIFT, THE REPLAY), THE SIM + the ghost bots, /sideways-lab (the input, the view by day + night, THE FEEL METER, the switches, THE REPLAY LINE), the real car |
+| P2C — THE WORLD | Dec 4 2026 | `docs/games/passes/sideways-p2c.md` | THE BRIDGE (the owner's paintings built in code: two stepped Art Deco towers, the arch + the sunburst crown that fade over the car, sweeping cables, even hangers; neon + strings of lights by night; `bridgeFlash` — P3's hook) · THE TOWERS THROUGH THE CLOUDS (six variants, in the soft pass, following the sky's stage) · THE BILLBOARDS (Kenney's frame, three pictures) · THE TITLE SCREEN (the logo "DRIFT", its black gone; ONE pink bar) · THE SCENERY (where it all stands = f(the course), pure) |
 | P2B — THE TUNE + THE ROAD | Dec 4 2026 | `docs/games/passes/sideways-p2b.md` | THE GHOSTING found + proven gone (the glow's twins + a depth pre-pass) · THE STEERING = A PLAYER SETTING (TWO THUMBS · ONE THUMB; NEXT dropped; LOG V3) · THE RETUNE (the bots re-ranked to real thumbs, a fast start, steeper + shorter stages, hairpins + S-bends + back-to-back corners, a narrower deck) · THE CALM CAMERA · THE ROAD (real asphalt + concrete, the paint by the shader, night gloss, street lamps, chevron signs from the course) |
 | P2A — THE FEEL FIXES + THE SKY | Dec 3 2026 | `docs/games/passes/sideways-p2a.md` | THE STEERING (ROAD-AHEAD · SPLIT · NEXT — part of the run), THE LOG V2 (the input events), THE STAGES + THE BRIDGES + GEAR UP, THE SKY (8 stages, the crossfade), THE WATER (mirrors the sky), THE CLOUDS, a placeholder bridge, FULL SHARPNESS + the soft pass + the tiers, THE STUTTER METER + the warm-up, NO PILLS |
 
@@ -29,13 +30,18 @@ js/games/sideways/lab.js      THE LAB's page — the input, the loop, the HUD, T
 js/games/sideways/view.js     THE VIEW (three.js) — the camera, the road, THE SKY, THE WATER, THE CLOUDS, the placeholder bridge, the bloom
 js/games/sideways/sky-data.js THE SKY's NUMBERS — GENERATED (scripts/build-sideways-assets.py): each stage's horizon + palette, the clouds' cells
 js/games/sideways/car.js      THE CAR — the GLB's reader (51 meshes → 7 pieces), the box wedge
-js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevron sign's frame (Kenney's models through the car's reader), the sign's face
-sideways-lab.html · css/sideways-lab.css · assets/sideways/models/car.glb · lamp.glb · sign.glb + CREDITS.md · assets/sideways/sky/*.webp + CREDITS.md
+js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevron sign's frame (Kenney's models through the car's reader), the sign's face;
+                              (P2C) THE BILLBOARD — Kenney's frame, its panel leaning back to the overhead camera, the picture's plane
+js/games/sideways/scenery.js  THE SCENERY (P2C) — WHERE the world's pieces stand = f(the course): bridgeAt · towerAt · boardAt. PURE, as the engine
+js/games/sideways/world.js    THE WORLD's SHAPES (P2C) — Deco BLOCKS (one instanced unit box): THE BRIDGE's template for every stage row, the
+                              six tower variants, the blocks' shaders, the windows' picture. No three.js of its own (the unit tests read it)
+sideways-lab.html · css/sideways-lab.css · assets/sideways/models/car.glb · lamp.glb · sign.glb · billboard.glb + CREDITS.md · assets/sideways/sky/*.webp + CREDITS.md
 assets/sideways/road/asphalt.webp · asphalt-normal.webp · concrete.webp · concrete-normal.webp + CREDITS.md
+assets/sideways/world/boards.webp + CREDITS.md · assets/sideways/title/logo.webp + CREDITS.md   (P2C)
 scripts/sideways-sim.mjs · scripts/build-sideways-assets.py · tests/fixtures/sideways-seeds.mjs · tests/sideways-*.test.mjs
 tests/integration/sideways-lab.mjs + sideways-cross.mjs
 ```
-The five engine files (`tables` · `tuning` · `course` · `engine` · `bot`) are **PURE + INTEGERS ONLY + CROSS-ENGINE SAFE**: no DOM, no
+The six pure files (`tables` · `tuning` · `course` · `engine` · `bot` · P2C's `scenery`) are **PURE + INTEGERS ONLY + CROSS-ENGINE SAFE**: no DOM, no
 three.js; only `Math.floor` + `Math.imul`; never a sine, a root, a power, a float literal, a float in the state, `Math.random`, a clock or
 a frame time (`tests/sideways-engine.test.mjs` "THE LINT" reads the sources). Their dice are the project's existing integer ones:
 LIGHTS OUT's xorshift32 (`js/games/lightsout/rng.js` — shifts, xors, `Math.imul`) seeded through `core/rng.js#hashString`.
@@ -215,9 +221,27 @@ It prints both steering modes (each on the SAME roads: a seed's road does not de
 OPEN (no gate), UNLISTED (noindex nofollow, linked from nowhere), **ZERO SERVER CALLS** — no Firebase, no `/api`, no socket: every
 request is the site's own file, a font, or three.js (0.160, the READABLE build, from its CDN — JAYWALK's, to the letter). It keeps two
 things: this browser's best score (`localStorage sw:lab:best`) + its steering choice (`sw:lab:steer`). In THE PAGES LOAD list (`kit/page-loads.mjs`).
+- **THE TITLE SCREEN (P2C — the lab's start screen; the owner's pick: THE LOGO "DRIFT").** Before the first tap:
+  - **THE LOGO** = `assets/sideways/title/logo.webp` — the owner's `title\v3\title-4-drift.png` ("made with Grok for this game":
+    slanted capitals with speed trails, violet → cyan, a crisp white edge), CROPPED to the word + its trails (1266 × 274 of its
+    1280 × 720), saved LOSSLESS, **still on PURE BLACK** (never keyed). The VIEW draws it — one quad in the screen's own space, the
+    main picture's last draw — **so the black vanishes**: `out = logo + (1 − its brightest channel) × the scene` (a premultiplied
+    blend; the picture's own bytes go to the screen as they are). Wherever the picture is black the scene is untouched; a letter's
+    own brightest channel is never darkened: **never a black box, never a dark fringe** (proven on the finished picture: "THE
+    PROOFS" — `title`). **ITS OWN SIZE, never upscaled:** its box on the page is `min(94 vw, 640 px, the picture's own pixels on this
+    screen)` — 367 pt at 390 @3 = 1,101 of its 1,266 px. It sits under the corner tab, in the sky.
+  - **NIGHT:** the logo straight over the scene. **DAY:** a SOFT DARK BACKING behind it (the same quad: whole behind the word, 0.5
+    at the most, fading to nothing across a margin that always lies inside the screen) — the violet → cyan + the white edge stay
+    vivid on the pastel skies.
+  - **The car parked on the start line with the world behind it** (the current look, stage 1; its lamps + their pools on by night)
+    — the game's own camera: the run starts from this very picture.
+  - **Under the car:** HOLD TO DRIFT + the steering's own hint · **ONE pink main button** — the shell's end-screen BAR (`.final-bar`:
+    a rounded RECTANGLE, 300 × 56 pt, 12 px corners; no pill anywhere, gold never a button) saying TAP TO DRIVE (its own press +
+    lift; a tap anywhere on the stage drives too) · THE STEERING's setting. CORNERS + the split guide wait for the run; the logo
+    fades out in the run's first quarter second.
 - **THE STEERING's SETTING (P2B):** a clear two-choice control — `STEERING · [● TWO THUMBS] [ONE THUMB]`, two plain rectangles (NO
   PILLS; 146 × 46 pt at 390), the one in force MARKED (its ● + a thicker bright frame + bolder letters + `aria-pressed` — never the
-  colour alone). On the START LINE it sits under CORNERS (over the road ahead, never over the car); on the OUT card under DRIVE AGAIN;
+  colour alone). On the START LINE it sits in the title's block, under the parked car (P2C — P2B had it under CORNERS); on the OUT card under DRIVE AGAIN;
   in a run it is gone (the steering is part of the run: `setSteer` refuses in `run`). Its press + lift are its own (the stage never
   hears it: no run starts). **REMEMBERED on the device** (`localStorage sw:lab:steer` — written only by the control). `?steer=one|two`
   is ONE VISIT's (never saved); with neither, TWO THUMBS. A choice made on the start line begins the same road again under the other
@@ -245,7 +269,12 @@ things: this browser's best score (`localStorage sw:lab:best`) + its steering ch
   the four sky stages, the clouds, the ripple map, (P2B) the road's four pictures + the chevrons' own, the lamp + sign models —
   are decoded off the frame + uploaded, two frames of every pass are drawn (every
   program compiles + links there), and only then the page says TAP TO DRIVE (`state` `load` → `ready`; a tap before it starts
-  nothing). A look that turns mid-run uploads its own four first, then turns.
+  nothing). A look that turns mid-run uploads its own four first, then turns. **P2C — THE WORLD is warmed the same way:** its two
+  pictures (the billboards' faces, the logo) + the windows' picture are uploaded there; every shape is a TEMPLATE laid there; the
+  road's layout is RUN SIXTY TIMES before the first drive (`view.settle` — code that runs once is run slowly and makes garbage of
+  every number it touches: by the first drive the engine has the layouts compiled); and for the two warm frames a bridge + a
+  billboard STAND IN on the start line (`view.prime` — the start line's window has no bridge: its programs, its twin's, its
+  shadow's would otherwise compile at the first bridge). A whole run compiles nothing, loads nothing.
 - **THE PANEL** (the LAB tab, the top-left corner, 44 pt of touch — CLOSED by default; `?panel=1` opens it): **THE FEEL METER** — fps ·
   frame time p95 / p99 · frames over 20 ms this run · **PRESS → DRAWN** in frames + ms, p50 / p95 · **THE STUTTER METER** (below) ·
   the draw calls + triangles + the canvas's size + the soft pass's + the sharpness tier · **THE STEERING** in force (in words) + the
@@ -270,7 +299,8 @@ things: this browser's best score (`localStorage sw:lab:best`) + its steering ch
   `?cam=calm` (THE CALM CAMERA) · `?glow=p2a` (THE GHOSTING as P2A shipped it — the A/B) · `?glow=flat` (the glow with no occluders) · `?seed=N` ·
   `?look=day|night` · `?stage=1..4` (pins a sky stage) · `?from=N` (start N stages up; ≥ 8 = the hardest road) · `?car=box` ·
   `?paint=<hex>` · `?turn=N` · `?grip=N` · `?assist=N` (0 = off) · `?speed=<percent>` · `?tier=0|1|2` · `?dpr=N` · `?aa=0|1` ·
-  `?bot=ace|great|decent|first|novice` (a ghost drives — the tests' + the speed check's driver) · `?panel=1` · `?live=1`.
+  `?bot=ace|great|decent|first|novice` (a ghost drives — the tests' + the speed check's driver) · `?panel=1` · `?live=1` ·
+  (P2C) `?gear=flash` (THE BRIDGE's FLASH at GEAR UP — P3's hook, a simple version).
 
 ## THE VIEW (`view.js`)
 - **THE GHOSTING — found + proven gone (P2B; the owner's screenshots: glowing tube lines across the road + the sky, worst in a run's
@@ -334,10 +364,8 @@ things: this browser's best score (`localStorage sw:lab:best`) + its steering ch
   faces the oncoming car — but only 0.4 of the road's heading: the rest of the way it turns to the camera (which never turns), so its
   arrows read at 390 pt (a face is ≈ 48 × 30 pt at the car's distance). ONE instanced mesh for the frames, ONE for the faces; by night
   the faces glow through the bloom.
-- **THE PLACEHOLDER BRIDGE** (P2A — P2B builds the real Art Deco one to the owner's paintings): where the road's samples say `pb`, two
-  plain towers (a leg either side of the deck, 12 m above it) at 22 % + 78 % of the span, a straight main cable between them on each
-  side, straight back stays down to the deck at both ends (by night the cables are neon lines) — in the piers' own instanced draw.
-  Nothing spans the road (no tunnel: the car is never hidden from the overhead camera).
+- **THE WORLD (P2C)** — the bridge, the towers through the clouds, the billboards: its own section below ("THE WORLD"). (P2A's
+  placeholder bridge — two plain towers + straight cable lines in the piers' draw — is gone.)
 - **THE SKY** (P2A): **ONE BACKDROP up the screen — never a 360° wrap** (the camera never turns): a full-screen draw that is the main
   picture's first (`BACK_F`). Above the horizon line: THE BAND — the stage's picture ACROSS THE SCREEN, sampled at full size with
   mipmaps. An upright phone shows the WHOLE sky at 91 % of the picture's own size (1170 of its 1280 px: never upscaled), the band ≈ a
@@ -378,6 +406,72 @@ things: this browser's best score (`localStorage sw:lab:best`) + its steering ch
   accounting (`sideways-lab.mjs --only=alloc`): the lab's own code makes ≈ 2 KB of objects a second in play (the guard's line: 4).
   three.js's own: 48 (night) · 30 (day) KB a second — a render call costs ≈ 7; the soft pass is one more than P1 had.
 
+## THE WORLD (P2C — `scenery.js` says WHERE, `world.js` says WHAT, `view.js` draws; the owner's verdict after P2B: `docs/games/plan.md`)
+**WHERE EVERYTHING STANDS = f(the course)** (`scenery.js` — PURE + INTEGERS ONLY + CROSS-ENGINE SAFE, in THE LINT with the engine's
+files): the same bridge towers, skyscraper tops and billboards for every player, in every engine. It never touches the road's own dice
+(a place = a whole-number HASH of the run's seed — `C.sd` — and a slot, read with the road's own samples); nothing in it is a rule
+(the engine never reads it, a replay never depends on it). It reads only samples that are built: a slot's `k + REACH` (200) — the
+view's window ends 359 samples past the car's, the engine keeps 640 built (a unit test holds the two numbers apart, and proves the
+answers are the same on a road built no further than a run has it).
+
+- **THE BRIDGE** (replaces the placeholder — the look target: the owner's two approved paintings, `Downloads\grok\sideways\look\bridge\`
+  `bridge-day.png` + `bridge-night.png`; ours runs STRAIGHT up the screen under an overhead camera). `scenery.js#bridgeAt` → its first
+  sample, its row's length, its two towers at `TOWER_A` 22 % + `TOWER_B` 78 % of the span. `world.js` lays a TEMPLATE for every row of
+  THE STAGES behind the opening (its length + its deck's width are the row's — 384 to 404 blocks):
+  - **two stepped ART DECO TOWERS**, cream with mint + salmon: each has two LEGS that stand **OUTSIDE the deck** (their inner face
+    0.2 m past the barrier's outer face — never over the road or its shoulders: a unit test reads every block) — a pier sinking into
+    the clouds, three setbacks (each with a mint rim), salmon fins, a saddle at 14.4 m — and **THE HEAD** that spans the road: THE
+    TALL ARCH (a half ellipse, 8.6 m at the legs → 13 m at its top), the beam over it, two setbacks, and **THE SUNBURST CROWN** (nine
+    rays fanning from the top setback, each wider at its tip, to 23.4 m).
+  - **the main cables** in big sweeping curves — up from the deck's near end, over the near saddle, sagging to 2.6 m at mid-span, over
+    the far saddle, down to the far end — in the legs' own plane (outside the barrier), **thin hangers at EVEN spacing** (every ≈ 3 m)
+    down to a SIDE DECK (a cream walk 2.7 m wide either side, with an outer rail). The road's own deck + barriers + tubes run straight
+    through.
+  - **NIGHT:** the towers outlined in NEON TUBES (the rims + the fins + the arch: pink + cyan, as painted), the sunburst five pink
+    rays with dark ones between, **the main cables traced by strings of lights** (a bead at each cable piece's middle), the hangers
+    glowing softly, the deck edges lit (the walk's rails: cyan on the left, pink on the right — the road's own tubes the other way
+    round) — through the existing bloom: the bridge's TWIN in the glow's scene rides the bridge (P2B's fix) and is its own occluder
+    (its bodies are drawn black, with their depth).
+  - **READABILITY (the overhead camera):** the legs never hide anything (outside the deck, they lean away from the road). THE HEAD
+    would be between the camera and the car just after the car has passed under it — so it **FADES as the car comes under it**: whole
+    while its tower is 15 m or more ahead of the car, gone at 3 m (and behind the car) — in the picture, in the glow's twin and in its
+    shadow. Proven frame by frame the whole way across at 390 / 402 / 430 ("THE PROOFS" — `world`). What it costs: while a head is
+    WHOLE it hides a strip of the bridge's own straight, never nearer than ≈ 20 m ahead of the car.
+  - **ONE instanced draw** (a unit box a block; + its twin by night, + its shadow by day: the legs, the cables and the head cast on
+    the deck). A new bridge in the window = ONE copy of its template into the blocks' buffers (four typed-array `set`s).
+  - **THE FLASH — P3's hook:** `view.bridgeFlash(t)` — the neon runs along the cables + the towers in sequence, `t` = its place along
+    the bridge (0 the near end … 1 the far end; under 0 = none). A simple version is wired: `?gear=flash` runs it once at GEAR UP
+    (84 ticks). P3 gives it its sound + its shape.
+- **THE TOWERS THROUGH THE CLOUDS:** Art Deco skyscraper TOPS rising out of the cloud layer beside the highway — stepped setbacks,
+  vertical fins, spires, a sunburst or a stepped crown: **six variants** (the ziggurat · the sunburst · the shoulders · the cross ·
+  the stepped crown · the obelisk; 19 – 28 blocks each), five pastel tints, four neon pairs. `scenery.js#towerAt`: a slot every 20 m
+  either side, a tower in ≈ 60 % of them, its middle 22 – 40 m from the centre line (pushed out until its whole footprint is 14 m
+  clear of every piece of road within 96 m — left out when three pushes are not enough), **its tip 8 – 24 m BELOW the deck**.
+  - **They are drawn IN THE SOFT PASS** (half size, under the road): a tower can never cross the deck or the near barriers, and it is
+    softer + hazier than the road by construction — it frames the road, it never competes with it. Between the lower cloud layers
+    and the near one (the clouds are TWO draws now): a tower rises out of the far + middle clouds, the near ones drift across it; its
+    shaft fades into the clouds (−42 … −78 m).
+  - **DAY:** pastel Deco (salmon, mint, cream, rose, powder blue) lit by the sun, washed by the stage's own light (the sky at its
+    horizon). **NIGHT:** dark silhouettes in the stage's upper sky, NEON TRIMS on every setback, rows of LIT WINDOWS (a baked
+    64 × 64 picture — never a window's own geometry; ≈ 45 % lit, dim), glowing through the bloom (their twin; its glow is kept under
+    the screen's horizon line — the soft pass is only laid in there). **They follow the GEAR UP crossfade** (the same two stage
+    colours, the same fade).
+  - **ONE instanced draw** (+ the twin by night): the towers of the window are laid again only when the window has moved on a whole
+    slot (20 m) — each one a tight loop over its variant's template (scaled, moved, tinted: typed arrays only). Parallax is the
+    perspective's own (they are 8 – 80 m below the deck).
+- **THE BILLBOARDS:** Kenney's "Racing Kit" billboard (CC0; its banner blanked in the delivery) with three faces — the chrome
+  flamingo (twice as often), the neon palm, the cocktail glass ("made with Grok for this game"). `scenery.js#boardAt`: a slot every
+  48 m (half way between two street lamps), one in ≈ 350 – 450 m of road: never within 24 m of a bridge, never two within 144 m, only
+  where the road runs within 22° of up the screen, **on the INSIDE of the corner that comes next** (the chevrons own the outside; the
+  camera leans to the inside — the board is on screen). It stands OUTSIDE the barrier.
+  - A billboard read from 58° overhead is a sliver — so its PANEL is hinged on the scaffold's top and LEANS BACK 0.6 rad toward the
+    camera (the model's own parts, re-posed once in `props.js`; the scaffold stands half as tall under it); the picture is ours, a
+    plane just in front of the panel, 5.2 × 2.9 m (16 : 9 — ≈ 68 × 35 pt at 390). It turns half way with the road + 0.3 rad in toward
+    it; the rest of the way it faces the camera.
+  - **Instanced:** the frames (the lamps' own material + shadow), the faces (ONE 640 × 1080 picture holds the three), the faces'
+    twin (by night the faces are lit + glow softly through the bloom).
+- **THE TITLE SCREEN** — "THE LAB" above.
+
 ## THE ASSETS (P2A — `python -P -E scripts/build-sideways-assets.py` COPIES the owner's delivery; `Downloads\grok\sideways` is only read)
 - **`assets/sideways/sky/night-1 … night-4.webp` · `day-1 … day-4.webp`** — THE 8 STAGES (made with Grok for this game: no credit
   needed): night = `look\sky\sky-N1-purple.png` + `look\sky\v2\sky-N2-magenta.png` · `sky-N3-teal.png` · `sky-N4-midnight.png`; day =
@@ -407,8 +501,21 @@ things: this browser's best score (`localStorage sw:lab:best`) + its steering ch
 - **The credits ship on the page** (a `.md` never deploys): the lab's panel names the asphalt + the concrete (ambientCG, CC0) and the
   lamps + the signs' frames (Kenney, CC0) beside the car's CC BY line. CC0 asks for no credit; these are courtesy lines. (The delivery
   has no new CC BY item in use: the two CC BY sounds wait for P3.)
-- NOT USED YET (the delivery keeps them): the bridge paintings (`look\bridge\`), the title (`title\v2\`), the billboards + the Kenney
-  billboard model, the 4096 × 2048 skies (a 360° wrap: the camera never turns), the concrete's roughness map, the particle pack, the sounds (P3).
+- **THE WORLD's files (P2C — `--only=world`):**
+  - `assets/sideways/models/billboard.glb` — the owner's `models\billboard-kenney-billboard-blankface.glb` (Kenney "Racing Kit"
+    billboard, CC0; its banner blanked in the delivery), BYTE FOR BYTE (11,972 bytes, 136 triangles, four materials: `grey` its
+    scaffold · `bark` + `road` + `tankco` its panel).
+  - `assets/sideways/world/boards.webp` — THE BILLBOARDS' three faces (`look\billboards\`: `billboard-3-chrome-flamingo.jpg` ·
+    `billboard-1-neon-palm.jpg` · `billboard-2-cocktail-glass.jpg` — made with Grok for this game), each 1280 × 720 → 640 × 360
+    (a face is ≈ 68 pt wide on a phone: 204 px at 3×), one over the other in ONE 640 × 1080 picture, q 88: **68 KB**.
+  - `assets/sideways/title/logo.webp` — THE LOGO (`title\v3\title-4-drift.png`, made with Grok for this game): the crop x 0 … 1266,
+    y 208 … 482 (the word + its trails + 18 px), **never resized**, still on pure black, LOSSLESS (**225 KB** — a lossy save rings
+    30 levels off its crisp white edge); its outer rim is checked to be exactly black.
+  - `CREDITS.md` in `world/` + `title/` + the Kenney line added to `models/` — and the same lines on the lab's panel.
+  - THE BRIDGE + THE TOWERS THROUGH THE CLOUDS ship NO file: they are built in code (`world.js`). The bridge's two paintings
+    (`look\bridge\` — bridge concept art made with Grok for this game) are the look target only: read, never shipped.
+- NOT USED (the delivery keeps them): title v1 + v2 + v3's other four (the owner picked `title-4-drift`), the 4096 × 2048 skies (a
+  360° wrap: the camera never turns), the concrete's roughness map, the particle pack + the sounds (P3).
 
 ## THE CAR (`car.js` · `assets/sideways/models/`)
 - **"80s Car" by Nick Ladd, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Poly Pizza
@@ -458,11 +565,40 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   look + **THE GHOSTING's fix** (the twins ride both matrices, the occluders, the depth buffer), zero garbage as source, **THE ROAD**
   (the delivery's files, the paint at the rule's edge, the gloss with no second render, the lamps + chevrons instanced from the
   course, the credits on the page), **THE CALM CAMERA**, the car's file + credit.
+- `tests/sideways-world.test.mjs` (P2C) — **THE SCENERY** (the bridge: every one of its samples names the same bridge, its row's
+  length, its towers at 22 % + 78 %, straight up the screen · the towers through the clouds: the same answer on the same road, six
+  variants + five tints all coming up, every tip 8 – 24 m under the deck, **the nearest tower EDGE ≥ 2.5 m outside the widest deck's
+  barrier** · the view's promise: the same towers + billboards on a road built no further than a run has it · the billboards: never
+  by a bridge, never two within 144 m, the inside of the next corner, the road within 22° of up the screen) · **THE BRIDGE's shape**
+  (a template for every row; **nothing but THE HEAD reaches in past the barrier's inner face**; the head over the road's span, above
+  the arch's springing, the two the same; four legs into the clouds; each cable ONE unbroken line from the deck's near end over both
+  saddles to its far end; the hangers evenly spaced) · **THE TOWERS' six variants** (a tip, trims that are neon by night, windowed
+  bodies, a shaft, a footprint the scenery's clearance covers) · THE WORLD's FILES (the billboard byte for byte, the faces'
+  picture, the logo: lossless, the delivery's crop, the view's own numbers; the build never edits the delivery, never keys or
+  resizes the logo; the credits in the repo AND on the page) · THE WORLD + THE TITLE in the view as source (one draw a piece + its
+  twin, the head's fade in the picture + the twin + the shadow, the towers in the soft pass, the glow's cut at the horizon, the
+  blend, the backing, ONE pink bar, no pills, everything warmed behind the opening, the skyline's layout garbage-free).
 - `tests/integration/sideways-cross.mjs "<chromium>"` — Node = Chromium = WebKit (both modes, the stages, the course itself with its
-  meaner corners + chevrons).
+  meaner corners + chevrons; **P2C: THE SCENERY** — the bridges' towers, the towers through the clouds, the billboards of 5.5 km on
+  three seeds, number for number).
 - `tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=…]` — the lab in a real browser (sections: load · input ·
-  run · out · **steer** (+ THE SETTING by real touches) · sky · **ghost** · **road** · look · **camera** (+ the calm camera) · shots ·
-  speed · stutters · alloc · webkit).
+  run · out · **steer** (+ THE SETTING by real touches) · sky · **ghost** · **road** · look · **camera** (+ the calm camera) ·
+  **world** · **title** (P2C) · shots · speed · stutters · alloc · webkit).
+  - **`world` (P2C):** at 390 / 402 / 430, night + day, a ghost drives to the first bridge and across it. PLACED FROM THE COURSE:
+    every new window, the view's towers / billboards / bridge are read against `scenery.js` on the page's own course (place,
+    variant, tip · sample, side, face, outside the barrier · first sample, place, row). **THE BRIDGE's READABILITY, every frame:**
+    the legs' shapes on screen (each solid block's hull) never cover the car (its middle + four corners) or the road ahead (the
+    centre line + both painted edges, 70 m); THE HEAD's shape never covers the car while any of it shows (the shader's own fade),
+    never the road within 12 m of the car while it shows; the nearest road under a WHOLE head is reported. Nothing loaded, nothing
+    compiled as the world comes up the road; the draw calls; the towers' tint through the GEAR UP's fade; `?gear=flash`; the
+    bridge's shots (five moments × three phones + the wide window × day + night).
+  - **`title` (P2C):** both looks × 390 / 402 / 430 + 1440 × 900. The logo's box (centred, on screen, under the tab, well above the
+    car), ITS OWN SIZE (the picture's pixels drawn ≤ its own 1,266); everything else under the parked car; ONE pink bar (a rounded
+    rectangle — its radius against its height), THE STEERING's rectangles; **THE BLACK VANISHES — read off the finished picture**
+    (the same frame drawn without the logo, then with it): the quad lies inside the screen and its outer ring is the scene's own
+    (never a box), nothing changes outside it; by NIGHT no pixel is darker in all three channels (no fringe, no backing); by DAY
+    the margin is darker by a soft backing — measured as a share of the scene's light, never a hard step from one pixel to the
+    next; the logo is vivid (its white edge, cyan, violet counted). The bar + a tap anywhere drive; the logo is gone in the run.
   - **`ghost` — THE GHOSTING's proof, read off the FINISHED PICTURE:** the same frame is drawn twice (without the glow added, then with
     it) and read back. A GLOW cell = one the glow made brighter; a SOURCE = a visible glowing thing in the picture without the glow
     (a tube's own colour; the car, a lamp's glass, a sign's face where the view says they stand). EVERY glow cell must lie within the
@@ -475,7 +611,7 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
 
 ## WHAT IS NOT BUILT (on purpose — the lab comes first)
 A GAMES row / meta / cartridge · the proof node (`docs/match-kit.md` "THE PROOF TREE" — the engine's run + replay are its shape, nothing
-is wired) · ghosts on one seed (a match) · the controller (a HOLD channel in the kit — with the matches pass) · the real Art Deco
-bridge (the owner's paintings — still the placeholder), the title (`sideways-title-v2-A.png`) · OBSTACLES (the owner: only if the
-retuned road still feels easy) · **P3:** PERFECT (judged by the engine from the replay), the sounds (GEAR UP, the backfires) · the end
-screen, the board, a GEAR UP cue on the HUD · the steering setting's home in the real game (the lab holds it for now).
+is wired) · ghosts on one seed (a match) · the controller (a HOLD channel in the kit — with the matches pass) · OBSTACLES (the
+owner: only if the retuned road still feels easy) · **P3 = THE WOW:** the effects (THE BRIDGE's FLASH has its hook —
+`view.bridgeFlash`), PERFECT (judged by the engine from the replay), every sound (GEAR UP, the backfires) · the end screen, the
+board, a GEAR UP cue on the HUD · the steering setting's home + the title's home in the real game (the lab holds both for now).

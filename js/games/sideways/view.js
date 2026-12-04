@@ -11,8 +11,13 @@
 //   THE ROADSIDE (P2B) STREET LAMPS along the barriers (ONE instanced mesh; by night their glass glows + a soft pool lies on the road —
 //                a glow quad + the bloom, never a real light) · THE CHEVRONS on the OUTSIDE of sharp corners + hairpins (the course's
 //                own `pt` samples: the same for every player) — the sign's frame instanced, its face a plane the game draws.
-//   THE BRIDGE   (P2A: a PLACEHOLDER — P2B builds the real one) where the road's samples say "bridge": two plain towers either side of the
-//                deck + straight cable lines.
+//   THE WORLD    (P2C — world.js builds the shapes, scenery.js says where they stand: f(the course), the same for every player)
+//                THE BRIDGE where the road's samples say "bridge": the owner's approved paintings built in code — two stepped ART DECO
+//                towers (legs OUTSIDE the deck; the arch + the sunburst crown span the road and FADE as the car comes under them), the
+//                main cables in sweeping curves, hangers at even spacing; by night neon outlines + strings of lights. ONE instanced draw.
+//                THE TOWERS THROUGH THE CLOUDS: Art Deco skyscraper tops, six variants, ONE instanced draw IN THE SOFT PASS (under the
+//                road, softer than it), following the sky's stage. THE BILLBOARDS: Kenney's frame + three pictures, instanced.
+//   THE TITLE    (P2C) THE LOGO over the scene on the start line: a picture on pure black, drawn so the black vanishes.
 //   THE SKY      ONE BACKDROP up the screen (the camera never turns: never a wrap) — a band across the top of the view, drawn at FULL
 //                sharpness, with mipmaps: the picture ACROSS THE SCREEN (a phone shows it at its real size, the whole sky; a wide window
 //                shows its lower rows — the sun + the skyline — the band never taller than BAND_MAX of the screen). 4 stages a look; a
@@ -27,18 +32,26 @@
 //   ZERO GARBAGE IN PLAY: every buffer, vector and matrix is made at the start; a frame allocates nothing.
 // createView({ canvas, car, props }) → { size, warm, setLook, setPaint, setCar, reset, frame, info, work, dispose }
 import * as THREE from 'three';
-import { MASK, stageRow } from './course.js';
-import { FP, A16, DS, PER_M, COL } from './tuning.js';
+import { MASK } from './course.js';
+import { FP, A16, DS } from './tuning.js';
 import { SKY, SKY_W, SKY_H, CLOUD_ATLAS } from './sky-data.js';
-import { LAMP_HEAD, FACE, SIGN_SCALE } from './props.js';
+import { LAMP_HEAD, FACE, SIGN_SCALE, BOARD } from './props.js';
+import { bridgeAt, towerAt, boardAt, BR, TW as TWR, BD, TOWER_EVERY, BOARD_EVERY, BOARD_AT } from './scenery.js';
+import { createBlocks, bridgeTemplates, towerTemplates, windowTexture, DECO_V, DECO_F, DECO_GLOW_F, BRIDGE, BRIDGE_MAX, SKY_MAX, SKY_FLOOR } from './world.js';
 
 const TAU = Math.PI * 2, RAD_A = TAU / A16, STEP_M = DS / FP;
 const BACK = 96, FRONT = 448, NS = BACK + FRONT, CHUNK = 8;          // the ribbon's window: 48 m behind … 224 m ahead; rebuilt every 4 m
 const SHOULDER = 1.6, WALL_H = 0.95, WALL_T = 0.55, DECK_T = 2.2;     // metres: the edge line → the barrier; the barrier; the deck
-const WATER_Y = -70, PIER_EVERY = 64, MAX_PIERS = 24, MAX_PARTS = MAX_PIERS * 2 + 24;
+const WATER_Y = -70, PIER_EVERY = 64, MAX_PIERS = 24, MAX_PARTS = MAX_PIERS * 2;
 const PIER_FOOT = -44;                                                // (a pier's foot: deep in the clouds — it fades out long before)
-const TOWER_H = 12, TOWER_W = 2.4, CABLE_T = 0.5;                     // THE PLACEHOLDER BRIDGE: its towers above the deck, its cables
 const SKY_URL = 'assets/sideways/sky/', WATER_URL = 'assets/freefall/fx/water-normal.webp', ART_REV = 1;
+/** THE WORLD's pictures (P2C): the billboards' three faces · THE LOGO */
+const WORLD_URL = 'assets/sideways/world/', TITLE_URL = 'assets/sideways/title/', WORLD_REV = 1;
+/** THE BILLBOARDS (P2C): the most in the window · its foot below the deck's line (metres) · the gap from the barrier to its near end ·
+ *  how far its face turns in toward the road (radians) · the share of the road's heading it turns with (the rest of the way it faces the camera) */
+const MAX_BOARDS = 8, BOARD_Y = -0.9, BOARD_OUT = 0.6, BOARD_IN = 0.3, BOARD_YAW = 0.5;
+/** THE LOGO: the build's crop of the owner's picture, px (its own size — it is never drawn larger) · the most it is wide on a wide window (CSS px) */
+export const LOGO = Object.freeze({ w: 1266, h: 274, file: 'logo.webp', most: 640 });
 const ROAD_URL = 'assets/sideways/road/', ROAD_REV = 1;
 /** a tile of the asphalt · of the concrete, metres (real-world scale: the pictures are a few metres of ground) */
 const TILE_A = 5, TILE_C = 3;
@@ -58,12 +71,12 @@ const LOOKS = {
   day: {
     hemiSky: 0xfff4ec, hemiGround: 0x8f879c, hemi: 1.55, sun: 2.9, sunColor: 0xfff1d6,
     road: 0xaeb0bf, wall: 0xdad6de, pier: 0xd9d2de, tower: 0xf3ead8, cable: 0x5a5468,
-    asK: 1.15, concK: 1.75, pole: 0x8d8c9a, glass: 0xf4efe2, dark: 0x1c1d26,
+    asK: 1.15, concK: 1.75, pole: 0x8d8c9a, glass: 0xf4efe2, dark: 0x1c1d26, body: 0xffffff, boardK: 0.96, titleBack: 0.5,
   },
   night: {
     hemiSky: 0x7a76d6, hemiGround: 0x2a1a4a, hemi: 2.1, sun: 0.9, sunColor: 0x9aa6ff,
     road: 0x8d88bd, wall: 0x5a5590, pier: 0x3d3868, tower: 0x6f66c4, cable: 0xff5fd0,
-    asK: 1.25, concK: 1.7, pole: 0x4a4580, glass: LAMPLIGHT, dark: 0x0b0a14,
+    asK: 1.25, concK: 1.7, pole: 0x4a4580, glass: LAMPLIGHT, dark: 0x0b0a14, body: 0x5a4aa8, boardK: 1.05, titleBack: 0,
   },
 };
 
@@ -172,6 +185,8 @@ function createBloom(renderer) {
       quad.material = add; add.uniforms.tMap.value = c.texture;
       renderer.autoClear = false; renderer.render(qs, qc); renderer.autoClear = auto;
     },
+    /** the glow target's height, px (the skyline's glow is cut at the screen's horizon line: its shader asks) */
+    height: () => a.height,
     dispose() { a.dispose(); b.dispose(); c.dispose(); quad.geometry.dispose(); blur.dispose(); add.dispose(); },
   };
 }
@@ -255,7 +270,8 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// ---- the piers + THE PLACEHOLDER BRIDGE's towers + cables: ONE instanced box. A pier sinks into the clouds (it fades with its depth).
+// ---- the piers: ONE instanced box (a column + a cap beam). A pier sinks into the clouds (it fades with its depth). (P2A's stand-in
+// bridge was drawn here too — kinds 1 + 2: P2C's real bridge has its own blocks, world.js.)
 const PART_V = `attribute float aKind; uniform vec3 uSunDir;
 varying float vY; varying float vLight; varying float vKind; varying vec2 vCu;
 void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vY = w.y; vKind = aKind; vCu = vec2(w.x + w.z, w.y) / ${TILE_C.toFixed(1)};
@@ -324,6 +340,31 @@ const FACE_F = `uniform sampler2D tSign; uniform float uK; varying vec2 vUv;
 void main() { gl_FragColor = vec4(texture2D(tSign, vUv).rgb * uK, 1.0);
   #include <colorspace_fragment>
 }`;
+// ---- THE BILLBOARDS' faces (P2C): ONE picture holds the three, one over the other (face 0 at its top); a board carries its own (`aFace`)
+const BFACE_V = `attribute float aFace; varying vec2 vUv;
+void main() { vUv = vec2(uv.x, (clamp(uv.y, 0.012, 0.988) + 2.0 - aFace) / 3.0);
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`;
+const BFACE_F = `uniform sampler2D tBoard; uniform float uK; varying vec2 vUv;
+void main() { gl_FragColor = vec4(texture2D(tBoard, vUv).rgb * uK, 1.0);
+  #include <colorspace_fragment>
+}`;
+// ---- THE TITLE (P2C): THE LOGO — a picture on PURE BLACK, drawn so the black VANISHES: what the picture adds stays, and the scene shows
+// through wherever the picture is dark (out = logo + (1 − its brightest channel) × the scene — a premultiplied blend: never a black
+// box, never a dark fringe; the picture's own bytes go to the screen as they are). By DAY a SOFT DARK BACKING lies behind it (`uBack`),
+// fading out toward the quad's edge — the quad is the logo's box + a margin (`uPad`, in logo boxes: small enough that the quad
+// never leaves the screen) the backing's soft edge lives in.
+const TITLE_V = 'uniform vec4 uRect; varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(uRect.xy + position.xy * uRect.zw, 0.0, 1.0); }';
+const TITLE_F = `uniform sampler2D tLogo; uniform float uA; uniform float uBack; uniform vec2 uPad; varying vec2 vUv;
+void main() {
+  vec2 q = (vUv - 0.5) * (1.0 + 2.0 * uPad) + 0.5;
+  vec3 L = vec3(0.0);
+  if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) L = max(texture2D(tLogo, q).rgb - 3.0 / 255.0, 0.0) * (255.0 / 252.0);
+  float top = max(L.r, max(L.g, L.b));
+  // the backing: whole behind the word, fading out across the margin — 0 at the quad's edge (the quad always lies inside the screen)
+  vec2 e = max(abs(q - 0.5) - vec2(0.46, 0.3), 0.0) / (vec2(0.04, 0.2) + uPad);
+  float back = uBack * (1.0 - smoothstep(0.0, 1.0, length(e)));
+  gl_FragColor = vec4((L + vec3(0.03, 0.018, 0.065) * back * (1.0 - top)) * uA, (1.0 - (1.0 - back) * (1.0 - top)) * uA);
+}`;
 
 /** THE CLOUDS' three layers: [depth (m, below the deck's 0), how many, width least … most (m), drift (m / s), opacity, wisps (0 … 1: the share)] — far first */
 // (the tile is sized for a wide desktop window; an upright phone sees a twentieth of it — so the field is DENSE: about a third of the
@@ -331,7 +372,10 @@ void main() { gl_FragColor = vec4(texture2D(tSign, vUv).rgb * uK, 1.0);
 const CLOUD_LAYERS = [[-54, 6, 80, 120, 0.5, 0.74, 0.55], [-33, 11, 48, 76, 0.9, 0.88, 0.3], [-16, 22, 26, 44, 1.5, 0.95, 0.15]];
 const CLOUD_N = CLOUD_LAYERS.reduce((a, l) => a + l[1], 0), TILE_X = 300, TILE_Z = 380;
 
-export function createView({ canvas, car: car0, props, antialias = null, glow: glowMode = '', calm = false }) {
+export function createView({ canvas, car: car0, props, antialias = null, glow: glowMode = '', calm = false, world = true }) {
+  /** `?world=0` — THE WORLD off (P2C's A/B: P2B's bare roadside — no bridge, no towers through the clouds, no billboards): the before of
+   *  the draw calls + the frame budget, and the ghost test's strict half (the road's own tubes, nothing else glowing) */
+  const WORLD = world !== false;
   /** THE CALM CAMERA (P2B — `?cam=calm`, a lab switch to test the owner's possible motion sickness; the normal camera is unchanged):
    *  HALF the sideways lead (× 0.36, ± 5.5 m — normal × 0.62, ± 11 m) · the lead itself EASES IN (4.5 a second, on top of the
    *  camera's own follow — normal: none, the lead jumps with the road) · NO SHAKE at OUT · the car's body does not roll in a slide */
@@ -364,7 +408,8 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); flat.needsUpdate = true;
   const skyU = { tA: { value: blank }, tB: { value: blank }, uFade: { value: 1 }, uBand: { value: 0.2 }, uHRow: { value: 0.76 }, uTop: { value: 0 } };
   const nightU = { value: 1 }, hazeU = { value: new THREE.Color() }, timeU = { value: 0 }, camU = { value: new THREE.Vector3() };
-  const softRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.SRGBColorSpace });
+  // (P2C: the soft pass has a DEPTH BUFFER — the towers through the clouds are solid shapes; the water + the clouds never test it)
+  const softRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.SRGBColorSpace });
   const backM = new THREE.ShaderMaterial({ vertexShader: BACK_V, fragmentShader: BACK_F, depthTest: false, depthWrite: false, fog: false,
     uniforms: { ...skyU, tSoft: { value: softRT.texture }, uHaze: hazeU } });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backM);
@@ -398,11 +443,20 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
     }
   }
   cloudG.setAttribute('aBase', new THREE.InstancedBufferAttribute(cBase, 3)); cloudG.setAttribute('aInfo', new THREE.InstancedBufferAttribute(cInfo, 4)); cloudG.setAttribute('aCell', new THREE.InstancedBufferAttribute(cCell, 4));
-  cloudG.instanceCount = CLOUD_N;
+  // (P2C: TWO draws of the one field — the far + the middle layer UNDER the towers through the clouds, the near layer OVER them: a
+  //  tower rises out of the lower clouds, the near ones drift across it)
+  const CLOUD_FAR = CLOUD_LAYERS[0][1] + CLOUD_LAYERS[1][1];
+  cloudG.instanceCount = CLOUD_FAR;
+  const cloudG2 = new THREE.InstancedBufferGeometry();
+  cloudG2.index = cloudG.index; cloudG2.setAttribute('position', cloudG.attributes.position); cloudG2.setAttribute('uv', cloudG.attributes.uv);
+  cloudG2.setAttribute('aBase', new THREE.InstancedBufferAttribute(cBase.subarray(CLOUD_FAR * 3), 3)); cloudG2.setAttribute('aInfo', new THREE.InstancedBufferAttribute(cInfo.subarray(CLOUD_FAR * 4), 4)); cloudG2.setAttribute('aCell', new THREE.InstancedBufferAttribute(cCell.subarray(CLOUD_FAR * 4), 4));
+  cloudG2.instanceCount = CLOUD_N - CLOUD_FAR;
   const cloudU = { tC: { value: blank }, uCam: camU, uUp: { value: new THREE.Vector3(0, Math.cos(PITCH), -Math.sin(PITCH)) }, uTile: { value: new THREE.Vector2(TILE_X, TILE_Z) }, uT: timeU, uNight: nightU,
     uLit: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() } };
-  const clouds = new THREE.Mesh(cloudG, new THREE.ShaderMaterial({ vertexShader: CLOUD_V, fragmentShader: CLOUD_F, uniforms: cloudU, transparent: true, depthTest: false, depthWrite: false }));
+  const cloudM = new THREE.ShaderMaterial({ vertexShader: CLOUD_V, fragmentShader: CLOUD_F, uniforms: cloudU, transparent: true, depthTest: false, depthWrite: false });
+  const clouds = new THREE.Mesh(cloudG, cloudM), cloudsNear = new THREE.Mesh(cloudG2, cloudM);
   clouds.frustumCulled = false; clouds.renderOrder = -5; soft.add(clouds);
+  cloudsNear.frustumCulled = false; cloudsNear.renderOrder = -3; soft.add(cloudsNear);
   let cloudTex = null, rippleTex = null;
 
   // ---- THE ROAD: one window of samples, buffers made once
@@ -481,16 +535,70 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   { const col = topG.attributes.color.array, P = new THREE.Color(PINK), C2 = new THREE.Color(CYAN);
     for (let s = 0; s < NS; s++) for (let v = 0; v < 4; v++) { const c = v < 2 ? P : C2, o = (s * 4 + v) * 3; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; } }
 
-  // ---- the piers + the placeholder bridge's parts (a column, a cap, a tower leg, a cable — ONE instanced box)
+  // ---- the piers (a column, a cap — ONE instanced box)
   const partG = new THREE.BoxGeometry(1, 1, 1);
   const partKind = new Float32Array(MAX_PARTS);
   partG.setAttribute('aKind', new THREE.InstancedBufferAttribute(partKind, 1).setUsage(THREE.DynamicDrawUsage));
   const partU = { uSunDir: { value: SUN_DIR }, uPier: { value: new THREE.Color() }, uTower: { value: new THREE.Color() }, uCable: { value: new THREE.Color() }, uHaze: hazeU, uNight: nightU, tConc: { value: conc1 } };
   const parts = new THREE.InstancedMesh(partG, new THREE.ShaderMaterial({ vertexShader: PART_V, fragmentShader: PART_F, uniforms: partU, transparent: true }), MAX_PARTS);
   parts.frustumCulled = false; parts.count = 0; scene.add(parts);
-  // (the towers hide a tube behind them: the parts' twin in the glow's depth — the SAME instance matrices, shared)
-  const partsOcc = new THREE.InstancedMesh(partG, occMI, MAX_PARTS);
-  partsOcc.instanceMatrix = parts.instanceMatrix; partsOcc.count = 0; ride(partsOcc, parts, true);
+  // (P2C: the piers stand UNDER the deck — they hide no tube: their twin in the glow's depth went with the placeholder bridge's towers.
+  //  The real bridge's twin is its own occluder: its bodies are drawn black, with their depth)
+
+  // ---- THE WORLD (P2C): THE BRIDGE + THE TOWERS THROUGH THE CLOUDS — Deco blocks (world.js: ONE instanced unit box a draw, every shape
+  // a TEMPLATE laid behind the opening) + each one's twin in the glow's scene (the neon alone; a body is black — it hides what is
+  // behind it). WHERE they stand is scenery.js's: f(the course) — the same for every player.
+  const winTex = windowTexture(THREE), BT = bridgeTemplates(), TT = towerTemplates();
+  const decoU = fog => ({ uSunDir: { value: SUN_DIR }, uHead: { value: new THREE.Vector4(0, BRIDGE.fadeFrom, BRIDGE.fadeTo, 0) }, uSeq: { value: new THREE.Vector4(0, 1, -1, 0) }, uNight: nightU, uHaze: hazeU,
+    uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uGlowK: { value: 1 }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
+  // THE BRIDGE: in the main picture (full sharpness), sinking into the clouds as the piers do; by day it casts its shadow on the deck
+  const bridgeU = decoU(new THREE.Vector4(-34, -9, 0, 0.7)), bridgeB = createBlocks(THREE, BRIDGE_MAX);
+  const bridge = bridgeB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_F, uniforms: bridgeU, transparent: true }));
+  bridge.renderOrder = 1; bridge.visible = false; bridge.castShadow = true; scene.add(bridge);
+  // (its shadow's own depth material: the blocks' taper, and no shadow from a head that has faded away)
+  const bridgeDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  bridgeDepth.onBeforeCompile = sh => {
+    sh.uniforms.uHead = bridgeU.uHead;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo; uniform vec4 uHead;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz *= mix(vec2(1.0), aInfo.yz, position.y + 0.5);\n#ifdef USE_INSTANCING\nif (aInfo.w > 0.5 && aInfo.w < 1.5 && uHead.x - (modelMatrix * instanceMatrix)[3].z < (uHead.y + uHead.z) * 0.5) transformed *= 0.0;\n#endif');
+  };
+  bridge.customDepthMaterial = bridgeDepth;
+  const bridgeGlow = ride(bridgeB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_GLOW_F, uniforms: bridgeU })), bridge, false);
+  bridgeGlow.visible = false;
+  // THE TOWERS THROUGH THE CLOUDS: in THE SOFT PASS (half size, under the road: a tower can never cross the deck or the barriers, and
+  // it is softer than the road — it frames it, it never competes), between the lower clouds and the near ones
+  const skyDecoU = decoU(new THREE.Vector4(-78, -42, 0.14, 0.85)), skyB = createBlocks(THREE, SKY_MAX);
+  skyDecoU.uGlowK.value = 0.55; skyDecoU.uCut.value.z = 1;
+  const skyline = skyB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_F, uniforms: skyDecoU, transparent: true }));
+  skyline.renderOrder = -4; skyline.visible = false; soft.add(skyline);
+  const skyGlow = ride(skyB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_GLOW_F, uniforms: skyDecoU })), skyline, false);
+  skyGlow.visible = false;
+  /** the towers standing now (the tests' eyes): x, z (metres, three's axes), its kind, its tip's height — four numbers a tower */
+  const MAX_TOWERS = 40, TOWN = new Float32Array(MAX_TOWERS * 4);
+  /** whole numbers a layout keeps: [0] the bridge that is laid (its first sample; −1 none) · [1] the slot the skyline was laid for ·
+   *  [2] the towers standing · [3] the bridge's stage row */
+  const NUMI = new Int32Array([-1, -1 << 30, 0, 0, 0]), SC = new Int32Array(8);      // (… [4] the window the skyline was laid for: its first sample)
+  /** THE GHOST TEST's eyes for the world: every block that glows (a trim, a cable piece, a hanger, a windowed body) → three points along
+   *  it on screen + how far its own light reaches there (CSS px) — [x, y, 8, reach] (a test's reader: it makes lists, never in a run) */
+  function blockLights(out, B, mesh, P) {
+    const ox = mesh.position.x, oz = mesh.position.z;
+    for (let i = 0; i < mesh.count; i++) {
+      const kind = B.info[i * 4], flag = B.info[i * 4 + 3], o = i * 16;
+      if (kind < 0.5 && flag < 1.5) continue;
+      // its longest side (a column of its matrix), end to end
+      let ax = 0, best = 0;
+      for (let c = 0; c < 3; c++) { const l = Math.hypot(B.m[o + c * 4], B.m[o + c * 4 + 1], B.m[o + c * 4 + 2]); if (l > best) { best = l; ax = c; } }
+      const cx = B.m[o + 12] + ox, cy = B.m[o + 13], cz = B.m[o + 14] + oz, n = flag > 1.5 ? 4 : 1;
+      for (let t = -n; t <= n; t++) {
+        const f = t / n * 0.5, x = cx + B.m[o + ax * 4] * f, y = cy + B.m[o + ax * 4 + 1] * f, z = cz + B.m[o + ax * 4 + 2] * f;
+        P.set(x, y, z).project(cam); if (P.z >= 1) continue;
+        const sx = (P.x + 1) / 2 * w, sy = (1 - P.y) / 2 * h;
+        P.set(x + 1, y, z).project(cam);
+        const ppm = Math.abs((P.x + 1) / 2 * w - sx);
+        out.push([sx, sy, 8, 16 + ppm * (flag > 1.5 ? 7 : Math.max(0.6, best / (2 * n + 1)))]);
+      }
+    }
+  }
 
   // ---- THE ROADSIDE (P2B): the lamps, their pools, the signs' frames, the chevrons' faces — FOUR instanced meshes, placed by the road's
   // rebuild from the course's own samples; + their twins in the glow's scene (the same instance matrices, shared)
@@ -517,8 +625,31 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   facesGlow.instanceMatrix = signs.instanceMatrix; facesGlow.count = 0; ride(facesGlow, faces, false);
   const signsOcc = new THREE.InstancedMesh(props.sign, occMI, MAX_SIGNS);
   signsOcc.instanceMatrix = signs.instanceMatrix; signsOcc.count = 0; ride(signsOcc, signs, true);
-  /** where the roadside's lights are (the ghost test's eyes): the lamps' glass, then the signs' faces — x, y, z a light */
-  const LP = new Float32Array((MAX_LAMPS + MAX_SIGNS) * 3), ONE3 = new THREE.Vector3(1, 1, 1);
+  // THE BILLBOARDS (P2C): Kenney's billboard (its panel leaning back to the overhead camera — props.js), instanced; its face = one of the
+  // three pictures (ONE picture holds them); by night the faces are lit + their twin glows softly through the bloom
+  const boards = new THREE.InstancedMesh(props.board, propM, MAX_BOARDS);
+  const boardFace = new Float32Array(MAX_BOARDS);
+  props.boardFace.setAttribute('aFace', new THREE.InstancedBufferAttribute(boardFace, 1).setUsage(THREE.DynamicDrawUsage));
+  const boardU = { tBoard: { value: blank }, uK: { value: 1 } }, boardGlowU = { tBoard: boardU.tBoard, uK: { value: 0.3 } };
+  const boardFaces = new THREE.InstancedMesh(props.boardFace, new THREE.ShaderMaterial({ vertexShader: BFACE_V, fragmentShader: BFACE_F, uniforms: boardU, side: THREE.DoubleSide }), MAX_BOARDS);
+  boardFaces.instanceMatrix = boards.instanceMatrix;
+  for (const m of [boards, boardFaces]) { m.frustumCulled = false; m.count = 0; m.visible = false; scene.add(m); }
+  boards.castShadow = true; boards.customDepthMaterial = lamps.customDepthMaterial;
+  const boardGlow = new THREE.InstancedMesh(props.boardFace, new THREE.ShaderMaterial({ vertexShader: BFACE_V, fragmentShader: BFACE_F, uniforms: boardGlowU, side: THREE.DoubleSide }), MAX_BOARDS);
+  boardGlow.instanceMatrix = boards.instanceMatrix; boardGlow.count = 0; boardGlow.visible = false; ride(boardGlow, boardFaces, false);
+  /** where the roadside's lights are (the ghost test's eyes): the lamps' glass, the signs' faces, the billboards' pictures — x, y, z a light */
+  const LP = new Float32Array((MAX_LAMPS + MAX_SIGNS + MAX_BOARDS) * 3), ONE3 = new THREE.Vector3(1, 1, 1);
+  // THE TITLE (P2C): THE LOGO over the scene — one quad in the screen's own space, the main picture's last draw
+  const titleU = { tLogo: { value: blank }, uA: { value: 0 }, uBack: { value: 0 }, uPad: { value: new THREE.Vector2(0.03, 0.42) }, uRect: { value: new THREE.Vector4(0, 0, 0.5, 0.1) } };
+  const titleQ = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: TITLE_V, fragmentShader: TITLE_F, uniforms: titleU, depthTest: false, depthWrite: false, fog: false, transparent: true,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
+  titleQ.frustumCulled = false; titleQ.renderOrder = 90; titleQ.visible = false; scene.add(titleQ);
+  /** the logo's box on the page (CSS px: its middle across, its top, its width) — the lab lays it out, the view only draws it there */
+  const TBOX = new Float64Array([195, 60, 360]);
+  function placeTitle() {
+    const lw = TBOX[2], lh = lw * LOGO.h / LOGO.w, px = titleU.uPad.value.x, py = titleU.uPad.value.y;
+    titleU.uRect.value.set(TBOX[0] / w * 2 - 1, 1 - (TBOX[1] + lh / 2) / h * 2, lw / w * (1 + 2 * px), lh / h * (1 + 2 * py));
+  }
 
   // ---- the skid trails
   const skidG = new THREE.BufferGeometry();
@@ -571,6 +702,8 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
     surfM.color.set(L.road); wallM.color.set(L.wall).multiplyScalar(L.concK); partU.uPier.value.set(L.pier); partU.uTower.value.set(L.tower); partU.uCable.value.set(L.cable);
     roadU.uNight.value = night ? 1 : 0; roadU.uAsK.value = L.asK;
     propU.uPole.value.set(L.pole); propU.uGlass.value.set(L.glass); propU.uDark.value.set(L.dark); pools.visible = night;
+    // THE WORLD (P2C): the bridge's night body (the painting's: a violet tower washed by its own neon) · the billboards' faces (lit by night) · the logo's backing (by day)
+    bridgeU.uNightBody.value.set(L.body); boardU.uK.value = L.boardK; titleU.uBack.value = L.titleBack;
     topDay.visible = !night; topNight.visible = night; topGlow.visible = night; glow.visible = night;
     nightU.value = night ? 1 : 0;
     if (car) { car.lampMat.color.setScalar(night ? 1 : 0.62); if (lampGlow) lampGlow.visible = night; car.paint.emissive.copy(paintC).multiplyScalar(night ? 0.42 : 0); }
@@ -588,6 +721,7 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   function layoutSky() {
     const hRow = SKY[look][0].horizon / SKY_H, scale = pxW / SKY_W, whole = hRow * SKY_H * scale, band = Math.min(whole, BAND_MAX * pxH);
     skyU.uHRow.value = hRow; skyU.uBand.value = band / pxH; skyU.uTop.value = hRow * (1 - band / whole);
+    skyDecoU.uCut.value.x = bloom.height(); skyDecoU.uCut.value.y = band / pxH;
   }
   // ---- THE STAGE's PALETTE (sky-data.js — measured off each picture): the haze, the water's own colour, the sun's glitter, the clouds
   const cA = new THREE.Color(), cB = new THREE.Color(), WHITE = new THREE.Color(0xffffff);
@@ -604,6 +738,11 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
     cloudU.uGlow.value.copy(cA.set(a.hor)).lerp(cB.set(b.hor), fade);
     if (night) { cloudU.uShade.value.lerp(cA.set(a.mid), 0.3).multiplyScalar(0.8); cloudU.uGlow.value.lerp(WHITE, 0.1); }
     else { cloudU.uShade.value.lerp(cA.set(a.mid), 0.5).lerp(WHITE, 0.3); cloudU.uLit.value.lerp(WHITE, 0.55); }
+    // THE TOWERS THROUGH THE CLOUDS follow the stage (the same two colours, the same fade): DAY — their pastel washed by the stage's own
+    // light (the sky at its horizon: peach, rose, gold, mint);
+    // NIGHT — silhouettes in the stage's own upper sky (their neon + their windows are theirs)
+    if (night) skyDecoU.uNightBody.value.copy(cA.set(a.top)).lerp(cB.set(b.top), fade).lerp(cA.set(a.mid), 0.3).multiplyScalar(0.62).addScalar(0.01);
+    else skyDecoU.uTint.value.copy(cA.set(a.hor)).lerp(cB.set(b.hor), fade).lerp(WHITE, 0.5);
   }
 
   // ---- the window: the road's samples → the ribbon, the piers, the bridge
@@ -612,7 +751,8 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   // a sample → its place (metres, three's axes: x right, z = −up-the-screen), its heading, its half width; before the road's first sample: straight back
   // (ZERO GARBAGE: every number that changes in a frame lives in a typed array or a local — a float written to a closure's variable or a
   //  fresh object's field is a new box on the heap, 20 KB a frame before this)
-  const SM = new Float64Array(4), NUM = new Float64Array(2);          // SM: x, z, heading, half width · NUM: [0] the shake · [1] the calm camera's eased lead
+  const SM = new Float64Array(4), NUM = new Float64Array(3);          // SM: x, z, heading, half width · NUM: [0] the shake · [1] the calm camera's eased lead · [2] THE FLASH's place along the bridge (under 0 = none)
+  NUM[2] = -1;
   /** THE STUTTER METER's clocks (the lab reads them): [0] when the road's window was last rebuilt · [1] when a picture was last uploaded (ms) */
   const WORK = new Float64Array(2);
   function sample(k) {
@@ -621,18 +761,41 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   }
   // (the ribbon's writers — made once: a rebuild allocates nothing)
   function put(P, N, q, x, y, z, nx, ny, nz) { P[q] = x; P[q + 1] = y; P[q + 2] = z; N[q] = nx; N[q + 1] = ny; N[q + 2] = nz; }
-  /** one box of the parts' mesh: its middle, its size, its turn about X (a cable's slope), its kind (0 a pier · 1 a tower · 2 a cable) */
-  function part(i, x, y, z, sx, sy, sz, tilt, kind) {
-    Q.setFromAxisAngle(XAX, tilt);
-    M4.compose(V.set(x, y, z), Q, S3.set(sx, sy, sz)); parts.setMatrixAt(i, M4); partKind[i] = kind;
+  /** THE TOWERS THROUGH THE CLOUDS: every slot of the window, either side (scenery.js#towerAt — the same towers for every player) →
+   *  its variant's template, scaled, moved and tinted into the blocks' buffers (typed arrays only: no call carries a float) */
+  function laySky(k0, ox, oz) {
+    const M = skyB.m, CC = skyB.col, GG = skyB.glow, II = skyB.info, tint = TT.tint, neon = TT.neon;
+    const s0 = Math.ceil(k0 / TOWER_EVERY), s1 = Math.floor((k0 + NS - 1) / TOWER_EVERY);
+    let n = 0, nt = 0;
+    skyline.position.set(ox, 0, oz);
+    for (let slot = s0 < 0 ? 0 : s0; slot <= s1; slot++) for (let side = -1; side <= 1; side += 2) {
+      if (!towerAt(C, slot, side, SC)) continue;
+      const T = TT.T[SC[TWR.kind]];
+      if (n + T.n > SKY_MAX || nt >= MAX_TOWERS) continue;
+      const s = SC[TWR.size] / 100, x = SC[TWR.x] / FP - ox, z = -SC[TWR.y] / FP - oz, tip = -SC[TWR.tip] / 10, ti = SC[TWR.tint] * 9, ne = SC[TWR.neon] * 6;
+      const tm = T.m, tinfo = T.info, role = T.role, fl = T.floor;
+      TOWN[nt * 4] = x + ox; TOWN[nt * 4 + 1] = z + oz; TOWN[nt * 4 + 2] = SC[TWR.kind]; TOWN[nt * 4 + 3] = tip; nt++;
+      for (let b = 0; b < T.n; b++, n++) {
+        const o = n * 16, p = b * 16, c = n * 3, r = ti + role[b * 2] * 3, g = role[b * 2 + 1], i4 = n * 4, j4 = b * 4;
+        for (let e = 0; e < 12; e++) M[o + e] = tm[p + e] * s;
+        M[o + 12] = x + tm[p + 12] * s; M[o + 13] = tip + tm[p + 13] * s; M[o + 14] = z + tm[p + 14] * s; M[o + 15] = 1;
+        // (its shaft: from its roof down into the clouds)
+        if (fl[b] === 1) { const top = M[o + 13] + M[o + 5] / 2; M[o + 5] = top - SKY_FLOOR; M[o + 13] = (top + SKY_FLOOR) / 2; }
+        CC[c] = tint[r]; CC[c + 1] = tint[r + 1]; CC[c + 2] = tint[r + 2];
+        if (g === 0) { GG[c] = 0; GG[c + 1] = 0; GG[c + 2] = 0; } else { const q = ne + (g - 1) * 3; GG[c] = neon[q]; GG[c + 1] = neon[q + 1]; GG[c + 2] = neon[q + 2]; }
+        II[i4] = tinfo[j4]; II[i4 + 1] = tinfo[j4 + 1]; II[i4 + 2] = tinfo[j4 + 2]; II[i4 + 3] = tinfo[j4 + 3];
+      }
+    }
+    NUMI[2] = nt; NUMI[4] = k0; skyline.count = n; skyGlow.count = n; skyline.visible = n > 0; skyGlow.visible = n > 0; skyB.flush();
   }
+  function noBridge() { NUMI[0] = -1; bridge.count = 0; bridgeGlow.count = 0; bridge.visible = false; bridgeGlow.visible = false; }
   function rebuild(k0) {
     sample(k0); origin.set(SM[0], 0, SM[1]); road.position.copy(origin);
     const ox = SM[0], oz = SM[1];
     const sp = surfG.attributes.position.array, sn = surfG.attributes.normal.array, su = surfG.attributes.uv.array;
     const wp = wallG.attributes.position.array, wn = wallG.attributes.normal.array, tp = topG.attributes.position.array, tn = topG.attributes.normal.array;
     const sl = surfG.attributes.aLane.array, wu = wallG.attributes.uv.array, reach = LAMP_HEAD.reach, headY = LAMP_HEAD.y;
-    let np = 0, bridge = -1, nl = 0, ng = 0;
+    let np = 0, firstB = -1, nl = 0, ng = 0, nb = 0;
     for (let s = 0; s < NS; s++) {
       const k = k0 + s; sample(k);
       const sx = SM[0], sz = SM[1], sa = SM[2], rx = Math.cos(sa), rz = Math.sin(sa), x = sx - ox, z = sz - oz, e = SM[3] + SHOULDER, o = e + WALL_T;
@@ -660,7 +823,7 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
       const ty = WALL_H + 0.02;
       put(tp, tn, i, x - rx * o, ty, z - rz * o, 0, 1, 0); put(tp, tn, i + 3, x - rx * e, ty, z - rz * e, 0, 1, 0); put(tp, tn, i + 6, x + rx * e, ty, z + rz * e, 0, 1, 0); put(tp, tn, i + 9, x + rx * o, ty, z + rz * o, 0, 1, 0);
       const onBridge = k >= 0 && k < C.n && C.pb[k & MASK] === 1;
-      if (onBridge && bridge < 0) bridge = k;
+      if (onBridge && firstB < 0) firstB = k;
       if (k >= 0 && k < C.n) {
         // THE CHEVRONS (the course's own `pt`: the same for every player): a sign on the OUTSIDE of the corner, facing the oncoming car
         const pt = C.pt[k & MASK];
@@ -690,24 +853,36 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
         np += 2;
       }
     }
-    // THE PLACEHOLDER BRIDGE (the first bridge in the window): it runs straight up the screen (the course's rule), so its whole length
-    // is known from its first sample + its stage's row — two towers (a leg either side of the deck), the main cables between them,
-    // the back stays down to the deck at both ends. Plain boxes: P2B builds the real one.
-    if (bridge >= 0 && np + 12 <= MAX_PARTS) {
-      let b0 = bridge;
-      for (let g = 0; g < 320 && b0 > 0 && C.pb[(b0 - 1) & MASK] === 1; g++) b0--;
-      const len = stageRow(C.pg[b0 & MASK] + C.T.from)[COL.b] * PER_M * STEP_M, m = b0 & MASK, bx = C.px[m] / FP, bz = -C.py[m] / FP;
-      const side = C.pw[m] / FP + SHOULDER + WALL_T + TOWER_W / 2 + 0.4, zA = bz - len * 0.22, zB = bz - len * 0.78, top = TOWER_H - CABLE_T;
-      const stay = len * 0.22, slope = Math.atan2(top, stay), stayLen = Math.hypot(top, stay);
-      for (let sd = -1; sd <= 1; sd += 2) {
-        const x = bx + sd * side;
-        part(np++, x, (TOWER_H + PIER_FOOT) / 2, zA, TOWER_W, TOWER_H - PIER_FOOT, TOWER_W, 0, 1);
-        part(np++, x, (TOWER_H + PIER_FOOT) / 2, zB, TOWER_W, TOWER_H - PIER_FOOT, TOWER_W, 0, 1);
-        part(np++, x, top, (zA + zB) / 2, CABLE_T, CABLE_T, zA - zB, 0, 2);                                // the main cable, tower to tower
-        part(np++, x, top / 2, bz - stay / 2, CABLE_T, CABLE_T, stayLen, slope, 2);                        // the near stay
-        part(np++, x, top / 2, bz - len + stay / 2, CABLE_T, CABLE_T, stayLen, -slope, 2);                 // the far stay
+    // THE BRIDGE (P2C — the first bridge in the window; scenery.js#bridgeAt): it runs straight up the screen (the course's rule), and its
+    // whole shape is its stage's row's — world.js laid a TEMPLATE for every row behind the opening. A new bridge in the window = ONE
+    // copy of its template into the blocks' buffers; while it stays, nothing.
+    if (WORLD && firstB >= 0 && bridgeAt(C, firstB, SC)) {
+      if (SC[BR.k0] !== NUMI[0]) {
+        const m = SC[BR.k0] & MASK, st = C.pg[m] + C.T.from, row = st < 0 ? 0 : st >= BT.length ? BT.length - 1 : st, T = BT[row];
+        NUMI[0] = SC[BR.k0]; NUMI[3] = row;
+        bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info); bridgeB.flush();
+        bridge.count = T.n; bridgeGlow.count = T.n; bridge.visible = true; bridgeGlow.visible = true;
+        bridge.position.set(C.px[m] / FP, 0, -C.py[m] / FP);
+        bridgeU.uSeq.value.x = -C.py[m] / FP; bridgeU.uSeq.value.y = 1 / T.len;
       }
+    } else if (NUMI[0] >= 0) noBridge();
+    // THE TOWERS THROUGH THE CLOUDS (P2C): laid again only when the window has moved on a whole slot (20 m)
+    const slot0 = Math.floor(k0 / TOWER_EVERY);
+    if (WORLD && slot0 !== NUMI[1]) { NUMI[1] = slot0; laySky(k0, ox, oz); }
+    // THE BILLBOARDS (P2C — scenery.js#boardAt: now and then, on the inside of the corner that comes next): outside the barrier, its
+    // face turned half way with the road + a little in toward it — the rest of the way it faces the camera
+    const q0 = Math.ceil((k0 - BOARD_AT) / BOARD_EVERY), q1 = Math.floor((k0 + NS - 1 - BOARD_AT) / BOARD_EVERY);
+    for (let q = q0 < 0 ? 0 : q0; q <= q1 && nb < MAX_BOARDS; q++) {
+      if (!WORLD || !boardAt(C, q, SC)) continue;
+      const sd = SC[BD.side]; sample(SC[BD.k]);
+      const sa = SM[2], d = (SM[3] + SHOULDER + WALL_T + BOARD_OUT + BOARD.w / 2) * sd, gx = SM[0] + Math.cos(sa) * d, gz = SM[1] + Math.sin(sa) * d, li = (MAX_LAMPS + MAX_SIGNS + nb) * 3;
+      Q.setFromAxisAngle(YUP, -sa * BOARD_YAW - sd * BOARD_IN);
+      M4.compose(V.set(gx, BOARD_Y, gz), Q, ONE3); boards.setMatrixAt(nb, M4); boardFace[nb] = SC[BD.face];
+      LP[li] = gx; LP[li + 1] = BOARD_Y + BOARD.mid; LP[li + 2] = gz;
+      nb++;
     }
+    boards.count = nb; boardFaces.count = nb; boardGlow.count = nb; boards.visible = nb > 0; boardFaces.visible = nb > 0; boardGlow.visible = nb > 0;
+    boards.instanceMatrix.needsUpdate = true; props.boardFace.attributes.aFace.needsUpdate = true;
     surfG.attributes.position.needsUpdate = true; surfG.attributes.normal.needsUpdate = true; wallG.attributes.position.needsUpdate = true; wallG.attributes.normal.needsUpdate = true; topG.attributes.position.needsUpdate = true; topG.attributes.normal.needsUpdate = true;
     surfG.attributes.uv.needsUpdate = true; surfG.attributes.aLane.needsUpdate = true; wallG.attributes.uv.needsUpdate = true;
     lamps.count = nl; pools.count = nl; lampsGlow.count = nl; signs.count = ng; faces.count = ng; facesGlow.count = ng; signsOcc.count = ng;
@@ -749,7 +924,7 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
     return t;
   }
   const meter = { calls: 0, tris: 0 };
-  let testBox = null, roadIn = false, roadPics = 0;
+  let testBox = null, roadIn = false, roadPics = 0, worldIn = false, worldPics = 0;
   const view = {
     canvas, renderer, scene,
     size(W, H, capDpr = 3) {
@@ -760,7 +935,7 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
       softRT.setSize(Math.max(2, pxW >> 1), Math.max(2, pxH >> 1)); waterU.uRes.value.set(softRT.width, softRT.height);
       const gd = Math.min(dpr, 2);
       bloom.size(Math.round(w * gd), Math.round(h * gd));
-      fit(); layoutSky();
+      fit(); layoutSky(); placeTitle();
     },
     /**
      * EVERYTHING BUILT + UPLOADED BEHIND THE OPENING (FREEFALL's rule): the look's four sky stages, the clouds' atlas, the ripple map —
@@ -776,19 +951,55 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
       // — and the chevrons' own picture, uploaded here too. A picture that will not load leaves its plain stand-in.
       if (!roadIn) {
         const one = (file, srgb, set) => loadPicture(`${ROAD_URL}${file}?v=${ROAD_REV}`).then(im => { set(upload(im, srgb, true, true, 8)); roadPics++; }, () => {});
-        jobs.push(one('asphalt.webp', true, t => { surfM.map = t; }), one('asphalt-normal.webp', false, t => { surfM.normalMap = t; }), one('concrete.webp', true, t => { wallM.map = t; partU.tConc.value = t; }), one('concrete-normal.webp', false, t => { wallM.normalMap = t; }));
+        jobs.push(one('asphalt.webp', true, t => { surfM.map = t; }), one('asphalt-normal.webp', false, t => { surfM.normalMap = t; }), one('concrete.webp', true, t => { wallM.map = t; partU.tConc.value = t; bridgeU.tConc.value = t; skyDecoU.tConc.value = t; }), one('concrete-normal.webp', false, t => { wallM.normalMap = t; }));
         renderer.initTexture(signTex); WORK[1] = performance.now();
         roadIn = true;
       }
+      // THE WORLD's pictures (P2C): the billboards' three faces (one picture) + THE LOGO (its own bytes: never colour-managed — the
+      // title's blend hands them to the screen as they are); the windows' picture is made in code — uploaded here too
+      if (!worldIn) {
+        jobs.push(loadPicture(`${WORLD_URL}boards.webp?v=${WORLD_REV}`).then(im => { boardU.tBoard.value = upload(im, true, false, true, 4); worldPics++; }, () => {}),
+          loadPicture(`${TITLE_URL}${LOGO.file}?v=${WORLD_REV}`).then(im => { titleU.tLogo.value = upload(im, false, false, true); worldPics++; }, () => {}));
+        renderer.initTexture(winTex); WORK[1] = performance.now();
+        worldIn = true;
+      }
       await Promise.all(jobs);
       PAL[0] = -1;
-      return skyTex[l].every(Boolean) && !!cloudTex && !!rippleTex && roadPics === 4;
+      return skyTex[l].every(Boolean) && !!cloudTex && !!rippleTex && roadPics === 4 && worldPics === 2;
     },
     setLook(l) { if (l !== look && LOOKS[l]) { look = l; applyLook(); } },
     look: () => look,
     setPaint, setCar,
     /** a new run: its road */
-    reset(course) { C = course; base = -1e9; tgtSet = false; NUM[0] = 0; NUM[1] = 0; skT.fill(-100); skidG.attributes.aT.needsUpdate = true; skOn = false; },
+    reset(course) { C = course; base = -1e9; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; skT.fill(-100); skidG.attributes.aT.needsUpdate = true; skOn = false; },
+    /** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
+     *  layouts' code compiled by then — code that runs once is run slowly, and makes garbage of every number it touches) */
+    settle(idx, times = 60) {
+      const k0 = Math.floor(idx / CHUNK) * CHUNK - BACK;
+      for (let i = 0; i < times; i++) { noBridge(); NUMI[1] = -1 << 30; rebuild(k0); }
+      base = k0;
+    },
+    /** EVERY PROGRAM OF THE WORLD COMPILES BEHIND THE OPENING (P2C): the start line has no bridge (and may have no billboard) in its
+     *  window — for the warm frames a bridge + a billboard stand in (`on`), so their programs (the picture's, the glow twin's, the
+     *  sun's depth) are the GPU's before the first drive; then they go (`off`) and the road is laid as it is. */
+    prime(on, idx) {
+      const k0 = Math.floor(idx / CHUNK) * CHUNK - BACK;
+      if (!WORLD) return;
+      if (on) {
+        const T = BT[0];
+        bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info); bridgeB.flush();
+        bridge.count = T.n; bridgeGlow.count = T.n; bridge.visible = true; bridgeGlow.visible = true; NUMI[0] = 1 << 30;
+        sample(idx + 60); bridge.position.set(SM[0], 0, SM[1]);
+        if (boards.count === 0) { M4.compose(V.set(SM[0] + 14, BOARD_Y, SM[1]), Q.identity(), ONE3); boards.setMatrixAt(0, M4); boards.instanceMatrix.needsUpdate = true; boards.count = 1; boardFaces.count = 1; boardGlow.count = 1; boards.visible = true; boardFaces.visible = true; boardGlow.visible = true; }
+      } else { noBridge(); NUMI[1] = -1 << 30; rebuild(k0); base = k0; }
+    },
+    /** THE BRIDGE's FLASH — P3's hook (the neon running along the cables + the towers in sequence at GEAR UP): `t` = its place along
+     *  the bridge, 0 (the near end) … 1 (the far end); under 0 = none. The lab's `?gear=flash` runs a simple one. */
+    bridgeFlash(t) { NUM[2] = t; },
+    /** THE TITLE: how much of the logo shows (0 = none: the quad is not drawn) */
+    title(a) { titleU.uA.value = a; titleQ.visible = a > 0.004; },
+    /** … and where it is on the page (CSS px: its middle across, its top, its width — never wider than the picture's own pixels) */
+    titleBox(cx, top, wide) { TBOX[0] = cx; TBOX[1] = top; TBOX[2] = wide; placeTitle(); },
     /** the car is out: a short shake */
     bump() { if (!CALM) NUM[0] = 1; },
     /**
@@ -827,6 +1038,7 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
       // the skid trails: a quad a frame from each rear wheel while the car slides (its REAL wheels: the model's hubs, turned by the heading)
       const ch = Math.cos(dh), shh = Math.sin(dh), sliding = (slip > 0.1 || slip < -0.1) && !dout;
       roadU.uCar.value.set(cx, cz); roadU.uCarF.value.set(shh, -ch);            // (NIGHT GLOSS: where the car's lamps lie on the wet deck)
+      bridgeU.uHead.value.x = cz; bridgeU.uSeq.value.z = NUM[2];                  // (THE BRIDGE: its head fades as the car comes under it · THE FLASH's place)
       for (let r = 0; r < 2; r++) {
         const lx = car.rear[r][0], lz = car.rear[r][1], wx = cx + lx * ch - lz * shh, wz = cz + lx * shh + lz * ch;
         if (sliding && skOn) {
@@ -857,9 +1069,8 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
         GV[0] = cx; GV[1] = 0.045; GV[2] = cz; GV[3] = ch * 3.4; GV[4] = 0; GV[5] = shh * 3.4; GV[6] = fx * 5.2; GV[7] = 0; GV[8] = fz * 5.2; quad(6);
         glowG.attributes.position.needsUpdate = true;
         // the twins ride their originals (the car's lamps, the road's tubes): this frame's world matrices, copied
-        car.group.updateMatrixWorld(); road.updateMatrixWorld();
+        car.group.updateMatrixWorld(); road.updateMatrixWorld(); bridge.updateMatrixWorld();
         for (let i = 0; i < TW.length; i++) { TW[i].matrixWorld.copy(TO[i].matrixWorld); if (!GLOW_OLD) TW[i].matrix.copy(TO[i].matrixWorld); }
-        partsOcc.count = parts.count;
         bloom.prepare(glowScene, cam);
       } else renderer.shadowMap.needsUpdate = true;                                // (the sun's map: once, in the main picture's render)
       renderer.render(scene, cam);
@@ -871,15 +1082,26 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
     work: WORK,
     programs: () => (renderer.info.programs ? renderer.info.programs.length : 0),
     info: () => ({ look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
-      band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, lamps: lamps.count, signs: signs.count, roadPics, props: !!props.real, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
+      band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, lamps: lamps.count, signs: signs.count, roadPics, worldPics, bridge: bridge.count, bridgeAt: NUMI[0], bridgeRow: NUMI[3], towers: NUMI[2], window: base, skyAt: NUMI[4], skyNight: skyDecoU.uNightBody.value.getHex(), skyDay: skyDecoU.uTint.value.getHex(), skyBlocks: skyline.count, boards: boards.count, title: titleU.uA.value, titleBack: titleU.uBack.value, flash: NUM[2], props: !!props.real, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
     /** THE GHOST TEST's eyes: how far each twin's world matrix (as the glow pass DREW it) is from its original's — 0 = it rides it;
      *  + the colours that glow (sRGB 0 … 255: what a visible glow source looks like in the picture) */
     twins: () => TW.map((m, i) => { let d = 0; const a = m.matrixWorld.elements, b = TO[i].matrixWorld.elements; for (let k = 0; k < 16; k++) d = Math.max(d, Math.abs(a[k] - b[k])); return { occluder: m.material === occM || m.material === occMI, off: d }; }),
     glowColors: () => [[PINK >> 16, (PINK >> 8) & 255, PINK & 255], [CYAN >> 16, (CYAN >> 8) & 255, CYAN & 255]],
     /** … and where the roadside's small lights stand on screen (px): the lamps' glass, the chevrons' faces — [x, y, 0 a lamp | the sign's `pt`] */
     lights: () => { const out = []; for (let i = 0; i < MAX_LAMPS + MAX_SIGNS; i++) { if (i < MAX_LAMPS ? i >= lamps.count : i - MAX_LAMPS >= signs.count) continue; V.set(LP[i * 3], LP[i * 3 + 1], LP[i * 3 + 2]).project(cam); if (V.z < 1) out.push([(V.x + 1) / 2 * w, (1 - V.y) / 2 * h, i < MAX_LAMPS ? 0 : signDir[i - MAX_LAMPS]]); } return out; },
+    /** … and THE WORLD's lights (P2C): the billboards' pictures [x, y, 9, reach] + every glowing block of the bridge + the towers [x, y, 8, reach] (CSS px) */
+    worldLights: () => { const out = []; for (let i = 0; i < boards.count; i++) { const o = (MAX_LAMPS + MAX_SIGNS + i) * 3; V.set(LP[o], LP[o + 1], LP[o + 2]).project(cam); if (V.z < 1) out.push([(V.x + 1) / 2 * w, (1 - V.y) / 2 * h, 9, 64]); } blockLights(out, bridgeB, bridge, V); blockLights(out, skyB, skyline, V); return out; },
+    /** THE WORLD's eyes (P2C — the tests'): the towers standing now [x, z, kind, tip] (metres, three's axes) · the billboards [x, z, face] ·
+     *  the bridge laid now { k0 (its first sample), row, x, z (its first sample's place), len (m), blocks } — null when none is in the window */
+    towersNow: () => Array.from({ length: NUMI[2] }, (_, i) => [TOWN[i * 4], TOWN[i * 4 + 1], TOWN[i * 4 + 2], TOWN[i * 4 + 3]]),
+    boardsNow: () => Array.from({ length: boards.count }, (_, i) => { const o = (MAX_LAMPS + MAX_SIGNS + i) * 3; return [LP[o], LP[o + 2], boardFace[i]]; }),
+    bridgeNow: () => (NUMI[0] < 0 ? null : { k0: NUMI[0], row: NUMI[3], x: bridge.position.x, z: bridge.position.z, len: BT[NUMI[3]].len, blocks: bridge.count, head: BT[NUMI[3]].head }),
+    /** a point of the world (metres, three's axes) → the screen (CSS px) + whether it is in front of the camera */
+    screen(x, y, z) { V.set(x, y, z).project(cam); return [(V.x + 1) / 2 * w, (1 - V.y) / 2 * h, V.z < 1 ? 1 : 0]; },
+    /** the logo's box as the view draws it (CSS px: left, top, width, height) */
+    titleRect: () => { const lh = TBOX[2] * LOGO.h / LOGO.w; return [TBOX[0] - TBOX[2] / 2, TBOX[1], TBOX[2], lh]; },
     signTex,
-    glowMode: GLOW_OLD ? 'p2a' : GLOW_FLAT ? 'flat' : 'occluded', calm: CALM,
+    glowMode: GLOW_OLD ? 'p2a' : GLOW_FLAT ? 'flat' : 'occluded', calm: CALM, world: WORLD,
     /** the camera's target on the ground (metres: x right, z = −up the screen) — the camera test's eyes */
     camAt: () => [tgt.x, tgt.z],
     /** … and where the camera itself stands (x, z) — its shake is its distance from its own line */

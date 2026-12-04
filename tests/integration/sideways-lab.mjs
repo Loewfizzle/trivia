@@ -1,5 +1,5 @@
-// SIDEWAYS P1 + P2A + P2B — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,steer,sky,ghost,road,look,camera,shots,speed,stutters,alloc,webkit] [--secs=20]
+// SIDEWAYS P1 + P2A + P2B + P2C — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,steer,sky,ghost,road,look,camera,world,title,shots,speed,stutters,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold anywhere → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
@@ -19,6 +19,13 @@
 //   look    ?look=day|night + the phone's GAME LOOK read LIVE
 //   camera  at 390 pt upright the next corner is on screen, the car too — the whole run; (P2B) THE CALM CAMERA (?cam=calm): half the lead,
 //           eased in, no shake — the car + the next corner still on screen
+//   world   (P2C) THE WORLD: the bridge + the towers through the clouds + the billboards stand where the course says (scenery.js, read
+//           window after window on the page's own course); in before the first drive, nothing loaded or compiled as they come up the
+//           road; THE BRIDGE's READABILITY frame by frame at 390 / 402 / 430 (its legs never over the road or the car, its head gone
+//           whenever it would hide the car); the towers follow the sky's stage; ?gear=flash; the draw calls; the bridge's shots
+//   title   (P2C) THE TITLE SCREEN, both looks, 390 / 402 / 430 + 1440 × 900: THE LOGO at its own size, its black VANISHED (read off the
+//           finished picture: never a box, never a dark fringe; a soft dark backing by day), everything else under the parked car,
+//           ONE pink bar (never a pill), THE STEERING; the bar + a tap anywhere drive
 //   shots   390 / 402 / 430 upright, day AND night, EVERY SKY STAGE (24 shots — LOOK at them: the road must read crisply against each)
 //           + 1440 × 900, a bridge, the GEAR UP mid-fade, SPLIT's guide, the box car, the panel, the OUT card
 //   speed   a 4× CPU throttle, the hardest road, day + night, the real car + the box, FULL SHARPNESS (@3): fps, late frames, draw calls; the heap
@@ -89,9 +96,11 @@ if (want('load')) {
   ok(t.reqs.some(r => /three@0\.160\.0\/build\/three\.module\.js$/.test(r)) && !t.reqs.some(r => /three\.module\.min/.test(r)), 'LOAD: three.js 0.160, the READABLE build');
   ok(t.reqs.some(r => /assets\/sideways\/models\/car\.glb/.test(r)), 'LOAD: the car is the repo\'s own car.glb');
   // BEHIND THE OPENING: the look's four sky stages + the clouds + the ripple map were asked for, uploaded, and a frame of every pass drawn
-  const pics = t.reqs.filter(r => /assets\/sideways\/sky\/night-[1-4]\.webp/.test(r)).length, other = t.reqs.filter(r => /assets\/sideways\/sky\/day-/.test(r)).length;
+  // (THE LOOK HERE IS THE SUN's — no ?look=: day or night by the hour the test runs at. The check follows whichever it is: never time-bound)
   const w = await t.p.evaluate(() => ({ warmed: window.__sw.warmed, i: window.__sw.view.info() }));
-  ok(pics === 4 && other === 0 && t.reqs.some(r => /sky\/clouds\.webp/.test(r)) && t.reqs.some(r => /freefall\/fx\/water-normal\.webp/.test(r)), `LOAD: the NIGHT's four sky stages + the clouds + the ripple map are asked for before the first drive (${pics} stages; the day's: ${other} — a look loads its own)`);
+  const mine = w.i.look, its = mine === 'night' ? 'day' : 'night';
+  const pics = t.reqs.filter(r => new RegExp(`assets/sideways/sky/${mine}-[1-4]\\.webp`).test(r)).length, other = t.reqs.filter(r => new RegExp(`assets/sideways/sky/${its}-`).test(r)).length;
+  ok(pics === 4 && other === 0 && t.reqs.some(r => /sky\/clouds\.webp/.test(r)) && t.reqs.some(r => /freefall\/fx\/water-normal\.webp/.test(r)), `LOAD: the ${mine.toUpperCase()}'s four sky stages + the clouds + the ripple map are asked for before the first drive (${pics} stages; the ${its}'s: ${other} — a look loads its own)`);
   ok(w.warmed === true && w.i.sky === 4 && w.i.cloudsIn && w.i.ripplesIn && w.i.programs >= 10, `LOAD: all of it on the GPU + ${w.i.programs} programs compiled BEFORE "TAP TO DRIVE"`);
   ok(w.i.dpr === 2 && w.i.softW === Math.round(390 * 2 / 2) && w.i.band > 0.15 && w.i.band < 0.26, `LOAD: the canvas at the screen's own ratio (@${w.i.dpr}), the soft pass at half (${w.i.softW} × ${w.i.softH}); the sky band = ${(w.i.band * 100).toFixed(0)} % of the screen`);
   await snap(t, 'ready-390-night');
@@ -186,7 +195,7 @@ if (want('run') || want('out')) {
   if (down) await touch(t.cdp, 'touchEnd');
   ok(await waitFor(t.p, "window.__sw.state() === 'out'", 30000), 'RUN: the thumb lets go for good → the car is OUT');
   const r = await t.p.evaluate(() => ({ last: window.__sw.last, num: document.querySelector('.sw-num').textContent, outNum: document.querySelector('.sw-out-num').textContent, sub: document.querySelector('.sw-out-sub').textContent,
-    card: !document.querySelector('.sw-out').hidden && document.querySelector('.sw-out').textContent, tubes: document.querySelectorAll('.final-bar').length, pills: document.querySelectorAll('.btn').length,
+    card: !document.querySelector('.sw-out').hidden && document.querySelector('.sw-out').textContent, tubes: [...document.querySelectorAll('.final-bar')].filter(e => e.getClientRects().length > 0).length, pills: document.querySelectorAll('.btn').length,
     bar: (() => { const b = document.querySelector('.sw-again'), r = b.getBoundingClientRect(), c = getComputedStyle(b); return { w: r.width, h: r.height, radius: parseFloat(c.borderTopLeftRadius), bg: c.backgroundColor }; })(), replay: document.querySelector('.sw-replay').textContent, cls: document.querySelector('.sw-replay').className }));
   ok(r.last.corners >= 3 && flips >= 6, `RUN: a scripted hold / release run by REAL touches cleared ${r.last.corners} corners (${flips} flips of the thumb, ${r.last.log.length} events in the log, ${(r.last.outTick / 60).toFixed(1)} s, ${r.last.stage} GEAR UP)`);
   ok(r.last.same && /^✓ REPLAY = LIVE/.test(r.replay) && /is-same/.test(r.cls) && !/is-diff/.test(r.cls), `RUN: THE REPLAY LINE is green — ${r.replay.slice(0, 96)}`);
@@ -279,11 +288,11 @@ if (want('steer')) {
   {
     const u = await open('seed=7&look=night');
     ok(await waitFor(u.p, READY), 'SETTING: the lab, nothing saved, no ?steer=');
-    const ctl = () => u.p.evaluate(() => { const g = document.querySelector('.sw-steer.is-top'), bs = [...g.querySelectorAll('.sw-steer-b')], r = g.getBoundingClientRect(), car = window.__sw.view.project(window.__sw.D[0], window.__sw.D[1]);
-      return { shown: getComputedStyle(g).display !== 'none', head: g.querySelector('.sw-steer-h').textContent, btns: bs.map(b => { const q = b.getBoundingClientRect(), c = getComputedStyle(b); return { name: b.dataset.steer, text: b.textContent, on: b.classList.contains('is-on'), pressed: b.getAttribute('aria-pressed'), x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width, h: q.height, radius: parseFloat(c.borderTopLeftRadius), px: parseFloat(c.fontSize), bw: parseFloat(c.borderTopWidth) }; }), top: r.top, bottom: r.bottom, left: r.left, right: r.right, carY: car.y, steer: window.__sw.steer, state: window.__sw.state(), saved: localStorage.getItem('sw:lab:steer'), guide: !document.querySelector('.sw-split').hidden, hint: document.querySelector('.sw-hint').textContent }; });
+    const ctl = () => u.p.evaluate(() => { const g = document.querySelector('.sw-steer.is-start'), bs = [...g.querySelectorAll('.sw-steer-b')], r = g.getBoundingClientRect(), car = window.__sw.view.project(window.__sw.D[0], window.__sw.D[1]);
+      return { shown: g.getClientRects().length > 0, head: g.querySelector('.sw-steer-h').textContent, btns: bs.map(b => { const q = b.getBoundingClientRect(), c = getComputedStyle(b); return { name: b.dataset.steer, text: b.textContent, on: b.classList.contains('is-on'), pressed: b.getAttribute('aria-pressed'), x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width, h: q.height, radius: parseFloat(c.borderTopLeftRadius), px: parseFloat(c.fontSize), bw: parseFloat(c.borderTopWidth) }; }), top: r.top, bottom: r.bottom, left: r.left, right: r.right, carY: car.y, steer: window.__sw.steer, state: window.__sw.state(), saved: localStorage.getItem('sw:lab:steer'), guide: !document.querySelector('.sw-split').hidden, hint: document.querySelector('.sw-hint').textContent }; });
     const c0 = await ctl();
     ok(c0.shown && c0.head === 'STEERING' && c0.btns.length === 2 && c0.btns.map(b => b.name).join() === 'two,one' && c0.btns[0].on && c0.btns[0].text === '● TWO THUMBS' && c0.btns[1].text === 'ONE THUMB' && c0.steer === 'two' && c0.saved === null, `SETTING: the start line shows STEERING · [● TWO THUMBS] [ONE THUMB] — TWO THUMBS is the default, marked by its ● + a ${c0.btns[0].bw} px frame (the other: ${c0.btns[1].bw} px)`);
-    ok(c0.btns.every(b => b.h >= 44 && b.w >= 120 && b.radius <= 6 && b.px >= 12) && c0.left >= 0 && c0.right <= 390 && c0.bottom < c0.carY - 40, `SETTING: two plain rectangles (${Math.round(c0.btns[0].w)} × ${Math.round(c0.btns[0].h)} pt, ${c0.btns[0].radius} px corners — NO PILLS), ${c0.btns[0].px} px letters, on screen, clear of the car (it ends ${Math.round(c0.bottom)} pt down, the car is at ${Math.round(c0.carY)})`);
+    ok(c0.btns.every(b => b.h >= 44 && b.w >= 120 && b.radius <= 6 && b.px >= 12) && c0.left >= 0 && c0.right <= 390 && c0.bottom <= 844 && c0.top > c0.carY + 40, `SETTING: two plain rectangles (${Math.round(c0.btns[0].w)} × ${Math.round(c0.btns[0].h)} pt, ${c0.btns[0].radius} px corners — NO PILLS), ${c0.btns[0].px} px letters, on screen, UNDER the parked car (P2C — THE TITLE SCREEN: it starts ${Math.round(c0.top)} pt down, the car is at ${Math.round(c0.carY)})`);
     await snap(u, 'steer-setting-390-night');
     await touch(u.cdp, 'touchStart', c0.btns[1].x, c0.btns[1].y); await touch(u.cdp, 'touchEnd'); await sleep(120);
     const c1 = await ctl();
@@ -292,8 +301,8 @@ if (want('steer')) {
     // a run by that setting: its log speaks bare holds
     await touch(u.cdp, 'touchStart', 195, 600); await touch(u.cdp, 'touchEnd'); await sleep(250);
     await touch(u.cdp, 'touchStart', 300, 600); await sleep(160); await touch(u.cdp, 'touchEnd');
-    const hid = await u.p.evaluate(() => getComputedStyle(document.querySelector('.sw-steer.is-top')).display);
-    ok(hid === 'none', 'SETTING: in a run the control is gone (the steering is part of the run)');
+    const hid = await u.p.evaluate(() => document.querySelector('.sw-steer.is-start').getClientRects().length);
+    ok(hid === 0, 'SETTING: in a run the control is gone (the steering is part of the run)');
     ok(await waitFor(u.p, "window.__sw.state() === 'out'", 40000), 'SETTING: the run ends');
     const o = await u.p.evaluate(() => { const g = document.querySelector('.sw-out .sw-steer'), bs = [...g.querySelectorAll('.sw-steer-b')]; return { last: window.__sw.last, btns: bs.map(b => { const q = b.getBoundingClientRect(); return { name: b.dataset.steer, on: b.classList.contains('is-on'), x: q.left + q.width / 2, y: q.top + q.height / 2, h: q.height }; }) }; });
     ok(o.last.steer === 'one' && o.last.same && o.last.log.every(e => e % 4 <= 1) && o.btns.length === 2 && o.btns[1].on && o.btns.every(b => b.h >= 44), `SETTING: that run was ONE THUMB's (${o.last.log.length} events, bare holds; replay = live) — and the OUT card carries the same control`);
@@ -395,6 +404,10 @@ if (want('ghost')) {
     // (P2B) … and the roadside's small lights where the view says they stand: a lamp's glass, a chevron sign's face
     const lights = v.lights();
     for (const L of lights) disc(L[0], L[1], L[2] ? 46 : 30);
+    // (P2C) … a billboard's picture, and every glowing block of THE WORLD (the bridge's tubes + strings of lights + hangers, the towers'
+    // trims + windows): the view hands each one's place + its own reach. `?world=0` has none: the road's own tubes, P2B's proof as it was
+    const wl = v.worldLights();
+    for (const L of wl) disc(L[0], L[1], L[3]);
     // the blur's reach: a source cell covers the cells within R of it (two running passes)
     const near = new Uint8Array(cw * ch), row = new Uint8Array(cw * ch);
     for (let y = 0; y < ch; y++) { let last = -1e9; for (let x = 0; x < cw; x++) { if (src[y * cw + x]) last = x; if (x - last <= R) row[y * cw + x] = 1; } last = 1e9; for (let x = cw - 1; x >= 0; x--) { if (src[y * cw + x]) last = x; if (last - x <= R) row[y * cw + x] = 1; } }
@@ -402,7 +415,7 @@ if (want('ghost')) {
     let glowN = 0, stray = 0, worst = 0, at = null, srcN = 0;
     for (let c = 0; c < cw * ch; c++) { if (src[c]) srcN++; if (glow[c]) { glowN++; if (!near[c]) { stray++; if (glow[c] > worst) { worst = glow[c]; at = [c % cw, Math.floor(c / cw)]; } } } }
     const tw = v.twins();
-    return { t: s.R.car.t, state: s.state(), glow: glowN, stray, worst, at, src: srcN, lit: srcPx ? litPx / srcPx : 0, cells: cw * ch, lights: lights.length, twins: tw.length, occluders: tw.filter(x => x.occluder).length, off: Math.max(0, ...tw.map(x => x.off)), mode: v.glowMode };
+    return { t: s.R.car.t, state: s.state(), glow: glowN, stray, worst, at, src: srcN, lit: srcPx ? litPx / srcPx : 0, cells: cw * ch, lights: lights.length, world: wl.length, twins: tw.length, occluders: tw.filter(x => x.occluder).length, off: Math.max(0, ...tw.map(x => x.off)), mode: v.glowMode };
   };
   const line = r => `tick ${r.t} (${r.state}): ${r.glow} glow cells, ${r.stray} of them away from every visible source${r.at ? ` (the brightest +${r.worst} at ${r.at[0]}, ${r.at[1]})` : ''} · ${(r.lit * 100).toFixed(0)} % of the visible tubes glow · twins ${r.off.toFixed(3)} m off`;
   // a run nobody steers: TAP TO DRIVE, then the car drives straight off the first corner — the owner's own 5 s
@@ -422,21 +435,26 @@ if (want('ghost')) {
     if (shots) await snap(t, `${name}-out`);
     return { rows, outOk, outs: [o1, o2] };
   };
-  for (const [w, h] of [[390, 844], [402, 874], [430, 932]]) {
-    const t = await open('seed=7&look=night', { w, h, dpr: 3 });
+  // (P2C: each size TWICE — `?world=0`: the road's own tubes alone, P2B's proof exactly as it was · the world on: its towers' trims +
+  //  windows + a billboard glow too, each with its own source)
+  for (const [w0, h] of [[390, 844], [402, 874], [430, 932]]) for (const wq of ['&world=0', '']) {
+    const w = wq ? w0 : `${w0} + THE WORLD`;
+    const t = await open(`seed=7&look=night${wq}`, { w: w0, h, dpr: 3 });
     ok(await waitFor(t.p, READY), `GHOST (${w} × ${h}): the lab, by night, the canvas at 3×`);
-    const g = await drive(t, `ghost-fixed-${w}`, true), all = [...g.rows, ...g.outs];
+    const g = await drive(t, `ghost-fixed-${w0}${wq ? '' : '-world'}`, true), all = [...g.rows, ...g.outs];
+    if (!wq) ok(all.every(r => r.world > 50), `GHOST (${w}): the world's glowing blocks are in the picture (${all.map(r => r.world).join(' · ')} of their points read)`);
     for (const r of all) console.log(`     ${line(r)}`);
     ok(g.rows.length >= 3 && g.outOk, `GHOST (${w} × ${h}): the run's first ${(g.rows[g.rows.length - 1].t / 60).toFixed(1)} s read ${g.rows.length} times, then the OUT card twice (in the shake + settled)`);
     ok(all.every(r => r.stray === 0), `GHOST (${w} × ${h}): NO GLOW AWAY FROM A VISIBLE TUBE — ${all.reduce((a, r) => a + r.stray, 0)} stray cells in ${all.length} pictures (${all.reduce((a, r) => a + r.glow, 0)} glow cells read)`);
     ok(all.every(r => r.glow > 800 && r.lit >= 0.9), `GHOST (${w} × ${h}): … and the visible tubes DO glow — ${all.map(r => `${(r.lit * 100).toFixed(0)} %`).join(' · ')} of their pixels are brighter with the glow`);
-    ok(all.every(r => r.off < 1e-6 && r.mode === 'occluded' && r.occluders >= 6 && r.twins - r.occluders >= 4), `GHOST (${w} × ${h}): every twin was DRAWN on its original's own world matrix (the worst ${Math.max(...all.map(r => r.off))} off) — ${all[0].twins - all[0].occluders} glowing twins + ${all[0].occluders} occluders (depth only) in the glow's scene`);
+    // (P2C: 5 occluders — the piers' twin went with the placeholder bridge; the real bridge's twin is its own occluder — and 7 glowing twins)
+    ok(all.every(r => r.off < 1e-6 && r.mode === 'occluded' && r.occluders >= 5 && r.twins - r.occluders >= 7), `GHOST (${w} × ${h}): every twin was DRAWN on its original's own world matrix (the worst ${Math.max(...all.map(r => r.off))} off) — ${all[0].twins - all[0].occluders} glowing twins + ${all[0].occluders} occluders (depth only) in the glow's scene`);
     noErrors(t, `GHOST ${w}`);
     await t.close();
   }
   // THE TEST SEES THE GHOST: the same run on P2A's way (`?glow=p2a`) — the stray glow is there, the tubes themselves are dark
   {
-    const t = await open('seed=7&look=night&glow=p2a', { dpr: 3 });
+    const t = await open('seed=7&look=night&glow=p2a&world=0', { dpr: 3 });
     ok(await waitFor(t.p, READY), 'GHOST (P2A\'s way): ?glow=p2a');
     const g = await drive(t, 'ghost-p2a-390', true), all = [...g.rows, ...g.outs];
     for (const r of all) console.log(`     ${line(r)}`);
@@ -447,7 +465,7 @@ if (want('ghost')) {
   // NO GLOW WHERE THE REAL TUBE IS HIDDEN: a tall dark wall put across the road (a test's prop) hides a stretch of both tubes — with the
   // occluders in the glow's depth the hidden stretch does not glow through; without them (`?glow=flat`) it does
   const walled = async q2 => {
-    const t = await open(`seed=7&look=night&bot=ace${q2}`, { dpr: 3 });
+    const t = await open(`seed=7&look=night&bot=ace&world=0${q2}`, { dpr: 3 });
     await waitFor(t.p, READY); await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t >= 60");
     await t.p.evaluate(() => { const s = window.__sw; s.view.testWall(s.D[0], -(s.D[1] + 30)); });
     await t.p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -629,6 +647,241 @@ if (want('camera')) {
   };
   const sh0 = await shake(''), sh1 = await shake('&cam=calm');
   ok(sh0 > 0.05 && sh1 < 1e-6, `CALM CAMERA: NO SHAKE at OUT (the camera leaves its line by ${sh1.toFixed(3)} m; the normal camera's shake: ${sh0.toFixed(2)} m)`);
+}
+
+if (want('world')) {
+  // THE WORLD (P2C): the real bridge, the towers through the clouds, the billboards — PLACED FROM THE COURSE (the view's world is read
+  // against scenery.js on the page's own course, window after window), in before the first drive, nothing loaded or compiled as they
+  // come up the road. THE BRIDGE's READABILITY, frame by frame, the whole way across, at 390 / 402 / 430: its legs never stand over the
+  // road or the car; its HEAD (the arch + the sunburst — it spans the road) is gone whenever it would be between the camera and the car.
+  const cross = () => new Promise(async res => {
+    const S = await import('/js/games/sideways/scenery.js'), W = await import('/js/games/sideways/world.js');
+    const s = window.__sw, v = s.view, C = s.R.course, K = s.R.car, MASK = C.px.length - 1, sc = new Int32Array(8), FPm = 1024;
+    const o = { frames: 0, reads: 0, towerReads: 0, towersBad: 0, towersMost: 0, boardReads: 0, boardsBad: 0, boardsMost: 0, bridgeBad: 0, bridgeFrames: 0, legRoad: 0, legCar: 0, headCar: 0, headCarFade: 0, headNear: 0, headNearFade: 0,
+      solidAhead: 1e9, coverFrames: 0, headSeen: 0, calls: 0, why: '', kinds: {}, faces: {}, tints: [], onBridge: 0 };
+    const near = (a, b) => Math.abs(a - b) < 0.02;
+    /** a block's eight corners (its taper on top), in the world */
+    const corners = (r, ox, oz) => {
+      const c = Math.cos(r.rx), sn = Math.sin(r.rx), Cz = Math.cos(r.rz), Sz = Math.sin(r.rz), out = [];
+      for (const ly of [-0.5, 0.5]) for (const lx of [-0.5, 0.5]) for (const lz of [-0.5, 0.5]) {
+        const x = lx * r.sx * (ly > 0 ? r.tx : 1), y = ly * r.sy, z = lz * r.sz * (ly > 0 ? r.tz : 1);
+        out.push([ox + r.x + Cz * x - Sz * c * y + Sz * sn * z, r.y + Sz * x + Cz * c * y - Cz * sn * z, oz + r.z + sn * y + c * z]);
+      }
+      return out;
+    };
+    /** the convex hull of points on screen (a monotone chain) + is a point inside it */
+    const hull = pts => { const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), lo = [], up = [];
+      for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+      for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+      return lo.slice(0, -1).concat(up.slice(0, -1)); };
+    const inside = (H, x, y) => { let sign = 0; for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length], c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]); if (Math.abs(c) < 1e-9) continue; if (sign === 0) sign = c > 0 ? 1 : -1; else if ((c > 0 ? 1 : -1) !== sign) return false; } return H.length >= 3; };
+    const rowsOf = {}, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    let lastWin = null, lastSky = null, gone = 0;
+    const f = () => {
+      if (s.state() !== 'run') return res({ ...o, ended: true });
+      const i = v.info(), bn = v.bridgeNow();
+      o.frames++; o.calls = Math.max(o.calls, i.calls);
+      // ---- PLACED FROM THE COURSE: the view's world against scenery.js, every new window
+      if (i.skyAt !== lastSky) {
+        lastSky = i.skyAt; o.towerReads++;
+        const want = [];
+        for (let slot = Math.max(0, Math.ceil(i.skyAt / S.TOWER_EVERY)); slot <= Math.floor((i.skyAt + 543) / S.TOWER_EVERY); slot++) for (const side of [-1, 1]) if (S.towerAt(C, slot, side, sc)) { want.push([sc[S.TW.x] / FPm, -sc[S.TW.y] / FPm, sc[S.TW.kind], -sc[S.TW.tip] / 10]); o.kinds[sc[S.TW.kind]] = 1; }
+        const got = v.towersNow();
+        o.towersMost = Math.max(o.towersMost, got.length);
+        if (got.length !== want.length || got.some((g, k) => !near(g[0], want[k][0]) || !near(g[1], want[k][1]) || g[2] !== want[k][2] || !near(g[3], want[k][3]))) { o.towersBad++; if (!o.why) o.why = `towers at window ${i.skyAt}: ${got.length} drawn, ${want.length} in the course`; }
+        if (got.some(g => g[3] > -7.9)) { o.towersBad++; o.why = o.why || 'a tower\'s tip above −8 m'; }
+        o.tints.push([i.stage, i.fade, i.look === 'night' ? i.skyNight : i.skyDay]);
+      }
+      if (i.window !== lastWin) {
+        lastWin = i.window; o.boardReads++;
+        const want = [];
+        for (let q = Math.max(0, Math.ceil((i.window - S.BOARD_AT) / S.BOARD_EVERY)); q <= Math.floor((i.window + 543 - S.BOARD_AT) / S.BOARD_EVERY); q++) if (S.boardAt(C, q, sc)) { want.push([sc[S.BD.k], sc[S.BD.side], sc[S.BD.face]]); o.faces[sc[S.BD.face]] = 1; }
+        const got = v.boardsNow();
+        o.boardsMost = Math.max(o.boardsMost, got.length);
+        let bad = got.length !== want.length;
+        for (let k = 0; k < got.length && !bad; k++) {
+          const m = want[k][0] & MASK, cx = C.px[m] / FPm, cz = -C.py[m] / FPm, hw = C.pw[m] / FPm, d = Math.hypot(got[k][0] - cx, got[k][1] - cz), a = C.ph[m] * Math.PI * 2 / 65536;
+          // outside the barrier (its near end past the barrier's outer face), on the scenery's side, its face the scenery's
+          const sideNow = Math.sign((got[k][0] - cx) * Math.cos(a) + (got[k][1] - cz) * Math.sin(a));
+          if (got[k][2] !== want[k][2] || sideNow !== want[k][1] || d - 2.6 < hw + 1.6 + 0.55) bad = true;
+        }
+        if (bad) { o.boardsBad++; if (!o.why) o.why = `billboards at window ${i.window}: ${JSON.stringify(got)} drawn, ${JSON.stringify(want)} in the course`; }
+        let first = -1; for (let k = Math.max(0, i.window); k < i.window + 544 && first < 0; k++) if (C.pb[k & MASK] === 1) first = k;
+        const has = first >= 0 && S.bridgeAt(C, first, sc);
+        if (has !== !!bn || (has && (bn.k0 !== sc[S.BR.k0] || !near(bn.x, C.px[sc[S.BR.k0] & MASK] / FPm) || !near(bn.z, -C.py[sc[S.BR.k0] & MASK] / FPm) || bn.len * 2 !== sc[S.BR.len]))) { o.bridgeBad++; if (!o.why) o.why = `the bridge at window ${i.window}: ${JSON.stringify(bn)} drawn, ${has ? [...sc.slice(0, 4)] : 'none'} in the course`; }
+        o.reads++;
+      }
+      // ---- THE BRIDGE's READABILITY (every frame a bridge is laid): the car + the road ahead against the legs' and the heads' shapes on screen
+      if (bn) {
+        o.bridgeFrames++;
+        if (K.bridge) o.onBridge++;
+        const rows = rowsOf[bn.row] || (rowsOf[bn.row] = W.bridgeBlocks(bn.row));
+        const D = s.D, cx = D[0], cz = -D[1], ch = Math.cos(D[2]), sh = Math.sin(D[2]);
+        // the car: its middle + its four corners (2.8 × 5.5 m) on the deck
+        const car = [[0, 0], [-1.4, -2.75], [1.4, -2.75], [-1.4, 2.75], [1.4, 2.75]].map(([lx, lz]) => v.screen(cx + lx * ch - lz * sh, 0.6, cz + lx * sh + lz * ch));
+        // the road ahead: the centre line + both painted edges, every 2 m for 70 m
+        const roadPts = [];
+        for (let k = K.idx; k < K.idx + 140; k += 4) { const m = k & MASK, a = C.ph[m] * Math.PI * 2 / 65536, hw = C.pw[m] / FPm, x = C.px[m] / FPm, z = -C.py[m] / FPm; for (const e of [-hw, 0, hw]) { const p = v.screen(x + Math.cos(a) * e, 0, z + Math.sin(a) * e); if (p[2] && p[1] > 0 && p[1] < innerHeight && p[0] > 0 && p[0] < innerWidth) roadPts.push([p[0], p[1], (k - K.idx) / 2]); } }
+        // the legs: every solid block that is not the head and stands above the deck
+        for (const r of rows) {
+          if (r.flag === 1 || r.kind !== 0 || r.y + r.sy / 2 < 1) continue;
+          const H = hull(corners(r, bn.x, bn.z).filter(p => p[1] > 0.4).map(p => v.screen(p[0], p[1], p[2])).filter(p => p[2]).map(p => [p[0], p[1]]));
+          if (H.length < 3) continue;
+          if (car.some(p => inside(H, p[0], p[1]))) o.legCar++;
+          if (roadPts.some(p => inside(H, p[0], p[1]))) o.legRoad++;
+        }
+        // the two heads: each one's shape on screen (all its blocks) + how much of it shows (the shader's own fade)
+        for (const t of [S.TOWER_A, S.TOWER_B]) {
+          const zt = bn.z - bn.len * t / 100, fade = smooth(W.BRIDGE.fadeFrom, W.BRIDGE.fadeTo, cz - zt);
+          const pts = [];
+          for (const r of rows) if (r.flag === 1 && Math.abs(-r.z - bn.len * t / 100) < 2) for (const p of corners(r, bn.x, bn.z)) { const q = v.screen(p[0], p[1], p[2]); if (q[2]) pts.push([q[0], q[1]]); }
+          if (pts.length < 3) continue;
+          const H = hull(pts), onScreen = pts.some(p => p[1] > 0 && p[1] < innerHeight);
+          if (onScreen && fade > 0.98) o.headSeen++;
+          if (car.some(p => inside(H, p[0], p[1]))) { o.coverFrames++; if (fade > 0.001) { o.headCar++; o.headCarFade = Math.max(o.headCarFade, fade); } }
+          // … and the road AHEAD: within 12 m of the car it is clear of a head that still shows; further on, the nearest road under a SOLID head
+          for (const p of roadPts) if (inside(H, p[0], p[1])) {
+            if (p[2] < 12 && fade > 0.3) { o.headNear++; o.headNearFade = Math.max(o.headNearFade, fade); }
+            if (fade > 0.98) o.solidAhead = Math.min(o.solidAhead, p[2]);
+          }
+        }
+      } else if (o.bridgeFrames > 0 && ++gone > 90) return res(o);
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  for (const l of ['night', 'day']) for (const [w, h] of [[390, 844], [402, 874], [430, 932]]) {
+    const t = await open(`seed=7&bot=ace&look=${l}`, { w, h, dpr: 2 });
+    ok(await waitFor(t.p, READY), `WORLD (${l} · ${w} × ${h}): a ghost drives to the first bridge and across it`);
+    await t.p.evaluate(() => document.fonts.ready.then(() => true));          // (a web font still on its way is the page's opening, not the run's)
+    const b0 = await t.p.evaluate(() => ({ i: window.__sw.view.info(), warmed: window.__sw.warmed, names: performance.getEntriesByType('resource').map(r => r.name.replace(location.origin, '').split('?')[0]), reqs: performance.getEntriesByType('resource').filter(r => r.name.startsWith(location.origin) && !r.name.includes('favicon')).length }));
+    if (w === 390) ok(['/assets/sideways/models/billboard.glb', '/assets/sideways/world/boards.webp', '/assets/sideways/title/logo.webp'].every(f => b0.names.includes(f)) && b0.i.worldPics === 2 && b0.warmed === true,
+      `WORLD (${l}): the billboard's model + its three faces (one picture) + THE LOGO are asked for, uploaded and drawn BEFORE "TAP TO DRIVE"`);
+    const r = await t.p.evaluate(cross);
+    const a0 = await t.p.evaluate(() => ({ i: window.__sw.view.info(), reqs: performance.getEntriesByType('resource').filter(r => r.name.startsWith(location.origin) && !r.name.includes('favicon')).length, names: performance.getEntriesByType('resource').map(r => r.name.replace(location.origin, '').split('?')[0]), st: window.__sw.stutters(), stage: window.__sw.R.car.stage }));
+    ok(!r.ended && r.bridgeFrames > 300 && r.onBridge > 120 && a0.stage >= 1, `WORLD (${l} · ${w}): the bridge was crossed — ${r.frames} frames read, ${r.bridgeFrames} with the bridge laid, ${r.onBridge} on its deck`);
+    ok(r.towerReads >= 20 && r.towersBad === 0 && r.towersMost >= 8, `WORLD (${l} · ${w}): THE TOWERS stand where the course says — ${r.towerReads} windows, each the scenery's own towers (place, variant, tip), up to ${r.towersMost} at once, ${Object.keys(r.kinds).length} variants seen, every tip under the deck${r.why && r.towersBad ? ` — ${r.why}` : ''}`);
+    ok(r.boardReads >= 60 && r.boardsBad === 0 && r.boardsMost >= 1, `WORLD (${l} · ${w}): THE BILLBOARDS stand where the course says — ${r.boardReads} windows: its sample, its side, its face, outside the barrier${r.why && r.boardsBad ? ` — ${r.why}` : ''}`);
+    ok(r.bridgeBad === 0, `WORLD (${l} · ${w}): THE BRIDGE is the course's — its first sample, its place, its row's length, in every window${r.why && r.bridgeBad ? ` — ${r.why}` : ''}`);
+    ok(r.legCar === 0 && r.legRoad === 0, `WORLD (${l} · ${w}): READABILITY — the legs stand OUTSIDE the deck: never over the car (${r.legCar} frames), never over the road ahead (${r.legRoad}) in ${r.bridgeFrames} frames`);
+    ok(r.coverFrames > 4 && r.headCar === 0, `WORLD (${l} · ${w}): READABILITY — THE HEAD never hides the car: in the ${r.coverFrames} frames its shape is between the camera and the car it has faded away (the most it showed: ${r.headCarFade.toFixed(3)})`);
+    ok(r.headNear === 0 && r.solidAhead > 15 && r.headSeen > 20, `WORLD (${l} · ${w}): READABILITY — the road within 12 m of the car is never under a head that shows (${r.headNear} frames); a WHOLE head is seen for ${r.headSeen} frames, and the nearest road under one is ${r.solidAhead.toFixed(0)} m up the bridge's own straight`);
+    ok(a0.i.programs === b0.i.programs && a0.i.textures === b0.i.textures && a0.reqs === b0.reqs && a0.st.why.shader === 0 && a0.st.why.pic === 0,
+      `WORLD (${l} · ${w}): the bridge, the towers, the billboards coming up the road load NOTHING and compile NOTHING (${b0.i.programs} → ${a0.i.programs} programs, ${b0.i.textures} → ${a0.i.textures} textures, ${b0.reqs} → ${a0.reqs} of the site's own files asked for (the browser's own fetch of the tab's icon aside)${a0.reqs !== b0.reqs ? ` — new: ${a0.names.filter(n => !b0.names.includes(n)).join(', ') || a0.names.filter((n, k) => a0.names.indexOf(n) !== k).join(', ')}` : ''})`);
+    ok(r.calls <= 40, `WORLD (${l} · ${w}): ${r.calls} draw calls in the busiest frame, the bridge + the towers + a billboard in them (P2B: ${l === 'night' ? 33 : 27}; the line: 40)`);
+    // the towers follow the stage: their tint at stage 1, through the GEAR UP's fade, at stage 2
+    const t1 = r.tints.filter(x => x[0] === 0).map(x => x[2]), t2 = r.tints.filter(x => x[0] === 1 && x[1] === 1).map(x => x[2]), mid = r.tints.filter(x => x[0] === 1 && x[1] > 0.1 && x[1] < 0.9).map(x => x[2]);
+    if (w === 390) ok(t1.length > 3 && new Set(t1).size === 1 && t2.length >= 1 && t2[0] !== t1[0] && mid.every(m => m !== t1[0] && m !== t2[0]),
+      `WORLD (${l}): THE TOWERS follow the sky's stage — #${t1[0].toString(16)} at stage 1 → ${mid.length ? `#${mid[0].toString(16)} mid-fade → ` : ''}#${(t2[0] || 0).toString(16)} at stage 2 (the GEAR UP's own crossfade)`);
+    noErrors(t, `WORLD ${l} ${w}`);
+    await t.close();
+  }
+  // THE FLASH — P3's hook, wired (?gear=flash): at GEAR UP the neon runs along the bridge once, near end → far end; without the switch: never
+  for (const q2 of ['&gear=flash', '']) {
+    const t = await open(`seed=7&bot=ace&look=night${q2}`, { dpr: 3 });
+    await waitFor(t.p, READY);
+    ok(await waitFor(t.p, "window.__sw.R.car.gearTick >= 0", 70000), `FLASH (${q2 || 'no switch'}): the ghost reaches GEAR UP`);
+    const fl = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, K = s.R.car, out = []; const f = () => { out.push([K.t - K.gearTick, s.view.info().flash]); if (K.t - K.gearTick < 110 && s.state() === 'run') requestAnimationFrame(f); else res(out); }; requestAnimationFrame(f); }));
+    if (q2) {
+      const on = fl.filter(x => x[0] < 84), rising = on.every((x, k) => k === 0 || x[1] >= on[k - 1][1]);
+      ok(on.length > 40 && on[0][1] >= 0 && on[0][1] < 0.12 && on[on.length - 1][1] > 0.9 && rising && fl[fl.length - 1][1] === -1, `FLASH: view.bridgeFlash runs 0 → 1 along the bridge over 84 ticks (${on[0][1].toFixed(2)} → ${on[on.length - 1][1].toFixed(2)}), then off`);
+      if (OUT) { const u = await open('seed=7&bot=ace&look=night&gear=flash', { dpr: 3 }); if (await waitFor(u.p, "window.__sw && window.__sw.state() === 'run' && window.__sw.R.car.gearTick >= 0 && window.__sw.R.car.t - window.__sw.R.car.gearTick >= 30", 70000)) await snap(u, 'bridge-flash-390-night'); await u.close(); }
+    } else ok(fl.every(x => x[1] === -1), 'FLASH: without ?gear=flash the bridge never flashes');
+    await t.close();
+  }
+  // THE SHOTS: crossing the bridge at every phone size, day AND night (next to the owner's paintings — LOOK at them) + the wide window
+  if (OUT) for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) for (const l of ['day', 'night']) {
+    const t = await open(`seed=7&bot=ace&look=${l}`, { w, h, dpr });
+    await waitFor(t.p, READY);
+    const at = n => `(() => { const s = window.__sw, i = s.view.info(); return i.bridge > 0 && s.R.car.idx >= i.bridgeAt + ${n}; })()`;
+    for (const [name, n] of [['1-approach', -44], ['2-near-tower', 2], ['3-under-the-head', 28], ['4-mid-span', 74], ['5-far-tower', 100]]) { if (await waitFor(t.p, at(n), 70000)) await snap(t, `bridge-${w}x${h}-${l}-${name}`); }
+    await t.close();
+  }
+}
+
+if (want('title')) {
+  // THE TITLE SCREEN (P2C — the lab's start screen): THE LOGO over the scene (the black of its picture VANISHES — read off the finished
+  // picture: never a black box, never a dark fringe; by day a SOFT dark backing), the car parked on the start line with the world behind
+  // it, and under the car: how to play, ONE pink bar, THE STEERING. Both looks, 390 / 402 / 430 + the wide window.
+  const read = () => {
+    const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), W = i.pxW, H = i.pxH, dpr = i.dpr, D = s.D, keep = D[8];
+    const A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4), R = v.titleRect();
+    D[8] = 0;
+    v.title(0); v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, B);
+    v.title(1); v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, A);
+    D[8] = keep;
+    // the quad = the logo's box + its margin (3 % of its width either side, 42 % of its height above + below) — it must lie INSIDE the screen
+    const qx0 = Math.floor((R[0] - R[2] * 0.03) * dpr), qx1 = Math.ceil((R[0] + R[2] * 1.03) * dpr), qy0 = Math.floor((R[1] - R[3] * 0.42) * dpr), qy1 = Math.ceil((R[1] + R[3] * 1.42) * dpr), onScreen = qx0 >= 0 && qy0 >= 0 && qx1 <= W + 1 && qy1 <= H + 1;
+    const lx0 = Math.floor(R[0] * dpr), lx1 = Math.ceil((R[0] + R[2]) * dpr), ly0 = Math.floor(R[1] * dpr), ly1 = Math.ceil((R[1] + R[3]) * dpr);
+    let darker = 0, darkest = 0, rim = 0, rimN = 0, bright = 0, white = 0, cyan = 0, violet = 0, n = 0, marginDrop = 0, marginN = 0, step = 0, outside = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const o = ((H - 1 - y) * W + x) * 4, dr = A[o] - B[o], dg = A[o + 1] - B[o + 1], db = A[o + 2] - B[o + 2], lo = Math.min(dr, dg, db), hi = Math.max(dr, dg, db);
+      if (x < qx0 - 2 || x > qx1 + 2 || y < qy0 - 2 || y > qy1 + 2) { if (Math.max(Math.abs(lo), Math.abs(hi)) > 2) outside++; continue; }
+      n++;
+      // DARKER = all three channels darker (a letter over a bright sky lowers SOME channels — its own brightest one never: that is the
+      // blend's rule; a black box or a dark fringe lowers all three)
+      if (hi < -3) { darker++; if (-hi > darkest) darkest = -hi; }
+      // the quad's own outer ring (3 px): the picture must be the scene's there — the backing has faded out, the logo has not begun
+      if (x < qx0 + 3 || x > qx1 - 3 || y < qy0 + 3 || y > qy1 - 3) { rimN++; rim = Math.max(rim, Math.abs(lo), Math.abs(hi)); }
+      if (x >= lx0 && x <= lx1 && y >= ly0 && y <= ly1) {
+        if (hi > 40) bright++;
+        if (A[o] > 225 && A[o + 1] > 225 && A[o + 2] > 225) white++;
+        if (A[o] < 90 && A[o + 1] > 200 && A[o + 2] > 225) cyan++;
+        if (A[o] > 90 && A[o] < 190 && A[o + 1] < 70 && A[o + 2] > 215) violet++;
+      } else {
+        // the margin: how much darker the backing makes it (the day's), and how hard its steepest step is from one pixel to the next
+        // (as a SHARE of the scene's own light — a darkening in levels would step wherever the scene itself has an edge)
+        const sb = B[o] + B[o + 1] + B[o + 2], p = o - 4, sp = B[p] + B[p + 1] + B[p + 2];
+        if (sb > 240) { const k = 1 - (A[o] + A[o + 1] + A[o + 2]) / sb; marginN++; marginDrop += k; if (x > qx0 + 1 && x - 1 !== lx1 && sp > 240) step = Math.max(step, Math.abs(k - (1 - (A[p] + A[p + 1] + A[p + 2]) / sp))); }
+      }
+    }
+    return { n, darker, darkest, rim, rimN, bright, white, cyan, violet, marginDrop: marginDrop / Math.max(1, marginN), step, outside, onScreen, logoPx: (lx1 - lx0) * (ly1 - ly0), wPx: R[2] * dpr };
+  };
+  for (const l of ['night', 'day']) for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) {
+    const t = await open(`seed=7&look=${l}`, { w, h, dpr });
+    ok(await waitFor(t.p, READY), `TITLE (${l} · ${w} × ${h}): the lab's start screen`);
+    await sleep(350);
+    const d = await t.p.evaluate(() => {
+      const s = window.__sw, v = s.view, rect = q => { const e = document.querySelector(q), r = e.getBoundingClientRect(), c = getComputedStyle(e); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, w: r.width, h: r.height, radius: parseFloat(c.borderTopLeftRadius), bg: c.backgroundColor, text: e.textContent, opacity: Number(c.opacity), shown: e.getClientRects().length > 0 }; };
+      const car = v.project(s.D[0], s.D[1]), nose = v.project(s.D[0], s.D[1] + 2.75), tail = v.project(s.D[0], s.D[1] - 2.75);
+      return { state: s.state(), i: v.info(), box: v.titleRect(), logo: rect('.sw-logo'), label: document.querySelector('.sw-logo').getAttribute('aria-label'), hint: rect('.sw-hint'), drive: rect('.sw-drive'), steer: rect('.sw-steer.is-start'), btns: [...document.querySelectorAll('.sw-steer.is-start .sw-steer-b')].map(b => { const r = b.getBoundingClientRect(); return { h: r.height, radius: parseFloat(getComputedStyle(b).borderTopLeftRadius), text: b.textContent }; }),
+        hud: rect('.sw-hud').opacity, split: rect('.sw-split').opacity, tab: rect('.sw-tab'), bars: [...document.querySelectorAll('.final-bar')].filter(e => e.getClientRects().length > 0).length, car: car.y, nose: nose.y, tail: tail.y, carX: car.x, vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio, look: document.body.dataset.look, out: document.querySelector('.sw-out').hidden };
+    });
+    ok(d.state === 'ready' && d.look === l && d.i.look === l && d.i.title === 1 && d.out, `TITLE (${l} · ${w}): the car waits on the start line, THE LOGO is drawn (the ${l}'s look, stage 1)`);
+    const B = d.box;
+    ok(d.label === 'SIDEWAYS' && Math.abs(B[0] - d.logo.left) < 1 && Math.abs(B[1] - d.logo.top) < 1 && Math.abs(B[2] - d.logo.w) < 1 && B[0] >= 0 && B[0] + B[2] <= d.vw && Math.abs(B[0] + B[2] / 2 - d.vw / 2) < 1.5,
+      `TITLE (${l} · ${w}): the logo is drawn in its box on the page — ${Math.round(B[2])} × ${Math.round(B[3])} pt, centred, on screen`);
+    ok(B[2] * d.dpr <= 1266 + 0.5 && B[2] <= 640 && (w > 1000 || B[2] >= d.vw * 0.9), `TITLE (${l} · ${w}): ITS OWN SIZE, never upscaled — ${Math.round(B[2] * d.dpr)} px of the picture's own 1,266 px across${w > 1000 ? '' : ' (it fills the phone\'s width)'}`);
+    ok(B[1] >= d.tab.bottom && B[1] + B[3] < d.nose - 60, `TITLE (${l} · ${w}): the logo sits under the corner tab (${Math.round(B[1])} pt) and well above the car (its nose at ${Math.round(d.nose)} pt)`);
+    ok(d.hint.shown && d.hint.top > d.tail + 4 && d.hint.bottom <= d.vh && /HOLD TO DRIFT/.test(d.hint.text) && d.steer.shown && d.steer.top > d.drive.bottom && d.steer.bottom <= d.vh && d.steer.left >= 0 && d.steer.right <= d.vw,
+      `TITLE (${l} · ${w}): everything else is UNDER the parked car (its tail at ${Math.round(d.tail)} pt): HOLD TO DRIFT (${Math.round(d.hint.top)}), the bar (${Math.round(d.drive.top)}), THE STEERING (${Math.round(d.steer.top)} … ${Math.round(d.steer.bottom)} of ${d.vh})`);
+    ok(d.bars === 1 && /TAP TO DRIVE/.test(d.drive.text) && d.drive.bg === 'rgb(255, 79, 216)' && d.drive.h >= 52 && d.drive.radius === 12 && d.drive.radius < d.drive.h / 2 - 10 && d.btns.length === 2 && d.btns.every(b => b.h >= 44 && b.radius <= 6),
+      `TITLE (${l} · ${w}): ONE pink main button — the bar, a rounded RECTANGLE (${Math.round(d.drive.w)} × ${Math.round(d.drive.h)} pt, ${d.drive.radius} px corners: no pill) + THE STEERING's two plain rectangles (${d.btns.map(b => b.text).join(' · ')})`);
+    ok(d.hud === 0 && d.split === 0, `TITLE (${l} · ${w}): the score + the split guide wait for the run`);
+    // THE BLACK VANISHES: the finished picture with the logo against the same frame without it
+    const p = await t.p.evaluate(read);
+    console.log(`     ${l} ${w}: the logo's quad — ${p.n} px read · darker in all three channels with the logo: ${p.darker} px (the most −${p.darkest}) · its outer ring changed by ${p.rim} at the most (${p.rimN} px) · inside the logo's box ${(p.bright / p.logoPx * 100).toFixed(0)} % brighter, ${p.white} white-edge px, ${p.cyan} cyan px, ${p.violet} violet px · the margin ${(p.marginDrop * 100).toFixed(1)} % darker, its steepest step ${(p.step * 100).toFixed(1)} % a pixel · changed outside the quad: ${p.outside} px`);
+    ok(p.onScreen && p.rim <= 2 && p.outside === 0, `TITLE (${l} · ${w}): NEVER A BOX — the logo's quad lies inside the screen, its outer ring is the scene's own (${p.rim} levels at the most), nothing changes outside it`);
+    ok(p.bright > p.logoPx * 0.25 && p.white > 1500 * (dpr / 3) && p.cyan > 3000 * (dpr / 3) && p.violet > 1500 * (dpr / 3), `TITLE (${l} · ${w}): the logo is VIVID — its crisp white edge (${p.white} px), its cyan (${p.cyan} px), its violet (${p.violet} px)`);
+    if (l === 'night') ok(p.darker === 0 && d.i.titleBack === 0, `TITLE (night · ${w}): STRAIGHT OVER THE SCENE — no pixel is darker in all three channels with the logo than without (${p.darker}): the black vanished, no dark fringe, no backing`);
+    else ok(d.i.titleBack > 0.4 && p.marginDrop > 0.08 && p.step < 0.07, `TITLE (day · ${w}): a SOFT dark backing behind it — the margin round the letters ${(p.marginDrop * 100).toFixed(0)} % darker on average, never a hard step (${(p.step * 100).toFixed(1)} % from one pixel to the next at the most)`);
+    await snap(t, `title-${w}x${h}-${l}`);
+    // the bar starts the run (its own press + lift); the logo goes, the score comes
+    if (w === 390) {
+      await touch(t.cdp, 'touchStart', (d.drive.left + d.drive.right) / 2, (d.drive.top + d.drive.bottom) / 2); await touch(t.cdp, 'touchEnd');
+      ok(await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.view.info().title === 0", 4000), `TITLE (${l}): a touch on the bar drives — the logo is gone within the first half second`);
+      const g = await t.p.evaluate(() => ({ hint: document.querySelector('.sw-hint').hidden, hud: Number(getComputedStyle(document.querySelector('.sw-hud')).opacity), held: window.__sw.held() }));
+      ok(g.hint && g.hud === 1 && !g.held, `TITLE (${l}): in the run the title's block is gone, CORNERS shows, the starting thumb is not a drift`);
+    }
+    noErrors(t, `TITLE ${l} ${w}`);
+    await t.close();
+  }
+  // a tap ANYWHERE drives too (the stage), and a ?bot= ghost never waits on the title
+  const t = await open('seed=7&look=night');
+  await waitFor(t.p, READY);
+  await touch(t.cdp, 'touchStart', 80, 300); await touch(t.cdp, 'touchEnd');
+  ok(await waitFor(t.p, "window.__sw.state() === 'run'", 3000), 'TITLE: a tap anywhere on the stage drives too');
+  await t.close();
 }
 
 if (want('shots')) {

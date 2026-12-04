@@ -34,6 +34,7 @@ export function createCourse() {
     pg: new Int32Array(RING), pb: new Int8Array(RING), pt: new Int8Array(RING),
     n: 0,                       // samples built so far
     rng: 1, T: TUNE,
+    sd: 1,                      // the run's seed as the dice first had it — THE SCENERY's (scenery.js: places are a hash of it; the road's own dice are never touched)
     gx: 0, gy: 0, gh: 0,        // the builder's pen
     left: 0, step: 0,           // the piece being drawn: samples left, the heading's step a sample (0 = a straight)
     side: 1, cn: 0, cstep: 0,   // the corner planned next: its side, its samples, its step
@@ -150,7 +151,7 @@ function emit(C) {
 export function ensure(C, upTo) { while (C.n <= upTo) emit(C); }
 
 export function resetCourse(C, seed, T = TUNE) {
-  C.T = T; C.rng = seedOf(seed); C.n = 0; C.gx = 0; C.gy = 0; C.gh = 0; C.done = 0; C.side = 1; C.cx = 0;
+  C.T = T; C.rng = seedOf(seed); C.sd = C.rng; C.n = 0; C.gx = 0; C.gy = 0; C.gh = 0; C.done = 0; C.side = 1; C.cx = 0;
   C.stg = 0; C.cleft = stageRow(T.from)[COL.n]; C.blen = 0; C.bl = 0; C.easy = T.from > 0 ? 0 : EASY; C.csg = 0; C.cj = 0; C.hairs = 0; C.links = 0;
   plan(C, true, true);
   C.left += START_AT;         // (the road behind the car's start is part of the opening straight)

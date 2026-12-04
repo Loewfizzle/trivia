@@ -94,9 +94,10 @@ const HW = 'JAYWALK SEASONS 2 — a BAKED model the site loads on a Halloween da
 const LO = 'LIGHTS OUT P3 — a PACKED model the site loads (scripts/build-lightsout-assets.py: decimated, quantized, the clips baked as poses; the raw delivery stays in Downloads/grok/last-call)';
 const SW = 'SIDEWAYS P1 — the car the lab loads (309 KB, 3,735 triangles, no textures: "80s Car" by Nick Ladd, CC BY 3.0 — assets/sideways/models/CREDITS.md; the owner\'s delivery stays in Downloads/grok/sideways-car)';
 const SW2 = 'SIDEWAYS P2B — the street lamp + the chevron sign\'s frame the lab loads (9 KB + 14 KB, 92 + 144 triangles, no textures: Kenney "City Kit (Roads)", CC0 — the owner\'s delivery byte for byte, Downloads/grok/sideways/models; assets/sideways/models/CREDITS.md)';
+const SW3 = 'SIDEWAYS P2C — the frame of the billboard the lab loads (12 KB, 136 triangles: Kenney "Racing Kit" billboard, CC0, its banner blanked in the delivery — the file as it came, byte for byte, Downloads/grok/sideways/models; assets/sideways/models/CREDITS.md)';
 const RAW_ALLOWED = Object.fromEntries([...['bare-tree', 'gravestone-a', 'gravestone-b', 'gravestone-c', 'jack-o-lantern', 'pumpkin'].map(n => [`assets/jaywalk/halloween/${n}.glb`, HW]),
   ...['trooper', 'walker', 'swarmer', 'brute', 'overlord', 'mothership', 'scout'].map(n => [`assets/lightsout/models/${n}.glb`, LO]),
-  ['assets/sideways/models/car.glb', SW], ['assets/sideways/models/lamp.glb', SW2], ['assets/sideways/models/sign.glb', SW2]]);
+  ['assets/sideways/models/car.glb', SW], ['assets/sideways/models/lamp.glb', SW2], ['assets/sideways/models/sign.glb', SW2], ['assets/sideways/models/billboard.glb', SW3]]);
 
 test('RAW ART OFF GIT: no NEW raw-source file (a model, a .psd, an audio master …) and no new non-audio file over 2 MB in git — the frozen list or a named row; the bake + asset builders read their sources through the ONE path setting and stop loudly when one is missing', async () => {
   const files = execSync('git ls-files', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean);

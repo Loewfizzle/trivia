@@ -1,11 +1,12 @@
-// SIDEWAYS — CROSS-ENGINE (P1 + P2A + P2B — docs/sideways.md "THE PROOFS"): the SAME seeds driven to the end in Node (V8, this process) and in a real
+// SIDEWAYS — CROSS-ENGINE (P1 + P2A + P2B + P2C — docs/sideways.md "THE PROOFS"): the SAME seeds driven to the end in Node (V8, this process) and in a real
 // browser page (Chromium's V8 through its own JIT tiers; + WebKit's JavaScriptCore when Playwright's WebKit is installed — the iPhone's
 // engine) must end on the SAME tick · corners · hash — and logs recorded in Node replay to the same result in the browser.
 //   node tests/integration/sideways-cross.mjs "<chromium>" [--seeds=240]
 // A seed = tests/fixtures/sideways-seeds.mjs#playSeed: a ghost bot (THE ACE on three in five, the four skills on the rest) on a road that
 // starts in one of THE STAGES, under one of THE TWO STEERING MODES (ONE THUMB · TWO THUMBS), 40 s at the most (a bridge + its GEAR UP
 // are crossed), its log replayed. + THE COURSE itself (P2B's retuned one): the stages, the bridges, the speeds, the hairpins + tight links
-// and THE CHEVRONS (`pt`) read the same in every engine. The page is the local server's (scripts/serve.mjs — NEVER THE LIVE SITE).
+// and THE CHEVRONS (`pt`) read the same in every engine; + (P2C) THE SCENERY — where the bridge's towers, the towers through the clouds
+// and the billboards stand. The page is the local server's (scripts/serve.mjs — NEVER THE LIVE SITE).
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { playSeed, steerOf } from '../fixtures/sideways-seeds.mjs';
@@ -43,6 +44,29 @@ const courseSum = async () => {
 };
 const courseNode = await courseSum();
 ok(courseNode.every(c => c[1] >= 8 && c[2] >= 100), `Node: THE COURSE — ${courseNode.map(c => c[1]).join(' · ')} bridges + ${courseNode.map(c => c[2]).join(' · ')} chevron signs in 6 km on three seeds`);
+// THE SCENERY (P2C — scenery.js: where the world's pieces stand = f(the course)): every bridge's towers, every tower through the clouds
+// (its place, variant, size, tip, tint, neon), every billboard (its sample, side, face) of 5.5 km on three seeds, one of them from a
+// later stage — folded into one number. The SAME function runs here and in the page (`base` = where the engine's files are).
+const sceneryIn = async base => {
+  const C = await import(`${base}course.js`), S = await import(`${base}scenery.js`), E = await import(`${base}engine.js`), out = [], o = new Int32Array(8);
+  for (const [seed, from] of [[3, 0], [44, 0], [505, 5]]) {
+    const R = C.resetCourse(C.createCourse(), seed, E.tuneOf({ from }));
+    let h = 0x811c9dc5, bridges = 0, towers = 0, boards = 0, was = 0;
+    const fold = n => { for (let i = 0; i < n; i++) h = Math.imul(h ^ o[i], 0x01000193) >>> 0; };
+    for (let k = 0; k < 11000; k++) {
+      C.ensure(R, k + 400);
+      const m = k & C.MASK;
+      if (R.pb[m] && !was && S.bridgeAt(R, k, o)) { bridges++; fold(S.BR.n); }
+      was = R.pb[m];
+      if (k % S.TOWER_EVERY === 0) for (let side = -1; side <= 1; side += 2) { if (S.towerAt(R, k / S.TOWER_EVERY, side, o)) { towers++; fold(S.TW.n); } else h = Math.imul(h ^ 7, 0x01000193) >>> 0; }
+      if (k % S.BOARD_EVERY === 0) { if (S.boardAt(R, k / S.BOARD_EVERY, o)) { boards++; fold(S.BD.n); } else h = Math.imul(h ^ 9, 0x01000193) >>> 0; }
+    }
+    out.push([h, bridges, towers, boards]);
+  }
+  return out;
+};
+const sceneryNode = await sceneryIn('../../js/games/sideways/');
+ok(sceneryNode.every(c => c[1] >= 7 && c[2] >= 200 && c[3] >= 6), `Node: THE SCENERY — ${sceneryNode.map(c => c[1]).join(' · ')} bridges, ${sceneryNode.map(c => c[2]).join(' · ')} towers through the clouds, ${sceneryNode.map(c => c[3]).join(' · ')} billboards in 5.5 km on three seeds`);
 
 /** runs IN THE PAGE: the same fixture through the page's own copy of the engine + the bots, then the three recorded logs through its replay */
 const inPage = async ([n, logs]) => {
@@ -70,6 +94,8 @@ async function engine(name, launch) {
     ok(JSON.stringify(r.replays) === JSON.stringify(LOGS.map(l => l.want)), `${name}: three logs recorded in Node replay to the same result in the page — ONE THUMB from the start · TWO THUMBS on the hardest road · ONE THUMB by another tuning table`);
     ok(JSON.stringify(r.course) === JSON.stringify(courseNode), `${name}: THE COURSE — the stages, the bridges, the speeds, the meaner corners + THE CHEVRONS of 6 km on three seeds are Node's, sample for sample`);
     ok(r.tab === tabNode, `${name}: the direction table reads the same at every step of the circle`);
+    const sc = await p.evaluate(sceneryIn, '/js/games/sideways/');
+    ok(JSON.stringify(sc) === JSON.stringify(sceneryNode), `${name}: THE SCENERY (P2C) — the bridges' towers, the towers through the clouds and the billboards of 5.5 km on three seeds stand where Node's do, number for number`);
     console.log(`     ${r.ua}`);
   } finally { await b.close(); }
 }
