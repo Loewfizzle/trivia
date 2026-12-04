@@ -151,7 +151,7 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
     assert.doesNotMatch(src, /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
   }
   // THE FIRE off = the A/B (P2C's picture): the events + the crash's pose still run
-  assert.match(view, /const FX_ON = fxOn !== false, CHASE = FX_ON && chase !== false, REDUCED = !!reduced;/); assert.match(lab, /fx: q\.get\('fx'\) !== '0', chase: q\.get\('chase'\) !== '0', reduced: REDUCED \}\);/);
+  assert.match(view, /const FX_ON = fxOn !== false, CHASE = FX_ON && chase !== false, REDUCED = !!reduced;/); assert.match(lab, /fx: q\.get\('fx'\) !== '0', chase: q\.get\('chase'\) !== '0', reduced: REDUCED, road: ROAD_WHOLE \? 'whole' : '', gpu: GPU_OLD \? 'p3a' : '', soft: pinSoft \}\);/);
   // the shared numbers the view reads back are a typed record
   assert.equal(new Set(Object.values(FXN)).size, Object.keys(FXN).length); assert.equal(Math.max(...Object.values(FXN)), FXN.n);
 });

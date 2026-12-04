@@ -33,13 +33,23 @@ test('NOT A GAME YET (P1 = the feel lab): no GAMES row, no meta, no cartridge �
 });
 
 test('ZERO SERVER WRITES: the lab opens no database, calls no /api, sends nothing anywhere', () => {
-  for (const f of ['lab.js', 'view.js', 'car.js', 'props.js', 'fx.js']) {
-    const src = code(`${SW}${f}`);
+  // (P3B — THE SOUND: the page runs the site's SHARED audio engine now — a shared module may call the server from wherever it runs
+  //  (the engine counts a leave: one beacon to /api/log). So the lab holds THE DOOR — HIGH RISE's + FREEFALL's test pages' — and
+  //  every request to /api/ stops on the page; the door is the ONE place lab.js names /api/ or a beacon.)
+  const FILES = ['lab.js', 'view.js', 'car.js', 'props.js', 'fx.js', 'sfx.js', 'sounds.js', 'sound-data.js'];
+  for (const f of FILES) {
+    const src = f === 'lab.js' ? code(`${SW}${f}`).replace(/const toApi = [^\n]*\n[^\n]*pageBeacon[^\n]*\n[^\n]*window\.fetch = [^\n]*\n[^\n]*navigator\.sendBeacon = [^\n]*\n/, '') : code(`${SW}${f}`);
     assert.doesNotMatch(src, /initFirebase|firebase\.js|profile\/api|\/api\/|sendBeacon|XMLHttpRequest|WebSocket|reportError|errlog/, `${f}: no database, no /api, no report`);
     assert.doesNotMatch(src, /method:\s*'POST'/, `${f}: nothing posted`);
   }
-  const fetches = ['lab.js', 'view.js', 'car.js', 'props.js', 'fx.js'].flatMap(f => [...code(`${SW}${f}`).matchAll(/fetch\(([^)]*)\)/g)].map(m => m[1]));
-  assert.deepEqual(fetches, ['`${url}?v=${CAR_REV}`', '`${url}?v=${PROP_REV}`'], 'TWO fetches: the car\'s own file · the roadside\'s two models (the site\'s own files; P3A: the billboard\'s is gone)');
+  const lab0 = code(`${SW}lab.js`);
+  assert.match(lab0, /const toApi = u => \{ try \{ return new URL\(String\(\(u && u\.url\) \|\| u\), location\.href\)\.pathname\.startsWith\('\/api\/'\); \} catch \{ return false; \} \};/, 'THE DOOR');
+  assert.match(lab0, /window\.fetch = \(u, o\) => \(toApi\(u\) \? Promise\.reject\(new TypeError\('this page never calls the server'\)\) : pageFetch\(u, o\)\);/);
+  assert.match(lab0, /if \(pageBeacon\) navigator\.sendBeacon = \(u, d\) => \(toApi\(u\) \? true : pageBeacon\(u, d\)\);/);
+  assert.ok(lab0.indexOf('window.fetch = (u, o)') < lab0.indexOf('import(') , 'the door stands before any shared module is asked for');
+  assert.match(lab0, /if \(q\.has\('debug'\)\) \{ try \{ q\.delete\('debug'\);/, 'the engine reports a cut only on a ?debug=1 link: the flag is dropped first');
+  const fetches = FILES.flatMap(f => [...code(`${SW}${f}`).matchAll(/[^a-zA-Z.]fetch\(([^)]*)\)/g)].map(m => m[1]));
+  assert.deepEqual(fetches, ['`${url}?v=${CAR_REV}`', '`${url}?v=${PROP_REV}`', 'urlOf(s'], 'THREE fetches: the car\'s own file · the roadside\'s two models · (P3B) the sounds\' own files — the site\'s own, every one');
   // what it keeps: this browser's best score + (P3A) its best DISTANCE (YOUR BEST's gold line) — nothing else (the steering choice is gone)
   const labSrc = code(`${SW}lab.js`), keys = [...labSrc.matchAll(/localStorage\.(?:get|set)Item\(([^,)]+)/g)].map(m => m[1].trim());
   assert.deepEqual([...new Set(keys)].sort(), ["'sw:lab:best'", 'BEST_KEY']);
@@ -142,7 +152,10 @@ test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full shar
   assert.ok(CLOUD_ATLAS.cells.every(c => c[0] > 0.3 && c[0] < 1 && c[1] > 0.1 && c[1] < 1) && CLOUD_ATLAS.cols * CLOUD_ATLAS.rows >= 11);
   assert.ok(existsSync(new URL('../assets/sideways/sky/clouds.webp', import.meta.url)) && existsSync(new URL('../assets/freefall/fx/water-normal.webp', import.meta.url)), 'the atlas + FREEFALL\'s ripple map (reused, no copy)');
   // THE VIEW. ONE backdrop (never a wrap): a band across the top, sampled at full size, with mipmaps; never upscaled; a wide screen's edges washed
-  assert.match(view, /const back = new THREE\.Mesh\(new THREE\.PlaneGeometry\(2, 2\), backM\);\s*back\.frustumCulled = false; back\.renderOrder = -100;/);
+  // (P3B — THE STUTTERS: the backdrop is drawn LAST of the solid things, behind them by its depth — never shaded under the road; `?gpu=p3a` = first)
+  assert.match(view, /const back = new THREE\.Mesh\(new THREE\.PlaneGeometry\(2, 2\), backM\);\s*back\.frustumCulled = false; back\.renderOrder = GPU_OLD \? -100 : 100;/);
+  assert.match(view, /depthTest: !GPU_OLD, depthFunc: THREE\.LessEqualDepth, depthWrite: false, fog: false, defines: SKY_DEF,/);
+  assert.match(view, /gl_Position = vec4\(position\.xy, 1\.0, 1\.0\);/, 'it sits ON the far plane');
   assert.match(view, /const hRow = SKY\[look\]\[0\]\.horizon \/ SKY_H, scale = pxW \/ SKY_W, whole = hRow \* SKY_H \* scale, band = Math\.min\(whole, BAND_MAX \* pxH\);/, 'the picture across the screen; the band never taller than BAND_MAX of it');
   assert.match(view, /skyU\.uTop\.value = hRow \* \(1 - band \/ whole\);/, 'a wide window shows the picture\'s lower rows (the sun + the skyline)');
   assert.match(view, /t\.generateMipmaps = mips; t\.minFilter = mips \? THREE\.LinearMipmapLinearFilter : THREE\.LinearFilter;/);
@@ -168,8 +181,8 @@ test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full shar
   assert.match(view, /const cloudG = new THREE\.InstancedBufferGeometry\(\);/); assert.match(view, /vec2 e = 1\.0 - smoothstep\(0\.4, 0\.5, abs\(rel\) \/ uTile\);/);
   assert.match(view, /clouds\.frustumCulled = false; clouds\.renderOrder = -5; soft\.add\(clouds\);/); assert.match(view, /water\.frustumCulled = false; water\.renderOrder = -10; soft\.add\(water\);/);
   // FULL SHARPNESS: the canvas at the phone's own ratio; the soft pass at half; the bloom at CSS size
-  assert.match(view, /softRT\.setSize\(Math\.max\(2, pxW >> 1\), Math\.max\(2, pxH >> 1\)\);/);
-  assert.match(view, /const gd = Math\.min\(dpr, 2\);\s*bloom\.size\(Math\.round\(w \* gd\), Math\.round\(h \* gd\)\);/);
+  assert.match(view, /else \{ const k = Math\.min\(dpr, 2\) \/ 2 \* SOFT\[l\]\[0\]; SOFT_RT\[l\]\.setSize\(Math\.max\(2, Math\.round\(w \* k\)\), Math\.max\(2, Math\.round\(h \* k\)\)\); \}/);
+  assert.match(view, /const gd = Math\.min\(dpr, 2\);\s*bloom\.size\(Math\.round\(w \* gd\), Math\.round\(h \* gd\), GPU_OLD\);/);
   assert.match(view, /const devDpr = Math\.min\(window\.devicePixelRatio \|\| 1, 3\);/); assert.match(lab, /const TIER_DPR = \[1\.5, 2, 3\];/);
   assert.match(lab, /import \{ createTiers \} from '\.\.\/kit\/tiers\.js';/); assert.match(lab, /quiet: \(\) => state !== 'run' \}\);/, 'a quality step never lands in a run');
   // the P1 skyline of blocks is gone (the far skyline is the painting's)
@@ -179,8 +192,10 @@ test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full shar
 test('THE STUTTERS (P2A): every frame over 20 ms is NAMED; everything is uploaded + drawn once BEFORE the first drive', () => {
   const lab = code(`${SW}lab.js`), view = code(`${SW}view.js`);
   assert.match(lab, /const WHY = \['frame', 'road', 'pic', 'shader', 'dom', 'gear', 'tier', 'look'\]/);
-  assert.match(lab, /if \(dt > 20 && state === 'run' && K\.t > 20\) \{ meter\.spikes\+\+; meter\.runSpikes\+\+; stutterNow\(dt, now, prevWork\); \}/);
-  assert.match(view, /WORK\[0\] = performance\.now\(\);\s*\}/, 'the road\'s rebuild stamps its clock'); assert.match(view, /renderer\.initTexture\(t\);\s*WORK\[1\] = performance\.now\(\);/, 'an upload stamps its clock');
+  assert.match(lab, /if \(state === 'run' && K\.t > 20\) \{\s*stut\.frames\+\+;\s*if \(dt > 20\) \{ meter\.spikes\+\+; meter\.runSpikes\+\+; stutterNow\(dt, now, prevWork\); \}/, 'a long frame is named — and the run\'s frames are counted (P3B: "40 of 3,382")');
+  assert.match(lab, /STUTTERS \(frames over 20 ms, named\) \$\{stut\.n\} of \$\{stut\.frames\.toLocaleString\('en-US'\)\} this run/);
+  assert.match(view, /if \(late > 1\) \{ WORK\[0\] = performance\.now\(\); WORK\[5\]\+\+; \}/, 'a window built WHOLE in one frame stamps its clock + is counted');
+  assert.match(lab, /vw\[0\] >= from \|\| vw\[3\] >= ROAD_MS \? W_ROAD :/, 'a long frame is the road\'s when a window was built whole just before it, or the road\'s own slice / swap took over ROAD_MS'); assert.match(view, /renderer\.initTexture\(t\);\s*WORK\[1\] = performance\.now\(\);/, 'an upload stamps its clock');
   // behind the opening: the look, ITS pictures (decoded off the frame, uploaded), two warm frames of every pass — only then TAP TO DRIVE
   assert.match(view, /im\.decoding = 'async';/);
   const open = lab.slice(lab.indexOf('window.__sw.warmed = await view.warm(lookNow);'));
@@ -210,29 +225,30 @@ test('THE LOOK: the phone\'s GAME LOOK read live (kit/look.js), ?look= forces; D
   assert.match(view, /for \(let i = 0; i < TW\.length; i\+\+\) \{ TW\[i\]\.matrixWorld\.copy\(TO\[i\]\.matrixWorld\); if \(!GLOW_OLD\) TW\[i\]\.matrix\.copy\(TO\[i\]\.matrixWorld\); \}/, 'every twin rides its original, this frame');
   assert.match(view, /ride\(topGlow, road, false\);/); assert.match(view, /lampGlow = ride\(new THREE\.Mesh\(car\.lamps\.geometry, lampGlowM\), car\.lamps, false\);/);
   assert.match(view, /const occM = new THREE\.MeshBasicMaterial\(\{ colorWrite: false, side: THREE\.DoubleSide, fog: false \}\);/, 'an occluder writes depth, never colour');
-  assert.match(view, /ride\(new THREE\.Mesh\(surfG, occM\), road, true\); ride\(new THREE\.Mesh\(wallG, occM\), road, true\);/, 'the deck + the walls');
+  assert.match(view, /const occSurf = ride\(new THREE\.Mesh\(surfG, occM\), road, true\), occWall = ride\(new THREE\.Mesh\(wallG, occM\), road, true\);/, 'the deck + the walls');
   // (P2C: the placeholder's towers are gone — the piers stand under the deck and hide no tube; the real bridge's twin is its own occluder)
   assert.doesNotMatch(view, /partsOcc/); assert.match(view, /const bridgeGlow = ride\(bridgeB\.mesh\(new THREE\.ShaderMaterial\(\{ vertexShader: DECO_V, fragmentShader: DECO_GLOW_F, uniforms: bridgeU \}\)\), bridge, false\);/, 'the bridge\'s twin rides the bridge');
   assert.match(view, /m\.renderOrder = occluder \? -1 : 0;/, 'the occluders first');
-  assert.match(view, /const a = new THREE\.WebGLRenderTarget\(4, 4, \{ \.\.\.opt, depthBuffer: true \}\)/, 'the glow target has a depth buffer');
+  assert.match(view, /const SETS = SOFT\.map\(\(\) => \[new THREE\.WebGLRenderTarget\(4, 4, \{ \.\.\.opt, depthBuffer: true \}\), new THREE\.WebGLRenderTarget\(4, 4, opt\), new THREE\.WebGLRenderTarget\(4, 4, opt\)\]\);/, 'the glow target has a depth buffer (P3B: a set of three A SOFT LEVEL, all made at a size change)');
   assert.match(view, /if \(look === 'night' && !plain\) bloom\.composite\(\);/, 'the ghost test\'s second picture: the same frame without the glow');
   // (the neon palettes: the tubes are a shader of their own — the pair's two colours are uniforms; the twin still has ITS OWN material)
   assert.match(view, /const topGlowM = new THREE\.ShaderMaterial\(\{ vertexShader: TUBE_V, fragmentShader: TUBE_F, uniforms: tubeU, fog: false \}\);/, 'THE BLOOM PASS DRAWS TWINS: the glow layer has its own materials');
   assert.match(view, /const topNightM = new THREE\.ShaderMaterial\(\{ vertexShader: TUBE_V, fragmentShader: TUBE_F, uniforms: tubeU, fog: false \}\);/);
-  assert.match(view, /a\.setSize\(Math\.max\(2, w >> 1\), Math\.max\(2, h >> 1\)\); b\.setSize\(Math\.max\(2, w >> 2\)/, 'the bloom at half + quarter size');
+  assert.match(view, /S\[0\]\.setSize\(Math\.max\(2, W >> 1\), Math\.max\(2, H >> 1\)\); S\[1\]\.setSize\(Math\.max\(2, W >> 2\)/, 'the bloom at half + quarter size (of its level\'s share)');
   assert.match(view, /antialias: antialias == null \? devDpr < 2 : !!antialias/, 'NO MSAA ON A SHARP SCREEN');
 });
 
 test('ZERO GARBAGE IN PLAY (as source): the frame + the road\'s rebuild make no list, record, closure, spread or string', () => {
   const view = code(`${SW}view.js`), lab = code(`${SW}lab.js`);
   const body = (src, from, to) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
-  const frame = body(view, '    frame(d, plain = false) {', '    meter,\n').slice(29), rebuild = body(view, '  function rebuild(k0) {', '  const tgt = new THREE.Vector3()').slice(24), loop = body(lab, 'function frame(now) {', 'window.__sw = {').slice(20);
-  for (const [name, src] of [['view.frame', frame], ['view.rebuild', rebuild], ['lab.frame', loop]]) {
+  const frame = body(view, '    frame(d, plain = false) {', '    meter,\n').slice(29), rebuild = body(view, '  function build(k0, s0, s1) {', '  function commit() {').slice(29), swap = body(view, '  function commit() {', '  function roadTo(k0) {').slice(21), sky = body(view, '  function laySky(k0, ox, oz) {', '  function noBridge()').slice(31), loop = body(lab, 'function frame(now) {', 'window.__sw = {').slice(20);
+  // (P3B — THE ROAD IN SLICES: the build of a slice, the swap, the towers' lay — the road's whole work in a run)
+  for (const [name, src] of [['view.frame', frame], ['view.build (a slice of the road)', rebuild], ['view.commit (the swap)', swap], ['view.laySky', sky], ['lab.frame', loop]]) {
     assert.ok(src.length > 800, `${name} found`);
     assert.doesNotMatch(src, /=>|\bfunction\b|\bnew \w|\[\s*\.\.\.|\{\s*\.\.\.|`|\.map\(|\.filter\(|\.slice\(|\.push\(|\.concat\(|Object\.\w+\(|JSON\./, `${name}: no closure, no new, no spread, no template, no list method`);
     assert.doesNotMatch(src.replace(/TINTS\[[^\]]*\]/g, ''), /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
   }
-  assert.match(lab, /const N = new Float64Array\(12\)/, 'the clocks live in a typed array (a float in a closure\'s variable is a new box a write)');
+  assert.match(lab, /const N = new Float64Array\(14\)/, 'the clocks live in a typed array (a float in a closure\'s variable is a new box a write)');
   assert.match(lab, /const D = new Float64Array\(DRAWN\.n\)/, 'the drawn car = ONE typed record');
   assert.match(view, /const SM = new Float64Array\(4\), NUM = new Float64Array\(3\);/); assert.match(view, /const GV = new Float64Array\(9\);/);
 });
@@ -273,7 +289,7 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   assert.match(view, /const lamps = new THREE\.InstancedMesh\(props\.lamp, propM, MAX_LAMPS\), signs = new THREE\.InstancedMesh\(props\.sign, propM, MAX_SIGNS\);/, 'ONE instanced mesh each');
   assert.match(view, /const pt = C\.pt\[k & MASK\];\s*if \(pt !== 0 && ng < MAX_SIGNS\) \{/, 'THE CHEVRONS come from the course\'s own `pt` samples');
   assert.match(view, /const d = \(o - 0\.6 \+ SIGN_HALF\) \* \(pt > 0 \? -1 : 1\)/, '… on the OUTSIDE of the corner (a right bend: the left of the road)');
-  assert.match(view, /signDir\[ng\] = pt;/); assert.match(view, /float u = aDir < 0\.0 \? 1\.0 - uv\.x : uv\.x;/, 'the arrows point the way the corner bends (a left bend mirrors the picture)');
+  assert.match(view, /sSignDir\[ng\] = pt;/); assert.match(view, /float u = aDir < 0\.0 \? 1\.0 - uv\.x : uv\.x;/, 'the arrows point the way the corner bends (a left bend mirrors the picture)');
   assert.match(view, /const lm = k % LAMP_EVERY;\s*if \(!onBridge && \(lm === 0 \|\| lm === LAMP_EVERY \/ 2\) && nl < MAX_LAMPS\) \{/, 'a lamp a side every 48 m, the two sides staggered, none on a bridge');
   assert.match(view, /lampsGlow\.instanceMatrix = lamps\.instanceMatrix;/); assert.match(view, /facesGlow\.instanceMatrix = signs\.instanceMatrix;/); assert.match(view, /signsOcc\.instanceMatrix = signs\.instanceMatrix;/);
   assert.match(view, /pools\.visible = night;/, 'the lamps\' pools: by night only (a glow quad — never a real light)'); assert.doesNotMatch(view, /PointLight|SpotLight|RectAreaLight/);
@@ -325,4 +341,64 @@ test('THE CAR: the owner\'s file as it came + its exact credit; the Paint materi
   // the skid trails (P3A: THE FIRE's ribbons — fx.js): from the rear wheels' real places
   assert.match(read(`${SW}fx.js`), /const lx = car\.rear\[r\]\[0\], lz = car\.rear\[r\]\[1\], wx = P\[0\] \+ lx \* ch - lz \* sh, wz = P\[1\] \+ lx \* sh \+ lz \* ch;/);
   assert.match(car, /rear: \[\[hubs\[2\]\[0\] \* S, hubs\[2\]\[2\] \* S\], \[hubs\[3\]\[0\] \* S, hubs\[3\]\[2\] \* S\]\],/, 'Wheel_RL + Wheel_RR\'s hubs');
+});
+
+// ---- P3B — THE STUTTERS (docs/sideways.md "THE STUTTERS"): the owner's iPhone, a 56 s day run — 40 frames over 20 ms, "road" 9 · "frame" 31
+test('THE ROAD IN SLICES (P3B, as source): the NEXT window is built ahead, a slice a frame, into THE OTHER SET of buffers — the frame that needs it only swaps; never a whole window in a run\'s frame', () => {
+  const view = code(`${SW}view.js`), lab = code(`${SW}lab.js`);
+  // a slice = a third of the window: three frames of ribbon, then the towers in a frame of their own
+  assert.match(view, /const BACK = 96, FRONT = 448, NS = BACK \+ FRONT, CHUNK = 8;/); assert.match(view, /const SLICE = Math\.ceil\(NS \/ 3\), RS_NONE = -\(1 << 30\);/);
+  assert.match(view, /function stageStep\(\) \{\s*if \(RS\[1\] < NS\) \{ const s1 = RS\[1\] \+ SLICE < NS \? RS\[1\] \+ SLICE : NS; build\(RS\[0\], RS\[1\], s1\); RS\[1\] = s1; \}\s*else if \(RS\[6\] === 0\) \{ laySky\(RS\[0\], RF\[0\], RF\[1\]\); RS\[6\] = 2; \}\s*\}/, 'ONE slice a call: SLICE samples of ribbon — or, the ribbon whole, the towers');
+  // a frame: the swap when the car reaches the window — else ONE slice of the next (two at half rate); its own cost is timed
+  assert.match(view, /if \(k0 !== base\) roadTo\(k0\);\s*else if \(!WHOLE && !staged\(\)\) \{ stageStep\(\); if \(dt > 0\.025 && !staged\(\)\) stageStep\(\); \}\s*WORK\[3\] = performance\.now\(\) - r0; if \(WORK\[3\] > WORK\[4\]\) WORK\[4\] = WORK\[3\];/);
+  // the window after the one on screen begins the moment that one is swapped in; a window needed before it is whole is finished — and COUNTED
+  assert.match(view, /function roadTo\(k0\) \{\s*if \(RS\[0\] !== k0\) stageBegin\(k0\);\s*let late = 0;\s*while \(!staged\(\)\) \{ stageStep\(\); late\+\+; \}\s*if \(late > 1\) \{ WORK\[0\] = performance\.now\(\); WORK\[5\]\+\+; \}\s*commit\(\); base = k0;\s*if \(!WHOLE\) stageBegin\(k0 \+ CHUNK\); else RS\[0\] = RS_NONE;\s*\}/);
+  // THE OTHER SET: the build never writes the set on screen; the swap hands the staged set to the meshes (the picture + the glow's occluders + the tubes)
+  assert.match(view, /RS\[9\] = WHOLE \? 0 : 1 - RS\[10\];/, 'a window is built into the set that is NOT on screen');
+  assert.match(view, /const ox = RF\[0\], oz = RF\[1\], G = RG\[RS\[9\]\];/);
+  assert.match(view, /if \(RS\[9\] !== RS\[10\]\) \{ RS\[10\] = RS\[9\]; surf\.geometry = G\.surf; occSurf\.geometry = G\.surf; wall\.geometry = G\.wall; occWall\.geometry = G\.wall; topDay\.geometry = G\.top; topNight\.geometry = G\.top; topGlow\.geometry = G\.top; \}/);
+  assert.match(view, /const RG = \[\{ surf: surfG, wall: wallG, top: topG \}, WHOLE \? null : \{ surf: twinG\(surfG, \['normal'\]\), wall: twinG\(wallG, \[\]\), top: twinG\(topG, \['normal', 'color'\]\) \}\];/, 'two sets; what never changes is shared (the indices, the tops\' sides, the flat normals)');
+  assert.match(view, /t\.setIndex\(g\.index\); t\.boundingSphere = g\.boundingSphere;/);
+  // the small lists are staged too: the build never touches what is being drawn
+  const build = view.slice(view.indexOf('  function build(k0, s0, s1) {'), view.indexOf('  function commit() {'));
+  assert.doesNotMatch(build, /\.setMatrixAt\(|needsUpdate|lamps\.count|skyB\.|\bLP\[|\blampSide\[|\bsignDir\[|\bpartKind\[/, 'a slice writes only the stage');
+  assert.match(build, /M4\.toArray\(sSign, ng \* 16\);/); assert.match(build, /M4\.toArray\(sPart, np \* 16\);/);
+  // the towers read their own road built first: the same towers whenever they are laid
+  assert.match(view, /function stageBegin\(k0\) \{\s*ensure\(C, k0 \+ NS - 1 \+ REACH \+ 1\);/);
+  // both sets + every soft level's targets are drawn into behind the opening; the runs' own warm-up builds the slices too
+  assert.match(view, /flip\(\) \{ if \(!WHOLE && base > -1e8\) \{ RS\[0\] = RS_NONE; roadTo\(base\); WORK\[4\] = 0; WORK\[5\] = 0; \} \}/);
+  assert.match(lab, /view\.flip\(\); view\.frame\(D\);/); assert.match(lab, /for \(let l = 0; l < 3; l\+\+\) \{ view\.warmSoft\(D, l\); await new Promise\(r => requestAnimationFrame\(r\)\); \}/);
+  assert.ok(lab.indexOf('view.flip(); view.frame(D);') < lab.indexOf("state = 'ready';"));
+  assert.match(view, /for \(let i = 0; i < times && !WHOLE; i\+\+\) \{ stageBegin\(k0 \+ CHUNK\); while \(!staged\(\)\) stageStep\(\); \}/);
+  // the A/B: ?road=whole = P3A's way
+  assert.match(view, /const WHOLE = roadMode === 'whole', GPU_OLD = gpuMode === 'p3a';/); assert.match(lab, /ROAD_WHOLE = q\.get\('road'\) === 'whole';/);
+});
+
+test('THE GPU\'s COST A FRAME (P3B, as source): the day\'s shadows FOUR reads a pixel (three.js\'s soft filter: sixteen), the soft pass at the CSS size, the backdrop LAST, ONE sky picture — the canvas untouched; THE SOFT LEVELS + THE SOFT RULE step first', () => {
+  const view = code(`${SW}view.js`), lab = code(`${SW}lab.js`), raw = read(`${SW}view.js`);
+  // the shadow: the soft branch of three.js's own chunk replaced by a 2 × 2 box with the texel's weights — and put back for ?gpu=p3a
+  const s4 = raw.slice(raw.indexOf('const SHADOW_4 = `'), raw.indexOf('const SHADOW_RE'));
+  assert.equal((s4.match(/texture2DCompare\(/g) || []).length, 4, 'FOUR reads of the shadow map');
+  assert.match(view, /const SHADOW_RE = \/#elif defined\\\( SHADOWMAP_TYPE_PCF_SOFT \\\)\[\\s\\S\]\*\?\(\?=#elif defined\\\( SHADOWMAP_TYPE_VSM \\\)\)\/;/);
+  assert.match(view, /THREE\.ShaderChunk\.shadowmap_pars_fragment = GPU_OLD \|\| !SHADOW_RE\.test\(SHADOW_SOFT\) \? SHADOW_SOFT : SHADOW_SOFT\.replace\(SHADOW_RE, SHADOW_4\);/, 'three.js\'s own chunk is kept: another three.js, or ?gpu=p3a, draws its soft shadows');
+  assert.match(view, /renderer\.shadowMap\.type = THREE\.PCFSoftShadowMap;/);
+  // THE SOFT PASS + the glow: a share of the CSS size a level — never the canvas's own
+  assert.match(view, /export const SOFT = Object\.freeze\(\[Object\.freeze\(\[0\.62, 0\.5\]\), Object\.freeze\(\[0\.8, 0\.75\]\), Object\.freeze\(\[1, 1\]\)\]\);/);
+  assert.match(view, /if \(GPU_OLD\) SOFT_RT\[l\]\.setSize\(Math\.max\(2, pxW >> 1\), Math\.max\(2, pxH >> 1\)\);/, 'P3A: half the canvas');
+  assert.match(view, /renderer\.setPixelRatio\(dpr\); renderer\.setSize\(w, h, false\);/, 'the canvas: the phone\'s own ratio — the soft levels never touch it');
+  // a step = a texture swap (every level's targets exist + were drawn into behind the opening)
+  assert.match(view, /softRT = SOFT_RT\[softL\]; backM\.uniforms\.tSoft\.value = softRT\.texture; waterU\.uRes\.value\.set\(softRT\.width, softRT\.height\);\s*bloom\.level\(softL\); layoutSky\(\);/);
+  const soft = view.slice(view.indexOf('    soft(l) {'), view.indexOf('    warmSoft(d, l)'));
+  assert.doesNotMatch(soft, /\bnew \w|setSize|dispose/, 'a step allocates nothing');
+  assert.match(view, /level\(l\) \{ const S = SETS\[l\]; a = S\[0\]; b = S\[1\]; c = S\[2\]; \}/);
+  // the sky: ONE picture between GEAR UPs
+  assert.match(raw, /#ifdef SW_ONE_SKY\n  if \(uFade >= 0\.999\) return texture2D\(tB, c, soft\)\.rgb;\n  #endif/); assert.match(view, /const SKY_DEF = GPU_OLD \? \{\} : \{ SW_ONE_SKY: 1 \};/);
+  // THE SOFT RULE: GPU-side long frames (the phone's own cadence, little of OUR work) → the level steps, at once; the tiers only at level 0
+  assert.match(lab, /const SOFT_N = 4, SOFT_SPAN = 5000, SOFT_HOLD = 5000, GPU_JS = 5,/);
+  assert.match(lab, /if \(dt <= 20 \|\| dt <= N\[CAD\] \* 1\.5 \|\| prevWork >= GPU_JS\) return;/, 'a 30 Hz cap counts none; a frame full of our own work is not the GPU\'s');
+  assert.match(lab, /if \(softAuto && softI\[0\] >= SOFT_N && now - gAt\[softI\[0\] % SOFT_N\] <= SOFT_SPAN && now - N\[SOFT_AT\] > SOFT_HOLD && view\.soft\(\) > 0\) \{ view\.soft\(view\.soft\(\) - 1\); N\[SOFT_AT\] = now; softI\[1\]\+\+; \}/);
+  assert.match(lab, /if \(pinTier < 0 && !pinDpr\) \{ tiers\.sample\(now, N\[WORK\]\); if \(!softAuto \|\| view\.soft\(\) === 0\) tiers\.tick\(now\); \}/, 'THE SOFT LEVEL FIRST: the canvas\'s sharpness is judged only at the lowest level');
+  const gl = lab.slice(lab.indexOf('function gpuLate(dt, now, prevWork) {'), lab.indexOf('function stutterNow('));
+  assert.doesNotMatch(gl, /=>|\bnew \w|`|\.push\(|=\s*\[[^\]]|=\s*\{[^}]/, 'the rule makes nothing (it runs in the frame)');
+  assert.match(lab, /const softAuto = pinSoft < 0 && !GPU_OLD;/); assert.match(lab, /pinSoft = \/\^\[0-2\]\$\/\.test\(q\.get\('soft'\) \|\| ''\) \? Number\(q\.get\('soft'\)\) : -1, GPU_OLD = q\.get\('gpu'\) === 'p3a'/);
 });

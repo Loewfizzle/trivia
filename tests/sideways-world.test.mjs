@@ -228,9 +228,10 @@ test('THE WORLD in the view (as source): one or two draws a piece, twins that ri
   assert.match(lab, /view\.bridgeFlash\(state === 'run' && K\.gearTick >= 0 \? \(K\.t - K\.gearTick\) \/ FADE_TICKS : -1\);/); assert.match(lab, /flash: SOFT \? 0\.35 : 0\.9,/);
   // THE TOWERS: in THE SOFT PASS (half size, under the road), between the lower clouds and the near ones; their glow kept under the horizon line
   assert.match(view, /skyline\.renderOrder = -4; skyline\.visible = false; soft\.add\(skyline\);/); assert.match(view, /clouds\.renderOrder = -5;/); assert.match(view, /cloudsNear\.renderOrder = -3;/);
-  assert.match(view, /const softRT = new THREE\.WebGLRenderTarget\(4, 4, \{ depthBuffer: true,/, 'the towers are solid shapes: the soft pass has a depth buffer');
+  assert.match(view, /const SOFT_RT = SOFT\.map\(\(\) => new THREE\.WebGLRenderTarget\(4, 4, \{ depthBuffer: true,/, 'the towers are solid shapes: the soft pass has a depth buffer (P3B: a target A SOFT LEVEL)');
   assert.match(world, /if \(uCut\.z > 0\.5\) a \*= smoothstep\(uCut\.y - 0\.012, uCut\.y \+ 0\.03, 1\.0 - gl_FragCoord\.y \/ uCut\.x\);/);
-  assert.match(view, /if \(WORLD && slot0 !== NUMI\[1\]\) \{ NUMI\[1\] = slot0; laySky\(k0, ox, oz\); \}/, 'laid again only when the window has moved on a whole slot');
+  assert.match(view, /RS\[6\] = WORLD && Math\.floor\(k0 \/ TOWER_EVERY\) !== NUMI\[1\] \? 0 : 1;/, 'laid again only when the window has moved on a whole slot');
+  assert.match(view, /else if \(RS\[6\] === 0\) \{ laySky\(RS\[0\], RF\[0\], RF\[1\]\); RS\[6\] = 2; \}/, '… in a frame of its own, into the stage (P3B — THE ROAD IN SLICES)');
   // `?world=0` — the A/B: P2B's bare roadside (the before of the draw calls + the ghost test's strict half)
   assert.match(view, /const WORLD = world !== false;/); assert.match(lab, /world: q\.get\('world'\) !== '0'/);
   // they follow the stage: the same two colours, the same fade

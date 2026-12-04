@@ -1,0 +1,27 @@
+# SIDEWAYS — the sounds (P3B)
+
+Cut, levelled and saved as MP3 by `scripts/build-sideways-assets.py --only=audio` from the owner's delivery
+(`Downloads\grok\sideways\sounds\` + `fx\sounds\` — only read; their `notes.txt` hold the full source notes).
+The same lines are on the lab's panel (a `.md` never ships). **Two are CC BY 4.0 — attribution required.**
+
+| file | what | from |
+| --- | --- | --- |
+| `engine-loop.mp3` | THE ENGINE (a loop) | "car rev.wav" by erik90 (https://freesound.org/people/erik90/sounds/181460/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `screech-loop.mp3` | THE DRIFT SCREECH (a loop) | "Chrysler LHS tire squeal 04 (04-25-2009).wav" by audible-edge (https://freesound.org/people/audible-edge/sounds/71739/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `grip-chirp.mp3` | THE GRIP CHIRP | "tire_skid_02" by loganzsound (https://freesound.org/people/loganzsound/sounds/774265/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `corner-blip.mp3` | A CORNER CLEARED (+ PERFECT's shimmer, pitched up + layered) | made for this game (synthesised) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `crash-b.mp3` | THE CRASH's glass, take B (`?crash=b`) | "car crash long 1" by Logicogonist (https://freesound.org/people/Logicogonist/sounds/807437/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `fall.mp3` | THE FALL (the whoosh) | "FallingWhoosh3" by Huglex (https://freesound.org/people/Huglex/sounds/842984/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `splash.mp3` | THE SPLASH far below | "Big Water Splash" by qubodup (https://freesound.org/people/qubodup/sounds/442773/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/); slowed, low-passed, echoed in the delivery |
+| `backfire-1.mp3` | A BACKFIRE POP | "S012_Engine_Backfire_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385935/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `backfire-2.mp3` | THE BIG BANG | "BACKFIRE.ogg" by CeebFrack (https://freesound.org/people/CeebFrack/sounds/105351/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `backfire-3.mp3` | A SMALL TRAILING POP | "Car Antilag (No cleanup, 32float)" by modusmogulus (https://freesound.org/people/modusmogulus/sounds/797835/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `backfire-4.mp3` | A BACKFIRE POP | "car pass by - afterfire crackle-tune crackle map anti-lag street - Chr. Huygensweg ‘s-Hertogenbosch -Netherlands 1025 am 261002_00036" by klankbeeld (https://freesound.org/people/klankbeeld/sounds/873008/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); cut to one pop, levelled |
+| `gear-up.mp3` | GEAR UP (the default) | made for this game (synthesised) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `gear-up-rev.mp3` | GEAR UP, reversed (`?gear=rev`: its punch at its END) | made for this game (synthesised) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `pop-ups.mp3` | THE POP-UP HEADLIGHTS | "Pop up headlights.mp3" by TurboTheSergal (https://freesound.org/people/TurboTheSergal/sounds/523355/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); trimmed, levelled |
+| `rail-hit.mp3` | THE CRASH's clang | "S021_Metal_Impact_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385937/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/); tamed (its original is clipped) |
+| `scrape-loop.mp3` | THE SCRAPE (a loop of exactly 1.700 s) | "S023_Metal_Rail_Scrape_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385939/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+
+Reused, not copied: FREEFALL's `audio/freefall/shatter.mp3` (THE CRASH's glass — its credit: `audio/freefall/CREDITS.md`) ·
+JAYWALK's `audio/jaywalk/new-best.mp3` (YOUR BEST — `audio/jaywalk/CREDITS.md`). Not used: `sfx-speed-up.mp3`.

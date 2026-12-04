@@ -34,6 +34,8 @@ import { MASK } from './course.js';
 import { SKY } from './sky-data.js';
 import { NEONS } from './world.js';
 import { CRASH, crashScale } from './fx.js';
+import { musicFor, HEARD } from './sounds.js';
+import { lazyImport } from '../../ui/lazy-import.js';
 import { currentLook, resolveLook, sunUpNow, LOOK_EVENT } from '../kit/look.js';
 import { createTiers } from '../kit/tiers.js';
 
@@ -43,6 +45,16 @@ const FADE_TICKS = 2 * TICK_HZ;
 /** THE QUALITY TIERS: the canvas's pixel ratio (never more than the phone's own) — 2 = FULL SHARPNESS; it steps down only if the phone can't hold 60 */
 const TIER_DPR = [1.5, 2, 3];
 const q = new URLSearchParams(location.search);
+// THE DOOR (P3B — HIGH RISE's + FREEFALL's test pages'): ZERO SERVER CALLS. The page now runs the site's shared audio engine (the
+// unlock at the first tap, the sound setting, the music), and a shared module may call the server from wherever it runs (the engine
+// COUNTS a leave once, site-wide — one anonymous beacon to /api/log; it reports a cut on a link that says &debug=1): on THIS page
+// every request to /api/ stops here, before it leaves the phone — and the debug flag is dropped from the address before the engine
+// is ever asked for.
+if (q.has('debug')) { try { q.delete('debug'); history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}`); } catch { /* fine */ } }
+const toApi = u => { try { return new URL(String((u && u.url) || u), location.href).pathname.startsWith('/api/'); } catch { return false; } };
+const pageFetch = window.fetch.bind(window), pageBeacon = navigator.sendBeacon ? navigator.sendBeacon.bind(navigator) : null;
+window.fetch = (u, o) => (toApi(u) ? Promise.reject(new TypeError('this page never calls the server')) : pageFetch(u, o));
+if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u, d));
 const int = (k, d) => { const v = q.get(k); return v != null && /^\d{1,6}$/.test(v) ? Number(v) : d; };
 const app = document.getElementById('app');
 
@@ -58,6 +70,13 @@ const botName = SKILLS[q.get('bot')] ? q.get('bot') : '';
 const paint = /^[0-9a-f]{6}$/i.test(q.get('paint') || '') ? `#${q.get('paint')}` : '#ff2fa0';
 const pinStage = /^[1-4]$/.test(q.get('stage') || '') ? Number(q.get('stage')) - 1 : -1;
 const pinTier = /^[0-2]$/.test(q.get('tier') || '') ? Number(q.get('tier')) : -1, pinDpr = int('dpr', 0), LIVE = q.get('live') === '1';
+// P3B — THE STUTTERS' switches: `?soft=0|1|2` pins THE SOFT LEVEL (the soft pass's + the glow's size; without it AUTO: it steps DOWN on
+// repeated GPU-side long frames — before the canvas's own sharpness is ever touched) · `?gpu=p3a` the passes as P3A drew them ·
+// `?road=whole` the road as P3A built it (the whole window in the frame that needs it) — the A/B of every number of the pass
+const pinSoft = /^[0-2]$/.test(q.get('soft') || '') ? Number(q.get('soft')) : -1, GPU_OLD = q.get('gpu') === 'p3a', ROAD_WHOLE = q.get('road') === 'whole';
+// P3B — THE SOUND's switches: `?gear=rev` GEAR UP plays its REVERSED take, started early — its end's punch lands on the shift (the
+// default: gear-up.mp3, its punch on the shift) · `?crash=b` the crash's glass = sfx-crash's (the default: FREEFALL's shatter)
+const GEAR_REV = q.get('gear') === 'rev', CRASH_B = q.get('crash') === 'b';
 
 // ---- the page
 const canvas = h('canvas.sw-canvas');
@@ -79,6 +98,7 @@ const outNum = h('b.sw-out-num', '0'), outSub = h('span.sw-out-sub', ''), outCap
 const again = h('button.final-bar.sw-again', { type: 'button' }, h('span.final-bar-t', 'DRIVE AGAIN'));
 const outCard = h('div.sw-out', { hidden: true }, h('h2.sw-out-h', 'OUT'), outNum, outCap, outSub, again);
 const tab = h('button.sw-tab', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'sw-panel' }, h('span', 'LAB'));
+const mSound = h('p.sw-line.sw-snd', 'SOUND: opening'), soundBtn = h('button.sw-sw.sw-snd-btn', { type: 'button' }, 'SOUND: the site’s setting — tap to change');
 const mFps = h('p.sw-line'), mPress = h('p.sw-line'), mStut = h('p.sw-line.sw-stut'), mGpu = h('p.sw-line'), mMode = h('p.sw-line'), mSeed = h('p.sw-line'), mReplay = h('p.sw-line.sw-replay', 'THE REPLAY LINE: after a run');
 // a switch = a link to this page with one thing changed; the one that is ON now says so (a mark + its frame — never the colour alone)
 const link = (label, params) => {
@@ -89,6 +109,8 @@ const link = (label, params) => {
   return h(`a.sw-sw${on ? '.is-on' : ''}`, { href: `?${u}`, 'aria-current': on ? 'true' : null }, on ? `● ${label}` : label);
 };
 const switches = h('div.sw-sws',
+  h('span.sw-sw-h', 'GEAR UP (its sound)'), link('gear-up.mp3', { gear: null }), link('reversed (its punch lands on the shift)', { gear: 'rev' }),
+  h('span.sw-sw-h', 'THE CRASH (its glass)'), link('FREEFALL’s shatter', { crash: null }), link('sfx-crash', { crash: 'b' }),
   h('span.sw-sw-h', 'CAMERA'), link('normal', { cam: null }), link('calm', { cam: 'calm' }),
   h('span.sw-sw-h', 'GLOW'), link('fixed', { glow: null }), link('P2A (the ghosting)', { glow: 'p2a' }),
   h('span.sw-sw-h', 'NEON (the pair of colours)'), link('the seed’s own: a new pair a GEAR UP', { neon: null }), ...NEONS.map((n, i) => link(n.name.toLowerCase(), { neon: i + 1 })),
@@ -104,13 +126,20 @@ const switches = h('div.sw-sws',
   h('span.sw-sw-h', `STRAIGHTEN ${T.assist ? 'ON' : 'OFF'}`), link('on', { assist: null }), link('off', { assist: 0 }),
   h('span.sw-sw-h', `SPEED ${T.speedPct} %`), link('85', { speed: 85 }), link('100', { speed: null }), link('115', { speed: 115 }),
   h('span.sw-sw-h', 'SHARPNESS'), link('auto', { tier: null }), link('full', { tier: 2 }), link('2×', { tier: 1 }), link('1.5×', { tier: 0 }),
+  h('span.sw-sw-h', 'THE SOFT PASS + THE GLOW (their size)'), link('auto', { soft: null }), link('full', { soft: 2 }), link('lower', { soft: 1 }), link('lowest', { soft: 0 }),
+  h('span.sw-sw-h', 'THE STUTTERS (the A/B)'), link('now', { gpu: null, road: null }), link('the passes as P3A drew them', { gpu: 'p3a', road: null }), link('the road as P3A built it', { road: 'whole', gpu: null }), link('both as P3A', { gpu: 'p3a', road: 'whole' }),
   h('span.sw-sw-h', 'SEED'), link('a new road each run', { seed: null }), link('keep this road', { seed: String(seed) }),
 );
 // THE CAR's CREDIT, on the page that serves the car (CC BY: the attribution goes where the work goes — assets/…/CREDITS.md is the repo's copy,
 // and a .md never ships: .vercelignore)
 const ext = (href, label) => h('a.sw-ext', { href, target: '_blank', rel: 'noopener noreferrer' }, label);
 const credit = h('p.sw-credit', 'THE CAR: ', ext('https://poly.pizza/m/7tPSW5UYD20', '“80s Car” by Nick Ladd'), ', licensed under ', ext('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', via Poly Pizza — recoloured, scaled, its lamps lit. THE SKIES + THE CLOUDS: made with Grok for this game. THE ROAD: Asphalt 023 S + Concrete 034 by ambientCG.com (CC0). THE LAMPS + THE SIGNS’ FRAMES: Kenney (www.kenney.nl), CC0 — the chevrons are the game’s own. THE FIRE’s SPRITES: Particle Pack by Kenney (www.kenney.nl), CC0. THE TITLE: made with Grok for this game. THE BRIDGE + THE TOWERS: built in code to the owner’s paintings (bridge concept art made with Grok for this game).');
-const panel = h('div.sw-panel', { id: 'sw-panel', hidden: true }, h('h3.sw-panel-h', 'THE FEEL METER'), mFps, mPress, mStut, mGpu, mMode, mSeed, mReplay, switches, credit);
+// THE SOUNDS' CREDITS (P3B — two are CC BY 4.0: the attribution goes where the sound goes; assets/sideways/audio/CREDITS.md is the repo's copy)
+const BY4 = 'https://creativecommons.org/licenses/by/4.0/';
+const credit2 = h('p.sw-credit', 'THE SOUNDS: THE POP-UP HEADLIGHTS — ', ext('https://freesound.org/people/TurboTheSergal/sounds/523355/', '“Pop up headlights.mp3” by TurboTheSergal'), ', licensed under ', ext(BY4, 'CC BY 4.0'), ' — trimmed, levelled. A BACKFIRE POP — ',
+  ext('https://freesound.org/people/klankbeeld/sounds/873008/', '“car pass by - afterfire crackle-tune crackle map anti-lag street - Chr. Huygensweg ‘s-Hertogenbosch -Netherlands 1025 am 261002_00036” by klankbeeld'), ', licensed under ', ext(BY4, 'CC BY 4.0'), ' — cut to one pop, levelled. ',
+  'CC0 (Freesound): the engine — “car rev.wav” by erik90 · the tyre squeal — “Chrysler LHS tire squeal 04” by audible-edge · the grip chirp — “tire_skid_02” by loganzsound · the backfires — “S012_Engine_Backfire_Mono.wav” by Pól, “BACKFIRE.ogg” by CeebFrack, “Car Antilag (No cleanup, 32float)” by modusmogulus · the scrape + the rail hit — “S023_Metal_Rail_Scrape_Mono.wav” + “S021_Metal_Impact_Mono.wav” by Pól · the fall — “FallingWhoosh3” by Huglex · the splash — “Big Water Splash” by qubodup · the crash’s other glass — “car crash long 1” by Logicogonist. GEAR UP + the corner’s note: made for this game. The crash’s glass + YOUR BEST: FREEFALL’s + JAYWALK’s own sounds (their credits ride with those games).');
+const panel = h('div.sw-panel', { id: 'sw-panel', hidden: true }, h('h3.sw-panel-h', 'THE FEEL METER'), mFps, mPress, mStut, mSound, soundBtn, mGpu, mMode, mSeed, mReplay, switches, credit, credit2);
 const stage = h('div.sw-stage', canvas);
 app.replaceChildren(stage, logoEl, hud, splitEl, hint, outCard, tab, panel);
 
@@ -126,9 +155,12 @@ let state = 'load', armed = false, frameNo = 0, shown = -1, shownPf = 0, splitN 
 //  [7] the last tier step · [8] the last look change
 //  · [9] how much of THE TITLE's logo shows (1 on the start line; it fades out as the run starts)
 //  · [10] the picture's clock when the car was out (THE CRASH's clock runs from it) · [11] when the OUT card came up
-const N = new Float64Array(12), ACC = 0, LAST = 1, CLOCK = 2, OUT_AT = 3, PANEL_AT = 4, WORK = 5, DOM_AT = 6, TIER_AT = 7, LOOK_AT = 8, TITLE_A = 9, CLOCK_OUT = 10, CARD_AT = 11;
-N[TIER_AT] = -1e9; N[LOOK_AT] = -1e9; N[DOM_AT] = -1e9;
+//  · [12] the phone's own cadence (a slow average of its frame times, ms) · [13] THE SOFT RULE's last step
+const N = new Float64Array(14), ACC = 0, LAST = 1, CLOCK = 2, OUT_AT = 3, PANEL_AT = 4, WORK = 5, DOM_AT = 6, TIER_AT = 7, LOOK_AT = 8, TITLE_A = 9, CLOCK_OUT = 10, CARD_AT = 11, CAD = 12, SOFT_AT = 13;
+N[TIER_AT] = -1e9; N[LOOK_AT] = -1e9; N[DOM_AT] = -1e9; N[CAD] = TICK_MS; N[SOFT_AT] = -1e9;
 let bot = null, view = null, raf = 0, best = 0, bestM = 0, stageW = 1, stageH = 1, settled = false;
+// THE SOUND (P3B — sfx.js on the site's shared audio engine; sound is POLISH: every one of these may stay null and the page drives)
+let snd = null, AE = null, SF = null, MU = null, MO = null, SS = null, ST = null;
 /** `?gear=soft` — the GEAR UP wave's front as soft as P2C had it (P3A: the bridge's flash is bright by default) */
 const SOFT = q.get('gear') === 'soft';
 /** everything respects the phone's "reduce motion": no slow motion, no shake, no camera drop; the pods are simply up */
@@ -159,10 +191,23 @@ function readMeter() {
 //   look    the look turned (day ↔ night)                       frame   none of those — the browser's own (a collection, the compositor)
 const WHY = ['frame', 'road', 'pic', 'shader', 'dom', 'gear', 'tier', 'look'], W_FRAME = 0, W_ROAD = 1, W_PIC = 2, W_SHADER = 3, W_DOM = 4, W_GEAR = 5, W_TIER = 6, W_LOOK = 7;
 const HLOG = 32, hMs = new Float32Array(HLOG), hJs = new Float32Array(HLOG), hTick = new Int32Array(HLOG), hWhy = new Uint8Array(HLOG), cN = new Uint16Array(WHY.length);
-const stut = { n: 0, worst: 0, worstWhy: 0, worstTick: 0, js: 0 };
+const stut = { n: 0, worst: 0, worstWhy: 0, worstTick: 0, js: 0, frames: 0 };
+/** a long frame is the ROAD's when a window was built whole just before it — or the road's own slice / swap took this long (ms) */
+const ROAD_MS = 1.5;
+// THE SOFT RULE (P3B — the owner's iPhone: 31 of a run's 40 long frames with our own code at ~1 ms = the GPU): a long frame — against
+// the phone's OWN cadence, so a 30 Hz Low Power cap counts none — whose frame before held little of OUR work is the GPU's. SOFT_N of
+// them within SOFT_SPAN ms → THE SOFT LEVEL steps down (the soft pass + the glow get smaller: a texture swap, nothing allocated — so it
+// is made AT ONCE, in the run), then SOFT_HOLD ms of rest. Only at level 0 does the canvas's own sharpness (the tiers) get judged.
+const SOFT_N = 4, SOFT_SPAN = 5000, SOFT_HOLD = 5000, GPU_JS = 5, gAt = new Float64Array(SOFT_N), softI = new Int32Array(2);   // softI: [0] GPU-side long frames this page · [1] the steps made
+const softAuto = pinSoft < 0 && !GPU_OLD;
+function gpuLate(dt, now, prevWork) {
+  if (dt <= 20 || dt <= N[CAD] * 1.5 || prevWork >= GPU_JS) return;
+  gAt[softI[0] % SOFT_N] = now; softI[0]++;
+  if (softAuto && softI[0] >= SOFT_N && now - gAt[softI[0] % SOFT_N] <= SOFT_SPAN && now - N[SOFT_AT] > SOFT_HOLD && view.soft() > 0) { view.soft(view.soft() - 1); N[SOFT_AT] = now; softI[1]++; }
+}
 function stutterNow(dt, now, prevWork) {
   const from = now - dt - 3, vw = view.work, p = view.programs();
-  const why = now - N[TIER_AT] < 600 ? W_TIER : now - N[LOOK_AT] < 600 ? W_LOOK : vw[1] >= from ? W_PIC : p !== progs ? W_SHADER : vw[0] >= from ? W_ROAD : N[DOM_AT] >= from ? W_DOM : K.gearTick >= 0 && K.t - K.gearTick < 12 ? W_GEAR : W_FRAME;
+  const why = now - N[TIER_AT] < 600 ? W_TIER : now - N[LOOK_AT] < 600 ? W_LOOK : vw[1] >= from ? W_PIC : p !== progs ? W_SHADER : vw[0] >= from || vw[3] >= ROAD_MS ? W_ROAD : N[DOM_AT] >= from ? W_DOM : K.gearTick >= 0 && K.t - K.gearTick < 12 ? W_GEAR : W_FRAME;
   const i = stut.n % HLOG;
   hMs[i] = dt; hJs[i] = prevWork; hTick[i] = K.t; hWhy[i] = why; cN[why]++; stut.n++; stut.js += prevWork;
   if (dt > stut.worst) { stut.worst = dt; stut.worstWhy = why; stut.worstTick = K.t; }
@@ -173,14 +218,24 @@ function stutterLine() {
   if (cN[0]) by += ` · frame ${cN[0]}`;
   let last = '';
   for (let k = 1; k <= Math.min(3, stut.n); k++) { const i = (stut.n - k) % HLOG; last += `${k > 1 ? ', ' : ''}${WHY[hWhy[i]]} ${hMs[i].toFixed(0)} ms @t${hTick[i]} (ours ${hJs[i].toFixed(1)})`; }
-  return `STUTTERS (frames over 20 ms, named) ${stut.n} this run${by}${stut.n ? ` · worst ${stut.worst.toFixed(0)} ms (${WHY[stut.worstWhy]} @t${stut.worstTick}) · last: ${last}` : ''}`;
+  const vw = view ? view.work : null;
+  return `STUTTERS (frames over 20 ms, named) ${stut.n} of ${stut.frames.toLocaleString('en-US')} this run${by}${stut.n ? ` · worst ${stut.worst.toFixed(0)} ms (${WHY[stut.worstWhy]} @t${stut.worstTick}) · last: ${last}` : ''}${vw ? ` · the road’s own work, its worst frame: ${vw[4].toFixed(1)} ms${ROAD_WHOLE ? ' (?road=whole)' : ''}${vw[5] ? ` · ${vw[5]} window${vw[5] === 1 ? '' : 's'} built whole` : ''}` : ''}`;
+}
+/** THE SOUND LINE: on / off (the site's own setting), what is decoded, GEAR UP's take, each event's last play */
+function soundLine() {
+  if (!snd) return 'SOUND: none (the sounds did not load — the game drives silent)';
+  const st = snd.state(), row = SS && ST ? SS.soundRow(ST.settings).name : '?', np = MU ? MU.nowPlaying() : null;
+  let ev = '';
+  for (let i = 0; i < HEARD.length; i++) { const n = HEARD[i]; ev += `${i ? ' · ' : ''}${n} ${st.last[n] < 0 ? '—' : `${st.last[n].toFixed(1)} s`} (${st.heard[n]})`; }
+  return `SOUND: ${st.unlocked ? 'ON' : AE && AE.audioHushed() ? 'OFF (the site’s sound is off)' : 'waiting for the first tap'} · the site’s setting: ${row} · ${st.decoded} of ${st.of} sounds decoded · GEAR UP: ${GEAR_REV ? `reversed (?gear=rev)${Number.isFinite(st.gearErr) ? ` — its punch landed ${Math.abs(st.gearErr).toFixed(0)} ms ${st.gearErr >= 0 ? 'before' : 'after'} the shift` : ''}` : 'gear-up.mp3'} · the crash’s glass: ${CRASH_B ? 'sfx-crash (?crash=b)' : 'FREEFALL’s shatter'} · music: ${np ? np.id : 'none sounding'} (${musicFor(lookNow || 'night')[0]}) · each event’s last play (the picture’s clock · times): ${ev}`;
 }
 function paintPanel() {
   const m = readMeter(), i = view ? view.info() : null;
   mFps.textContent = `fps ${m.fps.toFixed(1)} · frame p95 ${m.p95.toFixed(1)} · p99 ${m.p99.toFixed(1)} ms · over 20 ms: ${m.runSpikes} this run`;
   mPress.textContent = m.pn ? `PRESS → DRAWN  p50 ${m.frP50} fr / ${m.pressP50.toFixed(0)} ms · p95 ${m.frP95} fr / ${m.pressP95.toFixed(0)} ms (${Math.min(m.pn, PR)} presses) · from the touch's own stamp: p50 ${m.evP50.toFixed(0)} · p95 ${m.evP95.toFixed(0)} ms` : 'PRESS → DRAWN  (hold to drift: it is timed)';
   mStut.textContent = stutterLine();
-  if (i) mGpu.textContent = `${i.calls} draw calls · ${(i.tris / 1000).toFixed(1)}k triangles · ${i.w} × ${i.h} @${i.dpr} (the soft pass ${i.softW} × ${i.softH}) · sharpness ${pinDpr ? `?dpr=${pinDpr}` : `tier ${tiers.get()}${pinTier >= 0 ? ' (pinned)' : ' (auto)'}`} · ${i.look}${q.get('car') === 'box' ? ' · box car' : ''}`;
+  mSound.textContent = soundLine();
+  if (i) mGpu.textContent = `${i.calls} draw calls · ${(i.tris / 1000).toFixed(1)}k triangles · ${i.w} × ${i.h} @${i.dpr} (the soft pass ${i.softW} × ${i.softH}) · sharpness ${pinDpr ? `?dpr=${pinDpr}` : `tier ${tiers.get()}${pinTier >= 0 ? ' (pinned)' : ' (auto)'}`} · soft level ${i.soft}${GPU_OLD ? ' (?gpu=p3a)' : pinSoft >= 0 ? ' (pinned)' : ` (auto${softI[1] ? `: ${softI[1]} step${softI[1] === 1 ? '' : 's'} down` : ''})`} · ${i.look}${q.get('car') === 'box' ? ' · box car' : ''}`;
   const sky = SKY[i ? i.look : 'night'][(((D[DRAWN.stage] % 4) + 4) % 4)];
   mMode.textContent = `STEERING: TWO THUMBS — the left half turns left, the right half right · stage ${K.stage + T.from + 1}${K.bridge ? ' · ON A BRIDGE' : ''} · GEAR UPs ${K.stage} · sky ${(((D[DRAWN.stage] % 4) + 4) % 4) + 1} (${sky.name})${pinStage >= 0 ? ' (?stage=)' : ''}${i ? ` · neon ${i.neonName}${pinNeon >= 0 ? ' (?neon=)' : ' (the seed’s)'}` : ''}`;
   mSeed.textContent = `seed ${seed}${fixedSeed ? ' (?seed=)' : ''} · turn ${T.turn} · grip ${T.grip} · straighten ${T.assist} · speed ${T.speedPct} %${T.from ? ` · from stage ${T.from + 1}` : ''}${botName ? ` · bot: ${botName}` : ''}`;
@@ -191,7 +246,7 @@ function begin() {
   resetRun(R, seed, T);
   bot = botName ? createBot(botName, seed) : null;
   N[ACC] = 0; shown = -1; meter.runSpikes = 0; meter.pending = false;
-  stut.n = 0; stut.worst = 0; stut.js = 0; cN.fill(0);
+  stut.n = 0; stut.worst = 0; stut.js = 0; stut.frames = 0; cN.fill(0);
   if (view) { view.reset(R.course); view.settle(K.idx, settled ? 2 : 60); settled = true; view.best(bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1); }
   D[DRAWN.out] = 0; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from;
   D[DRAWN.run] = 0; D[DRAWN.held] = 0; D[DRAWN.pf] = 0; D[DRAWN.gears] = 0; D[DRAWN.ot] = 0; D[DRAWN.tick] = 0; D[DRAWN.lat] = 0; D[DRAWN.hw] = R.course.pw[K.idx & MASK] / FP;
@@ -310,13 +365,14 @@ const fit = () => {
 const tiers = createTiers({ apply: () => { N[TIER_AT] = performance.now(); fit(); }, initial: pinTier >= 0 ? pinTier : 2, max: 2, stutter: true, quiet: () => state !== 'run' });
 
 // ---- THE LOOK: the phone's GAME LOOK, live (`?look=` forces one). A look's pictures are asked for + uploaded BEFORE it is shown.
-let sunUp = true, lookNow = '';
+let sunUp = true, lookNow = '', moodsIn = false;
 const wantLook = () => forcedLook || resolveLook(currentLook(), sunUp);
 function paintLook() {
   const l = wantLook();
   if (l === lookNow || !view) return;
   lookNow = l;
   view.warm(l).then(() => { if (lookNow !== l) return; document.body.dataset.look = l; N[LOOK_AT] = performance.now(); view.setLook(l); });
+  if (MU && moodsIn) MU.playMusic(musicFor(l)[0]);
 }
 async function readSun() { if (!forcedLook) { try { sunUp = await sunUpNow(Date.now()); } catch { /* the phone's own clock decides */ } paintLook(); } }
 window.addEventListener(LOOK_EVENT, paintLook);
@@ -329,7 +385,12 @@ function frame(now) {
   const w0 = performance.now(), prevWork = N[WORK];
   const dt = N[LAST] ? Math.min(100, now - N[LAST]) : TICK_MS; N[LAST] = now; frameNo++;
   ft[meter.n % FR] = dt; meter.n++;
-  if (dt > 20 && state === 'run' && K.t > 20) { meter.spikes++; meter.runSpikes++; stutterNow(dt, now, prevWork); }
+  if (state === 'run' && K.t > 20) {
+    stut.frames++;
+    if (dt > 20) { meter.spikes++; meter.runSpikes++; stutterNow(dt, now, prevWork); }
+    gpuLate(dt, now, prevWork);
+    if (dt < 60) N[CAD] += (dt - N[CAD]) * 0.04;
+  }
   progs = view.programs();
   // the picture's clock (THE CRASH: a breath of slow motion as the car tips over the edge — the whole picture's, its fire + its smoke too)
   N[CLOCK] += dt / 1000 * (state === 'crash' && !REDUCED ? crashScale((now - N[OUT_AT]) / 1000) : 1);
@@ -373,25 +434,35 @@ function frame(now) {
   // THE WAVE: at every GEAR UP the new neon pair runs up the bridge while the sky crossfades (the same two seconds) — view.bridgeFlash
   view.bridgeFlash(state === 'run' && K.gearTick >= 0 ? (K.t - K.gearTick) / FADE_TICKS : -1);
   view.frame(D);
+  if (snd) snd.frame(D, K, R.course);
   if (meter.pending && turned) {
     // the frame that DREW the turn has been handed to the GPU: stop the stopwatch
     const i = meter.pn % PR, end = performance.now(); prMs[i] = end - meter.pressAt; prEv[i] = end - meter.pressEv; prFr[i] = frameNo - meter.pressFrame; meter.pn++; meter.pending = false;
   } else if (meter.pending && state !== 'run') meter.pending = false;
   if (!panel.hidden && now - N[PANEL_AT] > 500 && (LIVE || state !== 'run')) { N[PANEL_AT] = now; paintPanel(); }
   N[WORK] = performance.now() - w0;
-  if (pinTier < 0 && !pinDpr) { tiers.sample(now, N[WORK]); tiers.tick(now); }
+  // (THE SOFT LEVEL FIRST: the canvas's own sharpness is judged only once the soft pass + the glow are at their lowest — or pinned)
+  if (pinTier < 0 && !pinDpr) { tiers.sample(now, N[WORK]); if (!softAuto || view.soft() === 0) tiers.tick(now); }
 }
 
 // ---- open: EVERYTHING BUILT + WARMED BEHIND THE OPENING (FREEFALL's rule) — the look's pictures uploaded, a frame of every pass drawn
 // (its programs compiled), then TAP TO DRIVE. Nothing is decoded, uploaded or compiled in a run.
-window.__sw = { R, T, D, meter, readMeter, state: () => state, seed: () => seed, held, input: inputNow, start, showCard, last: null, view: null, fx: null, tiers, calm: CALM, reduced: REDUCED, best: () => ({ corners: best, metres: bestM }),
-  stutters: () => ({ n: stut.n, worst: stut.worst, why: Object.fromEntries(WHY.map((n, i) => [n, cN[i]])), list: Array.from({ length: Math.min(stut.n, HLOG) }, (_, k) => { const i = (stut.n - 1 - k) % HLOG; return { ms: hMs[i], js: hJs[i], tick: hTick[i], why: WHY[hWhy[i]] }; }) }) };
+window.__sw = { R, T, D, meter, readMeter, state: () => state, seed: () => seed, held, input: inputNow, start, showCard, last: null, view: null, fx: null, snd: null, sfx: null, tiers, calm: CALM, reduced: REDUCED, best: () => ({ corners: best, metres: bestM }),
+  soft: () => ({ level: view ? view.soft() : -1, auto: softAuto, late: softI[0], steps: softI[1], cadence: N[CAD] }), gpuLate,
+  stutters: () => ({ n: stut.n, frames: stut.frames, road: view ? { worst: view.work[4], whole: view.work[5] } : null, worst: stut.worst, why: Object.fromEntries(WHY.map((n, i) => [n, cN[i]])), list: Array.from({ length: Math.min(stut.n, HLOG) }, (_, k) => { const i = (stut.n - 1 - k) % HLOG; return { ms: hMs[i], js: hJs[i], tick: hTick[i], why: WHY[hWhy[i]] }; }) }) };
+// the panel's sound switch = THE SITE's sound setting (the three-way rule: sound on → the music off → all off)
+soundBtn.addEventListener('pointerdown', e => e.stopPropagation());
+soundBtn.addEventListener('pointerup', e => { e.stopPropagation(); if (!SS || !ST) return; const t = SS.soundTap(ST.settings); ST.updateSettings(t.patch); soundBtn.textContent = `SOUND: ${t.say} — tap to change`; paintPanel(); });
 (async () => {
   let car, props;
+  // THE SOUND (P3B): the shared engine, the game's sounds + the music are asked for AT ONCE (beside the pictures); the bytes are
+  // fetched + DECODED behind the opening — nothing is fetched, decoded or loaded in a run. Any of it failing = a silent game.
+  const sounds = Promise.all([lazyImport(import('../../audio/engine.js'), '../../audio/engine.js'), lazyImport(import('./sfx.js'), './sfx.js'), lazyImport(import('../../audio/music.js'), '../../audio/music.js'), lazyImport(import('../../audio/mood.js'), '../../audio/mood.js'), lazyImport(import('../../audio/sound-state.js'), '../../audio/sound-state.js'), lazyImport(import('../../audio/settings.js'), '../../audio/settings.js')])
+    .then(m => { [AE, SF, MU, MO, SS, ST] = m; AE.installAudio(); SF.fetchSounds(); return true; }, () => false);
   try { car = q.get('car') === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); app.dataset.car = 'box'; }
   // THE ROADSIDE's models (the lamp, the sign's frame): plain stand-ins if they will not load — never a dead page
   try { props = await loadProps(); } catch { props = boxProps(); app.dataset.props = 'box'; }
-  try { view = createView({ canvas, car, props, antialias: q.get('aa') == null ? null : q.get('aa') === '1', glow: q.get('glow') === 'p2a' || q.get('glow') === 'flat' ? q.get('glow') : '', calm: CALM, world: q.get('world') !== '0', neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: q.get('fx') !== '0', chase: q.get('chase') !== '0', reduced: REDUCED }); }
+  try { view = createView({ canvas, car, props, antialias: q.get('aa') == null ? null : q.get('aa') === '1', glow: q.get('glow') === 'p2a' || q.get('glow') === 'flat' ? q.get('glow') : '', calm: CALM, world: q.get('world') !== '0', neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: q.get('fx') !== '0', chase: q.get('chase') !== '0', reduced: REDUCED, road: ROAD_WHOLE ? 'whole' : '', gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft }); }
   catch { app.replaceChildren(h('p.sw-nogl', 'This browser can’t draw the lab (no WebGL).')); return; }
   view.setPaint(paint);
   window.__sw.view = view; window.__sw.fx = view.fx;
@@ -412,7 +483,33 @@ window.__sw = { R, T, D, meter, readMeter, state: () => state, seed: () => seed,
   view.frame(D);
   await new Promise(r => requestAnimationFrame(r));
   view.prime(false, K.idx);
+  // P3B — THE ROAD's OTHER SET of buffers + EVERY SOFT LEVEL's targets are drawn into here, behind the opening: the first swap of a
+  // run and a step of the soft rule then hand the GPU nothing new
+  // (a frame of the page between them: the GPU takes each in turn — five pictures handed over in one go would still be in its queue
+  //  when the run starts)
+  view.frame(D);
+  await new Promise(r => requestAnimationFrame(r));
+  view.flip(); view.frame(D);
+  await new Promise(r => requestAnimationFrame(r));
+  for (let l = 0; l < 3; l++) { view.warmSoft(D, l); await new Promise(r => requestAnimationFrame(r)); }
+  await new Promise(r => requestAnimationFrame(r));
   progs = view.programs();
+  if (await sounds) {
+    try {
+      await SF.whenReady(1500);
+      snd = SF.createSound({ fx: view.fx, D: DRAWN, rev: GEAR_REV, crashB: CRASH_B, music: { duck: MU.duckMusic, level: MU.musicDuckLevel } });
+      window.__sw.snd = snd; window.__sw.sfx = SF; window.__sw.audio = AE; window.__sw.music = MU;
+      // THE MUSIC by THE GAME LOOK (the shared music system's mood decks — sounds.js#MUSIC: day = DAY, night = LATE NIGHT); it starts
+      // with the first tap (the shared unlock), under the car's sounds
+      MO.loadMoodMusic().then(d => {
+        if (!d) return;
+        // (a song's file by its id — the app's own registration: app.js, /board)
+        MU.registerTracks(Object.fromEntries(Object.keys(d.songs).map(id => [`m:${id}`, id])));
+        for (const md of ['day', 'late']) MU.setListProvider(`mood:${md}`, prev => { const id = MO.nextForDevice(md, prev && prev.replace(/^m:/, '')); return id ? `m:${id}` : null; });
+        moodsIn = true; const l = lookNow || 'night'; MU.playMusic(musicFor(l)[0]);
+      }, () => { /* silent: music is polish */ });
+    } catch { snd = null; }
+  }
   if (best) bestEl.textContent = `best ${best}`;
   if (q.get('panel') === '1') toggle(true);
   state = 'ready'; hint.hidden = false; app.dataset.state = 'ready'; fit();

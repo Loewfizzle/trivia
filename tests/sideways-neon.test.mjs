@@ -163,7 +163,7 @@ test('EVERY NEON IS A UNIFORM (the view, as source): a GEAR UP writes colours �
   // (P3A: the skid marks are THE FIRE's ribbons — each wheel's mark glows in ITS SIDE's colour of the pair: the same two uniforms)
   assert.match(read(`${SW}fx.js`), /const ribU = \{ uT: timeU, uNight: nightU, uTrail: \{ value: 0\.2 \}, uA: \{ value: neon\.a \}, uB: \{ value: neon\.b \},/);
   assert.match(view, /const fx = createFx\(THREE, \{ scene, ride, timeU, nightU, up: cloudU\.uUp\.value, neon: NEON,/);
-  assert.match(view, /lamps\.setMatrixAt\(nl, M4\); lampSide\[nl\] = sd;/, 'a lamp knows its side: its glass + its pool take that tube\'s colour');
+  assert.match(view, /M4\.toArray\(sLamp, nl \* 16\); sLampSide\[nl\] = sd;/, 'a lamp knows its side: its glass + its pool take that tube\'s colour');
   // the tubes' vertices carry their SIDE, never a colour
   assert.match(view, /col\[o\] = v < 2 \? 1 : 0; col\[o \+ 1\] = v < 2 \? 0 : 1; col\[o \+ 2\] = 0;/);
   // THE WAVE: one vector; behind its front the new pair, ahead the old — in the tubes, the gloss and the bridge's blocks

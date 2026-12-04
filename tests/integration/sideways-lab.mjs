@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,shots,speed,stutters,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
@@ -94,7 +94,7 @@ if (want('load')) {
     touchAction: getComputedStyle(document.querySelector('.sw-stage')).touchAction, select: getComputedStyle(document.querySelector('.sw-stage')).userSelect || getComputedStyle(document.querySelector('.sw-stage')).webkitUserSelect,
     callout: getComputedStyle(document.body).webkitTouchCallout, viewport: document.querySelector('meta[name=viewport]').content,
   }));
-  ok(d.robots === 'noindex, nofollow' && d.links.join() === 'https://poly.pizza/m/7tPSW5UYD20,https://creativecommons.org/licenses/by/3.0/', 'LOAD: noindex, nofollow; the page links to nothing but its own switches + the credit of the car');
+  ok(d.robots === 'noindex, nofollow' && d.links.join() === 'https://poly.pizza/m/7tPSW5UYD20,https://creativecommons.org/licenses/by/3.0/,https://freesound.org/people/TurboTheSergal/sounds/523355/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/people/klankbeeld/sounds/873008/,https://creativecommons.org/licenses/by/4.0/', 'LOAD: noindex, nofollow; the page links to nothing but its own switches + the credits (the car\'s CC BY 3.0, the two CC BY 4.0 sounds\')');
   ok(/“80s Car” by Nick Ladd, licensed under CC BY 3.0, via Poly Pizza/.test(d.credit), `LOAD: THE CAR's CREDIT is on the page that serves it — ${d.credit}`);
   ok(d.num === '0' && d.cap === 'CORNERS' && d.numPx >= 60, `LOAD: CORNERS, big, at the top (${d.numPx} px)`);
   ok(d.state === 'ready' && /HOLD TO DRIFT/.test(d.hint) && /TAP TO DRIVE/.test(d.hint) && d.out && d.panel, 'LOAD: the car waits — HOLD TO DRIFT · TAP TO DRIVE; no OUT card; THE PANEL IS CLOSED');
@@ -316,7 +316,7 @@ if (want('sky')) {
     const t = await open(`seed=7&bot=ace&look=${l}`, { dpr: 3 });
     ok(await waitFor(t.p, READY), `SKY (${l}): a ghost drives`);
     const a = await t.p.evaluate(() => { const i = window.__sw.view.info(); return { i, d: Array.from(window.__sw.D) }; });
-    ok(a.i.dpr === 3 && a.i.pxW === 1170 && a.i.softW === 585 && a.i.sky === 4 && a.i.cloudsIn && a.i.ripplesIn, `SKY (${l}): FULL SHARPNESS — the canvas ${a.i.pxW} × ${a.i.pxH} (@3), the soft pass ${a.i.softW} × ${a.i.softH}; the four stages, the clouds, the ripple map are in`);
+    ok(a.i.dpr === 3 && a.i.pxW === 1170 && a.i.softW === 390 && a.i.sky === 4 && a.i.cloudsIn && a.i.ripplesIn, `SKY (${l}): FULL SHARPNESS — the canvas ${a.i.pxW} × ${a.i.pxH} (@3), the soft pass ${a.i.softW} × ${a.i.softH}; the four stages, the clouds, the ripple map are in`);
     ok(a.i.band > 0.17 && a.i.band < 0.23 && a.i.skyTop === 0 && a.i.skyScale <= 1 && a.d[9] === 0 && a.d[10] === 1, `SKY (${l}): the band = the WHOLE sky across the screen at ${(a.i.skyScale * 100).toFixed(0)} % of the picture's own size — never upscaled (${(a.i.band * 100).toFixed(1)} % of the height); stage 1, no fade`);
     // the first bridge: GEAR UP → the fade runs 0 → 1 over ≈ 2 s, the stage goes 1 → 2, and NOTHING is loaded or compiled for it
     await t.p.evaluate(() => document.fonts.ready.then(() => true));          // (a web font still on its way is the page's opening, not the run's)
@@ -1304,7 +1304,7 @@ if (want('stutters')) {
   // A WHOLE RUN at 4× CPU, from the start line: a sharp ghost on the real road, through its GEAR UPs, FULL SHARPNESS — every frame over
   // 20 ms counted + NAMED by the page's own stutter meter. (The beelink's headless Chromium stalls once ≈ 2 min into its life whatever
   // the page does — a `frame` of 250 ms+ there is that, named in the line.)
-  const S = Number(process.env.STUTTER_S) || 75;
+  const S = Number(process.env.STUTTER_S) || 75, roadMs = {};
   for (const l of ['night', 'day']) {
     // (the throttle goes on while the page is still opening: the warm-up, the start and the whole run are a slow phone's)
     const t = await open(`seed=5&bot=ace&look=${l}&tier=2`, { dpr: 3 });
@@ -1318,9 +1318,193 @@ if (want('stutters')) {
     console.log(`     ${l}: a whole run at 4× CPU — ${(r.t / 60).toFixed(0)} s driven, ${r.corners} corners, ${r.stage} GEAR UPs · ${r.frames} frames · over 20 ms: ${r.st.n} (${why}) · worst ${r.st.worst.toFixed(0)} ms · ${r.calls} draw calls · @${r.dpr} (tier ${r.tier})${r.st.list.length ? ` · the list: ${r.st.list.slice(0, 6).map(x => `${x.why} ${x.ms.toFixed(0)} ms @t${x.tick} (ours ${x.js.toFixed(1)})`).join(', ')}` : ''}`);
     const named = r.st.n - (r.st.why.frame || 0), stall = r.st.list.filter(x => x.why === 'frame' && x.ms >= 95).length;
     ok(r.t > 40 * 60 && r.stage >= 1, `STUTTERS (${l}): the run is a real one — ${(r.t / 60).toFixed(0)} s, ${r.stage} GEAR UP(s) crossed`);
+    ok(r.st.road && r.st.road.whole === 0 && r.st.road.worst <= 4 && (r.st.why.road || 0) === 0, `STUTTERS (${l} · 4× CPU): THE ROAD IN SLICES — no window was built whole in the run (${r.st.road && r.st.road.whole}); the road's own work in its worst frame: ${r.st.road && r.st.road.worst.toFixed(1)} ms (a slice, the towers' lay, or the swap — the line: 4); 0 "road" stutters`);
+    roadMs[l] = r.st.road ? r.st.road.worst : -1;
     ok(named === 0, `STUTTERS (${l}): NO frame over 20 ms has a cause of ours — no road rebuild, picture, shader, page write, GEAR UP, tier or look step (${why})`);
     ok(r.st.n - stall <= Math.max(2, Math.round(r.frames * 0.002)), `STUTTERS (${l} · 4× CPU): ${r.st.n} of ${r.frames} frames over 20 ms in the whole run${stall ? ` (${stall} of them the test browser's own long stall)` : ''}`);
     noErrors(t, `STUTTERS ${l}`);
+    await t.close();
+  }
+  // … and the road as P3A built it (?road=whole), the same ghost, 20 s at 4× CPU: the whole window in the frame that needs it
+  for (const l of ['night', 'day']) {
+    const t = await open(`seed=5&bot=ace&look=${l}&tier=2&road=whole`, { dpr: 3 });
+    await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    ok(await waitFor(t.p, "window.__sw && window.__sw.state() === 'run' && window.__sw.R.car.t > 1200", 120000), `STUTTERS (${l} · ?road=whole): the ghost has driven 20 s`);
+    const r = await t.p.evaluate(() => window.__sw.stutters());
+    await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    console.log(`     ${l}: THE ROAD's own work in its worst frame at 4× CPU — the whole window in one frame (P3A: ?road=whole) ${r.road.worst.toFixed(1)} ms, ${r.road.whole} windows built whole in 20 s → in slices ${roadMs[l].toFixed(1)} ms, none whole`);
+    ok(r.road.whole > 100, `STUTTERS (${l} · ?road=whole): the A/B builds every window whole (${r.road.whole} in 20 s)`);
+    await t.close();
+  }
+}
+
+if (want('gpu')) {
+  // P3B — THE STUTTERS, the GPU's side (the owner's iPhone: 31 of a run's 40 long frames with our own code at ~1 ms). THE GPU's OWN
+  // TIME A FRAME, read with the browser's timer query (EXT_disjoint_timer_query_webgl2) while a ghost drives, 390 × 844 @3: the passes
+  // as P3A drew them (?gpu=p3a) → now, day + night, + the lower SOFT LEVELS. This machine's GPU — the iPhone's own is the proof.
+  const gpuOf = async (q, frames = 300) => {
+    const t = await open(q, { dpr: 3 });
+    if (!(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 90"))) { await t.close(); return null; }
+    const r = await t.p.evaluate(frames => new Promise(res => {
+      const v = window.__sw.view, gl = v.renderer.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+      if (!ext) return res({ none: true, i: v.info() });
+      const real = v.frame.bind(v), pend = [], got = [];
+      v.frame = (d, plain) => {
+        const q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); real(d, plain); gl.endQuery(ext.TIME_ELAPSED_EXT); pend.push(q);
+        while (pend.length && gl.getQueryParameter(pend[0], gl.QUERY_RESULT_AVAILABLE)) { const x = pend.shift(); if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) got.push(gl.getQueryParameter(x, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(x); }
+        if (got.length >= frames) { v.frame = real; got.sort((a, c) => a - c); res({ p50: got[got.length >> 1], p25: got[got.length >> 2], i: v.info() }); }
+      };
+    }), frames);
+    noErrors(t, `GPU ${q}`);
+    await t.close();
+    return r;
+  };
+  // (the median of three visits each: the test machine's GPU changes its clock from visit to visit)
+  const med3 = async q => { const a = []; let i = null; for (let k = 0; k < 3; k++) { const r = await gpuOf(q); if (!r || r.none) return r; a.push(r.p50); i = r.i; } a.sort((x, y) => x - y); return { p50: a[1], all: a, i }; };
+  for (const l of ['day', 'night']) {
+    const old = await med3(`seed=7&bot=ace&look=${l}&gpu=p3a&road=whole`), now = await med3(`seed=7&bot=ace&look=${l}`), low = await med3(`seed=7&bot=ace&look=${l}&soft=0`);
+    if (!old || old.none) { console.log(`SKIP gpu (${l}): this browser has no GPU timer`); continue; }
+    console.log(`     ${l}: THE GPU's time a frame (p50 of 300 frames, the median of 3 visits) — P3A's passes ${old.p50.toFixed(2)} ms (${old.all.map(x => x.toFixed(2)).join(' · ')}) → now ${now.p50.toFixed(2)} ms (${now.all.map(x => x.toFixed(2)).join(' · ')}) → at the lowest soft level ${low.p50.toFixed(2)} ms · the soft pass ${old.i.softW} × ${old.i.softH} → ${now.i.softW} × ${now.i.softH} → ${low.i.softW} × ${low.i.softH} · the glow's target ${old.i.glowH} → ${now.i.glowH} → ${low.i.glowH} px tall · ${old.i.calls} → ${now.i.calls} draw calls`);
+    ok(old.i.softW === 585 && old.i.softH === 1266 && now.i.softW === 390 && now.i.softH === 844 && now.i.pxW === 1170, `GPU (${l}): the canvas stays 1170 × 2532 (@3 — the car, the road's edges, the text: full sharpness); THE SOFT PASS is the CSS size now (${now.i.softW} × ${now.i.softH} — P3A: half the canvas, ${old.i.softW} × ${old.i.softH}: 2.25 × the pixels)`);
+    ok(low.i.softW < now.i.softW && low.i.glowH < now.i.glowH && low.i.pxW === 1170, `GPU (${l}): the lowest soft level — the soft pass ${low.i.softW} × ${low.i.softH}, the glow's target ${low.i.glowH} px — the canvas still @3`);
+    ok(now.p50 <= old.p50 * 0.97, `GPU (${l}): a frame costs the GPU LESS than P3A's did — ${old.p50.toFixed(2)} → ${now.p50.toFixed(2)} ms (${Math.round((1 - now.p50 / old.p50) * 100)} % less, on this machine's GPU)`);
+    ok(now.i.calls <= old.i.calls, `GPU (${l}): no draw call more (${old.i.calls} → ${now.i.calls})`);
+  }
+  // THE SOFT RULE: repeated GPU-side long frames step THE SOFT LEVEL down FIRST — a texture swap, at once, nothing made — and only at its
+  // lowest is the canvas's own sharpness (the tiers) judged
+  for (const l of ['night', 'day']) {
+    const t = await open(`seed=7&bot=ace&look=${l}`, { dpr: 3 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 60"), `SOFT RULE (${l}): a ghost drives`);
+    const r = await t.p.evaluate(() => new Promise(res => {
+      const s = window.__sw, v = s.view, o = { i0: v.info(), tier0: s.tiers.get(), steps: [] };
+      // a frame of 16.7 ms is not counted; a long one with a lot of OUR work is not the GPU's; four GPU-side ones within 5 s are
+      const t0 = performance.now();
+      for (let k = 0; k < 8; k++) s.gpuLate(16.7, t0 + k, 1);
+      for (let k = 0; k < 8; k++) s.gpuLate(40, t0 + 10 + k, 9);
+      o.calm = { ...s.soft() };
+      for (let k = 0; k < 4; k++) s.gpuLate(34, t0 + 100 + k * 30, 1);
+      o.one = { ...s.soft() }; o.i1 = v.info(); o.tier1 = s.tiers.get();
+      for (let k = 0; k < 6; k++) s.gpuLate(34, t0 + 400 + k * 30, 1);                 // (inside the hold: no second step)
+      o.held = s.soft().level;
+      for (let k = 0; k < 4; k++) s.gpuLate(34, t0 + 6000 + k * 30, 1);
+      o.two = s.soft().level; o.i2 = v.info();
+      for (let k = 0; k < 4; k++) s.gpuLate(34, t0 + 12000 + k * 30, 1);
+      o.three = s.soft().level;
+      let n = 0; const f = () => { if (++n < 30) requestAnimationFrame(f); else { o.i3 = v.info(); o.st = s.stutters(); o.state = s.state(); res(o); } }; requestAnimationFrame(f);
+    }));
+    ok(r.calm.level === 2 && r.calm.steps === 0, `SOFT RULE (${l}): on-time frames + long frames full of OUR work step nothing (level ${r.calm.level})`);
+    ok(r.one.level === 1 && r.one.steps === 1 && r.i1.softW < r.i0.softW && r.i1.glowH < r.i0.glowH && r.i1.pxW === r.i0.pxW && r.i1.dpr === 3 && r.tier1 === r.tier0, `SOFT RULE (${l}): four GPU-side long frames in 5 s → THE SOFT LEVEL steps down AT ONCE, in the run (the soft pass ${r.i0.softW} × ${r.i0.softH} → ${r.i1.softW} × ${r.i1.softH}, the glow ${r.i0.glowH} → ${r.i1.glowH} px) — the canvas's own sharpness untouched (@${r.i1.dpr}, tier ${r.tier1})`);
+    ok(r.held === 1 && r.two === 0 && r.three === 0, `SOFT RULE (${l}): one step, then 5 s of rest; again → the lowest level (${r.two}); it stops there`);
+    ok(r.i3.programs === r.i0.programs && r.i3.textures === r.i0.textures && r.state === 'run', `SOFT RULE (${l}): two steps in a run compile NOTHING and make NOTHING on the GPU (${r.i0.programs} → ${r.i3.programs} programs, ${r.i0.textures} → ${r.i3.textures} textures — every level's targets were made + drawn into behind the opening)`);
+    await snap(t, `soft-0-${l}`);
+    noErrors(t, `SOFT RULE ${l}`);
+    await t.close();
+  }
+  { const t = await open('seed=7&soft=1&panel=1', { dpr: 3 }); ok(await waitFor(t.p, READY), 'SOFT RULE: ?soft=1 pins a level');
+    const r = await t.p.evaluate(() => { const s = window.__sw; for (let k = 0; k < 12; k++) s.gpuLate(40, performance.now() + k * 20, 1); return { soft: s.soft(), line: [...document.querySelectorAll('.sw-line')].map(e => e.textContent).find(x => /soft level/.test(x)) || '' }; });
+    ok(r.soft.level === 1 && !r.soft.auto && /soft level 1 \(pinned\)/.test(r.line), `SOFT RULE: pinned — the rule steps nothing; the panel says so (${r.line.slice(0, 90)}…)`);
+    await t.close(); }
+  // THE LOOK IS KEPT: the same frame of the same run, the passes as P3A drew them and now — LOOK at the pairs (the shots' folder)
+  if (OUT) for (const l of ['day', 'night']) for (const [name, q] of [['p3a', '&gpu=p3a&road=whole'], ['now', ''], ['soft0', '&soft=0']]) {
+    const t = await open(`seed=7&look=${l}&fx=1${q}`, { dpr: 3 });
+    if (await waitFor(t.p, READY)) {
+      // (a still of the run: the start line, then the car 9 s up the road — a ghost drives there, the page is stopped on that tick)
+      await snap(t, `gpu-${l}-title-${name}`);
+      await t.p.evaluate(() => new Promise(res => { const s = window.__sw; s.start(); const f = () => { if (s.R.car.t >= 300 || s.state() !== 'run') res(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+      await snap(t, `gpu-${l}-road-${name}`);
+    }
+    await t.close();
+  }
+}
+
+if (want('sound')) {
+  // P3B — THE SOUND in a real browser: every sound decoded BEFORE the first drive; a real tap unlocks the shared audio; a ghost's whole
+  // run (a first-timer's hands on seed 14: backfires, PERFECTs, a GEAR UP, the crash) is HEARD — every event plays its sound, nothing
+  // is fetched or decoded in the run; the loops; `?gear=rev` lands on the shift; the page's own sound switch; a whole run WITH sound
+  // at 4× CPU; the lab's own garbage with the sound on.
+  const tap = async t => { await touch(t.cdp, 'touchStart', 195, 500); await sleep(60); await touch(t.cdp, 'touchEnd'); };
+  for (const [l, q] of [['night', ''], ['day', '&gear=rev&crash=b']]) {
+    const t = await open(`seed=14&look=${l}&panel=0${q}`, { dpr: 3 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'ready'"), `SOUND (${l}${q}): the page is ready`);
+    const a = await t.p.evaluate(() => { const s = window.__sw, st = s.snd ? s.snd.state() : null; return { st, counts: s.sfx ? s.sfx.counts() : null, dec: s.sfx ? s.sfx.decoded() : [], unlocked: s.audio ? s.audio.isUnlocked() : null,
+      mp3: performance.getEntriesByType('resource').map(r => r.name).filter(n => /\.mp3/.test(n)) }; });
+    ok(a.st && a.st.ready && a.st.decoded === a.st.of && a.st.of === 18 && a.counts.decodes === 18, `SOUND (${l}): EVERY sound is decoded BEFORE the first drive — ${a.st && a.st.decoded} of ${a.st && a.st.of}, before any tap (a decode needs none)`);
+    ok(a.unlocked === false && a.mp3.length === 18 && a.mp3.filter(n => /assets\/sideways\/audio\//.test(n)).length === 16 && a.mp3.some(n => /audio\/freefall\/shatter\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)), `SOUND (${l}): 18 files asked for as the page opens — the build's 16 + FREEFALL's shatter + JAYWALK's new-best (reused); nothing sounds before a touch`);
+    const loop = a.dec.find(d => d.id === 'scrape');
+    ok(loop && loop.s >= 2.05 && loop.s <= 2.2, `SOUND (${l}): the scrape's file decodes to ${loop && loop.s} s — its 1.700 s loop + 0.2 s either side (+ whatever lead-in this browser's decoder leaves: the loop window holds either way)`);
+    // THE FIRST TAP: the shared unlock + the run
+    await tap(t);
+    ok(await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.audio.isUnlocked()", 8000), `SOUND (${l}): the first tap starts the run AND unlocks the audio (the shared way)`);
+    // (a ghost's hands from here: the same first-timer the fx section hears — the page's own bot, switched in)
+    const r = await t.p.evaluate(() => new Promise(res => {
+      const s = window.__sw, K = s.R.car, o = { loops: 0, eng: [], scr: 0, ducks: new Set(), frames: 0 }, t0 = performance.now();
+      const res0 = performance.getEntriesByType('resource').filter(x => /assets\/sideways\/audio|audio\/(freefall|jaywalk)\//.test(x.name)).length, d0 = s.sfx.counts().decodes;
+      const f = () => {
+        const st = s.state(), ss = s.snd.state();
+        if (st === 'run') { o.frames++; if (ss.loops) o.loops++; if (o.frames % 30 === 0) o.eng.push([+K.spd.toFixed(0), +ss.engine[1].toFixed(3), +ss.engine[0].toFixed(3)]); if (ss.screech[0] > 0.02) o.scr++; }
+        o.ducks.add(+s.music.musicDuckLevel().toFixed(2));
+        if (st === 'out' || performance.now() - t0 > 90000) return res({ ...o, ducks: [...o.ducks], st: ss, played: s.sfx.played(), counts: s.sfx.counts(), fx: s.fx.stats().events, last: s.last, state: st, resNow: performance.getEntriesByType('resource').filter(x => /assets\/sideways\/audio|audio\/(freefall|jaywalk)\//.test(x.name)).length, res0, d0, loopsEnd: ss.loops, np: s.music.musicDebug() });
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }));
+    // (the run is the THUMBLESS car's here — no ghost hands: it goes off the road within seconds; the events it fires are heard)
+    const ids = r.played.map(p => p.id), n = id => ids.filter(x => x === id).length;
+    ok(r.state === 'out' && r.frames > 60, `SOUND (${l}): the run ended (${r.frames} frames driven, ${r.last.corners} corners)`);
+    ok(r.loops >= r.frames - 30 && !r.loopsEnd, `SOUND (${l}): THE ENGINE is on the whole run (${r.loops} of ${r.frames} frames — its first frames wait for the tap's own unlock) and CUT at the crash`);
+    ok(r.eng.length >= 2 && r.eng.every(e => e[1] >= 0.79 && e[1] <= 1.4 && e[2] > 0.1), `SOUND (${l}): its pitch + level ride the speed (${r.eng.slice(0, 4).map(e => `${e[1]} @ ${e[2]}`).join(' · ')})`);
+    ok(n('rail') === 1 && n(q ? 'glass-b' : 'glass') === 1 && n('fall') === 1 && n('splash') === 1, `SOUND (${l}): THE CRASH — the clang + the glass (${q ? 'sfx-crash: ?crash=b' : 'FREEFALL’s shatter'}), THE FALL, THE SPLASH: once each`);
+    ok(r.st.heard.crash === 1 && r.st.heard.fall === 1 && r.st.heard.splash === 1 && r.st.heard.pop === r.fx.pop && r.st.heard.corner === r.last.corners && (l === 'night' ? r.st.heard.popups === 1 && n('popups') === 1 : r.st.heard.popups === 0), `SOUND (${l}): every event of THE FIRE's bus is heard (pop ${r.st.heard.pop} = the bus's ${r.fx.pop}; a corner's note a corner: ${r.st.heard.corner}; the pop-ups ${l === 'night' ? 'once, by night' : 'never by day'})`);
+    ok(n('pop1') + n('pop3') + n('pop4') + n('bang') === r.fx.pop, `SOUND (${l}): ONE sound a pop (${r.fx.pop} pops → ${n('pop1')} backfire-1 · ${n('bang')} backfire-2 (the bang) · ${n('pop3')} backfire-3 · ${n('pop4')} backfire-4)`);
+    ok(r.resNow === r.res0 && r.counts.decodes === r.d0, `SOUND (${l}): NOTHING is fetched or decoded in the run (${r.res0} → ${r.resNow} sound files, ${r.d0} → ${r.counts.decodes} decodes)`);
+    ok(r.ducks.includes(0.72) && r.ducks.some(d => d <= 0.3) , `SOUND (${l}): the music sits under the car while it drives and DUCKS under the crash (its levels seen: ${r.ducks.join(' · ')})`);
+    noErrors(t, `SOUND ${l}`);
+    // the panel's SOUND line + the page's own switch = the site's setting
+    await t.p.evaluate(() => { document.querySelector('.sw-tab').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
+    await sleep(700);
+    const line = await t.p.evaluate(() => document.querySelector('.sw-snd').textContent);
+    ok(/^SOUND: ON · the site’s setting: MUSIC ON · 18 of 18 sounds decoded/.test(line) && /crash [\d.]+ s \(1\)/.test(line) && (q ? /GEAR UP: reversed \(\?gear=rev\)/.test(line) && /sfx-crash \(\?crash=b\)/.test(line) : /GEAR UP: gear-up\.mp3/.test(line)), `SOUND (${l}): the panel's SOUND line — ${line.slice(0, 150)}…`);
+    if (!q) {
+      const sw = await t.p.evaluate(async () => { const b = document.querySelector('.sw-snd-btn'), s = window.__sw, seen = []; for (let k = 0; k < 3; k++) { b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); await new Promise(r => setTimeout(r, 350)); seen.push([b.textContent, s.audio.audioHushed(), s.audio.isUnlocked()]); } return seen; });
+      ok(/MUSIC OFF/.test(sw[0][0]) && /ALL SOUND OFF/.test(sw[1][0]) && sw[1][1] === true && sw[1][2] === false && /SOUND ON/.test(sw[2][0]) && sw[2][1] === false, `SOUND: the panel's switch IS the site's sound setting — ${sw.map(x => x[0].replace(' — tap to change', '')).join(' → ')}; ALL OFF = the audio hushed (nothing runs)`);
+    }
+    await t.close();
+  }
+  // GEAR UP: gear-up.mp3 by default, its punch on the gear tick · ?gear=rev: the reversed take STARTED EARLY, its end's punch on the tick
+  for (const rev of [false, true]) {
+    const t = await open(`seed=7&bot=ace&look=night${rev ? '&gear=rev' : ''}`, { dpr: 2 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run'"), `GEAR UP (${rev ? '?gear=rev' : 'the default'}): a ghost drives to the first bridge`);
+    await tap(t);
+    const r = await t.p.evaluate(() => new Promise(res => {
+      const s = window.__sw, K = s.R.car, ctx = s.audio.getContext(); let at = -1, tk = -1, duck = 1;
+      s.fx.on('gear', p => { at = ctx.currentTime; tk = p.tick; });
+      const f = () => { if (at >= 0) duck = Math.min(duck, s.music.musicDuckLevel()); if ((at >= 0 && ctx.currentTime - at > 0.6) || s.state() !== 'run') return res({ at, tk, duck, unlocked: s.audio.isUnlocked(), st: s.snd.state(), played: s.sfx.played().filter(p => /^gear/.test(p.id)), hit: 0 }); requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    }));
+    const g = r.played[0];
+    if (!rev) ok(r.unlocked && r.played.length === 1 && g.id === 'gear' && Math.abs(g.when - r.at) < 0.03, `GEAR UP (the default): gear-up.mp3 starts on the gear tick — ${g ? ((g.when - r.at) * 1000).toFixed(0) : '?'} ms from the bus's own \`gear\` (its punch is the file's first 20 ms)`);
+    else {
+      const punch = g ? g.when + 1.2424 : NaN;
+      ok(r.unlocked && r.played.length === 1 && g.id === 'gear-rev' && g.when < r.at - 1.0, `GEAR UP (?gear=rev): the reversed take was STARTED EARLY — ${g ? (r.at - g.when).toFixed(3) : '?'} s before the shift (the take's punch is 1.242 s in); gear-up.mp3 is not played over it`);
+      ok(Math.abs(punch - r.at) <= 0.04 && Number.isFinite(r.st.gearErr) && Math.abs(r.st.gearErr) <= 40, `GEAR UP (?gear=rev): its end's punch LANDS ON THE GEAR TICK — ${((punch - r.at) * 1000).toFixed(0)} ms from the frame that drew it (the page's own reading: ${r.st.gearErr.toFixed(0)} ms; a frame is 17)`);
+    }
+    ok(r.duck <= 0.41, `GEAR UP (${rev ? '?gear=rev' : 'the default'}): the music ducks under it (to ${r.duck})`);
+    noErrors(t, `GEAR UP ${rev ? 'rev' : 'default'}`);
+    await t.close();
+  }
+  // A WHOLE RUN WITH SOUND + EFFECTS at 4× CPU, the canvas at 3×: the first-timer's ghost on seed 14 (its GEAR UP + its crash in it)
+  for (const l of ['night', 'day']) {
+    const t = await open(`seed=14&bot=first&look=${l}&tier=2`, { dpr: 3 });
+    await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    ok(await waitFor(t.p, "window.__sw && window.__sw.state() === 'run'", 120000), `SOUND SPEED (${l}): the ghost is off the start line (4× CPU)`);
+    await tap(t);
+    const r = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, K = s.R.car; let frames = 0; const f = () => { const st = s.state(); if (st === 'run') frames++; if (st === 'out') return res({ frames, t: K.t, st: s.stutters(), snd: s.snd.state(), unlocked: s.audio.isUnlocked(), plays: s.sfx.counts().plays, dpr: s.view.info().dpr, stage: K.stage }); requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+    await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    const why = Object.entries(r.st.why).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(' · ') || 'none', named = r.st.n - (r.st.why.frame || 0);
+    console.log(`     ${l}: the whole run WITH SOUND at 4× CPU — ${(r.t / 60).toFixed(0)} s, ${r.st.frames} frames, over 20 ms: ${r.st.n} (${why}; worst ${r.st.worst.toFixed(0)} ms) · ${r.plays} sounds started · heard: pop ${r.snd.heard.pop} · corner ${r.snd.heard.corner} · perfect ${r.snd.heard.perfect} · gear ${r.snd.heard.gear} · crash ${r.snd.heard.crash}`);
+    ok(r.unlocked && r.plays > 40 && r.snd.heard.gear >= 1 && r.snd.heard.crash === 1 && r.snd.heard.perfect >= 1 && r.stage >= 1, `SOUND SPEED (${l}): the run was HEARD — ${r.plays} sounds, its GEAR UP + its crash + ${r.snd.heard.perfect} PERFECTs in it`);
+    ok(r.dpr === 3 && named === 0 && r.st.n <= Math.max(2, Math.round(r.st.frames * 0.003)), `SOUND SPEED (${l} · 4× CPU): the whole run WITH sound + effects — ${r.st.n} of ${r.st.frames} frames over 20 ms, none with a cause of ours (${why})`);
+    noErrors(t, `SOUND SPEED ${l}`);
     await t.close();
   }
 }
@@ -1334,11 +1518,16 @@ if (want('alloc')) {
   for (const l of ['night', 'day']) {
     const t = await open(`seed=3&bot=ace&from=8&tier=2&look=${l}`, { dpr: 3 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 240"), `ALLOC (${l}): a ghost on the hardest road`);
+    // (P3B — WITH THE SOUND ON: a real tap unlocks the shared audio — the engine, the screech, every backfire + corner are sounding)
+    await touch(t.cdp, 'touchStart', 195, 500); await sleep(60); await touch(t.cdp, 'touchEnd');
+    ok(await waitFor(t.p, "window.__sw.audio && window.__sw.audio.isUnlocked() && window.__sw.snd.state().loops", 8000), `ALLOC (${l}): the sound is ON (a real tap unlocked it; the engine's loop runs)`);
+    const plays0 = await t.p.evaluate(() => window.__sw.sfx.counts().plays);
     await t.cdp.send('HeapProfiler.enable'); await t.cdp.send('HeapProfiler.collectGarbage');
     await t.cdp.send('HeapProfiler.startSampling', { samplingInterval: 4, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
     const t0 = Date.now(); let restarts = 0;
     while (Date.now() - t0 < S * 1000) { await sleep(250); if (await t.p.evaluate(() => { if (window.__sw.state() === 'out') { window.__sw.start(); return true; } return false; })) restarts++; }
     const { profile } = await t.cdp.send('HeapProfiler.stopSampling');
+    const plays = await t.p.evaluate(() => window.__sw.sfx.counts().plays) - plays0;
     const site = new Map();
     const walk = n => { const u = n.callFrame.url; site.set(n.id, [/\/js\/games\/sideways\//.test(u) ? 'own' : /three\.module/.test(u) ? 'three' : u ? 'other' : 'engine', `${n.callFrame.functionName || '(anon)'} ${u.split('/').pop()}:${n.callFrame.lineNumber + 1}`]); for (const c of n.children || []) walk(c); };
     walk(profile.head);
@@ -1354,10 +1543,10 @@ if (want('alloc')) {
       if (kind === 0 && who === 'three') top3.set(`${name} (${q.size} bytes)`, (top3.get(`${name} (${q.size} bytes)`) || 0) + q.size);
     }
     const kb = v => (v / 1024 / S).toFixed(1);
-    console.log(`     ${l}: objects made again and again — the lab's own code ${kb(sum.own[0])} KB / s · three.js ${kb(sum.three[0])} · the engine's own ${kb(sum.engine[0] + sum.other[0])} — once only: own ${kb(sum.own[2])} · three.js ${kb(sum.three[2])} — boxed numbers: own ${kb(sum.own[1])} · three.js ${kb(sum.three[1])} KB / s (${restarts} restarts in ${S} s)`);
+    console.log(`     ${l}: WITH THE SOUND ON (${plays} sounds started in ${S} s) — objects made again and again — the lab's own code ${kb(sum.own[0])} KB / s · three.js ${kb(sum.three[0])} · the engine's own ${kb(sum.engine[0] + sum.other[0])} — once only: own ${kb(sum.own[2])} · three.js ${kb(sum.three[2])} — boxed numbers: own ${kb(sum.own[1])} · three.js ${kb(sum.three[1])} KB / s (${restarts} restarts in ${S} s)`);
     for (const [name, v] of [...top].sort((a, b) => b[1] - a[1]).slice(0, 5)) console.log(`       ${kb(v).padStart(6)} KB / s  ${name}`);
     for (const [name, v] of [...top3].sort((a, b) => b[1] - a[1]).slice(0, 6)) console.log(`       three.js ${kb(v).padStart(6)} KB / s  ${name}`);
-    ok(sum.own[0] / 1024 / S <= 4, `ALLOC (${l}): ZERO GARBAGE IN PLAY — the lab's own code makes ${kb(sum.own[0])} KB of objects a second while a run is driven (the line: 4 — HIGH RISE's is 12)`);
+    ok(sum.own[0] / 1024 / S <= 4 && plays > 20, `ALLOC (${l}): ZERO GARBAGE IN PLAY — the lab's own code makes ${kb(sum.own[0])} KB of objects a second while a run is driven WITH ITS SOUND (${plays} sounds started; the line: 4 — HIGH RISE's is 12)`);
     // (P2A: THE SOFT PASS is one more render call a frame — three.js's own lists cost ≈ 7 KB / s a call; the soft pass + the glow pass each
     //  draw a scene of their own, two objects, so a call's cost is its floor. P1's lines were 45 / 30; measured now 48 / 30)
     ok(sum.three[0] / 1024 / S <= (l === 'night' ? 56 : 37), `ALLOC (${l}): three.js makes ${kb(sum.three[0])} KB / s of its own (its line: ${l === 'night' ? 56 : 37} — its render lists: the soft pass, a pass more under the bloom)`);

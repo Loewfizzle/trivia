@@ -100,3 +100,6 @@
   @keyframes sw-pf-a { 0% { opacity: 0; } 14% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes sw-pf-b { 0% { opacity: 0; } 14% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
 }
+/* P3B — THE SOUND: the panel's SOUND line + its switch (the site's own sound setting — a plain rectangle, as every switch of the panel) */
+.sw-snd { color: #e9e4ff; }
+.sw-snd-btn { margin: 2px 0 6px; background: none; font: inherit; letter-spacing: 0.04em; cursor: pointer; }

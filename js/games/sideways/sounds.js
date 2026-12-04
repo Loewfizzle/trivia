@@ -1,0 +1,158 @@
+// SIDEWAYS — THE SOUNDS' TABLE + THE MIX (P3B — docs/sideways.md "THE SOUND"). PURE: no audio, no DOM, no clock — the list of
+// sounds, ONE table of levels, and the small rules the player (sfx.js) follows: which file a backfire pop plays, a corner's note, the
+// engine's pitch, the screech's level, how far the car is from its GEAR UP (the reversed take is STARTED EARLY: its punch at its END
+// lands on the shift). The unit tests read all of it without a sound card. A VIEW's file: the engine, the replay and the hash never
+// hear it — the game works silent.
+import { SOUND_DATA } from './sound-data.js';
+import { FP, A16, TICK_HZ } from './tuning.js';
+import { MASK } from './course.js';
+
+/** a sound: its id, its file (`dir/file.mp3` under audio/ — or `assets/sideways/audio/` for `sw`), its PRIORITY (who keeps a voice
+ *  when all are busy: 4 a moment that must sound · 3 a big one · 2 the car's · 1 a corner's note) */
+const snd = (id, dir, file, pri) => Object.freeze({ id, dir, file, pri, data: SOUND_DATA[file] || null });
+export const SOUNDS = Object.freeze([
+  snd('engine', 'sw', 'engine-loop', 0), snd('screech', 'sw', 'screech-loop', 0), snd('scrape', 'sw', 'scrape-loop', 0),
+  snd('chirp', 'sw', 'grip-chirp', 2), snd('blip', 'sw', 'corner-blip', 1),
+  snd('pop1', 'sw', 'backfire-1', 2), snd('bang', 'sw', 'backfire-2', 3), snd('pop3', 'sw', 'backfire-3', 2), snd('pop4', 'sw', 'backfire-4', 2),
+  snd('gear', 'sw', 'gear-up', 4), snd('gear-rev', 'sw', 'gear-up-rev', 4), snd('popups', 'sw', 'pop-ups', 3),
+  snd('rail', 'sw', 'rail-hit', 4), snd('glass-b', 'sw', 'crash-b', 4), snd('fall', 'sw', 'fall', 4), snd('splash', 'sw', 'splash', 4),
+  // REUSED, not copied: FREEFALL's shatter (THE CRASH's glass) · JAYWALK's new-best (YOUR BEST)
+  snd('glass', 'freefall', 'shatter', 4), snd('best', 'jaywalk', 'new-best', 3),
+]);
+export const SOUND_IDS = Object.freeze(SOUNDS.map(s => s.id));
+/** the three loops (a source each for a whole run — never one a play) */
+export const LOOPS = Object.freeze(['engine', 'screech', 'scrape']);
+export const VOICES = 10;
+
+// ---- THE MIX — ONE TABLE OF LEVELS (a gain on the file; the files are loudness-matched by the build: sound-data.js `loud`).
+// The ENGINE is the bed, under everything; the car's own sounds over the music; THE MOMENTS on top; the music DUCKS under GEAR UP +
+// the crash. The dB beside each = where it sits (its file's `loud` + the gain), full scale = 0.
+export const MIX = Object.freeze({
+  engine: Object.freeze([0.15, 0.21]),   // −25.5 … −22.5 dB: the start line's speed … the last stage's (a little louder with speed)
+  engineLift: 0.16,                      // GEAR UP: the engine a sixth louder for a moment (+ its pitch: ENGINE.lift)
+  screech: 0.2,                          // −22.5 dB at a full slide (it fades in with the slide's strength — its square)
+  scrape: 0.62,                          // −18.5 dB
+  chirp: 0.24,                           // −22 dB
+  corner: 0.16,                          // −26.5 dB — SOFT: hundreds of them a run
+  pop: Object.freeze([0.33, 0.47, 0.67, 0.88]),   // a pop by its size: small −20 · a pop −17 · a big pop −14 · THE BIG BANG −8.6 dB
+  trail: 0.27,                           // backfire-3, a burst's small last pop: −22 dB
+  perfect: 0.3,                          // the shimmer's first note −21 dB (over a corner's note, under the bang)
+  gear: 1.1,                             // −8 dB — the loudest thing in a run
+  popups: 1.0,                           // −16 dB
+  best: 1.2,
+  rail: 1.0,                             // −10.5 dB: the clang
+  glass: 0.7, glassB: 0.5,               // the glass over it (FREEFALL's shatter, a touch lower in pitch · `?crash=b`: sfx-crash)
+  fall: 1.4,                             // −14 dB
+  splash: 1.5,                           // −13 dB: far below, but heard
+  // THE MUSIC: under the car while it drives (a share of the listener's own music level), whole on the start line + the OUT card;
+  // it DUCKS under GEAR UP + the crash — [the level, seconds it stays down], in over DUCK_IN, back over DUCK_OUT
+  music: 0.72, duckGear: Object.freeze([0.4, 1.0]), duckCrash: Object.freeze([0.3, 2.3]), duckIn: 0.12, duckOut: 0.9,
+});
+/** a soft limiter after the game's own sounds (FREEFALL's): a bang over a GEAR UP never clips */
+export const LIMITER = Object.freeze({ threshold: -8, knee: 6, ratio: 8, attack: 0.002, release: 0.16 });
+export const TRIM = 0.8;
+
+/** THE MUSIC by THE GAME LOOK (the console's mood stations — audio/mood.js): DAY = the DAY deck (the lo-fi / chill one) · NIGHT = the
+ *  LATE NIGHT deck (the nightwave / late-night synth one). The menu's songs if a deck will not load. */
+export const MUSIC = Object.freeze({ day: 'mood:day', night: 'mood:late', fallback: 'menu' });
+export const musicFor = look => [look === 'day' ? MUSIC.day : MUSIC.night, MUSIC.fallback];
+
+// ---- THE ENGINE: its loop's pitch + level from the car's speed (the table's first stage … its last), a little more in a slide (the
+// wheels spin up), a small LIFT at each GEAR UP that settles in about a second
+export const ENGINE = Object.freeze({ v0: 24, v1: 32.6, r0: 0.8, r1: 1.24, slide: 0.05, lift: 0.1, liftS: 0.55, fadeIn: 0.25, cut: 0.02 });
+const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
+/** the engine's playback rate: `spd` m / s · `slide` 0 … 1 · `lift` 1 → 0 (a GEAR UP's, fading) */
+export const engineRate = (spd, slide, lift) => ENGINE.r0 + (ENGINE.r1 - ENGINE.r0) * clamp01((spd - ENGINE.v0) / (ENGINE.v1 - ENGINE.v0)) + ENGINE.slide * clamp01(slide) + ENGINE.lift * clamp01(lift);
+export const engineGain = (spd, lift) => (MIX.engine[0] + (MIX.engine[1] - MIX.engine[0]) * clamp01((spd - ENGINE.v0) / (ENGINE.v1 - ENGINE.v0))) * (1 + MIX.engineLift * clamp01(lift));
+
+// ---- THE DRIFT SCREECH: in with the slide's strength (nothing under THE FIRE's own line: ≈ 6°; whole at 22°), never a hard cut
+export const SCREECH = Object.freeze({ from: 6 * Math.PI / 180, full: 22 * Math.PI / 180, up: 0.05, down: 0.11, r0: 0.93, r1: 1.07 });
+/** how deep the slide is, 0 … 1 (`slip` = the nose against the moving direction, radians) */
+export const slideOf = slip => clamp01(((slip < 0 ? -slip : slip) - SCREECH.from) / (SCREECH.full - SCREECH.from));
+export const screechGain = slip => { const k = slideOf(slip); return MIX.screech * k * k; };
+
+// ---- THE GRIP CHIRP: as the tyres bite back on a REAL straighten — a slide of at least CHIRP.s seconds that got CHIRP.deep deep, and
+// never two within CHIRP.gap (a tiny tap makes none)
+export const CHIRP = Object.freeze({ s: 0.3, deep: 0.45, gap: 0.4 });
+export const chirps = (lastedS, peak, sinceS) => lastedS >= CHIRP.s && peak >= CHIRP.deep && sinceS >= CHIRP.gap;
+
+// ---- THE BACKFIRES: one sound a pop (fx.js's `pop` event: i of n, its size 0 small · 1 a pop · 2 a big pop · 3 THE BIG BANG).
+// The four files mixed, never two bursts alike: a pop is backfire-1 or backfire-4 (by the dice), THE BIG BANG is backfire-2 (the
+// punchiest — the loudest by the table), backfire-3 (weak) only ever a burst's SMALL LAST pop; each with a small change of pitch
+// (± POP.pitch) + level (± POP.db). `rnd` = the look's dice (0 … 1). → writes [the sound's index in POP_IDS, rate, gain] into `out`.
+export const POP = Object.freeze({ pitch: 0.045, db: 1.5, trail: 0.5, big: 0.93, small: 1.07 });
+export const POP_IDS = Object.freeze(['pop1', 'bang', 'pop3', 'pop4']);
+export function popSound(size, i, n, rnd, out) {
+  const r1 = rnd(), r2 = rnd(), r3 = rnd();
+  const pitch = 1 + (r1 * 2 - 1) * POP.pitch, vol = Math.pow(10, (r2 * 2 - 1) * POP.db / 20);
+  if (size >= 3) { out[0] = 1; out[1] = pitch; out[2] = MIX.pop[3] * vol; return out; }
+  // a burst's small last pop: sometimes the weak one (never the first, never a big one)
+  if (size <= 1 && n > 1 && i === n - 1 && r3 < POP.trail) { out[0] = 2; out[1] = pitch * POP.small; out[2] = MIX.trail * vol; return out; }
+  out[0] = r3 < 0.5 ? 0 : 3;
+  out[1] = pitch * (size === 2 ? POP.big : size === 0 ? POP.small : 1);
+  out[2] = MIX.pop[size < 0 ? 0 : size] * vol;
+  return out;
+}
+
+// ---- A CORNER CLEARED: the blip, SOFT + short, RISING A STEP through each stage (a major pentatonic from an octave under the file's
+// own note: hundreds stay pleasant), back to its first note at every GEAR UP
+export const CORNER_STEPS = Object.freeze([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26]);
+export const CORNER_BASE = 0.5;
+/** the note of the n-th corner of its stage (n from 0) — a playback rate */
+export const cornerRate = n => CORNER_BASE * Math.pow(2, CORNER_STEPS[n < 0 ? 0 : n >= CORNER_STEPS.length ? CORNER_STEPS.length - 1 : Math.floor(n)] / 12);
+
+// ---- PERFECT: a short, bright shimmer — the corner blip itself, three times, a fifth and an octave up, a twentieth of a second
+// apart (no file of its own). THE BIG BACKFIRE that comes with it is THE FIRE's own burst (its pops' sounds).
+export const SHIMMER = Object.freeze([Object.freeze([1.5, 1, 0]), Object.freeze([2, 0.8, 0.055]), Object.freeze([3, 0.55, 0.11])]);   // [rate, level, delay s]
+
+// ---- THE CRASH: a heavy clang + breaking glass (never a dropped drink: the glass sits UNDER the clang, a touch lower + later)
+export const CRASH_SND = Object.freeze({ glassRate: 0.9, glassDelay: 0.035, glassBRate: 1, cut: 0.02, scrapeOut: 0.09 });
+
+// ---- GEAR UP, REVERSED (`?gear=rev`): the take's punch is at its END (`hit` s from its start), so it is STARTED EARLY — when the car
+// is `hit` seconds short of its GEAR UP's sample. The road says where that is: the first sample ahead whose `pg` is one more than
+// the car's (two fifths across the bridge — a straight, heading 0: the car's way to it is its y).
+/** the reversed take's punch, seconds from its start */
+export const GEAR_HIT = SOUND_DATA['gear-up-rev'].hit;
+/** how far ahead the road is read for the GEAR UP's sample (samples: the longest bridge is 108 m — two fifths of it is 87 samples) */
+export const GEAR_SCAN = 120;
+const RAD_A = Math.PI * 2 / A16;
+/**
+ * the seconds until the car's GEAR UP — or −1 when none is near (not on a bridge, already geared up on this one, standing still).
+ * K = the engine's car (its sample `idx`, its `y` + `spd` in FP, its moving direction `v` in A16), C = the course.
+ */
+export function gearIn(K, C) {
+  const m = K.idx & MASK;
+  if (C.pb[m] !== 1 || K.spd <= 0) return -1;
+  const pg = C.pg[m];
+  for (let j = 1; j <= GEAR_SCAN; j++) {
+    const q = (K.idx + j) & MASK;
+    if (K.idx + j >= C.n) return -1;
+    if (C.pg[q] > pg) {
+      const vy = K.spd * Math.cos(K.v * RAD_A);
+      return vy <= 0 ? -1 : (C.py[q] - K.y) / vy / TICK_HZ;
+    }
+    if (C.pb[q] !== 1) return -1;
+  }
+  return -1;
+}
+/** when to start the reversed take: `t` s to the shift → [the delay before it starts (s), the seconds of its head skipped] — so its
+ *  punch lands ON the shift whether the shift is further off than the take is long or (a faster car) nearer */
+export function gearRevStart(t, out) { out[0] = t > GEAR_HIT ? t - GEAR_HIT : 0; out[1] = t < GEAR_HIT ? GEAR_HIT - t : 0; return out; }
+/** the reversed take is asked this long before it must start (a frame or two: its start is scheduled on the audio clock, to the sample) */
+export const GEAR_AHEAD = 0.05;
+
+/** who keeps a voice: → the index of a free one · −2 = refused (every voice is busy with something more important) · else the
+ *  voice to take over (the least important, the oldest among those). `slots`: { on, pri, at } */
+export function admit(slots, pri, max = VOICES) {
+  let live = 0, pick = -1;
+  for (let i = 0; i < slots.length; i++) {
+    const v = slots[i];
+    if (!v.on) continue;
+    live++;
+    if (v.pri <= pri && (pick < 0 || v.pri < slots[pick].pri || (v.pri === slots[pick].pri && v.at < slots[pick].at))) pick = i;
+  }
+  return live < max ? -1 : pick < 0 ? -2 : pick;
+}
+
+/** THE EVENTS the sounds hang on (fx.js's bus) + the one the lab's own count gives (`corner`) — the panel's SOUND line names each */
+export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'corner']);
