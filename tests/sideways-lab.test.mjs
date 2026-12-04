@@ -151,7 +151,7 @@ test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full shar
   assert.match(view, /const waterU = \{ \.\.\.skyU, tN:/, 'the water reads the sky\'s own uniforms: it follows the crossfade');
   assert.match(view, /WATER_URL = 'assets\/freefall\/fx\/water-normal\.webp'/);
   assert.match(view, /float lane = exp\(-pow\(\(sc\.x - 0\.5\) \/ \(0\.035 \+ 0\.11 \* t\), 2\.0\)\);/, 'the sun\'s glitter path');
-  const frame = view.slice(view.indexOf('    frame(d) {'), view.indexOf('    meter,\n'));
+  const frame = view.slice(view.indexOf('    frame(d, plain = false) {'), view.indexOf('    meter,\n'));
   assert.equal((frame.match(/renderer\.render\(scene, cam\)/g) || []).length, 1, 'a frame draws the world ONCE — never a mirrored copy of it for the water');
   assert.equal((frame.match(/renderer\.render\(soft, cam\)/g) || []).length, 1, '… + the soft pass: its own scene of two things (the water, the clouds)');
   // THE CLOUDS: three layers, every one BELOW the deck; ONE instanced draw; they wrap around the camera and fade at the wrap
@@ -194,8 +194,19 @@ test('THE LOOK: the phone\'s GAME LOOK read live (kit/look.js), ?look= forces; D
   assert.match(lab, /import \{ currentLook, resolveLook, sunUpNow, LOOK_EVENT \} from '\.\.\/kit\/look\.js';/);
   assert.match(lab, /const wantLook = \(\) => forcedLook \|\| resolveLook\(currentLook\(\), sunUp\);/); assert.match(lab, /window\.addEventListener\(LOOK_EVENT, paintLook\);/);
   assert.match(view, /sun\.castShadow = !night;\s*renderer\.shadowMap\.enabled = !night;/);
-  assert.match(view, /glowScene\.add\(topGlow\);/); assert.match(view, /glowScene\.add\(lampGlow\);/); assert.match(view, /bloom\.prepare\(glowScene, cam\);/, 'the glow pass draws its own scene: the twins only');
-  assert.match(view, /lampGlow\.matrixWorld\.copy\(car\.lamps\.matrixWorld\); topGlow\.matrixWorld\.copy\(road\.matrixWorld\);/, '… each riding its original');
+  assert.match(view, /bloom\.prepare\(glowScene, cam\);/, 'the glow pass draws its own scene: the occluders + the twins');
+  // THE GHOSTING (P2B): the glow's scene never works a matrix out — a twin carries its original's world matrix in BOTH its matrices
+  // (three.js forces a child's world matrix whenever its parent was just updated: that was the ghost); the glow target has a depth buffer
+  // and the OCCLUDERS (depth only, drawn first) hide a glow exactly where its tube is hidden
+  assert.match(view, /if \(!GLOW_OLD\) \{ glowScene\.matrixAutoUpdate = false; glowScene\.matrixWorldAutoUpdate = false; \}/);
+  assert.match(view, /for \(let i = 0; i < TW\.length; i\+\+\) \{ TW\[i\]\.matrixWorld\.copy\(TO\[i\]\.matrixWorld\); if \(!GLOW_OLD\) TW\[i\]\.matrix\.copy\(TO\[i\]\.matrixWorld\); \}/, 'every twin rides its original, this frame');
+  assert.match(view, /ride\(topGlow, road, false\);/); assert.match(view, /lampGlow = ride\(new THREE\.Mesh\(car\.lamps\.geometry, lampGlowM\), car\.lamps, false\);/);
+  assert.match(view, /const occM = new THREE\.MeshBasicMaterial\(\{ colorWrite: false, side: THREE\.DoubleSide, fog: false \}\);/, 'an occluder writes depth, never colour');
+  assert.match(view, /ride\(new THREE\.Mesh\(surfG, occM\), road, true\); ride\(new THREE\.Mesh\(wallG, occM\), road, true\);/, 'the deck + the walls');
+  assert.match(view, /partsOcc\.instanceMatrix = parts\.instanceMatrix;/, 'the towers (the parts\' own instance matrices, shared)');
+  assert.match(view, /m\.renderOrder = occluder \? -1 : 0;/, 'the occluders first');
+  assert.match(view, /const a = new THREE\.WebGLRenderTarget\(4, 4, \{ \.\.\.opt, depthBuffer: true \}\)/, 'the glow target has a depth buffer');
+  assert.match(view, /if \(look === 'night' && !plain\) bloom\.composite\(\);/, 'the ghost test\'s second picture: the same frame without the glow');
   assert.match(view, /const topGlowM = new THREE\.MeshBasicMaterial/, 'THE BLOOM PASS DRAWS TWINS: the glow layer has its own materials');
   assert.match(view, /a\.setSize\(Math\.max\(2, w >> 1\), Math\.max\(2, h >> 1\)\); b\.setSize\(Math\.max\(2, w >> 2\)/, 'the bloom at half + quarter size');
   assert.match(view, /antialias: antialias == null \? devDpr < 2 : !!antialias/, 'NO MSAA ON A SHARP SCREEN');
@@ -204,7 +215,7 @@ test('THE LOOK: the phone\'s GAME LOOK read live (kit/look.js), ?look= forces; D
 test('ZERO GARBAGE IN PLAY (as source): the frame + the road\'s rebuild make no list, record, closure, spread or string', () => {
   const view = code(`${SW}view.js`), lab = code(`${SW}lab.js`);
   const body = (src, from, to) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
-  const frame = body(view, '    frame(d) {', '    meter,\n').slice(12), rebuild = body(view, '  function rebuild(k0) {', '  const tgt = new THREE.Vector3()').slice(24), loop = body(lab, 'function frame(now) {', 'window.__sw = {').slice(20);
+  const frame = body(view, '    frame(d, plain = false) {', '    meter,\n').slice(29), rebuild = body(view, '  function rebuild(k0) {', '  const tgt = new THREE.Vector3()').slice(24), loop = body(lab, 'function frame(now) {', 'window.__sw = {').slice(20);
   for (const [name, src] of [['view.frame', frame], ['view.rebuild', rebuild], ['lab.frame', loop]]) {
     assert.ok(src.length > 800, `${name} found`);
     assert.doesNotMatch(src, /=>|\bfunction\b|\bnew \w|\[\s*\.\.\.|\{\s*\.\.\.|`|\.map\(|\.filter\(|\.slice\(|\.push\(|\.concat\(|Object\.\w+\(|JSON\./, `${name}: no closure, no new, no spread, no template, no list method`);

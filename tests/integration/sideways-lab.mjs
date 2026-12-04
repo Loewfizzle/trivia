@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,steer,sky,look,camera,shots,speed,stutters,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,steer,sky,ghost,look,camera,shots,speed,stutters,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold anywhere → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
@@ -317,6 +317,100 @@ if (want('sky')) {
   const i = await t.p.evaluate(() => window.__sw.view.info());
   ok(Math.abs(i.band - 0.26) < 0.001 && i.skyTop > 0.3 && i.skyTop < 0.6, `SKY: 1440 × 900 — the band ${(i.band * 100).toFixed(0)} % of the height, the picture across the window from its row ${Math.round(i.skyTop * 720)} down to the horizon`);
   await t.close();
+}
+
+if (want('ghost')) {
+  // THE GHOSTING (P2B — the owner's screenshots: glowing tube lines across the road + the sky in a run's first seconds, and behind the OUT
+  // card). THE PROOF is read off the FINISHED PICTURE: the same frame is drawn twice — without the glow added, then with it — and read
+  // back. A GLOW pixel = one the glow made brighter; a SOURCE pixel = a visible glowing thing in the picture without the glow (a tube's
+  // own colour; the car's lamps: the disc around the car). EVERY glow pixel must lie within the blur's reach of a visible source
+  // ("no glow away from a visible tube") — and the visible tubes must glow. Counted on the CSS grid (a cell = one point of the phone).
+  const probe = () => {
+    const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), W = i.pxW, H = i.pxH, dpr = i.dpr, D = s.D, keep = D[8];
+    const A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4);
+    D[8] = 0;                                            // (no time passes between the two pictures: the same camera, the same car)
+    v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, B);
+    v.frame(D, false); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, A);
+    D[8] = keep;
+    const cw = Math.ceil(W / dpr), ch = Math.ceil(H / dpr), glow = new Uint8Array(cw * ch), src = new Uint8Array(cw * ch), cols = v.glowColors(), GL = 12, TOL = 12, R = 14;
+    let srcPx = 0, litPx = 0;
+    for (let y = 0; y < H; y++) {
+      const cy = Math.min(ch - 1, Math.floor((H - 1 - y) / dpr));
+      for (let x = 0; x < W; x++) {
+        const o = (y * W + x) * 4, r = B[o], g = B[o + 1], b2 = B[o + 2], d = Math.max(A[o] - r, A[o + 1] - g, A[o + 2] - b2), c = cy * cw + Math.min(cw - 1, Math.floor(x / dpr));
+        if (d >= GL) { if (d > glow[c]) glow[c] = d; }
+        for (let k = 0; k < cols.length; k++) { const q = cols[k]; if (Math.abs(r - q[0]) <= TOL && Math.abs(g - q[1]) <= TOL && Math.abs(b2 - q[2]) <= TOL) { src[c] = 1; srcPx++; if (d >= GL) litPx++; break; } }
+      }
+    }
+    // the car's lamps (their flares sit over them in the picture): the disc around the car is a source too
+    const car = v.project(D[0], D[1]), CR = 48;
+    for (let y = Math.max(0, Math.floor(car.y - CR)); y < Math.min(ch, car.y + CR); y++) for (let x = Math.max(0, Math.floor(car.x - CR)); x < Math.min(cw, car.x + CR); x++) if ((x - car.x) ** 2 + (y - car.y) ** 2 <= CR * CR) src[y * cw + x] = 1;
+    // the blur's reach: a source cell covers the cells within R of it (two running passes)
+    const near = new Uint8Array(cw * ch), row = new Uint8Array(cw * ch);
+    for (let y = 0; y < ch; y++) { let last = -1e9; for (let x = 0; x < cw; x++) { if (src[y * cw + x]) last = x; if (x - last <= R) row[y * cw + x] = 1; } last = 1e9; for (let x = cw - 1; x >= 0; x--) { if (src[y * cw + x]) last = x; if (last - x <= R) row[y * cw + x] = 1; } }
+    for (let x = 0; x < cw; x++) { let last = -1e9; for (let y = 0; y < ch; y++) { if (row[y * cw + x]) last = y; if (y - last <= R) near[y * cw + x] = 1; } last = 1e9; for (let y = ch - 1; y >= 0; y--) { if (row[y * cw + x]) last = y; if (last - y <= R) near[y * cw + x] = 1; } }
+    let glowN = 0, stray = 0, worst = 0, at = null, srcN = 0;
+    for (let c = 0; c < cw * ch; c++) { if (src[c]) srcN++; if (glow[c]) { glowN++; if (!near[c]) { stray++; if (glow[c] > worst) { worst = glow[c]; at = [c % cw, Math.floor(c / cw)]; } } } }
+    const tw = v.twins();
+    return { t: s.R.car.t, state: s.state(), glow: glowN, stray, worst, at, src: srcN, lit: srcPx ? litPx / srcPx : 0, cells: cw * ch, twins: tw.length, occluders: tw.filter(x => x.occluder).length, off: Math.max(0, ...tw.map(x => x.off)), mode: v.glowMode };
+  };
+  const line = r => `tick ${r.t} (${r.state}): ${r.glow} glow cells, ${r.stray} of them away from every visible source${r.at ? ` (the brightest +${r.worst} at ${r.at[0]}, ${r.at[1]})` : ''} · ${(r.lit * 100).toFixed(0)} % of the visible tubes glow · twins ${r.off.toFixed(3)} m off`;
+  // a run nobody steers: TAP TO DRIVE, then the car drives straight off the first corner — the owner's own 5 s
+  const drive = async (t, name, shots) => {
+    const rows = [];
+    await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
+    for (const at of [20, 70, 120, 170, 220, 270]) {
+      if (!await waitFor(t.p, `window.__sw.state() !== 'run' || window.__sw.R.car.t >= ${at}`, 15000)) break;
+      const r = await t.p.evaluate(probe);
+      if (r.state !== 'run') break;
+      rows.push(r);
+      if (shots && (at === 20 || at === 120)) await snap(t, `${name}-t${at}`);
+    }
+    const outOk = await waitFor(t.p, "window.__sw.state() === 'out'", 30000);
+    await sleep(120); const o1 = await t.p.evaluate(probe);            // (the shake is still on)
+    await sleep(900); const o2 = await t.p.evaluate(probe);
+    if (shots) await snap(t, `${name}-out`);
+    return { rows, outOk, outs: [o1, o2] };
+  };
+  for (const [w, h] of [[390, 844], [402, 874], [430, 932]]) {
+    const t = await open('seed=7&look=night', { w, h, dpr: 3 });
+    ok(await waitFor(t.p, READY), `GHOST (${w} × ${h}): the lab, by night, the canvas at 3×`);
+    const g = await drive(t, `ghost-fixed-${w}`, true), all = [...g.rows, ...g.outs];
+    for (const r of all) console.log(`     ${line(r)}`);
+    ok(g.rows.length >= 3 && g.outOk, `GHOST (${w} × ${h}): the run's first ${(g.rows[g.rows.length - 1].t / 60).toFixed(1)} s read ${g.rows.length} times, then the OUT card twice (in the shake + settled)`);
+    ok(all.every(r => r.stray === 0), `GHOST (${w} × ${h}): NO GLOW AWAY FROM A VISIBLE TUBE — ${all.reduce((a, r) => a + r.stray, 0)} stray cells in ${all.length} pictures (${all.reduce((a, r) => a + r.glow, 0)} glow cells read)`);
+    ok(all.every(r => r.glow > 800 && r.lit >= 0.9), `GHOST (${w} × ${h}): … and the visible tubes DO glow — ${all.map(r => `${(r.lit * 100).toFixed(0)} %`).join(' · ')} of their pixels are brighter with the glow`);
+    ok(all.every(r => r.off < 1e-6 && r.mode === 'occluded' && r.occluders >= 5 && r.twins - r.occluders >= 2), `GHOST (${w} × ${h}): every twin was DRAWN on its original's own world matrix (the worst ${Math.max(...all.map(r => r.off))} off) — ${all[0].twins - all[0].occluders} glowing twins + ${all[0].occluders} occluders (depth only) in the glow's scene`);
+    noErrors(t, `GHOST ${w}`);
+    await t.close();
+  }
+  // THE TEST SEES THE GHOST: the same run on P2A's way (`?glow=p2a`) — the stray glow is there, the tubes themselves are dark
+  {
+    const t = await open('seed=7&look=night&glow=p2a', { dpr: 3 });
+    ok(await waitFor(t.p, READY), 'GHOST (P2A\'s way): ?glow=p2a');
+    const g = await drive(t, 'ghost-p2a-390', true), all = [...g.rows, ...g.outs];
+    for (const r of all) console.log(`     ${line(r)}`);
+    ok(all.filter(r => r.stray > 300).length >= 3 && Math.max(...all.map(r => r.off)) > 5, `GHOST (P2A's way): the test SEES it — ${all.map(r => r.stray).join(' · ')} stray glow cells a picture; the twins were drawn up to ${Math.max(...all.map(r => r.off)).toFixed(1)} m from their originals (the road window's own origin)`);
+    ok(all.some(r => r.lit < 0.5), `GHOST (P2A's way): … and the real tubes had lost their glow (${all.map(r => `${(r.lit * 100).toFixed(0)} %`).join(' · ')} lit)`);
+    await t.close();
+  }
+  // NO GLOW WHERE THE REAL TUBE IS HIDDEN: a tall dark wall put across the road (a test's prop) hides a stretch of both tubes — with the
+  // occluders in the glow's depth the hidden stretch does not glow through; without them (`?glow=flat`) it does
+  const walled = async q2 => {
+    const t = await open(`seed=7&look=night&bot=ace${q2}`, { dpr: 3 });
+    await waitFor(t.p, READY); await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t >= 60");
+    await t.p.evaluate(() => { const s = window.__sw; s.view.testWall(s.D[0], -(s.D[1] + 30)); });
+    await t.p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await t.p.evaluate(() => { const s = window.__sw; s.view.testWall(s.D[0], -(s.D[1] + 30)); });
+    const r = await t.p.evaluate(probe);
+    await snap(t, `ghost-wall${q2 ? '-flat' : ''}-390`);
+    await t.close();
+    return r;
+  };
+  const wa = await walled(''), wb = await walled('&glow=flat');
+  console.log(`     the wall — occluded: ${line(wa)}\n     the wall — flat:     ${line(wb)}`);
+  ok(wa.stray === 0 && wa.glow > 500, `GHOST: a wall across the road hides a stretch of both tubes → NO glow shines through it (${wa.stray} stray cells; the rest of the tubes glow: ${wa.glow} cells)`);
+  ok(wb.stray > 40 && wb.off < 1e-6, `GHOST: … and without the occluders (?glow=flat) the hidden tubes' glow DOES show on the wall (${wb.stray} stray cells) — the depth pre-pass is what hides it`);
 }
 
 if (want('look')) {

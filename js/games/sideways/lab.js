@@ -13,6 +13,7 @@
 //               the quality · the seed · the switches · THE REPLAY LINE after every run (replay(seed, log) = the live run).
 //   SWITCHES    ?seed=N · ?look=day|night · ?steer=road|split|next · ?stage=1..4 (pins a sky stage) · ?from=N (start N stages up) ·
 //               ?car=box · ?paint=<hex> · ?turn=N · ?grip=N · ?assist=N · ?speed=<percent> · ?tier=0|1|2 · ?dpr=N · ?aa=0|1 ·
+//               ?glow=p2a (THE GHOSTING as P2A shipped it) · ?glow=flat (the glow with no occluders) — P2B's A/B ·
 //               ?bot=ace|sharp|decent|casual|rookie (a ghost drives — the tests' + the speed check's driver) · ?panel=1 · ?live=1 (the
 //               panel repaints WHILE the car is driven — off by default: THE PAGE IS NOT WRITTEN IN A RUN, the meter must not be the stutter)
 import { h } from '../../ui/dom.js';
@@ -324,7 +325,7 @@ window.__sw = { R, T, D, meter, readMeter, state: () => state, seed: () => seed,
 (async () => {
   let car;
   try { car = q.get('car') === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); app.dataset.car = 'box'; }
-  try { view = createView({ canvas, car, antialias: q.get('aa') == null ? null : q.get('aa') === '1' }); }
+  try { view = createView({ canvas, car, antialias: q.get('aa') == null ? null : q.get('aa') === '1', glow: q.get('glow') === 'p2a' || q.get('glow') === 'flat' ? q.get('glow') : '' }); }
   catch { app.replaceChildren(h('p.sw-nogl', 'This browser can’t draw the lab (no WebGL).')); return; }
   view.setPaint(paint);
   window.__sw.view = view;

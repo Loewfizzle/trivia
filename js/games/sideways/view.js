@@ -90,7 +90,9 @@ void main() { vec3 c = texture2D(tMap, vUv).rgb * 0.227; c += (texture2D(tMap, v
   c += (texture2D(tMap, vUv + uStep * 3.231).rgb + texture2D(tMap, vUv - uStep * 3.231).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }`;
 function createBloom(renderer) {
   const opt = { depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType };
-  const a = new THREE.WebGLRenderTarget(4, 4, opt), b = new THREE.WebGLRenderTarget(4, 4, opt), c = new THREE.WebGLRenderTarget(4, 4, opt);
+  // (P2B — THE GHOSTING: the glow's own target HAS A DEPTH BUFFER — the occluders are drawn into it first, colour off, so a glow is hidden
+  //  exactly where its tube is hidden in the main picture)
+  const a = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: true }), b = new THREE.WebGLRenderTarget(4, 4, opt), c = new THREE.WebGLRenderTarget(4, 4, opt);
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.Camera();
   quad.frustumCulled = false; qs.add(quad);
   const blur = new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: BLUR_F, uniforms: { tMap: { value: null }, uStep: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
@@ -100,7 +102,7 @@ function createBloom(renderer) {
   return {
     size(w, h) { a.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1)); b.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); c.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); },
     /** the offscreen passes BEFORE the main picture (JAYWALK's BLOOM SPLIT: a tiled GPU never breaks its canvas pass off). `scene` = the
-     *  glow's own scene: the TWINS only */
+     *  glow's own scene: the OCCLUDERS (depth only) + the TWINS */
     prepare(scene, cam) {
       const auto = renderer.autoClear;
       renderer.getClearColor(keep); const alpha = renderer.getClearAlpha();
@@ -245,7 +247,9 @@ void main() {
 const CLOUD_LAYERS = [[-54, 6, 80, 120, 0.5, 0.74, 0.55], [-33, 11, 48, 76, 0.9, 0.88, 0.3], [-16, 22, 26, 44, 1.5, 0.95, 0.15]];
 const CLOUD_N = CLOUD_LAYERS.reduce((a, l) => a + l[1], 0), TILE_X = 300, TILE_Z = 380;
 
-export function createView({ canvas, car: car0, antialias = null }) {
+export function createView({ canvas, car: car0, antialias = null, glow: glowMode = '' }) {
+  /** `?glow=p2a` — THE GHOSTING as P2A shipped it (the lab's A/B + the proof that the ghost test SEES it): the twins' places left to three.js, no occluders */
+  const GLOW_OLD = glowMode === 'p2a', GLOW_FLAT = GLOW_OLD || glowMode === 'flat';      // (`?glow=flat` = the twins in place, no occluders: the depth pre-pass's A/B)
   const devDpr = Math.min(window.devicePixelRatio || 1, 3);
   // (NO MSAA ON A SHARP SCREEN — the site's 3D games' rule: a 2× / 3× phone's own pixels are the antialiasing)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: antialias == null ? devDpr < 2 : !!antialias, powerPreference: 'high-performance', alpha: false });
@@ -345,8 +349,31 @@ export function createView({ canvas, car: car0, antialias = null }) {
   scene.add(road);
   // THE GLOW's own scene (the bloom's first pass): the TWINS only — the tubes' twin + the lamps' twin, each riding its original's place
   // (its world matrix is copied, never worked out). A pass that walks two objects, not the world.
+  // THE GHOSTING (P2B — the owner's screenshots: glowing tube lines across the road + the sky, worst in a run's first seconds). THE CAUSE:
+  // a twin's world matrix was COPIED from its original, but three.js (0.160) works a child's world matrix out again whenever its parent
+  // was just updated — and a Scene with matrixAutoUpdate on is "just updated" every render (Object3D.updateMatrix sets
+  // matrixWorldNeedsUpdate; updateMatrixWorld then FORCES every child, whatever its matrixWorldAutoUpdate says). So the glow was drawn with
+  // the twin's own matrix — the identity: the tubes' glow WITHOUT THE ROAD WINDOW's PLACE (shifted by the window's origin: 24 m at the
+  // start line, 0 at 24 m, then growing with every metre until it left the screen for good), the lamps' glow at the world's origin.
+  // THE FIX: (1) the glow scene never works a matrix out (its own matrixWorldAutoUpdate off — the renderer checks it) and a twin carries
+  // its original's world matrix in BOTH its matrices (a forced update gives the same answer); (2) the glow target has a DEPTH BUFFER and
+  // the OCCLUDERS (the deck, the walls, the car's body, the bridge's towers, the lamp posts + signs) are drawn into it first, colour off:
+  // no glow where the real tube is hidden. `?glow=p2a` = the old way.
   const glowScene = new THREE.Scene();
-  topGlow.frustumCulled = false; topGlow.matrixAutoUpdate = false; topGlow.matrixWorldAutoUpdate = false; glowScene.add(topGlow);
+  if (!GLOW_OLD) { glowScene.matrixAutoUpdate = false; glowScene.matrixWorldAutoUpdate = false; }
+  const occM = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false });
+  /** the twins (made once) + their originals: TW[i] rides TO[i] — its world matrix, this frame's, copied */
+  const TW = [], TO = [];
+  /** a twin in the glow's scene: an EMITTER (its own unlit material) or an OCCLUDER (occM: depth only, drawn first) */
+  function ride(m, orig, occluder) {
+    m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.renderOrder = occluder ? -1 : 0;
+    if (occluder && GLOW_FLAT) return m;
+    glowScene.add(m); TW.push(m); TO.push(orig);
+    return m;
+  }
+  function unride(m) { const i = TW.indexOf(m); if (i >= 0) { TW.splice(i, 1); TO.splice(i, 1); } glowScene.remove(m); }
+  ride(topGlow, road, false);
+  ride(new THREE.Mesh(surfG, occM), road, true); ride(new THREE.Mesh(wallG, occM), road, true);
   // the tubes' colours: pink on the left, cyan on the right (set once: the window only moves the positions)
   { const col = topG.attributes.color.array, P = new THREE.Color(PINK), C2 = new THREE.Color(CYAN);
     for (let s = 0; s < NS; s++) for (let v = 0; v < 4; v++) { const c = v < 2 ? P : C2, o = (s * 4 + v) * 3; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; } }
@@ -358,6 +385,9 @@ export function createView({ canvas, car: car0, antialias = null }) {
   const partU = { uSunDir: { value: SUN_DIR }, uPier: { value: new THREE.Color() }, uTower: { value: new THREE.Color() }, uCable: { value: new THREE.Color() }, uHaze: hazeU, uNight: nightU };
   const parts = new THREE.InstancedMesh(partG, new THREE.ShaderMaterial({ vertexShader: PART_V, fragmentShader: PART_F, uniforms: partU, transparent: true }), MAX_PARTS);
   parts.frustumCulled = false; parts.count = 0; scene.add(parts);
+  // (the towers hide a tube behind them: the parts' twin in the glow's depth — the SAME instance matrices, shared)
+  const partsOcc = new THREE.InstancedMesh(partG, occM, MAX_PARTS);
+  partsOcc.instanceMatrix = parts.instanceMatrix; partsOcc.count = 0; ride(partsOcc, parts, true);
 
   // ---- the skid trails
   const skidG = new THREE.BufferGeometry();
@@ -385,12 +415,14 @@ export function createView({ canvas, car: car0, antialias = null }) {
 
   // ---- THE CAR
   let car = null, lampGlow = null;
-  const lampGlowM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+  const lampGlowM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), carOcc = [];
   function setCar(c) {
-    if (car) { scene.remove(car.group); if (lampGlow) glowScene.remove(lampGlow); }
+    if (car) { scene.remove(car.group); if (lampGlow) unride(lampGlow); for (const m of carOcc) unride(m); carOcc.length = 0; }
     car = c; car.group.rotation.order = 'YXZ';
     car.paint.color.copy(paintC);
-    lampGlow = new THREE.Mesh(car.lamps.geometry, lampGlowM); lampGlow.frustumCulled = false; lampGlow.matrixAutoUpdate = false; lampGlow.matrixWorldAutoUpdate = false; glowScene.add(lampGlow);
+    lampGlow = ride(new THREE.Mesh(car.lamps.geometry, lampGlowM), car.lamps, false);
+    // (the car's body hides the tube it is in front of — at the wall, and when it leaves the deck over it)
+    for (let i = 0; i < 2; i++) carOcc.push(ride(new THREE.Mesh(car.meshes[i].geometry, occM), car.meshes[i], true));
     scene.add(car.group);
     applyLook();
   }
@@ -552,6 +584,7 @@ export function createView({ canvas, car: car0, antialias = null }) {
     return t;
   }
   const meter = { calls: 0, tris: 0 };
+  let testBox = null;
   const view = {
     canvas, renderer,
     size(W, H, capDpr = 3) {
@@ -590,7 +623,7 @@ export function createView({ canvas, car: car0, antialias = null }) {
      * (radians, clockwise from up), idx (its sample), spd (m / s), out (0 | 1), t (seconds — the picture's clock), dt (seconds since the
      * last frame), stage (the sky's stage: GEAR UPs behind the car), fade (0 … 1: how far the crossfade INTO that stage has come).
      */
-    frame(d) {
+    frame(d, plain = false) {
       renderer.info.reset();
       const dx0 = d[DRAWN.x], dy0 = d[DRAWN.y], dh = d[DRAWN.h], dv = d[DRAWN.v], didx = d[DRAWN.idx], dspd = d[DRAWN.spd], dout = d[DRAWN.out], dt0 = d[DRAWN.t], dt = d[DRAWN.dt];
       const dstage = d[DRAWN.stage], dfade = d[DRAWN.fade];
@@ -649,11 +682,12 @@ export function createView({ canvas, car: car0, antialias = null }) {
         glowG.attributes.position.needsUpdate = true;
         // the twins ride their originals (the car's lamps, the road's tubes): this frame's world matrices, copied
         car.group.updateMatrixWorld(); road.updateMatrixWorld();
-        lampGlow.matrixWorld.copy(car.lamps.matrixWorld); topGlow.matrixWorld.copy(road.matrixWorld);
+        for (let i = 0; i < TW.length; i++) { TW[i].matrixWorld.copy(TO[i].matrixWorld); if (!GLOW_OLD) TW[i].matrix.copy(TO[i].matrixWorld); }
+        partsOcc.count = parts.count;
         bloom.prepare(glowScene, cam);
       } else renderer.shadowMap.needsUpdate = true;                                // (the sun's map: once, in the main picture's render)
       renderer.render(scene, cam);
-      if (look === 'night') bloom.composite();
+      if (look === 'night' && !plain) bloom.composite();
       meter.calls = renderer.info.render.calls; meter.tris = renderer.info.render.triangles;
     },
     meter,
@@ -662,6 +696,17 @@ export function createView({ canvas, car: car0, antialias = null }) {
     programs: () => (renderer.info.programs ? renderer.info.programs.length : 0),
     info: () => ({ look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
       band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
+    /** THE GHOST TEST's eyes: how far each twin's world matrix (as the glow pass DREW it) is from its original's — 0 = it rides it;
+     *  + the colours that glow (sRGB 0 … 255: what a visible glow source looks like in the picture) */
+    twins: () => TW.map((m, i) => { let d = 0; const a = m.matrixWorld.elements, b = TO[i].matrixWorld.elements; for (let k = 0; k < 16; k++) d = Math.max(d, Math.abs(a[k] - b[k])); return { occluder: m.material === occM, off: d }; }),
+    glowColors: () => [[PINK >> 16, (PINK >> 8) & 255, PINK & 255], [CYAN >> 16, (CYAN >> 8) & 255, CYAN & 255]],
+    glowMode: GLOW_OLD ? 'p2a' : GLOW_FLAT ? 'flat' : 'occluded',
+    /** THE GHOST TEST's wall: a tall dark box across the road at (x, z) — it hides a stretch of both tubes in the main picture; with
+     *  the occluders in, their glow is hidden with them (a test's prop: never in a run) */
+    testWall(x, z) {
+      if (!testBox) { testBox = new THREE.Mesh(new THREE.BoxGeometry(44, 9, 1.5), new THREE.MeshBasicMaterial({ color: 0x0c0c14, fog: false })); testBox.frustumCulled = false; scene.add(testBox); ride(new THREE.Mesh(testBox.geometry, occM), testBox, true); }
+      testBox.position.set(x, 4.5, z); testBox.updateMatrixWorld();
+    },
     /** where a point of the road lands on screen (px) — the E2E's eyes: is the next corner on screen? */
     project(xm, ym) { V.set(xm, 0, -ym).project(cam); return { x: (V.x + 1) / 2 * w, y: (1 - V.y) / 2 * h, z: V.z }; },
     dispose() { bloom.dispose(); softRT.dispose(); renderer.dispose(); },
