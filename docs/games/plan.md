@@ -1252,3 +1252,9 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - Later, maybe: BEST STREAK (most perfects in a row).
 - P3 sounds: GEAR UP = gear-up.mp3 by default, gear-up-reversed.mp3 on a lab switch (its punch timed to the shift). BACKFIRES vary: 1–4 pops mixed from backfire-1/2/3/4 (-v2 where present) with small pitch/volume changes, sometimes ending on one big loud bang (backfire-2), backfire-3 only as a small trailing pop; each pop = its own exhaust flame; long drifts, perfects and GEAR UP get the big burst.
 - The controller (a HOLD channel in the shared kit + the CONTROLLER MARK) comes with the matches pass, not now.
+
+## SIDEWAYS — the owner's verdict after P2A (Dec 3)
+- STEERING: SPLIT felt the most intuitive + natural (two thumbs). But one-handed play matters too → BOTH become a PLAYER SETTING: ONE THUMB (= ROAD-AHEAD: hold anywhere) and TWO THUMBS (= SPLIT). NEXT is dropped. Both must be tuned to the SAME difficulty (they share boards). If, after this retune, one is clearly easier for a real thumb, the owner commits to one.
+- TOO EASY: the owner's FIRST run with SPLIT = 70 corners, 187 s, and the start felt slow. New targets: a first run ~45–60 s · a decent player ~90–120 s · a great run 3+ min. The road itself gets harder first (faster start, steeper stages, meaner corners, a narrower road later); OBSTACLES only later, if a retuned road still feels easy.
+- THE GHOSTING (the owner's screenshots, Downloads\NEON\sideways-p2b\): at night, glowing barrier-tube lines appear in the wrong places (across the road, across the sky), worst in the first seconds of a run — a bug.
+- POSSIBLE MOTION SICKNESS (unconfirmed — the owner felt off that day): a CALM CAMERA lab switch to test it.
