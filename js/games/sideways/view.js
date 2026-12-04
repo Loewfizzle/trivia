@@ -73,8 +73,11 @@ export const DRAWN = Object.freeze({ x: 0, y: 1, h: 2, v: 3, idx: 4, spd: 5, out
 const LAMPLIGHT = 0xffdc9c;
 /** THE CHASE LIGHTS (P3A): a pulse every CHASE_M metres of tube, running up the road CHASE_HZ of them a second past a point */
 const CHASE_M = 14, CHASE_HZ = 4.3;
+/** THE CRASH's camera: a thing `d` metres below the deck is seen d / tan(58°) further down the screen — the target slides that far, so
+ *  the falling car stays where it was on the screen (it only gets smaller) */
+const DROP_K = 0.6;
 /** YOUR BEST's line (P3A): gold */
-const BEST_GOLD = 'vec3(1.0, 0.74, 0.2)';
+const BEST_GOLD = 'vec3(1.0, 0.52, 0.06)';
 /** THE WAVE (the neon palettes — a GEAR UP's new pair runs up the bridge): how far its front travels while the sky crossfades, in
  *  bridge lengths (from the bridge's first sample: past the far end + everything the screen shows beyond it) */
 const WAVE = 3;
@@ -134,7 +137,8 @@ if (uNight > 0.5) {
 if (uBest.x > 0.0) {
   float bd = abs(vLane.z - uBest.x), onRoad = 1.0 - step(vLane.y + 0.2, abs(vLane.x));
   float line = (1.0 - smoothstep(0.3, 0.44, bd)) * onRoad, halo = exp(-bd / 2.4) * onRoad * (0.3 + 0.7 * uNight);
-  totalEmissiveRadiance += ${BEST_GOLD} * (line * 1.7 + halo * 0.4);
+  diffuseColor.rgb *= 1.0 - 0.9 * line;                                              // (the line is GOLD by day too: the lit asphalt under it is taken out)
+  totalEmissiveRadiance += ${BEST_GOLD} * (line * 1.0 + halo * 0.3);
   vec2 rb = vRW.xz - uCar; float ahb = dot(rb, uCarF);
   totalEmissiveRadiance += ${BEST_GOLD} * uBest.y * 0.6 * smoothstep(-2.0, 6.0, ahb) * exp(-max(ahb, 0.0) / 70.0) * (1.0 - 0.5 * swPaint);
 }`;
@@ -1111,9 +1115,12 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
       const lead = CALM ? NUM[1] : leadNow;
       // (THE CRASH: the camera stays over the road and WATCHES THE DROP — a thing below the deck is seen further down the screen, so its
       //  target slides that way as the car falls, all the way to the water)
-      want.set(dx0 + FN[FXN.dx] * 0.8 + lead, 0, -dy0 + FN[FXN.dz] * 0.8 - camDist * 0.14 + (REDUCED ? 0 : FN[FXN.drop] * 0.52));
+      //  target slides that way as the car falls, all the way to the water. It lets go of the road ahead — the lead + the look-ahead
+      //  ease out in the crash's first third of a second — and stays over the CAR: wherever it went out, the drop + the splash are on screen)
+      const cr = dout > 0.5 && !REDUCED ? Math.min(1, d[DRAWN.ot] / 0.3) : 0, crk = cr * cr * (3 - 2 * cr);
+      want.set(dx0 + FN[FXN.dx] * (0.8 + 0.2 * crk) + lead * (1 - crk), 0, -dy0 + FN[FXN.dz] * (0.8 + 0.2 * crk) - camDist * 0.14 * (1 - 0.6 * crk) + (REDUCED ? 0 : FN[FXN.drop] * DROP_K));
       if (!tgtSet) { tgt.copy(want); tgtSet = true; }
-      else { const k = 1 - Math.exp(-dt * 5.5); tgt.x += (want.x - tgt.x) * k; tgt.z += (want.z - tgt.z) * (1 - Math.exp(-dt * 14)); }
+      else { const k = 1 - Math.exp(-dt * (5.5 + 6 * crk)); tgt.x += (want.x - tgt.x) * k; tgt.z += (want.z - tgt.z) * (1 - Math.exp(-dt * 14)); }
       NUM[0] *= Math.exp(-dt * 9);
       const sh = NUM[0] * 0.7;
       cam.position.set(tgt.x + Math.sin(dt0 * 71) * sh, Math.sin(PITCH) * camDist, tgt.z + Math.cos(PITCH) * camDist + Math.cos(dt0 * 53) * sh);

@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
-import { CELLS, FX_FILE, FX_COLS, FX_ROWS, POOL, SKID, TRAIL, EVENTS, POP, BURST, BACKFIRE, CRASH, SPLASH_AT, FXN, popPlan, burstOf, reachOf, crashScale, crashPose, warmer } from '../js/games/sideways/fx.js';
+import { CELLS, FX_FILE, FX_COLS, FX_ROWS, POOL, SKID, TRAIL, EVENTS, POP, BURST, BACKFIRE, CRASH, SPLASH_AT, FXN, DROP_SEE, THROW, THROW_FAN, THROW_CLEAR, THROW_AT, popPlan, burstOf, reachOf, crashScale, crashPose, warmer } from '../js/games/sideways/fx.js';
 import { NEONS } from '../js/games/sideways/world.js';
 import { NEON_TITLE } from '../js/games/sideways/scenery.js';
 
@@ -84,6 +84,14 @@ test('THE CRASH: ≈ 1.5 s — through the barrier, a breath of slow motion as t
   crashPose(0.5, S, P); assert.ok(P[4] < 0 && P[5] < 0 && P[0] > 0 && P[1] < 0);
   crashPose(0.5, new Float64Array([6, -24, 1.2, -1]), P); assert.ok(P[4] > 0, 'out on the left: the other way');
   crashPose(0, S, P); assert.deepEqual([...P.slice(0, 6)].map(v => v + 0), [0, 0, 0, 0, 0, 0], 'it starts where the run ended'); assert.equal(P[6], 1);
+  // THE THROW: S[0], S[1] = where it meets the water, from where it was out — reached exactly at the splash, never overshot, eased both ends
+  crashPose(SPLASH_AT, S, P); assert.ok(Math.abs(P[0] - 6) < 1e-9 && Math.abs(P[1] + 24) < 1e-9); crashPose(SPLASH_AT + 2, S, P); assert.ok(Math.abs(P[0] - 6) < 1e-9);
+  let far = 0; for (let k = 0; k <= 100; k++) { crashPose(SPLASH_AT * k / 100, S, P); assert.ok(P[0] >= far - 1e-9 && P[0] <= 6 + 1e-9); far = P[0]; }
+  // … picked from a fan so the fall + the splash are SEEN: a thing d below the deck is seen d / tan(58°) further down the screen
+  assert.ok(Math.abs(DROP_SEE - 1 / Math.tan(58 * Math.PI / 180)) < 0.001); assert.deepEqual([...THROW], [18, 28, 38]); assert.equal(THROW_FAN[0], 0, 'straight out from the road first');
+  assert.ok(THROW_CLEAR >= 2 && THROW_AT[THROW_AT.length - 1] === 1 && THROW_AT.every((t, k) => k === 0 || t > THROW_AT[k - 1]), 'checked down the fall + at the splash');
+  const src = code(`${SW}fx.js`);
+  assert.match(src, /ok = clearOfRoad\(P\[0\] \+ POSE\[0\], P\[1\] \+ POSE\[1\] \+ DROP_SEE \* \(POSE\[2\] < 0 \? -POSE\[2\] : 0\), idx\);/, 'the place it is SEEN at (the deck\'s level, down the screen by its depth) must be clear of the road');
 });
 
 test('THE ATLAS: twelve of Kenney\'s Particle Pack sprites (CC0) in ONE grey picture — built from the delivery (only read), credited in the repo AND on the page', () => {
@@ -127,6 +135,8 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
   // THE RULE: nothing ever covers the road ahead — smoke + flame are born at the car's rear, embers beside the deck or below it
   assert.match(fx, /const ha = C\.ph\[m\] \* RAD_A, side = rnd\(\) < 0\.5 \? -1 : 1, off = \(C\.pw\[m\] \/ FP \+ 3\.4 \+ rnd\(\) \* 13\) \* side;/, 'an ember: outside the barrier of ITS piece of road');
   assert.match(fx, /const tz = car\.tail\[0\]\[2\] \+ 0\.25,/, 'the flame: at the exhausts');
+  assert.match(fx, /E\[15\] = 3; E\[16\] = 0\.5; E\[18\] = 0\.52; E\[19\] = back; emit\(\);/, '… its tongue points BACK from the car (a direction of its own) while it rides with it');
+  assert.match(fx, /fragmentShader: SPRITE_F, uniforms: spriteU, fog: false, side: THREE\.DoubleSide,/, 'a FLAT sprite (a ring) lies face down as its quad is laid: both sides are drawn');
   // the camera shake is tiny, and none with the calm camera / reduced motion
   for (const [, v] of fx.matchAll(/F\[23\] = Math\.max\(F\[23\], ([\d.]+)\);/g)) assert.ok(Number(v) <= 0.2, `a backfire's kick: ${v}`);
   assert.match(fx, /N\[FXN\.kick\] = calm \|\| reduced \? 0 : F\[23\];/);
@@ -135,7 +145,7 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
   assert.match(view, /prime\(on, idx\) \{\s*const k0 = [^\n]*\n\s*fx\.prime\(on\);/); assert.match(fx, /for \(let i = 0; i < 40; i\+\+\) \{ pop\(i & 3\); popPlan\(i, i \* 7, i % 5, PLAN\); crashPose\(i \/ 40, CS, POSE\); \}/);
   // ZERO GARBAGE IN PLAY: the frame's emitters make no list, record, closure, spread or string
   const body = (from, to) => fx.slice(fx.indexOf(from), fx.indexOf(to, fx.indexOf(from)));
-  for (const [name, src] of [['update', body('    update(d, roadH, pair) {', '    prime(on) {').slice(30)], ['emit … burst', body('  function rnd() {', '  const WHITE = {')], ['crashBurst', body('  function crashBurst(side, roadH) {', '  return fx;')]]) {
+  for (const [name, src] of [['update', body('    update(d, roadH, pair) {', '    prime(on) {').slice(30)], ['emit … burst', body('  function rnd() {', '  const WHITE = {')], ['the throw + crashBurst', body('  function clearOfRoad(x, z, idx) {', '  return fx;')]]) {
     assert.ok(src.length > 600, `${name} found`);
     assert.doesNotMatch(src, /=>|\bnew \w|\[\s*\.\.\.|\{\s*\.\.\.|`|\.map\(|\.filter\(|\.slice\(|\.push\(|\.subarray\(|Object\.\w+\(|JSON\./, `${name}: no closure, no new, no spread, no template, no list method`);
     assert.doesNotMatch(src, /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
@@ -171,13 +181,14 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   assert.doesNotMatch(lab, /offsetWidth;\s*\w+\.classList\.add|void \w+\.offset/, 'no layout read to restart it');
   assert.match(lab, /outCap\.textContent = `\$\{r\.corners\} CORNER\$\{r\.corners === 1 \? '' : 'S'\} · \$\{r\.perfects\} PERFECT\$\{r\.perfects === 1 \? '' : 'S'\}`;/, 'the OUT card: N CORNERS · M PERFECTS');
   // GEAR UP: THE BIG BANG at once, the shockwave rings through the clouds BELOW the deck, the wave + the sky's fade (the view's)
-  assert.match(fx, /ring\(P\[0\], -30, P\[1\], 12, 175, 1\.9, neon\.a, 0\.75, 0\); ring\(P\[0\], -30, P\[1\], 10, 150, 1\.9, neon\.b, 0\.7, 0\.2\);/, 'in the NEW pair\'s colours, 30 m under the road');
+  assert.match(fx, /ring\(P\[0\], -26, P\[1\] - 8, 5, 64, 1\.7, neon\.a, 1\.0, 0\); ring\(P\[0\], -26, P\[1\] - 8, 5, 58, 1\.7, neon\.b, 0\.95, 0\.24\);/, 'in the NEW pair\'s colours, 26 m under the road, a little ahead of the car');
   // THE CRASH on the page: the engine has stopped, the picture carries on; the card after 1.5 s — or at a tap
   assert.match(lab, /state = 'crash'; N\[OUT_AT\] = performance\.now\(\); N\[CLOCK_OUT\] = N\[CLOCK\]; app\.dataset\.state = 'crash';/);
   assert.match(lab, /N\[CLOCK\] \+= dt \/ 1000 \* \(state === 'crash' && !REDUCED \? crashScale\(\(now - N\[OUT_AT\]\) \/ 1000\) : 1\);/, 'the slow motion is the whole picture\'s clock');
   assert.match(lab, /if \(state === 'crash' && now - N\[OUT_AT\] >= \(REDUCED \? 600 : CRASH\.card \* 1000\)\) showCard\(\);/);
   assert.match(lab, /const REDUCED = typeof matchMedia === 'function' && matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches;/);
-  assert.match(view, /\(REDUCED \? 0 : FN\[FXN\.drop\] \* 0\.52\)\);/, 'the camera watches the drop (never with reduced motion)');
+  assert.match(view, /\(REDUCED \? 0 : FN\[FXN\.drop\] \* DROP_K\)\);/, 'the camera watches the drop (never with reduced motion)');
+  assert.match(view, /const cr = dout > 0\.5 && !REDUCED \? Math\.min\(1, d\[DRAWN\.ot\] \/ 0\.3\) : 0, crk = cr \* cr \* \(3 - 2 \* cr\);/, '… and lets go of the road ahead: it stays over the car');
   assert.match(view, /if \(uBreak\.z > 0\.0\) \{ float bd = distance\(vXZ, uBreak\.xy\);/, 'the barrier\'s tube is broken where the car went through');
   // the title's pair is the run's first (scenery.js#NEON_TITLE): the flame on the start line is a warm one
   assert.deepEqual([...NEON_TITLE].map(k => NEONS[k].name), ['SUNSET', 'GOLD RUSH', 'EMBER']);
@@ -190,7 +201,8 @@ test('THE EVENTS (3B\'s sounds hang on them): ONE bus — fx.on(name, fn); a pay
   assert.match(fx, /const EV = \{ popups: \{\}, slide: \{ on: false \}, pop: \{ i: 0, n: 0, big: false, size: 0 \}, scrape: \{ on: false, side: 0 \}, perfect: \{ n: 0, tick: 0 \}, gear: \{ stage: 0, tick: 0, pair: 0 \}, best: \{ m: 0 \}, crash: \{ side: 0 \}, fall: \{\}, splash: \{\} \};/);
   // every event is fired where its moment is
   for (const e of ['E_POPUPS', 'E_SLIDE', 'E_POP', 'E_SCRAPE', 'E_PERFECT', 'E_GEAR', 'E_BEST', 'E_CRASH', 'E_FALL', 'E_SPLASH']) assert.ok(fx.includes(`fire(${e})`), `${e} is fired`);
-  assert.match(fx, /EV\.pop\.i = QI\[i\]; EV\.pop\.n = I\[14\]; EV\.pop\.size = QS\[i\]; EV\.pop\.big = QS\[i\] >= POP\.big; I\[15\]\+\+; fire\(E_POP\);/, 'an event a POP: which of its burst, how big');
+  assert.match(fx, /EV\.pop\.i = QI\[i\]; EV\.pop\.n = QN\[i\]; EV\.pop\.size = QS\[i\]; EV\.pop\.big = QS\[i\] >= POP\.big; I\[15\]\+\+; fire\(E_POP\);/, 'an event a POP: which of its burst, how big');
+  assert.match(fx, /function burst\(cls, tick\) \{\s*if \(I\[4\] > 0 && I\[19\] >= BURST\.perfect && cls < BURST\.perfect\) return;\s*const n = popPlan\(C \? C\.sd : 1, tick, cls, PLAN\), t0 = timeU\.value;\s*I\[4\] = 0; I\[19\] = cls;/, 'a new burst REPLACES what was still queued of the last one (bursts never run into each other) — but a release never cuts THE BIG BURST short');
   assert.match(fx, /if \(scr !== was\) \{ I\[8\] = scr \? side : 0; EV\.scrape\.on = scr; EV\.scrape\.side = side; fire\(E_SCRAPE\); \}/, 'scrape: its start + its stop');
   assert.match(fx, /EV\.gear\.stage = d\[DR\.gears\]; EV\.gear\.tick = tick; EV\.gear\.pair = pair; burst\(BURST\.gear, tick\);/, 'gear: fired in the frame that draws the car\'s gearTick — the punch');
   assert.match(lab, /window\.__sw\.view = view; window\.__sw\.fx = view\.fx;/, 'the lab hands the bus out');

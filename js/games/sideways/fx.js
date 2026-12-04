@@ -18,7 +18,7 @@
 // the dice are whole numbers in a typed array. NOTHING EVER COVERS THE ROAD AHEAD: everything is born at the car, behind it, beside
 // the deck or below it. NO three.js of its own (the pure halves are read by the unit tests in Node): createFx takes THREE.
 import { MASK } from './course.js';
-import { FP, A16 } from './tuning.js';
+import { FP, A16, START_AT, PER_M } from './tuning.js';
 
 /** the atlas's cells, in the build's order (scripts/build-sideways-assets.py FX — tests/sideways-fx.test.mjs holds the two together) */
 export const CELLS = Object.freeze(['muzzle_02', 'muzzle_04', 'flame_01', 'fire_01', 'smoke_07', 'smoke_04', 'circle_05', 'star_07', 'trace_07', 'circle_02', 'scorch_01', 'dirt_01']);
@@ -83,25 +83,30 @@ export const CRASH = Object.freeze({
   slowFrom: 0.1, slowTo: 0.55, slow: 0.3,   // the slow motion: real seconds · the clock's speed in it
   tip: 0.235,                               // (crash seconds) the car is over the barrier: it falls from here — `fall`
   hop: 1.3,                                 // metres: how high it rides over the barrier
-  g: 150,                                   // the drop (m / s²: an arcade's — the water is 70 m down)
+  g: 230,                                   // the drop (m / s²: an arcade's — the water is 70 m down: the splash 0.8 s after the edge)
   cloud: -17, gone: -27, water: -70,        // it meets the clouds · it is hidden in them · the water
   card: 1.5,                                // REAL seconds: the OUT card (a tap skips to it)
 });
+/** the crash clock (s) the water is met at */
+export const SPLASH_AT = CRASH.tip + Math.sqrt(2 * (CRASH.hop - CRASH.water) / CRASH.g);
+/** THE THROW (the car is flung clear of the road as it falls): the camera looks down from the south, so a thing `d` below the deck is
+ *  seen where the deck is d × DROP_SEE further down the screen — a car that fell straight down beside a road that lies that way would
+ *  drop BEHIND THE DECK. So its throw is picked from a fan (the way straight out from the road first, then round toward the nose and
+ *  the tail; 18 … 38 m) — the first whose whole fall + splash is seen clear of the road by THROW_CLEAR metres */
+export const DROP_SEE = 0.625, THROW = Object.freeze([18, 28, 38]), THROW_FAN = Object.freeze([0, 0.55, -0.55, 1.1, -1.1]), THROW_CLEAR = 3, THROW_AT = Object.freeze([0.42, 0.58, 0.74, 1]);
 export function crashScale(r) {
   if (r < CRASH.slowFrom || r >= CRASH.slowTo) return 1;
   const e = 0.06, a = Math.min(1, (r - CRASH.slowFrom) / e), b = Math.min(1, (CRASH.slowTo - r) / e);
   return 1 - (1 - CRASH.slow) * Math.min(a, b);
 }
-/** the crash clock (s) the water is met at */
-export const SPLASH_AT = CRASH.tip + Math.sqrt(2 * (CRASH.hop - CRASH.water) / CRASH.g);
 /**
  * the car's pose `tau` crash-seconds after it was out → out = [dx, dz (metres from where it was out — three's axes), y (its height),
  * yaw (radians more), roll, pitch, shown (1 | 0), drop (how deep THE FALL is: 0 … 70 m — the camera's)].
- * S = [vx, vz (m / s, three's axes), spin (rad / s), side (−1 | +1)] at the out.
+ * S = [tx, tz (THE THROW: where it meets the water, metres from where it was out — three's axes), spin (rad / s), side (−1 | +1)].
  */
 export function crashPose(tau, S, out) {
-  const e = (1 - Math.exp(-3.2 * tau)) / 3.2, side = S[3];
-  out[0] = S[0] * e; out[1] = S[1] * e; out[3] = S[2] * e;
+  const e = (1 - Math.exp(-3.2 * tau)) / 3.2, side = S[3], u = tau >= SPLASH_AT ? 1 : tau / SPLASH_AT, p = u * u * (3 - 2 * u);
+  out[0] = S[0] * p; out[1] = S[1] * p; out[3] = S[2] * e;
   let y = 0;
   if (tau <= CRASH.tip) { const u = tau / CRASH.tip; y = CRASH.hop * u * u * (3 - 2 * u); }
   else { const f = tau - CRASH.tip; y = CRASH.hop - 0.5 * CRASH.g * f * f; }
@@ -135,21 +140,24 @@ export const FXN = Object.freeze({
 // =====================================================================================================================================
 /** a sprite: aO its start · aV its throw (m / s) · aT [birth, life, size, seed] · aC [r, g, b, gain — the light it adds] ·
  *  aP [cell, cover, heat, mode] · aQ [grow, gravity, aspect (a streak's width ÷ its length), spin].
- *  mode 0 a camera-facing quad, turned by its seed · 1 a STREAK along its own flight, its base where it is · 2 FLAT on the ground */
+ *  mode 0 a camera-facing quad, turned by its seed · 1 a STREAK along its own flight, its base where it is · 2 FLAT on the ground ·
+ *  3 a STREAK along a direction of its own (aQ.w: its angle on the screen) — the exhaust's tongue points BACK from the car while it
+ *  rides with it */
 export const SPRITE_V = `attribute vec3 aO; attribute vec3 aV; attribute vec4 aT; attribute vec4 aC; attribute vec4 aP; attribute vec4 aQ;
 uniform float uT; uniform vec3 uUp; uniform vec2 uGrid;
-varying vec2 vUv; varying vec4 vCol; varying vec3 vK;
+varying vec2 vUv; varying vec4 vCol; varying vec3 vK; varying vec3 vQ;
 void main() {
   float age = uT - aT.x, k = age / aT.y;
-  vUv = vec2(0.0); vCol = aC; vK = vec3(k, aP.y, aP.z);
+  vUv = vec2(0.0); vCol = aC; vK = vec3(k, aP.y, aP.z); vQ = vec3(position.xy, aP.w);
   if (age < 0.0 || k >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec3 vel = aV * (1.0 - 0.5 * k) + vec3(0.0, -aQ.y * age, 0.0);
   vec3 p = aO + aV * age * (1.0 - 0.25 * k) + vec3(0.0, -0.5 * aQ.y * age * age, 0.0);
   float size = aT.z * max(0.0, 1.0 + aQ.x * k);
   vec3 w;
-  if (aP.w > 1.5) w = p + vec3(position.x, 0.0, position.y) * size;
+  if (aP.w > 1.5 && aP.w < 2.5) w = p + vec3(position.x, 0.0, position.y) * size;
   else if (aP.w > 0.5) {
     vec2 d = vec2(vel.x, dot(vel, uUp)); float l = length(d); d = l > 0.001 ? d / l : vec2(0.0, 1.0);
+    if (aP.w > 2.5) d = vec2(cos(aQ.w), sin(aQ.w));
     vec2 q = vec2(-d.y, d.x) * (position.x * size * aQ.z) + d * ((position.y + 0.5) * size);
     w = p + vec3(q.x, 0.0, 0.0) + uUp * q.y;
   } else {
@@ -160,14 +168,18 @@ void main() {
   float cell = floor(aP.x + 0.5), col = mod(cell, uGrid.x), row = floor(cell / uGrid.x);
   vUv = vec2((col + position.x + 0.5) / uGrid.x, 1.0 - (row + 0.5 - position.y) / uGrid.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+  // (a standing sprite is a quad facing the camera: its lower half would be CUT OFF by the deck it stands on — a flame with a straight
+  //  edge. Its depth is taken a little nearer the camera, by its own size: the ground under it never cuts it, a thing well in front still hides it)
+  if (aP.w < 1.5 || aP.w > 2.5) { vec4 c2 = projectionMatrix * viewMatrix * vec4(w + normalize(cameraPosition - w) * (size * 0.6), 1.0); gl_Position.z = c2.z / c2.w * gl_Position.w; }
 }`;
-const SPRITE_COL = `float a = texture2D(tFx, vUv).r, k = vK.x;
+const SPRITE_COL = `float a = max(texture2D(tFx, vUv).r - 0.07, 0.0) * 1.075, k = vK.x;       // (a sprite's faint haze runs right out to its cell's edge: cut — a big bright sprite never shows its square)
   float al = a * smoothstep(0.0, 0.07, k) * pow(max(1.0 - k, 0.0), 1.4);
   vec3 hot = mix(vec3(1.0, 0.97, 0.86), vec3(1.0, 0.8, 0.3), smoothstep(0.0, 0.3, k));
+  if (vQ.z < 0.5) al *= 1.0 - smoothstep(0.34, 0.5, length(vQ.xy));                              // (a turning quad never shows its corners)
   vec3 col = vK.z > 0.5 ? mix(hot, vCol.rgb, smoothstep(0.12, 0.62, k)) : vCol.rgb;`;
 /** the picture: light that may cover (out = its light + (1 − its cover) × what is behind — a premultiplied blend). By DAY fire covers too */
 export const SPRITE_F = `uniform sampler2D tFx; uniform float uNight;
-varying vec2 vUv; varying vec4 vCol; varying vec3 vK;
+varying vec2 vUv; varying vec4 vCol; varying vec3 vK; varying vec3 vQ;
 void main() {
   ${SPRITE_COL}
   float cover = max(vK.y, vK.z * (1.0 - uNight) * 0.62);
@@ -177,7 +189,7 @@ void main() {
 }`;
 /** the glow's twin: the light alone (what covers adds nothing) */
 export const SPRITE_GLOW_F = `uniform sampler2D tFx;
-varying vec2 vUv; varying vec4 vCol; varying vec3 vK;
+varying vec2 vUv; varying vec4 vCol; varying vec3 vK; varying vec3 vQ;
 void main() {
   ${SPRITE_COL}
   gl_FragColor = vec4(col * al * vCol.a * 0.8, 1.0);
@@ -223,10 +235,11 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
   const spriteU = { tFx: { value: blank }, uT: timeU, uNight: nightU, uUp: { value: up }, uGrid: { value: new THREE.Vector2(FX_COLS, FX_ROWS) } };
   const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
-  const sprites = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SPRITE_V, fragmentShader: SPRITE_F, uniforms: spriteU, fog: false, ...blend }));
+  // (a FLAT sprite — a ring on the deck, the clouds, the water — lies face DOWN as its quad is laid: both sides are drawn)
+  const sprites = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SPRITE_V, fragmentShader: SPRITE_F, uniforms: spriteU, fog: false, side: THREE.DoubleSide, ...blend }));
   sprites.frustumCulled = false; sprites.renderOrder = 5; sprites.visible = false;
   // (THE BLOOM PASS DRAWS TWINS — each has ITS OWN material)
-  const spritesGlow = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SPRITE_V, fragmentShader: SPRITE_GLOW_F, uniforms: spriteU, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const spritesGlow = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SPRITE_V, fragmentShader: SPRITE_GLOW_F, uniforms: spriteU, fog: false, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   spritesGlow.visible = false;
   // ---- THE RIBBONS: the skids (SKID pieces a wheel) then the trails (TRAIL pieces a lamp)
   const RQ = SKID * 2 + TRAIL * 2, rP = new Float32Array(RQ * 12), rT = new Float32Array(RQ * 4).fill(-100), rK = new Float32Array(RQ * 4);
@@ -251,14 +264,14 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   /** [0] the next sprite · [1] the next skid piece · [2] the next trail piece · [3] sprites born (for the tests) · [4] the pops queued ·
    *  [5] the hold's first tick · [6] was held · [7] sliding · [8] scraping (0 | ±1) · [9] perfects seen · [10] GEAR UPs seen ·
    *  [11] the run's state seen · [12] the crash's stage (0 none · 1 out · 2 falling · 3 in the clouds · 4 the splash) · [13] the best line
-   *  passed · [14] the burst's count · [15] the pops fired · [16] skid on · [17] trail on · [18] the pops' own tick */
+   *  passed · [14] the burst's count · [15] the pops fired · [16] skid on · [17] trail on · [19] the class of the burst that is popping */
   const I = new Int32Array(20);
   /** [0] when the last sprite dies · [1] the hold's peak slide · [2-3] smoke owed a wheel · [4] sparks owed · [5] embers owed ·
    *  [6] the run's first frame (the clock) · [8] the best flash began · (the crash's S — where it was going, its spin, its side — is CS) ·
    *  [13] the last frame's clock · [14-17] the wheels' last places · [18-21] the lamps' last places · [22] the best line's sample ·
    *  [23] the shake asked · [24] where the pods are */
   const F = new Float64Array(26);
-  const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(4);
+  const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(4);
   let C = null, car = null;
   const handlers = EVENTS.map(() => []), counts = new Uint32Array(EVENTS.length), LOG = new Float64Array(64 * 2);
   const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0 }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0 }, fall: {}, splash: {} };
@@ -305,8 +318,9 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   /** ONE POP of THE BACKFIRE: a flame puff at each exhaust — layered sprites: a white-hot core, the tongue, a wisp, the speckle,
    *  smoke after a real pop, sparks; THE BIG BANG adds its flash */
   function pop(size) {
-    const s = size === POP.small ? 0.8 : size === POP.pop ? 1.15 : size === POP.big ? 1.7 : 2.5, night = nightU.value > 0.5;
+    const s = size === POP.small ? 1.05 : size === POP.pop ? 1.45 : size === POP.big ? 2.1 : 3.0, night = nightU.value > 0.5;
     const tz = car.tail[0][2] + 0.25, bx = P[3] * -1, bz = P[2];              // (backward on the ground)
+    const back = Math.atan2(bz * up.z, bx);                                   // (… and on the screen: the tongue's own direction)
     flameColour();
     for (let x = -1; x <= 1; x += 2) {
       const ex = x * 0.52;
@@ -315,11 +329,11 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       E[3] = P[4]; E[5] = P[5]; E[6] = 0.07 + 0.02 * s; E[7] = 0.9 * s; E[8] = 1; E[9] = 0.95; E[10] = 0.8; E[11] = 1.5; E[12] = C_DOT; E[14] = 0; E[16] = 0.6; emit();
       // the tongue: a streak along its own flight — it stays with the car for its short life
       blankE(); at(ex, 0.3, tz);
-      E[3] = P[4] * 0.92 + bx * 5; E[4] = 0.5; E[5] = P[5] * 0.92 + bz * 5; E[6] = 0.12 + 0.035 * s; E[7] = (1.5 + rnd() * 0.5) * s; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 1.25;
-      E[12] = size >= POP.big ? C_LONG : C_TONGUE; E[13] = 0.12; E[14] = 1; E[15] = 1; E[16] = 0.5; E[18] = 0.52; emit();
+      E[3] = P[4] * 0.92 + bx * 5; E[4] = 0.5; E[5] = P[5] * 0.92 + bz * 5; E[6] = 0.13 + 0.035 * s; E[7] = (2.0 + rnd() * 0.7) * s; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 1.25;
+      E[12] = size >= POP.big ? C_LONG : C_TONGUE; E[13] = 0.12; E[14] = 1; E[15] = 3; E[16] = 0.5; E[18] = 0.52; E[19] = back; emit();
       // the wisp: it falls behind, turns, cools
       blankE(); at(ex, 0.42, tz + 0.5 * s);
-      E[3] = P[4] * 0.5 + bx * 2; E[4] = 1.1; E[5] = P[5] * 0.5 + bz * 2; E[6] = 0.2 + 0.07 * s; E[7] = 1.0 * s; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 0.9;
+      E[3] = P[4] * 0.5 + bx * 2; E[4] = 1.1; E[5] = P[5] * 0.5 + bz * 2; E[6] = 0.22 + 0.07 * s; E[7] = 1.3 * s; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 0.95;
       E[12] = C_WISP; E[13] = 0.1; E[14] = 1; E[16] = 1.3; E[19] = (rnd() - 0.5) * 5; emit();
       // the hot speckle
       blankE(); at(ex, 0.34, tz + 0.3);
@@ -345,14 +359,18 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       blankE(); at(0, 0.4, tz + 0.4);
       E[3] = P[4] * 0.9; E[5] = P[5] * 0.9; E[6] = 0.1; E[7] = 3.6; E[8] = 1; E[9] = 0.9; E[10] = 0.7; E[11] = 1.3; E[12] = C_BURST; E[16] = 0.5; emit();
       blankE(); at(0, 0.5, tz + 0.3);
-      E[3] = P[4] * 0.9; E[5] = P[5] * 0.9; E[6] = 0.16; E[7] = 6.5; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 0.55; E[12] = C_DOT; E[16] = 0.4; emit();
+      E[3] = P[4] * 0.9; E[5] = P[5] * 0.9; E[6] = 0.18; E[7] = 8; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 0.6; E[12] = C_DOT; E[16] = 0.4; emit();
       F[23] = Math.max(F[23], 0.2);
     } else if (size === POP.big) F[23] = Math.max(F[23], 0.09);
   }
-  /** a burst is queued: its pops fall due on the picture's clock (a burst that is still popping takes the new pops after its own) */
+  /** a burst is queued: its pops fall due on the picture's clock. A NEW BURST REPLACES what was still queued of the last one (a new
+   *  release, a PERFECT, a GEAR UP: the old crackle is over) — bursts never run into each other, a pop's `i` / `n` are its own burst's.
+   *  THE BIG BURST is never cut short by a mere release: while a PERFECT's or a GEAR UP's pops are still due, a release's own are not taken */
   function burst(cls, tick) {
+    if (I[4] > 0 && I[19] >= BURST.perfect && cls < BURST.perfect) return;
     const n = popPlan(C ? C.sd : 1, tick, cls, PLAN), t0 = timeU.value;
-    for (let i = 0; i < n && I[4] < 8; i++) { QT[I[4]] = t0 + PLAN[1 + i * 2] / 1000; QS[I[4]] = PLAN[2 + i * 2]; QI[I[4]] = i; I[4]++; }
+    I[4] = 0; I[19] = cls;
+    for (let i = 0; i < n && I[4] < 8; i++) { QT[I[4]] = t0 + PLAN[1 + i * 2] / 1000; QS[I[4]] = PLAN[2 + i * 2]; QI[I[4]] = i; QN[I[4]] = n; I[4]++; }
     I[14] = n;
   }
   /** a ring flat on a level (the deck, the clouds, the water): it widens */
@@ -391,8 +409,9 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         if (I[12] === 0) {
           // the out: where it was going, how it spins — and the burst where it meets the barrier
           const sv = Math.sin(d[DR.v]), cv = Math.cos(d[DR.v]), side = d[DR.side] < 0 ? -1 : 1;
-          CS[0] = sv * spd; CS[1] = -cv * spd; CS[2] = slip * 3 + side * 0.6; CS[3] = side; I[12] = 1;
-          P[0] = d[DR.x]; P[1] = -d[DR.y]; P[2] = ch; P[3] = sh; P[4] = CS[0]; P[5] = CS[1]; P[6] = 0;
+          CS[2] = slip * 3 + side * 0.6; CS[3] = side; I[12] = 1;
+          P[0] = d[DR.x]; P[1] = -d[DR.y]; P[2] = ch; P[3] = sh; P[4] = sv * spd; P[5] = -cv * spd; P[6] = 0;
+          throwClear(side, roadH, d[DR.idx]);
           if (ON) crashBurst(side, roadH);
           EV.crash.side = side; fire(E_CRASH);
           F[23] = 1;
@@ -463,7 +482,11 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         // GEAR UP: THE BIG BANG at once, the shockwave rippling out through the clouds below (the wave + the sky's fade are the view's)
         if (d[DR.gears] > I[10]) {
           EV.gear.stage = d[DR.gears]; EV.gear.tick = tick; EV.gear.pair = pair; burst(BURST.gear, tick);
-          if (ON) { ring(P[0], -30, P[1], 12, 175, 1.9, neon.a, 0.75, 0); ring(P[0], -30, P[1], 10, 150, 1.9, neon.b, 0.7, 0.2); ring(P[0], -31, P[1], 8, 120, 1.8, WHITE, 0.4, 0.42); }
+          if (ON) {
+            ring(P[0], -26, P[1] - 8, 5, 64, 1.7, neon.a, 1.0, 0); ring(P[0], -26, P[1] - 8, 5, 58, 1.7, neon.b, 0.95, 0.24); ring(P[0], -27, P[1] - 8, 4, 50, 1.6, WHITE, 0.55, 0.48);
+            // (… and one racing out along the DECK: on a bridge a phone sees the clouds only as two thin strips)
+            ring(P[0], 0.07, P[1], 3, 46, 0.6, neon.a, 0.45, 0);
+          }
           fire(E_GEAR);
         }
       }
@@ -474,8 +497,8 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         for (let i = 0; i < I[4]; i++) {
           if (now >= QT[i] && run === 1) {
             if (ON) pop(QS[i]);
-            EV.pop.i = QI[i]; EV.pop.n = I[14]; EV.pop.size = QS[i]; EV.pop.big = QS[i] >= POP.big; I[15]++; fire(E_POP);
-          } else if (run === 1) { QT[keep] = QT[i]; QS[keep] = QS[i]; QI[keep] = QI[i]; keep++; }
+            EV.pop.i = QI[i]; EV.pop.n = QN[i]; EV.pop.size = QS[i]; EV.pop.big = QS[i] >= POP.big; I[15]++; fire(E_POP);
+          } else if (run === 1) { QT[keep] = QT[i]; QS[keep] = QS[i]; QI[keep] = QI[i]; QN[keep] = QN[i]; keep++; }
         }
         I[4] = keep;
       }
@@ -566,7 +589,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       }
 
       // ---- YOUR BEST: the gold line is passed — the road ahead flashes gold
-      if (run === 1 && F[22] > 0 && !I[13] && d[DR.idx] >= F[22]) { I[13] = 1; F[8] = now; EV.best.m = Math.floor(F[22] / 2); fire(E_BEST); }
+      if (run === 1 && F[22] > 0 && !I[13] && d[DR.idx] >= F[22]) { I[13] = 1; F[8] = now; EV.best.m = Math.floor((F[22] - START_AT) / PER_M); fire(E_BEST); }
       N[FXN.best] = I[13] && !reduced ? Math.max(0, 1 - (now - F[8]) / 0.9) : 0;
 
       N[FXN.kick] = calm || reduced ? 0 : F[23];
@@ -584,7 +607,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         if (car) for (let i = 0; i < 40; i++) { pop(i & 3); popPlan(i, i * 7, i % 5, PLAN); crashPose(i / 40, CS, POSE); }
         blankE(); E[0] = 0; E[1] = 1; E[2] = 0; E[6] = 30; E[7] = 2; E[8] = 0.02; E[9] = 0.02; E[10] = 0.02; E[11] = 0.05; E[12] = C_SHARDS; emit();
         sprites.visible = true; spritesGlow.visible = nightU.value > 0.5;
-      } else fx.reset(C);
+      } else { const k = F[22]; fx.reset(C); F[22] = k; }
     },
     /** the tests' eyes: the events so far by name · the sprites born · the sprites alive now · the pops queued · the last events [name, clock] */
     stats() {
@@ -597,6 +620,29 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     cells: () => [C_TONGUE, C_LONG, C_WISP, C_HOT, C_SMOKE, C_PUFF, C_DOT, C_GLINT, C_STREAK, C_RING, C_BURST, C_SHARDS],
     dispose() { geo.dispose(); ribG.dispose(); sprites.material.dispose(); spritesGlow.material.dispose(); ribbons.material.dispose(); ribbonsGlow.material.dispose(); blank.dispose(); },
   };
+  /** is a point of the deck's level (metres, three's axes) clear of the road — its barriers + THROW_CLEAR — near sample `idx`? */
+  function clearOfRoad(x, z, idx) {
+    if (!C) return true;
+    for (let k = idx - 300; k <= idx + 300; k += 3) {
+      if (k < 0 || k >= C.n || k <= C.n - MASK) continue;
+      const m = k & MASK, dx = x - C.px[m] / FP, dz = z + C.py[m] / FP, r = C.pw[m] / FP + 2.15 + THROW_CLEAR;
+      if (dx * dx + dz * dz < r * r) return false;
+    }
+    return true;
+  }
+  /** THE THROW of this crash → CS[0], CS[1]: the first of the fan whose fall + splash the camera sees clear of the road */
+  function throwClear(side, roadH, idx) {
+    const ox = Math.cos(roadH) * side, oz = Math.sin(roadH) * side;         // (straight out from the road, on the side it went out)
+    CS[0] = ox * THROW[1]; CS[1] = oz * THROW[1];
+    for (let di = 0; di < THROW.length; di++) for (let ai = 0; ai < THROW_FAN.length; ai++) {
+      const a = THROW_FAN[ai] * side, ca = Math.cos(a), sa = Math.sin(a), tx = (ox * ca - oz * sa) * THROW[di], tz = (ox * sa + oz * ca) * THROW[di];
+      CS[0] = tx; CS[1] = tz;
+      let ok = true;
+      for (let q = 0; q < THROW_AT.length && ok; q++) { crashPose(THROW_AT[q] * SPLASH_AT, CS, POSE); ok = clearOfRoad(P[0] + POSE[0], P[1] + POSE[1] + DROP_SEE * (POSE[2] < 0 ? -POSE[2] : 0), idx); }
+      if (ok) return;
+    }
+    CS[0] = ox * THROW[1]; CS[1] = oz * THROW[1];
+  }
   /** THE CRASH's burst: where the car meets the barrier — sparks, shards, a fire burst; the tube breaks there */
   function crashBurst(side, roadH) {
     const night = nightU.value > 0.5, rx = Math.cos(roadH), rz = Math.sin(roadH), bxm = P[0] + rx * side * 2.2, bzm = P[1] + rz * side * 2.2;
