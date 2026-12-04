@@ -1240,3 +1240,15 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - The road: elevated highway only; the skyline as backdrop; bridges = later variety; NO tunnels (they hide the car from the overhead camera).
 - Pass 1 = THE FEEL LAB only (fun on the iPhone in 5 minutes → build the rest).
 - The formula it keeps: one input · answers the finger instantly · same course for everyone (matches = ghosts on one seed, never real-time netcode) · readable at a glance, hard to master · endless + escalating.
+
+## SIDEWAYS — the owner's decisions after P1 (Dec 3)
+- P1 verdict: "we're onto something good." Late road = smooth slides; the car's size (3.6x) is right; THE STRAIGHTEN assist stays.
+- THE STEERING (the owner's issue: a correction tap right after a corner turned the car toward the NEXT corner, into the wall): three modes to compare on the phone, the winner becomes the game — ROAD-AHEAD (default: a press turns toward where the road goes a short way ahead), SPLIT (left half of the screen turns left, right half right), NEXT (P1's: toward the next corner).
+- Correction taps are a natural part of the game (fine adjustments) — never punished.
+- BRIDGES = THE GEAR UP GATES: every stage ends on a short, straight Art Deco suspension bridge (a breather); on it the world shifts (GEAR UP) and you come off faster into a harder stage. Built to match the owner's approved paintings (Downloads\grok\sideways\look\bridge\) — P2B builds the full bridge.
+- THE SKY: 4 night stages (purple, magenta, teal, midnight) + 4 day stages (peach, rose, gold, mint); each GEAR UP crossfades to the next, looping. Clouds drift below the road; the water far below reflects the sky. Dreamy and vivid around the road — THE ROAD ITSELF ALWAYS STAYS CRISP AND HIGH-CONTRAST.
+- THE TITLE = Downloads\grok\sideways\title\v2\sideways-title-v2-A.png (a dark backing behind it by day) — P2B.
+- PERFECT (P3): a corner taken on a tight line, exiting straight + centred, judged by the ENGINE from the replay (so it's verifiable), judged by the RESULT, never the number of taps. A PERFECT flash at the top for < 1 s, a tally under the score, "N PERFECTS" on the end card, the big backfire. The score stays CORNERS CLEARED.
+- Later, maybe: BEST STREAK (most perfects in a row).
+- P3 sounds: GEAR UP = gear-up.mp3 by default, gear-up-reversed.mp3 on a lab switch (its punch timed to the shift). BACKFIRES vary: 1–4 pops mixed from backfire-1/2/3/4 (-v2 where present) with small pitch/volume changes, sometimes ending on one big loud bang (backfire-2), backfire-3 only as a small trailing pop; each pop = its own exhaust flame; long drifts, perfects and GEAR UP get the big burst.
+- The controller (a HOLD channel in the shared kit + the CONTROLLER MARK) comes with the matches pass, not now.
