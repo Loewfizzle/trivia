@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,steer,sky,ghost,road,look,camera,world,title,shots,speed,stutters,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,steer,sky,ghost,road,look,camera,world,neon,title,shots,speed,stutters,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold anywhere → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
@@ -23,6 +23,11 @@
 //           window after window on the page's own course); in before the first drive, nothing loaded or compiled as they come up the
 //           road; THE BRIDGE's READABILITY frame by frame at 390 / 402 / 430 (its legs never over the road or the car, its head gone
 //           whenever it would hide the car); the towers follow the sky's stage; ?gear=flash; the draw calls; the bridge's shots
+//   neon    (P2C add-on) THE NEON PALETTES: THE TESTED TABLE — every pair on every night stage at 390, the finished picture read: each
+//           tube's own pixels against what lies just outside its barrier (ΔE, CIE Lab) — a pair scenery.js allows on a stage must stay
+//           clear of that stage's sky, clouds and sea (+ the 32 shots: LOOK at them); THE PROGRESSION — the pair of every stage is the
+//           seed's (scenery.js#neonAt), a new one a GEAR UP; THE WAVE — the new pair runs up the bridge (read off the picture: new
+//           behind the front, old ahead); ?neon= pins one; nothing compiled, nothing loaded; the day's pastels
 //   title   (P2C) THE TITLE SCREEN, both looks, 390 / 402 / 430 + 1440 × 900: THE LOGO at its own size, its black VANISHED (read off the
 //           finished picture: never a box, never a dark fringe; a soft dark backing by day), everything else under the parked car,
 //           ONE pink bar (never a pill), THE STEERING; the bar + a tap anywhere drive
@@ -778,17 +783,17 @@ if (want('world')) {
     noErrors(t, `WORLD ${l} ${w}`);
     await t.close();
   }
-  // THE FLASH — P3's hook, wired (?gear=flash): at GEAR UP the neon runs along the bridge once, near end → far end; without the switch: never
+  // THE FLASH — P3's hook, wired: view.bridgeFlash runs at EVERY GEAR UP since the neon palettes (it carries the new pair up the bridge —
+  // the `neon` section reads that off the picture), 0 → 1 with the sky's own crossfade (120 ticks); ?gear=flash makes its front a BRIGHT one
   for (const q2 of ['&gear=flash', '']) {
     const t = await open(`seed=7&bot=ace&look=night${q2}`, { dpr: 3 });
     await waitFor(t.p, READY);
     ok(await waitFor(t.p, "window.__sw.R.car.gearTick >= 0", 70000), `FLASH (${q2 || 'no switch'}): the ghost reaches GEAR UP`);
-    const fl = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, K = s.R.car, out = []; const f = () => { out.push([K.t - K.gearTick, s.view.info().flash]); if (K.t - K.gearTick < 110 && s.state() === 'run') requestAnimationFrame(f); else res(out); }; requestAnimationFrame(f); }));
-    if (q2) {
-      const on = fl.filter(x => x[0] < 84), rising = on.every((x, k) => k === 0 || x[1] >= on[k - 1][1]);
-      ok(on.length > 40 && on[0][1] >= 0 && on[0][1] < 0.12 && on[on.length - 1][1] > 0.9 && rising && fl[fl.length - 1][1] === -1, `FLASH: view.bridgeFlash runs 0 → 1 along the bridge over 84 ticks (${on[0][1].toFixed(2)} → ${on[on.length - 1][1].toFixed(2)}), then off`);
-      if (OUT) { const u = await open('seed=7&bot=ace&look=night&gear=flash', { dpr: 3 }); if (await waitFor(u.p, "window.__sw && window.__sw.state() === 'run' && window.__sw.R.car.gearTick >= 0 && window.__sw.R.car.t - window.__sw.R.car.gearTick >= 30", 70000)) await snap(u, 'bridge-flash-390-night'); await u.close(); }
-    } else ok(fl.every(x => x[1] === -1), 'FLASH: without ?gear=flash the bridge never flashes');
+    const fl = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, K = s.R.car, out = []; const f = () => { out.push([K.t - K.gearTick, s.view.info().flash, s.view.info().flashK]); if (K.t - K.gearTick < 140 && s.state() === 'run') requestAnimationFrame(f); else res(out); }; requestAnimationFrame(f); }));
+    const on = fl.filter(x => x[0] < 119), rising = on.every((x, k) => k === 0 || x[1] >= on[k - 1][1]);
+    ok(on.length > 60 && on[0][1] >= 0 && on[0][1] < 0.12 && on[on.length - 1][1] > 0.9 && rising && fl[fl.length - 1][1] === -1, `FLASH (${q2 || 'no switch'}): view.bridgeFlash runs 0 → 1 over the crossfade's 120 ticks (${on[0][1].toFixed(2)} → ${on[on.length - 1][1].toFixed(2)}), then off`);
+    ok(fl[0][2] === (q2 ? 1 : 0.35), `FLASH (${q2 || 'no switch'}): the wave's front flashes ${q2 ? 'BRIGHT (?gear=flash: 1)' : 'softly (0.35)'}`);
+    if (q2 && OUT) { const u = await open('seed=7&bot=ace&look=night&gear=flash', { dpr: 3 }); if (await waitFor(u.p, "window.__sw && window.__sw.state() === 'run' && window.__sw.R.car.gearTick >= 0 && window.__sw.R.car.t - window.__sw.R.car.gearTick >= 30", 70000)) await snap(u, 'bridge-flash-390-night'); await u.close(); }
     await t.close();
   }
   // THE SHOTS: crossing the bridge at every phone size, day AND night (next to the owner's paintings — LOOK at them) + the wide window
@@ -811,6 +816,142 @@ if (want('world')) {
     await waitFor(t.p, READY);
     // (a billboard well on screen: its picture's own light in the upper two thirds of the phone)
     if (await waitFor(t.p, "(() => { const v = window.__sw.view, L = v.worldLights().find(x => x[2] === 9 && x[0] > 60 && x[0] < 330 && x[1] > 200 && x[1] < 520); return !!L; })()", 70000)) await snap(t, `billboard-390-${l}`);
+    await t.close();
+  }
+}
+
+if (want('neon')) {
+  // THE NEON PALETTES (P2C add-on — the owner: "always the same pink + cyan"): the neon is a PAIR, a new one every GEAR UP, the seed's.
+  // READABILITY FIRST — the barrier tubes ARE the road's edge: THE TESTED TABLE. Every pair on every night stage (?neon= + ?stage= pin
+  // both), a ghost mid-drift on the late road at 390: the finished picture WITHOUT the bloom is read — every pixel of a tube (its own
+  // exact colour) against the pixels just OUTSIDE its barrier beside it (the sky, the clouds, the sea, a tower) → ΔE (CIE76, Lab). A
+  // pair's contrast on a stage = the 10th percentile of its weaker tube. scenery.js#NEON_OK may only hold pairs that stay clear.
+  const S = await import('../../js/games/sideways/scenery.js'), W = await import('../../js/games/sideways/world.js');
+  const NAMES = W.NEONS.map(n => n.name), CLEAR = 32;          // (the weakest pair the table allows measures 42; a reading moves by a few with the frame it is taken on)
+  const measure = () => {
+    const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), Wd = i.pxW, H = i.pxH, dpr = i.dpr, D = s.D, keep = D[8];
+    const B = new Uint8Array(Wd * H * 4);
+    D[8] = 0; v.frame(D, true); gl.readPixels(0, 0, Wd, H, gl.RGBA, gl.UNSIGNED_BYTE, B); D[8] = keep;
+    const lab = (r, g, b) => { const f = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, R = f(r), G = f(g), Bl = f(b);
+      const x = (0.4124 * R + 0.3576 * G + 0.1805 * Bl) / 0.9505, y = 0.2126 * R + 0.7152 * G + 0.0722 * Bl, z = (0.0193 * R + 0.1192 * G + 0.9505 * Bl) / 1.089, t = u => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116);
+      return [116 * t(y) - 16, 500 * (t(x) - t(y)), 200 * (t(y) - t(z))]; };
+    const cols = v.glowColors().slice(0, 2), out = [];
+    for (let k = 0; k < 2; k++) {
+      const [cr, cg, cb] = cols[k], L0 = lab(cr, cg, cb), de = [], side = k === 0 ? -1 : 1;
+      let n = 0;
+      // (every 2nd row + column: a tube is 6+ px wide at 2×)
+      for (let y = 0; y < H; y += 2) for (let x = 0; x < Wd; x += 2) {
+        const o = (y * Wd + x) * 4;
+        if (Math.abs(B[o] - cr) > 10 || Math.abs(B[o + 1] - cg) > 10 || Math.abs(B[o + 2] - cb) > 10) continue;
+        n++;
+        for (const off of [9, 15, 23]) {
+          const bx = x + side * Math.round(off * dpr); if (bx < 0 || bx >= Wd) continue;
+          const q = (y * Wd + bx) * 4;
+          if (Math.abs(B[q] - cr) <= 10 && Math.abs(B[q + 1] - cg) <= 10 && Math.abs(B[q + 2] - cb) <= 10) continue;      // (the tube itself, further along a bend)
+          const L1 = lab(B[q], B[q + 1], B[q + 2]);
+          de.push(Math.hypot(L0[0] - L1[0], L0[1] - L1[1], L0[2] - L1[2]));
+        }
+      }
+      de.sort((a, b) => a - b);
+      out.push({ n, p10: de.length ? de[Math.floor(de.length * 0.1)] : 0, p50: de.length ? de[Math.floor(de.length * 0.5)] : 0, samples: de.length });
+    }
+    return { tubes: out, neon: i.neon, stage: i.stage, look: i.look };
+  };
+  const DRIFT = "(() => { const s = window.__sw, K = s.R.car; return s.state() === 'run' && K.corners >= 2 && Math.abs(K.h - K.v) > 2600 && K.held === 1; })()";
+  const table = [];
+  for (let n = 0; n < 4; n++) {
+    const row = [];
+    for (let k = 0; k < S.NEON_PAIRS; k++) {
+      const t = await open(`seed=7&bot=ace&from=3&look=night&stage=${n + 1}&neon=${k + 1}`, { dpr: 2 });
+      const got = await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000);
+      const m = await t.p.evaluate(measure);
+      if (got && m.neon === k && m.stage === n) row.push(Math.min(m.tubes[0].p10, m.tubes[1].p10)); else row.push(-1);
+      if (m.tubes.some(x => x.n < 200)) row[k] = -1;
+      await snap(t, `neon-${n + 1}-${k + 1}-${NAMES[k].toLowerCase().replace(/ /g, '-')}`);
+      console.log(`     sky ${n + 1} · ${NAMES[k].padEnd(11)} left ΔE p10 ${m.tubes[0].p10.toFixed(0)} (median ${m.tubes[0].p50.toFixed(0)}, ${m.tubes[0].n} px) · right p10 ${m.tubes[1].p10.toFixed(0)} (median ${m.tubes[1].p50.toFixed(0)}, ${m.tubes[1].n} px)${S.NEON_OK[n].includes(k) ? '   ← in the table' : ''}`);
+      await t.close();
+    }
+    table.push(row);
+  }
+  console.log(`     THE TESTED TABLE (a pair's weaker tube against what is beside it, ΔE p10; ✓ = scenery.js allows it there):\n${['purple', 'magenta', 'teal', 'midnight'].map((nm, n) => `       ${nm.padEnd(9)}${table[n].map((v, k) => `${NAMES[k].slice(0, 6).padStart(7)} ${String(Math.round(v)).padStart(3)}${S.NEON_OK[n].includes(k) ? '✓' : ' '}`).join('')}`).join('\n')}`);
+  ok(table.every(r => r.every(v => v >= 0)), `NEON: every pair read on every night stage — ${S.NEON_PAIRS} pairs × 4 stages at 390 (both tubes found in each picture)`);
+  for (let n = 0; n < 4; n++) {
+    const weak = S.NEON_OK[n].filter(k => table[n][k] < CLEAR);
+    ok(weak.length === 0 && S.NEON_OK[n].length >= 4, `NEON (sky ${n + 1}): every pair the table allows there stays CLEAR of that sky — ${S.NEON_OK[n].map(k => `${NAMES[k]} ${Math.round(table[n][k])}`).join(' · ')} (the line: ΔE ${CLEAR})${weak.length ? ` — BLENDS IN: ${weak.map(k => NAMES[k]).join(', ')}` : ''}`);
+  }
+  const used = new Set(S.NEON_OK.flat());
+  ok(used.size >= 6 && S.NEON_OK.every(l => l.length < S.NEON_PAIRS || true), `NEON: ${used.size} of the ${S.NEON_PAIRS} pairs are in play (MIAMI is one of many)`);
+  // THE PROGRESSION + THE WAVE: a ghost drives through two GEAR UPs — every stage's pair is the seed's (scenery.js#neonAt on the page's own
+  // course), a new one each GEAR UP; while the sky crossfades the new pair runs up the bridge: behind the wave's front the tubes are the NEW
+  // colour, ahead of it the old one still (read off the picture); nothing compiled, nothing uploaded
+  for (const seed of [7, 31]) {
+    const t = await open(`seed=${seed}&bot=ace&look=night`, { dpr: 2 });
+    ok(await waitFor(t.p, READY), `NEON (seed ${seed}): a ghost drives through two GEAR UPs`);
+    await t.p.evaluate(() => document.fonts.ready.then(() => true));
+    const b0 = await t.p.evaluate(() => ({ p: window.__sw.view.info().programs, tx: window.__sw.view.info().textures }));
+    const r = await t.p.evaluate(() => new Promise(async res => {
+      const Sc = await import('/js/games/sideways/scenery.js');
+      const s = window.__sw, v = s.view, K = s.R.car, C = s.R.course, gl = v.renderer.getContext(), out = { stages: [], bad: 0, waves: [], mid: null, okList: true, why: '' };
+      let last = -1, read = false;
+      const f = () => {
+        if (s.state() !== 'run') return res({ ...out, ended: true });
+        const i = v.info();
+        if (i.stage !== last) { last = i.stage; out.stages.push([i.stage, i.neon, i.neonWas]); if (i.neon !== Sc.neonAt(C.sd, i.stage) || (i.stage > 0 && i.neonWas !== Sc.neonAt(C.sd, i.stage - 1))) { out.bad++; out.why = `stage ${i.stage}: ${i.neon} drawn, ${Sc.neonAt(C.sd, i.stage)} by the seed`; } if (!Sc.NEON_OK[i.stage & 3].includes(i.neon)) out.okList = false; read = false; }
+        if (K.gearTick >= 0 && K.t - K.gearTick < 130) out.waves.push([K.t - K.gearTick, i.wave, i.flash]);
+        // mid-wave (its front between 55 % and 110 % of the bridge): the picture, without the bloom — the tubes' colours below + above the front
+        if (!read && i.stage === 1 && i.wave > 0.55 && i.wave < 1.1) {
+          read = true;
+          const Wd = i.pxW, H = i.pxH, B = new Uint8Array(Wd * H * 4), keep = s.D[8], cols = v.glowColors(), bn = v.bridgeNow();
+          s.D[8] = 0; v.frame(s.D, true); gl.readPixels(0, 0, Wd, H, gl.RGBA, gl.UNSIGNED_BYTE, B); s.D[8] = keep;
+          // the front's place on screen: the bridge's centre line at the front
+          const fy = v.screen(bn.x, 0.9, bn.z - bn.len * i.wave)[1] * i.dpr, near = [0, 0, 0, 0], far = [0, 0, 0, 0];
+          for (let y = 0; y < H; y += 2) { const sy = H - 1 - y, bucket = sy > fy + 40 * i.dpr ? near : sy < fy - 40 * i.dpr ? far : null; if (!bucket) continue;
+            for (let x = 0; x < Wd; x += 2) { const o = (y * Wd + x) * 4; for (let c = 0; c < 4; c++) if (Math.abs(B[o] - cols[c][0]) <= 10 && Math.abs(B[o + 1] - cols[c][1]) <= 10 && Math.abs(B[o + 2] - cols[c][2]) <= 10) { bucket[c]++; break; } } }
+          out.mid = { wave: i.wave, near, far, cols, fy: fy / i.dpr };
+        }
+        if (i.stage >= 2 && K.t - K.gearTick > 140) return res(out);
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }));
+    const a0 = await t.p.evaluate(() => ({ p: window.__sw.view.info().programs, tx: window.__sw.view.info().textures, st: window.__sw.stutters() }));
+    const seq = r.stages.map(x => NAMES[x[1]]);
+    ok(!r.ended && r.stages.length >= 3 && r.bad === 0 && r.okList, `NEON (seed ${seed}): THE PROGRESSION is the seed's — ${seq.join(' → ')} (scenery.js#neonAt for every stage; each from its sky's own list)${r.why ? ` — ${r.why}` : ''}`);
+    ok(r.stages.every((x, k) => k === 0 || x[1] !== r.stages[k - 1][1]) && r.stages.slice(1).every((x, k) => x[2] === r.stages[k][1]), `NEON (seed ${seed}): a NEW pair every GEAR UP (never the same twice running); the pair before the wave = the stage's before`);
+    const w1 = r.waves.filter(x => x[1] < 1e5), rising = w1.every((x, k) => k === 0 || x[1] >= w1[k - 1][1] || x[0] < w1[k - 1][0]);
+    ok(w1.length > 150 && rising && Math.max(...w1.map(x => x[1])) > 2.8 && r.waves.some(x => x[1] >= 1e5), `NEON (seed ${seed}): THE WAVE — view.bridgeFlash runs with the sky's crossfade: the front climbs 0 → ${Math.max(...w1.map(x => x[1])).toFixed(1)} bridge lengths in 2 s, then the new pair is everywhere`);
+    // the new pair = cols[0 · 1], the old = cols[2 · 3]: NEAR (below the front) is new, FAR (above it) is old
+    const m = r.mid;
+    ok(!!m && m.near[0] + m.near[1] > 300 && m.near[2] + m.near[3] < (m.near[0] + m.near[1]) * 0.03 && m.far[2] + m.far[3] > 150 && m.far[0] + m.far[1] < (m.far[2] + m.far[3]) * 0.03,
+      `NEON (seed ${seed}): THE WAVE read off the picture (its front ${m ? m.wave.toFixed(2) : '?'} of the way up the bridge, ${m ? Math.round(m.fy) : '?'} pt down the phone) — BEHIND it the tubes are the NEW pair (${m ? m.near[0] + m.near[1] : 0} px new · ${m ? m.near[2] + m.near[3] : 0} old), AHEAD of it the old one still (${m ? m.far[2] + m.far[3] : 0} px old · ${m ? m.far[0] + m.far[1] : 0} new)`);
+    ok(a0.p === b0.p && a0.tx === b0.tx && a0.st.why.shader === 0 && a0.st.why.pic === 0, `NEON (seed ${seed}): two pairs changed — NOTHING compiled, NOTHING uploaded (${b0.p} → ${a0.p} programs, ${b0.tx} → ${a0.tx} textures): the colours are uniforms`);
+    if (seed === 7 && OUT) { const u = await open('seed=7&bot=ace&look=night', { dpr: 3 }); for (const [nm, tk] of [['1', 14], ['2', 28], ['3', 46]]) { if (await waitFor(u.p, `window.__sw && window.__sw.state() === 'run' && window.__sw.R.car.gearTick >= 0 && window.__sw.R.car.t - window.__sw.R.car.gearTick >= ${tk}`, 70000)) await snap(u, `neon-wave-390-${nm}`); } await u.close(); }
+    noErrors(t, `NEON ${seed}`);
+    await t.close();
+  }
+  // ?neon= pins one pair for the whole run (a lab switch — any stage); the panel names it
+  {
+    const t = await open('seed=7&bot=ace&look=night&neon=6&panel=1', { dpr: 2 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.R.car.gearTick >= 0 && window.__sw.R.car.t - window.__sw.R.car.gearTick > 130", 70000), 'NEON: ?neon=6 — a ghost through a GEAR UP');
+    const d = await t.p.evaluate(() => { const i = window.__sw.view.info(); return { neon: i.neon, was: i.neonWas, name: i.neonName, pin: i.neonPin, stage: i.stage, cols: window.__sw.view.glowColors() }; });
+    ok(d.neon === 5 && d.was === 5 && d.pin === 5 && d.name === 'ICE' && d.stage === 1 && d.cols[0].join() === '244,251,255', `NEON: ?neon=6 pins ICE through the GEAR UP (stage ${d.stage + 1}: still ${d.name} — ${d.cols[0].join(' ')} + ${d.cols[1].join(' ')})`);
+    await t.close();
+  }
+  // DAY: softer — the bridge's accents + the barriers' paint are the pair's pastels; the road's edge lines stay white
+  for (let k = 0; k < S.NEON_PAIRS; k++) {
+    const t = await open(`seed=7&bot=ace&look=day&neon=${k + 1}`, { dpr: 2 });
+    const got = await waitFor(t.p, READY) && await waitFor(t.p, "(() => { const s = window.__sw, i = s.view.info(); return i.bridge > 0 && s.R.car.idx >= i.bridgeAt + 4; })()", 70000);
+    const d = await t.p.evaluate(() => {
+      const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), Wd = i.pxW, H = i.pxH, B = new Uint8Array(Wd * H * 4), keep = s.D[8];
+      s.D[8] = 0; v.frame(s.D, true); gl.readPixels(0, 0, Wd, H, gl.RGBA, gl.UNSIGNED_BYTE, B); s.D[8] = keep;
+      // the painted edge line beside the car (the rule's edge): still white
+      const C = s.R.course, K = s.R.car, m = K.idx & (C.px.length - 1), hw = C.pw[m] / 1024, p = v.screen(C.px[m] / 1024 - hw, 0.02, -C.py[m] / 1024), x = Math.round(p[0] * i.dpr), y = H - 1 - Math.round(p[1] * i.dpr);
+      // (its whitest pixel — lit paint, so never 255 — and how far that pixel is from NEUTRAL: a tinted line would have a channel apart)
+      let best = 0, tint = 0; for (let dx = -8; dx <= 8; dx++) for (let dy = -4; dy <= 4; dy++) { const o = ((y + dy) * Wd + x + dx) * 4, lo = Math.min(B[o], B[o + 1], B[o + 2]); if (lo > best) { best = lo; tint = Math.max(B[o], B[o + 1], B[o + 2]) - lo; } }
+      return { neon: i.neon, look: i.look, edge: best, tint, cols: v.glowColors() };
+    });
+    ok(got && d.look === 'day' && d.neon === k && d.edge >= 150 && d.tint <= 16, `NEON (day · ${NAMES[k]}): the bridge wears the pair's pastels; the road's painted edge line is still WHITE — lit paint, ${d.edge} of 255 at its whitest beside the car, ${d.tint} levels from neutral (no tint of the pair)`);
+    await snap(t, `neon-day-${k + 1}-${NAMES[k].toLowerCase().replace(/ /g, '-')}`);
     await t.close();
   }
 }

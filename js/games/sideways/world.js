@@ -24,7 +24,24 @@ export const BRIDGE_MAX = 448, SKY_MAX = 640;
 
 // ---- the colours (the paintings': cream with mint + salmon by day; pink + cyan neon by night)
 // (the cables + hangers a shade of sand: seen from above they lie over the cream walk — the painting's pale cables would vanish on it)
-const CREAM = 0xf3e6d0, DECK = 0xe2d5c0, MINT = 0x8fd6bf, SALMON = 0xf4a68c, CABLE = 0xb99f7c, PINK = 0xff3fc0, CYAN = 0x2fe9ff;
+const CREAM = 0xf3e6d0, DECK = 0xe2d5c0, CABLE = 0xb99f7c;
+/** THE NEON PALETTES (the add-on, Dec 4 — the owner: "always the same pink + cyan"): nothing in a shape names a neon colour — a block's
+ *  neon is a ROLE (GLOW_A the pair's first colour: the LEFT tube's · GLOW_B its second: the right tube's) and a trim's DAY colour is a role too
+ *  (ACC_A · ACC_B: the pair's pastels — MIAMI's are the paintings' salmon + mint). The view holds the pair as uniforms: a GEAR UP
+ *  changes two colours, nothing is rebuilt. */
+const GLOW_A = 1, GLOW_B = 2, ACC_A = -1, ACC_B = -2;
+/** the pairs (scenery.js#NEON_OK says which sky stage may wear which; `a` · `b` the night's tubes, `da` · `db` the day's pastels) */
+const pastel = (hex, k = 0.56) => { const m = (c, w) => Math.round(c + (w - c) * k); return (m(hex >> 16 & 255, 0xf3) << 16) | (m(hex >> 8 & 255, 0xe6) << 8) | m(hex & 255, 0xd0); };
+export const NEONS = Object.freeze([
+  { name: 'MIAMI', a: 0xff3fc0, b: 0x2fe9ff, da: 0xf4a68c, db: 0x8fd6bf },          // (pink + cyan — by day the paintings' salmon + mint)
+  { name: 'SUNSET', a: 0xff8a1f, b: 0xff2f8e },
+  { name: 'ULTRAVIOLET', a: 0xa64dff, b: 0x2f7bff },
+  { name: 'TOXIC', a: 0xb6ff2e, b: 0x19e6c2 },
+  { name: 'GOLD RUSH', a: 0xffc928, b: 0xff2a4f },
+  { name: 'ICE', a: 0xf4fbff, b: 0x8fd8ff },
+  { name: 'LAGOON', a: 0xff6f61, b: 0x27f0d8 },
+  { name: 'EMBER', a: 0xff5a2a, b: 0xffe14a },
+].map(n => Object.freeze({ da: pastel(n.a), db: pastel(n.b), ...n })));
 /** a colour (sRGB hex) → linear rgb (three's working space: what an instanced colour attribute holds) */
 const lin1 = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
 const lin = hex => [lin1((hex >> 16 & 255) / 255), lin1((hex >> 8 & 255) / 255), lin1((hex & 255) / 255)];
@@ -96,7 +113,7 @@ function bridgeShape(row) {
     const t = (i + 0.5) / 10, o = oAt(t), z = -len * t, L = len / 10;
     for (const sd of [-1, 1]) {
       S.box(sd * (o + B.walk / 2 - 0.05), -0.5, z, B.walk + 0.1, 1.5, L, { col: DECK });
-      S.box(sd * (o + B.walk - 0.12), 0.62, z, 0.24, 0.74, L, { kind: 1, col: CREAM, glow: sd < 0 ? CYAN : PINK });
+      S.box(sd * (o + B.walk - 0.12), 0.62, z, 0.24, 0.74, L, { kind: 1, col: CREAM, glow: sd < 0 ? GLOW_B : GLOW_A });
     }
   }
   // ---- the two towers
@@ -106,16 +123,16 @@ function bridgeShape(row) {
       const x = sd * lx;
       // a leg: its pier (down into the clouds), three setbacks, the saddle
       S.box(x, FOOT / 2, zt, B.legW + 0.6, -FOOT, B.legD + 0.5, { col: CREAM });
-      S.top(x, 6.5, zt, B.legW, 6.5, B.legD, { col: CREAM }).rim(x, 6.5, zt, B.legW, B.legD, { col: MINT, glow: CYAN });
-      S.top(x, 10.5, zt, 3.0, 4.0, 3.6, { col: CREAM }).rim(x, 10.5, zt, 3.0, 3.6, { col: MINT, glow: PINK });
-      S.top(x, 13.5, zt, 2.4, 3.0, 2.8, { col: CREAM }).rim(x, 13.5, zt, 2.4, 2.8, { col: MINT, glow: CYAN });
-      S.top(x, B.legTop, zt, 1.5, B.legTop - 13.5, 1.8, { col: MINT, tx: 0.55, tz: 0.55, kind: 1, glow: PINK });
+      S.top(x, 6.5, zt, B.legW, 6.5, B.legD, { col: CREAM }).rim(x, 6.5, zt, B.legW, B.legD, { col: ACC_B, glow: GLOW_B });
+      S.top(x, 10.5, zt, 3.0, 4.0, 3.6, { col: CREAM }).rim(x, 10.5, zt, 3.0, 3.6, { col: ACC_B, glow: GLOW_A });
+      S.top(x, 13.5, zt, 2.4, 3.0, 2.8, { col: CREAM }).rim(x, 13.5, zt, 2.4, 2.8, { col: ACC_B, glow: GLOW_B });
+      S.top(x, B.legTop, zt, 1.5, B.legTop - 13.5, 1.8, { col: ACC_B, tx: 0.55, tz: 0.55, kind: 1, glow: GLOW_A });
       // its fins (the camera's side — south — and the outer side): salmon by day, pink tubes by night
-      for (const fx of [-0.95, 0.95]) S.box(x + fx, 3.4, zt + B.legD / 2 + 0.14, 0.36, 5.7, 0.3, { kind: 1, col: SALMON, glow: PINK });
-      S.box(x, 8.5, zt + 1.8 + 0.14, 0.42, 3.5, 0.3, { kind: 1, col: SALMON, glow: PINK });
-      S.box(x + sd * (B.legW / 2 + 0.14), 3.4, zt, 0.3, 5.7, 0.4, { kind: 1, col: SALMON, glow: CYAN });
+      for (const fx of [-0.95, 0.95]) S.box(x + fx, 3.4, zt + B.legD / 2 + 0.14, 0.36, 5.7, 0.3, { kind: 1, col: ACC_A, glow: GLOW_A });
+      S.box(x, 8.5, zt + 1.8 + 0.14, 0.42, 3.5, 0.3, { kind: 1, col: ACC_A, glow: GLOW_A });
+      S.box(x + sd * (B.legW / 2 + 0.14), 3.4, zt, 0.3, 5.7, 0.4, { kind: 1, col: ACC_A, glow: GLOW_B });
       // (the deck's rim round the leg's foot: the walk meets the tower)
-      S.rim(x, 0.3, zt, B.legW + 0.6, B.legD + 0.5, { col: MINT, glow: sd < 0 ? CYAN : PINK, h: 0.3 });
+      S.rim(x, 0.3, zt, B.legW + 0.6, B.legD + 0.5, { col: ACC_B, glow: sd < 0 ? GLOW_B : GLOW_A, h: 0.3 });
     }
     // ---- THE HEAD (flag 1 — it fades as the car comes under it)
     const H = { flag: 1 };
@@ -125,22 +142,22 @@ function bridgeShape(row) {
       const a0 = Math.PI * i / NA, a1 = Math.PI * (i + 1) / NA, x0 = hs * Math.cos(a0), y0 = B.spring + rise * Math.sin(a0), x1 = hs * Math.cos(a1), y1 = B.spring + rise * Math.sin(a1);
       const L = Math.hypot(x1 - x0, y1 - y0), rz = Math.atan2(-(x1 - x0), y1 - y0);
       S.box((x0 + x1) / 2, (y0 + y1) / 2 + 0.3, zt, 0.9, L + 0.25, 2.6, { ...H, rz, col: CREAM });
-      S.box((x0 + x1) / 2, (y0 + y1) / 2 - 0.05, zt + 1.42, 0.34, L + 0.1, 0.3, { ...H, rz, kind: 1, col: MINT, glow: CYAN });
+      S.box((x0 + x1) / 2, (y0 + y1) / 2 - 0.05, zt + 1.42, 0.34, L + 0.1, 0.3, { ...H, rz, kind: 1, col: ACC_B, glow: GLOW_B });
     }
     // the beam over the arch, leg to leg, and two setbacks above it
     const bw = (hs + 0.6) * 2;
-    S.top(0, 15.2, zt, bw, 2.4, 2.8, { ...H, col: CREAM }).rim(0, 15.2, zt, bw, 2.8, { ...H, col: MINT, glow: PINK });
-    S.top(0, 17.2, zt, bw * 0.62, 2.0, 2.4, { ...H, col: CREAM }).rim(0, 17.2, zt, bw * 0.62, 2.4, { ...H, col: MINT, glow: CYAN });
-    S.top(0, 18.8, zt, bw * 0.34, 1.6, 2.0, { ...H, col: CREAM }).rim(0, 18.8, zt, bw * 0.34, 2.0, { ...H, col: MINT, glow: PINK });
-    for (let i = -3; i <= 3; i++) S.box(i * bw * 0.125, 14.0, zt + 1.4 + 0.14, 0.36, 2.0, 0.3, { ...H, kind: 1, col: SALMON, glow: i % 2 ? CYAN : PINK });
+    S.top(0, 15.2, zt, bw, 2.4, 2.8, { ...H, col: CREAM }).rim(0, 15.2, zt, bw, 2.8, { ...H, col: ACC_B, glow: GLOW_A });
+    S.top(0, 17.2, zt, bw * 0.62, 2.0, 2.4, { ...H, col: CREAM }).rim(0, 17.2, zt, bw * 0.62, 2.4, { ...H, col: ACC_B, glow: GLOW_B });
+    S.top(0, 18.8, zt, bw * 0.34, 1.6, 2.0, { ...H, col: CREAM }).rim(0, 18.8, zt, bw * 0.34, 2.0, { ...H, col: ACC_B, glow: GLOW_A });
+    for (let i = -3; i <= 3; i++) S.box(i * bw * 0.125, 14.0, zt + 1.4 + 0.14, 0.36, 2.0, 0.3, { ...H, kind: 1, col: ACC_A, glow: i % 2 ? GLOW_B : GLOW_A });
     // THE SUNBURST CROWN: nine rays fanning from the top setback (each wider at its tip), the middle one the tallest
     for (let i = -4; i <= 4; i++) {
       const al = i * 16 * Math.PI / 180, L = 4.0 - 0.34 * Math.abs(i), r0 = 0.5, cx = Math.sin(al) * (r0 + L / 2), cy = 18.8 + Math.cos(al) * (r0 + L / 2);
       // (every other ray is a tube: by night the fan is five pink rays with dark ones between — a fan, never a blob)
       if (i % 2) S.box(cx, cy, zt - 0.1, 0.4, L, 0.7, { ...H, rz: -al, tx: 1.9, col: CREAM });
-      else S.box(cx, cy, zt, 0.4, L, 0.8, { ...H, rz: -al, tx: 1.9, kind: 1, col: SALMON, glow: PINK });
+      else S.box(cx, cy, zt, 0.4, L, 0.8, { ...H, rz: -al, tx: 1.9, kind: 1, col: ACC_A, glow: GLOW_A });
     }
-    S.box(0, 19.15, zt, 2.2, 0.9, 1.1, { ...H, col: MINT, kind: 1, glow: CYAN, tx: 0.6 });
+    S.box(0, 19.15, zt, 2.2, 0.9, 1.1, { ...H, col: ACC_B, kind: 1, glow: GLOW_B, tx: 0.6 });
   }
   // ---- the main cables + the hangers (either side, in the legs' plane)
   const xc = t => oAt(t) + B.legIn + B.legW / 2;
@@ -157,14 +174,14 @@ function bridgeShape(row) {
       const a = t0 + (t1 - t0) * i / n, b = t0 + (t1 - t0) * (i + 1) / n, ya = yc(a), yb = yc(b), za = -len * a, zb = -len * b;
       const L = Math.hypot(yb - ya, zb - za);
       // (the piece's own Z runs along it: Rx(θ) turns (0, 0, 1) into (0, −sin θ, cos θ))
-      S.box(sd * xc((a + b) / 2), (ya + yb) / 2, (za + zb) / 2, 0.56, 0.56, L + 0.06, { rx: Math.atan2(-(yb - ya), zb - za), kind: 2, col: CABLE, glow: PINK });
+      S.box(sd * xc((a + b) / 2), (ya + yb) / 2, (za + zb) / 2, 0.56, 0.56, L + 0.06, { rx: Math.atan2(-(yb - ya), zb - za), kind: 2, col: CABLE, glow: GLOW_A });
     }
     // the hangers: EVEN spacing, the whole way across (none inside a leg, none where the cable is at the rail)
     const nh = Math.floor(len / B.hang);
     for (let i = 0; i < nh; i++) {
       const d = (i + 0.5) * len / nh, t = d / len, y = yc(t);
       if (Math.abs(d - len * tA) < B.legD / 2 + 0.3 || Math.abs(d - len * tB) < B.legD / 2 + 0.3 || y < 1.5) continue;
-      S.box(sd * xc(t), (y + 0.25) / 2, -d, 0.26, y - 0.25, 0.26, { kind: 3, col: CABLE, glow: sd < 0 ? PINK : CYAN });
+      S.box(sd * xc(t), (y + 0.25) / 2, -d, 0.26, y - 0.25, 0.26, { kind: 3, col: CABLE, glow: sd < 0 ? GLOW_A : GLOW_B });
     }
   }
   return S;
@@ -177,7 +194,9 @@ function bakeBridge(row) {
   const m = new Float32Array(n * NM), col = new Float32Array(n * 3), glow = new Float32Array(n * 3), info = new Float32Array(n * 4);
   rows.forEach((r, i) => {
     matrixOf(r, m, i * NM);
-    col.set(lin(r.col || CREAM), i * 3); if (r.glow) glow.set(lin(r.glow), i * 3);
+    // (a day colour — or an accent ROLE, a negative first number: the shader reads the pair's pastel · the neon's ROLE: [first, second, 0])
+    if (r.col < 0) col[i * 3] = r.col; else col.set(lin(r.col || CREAM), i * 3);
+    if (r.glow) glow[i * 3 + r.glow - 1] = 1;
     info[i * 4] = r.kind; info[i * 4 + 1] = r.tx; info[i * 4 + 2] = r.tz; info[i * 4 + 3] = r.flag;
   });
   return { n, m, col, glow, info, len: STAGES[row][COL.b], samples: STAGES[row][COL.b] * PER_M, head: rows.filter(r => r.flag === 1).length };
@@ -246,8 +265,9 @@ const TINTS = [
   [0xf7c9d2, 0xf6ead2, 0xfde9ee],     // rose, cream trim
   [0xc9d7f2, 0xf5b8a2, 0xe9eefb],     // powder blue, salmon trim
 ];
-/** THE NEONS — NIGHT: a tower's first + second tube */
-const NEONS = [[PINK, CYAN], [CYAN, PINK], [0xffb347, PINK], [0xb37bff, CYAN]];
+/** A TOWER's NEON — NIGHT: its first + second trim as ROLES of the pair ([first, second, 0] each): the pair as it is · the other way
+ *  round · all its first colour · all its second */
+const TOWER_NEON = [[[1, 0, 0], [0, 1, 0]], [[0, 1, 0], [1, 0, 0]], [[1, 0, 0], [1, 0, 0]], [[0, 1, 0], [0, 1, 0]]];
 
 function bakeTower(kind) {
   const S = shape(); TOWERS[kind](S);
@@ -265,9 +285,9 @@ function bakeTower(kind) {
 export function towerTemplates() {
   const T = TOWERS.map((_, k) => bakeTower(k));
   if (T.length !== TOWER_KINDS || TINTS.length !== TOWER_TINTS) throw new Error('the towers\' variants + tints are scenery.js\'s counts');
-  const tint = new Float32Array(TINTS.length * 9), neon = new Float32Array(NEONS.length * 6);
+  const tint = new Float32Array(TINTS.length * 9), neon = new Float32Array(TOWER_NEON.length * 6);
   TINTS.forEach((t, i) => t.forEach((hex, r) => tint.set(lin(hex), i * 9 + r * 3)));
-  NEONS.forEach((t, i) => t.forEach((hex, r) => neon.set(lin(hex), i * 6 + r * 3)));
+  TOWER_NEON.forEach((t, i) => t.forEach((role, r) => neon.set(role, i * 6 + r * 3)));
   return { T, tint, neon, most: Math.max(...T.map(t => t.n)) };
 }
 /** how deep a tower's shaft runs (metres below the deck — far inside the clouds: it has faded out long before) */
@@ -292,12 +312,13 @@ export function createBlocks(THREE, max) {
   };
 }
 
-// ---- the blocks' shaders. uHead: x the car's z · y, z the head's fade (metres ahead: gone … whole). uSeq: x the bridge's first z ·
-// y 1 / its length · z THE FLASH's place along it (0 … 1; under 0 = none). uFog: x, y a block sinks into the clouds between these
+// ---- the blocks' shaders. uHead: x the car's z · y, z the head's fade (metres ahead: gone … whole). uSeq = THE WAVE: x the bridge's
+// first z · y 1 / its length · z the wave's front along it (in bridge lengths; far past it = the new pair everywhere) · w how bright
+// the front itself flashes. uNeonA0 · B0 = the pair before the wave, uNeonA1 · B1 = the pair behind it; uAccA · B = the day's pastels. uFog: x, y a block sinks into the clouds between these
 // heights · z how much haze it always carries · w how much of it the clouds' haze takes with its depth.
 const DECO_PARS = `varying vec3 vCol; varying vec3 vGlow; varying vec4 vInfo; varying vec3 vW; varying float vLight; varying vec2 vWin; varying float vAlong; varying float vFade; varying float vFlash; varying vec2 vCu;`;
 export const DECO_V = `attribute vec3 aCol; attribute vec3 aGlow; attribute vec4 aInfo;
-uniform vec3 uSunDir; uniform vec4 uHead; uniform vec4 uSeq;
+uniform vec3 uSunDir; uniform vec4 uHead; uniform vec4 uSeq; uniform vec3 uNeonA0; uniform vec3 uNeonB0; uniform vec3 uNeonA1; uniform vec3 uNeonB1; uniform vec3 uAccA; uniform vec3 uAccB;
 ${DECO_PARS}
 void main() {
   vec3 p = position; p.xz *= mix(vec2(1.0), aInfo.yz, position.y + 0.5);
@@ -309,8 +330,11 @@ void main() {
   vWin = abs(normal.y) > 0.5 ? vec2(-1.0) : vec2(uv.x * (abs(normal.x) > 0.5 ? s.z : s.x), (position.y + 0.5) * s.y);
   vAlong = position.z;
   vFade = aInfo.w > 0.5 && aInfo.w < 1.5 ? smoothstep(uHead.y, uHead.z, uHead.x - m[3].z) : 1.0;
-  vFlash = uSeq.z < 0.0 ? 0.0 : exp(-pow(((uSeq.x - w.z) * uSeq.y - uSeq.z) / 0.075, 2.0));
-  vCol = aCol; vGlow = aGlow; vInfo = aInfo; vW = w.xyz; vCu = vec2(w.x + w.z, w.y) / 3.0;
+  // THE WAVE (a GEAR UP's colour change runs up the bridge): behind its front the NEW pair, ahead of it the old one still
+  float seq = (uSeq.x - w.z) * uSeq.y, old = smoothstep(uSeq.z - 0.1, uSeq.z, seq);
+  vFlash = uSeq.w * exp(-pow((seq - uSeq.z) / 0.075, 2.0));
+  vGlow = mix(uNeonA1, uNeonA0, old) * aGlow.r + mix(uNeonB1, uNeonB0, old) * aGlow.g;
+  vCol = aCol.r < -1.5 ? uAccB : aCol.r < -0.5 ? uAccA : aCol; vInfo = aInfo; vW = w.xyz; vCu = vec2(w.x + w.z, w.y) / 3.0;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const DECO_WIN = `vec4 windowAt() { return vInfo.w > 1.5 && vWin.x >= 0.0 ? texture2D(tWin, vWin / vec2(10.4, 15.2)) : vec4(0.0); }`;

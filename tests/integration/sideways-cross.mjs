@@ -61,7 +61,9 @@ const sceneryIn = async base => {
       if (k % S.TOWER_EVERY === 0) for (let side = -1; side <= 1; side += 2) { if (S.towerAt(R, k / S.TOWER_EVERY, side, o)) { towers++; fold(S.TW.n); } else h = Math.imul(h ^ 7, 0x01000193) >>> 0; }
       if (k % S.BOARD_EVERY === 0) { if (S.boardAt(R, k / S.BOARD_EVERY, o)) { boards++; fold(S.BD.n); } else h = Math.imul(h ^ 9, 0x01000193) >>> 0; }
     }
-    out.push([h, bridges, towers, boards]);
+    // (the add-on) THE NEON PALETTES: the pair of each of the run's first 40 stages — the seed's, the same in every engine
+    for (let st = 0; st < 40; st++) h = Math.imul(h ^ S.neonAt(R.sd, st), 0x01000193) >>> 0;
+    out.push([h, bridges, towers, boards, S.neonAt(R.sd, 0)]);
   }
   return out;
 };
@@ -95,7 +97,7 @@ async function engine(name, launch) {
     ok(JSON.stringify(r.course) === JSON.stringify(courseNode), `${name}: THE COURSE — the stages, the bridges, the speeds, the meaner corners + THE CHEVRONS of 6 km on three seeds are Node's, sample for sample`);
     ok(r.tab === tabNode, `${name}: the direction table reads the same at every step of the circle`);
     const sc = await p.evaluate(sceneryIn, '/js/games/sideways/');
-    ok(JSON.stringify(sc) === JSON.stringify(sceneryNode), `${name}: THE SCENERY (P2C) — the bridges' towers, the towers through the clouds and the billboards of 5.5 km on three seeds stand where Node's do, number for number`);
+    ok(JSON.stringify(sc) === JSON.stringify(sceneryNode), `${name}: THE SCENERY (P2C) — the bridges' towers, the towers through the clouds and the billboards of 5.5 km on three seeds stand where Node's do — and the NEON PAIR of each of the first 40 stages is the same — number for number`);
     console.log(`     ${r.ua}`);
   } finally { await b.close(); }
 }

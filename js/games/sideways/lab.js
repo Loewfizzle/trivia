@@ -15,7 +15,9 @@
 //   SWITCHES    ?seed=N · ?look=day|night · ?steer=one|two · ?cam=calm (THE CALM CAMERA) · ?stage=1..4 (pins a sky stage) · ?from=N (start N stages up) ·
 //               ?car=box · ?paint=<hex> · ?turn=N · ?grip=N · ?assist=N · ?speed=<percent> · ?tier=0|1|2 · ?dpr=N · ?aa=0|1 ·
 //               ?glow=p2a (THE GHOSTING as P2A shipped it) · ?glow=flat (the glow with no occluders) — P2B's A/B ·
-//               ?world=0 (P2C's A/B: no bridge, no towers, no billboards) · ?gear=flash (THE BRIDGE's FLASH at GEAR UP — P3's hook) ·
+//               ?world=0 (P2C's A/B: no bridge, no towers, no billboards) · ?gear=flash (the wave's front flashes BRIGHT — P3's hook) ·
+//               ?neon=1..8 (THE NEON PALETTES: pins one pair — MIAMI · SUNSET · ULTRAVIOLET · TOXIC · GOLD RUSH · ICE · LAGOON · EMBER;
+//               without it every GEAR UP switches to the seed's next pair) ·
 //               ?bot=ace|great|decent|first|novice (a ghost drives — the tests' + the speed check's driver) · ?panel=1 · ?live=1 (the
 //               panel repaints WHILE the car is driven — off by default: THE PAGE IS NOT WRITTEN IN A RUN, the meter must not be the stutter)
 import { h } from '../../ui/dom.js';
@@ -26,6 +28,7 @@ import { loadCar, boxCar } from './car.js';
 import { loadProps, boxProps } from './props.js';
 import { FP, A16, TICK_HZ, START_AT, STEERS, STEER_TWO, TUNE, IN_NONE, IN_HOLD, IN_LEFT, IN_RIGHT } from './tuning.js';
 import { SKY } from './sky-data.js';
+import { NEONS } from './world.js';
 import { currentLook, resolveLook, sunUpNow, LOOK_EVENT } from '../kit/look.js';
 import { createTiers } from '../kit/tiers.js';
 
@@ -95,7 +98,8 @@ const switches = h('div.sw-sws',
   h('span.sw-sw-h', 'STEERING (this visit)'), link('the device\u2019s own', { steer: null }), link('two thumbs', { steer: 'two' }), link('one thumb', { steer: 'one' }),
   h('span.sw-sw-h', 'CAMERA'), link('normal', { cam: null }), link('calm', { cam: 'calm' }),
   h('span.sw-sw-h', 'GLOW'), link('fixed', { glow: null }), link('P2A (the ghosting)', { glow: 'p2a' }),
-  h('span.sw-sw-h', 'THE WORLD'), link('on', { world: null }), link('off (P2B’s roadside)', { world: 0 }), link('the bridge’s flash at GEAR UP', { gear: 'flash' }),
+  h('span.sw-sw-h', 'NEON (the pair of colours)'), link('the seed’s own: a new pair a GEAR UP', { neon: null }), ...NEONS.map((n, i) => link(n.name.toLowerCase(), { neon: i + 1 })),
+  h('span.sw-sw-h', 'THE WORLD'), link('on', { world: null }), link('off (P2B’s roadside)', { world: 0 }), link('a bright flash on the GEAR UP’s wave', { gear: 'flash' }),
   h('span.sw-sw-h', 'LOOK'), link('auto', { look: null }), link('day', { look: 'day' }), link('night', { look: 'night' }),
   h('span.sw-sw-h', 'SKY STAGE'), link('by GEAR UP', { stage: null }), link('1', { stage: 1 }), link('2', { stage: 2 }), link('3', { stage: 3 }), link('4', { stage: 4 }),
   h('span.sw-sw-h', `FROM stage ${T.from + 1}`), link('the start', { from: null }), link('stage 3', { from: 2 }), link('stage 5', { from: 4 }), link('stage 9 (the hardest)', { from: 8 }),
@@ -131,7 +135,9 @@ const N = new Float64Array(10), ACC = 0, LAST = 1, CLOCK = 2, OUT_AT = 3, PANEL_
 N[TIER_AT] = -1e9; N[LOOK_AT] = -1e9; N[DOM_AT] = -1e9;
 let bot = null, view = null, raf = 0, best = 0, stageW = 1, stageH = 1, settled = false;
 /** `?gear=flash` — P3's hook, a simple version: at GEAR UP the bridge's neon runs along it once (view.bridgeFlash) over this many ticks */
-const FLASH = q.get('gear') === 'flash', FLASH_TICKS = 84;
+const FLASH = q.get('gear') === 'flash';
+/** `?neon=1..N` — THE NEON PALETTES: one pair pinned for the whole run (−1: the seed's own progression) */
+const pinNeon = /^[1-9]$/.test(q.get('neon') || '') && Number(q.get('neon')) <= NEONS.length ? Number(q.get('neon')) - 1 : -1;
 try { best = Number(localStorage.getItem('sw:lab:best')) || 0; } catch { /* private mode */ }
 // the crash's coast (a picture only: the engine stopped at the tick the car was out)
 const coast = { x: 0, y: 0, h: 0, v: 0, vx: 0, vy: 0, spin: 0 };
@@ -179,7 +185,7 @@ function paintPanel() {
   mStut.textContent = stutterLine();
   if (i) mGpu.textContent = `${i.calls} draw calls · ${(i.tris / 1000).toFixed(1)}k triangles · ${i.w} × ${i.h} @${i.dpr} (the soft pass ${i.softW} × ${i.softH}) · sharpness ${pinDpr ? `?dpr=${pinDpr}` : `tier ${tiers.get()}${pinTier >= 0 ? ' (pinned)' : ' (auto)'}`} · ${i.look}${q.get('car') === 'box' ? ' · box car' : ''}`;
   const sky = SKY[i ? i.look : 'night'][(((D[DRAWN.stage] % 4) + 4) % 4)];
-  mMode.textContent = `STEERING: ${STEER_SAYS[steerName]} · stage ${K.stage + T.from + 1}${K.bridge ? ' · ON A BRIDGE' : ''} · GEAR UPs ${K.stage} · sky ${(((D[DRAWN.stage] % 4) + 4) % 4) + 1} (${sky.name})${pinStage >= 0 ? ' (?stage=)' : ''}`;
+  mMode.textContent = `STEERING: ${STEER_SAYS[steerName]} · stage ${K.stage + T.from + 1}${K.bridge ? ' · ON A BRIDGE' : ''} · GEAR UPs ${K.stage} · sky ${(((D[DRAWN.stage] % 4) + 4) % 4) + 1} (${sky.name})${pinStage >= 0 ? ' (?stage=)' : ''}${i ? ` · neon ${i.neonName}${pinNeon >= 0 ? ' (?neon=)' : ' (the seed’s)'}` : ''}`;
   mSeed.textContent = `seed ${seed}${fixedSeed ? ' (?seed=)' : ''} · turn ${T.turn} · grip ${T.grip} · straighten ${T.assist} · speed ${T.speedPct} %${T.from ? ` · from stage ${T.from + 1}` : ''}${botName ? ` · bot: ${botName}` : ''}`;
   N[DOM_AT] = performance.now();
 }
@@ -367,7 +373,8 @@ function frame(now) {
   // THE TITLE's logo: whole on the start line, gone a quarter of a second into the run (and on the OUT card)
   if (state === 'ready') { if (N[TITLE_A] !== 1) { N[TITLE_A] = 1; view.title(1); } }
   else if (N[TITLE_A] > 0) { N[TITLE_A] = Math.max(0, N[TITLE_A] - dt / 250); view.title(N[TITLE_A]); }
-  if (FLASH) view.bridgeFlash(state === 'run' && K.gearTick >= 0 && K.t - K.gearTick < FLASH_TICKS ? (K.t - K.gearTick) / FLASH_TICKS : -1);
+  // THE WAVE: at every GEAR UP the new neon pair runs up the bridge while the sky crossfades (the same two seconds) — view.bridgeFlash
+  view.bridgeFlash(state === 'run' && K.gearTick >= 0 ? (K.t - K.gearTick) / FADE_TICKS : -1);
   view.frame(D);
   if (meter.pending && turned) {
     // the frame that DREW the turn has been handed to the GPU: stop the stopwatch
@@ -387,7 +394,7 @@ window.__sw = { R, get T() { return T; }, D, meter, readMeter, state: () => stat
   try { car = q.get('car') === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); app.dataset.car = 'box'; }
   // THE ROADSIDE's models (the lamp, the sign's frame): plain stand-ins if they will not load — never a dead page
   try { props = await loadProps(); } catch { props = boxProps(); app.dataset.props = 'box'; }
-  try { view = createView({ canvas, car, props, antialias: q.get('aa') == null ? null : q.get('aa') === '1', glow: q.get('glow') === 'p2a' || q.get('glow') === 'flat' ? q.get('glow') : '', calm: CALM, world: q.get('world') !== '0' }); }
+  try { view = createView({ canvas, car, props, antialias: q.get('aa') == null ? null : q.get('aa') === '1', glow: q.get('glow') === 'p2a' || q.get('glow') === 'flat' ? q.get('glow') : '', calm: CALM, world: q.get('world') !== '0', neon: pinNeon, flash: FLASH ? 1 : 0.35 }); }
   catch { app.replaceChildren(h('p.sw-nogl', 'This browser can’t draw the lab (no WebGL).')); return; }
   view.setPaint(paint);
   window.__sw.view = view;

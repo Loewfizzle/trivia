@@ -20,6 +20,8 @@ Nothing genuinely new to decide. What only your phone + your eyes can say:
 3. **THE TITLE** — the logo by day sits on a soft dark band (your rule); by night straight over the sky:
    `https://www.neonspeakeasy.com/sideways-lab?look=day` · `https://www.neonspeakeasy.com/sideways-lab?look=night`.
 4. **P3's hook, a first taste:** the bridge's neon runs along it at GEAR UP — `https://www.neonspeakeasy.com/sideways-lab?bot=ace&seed=7&look=night&gear=flash`.
+5. **THE NEON PALETTES (your add-on):** which pairs you like, which you would cut, and whether a HAIRPIN's chevrons staying hot red in
+   every pair is right (my call — the one warning colour). The eight, pinned: `https://www.neonspeakeasy.com/sideways-lab?look=night&neon=1` … `&neon=8`.
 
 ## DRAW CALLS + FRAME BUDGET
 (The beelink — Chromium with the GPU, 390 × 844, THE CANVAS AT 3× = 1170 × 2532; `sideways-lab.mjs --only=speed,stutters,alloc,world,road`.)
@@ -48,6 +50,7 @@ its shadow + 2 · a billboard's frame + face + its shadow + 3.
 - the late road with the world round it (hairpins, chevrons, towers, billboards): `https://www.neonspeakeasy.com/sideways-lab?bot=ace&from=4&look=night`
 - every sky stage under the world: `https://www.neonspeakeasy.com/sideways-lab?look=day&stage=3` (1 … 4; `look=night` for the night's four)
 - the world OFF (P2B's roadside — the A/B): `https://www.neonspeakeasy.com/sideways-lab?world=0`
+- THE NEON PALETTES — a ghost drives through the GEAR UPs, a new pair each: `https://www.neonspeakeasy.com/sideways-lab?bot=ace&look=night` (a new seed a visit: other colours each time) · one pair pinned (1 MIAMI · 2 SUNSET · 3 ULTRAVIOLET · 4 TOXIC · 5 GOLD RUSH · 6 ICE · 7 LAGOON · 8 EMBER): `https://www.neonspeakeasy.com/sideways-lab?look=night&neon=5` · a pair on a sky of your choice: `https://www.neonspeakeasy.com/sideways-lab?look=night&neon=4&stage=2` · the day's pastels: `https://www.neonspeakeasy.com/sideways-lab?bot=ace&seed=7&look=day&neon=3`
 
 ## WHAT WAS BUILT
 - **Step 0:** your verdict → `docs/games/plan.md`; the lab export (0 open FIX marks); the inbox (no open SIDEWAYS add-on).
@@ -85,6 +88,37 @@ its shadow + 2 · a billboard's frame + face + its shadow + 3.
   TO DRIFT, ONE pink bar (TAP TO DRIVE — the shell's end-screen bar: a rounded rectangle), THE STEERING's setting.
 - **GROUP 5 — BUDGET + TESTS + DOCS:** below; `docs/sideways.md` (THE WORLD, the title, the assets + every credit, the proofs), this
   log, ROADMAP + its history, `docs/testing.md`, CLAUDE.md (its two SIDEWAYS lines — no new line).
+
+## THE ADD-ON — THE NEON PALETTES (the owner, Dec 4, by chat after the first push: "always the same pink + cyan — I'm sick of those two colours")
+Built as this pass's next group, with its own final runs + the pass's SECOND (and last) tagged push. The add-on was typed into the chat
+(the inbox file had no entry for it — the inbox's own fallback).
+- **THE PAIRS** (`world.js#NEONS` — eight; left tube · right tube): MIAMI (pink · cyan — now one of many) · SUNSET (orange · hot pink) ·
+  ULTRAVIOLET (violet · electric blue) · TOXIC (lime · teal) · GOLD RUSH (gold · crimson) · ICE (white · ice blue) — your six — +
+  LAGOON (coral · aqua) · EMBER (flame · lemon), which read well.
+- **WHAT WEARS THE PAIR:** the two barrier tubes + their wet gloss · the bridge's tower outlines, cable lights, hangers and rails · the
+  towers through the clouds' trims · the lamp heads + their pools (each its side's colour, lightened) · the chevrons' night glow · the
+  car's underglow + its skid's ember.
+- **THE PROGRESSION** (`scenery.js#neonAt` — pure, in the cross-engine sweep): the first pair is picked from the seed, and so is the
+  order — everyone on a seed sees the same colours; a new pair every GEAR UP, never the same twice running.
+- **READABILITY FIRST — THE TESTED TABLE** (`scenery.js#NEON_OK`): every pair was MEASURED on every night stage at 390 (the finished
+  picture: each tube's pixels against what lies beside it, ΔE) and LOOKED AT (32 shots, four sheets). Dropped where they blend in:
+  **the magenta sky** — MIAMI, SUNSET, GOLD RUSH, LAGOON (pink, hot pink, crimson, coral on a pink sky; SUNSET measured 24) · **the
+  teal sky** — MIAMI, ICE (cyan + ice blue on a teal sea) · **the purple sky** — ULTRAVIOLET (violet + blue are that sky). Midnight
+  takes all eight. Every pair plays on at least two skies; MIAMI on two of four.
+- **THE WAVE:** at every GEAR UP `view.bridgeFlash` carries the new pair UP the bridge with the sky's two-second crossfade — behind its
+  front the new colours, ahead of it the old ones still (read off the picture: thousands of new-colour pixels below the front, none
+  above; the reverse for the old pair). `?gear=flash` makes the front a bright one (P3's hook).
+- **DAY — softer:** the bridge's accents + the barriers' paint are the pair's PASTELS (MIAMI's = your paintings' salmon + mint); the
+  road's painted edge lines stay white.
+- **COSMETIC ONLY + ZERO GARBAGE:** view-side, from the seed + the stage — the engine, the replay and the hash are untouched (LOG V3;
+  the cross-engine sweep's course sum is P2B's). Every neon is a uniform: a GEAR UP copies a few colours — no object made, no program
+  compiled, no picture uploaded (counted across two GEAR UPs). `?neon=1..8` pins one pair.
+- **Calls (yours to overrule):** a HAIRPIN's chevrons stay HOT RED in every pair (the one warning colour — an ordinary sharp corner's
+  take the pair's first colour) · the lamp heads are their side's colour lightened 45 % toward white (a lamp still reads as a lamp) ·
+  the car's PAINT stays the car's (`?paint=`): only its underglow + its skid's ember follow the pair · the towers through the clouds
+  wear the pair too (P2C's first push gave them pink / cyan / amber / violet of their own) · the pairs are the same by day and by
+  night for a seed (the day shows their pastels) · two more pairs than you named (LAGOON, EMBER) — cut them by taking them out of
+  `NEON_OK`.
 
 ## CALLS I MADE (yours to overrule)
 - **The head fades over the car** (above) — the prompt's own way out ("shape or fade what's near the camera"). The legs are the
@@ -162,3 +196,26 @@ its shadow + 2 · a billboard's frame + face + its shadow + 3.
   road, the engine and the bots are P2B's bit for bit — the cross-engine sweep's course sum is unchanged).
 - **THE SERVERS:** this pass started its own `serve.mjs` on :5173 (plain, then `--emu`), a second one on :5174 for the A/B worktree,
   and the emulators — ALL STOPPED by their PIDs, the worktree removed. Only the owner's preview on :5190 is running (it was before).
+
+## THE ADD-ON's FINAL RUNS (the neon palettes — on the final code, the beelink; they replace the numbers above where they differ)
+- **Unit** `node --test tests/*.test.mjs`: **3,313 / 3,313** (`tests/sideways-neon.test.mjs` is new: the pairs, the tested table's
+  shape, the seeded progression over 600 seeds × 24 stages, cosmetic only, every neon a uniform).
+- **Cross-engine** `sideways-cross.mjs`: **16 / 16** — THE SCENERY's sum now folds the NEON PAIR of each of the first 40 stages:
+  Node = Chromium = WebKit; THE COURSE's sum is unchanged (the road, the engine, the hash are untouched).
+- **The lab E2E** `sideways-lab.mjs`, whole: **497 / 497 — ALL GREEN** (the real-touch `run` check at its slower test car: 5 corners).
+  - **`neon` (new, 30 checks + 43 shots):** THE TESTED TABLE measured again in this run — purple: MIAMI 42 · SUNSET 51 · TOXIC 103 ·
+    GOLD RUSH 58 · ICE 64 · LAGOON 64 · EMBER 82 · magenta: ULTRAVIOLET 61 · TOXIC 106 · ICE 67 · EMBER 60 · teal: SUNSET 79 ·
+    ULTRAVIOLET 58 · TOXIC 51 · GOLD RUSH 88 · LAGOON 61 · EMBER 90 · midnight: 55 … 94 (the line: 32; the dropped ones: SUNSET 24,
+    ICE 33, MIAMI 37, GOLD RUSH 38, LAGOON 43 on the skies they blend into). THE PROGRESSION: seed 7 EMBER → ICE → ULTRAVIOLET ·
+    seed 31 EMBER → ULTRAVIOLET → SUNSET — each `neonAt`'s own. THE WAVE read off the picture: below its front 7,000 + pixels of the
+    new pair and 0 of the old; above it 19,000 + of the old and 0 of the new. Two pairs changed: 29 → 29 programs, textures
+    unchanged. `?neon=6` pins ICE through a GEAR UP. The day's eight pastel bridges; the road's edge line 7 levels from neutral.
+  - **`ghost`:** 0 stray glow cells, each size twice (the world off + on) — its sources follow the pair.
+  - **`speed` · `stutters` · `alloc`:** 60.0 fps at 4× CPU, 0 of 1,172 frames over 20 ms (night + day, the real car + the box; 40 / 34
+    draw calls at the most — the palettes add none); a whole 75 s run at 4× CPU through 3 GEAR UPs (three pair changes): **0 of 4,513
+    (night) · 0 of 4,533 (day)**; the lab's own garbage 1.3 / 1.7 KB a second, three.js 47.4 / 29.0.
+- **The smoke test**: **33 / 33**, with THE PAGES LOAD, on fresh emulators.
+- **THE SERVERS:** the add-on started its own `serve.mjs` on :5173 (plain, then `--emu`) + the emulators — ALL STOPPED by their PIDs.
+  Only the owner's preview on :5190 is running.
+- **The look:** `Downloads\NEON\sideways-p2c\` — `sheet-neon-sky-1 … 4.jpg` (the eight pairs on each night stage),
+  `sheet-neon-day.jpg` (the eight pastel bridges), `sheet-neon-wave.jpg` (the wave at GEAR UP).

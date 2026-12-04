@@ -229,7 +229,9 @@ test('THE LOOK: the phone\'s GAME LOOK read live (kit/look.js), ?look= forces; D
   assert.match(view, /m\.renderOrder = occluder \? -1 : 0;/, 'the occluders first');
   assert.match(view, /const a = new THREE\.WebGLRenderTarget\(4, 4, \{ \.\.\.opt, depthBuffer: true \}\)/, 'the glow target has a depth buffer');
   assert.match(view, /if \(look === 'night' && !plain\) bloom\.composite\(\);/, 'the ghost test\'s second picture: the same frame without the glow');
-  assert.match(view, /const topGlowM = new THREE\.MeshBasicMaterial/, 'THE BLOOM PASS DRAWS TWINS: the glow layer has its own materials');
+  // (the neon palettes: the tubes are a shader of their own — the pair's two colours are uniforms; the twin still has ITS OWN material)
+  assert.match(view, /const topGlowM = new THREE\.ShaderMaterial\(\{ vertexShader: TUBE_V, fragmentShader: TUBE_F, uniforms: tubeU, fog: false \}\);/, 'THE BLOOM PASS DRAWS TWINS: the glow layer has its own materials');
+  assert.match(view, /const topNightM = new THREE\.ShaderMaterial\(\{ vertexShader: TUBE_V, fragmentShader: TUBE_F, uniforms: tubeU, fog: false \}\);/);
   assert.match(view, /a\.setSize\(Math\.max\(2, w >> 1\), Math\.max\(2, h >> 1\)\); b\.setSize\(Math\.max\(2, w >> 2\)/, 'the bloom at half + quarter size');
   assert.match(view, /antialias: antialias == null \? devDpr < 2 : !!antialias/, 'NO MSAA ON A SHARP SCREEN');
 });
@@ -273,7 +275,7 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   assert.match(view, /float dash = \(1\.0 - smoothstep\(0\.125 - aa, 0\.125 \+ aa, abs\(ad - hw \/ 3\.0\)\)\) \* step\(fract\(vLane\.z \/ 8\.0\), 0\.5\);/, 'the lane dashes: 4 m on, 4 m off');
   assert.match(view, /diffuseColor\.rgb = mix\(diffuseColor\.rgb, diffuse, swPaint\);/, 'the paint goes on top of the asphalt');
   assert.match(view, /swRough = sampledDiffuseColor\.a;/, 'the roughness rides in the colour picture\'s alpha');
-  assert.match(view, /if \(uNight > 0\.5\) \{/); assert.match(view, /vec3 g = uPink \* exp\(-\(vLane\.x \+ foot\) \/ 2\.3\) \+ uCyan \* exp\(-\(foot - vLane\.x\) \/ 2\.3\);/, 'NIGHT GLOSS: the tubes\' colours along the road\'s edges');
+  assert.match(view, /if \(uNight > 0\.5\) \{/); assert.match(view, /vec3 g = mix\(uNA1, uNA0, old\) \* 0\.5 \* exp\(-\(vLane\.x \+ foot\) \/ 2\.3\) \+ mix\(uNB1, uNB0, old\) \* 0\.5 \* exp\(-\(foot - vLane\.x\) \/ 2\.3\);/, 'NIGHT GLOSS: the tubes\' colours along the road\'s edges (the neon pair\'s — the new one behind the wave)');
   assert.match(view, /float fw = max\(ah, 0\.0\);/, '… the headlights\' lane (never a negative width behind the car: that was a NaN)'); assert.match(view, /totalEmissiveRadiance \+= g \* wet \* uGloss \* \(1\.0 - 0\.6 \* swPaint\);/);
   const frame = view.slice(view.indexOf('    frame(d, plain = false) {'), view.indexOf('    meter,\n'));
   assert.equal((frame.match(/renderer\.render\(/g) || []).length, 2, 'NO SECOND RENDER for the gloss: a frame still draws the soft pass + the world, nothing more (+ the glow\'s own pass by night)');
@@ -292,7 +294,8 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   assert.match(props, /import \{ reader \} from '\.\/car\.js';/); assert.match(props, /lamp: build\(lamp, LAMP_SCALE, u => \(u > 0\.5 \? 1 : 0\)\),/); assert.match(lab, /try \{ props = await loadProps\(\); \} catch \{ props = boxProps\(\); app\.dataset\.props = 'box'; \}/);
   // the chevrons' picture: four faces, two bold arrows each
   assert.match(view, /cell\(0, 0, '#ffd21f', '#0c0c10', '#0c0c10'\); cell\(CW, 0, '#e3242f', '#ffffff', '#ffffff'\);/, 'by day: black on yellow · a hairpin\'s white on red');
-  assert.match(view, /cell\(0, CH, '#0b0a14', '#ffc12a', '#2a2238'\); cell\(CW, CH, '#0b0a14', '#ff3355', '#2a2238'\);/, 'by night: amber neon · a hairpin\'s hot red');
+  assert.match(view, /cell\(0, CH, '#0b0a14', '#ffffff', '#3a3348'\); cell\(CW, CH, '#0b0a14', '#ff3355', '#2a2238'\);/, 'by night: a sharp corner\'s arrows drawn WHITE (the shader gives them the neon pair\'s first colour) · a hairpin\'s hot red, always');
+  assert.match(view, /gl_FragColor = vec4\(texture2D\(tSign, vUv\)\.rgb \* uK \* mix\(vec3\(1\.0\), uInk, vInk\), 1\.0\);/); assert.match(view, /vInk = uNight \* \(1\.0 - step\(1\.5, abs\(aDir\)\)\);/);
 });
 
 test('THE CALM CAMERA (P2B — ?cam=calm): half the sideways lead, eased in, no shake, no body roll — the normal camera unchanged', () => {

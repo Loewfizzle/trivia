@@ -243,7 +243,9 @@ test('THE WORLD in the view (as source): one or two draws a piece, twins that ri
   assert.match(view, /bridgeU\.uHead\.value\.x = cz;/, 'the car\'s place, every frame');
   assert.match(view, /uHead: \{ value: new THREE\.Vector4\(0, BRIDGE\.fadeFrom, BRIDGE\.fadeTo, 0\) \}/);
   // THE FLASH: P3's hook, wired
-  assert.match(view, /bridgeFlash\(t\) \{ NUM\[2\] = t; \}/); assert.match(lab, /const FLASH = q\.get\('gear'\) === 'flash'/); assert.match(lab, /if \(FLASH\) view\.bridgeFlash\(/);
+  // (the neon palettes: the hook runs at EVERY GEAR UP — it carries the new pair up the bridge; ?gear=flash makes its front a bright one)
+  assert.match(view, /bridgeFlash\(t\) \{ NUM\[2\] = t < 0 \|\| t >= 1 \? -1 : t; \}/); assert.match(lab, /const FLASH = q\.get\('gear'\) === 'flash'/);
+  assert.match(lab, /view\.bridgeFlash\(state === 'run' && K\.gearTick >= 0 \? \(K\.t - K\.gearTick\) \/ FADE_TICKS : -1\);/); assert.match(lab, /flash: FLASH \? 1 : 0\.35/);
   // THE TOWERS: in THE SOFT PASS (half size, under the road), between the lower clouds and the near ones; their glow kept under the horizon line
   assert.match(view, /skyline\.renderOrder = -4; skyline\.visible = false; soft\.add\(skyline\);/); assert.match(view, /clouds\.renderOrder = -5;/); assert.match(view, /cloudsNear\.renderOrder = -3;/);
   assert.match(view, /const softRT = new THREE\.WebGLRenderTarget\(4, 4, \{ depthBuffer: true,/, 'the towers are solid shapes: the soft pass has a depth buffer');

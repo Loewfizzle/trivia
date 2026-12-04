@@ -8,7 +8,7 @@ service worker, nothing of this game).
 | pass | date | log | what |
 | --- | --- | --- | --- |
 | P1 — THE FEEL LAB | Dec 3 2026 | `docs/games/passes/sideways-p1.md` | the pure integer engine (the baked direction table, THE COURSE, THE DRIFT, THE REPLAY), THE SIM + the ghost bots, /sideways-lab (the input, the view by day + night, THE FEEL METER, the switches, THE REPLAY LINE), the real car |
-| P2C — THE WORLD | Dec 4 2026 | `docs/games/passes/sideways-p2c.md` | THE BRIDGE (the owner's paintings built in code: two stepped Art Deco towers, the arch + the sunburst crown that fade over the car, sweeping cables, even hangers; neon + strings of lights by night; `bridgeFlash` — P3's hook) · THE TOWERS THROUGH THE CLOUDS (six variants, in the soft pass, following the sky's stage) · THE BILLBOARDS (Kenney's frame, three pictures) · THE TITLE SCREEN (the logo "DRIFT", its black gone; ONE pink bar) · THE SCENERY (where it all stands = f(the course), pure) |
+| P2C — THE WORLD | Dec 4 2026 | `docs/games/passes/sideways-p2c.md` | THE BRIDGE (the owner's paintings built in code: two stepped Art Deco towers, the arch + the sunburst crown that fade over the car, sweeping cables, even hangers; neon + strings of lights by night; `bridgeFlash` — P3's hook) · THE TOWERS THROUGH THE CLOUDS (six variants, in the soft pass, following the sky's stage) · THE BILLBOARDS (Kenney's frame, three pictures) · THE TITLE SCREEN (the logo "DRIFT", its black gone; ONE pink bar) · THE SCENERY (where it all stands = f(the course), pure) · **the add-on: THE NEON PALETTES** (eight pairs, a new one every GEAR UP from the seed, a tested table a sky stage, the wave up the bridge, pastels by day — every neon a uniform) |
 | P2B — THE TUNE + THE ROAD | Dec 4 2026 | `docs/games/passes/sideways-p2b.md` | THE GHOSTING found + proven gone (the glow's twins + a depth pre-pass) · THE STEERING = A PLAYER SETTING (TWO THUMBS · ONE THUMB; NEXT dropped; LOG V3) · THE RETUNE (the bots re-ranked to real thumbs, a fast start, steeper + shorter stages, hairpins + S-bends + back-to-back corners, a narrower deck) · THE CALM CAMERA · THE ROAD (real asphalt + concrete, the paint by the shader, night gloss, street lamps, chevron signs from the course) |
 | P2A — THE FEEL FIXES + THE SKY | Dec 3 2026 | `docs/games/passes/sideways-p2a.md` | THE STEERING (ROAD-AHEAD · SPLIT · NEXT — part of the run), THE LOG V2 (the input events), THE STAGES + THE BRIDGES + GEAR UP, THE SKY (8 stages, the crossfade), THE WATER (mirrors the sky), THE CLOUDS, a placeholder bridge, FULL SHARPNESS + the soft pass + the tiers, THE STUTTER METER + the warm-up, NO PILLS |
 
@@ -300,7 +300,7 @@ things: this browser's best score (`localStorage sw:lab:best`) + its steering ch
   `?look=day|night` · `?stage=1..4` (pins a sky stage) · `?from=N` (start N stages up; ≥ 8 = the hardest road) · `?car=box` ·
   `?paint=<hex>` · `?turn=N` · `?grip=N` · `?assist=N` (0 = off) · `?speed=<percent>` · `?tier=0|1|2` · `?dpr=N` · `?aa=0|1` ·
   `?bot=ace|great|decent|first|novice` (a ghost drives — the tests' + the speed check's driver) · `?panel=1` · `?live=1` ·
-  (P2C) `?gear=flash` (THE BRIDGE's FLASH at GEAR UP — P3's hook, a simple version) · `?world=0` (THE WORLD off — no bridge, no
+  (P2C) `?neon=1..8` (THE NEON PALETTES: pins one pair) · `?gear=flash` (the GEAR UP wave's front flashes BRIGHT — P3's hook) · `?world=0` (THE WORLD off — no bridge, no
   towers, no billboards: P2B's roadside, the A/B).
 
 ## THE VIEW (`view.js`)
@@ -440,9 +440,9 @@ answers are the same on a road built no further than a run has it).
     WHOLE it hides a strip of the bridge's own straight, never nearer than ≈ 20 m ahead of the car.
   - **ONE instanced draw** (a unit box a block; + its twin by night, + its shadow by day: the legs, the cables and the head cast on
     the deck). A new bridge in the window = ONE copy of its template into the blocks' buffers (four typed-array `set`s).
-  - **THE FLASH — P3's hook:** `view.bridgeFlash(t)` — the neon runs along the cables + the towers in sequence, `t` = its place along
-    the bridge (0 the near end … 1 the far end; under 0 = none). A simple version is wired: `?gear=flash` runs it once at GEAR UP
-    (84 ticks). P3 gives it its sound + its shape.
+  - **THE FLASH — P3's hook:** `view.bridgeFlash(t)` — since the neon palettes it runs at EVERY GEAR UP and carries the NEW PAIR up
+    the cables + the towers + the barriers ("THE NEON PALETTES" — THE WAVE), `t` = 0 … 1 with the sky's crossfade (under 0 = none);
+    its front flashes softly, `?gear=flash` makes it a bright one. P3 gives it its sound + its shape.
 - **THE TOWERS THROUGH THE CLOUDS:** Art Deco skyscraper TOPS rising out of the cloud layer beside the highway — stepped setbacks,
   vertical fins, spires, a sunburst or a stepped crown: **six variants** (the ziggurat · the sunburst · the shoulders · the cross ·
   the stepped crown · the obelisk; 19 – 28 blocks each), five pastel tints, four neon pairs. `scenery.js#towerAt`: a slot every 20 m
@@ -472,6 +472,61 @@ answers are the same on a road built no further than a run has it).
   - **Instanced:** the frames (the lamps' own material + shadow), the faces (ONE 640 × 1080 picture holds the three), the faces'
     twin (by night the faces are lit + glow softly through the bloom).
 - **THE TITLE SCREEN** — "THE LAB" above.
+
+## THE NEON PALETTES (P2C add-on — the owner, Dec 4: "always the same pink + cyan — I'm sick of those two colours")
+**The neon is a PAIR** — its first colour the LEFT barrier tube's, its second the right one's — and **every GEAR UP switches to another.**
+COSMETIC ONLY, view-side: the engine, the replay and the hash never read it (LOG V3 stays; a unit test holds the five rule files apart).
+
+| # | pair (`world.js#NEONS`) | night: left · right | day: its pastels |
+| ---: | --- | --- | --- |
+| 1 | MIAMI | pink `#ff3fc0` · cyan `#2fe9ff` | the paintings' salmon + mint |
+| 2 | SUNSET | orange `#ff8a1f` · hot pink `#ff2f8e` | apricot · rose |
+| 3 | ULTRAVIOLET | violet `#a64dff` · electric blue `#2f7bff` | lilac · periwinkle |
+| 4 | TOXIC | lime `#b6ff2e` · teal `#19e6c2` | pistachio · mint |
+| 5 | GOLD RUSH | gold `#ffc928` · crimson `#ff2a4f` | butter · rose |
+| 6 | ICE | white `#f4fbff` · ice blue `#8fd8ff` | cream · powder blue |
+| 7 | LAGOON | coral `#ff6f61` · aqua `#27f0d8` | salmon · mint |
+| 8 | EMBER | flame `#ff5a2a` · lemon `#ffe14a` | apricot · butter |
+
+- **WHAT WEARS THE PAIR** (by night): the two barrier tubes + their wet gloss on the asphalt · the bridge's tower outlines (rims, fins,
+  arch, sunburst), its cable lights, its hangers, its walks' rails · the towers through the clouds' trims (each tower deals the pair
+  one of four ways) · the street lamps' glass + their pools (a lamp takes ITS SIDE's colour, lightened — it still reads as a lamp) ·
+  the chevrons' glow (a sharp corner's arrows = the pair's first colour; **a hairpin's stay hot red in every pair** — the one warning
+  colour) · the car's underglow (first colour) + its skid's ember (second). NOT the car's paint (`?paint=`), its head + tail lamps,
+  the windows, the billboards, the title's logo.
+- **THE PROGRESSION** (`scenery.js#neonAt(sd, stage)` — PURE, whole numbers, in the cross-engine sweep): the pair of a stage = a hash
+  of the run's seed + the stage, taken from THAT SKY STAGE's list; never the same pair twice running. **The first pair is the seed's
+  and so is the order** — everyone on a seed sees the same colours (a match, the daily), and runs rarely look alike (600 seeds: 400 +
+  different first-six orders).
+- **READABILITY FIRST — THE TESTED TABLE** (`scenery.js#NEON_OK`): the barrier tubes ARE the road's edge, so a pair may only appear on
+  the sky stages where both its colours stay clear of that stage's sky, clouds and sea. Measured off the finished picture (the lab
+  E2E's `neon` section: every pair on every night stage at 390, each tube's own pixels against what lies just outside its barrier —
+  ΔE, CIE Lab, the 10th percentile of the pair's weaker tube; the line: 32) AND looked at (32 shots — the owner's rule: a pair that
+  blends in is dropped):
+
+| night sky | may wear | dropped there (ΔE — why) |
+| --- | --- | --- |
+| 1 purple | MIAMI 42 · SUNSET 52 · TOXIC 103 · GOLD RUSH 75 · ICE 64 · LAGOON 59 · EMBER 82 | ULTRAVIOLET 45 — violet + blue ARE that sky (by eye) |
+| 2 magenta | ULTRAVIOLET 61 · TOXIC 106 · ICE 69 · EMBER 55 | SUNSET 24 · MIAMI 37 · GOLD RUSH 41 · LAGOON 42 — pink, crimson, coral on a pink sky |
+| 3 teal | SUNSET 79 · ULTRAVIOLET 58 · TOXIC 62 · GOLD RUSH 88 · LAGOON 61 · EMBER 90 | ICE 33 – 41 · MIAMI 49 — ice blue + cyan on a teal sea (MIAMI by eye) |
+| 4 midnight | all eight (57 … 94) | — |
+
+  MIAMI is one of many now: two skies of four. (A reading moves with the frame it is taken on — ICE on teal read 33, then 41, then 33;
+  GOLD RUSH on purple 75, then 58. Across three runs the weakest pair the table allows read 42 every time.)
+- **THE WAVE** (`view.bridgeFlash(t)` — P3's hook, driven at EVERY GEAR UP now, with the sky's own two-second crossfade): the new pair
+  runs UP the bridge from its near end — its front climbs the cables, the towers and the barriers' tubes (3 bridge lengths in the 2 s:
+  past the far end and everything the screen shows beyond it); **behind the front the NEW pair, ahead of it the old one still**, the
+  front itself a flash (soft; `?gear=flash` = a bright one). The tubes, the road's gloss and the bridge's blocks read ONE vector
+  (`waveU`); everything with no place along the bridge (the towers, the lamps, the chevrons, the car) takes the two pairs crossfaded
+  with the sky.
+- **DAY — softer:** the bridge's accents (its rims, fins, sunburst, finials) are the pair's PASTELS (each colour 56 % of the way to the
+  bridge's cream; MIAMI's are the paintings' own salmon + mint), the barrier tops' paint the same pastels half way again to the cream
+  they were; **the road's painted edge lines stay crisp white** (the surface's own paint — untouched; the E2E reads one beside the car).
+- **EVERY NEON IS A UNIFORM — nothing is rebuilt:** a block's neon is a ROLE in its instance data (`[first, second, 0]`), a trim's day
+  colour an accent ROLE, a tube's vertex its SIDE — never a colour. A GEAR UP copies a few colours into uniforms that are already there
+  (`paintStage`: no object made, no program, no picture — the E2E counts both across two GEAR UPs).
+- **The lab:** `?neon=1..8` pins one pair for the whole run (any sky — the shots' switch); the panel's line names the pair; without
+  it, the seed's own progression.
 
 ## THE ASSETS (P2A — `python -P -E scripts/build-sideways-assets.py` COPIES the owner's delivery; `Downloads\grok\sideways` is only read)
 - **`assets/sideways/sky/night-1 … night-4.webp` · `day-1 … day-4.webp`** — THE 8 STAGES (made with Grok for this game: no credit
@@ -545,6 +600,7 @@ answers are the same on a road built no further than a run has it).
 | THE BRIDGE's READABILITY (every frame of the crossing, 390 / 402 / 430, day + night — ≈ 860 frames each) | the legs over the car: **0** frames · over the road ahead: **0** · THE HEAD over the car while any of it shows: **0** (its shape IS between the camera and the car for ≈ 65 frames — it has faded to 0.000 by then) · the road within 12 m of the car under a head that shows: **0** · a WHOLE head is on screen for ≈ 210 frames (3.5 s over the two towers); the nearest road under one is 20 m ahead, on the bridge's own straight |
 | THE GHOSTING, re-proven with the world | **0** stray glow cells — `?world=0` (the road's tubes alone: P2B's proof as it was) AND with the world on (its 400 – 900 glowing points each a source), 8 pictures a size at 390 / 402 / 430 |
 | THE TITLE — the black vanished (the same frame without the logo, then with it) | NIGHT: **0** pixels darker in all three channels, the quad's outer ring unchanged (0 levels), nothing changed outside it · DAY: the ring unchanged (0 – 1 levels), the margin ≈ 12 % darker (the soft backing), its steepest step 3 % a pixel · the logo drawn at 1,101 – 1,212 of its own 1,266 px on the phones (640 on the wide window): never upscaled |
+| THE NEON PALETTES (the add-on) | 8 pairs; the weakest pair the table allows on any sky reads ΔE 42 (the line 32; SUNSET on magenta, dropped: 24); THE WAVE read off the picture: 7,000 + pixels of the new pair below its front and 0 of the old, 19,000 + of the old above it and 0 of the new; two pair changes: 0 programs compiled, 0 pictures uploaded; a whole 75 s run at 4× CPU through three pair changes: 0 of 4,513 (night) · 0 of 4,533 (day) frames over 20 ms; the palettes add no draw call |
 | the cross-engine sweep | 240 seeds × both steering modes × every stage + THE COURSE (unchanged: 9 bridges, 153 – 195 signs in 6 km) + **THE SCENERY** (7 – 8 bridges' towers, 322 – 351 towers through the clouds, 12 – 15 billboards in 5.5 km on three seeds): Node = Chromium = WebKit, number for number |
 | the world's files | + 305 KB on the lab's first visit: the logo 225 KB (lossless) · the billboards' faces 68 KB · the billboard's model 12 KB. The bridge + the towers ship no file |
 
@@ -598,12 +654,25 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   resizes the logo; the credits in the repo AND on the page) · THE WORLD + THE TITLE in the view as source (one draw a piece + its
   twin, the head's fade in the picture + the twin + the shadow, the towers in the soft pass, the glow's cut at the horizon, the
   blend, the backing, ONE pink bar, no pills, everything warmed behind the opening, the skyline's layout garbage-free).
+- `tests/sideways-neon.test.mjs` (the add-on) — THE PAIRS (eight; MIAMI = P2B's pink + cyan to the bit; no two pairs alike; a pair's
+  two tubes clearly two colours; the day's pastels softer) · THE TESTED TABLE (a list a sky stage, four pairs or more in each, every
+  pair in play somewhere, the dropped ones stay dropped; a coarse net against the stage's palette colours — the proof is the
+  browser's) · THE PROGRESSION (600 seeds × 24 stages: the same answer whenever asked, from its sky's list, never the same twice
+  running, every allowed pair opens runs, 400 + different orders) · COSMETIC ONLY (the five rule files know nothing of it; LOG V3;
+  replay = live; the bridge's + the towers' neon are ROLES, never colours) · EVERY NEON IS A UNIFORM, as source (who reads the pair,
+  the wave, the day's paint, `paintStage` makes no object, `?neon=`).
 - `tests/integration/sideways-cross.mjs "<chromium>"` — Node = Chromium = WebKit (both modes, the stages, the course itself with its
   meaner corners + chevrons; **P2C: THE SCENERY** — the bridges' towers, the towers through the clouds, the billboards of 5.5 km on
-  three seeds, number for number).
+  three seeds, number for number; the add-on: the NEON PAIR of each of the first 40 stages).
 - `tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=…]` — the lab in a real browser (sections: load · input ·
   run · out · **steer** (+ THE SETTING by real touches) · sky · **ghost** · **road** · look · **camera** (+ the calm camera) ·
-  **world** · **title** (P2C) · shots · speed · stutters · alloc · webkit).
+  **world** · **neon** · **title** (P2C) · shots · speed · stutters · alloc · webkit).
+  - **`neon` (the add-on):** THE TESTED TABLE measured — every pair on every night stage at 390 (`?neon=` + `?stage=`), the picture
+    without the bloom read: each tube's own pixels against the pixels 9 – 23 pt outside its barrier → ΔE (CIE76); every pair the
+    table allows must clear the line (32) + the 32 shots; THE PROGRESSION on two seeds through two GEAR UPs (each stage's pair =
+    `neonAt` on the page's own course, a new one each time); **THE WAVE read off the picture** mid-sweep (below its front the tubes
+    are the NEW pair's exact colours, above it the old one's: thousands of pixels each, none of the other); nothing compiled, nothing
+    uploaded; `?neon=6` pins ICE through a GEAR UP; the day's eight pastel bridges + the road's edge line still neutral white.
   - **`world` (P2C):** at 390 / 402 / 430, night + day, a ghost drives to the first bridge and across it. PLACED FROM THE COURSE:
     every new window, the view's towers / billboards / bridge are read against `scenery.js` on the page's own course (place,
     variant, tip · sample, side, face, outside the barrier · first sample, place, row). **THE BRIDGE's READABILITY, every frame:**
