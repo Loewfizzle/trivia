@@ -1,43 +1,44 @@
-// SIDEWAYS — THE COURSE (P1 — docs/sideways.md "THE COURSE"): the road = f(seed). PURE + INTEGERS ONLY + CROSS-ENGINE SAFE (shifts, xors,
-// Math.imul, + − ×, an integer division of small integers through Math.floor — never a sine, a root, a float in the state, a clock or a dice
-// that is not the seed's). The road is its CENTRE LINE, one sample every half metre: straights + corners (a corner = the heading stepping
-// the same amount every sample). It is built AHEAD lazily, into a ring (zero garbage for ever): the same samples whoever asks, whenever.
-//   createCourse() · resetCourse(C, seed, T) · ensure(C, upTo) · curveAt(col, metres)
+// SIDEWAYS — THE COURSE (P1 + P2A — docs/sideways.md "THE COURSE" · "THE STAGES"): the road = f(seed). PURE + INTEGERS ONLY + CROSS-ENGINE
+// SAFE (shifts, xors, Math.imul, + − ×, an integer division of small integers through Math.floor — never a sine, a root, a float in the
+// state, a clock or a dice that is not the seed's). The road is its CENTRE LINE, one sample every half metre: straights + corners (a corner
+// = the heading stepping the same amount every sample). It is built AHEAD lazily, into a ring (zero garbage for ever): the same samples
+// whoever asks, whenever.
+// THE STAGES (P2A): the road is a run of STAGES — each a run of corners at ONE speed, ending on a BRIDGE (a straight, STRAIGHT UP THE SCREEN:
+// the stage's last corner is THE RETURN, it brings the heading back to exactly 0). Part way across the bridge = GEAR UP: from there the
+// speed + the width climb to the next stage's (a straight line across the rest of the span) — the next stage is faster + harder.
+//   createCourse() · resetCourse(C, seed, T) · ensure(C, upTo) · stageRow(stage)
 // A sample k (read through `k & MASK` — the last RING samples are kept):
 //   px py   where the centre line is (FP)            ph   the heading of the piece from k to k + 1 (A16)
 //   pc      the heading's step a sample (0 on a straight, ± in a corner: its side)
 //   ps      the side of THE NEXT CORNER (+1 right, −1 left) — a corner is "next" until its last sample is behind
 //   pk      corners CLEARED once the car is at this sample (how many corners end at or before it)
-//   pw      the road's half width here (FP)
+//   pw      the road's half width here (FP)           pv   the car's speed here (FP a tick)
+//   pg      GEAR UPs behind this sample (the stage the car is in = pg + the lab's `from`)      pb   1 on a bridge
 import { hashString } from '../../core/rng.js';
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
-import { FP, DS, PER_M, RING, AHEAD, START_AT, DEG, RAD, CURVE, COL, TUNE } from './tuning.js';
+import { FP, DS, PER_M, RING, AHEAD, START_AT, DEG, RAD, TICK_HZ, STAGES, COL, GEAR_AT, RETURN_MIN, TUNE } from './tuning.js';
 
 export const MASK = RING - 1;
 const HALF = 1 << (SIN_SHIFT - 1);
 
-/** THE CURVE at a distance: column `col` at `d` metres (an integer; a straight line between two rows, the last row for ever after) */
-export function curveAt(col, d) {
-  const n = CURVE.length;
-  if (d <= CURVE[0][0]) return CURVE[0][col];
-  if (d >= CURVE[n - 1][0]) return CURVE[n - 1][col];
-  let j = 1;
-  while (CURVE[j][0] <= d) j++;
-  const a = CURVE[j - 1], b = CURVE[j];
-  return a[col] + Math.floor((b[col] - a[col]) * (d - a[0]) / (b[0] - a[0]));
-}
+/** THE STAGES' row of a stage (the last row for every stage past the table) */
+export function stageRow(stage) { return STAGES[stage < 0 ? 0 : stage >= STAGES.length ? STAGES.length - 1 : stage]; }
 
 export function createCourse() {
   return {
     px: new Int32Array(RING), py: new Int32Array(RING), ph: new Int32Array(RING), pc: new Int32Array(RING),
-    ps: new Int8Array(RING), pk: new Int32Array(RING), pw: new Int32Array(RING),
+    ps: new Int8Array(RING), pk: new Int32Array(RING), pw: new Int32Array(RING), pv: new Int32Array(RING),
+    pg: new Int32Array(RING), pb: new Int8Array(RING),
     n: 0,                       // samples built so far
     rng: 1, T: TUNE,
     gx: 0, gy: 0, gh: 0,        // the builder's pen
     left: 0, step: 0,           // the piece being drawn: samples left, the heading's step a sample (0 = a straight)
     side: 1, cn: 0, cstep: 0,   // the corner planned next: its side, its samples, its step
+    cx: 0,                      // … and how many of its first samples step one more (THE RETURN lands on straight-up exactly)
     done: 0,                    // corners finished
+    stg: 0, cleft: 0,           // the stage being drawn (GEAR UPs so far), its corners still to come
+    blen: 0, bl: 0,             // the bridge at the head of the straight being drawn: its samples, how many are left
   };
 }
 
@@ -48,36 +49,70 @@ const draw = C => (C.rng = nextRng(C.rng));
 /** a seeded whole number in lo … hi */
 const between = (C, lo, hi) => (hi <= lo ? lo : lo + draw(C) % (hi - lo + 1));
 
-/** plan the next corner (its side, angle, radius) + the straight in front of it; the straight starts now */
-function plan(C, first) {
-  const T = C.T, d = Math.floor(C.n / PER_M) + T.from;
-  // THE SIDE: mostly the other way than the last corner; the band decides when one side has no room
-  let side = first ? (draw(C) & 1 ? 1 : -1) : (draw(C) % 100 < T.alternate ? -C.side : C.side);
-  const aMin = curveAt(COL.a0, d) * DEG, aMax = curveAt(COL.a1, d) * DEG;
-  let room = side > 0 ? T.band - C.gh : T.band + C.gh;
-  if (room < aMin) { side = -side; room = side > 0 ? T.band - C.gh : T.band + C.gh; }
-  let ang = between(C, aMin, aMax);
-  if (ang > room) ang = room;
-  const R = between(C, curveAt(COL.r0, d), curveAt(COL.r1, d)) * FP;
-  const st = Math.floor(RAD * DS / R);                       // the heading's step a sample at this radius
-  let n = Math.floor(ang / st);
-  if (n < 2) n = 2;
-  C.side = side; C.cn = n; C.cstep = side * st;
-  C.left = (first ? T.open : between(C, curveAt(COL.s0, d), curveAt(COL.s1, d))) * PER_M;
+/** plan the next corner (its side, angle, radius) + the straight in front of it; the straight starts now. `fresh` = a stage's first corner
+ *  (either side); `open` = the run's opening straight */
+function plan(C, fresh, open) {
+  const T = C.T, S = stageRow(C.stg + T.from), gh = C.gh, off = gh < 0 ? 0 - gh : gh;
+  let side = C.side, ang = 0, exact = false;
+  if (C.cleft === 1 && off >= RETURN_MIN) { side = gh > 0 ? -1 : 1; ang = off; exact = true; }   // THE RETURN: back to straight up the screen, for the bridge
+  else {
+    if (C.cleft === 1) C.cleft = 2;                             // (too near straight-up for a corner to bring it back: one more corner first)
+    // THE SIDE: mostly the other way than the last corner; the band decides when one side has no room
+    side = fresh ? (draw(C) & 1 ? 1 : -1) : (draw(C) % 100 < T.alternate ? -C.side : C.side);
+    const aMin = S[COL.a0] * DEG, aMax = S[COL.a1] * DEG;
+    let room = side > 0 ? T.band - gh : T.band + gh;
+    if (room < aMin) { side = -side; room = side > 0 ? T.band - gh : T.band + gh; }
+    ang = between(C, aMin, aMax);
+    if (ang > room) ang = room;
+  }
+  const R = between(C, S[COL.r0], S[COL.r1]) * FP;
+  const st = Math.floor(RAD * DS / R);                         // the heading's step a sample at this radius
+  let n = Math.floor(ang / st), base = st, more = 0;
+  if (exact) {
+    // the whole angle, to the last unit: one sample more when it does not divide — every step ≤ the radius's own (never a tighter corner)
+    if (n * st !== ang) n++;
+    if (n < 1) n = 1;
+    base = Math.floor(ang / n); more = ang - base * n;
+  } else if (n < 2) n = 2;
+  C.side = side; C.cn = n; C.cstep = side * base; C.cx = more;
+  C.left = (open ? T.open : between(C, S[COL.s0], S[COL.s1])) * PER_M;
   C.step = 0;
 }
 
 function emit(C) {
+  const T = C.T;
   if (C.left === 0) {
-    if (C.step === 0) { C.left = C.cn; C.step = C.cstep; }  // the straight is done: its corner
-    else { C.done++; plan(C, false); }                      // the corner is done: the next straight
+    if (C.step === 0 && C.cn > 0) { C.left = C.cn; C.step = C.cstep; C.cn = 0; }   // the straight is done: its corner
+    else {
+      // the corner is done: the next straight — or, after a stage's last corner, THE BRIDGE (then the next stage's first straight)
+      C.done++; C.cleft--;
+      if (C.cleft > 0) plan(C, false, false);
+      else {
+        const b = stageRow(C.stg + T.from)[COL.b] * PER_M;
+        C.stg++; C.cleft = stageRow(C.stg + T.from)[COL.n];
+        plan(C, true, false);
+        C.blen = b; C.bl = b; C.left += b;
+      }
+    }
   }
   const i = C.n & MASK;
-  C.px[i] = C.gx; C.py[i] = C.gy; C.ph[i] = C.gh; C.pc[i] = C.step; C.ps[i] = C.side; C.pk[i] = C.done;
-  C.pw[i] = Math.floor(curveAt(COL.w, Math.floor(C.n / PER_M) + C.T.from) * FP / 10);
+  let stp = C.step;
+  if (stp !== 0 && C.cx > 0) { stp += C.side; C.cx--; }
+  C.px[i] = C.gx; C.py[i] = C.gy; C.ph[i] = C.gh; C.pc[i] = stp; C.ps[i] = C.side; C.pk[i] = C.done;
+  // the stage's numbers here: its own — or, past GEAR UP on a bridge, a straight line to the next stage's across the rest of the span
+  let g = C.stg, w = 0, v = 0;
+  if (C.bl > 0) {
+    const j = C.blen - C.bl, at = Math.floor(C.blen * GEAR_AT / 5), A = stageRow(C.stg - 1 + T.from), B = stageRow(C.stg + T.from);
+    if (j < at) { g = C.stg - 1; w = A[COL.w]; v = A[COL.spd]; }
+    else { const num = j - at + 1, den = C.blen - at; w = A[COL.w] + Math.floor((B[COL.w] - A[COL.w]) * num / den); v = A[COL.spd] + Math.floor((B[COL.spd] - A[COL.spd]) * num / den); }
+    C.pb[i] = 1; C.bl--;
+  } else { const S = stageRow(C.stg + T.from); w = S[COL.w]; v = S[COL.spd]; C.pb[i] = 0; }
+  C.pg[i] = g;
+  C.pw[i] = Math.floor(w * FP / 10);
+  C.pv[i] = Math.floor(v * T.speedPct * FP / (10 * 100 * TICK_HZ));
   C.gx += (DS * sinA(C.gh) + HALF) >> SIN_SHIFT;
   C.gy += (DS * cosA(C.gh) + HALF) >> SIN_SHIFT;
-  C.gh += C.step;
+  C.gh += stp;
   C.n++; C.left--;
 }
 
@@ -85,8 +120,9 @@ function emit(C) {
 export function ensure(C, upTo) { while (C.n <= upTo) emit(C); }
 
 export function resetCourse(C, seed, T = TUNE) {
-  C.T = T; C.rng = seedOf(seed); C.n = 0; C.gx = 0; C.gy = 0; C.gh = 0; C.done = 0; C.side = 1;
-  plan(C, true);
+  C.T = T; C.rng = seedOf(seed); C.n = 0; C.gx = 0; C.gy = 0; C.gh = 0; C.done = 0; C.side = 1; C.cx = 0;
+  C.stg = 0; C.cleft = stageRow(T.from)[COL.n]; C.blen = 0; C.bl = 0;
+  plan(C, true, true);
   C.left += START_AT;         // (the road behind the car's start is part of the opening straight)
   ensure(C, START_AT + AHEAD);
   return C;
