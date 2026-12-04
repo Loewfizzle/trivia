@@ -1282,3 +1282,11 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - BACKFIRES vary: 1–4 pops mixed from the four files with small pitch/volume changes, sometimes ending on ONE BIG LOUD BANG (backfire-2); backfire-3 sounds weak → only a small trailing pop; each pop = its own flame (3A).
 - The crash's rail-hit may sound harsh (clipped in the original) — the owner judges it in game.
 - Sound is polish: the game works silently.
+
+## SIDEWAYS — after P3B (Dec 4)
+- THE SOUND: the screech sounds good. GEAR UP's synth "whoomph" sounded loud + out of place → replaced by CAR sounds (an upshift + a turbo blow-off — Downloads\grok\sideways\fx\sounds\gearup-v2\, CC0), quieter, under the engine's level.
+- THE iPHONE HITCHES: P3B fixed the road's ("road" 0 now), but ~1.7 % of frames still run 25–35 ms, the same at 3× and 2×, day and night, our code ~1 ms on each (the GPU wait). FREEFALL on the same phone shows the SAME kind but ~3–5× fewer (10 in 48 s) → part Safari, part SIDEWAYS. Suspect: per-frame buffer uploads (the road ahead, skid marks, trails, particles). Target: FREEFALL's rate or better.
+- THE END SCREEN = the site's shared one, FREEFALL's shape + one line: "N PERFECTS".
+- THE SHARE CARD = the owner-approved mockup (Downloads\NEON\sideways-p4a\share-card-mockup.png).
+- THE NEON MARK = BACKFIRE: a royal-blue 80s wedge car, red tires, an orange → yellow → white-hot flame from the exhaust, violet speed lines (not JAYWALK's red, not the usual pink + cyan).
+- P4 split: 4A = THE GAME: SOLO · 4B = THE MATCH (ghosts on one road, spectate, the settle) + THE CONTROLLER.
