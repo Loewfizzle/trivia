@@ -6,7 +6,7 @@
 //        1  a TRIM (by day an accent — mint, salmon; by night a NEON TUBE: unlit, it glows through the bloom)
 //        2  a CABLE piece (by night a string of lights: a bead of its neon at each piece's middle)
 //        3  a HANGER (by night a soft glow)
-//   flag 1  THE HEAD of a bridge tower — the part that spans the road: it FADES as the car drives under it (it never hides the car)
+//   flag 1  THE HEAD of a bridge tower — the part that spans the road (P3A, the owner: it stays SOLID — the car drives under it; P2C faded it)
 //        2  WINDOWS on its upright faces (a baked picture — never a window's own geometry)
 // THE SHAPES ARE TEMPLATES, laid once behind the opening (plain code, garbage and all — nothing is driving yet): a bridge for every row
 // of THE STAGES (its length + its deck's width are the row's), six tower variants. In a run a bridge is ONE copy of its template into
@@ -81,7 +81,7 @@ function matrixOf(r, m, o) {
 // tower to tower and down to the deck's ends; thin hangers at EVEN spacing; by night neon outlines, strings of lights, lit deck edges).
 // OURS RUNS STRAIGHT UP THE SCREEN under an overhead camera, so:
 //   THE LEGS stand OUTSIDE the deck (never over the road), stepped, sinking into the clouds like the piers
-//   THE HEAD (the arch, the beam over it, its setbacks, the sunburst) spans the road — and FADES as the car comes under it
+//   THE HEAD (the arch, the beam over it, its setbacks, the sunburst) spans the road — SOLID: the bridge is a straight, the car drives under it
 //   THE CABLES hang in the legs' own plane, outside the barrier; the hangers drop to a SIDE DECK (a cream walk either side, its outer
 //   rail lit by night) — the road's own deck + barriers + tubes run straight through
 // Local axes: x across (0 = the centre line), y up (0 = the road), z = −(metres along) from the bridge's first sample.
@@ -96,7 +96,6 @@ export const BRIDGE = Object.freeze({
   sag: 2.6,            // the main cable's lowest point above the road
   walk: 2.7,           // the side deck's width
   hang: 3,             // a hanger every … metres
-  fadeFrom: 3, fadeTo: 15,   // THE HEAD fades: gone when its tower is this near ahead of the car (and behind it) · whole from this far
 });
 const SHOULDER = 1.6, WALL_T = 0.55, FOOT = -46;
 /** the deck's outer edge (the barrier's outer face) of a stage's row, metres from the centre line */
@@ -134,7 +133,7 @@ function bridgeShape(row) {
       // (the deck's rim round the leg's foot: the walk meets the tower)
       S.rim(x, 0.3, zt, B.legW + 0.6, B.legD + 0.5, { col: ACC_B, glow: sd < 0 ? GLOW_B : GLOW_A, h: 0.3 });
     }
-    // ---- THE HEAD (flag 1 — it fades as the car comes under it)
+    // ---- THE HEAD (flag 1 — the part over the road; solid)
     const H = { flag: 1 };
     // the tall arch: a half ellipse from leg to leg — its body + a tube along its camera-side edge
     const NA = 12, rise = B.apex - B.spring;
@@ -312,13 +311,13 @@ export function createBlocks(THREE, max) {
   };
 }
 
-// ---- the blocks' shaders. uHead: x the car's z · y, z the head's fade (metres ahead: gone … whole). uSeq = THE WAVE: x the bridge's
+// ---- the blocks' shaders. uSeq = THE WAVE: x the bridge's
 // first z · y 1 / its length · z the wave's front along it (in bridge lengths; far past it = the new pair everywhere) · w how bright
 // the front itself flashes. uNeonA0 · B0 = the pair before the wave, uNeonA1 · B1 = the pair behind it; uAccA · B = the day's pastels. uFog: x, y a block sinks into the clouds between these
 // heights · z how much haze it always carries · w how much of it the clouds' haze takes with its depth.
-const DECO_PARS = `varying vec3 vCol; varying vec3 vGlow; varying vec4 vInfo; varying vec3 vW; varying float vLight; varying vec2 vWin; varying float vAlong; varying float vFade; varying float vFlash; varying vec2 vCu;`;
+const DECO_PARS = `varying vec3 vCol; varying vec3 vGlow; varying vec4 vInfo; varying vec3 vW; varying float vLight; varying vec2 vWin; varying float vAlong; varying float vFlash; varying vec2 vCu;`;
 export const DECO_V = `attribute vec3 aCol; attribute vec3 aGlow; attribute vec4 aInfo;
-uniform vec3 uSunDir; uniform vec4 uHead; uniform vec4 uSeq; uniform vec3 uNeonA0; uniform vec3 uNeonB0; uniform vec3 uNeonA1; uniform vec3 uNeonB1; uniform vec3 uAccA; uniform vec3 uAccB;
+uniform vec3 uSunDir; uniform vec4 uSeq; uniform vec3 uNeonA0; uniform vec3 uNeonB0; uniform vec3 uNeonA1; uniform vec3 uNeonB1; uniform vec3 uAccA; uniform vec3 uAccB;
 ${DECO_PARS}
 void main() {
   vec3 p = position; p.xz *= mix(vec2(1.0), aInfo.yz, position.y + 0.5);
@@ -329,7 +328,6 @@ void main() {
   vec3 s = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
   vWin = abs(normal.y) > 0.5 ? vec2(-1.0) : vec2(uv.x * (abs(normal.x) > 0.5 ? s.z : s.x), (position.y + 0.5) * s.y);
   vAlong = position.z;
-  vFade = aInfo.w > 0.5 && aInfo.w < 1.5 ? smoothstep(uHead.y, uHead.z, uHead.x - m[3].z) : 1.0;
   // THE WAVE (a GEAR UP's colour change runs up the bridge): behind its front the NEW pair, ahead of it the old one still
   float seq = (uSeq.x - w.z) * uSeq.y, old = smoothstep(uSeq.z - 0.1, uSeq.z, seq);
   vFlash = uSeq.w * exp(-pow((seq - uSeq.z) / 0.075, 2.0));
@@ -342,7 +340,7 @@ export const DECO_F = `uniform float uNight; uniform vec3 uHaze; uniform vec3 uN
 ${DECO_PARS}
 ${DECO_WIN}
 void main() {
-  float base = smoothstep(uFog.x, uFog.y, vW.y), a = base * vFade, kind = vInfo.x;
+  float base = smoothstep(uFog.x, uFog.y, vW.y), a = base, kind = vInfo.x;
   if (a < 0.004) discard;
   vec4 wn = windowAt();
   vec3 c;
@@ -361,13 +359,13 @@ void main() {
   gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>
 }`;
-/** the glow's twin: the neon alone — a body is BLACK (it hides what is behind it); a faded head hides nothing. uCut: x the glow
+/** the glow's twin: the neon alone — a body is BLACK (it hides what is behind it). uCut: x the glow
  *  target's height (px) · y the sky band's share of the screen · z 1 = keep under the horizon line (the skyline's) */
 export const DECO_GLOW_F = `uniform vec4 uFog; uniform float uGlowK; uniform vec3 uCut; uniform sampler2D tWin;
 ${DECO_PARS}
 ${DECO_WIN}
 void main() {
-  float a = smoothstep(uFog.x, uFog.y, vW.y) * vFade, kind = vInfo.x, flash = 1.0 + 2.6 * vFlash;
+  float a = smoothstep(uFog.x, uFog.y, vW.y), kind = vInfo.x, flash = 1.0 + 2.6 * vFlash;
   vec3 c = vec3(0.0);
   if (kind > 0.5 && kind < 1.5) c = vGlow * flash;
   else if (kind > 1.5 && kind < 2.5) c = vGlow * smoothstep(0.36, 0.1, abs(vAlong)) * flash;

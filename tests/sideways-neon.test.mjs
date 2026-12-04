@@ -2,11 +2,12 @@
 // the neon is a PAIR, a new one every GEAR UP; WHICH pair a stage wears is PURE (scenery.js#neonAt — f(the run's seed, the stage): the
 // same colours for everyone on a seed), from THE TESTED TABLE (a pair only on the sky stages where it stays clear); every neon in the
 // view is a UNIFORM (nothing is rebuilt). COSMETIC ONLY: the engine, the replay and the hash never read it.
+// P3A: a run's FIRST stage — the one the TITLE shows — wears one of THE TITLE's PAIRS (no cyan, aqua or violet beside the logo).
 // The browser's half (the table measured off the finished picture, the wave, the shots): tests/integration/sideways-lab.mjs --only=neon.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { neonAt, NEON_PAIRS, NEON_OK } from '../js/games/sideways/scenery.js';
+import { neonAt, NEON_PAIRS, NEON_OK, NEON_TITLE, NEON_FIRST } from '../js/games/sideways/scenery.js';
 import { NEONS, bridgeBlocks, bridgeTemplates, towerTemplates } from '../js/games/sideways/world.js';
 import { createCourse, resetCourse } from '../js/games/sideways/course.js';
 import { playBot } from '../js/games/sideways/bot.js';
@@ -70,26 +71,60 @@ test('THE PROGRESSION: the first pair + the order are the SEED\'s — the same f
     const sd = resetCourse(createCourse(), seed).sd, seq = [];
     for (let stage = 0; stage < 24; stage++) {
       const k = neonAt(sd, stage);
-      assert.equal(k, neonAt(sd, stage), 'the same answer whenever it is asked'); assert.ok(NEON_OK[stage & 3].includes(k), `seed ${seed} stage ${stage}: pair ${k} is in its sky's list`);
+      assert.equal(k, neonAt(sd, stage), 'the same answer whenever it is asked'); assert.equal(k, neonAt(sd, stage, 0), 'a real run starts in stage 0');
+      assert.ok(NEON_OK[stage & 3].includes(k), `seed ${seed} stage ${stage}: pair ${k} is in its sky's list`);
       if (stage > 0) assert.notEqual(k, seq[stage - 1], `seed ${seed}: never the same pair twice running (stage ${stage})`);
       seq.push(k);
     }
     first[seq[0]]++; orders.add(seq.slice(0, 6).join());
     assert.equal(neonAt(sd, -1), neonAt(sd, 0), 'before the first stage = the first stage');
   }
-  // every pair the first sky allows opens some run, none far more often than the rest; the orders differ run to run
-  for (const k of NEON_OK[0]) assert.ok(first[k] > 600 / NEON_OK[0].length * 0.6, `pair ${k} opens ${first[k]} of 600 runs`);
-  assert.ok(orders.size > 400, `${orders.size} different first-six orders in 600 seeds: runs rarely look alike`);
+  // P3A: a run OPENS on one of THE TITLE's PAIRS (each of them opens its share); every other pair comes up from the first GEAR UP on;
+  // the orders differ run to run
+  for (let k = 0; k < NEON_PAIRS; k++) {
+    if (NEON_FIRST[0].includes(k)) assert.ok(first[k] > 600 / NEON_FIRST[0].length * 0.6, `the title's pair ${k} opens ${first[k]} of 600 runs`);
+    else assert.equal(first[k], 0, `pair ${k} never opens a run (the title's neon never fights the logo)`);
+  }
+  assert.ok(orders.size > 300, `${orders.size} different first-six orders in 600 seeds: runs rarely look alike`);
   // a string seed (a match's, the daily's) and a number seed are both a seed
   assert.equal(neonAt(resetCourse(createCourse(), 'daily-2026-12-04').sd, 3), neonAt(resetCourse(createCourse(), 'daily-2026-12-04').sd, 3));
+});
+
+test('THE TITLE\'s PAIRS (P3A — the owner: the title\'s neon never fights the logo\'s violet → cyan): a run\'s first stage wears no cyan, aqua or violet', () => {
+  // the owner's list: not MIAMI, ULTRAVIOLET, ICE or LAGOON — and (a call) not TOXIC: its second colour is a teal
+  assert.deepEqual([...NEON_TITLE], [1, 4, 7], 'SUNSET · GOLD RUSH · EMBER');
+  for (const k of [0, 2, 5, 6, 3]) assert.ok(!NEON_TITLE.includes(k), `${NEONS[k].name} is never the title's`);
+  // measured, not named: neither colour of a title pair is a cyan, an aqua or a violet (its hue: a red, an orange, a yellow or a hot pink)
+  const hue = hex => { const [r, g, b] = rgb(hex).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn || 1; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
+  for (const k of NEON_TITLE) for (const c of [NEONS[k].a, NEONS[k].b]) { const h = hue(c); assert.ok(h <= 62 || h >= 318, `${NEONS[k].name}: #${c.toString(16)} is warm (hue ${h.toFixed(0)}°) — no cyan, aqua or violet`); }
+  // … and every pair left out HAS one of them (a hue between green-cyan and violet), or is the near-white ICE
+  for (let k = 0; k < NEON_PAIRS; k++) if (!NEON_TITLE.includes(k)) assert.ok([NEONS[k].a, NEONS[k].b].some(c => { const h = hue(c); return (h > 150 && h < 300) || NEONS[k].name === 'ICE'; }), `${NEONS[k].name} carries a cool colour`);
+  // a sky stage's own list, cut down to them — never empty (a run may start in any stage in the lab: `from`)
+  assert.equal(NEON_FIRST.length, 4);
+  for (const [st, list] of NEON_FIRST.entries()) { assert.ok(list.length >= 1 && list.every(k => NEON_TITLE.includes(k) && NEON_OK[st].includes(k)), `sky ${st + 1}: ${list}`); assert.ok(Object.isFrozen(list)); }
+  // the run's FIRST stage wears one — wherever it starts; from there the progression is the seed's, never the same pair twice running
+  for (let seed = 1; seed <= 300; seed++) {
+    const sd = resetCourse(createCourse(), seed).sd;
+    for (const from of [0, 1, 2, 3, 5, 8]) {
+      const k0 = neonAt(sd, from, from);
+      assert.ok(NEON_FIRST[from & 3].includes(k0), `seed ${seed} from stage ${from}: the title's pair is ${k0}`);
+      let last = k0;
+      for (let st = from + 1; st < from + 8; st++) { const k = neonAt(sd, st, from); assert.ok(NEON_OK[st & 3].includes(k) && k !== last); last = k; }
+      assert.equal(neonAt(sd, from - 1, from), k0, 'before the first stage = the first stage');
+    }
+  }
+  // the view asks with the run's own first stage (the lab's `from`); the title shows the run's own start line — one pair, no jump at the tap
+  const view = read(`${SW}view.js`);
+  assert.match(view, /const sd = C \? C\.sd : 1, first = C \? C\.T\.from : 0, st = stage < first \? first : stage;/);
+  assert.match(view, /const n1 = NEON_PIN >= 0 \? NEON_PIN : neonAt\(sd, st, first\), n0 = NEON_PIN >= 0 \|\| st <= first \? n1 : neonAt\(sd, st - 1, first\), P0 = PAIRS\[n0\], P1 = PAIRS\[n1\];/);
 });
 
 test('COSMETIC ONLY: the engine, the replay and the hash never read the neon — and nothing in a shape names a colour of it', () => {
   // the five rule files do not import the scenery, and the scenery's neon reads nothing of a run but its seed
   for (const f of ['tables.js', 'tuning.js', 'course.js', 'engine.js', 'bot.js']) assert.doesNotMatch(read(`${SW}${f}`), /from '\.\/(scenery|world)\.js'|neon/i, `${f} knows nothing of the neon`);
-  assert.equal(LOG_V, 3, 'the log is P2B\'s V3');
+  assert.equal(LOG_V, 4, 'the log is V4 (P3A: TWO THUMBS only + PERFECT — nothing of the neon)');
   // a run + its replay: the same tick · corners · hash as ever (the cross-engine sweep's fixture holds the numbers; here: replay = live)
-  const T = tuneOf({ steer: 1 }), r = playBot('decent', 12, T, 20000), v = replay(12, r.log, T);
+  const T = tuneOf({}), r = playBot('decent', 12, T, 20000), v = replay(12, r.log, T);
   assert.ok(v.ok && v.hash === r.hash && v.corners === r.corners && v.outTick === r.outTick);
   // the shapes: a block's neon is a ROLE ([first, second, 0]), a trim's day colour an accent ROLE (a negative first number) or a fixed colour
   const world = read(`${SW}world.js`), shape = world.slice(world.indexOf('function bridgeShape(row) {'), world.indexOf('/** a bridge\'s template:'));
@@ -117,14 +152,17 @@ test('EVERY NEON IS A UNIFORM (the view, as source): a GEAR UP writes colours �
   // the pair's colours: made once, copied into uniforms that are already there
   assert.match(view, /const PAIRS = NEONS\.map\(n => \(\{ a: new THREE\.Color\(n\.a\), b: new THREE\.Color\(n\.b\), da: new THREE\.Color\(n\.da\), db: new THREE\.Color\(n\.db\) \}\)\);/);
   assert.match(view, /NEON\.a0\.copy\(P0\.a\); NEON\.b0\.copy\(P0\.b\); NEON\.a1\.copy\(P1\.a\); NEON\.b1\.copy\(P1\.b\);/);
-  assert.match(view, /n1 = NEON_PIN >= 0 \? NEON_PIN : neonAt\(sd, stage < 0 \? 0 : stage\), n0 = NEON_PIN >= 0 \|\| stage < 1 \? n1 : neonAt\(sd, stage - 1\)/, 'the stage\'s pair + the one before it: the seed\'s (or the pinned one)');
+  assert.match(view, /n1 = NEON_PIN >= 0 \? NEON_PIN : neonAt\(sd, st, first\), n0 = NEON_PIN >= 0 \|\| st <= first \? n1 : neonAt\(sd, st - 1, first\)/, 'the stage\'s pair + the one before it: the seed\'s (or the pinned one)');
   // who reads it: the tubes (+ their twin), the road's gloss, the bridge, the towers, the lamps + pools, the chevrons, the underglow, the ember
-  assert.match(view, /const tubeU = \{ uA0: \{ value: NEON\.a0 \}, uB0: \{ value: NEON\.b0 \}, uA1: \{ value: NEON\.a1 \}, uB1: \{ value: NEON\.b1 \}, uWave: waveU \};/);
+  assert.match(view, /const tubeU = \{ uA0: \{ value: NEON\.a0 \}, uB0: \{ value: NEON\.b0 \}, uA1: \{ value: NEON\.a1 \}, uB1: \{ value: NEON\.b1 \}, uWave: waveU, uT: timeU, uChase: chaseU, uBreak: \{ value: new THREE\.Vector3\(0, 0, 0\) \} \};/);
   assert.match(view, /uNA0: \{ value: NEON\.a0 \}, uNB0: \{ value: NEON\.b0 \}, uNA1: \{ value: NEON\.a1 \}, uNB1: \{ value: NEON\.b1 \}, uWave: waveU,/, 'the wet gloss');
   assert.match(view, /uSeq: waveU, uNeonA0: \{ value: NEON\.a0 \}, uNeonB0: \{ value: NEON\.b0 \}, uNeonA1: \{ value: NEON\.a1 \}, uNeonB1: \{ value: NEON\.b1 \}, uAccA: \{ value: NEON\.da \}, uAccB: \{ value: NEON\.db \},/, 'the bridge: the pair + the day\'s pastels');
   assert.match(view, /skyDecoU\.uNeonA0 = skyDecoU\.uNeonA1 = \{ value: NEON\.a \}; skyDecoU\.uNeonB0 = skyDecoU\.uNeonB1 = \{ value: NEON\.b \};/, 'the towers: the pair crossfaded with the sky');
   assert.match(view, /uGlassA: \{ value: NEON\.glassA \}, uGlassB: \{ value: NEON\.glassB \}/); assert.match(view, /const poolU = \{ uColA: \{ value: NEON\.poolA \}, uColB: \{ value: NEON\.poolB \} \};/);
-  assert.match(view, /uInk: \{ value: NEON\.ink \}/); assert.match(view, /uniforms: \{ uUnder: \{ value: NEON\.under \} \}/); assert.match(view, /uEmber: \{ value: NEON\.ember \}/);
+  assert.match(view, /uInk: \{ value: NEON\.ink \}/); assert.match(view, /uniforms: \{ uUnder: \{ value: NEON\.under \}, uHeadK: \{ value: 1 \} \}/);
+  // (P3A: the skid marks are THE FIRE's ribbons — each wheel's mark glows in ITS SIDE's colour of the pair: the same two uniforms)
+  assert.match(read(`${SW}fx.js`), /const ribU = \{ uT: timeU, uNight: nightU, uTrail: \{ value: 0\.2 \}, uA: \{ value: neon\.a \}, uB: \{ value: neon\.b \},/);
+  assert.match(view, /const fx = createFx\(THREE, \{ scene, ride, timeU, nightU, up: cloudU\.uUp\.value, neon: NEON,/);
   assert.match(view, /lamps\.setMatrixAt\(nl, M4\); lampSide\[nl\] = sd;/, 'a lamp knows its side: its glass + its pool take that tube\'s colour');
   // the tubes' vertices carry their SIDE, never a colour
   assert.match(view, /col\[o\] = v < 2 \? 1 : 0; col\[o \+ 1\] = v < 2 \? 0 : 1; col\[o \+ 2\] = 0;/);
@@ -143,5 +181,5 @@ test('EVERY NEON IS A UNIFORM (the view, as source): a GEAR UP writes colours �
   assert.ok(paint.length > 1500); assert.doesNotMatch(paint.replace(/\/\/.*$/gm, ''), /=>|\bnew \w|`|\.map\(|\.push\(|=\s*\[[^\]]|\.clone\(/, 'paintStage: no closure, no new, no list, no clone');
   // the lab: ?neon=1..N pins one; the wave runs at every GEAR UP
   assert.match(lab, /const pinNeon = \/\^\[1-9\]\$\/\.test\(q\.get\('neon'\) \|\| ''\) && Number\(q\.get\('neon'\)\) <= NEONS\.length \? Number\(q\.get\('neon'\)\) - 1 : -1;/);
-  assert.match(lab, /neon: pinNeon, flash: FLASH \? 1 : 0\.35/);
+  assert.match(lab, /neon: pinNeon, flash: SOFT \? 0\.35 : 0\.9,/, 'P3A: the wave\'s front is THE BRIDGE\'s FLASH — bright; ?gear=soft = P2C\'s');
 });

@@ -1,0 +1,630 @@
+// SIDEWAYS — THE FIRE (P3A — docs/sideways.md "THE FIRE" · "THE MOMENTS" · "THE EVENTS"): every visual effect of a run, and the ONE EVENT
+// BUS 3B's sounds hang on. A VIEW's file: it reads the drawn car (the lab's typed record) + the road, and decides nothing — the engine,
+// the replay and the hash never read it.
+//   THE SPRITES   ONE fixed pool of GPU particles (FREEFALL's blaze method — Kenney's Particle Pack, CC0: assets/sideways/fx/fx.webp, 4 × 3
+//                 cells), flown in their shader: each has a start, a throw, a birth, a life, a size, a cell, a colour — nothing is moved
+//                 on the CPU after its birth. ONE instanced draw (+ its twin in the glow's pass by night). A sprite is light that may
+//                 COVER a little (smoke covers; fire adds — and covers by day, when added light would wash out on a bright road).
+//                 What flies in it: THE BACKFIRE's flame puffs · the TYRE SMOKE · the barrier SPARKS · the EMBERS · PERFECT's ring ·
+//                 the GEAR UP's shockwave rings through the clouds · THE CRASH (sparks, shards, the fire burst, the cloud puff, the splash).
+//   THE RIBBONS   ONE mesh of quads laid a frame at a time: the SKID MARKS (rubber that stays 7 s; by night each wheel's mark GLOWS in
+//                 its side's colour of the neon pair and fades behind) + the tail lamps' LIGHT TRAILS (longer with speed). + its twin.
+//   THE MOMENTS   BACKFIRE (a release after a real slide: the exhausts spit flame in PATTERNS — popPlan) · PERFECT · GEAR UP · POP-UP
+//                 HEADLIGHTS · YOUR BEST · THE CRASH (crashPose — the car through the barrier, a breath of slow motion, the drop
+//                 through the clouds, the splash).
+//   THE EVENTS    fx.on(name, fn) — popups · slide · pop · scrape · perfect · gear · best · crash · fall · splash (EVENTS). A payload is
+//                 ONE object a name, reused: copy what you keep.
+// ZERO GARBAGE IN PLAY: every buffer is made at the start; a frame writes typed arrays, an emitter's numbers ride ONE scratch array (E),
+// the dice are whole numbers in a typed array. NOTHING EVER COVERS THE ROAD AHEAD: everything is born at the car, behind it, beside
+// the deck or below it. NO three.js of its own (the pure halves are read by the unit tests in Node): createFx takes THREE.
+import { MASK } from './course.js';
+import { FP, A16 } from './tuning.js';
+
+/** the atlas's cells, in the build's order (scripts/build-sideways-assets.py FX — tests/sideways-fx.test.mjs holds the two together) */
+export const CELLS = Object.freeze(['muzzle_02', 'muzzle_04', 'flame_01', 'fire_01', 'smoke_07', 'smoke_04', 'circle_05', 'star_07', 'trace_07', 'circle_02', 'scorch_01', 'dirt_01']);
+export const FX_FILE = 'fx.webp', FX_COLS = 4, FX_ROWS = 3;
+const C_TONGUE = 0, C_LONG = 1, C_WISP = 2, C_HOT = 3, C_SMOKE = 4, C_PUFF = 5, C_DOT = 6, C_GLINT = 7, C_STREAK = 8, C_RING = 9, C_BURST = 10, C_SHARDS = 11;
+/** the pool: sprites · skid pieces a wheel · trail pieces a lamp */
+export const POOL = 512, SKID = 320, TRAIL = 48;
+/** THE EVENTS (3B's sounds — docs/sideways.md "THE EVENTS") */
+export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash']);
+
+// =====================================================================================================================================
+// THE PURE HALVES (whole numbers + plain maths — the unit tests read them)
+// =====================================================================================================================================
+/** a pop's size: a small pop · a pop · a big pop · THE BIG BANG (the biggest flame) */
+export const POP = Object.freeze({ small: 0, pop: 1, big: 2, bang: 3 });
+/** a burst's class: a small corner · a real drift · a long drift · THE BIG BURST (a PERFECT) · a GEAR UP (the bang first) */
+export const BURST = Object.freeze({ small: 0, drift: 1, long: 2, perfect: 3, gear: 4 });
+/** a release is a backfire when the slide was real: the nose at least SLIDE_MIN off the moving direction (radians) for a hold of at
+ *  least HOLD_MIN ticks; a hold of LONG ticks and more is a long drift, under MID ticks a small corner */
+export const BACKFIRE = Object.freeze({ slide: 0.14, hold: 8, mid: 26, long: 54 });
+/**
+ * THE BACKFIRE's PATTERN for one burst → out = [n, (delay ms, size) × n] (an Int32Array of 13 — made once). The dice are the run's seed +
+ * the tick the burst begins (the same run, the same pops — a ghost's too):
+ *   a small corner      ONE small pop
+ *   a real drift        ONE BIG POP — or TWO POPS
+ *   a long drift        A CRACKLE of 3 – 4 quick pops — half the time ending on ONE BIG BANG
+ *   a PERFECT           the crackle, ALWAYS ending on THE BIG BANG
+ *   a GEAR UP           THE BIG BANG at once (the shift's punch), two pops of afterburn
+ */
+export function popPlan(sd, tick, cls, out) {
+  let h = Math.imul((sd ^ 0x9e3779b9) + Math.imul(tick + 1, 0x85ebca6b), 0xc2b2ae35);
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; h >>>= 0;
+  const d = h % 100, g = 62 + (h >>> 8) % 44;
+  let n = 0;
+  if (cls <= BURST.small) { out[1] = 0; out[2] = POP.small; n = 1; }
+  else if (cls === BURST.drift) {
+    if (d < 45) { out[1] = 0; out[2] = POP.big; n = 1; }
+    else { out[1] = 0; out[2] = POP.pop; out[3] = g + 40; out[4] = POP.pop; n = 2; }
+  } else if (cls === BURST.gear) {
+    out[1] = 0; out[2] = POP.bang; out[3] = 150 + g; out[4] = POP.pop; out[5] = 230 + g + g; out[6] = POP.small; n = 3;
+  } else {
+    const k = 3 + (h >>> 16) % 2;
+    let t = 0;
+    for (let i = 0; i < k; i++) { out[1 + i * 2] = t; out[2 + i * 2] = i % 2 ? POP.small : POP.pop; t += g + ((h >>> (i * 3 + 20)) & 15); }
+    n = k;
+    if (cls >= BURST.perfect || d < 50) { out[1 + n * 2] = t + 70; out[2 + n * 2] = POP.bang; n++; }
+  }
+  out[0] = n;
+  return n;
+}
+/** a release → its burst's class (BURST) — or −1: no backfire (a tap, a correction: the slide was never real) */
+export function burstOf(holdTicks, peakSlip) {
+  if (holdTicks < BACKFIRE.hold || peakSlip < BACKFIRE.slide) return -1;
+  return holdTicks >= BACKFIRE.long ? BURST.long : holdTicks >= BACKFIRE.mid ? BURST.drift : BURST.small;
+}
+/** how far the car's outermost corner reaches sideways from its centre (metres): `a` = the nose's angle off the road (radians) */
+export function reachOf(a, halfW, halfL) { const c = Math.cos(a), s = Math.sin(a); return halfW * (c < 0 ? -c : c) + halfL * (s < 0 ? -s : s); }
+
+/** THE CRASH (the engine has stopped: a picture only) — its clock. `r` = REAL seconds since the car was out → how fast the picture's
+ *  clock runs: a breath of SLOW MOTION as the car tips over the edge (0.1 … 0.55 s), then the drop at full speed */
+export const CRASH = Object.freeze({
+  slowFrom: 0.1, slowTo: 0.55, slow: 0.3,   // the slow motion: real seconds · the clock's speed in it
+  tip: 0.235,                               // (crash seconds) the car is over the barrier: it falls from here — `fall`
+  hop: 1.3,                                 // metres: how high it rides over the barrier
+  g: 150,                                   // the drop (m / s²: an arcade's — the water is 70 m down)
+  cloud: -17, gone: -27, water: -70,        // it meets the clouds · it is hidden in them · the water
+  card: 1.5,                                // REAL seconds: the OUT card (a tap skips to it)
+});
+export function crashScale(r) {
+  if (r < CRASH.slowFrom || r >= CRASH.slowTo) return 1;
+  const e = 0.06, a = Math.min(1, (r - CRASH.slowFrom) / e), b = Math.min(1, (CRASH.slowTo - r) / e);
+  return 1 - (1 - CRASH.slow) * Math.min(a, b);
+}
+/** the crash clock (s) the water is met at */
+export const SPLASH_AT = CRASH.tip + Math.sqrt(2 * (CRASH.hop - CRASH.water) / CRASH.g);
+/**
+ * the car's pose `tau` crash-seconds after it was out → out = [dx, dz (metres from where it was out — three's axes), y (its height),
+ * yaw (radians more), roll, pitch, shown (1 | 0), drop (how deep THE FALL is: 0 … 70 m — the camera's)].
+ * S = [vx, vz (m / s, three's axes), spin (rad / s), side (−1 | +1)] at the out.
+ */
+export function crashPose(tau, S, out) {
+  const e = (1 - Math.exp(-3.2 * tau)) / 3.2, side = S[3];
+  out[0] = S[0] * e; out[1] = S[1] * e; out[3] = S[2] * e;
+  let y = 0;
+  if (tau <= CRASH.tip) { const u = tau / CRASH.tip; y = CRASH.hop * u * u * (3 - 2 * u); }
+  else { const f = tau - CRASH.tip; y = CRASH.hop - 0.5 * CRASH.g * f * f; }
+  if (y < CRASH.water) y = CRASH.water;
+  out[2] = y;
+  out[4] = -side * Math.min(2.6, 3.4 * tau + (tau > CRASH.tip ? 5.5 * (tau - CRASH.tip) : 0));     // it rolls over, away from the road
+  out[5] = tau > CRASH.tip ? -Math.min(1.1, 2.2 * (tau - CRASH.tip)) : 0;                            // … its nose drops
+  out[6] = y > CRASH.gone ? 1 : 0;
+  out[7] = y < 0 ? -y : 0;
+  return out;
+}
+/** the warmer of two colours ({ r, g, b }): 0 = the first */
+export function warmer(a, b) { return (a.r - a.b) + 0.4 * (a.r - a.g) >= (b.r - b.b) + 0.4 * (b.r - b.g) ? 0 : 1; }
+
+/** THE SHARED NUMBERS the view reads back after fx.update (a typed record — never an object a frame) */
+export const FXN = Object.freeze({
+  kick: 0,        // a shake asked for this frame (0 = none)
+  pods: 1,        // THE POP-UP HEADLIGHTS: 0 down … 1 up
+  head: 2,        // … how bright the headlights are (0 off · 1 on · over 1: the snap)
+  dx: 3, dz: 4,   // THE CRASH: the car's place, metres from where the lab drew it
+  y: 5, yaw: 6, roll: 7, pitch: 8, shown: 9,
+  drop: 10,       // … how deep the fall is (the camera watches it)
+  best: 11,       // YOUR BEST: the gold flash, 1 → 0
+  brkX: 12, brkZ: 13, brkR: 14,   // the barrier tube broken by the crash: where · how wide (0 = whole)
+  trail: 15,      // the light trails' life, s (longer with speed)
+  n: 16,
+});
+
+// =====================================================================================================================================
+// THE SHADERS
+// =====================================================================================================================================
+/** a sprite: aO its start · aV its throw (m / s) · aT [birth, life, size, seed] · aC [r, g, b, gain — the light it adds] ·
+ *  aP [cell, cover, heat, mode] · aQ [grow, gravity, aspect (a streak's width ÷ its length), spin].
+ *  mode 0 a camera-facing quad, turned by its seed · 1 a STREAK along its own flight, its base where it is · 2 FLAT on the ground */
+export const SPRITE_V = `attribute vec3 aO; attribute vec3 aV; attribute vec4 aT; attribute vec4 aC; attribute vec4 aP; attribute vec4 aQ;
+uniform float uT; uniform vec3 uUp; uniform vec2 uGrid;
+varying vec2 vUv; varying vec4 vCol; varying vec3 vK;
+void main() {
+  float age = uT - aT.x, k = age / aT.y;
+  vUv = vec2(0.0); vCol = aC; vK = vec3(k, aP.y, aP.z);
+  if (age < 0.0 || k >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vec3 vel = aV * (1.0 - 0.5 * k) + vec3(0.0, -aQ.y * age, 0.0);
+  vec3 p = aO + aV * age * (1.0 - 0.25 * k) + vec3(0.0, -0.5 * aQ.y * age * age, 0.0);
+  float size = aT.z * max(0.0, 1.0 + aQ.x * k);
+  vec3 w;
+  if (aP.w > 1.5) w = p + vec3(position.x, 0.0, position.y) * size;
+  else if (aP.w > 0.5) {
+    vec2 d = vec2(vel.x, dot(vel, uUp)); float l = length(d); d = l > 0.001 ? d / l : vec2(0.0, 1.0);
+    vec2 q = vec2(-d.y, d.x) * (position.x * size * aQ.z) + d * ((position.y + 0.5) * size);
+    w = p + vec3(q.x, 0.0, 0.0) + uUp * q.y;
+  } else {
+    float a = aT.w * 6.2832 + age * aQ.w, ca = cos(a), sa = sin(a);
+    vec2 q = vec2(position.x * ca - position.y * sa, position.x * sa + position.y * ca) * size;
+    w = p + vec3(q.x, 0.0, 0.0) + uUp * q.y;
+  }
+  float cell = floor(aP.x + 0.5), col = mod(cell, uGrid.x), row = floor(cell / uGrid.x);
+  vUv = vec2((col + position.x + 0.5) / uGrid.x, 1.0 - (row + 0.5 - position.y) / uGrid.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+}`;
+const SPRITE_COL = `float a = texture2D(tFx, vUv).r, k = vK.x;
+  float al = a * smoothstep(0.0, 0.07, k) * pow(max(1.0 - k, 0.0), 1.4);
+  vec3 hot = mix(vec3(1.0, 0.97, 0.86), vec3(1.0, 0.8, 0.3), smoothstep(0.0, 0.3, k));
+  vec3 col = vK.z > 0.5 ? mix(hot, vCol.rgb, smoothstep(0.12, 0.62, k)) : vCol.rgb;`;
+/** the picture: light that may cover (out = its light + (1 − its cover) × what is behind — a premultiplied blend). By DAY fire covers too */
+export const SPRITE_F = `uniform sampler2D tFx; uniform float uNight;
+varying vec2 vUv; varying vec4 vCol; varying vec3 vK;
+void main() {
+  ${SPRITE_COL}
+  float cover = max(vK.y, vK.z * (1.0 - uNight) * 0.62);
+  if (al < 0.003) discard;
+  gl_FragColor = vec4(col * al * (cover + vCol.a), al * cover);
+  #include <colorspace_fragment>
+}`;
+/** the glow's twin: the light alone (what covers adds nothing) */
+export const SPRITE_GLOW_F = `uniform sampler2D tFx;
+varying vec2 vUv; varying vec4 vCol; varying vec3 vK;
+void main() {
+  ${SPRITE_COL}
+  gl_FragColor = vec4(col * al * vCol.a * 0.8, 1.0);
+  #include <colorspace_fragment>
+}`;
+/** the ribbons: aK 0 the left wheel's skid · 1 the right wheel's · 2 a tail lamp's light trail */
+export const RIBBON_V = 'attribute float aT; attribute float aK; uniform float uT; varying float vAge; varying float vK; void main() { vAge = uT - aT; vK = aK; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const RIBBON_LIGHT = `vec3 light = vec3(0.0);
+  if (vK > 1.5) { float t = clamp(1.0 - vAge / uTrail, 0.0, 1.0); light = uTail * t * t * uNight; }
+  else { float young = clamp(1.0 - vAge / 2.6, 0.0, 1.0); light = (vK < 0.5 ? uA : uB) * uNight * 0.85 * young * young; }`;
+export const RIBBON_F = `uniform float uNight; uniform float uTrail; uniform vec3 uA; uniform vec3 uB; uniform vec3 uTail; varying float vAge; varying float vK;
+void main() {
+  ${RIBBON_LIGHT}
+  float a = vK > 1.5 ? 0.0 : clamp(1.0 - vAge / 7.0, 0.0, 1.0) * 0.62;
+  if (vAge > 7.0) discard;
+  gl_FragColor = vec4(vec3(0.02, 0.02, 0.03) * a + light, a);
+  #include <colorspace_fragment>
+}`;
+export const RIBBON_GLOW_F = `uniform float uNight; uniform float uTrail; uniform vec3 uA; uniform vec3 uB; uniform vec3 uTail; varying float vAge; varying float vK;
+void main() {
+  ${RIBBON_LIGHT}
+  gl_FragColor = vec4(light * 0.7, 1.0);
+  #include <colorspace_fragment>
+}`;
+
+// =====================================================================================================================================
+// THE EFFECTS (the view makes one: createFx(THREE, …))
+// =====================================================================================================================================
+const RAD_A = Math.PI * 2 / A16, STRIDE = 22;
+/** the drawn car's record, as the view's DRAWN names it (the view hands the offsets in — one list, the view's) */
+export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, calm = false, reduced = false, enabled = true }) {
+  const ON = enabled !== false;
+  // ---- THE SPRITES: one interleaved instance buffer (a frame that emits uploads it once)
+  const data = new Float32Array(POOL * STRIDE);
+  for (let i = 0; i < POOL; i++) { data[i * STRIDE + 6] = -1e6; data[i * STRIDE + 7] = 1; }
+  const ib = new THREE.InstancedInterleavedBuffer(data, STRIDE).setUsage(THREE.DynamicDrawUsage);
+  const geo = new THREE.InstancedBufferGeometry();
+  { const q = new THREE.PlaneGeometry(1, 1); geo.index = q.index; geo.setAttribute('position', q.attributes.position); }
+  geo.setAttribute('aO', new THREE.InterleavedBufferAttribute(ib, 3, 0)); geo.setAttribute('aV', new THREE.InterleavedBufferAttribute(ib, 3, 3));
+  geo.setAttribute('aT', new THREE.InterleavedBufferAttribute(ib, 4, 6)); geo.setAttribute('aC', new THREE.InterleavedBufferAttribute(ib, 4, 10));
+  geo.setAttribute('aP', new THREE.InterleavedBufferAttribute(ib, 4, 14)); geo.setAttribute('aQ', new THREE.InterleavedBufferAttribute(ib, 4, 18));
+  geo.instanceCount = POOL; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7);
+  const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
+  const spriteU = { tFx: { value: blank }, uT: timeU, uNight: nightU, uUp: { value: up }, uGrid: { value: new THREE.Vector2(FX_COLS, FX_ROWS) } };
+  const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
+  const sprites = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SPRITE_V, fragmentShader: SPRITE_F, uniforms: spriteU, fog: false, ...blend }));
+  sprites.frustumCulled = false; sprites.renderOrder = 5; sprites.visible = false;
+  // (THE BLOOM PASS DRAWS TWINS — each has ITS OWN material)
+  const spritesGlow = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SPRITE_V, fragmentShader: SPRITE_GLOW_F, uniforms: spriteU, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  spritesGlow.visible = false;
+  // ---- THE RIBBONS: the skids (SKID pieces a wheel) then the trails (TRAIL pieces a lamp)
+  const RQ = SKID * 2 + TRAIL * 2, rP = new Float32Array(RQ * 12), rT = new Float32Array(RQ * 4).fill(-100), rK = new Float32Array(RQ * 4);
+  for (let q = 0; q < RQ; q++) { const k = q < SKID * 2 ? q % 2 : 2; rK[q * 4] = rK[q * 4 + 1] = rK[q * 4 + 2] = rK[q * 4 + 3] = k; }
+  const ribG = new THREE.BufferGeometry();
+  ribG.setAttribute('position', new THREE.BufferAttribute(rP, 3).setUsage(THREE.DynamicDrawUsage));
+  ribG.setAttribute('aT', new THREE.BufferAttribute(rT, 1).setUsage(THREE.DynamicDrawUsage)); ribG.setAttribute('aK', new THREE.BufferAttribute(rK, 1));
+  { const idx = new Uint16Array(RQ * 6); for (let q = 0; q < RQ; q++) { const a = q * 4, o = q * 6; idx[o] = a; idx[o + 1] = a + 2; idx[o + 2] = a + 1; idx[o + 3] = a + 1; idx[o + 4] = a + 2; idx[o + 5] = a + 3; } ribG.setIndex(new THREE.BufferAttribute(idx, 1)); }
+  ribG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7);
+  const N = new Float64Array(FXN.n);
+  const ribU = { uT: timeU, uNight: nightU, uTrail: { value: 0.2 }, uA: { value: neon.a }, uB: { value: neon.b }, uTail: { value: new THREE.Color(1, 0.1, 0.06) } };
+  const ribbons = new THREE.Mesh(ribG, new THREE.ShaderMaterial({ vertexShader: RIBBON_V, fragmentShader: RIBBON_F, uniforms: ribU, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...blend }));
+  ribbons.frustumCulled = false; ribbons.renderOrder = 2;
+  const ribbonsGlow = new THREE.Mesh(ribG, new THREE.ShaderMaterial({ vertexShader: RIBBON_V, fragmentShader: RIBBON_GLOW_F, uniforms: ribU, side: THREE.DoubleSide, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  if (ON) { scene.add(sprites, ribbons); ride(spritesGlow, sprites, false); ride(ribbonsGlow, ribbons, false); }
+
+  // ---- the state (typed: a frame makes nothing)
+  /** an emitter's numbers: [0-2] start · [3-5] throw · [6] life · [7] size · [8-10] colour · [11] gain · [12] cell · [13] cover ·
+   *  [14] heat · [15] mode · [16] grow · [17] gravity · [18] aspect · [19] spin · [20] delay (s) */
+  const E = new Float32Array(21);
+  const RN = new Uint32Array([0x2545f491]);
+  /** [0] the next sprite · [1] the next skid piece · [2] the next trail piece · [3] sprites born (for the tests) · [4] the pops queued ·
+   *  [5] the hold's first tick · [6] was held · [7] sliding · [8] scraping (0 | ±1) · [9] perfects seen · [10] GEAR UPs seen ·
+   *  [11] the run's state seen · [12] the crash's stage (0 none · 1 out · 2 falling · 3 in the clouds · 4 the splash) · [13] the best line
+   *  passed · [14] the burst's count · [15] the pops fired · [16] skid on · [17] trail on · [18] the pops' own tick */
+  const I = new Int32Array(20);
+  /** [0] when the last sprite dies · [1] the hold's peak slide · [2-3] smoke owed a wheel · [4] sparks owed · [5] embers owed ·
+   *  [6] the run's first frame (the clock) · [8] the best flash began · (the crash's S — where it was going, its spin, its side — is CS) ·
+   *  [13] the last frame's clock · [14-17] the wheels' last places · [18-21] the lamps' last places · [22] the best line's sample ·
+   *  [23] the shake asked · [24] where the pods are */
+  const F = new Float64Array(26);
+  const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(4);
+  let C = null, car = null;
+  const handlers = EVENTS.map(() => []), counts = new Uint32Array(EVENTS.length), LOG = new Float64Array(64 * 2);
+  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0 }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0 }, fall: {}, splash: {} };
+  const PAY = EVENTS.map(n => EV[n]);
+  let logN = 0;
+  function fire(code) {
+    const hs = handlers[code], p = PAY[code];
+    counts[code]++; LOG[(logN % 64) * 2] = code; LOG[(logN % 64) * 2 + 1] = timeU.value; logN++;
+    for (let i = 0; i < hs.length; i++) hs[i](p);
+  }
+  const EVN = {}; EVENTS.forEach((n, i) => { EVN[n] = i; });
+  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash;
+
+  const FLAME = new Float32Array(3), HOTC = new Float32Array([1, 0.62, 0.2]);
+  // the drawn car this frame (typed: [0] x · [1] z · [2] cos h · [3] sin h · [4] its velocity x · [5] z · [6] its height)
+  const P = new Float64Array(8);
+
+  /** the dice (the look's own — never the engine's): 0 … 1 */
+  function rnd() { RN[0] = Math.imul(RN[0], 1664525) + 1013904223; return (RN[0] >>> 8) / 16777216; }
+  /** ONE SPRITE is born from E (the scratch): written into the pool's next place */
+  function emit() {
+    const o = (I[0] % POOL) * STRIDE, life = E[6];
+    I[0]++; I[3]++;
+    data[o] = E[0]; data[o + 1] = E[1]; data[o + 2] = E[2]; data[o + 3] = E[3]; data[o + 4] = E[4]; data[o + 5] = E[5];
+    data[o + 6] = timeU.value + E[20]; data[o + 7] = life; data[o + 8] = E[7]; data[o + 9] = rnd();
+    data[o + 10] = E[8]; data[o + 11] = E[9]; data[o + 12] = E[10]; data[o + 13] = E[11];
+    data[o + 14] = E[12]; data[o + 15] = E[13]; data[o + 16] = E[14]; data[o + 17] = E[15];
+    data[o + 18] = E[16]; data[o + 19] = E[17]; data[o + 20] = E[18]; data[o + 21] = E[19];
+    const end = timeU.value + E[20] + life;
+    if (end > F[0]) F[0] = end;
+    ib.needsUpdate = true;
+  }
+  /** the scratch, plain: a sprite at rest (the emitters change what they need) */
+  function blankE() { E[3] = 0; E[4] = 0; E[5] = 0; E[11] = 0; E[13] = 0; E[14] = 0; E[15] = 0; E[16] = 0; E[17] = 0; E[18] = 0.2; E[19] = 0; E[20] = 0; }
+  /** the flame's colour: by night the warm colour of the neon pair; by day a real fire's orange */
+  function flameColour() {
+    if (nightU.value > 0.5) { const w = warmer(neon.a, neon.b) === 0 ? neon.a : neon.b; FLAME[0] = w.r * 0.9 + 0.1; FLAME[1] = w.g * 0.9 + 0.04; FLAME[2] = w.b * 0.9; }
+    else { FLAME[0] = 1; FLAME[1] = 0.34; FLAME[2] = 0.05; }
+  }
+
+  /** a point of the car (its own metres: x right, z back) → E's start */
+  function at(lx, y, lz) { E[0] = P[0] + lx * P[2] - lz * P[3]; E[1] = P[6] + y; E[2] = P[1] + lx * P[3] + lz * P[2]; }
+
+  /** ONE POP of THE BACKFIRE: a flame puff at each exhaust — layered sprites: a white-hot core, the tongue, a wisp, the speckle,
+   *  smoke after a real pop, sparks; THE BIG BANG adds its flash */
+  function pop(size) {
+    const s = size === POP.small ? 0.8 : size === POP.pop ? 1.15 : size === POP.big ? 1.7 : 2.5, night = nightU.value > 0.5;
+    const tz = car.tail[0][2] + 0.25, bx = P[3] * -1, bz = P[2];              // (backward on the ground)
+    flameColour();
+    for (let x = -1; x <= 1; x += 2) {
+      const ex = x * 0.52;
+      // the core
+      blankE(); at(ex, 0.34, tz + 0.1);
+      E[3] = P[4]; E[5] = P[5]; E[6] = 0.07 + 0.02 * s; E[7] = 0.9 * s; E[8] = 1; E[9] = 0.95; E[10] = 0.8; E[11] = 1.5; E[12] = C_DOT; E[14] = 0; E[16] = 0.6; emit();
+      // the tongue: a streak along its own flight — it stays with the car for its short life
+      blankE(); at(ex, 0.3, tz);
+      E[3] = P[4] * 0.92 + bx * 5; E[4] = 0.5; E[5] = P[5] * 0.92 + bz * 5; E[6] = 0.12 + 0.035 * s; E[7] = (1.5 + rnd() * 0.5) * s; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 1.25;
+      E[12] = size >= POP.big ? C_LONG : C_TONGUE; E[13] = 0.12; E[14] = 1; E[15] = 1; E[16] = 0.5; E[18] = 0.52; emit();
+      // the wisp: it falls behind, turns, cools
+      blankE(); at(ex, 0.42, tz + 0.5 * s);
+      E[3] = P[4] * 0.5 + bx * 2; E[4] = 1.1; E[5] = P[5] * 0.5 + bz * 2; E[6] = 0.2 + 0.07 * s; E[7] = 1.0 * s; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 0.9;
+      E[12] = C_WISP; E[13] = 0.1; E[14] = 1; E[16] = 1.3; E[19] = (rnd() - 0.5) * 5; emit();
+      // the hot speckle
+      blankE(); at(ex, 0.34, tz + 0.3);
+      E[3] = P[4] * 0.8; E[5] = P[5] * 0.8; E[6] = 0.1 + 0.03 * s; E[7] = 0.85 * s; E[8] = 1; E[9] = 0.8; E[10] = 0.4; E[11] = 1.2; E[12] = C_HOT; E[14] = 1; E[16] = 0.8; E[19] = 3; emit();
+      if (size >= POP.pop) {
+        // smoke: it covers a little, it stays behind
+        blankE(); at(ex, 0.5, tz + 0.7);
+        const g = night ? 0.16 : 0.5;
+        E[3] = P[4] * 0.18 + bx; E[4] = 1.2; E[5] = P[5] * 0.18 + bz; E[6] = 0.5 + 0.12 * s; E[7] = 0.9 * s; E[8] = g + FLAME[0] * 0.1; E[9] = g + FLAME[1] * 0.1; E[10] = g + FLAME[2] * 0.1 + 0.02;
+        E[12] = C_PUFF; E[13] = 0.26; E[16] = 1.6; E[19] = (rnd() - 0.5) * 2; E[20] = 0.04; emit();
+      }
+      // sparks
+      const ns = size === POP.small ? 1 : size === POP.bang ? 5 : 2 + (size === POP.big ? 1 : 0);
+      for (let k = 0; k < ns; k++) {
+        blankE(); at(ex, 0.32, tz + 0.1);
+        const sp = 5 + rnd() * 9, sx = (rnd() - 0.5) * 6;
+        E[3] = P[4] * 0.55 + bx * sp + P[2] * sx; E[4] = 1.5 + rnd() * 3.5; E[5] = P[5] * 0.55 + bz * sp + P[3] * sx; E[6] = 0.28 + rnd() * 0.25; E[7] = 0.75 + rnd() * 0.5;
+        E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 1.4; E[12] = C_STREAK; E[14] = 1; E[15] = 1; E[17] = 13; E[18] = 0.2; emit();
+      }
+    }
+    if (size === POP.bang) {
+      // THE BIG BANG: its flash + its halo (the biggest flame)
+      blankE(); at(0, 0.4, tz + 0.4);
+      E[3] = P[4] * 0.9; E[5] = P[5] * 0.9; E[6] = 0.1; E[7] = 3.6; E[8] = 1; E[9] = 0.9; E[10] = 0.7; E[11] = 1.3; E[12] = C_BURST; E[16] = 0.5; emit();
+      blankE(); at(0, 0.5, tz + 0.3);
+      E[3] = P[4] * 0.9; E[5] = P[5] * 0.9; E[6] = 0.16; E[7] = 6.5; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 0.55; E[12] = C_DOT; E[16] = 0.4; emit();
+      F[23] = Math.max(F[23], 0.2);
+    } else if (size === POP.big) F[23] = Math.max(F[23], 0.09);
+  }
+  /** a burst is queued: its pops fall due on the picture's clock (a burst that is still popping takes the new pops after its own) */
+  function burst(cls, tick) {
+    const n = popPlan(C ? C.sd : 1, tick, cls, PLAN), t0 = timeU.value;
+    for (let i = 0; i < n && I[4] < 8; i++) { QT[I[4]] = t0 + PLAN[1 + i * 2] / 1000; QS[I[4]] = PLAN[2 + i * 2]; QI[I[4]] = i; I[4]++; }
+    I[14] = n;
+  }
+  /** a ring flat on a level (the deck, the clouds, the water): it widens */
+  function ring(x, y, z, r0, r1, life, col, gain, delay) {
+    blankE(); E[0] = x; E[1] = y; E[2] = z; E[6] = life; E[7] = r0 * 2; E[8] = col.r; E[9] = col.g; E[10] = col.b; E[11] = gain; E[12] = C_RING; E[15] = 2; E[16] = r1 / r0 - 1; E[20] = delay; emit();
+  }
+  const WHITE = { r: 1, g: 1, b: 1 }, GOLD = { r: 1, g: 0.78, b: 0.25 }, TMP = { r: 0, g: 0, b: 0 };
+
+  const fx = {
+    sprites, ribbons, N, enabled: ON,
+    /** THE EVENT BUS: fx.on('pop', p => …) → its off(). The payload is ONE object a name, REUSED — copy what you keep */
+    on(name, fn) { const c = EVN[name]; if (c == null || typeof fn !== 'function') return () => {}; handlers[c].push(fn); return () => { const i = handlers[c].indexOf(fn); if (i >= 0) handlers[c].splice(i, 1); }; },
+    /** the atlas is in (uploaded by the view, behind the opening) */
+    atlas(tex) { spriteU.tFx.value = tex; },
+    setCar(c) { car = c; },
+    /** a new run: its road; nothing of the last run is left in the air */
+    reset(course) {
+      C = course;
+      for (let i = 0; i < POOL; i++) data[i * STRIDE + 6] = -1e6;
+      ib.needsUpdate = true; rT.fill(-100); ribG.attributes.aT.needsUpdate = true;
+      I.fill(0); F.fill(0); N.fill(0); N[FXN.shown] = 1; N[FXN.trail] = 0.2; F[22] = -1; F[6] = -1; F[13] = -1;
+      sprites.visible = false; spritesGlow.visible = false;
+    },
+    /** YOUR BEST: the sample the gold line lies on (−1 = none) */
+    best(k) { F[22] = k; },
+    /**
+     * ONE FRAME, before the picture is drawn. d = the drawn car (the view's DRAWN record), `roadH` = the road's own heading at its
+     * sample (radians), `pair` = the neon pair worn now. It writes N (the view reads it back: the shake, the pods, the crash's pose) and gives birth to what the frame needs.
+     */
+    update(d, roadH, pair) {
+      const now = d[DR.t], dt = d[DR.dt], run = d[DR.run], night = nightU.value > 0.5;
+      const ch = Math.cos(d[DR.h]), sh = Math.sin(d[DR.h]), spd = d[DR.spd], slip = d[DR.h] - d[DR.v], tick = d[DR.tick];
+      N[FXN.kick] = 0; F[23] = 0;
+      // ---- THE CRASH's pose (the engine has stopped: the car is the picture's)
+      if (run === 2) {
+        if (I[12] === 0) {
+          // the out: where it was going, how it spins — and the burst where it meets the barrier
+          const sv = Math.sin(d[DR.v]), cv = Math.cos(d[DR.v]), side = d[DR.side] < 0 ? -1 : 1;
+          CS[0] = sv * spd; CS[1] = -cv * spd; CS[2] = slip * 3 + side * 0.6; CS[3] = side; I[12] = 1;
+          P[0] = d[DR.x]; P[1] = -d[DR.y]; P[2] = ch; P[3] = sh; P[4] = CS[0]; P[5] = CS[1]; P[6] = 0;
+          if (ON) crashBurst(side, roadH);
+          EV.crash.side = side; fire(E_CRASH);
+          F[23] = 1;
+        }
+        const tau = d[DR.ot];
+        crashPose(tau, CS, POSE);
+        N[FXN.dx] = POSE[0]; N[FXN.dz] = POSE[1]; N[FXN.y] = POSE[2]; N[FXN.yaw] = POSE[3]; N[FXN.roll] = POSE[4]; N[FXN.pitch] = POSE[5]; N[FXN.shown] = POSE[6]; N[FXN.drop] = POSE[7];
+        const cxn = d[DR.x] + POSE[0], czn = -d[DR.y] + POSE[1];
+        if (I[12] === 1 && tau >= CRASH.tip) { I[12] = 2; fire(E_FALL); }
+        if (I[12] === 2 && POSE[2] <= CRASH.cloud) {
+          I[12] = 3;
+          // it meets the clouds: a puff swallows it
+          if (ON) for (let k = 0; k < 7; k++) {
+            blankE(); E[0] = cxn + (rnd() - 0.5) * 7; E[1] = CRASH.cloud - 2 - rnd() * 5; E[2] = czn + (rnd() - 0.5) * 7 + 3;
+            const g = night ? 0.3 : 0.92; TMP.r = g + neon.a.r * 0.12; TMP.g = g + neon.a.g * 0.08; TMP.b = g + 0.06;
+            E[3] = (rnd() - 0.5) * 5; E[4] = 3 + rnd() * 3; E[5] = (rnd() - 0.5) * 5; E[6] = 0.9 + rnd() * 0.4; E[7] = 9 + rnd() * 5; E[8] = TMP.r; E[9] = TMP.g; E[10] = TMP.b; E[12] = k % 2 ? C_SMOKE : C_PUFF; E[13] = 0.7; E[16] = 0.9; E[19] = (rnd() - 0.5); emit();
+          }
+        }
+        if (I[12] === 3 && tau >= SPLASH_AT) {
+          I[12] = 4;
+          // the splash, far below: a white burst + rings on the water
+          if (ON) {
+            const wy = CRASH.water + 0.5;
+            TMP.r = 0.85; TMP.g = 0.95; TMP.b = 1;
+            ring(cxn, wy, czn, 3, 26, 0.9, TMP, 1.1, 0); ring(cxn, wy, czn, 2, 15, 0.8, WHITE, 0.9, 0.12);
+            blankE(); E[0] = cxn; E[1] = wy + 1; E[2] = czn; E[6] = 0.5; E[7] = 11; E[8] = 0.9; E[9] = 0.97; E[10] = 1; E[11] = 1.2; E[12] = C_BURST; E[16] = 0.7; emit();
+            for (let k = 0; k < 9; k++) {
+              blankE(); E[0] = cxn; E[1] = wy; E[2] = czn; const a = rnd() * 6.2832, v = 4 + rnd() * 6;
+              E[3] = Math.cos(a) * v; E[4] = 14 + rnd() * 12; E[5] = Math.sin(a) * v; E[6] = 0.6 + rnd() * 0.3; E[7] = 2.4 + rnd() * 1.6; E[8] = 0.9; E[9] = 0.97; E[10] = 1; E[11] = 1; E[12] = C_STREAK; E[15] = 1; E[17] = 40; E[18] = 0.3; emit();
+            }
+          }
+          fire(E_SPLASH);
+        }
+      } else { I[12] = 0; N[FXN.dx] = 0; N[FXN.dz] = 0; N[FXN.y] = 0; N[FXN.yaw] = 0; N[FXN.roll] = 0; N[FXN.pitch] = 0; N[FXN.shown] = 1; N[FXN.drop] = 0; N[FXN.brkR] = 0; }
+      // the drawn car, for every emitter of this frame
+      P[0] = d[DR.x] + N[FXN.dx]; P[1] = -d[DR.y] + N[FXN.dz]; P[2] = ch; P[3] = sh; P[6] = N[FXN.y];
+      { const sv = Math.sin(d[DR.v]), cv = Math.cos(d[DR.v]); P[4] = run === 1 ? sv * spd : 0; P[5] = run === 1 ? -cv * spd : 0; }
+
+      // ---- THE POP-UP HEADLIGHTS: at the start of every NIGHT run they flip up + snap on (day: they stay down)
+      if (run === 1 && I[11] !== 1) { F[6] = now; if (night) fire(E_POPUPS); }
+      if (run === 0) { F[24] = 0; N[FXN.head] = 0; F[6] = -1; }
+      else if (!night) { F[24] = 0; N[FXN.head] = 0; }
+      else {
+        const t = F[6] < 0 ? 9 : now - F[6];
+        if (reduced) { F[24] = 1; N[FXN.head] = 1; }
+        else {
+          // the flip (0 … 0.26 s, a little past the top and back), then the lights snap on — over-bright for a moment
+          const u = Math.min(1, t / 0.26), back = 1 + 2.2 * (u - 1) * (u - 1) * (u - 1) + 1.2 * (u - 1) * (u - 1);
+          F[24] = u >= 1 ? 1 : back;
+          N[FXN.head] = t < 0.2 ? 0 : t < 0.26 ? (t - 0.2) / 0.06 * 1.9 : 1 + 0.9 * Math.exp(-(t - 0.26) * 9);
+        }
+      }
+      N[FXN.pods] = F[24];
+      I[11] = run;
+
+      // ---- THE BACKFIRE: a release after a real slide — the exhausts spit flame, in patterns (the engine's ticks time the hold)
+      const held = d[DR.held] > 0.5 && run === 1;
+      if (run === 1) {
+        if (held && !I[6]) { I[5] = tick; F[1] = 0; }
+        if (held) { const a = slip < 0 ? -slip : slip; if (a > F[1]) F[1] = a; }
+        if (!held && I[6]) { const cls = burstOf(tick - I[5], F[1]); if (cls >= 0) burst(cls, tick); }
+        // PERFECT: the big burst, a ring on the deck round the car
+        if (d[DR.pf] > I[9]) {
+          EV.perfect.n = d[DR.pf]; EV.perfect.tick = tick; burst(BURST.perfect, tick);
+          if (ON) { ring(P[0], 0.06, P[1], 2.5, 9, 0.4, night ? neon.b : GOLD, 0.8, 0); ring(P[0], 0.06, P[1], 2, 6, 0.3, WHITE, 0.6, 0.05); }
+          fire(E_PERFECT);
+        }
+        // GEAR UP: THE BIG BANG at once, the shockwave rippling out through the clouds below (the wave + the sky's fade are the view's)
+        if (d[DR.gears] > I[10]) {
+          EV.gear.stage = d[DR.gears]; EV.gear.tick = tick; EV.gear.pair = pair; burst(BURST.gear, tick);
+          if (ON) { ring(P[0], -30, P[1], 12, 175, 1.9, neon.a, 0.75, 0); ring(P[0], -30, P[1], 10, 150, 1.9, neon.b, 0.7, 0.2); ring(P[0], -31, P[1], 8, 120, 1.8, WHITE, 0.4, 0.42); }
+          fire(E_GEAR);
+        }
+      }
+      I[6] = held ? 1 : 0; I[9] = d[DR.pf]; I[10] = d[DR.gears];
+      // the pops that are due
+      if (I[4] > 0) {
+        let keep = 0;
+        for (let i = 0; i < I[4]; i++) {
+          if (now >= QT[i] && run === 1) {
+            if (ON) pop(QS[i]);
+            EV.pop.i = QI[i]; EV.pop.n = I[14]; EV.pop.size = QS[i]; EV.pop.big = QS[i] >= POP.big; I[15]++; fire(E_POP);
+          } else if (run === 1) { QT[keep] = QT[i]; QS[keep] = QS[i]; QI[keep] = QI[i]; keep++; }
+        }
+        I[4] = keep;
+      }
+
+      // ---- THE SLIDE: tyre smoke off the rear wheels, the skid marks, the light trails
+      const sliding = run === 1 && (slip > 0.1 || slip < -0.1);
+      if (sliding !== (I[7] === 1)) { I[7] = sliding ? 1 : 0; EV.slide.on = sliding; fire(E_SLIDE); }
+      if (ON && car) {
+        const deep = Math.min(1, ((slip < 0 ? -slip : slip) - 0.1) / 0.3);
+        for (let r = 0; r < 2; r++) {
+          const lx = car.rear[r][0], lz = car.rear[r][1], wx = P[0] + lx * ch - lz * sh, wz = P[1] + lx * sh + lz * ch;
+          if (sliding) {
+            // the smoke: soft, billowing, short-lived — lit by its side's neon by night
+            F[2 + r] += dt * (14 + 16 * deep);
+            while (F[2 + r] >= 1) {
+              F[2 + r] -= 1;
+              const nc = r === 0 ? neon.a : neon.b, g = night ? 0.2 : 0.93, k = night ? 0.3 : 0.03;
+              blankE(); E[0] = wx + (rnd() - 0.5) * 0.5; E[1] = 0.25; E[2] = wz + (rnd() - 0.5) * 0.5;
+              E[3] = P[4] * 0.14 + (rnd() - 0.5) * 2.4; E[4] = 0.9 + rnd() * 0.9; E[5] = P[5] * 0.14 + (rnd() - 0.5) * 2.4; E[6] = 0.6 + rnd() * 0.35; E[7] = 1.1 + rnd() * 0.5;
+              E[8] = g + nc.r * k; E[9] = g + nc.g * k; E[10] = g + nc.b * k; E[11] = night ? 0.1 : 0; E[12] = rnd() < 0.5 ? C_SMOKE : C_PUFF; E[13] = (night ? 0.16 : 0.13) + 0.1 * deep; E[16] = 1.5; E[19] = (rnd() - 0.5) * 2.4; emit();
+            }
+            // the skid mark: a piece a frame from the wheel's own place
+            if (I[16]) {
+              const px = F[14 + r * 2], pz = F[15 + r * 2], dx = wx - px, dz = wz - pz, len = Math.hypot(dx, dz) || 1, nx = -dz / len * 0.34, nz = dx / len * 0.34;
+              const q = (I[1] % SKID) * 2 + r, o = q * 12;
+              rP[o] = px - nx; rP[o + 1] = 0.03; rP[o + 2] = pz - nz; rP[o + 3] = px + nx; rP[o + 4] = 0.03; rP[o + 5] = pz + nz;
+              rP[o + 6] = wx - nx; rP[o + 7] = 0.03; rP[o + 8] = wz - nz; rP[o + 9] = wx + nx; rP[o + 10] = 0.03; rP[o + 11] = wz + nz;
+              rT[q * 4] = rT[q * 4 + 1] = rT[q * 4 + 2] = rT[q * 4 + 3] = now;
+            }
+          }
+          F[14 + r * 2] = wx; F[15 + r * 2] = wz;
+        }
+        if (sliding && I[16]) { I[1]++; ribG.attributes.position.needsUpdate = true; ribG.attributes.aT.needsUpdate = true; }
+        I[16] = sliding ? 1 : 0;
+        // THE LIGHT TRAILS: from the tail lamps, by night — longer with speed
+        const trailing = night && run === 1 && spd > 6;
+        N[FXN.trail] = 0.14 + 0.36 * Math.max(0, Math.min(1, (spd - 22) / 11)); ribU.uTrail.value = N[FXN.trail];
+        for (let r = 0; r < 2; r++) {
+          const p = car.tail[r], wx = P[0] + p[0] * ch - p[2] * sh, wz = P[1] + p[0] * sh + p[2] * ch;
+          if (trailing && I[17]) {
+            const px = F[18 + r * 2], pz = F[19 + r * 2], dx = wx - px, dz = wz - pz, len = Math.hypot(dx, dz) || 1, nx = -dz / len * 0.2, nz = dx / len * 0.2, y = p[1];
+            const q = SKID * 2 + (I[2] % TRAIL) * 2 + r, o = q * 12;
+            rP[o] = px - nx; rP[o + 1] = y; rP[o + 2] = pz - nz; rP[o + 3] = px + nx; rP[o + 4] = y; rP[o + 5] = pz + nz;
+            rP[o + 6] = wx - nx; rP[o + 7] = y; rP[o + 8] = wz - nz; rP[o + 9] = wx + nx; rP[o + 10] = y; rP[o + 11] = wz + nz;
+            rT[q * 4] = rT[q * 4 + 1] = rT[q * 4 + 2] = rT[q * 4 + 3] = now;
+          }
+          F[18 + r * 2] = wx; F[19 + r * 2] = wz;
+        }
+        if (trailing && I[17]) { I[2]++; ribG.attributes.position.needsUpdate = true; ribG.attributes.aT.needsUpdate = true; }
+        I[17] = trailing ? 1 : 0;
+      }
+
+      // ---- THE SPARKS: the car's outermost corner within a hair of a barrier — a spray off its side
+      {
+        const lat = d[DR.lat], hw = d[DR.hw], a = d[DR.h] - roadH, reach = car ? reachOf(a, car.half[0], car.half[1]) : 2, wall = hw + 1.6;
+        const al = lat < 0 ? -lat : lat, side = lat < 0 ? -1 : 1, gap = wall - (al + reach);
+        const was = I[8] !== 0, scr = run === 1 && (was ? gap < 0.42 : gap < 0.1);
+        if (scr !== was) { I[8] = scr ? side : 0; EV.scrape.on = scr; EV.scrape.side = side; fire(E_SCRAPE); }
+        if (scr && ON && car) {
+          F[4] += dt * 46;
+          // (which corner: the nose's when it points at that wall, else the tail's)
+          const front = Math.sin(a) * side > 0 ? -1 : 1;
+          flameColour();
+          while (F[4] >= 1) {
+            F[4] -= 1;
+            blankE(); at(side * car.half[0], 0.5, front * car.half[1] * (0.6 + rnd() * 0.4));
+            const sp = 0.25 + rnd() * 0.3, inx = -side * (2 + rnd() * 5);
+            E[3] = P[4] * sp + P[2] * inx; E[4] = 2 + rnd() * 5; E[5] = P[5] * sp + P[3] * inx; E[6] = 0.3 + rnd() * 0.3; E[7] = 0.9 + rnd() * 0.7;
+            E[8] = night ? (side < 0 ? neon.a.r : neon.b.r) * 0.6 + 0.4 : HOTC[0]; E[9] = night ? (side < 0 ? neon.a.g : neon.b.g) * 0.6 + 0.25 : HOTC[1]; E[10] = night ? (side < 0 ? neon.a.b : neon.b.b) * 0.6 + 0.1 : HOTC[2];
+            E[11] = 1.5; E[12] = rnd() < 0.2 ? C_GLINT : C_STREAK; E[14] = 1; E[15] = E[12] === C_GLINT ? 0 : 1; E[17] = 15; E[18] = 0.2; if (E[12] === C_GLINT) E[7] = 0.9; emit();
+          }
+        } else F[4] = 0;
+      }
+
+      // ---- THE EMBERS: a few, drifting in the night air — beside the deck or below it, never over the road
+      if (ON && night && C && run !== 2) {
+        F[5] += dt * 7;
+        while (F[5] >= 1) {
+          F[5] -= 1;
+          const k = (d[DR.idx] - 40 + Math.floor(rnd() * 240)), m = k < 0 ? 0 : k & MASK;
+          if (k >= C.n) continue;
+          const ha = C.ph[m] * RAD_A, side = rnd() < 0.5 ? -1 : 1, off = (C.pw[m] / FP + 3.4 + rnd() * 13) * side;
+          flameColour();
+          blankE(); E[0] = C.px[m] / FP + Math.cos(ha) * off; E[1] = -7 + rnd() * 10; E[2] = -C.py[m] / FP + Math.sin(ha) * off;
+          E[3] = (rnd() - 0.3) * 1.6; E[4] = 0.5 + rnd() * 1.1; E[5] = (rnd() - 0.5) * 1.2; E[6] = 2.6 + rnd() * 1.8; E[7] = 0.34 + rnd() * 0.3;
+          const gold = rnd() < 0.4; E[8] = gold ? 1 : FLAME[0]; E[9] = gold ? 0.74 : FLAME[1]; E[10] = gold ? 0.3 : FLAME[2]; E[11] = 1.1; E[12] = C_DOT; E[19] = 1; emit();
+        }
+      }
+
+      // ---- YOUR BEST: the gold line is passed — the road ahead flashes gold
+      if (run === 1 && F[22] > 0 && !I[13] && d[DR.idx] >= F[22]) { I[13] = 1; F[8] = now; EV.best.m = Math.floor(F[22] / 2); fire(E_BEST); }
+      N[FXN.best] = I[13] && !reduced ? Math.max(0, 1 - (now - F[8]) / 0.9) : 0;
+
+      N[FXN.kick] = calm || reduced ? 0 : F[23];
+      const alive = now < F[0];
+      sprites.visible = alive; spritesGlow.visible = alive && night;
+      ribbonsGlow.visible = night;
+      F[13] = now;
+    },
+    /** EVERYTHING COMPILED + WARM BEHIND THE OPENING: one sprite of every kind is born (the frame that follows draws them — the
+     *  picture's program + the glow twin's), every emitter has run a few dozen times; then the air is cleared */
+    prime(on) {
+      if (!ON) return;
+      if (on) {
+        P[0] = 0; P[1] = 0; P[2] = 1; P[3] = 0; P[4] = 0; P[5] = -20; P[6] = 0;
+        if (car) for (let i = 0; i < 40; i++) { pop(i & 3); popPlan(i, i * 7, i % 5, PLAN); crashPose(i / 40, CS, POSE); }
+        blankE(); E[0] = 0; E[1] = 1; E[2] = 0; E[6] = 30; E[7] = 2; E[8] = 0.02; E[9] = 0.02; E[10] = 0.02; E[11] = 0.05; E[12] = C_SHARDS; emit();
+        sprites.visible = true; spritesGlow.visible = nightU.value > 0.5;
+      } else fx.reset(C);
+    },
+    /** the tests' eyes: the events so far by name · the sprites born · the sprites alive now · the pops queued · the last events [name, clock] */
+    stats() {
+      let alive = 0; const now = timeU.value;
+      for (let i = 0; i < POOL; i++) { const t = data[i * STRIDE + 6]; if (now >= t && now < t + data[i * STRIDE + 7]) alive++; }
+      return { on: ON, born: I[3], alive, queued: I[4], pops: I[15], scraping: I[8], sliding: I[7], crash: I[12], best: F[22], events: Object.fromEntries(EVENTS.map((n, i) => [n, counts[i]])),
+        log: Array.from({ length: Math.min(logN, 64) }, (_, k) => { const i = (logN - 1 - k) % 64; return [EVENTS[LOG[i * 2]], LOG[i * 2 + 1]]; }), skids: I[1], trails: I[2] };
+    },
+    /** a sprite's cells in use (the tests': every cell of the atlas has a job) */
+    cells: () => [C_TONGUE, C_LONG, C_WISP, C_HOT, C_SMOKE, C_PUFF, C_DOT, C_GLINT, C_STREAK, C_RING, C_BURST, C_SHARDS],
+    dispose() { geo.dispose(); ribG.dispose(); sprites.material.dispose(); spritesGlow.material.dispose(); ribbons.material.dispose(); ribbonsGlow.material.dispose(); blank.dispose(); },
+  };
+  /** THE CRASH's burst: where the car meets the barrier — sparks, shards, a fire burst; the tube breaks there */
+  function crashBurst(side, roadH) {
+    const night = nightU.value > 0.5, rx = Math.cos(roadH), rz = Math.sin(roadH), bxm = P[0] + rx * side * 2.2, bzm = P[1] + rz * side * 2.2;
+    N[FXN.brkX] = bxm; N[FXN.brkZ] = bzm; N[FXN.brkR] = 5.5;
+    flameColour();
+    // the fire burst
+    blankE(); E[0] = bxm; E[1] = 1.2; E[2] = bzm; E[3] = P[4] * 0.3; E[5] = P[5] * 0.3; E[6] = 0.22; E[7] = 7.5; E[8] = 1; E[9] = 0.9; E[10] = 0.7; E[11] = 1.4; E[12] = C_BURST; E[16] = 0.6; emit();
+    blankE(); E[0] = bxm; E[1] = 1.2; E[2] = bzm; E[3] = P[4] * 0.3; E[5] = P[5] * 0.3; E[6] = 0.3; E[7] = 12; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 0.6; E[12] = C_DOT; E[16] = 0.5; emit();
+    for (let k = 0; k < 6; k++) {
+      blankE(); E[0] = bxm + (rnd() - 0.5) * 2.4; E[1] = 0.8 + rnd() * 1.2; E[2] = bzm + (rnd() - 0.5) * 2.4;
+      E[3] = P[4] * 0.3 + (rnd() - 0.5) * 6; E[4] = 2 + rnd() * 4; E[5] = P[5] * 0.3 + (rnd() - 0.5) * 6; E[6] = 0.35 + rnd() * 0.25; E[7] = 2.6 + rnd() * 1.8; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 1;
+      E[12] = k % 2 ? C_WISP : C_HOT; E[13] = 0.1; E[14] = 1; E[16] = 1.2; E[19] = (rnd() - 0.5) * 6; emit();
+    }
+    // smoke
+    for (let k = 0; k < 4; k++) {
+      const g = night ? 0.15 : 0.45;
+      blankE(); E[0] = bxm + (rnd() - 0.5) * 2; E[1] = 1 + rnd(); E[2] = bzm + (rnd() - 0.5) * 2; E[3] = P[4] * 0.12 + (rnd() - 0.5) * 3; E[4] = 2 + rnd() * 2; E[5] = P[5] * 0.12 + (rnd() - 0.5) * 3;
+      E[6] = 0.9 + rnd() * 0.4; E[7] = 2.4 + rnd() * 1.4; E[8] = g; E[9] = g; E[10] = g + 0.03; E[12] = k % 2 ? C_SMOKE : C_PUFF; E[13] = 0.4; E[16] = 1.6; E[19] = rnd() - 0.5; E[20] = 0.05; emit();
+    }
+    // sparks + shards: thrown outward, over the edge
+    for (let k = 0; k < 34; k++) {
+      blankE(); E[0] = bxm + (rnd() - 0.5) * 1.6; E[1] = 0.7 + rnd() * 0.9; E[2] = bzm + (rnd() - 0.5) * 1.6;
+      const out = (3 + rnd() * 13) * side, fw = 0.2 + rnd() * 0.5, shard = k % 5 === 0;
+      E[3] = P[4] * fw + rx * out + (rnd() - 0.5) * 6; E[4] = 3 + rnd() * 11; E[5] = P[5] * fw + rz * out + (rnd() - 0.5) * 6; E[6] = 0.45 + rnd() * 0.5; E[7] = shard ? 1.5 + rnd() * 1.1 : 1 + rnd() * 1.1;
+      const nc = side < 0 ? neon.a : neon.b;
+      E[8] = shard ? (night ? nc.r : 0.9) : FLAME[0]; E[9] = shard ? (night ? nc.g : 0.88) : FLAME[1]; E[10] = shard ? (night ? nc.b : 0.82) : FLAME[2];
+      E[11] = shard ? (night ? 1.2 : 0) : 1.5; E[12] = shard ? C_SHARDS : C_STREAK; E[13] = shard && !night ? 0.9 : 0; E[14] = shard ? 0 : 1; E[15] = shard ? 0 : 1; E[17] = 22; E[18] = 0.18; E[19] = shard ? (rnd() - 0.5) * 14 : 0; emit();
+    }
+  }
+  return fx;
+}

@@ -1,5 +1,9 @@
-/* SIDEWAYS — THE FEEL LAB (P1 + P2A — /sideways-lab; docs/sideways.md "THE LAB"). Prefix sw-. The whole screen is ONE touch surface: nothing
-   scrolls, selects, zooms or calls out — the thumb is the game's. Motion: transform + opacity only. */
+/* SIDEWAYS — THE FEEL LAB (P1 + P2A + P3A — /sideways-lab; docs/sideways.md "THE LAB"). Prefix sw-. The whole screen is ONE touch surface: nothing
+   scrolls, selects, zooms or calls out — the thumb is the game's. Motion: transform + opacity only.
+   SIDEWAYS's ACCENT (P3A — the owner, Dec 4): a deep ELECTRIC VIOLET, --sw-violet #7614f5 — its buttons + its end-screen bar, white ink on
+   it (6.6 : 1). Deeper than PULSE's #a374ff (a pale lavender with dark ink): the two never look alike. --sw-violet-hi = the same hue
+   lightened, for a frame or a word on the dark panels (never a button's fill). */
+.sw-app { --sw-violet: #7614f5; --sw-violet-ink: #ffffff; --sw-violet-hi: #c3a1ff; }
 .sw-lab-html, .sw-lab-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #0a0618; }
 .sw-lab-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .sw-app { position: fixed; inset: 0; height: 100dvh; overflow: hidden; font-family: var(--font-ui); color: #fff; }
@@ -16,15 +20,25 @@
 /* (the ONE thing the page writes in a run — a corner cleared: its own layer, its box fixed, so the write repaints these few pixels only) */
 .sw-num { font-family: var(--font-num); font-weight: 900; font-size: 72px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; min-width: 3ch; height: 72px; text-align: center; contain: layout paint style; will-change: transform; }
 .sw-cap { margin-top: 2px; font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.34em; padding-left: 0.34em; }
+/* PERFECT (P3A): the word flashes under the score for under a second (its own layer: opacity + transform only; the two animation names
+   take turns, so a new perfect always starts its flash — no layout is read to restart it); under it a small tally that stays */
+.sw-pf { height: 26px; margin-top: 6px; font-family: var(--font-display); font-weight: 900; font-size: 22px; line-height: 26px; letter-spacing: 0.22em; padding-left: 0.22em; color: #fff; opacity: 0; contain: layout paint style; will-change: transform, opacity; }
+.sw-pf[data-k='a'] { animation: sw-pf-a 0.85s ease-out both; }
+.sw-pf[data-k='b'] { animation: sw-pf-b 0.85s ease-out both; }
+@keyframes sw-pf-a { 0% { opacity: 0; transform: scale(1.7); } 14% { opacity: 1; transform: scale(1); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.96); } }
+@keyframes sw-pf-b { 0% { opacity: 0; transform: scale(1.7); } 14% { opacity: 1; transform: scale(1); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.96); } }
+.sw-tally { min-height: 16px; font-family: var(--font-display); font-weight: 700; font-size: 13px; line-height: 16px; letter-spacing: 0.26em; padding-left: 0.26em; contain: layout paint style; }
+.sw-tally:empty { visibility: hidden; }
 
 /* ---- before the first tap */
-/* THE TITLE SCREEN (P2C): everything sits UNDER the parked car — how to play, ONE pink bar, THE STEERING's setting */
-.sw-hint { --fin: #ff4fd8; --fin-ink: #1c0519; position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+/* THE TITLE SCREEN (P2C; laid out again in P3A): THE LOGO up top, the car clear in the middle, and BELOW THE CAR — how to play (two
+   lines), ONE bar in SIDEWAYS's ELECTRIC VIOLET, the best. Nothing lies over the car (the E2E measures it at 390 / 402 / 430) */
+.sw-hint { --fin: var(--sw-violet); --fin-ink: var(--sw-violet-ink); position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
   text-shadow: 1.5px 0 0 #0b0618, -1.5px 0 0 #0b0618, 0 1.5px 0 #0b0618, 0 -1.5px 0 #0b0618, 0 3px 0 rgba(6, 3, 18, 0.85), 0 0 14px rgba(6, 3, 18, 0.9); }
 .sw-hint[hidden] { display: none; }
 .sw-hint > b { font-family: var(--font-display); font-weight: 900; font-size: 21px; letter-spacing: 0.12em; }
 .sw-hint > span { max-width: 92vw; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
-/* (the page's ONE pink main: the shell's end-screen BAR — a rounded rectangle, never a pill) */
+/* (the page's ONE main, in the game's violet: the shell's end-screen BAR — a rounded rectangle, never a pill) */
 .sw-drive { pointer-events: auto; width: min(300px, 84vw); min-height: 56px; margin: 4px 0 2px; text-shadow: none; }
 /* THE LOGO's place on the page (the view draws the picture there, its black gone): under the corner tab, in the sky; never wider than
    the picture's own pixels (--sw-logo-w: set by the page for this screen) */
@@ -32,10 +46,11 @@
 /* (on the title the score + the split guide wait: they come with the run) */
 .sw-app[data-state='ready'] .sw-hud, .sw-app[data-state='load'] .sw-hud, .sw-app:not([data-state]) .sw-hud { opacity: 0; }
 .sw-app:not([data-state='run']) .sw-split { opacity: 0; transition: none; }
+/* (THE CRASH: the score stays up while the car drops; the card follows) */
 .sw-best { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; }
 .sw-best:empty { display: none; }
 
-/* ---- SPLIT's guide (`?steer=split`): a faint centre line + the two arrows at the bottom; gone (a fade) after the run's first presses */
+/* ---- TWO THUMBS' guide: a faint centre line + the two arrows at the bottom; gone (a fade) after the run's first presses */
 .sw-split { position: absolute; inset: 0; pointer-events: none; opacity: 1; transition: opacity 0.6s ease; }
 .sw-split[hidden] { display: none; }
 .sw-split.is-gone { opacity: 0; }
@@ -46,23 +61,14 @@
 .sw-split-a.is-l { left: 22px; } .sw-split-a.is-r { right: 22px; }
 .sw-app[data-state='out'] .sw-split { opacity: 0; }
 
-/* ---- THE STEERING (P2B — a player setting): ONE THUMB · TWO THUMBS — two plain rectangles (NO PILLS), 44 pt of touch each; the one in
-   force is MARKED (● + a thicker bright frame + bold — never the colour alone). On the start line under CORNERS; on the OUT card */
-.sw-steer { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; width: min(300px, 84vw); pointer-events: auto; }
-.sw-steer-h { grid-column: 1 / -1; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 11px; letter-spacing: 0.3em; padding-left: 0.3em; color: #e9e4ff;
-  text-shadow: 1.5px 0 0 #0b0618, -1.5px 0 0 #0b0618, 0 1.5px 0 #0b0618, 0 -1.5px 0 #0b0618, 0 0 10px rgba(6, 3, 18, 0.9); }
-.sw-steer-b { min-height: 46px; padding: 0 6px; background: rgba(9, 6, 22, 0.86); border: 1px solid rgba(190, 180, 255, 0.55); border-radius: 4px; color: #f1eeff; font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: 0.08em; cursor: pointer; touch-action: manipulation; }
-.sw-steer-b.is-on { border: 2px solid #ff8fe0; color: #fff; font-weight: 900; background: rgba(40, 10, 44, 0.92); }
-.sw-steer.is-start { text-shadow: none; }
-.sw-out .sw-steer { margin-top: 14px; width: 100%; }
-
-/* ---- OUT: the score + ONE pink bar (the shell's end-screen BAR — css/components.css .final-bar: a rounded RECTANGLE, never a pill) */
-.sw-out { --fin: #ff4fd8; --fin-ink: #1c0519; position: absolute; left: 50%; top: 50%; width: min(320px, 84vw); transform: translate(-50%, -50%); padding: 22px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  background: rgba(9, 6, 22, 0.9); border: 1px solid rgba(255, 79, 216, 0.55); border-radius: 6px; box-shadow: 0 0 34px rgba(255, 63, 192, 0.22), 0 18px 60px rgba(0, 0, 0, 0.55); animation: sw-in 0.22s ease-out both; }
+/* ---- OUT: the score, N CORNERS · M PERFECTS + ONE bar in the game's ELECTRIC VIOLET (the shell's end-screen BAR — css/components.css
+   .final-bar: a rounded RECTANGLE, never a pill) */
+.sw-out { --fin: var(--sw-violet); --fin-ink: var(--sw-violet-ink); position: absolute; left: 50%; top: 50%; width: min(320px, 84vw); transform: translate(-50%, -50%); padding: 22px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: rgba(9, 6, 22, 0.9); border: 1px solid rgba(160, 100, 255, 0.7); border-radius: 6px; box-shadow: 0 0 34px rgba(118, 20, 245, 0.34), 0 18px 60px rgba(0, 0, 0, 0.55); animation: sw-in 0.22s ease-out both; }
 .sw-out[hidden] { display: none; }
-.sw-out-h { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 30px; letter-spacing: 0.3em; padding-left: 0.3em; color: #ff6fdc; }
+.sw-out-h { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 30px; letter-spacing: 0.3em; padding-left: 0.3em; color: var(--sw-violet-hi); }
 .sw-out-num { font-family: var(--font-num); font-weight: 900; font-size: 84px; line-height: 1; font-variant-numeric: tabular-nums; }
-.sw-out-cap { font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.3em; padding-left: 0.3em; color: var(--text-dim); }
+.sw-out-cap { font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: 0.16em; padding-left: 0.16em; color: #f1eeff; white-space: nowrap; }
 .sw-out-sub { margin: 6px 0 14px; font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); }
 .sw-again { pointer-events: auto; min-height: 60px; }
 @keyframes sw-in { from { opacity: 0; transform: translate(-50%, -46%); } }
@@ -70,11 +76,11 @@
 /* ---- THE LAB TAB (a corner, 44 pt of touch) + its panel */
 .sw-tab { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 4px); top: calc(env(safe-area-inset-top, 0px) + 4px); width: 48px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
 .sw-tab span { padding: 5px 7px; background: rgba(9, 6, 22, 0.78); border: 1px solid rgba(190, 180, 255, 0.55); border-radius: 3px; color: #f1eeff; font-family: var(--font-mono); font-weight: 700; font-size: 11px; letter-spacing: 0.12em; }
-.sw-tab[aria-expanded="true"] span { border-color: #ff6fdc; }
+.sw-tab[aria-expanded="true"] span { border-color: var(--sw-violet-hi); }
 .sw-panel { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 52px); width: min(352px, calc(100vw - 16px)); max-height: calc(100dvh - 70px); overflow: auto; padding: 10px 12px 12px;
   background: rgba(8, 6, 20, 0.93); border: 1px solid rgba(190, 180, 255, 0.4); border-radius: 4px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; color: #e4e0ff; touch-action: pan-y; }
 .sw-panel[hidden] { display: none; }
-.sw-panel-h { margin: 0 0 4px; font-family: var(--font-display); font-size: 12px; letter-spacing: 0.24em; color: #ff8fe0; }
+.sw-panel-h { margin: 0 0 4px; font-family: var(--font-display); font-size: 12px; letter-spacing: 0.24em; color: var(--sw-violet-hi); }
 .sw-line { margin: 0 0 3px; overflow-wrap: anywhere; }
 .sw-stut { color: #ffe9a8; }
 .sw-replay { margin-top: 6px; padding: 5px 7px; border: 1px solid rgba(190, 180, 255, 0.35); border-radius: 3px; }
@@ -83,9 +89,14 @@
 .sw-sws { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
 .sw-sw-h { flex-basis: 100%; margin-top: 5px; font-weight: 700; letter-spacing: 0.1em; color: #b9b2e6; }
 .sw-sw { min-height: 44px; display: inline-flex; align-items: center; padding: 0 11px; border: 1px solid rgba(190, 180, 255, 0.35); border-radius: 3px; color: #f1eeff; text-decoration: none; }
-.sw-sw.is-on { border-color: #ff8fe0; border-width: 2px; font-weight: 700; color: #fff; }
+.sw-sw.is-on { border-color: var(--sw-violet-hi); border-width: 2px; font-weight: 700; color: #fff; }
 .sw-credit { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid rgba(190, 180, 255, 0.3); color: #cfc9f2; line-height: 1.4; }
 .sw-ext { display: inline-flex; align-items: center; min-height: 44px; color: #fff; text-decoration: underline; }
-@media (hover: hover) { .sw-sw:hover { border-color: #ff6fdc; } }
+@media (hover: hover) { .sw-sw:hover { border-color: var(--sw-violet-hi); } }
 
-@media (prefers-reduced-motion: reduce) { .sw-out { animation: none; } .sw-split { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sw-out { animation: none; } .sw-split { transition: none; }
+  /* (PERFECT still shows — a plain fade, no zoom) */
+  @keyframes sw-pf-a { 0% { opacity: 0; } 14% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes sw-pf-b { 0% { opacity: 0; } 14% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+}

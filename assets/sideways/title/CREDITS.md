@@ -4,4 +4,4 @@
 (the delivery: `Downloads\grok\sideways\title\v3\title-4-drift.png` + its `notes.txt`).
 
 Cropped to the word + its speed trails at its own size (never resized), still on pure black — the view draws it with a blend that
-makes the black vanish (`js/games/sideways/view.js` "THE TITLE"). Built by `scripts/build-sideways-assets.py --only=world`.
+makes the black vanish (`js/games/sideways/view.js` "THE TITLE"). Built by `scripts/build-sideways-assets.py --only=title`.

@@ -1,15 +1,16 @@
 // SIDEWAYS — THE SCENERY (P2C — docs/sideways.md "THE WORLD"): WHERE the world's pieces stand = f(the course). PURE + INTEGERS ONLY +
 // CROSS-ENGINE SAFE (shifts, xors, Math.imul, + − ×, Math.floor — never a sine, a root, a float, a clock, a dice that is not the seed's):
-// the same bridge towers, the same skyscraper tops, the same billboards for every player, in every engine. The VIEW only draws them
+// the same bridge towers, the same skyscraper tops for every player, in every engine. The VIEW only draws them
 // (world.js builds their shapes) — nothing here is a rule: the engine never reads it, a replay never depends on it.
 // Nothing here touches the course's own dice: a place is a HASH of (the run's seed — `C.sd` — and the slot), read with the road's own
 // samples. Every function writes whole numbers into the caller's `out` (made once: zero garbage) and reads only samples that are
 // already built — the caller's promise: `k + REACH < C.n` (the view's window ends 282 samples short of what the engine keeps built).
 //   bridgeAt(C, k, out)        a bridge sample → the WHOLE bridge: its first sample, its length, its two towers' samples
 //   towerAt(C, slot, side, out) THE TOWERS THROUGH THE CLOUDS: a slot every TOWER_EVERY samples, either side → a skyscraper top, or none
-//   boardAt(C, slot, out)      THE BILLBOARDS: a slot every BOARD_EVERY samples → a billboard, or none
+//   neonAt(sd, stage, first)   THE NEON PALETTES: the pair of colours a stage wears
+// (P2C's BILLBOARDS — boardAt — are gone: the owner, Dec 4, "they look dumb".)
 import { MASK, stageRow } from './course.js';
-import { FP, PER_M, COL, START_AT, DEG } from './tuning.js';
+import { FP, PER_M, COL } from './tuning.js';
 
 /** how far past its own sample a place may read the road (samples) — the caller keeps `k + REACH` built */
 export const REACH = 200;
@@ -91,39 +92,6 @@ export function towerAt(C, slot, side, out) {
   return false;
 }
 
-// ---- THE BILLBOARDS: now and then at the roadside, OUTSIDE the barrier, on the INSIDE of the corner that comes next (the chevrons own
-// the outside; the camera leans to the inside — the board is on screen)
-/** a slot every BOARD_EVERY samples (48 m), BOARD_AT samples into it (half way between two street lamps: they stand at 0 + 48 of 96) */
-export const BOARD_EVERY = 96, BOARD_AT = 24, BOARD_PCT = 52, BOARD_FACES = 3;
-/** never within BOARD_BRIDGE samples of a bridge (its towers + cables own that roadside), never before the start line's first metres,
- *  and only where the road runs within BOARD_TURN of up-the-screen (A16: 22° — the board faces the camera, which never turns: a road
- *  further round would run in front of its scaffold) */
-const BOARD_BRIDGE = 48, BOARD_FROM = START_AT + 40, BOARD_TURN = 22 * DEG;
-export const BD = Object.freeze({ k: 0, side: 1, face: 2, n: 3 });
-/** the faces, best first (the build's order): the flamingo comes up twice as often as the palm or the glass */
-const FACE_OF = Object.freeze([0, 1, 0, 2]);
-/** a slot's own answer, before its neighbours are asked: is a board drawn for it, and may one stand there? */
-function rawBoard(C, slot) {
-  const k = slot * BOARD_EVERY + BOARD_AT;
-  if (slot < 0 || k < BOARD_FROM || k + REACH >= C.n) return false;
-  if (mix(C.sd, slot, 41) % 100 >= BOARD_PCT) return false;
-  const hd = C.ph[k & MASK];
-  if (hd > BOARD_TURN || hd < 0 - BOARD_TURN) return false;
-  for (let j = k - BOARD_BRIDGE; j <= k + BOARD_BRIDGE; j += 16) if (j >= 0 && C.pb[j & MASK] === 1) return false;
-  return true;
-}
-/**
- * the slot's billboard → out = [its sample, its side (−1 left · +1 right: the inside of the corner that comes next), its face
- * (0 the flamingo · 1 the palm · 2 the glass)]; false = none here. Never two within three slots (144 m): a board whose slot before,
- * or the one before that, also drew one stands down — both read the road BEHIND it only.
- */
-export function boardAt(C, slot, out) {
-  if (!rawBoard(C, slot) || rawBoard(C, slot - 1) || rawBoard(C, slot - 2)) return false;
-  const k = slot * BOARD_EVERY + BOARD_AT;
-  out[BD.k] = k; out[BD.side] = C.ps[k & MASK] < 0 ? -1 : 1; out[BD.face] = FACE_OF[(mix(C.sd, slot, 43) >>> 5) & 3];
-  return true;
-}
-
 // ---- THE NEON PALETTES (P2C add-on — the owner: "always the same pink + cyan"): the neon is a PAIR (the left tube's colour + the right
 // one's — world.js#NEONS holds the colours), and every GEAR UP switches to another. WHICH pair a stage wears = f(the run's seed, the
 // stage): the first pair is the seed's, the order is the seed's — everyone on one seed sees the same colours (a match, the daily), and
@@ -144,17 +112,24 @@ export const NEON_OK = Object.freeze([
   Object.freeze([1, 2, 3, 4, 6, 7]),
   Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]),
 ]);
+/** THE TITLE's PAIRS (P3A — the owner, Dec 4: the title's neon never fights THE LOGO's violet → cyan): a run's FIRST stage — the one the
+ *  title screen shows, the car parked on its start line — wears a pair with NO cyan, aqua or violet in it. Not MIAMI, ULTRAVIOLET, ICE
+ *  or LAGOON (the owner's list) — and not TOXIC either (its second colour is a teal: an aqua by any other name): the three WARM pairs,
+ *  SUNSET · GOLD RUSH · EMBER. A sky stage's list, the stage's own table cut down to them (EMBER clears every sky: never empty). */
+export const NEON_TITLE = Object.freeze([1, 4, 7]);
+export const NEON_FIRST = Object.freeze(NEON_OK.map(ok => Object.freeze(ok.filter(p => NEON_TITLE.includes(p)))));
 /**
- * the pair of a stage (0 = the run's first; the lab's `from` counts in) → 0 … NEON_PAIRS − 1. Never the same pair twice running.
- * Walked from the run's first stage (a stage's pair depends on the one before it): whole numbers only, asked when the stage changes.
+ * the pair of a stage → 0 … NEON_PAIRS − 1. `stage` counts from the table's first row (the lab's `from` counts in); `first` = the
+ * stage the run STARTS in (0 in a real run; the lab's `from`): that one wears one of THE TITLE's PAIRS. Never the same pair twice
+ * running. Walked from the run's first stage (a stage's pair depends on the one before it): whole numbers only, asked when the stage changes.
  */
-export function neonAt(sd, stage) {
+export function neonAt(sd, stage, first = 0) {
   let last = -1;
-  for (let n = 0; n <= stage; n++) {
-    const ok = NEON_OK[n & 3], h = mix(sd, n, 61);
+  for (let n = first; n <= stage; n++) {
+    const ok = n === first ? NEON_FIRST[n & 3] : NEON_OK[n & 3], h = mix(sd, n, 61);
     let i = h % ok.length;
     if (ok[i] === last) i = (i + 1 + (h >>> 9) % (ok.length - 1)) % ok.length;
     last = ok[i];
   }
-  return last < 0 ? NEON_OK[0][mix(sd, 0, 61) % NEON_OK[0].length] : last;
+  return last < 0 ? NEON_FIRST[first & 3][mix(sd, first, 61) % NEON_FIRST[first & 3].length] : last;
 }

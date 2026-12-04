@@ -12,9 +12,3 @@ scaled, its `Paint` material is recoloured, and its lamps glow by night (js/game
 `lamp.glb` (Kenney "City Kit (Roads)" light-curved) · `sign.glb` (Kenney "City Kit (Roads)" sign-highway-wide): **Kenney (www.kenney.nl), CC0** —
 https://kenney.nl/assets/city-kit-roads. CC0 1.0: no credit is required; a courtesy line. The files are the owner's delivery byte for
 byte (`Downloads\grok\sideways\models\`); the chevrons on the sign's face are drawn by the game.
-
-## The billboard's frame (P2C)
-
-`billboard.glb` (Kenney "Racing Kit" billboard — its banner blanked in the delivery): **Kenney (www.kenney.nl), CC0** —
-https://kenney.nl/assets/racing-kit. CC0 1.0: no credit is required; a courtesy line. The file is the owner's delivery byte for byte
-(`Downloads\grok\sideways\models\billboard-kenney-billboard-blankface.glb`); the pictures on its face are the game's (`assets/sideways/world/`).

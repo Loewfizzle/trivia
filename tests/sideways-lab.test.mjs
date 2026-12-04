@@ -33,20 +33,20 @@ test('NOT A GAME YET (P1 = the feel lab): no GAMES row, no meta, no cartridge �
 });
 
 test('ZERO SERVER WRITES: the lab opens no database, calls no /api, sends nothing anywhere', () => {
-  for (const f of ['lab.js', 'view.js', 'car.js', 'props.js']) {
+  for (const f of ['lab.js', 'view.js', 'car.js', 'props.js', 'fx.js']) {
     const src = code(`${SW}${f}`);
     assert.doesNotMatch(src, /initFirebase|firebase\.js|profile\/api|\/api\/|sendBeacon|XMLHttpRequest|WebSocket|reportError|errlog/, `${f}: no database, no /api, no report`);
     assert.doesNotMatch(src, /method:\s*'POST'/, `${f}: nothing posted`);
   }
-  const fetches = ['lab.js', 'view.js', 'car.js', 'props.js'].flatMap(f => [...code(`${SW}${f}`).matchAll(/fetch\(([^)]*)\)/g)].map(m => m[1]));
-  assert.deepEqual(fetches, ['`${url}?v=${CAR_REV}`', '`${url}?v=${PROP_REV}`', '`${BOARD_URL}?v=${PROP_REV}`'], 'THREE fetches: the car\'s own file · the roadside\'s two models · (P2C) the billboard (the site\'s own files)');
-  // what it keeps: this browser's best score + (P2B) its STEERING choice — nothing else
+  const fetches = ['lab.js', 'view.js', 'car.js', 'props.js', 'fx.js'].flatMap(f => [...code(`${SW}${f}`).matchAll(/fetch\(([^)]*)\)/g)].map(m => m[1]));
+  assert.deepEqual(fetches, ['`${url}?v=${CAR_REV}`', '`${url}?v=${PROP_REV}`'], 'TWO fetches: the car\'s own file · the roadside\'s two models (the site\'s own files; P3A: the billboard\'s is gone)');
+  // what it keeps: this browser's best score + (P3A) its best DISTANCE (YOUR BEST's gold line) — nothing else (the steering choice is gone)
   const labSrc = code(`${SW}lab.js`), keys = [...labSrc.matchAll(/localStorage\.(?:get|set)Item\(([^,)]+)/g)].map(m => m[1].trim());
-  assert.deepEqual([...new Set(keys)].sort(), ["'sw:lab:best'", 'STEER_KEY']);
-  assert.match(labSrc, /const STEER_KEY = 'sw:lab:steer'/);
+  assert.deepEqual([...new Set(keys)].sort(), ["'sw:lab:best'", 'BEST_KEY']);
+  assert.match(labSrc, /BEST_KEY = 'sw:lab:bestm'/); assert.doesNotMatch(labSrc, /sw:lab:steer/);
 });
 
-test('THE INPUT: hold anywhere — pointerdown / up / cancel on the stage, non-passive + prevented; no callout, selection, zoom or scroll', () => {
+test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-passive + prevented; no callout, selection, zoom or scroll', () => {
   const lab = code(`${SW}lab.js`), css = read('css/sideways-lab.css');
   assert.match(lab, /stage\.addEventListener\('pointerdown', e => \{ e\.preventDefault\(\); thumbDown\(e\); press\(e\);/);
   assert.match(lab, /stage\.addEventListener\('pointerup', lift, \{ passive: false \}\);/); assert.match(lab, /stage\.addEventListener\('pointercancel', lift, \{ passive: false \}\);/);
@@ -60,68 +60,55 @@ test('THE INPUT: hold anywhere — pointerdown / up / cancel on the stage, non-p
   }
   // the press counts at the NEXT tick; the picture = the latest tick + the part of the next already passed, with the thumb as it is NOW
   assert.match(lab, /const hNow = bot \? bot\.held\(R\) : inputNow\(\);\s*tick\(R, hNow\);/);
-  assert.match(lab, /const a = N\[ACC\] \/ TICK_MS, hNow = bot \? K\.inp : inputOf\(T, inputNow\(\)\);/, 'the drawn car reads the thumb as the run\'s steering does');
+  assert.match(lab, /const a = N\[ACC\] \/ TICK_MS, hNow = bot \? K\.inp : inputOf\(inputNow\(\)\);/, 'the drawn car reads the thumb as the engine does (a side, or nothing)');
   assert.match(lab, /copyCar\(S, K\); step\(S, R\.course, hNow\);/, 'the look ahead is THE ENGINE\'s own step on a spare car');
   assert.match(lab, /if \(N\[ACC\] >= TICK_MS\) N\[ACC\] = 0;/, 'a long stall drops its time — never a burst of ticks');
-  // the starting thumb is not a drift; the OUT card ignores a thumb for 450 ms
-  assert.match(lab, /state = 'run'; armed = false;/); assert.match(lab, /if \(state === 'out'\) \{ if \(performance\.now\(\) - N\[OUT_AT\] > 450\) start\(\); return; \}/);
+  // the starting thumb is not a drift; a tap in THE CRASH skips to the card (P3A); the OUT card ignores a thumb for its first 450 ms
+  assert.match(lab, /state = 'run'; armed = false;/);
+  assert.match(lab, /if \(state === 'crash'\) \{ if \(performance\.now\(\) - N\[OUT_AT\] > 250\) showCard\(\); return; \}/);
+  assert.match(lab, /const again0 = \(\) => \{ if \(state === 'out' && performance\.now\(\) - N\[CARD_AT\] > 450\) start\(\); \};/); assert.match(lab, /if \(state === 'out'\) \{ again0\(\); return; \}/);
 });
 
 test('THE REPLAY LINE + THE PANEL: after every run replay(seed, log) is compared with the live run; a difference is RED and opens the panel', () => {
   const lab = code(`${SW}lab.js`);
   assert.match(lab, /const r = resultOf\(R\), log = logOf\(R\), v = replay\(seed, log, T\);/, 'the run\'s own table');
-  assert.match(lab, /const same = v\.ok && v\.corners === r\.corners && v\.outTick === r\.outTick && v\.hash === r\.hash && v\.distance === r\.distance && v\.stage === r\.stage;/);
+  assert.match(lab, /const same = v\.ok && v\.corners === r\.corners && v\.outTick === r\.outTick && v\.hash === r\.hash && v\.distance === r\.distance && v\.stage === r\.stage && v\.perfects === r\.perfects;/, 'P3A: the perfects too');
   assert.match(lab, /\? `✓ REPLAY = LIVE —/); assert.match(lab, /: `✕ REPLAY ≠ LIVE —/);
   assert.match(lab, /if \(!same\) \{ panel\.hidden = false;/);
   assert.match(lab, /const panel = h\('div\.sw-panel', \{ id: 'sw-panel', hidden: true \}/, 'closed by default');
-  for (const k of ['seed', 'look', 'steer', 'cam', 'glow', 'stage', 'from', 'car', 'paint', 'turn', 'grip', 'assist', 'speed', 'tier', 'bot', 'panel', 'dpr', 'aa']) assert.ok(read(`${SW}lab.js`).includes(`?${k}=`), `the header names ?${k}=`);
+  for (const k of ['seed', 'look', 'cam', 'glow', 'stage', 'from', 'car', 'paint', 'turn', 'grip', 'assist', 'speed', 'tier', 'bot', 'panel', 'dpr', 'aa', 'world', 'neon', 'gear', 'fx', 'chase']) assert.ok(read(`${SW}lab.js`).includes(`?${k}=`), `the header names ?${k}=`);
 });
 
-test('NO PILLS (P2A): the OUT card\'s button is the shell\'s end-screen BAR — a rounded rectangle, ONE pink main; no capsule anywhere on the page', () => {
+test('NO PILLS (P2A): the OUT card\'s button is the shell\'s end-screen BAR — a rounded rectangle, ONE main (P3A: in the game\'s ELECTRIC VIOLET); no capsule anywhere on the page', () => {
   const lab = code(`${SW}lab.js`), css = read('css/sideways-lab.css'), shell = read('css/components.css');
   assert.match(lab, /const again = h\('button\.final-bar\.sw-again', \{ type: 'button' \}, h\('span\.final-bar-t', 'DRIVE AGAIN'\)\);/);
   assert.doesNotMatch(lab, /tubeButton|btn-primary/, 'the neon tube (a capsule) is gone from the page');
   assert.match(shell, /\.final-bar \{[\s\S]{0,400}border-radius: 12px;/, 'the bar: 12 px corners');
-  assert.match(css, /\.sw-out \{ --fin: #ff4fd8; --fin-ink: #1c0519;/, 'in hot pink, dark ink');
+  assert.match(css, /\.sw-out \{ --fin: var\(--sw-violet\); --fin-ink: var\(--sw-violet-ink\);/, 'in SIDEWAYS\'s ELECTRIC VIOLET, white ink (tests/sideways-world.test.mjs holds the colour)');
   // no capsule: every radius on the page's own sheet is a few px (a pill = a radius of half the height or more)
   const radii = [...css.matchAll(/border-radius: ([^;]+);/g)].map(m => m[1]);
   assert.ok(radii.length >= 5 && radii.every(r => /^\d+px$/.test(r) && parseInt(r, 10) <= 12), `the page's radii: ${[...new Set(radii)].join(' · ')}`);
   assert.doesNotMatch(css, /^\.btn/m, 'no button style of its own');
 });
 
-test('THE STEERING on the page (P2B — A PLAYER SETTING): TWO THUMBS (the default) · ONE THUMB; a two-choice control, remembered on the device; ?steer=one|two; NEXT is gone', () => {
+test('THE STEERING on the page (P3A — the owner\'s decision): TWO THUMBS, the only one — no setting, no ?steer=; the guide shows and goes', () => {
   const lab = code(`${SW}lab.js`), css = read('css/sideways-lab.css');
-  // the choice: this visit's link, else the device's own, else the table's default (TWO THUMBS)
-  assert.match(lab, /const STEER_KEY = 'sw:lab:steer', linkSteer = STEERS\.includes\(q\.get\('steer'\)\) \? q\.get\('steer'\) : '';/);
-  assert.match(lab, /let steerName = linkSteer \|\| \(STEERS\.includes\(savedSteer\) \? savedSteer : STEERS\[TUNE\.steer\]\);/, 'the link · the device · the default');
-  assert.match(lab, /let T = tuneOf\(\{ \.\.\.over, steer: STEERS\.indexOf\(steerName\) \}\), SPLIT = T\.steer === STEER_TWO;/, 'the steering is the run\'s table');
-  // the control: two plain rectangles, the one in force MARKED (● + its frame — never the colour alone); never in a run; saved only by the control
-  assert.match(lab, /\.\.\.\['two', 'one'\]\.map\(name => \{ const b = h\('button\.sw-steer-b', \{ type: 'button', 'data-steer': name \}, STEER_LABEL\[name\]\);/);
-  assert.match(lab, /const STEER_LABEL = \{ one: 'ONE THUMB', two: 'TWO THUMBS' \}/);
-  assert.match(lab, /if \(!STEERS\.includes\(name\) \|\| state === 'run'\) return;/, 'never in a run: the steering is part of the run');
-  assert.match(lab, /if \(save\) \{ try \{ localStorage\.setItem\(STEER_KEY, name\); \}/, 'the control saves; a link never does');
-  assert.match(lab, /b\.classList\.toggle\('is-on', on\); b\.setAttribute\('aria-pressed', String\(on\)\); b\.textContent = `\$\{on \? '● ' : ''\}\$\{STEER_LABEL\[b\.dataset\.steer\]\}`;/, 'the mark: ● + aria-pressed + the frame');
-  assert.match(lab, /b\.addEventListener\('pointerdown', e => e\.stopPropagation\(\)\);\s*b\.addEventListener\('pointerup', e => \{ e\.stopPropagation\(\); setSteer\(b\.dataset\.steer, true\); \}\);/, 'its own press + lift: the stage never hears it');
-  assert.match(lab, /if \(turned && state === 'ready'\) begin\(\);/, 'on the start line the run is begun again with the other rule');
-  // (P2C: the start line's control sits in THE TITLE SCREEN's block, under the parked car — the block shows only before the first tap)
-  assert.match(lab, /const steerTop = steerCtl\(\); steerTop\.classList\.add\('is-start'\);/); assert.match(lab, /outSub, again, steerCtl\(\)\);/, 'on the start line + on the OUT card');
-  assert.match(lab, /const hint = h\('div\.sw-hint', \{ hidden: true \}, h\('b', 'HOLD TO DRIFT'\), hintSub, drive, steerTop, bestEl\);/, 'the title\'s block: how to play, the bar, the setting');
-  assert.match(lab, /function start\(\) \{[\s\S]{0,260}hint\.hidden = true;/, 'the start line\'s control is gone in a run (its block is hidden)');
-  assert.match(css, /\.sw-steer-b \{ min-height: 46px;[^}]*border-radius: 4px;/, '44 pt of touch, a rectangle (NO PILLS)');
-  assert.match(css, /\.sw-steer-b\.is-on \{ border: 2px solid #ff8fe0;[^}]*font-weight: 900;/, 'the one in force: a thicker frame + bolder (with its ●)');
+  // the run's table is the switches' alone — no steering in it, none on the device, none in the link
+  assert.match(lab, /const T = tuneOf\(over\);/);
+  assert.doesNotMatch(lab, /STEERS|STEER_|steerName|setSteer|steerCtl|sw-steer|linkSteer|savedSteer|q\.get\('steer'\)/, 'the setting is gone from the page');
+  assert.doesNotMatch(css, /sw-steer/, '… and from its sheet');
   // TWO THUMBS hears the HALF of the screen; its guide (the centre line + LEFT / RIGHT) goes after the first presses
   assert.match(lab, /PID\[s\] = e\.pointerId; PSIDE\[s\] = e\.clientX < stageW \/ 2 \? IN_LEFT : IN_RIGHT; newest = s;/, 'a thumb = its half of the stage (the width is the observer\'s — never a layout read in a frame)');
   assert.match(lab, /const inputNow = \(\) => \(!armed \? IN_NONE : newest >= 0 \? PSIDE\[newest\] : keyInp\);/, 'the newest thumb speaks');
-  assert.match(lab, /const KEYS = new Map\(\[\[' ', IN_HOLD\], \['Enter', IN_HOLD\], \['ArrowUp', IN_HOLD\], \['ArrowDown', IN_HOLD\], \['ArrowLeft', IN_LEFT\], \['ArrowRight', IN_RIGHT\]\]\);/);
-  assert.match(lab, /const splitEl = h\('div\.sw-split', \{ hidden: !SPLIT, 'aria-hidden': 'true' \}, h\('i\.sw-split-line'\), h\('span\.sw-split-a\.is-l', h\('b', '◀'\), 'LEFT'\), h\('span\.sw-split-a\.is-r', 'RIGHT', h\('b', '▶'\)\)\);/);
-  assert.match(lab, /if \(SPLIT && splitN < 4 && \+\+splitN === 4\) \{ splitEl\.classList\.add\('is-gone'\);/, 'gone at the run\'s fourth press');
-  assert.match(lab, /if \(SPLIT\) \{ splitN = 0; splitEl\.classList\.remove\('is-gone'\); \}/, '… back for the next run');
+  assert.match(lab, /const KEYS = new Map\(\[\[' ', IN_NONE\], \['Enter', IN_NONE\], \['ArrowLeft', IN_LEFT\], \['ArrowRight', IN_RIGHT\], \['a', IN_LEFT\], \['d', IN_RIGHT\]\]\);/, 'a keyboard: the arrows (A + D) hold their side; space / enter only start');
+  assert.match(lab, /const splitEl = h\('div\.sw-split', \{ 'aria-hidden': 'true' \}, h\('i\.sw-split-line'\), h\('span\.sw-split-a\.is-l', h\('b', '◀'\), 'LEFT'\), h\('span\.sw-split-a\.is-r', 'RIGHT', h\('b', '▶'\)\)\);/);
+  assert.match(lab, /if \(splitN < 4 && \+\+splitN === 4\) \{ splitEl\.classList\.add\('is-gone'\);/, 'gone at the run\'s fourth press');
+  assert.match(lab, /splitN = 0; splitEl\.classList\.remove\('is-gone'\);/, '… back for the next run');
   assert.match(css, /\.sw-split \{ position: absolute; inset: 0; pointer-events: none; opacity: 1; transition: opacity 0\.6s ease; \}/, 'it never takes a touch; it fades (opacity only)');
   assert.match(css, /\.sw-split-a \{[^}]*font-size: 17px;/); assert.match(css, /\.sw-split-a b \{ font-size: 30px;/, 'readable at 390');
-  // NEXT is gone from the page; the panel's switches are this visit's
-  assert.doesNotMatch(lab, /next \(P1\)|steer: 'next'|steer: 'split'|road-ahead'/);
-  assert.match(lab, /h\('span\.sw-sw-h', 'STEERING \(this visit\)'\), link\('the device\\u2019s own', \{ steer: null \}\), link\('two thumbs', \{ steer: 'two' \}\), link\('one thumb', \{ steer: 'one' \}\),/);
-  for (const m of ['one', 'two']) assert.ok(lab.includes(`${m}: '`), `the panel says what ${m} does`);
+  // the title says how: two lines
+  assert.match(lab, /h\('b', 'HOLD TO DRIFT'\), h\('span', 'HOLD THE SIDE YOU TURN TO'\)/);
+  assert.match(lab, /STEERING: TWO THUMBS — the left half turns left, the right half right/, 'the panel says what the steering is');
 });
 
 test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full sharpness with mipmaps, a crossfade of two pictures; the water mirrors the sky; the clouds are below the deck', async () => {
@@ -245,7 +232,7 @@ test('ZERO GARBAGE IN PLAY (as source): the frame + the road\'s rebuild make no 
     assert.doesNotMatch(src, /=>|\bfunction\b|\bnew \w|\[\s*\.\.\.|\{\s*\.\.\.|`|\.map\(|\.filter\(|\.slice\(|\.push\(|\.concat\(|Object\.\w+\(|JSON\./, `${name}: no closure, no new, no spread, no template, no list method`);
     assert.doesNotMatch(src.replace(/TINTS\[[^\]]*\]/g, ''), /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
   }
-  assert.match(lab, /const N = new Float64Array\(10\)/, 'the clocks live in a typed array (a float in a closure\'s variable is a new box a write)');
+  assert.match(lab, /const N = new Float64Array\(12\)/, 'the clocks live in a typed array (a float in a closure\'s variable is a new box a write)');
   assert.match(lab, /const D = new Float64Array\(DRAWN\.n\)/, 'the drawn car = ONE typed record');
   assert.match(view, /const SM = new Float64Array\(4\), NUM = new Float64Array\(3\);/); assert.match(view, /const GV = new Float64Array\(9\);/);
 });
@@ -265,7 +252,7 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   // the credits: CC0 — courtesy lines in the repo AND on the page (a .md never ships)
   const cr = read('assets/sideways/road/CREDITS.md'), cm = read('assets/sideways/models/CREDITS.md');
   assert.match(cr, /Asphalt 023 S by ambientCG\.com \(CC0\)/); assert.match(cr, /Concrete 034 by ambientCG\.com \(CC0\)/); assert.match(cm, /Kenney \(www\.kenney\.nl\), CC0/); assert.match(cm, /"80s Car" by Nick Ladd/);
-  assert.ok(read(`${SW}lab.js`).includes('THE ROAD: Asphalt 023 S + Concrete 034 by ambientCG.com (CC0). THE LAMPS + THE SIGNS’ + THE BILLBOARDS’ FRAMES: Kenney (www.kenney.nl), CC0'), 'the same lines on the lab\'s panel');
+  assert.ok(read(`${SW}lab.js`).includes('THE ROAD: Asphalt 023 S + Concrete 034 by ambientCG.com (CC0). THE LAMPS + THE SIGNS’ FRAMES: Kenney (www.kenney.nl), CC0'), 'the same lines on the lab\'s panel');
   // THE SURFACE: three.js's own Lambert (the sun, the shadow map) + the asphalt's maps; THE PAINT + NIGHT GLOSS added to its shader
   assert.match(view, /const surfM = new THREE\.MeshLambertMaterial\(\{ map: grey1, normalMap: flat1 \}\);/, 'the asphalt: colour (+ roughness in its alpha) + normal map — a stand-in until the pictures are in (the SAME program)');
   assert.match(view, /surfM\.onBeforeCompile = sh => \{/); assert.match(view, /one\('asphalt\.webp', true, t => \{ surfM\.map = t; \}\), one\('asphalt-normal\.webp', false, t => \{ surfM\.normalMap = t; \}\), one\('concrete\.webp', true, t => \{ wallM\.map = t; partU\.tConc\.value = t; bridgeU\.tConc\.value = t; skyDecoU\.tConc\.value = t; \}\), one\('concrete-normal\.webp', false, t => \{ wallM\.normalMap = t; \}\)/, 'the pictures are uploaded in the warm-up');
@@ -278,7 +265,8 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   assert.match(view, /if \(uNight > 0\.5\) \{/); assert.match(view, /vec3 g = mix\(uNA1, uNA0, old\) \* 0\.5 \* exp\(-\(vLane\.x \+ foot\) \/ 2\.3\) \+ mix\(uNB1, uNB0, old\) \* 0\.5 \* exp\(-\(foot - vLane\.x\) \/ 2\.3\);/, 'NIGHT GLOSS: the tubes\' colours along the road\'s edges (the neon pair\'s — the new one behind the wave)');
   assert.match(view, /float fw = max\(ah, 0\.0\);/, '… the headlights\' lane (never a negative width behind the car: that was a NaN)'); assert.match(view, /totalEmissiveRadiance \+= g \* wet \* uGloss \* \(1\.0 - 0\.6 \* swPaint\);/);
   const frame = view.slice(view.indexOf('    frame(d, plain = false) {'), view.indexOf('    meter,\n'));
-  assert.equal((frame.match(/renderer\.render\(/g) || []).length, 2, 'NO SECOND RENDER for the gloss: a frame still draws the soft pass + the world, nothing more (+ the glow\'s own pass by night)');
+  assert.equal((frame.match(/renderer\.render\(/g) || []).length, 3, 'NO SECOND RENDER for the gloss: a frame still draws the soft pass + the world, nothing more (+ the glow\'s own pass by night; P3A: + the title\'s one quad, only while the title shows)');
+  assert.match(frame, /if \(titleQ\.visible\) \{ const auto = renderer\.autoClear; renderer\.autoClear = false; renderer\.render\(titleScene, cam\);/, '… the third is the title\'s — never in a run');
   // the concrete: the barriers + flanks (the walls' material) + the piers + towers (the parts' shader)
   assert.match(view, /const wallM = new THREE\.MeshLambertMaterial\(\{ side: THREE\.DoubleSide, map: conc1, normalMap: flat2 \}\);/); assert.match(view, /float conc = 0\.4 \+ 0\.85 \* texture2D\(tConc, vCu\)\.g;/);
   // THE LAMPS + THE SIGNS: instanced, placed by the rebuild from the course's samples; the glow's twins share their matrices
@@ -303,7 +291,9 @@ test('THE CALM CAMERA (P2B — ?cam=calm): half the sideways lead, eased in, no 
   assert.match(lab, /const CALM = q\.get\('cam'\) === 'calm';/); assert.match(lab, /link\('normal', \{ cam: null \}\), link\('calm', \{ cam: 'calm' \}\),/);
   assert.match(view, /const CALM = !!calm, LEAD_K = CALM \? 0\.36 : 0\.62, LEAD_MAX = CALM \? 5\.5 : 11, LEAD_EASE = 4\.5;/, 'the lead: × 0.36 ± 5.5 m (normal: × 0.62 ± 11 m — P2A\'s numbers, unchanged)');
   assert.match(view, /if \(CALM\) NUM\[1\] = tgtSet \? NUM\[1\] \+ \(leadNow - NUM\[1\]\) \* \(1 - Math\.exp\(-dt \* LEAD_EASE\)\) : leadNow;/, 'the lead eases in');
-  assert.match(view, /bump\(\) \{ if \(!CALM\) NUM\[0\] = 1; \}/, 'no shake at OUT'); assert.match(view, /car\.group\.rotation\.set\(0, -dh, CALM \? 0 : Math\.max\(-0\.09, Math\.min\(0\.09, slip \* 0\.16\)\)\);/, 'no body roll');
+  // (P3A: every shake is asked for by THE FIRE — the crash, a big backfire — and the calm camera is asked for none)
+  assert.match(read(`${SW}fx.js`), /N\[FXN\.kick\] = calm \|\| reduced \? 0 : F\[23\];/, 'no shake at OUT, none at a backfire'); assert.match(view, /if \(FN\[FXN\.kick\] > NUM\[0\]\) NUM\[0\] = FN\[FXN\.kick\];/);
+  assert.match(view, /FN\[FXN\.roll\] \+ \(CALM \|\| dout \? 0 : Math\.max\(-0\.09, Math\.min\(0\.09, slip \* 0\.16\)\)\)\);/, 'no body roll');
   assert.match(view, /else \{ const k = 1 - Math\.exp\(-dt \* 5\.5\); tgt\.x \+= \(want\.x - tgt\.x\) \* k; tgt\.z \+= \(want\.z - tgt\.z\) \* \(1 - Math\.exp\(-dt \* 14\)\); \}/, 'the camera\'s own follow is P2A\'s, in both');
 });
 
@@ -332,7 +322,7 @@ test('THE CAR: the owner\'s file as it came + its exact credit; the Paint materi
   // night: the lamps + their glows + the underglow; day: none of it, a real shadow
   assert.match(view, /glow\.visible = night;/); assert.match(view, /car\.paint\.emissive\.copy\(paintC\)\.multiplyScalar\(night \? 0\.42 : 0\)/);
   assert.match(car, /const mesh = new THREE\.Mesh\(g, m\); mesh\.castShadow = true;/, 'by day the car throws a real shadow');
-  // the skid trails: from the rear wheels' real places
-  assert.match(view, /const lx = car\.rear\[r\]\[0\], lz = car\.rear\[r\]\[1\], wx = cx \+ lx \* ch - lz \* shh, wz = cz \+ lx \* shh \+ lz \* ch;/);
+  // the skid trails (P3A: THE FIRE's ribbons — fx.js): from the rear wheels' real places
+  assert.match(read(`${SW}fx.js`), /const lx = car\.rear\[r\]\[0\], lz = car\.rear\[r\]\[1\], wx = P\[0\] \+ lx \* ch - lz \* sh, wz = P\[1\] \+ lx \* sh \+ lz \* ch;/);
   assert.match(car, /rear: \[\[hubs\[2\]\[0\] \* S, hubs\[2\]\[2\] \* S\], \[hubs\[3\]\[0\] \* S, hubs\[3\]\[2\] \* S\]\],/, 'Wheel_RL + Wheel_RR\'s hubs');
 });

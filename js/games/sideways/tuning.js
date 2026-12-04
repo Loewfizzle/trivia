@@ -16,21 +16,15 @@ export const START_AT = 48;
 /** THE CEILING (the site's rule for every endless game): a hidden 30:00 safety stop — nobody is near it */
 export const CEILING_TICKS = 30 * 60 * TICK_HZ;
 /** a run's log = its INPUT EVENTS, one whole number each: tick * 4 + the input from that tick on (never more than MAX_LOG: an event past
- *  it is not taken, live and replay alike). THE INPUT: 0 = let go · 1 = held (ONE THUMB: the side is the steering rule's) · 2 = held, the
- *  LEFT half · 3 = held, the RIGHT half (TWO THUMBS only). LOG V3 (P2B): the same events as V2 — the version moved because THE STEERING's
- *  numbers did (NEXT is gone: 0 = ONE THUMB · 1 = TWO THUMBS) and the road is another road; the version is in the hash from tick 0, so a
- *  V2 run is never mistaken for a V3 one. (V1 — P1 — was the bare ticks of the flips.) */
+ *  it is not taken, live and replay alike). THE INPUT: 0 = let go · 2 = held, the LEFT half of the screen · 3 = held, the RIGHT half
+ *  (1 is no input: it was "held, no side" while ONE THUMB existed — a log that carries it is refused).
+ *  LOG V4 (P3A): THE STEERING IS TWO THUMBS, for good (the owner, Dec 4 — ONE THUMB / ROAD-AHEAD and the setting are gone: the run's
+ *  hash no longer starts from a steering mode) and a run now carries its PERFECTS (judged by the step, folded into the result's hash).
+ *  The version is in the hash from tick 0, so a V3 run is never mistaken for a V4 one. (V3 — P2B: both steering modes · V2 — P2A: the
+ *  input events · V1 — P1: the bare ticks of the flips. Nothing was ever stored in any of them.) */
 export const MAX_LOG = 16384;
-export const LOG_V = 3;
-export const IN_NONE = 0, IN_HOLD = 1, IN_LEFT = 2, IN_RIGHT = 3;
-/** THE STEERING (P2A; a PLAYER SETTING since P2B — docs/sideways.md "THE STEERING"): which way a press turns. PART OF THE RUN (its table →
- *  its replay + its hash).
- *    ONE THUMB   (ROAD-AHEAD) hold anywhere: the turn goes toward where the road goes a short way ahead — the side of a look-ahead point
- *                on the centre line, seen from the nose; taken at the press, kept for the hold
- *    TWO THUMBS  (SPLIT) the half of the screen the thumb is on (the log carries the side)
- *  (NEXT — P1's "toward the next corner" — is dropped: the owner's verdict after P2A.) */
-export const STEER_ONE = 0, STEER_TWO = 1;
-export const STEERS = Object.freeze(['one', 'two']);
+export const LOG_V = 4;
+export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
 
 /**
  * THE STAGES (P2A; RETUNED in P2B — docs/sideways.md "THE STAGES" · "THE RETUNE") — what the road is, STAGE BY STAGE: a stage = a run of
@@ -104,10 +98,18 @@ export const TUNE = Object.freeze({
   from: 0,
   /** THE GRACE: the car's centre may be this far past the painted edge line before it is OUT (FP — 0.35 m: the barrier is drawn there) */
   grace: 358,
-  /** THE STEERING: STEER_ONE · STEER_TWO (the default — the owner's pick after P2A; `?steer=one|two`) */
-  steer: 1,
-  /** ONE THUMB (ROAD-AHEAD): the look-ahead point is this far up the centre line from the car's sample, metres */
-  look: 21,
-  /** … and when it lies within this of the nose's own line (FP — 0.75 m: the car is already lined up) a press takes the next corner's side */
-  dead: 768,
+  /** PERFECT (P3A — docs/sideways.md "PERFECT"; judged by the step, part of the replay + the hash): a corner taken on A TIGHT LINE and
+   *  EXITED STRAIGHT + CENTRED — the RESULT is judged, never the number of taps.
+   *    pfOut    THE LINE: all the way through the corner the car's centre is never further than this to the OUTSIDE of the centre
+   *             line, percent of the road's half width (it never runs wide)
+   *    pfWait   THE EXIT is judged this many ticks after the corner's last sample is behind (0.3 s) — or the moment the next
+   *             corner begins, when that comes first (an S-bend)
+   *    pfHead   … the direction the car MOVES is within this of the road's own (A16 — 6°)
+   *    pfSlide  … the slide is over: the nose within this of the direction it moves (A16 — 8°)
+   *    pfLat    … and the car's centre within this of the centre line, percent of the half width */
+  pfOut: 25,
+  pfWait: 18,
+  pfHead: 6 * DEG,
+  pfSlide: 8 * DEG,
+  pfLat: 35,
 });

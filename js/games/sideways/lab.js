@@ -1,21 +1,24 @@
-// SIDEWAYS — THE FEEL LAB (P1 + P2A — /sideways-lab; docs/sideways.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere), ZERO SERVER
-// WRITES — no Firebase, no /api: the run lives on this phone and is gone with the tab (the best score: this browser's localStorage).
-//   THE INPUT   hold ANYWHERE. pointerdown sets held, up / cancel / leave clear it; the press counts at the NEXT tick, and the car is DRAWN
+// SIDEWAYS — THE FEEL LAB (P1 + P2A + P3A — /sideways-lab; docs/sideways.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere), ZERO SERVER
+// WRITES — no Firebase, no /api: the run lives on this phone and is gone with the tab (the best score + distance: this browser's localStorage).
+//   THE INPUT   TWO THUMBS — the only steering (P3A: the owner's decision; ONE THUMB + the setting are gone): hold the half of the screen
+//               you turn to. pointerdown sets held, up / cancel / leave clear it; the press counts at the NEXT tick, and the car is DRAWN
 //               turning in the next frame: the picture = the latest tick + the part of the next tick that has already passed, played with
 //               the thumb AS IT IS NOW (the engine's own step on a spare car — a look ahead, never a delay). Only the camera is smoothed.
-//   THE STEERING (P2A; a PLAYER SETTING since P2B) TWO THUMBS (the default — SPLIT: the half of the screen the thumb is on; a faint centre
-//               line + two arrows until the first presses) · ONE THUMB (ROAD-AHEAD: hold anywhere, a press turns toward where the road
-//               goes). A two-choice control on the start line + the OUT card, REMEMBERED on this device; `?steer=one|two` = this visit's.
-//   THE HUD     CORNERS (big, top) · OUT → the score + DRIVE AGAIN (ONE pink bar — the shell's end-screen bar: a rounded rectangle, never a pill).
+//               A faint centre line + two arrows until the run's first presses.
+//   THE HUD     CORNERS (big, top) · PERFECT (P3A: a flash under the score for under a second + a small tally) · OUT → THE CRASH (1.5 s —
+//               a tap skips it), then the card: N CORNERS · M PERFECTS + DRIVE AGAIN (ONE bar in SIDEWAYS's ELECTRIC VIOLET — the
+//               shell's end-screen bar: a rounded rectangle, never a pill).
+//   THE FIRE    (P3A — fx.js through the view) the effects + THE EVENT BUS: window.__sw.fx.on('pop', …) — 3B's sounds hang on it.
 //   THE PANEL   (the LAB tab, a corner — closed by default) THE FEEL METER: fps, frame time p95 / p99, spikes over 20 ms, PRESS → DRAWN
 //               (frames + ms, p50 / p95 — the page's own stopwatch, LIGHTS OUT P7's way: the press heard → the frame that drew the turn was
 //               handed to the GPU; + the same from the touch event's own stamp) · THE STUTTER METER (P2A — FREEFALL's: every frame over
-//               20 ms NAMED by what landed just before it: road · pic · shader · dom · gear · tier · look · frame) · the steering, the stage,
+//               20 ms NAMED by what landed just before it: road · pic · shader · dom · gear · tier · look · frame) · the stage,
 //               the quality · the seed · the switches · THE REPLAY LINE after every run (replay(seed, log) = the live run).
-//   SWITCHES    ?seed=N · ?look=day|night · ?steer=one|two · ?cam=calm (THE CALM CAMERA) · ?stage=1..4 (pins a sky stage) · ?from=N (start N stages up) ·
+//   SWITCHES    ?seed=N · ?look=day|night · ?cam=calm (THE CALM CAMERA) · ?stage=1..4 (pins a sky stage) · ?from=N (start N stages up) ·
 //               ?car=box · ?paint=<hex> · ?turn=N · ?grip=N · ?assist=N · ?speed=<percent> · ?tier=0|1|2 · ?dpr=N · ?aa=0|1 ·
 //               ?glow=p2a (THE GHOSTING as P2A shipped it) · ?glow=flat (the glow with no occluders) — P2B's A/B ·
-//               ?world=0 (P2C's A/B: no bridge, no towers, no billboards) · ?gear=flash (the wave's front flashes BRIGHT — P3's hook) ·
+//               ?world=0 (P2C's A/B: no bridge, no towers) · ?gear=soft (the GEAR UP wave's front as soft as P2C had it) ·
+//               ?fx=0 (THE FIRE off — P3A's A/B: P2C's picture) · ?chase=0 (the chase lights alone off) ·
 //               ?neon=1..8 (THE NEON PALETTES: pins one pair — MIAMI · SUNSET · ULTRAVIOLET · TOXIC · GOLD RUSH · ICE · LAGOON · EMBER;
 //               without it every GEAR UP switches to the seed's next pair) ·
 //               ?bot=ace|great|decent|first|novice (a ghost drives — the tests' + the speed check's driver) · ?panel=1 · ?live=1 (the
@@ -26,9 +29,11 @@ import { createBot, SKILLS } from './bot.js';
 import { createView, DRAWN, LOGO } from './view.js';
 import { loadCar, boxCar } from './car.js';
 import { loadProps, boxProps } from './props.js';
-import { FP, A16, TICK_HZ, START_AT, STEERS, STEER_TWO, TUNE, IN_NONE, IN_HOLD, IN_LEFT, IN_RIGHT } from './tuning.js';
+import { FP, A16, TICK_HZ, START_AT, PER_M, IN_NONE, IN_LEFT, IN_RIGHT } from './tuning.js';
+import { MASK } from './course.js';
 import { SKY } from './sky-data.js';
 import { NEONS } from './world.js';
+import { CRASH, crashScale } from './fx.js';
 import { currentLook, resolveLook, sunUpNow, LOOK_EVENT } from '../kit/look.js';
 import { createTiers } from '../kit/tiers.js';
 
@@ -44,15 +49,8 @@ const app = document.getElementById('app');
 // ---- the switches (whole numbers only; anything else = the table's)
 const over = {};
 for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist'], ['speed', 'speedPct'], ['from', 'from']]) { const v = int(k, -1); if (v >= 0) over[key] = v; }
-// THE STEERING — A PLAYER SETTING (P2B): TWO THUMBS (the default) or ONE THUMB. `?steer=one|two` is this visit's (never saved); with no
-// link the device's own choice (the control on the start line + the OUT card saves it); with neither, the table's default.
-const STEER_KEY = 'sw:lab:steer', linkSteer = STEERS.includes(q.get('steer')) ? q.get('steer') : '';
-let savedSteer = '';
-try { savedSteer = localStorage.getItem(STEER_KEY) || ''; } catch { /* private mode */ }
-let steerName = linkSteer || (STEERS.includes(savedSteer) ? savedSteer : STEERS[TUNE.steer]);
-let T = tuneOf({ ...over, steer: STEERS.indexOf(steerName) }), SPLIT = T.steer === STEER_TWO;
-const STEER_SAYS = { one: 'ONE THUMB — hold anywhere: a press turns toward where the road goes', two: 'TWO THUMBS — the left half turns left, the right half right' };
-const STEER_LABEL = { one: 'ONE THUMB', two: 'TWO THUMBS' }, STEER_HINT = { one: 'hold anywhere · release to straighten', two: 'hold the side you turn to' };
+// THE STEERING IS TWO THUMBS (P3A — the owner's decision: ONE THUMB / ROAD-AHEAD and the setting are gone; `?steer=` is not read)
+const T = tuneOf(over);
 const fixedSeed = q.get('seed') != null && /^\d{1,9}$/.test(q.get('seed'));
 let seed = fixedSeed ? Number(q.get('seed')) : 1 + Math.floor(Math.random() * 99999);   // (the lab picks a road — never the engine)
 const forcedLook = q.get('look') === 'day' || q.get('look') === 'night' ? q.get('look') : '';
@@ -64,26 +62,22 @@ const pinTier = /^[0-2]$/.test(q.get('tier') || '') ? Number(q.get('tier')) : -1
 // ---- the page
 const canvas = h('canvas.sw-canvas');
 const numEl = h('b.sw-num', '0'), bestEl = h('span.sw-best', '');
-const hud = h('div.sw-hud', h('div.sw-corners', numEl, h('span.sw-cap', 'CORNERS')));
-// THE STEERING's control: two plain rectangles (NO PILLS), the one in force MARKED (● + its frame — never the colour alone); one on the
-// start line, one on the OUT card — both the same setting
-const steerBtns = [];
-const steerCtl = () => h('div.sw-steer', { role: 'group', 'aria-label': 'Steering' }, h('span.sw-steer-h', 'STEERING'),
-  ...['two', 'one'].map(name => { const b = h('button.sw-steer-b', { type: 'button', 'data-steer': name }, STEER_LABEL[name]); steerBtns.push(b); return b; }));
-const hintSub = h('span', STEER_HINT[steerName]);
-// THE TITLE SCREEN (P2C — the lab's start screen): THE LOGO over the scene (the view draws it — its black vanishes; this is its place on
-// the page + its name for a reader), the car parked on the start line with the world behind it, and UNDER the car: how to play, ONE
-// pink BAR (the shell's end-screen bar — a rounded rectangle, never a pill; a tap anywhere drives too), THE STEERING's setting.
+// PERFECT (P3A): the word flashes under the score for under a second; a small tally stays under it
+const pfEl = h('b.sw-pf', { 'aria-hidden': 'true' }, 'PERFECT'), tallyEl = h('span.sw-tally', { 'aria-live': 'off' }, '');
+const hud = h('div.sw-hud', h('div.sw-corners', numEl, h('span.sw-cap', 'CORNERS'), pfEl, tallyEl));
+// THE TITLE SCREEN (P2C; laid out again in P3A): THE LOGO up top (the view draws it over its dark band — this is its place on the
+// page + its name for a reader), the car parked on the start line, clear in the middle, and BELOW THE CAR: how to play (two lines), ONE
+// bar in SIDEWAYS's ELECTRIC VIOLET (the shell's end-screen bar — a rounded rectangle, never a pill; a tap anywhere drives too), the
+// best. NOTHING lies over the car (the E2E measures it at 390 / 402 / 430).
 const logoEl = h('h1.sw-logo', { 'aria-label': 'SIDEWAYS' });
 const drive = h('button.final-bar.sw-drive', { type: 'button' }, h('span.final-bar-t', 'TAP TO DRIVE'));
-const steerTop = steerCtl(); steerTop.classList.add('is-start');
-const hint = h('div.sw-hint', { hidden: true }, h('b', 'HOLD TO DRIFT'), hintSub, drive, steerTop, bestEl);
-// SPLIT's guide: a faint centre line + the two arrows at the bottom — gone after the run's first few presses
-const splitEl = h('div.sw-split', { hidden: !SPLIT, 'aria-hidden': 'true' }, h('i.sw-split-line'), h('span.sw-split-a.is-l', h('b', '◀'), 'LEFT'), h('span.sw-split-a.is-r', 'RIGHT', h('b', '▶')));
-const outNum = h('b.sw-out-num', '0'), outSub = h('span.sw-out-sub', '');
-// (NO PILLS: the shell's end-screen BAR — css/components.css .final-bar: a rounded rectangle, the page's ONE pink main)
+const hint = h('div.sw-hint', { hidden: true }, h('b', 'HOLD TO DRIFT'), h('span', 'HOLD THE SIDE YOU TURN TO'), drive, bestEl);
+// the guide: a faint centre line + the two arrows at the bottom — gone after the run's first few presses
+const splitEl = h('div.sw-split', { 'aria-hidden': 'true' }, h('i.sw-split-line'), h('span.sw-split-a.is-l', h('b', '◀'), 'LEFT'), h('span.sw-split-a.is-r', 'RIGHT', h('b', '▶')));
+const outNum = h('b.sw-out-num', '0'), outSub = h('span.sw-out-sub', ''), outCap = h('span.sw-out-cap', '0 CORNERS · 0 PERFECTS');
+// (NO PILLS: the shell's end-screen BAR — css/components.css .final-bar: a rounded rectangle, the page's ONE main, in SIDEWAYS's ELECTRIC VIOLET)
 const again = h('button.final-bar.sw-again', { type: 'button' }, h('span.final-bar-t', 'DRIVE AGAIN'));
-const outCard = h('div.sw-out', { hidden: true }, h('h2.sw-out-h', 'OUT'), outNum, h('span.sw-out-cap', 'CORNERS CLEARED'), outSub, again, steerCtl());
+const outCard = h('div.sw-out', { hidden: true }, h('h2.sw-out-h', 'OUT'), outNum, outCap, outSub, again);
 const tab = h('button.sw-tab', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'sw-panel' }, h('span', 'LAB'));
 const mFps = h('p.sw-line'), mPress = h('p.sw-line'), mStut = h('p.sw-line.sw-stut'), mGpu = h('p.sw-line'), mMode = h('p.sw-line'), mSeed = h('p.sw-line'), mReplay = h('p.sw-line.sw-replay', 'THE REPLAY LINE: after a run');
 // a switch = a link to this page with one thing changed; the one that is ON now says so (a mark + its frame — never the colour alone)
@@ -95,11 +89,11 @@ const link = (label, params) => {
   return h(`a.sw-sw${on ? '.is-on' : ''}`, { href: `?${u}`, 'aria-current': on ? 'true' : null }, on ? `● ${label}` : label);
 };
 const switches = h('div.sw-sws',
-  h('span.sw-sw-h', 'STEERING (this visit)'), link('the device\u2019s own', { steer: null }), link('two thumbs', { steer: 'two' }), link('one thumb', { steer: 'one' }),
   h('span.sw-sw-h', 'CAMERA'), link('normal', { cam: null }), link('calm', { cam: 'calm' }),
   h('span.sw-sw-h', 'GLOW'), link('fixed', { glow: null }), link('P2A (the ghosting)', { glow: 'p2a' }),
   h('span.sw-sw-h', 'NEON (the pair of colours)'), link('the seed’s own: a new pair a GEAR UP', { neon: null }), ...NEONS.map((n, i) => link(n.name.toLowerCase(), { neon: i + 1 })),
-  h('span.sw-sw-h', 'THE WORLD'), link('on', { world: null }), link('off (P2B’s roadside)', { world: 0 }), link('a bright flash on the GEAR UP’s wave', { gear: 'flash' }),
+  h('span.sw-sw-h', 'THE FIRE (the effects)'), link('on', { fx: null }), link('off (P2C’s picture)', { fx: 0 }), link('the chase lights off', { chase: 0 }),
+  h('span.sw-sw-h', 'THE WORLD'), link('on', { world: null }), link('off (P2B’s roadside)', { world: 0 }), link('the GEAR UP’s wave soft (P2C’s)', { gear: 'soft' }),
   h('span.sw-sw-h', 'LOOK'), link('auto', { look: null }), link('day', { look: 'day' }), link('night', { look: 'night' }),
   h('span.sw-sw-h', 'SKY STAGE'), link('by GEAR UP', { stage: null }), link('1', { stage: 1 }), link('2', { stage: 2 }), link('3', { stage: 3 }), link('4', { stage: 4 }),
   h('span.sw-sw-h', `FROM stage ${T.from + 1}`), link('the start', { from: null }), link('stage 3', { from: 2 }), link('stage 5', { from: 4 }), link('stage 9 (the hardest)', { from: 8 }),
@@ -115,7 +109,7 @@ const switches = h('div.sw-sws',
 // THE CAR's CREDIT, on the page that serves the car (CC BY: the attribution goes where the work goes — assets/…/CREDITS.md is the repo's copy,
 // and a .md never ships: .vercelignore)
 const ext = (href, label) => h('a.sw-ext', { href, target: '_blank', rel: 'noopener noreferrer' }, label);
-const credit = h('p.sw-credit', 'THE CAR: ', ext('https://poly.pizza/m/7tPSW5UYD20', '“80s Car” by Nick Ladd'), ', licensed under ', ext('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', via Poly Pizza — recoloured, scaled, its lamps lit. THE SKIES + THE CLOUDS: made with Grok for this game. THE ROAD: Asphalt 023 S + Concrete 034 by ambientCG.com (CC0). THE LAMPS + THE SIGNS’ + THE BILLBOARDS’ FRAMES: Kenney (www.kenney.nl), CC0 — the chevrons are the game’s own. THE TITLE + THE BILLBOARDS’ PICTURES: made with Grok for this game. THE BRIDGE + THE TOWERS: built in code to the owner’s paintings (bridge concept art made with Grok for this game).');
+const credit = h('p.sw-credit', 'THE CAR: ', ext('https://poly.pizza/m/7tPSW5UYD20', '“80s Car” by Nick Ladd'), ', licensed under ', ext('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', via Poly Pizza — recoloured, scaled, its lamps lit. THE SKIES + THE CLOUDS: made with Grok for this game. THE ROAD: Asphalt 023 S + Concrete 034 by ambientCG.com (CC0). THE LAMPS + THE SIGNS’ FRAMES: Kenney (www.kenney.nl), CC0 — the chevrons are the game’s own. THE FIRE’s SPRITES: Particle Pack by Kenney (www.kenney.nl), CC0. THE TITLE: made with Grok for this game. THE BRIDGE + THE TOWERS: built in code to the owner’s paintings (bridge concept art made with Grok for this game).');
 const panel = h('div.sw-panel', { id: 'sw-panel', hidden: true }, h('h3.sw-panel-h', 'THE FEEL METER'), mFps, mPress, mStut, mGpu, mMode, mSeed, mReplay, switches, credit);
 const stage = h('div.sw-stage', canvas);
 app.replaceChildren(stage, logoEl, hud, splitEl, hint, outCard, tab, panel);
@@ -125,22 +119,25 @@ const R = createRun(), K = R.car, S = createCar();
 const CALM = q.get('cam') === 'calm';
 const D = new Float64Array(DRAWN.n), X = DRAWN.x, Y = DRAWN.y, H = DRAWN.h, V = DRAWN.v;   // the drawn car (the view's input — ONE typed record, for ever)
 D[DRAWN.idx] = START_AT; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from;
-let state = 'load', armed = false, frameNo = 0, shown = -1, splitN = 0, progs = 0;
+let state = 'load', armed = false, frameNo = 0, shown = -1, shownPf = 0, splitN = 0, progs = 0;
 // (ZERO GARBAGE IN PLAY: the clocks are floats that change every frame — in a typed array, never a variable a closure holds: that is a new
 //  box on the heap a write)  N: [0] the tick time owed · [1] the last frame's time · [2] the picture's clock, s · [3] when the car was out ·
 //  [4] the panel's last paint · [5] this frame's own work, ms · [6] the last write to the page (the HUD's number, a class, the panel) ·
 //  [7] the last tier step · [8] the last look change
 //  · [9] how much of THE TITLE's logo shows (1 on the start line; it fades out as the run starts)
-const N = new Float64Array(10), ACC = 0, LAST = 1, CLOCK = 2, OUT_AT = 3, PANEL_AT = 4, WORK = 5, DOM_AT = 6, TIER_AT = 7, LOOK_AT = 8, TITLE_A = 9;
+//  · [10] the picture's clock when the car was out (THE CRASH's clock runs from it) · [11] when the OUT card came up
+const N = new Float64Array(12), ACC = 0, LAST = 1, CLOCK = 2, OUT_AT = 3, PANEL_AT = 4, WORK = 5, DOM_AT = 6, TIER_AT = 7, LOOK_AT = 8, TITLE_A = 9, CLOCK_OUT = 10, CARD_AT = 11;
 N[TIER_AT] = -1e9; N[LOOK_AT] = -1e9; N[DOM_AT] = -1e9;
-let bot = null, view = null, raf = 0, best = 0, stageW = 1, stageH = 1, settled = false;
-/** `?gear=flash` — P3's hook, a simple version: at GEAR UP the bridge's neon runs along it once (view.bridgeFlash) over this many ticks */
-const FLASH = q.get('gear') === 'flash';
+let bot = null, view = null, raf = 0, best = 0, bestM = 0, stageW = 1, stageH = 1, settled = false;
+/** `?gear=soft` — the GEAR UP wave's front as soft as P2C had it (P3A: the bridge's flash is bright by default) */
+const SOFT = q.get('gear') === 'soft';
+/** everything respects the phone's "reduce motion": no slow motion, no shake, no camera drop; the pods are simply up */
+const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** YOUR BEST's line is drawn for a best run of at least this many metres (never on the opening straight) */
+const BEST_MIN = 90, BEST_KEY = 'sw:lab:bestm';
 /** `?neon=1..N` — THE NEON PALETTES: one pair pinned for the whole run (−1: the seed's own progression) */
 const pinNeon = /^[1-9]$/.test(q.get('neon') || '') && Number(q.get('neon')) <= NEONS.length ? Number(q.get('neon')) - 1 : -1;
-try { best = Number(localStorage.getItem('sw:lab:best')) || 0; } catch { /* private mode */ }
-// the crash's coast (a picture only: the engine stopped at the tick the car was out)
-const coast = { x: 0, y: 0, h: 0, v: 0, vx: 0, vy: 0, spin: 0 };
+try { best = Number(localStorage.getItem('sw:lab:best')) || 0; bestM = Math.floor(Number(localStorage.getItem(BEST_KEY)) || 0); } catch { /* private mode */ }
 
 // ---- THE FEEL METER (buffers made once)
 const FR = 600, ft = new Float32Array(FR), sorted = new Float32Array(FR), PR = 64, prMs = new Float32Array(PR), prEv = new Float32Array(PR), prFr = new Float32Array(PR), prSort = new Float32Array(PR);
@@ -185,65 +182,62 @@ function paintPanel() {
   mStut.textContent = stutterLine();
   if (i) mGpu.textContent = `${i.calls} draw calls · ${(i.tris / 1000).toFixed(1)}k triangles · ${i.w} × ${i.h} @${i.dpr} (the soft pass ${i.softW} × ${i.softH}) · sharpness ${pinDpr ? `?dpr=${pinDpr}` : `tier ${tiers.get()}${pinTier >= 0 ? ' (pinned)' : ' (auto)'}`} · ${i.look}${q.get('car') === 'box' ? ' · box car' : ''}`;
   const sky = SKY[i ? i.look : 'night'][(((D[DRAWN.stage] % 4) + 4) % 4)];
-  mMode.textContent = `STEERING: ${STEER_SAYS[steerName]} · stage ${K.stage + T.from + 1}${K.bridge ? ' · ON A BRIDGE' : ''} · GEAR UPs ${K.stage} · sky ${(((D[DRAWN.stage] % 4) + 4) % 4) + 1} (${sky.name})${pinStage >= 0 ? ' (?stage=)' : ''}${i ? ` · neon ${i.neonName}${pinNeon >= 0 ? ' (?neon=)' : ' (the seed’s)'}` : ''}`;
+  mMode.textContent = `STEERING: TWO THUMBS — the left half turns left, the right half right · stage ${K.stage + T.from + 1}${K.bridge ? ' · ON A BRIDGE' : ''} · GEAR UPs ${K.stage} · sky ${(((D[DRAWN.stage] % 4) + 4) % 4) + 1} (${sky.name})${pinStage >= 0 ? ' (?stage=)' : ''}${i ? ` · neon ${i.neonName}${pinNeon >= 0 ? ' (?neon=)' : ' (the seed’s)'}` : ''}`;
   mSeed.textContent = `seed ${seed}${fixedSeed ? ' (?seed=)' : ''} · turn ${T.turn} · grip ${T.grip} · straighten ${T.assist} · speed ${T.speedPct} %${T.from ? ` · from stage ${T.from + 1}` : ''}${botName ? ` · bot: ${botName}` : ''}`;
   N[DOM_AT] = performance.now();
 }
 
-/** THE STEERING is chosen (the control: `save` — or the page's opening). Never in a run: its table is part of the run. */
-function setSteer(name, save) {
-  if (!STEERS.includes(name) || state === 'run') return;
-  if (save) { try { localStorage.setItem(STEER_KEY, name); } catch { /* private mode */ } }
-  const turned = name !== steerName;
-  steerName = name; T = tuneOf({ ...over, steer: STEERS.indexOf(name) }); SPLIT = T.steer === STEER_TWO;
-  for (const b of steerBtns) { const on = b.dataset.steer === name; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); b.textContent = `${on ? '● ' : ''}${STEER_LABEL[b.dataset.steer]}`; }
-  hintSub.textContent = STEER_HINT[name]; splitEl.hidden = !SPLIT; splitEl.classList.remove('is-gone');
-  app.dataset.steer = name; N[DOM_AT] = performance.now();
-  if (turned && state === 'ready') begin();                  // (the same road, the other rule; after OUT the next start begins it)
-  if (!panel.hidden) paintPanel();
-}
 function begin() {
   resetRun(R, seed, T);
   bot = botName ? createBot(botName, seed) : null;
   N[ACC] = 0; shown = -1; meter.runSpikes = 0; meter.pending = false;
   stut.n = 0; stut.worst = 0; stut.js = 0; cN.fill(0);
-  if (view) { view.reset(R.course); view.settle(K.idx, settled ? 2 : 60); settled = true; }
+  if (view) { view.reset(R.course); view.settle(K.idx, settled ? 2 : 60); settled = true; view.best(bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1); }
   D[DRAWN.out] = 0; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from;
+  D[DRAWN.run] = 0; D[DRAWN.held] = 0; D[DRAWN.pf] = 0; D[DRAWN.gears] = 0; D[DRAWN.ot] = 0; D[DRAWN.tick] = 0; D[DRAWN.lat] = 0; D[DRAWN.hw] = R.course.pw[K.idx & MASK] / FP;
 }
 function start() {
-  if (state === 'out') { if (!fixedSeed) seed++; begin(); }
+  if (state === 'out' || state === 'crash') { if (!fixedSeed) seed++; begin(); }
   state = 'run'; armed = false; N[LAST] = 0; meter.n = 0;      // (the meter's frames are THIS run's: never the page's first second)
   hint.hidden = true; outCard.hidden = true; app.dataset.state = 'run';
-  if (SPLIT) { splitN = 0; splitEl.classList.remove('is-gone'); }
+  splitN = 0; splitEl.classList.remove('is-gone');
+  shownPf = 0; tallyEl.textContent = ''; delete pfEl.dataset.k;
   if (view) progs = view.programs();
   // (THE PAGE IS NOT WRITTEN IN A RUN: an open panel says so once, here, and paints the run's numbers at OUT)
   if (!panel.hidden && !LIVE) mFps.textContent = 'driving — the numbers paint at OUT (the page is not written while the car is driven; ?live=1 paints them live)';
   if (pinTier < 0 && !pinDpr) tiers.flush(performance.now());   // (a quality step that was waiting: made at the start line, never in the run)
 }
+/** THE OUT CARD comes up: after THE CRASH (1.5 s) — or at once, when a tap skips it */
+function showCard() {
+  if (state !== 'crash') return;
+  state = 'out'; N[CARD_AT] = performance.now();
+  outCard.hidden = false; app.dataset.state = 'out'; N[DOM_AT] = N[CARD_AT];
+  paintPanel();
+}
 function onOut() {
-  state = 'out'; N[OUT_AT] = performance.now();
+  // THE CRASH (P3A): the engine has stopped; the picture carries on for a second and a half — through the barrier, a breath of slow
+  // motion as the car tips over the edge, the drop through the clouds, the splash — then the card (a tap skips to it)
+  state = 'crash'; N[OUT_AT] = performance.now(); N[CLOCK_OUT] = N[CLOCK]; app.dataset.state = 'crash';
   const r = resultOf(R), log = logOf(R), v = replay(seed, log, T);
-  const same = v.ok && v.corners === r.corners && v.outTick === r.outTick && v.hash === r.hash && v.distance === r.distance && v.stage === r.stage;
+  const same = v.ok && v.corners === r.corners && v.outTick === r.outTick && v.hash === r.hash && v.distance === r.distance && v.stage === r.stage && v.perfects === r.perfects;
   // (COLOUR-BLIND: the words + the mark say it, the colour only agrees)
   mReplay.textContent = same
-    ? `✓ REPLAY = LIVE — seed ${seed} · ${steerName}: ${r.corners} corners · ${r.distance} m · ${r.stage} GEAR UP${r.stage === 1 ? '' : 'S'} · out at tick ${r.outTick} · ${log.length} input events · hash ${r.hash.toString(16)}`
-    : `✕ REPLAY ≠ LIVE — seed ${seed} · ${steerName}: live ${r.corners} / ${r.outTick} / ${r.hash.toString(16)} · replay ${v.ok ? `${v.corners} / ${v.outTick} / ${v.hash.toString(16)}` : `refused (${v.why})`}`;
+    ? `✓ REPLAY = LIVE — seed ${seed}: ${r.corners} corners · ${r.perfects} PERFECT · ${r.distance} m · ${r.stage} GEAR UP${r.stage === 1 ? '' : 'S'} · out at tick ${r.outTick} · ${log.length} input events · hash ${r.hash.toString(16)}`
+    : `✕ REPLAY ≠ LIVE — seed ${seed}: live ${r.corners} / ${r.perfects} / ${r.outTick} / ${r.hash.toString(16)} · replay ${v.ok ? `${v.corners} / ${v.perfects} / ${v.outTick} / ${v.hash.toString(16)}` : `refused (${v.why})`}`;
   mReplay.classList.toggle('is-same', same); mReplay.classList.toggle('is-diff', !same);
   if (!same) { panel.hidden = false; tab.setAttribute('aria-expanded', 'true'); }
   if (r.corners > best) { best = r.corners; try { localStorage.setItem('sw:lab:best', String(best)); } catch { /* private mode */ } }
+  // YOUR BEST (per device for now): the furthest a run has come, metres — the next run's gold line
+  if (r.distance > bestM) { bestM = r.distance; try { localStorage.setItem(BEST_KEY, String(bestM)); } catch { /* private mode */ } }
   outNum.textContent = String(r.corners);
+  outCap.textContent = `${r.corners} CORNER${r.corners === 1 ? '' : 'S'} · ${r.perfects} PERFECT${r.perfects === 1 ? '' : 'S'}`;
   outSub.textContent = `${(r.outTick / TICK_HZ).toFixed(1)} s · ${r.distance} m · best ${best}`;
-  outCard.hidden = false; app.dataset.state = 'out';
-  // the coast: the car carries on off the deck's line for a moment, spinning out
-  const sp = K.spd / FP * TICK_HZ;
-  coast.x = D[X]; coast.y = D[Y]; coast.h = D[H]; coast.v = D[V]; coast.vx = Math.sin(D[V]) * sp; coast.vy = Math.cos(D[V]) * sp; coast.spin = (D[H] - D[V]) * 3 + K.outSide * 0.6;
-  if (view) view.bump();
-  window.__sw.last = { seed, steer: steerName, ...r, log, same, stutters: stut.n, why: Object.fromEntries(WHY.map((n, i) => [n, cN[i]])) };
-  paintPanel();
+  D[DRAWN.side] = K.outSide; D[DRAWN.out] = 1; D[DRAWN.run] = 2; D[DRAWN.ot] = 0; D[DRAWN.held] = 0;
+  window.__sw.last = { seed, ...r, log, same, stutters: stut.n, why: Object.fromEntries(WHY.map((n, i) => [n, cN[i]])) };
 }
 
-// ---- THE INPUT: hold anywhere. Every thumb on the glass is remembered with its HALF of the screen (SPLIT's side; the other modes only
-// hear "held"): the newest thumb speaks. Four slots, made once.
+// ---- THE INPUT: TWO THUMBS. Every thumb on the glass is remembered with its HALF of the screen: the newest thumb speaks. Four slots,
+// made once.
 const PID = new Int32Array(4).fill(-1), PSIDE = new Uint8Array(4);
 let newest = -1, keyInp = IN_NONE;
 function thumbDown(e) {
@@ -258,15 +252,18 @@ function thumbUp(e) {
   if (newest >= 0 && PID[newest] < 0) { newest = -1; for (let i = 0; i < 4; i++) if (PID[i] >= 0) newest = i; }
 }
 function letGo() { PID.fill(-1); newest = -1; keyInp = IN_NONE; }
-/** THE INPUT now: 0 · a side (2 left · 3 right — a thumb's half, an arrow key) · 1 (a key with no side); the engine reads it as its steering does */
+/** THE INPUT now: 0 · a side (2 left · 3 right — a thumb's half, an arrow key) */
 const inputNow = () => (!armed ? IN_NONE : newest >= 0 ? PSIDE[newest] : keyInp);
-const held = () => inputOf(T, inputNow()) !== IN_NONE;
+const held = () => inputOf(inputNow()) !== IN_NONE;
+/** a tap on the OUT card's side of things: DRIVE AGAIN — but not in the card's first 450 ms (a thumb still on the glass) */
+const again0 = () => { if (state === 'out' && performance.now() - N[CARD_AT] > 450) start(); };
 function press(e) {
   if (state === 'load') return;
   if (state === 'ready') { start(); return; }
-  if (state === 'out') { if (performance.now() - N[OUT_AT] > 450) start(); return; }
+  if (state === 'crash') { if (performance.now() - N[OUT_AT] > 250) showCard(); return; }     // (a tap skips THE CRASH: the card, now)
+  if (state === 'out') { again0(); return; }
   if (!armed) armed = true;
-  if (SPLIT && splitN < 4 && ++splitN === 4) { splitEl.classList.add('is-gone'); N[DOM_AT] = performance.now(); }
+  if (splitN < 4 && ++splitN === 4) { splitEl.classList.add('is-gone'); N[DOM_AT] = performance.now(); }
   if (!meter.pending && !bot) {
     // PRESS → DRAWN: two stopwatches — from the moment the page HEARD the press (what the page can answer for), and from the press
     // EVENT's own stamp (the browser's time of the touch: it adds the browser's own queue — a phone's is short, a headless test's is long)
@@ -283,24 +280,18 @@ stage.addEventListener('lostpointercapture', () => { /* (up / cancel already cou
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart']) stage.addEventListener(ev, e => e.preventDefault(), { passive: false });
 window.addEventListener('blur', () => { letGo(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); N[LAST] = 0; } });
-// a keyboard too (desktop comes free): space / enter / up / down hold; the left + right arrows hold with their side (SPLIT's two halves)
-const KEYS = new Map([[' ', IN_HOLD], ['Enter', IN_HOLD], ['ArrowUp', IN_HOLD], ['ArrowDown', IN_HOLD], ['ArrowLeft', IN_LEFT], ['ArrowRight', IN_RIGHT]]);
+// a keyboard too (desktop comes free): the left + right arrows (A + D) hold their side; space / enter start a run
+const KEYS = new Map([[' ', IN_NONE], ['Enter', IN_NONE], ['ArrowLeft', IN_LEFT], ['ArrowRight', IN_RIGHT], ['a', IN_LEFT], ['d', IN_RIGHT]]);
 window.addEventListener('keydown', e => { if (!KEYS.has(e.key) || e.repeat) return; e.preventDefault(); const was = keyInp; keyInp = KEYS.get(e.key); if (was === IN_NONE) press(e); });
 window.addEventListener('keyup', e => { if (!KEYS.has(e.key)) return; keyInp = IN_NONE; if (state === 'run') armed = true; });
 // the out card's bar + the LAB tab act on their own press + lift (the stage under them never hears it)
 again.addEventListener('pointerdown', e => { e.stopPropagation(); });
-again.addEventListener('pointerup', e => { e.stopPropagation(); if (state === 'out' && performance.now() - N[OUT_AT] > 450) start(); });
-again.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); if (state === 'out' && performance.now() - N[OUT_AT] > 450) start(); } });
+again.addEventListener('pointerup', e => { e.stopPropagation(); again0(); });
+again.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); again0(); } });
 // THE TITLE's bar: its own press + lift start the run (a tap anywhere else on the stage does too)
 drive.addEventListener('pointerdown', e => { e.stopPropagation(); });
 drive.addEventListener('pointerup', e => { e.stopPropagation(); if (state === 'ready') start(); });
 drive.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); if (state === 'ready') start(); } });
-// THE STEERING's two buttons: their own press + lift (the stage never hears it — no run starts, no drift)
-for (const b of steerBtns) {
-  b.addEventListener('pointerdown', e => e.stopPropagation());
-  b.addEventListener('pointerup', e => { e.stopPropagation(); setSteer(b.dataset.steer, true); });
-  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); setSteer(b.dataset.steer, true); } });
-}
 const toggle = open => { panel.hidden = !open; tab.setAttribute('aria-expanded', String(open)); N[DOM_AT] = performance.now(); if (open) paintPanel(); };
 tab.addEventListener('pointerdown', e => e.stopPropagation());
 tab.addEventListener('pointerup', e => { e.stopPropagation(); toggle(panel.hidden); });
@@ -340,7 +331,8 @@ function frame(now) {
   ft[meter.n % FR] = dt; meter.n++;
   if (dt > 20 && state === 'run' && K.t > 20) { meter.spikes++; meter.runSpikes++; stutterNow(dt, now, prevWork); }
   progs = view.programs();
-  N[CLOCK] += dt / 1000;
+  // the picture's clock (THE CRASH: a breath of slow motion as the car tips over the edge — the whole picture's, its fire + its smoke too)
+  N[CLOCK] += dt / 1000 * (state === 'crash' && !REDUCED ? crashScale((now - N[OUT_AT]) / 1000) : 1);
   let turned = false;
   if (state === 'run') {
     N[ACC] += dt;
@@ -352,22 +344,27 @@ function frame(now) {
     }
     if (N[ACC] >= TICK_MS) N[ACC] = 0;                       // (a long stall: the time is dropped — never a burst of ticks)
     if (K.corners !== shown) { shown = K.corners; numEl.textContent = String(shown); N[DOM_AT] = performance.now(); }
+    // PERFECT: the word flashes under the score (its animation alone — the two names take turns, so a new one always starts), the tally counts
+    if (K.pf !== shownPf) { shownPf = K.pf; tallyEl.textContent = String(shownPf) + ' PERFECT'; pfEl.dataset.k = shownPf & 1 ? 'a' : 'b'; N[DOM_AT] = performance.now(); }
     if (K.st !== ST_RUN) onOut();
   }
   if (state === 'run') {
     // THE DRAWN CAR = the latest tick + the part of the next tick already passed, with the thumb as it is NOW
-    const a = N[ACC] / TICK_MS, hNow = bot ? K.inp : inputOf(T, inputNow());
+    const a = N[ACC] / TICK_MS, hNow = bot ? K.inp : inputOf(inputNow());
     copyCar(S, K); step(S, R.course, hNow);
     D[X] = (K.x + (S.x - K.x) * a) / FP; D[Y] = (K.y + (S.y - K.y) * a) / FP; D[H] = (K.h + (S.h - K.h) * a) * RAD_A; D[V] = (K.v + (S.v - K.v) * a) * RAD_A;
     D[DRAWN.idx] = K.idx; D[DRAWN.spd] = K.spd / FP * TICK_HZ; D[DRAWN.out] = 0;
+    // THE FIRE's numbers: the thumb as it is drawn, where the car is across the road, the engine's own counts
+    D[DRAWN.run] = 1; D[DRAWN.held] = hNow ? 1 : 0; D[DRAWN.lat] = (K.lat + (S.lat - K.lat) * a) / FP; D[DRAWN.hw] = R.course.pw[K.idx & MASK] / FP; D[DRAWN.tick] = K.t; D[DRAWN.pf] = K.pf; D[DRAWN.gears] = K.stage;
     // THE SKY's stage: the GEAR UPs behind the car; a GEAR UP fades into it over the rest of the bridge
     if (pinStage < 0) { D[DRAWN.stage] = K.stage + T.from; D[DRAWN.fade] = K.gearTick < 0 ? 1 : Math.min(1, (K.t - K.gearTick + a) / FADE_TICKS); }
     if (hNow && a > 0.02) turned = true;
-  } else if (state === 'out') {
-    const s = Math.min(1.2, (now - N[OUT_AT]) / 1000), e = (1 - Math.exp(-3.2 * s)) / 3.2;
-    D[X] = coast.x + coast.vx * e; D[Y] = coast.y + coast.vy * e; D[H] = coast.h + coast.spin * e; D[V] = coast.v; D[DRAWN.spd] = Math.hypot(coast.vx, coast.vy) * Math.exp(-3.2 * s); D[DRAWN.out] = 1;
+  } else if (state === 'out' || state === 'crash') {
+    // THE CRASH: the drawn car stays where it was out — the view's crash pose carries it on (D.ot: THE CRASH's own clock, slow motion and all)
+    D[DRAWN.ot] = N[CLOCK] - N[CLOCK_OUT];
+    if (state === 'crash' && now - N[OUT_AT] >= (REDUCED ? 600 : CRASH.card * 1000)) showCard();
   } else {
-    D[X] = K.x / FP; D[Y] = K.y / FP; D[H] = K.h * RAD_A; D[V] = K.v * RAD_A; D[DRAWN.idx] = K.idx; D[DRAWN.spd] = 0; D[DRAWN.out] = 0;
+    D[X] = K.x / FP; D[Y] = K.y / FP; D[H] = K.h * RAD_A; D[V] = K.v * RAD_A; D[DRAWN.idx] = K.idx; D[DRAWN.spd] = 0; D[DRAWN.out] = 0; D[DRAWN.run] = 0;
   }
   D[DRAWN.t] = N[CLOCK]; D[DRAWN.dt] = dt / 1000;
   // THE TITLE's logo: whole on the start line, gone a quarter of a second into the run (and on the OUT card)
@@ -387,17 +384,17 @@ function frame(now) {
 
 // ---- open: EVERYTHING BUILT + WARMED BEHIND THE OPENING (FREEFALL's rule) — the look's pictures uploaded, a frame of every pass drawn
 // (its programs compiled), then TAP TO DRIVE. Nothing is decoded, uploaded or compiled in a run.
-window.__sw = { R, get T() { return T; }, D, meter, readMeter, state: () => state, seed: () => seed, held, input: inputNow, start, last: null, view: null, tiers, get steer() { return steerName; }, setSteer, calm: CALM,
+window.__sw = { R, T, D, meter, readMeter, state: () => state, seed: () => seed, held, input: inputNow, start, showCard, last: null, view: null, fx: null, tiers, calm: CALM, reduced: REDUCED, best: () => ({ corners: best, metres: bestM }),
   stutters: () => ({ n: stut.n, worst: stut.worst, why: Object.fromEntries(WHY.map((n, i) => [n, cN[i]])), list: Array.from({ length: Math.min(stut.n, HLOG) }, (_, k) => { const i = (stut.n - 1 - k) % HLOG; return { ms: hMs[i], js: hJs[i], tick: hTick[i], why: WHY[hWhy[i]] }; }) }) };
 (async () => {
   let car, props;
   try { car = q.get('car') === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); app.dataset.car = 'box'; }
   // THE ROADSIDE's models (the lamp, the sign's frame): plain stand-ins if they will not load — never a dead page
   try { props = await loadProps(); } catch { props = boxProps(); app.dataset.props = 'box'; }
-  try { view = createView({ canvas, car, props, antialias: q.get('aa') == null ? null : q.get('aa') === '1', glow: q.get('glow') === 'p2a' || q.get('glow') === 'flat' ? q.get('glow') : '', calm: CALM, world: q.get('world') !== '0', neon: pinNeon, flash: FLASH ? 1 : 0.35 }); }
+  try { view = createView({ canvas, car, props, antialias: q.get('aa') == null ? null : q.get('aa') === '1', glow: q.get('glow') === 'p2a' || q.get('glow') === 'flat' ? q.get('glow') : '', calm: CALM, world: q.get('world') !== '0', neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: q.get('fx') !== '0', chase: q.get('chase') !== '0', reduced: REDUCED }); }
   catch { app.replaceChildren(h('p.sw-nogl', 'This browser can’t draw the lab (no WebGL).')); return; }
   view.setPaint(paint);
-  window.__sw.view = view;
+  window.__sw.view = view; window.__sw.fx = view.fx;
   new ResizeObserver(() => { stageW = stage.clientWidth; stageH = stage.clientHeight; fit(); }).observe(stage);
   stageW = stage.clientWidth; stageH = stage.clientHeight; fit();
   // the look first (the sun's answer, a moment at most), then ITS pictures
@@ -417,7 +414,6 @@ window.__sw = { R, get T() { return T; }, D, meter, readMeter, state: () => stat
   view.prime(false, K.idx);
   progs = view.programs();
   if (best) bestEl.textContent = `best ${best}`;
-  setSteer(steerName, false);
   if (q.get('panel') === '1') toggle(true);
   state = 'ready'; hint.hidden = false; app.dataset.state = 'ready'; fit();
   if (botName) start();

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""SIDEWAYS P2A + P2B — THE FILES IN (docs/sideways.md "THE ASSETS"): COPIES the owner's delivered pictures into the repo, small. The originals
+"""SIDEWAYS P2A + P2B + P2C + P3A — THE FILES IN (docs/sideways.md "THE ASSETS"): COPIES the owner's delivered pictures into the repo, small. The originals
 (Downloads\\grok\\sideways\\ by default) are only READ — never moved, renamed or edited. FREEFALL's pattern (build-freefall-assets.py).
 
-    python -P -E scripts/build-sideways-assets.py [source folder] [--only=sky,clouds,road,world]
+    python -P -E scripts/build-sideways-assets.py [source folder] [--only=sky,clouds,road,title,fx]
     (-P -E: nothing is imported from the script's folder / the working folder / the environment; numpy lives in the user's site-packages,
      which -I would hide)
 
@@ -34,14 +34,17 @@
         NAME (Textures/colormap.png — not in the delivery): the view colours them itself, by the palette cell each face points at.
   assets/sideways/road/CREDITS.md + assets/sideways/models/CREDITS.md (the Kenney lines added) — CC0: no credit is required, the
         courtesy lines are kept (and shown on the lab's panel: a .md never ships).
-  THE WORLD (P2C) → assets/sideways/models/billboard.glb — models\\billboard-kenney-billboard-blankface.glb (Kenney "Racing Kit", CC0;
-        its banner blanked by the delivery) BYTE FOR BYTE · assets/sideways/world/boards.webp — THE BILLBOARDS' three faces
-        (look\\billboards\\: the chrome flamingo, the neon palm, the cocktail glass — made with Grok for this game), each 640 x 360,
-        one over the other in ONE picture · assets/sideways/title/logo.webp — THE LOGO "DRIFT" (title\\v3\\title-4-drift.png, made with
+  THE TITLE (P2C) → assets/sideways/title/logo.webp — THE LOGO "DRIFT" (title\\v3\\title-4-drift.png, made with
         Grok for this game): CROPPED to the word + its speed trails, AT ITS OWN SIZE (never resized), STILL ON PURE BLACK (the view
         draws it so the black vanishes — never keyed here); its outer rim is checked to be black.
+        (P2C's BILLBOARDS — the Kenney frame + the three faces — are gone: the owner, Dec 4, "they look dumb". The step was `world`.)
+  THE FIRE (P3A) → assets/sideways/fx/fx.webp — fx\\particles\\kenney_particle-pack.zip (Kenney's Particle Pack 1.1, CC0 — its
+        License.txt is read and must say so; the zip is only READ, never unpacked on disk): ONLY the twelve sprites the effects use
+        (FX below — two exhaust flames, a flame wisp, the hot speckle, two smokes, a soft dot, a glint, a streak, a ring, a burst, the
+        shards), each 512 → 256 px, in ONE grey atlas 1024 x 768 (4 x 3 cells; a sprite's light IS its alpha — FREEFALL's rule).
+        js/games/sideways/fx.js names the cells in this order (a unit test holds the two lists together).
 """
-import sys, os, json, shutil, struct
+import sys, os, io, json, shutil, struct, zipfile
 import numpy as np
 from PIL import Image
 
@@ -308,35 +311,16 @@ def road():
 WORLD = os.path.join(ROOT, 'assets', 'sideways', 'world')
 TITLE = os.path.join(ROOT, 'assets', 'sideways', 'title')
 # (the faces, best first — the delivery's own ranking: the flamingo reads best small)
-BOARDS = [('look/billboards/billboard-3-chrome-flamingo.jpg', 'the chrome flamingo'), ('look/billboards/billboard-1-neon-palm.jpg', 'the neon palm'), ('look/billboards/billboard-2-cocktail-glass.jpg', 'the cocktail glass')]
-BOARD_W, BOARD_H = 640, 360
+FXDIR = os.path.join(ROOT, 'assets', 'sideways', 'fx')
+# THE FIRE's sprites, in the atlas's order (js/games/sideways/fx.js CELLS reads them by index — tests/sideways-fx.test.mjs holds the two together)
+FX = ['muzzle_02', 'muzzle_04', 'flame_01', 'fire_01', 'smoke_07', 'smoke_04', 'circle_05', 'star_07', 'trace_07', 'circle_02', 'scorch_01', 'dirt_01']
+FX_PX, FX_COLS = 256, 4
 LOGO = 'title/v3/title-4-drift.png'
 LOGO_PAD, LOGO_RIM = 18, 10
 
 
-def world():
-    os.makedirs(WORLD, exist_ok=True); os.makedirs(TITLE, exist_ok=True)
-    # THE BILLBOARD's model: byte for byte
-    rel = 'models/billboard-kenney-billboard-blankface.glb'
-    src = art_src.need(os.path.join(SRC, *rel.split('/')))
-    b = open(src, 'rb').read()
-    assert struct.unpack_from('<I', b, 0)[0] == 0x46546c67, f'{rel}: not a GLB'
-    j = json.loads(b[20:20 + struct.unpack_from('<I', b, 12)[0]].decode('utf8'))
-    tris = sum(j['accessors'][p['indices']]['count'] for m in j['meshes'] for p in m['primitives']) // 3
-    mats = [m.get('name') for m in j['materials']]
-    assert 'tankco' in mats, f'{rel}: its face material ("tankco") is gone — {mats}'
-    shutil.copyfile(src, os.path.join(MODELS, 'billboard.glb'))
-    print(f'  {rel} → assets/sideways/models/billboard.glb  {len(b)} bytes, byte for byte · {tris} triangles · materials {", ".join(mats)} (the face = "tankco": the view draws the game\'s own picture in front of it)')
-    # THE FACES: three pictures, one over the other (640 x 360 each — a face is drawn ~70 pt wide on a phone, ~210 px at 3x; never upscaled)
-    atlas = Image.new('RGB', (BOARD_W, BOARD_H * len(BOARDS)))
-    for i, (rel, name) in enumerate(BOARDS):
-        im = Image.open(art_src.need(os.path.join(SRC, *rel.split('/')))).convert('RGB')
-        assert im.size == (1280, 720), f'{rel}: {im.size}'
-        atlas.paste(im.resize((BOARD_W, BOARD_H), Image.LANCZOS), (0, i * BOARD_H))
-        print(f'    face {i}: {name} ({rel}) 1280 × 720 → {BOARD_W} × {BOARD_H}')
-    out = os.path.join(WORLD, 'boards.webp')
-    atlas.save(out, 'WEBP', quality=88, method=6, use_sharp_yuv=True)
-    print(f'  the billboards\' faces → {os.path.relpath(out, ROOT)}  {atlas.size[0]} × {atlas.size[1]}  {kb(out)}')
+def title():
+    os.makedirs(TITLE, exist_ok=True)
     # THE LOGO: cropped to the word + its trails, its own size, still on pure black
     im = Image.open(art_src.need(os.path.join(SRC, *LOGO.split('/')))).convert('RGB')
     assert im.size == (1280, 720), f'{LOGO}: {im.size}'
@@ -358,39 +342,54 @@ def world():
     rim = max(int(bk[0].max()), int(bk[-1].max()), int(bk[:, 0].max()), int(bk[:, -1].max()))
     assert rim == 0, f'the logo\'s outer rim is not black ({rim}) — it would draw a box'
     print(f'  {LOGO} → {os.path.relpath(out, ROOT)}  cropped to x {x0} … {x1}, y {y0} … {y1} = {ww} × {hh} (its own size — never resized), lossless, {kb(out)} · still on pure black; the rim (the JPEG\'s noise there: {was:.0f} levels at the most) runs to 0')
-    with open(os.path.join(WORLD, 'CREDITS.md'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write('# SIDEWAYS — the world (P2C)\n\n'
-                '- `boards.webp` — THE BILLBOARDS\' three faces (the chrome flamingo · the neon palm · the cocktail glass): **billboard art made with Grok for this game**.\n'
-                '  No licence needed, no credit required (the delivery: `Downloads\\grok\\sideways\\look\\billboards\\` + its `notes.txt`).\n'
-                '- The billboard\'s frame is `assets/sideways/models/billboard.glb` — Kenney (www.kenney.nl), CC0 (see `assets/sideways/models/CREDITS.md`).\n'
-                '- THE BRIDGE + THE TOWERS THROUGH THE CLOUDS are built in code (`js/games/sideways/world.js`); the bridge\'s look target is the owner\'s two\n'
-                '  approved paintings (`Downloads\\grok\\sideways\\look\\bridge\\` — bridge concept art made with Grok for this game; reference only, not shipped).\n\n'
-                'Built by `scripts/build-sideways-assets.py --only=world`.\n')
     with open(os.path.join(TITLE, 'CREDITS.md'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('# SIDEWAYS — the title (P2C)\n\n'
                 '`logo.webp` — THE LOGO "DRIFT" (the owner\'s pick, Dec 4): **title art made with Grok for this game**. No licence needed, no credit required\n'
                 '(the delivery: `Downloads\\grok\\sideways\\title\\v3\\title-4-drift.png` + its `notes.txt`).\n\n'
                 'Cropped to the word + its speed trails at its own size (never resized), still on pure black — the view draws it with a blend that\n'
-                'makes the black vanish (`js/games/sideways/view.js` "THE TITLE"). Built by `scripts/build-sideways-assets.py --only=world`.\n')
-    cp = os.path.join(MODELS, 'CREDITS.md')
-    txt = open(cp, encoding='utf-8').read()
-    if 'billboard.glb' not in txt:
-        with open(cp, 'w', encoding='utf-8', newline='\n') as f:
-            f.write(txt.rstrip('\n') + '\n\n## The billboard\'s frame (P2C)\n\n'
-                    '`billboard.glb` (Kenney "Racing Kit" billboard — its banner blanked in the delivery): **Kenney (www.kenney.nl), CC0** —\n'
-                    'https://kenney.nl/assets/racing-kit. CC0 1.0: no credit is required; a courtesy line. The file is the owner\'s delivery byte for byte\n'
-                    '(`Downloads\\grok\\sideways\\models\\billboard-kenney-billboard-blankface.glb`); the pictures on its face are the game\'s (`assets/sideways/world/`).\n')
+                'makes the black vanish (`js/games/sideways/view.js` "THE TITLE"). Built by `scripts/build-sideways-assets.py --only=title`.\n')
 
 
-ALONE = ('road', 'world')
+def fx():
+    os.makedirs(FXDIR, exist_ok=True)
+    zp = art_src.need(os.path.join(SRC, 'fx', 'particles', 'kenney_particle-pack.zip'))
+    z = zipfile.ZipFile(zp)                                   # (read in memory: the owner's zip is never unpacked, moved or edited)
+    lic = z.read('License.txt').decode('utf-8', 'replace')
+    assert 'Creative Commons Zero' in lic and 'Particle Pack' in lic, 'the pack is Kenney\'s Particle Pack, CC0'
+    rows = (len(FX) + FX_COLS - 1) // FX_COLS
+    atlas = Image.new('L', (FX_PX * FX_COLS, FX_PX * rows), 0)
+    for i, name in enumerate(FX):
+        im = Image.open(io.BytesIO(z.read(f'PNG (Transparent)/{name}.png'))).convert('RGBA')
+        a = np.asarray(im, np.float32) / 255
+        light = a[..., 3] * (0.2126 * a[..., 0] + 0.7152 * a[..., 1] + 0.0722 * a[..., 2])   # (white sprites on a clear ground: the light IS the alpha)
+        g = Image.fromarray(np.uint8(np.clip(light / max(1e-6, light.max()), 0, 1) * 255), 'L').resize((FX_PX, FX_PX), Image.LANCZOS)
+        ga = np.asarray(g)
+        rim = max(int(ga[0].max()), int(ga[-1].max()), int(ga[:, 0].max()), int(ga[:, -1].max()))
+        atlas.paste(g, ((i % FX_COLS) * FX_PX, (i // FX_COLS) * FX_PX))
+        print(f'  kenney_particle-pack.zip : PNG (Transparent)/{name}.png ({im.size[0]} px) → cell {i} · {(ga > 12).mean() * 100:.0f} % of its cell lit · its rim {rim}')
+    out = os.path.join(FXDIR, 'fx.webp')
+    atlas.convert('RGB').save(out, 'WEBP', quality=84, method=6)
+    print(f'  → {os.path.relpath(out, ROOT)}  {kb(out)}  ({atlas.size[0]} × {atlas.size[1]}, {FX_COLS} × {rows} cells of {FX_PX})')
+    with open(os.path.join(FXDIR, 'CREDITS.md'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('# SIDEWAYS — the fire (P3A)\n\n'
+                "`fx.webp` — THE FIRE's sprites (the backfire flames, the tyre smoke, the sparks, the embers, the rings, the crash): `" + '`, `'.join(FX) + '`\n'
+                'from **Particle Pack (1.1)** by Kenney Vleugels (Kenney.nl / www.kenney.nl), **Creative Commons Zero (CC0 1.0)** —\n'
+                'http://creativecommons.org/publicdomain/zero/1.0/. CC0: no credit is required; a courtesy line (it is on the lab\'s panel too — a `.md` never ships).\n'
+                'Twelve of its sprites, greyscale (a sprite\'s light is its alpha), 256 px each, in one atlas of 4 × 3 cells.\n\n'
+                'The delivery: `Downloads\\grok\\sideways\\fx\\particles\\kenney_particle-pack.zip` (only read). Built by `scripts/build-sideways-assets.py --only=fx`.\n')
+
+
+ALONE = ('road', 'title', 'fx')
 if ONLY is not None and not (want('sky') and want('clouds')) and not all(o in ALONE for o in ONLY):
-    sys.exit('sky-data.js is written from BOTH steps: run the script whole (no --only), or with --only=sky,clouds — or --only=road / --only=world')
+    sys.exit('sky-data.js is written from BOTH steps: run the script whole (no --only), or with --only=sky,clouds — or --only=road / --only=title / --only=fx')
 if want('road'):
     print('THE ROAD: the textures + the lamp + the sign'); road()
     rt = sum(os.path.getsize(os.path.join(ROAD, f)) for f in os.listdir(ROAD) if f.endswith('.webp'))
     print(f'assets/sideways/road: {rt / 1024:.0f} KB in all')
-if want('world'):
-    print('THE WORLD (P2C): the billboard + its faces, the title'); world()
+if want('title'):
+    print('THE TITLE (P2C): the logo'); title()
+if want('fx'):
+    print('THE FIRE (P3A): the sprites'); fx()
 if ONLY is not None and all(o in ALONE for o in ONLY):
     sys.exit(0)
 print('THE 8 SKY STAGES'); S = sky()

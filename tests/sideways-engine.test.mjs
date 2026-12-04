@@ -1,6 +1,7 @@
-// SIDEWAYS P1 + P2A + P2B — THE ENGINE (js/games/sideways/ tables · tuning · course · engine · bot — docs/sideways.md "THE ENGINE"): the direction
+// SIDEWAYS P1 + P2A + P2B + P3A — THE ENGINE (js/games/sideways/ tables · tuning · course · engine · bot — docs/sideways.md "THE ENGINE"): the direction
 // table, the purity lint, the course's shape, THE STAGES + THE BRIDGES, THE MEANER CORNERS + THE CHEVRONS (P2B), the drift's rules,
-// THE STEERING (ONE THUMB = road-ahead · TWO THUMBS = split), determinism, the log (V3: the input events) + THE REPLAY. The whole-run sweeps (replay = live,
+// THE STEERING (P3A: TWO THUMBS, the only one — ONE THUMB is gone), PERFECT (P3A: judged by the step, in the replay + the hash),
+// determinism, the log (V4: the input events) + THE REPLAY. The whole-run sweeps (replay = live,
 // the never-impossible check): tests/sideways-seeds-*.test.mjs; the browser half (Node = Chromium = WebKit): tests/integration/sideways-cross.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,12 +9,14 @@ import { readFileSync } from 'node:fs';
 import { SINQ, SIN_AMP, sinA, cosA } from '../js/games/sideways/tables.js';
 import { source, quarter } from '../scripts/build-sideways-tables.mjs';
 import { createCourse, resetCourse, ensure, stageRow, MASK } from '../js/games/sideways/course.js';
-import { createRun, resetRun, tick, step, replay, resultOf, logOf, tuneOf, pressSide, inputOf, copyCar, createCar, ST_RUN, ST_OUT, LOG_V } from '../js/games/sideways/engine.js';
+import * as ENGINE from '../js/games/sideways/engine.js';
+import * as TUNING from '../js/games/sideways/tuning.js';
+import { createRun, resetRun, tick, step, replay, resultOf, logOf, tuneOf, inputOf, copyCar, createCar, ST_RUN, ST_OUT, LOG_V } from '../js/games/sideways/engine.js';
 import { playBot, createBot, SKILLS } from '../js/games/sideways/bot.js';
-import { TUNE, STAGES, COL, FP, DS, DEG, A16, RING, AHEAD, START_AT, PER_M, TICK_HZ, CEILING_TICKS, MAX_LOG, GEAR_AT, RETURN_MIN, STEERS, STEER_ONE, STEER_TWO, EASY, EASY_A, TIGHT, HAIR, BIG, SHARP, SIGN_FROM, SIGN_EVERY, IN_NONE, IN_HOLD, IN_LEFT, IN_RIGHT } from '../js/games/sideways/tuning.js';
+import { TUNE, STAGES, COL, FP, DS, DEG, A16, RING, AHEAD, START_AT, PER_M, TICK_HZ, CEILING_TICKS, MAX_LOG, GEAR_AT, RETURN_MIN, EASY, EASY_A, TIGHT, HAIR, BIG, SHARP, SIGN_FROM, SIGN_EVERY, IN_NONE, IN_LEFT, IN_RIGHT } from '../js/games/sideways/tuning.js';
 
-// (TWO THUMBS is the table's default since P2B; a test of the hold-anywhere rule names ONE THUMB)
-const ONE = tuneOf({ steer: STEER_ONE }), TWO = tuneOf({ steer: STEER_TWO });
+/** the input that turns toward `side` (−1 left · +1 right) */
+const toward = side => (side > 0 ? IN_RIGHT : IN_LEFT);
 const spd0 = T => Math.floor(STAGES[0][COL.spd] * T.speedPct * FP / (10 * 100 * TICK_HZ));
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -73,8 +76,9 @@ test('THE TUNING TABLE: every number a whole number; THE STAGES only ever get ha
   }
   assert.equal(stageRow(0), STAGES[0]); assert.equal(stageRow(-3), STAGES[0]); assert.equal(stageRow(10 ** 6), STAGES[STAGES.length - 1], 'past the table: its last row, for ever');
   assert.ok(TUNE.band < 90 * DEG && RING === 4096 && (RING & (RING - 1)) === 0 && AHEAD < RING / 4 && CEILING_TICKS === 108000 && GEAR_AT >= 1 && GEAR_AT <= 4 && RETURN_MIN >= 8 * DEG);
-  assert.ok(TUNE.look * PER_M < AHEAD / 4 && TUNE.dead > 0 && TUNE.steer === STEER_TWO, 'TWO THUMBS is the default (the owner, after P2A); ONE THUMB\'s look-ahead point is always built');
-  assert.deepEqual(STEERS, ['one', 'two'], 'NEXT is dropped'); assert.deepEqual([STEER_ONE, STEER_TWO], [0, 1]); assert.equal(LOG_V, 3, 'the log\'s version moved with the steering\'s numbers + the road');
+  assert.equal(LOG_V, 4, 'P3A: the log\'s version moved — TWO THUMBS only, and a run carries its PERFECTS');
+  assert.ok(TUNE.pfOut > 0 && TUNE.pfOut < 60 && TUNE.pfWait >= 6 && TUNE.pfWait <= 30 && TUNE.pfHead >= 3 * DEG && TUNE.pfHead <= 10 * DEG && TUNE.pfSlide >= 4 * DEG && TUNE.pfSlide <= 12 * DEG && TUNE.pfLat >= 20 && TUNE.pfLat <= 50, 'PERFECT\'s numbers: a line inside a quarter of the half width, an exit within a few degrees + the middle third');
+  assert.ok(PER_M === 2);
   // P2B's numbers: the hard road in about a minute (three stages), a narrower deck up the table, the meaner corners' own constants
   const secsOf = r => (r[COL.n] * ((r[COL.s0] + r[COL.s1]) / 2 * (1 - r[COL.t] / 100) + (TIGHT[0] + TIGHT[1]) / 2 * r[COL.t] / 100 + (r[COL.a0] + r[COL.a1]) / 2 * Math.PI / 180 * (r[COL.r0] + r[COL.r1]) / 2) + r[COL.b]) / (r[COL.spd] / 10);
   const first3 = secsOf(STAGES[0]) + secsOf(STAGES[1]) + secsOf(STAGES[2]);
@@ -83,9 +87,8 @@ test('THE TUNING TABLE: every number a whole number; THE STAGES only ever get ha
   assert.ok(STAGES[0][COL.t] === 0 && STAGES[0][COL.h] === 0 && STAGES[3][COL.t] >= 25 && STAGES[3][COL.h] >= 10, 'stage 1 has no S-bend + no hairpin; by stage 4 a quarter of the links are tight, a tenth of the corners hairpins');
   assert.ok(STAGES[STAGES.length - 1][COL.w] <= 58 && STAGES[0][COL.w] - STAGES[STAGES.length - 1][COL.w] >= 12, 'a NARROWER deck in the later stages');
   assert.ok(EASY === 2 && EASY_A[0] < EASY_A[1] && EASY_A[1] <= STAGES[0][COL.a0] && TIGHT[0] >= 1 && TIGHT[1] <= 6 && HAIR[0] >= 75 && HAIR[1] <= 2 * TUNE.band / DEG && BIG < HAIR[0] && SHARP < BIG && SIGN_FROM >= 2 && SIGN_EVERY >= 12);
-  const T = tuneOf({ turn: 300, grip: 9, bogus: 5, speedPct: 1.5, assist: -1, steer: 7 });
-  assert.deepEqual([T.turn, T.grip, T.speedPct, T.assist, T.bogus, T.steer], [300, 9, 100, TUNE.assist, undefined, STEER_TWO], 'tuneOf: whole numbers of the table only; an unknown steering = the default');
-  assert.equal(tuneOf({ steer: 2 }).steer, STEER_TWO, 'P2A\'s NEXT (2) is no steering any more');
+  const T = tuneOf({ turn: 300, grip: 9, bogus: 5, speedPct: 1.5, assist: -1, steer: 0 });
+  assert.deepEqual([T.turn, T.grip, T.speedPct, T.assist, T.bogus, T.steer], [300, 9, 100, TUNE.assist, undefined, undefined], 'tuneOf: whole numbers of the table only — and the table has no steering in it any more');
   assert.ok(Object.isFrozen(T) && Object.isFrozen(TUNE));
 });
 
@@ -231,110 +234,166 @@ test('THE MEANER CORNERS (P2B) = f(seed): hairpins, S-bends + back-to-back corne
 });
 
 test('THE DRIFT: held turns the nose toward the next corner; the car slides; released, the slide settles and the car straightens', () => {
-  const NOA = tuneOf({ assist: 0, steer: STEER_ONE });
+  const NOA = tuneOf({ assist: 0 });
   const R = resetRun(createRun(), 11, NOA), K = R.car, C = R.course;
   assert.deepEqual([K.t, K.st, K.h, K.v, K.idx, K.lat, K.corners], [0, ST_RUN, 0, 0, START_AT, 0, 0]);
   assert.equal(K.spd, spd0(TUNE), 'the opening speed: stage 0\'s, 24 m / s'); assert.ok(K.spd >= 408 && K.spd <= 410);
   for (let i = 0; i < 30; i++) tick(R, 0);
   assert.deepEqual([K.h, K.v, K.x, K.lat], [0, 0, 0, 0], 'not held: straight up the road');
   const rose = K.y - C.py[START_AT & MASK]; assert.ok(rose >= 30 * 408 && rose <= 30 * 411, 'at the stage\'s speed');
-  const side = C.ps[K.idx & MASK];
-  tick(R, 1);
+  const side = C.ps[K.idx & MASK], H = toward(side);
+  tick(R, H);
   assert.equal(K.h, side * TUNE.turn, 'the press counts THAT tick: the nose has turned'); assert.equal(K.side, side);
   assert.ok(Math.abs(K.v) > 0 && Math.abs(K.v) < Math.abs(K.h), 'the direction it moves lags the nose: the slide');
-  for (let i = 0; i < 20; i++) tick(R, 1);
+  for (let i = 0; i < 20; i++) tick(R, H);
   assert.equal(K.h, side * TUNE.turn * 21);
   const slip = Math.abs(K.h - K.v);
   assert.ok(slip > 8 * DEG && slip < 26 * DEG, `the slide after 21 ticks held: ${(slip / DEG).toFixed(1)}°`);
   // the steady slide = the turn rate over the grip's share
-  for (let i = 0; i < 200 && K.st === ST_RUN; i++) step(K, C, 1);
+  for (let i = 0; i < 200 && K.st === ST_RUN; i++) step(K, C, H);
   const K2 = resetRun(createRun(), 11, NOA);
-  for (let i = 0; i < 31; i++) tick(K2, i === 30 ? 1 : 0);
+  for (let i = 0; i < 31; i++) tick(K2, i === 30 ? H : 0);
   // released: the turning stops at once; the slide closes and ends EXACTLY (settle)
   const R3 = resetRun(createRun(), 11, NOA), K3 = R3.car;
-  for (let i = 0; i < 15; i++) tick(R3, 1);
+  for (let i = 0; i < 15; i++) tick(R3, H);
   const h = K3.h; let n = 0;
   while (K3.v !== K3.h && n < 400) { tick(R3, 0); n++; assert.equal(K3.h, h, 'released (assist off): the heading holds'); }
   assert.ok(K3.v === h && n > 20 && n < 120, `the slide settles exactly, in ${n} ticks`);
   // THE STRAIGHTEN (assist on): released, the nose eases back onto the road — capped, so it can never take a corner
-  const R4 = resetRun(createRun(), 11, ONE), K4 = R4.car;
-  for (let i = 0; i < 6; i++) tick(R4, 1);
+  const R4 = resetRun(createRun(), 11), K4 = R4.car;
+  for (let i = 0; i < 6; i++) tick(R4, H);
   let last = Math.abs(K4.h);
   for (let i = 0; i < 200 && K4.h !== 0; i++) { tick(R4, 0); const now = Math.abs(K4.h); assert.ok(now < last && last - now <= TUNE.assistMax, 'toward the road, never faster than assistMax'); last = now; }
   assert.equal(K4.h, 0, 'lined up exactly');
   assert.ok(TUNE.assistMax * TICK_HZ < 20 * DEG, 'the straighten is under 20° a second — a corner needs 60°+');
 });
 
-test('THE STEERING · ONE THUMB (ROAD-AHEAD): a press turns toward where the road goes — a correction tap after a corner turns BACK to the road, never to the next corner\'s wall', () => {
-  // the owner's case: the car comes out of a corner UNDER-rotated (its nose still points at the outer wall); the next corner turns the
-  // other way. P1's rule (the next corner's side) turned it toward that next corner — into the wall. ROAD-AHEAD turns it back onto the road.
-  let found = 0;
-  for (let seed = 1; seed <= 40 && found < 12; seed++) {
-    const R = resetRun(createRun(), seed, ONE), K = R.car, C = R.course;
-    let k = START_AT; while (C.pc[k & MASK] === 0) k++;
-    const s1 = C.pc[k & MASK] > 0 ? 1 : -1; let e = k; while (C.pc[e & MASK] !== 0) e++;
-    if (C.ps[e & MASK] !== -s1) continue;                                 // (the next corner turns the other way: the case)
-    found++;
-    // put the car just past the corner's end, on the centre line, its nose 12° short of the road's direction (toward the outer wall)
-    const m = (e + 2) & MASK;
-    K.idx = e + 2; K.x = C.px[m]; K.y = C.py[m]; K.h = C.ph[m] - s1 * 12 * DEG; K.v = K.h;
-    assert.equal(pressSide(K, C), s1, `seed ${seed}: ROAD-AHEAD turns back toward the road (the side of the corner just driven)`);
-    assert.equal(C.ps[m], -s1, '… where P1\'s rule would turn toward the next corner: the wall');
-    const h = K.h; step(K, C, IN_HOLD);
-    assert.equal(K.h - h, s1 * TUNE.turn); assert.equal(K.side, s1);
-    // … and kept for the hold, whatever the road does under it
-    for (let i = 0; i < 12; i++) { const h2 = K.h; step(K, C, IN_HOLD); assert.equal(K.h - h2, s1 * TUNE.turn, 'one hold = one direction'); }
-    // over-rotated instead (the nose 12° past the road's direction): the press turns the other way
-    K.h = C.ph[K.idx & MASK] + s1 * 12 * DEG; K.v = K.h; step(K, C, IN_NONE);
-    assert.equal(pressSide(K, C), -s1);
+test('THE STEERING IS TWO THUMBS (P3A — the owner\'s decision): ONE THUMB / ROAD-AHEAD is GONE from the engine, the table, the bots and the sim', () => {
+  assert.equal(ENGINE.pressSide, undefined, 'no rule that picks a side for the thumb');
+  for (const k of ['STEERS', 'STEER_ONE', 'STEER_TWO', 'IN_HOLD']) assert.equal(TUNING[k], undefined, `tuning.js: no ${k}`);
+  for (const k of ['steer', 'look', 'dead']) assert.equal(TUNE[k], undefined, `TUNE.${k} is gone`);
+  for (const f of ['engine.js', 'bot.js', 'course.js', 'tuning.js']) {
+    const src = read(`js/games/sideways/${f}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+    assert.doesNotMatch(src, /pressSide|STEER_|\.steer\b|\.look\b|\.dead\b|IN_HOLD/, `${f}: nothing of ONE THUMB is left in the code`);
   }
-  assert.ok(found >= 8, `${found} roads with the case`);
-  // lined up on a straight (inside the deadband): the upcoming corner's side — P1's rule
-  const R = resetRun(createRun(), 11, ONE), K = R.car, C = R.course;
-  for (let i = 0; i < 20; i++) tick(R, 0);
-  assert.equal(pressSide(K, C), C.ps[K.idx & MASK]);
-  // off to one side of a straight, nose along the road: toward the centre line (a fine adjustment)
-  K.x += 3 * FP; assert.equal(pressSide(K, C), -1); K.x -= 6 * FP; assert.equal(pressSide(K, C), 1);
-  // the deadband is the table's: just inside it = the corner's side, whichever that is
-  K.x += 3 * FP; K.x += TUNE.dead - 8; assert.equal(pressSide(K, C), C.ps[K.idx & MASK]);
-  // whole numbers only, and the same in a copy (the bots' look-ahead)
-  const S = copyCar(createCar(), K); assert.equal(pressSide(S, C), pressSide(K, C));
+  const sim = read('scripts/sideways-sim.mjs');
+  assert.doesNotMatch(sim, /--steer|STEERS|ONE THUMB \(/); assert.match(sim, /TWO THUMBS/);
+  // the input is a SIDE or nothing: 1 ("held, no side" — ONE THUMB's) is no input
+  assert.deepEqual([inputOf(0), inputOf(1), inputOf(IN_LEFT), inputOf(IN_RIGHT), inputOf(7)], [IN_NONE, IN_NONE, IN_LEFT, IN_RIGHT, IN_NONE]);
+  assert.deepEqual([IN_NONE, IN_LEFT, IN_RIGHT], [0, 2, 3], 'the log\'s numbers stay: tick * 4 + the input');
+  // the run's hash starts from the log's version alone (a steering mode is no part of it)
+  assert.match(read('js/games/sideways/engine.js'), /K\.hash = mix\(0x811c9dc5, LOG_V\);/);
 });
 
-test('THE STEERING · TWO THUMBS (SPLIT — the default): the half of the screen the thumb is on; THE LOG CARRIES THE SIDE; a hold with no side is no hold', () => {
+test('PERFECT (P3A): a corner taken on a TIGHT LINE and EXITED STRAIGHT + CENTRED — judged by the step from the car\'s own numbers, never the taps', () => {
+  // a corner with real straight behind it: the car is put on its last sample, as a run would have it there
+  const R = resetRun(createRun(), 11), C = R.course;
+  ensure(C, 3000);
+  let e = START_AT;
+  for (;;) { while (C.pc[e & MASK] === 0) e++; while (C.pc[e & MASK] !== 0) e++; let free = 0; while (C.pc[(e + free) & MASK] === 0 && free < 60) free++; if (free >= 60 && C.pb[e & MASK] === 0) break; }
+  const last = e - 1, pw = C.pw[last & MASK], side = C.pc[last & MASK] > 0 ? 1 : -1;
+  /** the car on the corner's last sample: `out` = how far it has been to the corner's OUTSIDE (FP), `lat` = where it is across the
+   *  road now (FP, + right), `off` = its direction off the road's (A16), `slide` = its nose off that again → after `ticks` of `inp(t)` */
+  const drive = ({ out = 0, lat = 0, off = 0, slide = 0, T = TUNE, inp = () => IN_NONE, ticks = TUNE.pfWait + 6 }) => {
+    const Q = resetRun(createRun(), 11, T), K = Q.car, D = Q.course, m = last & MASK;
+    ensure(D, 3000);
+    // (the piece's own right = (cos h, −sin h): `lat` to the side of the sample)
+    K.idx = last; K.x = D.px[m] + Math.round(lat * cosA(D.ph[m]) / 16384); K.y = D.py[m] - Math.round(lat * sinA(D.ph[m]) / 16384);
+    K.h = D.ph[(last + 1) & MASK] + off + slide; K.v = D.ph[(last + 1) & MASK] + off; K.corners = D.pk[m]; K.spd = D.pv[m]; K.lat = lat; K.pfo = out;
+    for (let t = 0; t < ticks && K.st === ST_RUN; t++) step(K, D, inp(t));
+    return { pf: K.pf, pfTick: K.pfTick, corners: K.corners - D.pk[m], t: K.t, K };
+  };
+  const clean = drive({});
+  assert.deepEqual([clean.pf, clean.corners], [1, 1], 'on the line, out straight down the middle: PERFECT');
+  assert.ok(clean.pfTick > 0 && clean.pfTick <= TUNE.pfWait + 4, `judged ${TUNE.pfWait} ticks after the corner's last sample fell behind (tick ${clean.pfTick})`);
+  // THE LINE: never further than pfOut % of the half width to the corner's OUTSIDE
+  const lim = Math.floor(pw * TUNE.pfOut / 100);
+  assert.equal(drive({ out: lim }).pf, 1, 'at the line\'s limit: still tight'); assert.equal(drive({ out: lim + 16 }).pf, 0, 'it ran wide in the corner: no perfect, however clean the exit');
+  assert.equal(drive({ out: -Math.floor(pw * 0.6) }).pf, 1, 'the INSIDE is the tight line: hugging the apex is fine');
+  // THE EXIT — straight: moving along the road, the slide over
+  assert.equal(drive({ off: TUNE.pfHead + 4 * DEG }).pf, 0, 'still crossing the road at the exit');
+  const FROZEN = tuneOf({ assist: 0, grip: 0, settle: 0 });        // (the slide as it is, to the tick the exit is judged)
+  assert.equal(drive({ slide: 14 * DEG, T: FROZEN }).pf, 0, 'still sideways when the exit is judged: no perfect');
+  assert.equal(drive({ slide: 5 * DEG, T: FROZEN }).pf, 1, '… a slide inside pfSlide is over');
+  // … and centred
+  assert.equal(drive({ lat: Math.floor(pw * (TUNE.pfLat + 6) / 100) * side }).pf, 0, 'out wide of the middle'); assert.equal(drive({ lat: Math.floor(pw * (TUNE.pfLat - 6) / 100) * side }).pf, 1, '… inside it (on the INSIDE of the corner: the tight side)');
+  // THE RESULT IS JUDGED, NEVER THE TAPS: correction taps after the corner that leave the car straight + centred keep the perfect
+  const taps = drive({ inp: t => (t === 1 ? IN_LEFT : t === 2 ? IN_RIGHT : t === 6 ? IN_RIGHT : t === 7 ? IN_LEFT : IN_NONE) });
+  assert.equal(taps.pf, 1, 'four taps on the way out, the same clean result: PERFECT');
+  assert.equal(drive({ inp: t => (t > 2 ? IN_LEFT : IN_NONE) }).pf, 0, 'a hold that is still turning the car off the road\'s line when the exit is judged: the result is not straight');
+  // a car that is OUT before the exit is judged never gets it
+  assert.equal(drive({ lat: (pw + TUNE.grace - 30) * side, off: side * 8 * DEG, out: 0 }).pf, 0);
+  // an S-bend: the exit is judged the moment the NEXT corner begins (never later)
+  let sb = -1;
+  for (let sd = 1; sd <= 40 && sb < 0; sd++) {
+    const Q = resetRun(createRun(), sd, tuneOf({ from: 6 })); ensure(Q.course, 3000);
+    for (let k = START_AT + 200; k < 2800; k++) if (Q.course.pc[k & MASK] !== 0 && Q.course.pc[(k + 1) & MASK] === 0) { let g = 1; while (Q.course.pc[(k + g) & MASK] === 0 && g < 30) g++; if (g <= 9 && g >= 4) { sb = sd * 100000 + k; break; } }
+  }
+  assert.ok(sb > 0, 'a tight link found');
+  {
+    const sd = Math.floor(sb / 100000), k = sb % 100000, T = tuneOf({ from: 6 }), Q = resetRun(createRun(), sd, T), K = Q.car, D = Q.course, m = k & MASK;
+    ensure(D, 3000);
+    K.idx = k; K.x = D.px[m]; K.y = D.py[m]; K.h = D.ph[(k + 1) & MASK]; K.v = K.h; K.corners = D.pk[m]; K.spd = D.pv[m]; K.pfo = 0;
+    let n = 0; while (K.pfTick < 0 && n < 40) { step(K, D, IN_NONE); n++; }
+    assert.ok(K.pf === 1 && n < TUNE.pfWait, `a tight link: judged at the next corner's first sample, ${n} ticks on (the wait is ${TUNE.pfWait})`);
+  }
+  // whole runs: a car nobody steers never scores one; a thumb held for ever neither; the ace takes most of its corners perfectly
+  for (let sd = 1; sd <= 40; sd++) assert.equal(replay(sd, []).perfects, 0, `seed ${sd}: never pressed`);
+  assert.equal(replay(5, [4 * 20 + IN_RIGHT]).perfects, 0);
+  let pf = 0, cor = 0;
+  for (let sd = 1; sd <= 6; sd++) { const r = playBot('ace', sd, TUNE, 45 * TICK_HZ); pf += r.perfects; cor += r.corners; }
+  assert.ok(pf * 2 > cor && pf < cor, `THE ACE: ${pf} of ${cor} corners PERFECT — most, never all`);
+});
+
+test('PERFECT is part of THE REPLAY + THE HASH: the same log gives the same perfects; its numbers are the table\'s (a run is replayed with ITS table)', () => {
+  const r = playBot('decent', 14, TUNE, 70 * TICK_HZ), stop = r.st === ST_RUN ? r.ticks : 0;
+  assert.ok(r.perfects >= 2 && r.perfects < r.corners, `a decent run: ${r.perfects} of ${r.corners} corners`);
+  const v = replay(14, r.log, TUNE, createRun(), stop);
+  assert.deepEqual([v.ok, v.perfects, v.corners, v.hash], [true, r.perfects, r.corners, r.hash], 'replay = live, perfects and all');
+  // the same driving judged by looser / stricter numbers: the same road, the same corners — other perfects, another hash
+  const loose = tuneOf({ pfOut: 1000, pfHead: 30000, pfSlide: 30000, pfLat: 1000 }), strict = tuneOf({ pfLat: 4, pfHead: 1 * DEG });
+  const a = replay(14, r.log, loose, createRun(), stop), b = replay(14, r.log, strict, createRun(), stop);
+  assert.deepEqual([a.corners, b.corners, a.outTick, b.outTick], [r.corners, r.corners, r.outTick, r.outTick], 'the judge never touches the drive');
+  assert.ok(a.perfects >= r.corners - 1, `every corner whose exit was judged counts when nothing is asked (${a.perfects} of ${r.corners})`);
+  assert.ok(b.perfects < r.perfects && r.perfects < a.perfects, `strict ${b.perfects} < the table's ${r.perfects} < loose ${a.perfects}`);
+  assert.ok(a.hash !== r.hash && b.hash !== r.hash, 'the perfects are folded into the result\'s hash');
+  for (const [k, w] of [['pfOut', 3], ['pfHead', 40], ['pfSlide', 40], ['pfLat', 3]]) assert.ok(replay(14, r.log, tuneOf({ [k]: w }), createRun(), stop).perfects < r.perfects, `${k} alone decides too`);
+  // the car's own numbers ride every copy (a bot's look-ahead never loses or invents one)
+  const R = resetRun(createRun(), 14), S = createCar(); R.car.pf = 3; R.car.pfTick = 99; R.car.pfo = 123; R.car.pfq = 1; R.car.pfw = 7;
+  copyCar(S, R.car); assert.deepEqual([S.pf, S.pfTick, S.pfo, S.pfq, S.pfw], [3, 99, 123, 1, 7]);
+  assert.match(read('js/games/sideways/engine.js'), /hash: mix\(mix\(mix\(mix\(K\.hash, K\.corners\), K\.stage\), K\.outTick\), K\.pf\) >>> 0/);
+});
+
+test('THE STEERING · TWO THUMBS: the half of the screen the thumb is on; THE LOG CARRIES THE SIDE; a hold with no side is no hold', () => {
   const R = resetRun(createRun(), 11), K = R.car;
-  assert.equal(R.T.steer, STEER_TWO, 'a run with no table named = TWO THUMBS');
-  assert.deepEqual([inputOf(TWO, IN_HOLD), inputOf(TWO, IN_LEFT), inputOf(TWO, IN_RIGHT), inputOf(TWO, 0)], [IN_NONE, IN_LEFT, IN_RIGHT, IN_NONE]);
-  assert.deepEqual([inputOf(ONE, IN_HOLD), inputOf(ONE, IN_LEFT), inputOf(ONE, IN_RIGHT), inputOf(ONE, 0)], [IN_HOLD, IN_HOLD, IN_HOLD, IN_NONE], 'with ONE THUMB a side is just a hold');
   for (let i = 0; i < 10; i++) tick(R, IN_NONE);
   tick(R, IN_LEFT); assert.equal(K.h, -TUNE.turn, 'the left half turns left'); assert.equal(K.side, -1);
   tick(R, IN_LEFT); tick(R, IN_NONE);
   const h = K.h; tick(R, IN_RIGHT); assert.ok(K.h - h >= TUNE.turn, 'the right half turns right'); assert.equal(K.side, 1);   // (≥: the straighten's last step rides the same tick — no: held, only the turn)
   // the thumb slides to the other half without lifting: the turn follows it (an event of its own)
   const h2 = K.h; tick(R, IN_LEFT); assert.equal(K.h - h2, -TUNE.turn);
-  tick(R, IN_HOLD);                                                         // (no side: let go)
+  tick(R, 1);                                                               // (no side: let go)
   assert.equal(K.held, 0);
   assert.deepEqual(logOf(R), [11 * 4 + IN_LEFT, 13 * 4 + IN_NONE, 14 * 4 + IN_RIGHT, 15 * 4 + IN_LEFT, 16 * 4 + IN_NONE], 'the log: tick * 4 + the input from that tick on');
-  // the log replays to the run — and a side is refused outside SPLIT, a bare hold inside it
+  // the log replays to the run — and a bare hold (1) is refused
   for (let i = 0; i < 400 && K.st === ST_RUN; i++) tick(R, i % 50 < 12 ? (i % 100 < 50 ? IN_RIGHT : IN_LEFT) : IN_NONE);
   while (K.st === ST_RUN) tick(R, IN_NONE);
   const log = logOf(R), res = resultOf(R);
-  assert.deepEqual({ ...replay(11, log, TWO) }, { ok: true, ...res }); assert.deepEqual({ ...replay(11, log) }, { ok: true, ...res }, '… and with no table named');
-  assert.deepEqual(replay(11, log, ONE), { ok: false, why: 'input' }, 'a side in a ONE THUMB run\'s log');
-  assert.deepEqual(replay(11, [10 * 4 + IN_HOLD], TWO), { ok: false, why: 'input' }, 'a hold with no side in a TWO THUMBS run\'s log');
-  assert.notEqual(replay(11, log.map(e => (e % 4 === IN_LEFT ? e + 1 : e % 4 === IN_RIGHT ? e - 1 : e)), TWO).hash, res.hash, 'the other sides = another run');
+  assert.deepEqual({ ...replay(11, log, TUNE) }, { ok: true, ...res }); assert.deepEqual({ ...replay(11, log) }, { ok: true, ...res }, '… and with no table named');
+  assert.deepEqual(replay(11, [10 * 4 + 1]), { ok: false, why: 'input' }, 'a hold with no side in a log');
+  assert.notEqual(replay(11, log.map(e => (e % 4 === IN_LEFT ? e + 1 : e % 4 === IN_RIGHT ? e - 1 : e))).hash, res.hash, 'the other sides = another run');
 });
 
 test('OUT = the centre past the painted edge + THE GRACE; held for ever spins off; never held misses the first corner; THE CEILING', () => {
-  for (const held of [0, 1]) {
-    const R = resetRun(createRun(), 9, ONE), K = R.car, C = R.course;
+  for (const held of [0, IN_RIGHT]) {
+    const R = resetRun(createRun(), 9), K = R.car, C = R.course;
     let before = 0;
     while (K.st === ST_RUN) { before = Math.abs(K.lat); tick(R, held); }
     const edge = C.pw[K.idx & MASK] + TUNE.grace;
     assert.equal(K.st, ST_OUT); assert.ok(Math.abs(K.lat) > edge && before <= edge + 1, `the tick the centre passed ${edge} (it was ${before}, then ${Math.abs(K.lat)})`);
     assert.equal(K.outTick, K.t); assert.equal(K.outSide, K.lat > 0 ? 1 : -1);
     assert.ok(held ? K.t < 200 : K.t > 150 && K.t < 500, `${held ? 'held' : 'never held'}: out at tick ${K.t}`);
-    const t = K.t, x = K.x; tick(R, 1); assert.deepEqual([K.t, K.x], [t, x], 'an ended run does not move');
+    const t = K.t, x = K.x; tick(R, IN_LEFT); assert.deepEqual([K.t, K.x], [t, x], 'an ended run does not move');
     const r = resultOf(R); assert.deepEqual([r.outTick, r.st], [t, ST_OUT]);
     // (a corner counts the moment its last sample is behind a car that is still on the road: a car that never turned can slide past a gentle first corner's end before it is off)
     assert.ok(r.corners <= EASY + 1);
@@ -344,47 +403,39 @@ test('OUT = the centre past the painted edge + THE GRACE; held for ever spins of
   assert.deepEqual([K.st, K.outTick], [2, CEILING_TICKS]);
 });
 
-test('DETERMINISM + THE LOG: the same seed + the same thumb = the same run; the log is the input events; THE REPLAY is the same step, in every steering', () => {
-  const play = (seed, T = ONE) => { const R = resetRun(createRun(), seed, T), bot = createBot('first', seed); const hs = []; while (R.car.st === ST_RUN && R.car.t < 3000) { tick(R, bot.held(R)); if (R.car.t % 100 === 0) hs.push(R.car.hash); } return { R, hs }; };
+test('DETERMINISM + THE LOG: the same seed + the same thumb = the same run; the log is the input events; THE REPLAY is the same step', () => {
+  const play = (seed, T = TUNE) => { const R = resetRun(createRun(), seed, T), bot = createBot('first', seed); const hs = []; while (R.car.st === ST_RUN && R.car.t < 3000) { tick(R, bot.held(R)); if (R.car.t % 100 === 0) hs.push(R.car.hash); } return { R, hs }; };
   const a = play(21), b = play(21), c = play(22);
   assert.deepEqual(a.hs, b.hs); assert.deepEqual(resultOf(a.R), resultOf(b.R)); assert.deepEqual(logOf(a.R), logOf(b.R));
   assert.notEqual(resultOf(a.R).hash, resultOf(c.R).hash);
   const log = logOf(a.R), res = resultOf(a.R);
-  assert.ok(log.length >= 4 && log.every((e, i) => Number.isInteger(e) && e >= 4 && e % 4 === (i % 2 === 0 ? IN_HOLD : IN_NONE) && (i === 0 || Math.floor(e / 4) > Math.floor(log[i - 1] / 4))), `the log: ${log.length} rising events, press · let go · press …`);
-  const v = replay(21, log, ONE, createRun(), res.st === ST_RUN ? a.R.car.t : 0);
+  assert.ok(log.length >= 4 && log.every((e, i) => Number.isInteger(e) && e >= 4 && [IN_NONE, IN_LEFT, IN_RIGHT].includes(e % 4) && (i === 0 || (Math.floor(e / 4) > Math.floor(log[i - 1] / 4) && e % 4 !== log[i - 1] % 4))), `the log: ${log.length} rising events, each a change`);
+  assert.ok(log.some(e => e % 4 === IN_LEFT) && log.some(e => e % 4 === IN_RIGHT) && !log.some(e => e % 4 === 1), 'left, right, never a bare hold');
+  const v = replay(21, log, TUNE, createRun(), res.st === ST_RUN ? a.R.car.t : 0);
   assert.deepEqual({ ...v }, { ok: true, ...res }, 'replay(seed, log) = the live run');
+  assert.deepEqual(Object.keys(res), ['corners', 'perfects', 'distance', 'stage', 'outTick', 'hash', 'st'], 'a result\'s numbers (P3A: its perfects)');
   // an event counts at the tick it is written: the same log shifted one tick is another run
-  const two = replay(21, log.slice(0, 2), ONE), later = replay(21, log.slice(0, 2).map((e, i) => (i === 0 ? e + 4 : e)), ONE);
+  const two = replay(21, log.slice(0, 2)), later = replay(21, log.slice(0, 2).map((e, i) => (i === 0 ? e + 4 : e)));
   assert.ok(two.ok && later.ok && later.hash !== two.hash);
-  // THE STEERING IS PART OF THE RUN: each mode's run replays to itself with ITS table — and the same thumb under another mode is another run
-  const hashes = new Set();
-  for (const T of [ONE, TWO]) {
-    const d = play(21, T), r = resultOf(d.R), lg = logOf(d.R);
-    assert.deepEqual({ ...replay(21, lg, T, createRun(), r.st === ST_RUN ? d.R.car.t : 0) }, { ok: true, ...r }, `${STEERS[T.steer]}: replay = live`);
-    hashes.add(r.hash);
-    if (T.steer === STEER_TWO) assert.ok(lg.some(e => e % 4 === IN_LEFT) && lg.some(e => e % 4 === IN_RIGHT) && !lg.some(e => e % 4 === IN_HOLD), 'a TWO THUMBS log: left, right, never a bare hold');
-  }
-  assert.equal(hashes.size, 2);
-  assert.notEqual(replay(21, [], ONE).hash, replay(21, [], TWO).hash, 'the steering is in the hash from tick 0 — even a run with no press at all');
   // a run by another table is another run — a run is replayed with ITS table
-  const T2 = tuneOf({ grip: 9, steer: STEER_ONE }), d = play(21, T2);
+  const T2 = tuneOf({ grip: 9 }), d = play(21, T2);
   assert.notEqual(resultOf(d.R).hash, res.hash);
   assert.deepEqual({ ...replay(21, logOf(d.R), T2, createRun(), resultOf(d.R).st === ST_RUN ? d.R.car.t : 0) }, { ok: true, ...resultOf(d.R) });
   // refused logs
   const ev = (t, c) => t * 4 + c;
-  assert.deepEqual(replay(1, [ev(5, 1), ev(5, 0)], ONE), { ok: false, why: 'order' }); assert.deepEqual(replay(1, [0]), { ok: false, why: 'order' }); assert.deepEqual(replay(1, [3]), { ok: false, why: 'order' });
+  assert.deepEqual(replay(1, [ev(5, 2), ev(5, 0)]), { ok: false, why: 'order' }); assert.deepEqual(replay(1, [0]), { ok: false, why: 'order' }); assert.deepEqual(replay(1, [3]), { ok: false, why: 'order' });
   assert.deepEqual(replay(1, [2.5]), { ok: false, why: 'order' }); assert.deepEqual(replay(1, 'x'), { ok: false, why: 'log' });
-  assert.deepEqual(replay(1, [ev(5, 1), ev(9, 1)], ONE), { ok: false, why: 'input' }, 'an event that changes nothing'); assert.deepEqual(replay(1, [ev(5, 0)]), { ok: false, why: 'input' });
-  assert.deepEqual(replay(1, [ev(5, 2)], ONE), { ok: false, why: 'input' }, 'a side with ONE THUMB'); assert.deepEqual(replay(1, [ev(5, 1)]), { ok: false, why: 'input' }, 'a bare hold with TWO THUMBS (the default)');
-  assert.deepEqual(replay(1, [ev(10, 1), ev(20, 0), ev(90000, 1)], ONE), { ok: false, why: 'after' }, 'an event after the run was over');
-  assert.equal(replay(1, new Array(MAX_LOG + 1).fill(0).map((_, i) => ev(i + 1, i % 2 === 0 ? 1 : 0))).why, 'long');
-  // (V1 — P1's bare flip ticks — is not a V3 log: its first entries are refused, never misread)
+  assert.deepEqual(replay(1, [ev(5, 2), ev(9, 2)]), { ok: false, why: 'input' }, 'an event that changes nothing'); assert.deepEqual(replay(1, [ev(5, 0)]), { ok: false, why: 'input' });
+  assert.deepEqual(replay(1, [ev(5, 1)]), { ok: false, why: 'input' }, 'a bare hold (ONE THUMB\'s input) is no input');
+  assert.deepEqual(replay(1, [ev(10, 3), ev(20, 0), ev(90000, 2)]), { ok: false, why: 'after' }, 'an event after the run was over');
+  assert.equal(replay(1, new Array(MAX_LOG + 1).fill(0).map((_, i) => ev(i + 1, i % 2 === 0 ? 2 : 0))).why, 'long');
+  // (V1 — P1's bare flip ticks — is not a V4 log: its first entries are refused, never misread)
   assert.equal(replay(1, [1, 2, 3]).ok, false);
   // a result's numbers
   const e = replay(4, []); assert.ok(e.ok && e.st === ST_OUT && e.corners <= EASY + 1 && e.distance > 60 && e.distance < 260 && e.stage === 0 && Number.isInteger(e.hash) && e.hash >= 0, 'never pressed: out on the opening (THE STRAIGHTEN can carry a car through the gentle first corners — never a real one)');
   for (let sd = 1; sd <= 60; sd++) { const z = replay(sd, []); assert.ok(z.st === ST_OUT && z.corners <= EASY + 1 && z.outTick < 9 * TICK_HZ, `seed ${sd}: a car nobody steers is out within 9 s (${z.corners} corners, tick ${z.outTick})`); }
   // the look-ahead copy: a bot's imagined car never touches the real one
-  const R = resetRun(createRun(), 2), S = copyCar(createCar(), R.car); for (let i = 0; i < 50; i++) step(S, R.course, 1);
+  const R = resetRun(createRun(), 2), S = copyCar(createCar(), R.car); for (let i = 0; i < 50; i++) step(S, R.course, IN_RIGHT);
   assert.deepEqual([R.car.t, R.car.h, R.car.x], [0, 0, 0]); assert.equal(S.t, 50);
   assert.equal(resetRun(createRun(), 2, tuneOf({ speedPct: 50 })).car.spd, Math.floor(STAGES[0][COL.spd] * 50 * FP / 60000), '?speed= scales the stage\'s speed');
 });
@@ -399,9 +450,9 @@ test('THE GHOST BOTS: whole-number timing; a sharper thumb lasts longer; a bot\'
   const a = playBot('novice', 5), b = playBot('novice', 5);
   assert.deepEqual(a, b);
   // no bot flips its thumb faster than a human can
-  for (const T of [ONE, TWO]) for (const sk of ['ace', 'first']) {
-    const r = playBot(sk, 6, T, 1800);
-    for (let i = 1; i < r.log.length; i++) assert.ok(Math.floor(r.log[i] / 4) - Math.floor(r.log[i - 1] / 4) >= SKILLS[sk].gap, `${STEERS[T.steer]} · ${sk}: events ${r.log[i - 1]} → ${r.log[i]}`);
-    assert.ok(r.log.length >= 6 && r.log.every(e => (T.steer === STEER_TWO ? e % 4 !== IN_HOLD : e % 4 <= IN_HOLD)), `${STEERS[T.steer]} · ${sk}: the bot speaks its run's steering`);
+  for (const sk of ['ace', 'first']) {
+    const r = playBot(sk, 6, TUNE, 1800);
+    for (let i = 1; i < r.log.length; i++) assert.ok(Math.floor(r.log[i] / 4) - Math.floor(r.log[i - 1] / 4) >= SKILLS[sk].gap, `${sk}: events ${r.log[i - 1]} → ${r.log[i]}`);
+    assert.ok(r.log.length >= 6 && r.log.every(e => e % 4 !== 1), `${sk}: the bot picks a half of the screen`);
   }
 });
