@@ -1263,3 +1263,14 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - Everything felt good. KEEP BOTH steering modes (ONE THUMB + TWO THUMBS) as the player setting for now.
 - THE LOGO: the owner picked "DRIFT" — Downloads\grok\sideways\title\v3\title-4-drift.png (slanted capitals with speed trails, violet → cyan, a crisp white edge). It replaces title v2 A.
 - P2C = THE WORLD: the real bridge (to the owner's approved paintings), Art Deco towers through the clouds, the billboards, the title screen. Then P3 = THE WOW (effects + every sound).
+
+## SIDEWAYS — the owner's notes after P2C (Dec 4)
+- STEERING: TWO THUMBS only — decided. ONE THUMB (ROAD-AHEAD) and the setting are removed.
+- NEON: the 8 pairs from P2C's add-on stay (a new pair each GEAR UP, from the seed).
+- BILLBOARDS: "they look dumb" → removed.
+- THE BRIDGE: looks good, but NO FADE under the arch/crown — it's a straight; it stays solid and you drive under it.
+- THE TITLE SCREEN: the pink + blue barriers interfere with the logo → a dark band behind the logo (night too); the text + button lower so the car is never covered; the title's neon pair never fights the logo's violet → cyan.
+- SIDEWAYS's ACCENT = a deep ELECTRIC VIOLET (its buttons + its end-screen bar) — deeper than PULSE's #a374ff so the two never look alike.
+- JET FLY-BYS: on hold. BEST STREAK + obstacles: later, maybe.
+- THE NEON MARK (the games-list icon): still open — the owner picks from new sketches later.
+- P3 split: 3A = the fixes + every visual effect · 3B = every sound + the music + the mix.
