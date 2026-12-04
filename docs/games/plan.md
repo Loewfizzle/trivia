@@ -1258,3 +1258,8 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - TOO EASY: the owner's FIRST run with SPLIT = 70 corners, 187 s, and the start felt slow. New targets: a first run ~45–60 s · a decent player ~90–120 s · a great run 3+ min. The road itself gets harder first (faster start, steeper stages, meaner corners, a narrower road later); OBSTACLES only later, if a retuned road still feels easy.
 - THE GHOSTING (the owner's screenshots, Downloads\NEON\sideways-p2b\): at night, glowing barrier-tube lines appear in the wrong places (across the road, across the sky), worst in the first seconds of a run — a bug.
 - POSSIBLE MOTION SICKNESS (unconfirmed — the owner felt off that day): a CALM CAMERA lab switch to test it.
+
+## SIDEWAYS — the owner's verdict after P2B (Dec 4)
+- Everything felt good. KEEP BOTH steering modes (ONE THUMB + TWO THUMBS) as the player setting for now.
+- THE LOGO: the owner picked "DRIFT" — Downloads\grok\sideways\title\v3\title-4-drift.png (slanted capitals with speed trails, violet → cyan, a crisp white edge). It replaces title v2 A.
+- P2C = THE WORLD: the real bridge (to the owner's approved paintings), Art Deco towers through the clouds, the billboards, the title screen. Then P3 = THE WOW (effects + every sound).
