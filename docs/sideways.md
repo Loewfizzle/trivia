@@ -300,7 +300,8 @@ things: this browser's best score (`localStorage sw:lab:best`) + its steering ch
   `?look=day|night` · `?stage=1..4` (pins a sky stage) · `?from=N` (start N stages up; ≥ 8 = the hardest road) · `?car=box` ·
   `?paint=<hex>` · `?turn=N` · `?grip=N` · `?assist=N` (0 = off) · `?speed=<percent>` · `?tier=0|1|2` · `?dpr=N` · `?aa=0|1` ·
   `?bot=ace|great|decent|first|novice` (a ghost drives — the tests' + the speed check's driver) · `?panel=1` · `?live=1` ·
-  (P2C) `?gear=flash` (THE BRIDGE's FLASH at GEAR UP — P3's hook, a simple version).
+  (P2C) `?gear=flash` (THE BRIDGE's FLASH at GEAR UP — P3's hook, a simple version) · `?world=0` (THE WORLD off — no bridge, no
+  towers, no billboards: P2B's roadside, the A/B).
 
 ## THE VIEW (`view.js`)
 - **THE GHOSTING — found + proven gone (P2B; the owner's screenshots: glowing tube lines across the road + the sky, worst in a run's
@@ -530,9 +531,28 @@ answers are the same on a road built no further than a run has it).
   **Scale 3.6** (the notes said ≈ 2.8 for a real 4.3 m car): 2.8 m wide, 5.5 m long — ARCADE size, a fifth of the 15 m road; ≈ 72 pt
   long on a 390 pt phone (a real-size car is 44 pt: too small to feel). Its origin = the middle of the wheelbase, on the ground.
 - `?car=box` = the box-wedge placeholder (the same shape of answer; also what the page falls back to if the file will not load).
-- Draw calls: **the same with either car** — 33 by night, 27 by day in the busiest frame with the road dressed (P2A: 21 · 22; the car is 7 of them + a glow twin + its body's two occluders).
+- Draw calls: **the same with either car** — P2C: 36 – 40 by night, 31 – 34 by day with the world dressed ("THE NUMBERS — P2C"; P2B: 33 · 27; P2A: 21 · 22; the car is 7 of them + a glow twin + its body's two occluders).
 
-## THE NUMBERS (P2B, on the beelink — Chromium with the GPU, 390 × 844, THE CANVAS AT 3× (1170 × 2532), the soft pass 585 × 1266)
+## THE NUMBERS — P2C (the world dressed; the beelink — Chromium with the GPU, 390 × 844, THE CANVAS AT 3×)
+| what | number |
+| --- | --- |
+| draw calls (the busiest frame), P2B → P2C | night **33 → 36** crossing the first bridge · **38** on the dressed late road · **40** at the very most (a bridge + the towers + a billboard + chevrons in one window; the line: 40) — day **27 → 31 · 32 · 34**. `?world=0` = the before. Of the + 3 … + 7 by night: the clouds' second draw 1 · the towers + their twin 2 · the bridge + its twin 2 · a billboard's frame + face + twin 3 · the piers' occluder − 1 |
+| 4× CPU, the hardest road (`?from=8`), a ghost driving 20 s | **60.0 fps** by night AND by day, the real car AND the box; frame p95 16.8 · p99 16.9 ms; **0 of 1,172 frames over 20 ms** (P2B: the same, without the world) |
+| A WHOLE RUN at 4× CPU from the start line (75 s, 3 GEAR UPs — three bridges crossed) | **0 of 4,511 frames over 20 ms by night · 0 of 4,503 by day**, three bridges crossed — the stutter meter names nothing |
+| triangles (the busiest frame) | 45 – 50k (P2B: 30 – 31k — a bridge ≈ 4.8k, the towers ≈ 5.5k, each again in its twin by night) |
+| garbage in play | the lab's own code **1.1 – 1.4 KB (night) · 1.3 – 1.7 KB (day)** of objects a second (the line: 4); three.js **47 · 29 KB** — P2B's level (47 · 29): the world's meshes + twins each have their own material. Boxed numbers (Chromium's own, not counted): the same with the world on as off (253 · 250 KB / s) |
+| compiled / uploaded / asked for in a run | **nothing** — 28 programs by night · 19 by day, all from behind the opening, the same count after a bridge has been crossed (390 / 402 / 430, day + night) |
+| THE BRIDGE's READABILITY (every frame of the crossing, 390 / 402 / 430, day + night — ≈ 860 frames each) | the legs over the car: **0** frames · over the road ahead: **0** · THE HEAD over the car while any of it shows: **0** (its shape IS between the camera and the car for ≈ 65 frames — it has faded to 0.000 by then) · the road within 12 m of the car under a head that shows: **0** · a WHOLE head is on screen for ≈ 210 frames (3.5 s over the two towers); the nearest road under one is 20 m ahead, on the bridge's own straight |
+| THE GHOSTING, re-proven with the world | **0** stray glow cells — `?world=0` (the road's tubes alone: P2B's proof as it was) AND with the world on (its 400 – 900 glowing points each a source), 8 pictures a size at 390 / 402 / 430 |
+| THE TITLE — the black vanished (the same frame without the logo, then with it) | NIGHT: **0** pixels darker in all three channels, the quad's outer ring unchanged (0 levels), nothing changed outside it · DAY: the ring unchanged (0 – 1 levels), the margin ≈ 12 % darker (the soft backing), its steepest step 3 % a pixel · the logo drawn at 1,101 – 1,212 of its own 1,266 px on the phones (640 on the wide window): never upscaled |
+| the cross-engine sweep | 240 seeds × both steering modes × every stage + THE COURSE (unchanged: 9 bridges, 153 – 195 signs in 6 km) + **THE SCENERY** (7 – 8 bridges' towers, 322 – 351 towers through the clouds, 12 – 15 billboards in 5.5 km on three seeds): Node = Chromium = WebKit, number for number |
+| the world's files | + 305 KB on the lab's first visit: the logo 225 KB (lossless) · the billboards' faces 68 KB · the billboard's model 12 KB. The bridge + the towers ship no file |
+
+**NOT MEASURED (P2C):** the owner's iPhone — the frame rate with the world dressed on a phone (the lab's panel: fps · the frames over
+20 ms BY NAME · the tier · the draw calls); whether the bridge reads as his paintings' bridge to HIS eye; the title's logo on a real
+OLED by day. WebKit here draws WebGL in software: it proves the page + the engine, never a frame time.
+
+## THE NUMBERS — P2B (on the beelink — Chromium with the GPU, 390 × 844, THE CANVAS AT 3× (1170 × 2532), the soft pass 585 × 1266)
 | what | number |
 | --- | --- |
 | THE GHOSTING — glow cells away from every visible source (the finished picture read back; a cell = a point of the phone) | **0** in 27 pictures: a run's first 4.5 s six times + the OUT card twice at 390 / 402 / 430, + the dressed late road three times (≈ 800k glow cells read; 95 – 100 % of the visible tubes' pixels glow; every twin drawn 0 m from its original). P2A's way (`?glow=p2a`), the same run: up to **19,317** stray cells a picture, the twins up to 130 m off, the tubes 5 – 10 % lit. A wall across the road: 0 stray with the occluders · 2,144 without (`?glow=flat`) |

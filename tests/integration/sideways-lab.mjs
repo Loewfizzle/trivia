@@ -172,10 +172,12 @@ if (want('input')) {
 }
 
 if (want('run') || want('out')) {
-  // (?speed=55: the test's thumb is a touch sent over the wire every ~25 ms — a slower car keeps that lag out of the result; P2B's
-  //  road starts at 24 m / s: P2A's 75 % became 55 %)
-  const t = await open('seed=11&look=night&speed=55&steer=one');
-  ok(await waitFor(t.p, READY), 'RUN: the lab (seed 11, ?speed=55, ONE THUMB)');
+  // (?speed=50: the test's thumb is a touch sent over the wire every ~25 ms — a slower car keeps that lag out of the result; P2B's
+  //  road starts at 24 m / s: P2A's 75 % became 55 %. P2C: 55 % was MARGINAL — the wire thumb fell at this road's third corner in 2 runs
+  //  of 6, on P2B's own code (a worktree) exactly as on P2C's; at 50 % it clears 5 corners in 8 runs of 8. At 45 % the car nobody steers
+  //  no longer goes OUT in time — THE STRAIGHTEN carries it: the OUT wait is 60 s for that reason)
+  const t = await open('seed=11&look=night&speed=50&steer=one');
+  ok(await waitFor(t.p, READY), 'RUN: the lab (seed 11, ?speed=50, ONE THUMB)');
   await t.p.evaluate(async () => { const B = await import('/js/games/sideways/bot.js'); window.__eyes = B.createBot('ace', 11); });
   await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
   // the ace's eyes, a thumb's hands: every ~25 ms the test asks what the ace would do and moves a REAL touch — for 22 s, then lets go for good
@@ -193,7 +195,7 @@ if (want('run') || want('out')) {
   const mid = await st(t.p);
   if (OUT && mid.state === 'run') await snap(t, 'run-390-night');
   if (down) await touch(t.cdp, 'touchEnd');
-  ok(await waitFor(t.p, "window.__sw.state() === 'out'", 30000), 'RUN: the thumb lets go for good → the car is OUT');
+  ok(await waitFor(t.p, "window.__sw.state() === 'out'", 60000), 'RUN: the thumb lets go for good → the car is OUT');
   const r = await t.p.evaluate(() => ({ last: window.__sw.last, num: document.querySelector('.sw-num').textContent, outNum: document.querySelector('.sw-out-num').textContent, sub: document.querySelector('.sw-out-sub').textContent,
     card: !document.querySelector('.sw-out').hidden && document.querySelector('.sw-out').textContent, tubes: [...document.querySelectorAll('.final-bar')].filter(e => e.getClientRects().length > 0).length, pills: document.querySelectorAll('.btn').length,
     bar: (() => { const b = document.querySelector('.sw-again'), r = b.getBoundingClientRect(), c = getComputedStyle(b); return { w: r.width, h: r.height, radius: parseFloat(c.borderTopLeftRadius), bg: c.backgroundColor }; })(), replay: document.querySelector('.sw-replay').textContent, cls: document.querySelector('.sw-replay').className }));
@@ -204,7 +206,7 @@ if (want('run') || want('out')) {
   ok(r.bar.h >= 56 && r.bar.radius <= 12 && r.bar.radius < r.bar.h / 4 && /255, 79, 216/.test(r.bar.bg), `OUT: NO PILLS — the bar is a rounded RECTANGLE (${Math.round(r.bar.w)} × ${Math.round(r.bar.h)} pt, ${r.bar.radius} px corners), hot pink`);
   // the same log replays to the same run in NODE (the page's engine = this process's)
   const E = await import('../../js/games/sideways/engine.js');
-  const v = E.replay(11, r.last.log, E.tuneOf({ speedPct: 55, steer: 0 }));
+  const v = E.replay(11, r.last.log, E.tuneOf({ speedPct: 50, steer: 0 }));
   ok(v.ok && v.hash === r.last.hash && v.corners === r.last.corners && v.outTick === r.last.outTick, `RUN: the page's log replays to the same corners · tick · hash in Node (${v.hash.toString(16)})`);
   await sleep(500); await snap(t, 'out-390-night');
   // tap ANYWHERE → a new run, the same road (?seed=); the starting thumb is again not a drift
@@ -795,6 +797,20 @@ if (want('world')) {
     await waitFor(t.p, READY);
     const at = n => `(() => { const s = window.__sw, i = s.view.info(); return i.bridge > 0 && s.R.car.idx >= i.bridgeAt + ${n}; })()`;
     for (const [name, n] of [['1-approach', -44], ['2-near-tower', 2], ['3-under-the-head', 28], ['4-mid-span', 74], ['5-far-tower', 100]]) { if (await waitFor(t.p, at(n), 70000)) await snap(t, `bridge-${w}x${h}-${l}-${name}`); }
+    await t.close();
+  }
+  // … the bridge under EVERY SKY STAGE (?stage= pins one), day + night, + a billboard by day + by night, + the towers on the late road
+  if (OUT) for (const l of ['day', 'night']) {
+    for (const n of [1, 2, 3, 4]) {
+      const t = await open(`seed=7&bot=ace&look=${l}&stage=${n}`, { dpr: 3 });
+      await waitFor(t.p, READY);
+      if (await waitFor(t.p, "(() => { const s = window.__sw, i = s.view.info(); return i.bridge > 0 && s.R.car.idx >= i.bridgeAt + 96; })()", 70000)) await snap(t, `bridge-sky-${n}-390-${l}`);
+      await t.close();
+    }
+    const t = await open(`seed=7&bot=ace&look=${l}`, { dpr: 3 });
+    await waitFor(t.p, READY);
+    // (a billboard well on screen: its picture's own light in the upper two thirds of the phone)
+    if (await waitFor(t.p, "(() => { const v = window.__sw.view, L = v.worldLights().find(x => x[2] === 9 && x[0] > 60 && x[0] < 330 && x[1] > 200 && x[1] < 520); return !!L; })()", 70000)) await snap(t, `billboard-390-${l}`);
     await t.close();
   }
 }

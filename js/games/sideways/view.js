@@ -550,7 +550,7 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   // behind it). WHERE they stand is scenery.js's: f(the course) — the same for every player.
   const winTex = windowTexture(THREE), BT = bridgeTemplates(), TT = towerTemplates();
   const decoU = fog => ({ uSunDir: { value: SUN_DIR }, uHead: { value: new THREE.Vector4(0, BRIDGE.fadeFrom, BRIDGE.fadeTo, 0) }, uSeq: { value: new THREE.Vector4(0, 1, -1, 0) }, uNight: nightU, uHaze: hazeU,
-    uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uGlowK: { value: 1 }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
+    uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uGlowK: { value: 1 }, uNeonK: { value: 1 }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
   // THE BRIDGE: in the main picture (full sharpness), sinking into the clouds as the piers do; by day it casts its shadow on the deck
   const bridgeU = decoU(new THREE.Vector4(-34, -9, 0, 0.7)), bridgeB = createBlocks(THREE, BRIDGE_MAX);
   const bridge = bridgeB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_F, uniforms: bridgeU, transparent: true }));
@@ -568,7 +568,7 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   // THE TOWERS THROUGH THE CLOUDS: in THE SOFT PASS (half size, under the road: a tower can never cross the deck or the barriers, and
   // it is softer than the road — it frames it, it never competes), between the lower clouds and the near ones
   const skyDecoU = decoU(new THREE.Vector4(-78, -42, 0.14, 0.85)), skyB = createBlocks(THREE, SKY_MAX);
-  skyDecoU.uGlowK.value = 0.55; skyDecoU.uCut.value.z = 1;
+  skyDecoU.uGlowK.value = 0.42; skyDecoU.uNeonK.value = 0.48; skyDecoU.uCut.value.z = 1;
   const skyline = skyB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_F, uniforms: skyDecoU, transparent: true }));
   skyline.renderOrder = -4; skyline.visible = false; soft.add(skyline);
   const skyGlow = ride(skyB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_GLOW_F, uniforms: skyDecoU })), skyline, false);

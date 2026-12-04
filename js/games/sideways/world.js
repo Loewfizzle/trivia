@@ -314,7 +314,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const DECO_WIN = `vec4 windowAt() { return vInfo.w > 1.5 && vWin.x >= 0.0 ? texture2D(tWin, vWin / vec2(10.4, 15.2)) : vec4(0.0); }`;
-export const DECO_F = `uniform float uNight; uniform vec3 uHaze; uniform vec3 uNightBody; uniform vec3 uTint; uniform vec4 uFog; uniform sampler2D tConc; uniform sampler2D tWin;
+export const DECO_F = `uniform float uNight; uniform vec3 uHaze; uniform vec3 uNightBody; uniform vec3 uTint; uniform vec4 uFog; uniform float uNeonK; uniform sampler2D tConc; uniform sampler2D tWin;
 ${DECO_PARS}
 ${DECO_WIN}
 void main() {
@@ -325,7 +325,8 @@ void main() {
   if (uNight < 0.5) {
     c = vCol * uTint * vLight * (kind < 0.5 ? 0.66 + 0.46 * texture2D(tConc, vCu).g : 1.0) * (1.0 - 0.2 * wn.a);
   } else {
-    float flash = 1.0 + 2.6 * vFlash;
+    // (uNeonK: how bright this mesh's neon is in the picture — the bridge's whole, the towers' under the road's own tubes)
+    float flash = (1.0 + 2.6 * vFlash) * uNeonK;
     vec3 dark = vCol * uNightBody * vLight;
     if (kind < 0.5) c = dark * (1.0 - 0.4 * wn.a) + wn.rgb * wn.a * 0.5;
     else if (kind < 1.5) c = vGlow * flash;
