@@ -1,17 +1,24 @@
-// SIDEWAYS P1 + P2A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,steer,sky,ghost,look,camera,shots,speed,stutters,alloc,webkit] [--secs=20]
+// SIDEWAYS P1 + P2A + P2B — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,steer,sky,ghost,road,look,camera,shots,speed,stutters,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold anywhere → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
 //           release → the turning stops; nothing scrolls, selects or calls out
 //   run     a scripted hold / release run by real touches (the ace's eyes, a thumb's hands) → corners cleared → OUT → THE REPLAY LINE green
 //   out     the OUT card: the score, ONE pink BAR (never a pill), tap anywhere → a new run (a new road, or the same with ?seed=)
-//   steer   (P2A) each steering mode driven by REAL touches → replay = live in the page AND in Node; SPLIT: the half of the screen is the
-//           side, the log carries it, the guide (the centre line + the arrows) shows and goes after the first presses
+//   steer   (P2A; P2B: a PLAYER SETTING) both steering modes driven by REAL touches → replay = live in the page AND in Node; TWO THUMBS
+//           (the default): the half of the screen is the side, the log carries it, the guide shows and goes after the first presses;
+//           THE SETTING: the two-choice control on the start line + the OUT card, remembered on the device, ?steer=one|two for a visit
+//   ghost   (P2B) THE GHOSTING: no glow away from a visible tube — the finished picture read back, 390 / 402 / 430, a run's first seconds
+//           + the OUT card; the test SEES P2A's ghost (?glow=p2a); a wall across the road hides its tubes' glow
+//   road    (P2B) THE ROAD DRESSED: the asphalt + concrete pictures + the lamp + sign models in before the first drive; THE CHEVRONS stand
+//           where the course's `pt` samples say (the outside of sharp corners + hairpins, arrows the way the corner bends); the lamps
+//           48 m a side, staggered; day = real shadows, night = pools + gloss; the draw calls; nothing loaded or compiled in a run
 //   sky     (P2A) the sky band + the water + the clouds are in before the first drive; a GEAR UP crossfades to the next stage over ≈ 2 s
 //           and loads / compiles NOTHING; ?stage= pins one; day + night
 //   look    ?look=day|night + the phone's GAME LOOK read LIVE
-//   camera  at 390 pt upright the next corner is on screen, the car too — the whole run
+//   camera  at 390 pt upright the next corner is on screen, the car too — the whole run; (P2B) THE CALM CAMERA (?cam=calm): half the lead,
+//           eased in, no shake — the car + the next corner still on screen
 //   shots   390 / 402 / 430 upright, day AND night, EVERY SKY STAGE (24 shots — LOOK at them: the road must read crisply against each)
 //           + 1440 × 900, a bridge, the GEAR UP mid-fade, SPLIT's guide, the box car, the panel, the OUT card
 //   speed   a 4× CPU throttle, the hardest road, day + night, the real car + the box, FULL SHARPNESS (@3): fps, late frames, draw calls; the heap
@@ -103,8 +110,8 @@ if (want('load')) {
 
 if (want('input')) {
   // (a slow car — ?speed=35: the six presses fit on the opening straight, the road is not the test here)
-  const t = await open('seed=7&look=night&speed=35');
-  ok(await waitFor(t.p, READY), 'INPUT: the lab');
+  const t = await open('seed=7&look=night&speed=35&steer=one');
+  ok(await waitFor(t.p, READY), 'INPUT: the lab (ONE THUMB: hold anywhere)');
   // the first tap starts the run — and is NOT a drift (the thumb that started it has to lift first)
   await touch(t.cdp, 'touchStart', 200, 600); await sleep(120);
   let s = await st(t.p);
@@ -157,8 +164,8 @@ if (want('input')) {
 
 if (want('run') || want('out')) {
   // (?speed=75: the test's thumb is a touch sent over the wire every ~25 ms — a slower car keeps that lag out of the result)
-  const t = await open('seed=11&look=night&speed=75');
-  ok(await waitFor(t.p, READY), 'RUN: the lab (seed 11, ?speed=75)');
+  const t = await open('seed=11&look=night&speed=75&steer=one');
+  ok(await waitFor(t.p, READY), 'RUN: the lab (seed 11, ?speed=75, ONE THUMB)');
   await t.p.evaluate(async () => { const B = await import('/js/games/sideways/bot.js'); window.__eyes = B.createBot('ace', 11); });
   await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
   // the ace's eyes, a thumb's hands: every ~25 ms the test asks what the ace would do and moves a REAL touch — for 22 s, then lets go for good
@@ -187,7 +194,7 @@ if (want('run') || want('out')) {
   ok(r.bar.h >= 56 && r.bar.radius <= 12 && r.bar.radius < r.bar.h / 4 && /255, 79, 216/.test(r.bar.bg), `OUT: NO PILLS — the bar is a rounded RECTANGLE (${Math.round(r.bar.w)} × ${Math.round(r.bar.h)} pt, ${r.bar.radius} px corners), hot pink`);
   // the same log replays to the same run in NODE (the page's engine = this process's)
   const E = await import('../../js/games/sideways/engine.js');
-  const v = E.replay(11, r.last.log, E.tuneOf({ speedPct: 75 }));
+  const v = E.replay(11, r.last.log, E.tuneOf({ speedPct: 75, steer: 0 }));
   ok(v.ok && v.hash === r.last.hash && v.corners === r.last.corners && v.outTick === r.last.outTick, `RUN: the page's log replays to the same corners · tick · hash in Node (${v.hash.toString(16)})`);
   await sleep(500); await snap(t, 'out-390-night');
   // tap ANYWHERE → a new run, the same road (?seed=); the starting thumb is again not a drift
@@ -198,7 +205,7 @@ if (want('run') || want('out')) {
   noErrors(t, 'RUN');
   await t.close();
   // without ?seed=: every run is a new road; too quick a tap after OUT (the thumb that was still down) restarts nothing
-  const u = await open('bot=rookie&look=day');
+  const u = await open('bot=novice&look=day');
   ok(await waitFor(u.p, "window.__sw && window.__sw.state() === 'out'", 120000), 'OUT: a ghost\'s run ends (no ?seed=)');
   const s1 = (await st(u.p)).seed;
   await touch(u.cdp, 'touchStart', 195, 500); await touch(u.cdp, 'touchEnd');
@@ -215,11 +222,11 @@ if (want('steer')) {
   // EACH STEERING MODE driven by real touches (the ace's eyes for THAT mode, a thumb's hands), then the thumb lets go: the page's log
   // replays to the live run in the page AND in Node — the mode is part of the run. SPLIT: the touch's half of the screen is the side.
   const E = await import('../../js/games/sideways/engine.js'), TU = await import('../../js/games/sideways/tuning.js');
-  for (const mode of ['road', 'split', 'next']) {
-    const t = await open(`seed=11&look=night&speed=75${mode === 'road' ? '' : `&steer=${mode}`}`);
-    ok(await waitFor(t.p, READY) && await t.p.evaluate(m => window.__sw.steer === m && window.__sw.T.steer === ['road', 'split', 'next'].indexOf(m), mode), `STEER (${mode}): the page's run is a ${mode} run${mode === 'road' ? ' (the default: no ?steer=)' : ''}`);
+  for (const mode of ['two', 'one']) {
+    const t = await open(`seed=11&look=night&speed=75${mode === 'two' ? '' : `&steer=${mode}`}`);
+    ok(await waitFor(t.p, READY) && await t.p.evaluate(m => window.__sw.steer === m && window.__sw.T.steer === ['one', 'two'].indexOf(m), mode), `STEER (${mode}): the page's run is a ${mode === 'two' ? 'TWO THUMBS' : 'ONE THUMB'} run${mode === 'two' ? ' (the default: no ?steer=, nothing saved)' : ''}`);
     const guide = await t.p.evaluate(() => { const g = document.querySelector('.sw-split'), a = g.querySelector('.sw-split-a b'); return { hidden: g.hidden, gone: g.classList.contains('is-gone'), text: g.textContent, px: a ? parseFloat(getComputedStyle(a).fontSize) : 0, line: !!g.querySelector('.sw-split-line') }; });
-    if (mode === 'split') { ok(!guide.hidden && !guide.gone && /LEFT/.test(guide.text) && /RIGHT/.test(guide.text) && guide.line && guide.px >= 28, `STEER (split): the guide — a centre line + ◀ LEFT · RIGHT ▶ (${guide.px} px arrows)`); await snap(t, 'split-guide-390-night'); }
+    if (mode === 'two') { ok(!guide.hidden && !guide.gone && /LEFT/.test(guide.text) && /RIGHT/.test(guide.text) && guide.line && guide.px >= 28, `STEER (two): the guide — a centre line + ◀ LEFT · RIGHT ▶ (${guide.px} px arrows)`); await snap(t, 'split-guide-390-night'); }
     else ok(guide.hidden, `STEER (${mode}): no split guide`);
     await t.p.evaluate(async () => { const B = await import('/js/games/sideways/bot.js'); window.__eyes = B.createBot('ace', 11); });
     await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
@@ -233,15 +240,15 @@ if (want('steer')) {
       else if (w === 0 && down) { await touch(t.cdp, 'touchEnd'); down = 0; flips++; await sleep(110); }
       await sleep(20);
     }
-    if (mode === 'split') {
+    if (mode === 'two') {
       const g = await t.p.evaluate(() => document.querySelector('.sw-split').classList.contains('is-gone'));
-      ok(g && sides[0] >= 1 && sides[1] >= 1, `STEER (split): the left half turned left ${sides[0]}×, the right half right ${sides[1]}× — and the guide is gone after the first presses`);
+      ok(g && sides[0] >= 1 && sides[1] >= 1, `STEER (two): the left half turned left ${sides[0]}×, the right half right ${sides[1]}× — and the guide is gone after the first presses`);
       // one more press on each half, read straight off the engine: the side IS the half
       if ((await st(t.p)).state === 'run') {
         if (down) { await touch(t.cdp, 'touchEnd'); down = 0; await sleep(140); }
         const side = async x => { await touch(t.cdp, 'touchStart', x, 500); await sleep(70); const v = await t.p.evaluate(() => ({ side: window.__sw.R.car.side, inp: window.__sw.R.car.inp, st: window.__sw.state() })); await touch(t.cdp, 'touchEnd'); await sleep(140); return v; };
         const l = await side(40), r2 = await side(350);
-        ok((l.st !== 'run' || (l.side === -1 && l.inp === 2)) && (r2.st !== 'run' || (r2.side === 1 && r2.inp === 3)), `STEER (split): a touch at x = 40 turns LEFT (input ${l.inp}), at x = 350 RIGHT (input ${r2.inp})`);
+        ok((l.st !== 'run' || (l.side === -1 && l.inp === 2)) && (r2.st !== 'run' || (r2.side === 1 && r2.inp === 3)), `STEER (two): a touch at x = 40 turns LEFT (input ${l.inp}), at x = 350 RIGHT (input ${r2.inp})`);
       }
     }
     if (down) await touch(t.cdp, 'touchEnd');
@@ -251,21 +258,58 @@ if (want('steer')) {
     const T = E.tuneOf({ speedPct: 75, steer: TU.STEERS.indexOf(mode) }), v = E.replay(11, r.last.log, T);
     ok(v.ok && v.hash === r.last.hash && v.corners === r.last.corners && v.outTick === r.last.outTick, `STEER (${mode}): the page's log replays to the same corners · tick · hash in Node (${v.ok ? v.hash.toString(16) : v.why})`);
     const codes = new Set(r.last.log.map(e => e % 4));
-    ok(mode === 'split' ? (codes.has(2) || codes.has(3)) && !codes.has(1) : !codes.has(2) && !codes.has(3) && codes.has(1), `STEER (${mode}): its log speaks ${mode === 'split' ? 'SIDES (2 left · 3 right), never a bare hold' : 'a bare hold (1), never a side'}`);
+    ok(mode === 'two' ? (codes.has(2) || codes.has(3)) && !codes.has(1) : !codes.has(2) && !codes.has(3) && codes.has(1), `STEER (${mode}): its log speaks ${mode === 'two' ? 'SIDES (2 left · 3 right), never a bare hold' : 'a bare hold (1), never a side'}`);
     // … and the same log under ANOTHER mode is refused or another run — never this one
-    const other = E.replay(11, r.last.log, E.tuneOf({ speedPct: 75, steer: (TU.STEERS.indexOf(mode) + 1) % 3 }));
-    ok(!other.ok || other.hash !== r.last.hash, `STEER (${mode}): the mode is part of the run — its log under ${TU.STEERS[(TU.STEERS.indexOf(mode) + 1) % 3]} is ${other.ok ? 'another run' : `refused (${other.why})`}`);
+    const other = E.replay(11, r.last.log, E.tuneOf({ speedPct: 75, steer: (TU.STEERS.indexOf(mode) + 1) % 2 }));
+    ok(!other.ok || other.hash !== r.last.hash, `STEER (${mode}): the mode is part of the run — its log under ${TU.STEERS[(TU.STEERS.indexOf(mode) + 1) % 2]} is ${other.ok ? 'another run' : `refused (${other.why})`}`);
     noErrors(t, `STEER ${mode}`);
     await t.close();
   }
   // the panel says the mode + marks its switch
-  const t = await open('seed=7&steer=split&panel=1');
+  const t = await open('seed=7&steer=two&panel=1');
   ok(await waitFor(t.p, READY), 'STEER: the panel');
   await sleep(300);
   const pn = await t.p.evaluate(() => ({ text: document.querySelector('.sw-panel').textContent, on: [...document.querySelectorAll('.sw-sw.is-on')].map(a => a.textContent) }));
-  ok(/STEERING: SPLIT — the left half turns left, the right half right/.test(pn.text) && pn.on.includes('● split'), `STEER: THE PANEL shows the mode — "STEERING: SPLIT …", its switch marked (${pn.on.filter(x => /split|road|next/.test(x)).join(', ')})`);
+  ok(/STEERING: TWO THUMBS — the left half turns left, the right half right/.test(pn.text) && pn.on.includes('● two thumbs') && !/next \(P1\)|road-ahead/.test(pn.text), `STEER: THE PANEL shows the mode — "STEERING: TWO THUMBS …", its switch marked (${pn.on.filter(x => /thumb/.test(x)).join(', ')}); NEXT is gone`);
   await snap(t, 'panel-split-390');
   await t.close();
+  // THE SETTING (P2B): a clear two-choice control on the start line — a REAL touch on ONE THUMB picks it (no run starts, no drift), it is
+  // REMEMBERED on this device; ?steer= is one visit's and saves nothing; the same control sits on the OUT card
+  {
+    const u = await open('seed=7&look=night');
+    ok(await waitFor(u.p, READY), 'SETTING: the lab, nothing saved, no ?steer=');
+    const ctl = () => u.p.evaluate(() => { const g = document.querySelector('.sw-steer.is-top'), bs = [...g.querySelectorAll('.sw-steer-b')], r = g.getBoundingClientRect(), car = window.__sw.view.project(window.__sw.D[0], window.__sw.D[1]);
+      return { shown: getComputedStyle(g).display !== 'none', head: g.querySelector('.sw-steer-h').textContent, btns: bs.map(b => { const q = b.getBoundingClientRect(), c = getComputedStyle(b); return { name: b.dataset.steer, text: b.textContent, on: b.classList.contains('is-on'), pressed: b.getAttribute('aria-pressed'), x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width, h: q.height, radius: parseFloat(c.borderTopLeftRadius), px: parseFloat(c.fontSize), bw: parseFloat(c.borderTopWidth) }; }), top: r.top, bottom: r.bottom, left: r.left, right: r.right, carY: car.y, steer: window.__sw.steer, state: window.__sw.state(), saved: localStorage.getItem('sw:lab:steer'), guide: !document.querySelector('.sw-split').hidden, hint: document.querySelector('.sw-hint').textContent }; });
+    const c0 = await ctl();
+    ok(c0.shown && c0.head === 'STEERING' && c0.btns.length === 2 && c0.btns.map(b => b.name).join() === 'two,one' && c0.btns[0].on && c0.btns[0].text === '● TWO THUMBS' && c0.btns[1].text === 'ONE THUMB' && c0.steer === 'two' && c0.saved === null, `SETTING: the start line shows STEERING · [● TWO THUMBS] [ONE THUMB] — TWO THUMBS is the default, marked by its ● + a ${c0.btns[0].bw} px frame (the other: ${c0.btns[1].bw} px)`);
+    ok(c0.btns.every(b => b.h >= 44 && b.w >= 120 && b.radius <= 6 && b.px >= 12) && c0.left >= 0 && c0.right <= 390 && c0.bottom < c0.carY - 40, `SETTING: two plain rectangles (${Math.round(c0.btns[0].w)} × ${Math.round(c0.btns[0].h)} pt, ${c0.btns[0].radius} px corners — NO PILLS), ${c0.btns[0].px} px letters, on screen, clear of the car (it ends ${Math.round(c0.bottom)} pt down, the car is at ${Math.round(c0.carY)})`);
+    await snap(u, 'steer-setting-390-night');
+    await touch(u.cdp, 'touchStart', c0.btns[1].x, c0.btns[1].y); await touch(u.cdp, 'touchEnd'); await sleep(120);
+    const c1 = await ctl();
+    ok(c1.steer === 'one' && c1.state === 'ready' && c1.saved === 'one' && c1.btns[1].on && c1.btns[1].pressed === 'true' && !c1.btns[0].on && c1.btns[1].text === '● ONE THUMB' && !c1.guide && /HOLD ANYWHERE/i.test(c1.hint), 'SETTING: a touch on ONE THUMB picks it — no run starts, the mark moves, the split guide goes, the hint says HOLD ANYWHERE; saved on the device');
+    ok(await u.p.evaluate(() => window.__sw.T.steer === 0 && window.__sw.R.T.steer === 0), 'SETTING: the run on the start line IS a ONE THUMB run (its table)');
+    // a run by that setting: its log speaks bare holds
+    await touch(u.cdp, 'touchStart', 195, 600); await touch(u.cdp, 'touchEnd'); await sleep(250);
+    await touch(u.cdp, 'touchStart', 300, 600); await sleep(160); await touch(u.cdp, 'touchEnd');
+    const hid = await u.p.evaluate(() => getComputedStyle(document.querySelector('.sw-steer.is-top')).display);
+    ok(hid === 'none', 'SETTING: in a run the control is gone (the steering is part of the run)');
+    ok(await waitFor(u.p, "window.__sw.state() === 'out'", 40000), 'SETTING: the run ends');
+    const o = await u.p.evaluate(() => { const g = document.querySelector('.sw-out .sw-steer'), bs = [...g.querySelectorAll('.sw-steer-b')]; return { last: window.__sw.last, btns: bs.map(b => { const q = b.getBoundingClientRect(); return { name: b.dataset.steer, on: b.classList.contains('is-on'), x: q.left + q.width / 2, y: q.top + q.height / 2, h: q.height }; }) }; });
+    ok(o.last.steer === 'one' && o.last.same && o.last.log.every(e => e % 4 <= 1) && o.btns.length === 2 && o.btns[1].on && o.btns.every(b => b.h >= 44), `SETTING: that run was ONE THUMB's (${o.last.log.length} events, bare holds; replay = live) — and the OUT card carries the same control`);
+    await sleep(500); await snap(u, 'steer-setting-out-390-night');
+    await touch(u.cdp, 'touchStart', o.btns[0].x, o.btns[0].y); await touch(u.cdp, 'touchEnd'); await sleep(120);
+    const c2 = await ctl();
+    ok(c2.steer === 'two' && c2.state === 'out' && c2.saved === 'two', 'SETTING: TWO THUMBS picked on the OUT card — still OUT (the button drives nothing), saved');
+    await u.p.evaluate(() => localStorage.setItem('sw:lab:steer', 'one'));
+    await u.p.goto(`${BASE}/sideways-lab?seed=7&look=night`, { waitUntil: 'load' });
+    ok(await waitFor(u.p, READY) && await u.p.evaluate(() => window.__sw.steer === 'one' && window.__sw.T.steer === 0), 'SETTING: REMEMBERED — the page opens with the device\'s own choice');
+    await u.p.goto(`${BASE}/sideways-lab?seed=7&look=night&steer=two`, { waitUntil: 'load' });
+    ok(await waitFor(u.p, READY) && await u.p.evaluate(() => window.__sw.steer === 'two' && localStorage.getItem('sw:lab:steer') === 'one'), 'SETTING: ?steer=two is this visit\'s — the device\'s own choice is untouched');
+    await u.p.goto(`${BASE}/sideways-lab?seed=7&look=night&steer=next`, { waitUntil: 'load' });
+    ok(await waitFor(u.p, READY) && await u.p.evaluate(() => window.__sw.steer === 'one'), 'SETTING: ?steer=next (P1\'s, dropped) is no steering: the device\'s own');
+    noErrors(u, 'SETTING');
+    await u.close();
+  }
 }
 
 if (want('sky')) {
@@ -344,7 +388,11 @@ if (want('ghost')) {
     }
     // the car's lamps (their flares sit over them in the picture): the disc around the car is a source too
     const car = v.project(D[0], D[1]), CR = 48;
-    for (let y = Math.max(0, Math.floor(car.y - CR)); y < Math.min(ch, car.y + CR); y++) for (let x = Math.max(0, Math.floor(car.x - CR)); x < Math.min(cw, car.x + CR); x++) if ((x - car.x) ** 2 + (y - car.y) ** 2 <= CR * CR) src[y * cw + x] = 1;
+    const disc = (px, py, rad) => { for (let y = Math.max(0, Math.floor(py - rad)); y < Math.min(ch, py + rad); y++) for (let x = Math.max(0, Math.floor(px - rad)); x < Math.min(cw, px + rad); x++) if ((x - px) ** 2 + (y - py) ** 2 <= rad * rad) src[y * cw + x] = 1; };
+    disc(car.x, car.y, CR);
+    // (P2B) … and the roadside's small lights where the view says they stand: a lamp's glass, a chevron sign's face
+    const lights = v.lights();
+    for (const L of lights) disc(L[0], L[1], L[2] ? 46 : 30);
     // the blur's reach: a source cell covers the cells within R of it (two running passes)
     const near = new Uint8Array(cw * ch), row = new Uint8Array(cw * ch);
     for (let y = 0; y < ch; y++) { let last = -1e9; for (let x = 0; x < cw; x++) { if (src[y * cw + x]) last = x; if (x - last <= R) row[y * cw + x] = 1; } last = 1e9; for (let x = cw - 1; x >= 0; x--) { if (src[y * cw + x]) last = x; if (last - x <= R) row[y * cw + x] = 1; } }
@@ -352,7 +400,7 @@ if (want('ghost')) {
     let glowN = 0, stray = 0, worst = 0, at = null, srcN = 0;
     for (let c = 0; c < cw * ch; c++) { if (src[c]) srcN++; if (glow[c]) { glowN++; if (!near[c]) { stray++; if (glow[c] > worst) { worst = glow[c]; at = [c % cw, Math.floor(c / cw)]; } } } }
     const tw = v.twins();
-    return { t: s.R.car.t, state: s.state(), glow: glowN, stray, worst, at, src: srcN, lit: srcPx ? litPx / srcPx : 0, cells: cw * ch, twins: tw.length, occluders: tw.filter(x => x.occluder).length, off: Math.max(0, ...tw.map(x => x.off)), mode: v.glowMode };
+    return { t: s.R.car.t, state: s.state(), glow: glowN, stray, worst, at, src: srcN, lit: srcPx ? litPx / srcPx : 0, cells: cw * ch, lights: lights.length, twins: tw.length, occluders: tw.filter(x => x.occluder).length, off: Math.max(0, ...tw.map(x => x.off)), mode: v.glowMode };
   };
   const line = r => `tick ${r.t} (${r.state}): ${r.glow} glow cells, ${r.stray} of them away from every visible source${r.at ? ` (the brightest +${r.worst} at ${r.at[0]}, ${r.at[1]})` : ''} · ${(r.lit * 100).toFixed(0)} % of the visible tubes glow · twins ${r.off.toFixed(3)} m off`;
   // a run nobody steers: TAP TO DRIVE, then the car drives straight off the first corner — the owner's own 5 s
@@ -380,7 +428,7 @@ if (want('ghost')) {
     ok(g.rows.length >= 3 && g.outOk, `GHOST (${w} × ${h}): the run's first ${(g.rows[g.rows.length - 1].t / 60).toFixed(1)} s read ${g.rows.length} times, then the OUT card twice (in the shake + settled)`);
     ok(all.every(r => r.stray === 0), `GHOST (${w} × ${h}): NO GLOW AWAY FROM A VISIBLE TUBE — ${all.reduce((a, r) => a + r.stray, 0)} stray cells in ${all.length} pictures (${all.reduce((a, r) => a + r.glow, 0)} glow cells read)`);
     ok(all.every(r => r.glow > 800 && r.lit >= 0.9), `GHOST (${w} × ${h}): … and the visible tubes DO glow — ${all.map(r => `${(r.lit * 100).toFixed(0)} %`).join(' · ')} of their pixels are brighter with the glow`);
-    ok(all.every(r => r.off < 1e-6 && r.mode === 'occluded' && r.occluders >= 5 && r.twins - r.occluders >= 2), `GHOST (${w} × ${h}): every twin was DRAWN on its original's own world matrix (the worst ${Math.max(...all.map(r => r.off))} off) — ${all[0].twins - all[0].occluders} glowing twins + ${all[0].occluders} occluders (depth only) in the glow's scene`);
+    ok(all.every(r => r.off < 1e-6 && r.mode === 'occluded' && r.occluders >= 6 && r.twins - r.occluders >= 4), `GHOST (${w} × ${h}): every twin was DRAWN on its original's own world matrix (the worst ${Math.max(...all.map(r => r.off))} off) — ${all[0].twins - all[0].occluders} glowing twins + ${all[0].occluders} occluders (depth only) in the glow's scene`);
     noErrors(t, `GHOST ${w}`);
     await t.close();
   }
@@ -407,10 +455,94 @@ if (want('ghost')) {
     await t.close();
     return r;
   };
+  // THE DRESSED ROAD (P2B): lamps + chevron signs glowing in the picture — a ghost on the late road, read three times
+  {
+    const t = await open('seed=7&look=night&bot=ace&from=4', { dpr: 3 });
+    ok(await waitFor(t.p, READY), 'GHOST (the dressed road): a ghost on stage 5\'s road, by night');
+    const rows = [];
+    for (const at of [150, 330, 520]) { if (await waitFor(t.p, `window.__sw.state() !== 'run' || (window.__sw.R.car.t >= ${at} && window.__sw.view.info().signs >= 2)`, 30000)) { const r = await t.p.evaluate(probe); if (r.state === 'run') rows.push(r); } }
+    for (const r of rows) console.log(`     ${line(r)} · ${r.lights} roadside lights on screen`);
+    ok(rows.length >= 2 && rows.every(r => r.stray === 0 && r.lit >= 0.9) && rows.some(r => r.lights >= 3), `GHOST (the dressed road): with the lamps + the chevron signs glowing — ${rows.map(r => r.stray).join(' · ')} stray glow cells, ${rows.map(r => r.lights).join(' · ')} roadside lights on screen`);
+    await snap(t, 'ghost-dressed-390');
+    await t.close();
+  }
   const wa = await walled(''), wb = await walled('&glow=flat');
   console.log(`     the wall — occluded: ${line(wa)}\n     the wall — flat:     ${line(wb)}`);
   ok(wa.stray === 0 && wa.glow > 500, `GHOST: a wall across the road hides a stretch of both tubes → NO glow shines through it (${wa.stray} stray cells; the rest of the tubes glow: ${wa.glow} cells)`);
   ok(wb.stray > 40 && wb.off < 1e-6, `GHOST: … and without the occluders (?glow=flat) the hidden tubes' glow DOES show on the wall (${wb.stray} stray cells) — the depth pre-pass is what hides it`);
+}
+
+if (want('road')) {
+  // THE ROAD DRESSED (P2B). The pictures + the models are in BEFORE the first drive; the signs + the lamps stand where the COURSE says.
+  for (const l of ['night', 'day']) {
+    const t = await open(`seed=7&bot=ace&from=4&look=${l}`, { dpr: 3 });
+    ok(await waitFor(t.p, READY), `ROAD (${l}): a ghost on stage 5's road`);
+    const pics = ['asphalt.webp', 'asphalt-normal.webp', 'concrete.webp', 'concrete-normal.webp'].filter(f => t.reqs.some(r => r.includes(`assets/sideways/road/${f}`))), models = ['lamp.glb', 'sign.glb'].filter(f => t.reqs.some(r => r.includes(`assets/sideways/models/${f}`)));
+    const i0 = await t.p.evaluate(() => ({ i: window.__sw.view.info(), warmed: window.__sw.warmed, props: document.getElementById('app').dataset.props || 'real' }));
+    ok(pics.length === 4 && models.length === 2 && i0.i.roadPics === 4 && i0.i.props && i0.props === 'real' && i0.warmed === true, `ROAD (${l}): the asphalt (colour + roughness) + its normal map, the concrete + its normal map, the lamp + the sign's frame — asked for, uploaded and drawn BEFORE "TAP TO DRIVE" (${i0.i.programs} programs compiled)`);
+    const before = await t.p.evaluate(() => ({ tex: window.__sw.view.info().textures, prog: window.__sw.view.info().programs, reqs: performance.getEntriesByType('resource').length }));
+    // 12 s of the road: every rebuild's signs + lamps against the course's own samples
+    const r = await t.p.evaluate(() => new Promise(res => {
+      const s = window.__sw, v = s.view, C = s.R.course, K = s.R.car, MASK = C.px.length - 1, t0 = performance.now();
+      const out = { reads: 0, signs: 0, lamps: 0, maxSigns: 0, maxLamps: 0, wrong: [], outside: 0, bends: 0, calls: 0, hair: 0, onScreen: 0 };
+      let lastBase = -1;
+      const f = () => {
+        if (s.state() !== 'run') return res({ ...out, ended: true });
+        const k0 = Math.floor(K.idx / 8) * 8 - 96;
+        const i = v.info(); out.calls = Math.max(out.calls, i.calls);
+        if (k0 !== lastBase && s.D[4] === K.idx) {
+          lastBase = k0; out.reads++;
+          // what the course says for this window (the view's: 96 samples behind … 448 ahead; a lamp every 96 samples a side, staggered, never on a bridge)
+          let wantS = 0, wantL = 0;
+          for (let k = Math.max(0, k0); k < k0 + 544 && k < C.n; k++) { const m = k & MASK; if (C.pt[m]) wantS++; if (!C.pb[m] && (k % 96 === 0 || k % 96 === 48)) wantL++; }
+          if (i.signs !== Math.min(40, wantS)) out.wrong.push(`signs ${i.signs} for ${wantS} at ${k0}`);
+          if (i.lamps !== Math.min(16, wantL)) out.wrong.push(`lamps ${i.lamps} for ${wantL} at ${k0}`);
+          out.signs += i.signs; out.lamps += i.lamps; out.maxSigns = Math.max(out.maxSigns, i.signs); out.maxLamps = Math.max(out.maxLamps, i.lamps);
+          for (const L of v.lights()) { if (!L[2]) continue; if (Math.abs(L[2]) === 2) out.hair++; if (L[0] > 0 && L[0] < innerWidth && L[1] > 0 && L[1] < innerHeight) out.onScreen++; }
+        }
+        if (performance.now() - t0 < 12000) requestAnimationFrame(f); else res(out);
+      };
+      requestAnimationFrame(f);
+    }));
+    ok(!r.ended && r.reads >= 20 && r.wrong.length === 0, `ROAD (${l}): THE CHEVRONS + THE LAMPS come from the course — ${r.reads} windows read: every one holds exactly the signs its samples' \`pt\` say (${r.signs} in all, up to ${r.maxSigns} at once, ${r.hair} of them hairpins') and a lamp a side every 48 m (up to ${r.maxLamps})${r.wrong.length ? ` — ${r.wrong.slice(0, 2).join(' · ')}` : ''}`);
+    ok(r.onScreen >= 10, `ROAD (${l}): the signs are ON SCREEN at 390 pt (${r.onScreen} sign-sightings in 12 s)`);
+    // a sign stands on the OUTSIDE of its corner and its arrows point the way the corner bends (read off the view's own matrices)
+    const side = await t.p.evaluate(async () => {
+      const s = window.__sw, v = s.view, C = s.R.course, K = s.R.car, MASK = C.px.length - 1;
+      let n = 0, bad = 0;
+      for (let tries = 0; tries < 200 && n < 12; tries++) {
+        await new Promise(r2 => requestAnimationFrame(r2));
+        if (s.state() !== 'run') break;
+        for (const L of v.lights()) {
+          if (!L[2]) continue;
+          // the nearest road sample on screen to the sign: is the sign on the side AWAY from the bend?
+          let best = 1e9, bx = 0, bk = 0;
+          for (let k = K.idx - 40; k < K.idx + 300; k++) { const q = v.project(C.px[k & MASK] / 1024, C.py[k & MASK] / 1024), d = (q.x - L[0]) ** 2 + (q.y - L[1]) ** 2; if (d < best) { best = d; bx = q.x; bk = k; } }
+          const bend = Math.sign(L[2]);                               // + = the corner bends right → its outside is the LEFT of the road
+          if (C.pc[bk & MASK] !== 0 && Math.abs(C.ph[bk & MASK]) < 5000) { n++; if (Math.sign(L[0] - bx) !== -bend) bad++; }
+        }
+      }
+      return { n, bad };
+    });
+    ok(side.n >= 6 && side.bad === 0, `ROAD (${l}): every sign stands on the OUTSIDE of its corner (${side.n} read on screen, ${side.bad} on the wrong side)`);
+    const after = await t.p.evaluate(() => ({ tex: window.__sw.view.info().textures, prog: window.__sw.view.info().programs, reqs: performance.getEntriesByType('resource').length, st: window.__sw.stutters(), i: window.__sw.view.info(), shadow: window.__sw.view.renderer.shadowMap.enabled }));
+    ok(after.tex === before.tex && after.prog === before.prog && after.reqs === before.reqs && after.st.why.pic === 0 && after.st.why.shader === 0, `ROAD (${l}): the signs + the lamps coming up the road load NOTHING and compile NOTHING (${before.tex} → ${after.tex} textures, ${before.prog} → ${after.prog} programs, ${before.reqs} → ${after.reqs} requests; the stutter meter: ${JSON.stringify(after.st.why)})`);
+    ok(l === 'day' ? after.shadow : !after.shadow, `ROAD (${l}): ${l === 'day' ? 'DRY + SUNLIT — the sun\'s shadow map is on (the lamps + the signs cast on the deck)' : 'NIGHT — no shadow map: the gloss, the pools and the glow'}`);
+    console.log(`     ${l}: ${r.calls} draw calls in the busiest frame (P2A: ${l === 'night' ? 21 : 22}; the glow pass's depth pre-pass + the lamps, their pools, the signs, their faces + twins) · ${(after.i.tris / 1000).toFixed(1)}k triangles`);
+    ok(r.calls <= 40, `ROAD (${l}): ${r.calls} draw calls with the road dressed (the line: 40)`);
+    await snap(t, `road-390-${l}`);
+    noErrors(t, `ROAD ${l}`);
+    await t.close();
+  }
+  // the chevrons' own picture: four faces (day sharp · day hairpin · night sharp · night hairpin), two bold arrows each
+  {
+    const t = await open('seed=7&look=day');
+    await waitFor(t.p, READY);
+    const tex = await t.p.evaluate(() => { const c = window.__sw.view.signTex.image, g = c.getContext('2d'), at = (x, y) => Array.from(g.getImageData(x, y, 1, 1).data.slice(0, 3)); return { w: c.width, h: c.height, dayBg: at(40, 40), dayInk: at(200, 160), hairBg: at(552, 40), nightBg: at(40, 360), nightInk: at(200, 480), hairInk: at(712, 480) }; });
+    ok(tex.w === 1024 && tex.h === 640 && tex.dayBg[0] > 240 && tex.dayBg[1] > 190 && tex.dayBg[2] < 60 && tex.dayInk[0] < 30 && tex.hairBg[0] > 200 && tex.hairBg[1] < 60 && tex.nightBg[0] < 20 && tex.nightInk[0] > 240 && tex.nightInk[1] > 170 && tex.hairInk[0] > 240 && tex.hairInk[1] < 80,
+      `ROAD: THE CHEVRONS' picture — by day black arrows on yellow (${tex.dayBg}), a hairpin's white on red (${tex.hairBg}); by night amber neon (${tex.nightInk}) / a hairpin's hot red (${tex.hairInk}) on near-black`);
+    await t.close();
+  }
 }
 
 if (want('look')) {
@@ -456,6 +588,44 @@ if (want('camera')) {
   ok(r.nextOff === 0, `CAMERA: THE NEXT CORNER is on screen every frame at 390 pt upright (${r.nextOff} frames off${r.worst ? ` — e.g. ${JSON.stringify(r.worst)}` : ''})`);
   ok(r.maxCarY > 844 * 0.5, 'CAMERA: the car rides the lower half — the road climbs the screen ahead of it');
   await t.close();
+  // THE CALM CAMERA (P2B — ?cam=calm): half the sideways lead (± 5.5 m for ± 11), eased in; no shake at OUT; the car + the next corner stay on screen
+  const lead = async q2 => {
+    const u = await open(`seed=5&bot=ace&look=day${q2}`);
+    await waitFor(u.p, READY);
+    const m = await u.p.evaluate(secs => new Promise(res => {
+      const s = window.__sw, C = s.R.course, K = s.R.car, MASK = C.px.length - 1, t0 = performance.now();
+      let n = 0, carOff = 0, nextOff = 0, maxLead = 0, sum = 0, jerk = 0, last = null;
+      const f = () => {
+        if (s.state() !== 'run') return res({ n, carOff, nextOff, maxLead, mean: sum / Math.max(1, n), jerk: jerk / Math.max(1, n), ended: true, calm: s.view.calm });
+        const car = s.view.project(s.D[0], s.D[1]), at = s.view.camAt(), ld = at[0] - s.D[0];
+        let k = K.idx; while (C.pc[k & MASK] === 0 && k < K.idx + 60) k++;
+        const nx = s.view.project(C.px[k & MASK] / 1024, C.py[k & MASK] / 1024);
+        n++; if (car.x < 14 || car.x > innerWidth - 14) carOff++; if (nx.x < 0 || nx.x > innerWidth || nx.y < 0 || nx.y > innerHeight) nextOff++;
+        maxLead = Math.max(maxLead, Math.abs(ld)); sum += Math.abs(ld); if (last != null) jerk += Math.abs(ld - last); last = ld;
+        if (performance.now() - t0 < secs * 1000) requestAnimationFrame(f); else res({ n, carOff, nextOff, maxLead, mean: sum / n, jerk: jerk / n, calm: s.view.calm });
+      };
+      requestAnimationFrame(f);
+    }), 20);
+    await u.close();
+    return m;
+  };
+  const normal = await lead(''), calm = await lead('&cam=calm');
+  console.log(`     the camera's sideways lead over 20 s (m): normal — the most ${normal.maxLead.toFixed(1)}, mean ${normal.mean.toFixed(1)}, ${(normal.jerk * 60).toFixed(1)} m / s of lead change · calm — the most ${calm.maxLead.toFixed(1)}, mean ${calm.mean.toFixed(1)}, ${(calm.jerk * 60).toFixed(1)} m / s`);
+  ok(calm.calm === true && normal.calm === false && calm.maxLead <= 5.6 && calm.maxLead < normal.maxLead * 0.66 && calm.mean < normal.mean * 0.66 && calm.mean > normal.mean * 0.3, `CALM CAMERA: about HALF the sideways lead — the most ${calm.maxLead.toFixed(1)} m (normal ${normal.maxLead.toFixed(1)}), mean ${calm.mean.toFixed(1)} m (normal ${normal.mean.toFixed(1)})`);
+  ok(calm.jerk < normal.jerk * 0.5, `CALM CAMERA: a steadier view — the lead moves ${(calm.jerk * 60).toFixed(1)} m a second (normal ${(normal.jerk * 60).toFixed(1)})`);
+  ok(calm.n > 500 && calm.carOff === 0 && calm.nextOff <= calm.n * 0.08, `CALM CAMERA: the car is on screen every frame; the next corner's start in ${calm.n - calm.nextOff} of ${calm.n} frames (normal: ${normal.n - normal.nextOff} of ${normal.n} — the price of the smaller lead)`);
+  // … and no shake at OUT: the camera's target does not move in the crash's first frames
+  const shake = async q2 => {
+    const u = await open(`seed=7&look=night${q2}`);
+    await waitFor(u.p, READY);
+    await touch(u.cdp, 'touchStart', 195, 600); await touch(u.cdp, 'touchEnd');
+    await waitFor(u.p, "window.__sw.state() === 'out'", 30000);
+    const m = await u.p.evaluate(() => new Promise(res => { const s = window.__sw, cam = s.view.scene.children; let n = 0, wob = 0; const pos = []; const f = () => { const c = s.view.camPos(); pos.push(c[0] - s.view.camAt()[0]); if (++n < 14) requestAnimationFrame(f); else res(Math.max(...pos.map(Math.abs))); }; requestAnimationFrame(f); }));
+    await u.close();
+    return m;
+  };
+  const sh0 = await shake(''), sh1 = await shake('&cam=calm');
+  ok(sh0 > 0.05 && sh1 < 1e-6, `CALM CAMERA: NO SHAKE at OUT (the camera leaves its line by ${sh1.toFixed(3)} m; the normal camera's shake: ${sh0.toFixed(2)} m)`);
 }
 
 if (want('shots')) {
@@ -463,7 +633,7 @@ if (want('shots')) {
   const DRIFT = "(() => { const s = window.__sw, K = s.R.car; return s.state() === 'run' && K.corners >= 2 && Math.abs(K.h - K.v) > 2600 && K.held === 1; })()";
   // EVERY SKY STAGE at every phone size (the variety check: the road must read crisply against each) + the wide window
   for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) for (const l of ['day', 'night']) for (const n of (w > 1000 ? [1, 3] : [1, 2, 3, 4])) {
-    const t = await open(`seed=7&bot=ace&look=${l}&stage=${n}`, { w, h, dpr });
+    const t = await open(`seed=7&bot=ace&from=3&look=${l}&stage=${n}`, { w, h, dpr });
     const got = await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000);
     await snap(t, `stage-${w}x${h}-${l}-${n}`);
     const i = await t.p.evaluate(() => window.__sw.view.info());
@@ -477,7 +647,7 @@ if (want('shots')) {
     await snap(t, `box-390-${l}`);
     await t.close();
   }
-  for (const [name, q2] of [['paint-cyan', 'paint=19e3ff'], ['paint-gold', 'paint=ffc233'], ['from-stage-9', 'from=8']]) {
+  for (const [name, q2] of [['paint-cyan', 'paint=19e3ff'], ['paint-gold', 'paint=ffc233'], ['from-stage-9', 'from=8'], ['calm-camera', 'cam=calm&from=3'], ['stage-1-road', 'stage=1']]) {
     const t = await open(`seed=7&bot=ace&look=night&${q2}`, { dpr: 3 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000), `SHOTS: ?${q2}`);
     await snap(t, `${name}-390-night`);
@@ -594,7 +764,7 @@ if (want('webkit')) {
       for (const l of ['night', 'day']) {
         const ctx = await wb.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: 'block' }), p = await ctx.newPage(), errs = [];
         p.on('pageerror', e => errs.push(String(e.message || e)));
-        await p.goto(guardUrl(`${BASE}/sideways-lab?seed=11&look=${l}`, 'sideways-lab'), { waitUntil: 'load' });
+        await p.goto(guardUrl(`${BASE}/sideways-lab?seed=11&steer=one&look=${l}`, 'sideways-lab'), { waitUntil: 'load' });
         ok(await waitFor(p, READY, 40000), `WEBKIT (${l}): the lab is up — the stage is drawn`);
         await p.evaluate(async () => { const B = await import('/js/games/sideways/bot.js'); window.__eyes = B.createBot('ace', 11); });
         // a scripted hold / release run: Playwright's pointer (pointerdown / pointerup — the lab's one input path)
@@ -618,7 +788,7 @@ if (want('webkit')) {
         ok(await waitFor(p, "window.__sw.state() === 'out'", 60000), `WEBKIT (${l}): the run ends OUT`);
         const r = await p.evaluate(() => ({ last: window.__sw.last, replay: document.querySelector('.sw-replay').textContent, info: window.__sw.view.info(), car: document.getElementById('app').dataset.car || 'real' }));
         ok(r.last.same && /^✓ REPLAY = LIVE/.test(r.replay), `WEBKIT (${l}): THE REPLAY LINE is green (${r.last.corners} corners, tick ${r.last.outTick})`);
-        const E = await import('../../js/games/sideways/engine.js'), v = E.replay(11, r.last.log);
+        const E = await import('../../js/games/sideways/engine.js'), v = E.replay(11, r.last.log, E.tuneOf({ steer: 0 }));
         ok(v.ok && v.hash === r.last.hash && v.outTick === r.last.outTick, `WEBKIT (${l}): its log replays to the same hash in Node — JavaScriptCore = V8 (${v.hash.toString(16)})`);
         ok(r.car === 'real' && r.info.look === l && errs.length === 0, `WEBKIT (${l}): the real car, the ${l} look, no page error (${errs[0] || 'clean'})`);
         if (OUT) { await sleep(400); await p.screenshot({ path: join(OUT, `webkit-402-${l}-out.png`) }); }

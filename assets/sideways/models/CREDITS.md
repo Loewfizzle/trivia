@@ -6,3 +6,9 @@ Originally published on Google Poly (Nov 30 2017). The geometry is the author's,
 came here (so the game can spin the wheels and recolour the body): each wheel's four pieces are grouped under an empty at the wheel's
 centre (`Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`), and the body's colour material is renamed `Paint`. In the game the car is
 scaled, its `Paint` material is recoloured, and its lamps glow by night (js/games/sideways/car.js).
+
+## The street lamp + the chevron sign's frame (P2B)
+
+`lamp.glb` (Kenney "City Kit (Roads)" light-curved) · `sign.glb` (Kenney "City Kit (Roads)" sign-highway-wide): **Kenney (www.kenney.nl), CC0** —
+https://kenney.nl/assets/city-kit-roads. CC0 1.0: no credit is required; a courtesy line. The files are the owner's delivery byte for
+byte (`Downloads\grok\sideways\models\`); the chevrons on the sign's face are drawn by the game.

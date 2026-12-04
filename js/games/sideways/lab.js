@@ -3,25 +3,27 @@
 //   THE INPUT   hold ANYWHERE. pointerdown sets held, up / cancel / leave clear it; the press counts at the NEXT tick, and the car is DRAWN
 //               turning in the next frame: the picture = the latest tick + the part of the next tick that has already passed, played with
 //               the thumb AS IT IS NOW (the engine's own step on a spare car — a look ahead, never a delay). Only the camera is smoothed.
-//   THE STEERING (P2A) `?steer=road|split|next` — ROAD-AHEAD (the default: a press turns toward where the road goes) · SPLIT (the half of
-//               the screen the thumb is on: a faint centre line + two arrows until the first presses) · NEXT (P1's: toward the next corner).
+//   THE STEERING (P2A; a PLAYER SETTING since P2B) TWO THUMBS (the default — SPLIT: the half of the screen the thumb is on; a faint centre
+//               line + two arrows until the first presses) · ONE THUMB (ROAD-AHEAD: hold anywhere, a press turns toward where the road
+//               goes). A two-choice control on the start line + the OUT card, REMEMBERED on this device; `?steer=one|two` = this visit's.
 //   THE HUD     CORNERS (big, top) · OUT → the score + DRIVE AGAIN (ONE pink bar — the shell's end-screen bar: a rounded rectangle, never a pill).
 //   THE PANEL   (the LAB tab, a corner — closed by default) THE FEEL METER: fps, frame time p95 / p99, spikes over 20 ms, PRESS → DRAWN
 //               (frames + ms, p50 / p95 — the page's own stopwatch, LIGHTS OUT P7's way: the press heard → the frame that drew the turn was
 //               handed to the GPU; + the same from the touch event's own stamp) · THE STUTTER METER (P2A — FREEFALL's: every frame over
 //               20 ms NAMED by what landed just before it: road · pic · shader · dom · gear · tier · look · frame) · the steering, the stage,
 //               the quality · the seed · the switches · THE REPLAY LINE after every run (replay(seed, log) = the live run).
-//   SWITCHES    ?seed=N · ?look=day|night · ?steer=road|split|next · ?stage=1..4 (pins a sky stage) · ?from=N (start N stages up) ·
+//   SWITCHES    ?seed=N · ?look=day|night · ?steer=one|two · ?cam=calm (THE CALM CAMERA) · ?stage=1..4 (pins a sky stage) · ?from=N (start N stages up) ·
 //               ?car=box · ?paint=<hex> · ?turn=N · ?grip=N · ?assist=N · ?speed=<percent> · ?tier=0|1|2 · ?dpr=N · ?aa=0|1 ·
 //               ?glow=p2a (THE GHOSTING as P2A shipped it) · ?glow=flat (the glow with no occluders) — P2B's A/B ·
-//               ?bot=ace|sharp|decent|casual|rookie (a ghost drives — the tests' + the speed check's driver) · ?panel=1 · ?live=1 (the
+//               ?bot=ace|great|decent|first|novice (a ghost drives — the tests' + the speed check's driver) · ?panel=1 · ?live=1 (the
 //               panel repaints WHILE the car is driven — off by default: THE PAGE IS NOT WRITTEN IN A RUN, the meter must not be the stutter)
 import { h } from '../../ui/dom.js';
 import { createRun, resetRun, tick, step, copyCar, createCar, replay, resultOf, logOf, tuneOf, inputOf, ST_RUN } from './engine.js';
 import { createBot, SKILLS } from './bot.js';
 import { createView, DRAWN } from './view.js';
 import { loadCar, boxCar } from './car.js';
-import { FP, A16, TICK_HZ, START_AT, STEERS, STEER_SPLIT, IN_NONE, IN_HOLD, IN_LEFT, IN_RIGHT } from './tuning.js';
+import { loadProps, boxProps } from './props.js';
+import { FP, A16, TICK_HZ, START_AT, STEERS, STEER_TWO, TUNE, IN_NONE, IN_HOLD, IN_LEFT, IN_RIGHT } from './tuning.js';
 import { SKY } from './sky-data.js';
 import { currentLook, resolveLook, sunUpNow, LOOK_EVENT } from '../kit/look.js';
 import { createTiers } from '../kit/tiers.js';
@@ -38,10 +40,15 @@ const app = document.getElementById('app');
 // ---- the switches (whole numbers only; anything else = the table's)
 const over = {};
 for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist'], ['speed', 'speedPct'], ['from', 'from']]) { const v = int(k, -1); if (v >= 0) over[key] = v; }
-const steerName = STEERS.includes(q.get('steer')) ? q.get('steer') : STEERS[0];
-over.steer = STEERS.indexOf(steerName);
-const T = tuneOf(over), SPLIT = T.steer === STEER_SPLIT;
-const STEER_SAYS = { road: 'ROAD-AHEAD — a press turns toward where the road goes', split: 'SPLIT — the left half turns left, the right half right', next: 'NEXT — a press turns toward the next corner (P1)' };
+// THE STEERING — A PLAYER SETTING (P2B): TWO THUMBS (the default) or ONE THUMB. `?steer=one|two` is this visit's (never saved); with no
+// link the device's own choice (the control on the start line + the OUT card saves it); with neither, the table's default.
+const STEER_KEY = 'sw:lab:steer', linkSteer = STEERS.includes(q.get('steer')) ? q.get('steer') : '';
+let savedSteer = '';
+try { savedSteer = localStorage.getItem(STEER_KEY) || ''; } catch { /* private mode */ }
+let steerName = linkSteer || (STEERS.includes(savedSteer) ? savedSteer : STEERS[TUNE.steer]);
+let T = tuneOf({ ...over, steer: STEERS.indexOf(steerName) }), SPLIT = T.steer === STEER_TWO;
+const STEER_SAYS = { one: 'ONE THUMB — hold anywhere: a press turns toward where the road goes', two: 'TWO THUMBS — the left half turns left, the right half right' };
+const STEER_LABEL = { one: 'ONE THUMB', two: 'TWO THUMBS' }, STEER_HINT = { one: 'hold anywhere · release to straighten', two: 'hold the side you turn to' };
 const fixedSeed = q.get('seed') != null && /^\d{1,9}$/.test(q.get('seed'));
 let seed = fixedSeed ? Number(q.get('seed')) : 1 + Math.floor(Math.random() * 99999);   // (the lab picks a road — never the engine)
 const forcedLook = q.get('look') === 'day' || q.get('look') === 'night' ? q.get('look') : '';
@@ -54,13 +61,21 @@ const pinTier = /^[0-2]$/.test(q.get('tier') || '') ? Number(q.get('tier')) : -1
 const canvas = h('canvas.sw-canvas');
 const numEl = h('b.sw-num', '0'), bestEl = h('span.sw-best', '');
 const hud = h('div.sw-hud', h('div.sw-corners', numEl, h('span.sw-cap', 'CORNERS')));
-const hint = h('div.sw-hint', { hidden: true }, h('b', 'HOLD TO DRIFT'), h('span', SPLIT ? 'hold the side you turn to' : 'release to straighten'), h('em.sw-go', 'TAP TO DRIVE'), bestEl);
+// THE STEERING's control: two plain rectangles (NO PILLS), the one in force MARKED (● + its frame — never the colour alone); one on the
+// start line, one on the OUT card — both the same setting
+const steerBtns = [];
+const steerCtl = () => h('div.sw-steer', { role: 'group', 'aria-label': 'Steering' }, h('span.sw-steer-h', 'STEERING'),
+  ...['two', 'one'].map(name => { const b = h('button.sw-steer-b', { type: 'button', 'data-steer': name }, STEER_LABEL[name]); steerBtns.push(b); return b; }));
+const hintSub = h('span', STEER_HINT[steerName]);
+const hint = h('div.sw-hint', { hidden: true }, h('b', 'HOLD TO DRIFT'), hintSub, h('em.sw-go', 'TAP TO DRIVE'), bestEl);
+// (on the start line it sits under CORNERS, over the road ahead — never over the car; in a run it is gone)
+const steerTop = steerCtl(); steerTop.classList.add('is-top');
 // SPLIT's guide: a faint centre line + the two arrows at the bottom — gone after the run's first few presses
 const splitEl = h('div.sw-split', { hidden: !SPLIT, 'aria-hidden': 'true' }, h('i.sw-split-line'), h('span.sw-split-a.is-l', h('b', '◀'), 'LEFT'), h('span.sw-split-a.is-r', 'RIGHT', h('b', '▶')));
 const outNum = h('b.sw-out-num', '0'), outSub = h('span.sw-out-sub', '');
 // (NO PILLS: the shell's end-screen BAR — css/components.css .final-bar: a rounded rectangle, the page's ONE pink main)
 const again = h('button.final-bar.sw-again', { type: 'button' }, h('span.final-bar-t', 'DRIVE AGAIN'));
-const outCard = h('div.sw-out', { hidden: true }, h('h2.sw-out-h', 'OUT'), outNum, h('span.sw-out-cap', 'CORNERS CLEARED'), outSub, again);
+const outCard = h('div.sw-out', { hidden: true }, h('h2.sw-out-h', 'OUT'), outNum, h('span.sw-out-cap', 'CORNERS CLEARED'), outSub, again, steerCtl());
 const tab = h('button.sw-tab', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'sw-panel' }, h('span', 'LAB'));
 const mFps = h('p.sw-line'), mPress = h('p.sw-line'), mStut = h('p.sw-line.sw-stut'), mGpu = h('p.sw-line'), mMode = h('p.sw-line'), mSeed = h('p.sw-line'), mReplay = h('p.sw-line.sw-replay', 'THE REPLAY LINE: after a run');
 // a switch = a link to this page with one thing changed; the one that is ON now says so (a mark + its frame — never the colour alone)
@@ -72,7 +87,9 @@ const link = (label, params) => {
   return h(`a.sw-sw${on ? '.is-on' : ''}`, { href: `?${u}`, 'aria-current': on ? 'true' : null }, on ? `● ${label}` : label);
 };
 const switches = h('div.sw-sws',
-  h('span.sw-sw-h', 'STEERING'), link('road-ahead', { steer: null }), link('split', { steer: 'split' }), link('next (P1)', { steer: 'next' }),
+  h('span.sw-sw-h', 'STEERING (this visit)'), link('the device\u2019s own', { steer: null }), link('two thumbs', { steer: 'two' }), link('one thumb', { steer: 'one' }),
+  h('span.sw-sw-h', 'CAMERA'), link('normal', { cam: null }), link('calm', { cam: 'calm' }),
+  h('span.sw-sw-h', 'GLOW'), link('fixed', { glow: null }), link('P2A (the ghosting)', { glow: 'p2a' }),
   h('span.sw-sw-h', 'LOOK'), link('auto', { look: null }), link('day', { look: 'day' }), link('night', { look: 'night' }),
   h('span.sw-sw-h', 'SKY STAGE'), link('by GEAR UP', { stage: null }), link('1', { stage: 1 }), link('2', { stage: 2 }), link('3', { stage: 3 }), link('4', { stage: 4 }),
   h('span.sw-sw-h', `FROM stage ${T.from + 1}`), link('the start', { from: null }), link('stage 3', { from: 2 }), link('stage 5', { from: 4 }), link('stage 9 (the hardest)', { from: 8 }),
@@ -88,13 +105,14 @@ const switches = h('div.sw-sws',
 // THE CAR's CREDIT, on the page that serves the car (CC BY: the attribution goes where the work goes — assets/…/CREDITS.md is the repo's copy,
 // and a .md never ships: .vercelignore)
 const ext = (href, label) => h('a.sw-ext', { href, target: '_blank', rel: 'noopener noreferrer' }, label);
-const credit = h('p.sw-credit', 'THE CAR: ', ext('https://poly.pizza/m/7tPSW5UYD20', '“80s Car” by Nick Ladd'), ', licensed under ', ext('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', via Poly Pizza — recoloured, scaled, its lamps lit. THE SKIES + THE CLOUDS: made with Grok for this game.');
+const credit = h('p.sw-credit', 'THE CAR: ', ext('https://poly.pizza/m/7tPSW5UYD20', '“80s Car” by Nick Ladd'), ', licensed under ', ext('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', via Poly Pizza — recoloured, scaled, its lamps lit. THE SKIES + THE CLOUDS: made with Grok for this game. THE ROAD: Asphalt 023 S + Concrete 034 by ambientCG.com (CC0). THE LAMPS + THE SIGNS’ FRAMES: Kenney (www.kenney.nl), CC0 — the chevrons are the game’s own.');
 const panel = h('div.sw-panel', { id: 'sw-panel', hidden: true }, h('h3.sw-panel-h', 'THE FEEL METER'), mFps, mPress, mStut, mGpu, mMode, mSeed, mReplay, switches, credit);
 const stage = h('div.sw-stage', canvas);
-app.replaceChildren(stage, hud, splitEl, hint, outCard, tab, panel);
+app.replaceChildren(stage, hud, splitEl, hint, steerTop, outCard, tab, panel);
 
 // ---- the run
 const R = createRun(), K = R.car, S = createCar();
+const CALM = q.get('cam') === 'calm';
 const D = new Float64Array(DRAWN.n), X = DRAWN.x, Y = DRAWN.y, H = DRAWN.h, V = DRAWN.v;   // the drawn car (the view's input — ONE typed record, for ever)
 D[DRAWN.idx] = START_AT; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from;
 let state = 'load', armed = false, frameNo = 0, shown = -1, splitN = 0, progs = 0;
@@ -157,6 +175,18 @@ function paintPanel() {
   N[DOM_AT] = performance.now();
 }
 
+/** THE STEERING is chosen (the control: `save` — or the page's opening). Never in a run: its table is part of the run. */
+function setSteer(name, save) {
+  if (!STEERS.includes(name) || state === 'run') return;
+  if (save) { try { localStorage.setItem(STEER_KEY, name); } catch { /* private mode */ } }
+  const turned = name !== steerName;
+  steerName = name; T = tuneOf({ ...over, steer: STEERS.indexOf(name) }); SPLIT = T.steer === STEER_TWO;
+  for (const b of steerBtns) { const on = b.dataset.steer === name; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); b.textContent = `${on ? '● ' : ''}${STEER_LABEL[b.dataset.steer]}`; }
+  hintSub.textContent = STEER_HINT[name]; splitEl.hidden = !SPLIT; splitEl.classList.remove('is-gone');
+  app.dataset.steer = name; N[DOM_AT] = performance.now();
+  if (turned && state === 'ready') begin();                  // (the same road, the other rule; after OUT the next start begins it)
+  if (!panel.hidden) paintPanel();
+}
 function begin() {
   resetRun(R, seed, T);
   bot = botName ? createBot(botName, seed) : null;
@@ -246,6 +276,12 @@ window.addEventListener('keyup', e => { if (!KEYS.has(e.key)) return; keyInp = I
 again.addEventListener('pointerdown', e => { e.stopPropagation(); });
 again.addEventListener('pointerup', e => { e.stopPropagation(); if (state === 'out' && performance.now() - N[OUT_AT] > 450) start(); });
 again.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); if (state === 'out' && performance.now() - N[OUT_AT] > 450) start(); } });
+// THE STEERING's two buttons: their own press + lift (the stage never hears it — no run starts, no drift)
+for (const b of steerBtns) {
+  b.addEventListener('pointerdown', e => e.stopPropagation());
+  b.addEventListener('pointerup', e => { e.stopPropagation(); setSteer(b.dataset.steer, true); });
+  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); setSteer(b.dataset.steer, true); } });
+}
 const toggle = open => { panel.hidden = !open; tab.setAttribute('aria-expanded', String(open)); N[DOM_AT] = performance.now(); if (open) paintPanel(); };
 tab.addEventListener('pointerdown', e => e.stopPropagation());
 tab.addEventListener('pointerup', e => { e.stopPropagation(); toggle(panel.hidden); });
@@ -320,12 +356,14 @@ function frame(now) {
 
 // ---- open: EVERYTHING BUILT + WARMED BEHIND THE OPENING (FREEFALL's rule) — the look's pictures uploaded, a frame of every pass drawn
 // (its programs compiled), then TAP TO DRIVE. Nothing is decoded, uploaded or compiled in a run.
-window.__sw = { R, T, D, meter, readMeter, state: () => state, seed: () => seed, held, input: inputNow, start, last: null, view: null, tiers, steer: steerName,
+window.__sw = { R, get T() { return T; }, D, meter, readMeter, state: () => state, seed: () => seed, held, input: inputNow, start, last: null, view: null, tiers, get steer() { return steerName; }, setSteer, calm: CALM,
   stutters: () => ({ n: stut.n, worst: stut.worst, why: Object.fromEntries(WHY.map((n, i) => [n, cN[i]])), list: Array.from({ length: Math.min(stut.n, HLOG) }, (_, k) => { const i = (stut.n - 1 - k) % HLOG; return { ms: hMs[i], js: hJs[i], tick: hTick[i], why: WHY[hWhy[i]] }; }) }) };
 (async () => {
-  let car;
+  let car, props;
   try { car = q.get('car') === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); app.dataset.car = 'box'; }
-  try { view = createView({ canvas, car, antialias: q.get('aa') == null ? null : q.get('aa') === '1', glow: q.get('glow') === 'p2a' || q.get('glow') === 'flat' ? q.get('glow') : '' }); }
+  // THE ROADSIDE's models (the lamp, the sign's frame): plain stand-ins if they will not load — never a dead page
+  try { props = await loadProps(); } catch { props = boxProps(); app.dataset.props = 'box'; }
+  try { view = createView({ canvas, car, props, antialias: q.get('aa') == null ? null : q.get('aa') === '1', glow: q.get('glow') === 'p2a' || q.get('glow') === 'flat' ? q.get('glow') : '', calm: CALM }); }
   catch { app.replaceChildren(h('p.sw-nogl', 'This browser can’t draw the lab (no WebGL).')); return; }
   view.setPaint(paint);
   window.__sw.view = view;
@@ -345,6 +383,7 @@ window.__sw = { R, T, D, meter, readMeter, state: () => state, seed: () => seed,
   await new Promise(r => requestAnimationFrame(r));
   progs = view.programs();
   if (best) bestEl.textContent = `best ${best}`;
+  setSteer(steerName, false);
   if (q.get('panel') === '1') toggle(true);
   state = 'ready'; hint.hidden = false; app.dataset.state = 'ready';
   if (botName) start();

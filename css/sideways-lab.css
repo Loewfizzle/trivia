@@ -39,6 +39,17 @@
 .sw-split-a.is-l { left: 22px; } .sw-split-a.is-r { right: 22px; }
 .sw-app[data-state='out'] .sw-split { opacity: 0; }
 
+/* ---- THE STEERING (P2B — a player setting): ONE THUMB · TWO THUMBS — two plain rectangles (NO PILLS), 44 pt of touch each; the one in
+   force is MARKED (● + a thicker bright frame + bold — never the colour alone). On the start line under CORNERS; on the OUT card */
+.sw-steer { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; width: min(300px, 84vw); pointer-events: auto; }
+.sw-steer-h { grid-column: 1 / -1; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 11px; letter-spacing: 0.3em; padding-left: 0.3em; color: #e9e4ff;
+  text-shadow: 1.5px 0 0 #0b0618, -1.5px 0 0 #0b0618, 0 1.5px 0 #0b0618, 0 -1.5px 0 #0b0618, 0 0 10px rgba(6, 3, 18, 0.9); }
+.sw-steer-b { min-height: 46px; padding: 0 6px; background: rgba(9, 6, 22, 0.86); border: 1px solid rgba(190, 180, 255, 0.55); border-radius: 4px; color: #f1eeff; font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: 0.08em; cursor: pointer; touch-action: manipulation; }
+.sw-steer-b.is-on { border: 2px solid #ff8fe0; color: #fff; font-weight: 900; background: rgba(40, 10, 44, 0.92); }
+.sw-steer.is-top { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 122px); transform: translateX(-50%); display: none; }
+.sw-app[data-state='ready'] .sw-steer.is-top { display: grid; }
+.sw-out .sw-steer { margin-top: 14px; width: 100%; }
+
 /* ---- OUT: the score + ONE pink bar (the shell's end-screen BAR — css/components.css .final-bar: a rounded RECTANGLE, never a pill) */
 .sw-out { --fin: #ff4fd8; --fin-ink: #1c0519; position: absolute; left: 50%; top: 50%; width: min(320px, 84vw); transform: translate(-50%, -50%); padding: 22px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 4px;
   background: rgba(9, 6, 22, 0.9); border: 1px solid rgba(255, 79, 216, 0.55); border-radius: 6px; box-shadow: 0 0 34px rgba(255, 63, 192, 0.22), 0 18px 60px rgba(0, 0, 0, 0.55); animation: sw-in 0.22s ease-out both; }

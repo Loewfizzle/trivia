@@ -1,16 +1,16 @@
 // SIDEWAYS — THE SEED SWEEP (tests/sideways-seeds-*.test.mjs · tests/integration/sideways-cross.mjs; docs/sideways.md "THE PROOFS"):
 // one seed = one run by a ghost bot, then THE REPLAY of its log. PURE + INTEGERS ONLY (the bots are): the SAME file runs in Node and inside
 // a browser page (Chromium's V8, WebKit's JavaScriptCore) — every engine must end on the same tick · corners · hash.
-// A seed's mix: WHO drives (three seeds in five THE ACE — the never-impossible check — the rest the four skills), WHICH STAGE it starts in
-// (the lab's `from`: 0 … the last row, so the hardest road is driven as much as the opening) and THE STEERING (P2A: road-ahead · split ·
-// next — every mode × every stage × every driver comes round within 270 seeds).
+// A seed's mix: WHO drives (three seeds in five THE ACE — the never-impossible check — the rest the four ranks: great · decent · first ·
+// novice), WHICH STAGE it starts in (the lab's `from`: 0 … the last row, so the hardest road is driven as much as the opening) and THE
+// STEERING (P2B: ONE THUMB · TWO THUMBS — every mode × every stage × every driver comes round within 180 seeds).
 import { playBot } from '../../js/games/sideways/bot.js';
 import { replay, tuneOf, createRun, ST_OUT } from '../../js/games/sideways/engine.js';
 import { STAGES, STEERS, TICK_HZ } from '../../js/games/sideways/tuning.js';
 
 /** a run is driven this long at the most (the ace never ends by itself) — long enough to cross a stage's bridge: a GEAR UP is in the sweep */
 export const RUN_TICKS = 40 * TICK_HZ;
-const SKILL = ['ace', 'sharp', 'ace', 'decent', 'ace', 'casual', 'ace', 'rookie', 'ace', 'ace'];
+const SKILL = ['ace', 'great', 'ace', 'decent', 'ace', 'first', 'ace', 'novice', 'ace', 'ace'];
 const FROM = STAGES.map((r, i) => i);
 const TUNES = STEERS.map((m, steer) => FROM.map(from => tuneOf({ from, steer })));
 export const steerOf = seed => Math.floor(seed / FROM.length) % STEERS.length;
@@ -30,7 +30,7 @@ export function playSeed(seed, maxTicks = RUN_TICKS) {
 /** seeds a … b − 1 → { runs, bad (replays that left their run), aceOut (THE ACE off the road: an impossible corner), ticks, corners, out,
  *  gears (GEAR UPs crossed), modes (runs a steering mode) } */
 export function sweep(a, b, maxTicks = RUN_TICKS) {
-  const bad = [], aceOut = [], modes = [0, 0, 0];
+  const bad = [], aceOut = [], modes = STEERS.map(() => 0);
   let ticks = 0, corners = 0, out = 0, gears = 0;
   for (let s = a; s < b; s++) {
     const r = playSeed(s, maxTicks);

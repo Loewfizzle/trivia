@@ -17,7 +17,7 @@ export const CAR_REV = 1;
 export const CAR_SCALE = 3.6;
 const HEAD = 'mat25', TAIL = ['mat14', 'mat8'];
 
-function reader(buf) {
+export function reader(buf) {
   const dv = new DataView(buf);
   if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('not a GLB');
   const jl = dv.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), bin = 20 + jl + 8;

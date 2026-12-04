@@ -3,8 +3,14 @@
 //   THE CAMERA   angled overhead (58° down), FIXED orientation — IT NEVER TURNS — it follows the car and LEADS toward where the road goes;
 //                only the camera is smoothed — the car is drawn where the latest tick put it.
 //   THE ROAD     an elevated deck: ONE ribbon rebuilt from the road's samples every 4 m of driving (into buffers made once) — the surface
-//                (a painted texture: asphalt, lane dashes, the edge lines = the rule's edge), the side barriers + the deck's flanks, the
-//                barrier tops (paint by day, NEON TUBES by night), piers that sink into the clouds. ALWAYS CRISP: the phone's own pixels.
+//                (P2B: real ASPHALT — colour + normal + roughness, tiled in the world — with THE PAINT drawn over it by the shader: the
+//                two white edge lines = the rule's edge, at any width, + the lane dashes), the CONCRETE barriers + flanks, the barrier
+//                tops (paint by day, NEON TUBES by night), piers that sink into the clouds. ALWAYS CRISP: the phone's own pixels.
+//   NIGHT GLOSS  (P2B) by night the asphalt reads slightly WET: the tubes' colours lie along the road's edges and the car's lamps streak
+//                on it — a term of the surface's own shader, shaped by its roughness + bumps. No second render. By day: dry, sunlit.
+//   THE ROADSIDE (P2B) STREET LAMPS along the barriers (ONE instanced mesh; by night their glass glows + a soft pool lies on the road —
+//                a glow quad + the bloom, never a real light) · THE CHEVRONS on the OUTSIDE of sharp corners + hairpins (the course's
+//                own `pt` samples: the same for every player) — the sign's frame instanced, its face a plane the game draws.
 //   THE BRIDGE   (P2A: a PLACEHOLDER — P2B builds the real one) where the road's samples say "bridge": two plain towers either side of the
 //                deck + straight cable lines.
 //   THE SKY      ONE BACKDROP up the screen (the camera never turns: never a wrap) — a band across the top of the view, drawn at FULL
@@ -19,11 +25,12 @@
 //   DAY          a real sun + its shadow map (the car, the barriers).   NIGHT   neon: the glowing barrier tubes, the car's lamps + their
 //                glows + an underglow on the deck, a bloom (a glow layer of TWINS → blurred → added).
 //   ZERO GARBAGE IN PLAY: every buffer, vector and matrix is made at the start; a frame allocates nothing.
-// createView({ canvas, car }) → { size, warm, setLook, setPaint, setCar, reset, frame, info, work, dispose }
+// createView({ canvas, car, props }) → { size, warm, setLook, setPaint, setCar, reset, frame, info, work, dispose }
 import * as THREE from 'three';
 import { MASK, stageRow } from './course.js';
 import { FP, A16, DS, PER_M, COL } from './tuning.js';
 import { SKY, SKY_W, SKY_H, CLOUD_ATLAS } from './sky-data.js';
+import { LAMP_HEAD, FACE, SIGN_SCALE } from './props.js';
 
 const TAU = Math.PI * 2, RAD_A = TAU / A16, STEP_M = DS / FP;
 const BACK = 96, FRONT = 448, NS = BACK + FRONT, CHUNK = 8;          // the ribbon's window: 48 m behind … 224 m ahead; rebuilt every 4 m
@@ -32,43 +39,89 @@ const WATER_Y = -70, PIER_EVERY = 64, MAX_PIERS = 24, MAX_PARTS = MAX_PIERS * 2 
 const PIER_FOOT = -44;                                                // (a pier's foot: deep in the clouds — it fades out long before)
 const TOWER_H = 12, TOWER_W = 2.4, CABLE_T = 0.5;                     // THE PLACEHOLDER BRIDGE: its towers above the deck, its cables
 const SKY_URL = 'assets/sideways/sky/', WATER_URL = 'assets/freefall/fx/water-normal.webp', ART_REV = 1;
+const ROAD_URL = 'assets/sideways/road/', ROAD_REV = 1;
+/** a tile of the asphalt · of the concrete, metres (real-world scale: the pictures are a few metres of ground) */
+const TILE_A = 5, TILE_C = 3;
+/** THE STREET LAMPS: one a side every LAMP_EVERY samples (48 m), the two sides staggered · THE SIGNS: its foot below the deck's line, metres */
+const LAMP_EVERY = 96, MAX_LAMPS = 16, MAX_SIGNS = 40, SIGN_Y = -0.6, SIGN_HALF = SIGN_SCALE / 2, POOL_R = 5.5;
+/** a sign faces the oncoming car — but only this share of the road's heading: the rest of the way it turns to the camera (which never turns), so its arrows read */
+const SIGN_YAW = 0.4;
+const V_TOP = (DECK_T + WALL_H) / TILE_C, V_T = WALL_T / TILE_C, V_IN = WALL_H / TILE_C;      // (the walls' own v, in tiles)
 /** the most of the screen's height the sky band may take (an upright phone's is ≈ a fifth — the picture at its real size across the screen) */
 const BAND_MAX = 0.26;
 /** the drawn car's record (a Float64Array of DRAWN.n): where each number sits */
 export const DRAWN = Object.freeze({ x: 0, y: 1, h: 2, v: 3, idx: 4, spd: 5, out: 6, t: 7, dt: 8, stage: 9, fade: 10, n: 11 });
 const SKID = 320;                                                     // skid pieces kept a wheel
-const PINK = 0xff3fc0, CYAN = 0x2fe9ff;
+const PINK = 0xff3fc0, CYAN = 0x2fe9ff, AMBER = 0xffc12a, HOT = 0xff3355, LAMPLIGHT = 0xffdc9c;
 
 const LOOKS = {
   day: {
     hemiSky: 0xfff4ec, hemiGround: 0x8f879c, hemi: 1.55, sun: 2.9, sunColor: 0xfff1d6,
     road: 0xaeb0bf, wall: 0xdad6de, pier: 0xd9d2de, tower: 0xf3ead8, cable: 0x5a5468,
+    asK: 1.15, concK: 1.75, pole: 0x8d8c9a, glass: 0xf4efe2, dark: 0x1c1d26,
   },
   night: {
     hemiSky: 0x7a76d6, hemiGround: 0x2a1a4a, hemi: 2.1, sun: 0.9, sunColor: 0x9aa6ff,
     road: 0x8d88bd, wall: 0x5a5590, pier: 0x3d3868, tower: 0x6f66c4, cable: 0xff5fd0,
+    asK: 1.25, concK: 1.7, pole: 0x4a4580, glass: LAMPLIGHT, dark: 0x0b0a14,
   },
 };
 
-// ---- the road's painted texture (made once: asphalt + lane dashes + the two edge lines — the rule's edge)
-function roadTexture(halfW) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-  const g = c.getContext('2d'), full = (halfW + SHOULDER) * 2, px = m => m / full * c.width;
-  g.fillStyle = '#8b8d97'; g.fillRect(0, 0, c.width, c.height);
-  let s = 12345;
-  const rnd = () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return s / 4294967296; };
-  for (let i = 0; i < 5200; i++) { const v = 118 + Math.floor(rnd() * 44); g.fillStyle = `rgba(${v},${v},${v + 8},0.35)`; g.fillRect(rnd() * c.width, rnd() * c.height, 1 + rnd() * 2, 1 + rnd() * 3); }
-  // the shoulders: a shade darker
-  g.fillStyle = 'rgba(40,42,54,0.34)'; g.fillRect(0, 0, px(SHOULDER), c.height); g.fillRect(c.width - px(SHOULDER), 0, px(SHOULDER), c.height);
-  // the edge lines (solid, pure white — THE ROAD STAYS CRISP against every sky) + the lane dashes (4 m on, 4 m off — the texture is 8 m of road)
-  g.fillStyle = '#ffffff';
-  const lw = Math.max(4, px(0.42));
-  g.fillRect(px(SHOULDER) - lw / 2, 0, lw, c.height); g.fillRect(c.width - px(SHOULDER) - lw / 2, 0, lw, c.height);
-  g.fillStyle = 'rgba(255,255,255,0.9)';
-  const dw = Math.max(2, px(0.24));
-  for (const lane of [-halfW / 3, halfW / 3]) g.fillRect(c.width / 2 + px(lane) - dw / 2, 0, dw, c.height / 2);
+// ---- THE ROAD's SURFACE (P2B): three.js's own Lambert (the sun, its shadow map, the fog) with three pieces added —
+//   THE PAINT   the two edge lines (pure white, ON the rule's edge whatever the deck's width: `vLane` = metres from the centre line ·
+//               the rule's half width · metres along) + the lane dashes (4 m on, 4 m off), antialiased by the pixel's own size
+//   THE ASPHALT its colour tiled in the WORLD (the mesh's uv), its normal map bending the light, its ROUGHNESS in the colour's alpha
+//   NIGHT GLOSS a slightly WET deck: the tubes' colours lie along the edges (a band that fades into the road), the headlights' lane ahead
+//               of the car, the tail lamps' red behind it — all broken up by the roughness + the bumps, in patches. No second render.
+const ROAD_PARS = `varying vec3 vLane; varying vec3 vRW;
+uniform float uNight; uniform float uGloss; uniform float uAsK; uniform vec2 uCar; uniform vec2 uCarF; uniform vec3 uPink; uniform vec3 uCyan; uniform vec3 uHead; uniform vec3 uTail;
+float swPaint = 0.0; float swRough = 0.7;`;
+const ROAD_PAINT = `
+#ifdef USE_MAP
+  swRough = sampledDiffuseColor.a;
+#endif
+diffuseColor.a = 1.0; diffuseColor.rgb *= uAsK;
+{
+  float ad = abs(vLane.x), hw = vLane.y, aa = fwidth(vLane.x) * 1.1 + 0.008;
+  diffuseColor.rgb *= mix(1.0, 0.6, smoothstep(hw + 0.2, hw + 0.2 + aa * 2.0, ad));                       // the shoulders: a shade darker
+  float edge = 1.0 - smoothstep(0.21 - aa, 0.21 + aa, abs(ad - hw));                                          // THE EDGE LINES = the rule's edge
+  float dash = (1.0 - smoothstep(0.125 - aa, 0.125 + aa, abs(ad - hw / 3.0))) * step(fract(vLane.z / 8.0), 0.5);
+  swPaint = max(edge, dash * 0.9);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuse, swPaint);
+}`;
+const ROAD_GLOSS = `
+if (uNight > 0.5) {
+  float foot = vLane.y + ${SHOULDER.toFixed(1)};
+  float patchy = texture2D(map, vMapUv * 0.19 + 0.37).g;                       // (the asphalt's own picture, read large: the wet patches)
+  vec2 wob = texture2D(normalMap, vNormalMapUv * 0.5).xy * 2.0 - 1.0;         // (… its bumps break the streaks up)
+  float wet = (0.5 + 1.0 * smoothstep(0.36, 0.6, patchy)) * (1.0 + 2.4 * (0.7 - swRough)) * (0.85 + 0.7 * wob.y);
+  vec3 g = uPink * exp(-(vLane.x + foot) / 2.3) + uCyan * exp(-(foot - vLane.x) / 2.3);
+  vec2 rel = vRW.xz - uCar; float ah = dot(rel, uCarF), sd = dot(rel, vec2(-uCarF.y, uCarF.x));
+  float fw = max(ah, 0.0);                                                    // (ahead of the car only: behind it the lane's own width would go negative — a NaN, a black wedge)
+  float head = smoothstep(1.0, 6.0, ah) * exp(-fw / 24.0) * exp(-sd * sd / (1.6 + fw * 0.45));
+  float tail = (1.0 - smoothstep(-3.4, -1.8, ah)) * exp(min(ah + 3.4, 0.0) / 4.5) * exp(-sd * sd / 3.0);
+  g += uHead * head + uTail * tail;
+  totalEmissiveRadiance += g * wet * uGloss * (1.0 - 0.6 * swPaint);
+}`;
+
+// ---- THE CHEVRONS' picture (made once): four faces in one — the top row by day (black on yellow · white on red for a hairpin), the
+// bottom row by night (amber neon · hot red neon on near-black). TWO bold arrows pointing RIGHT (a left corner mirrors the picture).
+function signTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 640;
+  const g = c.getContext('2d'), CW = 512, CH = 320;
+  const cell = (cx, cy, bg, ink, rim) => {
+    g.fillStyle = rim; g.fillRect(cx, cy, CW, CH);
+    g.fillStyle = bg; g.fillRect(cx + 16, cy + 16, CW - 32, CH - 32);
+    g.fillStyle = ink;
+    for (let i = 0; i < 2; i++) {
+      const x = cx + 62 + i * 200, y = cy + CH / 2, w = 190, h = 236, t = 100;
+      g.beginPath(); g.moveTo(x, y - h / 2); g.lineTo(x + t, y - h / 2); g.lineTo(x + w, y); g.lineTo(x + t, y + h / 2); g.lineTo(x, y + h / 2); g.lineTo(x + w - t, y); g.closePath(); g.fill();
+    }
+  };
+  cell(0, 0, '#ffd21f', '#0c0c10', '#0c0c10'); cell(CW, 0, '#e3242f', '#ffffff', '#ffffff');
+  cell(0, CH, '#0b0a14', '#ffc12a', '#2a2238'); cell(CW, CH, '#0b0a14', '#ff3355', '#2a2238');
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4;
   return t;
 }
 
@@ -204,16 +257,17 @@ void main() {
 
 // ---- the piers + THE PLACEHOLDER BRIDGE's towers + cables: ONE instanced box. A pier sinks into the clouds (it fades with its depth).
 const PART_V = `attribute float aKind; uniform vec3 uSunDir;
-varying float vY; varying float vLight; varying float vKind;
-void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vY = w.y; vKind = aKind;
+varying float vY; varying float vLight; varying float vKind; varying vec2 vCu;
+void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vY = w.y; vKind = aKind; vCu = vec2(w.x + w.z, w.y) / ${TILE_C.toFixed(1)};
   vec3 n = normalize(mat3(modelMatrix * instanceMatrix) * normal); vLight = 0.5 + 0.5 * max(dot(n, uSunDir), 0.0) + 0.12 * n.y;
   gl_Position = projectionMatrix * viewMatrix * w; }`;
-const PART_F = `uniform vec3 uPier; uniform vec3 uTower; uniform vec3 uCable; uniform vec3 uHaze; uniform float uNight;
-varying float vY; varying float vLight; varying float vKind;
+const PART_F = `uniform vec3 uPier; uniform vec3 uTower; uniform vec3 uCable; uniform vec3 uHaze; uniform float uNight; uniform sampler2D tConc;
+varying float vY; varying float vLight; varying float vKind; varying vec2 vCu;
 void main() {
   float a = smoothstep(-34.0, -9.0, vY);
+  float conc = 0.4 + 0.85 * texture2D(tConc, vCu).g;                         // (the concrete's own picture on the piers + the towers)
   // 0 a pier · 1 a tower (lit like the deck's walls) · 2 a cable (by night a neon line: unlit)
-  vec3 c = vKind < 0.5 ? uPier * vLight : vKind < 1.5 ? uTower * vLight : uCable * mix(vLight, 1.0, uNight);
+  vec3 c = vKind < 0.5 ? uPier * vLight * conc : vKind < 1.5 ? uTower * vLight * conc : uCable * mix(vLight, 1.0, uNight);
   c = mix(uHaze, c, a * 0.7 + 0.3);
   gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>
@@ -241,13 +295,47 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// ---- THE ROADSIDE (P2B): the lamps + the signs' frames (ONE material: a piece's `aTone` — 0 the pole / posts, lit · 1 the lamp's glass,
+// unlit · 2 the sign's own panel, dark) · the glow's twin of the lamps (the glass alone: the pole is black — it hides what is behind it) ·
+// the lamps' pools on the road · the chevrons' faces
+const PROP_V = `attribute float aTone; uniform vec3 uSunDir; varying float vL; varying float vT;
+void main() { mat4 m = modelMatrix * instanceMatrix; vec3 n = normalize(mat3(m) * normal); vL = 0.42 + 0.58 * max(dot(n, uSunDir), 0.0) + 0.1 * n.y; vT = aTone;
+  gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0); }`;
+const PROP_F = `uniform vec3 uPole; uniform vec3 uGlass; uniform vec3 uDark; varying float vL; varying float vT;
+void main() { vec3 c = vT < 0.5 ? uPole * vL : vT < 1.5 ? uGlass : uDark * vL; gl_FragColor = vec4(c, 1.0);
+  #include <colorspace_fragment>
+}`;
+const PROP_GLOW_F = `uniform vec3 uGlass; varying float vL; varying float vT;
+void main() { gl_FragColor = vec4(vT > 0.5 && vT < 1.5 ? uGlass : vec3(0.0), 1.0);
+  #include <colorspace_fragment>
+}`;
+const POOL_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }';
+const POOL_F = `uniform vec3 uCol; varying vec2 vUv;
+void main() { float r = length(vUv * 2.0 - 1.0);
+  float deck = smoothstep(-1.25, -0.75, (vUv.y * 2.0 - 1.0) * ${POOL_R.toFixed(1)});      // (on the DECK only: nothing lit past the barrier's foot)
+  gl_FragColor = vec4(uCol * pow(max(1.0 - r, 0.0), 1.7) * deck, 1.0);
+  #include <colorspace_fragment>
+}`;
+// (a face: column = sharp | hairpin, row = night | day; a corner that bends LEFT mirrors the arrows)
+const FACE_V = `attribute float aDir; uniform float uNight; varying vec2 vUv;
+void main() { float u = aDir < 0.0 ? 1.0 - uv.x : uv.x; vUv = vec2((u + step(1.5, abs(aDir))) * 0.5, (uv.y + 1.0 - uNight) * 0.5);
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`;
+const FACE_F = `uniform sampler2D tSign; uniform float uK; varying vec2 vUv;
+void main() { gl_FragColor = vec4(texture2D(tSign, vUv).rgb * uK, 1.0);
+  #include <colorspace_fragment>
+}`;
+
 /** THE CLOUDS' three layers: [depth (m, below the deck's 0), how many, width least … most (m), drift (m / s), opacity, wisps (0 … 1: the share)] — far first */
 // (the tile is sized for a wide desktop window; an upright phone sees a twentieth of it — so the field is DENSE: about a third of the
 //  view is cloud, the water shows through the rest)
 const CLOUD_LAYERS = [[-54, 6, 80, 120, 0.5, 0.74, 0.55], [-33, 11, 48, 76, 0.9, 0.88, 0.3], [-16, 22, 26, 44, 1.5, 0.95, 0.15]];
 const CLOUD_N = CLOUD_LAYERS.reduce((a, l) => a + l[1], 0), TILE_X = 300, TILE_Z = 380;
 
-export function createView({ canvas, car: car0, antialias = null, glow: glowMode = '' }) {
+export function createView({ canvas, car: car0, props, antialias = null, glow: glowMode = '', calm = false }) {
+  /** THE CALM CAMERA (P2B — `?cam=calm`, a lab switch to test the owner's possible motion sickness; the normal camera is unchanged):
+   *  HALF the sideways lead (× 0.36, ± 5.5 m — normal × 0.62, ± 11 m) · the lead itself EASES IN (4.5 a second, on top of the
+   *  camera's own follow — normal: none, the lead jumps with the road) · NO SHAKE at OUT · the car's body does not roll in a slide */
+  const CALM = !!calm, LEAD_K = CALM ? 0.36 : 0.62, LEAD_MAX = CALM ? 5.5 : 11, LEAD_EASE = 4.5;
   /** `?glow=p2a` — THE GHOSTING as P2A shipped it (the lab's A/B + the proof that the ghost test SEES it): the twins' places left to three.js, no occluders */
   const GLOW_OLD = glowMode === 'p2a', GLOW_FLAT = GLOW_OLD || glowMode === 'flat';      // (`?glow=flat` = the twins in place, no occluders: the depth pre-pass's A/B)
   const devDpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -318,7 +406,6 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
   let cloudTex = null, rippleTex = null;
 
   // ---- THE ROAD: one window of samples, buffers made once
-  const tex = roadTexture(7.5);
   const mk = (verts, withUv, withCol) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NS * verts * 3), 3).setUsage(THREE.DynamicDrawUsage));
@@ -336,9 +423,22 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     return g;
   };
-  const surfG = mk(2, true, false), wallG = mk(10, false, false), topG = mk(4, false, true);
-  const surfM = new THREE.MeshLambertMaterial({ map: tex });
-  const wallM = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  const surfG = mk(2, true, false), wallG = mk(10, true, false), topG = mk(4, false, true);
+  surfG.setAttribute('aLane', new THREE.BufferAttribute(new Float32Array(NS * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  // (plain stand-ins until the pictures are in — the SAME programs: a picture swapped in compiles nothing)
+  const px1 = (r, g, b, a, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
+  const grey1 = px1(122, 121, 113, 178, true), conc1 = px1(184, 184, 184, 255, true), flat1 = px1(128, 128, 255, 255, false), flat2 = px1(128, 128, 255, 255, false);
+  const roadU = { uNight: { value: 1 }, uGloss: { value: 1 }, uAsK: { value: 1 }, uCar: { value: new THREE.Vector2() }, uCarF: { value: new THREE.Vector2(0, -1) },
+    uPink: { value: new THREE.Color(PINK).multiplyScalar(0.5) }, uCyan: { value: new THREE.Color(CYAN).multiplyScalar(0.5) }, uHead: { value: new THREE.Color(1, 0.9, 0.66).multiplyScalar(0.22) }, uTail: { value: new THREE.Color(1, 0.08, 0.05).multiplyScalar(0.5) } };
+  const surfM = new THREE.MeshLambertMaterial({ map: grey1, normalMap: flat1 });
+  surfM.normalScale.set(0.7, 0.7);
+  surfM.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, roadU);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLane; varying vec3 vLane; varying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLane = aLane; vRW = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${ROAD_PARS}`).replace('#include <map_fragment>', `#include <map_fragment>\n${ROAD_PAINT}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${ROAD_GLOSS}`);
+  };
+  const wallM = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: conc1, normalMap: flat2 });
+  wallM.normalScale.set(0.6, 0.6);
   const topDayM = new THREE.MeshLambertMaterial({ color: 0xfff6e6 });
   const topNightM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   const topGlowM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });      // (THE BLOOM PASS DRAWS TWINS: its own material)
@@ -382,12 +482,37 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
   const partG = new THREE.BoxGeometry(1, 1, 1);
   const partKind = new Float32Array(MAX_PARTS);
   partG.setAttribute('aKind', new THREE.InstancedBufferAttribute(partKind, 1).setUsage(THREE.DynamicDrawUsage));
-  const partU = { uSunDir: { value: SUN_DIR }, uPier: { value: new THREE.Color() }, uTower: { value: new THREE.Color() }, uCable: { value: new THREE.Color() }, uHaze: hazeU, uNight: nightU };
+  const partU = { uSunDir: { value: SUN_DIR }, uPier: { value: new THREE.Color() }, uTower: { value: new THREE.Color() }, uCable: { value: new THREE.Color() }, uHaze: hazeU, uNight: nightU, tConc: { value: conc1 } };
   const parts = new THREE.InstancedMesh(partG, new THREE.ShaderMaterial({ vertexShader: PART_V, fragmentShader: PART_F, uniforms: partU, transparent: true }), MAX_PARTS);
   parts.frustumCulled = false; parts.count = 0; scene.add(parts);
   // (the towers hide a tube behind them: the parts' twin in the glow's depth — the SAME instance matrices, shared)
   const partsOcc = new THREE.InstancedMesh(partG, occM, MAX_PARTS);
   partsOcc.instanceMatrix = parts.instanceMatrix; partsOcc.count = 0; ride(partsOcc, parts, true);
+
+  // ---- THE ROADSIDE (P2B): the lamps, their pools, the signs' frames, the chevrons' faces — FOUR instanced meshes, placed by the road's
+  // rebuild from the course's own samples; + their twins in the glow's scene (the same instance matrices, shared)
+  const propU = { uSunDir: { value: SUN_DIR }, uPole: { value: new THREE.Color() }, uGlass: { value: new THREE.Color() }, uDark: { value: new THREE.Color() } };
+  const propM = new THREE.ShaderMaterial({ vertexShader: PROP_V, fragmentShader: PROP_F, uniforms: propU });
+  const lamps = new THREE.InstancedMesh(props.lamp, propM, MAX_LAMPS), signs = new THREE.InstancedMesh(props.sign, propM, MAX_SIGNS);
+  const signTex = signTexture(), faceU = { tSign: { value: signTex }, uNight: nightU, uK: { value: 1 } };
+  const signDir = new Float32Array(MAX_SIGNS);
+  props.face.setAttribute('aDir', new THREE.InstancedBufferAttribute(signDir, 1).setUsage(THREE.DynamicDrawUsage));
+  const faceM = new THREE.ShaderMaterial({ vertexShader: FACE_V, fragmentShader: FACE_F, uniforms: faceU, side: THREE.DoubleSide });
+  const faces = new THREE.InstancedMesh(props.face, faceM, MAX_SIGNS);
+  faces.instanceMatrix = signs.instanceMatrix;
+  const poolU = { uCol: { value: new THREE.Color(0xffc478).multiplyScalar(0.2) } };
+  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(POOL_R * 2, POOL_R * 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: POOL_V, fragmentShader: POOL_F, uniforms: poolU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), MAX_LAMPS);
+  pools.renderOrder = 2;
+  for (const m of [lamps, signs, faces, pools]) { m.frustumCulled = false; m.count = 0; scene.add(m); }
+  lamps.castShadow = true; signs.castShadow = true;                          // (by day: a real shadow on the deck)
+  const lampsGlow = new THREE.InstancedMesh(props.lamp, new THREE.ShaderMaterial({ vertexShader: PROP_V, fragmentShader: PROP_GLOW_F, uniforms: propU }), MAX_LAMPS);
+  lampsGlow.instanceMatrix = lamps.instanceMatrix; lampsGlow.count = 0; ride(lampsGlow, lamps, false);
+  const facesGlow = new THREE.InstancedMesh(props.face, faceM, MAX_SIGNS);
+  facesGlow.instanceMatrix = signs.instanceMatrix; facesGlow.count = 0; ride(facesGlow, faces, false);
+  const signsOcc = new THREE.InstancedMesh(props.sign, occM, MAX_SIGNS);
+  signsOcc.instanceMatrix = signs.instanceMatrix; signsOcc.count = 0; ride(signsOcc, signs, true);
+  /** where the roadside's lights are (the ghost test's eyes): the lamps' glass, then the signs' faces — x, y, z a light */
+  const LP = new Float32Array((MAX_LAMPS + MAX_SIGNS) * 3), ONE3 = new THREE.Vector3(1, 1, 1);
 
   // ---- the skid trails
   const skidG = new THREE.BufferGeometry();
@@ -437,7 +562,9 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
     hemi.color.set(L.hemiSky); hemi.groundColor.set(L.hemiGround); hemi.intensity = L.hemi;
     sun.color.set(L.sunColor); sun.intensity = L.sun; sun.castShadow = !night;
     renderer.shadowMap.enabled = !night;
-    surfM.color.set(L.road); wallM.color.set(L.wall); partU.uPier.value.set(L.pier); partU.uTower.value.set(L.tower); partU.uCable.value.set(L.cable);
+    surfM.color.set(L.road); wallM.color.set(L.wall).multiplyScalar(L.concK); partU.uPier.value.set(L.pier); partU.uTower.value.set(L.tower); partU.uCable.value.set(L.cable);
+    roadU.uNight.value = night ? 1 : 0; roadU.uAsK.value = L.asK;
+    propU.uPole.value.set(L.pole); propU.uGlass.value.set(L.glass); propU.uDark.value.set(L.dark); pools.visible = night;
     topDay.visible = !night; topNight.visible = night; topGlow.visible = night; glow.visible = night;
     nightU.value = night ? 1 : 0;
     if (car) { car.lampMat.color.setScalar(night ? 1 : 0.62); if (lampGlow) lampGlow.visible = night; car.paint.emissive.copy(paintC).multiplyScalar(night ? 0.42 : 0); }
@@ -479,7 +606,7 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
   // a sample → its place (metres, three's axes: x right, z = −up-the-screen), its heading, its half width; before the road's first sample: straight back
   // (ZERO GARBAGE: every number that changes in a frame lives in a typed array or a local — a float written to a closure's variable or a
   //  fresh object's field is a new box on the heap, 20 KB a frame before this)
-  const SM = new Float64Array(4), NUM = new Float64Array(2);          // SM: x, z, heading, half width · NUM: [0] the shake
+  const SM = new Float64Array(4), NUM = new Float64Array(2);          // SM: x, z, heading, half width · NUM: [0] the shake · [1] the calm camera's eased lead
   /** THE STUTTER METER's clocks (the lab reads them): [0] when the road's window was last rebuilt · [1] when a picture was last uploaded (ms) */
   const WORK = new Float64Array(2);
   function sample(k) {
@@ -498,7 +625,8 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
     const ox = SM[0], oz = SM[1];
     const sp = surfG.attributes.position.array, sn = surfG.attributes.normal.array, su = surfG.attributes.uv.array;
     const wp = wallG.attributes.position.array, wn = wallG.attributes.normal.array, tp = topG.attributes.position.array, tn = topG.attributes.normal.array;
-    let np = 0, bridge = -1;
+    const sl = surfG.attributes.aLane.array, wu = wallG.attributes.uv.array, reach = LAMP_HEAD.reach, headY = LAMP_HEAD.y;
+    let np = 0, bridge = -1, nl = 0, ng = 0;
     for (let s = 0; s < NS; s++) {
       const k = k0 + s; sample(k);
       const sx = SM[0], sz = SM[1], sa = SM[2], rx = Math.cos(sa), rz = Math.sin(sa), x = sx - ox, z = sz - oz, e = SM[3] + SHOULDER, o = e + WALL_T;
@@ -506,7 +634,10 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
       let i = s * 6;
       sp[i] = x - rx * e; sp[i + 1] = 0; sp[i + 2] = z - rz * e; sp[i + 3] = x + rx * e; sp[i + 4] = 0; sp[i + 5] = z + rz * e;
       sn[i] = 0; sn[i + 1] = 1; sn[i + 2] = 0; sn[i + 3] = 0; sn[i + 4] = 1; sn[i + 5] = 0;
-      su[s * 4] = 0; su[s * 4 + 1] = k * STEP_M / 8; su[s * 4 + 2] = 1; su[s * 4 + 3] = k * STEP_M / 8;
+      // the asphalt tiles in the WORLD (it never bends with the road); THE PAINT rides its own numbers: metres from the centre line ·
+      // the rule's half width · metres along
+      su[s * 4] = (sx - rx * e) / TILE_A; su[s * 4 + 1] = (sz - rz * e) / TILE_A; su[s * 4 + 2] = (sx + rx * e) / TILE_A; su[s * 4 + 3] = (sz + rz * e) / TILE_A;
+      sl[i] = -e; sl[i + 1] = SM[3]; sl[i + 2] = k * STEP_M; sl[i + 3] = e; sl[i + 4] = SM[3]; sl[i + 5] = k * STEP_M;
       // the walls: [left outer: bottom, top] [left inner: top, bottom] [right inner: bottom, top] [right outer: top, bottom] [underside: left, right]
       i = s * 30;
       put(wp, wn, i, x - rx * o, -DECK_T, z - rz * o, -rx, 0, -rz); put(wp, wn, i + 3, x - rx * o, WALL_H, z - rz * o, -rx, 0, -rz);
@@ -514,12 +645,37 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
       put(wp, wn, i + 12, x + rx * e, 0, z + rz * e, -rx, 0, -rz); put(wp, wn, i + 15, x + rx * e, WALL_H, z + rz * e, -rx, 0, -rz);
       put(wp, wn, i + 18, x + rx * o, WALL_H, z + rz * o, rx, 0, rz); put(wp, wn, i + 21, x + rx * o, -DECK_T, z + rz * o, rx, 0, rz);
       put(wp, wn, i + 24, x - rx * o, -DECK_T, z - rz * o, 0, -1, 0); put(wp, wn, i + 27, x + rx * o, -DECK_T, z + rz * o, 0, -1, 0);
+      // (the concrete: along the road · up the wall — in tiles)
+      const ua = k * STEP_M / TILE_C, j = s * 20;
+      wu[j] = ua; wu[j + 1] = 0; wu[j + 2] = ua; wu[j + 3] = V_TOP; wu[j + 4] = ua; wu[j + 5] = V_TOP + V_T; wu[j + 6] = ua; wu[j + 7] = V_TOP + V_T + V_IN; wu[j + 8] = ua; wu[j + 9] = 0;
+      wu[j + 10] = ua; wu[j + 11] = V_IN; wu[j + 12] = ua; wu[j + 13] = V_IN + V_T; wu[j + 14] = ua; wu[j + 15] = V_IN + V_T + V_TOP; wu[j + 16] = ua; wu[j + 17] = 0; wu[j + 18] = ua; wu[j + 19] = (o + o) / TILE_C;
       // the barrier tops: left (outer, inner), right (inner, outer)
       i = s * 12;
       const ty = WALL_H + 0.02;
       put(tp, tn, i, x - rx * o, ty, z - rz * o, 0, 1, 0); put(tp, tn, i + 3, x - rx * e, ty, z - rz * e, 0, 1, 0); put(tp, tn, i + 6, x + rx * e, ty, z + rz * e, 0, 1, 0); put(tp, tn, i + 9, x + rx * o, ty, z + rz * o, 0, 1, 0);
       const onBridge = k >= 0 && k < C.n && C.pb[k & MASK] === 1;
       if (onBridge && bridge < 0) bridge = k;
+      if (k >= 0 && k < C.n) {
+        // THE CHEVRONS (the course's own `pt`: the same for every player): a sign on the OUTSIDE of the corner, facing the oncoming car
+        const pt = C.pt[k & MASK];
+        if (pt !== 0 && ng < MAX_SIGNS) {
+          const d = (o - 0.6 + SIGN_HALF) * (pt > 0 ? -1 : 1), gx = sx + rx * d, gz = sz + rz * d;
+          Q.setFromAxisAngle(YUP, Math.PI / 2 - sa * SIGN_YAW);
+          M4.compose(V.set(gx, SIGN_Y, gz), Q, ONE3); signs.setMatrixAt(ng, M4); signDir[ng] = pt;
+          LP[(MAX_LAMPS + ng) * 3] = gx; LP[(MAX_LAMPS + ng) * 3 + 1] = SIGN_Y + FACE.y; LP[(MAX_LAMPS + ng) * 3 + 2] = gz;
+          ng++;
+        }
+        // THE STREET LAMPS: one a side every 48 m, the two sides staggered (none on a bridge: it has its towers); its arm over the edge line
+        const lm = k % LAMP_EVERY;
+        if (!onBridge && (lm === 0 || lm === LAMP_EVERY / 2) && nl < MAX_LAMPS) {
+          const sd = lm === 0 ? -1 : 1, d = (e + WALL_T / 2) * sd, lx = sx + rx * d, lz = sz + rz * d, hx = lx - rx * sd * reach, hz = lz - rz * sd * reach;
+          Q.setFromAxisAngle(YUP, Math.atan2(rx * sd, rz * sd));
+          M4.compose(V.set(lx, WALL_H, lz), Q, ONE3); lamps.setMatrixAt(nl, M4);
+          M4.compose(V.set(hx, 0.05, hz), Q, ONE3); pools.setMatrixAt(nl, M4);
+          LP[nl * 3] = hx; LP[nl * 3 + 1] = WALL_H + headY; LP[nl * 3 + 2] = hz;
+          nl++;
+        }
+      }
       // a pier under the deck every 32 m: a column + a cap beam across (a bridge hangs: none under it)
       if (!onBridge && ((k % PIER_EVERY) + PIER_EVERY) % PIER_EVERY === 0 && np < MAX_PIERS * 2) {
         Q.setFromAxisAngle(YUP, -sa);
@@ -546,8 +702,10 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
         part(np++, x, top / 2, bz - len + stay / 2, CABLE_T, CABLE_T, stayLen, -slope, 2);                 // the far stay
       }
     }
-    for (const g of [surfG, wallG, topG]) { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; }
-    surfG.attributes.uv.needsUpdate = true;
+    surfG.attributes.position.needsUpdate = true; surfG.attributes.normal.needsUpdate = true; wallG.attributes.position.needsUpdate = true; wallG.attributes.normal.needsUpdate = true; topG.attributes.position.needsUpdate = true; topG.attributes.normal.needsUpdate = true;
+    surfG.attributes.uv.needsUpdate = true; surfG.attributes.aLane.needsUpdate = true; wallG.attributes.uv.needsUpdate = true;
+    lamps.count = nl; pools.count = nl; lampsGlow.count = nl; signs.count = ng; faces.count = ng; facesGlow.count = ng; signsOcc.count = ng;
+    lamps.instanceMatrix.needsUpdate = true; pools.instanceMatrix.needsUpdate = true; signs.instanceMatrix.needsUpdate = true; props.face.attributes.aDir.needsUpdate = true;
     parts.count = np; parts.instanceMatrix.needsUpdate = true; partG.attributes.aKind.needsUpdate = true;
     WORK[0] = performance.now();
   }
@@ -573,8 +731,9 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
     glP[o + 6] = mx - ax + bx; glP[o + 7] = my - ay + by; glP[o + 8] = mz - az + bz; glP[o + 9] = mx + ax + bx; glP[o + 10] = my + ay + by; glP[o + 11] = mz + az + bz;
   }
   /** a picture → a texture ON THE GPU (uploaded now: the warm-up's work, never a frame's) */
-  function upload(im, srgb, repeat, mips) {
+  function upload(im, srgb, repeat, mips, aniso = 1) {
     const t = new THREE.Texture(im);
+    t.anisotropy = Math.min(aniso, renderer.capabilities.getMaxAnisotropy());
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
     t.generateMipmaps = mips; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
@@ -584,9 +743,9 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
     return t;
   }
   const meter = { calls: 0, tris: 0 };
-  let testBox = null;
+  let testBox = null, roadIn = false, roadPics = 0;
   const view = {
-    canvas, renderer,
+    canvas, renderer, scene,
     size(W, H, capDpr = 3) {
       w = Math.max(1, W); h = Math.max(1, H); dpr = Math.min(devDpr, capDpr);
       renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
@@ -607,17 +766,25 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
       for (let i = 0; i < 4; i++) if (!skyTex[l][i]) jobs.push(loadPicture(`${SKY_URL}${SKY[l][i].file}?v=${ART_REV}`).then(im => { skyTex[l][i] = upload(im, true, false, true); }, () => {}));
       if (!cloudTex) jobs.push(loadPicture(`${SKY_URL}${CLOUD_ATLAS.file}?v=${ART_REV}`).then(im => { cloudTex = upload(im, false, false, true); cloudU.tC.value = cloudTex; }, () => {}));
       if (!rippleTex) jobs.push(loadPicture(`${WATER_URL}?v=${ART_REV}`).then(im => { rippleTex = upload(im, false, true, true); waterU.tN.value = rippleTex; }, () => {}));
+      // THE ROAD's pictures (P2B): the asphalt (its colour + its roughness in the alpha), its normal map, the concrete + its normal map
+      // — and the chevrons' own picture, uploaded here too. A picture that will not load leaves its plain stand-in.
+      if (!roadIn) {
+        const one = (file, srgb, set) => loadPicture(`${ROAD_URL}${file}?v=${ROAD_REV}`).then(im => { set(upload(im, srgb, true, true, 8)); roadPics++; }, () => {});
+        jobs.push(one('asphalt.webp', true, t => { surfM.map = t; }), one('asphalt-normal.webp', false, t => { surfM.normalMap = t; }), one('concrete.webp', true, t => { wallM.map = t; partU.tConc.value = t; }), one('concrete-normal.webp', false, t => { wallM.normalMap = t; }));
+        renderer.initTexture(signTex); WORK[1] = performance.now();
+        roadIn = true;
+      }
       await Promise.all(jobs);
       PAL[0] = -1;
-      return skyTex[l].every(Boolean) && !!cloudTex && !!rippleTex;
+      return skyTex[l].every(Boolean) && !!cloudTex && !!rippleTex && roadPics === 4;
     },
     setLook(l) { if (l !== look && LOOKS[l]) { look = l; applyLook(); } },
     look: () => look,
     setPaint, setCar,
     /** a new run: its road */
-    reset(course) { C = course; base = -1e9; tgtSet = false; NUM[0] = 0; skT.fill(-100); skidG.attributes.aT.needsUpdate = true; skOn = false; },
+    reset(course) { C = course; base = -1e9; tgtSet = false; NUM[0] = 0; NUM[1] = 0; skT.fill(-100); skidG.attributes.aT.needsUpdate = true; skOn = false; },
     /** the car is out: a short shake */
-    bump() { NUM[0] = 1; },
+    bump() { if (!CALM) NUM[0] = 1; },
     /**
      * ONE FRAME. d = the drawn car, a typed record (DRAWN — the lab writes it, never a new object): x, y (metres, the engine's axes), h, v
      * (radians, clockwise from up), idx (its sample), spd (m / s), out (0 | 1), t (seconds — the picture's clock), dt (seconds since the
@@ -632,12 +799,14 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
       if (dstage !== PAL[0] || dfade !== PAL[1]) { PAL[0] = dstage; PAL[1] = dfade; paintStage(dstage, dfade); }
       // the car — where the latest tick put it, never smoothed
       const cx = dx0, cz = -dy0, slip = dh - dv;
-      car.group.position.set(cx, 0, cz); car.group.rotation.set(0, -dh, Math.max(-0.09, Math.min(0.09, slip * 0.16)));
+      car.group.position.set(cx, 0, cz); car.group.rotation.set(0, -dh, CALM ? 0 : Math.max(-0.09, Math.min(0.09, slip * 0.16)));
       const roll = dspd * dt / car.radius;
       for (let i = 0; i < 4; i++) car.wheels[i].rotation.x -= roll;
       // the camera: ahead of the car up the screen, leaning to where the road goes (the sample ~26 m on), eased
       sample(didx + 52);
-      const lead = Math.max(-11, Math.min(11, (SM[0] - cx) * 0.62));
+      const leadNow = Math.max(-LEAD_MAX, Math.min(LEAD_MAX, (SM[0] - cx) * LEAD_K));
+      if (CALM) NUM[1] = tgtSet ? NUM[1] + (leadNow - NUM[1]) * (1 - Math.exp(-dt * LEAD_EASE)) : leadNow;
+      const lead = CALM ? NUM[1] : leadNow;
       want.set(cx + lead, 0, cz - camDist * 0.14);
       if (!tgtSet) { tgt.copy(want); tgtSet = true; }
       else { const k = 1 - Math.exp(-dt * 5.5); tgt.x += (want.x - tgt.x) * k; tgt.z += (want.z - tgt.z) * (1 - Math.exp(-dt * 14)); }
@@ -651,6 +820,7 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
       else { sun.position.copy(SUN_DIR).multiplyScalar(80); }
       // the skid trails: a quad a frame from each rear wheel while the car slides (its REAL wheels: the model's hubs, turned by the heading)
       const ch = Math.cos(dh), shh = Math.sin(dh), sliding = (slip > 0.1 || slip < -0.1) && !dout;
+      roadU.uCar.value.set(cx, cz); roadU.uCarF.value.set(shh, -ch);            // (NIGHT GLOSS: where the car's lamps lie on the wet deck)
       for (let r = 0; r < 2; r++) {
         const lx = car.rear[r][0], lz = car.rear[r][1], wx = cx + lx * ch - lz * shh, wz = cz + lx * shh + lz * ch;
         if (sliding && skOn) {
@@ -695,12 +865,19 @@ export function createView({ canvas, car: car0, antialias = null, glow: glowMode
     work: WORK,
     programs: () => (renderer.info.programs ? renderer.info.programs.length : 0),
     info: () => ({ look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
-      band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
+      band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, lamps: lamps.count, signs: signs.count, roadPics, props: !!props.real, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
     /** THE GHOST TEST's eyes: how far each twin's world matrix (as the glow pass DREW it) is from its original's — 0 = it rides it;
      *  + the colours that glow (sRGB 0 … 255: what a visible glow source looks like in the picture) */
     twins: () => TW.map((m, i) => { let d = 0; const a = m.matrixWorld.elements, b = TO[i].matrixWorld.elements; for (let k = 0; k < 16; k++) d = Math.max(d, Math.abs(a[k] - b[k])); return { occluder: m.material === occM, off: d }; }),
     glowColors: () => [[PINK >> 16, (PINK >> 8) & 255, PINK & 255], [CYAN >> 16, (CYAN >> 8) & 255, CYAN & 255]],
-    glowMode: GLOW_OLD ? 'p2a' : GLOW_FLAT ? 'flat' : 'occluded',
+    /** … and where the roadside's small lights stand on screen (px): the lamps' glass, the chevrons' faces — [x, y, 0 a lamp | the sign's `pt`] */
+    lights: () => { const out = []; for (let i = 0; i < MAX_LAMPS + MAX_SIGNS; i++) { if (i < MAX_LAMPS ? i >= lamps.count : i - MAX_LAMPS >= signs.count) continue; V.set(LP[i * 3], LP[i * 3 + 1], LP[i * 3 + 2]).project(cam); if (V.z < 1) out.push([(V.x + 1) / 2 * w, (1 - V.y) / 2 * h, i < MAX_LAMPS ? 0 : signDir[i - MAX_LAMPS]]); } return out; },
+    signTex,
+    glowMode: GLOW_OLD ? 'p2a' : GLOW_FLAT ? 'flat' : 'occluded', calm: CALM,
+    /** the camera's target on the ground (metres: x right, z = −up the screen) — the camera test's eyes */
+    camAt: () => [tgt.x, tgt.z],
+    /** … and where the camera itself stands (x, z) — its shake is its distance from its own line */
+    camPos: () => [cam.position.x, cam.position.z],
     /** THE GHOST TEST's wall: a tall dark box across the road at (x, z) — it hides a stretch of both tubes in the main picture; with
      *  the occluders in, their glow is hidden with them (a test's prop: never in a run) */
     testWall(x, z) {

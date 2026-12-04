@@ -1,7 +1,7 @@
 // SIDEWAYS — THE GHOST BOTS (P1 — docs/sideways.md "THE SIM"): whole runs before pixels. PURE + INTEGERS ONLY (a bot's run is the same
 // in Node, Chromium and WebKit: the cross-engine sweep plays them). A bot only ever answers THE INPUT for the next tick (0 · 1 held — or,
-// in SPLIT, 2 left · 3 right) — it plays through THE engine's tick, and it knows THE STEERING its run has (P2A): in ROAD-AHEAD + NEXT it
-// asks the engine which way a press would turn (pressSide); in SPLIT it picks the half of the screen itself.
+// with TWO THUMBS, 2 left · 3 right) — it plays through THE engine's tick, and it knows THE STEERING its run has: with ONE THUMB it
+// asks the engine which way a press would turn (pressSide); with TWO THUMBS it picks the half of the screen itself.
 //   THE ACE     looks ahead: every tick it tries "hold" and "let go" now, then a few simple drivers, a second and a half up the road, and
 //               keeps the one that stays furthest from the edge. It proves the road: a corner the ace can't take is an impossible corner.
 //   THE SKILLS  the same eyes, a human's hands: a bot decides for `lag` ticks from now (it anticipates, as a player does) and its thumb
@@ -10,16 +10,22 @@
 import { step, copyCar, createCar, createRun, resetRun, tick, resultOf, logOf, pressSide, ST_RUN } from './engine.js';
 import { MASK } from './course.js';
 import { seedRng, nextRng } from '../lightsout/rng.js';
-import { DS, DEG, TUNE, IN_NONE, IN_HOLD, IN_LEFT, IN_RIGHT, STEER_SPLIT } from './tuning.js';
+import { DS, DEG, TUNE, IN_NONE, IN_HOLD, IN_LEFT, IN_RIGHT, STEER_TWO } from './tuning.js';
 
 /** the timing a skill has: decide `lag` ticks ahead, land within ± `noise` ticks (a tick = 16.7 ms), never two flips of the thumb within
- *  `gap` ticks (no human dabs at 15 a second: even the ace holds or lets go for a tenth of a second) */
+ *  `gap` ticks (no human dabs at 15 a second: even the ace holds or lets go for a tenth of a second).
+ *  P2B — RE-RANKED TO REAL THUMBS (LIGHTS OUT P7's lesson; docs/sideways.md "THE RETUNE"): the owner's FIRST run lasted 187 s where P2A's
+ *  `decent` bot lasted 165 — a real first-timer plays like at least that bot. So every profile moved up a rung, by NAME (the hands are P2A's):
+ *    first   a REAL FIRST-TIMER      = P2A's `decent` hands (± 50 ms)
+ *    decent  a REAL DECENT PLAYER    = P2A's `sharp` hands (± 17 ms)
+ *    great   a GREAT run             = new: quicker than any P2A skill (decides 2 ticks ahead, ± 1 tick)
+ *    novice  somebody who has never played a phone game = P2A's `casual` hands (± 83 ms) — a floor, not a target */
 export const SKILLS = Object.freeze({
   ace: Object.freeze({ lag: 0, noise: 0, gap: 6 }),
-  sharp: Object.freeze({ lag: 3, noise: 1, gap: 8 }),
-  decent: Object.freeze({ lag: 5, noise: 3, gap: 9 }),
-  casual: Object.freeze({ lag: 8, noise: 5, gap: 10 }),
-  rookie: Object.freeze({ lag: 11, noise: 8, gap: 12 }),
+  great: Object.freeze({ lag: 2, noise: 1, gap: 7 }),
+  decent: Object.freeze({ lag: 3, noise: 1, gap: 8 }),
+  first: Object.freeze({ lag: 5, noise: 3, gap: 9 }),
+  novice: Object.freeze({ lag: 8, noise: 5, gap: 10 }),
 });
 
 /** the simple drivers the look-ahead tries: [how far up the road it aims (ticks of driving), how far off before it presses (A16), how hard it steers back to the middle] */
@@ -30,7 +36,7 @@ const HORIZON = 90;
 function simple(K, C, D) {
   const look = Math.floor(D[0] * K.spd / DS);
   const err = C.ph[(K.idx + look) & MASK] - K.h - ((K.lat * D[2]) >> 4);
-  if (C.T.steer === STEER_SPLIT) {
+  if (C.T.steer === STEER_TWO) {
     // SPLIT: the thumb picks the side of the error; held: until the error on that side is gone
     if (K.held) return K.side * err > 0 ? K.inp : IN_NONE;
     return err > D[1] ? IN_RIGHT : err < 0 - D[1] ? IN_LEFT : IN_NONE;
@@ -44,7 +50,7 @@ const S = createCar();
  *  thumb where it is). The thumb changed = let go when held; a press when not (SPLIT: a press on the left, a press on the right).
  *  `since` = ticks since the thumb last changed; the drivers it imagines keep the same `gap` */
 function best(K, C, since, gap) {
-  const split = C.T.steer === STEER_SPLIT, tries = split && !K.held ? 3 : 2;
+  const split = C.T.steer === STEER_TWO, tries = split && !K.held ? 3 : 2;
   let pick = K.inp, top = -1;
   for (let a = 0; a < tries; a++) {
     const first = a === 0 ? K.inp : K.held ? IN_NONE : split ? (a === 1 ? IN_LEFT : IN_RIGHT) : IN_HOLD;   // (the thumb as it is, first: a tie keeps it)

@@ -4,9 +4,9 @@
 // that is not the seed's, a clock or a frame time (tests/sideways-engine.test.mjs lints these three files). Positions are fixed point
 // (FP a metre), angles A16 (the direction table: tables.js), every division is of small integers through Math.floor / a shift.
 //
-// THE DRIFT: the car drives itself at its stage's speed. HELD → its HEADING turns to THE STEERING's side (ROAD-AHEAD: toward where the road
-// goes a short way ahead · NEXT: toward the next corner — both taken at the PRESS and kept for the whole hold · SPLIT: the thumb's half of
-// the screen, as it is now); the direction it MOVES only closes a share of its gap to the heading every tick (GRIP) — so
+// THE DRIFT: the car drives itself at its stage's speed. HELD → its HEADING turns to THE STEERING's side (ONE THUMB — ROAD-AHEAD: toward
+// where the road goes a short way ahead, taken at the PRESS and kept for the whole hold · TWO THUMBS — SPLIT: the thumb's half of the
+// screen, as it is now); the direction it MOVES only closes a share of its gap to the heading every tick (GRIP) — so
 // the car SLIDES, nose into the corner. RELEASED → the turning stops, the slide settles straight, and the heading eases onto the road's
 // own direction (THE STRAIGHTEN — it lines the car up on a straight; it is far too slow to take a corner). OUT = the car's centre past
 // the road's painted edge (+ THE GRACE). The score = CORNERS CLEARED.
@@ -19,7 +19,7 @@
 //   pressSide(K, C) (the side a press would take now) · inputOf(T, inp) (an input as the run's steering reads it)
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { createCourse, resetCourse, ensure, MASK } from './course.js';
-import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_HOLD, IN_LEFT, IN_RIGHT, STEER_ROAD, STEER_SPLIT } from './tuning.js';
+import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_HOLD, IN_LEFT, IN_RIGHT, STEER_TWO } from './tuning.js';
 
 export const ST_RUN = 0, ST_OUT = 1, ST_CEILING = 2;
 const HALF = 1 << (SIN_SHIFT - 1);
@@ -45,19 +45,18 @@ function mix(h, n) { return Math.imul(h ^ (n | 0), 0x01000193) >>> 0; }
 
 /** an input as the run's steering reads it: SPLIT knows only a side (2 | 3 — a hold with no side is no hold); the others only "held" */
 export function inputOf(T, inp) {
-  if (T.steer === STEER_SPLIT) return inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE;
+  if (T.steer === STEER_TWO) return inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE;
   return inp ? IN_HOLD : IN_NONE;
 }
 
 /**
- * THE SIDE A PRESS WOULD TAKE NOW (+1 right, −1 left) — ROAD-AHEAD + NEXT (SPLIT's side is the thumb's).
- * ROAD-AHEAD: the look-ahead point = the centre line `look` metres up the road from the car's sample; its side of the NOSE's own line =
+ * THE SIDE A PRESS WOULD TAKE NOW (+1 right, −1 left) — ONE THUMB's rule, ROAD-AHEAD (TWO THUMBS' side is the thumb's).
+ * The look-ahead point = the centre line `look` metres up the road from the car's sample; its side of the NOSE's own line =
  * the sign of a cross product (the point's sideways distance from that line, FP). Inside the deadband the car is already lined up: the
  * upcoming corner's side (P1's rule).
  */
 export function pressSide(K, C) {
   const T = C.T, m = K.idx & MASK;
-  if (T.steer !== STEER_ROAD) return C.ps[m];
   const p = (K.idx + (T.look > 40 ? 40 : T.look) * PER_M) & MASK, dx = C.px[p] - K.x, dy = C.py[p] - K.y;
   const cr = (dx * cosA(K.h) - dy * sinA(K.h)) >> SIN_SHIFT;
   return cr > T.dead ? 1 : cr < -T.dead ? -1 : C.ps[m];
@@ -68,9 +67,9 @@ export function step(K, C, inp) {
   if (K.st !== ST_RUN) return;
   const T = C.T;
   K.t++;
-  // ---- THE INPUT. ROAD-AHEAD + NEXT: the side is taken at the press and kept for the hold. SPLIT: the thumb's half, as it is now
+  // ---- THE INPUT. ONE THUMB: the side is taken at the press and kept for the hold. TWO THUMBS: the thumb's half, as it is now
   if (inp !== IN_NONE) {
-    if (T.steer === STEER_SPLIT) K.side = inp === IN_RIGHT ? 1 : -1;
+    if (T.steer === STEER_TWO) K.side = inp === IN_RIGHT ? 1 : -1;
     else if (!K.held) K.side = pressSide(K, C);
   }
   K.held = inp !== IN_NONE ? 1 : 0; K.inp = inp;
@@ -177,7 +176,7 @@ export function replay(seed, log, T = TUNE, R = createRun(), stopAt = 0) {
 export function tuneOf(over = {}) {
   const T = { ...TUNE };
   for (const k of Object.keys(TUNE)) { const v = over[k]; if (Number.isInteger(v) && v >= 0 && v <= 100000) T[k] = v; }
-  if (T.steer > 2) T.steer = TUNE.steer;
+  if (T.steer > 1) T.steer = TUNE.steer;
   return Object.freeze(T);
 }
 export { FP, DS, TUNE, LOG_V };

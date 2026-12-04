@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""SIDEWAYS P2A — THE FILES IN (docs/sideways.md "THE ASSETS"): COPIES the owner's delivered pictures into the repo, small. The originals
+"""SIDEWAYS P2A + P2B — THE FILES IN (docs/sideways.md "THE ASSETS"): COPIES the owner's delivered pictures into the repo, small. The originals
 (Downloads\\grok\\sideways\\ by default) are only READ — never moved, renamed or edited. FREEFALL's pattern (build-freefall-assets.py).
 
-    python -P -E scripts/build-sideways-assets.py [source folder] [--only=sky,clouds]
+    python -P -E scripts/build-sideways-assets.py [source folder] [--only=sky,clouds,road]
     (-P -E: nothing is imported from the script's folder / the working folder / the environment; numpy lives in the user's site-packages,
      which -I would hide)
 
@@ -22,8 +22,20 @@
         without a second look at the picture — and the atlas's cells (how much of its cell each cloud fills).
   assets/sideways/sky/CREDITS.md — "made with Grok for this game".
   THE WATER's ripple map is FREEFALL's (assets/freefall/fx/water-normal.webp — reused, no copy).
+  THE ROAD (P2B) → assets/sideways/road/ — textures\\ (ambientCG, CC0 — its notes.txt):
+        asphalt.webp          Asphalt 023 S: the COLOUR in RGB + the ROUGHNESS in the alpha (one picture, one sampler), 512 x 512
+        asphalt-normal.webp   its normal map (OpenGL: +Y up — three.js's), 512 x 512
+        concrete.webp         Concrete 034: the colour, 512 x 256 (the delivery's is 2 : 1)     concrete-normal.webp   its normal map, 256 x 128
+        (1K in the delivery: a tile is a few metres of road seen from 65 m — at the phone's 3x a 512 tile is already drawn smaller than
+         itself. The concrete's ROUGHNESS map is not shipped: the barriers + piers are lit matte, there is no gloss for it to shape.)
+        Each tile is checked to WRAP (its left / right + top / bottom edges agree as closely as two neighbouring columns inside it).
+  THE LAMP + THE SIGN (P2B) → assets/sideways/models/lamp.glb · sign.glb — models\\ (Kenney, CC0): the owner's files BYTE FOR BYTE
+        (street-lamp-kenney-light-curved.glb · sign-gantry-kenney-sign-highway-wide.glb). Their colour is a palette picture the files only
+        NAME (Textures/colormap.png — not in the delivery): the view colours them itself, by the palette cell each face points at.
+  assets/sideways/road/CREDITS.md + assets/sideways/models/CREDITS.md (the Kenney lines added) — CC0: no credit is required, the
+        courtesy lines are kept (and shown on the lab's panel: a .md never ships).
 """
-import sys, os, json
+import sys, os, json, shutil, struct
 import numpy as np
 from PIL import Image
 
@@ -38,6 +50,8 @@ ONLY = next((a[7:].split(',') for a in sys.argv[1:] if a.startswith('--only=')),
 OUT = os.path.join(ROOT, 'assets', 'sideways', 'sky')
 DATA = os.path.join(ROOT, 'js', 'games', 'sideways', 'sky-data.js')
 os.makedirs(OUT, exist_ok=True)
+ROAD = os.path.join(ROOT, 'assets', 'sideways', 'road')
+MODELS = os.path.join(ROOT, 'assets', 'sideways', 'models')
 want = lambda step: ONLY is None or step in ONLY
 kb = lambda p: f'{os.path.getsize(p) / 1024:.0f} KB'
 
@@ -218,8 +232,81 @@ def write_data(sky_data, cloud_data):
     print(f'  → {os.path.relpath(DATA, ROOT)}')
 
 
-if ONLY is not None and not (want('sky') and want('clouds')):
-    sys.exit('sky-data.js is written from BOTH steps: run the script whole (no --only), or with --only=sky,clouds')
+ROAD_TEX = [
+    # (the delivery's file, ours, size, how it is saved)
+    ('textures/road-asphalt023s-1k-color.jpg', 'asphalt.webp', 512, 'colour+rough', 'textures/road-asphalt023s-1k-roughness.jpg'),
+    ('textures/road-asphalt023s-1k-normalGL.jpg', 'asphalt-normal.webp', 512, 'normal', None),
+    ('textures/concrete-034-1k-color.jpg', 'concrete.webp', 512, 'colour', None),
+    ('textures/concrete-034-1k-normalGL.jpg', 'concrete-normal.webp', 256, 'normal', None),
+]
+ROAD_MODELS = [('models/street-lamp-kenney-light-curved.glb', 'lamp.glb'), ('models/sign-gantry-kenney-sign-highway-wide.glb', 'sign.glb')]
+
+
+def wraps(a, name):
+    """a tile must WRAP: its two outer columns (and rows) may differ no more than neighbours inside it do (× 2 + 2 levels)"""
+    f = a.astype(np.float32)
+    inner = float(np.abs(f[:, 1:] - f[:, :-1]).mean()); seam_x = float(np.abs(f[:, 0] - f[:, -1]).mean()); seam_y = float(np.abs(f[0] - f[-1]).mean())
+    assert seam_x <= inner * 2 + 2 and seam_y <= inner * 2 + 2, f'{name}: the tile does not wrap (seam {seam_x:.1f} / {seam_y:.1f} levels, neighbours inside {inner:.1f})'
+    return inner, seam_x, seam_y
+
+
+def road():
+    os.makedirs(ROAD, exist_ok=True)
+    said = []
+    for rel, name, size, kind, extra in ROAD_TEX:
+        im = Image.open(art_src.need(os.path.join(SRC, *rel.split('/')))).convert('RGB')
+        assert im.size[0] == 1024 and im.size[1] in (1024, 512), f'{rel}: {im.size}'
+        inner, sx, sy = wraps(np.asarray(im), rel)
+        tall = size * im.size[1] // im.size[0]
+        small = im.resize((size, tall), Image.LANCZOS)
+        out = os.path.join(ROAD, name)
+        if kind == 'colour+rough':
+            r = Image.open(art_src.need(os.path.join(SRC, *extra.split('/')))).convert('L')
+            assert r.size == im.size
+            rs = r.resize((size, tall), Image.LANCZOS)
+            Image.merge('RGBA', (*small.split(), rs)).save(out, 'WEBP', quality=70, alpha_quality=70, method=6, exact=True)
+            ra = np.asarray(rs).astype(np.float32)
+            said.append(f'roughness mean {ra.mean() / 255:.2f} (p5 {np.percentile(ra, 5) / 255:.2f} … p95 {np.percentile(ra, 95) / 255:.2f})')
+        elif kind == 'normal':
+            small.save(out, 'WEBP', quality=80, method=6, use_sharp_yuv=True)
+        else:
+            small.save(out, 'WEBP', quality=78, method=6)
+        m = np.asarray(small).reshape(-1, 3).astype(np.float64).mean(axis=0)
+        print(f'  {rel} → {os.path.relpath(out, ROOT)}  {size} × {tall}  {kb(out)}  mean rgb {m[0]:.0f} {m[1]:.0f} {m[2]:.0f} · it wraps (seam {sx:.1f} / {sy:.1f} levels, inside {inner:.1f})' + (f' · {said[-1]}' if kind == 'colour+rough' else ''))
+    for rel, name in ROAD_MODELS:
+        src = art_src.need(os.path.join(SRC, *rel.split('/')))
+        b = open(src, 'rb').read()
+        assert struct.unpack_from('<I', b, 0)[0] == 0x46546c67, f'{rel}: not a GLB'
+        j = json.loads(b[20:20 + struct.unpack_from('<I', b, 12)[0]].decode('utf8'))
+        tris = sum(j['accessors'][p['indices']]['count'] for m in j['meshes'] for p in m['primitives']) // 3
+        shutil.copyfile(src, os.path.join(MODELS, name))
+        print(f'  {rel} → assets/sideways/models/{name}  {len(b)} bytes, byte for byte · {tris} triangles · its palette picture is only named ({j["images"][0].get("uri")}): the view colours it')
+    with open(os.path.join(ROAD, 'CREDITS.md'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('# SIDEWAYS — the road\'s textures\n\n'
+                '- `asphalt.webp` (colour + roughness) · `asphalt-normal.webp`: **Asphalt 023 S by ambientCG.com (CC0)** — https://ambientcg.com/view?id=Asphalt023S\n'
+                '- `concrete.webp` · `concrete-normal.webp`: **Concrete 034 by ambientCG.com (CC0)** — https://ambientcg.com/view?id=Concrete034\n\n'
+                'Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) — no credit is required; these are courtesy lines.\n'
+                'Built by `scripts/build-sideways-assets.py` from the owner\'s delivery (`Downloads\\grok\\sideways\\textures\\`): resized 1024 → 512 / 256, the\n'
+                'asphalt\'s roughness packed into its colour picture\'s alpha. The concrete\'s roughness map is not shipped.\n')
+    # the models' CREDITS.md: the car's lines stay; the Kenney lines are written once
+    cp = os.path.join(MODELS, 'CREDITS.md')
+    txt = open(cp, encoding='utf-8').read()
+    if 'Kenney' not in txt:
+        with open(cp, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(txt.rstrip('\n') + '\n\n## The street lamp + the chevron sign\'s frame (P2B)\n\n'
+                    '`lamp.glb` (Kenney "City Kit (Roads)" light-curved) · `sign.glb` (Kenney "City Kit (Roads)" sign-highway-wide): **Kenney (www.kenney.nl), CC0** —\n'
+                    'https://kenney.nl/assets/city-kit-roads. CC0 1.0: no credit is required; a courtesy line. The files are the owner\'s delivery byte for\n'
+                    'byte (`Downloads\\grok\\sideways\\models\\`); the chevrons on the sign\'s face are drawn by the game.\n')
+
+
+if ONLY is not None and not (want('sky') and want('clouds')) and ONLY != ['road']:
+    sys.exit('sky-data.js is written from BOTH steps: run the script whole (no --only), or with --only=sky,clouds — or --only=road')
+if want('road'):
+    print('THE ROAD: the textures + the lamp + the sign'); road()
+    rt = sum(os.path.getsize(os.path.join(ROAD, f)) for f in os.listdir(ROAD) if f.endswith('.webp'))
+    print(f'assets/sideways/road: {rt / 1024:.0f} KB in all')
+if ONLY == ['road']:
+    sys.exit(0)
 print('THE 8 SKY STAGES'); S = sky()
 print('THE CLOUDS'); C = clouds()
 credits(); write_data(S, C)
