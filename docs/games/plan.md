@@ -1274,3 +1274,11 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - JET FLY-BYS: on hold. BEST STREAK + obstacles: later, maybe.
 - THE NEON MARK (the games-list icon): still open — the owner picks from new sketches later.
 - P3 split: 3A = the fixes + every visual effect · 3B = every sound + the music + the mix.
+
+## SIDEWAYS — after P3A + the sound (Dec 4)
+- P3A verdict: everything looks good.
+- THE iPHONE STUTTERS (the owner's 56 s day run: 59.9 fps, p99 21 ms, 40 frames over 20 ms — "road" 9 from our road rebuild, "frame" 31 with our code at ~1 ms = the GPU) → fixed in this pass.
+- GEAR UP: gear-up.mp3 is the DEFAULT; gear-up-reversed.mp3 on a lab switch (its punch timed to the shift) — the owner compares in game.
+- BACKFIRES vary: 1–4 pops mixed from the four files with small pitch/volume changes, sometimes ending on ONE BIG LOUD BANG (backfire-2); backfire-3 sounds weak → only a small trailing pop; each pop = its own flame (3A).
+- The crash's rail-hit may sound harsh (clipped in the original) — the owner judges it in game.
+- Sound is polish: the game works silently.
