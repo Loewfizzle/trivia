@@ -462,6 +462,9 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   const glowScene = new THREE.Scene();
   if (!GLOW_OLD) { glowScene.matrixAutoUpdate = false; glowScene.matrixWorldAutoUpdate = false; }
   const occM = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false });
+  // (ONE MATERIAL NEVER SERVES BOTH an instanced mesh and a plain one: three.js re-keys the material at every switch between the two —
+  //  3 KB of garbage a switch, a megabyte a second. The instanced occluders have their own; so do the instanced shadow casters.)
+  const occMI = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false });
   /** the twins (made once) + their originals: TW[i] rides TO[i] — its world matrix, this frame's, copied */
   const TW = [], TO = [];
   /** a twin in the glow's scene: an EMITTER (its own unlit material) or an OCCLUDER (occM: depth only, drawn first) */
@@ -486,7 +489,7 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   const parts = new THREE.InstancedMesh(partG, new THREE.ShaderMaterial({ vertexShader: PART_V, fragmentShader: PART_F, uniforms: partU, transparent: true }), MAX_PARTS);
   parts.frustumCulled = false; parts.count = 0; scene.add(parts);
   // (the towers hide a tube behind them: the parts' twin in the glow's depth — the SAME instance matrices, shared)
-  const partsOcc = new THREE.InstancedMesh(partG, occM, MAX_PARTS);
+  const partsOcc = new THREE.InstancedMesh(partG, occMI, MAX_PARTS);
   partsOcc.instanceMatrix = parts.instanceMatrix; partsOcc.count = 0; ride(partsOcc, parts, true);
 
   // ---- THE ROADSIDE (P2B): the lamps, their pools, the signs' frames, the chevrons' faces — FOUR instanced meshes, placed by the road's
@@ -505,11 +508,14 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   pools.renderOrder = 2;
   for (const m of [lamps, signs, faces, pools]) { m.frustumCulled = false; m.count = 0; scene.add(m); }
   lamps.castShadow = true; signs.castShadow = true;                          // (by day: a real shadow on the deck)
+  lamps.customDepthMaterial = signs.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });   // (their own: see occMI)
   const lampsGlow = new THREE.InstancedMesh(props.lamp, new THREE.ShaderMaterial({ vertexShader: PROP_V, fragmentShader: PROP_GLOW_F, uniforms: propU }), MAX_LAMPS);
   lampsGlow.instanceMatrix = lamps.instanceMatrix; lampsGlow.count = 0; ride(lampsGlow, lamps, false);
-  const facesGlow = new THREE.InstancedMesh(props.face, faceM, MAX_SIGNS);
+  // (THE BLOOM PASS DRAWS TWINS — a twin has ITS OWN material: one drawn to the canvas AND into the glow's target is re-keyed twice a frame,
+  //  the two have different output colour spaces)
+  const facesGlow = new THREE.InstancedMesh(props.face, new THREE.ShaderMaterial({ vertexShader: FACE_V, fragmentShader: FACE_F, uniforms: faceU, side: THREE.DoubleSide }), MAX_SIGNS);
   facesGlow.instanceMatrix = signs.instanceMatrix; facesGlow.count = 0; ride(facesGlow, faces, false);
-  const signsOcc = new THREE.InstancedMesh(props.sign, occM, MAX_SIGNS);
+  const signsOcc = new THREE.InstancedMesh(props.sign, occMI, MAX_SIGNS);
   signsOcc.instanceMatrix = signs.instanceMatrix; signsOcc.count = 0; ride(signsOcc, signs, true);
   /** where the roadside's lights are (the ghost test's eyes): the lamps' glass, then the signs' faces — x, y, z a light */
   const LP = new Float32Array((MAX_LAMPS + MAX_SIGNS) * 3), ONE3 = new THREE.Vector3(1, 1, 1);
@@ -868,7 +874,7 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
       band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, lamps: lamps.count, signs: signs.count, roadPics, props: !!props.real, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
     /** THE GHOST TEST's eyes: how far each twin's world matrix (as the glow pass DREW it) is from its original's — 0 = it rides it;
      *  + the colours that glow (sRGB 0 … 255: what a visible glow source looks like in the picture) */
-    twins: () => TW.map((m, i) => { let d = 0; const a = m.matrixWorld.elements, b = TO[i].matrixWorld.elements; for (let k = 0; k < 16; k++) d = Math.max(d, Math.abs(a[k] - b[k])); return { occluder: m.material === occM, off: d }; }),
+    twins: () => TW.map((m, i) => { let d = 0; const a = m.matrixWorld.elements, b = TO[i].matrixWorld.elements; for (let k = 0; k < 16; k++) d = Math.max(d, Math.abs(a[k] - b[k])); return { occluder: m.material === occM || m.material === occMI, off: d }; }),
     glowColors: () => [[PINK >> 16, (PINK >> 8) & 255, PINK & 255], [CYAN >> 16, (CYAN >> 8) & 255, CYAN & 255]],
     /** … and where the roadside's small lights stand on screen (px): the lamps' glass, the chevrons' faces — [x, y, 0 a lamp | the sign's `pt`] */
     lights: () => { const out = []; for (let i = 0; i < MAX_LAMPS + MAX_SIGNS; i++) { if (i < MAX_LAMPS ? i >= lamps.count : i - MAX_LAMPS >= signs.count) continue; V.set(LP[i * 3], LP[i * 3 + 1], LP[i * 3 + 2]).project(cam); if (V.z < 1) out.push([(V.x + 1) / 2 * w, (1 - V.y) / 2 * h, i < MAX_LAMPS ? 0 : signDir[i - MAX_LAMPS]]); } return out; },

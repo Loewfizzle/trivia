@@ -1,13 +1,14 @@
 # SIDEWAYS — the game's doc
 
-**NOT A GAME YET.** P1 + P2A (Dec 3 2026) = THE FEEL LAB only: the engine, the sim, one open test page. No GAMES row, no meta, no
+**NOT A GAME YET.** P1 + P2A + P2B (Dec 3 – 4 2026) = THE FEEL LAB only: the engine, the sim, one open test page. No GAMES row, no meta, no
 cartridge, no proof node, no server code. The owner's decisions: `docs/games/plan.md` "SIDEWAYS (Dec 3)" + "SIDEWAYS — the owner's
-decisions after P1 (Dec 3)". Game id `sw` (CSS prefix `sw-`; the code's folder is `js/games/sideways/` — `sw.js` at the root is the
+decisions after P1 (Dec 3)" + "SIDEWAYS — the owner's verdict after P2A (Dec 3)". Game id `sw` (CSS prefix `sw-`; the code's folder is `js/games/sideways/` — `sw.js` at the root is the
 service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
 | P1 — THE FEEL LAB | Dec 3 2026 | `docs/games/passes/sideways-p1.md` | the pure integer engine (the baked direction table, THE COURSE, THE DRIFT, THE REPLAY), THE SIM + the ghost bots, /sideways-lab (the input, the view by day + night, THE FEEL METER, the switches, THE REPLAY LINE), the real car |
+| P2B — THE TUNE + THE ROAD | Dec 4 2026 | `docs/games/passes/sideways-p2b.md` | THE GHOSTING found + proven gone (the glow's twins + a depth pre-pass) · THE STEERING = A PLAYER SETTING (TWO THUMBS · ONE THUMB; NEXT dropped; LOG V3) · THE RETUNE (the bots re-ranked to real thumbs, a fast start, steeper + shorter stages, hairpins + S-bends + back-to-back corners, a narrower deck) · THE CALM CAMERA · THE ROAD (real asphalt + concrete, the paint by the shader, night gloss, street lamps, chevron signs from the course) |
 | P2A — THE FEEL FIXES + THE SKY | Dec 3 2026 | `docs/games/passes/sideways-p2a.md` | THE STEERING (ROAD-AHEAD · SPLIT · NEXT — part of the run), THE LOG V2 (the input events), THE STAGES + THE BRIDGES + GEAR UP, THE SKY (8 stages, the crossfade), THE WATER (mirrors the sky), THE CLOUDS, a placeholder bridge, FULL SHARPNESS + the soft pass + the tiers, THE STUTTER METER + the warm-up, NO PILLS |
 
 ## WHAT IT IS
@@ -28,7 +29,9 @@ js/games/sideways/lab.js      THE LAB's page — the input, the loop, the HUD, T
 js/games/sideways/view.js     THE VIEW (three.js) — the camera, the road, THE SKY, THE WATER, THE CLOUDS, the placeholder bridge, the bloom
 js/games/sideways/sky-data.js THE SKY's NUMBERS — GENERATED (scripts/build-sideways-assets.py): each stage's horizon + palette, the clouds' cells
 js/games/sideways/car.js      THE CAR — the GLB's reader (51 meshes → 7 pieces), the box wedge
-sideways-lab.html · css/sideways-lab.css · assets/sideways/models/car.glb + CREDITS.md · assets/sideways/sky/*.webp + CREDITS.md
+js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevron sign's frame (Kenney's models through the car's reader), the sign's face
+sideways-lab.html · css/sideways-lab.css · assets/sideways/models/car.glb · lamp.glb · sign.glb + CREDITS.md · assets/sideways/sky/*.webp + CREDITS.md
+assets/sideways/road/asphalt.webp · asphalt-normal.webp · concrete.webp · concrete-normal.webp + CREDITS.md
 scripts/sideways-sim.mjs · scripts/build-sideways-assets.py · tests/fixtures/sideways-seeds.mjs · tests/sideways-*.test.mjs
 tests/integration/sideways-lab.mjs + sideways-cross.mjs
 ```
@@ -54,9 +57,9 @@ LIGHTS OUT's xorshift32 (`js/games/lightsout/rng.js` — shifts, xors, `Math.imu
   640 samples = 320 m past the car) into a RING of 4,096 samples (2 km; zero garbage for ever): the same samples whoever asks, however
   far ahead (a bot's look-ahead shares the run's road).
 - **THE DRIFT** (`engine.js#step`, one tick): the car drives itself at its stage's speed (the sample's `pv`).
-  - **HELD** → the HEADING turns `TUNE.turn` a tick to THE STEERING's side ("THE STEERING" — ROAD-AHEAD by default). In ROAD-AHEAD +
-    NEXT **THE SIDE IS TAKEN AT THE PRESS** and kept for the whole hold: one hold = one direction (a hold that runs past its corner keeps
-    turning the same way — the player sees it and learns). In SPLIT the side is the thumb's half of the screen, as it is now.
+  - **HELD** → the HEADING turns `TUNE.turn` a tick to THE STEERING's side ("THE STEERING" — TWO THUMBS by default). With ONE THUMB
+    **THE SIDE IS TAKEN AT THE PRESS** and kept for the whole hold: one hold = one direction (a hold that runs past its corner keeps
+    turning the same way — the player sees it and learns). With TWO THUMBS the side is the thumb's half of the screen, as it is now.
   - **THE GRIP**: the direction the car MOVES closes `TUNE.grip / 256` of its gap to the heading every tick — the rest of the gap IS the
     slide (a steady hold slides ≈ 24° sideways). Never less than `TUNE.settle` a tick: a slide ends EXACTLY straight.
   - **RELEASED** → the turning stops at once, the slide settles, and **THE STRAIGHTEN** eases the heading onto the road's own direction
@@ -67,33 +70,37 @@ LIGHTS OUT's xorshift32 (`js/games/lightsout/rng.js` — shifts, xors, `Math.imu
   - **OUT** = the car's centre past the painted edge line + **THE GRACE** (`TUNE.grace` 358 = 0.35 m — the view draws the barrier 1.6 m
     past the line, so a car that is OUT has visibly reached it). **THE CEILING** (the site's rule): a hidden 30:00 stop.
   - **CORNERS CLEARED** = `pk` at the car's sample: a corner counts the moment its last sample is behind a car still on the road.
-- **A RUN = (seed, its table — THE STEERING in it — and its INPUT EVENTS).** THE LOG V2 (P2A; `LOG_V` 2): one whole number an event,
-  **`tick * 4 + the input from that tick on`** — THE INPUT: `0` let go · `1` held (the side is the steering rule's) · `2` held, the LEFT
-  half · `3` held, the RIGHT half (SPLIT only). `tick(R, inp)` reads the input as the run's steering does (`inputOf`: outside SPLIT a side
-  is just a hold; in SPLIT a hold with no side is no hold), writes a CHANGE to the log, then runs THE step; `replay(seed, log, T)` runs
-  the SAME step → `{ ok, corners, distance, stage, outTick, hash, st }`. Refused: a log that is not a rising list of whole events
-  (`order`), an event that changes nothing or an input the run's steering does not have (`input`), one longer than `MAX_LOG` (16,384:
-  `long`), an event after the run was over (`after`). The hash starts from the log's version + THE STEERING (a run with no press at all
-  differs by mode), folds x · y · heading · moving direction · the input every tick (`Math.imul`), then the corners · the stage · the
-  out tick. A run is replayed with ITS tuning table (`tuneOf`). (V1 — P1's bare flip ticks — carried no side; nothing was ever stored
-  in it. NEXT mode on P1's road reproduces P1 run for run: 40 recorded P1 bot runs + their logs ended on the same tick · corners · metres.)
+- **A RUN = (seed, its table — THE STEERING in it — and its INPUT EVENTS).** THE LOG (`LOG_V` 3): one whole number an event,
+  **`tick * 4 + the input from that tick on`** — THE INPUT: `0` let go · `1` held (ONE THUMB: the side is the steering rule's) · `2` held,
+  the LEFT half · `3` held, the RIGHT half (TWO THUMBS only). `tick(R, inp)` reads the input as the run's steering does (`inputOf`: with
+  ONE THUMB a side is just a hold; with TWO THUMBS a hold with no side is no hold), writes a CHANGE to the log, then runs THE step;
+  `replay(seed, log, T)` runs the SAME step → `{ ok, corners, distance, stage, outTick, hash, st }`. Refused: a log that is not a rising
+  list of whole events (`order`), an event that changes nothing or an input the run's steering does not have (`input`), one longer than
+  `MAX_LOG` (16,384: `long`), an event after the run was over (`after`). The hash starts from the log's version + THE STEERING (a run
+  with no press at all differs by mode), folds x · y · heading · moving direction · the input every tick (`Math.imul`), then the
+  corners · the stage · the out tick. A run is replayed with ITS tuning table (`tuneOf`).
+  **V3 (P2B):** the same events as V2 — the version moved because THE STEERING's numbers did (NEXT is gone: `0` = ONE THUMB · `1` =
+  TWO THUMBS) and the road is another road; a V2 run can never be mistaken for a V3 one (nothing was ever stored in V1 or V2).
 
-## THE STEERING (P2A — `tuning.js` `STEER_*` · `engine.js#pressSide` — `?steer=road|split|next`)
-The owner's issue with P1: a correction tap right after a corner turned the car toward the NEXT corner — into the wall. Three modes to
-compare on the phone; the winner becomes the game. **The mode is part of the run** (`TUNE.steer` → its table → its replay + its hash).
-- **ROAD-AHEAD** (`road`, the default): at the press the turn side = **toward where the road goes a short way ahead** — a look-ahead
-  point on the centre line `TUNE.look` (20 m) up the road from the car's sample; its side of the NOSE's own line = the sign of a cross
-  product (`(dx · cos h − dy · sin h) >> 14`: the point's sideways distance from that line, FP — whole numbers only). Inside
-  `TUNE.dead` (0.75 m: the car is already lined up) → the upcoming corner's side (P1's rule). Taken at the press, kept for the hold.
-  So: under-rotated out of a corner (the nose still at the outer wall) → a tap turns BACK onto the road; over-rotated → the other way;
-  off to one side of a straight → toward the centre line; lined up before a corner → into it.
-- **SPLIT** (`split`): the left half of the screen turns left, the right half right. The log carries the side of every press (2 · 3); a
-  thumb that slides to the other half without lifting turns the other way (an event of its own).
-- **NEXT** (`next`): P1's — toward the side of the next corner, taken at the press.
-- **Why 20 m:** shorter (12 m) and a press just before a corner still sees straight road (it takes the corner's side only through the
-  deadband); longer (30 m+) and, on the late road's short straights, the point is already inside the NEXT corner — the owner's issue
-  again. Measured: a correction tap in the owner's case turns back to the road on every seed tried (the unit test's 12 roads).
-
+## THE STEERING — A PLAYER SETTING (P2B — `tuning.js` `STEER_*` · `engine.js#pressSide` — `?steer=one|two`)
+The owner's verdict after P2A: SPLIT felt the most natural (two thumbs), but one-handed play matters too — so BOTH are a setting, tuned
+to the SAME difficulty (they will share boards); NEXT (P1's "toward the next corner") is DROPPED. **The mode is part of the run**
+(`TUNE.steer` → its table → its replay + its hash).
+- **TWO THUMBS** (`two` — SPLIT, **the default**): the left half of the screen turns left, the right half right. The log carries the side
+  of every press (2 · 3); a thumb that slides to the other half without lifting turns the other way (an event of its own). The lab keeps
+  the faint centre line + `◀ LEFT` · `RIGHT ▶` until the run's fourth press.
+- **ONE THUMB** (`one` — ROAD-AHEAD): hold ANYWHERE. At the press the turn side = **toward where the road goes a short way ahead** — a
+  look-ahead point on the centre line `TUNE.look` (**21 m**) up the road from the car's sample; its side of the NOSE's own line = the sign
+  of a cross product (`(dx · cos h − dy · sin h) >> 14`: the point's sideways distance from that line, FP — whole numbers only). Inside
+  `TUNE.dead` (0.75 m: the car is already lined up) → the upcoming corner's side. Taken at the press, kept for the hold. So:
+  under-rotated out of a corner → a tap turns BACK onto the road; over-rotated → the other way; off to one side of a straight → toward
+  the centre line; lined up before a corner → into it.
+- **Why 21 m (P2B — it was 20):** the look-ahead is the ONE number that moves ONE THUMB alone, and it moves the sharp hands most. On the
+  retuned road, 400 seeds a rank: at 20 m the great rank lasted 185 s for TWO THUMBS' 205 (10 % apart); at 22 m 211 s — but the
+  first-timer 60 s for 53 (13 %); at 24 m 239 · 117 · 60. **At 21 m: 206 · 110 · 56 s against 205 · 109 · 53** — within 6 % at every
+  rank. (Shorter than ≈ 12 m and a press just before a corner still sees straight road; past ≈ 30 m the point is already inside the
+  NEXT corner — the owner's P1 issue again.)
+- **THE SETTING in the lab** ("THE LAB"): a two-choice control on the start line + the OUT card, remembered on the device.
 
 ## THE TUNING TABLE (`tuning.js` — ONE place)
 | name | value | what |
@@ -105,82 +112,117 @@ compare on the phone; the winner becomes the game. **The mode is part of the run
 | `speedPct` | 100 | the speed, percent of the stage's |
 | `band` | 50° | the road's heading stays inside ± this around up-the-screen |
 | `alternate` | 82 | percent of corners that turn the other way than the last |
-| `open` | 70 m | the opening straight after the car |
+| `open` | 60 m | the opening straight after the car (P2B: A FAST START — 2.5 s of it; it was 70 m / 3.5 s) |
 | `from` | 0 | THE LAB's "start further up the road": **STAGES skipped** (P2A — it was metres; past the table = its last row, the hardest road) |
 | `grace` | 358 | THE GRACE (FP — 0.35 m past the painted edge) |
-| `steer` | 0 | THE STEERING: 0 ROAD-AHEAD · 1 SPLIT · 2 NEXT |
-| `look` · `dead` | 20 m · 768 | ROAD-AHEAD: how far up the centre line the look-ahead point is · its deadband (FP — 0.75 m) |
+| `steer` | 1 | THE STEERING: 0 ONE THUMB (road-ahead) · 1 TWO THUMBS (split — the default) |
+| `look` · `dead` | 21 m · 768 | ONE THUMB: how far up the centre line the look-ahead point is · its deadband (FP — 0.75 m) |
 
-## THE STAGES (P2A — `tuning.js` `STAGES` · `course.js`; they replace P1's CURVE by distance: the same escalation, now STEPPED)
-A stage = a run of corners at ONE speed (about half a minute), ending on a **BRIDGE**. The last row is every stage after it, for ever.
-Each row is P1's curve read at its stage's middle (the first a little gentler: the opening).
+## THE STAGES (P2A; RETUNED in P2B — `tuning.js` `STAGES` · `course.js`)
+A stage = a run of corners at ONE speed (**19 – 23 s** — P2A's were 31 – 33), ending on a **BRIDGE**. The last row is every stage after
+it, for ever. **The hard road arrives in about a minute** (stage 4 begins ≈ 59 s in).
 
-| stage | corners | speed (m/s) | corner angle (°) | radius (m) | straight (m) | half width (m) | bridge (m) | the car's own circle (m) |
-| ---: | ---: | ---: | --- | --- | --- | ---: | ---: | ---: |
-| 1 | 8 | 20.0 | 28 – 50 | 21 – 30 | 40 – 56 | 7.5 | 70 | 16.9 |
-| 2 | 11 | 23.2 | 38 – 77 | 23 – 31 | 29 – 44 | 7.1 | 81 | 19.6 |
-| 3 | 12 | 25.2 | 44 – 86 | 26 – 33 | 23 – 37 | 6.8 | 88 | 21.3 |
-| 4 | 13 | 26.6 | 49 – 93 | 27 – 34 | 19 – 32 | 6.7 | 93 | 22.4 |
-| 5 | 13 | 27.7 | 53 – 98 | 28 – 35 | 16 – 28 | 6.5 | 97 | 23.4 |
-| 6 | 14 | 28.5 | 56 – 101 | 28 – 35 | 14 – 25 | 6.4 | 100 | 24.0 |
-| 7 | 14 | 29.2 | 58 – 104 | 29 – 36 | 12 – 22 | 6.2 | 102 | 24.6 |
-| 8 | 14 | 29.6 | 59 – 105 | 29 – 36 | 11 – 21 | 6.1 | 103 | 25.0 |
-| 9 … | 14 | 30.0 | 60 – 106 | 30 – 37 | 10 – 19 | 6.0 | 105 | 25.3 |
+| stage | corners | speed (m/s) | corner angle (°) | radius (m) | straight (m) | half width (m) | bridge (m) | tight links · hairpins tried (%) | a stage holds: hairpins · S-bends · back-to-back · signs | the car's own circle (m) (× its tightest radius) | it lasts (s) |
+| ---: | ---: | ---: | --- | --- | --- | ---: | ---: | --- | --- | --- | ---: |
+| 1 | 7 | 24.0 | 30 – 62 | 24 – 31 | 28 – 42 | 7.2 | 80 | 0 · 0 | 0.0 · 0.0 · 0.0 · 0 | 20.3 (× 1.19) | 19 |
+| 2 | 8 | 26.5 | 40 – 78 | 27 – 33 | 21 – 34 | 6.8 | 88 | 15 · 5 | 0.1 · 0.9 · 0.1 · 5 | 22.4 (× 1.21) | 20 |
+| 3 | 9 | 28.5 | 45 – 88 | 29 – 35 | 16 – 29 | 6.5 | 94 | 24 · 10 | 0.5 · 1.0 · 0.2 · 14 | 24.1 (× 1.21) | 20 |
+| 4 | 9 | 29.8 | 48 – 92 | 30 – 36 | 14 – 26 | 6.3 | 98 | 28 · 12 | 0.6 · 1.1 · 0.2 · 17 | 25.1 (× 1.19) | 20 |
+| 5 | 10 | 30.8 | 50 – 95 | 31 – 37 | 13 – 24 | 6.2 | 102 | 31 · 14 | 0.8 · 1.6 · 0.1 · 21 | 26.0 (× 1.19) | 21 |
+| 6 | 10 | 31.6 | 52 – 97 | 32 – 38 | 12 – 22 | 6.1 | 104 | 34 · 15 | 0.9 · 1.6 · 0.2 · 24 | 26.7 (× 1.20) | 21 |
+| 7 | 10 | 32.0 | 53 – 98 | 33 – 39 | 12 – 22 | 6.0 | 106 | 35 · 15 | 1.0 · 1.4 · 0.2 · 26 | 27.0 (× 1.22) | 22 |
+| 8 | 11 | 32.3 | 53 – 99 | 33 – 39 | 11 – 21 | 5.9 | 107 | 36 · 16 | 1.2 · 1.7 · 0.2 · 28 | 27.3 (× 1.21) | 23 |
+| 9 … | 11 | 32.6 | 54 – 100 | 33 – 39 | 11 – 21 | 5.8 | 108 | 37 · 16 | 1.0 · 1.6 · 0.1 · 30 | 27.5 (× 1.20) | 23 |
 
-- **A stage lasts ≈ 31 – 33 s** (its corners + its bridge; the table's own sum: 26 – 34 s — a unit test holds 25 – 40), **its bridge
-  3.3 – 3.5 s**.
+(the "holds" column: what a stage really carries, averaged over 100 seeds — a hairpin needs the band's room, a tight link never leads
+into a big corner, so both are rarer than the share that is TRIED.)
+
+- **A FAST START** (the owner: "the start felt slow"): 24 m / s from the line (P2A: 20), the opening straight 60 m = 2.5 s (P2A:
+  3.5 s), then the run's first `EASY` (2) corners are GENTLE (`EASY_A` 18 – 30°) — ≈ 5 s of gentle road, then real corners. (A car
+  nobody steers is out within 9 s; THE STRAIGHTEN can carry it through the gentle corners — 1 to 3 "corners cleared" — never a real one.)
+- **THE MEANER CORNERS** (P2B — all f(seed): the same for every player, in every engine):
+  - **A HAIRPIN** — the stage's `h` percent of corners TRY: the corner takes the side with the more room and turns as far as the band
+    lets the road go (`HAIR` 78 – 100°), at the stage's TIGHTEST radius; with less than 78° of room it is an ordinary corner.
+  - **A TIGHT LINK** — the stage's `t` percent of corners get `TIGHT` 2 – 5 m of straight in front of them instead of the stage's own:
+    an **S-BEND** when the corner turns the other way than the last, **BACK-TO-BACK** when the same way (a corner that tightens — it
+    keeps its side with whatever room the band has left, from `BACK` 14°). **Never into a BIG corner** (`BIG` 76° and more, or a
+    hairpin) and never over a bridge: the sim's ace needs that straight to set a long corner up (with it, the ace fell on the hardest
+    road; without it, never).
+  - **A NARROWER DECK**: the half width goes 7.2 → 5.8 m up the table (P2A: 7.5 → 6.0) — and three times sooner (a minute in: 6.3 m;
+    P2A at the same moment: 7.1). (5.2 m at 36 m / s was tried: the ace fell — the deck's width against the car's own circle is the limit.)
+- **THE CHEVRONS RIDE IN THE COURSE** (`pt`, a sample's own number): a corner of `SHARP` 66° or more carries a sign every `SIGN_EVERY`
+  22 samples (11 m) from its `SIGN_FROM` 6th — `±1` (the way it bends: + right, − left), a hairpin `±2`. The view only draws them.
 - **THE RETURN:** a stage's LAST corner brings the road back to **exactly straight up the screen** (its angle = how far the heading is
   off; one sample more when it does not divide, so no step is ever tighter than the radius's own) — when the heading is under
   `RETURN_MIN` (12°) off, one more ordinary corner comes first (a stage has its table's corners, or one more).
-- **THE BRIDGE:** a straight, heading 0 (the same x all the way across), its stage's `b` metres; part of the course (f(seed) — the same
-  for everyone). No pier under it (it hangs). `ps` on a bridge is already the next stage's first corner.
+- **THE BRIDGE:** a straight, heading 0 (the same x all the way across), its stage's `b` metres (≈ 3.3 s); part of the course. No pier
+  under it (it hangs). `ps` on a bridge is already the next stage's first corner.
 - **GEAR UP:** `GEAR_AT` / 5 = **two fifths across** the bridge the sample's `pg` steps: from there the speed + the half width climb in a
-  straight line to the next stage's across the rest of the span — the car comes OFF the bridge at the new speed. The car reports
-  `stage` (GEAR UPs behind it), `bridge` (1 on one), `gearTick` (the tick of its latest GEAR UP, −1 before the first) — the view's.
-- **THE LINE THE SIM FOUND (P1 — kept):** a corner is clearable only when its radius is over **the car's own circle** — speed / turn
-  rate, the tightest circle a held car can drive. Every row's tightest radius ≥ 1.18 × the circle; a unit test holds 1.15. What gets
-  harder is the timing: more speed, bigger angles, shorter straights, a narrower road.
+  straight line to the next stage's across the rest of the span. The car reports `stage` · `bridge` · `gearTick` — the view's.
+- **THE LINE THE SIM FOUND (P1 — kept, the hard floor):** a corner is clearable only when its radius is over **the car's own circle**
+  — speed / turn rate. Every row's tightest radius ≥ 1.19 × the circle; a unit test holds 1.15.
 
-## THE SIM (`node scripts/sideways-sim.mjs [--seeds=200] [--steer=road,split,next] [--ace=90] [--from=99] [--cap=600] [--turn= --grip= --assist= --speed= --look= --dead=]`)
-It prints every steering mode (each on the SAME roads: a seed's road does not depend on the mode).
+## THE RETUNE (P2B — the owner: "too easy": his FIRST run with SPLIT = 70 corners, 187 s)
+- **THE BOTS RE-RANKED TO REAL THUMBS** (LIGHTS OUT P7's lesson — `bot.js` `SKILLS`). The owner's first run lasted 187 s where P2A's
+  `decent` bot lasted 165 and its `sharp` 280: a real first-timer plays like AT LEAST the old `decent`. So every profile moved up a
+  rung — BY NAME, the hands are P2A's own:
+
+| the rank (its name in the code) | its hands (decides ahead · lands within · never two flips within) | it was |
+| --- | --- | --- |
+| a REAL FIRST-TIMER (`first`) | 5 ticks · ± 3 ticks (± 50 ms) · 9 ticks | P2A's `decent` |
+| a REAL DECENT PLAYER (`decent`) | 3 · ± 1 (± 17 ms) · 8 | P2A's `sharp` |
+| A GREAT RUN (`great`) | 2 · ± 1 · 7 | new — quicker than any P2A skill |
+| never played a phone game (`novice`) | 8 · ± 5 (± 83 ms) · 10 | P2A's `casual` — a floor, not a target |
+| THE ACE (`ace`) | 0 · 0 · 6 | the same: the never-impossible proof |
+
+  (P2A's `rookie` is gone. *A call, the owner's to overrule — ONE run by ONE player is the whole calibration; the real proof is his
+  next run. If it is still too easy / too hard, the levers are the table's rows — the sim says in ten minutes what a change does.*)
+- **THE TARGETS, on the re-ranked bots, BOTH steering modes:** a first run ≈ 45 – 60 s · a decent player ≈ 90 – 120 s · a great run
+  3 + min · the two modes within ≈ 10 % at every rank. **ALL MET** — "THE SIM" below.
+- **What got harder first: the road itself** (the owner's order): the start, the stages' step + their length, the corners' kinds, the
+  deck's width. No obstacle (only later, if the retuned road still feels easy).
+
+## THE SIM (`node scripts/sideways-sim.mjs [--seeds=200] [--steer=one,two] [--skills=great,decent,first,novice] [--ace=90] [--from=99] [--cap=600] [--turn= --grip= --assist= --speed= --look= --dead=]`)
+It prints both steering modes (each on the SAME roads: a seed's road does not depend on the mode).
 - **THE ACE** (`bot.js#best`): every tick it tries the thumb as it is and the thumb changed (let go when held; a press when not —
-  in SPLIT a press on the left AND one on the right), then four simple drivers (aim the nose where the road points 8 / 16 / 24 / 32
-  ticks of driving on, lean back to the middle), 90 ticks up the road, and keeps the thumb that stays alive + furthest from the edge.
-  **It never changes its thumb twice within 6 ticks** (a tenth of a second — no human dabs faster). A corner the ace can't take is an
-  impossible corner. In ROAD-AHEAD + NEXT it asks the engine which way a press would turn now (`pressSide`).
-- **THE SKILLS** = the same eyes, a human's hands: a bot decides for `lag` ticks from now (it anticipates, as a player does) and its thumb
-  lands up to ± `noise` ticks off (seeded, two dice: mostly near, sometimes far), never two changes within `gap` ticks.
-  `sharp` 3 / ± 1 · `decent` 5 / ± 3 · `casual` 8 / ± 5 · `rookie` 11 / ± 8 (a tick = 16.7 ms). **P1's hands, unchanged** — so NEXT's
-  numbers are P1's and the three modes are compared on equal terms.
-- **THE RESULT, PER STEERING MODE** (Dec 3, P2A — the staged road, 200 seeds each; a run stopped at 600 s; lasts p10 · **p50** · p90 in
-  seconds, then corners p10 · p50 · p90; every run's log replayed to its live run — 200 / 200 a row):
+  with TWO THUMBS a press on the left AND one on the right), then four simple drivers (aim the nose where the road points 8 / 16 / 24 /
+  32 ticks of driving on, lean back to the middle), 90 ticks up the road, and keeps the thumb that stays alive + furthest from the
+  edge. **It never changes its thumb twice within 6 ticks.** A corner the ace can't take is an impossible corner. With ONE THUMB it
+  asks the engine which way a press would turn now (`pressSide`).
+- **THE RANKS** = the same eyes, a human's hands ("THE RETUNE" above): a bot decides for `lag` ticks from now and its thumb lands up to
+  ± `noise` ticks off (seeded, two dice), never two changes within `gap` ticks.
+- **THE CURVE, BOTH MODES** (Dec 4, P2B — the retuned road, 200 seeds each; a run stopped at 600 s; lasts p10 · **p50** · p90 in
+  seconds — corners p10 · p50 · p90 — GEAR UPs p50 · p90; every run's log replayed to its live run):
 
-| who | ROAD-AHEAD (the default) | SPLIT | NEXT (P1's rule) | P1 (the curve by distance, NEXT) |
+| who | ONE THUMB (road-ahead) | TWO THUMBS (split — the default) | the target | P2A (the same hands, ROAD-AHEAD · SPLIT) |
 | --- | --- | --- | --- | --- |
-| THE ACE, 90 s from the start · on the hardest road | never out: 200 / 200 · 200 / 200 | never out: 200 / 200 · 200 / 200 | never out: 200 / 200 · 200 / 200 | never out |
-| `sharp` (± 17 ms) | 213 · **277** · 406 — 80 · 109 · 168 | 227 · **280** · 402 — 86 · 110 · 164 | 180 · **239** · 309 — 66 · 92 · 121 | 156 · **204** · 257 |
-| `decent` (± 50 ms) — THE MID BOT | 101 · **168** · 208 — 32 · 59 · 75 | 111 · **165** · 205 — 36 · 58 · 75 | 48 · **122** · 184 — 14 · 42 · 66 | 34 · **103** · 163 |
-| `casual` (± 83 ms) | 33 · **58** · 101 — 8 · 17 · 32 | 23 · **51** · 95 — 6 · 15 · 29 | 15 · **75** · 131 — 4 · 23 · 45 | 11 · **66** · 105 |
-| `rookie` (± 133 ms) | 11 · **23** · 44 — 3 · 6 · 12 | 8 · **19** · 45 — 2 · 5 · 12 | 8 · **38** · 86 — 2 · 10 · 28 | 9 · **38** · 75 |
+| THE ACE, 90 s from the start · on the hardest road | never out: 200 / 200 · 200 / 200 | never out: 200 / 200 · 200 / 200 | never out | never out |
+| A GREAT RUN (`great`) | 111 · **202** · 345 — 50 · 92 · 160 — 9 · 15 | 110 · **210** · 368 — 49 · 94 · 168 — 9 · 16 | 3 + min | (no such bot) |
+| a REAL DECENT PLAYER (`decent`) | 72 · **112** · 180 — 30 · 49 · 78 — 5 · 8 | 76 · **109** · 161 — 31 · 47 · 72 — 5 · 7 | ≈ 90 – 120 s | 277 · 280 (`sharp`) |
+| a REAL FIRST-TIMER (`first`) | 33 · **56** · 84 — 12 · 22 · 34 — 2 · 4 | 28 · **53** · 81 — 10 · 21 · 33 — 2 · 3 | ≈ 45 – 60 s | 168 · 165 (`decent`) |
+| never played a phone game (`novice`) | 13 · **27** · 48 — 5 · 9 · 18 — 1 · 2 | 8 · **26** · 49 — 3 · 9 · 19 — 1 · 2 | (a floor) | 58 · 51 (`casual`) |
 
-- **How to read it.** NEXT on the staged road stays close to P1 (the mid bot 122 s for 103, the sharp 239 for 204: the bridges are
-  3.4 s of free road every half minute, ≈ + 10 %; the rookie the same 38 s) — **the curve held through the stepping**. ROAD-AHEAD +
-  SPLIT are EASIER for a decent thumb (the mid bot ≈ 165 s, the sharp ≈ 280): a correction is possible now — the point of the modes.
-  For the slow-handed bots they read HARDER (casual 58 / 51 s for 75; rookie 23 / 19 for 38), and that is the bots' hands, not the
-  rule: their shortest hold is `gap + lag` (0.30 s casual, 0.38 s rookie), and a rule that can turn both ways lets such a hand
-  overshoot its own correction, back and forth (under NEXT it could only wait for THE STRAIGHTEN). A person corrects with a tap far
-  shorter than 0.3 s; read those two rows as a floor. If ROAD-AHEAD or SPLIT wins on the phone, the stages can be stepped up to bring
-  the mid bot back to ≈ 100 s — a change of numbers the sim re-proves in minutes.
-- **GEAR UPs crossed (p50 · p90):** sharp 8 · 12 (ROAD / SPLIT), 7 · 9 (NEXT) · decent 5 · 6, 3 · 5 · casual 1 · 3, 2 · 4 · rookie 0 · 1, 1 · 2.
-- **HOW A CORNER IS DRIVEN (P1's measure, 10 seeds × 60 s, NEXT):** the mid bot holds ≈ 0.47 s at a time, 2.3 holds a corner. THE ACE
-  feathers — 4 holds of 0.25 – 0.4 s a corner — and never uses more than 40 % of the half width. The thumb is down 36 % of the time at
-  the start → 73 % on the hardest road; the slide while held averages 12 – 14°, 22° at its most.
+- **THE TWO MODES, rank by rank (p50):** great 202 · 210 (4 % apart) · decent 112 · 109 (3 %) · first 56 · 53 (6 %) · novice 27 · 26
+  (4 %) — every rank inside the 10 % line. **What it took:** ONE THUMB's look-ahead 20 → 21 m ("THE STEERING" — at 20 m the great rank
+  was 185 s against 205, 10 % apart; measured on 400 seeds a rank). The great rank's p50 moves ± 10 s from one 200-seed run to the
+  next; the lines on 400 seeds: 206 · 110 · 56 (ONE) against 205 · 109 · 53 (TWO).
+- **How to read it.** The same hands last a THIRD as long as on P2A's road (the first-timer 56 / 53 s for 168 / 165; the decent
+  player 112 / 109 for 277 / 280). Where they fall: the first-timer in stages 2 – 4 (a GEAR UP or two behind it), the decent player
+  in stages 4 – 7, a great run in stages 7 – 12. Stage 1 takes almost nobody (the fast start is a welcome, not a wall).
+- **NOT PROVEN:** a real thumb — the owner's next run is the calibration (the lab's OUT card: the corners · the seconds).
 
 ## THE LAB — `/sideways-lab` (`sideways-lab.html` · `js/games/sideways/lab.js`)
 OPEN (no gate), UNLISTED (noindex nofollow, linked from nowhere), **ZERO SERVER CALLS** — no Firebase, no `/api`, no socket: every
-request is the site's own file, a font, or three.js (0.160, the READABLE build, from its CDN — JAYWALK's, to the letter). It keeps one
-thing: this browser's best score (`localStorage sw:lab:best`). In THE PAGES LOAD list (`kit/page-loads.mjs`).
-- **THE INPUT (the heart of P1):** hold ANYWHERE. `pointerdown` on the stage (non-passive, prevented) sets held; `pointerup` /
+request is the site's own file, a font, or three.js (0.160, the READABLE build, from its CDN — JAYWALK's, to the letter). It keeps two
+things: this browser's best score (`localStorage sw:lab:best`) + its steering choice (`sw:lab:steer`). In THE PAGES LOAD list (`kit/page-loads.mjs`).
+- **THE STEERING's SETTING (P2B):** a clear two-choice control — `STEERING · [● TWO THUMBS] [ONE THUMB]`, two plain rectangles (NO
+  PILLS; 146 × 46 pt at 390), the one in force MARKED (its ● + a thicker bright frame + bolder letters + `aria-pressed` — never the
+  colour alone). On the START LINE it sits under CORNERS (over the road ahead, never over the car); on the OUT card under DRIVE AGAIN;
+  in a run it is gone (the steering is part of the run: `setSteer` refuses in `run`). Its press + lift are its own (the stage never
+  hears it: no run starts). **REMEMBERED on the device** (`localStorage sw:lab:steer` — written only by the control). `?steer=one|two`
+  is ONE VISIT's (never saved); with neither, TWO THUMBS. A choice made on the start line begins the same road again under the other
+  rule; one made on the OUT card counts from the next run.
+- **THE INPUT (the heart of P1):** hold ANYWHERE (ONE THUMB) — or the half you turn to (TWO THUMBS). `pointerdown` on the stage (non-passive, prevented) sets held; `pointerup` /
   `pointercancel` clear it; a page that loses the screen lets go; the space bar / enter / up / down hold too, the left + right arrows
   hold WITH their side. `touchstart` / `touchmove` / `contextmenu` / `selectstart` / `dblclick` / `gesturestart` are all prevented on the
   stage, and the CSS says the same (`touch-action: none`, `-webkit-touch-callout: none`, `user-select: none`, on the stage AND the body):
@@ -189,8 +231,8 @@ thing: this browser's best score (`localStorage sw:lab:best`). In THE PAGES LOAD
   NOW — the engine's own `step` on a spare car (a look AHEAD, never a delay; exact, because it is the same step). Only the camera is
   smoothed. A long stall drops its time — never a burst of ticks.
 - **EVERY THUMB IS REMEMBERED WITH ITS HALF OF THE SCREEN** (P2A — four slots, made once; the stage's width comes from its observer,
-  never a layout read): the newest thumb speaks. SPLIT hears the side; the other modes hear only "held" (`engine.js#inputOf`).
-- **SPLIT's GUIDE** (`?steer=split`): a faint centre line + `◀ LEFT` · `RIGHT ▶` at the bottom (30 px arrows — readable at 390), the
+  never a layout read): the newest thumb speaks. TWO THUMBS hears the side; ONE THUMB hears only "held" (`engine.js#inputOf`).
+- **TWO THUMBS' GUIDE** (the default mode): a faint centre line + `◀ LEFT` · `RIGHT ▶` at the bottom (30 px arrows — readable at 390), the
   hint says HOLD THE SIDE YOU TURN TO; it fades out at the run's fourth press (opacity only), back for the next run; it takes no touch.
 - **THE FIRST TAP starts the run and is NOT a drift** (the starting thumb has to lift first). OUT → the card (the score, the time, the
   metres, the best) + **ONE pink BAR: DRIVE AGAIN** — the shell's end-screen bar (`css/components.css .final-bar`: a rounded RECTANGLE,
@@ -200,7 +242,8 @@ thing: this browser's best score (`localStorage sw:lab:best`). In THE PAGES LOAD
   band (peach, gold, mint by day; near-black by night) and over the road when it runs up there. Its number is the ONE thing the page
   writes in a run: a box of its own (`contain`, a fixed size).
 - **BEHIND THE OPENING** (P2A — FREEFALL's rule): the look is settled first (the sun's answer, 1.5 s at the most), then ITS pictures —
-  the four sky stages, the clouds, the ripple map — are decoded off the frame + uploaded, two frames of every pass are drawn (every
+  the four sky stages, the clouds, the ripple map, (P2B) the road's four pictures + the chevrons' own, the lamp + sign models —
+  are decoded off the frame + uploaded, two frames of every pass are drawn (every
   program compiles + links there), and only then the page says TAP TO DRIVE (`state` `load` → `ready`; a tap before it starts
   nothing). A look that turns mid-run uploads its own four first, then turns.
 - **THE PANEL** (the LAB tab, the top-left corner, 44 pt of touch — CLOSED by default; `?panel=1` opens it): **THE FEEL METER** — fps ·
@@ -223,23 +266,74 @@ thing: this browser's best score (`localStorage sw:lab:best`). In THE PAGES LOAD
 - **PRESS → DRAWN, how it is measured** (LIGHTS OUT P7's way — the page's own stopwatch): started when the page HEARS the press, stopped
   when the frame that drew the turn has been handed to the GPU. A second stopwatch runs from the press EVENT's own stamp (the browser's
   time of the touch): it adds the browser's input queue — short on a phone, three frames in a headless test.
-- **THE SWITCHES** (links in the panel; whole numbers only — anything else keeps the table's): `?steer=road|split|next` · `?seed=N` ·
+- **THE SWITCHES** (links in the panel; whole numbers only — anything else keeps the table's): `?steer=one|two` (this visit's) ·
+  `?cam=calm` (THE CALM CAMERA) · `?glow=p2a` (THE GHOSTING as P2A shipped it — the A/B) · `?glow=flat` (the glow with no occluders) · `?seed=N` ·
   `?look=day|night` · `?stage=1..4` (pins a sky stage) · `?from=N` (start N stages up; ≥ 8 = the hardest road) · `?car=box` ·
   `?paint=<hex>` · `?turn=N` · `?grip=N` · `?assist=N` (0 = off) · `?speed=<percent>` · `?tier=0|1|2` · `?dpr=N` · `?aa=0|1` ·
-  `?bot=ace|sharp|decent|casual|rookie` (a ghost drives — the tests' + the speed check's driver) · `?panel=1` · `?live=1`.
+  `?bot=ace|great|decent|first|novice` (a ghost drives — the tests' + the speed check's driver) · `?panel=1` · `?live=1`.
 
 ## THE VIEW (`view.js`)
+- **THE GHOSTING — found + proven gone (P2B; the owner's screenshots: glowing tube lines across the road + the sky, worst in a run's
+  first seconds, behind the OUT card).** THE CAUSE (not the missing depth test): the bloom's glow pass draws TWINS (the tubes' twin, the
+  lamps' twin), each given its original's world matrix by a COPY. But three.js (0.160) works a child's world matrix out again whenever
+  its parent was just updated — and a Scene with `matrixAutoUpdate` on is "just updated" at EVERY render (`updateMatrix` sets
+  `matrixWorldNeedsUpdate`; `updateMatrixWorld` then FORCES every child, whatever the child's `matrixWorldAutoUpdate` says). So the glow
+  pass drew each twin with its OWN matrix — the identity: the tubes' glow WITHOUT THE ROAD WINDOW's PLACE. The window's origin is the
+  sample 48 m behind the car, so the glow sat shifted by that origin: 24 m at the start line, 0 after 24 m, then a metre more for every
+  metre driven — the glow of the road FURTHER UP, drawn across the road + the sky, until it left the screen for good (from then on the
+  real tubes had no glow at all). The lamps' glow sat at the world's origin, at a quarter size.
+  **THE FIX:** (1) the glow's scene never works a matrix out (its own `matrixAutoUpdate` + `matrixWorldAutoUpdate` off — the renderer
+  checks the latter) and a twin carries its original's world matrix in BOTH its matrices (`ride()` — a forced update gives the same
+  answer); (2) **the depth pre-pass** the owner's prompt asked for: the glow target has a DEPTH BUFFER and the OCCLUDERS — the deck, the
+  walls, the car's body, the bridge's parts, the signs' frames, the lamps' poles — are drawn into it first, colour off (`occM`), so a
+  glow is hidden exactly where its tube is hidden in the main picture. The glow + the main picture use the same camera in the same
+  frame; both glow targets are redrawn every night frame (nothing stale survives a reset). **THE PROOF** = "THE PROOFS" (`--only=ghost`).
+  The lab's A/B: `?glow=p2a` (the ghost as it shipped) · `?glow=flat` (the twins in place, no occluders).
+- **THE CALM CAMERA (P2B — `?cam=calm`, a lab switch to test the owner's possible motion sickness; the normal camera is UNCHANGED).**
+  Exactly what it changes: (1) **the sideways lead is about half** — the lean toward where the road goes is × 0.36 of the road's offset
+  26 m on, never more than ± 5.5 m (normal: × 0.62, ± 11 m); (2) **the lead EASES IN** (4.5 a second, on top of the camera's own
+  follow — normal: the lead jumps with the road, only the follow is eased); (3) **NO SHAKE at OUT**; (4) the car's body does not ROLL
+  in a slide (normal: up to 5°). The follow itself (5.5 a second sideways, 14 up the screen), the pitch, the distance and the field of
+  view are the normal camera's. Measured (20 s, the same ghost): the lead's most 3.2 m for 8.6, its mean 1.4 m for 3.6, it moves
+  1.2 m a second for 3.1. **The price:** the next corner's START is on screen in ≈ 94 % of frames (normal: every frame).
 - **THE CAMERA** (P1's, unchanged): angled overhead (58° down), FIXED orientation — **it never turns** — 46° of view; it stands back
   far enough for **30 m of road across an upright phone** (never less than 52 m up the screen on a wide one — desktop comes free). Its
   target = ahead of the car up the screen + a lean toward where the road goes (the sample 26 m on, × 0.62, ± 11 m), eased; the car
   rides the lower half (533 – 540 pt down at 844). Proved every frame of a 25 s run at 390 × 844: the car AND the next corner's first
   sample are on screen.
-- **THE ROAD:** ONE window of the course's samples (48 m behind … 224 m ahead), rebuilt every 4 m of driving into buffers made once —
-  the SURFACE (a painted texture: asphalt, lane dashes, the two pure-white edge lines = the rule's edge), the BARRIERS + the deck's
-  flanks + underside, the BARRIER TOPS (paint by day, NEON TUBES by night: pink on the left, cyan on the right), PIERS every 32 m that
-  SINK INTO THE CLOUDS (they fade with their depth). **THE ROAD ITSELF ALWAYS STAYS CRISP AND HIGH-CONTRAST** (the owner): it is drawn
-  at the phone's own pixels, lit the same in every stage (no sky tint), dark asphalt + white lines against every sky. P1's skyline of
-  blocks is GONE (the far skyline is the painting's; the clouds are what the road flies over).
+- **THE ROAD (P2B — real materials; `scripts/build-sideways-assets.py --only=road`):** ONE window of the course's samples (48 m behind
+  … 224 m ahead), rebuilt every 4 m of driving into buffers made once.
+  - **THE SURFACE** = three.js's own Lambert (the sun, its shadow map, the fog) + the ASPHALT set: its colour tiled IN THE WORLD at a
+    real-world scale (`TILE_A` 5 m a tile — the mesh's uv; it never bends with the road), its normal map bending the light, its
+    ROUGHNESS riding in the colour picture's alpha. **THE PAINT is drawn by the surface's own shader, over the asphalt** (`onBeforeCompile`
+    — `ROAD_PAINT`): the two pure-white EDGE LINES sit **ON THE RULE's EDGE at any width** (each vertex carries the metres from the
+    centre line · the rule's half width · the metres along: `aLane`), the lane dashes (4 m on, 4 m off) at ± a third of it, the
+    shoulders a shade darker — antialiased by the pixel's own size, crisp at every sharpness tier. (P2A's painted canvas was made for
+    ONE width: on a narrower deck its line drifted off the rule's edge.) **THE ROAD ITSELF ALWAYS STAYS CRISP AND HIGH-CONTRAST** (the
+    owner): dark asphalt + white lines against every sky, lit the same in every stage.
+  - **NIGHT GLOSS** (`ROAD_GLOSS`): by night the asphalt reads slightly WET — the tubes' colours lie along the road's edges (a band
+    that fades into the road within ≈ 2.3 m: pink on the left, cyan on the right), the headlights' lane streaks ahead of the car, the
+    tail lamps' red behind it — every one broken up by the roughness, the normal map's bumps and the asphalt's own picture read large
+    (wet patches). A term of the surface's own shader: **no second render** (a frame still draws the soft pass + the world, + the
+    glow's pass by night). By day: none of it — dry, sunlit, real shadows.
+  - **THE CONCRETE**: the barriers + the deck's flanks + its underside (the walls' Lambert: the concrete's colour + its normal map,
+    `TILE_C` 3 m a tile), the piers + the towers (the parts' shader reads the same picture). The concrete's ROUGHNESS map is not
+    shipped — they are lit matte, a few pixels wide: there is no gloss for it to shape.
+  - the BARRIER TOPS (paint by day, NEON TUBES by night: pink on the left, cyan on the right), PIERS every 32 m that SINK INTO THE
+    CLOUDS (they fade with their depth).
+- **THE STREET LAMPS (P2B):** Kenney's "light-curved" (CC0), × 9 = 6.1 m tall, its arm 1.8 m — a lamp a side every 48 m, the two
+  sides staggered (one every 24 m), standing ON the barrier with its glass over the painted edge line (never over a lane); none on a
+  bridge. **ONE instanced mesh** (the pole lit; the glass unlit: pale by day, warm by night). By night the glass GLOWS (its twin in
+  the glow's pass — whose black pole hides what is behind it) and a soft POOL lies on the deck under it (a glow quad, additive, cut
+  off at the barrier's foot: nothing is lit past the deck) — **never a real light**. By day the lamps cast REAL shadows on the deck.
+- **THE CHEVRONS (P2B):** on the OUTSIDE of every sharp corner (66° +) and every hairpin, a sign every 11 m — **where the course's own
+  `pt` samples say** (the same for every player). The frame = Kenney's "sign-highway-wide" (CC0), × 4 = 4 m wide, instanced, its foot
+  below the deck's line just outside the barrier; **its face is the game's own**: a plane 3.7 × 2.3 m in front of the model's panel,
+  tilted back 0.62 rad toward the overhead camera, **TWO BOLD ARROWS pointing the way the corner bends** (a left corner mirrors the
+  picture) — black on yellow by day, GLOWING AMBER NEON on near-black by night; a HAIRPIN's are white on red / hot red neon. A sign
+  faces the oncoming car — but only 0.4 of the road's heading: the rest of the way it turns to the camera (which never turns), so its
+  arrows read at 390 pt (a face is ≈ 48 × 30 pt at the car's distance). ONE instanced mesh for the frames, ONE for the faces; by night
+  the faces glow through the bloom.
 - **THE PLACEHOLDER BRIDGE** (P2A — P2B builds the real Art Deco one to the owner's paintings): where the road's samples say `pb`, two
   plain towers (a leg either side of the deck, 12 m above it) at 22 % + 78 % of the span, a straight main cable between them on each
   side, straight back stays down to the deck at both ends (by night the cables are neon lines) — in the piers' own instanced draw.
@@ -273,8 +367,9 @@ thing: this browser's best score (`localStorage sw:lab:best`). In THE PAGES LOAD
   things) is drawn at HALF that into an 8-bit sRGB target and laid in by the backdrop; the night's bloom (the glow's own scene: the
   TWINS, riding their originals' matrices) at CSS size → a quarter. The sun's shadow map is drawn ONCE a frame (the main picture's
   render), never once a pass. No MSAA on a sharp screen.
-- **DAY:** a real sun + its shadow map (1,024; the car + the barriers), the tops as paint, no glow. **NIGHT:** the neon tubes, the car's
-  lamps + their flares, the headlights' pools on the deck, an underglow in the paint's colour, the paint lit from itself, the bloom.
+- **DAY:** a real sun + its shadow map (1,024; the car, the barriers, the lamps + the signs), the tops as paint, DRY asphalt, no glow.
+  **NIGHT:** the neon tubes, the car's lamps + their flares, the headlights' pools on the deck, an underglow in the paint's colour, the
+  paint lit from itself, the lamps' pools, the WET deck's gloss, the bloom.
   It reads the phone's GAME LOOK live (`kit/look.js` + its event); `?look=` forces one.
 - **THE SKID TRAILS:** a quad a frame from each rear wheel's REAL place (the model's `Wheel_RL` / `Wheel_RR` hubs, turned by the
   heading) while the slide is over ≈ 6°; dark rubber that fades in 7 s, with a short ember of the paint's colour by night.
@@ -299,8 +394,21 @@ thing: this browser's best score (`localStorage sw:lab:best`). In THE PAGES LOAD
   grid + how much of its cell each cloud fills.
 - **`assets/sideways/sky/CREDITS.md`** — "made with Grok for this game" (a `.md` never ships: the lab's panel says it too).
 - REUSED, no copy: FREEFALL's `assets/freefall/fx/water-normal.webp` (the water's ripple map — its slopes stored × 10).
-- NOT USED YET (the delivery keeps them): the bridge paintings (`look\bridge\` — P2B's target), the title (`title\v2\` — P2B), the
-  billboards, the Kenney models, the 4096 × 2048 skies (a 360° wrap: the camera never turns), the road / concrete textures, the sounds (P3).
+- **`assets/sideways/road/` (P2B — `--only=road`; ambientCG, CC0)** — `asphalt.webp` (Asphalt 023 S: the colour + its ROUGHNESS in the
+  alpha, 512 × 512, 134 KB) · `asphalt-normal.webp` (512 × 512, 51 KB) · `concrete.webp` (Concrete 034, 512 × 256, 4 KB) ·
+  `concrete-normal.webp` (256 × 128, 2 KB): **191 KB the four**. 1K in the delivery — a tile is a few metres of road seen from 65 m: at
+  the phone's 3× a 512 tile is already drawn smaller than itself. Each tile is CHECKED TO WRAP (its outer columns + rows agree as
+  closely as neighbours inside it). `CREDITS.md` there: "Asphalt 023 S by ambientCG.com (CC0)" · "Concrete 034 by ambientCG.com (CC0)".
+- **`assets/sideways/models/lamp.glb` · `sign.glb` (P2B; Kenney "City Kit (Roads)", CC0)** — the owner's
+  `street-lamp-kenney-light-curved.glb` (9,492 bytes, 92 triangles) + `sign-gantry-kenney-sign-highway-wide.glb` (13,968 bytes, 144
+  triangles), BYTE FOR BYTE. Their colour is a palette picture the files only NAME (`Textures/colormap.png` — not in the delivery):
+  each face points at ONE cell of it, so `props.js` names a vertex's piece by that cell (the lamp's glass · its pole; the sign's posts ·
+  its panel) and the view colours them itself. `CREDITS.md` (the models' own) carries the Kenney line beside the car's.
+- **The credits ship on the page** (a `.md` never deploys): the lab's panel names the asphalt + the concrete (ambientCG, CC0) and the
+  lamps + the signs' frames (Kenney, CC0) beside the car's CC BY line. CC0 asks for no credit; these are courtesy lines. (The delivery
+  has no new CC BY item in use: the two CC BY sounds wait for P3.)
+- NOT USED YET (the delivery keeps them): the bridge paintings (`look\bridge\`), the title (`title\v2\`), the billboards + the Kenney
+  billboard model, the 4096 × 2048 skies (a 360° wrap: the camera never turns), the concrete's roughness map, the particle pack, the sounds (P3).
 
 ## THE CAR (`car.js` · `assets/sideways/models/`)
 - **"80s Car" by Nick Ladd, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Poly Pizza
@@ -315,43 +423,59 @@ thing: this browser's best score (`localStorage sw:lab:best`). In THE PAGES LOAD
   **Scale 3.6** (the notes said ≈ 2.8 for a real 4.3 m car): 2.8 m wide, 5.5 m long — ARCADE size, a fifth of the 15 m road; ≈ 72 pt
   long on a 390 pt phone (a real-size car is 44 pt: too small to feel). Its origin = the middle of the wheelbase, on the ground.
 - `?car=box` = the box-wedge placeholder (the same shape of answer; also what the page falls back to if the file will not load).
-- Draw calls: **the same with either car** — 21 by night, 22 by day in the busiest frame (the car is 7 of them + a glow twin).
+- Draw calls: **the same with either car** — 33 by night, 27 by day in the busiest frame with the road dressed (P2A: 21 · 22; the car is 7 of them + a glow twin + its body's two occluders).
 
-## THE NUMBERS (P2A, on the beelink — Chromium with the GPU, 390 × 844, THE CANVAS AT 3× (1170 × 2532), the soft pass 585 × 1266)
+## THE NUMBERS (P2B, on the beelink — Chromium with the GPU, 390 × 844, THE CANVAS AT 3× (1170 × 2532), the soft pass 585 × 1266)
 | what | number |
 | --- | --- |
-| PRESS → DRAWN (a real thumb by CDP touches, 6 presses corner to corner) | p50 **1 frame / 16.7 ms** · p95 **1 frame / 17 ms** from the page hearing it (P1's: unchanged) |
-| 4× CPU, the hardest road (`?from=8`), a ghost driving 20 s, the canvas at 3× | **60.0 fps** by night AND by day, the real car AND the box; frame p95 16.8 · p99 16.9 ms; **0 of ≈ 1,170 frames over 20 ms** |
-| A WHOLE RUN at 4× CPU from the start line (75 s, 2 GEAR UPs, the canvas at 3×) | **0 of ≈ 4,530 frames over 20 ms**, night + day — the stutter meter names nothing |
-| THE STUTTERS, before → after (the same whole run on P1's code, the canvas at 2×) | P1: **1 – 3** frames (its start frame + the test browser's own long stall) → P2A: **0**. The owner's iPhone's 34 in 44 s did NOT reproduce on this machine on either code — "THE STUTTERS" in the pass log |
-| draw calls (the busiest frame) | night **21** · day **22** — the sky + the water + the clouds in them (P1: 20 · 21); 16.2k / 23k triangles |
-| our own work a frame at 4× CPU | p50 1.3 – 1.6 ms · p95 2.3 – 2.5 ms; a frame that rebuilt the road's window: + 0.3 – 0.4 ms |
-| garbage in play | the lab's own code ≈ 2 KB of objects a second; three.js 48 (night) · 30 (day) |
-| the cross-engine sweep | 240 seeds × the three steering modes × every stage: Node = Chromium = WebKit on tick · corners · GEAR UPs · hash; three recorded logs (one a mode) replay the same in each; THE COURSE (stages, bridges, speeds) sample for sample |
-| the unit sweep | 360 seeds (216 by THE ACE; every mode × every stage): replay = live, the ace never out |
+| THE GHOSTING — glow cells away from every visible source (the finished picture read back; a cell = a point of the phone) | **0** in 27 pictures: a run's first 4.5 s six times + the OUT card twice at 390 / 402 / 430, + the dressed late road three times (≈ 800k glow cells read; 95 – 100 % of the visible tubes' pixels glow; every twin drawn 0 m from its original). P2A's way (`?glow=p2a`), the same run: up to **19,317** stray cells a picture, the twins up to 130 m off, the tubes 5 – 10 % lit. A wall across the road: 0 stray with the occluders · 2,144 without (`?glow=flat`) |
+| PRESS → DRAWN (a real thumb by CDP touches) | p50 **1 frame / 16.5 ms** · p95 **1 frame / 16.7 ms** from the page hearing it (P1's: unchanged) |
+| 4× CPU, the hardest road (`?from=8`), a ghost driving 20 s, the canvas at 3×, THE ROAD DRESSED | **60.0 fps** by night AND by day, the real car AND the box; frame p95 16.8 · p99 16.9 ms; **0 of ≈ 1,172 frames over 20 ms** (P2A: the same, on the bare road) |
+| A WHOLE RUN at 4× CPU from the start line (75 s, GEAR UPs, the canvas at 3×) | **0 of ≈ 4,520 frames over 20 ms**, night + day, 3 GEAR UPs crossed — the stutter meter names nothing; the signs + the lamps coming up the road load nothing, compile nothing |
+| draw calls (the busiest frame), BEFORE → AFTER | night **21 → 33** · day **22 → 27** (the line: 40). Of the + 12 by night: the glow pass's depth pre-pass 5 (the deck, the walls, the parts, the car's body × 2), the lamps + their pools + the signs' frames + their faces 4, their three twins in the glow's pass 3. By day + 5: the lamps, the signs, the faces + the lamps' + the signs' shadows. 30 – 31k triangles (P2A: 16 – 23k) |
+| garbage in play | the lab's own code ≈ 1.5 – 2.7 KB of objects a second (the line: 4); three.js 47 (night) · 29 (day) — P2A's level (48 · 30) WITH the road dressed. (For an hour of this pass it was 949 · 474: ONE material served both an instanced mesh and a plain one — three.js re-keys a material at every switch between the two, 3 KB a time — and a glow twin shared its material with its original across the canvas + the glow's target. Each has its own now: `occMI`, the casters' own depth material, the faces' twin.) |
+| the cross-engine sweep | 240 seeds × both steering modes × every stage: Node = Chromium = WebKit on tick · corners · GEAR UPs · hash; three recorded logs replay the same in each; THE COURSE (stages, bridges, speeds, the meaner corners + THE CHEVRONS) sample for sample |
+| the unit sweep | 360 seeds (216 by THE ACE; both modes × every stage): replay = live, the ace never out |
+| the road's files | 191 KB of pictures + 23 KB of models (the lab's first visit: + 214 KB; a look's sky is 300 – 500 KB) |
 
-**NOT MEASURED:** the owner's iPhone — the lab is what measures it (open the panel BEFORE the run, read it at OUT: fps, the frames
-over 20 ms BY NAME, the sharpness tier it settled on). WebKit here draws WebGL in software (≈ 20 fps): it proves the page, the input
-path and the engine in JavaScriptCore, never a frame time.
+**NOT MEASURED:** the owner's iPhone — the ghosting's fix is proven on the finished picture in Chromium on this machine's GPU (the cause
+is three.js's own JavaScript, the same in Safari — but his eyes are the last proof); the frame rate with the road dressed on a phone
+(the lab's panel: fps · the frames over 20 ms BY NAME · the tier); the retuned road against a real thumb. WebKit here draws WebGL in
+software (≈ 20 fps): it proves the page, the input path and the engine in JavaScriptCore, never a frame time.
 
 ## THE PROOFS
 - `tests/sideways-engine.test.mjs` — the table · THE LINT · THE TUNING TABLE + THE STAGES (the radius line, a stage's + a bridge's
-  seconds) · the course's shape (40 seeds × 15 km) · **THE STAGES + THE BRIDGES** (30 seeds × 13 km: its corners, THE RETURN to exactly
-  straight-up, the bridge's length, GEAR UP two fifths across, ONE speed a stage, the climb on the bridge) · the drift's rules ·
-  **THE STEERING** — NEXT (P1's rule) · ROAD-AHEAD (the owner's correction-tap case on 12 roads, the deadband, the straight) · SPLIT (the
-  log carries the side; refused inputs) · OUT + THE CEILING · determinism, the log, the refused logs, each mode's replay = live · the bots.
-- `tests/sideways-seeds-1 … 4.test.mjs` — the sweep (`tests/fixtures/sideways-seeds.mjs`): 360 seeds, 40 s a run (a bridge + its GEAR
-  UP are crossed), every driver × every stage × every steering mode: replay = live, THE ACE never out.
+  seconds, P2B's numbers: the fast start, the hard road in a minute, the narrower deck) · the course's shape (40 seeds × 15 km) · THE
+  STAGES + THE BRIDGES · **THE MEANER CORNERS + THE CHEVRONS (P2B: 40 seeds × 12 km, every corner read — a hairpin's angle + radius +
+  signs, a tight link's metres + what it may lead into, S-bends + back-to-back, the signs' places + directions, the gentle opening)** ·
+  the drift's rules · **THE STEERING** — ONE THUMB (the owner's correction-tap case, the deadband, the straight) · TWO THUMBS (the
+  default; the log carries the side; refused inputs) · OUT + THE CEILING · determinism, the log (V3), the refused logs, each mode's
+  replay = live · the bots (re-ranked).
+- `tests/sideways-seeds-1 … 4.test.mjs` — the sweep (`tests/fixtures/sideways-seeds.mjs`): 360 seeds, 40 s a run, every driver × every
+  stage × both steering modes: replay = live, THE ACE never out.
 - `tests/sideways-lab.test.mjs` — the page as source: unlisted, zero server calls, not a game yet, the input's rules, THE REPLAY LINE,
-  **NO PILLS**, **THE STEERING on the page**, **THE SKY** (the 8 files' real size read from their own headers, the palette, the build
-  script's file list, the band, the crossfade, the water mirrors the sky, the clouds below the deck, the soft pass), **THE STUTTERS**
-  (the meter, the warm-up's order, the page not written in a run), the look, zero garbage as source, the car's file + credit.
-- `tests/integration/sideways-cross.mjs "<chromium>"` — Node = Chromium = WebKit (the three modes, the stages, the course itself).
-- `tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=…]` — the lab in a real browser (the header lists the
-  sections: load · input · run · out · **steer** · **sky** · look · camera · shots · speed · **stutters** · alloc · webkit).
+  NO PILLS, **THE STEERING SETTING** (the control, the device's key, the link, never in a run; NEXT gone), THE SKY, THE STUTTERS, the
+  look + **THE GHOSTING's fix** (the twins ride both matrices, the occluders, the depth buffer), zero garbage as source, **THE ROAD**
+  (the delivery's files, the paint at the rule's edge, the gloss with no second render, the lamps + chevrons instanced from the
+  course, the credits on the page), **THE CALM CAMERA**, the car's file + credit.
+- `tests/integration/sideways-cross.mjs "<chromium>"` — Node = Chromium = WebKit (both modes, the stages, the course itself with its
+  meaner corners + chevrons).
+- `tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=…]` — the lab in a real browser (sections: load · input ·
+  run · out · **steer** (+ THE SETTING by real touches) · sky · **ghost** · **road** · look · **camera** (+ the calm camera) · shots ·
+  speed · stutters · alloc · webkit).
+  - **`ghost` — THE GHOSTING's proof, read off the FINISHED PICTURE:** the same frame is drawn twice (without the glow added, then with
+    it) and read back. A GLOW cell = one the glow made brighter; a SOURCE = a visible glowing thing in the picture without the glow
+    (a tube's own colour; the car, a lamp's glass, a sign's face where the view says they stand). EVERY glow cell must lie within the
+    blur's reach (14 pt) of a visible source — and the visible tubes must glow (≥ 90 % of their pixels). 390 / 402 / 430 @3: a run
+    nobody steers (the owner's own 5 s) read six times + its OUT card twice; the dressed late road; `?glow=p2a` must FAIL the same
+    reading (the test sees the ghost); a wall put across the road: no glow through it with the occluders, glow without.
+  - **`road`:** the pictures + the models asked for, uploaded and drawn before TAP TO DRIVE; 93 windows of a late-road run — each holds
+    exactly the signs its samples' `pt` say and a lamp a side every 48 m; every sign on the OUTSIDE of its corner; nothing loaded or
+    compiled as they come up the road; the draw calls; the chevrons' picture.
 
 ## WHAT IS NOT BUILT (on purpose — the lab comes first)
 A GAMES row / meta / cartridge · the proof node (`docs/match-kit.md` "THE PROOF TREE" — the engine's run + replay are its shape, nothing
-is wired) · ghosts on one seed (a match) · the controller (a HOLD channel in the kit — with the matches pass) · **P2B:** the real Art
-Deco bridge (the owner's paintings), the title (`sideways-title-v2-A.png`) · **P3:** PERFECT (judged by the engine from the replay),
-the sounds (GEAR UP, the backfires) · the end screen, the board, a GEAR UP cue on the HUD.
+is wired) · ghosts on one seed (a match) · the controller (a HOLD channel in the kit — with the matches pass) · the real Art Deco
+bridge (the owner's paintings — still the placeholder), the title (`sideways-title-v2-A.png`) · OBSTACLES (the owner: only if the
+retuned road still feels easy) · **P3:** PERFECT (judged by the engine from the replay), the sounds (GEAR UP, the backfires) · the end
+screen, the board, a GEAR UP cue on the HUD · the steering setting's home in the real game (the lab holds it for now).

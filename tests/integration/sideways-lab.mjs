@@ -163,15 +163,16 @@ if (want('input')) {
 }
 
 if (want('run') || want('out')) {
-  // (?speed=75: the test's thumb is a touch sent over the wire every ~25 ms — a slower car keeps that lag out of the result)
-  const t = await open('seed=11&look=night&speed=75&steer=one');
-  ok(await waitFor(t.p, READY), 'RUN: the lab (seed 11, ?speed=75, ONE THUMB)');
+  // (?speed=55: the test's thumb is a touch sent over the wire every ~25 ms — a slower car keeps that lag out of the result; P2B's
+  //  road starts at 24 m / s: P2A's 75 % became 55 %)
+  const t = await open('seed=11&look=night&speed=55&steer=one');
+  ok(await waitFor(t.p, READY), 'RUN: the lab (seed 11, ?speed=55, ONE THUMB)');
   await t.p.evaluate(async () => { const B = await import('/js/games/sideways/bot.js'); window.__eyes = B.createBot('ace', 11); });
   await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
   // the ace's eyes, a thumb's hands: every ~25 ms the test asks what the ace would do and moves a REAL touch — for 22 s, then lets go for good
   let down = false, flips = 0;
   const t0 = Date.now();
-  while (Date.now() - t0 < 22000) {
+  while (Date.now() - t0 < 30000) {
     const w = await t.p.evaluate(() => (window.__sw.state() === 'run' ? window.__eyes.held(window.__sw.R) : -1));
     if (w < 0) break;
     // (after a flip the test waits for its own touch to LAND before it asks again: asked too soon, the ace still sees the old thumb and
@@ -194,7 +195,7 @@ if (want('run') || want('out')) {
   ok(r.bar.h >= 56 && r.bar.radius <= 12 && r.bar.radius < r.bar.h / 4 && /255, 79, 216/.test(r.bar.bg), `OUT: NO PILLS — the bar is a rounded RECTANGLE (${Math.round(r.bar.w)} × ${Math.round(r.bar.h)} pt, ${r.bar.radius} px corners), hot pink`);
   // the same log replays to the same run in NODE (the page's engine = this process's)
   const E = await import('../../js/games/sideways/engine.js');
-  const v = E.replay(11, r.last.log, E.tuneOf({ speedPct: 75, steer: 0 }));
+  const v = E.replay(11, r.last.log, E.tuneOf({ speedPct: 55, steer: 0 }));
   ok(v.ok && v.hash === r.last.hash && v.corners === r.last.corners && v.outTick === r.last.outTick, `RUN: the page's log replays to the same corners · tick · hash in Node (${v.hash.toString(16)})`);
   await sleep(500); await snap(t, 'out-390-night');
   // tap ANYWHERE → a new run, the same road (?seed=); the starting thumb is again not a drift
@@ -321,7 +322,8 @@ if (want('sky')) {
     ok(a.i.dpr === 3 && a.i.pxW === 1170 && a.i.softW === 585 && a.i.sky === 4 && a.i.cloudsIn && a.i.ripplesIn, `SKY (${l}): FULL SHARPNESS — the canvas ${a.i.pxW} × ${a.i.pxH} (@3), the soft pass ${a.i.softW} × ${a.i.softH}; the four stages, the clouds, the ripple map are in`);
     ok(a.i.band > 0.17 && a.i.band < 0.23 && a.i.skyTop === 0 && a.i.skyScale <= 1 && a.d[9] === 0 && a.d[10] === 1, `SKY (${l}): the band = the WHOLE sky across the screen at ${(a.i.skyScale * 100).toFixed(0)} % of the picture's own size — never upscaled (${(a.i.band * 100).toFixed(1)} % of the height); stage 1, no fade`);
     // the first bridge: GEAR UP → the fade runs 0 → 1 over ≈ 2 s, the stage goes 1 → 2, and NOTHING is loaded or compiled for it
-    const before = await t.p.evaluate(() => ({ tex: window.__sw.view.info().textures, prog: window.__sw.view.info().programs, reqs: performance.getEntriesByType('resource').length }));
+    await t.p.evaluate(() => document.fonts.ready.then(() => true));          // (a web font still on its way is the page's opening, not the run's)
+    const before = await t.p.evaluate(() => ({ tex: window.__sw.view.info().textures, prog: window.__sw.view.info().programs, reqs: performance.getEntriesByType('resource').length, names: performance.getEntriesByType('resource').map(r => r.name) }));
     ok(await waitFor(t.p, "window.__sw.R.car.bridge === 1", 60000), `SKY (${l}): the car is on the stage's bridge`);
     await snap(t, `bridge-390-${l}`);
     const g = await t.p.evaluate(() => new Promise(res => {
@@ -338,8 +340,8 @@ if (want('sky')) {
     ok(!g.ended && g.bridgeAtGear === 1 && g.fades.length > 60 && g.fades[0][1] < 0.1 && mid && Math.abs(mid[1] - 0.5) < 0.08 && last[1] === 1 && rising && last[2] === 1 && Math.abs(last[3] - 1) < 1e-6,
       `SKY (${l}): GEAR UP on the bridge → the sky crossfades to stage 2: the fade ${g.fades[0][1].toFixed(2)} → ${mid ? mid[1].toFixed(2) : '?'} (1 s) → ${last[1]} (2 s), never back`);
     if (OUT) { const u = await open(`seed=7&bot=ace&look=${l}`, { dpr: 3 }); if (await waitFor(u.p, "window.__sw && window.__sw.state() === 'run' && window.__sw.R.car.gearTick >= 0 && window.__sw.R.car.t - window.__sw.R.car.gearTick >= 55", 70000)) await snap(u, `gearup-midfade-390-${l}`); await u.close(); }
-    const after = await t.p.evaluate(() => ({ tex: window.__sw.view.info().textures, prog: window.__sw.view.info().programs, reqs: performance.getEntriesByType('resource').length, st: window.__sw.stutters() }));
-    ok(after.tex === before.tex && after.prog === before.prog && after.reqs === before.reqs, `SKY (${l}): the crossfade loads NOTHING and compiles NOTHING (${after.tex} textures, ${after.prog} programs, ${after.reqs} requests — before and after)`);
+    const after = await t.p.evaluate(() => ({ tex: window.__sw.view.info().textures, prog: window.__sw.view.info().programs, reqs: performance.getEntriesByType('resource').length, names: performance.getEntriesByType('resource').map(r => r.name), st: window.__sw.stutters() }));
+    ok(after.tex === before.tex && after.prog === before.prog && after.reqs === before.reqs, `SKY (${l}): the crossfade loads NOTHING and compiles NOTHING (${before.tex} → ${after.tex} textures, ${before.prog} → ${after.prog} programs, ${before.reqs} → ${after.reqs} requests${after.reqs !== before.reqs ? ` — new: ${after.names.filter(n => !before.names.includes(n)).map(n => n.split('/').pop()).join(', ')}` : ''})`);
     ok(after.st.why.pic === 0 && after.st.why.shader === 0, `SKY (${l}): the stutter meter names no picture and no shader in the run (${JSON.stringify(after.st.why)})`);
     noErrors(t, `SKY ${l}`);
     await t.close();
@@ -480,6 +482,7 @@ if (want('road')) {
     const pics = ['asphalt.webp', 'asphalt-normal.webp', 'concrete.webp', 'concrete-normal.webp'].filter(f => t.reqs.some(r => r.includes(`assets/sideways/road/${f}`))), models = ['lamp.glb', 'sign.glb'].filter(f => t.reqs.some(r => r.includes(`assets/sideways/models/${f}`)));
     const i0 = await t.p.evaluate(() => ({ i: window.__sw.view.info(), warmed: window.__sw.warmed, props: document.getElementById('app').dataset.props || 'real' }));
     ok(pics.length === 4 && models.length === 2 && i0.i.roadPics === 4 && i0.i.props && i0.props === 'real' && i0.warmed === true, `ROAD (${l}): the asphalt (colour + roughness) + its normal map, the concrete + its normal map, the lamp + the sign's frame — asked for, uploaded and drawn BEFORE "TAP TO DRIVE" (${i0.i.programs} programs compiled)`);
+    await t.p.evaluate(() => document.fonts.ready.then(() => true));          // (a web font still on its way is the page's opening, not the run's)
     const before = await t.p.evaluate(() => ({ tex: window.__sw.view.info().textures, prog: window.__sw.view.info().programs, reqs: performance.getEntriesByType('resource').length }));
     // 12 s of the road: every rebuild's signs + lamps against the course's own samples
     const r = await t.p.evaluate(() => new Promise(res => {
@@ -735,15 +738,17 @@ if (want('alloc')) {
     // function gets ONCE (the engine's own compiled code + feedback for it, 10 – 20 KB a piece, charged to the function) is listed apart
     const seen = new Map();
     for (const q of profile.samples || []) { const k = `${q.nodeId}:${q.size}`; seen.set(k, (seen.get(k) || 0) + 1); }
-    const sum = { own: [0, 0, 0], three: [0, 0, 0], other: [0, 0, 0], engine: [0, 0, 0] }, top = new Map();
+    const sum = { own: [0, 0, 0], three: [0, 0, 0], other: [0, 0, 0], engine: [0, 0, 0] }, top = new Map(), top3 = new Map();
     for (const q of profile.samples || []) {
       const [who, name] = site.get(q.nodeId) || ['engine', '?'], kind = q.size === 12 ? 1 : seen.get(`${q.nodeId}:${q.size}`) >= 3 ? 0 : 2;
       sum[who][kind] += q.size;
       if (kind === 0 && who === 'own') top.set(`${name} (${q.size} bytes)`, (top.get(`${name} (${q.size} bytes)`) || 0) + q.size);
+      if (kind === 0 && who === 'three') top3.set(`${name} (${q.size} bytes)`, (top3.get(`${name} (${q.size} bytes)`) || 0) + q.size);
     }
     const kb = v => (v / 1024 / S).toFixed(1);
     console.log(`     ${l}: objects made again and again — the lab's own code ${kb(sum.own[0])} KB / s · three.js ${kb(sum.three[0])} · the engine's own ${kb(sum.engine[0] + sum.other[0])} — once only: own ${kb(sum.own[2])} · three.js ${kb(sum.three[2])} — boxed numbers: own ${kb(sum.own[1])} · three.js ${kb(sum.three[1])} KB / s (${restarts} restarts in ${S} s)`);
     for (const [name, v] of [...top].sort((a, b) => b[1] - a[1]).slice(0, 5)) console.log(`       ${kb(v).padStart(6)} KB / s  ${name}`);
+    for (const [name, v] of [...top3].sort((a, b) => b[1] - a[1]).slice(0, 6)) console.log(`       three.js ${kb(v).padStart(6)} KB / s  ${name}`);
     ok(sum.own[0] / 1024 / S <= 4, `ALLOC (${l}): ZERO GARBAGE IN PLAY — the lab's own code makes ${kb(sum.own[0])} KB of objects a second while a run is driven (the line: 4 — HIGH RISE's is 12)`);
     // (P2A: THE SOFT PASS is one more render call a frame — three.js's own lists cost ≈ 7 KB / s a call; the soft pass + the glow pass each
     //  draw a scene of their own, two objects, so a call's cost is its floor. P1's lines were 45 / 30; measured now 48 / 30)
