@@ -178,7 +178,7 @@ thing: this browser's best score (`localStorage sw:lab:best`). In THE PAGES LOAD
 - **ZERO GARBAGE IN PLAY:** every buffer, vector and matrix is made at the start; the frame + the road's rebuild make no list, record,
   closure, spread or string, and every number that changes in a frame lives in a typed array or a local (a float written to a closure's
   variable is a new box on the heap — the first build made 20 KB a frame that way). The guard = HIGH RISE's accounting
-  (`sideways-lab.mjs --only=alloc`): the lab's own code makes 1.8 KB of objects a second in play (HIGH RISE's line: 12).
+  (`sideways-lab.mjs --only=alloc`): the lab's own code makes ≈ 2 KB of objects a second in play (HIGH RISE's line: 12; this guard's: 4).
 
 ## THE CAR (`car.js` · `assets/sideways/models/`)
 - **"80s Car" by Nick Ladd, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Poly Pizza
@@ -198,10 +198,10 @@ thing: this browser's best score (`localStorage sw:lab:best`). In THE PAGES LOAD
 ## THE NUMBERS (P1, on the beelink — Chromium with the GPU, 390 × 844 @3, the view at 2)
 | what | number |
 | --- | --- |
-| PRESS → DRAWN (a real thumb by CDP touches, 6 presses corner to corner) | p50 **1 frame / 16.3 ms** · p95 **1 frame / 16.8 ms** from the page hearing it (from the touch's own stamp: 48 · 49 ms — headless Chromium's input queue) |
+| PRESS → DRAWN (a real thumb by CDP touches, 6 presses corner to corner) | p50 **1 frame / 16.7 ms** · p95 **1 frame / 17.2 ms** from the page hearing it (16.3 – 17.2 ms across the pass's runs; from the touch's own stamp: 49 ms — headless Chromium's input queue) |
 | 4× CPU, the hardest road (`?from=7000`), a ghost driving 20 s | **60.0 fps** by night AND by day, the real car AND the box; frame p95 16.8 · p99 16.9 ms; 0 of 1,172 frames over 20 ms |
 | draw calls (the busiest frame) | night 20 · day 21 — the real car = the box car; 16.6k / 23.4k triangles (real), 13.1k / 16.5k (box) |
-| garbage in play | the lab's own code 1.8 KB of objects a second; three.js 41 (night) · 23 (day) |
+| garbage in play | the lab's own code ≈ 2 KB of objects a second (1.2 – 2.1 across the runs); three.js 41 (night) · 23 (day) |
 | the cross-engine sweep | 240 seeds: Node = Chromium = WebKit on tick · corners · hash; three recorded logs replay the same in each |
 | the unit sweep | 360 seeds (216 by THE ACE, from every row of THE CURVE): replay = live, the ace never out |
 

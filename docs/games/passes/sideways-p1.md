@@ -22,13 +22,13 @@ at all (its test reads the request list).
 Nothing else is yours to decide; the calls below are yours to overrule.
 
 ## THE METER'S NUMBERS (the beelink — Chromium on its GPU, 390 × 844 @3, the view at 2)
-- **PRESS → DRAWN:** p50 **1 frame / 16.4 ms** · p95 **1 frame / 16.5 ms** (a real thumb by CDP touches, six presses corner to corner;
+- **PRESS → DRAWN:** p50 **1 frame / 16.7 ms** · p95 **1 frame / 17.2 ms** (a real thumb by CDP touches, six presses corner to corner;
   from the page hearing the press to the frame that drew the turn being handed to the GPU). From the touch event's own stamp: 49 ms —
   headless Chromium queues an injected touch three frames; a phone does not. **Your iPhone's own number is on the panel.**
 - **4× CPU, the hardest road, a ghost driving 20 s:** **60.0 fps** by night and by day, the real car and the box; frame p95 16.8 ·
   p99 16.9 ms; 0 of 1,172 frames over 20 ms.
 - **Draw calls (the busiest frame):** night 20 · day 21 — **the real car = the box car** (16.6k / 23.4k triangles real, 13.1k / 16.5k box).
-- **Garbage in play:** the lab's own code makes 1.2 – 1.9 KB of objects a second (HIGH RISE's line: 12); three.js 42 (night) · 23 (day).
+- **Garbage in play:** the lab's own code makes ≈ 2 KB of objects a second (1.2 – 2.1 across the runs) (HIGH RISE's line: 12); three.js 42 (night) · 23 (day).
 - NOT MEASURED: a real iPhone (that is what the lab is for). WebKit here is software GL — it proves the page + the engine, never a frame time.
 
 ## THE SIM'S CURVE (200 seeds each — `node scripts/sideways-sim.mjs`)
@@ -106,9 +106,9 @@ Rough by design (your "rough is fine"): flat blocks for buildings, no sound, no 
   ACE never out) · `sideways-lab` 8).
 - **Cross-engine** `sideways-cross.mjs`: 9 / 9 — 240 seeds end on the SAME tick · corners · hash in Node, Chromium and WebKit
   (JavaScriptCore); three recorded logs replay the same in each; the direction table reads the same at every step.
-- **The lab E2E** `sideways-lab.mjs`: every section green on the final code (load · input · run · out · look · camera · shots · speed ·
+- **The lab E2E** `sideways-lab.mjs`: 108 / 108 on the final code (load · input · run · out · look · camera · shots · speed ·
   alloc · webkit — Chromium + WebKit).
-- **The smoke test** + THE PAGES LOAD (`/sideways-lab` in Chromium + WebKit).
+- **The smoke test**: 33 / 33, with THE PAGES LOAD (`/sideways-lab` in Chromium + WebKit).
 - NOT RUN (untouched): the rules tests, the `/api` tests, every other game's E2E, the harbor suite.
 
 ## THE INBOX
