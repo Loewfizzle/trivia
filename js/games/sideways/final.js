@@ -2,7 +2,9 @@
 // END-SCREEN STANDARD A: its BAR in SIDEWAYS's ELECTRIC VIOLET = PLAY AGAIN, SHARE | HOME) with this body: the cause · the big number ·
 // CORNERS · "N PERFECTS" · YOUR BEST n · AVG n — then THE END-SCREEN BOARD (index.js#END_BOARD — the console's shared block).
 import { lazyImport } from '../../ui/lazy-import.js';
-import { endWords } from './logic.js';
+import { h } from '../../ui/dom.js';
+import { endWords, gameStandings } from './logic.js';
+import { ordinal } from './match.js';
 import { endCard } from './endscreen.js';
 import { BOARD, SRV_BEST_KEY, BEST_KEY, cleanBest, wouldLine } from './lines.js';
 
@@ -37,14 +39,22 @@ function serverAnswer(el, EC, game, code) {
 }
 
 export function finalScene(el, game, state) {
-  const uid = state && state.uid, code = state && state.code;
-  el.classList.add('sw-fin'); el.dataset.mode = 'solo';
-  if (!(game && game.participants && game.participants[uid])) return;
+  const uid = state && state.uid, code = state && state.code, solo = !game || game.mode === 'solo';
+  el.classList.add('sw-fin'); el.dataset.mode = solo ? 'solo' : 'match';
+  if (!solo) el.dataset.podium = 'all';
+  if (!(game && game.participants && game.participants[uid])) return;   // (a watcher — a late joiner: the frame's block shows the match)
   warmShare(game, state);
   const r = ((game && game.results) || {})[uid] || {}, corners = Math.max(0, Math.floor(Number(r.c) || 0));
   const EC = endCard({});
-  EC.set({ words: game.unproven || r.bad ? 'NOT COUNTED' : endWords(r.w) || 'THE RUN IS OVER', corners, perfects: r.p });
+  EC.set({ words: (game.unproven && !solo) || r.bad ? 'NOT COUNTED' : r.w === 'cap' && !solo ? 'TIME’S UP' : endWords(r.w) || (solo ? 'THE RUN IS OVER' : 'NO RUN'), corners, perfects: r.p });
   el.replaceChildren(EC.el);
+  // P4B — A MATCH's body (JAYWALK's / HIGH RISE's / FREEFALL's): "42 CORNERS · YOU FINISHED 2ND" + your call's result; YOUR TABLE = the block
+  if (!solo) {
+    const me = gameStandings(game).find(x => x.uid === uid);
+    if (me && !r.bad && !game.unproven) el.append(h('div.sw-fin-place', `${corners} CORNER${corners === 1 ? '' : 'S'} · YOU FINISHED ${ordinal(me.rank)}`));
+    const c = (game.calls || {})[uid];
+    if (c) el.append(h('div.sw-fin-call', c.ok ? `YOUR CALL WAS RIGHT${c.bonus ? ` · +${c.bonus} POINTS` : ''}` : 'YOUR CALL MISSED'));
+  }
   // YOUR BEST as this phone knows it (the server's last answer; the test page's own before counting) — the server's answer replaces it
   EC.best(cleanBest(ls.get(SRV_BEST_KEY)) || cleanBest(ls.get(BEST_KEY)), false, null);
   lazyImport(import('../../profile/public.js'), '../../profile/public.js').then(P => {

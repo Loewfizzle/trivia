@@ -833,6 +833,67 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     scene.add(car.group);
     applyLook();
   }
+
+  // ---- P4B — THE GHOSTS (docs/sideways.md "THE MATCH"): every rival = THE SAME CAR, see-through, its OWN paint (ghosts.js#PAINTS by seat) —
+  // ONE instanced draw for all seven (the car's pieces merged once into one geometry: its paint takes the rival's colour, the rest its own),
+  // no headlight beams, trails, skids or flames, never in the glow pass, never a shadow; drawn after the opaque world with the depth test on
+  // (on the road, behind a tower) — and a touch BEHIND at equal depth (polygon offset): MY car is always on top. Built + its program drawn
+  // behind the opening; a frame writes 7 matrices + 7 alphas into arrays made once (zero garbage).
+  const GHOST_MAX = 7, GP = new Float64Array(GHOST_MAX * 4);   // [x, y (metres, the engine's axes), h (radians), a (0 … 1)] a ghost
+  let ghostMesh = null, ghostN = 0;
+  const gM4 = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gE = new THREE.Euler(0, 0, 0, 'YXZ'), gP = new THREE.Vector3(), gS = new THREE.Vector3(1, 1, 1);
+  const GHOST_V = /* glsl */`
+attribute vec3 aC; attribute float aT; attribute vec4 aG;
+varying vec3 vC; varying float vA; varying vec3 vN;
+void main() {
+  vC = aT > 1.5 ? aC * 1.4 : aT > 0.5 ? aG.rgb : aC;
+  vA = aG.a;
+  vN = normalize(mat3(modelMatrix * instanceMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+}`;
+  const GHOST_F = /* glsl */`
+uniform float uK;
+varying vec3 vC; varying float vA; varying vec3 vN;
+void main() {
+  if (vA < 0.004) discard;
+  float l = 0.62 + 0.38 * max(dot(normalize(vN), normalize(vec3(0.35, 1.0, 0.45))), 0.0);
+  gl_FragColor = vec4(min(vC * l * uK, vec3(1.0)), vA);
+}`;
+  /** the car's pieces → ONE geometry (metres, the car's own frame): position · normal · aC (its colour) · aT (0 its own · 1 THE PAINT · 2 a lamp) */
+  function ghostGeometry(c) {
+    const g0 = c.group, keep = [g0.position.clone(), g0.rotation.clone()];
+    g0.position.set(0, 0, 0); g0.rotation.set(0, 0, 0); g0.updateMatrixWorld(true);
+    const P = [], N = [], C = [], T = [], I = [], nm = new THREE.Matrix3(), v = new THREE.Vector3();
+    g0.traverse(o => {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+      const ga = o.geometry.attributes, base = P.length / 3, tone = o.material === c.paint ? 1 : o.material === c.lampMat || o.material === c.glassMat ? 2 : 0;
+      nm.getNormalMatrix(o.matrixWorld);
+      for (let i = 0; i < ga.position.count; i++) {
+        v.fromBufferAttribute(ga.position, i).applyMatrix4(o.matrixWorld); P.push(v.x, v.y, v.z);
+        if (ga.normal) { v.fromBufferAttribute(ga.normal, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); } else N.push(0, 1, 0);
+        if (ga.color) C.push(ga.color.getX(i), ga.color.getY(i), ga.color.getZ(i)); else C.push(0.1, 0.1, 0.12);
+        T.push(tone);
+      }
+      const ix = o.geometry.index;
+      if (ix) for (let i = 0; i < ix.count; i++) I.push(base + ix.getX(i)); else for (let i = 0; i < ga.position.count; i++) I.push(base + i);
+    });
+    g0.position.copy(keep[0]); g0.rotation.copy(keep[1]); g0.updateMatrixWorld(true);
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1));
+    g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1));
+    return g;
+  }
+  function ghostsMake() {
+    if (ghostMesh) return ghostMesh;
+    const g = ghostGeometry(car), aG = new THREE.InstancedBufferAttribute(new Float32Array(GHOST_MAX * 4), 4);
+    aG.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aG', aG);
+    const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: GHOST_V, fragmentShader: GHOST_F, uniforms: { uK: { value: 1 } }, transparent: true, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8, fog: false }), GHOST_MAX);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.renderOrder = 4; m.count = 0; m.visible = false;
+    scene.add(m);
+    ghostMesh = m;
+    return m;
+  }
   // (the car's PAINT is the car's — `?paint=`; its underglow + its skid's ember are the pair's now)
   function setPaint(hex) { paintC.set(hex); if (car) { car.paint.color.copy(paintC); car.paint.emissive.copy(paintC).multiplyScalar(look === 'night' ? 0.42 : 0); } }
 
@@ -1282,6 +1343,19 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
       }
       return into;
     },
+    /** P4B — THE GHOSTS: the match's rivals' paints by seat (hex strings, ≤ 7) — the instanced car made (once a view) + coloured; [] = none */
+    ghosts(paints) {
+      const m = ghostsMake(), aG = m.geometry.attributes.aG, c = new THREE.Color();
+      ghostN = Math.min(GHOST_MAX, (paints || []).length);
+      for (let i = 0; i < GHOST_MAX; i++) { c.set(paints && paints[i] ? paints[i] : '#ffffff'); aG.array[i * 4] = c.r; aG.array[i * 4 + 1] = c.g; aG.array[i * 4 + 2] = c.b; aG.array[i * 4 + 3] = 0; }
+      aG.needsUpdate = true; m.count = ghostN; m.visible = false;
+    },
+    /** … ghost `i` this frame: where (metres, the engine's axes), its heading (radians), how much of it shows (0 … 1) — no allocation */
+    ghost(i, x, y, h, a) { const o = i * 4; GP[o] = x; GP[o + 1] = y; GP[o + 2] = h; GP[o + 3] = a; },
+    /** … where ghost `i`'s name tag sits on the screen (CSS px, over its roof) → into `out` [x, y, in front 1 | 0] — no allocation */
+    ghostScreen(i, out) { const o = i * 4; V.set(GP[o], 1.6, -GP[o + 1]).project(cam); out[0] = (V.x + 1) / 2 * w; out[1] = (1 - V.y) / 2 * h; out[2] = V.z < 1 ? 1 : 0; return out; },
+    /** P4B — the car's paint for a moment (WATCH THE LEADER: the watched car wears its own colour) */
+    paint(hex) { setPaint(hex); },
     /** THE TITLE: how much of the logo + its band shows (0 = none: the quad is not drawn) */
     title(a) { titleU.uA.value = a; titleQ.visible = a > 0.004; },
     /** … and where it is on the page (CSS px: its middle across, its top, its width — never wider than the picture's own pixels) */
@@ -1371,6 +1445,18 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
         for (let i = 0; i < TW.length; i++) { TW[i].matrixWorld.copy(TO[i].matrixWorld); if (!GLOW_OLD) TW[i].matrix.copy(TO[i].matrixWorld); }
         bloom.prepare(glowScene, cam);
       } else renderer.shadowMap.needsUpdate = true;                                // (the sun's map: once, in the main picture's render)
+      // P4B — THE GHOSTS: this frame's places + alphas (seven at the most; a hidden one draws nothing)
+      if (ghostMesh) {
+        let shown = 0;
+        for (let i = 0; i < ghostN; i++) {
+          const o = i * 4, a = SHOT[0] ? 0 : GP[o + 3];
+          gP.set(GP[o], 0, -GP[o + 1]); gE.set(0, -GP[o + 2], 0); gQ.setFromEuler(gE); gM4.compose(gP, gQ, gS); ghostMesh.setMatrixAt(i, gM4);
+          ghostMesh.geometry.attributes.aG.array[o + 3] = a; if (a > 0.004) shown++;
+        }
+        ghostMesh.count = ghostN; ghostMesh.visible = shown > 0;
+        if (ghostN) { ghostMesh.instanceMatrix.needsUpdate = true; ghostMesh.geometry.attributes.aG.needsUpdate = true; }
+        ghostMesh.material.uniforms.uK.value = night ? 1.25 : 1;
+      }
       renderer.render(scene, cam);
       if (look === 'night' && !plain) bloom.composite();
       // THE TITLE: the logo over its dark band — after the bloom, so the glow fades under it too

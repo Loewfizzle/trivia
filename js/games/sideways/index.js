@@ -1,7 +1,9 @@
 // SIDEWAYS — THE CARTRIDGE (P4A — docs/sideways.md "THE GAME"; THE CONTRACT: docs/cartridge.md). HIDDEN: a `preview` row — THE OWNER'S
-// LIVE TEST (his phone only, labelled TEST); THE SWITCH is OFF (api/_lib/sideways.js#SIDEWAYS_COUNTS): judged, never counted. SOLO only —
-// THE MATCH (ghosts on one road) + THE CONTROLLER are 4B. Loaded ON DEMAND (registry.js#loadGame) — never in the boot.
+// LIVE TEST (his phone only, labelled TEST); THE SWITCH is OFF (api/_lib/sideways.js#SIDEWAYS_COUNTS): judged, never counted. SOLO (4A) +
+// P4B: THE MATCH (2 – 8: ghosts on one road, THE CAP 4:00) + THE CONTROLLER. Loaded ON DEMAND (registry.js#loadGame) — never in the boot.
 import { createGame, nextStep, nextRun, endNow as endNow0 } from './director.js';
+import { nightBonus as bonus, MATCH_MAX } from './match.js';
+import { currentLook, resolveLook, sunUpNow } from '../kit/look.js';
 import { gameStandings } from './logic.js';
 import { BOARD } from './lines.js';
 // (THE THIN META: its row in js/games/metas.js)
@@ -16,15 +18,18 @@ export const createView = lazyView(() => lazyImport(import('./screen.js'), './sc
 // THE PROOF NODE (rooms/{CODE}/sw/{matchId}/{uid} — proof.js): the host's podium + the screen read it live
 export const livePaths = g => ({ runs: `sw/${g.matchId}` });
 
-/** ONE player = THE SOLO RUN. A room of two or more can not start it yet (4B: THE MATCH) → null (COULD NOT START). (WHO may start it is
- *  the console's gate — the owner's phone only while the game is hidden.) */
+/** ONE player = THE SOLO RUN · 2 … 8 = THE MATCH (P4B — the look LOCKED: the host's AUTO / DAY / NIGHT for every phone, the whole match).
+ *  (WHO may start it is the console's gate — the owner's phone only while the game is hidden; a late joiner WATCHES until REMATCH.) */
 export async function start({ matchId, settings, participants, now }) {
   const n = Object.keys(participants || {}).length;
-  if (n !== 1) return null;
-  return createGame({ matchId, settings, participants, now, seed: `stand-in:${matchId}` });
+  if (n < 1 || n > MATCH_MAX) return null;
+  return createGame({ matchId, settings, participants, now, seed: `stand-in:${matchId}`, look: n > 1 ? await hostLook() : '' });
 }
+const hostLook = () => sunUpNow(Date.now()).then(up => resolveLook(currentLook(), up), () => resolveLook(currentLook(), true));
 export function prepare() { /* nothing to top up: the phone runs its own road */ }
-export const step = (game, { now, live, code }) => nextStep(game, { now, live, code });
+export const step = (game, { now, live, code, online }) => nextStep(game, { now, live, code, online });
+/** Call the Winner's game-night points (P4B) */
+export const nightBonus = bonus;
 export const endNow = endNow0;
 /** every phone, at the game start: the sounds' bytes into the cache — fetch, never build */
 export function preload() {

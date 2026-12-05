@@ -21,6 +21,9 @@ export const SILENT_TICKS = 600;
 export const OUT_SHOW_MS = 1400;
 /** WATCH THE LEADER: the watched player is played back this many ticks behind the world (1.5 s — a flush + the line, with room) */
 export const WATCH_DELAY = 90;
+/** WATCH's starting points: a copy of the confirmed car kept every SNAP_EVERY ticks, the last SNAPS of them (a playback starts at the newest
+ *  one at or before its tick — never from the start line: the shared road's ring keeps only 2 km behind) */
+export const SNAP_EVERY = 30, SNAPS = 12;
 /** THE EDGE MARKERS: at most this many each way (ahead · behind) */
 export const MARKS_MAX = 3;
 /** a ghost within this of my car (metres, centre to centre — about a car length) is FAINT and wears no tag */
@@ -36,6 +39,7 @@ export const paintOf = seat => PAINTS[((seat % PAINTS.length) + PAINTS.length) %
 export function createGhost(C) {
   const G = {
     C, conf: createCar(), run: createCar(), keep: createCar(), pre: createCar(), watch: createCar(),
+    snaps: Array.from({ length: SNAPS }, () => createCar()), snapI: new Int32Array(SNAPS), sn: 0,   // (WATCH's starting points — made once)
     lt: [], li: [], pt: 0, was: IN_NONE, n: 0,          // their events (tick · input), the last event's tick + input, the chunks read
     ci: 0, ri: 0, wi: 0,                                // each car's next event (a cursor into lt · li)
     done: false, bad: false, fresh: false, held: false, heldAt: 0, lost: false, over: false, outAt: 0,
@@ -48,6 +52,7 @@ export function createGhost(C) {
 export function resetGhost(G, C = G.C) {
   G.C = C; startCar(G.conf, C); startCar(G.run, C); startCar(G.watch, C);
   G.lt.length = 0; G.li.length = 0; G.pt = 0; G.was = IN_NONE; G.n = 0; G.ci = 0; G.ri = 0; G.wi = 0;
+  G.sn = 0;
   G.done = false; G.bad = false; G.fresh = false; G.held = false; G.lost = false; G.over = false; G.outAt = 0; G.off = false; G.seen = false; G.watchOn = false; G.watchDirty = false;
   G.x = G.conf.x / FP; G.y = G.conf.y / FP; G.h = 0; G.a = 0; G.corners = 0; G.idx = G.conf.idx;
 }
@@ -59,8 +64,24 @@ function stepOne(G, K, cur) {
   G[cur] = i;
   step(K, G.C, inp);
 }
-/** a car on to tick `t` (or its end) through the events */
-function advance(G, K, cur, t) { while (K.st === ST_RUN && K.t < t && K.t < MATCH_CAP_TICKS) stepOne(G, K, cur); }
+/** a car on to tick `t` (or its end) through the events — the CONFIRMED car leaves a snapshot every SNAP_EVERY ticks (WATCH starts there) */
+function advance(G, K, cur, t) {
+  while (K.st === ST_RUN && K.t < t && K.t < MATCH_CAP_TICKS) {
+    stepOne(G, K, cur);
+    if (K === G.conf && K.t % SNAP_EVERY === 0) { const k = G.sn % SNAPS; copyCar(G.snaps[k], K); G.snapI[k] = G.ci; G.sn++; }
+  }
+}
+/** the newest snapshot at or before tick `t` → its slot (−1: none — the start line) */
+function snapAt(G, t) {
+  let best = -1;
+  for (let i = 0; i < SNAPS && i < G.sn; i++) { const s = G.snaps[i]; if (s.t <= t && (best < 0 || s.t > G.snaps[best].t)) best = i; }
+  return best;
+}
+/** WATCH's car put back to a confirmed state at or before tick `t` (a snapshot, or the start line) */
+function watchFrom(G, t) {
+  const k = snapAt(G, t);
+  if (k >= 0) { copyCar(G.watch, G.snaps[k]); G.wi = G.snapI[k]; } else { startCar(G.watch, G.C); G.wi = 0; }
+}
 
 const digit = c => (c >= 48 && c <= 57 ? c - 48 : c >= 97 && c <= 122 ? c - 87 : -1);
 /** ONE chunk's text (proof.js#packRange's own) → their events → false = not a canonical log of a match (a hold: a match never holds) */
@@ -95,7 +116,7 @@ export function feedGhost(G, node) {
   const got = G.lt.length - before;
   if (got > 0) {
     // (WATCH: a playback already PAST the first new event's tick is rebuilt from the confirmed car as it was — never from the start)
-    if (G.watchOn && G.watch.t >= G.lt[before]) { copyCar(G.watch, G.conf); G.wi = G.ci; G.watchDirty = true; }
+    if (G.watchOn && G.watch.t >= G.lt[before]) { watchFrom(G, G.lt[before] - 1); G.watchDirty = true; }
     advance(G, G.conf, 'ci', G.pt);   // (every input up to their last event's tick is KNOWN — past it, their thumb is a guess)
     G.fresh = true;
   }
@@ -155,7 +176,7 @@ export function stepGhost(G, tau, now) {
 /** WATCH THE LEADER — the watched ghost's EXACT playback to tick `tick` (the world − WATCH_DELAY): their events only, never a guess past
  *  their last one (it stands there); → the watched car (copyCar it, never keep it) */
 export function stepWatch(G, tick) {
-  if (!G.watchOn) { G.watchOn = true; copyCar(G.watch, G.conf); G.wi = G.ci; if (G.watch.t > tick) { startCar(G.watch, G.C); G.wi = 0; } }
+  if (!G.watchOn) { G.watchOn = true; watchFrom(G, tick); }
   G.watchDirty = false;
   // (WATCH_DELAY behind the world their chunks are here: the playback goes on to the tick — a step that would END it before their own `e`
   //  is not taken (a dropped signal: it stands), a late chunk that changes the past rebuilds it — feedGhost)

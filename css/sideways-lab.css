@@ -143,3 +143,52 @@
 .sw-tag[hidden] { display: none; }
 .sw-mark { top: 45%; font-family: var(--font-num); font-weight: 800; font-size: 15px; }
 .sw-app:not(.sw-gl) .sw-clock, .sw-app:not(.sw-gl) .sw-mark { display: none; }
+
+/* ---- P4B — THE MATCH's page pieces (written BEFORE the GO or AFTER my OUT — never while I drive) */
+/* 3 · 2 · 1 · GO + the names: the GO shows by its OWN timeline (--go-in: the ms from the "1" to tick 0) — nothing is written at tick 0 */
+.sw-count { position: absolute; left: 0; right: 0; top: 30%; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+  text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 0 0 22px rgba(6, 3, 18, 0.95); }
+.sw-count[hidden] { display: none; }
+.sw-count-n, .sw-count-go { font-family: var(--font-num); font-weight: 900; font-size: 96px; line-height: 1; min-height: 96px; }
+.sw-count-go { display: none; color: #fff; text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 0 0 26px rgba(118, 20, 245, 0.95); }
+.sw-count.is-last .sw-count-n { animation: sw-cnt-out 0.01s linear var(--go-in, 1000ms) both; }
+.sw-count.is-last .sw-count-go, .sw-count.is-go .sw-count-go { display: block; animation: sw-cnt-go 0.7s ease-out var(--go-in, 1000ms) both; }
+.sw-count.is-last { animation: sw-cnt-gone 0.01s linear calc(var(--go-in, 1000ms) + 700ms) both; }
+.sw-count.is-last .sw-count-n:empty, .sw-count.is-go .sw-count-n { display: none; }
+@keyframes sw-cnt-out { to { opacity: 0; } }
+@keyframes sw-cnt-go { 0% { opacity: 0; transform: scale(1.5); } 18% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(0.96); } }
+@keyframes sw-cnt-gone { to { opacity: 0; visibility: hidden; } }
+.sw-count.is-last .sw-count-go { position: absolute; top: 0; }
+.sw-count-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; max-width: 92vw; font-family: var(--font-display); font-weight: 800; font-size: 13px; letter-spacing: 0.12em; }
+.sw-count-names span { color: var(--c, #fff); }
+.sw-count-names span.is-me { text-decoration: underline; text-underline-offset: 4px; }
+/* the OUT card (OUT / TIME'S UP · the words · N CORNERS) — a dark plate, the game's violet edge (a rounded RECTANGLE, never a pill) */
+.sw-mout { position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); min-width: min(300px, 82vw); padding: 16px 20px 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
+  background: rgba(9, 6, 22, 0.88); border: 1px solid rgba(160, 100, 255, 0.7); border-radius: 6px; box-shadow: 0 0 30px rgba(118, 20, 245, 0.32); animation: sw-in 0.22s ease-out both; }
+.sw-mout[hidden] { display: none; }
+.sw-mout-k { font-family: var(--font-display); font-weight: 900; font-size: 28px; letter-spacing: 0.26em; padding-left: 0.26em; color: var(--sw-violet-hi); }
+.sw-mout-w { font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: 0.14em; color: #f1eeff; text-align: center; }
+.sw-mout-c { font-family: var(--font-num); font-weight: 800; font-size: 20px; letter-spacing: 0.06em; color: #fff; }
+/* WATCH THE LEADER's line (two short lines) — under the score's block */
+.sw-watch { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); white-space: pre-line; text-align: center; pointer-events: none;
+  font-family: var(--font-display); font-weight: 800; font-size: 14px; line-height: 1.5; letter-spacing: 0.12em; color: #fff;
+  text-shadow: 1.5px 0 0 #0b0618, -1.5px 0 0 #0b0618, 0 1.5px 0 #0b0618, 0 -1.5px 0 #0b0618, 0 0 12px rgba(6, 3, 18, 0.95); }
+.sw-watch[hidden] { display: none; }
+.sw-over { position: absolute; inset: 0; pointer-events: none; }
+.sw-over > * { pointer-events: auto; }
+.sw-app.is-match .sw-hint, .sw-app.is-match .sw-logo { display: none; }
+@media (prefers-reduced-motion: reduce) { .sw-count.is-last .sw-count-go, .sw-count.is-go .sw-count-go { animation-name: sw-cnt-fade; } @keyframes sw-cnt-fade { 0% { opacity: 0; } 18% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } } }
+/* P4B — THE TEST PAGE's BOT ROOM: THE RESULTS + REMATCH (a dark plate, the game's violet bar — a rounded RECTANGLE, never a pill) */
+.sw-bm { --fin: var(--sw-violet); --fin-ink: var(--sw-violet-ink); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, 90vw); max-height: 86dvh; overflow: auto; padding: 18px 18px 16px;
+  background: rgba(9, 6, 22, 0.94); border: 1px solid rgba(160, 100, 255, 0.7); border-radius: 6px; box-shadow: 0 0 34px rgba(118, 20, 245, 0.34); animation: sw-in 0.22s ease-out both; }
+.sw-bm-k { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: var(--sw-violet-hi); text-align: center; }
+.sw-bm-h { margin: 6px 0 10px; font-family: var(--font-display); font-weight: 900; font-size: 24px; letter-spacing: 0.12em; text-align: center; }
+.sw-bm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sw-bm-list li { display: grid; grid-template-columns: 3.2em 1fr auto; align-items: baseline; gap: 8px; padding: 6px 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.04); }
+.sw-bm-list li.is-me { outline: 2px solid var(--sw-violet-hi); }
+.sw-bm-n { font-family: var(--font-num); font-weight: 800; color: var(--text-dim); }
+.sw-bm-name { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.08em; }
+.sw-bm-v { font-family: var(--font-num); font-weight: 900; font-size: 20px; }
+.sw-bm-w { grid-column: 2 / 4; font-size: 11px; letter-spacing: 0.14em; color: var(--text-dim); }
+.sw-bm-foot { margin-top: 14px; display: flex; justify-content: center; }
+.sw-bm-again { min-height: 56px; width: 100%; }

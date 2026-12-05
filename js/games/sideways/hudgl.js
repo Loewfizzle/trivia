@@ -98,7 +98,8 @@ export function createHud({ renderer, src, reduced = false }) {
     const S = { q: L.map(b => { const Q = quads(1); Q.own = tex(b.cv); Q.U.tT.value = Q.own; Q.put(0, b.x - ox, b.y - oy, b.w, b.h, 0, 0, 1, 1); Q.done(1); return Q; }), cx: r.left - ox + r.width / 2, cy: r.top - oy + r.height / 2, l: r.left - ox, t: r.top - oy, w: r.width, h: r.height };
     return S;
   }
-  const showS = (S, on, a = 1, s = 1, tx = 0, ty = 0) => { if (!S) return; for (const Q of S.q) { Q.show(on, a, s, tx, ty); Q.U.uO.value.set(S.cx, S.cy); } };
+  // (index loops: a for…of makes an iterator object a call in code the optimizer has not reached — ZERO GARBAGE in a frame)
+  const showS = (S, on, a = 1, s = 1, tx = 0, ty = 0) => { if (!S) return; const L = S.q; for (let i = 0; i < L.length; i++) { L[i].show(on, a, s, tx, ty); L[i].U.uO.value.set(S.cx, S.cy); } };
   /** a text style → a CODE TABLE: its glyph atlas (one texture) + for every character of `chars` its cells (a layer each) + its advance */
   function codes(el, chars, tabular = false) {
     const set = glyphSet(el, chars), t = tex(set.cv), adv = new Float64Array(chars.length), off = new Float64Array(chars.length), cells = [];

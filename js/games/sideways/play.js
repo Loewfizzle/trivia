@@ -4,7 +4,8 @@
 // nowhere), OPEN (no gate). **TEST PAGE — NOTHING COUNTS YET:** ZERO server calls, ZERO database writes — no XP, no boards, no profile, no
 // report. YOUR BEST = THIS PHONE only (`sw:play:best`). Its own ☰ (SOUND ON / OFF + HOW TO PLAY). The lab (/sideways-lab) stays the tuning page.
 //   SWITCHES (the speed hunt on the owner's iPhone — THE HITCH HUNT): ?fps=1|2 · ?road=static · ?skid=0 · ?trails=0 · ?fx=0 · ?fire=0 ·
-//   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0 · ?gear=shift|shift-b|blowoff|none · ?tier= · ?dpr= · ?look=day|night · ?seed=N
+//   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0|dom · ?gear=shift|shift-b|blowoff|none · ?gearvol=<dB> · ?tier= · ?dpr= · ?look=day|night · ?seed=N
+//   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
 import { h } from '../../ui/dom.js';
 import { createStage } from './stage.js';
 import { BEST_KEY, BEST_M_KEY, cleanBest } from './lines.js';
@@ -34,7 +35,16 @@ const shareBtn = h('button.sw-ec-link', { type: 'button' }, 'SHARE');
 const note = h('p.sw-ec-note', 'TEST PAGE — NOTHING COUNTS YET');
 const endEl = h('div.sw-end', { hidden: true, role: 'dialog', 'aria-label': 'The run is over' }, EC.el, h('div.sw-ec-foot', againBtn, h('div.sw-ec-links', shareBtn)), note);
 let pic = null, endAt = 0;
-const S = createStage(app, {
+// P4B — THE BOT ROOM (`?mode=match&rivals=N`): the match's screen against bots — its own module, loaded alone (never the solo page's graph)
+const BOTS = Q.get('mode') === 'match', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+let S = null;
+if (BOTS) {
+  const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomValues(a); return [...a].map(x => x.toString(36)).join(''); };
+  lazyImport(import('./botmatch.js'), './botmatch.js').then(B => {
+    const room = B.startBotMatch(app, createStage, { opts: { q, hook: '__swPlay', best, music: 'own', testBot: LOCAL ? (Q.get('bot') || '') : '' }, newSeed }, { rivals: Q.get('rivals') || 3, spectate: Q.get('spectate') === '1', seed: LOCAL ? (Q.get('mseed') || '') : '' });
+    S = room.stage(); window.__swBots = room;
+  }).catch(() => { app.textContent = 'The bot room could not load.'; });
+} else S = createStage(app, {
   q, hook: '__swPlay', best, music: 'own', note: 'TEST PAGE — NOTHING COUNTS YET',
   onEnd: r => {
     EC.set({ words: r.words, corners: r.corners, perfects: r.perfects });
@@ -46,7 +56,7 @@ const S = createStage(app, {
     lazyImport(import('./share.js'), './share.js').then(m => { pic = m.pagePicture({ corners: r.corners, perfects: r.perfects, isNew: r.isNew, look: r.look }, shot); pic.warm(); window.__swPlay.share = pic; }).catch(() => {});
   },
 });
-app.append(endEl);
+if (!BOTS) app.append(endEl);
 const act = (el, fn) => { el.addEventListener('pointerdown', e => e.stopPropagation()); el.addEventListener('pointerup', e => { e.stopPropagation(); fn(); }); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }); };
 act(againBtn, () => { if (performance.now() - endAt < 450) return; endEl.hidden = true; S.toTitle(); });
 act(shareBtn, () => { if (pic) pic.send(); });

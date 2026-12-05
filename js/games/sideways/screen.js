@@ -19,6 +19,18 @@ import { endLogo, warmLogo } from './endscreen.js';
 import { setShareExtra } from './final.js';
 import { createStage } from './stage.js';
 import { soloGo, GO_WAIT_MS } from '../highrise/go.js';
+// P4B — THE MATCH (FREEFALL F4B's view.js match path, step by step)
+import { colorHex } from '../../config.js';
+import { showCall } from '../kit/call.js';
+import { firstGo, onTime, goOf } from '../../core/proof.js';
+import { writeMatchGo } from '../kit/proof-io.js';
+import { createRouterPing, createLiveWait, END_OWED_MS } from '../kit/run-hold.js';
+import { startOf, liveOf, CALL_WINDOW_MS, ordinal } from './match.js';
+import { finalPatch, scoreMatchNode } from './director.js';
+import { follow, nextFollow } from './ghosts.js';
+import { replay, ST_RUN } from './engine.js';
+import { TICK_HZ, RULE_SETS } from './tuning.js';
+import { logFromChunks } from './proof.js';
 
 export { GO_WAIT_MS };
 /** an UNPROVEN run's words (the stage's quiet line while it is on + its podium's cause) */
@@ -28,6 +40,11 @@ export const notCounted = why => (why === 'no answer' || why === 'late' ? NOT_CO
 export const STAMP_WAIT_MS = 2300, GRANT_PHONE_MS = 1500;
 /** the podium is waited this long after a proven run's end before the stage says NO SIGNAL */
 export const FINAL_WAIT_MS = 6000;
+// P4B — THE MATCH's numbers (FREEFALL F4B's): the podium waits ≤ 3 s for this phone's own run · a phone writes its GO 1.8 s before the
+// count's end · the OUT card 2.3 s → Call the Winner → WATCH · the call's sheet only while 4 s of its window are left
+export const FINAL_HOLD_MS = 3000, GO_EARLY_MS = 1800, OUT_SHOW_MS = 2300, CALL_AFTER_MS = OUT_SHOW_MS + 400, WATCH_AFTER_MS = OUT_SHOW_MS + 500, CALL_MARGIN_MS = 4000;
+/** the line on a late joiner's phone (a spectator: dealt in at REMATCH) */
+export const NOT_HERE = 'PLAYING — WAIT FOR THE REMATCH';
 
 // (the pass's own checks on a LOCAL emulator page only: never on the live site)
 const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
@@ -42,10 +59,17 @@ const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomValues(a);
 export function createView() {
   let S = null, st = null, gone = false, code = '', uid = '', matchId = '', host = null;
   let go = 0, proven = false, spent = false, started = false, wroteE = false, whyNot = '', goTimer = 0, finalTimer = 0, capN = -1, final = null, finalWrap = null, holdSrv = 0, holdN = 0, pauseWhy = 'pause', againing = false, lastR = null;
+  // P4B — the match
+  let isMatch = false, haveGo = false, goAsked = false, goTries = 0, mSeed = '', mPlayAt = 0, adopted = false, pumpIv = 0, lateGo = false, missed = false, everProven = false, finalSeen = 0, stranded = false;
+  let outAt = 0, outRes = null, outShown = false, callEl = null, callLine = '', callDone = false, liveRuns = null, followUid = '', followPick = '', watchKey = '', countNames = null, playersSeen = null, partsSeen = null, outSrv = 0, finalRes = '';
+  const meRec = { corners: 0, over: false, cause: '' };
+  const hexOf = u => colorHex(((st.players && st.players[u]) || {}).color) || '#00f0ff';
+  const nameOf = u => String(((st.players && st.players[u]) || {}).name || 'GHOST').toUpperCase();
+  const pingRouter = createRouterPing(), liveWait = createLiveWait(liveOf);
   const mine = g => !!(g && g.participants && g.participants[uid]);
   const treePath = () => `rooms/${code}/sw/${matchId}`, nodePath = () => `${treePath()}/${uid}`;
   const perfOf = srv => performance.now() - (serverNow() - srv);
-  const matchLeft = () => !!matchId && (!st.game || st.game.matchId !== matchId || st.game.phase !== 'play');
+  const matchLeft = () => !!matchId && (!st.game || st.game.matchId !== matchId || (st.game.phase !== 'play' && !(isMatch && st.game.phase === 'count')));   // (a match: the count's last 2 s take a GO)
   const report = (msg, kind) => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.reportError(new Error(msg), kind)).catch(() => {});
   const refused = () => report('SIDEWAYS: the proof node was refused — the run plays UNPROVEN (re-publish database.rules.json: rooms/{CODE}/sw)', 'rules');
   const dup = () => !!(st && st.dupTab);
@@ -59,7 +83,7 @@ export function createView() {
   }
   // THE PROOF (kit/proof-writer.js — JAYWALK's + HIGH RISE's + FREEFALL's): the run's events go up in chunks, the server's time on each
   const W = createProofWriter({
-    count: () => { if (!S || !proven) return 0; const n = finalCount(S.run(), S.holdTicks()); return capN >= 0 && n > capN ? capN : n; },
+    count: () => { if (!S || !proven || missed) return 0; const n = finalCount(S.run(), S.holdTicks()); return capN >= 0 && n > capN ? capN : n; },
     pack: (a, b) => packRange(S.run(), S.holdTicks(), a, b), entriesOf: eventsOf,
     chunkMax: CLOCK.chunkMax, chunks: CLOCK.chunks, flushMs: () => CLOCK.flushMs, left: matchLeft, gone: roomLeftOf(() => code),
     onLate: why => { lateProof(why); }, onDead: why => report(`SIDEWAYS: the proof log could not be completed (${why}) — the run can not count`, 'rules'),
@@ -140,10 +164,11 @@ export function createView() {
     setShareExtra({ isNew: !!r.isNew, look: r.look || lookNow() });
     // THE HERO FRAME is staged + kept here (the crash is on screen: never a frame of the run)
     lazyImport(import('./share.js'), './share.js').then(m => { if (S && !gone) m.keepShot(matchId, S.shot(960, 620)); }).catch(() => {});
+    if (isMatch && !outSrv) outSrv = serverNow();
     flush(true);
     if (!proven || wroteE || dup()) return;
     wroteE = true; spent = true;
-    W.end({ c: r.corners, t: r.outTick, w: String(r.cause || '').slice(0, 12) });
+    W.end({ c: r.corners, t: r.end != null ? r.end : r.outTick, w: String(r.cause || '').slice(0, 12) });
   }
   /** after THE CRASH: a proven run waits for the host's podium (this phone — a room of one); an unproven one marks its match ended */
   function end() {
@@ -158,51 +183,206 @@ export function createView() {
     finalTimer = setTimeout(() => { if (!gone && !final && S) S.setNote('NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK'); }, FINAL_WAIT_MS);
     sync();
   }
+
+  // ---- P4B — THE MATCH (FREEFALL F4B's view.js, step by step): the count · every phone's own GO in its last 2 s (THE FIRST GO picks the seed
+  // + tick 0) · my run on the clock, my proof node · the rivals' ghosts (their nodes, mirrored) · OUT → the card → Call the Winner → WATCH
+  // THE LEADER · the podium (the host's step; the nodes are the truth). A hidden phone is NOT paused — its run goes on (the stage: no holds).
+  function askGoMatch() {
+    if (goAsked || dup()) return;
+    goAsked = true;
+    const m = matchId, runs = runsNow(), node = runs ? runs[uid] : null;
+    if (node && node.go > 0) { haveGo = true; return; }
+    const tryAgain = () => { if (gone || m !== matchId) return; if (goTries++ < 7) setTimeout(() => { goAsked = false; }, 420); else refused(); };
+    writeMatchGo(treePath(), uid, 'sideways', runs).then(ok => { if (gone || m !== matchId) return; if (ok) { haveGo = true; writeRs(); } else tryAgain(); }, tryAgain);
+  }
+  /** "YOUR OWN PHONE MISSED THE GO": a car NOBODY STEERED would already be off the road at the world's tick (no straighten: in seconds) */
+  function carGone(St) {
+    const tick = Math.floor((serverNow() - St.playAt) * TICK_HZ / 1000);
+    if (tick <= 0) return false;
+    const v = replay(St.seed, [], RULE_SETS[St.rs] || RULE_SETS.v5, undefined, tick);
+    return v.ok && v.st !== ST_RUN;
+  }
+  /** a refresh mid-match: the run's clock ran on without this page — its end is written from the node AS IT STANDS (the judge's own
+   *  replay; the last input then held until the road ends it), and this phone WATCHES */
+  function strand(node, g) {
+    if (stranded) return;
+    stranded = true; spent = true; wroteE = true; callDone = true;
+    const r = scoreMatchNode({ ...g, seed: mSeed, playAt: mPlayAt, g0: firstGo(runsNow() || {}) }, node);
+    expectRefusal(`${nodePath()}/e`, 'sideways: the end of a run from before a refresh — already written, or the match moved on', 20_000, 'late-proof');
+    proofIo(nodePath).end({ c: r.c || 0, t: r.e >= 0 ? r.e : 0, w: String(r.w || 'left').slice(0, 12) }).catch(() => {});
+  }
+  function adoptMatch(St, runs) {
+    mSeed = St.seed; mPlayAt = St.playAt; go = St.playAt;
+    const g = st.game, node = runs && mine(g) ? runs[uid] : null, old = node && node.c ? logFromChunks(node.c) : null, moves = old ? old.log.length : 0;
+    W.reset({ sent: moves, next: node && node.c ? Object.keys(node.c).length : 0, verify: !!(node && node.c) });
+    if (node && node.go > 0) haveGo = true;
+    if (node && node.e) { wroteE = true; callDone = true; outShown = true; }
+    if (node && node.k && typeof node.k.w === 'string') callLine = `YOUR CALL · ${nameOf(node.k.w)}`;
+    followUid = ''; adopted = true; started = true; partsSeen = null;
+    missed = mine(g) && !moves && !(node && node.e) && carGone(St);
+    feedRivals(g, runs || {});
+    const t0 = perfOf(St.playAt), rs = St.rs || 'v5';
+    if (dup()) { missed = false; S.adopt({ seed: St.seed, rs, t0, spectate: true }); }
+    else if (mine(g) && moves && !(node && node.e)) { S.adopt({ seed: St.seed, rs, t0, spectate: true }); strand(node, g); }
+    else if (missed || !mine(g) || (node && node.e)) { callDone = callDone || missed; S.adopt({ seed: St.seed, rs, t0, spectate: true }); }
+    else S.adopt({ seed: St.seed, rs, t0 });
+  }
+  /** 3 · 2 · 1 · GO — from the match's own tick 0 once THE FIRST GO has landed (till then the count the host set) */
+  function drawCount(g, now) {
+    const t0m = adopted ? mPlayAt : g.playAt, left = t0m - now;
+    const txt = g.phase === 'final' || left < -700 ? '' : left <= 0 ? (adopted ? '' : 'GO') : left > 3000 ? '' : String(Math.ceil(left / 1000));
+    if (!countNames) countNames = Object.keys(g.participants || {}).sort((a, b) => (a === uid ? -1 : b === uid ? 1 : a < b ? -1 : 1)).map(u => ({ name: nameOf(u), hex: hexOf(u), me: u === uid }));
+    S.count(txt, txt ? countNames : null, left);   // (at '1' the GO is the page's own timeline: `left` ms on — nothing written at tick 0)
+  }
+  /** every proof node → its ghost (each chunk once); the rivals' list built again only when the players / participants changed */
+  function feedRivals(g, runs) {
+    const parts = g.participants || {};
+    if (st.players !== playersSeen || parts !== partsSeen) {
+      playersSeen = st.players; partsSeen = parts; countNames = null;
+      const seats = Object.keys(parts).sort();
+      S.setGhosts(seats.filter(u => u !== uid).map(u => ({ uid: u, name: nameOf(u), seat: seats.indexOf(u) })));
+    }
+    if (!g.unproven) for (const u in parts) if (u !== uid) S.feedGhost(u, runs[u]);
+    return S.ghostRows();
+  }
+  /** after my OUT: the card (2.3 s) → Call the Winner → WATCH THE LEADER (a tap = the next car) */
+  function afterOut(g, runs, rows) {
+    liveRuns = runs;
+    const since = performance.now() - outAt, r = outRes, others = rows.filter(x => !x.me), live = others.filter(x => !x.over);
+    if (r && !outShown && mine(g) && since < 60000) {
+      outShown = true;
+      S.outCard({ kicker: r.cause === 'cap' ? 'TIME’S UP' : 'OUT', words: g.unproven || !haveGo || lateGo ? 'NOT COUNTED' : r.cause === 'cap' ? 'THE BELL' : endWords(r.cause), corners: r.corners, ms: OUT_SHOW_MS });
+    }
+    const g0 = firstGo(runs), cands = live.filter(x => !x.lost && onTime(runs && runs[x.uid], g0)).map(x => x.uid);
+    const inWindow = r && r.end >= 0 && serverNow() < mPlayAt + r.end * 1000 / TICK_HZ + CALL_WINDOW_MS - CALL_MARGIN_MS;
+    if (!callDone && r && mine(g) && r.cause === 'out' && since > CALL_AFTER_MS && g.phase === 'play' && !g.unproven && wroteE && cands.length && inWindow) {
+      callDone = true;
+      const made = runs && runs[uid] && runs[uid].k;
+      callEl = showCall({ canPick: u => !(liveRuns && liveRuns[u] && liveRuns[u].e != null), expect: 'sideways call: the match moved on before the pick landed', overlay: S.over, game: g, st: { live: { calls: made ? { [uid]: made } : {} } }, me: uid, player: u => st.players[u] || { name: 'GHOST', color: 'cyan', avatar: 'ghost' }, candidates: cands, path: `${nodePath()}/k`,
+        line: u => { const x = others.find(o => o.uid === u); return `${x ? x.corners : 0} CORNERS`; }, intro: n => `${n} still driving — who takes the most corners? A right call earns game-night points.`,
+        ended: () => !st.game || st.game.phase !== 'play' || st.game.matchId !== matchId, onState: msg => { callLine = msg === 'NO CALL' ? '' : msg; callEl = null; }, isDestroyed: () => gone });
+    }
+    const held = since >= WATCH_AFTER_MS || !mine(g) || missed || stranded;
+    if (held && !callEl && others.length) {
+      const f = follow(others, followPick || followUid);
+      if (f && f !== followUid) { followUid = f; followPick = ''; S.watch(f); }
+    }
+    let txt = '';
+    if (S.watching() || !mine(g) || since > WATCH_AFTER_MS) {
+      const F = others.find(x => x.uid === followUid), c = F && S.watching() === F.uid && S.watchCorners() >= 0 ? S.watchCorners() : F ? F.corners : 0;
+      const up = live.filter(x => !x.lost);
+      const hint = up.length > 1 || (F && (F.over || F.lost)) ? 'TAP FOR THE NEXT' : '';
+      if (F && up.length) txt = `WATCHING ${F.name} · ${c}`;
+      else if (F) txt = `${F.name} · ${c} CORNERS`;
+      if (!up.length) {
+        const wait = Object.keys(g.participants || {}).filter(u => !(runs && runs[u] && runs[u].e) && !(u === uid && wroteE));
+        txt = g.unproven ? 'WAITING FOR THE END' : wait.length ? `WAITING FOR ${nameOf(wait[0])}${wait.length > 1 ? ` + ${wait.length - 1}` : ''} · NO SIGNAL` : txt || 'THE END';
+      }
+      if (missed) txt = `YOU MISSED THE START — NOT COUNTED${txt ? ` · ${txt}` : ''}`;
+      else if (!mine(g)) txt = `${NOT_HERE}${txt ? `\n${txt}` : ''}`;
+      const sub = [callLine, up.length && F && hint ? (callLine ? 'TAP: NEXT' : hint) : ''].filter(Boolean).join(' · ');
+      if (sub) txt += `\n${sub}`;
+    }
+    if (txt !== watchKey) { watchKey = txt; S.watchLine(final ? '' : txt); }
+  }
+  function pumpMatch() {
+    const g = st && st.game;
+    if (gone || !g || !S || g.matchId !== matchId) return;
+    const runs = runsNow(), now = serverNow();
+    drawCount(g, now);
+    if (mine(g) && !goAsked && !haveGo && (g.phase === 'play' || (g.phase === 'count' && now >= g.playAt - GO_EARLY_MS))) askGoMatch();
+    const St = startOf(g, runs, code);
+    if (St && (mSeed !== St.seed || mPlayAt !== St.playAt) && (runs || g.unproven)) adoptMatch(St, runs);
+    const myNode = runs ? runs[uid] : null;
+    lateGo = !!myNode && goOf(myNode) > 0 && !onTime(myNode, firstGo(runs));
+    proven = !lateGo && ((haveGo && !g.unproven && mine(g)) || everProven);
+    if (dup()) proven = false;
+    if (proven) everProven = true;
+    if (missed && proven && !wroteE) { wroteE = true; spent = true; W.end({ c: 0, t: 0, w: 'out' }); }
+    if (proven && started && !wroteE && !missed && !stranded && S.me(meRec).over && S.result()) over(S.result());
+    if (adopted && !final) {
+      const rows = feedRivals(g, runs || {});
+      if (outRes || !mine(g) || missed || stranded || dup()) afterOut(g, runs, rows);
+    }
+    const RH = globalThis.__nsRunHold;
+    if (g.phase === 'final' && !final && !runLive() && !(RH && RH.on)) {
+      if (!finalSeen) finalSeen = performance.now();
+      const waiting = !g.unproven && adopted && liveWait.wait({ code, matchId, runs, presence: st.presence, now, skip: uid }).length > 0;
+      if (!waiting && (!adopted || !mine(g) || performance.now() - finalSeen > FINAL_HOLD_MS || (S.state() === 'end' && (!outRes || performance.now() - outAt > 500)))) { S.count('', null); S.watchLine(''); showFinal(podiumGame(g)); }
+    } else if (final && g.phase === 'final' && String(g.rescored || 0) !== finalRes) { final.destroy(); final = null; if (finalWrap) { finalWrap.remove(); finalWrap = null; } showFinal(podiumGame(g)); }
+    if (RH && (RH.on || RH.wait) && !holdsRun()) pingRouter();
+  }
+  const runLive = () => isMatch && proven && started && adopted && !missed && !stranded && !!S && !S.me(meRec).over;
+  function holdsRun() {
+    if (!isMatch) return !!S && started && (S.state() === 'run' || S.state() === 'held' || S.state() === 'go');
+    if (gone || !proven || !S) return false;
+    if (runLive()) return true;
+    if (!wroteE || !outRes) return false;
+    const since = performance.now() - outAt;
+    return since < OUT_SHOW_MS || (since < END_OWED_MS && W.owes());
+  }
+  const scoredNow = g => { try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runsNow() || {}, serverNow(), code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; } };
+  const lateMine = g => !!outSrv && mine(g) && g.endAt > 0 && outSrv > g.endAt;
+  const podiumGame = g => (liveWait.waited() || lateMine(g) ? scoredNow(g) : g);
+  function endMatch(r) { if (!outRes) { outRes = r; outAt = performance.now(); if (!outSrv) outSrv = serverNow(); } sync(); }
   function showFinal(g) {
     clearTimeout(finalTimer);
-    final = createFinal({ game: g, rows: gameStandings(g).map(r => ({ uid: r.uid, rank: r.rank, score: r.corners })), players: st.players, me: uid, presence: st.presence, kicker: 'SIDEWAYS · SOLO', mode: 'SOLO', scoreLabel: 'CORNERS', winnerLine: nm => `${nm} TOOK THE MOST CORNERS` });
-    // THE END SCREEN's HEADER = THE DRIFT LOGO (FREEFALL F4B's way)
+    if (callEl) { callEl.remove(); callEl = null; }
+    S.outCard(null); S.watchLine(''); S.hudOff(true);
+    const solo = g.mode === 'solo', res = g.results || {};
+    final = createFinal({ game: g, rows: gameStandings(g).map(r => ({ uid: r.uid, rank: r.rank, score: r.corners, ...(solo ? {} : { note: g.unproven ? 'NOT COUNTED' : (res[r.uid] || {}).bad ? 'NO RUN' : endWords((res[r.uid] || {}).w) || 'NO RUN' }) })), players: st.players, me: uid, presence: st.presence, kicker: solo ? 'SIDEWAYS · SOLO' : 'SIDEWAYS · MATCH', mode: solo ? 'SOLO' : 'MATCH', scoreLabel: 'CORNERS', winnerLine: nm => `${nm} TOOK THE MOST CORNERS` });
+    // THE END SCREEN's HEADER = THE DRIFT LOGO (FREEFALL F4B's way) — SOLO · MATCH under it
     const kick = final.el.querySelector('.sheet-kicker');
-    if (kick) { kick.classList.add('sw-kick'); kick.replaceChildren(endLogo('solo')); }
+    if (kick) { kick.classList.add('sw-kick'); kick.replaceChildren(endLogo(solo ? 'solo' : 'match')); }
     finalWrap = h('div.sw-final', final.el);
     host.classList.add('is-final'); host.append(finalWrap);
+    finalRes = String((st.game || g).rescored || 0);
   }
   function sync() {
     const g = st && st.game;
     if (!g || !S) return;
     if (matchLeft()) lateProof('seen');
+    if (isMatch) { pumpMatch(); if (final) final.refresh(); return; }
     if (g.phase === 'final' && g.matchId === matchId && !final && !againing && (!started || S.state() === 'end')) showFinal(g);
     if (final) final.refresh();
   }
   const hooks = () => ({
-    go: askGo, resume, holds: HOLDS_MAX, onUnstamped: unstamped,
+    go: askGo, resume, holds: isMatch ? 0 : HOLDS_MAX, onUnstamped: unstamped,
+    onWatchTap: () => { followPick = nextFollow(S.ghostRows(), followUid); },
     onRun: () => { warmLogo(); },
     onFrame: () => { if (proven) W.flush(false); },
     onHide: held => { if (S && started && S.state() !== 'end') { if (held) { holdSrv = serverNow(); pauseWhy = 'pause'; holdN = finalCount(S.run(), S.holdTicks()); } flush(held ? 'now' : true); } },
-    onOut: over, onEnd: end,
+    onOut: over, onEnd: r => (isMatch ? endMatch(r) : end(r)),
     // YOUR BEST: the SERVER's (the best it last told this phone); while counting is OFF, this phone's test-page best + its own gold line
     best: { read: () => ({ corners: cleanBest(ls.get(SRV_BEST_KEY)) || cleanBest(ls.get(BEST_KEY)), metres: cleanBest(ls.get(BEST_M_KEY)) }), write: (c, m) => { ls.set(BEST_M_KEY, m); } },
   });
   return {
     mount(el, state) {
       st = state; code = state.code; uid = state.uid; matchId = state.game ? state.game.matchId : '';
+      isMatch = !!state.game && state.game.mode !== 'solo';
       host = h('div.sw-game');
       el.append(host);
-      const had = unpark();
+      const had = isMatch ? null : unpark();
       if (had) { S = had; S.moveTo(host); S.hooks(hooks()); S.toTitle(); }
-      else S = createStage(host, { ...hooks(), music: 'console', look: lookNow, hook: TEST ? '__swStage' : '', testBot: TEST ? (new URLSearchParams(location.search).get('swbot') || '') : '' });
-      if (TEST) globalThis.__swGame = { stage: S, writer: () => W.state(), state: () => ({ matchId, go, proven, spent, started, wroteE, whyNot, final: !!final, last: lastR }) };
+      // (THE LOOK LOCK — a match: the host's AUTO / DAY / NIGHT at the start, every phone's for the whole match; solo: THE GAME LOOK, live)
+      else S = createStage(host, { ...hooks(), music: 'console', look: () => { const L = isMatch && st && st.game ? st.game.look : ''; return L === 'day' || L === 'night' ? L : lookNow(); }, hook: TEST ? '__swStage' : '', match: isMatch, testBot: TEST ? (new URLSearchParams(location.search).get('swbot') || '') : '' });
+      if (TEST) globalThis.__swGame = { stage: S, writer: () => W.state(), state: () => ({ matchId, go, proven, spent, started, wroteE, whyNot, final: !!final, last: lastR, isMatch, haveGo, seed: mSeed, playAt: mPlayAt, adopted, lateGo, missed, stranded, holds: holdsRun(), watching: S ? S.watching() : '', follow: followUid, call: !!callEl, callLine, out: !!outRes, hud: S ? S.matchState() : null }) };
+      if (isMatch) { S.setMatch(true); pumpIv = setInterval(pumpMatch, 100); }
       sync();
     },
-    holdsRun: () => !!S && started && (S.state() === 'run' || S.state() === 'held' || S.state() === 'go'),
+    holdsRun: () => holdsRun(),
     update(state) { st = state; sync(); },
     unmount() {
-      gone = true; clearTimeout(goTimer); clearTimeout(finalTimer);
+      gone = true; clearTimeout(goTimer); clearTimeout(finalTimer); clearInterval(pumpIv);
+      if (callEl) { callEl.remove(); callEl = null; }
       if (S && started && S.state() !== 'end') flush(true);
+      // (a deliberate LEAVE mid-run in a match: what was played is in the proof, and its end is said — FREEFALL's FIX B — S6 (a))
+      const A = globalThis.__arcade && globalThis.__arcade.state;
+      if (isMatch && runLive() && !wroteE && !dup() && (!A || A.code !== code || !(A.players && A.players[uid]))) { const r = S.me(meRec); wroteE = true; spent = true; W.end({ c: r.corners, t: S.run().car.t, w: 'left' }); }
       W.close();
       if (final) final.destroy();
       if (finalWrap) finalWrap.remove();
-      if (S) { if (performance.now() - (globalThis.__nsAgainAt || -1e9) < 3000) park(S); else S.destroy(); }
+      if (S) { if (!isMatch && performance.now() - (globalThis.__nsAgainAt || -1e9) < 3000) park(S); else S.destroy(); }
       if (host) host.remove();
       S = null;
       void backToLobby; void setState;

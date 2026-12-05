@@ -16,6 +16,8 @@ export const SOUNDS = Object.freeze([
   snd('rail', 'sw', 'rail-hit', 4), snd('glass-b', 'sw', 'crash-b', 4), snd('fall', 'sw', 'fall', 4), snd('splash', 'sw', 'splash', 4),
   // REUSED, not copied: FREEFALL's shatter (THE CRASH's glass) · JAYWALK's new-best (YOUR BEST)
   snd('glass', 'freefall', 'shatter', 4), snd('best', 'jaywalk', 'new-best', 3),
+  // P4B — THE BELL at THE MATCH's CAP (4:00 — TIME'S UP): OVERCLOCK's starting bell (CC0 / the Sonniss bundle — no credit asked)
+  snd('bell', 'sfx/overclock', '19-starting-bell', 4),
 ]);
 export const SOUND_IDS = Object.freeze(SOUNDS.map(s => s.id));
 /** the three loops (a source each for a whole run — never one a play) */
@@ -49,6 +51,7 @@ export const MIX = Object.freeze({
   gearBang: 1.1,                         // THE BIG BANG on the shift (backfire-2, loud −7.5 · phone −14.0): −6.7 dB · phone −13.2 (the limiter rounds its peak)
   popups: 1.0,                           // −16 dB
   best: 1.2,
+  bell: 0.8,                             // P4B — THE BELL at a match's cap
   rail: 1.0,                             // −10.5 dB: the clang
   glass: 0.7, glassB: 0.5,               // the glass over it (FREEFALL's shatter, a touch lower in pitch · `?crash=b`: sfx-crash)
   fall: 1.4,                             // −14 dB

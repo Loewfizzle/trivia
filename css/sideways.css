@@ -42,3 +42,6 @@
 .sw-sheet-row { display: block; width: 100%; min-height: 52px; margin: 6px 0; border-radius: 12px; border: 1px solid rgba(195, 161, 255, 0.4); background: rgba(118, 20, 245, 0.18); color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: 0.16em; cursor: pointer; }
 .sw-play-html, .sw-play-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #0a0618; }
 .sw-play-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+/* P4B — A MATCH's body: "42 CORNERS · YOU FINISHED 2ND" + your call's result (the console's block lists every place under it) */
+.sw-fin-place { margin: 8px auto 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: 0.12em; color: #f1eeff; }
+.sw-fin-call { margin: 4px auto 0; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: var(--sw-violet-hi, #c3a1ff); }

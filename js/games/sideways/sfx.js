@@ -261,6 +261,8 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
         if (want !== is) music.duck(want, want < is ? MIX.duckIn : MIX.duckOut);
       }
     },
+    /** P4B — THE BELL (a match's cap: TIME'S UP) */
+    bell() { start('bell', 1, MIX.bell, 0, 0, false); },
     /** the page is leaving / the lab is torn down */
     end() { stopLoops(0.02); for (let i = 0; i < POOL; i++) endVoice(slots[i]); awake(false); for (const off of offs) { try { off(); } catch { /* gone */ } } },
     /** the panel's SOUND line + the tests' eyes */
