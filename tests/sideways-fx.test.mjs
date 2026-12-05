@@ -188,7 +188,7 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   // THE CRASH on the page: the engine has stopped, the picture carries on; the card after 1.5 s — or at a tap
   assert.match(lab, /setState\('crash'\); N\[OUT_AT\] = performance\.now\(\); N\[CLOCK_OUT\] = N\[CLOCK\];/); assert.match(lab, /const setState = s => \{ state = s; el\.dataset\.state = s; \};/);
   assert.match(lab, /N\[CLOCK\] \+= dt \/ 1000 \* \(state === 'crash' && !REDUCED \? crashScale\(\(now - N\[OUT_AT\]\) \/ 1000\) : 1\);/, 'the slow motion is the whole picture\'s clock');
-  assert.match(lab, /if \(state === 'crash' && now - N\[OUT_AT\] >= \(REDUCED \? 600 : CRASH\.card \* 1000\)\) showCard\(\);/);
+  assert.match(lab, /if \(state === 'crash' && now - N\[OUT_AT\] >= \(REDUCED \|\| capped \? 600 : CRASH\.card \* 1000\)\) showCard\(\);/, 'P4B: THE CAP (no crash) shows its card at once');
   assert.match(lab, /const REDUCED = typeof matchMedia === 'function' && matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches;/);
   assert.match(view, /\(REDUCED \? 0 : FN\[FXN\.drop\] \* DROP_K\)\);/, 'the camera watches the drop (never with reduced motion)');
   assert.match(view, /const cr = dout > 0\.5 && !REDUCED \? Math\.min\(1, d\[DRAWN\.ot\] \/ 0\.3\) : 0, crk = cr \* cr \* \(3 - 2 \* cr\);/, '… and lets go of the road ahead: it stays over the car');

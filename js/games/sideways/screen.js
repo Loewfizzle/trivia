@@ -370,7 +370,7 @@ export function createView() {
       if (isMatch) { S.setMatch(true); pumpIv = setInterval(pumpMatch, 100); }
       sync();
     },
-    holdsRun: () => holdsRun(),
+    holdsRun,
     update(state) { st = state; sync(); },
     unmount() {
       gone = true; clearTimeout(goTimer); clearTimeout(finalTimer); clearInterval(pumpIv);

@@ -29,7 +29,7 @@ test('THE FILES: every sound of the table is a file — the build\'s (assets/sid
   const own = SOUNDS.filter(s => s.dir === 'sw');
   assert.equal(own.length, Object.keys(SOUND_DATA).length, 'every built file is in the table, every table row was built');
   for (const s of own) assert.ok(s.data && s.data.s > 0.15 && s.data.peak <= -0.9, `${s.id}: its seconds + a peak under −1 dB (${s.data && s.data.peak})`);
-  assert.deepEqual(SOUNDS.filter(s => s.dir !== 'sw').map(s => `${s.dir}/${s.file}`), ['freefall/shatter', 'jaywalk/new-best'], 'reused, never copied');
+  assert.deepEqual(SOUNDS.filter(s => s.dir !== 'sw').map(s => `${s.dir}/${s.file}`), ['freefall/shatter', 'jaywalk/new-best', 'sfx/overclock/19-starting-bell'], 'reused, never copied (P4B: THE BELL at a match\'s cap — OVERCLOCK\'s, CC0 / Sonniss: no credit asked)');
   // the repo budget: the audio files' total size
   const bytes = own.reduce((a, s) => a + statSync(new URL(`../${fileOf(s)}`, import.meta.url)).size, 0);
   assert.equal(own.length, 17, 'seventeen built files (P4A: GEAR UP\'s two synth takes out, its three car sounds in)');

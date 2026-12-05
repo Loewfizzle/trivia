@@ -376,6 +376,26 @@ export function createStage(root, o = {}) {
   const KEYS = new Map([[' ', IN_NONE], ['Enter', IN_NONE], ['ArrowLeft', IN_LEFT], ['ArrowRight', IN_RIGHT], ['a', IN_LEFT], ['d', IN_RIGHT]]);
   window.addEventListener('keydown', e => { if (!KEYS.has(e.key) || e.repeat || !el.isConnected || state === 'end') return; e.preventDefault(); const was = keyInp; keyInp = KEYS.get(e.key); if (was === IN_NONE) press(e); }, ev);
   window.addEventListener('keyup', e => { if (!KEYS.has(e.key)) return; keyInp = IN_NONE; if (state === 'run') armed = true; }, ev);
+  // P4B — THE CONTROLLER (kit/gamepad.js's HOLD channel — lazy: fetched on the first pad this page sees): LT · LB · D-pad left · the stick left
+  // = the LEFT half, the right ones = the RIGHT half — the SAME input a thumb gives (the same tick, the same log: the judge can't tell them
+  // apart); both held = two thumbs (the newest speaks); unplugged mid-hold = a release. A = the screen's main button (TAP TO DRIVE · DRIVE
+  // AGAIN · WATCH's next car; the podium's own data-pad marks first), B = the kit's own (back). Its quiet line never while a car is driven.
+  let offPad = null;
+  function padOn() {
+    if (offPad || gone) return;
+    offPad = () => {};
+    lazyImport(import('../kit/gamepad.js'), '../kit/gamepad.js').then(P => {
+      if (gone) return;
+      offPad = P.wirePad({
+        hold: s => api.pad(s === 'l' ? IN_LEFT : s === 'r' ? IN_RIGHT : IN_NONE),
+        a: () => { if (state === 'ready' && !MATCH) start(); else if (state === 'out') again0(); else if (state === 'crash') showCard(); else if (MATCH && (watchI >= 0 || spectate) && o.onWatchTap) o.onWatchTap(); },
+        say: t => { if (state === 'run' || state === 'held') return; runNote.textContent = t; runNote.hidden = false; clearTimeout(padT); padT = setTimeout(() => { if (runNote.textContent === t) runNote.hidden = true; }, P.SAY_MS); },
+      });
+    }).catch(() => { offPad = null; });
+  }
+  let padT = 0;
+  window.addEventListener('gamepadconnected', padOn, ev);
+  try { if (navigator.getGamepads && Array.prototype.some.call(navigator.getGamepads(), Boolean)) padOn(); } catch { /* no pads here */ }
   // the out card's bar + THE TITLE's bar act on their own press + lift (the stage under them never hears it)
   again.addEventListener('pointerdown', e => { e.stopPropagation(); }, ev);
   again.addEventListener('pointerup', e => { e.stopPropagation(); again0(); }, ev);
@@ -752,7 +772,7 @@ export function createStage(root, o = {}) {
     },
     destroy() {
       if (gone) return;
-      gone = true; cancelAnimationFrame(raf); clearInterval(sunT); clearInterval(pingT); sig.abort();
+      gone = true; cancelAnimationFrame(raf); clearInterval(sunT); clearInterval(pingT); sig.abort(); if (offPad) { try { offPad(); } catch { /* fine */ } }
       try { if (snd) snd.end(); } catch { /* fine */ }
       try { if (view) view.dispose(); } catch { /* fine */ }
       el.replaceChildren();

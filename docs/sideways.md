@@ -741,6 +741,7 @@ the hash never hear any of it.
 | GEAR UP | `gear` | P4A — CAR SOUNDS: `gear-shift.mp3` (the upshift — the default, with `gear-blowoff.mp3` softly at its start) · `gear-shift-b.mp3` (`?gear=shift-b`) · the blow-off alone (`?gear=blowoff`) · `?gear=none` | on the `gear` tick, MIXED UNDER THE ENGINE (the upshift −26 dB, the blow-off −32 dB — the P3B synth take sat at −8 dB, the loudest thing in a run: the owner, "loud + out of place"). The take is `sounds.js#GEAR_TAKES`; the music ducks briefly under it. P3B's `gear-up.mp3` + `gear-up-rev.mp3` + `?gear=rev` are GONE |
 | THE POP-UPS | `popups` (night starts only) | `pop-ups.mp3` | |
 | YOUR BEST | `best` (once a run) | `new-best.mp3` (JAYWALK's — reused, not copied) | |
+| THE MATCH's CAP (P4B) | 4:00 — TIME'S UP | `19-starting-bell.mp3` (OVERCLOCK's — reused, not copied; CC0 / the Sonniss bundle: no credit asked) | THE BELL, `bell` 0.8 — the car stands where 4:00 found it |
 | THE CRASH | `crash` | `rail-hit.mp3` + `shatter.mp3` (FREEFALL's — reused) · `?crash=b`: + `crash-b.mp3` (sfx-crash) instead | **a heavy clang + breaking glass**, the glass a moment later + a touch lower (under the clang — never a dropped drink); the engine + the screech cut; the music ducks |
 | THE FALL | `fall` | `fall.mp3` | sfx-fall's whoosh (its last 0.9 s: its loud end lands on the splash) |
 | THE SPLASH | `splash` | `splash.mp3` | sfx-fall's own tail: the splash far below |

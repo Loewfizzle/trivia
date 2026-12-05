@@ -70,7 +70,8 @@ test('THE CONTROLLER MARK (the owner\'s Nov 24 7:20 pm entry): ONE flag a game i
   const { META } = await import('../js/games/metas.js');
   assert.equal(META.jaywalk.CONTROLLER, true);
   assert.equal(META.highrise.CONTROLLER, true, 'HIGH RISE PAD + GO (Nov 24): its pad is wired — in its STAGE (the one module the cartridge, the daily + the test page mount)');
-  for (const [id, row] of Object.entries(META)) if (row.CONTROLLER) assert.match(read(`js/games/${id}/view.js`) + (id === 'highrise' ? read('js/games/highrise/stage.js') : ''), /wirePad\(\{/, `${id}: the flag only with a wired pad`);
+  // (SIDEWAYS P4B: its pad is wired in its STAGE too — the one module the lab, the test page + the cartridge mount)
+  for (const [id, row] of Object.entries(META)) if (row.CONTROLLER) assert.match(read(`js/games/${id}/view.js`) + (id === 'highrise' || id === 'sideways' ? read(`js/games/${id}/stage.js`) : ''), /wirePad\(\{/, `${id}: the flag only with a wired pad`);
   assert.match(read('js/ui/components.js'), /^  pad: svg\('/m, 'the ONE mark (ICONS.pad)');
   const t = read('js/screens/title-taps.js');
   assert.match(t, /function padOk\(g\) \{ return !!\(META\[g\.id\] && META\[g\.id\]\.CONTROLLER === true\); \}/);

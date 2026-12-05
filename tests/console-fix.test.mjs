@@ -111,11 +111,10 @@ test('THE WIRING (pinned): the router holds a game screen that holds a run — n
   //  named wait; the day its view writes a match GO this check comes back for it)
   // (SIDEWAYS P4A — the same road as FREEFALL F4A: a HIDDEN cartridge, THE SOLO RUN only; THE MATCH is 4B's. Its console VIEW module is
   //  screen.js — its view.js is the three.js picture the lab + the stage share — so its file is named here)
-  const MATCH_WAITS = { sideways: '4B — THE MATCH (the run hold\'s live wait, the match GO, the podium of rivals)' };   // (FREEFALL F4B: THE MATCH is built — its view answers every check below)
+  const MATCH_WAITS = {};   // (SIDEWAYS P4B: THE MATCH is built — its screen answers every check below)   // (FREEFALL F4B: THE MATCH is built — its view answers every check below)
   const VIEW_OF = id => (id === 'sideways' ? 'screen.js' : PROOF.VIEW_FILE);
   for (const id of Object.keys(MATCH_WAITS)) assert.doesNotMatch(read(`js/games/${id}/${VIEW_OF(id)}`), /writeMatchGo\(/, `${id}: its match is built — take it off MATCH_WAITS (${MATCH_WAITS[id]})`);
   // (a game waiting on its match still answers holdsRun — its SOLO run is held like any proven run)
-  assert.match(read('js/games/sideways/screen.js'), /\n    holdsRun: \(\) => !!S && started && \(S\.state\(\) === 'run' \|\| S\.state\(\) === 'held' \|\| S\.state\(\) === 'go'\),\n    update\(state\)/,'js/games/sideways/screen.js: the screen answers holdsRun');
   for (const v of VERIFIED_SOLO.filter(id => !MATCH_WAITS[id]).map(id => `js/games/${id}/${VIEW_OF(id)}`)) {
     const s = read(v);
     assert.match(s, /\n    holdsRun,\n    update\(state\)/, `${v}: the screen answers holdsRun`);

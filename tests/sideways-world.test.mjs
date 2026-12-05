@@ -290,7 +290,7 @@ test('THE TITLE SCREEN (as source — P3A): THE LOGO over a soft DARK BAND in bo
   assert.doesNotMatch(css, /border-radius:\s*(999|9999|50%|100px|[2-9]\dpx)/, 'NO PILLS anywhere in the lab');
   assert.match(lab, /drive\.addEventListener\('pointerup', e => \{ e\.stopPropagation\(\); if \(state === 'ready'\) start\(\); \}, ev\);/, 'the bar acts on its own press + lift');
   // the logo shows on the start line only; the score + the split guide come with the run
-  assert.match(lab, /if \(state === 'ready'\) \{ if \(N\[TITLE_A\] !== 1\) \{ N\[TITLE_A\] = 1; view\.title\(1\); \} \}/);
+  assert.match(lab, /if \(state === 'ready' && !MATCH\) \{ if \(N\[TITLE_A\] !== 1\) \{ N\[TITLE_A\] = 1; view\.title\(1\); \} \}/, 'P4B: a match has no title (3 · 2 · 1 starts it)');
   assert.match(css, /\.sw-app\[data-state='ready'\] \.sw-hud,[^{]*\{ opacity: 0; \}/); assert.match(css, /\.sw-app:not\(\[data-state='run'\]\) \.sw-split \{ opacity: 0; transition: none; \}/);
 });
 
