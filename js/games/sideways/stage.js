@@ -64,6 +64,7 @@ export function createStage(root, o = {}) {
   let seed = fixedSeed ? Number(q.get('seed')) : 1 + Math.floor(Math.random() * 99999);   // (the page picks a road — never the engine; the cartridge's comes from its GO)
   const forcedLook = q.get('look') === 'day' || q.get('look') === 'night' ? q.get('look') : '';
   // (a ghost drives: the lab's `?bot=` · the cartridge's checks on a LOCAL emulator page only — screen.js#testBot; never the live site)
+  const BOT_DICE = 1 + Math.floor(Math.random() * 999983);
   const botName = LAB && SKILLS[q.get('bot')] ? q.get('bot') : o.testBot && Object.prototype.hasOwnProperty.call(SKILLS, o.testBot) ? o.testBot : '';
   const paint = LAB && /^[0-9a-f]{6}$/i.test(q.get('paint') || '') ? `#${q.get('paint')}` : '#ff2fa0';
   const pinStage = LAB && /^[1-4]$/.test(q.get('stage') || '') ? Number(q.get('stage')) - 1 : -1;
@@ -256,7 +257,7 @@ export function createStage(root, o = {}) {
     resetRun(R, seed, T_RUN || T);
     capped = false; watchI = -1; watchCar = null;
     for (const g of RIVALS) { resetGhost(g.G, R.course); stopWatch(g.G); }
-    bot = botName ? createBot(botName, seed) : null;
+    bot = botName ? createBot(botName, typeof seed === 'number' ? seed : BOT_DICE) : null;   // (P4B: a string seed — the cartridge's, a match's — takes this page's own dice: two phones' test ghosts never drive alike)
     N[ACC] = 0; shown = -1; meter.runSpikes = 0; meter.pending = false; result = null; wentOut = null;
     stut.n = 0; stut.worst = 0; stut.js = 0; stut.frames = 0; cN.fill(0); kN.fill(0); kSum.fill(0); kMax.fill(0); pSum.fill(0);
     CK.fill(0); HT.fill(0); SH.fill(0); N[COUNT_END] = 0;
