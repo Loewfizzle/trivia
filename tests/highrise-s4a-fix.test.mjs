@@ -90,7 +90,18 @@ test('THE ICON = "A · THE TOWER": a cyan isometric stack + the pink slab droppi
   assert.equal((ff.match(/stroke-width:4\.5;/g) || []).length, 1, '… the back edge of the ring thinner'); assert.ok(ff.indexOf('#7d3fb8') < ff.indexOf('#fff0e0') && ff.indexOf('#fff0e0') < ff.indexOf('#c35bff'), 'the back edge under the ball, the front edge over it');
   // (SIDEWAYS P4A: the owner's BACKFIRE sketch draws its fine lines thinner — the window, the headlight, the flame's inner tongues)
   for (const [id, mk] of Object.entries(MARKS)) if (id !== 'freefall' && id !== 'sideways') for (const t of mk.tubes) assert.equal(t.w, undefined, `${id}: no tube with a width of its own`);
-  assert.deepEqual(MARKS.sideways.tubes.map(t => t.w).filter(w => w !== undefined), [4.5, 4.5, 4.5, 3], 'SIDEWAYS: its four fine lines, each thinner than its mark\'s 6');
+  assert.deepEqual(MARKS.sideways.tubes.map(t => t.w).filter(w => w !== undefined), [4.5, 4.5, 3], 'SIDEWAYS (THE NEON MARK, FINAL): its three fine lines — the window line, the flame\'s yellow, its white-hot core — each thinner than its mark\'s 6');
+  // (THE NEON MARK, FINAL — the owner's add-on: the WHOLE drawing inside the box with every tube's width, nothing clipped: the car level,
+  //  its flame no longer past the left edge; and as big in its box as JAYWALK's + FREEFALL's — it spans the box across)
+  {
+    // (every number of every path — its points AND its curves' control points — inside the box: a curve never leaves its control hull;
+    //  the fit itself is measured on the sampled curves + each tube's width: scripts' own check, docs/sideways.md "THE NEON MARK")
+    const all = MARKS.sideways.tubes.flatMap(t => (/a/.test(t.d) ? t.d.split('a')[0] : t.d).match(/-?\d+(\.\d+)?/g).map(Number));
+    assert.ok(Math.min(...all) >= 1 && Math.max(...all) <= 99, `SIDEWAYS: every point + control point inside the box (${Math.min(...all)} … ${Math.max(...all)}) — nothing clipped`);
+    const body = MARKS.sideways.tubes[1].d.match(/-?\d+(\.\d+)?/g).map(Number), flame = MARKS.sideways.tubes[4].d.match(/-?\d+(\.\d+)?/g).map(Number);
+    assert.ok(Math.max(...body) >= 95 && Math.min(...flame) <= 3, 'SIDEWAYS: as big in its box as the others — the car\'s nose near the right edge, the flame near the left');
+    assert.ok(!MARKS.sideways.tubes.some(t => t.col === '#eaf0ff'), 'no white block (the rejected sketch\'s window)');
+  }
 });
 
 // ---- THE ADD-ONS (the inbox, Nov 19 2:57 pm + 3:00 pm — the owner's picks): THE WELCOME = "A · THE SIGN" · THE END = "A · THE HERO NUMBER"

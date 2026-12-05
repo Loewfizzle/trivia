@@ -38,6 +38,12 @@ The game's page: `docs/sideways.md` ("THE GAME" · "THE HITCH HUNT" · "THE SOUN
 - **THE UPLOADS a frame** (`tests/integration/sideways-uploads.mjs`, a ghost 30 s, 390 × 844 @3; the before = P3B's code at :5174): night 86.9 → ≈ 3.0 KB (the most 411 → 87 KB; frames over 64 KB 661 → 1) · day 58.8 → ≈ 2.5 KB (454 → 85; 478 → 1). The one big frame left = a new bridge's copy into the blocks (once a stage).
 - **THE JUDGE = THE CLIENT:** 240 seeds in Node (four skills; the run cut into chunks on the clock) — corners, perfects, out tick, hash equal; the cartridge on the emulators: 60 corners · 15 perfects, judge == phone.
 
+## THE ADD-ON — THE NEON MARK, FINAL (after the push; the owner by chat)
+The owner's final tubes (the car LEVEL, no white block, as big in its box as JAYWALK's + FREEFALL's) replace the brief's sketch: scaled × 0.934
++ centred so the whole drawing — its flame reached left of 0 — fits the 0 – 100 box with every tube's width (nothing clipped, its proportions
+kept); checked at 24 / 40 / 96 pt beside JAYWALK + FREEFALL, night + day (`Downloads/NEON/sideways-p4a/mark/mark-final-sizes.png`) — the same
+size as them. `tests/highrise-s4a-fix.test.mjs` pins its three fine lines, the fit, the size, no white block. Unit 3,355 / 3,355.
+
 ## THE FINAL RUN (the beelink, nothing else busy; this pass's own emulators + `serve.mjs --emu` on :5173; P3B's code at :5174 for the before)
 | suite | result |
 | --- | --- |

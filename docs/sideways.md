@@ -1114,9 +1114,12 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   shop for a road) — laid behind THE DIP (the screen darkens 0.13 s, the road is swapped, it comes back), tick 0 = GO + 600 ms. A GO answered
   more than 2.5 s late / refused / no line → the run PLAYS on its own seed and SAYS "NOT COUNTED — …" (FREEFALL's words). PLAY AGAIN = the
   console's INSTANT AGAIN (a new match; the stage parked warm; back on the title).
-- **THE NEON MARK** (`core/marks.js` `sideways` — the owner's BACKFIRE sketch, far left: a royal-blue wedge car, red tyres, an orange →
-  yellow → white-hot flame, violet speed lines): the sketch's own tubes, moved (+2.5, +5) to the box's middle; `GAME_ACC` `#9a5cff`. The
-  PLAY shelf, PICK A GAME, HOW TO PLAY's tab (SW). Its tile (`ui/game-art.js`) waits for the go-live (registration: SIDEWAYS_WAITS).
+- **THE NEON MARK** (`core/marks.js` `sideways` — FINAL, the owner's add-on after the pass: the car LEVEL, no white block, as big in
+  its box as JAYWALK's + FREEFALL's): a royal-blue 80s wedge car on red tyres, an orange → yellow → white-hot flame, violet speed lines —
+  the owner's own tubes, scaled × 0.934 + centred so the whole drawing (its flame reached left of 0) sits inside the 0 – 100 box with every
+  tube's width (1 … 99 across), its proportions kept; checked at 24 / 40 / 96 pt beside JAYWALK + FREEFALL, night + the day ground
+  (`Downloads/NEON/sideways-p4a/mark/mark-final-sizes.png`). The first sketch (nose down + a white block) was rejected. `GAME_ACC`
+  `#9a5cff`. The PLAY shelf, PICK A GAME, HOW TO PLAY's tab (SW). Its tile (`ui/game-art.js`) waits for the go-live (registration: SIDEWAYS_WAITS).
 - **THE TEST PAGE** `/sideways-play` (FREEFALL's /freefall-play is the model): the real screen — the title, the run, the end screen —
   **TEST PAGE — NOTHING COUNTS YET**: zero server calls (THE DOOR), YOUR BEST = this phone (`sw:play:best` + `sw:play:bestm`), its own ☰
   (SOUND ON / OFF · HOW TO PLAY). The A/B switches + `?fps=` are read here too (the owner's iPhone hunt). The lab stays the tuning page.
