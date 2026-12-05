@@ -1290,3 +1290,11 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - THE SHARE CARD = the owner-approved mockup (Downloads\NEON\sideways-p4a\share-card-mockup.png).
 - THE NEON MARK = BACKFIRE: a royal-blue 80s wedge car, red tires, an orange → yellow → white-hot flame from the exhaust, violet speed lines (not JAYWALK's red, not the usual pink + cyan).
 - P4 split: 4A = THE GAME: SOLO · 4B = THE MATCH (ghosts on one road, spectate, the settle) + THE CONTROLLER.
+
+## SIDEWAYS — after P4A (Dec 4)
+- P4A: the end screen, the share card + the mark look right. Rules re-published.
+- THE iPHONE HITCH HUNT (?fps=2, at OUT): all on 87/5,166 (1.7%) · hud=0 29/2,671 (1.1%) · fx=0 58/3,589 (1.6%) · trails=0 36/1,910 (1.9%) · road=static 58/3,412 (1.7%, the kind flipped gpu → busy) · FREEFALL 0.35%. Only the HUD helped → THE HUD moves into the 3D view (FREEFALL's hudgl.js way); the rest is "busy" (Safari outside our code: suspect garbage + upload spikes, the most 87 KB a frame).
+- THE STRAIGHTEN is REMOVED (it felt like auto-steer; the owner steers with two thumbs). An engine-rules change: a new rule-set version.
+- GEAR UP must be MUCH LOUDER — a big moment: above the engine, the engine dips under it, the big backfire bang on the shift.
+- THE MATCH (2–8): one seeded road, each player's own run; rivals = see-through ghost cars, each its own paint; no collisions; off-screen rivals = edge markers; out → OUT card → Call the Winner → WATCH THE LEADER; ends when the last car is out or at THE CAP 4:00 (THE BELL · TIME'S UP); ranking = corners, a tie → the earlier tick that reached it; the podium + REMATCH; the look = the match kit's host AUTO / DAY / NIGHT, locked per match.
+- THE CONTROLLER: a HOLD channel in the shared kit; left side = left, right side = right; the same input log as touch.
