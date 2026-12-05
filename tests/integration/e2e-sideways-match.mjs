@@ -81,7 +81,8 @@ async function stagesRun(idx, what) {
   const s = got || await all(idx, sample), T = await all(idx, p => p.evaluate('window.__swT || null'));
   const line = idx.map((i, k) => `${NAMES[i]} ${s[k] ? s[k].st : '?'} (ready ${T[k] && T[k].ready ? T[k].ready - T[k].mount : '—'} ms · adopt ${T[k] && T[k].adopt ? T[k].adopt - T[k].mount : '—'} ms after mount)`).join(' · ');
   const late = T.filter(t => t && t.ready && t.adopt && t.ready > t.adopt).length, re = T.filter(t => t && t.readopt).length;
-  ok(!late, `${what}every phone's stage was READY before the match's adopt (a ready after it resets the run): ${line}`);
+  // (FIXED in the pass: an adopt that lands BEFORE the stage is warm is held until its warm-up ends — a late ready is a note now, never a lost run)
+  if (late) note(`${what}${late} phone(s) warmed up AFTER the match's adopt — the stage held the adopt (stage.js#adoptMatch): ${line}`);
   if (re) note(`${what}THE RE-ADOPT (test workaround) re-started the run on ${re} phone(s) whose ready came after the adopt`);
   ok(!!got, `${what}every phone's stage RUNS the match after the GO${re ? ' (with the re-adopt)' : ''}: ${line}`);
   return got;

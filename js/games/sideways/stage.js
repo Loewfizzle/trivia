@@ -564,7 +564,7 @@ export function createStage(root, o = {}) {
   // (THE MATCH E2E's finds: a match adopted BEFORE the stage is warm — a late joiner's mount, a slow phone's car / sounds — waits for the
   //  warm-up's end (the view did not exist: SOMETHING BROKE; the warm-up's own begin + 'ready' then wiped the adopted run). The count gives
   //  the warm-up its time — tick 0 is THE FIRST GO + 2 s; a later adopt plays the ticks owed at once, as any phone back on screen)
-  let pendingA = null, warmDone = false;
+  let pendingA = null, pendingW = '', warmDone = false;
   function adoptMatch(A) {
     if (!warmDone) { pendingA = A; return; }
     T_RUN = RULE_SETS[A.rs] || T; seed = A.seed; spectate = !!A.spectate;
@@ -740,6 +740,7 @@ export function createStage(root, o = {}) {
     },
     /** WATCH THE LEADER: follow `uid` (its exact playback 1.5 s behind; its paint on the car) · '' = none */
     watch(uid) {
+      if (!warmDone) { pendingW = uid; return; }   // (THE MATCH E2E: a spectator's first watch comes at its mount — the view is not made yet)
       const i = RIVALS.findIndex(r => r.uid === uid);
       if (i === watchI) return;
       if (watchI >= 0) stopWatch(RIVALS[watchI].G);
@@ -764,7 +765,7 @@ export function createStage(root, o = {}) {
     /** P4B — the GL HUD off (the end screen over the picture) / on */
     hudOff(v) { hudOff = !!v; },
     /** P4B — THE MATCH's rivals ([{ name, hex }]: their tags baked — at the match's start, never in a run) + how many are drawn */
-    hudRivals(list) { nRiv = Math.min(RIVALS_MAX, (list || []).length); if (ghud && ghud.baked) ghud.rivals(list); },
+    hudRivals(list) { nRiv = Math.min(RIVALS_MAX, (list || []).length); if (ghud) ghud.rivals(list); },   // (before the HUD's bake: its names kept for it)
     setNote(t) { noteEl.textContent = t || ''; noteEl.hidden = !t; },
     moveTo(host) { host.append(el); },
     /** P4A — THE LAB's SOUND SWITCH: the game's sound ON ↔ OFF (the site's own setting underneath — it stays the default on a fresh visit):
@@ -828,7 +829,7 @@ export function createStage(root, o = {}) {
     await new Promise(r => requestAnimationFrame(r));
     for (let l = 0; l < 3; l++) { view.warmSoft(D, l); await new Promise(r => requestAnimationFrame(r)); }
     // P4B — THE GHOSTS' program + buffers drawn once behind the opening (a match's stage — `o.match`): nothing compiled in the count
-    if (o.match) { view.ghosts(['#ffffff']); view.ghost(0, D[X], D[Y] + 8, 0, 0.01); view.frame(D); await new Promise(r => requestAnimationFrame(r)); view.ghosts([]); }
+    if (o.match) { view.ghosts(['#ffffff']); view.ghost(0, D[X], D[Y] + 8, 0, 0.01); view.frame(D); await new Promise(r => requestAnimationFrame(r)); view.ghosts(RIVALS.map(r => r.hex)); }   // (the rivals set before the warm-up kept)
     // P4B — THE GL HUD's BAKE: its fonts first (a moment at most), every piece from its source; then its program drawn once
     if (ghud) {
       if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { /* the fallback font, then once more */ } }
@@ -857,6 +858,7 @@ export function createStage(root, o = {}) {
     if (best) bestEl.textContent = `best ${best}`;
     warmDone = true;
     if (pendingA) { const A = pendingA; pendingA = null; adoptMatch(A); }
+    if (pendingW) { const w = pendingW; pendingW = ''; api.watch(w); }
     else if (!matchT0) { setState('ready'); hint.hidden = false; }
     fit();
     if (botName && !MATCH) start();   // (a test ghost starts a SOLO run on its own; a match's run is the adopt's)
