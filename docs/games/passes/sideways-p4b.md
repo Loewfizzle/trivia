@@ -40,6 +40,30 @@ The owner's notes: `docs/games/plan.md` "SIDEWAYS — after P4A (Dec 4)". The ga
 - **The pad's A** = TAP TO DRIVE · DRIVE AGAIN · skip the crash · WATCH's next car; B = the kit's own; the pad's quiet line never mid-run.
 - **freefall's budget line 610 → 620 KB** (the painter moved out into the kit: its bytes the same + one module's import).
 
+## THE FRESH-EYES REVIEW — the rules / proof / server side + the ghosts (a subagent that did not build the pass; read-only; its own probes)
+**Verified sound (its own probes):** 3,000 hostile match nodes (1 – 3 mutations each: bad / swapped / zero-padded characters, holes, extra
+keys, swapped / shifted / NaN / ∞ times, holds, chunks past the cap, rule sets `__proto__` · `toString` · `V5` · 5, bad GOs) — **0 throws**,
+every one of the 107 accepted equal to its own strict decoder + an engine replay (corners, hash, the kept events, cut runs too) · **the host's
+row == the server's row** in 12 rooms × 8 bots (96 rows, 10 to the cap), the rankings identical · THE SORE LOSER: 8 sabotage kinds — he still
+PLAYED every time, `prefixCorners` = his honest corners · honest bots never copies (24 rooms, 1,308 pairs, the longest row 17) · corners never
+go down (3,000 random thumbs, v4 + v5) · the ghosts under bad lines (6 rooms × 7 rivals, 0 – 40 tick jitter + 2 – 20 s drops): ≈ 50k samples,
+worst 1 corner off, **never OUT before their own `e`**, WATCH exact on 5,803 ticks · the GO window, the cap's tick, the grace, by reading.
+
+| # | severity | the find | what was done |
+| --- | --- | --- | --- |
+| 1 | **HIGH** | A player who GOes FIRST and writes `rs: 'v4'` made the match's rule set v4 (`matchRules` took any known set) — every honest phone's `v5` node was refused `rules`, the attacker won alone; and the host (who fixed `rs` at the count's end) disagreed with the server | **FIXED:** a match's set comes from an ALLOW-LIST (`proof.js#MATCH_RULES` = v5 — P4A had no match); `finalPatch`'s re-score follows `rs` too. `tests/sideways-match-review.test.mjs` (1) |
+| 2 | **HIGH** | THE COPYCAT matched the same side at the same tick ±2 only: a copier who DELAYS every input by 3+ ticks drives the same line (a 50 ms late thumb) and matched nothing (its row 0 in 8 of 8 rooms) | **FIXED:** `copyScore` tries every CONSTANT OFFSET ±30 ticks (±1 tick each) and keeps the best; `laterOf` compares at that offset. A copy 1 … 12 ticks late: caught; honest bots' longest row stays far under 40 (test (2)) |
+| 3 | medium | every ghost stepped on MY one shared 2 km course ring: a rival caught up after a ≈ 60 s gap (a phone back from the background, a long signal drop) pushed the ring's head on — the next rivals stepped on overwritten samples: wrong corners, a false OUT, frozen for the match (12 of 17 wrong after 70 s) — scoring untouched | **FIXED:** EVERY GHOST ITS OWN ROAD (`ghosts.js#createGhost` — a ring of its own, made once at the match's start, ≈ 140 KB). Test (3): 0 wrong after a 70 s gap |
+| 4 | low | Call the Winner took a REFUSED row (a copy, another set, THE THUMB) as "still on the road" — it could be called and raised the bonus (FREEFALL's twin has it) | **FIXED** for SIDEWAYS (`match.js#scoreCalls`); FREEFALL's twin → named in OPEN FOR BEN |
+
+## THE MATCH END TO END (`tests/integration/e2e-sideways-match.mjs` — written + run by a second subagent that did not build the match; 3 phones + a late joiner + 8 phones, headless Chromium with the GPU, on the emulators)
+**What it found in the game (all fixed here):** (1) **a late joiner's screen broke** (SOMETHING BROKE) — the screen adopted the match at its
+mount, before the stage's view existed (`view.paint` on null); a refresh mid-match takes the same path → `stage.js#adoptMatch` (and a first
+WATCH) now WAIT for the warm-up's end · (2) **a slow warm-up wiped an adopted run** — the warm-up's own tail (`begin` + `ready`) ran after an
+early adopt: with 8 pages every phone's ready landed ≈ 0.3 s after the adopt and no guest's run ever moved (no chunks, no podium) → the tail
+now hands over to the held adopt · (3) the test ghost (`&swbot=`) started a SOLO run in a match (its own GO + seed) → never in a match. The
+first run of the fixed code: part A 68 / 68 (the match · the lock + signal drop · the late joiner).
+
 ## THE NUMBERS
 (the final runs below)
 

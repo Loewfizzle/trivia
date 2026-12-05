@@ -478,7 +478,7 @@ export function createStage(root, o = {}) {
   let lookOwed = false;
   function paintLook() {
     // (P4B: never mid-run — a look's turn rebuilds pictures: it waits for the run's end, THE GAME LOOK's own rule)
-    if (state === 'run' || state === 'held' || state === 'go') { lookOwed = true; return; }
+    if (!LAB && (state === 'run' || state === 'held' || state === 'go')) { lookOwed = true; return; }   // (the lab turns at once: the owner's A/B)
     lookOwed = false;
     const l = wantLook();
     if (l === lookNow || !view || gone) return;
@@ -764,6 +764,8 @@ export function createStage(root, o = {}) {
     pad(inp) { const was = padInp; padInp = inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE; if (padInp !== IN_NONE && was === IN_NONE) press(null); else if (padInp === IN_NONE && state === 'run') armed = true; },
     /** P4B — the GL HUD off (the end screen over the picture) / on */
     hudOff(v) { hudOff = !!v; },
+    /** the GL HUD's record + its moments (the tests' eyes: HM [0] PERFECT's flash · [1] GEAR UP's · [2] the guide's fade, the picture's clock; −1 none) */
+    hudRec: HR, hudMoments: HM,
     /** P4B — THE MATCH's rivals ([{ name, hex }]: their tags baked — at the match's start, never in a run) + how many are drawn */
     hudRivals(list) { nRiv = Math.min(RIVALS_MAX, (list || []).length); if (ghud) ghud.rivals(list); },   // (before the HUD's bake: its names kept for it)
     setNote(t) { noteEl.textContent = t || ''; noteEl.hidden = !t; },

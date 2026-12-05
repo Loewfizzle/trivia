@@ -1221,8 +1221,9 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   **THE LOOK LOCK:** the host's AUTO / DAY / NIGHT at the start (`index.js#start` → `game.look`), every phone's for the whole match.
 - **NO HOLD in a match** (the owner: "a hidden phone in a match is NOT paused"): the stage takes no pause (`holds: 0`); back on screen, the
   ticks owed run at once — the car meets the next corner; a `!` in a match node = `too many holds` (refused by name).
-- **THE GHOSTS** (`ghosts.js` — PURE): every rival is driven from their OWN proof node on the match's ONE shared road (the course every phone
-  lays from the seed — their cars step on MY course object: zero new rings). `conf` = their CONFIRMED car (stepped through their events to
+- **THE GHOSTS** (`ghosts.js` — PURE): every rival is driven from their OWN proof node on the match's road, each ghost on ITS OWN course
+  ring (made once at the match's start, ≈ 140 KB, laid from the seed — the same samples as everyone's; THE FRESH-EYES REVIEW: one SHARED
+  2 km ring broke every ghost after a minute's gap — a rival caught up at once overwrote the samples the others stood on). `conf` = their CONFIRMED car (stepped through their events to
   their last event's tick — what the judge replays) · `run` = the DRAWN car: on to the world's tick with their last input held — **always
   consistent with the road on screen**: a step that would leave the road is NOT taken before their own `e` (HELD: it stands 0.7 s, then fades
   — **a ghost is never shown OUT during their signal drop**); their `e` → the confirmed car drives to its end → its crash at the spot (1.4 s),
@@ -1249,10 +1250,10 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   `t`); still level = a DRAW; the perfects are SHOWN, never ranked (P4A ranked them second — replaced by the owner's rule).
 - **THE JUDGE** (`api/_lib/sideways.js#sidewaysMatch`, `/api/report`'s proof path — FREEFALL's freefallMatch): every named player's node
   replayed on THE FIRST GO's seed + clock + rule set (`proof.js#judgeMatch` — tick 0 = playAt for everyone, THE CAP, no holds, the END-BURST
-  20 s); nothing the host wrote is read — **the host's row == the server's row** (the same `director.js#matchRow`); a GO past THE FIRST GO's
+  20 s; a match's rule set from an ALLOW-LIST — `MATCH_RULES` = v5: a first GO naming v4 can never make it); nothing the host wrote is read — **the host's row == the server's row** (the same `director.js#matchRow`); a GO past THE FIRST GO's
   5 s window = `late go`. **THE SORE LOSER:** a refused on-time node still PLAYED when its longest judge-accepted chunk prefix cleared a corner
-  (`prefixCorners` — a binary search). **THE COPYCAT WIRED:** two nodes whose input events match (`copyScore` / `isCopy` — ± 2 ticks, 40 in a
-  row or 90 % of 60+) → the LATER-arriving one (the median shared event's chunk arrival — `laterOf`) is refused `copy` (it still played).
+  (`prefixCorners` — a binary search). **THE COPYCAT WIRED:** two nodes whose input events match AT A CONSTANT OFFSET (`copyScore` — every
+  offset ±30 ticks, the same side ±1 tick, 40 in a row or 90 % of 60+ — a copy delayed 3+ ticks matched nothing at ±2) → the LATER-arriving one (the median shared event's chunk arrival — `laterOf`) is refused `copy` (it still played).
   THE HOLD as solo (`SW_HOLD`). **PLAYED** = cleared a corner (`SW_PLAYED_CORNERS` 1 — A SEAT IS NOT A PLAY). THE SWITCH is still OFF: WOULD
   COUNT, nothing counts.
 - **THE PODIUM + END SCREEN:** the console's frame, the DRIFT logo with MATCH under it, the body "42 CORNERS · YOU FINISHED 2ND" + your call's

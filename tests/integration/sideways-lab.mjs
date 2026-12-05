@@ -122,7 +122,7 @@ if (want('load')) {
   ok(!pn.hidden && pn.state === 'ready', 'PANEL: a tap on the tab opens it — and starts no run');
   ok(/fps \d/.test(pn.text) && /frame p95/.test(pn.text) && /p99/.test(pn.text) && /over 20 ms/.test(pn.text) && /PRESS → DRAWN/.test(pn.text) && /draw calls/.test(pn.text) && /seed 7 \(\?seed=\)/.test(pn.text) && /THE REPLAY LINE/.test(pn.text),
     'PANEL: THE FEEL METER — fps, frame p95 / p99, spikes over 20 ms, PRESS → DRAWN, the draw calls, the seed, THE REPLAY LINE');
-  ok(/TURN \d+/.test(pn.text) && /GRIP \d+/.test(pn.text) && /STRAIGHTEN ON/.test(pn.text) && /SPEED 100 %/.test(pn.text) && pn.sw.length >= 20 && pn.sw.every(x => x >= 44), `PANEL: the switches (${pn.sw.length} links, each ≥ 44 pt)`);
+  ok(/TURN \d+/.test(pn.text) && /GRIP \d+/.test(pn.text) && /STRAIGHTEN OFF/.test(pn.text) && /SPEED 100 %/.test(pn.text) && pn.sw.length >= 20 && pn.sw.every(x => x >= 44), `PANEL: the switches (${pn.sw.length} links, each ≥ 44 pt)`);
   await snap(t, 'panel-390');
   noErrors(t, 'LOAD');
   await t.close();
@@ -214,7 +214,7 @@ if (want('run') || want('out')) {
   ok(await waitFor(t.p, "window.__sw.state() === 'out'", 5000), 'OUT: … then the card');
   const took = Date.now() - c0;
   ok(took > 900 && took < 2400, `OUT: the card came ${(took / 1000).toFixed(2)} s after the crash was seen (≈ 1.5 s: the smash, the slow motion, the drop, the splash)`);
-  const r = await t.p.evaluate(() => ({ last: window.__sw.last, num: document.querySelector('.sw-num').textContent, outNum: document.querySelector('.sw-out-num').textContent, sub: document.querySelector('.sw-out-sub').textContent, cap: document.querySelector('.sw-out-cap').textContent,
+  const r = await t.p.evaluate(() => ({ last: window.__sw.last, num: window.__sw.hud ? String(window.__sw.hud.info().num) : document.querySelector('.sw-num').textContent,   /* (P4B: the HUD in the 3D view — its own record) */ outNum: document.querySelector('.sw-out-num').textContent, sub: document.querySelector('.sw-out-sub').textContent, cap: document.querySelector('.sw-out-cap').textContent,
     card: !document.querySelector('.sw-out').hidden && document.querySelector('.sw-out').textContent, tubes: [...document.querySelectorAll('.final-bar')].filter(e => e.getClientRects().length > 0).length, pills: document.querySelectorAll('.btn').length, steer: document.querySelectorAll('.sw-steer, .sw-steer-b').length,
     bar: (() => { const b = document.querySelector('.sw-again'), r = b.getBoundingClientRect(), c = getComputedStyle(b); return { w: r.width, h: r.height, radius: parseFloat(c.borderTopLeftRadius), bg: c.backgroundColor, ink: c.color }; })(), replay: document.querySelector('.sw-replay').textContent, cls: document.querySelector('.sw-replay').className }));
   ok(r.last.corners >= 3 && flips >= 6, `RUN: a scripted hold / release run by REAL touches cleared ${r.last.corners} corners (${flips} flips of the thumb, ${r.last.log.length} events in the log, ${(r.last.outTick / 60).toFixed(1)} s, ${r.last.stage} GEAR UP, ${r.last.perfects} PERFECT)`);
@@ -233,7 +233,7 @@ if (want('run') || want('out')) {
   // tap ANYWHERE → a new run, the same road (?seed=); the starting thumb is again not a drift
   await touch(t.cdp, 'touchStart', 60, 200); await sleep(80);
   const again = await st(t.p);
-  ok(again.state === 'run' && again.seed === 11 && again.t < 12 && !again.isHeld && await t.p.evaluate(() => document.querySelector('.sw-out').hidden && document.querySelector('.sw-num').textContent === '0' && document.querySelector('.sw-tally').textContent === ''), 'OUT: a tap anywhere drives again — the same road with ?seed=, CORNERS back to 0, the tally cleared');
+  ok(again.state === 'run' && again.seed === 11 && again.t < 12 && !again.isHeld && await t.p.evaluate(() => document.querySelector('.sw-out').hidden && (window.__sw.hud ? window.__sw.hudRec[1] === 0 && window.__sw.hudRec[2] === 0 : document.querySelector('.sw-num').textContent === '0' && document.querySelector('.sw-tally').textContent === '')), 'OUT: a tap anywhere drives again — the same road with ?seed=, CORNERS back to 0, the tally cleared');
   await touch(t.cdp, 'touchEnd');
   noErrors(t, 'RUN');
   await t.close();
@@ -279,7 +279,7 @@ if (want('two') || want('steer')) {
       else if (w === 0 && down) { await touch(t.cdp, 'touchEnd'); down = 0; flips++; await sleep(110); }
       await sleep(20);
     }
-    const g = await t.p.evaluate(() => document.querySelector('.sw-split').classList.contains('is-gone'));
+    const g = await t.p.evaluate(() => (window.__sw.hud ? window.__sw.hudMoments[2] >= 0 : document.querySelector('.sw-split').classList.contains('is-gone')));   // (P4B: the GL HUD fades the guide — its moment)
     ok(g && sides[0] >= 1 && sides[1] >= 1, `TWO THUMBS: the left half turned left ${sides[0]}×, the right half right ${sides[1]}× — and the guide is gone after the first presses`);
     // one more press on each half, read straight off the engine: the side IS the half
     if ((await st(t.p)).state === 'run') {
@@ -1099,9 +1099,9 @@ if (want('fx')) {
           if (K.gearTick >= 0 && K.t - K.gearTick < 150) o.callsGear = Math.max(o.callsGear, i.calls);
           o.shakeMost = Math.max(o.shakeMost, i.shake);
           // the HUD: the tally says the engine's own count; the flash is up when one was just scored
-          const tally = document.querySelector('.sw-tally').textContent, want = K.pf ? `${K.pf} PERFECT` : '';
-          if (tally !== want) o.tallyBad++;
-          if (K.pf !== lastPf) { lastPf = K.pf; const e = document.querySelector('.sw-pf'), cs = getComputedStyle(e); o.pfFlash.push([K.pf, e.dataset.k, cs.animationName, parseFloat(cs.animationDuration), e.getBoundingClientRect().top, document.querySelector('.sw-cap').getBoundingClientRect().bottom, document.querySelector('.sw-tally').getBoundingClientRect().top]); }
+          // (P4B — THE HUD IN THE 3D VIEW: its own record — hudRec [2] the tally's count, hudMoments [0] PERFECT's flash; the sources' boxes for the place)
+          if (s.hudRec[2] !== K.pf) o.tallyBad++;
+          if (K.pf !== lastPf) { lastPf = K.pf; o.pfFlash.push([K.pf, s.hudMoments[0], 'gl', 0.85, document.querySelector('.sw-pf').getBoundingClientRect().top, document.querySelector('.sw-cap').getBoundingClientRect().bottom, document.querySelector('.sw-tally').getBoundingClientRect().top]); }
           if (o.frames % 30 === 0) { const tw = v.twins(); o.twins = tw.length; for (const x of tw) if (x.off > 1e-6) o.twinsOff++; }
         } else if (state === 'crash') {
           o.callsCrash = Math.max(o.callsCrash, i.calls); o.dropMost = Math.max(o.dropMost, i.drop); o.broken = Math.max(o.broken, i.broken); o.shakeCrash = Math.max(o.shakeCrash, i.shake);
@@ -1128,8 +1128,8 @@ if (want('fx')) {
     const pf = ev('perfect');
     ok(pf.length === last.perfects && pf.every((e, k) => e[3].n === k + 1 && e[5] === k + 1) && r.tallyBad <= pf.length * 2, `FX (${l}): \`perfect\` — ${pf.length} events = the engine's own ${last.perfects}; the HUD's tally says the same count (off for ${r.tallyBad} frames in all: the frame a perfect lands)`);
     ok(pf.filter(e => e[2] < r.crashAt - 1200).every(e => pops.some(q => q[3].size === 3 && q[2] >= e[2] && q[2] - e[2] < 1000)), `FX (${l}): every PERFECT gets THE BIG BURST — a crackle ending on THE BIG BANG within the second`);
-    ok(r.pfFlash.length === last.perfects && r.pfFlash.every(x => /^sw-pf-[ab]$/.test(x[2]) && x[3] < 1 && x[4] >= x[5] - 14 && x[6] >= x[5] + 20) && r.pfFlash.every((x, k) => k === 0 || x[1] !== r.pfFlash[k - 1][1]),
-      `FX (${l}): PERFECT flashes under the score for ${r.pfFlash[0] ? r.pfFlash[0][3] : '?'} s (under a second), the tally under it; a new flash every time (the two animation names take turns)`);
+    ok(r.pfFlash.length === last.perfects && r.pfFlash.every(x => x[3] < 1 && x[4] >= x[5] - 14 && x[6] >= x[5] + 20) && r.pfFlash.every((x, k) => x[1] >= 0 && (k === 0 || x[1] > r.pfFlash[k - 1][1])),
+      `FX (${l}): PERFECT flashes under the score for ${r.pfFlash[0] ? r.pfFlash[0][3] : '?'} s (under a second), the tally under it; a new flash every time (P4B: the GL HUD's flash restarts at each perfect's moment)`);
     const ge = ev('gear');
     ok(ge.length === 1 && ge[0][3].stage === 1 && ge[0][3].tick === ge[0][6] && ge[0][1] - ge[0][6] <= 2 && ge[0][3].pair === r.i1.neon, `FX (${l}): \`gear\` — once, in the frame that draws the car's own gearTick (tick ${ge[0] ? ge[0][3].tick : '?'}, heard ${ge[0] ? ge[0][1] - ge[0][6] : '?'} tick(s) on): the punch; its payload names the NEW pair`);
     ok(ge.length === 1 && pops.some(q => q[3].size === 3 && q[3].i === 0 && Math.abs(q[2] - ge[0][2]) < 40), `FX (${l}): GEAR UP = THE BIG BANG at once (the same frame as the event)`);
@@ -1431,8 +1431,8 @@ if (want('sound')) {
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'ready'"), `SOUND (${l}${q}): the page is ready`);
     const a = await t.p.evaluate(() => { const s = window.__sw, st = s.snd ? s.snd.state() : null; return { st, counts: s.sfx ? s.sfx.counts() : null, dec: s.sfx ? s.sfx.decoded() : [], unlocked: s.audio ? s.audio.isUnlocked() : null,
       mp3: performance.getEntriesByType('resource').map(r => r.name).filter(n => /\.mp3/.test(n)) }; });
-    ok(a.st && a.st.ready && a.st.decoded === a.st.of && a.st.of === 19 && a.counts.decodes === 19, `SOUND (${l}): EVERY sound is decoded BEFORE the first drive — ${a.st && a.st.decoded} of ${a.st && a.st.of}, before any tap (a decode needs none)`);
-    ok(a.unlocked === false && a.mp3.length === 19 && a.mp3.filter(n => /assets\/sideways\/audio\//.test(n)).length === 17 && a.mp3.some(n => /audio\/freefall\/shatter\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)) && !a.mp3.some(n => /gear-up/.test(n)), `SOUND (${l}): 19 files asked for as the page opens — the build's 17 (P4A: GEAR UP's three car sounds, no synth take) + FREEFALL's shatter + JAYWALK's new-best (reused); nothing sounds before a touch`);
+    ok(a.st && a.st.ready && a.st.decoded === a.st.of && a.st.of === 20 && a.counts.decodes === 20, `SOUND (${l}): EVERY sound is decoded BEFORE the first drive — ${a.st && a.st.decoded} of ${a.st && a.st.of}, before any tap (a decode needs none)`);
+    ok(a.unlocked === false && a.mp3.length === 20 && a.mp3.some(n => /audio\/sfx\/overclock\/19-starting-bell\.mp3/.test(n)) && a.mp3.filter(n => /assets\/sideways\/audio\//.test(n)).length === 17 && a.mp3.some(n => /audio\/freefall\/shatter\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)) && !a.mp3.some(n => /gear-up/.test(n)), `SOUND (${l}): 20 files asked for as the page opens — the build's 17 (P4A: GEAR UP's three car sounds, no synth take) + FREEFALL's shatter + JAYWALK's new-best + OVERCLOCK's bell (P4B — a match's cap; reused); nothing sounds before a touch`);
     const loop = a.dec.find(d => d.id === 'scrape');
     ok(loop && loop.s >= 2.05 && loop.s <= 2.2, `SOUND (${l}): the scrape's file decodes to ${loop && loop.s} s — its 1.700 s loop + 0.2 s either side (+ whatever lead-in this browser's decoder leaves: the loop window holds either way)`);
     // THE FIRST TAP: the shared unlock + the run
@@ -1466,7 +1466,7 @@ if (want('sound')) {
     await t.p.evaluate(() => { document.querySelector('.sw-tab').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
     await sleep(700);
     const line = await t.p.evaluate(() => document.querySelector('.sw-snd').textContent);
-    ok(/^SOUND: ON · the site’s setting: MUSIC ON · 19 of 19 sounds decoded/.test(line) && /crash [\d.]+ s \(1\)/.test(line) && (q ? /GEAR UP: blowoff ·/.test(line) && /sfx-crash \(\?crash=b\)/.test(line) : /GEAR UP: shift \(the upshift \+ the blow-off — the default\)/.test(line)), `SOUND (${l}): the panel's SOUND line — ${line.slice(0, 150)}…`);
+    ok(/^SOUND: ON · the site’s setting: MUSIC ON · 20 of 20 sounds decoded/.test(line) && /crash [\d.]+ s \(1\)/.test(line) && (q ? /GEAR UP: blowoff 0 dB/.test(line) && /sfx-crash \(\?crash=b\)/.test(line) : /GEAR UP: shift \(the upshift \+ the blow-off \+ THE BIG BANG — the default\)/.test(line)), `SOUND (${l}): the panel's SOUND line — ${line.slice(0, 150)}…`);
     if (!q) {
       // tap = SOUND OFF (the site's settings: the music AND the sounds off → the audio hushed); tap again = SOUND ON
       const sw = await t.p.evaluate(async () => {

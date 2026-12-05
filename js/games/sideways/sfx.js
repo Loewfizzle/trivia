@@ -120,9 +120,11 @@ function start(id, rate, vol, delay, off, late) {
   } catch { return false; }
 }
 // THE LATE PATH (the run's very first sounds — the pop-ups — are asked in the tap's own frame, a moment before iOS lets the context
-// run): MUTED = nothing waits; else ONE wait, the LATEST sound only, played if the context came within a fifth of a second
+// run): MUTED = nothing waits; else ONE wait, the LATEST sound only, played if the context came within LATE_MS (P4B: 220 → 400 ms — the pods
+// take that long to rise; at 220 the lab E2E's night run missed the pop-ups 2 runs in 2 on this machine — P4A named it once in three)
+export const LATE_MS = 400;
 let lateId = '', lateRate = 1, lateVol = 1, lateDelay = 0, lateT0 = 0;
-const lateGo = () => { if (performance.now() - lateT0 < 220) start(lateId, lateRate, lateVol, lateDelay, 0, true); };
+const lateGo = () => { if (performance.now() - lateT0 < LATE_MS) start(lateId, lateRate, lateVol, lateDelay, 0, true); };
 function lateStart(id, rate, vol, delay, t0) {
   lateN++;
   try { if (audioUnlocked() && audioHushed()) return; } catch { return; }
