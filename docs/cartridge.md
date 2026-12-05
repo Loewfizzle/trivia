@@ -532,7 +532,8 @@ row) · the tests that read a meta's source read its row.
 ## THE CONTROLLER MARK (THE CITY POLISH PASS, Nov 24 — the owner's 7:20 pm entry)
 A game whose view wires a gamepad (`games/kit/gamepad.js#wirePad`) sets `CONTROLLER: true` in its ROW of `js/games/metas.js` — the PLAY sheet
 shows THE ONE mark (`ui/components.js` ICONS.pad) after its name + on its GAME CARD's meta line, and the sheet's footer its legend. No per-game
-code in the city; `tests/city-polish.test.mjs` refuses the flag on a game with no wirePad (JAYWALK on; HIGH RISE's own chat sets its flag).
+code in the city; `tests/city-polish.test.mjs` refuses the flag on a game with no wirePad (JAYWALK on; HIGH RISE's own chat sets its flag;
+SIDEWAYS P4B on — its pad wired in its stage, the kit's HOLD channel).
 
 ## THE RULES FROM CLAUDE.md (moved Nov 25 — THE HOUSEKEEPING PASS, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - A cartridge's module graph is preloaded (`js/games/preload.js` + the GENERATED `preload-graph.js` — `node scripts/build-preload-graph.mjs` after a game's imports change) — only the room's PICKED game (`room-city.js#pickedGame`); THE PER-GAME BUDGET (`tests/integration/game-budget.json`) counts THE GAME ALONE (THE FIX PASS M2 — the city has THE BOOT BUDGET): jaywalk 44 / 529 KB of 52 / 610, highrise 41 / 483 of 48 / 560; THE BOOT: 305 of 310 modules, `js/games` at boot 28 of 30 KB, the bytes ~12 KB under the line.

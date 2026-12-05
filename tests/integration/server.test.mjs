@@ -4396,3 +4396,67 @@ test('LIGHTS OUT — THE SERVER REPLAY: { lo } answers the server\'s own wave / 
   console.log(`[lightsout] THE CEILING (30:00, 4 players, ${JSON.stringify(C.tree).length} bytes of tree): the replay ${rc.ms} ms · read + replay ${Math.round(total)} ms (the function's limit: 15,000 ms)`);
   await ref('lo').remove();
 });
+
+// SIDEWAYS P4B — THE MATCH through /api/report (the game is HIDDEN: a match THE OWNER played in is judged for everyone in it; THE SWITCH OFF):
+// every run from the SERVER's replay of its own `sw` node on THE FIRST GO's seed + clock — never the host's forged rows; WOULD COUNT for each
+// reporter, NOTHING written; the host who DROPS the leader — the tree says who played; a LIVE run holds the report (425)
+test('SIDEWAYS P4B — THE MATCH: judged from the nodes (the owner\'s room), THE SWITCH OFF = WOULD COUNT, nothing written; the dropped leader; a live run holds', async (t) => {
+  t.after(async () => { await ref('testReportAll').set(true); });
+  const { matchStart } = await import('../../js/games/sideways/match.js');
+  const { botRun } = await import('../../js/games/sideways/matchsim.js');
+  const { sidewaysMatch, SIDEWAYS_COUNTS } = await import('../../api/_lib/sideways.js');
+  const { gameStandings } = await import('../../js/games/sideways/logic.js');
+  assert.equal(SIDEWAYS_COUNTS, false, 'THE SWITCH is OFF until go-live');
+  await ref('testReportAll').set(null);
+  const U = ['u-swo', 'u-swg1', 'u-swg2'], NAME = ['OWNER', 'GUESTX', 'GUESTY'];
+  for (let i = 0; i < 3; i++) await ensure(U[i], NAME[i]);
+  const P = await Promise.all(U.map(u => val(`uids/${u}`)));
+  await ref(`testAdmins/${P[0]}`).set(true);
+  t.after(async () => { await ref(`testAdmins/${P[0]}`).remove(); });
+  const code = nextCode(), MS = 1000 / 60;
+  let mN = 0;
+  const seedMatch = async ({ players = U, named = players, skills = ['great', 'decent', 'first'], liveUid = null, age = 400_000 } = {}) => {
+    const g0 = clock - age, nodes = {}, live = {};
+    let matchId, S, runs;
+    for (let tries = 0; ; tries++) {
+      matchId = `m${(mN++).toString(36)}sw${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12);
+      S = matchStart(code, matchId, { a: { go: g0 } });
+      runs = players.map((_, k) => botRun(S.seed, k, { skill: skills[k], cap: 120 * 60 }));
+      const c = runs.map(r => r.result.corners);
+      if (c.every((x, i) => x >= 1 && (i === 0 || x !== c[i - 1])) || tries > 30) break;
+    }
+    players.forEach((u, i) => { const B = runs[i], c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); nodes[u] = { go: g0 + i * 41, rs: 'v5', c, e: B.end.e }; live[u] = B.result; });
+    if (liveUid) { const n = nodes[liveUid]; for (const k of Object.keys(n.c)) if (n.c[k].at > clock - 500) delete n.c[k]; delete n.e; }
+    const participants = Object.fromEntries(named.map(u => [u, true]));
+    const game = { id: 'sideways', matchId, phase: 'final', mode: 'match', seed: 'forged', playAt: 12345, g0: 1, participants, settings: {}, phaseStartAt: clock,
+      results: Object.fromEntries(named.map((u, i) => [u, { c: i === 0 ? 1 : 999, t: 5, w: 'out', e: 9 }])) };
+    await ref(`rooms/${code}`).update({
+      meta: { hostId: players[0], status: 'playing', createdAt: clock - 600_000, activeAt: clock },
+      players: Object.fromEntries(players.map((u, i) => [u, { name: NAME[U.indexOf(u)], color: 'cyan', avatar: 'bolt', joinedAt: i + 1, pid: P[U.indexOf(u)] }])),
+      presence: Object.fromEntries(players.map(u => [u, { online: true, lastSeen: clock, v: 2, c: { a: true } }])),
+      game, [`night/${matchId}`]: { g: 'sideways', at: clock, p: Object.fromEntries(named.map((u, i) => [u, i === 1 ? 3 : 1])), n: Object.fromEntries(named.map(u => [u, 'N'])) },
+      [`sw/${matchId}`]: nodes,
+    });
+    return { code, matchId, live, nodes, seed: S.seed, playAt: S.playAt };
+  };
+  const snap = async () => { const all = (await val('/')) || {}; delete all.rooms; delete all.testAdmins; return JSON.stringify(all); };
+  const before = await snap();
+  const A = await seedMatch();
+  const ra = await report(U[1], A);
+  assert.equal(ra.status, 'would_count', 'THE SWITCH OFF: judged, never counted');
+  assert.equal(ra.outcome.would.corners, A.live[U[1]].corners, `WOULD COUNT = the SERVER's replay of the guest's own node (${ra.outcome.would.corners}) — never the host's forged 999`);
+  assert.equal((await report(U[0], A)).outcome.would.corners, A.live[U[0]].corners, 'the owner\'s own run — never his forged 1');
+  assert.equal(await snap(), before, 'NOTHING written outside the room');
+  const SV = sidewaysMatch({ code, matchId: A.matchId, uids: U, nodes: A.nodes });
+  for (const u of U) assert.deepEqual([SV.game.results[u].c, SV.game.results[u].t], [A.live[u].corners, A.live[u].cornerTick], 'the replay = the run');
+  assert.deepEqual(gameStandings(SV.game).map(r => r.uid), [...U].sort((a, b) => (A.live[b].corners - A.live[a].corners) || (A.live[a].cornerTick - A.live[b].cornerTick)), 'the placings: corners, then the earlier tick');
+  // the host DROPS the leader from the game + the night record: the tree says who played — the leader reports, judged from their own node
+  tick(60_000);
+  const D = await seedMatch({ players: [U[0], U[1], U[2]], named: [U[0], U[2]] });
+  assert.equal((await report(U[1], D)).outcome.would.corners, D.live[U[1]].corners, 'the dropped player reports: a player the tree proves');
+  // a LIVE run (the host wrote `final` while a rival still drives): 425, asked again
+  tick(60_000);
+  const E = await seedMatch({ age: 12_000, liveUid: U[1], skills: ['great', 'great', 'first'] });
+  if (Object.keys(E.nodes[U[1]].c).length >= 2) await rejects(report(U[0], E), 425, 'still_live');
+  assert.equal(await snap(), before, 'after every report: still nothing written');
+});

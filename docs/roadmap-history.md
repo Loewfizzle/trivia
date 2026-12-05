@@ -3075,3 +3075,14 @@ HALLOWEEN by the city's own calendar (pumpkins from Oct 1, more each week; the l
 
 ## SIDEWAYS — P4A: THE GAME: SOLO (Dec 4, 2026)
 The whole pass: `docs/games/passes/sideways-p4a.md`; the game: `docs/sideways.md` "THE GAME" + "THE HITCH HUNT". THE HITCH HUNT (THE ROAD's RING, ranged uploads — 87 → 3 KB a frame by night), the new GEAR UP, THE STAGE (the lab's loop shared), THE HIDDEN CARTRIDGE + /sideways-play, THE NEON MARK, THE PROOF `sw` + THE JUDGE (the clock check shared with FREEFALL: kit/proof-clock.js), THE SWITCH OFF, the end screen + THE SHARE CARD, HOW TO PLAY + the credits. RE-PUBLISH: YES.
+
+## SIDEWAYS — P4B: THE MATCH + THE CONTROLLER (Dec 4, 2026)
+The owner's notes after P4A (docs/games/plan.md "SIDEWAYS — after P4A"): only `?hud=0` helped the iPhone's hitches → THE HUD moved into the 3D
+view (`hudgl.js`, painted from its page sources through FREEFALL's painter, now shared as `kit/hudpaint.js`; zero page writes from GO to OUT,
+measured over a whole match with 7 ghosts); THE STRAIGHTEN removed (rule set v5 — a v4 node judged by its own table; nothing retuned: the sims
+still meet every target); GEAR UP made the run's big moment (over the engine by 18.7 dB through the phone-speaker model, the engine dips, THE
+BIG BANG on the tick, `?gearvol=`); THE MATCH (2–8, FREEFALL F4B's model: one seed from THE FIRST GO, ghosts on one road — instanced,
+see-through, a paint a seat, never shown OUT before their own end — tags + edge markers in the GL HUD, OUT → Call the Winner → WATCH THE
+LEADER from a snapshot, THE CAP at 4:00 with THE BELL, ranked by corners then the earlier tick, `sidewaysMatch` + THE SORE LOSER + THE
+COPYCAT wired, the test page's bot room); THE CONTROLLER (the kit's HOLD channel — general — wired into the stage's one input; THE CONTROLLER
+MARK). THE SWITCH still OFF. The whole pass: docs/games/passes/sideways-p4b.md.

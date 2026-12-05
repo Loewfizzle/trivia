@@ -19,7 +19,7 @@ service worker, nothing of this game).
 
 ## WHAT IT IS
 A HOLD-input driving game. A neon car drives itself up an ELEVATED HIGHWAY of corners above THE HARBOR. **HOLD = drift** (hold the
-half of the screen you turn to — TWO THUMBS: the nose turns that way and the car slides sideways), **RELEASE = straighten**. Off the road = OUT. ENDLESS, in STAGES: each
+half of the screen you turn to — TWO THUMBS: the nose turns that way and the car slides sideways), **RELEASE = the car keeps its heading** (P4B — THE STRAIGHTEN removed). Off the road = OUT. ENDLESS, in STAGES: each
 ends on a BRIDGE (a breather) where the world shifts — **GEAR UP** — and the next stage is faster, sharper, trickier. The score =
 CORNERS CLEARED (+ how many of them were PERFECT). One input · it answers the finger at once · the same course for everyone (a match = ghosts
 on one seed, never real-time netcode) · readable at a glance, hard to master.
@@ -44,6 +44,10 @@ js/games/sideways/sounds.js   THE SOUNDS' TABLE + THE MIX (P3B) — PURE: the li
 js/games/sideways/sfx.js      THE SOUND's PLAYER (P3B) — on the site's shared audio engine: the voices, the three loops, the handlers on THE EVENTS
 js/games/sideways/stage.js    THE STAGE (P4A) — the run on a page: the input, the loop, the view, the sounds, the HUD, the title, the crash, THE
                               CLOCK + THE HOLD (the cartridge), `?fps=` THE BREAKDOWN + THE UPLOAD METER, the A/B switches, the hero frame (shot)
+js/games/sideways/hudgl.js    THE HUD IN THE 3D VIEW (P4B) — the run's HUD drawn in the picture, painted from the page's sources (kit/hudpaint.js)
+js/games/sideways/match.js    THE MATCH's RULES (P4B — PURE): the start, the clock, THE CAP, who is still driving, Call the Winner
+js/games/sideways/ghosts.js   THE GHOSTS (P4B — PURE): a rival's confirmed + drawn car on the shared road, WATCH's playback, follow / next
+js/games/sideways/matchsim.js THE BOT ROOM's sims (P4B — PURE) · botmatch.js the test page's bot room (P4B)
 js/games/sideways/ranges.js   THE UPLOAD RANGES (P4A) — ranged(attr) (zero garbage) + uploadMeter (the bytes + calls a frame). No three.js
 js/games/sideways/{index,screen,director,logic,proof,lines,meta,final,endscreen,card,share,play}.js  THE GAME (P4A — "THE GAME" below)
 api/_lib/sideways.js · sideways-play.html · css/sideways.css · tests/sideways-proof.test.mjs · tests/integration/e2e-sideways.mjs + sideways-uploads.mjs
@@ -82,9 +86,9 @@ LIGHTS OUT's xorshift32 (`js/games/lightsout/rng.js` — shifts, xors, `Math.imu
     TWO THUMBS, the only one since P3A).
   - **THE GRIP**: the direction the car MOVES closes `TUNE.grip / 256` of its gap to the heading every tick — the rest of the gap IS the
     slide (a steady hold slides ≈ 24° sideways). Never less than `TUNE.settle` a tick: a slide ends EXACTLY straight.
-  - **RELEASED** → the turning stops at once, the slide settles, and **THE STRAIGHTEN** eases the heading onto the road's own direction
-    (`TUNE.assist / 256` of the gap a tick, never more than `assistMax` ≈ 0.3° a tick = 18° a second). It lines the car up on a straight;
-    a corner needs 60°+ a second — it can never take one. (`?assist=0` = the turning just stops, nothing lines up: the A/B.)
+  - **RELEASED** → the turning stops at once and the slide settles; the HEADING HOLDS (P4B — **THE STRAIGHTEN REMOVED**, the owner: "it
+    felt like auto-steer — I steer with two thumbs"; rule set v5). P1 – P4A eased the nose back onto the road (`assist / 256` of the gap a
+    tick, capped ≈ 0.3°): that is `RULE_SETS.v4` now, kept to judge an old run by its own table; the lab's `?assist=20` = the A/B.
   - **WHERE ON THE ROAD**: the sample whose piece the car is beside (its dot product with the piece's direction walks the index), and
     `lat` — how far to the side of the centre line (the cross product).
   - **OUT** = the car's centre past the painted edge line + **THE GRACE** (`TUNE.grace` 358 = 0.35 m — the view draws the barrier 1.6 m
@@ -148,7 +152,7 @@ times on the way out of a corner and keeps the perfect). The score stays CORNERS
 | `turn` | 206 | HELD: the heading's turn a tick (≈ 1.13° = 68° a second) — at the opening speed the car's own circle is ≈ 17 m: a corner is ONE hold |
 | `grip` | 12 | the share (/ 256) of the heading ↔ moving-direction gap closed a tick (the rest = the slide) |
 | `settle` | 20 | the least the gap closes a tick (A16): the slide ends exactly |
-| `assist` · `assistMax` | 20 · 55 | THE STRAIGHTEN: share (/ 256) of the gap to the road's direction a tick · its cap (A16 a tick) — the owner (after P1): it stays |
+| `assist` · `assistMax` | **0** · 55 (P4B; v4: 20 · 55) | THE STRAIGHTEN — REMOVED in P4B (rule set v5): share (/ 256) of the gap to the road's direction a tick · its cap (A16 a tick) — the owner (after P1): it stays |
 | `speedPct` | 100 | the speed, percent of the stage's |
 | `band` | 50° | the road's heading stays inside ± this around up-the-screen |
 | `alternate` | 82 | percent of corners that turn the other way than the last |
@@ -1178,10 +1182,111 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
 - **WHAT ONLY THE iPHONE CAN CONFIRM:** whether the 25 – 35 ms frames were the uploads (iOS's GL on Metal copies a buffer written while a
   frame may still read it) or the HTML HUD (FREEFALL's finding) or Safari's own — `?fps=2&hud=0`, `?road=static`, `?fx=0` … tell them apart.
 
-## WHAT IS NOT BUILT (P4A — THE GAME: SOLO is; these wait)
-THE MATCH — ghosts on one road, spectate, the settle, THE COPYCAT wired (4B) · THE CONTROLLER (4B) · the tile (`ui/game-art.js`) + THE
-BOARD's tab + the smoke start (the go-live) · THE SWITCH ON (the go-live) · flames in the share card's hero frame · OBSTACLES + BEST STREAK
-(later, maybe) · JET FLY-BYS (on hold) · a GEAR UP cue on the HUD.
+## THE STRAIGHTEN — REMOVED (P4B — the owner after P4A: "it felt like auto-steer; I steer with two thumbs")
+- **A NEW RULE SET, v5** (`tuning.js` `LOG_V` 5 · `TUNE.assist` 0 · `TUNE.v` 5): released, the car KEEPS ITS HEADING (the slide still settles
+  exactly); nothing lines it up. The rule set's version starts the run's hash (`engine.js#resetCar`: `C.T.v`), so a v4 run is never a v5 one.
+- **THE RULE SETS** (`tuning.js#RULE_SETS`): `v5` = THE TUNING TABLE · `v4` = P4A's (THE STRAIGHTEN 20 · 55). THE JUDGE reads the node's own
+  `rs` and replays it with ITS table (`proof.js#judgeNode` — never refused for being old; any other name: `rules`); a node naming none = this
+  deploy's (v5 — P4A's own rule, kept). A MATCH takes only the match's set (THE FIRST GO's player's — `match.js#matchRules`, FREEFALL's).
+- **Retuned: nothing.** THE SIM (200 seeds, `node scripts/sideways-sim.mjs --seeds=100`): v5 · v4 (`--assist=20`) — a first-timer lasts
+  p50 **45 s** · 53 · decent **97 s** · 107 · great **201 s** · 208 · the novice 15 s · 26; THE ACE never out, 100 / 100 (PERFECT 87 % of its
+  corners · 76); every target of P2B's retune still met (a first run 45 – 60 s · decent 90 – 120 · great 3 min+). THE HOLD's line (50 % of
+  30+ corners PERFECT) still holds the ace and no sim skill; THE THUMB (20 changes a second) — every skill under it.
+
+## THE HUD IN THE 3D VIEW (P4B — the owner's iPhone hitch hunt after P4A: only `?hud=0` helped, 1.7 % → 1.1 %)
+- **`hudgl.js`** (FREEFALL FIX D's way): the run's HUD is drawn INSIDE the WebGL picture, the frame's last pass — CORNERS (the big number,
+  tabular digits centred in its fixed box) + its caption, PERFECT's flash (0.85 s, its CSS keyframes number for number, eased per segment) +
+  the tally, **the new GEAR UP flash** (1.4 s, white on a violet glow), TWO THUMBS' guide (it fades 0.6 s after the fourth press), and THE
+  MATCH's pieces (the rivals' name tags, THE EDGE MARKERS, the small clock of the last 30 s).
+- **THE SAME LOOK:** every piece is PAINTED FROM ITS PAGE SOURCE — the stage's own elements, hidden (`.sw-gl`) — by FREEFALL's painter, now
+  SHARED: `js/games/kit/hudpaint.js` (`bakeEl` · `glyphSet` · the shadow parser — moved verbatim out of `freefall/hudgl.js`, which imports it
+  back; FREEFALL's own bytes unchanged, its budget line 610 → 620 KB for the one module's import). The glows at 1×, the letters + their hard
+  edges at the phone's own 3×; the same place (read from the sources' boxes), the same size, font + colours (the HUD has one look for day +
+  night: white with a hard near-black edge).
+- **BAKED at a QUIET MOMENT** — the warm-up (after `document.fonts.ready`, ≤ 1.5 s; a late font = once more at the next quiet moment), a real
+  resize, the rivals' list at a match's start. **A FRAME writes NO PAGE and allocates nothing:** a number is laid from its digits (no
+  string), a quad's numbers into arrays made once, a value that did not change re-lays nothing; index loops (a `for…of` made an iterator a
+  call — the allocation test caught it).
+- **ZERO PAGE WRITES FROM GO TO OUT** (`tests/integration/sideways-match.mjs` — a MutationObserver over the whole page, 7 ghosts): the score,
+  the tally, PERFECT's restart, the guide's fade — all in the picture; the count's GO shows by its own CSS timeline (nothing written at tick 0);
+  a LOOK never turns mid-run (it waits for the run's end — `paintLook`); the ☰ button stays the page's, static. The writes that remain are the
+  network's (the proof writer's 250 ms chunks) — never the page's. `?fps=1` may write its line twice a second (the owner's own A/B).
+- **`?hud=dom`** = P4A's HTML HUD (the A/B, the owner's) · `?hud=0` = none. The stutter meter names a page write `dom` (only with `?hud=dom`).
+
+## THE MATCH (P4B — 2 – 8 players; FREEFALL F4B is the model, step by step)
+- **THE START** (`match.js` · `director.js`): the host starts (the owner, while the game is hidden); the console's room → `count` (3 · 2 · 1 +
+  the names); every phone writes its own GO in the count's last 2 s (`kit/proof-io.js#writeMatchGo` — a transaction never applied locally);
+  **THE FIRST GO** picks the seed (`logic.js#seedOf(code, matchId, the first GO)` — nobody can shop for a road) + tick 0 = that GO + 2 s, for
+  everyone, + the match's rule set. Each player = their own `sw` proof node (server-stamped chunks, 250 ms — as solo). Wake Lock as every run.
+  **THE LOOK LOCK:** the host's AUTO / DAY / NIGHT at the start (`index.js#start` → `game.look`), every phone's for the whole match.
+- **NO HOLD in a match** (the owner: "a hidden phone in a match is NOT paused"): the stage takes no pause (`holds: 0`); back on screen, the
+  ticks owed run at once — the car meets the next corner; a `!` in a match node = `too many holds` (refused by name).
+- **THE GHOSTS** (`ghosts.js` — PURE): every rival is driven from their OWN proof node on the match's ONE shared road (the course every phone
+  lays from the seed — their cars step on MY course object: zero new rings). `conf` = their CONFIRMED car (stepped through their events to
+  their last event's tick — what the judge replays) · `run` = the DRAWN car: on to the world's tick with their last input held — **always
+  consistent with the road on screen**: a step that would leave the road is NOT taken before their own `e` (HELD: it stands 0.7 s, then fades
+  — **a ghost is never shown OUT during their signal drop**); their `e` → the confirmed car drives to its end → its crash at the spot (1.4 s),
+  then gone; a correction (a chunk that changed the past) eased over 160 ms; no news for 10 s past their last event = LOST (not drawn).
+- **THE LOOK OF A GHOST** (`view.js#ghosts` · `#ghost`): THE SAME CAR, see-through (**35 %**), its OWN PAINT by seat (`ghosts.js#PAINTS` — 8
+  colours: cyan · yellow · lime · orange · red · cream · blue · mint — never SIDEWAYS's violet, never my own pink; the seat = the participants
+  in uid order, the same on every phone); within a car length of the car on screen (`NEAR_M` 6 m) **faint (15 %) with no tag** (at the start
+  everyone shares the road); **MY car always on top** (the ghosts drawn after the world, depth-tested, a polygon offset behind at equal depth).
+  ONE instanced draw for all seven (the car's pieces merged once: its paint takes the rival's colour, the rest its own, the lamps lit), its
+  program + buffers drawn behind the opening (`o.match`); no headlight beams, trails, skids, flames, no glow pass, no shadow. Zero garbage.
+- **THE NAME TAGS + THE EDGE MARKERS** (in the GL HUD): a tag over each rival's roof (its colour, a near-black rim); a rival off the screen
+  ahead / behind = an EDGE MARKER at that edge — its tag + the corner gap (`ALICE +3` · `BEN −2`, to the car on screen), three at most each
+  way; a tag never fades into a marker (FREEFALL's fix: whole on screen, a marker off it).
+- **OUT** (screen.js#afterOut — FREEFALL's ORDER): the crash → the OUT card (OUT / TIME'S UP · the cause · N CORNERS, 2.3 s) → **Call the
+  Winner** (`kit/call.js`, while 2+ still drive and 4 s of its window are left; `k` on my node) → **WATCH THE LEADER**: the watched rival's
+  EXACT playback 1.5 s behind the world (`ghosts.js#stepWatch` — their events only; it starts from the newest snapshot of their confirmed car
+  at or before its tick — 12 kept, one every 30 ticks — never from the start line: the shared road keeps only 2 km behind); the car on
+  screen wears THEIR paint; a tap (or A) = the next car. A late joiner spectates (no node, no GO) and is dealt in at REMATCH. A refresh
+  mid-run ends that run where its node stands (the judge's own replay — `strand`), then it watches.
+- **THE END:** the last car out, or **THE CAP at 4:00** (`MATCH_CAP_TICKS` 14,400 — the stage never steps a match run past it): the small
+  clock shows the last 30 s; at 4:00 **THE BELL** (OVERCLOCK's starting bell, reused) · **TIME'S UP** (no crash: the car stands where 4:00
+  found it); the cap's grace 9 s ≥ the judge's 8 s lateness (FREEFALL F4B's END_GRACE lesson). A silent phone: 18 s idle (+ 75 s offline).
+  **THE RANKING:** CORNERS; a tie → the EARLIER tick that reached that count (`engine.js` car `ct` — the result's `cornerTick`; a match row's
+  `t`); still level = a DRAW; the perfects are SHOWN, never ranked (P4A ranked them second — replaced by the owner's rule).
+- **THE JUDGE** (`api/_lib/sideways.js#sidewaysMatch`, `/api/report`'s proof path — FREEFALL's freefallMatch): every named player's node
+  replayed on THE FIRST GO's seed + clock + rule set (`proof.js#judgeMatch` — tick 0 = playAt for everyone, THE CAP, no holds, the END-BURST
+  20 s); nothing the host wrote is read — **the host's row == the server's row** (the same `director.js#matchRow`); a GO past THE FIRST GO's
+  5 s window = `late go`. **THE SORE LOSER:** a refused on-time node still PLAYED when its longest judge-accepted chunk prefix cleared a corner
+  (`prefixCorners` — a binary search). **THE COPYCAT WIRED:** two nodes whose input events match (`copyScore` / `isCopy` — ± 2 ticks, 40 in a
+  row or 90 % of 60+) → the LATER-arriving one (the median shared event's chunk arrival — `laterOf`) is refused `copy` (it still played).
+  THE HOLD as solo (`SW_HOLD`). **PLAYED** = cleared a corner (`SW_PLAYED_CORNERS` 1 — A SEAT IS NOT A PLAY). THE SWITCH is still OFF: WOULD
+  COUNT, nothing counts.
+- **THE PODIUM + END SCREEN:** the console's frame, the DRIFT logo with MATCH under it, the body "42 CORNERS · YOU FINISHED 2ND" + your call's
+  result (`final.js` — JAYWALK's / HIGH RISE's / FREEFALL's match body), the console's list of every place, YOUR TABLE (the end board), the
+  universal footer (REMATCH = a new id, a new count, a new seed).
+- **THE BOT ROOM** (`/sideways-play?mode=match&rivals=1..7` + `&spectate=1` — `botmatch.js` + `matchsim.js`): the match's screen against the
+  sims' bots (each bot's run as its phone would send it — the chunks with their arrival ticks), the same hands the cartridge drives the stage
+  with; THE RESULTS + REMATCH; nothing counts. On a local page `&bot=<skill>` drives my own car and `&mseed=` fixes the road (the tests).
+
+## GEAR UP LOUDER (P4B — the owner after P4A: "MUCH LOUDER — a big moment: above the engine, the engine dips under it, the big backfire bang on the shift")
+- **The levels** (`sounds.js` MIX — the dB K-weighted · then THROUGH THE PHONE-SPEAKER MODEL, sound-data.js `phone`: nothing under ≈ 350 Hz):
+  the upshift `gear` 1.84 → −10.8 dB · **−13.0 phone** (the engine at full speed −22.5 · −31.7: **+18.7 dB over it on a phone**) · the
+  blow-off with it `gearBlow` 0.87 → −18.2 · −19.0 · **THE BIG BANG** (backfire-2, a touch low: bigger) `gearBang` 1.1 → −6.7 · −13.2 · the
+  other takes the same way (`gearB` 2.3 · `gearBlowAlone` 1.6). All ON THE GEAR TICK (THE BURST's fire is THE FIRE's own, on the same tick);
+  the soft limiter rounds the bang's peak.
+- **The engine DIPS under it** (`engineDip` 0.32 = −9.9 dB, held `ENGINE_DIP_S` 0.6 s, eased back over 0.35 s; its pitch still lifts) and the
+  music ducks (`duckGear` 0.34 for 0.6 s). P3B's level LIFT of the engine at a GEAR UP is gone (`engineLift` 0).
+- **`?gearvol=`** (the lab + the test page; the lab's panel has −6 · −3 · 0 · +3 · +6): a dB offset on the whole moment (−12 … +12) — set it by
+  ear; the default (0) = the levels above. `?gear=shift|shift-b|blowoff|none` stays (each now with THE BIG BANG; `none` silent).
+- Only the owner's phone can say whether it is right: nothing was HEARD in this pass — every level is a measurement.
+
+## THE CONTROLLER (P4B)
+- **THE HOLD CHANNEL** (`js/games/kit/gamepad.js` — general, any game can wire it: `wirePad({ hold })`): `hold('l' | 'r' | '', stamp)` on
+  every CHANGE — **left = LT · LB · D-pad left · the left stick left**, **right = RT · RB · D-pad right · the stick right** (a trigger from 30 %
+  down, the stick past the 0.5 deadzone); both held = two thumbs (the newest press speaks; let it go and the other speaks again); **a pad
+  unplugged mid-hold = a release**. The poll refills ONE record (zero garbage). Safari's first press only CONNECTS a pad (the kit's rule).
+- **SIDEWAYS** (`stage.js#padOn` — lazy, on the first pad the page sees): the pad's side is THE SAME INPUT a thumb gives (`inputNow`: a thumb,
+  else the pad, else a key) — the same tick rules, the same input log: the judge can't tell them apart. **A** = the screen's main button
+  (TAP TO DRIVE · DRIVE AGAIN · WATCH's next car; the podium's own `data-pad` marks first), **B** = the kit's (back). Its quiet line
+  (🎮 CONNECTED) never while a car is driven. **THE CONTROLLER MARK** on its cartridge (`metas.js` `CONTROLLER: true`).
+
+## WHAT IS NOT BUILT (P4B — THE GAME: SOLO + THE MATCH + THE CONTROLLER are; these wait)
+the tile (`ui/game-art.js`) + THE BOARD's tab + the smoke start (the go-live) · THE SWITCH ON (the go-live) · flames in the share card's hero
+frame · OBSTACLES + BEST STREAK (later, maybe) · JET FLY-BYS (on hold).
 
 ## THE RULES FROM CLAUDE.md (moved Dec 4 — P3B, the file's size: the text CLAUDE.md held, verbatim)
 - SIDEWAYS (not in GAMES — the lab): the engine PURE + INTEGERS ONLY (the direction table is BAKED); a run = seed + its table + its input events (TWO THUMBS, the only steering); PERFECT is the ENGINE's (the result, never the taps — in the replay + the hash); a corner's radius ≥ 1.15 × the car's own circle + THE ACE never out; a glow TWIN carries its original's world matrix in BOTH matrices + has ITS OWN material; `sky-data.js` is GENERATED; the car's CC BY credit ships with it; THE WORLD stands where `scenery.js` (PURE) says — f(the course); THE FIRE (`fx.js`) is a VIEW — ONE sprite pool + ONE ribbon mesh, nothing over the road ahead, the sounds hang on ITS EVENTS (`fx.on`); THE NEON = a PAIR from the seed (`neonAt`, a tested table a sky; the title's a warm one), every neon a UNIFORM → docs/sideways.md.
@@ -1189,3 +1294,6 @@ BOARD's tab + the smoke start (the go-live) · THE SWITCH ON (the go-live) · fl
 ## THE RULES FROM CLAUDE.md (moved Dec 4 — P4A, the file's size: the two lines CLAUDE.md held, verbatim)
 - SIDEWAYS (not in GAMES — the lab): the engine PURE + INTEGERS ONLY; a run = seed + its table + its input events (TWO THUMBS); PERFECT is the ENGINE's; a glow TWIN rides in BOTH matrices + has ITS OWN material; THE WORLD = f(the course) (`scenery.js`); THE FIRE (`fx.js`) is a VIEW — the sounds hang on ITS EVENTS; every neon a UNIFORM → docs/sideways.md (moved Dec 4).
 - SIDEWAYS P3B: THE SOUND = `sounds.js` (ONE MIX table, pure) + `sfx.js`; `sound-data.js` is GENERATED; a loop's file is PADDED; every sound decoded BEFORE the first drive; THE ROAD IN SLICES into the OTHER buffer set; THE SOFT LEVEL steps before the canvas's sharpness; the lab holds THE DOOR → docs/sideways.md "THE SOUND" · "THE STUTTERS".
+
+## THE RULES FROM CLAUDE.md (moved Dec 4 — P4B, the file's size: the line CLAUDE.md held, verbatim)
+- SIDEWAYS (HIDDEN — the owner's live test, P4A): the engine PURE + INTEGERS ONLY; ONE STAGE (`stage.js`: the lab, /sideways-play, the cartridge); a result = THE REPLAY (`sw` + THE THUMB, THE SWITCH OFF); THE ROAD's RING + ranged uploads — never a whole buffer a frame → docs/sideways.md (moved Dec 4 — P4A).
