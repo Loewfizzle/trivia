@@ -38,6 +38,21 @@ The game's page: `docs/sideways.md` ("THE GAME" · "THE HITCH HUNT" · "THE SOUN
 - **THE UPLOADS a frame** (`tests/integration/sideways-uploads.mjs`, a ghost 30 s, 390 × 844 @3; the before = P3B's code at :5174): night 86.9 → ≈ 3.0 KB (the most 411 → 87 KB; frames over 64 KB 661 → 1) · day 58.8 → ≈ 2.5 KB (454 → 85; 478 → 1). The one big frame left = a new bridge's copy into the blocks (once a stage).
 - **THE JUDGE = THE CLIENT:** 240 seeds in Node (four skills; the run cut into chunks on the clock) — corners, perfects, out tick, hash equal; the cartridge on the emulators: 60 corners · 15 perfects, judge == phone.
 
+## THE FINAL RUN (the beelink, nothing else busy; this pass's own emulators + `serve.mjs --emu` on :5173; P3B's code at :5174 for the before)
+| suite | result |
+| --- | --- |
+| `node --test tests/*.test.mjs` | **3,355 / 3,355** (+ `sideways-proof` 9: the judge = the client on 240 seeds, the refusals, the holds, THE THUMB + THE HOLD vs the sims, THE COPYCAT, the director + the report rows; every pinned list now names SIDEWAYS) |
+| `e2e-sideways.mjs` (NEW — the cartridge on the emulators) | **25 / 25** — a stranger can not start it · the owner's PLAY NOW · the tap → GO → the seed (behind THE DIP) · 300+ server-stamped chunks on the clock · **judge == phone** (80 corners · 17 perfects) · the podium (the DRIFT logo · OFF THE ROAD · N PERFECTS · PLAY AGAIN) + END_BOARD · THE SWITCH OFF: WOULD COUNT, nothing written · PLAY AGAIN = a new match, the stage warm · THE SWITCH ON: counted, YOUR BEST |
+| `sideways-lab.mjs` (the whole lab E2E, two runs: it outran one 40-min cap) | **698 / 699** — the one red: NEON (sky 1) MIAMI ΔE 30 – 31 (the line 32). **PRE-EXISTING: P3B's own code + its own test read 30 on this machine too** (run here on :5174) — not loosened, named. SPEED 60.0 fps on the hardest road (4× CPU); STUTTERS **0 of 4,506 / 4,507 frames over 20 ms** in a whole 75 s run at 4× CPU through 3 GEAR UPs (night / day); ALLOC + GPU green. SOUND: the night run's pop-up headlights sound raced the first tap's unlock once in three runs (re-run: 55 / 55) — named |
+| `sideways-uploads.mjs` (NEW) | night **86.9 → 3.15 KB** a frame (the most 411 → 88 KB) · day **58.8 → 2.58 KB** (454 → 87 KB) · frames over 64 KB 661 / 478 → 2 / 2 (two new bridges' copies in 30 s) |
+| `sideways-cross.mjs` (Node = Chromium = WebKit) | **16 / 16** |
+| `e2e-smoke.mjs` (THE PAGES LOAD, Chromium + WebKit, incl. /sideways-play; the 11 hidden games can not start) | **35 / 35** |
+| `rules.test.mjs` (+ the `sw` block) | **122 / 122** |
+| `server.test.mjs` | **85 / 85** |
+| `e2e-freefall.mjs` FAST (FREEFALL shares the moved clock check) | **64 / 64** |
+
+The inbox (ADDONS.md) read at the start, after the group commits and before the final tests: no entry for SIDEWAYS P4A. The servers this pass started (the emulators, `serve.mjs --emu` on :5173, P3B's worktree server on :5174) are stopped as its last step.
+
 ## OPEN FOR BEN
 1. **RE-PUBLISH the rules** (the file above).
 2. **THE iPHONE HITCH HUNT:** https://www.neonspeakeasy.com/sideways-play?fps=2 — then the same with `&hud=0`, `&road=static`, `&fx=0`, `&trails=0` … (each turns ONE moving system off; the line's head names them). The beelink's GPU can not show a phone's frames.

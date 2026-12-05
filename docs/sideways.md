@@ -1170,7 +1170,7 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   | 30 s of a ghost, 390 × 844 @3 | night: KB a frame · calls · the most · frames over 64 KB | day |
   | --- | --- | --- |
   | P3B (before) | 86.9 · 5.0 · 411 KB · 661 of 1,805 | 58.8 · 2.7 · 454 KB · 478 of 1,814 |
-  | P4A (after) | ≈ 3.0 · 5.9 · 87 KB · 1 (the bridge's one copy a stage) | ≈ 2.5 · 2.6 · 85 KB · 1 |
+  | P4A (after) | 3.15 · 6.0 · 88 KB · 2 of 1,813 (two new bridges' copies) | 2.58 · 2.7 · 87 KB · 2 of 1,801 |
 - **WHAT ONLY THE iPHONE CAN CONFIRM:** whether the 25 – 35 ms frames were the uploads (iOS's GL on Metal copies a buffer written while a
   frame may still read it) or the HTML HUD (FREEFALL's finding) or Safari's own — `?fps=2&hud=0`, `?road=static`, `?fx=0` … tell them apart.
 
