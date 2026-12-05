@@ -4421,7 +4421,7 @@ test('SIDEWAYS P4B — THE MATCH: judged from the nodes (the owner\'s room), THE
     for (let tries = 0; ; tries++) {
       matchId = `m${(mN++).toString(36)}sw${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12);
       S = matchStart(code, matchId, { a: { go: g0 } });
-      runs = players.map((_, k) => botRun(S.seed, k, { skill: skills[k], cap: 120 * 60 }));
+      runs = players.map((_, k) => botRun(S.seed, k, { skill: skills[k] }));   // (to THE CAP — the judge plays every run to 4:00: a shorter stop is not the run it judges)
       const c = runs.map(r => r.result.corners);
       if (c.every((x, i) => x >= 1 && (i === 0 || x !== c[i - 1])) || tries > 30) break;
     }

@@ -64,11 +64,62 @@ early adopt: with 8 pages every phone's ready landed ≈ 0.3 s after the adopt a
 now hands over to the held adopt · (3) the test ghost (`&swbot=`) started a SOLO run in a match (its own GO + seed) → never in a match. The
 first run of the fixed code: part A 68 / 68 (the match · the lock + signal drop · the late joiner).
 
-## THE NUMBERS
-(the final runs below)
+## THE NUMBERS (the Beelink — Chromium with the GPU, 390 × 844 @3)
+- **THE HUD IN THE 3D VIEW:** **0 page writes from GO to OUT** in a whole match with 7 ghosts (a MutationObserver over the whole page —
+  `sideways-match.mjs` DOM) · the lab's own code **1.7 / 2.3 KB of objects a second** with the sound on (night / day; the line 4) · a whole
+  75 s run at 4× CPU through 3 GEAR UPs: **0 of 4,512 / 4,511 frames over 20 ms**, no stutter of ours · the hardest road 60.0 fps · the
+  GPU's own time a frame 1.31 ms (day) / 1.71 (night).
+- **WITH 7 GHOSTS** (the bot room, my ace driving): our code **2.67 / 2.66 KB of objects a second** (night / day — the test page's pump +
+  sims; the frame functions ≈ 0) · **uploads 3.8 / 3.2 KB a frame** (the most 89 KB — a new bridge's copy, once a stage; 1 frame over 64 KB
+  in 20 s) · ghosts drawn in ONE instanced call; the 8-player cartridge match held 60 fps on the measured phone (p95 16.8 ms).
+- **THE GHOSTS:** at most ONE corner off the rival's own run — 1,246 samples (3 phones), 7,455 (8 phones), 965 (the bot room); never shown
+  OUT before their own end (the signal-drop case included); WATCH exact (the unit test: 600+ ticks, tick for tick).
+- **THE NETWORK — an 8-player match on the emulators** (the WebSocket frames' payload a phone, CDP): **≈ 129 KB down a phone** over 84.6 s
+  GO → podium (≈ 92 KB a minute); up: the host 35.6 KB, a guest 3.5 – 23 KB. A full 4:00 match ≈ 370 KB a phone ≈ **2.9 MB for 8 phones**
+  → against Spark's 10 GB a month of download ≈ **3,400 full-length 8-player matches a month** (a real one ends sooner). Nothing trimmed:
+  the 250 ms flushes keep a ghost at most a flush + the line old.
+- **THE SIM on v5** (no straighten — nothing retuned): a first-timer p50 45 s · decent 97 s · great 201 s · the novice 15 s; THE ACE never
+  out (100 / 100), PERFECT 87 % of its corners.
+- **GEAR UP** (measured, not heard): the upshift −10.8 dB · **−13.0 through the phone-speaker model** (the engine at full speed −31.7: +18.7 dB),
+  THE BIG BANG −13.2 phone, the engine dipped −9.9 dB for 0.6 s.
 
-## THE FINAL RUN
-(filled at the close)
+## THE FINAL RUN (the Beelink, this pass's own emulators + `serve.mjs --emu` on :5173; nothing else busy for the speed tables)
+| suite | result |
+| --- | --- |
+| `node --test tests/*.test.mjs` | **3,374 / 3,374** (+ `sideways-match` 11 · `sideways-match-review` 4 · `sideways-pad` 4; every SIDEWAYS pin moved to v5 / the GL HUD) |
+| `sideways-cross.mjs` (Node = Chromium = WebKit, the v5 rule set) | **16 / 16** |
+| `sideways-lab.mjs` (whole, in two halves — it outruns one 40-min cap) | first half 401 OK + 6 FAIL — every one a check still reading P4A's HTML HUD / the straighten / the lab's mid-run look (updated to the GL HUD's own record — `hudRec` · `hudMoments`; the lab's look turns at once again) → those sections re-run **56 / 56** · second half 268 OK + 6 FAIL — the same kind (the tally, the flash, the sound count with THE BELL, the SOUND line) + the night run's pop-ups racing the first tap's unlock (P4A named it once in three; here twice in two → the late window 220 → 400 ms) → re-run: FX green, **SOUND 55 / 55**; SPEED · STUTTERS · GPU · ALLOC · WEBKIT green as run |
+| `sideways-match.mjs` (NEW — the bot room) | **31 / 31** (ROOM · DOM · ALLOC · UPLOADS · SHOTS) · `--only=cap` **5 / 5** (the clock in the last 30 s, TIME'S UP at 4:00 — its first two runs read the card a beat before the room set it: a test wait, fixed) |
+| `e2e-sideways.mjs` (the solo cartridge on v5) | **25 / 25** |
+| `e2e-sideways-match.mjs` (NEW — written by a subagent; 3 phones + a late joiner + 8 phones) | **88 / 88**, 6.1 min (its first run 85 / 90 found the two product bugs above; part A then 68 / 68) |
+| `e2e-smoke.mjs` (THE PAGES LOAD, Chromium + WebKit) | **35 / 35** |
+| `e2e-freefall.mjs` FAST (the painter moved out of FREEFALL's hudgl.js) | **64 / 64** |
+| `rules.test.mjs` (no rules change) | **122 / 122** |
+| `server.test.mjs` (+ the SIDEWAYS match case: judged from the nodes, WOULD COUNT, nothing written, the dropped leader, a live run held) | **86 / 86** (its fixture first stopped its bots at 2:00 — the judge plays to 4:00: fixed) |
+
+- **The look shots** (`Downloads\NEON\sideways-p4b\`): `lab\` (the lab's sections), `match\` (the bot room: the run with its ghosts 390 /
+  402 / 430 / 1440 × 900 night + day, the OUT card, WATCH, the results, the cap's clock), `match-e2e\` (the cartridge match). Nothing in the repo.
+- **The inbox** (`Downloads\NEON\ADDONS.md`) read at the start, after each group's commit and before these tests: no entry for SIDEWAYS.
+  Appended at the close: OPEN FOR BEN + a note for FREEFALL's next pass (the review's twin finds).
+- **The servers this pass started are stopped** (the emulators' npm / firebase / java + `serve.mjs --emu`, each by its own PID).
 
 ## OPEN FOR BEN
-(filled at the close)
+1. **Nothing to re-publish** — the rules file did not change. SIDEWAYS is still hidden; the counting switch is OFF.
+2. **THE iPHONE HITCH HUNT, round 2:** https://www.neonspeakeasy.com/sideways-play?fps=2 (the HUD in the 3D view — the new default) against
+   https://www.neonspeakeasy.com/sideways-play?fps=2&hud=dom (P4A's HTML HUD) — a run each, a screenshot of the line at OUT.
+3. **GEAR UP by ear** (nothing was heard here — every level is measured): https://www.neonspeakeasy.com/sideways-lab?gearvol=0 (the default)
+   · `?gearvol=3` · `?gearvol=6` (the lab's panel also has −6 · −3). Say the number that feels right and it becomes the default.
+4. **THE STRAIGHTEN is gone** — the car keeps its heading when you let go. The lab's `?assist=20` brings P4A's back for a side-by-side.
+5. **A TEST MATCH with friends on the live site** (your phone hosts — SIDEWAYS is only yours to start while it is hidden; your guests play):
+   open neonspeakeasy.com → PLAY → SIDEWAYS (marked TEST) → CREATE ROOM → INVITE (send your friends the room's word) → they tap JOIN and
+   type it → when everyone is in: PICK A GAME → SIDEWAYS → START → 3 · 2 · 1 → hold the side you turn to (left half = left, right half =
+   right; a controller works too: the triggers / bumpers / D-pad / stick) → when you're out: the OUT card → pick who wins (Call the Winner)
+   → you WATCH the leader (tap for the next car) → the podium (YOUR TABLE) → REMATCH for another. Nothing counts yet (WOULD COUNT lines).
+   The test page's bot room to try it alone first: https://www.neonspeakeasy.com/sideways-play?mode=match&rivals=7
+6. **The calls I made** (overrule any — the whole list: "THE CALLS MADE" above): the ghosts 35 % / 15 % near your car, their 8 paints by seat;
+   the match's numbers are FREEFALL's (3 s count, 18 s silence = out, 9 s cap grace); a refresh mid-match ends that run where its proof
+   stands, then you watch; THE CAP's TIME'S UP has no crash (the car stands); THE BELL = OVERCLOCK's starting bell; a tie = the earlier tick
+   to that corner count (perfects shown, never ranked — P4A ranked them second).
+7. **FREEFALL (not this pass):** the review's finds 1 + 4 have FREEFALL twins — its `matchRules` takes any known rule set from the first GO's
+   player, and its `scoreCalls` treats a refused row as still in. In the inbox for FREEFALL's next pass.
+NEXT: the go-live (the tile, THE BOARD's tab, THE SWITCH ON) when you say so.

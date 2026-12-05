@@ -901,6 +901,12 @@ part of those 9 was ever the road's own. Both are cut; **what only the iPhone ca
 - `?car=box` = the box-wedge placeholder (the same shape of answer — its pods too; also what the page falls back to if the file will not load).
 - Draw calls: **the same with either car** — P2C: 36 – 40 by night, 31 – 34 by day with the world dressed ("THE NUMBERS — P2C"; P2B: 33 · 27; P2A: 21 · 22; the car is 7 of them + a glow twin + its body's two occluders).
 
+## THE NUMBERS — P4B (THE MATCH + THE HUD IN 3D; the beelink — Chromium with the GPU, 390 × 844 @3; the whole table: docs/games/passes/sideways-p4b.md)
+- **0 page writes from GO to OUT** with 7 ghosts · our code 1.7 / 2.3 KB/s solo (night / day, the sound on), 2.7 / 2.7 KB/s with 7 ghosts ·
+  uploads 3.8 / 3.2 KB a frame with 7 ghosts (the most 89 KB, once a stage) · a 75 s run at 4× CPU: 0 of 4,512 / 4,511 frames over 20 ms ·
+  the 8-player cartridge match 60 fps (p95 16.8 ms) · the ghosts ≤ 1 corner off (1,246 · 7,455 · 965 samples), never OUT before their `e`
+  · an 8-player match ≈ 129 KB down a phone in 85 s (≈ 92 KB a minute; a full 4:00 ≈ 370 KB) → ≈ 3,400 full 8-player matches a month on Spark.
+
 ## THE NUMBERS — P3B (THE SOUND on; the beelink — Chromium with the GPU, 390 × 844, THE CANVAS AT 3×)
 | what | number |
 | --- | --- |

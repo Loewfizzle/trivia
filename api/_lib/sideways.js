@@ -56,7 +56,7 @@ export function sidewaysMatch({ code, matchId, uids, nodes }) {
     results[u] = matchRow(v);
     if (v.ok) logs[u] = v.ev;
   }
-  for (const [a, b] of copyPairs(logs)) { const late = laterOf(nodes[a], nodes[b], logs[a], logs[b]) === 'a' ? a : b; results[late] = { c: 0, p: 0, t: 0, w: '', e: -1, bad: 'copy' }; }
+  for (const [a, b, d] of copyPairs(logs)) { const late = laterOf(nodes[a], nodes[b], logs[a], logs[b], d) === 'a' ? a : b; results[late] = { c: 0, p: 0, t: 0, w: '', e: -1, bad: 'copy' }; }
   const played = Object.keys(results).filter(u => results[u].c >= SW_PLAYED_CORNERS || (results[u].bad && onTime(nodes[u], S.g0) && prefixCorners(S, nodes[u]) >= SW_PLAYED_CORNERS));
   return { game: { id: 'sideways', matchId, phase: 'final', mode: 'match', sv: 1, seed: S.seed, playAt: S.playAt, g0: S.g0, rs: S.rs, participants, settings: {}, results }, played };
 }
@@ -80,21 +80,21 @@ export function prefixCorners(S, node) {
 }
 function copyPairs(logs) {
   const ids = Object.keys(logs), out = [];
-  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (isCopy(copyScore(logs[ids[i]], logs[ids[j]]))) out.push([ids[i], ids[j]]);
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const s = copyScore(logs[ids[i]], logs[ids[j]]); if (isCopy(s)) out.push([ids[i], ids[j], s.d]); }
   return out;
 }
 /** WHO CAME LATER (FREEFALL's fresh-eyes rule: an average over chunks can be gamed — the copier cuts its own chunks): for every input event
  *  both share (the same side, ±COPY.tol ticks), the server's arrival time of the first chunk of each node that reaches that tick; the node
  *  later on the MEDIAN shared event is the copy → 'a' | 'b' */
-export function laterOf(nodeA, nodeB, A, B) {
+export function laterOf(nodeA, nodeB, A, B, off = 0) {
   const TA = chunkTimes(nodeA && nodeA.c) || [], TB = chunkTimes(nodeB && nodeB.c) || [];
   const reach = (T, t) => { for (const k of T) if (k.t1 >= t) return k.at; return null; };
   const d = [];
   let j = 0;
   for (let i = 0; i < A.length; i++) {
-    const ta = A[i] >> 2, ia = A[i] & 3;
-    while (j < B.length && (B[j] >> 2) < ta - COPY.tol) j++;
-    for (let k = j; k < B.length && (B[k] >> 2) <= ta + COPY.tol; k++) if ((B[k] & 3) === ia) { const a = reach(TA, ta), b = reach(TB, B[k] >> 2); if (a != null && b != null) d.push(a - b); break; }
+    const ta = A[i] >> 2, ia = A[i] & 3, tb = ta + off;   // (the pair's own offset: a copy delayed by `off` ticks)
+    while (j < B.length && (B[j] >> 2) < tb - COPY.tol) j++;
+    for (let k = j; k < B.length && (B[k] >> 2) <= tb + COPY.tol; k++) if ((B[k] & 3) === ia) { const a = reach(TA, ta), b = reach(TB, B[k] >> 2); if (a != null && b != null) d.push(a - b); break; }
   }
   if (!d.length) return 'a';
   d.sort((p, q) => p - q);
@@ -107,18 +107,26 @@ export function laterOf(nodeA, nodeB, A, B) {
  * shorter log's events (at least `min`) — are a COPY; the later-arriving node is refused ('copy'). A solo run has no rival on its seed (every
  * run's road is its own: seedOf(code, matchId, its own GO)) — a copied log replays a different road and earns what it drives there.
  */
-export const COPY = Object.freeze({ run: 40, tol: 2, min: 60, share: 0.9 });
-/** two logs (tick * 4 + the input) → { row, shared, m } */
-export function copyScore(A, B) {
+export const COPY = Object.freeze({ run: 40, tol: 1, min: 60, share: 0.9, shift: 30 });
+/** two logs at ONE offset `d` (B's ticks − d) → { row, n } — the same side within ±COPY.tol ticks */
+function copyAt(A, B, d) {
   let row = 0, n = 0, j = 0, cur = 0;
   for (let i = 0; i < A.length; i++) {
-    const ta = A[i] >> 2, ia = A[i] & 3;
+    const ta = (A[i] >> 2) + d, ia = A[i] & 3;
     while (j < B.length && (B[j] >> 2) < ta - COPY.tol) j++;
     let hit = false;
     for (let k = j; k < B.length && (B[k] >> 2) <= ta + COPY.tol; k++) if ((B[k] & 3) === ia) { hit = true; break; }
     if (hit) { n++; cur++; if (cur > row) row = cur; } else cur = 0;
   }
+  return { row, n };
+}
+/** two logs (tick * 4 + the input) → { row, shared, m, d } — THE FRESH-EYES REVIEW (HIGH): a copier who DELAYS every input by a few ticks
+ *  still drives the same line (a 50 ms late thumb) and matched nothing at ±2; so every CONSTANT OFFSET d in ±COPY.shift ticks is tried and
+ *  the best one kept (the review's measure: honest bots' worst row 14 · a +3 / +5 copier 499 – 549; the line stays 40) */
+export function copyScore(A, B) {
+  let row = 0, n = 0, best = 0;
+  for (let d = -COPY.shift; d <= COPY.shift; d++) { const r = copyAt(A, B, d); if (r.row > row || (r.row === row && r.n > n)) { row = r.row; n = r.n; best = d; } }
   const m = Math.min(A.length, B.length);
-  return { row, shared: m ? n / m : 0, m };
+  return { row, shared: m ? n / m : 0, m, d: best };
 }
 export const isCopy = s => s.row >= COPY.run || (s.m >= COPY.min && s.shared >= COPY.share);

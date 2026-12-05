@@ -161,8 +161,16 @@ if (want('cap')) {
   ok(ck > 0 && ck <= 30, `CAP: the small clock shows in the last 30 s (${ck} s)`);
   if (OUT) await t.p.screenshot({ path: join(OUT, 'cap-clock-390-night.png') });
   ok(await waitFor(t.p, RS('.my'), 40000), 'CAP: my run ended at 4:00');
+  await waitFor(t.p, "!document.querySelector('.sw-mout').hidden", 4000);   // (the card comes with the room's next beat)
   const my = await t.p.evaluate(() => window.__swBots.state().my), k = await t.p.evaluate(() => document.querySelector('.sw-mout-k').textContent);
-  ok(my.cause === 'cap' && /TIME/.test(k), `CAP: TIME'S UP — ${k} · ${my.corners} corners`);
+  if (my.cause === 'cap') ok(/TIME/.test(k), `CAP: TIME'S UP on my phone — ${k} · ${my.corners} corners`);
+  else {
+    // (my ace left the road before 4:00 — even the ace can, deep in the hardest road: then THE CAP is proven on a rival still driving)
+    ok(await waitFor(t.p, RS('.results'), 60000), `CAP: my car went ${my.cause} first (${my.corners} corners) — the match runs on to its end`);
+    const res = await t.p.evaluate(() => window.__swBots.state().results), capRow = (res || []).find(r => r.cause === 'cap'), txt = await t.p.evaluate(() => document.querySelector('.sw-bm') ? document.querySelector('.sw-bm').textContent : '');
+    const truth = await t.p.evaluate(() => window.__swBots.state().truth.filter(x => x.cause === 'cap').map(x => x.end));
+    ok(!!capRow && truth.every(e => e === 240 * 60) && /TIME/.test(txt), `CAP: a rival still driving at 4:00 ends there — ${capRow ? capRow.name : '—'} · TIME'S UP (its end tick ${truth.join(', ') || '—'})`);
+  }
   await t.close();
 }
 
