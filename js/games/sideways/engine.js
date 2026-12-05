@@ -33,20 +33,22 @@ const NO_LINE = -(1 << 30);
  *  most (FP; NO_LINE = not in a corner) · `pfq` the corner just left: 1 = its line was tight · `pfw` ticks until its exit is judged
  *  (0 = nothing waits) */
 export function createCar() {
-  return { t: 0, st: ST_RUN, x: 0, y: 0, h: 0, v: 0, held: 0, inp: 0, side: 1, idx: 0, lat: 0, spd: 0, corners: 0, stage: 0, bridge: 0, gearTick: -1, outTick: -1, outSide: 0, hash: 0, pf: 0, pfTick: -1, pfo: NO_LINE, pfq: 0, pfw: 0 };
+  return { t: 0, st: ST_RUN, x: 0, y: 0, h: 0, v: 0, held: 0, inp: 0, side: 1, idx: 0, lat: 0, spd: 0, corners: 0, ct: 0, stage: 0, bridge: 0, gearTick: -1, outTick: -1, outSide: 0, hash: 0, pf: 0, pfTick: -1, pfo: NO_LINE, pfq: 0, pfw: 0 };
 }
 export function copyCar(to, from) {
   to.t = from.t; to.st = from.st; to.x = from.x; to.y = from.y; to.h = from.h; to.v = from.v; to.held = from.held; to.inp = from.inp; to.side = from.side;
-  to.idx = from.idx; to.lat = from.lat; to.spd = from.spd; to.corners = from.corners; to.stage = from.stage; to.bridge = from.bridge; to.gearTick = from.gearTick; to.outTick = from.outTick; to.outSide = from.outSide; to.hash = from.hash;
+  to.idx = from.idx; to.lat = from.lat; to.spd = from.spd; to.corners = from.corners; to.ct = from.ct; to.stage = from.stage; to.bridge = from.bridge; to.gearTick = from.gearTick; to.outTick = from.outTick; to.outSide = from.outSide; to.hash = from.hash;
   to.pf = from.pf; to.pfTick = from.pfTick; to.pfo = from.pfo; to.pfq = from.pfq; to.pfw = from.pfw;
   return to;
 }
+/** P4B — a car put on the start line of a course (THE GHOSTS: each rival's cars step on the match's ONE shared road) */
+export const startCar = (K, C) => resetCar(K, C);
 function resetCar(K, C) {
   const i = START_AT & MASK;
   K.t = 0; K.st = ST_RUN; K.x = C.px[i]; K.y = C.py[i]; K.h = 0; K.v = 0; K.held = 0; K.inp = 0; K.side = C.ps[i]; K.idx = START_AT; K.lat = 0;
-  K.spd = C.pv[i]; K.corners = 0; K.stage = 0; K.bridge = 0; K.gearTick = -1; K.outTick = -1; K.outSide = 0;
+  K.spd = C.pv[i]; K.corners = 0; K.ct = 0; K.stage = 0; K.bridge = 0; K.gearTick = -1; K.outTick = -1; K.outSide = 0;
   K.pf = 0; K.pfTick = -1; K.pfo = NO_LINE; K.pfq = 0; K.pfw = 0;
-  K.hash = mix(0x811c9dc5, LOG_V);                          // (the log's version is part of the run: in its hash from tick 0)
+  K.hash = mix(0x811c9dc5, C.T.v > 0 ? C.T.v : LOG_V);     // (the RULE SET's version is part of the run: in its hash from tick 0 — P4B: v5; a V4 table hashes as V4)
   return K;
 }
 
@@ -96,6 +98,7 @@ export function step(K, C, inp) {
   ensure(C, i + AHEAD);
   const m = i & MASK, was = K.corners, pc = C.pc[m];
   K.corners = C.pk[m];
+  if (K.corners > was) K.ct = K.t;   // (P4B — THE MATCH's tie-break: the tick the car reached its latest corner count — not in the hash)
   // ---- PERFECT (judged from the car's own numbers — the RESULT, never the taps): THE EXIT of the corner just left is judged `pfWait`
   // ticks after its last sample fell behind, or the moment the next corner begins: moving along the road, the slide over, centred
   if (K.pfw > 0 && (pc !== 0 || --K.pfw === 0)) {
@@ -141,7 +144,7 @@ export const isOver = R => R.car.st !== ST_RUN;
 /** { corners, perfects, distance (metres up the road), stage (GEAR UPs), outTick, hash, st } */
 export function resultOf(R) {
   const K = R.car;
-  return { corners: K.corners, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: mix(mix(mix(mix(K.hash, K.corners), K.stage), K.outTick), K.pf) >>> 0, st: K.st };
+  return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: mix(mix(mix(mix(K.hash, K.corners), K.stage), K.outTick), K.pf) >>> 0, st: K.st };
 }
 
 /**

@@ -27,7 +27,10 @@ export const VOICES = 10;
 // the crash. The dB beside each = where it sits (its file's `loud` + the gain), full scale = 0.
 export const MIX = Object.freeze({
   engine: Object.freeze([0.15, 0.21]),   // −25.5 … −22.5 dB: the start line's speed … the last stage's (a little louder with speed)
-  engineLift: 0.16,                      // GEAR UP: the engine a sixth louder for a moment (+ its pitch: ENGINE.lift)
+  engineLift: 0,                         // (P3B's GEAR UP lift of the engine's LEVEL — P4B: it DIPS instead, below; its pitch still lifts: ENGINE.lift)
+  // P4B — GEAR UP IS A BIG MOMENT (the owner: "MUCH LOUDER — above the engine, the engine dips under it, the big backfire bang on the shift"):
+  // the engine DIPS to this share of its level for ENGINE_DIP_S, then back (a smooth ease)
+  engineDip: 0.32,                       // −9.9 dB under GEAR UP
   screech: 0.2,                          // −22.5 dB at a full slide (it fades in with the slide's strength — its square)
   scrape: 0.62,                          // −18.5 dB
   chirp: 0.24,                           // −22 dB
@@ -35,12 +38,15 @@ export const MIX = Object.freeze({
   pop: Object.freeze([0.33, 0.47, 0.67, 0.88]),   // a pop by its size: small −20 · a pop −17 · a big pop −14 · THE BIG BANG −8.6 dB
   trail: 0.27,                           // backfire-3, a burst's small last pop: −22 dB
   perfect: 0.3,                          // the shimmer's first note −21 dB (over a corner's note, under the bang)
-  // GEAR UP (P4A — the owner: the synth take sounded loud + out of place; it sat at −8 dB, the loudest thing in a run): CAR SOUNDS,
-  // mixed UNDER the engine's bed (−25.5 … −22.5 dB) — the upshift at −26 dB, the turbo blow-off softly at its start, −32 dB
-  gear: 0.32,                            // gear-shift (loud −16.1): −26 dB
-  gearB: 0.26,                           // gear-shift-b (−14.4): −26 dB — `?gear=shift-b`
-  gearBlow: 0.18,                        // gear-blowoff (−17.0) layered under the upshift: −32 dB
-  gearBlowAlone: 0.32,                   // … alone (`?gear=blowoff`): −27 dB
+  // GEAR UP (P4A put the car sounds UNDER the engine — the owner after P4A: "MUCH LOUDER, a big moment"). P4B: OVER the engine's loudest
+  // bed by 11+ dB (K-weighted) — and through THE PHONE-SPEAKER MODEL (sound-data.js `phone`: nothing under ≈ 350 Hz, where a phone plays
+  // nothing) the upshift lands at −13.0 dB against the engine's −31.7 at full speed (+18.7 dB), with the engine dipped under it + THE BIG
+  // BANG (backfire-2) on the gear tick at −13.2 phone. `?gearvol=` (−12 … +12 dB) moves the whole GEAR UP (the lab + the test page)
+  gear: 1.84,                            // gear-shift (loud −16.1 · phone −18.3): −10.8 dB · phone −13.0
+  gearB: 2.3,                            // gear-shift-b (−14.4 · phone −21.0): −7.2 dB · phone −13.8 — `?gear=shift-b`
+  gearBlow: 0.87,                        // gear-blowoff (−17.0 · phone −17.8) layered with the upshift: −18.2 dB · phone −19.0
+  gearBlowAlone: 1.6,                    // … alone (`?gear=blowoff`): −12.9 dB · phone −13.7
+  gearBang: 1.1,                         // THE BIG BANG on the shift (backfire-2, loud −7.5 · phone −14.0): −6.7 dB · phone −13.2 (the limiter rounds its peak)
   popups: 1.0,                           // −16 dB
   best: 1.2,
   rail: 1.0,                             // −10.5 dB: the clang
@@ -49,7 +55,7 @@ export const MIX = Object.freeze({
   splash: 1.5,                           // −13 dB: far below, but heard
   // THE MUSIC: under the car while it drives (a share of the listener's own music level), whole on the start line + the OUT card;
   // it DUCKS under GEAR UP + the crash — [the level, seconds it stays down], in over DUCK_IN, back over DUCK_OUT
-  music: 0.72, duckGear: Object.freeze([0.4, 1.0]), duckCrash: Object.freeze([0.3, 2.3]), duckIn: 0.12, duckOut: 0.9,
+  music: 0.72, duckGear: Object.freeze([0.34, 0.6]), duckCrash: Object.freeze([0.3, 2.3]), duckIn: 0.12, duckOut: 0.9,   // (P4B: GEAR UP's duck ≈ 0.6 s, deeper)
 });
 /** a soft limiter after the game's own sounds (FREEFALL's): a bang over a GEAR UP never clips */
 export const LIMITER = Object.freeze({ threshold: -8, knee: 6, ratio: 8, attack: 0.002, release: 0.16 });
@@ -63,6 +69,11 @@ export const musicFor = look => [look === 'day' ? MUSIC.day : MUSIC.night, MUSIC
 // ---- THE ENGINE: its loop's pitch + level from the car's speed (the table's first stage … its last), a little more in a slide (the
 // wheels spin up), a small LIFT at each GEAR UP that settles in about a second
 export const ENGINE = Object.freeze({ v0: 24, v1: 32.6, r0: 0.8, r1: 1.24, slide: 0.05, lift: 0.1, liftS: 0.55, fadeIn: 0.25, cut: 0.02 });
+/** P4B — the engine's DIP under GEAR UP: held this long (s), then eased back over DIP_BACK_S — `dip` 1 → 0 */
+export const ENGINE_DIP_S = 0.6, DIP_BACK_S = 0.35;
+export const engineDipK = dip => 1 - (1 - MIX.engineDip) * clamp01(dip);
+/** P4B — `?gearvol=` (a dB offset, −12 … +12; anything else = 0) → the gain every GEAR UP sound is multiplied by */
+export const gearVol = v => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) ? Math.pow(10, Math.max(-12, Math.min(12, n)) / 20) : 1; };
 const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** the engine's playback rate: `spd` m / s · `slide` 0 … 1 · `lift` 1 → 0 (a GEAR UP's, fading) */
 export const engineRate = (spd, slide, lift) => ENGINE.r0 + (ENGINE.r1 - ENGINE.r0) * clamp01((spd - ENGINE.v0) / (ENGINE.v1 - ENGINE.v0)) + ENGINE.slide * clamp01(slide) + ENGINE.lift * clamp01(lift);

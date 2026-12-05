@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { SOUNDS, SOUND_IDS, LOOPS, VOICES, MIX, MUSIC, musicFor, ENGINE, SCREECH, CHIRP, POP, POP_IDS, CORNER_STEPS, SHIMMER, CRASH_SND, GEAR_TAKES, GEAR_DEFAULT, HEARD,
-  engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, gearTake, admit } from '../js/games/sideways/sounds.js';
+  engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, gearTake, admit, ENGINE_DIP_S, engineDipK, gearVol } from '../js/games/sideways/sounds.js';
 import * as SOUNDS_MOD from '../js/games/sideways/sounds.js';
 import { SOUND_DATA, SOUND_KB, SOUND_REV } from '../js/games/sideways/sound-data.js';
 import { createRun, resetRun, tick, tuneOf, ST_RUN } from '../js/games/sideways/engine.js';
@@ -102,19 +102,24 @@ test('THE MIX — ONE TABLE: the engine under everything, the moments on top —
   assert.ok(shots.perfect > shots.corner + 3, 'PERFECT\'s shimmer over the corner\'s note when both happen');
   assert.ok(shots.small < shots.pop && shots.pop < shots.big && shots.big < shots.bang, 'the pops by size; THE BIG BANG the loudest of them');
   assert.ok(shots.trail <= shots.small, 'backfire-3 (weak): only a SMALL trailing pop');
-  // GEAR UP (P4A — the owner: the synth take sat at −8 dB, the loudest thing in a run, out of place): CAR SOUNDS, mixed UNDER the
-  // engine's bed at its QUIETEST (the start line's speed) — every take's every sound; no longer the loudest thing in a run
-  const bed = at('engine-loop', MIX.engine[0]);
-  assert.ok(shots.gear < bed, `the upshift (${shots.gear.toFixed(1)} dB) sits under the engine's quietest (${bed.toFixed(1)} dB)`);
-  for (const [take, list] of Object.entries(GEAR_TAKES)) for (const [id, lvl] of list) {
-    const v = at(SOUNDS.find(x => x.id === id).file, MIX[lvl]);
-    assert.ok(v < bed, `GEAR UP ${take}: ${id} at ${v.toFixed(1)} dB — under the engine's ${bed.toFixed(1)} dB`);
+  // GEAR UP (P4A put the car sounds UNDER the engine — P4B, the owner: "MUCH LOUDER, a big moment: above the engine, the engine dips under
+  // it, the big backfire bang on the shift"): every take's every sound OVER the engine's LOUDEST bed — through the phone-speaker model too
+  const phone = (file, gain) => SOUND_DATA[file].phone + dB(gain), top = phone('engine-loop', MIX.engine[1]);
+  assert.ok(shots.gear > engine + 8, `the upshift (${shots.gear.toFixed(1)} dB) is well over the engine's loudest (${engine.toFixed(1)} dB)`);
+  for (const [take, list] of Object.entries(GEAR_TAKES)) {
+    if (!list.length) continue;   // (`?gear=none` — silent)
+    const loudest = Math.max(...list.map(([id, lvl]) => phone(SOUNDS.find(x => x.id === id).file, MIX[lvl])));
+    assert.ok(loudest > top + 12, `GEAR UP ${take}: ${loudest.toFixed(1)} dB through a phone's speaker — over the engine's ${top.toFixed(1)} dB by 12+`);
   }
-  assert.ok(at('gear-blowoff', MIX.gearBlow) < shots.gear - 4, 'the blow-off: softly, under the upshift');
-  for (const k of ['bang', 'pop', 'rail', 'popups', 'screech']) assert.ok(shots[k] > shots.gear + 3, `${k} is well over GEAR UP — it is no longer the loudest thing in a run`);
+  assert.ok(phone('backfire-2', MIX.gearBang) > top + 12, 'THE BIG BANG on the shift: over the engine through a phone too');
+  assert.ok(at('gear-blowoff', MIX.gearBlow) < shots.gear - 4, 'the blow-off: under the upshift (its texture)');
+  for (const k of ['pop', 'big', 'popups', 'screech', 'perfect']) assert.ok(shots.gear > shots[k], `GEAR UP is over ${k} — the run's big moment`);
+  assert.ok(MIX.engineDip > 0.2 && MIX.engineDip < 0.5 && ENGINE_DIP_S >= 0.5 && ENGINE_DIP_S <= 0.8, 'the engine DIPS under it (≈ −10 dB, ≈ 0.6 s)');
+  assert.ok(Math.abs(engineDipK(1) - MIX.engineDip) < 1e-9); assert.equal(engineDipK(0), 1);
+  assert.equal(gearVol(0), 1); assert.ok(Math.abs(gearVol(6) - 1.995) < 0.01); assert.ok(Math.abs(gearVol(-6) - 0.501) < 0.01); assert.equal(gearVol('x'), 1); assert.equal(gearVol(99), gearVol(12));
   assert.ok(shots.rail > shots.pop && shots.splash > shots.screech, 'the crash + the splash are heard');
   // the music: under the car while it drives, deeper under the two big moments, back in under a second
-  assert.ok(MIX.music < 1 && MIX.music >= 0.5); assert.ok(MIX.duckGear[0] < MIX.music && MIX.duckCrash[0] < MIX.duckGear[0]); assert.ok(MIX.duckGear[1] <= 1.2 && MIX.duckCrash[1] > MIX.duckGear[1], 'GEAR UP\'s duck is BRIEF');
+  assert.ok(MIX.music < 1 && MIX.music >= 0.5); assert.ok(MIX.duckGear[0] < MIX.music && MIX.duckCrash[0] < MIX.duckGear[0]); assert.ok(MIX.duckGear[1] <= 0.7 && MIX.duckCrash[1] > MIX.duckGear[1], 'GEAR UP\'s duck is BRIEF (P4B: ≈ 0.6 s)');
   assert.ok(MIX.duckIn < 0.2 && MIX.duckOut <= 1);
   // the moods, named: DAY = the day deck, NIGHT = the late-night deck
   assert.deepEqual(musicFor('day'), ['mood:day', 'menu']); assert.deepEqual(musicFor('night'), ['mood:late', 'menu']); assert.equal(MUSIC.night, 'mood:late');
@@ -126,7 +131,7 @@ test('THE ENGINE + THE SCREECH: pitch + a little volume rise with speed, a small
   assert.ok(engineRate(24, 0, 0) < engineRate(28, 0, 0) && engineRate(28, 0, 0) < engineRate(32.6, 0, 0), 'the pitch rises with speed');
   assert.ok(Math.abs(engineRate(24, 0, 0) - ENGINE.r0) < 1e-9 && Math.abs(engineRate(40, 0, 0) - ENGINE.r1) < 1e-9 && engineRate(10, 0, 0) === ENGINE.r0, 'between the table\'s first speed + its last');
   assert.ok(engineGain(32.6, 0) > engineGain(24, 0) && engineGain(32.6, 0) / engineGain(24, 0) < 1.6, 'a LITTLE volume');
-  assert.ok(engineRate(28, 0, 1) - engineRate(28, 0, 0) > 0.05 && engineRate(28, 0, 1) - engineRate(28, 0, 0) <= 0.12 && engineGain(28, 1) > engineGain(28, 0), 'a SMALL lift at a GEAR UP');
+  assert.ok(engineRate(28, 0, 1) - engineRate(28, 0, 0) > 0.05 && engineRate(28, 0, 1) - engineRate(28, 0, 0) <= 0.12 && engineGain(28, 1) === engineGain(28, 0), 'a SMALL lift of its PITCH at a GEAR UP (P4B: its level DIPS under the shift instead — engineDipK)');
   assert.ok(ENGINE.liftS < 1 && ENGINE.cut <= 0.03 && ENGINE.fadeIn > 0.1, 'the lift settles within a second; the crash cuts it cleanly (a 20 ms ramp, never a click)');
   // the screech: nothing under THE FIRE's own line (6°), whole at 22°, smooth between; both ways
   assert.equal(screechGain(0.05), 0); assert.equal(slideOf(-0.5), 1); assert.ok(screechGain(0.2) > 0 && screechGain(0.2) < screechGain(0.3) && screechGain(0.3) < screechGain(0.4));
@@ -183,7 +188,7 @@ test('GEAR UP\'s TAKES (P4A — car sounds, picked by ear): `shift` (the default
   assert.deepEqual(GEAR_TAKES['shift-b'].map(x => [...x]), [['gear-b', 'gearB', 0], ['blow', 'gearBlow', 0]]);
   assert.deepEqual(GEAR_TAKES.blowoff.map(x => [...x]), [['blow', 'gearBlowAlone', 0]]); assert.deepEqual([...GEAR_TAKES.none], []);
   for (const list of Object.values(GEAR_TAKES)) for (const [id, lvl, delay] of list) {
-    assert.ok(SOUND_IDS.includes(id), `${id} is a sound of the table`); assert.ok(MIX[lvl] > 0 && MIX[lvl] < 1, `MIX.${lvl}`); assert.equal(delay, 0, 'on the tick');
+    assert.ok(SOUND_IDS.includes(id), `${id} is a sound of the table`); assert.ok(MIX[lvl] > 0 && MIX[lvl] < 2.5, `MIX.${lvl} (P4B: over the engine — a gain over 1 on a quiet file)`); assert.equal(delay, 0, 'on the tick');
   }
   assert.deepEqual(['gear', 'gear-b', 'blow'].map(id => SOUNDS.find(x => x.id === id).file), ['gear-shift', 'gear-shift-b', 'gear-blowoff']);
   // a switch's word → its take; anything else (P3B's old `?gear=rev` too) = the default
@@ -195,7 +200,7 @@ test('GEAR UP\'s TAKES (P4A — car sounds, picked by ear): `shift` (the default
   assert.doesNotMatch(code(`${SW}sfx.js`), /gear-rev|gearErr|gearRevStart|gearIn\(/, 'the player has no reversed take');
   // the player: the take's sounds started together in the `gear` event's own call; the music ducks only under a take that sounds
   assert.match(code(`${SW}sfx.js`), /const take = gearTake\(gear\), TAKE = GEAR_TAKES\[take\];/);
-  assert.match(code(`${SW}sfx.js`), /for \(let i = 0; i < TAKE\.length; i\+\+\) start\(TAKE\[i\]\[0\], 1, MIX\[TAKE\[i\]\[1\]\], TAKE\[i\]\[2\], 0, false\);\s*if \(TAKE\.length\) duck\(MIX\.duckGear\[0\], MIX\.duckGear\[1\]\);/);
+  assert.match(code(`${SW}sfx.js`), /for \(let i = 0; i < TAKE\.length; i\+\+\) start\(TAKE\[i\]\[0\], 1, MIX\[TAKE\[i\]\[1\]\] \* gearGain, TAKE\[i\]\[2\], 0, false\);\s*if \(TAKE\.length\) \{ start\('bang', 0\.92, MIX\.gearBang \* gearGain, 0, 0, false\); duck\(MIX\.duckGear\[0\], MIX\.duckGear\[1\]\); S\[12\] = S\[16\]; S\[13\] = 1; \}/, 'P4B: the take + THE BIG BANG on the tick, ?gearvol= on all; the music ducks; the engine dips');
 });
 
 test('WHO KEEPS A VOICE: a free one first; a full pool gives up its least important, oldest voice; a corner\'s note never takes a moment\'s', () => {
@@ -329,8 +334,8 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
   assert.ok(['pop1', 'pop4'].includes(heard('pop', () => bus.fire('pop', { i: 0, n: 3, big: false, size: 1 }))[0]), 'a pop = backfire-1 or -4');
   assert.deepEqual(heard('perfect', () => bus.fire('perfect', { n: 1, tick: 5 })), ['blip', 'blip', 'blip'], 'PERFECT: the shimmer');
   { const p = SFX.played().slice(-3); assert.deepEqual(p.map(x => x.rate), SHIMMER.map(x => x[0])); assert.ok(p[2].when > p[0].when + 0.1); }
-  assert.deepEqual(heard('gear', () => bus.fire('gear', { stage: 1, tick: 5, pair: 1 })), ['gear', 'blow'], 'GEAR UP (P4A): the upshift + the blow-off by default');
-  { const p = SFX.played().slice(-2); assert.deepEqual(p.map(x => x.gain), [MIX.gear, MIX.gearBlow]); assert.ok(Math.abs(p[1].when - p[0].when) < 0.005, 'together, on the tick'); }
+  assert.deepEqual(heard('gear', () => bus.fire('gear', { stage: 1, tick: 5, pair: 1 })), ['gear', 'blow', 'bang'], 'GEAR UP (P4B): the upshift + the blow-off + THE BIG BANG by default');
+  { const p = SFX.played().slice(-3); assert.deepEqual(p.map(x => x.gain), [MIX.gear, MIX.gearBlow, MIX.gearBang]); assert.ok(Math.abs(p[2].when - p[0].when) < 0.005, 'together, on the tick'); }
   assert.deepEqual(heard('best', () => bus.fire('best', { m: 120 })), ['best'], 'YOUR BEST: JAYWALK\'s new-best');
   // a corner cleared: the blip, a step up each time; back to the first note after a GEAR UP
   const c1 = heard('corner', () => { K.corners = 1; snd.frame(mkD(1, 32, 0, 3.4), K, C0); }), r1 = SFX.played().at(-1).rate;
@@ -365,7 +370,7 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
 test('`?crash=b` (the glass = sfx-crash) + `?gear=` (P4A — GEAR UP\'s takes by ear: `shift-b` · `blowoff` alone · `none` — each on the gear tick)', async () => {
   endAll();
   const play = (gear, crashB) => {
-    const bus = mkBus(), snd = SFX.createSound({ fx: bus, D: DR, gear, crashB });
+    const bus = mkBus(), snd = SFX.createSound({ fx: bus, D: DR, gear, crashB, gearGain: gear === 'blowoff' ? 2 : 1 });
     endAll(); let from = SFX.played().length;
     bus.fire('gear', { stage: 1, tick: 5, pair: 1 });
     const gearIds = ids(from), gains = SFX.played().slice(from).map(x => x.gain);
@@ -375,15 +380,15 @@ test('`?crash=b` (the glass = sfx-crash) + `?gear=` (P4A — GEAR UP\'s takes by
     return { gearIds, gains, crashIds, take: st.gear };
   };
   const a = play('shift-b', true);
-  assert.deepEqual(a.gearIds, ['gear-b', 'blow'], '`?gear=shift-b`: the other upshift + the blow-off'); assert.deepEqual(a.gains, [MIX.gearB, MIX.gearBlow]); assert.equal(a.take, 'shift-b');
+  assert.deepEqual(a.gearIds, ['gear-b', 'blow', 'bang'], '`?gear=shift-b`: the other upshift + the blow-off + THE BIG BANG'); assert.deepEqual(a.gains, [MIX.gearB, MIX.gearBlow, MIX.gearBang]); assert.equal(a.take, 'shift-b');
   assert.deepEqual(a.crashIds, ['rail', 'glass-b'], '`?crash=b`: the glass is sfx-crash\'s');
   const b = play('blowoff', false);
-  assert.deepEqual(b.gearIds, ['blow'], '`?gear=blowoff`: the blow-off alone'); assert.deepEqual(b.gains, [MIX.gearBlowAlone]);
+  assert.deepEqual(b.gearIds, ['blow', 'bang'], '`?gear=blowoff`: the blow-off + THE BIG BANG'); assert.deepEqual(b.gains, [MIX.gearBlowAlone * 2, MIX.gearBang * 2], 'P4B: `?gearvol=` multiplies every GEAR UP sound');
   assert.deepEqual(b.crashIds, ['rail', 'glass'], 'FREEFALL\'s shatter by default');
   const c = play('none', false);
   assert.deepEqual(c.gearIds, [], '`?gear=none`: GEAR UP is silent'); assert.equal(c.take, 'none');
   const d = play('rev', false);
-  assert.deepEqual(d.gearIds, ['gear', 'blow'], 'P3B\'s old `?gear=rev` = the default take now'); assert.equal(d.take, 'shift');
+  assert.deepEqual(d.gearIds, ['gear', 'blow', 'bang'], 'P3B\'s old `?gear=rev` = the default take now'); assert.equal(d.take, 'shift');
 });
 
 test('THE MUSIC ducks: under the car while it drives, deeper under GEAR UP + the crash, whole again on the OUT card', async () => {
@@ -452,12 +457,12 @@ test('THE LAB (as source): the shared engine + the sounds + the music arrive beh
   assert.match(lab, /AE\.installAudio\(\); SF\.fetchSounds\(\);/, 'the shared unlock (the first tap) + the bytes, as the page opens');
   assert.match(lab, /await SF\.whenReady\(1500\);/, 'every sound is decoded BEFORE the page says TAP TO DRIVE');
   assert.ok(lab.indexOf('await SF.whenReady(1500);') < lab.lastIndexOf("setState('ready');"), '… before the first drive (the opening\'s own ready)');
-  assert.match(lab, /snd = SF\.createSound\(\{ fx: view\.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, music: \{ duck: MU\.duckMusic, level: MU\.musicDuckLevel \} \}\);/);
+  assert.match(lab, /snd = SF\.createSound\(\{ fx: view\.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: \{ duck: MU\.duckMusic, level: MU\.musicDuckLevel \} \}\);/);
   assert.match(lab, /if \(snd\) snd\.frame\(D, K, R\.course\);/, 'a frame of the sound after the picture\'s');
   assert.match(lab, /MU\.playMusic\(musicFor\(l\)\[0\]\);/, 'the music by THE GAME LOOK (the decks are in before it is asked for: the fallback song is never fetched)');
   assert.match(lab, /MU\.setListProvider\(`mood:\$\{md\}`,/, 'the mood stations\' decks (the shared music system)');
   assert.ok(raw.includes('SOUND: '), 'the panel\'s SOUND line');
-  assert.match(lab, /link\('the upshift \+ the blow-off \(the default\)', \{ gear: null \}\), link\('the other upshift', \{ gear: 'shift-b' \}\), link\('the blow-off alone', \{ gear: 'blowoff' \}\), link\('none', \{ gear: 'none' \}\)/);
+  assert.match(lab, /link\('the upshift \+ the blow-off \(the default\)', \{ gear: null \}\), link\('the other upshift', \{ gear: 'shift-b' \}\), link\('the blow-off', \{ gear: 'blowoff' \}\), link\('none', \{ gear: 'none' \}\)/);
   assert.doesNotMatch(lab, /gear: 'rev'|GEAR_REV/, 'the reversed take\'s switch is gone');
   // the page's own sound switch (P4A): a plain ON / OFF over the site's setting — OFF = ALL OFF (the music + the sounds), ON = both on
   assert.match(lab, /const off = SS\.soundState\(ST\.settings\) === 'all';\s*if \(!flip\) return off \? 'OFF' : 'ON';\s*ST\.updateSettings\(off \? \{ musicOff: false, sfxOff: false, muted: false \} : \{ musicOff: true, sfxOff: true, muted: false \}\);\s*return off \? 'ON' : 'OFF';/);

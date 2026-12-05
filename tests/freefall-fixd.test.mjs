@@ -36,7 +36,7 @@ test('FIX D — IN A FALL NOTHING OVER THE CANVAS IS WRITTEN: the floor, the dar
 });
 
 test('FIX D — THE GL HUD: the frame\'s last pass, never in a share frame; every texture UPLOADED AT ITS BAKE; nothing baked in a frame', () => {
-  const n = read(`${FF}night.js`), h = read(`${FF}hudgl.js`);
+  const n = read(`${FF}night.js`), h = read(`${FF}hudgl.js`) + read('js/games/kit/hudpaint.js');   // (SIDEWAYS P4B: the painter half moved to the kit, verbatim)
   assert.match(n, /if \(!staged\) \{ veil\.draw\(subAt\); if \(overlay\) overlay\(\); \}/, 'after the bloom + the veil; a staged share frame never carries it (the HTML HUD never did)');
   assert.match(h, /try \{ R\.initTexture\(t\); cv\.width = cv\.height = 0; \}/, 'a texture goes up when it is baked (never at a first draw in a fall) and its canvas is let go');
   assert.match(h, /s\.tex = tex\(s\.cv\); s\.texVer = s\.ver;/, 'every glyph atlas goes up with its look');

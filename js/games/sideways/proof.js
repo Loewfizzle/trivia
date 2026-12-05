@@ -5,14 +5,19 @@
 // NEVER READ by the judge). THE PACKED LOG: ONE character a marker + the ticks since the event before in base 36 —
 //   '.' let go · '-' held, the LEFT half · '+' held, the RIGHT half · '!' A HOLD (the page hidden: the run stood at that tick)
 // — the database rules' alphabet `[.+!0-9a-z-]`, a chunk ≤ 400 characters, cut BETWEEN two events.
-import { replay, tuneOf } from './engine.js';
-import { TICK_HZ, MAX_LOG, LOG_V, IN_NONE, IN_LEFT, IN_RIGHT, CEILING_TICKS } from './tuning.js';
+import { replay, ST_RUN, ST_OUT } from './engine.js';
+import { TICK_HZ, MAX_LOG, LOG_V, IN_NONE, IN_LEFT, IN_RIGHT, CEILING_TICKS, RULE_SETS, MATCH_CAP_TICKS } from './tuning.js';
 import { seedOf } from './logic.js';
 import { overChunkCeiling } from '../../core/proof.js';
 import { makeClock } from '../kit/proof-clock.js';
 
-/** the rule set a run is played on (the node's `rs`; none = this one): LOG V4 */
+/** the rule set a run is played on (the node's `rs`; none = this one): LOG V5 (P4B — THE STRAIGHTEN removed). A node naming 'v4' (P4A's) is
+ *  judged by ITS OWN table (tuning.js#RULE_SETS — the straighten on); any other name is refused ('rules') */
 export const RULES = `v${LOG_V}`;
+export const RULES_OK = rs => typeof rs === 'string' && Object.prototype.hasOwnProperty.call(RULE_SETS, rs);
+/** FREEFALL FIX C — S4 A MATCH's END-BURST: a run that ENDS inside a dropped-signal burst counts that burst only when its silence was this
+ *  short at most (else it is CUT where the silence began — slow motion at the end of a match is never taken whole) */
+export const END_BURST_MS = 20 * 1000;
 /** the most chunks a second the writer sends (250 ms flushes + an end) */
 export const CHUNKS_PER_SEC = 7;
 /** tick 0 = the GO's server time + this: the tap writes GO, the answer is back, the run's own road is laid behind THE DIP */
@@ -164,10 +169,11 @@ export function thumbPeak(events) {
  * no silence to explain it — or past a hold with no way back — is CUT: judged up to its last on-time event, the last input then held (the
  * car drives on with it until the road ends the run). `mirror` = the HOST's own live mirror (a chunk in flight carries the phone's estimate).
  */
-export function judgeNode({ seed, node, mirror = false } = {}) {
+export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = null } = {}) {
   if (!node || typeof node !== 'object' || !(Number(node.go) > 0)) return { ok: false, why: 'no go' };
-  const rs = node.rs == null ? RULES : node.rs;
-  if (rs !== RULES) return { ok: false, why: 'rules' };
+  // (P4B — THE RULE SETS: the node's own `rs` (none = this deploy's), judged by ITS table; a MATCH's nodes must all name the match's)
+  const rs = node.rs == null ? RULES : node.rs, match = mode === 'match';
+  if (!RULES_OK(rs) || (rules != null && rs !== rules)) return { ok: false, why: 'rules' };
   if (overChunkCeiling(node, CHUNKS_PER_SEC)) return { ok: false, why: 'too many chunks' };
   const L = logFromChunks(node.c), times = chunkTimes(node.c, L);
   if (!L || !times) return { ok: false, why: 'chunks' };
@@ -176,9 +182,9 @@ export function judgeNode({ seed, node, mirror = false } = {}) {
   let log = L.log;
   const holdTicks = [];
   for (const e of log) if (isHold(e)) holdTicks.push(e.t);
-  if (holdTicks.length > HOLDS_MAX) return { ok: false, why: 'too many holds' };
+  if (holdTicks.length > (match ? 0 : HOLDS_MAX)) return { ok: false, why: 'too many holds' };   // (P4B: a MATCH never holds — a hidden phone's run goes on)
   if (thumbPeak(log) > THUMB.max) return { ok: false, why: 'thumb' };
-  const c = clockProblem(go, times, holdTicks, stampsOf(node), 0);
+  const c = clockProblem(go, times, holdTicks, stampsOf(node), match ? END_BURST_MS : 0);
   let cut = null;
   if (c && c.why !== 'behind' && c.why !== 'hold' && c.why !== 'pause') return { ok: false, why: c.why === 'ahead' ? 'ahead of the clock' : c.why === 'clock' ? 'the chunks\' clock' : c.why };
   if (c && (c.why === 'behind' || c.why === 'pause')) { cut = { why: c.why, tick: c.tick }; log = log.slice(0, c.events); }
@@ -189,11 +195,18 @@ export function judgeNode({ seed, node, mirror = false } = {}) {
   }
   const ev = [];
   for (const e of log) if (!isHold(e)) ev.push(e.t * 4 + e.i);
-  const v = replay(seed, ev, tuneOf({}));
+  // (P4B — THE MATCH: played to THE CAP at the most (4:00) — a car still on the road there is 'cap'; an event past it = 'after')
+  const v = replay(seed, ev, RULE_SETS[rs], undefined, match ? MATCH_CAP_TICKS : 0);
   if (!v.ok) return { ok: false, why: v.why };
-  const r = { ok: true, corners: v.corners, perfects: v.perfects, distance: v.distance, stage: v.stage, outTick: v.outTick, tick: v.outTick, hash: v.hash, cause: v.st === 1 ? 'out' : 'cap', holds: holdTicks.length, moves: ev.length, thumb: thumbPeak(log) };
+  const capped = v.st === ST_RUN, end = capped ? MATCH_CAP_TICKS : v.outTick;
+  const r = { ok: true, rules: rs, corners: v.corners, cornerTick: v.cornerTick, perfects: v.perfects, distance: v.distance, stage: v.stage, outTick: v.outTick, end, tick: v.cornerTick, hash: v.hash, cause: v.st === ST_OUT ? 'out' : 'cap', holds: holdTicks.length, moves: ev.length, thumb: thumbPeak(log), ev: match ? ev : null };
   return cut ? { ...r, cut } : r;
 }
+/** P4B — a MATCH's node: judged on THE FIRST GO's seed + clock — tick 0 = `playAt` (match.js#matchStart) for everyone, whatever the node's
+ *  own GO says (it only proves the player was there on time: core/proof.js#onTime — the caller's check). NO HOLDS, THE CAP at 4:00, the
+ *  match's rule set. The answer carries `ev` (the input events the judge kept — THE COPYCAT compares them) */
+export const judgeMatch = ({ seed, node, playAt, mirror = false, rules = null } = {}) => (node && Number(node.go) > 0 && Number(playAt) > 0
+  ? judgeNode({ seed, node: { ...node, go: Number(playAt) - START_LEAD_MS }, mirror, mode: 'match', rules }) : { ok: false, why: 'no go' });
 /** a SOLO run's node: the seed = logic.js#seedOf(code, matchId, its own GO) — picked AFTER the tap; tick 0 = that GO + START_LEAD_MS */
 export const judgeSolo = ({ code, matchId, node, mirror = false } = {}) => (node && Number(node.go) > 0
   ? judgeNode({ seed: seedOf(String(code), String(matchId), Number(node.go)), node, mirror }) : { ok: false, why: 'no go' });

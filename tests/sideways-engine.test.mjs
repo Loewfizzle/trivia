@@ -12,6 +12,7 @@ import { createCourse, resetCourse, ensure, stageRow, MASK } from '../js/games/s
 import * as ENGINE from '../js/games/sideways/engine.js';
 import * as TUNING from '../js/games/sideways/tuning.js';
 import { createRun, resetRun, tick, step, replay, resultOf, logOf, tuneOf, inputOf, copyCar, createCar, ST_RUN, ST_OUT, LOG_V } from '../js/games/sideways/engine.js';
+import { RULE_SETS } from '../js/games/sideways/tuning.js';
 import { playBot, createBot, SKILLS } from '../js/games/sideways/bot.js';
 import { TUNE, STAGES, COL, FP, DS, DEG, A16, RING, AHEAD, START_AT, PER_M, TICK_HZ, CEILING_TICKS, MAX_LOG, GEAR_AT, RETURN_MIN, EASY, EASY_A, TIGHT, HAIR, BIG, SHARP, SIGN_FROM, SIGN_EVERY, IN_NONE, IN_LEFT, IN_RIGHT } from '../js/games/sideways/tuning.js';
 
@@ -76,7 +77,10 @@ test('THE TUNING TABLE: every number a whole number; THE STAGES only ever get ha
   }
   assert.equal(stageRow(0), STAGES[0]); assert.equal(stageRow(-3), STAGES[0]); assert.equal(stageRow(10 ** 6), STAGES[STAGES.length - 1], 'past the table: its last row, for ever');
   assert.ok(TUNE.band < 90 * DEG && RING === 4096 && (RING & (RING - 1)) === 0 && AHEAD < RING / 4 && CEILING_TICKS === 108000 && GEAR_AT >= 1 && GEAR_AT <= 4 && RETURN_MIN >= 8 * DEG);
-  assert.equal(LOG_V, 4, 'P3A: the log\'s version moved — TWO THUMBS only, and a run carries its PERFECTS');
+  assert.equal(LOG_V, 5, 'P4B: the log\'s version moved — THE STRAIGHTEN removed (a new rule set; P3A\'s V4: TWO THUMBS only + PERFECTS)');
+  assert.equal(TUNE.assist, 0, 'P4B: THE STRAIGHTEN is off — released, the car keeps its heading'); assert.equal(TUNE.v, 5);
+  assert.deepEqual([RULE_SETS.v4.assist, RULE_SETS.v4.assistMax, RULE_SETS.v4.v], [20, 55, 4], 'V4 = P4A\'s table, kept to judge an old run by its own rules');
+  assert.equal(RULE_SETS.v5, TUNE);
   assert.ok(TUNE.pfOut > 0 && TUNE.pfOut < 60 && TUNE.pfWait >= 6 && TUNE.pfWait <= 30 && TUNE.pfHead >= 3 * DEG && TUNE.pfHead <= 10 * DEG && TUNE.pfSlide >= 4 * DEG && TUNE.pfSlide <= 12 * DEG && TUNE.pfLat >= 20 && TUNE.pfLat <= 50, 'PERFECT\'s numbers: a line inside a quarter of the half width, an exit within a few degrees + the middle third');
   assert.ok(PER_M === 2);
   // P2B's numbers: the hard road in about a minute (three stages), a narrower deck up the table, the meaner corners' own constants
@@ -259,13 +263,17 @@ test('THE DRIFT: held turns the nose toward the next corner; the car slides; rel
   const h = K3.h; let n = 0;
   while (K3.v !== K3.h && n < 400) { tick(R3, 0); n++; assert.equal(K3.h, h, 'released (assist off): the heading holds'); }
   assert.ok(K3.v === h && n > 20 && n < 120, `the slide settles exactly, in ${n} ticks`);
-  // THE STRAIGHTEN (assist on): released, the nose eases back onto the road — capped, so it can never take a corner
-  const R4 = resetRun(createRun(), 11), K4 = R4.car;
+  // THE STRAIGHTEN (P4B: only in the V4 table now — the default holds the heading): released, the nose eases back onto the road, capped
+  const R4 = resetRun(createRun(), 11, RULE_SETS.v4), K4 = R4.car;
   for (let i = 0; i < 6; i++) tick(R4, H);
   let last = Math.abs(K4.h);
-  for (let i = 0; i < 200 && K4.h !== 0; i++) { tick(R4, 0); const now = Math.abs(K4.h); assert.ok(now < last && last - now <= TUNE.assistMax, 'toward the road, never faster than assistMax'); last = now; }
+  for (let i = 0; i < 200 && K4.h !== 0; i++) { tick(R4, 0); const now = Math.abs(K4.h); assert.ok(now < last && last - now <= RULE_SETS.v4.assistMax, 'toward the road, never faster than assistMax'); last = now; }
   assert.equal(K4.h, 0, 'lined up exactly');
-  assert.ok(TUNE.assistMax * TICK_HZ < 20 * DEG, 'the straighten is under 20° a second — a corner needs 60°+');
+  assert.ok(RULE_SETS.v4.assistMax * TICK_HZ < 20 * DEG, 'the straighten is under 20° a second — a corner needs 60°+');
+  // P4B — THE DEFAULT (no straighten): released after a turn, the heading HOLDS for good (nothing lines the car up)
+  const R5 = resetRun(createRun(), 11), K5 = R5.car;
+  for (let i = 0; i < 6; i++) tick(R5, H);
+  const h5 = K5.h; for (let i = 0; i < 60 && K5.st === ST_RUN; i++) { tick(R5, 0); assert.equal(K5.h, h5, 'P4B: released = the car keeps its heading'); }
 });
 
 test('THE STEERING IS TWO THUMBS (P3A — the owner\'s decision): ONE THUMB / ROAD-AHEAD is GONE from the engine, the table, the bots and the sim', () => {
@@ -282,7 +290,7 @@ test('THE STEERING IS TWO THUMBS (P3A — the owner\'s decision): ONE THUMB / RO
   assert.deepEqual([inputOf(0), inputOf(1), inputOf(IN_LEFT), inputOf(IN_RIGHT), inputOf(7)], [IN_NONE, IN_NONE, IN_LEFT, IN_RIGHT, IN_NONE]);
   assert.deepEqual([IN_NONE, IN_LEFT, IN_RIGHT], [0, 2, 3], 'the log\'s numbers stay: tick * 4 + the input');
   // the run's hash starts from the log's version alone (a steering mode is no part of it)
-  assert.match(read('js/games/sideways/engine.js'), /K\.hash = mix\(0x811c9dc5, LOG_V\);/);
+  assert.match(read('js/games/sideways/engine.js'), /K\.hash = mix\(0x811c9dc5, C\.T\.v > 0 \? C\.T\.v : LOG_V\);/, 'P4B: the RULE SET\'s version starts the hash');
 });
 
 test('PERFECT (P3A): a corner taken on a TIGHT LINE and EXITED STRAIGHT + CENTRED — judged by the step from the car\'s own numbers, never the taps', () => {
@@ -413,7 +421,7 @@ test('DETERMINISM + THE LOG: the same seed + the same thumb = the same run; the 
   assert.ok(log.some(e => e % 4 === IN_LEFT) && log.some(e => e % 4 === IN_RIGHT) && !log.some(e => e % 4 === 1), 'left, right, never a bare hold');
   const v = replay(21, log, TUNE, createRun(), res.st === ST_RUN ? a.R.car.t : 0);
   assert.deepEqual({ ...v }, { ok: true, ...res }, 'replay(seed, log) = the live run');
-  assert.deepEqual(Object.keys(res), ['corners', 'perfects', 'distance', 'stage', 'outTick', 'hash', 'st'], 'a result\'s numbers (P3A: its perfects)');
+  assert.deepEqual(Object.keys(res), ['corners', 'cornerTick', 'perfects', 'distance', 'stage', 'outTick', 'hash', 'st'], 'a result\'s numbers (P3A: its perfects · P4B: the tick of its last corner — THE MATCH\'s tie-break)');
   // an event counts at the tick it is written: the same log shifted one tick is another run
   const two = replay(21, log.slice(0, 2)), later = replay(21, log.slice(0, 2).map((e, i) => (i === 0 ? e + 4 : e)));
   assert.ok(two.ok && later.ok && later.hash !== two.hash);

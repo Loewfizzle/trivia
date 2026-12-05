@@ -177,7 +177,7 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   assert.match(lab, /view\.best\(bestM >= BEST_MIN \? START_AT \+ bestM \* PER_M : -1\);/); assert.match(lab, /if \(r\.distance > bestM\) bestM = r\.distance;\s*if \(o\.best && o\.best\.write\) \{ try \{ o\.best\.write\(best, bestM\); \}/);
   assert.match(lab, /write\(c, m\) \{ try \{ localStorage\.setItem\('sw:lab:best', String\(c\)\); localStorage\.setItem\(BEST_KEY, String\(m\)\); \}/, 'the lab keeps it in this browser');
   // PERFECT on the page: the word under the score for under a second (opacity + transform only, never a layout read), a tally, the OUT card's line
-  assert.match(lab, /if \(K\.pf !== shownPf\) \{ shownPf = K\.pf; tallyEl\.textContent = String\(shownPf\) \+ ' PERFECT'; pfEl\.dataset\.k = shownPf & 1 \? 'a' : 'b'; N\[DOM_AT\] = performance\.now\(\); \}/);
+  assert.match(lab, /if \(K\.pf !== shownPf\) \{ shownPf = K\.pf; HM\[PF_AT\] = N\[CLOCK\]; if \(HUD_DOM\) \{ tallyEl\.textContent = String\(shownPf\) \+ ' PERFECT'; pfEl\.dataset\.k = shownPf & 1 \? 'a' : 'b'; N\[DOM_AT\] = performance\.now\(\); \} \}/, 'P4B: the GL HUD flashes it (its keyframes) — `?hud=dom` = P4A\'s page writes');
   const dur = [...css.matchAll(/\.sw-pf\[data-k='[ab]'\] \{ animation: sw-pf-[ab] ([\d.]+)s/g)].map(m => Number(m[1]));
   assert.equal(dur.length, 2); assert.ok(dur.every(d => d < 1), `the flash lasts ${dur[0]} s — under a second`);
   for (const kf of [...css.matchAll(/@keyframes sw-pf-[ab] \{([^@]*?)\}\s*(?=@|\.|\/\*|\})/g)]) assert.doesNotMatch(kf[1].replace(/opacity|transform|scale\([\d.]+\)|[\d.%{};:\s]/g, ''), /\w/, 'opacity + transform only');

@@ -27,12 +27,13 @@ import { loadProps, boxProps } from './props.js';
 import { FP, A16, TICK_HZ, START_AT, PER_M, IN_NONE, IN_LEFT, IN_RIGHT } from './tuning.js';
 import { MASK } from './course.js';
 import { CRASH, crashScale } from './fx.js';
-import { musicFor, HEARD, gearTake } from './sounds.js';
+import { musicFor, HEARD, gearTake, gearVol } from './sounds.js';
 import { uploadMeter, uploadLine } from './ranges.js';
 import { endWords } from './logic.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { currentLook, resolveLook, sunUpNow, LOOK_EVENT } from '../kit/look.js';
 import { createTiers } from '../kit/tiers.js';
+import { createHud, HUD, RIV, RIVALS_MAX } from './hudgl.js';
 
 const TICK_MS = 1000 / TICK_HZ, RAD_A = Math.PI * 2 / A16;
 /** THE CROSSFADE: a GEAR UP fades the sky into the next stage over this many ticks (2 s — the rest of the bridge) */
@@ -67,10 +68,14 @@ export function createStage(root, o = {}) {
   const pinTier = /^[0-2]$/.test(q.get('tier') || '') ? Number(q.get('tier')) : -1, pinDpr = int('dpr', 0), LIVE = LAB && q.get('live') === '1';
   const pinSoft = LAB && /^[0-2]$/.test(q.get('soft') || '') ? Number(q.get('soft')) : -1, GPU_OLD = LAB && q.get('gpu') === 'p3a', ROAD = q.get('road') === 'whole' || q.get('road') === 'static' ? q.get('road') : '';
   const GEAR = gearTake(q.get('gear')), CRASH_B = LAB && q.get('crash') === 'b';
+  // P4B — `?gearvol=` (the lab + the test page): GEAR UP's level by ear, a dB offset (−12 … +12) on the whole moment
+  const GEAR_DB = q.get('gearvol') != null && Number.isFinite(Number(q.get('gearvol'))) ? Math.max(-12, Math.min(12, Number(q.get('gearvol')))) : 0, GEAR_GAIN = gearVol(GEAR_DB);
   const FPS = q.get('fps') === '2' ? 2 : q.get('fps') === '1' ? 1 : 0, BRK = FPS === 2, HUD0 = off('hud');
+  // P4B — THE HUD IN THE 3D VIEW (hudgl.js — the hitch hunt's one help): drawn in the picture by default; `?hud=dom` = P4A's HTML HUD (the A/B) · `?hud=0` = none
+  const HUD_DOM = q.get('hud') === 'dom', HUD_GL = !HUD0 && !HUD_DOM;
   // THE A/B SWITCHES (P4A — THE HITCH HUNT): each ONE moving system off; named at the head of the `?fps=` line (a screenshot says which were on)
-  const AB = Object.freeze({ road: ROAD, skid: !off('skid'), trails: !off('trails'), parts: !off('fx'), fire: !off('fire'), chase: !off('chase'), clouds: !off('clouds'), water: !off('water'), hud: !HUD0 });
-  const AB_LINE = (() => { const s = [AB.road ? `road ${AB.road}` : '', AB.skid ? '' : 'skid 0', AB.trails ? '' : 'trails 0', AB.parts ? '' : 'fx 0', AB.fire ? '' : 'fire 0', AB.chase ? '' : 'chase 0', AB.clouds ? '' : 'clouds 0', AB.water ? '' : 'water 0', AB.hud ? '' : 'hud 0', GEAR !== 'shift' ? `gear ${GEAR}` : '', pinDpr ? `dpr ${pinDpr}` : '', pinTier >= 0 ? `tier ${pinTier}` : ''].filter(Boolean); return s.length ? `AB ${s.join(' · ')} — ` : 'AB all on — '; })();
+  const AB = Object.freeze({ road: ROAD, skid: !off('skid'), trails: !off('trails'), parts: !off('fx'), fire: !off('fire'), chase: !off('chase'), clouds: !off('clouds'), water: !off('water'), hud: !HUD0, hudMode: HUD0 ? 'off' : HUD_DOM ? 'dom' : 'gl' });
+  const AB_LINE = (() => { const s = [AB.road ? `road ${AB.road}` : '', AB.skid ? '' : 'skid 0', AB.trails ? '' : 'trails 0', AB.parts ? '' : 'fx 0', AB.fire ? '' : 'fire 0', AB.chase ? '' : 'chase 0', AB.clouds ? '' : 'clouds 0', AB.water ? '' : 'water 0', AB.hud ? (HUD_DOM ? 'hud dom' : '') : 'hud 0', GEAR !== 'shift' ? `gear ${GEAR}` : '', GEAR_DB ? `gearvol ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB}` : '', pinDpr ? `dpr ${pinDpr}` : '', pinTier >= 0 ? `tier ${pinTier}` : ''].filter(Boolean); return s.length ? `AB ${s.join(' · ')} — ` : 'AB all on — '; })();
   const CALM = LAB && q.get('cam') === 'calm';
   /** `?gear=soft` (the lab) — the GEAR UP wave's front as soft as P2C had it (P3A: the bridge's flash is bright by default) */
   const SOFT = LAB && q.get('gear') === 'soft';
@@ -82,10 +87,14 @@ export function createStage(root, o = {}) {
 
   // ---- the page
   const canvas = h('canvas.sw-canvas');
-  const numEl = h('b.sw-num', '0'), bestEl = h('span.sw-best', '');
+  const numEl = h('b.sw-num', '0'), bestEl = h('span.sw-best', ''), capEl = h('span.sw-cap', 'CORNERS');
   // PERFECT (P3A): the word flashes under the score for under a second; a small tally stays under it
-  const pfEl = h('b.sw-pf', { 'aria-hidden': 'true' }, 'PERFECT'), tallyEl = h('span.sw-tally', { 'aria-live': 'off' }, '');
-  const hud = h('div.sw-hud', h('div.sw-corners', numEl, h('span.sw-cap', 'CORNERS'), pfEl, tallyEl));
+  const pfEl = h('b.sw-pf', { 'aria-hidden': 'true' }, 'PERFECT'), tallyEl = h('span.sw-tally', { 'aria-live': 'off' }, HUD_GL ? '0 PERFECT' : '');
+  // P4B — GEAR UP's word (it flashes under the tally at a GEAR UP) + THE MATCH's pieces: the clock of the last 30 s, a rival's name tag, an
+  // edge marker's gap. With the HUD in the 3D view these are only the SOURCES of its look (hidden — css .sw-gl): never written in a run
+  const gearEl = h('b.sw-gearw', { 'aria-hidden': 'true' }, 'GEAR UP');
+  const clockEl = h('span.sw-clock', { 'aria-hidden': 'true' }, '0:00'), tagEl = h('span.sw-tag', { hidden: true, 'aria-hidden': 'true' }, 'NAME'), markEl = h('span.sw-mark', { 'aria-hidden': 'true' }, '+0');
+  const hud = h('div.sw-hud', h('div.sw-corners', numEl, capEl, pfEl, tallyEl, gearEl), clockEl, tagEl, markEl);
   // THE TITLE SCREEN (P2C; laid out again in P3A): THE LOGO up top (the view draws it over its dark band — this is its place on the
   // page + its name for a reader), the car parked on the start line, clear in the middle, and BELOW THE CAR: how to play (two lines), ONE
   // bar in SIDEWAYS's ELECTRIC VIOLET (the shell's end-screen bar — a rounded rectangle, never a pill; a tap anywhere drives too), the
@@ -110,6 +119,7 @@ export function createStage(root, o = {}) {
   const el = root;
   el.classList.add('sw-app');
   if (HUD0) el.classList.add('sw-nohud');
+  if (HUD_GL) el.classList.add('sw-gl');
   el.replaceChildren(stage, logoEl, hud, splitEl, hint, outCard, holdEl, runNote, dip, ...(fpsEl ? [fpsEl] : []));
   const setState = s => { state = s; el.dataset.state = s; };
 
@@ -130,6 +140,10 @@ export function createStage(root, o = {}) {
   // THE CLOCK's integers: [0] the segment's first tick · [1] the holds used · [2] the pause's tick (the run stands there) · [3] the count's
   // number shown · [4] its tries · [5] stamped (1) · [6] the count's generation · [7] past a hold with no stamp (1)
   const CK = new Int32Array(8), HT = new Int32Array(Math.max(1, HOLDS));
+  // P4B — THE GL HUD's record (hudgl.js#HUD) + the rivals' (RIV a rival) + its moments (the picture's clock, s: PERFECT's flash · GEAR UP's ·
+  // the guide's fade) — ONE typed array each, for ever
+  const HR = new Float64Array(HUD.n), RV = new Float64Array(RIV.n * RIVALS_MAX), HM = new Float64Array(4).fill(-1), PF_AT = 0, GEAR_AT = 1, SPLIT_AT = 2;
+  let ghud = null, hudOff = false, hudDirty = false, nRiv = 0, shownGear = 0;
   // THE HERO FRAME's moment (P4A — the share card): [0] the tick of the run's DEEPEST DRIFT so far · [1] how deep (the nose against the way it moves, A16)
   const SH = new Int32Array(2);
   let bot = null, view = null, raf = 0, best = 0, bestM = 0, stageW = 1, stageH = 1, settled = false, result = null, wentOut = null;
@@ -221,7 +235,7 @@ export function createStage(root, o = {}) {
     const st = snd.state(), row = SS && ST ? SS.soundRow(ST.settings).name : '?', np = MU ? MU.nowPlaying() : null;
     let evs = '';
     for (let i = 0; i < HEARD.length; i++) { const n = HEARD[i]; evs += `${i ? ' · ' : ''}${n} ${st.last[n] < 0 ? '—' : `${st.last[n].toFixed(1)} s`} (${st.heard[n]})`; }
-    return `SOUND: ${st.unlocked ? 'ON' : AE && AE.audioHushed() ? 'OFF (the site’s sound is off)' : 'waiting for the first tap'} · the site’s setting: ${row} · ${st.decoded} of ${st.of} sounds decoded · GEAR UP: ${GEAR}${GEAR === 'shift' ? ' (the upshift + the blow-off — the default)' : ''} · the crash’s glass: ${CRASH_B ? 'sfx-crash (?crash=b)' : 'FREEFALL’s shatter'} · music: ${np ? np.id : 'none sounding'} (${musicFor(lookNow || 'night')[0]}) · each event’s last play (the picture’s clock · times): ${evs}`;
+    return `SOUND: ${st.unlocked ? 'ON' : AE && AE.audioHushed() ? 'OFF (the site’s sound is off)' : 'waiting for the first tap'} · the site’s setting: ${row} · ${st.decoded} of ${st.of} sounds decoded · GEAR UP: ${GEAR}${GEAR === 'shift' ? ' (the upshift + the blow-off + THE BIG BANG — the default)' : ''} ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB} dB (?gearvol=) · the crash’s glass: ${CRASH_B ? 'sfx-crash (?crash=b)' : 'FREEFALL’s shatter'} · music: ${np ? np.id : 'none sounding'} (${musicFor(lookNow || 'night')[0]}) · each event’s last play (the picture’s clock · times): ${evs}`;
   }
 
   function begin() {
@@ -240,8 +254,8 @@ export function createStage(root, o = {}) {
   function go(t0) {
     setState('run'); armed = false; N[LAST] = 0; meter.n = 0;      // (the meter's frames are THIS run's: never the page's first second)
     hint.hidden = true; outCard.hidden = true;
-    splitN = 0; splitEl.classList.remove('is-gone');
-    shownPf = 0; tallyEl.textContent = ''; delete pfEl.dataset.k;
+    splitN = 0; shownPf = 0; shownGear = 0; HM.fill(-1);
+    if (!HUD_GL) { splitEl.classList.remove('is-gone'); tallyEl.textContent = ''; delete pfEl.dataset.k; }
     N[T0] = t0 > 0 ? t0 : performance.now(); CK[0] = 0;
     if (view) progs = view.programs();
     if (o.onRun) { try { o.onRun(R); } catch { /* the host's own business */ } }
@@ -323,7 +337,7 @@ export function createStage(root, o = {}) {
     if (state === 'crash') { if (performance.now() - N[OUT_AT] > 250) showCard(); return; }     // (a tap skips THE CRASH: the card, now)
     if (state === 'out') { again0(); return; }
     if (!armed) armed = true;
-    if (splitN < 4 && ++splitN === 4) { splitEl.classList.add('is-gone'); N[DOM_AT] = performance.now(); }
+    if (splitN < 4 && ++splitN === 4) { if (HUD_GL) HM[SPLIT_AT] = N[CLOCK]; else { splitEl.classList.add('is-gone'); N[DOM_AT] = performance.now(); } }
     if (!meter.pending && !bot) {
       const now = performance.now(), ts = e && e.timeStamp > 0 && e.timeStamp <= now && now - e.timeStamp < 250 ? e.timeStamp : now;
       meter.pending = true; meter.pressAt = now; meter.pressEv = ts; meter.pressFrame = frameNo;
@@ -419,7 +433,11 @@ export function createStage(root, o = {}) {
   let sunUp = true, lookNow = '';
   const OWN_LOOK = typeof o.look !== 'function';
   const wantLook = () => forcedLook || (OWN_LOOK ? resolveLook(currentLook(), sunUp) : (o.look() === 'day' ? 'day' : 'night'));
+  let lookOwed = false;
   function paintLook() {
+    // (P4B: never mid-run — a look's turn rebuilds pictures: it waits for the run's end, THE GAME LOOK's own rule)
+    if (state === 'run' || state === 'held' || state === 'go') { lookOwed = true; return; }
+    lookOwed = false;
     const l = wantLook();
     if (l === lookNow || !view || gone) return;
     lookNow = l;
@@ -430,6 +448,31 @@ export function createStage(root, o = {}) {
   window.addEventListener(LOOK_EVENT, paintLook, ev);
   window.addEventListener('storage', paintLook, ev);
   const sunT = setInterval(readSun, 60000);
+
+  // ---- P4B — THE GL HUD's frame: the record from the run as it is drawn (no page read, no page written, nothing allocated)
+  function hudFrame() {
+    const st = state;
+    HR[HUD.on] = !hudOff && st !== 'ready' && st !== 'load' ? 1 : 0;
+    HR[HUD.num] = shown < 0 ? 0 : shown;
+    HR[HUD.pf] = shownPf;
+    HR[HUD.pfT] = HM[PF_AT] >= 0 ? N[CLOCK] - HM[PF_AT] : -1;
+    HR[HUD.gearT] = HM[GEAR_AT] >= 0 ? N[CLOCK] - HM[GEAR_AT] : -1;
+    // (the guide: whole in a run until the fourth press, then a 0.6 s ease out — the page's own transition)
+    if (st !== 'run') HR[HUD.split] = 0;
+    else if (HM[SPLIT_AT] < 0) HR[HUD.split] = 1;
+    else { const u = Math.min(1, (N[CLOCK] - HM[SPLIT_AT]) / 0.6); HR[HUD.split] = 1 - u * u * (3 - 2 * u); }
+    HR[HUD.clock] = -1;
+    if (o.hudFill) o.hudFill(HR, RV);
+    ghud.frame(HR, RV, nRiv, stageW, stageH);
+  }
+  /** a BAKE of the GL HUD (a quiet moment: the warm-up, a size; a font that landed late → once more) */
+  function hudBake() {
+    if (!ghud || gone) return;
+    hudDirty = false;
+    let late = [];
+    try { late = ghud.bake(); } catch { /* the page could not be measured: the next size tries again */ hudDirty = true; return; }
+    if (late.length && document.fonts && document.fonts.load) Promise.all(late.map(f => document.fonts.load(f))).then(() => { hudDirty = true; }, () => {});
+  }
 
   // ---- THE LOOP
   function frame(now) {
@@ -466,9 +509,12 @@ export function createStage(root, o = {}) {
         if (N[ACC] >= TICK_MS) N[ACC] = 0;                       // (a long stall: the time is dropped — never a burst of ticks)
         a = N[ACC] / TICK_MS;
       }
-      if (K.corners !== shown) { shown = K.corners; numEl.textContent = String(shown); N[DOM_AT] = performance.now(); }
+      // (P4B: with the HUD in the 3D view NOTHING here writes the page — the GL HUD reads the numbers; `?hud=dom` = P4A's writes, the A/B)
+      if (K.corners !== shown) { shown = K.corners; if (HUD_DOM) { numEl.textContent = String(shown); N[DOM_AT] = performance.now(); } }
       // PERFECT: the word flashes under the score (its animation alone — the two names take turns, so a new one always starts), the tally counts
-      if (K.pf !== shownPf) { shownPf = K.pf; tallyEl.textContent = String(shownPf) + ' PERFECT'; pfEl.dataset.k = shownPf & 1 ? 'a' : 'b'; N[DOM_AT] = performance.now(); }
+      if (K.pf !== shownPf) { shownPf = K.pf; HM[PF_AT] = N[CLOCK]; if (HUD_DOM) { tallyEl.textContent = String(shownPf) + ' PERFECT'; pfEl.dataset.k = shownPf & 1 ? 'a' : 'b'; N[DOM_AT] = performance.now(); } }
+      // GEAR UP (P4B): its word flashes under the tally
+      if (K.stage !== shownGear) { shownGear = K.stage; if (K.stage > 0) HM[GEAR_AT] = N[CLOCK]; }
       { const sl = K.h - K.v < 0 ? K.v - K.h : K.h - K.v; if (K.st === ST_RUN && sl > SH[1] && K.t > 90) { SH[1] = sl; SH[0] = K.t; } }   // (the hero frame's moment: a number, no record)
       if (o.onFrame) o.onFrame();
       if (K.st !== ST_RUN) onOut();
@@ -498,6 +544,7 @@ export function createStage(root, o = {}) {
     // THE WAVE: at every GEAR UP the new neon pair runs up the bridge while the sky crossfades (the same two seconds) — view.bridgeFlash
     view.bridgeFlash(state === 'run' && K.gearTick >= 0 ? (K.t - K.gearTick) / FADE_TICKS : -1);
     view.frame(D);
+    if (ghud) hudFrame();
     const w2 = performance.now();
     if (snd) snd.frame(D, K, R.course);
     if (meter.pending && turned) {
@@ -512,6 +559,8 @@ export function createStage(root, o = {}) {
     if (BRK) { const sa = view.work[6]; N[F_UPD] = w1 - w0; N[F_BUILD] = sa > w1 && sa < w2 ? sa - w1 : w2 - w1; N[F_SUB] = sa > w1 && sa < w2 ? w2 - sa : 0; }
     // (THE SOFT LEVEL FIRST: the canvas's own sharpness is judged only once the soft pass + the glow are at their lowest — or pinned)
     if (pinTier < 0 && !pinDpr) { tiers.sample(now, N[WORK]); if (!softAuto || view.soft() === 0) tiers.tick(now); }
+    if (hudDirty && state !== 'run') hudBake();
+    if (lookOwed && state !== 'run' && state !== 'held' && state !== 'go') paintLook();
   }
 
   // ---- the stage's face for its host + the tests
@@ -548,6 +597,10 @@ export function createStage(root, o = {}) {
     toTitle() { if (state === 'load') return; begin(); setState('ready'); hint.hidden = false; outCard.hidden = true; holdEl.hidden = true; runNote.hidden = true; readBest(); bestEl.textContent = best ? `best ${best}` : ''; fit(); },
     /** a host's hooks for the NEXT run (the cartridge's PLAY AGAIN keeps the warm stage: a new match's hooks) */
     hooks(o2) { Object.assign(o, o2); },
+    /** P4B — the GL HUD off (the end screen over the picture) / on */
+    hudOff(v) { hudOff = !!v; },
+    /** P4B — THE MATCH's rivals ([{ name, hex }]: their tags baked — at the match's start, never in a run) + how many are drawn */
+    hudRivals(list) { nRiv = Math.min(RIVALS_MAX, (list || []).length); if (ghud && ghud.baked) ghud.rivals(list); },
     setNote(t) { noteEl.textContent = t || ''; noteEl.hidden = !t; },
     moveTo(host) { host.append(el); },
     /** P4A — THE LAB's SOUND SWITCH: the game's sound ON ↔ OFF (the site's own setting underneath — it stays the default on a fresh visit):
@@ -584,7 +637,9 @@ export function createStage(root, o = {}) {
     view.setPaint(paint);
     api.view = view; api.fx = view.fx;
     if (BRK || o.uploads) { try { UP = uploadMeter(view.gl()); } catch { UP = null; } }
-    const ro = new ResizeObserver(() => { stageW = stage.clientWidth; stageH = stage.clientHeight; fit(); });
+    // P4B — THE GL HUD (the run's HUD drawn in the picture — hudgl.js): its sources are the page's own elements (hidden: css .sw-gl)
+    if (HUD_GL) { try { ghud = createHud({ renderer: view.renderer, src: { root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl }, reduced: REDUCED }); api.hud = ghud; } catch { ghud = null; } }
+    const ro = new ResizeObserver(() => { const w0 = stageW, h0 = stageH; stageW = stage.clientWidth; stageH = stage.clientHeight; fit(); if (ghud && ghud.baked && (w0 !== stageW || h0 !== stageH)) hudBake(); });
     ro.observe(stage); sig.signal.addEventListener('abort', () => ro.disconnect());
     stageW = stage.clientWidth; stageH = stage.clientHeight; fit();
     // the look first (the sun's answer, a moment at most), then ITS pictures
@@ -608,13 +663,19 @@ export function createStage(root, o = {}) {
     view.flip(); view.frame(D);
     await new Promise(r => requestAnimationFrame(r));
     for (let l = 0; l < 3; l++) { view.warmSoft(D, l); await new Promise(r => requestAnimationFrame(r)); }
+    // P4B — THE GL HUD's BAKE: its fonts first (a moment at most), every piece from its source; then its program drawn once
+    if (ghud) {
+      if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { /* the fallback font, then once more */ } }
+      hudBake();
+      if (ghud.baked) { HR[HUD.on] = 1; ghud.frame(HR, RV, 0, stageW, stageH); HR[HUD.on] = 0; await new Promise(r => requestAnimationFrame(r)); view.frame(D); }
+    }
     await new Promise(r => requestAnimationFrame(r));
     if (gone) return false;
     progs = view.programs();
     if (await sounds) {
       try {
         await SF.whenReady(1500);
-        snd = SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, music: { duck: MU.duckMusic, level: MU.musicDuckLevel } });
+        snd = SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: { duck: MU.duckMusic, level: MU.musicDuckLevel } });
         api.snd = snd; api.sfx = SF; api.audio = AE; api.music = MU;
         // THE MUSIC by THE GAME LOOK (a page of its own — the lab, the test page: the shared music system's mood decks; the cartridge: the
         // console's station, by its MUSIC row) — it starts with the first tap (the shared unlock), under the car's sounds

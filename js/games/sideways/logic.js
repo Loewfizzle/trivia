@@ -17,8 +17,9 @@ export const endWords = c => (typeof c === 'string' && Object.prototype.hasOwnPr
  */
 export const seedOf = (code, matchId, go) => `s${hashString(`${code}:${matchId}:${go}`).toString(36)}${hashString(`sw:${go}:${matchId}:${code}`).toString(36)}`;
 
-/** THE RANKING: CORNERS first; equal corners → MORE PERFECTS; then the EARLIER out tick (who got there first); still equal = a DRAW. (a < 0 = a is ahead) */
-export const rankCompare = (a, b) => (b.corners - a.corners) || ((b.perfects || 0) - (a.perfects || 0)) || (a.tick - b.tick);
+/** THE RANKING (P4B — the owner): CORNERS first; equal corners → the EARLIER TICK THAT REACHED THAT COUNT (a match row's `t`); still equal
+ *  = a DRAW. The perfects are SHOWN, never ranked (P4A ranked them second — the owner's match rule replaced it). (a < 0 = a is ahead) */
+export const rankCompare = (a, b) => (b.corners - a.corners) || (a.tick - b.tick);
 /** rows { uid, corners, perfects, tick } → [{ uid, rank, corners, perfects, tick }] (a shared place on a full tie) */
 export function standings(rows) {
   const n = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
@@ -36,7 +37,7 @@ export function gameStandings(game) {
   const res = (game && game.results) || {};
   return standings(Object.keys((game && game.participants) || {}).map(uid => { const r = res[uid] || {}; return { uid, corners: r.c, perfects: r.p, tick: r.t }; })).map(r => ({ ...r, score: r.corners }));
 }
-/** one player = SOLO (4A) · a room = THE MATCH (4B — not built: a room of two can not start it yet) */
+/** one player = SOLO (4A) · a room of 2 – 8 = THE MATCH (4B) */
 export const modeOf = participants => (Object.keys(participants || {}).length === 1 ? 'solo' : 'match');
 /** "22 PERFECTS" · "1 PERFECT" — THE END SCREEN's small line + THE SHARE CARD's gold one */
 export const perfectsLine = n => { const v = Math.max(0, Math.floor(Number(n) || 0)); return `${v.toLocaleString('en-US')} PERFECT${v === 1 ? '' : 'S'}`; };

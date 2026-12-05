@@ -124,3 +124,22 @@
 .sw-fps { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); white-space: pre-wrap; font-family: var(--font-mono); font-size: 11px; line-height: 1.35; color: #fff; background: rgba(6, 3, 18, 0.78); padding: 4px 6px; border-radius: 6px; pointer-events: none; }
 /* `?hud=0` (THE HITCH HUNT's A/B): no HTML over the canvas while the car is driven */
 .sw-nohud[data-state='run'] .sw-hud, .sw-nohud[data-state='run'] .sw-split, .sw-nohud[data-state='run'] .sw-runnote { display: none; }
+
+/* ---- P4B — THE HUD IN THE 3D VIEW (js/games/sideways/hudgl.js — the hitch hunt's one help): the run's HUD is drawn IN THE PICTURE; these
+   elements are only the SOURCES of its look (the computed font, colour + shadows are painted from them, at their place) — hidden, never
+   written in a run. `?hud=dom` = P4A's HTML HUD (the A/B) */
+.sw-gl .sw-hud, .sw-gl .sw-split { visibility: hidden; will-change: auto; }
+.sw-gl .sw-num, .sw-gl .sw-pf { will-change: auto; }
+/* GEAR UP (P4B): its word flashes under the tally — white on a violet glow + the HUD's hard dark edge (the GL HUD's flash: 1.4 s) */
+.sw-gearw { height: 30px; margin-top: 4px; font-family: var(--font-display); font-weight: 900; font-size: 26px; line-height: 30px; letter-spacing: 0.2em; padding-left: 0.2em; color: #fff; opacity: 0;
+  text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 0 16px rgba(118, 20, 245, 0.95), 0 0 30px rgba(195, 161, 255, 0.6); }
+.sw-gl .sw-gearw { opacity: 1; }
+/* THE MATCH (P4B): the clock of the last 30 s (top left, under the corner button) · a rival's name tag (its own paint, a near-black rim) ·
+   an edge marker's gap — all three only sources (out of the column's flow) */
+.sw-clock, .sw-tag, .sw-mark { position: absolute; left: 0; top: 0; white-space: nowrap; color: #fff;
+  text-shadow: 1.5px 0 0 #0b0618, -1.5px 0 0 #0b0618, 0 1.5px 0 #0b0618, 0 -1.5px 0 #0b0618, 1px 1px 0 #0b0618, -1px 1px 0 #0b0618, 1px -1px 0 #0b0618, -1px -1px 0 #0b0618; }
+.sw-clock { left: calc(env(safe-area-inset-left, 0px) + 16px); top: calc(env(safe-area-inset-top, 0px) + 58px); font-family: var(--font-num); font-weight: 800; font-size: 22px; letter-spacing: 0.04em; }
+.sw-tag { top: 40%; font-family: var(--font-display); font-weight: 800; font-size: 12px; letter-spacing: 0.1em; padding: 0 1px; color: var(--c, #fff); }
+.sw-tag[hidden] { display: none; }
+.sw-mark { top: 45%; font-family: var(--font-num); font-weight: 800; font-size: 15px; }
+.sw-app:not(.sw-gl) .sw-clock, .sw-app:not(.sw-gl) .sw-mark { display: none; }

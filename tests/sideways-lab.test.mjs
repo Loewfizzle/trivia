@@ -135,8 +135,8 @@ test('THE STEERING on the page (P3A — the owner\'s decision): TWO THUMBS, the 
   assert.match(lab, /const inputNow = \(\) => \(!armed \? IN_NONE : newest >= 0 \? PSIDE\[newest\] : keyInp\);/, 'the newest thumb speaks');
   assert.match(lab, /const KEYS = new Map\(\[\[' ', IN_NONE\], \['Enter', IN_NONE\], \['ArrowLeft', IN_LEFT\], \['ArrowRight', IN_RIGHT\], \['a', IN_LEFT\], \['d', IN_RIGHT\]\]\);/, 'a keyboard: the arrows (A + D) hold their side; space / enter only start');
   assert.match(lab, /const splitEl = h\('div\.sw-split', \{ 'aria-hidden': 'true' \}, h\('i\.sw-split-line'\), h\('span\.sw-split-a\.is-l', h\('b', '◀'\), 'LEFT'\), h\('span\.sw-split-a\.is-r', 'RIGHT', h\('b', '▶'\)\)\);/);
-  assert.match(lab, /if \(splitN < 4 && \+\+splitN === 4\) \{ splitEl\.classList\.add\('is-gone'\);/, 'gone at the run\'s fourth press');
-  assert.match(lab, /splitN = 0; splitEl\.classList\.remove\('is-gone'\);/, '… back for the next run');
+  assert.match(lab, /if \(splitN < 4 && \+\+splitN === 4\) \{ if \(HUD_GL\) HM\[SPLIT_AT\] = N\[CLOCK\]; else \{ splitEl\.classList\.add\('is-gone'\);/, 'gone at the run\'s fourth press (P4B: the GL HUD fades it — no page write)');
+  assert.match(lab, /splitN = 0; shownPf = 0; shownGear = 0; HM\.fill\(-1\);\n    if \(!HUD_GL\) \{ splitEl\.classList\.remove\('is-gone'\);/, '… back for the next run (P4B: the GL HUD\'s moments reset; the page only with `?hud=dom`)');
   assert.match(css, /\.sw-split \{ position: absolute; inset: 0; pointer-events: none; opacity: 1; transition: opacity 0\.6s ease; \}/, 'it never takes a touch; it fades (opacity only)');
   assert.match(css, /\.sw-split-a \{[^}]*font-size: 17px;/); assert.match(css, /\.sw-split-a b \{ font-size: 30px;/, 'readable at 390');
   // the title says how: two lines
@@ -232,7 +232,7 @@ test('THE STUTTERS (P2A): every frame over 20 ms is NAMED; everything is uploade
   assert.match(lab, /if \(o\.onTick && now - N\[PANEL_AT\] > 500 && \(LIVE \|\| state !== 'run'\)\) \{ N\[PANEL_AT\] = now; o\.onTick\(\); \}/); assert.match(lab, /onTick: \(\) => \{ if \(!panel\.hidden\) paintPanel\(\); \}/);
   assert.match(lab, /LIVE = LAB && q\.get\('live'\) === '1';/); assert.match(lab, /const LIVE = q\.get\('live'\) === '1',/); assert.ok((read(`${SW}lab.js`) + read(`${SW}stage.js`)).includes('?live=1'));
   assert.match(read('css/sideways-lab.css'), /\.sw-num \{[^}]*min-width: 3ch; height: 72px; text-align: center; contain: layout paint style; will-change: transform; \}/);
-  assert.match(lab, /if \(K\.corners !== shown\) \{ shown = K\.corners; numEl\.textContent = String\(shown\); N\[DOM_AT\] = performance\.now\(\); \}/, '… and stamps the meter\'s clock (a stutter there is named `dom`)');
+  assert.match(lab, /if \(K\.corners !== shown\) \{ shown = K\.corners; if \(HUD_DOM\) \{ numEl\.textContent = String\(shown\); N\[DOM_AT\] = performance\.now\(\); \} \}/, '… and stamps the meter\'s clock (a stutter there is named `dom`) — P4B: only with `?hud=dom`; the GL HUD writes no page');
 });
 
 test('THE LOOK: the phone\'s GAME LOOK read live (kit/look.js), ?look= forces; DAY = the sun\'s shadow map, NIGHT = the glow layer\'s twins + the bloom', () => {
@@ -517,7 +517,7 @@ test('THE RANGED UPLOADS (P4A, as source): the sprites, the ribbons, the blocks 
 
 test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system off — `?fx=0` is now the SPRITES alone, THE FIRE whole is `?fire=0`; `?fps=1|2`', () => {
   const lab = code(`${SW}stage.js`), view = code(`${SW}view.js`), fx = code(`${SW}fx.js`), head = read(`${SW}lab.js`);
-  assert.match(lab, /const AB = Object\.freeze\(\{ road: ROAD, skid: !off\('skid'\), trails: !off\('trails'\), parts: !off\('fx'\), fire: !off\('fire'\), chase: !off\('chase'\), clouds: !off\('clouds'\), water: !off\('water'\), hud: !HUD0 \}\);/);
+  assert.match(lab, /const AB = Object\.freeze\(\{ road: ROAD, skid: !off\('skid'\), trails: !off\('trails'\), parts: !off\('fx'\), fire: !off\('fire'\), chase: !off\('chase'\), clouds: !off\('clouds'\), water: !off\('water'\), hud: !HUD0, hudMode: HUD0 \? 'off' : HUD_DOM \? 'dom' : 'gl' \}\);/);
   assert.match(lab, /const FPS = q\.get\('fps'\) === '2' \? 2 : q\.get\('fps'\) === '1' \? 1 : 0, BRK = FPS === 2, HUD0 = off\('hud'\);/);
   assert.match(lab, /if \(HUD0\) el\.classList\.add\('sw-nohud'\);/);
   assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water \}\);/);

@@ -1,9 +1,12 @@
 // SIDEWAYS — THE SERVER HALF (P4A — docs/sideways.md "THE JUDGE"). NOT a function (the 8 stay 8) and PURE: it never imports fb.js (THE UNIT
 // JOB INSTALLS NOTHING — tests/sideways-proof.test.mjs runs it in Node). It imports the SAME engine modules the phone runs
-// (js/games/sideways/…): the judge's replay IS the phone's run. WIRED into /api/report (a SOLO run's proof node — FREEFALL F4A's way); THE
-// MATCH is 4B (a stub: a room of two can not start SIDEWAYS yet). BEHIND THE SWITCH (SIDEWAYS_COUNTS — OFF until go-live: judged, never
-// awarded).
-import { judgeSolo } from '../../js/games/sideways/proof.js';
+// (js/games/sideways/…): the judge's replay IS the phone's run. WIRED into /api/report (a SOLO run's proof node — FREEFALL F4A's way) + P4B:
+// THE MATCH (sidewaysMatch — every player's own node on THE FIRST GO's seed + clock, FREEFALL F4B's freefallMatch), THE SORE LOSER, THE
+// COPYCAT. BEHIND THE SWITCH (SIDEWAYS_COUNTS — OFF until go-live: judged, never awarded).
+import { judgeSolo, judgeMatch, chunkTimes } from '../../js/games/sideways/proof.js';
+import { matchStart, liveOf, scoreCalls } from '../../js/games/sideways/match.js';
+import { matchRow } from '../../js/games/sideways/director.js';
+import { onTime, goOf } from '../../js/core/proof.js';
 
 /**
  * THE SWITCH (the owner — COUNTING STAYS OFF UNTIL GO-LIVE; FREEFALL F4A's switch is the pattern): ONE server-side flag. OFF → /api/report
@@ -29,15 +32,77 @@ export function sidewaysSolo({ code, matchId, uid, node }) {
   const v = verifyRun({ code, matchId, node });
   return { game: { id: 'sideways', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: serverRow(v) } }, v };
 }
-/** THE MATCH (4B — not built): a room of two can not start SIDEWAYS, so no match reaches here; refused by name if one ever does */
-export const sidewaysMatch = () => ({ game: null, why: 'players' });
-/** … its live runs: none (solo runs only) */
-export const sidewaysLive = () => ({ uids: [], until: 0 });
-/** … Call the Winner: none in 4A */
-export const sidewaysCalls = () => ({});
+/** P4B — a player PLAYED a match when the server's replay saw them clear a corner (A SEAT IS NOT A PLAY — a car that never reached its first
+ *  corner is no play: FREEFALL's floor 1, HIGH RISE's MUST 3) */
+export const SW_PLAYED_CORNERS = 1;
+/**
+ * P4B — THE MATCH (PURE; FREEFALL F4B's freefallMatch is the pattern): every named player's run replayed from their OWN proof node on THE
+ * FIRST GO's seed + clock + rule set (match.js#matchStart): nothing the host wrote is read. THE SERVER's TWO GUARDS: a node counts only with a
+ * GO · a GO later than GO_WINDOW_MS after THE FIRST GO is no run ('late go'). NO HOLDS, THE CAP at 4:00. THE COPYCAT: two runs whose INPUT
+ * EVENTS are the same → the later-arriving node is refused ('copy' — it still PLAYED). THE SORE LOSER: a refused on-time node still PLAYED
+ * when its longest judge-accepted chunk prefix cleared a corner (its own row stays the refused one).
+ * → { game, played: [uids] } | { game: null, why }
+ */
+export function sidewaysMatch({ code, matchId, uids, nodes }) {
+  const S = matchStart(String(code), String(matchId), nodes), ids = (uids || []).filter(u => typeof u === 'string');
+  if (!S || ids.length < 2) return { game: null, why: S ? 'players' : 'no go' };
+  if (!ids.some(u => onTime(nodes[u], S.g0) && nodes[u].c != null)) return { game: null, why: 'no moves' };
+  const results = {}, participants = {}, logs = {};
+  for (const u of ids) {
+    participants[u] = true;
+    const node = nodes && nodes[u];
+    if (!onTime(node, S.g0)) { results[u] = { c: 0, p: 0, t: 0, w: '', e: -1, bad: goOf(node) ? 'late go' : 'no go' }; continue; }
+    const v = judgeMatch({ seed: S.seed, node, playAt: S.playAt, rules: S.rs });
+    results[u] = matchRow(v);
+    if (v.ok) logs[u] = v.ev;
+  }
+  for (const [a, b] of copyPairs(logs)) { const late = laterOf(nodes[a], nodes[b], logs[a], logs[b]) === 'a' ? a : b; results[late] = { c: 0, p: 0, t: 0, w: '', e: -1, bad: 'copy' }; }
+  const played = Object.keys(results).filter(u => results[u].c >= SW_PLAYED_CORNERS || (results[u].bad && onTime(nodes[u], S.g0) && prefixCorners(S, nodes[u]) >= SW_PLAYED_CORNERS));
+  return { game: { id: 'sideways', matchId, phase: 'final', mode: 'match', sv: 1, seed: S.seed, playAt: S.playAt, g0: S.g0, rs: S.rs, participants, settings: {}, results }, played };
+}
+/** … its live runs (the report waits while any is — api/report.js) · Call the Winner's results (the held winner named by the server) */
+export const sidewaysLive = liveOf;
+export const sidewaysCalls = scoreCalls;
+/** THE SORE LOSER (FREEFALL F4B's review — the twins' rule): the corners of the LONGEST PREFIX of a node's chunks the judge accepts (sabotage is
+ *  append-only: a prefix of an accepted log is an accepted log — a binary search, ≤ 14 replays); 0 = none */
+export function prefixCorners(S, node) {
+  const c = node && node.c;
+  if (!c || typeof c !== 'object') return 0;
+  let n = 0;
+  while (n < 10000 && c[n] != null) n++;
+  const at = k => { const part = {}; for (let i = 0; i < k; i++) part[i] = c[i]; const v = judgeMatch({ seed: S.seed, node: { go: node.go, c: part, rs: node.rs }, playAt: S.playAt, rules: S.rs }); return v.ok ? v.corners : -1; };
+  let lo = 0, hi = n, best = 0;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2), f = at(mid);
+    if (f >= 0) { lo = mid; best = f; } else hi = mid - 1;
+  }
+  return best;
+}
+function copyPairs(logs) {
+  const ids = Object.keys(logs), out = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (isCopy(copyScore(logs[ids[i]], logs[ids[j]]))) out.push([ids[i], ids[j]]);
+  return out;
+}
+/** WHO CAME LATER (FREEFALL's fresh-eyes rule: an average over chunks can be gamed — the copier cuts its own chunks): for every input event
+ *  both share (the same side, ±COPY.tol ticks), the server's arrival time of the first chunk of each node that reaches that tick; the node
+ *  later on the MEDIAN shared event is the copy → 'a' | 'b' */
+export function laterOf(nodeA, nodeB, A, B) {
+  const TA = chunkTimes(nodeA && nodeA.c) || [], TB = chunkTimes(nodeB && nodeB.c) || [];
+  const reach = (T, t) => { for (const k of T) if (k.t1 >= t) return k.at; return null; };
+  const d = [];
+  let j = 0;
+  for (let i = 0; i < A.length; i++) {
+    const ta = A[i] >> 2, ia = A[i] & 3;
+    while (j < B.length && (B[j] >> 2) < ta - COPY.tol) j++;
+    for (let k = j; k < B.length && (B[k] >> 2) <= ta + COPY.tol; k++) if ((B[k] & 3) === ia) { const a = reach(TA, ta), b = reach(TB, B[k] >> 2); if (a != null && b != null) d.push(a - b); break; }
+  }
+  if (!d.length) return 'a';
+  d.sort((p, q) => p - q);
+  return d[Math.floor(d.length / 2)] >= 0 ? 'a' : 'b';
+}
 
 /**
- * THE COPYCAT (FREEFALL FIX C's S2 — JAYWALK's + HIGH RISE's port; PURE, ready for 4B's MATCH, where every phone mirrors the others' nodes):
+ * THE COPYCAT (FREEFALL FIX C's S2 — JAYWALK's + HIGH RISE's port; PURE — P4B: WIRED into THE MATCH, where every phone mirrors the others' nodes):
  * two runs on ONE road whose INPUT EVENTS are the same — `run` of them in a row at the same tick ±`tol` with the same side, or `share` of the
  * shorter log's events (at least `min`) — are a COPY; the later-arriving node is refused ('copy'). A solo run has no rival on its seed (every
  * run's road is its own: seedOf(code, matchId, its own GO)) — a copied log replays a different road and earns what it drives there.

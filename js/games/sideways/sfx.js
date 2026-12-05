@@ -14,7 +14,7 @@
 // AUDIO IS POLISH: locked, muted, no audio at all, a missing file — nothing plays, nothing throws; the game never asks it anything.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit } from './sounds.js';
+import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, ENGINE_DIP_S, DIP_BACK_S, engineDipK, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit } from './sounds.js';
 import { SOUND_REV } from './sound-data.js';
 export { SOUNDS, MIX };
 
@@ -174,7 +174,7 @@ function stopLoops(fade = ENGINE.cut) {
  *   crashB  `?crash=b`: the crash's glass = sfx-crash    music   { duck(level, seconds), level() } — the shared music's duckMusic + its level now; or null
  *   D       the drawn car's record (the view's DRAWN: where each number sits)
  */
-export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = null, rnd = Math.random } = {}) {
+export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = null, gearGain = 1, rnd = Math.random } = {}) {
   const take = gearTake(gear), TAKE = GEAR_TAKES[take];
   // (typed: a frame + a handler make nothing)  S: [0] the engine's gain as last set · [1] its rate · [2] the screech's gain · [3] its rate ·
   // [4] the scrape's gain wanted · [5] the GEAR UP's lift (1 → 0) · [6] the slide's start (the picture's clock) · [7] its peak ·
@@ -202,8 +202,10 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
     offs.push(fx.on('gear', () => {
       note(H.gear); I[6]++; I[1] = 0; S[5] = 1;
       // P4A — CAR SOUNDS on the gear tick (the take's sounds together: the upshift + the blow-off softly at its start), UNDER the engine
-      for (let i = 0; i < TAKE.length; i++) start(TAKE[i][0], 1, MIX[TAKE[i][1]], TAKE[i][2], 0, false);
-      if (TAKE.length) duck(MIX.duckGear[0], MIX.duckGear[1]);
+      // P4B: OVER the engine — the take's sounds + THE BIG BANG (backfire-2, a touch low: bigger) all on the gear tick, `?gearvol=` on all;
+      // the engine DIPS under them (S[12]: the dip's start, the picture's clock) and the music ducks (≈ 0.6 s)
+      for (let i = 0; i < TAKE.length; i++) start(TAKE[i][0], 1, MIX[TAKE[i][1]] * gearGain, TAKE[i][2], 0, false);
+      if (TAKE.length) { start('bang', 0.92, MIX.gearBang * gearGain, 0, 0, false); duck(MIX.duckGear[0], MIX.duckGear[1]); S[12] = S[16]; S[13] = 1; }
     }));
     offs.push(fx.on('best', () => { note(H.best); start('best', 1, MIX.best, 0, 0, false); }));
     offs.push(fx.on('crash', () => {
@@ -228,7 +230,7 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
       const run = d[DRAWN.run], now = performance.now();
       S[16] = d[DRAWN.t];
       if (run === 1) {
-        if (I[2] !== 1) { I[0] = K.corners; I[1] = 0; I[6] = 0; S[5] = 0; S[0] = 0; S[1] = 0; S[2] = 0; S[3] = 0; S[4] = 0; S[15] = 0; }
+        if (I[2] !== 1) { I[0] = K.corners; I[1] = 0; I[6] = 0; S[5] = 0; S[0] = 0; S[1] = 0; S[2] = 0; S[3] = 0; S[4] = 0; S[15] = 0; S[13] = 0; }
         // (a live run keeps the audio context awake — a LEASE, renewed once a second: engine.js#holdAwake through its hub)
         if (now - S[15] > 1000) { S[15] = now; awake(true); }
         const slip = d[DRAWN.h] - d[DRAWN.v], spd = d[DRAWN.spd], k = slideOf(slip);
@@ -237,7 +239,9 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
         if (!loops.on && startLoops()) { S[0] = 0; S[1] = 0; S[2] = 0; S[3] = 0; S[4] = 0; }
         if (loops.on) {
           const ctx = loops.ctx;
-          ease(loops.eg.gain, 0, engineGain(spd, S[5]), 0.004, S[0] === 0 ? ENGINE.fadeIn / 3 : 0.08, ctx);
+          // (P4B — the DIP under GEAR UP: held ENGINE_DIP_S, eased back over DIP_BACK_S)
+          if (S[13] > 0) { const since = S[16] - S[12]; S[13] = since < ENGINE_DIP_S ? 1 : since > ENGINE_DIP_S + DIP_BACK_S ? 0 : 1 - (since - ENGINE_DIP_S) / DIP_BACK_S; }
+          ease(loops.eg.gain, 0, engineGain(spd, S[5]) * engineDipK(S[13]), 0.004, S[0] === 0 ? ENGINE.fadeIn / 3 : S[13] === 1 ? 0.03 : 0.08, ctx);
           ease(loops.engine.playbackRate, 1, engineRate(spd, k, S[5]), 0.003, 0.06, ctx);
           const sg = screechGain(slip);
           ease(loops.sg.gain, 2, sg, 0.004, sg > S[2] ? SCREECH.up : SCREECH.down, ctx);

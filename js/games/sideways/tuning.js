@@ -23,8 +23,13 @@ export const CEILING_TICKS = 30 * 60 * TICK_HZ;
  *  The version is in the hash from tick 0, so a V3 run is never mistaken for a V4 one. (V3 — P2B: both steering modes · V2 — P2A: the
  *  input events · V1 — P1: the bare ticks of the flips. Nothing was ever stored in any of them.) */
 export const MAX_LOG = 16384;
-export const LOG_V = 4;
+/** LOG V5 (P4B — THE STRAIGHTEN REMOVED, the owner: "it felt like auto-steer — I steer with two thumbs"): released = the car keeps its
+ *  heading (TUNE.assist 0). A NEW RULE SET: the version is in the hash from tick 0 (a V4 run is never mistaken for a V5 one); a V4 run is
+ *  judged by ITS OWN table (RULE_SETS.v4 — the straighten on), never refused for being old. */
+export const LOG_V = 5;
 export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
+/** THE MATCH's CAP (P4B — the owner: 4:00 of driving; THE BELL · TIME'S UP): a match's run is played to this tick at the most */
+export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
 
 /**
  * THE STAGES (P2A; RETUNED in P2B — docs/sideways.md "THE STAGES" · "THE RETUNE") — what the road is, STAGE BY STAGE: a stage = a run of
@@ -83,8 +88,8 @@ export const TUNE = Object.freeze({
   /** … and never less than this a tick, so a slide settles EXACTLY straight */
   settle: 20,
   /** THE STRAIGHTEN (released): the heading eases to the road's own direction — assist / 256 of the gap a tick, never more than assistMax
-   *  a tick (≈ 0.3° = 18° a second: it lines the car up on a straight, it can never take a corner). 0 = off (`?assist=0`) */
-  assist: 20,
+   *  a tick. P4B: REMOVED — 0 (released = the car keeps its heading); V4's table (RULE_SETS.v4) had 20 · 55. The lab's `?assist=20` = the A/B */
+  assist: 0,
   assistMax: 55,
   /** the speed, percent of the stage's (`?speed=`) */
   speedPct: 100,
@@ -112,4 +117,9 @@ export const TUNE = Object.freeze({
   pfHead: 6 * DEG,
   pfSlide: 8 * DEG,
   pfLat: 35,
+  /** the rule set's version (P4B): folded into the run's hash from tick 0 — RULE_SETS below */
+  v: LOG_V,
 });
+/** THE RULE SETS a node's `rs` may name (P4B): v5 = THE TUNING TABLE (no straighten) · v4 = P4A's (THE STRAIGHTEN 20 · 55) — a V4 run is
+ *  judged by its own table; any other name is refused ('rules'). Built here once (whole numbers only, as engine.js#tuneOf would) */
+export const RULE_SETS = Object.freeze({ v5: TUNE, v4: Object.freeze({ ...TUNE, assist: 20, assistMax: 55, v: 4 }) });
