@@ -99,7 +99,7 @@ test('THE BILLBOARDS ARE GONE (P3A — the owner: "they look dumb"): no placemen
   for (const f of ['scenery.js', 'props.js', 'view.js', 'world.js', 'lab.js', 'fx.js']) assert.doesNotMatch(code(`${SW}${f}`), /board|BOARD/i, `${f}: nothing of a billboard is left in the code`);
   assert.doesNotMatch(read('scripts/build-sideways-assets.py').replace(/\(P2C's BILLBOARDS[^)]*\)/, ''), /billboard|BOARDS|boards\.webp/i, 'the build copies no billboard');
   assert.doesNotMatch(read('assets/sideways/models/CREDITS.md'), /billboard/i); assert.doesNotMatch(read('css/sideways-lab.css'), /billboard/i);
-  assert.doesNotMatch(read(`${SW}lab.js`), /BILLBOARD/, 'the lab\'s credits name none');
+  assert.doesNotMatch((read(`${SW}lab.js`) + read(`${SW}stage.js`)), /BILLBOARD/, 'the lab\'s credits name none');
   // the roadside is the lamps + the chevrons again (the props' answer has three geometries)
   assert.match(read(`${SW}props.js`), /lamp: build\(lamp, LAMP_SCALE,[^\n]*\n\s*sign: build\(sign, SIGN_SCALE,[^\n]*\n\s*face: faceGeo\(\), real: true,/);
 });
@@ -188,7 +188,7 @@ function webpSize(p) {
 }
 
 test('THE WORLD\'s FILES: THE LOGO — built from the delivery (only read), credited in the repo AND on the page', () => {
-  const build = read('scripts/build-sideways-assets.py'), view = read(`${SW}view.js`), lab = read(`${SW}lab.js`);
+  const build = read('scripts/build-sideways-assets.py'), view = read(`${SW}view.js`), lab = (read(`${SW}lab.js`) + read(`${SW}stage.js`));
   for (const f of ['assets/sideways/title/logo.webp', 'assets/sideways/title/CREDITS.md']) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
   // THE LOGO: the crop at its own size, LOSSLESS (its crisp white edge)
   const logo = webpSize('assets/sideways/title/logo.webp');
@@ -209,12 +209,12 @@ test('THE WORLD\'s FILES: THE LOGO — built from the delivery (only read), cred
 });
 
 test('THE WORLD in the view (as source): one or two draws a piece, twins that ride, everything warmed behind the opening, zero garbage', () => {
-  const view = read(`${SW}view.js`), world = read(`${SW}world.js`), lab = read(`${SW}lab.js`), props = read(`${SW}props.js`);
+  const view = read(`${SW}view.js`), world = read(`${SW}world.js`), lab = (read(`${SW}lab.js`) + read(`${SW}stage.js`)), props = read(`${SW}props.js`);
   assert.doesNotMatch(world, /from 'three'/, 'the shapes are numbers (three.js is handed in where it is needed)');
   assert.doesNotMatch(view, /PLACEHOLDER BRIDGE|TOWER_H = 12|function part\(/,'the placeholder bridge is gone');
   // THE BRIDGE: ONE instanced draw in the main picture (+ its twin in the glow's scene, + its shadow by day); a new bridge = ONE copy of its template
   assert.match(view, /const bridge = bridgeB\.mesh\(new THREE\.ShaderMaterial\(\{ vertexShader: DECO_V, fragmentShader: DECO_F, uniforms: bridgeU, transparent: true \}\)\);/);
-  assert.match(view, /bridgeB\.m\.set\(T\.m\); bridgeB\.col\.set\(T\.col\); bridgeB\.glow\.set\(T\.glow\); bridgeB\.info\.set\(T\.info\); bridgeB\.flush\(\);/, 'laid by a copy');
+  assert.match(view, /bridgeB\.m\.set\(T\.m\); bridgeB\.col\.set\(T\.col\); bridgeB\.glow\.set\(T\.glow\); bridgeB\.info\.set\(T\.info\); bridgeB\.flush\(T\.n\);/, 'laid by a copy (P4A: only its own blocks go up — ranges.js)');
   assert.match(view, /if \(SC\[BR\.k0\] !== NUMI\[0\]\) \{/, '… once a bridge, not once a rebuild');
   assert.match(view, /bridge\.castShadow = true;/); assert.match(view, /bridge\.customDepthMaterial = bridgeDepth;/);
   // P3A — ITS HEAD IS SOLID (the owner: "no fade under the arch / crown — it's a straight"): nothing in the picture, the glow's twin or
@@ -224,7 +224,7 @@ test('THE WORLD in the view (as source): one or two draws a piece, twins that ri
   const depth = view.slice(view.indexOf('bridgeDepth.onBeforeCompile = sh => {'), view.indexOf('bridge.customDepthMaterial = bridgeDepth;'));
   assert.ok(depth.length > 100); assert.doesNotMatch(depth, /transformed \*= 0\.0/, 'its shadow is whole: the head casts across the deck');
   // THE FLASH: P3's hook, wired — at EVERY GEAR UP it carries the new pair up the bridge; P3A: its front is BRIGHT (?gear=soft = P2C's)
-  assert.match(view, /bridgeFlash\(t\) \{ NUM\[2\] = t < 0 \|\| t >= 1 \? -1 : t; \}/); assert.match(lab, /const SOFT = q\.get\('gear'\) === 'soft';/);
+  assert.match(view, /bridgeFlash\(t\) \{ NUM\[2\] = t < 0 \|\| t >= 1 \? -1 : t; \}/); assert.match(lab, /const SOFT = LAB && q\.get\('gear'\) === 'soft';/);
   assert.match(lab, /view\.bridgeFlash\(state === 'run' && K\.gearTick >= 0 \? \(K\.t - K\.gearTick\) \/ FADE_TICKS : -1\);/); assert.match(lab, /flash: SOFT \? 0\.35 : 0\.9,/);
   // THE TOWERS: in THE SOFT PASS (half size, under the road), between the lower clouds and the near ones; their glow kept under the horizon line
   assert.match(view, /skyline\.renderOrder = -4; skyline\.visible = false; soft\.add\(skyline\);/); assert.match(view, /clouds\.renderOrder = -5;/); assert.match(view, /cloudsNear\.renderOrder = -3;/);
@@ -233,7 +233,7 @@ test('THE WORLD in the view (as source): one or two draws a piece, twins that ri
   assert.match(view, /RS\[6\] = WORLD && Math\.floor\(k0 \/ TOWER_EVERY\) !== NUMI\[1\] \? 0 : 1;/, 'laid again only when the window has moved on a whole slot');
   assert.match(view, /else if \(RS\[6\] === 0\) \{ laySky\(RS\[0\], RF\[0\], RF\[1\]\); RS\[6\] = 2; \}/, '… in a frame of its own, into the stage (P3B — THE ROAD IN SLICES)');
   // `?world=0` — the A/B: P2B's bare roadside (the before of the draw calls + the ghost test's strict half)
-  assert.match(view, /const WORLD = world !== false;/); assert.match(lab, /world: q\.get\('world'\) !== '0'/);
+  assert.match(view, /const WORLD = world !== false;/); assert.match(lab, /world: !\(LAB && q\.get\('world'\) === '0'\)/);
   // they follow the stage: the same two colours, the same fade
   assert.match(view, /skyDecoU\.uNightBody\.value\.copy\(cA\.set\(a\.top\)\)\.lerp\(cB\.set\(b\.top\), fade\)/); assert.match(view, /skyDecoU\.uTint\.value\.copy\(cA\.set\(a\.hor\)\)\.lerp\(cB\.set\(b\.hor\), fade\)/);
   // windows = a baked picture, never geometry
@@ -245,7 +245,7 @@ test('THE WORLD in the view (as source): one or two draws a piece, twins that ri
   assert.match(view, /loadPicture\(`\$\{TITLE_URL\}\$\{LOGO\.file\}\?v=\$\{WORLD_REV\}`\)/);
   assert.match(view, /return skyTex\[l\]\.every\(Boolean\) && !!cloudTex && !!rippleTex && roadPics === 4 && worldPics === 1 && \(!FX_ON \|\| !!fxTex\);/);
   assert.match(lab, /view\.reset\(R\.course\); view\.settle\(K\.idx, settled \? 2 : 60\); settled = true;/, 'the layouts are run behind the opening');
-  assert.match(lab, /view\.prime\(true, K\.idx\);\n  view\.frame\(D\);[\s\S]{0,160}view\.frame\(D\);[\s\S]{0,80}view\.prime\(false, K\.idx\);/, 'the warm frames draw a stand-in bridge');
+  assert.match(lab, /view\.prime\(true, K\.idx\);\n\s*view\.frame\(D\);[\s\S]{0,160}view\.frame\(D\);[\s\S]{0,80}view\.prime\(false, K\.idx\);/, 'the warm frames draw a stand-in bridge');
   // ZERO GARBAGE: the skyline's layout is typed arrays + whole-number scenery — no list, record, closure or call that carries a float
   const lay = view.slice(view.indexOf('  function laySky(k0, ox, oz) {') + 32, view.indexOf('  function noBridge()'));
   assert.ok(lay.length > 1500);
@@ -253,7 +253,7 @@ test('THE WORLD in the view (as source): one or two draws a piece, twins that ri
 });
 
 test('THE TITLE SCREEN (as source — P3A): THE LOGO over a soft DARK BAND in both looks, drawn after the bloom; everything else BELOW the car; ONE violet bar; no setting, no pills', () => {
-  const view = read(`${SW}view.js`), lab = read(`${SW}lab.js`), css = read('css/sideways-lab.css');
+  const view = read(`${SW}view.js`), lab = (read(`${SW}lab.js`) + read(`${SW}stage.js`)), css = read('css/sideways-lab.css');
   // the blend: out = logo + (1 − its brightest channel) × the scene — premultiplied; the picture's own bytes (never colour-managed, never keyed)
   assert.match(view, /blending: THREE\.CustomBlending, blendSrc: THREE\.OneFactor, blendDst: THREE\.OneMinusSrcAlphaFactor/);
   assert.match(view, /float top = max\(L\.r, max\(L\.g, L\.b\)\);/); assert.match(view, /gl_FragColor = vec4\(\(L \+ vec3\(0\.02, 0\.012, 0\.045\) \* back \* \(1\.0 - top\)\) \* uA, \(1\.0 - \(1\.0 - back\) \* \(1\.0 - top\)\) \* uA\);/);
@@ -276,7 +276,7 @@ test('THE TITLE SCREEN (as source — P3A): THE LOGO over a soft DARK BAND in bo
   assert.match(css, /\.sw-logo \{[^}]*width: min\(94vw, var\(--sw-logo-w, 640px\)\);/);
   assert.match(lab, /const logoEl = h\('h1\.sw-logo', \{ 'aria-label': 'SIDEWAYS' \}\);/, 'the title has a name for a reader');
   // THE LAYOUT: the logo up top; BELOW THE CAR — HOLD TO DRIFT, HOLD THE SIDE YOU TURN TO, the bar, the best. No steering setting.
-  assert.match(lab, /const hint = h\('div\.sw-hint', \{ hidden: true \}, h\('b', 'HOLD TO DRIFT'\), h\('span', 'HOLD THE SIDE YOU TURN TO'\), drive, bestEl\);/);
+  assert.match(lab, /const hint = h\('div\.sw-hint', \{ hidden: true \}, h\('b', 'HOLD TO DRIFT'\), h\('span', 'HOLD THE SIDE YOU TURN TO'\), drive, bestEl, noteEl\);/);
   assert.match(css, /\.sw-hint \{[^}]*position: absolute; left: 0; right: 0; bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 12px\);/, 'the block hangs from the screen\'s foot — under the car');
   assert.match(css, /\.sw-logo \{ position: absolute; left: 0; right: 0; top: calc\(env\(safe-area-inset-top, 0px\) \+ 60px\);/, 'the logo up top');
   assert.doesNotMatch(lab + css, /sw-steer|STEER_KEY|setSteer|steerCtl|ONE THUMB'|linkSteer/, 'the steering setting is gone from the page');
@@ -288,7 +288,7 @@ test('THE TITLE SCREEN (as source — P3A): THE LOGO over a soft DARK BAND in bo
   assert.doesNotMatch(css, /#ff4fd8|#ff6fdc|#ff8fe0/, 'no pink button, frame or word is left on the page');
   assert.match(read('css/components.css'), /\.final-bar \{[^}]*border-radius: 12px;/, 'a rounded RECTANGLE');
   assert.doesNotMatch(css, /border-radius:\s*(999|9999|50%|100px|[2-9]\dpx)/, 'NO PILLS anywhere in the lab');
-  assert.match(lab, /drive\.addEventListener\('pointerup', e => \{ e\.stopPropagation\(\); if \(state === 'ready'\) start\(\); \}\);/, 'the bar acts on its own press + lift');
+  assert.match(lab, /drive\.addEventListener\('pointerup', e => \{ e\.stopPropagation\(\); if \(state === 'ready'\) start\(\); \}, ev\);/, 'the bar acts on its own press + lift');
   // the logo shows on the start line only; the score + the split guide come with the run
   assert.match(lab, /if \(state === 'ready'\) \{ if \(N\[TITLE_A\] !== 1\) \{ N\[TITLE_A\] = 1; view\.title\(1\); \} \}/);
   assert.match(css, /\.sw-app\[data-state='ready'\] \.sw-hud,[^{]*\{ opacity: 0; \}/); assert.match(css, /\.sw-app:not\(\[data-state='run'\]\) \.sw-split \{ opacity: 0; transition: none; \}/);

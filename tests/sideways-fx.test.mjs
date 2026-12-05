@@ -111,14 +111,14 @@ test('THE ATLAS: twelve of Kenney\'s Particle Pack sprites (CC0) in ONE grey pic
   // the credit: a courtesy line in the repo — and on the page (a .md never ships)
   const cr = read('assets/sideways/fx/CREDITS.md');
   assert.match(cr, /Particle Pack \(1\.1\)\*\* by Kenney Vleugels \(Kenney\.nl \/ www\.kenney\.nl\), \*\*Creative Commons Zero \(CC0 1\.0\)\*\*/); for (const c of CELLS) assert.ok(cr.includes(c));
-  assert.ok(read(`${SW}lab.js`).includes('THE FIRE’s SPRITES: Particle Pack by Kenney (www.kenney.nl), CC0.'));
+  assert.ok((read(`${SW}lab.js`) + read(`${SW}stage.js`)).includes('THE FIRE’s SPRITES: Particle Pack by Kenney (www.kenney.nl), CC0.'));
   // every cell has a job
   const fx = code(`${SW}fx.js`);
   for (const n of ['C_TONGUE', 'C_LONG', 'C_WISP', 'C_HOT', 'C_SMOKE', 'C_PUFF', 'C_DOT', 'C_GLINT', 'C_STREAK', 'C_RING', 'C_BURST', 'C_SHARDS']) assert.ok(fx.split(`= ${n}`).length + fx.split(`? ${n}`).length + fx.split(`: ${n}`).length > 3, `${n} is flown`);
 });
 
 test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ribbons, their twins ride, warmed behind the opening, ZERO GARBAGE', () => {
-  const fx = code(`${SW}fx.js`), view = code(`${SW}view.js`), lab = code(`${SW}lab.js`);
+  const fx = code(`${SW}fx.js`), view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
   assert.doesNotMatch(read(`${SW}fx.js`), /from 'three'/, 'the pure halves are read in Node: three.js is handed in');
   assert.ok(POOL >= 384 && POOL <= 768 && SKID >= 240 && TRAIL >= 32);
   // ONE instanced draw (a fixed pool, flown in its shader — nothing is moved on the CPU after its birth) + its twin by night
@@ -127,7 +127,7 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
   assert.match(fx, /if \(age < 0\.0 \|\| k >= 1\.0\) \{ gl_Position = vec4\(2\.0, 2\.0, 2\.0, 1\.0\); return; \}/, 'a dead sprite draws nothing');
   assert.match(fx, /blending: THREE\.CustomBlending, blendSrc: THREE\.OneFactor, blendDst: THREE\.OneMinusSrcAlphaFactor/, 'light that may cover: a premultiplied blend');
   assert.match(fx, /float cover = max\(vK\.y, vK\.z \* \(1\.0 - uNight\) \* 0\.62\);/, 'by DAY fire covers (added light would wash out on a bright road)');
-  assert.match(fx, /if \(ON\) \{ scene\.add\(sprites, ribbons\); ride\(spritesGlow, sprites, false\); ride\(ribbonsGlow, ribbons, false\); \}/, 'the twins ride (THE GHOSTING\'s rule: both matrices)');
+  assert.match(fx, /if \(ON\) \{ if \(PARTS\) \{ scene\.add\(sprites\); ride\(spritesGlow, sprites, false\); \} if \(SKIDS \|\| TRAILS\) \{ scene\.add\(ribbons\); ride\(ribbonsGlow, ribbons, false\); \} \}/, 'the twins ride (THE GHOSTING\'s rule: both matrices — P4A: each only when its own A/B switch has it on)');
   assert.equal(fx.split('new THREE.ShaderMaterial(').length - 1, 4, 'four materials: the sprites + their twin, the ribbons + their twin (a twin has ITS OWN)');
   // the ribbons: the skids (each wheel's mark glows in ITS SIDE's colour by night) + the tail lamps' light trails, longer with speed
   assert.match(fx, /const k = q < SKID \* 2 \? q % 2 : 2;/); assert.match(fx, /light = \(vK < 0\.5 \? uA : uB\) \* uNight \* 0\.85 \* young \* young;/);
@@ -151,15 +151,17 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
     assert.doesNotMatch(src, /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
   }
   // THE FIRE off = the A/B (P2C's picture): the events + the crash's pose still run
-  assert.match(view, /const FX_ON = fxOn !== false, CHASE = FX_ON && chase !== false, REDUCED = !!reduced;/); assert.match(lab, /fx: q\.get\('fx'\) !== '0', chase: q\.get\('chase'\) !== '0', reduced: REDUCED, road: ROAD_WHOLE \? 'whole' : '', gpu: GPU_OLD \? 'p3a' : '', soft: pinSoft \}\);/);
+  assert.match(view, /const FX_ON = fxOn !== false, CHASE = FX_ON && chase !== false, REDUCED = !!reduced;/); assert.match(lab, /fx: AB\.fire, chase: AB\.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD \? 'p3a' : '', soft: pinSoft, parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water \}\);/);
+  // (P4A: THE FIRE whole off is `?fire=0` now — P3A's old `?fx=0`; `?fx=0` = the sprites alone)
+  assert.match(lab, /parts: !off\('fx'\), fire: !off\('fire'\), chase: !off\('chase'\),/); assert.match(lab, /const off = k => q\.get\(k\) === '0';/);
   // the shared numbers the view reads back are a typed record
   assert.equal(new Set(Object.values(FXN)).size, Object.keys(FXN).length); assert.equal(Math.max(...Object.values(FXN)), FXN.n);
 });
 
 test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BEST, PERFECT on the page, the GEAR UP\'s shockwave, the crash\'s card', () => {
-  const fx = code(`${SW}fx.js`), view = code(`${SW}view.js`), lab = code(`${SW}lab.js`), car = code(`${SW}car.js`), css = read('css/sideways-lab.css');
+  const fx = code(`${SW}fx.js`), view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), car = code(`${SW}car.js`), css = read('css/sideways-lab.css');
   // THE CHASE LIGHTS: the tube on the side of the corner that comes NEXT (the course's own `ps`) pulses toward it
-  assert.match(view, /\{ const al = k \* STEP_M, ps = C\.ps\[k < 0 \? 0 : k & MASK\], c8 = s \* 8;/, 'a tube\'s vertex: the metres along + the next corner\'s side');
+  assert.match(view, /\{ const al = k \* STEP_M, ps = C\.ps\[k < 0 \? 0 : k & MASK\], c8 = slot \* 8;/, 'a tube\'s vertex: the metres along + the next corner\'s side');
   assert.match(view, /float mine = swSide\.x \* step\(vCh\.y, -0\.5\) \+ swSide\.y \* step\(0\.5, vCh\.y\);/, 'the LEFT tube for a left corner, the right one for a right');
   assert.match(view, /fract\(vCh\.x \/ \$\{CHASE_M\.toFixed\(1\)\} - uT \* \$\{CHASE_HZ\.toFixed\(1\)\}\)/, 'the pulses run UP the road (toward the corner)');
   assert.match(view, /const chaseU = \{ value: CHASE \? 1 : 0 \}/);
@@ -172,7 +174,8 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   // YOUR BEST: a gold line at the best run's distance (per device), drawn by the road's own shader; passing it flashes the road ahead
   assert.match(view, /float line = \(1\.0 - smoothstep\(0\.3, 0\.44, bd\)\) \* onRoad, halo = exp\(-bd \/ 2\.4\) \* onRoad \* \(0\.3 \+ 0\.7 \* uNight\);/);
   assert.match(view, /smoothstep\(-2\.0, 6\.0, ahb\) \* exp\(-max\(ahb, 0\.0\) \/ 70\.0\)/, 'the flash lies AHEAD of the car');
-  assert.match(lab, /view\.best\(bestM >= BEST_MIN \? START_AT \+ bestM \* PER_M : -1\);/); assert.match(lab, /if \(r\.distance > bestM\) \{ bestM = r\.distance; try \{ localStorage\.setItem\(BEST_KEY, String\(bestM\)\); \}/);
+  assert.match(lab, /view\.best\(bestM >= BEST_MIN \? START_AT \+ bestM \* PER_M : -1\);/); assert.match(lab, /if \(r\.distance > bestM\) bestM = r\.distance;\s*if \(o\.best && o\.best\.write\) \{ try \{ o\.best\.write\(best, bestM\); \}/);
+  assert.match(lab, /write\(c, m\) \{ try \{ localStorage\.setItem\('sw:lab:best', String\(c\)\); localStorage\.setItem\(BEST_KEY, String\(m\)\); \}/, 'the lab keeps it in this browser');
   // PERFECT on the page: the word under the score for under a second (opacity + transform only, never a layout read), a tally, the OUT card's line
   assert.match(lab, /if \(K\.pf !== shownPf\) \{ shownPf = K\.pf; tallyEl\.textContent = String\(shownPf\) \+ ' PERFECT'; pfEl\.dataset\.k = shownPf & 1 \? 'a' : 'b'; N\[DOM_AT\] = performance\.now\(\); \}/);
   const dur = [...css.matchAll(/\.sw-pf\[data-k='[ab]'\] \{ animation: sw-pf-[ab] ([\d.]+)s/g)].map(m => Number(m[1]));
@@ -183,7 +186,7 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   // GEAR UP: THE BIG BANG at once, the shockwave rings through the clouds BELOW the deck, the wave + the sky's fade (the view's)
   assert.match(fx, /ring\(P\[0\], -26, P\[1\] - 8, 5, 64, 1\.7, neon\.a, 1\.0, 0\); ring\(P\[0\], -26, P\[1\] - 8, 5, 58, 1\.7, neon\.b, 0\.95, 0\.24\);/, 'in the NEW pair\'s colours, 26 m under the road, a little ahead of the car');
   // THE CRASH on the page: the engine has stopped, the picture carries on; the card after 1.5 s — or at a tap
-  assert.match(lab, /state = 'crash'; N\[OUT_AT\] = performance\.now\(\); N\[CLOCK_OUT\] = N\[CLOCK\]; app\.dataset\.state = 'crash';/);
+  assert.match(lab, /setState\('crash'\); N\[OUT_AT\] = performance\.now\(\); N\[CLOCK_OUT\] = N\[CLOCK\];/); assert.match(lab, /const setState = s => \{ state = s; el\.dataset\.state = s; \};/);
   assert.match(lab, /N\[CLOCK\] \+= dt \/ 1000 \* \(state === 'crash' && !REDUCED \? crashScale\(\(now - N\[OUT_AT\]\) \/ 1000\) : 1\);/, 'the slow motion is the whole picture\'s clock');
   assert.match(lab, /if \(state === 'crash' && now - N\[OUT_AT\] >= \(REDUCED \? 600 : CRASH\.card \* 1000\)\) showCard\(\);/);
   assert.match(lab, /const REDUCED = typeof matchMedia === 'function' && matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches;/);
@@ -195,7 +198,7 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
 });
 
 test('THE EVENTS (3B\'s sounds hang on them): ONE bus — fx.on(name, fn); a payload is one object a name, reused', () => {
-  const fx = code(`${SW}fx.js`), lab = code(`${SW}lab.js`), doc = read('docs/sideways.md');
+  const fx = code(`${SW}fx.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), doc = read('docs/sideways.md');
   assert.deepEqual([...EVENTS], ['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash']);
   assert.match(fx, /on\(name, fn\) \{ const c = EVN\[name\]; if \(c == null \|\| typeof fn !== 'function'\) return \(\) => \{\}; handlers\[c\]\.push\(fn\);/, 'fx.on → its off()');
   assert.match(fx, /const EV = \{ popups: \{\}, slide: \{ on: false \}, pop: \{ i: 0, n: 0, big: false, size: 0 \}, scrape: \{ on: false, side: 0 \}, perfect: \{ n: 0, tick: 0 \}, gear: \{ stage: 0, tick: 0, pair: 0 \}, best: \{ m: 0 \}, crash: \{ side: 0 \}, fall: \{\}, splash: \{\} \};/);
@@ -205,7 +208,7 @@ test('THE EVENTS (3B\'s sounds hang on them): ONE bus — fx.on(name, fn); a pay
   assert.match(fx, /function burst\(cls, tick\) \{\s*if \(I\[4\] > 0 && I\[19\] >= BURST\.perfect && cls < BURST\.perfect\) return;\s*const n = popPlan\(C \? C\.sd : 1, tick, cls, PLAN\), t0 = timeU\.value;\s*I\[4\] = 0; I\[19\] = cls;/, 'a new burst REPLACES what was still queued of the last one (bursts never run into each other) — but a release never cuts THE BIG BURST short');
   assert.match(fx, /if \(scr !== was\) \{ I\[8\] = scr \? side : 0; EV\.scrape\.on = scr; EV\.scrape\.side = side; fire\(E_SCRAPE\); \}/, 'scrape: its start + its stop');
   assert.match(fx, /EV\.gear\.stage = d\[DR\.gears\]; EV\.gear\.tick = tick; EV\.gear\.pair = pair; burst\(BURST\.gear, tick\);/, 'gear: fired in the frame that draws the car\'s gearTick — the punch');
-  assert.match(lab, /window\.__sw\.view = view; window\.__sw\.fx = view\.fx;/, 'the lab hands the bus out');
+  assert.match(lab, /api\.view = view; api\.fx = view\.fx;/, 'the lab hands the bus out'); assert.match(lab, /const hook = o\.hook \? \(window\[o\.hook\] = api\) : null;/); assert.match(lab, /hook: '__sw'/);
   // the doc names every event + its payload
   const sec = doc.slice(doc.indexOf('## THE EVENTS'));
   assert.ok(sec.length > 800, 'docs/sideways.md "THE EVENTS"');

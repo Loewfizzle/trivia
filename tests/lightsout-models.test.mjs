@@ -96,7 +96,11 @@ test('A VIEW ONLY: the engine, the lockstep, the net, the replay, the bot never 
   for (const f of ['engine.js', 'lockstep.js', 'net.js', 'replay.js', 'bot.js', 'tuning.js', 'rng.js', 'feel.js'])
     assert.ok(![...read(`${LO}${f}`).matchAll(/from '([^']+)'/g)].some(m => /models|horde|bosses|three/.test(m[1])), `${f} imports no view`);
   assert.ok(!existsSync(new URL(`../${LO}view.js`, import.meta.url)) && !existsSync(new URL(`../${LO}index.js`, import.meta.url)), 'still no cartridge (P4+)');
-  for (const f of ['js/config.js', 'js/games/metas.js', 'js/games/registry.js', 'js/games/preload-graph.js', 'js/app.js']) assert.ok(!/lightsout/i.test(read(f)), `${f} does not name it`);
+  // (SIDEWAYS P4A — a hidden cartridge now: its engine's integer dice ARE js/games/lightsout/rng.js (since P1), so the preload graph names
+  //  exactly that ONE file of LIGHTS OUT — SIDEWAYS's dice, never LIGHTS OUT itself)
+  const loNamed = f => (f === 'js/games/preload-graph.js' ? read(f).replace(/"js\/games\/lightsout\/rng\.js",?/g, '') : read(f));
+  assert.deepEqual(read('js/games/preload-graph.js').match(/lightsout[^"]*/gi) || [], ['lightsout/rng.js'], 'the preload graph names ONE lightsout file: rng.js (SIDEWAYS\'s dice)');
+  for (const f of ['js/config.js', 'js/games/metas.js', 'js/games/registry.js', 'js/games/preload-graph.js', 'js/app.js']) assert.ok(!/lightsout/i.test(loNamed(f)), `${f} does not name it`);
 });
 
 test('ZERO GARBAGE in the frame code (source — the browser\'s sampler is the run-time half): no object made in update · place · spawn · frame · prepare', () => {

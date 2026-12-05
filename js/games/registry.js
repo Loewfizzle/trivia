@@ -27,6 +27,7 @@ const LOADERS = {
   jaywalk: () => import('./jaywalk/index.js'),
   highrise: () => import('./highrise/index.js'),
   freefall: () => import('./freefall/index.js'),
+  sideways: () => import('./sideways/index.js'),   // (P4A — hidden: the owner's live test)
 };
 export const GAME_IDS = Object.freeze(Object.keys(LOADERS));
 export const META = ROWS;
@@ -79,10 +80,10 @@ export function liveKeyFor(game) {
 // of their OWN, best effort: on the old rules a delete of a path they don't know is refused, and inside the atomic start / return it would
 // take the whole write down (OC1: OVERCLOCK's combo marks + READY taps). They're keyed by the match, so a leftover never leaks into the next.
 // Once the owner has re-published, a later pass may move them into ALL_PLAYER_NODES.
-export const NEW_PLAYER_NODES = ['ocm', 'ocnext', 'jw', 'hr', 'ff'];
+export const NEW_PLAYER_NODES = ['ocm', 'ocnext', 'jw', 'hr', 'ff', 'sw'];
 // (FR7 FIXES B: a play's proof — report.js#PROOF_TREES; kept at the walk back, wiped at the next start)
-export const PROOF_NODE_LIST = Object.freeze(['prism', 'oc', 'ocm', 'jw', 'hr', 'ff']);
+export const PROOF_NODE_LIST = Object.freeze(['prism', 'oc', 'ocm', 'jw', 'hr', 'ff', 'sw']);
 // (HIGH RISE S4B — THE LIVE LOCK: the proof trees the host may delete only once his own GO in them is 10 min old — core/room-logic.js#proofUnlocked)
-export const LOCKED_PROOF_NODES = Object.freeze(['jw', 'hr', 'ff']);
+export const LOCKED_PROOF_NODES = Object.freeze(['jw', 'hr', 'ff', 'sw']);   // (SIDEWAYS P4A: its `sw` block = a copy of `ff`'s, the host-delete lock too)
 // Every player-writable node any game uses; wiped when a match starts or ends.
 export const ALL_PLAYER_NODES = ['boards', 'answers', 'targets', 'oc', 'lies', 'votes', 'pulse', 'golf', 'agclue', 'agready', 'agpin', 'agvote', 'agguess', 'prism', 'prismq', 'prismcall', 'slip', 'slipcall', 'glready', 'glshot', 'glres', 'glcall', 'hslock', 'rrpub'];

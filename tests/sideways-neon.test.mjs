@@ -147,7 +147,7 @@ test('COSMETIC ONLY: the engine, the replay and the hash never read the neon —
 });
 
 test('EVERY NEON IS A UNIFORM (the view, as source): a GEAR UP writes colours — nothing is rebuilt; THE WAVE; ?neon= pins one', () => {
-  const view = read(`${SW}view.js`), world = read(`${SW}world.js`), lab = read(`${SW}lab.js`);
+  const view = read(`${SW}view.js`), world = read(`${SW}world.js`), lab = (read(`${SW}lab.js`) + read(`${SW}stage.js`));
   assert.doesNotMatch(view, /\bPINK\b|\bCYAN\b|0xff3fc0|0x2fe9ff|uPink|uCyan/, 'the view names no pink, no cyan');
   // the pair's colours: made once, copied into uniforms that are already there
   assert.match(view, /const PAIRS = NEONS\.map\(n => \(\{ a: new THREE\.Color\(n\.a\), b: new THREE\.Color\(n\.b\), da: new THREE\.Color\(n\.da\), db: new THREE\.Color\(n\.db\) \}\)\);/);
@@ -180,6 +180,9 @@ test('EVERY NEON IS A UNIFORM (the view, as source): a GEAR UP writes colours �
   const paint = view.slice(view.indexOf('  function paintStage(stage, fade) {') + 36, view.indexOf('  // ---- the window: the road\'s samples'));
   assert.ok(paint.length > 1500); assert.doesNotMatch(paint.replace(/\/\/.*$/gm, ''), /=>|\bnew \w|`|\.map\(|\.push\(|=\s*\[[^\]]|\.clone\(/, 'paintStage: no closure, no new, no list, no clone');
   // the lab: ?neon=1..N pins one; the wave runs at every GEAR UP
-  assert.match(lab, /const pinNeon = \/\^\[1-9\]\$\/\.test\(q\.get\('neon'\) \|\| ''\) && Number\(q\.get\('neon'\)\) <= NEONS\.length \? Number\(q\.get\('neon'\)\) - 1 : -1;/);
+  // (P4A: the run is the shared stage's — it reads the pin on the lab only; the lab's panel + the view each hold it to the palettes there are)
+  assert.match(lab, /const pinNeon = LAB && \/\^\[1-9\]\$\/\.test\(q\.get\('neon'\) \|\| ''\) \? Number\(q\.get\('neon'\)\) - 1 : -1;/);
+  assert.match(lab, /const pinNeon = \/\^\[1-9\]\$\/\.test\(q\.get\('neon'\) \|\| ''\) && Number\(q\.get\('neon'\)\) <= NEONS\.length \? Number\(q\.get\('neon'\)\) - 1 : -1,/);
+  assert.match(view, /const NEON_PIN = Number\.isInteger\(neonPin\) && neonPin >= 0 && neonPin < NEON_PAIRS \? neonPin : -1;/);
   assert.match(lab, /neon: pinNeon, flash: SOFT \? 0\.35 : 0\.9,/, 'P3A: the wave\'s front is THE BRIDGE\'s FLASH — bright; ?gear=soft = P2C\'s');
 });

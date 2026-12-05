@@ -21,14 +21,14 @@ export function canSendFile(file) { try { return !!(file && typeof navigator !==
 const hold = () => { try { globalThis.__nsShareAt = Date.now(); } catch { /* fine */ } };
 
 /** a canvas → { blob, file } (a PNG) — the canvas is freed after (5.8 MB a card) → null: this phone can't */
-export function pngOf(cv) {
+export function pngOf(cv, name = PIC_NAME) {   // (P4A: SIDEWAYS's card names its own file)
   return new Promise(res => {
     try { cv.toBlob(b => res(b), 'image/png'); } catch { res(null); }
   }).then(blob => {
     try { cv.width = cv.height = 0; } catch { /* fine */ }
     if (!blob) return null;
     let file = null;
-    try { file = new File([blob], PIC_NAME, { type: 'image/png' }); } catch { /* an old WebView: no File — the picture is shown */ }
+    try { file = new File([blob], name, { type: 'image/png' }); } catch { /* an old WebView: no File — the picture is shown */ }
     return { blob, file };
   }, () => null);
 }
@@ -69,9 +69,9 @@ export function sendPicture(r) {
 export const WARM_MS = 450, WARM_MAX_MS = 1200;
 const idle = fn => setTimeout(() => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: WARM_MAX_MS - WARM_MS }) : aFrame().then(fn)), WARM_MS);
 const aFrame = () => new Promise(r => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => setTimeout(r, 0)) : setTimeout(r, 16)));
-export function prepPicture(make) {
+export function prepPicture(make, name = PIC_NAME) {
   let p = null, got = null, busy = false;
-  const build = () => (p ||= Promise.resolve().then(make).then(cv => (cv ? aFrame().then(() => pngOf(cv)) : null)).catch(e => { console.warn('[freefall share] build', e); return null; }).then(r => { if (r) got = r; else p = null; return r; }));
+  const build = () => (p ||= Promise.resolve().then(make).then(cv => (cv ? aFrame().then(() => pngOf(cv, name)) : null)).catch(e => { console.warn('[freefall share] build', e); return null; }).then(r => { if (r) got = r; else p = null; return r; }));
   const done = x => { busy = false; return x; };
   return {
     warm() { idle(build); },

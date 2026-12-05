@@ -1,13 +1,15 @@
 # SIDEWAYS — the game's doc
 
-**NOT A GAME YET.** P1 + P2A + P2B + P2C + P3A + P3B (Dec 3 – 4 2026) = THE FEEL LAB only: the engine, the sim, one open test page. No GAMES row, no meta, no
-cartridge, no proof node, no server code. The owner's decisions: `docs/games/plan.md` "SIDEWAYS (Dec 3)" + "SIDEWAYS — the owner's
+**A HIDDEN CARTRIDGE (P4A, Dec 4 2026) — THE OWNER'S LIVE TEST ONLY; THE SWITCH OFF (judged, never counted).** P1 – P3B built THE FEEL
+LAB; P4A = THE GAME: SOLO (the stage shared by the lab, /sideways-play + the cartridge; the proof `sw`; the judge; the end screen; the share
+card; THE NEON MARK). 4B = THE MATCH (ghosts on one road, spectate, the settle) + THE CONTROLLER. The owner's decisions: `docs/games/plan.md` "SIDEWAYS (Dec 3)" + "SIDEWAYS — the owner's
 decisions after P1 (Dec 3)" + "SIDEWAYS — the owner's verdict after P2A (Dec 3)" + "… after P2B (Dec 4)" + "SIDEWAYS — the owner's
-notes after P2C (Dec 4)" + "SIDEWAYS — after P3A + the sound (Dec 4)". Game id `sw` (CSS prefix `sw-`; the code's folder is `js/games/sideways/` — `sw.js` at the root is the
+notes after P2C (Dec 4)" + "SIDEWAYS — after P3A + the sound (Dec 4)" + "SIDEWAYS — after P3B (Dec 4)". Game id `sw` (CSS prefix `sw-`; the code's folder is `js/games/sideways/` — `sw.js` at the root is the
 service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| P4A — THE GAME: SOLO | Dec 4 2026 | `docs/games/passes/sideways-p4a.md` | **THE HITCH HUNT** (`?fps=2` THE BREAKDOWN + THE UPLOAD METER; the A/B switches `?road=static · ?skid=0 · ?trails=0 · ?fx=0 · ?fire=0 · ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0`; THE ROAD'S RING — a window's move writes its 8 new samples, never the window; ranged uploads for the sprites, the ribbons, the blocks: **87 → 3 KB a frame by night, 59 → 2.5 by day**) · the new GEAR UP (car sounds under the engine; `?gear=`) · the lab's SOUND ON / OFF · **THE STAGE** (`stage.js` — the lab's loop, shared) · THE HIDDEN CARTRIDGE (`index.js` · `screen.js`) · THE NEON MARK (BACKFIRE) · /sideways-play · THE PROOF (`sw`) + THE JUDGE (`api/_lib/sideways.js`) + THE HOLD (SW_HOLD) + THE COPYCAT (ready for 4B) + THE SWITCH OFF · the board `sideways-solo` + AVG · THE END SCREEN + THE SHARE CARD · HOW TO PLAY + the credits |
 | P3B — THE SOUND + THE STUTTERS | Dec 4 2026 | `docs/games/passes/sideways-p3b.md` | **THE STUTTERS** (the owner's iPhone: 40 long frames in a 56 s day run): THE ROAD IN SLICES (the next window built ahead, a slice a frame, into the OTHER set of buffers — the frame that needs it only swaps) · the GPU's cost a frame cut with the canvas still @3 (the day's shadows 16 → 4 reads a pixel, the soft pass at the CSS size, the backdrop drawn last, one sky picture read) · THE SOFT LEVELS + THE SOFT RULE (repeated GPU-side long frames step the soft pass + the glow down FIRST, at once; the canvas's sharpness only after) · the meter's `40 of 3,382` · **THE SOUND** (`sfx.js` + `sounds.js` on the site's shared audio engine: the engine + the drift screech + the scrape as loops, the grip chirp, the backfires — four files mixed, never two alike, THE BIG BANG —, a corner's rising note, PERFECT's shimmer, GEAR UP (+ its reversed take started early: `?gear=rev`), the pop-ups, YOUR BEST, THE CRASH's clang + glass, the fall, the splash; ONE MIX table; the music by the look, ducked under GEAR UP + the crash; every sound decoded before the first drive; THE DOOR) |
 | P3A — THE FIXES + THE FIRE | Dec 4 2026 | `docs/games/passes/sideways-p3a.md` | **THE FIXES:** TWO THUMBS only (ONE THUMB + the setting gone; LOG V4) · the billboards removed · THE BRIDGE solid (no fade under the arch + crown) · THE TITLE (a dark band behind the logo in both looks, everything below the car, no setting, a warm neon pair) · SIDEWAYS's ACCENT = ELECTRIC VIOLET `#7614f5` · **THE FIRE** (`fx.js`: ONE pool of GPU sprites + ONE mesh of ribbons — THE BACKFIRE's flame patterns, tyre smoke, barrier sparks, glowing skid marks, light trails, chase lights, embers) · **THE MOMENTS** (PERFECT — judged by the engine, in the replay + the hash · GEAR UP's shockwave + big bang · THE POP-UP HEADLIGHTS · YOUR BEST's gold line · THE CRASH: through the barrier, slow motion, the drop through the clouds, the splash) · **THE EVENTS** (one bus for 3B's sounds) |
 | P1 — THE FEEL LAB | Dec 3 2026 | `docs/games/passes/sideways-p1.md` | the pure integer engine (the baked direction table, THE COURSE, THE DRIFT, THE REPLAY), THE SIM + the ghost bots, /sideways-lab (the input, the view by day + night, THE FEEL METER, the switches, THE REPLAY LINE), the real car |
@@ -40,6 +42,11 @@ js/games/sideways/fx.js       THE FIRE (P3A) — the sprites' pool + the ribbons
 js/games/sideways/sounds.js   THE SOUNDS' TABLE + THE MIX (P3B) — PURE: the list, ONE table of levels, a pop's file, a corner's note, the engine's
                               pitch, the screech's level, when the reversed GEAR UP starts. No audio, no DOM (the unit tests read it)
 js/games/sideways/sfx.js      THE SOUND's PLAYER (P3B) — on the site's shared audio engine: the voices, the three loops, the handlers on THE EVENTS
+js/games/sideways/stage.js    THE STAGE (P4A) — the run on a page: the input, the loop, the view, the sounds, the HUD, the title, the crash, THE
+                              CLOCK + THE HOLD (the cartridge), `?fps=` THE BREAKDOWN + THE UPLOAD METER, the A/B switches, the hero frame (shot)
+js/games/sideways/ranges.js   THE UPLOAD RANGES (P4A) — ranged(attr) (zero garbage) + uploadMeter (the bytes + calls a frame). No three.js
+js/games/sideways/{index,screen,director,logic,proof,lines,meta,final,endscreen,card,share,play}.js  THE GAME (P4A — "THE GAME" below)
+api/_lib/sideways.js · sideways-play.html · css/sideways.css · tests/sideways-proof.test.mjs · tests/integration/e2e-sideways.mjs + sideways-uploads.mjs
 js/games/sideways/sound-data.js  THE SOUNDS' NUMBERS — GENERATED (scripts/build-sideways-assets.py --only=audio): seconds, loops, the hit, levels
 js/games/sideways/world.js    THE WORLD's SHAPES (P2C) — Deco BLOCKS (one instanced unit box): THE BRIDGE's template for every stage row, the
                               six tower variants, the blocks' shaders, the windows' picture. No three.js of its own (the unit tests read it)
@@ -731,7 +738,7 @@ the hash never hear any of it.
 | THE SCRAPE | `scrape` on / off | `scrape-loop.mp3` | its loop in while the car's corner is on the barrier, **a quick fade out** (90 ms) |
 | A CORNER CLEARED | the engine's count (the lab's `corner`) | `corner-blip.mp3` | SOFT + short, **rising a step through each stage** (a major pentatonic from an octave under the file's note), back to its first note at every GEAR UP |
 | PERFECT | `perfect` | `corner-blip.mp3` × 3 | a short bright shimmer — the blip itself a fifth, an octave and an octave + a fifth up, 55 ms apart (no file of its own) — over the corner's note; THE BIG BACKFIRE with it is THE FIRE's own burst |
-| GEAR UP | `gear` | `gear-up.mp3` (the default) · `gear-up-rev.mp3` (`?gear=rev`) | the default: its punch on the `gear` tick. **`?gear=rev`: the reversed take is STARTED EARLY** — its punch is at its END (1.242 s in: `sound-data.js` `hit`), so it starts when the road says the shift is that far off (`sounds.js#gearIn`: the first sample ahead whose `pg` steps, by the car's own speed), scheduled on the audio clock to the sample; the forward take is not played over it. The music ducks briefly under either |
+| GEAR UP | `gear` | P4A — CAR SOUNDS: `gear-shift.mp3` (the upshift — the default, with `gear-blowoff.mp3` softly at its start) · `gear-shift-b.mp3` (`?gear=shift-b`) · the blow-off alone (`?gear=blowoff`) · `?gear=none` | on the `gear` tick, MIXED UNDER THE ENGINE (the upshift −26 dB, the blow-off −32 dB — the P3B synth take sat at −8 dB, the loudest thing in a run: the owner, "loud + out of place"). The take is `sounds.js#GEAR_TAKES`; the music ducks briefly under it. P3B's `gear-up.mp3` + `gear-up-rev.mp3` + `?gear=rev` are GONE |
 | THE POP-UPS | `popups` (night starts only) | `pop-ups.mp3` | |
 | YOUR BEST | `best` (once a run) | `new-best.mp3` (JAYWALK's — reused, not copied) | |
 | THE CRASH | `crash` | `rail-hit.mp3` + `shatter.mp3` (FREEFALL's — reused) · `?crash=b`: + `crash-b.mp3` (sfx-crash) instead | **a heavy clang + breaking glass**, the glass a moment later + a touch lower (under the clang — never a dropped drink); the engine + the screech cut; the music ducks |
@@ -750,7 +757,7 @@ the hash never hear any of it.
 | `corner` | 0.16 | −26.5 dB | the softest one-shot: hundreds a run |
 | `pop` | 0.33 · 0.47 · 0.67 · 0.88 | −20 · −17 · −14 · −8.6 dB | small · a pop · a big pop · THE BIG BANG (`trail` 0.27: backfire-3, −22 dB) |
 | `perfect` | 0.3 | −21 dB | over a corner's note |
-| `gear` | 1.1 | −8 dB | the loudest thing in a run |
+| `gear` · `gearB` · `gearBlow` · `gearBlowAlone` | 0.32 · 0.26 · 0.18 · 0.32 | −26 · −26 · −32 · −27 dB | P4A: UNDER the engine's bed (it was 1.1 / −8 dB) |
 | `popups` | 1.0 | −16 dB | |
 | `best` | 1.2 | | |
 | `rail` | 1.0 | −10.5 dB | + `glass` 0.7 (`glassB` 0.5) |
@@ -780,7 +787,7 @@ the hash never hear any of it.
   cut to one pop + levelled. CC0 (Freesound; courtesy lines): the engine — "car rev.wav" by erik90 · the screech — "Chrysler LHS
   tire squeal 04" by audible-edge · the chirp — "tire_skid_02" by loganzsound · backfire-1 + the scrape + the rail hit — Pól ·
   backfire-2 — "BACKFIRE.ogg" by CeebFrack · backfire-3 — "Car Antilag" by modusmogulus · the fall — "FallingWhoosh3" by Huglex ·
-  the splash — "Big Water Splash" by qubodup · the crash's other glass — "car crash long 1" by Logicogonist. GEAR UP + the corner's
+  the splash — "Big Water Splash" by qubodup · the crash's other glass — "car crash long 1" by Logicogonist. GEAR UP (P4A): "G13.2-02-Sports Cars Race.wav" by craigsmith · "Car Acceleration Drive By.wav" by alexftw123 · "Turbo Spooling and Blow Off.WAV" by EwanPenman11 (Freesound, CC0). The corner's
   note: made for this game.
 - **THE LAB:** the panel's **SOUND line** (ON / OFF + the site's setting, how many sounds are decoded, GEAR UP's take — with
   `?gear=rev`: how far off the shift its punch landed —, the crash's glass, the song, **each event's last play + its count**) + the
@@ -1091,13 +1098,90 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
     exactly the signs its samples' `pt` say and a lamp a side every 48 m; every sign on the OUTSIDE of its corner; nothing loaded or
     compiled as they come up the road; the draw calls; the chevrons' picture.
 
-## WHAT IS NOT BUILT (on purpose — the lab comes first)
-A GAMES row / meta / cartridge · the proof node (`docs/match-kit.md` "THE PROOF TREE" — the engine's run + replay are its shape, nothing
-is wired) · ghosts on one seed (a match) · the controller (TWO THUMBS in the kit — with the matches pass) · OBSTACLES + BEST STREAK
-(the owner: later, maybe) · JET FLY-BYS (on hold) · THE NEON MARK (the games-list icon: the owner picks from new sketches) ·
-the music on the console's STATION (the lab shuffles a deck on the device: it makes no server call) · a credits screen for the two CC BY sounds + the car (the lab's panel holds them for now) ·
-the end screen, the board, a GEAR UP cue on the HUD · the
-title's home in the real game (the lab holds it for now) · YOUR BEST from the player's account (per device for now).
+## THE GAME (P4A — the owner's brief: "SIDEWAYS — PASS 4A: THE GAME: SOLO"; FREEFALL F4A / F4B / F5B / FIX C are the model, step by step)
+- **THE STAGE** (`stage.js` — `createStage(root, o)`): P1 – P3B's lab loop moved WHOLE (the input, the frame loop, the view, the sounds,
+  the HUD, the title, the crash, the stutter meter, the warm-up) — ONE copy for the three places a run is driven: THE LAB (`lab.js` adds its
+  panel + switches + credits + its own OUT card), THE TEST PAGE (`play.js`), THE CARTRIDGE (`screen.js`). What a place adds comes through
+  `o` (the switches, the lab's own, YOUR BEST, THE GO, THE HOLD, the end). **THE CLOCK (the cartridge):** with `o.go` the run runs ON THE
+  SERVER's CLOCK — tick n at GO + 600 ms + n / 60 s (the proof's speed check); every tick the clock says is due runs (never ahead, never
+  dropped); the lab keeps its own way (a stall's time dropped). **THE HOLD:** the page hidden holds a SOLO run at its tick (PAUSED · 3 · 2 ·
+  1 back, its way back STAMPED by the server — FREEFALL's); 3 a run; past them the run goes on unseen (back = the ticks owed, at once).
+- **THE HIDDEN CARTRIDGE** (`index.js` — THE CONTRACT; `screen.js` the view; a `preview` GAMES row = THE OWNER'S LIVE TEST, labelled TEST,
+  nobody else sees it; one metas.js row: SOLO · LOOKS day + night · ACCENT `#7614f5` · MUSIC `mood:late` by night / `mood:day` by day ·
+  OWN_VICTORY_SOUND false). Loaded on demand, never in the boot (the per-game budget: 23 modules / 325 KB past the boot, its line 27 / 375).
+  A room of two can not start it (4B). THE START: the title stands on a STAND-IN road; the TAP writes GO (THE STAMP + a transaction,
+  `highrise/go.js#soloGo`) → the run's seed = `logic.js#seedOf(code, matchId, GO)` — picked by the server's time AFTER the tap (nobody can
+  shop for a road) — laid behind THE DIP (the screen darkens 0.13 s, the road is swapped, it comes back), tick 0 = GO + 600 ms. A GO answered
+  more than 2.5 s late / refused / no line → the run PLAYS on its own seed and SAYS "NOT COUNTED — …" (FREEFALL's words). PLAY AGAIN = the
+  console's INSTANT AGAIN (a new match; the stage parked warm; back on the title).
+- **THE NEON MARK** (`core/marks.js` `sideways` — the owner's BACKFIRE sketch, far left: a royal-blue wedge car, red tyres, an orange →
+  yellow → white-hot flame, violet speed lines): the sketch's own tubes, moved (+2.5, +5) to the box's middle; `GAME_ACC` `#9a5cff`. The
+  PLAY shelf, PICK A GAME, HOW TO PLAY's tab (SW). Its tile (`ui/game-art.js`) waits for the go-live (registration: SIDEWAYS_WAITS).
+- **THE TEST PAGE** `/sideways-play` (FREEFALL's /freefall-play is the model): the real screen — the title, the run, the end screen —
+  **TEST PAGE — NOTHING COUNTS YET**: zero server calls (THE DOOR), YOUR BEST = this phone (`sw:play:best` + `sw:play:bestm`), its own ☰
+  (SOUND ON / OFF · HOW TO PLAY). The A/B switches + `?fps=` are read here too (the owner's iPhone hunt). The lab stays the tuning page.
+- **THE PROOF** (`proof.js` — THE PROOF TREE's node `rooms/{CODE}/sw/{matchId}/{uid}`: go · rs (`v4`) · c/{i} { s, at } · h/{0..2} ·
+  e { c, t, w }): THE PACKED LOG = a marker + the ticks since the event before in base 36 — `.` let go · `-` LEFT · `+` RIGHT · `!` a hold —
+  the rules' own alphabet; every input change is FINAL at once; the writer is the kit's (`kit/proof-writer.js`, 250 ms flushes).
+  **THE CLOCK CHECK = FREEFALL's, ONE copy** (`kit/proof-clock.js#makeClock` — moved verbatim; freefall/proof.js uses it).
+- **THE JUDGE** (`api/_lib/sideways.js` → `/api/report`'s proof path, `PROOF_GAMES.sideways`): the server REPLAYS the node with THE SAME
+  ENGINE (`engine.js#replay`) → corners · perfects · the out tick · the hash; the phone's `e` is never read. REFUSED: no GO · another rule
+  set · a bad / holed / non-canonical chunk · more chunks than its clock allows · AHEAD of the clock · more than 3 holds · **THE THUMB**
+  (more than 20 input changes in any second — past a real thumb; every sim skill + THE ACE stay under it) · an event after the out. A log
+  BEHIND the clock / past a hold with no way back is CUT (counted to its last on-time event, the last input then held). THE JUDGE = THE
+  CLIENT: 240 seeds (four skills) in Node (`tests/sideways-proof.test.mjs`) + the cartridge end to end (`e2e-sideways.mjs`: 60 corners · 15
+  perfects, judge == phone); the engine itself is Node = Chromium = WebKit (`sideways-cross.mjs`).
+- **THE HOLD (review) + THE COPYCAT** (FREEFALL FIX C): `match-report.js#SW_HOLD` — a run with 50 %+ of 30+ corners PERFECT, or 600+
+  corners, is HELD (the XP paid; no board row, no AVG; /admin's HELD LIST) — THE ACE (a script, 69 % perfect) is held, no great / decent /
+  first-timer sim run is. THE COPYCAT (`copyScore` / `isCopy` — the input events at the same tick ± 2) is built + tested; it bites in 4B's
+  MATCH (a solo run's road is its own: a copied log drives another road).
+- **THE SWITCH OFF** (`SIDEWAYS_COUNTS = false` — FREEFALL F4A's): judged → `would_count` + the would-award, NOTHING written; the emulators'
+  flip `testSidewaysCounts` tests the ON path (the e2e: the record + YOUR BEST). The board `sideways-solo` (MOST CORNERS · CORNERS, AVG
+  { 14 days, from 5 }) is wired + its tab hidden (`HIDDEN_TABS` — the owner's phone only).
+- **THE END SCREEN** (END-SCREEN STANDARD A + THE END-SCREEN BOARD — the console's, never a copy): `END_BOARD = { b: 'sideways-solo',
+  word: 'CORNERS', avg: true }`; the body (`endscreen.js`): the DRIFT logo on its dark plate (the picture is light on pure black: shown with
+  `mix-blend-mode: screen`) · SOLO · OFF THE ROAD · the big number · CORNERS · ONE small gold line "N PERFECTS" · YOUR BEST n · AVG n (a NEW
+  BEST: its own line, the AVG under it) · the switch-off line WOULD COUNT · n CORNERS · +XP · the board · the foot (PLAY AGAIN in the violet
+  bar · SHARE | HOME). The lab's OUT card stays in the lab only.
+- **THE SHARE CARD** (`card.js` — the owner's approved mockup, `Downloads\NEON\sideways-p4a\share-card-mockup.png`): 1080 × 1350, the DRIFT
+  logo · SOLO · THE HERO FRAME in a rounded violet neon frame · the number · CORNERS · the gold "N PERFECTS · NEW BEST" · NEONSPEAKEASY.COM.
+  THE HERO FRAME is STAGED (FREEFALL F5A's way — `stage.js#shot` → `view.shot`): the run REPLAYED to its DEEPEST DRIFT, the car drawn there
+  once more for the card alone (the camera snapped, cropped round the car, no shake, YOUR BEST's line + THE FIRE's moving bits left out — so
+  NO FLAMES in it yet), copied out of the canvas at the END (the crash is on screen — never a frame of a run). The picture only (FREEFALL's
+  `send.js`): drawn + encoded while the end screen is read; the tap shares ONE PNG.
+- **HOW TO PLAY** (`ui/help.js` RULES.sideways — short, two sections, a drawing each) + **THE CREDITS** (`ui/credits.js` — the SIDEWAYS
+  group: the four CC BY lines + the CC0 thank-yous; shown where the game is playable).
+
+## THE HITCH HUNT (P4A — the owner's iPhone after P3B: ~1.7 % of frames 25 – 35 ms, our code ~1 ms — the GPU wait; FREEFALL ~3 – 5× fewer)
+- **`?fps=2` — THE BREAKDOWN** (FREEFALL FIX B's, in the stage — the lab + the test page): each hitch = OURS (update · build · submit of
+  the frame before) / BUSY (a 4 ms ping that could not run) / WAIT (the GPU, the compositor) + **THE UPLOAD METER** (`ranges.js` — the
+  bytes + calls handed to the GPU a frame: bufferData / bufferSubData / texImage / texSubImage, counted). `?fps=1` = the hitches only.
+- **THE A/B SWITCHES** (each ONE moving system off, named at the head of the line — a screenshot says which were on): `?road=static` (ONE
+  1.5 km window laid once — no road upload in the first ≈ 50 s; past it no road is drawn) · `?skid=0` · `?trails=0` · `?fx=0` (the sprites)
+  · `?fire=0` (THE FIRE whole — P3A's old `?fx=0`) · `?chase=0` · `?clouds=0` · `?water=0` · `?hud=0` (no HTML over the canvas in a run —
+  FREEFALL FIX D found its iPhone stutter THERE) · `?gear=…`.
+- **WHAT WAS CUT** (measured on the beelink: `tests/integration/sideways-uploads.mjs` — a wrapper on WebGL2's own methods, so it reads ANY
+  build: the "before" = P3B's code in a worktree): **THE ROAD's RING** — sample k lives in slot k mod NS, the index rows laid twice over, a
+  window = ONE draw range: a window's move writes its 8 new samples into the set that is not on screen (+ the 8 it missed), never the
+  window (P3B rebuilt all 544 samples — ≈ 250 KB — every 4 m); a set being written holds no window until its swap (a half-written set is
+  never reused — that was a 665 KB frame) · **the sprites** upload the sprites a frame wrote (P3A: the whole 45 KB pool on every emitting
+  frame) · **the ribbons** a frame's new pieces (P3A: all 47 KB on every frame of a slide AND every night frame at speed) · **the blocks**
+  only as far as a layout uses them · ranges with ZERO GARBAGE (`ranges.js#ranged`: an array-like of records made once).
+  | 30 s of a ghost, 390 × 844 @3 | night: KB a frame · calls · the most · frames over 64 KB | day |
+  | --- | --- | --- |
+  | P3B (before) | 86.9 · 5.0 · 411 KB · 661 of 1,805 | 58.8 · 2.7 · 454 KB · 478 of 1,814 |
+  | P4A (after) | ≈ 3.0 · 5.9 · 87 KB · 1 (the bridge's one copy a stage) | ≈ 2.5 · 2.6 · 85 KB · 1 |
+- **WHAT ONLY THE iPHONE CAN CONFIRM:** whether the 25 – 35 ms frames were the uploads (iOS's GL on Metal copies a buffer written while a
+  frame may still read it) or the HTML HUD (FREEFALL's finding) or Safari's own — `?fps=2&hud=0`, `?road=static`, `?fx=0` … tell them apart.
+
+## WHAT IS NOT BUILT (P4A — THE GAME: SOLO is; these wait)
+THE MATCH — ghosts on one road, spectate, the settle, THE COPYCAT wired (4B) · THE CONTROLLER (4B) · the tile (`ui/game-art.js`) + THE
+BOARD's tab + the smoke start (the go-live) · THE SWITCH ON (the go-live) · flames in the share card's hero frame · OBSTACLES + BEST STREAK
+(later, maybe) · JET FLY-BYS (on hold) · a GEAR UP cue on the HUD.
 
 ## THE RULES FROM CLAUDE.md (moved Dec 4 — P3B, the file's size: the text CLAUDE.md held, verbatim)
 - SIDEWAYS (not in GAMES — the lab): the engine PURE + INTEGERS ONLY (the direction table is BAKED); a run = seed + its table + its input events (TWO THUMBS, the only steering); PERFECT is the ENGINE's (the result, never the taps — in the replay + the hash); a corner's radius ≥ 1.15 × the car's own circle + THE ACE never out; a glow TWIN carries its original's world matrix in BOTH matrices + has ITS OWN material; `sky-data.js` is GENERATED; the car's CC BY credit ships with it; THE WORLD stands where `scenery.js` (PURE) says — f(the course); THE FIRE (`fx.js`) is a VIEW — ONE sprite pool + ONE ribbon mesh, nothing over the road ahead, the sounds hang on ITS EVENTS (`fx.on`); THE NEON = a PAIR from the seed (`neonAt`, a tested table a sky; the title's a warm one), every neon a UNIFORM → docs/sideways.md.
+
+## THE RULES FROM CLAUDE.md (moved Dec 4 — P4A, the file's size: the two lines CLAUDE.md held, verbatim)
+- SIDEWAYS (not in GAMES — the lab): the engine PURE + INTEGERS ONLY; a run = seed + its table + its input events (TWO THUMBS); PERFECT is the ENGINE's; a glow TWIN rides in BOTH matrices + has ITS OWN material; THE WORLD = f(the course) (`scenery.js`); THE FIRE (`fx.js`) is a VIEW — the sounds hang on ITS EVENTS; every neon a UNIFORM → docs/sideways.md (moved Dec 4).
+- SIDEWAYS P3B: THE SOUND = `sounds.js` (ONE MIX table, pure) + `sfx.js`; `sound-data.js` is GENERATED; a loop's file is PADDED; every sound decoded BEFORE the first drive; THE ROAD IN SLICES into the OTHER buffer set; THE SOFT LEVEL steps before the canvas's sharpness; the lab holds THE DOOR → docs/sideways.md "THE SOUND" · "THE STUTTERS".

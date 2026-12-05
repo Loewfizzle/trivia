@@ -10,7 +10,7 @@
 //   two     (P3A — it was `steer`) TWO THUMBS, the only steering: driven by REAL touches → replay = live in the page AND in Node; the half
 //           of the screen is the side, the log carries it, the guide shows and goes after the first presses; no setting, ?steer= not read
 //   ghost   (P2B) THE GHOSTING: no glow away from a visible tube — the finished picture read back, 390 / 402 / 430, a run's first seconds
-//           + the OUT card; the test SEES P2A's ghost (?glow=p2a); a wall across the road hides its tubes' glow (?fx=0: the tubes' own colours)
+//           + the OUT card; the test SEES P2A's ghost (?glow=p2a); a wall across the road hides its tubes' glow (?fire=0: the tubes' own colours)
 //   road    (P2B) THE ROAD DRESSED: the asphalt + concrete pictures + the lamp + sign models in before the first drive; THE CHEVRONS stand
 //           where the course's `pt` samples say (the outside of sharp corners + hairpins, arrows the way the corner bends); the lamps
 //           48 m a side, staggered; day = real shadows, night = pools + gloss; the draw calls; nothing loaded or compiled in a run
@@ -28,14 +28,14 @@
 //           tube's own pixels against what lies just outside its barrier (ΔE, CIE Lab) — a pair scenery.js allows on a stage must stay
 //           clear of that stage's sky, clouds and sea (+ the 32 shots: LOOK at them); THE PROGRESSION — the pair of every stage is the
 //           seed's (scenery.js#neonAt), a new one a GEAR UP; THE WAVE — the new pair runs up the bridge (read off the picture: new
-//           behind the front, old ahead); ?neon= pins one; nothing compiled, nothing loaded; the day's pastels (?fx=0: the tubes' own colours)
+//           behind the front, old ahead); ?neon= pins one; nothing compiled, nothing loaded; the day's pastels (?fire=0: the tubes' own colours)
 //   title   (P2C; P3A) THE TITLE SCREEN, both looks, 390 / 402 / 430 + 1440 × 900: THE LOGO at its own size over a soft DARK BAND right
 //           across the screen (read off the finished picture, the bloom in it: the scene behind the word dimmed, never a hard edge,
 //           nothing changed outside it), the car clear in the middle, everything else BELOW it — NOTHING over the car; ONE violet bar
 //           (never a pill), no steering setting; the title's neon pair a warm one; the pop-up headlights down until the tap
 //   fx      (P3A) THE FIRE + THE MOMENTS + THE EVENTS: a ghost's whole run heard on the bus (popups · slide · pop · scrape · perfect ·
 //           gear · best · crash · fall · splash, each with its payload), the sprites + the ribbons drawn + their twins riding, nothing
-//           compiled or loaded, the draw calls before (?fx=0) → after, YOUR BEST's gold line, reduced motion, the busiest moments at
+//           compiled or loaded, the draw calls before (?fire=0) → after, YOUR BEST's gold line, reduced motion, the busiest moments at
 //           4× CPU (a whole run, its GEAR UP, THE CRASH) + THE SHOTS (the canvas at the very frame of each moment — LOOK at them)
 //   shots   390 / 402 / 430 upright, day AND night, EVERY SKY STAGE (24 shots — LOOK at them: the road must read crisply against each)
 //           + 1440 × 900, a bridge, the GEAR UP mid-fade, the guide, the box car, the panel, the OUT card
@@ -303,9 +303,11 @@ if (want('two') || want('steer')) {
   const t = await open('seed=7&panel=1');
   ok(await waitFor(t.p, READY), 'TWO THUMBS: the panel');
   await sleep(300);
-  const pn = await t.p.evaluate(() => ({ text: document.querySelector('.sw-panel').textContent, sw: [...document.querySelectorAll('.sw-sw')].map(a => a.textContent) }));
+  const pn = await t.p.evaluate(() => ({ text: document.querySelector('.sw-panel').textContent, sw: [...document.querySelectorAll('.sw-sw')].map(a => a.textContent), href: [...document.querySelectorAll('a.sw-sw')].map(a => [a.textContent, new URL(a.href).searchParams]).map(([x, u]) => [x, u.get('fire'), u.get('fx')]) }));
   ok(/STEERING: TWO THUMBS — the left half turns left, the right half right/.test(pn.text) && !pn.sw.some(x => /thumb/i.test(x)) && !/ONE THUMB|road-ahead|next \(P1\)/i.test(pn.text), 'TWO THUMBS: THE PANEL says "STEERING: TWO THUMBS …"; no steering switch, no ONE THUMB anywhere');
-  ok(pn.sw.some(x => /off \(P2C’s picture\)/.test(x)) && pn.sw.some(x => /the chase lights off/.test(x)) && pn.sw.some(x => /wave soft/.test(x)), 'PANEL: THE FIRE\'s switches — the effects off (?fx=0), the chase lights off (?chase=0), the GEAR UP\'s wave soft (?gear=soft)');
+  ok(pn.sw.some(x => /off \(P2C’s picture\)/.test(x)) && pn.sw.some(x => /the chase lights off/.test(x)) && pn.sw.some(x => /wave soft/.test(x)), 'PANEL: THE FIRE\'s switches — the effects off (?fire=0), the chase lights off (?chase=0), the GEAR UP\'s wave soft (?gear=soft)');
+  const fireOff = pn.href.find(([x]) => /off \(P2C’s picture\)/.test(x)), sprites = pn.href.find(([x]) => /fx 0 \(the sprites\)/.test(x)), whole = pn.href.find(([x]) => /fire 0 \(THE FIRE whole\)/.test(x));
+  ok(fireOff && fireOff[1] === '0' && fireOff[2] === null && whole && whole[1] === '0' && sprites && sprites[2] === '0' && sprites[1] === null, `PANEL (P4A): THE FIRE off is ?fire=0 (${fireOff && fireOff[0]}) — ?fx=0 is the sprites alone (${sprites && sprites[0]})`);
   await snap(t, 'panel-two-390');
   await t.close();
 }
@@ -427,7 +429,7 @@ if (want('ghost')) {
   //  windows + a billboard glow too, each with its own source)
   for (const [w0, h] of [[390, 844], [402, 874], [430, 932]]) for (const wq of ['&world=0', '']) {
     const w = wq ? w0 : `${w0} + THE WORLD`;
-    const t = await open(`seed=7&look=night&fx=0${wq}`, { w: w0, h, dpr: 3 });
+    const t = await open(`seed=7&look=night&fire=0${wq}`, { w: w0, h, dpr: 3 });
     ok(await waitFor(t.p, READY), `GHOST (${w} × ${h}): the lab, by night, the canvas at 3×`);
     const g = await drive(t, `ghost-fixed-${w0}${wq ? '' : '-world'}`, true), all = [...g.rows, ...g.outs];
     if (!wq) ok(all.every(r => r.world > 50), `GHOST (${w}): the world's glowing blocks are in the picture (${all.map(r => r.world).join(' · ')} of their points read)`);
@@ -442,7 +444,7 @@ if (want('ghost')) {
   }
   // THE TEST SEES THE GHOST: the same run on P2A's way (`?glow=p2a`) — the stray glow is there, the tubes themselves are dark
   {
-    const t = await open('seed=7&look=night&glow=p2a&world=0&fx=0', { dpr: 3 });
+    const t = await open('seed=7&look=night&glow=p2a&world=0&fire=0', { dpr: 3 });
     ok(await waitFor(t.p, READY), 'GHOST (P2A\'s way): ?glow=p2a');
     const g = await drive(t, 'ghost-p2a-390', true), all = [...g.rows, ...g.outs];
     for (const r of all) console.log(`     ${line(r)}`);
@@ -453,7 +455,7 @@ if (want('ghost')) {
   // NO GLOW WHERE THE REAL TUBE IS HIDDEN: a tall dark wall put across the road (a test's prop) hides a stretch of both tubes — with the
   // occluders in the glow's depth the hidden stretch does not glow through; without them (`?glow=flat`) it does
   const walled = async q2 => {
-    const t = await open(`seed=7&look=night&bot=ace&world=0&fx=0${q2}`, { dpr: 3 });
+    const t = await open(`seed=7&look=night&bot=ace&world=0&fire=0${q2}`, { dpr: 3 });
     await waitFor(t.p, READY); await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t >= 60");
     await t.p.evaluate(() => { const s = window.__sw; s.view.testWall(s.D[0], -(s.D[1] + 30)); });
     await t.p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -465,7 +467,7 @@ if (want('ghost')) {
   };
   // THE DRESSED ROAD (P2B): lamps + chevron signs glowing in the picture — a ghost on the late road, read three times
   {
-    const t = await open('seed=7&look=night&bot=ace&from=4&fx=0', { dpr: 3 });
+    const t = await open('seed=7&look=night&bot=ace&from=4&fire=0', { dpr: 3 });
     ok(await waitFor(t.p, READY), 'GHOST (the dressed road): a ghost on stage 5\'s road, by night');
     const rows = [];
     for (const at of [150, 330, 520]) { if (await waitFor(t.p, `window.__sw.state() !== 'run' || (window.__sw.R.car.t >= ${at} && window.__sw.view.info().signs >= 2)`, 30000)) { const r = await t.p.evaluate(probe); if (r.state === 'run') rows.push(r); } }
@@ -831,7 +833,7 @@ if (want('neon')) {
   for (let n = 0; n < 4; n++) {
     const row = [];
     for (let k = 0; k < S.NEON_PAIRS; k++) {
-      const t = await open(`seed=7&bot=ace&from=3&look=night&stage=${n + 1}&neon=${k + 1}&fx=0`, { dpr: 2 });
+      const t = await open(`seed=7&bot=ace&from=3&look=night&stage=${n + 1}&neon=${k + 1}&fire=0`, { dpr: 2 });
       const got = await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000);
       const m = await t.p.evaluate(measure);
       if (got && m.neon === k && m.stage === n) row.push(Math.min(m.tubes[0].p10, m.tubes[1].p10)); else row.push(-1);
@@ -854,7 +856,7 @@ if (want('neon')) {
   // course), a new one each GEAR UP; while the sky crossfades the new pair runs up the bridge: behind the wave's front the tubes are the NEW
   // colour, ahead of it the old one still (read off the picture); nothing compiled, nothing uploaded
   for (const seed of [7, 31]) {
-    const t = await open(`seed=${seed}&bot=ace&look=night&fx=0`, { dpr: 2 });
+    const t = await open(`seed=${seed}&bot=ace&look=night&fire=0`, { dpr: 2 });
     ok(await waitFor(t.p, READY), `NEON (seed ${seed}): a ghost drives through two GEAR UPs`);
     await t.p.evaluate(() => document.fonts.ready.then(() => true));
     const b0 = await t.p.evaluate(() => ({ p: window.__sw.view.info().programs, tx: window.__sw.view.info().textures }));
@@ -900,7 +902,7 @@ if (want('neon')) {
   }
   // ?neon= pins one pair for the whole run (a lab switch — any stage); the panel names it
   {
-    const t = await open('seed=7&bot=ace&look=night&neon=6&panel=1&fx=0', { dpr: 2 });
+    const t = await open('seed=7&bot=ace&look=night&neon=6&panel=1&fire=0', { dpr: 2 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.R.car.gearTick >= 0 && window.__sw.R.car.t - window.__sw.R.car.gearTick > 130", 70000), 'NEON: ?neon=6 — a ghost through a GEAR UP');
     const d = await t.p.evaluate(() => { const i = window.__sw.view.info(); return { neon: i.neon, was: i.neonWas, name: i.neonName, pin: i.neonPin, stage: i.stage, cols: window.__sw.view.glowColors() }; });
     ok(d.neon === 5 && d.was === 5 && d.pin === 5 && d.name === 'ICE' && d.stage === 1 && d.cols[0].join() === '244,251,255', `NEON: ?neon=6 pins ICE through the GEAR UP (stage ${d.stage + 1}: still ${d.name} — ${d.cols[0].join(' ')} + ${d.cols[1].join(' ')})`);
@@ -908,7 +910,7 @@ if (want('neon')) {
   }
   // DAY: softer — the bridge's accents + the barriers' paint are the pair's pastels; the road's edge lines stay white
   for (let k = 0; k < S.NEON_PAIRS; k++) {
-    const t = await open(`seed=7&bot=ace&look=day&neon=${k + 1}&fx=0`, { dpr: 2 });
+    const t = await open(`seed=7&bot=ace&look=day&neon=${k + 1}&fire=0`, { dpr: 2 });
     const got = await waitFor(t.p, READY) && await waitFor(t.p, "(() => { const s = window.__sw, i = s.view.info(); return i.bridge > 0 && s.R.car.idx >= i.bridgeAt + 4; })()", 70000);
     const d = await t.p.evaluate(() => {
       const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), Wd = i.pxW, H = i.pxH, B = new Uint8Array(Wd * H * 4), keep = s.D[8];
@@ -1047,7 +1049,7 @@ if (want('fx')) {
   // GEAR UP, then off the road 33 s in) — every event of THE BUS is heard as it is fired, with its payload: the pop-up headlights, the
   // slides, the BACKFIRE's pops (their patterns), the PERFECTs (= the engine's own count + the HUD's tally), the GEAR UP (at the car's own
   // gearTick, THE BIG BANG with it), the barrier scrape, THE CRASH → the fall → the splash → the card. The sprites + the ribbons are
-  // drawn (their twins ride), nothing is compiled or uploaded in the run, the draw calls BEFORE (?fx=0) → AFTER; YOUR BEST's gold line;
+  // drawn (their twins ride), nothing is compiled or uploaded in the run, the draw calls BEFORE (?fire=0) → AFTER; YOUR BEST's gold line;
   // reduced motion; the busiest moments at 4× CPU. + THE SHOTS (the canvas at the very frame: a drift, a backfire, a GEAR UP, the crash).
   const HOOK = () => { const iv = setInterval(() => { const s = window.__sw; if (!s || !s.fx) return; clearInterval(iv); window.__ev = []; for (const n of ['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash']) s.fx.on(n, p => window.__ev.push([n, s.R.car.t, performance.now(), JSON.parse(JSON.stringify(p)), s.state(), s.R.car.pf, s.R.car.gearTick])); }, 2); };
   const openFx = async (q, o) => { const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [], logs = [];
@@ -1149,12 +1151,12 @@ if (want('fx')) {
       `FX (${l}): the whole run — the backfires, the GEAR UP, the crash — compiles NOTHING and loads NOTHING (${b0.i.programs} → ${r.i1.programs} programs, ${b0.i.textures} → ${r.i1.textures} textures, ${b0.reqs} → ${r.reqs} files)`);
     noErrors(t, `FX ${l}`);
     await t.close();
-    // BEFORE: the same run with THE FIRE off (?fx=0 — P2C's picture): the events + the crash still run, nothing is drawn for them
-    const u = await openFx(`seed=14&bot=first&look=${l}&fx=0`);
+    // BEFORE: the same run with THE FIRE off (?fire=0 — P2C's picture; P4A: P3A's ?fx=0 — ?fx=0 is the sprites alone now): the events + the crash still run, nothing is drawn for them
+    const u = await openFx(`seed=14&bot=first&look=${l}&fire=0`);
     await waitFor(u.p, READY);
     const before = await u.p.evaluate(() => new Promise(res => { const s = window.__sw; let calls = 0; const f = () => { calls = Math.max(calls, s.view.info().calls); if (s.state() === 'out') return res({ calls, born: s.fx.stats().born, ev: s.fx.stats().events, last: s.last, i: s.view.info() }); requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     calls[`${l}0`] = before.calls;
-    ok(before.born === 0 && before.i.fx === false && before.i.chase === 0 && before.last.hash === last.hash && Math.abs(before.ev.pop - r.counts.pop) <= 8 && before.ev.perfect === r.counts.perfect && before.ev.gear === 1 && before.ev.crash === 1 && before.ev.fall === 1 && before.ev.splash === 1, `FX (${l}): ?fx=0 — no sprite is born, no chase light; the SAME run (hash ${before.last.hash.toString(16)}), the same events (${before.ev.perfect} perfects, the GEAR UP, the crash → the fall → the splash; ${before.ev.pop} pops for ${r.counts.pop} — a pop falls due on the picture's own clock) — the effects are a view, the bus is not`);
+    ok(before.born === 0 && before.i.fx === false && before.i.chase === 0 && before.last.hash === last.hash && Math.abs(before.ev.pop - r.counts.pop) <= 8 && before.ev.perfect === r.counts.perfect && before.ev.gear === 1 && before.ev.crash === 1 && before.ev.fall === 1 && before.ev.splash === 1, `FX (${l}): ?fire=0 — no sprite is born, no chase light; the SAME run (hash ${before.last.hash.toString(16)}), the same events (${before.ev.perfect} perfects, the GEAR UP, the crash → the fall → the splash; ${before.ev.pop} pops for ${r.counts.pop} — a pop falls due on the picture's own clock) — the effects are a view, the bus is not`);
     ok(r.calls <= (l === 'night' ? 44 : 38), `FX (${l}): draw calls in the busiest frame of the whole run — ${before.calls} with THE FIRE off → ${r.calls} with it (the sprites + the ribbons${l === 'night' ? ' + their two twins in the glow\'s pass' : ''}) — the line: ${l === 'night' ? 44 : 38}`);
     await u.close();
   }
@@ -1420,16 +1422,17 @@ if (want('gpu')) {
 if (want('sound')) {
   // P3B — THE SOUND in a real browser: every sound decoded BEFORE the first drive; a real tap unlocks the shared audio; a ghost's whole
   // run (a first-timer's hands on seed 14: backfires, PERFECTs, a GEAR UP, the crash) is HEARD — every event plays its sound, nothing
-  // is fetched or decoded in the run; the loops; `?gear=rev` lands on the shift; the page's own sound switch; a whole run WITH sound
+  // is fetched or decoded in the run; the loops; GEAR UP's take on the gear tick (P4A: car sounds — `?gear=blowoff` / `none` too; P3B's
+  // reversed take is gone); the page's own sound switch (P4A: a plain ON / OFF); a whole run WITH sound
   // at 4× CPU; the lab's own garbage with the sound on.
   const tap = async t => { await touch(t.cdp, 'touchStart', 195, 500); await sleep(60); await touch(t.cdp, 'touchEnd'); };
-  for (const [l, q] of [['night', ''], ['day', '&gear=rev&crash=b']]) {
+  for (const [l, q] of [['night', ''], ['day', '&gear=blowoff&crash=b']]) {
     const t = await open(`seed=14&look=${l}&panel=0${q}`, { dpr: 3 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'ready'"), `SOUND (${l}${q}): the page is ready`);
     const a = await t.p.evaluate(() => { const s = window.__sw, st = s.snd ? s.snd.state() : null; return { st, counts: s.sfx ? s.sfx.counts() : null, dec: s.sfx ? s.sfx.decoded() : [], unlocked: s.audio ? s.audio.isUnlocked() : null,
       mp3: performance.getEntriesByType('resource').map(r => r.name).filter(n => /\.mp3/.test(n)) }; });
-    ok(a.st && a.st.ready && a.st.decoded === a.st.of && a.st.of === 18 && a.counts.decodes === 18, `SOUND (${l}): EVERY sound is decoded BEFORE the first drive — ${a.st && a.st.decoded} of ${a.st && a.st.of}, before any tap (a decode needs none)`);
-    ok(a.unlocked === false && a.mp3.length === 18 && a.mp3.filter(n => /assets\/sideways\/audio\//.test(n)).length === 16 && a.mp3.some(n => /audio\/freefall\/shatter\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)), `SOUND (${l}): 18 files asked for as the page opens — the build's 16 + FREEFALL's shatter + JAYWALK's new-best (reused); nothing sounds before a touch`);
+    ok(a.st && a.st.ready && a.st.decoded === a.st.of && a.st.of === 19 && a.counts.decodes === 19, `SOUND (${l}): EVERY sound is decoded BEFORE the first drive — ${a.st && a.st.decoded} of ${a.st && a.st.of}, before any tap (a decode needs none)`);
+    ok(a.unlocked === false && a.mp3.length === 19 && a.mp3.filter(n => /assets\/sideways\/audio\//.test(n)).length === 17 && a.mp3.some(n => /audio\/freefall\/shatter\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)) && !a.mp3.some(n => /gear-up/.test(n)), `SOUND (${l}): 19 files asked for as the page opens — the build's 17 (P4A: GEAR UP's three car sounds, no synth take) + FREEFALL's shatter + JAYWALK's new-best (reused); nothing sounds before a touch`);
     const loop = a.dec.find(d => d.id === 'scrape');
     ok(loop && loop.s >= 2.05 && loop.s <= 2.2, `SOUND (${l}): the scrape's file decodes to ${loop && loop.s} s — its 1.700 s loop + 0.2 s either side (+ whatever lead-in this browser's decoder leaves: the loop window holds either way)`);
     // THE FIRST TAP: the shared unlock + the run
@@ -1459,37 +1462,45 @@ if (want('sound')) {
     ok(r.resNow === r.res0 && r.counts.decodes === r.d0, `SOUND (${l}): NOTHING is fetched or decoded in the run (${r.res0} → ${r.resNow} sound files, ${r.d0} → ${r.counts.decodes} decodes)`);
     ok(r.ducks.includes(0.72) && r.ducks.some(d => d <= 0.3) , `SOUND (${l}): the music sits under the car while it drives and DUCKS under the crash (its levels seen: ${r.ducks.join(' · ')})`);
     noErrors(t, `SOUND ${l}`);
-    // the panel's SOUND line + the page's own switch = the site's setting
+    // the panel's SOUND line + the page's own switch (P4A: ON / OFF over the site's setting)
     await t.p.evaluate(() => { document.querySelector('.sw-tab').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
     await sleep(700);
     const line = await t.p.evaluate(() => document.querySelector('.sw-snd').textContent);
-    ok(/^SOUND: ON · the site’s setting: MUSIC ON · 18 of 18 sounds decoded/.test(line) && /crash [\d.]+ s \(1\)/.test(line) && (q ? /GEAR UP: reversed \(\?gear=rev\)/.test(line) && /sfx-crash \(\?crash=b\)/.test(line) : /GEAR UP: gear-up\.mp3/.test(line)), `SOUND (${l}): the panel's SOUND line — ${line.slice(0, 150)}…`);
+    ok(/^SOUND: ON · the site’s setting: MUSIC ON · 19 of 19 sounds decoded/.test(line) && /crash [\d.]+ s \(1\)/.test(line) && (q ? /GEAR UP: blowoff ·/.test(line) && /sfx-crash \(\?crash=b\)/.test(line) : /GEAR UP: shift \(the upshift \+ the blow-off — the default\)/.test(line)), `SOUND (${l}): the panel's SOUND line — ${line.slice(0, 150)}…`);
     if (!q) {
-      const sw = await t.p.evaluate(async () => { const b = document.querySelector('.sw-snd-btn'), s = window.__sw, seen = []; for (let k = 0; k < 3; k++) { b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); await new Promise(r => setTimeout(r, 350)); seen.push([b.textContent, s.audio.audioHushed(), s.audio.isUnlocked()]); } return seen; });
-      ok(/MUSIC OFF/.test(sw[0][0]) && /ALL SOUND OFF/.test(sw[1][0]) && sw[1][1] === true && sw[1][2] === false && /SOUND ON/.test(sw[2][0]) && sw[2][1] === false, `SOUND: the panel's switch IS the site's sound setting — ${sw.map(x => x[0].replace(' — tap to change', '')).join(' → ')}; ALL OFF = the audio hushed (nothing runs)`);
+      // tap = SOUND OFF (the site's settings: the music AND the sounds off → the audio hushed); tap again = SOUND ON
+      const sw = await t.p.evaluate(async () => {
+        const b = document.querySelector('.sw-snd-btn'), s = window.__sw, seen = [];
+        const set = () => { try { const x = JSON.parse(localStorage.getItem('na:settings') || '{}'); return [x.musicOff === true, x.sfxOff === true]; } catch { return [null, null]; } };
+        seen.push([b.textContent, s.audio.audioHushed(), s.audio.isUnlocked(), ...set(), b.getAttribute('aria-pressed')]);
+        for (let k = 0; k < 2; k++) { b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); await new Promise(r => setTimeout(r, 350)); seen.push([b.textContent, s.audio.audioHushed(), s.audio.isUnlocked(), ...set(), b.getAttribute('aria-pressed')]); }
+        return seen;
+      });
+      ok(/^SOUND ON/.test(sw[0][0]) && sw[0][1] === false && sw[0][5] === 'true', `SOUND: the panel's switch says where the site's sound stands — "${sw[0][0]}"`);
+      ok(/^SOUND OFF/.test(sw[1][0]) && sw[1][3] === true && sw[1][4] === true && sw[1][1] === true && sw[1][2] === false && sw[1][5] === 'false', `SOUND: a tap = SOUND OFF — the site's settings: the music off ${sw[1][3]}, the sounds off ${sw[1][4]} → the audio hushed ${sw[1][1]} (nothing runs)`);
+      ok(/^SOUND ON/.test(sw[2][0]) && sw[2][3] === false && sw[2][4] === false && sw[2][1] === false && sw[2][5] === 'true', `SOUND: a tap again = SOUND ON — ${sw.map(x => x[0].replace(/ — tap for \w+/, '')).join(' → ')}`);
     }
     await t.close();
   }
-  // GEAR UP: gear-up.mp3 by default, its punch on the gear tick · ?gear=rev: the reversed take STARTED EARLY, its end's punch on the tick
-  for (const rev of [false, true]) {
-    const t = await open(`seed=7&bot=ace&look=night${rev ? '&gear=rev' : ''}`, { dpr: 2 });
-    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run'"), `GEAR UP (${rev ? '?gear=rev' : 'the default'}): a ghost drives to the first bridge`);
+  // GEAR UP (P4A — car sounds, UNDER the engine): the default take = the upshift + the blow-off, both started on the gear tick (the bus's own
+  // `gear`) · ?gear=blowoff: the blow-off alone · ?gear=none: nothing (P3B's reversed take + its early start are gone)
+  for (const [gq, want, name] of [['', ['gear', 'blow'], 'the default'], ['&gear=blowoff', ['blow'], '?gear=blowoff'], ['&gear=none', [], '?gear=none']]) {
+    const t = await open(`seed=7&bot=ace&look=night${gq}`, { dpr: 2 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run'"), `GEAR UP (${name}): a ghost drives to the first bridge`);
     await tap(t);
     const r = await t.p.evaluate(() => new Promise(res => {
-      const s = window.__sw, K = s.R.car, ctx = s.audio.getContext(); let at = -1, tk = -1, duck = 1;
-      s.fx.on('gear', p => { at = ctx.currentTime; tk = p.tick; });
-      const f = () => { if (at >= 0) duck = Math.min(duck, s.music.musicDuckLevel()); if ((at >= 0 && ctx.currentTime - at > 0.6) || s.state() !== 'run') return res({ at, tk, duck, unlocked: s.audio.isUnlocked(), st: s.snd.state(), played: s.sfx.played().filter(p => /^gear/.test(p.id)), hit: 0 }); requestAnimationFrame(f); };
+      const s = window.__sw, ctx = s.audio.getContext(); let at = -1, duck = 1;
+      // (the player's own handler was hung first: by the time this one hears `gear`, the take has started — its sounds are the only
+      //  gear / blow-off plays of the run: one GEAR UP, then the test stops)
+      s.fx.on('gear', () => { at = ctx.currentTime; });
+      const f = () => { if (at >= 0) duck = Math.min(duck, s.music.musicDuckLevel()); if ((at >= 0 && ctx.currentTime - at > 0.6) || s.state() !== 'run') return res({ at, duck, unlocked: s.audio.isUnlocked(), st: s.snd.state(), played: s.sfx.played().filter(p => /^(gear|gear-b|blow)$/.test(p.id)) }); requestAnimationFrame(f); };
       requestAnimationFrame(f);
     }));
-    const g = r.played[0];
-    if (!rev) ok(r.unlocked && r.played.length === 1 && g.id === 'gear' && Math.abs(g.when - r.at) < 0.03, `GEAR UP (the default): gear-up.mp3 starts on the gear tick — ${g ? ((g.when - r.at) * 1000).toFixed(0) : '?'} ms from the bus's own \`gear\` (its punch is the file's first 20 ms)`);
-    else {
-      const punch = g ? g.when + 1.2424 : NaN;
-      ok(r.unlocked && r.played.length === 1 && g.id === 'gear-rev' && g.when < r.at - 1.0, `GEAR UP (?gear=rev): the reversed take was STARTED EARLY — ${g ? (r.at - g.when).toFixed(3) : '?'} s before the shift (the take's punch is 1.242 s in); gear-up.mp3 is not played over it`);
-      ok(Math.abs(punch - r.at) <= 0.04 && Number.isFinite(r.st.gearErr) && Math.abs(r.st.gearErr) <= 40, `GEAR UP (?gear=rev): its end's punch LANDS ON THE GEAR TICK — ${((punch - r.at) * 1000).toFixed(0)} ms from the frame that drew it (the page's own reading: ${r.st.gearErr.toFixed(0)} ms; a frame is 17)`);
-    }
-    ok(r.duck <= 0.41, `GEAR UP (${rev ? '?gear=rev' : 'the default'}): the music ducks under it (to ${r.duck})`);
-    noErrors(t, `GEAR UP ${rev ? 'rev' : 'default'}`);
+    const ids = r.played.map(p => p.id);
+    ok(r.at >= 0 && r.unlocked && r.st.gear === (gq ? gq.slice(6) : 'shift'), `GEAR UP (${name}): the shift came (the page's take: ${r.st.gear})`);
+    ok(JSON.stringify(ids) === JSON.stringify(want) && r.played.every(p => Math.abs(p.when - r.at) < 0.03), `GEAR UP (${name}): ${want.length ? `${want.join(' + ')} started on the gear tick — ${r.played.map(p => `${p.id} ${((p.when - r.at) * 1000).toFixed(0)} ms`).join(' · ')} from the bus's own \`gear\`` : 'nothing plays'} (heard: ${ids.join(' · ') || 'none'})`);
+    if (want.length) ok(r.duck <= 0.41, `GEAR UP (${name}): the music ducks under it (to ${r.duck})`);
+    noErrors(t, `GEAR UP ${name}`);
     await t.close();
   }
   // A WHOLE RUN WITH SOUND + EFFECTS at 4× CPU, the canvas at 3×: the first-timer's ghost on seed 14 (its GEAR UP + its crash in it)

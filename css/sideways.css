@@ -1,0 +1,44 @@
+/* SIDEWAYS — THE GAME (P4A — docs/sideways.md "THE GAME"): the END SCREEN's body (endscreen.js — the test page + the cartridge), the test
+   page's own end + ☰, the cartridge's host. Prefix sw-. Its ACCENT: the ELECTRIC VIOLET (#7614f5 — the bar, white ink 6.6 : 1); words on
+   the dark in its lifted violet (--sw-violet-hi). Motion: transform + opacity only. No pills. */
+.sw-game { position: fixed; inset: 0; }
+.sw-game .sw-app { position: absolute; }
+/* the console's podium over the stage (the cartridge) */
+.sw-final { position: absolute; inset: 0; z-index: 5; background: rgba(6, 3, 16, 0.86); }   /* (the podium over the crash's scene: a dark glass, as the test page's end — the words never sit on the city) */
+.sw-game.is-final .sw-hud, .sw-game.is-final .sw-split { opacity: 0; }
+
+/* ---- THE END SCREEN's BODY: the DRIFT logo on its dark plate · SOLO · the cause · the big number · CORNERS · N PERFECTS · YOUR BEST · AVG */
+.sw-ec { display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; gap: 2px; padding: 4px 0 6px; }
+.sw-ec-logo { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* (the picture is light on PURE BLACK: on its own dark plate it is ADDED to it — the black never shows as a box, by day too) */
+.sw-ec-plate { display: block; padding: 10px 14px; border-radius: 14px; background: radial-gradient(ellipse at center, #0c0719 55%, rgba(12, 7, 25, 0.92) 100%); }
+.sw-ec-logo-img { display: block; width: min(250px, 66vw); height: auto; mix-blend-mode: screen; }
+.sw-ec-mode { font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: 0.42em; padding-left: 0.42em; color: var(--sw-violet-hi, #c3a1ff); }
+.sw-kick { display: flex; justify-content: center; }
+.sw-ec-cause { margin-top: 8px; font-family: var(--font-display); font-weight: 900; font-size: 20px; letter-spacing: 0.16em; padding-left: 0.16em; color: var(--sw-violet-hi, #c3a1ff); }
+.sw-ec-n { font-family: var(--font-num); font-weight: 900; font-size: 92px; line-height: 1; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; text-shadow: 0 0 22px rgba(154, 92, 255, 0.75); }
+.sw-ec-n[data-dg='4'], .sw-ec-n[data-dg='5'] { font-size: 72px; }
+.sw-ec-cap { font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: 0.36em; padding-left: 0.36em; color: #d9c8ff; }
+.sw-ec-pf { margin-top: 4px; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: 0.2em; padding-left: 0.2em; color: #ffc83c; }
+.sw-ec-best { margin-top: 10px; font-size: 15px; font-weight: 700; letter-spacing: 0.12em; color: #e9e3ff; }
+.sw-ec-best.is-new { color: #ffc83c; font-size: 18px; }
+.sw-ec-avg, .sw-ec-chk, .sw-ec-would { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: #bdb4dc; }
+.sw-ec-best:empty, .sw-ec-avg:empty, .sw-ec-would:empty { display: none; }
+.sw-ec-chk { color: #ffd9a8; }
+
+/* ---- THE TEST PAGE's end (its own frame: the body + PLAY AGAIN in the violet bar + SHARE) and its ☰ */
+.sw-end { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: calc(env(safe-area-inset-top, 0px) + 20px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  background: rgba(6, 3, 16, 0.86); overflow-y: auto; }
+.sw-end[hidden] { display: none; }
+.sw-ec-foot { --fin: var(--sw-violet, #7614f5); --fin-ink: #ffffff; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(300px, 86vw); }
+.sw-ec-again { width: 100%; min-height: 56px; }
+.sw-ec-links { display: flex; justify-content: center; gap: 24px; }
+.sw-ec-link { min-height: 44px; min-width: 88px; background: none; border: 0; color: #e9e3ff; font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: 0.18em; text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
+.sw-ec-note { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: var(--sw-violet-hi, #c3a1ff); }
+.sw-menu { position: absolute; z-index: 7; left: calc(env(safe-area-inset-left, 0px) + 4px); top: calc(env(safe-area-inset-top, 0px) + 4px); width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
+.sw-menu-i { display: flex; flex-direction: column; gap: 5px; width: 22px; filter: drop-shadow(0 0 3px #0b0618); }
+.sw-menu-i b { display: block; height: 3px; border-radius: 2px; background: #fff; }
+.sw-play-on .sw-app[data-state='run'] .sw-menu, .sw-play-on .sw-app[data-state='held'] .sw-menu { display: none; }
+.sw-sheet-row { display: block; width: 100%; min-height: 52px; margin: 6px 0; border-radius: 12px; border: 1px solid rgba(195, 161, 255, 0.4); background: rgba(118, 20, 245, 0.18); color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: 0.16em; cursor: pointer; }
+.sw-play-html, .sw-play-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #0a0618; }
+.sw-play-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }

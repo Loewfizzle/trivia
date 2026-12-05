@@ -1,0 +1,42 @@
+// SIDEWAYS — THE RUN's WORDS, SEEDS + SCORING (P4A — docs/sideways.md "THE GAME"; FREEFALL's logic.js is the pattern). PURE: no DOM, no
+// clock, no server — the stage, the end screen, the share card, the director, the server's judge all read it.
+import { hashString } from '../../core/rng.js';
+
+/** THE END's WORDS — one table (the stage, the end screen, the share card) */
+export const END_WORDS = Object.freeze({
+  out: 'OFF THE ROAD',
+  cap: 'OFF THE CHARTS',   // (THE CEILING — 30:00 of driving: no bot reaches it)
+});
+/** a cause → its words ('' = none / unknown — never an inherited key) */
+export const endWords = c => (typeof c === 'string' && Object.prototype.hasOwnProperty.call(END_WORDS, c) ? END_WORDS[c] : '');
+
+/**
+ * THE SEED IS PICKED AFTER GO (JAYWALK's + HIGH RISE's + FREEFALL's way): hash(room code + matchId + a SERVER time the rules enforce). PURE —
+ * the phone and the server derive the same seed; the course hashes a string seed itself (course.js#seedOf). Nobody can shop for a road:
+ * the title's road is a stand-in, the run's own is laid behind THE DIP once the GO is answered.
+ */
+export const seedOf = (code, matchId, go) => `s${hashString(`${code}:${matchId}:${go}`).toString(36)}${hashString(`sw:${go}:${matchId}:${code}`).toString(36)}`;
+
+/** THE RANKING: CORNERS first; equal corners → MORE PERFECTS; then the EARLIER out tick (who got there first); still equal = a DRAW. (a < 0 = a is ahead) */
+export const rankCompare = (a, b) => (b.corners - a.corners) || ((b.perfects || 0) - (a.perfects || 0)) || (a.tick - b.tick);
+/** rows { uid, corners, perfects, tick } → [{ uid, rank, corners, perfects, tick }] (a shared place on a full tie) */
+export function standings(rows) {
+  const n = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+  const list = (rows || []).map(r => ({ uid: r.uid, corners: n(r.corners), perfects: n(r.perfects), tick: n(r.tick) }));
+  list.sort((a, b) => rankCompare(a, b) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
+  let rank = 0;
+  return list.map((r, i) => {
+    if (!i || rankCompare(list[i - 1], r) !== 0) rank = i + 1;
+    return { uid: r.uid, rank, corners: r.corners, perfects: r.perfects, tick: r.tick };
+  });
+}
+/** a GAME's standings (the console's podium + the server's report — core/match-report.js): its results { uid: { c: corners, p: perfects,
+ *  t: the out tick } } → [{ uid, rank, score (= the corners), corners, perfects, tick }] for every participant (no row = no run) */
+export function gameStandings(game) {
+  const res = (game && game.results) || {};
+  return standings(Object.keys((game && game.participants) || {}).map(uid => { const r = res[uid] || {}; return { uid, corners: r.c, perfects: r.p, tick: r.t }; })).map(r => ({ ...r, score: r.corners }));
+}
+/** one player = SOLO (4A) · a room = THE MATCH (4B — not built: a room of two can not start it yet) */
+export const modeOf = participants => (Object.keys(participants || {}).length === 1 ? 'solo' : 'match');
+/** "22 PERFECTS" · "1 PERFECT" — THE END SCREEN's small line + THE SHARE CARD's gold one */
+export const perfectsLine = n => { const v = Math.max(0, Math.floor(Number(n) || 0)); return `${v.toLocaleString('en-US')} PERFECT${v === 1 ? '' : 'S'}`; };

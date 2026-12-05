@@ -1,6 +1,6 @@
 # NEON SPEAKEASY — developer guide
 
-Mobile-first multiplayer party games (2–8 players, one phone each). Sixteen games, **SIX PLAYABLE**: PRISM DROP, OVERCLOCK, HOLD'EM, JAYWALK, HIGH RISE, FREEFALL
+Mobile-first multiplayer party games (2–8 players, one phone each). Seventeen games, **SIX PLAYABLE** (+ SIDEWAYS, hidden): PRISM DROP, OVERCLOCK, HOLD'EM, JAYWALK, HIGH RISE, FREEFALL
 (`js/config.js` GAMES[].playable is the one switch — ten are FROZEN (`config.js#FROZEN_IDS`, never loaded — docs/cartridge.md "THE FROZEN
 CONTRACT"), code + data + rules kept; JAYWALK live since Nov 17, HIGH RISE since Nov 20, FREEFALL since Nov 28 — each on the city's signs: its doc). Three DAILY-ONLY games (THE PASSWORD, COAST CLEAR + THE DROP — PRISM DROP's, its row OFF) live in `config.js#DAILIES`, never GAMES.
 **CITY 2.0 — THE HARBOR — IS THE ONLY CITY** (City 1.0 deleted Nov 5; its code at the tag `city-1.0-final`). Static site on Vercel
@@ -169,8 +169,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - LIGHTS OUT (not in GAMES): DETERMINISTIC LOCKSTEP (only inputs travel); the engine PURE + INTEGERS ONLY, ZERO GARBAGE, every RULE + CARD a seeded test; THE CONFIRMED WORLD; THE FEEL RULE + ROLLBACK (on top of the gate, never instead); THE MODELS are a VIEW → docs/lightsout.md (moved Dec 3).
 - LIGHTS OUT P6: SOLO NEVER WAITS ON THE NETWORK (a one-seat run plays on the phone, its log uploads behind it); THE WORLD is a VIEW — THE LOOK RIDES IN THE SEED, every MOMENT is read off the STATE (`look.js`); THE BLOOM PASS DRAWS TWINS; a 3D speed check launches Chromium WITH THE GPU FLAGS → docs/lightsout.md "THE WORLD".
 - LIGHTS OUT P7 — THE FEEL RULE: THE INPUT STAYS ONE BYTE (64 directions × 3 speeds; a half's byte keeps the last move); a tick's byte = THE THUMB'S INTEGRAL (`feel.js#createThumb` — the drawn trooper never slides back); the body faces the thumb, the gun the aim; THE CAMERA FOLLOWS; every old way = a lab switch → docs/lightsout.md "THE FEEL RULE".
-- SIDEWAYS (not in GAMES — the lab): the engine PURE + INTEGERS ONLY; a run = seed + its table + its input events (TWO THUMBS); PERFECT is the ENGINE's; a glow TWIN rides in BOTH matrices + has ITS OWN material; THE WORLD = f(the course) (`scenery.js`); THE FIRE (`fx.js`) is a VIEW — the sounds hang on ITS EVENTS; every neon a UNIFORM → docs/sideways.md (moved Dec 4).
-- SIDEWAYS P3B: THE SOUND = `sounds.js` (ONE MIX table, pure) + `sfx.js`; `sound-data.js` is GENERATED; a loop's file is PADDED; every sound decoded BEFORE the first drive; THE ROAD IN SLICES into the OTHER buffer set; THE SOFT LEVEL steps before the canvas's sharpness; the lab holds THE DOOR → docs/sideways.md "THE SOUND" · "THE STUTTERS".
+- SIDEWAYS (HIDDEN — the owner's live test, P4A): the engine PURE + INTEGERS ONLY; ONE STAGE (`stage.js`: the lab, /sideways-play, the cartridge); a result = THE REPLAY (`sw` + THE THUMB, THE SWITCH OFF); THE ROAD's RING + ranged uploads — never a whole buffer a frame → docs/sideways.md (moved Dec 4 — P4A).
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))
 - NEVER THE LIVE SITE: tests + repros on the emulators (`kit/live-guard.mjs`; `LIVE=1` on purpose only).

@@ -1,0 +1,64 @@
+// /sideways-play — SIDEWAYS, THE TEST PAGE (P4A — docs/sideways.md "THE TEST PAGE"; FREEFALL's /freefall-play is the model): the REAL game
+// screen — the title (the DRIFT logo, TAP TO DRIVE), the run (THE STAGE — stage.js, the cartridge's very own), the end screen (the
+// cartridge's body: endscreen.js, with its own header + foot) — on the live site, on a phone. UNLISTED (noindex nofollow, linked from
+// nowhere), OPEN (no gate). **TEST PAGE — NOTHING COUNTS YET:** ZERO server calls, ZERO database writes — no XP, no boards, no profile, no
+// report. YOUR BEST = THIS PHONE only (`sw:play:best`). Its own ☰ (SOUND ON / OFF + HOW TO PLAY). The lab (/sideways-lab) stays the tuning page.
+//   SWITCHES (the speed hunt on the owner's iPhone — THE HITCH HUNT): ?fps=1|2 · ?road=static · ?skid=0 · ?trails=0 · ?fx=0 · ?fire=0 ·
+//   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0 · ?gear=shift|shift-b|blowoff|none · ?tier= · ?dpr= · ?look=day|night · ?seed=N
+import { h } from '../../ui/dom.js';
+import { createStage } from './stage.js';
+import { BEST_KEY, BEST_M_KEY, cleanBest } from './lines.js';
+import { endCard } from './endscreen.js';
+import { lazyImport } from '../../ui/lazy-import.js';
+
+const app = document.getElementById('app');
+const Q = new URLSearchParams(location.search);
+if (Q.has('debug')) { try { Q.delete('debug'); history.replaceState(null, '', `${location.pathname}${Q.toString() ? `?${Q}` : ''}`); } catch { /* fine */ } }
+// THE DOOR (HIGH RISE's + FREEFALL's): NOTHING COUNTS — and nothing is even ASKED: every request to /api/ stops here, before it leaves the phone
+const toApi = u => { try { return new URL(String((u && u.url) || u), location.href).pathname.startsWith('/api/'); } catch { return false; } };
+const pageFetch = window.fetch.bind(window), pageBeacon = navigator.sendBeacon ? navigator.sendBeacon.bind(navigator) : null;
+window.fetch = (u, o) => (toApi(u) ? Promise.reject(new TypeError('this page never calls the server')) : pageFetch(u, o));
+if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u, d));
+
+// the page's switches = the stage's A/B ones + the look + a fixed road (the lab's tuning switches are never read here)
+const PAGE_KEYS = ['fps', 'road', 'skid', 'trails', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'tier', 'dpr', 'look', 'seed'];
+const q = new URLSearchParams();
+for (const k of PAGE_KEYS) if (Q.has(k)) q.set(k, Q.get(k));
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* a private window forgets */ } } };
+const best = { read: () => ({ corners: cleanBest(ls.get(BEST_KEY)), metres: cleanBest(ls.get(BEST_M_KEY)) }), write: (c, m) => { ls.set(BEST_KEY, c); ls.set(BEST_M_KEY, m); } };
+
+// THE END SCREEN (the cartridge's body + its own header + foot: PLAY AGAIN in the violet bar · SHARE | ☰'s HOW TO PLAY)
+const EC = endCard({ header: 'solo' });
+const againBtn = h('button.final-bar.sw-ec-again', { type: 'button' }, h('span.final-bar-t', 'PLAY AGAIN'));
+const shareBtn = h('button.sw-ec-link', { type: 'button' }, 'SHARE');
+const note = h('p.sw-ec-note', 'TEST PAGE — NOTHING COUNTS YET');
+const endEl = h('div.sw-end', { hidden: true, role: 'dialog', 'aria-label': 'The run is over' }, EC.el, h('div.sw-ec-foot', againBtn, h('div.sw-ec-links', shareBtn)), note);
+let pic = null, endAt = 0;
+const S = createStage(app, {
+  q, hook: '__swPlay', best, music: 'own', note: 'TEST PAGE — NOTHING COUNTS YET',
+  onEnd: r => {
+    EC.set({ words: r.words, corners: r.corners, perfects: r.perfects });
+    EC.best(r.best, r.isNew, null);
+    endEl.hidden = false; endAt = performance.now();
+    // THE SHARE CARD: the staged hero frame + the run's numbers — drawn + encoded while the end screen is read (never at the tap)
+    pic = null;
+    const shot = S.shot(960, 620);
+    lazyImport(import('./share.js'), './share.js').then(m => { pic = m.pagePicture({ corners: r.corners, perfects: r.perfects, isNew: r.isNew, look: r.look }, shot); pic.warm(); window.__swPlay.share = pic; }).catch(() => {});
+  },
+});
+app.append(endEl);
+const act = (el, fn) => { el.addEventListener('pointerdown', e => e.stopPropagation()); el.addEventListener('pointerup', e => { e.stopPropagation(); fn(); }); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }); };
+act(againBtn, () => { if (performance.now() - endAt < 450) return; endEl.hidden = true; S.toTitle(); });
+act(shareBtn, () => { if (pic) pic.send(); });
+// ☰ — SOUND ON / OFF (the site's own setting underneath) + HOW TO PLAY (the shared sheet, lazy)
+const menu = h('button.sw-menu', { type: 'button', 'aria-label': 'Menu' }, h('i.sw-menu-i', { 'aria-hidden': 'true' }, h('b'), h('b'), h('b')));
+app.append(menu);
+act(menu, () => {
+  Promise.all([lazyImport(import('../../ui/sheet.js'), '../../ui/sheet.js')]).then(([SH]) => {
+    const say = () => `SOUND ${S.sound(false) || 'ON'}`;
+    const snd = h('button.sw-sheet-row', { type: 'button' }, say()), help = h('button.sw-sheet-row', { type: 'button' }, 'HOW TO PLAY');
+    const sheet = SH.openSheet({ title: 'SIDEWAYS', kicker: 'TEST PAGE — NOTHING COUNTS YET', cls: 'sw-sheet', body: [snd, help] });
+    snd.addEventListener('click', () => { S.sound(true); snd.textContent = say(); });
+    help.addEventListener('click', () => { sheet.close(); lazyImport(import('../../ui/help-open.js'), '../../ui/help-open.js').then(m => m.openHelp('sideways', { only: true })).catch(() => {}); });
+  }).catch(() => {});
+});

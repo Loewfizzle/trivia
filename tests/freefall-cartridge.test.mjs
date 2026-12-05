@@ -224,7 +224,9 @@ test('THE BOARD + THE AVERAGE (the owner: "like JAYWALK, in all the same spots")
   assert.equal(bestAvgLine(141, 62), 'YOUR BEST 141 · AVG 62'); assert.equal(bestAvgLine(141, null), 'YOUR BEST 141 · AVG —'); assert.equal(bestAvgLine(0, 5), '');
   // THE BOARD's tab: PUBLIC since THE GO-LIVE (Nov 28 — the eighth; it was wired + hidden on the owner's phone from F4A)
   const bv = read('js/board/view.js');
-  assert.match(bv, /export const HIDDEN_TABS = Object\.freeze\(\[\]\);/, 'nothing hidden');
+  // (SIDEWAYS P4A: the next game being built is wired + hidden the same way — FREEFALL is never hidden again)
+  const hidden = /export const HIDDEN_TABS = Object\.freeze\(\[([^\]]*)\]\);/.exec(bv);
+  assert.ok(hidden && !/freefall/.test(hidden[1]), 'FREEFALL is not hidden'); assert.deepEqual(hidden[1].split(',').map(x => x.trim()).filter(Boolean), ["'sideways'"], 'only the game being built (SIDEWAYS) is hidden');
   assert.match(bv, /export const TABS = Object\.freeze\(\['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem'\]\);/, 'a public tab (THE XP SCREEN + THE RACE: the owner’s order; THE BOARD TIDY: no DAILIES tab)');
   assert.match(bv, /freefall: \['#27e0e6', '#ff4fa8'\]/);
 });

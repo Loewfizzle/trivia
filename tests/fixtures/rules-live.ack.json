@@ -1,4 +1,4 @@
 {
- "hash": "18f32b49f70f18b8",
- "line": "RULES CHANGED: lo/{match} (LIGHTS OUT P1 — the lockstep tree: meta · n · seat · t0 · in · hb · idle · wake · h · e) + still owed: rooms/{CODE}/jw/{match}/{uid}/cv (JAYWALK ENDLESS) + dly/highrise/{day}/w/{uid}/{leg}/c/{i} (HIGH RISE ENDLESS) — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.dec2-lightsout.json — all three changes)"
+ "hash": "4dbe25c36132bded",
+ "line": "RULES CHANGED: rooms/{CODE}/sw/{match} (SIDEWAYS P4A — the proof node: t0 · {uid}/go · c/{i} · h/{0..2} · rs · e { c, t, w } · k) + rooms/{CODE}/pt takes g 'sw' — and still owed: lo/{match} (LIGHTS OUT P1) + rooms/{CODE}/jw/{match}/{uid}/cv (JAYWALK ENDLESS) + dly/highrise/{day}/w/{uid}/{leg}/c/{i} (HIGH RISE ENDLESS) — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.dec4-sideways-p4a.json — every change)"
 }

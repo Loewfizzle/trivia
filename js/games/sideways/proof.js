@@ -1,0 +1,199 @@
+// SIDEWAYS — THE PROOF (P4A — docs/sideways.md "THE PROOF"; FREEFALL's proof.js is the pattern, THE PROOF TREE's node). PURE: the phone's
+// writer half (the run's events → the node's chunks) + the judge's half (a node → the server's own replay), the same file on both.
+// THE NODE: rooms/{CODE}/sw/{matchId}/{uid} = go (the SERVER's time of the tap) · rs (the rule set — LOG V4) · c/{i} { s: the packed
+// events, at: the SERVER's time } · h/{0..2} (a HOLD's way back, stamped) · e { c: corners, t: the out tick, w } (the phone's claim —
+// NEVER READ by the judge). THE PACKED LOG: ONE character a marker + the ticks since the event before in base 36 —
+//   '.' let go · '-' held, the LEFT half · '+' held, the RIGHT half · '!' A HOLD (the page hidden: the run stood at that tick)
+// — the database rules' alphabet `[.+!0-9a-z-]`, a chunk ≤ 400 characters, cut BETWEEN two events.
+import { replay, tuneOf } from './engine.js';
+import { TICK_HZ, MAX_LOG, LOG_V, IN_NONE, IN_LEFT, IN_RIGHT, CEILING_TICKS } from './tuning.js';
+import { seedOf } from './logic.js';
+import { overChunkCeiling } from '../../core/proof.js';
+import { makeClock } from '../kit/proof-clock.js';
+
+/** the rule set a run is played on (the node's `rs`; none = this one): LOG V4 */
+export const RULES = `v${LOG_V}`;
+/** the most chunks a second the writer sends (250 ms flushes + an end) */
+export const CHUNKS_PER_SEC = 7;
+/** tick 0 = the GO's server time + this: the tap writes GO, the answer is back, the run's own road is laid behind THE DIP */
+export const START_LEAD_MS = 600;
+/** a GO whose answer comes back later than this after its own server time starts no proven run: the run plays UNPROVEN (its own seed) */
+export const START_LATE_MS = 2500;
+/** a HOLD's way back: the run goes on this long after its stamp (stage.js — 3 · 2 · 1, COUNT_MS each) */
+export const RESUME_LEAD_MS = 2400;
+/** THE HOLDS a solo run may take (the page hidden: PAUSED · 3 · 2 · 1) */
+export const HOLDS_MAX = 3;
+/** a hold stamped more than this after it has no way back (FREEFALL FIX C — S5): the run is cut there */
+export const HOLD_MAX_MS = 10 * 60 * 1000;
+// THE CLOCK (FREEFALL's + JAYWALK's + HIGH RISE's numbers): 2 s ahead · 8 s behind · the pause gap 2 s · a dropped signal 75 s, caught up in 15
+export const CLOCK = Object.freeze({ ahead: 2 * TICK_HZ, behind: 8 * TICK_HZ, grant: 2 * TICK_HZ, drop: 75 * 1000, catchUp: 15 * 1000, jitter: 6, flushMs: 250, chunkMax: 400, chunks: 10000 });
+const MS = 1000 / TICK_HZ;
+export const clockProblem = makeClock({ MS, START_LEAD_MS, RESUME_LEAD_MS, CLOCK, HOLD_MAX_MS });
+/**
+ * A THUMB's SPEED (the judge's input rule): no window of THUMB.ticks ticks holds more than THUMB.max input changes — 20 a second is ten
+ * presses + lifts a second, held up for a whole second: past a real thumb (the sims' every skill + THE ACE stay far under it:
+ * tests/sideways-proof.test.mjs). A log that breaks it is refused ('thumb').
+ */
+export const THUMB = Object.freeze({ ticks: TICK_HZ, max: 20 });
+
+const MARK = ['.', '', '-', '+'];   // (the input → its marker; 1 is no input)
+const isHold = e => e.k === 'hold';
+export { isHold };
+
+// ---- the writer's half (the stage's run: R.log = tick * 4 + the input, the stage's hold ticks)
+
+/** how many of the run's events are FINAL now: every one (an input change is written once, at its tick, and never moves) + the holds */
+export const finalCount = (R, holds) => R.n + holds.length;
+/** the run's events [a, b) — in the log's order (an input at a hold's tick comes BEFORE it) — as ONE chunk's text */
+export function packRange(R, holds, a, b) {
+  const n = R.n, H = holds.length;
+  let s = '', pt = 0, i = 0, k = 0, idx = 0;
+  while (idx < b && (i < n || k < H)) {
+    const ti = i < n ? R.log[i] >> 2 : 0, hold = k < H && (i >= n || holds[k] < ti), t = hold ? holds[k] : ti;
+    if (idx >= a) s += (hold ? '!' : MARK[R.log[i] & 3]) + (t - pt).toString(36);
+    pt = t;
+    if (hold) k++; else i++;
+    idx++;
+  }
+  return s;
+}
+/** a whole run as the packed log (the tests, the lab) */
+export const packLog = (log, holds = []) => packRange({ n: log.length, log }, holds, 0, log.length + holds.length);
+
+// ---- the judge's half
+
+/**
+ * a packed text → [{ t, i } (an input from tick t on) | { k: 'hold', t }], or null: anything that is not CANONICAL (a marker, then base-36
+ * digits with no leading zero, the ticks never running back, an input that changes nothing, more events than a log can hold)
+ */
+export function unpackLog(text) {
+  if (typeof text !== 'string') return null;
+  if (!text) return [];
+  const out = [];
+  let t = 0, was = IN_NONE, i = 0;
+  while (i < text.length) {
+    const m = text[i++];
+    if (m !== '.' && m !== '-' && m !== '+' && m !== '!') return null;
+    let j = i;
+    while (j < text.length && ((text.charCodeAt(j) >= 48 && text.charCodeAt(j) <= 57) || (text.charCodeAt(j) >= 97 && text.charCodeAt(j) <= 122))) j++;
+    const d = text.slice(i, j);
+    if (!d || (d.length > 1 && d[0] === '0') || d.length > 6) return null;
+    t += parseInt(d, 36); i = j;
+    if (t > CEILING_TICKS) return null;
+    if (m === '!') out.push({ k: 'hold', t });
+    else {
+      const inp = m === '.' ? IN_NONE : m === '-' ? IN_LEFT : IN_RIGHT;
+      if (inp === was || t < 1) return null;   // (a change that changes nothing — never a real log; tick 0 is the start line)
+      was = inp; out.push({ t, i: inp });
+    }
+    if (out.length > MAX_LOG + HOLDS_MAX) return null;
+  }
+  return out;
+}
+const chunkStr = v => (v && typeof v === 'object' && typeof v.s === 'string' ? v.s : null);
+const chunkKeys = c => Object.keys(c).map(Number).sort((a, b) => a - b);
+/** the events one chunk's text holds (its markers) — 0 = not a chunk (it must BEGIN with a marker and END in a digit) */
+function eventsIn(x) {
+  if (!x || x.length > CLOCK.chunkMax) return 0;
+  const c0 = x.charCodeAt(0), cz = x.charCodeAt(x.length - 1);
+  if (c0 !== 46 && c0 !== 43 && c0 !== 45 && c0 !== 33) return 0;
+  if (!((cz >= 48 && cz <= 57) || (cz >= 97 && cz <= 122))) return 0;
+  let n = 0;
+  for (let i = 0; i < x.length; i++) { const c = x.charCodeAt(i); if (c === 46 || c === 43 || c === 45 || c === 33) n++; }
+  return n;
+}
+/** a node's chunks → { log: [events], n: [the events each chunk holds] } | null (a hole, a bad chunk, a text that is not canonical) */
+export function logFromChunks(c) {
+  if (c == null) return { log: [], n: [] };
+  if (typeof c !== 'object') return null;
+  const keys = chunkKeys(c), n = [];
+  let all = '';
+  for (let i = 0; i < keys.length; i++) {
+    const x = chunkStr(c[i]), k = keys[i] === i ? eventsIn(x) : 0;
+    if (!k) return null;
+    n.push(k); all += x;
+    if (all.length > 8 * (MAX_LOG + HOLDS_MAX)) return null;
+  }
+  const log = unpackLog(all);
+  if (!log) return null;
+  let sum = 0;
+  for (const k of n) sum += k;
+  return sum === log.length ? { log, n } : null;
+}
+/** how many events a node's chunks hold (the writer's read-back) · −1 = broken */
+export const eventsOf = c => { const L = logFromChunks(c); return L ? L.log.length : -1; };
+/** THE CHUNKS' OWN CLOCK (FREEFALL's): [{ at, n, t0, t1, s0, s1, hn }] or null */
+export function chunkTimes(c, L = logFromChunks(c)) {
+  if (!L) return null;
+  if (c == null) return [];
+  const out = [], seg = new Array(L.log.length);
+  let h = 0;
+  for (let i = 0; i < L.log.length; i++) { seg[i] = h; if (isHold(L.log[i])) h++; }
+  let at0 = 0;
+  for (let i = 0; i < L.n.length; i++) {
+    const v = c[i], at = v && typeof v === 'object' ? v.at : null;
+    if (typeof at !== 'number' || !Number.isFinite(at)) return null;
+    const a = at0, b = at0 + L.n[i] - 1;
+    out.push({ at, n: L.n[i], t0: L.log[a].t, t1: L.log[b].t, s0: seg[a], s1: seg[b], hn: seg[b] - seg[a] + (isHold(L.log[b]) ? 1 : 0) });
+    at0 = b + 1;
+  }
+  return out;
+}
+/** a node's resume stamps → [h0, h1, …] as far as they go */
+export function stampsOf(node) {
+  const h = node && node.h, out = [];
+  if (h && typeof h === 'object') for (let i = 0; i < HOLDS_MAX; i++) { const v = h[i]; if (typeof v !== 'number' || !(v > 0)) break; out.push(v); }
+  return out;
+}
+/** THE THUMB's SPEED: the most input changes in any window of THUMB.ticks ticks */
+export function thumbPeak(events) {
+  let best = 0, a = 0;
+  const T = [];
+  for (const e of events) if (!isHold(e)) T.push(e.t);
+  for (let b = 0; b < T.length; b++) { while (T[b] - T[a] >= THUMB.ticks) a++; if (b - a + 1 > best) best = b - a + 1; }
+  return best;
+}
+
+/**
+ * THE JUDGE OF ONE NODE (PURE — the host's podium AND the server's count): { seed, node, mirror } →
+ *   { ok: true, corners, perfects, distance, stage, outTick, tick, hash, cause, holds, moves, thumb, cut? } | { ok: false, why }
+ * THE SERVER'S OWN REPLAY with THE SAME ENGINE the phone ran — the phone's `e` (its claim) is never read. Refused: no GO · a rule set
+ * that is not this one ('rules') · more chunks than its clock allows · a hole / a bad chunk / a text that is not canonical ('chunks') · a
+ * chunk's clock running back · a log AHEAD of the real clock · more holds than a solo run has · THE THUMB's SPEED ('thumb') · everything
+ * engine.js#replay refuses (an event after the out: 'after' — a log that is not a rising list of real changes). A log BEHIND the clock with
+ * no silence to explain it — or past a hold with no way back — is CUT: judged up to its last on-time event, the last input then held (the
+ * car drives on with it until the road ends the run). `mirror` = the HOST's own live mirror (a chunk in flight carries the phone's estimate).
+ */
+export function judgeNode({ seed, node, mirror = false } = {}) {
+  if (!node || typeof node !== 'object' || !(Number(node.go) > 0)) return { ok: false, why: 'no go' };
+  const rs = node.rs == null ? RULES : node.rs;
+  if (rs !== RULES) return { ok: false, why: 'rules' };
+  if (overChunkCeiling(node, CHUNKS_PER_SEC)) return { ok: false, why: 'too many chunks' };
+  const L = logFromChunks(node.c), times = chunkTimes(node.c, L);
+  if (!L || !times) return { ok: false, why: 'chunks' };
+  const go = Number(node.go);
+  if (mirror) { let last = go; for (const k of times) { if (k.at < last) k.at = last; last = k.at; } }
+  let log = L.log;
+  const holdTicks = [];
+  for (const e of log) if (isHold(e)) holdTicks.push(e.t);
+  if (holdTicks.length > HOLDS_MAX) return { ok: false, why: 'too many holds' };
+  if (thumbPeak(log) > THUMB.max) return { ok: false, why: 'thumb' };
+  const c = clockProblem(go, times, holdTicks, stampsOf(node), 0);
+  let cut = null;
+  if (c && c.why !== 'behind' && c.why !== 'hold' && c.why !== 'pause') return { ok: false, why: c.why === 'ahead' ? 'ahead of the clock' : c.why === 'clock' ? 'the chunks\' clock' : c.why };
+  if (c && (c.why === 'behind' || c.why === 'pause')) { cut = { why: c.why, tick: c.tick }; log = log.slice(0, c.events); }
+  if (c && c.why === 'hold') {
+    let n = 0, h = 0;
+    for (; n < log.length; n++) if (isHold(log[n]) && ++h === c.seg) { n++; break; }
+    cut = { why: 'hold', tick: c.tick }; log = log.slice(0, n);
+  }
+  const ev = [];
+  for (const e of log) if (!isHold(e)) ev.push(e.t * 4 + e.i);
+  const v = replay(seed, ev, tuneOf({}));
+  if (!v.ok) return { ok: false, why: v.why };
+  const r = { ok: true, corners: v.corners, perfects: v.perfects, distance: v.distance, stage: v.stage, outTick: v.outTick, tick: v.outTick, hash: v.hash, cause: v.st === 1 ? 'out' : 'cap', holds: holdTicks.length, moves: ev.length, thumb: thumbPeak(log) };
+  return cut ? { ...r, cut } : r;
+}
+/** a SOLO run's node: the seed = logic.js#seedOf(code, matchId, its own GO) — picked AFTER the tap; tick 0 = that GO + START_LEAD_MS */
+export const judgeSolo = ({ code, matchId, node, mirror = false } = {}) => (node && Number(node.go) > 0
+  ? judgeNode({ seed: seedOf(String(code), String(matchId), Number(node.go)), node, mirror }) : { ok: false, why: 'no go' });

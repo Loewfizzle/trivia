@@ -1,11 +1,9 @@
 // SIDEWAYS — THE SOUNDS' TABLE + THE MIX (P3B — docs/sideways.md "THE SOUND"). PURE: no audio, no DOM, no clock — the list of
 // sounds, ONE table of levels, and the small rules the player (sfx.js) follows: which file a backfire pop plays, a corner's note, the
-// engine's pitch, the screech's level, how far the car is from its GEAR UP (the reversed take is STARTED EARLY: its punch at its END
-// lands on the shift). The unit tests read all of it without a sound card. A VIEW's file: the engine, the replay and the hash never
+// engine's pitch, the screech's level, GEAR UP's takes (P4A: car sounds — an upshift + a turbo blow-off, UNDER the engine). The unit
+// tests read all of it without a sound card. A VIEW's file: the engine, the replay and the hash never
 // hear it — the game works silent.
 import { SOUND_DATA } from './sound-data.js';
-import { FP, A16, TICK_HZ } from './tuning.js';
-import { MASK } from './course.js';
 
 /** a sound: its id, its file (`dir/file.mp3` under audio/ — or `assets/sideways/audio/` for `sw`), its PRIORITY (who keeps a voice
  *  when all are busy: 4 a moment that must sound · 3 a big one · 2 the car's · 1 a corner's note) */
@@ -14,7 +12,7 @@ export const SOUNDS = Object.freeze([
   snd('engine', 'sw', 'engine-loop', 0), snd('screech', 'sw', 'screech-loop', 0), snd('scrape', 'sw', 'scrape-loop', 0),
   snd('chirp', 'sw', 'grip-chirp', 2), snd('blip', 'sw', 'corner-blip', 1),
   snd('pop1', 'sw', 'backfire-1', 2), snd('bang', 'sw', 'backfire-2', 3), snd('pop3', 'sw', 'backfire-3', 2), snd('pop4', 'sw', 'backfire-4', 2),
-  snd('gear', 'sw', 'gear-up', 4), snd('gear-rev', 'sw', 'gear-up-rev', 4), snd('popups', 'sw', 'pop-ups', 3),
+  snd('gear', 'sw', 'gear-shift', 3), snd('gear-b', 'sw', 'gear-shift-b', 3), snd('blow', 'sw', 'gear-blowoff', 3), snd('popups', 'sw', 'pop-ups', 3),
   snd('rail', 'sw', 'rail-hit', 4), snd('glass-b', 'sw', 'crash-b', 4), snd('fall', 'sw', 'fall', 4), snd('splash', 'sw', 'splash', 4),
   // REUSED, not copied: FREEFALL's shatter (THE CRASH's glass) · JAYWALK's new-best (YOUR BEST)
   snd('glass', 'freefall', 'shatter', 4), snd('best', 'jaywalk', 'new-best', 3),
@@ -37,7 +35,12 @@ export const MIX = Object.freeze({
   pop: Object.freeze([0.33, 0.47, 0.67, 0.88]),   // a pop by its size: small −20 · a pop −17 · a big pop −14 · THE BIG BANG −8.6 dB
   trail: 0.27,                           // backfire-3, a burst's small last pop: −22 dB
   perfect: 0.3,                          // the shimmer's first note −21 dB (over a corner's note, under the bang)
-  gear: 1.1,                             // −8 dB — the loudest thing in a run
+  // GEAR UP (P4A — the owner: the synth take sounded loud + out of place; it sat at −8 dB, the loudest thing in a run): CAR SOUNDS,
+  // mixed UNDER the engine's bed (−25.5 … −22.5 dB) — the upshift at −26 dB, the turbo blow-off softly at its start, −32 dB
+  gear: 0.32,                            // gear-shift (loud −16.1): −26 dB
+  gearB: 0.26,                           // gear-shift-b (−14.4): −26 dB — `?gear=shift-b`
+  gearBlow: 0.18,                        // gear-blowoff (−17.0) layered under the upshift: −32 dB
+  gearBlowAlone: 0.32,                   // … alone (`?gear=blowoff`): −27 dB
   popups: 1.0,                           // −16 dB
   best: 1.2,
   rail: 1.0,                             // −10.5 dB: the clang
@@ -108,38 +111,17 @@ export const SHIMMER = Object.freeze([Object.freeze([1.5, 1, 0]), Object.freeze(
 // ---- THE CRASH: a heavy clang + breaking glass (never a dropped drink: the glass sits UNDER the clang, a touch lower + later)
 export const CRASH_SND = Object.freeze({ glassRate: 0.9, glassDelay: 0.035, glassBRate: 1, cut: 0.02, scrapeOut: 0.09 });
 
-// ---- GEAR UP, REVERSED (`?gear=rev`): the take's punch is at its END (`hit` s from its start), so it is STARTED EARLY — when the car
-// is `hit` seconds short of its GEAR UP's sample. The road says where that is: the first sample ahead whose `pg` is one more than
-// the car's (two fifths across the bridge — a straight, heading 0: the car's way to it is its y).
-/** the reversed take's punch, seconds from its start */
-export const GEAR_HIT = SOUND_DATA['gear-up-rev'].hit;
-/** how far ahead the road is read for the GEAR UP's sample (samples: the longest bridge is 108 m — two fifths of it is 87 samples) */
-export const GEAR_SCAN = 120;
-const RAD_A = Math.PI * 2 / A16;
-/**
- * the seconds until the car's GEAR UP — or −1 when none is near (not on a bridge, already geared up on this one, standing still).
- * K = the engine's car (its sample `idx`, its `y` + `spd` in FP, its moving direction `v` in A16), C = the course.
- */
-export function gearIn(K, C) {
-  const m = K.idx & MASK;
-  if (C.pb[m] !== 1 || K.spd <= 0) return -1;
-  const pg = C.pg[m];
-  for (let j = 1; j <= GEAR_SCAN; j++) {
-    const q = (K.idx + j) & MASK;
-    if (K.idx + j >= C.n) return -1;
-    if (C.pg[q] > pg) {
-      const vy = K.spd * Math.cos(K.v * RAD_A);
-      return vy <= 0 ? -1 : (C.py[q] - K.y) / vy / TICK_HZ;
-    }
-    if (C.pb[q] !== 1) return -1;
-  }
-  return -1;
-}
-/** when to start the reversed take: `t` s to the shift → [the delay before it starts (s), the seconds of its head skipped] — so its
- *  punch lands ON the shift whether the shift is further off than the take is long or (a faster car) nearer */
-export function gearRevStart(t, out) { out[0] = t > GEAR_HIT ? t - GEAR_HIT : 0; out[1] = t < GEAR_HIT ? GEAR_HIT - t : 0; return out; }
-/** the reversed take is asked this long before it must start (a frame or two: its start is scheduled on the audio clock, to the sample) */
-export const GEAR_AHEAD = 0.05;
+// ---- GEAR UP's TAKES (P4A — `?gear=shift|shift-b|blowoff|none` in the lab + the test page, so the owner picks by ear; the default =
+// `shift`): each a list of [the sound, its MIX level's name, its delay s] played together on the `gear` tick
+export const GEAR_TAKES = Object.freeze({
+  shift: Object.freeze([Object.freeze(['gear', 'gear', 0]), Object.freeze(['blow', 'gearBlow', 0])]),
+  'shift-b': Object.freeze([Object.freeze(['gear-b', 'gearB', 0]), Object.freeze(['blow', 'gearBlow', 0])]),
+  blowoff: Object.freeze([Object.freeze(['blow', 'gearBlowAlone', 0])]),
+  none: Object.freeze([]),
+});
+export const GEAR_DEFAULT = 'shift';
+/** a switch's word → a take's name (anything else = the default) */
+export const gearTake = w => (Object.prototype.hasOwnProperty.call(GEAR_TAKES, w) ? w : GEAR_DEFAULT);
 
 /** who keeps a voice: → the index of a free one · −2 = refused (every voice is busy with something more important) · else the
  *  voice to take over (the least important, the oldest among those). `slots`: { on, pri, at } */

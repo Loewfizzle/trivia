@@ -17,6 +17,7 @@
 // ZERO GARBAGE IN PLAY: every buffer is made at the start; a frame writes typed arrays, an emitter's numbers ride ONE scratch array (E),
 // the dice are whole numbers in a typed array. NOTHING EVER COVERS THE ROAD AHEAD: everything is born at the car, behind it, beside
 // the deck or below it. NO three.js of its own (the pure halves are read by the unit tests in Node): createFx takes THREE.
+import { ranged } from './ranges.js';
 import { MASK } from './course.js';
 import { FP, A16, START_AT, PER_M } from './tuning.js';
 
@@ -220,12 +221,18 @@ void main() {
 // =====================================================================================================================================
 const RAD_A = Math.PI * 2 / A16, STRIDE = 22;
 /** the drawn car's record, as the view's DRAWN names it (the view hands the offsets in — one list, the view's) */
-export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, calm = false, reduced = false, enabled = true }) {
+export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, calm = false, reduced = false, enabled = true, parts = true, skid = true, trails = true }) {
   const ON = enabled !== false;
+  // P4A — THE HITCH HUNT's A/B switches (the lab + the test page): `?fx=0` the sprites (smoke, flames, sparks, embers) · `?skid=0` the skid
+  // marks · `?trails=0` the light trails — each off ALONE (the events still fire: the sounds never depend on a picture)
+  const PARTS = parts !== false, SKIDS = skid !== false, TRAILS = trails !== false;
   // ---- THE SPRITES: one interleaved instance buffer (a frame that emits uploads it once)
   const data = new Float32Array(POOL * STRIDE);
   for (let i = 0; i < POOL; i++) { data[i * STRIDE + 6] = -1e6; data[i * STRIDE + 7] = 1; }
   const ib = new THREE.InstancedInterleavedBuffer(data, STRIDE).setUsage(THREE.DynamicDrawUsage);
+  // (P4A — THE HITCH HUNT: a frame that emits hands the GPU only the sprites it wrote — P3A uploaded the whole pool, 45 KB, on every
+  //  frame that emitted one: every frame of a slide)
+  const IBR = ranged(ib, 4);
   const geo = new THREE.InstancedBufferGeometry();
   { const q = new THREE.PlaneGeometry(1, 1); geo.index = q.index; geo.setAttribute('position', q.attributes.position); }
   geo.setAttribute('aO', new THREE.InterleavedBufferAttribute(ib, 3, 0)); geo.setAttribute('aV', new THREE.InterleavedBufferAttribute(ib, 3, 3));
@@ -247,6 +254,9 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   const ribG = new THREE.BufferGeometry();
   ribG.setAttribute('position', new THREE.BufferAttribute(rP, 3).setUsage(THREE.DynamicDrawUsage));
   ribG.setAttribute('aT', new THREE.BufferAttribute(rT, 1).setUsage(THREE.DynamicDrawUsage)); ribG.setAttribute('aK', new THREE.BufferAttribute(rK, 1));
+  // (P4A: a frame's new pieces only — a skid pair + a trail pair; P3A uploaded all 736 pieces, 47 KB, on every frame of a slide AND every
+  //  night frame at speed)
+  const RPR = ranged(ribG.attributes.position, 6), RTR = ranged(ribG.attributes.aT, 6);
   { const idx = new Uint16Array(RQ * 6); for (let q = 0; q < RQ; q++) { const a = q * 4, o = q * 6; idx[o] = a; idx[o + 1] = a + 2; idx[o + 2] = a + 1; idx[o + 3] = a + 1; idx[o + 4] = a + 2; idx[o + 5] = a + 3; } ribG.setIndex(new THREE.BufferAttribute(idx, 1)); }
   ribG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7);
   const N = new Float64Array(FXN.n);
@@ -254,7 +264,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   const ribbons = new THREE.Mesh(ribG, new THREE.ShaderMaterial({ vertexShader: RIBBON_V, fragmentShader: RIBBON_F, uniforms: ribU, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...blend }));
   ribbons.frustumCulled = false; ribbons.renderOrder = 2;
   const ribbonsGlow = new THREE.Mesh(ribG, new THREE.ShaderMaterial({ vertexShader: RIBBON_V, fragmentShader: RIBBON_GLOW_F, uniforms: ribU, side: THREE.DoubleSide, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  if (ON) { scene.add(sprites, ribbons); ride(spritesGlow, sprites, false); ride(ribbonsGlow, ribbons, false); }
+  if (ON) { if (PARTS) { scene.add(sprites); ride(spritesGlow, sprites, false); } if (SKIDS || TRAILS) { scene.add(ribbons); ride(ribbonsGlow, ribbons, false); } }
 
   // ---- the state (typed: a frame makes nothing)
   /** an emitter's numbers: [0-2] start · [3-5] throw · [6] life · [7] size · [8-10] colour · [11] gain · [12] cell · [13] cover ·
@@ -302,7 +312,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     data[o + 18] = E[16]; data[o + 19] = E[17]; data[o + 20] = E[18]; data[o + 21] = E[19];
     const end = timeU.value + E[20] + life;
     if (end > F[0]) F[0] = end;
-    ib.needsUpdate = true;
+    IBR.add(o, STRIDE);
   }
   /** the scratch, plain: a sprite at rest (the emitters change what they need) */
   function blankE() { E[3] = 0; E[4] = 0; E[5] = 0; E[11] = 0; E[13] = 0; E[14] = 0; E[15] = 0; E[16] = 0; E[17] = 0; E[18] = 0.2; E[19] = 0; E[20] = 0; }
@@ -390,7 +400,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     reset(course) {
       C = course;
       for (let i = 0; i < POOL; i++) data[i * STRIDE + 6] = -1e6;
-      ib.needsUpdate = true; rT.fill(-100); ribG.attributes.aT.needsUpdate = true;
+      IBR.whole(); rT.fill(-100); RTR.whole();
       I.fill(0); F.fill(0); N.fill(0); N[FXN.shown] = 1; N[FXN.trail] = 0.2; F[22] = -1; F[6] = -1; F[13] = -1;
       sprites.visible = false; spritesGlow.visible = false;
     },
@@ -521,7 +531,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
               E[8] = g + nc.r * k; E[9] = g + nc.g * k; E[10] = g + nc.b * k; E[11] = night ? 0.1 : 0; E[12] = rnd() < 0.5 ? C_SMOKE : C_PUFF; E[13] = (night ? 0.16 : 0.13) + 0.1 * deep; E[16] = 1.5; E[19] = (rnd() - 0.5) * 2.4; emit();
             }
             // the skid mark: a piece a frame from the wheel's own place
-            if (I[16]) {
+            if (I[16] && SKIDS) {
               const px = F[14 + r * 2], pz = F[15 + r * 2], dx = wx - px, dz = wz - pz, len = Math.hypot(dx, dz) || 1, nx = -dz / len * 0.34, nz = dx / len * 0.34;
               const q = (I[1] % SKID) * 2 + r, o = q * 12;
               rP[o] = px - nx; rP[o + 1] = 0.03; rP[o + 2] = pz - nz; rP[o + 3] = px + nx; rP[o + 4] = 0.03; rP[o + 5] = pz + nz;
@@ -531,10 +541,10 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
           }
           F[14 + r * 2] = wx; F[15 + r * 2] = wz;
         }
-        if (sliding && I[16]) { I[1]++; ribG.attributes.position.needsUpdate = true; ribG.attributes.aT.needsUpdate = true; }
+        if (sliding && I[16] && SKIDS) { const q = (I[1] % SKID) * 2; RPR.add(q * 12, 24); RTR.add(q * 4, 8); I[1]++; }
         I[16] = sliding ? 1 : 0;
         // THE LIGHT TRAILS: from the tail lamps, by night — longer with speed
-        const trailing = night && run === 1 && spd > 6;
+        const trailing = TRAILS && night && run === 1 && spd > 6;
         N[FXN.trail] = 0.14 + 0.36 * Math.max(0, Math.min(1, (spd - 22) / 11)); ribU.uTrail.value = N[FXN.trail];
         for (let r = 0; r < 2; r++) {
           const p = car.tail[r], wx = P[0] + p[0] * ch - p[2] * sh, wz = P[1] + p[0] * sh + p[2] * ch;
@@ -547,7 +557,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
           }
           F[18 + r * 2] = wx; F[19 + r * 2] = wz;
         }
-        if (trailing && I[17]) { I[2]++; ribG.attributes.position.needsUpdate = true; ribG.attributes.aT.needsUpdate = true; }
+        if (trailing && I[17]) { const q = SKID * 2 + (I[2] % TRAIL) * 2; RPR.add(q * 12, 24); RTR.add(q * 4, 8); I[2]++; }
         I[17] = trailing ? 1 : 0;
       }
 

@@ -2,7 +2,7 @@
 // CREDITS.md, FREEFALL's shatter, JAYWALK's new-best). The site's sound-engine pattern (docs/audio.md — FREEFALL's player): every
 // sound a buffer source → its voice's gain → A SOFT LIMITER → the console's SFX bus (the Effects slider, THE ONE MUTE and THE CUT
 // apply there). Hung on THE EVENTS (fx.js's bus: popups · slide · pop · scrape · perfect · gear · best · crash · fall · splash) + the
-// car the lab draws (the engine's pitch, the screech's level, a corner cleared, the GEAR UP ahead).
+// car the lab draws (the engine's pitch, the screech's level, a corner cleared).
 //   DECODED BEFORE THE FIRST DRIVE   the bytes are fetched as the page opens and decoded AT ONCE through an OfflineAudioContext (a
 //                 decode needs no tap — only a sound does; a buffer belongs to no context): nothing is fetched or decoded in a run.
 //                 (A browser without one decodes at the first tap, the shared way.)
@@ -14,7 +14,7 @@
 // AUDIO IS POLISH: locked, muted, no audio at all, a missing file — nothing plays, nothing throws; the game never asks it anything.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_HIT, GEAR_AHEAD, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, gearIn, gearRevStart, admit } from './sounds.js';
+import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit } from './sounds.js';
 import { SOUND_REV } from './sound-data.js';
 export { SOUNDS, MIX };
 
@@ -169,22 +169,22 @@ function stopLoops(fade = ENGINE.cut) {
 }
 
 /**
- * THE SOUND of one page: createSound({ fx, rev, crashB, music }) → { frame, begin, end, state }.
- *   fx      the view's EVENT BUS (fx.on)                 rev     `?gear=rev`: GEAR UP's reversed take, started early
+ * THE SOUND of one page: createSound({ fx, gear, crashB, music }) → { frame, begin, end, state }.
+ *   fx      the view's EVENT BUS (fx.on)                 gear    GEAR UP's take (sounds.js#GEAR_TAKES — P4A: `?gear=shift|shift-b|blowoff|none`)
  *   crashB  `?crash=b`: the crash's glass = sfx-crash    music   { duck(level, seconds), level() } — the shared music's duckMusic + its level now; or null
  *   D       the drawn car's record (the view's DRAWN: where each number sits)
  */
-export function createSound({ fx, D: DRAWN, rev = false, crashB = false, music = null, rnd = Math.random } = {}) {
+export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = null, rnd = Math.random } = {}) {
+  const take = gearTake(gear), TAKE = GEAR_TAKES[take];
   // (typed: a frame + a handler make nothing)  S: [0] the engine's gain as last set · [1] its rate · [2] the screech's gain · [3] its rate ·
   // [4] the scrape's gain wanted · [5] the GEAR UP's lift (1 → 0) · [6] the slide's start (the picture's clock) · [7] its peak ·
-  // [8] the last chirp · [9] the music's level wanted · [10] the duck's end (ms) · [11] the duck's level · [12] the reversed take's
-  // start on the audio clock · [13] its punch on that clock (−1 none) · [14] how far off the shift the punch landed, ms · [15] the
-  // lease's last renewal (ms) · [16] the picture's clock now
-  const S = new Float64Array(17), I = new Int32Array(8), POPV = new Float64Array(3), REV = new Float64Array(2);
-  // I: [0] corners seen · [1] the corner's step in its stage · [2] the run's state seen · [3] the bridge the reversed take was started
-  //    for (the GEAR UPs behind it + 1; 0 none) · [4] sliding · [5] scraping · [6] GEAR UPs heard this run
+  // [8] the last chirp · [9] the music's level wanted · [10] the duck's end (ms) · [11] the duck's level · [12] – [14] (P3B's reversed
+  // GEAR UP — gone in P4A) · [15] the lease's last renewal (ms) · [16] the picture's clock now
+  const S = new Float64Array(17), I = new Int32Array(8), POPV = new Float64Array(3);
+  // I: [0] corners seen · [1] the corner's step in its stage · [2] the run's state seen · [3] (unused) · [4] sliding · [5] scraping ·
+  //    [6] GEAR UPs heard this run
   const last = new Float64Array(HEARD.length).fill(-1), heard = new Uint32Array(HEARD.length), H = Object.fromEntries(HEARD.map((n, i) => [n, i]));
-  S[13] = -1; S[14] = NaN; S[9] = 1;
+  S[9] = 1;
   const note = i => { last[i] = S[16]; heard[i]++; };
   const awake = on => { const f = globalThis.__nsHoldAwake; if (f) { try { f(on, 'sideways'); } catch { /* audio is polish */ } } };
   const duck = (level, s) => { S[11] = level; S[10] = performance.now() + s * 1000; };
@@ -201,8 +201,9 @@ export function createSound({ fx, D: DRAWN, rev = false, crashB = false, music =
     offs.push(fx.on('perfect', () => { note(H.perfect); for (let i = 0; i < SHIMMER.length; i++) start('blip', SHIMMER[i][0], MIX.perfect * SHIMMER[i][1], SHIMMER[i][2], 0, false); }));
     offs.push(fx.on('gear', () => {
       note(H.gear); I[6]++; I[1] = 0; S[5] = 1;
-      if (rev && S[13] >= 0) { const c = getContext(); S[14] = c ? (c.currentTime - S[13]) * 1000 : NaN; S[13] = -1; return; }   // (its punch is landing: how far off the shift, for the panel + the tests)
-      start('gear', 1, MIX.gear, 0, 0, false); duck(MIX.duckGear[0], MIX.duckGear[1]);
+      // P4A — CAR SOUNDS on the gear tick (the take's sounds together: the upshift + the blow-off softly at its start), UNDER the engine
+      for (let i = 0; i < TAKE.length; i++) start(TAKE[i][0], 1, MIX[TAKE[i][1]], TAKE[i][2], 0, false);
+      if (TAKE.length) duck(MIX.duckGear[0], MIX.duckGear[1]);
     }));
     offs.push(fx.on('best', () => { note(H.best); start('best', 1, MIX.best, 0, 0, false); }));
     offs.push(fx.on('crash', () => {
@@ -221,13 +222,13 @@ export function createSound({ fx, D: DRAWN, rev = false, crashB = false, music =
   return {
     /**
      * ONE FRAME (the lab's, after the picture): d = the drawn car (the view's DRAWN record), K = the engine's car, C = the course.
-     * The loops' pitch + level, a corner cleared, the reversed GEAR UP's early start, the music's level.
+     * The loops' pitch + level, a corner cleared, the music's level.
      */
     frame(d, K, C) {
       const run = d[DRAWN.run], now = performance.now();
       S[16] = d[DRAWN.t];
       if (run === 1) {
-        if (I[2] !== 1) { I[0] = K.corners; I[1] = 0; I[3] = 0; I[6] = 0; S[5] = 0; S[13] = -1; S[0] = 0; S[1] = 0; S[2] = 0; S[3] = 0; S[4] = 0; S[15] = 0; }
+        if (I[2] !== 1) { I[0] = K.corners; I[1] = 0; I[6] = 0; S[5] = 0; S[0] = 0; S[1] = 0; S[2] = 0; S[3] = 0; S[4] = 0; S[15] = 0; }
         // (a live run keeps the audio context awake — a LEASE, renewed once a second: engine.js#holdAwake through its hub)
         if (now - S[15] > 1000) { S[15] = now; awake(true); }
         const slip = d[DRAWN.h] - d[DRAWN.v], spd = d[DRAWN.spd], k = slideOf(slip);
@@ -246,16 +247,6 @@ export function createSound({ fx, D: DRAWN, rev = false, crashB = false, music =
         }
         // A CORNER CLEARED: the blip, a step up its stage's scale
         if (K.corners !== I[0]) { I[0] = K.corners; note(H.corner); start('blip', cornerRate(I[1]), MIX.corner, 0, 0, false); I[1]++; }
-        // GEAR UP, REVERSED: started early — its end's punch lands on the shift (scheduled on the audio clock, to the sample)
-        if (rev && I[3] !== K.stage + 1) {
-          const t = gearIn(K, C);
-          if (t >= 0 && t <= GEAR_HIT + GEAR_AHEAD) {
-            I[3] = K.stage + 1;
-            gearRevStart(t, REV);
-            const c = getContext();
-            if (c && start('gear-rev', 1, MIX.gear, REV[0], REV[1], false)) { S[12] = c.currentTime + REV[0]; S[13] = c.currentTime + t; duck(MIX.duckGear[0], t + 0.35); }
-          }
-        }
       } else if (I[2] === 1) { if (loops.on) stopLoops(CRASH_SND.cut); awake(false); }
       I[2] = run;
       // THE MUSIC: under the car while it drives, whole on the start line + the OUT card; down under GEAR UP + the crash
@@ -270,8 +261,8 @@ export function createSound({ fx, D: DRAWN, rev = false, crashB = false, music =
     end() { stopLoops(0.02); for (let i = 0; i < POOL; i++) endVoice(slots[i]); awake(false); for (const off of offs) { try { off(); } catch { /* gone */ } } },
     /** the panel's SOUND line + the tests' eyes */
     state() {
-      return { ready: ready(), decoded: bufs.size, of: SOUNDS.length, decodes, decodedAt, unlocked: (() => { try { return isUnlocked(); } catch { return false; } })(), loops: loops.on, rev, crashB,
-        engine: [S[0], S[1]], screech: [S[2], S[3]], scrape: S[4], music: S[9], gearErr: S[14], lates: lateN, sounding: slots.filter(v => v.on).length,
+      return { ready: ready(), decoded: bufs.size, of: SOUNDS.length, decodes, decodedAt, unlocked: (() => { try { return isUnlocked(); } catch { return false; } })(), loops: loops.on, gear: take, crashB,
+        engine: [S[0], S[1]], screech: [S[2], S[3]], scrape: S[4], music: S[9], lates: lateN, sounding: slots.filter(v => v.on).length,
         last: Object.fromEntries(HEARD.map((n, i) => [n, last[i]])), heard: Object.fromEntries(HEARD.map((n, i) => [n, heard[i]])) };
     },
   };

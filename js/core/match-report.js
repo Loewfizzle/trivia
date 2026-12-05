@@ -16,6 +16,8 @@ import { holdWhy as jwHoldWhy } from '../games/jaywalk/hold.js';
 import * as hiMeta from '../games/highrise/meta.js';
 import { holdWhy as hrHoldWhy } from '../games/highrise/hold.js';
 import * as ffMeta from '../games/freefall/meta.js';
+import * as swMeta from '../games/sideways/meta.js';
+import { gameStandings as sidewaysStandings } from '../games/sideways/logic.js';
 import { gameStandings as freefallStandings } from '../games/freefall/logic.js';
 import { gameStandings as highriseStandings, towerScore } from '../games/highrise/logic.js';
 import { boardDef } from './boards.js';
@@ -40,6 +42,7 @@ const STANDINGS = {
   cipher: cipherStandings, signal: signalRankings, overclock: ocStandings, bluff: bluffStandings, pulse: pulseStandings,
   golf: golfStandings, agent: agentStandings, prism: prismStandings, slip: slipStandings, gridlock: gridlockStandings,
   stakes: stakesStandings, rum: rumStandings,
+  sideways: sidewaysStandings,   // (SIDEWAYS P4A — HIDDEN, THE SWITCH OFF: api/_lib/sideways.js#SIDEWAYS_COUNTS)
   freefall: freefallStandings,   // (FREEFALL F4A; live + counted since THE GO-LIVE — THE SWITCH api/_lib/freefall.js#FREEFALL_COUNTS)
   highrise: highriseStandings,   // (HIGH RISE — playable + counting since THE GO-LIVE, Nov 20: THE SWITCH api/_lib/highrise.js#HIGHRISE_COUNTS)
   jaywalk: jaywalkStandings,   // (JAYWALK H1 — BEING BUILT: the server's report still refuses it until its row is playable — api/report.js#reportableGame)
@@ -480,7 +483,27 @@ export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ 
   //  its own measure (hy · hn · hm — js/games/highrise/hold.js) + WHY; a held DAILY day's row names no board: a RELEASE writes none, FREEFALL's rule)
   ...(r.g === 'highrise' ? { bd: r.board || 'highrise-solo', bv: towerScore(r.f, r.p, r.k), p: Math.floor(num(r.p)), ms: Math.floor(num(r.ms)), hy: String(r.hy || ''), hn: Math.floor(num(r.hn)), hm: Math.floor(num(r.hm)), why: hrHoldWhy(r), ...(r.board === 'highrise-daily' ? { dy: 1 } : {}) }
     : r.g === 'jaywalk' ? { bd: r.board || 'jaywalk-solo', hw: Math.floor(num(r.hw)), hm: Math.floor(num(r.hm)), hmd: Math.floor(num(r.hmd)), why: jwHoldWhy({ w: num(r.hw), m: num(r.hm), md: num(r.hmd), far: !!r.hf, l: Math.floor(num(r.f)) }) }
+    : r.g === 'sideways' ? { bd: r.board || 'sideways-solo', p: Math.floor(num(r.p)), why: swHoldWhy({ c: num(r.f), p: num(r.p) }) }   // (SIDEWAYS P4A: `f` = its CORNERS)
     : { b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), why: ffHoldWhy(r), ...(r.board === 'freefall-daily' ? { bd: 'freefall-daily', dy: 1 } : {}) }) });   // (FREEFALL DAILY A: a held DAILY try — its board is no board: a RELEASE writes none)
+// SIDEWAYS (P4A — FREEFALL's rule: the CORNERS of a run the SERVER replayed itself — `game.sv`, api/_lib/sideways.js#sidewaysSolo — → rec
+// 'sideways' (the solo lane maps it to the board sideways-solo) + THE AVERAGE; a refused run (`bad`) is named in `rejected`, earns nothing).
+/** THE HOLD (FREEFALL FIX C's S3 — the owner's anti-cheat ships with the game): a judged run TOO PERFECT FOR A HUMAN — `share` of its corners
+ *  PERFECT over `from`+ corners, or `corners`+ corners in one run. The sims (tests/sideways-proof.test.mjs — 200 seeds a skill): THE ACE's
+ *  look-ahead takes 69 % of its corners perfectly (a script); a great player 26 %, a decent one 24 %; a great run's corners at p90 ≈ 200.
+ *  HELD = the XP is paid; the board row + the AVERAGE are not written — named in `rejected` as 'held' for /admin's HELD LIST. */
+export const SW_HOLD = Object.freeze({ share: 0.5, from: 30, corners: 600 });
+export const swTooPerfect = r => !!r && (num(r.c) >= SW_HOLD.corners || (num(r.c) >= SW_HOLD.from && num(r.p) / num(r.c) >= SW_HOLD.share));
+export const swHoldWhy = ({ c, p }) => (num(c) >= SW_HOLD.corners ? `${Math.floor(num(c))} CORNERS IN ONE RUN (THE LINE: ${SW_HOLD.corners})`
+  : `${Math.round(num(p) / Math.max(1, num(c)) * 100)} % OF ${Math.floor(num(c))} CORNERS PERFECT (THE LINE: ${Math.round(SW_HOLD.share * 100)} % FROM ${SW_HOLD.from})`);
+function sidewaysExtra(game, uid, out) {
+  const r = (game.results || {})[uid] || {};
+  if (r.bad) { out.rejected.push({ uid, board: 'sideways-solo', v: r.bad }); return; }
+  if (game.sv !== 1) return;
+  const solo = Object.keys(game.participants || {}).length === 1;
+  if (swTooPerfect(r)) { out.held = 1; out.rejected.push({ uid, board: 'sideways-solo', v: 'held', g: 'sideways', f: Math.floor(num(r.c)), p: Math.floor(num(r.p)), ff: '', so: solo ? 1 : 0 }); return; }
+  if (num(r.c) > 0) out.rec[solo ? 'sideways' : 'sideways-solo'] = Math.floor(num(r.c));
+  if (solo) out.av = { 'sideways-solo': Math.max(0, Math.floor(num(r.c))) };
+}
 function freefallExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};
   if (r.bad) { out.rejected.push({ uid, board: 'freefall-solo', v: r.bad }); return; }
@@ -503,6 +526,7 @@ function freefallExtra(game, uid, out) {
  */
 export const LONE_RUN = Object.freeze({
   freefall: Object.freeze({ board: 'freefall-solo', av: r => Math.max(0, Math.floor(num(r.f))) }),
+  sideways: Object.freeze({ board: 'sideways-solo', av: r => Math.max(0, Math.floor(num(r.c))) }),
   // (Group 2: JAYWALK + HIGH RISE's lone room dropped their per-run best the SAME way — the one asSoloRow — so the same rule; nothing else of theirs is match-only but the mothership)
   highrise: Object.freeze({ board: 'highrise-solo', av: r => Math.max(0, Math.floor(num(r.f))) }),   // (THE AVERAGE = the floors, never the tower's sort number)
   jaywalk: Object.freeze({ board: 'jaywalk-solo', av: r => Math.max(0, Math.floor(num(r.l))), drop: Object.freeze(['mothership']) }),
@@ -525,18 +549,18 @@ export function loneHeld(gid, r) {
   return { ...r, so: 1, ff: String(r.ff || '').split(' ').filter(k => k && !(L.drop || []).includes(k)).join(' ') };
 }
 
-const EXTRA = { freefall: freefallExtra, highrise: highriseExtra, jaywalk: jaywalkExtra, cipher: cipherExtra, signal: signalExtra, overclock: overclockExtra, bluff: bluffExtra, pulse: pulseExtra, golf: golfExtra, agent: agentExtra, prism: prismExtra, slip: slipExtra, gridlock: gridlockExtra, stakes: stakesExtra, rum: rumExtra };
+const EXTRA = { sideways: sidewaysExtra, freefall: freefallExtra, highrise: highriseExtra, jaywalk: jaywalkExtra, cipher: cipherExtra, signal: signalExtra, overclock: overclockExtra, bluff: bluffExtra, pulse: pulseExtra, golf: golfExtra, agent: agentExtra, prism: prismExtra, slip: slipExtra, gridlock: gridlockExtra, stakes: stakesExtra, rum: rumExtra };
 /** THE FIX PASS — M1: does a game have its report extract? (a missed EXTRA threw on every report — tests/proof-lists.test.mjs) */
 export const hasExtra = id => Object.prototype.hasOwnProperty.call(EXTRA, id);
 
 /** Is this a finished match we can count? (null = yes, else the reason) */
 // THE SOLO LANE (SHELL 2.0 B1 — D3): the cartridges a room of ONE may count (their meta's SOLO — the same flag the console starts them by)
-export const SOLO_OK = Object.freeze({ overclock: ocMeta.SOLO === true, prism: prismMeta.SOLO === true, jaywalk: jwMeta.SOLO === true, highrise: hiMeta.SOLO === true, freefall: ffMeta.SOLO === true });
+export const SOLO_OK = Object.freeze({ overclock: ocMeta.SOLO === true, prism: prismMeta.SOLO === true, jaywalk: jwMeta.SOLO === true, highrise: hiMeta.SOLO === true, freefall: ffMeta.SOLO === true, sideways: swMeta.SOLO === true });
 /** JAYWALK H3 — THE QUICK SOLO RUNS: the games whose SOLO runs last seconds and restart at once (HOP AGAIN — every run its own match + report).
  *  THE 45 s GAP (api/_lib/stats.js — "one match per player per 45 s", the forged-room win farm's stop) does not hold their solo rows back: a
  *  solo run is never a win, pays XP only for the day's first SOLO_DAY_XP runs, and its record is the server's own replay. Their ROOM matches
  *  keep the gap like every game. */
-export const QUICK_SOLO = Object.freeze({ jaywalk: true, highrise: true, freefall: true });   // (HIGH RISE S4A: XP + the streak by JAYWALK's rules — the owner, Nov 19)
+export const QUICK_SOLO = Object.freeze({ jaywalk: true, highrise: true, freefall: true, sideways: true });   // (HIGH RISE S4A: XP + the streak by JAYWALK's rules — the owner, Nov 19)
 /** a solo match's records go to the game's SOLO board (`<board>-solo` — core/boards.js), never the multiplayer one; none → dropped */
 export const soloBoard = b => { const d = boardDef(b); if (d && d.both) return b; return boardDef(`${b}-solo`) ? `${b}-solo` : null; };   // (CITY PART 1: a `both` board takes the solo run itself — OVERCLOCK's BEST QUICK RUN)
 export function unreportable(game) {
@@ -556,6 +580,7 @@ const SOLO_PLAYED = {
   prism: (game, uid) => { const r = (game.results || {})[uid] || {}; return num(r.sc) > 0 || num(r.ln) > 0; },
   jaywalk: (game, uid) => num(((game.results || {})[uid] || {}).l) > 0,   // (a lane reached: a phone left on the table never counts)
   highrise: (game, uid) => num(((game.results || {})[uid] || {}).f) > 0,
+  sideways: (game, uid) => num(((game.results || {})[uid] || {}).c) > 0,   // (SIDEWAYS P4A: a corner cleared — a car that went off before its first never counts)
   freefall: (game, uid) => num(((game.results || {})[uid] || {}).f) > 0,   // (a floor passed: an EMPTY log — the darkness's own end at floor 0 — never counts)   // (a floor landed: an EMPTY log — THE FUSE's own end — never counts)
 };
 // (PD-2 — PRISM DROP's solo SURVIVAL: the standings' score is the SECONDS SURVIVED, which a phone on the table earns too (the pieces fall + lock

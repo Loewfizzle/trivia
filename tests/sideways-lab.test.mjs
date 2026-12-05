@@ -1,6 +1,7 @@
-// SIDEWAYS P1 + P2A + P2B — THE FEEL LAB, read as source (sideways-lab.html · css/sideways-lab.css · js/games/sideways/lab.js · view.js · car.js —
-// docs/sideways.md "THE LAB"): unlisted, linked from nowhere, ZERO server calls, not a registered game; the input's rules; the car + its
-// credit; zero garbage as source. The browser half (real touches, Chromium + WebKit, the shots, 4× CPU): tests/integration/sideways-lab.mjs.
+// SIDEWAYS P1 + P2A + P2B — THE FEEL LAB, read as source (sideways-lab.html · css/sideways-lab.css · js/games/sideways/lab.js · stage.js · view.js ·
+// car.js — docs/sideways.md "THE LAB"): unlisted, linked from nowhere, ZERO server calls (P4A: SIDEWAYS becomes a game — the lab stays off
+// the server); the input's rules; the car + its credit; zero garbage as source. (P4A: the run loop moved WHOLE from lab.js into the shared
+// stage.js — the lab's checks read the two together.) The browser half (real touches, Chromium + WebKit, the shots, 4× CPU): tests/integration/sideways-lab.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -26,23 +27,43 @@ test('THE PAGE: noindex, linked from nowhere, mapped like Vercel\'s cleanUrls, i
   assert.ok(!read('.vercelignore').split('\n').some(l => /sideways/.test(l)), 'it ships');
 });
 
-test('NOT A GAME YET (P1 = the feel lab): no GAMES row, no meta, no cartridge — only the lab reaches it', () => {
-  for (const f of ['js/config.js', 'js/games/metas.js', 'js/games/registry.js', 'js/games/preload-graph.js', 'js/app.js'])
-    assert.ok(!/games\/sideways|SIDEWAYS|sideways-lab/.test(read(f)), `${f} does not name it`);
-  for (const f of ['index.js', 'meta.js', 'director.js', 'logic.js']) assert.ok(!existsSync(new URL(`../${SW}${f}`, import.meta.url)), `no ${f} yet`);
+test('THE LAB STAYS OFF THE SERVER (P4A — SIDEWAYS becomes a game; the lab is still the feel lab): its whole module graph makes ZERO server calls — no database, no /api, no room, no host', () => {
+  // the lab's static module graph (lab.js → stage.js → …): walked here, so a new file in it is checked the day it is imported
+  const seen = new Set(), todo = [`${SW}lab.js`];
+  while (todo.length) {
+    const f = todo.pop();
+    if (seen.has(f)) continue;
+    seen.add(f);
+    for (const m of read(f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/^\s*(?:import|export)\s[^'"]*?from\s+'(\.[^']+)'/gm))
+      todo.push(new URL(m[1], new URL(`../${f}`, import.meta.url)).href.slice(new URL('../', import.meta.url).href.length));
+  }
+  for (const f of ['js/games/sideways/stage.js', 'js/games/sideways/view.js', 'js/games/sideways/engine.js', 'js/games/sideways/ranges.js']) assert.ok(seen.has(f), `the lab runs ${f}`);
+  for (const f of ['js/firebase.js', 'js/firebase-config.js', 'js/games/registry.js', 'js/host.js', 'js/room.js', 'js/store.js', 'js/app.js', 'js/errlog.js', 'js/games/kit/proof-writer.js', 'js/games/kit/proof-io.js'])
+    assert.ok(!seen.has(f), `the lab never loads ${f}`);
+  // every SIDEWAYS file the lab loads: no database, no /api, no report (lab.js's ONE /api/: THE DOOR that stops them — the next test)
+  const door = /const toApi = [^\n]*\n[^\n]*pageBeacon[^\n]*\n[^\n]*window\.fetch = [^\n]*\n[^\n]*navigator\.sendBeacon = [^\n]*\n/;
+  for (const f of [...seen].filter(x => x.startsWith(SW))) {
+    const src = f === `${SW}lab.js` ? code(f).replace(door, '') : code(f);
+    assert.doesNotMatch(src, /initFirebase|firebase\.js|profile\/api|\/api\/|sendBeacon|XMLHttpRequest|WebSocket|EventSource|reportError|errlog/, `${f}: no database, no /api, no report`);
+    assert.doesNotMatch(src, /method:\s*'POST'/, `${f}: nothing posted`);
+  }
+  // the lab page itself: its own script only (the first test holds its list); the stage it runs is told it is the lab's (no GO, no proof)
+  const lab = code(`${SW}lab.js`);
+  assert.match(lab, /const S = createStage\(app, \{ q, lab: true, hook: '__sw', best, music: 'own',/);
+  assert.doesNotMatch(lab, /\bgo:|onOut:|onEnd:|holds:|resume:/, 'the lab hands the stage no GO, no proof, no end screen — the lab\'s run is gone with the tab');
 });
 
 test('ZERO SERVER WRITES: the lab opens no database, calls no /api, sends nothing anywhere', () => {
   // (P3B — THE SOUND: the page runs the site's SHARED audio engine now — a shared module may call the server from wherever it runs
   //  (the engine counts a leave: one beacon to /api/log). So the lab holds THE DOOR — HIGH RISE's + FREEFALL's test pages' — and
   //  every request to /api/ stops on the page; the door is the ONE place lab.js names /api/ or a beacon.)
-  const FILES = ['lab.js', 'view.js', 'car.js', 'props.js', 'fx.js', 'sfx.js', 'sounds.js', 'sound-data.js'];
+  const FILES = ['lab.js', 'stage.js', 'view.js', 'car.js', 'props.js', 'fx.js', 'ranges.js', 'sfx.js', 'sounds.js', 'sound-data.js'];
   for (const f of FILES) {
     const src = f === 'lab.js' ? code(`${SW}${f}`).replace(/const toApi = [^\n]*\n[^\n]*pageBeacon[^\n]*\n[^\n]*window\.fetch = [^\n]*\n[^\n]*navigator\.sendBeacon = [^\n]*\n/, '') : code(`${SW}${f}`);
     assert.doesNotMatch(src, /initFirebase|firebase\.js|profile\/api|\/api\/|sendBeacon|XMLHttpRequest|WebSocket|reportError|errlog/, `${f}: no database, no /api, no report`);
     assert.doesNotMatch(src, /method:\s*'POST'/, `${f}: nothing posted`);
   }
-  const lab0 = code(`${SW}lab.js`);
+  const lab0 = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
   assert.match(lab0, /const toApi = u => \{ try \{ return new URL\(String\(\(u && u\.url\) \|\| u\), location\.href\)\.pathname\.startsWith\('\/api\/'\); \} catch \{ return false; \} \};/, 'THE DOOR');
   assert.match(lab0, /window\.fetch = \(u, o\) => \(toApi\(u\) \? Promise\.reject\(new TypeError\('this page never calls the server'\)\) : pageFetch\(u, o\)\);/);
   assert.match(lab0, /if \(pageBeacon\) navigator\.sendBeacon = \(u, d\) => \(toApi\(u\) \? true : pageBeacon\(u, d\)\);/);
@@ -51,18 +72,19 @@ test('ZERO SERVER WRITES: the lab opens no database, calls no /api, sends nothin
   const fetches = FILES.flatMap(f => [...code(`${SW}${f}`).matchAll(/[^a-zA-Z.]fetch\(([^)]*)\)/g)].map(m => m[1]));
   assert.deepEqual(fetches, ['`${url}?v=${CAR_REV}`', '`${url}?v=${PROP_REV}`', 'urlOf(s'], 'THREE fetches: the car\'s own file · the roadside\'s two models · (P3B) the sounds\' own files — the site\'s own, every one');
   // what it keeps: this browser's best score + (P3A) its best DISTANCE (YOUR BEST's gold line) — nothing else (the steering choice is gone)
-  const labSrc = code(`${SW}lab.js`), keys = [...labSrc.matchAll(/localStorage\.(?:get|set)Item\(([^,)]+)/g)].map(m => m[1].trim());
+  const labSrc = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), keys = [...labSrc.matchAll(/localStorage\.(?:get|set)Item\(([^,)]+)/g)].map(m => m[1].trim());
   assert.deepEqual([...new Set(keys)].sort(), ["'sw:lab:best'", 'BEST_KEY']);
   assert.match(labSrc, /BEST_KEY = 'sw:lab:bestm'/); assert.doesNotMatch(labSrc, /sw:lab:steer/);
 });
 
 test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-passive + prevented; no callout, selection, zoom or scroll', () => {
-  const lab = code(`${SW}lab.js`), css = read('css/sideways-lab.css');
+  const lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), css = read('css/sideways-lab.css');
   assert.match(lab, /stage\.addEventListener\('pointerdown', e => \{ e\.preventDefault\(\); thumbDown\(e\); press\(e\);/);
-  assert.match(lab, /stage\.addEventListener\('pointerup', lift, \{ passive: false \}\);/); assert.match(lab, /stage\.addEventListener\('pointercancel', lift, \{ passive: false \}\);/);
-  assert.match(lab, /for \(const ev of \['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(ev, e => e\.preventDefault\(\), \{ passive: false \}\);/);
+  assert.match(lab, /stage\.addEventListener\('pointerup', lift, \{ passive: false, signal: sig\.signal \}\);/); assert.match(lab, /stage\.addEventListener\('pointercancel', lift, \{ passive: false, signal: sig\.signal \}\);/);
+  assert.match(lab, /for \(const n of \['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(n, e => e\.preventDefault\(\), \{ passive: false, signal: sig\.signal \}\);/);
+  assert.match(lab, /const sig = new AbortController\(\), ev = \{ signal: sig\.signal \};/, 'P4A: every listener the stage adds goes with it (destroy → sig.abort())'); assert.match(lab, /gone = true; cancelAnimationFrame\(raf\); clearInterval\(sunT\); clearInterval\(pingT\); sig\.abort\(\);/);
   assert.doesNotMatch(lab, /addEventListener\('click'/, 'never a click on a plain area (iOS sends none)');
-  assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ letGo\(\); \}\);/, 'a page that lost the screen lets go');
+  assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ letGo\(\); \}, ev\);/, 'a page that lost the screen lets go');
   assert.match(lab, /function letGo\(\) \{ PID\.fill\(-1\); newest = -1; keyInp = IN_NONE; \}/, '… every thumb + every key');
   for (const rule of ['touch-action: none', '-webkit-touch-callout: none', '-webkit-user-select: none', 'user-select: none']) {
     assert.ok(css.match(/\.sw-stage \{[^}]*\}/)[0].includes(rule), `.sw-stage: ${rule}`);
@@ -70,27 +92,28 @@ test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-pass
   }
   // the press counts at the NEXT tick; the picture = the latest tick + the part of the next already passed, with the thumb as it is NOW
   assert.match(lab, /const hNow = bot \? bot\.held\(R\) : inputNow\(\);\s*tick\(R, hNow\);/);
-  assert.match(lab, /const a = N\[ACC\] \/ TICK_MS, hNow = bot \? K\.inp : inputOf\(inputNow\(\)\);/, 'the drawn car reads the thumb as the engine does (a side, or nothing)');
+  assert.match(lab, /a = N\[ACC\] \/ TICK_MS;/); assert.match(lab, /const hNow = state === 'held' \? IN_NONE : bot \? K\.inp : inputOf\(inputNow\(\)\);/, 'the drawn car reads the thumb as the engine does (a side, or nothing)');
   assert.match(lab, /copyCar\(S, K\); step\(S, R\.course, hNow\);/, 'the look ahead is THE ENGINE\'s own step on a spare car');
   assert.match(lab, /if \(N\[ACC\] >= TICK_MS\) N\[ACC\] = 0;/, 'a long stall drops its time — never a burst of ticks');
   // the starting thumb is not a drift; a tap in THE CRASH skips to the card (P3A); the OUT card ignores a thumb for its first 450 ms
-  assert.match(lab, /state = 'run'; armed = false;/);
+  assert.match(lab, /setState\('run'\); armed = false;/);
   assert.match(lab, /if \(state === 'crash'\) \{ if \(performance\.now\(\) - N\[OUT_AT\] > 250\) showCard\(\); return; \}/);
   assert.match(lab, /const again0 = \(\) => \{ if \(state === 'out' && performance\.now\(\) - N\[CARD_AT\] > 450\) start\(\); \};/); assert.match(lab, /if \(state === 'out'\) \{ again0\(\); return; \}/);
 });
 
 test('THE REPLAY LINE + THE PANEL: after every run replay(seed, log) is compared with the live run; a difference is RED and opens the panel', () => {
-  const lab = code(`${SW}lab.js`);
+  const lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
   assert.match(lab, /const r = resultOf\(R\), log = logOf\(R\), v = replay\(seed, log, T\);/, 'the run\'s own table');
   assert.match(lab, /const same = v\.ok && v\.corners === r\.corners && v\.outTick === r\.outTick && v\.hash === r\.hash && v\.distance === r\.distance && v\.stage === r\.stage && v\.perfects === r\.perfects;/, 'P3A: the perfects too');
   assert.match(lab, /\? `✓ REPLAY = LIVE —/); assert.match(lab, /: `✕ REPLAY ≠ LIVE —/);
-  assert.match(lab, /if \(!same\) \{ panel\.hidden = false;/);
+  assert.match(lab, /result = \{ \.\.\.r, seed, log, same, replay: v,/, 'the stage hands the check to its host'); assert.match(lab, /onPaint: r => paint\(r\)/);
+  assert.match(lab, /mReplay\.textContent = r\.same\s*\?/); assert.match(lab, /mReplay\.classList\.toggle\('is-same', r\.same\); mReplay\.classList\.toggle\('is-diff', !r\.same\);\s*if \(!r\.same\) toggle\(true\);/, 'a difference opens the panel');
   assert.match(lab, /const panel = h\('div\.sw-panel', \{ id: 'sw-panel', hidden: true \}/, 'closed by default');
-  for (const k of ['seed', 'look', 'cam', 'glow', 'stage', 'from', 'car', 'paint', 'turn', 'grip', 'assist', 'speed', 'tier', 'bot', 'panel', 'dpr', 'aa', 'world', 'neon', 'gear', 'fx', 'chase']) assert.ok(read(`${SW}lab.js`).includes(`?${k}=`), `the header names ?${k}=`);
+  for (const k of ['seed', 'look', 'cam', 'glow', 'stage', 'from', 'car', 'paint', 'turn', 'grip', 'assist', 'speed', 'tier', 'bot', 'panel', 'dpr', 'aa', 'world', 'neon', 'gear', 'fx', 'chase']) assert.ok((read(`${SW}lab.js`) + read(`${SW}stage.js`)).includes(`?${k}=`), `the header names ?${k}=`);
 });
 
 test('NO PILLS (P2A): the OUT card\'s button is the shell\'s end-screen BAR — a rounded rectangle, ONE main (P3A: in the game\'s ELECTRIC VIOLET); no capsule anywhere on the page', () => {
-  const lab = code(`${SW}lab.js`), css = read('css/sideways-lab.css'), shell = read('css/components.css');
+  const lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), css = read('css/sideways-lab.css'), shell = read('css/components.css');
   assert.match(lab, /const again = h\('button\.final-bar\.sw-again', \{ type: 'button' \}, h\('span\.final-bar-t', 'DRIVE AGAIN'\)\);/);
   assert.doesNotMatch(lab, /tubeButton|btn-primary/, 'the neon tube (a capsule) is gone from the page');
   assert.match(shell, /\.final-bar \{[\s\S]{0,400}border-radius: 12px;/, 'the bar: 12 px corners');
@@ -102,7 +125,7 @@ test('NO PILLS (P2A): the OUT card\'s button is the shell\'s end-screen BAR — 
 });
 
 test('THE STEERING on the page (P3A — the owner\'s decision): TWO THUMBS, the only one — no setting, no ?steer=; the guide shows and goes', () => {
-  const lab = code(`${SW}lab.js`), css = read('css/sideways-lab.css');
+  const lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), css = read('css/sideways-lab.css');
   // the run's table is the switches' alone — no steering in it, none on the device, none in the link
   assert.match(lab, /const T = tuneOf\(over\);/);
   assert.doesNotMatch(lab, /STEERS|STEER_|steerName|setSteer|steerCtl|sw-steer|linkSteer|savedSteer|q\.get\('steer'\)/, 'the setting is gone from the page');
@@ -123,7 +146,7 @@ test('THE STEERING on the page (P3A — the owner\'s decision): TWO THUMBS, the 
 
 test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full sharpness with mipmaps, a crossfade of two pictures; the water mirrors the sky; the clouds are below the deck', async () => {
   const { SKY, SKY_W, SKY_H, CLOUD_ATLAS } = await import('../js/games/sideways/sky-data.js');
-  const view = code(`${SW}view.js`), lab = code(`${SW}lab.js`), build = read('scripts/build-sideways-assets.py');
+  const view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), build = read('scripts/build-sideways-assets.py');
   assert.deepEqual([SKY_W, SKY_H], [1280, 720]);
   assert.deepEqual(SKY.night.map(s => s.name), ['purple', 'magenta', 'teal', 'midnight']); assert.deepEqual(SKY.day.map(s => s.name), ['peach', 'rose', 'gold', 'mint']);
   for (const look of ['night', 'day']) for (const [i, s] of SKY[look].entries()) {
@@ -166,7 +189,7 @@ test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full shar
   assert.match(view, /const S = SKY\[look\], a = S\[\(\(\(stage - 1\) % 4\) \+ 4\) % 4\], b = S\[\(\(stage % 4\) \+ 4\) % 4\]/, 'N1 → N4 → N1 · D1 → D4 → D1');
   assert.match(lab, /const FADE_TICKS = 2 \* TICK_HZ;/, '≈ 2 s');
   assert.match(lab, /if \(pinStage < 0\) \{ D\[DRAWN\.stage\] = K\.stage \+ T\.from; D\[DRAWN\.fade\] = K\.gearTick < 0 \? 1 : Math\.min\(1, \(K\.t - K\.gearTick \+ a\) \/ FADE_TICKS\); \}/);
-  assert.match(lab, /const pinStage = \/\^\[1-4\]\$\/\.test\(q\.get\('stage'\) \|\| ''\) \? Number\(q\.get\('stage'\)\) - 1 : -1;/, '?stage=1..4 pins one');
+  assert.match(lab, /const pinStage = LAB && \/\^\[1-4\]\$\/\.test\(q\.get\('stage'\) \|\| ''\) \? Number\(q\.get\('stage'\)\) - 1 : -1;/, '?stage=1..4 pins one (the lab\'s)');
   // THE WATER: the SAME sky pictures, mirrored about the horizon line + rippled by FREEFALL's map — no second render of the scene
   assert.match(view, /const WATER_F = `\$\{SKY_FN\}/); assert.match(view, /const BACK_F = `\$\{SKY_FN\}/);
   assert.match(view, /const waterU = \{ \.\.\.skyU, tN:/, 'the water reads the sky\'s own uniforms: it follows the crossfade');
@@ -190,7 +213,7 @@ test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full shar
 });
 
 test('THE STUTTERS (P2A): every frame over 20 ms is NAMED; everything is uploaded + drawn once BEFORE the first drive', () => {
-  const lab = code(`${SW}lab.js`), view = code(`${SW}view.js`);
+  const lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), view = code(`${SW}view.js`);
   assert.match(lab, /const WHY = \['frame', 'road', 'pic', 'shader', 'dom', 'gear', 'tier', 'look'\]/);
   assert.match(lab, /if \(state === 'run' && K\.t > 20\) \{\s*stut\.frames\+\+;\s*if \(dt > 20\) \{ meter\.spikes\+\+; meter\.runSpikes\+\+; stutterNow\(dt, now, prevWork\); \}/, 'a long frame is named — and the run\'s frames are counted (P3B: "40 of 3,382")');
   assert.match(lab, /STUTTERS \(frames over 20 ms, named\) \$\{stut\.n\} of \$\{stut\.frames\.toLocaleString\('en-US'\)\} this run/);
@@ -198,24 +221,24 @@ test('THE STUTTERS (P2A): every frame over 20 ms is NAMED; everything is uploade
   assert.match(lab, /vw\[0\] >= from \|\| vw\[3\] >= ROAD_MS \? W_ROAD :/, 'a long frame is the road\'s when a window was built whole just before it, or the road\'s own slice / swap took over ROAD_MS'); assert.match(view, /renderer\.initTexture\(t\);\s*WORK\[1\] = performance\.now\(\);/, 'an upload stamps its clock');
   // behind the opening: the look, ITS pictures (decoded off the frame, uploaded), two warm frames of every pass — only then TAP TO DRIVE
   assert.match(view, /im\.decoding = 'async';/);
-  const open = lab.slice(lab.indexOf('window.__sw.warmed = await view.warm(lookNow);'));
-  assert.ok(open.indexOf('view.frame(D);') > 0 && open.indexOf('view.frame(D);') < open.lastIndexOf('view.frame(D);') && open.lastIndexOf('view.frame(D);') < open.indexOf("state = 'ready';"), 'warm → two frames → ready');
-  assert.match(lab, /let state = 'load'/); assert.match(lab, /if \(state === 'load'\) return;/, 'a tap before it is ready starts nothing');
+  const open = lab.slice(lab.indexOf('api.warmed = await view.warm(lookNow);'));
+  assert.ok(lab.indexOf('api.warmed = await view.warm(lookNow);') > 0 && open.indexOf('view.frame(D);') > 0 && open.indexOf('view.frame(D);') < open.lastIndexOf('view.frame(D);') && open.lastIndexOf('view.frame(D);') < open.indexOf("setState('ready');"), 'warm → two frames → ready');
+  assert.match(lab, /let state = 'load'/); assert.match(lab, /if \(state === 'load' \|\| state === 'go' \|\| state === 'end' \|\| state === 'held'\) return;/, 'a tap before it is ready starts nothing');
   // a look's pictures are in BEFORE the look is shown (a GAME LOOK change mid-run uploads first, then turns)
-  assert.match(lab, /view\.warm\(l\)\.then\(\(\) => \{ if \(lookNow !== l\) return; document\.body\.dataset\.look = l; N\[LOOK_AT\] = performance\.now\(\); view\.setLook\(l\); \}\);/);
+  assert.match(lab, /view\.warm\(l\)\.then\(\(\) => \{ if \(lookNow !== l \|\| gone\) return; if \(OWN_LOOK\) document\.body\.dataset\.look = l; N\[LOOK_AT\] = performance\.now\(\); view\.setLook\(l\); el\.dataset\.look = l; \}\);/);
   assert.match(view, /renderer\.shadowMap\.autoUpdate = false;/, 'the sun\'s map is drawn once a frame, not once a pass');
   // THE PAGE IS NOT WRITTEN IN A RUN: the meter must not be the stutter — an open panel paints at OUT (?live=1 paints it live); the ONE
   // write a run makes (a corner cleared) lands in a box of its own
-  assert.match(lab, /if \(!panel\.hidden && now - N\[PANEL_AT\] > 500 && \(LIVE \|\| state !== 'run'\)\) \{ N\[PANEL_AT\] = now; paintPanel\(\); \}/);
-  assert.match(lab, /LIVE = q\.get\('live'\) === '1';/); assert.ok(read(`${SW}lab.js`).includes('?live=1'));
+  assert.match(lab, /if \(o\.onTick && now - N\[PANEL_AT\] > 500 && \(LIVE \|\| state !== 'run'\)\) \{ N\[PANEL_AT\] = now; o\.onTick\(\); \}/); assert.match(lab, /onTick: \(\) => \{ if \(!panel\.hidden\) paintPanel\(\); \}/);
+  assert.match(lab, /LIVE = LAB && q\.get\('live'\) === '1';/); assert.match(lab, /const LIVE = q\.get\('live'\) === '1',/); assert.ok((read(`${SW}lab.js`) + read(`${SW}stage.js`)).includes('?live=1'));
   assert.match(read('css/sideways-lab.css'), /\.sw-num \{[^}]*min-width: 3ch; height: 72px; text-align: center; contain: layout paint style; will-change: transform; \}/);
   assert.match(lab, /if \(K\.corners !== shown\) \{ shown = K\.corners; numEl\.textContent = String\(shown\); N\[DOM_AT\] = performance\.now\(\); \}/, '… and stamps the meter\'s clock (a stutter there is named `dom`)');
 });
 
 test('THE LOOK: the phone\'s GAME LOOK read live (kit/look.js), ?look= forces; DAY = the sun\'s shadow map, NIGHT = the glow layer\'s twins + the bloom', () => {
-  const lab = code(`${SW}lab.js`), view = code(`${SW}view.js`);
+  const lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), view = code(`${SW}view.js`);
   assert.match(lab, /import \{ currentLook, resolveLook, sunUpNow, LOOK_EVENT \} from '\.\.\/kit\/look\.js';/);
-  assert.match(lab, /const wantLook = \(\) => forcedLook \|\| resolveLook\(currentLook\(\), sunUp\);/); assert.match(lab, /window\.addEventListener\(LOOK_EVENT, paintLook\);/);
+  assert.match(lab, /const wantLook = \(\) => forcedLook \|\| \(OWN_LOOK \? resolveLook\(currentLook\(\), sunUp\) : \(o\.look\(\) === 'day' \? 'day' : 'night'\)\);/); assert.match(lab, /window\.addEventListener\(LOOK_EVENT, paintLook, ev\);/);
   assert.match(view, /sun\.castShadow = !night;\s*renderer\.shadowMap\.enabled = !night;/);
   assert.match(view, /bloom\.prepare\(glowScene, cam\);/, 'the glow pass draws its own scene: the occluders + the twins');
   // THE GHOSTING (P2B): the glow's scene never works a matrix out — a twin carries its original's world matrix in BOTH its matrices
@@ -239,22 +262,22 @@ test('THE LOOK: the phone\'s GAME LOOK read live (kit/look.js), ?look= forces; D
 });
 
 test('ZERO GARBAGE IN PLAY (as source): the frame + the road\'s rebuild make no list, record, closure, spread or string', () => {
-  const view = code(`${SW}view.js`), lab = code(`${SW}lab.js`);
+  const view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
   const body = (src, from, to) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
-  const frame = body(view, '    frame(d, plain = false) {', '    meter,\n').slice(29), rebuild = body(view, '  function build(k0, s0, s1) {', '  function commit() {').slice(29), swap = body(view, '  function commit() {', '  function roadTo(k0) {').slice(21), sky = body(view, '  function laySky(k0, ox, oz) {', '  function noBridge()').slice(31), loop = body(lab, 'function frame(now) {', 'window.__sw = {').slice(20);
+  const frame = body(view, '    frame(d, plain = false) {', '    meter,\n').slice(29), rebuild = body(view, '  function build(k0, s0, s1) {', '  function commit() {').slice(29), swap = body(view, '  function commit() {', '  function roadTo(k0) {').slice(21), sky = body(view, '  function laySky(k0, ox, oz) {', '  function noBridge()').slice(31), loop = body(lab, 'function frame(now) {', 'const api = {').slice(20);
   // (P3B — THE ROAD IN SLICES: the build of a slice, the swap, the towers' lay — the road's whole work in a run)
   for (const [name, src] of [['view.frame', frame], ['view.build (a slice of the road)', rebuild], ['view.commit (the swap)', swap], ['view.laySky', sky], ['lab.frame', loop]]) {
     assert.ok(src.length > 800, `${name} found`);
     assert.doesNotMatch(src, /=>|\bfunction\b|\bnew \w|\[\s*\.\.\.|\{\s*\.\.\.|`|\.map\(|\.filter\(|\.slice\(|\.push\(|\.concat\(|Object\.\w+\(|JSON\./, `${name}: no closure, no new, no spread, no template, no list method`);
     assert.doesNotMatch(src.replace(/TINTS\[[^\]]*\]/g, ''), /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
   }
-  assert.match(lab, /const N = new Float64Array\(14\)/, 'the clocks live in a typed array (a float in a closure\'s variable is a new box a write)');
+  assert.match(lab, /const N = new Float64Array\(20\)/, 'the clocks live in a typed array (a float in a closure\'s variable is a new box a write)');
   assert.match(lab, /const D = new Float64Array\(DRAWN\.n\)/, 'the drawn car = ONE typed record');
   assert.match(view, /const SM = new Float64Array\(4\), NUM = new Float64Array\(3\);/); assert.match(view, /const GV = new Float64Array\(9\);/);
 });
 
 test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PAINT drawn by the shader at the rule\'s edge, NIGHT GLOSS with no second render, lamps + chevrons instanced, the credits on the page', async () => {
-  const view = code(`${SW}view.js`), lab = code(`${SW}lab.js`), props = code(`${SW}props.js`), build = read('scripts/build-sideways-assets.py');
+  const view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), props = code(`${SW}props.js`), build = read('scripts/build-sideways-assets.py');
   // the pictures: the build's own files (each a WebP at its built size), the two models byte for byte
   const dim = f => { const b = readFileSync(new URL(`../assets/sideways/road/${f}`, import.meta.url)); assert.equal(b.toString('latin1', 0, 4), 'RIFF'); return b.length; };
   const sizes = ['asphalt.webp', 'asphalt-normal.webp', 'concrete.webp', 'concrete-normal.webp'].map(dim);
@@ -268,11 +291,11 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   // the credits: CC0 — courtesy lines in the repo AND on the page (a .md never ships)
   const cr = read('assets/sideways/road/CREDITS.md'), cm = read('assets/sideways/models/CREDITS.md');
   assert.match(cr, /Asphalt 023 S by ambientCG\.com \(CC0\)/); assert.match(cr, /Concrete 034 by ambientCG\.com \(CC0\)/); assert.match(cm, /Kenney \(www\.kenney\.nl\), CC0/); assert.match(cm, /"80s Car" by Nick Ladd/);
-  assert.ok(read(`${SW}lab.js`).includes('THE ROAD: Asphalt 023 S + Concrete 034 by ambientCG.com (CC0). THE LAMPS + THE SIGNS’ FRAMES: Kenney (www.kenney.nl), CC0'), 'the same lines on the lab\'s panel');
+  assert.ok((read(`${SW}lab.js`) + read(`${SW}stage.js`)).includes('THE ROAD: Asphalt 023 S + Concrete 034 by ambientCG.com (CC0). THE LAMPS + THE SIGNS’ FRAMES: Kenney (www.kenney.nl), CC0'), 'the same lines on the lab\'s panel');
   // THE SURFACE: three.js's own Lambert (the sun, the shadow map) + the asphalt's maps; THE PAINT + NIGHT GLOSS added to its shader
   assert.match(view, /const surfM = new THREE\.MeshLambertMaterial\(\{ map: grey1, normalMap: flat1 \}\);/, 'the asphalt: colour (+ roughness in its alpha) + normal map — a stand-in until the pictures are in (the SAME program)');
   assert.match(view, /surfM\.onBeforeCompile = sh => \{/); assert.match(view, /one\('asphalt\.webp', true, t => \{ surfM\.map = t; \}\), one\('asphalt-normal\.webp', false, t => \{ surfM\.normalMap = t; \}\), one\('concrete\.webp', true, t => \{ wallM\.map = t; partU\.tConc\.value = t; bridgeU\.tConc\.value = t; skyDecoU\.tConc\.value = t; \}\), one\('concrete-normal\.webp', false, t => \{ wallM\.normalMap = t; \}\)/, 'the pictures are uploaded in the warm-up');
-  assert.match(view, /su\[s \* 4\] = \(sx - rx \* e\) \/ TILE_A;/, 'the asphalt tiles in the WORLD (a real-world scale: TILE_A metres a tile)'); assert.match(view, /const TILE_A = 5, TILE_C = 3;/);
+  assert.match(view, /su\[slot \* 4\] = \(sx - rx \* e\) \/ TILE_A;/, 'the asphalt tiles in the WORLD (a real-world scale: TILE_A metres a tile)'); assert.match(view, /const TILE_A = 5, TILE_C = 3;/);
   assert.match(view, /float edge = 1\.0 - smoothstep\(0\.21 - aa, 0\.21 \+ aa, abs\(ad - hw\)\);/, 'THE EDGE LINES sit ON the rule\'s edge (the sample\'s own half width), at any width');
   assert.match(view, /sl\[i\] = -e; sl\[i \+ 1\] = SM\[3\]; sl\[i \+ 2\] = k \* STEP_M;/, '… from the road\'s own numbers: metres from the centre line · the rule\'s half width · metres along');
   assert.match(view, /float dash = \(1\.0 - smoothstep\(0\.125 - aa, 0\.125 \+ aa, abs\(ad - hw \/ 3\.0\)\)\) \* step\(fract\(vLane\.z \/ 8\.0\), 0\.5\);/, 'the lane dashes: 4 m on, 4 m off');
@@ -295,7 +318,7 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   assert.match(view, /pools\.visible = night;/, 'the lamps\' pools: by night only (a glow quad — never a real light)'); assert.doesNotMatch(view, /PointLight|SpotLight|RectAreaLight/);
   assert.match(view, /lamps\.castShadow = true; signs\.castShadow = true;/, 'by day: real shadows');
   // the models: the car's own reader, their pieces named by the palette cell; stand-ins if they will not load
-  assert.match(props, /import \{ reader \} from '\.\/car\.js';/); assert.match(props, /lamp: build\(lamp, LAMP_SCALE, u => \(u > 0\.5 \? 1 : 0\)\),/); assert.match(lab, /try \{ props = await loadProps\(\); \} catch \{ props = boxProps\(\); app\.dataset\.props = 'box'; \}/);
+  assert.match(props, /import \{ reader \} from '\.\/car\.js';/); assert.match(props, /lamp: build\(lamp, LAMP_SCALE, u => \(u > 0\.5 \? 1 : 0\)\),/); assert.match(lab, /try \{ props = await loadProps\(\); \} catch \{ props = boxProps\(\); el\.dataset\.props = 'box'; \}/);
   // the chevrons' picture: four faces, two bold arrows each
   assert.match(view, /cell\(0, 0, '#ffd21f', '#0c0c10', '#0c0c10'\); cell\(CW, 0, '#e3242f', '#ffffff', '#ffffff'\);/, 'by day: black on yellow · a hairpin\'s white on red');
   assert.match(view, /cell\(0, CH, '#0b0a14', '#ffffff', '#3a3348'\); cell\(CW, CH, '#0b0a14', '#ff3355', '#2a2238'\);/, 'by night: a sharp corner\'s arrows drawn WHITE (the shader gives them the neon pair\'s first colour) · a hairpin\'s hot red, always');
@@ -303,8 +326,8 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
 });
 
 test('THE CALM CAMERA (P2B — ?cam=calm): half the sideways lead, eased in, no shake, no body roll — the normal camera unchanged', () => {
-  const view = code(`${SW}view.js`), lab = code(`${SW}lab.js`);
-  assert.match(lab, /const CALM = q\.get\('cam'\) === 'calm';/); assert.match(lab, /link\('normal', \{ cam: null \}\), link\('calm', \{ cam: 'calm' \}\),/);
+  const view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
+  assert.match(lab, /const CALM = LAB && q\.get\('cam'\) === 'calm';/); assert.match(lab, /link\('normal', \{ cam: null \}\), link\('calm', \{ cam: 'calm' \}\),/);
   assert.match(view, /const CALM = !!calm, LEAD_K = CALM \? 0\.36 : 0\.62, LEAD_MAX = CALM \? 5\.5 : 11, LEAD_EASE = 4\.5;/, 'the lead: × 0.36 ± 5.5 m (normal: × 0.62 ± 11 m — P2A\'s numbers, unchanged)');
   assert.match(view, /if \(CALM\) NUM\[1\] = tgtSet \? NUM\[1\] \+ \(leadNow - NUM\[1\]\) \* \(1 - Math\.exp\(-dt \* LEAD_EASE\)\) : leadNow;/, 'the lead eases in');
   // (P3A: every shake is asked for by THE FIRE — the crash, a big backfire — and the calm camera is asked for none)
@@ -327,14 +350,14 @@ test('THE CAR: the owner\'s file as it came + its exact credit; the Paint materi
   assert.match(credits, /Two changes were made to the file/, 'CC BY: the changes are said');
   // … and ON THE PAGE that serves the car: a .md never ships (.vercelignore), so the lab's panel carries the credit + both links
   assert.ok(read('.vercelignore').split(/\r?\n/).includes('*.md'));
-  const page = read(`${SW}lab.js`);
+  const page = (read(`${SW}lab.js`) + read(`${SW}stage.js`));
   assert.ok(page.includes("ext('https://poly.pizza/m/7tPSW5UYD20', '“80s Car” by Nick Ladd'), ', licensed under ', ext('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', via Poly Pizza"), 'the credit line in the panel');
-  const car = code(`${SW}car.js`), view = code(`${SW}view.js`), lab = code(`${SW}lab.js`);
+  const car = code(`${SW}car.js`), view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
   assert.match(car, /else if \(pr\.name === 'Paint'\) paintP\.add\(/); assert.match(car, /const paint = new THREE\.MeshLambertMaterial\(\{ color: 0xff2fa0 \}\);/, 'hot pink by default');
-  assert.match(lab, /const paint = \/\^\[0-9a-f\]\{6\}\$\/i\.test\(q\.get\('paint'\) \|\| ''\) \? `#\$\{q\.get\('paint'\)\}` : '#ff2fa0';/);
+  assert.match(lab, /const paint = LAB && \/\^\[0-9a-f\]\{6\}\$\/i\.test\(q\.get\('paint'\) \|\| ''\) \? `#\$\{q\.get\('paint'\)\}` : '#ff2fa0';/);
   assert.match(view, /const roll = dspd \* dt \/ car\.radius;\s*for \(let i = 0; i < 4; i\+\+\) car\.wheels\[i\]\.rotation\.x -= roll;/, 'the wheels roll by the distance driven');
   assert.match(car, /const names = \['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'\];/);
-  assert.match(lab, /car = q\.get\('car'\) === 'box' \? boxCar\(\) : await loadCar\(\);/); assert.match(lab, /catch \{ car = boxCar\(\); app\.dataset\.car = 'box'; \}/, 'a car that will not load = the box, never a dead page');
+  assert.match(lab, /car = LAB && q\.get\('car'\) === 'box' \? boxCar\(\) : await loadCar\(\);/); assert.match(lab, /catch \{ car = boxCar\(\); el\.dataset\.car = 'box'; \}/, 'a car that will not load = the box, never a dead page');
   // night: the lamps + their glows + the underglow; day: none of it, a real shadow
   assert.match(view, /glow\.visible = night;/); assert.match(view, /car\.paint\.emissive\.copy\(paintC\)\.multiplyScalar\(night \? 0\.42 : 0\)/);
   assert.match(car, /const mesh = new THREE\.Mesh\(g, m\); mesh\.castShadow = true;/, 'by day the car throws a real shadow');
@@ -345,12 +368,12 @@ test('THE CAR: the owner\'s file as it came + its exact credit; the Paint materi
 
 // ---- P3B — THE STUTTERS (docs/sideways.md "THE STUTTERS"): the owner's iPhone, a 56 s day run — 40 frames over 20 ms, "road" 9 · "frame" 31
 test('THE ROAD IN SLICES (P3B, as source): the NEXT window is built ahead, a slice a frame, into THE OTHER SET of buffers — the frame that needs it only swaps; never a whole window in a run\'s frame', () => {
-  const view = code(`${SW}view.js`), lab = code(`${SW}lab.js`);
+  const view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
   // a slice = a third of the window: three frames of ribbon, then the towers in a frame of their own
-  assert.match(view, /const BACK = 96, FRONT = 448, NS = BACK \+ FRONT, CHUNK = 8;/); assert.match(view, /const SLICE = Math\.ceil\(NS \/ 3\), RS_NONE = -\(1 << 30\);/);
-  assert.match(view, /function stageStep\(\) \{\s*if \(RS\[1\] < NS\) \{ const s1 = RS\[1\] \+ SLICE < NS \? RS\[1\] \+ SLICE : NS; build\(RS\[0\], RS\[1\], s1\); RS\[1\] = s1; \}\s*else if \(RS\[6\] === 0\) \{ laySky\(RS\[0\], RF\[0\], RF\[1\]\); RS\[6\] = 2; \}\s*\}/, 'ONE slice a call: SLICE samples of ribbon — or, the ribbon whole, the towers');
+  assert.match(view, /const BACK = 96, FRONT = 448, NS_WIN = BACK \+ FRONT, CHUNK = 8;/); assert.match(view, /const NS = STATIC \? NS_STATIC : NS_WIN, SLICE = Math\.ceil\(NS \/ 3\);/); assert.match(view, /const RS_NONE = -\(1 << 30\);/);
+  assert.match(view, /function stageStep\(\) \{\s*if \(RS\[1\] < NS\) \{ const s1 = RS\[1\] \+ SLICE < NS \? RS\[1\] \+ SLICE : NS; build\(RS\[0\], RS\[1\], s1\); if \(!WHOLE\) sliceUp\(RG\[RS\[9\]\], RS\[1\], s1\); RS\[1\] = s1; \}\s*else if \(RS\[6\] === 0\) \{ laySky\(RS\[0\], RF\[0\], RF\[1\]\); RS\[6\] = 2; \}\s*\}/, 'ONE slice a call: SLICE samples of ribbon (P4A: uploaded as it is built) — or, the ribbon whole, the towers');
   // a frame: the swap when the car reaches the window — else ONE slice of the next (two at half rate); its own cost is timed
-  assert.match(view, /if \(k0 !== base\) roadTo\(k0\);\s*else if \(!WHOLE && !staged\(\)\) \{ stageStep\(\); if \(dt > 0\.025 && !staged\(\)\) stageStep\(\); \}\s*WORK\[3\] = performance\.now\(\) - r0; if \(WORK\[3\] > WORK\[4\]\) WORK\[4\] = WORK\[3\];/);
+  assert.match(view, /if \(k0 !== base && !\(STATIC && base > -1e8\)\) roadTo\(k0\);\s*else if \(!WHOLE && !staged\(\)\) \{ stageStep\(\); if \(dt > 0\.025 && !staged\(\)\) stageStep\(\); \}\s*WORK\[3\] = performance\.now\(\) - r0; if \(WORK\[3\] > WORK\[4\]\) WORK\[4\] = WORK\[3\];/);
   // the window after the one on screen begins the moment that one is swapped in; a window needed before it is whole is finished — and COUNTED
   assert.match(view, /function roadTo\(k0\) \{\s*if \(RS\[0\] !== k0\) stageBegin\(k0\);\s*let late = 0;\s*while \(!staged\(\)\) \{ stageStep\(\); late\+\+; \}\s*if \(late > 1\) \{ WORK\[0\] = performance\.now\(\); WORK\[5\]\+\+; \}\s*commit\(\); base = k0;\s*if \(!WHOLE\) stageBegin\(k0 \+ CHUNK\); else RS\[0\] = RS_NONE;\s*\}/);
   // THE OTHER SET: the build never writes the set on screen; the swap hands the staged set to the meshes (the picture + the glow's occluders + the tubes)
@@ -368,14 +391,15 @@ test('THE ROAD IN SLICES (P3B, as source): the NEXT window is built ahead, a sli
   // both sets + every soft level's targets are drawn into behind the opening; the runs' own warm-up builds the slices too
   assert.match(view, /flip\(\) \{ if \(!WHOLE && base > -1e8\) \{ RS\[0\] = RS_NONE; roadTo\(base\); WORK\[4\] = 0; WORK\[5\] = 0; \} \}/);
   assert.match(lab, /view\.flip\(\); view\.frame\(D\);/); assert.match(lab, /for \(let l = 0; l < 3; l\+\+\) \{ view\.warmSoft\(D, l\); await new Promise\(r => requestAnimationFrame\(r\)\); \}/);
-  assert.ok(lab.indexOf('view.flip(); view.frame(D);') < lab.indexOf("state = 'ready';"));
-  assert.match(view, /for \(let i = 0; i < times && !WHOLE; i\+\+\) \{ stageBegin\(k0 \+ CHUNK\); while \(!staged\(\)\) stageStep\(\); \}/);
-  // the A/B: ?road=whole = P3A's way
-  assert.match(view, /const WHOLE = roadMode === 'whole', GPU_OLD = gpuMode === 'p3a';/); assert.match(lab, /ROAD_WHOLE = q\.get\('road'\) === 'whole';/);
+  assert.ok(lab.indexOf('view.flip(); view.frame(D);') > 0 && lab.indexOf('view.flip(); view.frame(D);') < lab.lastIndexOf("setState('ready');"));
+  assert.match(view, /for \(let i = 0; i < times && !WHOLE; i\+\+\) \{ SETK\[1 - RS\[10\]\] = RS_NONE; stageBegin\(k0 \+ CHUNK\); while \(!staged\(\)\) stageStep\(\); \}/);
+  // the A/B: ?road=whole = P3A's way; (P4A) ?road=static = ONE window laid at the start, never moved (THE HITCH HUNT: the road's share)
+  assert.match(view, /const STATIC = roadMode === 'static', WHOLE = roadMode === 'whole' \|\| STATIC, GPU_OLD = gpuMode === 'p3a';/);
+  assert.match(lab, /ROAD = q\.get\('road'\) === 'whole' \|\| q\.get\('road'\) === 'static' \? q\.get\('road'\) : '';/);
 });
 
 test('THE GPU\'s COST A FRAME (P3B, as source): the day\'s shadows FOUR reads a pixel (three.js\'s soft filter: sixteen), the soft pass at the CSS size, the backdrop LAST, ONE sky picture — the canvas untouched; THE SOFT LEVELS + THE SOFT RULE step first', () => {
-  const view = code(`${SW}view.js`), lab = code(`${SW}lab.js`), raw = read(`${SW}view.js`);
+  const view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), raw = read(`${SW}view.js`);
   // the shadow: the soft branch of three.js's own chunk replaced by a 2 × 2 box with the texel's weights — and put back for ?gpu=p3a
   const s4 = raw.slice(raw.indexOf('const SHADOW_4 = `'), raw.indexOf('const SHADOW_RE'));
   assert.equal((s4.match(/texture2DCompare\(/g) || []).length, 4, 'FOUR reads of the shadow map');
@@ -400,5 +424,109 @@ test('THE GPU\'s COST A FRAME (P3B, as source): the day\'s shadows FOUR reads a 
   assert.match(lab, /if \(pinTier < 0 && !pinDpr\) \{ tiers\.sample\(now, N\[WORK\]\); if \(!softAuto \|\| view\.soft\(\) === 0\) tiers\.tick\(now\); \}/, 'THE SOFT LEVEL FIRST: the canvas\'s sharpness is judged only at the lowest level');
   const gl = lab.slice(lab.indexOf('function gpuLate(dt, now, prevWork) {'), lab.indexOf('function stutterNow('));
   assert.doesNotMatch(gl, /=>|\bnew \w|`|\.push\(|=\s*\[[^\]]|=\s*\{[^}]/, 'the rule makes nothing (it runs in the frame)');
-  assert.match(lab, /const softAuto = pinSoft < 0 && !GPU_OLD;/); assert.match(lab, /pinSoft = \/\^\[0-2\]\$\/\.test\(q\.get\('soft'\) \|\| ''\) \? Number\(q\.get\('soft'\)\) : -1, GPU_OLD = q\.get\('gpu'\) === 'p3a'/);
+  assert.match(lab, /const softAuto = pinSoft < 0 && !GPU_OLD;/); assert.match(lab, /pinSoft = LAB && \/\^\[0-2\]\$\/\.test\(q\.get\('soft'\) \|\| ''\) \? Number\(q\.get\('soft'\)\) : -1, GPU_OLD = LAB && q\.get\('gpu'\) === 'p3a'/);
+});
+
+// ---- P4A — THE HITCH HUNT (docs/sideways.md "THE HITCH HUNT"): a buffer that changes a little a frame hands the GPU ONLY what changed
+test('THE UPLOAD RANGES (P4A — ranges.js, pure): neighbours merge, past `max` ONE range over them all, whole() = the whole buffer; the list is made once (zero garbage)', async () => {
+  const { ranged, uploadMeter, uploadLine } = await import('../js/games/sideways/ranges.js');
+  assert.doesNotMatch(read(`${SW}ranges.js`), /^import /m, 'no three.js (nothing imported): the unit tests read it');
+  const attr = {}, r = ranged(attr, 3);
+  assert.equal(attr.updateRanges, r.list, 'the renderer reads the attribute\'s own list'); assert.equal(r.list.length, 0);
+  const recs = [r.list[0], r.list[1], r.list[2]];
+  r.add(0, 12); assert.equal(attr.needsUpdate, true);
+  r.add(12, 12);
+  assert.equal(r.list.length, 1, 'a neighbour merges'); assert.deepEqual([r.list[0].start, r.list[0].count], [0, 24]);
+  attr.needsUpdate = false; r.add(40, 0); r.add(40, -3); assert.equal(r.list.length, 1); assert.equal(attr.needsUpdate, false, 'nothing changed: nothing goes up');
+  r.add(100, 4); r.add(50, 2);
+  assert.equal(r.list.length, 3); assert.deepEqual([1, 2].map(i => [r.list[i].start, r.list[i].count]), [[100, 4], [50, 2]]);
+  r.add(200, 8);
+  assert.equal(r.list.length, 1, 'past max: ONE range'); assert.deepEqual([r.list[0].start, r.list[0].count], [0, 208], '… over them all (the lowest start to the highest end)');
+  r.add(300, 4); assert.equal(r.list.length, 2);
+  attr.clearUpdateRanges(); assert.equal(r.list.length, 0, 'the renderer\'s clear only sets the length');
+  r.add(8, 8); r.whole(); assert.equal(r.list.length, 0, 'whole(): no range = the whole buffer'); assert.equal(attr.needsUpdate, true);
+  for (let i = 0; i < 500; i++) r.add((i * 37) % 900, 3);
+  assert.ok([0, 1, 2].every(i => r.list[i] === recs[i]), 'the same three records for ever: nothing made after the first call');
+  const src = code(`${SW}ranges.js`), add = src.slice(src.indexOf('    add(start, count) {'), src.indexOf('    whole() {'));
+  assert.ok(add.length > 300); assert.doesNotMatch(add, /=>|\bnew \w|`|\.push\(|\.splice\(|=\s*\[[^\]]|=\s*\{[^}]/, 'add(): no list, record, closure or string');
+  // THE UPLOAD METER (`?fps=2`): the bytes + calls handed to the GPU a frame — a bufferSubData counts only the elements it sends
+  const gl = { bufferData() {}, bufferSubData() {}, texImage2D() {} }, m = uploadMeter(gl);
+  gl.bufferSubData(0, 0, new Float32Array(100), 10, 20); gl.bufferSubData(0, 0, new Float32Array(100), 10); m.frame(true);
+  gl.bufferData(0, new Float32Array(1000)); m.frame(false);
+  gl.texImage2D(0, 0, { width: 2, height: 2 }); m.frame(true);
+  const u = m.read();
+  assert.deepEqual([u.frames, u.bytesPerFrame, u.callsPerFrame, u.maxBytes, u.maxCalls, u.big], [2, (80 + 360 + 16) / 2, 1.5, 440, 2, 0], 'counted only in a run');
+  assert.match(uploadLine(u), /^UPLOADS 0\.2 KB · 1\.5 calls a frame \(the most 0 KB · 2 calls; 0 frames over 64 KB\) · 2 frames$/);
+  m.reset(); assert.equal(m.read().frames, 0);
+});
+
+test('THE RANGED UPLOADS (P4A, as source): the sprites, the ribbons, the blocks and the road\'s slices hand the GPU only what changed — never a whole buffer a frame', () => {
+  const fx = code(`${SW}fx.js`), view = code(`${SW}view.js`), world = code(`${SW}world.js`), lab = code(`${SW}stage.js`);
+  for (const [f, src] of [['fx.js', fx], ['view.js', view], ['world.js', world]]) assert.match(src, /import \{ ranged \} from '\.\/ranges\.js';/, `${f} uses the ranges`);
+  // THE FIRE: a sprite born = its own STRIDE floats (P3A: `ib.needsUpdate = true` — the whole pool, 45 KB, every frame of a slide)
+  assert.match(fx, /const IBR = ranged\(ib, 4\);/); assert.match(fx, /IBR\.add\(o, STRIDE\);/);
+  assert.doesNotMatch(fx, /\bib\.needsUpdate = true/, 'never the whole pool for one sprite');
+  // the ribbons: a frame's new skid pair + trail pair only (P3A: every piece, 47 KB, a frame)
+  assert.match(fx, /const RPR = ranged\(ribG\.attributes\.position, 6\), RTR = ranged\(ribG\.attributes\.aT, 6\);/);
+  assert.equal((fx.match(/RPR\.add\(q \* 12, 24\); RTR\.add\(q \* 4, 8\);/g) || []).length, 2, 'a skid pair · a trail pair');
+  assert.doesNotMatch(fx, /ribG\.attributes\.\w+\.needsUpdate = true/, 'never the whole ribbon mesh a frame');
+  assert.match(fx, /IBR\.whole\(\); rT\.fill\(-100\); RTR\.whole\(\);/, 'a new run: the whole buffers, once');
+  // the blocks (the bridge, the towers): only the blocks a layout uses
+  assert.match(world, /const RM = ranged\(aM\), RC = ranged\(aCol\), RG = ranged\(aGlow\), RI = ranged\(aInfo\);/);
+  assert.match(world, /flush\(n = max\) \{ const k = n < 1 \? 1 : n > max \? max : n; RM\.add\(0, k \* NM\); RC\.add\(0, k \* 3\); RG\.add\(0, k \* 3\); RI\.add\(0, k \* 4\); \}/);
+  assert.doesNotMatch(world, /aM\.needsUpdate = true|aCol\.needsUpdate = true/);
+  assert.match(view, /bridgeB\.flush\(T\.n\);/); assert.match(view, /skyB\.flush\(n\);/);
+  // THE ROAD: a slice goes up in the frame it is built (an UPLOADER mesh of the staged set that draws nothing); the swap uploads nothing
+  assert.match(view, /const RANGED = \['position', 'normal', 'uv', 'aLane', 'aCh'\];/);
+  assert.match(view, /g\.rr\[a\] = ranged\(g\.attributes\[a\]\);/);
+  assert.match(view, /const uplM = new THREE\.MeshBasicMaterial\(\{ visible: false \}\);/);
+  assert.match(view, /if \(upl\) \{ const G = RG\[RS\[9\]\]; upl\[0\]\.geometry = G\.surf; upl\[1\]\.geometry = G\.wall; upl\[2\]\.geometry = G\.top; \}/, 'the uploader follows the set being built');
+  // (each set's ranged attributes in ONE flat list made once — [ranged, floats a sample, …] — walked by index in a run's frame)
+  assert.match(view, /G\.ups = \[\]; G\.geos = \[G\.surf, G\.wall, G\.top\];/); assert.match(view, /G\.ups\.push\(g\.rr\[a\], g\.attributes\[a\]\.array\.length \/ NS\);/);
+  assert.match(view, /for \(let i = 0; i < U\.length; i \+= 2\) \{ const per = U\[i \+ 1\]; U\[i\]\.add\(sa \* per, n1 \* per\); if \(n > n1\) U\[i\]\.add\(0, \(n - n1\) \* per\); \}/, 'a slice\'s samples (wrapped round the ring: two ranges)');
+  const commit = view.slice(view.indexOf('  function commit() {'), view.indexOf('  function roadTo(k0) {')), build = view.slice(view.indexOf('  function build(k0, s0, s1) {'), view.indexOf('  function commit() {'));
+  assert.doesNotMatch(commit + build, /attributes\.(position|normal|uv|aLane|aCh)\.needsUpdate|surfG\.attributes|wallG\.attributes|topG\.attributes/, 'the ribbon is never handed up whole in a run');
+  assert.match(commit, /if \(WHOLE\) \{ for \(let i = 0; i < G\.ups\.length; i \+= 2\) G\.ups\[i\]\.whole\(\); \}/, '`?road=whole` / `static`: P3A\'s whole upload at the swap');
+  // ZERO GARBAGE IN PLAY: the slice's upload + the swap make no list, iterator or closure (P4A's first cut walked `['surf', 'wall', 'top']` + a for…in)
+  const slice = view.slice(view.indexOf('  function sliceUp(G, s0, s1) {'), view.indexOf('  const partG = new THREE.BoxGeometry'));
+  assert.ok(slice.length > 200 && slice.length < 800, 'sliceUp found');
+  for (const [name, src] of [['sliceUp', slice.slice(30)], ['commit', commit.slice(21)]]) {
+    assert.doesNotMatch(src, /=>|\bfunction\b|\bnew \w|`|\.map\(|\.push\(|\bof \[|\bconst \w+ in\b|\blet \w+ in\b|=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list, no iterator, no for…in, no closure`);
+  }
+  // THE RING: sample k lives in slot k mod NS; the index rows laid TWICE over — a window = ONE draw range; only the new samples are written
+  assert.match(view, /const idx = new Uint32Array\(\(2 \* NS - 1\) \* \(verts \/ 2\) \* 6\);/);
+  assert.match(view, /const a = \(j % NS\) \* verts \+ p, b = a \+ 1, c = \(\(j \+ 1\) % NS\) \* verts \+ p, d = c \+ 1;/);
+  assert.match(build, /const slot = WHOLE \? s : \(\(k % NS\) \+ NS\) % NS;/); assert.match(build, /if \(k >= RS\[11\]\) \{/, 'a sample the set already holds is not written again');
+  assert.match(view, /if \(!WHOLE\) \{ const sk = SETK\[RS\[9\]\]; RS\[11\] = sk !== RS_NONE && k0 >= sk && k0 - sk < NS \? sk \+ NS : k0; SETK\[RS\[9\]\] = RS_NONE; \} else RS\[11\] = k0;/);
+  assert.match(commit, /SETK\[RS\[9\]\] = k0; const s0 = \(\(k0 % NS\) \+ NS\) % NS; for \(let i = 0; i < 3; i\+\+\) \{ const g = G\.geos\[i\]; g\.setDrawRange\(s0 \* g\.rowIdx, \(NS - 1\) \* g\.rowIdx\); \}/);
+  assert.match(view, /const RS = new Int32Array\(12\), RF = new Float64Array\(2\), SETK = new Int32Array\(\[RS_NONE, RS_NONE\]\), RFI = new Int32Array\(1\);/);
+  // … the ring's own arithmetic (the view's formulas, on a small ring): every window's ONE range joins sample k to k + 1, k0 … k0 + NS − 1
+  for (const NS of [8, 13]) {
+    const rows = [];
+    for (let j = 0; j < 2 * NS - 1; j++) rows.push([j % NS, (j + 1) % NS]);
+    for (let k0 = -3 * NS; k0 < 3 * NS; k0++) {
+      const s0 = ((k0 % NS) + NS) % NS, win = rows.slice(s0, s0 + NS - 1);
+      assert.equal(win.length, NS - 1, `NS ${NS}, window ${k0}: inside the laid rows`);
+      win.forEach(([a, b], i) => { const k = k0 + i; assert.deepEqual([a, b], [((k % NS) + NS) % NS, (((k + 1) % NS) + NS) % NS]); });
+    }
+  }
+  // THE UPLOAD METER on the view's own context (`?fps=2`); the frame's submit is stamped (THE BREAKDOWN)
+  assert.match(view, /gl: \(\) => renderer\.getContext\(\),/); assert.match(lab, /if \(BRK \|\| o\.uploads\) \{ try \{ UP = uploadMeter\(view\.gl\(\)\); \} catch \{ UP = null; \} \}/);
+  assert.match(view, /const WORK = new Float64Array\(7\);/); assert.match(view, /WORK\[6\] = performance\.now\(\);/);
+});
+
+test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system off — `?fx=0` is now the SPRITES alone, THE FIRE whole is `?fire=0`; `?fps=1|2`', () => {
+  const lab = code(`${SW}stage.js`), view = code(`${SW}view.js`), fx = code(`${SW}fx.js`), head = read(`${SW}lab.js`);
+  assert.match(lab, /const AB = Object\.freeze\(\{ road: ROAD, skid: !off\('skid'\), trails: !off\('trails'\), parts: !off\('fx'\), fire: !off\('fire'\), chase: !off\('chase'\), clouds: !off\('clouds'\), water: !off\('water'\), hud: !HUD0 \}\);/);
+  assert.match(lab, /const FPS = q\.get\('fps'\) === '2' \? 2 : q\.get\('fps'\) === '1' \? 1 : 0, BRK = FPS === 2, HUD0 = off\('hud'\);/);
+  assert.match(lab, /if \(HUD0\) el\.classList\.add\('sw-nohud'\);/);
+  assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water \}\);/);
+  assert.match(fx, /const PARTS = parts !== false, SKIDS = skid !== false, TRAILS = trails !== false;/);
+  assert.match(view, /water\.visible = waterOn !== false;/); assert.match(view, /if \(cloudsOn === false\) \{ clouds\.visible = false; cloudsNear\.visible = false; \}/);
+  assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid, trails \}\)/);
+  // the `?fps=` line names the switches that are on (a screenshot says which were) — and the lab's header + panel name each
+  assert.match(lab, /return s\.length \? `AB \$\{s\.join\(' · '\)\} — ` : 'AB all on — ';/);
+  for (const k of ['?fps=1|2', '?road=static', '?skid=0', '?trails=0', '?fx=0 (the sprites)', '?fire=0', '?clouds=0', '?water=0', '?hud=0', '?gear=shift|shift-b|blowoff|none']) assert.ok(head.includes(k), `the lab's header names ${k}`);
+  assert.match(head, /link\('fx 0 \(the sprites\)', \{ fx: 0 \}\), link\('fire 0 \(THE FIRE whole\)', \{ fire: 0 \}\)/);
+  assert.match(head, /h\('span\.sw-sw-h', 'THE FIRE \(the effects\)'\), link\('on', \{ fire: null \}\), link\('off \(P2C’s picture\)', \{ fire: 0 \}\)/, 'THE FIRE\'s own switch is `?fire=` now');
 });

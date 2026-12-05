@@ -47,8 +47,8 @@
         pop-ups): decoded through the imageio-ffmpeg package's own ffmpeg (pip install imageio-ffmpeg — the build machine has none on
         its PATH), cut, loudness-matched, saved as MP3 (the site's audio format). The loops are saved PADDED (any window of the loop's
         length is seamless: no click whatever a browser's MP3 decoder does with the lead-in); the four backfires matched (THE BIG
-        BANG 3 dB over); rail-hit tamed; GEAR UP given harmonics + a punch a phone's speaker can play. js/games/sideways/sound-data.js
-        is GENERATED (seconds, loops, the reversed GEAR UP's hit, levels) · assets/sideways/audio/CREDITS.md.
+        BANG 3 dB over); rail-hit tamed; GEAR UP (P4A) = the delivery's car sounds, kept as delivered. js/games/sideways/sound-data.js
+        is GENERATED (seconds, loops, levels) · assets/sideways/audio/CREDITS.md.
 """
 import sys, os, io, json, shutil, struct, zipfile
 import numpy as np
@@ -393,9 +393,9 @@ def fx():
 #   LOUDNESS: the K-weighted level of a sound's loudest 100 ms (`loud`) + the same through A PHONE's SPEAKER (`phone`: nothing under ≈ 350 Hz).
 #   THE FOUR BACKFIRES are matched on it (3 + 4 arrive 8 – 10 dB quieter than 1); THE BIG BANG (2) is 3 dB over them.
 #   RAIL-HIT (clipped in its original): gain down, a gentle low-pass, a soft limiter — a heavy clang, never crackly.
-#   GEAR UP (95 % of it under 250 Hz — a phone's speaker has none of that): its lows' harmonics + its own saws lifted + a short punch
-#   higher up (420 → 170 Hz), so the shift LANDS on a phone; the reversed take gets the same, mirrored — its punch at its END (`hit`).
-#   js/games/sideways/sound-data.js — GENERATED: each file's seconds, its loop, its hit, its levels.
+#   GEAR UP (P4A): the delivery's gearup-v2 car sounds (an upshift x2 + a turbo blow-off, CC0, -18 LUFS) — kept as delivered (mono);
+#   THE MIX (sounds.js) puts them UNDER the engine. P3B's synth take + its reversed twin are gone.
+#   js/games/sideways/sound-data.js — GENERATED: each file's seconds, its loop, its levels.
 AUDIO = os.path.join(ROOT, 'assets', 'sideways', 'audio')
 SOUND_DATA = os.path.join(ROOT, 'js', 'games', 'sideways', 'sound-data.js')
 SR = 44100
@@ -414,8 +414,10 @@ SND = [
     ('backfire-2', 'fx/sounds/backfire-2-v2.mp3', 'THE BIG BANG', f'"BACKFIRE.ogg" by CeebFrack (https://freesound.org/people/CeebFrack/sounds/105351/) — {CC0}'),
     ('backfire-3', 'fx/sounds/backfire-3.mp3', 'A SMALL TRAILING POP', f'"Car Antilag (No cleanup, 32float)" by modusmogulus (https://freesound.org/people/modusmogulus/sounds/797835/) — {CC0}'),
     ('backfire-4', 'fx/sounds/backfire-4.mp3', 'A BACKFIRE POP', '"car pass by - afterfire crackle-tune crackle map anti-lag street - Chr. Huygensweg ‘s-Hertogenbosch -Netherlands 1025 am 261002_00036" by klankbeeld (https://freesound.org/people/klankbeeld/sounds/873008/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); cut to one pop, levelled'),
-    ('gear-up', 'fx/sounds/gear-up.mp3', 'GEAR UP (the default)', f'made for this game (synthesised) — {CC0}'),
-    ('gear-up-rev', 'fx/sounds/gear-up-reversed.mp3', 'GEAR UP, reversed (`?gear=rev`: its punch at its END)', f'made for this game (synthesised) — {CC0}'),
+    # P4A — GEAR UP = CAR SOUNDS (the owner: the synth "whoomph" was loud + out of place): fx\sounds\gearup-v2\ (its notes.txt — CC0)
+    ('gear-shift', 'fx/sounds/gearup-v2/upshift.mp3', 'GEAR UP — the upshift (the default)', f'"G13.2-02-Sports Cars Race.wav" by craigsmith (https://freesound.org/people/craigsmith/sounds/438060/) — {CC0}; cut 12.30 – 14.10 s in the delivery'),
+    ('gear-shift-b', 'fx/sounds/gearup-v2/upshift-b.mp3', 'GEAR UP — the other upshift (`?gear=shift-b`)', f'"Car Acceleration Drive By.wav" by alexftw123 (https://freesound.org/people/alexftw123/sounds/152660/) — {CC0}; cut 1.40 – 3.10 s in the delivery'),
+    ('gear-blowoff', 'fx/sounds/gearup-v2/blowoff.mp3', 'GEAR UP — the turbo blow-off (layered softly under the upshift; alone: `?gear=blowoff`)', f'"Turbo Spooling and Blow Off.WAV" by EwanPenman11 (https://freesound.org/people/EwanPenman11/sounds/659544/) — {CC0}; cut 0.00 – 0.95 s in the delivery'),
     ('pop-ups', 'fx/sounds/pop-ups-v2.mp3', 'THE POP-UP HEADLIGHTS', '"Pop up headlights.mp3" by TurboTheSergal (https://freesound.org/people/TurboTheSergal/sounds/523355/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); trimmed, levelled'),
     ('rail-hit', 'fx/sounds/rail-hit-v2.mp3', 'THE CRASH\'s clang', f'"S021_Metal_Impact_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385937/) — {CC0}; tamed (its original is clipped)'),
     ('scrape-loop', 'fx/sounds/scrape-v2.mp3', 'THE SCRAPE (a loop of exactly 1.700 s)', f'"S023_Metal_Rail_Scrape_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385939/) — {CC0}'),
@@ -564,45 +566,13 @@ def audio():
     r = soft(filt(r * 0.7, 'lp', 3000, 0.6), 0.72)
     keep('rail-hit', fade(r, 0.0, 0.03))
 
-    # GEAR UP — a deep sub (95 % of it under 250 Hz): on a phone's speaker it must still LAND. Its lows' own harmonics (a soft
-    # saturation of what is under 140 Hz, kept from 250 Hz up) + its saws lifted (a wide peak at 900 Hz) + a short punch higher up
-    # (a sine falling 420 → 170 Hz, 70 ms). The reversed take: the same work on the delivered file played backward, turned back —
-    # its punch at its END.
-    GEAR_PHONE = -11.0      # (its level through a phone's speaker: a backfire pop's own)
-    def gear(x):
-        m = mono(x)
-        low = filt(m, 'lp', 140, 0.7)
-        harm = filt(filt(np.tanh(low * 5.0), 'hp', 250, 0.7), 'lp', 2400, 0.7)
-        saws = filt(filt(m, 'hp', 300, 0.7), 'peak', 900, 0.7, 6.0)
-        t = np.arange(int(0.07 * SR)) / SR
-        ph = 2 * np.pi * np.cumsum(170 + 250 * np.exp(-t / 0.022)) / SR
-        punch = np.zeros(len(m)); at = int(np.argmax(np.abs(m) > 0.2 * np.abs(m).max()))
-        seg = np.sin(ph) * np.exp(-t / 0.024) * np.minimum(1, t / 0.0015)
-        punch[at:at + len(seg)] += seg[:len(punch) - at]
-        # the layer a phone plays: the harmonics + the saws + the punch — levelled to GEAR_PHONE, its peaks held; under it the sub, whole
-        layer = harm * 0.5 + saws * 1.0 + punch * 0.55
-        lo, hi = -30.0, 40.0
-        for _ in range(22):
-            gdb = (lo + hi) / 2
-            if phone(soft(layer * 10 ** (gdb / 20), 0.36)) < GEAR_PHONE: lo = gdb
-            else: hi = gdb
-        layer = soft(layer * 10 ** ((lo + hi) / 2 / 20), 0.36)
-        y = soft(x * 0.6, 0.55)
-        y = y + (layer if y.ndim == 1 else layer[:, None])
-        return soft(y, 0.92)
-    g = dec('fx/sounds/gear-up.mp3', 2); gr = dec('fx/sounds/gear-up-reversed.mp3', 2)
-    n = min(len(g), len(gr))
-    cc = float(np.corrcoef(mono(g)[:n], mono(gr)[:n][::-1])[0, 1])
-    assert cc > 0.9, f'gear-up-reversed is gear-up played backward (their match: {cc:.3f})'
-    was_g = (loud(g), phone(g))
-    G = gear(g); GR = gear(gr[::-1].copy())[::-1].copy()
-    e = np.abs(mono(GR)); k = int(0.01 * SR); env = np.convolve(e, np.ones(k) / k, 'same')
-    hit = float(np.argmax(env)) / SR
-    keep('gear-up', G, 128)
-    keep('gear-up-rev', GR, 128, hit=round(hit, 4))
-    print(f'      GEAR UP arrived at {was_g[0]:.1f} dB · on a phone {was_g[1]:.1f} dB (peak {db(np.abs(g).max()):+.1f} dB: clipped) → on a phone {data["gear-up"]["phone"]:.1f} dB; the reversed take is its mirror ({cc:.3f}), its punch {hit:.3f} s in')
-    assert data['gear-up']['phone'] - was_g[1] >= 6 and data['gear-up']['phone'] >= data['backfire-1']['phone'] - 1.5, 'GEAR UP lands on a phone\'s speaker'
-    assert len(GR) / SR - hit < 0.08, 'the reversed take\'s punch is at its end'
+    # GEAR UP (P4A — the owner: the synth "whoomph" sounded loud + out of place) = CAR SOUNDS, the delivery's gearup-v2 (each at
+    # −18 LUFS there, 5 ms faded in — cut by the delivery; NOT auditioned by anyone): kept AS DELIVERED, made mono (the site's sounds),
+    # no level change here — THE MIX sets them UNDER the engine (sounds.js#MIX.gear · gearBlow). The old synth takes are gone.
+    for nme, rel in (('gear-shift', 'fx/sounds/gearup-v2/upshift.mp3'), ('gear-shift-b', 'fx/sounds/gearup-v2/upshift-b.mp3'), ('gear-blowoff', 'fx/sounds/gearup-v2/blowoff.mp3')):
+        x = dec(rel)
+        keep(nme, fade(soft(x, 0.89) if np.abs(x).max() > 0.89 else x, 0.0, 0.02))   # (the blow-off's decode touches full scale: held under it)
+    assert data['gear-shift']['loud'] < data['backfire-1']['loud'] - 3, 'the upshift arrives well under a pop (the old synth GEAR UP was ~9 LU over the delivery)'
 
     total = sum(os.path.getsize(p) for p in built.values())
     names = [s[0] for s in SND]
@@ -612,7 +582,7 @@ def audio():
     with open(SOUND_DATA, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('// SIDEWAYS — THE SOUNDS\' NUMBERS (P3B — docs/sideways.md "THE SOUND"). GENERATED by scripts/build-sideways-assets.py --only=audio — never\n'
                  '// edited by hand. A file: `s` its seconds · `loop` a loop\'s own length (s) + `at` where the player\'s loop window starts (the file is the\n'
-                 '// loop PADDED either side: any window of that length is the seamless loop) · `hit` the reversed GEAR UP\'s punch (s from its start) ·\n'
+                 '// loop PADDED either side: any window of that length is the seamless loop) · `hit` (unused since P4A) ·\n'
                  '// `loud` the K-weighted level of its loudest 100 ms (dB) · `phone` the same through a phone\'s speaker (nothing under ≈ 350 Hz) · `peak` (dB).\n'
                  f'export const SOUND_REV = 1;\nexport const SOUND_KB = {total / 1024:.0f};\nexport const SOUND_DATA = Object.freeze({{\n')
         for nme in names:

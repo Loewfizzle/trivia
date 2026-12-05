@@ -119,7 +119,8 @@ test('B2 — THE GAMEPLAY LOCK: the rules, the replay, the director, the server 
     for (const f of ['js/games/jaywalk/props.js', 'js/games/jaywalk/props-plan.js', 'js/games/jaywalk/variety.js']) assert.ok(!g.includes(f), `${e} never reaches ${f}`);
   }
   const pg = src('js/games/preload-graph.js');
-  assert.ok(!/props\.js|props-plan\.js|assets\/jaywalk\/(trees|edge)/.test(pg), 'the trees + edge pieces: never the start bundle (lazy, per area)');
+  // (SIDEWAYS P4A: its OWN js/games/sideways/props.js — the roadside's lamp + sign — is in ITS start bundle; JAYWALK's props never are)
+  assert.ok(!/jaywalk\/props\.js|jaywalk\/props-plan\.js|assets\/jaywalk\/(trees|edge)/.test(pg), 'the trees + edge pieces: never the start bundle (lazy, per area)');
 });
 
 test('B2 — THE TAPS: the extra passes see the same lights (three never re-resolves every program every frame); the review\'s three', () => {

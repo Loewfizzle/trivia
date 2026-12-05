@@ -23,8 +23,12 @@ test('THE PAGE: noindex, linked from nowhere, mapped like Vercel\'s cleanUrls, i
 });
 
 test('NOT A GAME YET (P1 = the spike): no GAMES row, no meta, no cartridge — only the lab reaches it', () => {
+  // (SIDEWAYS P4A — a hidden cartridge now: its engine's integer dice ARE js/games/lightsout/rng.js (since P1), so the preload graph names
+  //  exactly that ONE file of LIGHTS OUT — SIDEWAYS's dice, never LIGHTS OUT itself)
+  const loNamed = f => (f === 'js/games/preload-graph.js' ? read(f).replace(/"js\/games\/lightsout\/rng\.js",?/g, '') : read(f));
+  assert.deepEqual(read('js/games/preload-graph.js').match(/lightsout[^"]*/gi) || [], ['lightsout/rng.js'], 'the preload graph names ONE lightsout file: rng.js (SIDEWAYS\'s dice)');
   for (const f of ['js/config.js', 'js/games/metas.js', 'js/games/registry.js', 'js/games/preload-graph.js', 'js/app.js'])
-    assert.ok(!/lightsout/i.test(read(f)), `${f} does not name it`);
+    assert.ok(!/lightsout/i.test(loNamed(f)), `${f} does not name it`);
   for (const f of ['index.js', 'meta.js', 'view.js', 'director.js']) assert.ok(!existsSync(new URL(`../${LO}${f}`, import.meta.url)), `no ${f} yet (P3+)`);
 });
 

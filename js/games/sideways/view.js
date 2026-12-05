@@ -44,12 +44,18 @@ import { bridgeAt, towerAt, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REAC
 import { createBlocks, bridgeTemplates, towerTemplates, windowTexture, DECO_V, DECO_F, DECO_GLOW_F, BRIDGE_MAX, SKY_MAX, SKY_FLOOR, NEONS } from './world.js';
 import { createFx, FXN, FX_FILE } from './fx.js';
 import { POD_DOWN } from './car.js';
+import { ranged } from './ranges.js';
 
 const TAU = Math.PI * 2, RAD_A = TAU / A16, STEP_M = DS / FP;
-const BACK = 96, FRONT = 448, NS = BACK + FRONT, CHUNK = 8;          // the ribbon's window: 48 m behind … 224 m ahead; a new one every 4 m
+const BACK = 96, FRONT = 448, NS_WIN = BACK + FRONT, CHUNK = 8;      // the ribbon's window: 48 m behind … 224 m ahead; a new one every 4 m
+/** P4A — `?road=static` (THE HITCH HUNT's A/B: no road upload in a run): ONE long window laid once at the run's start — 1.5 km, the
+ *  first ≈ 50 s of a run (the dressing of its first stretch only); past it no road is drawn. A test switch, never the game */
+const NS_STATIC = 3072;
+/** P4A — THE SHARE CARD's HERO FRAME: how much of the picture's width (at the card box's shape) it shows round the car */
+const SHOT_ZOOM = 0.58;
 /** THE ROAD IN SLICES (P3B — THE STUTTERS): the NEXT window is built this many samples a frame (three frames of a window's seven), then
  *  its towers in a frame of their own — into the OTHER set of buffers; the frame that needs it only swaps the two */
-const SLICE = Math.ceil(NS / 3), RS_NONE = -(1 << 30);
+const RS_NONE = -(1 << 30);
 /** THE SOFT LEVELS (P3B — the GPU's cost a frame): the soft pass (the water, the clouds, the towers through them) + the night's glow
  *  are drawn at a share of the screen's own CSS size — [the soft pass, the glow]. Level 2 = the default (P3A drew the soft pass at HALF
  *  THE CANVAS: 1.5 × the CSS size on a 3× phone); the AUTO rule steps DOWN these first, before the canvas's own sharpness. Every level's
@@ -421,11 +427,13 @@ void main() {
 const CLOUD_LAYERS = [[-54, 6, 80, 120, 0.5, 0.74, 0.55], [-33, 11, 48, 76, 0.9, 0.88, 0.3], [-16, 22, 26, 44, 1.5, 0.95, 0.15]];
 const CLOUD_N = CLOUD_LAYERS.reduce((a, l) => a + l[1], 0), TILE_X = 300, TILE_Z = 380;
 
-export function createView({ canvas, car: car0, props, antialias = null, glow: glowMode = '', calm = false, world = true, neon: neonPin = -1, flash: flashK = 0.9, fx: fxOn = true, chase = true, reduced = false, road: roadMode = '', gpu: gpuMode = '', soft: softPin = -1 }) {
+export function createView({ canvas, car: car0, props, antialias = null, glow: glowMode = '', calm = false, world = true, neon: neonPin = -1, flash: flashK = 0.9, fx: fxOn = true, chase = true, reduced = false, road: roadMode = '', gpu: gpuMode = '', soft: softPin = -1, parts: partsOn = true, skid = true, trails = true, clouds: cloudsOn = true, water: waterOn = true }) {
   /** P3B — THE STUTTERS' A/B (the lab's switches): `?road=whole` = the road as P3A built it (the whole window in the frame that needs
    *  it, into the buffers it is drawn from) · `?gpu=p3a` = the passes as P3A drew them (the soft pass at half the canvas, the backdrop
    *  first, three.js's own soft shadows, both sky pictures always read) — the "before" of every number of the pass */
-  const WHOLE = roadMode === 'whole', GPU_OLD = gpuMode === 'p3a';
+  // (P4A — `?road=static`: one long window, laid once — P3A's whole build, never again in the run)
+  const STATIC = roadMode === 'static', WHOLE = roadMode === 'whole' || STATIC, GPU_OLD = gpuMode === 'p3a';
+  const NS = STATIC ? NS_STATIC : NS_WIN, SLICE = Math.ceil(NS / 3);
   if (SHADOW_SOFT == null) SHADOW_SOFT = THREE.ShaderChunk.shadowmap_pars_fragment;
   THREE.ShaderChunk.shadowmap_pars_fragment = GPU_OLD || !SHADOW_RE.test(SHADOW_SOFT) ? SHADOW_SOFT : SHADOW_SOFT.replace(SHADOW_RE, SHADOW_4);
   const SKY_DEF = GPU_OLD ? {} : { SW_ONE_SKY: 1 };
@@ -502,6 +510,7 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   // in three.js is paid per object it has to look at)
   const soft = new THREE.Scene();
   water.position.y = WATER_Y; water.frustumCulled = false; water.renderOrder = -10; soft.add(water);
+  water.visible = waterOn !== false;   // (P4A — `?water=0`: THE HITCH HUNT's A/B)
   // ---- THE CLOUDS
   const cloudG = new THREE.InstancedBufferGeometry();
   { const q = new THREE.PlaneGeometry(1, 1); cloudG.index = q.index; cloudG.setAttribute('position', q.attributes.position); cloudG.setAttribute('uv', q.attributes.uv); }
@@ -538,6 +547,7 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
   const clouds = new THREE.Mesh(cloudG, cloudM), cloudsNear = new THREE.Mesh(cloudG2, cloudM);
   clouds.frustumCulled = false; clouds.renderOrder = -5; soft.add(clouds);
   cloudsNear.frustumCulled = false; cloudsNear.renderOrder = -3; soft.add(cloudsNear);
+  if (cloudsOn === false) { clouds.visible = false; cloudsNear.visible = false; }   // (P4A — `?clouds=0`: THE HITCH HUNT's A/B)
   let cloudTex = null, rippleTex = null;
 
   // ---- THE ROAD: one window of samples, buffers made once
@@ -548,13 +558,17 @@ export function createView({ canvas, car: car0, props, antialias = null, glow: g
     if (withUv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(NS * verts * 2), 2).setUsage(THREE.DynamicDrawUsage));
     if (withCol) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(NS * verts * 3), 3));
     // strips of quads: each pair of neighbours in the cross-section's list, sample to sample
-    const idx = new Uint32Array((NS - 1) * (verts / 2) * 6);
+    // P4A — THE ROAD's RING: sample k lives in slot k mod NS; row j joins slot j mod NS to slot (j + 1) mod NS, the rows laid TWICE over
+    // (2 NS − 1 of them) — so any window is ONE contiguous draw range from its first sample's slot (a window that moves only moves the
+    // range). `?road=whole` / `static` lay slot = sample: rows 0 … NS − 2, as before.
+    const idx = new Uint32Array((2 * NS - 1) * (verts / 2) * 6);
     let o = 0;
-    for (let s = 0; s < NS - 1; s++) for (let p = 0; p < verts; p += 2) {
-      const a = s * verts + p, b = a + 1, c = a + verts, d = c + 1;
+    for (let j = 0; j < 2 * NS - 1; j++) for (let p = 0; p < verts; p += 2) {
+      const a = (j % NS) * verts + p, b = a + 1, c = ((j + 1) % NS) * verts + p, d = c + 1;
       idx[o++] = a; idx[o++] = b; idx[o++] = c; idx[o++] = b; idx[o++] = d; idx[o++] = c;
     }
     g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.setDrawRange(0, (NS - 1) * (verts / 2) * 6); g.rowIdx = (verts / 2) * 6;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     return g;
   };
@@ -651,10 +665,27 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const twinG = (g, share) => {
     const t = new THREE.BufferGeometry();
     for (const name of Object.keys(g.attributes)) { const a = g.attributes[name]; t.setAttribute(name, share.includes(name) ? a : new THREE.BufferAttribute(new Float32Array(a.array.length), a.itemSize).setUsage(THREE.DynamicDrawUsage)); }
-    t.setIndex(g.index); t.boundingSphere = g.boundingSphere;
+    t.setIndex(g.index); t.boundingSphere = g.boundingSphere; t.rowIdx = g.rowIdx; t.setDrawRange(0, g.drawRange.count);
     return t;
   };
   const RG = [{ surf: surfG, wall: wallG, top: topG }, WHOLE ? null : { surf: twinG(surfG, ['normal']), wall: twinG(wallG, []), top: twinG(topG, ['normal', 'color']) }];
+  // P4A — THE HITCH HUNT: A SLICE GOES UP WHEN IT IS BUILT. P3B handed the whole window (≈ 250 KB: the surface, the walls, the tops) to
+  // the GPU in the ONE frame that swapped it in; now each set's changing attributes carry UPLOAD RANGES (ranges.js — zero garbage) and an
+  // UPLOADER (a mesh of the staged set that draws nothing: its material is never drawn, but the renderer still hands a changed geometry's
+  // ranges to the GPU) takes each slice up in the very frame it was built — the swap itself uploads nothing.
+  const RANGED = ['position', 'normal', 'uv', 'aLane', 'aCh'];
+  // (each set's ranged attributes in ONE flat list, made once: [ranged, floats a sample] — a frame's loop walks it by index: no list, no iterator)
+  for (const G of RG) if (G) { G.ups = []; G.geos = [G.surf, G.wall, G.top]; for (const k of ['surf', 'wall', 'top']) { const g = G[k]; g.rr = {}; for (const a of RANGED) if (g.attributes[a] && !(k !== 'wall' && a === 'normal')) { g.rr[a] = ranged(g.attributes[a]); G.ups.push(g.rr[a], g.attributes[a].array.length / NS); } } }
+  const uplM = new THREE.MeshBasicMaterial({ visible: false });
+  const upl = WHOLE ? null : ['surf', 'wall', 'top'].map(k => { const m = new THREE.Mesh(RG[1][k], uplM); m.frustumCulled = false; m.renderOrder = -100; scene.add(m); return m; });
+  /** a slice s0 … s1 of the staged set is written: its ranges go up (each attribute's floats a sample) */
+  function sliceUp(G, s0, s1) {
+    const a = RS[0] + s0 > RS[11] ? RS[0] + s0 : RS[11], b = RS[0] + s1;
+    if (b <= a) return;
+    const sa = ((a % NS) + NS) % NS, n = b - a, n1 = n < NS - sa ? n : NS - sa;
+    const U = G.ups;
+    for (let i = 0; i < U.length; i += 2) { const per = U[i + 1]; U[i].add(sa * per, n1 * per); if (n > n1) U[i].add(0, (n - n1) * per); }
+  }
 
   // ---- the piers (a column, a cap — ONE instanced box)
   const partG = new THREE.BoxGeometry(1, 1, 1);
@@ -783,7 +814,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const HEADC = new THREE.Color(1, 0.9, 0.66), TAILC = new THREE.Color(1, 0.08, 0.05), paintC = new THREE.Color(0xff2fa0);
 
   // ---- THE FIRE (P3A — fx.js): the sprites + the ribbons (+ their twins in the glow's scene), the moments, THE EVENT BUS
-  const fx = createFx(THREE, { scene, ride, timeU, nightU, up: cloudU.uUp.value, neon: NEON, D: DRAWN, calm: CALM, reduced: REDUCED, enabled: FX_ON }), FN = fx.N;
+  const fx = createFx(THREE, { scene, ride, timeU, nightU, up: cloudU.uUp.value, neon: NEON, D: DRAWN, calm: CALM, reduced: REDUCED, enabled: FX_ON, parts: partsOn, skid, trails }), FN = fx.N;
   let fxTex = null;
 
   // ---- THE CAR
@@ -891,7 +922,9 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
    *  run's first window, a long stall, `?road=whole`) · [1] when a picture was last uploaded (ms) · [2] when a window was last swapped
    *  in · [3] the road's own work in the last frame (ms: its slice, or its swap) · [4] the most it took in a frame since the run's
    *  start · [5] the windows built whole since then */
-  const WORK = new Float64Array(6);
+  const WORK = new Float64Array(7);
+  /** P4A — [0] 1 while THE SHARE CARD's hero frame is drawn (view.shot) */
+  const SHOT = new Int32Array(1);
   function sample(k) {
     if (k < 0) { SM[0] = C.px[0] / FP; SM[1] = -(C.py[0] / FP + k * STEP_M); SM[2] = 0; SM[3] = C.pw[0] / FP; return; }
     const m = k & MASK; SM[0] = C.px[m] / FP; SM[1] = -C.py[m] / FP; SM[2] = C.ph[m] * RAD_A; SM[3] = C.pw[m] / FP;
@@ -908,7 +941,9 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   //   RS: [0] the window being built (its first sample; RS_NONE = none) · [1] its samples built · [2] its piers' parts · [3] its lamps ·
   //       [4] its signs · [5] its first bridge sample (−1 none) · [6] its towers: 0 due · 1 not due · 2 laid · [7] the towers' blocks ·
   //       [8] the towers · [9] the set it is built into · [10] the set on screen
-  const RS = new Int32Array(11), RF = new Float64Array(2);          // RF: the staged window's own place (x, z — its first sample)
+  // P4A: RS[11] = the first sample the staged set still NEEDS (its ribbon is written from there on: the ring keeps the rest) · SETK = the
+  // window each set holds (RS_NONE: nothing yet) · RFI[0] = the run's origin is fixed (THE RING: one origin a run — slot writes never move)
+  const RS = new Int32Array(12), RF = new Float64Array(2), SETK = new Int32Array([RS_NONE, RS_NONE]), RFI = new Int32Array(1);          // RF: the staged window's own place (x, z — its first sample)
   RS[0] = RS_NONE;
   const sLamp = new Float32Array(MAX_LAMPS * 16), sPool = new Float32Array(MAX_LAMPS * 16), sSign = new Float32Array(MAX_SIGNS * 16), sPart = new Float32Array(MAX_PARTS * 16);
   const sLampSide = new Float32Array(MAX_LAMPS), sSignDir = new Float32Array(MAX_SIGNS), sPartKind = new Float32Array(MAX_PARTS), sLP = new Float32Array(LP.length);
@@ -947,12 +982,17 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     RS[0] = k0; RS[1] = 0; RS[2] = 0; RS[3] = 0; RS[4] = 0; RS[5] = -1; RS[7] = 0; RS[8] = 0;
     RS[6] = WORLD && Math.floor(k0 / TOWER_EVERY) !== NUMI[1] ? 0 : 1;
     RS[9] = WHOLE ? 0 : 1 - RS[10];
-    sample(k0); RF[0] = SM[0]; RF[1] = SM[1];
+    if (upl) { const G = RG[RS[9]]; upl[0].geometry = G.surf; upl[1].geometry = G.wall; upl[2].geometry = G.top; }
+    // THE RING (P4A): the set holds window SETK — only the samples past its end are written (a window's move = CHUNK new samples, the
+    // ribbon a set missed the move before = CHUNK more); a set that holds nothing, or too far back, is written whole
+    // (a set being written holds NO window until its swap: a build left half-way — a restart, a skipped window — is written whole next time)
+    if (!WHOLE) { const sk = SETK[RS[9]]; RS[11] = sk !== RS_NONE && k0 >= sk && k0 - sk < NS ? sk + NS : k0; SETK[RS[9]] = RS_NONE; } else RS[11] = k0;
+    if (WHOLE || !RFI[0]) { sample(k0); RF[0] = SM[0]; RF[1] = SM[1]; RFI[0] = 1; }
   }
   const staged = () => RS[1] >= NS && RS[6] !== 0;
   /** ONE SLICE of the window being built: `SLICE` samples of ribbon — or, once the ribbon is whole, its towers */
   function stageStep() {
-    if (RS[1] < NS) { const s1 = RS[1] + SLICE < NS ? RS[1] + SLICE : NS; build(RS[0], RS[1], s1); RS[1] = s1; }
+    if (RS[1] < NS) { const s1 = RS[1] + SLICE < NS ? RS[1] + SLICE : NS; build(RS[0], RS[1], s1); if (!WHOLE) sliceUp(RG[RS[9]], RS[1], s1); RS[1] = s1; }
     else if (RS[6] === 0) { laySky(RS[0], RF[0], RF[1]); RS[6] = 2; }
   }
   /** samples s0 … s1 of the window at k0 → the staged set's ribbon + the stage's lamps, signs, piers */
@@ -965,30 +1005,34 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     for (let s = s0; s < s1; s++) {
       const k = k0 + s; sample(k);
       const sx = SM[0], sz = SM[1], sa = SM[2], rx = Math.cos(sa), rz = Math.sin(sa), x = sx - ox, z = sz - oz, e = SM[3] + SHOULDER, o = e + WALL_T;
+      // (P4A — THE RING: a sample's slot; its ribbon only when the staged set does not hold it yet)
+      const slot = WHOLE ? s : ((k % NS) + NS) % NS;
+      if (k >= RS[11]) {
       // the surface: left edge, right edge (its normal is straight up: written once, shared by both sets)
-      let i = s * 6;
+      let i = slot * 6;
       sp[i] = x - rx * e; sp[i + 1] = 0; sp[i + 2] = z - rz * e; sp[i + 3] = x + rx * e; sp[i + 4] = 0; sp[i + 5] = z + rz * e;
       // the asphalt tiles in the WORLD (it never bends with the road); THE PAINT rides its own numbers: metres from the centre line ·
       // the rule's half width · metres along
-      su[s * 4] = (sx - rx * e) / TILE_A; su[s * 4 + 1] = (sz - rz * e) / TILE_A; su[s * 4 + 2] = (sx + rx * e) / TILE_A; su[s * 4 + 3] = (sz + rz * e) / TILE_A;
+      su[slot * 4] = (sx - rx * e) / TILE_A; su[slot * 4 + 1] = (sz - rz * e) / TILE_A; su[slot * 4 + 2] = (sx + rx * e) / TILE_A; su[slot * 4 + 3] = (sz + rz * e) / TILE_A;
       sl[i] = -e; sl[i + 1] = SM[3]; sl[i + 2] = k * STEP_M; sl[i + 3] = e; sl[i + 4] = SM[3]; sl[i + 5] = k * STEP_M;
       // the walls: [left outer: bottom, top] [left inner: top, bottom] [right inner: bottom, top] [right outer: top, bottom] [underside: left, right]
-      i = s * 30;
+      i = slot * 30;
       put(wp, wn, i, x - rx * o, -DECK_T, z - rz * o, -rx, 0, -rz); put(wp, wn, i + 3, x - rx * o, WALL_H, z - rz * o, -rx, 0, -rz);
       put(wp, wn, i + 6, x - rx * e, WALL_H, z - rz * e, rx, 0, rz); put(wp, wn, i + 9, x - rx * e, 0, z - rz * e, rx, 0, rz);
       put(wp, wn, i + 12, x + rx * e, 0, z + rz * e, -rx, 0, -rz); put(wp, wn, i + 15, x + rx * e, WALL_H, z + rz * e, -rx, 0, -rz);
       put(wp, wn, i + 18, x + rx * o, WALL_H, z + rz * o, rx, 0, rz); put(wp, wn, i + 21, x + rx * o, -DECK_T, z + rz * o, rx, 0, rz);
       put(wp, wn, i + 24, x - rx * o, -DECK_T, z - rz * o, 0, -1, 0); put(wp, wn, i + 27, x + rx * o, -DECK_T, z + rz * o, 0, -1, 0);
       // (the concrete: along the road · up the wall — in tiles)
-      const ua = k * STEP_M / TILE_C, j = s * 20;
+      const ua = k * STEP_M / TILE_C, j = slot * 20;
       wu[j] = ua; wu[j + 1] = 0; wu[j + 2] = ua; wu[j + 3] = V_TOP; wu[j + 4] = ua; wu[j + 5] = V_TOP + V_T; wu[j + 6] = ua; wu[j + 7] = V_TOP + V_T + V_IN; wu[j + 8] = ua; wu[j + 9] = 0;
       wu[j + 10] = ua; wu[j + 11] = V_IN; wu[j + 12] = ua; wu[j + 13] = V_IN + V_T; wu[j + 14] = ua; wu[j + 15] = V_IN + V_T + V_TOP; wu[j + 16] = ua; wu[j + 17] = 0; wu[j + 18] = ua; wu[j + 19] = (o + o) / TILE_C;
       // the barrier tops: left (outer, inner), right (inner, outer) — their normal is straight up too (shared)
-      i = s * 12;
+      i = slot * 12;
       const ty = WALL_H + 0.02;
       tp[i] = x - rx * o; tp[i + 1] = ty; tp[i + 2] = z - rz * o; tp[i + 3] = x - rx * e; tp[i + 4] = ty; tp[i + 5] = z - rz * e; tp[i + 6] = x + rx * e; tp[i + 7] = ty; tp[i + 8] = z + rz * e; tp[i + 9] = x + rx * o; tp[i + 10] = ty; tp[i + 11] = z + rz * o;
       // THE CHASE LIGHTS: the metres along · the side of the corner that comes next (the course's own `ps`)
-      { const al = k * STEP_M, ps = C.ps[k < 0 ? 0 : k & MASK], c8 = s * 8; tc[c8] = al; tc[c8 + 1] = ps; tc[c8 + 2] = al; tc[c8 + 3] = ps; tc[c8 + 4] = al; tc[c8 + 5] = ps; tc[c8 + 6] = al; tc[c8 + 7] = ps; }
+      { const al = k * STEP_M, ps = C.ps[k < 0 ? 0 : k & MASK], c8 = slot * 8; tc[c8] = al; tc[c8 + 1] = ps; tc[c8 + 2] = al; tc[c8 + 3] = ps; tc[c8 + 4] = al; tc[c8 + 5] = ps; tc[c8 + 6] = al; tc[c8 + 7] = ps; }
+      }
       const onBridge = k >= 0 && k < C.n && C.pb[k & MASK] === 1;
       if (onBridge && firstB < 0) firstB = k;
       if (k >= 0 && k < C.n) {
@@ -1026,9 +1070,9 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
    *  frame's draw: nothing has drawn from it for a whole window), the small lists are copied, the bridge + the towers follow */
   function commit() {
     const k0 = RS[0], G = RG[RS[9]], firstB = RS[5], nl = RS[3], ng = RS[4], np = RS[2];
-    G.surf.attributes.position.needsUpdate = true; G.surf.attributes.uv.needsUpdate = true; G.surf.attributes.aLane.needsUpdate = true;
-    G.wall.attributes.position.needsUpdate = true; G.wall.attributes.normal.needsUpdate = true; G.wall.attributes.uv.needsUpdate = true;
-    G.top.attributes.position.needsUpdate = true; G.top.attributes.aCh.needsUpdate = true;
+    // (P4A: the slices went up as they were built — sliceUp; P3A's whole build — `?road=whole` / `static` — goes up here, whole)
+    if (WHOLE) { for (let i = 0; i < G.ups.length; i += 2) G.ups[i].whole(); }
+    else { SETK[RS[9]] = k0; const s0 = ((k0 % NS) + NS) % NS; for (let i = 0; i < 3; i++) { const g = G.geos[i]; g.setDrawRange(s0 * g.rowIdx, (NS - 1) * g.rowIdx); } }
     if (RS[9] !== RS[10]) { RS[10] = RS[9]; surf.geometry = G.surf; occSurf.geometry = G.surf; wall.geometry = G.wall; occWall.geometry = G.wall; topDay.geometry = G.top; topNight.geometry = G.top; topGlow.geometry = G.top; }
     road.position.set(RF[0], 0, RF[1]);
     lamps.instanceMatrix.array.set(sLamp); pools.instanceMatrix.array.set(sPool); signs.instanceMatrix.array.set(sSign); parts.instanceMatrix.array.set(sPart);
@@ -1040,7 +1084,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
       if (SC[BR.k0] !== NUMI[0]) {
         const m = SC[BR.k0] & MASK, st = C.pg[m] + C.T.from, row = st < 0 ? 0 : st >= BT.length ? BT.length - 1 : st, T = BT[row];
         NUMI[0] = SC[BR.k0]; NUMI[3] = row;
-        bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info); bridgeB.flush();
+        bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info); bridgeB.flush(T.n);
         bridge.count = T.n; bridgeGlow.count = T.n; bridge.visible = true; bridgeGlow.visible = true;
         bridge.position.set(C.px[m] / FP, 0, -C.py[m] / FP);
         waveU.value.x = -C.py[m] / FP; waveU.value.y = 1 / T.len;
@@ -1052,7 +1096,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
       NUMI[1] = Math.floor(k0 / TOWER_EVERY); NUMI[2] = RS[8]; NUMI[4] = k0;
       skyB.m.set(sSkyM); skyB.col.set(sSkyC); skyB.glow.set(sSkyG); skyB.info.set(sSkyI); TOWN.set(sTown);
       skyline.position.set(RF[0], 0, RF[1]);
-      skyline.count = n; skyGlow.count = n; skyline.visible = n > 0; skyGlow.visible = n > 0; skyB.flush();
+      skyline.count = n; skyGlow.count = n; skyline.visible = n > 0; skyGlow.visible = n > 0; skyB.flush(n);
     }
     lamps.count = nl; pools.count = nl; lampsGlow.count = nl; signs.count = ng; faces.count = ng; facesGlow.count = ng; signsOcc.count = ng;
     lamps.instanceMatrix.needsUpdate = true; pools.instanceMatrix.needsUpdate = true; lampSideA.needsUpdate = true; poolSideA.needsUpdate = true; signs.instanceMatrix.needsUpdate = true; props.face.attributes.aDir.needsUpdate = true;
@@ -1174,16 +1218,18 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     look: () => look,
     setPaint, setCar,
     /** a new run: its road */
-    reset(course) { C = course; base = -1e9; RS[0] = RS_NONE; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; },
+    reset(course) { C = course; base = -1e9; RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
      *  layouts' code compiled by then — code that runs once is run slowly, and makes garbage of every number it touches) */
     settle(idx, times = 60) {
       const k0 = Math.floor(idx / CHUNK) * CHUNK - BACK;
-      for (let i = 0; i < times; i++) { noBridge(); NUMI[1] = -1 << 30; RS[0] = RS_NONE; roadTo(k0); }
+      // (P4A — THE RING: each lay is WHOLE here — the sets forget what they hold — so the ribbon's own code is run sixty times too)
+      for (let i = 0; i < times; i++) { noBridge(); NUMI[1] = -1 << 30; RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; roadTo(k0); }
       // (… and the slices themselves, the way a run builds them: a window ahead, a slice at a time)
-      for (let i = 0; i < times && !WHOLE; i++) { stageBegin(k0 + CHUNK); while (!staged()) stageStep(); }
+      for (let i = 0; i < times && !WHOLE; i++) { SETK[1 - RS[10]] = RS_NONE; stageBegin(k0 + CHUNK); while (!staged()) stageStep(); }
+      SETK[1 - RS[10]] = RS_NONE;
       WORK[4] = 0; WORK[5] = 0;
     },
     /** EVERY PROGRAM OF THE WORLD COMPILES BEHIND THE OPENING (P2C): the start line has no bridge (and may have no billboard) in its
@@ -1196,7 +1242,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
       if (!WORLD) return;
       if (on) {
         const T = BT[0];
-        bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info); bridgeB.flush();
+        bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info); bridgeB.flush(T.n);
         bridge.count = T.n; bridgeGlow.count = T.n; bridge.visible = true; bridgeGlow.visible = true; NUMI[0] = 1 << 30;
         sample(idx + 60); bridge.position.set(SM[0], 0, SM[1]);
       } else { noBridge(); NUMI[1] = -1 << 30; RS[0] = RS_NONE; roadTo(k0); WORK[4] = 0; WORK[5] = 0; }
@@ -1208,6 +1254,34 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     /** P3B — the OTHER set of the road's buffers goes on screen with the same window (behind the opening: both sets are drawn —
      *  handed to the GPU — before the first drive; a run's first swap then hands it nothing new) */
     flip() { if (!WHOLE && base > -1e8) { RS[0] = RS_NONE; roadTo(base); WORK[4] = 0; WORK[5] = 0; } },
+    /**
+     * P4A — THE SHARE CARD's HERO FRAME (FREEFALL F5A's way: STAGED, never the crash): the car at `d` — a moment of the run the stage
+     * replayed (its deepest drift) — drawn ONCE more for the card alone, the camera snapped to it, THE FIRE's moving bits left out (the
+     * sprites + the ribbons: they belong to other moments), no shake, the pods up by night; the picture is copied out of the canvas in the
+     * same turn → `into` (a 2D canvas, the card's box). The screen's next frame is the scene as it was. Never in a run.
+     */
+    shot(d, into) {
+      const keep = FN.slice(), sv = fx.sprites.visible, rv = fx.ribbons.visible, ts = tgtSet, tg = tgt.clone(), sh = NUM[0], ti = titleU.uA.value, tq = titleQ.visible;
+      FN.fill(0); FN[FXN.shown] = 1; FN[FXN.pods] = look === 'night' ? 1 : 0; FN[FXN.head] = look === 'night' ? 1 : 0; FN[FXN.trail] = 0.3; NUM[0] = 0;
+      fx.sprites.visible = false; fx.ribbons.visible = false; tgtSet = false; titleQ.visible = false;
+      const bx = roadU.uBest.value.x; roadU.uBest.value.x = -1;   // (YOUR BEST's gold line is the screen's, not the card's)
+      SHOT[0] = 1;
+      try {
+        this.frame(d);
+        roadU.uBest.value.x = -1;
+        const c = into.getContext('2d'), cw = canvas.width, chh = canvas.height, bw = into.width, bh = into.height;
+        // (the box's shape round THE CAR — close in, as the owner's mockup frames it: SHOT_ZOOM of the picture's short side, the car in the
+        //  middle across and a little under the middle down, never past an edge)
+        V.set(car.group.position.x, 0.6, car.group.position.z).project(cam);
+        const px = (V.x + 1) / 2 * cw, py = (1 - V.y) / 2 * chh;
+        let w = Math.min(cw, chh * bw / bh) * SHOT_ZOOM, hh = w * bh / bw;
+        if (hh > chh) { hh = chh; w = hh * bw / bh; }
+        c.drawImage(canvas, Math.max(0, Math.min(cw - w, px - w / 2)), Math.max(0, Math.min(chh - hh, py - hh * 0.56)), w, hh, 0, 0, bw, bh);
+      } finally {
+        SHOT[0] = 0; roadU.uBest.value.x = bx; FN.set(keep); fx.sprites.visible = sv; fx.ribbons.visible = rv; tgtSet = ts; tgt.copy(tg); NUM[0] = sh; titleU.uA.value = ti; titleQ.visible = tq;
+      }
+      return into;
+    },
     /** THE TITLE: how much of the logo + its band shows (0 = none: the quad is not drawn) */
     title(a) { titleU.uA.value = a; titleQ.visible = a > 0.004; },
     /** … and where it is on the page (CSS px: its middle across, its top, its width — never wider than the picture's own pixels) */
@@ -1225,7 +1299,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
       // THE ROAD IN SLICES: the window is swapped in when the car reaches it (built ahead, whole); else ONE slice of the next one
       // (two when the phone draws at half rate: a window lasts 4 m whatever the frame rate)
       const r0 = performance.now();
-      if (k0 !== base) roadTo(k0);
+      if (k0 !== base && !(STATIC && base > -1e8)) roadTo(k0);
       else if (!WHOLE && !staged()) { stageStep(); if (dt > 0.025 && !staged()) stageStep(); }
       WORK[3] = performance.now() - r0; if (WORK[3] > WORK[4]) WORK[4] = WORK[3];
       if (dstage !== PAL[0] || dfade !== PAL[1]) { PAL[0] = dstage; PAL[1] = dfade; paintStage(dstage, dfade); }
@@ -1233,7 +1307,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
       // THE FIRE: this frame's effects are born + the moments are read off the drawn car (the shake asked, the pods, the crash's pose come back in FN)
       timeU.value = dt0;
       sample(didx);
-      fx.update(d, SM[2], NUMI[5]);
+      if (!SHOT[0]) fx.update(d, SM[2], NUMI[5]);
       if (FN[FXN.kick] > NUM[0]) NUM[0] = FN[FXN.kick];
       tubeU.uBreak.value.set(FN[FXN.brkX], FN[FXN.brkZ], FN[FXN.brkR]); roadU.uBest.value.y = FN[FXN.best];
       // the car — where the latest tick put it, never smoothed (out: THE CRASH's pose — over the barrier, down through the clouds)
@@ -1276,6 +1350,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
       // THE WAVE: while a GEAR UP's change runs (bridgeFlash's `t`), its front climbs the bridge + the road beyond; else the new pair everywhere
       waveU.value.z = NUM[2] < 0 ? 1e6 : NUM[2] * WAVE; waveU.value.w = NUM[2] < 0 ? 0 : flashK;
       // THE SOFT PASS — the water + the clouds, at half size (before the main picture: a tiled GPU never breaks its canvas pass off)
+      WORK[6] = performance.now();   // (P4A — `?fps=2`: the frame's own build ends here, the render's submit begins)
       renderer.setRenderTarget(softRT); renderer.render(soft, cam); renderer.setRenderTarget(null);
       // the glows (night)
       if (look === 'night') {
@@ -1306,7 +1381,9 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     /** THE STUTTER METER's eyes: when the road was last rebuilt · when a picture was last uploaded (ms) · the programs compiled so far */
     work: WORK,
     programs: () => (renderer.info.programs ? renderer.info.programs.length : 0),
-    info: () => ({ look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, soft: softL, glowH: bloom.height(), gpu: GPU_OLD ? 'p3a' : '', road: WHOLE ? 'whole' : 'slices', roadSet: RS[10], roadMs: WORK[4], roadWhole: WORK[5], roadStaged: RS[0] === RS_NONE ? -1 : RS[1], camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
+    /** P4A — THE UPLOAD METER's eyes (ranges.js#uploadMeter wraps its calls) */
+    gl: () => renderer.getContext(),
+    info: () => ({ ab: { road: STATIC ? 'static' : WHOLE ? 'whole' : 'slices', water: water.visible, clouds: clouds.visible, parts: !!partsOn, skid: !!skid, trails: !!trails }, look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, soft: softL, glowH: bloom.height(), gpu: GPU_OLD ? 'p3a' : '', road: WHOLE ? 'whole' : 'slices', roadSet: RS[10], roadMs: WORK[4], roadWhole: WORK[5], roadStaged: RS[0] === RS_NONE ? -1 : RS[1], camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
       band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, lamps: lamps.count, signs: signs.count, roadPics, worldPics, bridge: bridge.count, bridgeAt: NUMI[0], bridgeRow: NUMI[3], towers: NUMI[2], window: base, skyAt: NUMI[4], skyNight: skyDecoU.uNightBody.value.getHex(), skyDay: skyDecoU.uTint.value.getHex(), skyBlocks: skyline.count, title: titleU.uA.value,
       fx: FX_ON, chase: chaseU.value, fxIn: !!fxTex, pods: FN[FXN.pods], head: FN[FXN.head], carY: FN[FXN.y], carShown: FN[FXN.shown], drop: FN[FXN.drop], bestAt: roadU.uBest.value.x, bestFlash: FN[FXN.best], broken: FN[FXN.brkR], trail: FN[FXN.trail], shake: NUM[0], titleBack: titleU.uBack.value, flash: NUM[2], neon: NUMI[5], neonWas: NUMI[6], neonName: NEONS[NUMI[5]] ? NEONS[NUMI[5]].name : '', neonPin: NEON_PIN, wave: waveU.value.z, flashK, props: !!props.real, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
     /** THE GHOST TEST's eyes: how far each twin's world matrix (as the glow pass DREW it) is from its original's — 0 = it rides it;

@@ -80,6 +80,7 @@ export const GAMES = [ // lobby order
   { id: 'jaywalk', name: 'JAYWALK', theme: 'jaywalk', tag: 'HOP THE HARBOR', blurb: 'Hop the lanes. Farthest wins.', playable: true, live: '2026-11-17' },   // (PLAYABLE since THE GO-LIVE PASS, Nov 17 — docs/jaywalk.md)
   { id: 'highrise', name: 'HIGH RISE', theme: 'highrise', tag: 'STACK THE TOWER', blurb: 'One tap drops each slab. Tallest tower wins.', playable: true, live: '2026-11-20' },   // (PLAYABLE since THE GO-LIVE, Nov 20; off the signs: harbor-neon.js#SIGN_HOLD)
   { id: 'freefall', name: 'FREEFALL', theme: 'freefall', tag: 'FALL AS DEEP AS YOU CAN', blurb: 'Drag to spin the tower. Drop through the gaps. Deepest fall wins.', playable: true, live: '2026-11-28' },   // (PLAYABLE since THE GO-LIVE, Nov 28 — docs/freefall.md; off the signs: harbor-neon.js#SIGN_HOLD)
+  { id: 'sideways', name: 'SIDEWAYS', theme: 'sideways', tag: 'DRIFT THE HARBOR HIGHWAY', blurb: 'Hold a side to drift. Stay on the road. Most corners wins.', playable: false, preview: true },   // (P4A — HIDDEN: THE OWNER'S LIVE TEST only — docs/sideways.md "THE GAME")
 ];
 /** THE FROZEN games (not playable, not being built) — ONE list; its notes: docs/harbor/boot-headers.md "js/config.js" */
 export const FROZEN_IDS = Object.freeze(GAMES.filter(g => !g.playable && !g.preview && !g.daily).map(g => g.id));

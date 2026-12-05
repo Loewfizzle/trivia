@@ -111,6 +111,10 @@
   --accent: #27e0e6; --accent-2: #ff4fa8; --accent-ink: #04161a;
   --accent-soft: rgba(39, 224, 230, 0.12); --accent-glow: rgba(39, 224, 230, 0.42);
 }
+[data-theme='sideways'] { /* SIDEWAYS (P4A): its ELECTRIC VIOLET (#7614f5 = the end screen's bar, white ink) lifted for words on the dark + the logo's cyan */
+  --accent: #9a5cff; --accent-2: #36e3ff; --accent-ink: #12052b;
+  --accent-soft: rgba(154, 92, 255, 0.12); --accent-glow: rgba(118, 20, 245, 0.45);
+}
 [data-theme='highrise'] { /* HIGH RISE (S4A): its sign's hot pink (HIGH) over cyan (RISE) on the night glass */
   --accent: #ff4fd8; --accent-2: #35e3ff; --accent-ink: #14061a;
   --accent-soft: rgba(255, 79, 216, 0.12); --accent-glow: rgba(255, 79, 216, 0.42);

@@ -23,7 +23,14 @@ export const JAYWALK_WAITS = Object.freeze({});   // (THE GO-LIVE PASS, Nov 17: 
 export const HIGHRISE_WAITS = Object.freeze({});   // (HIGH RISE's GO-LIVE, Nov 20: EMPTY — the meta, HOW TO PLAY, the tile, THE BOARD's tab all landed; HIGH RISE is playable)   // (S4B: its smoke start is IN — e2e-smoke.mjs: a local page that asks, two phones = THE MATCH's opening)
 /** FREEFALL F4A — THE HIDDEN CARTRIDGE (being built): what it does not have YET, each with the pass that gives it (F5A: its tile is IN — ui/game-art.js ART · F5C: HOW TO PLAY is IN — ui/help.js RULES.freefall + its tab) */
 export const FREEFALL_WAITS = Object.freeze({});   // (FREEFALL's GO-LIVE, Nov 28: EMPTY — THE BOARD's tab + its smoke start landed; FREEFALL is playable)
-const WAITS = Object.freeze({ jaywalk: JAYWALK_WAITS, highrise: HIGHRISE_WAITS, freefall: FREEFALL_WAITS });
+/** SIDEWAYS P4A — THE HIDDEN CARTRIDGE (being built): what it does not have YET, each with the pass that gives it (HOW TO PLAY is IN — ui/help.js
+ *  RULES.sideways + its tab 'SW') */
+export const SIDEWAYS_WAITS = Object.freeze({
+  art: 'the go-live pass — ui/game-art.js ART: its tile (the games list shows it from the go-live)',
+  boardtab: 'the go-live pass — board/view.js TABS: its tab is in HIDDEN_TABS (wired, the owner\'s phone only) until the go-live',
+  smoke: 'P4B — tests/integration/e2e-smoke.mjs: its smoke start (with THE MATCH — or the go-live pass)',
+});
+const WAITS = Object.freeze({ jaywalk: JAYWALK_WAITS, highrise: HIGHRISE_WAITS, freefall: FREEFALL_WAITS, sideways: SIDEWAYS_WAITS });
 /** a live node only the SERVER writes (rules: .write false) — not a player node, never in the wipe list (its dealer clears it) */
 const SERVER_LIVE = Object.freeze({ holdem: "HOLD'EM's public table — rooms/{CODE}/holdem, written by THE DEALER (api/_lib/holdem-store.js) only" });
 
@@ -72,15 +79,15 @@ test('T1 — every playable game is registered in EVERY place the console, the s
 });
 
 test('JAYWALK H1 — a game BEING BUILT (a `preview` row) is registered in the same places — minus its ONE named list of waits, each with its pass; none of them stale', async () => {
-  assert.deepEqual(BUILDING.map(g => g.id), [], 'NO game is being built (FREEFALL went live Nov 28) — the next game being built brings its row back');
-  // (THE CLOSE's REVIEW: with no `preview` row the loop below checks nothing ON PURPOSE — the next game being built brings it back; the playable
+  assert.deepEqual(BUILDING.map(g => g.id), ['sideways'], 'ONE game is being built: SIDEWAYS (P4A — a hidden cartridge; FREEFALL went live Nov 28)');
+  // (THE CLOSE's REVIEW: with no `preview` row the loop below checks nothing ON PURPOSE — SIDEWAYS P4A brings it back; the playable
   //  games pass the full check above, HIGH RISE + FREEFALL among them)
   assert.ok(['highrise', 'freefall'].every(id => GAMES.some(g => g.id === id && g.playable)), 'HIGH RISE + FREEFALL are checked as playable games now');
   for (const g of BUILDING) {
     const waits = WAITS[g.id] || {}, found = await gaps(g), keys = new Set(found.map(x => x[0]));
     assert.deepEqual(found.filter(([k]) => !(k in waits)).map(([, what]) => `${g.id}: ${what}`), [], `${g.id}: every place that does not wait`);
     for (const k of Object.keys(waits)) assert.ok(keys.has(k), `${g.id}: "${k}" is registered now — take it off its waits list (${waits[k]})`);
-    for (const why of Object.values(waits)) assert.match(why, /^(H[2-6]|S4B|F4B|the go-live pass) — /, 'every wait names the pass that empties it');
+    for (const why of Object.values(waits)) assert.match(why, /^(H[2-6]|S4B|F4B|P4B|the go-live pass) — /, 'every wait names the pass that empties it');
   }
 });
 

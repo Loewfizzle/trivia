@@ -141,7 +141,11 @@ test('THE WORLD IS A VIEW ONLY: the rules, the lockstep, the net, the replay, th
     assert.doesNotMatch(src, /stepInto|resetState|firebase|\/api\//, `${f}: no rule run, no database, no server`);
   }
   // not a game yet: nothing in the city reaches it
-  for (const f of ['js/config.js', 'js/games/metas.js', 'js/games/registry.js', 'js/games/preload-graph.js', 'js/app.js']) assert.ok(!/lightsout/i.test(read(f)), `${f} does not name it`);
+  // (SIDEWAYS P4A — a hidden cartridge now: its engine's integer dice ARE js/games/lightsout/rng.js (since P1), so the preload graph names
+  //  exactly that ONE file of LIGHTS OUT — SIDEWAYS's dice, never LIGHTS OUT itself)
+  const loNamed = f => (f === 'js/games/preload-graph.js' ? read(f).replace(/"js\/games\/lightsout\/rng\.js",?/g, '') : read(f));
+  assert.deepEqual(read('js/games/preload-graph.js').match(/lightsout[^"]*/gi) || [], ['lightsout/rng.js'], 'the preload graph names ONE lightsout file: rng.js (SIDEWAYS\'s dice)');
+  for (const f of ['js/config.js', 'js/games/metas.js', 'js/games/registry.js', 'js/games/preload-graph.js', 'js/app.js']) assert.ok(!/lightsout/i.test(loNamed(f)), `${f} does not name it`);
   // the lab keeps the gray box as its fallback (no WebGL 2, three's CDN down, ?view=2d)
   const lab = read(`${LO}lab.js`), html = read('lightsout-lab.html');
   assert.ok(lab.includes("if (!OPT.view2d) V3P = lazyImport(import('./view3d.js'), './view3d.js').then(m => (m.can3D() ? m : null), () => null).then(m => (V3 = m));"), 'the 3D view comes in by itself (THE SKEW WRAPPER), behind the start screen; a failure = the gray box');

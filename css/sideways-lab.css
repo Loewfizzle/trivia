@@ -103,3 +103,24 @@
 /* P3B — THE SOUND: the panel's SOUND line + its switch (the site's own sound setting — a plain rectangle, as every switch of the panel) */
 .sw-snd { color: #e9e4ff; }
 .sw-snd-btn { margin: 2px 0 6px; background: none; font: inherit; letter-spacing: 0.04em; cursor: pointer; }
+
+/* ---- P4A — THE STAGE's new pieces (the lab, the test page + the cartridge share them: stage.js) */
+/* THE DIP (the cartridge's start): the screen darkens at the tap — the run's own road (the server's pick) is laid behind it */
+.sw-dip { position: absolute; inset: 0; background: #05030d; opacity: 0; pointer-events: none; transition: opacity 0.13s ease-in; }
+.sw-dip.is-on { opacity: 1; }
+/* THE HOLD: PAUSED · 3 · 2 · 1 · the pauses left */
+.sw-hold { position: absolute; left: 0; right: 0; top: 34%; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+  text-shadow: 1.5px 0 0 #0b0618, -1.5px 0 0 #0b0618, 0 1.5px 0 #0b0618, 0 -1.5px 0 #0b0618, 0 0 18px rgba(6, 3, 18, 0.95); }
+.sw-hold[hidden] { display: none; }
+.sw-hold-h { font-family: var(--font-display); font-weight: 900; font-size: 22px; letter-spacing: 0.24em; padding-left: 0.24em; }
+.sw-hold-n { font-family: var(--font-num); font-weight: 900; font-size: 84px; line-height: 1; min-height: 84px; }
+.sw-hold-l { font-size: 14px; font-weight: 700; letter-spacing: 0.16em; color: var(--sw-violet-hi); }
+/* a run's quiet line (NOT COUNTED — …) + the page's own note (TEST PAGE — NOTHING COUNTS YET) */
+.sw-runnote { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); margin: 0; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: #ffd9a8; pointer-events: none;
+  text-shadow: 1px 0 0 #0b0618, -1px 0 0 #0b0618, 0 1px 0 #0b0618, 0 -1px 0 #0b0618; }
+.sw-runnote[hidden], .sw-note[hidden] { display: none; }
+.sw-note { margin: 2px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: var(--sw-violet-hi); }
+/* `?fps=` (THE HITCH HUNT — the test page + the lab): the A/B head, the hitches, THE BREAKDOWN + THE UPLOADS */
+.sw-fps { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); white-space: pre-wrap; font-family: var(--font-mono); font-size: 11px; line-height: 1.35; color: #fff; background: rgba(6, 3, 18, 0.78); padding: 4px 6px; border-radius: 6px; pointer-events: none; }
+/* `?hud=0` (THE HITCH HUNT's A/B): no HTML over the canvas while the car is driven */
+.sw-nohud[data-state='run'] .sw-hud, .sw-nohud[data-state='run'] .sw-split, .sw-nohud[data-state='run'] .sw-runnote { display: none; }

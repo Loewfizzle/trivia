@@ -26,7 +26,8 @@ import { noteSeen } from './_lib/seen.js';
 import { ref, val, emulated, adminPids } from './_lib/fb.js';
 import { jaywalkSolo, jaywalkMatch, setAntiCheat as setJwAntiCheat } from './_lib/jaywalk.js';
 import { highriseSolo, highriseMatch, HIGHRISE_COUNTS, setAntiCheat as setHrAntiCheat } from './_lib/highrise.js';
-import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
+import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';
+import { sidewaysSolo, sidewaysMatch, sidewaysLive, sidewaysCalls, SIDEWAYS_COUNTS } from './_lib/sideways.js';   // (SIDEWAYS P4A — the solo run's proof node; THE SWITCH OFF)   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
 import { loVerdict, loMatchId } from './_lib/lightsout.js';   // (LIGHTS OUT P1 — THE NETWORK SPIKE: the lockstep log's replay; judged, shown in the lab only)
 import { goUids, firstGo, onTime, liveRetryMs, VERIFIED_SOLO } from '../js/core/proof.js';
 import { liveOf as jaywalkLive } from '../js/games/jaywalk/director.js';   // (THE CONSOLE FIX: the live runs — PURE, the host's own rule)
@@ -120,7 +121,8 @@ import { DROP_GUARD, PROOF_NODES, proofPaths, PROOF_TREES, FLAT_PROOF, GO_TREES 
 export const PROOF_GAMES = Object.freeze({
   jaywalk: Object.freeze({ node: PROOF_NODES.jaywalk, solo: jaywalkSolo, match: jaywalkMatch, live: jaywalkLive, calls: jaywalkCalls }),
   highrise: Object.freeze({ node: PROOF_NODES.highrise, solo: highriseSolo, match: highriseMatch, live: highriseLive, calls: highriseCalls }),
-  freefall: Object.freeze({ node: PROOF_NODES.freefall, solo: freefallSolo, match: freefallMatch, live: freefallLive, calls: freefallCalls }),   // (FREEFALL F4A: the solo run · F4B: THE MATCH + its live runs)
+  freefall: Object.freeze({ node: PROOF_NODES.freefall, solo: freefallSolo, match: freefallMatch, live: freefallLive, calls: freefallCalls }),
+  sideways: Object.freeze({ node: PROOF_NODES.sideways, solo: sidewaysSolo, match: sidewaysMatch, live: sidewaysLive, calls: sidewaysCalls }),   // (SIDEWAYS P4A: the solo run · THE MATCH = 4B)   // (FREEFALL F4A: the solo run · F4B: THE MATCH + its live runs)
 });
 // (THE FIX PASS — M1: a proof game missing here would be paid from the host's own game.results — for a solo run, the player's own claim. ONE
 //  guard at load (the /api tests import this file) + tests/proof-lists.test.mjs over the pure lists: every VERIFIED_SOLO id in every list)
@@ -134,16 +136,19 @@ for (const id of VERIFIED_SOLO) if (!PROOF_GAMES[id] || !PROOF_TREES[id] || !GO_
 export const highriseCounts = async () => { if (emulated()) { const t = await val('testHighriseCounts'); if (t === true || t === false) return t; } return HIGHRISE_COUNTS; };
 /** FREEFALL F4A — THE SWITCH (api/_lib/freefall.js#FREEFALL_COUNTS — ON since THE GO-LIVE, Nov 28): the same rule, its own emulator flip `testFreefallCounts` */
 export const freefallCounts = async () => { if (emulated()) { const t = await val('testFreefallCounts'); if (t === true || t === false) return t; } return FREEFALL_COUNTS; };
+/** SIDEWAYS P4A — THE SWITCH (api/_lib/sideways.js#SIDEWAYS_COUNTS — OFF until go-live): the same rule, its own emulator flip `testSidewaysCounts` */
+export const sidewaysCounts = async () => { if (emulated()) { const t = await val('testSidewaysCounts'); if (t === true || t === false) return t; } return SIDEWAYS_COUNTS; };
 /** the games behind a SWITCH → is its counting ON? · its board · its cards by their FEAT (the achievement's id → the feat's word — never an item's name: ITEM NAMES ONLY TO OWNERS) */
 export const SWITCHED = Object.freeze(Object.assign(Object.create(null), {   // (no inherited key: 'constructor' is no game)
   highrise: Object.freeze({ counts: highriseCounts, board: 'highrise-solo', cards: Object.freeze([['above-the-clouds', 'clouds'], ['top-of-the-world', 'top']]) }),
   freefall: Object.freeze({ counts: freefallCounts, board: 'freefall-solo', cards: Object.freeze([['splashdown', 'harbor'], ['terminal-velocity', 'terminal'], ['rock-bottom', 'bottom']]) }),
+  sideways: Object.freeze({ counts: sidewaysCounts, board: 'sideways-solo', cards: Object.freeze([]) }),   // (SIDEWAYS P4A: no cards yet)
 }));
 /** PURE — the WOULD-AWARD the phone is told while counting is OFF: the server's own judged row + what the counted path would have done.
  *  `row` = the server's result row { f, p, t, w, s, ft?, cut?, bad? } · `w` = stats.js#wouldApply's answer · `rec` = the board value */
 export function wouldAward(row, w, rec, gid = 'highrise') {
   const SW = SWITCHED[gid] || SWITCHED.highrise;
-  const r = row || {}, out = { floor: Math.max(0, Math.floor(Number(r.f) || 0)), ...(SW === SWITCHED.highrise ? { perfects: Math.max(0, Math.floor(Number(r.p) || 0)) } : {}), cause: String(r.w || ''), ...(r.cut ? { cut: 1 } : {}) };   // (`perfects` is HIGH RISE's)
+  const r = row || {}, out = { floor: Math.max(0, Math.floor(Number(r.f) || 0)), ...(SW === SWITCHED.highrise ? { perfects: Math.max(0, Math.floor(Number(r.p) || 0)) } : {}), ...(SW === SWITCHED.sideways ? { corners: Math.max(0, Math.floor(Number(r.c) || 0)), perfects: Math.max(0, Math.floor(Number(r.p) || 0)) } : {}), cause: String(r.w || ''), ...(r.cut ? { cut: 1 } : {}) };   // (`perfects` is HIGH RISE's · SIDEWAYS: its corners + perfects)
   if (r.bad) return { ...out, skip: `refused (${r.bad})` };
   if (!w || w.skip) return { ...out, skip: (w && w.skip) || 'not counted' };
   const pb = (w.pbs || []).find(p => p.b === SW.board);

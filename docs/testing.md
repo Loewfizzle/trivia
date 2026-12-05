@@ -1604,3 +1604,9 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 - **A `?bot=` RUN IS SILENT UNTIL A TAP:** the ghost starts by itself — no gesture, so the audio stays locked and every sound is refused (quietly). A sound check sends a real touch first (`touch(cdp, 'touchStart' …)`): the tap does nothing to a ghost's run.
 - **THE MUSIC NEEDS ITS FILES NAMED:** `music.js` plays `m:<id>` only after `registerTracks` — without it every song asks for `audio/music/undefined.mp3` (a 404 a second). The lab registers the decks' songs as app.js + /board do.
 - The lab's dynamic imports go through `lazyImport` (THE SKEW WRAPPER's test reads every `import(` in js/).
+
+## SIDEWAYS P4A — THE GAME
+- `node --test tests/sideways-proof.test.mjs` — THE PACKED LOG, THE JUDGE = THE CLIENT (240 seeds), the refusals, THE HOLD (the pause), THE THUMB + THE HOLD vs the sims, THE COPYCAT, the director + the report rows.
+- `node tests/integration/e2e-sideways.mjs "<chromium>" [shots]` (the emulators + `serve.mjs --emu`): a stranger can not start it · the owner's PLAY NOW · the tap → GO → the seed · the proof's chunks · judge == phone · the podium + END_BOARD · THE SWITCH OFF writes nothing · ON (`testSidewaysCounts`) counts. The cartridge's local checks drive with `&swbot=<skill>` (a LOCAL emulator page only).
+- `node tests/integration/sideways-uploads.mjs "<chromium>" [--base=http://localhost:5174] [--secs=30]` — THE UPLOADS a frame (any build: the wrapper sits on WebGL2's own methods — the before = a worktree on :5174).
+- the rules: `rules.test.mjs` "SIDEWAYS P4A — the sw proof node".

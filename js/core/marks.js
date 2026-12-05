@@ -6,7 +6,7 @@
 // the signs pick it up from the GAMES registry automatically. A game without a mark gets its initials in tube letters.
 
 /** each game's OWN accent (its body[data-theme] --accent) — the PLAY shelf + PICK A GAME's icon glow, the title's game cards; ONE table (THE FREEFALL CITY PASS) */
-export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6' });
+export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6', sideways: '#9a5cff' });
 export const MARKS = {
   // CIPHER BREACH: a grid of letter tiles, two of them lit yellow like a hint
   cipher: { blade: 'CIPHER', tubes: [
@@ -87,6 +87,19 @@ export const MARKS = {
     { d: 'M50 62 C49 59 50 56 51 54', col: '#fffad0', w: 4 },
     { d: 'M38 75 A12 12 0 1 1 62 75 A12 12 0 1 1 38 75', col: '#fff0e0', o: '#f0453c' },
     { d: 'M4 62 A46 14 0 0 0 25 74.4 M75 74.4 A46 14 0 0 0 96 62', col: '#c35bff' },
+  ] },
+  // SIDEWAYS (P4A — THE NEON MARK = BACKFIRE, the owner's approved sketch: Downloads\NEON\sideways-p4a\mark-backfire-sketch.png, far left):
+  // a royal-blue 80s wedge car, red tyres, an orange → yellow → white-hot flame from its exhaust, violet speed lines. The sketch's OWN
+  // tubes (w 6), moved (+2.5, +5) so the drawing sits in the middle of its box as the other marks do.
+  sideways: { blade: 'SIDEWAYS', w: 6, tubes: [
+    { d: 'M6.5 68 H21.5 M11.5 74.5 H26.5', col: '#9a5cff' },
+    { d: 'M26.5 53 L50.5 41 L68.5 43 L97.5 61 L96 68 L88 67.5 M46.5 67.5 L69 69.3 M26.5 53 Q24.7 60 30 64.5', col: '#2f5bff' },
+    { d: 'M53.5 48 L66.5 49 L74 56.5', col: '#2f5bff', w: 4.5 },
+    { d: 'M82.5 54 L85 50 L90.5 53.5 L88.5 56.5', col: '#eaf0ff', w: 4.5 },
+    { d: 'M38 59.5 a6.5 6.5 0 1 0 0.1 0 M78 62.5 a6.5 6.5 0 1 0 0.1 0', col: '#ff2a3a' },
+    { d: 'M15.5 61 C6.5 56 2.5 47 5.5 41 C8.5 43.5 10.5 46 12 47.5 C9.5 38 11.5 31 13.5 25 C18 30 21 35 22.5 39 C23.5 36 24.1 34.5 25.1 33.5 C29.5 38 30.5 43.5 29 47', col: '#ff8a1a' },
+    { d: 'M21 60 C17 58 14.5 53.5 16 48.5 C18 50.5 19 51.3 20.3 51 C21.3 53.5 22.3 55.5 23.5 56.8', col: '#ffd23a', w: 4.5 },
+    { d: 'M20.3 57 C19.3 55.8 19.3 54.4 19.9 53.6', col: '#fff4cf', w: 3 },
   ] },
   // THE PASSWORD (PW1): a keyhole — the round eye and the slot below it, a key's tip at the door
   password: { blade: 'PASSWORD', tubes: [

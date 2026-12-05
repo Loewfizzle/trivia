@@ -14,7 +14,7 @@ const src = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const listIn = (file, name) => { const m = new RegExp(String.raw`${name} = Object\.freeze\(\[([^\]]*)\]\)`).exec(src(file)); return m ? m[1].split(',').map(x => x.trim().replace(/^'|'$/g, '')).filter(Boolean) : null; };
 
 /** a proof game being built whose run card (SHARE) is not there yet — a named wait; EMPTY since FREEFALL F4B (its card: js/games/freefall/share.js) */
-export const RUN_CARD_WAITS = Object.freeze({});
+export const RUN_CARD_WAITS = Object.freeze({ sideways: 'SIDEWAYS P4A — its SHARE is THE PICTURE ONLY on the phone (js/games/sideways/share.js — FREEFALL F5B\'s way, nothing uploaded); the server\'s run card (api/_lib/share-card.js#RUN_GAMES) is not built — its go-live pass decides' });
 
 test('M1: every VERIFIED_SOLO id has its row in every proof list (the server, the registry, the report extract, the run card)', () => {
   const runGames = listIn('api/_lib/share-card.js', 'RUN_GAMES');

@@ -16,8 +16,8 @@ const lone = (gid, row, result) => ({ ...asSoloRow(row), ...(loneExtras(gid, row
 const ffGame = (ben = { f: 208, t: 9000, w: 'dark', b: 120, br: 14, bl: 21, ft: 'reachedHarbor reachedBottom' }) => ({ id: 'freefall', matchId: 'm1', phase: 'final', mode: 'match', sv: 1,
   participants: { ben: true, zack: true }, settings: {}, results: { ben, zack: { f: 0, t: 400, w: 'dark', b: 0, br: 0 } } });
 
-test('LONE_RUN: FREEFALL · HIGH RISE · JAYWALK — the proof games, each a SOLO cartridge, each its per-run board', () => {
-  assert.deepEqual(Object.keys(LONE_RUN).sort(), ['freefall', 'highrise', 'jaywalk']);
+test('LONE_RUN: FREEFALL · HIGH RISE · JAYWALK (+ SIDEWAYS, being built) — the proof games, each a SOLO cartridge, each its per-run board', () => {
+  assert.deepEqual(Object.keys(LONE_RUN).sort(), ['freefall', 'highrise', 'jaywalk', 'sideways']);   // (SIDEWAYS P4A: + SIDEWAYS — hidden)
   for (const [gid, L] of Object.entries(LONE_RUN)) { assert.equal(SOLO_OK[gid], true, `${gid} plays solo`); assert.equal(L.board, `${gid}-solo`); }
   assert.deepEqual(LONE_RUN.jaywalk.drop, ['mothership'], 'JAYWALK\'s match card never comes from a lone room (a solo run never earns it)');
 });

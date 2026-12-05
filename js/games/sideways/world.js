@@ -13,6 +13,7 @@
 // the instance buffers; a tower is one tight loop over its template (scaled, moved, tinted) — typed arrays only: ZERO GARBAGE IN PLAY.
 // NO three.js HERE (the shapes are numbers: the unit tests read them in Node) — the two things that are three's take it as their first
 // argument: createBlocks(THREE, max) · windowTexture(THREE).
+import { ranged } from './ranges.js';
 import { STAGES, COL, GEAR_AT, PER_M, DS, FP } from './tuning.js';
 import { TOWER_A, TOWER_B, TOWER_KINDS, TOWER_TINTS } from './scenery.js';
 
@@ -301,13 +302,15 @@ export function createBlocks(THREE, max) {
   const aCol = new THREE.InstancedBufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage), aGlow = new THREE.InstancedBufferAttribute(glow, 3).setUsage(THREE.DynamicDrawUsage), aInfo = new THREE.InstancedBufferAttribute(info, 4).setUsage(THREE.DynamicDrawUsage);
   const aM = new THREE.InstancedBufferAttribute(m, NM).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aCol', aCol); geo.setAttribute('aGlow', aGlow); geo.setAttribute('aInfo', aInfo);
+  // (P4A — THE HITCH HUNT: a layout hands the GPU only the blocks it uses — ranges.js, zero garbage)
+  const RM = ranged(aM), RC = ranged(aCol), RG = ranged(aGlow), RI = ranged(aInfo);
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   return {
     geo, m, col, glow, info, max,
     /** a mesh of these blocks (the main one, its glow twin, …): each has ITS OWN material, all share the blocks + their matrices */
     mesh(material) { const im = new THREE.InstancedMesh(geo, material, 1); im.instanceMatrix = aM; im.frustumCulled = false; im.count = 0; return im; },
     /** the blocks changed: hand them to the GPU */
-    flush() { aM.needsUpdate = true; aCol.needsUpdate = true; aGlow.needsUpdate = true; aInfo.needsUpdate = true; },
+    flush(n = max) { const k = n < 1 ? 1 : n > max ? max : n; RM.add(0, k * NM); RC.add(0, k * 3); RG.add(0, k * 3); RI.add(0, k * 4); },
   };
 }
 

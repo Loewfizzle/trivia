@@ -37,7 +37,8 @@ test('THE OPT-IN: ui/final.js mounts the block ONLY for a cartridge naming END_B
   assert.doesNotMatch(f, /^import [^\n]*end-board/m);
   const on = readdirSync(new URL('../js/games/', import.meta.url), { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(new URL(`../js/games/${d.name}/index.js`, import.meta.url)))
     .filter(d => /export const END_BOARD\b/.test(read(`js/games/${d.name}/index.js`))).map(d => d.name);
-  assert.deepEqual(on.sort(), ['freefall', 'highrise', 'jaywalk', 'overclock', 'prism'], 'THE END-BOARD SWITCH-ON (Nov 27): the five playable solo games opt in — never HOLD\'EM');
+  assert.deepEqual(on.sort(), ['freefall', 'highrise', 'jaywalk', 'overclock', 'prism', 'sideways'], 'THE END-BOARD SWITCH-ON (Nov 27): the five playable solo games opt in — never HOLD\'EM (SIDEWAYS P4A: + SIDEWAYS, hidden — being built)');
+  assert.match(read('js/games/sideways/index.js'), /export const END_BOARD = Object\.freeze\(\{ b: BOARD, word: 'CORNERS', avg: true \}\);/);
   assert.match(read('js/games/freefall/index.js'), /export const END_BOARD = Object\.freeze\(\{ b: BOARD, word: 'FLOORS', avg: true \}\);/);
   assert.match(read('js/games/contract.js'), /END_BOARD: 'object',/, 'written into THE CONTRACT');
 });

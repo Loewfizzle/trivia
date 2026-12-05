@@ -17,7 +17,7 @@ export const CALL_UID_MAX = 64;
 /** THE PROOF GAMES: the games whose runs THE SERVER REPLAYS ITSELF from the player's proof node (api/report.js#PROOF_GAMES — pinned equal
  *  by tests/proof-solo.test.mjs). A VERIFIED SOLO RUN IS A COUNTED PLAY: core/match-report.js marks their rows `sv`, core/board-fill.js
  *  re-counts their solo records. */
-export const VERIFIED_SOLO = Object.freeze(['jaywalk', 'highrise', 'freefall']);   // (FREEFALL F4A: + FREEFALL — counted since THE GO-LIVE, Nov 28)
+export const VERIFIED_SOLO = Object.freeze(['jaywalk', 'highrise', 'freefall', 'sideways']);   // (SIDEWAYS P4A: + SIDEWAYS — hidden, THE SWITCH OFF: judged, never counted)   // (FREEFALL F4A: + FREEFALL — counted since THE GO-LIVE, Nov 28)
 
 /** a player's node → its GO (the server's time), 0 = none (a number child — the stamp — is not a node) */
 export const goOf = node => { const v = node && typeof node === 'object' ? Number(node.go) : 0; return v > 0 ? v : 0; };

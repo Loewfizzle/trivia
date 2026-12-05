@@ -437,6 +437,38 @@ RULES.freefall.pics = [
     svg('<path d="M3 8v8M5.5 8v8M10.8 8v8M13.2 8v8M18.5 8v8M21 8v8"/>', '#7dffa0')],                                                       // three pauses
 ];
 
+// SIDEWAYS — P4A (the owner's list, Dec 4: short, readable at 390): JAYWALK's shape — one line, short lines (≤ 52), one small drawing each.
+// Checked against docs/sideways.md "THE STEERING" + "PERFECT" + "THE STAGES": TWO THUMBS (the left half turns left, the right half right) ·
+// off the road = out · every corner cleared counts · a tight corner exited straight + centred = PERFECT · each bridge: GEAR UP, faster ·
+// SOLO: leaving the app PAUSES it — 3 a run.
+RULES.sideways = {
+  goal: 'Drift the harbor highway — clear as many corners as you can.',
+  sections: [
+    ['HOW TO DRIFT', [
+      'HOLD THE LEFT HALF to drift LEFT.',
+      'HOLD THE RIGHT HALF to drift RIGHT.',
+      'LET GO and the car straightens up.',
+      'STAY ON THE ROAD. Off the edge = OUT.',
+    ]],
+    ['HOW IT COUNTS', [
+      'EVERY CORNER you clear COUNTS.',
+      'A clean, tight corner = PERFECT.',
+      'EACH BRIDGE: GEAR UP — faster.',
+      'SOLO: leave the app and it PAUSES (3 a run).',
+    ]],
+  ],
+};
+RULES.sideways.pics = [
+  [svg('<path d="M12 3v18" opacity=".4"/><path d="M8 8l-4 4 4 4M4 12h5"/>', '#9a5cff'),                                             // the left half: an arrow left
+    svg('<path d="M12 3v18" opacity=".4"/><path d="M16 8l4 4-4 4M20 12h-5"/>', '#9a5cff'),                                          // the right half: an arrow right
+    svg('<path d="M12 21V6M8 10l4-4 4 4"/>', '#8ff0ff'),                                                                             // let go: straight ahead
+    svg('<path d="M6 3v18M18 3v18"/><path d="M14 8l6 6M20 8l-6 6" stroke="#ff3b5c"/>', '#c3a1ff')],                                // off the edge: out
+  [svg('<path d="M6 21c0-6 3-9 6-11s6-5 6-8"/><path d="M15 19l2 2 4-5"/>', '#7dffa0'),                                              // a corner cleared
+    svg('<path d="M6 21c0-6 3-9 6-11s6-5 6-8"/><path d="M12 3l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z"/>', '#ffc83c'),   // PERFECT: a star on the corner
+    svg('<path d="M3 15h18M5 15V9h14v6"/><path d="M8 9V6M16 9V6M9 6h6"/><path d="M12 21v-3" opacity=".6"/>', '#36e3ff'),            // a bridge: GEAR UP
+    svg('<path d="M3 8v8M5.5 8v8M10.8 8v8M13.2 8v8M18.5 8v8M21 8v8"/>', '#7dffa0')],                                                 // three pauses
+];
+
 // HIGH RISE — THE GO-LIVE (Nov 20): JAYWALK's shape — one line, short lines a kid can read (≤ 52), one small drawing each (`pics`). Checked
 // against the rules (docs/highrise.md "THE RULES"): a tap drops · the overhang is cut · PERFECT = no cut · GROW-BACK after 6 perfects in a
 // row · MISSED THE STACK · SLIPPED OFF · THE FUSE (TOO SLOW) · hiding the app = no pause · a MATCH: the tallest tower wins (ties: the most
@@ -481,7 +513,7 @@ const LEGEND = [
   ['0', 'C', 'Not in the word'],
 ];
 
-const TAB = { jaywalk: 'JW', highrise: 'HR', holdem: 'HE', rum: 'RR', stakes: 'HS', gridlock: 'GL', slip: 'SS', prism: 'PD', cipher: 'CB', signal: 'LS', bluff: 'NB', overclock: 'OC', pulse: 'PU', golf: 'NP', agent: 'DA', freefall: 'FF' };
+const TAB = { jaywalk: 'JW', highrise: 'HR', holdem: 'HE', rum: 'RR', stakes: 'HS', gridlock: 'GL', slip: 'SS', prism: 'PD', cipher: 'CB', signal: 'LS', bluff: 'NB', overclock: 'OC', pulse: 'PU', golf: 'NP', agent: 'DA', freefall: 'FF', sideways: 'SW' };
 
 let sheet = null;
 

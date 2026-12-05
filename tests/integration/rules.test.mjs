@@ -2822,3 +2822,39 @@ test('LIGHTS OUT lo: only the host removes a match — before its start, after a
   await seed({ lo: { spike1: { meta: loMeta(), n: 1, seat: { ann: '0' } } } });
   await assertSucceeds(remove(ref(db('ann'), LO)));                                           // (never started)
 });
+
+// SIDEWAYS P4A — THE PROOF NODE: rooms/{CODE}/sw/{matchId}/{uid} — FREEFALL's ff node, mirrored (docs/sideways.md "THE PROOF"): THE STAMP
+// first, GO once (the server's time), the packed input log's chunks (append only, server-stamped, the alphabet . - + ! 0-9 a-z), a HOLD's
+// way back (h/0 … 2), the end once — `e` = { c: corners, t, w }; nothing before GO, nothing after the end; own uid + own match only.
+test('SIDEWAYS P4A — the sw proof node: THE STAMP then GO once, server-stamped append-only chunks, a hold\'s stamp, the end { c, t, w } once; own uid + own match only; only while SIDEWAYS is the game on', async () => {
+  const room = playingRoom('play');
+  room.rooms[CODE].game = { id: 'sideways', matchId: 'sm1', phase: 'play', participants: { p2: true }, playAt: now() - 5000, seed: 's', mode: 'solo' };
+  room.rooms[CODE].players.p3 = { name: 'THREE', color: 'green', avatar: 'hex', joinedAt: 3 };
+  await seed(room);
+  const N = `${R}/sw/sm1/p2`, T = `${R}/sw/sm1`, C = x => ({ s: x, at: serverTimestamp() });
+  await assertFails(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'no GO before THE STAMP');
+  await assertFails(stampAt(db('p3'), `${T}/t0`), 'seated but not in the run: no stamp');
+  await assertSucceeds(stampAt(db('p2'), `${T}/t0`), 'THE STAMP (t0 + the room\'s tree counter, g = sw)');
+  await assertFails(set(ref(db('p2'), `${N}/c/0`), C('-a.l')), 'no chunk before GO');
+  await assertFails(set(ref(db('p2'), `${N}/go`), now() - 60000), 'GO is the SERVER\'s time');
+  await assertSucceeds(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO');
+  await assertFails(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO is written once');
+  await assertFails(set(ref(db('p3'), `${R}/sw/sm1/p3/go`), serverTimestamp()), 'never another player\'s node / not in the run');
+  await assertSucceeds(set(ref(db('p2'), `${N}/rs`), 'v4'), 'the rule set, behind GO');
+  await assertSucceeds(set(ref(db('p2'), `${N}/c/0`), C('-a.l+1')), 'a chunk of the packed log (. - + and base 36), stamped by the server');
+  await assertFails(set(ref(db('p2'), `${N}/c/0`), C('-a.l+2')), 'a chunk is written ONCE');
+  await assertFails(set(ref(db('p2'), `${N}/c/1`), { s: '+1', at: now() - 60000 }), 'a chunk\'s time is the server\'s');
+  await assertFails(set(ref(db('p2'), `${N}/c/1`), C('+1 +2')), 'the packed alphabet only');
+  await assertSucceeds(set(ref(db('p2'), `${N}/c/1`), C('!4o')), 'a chunk with a HOLD (!)');
+  await assertSucceeds(set(ref(db('p2'), `${N}/h/0`), serverTimestamp()), 'the hold\'s way back, stamped');
+  await assertFails(set(ref(db('p2'), `${N}/h/3`), serverTimestamp()), 'three holds a run: h/0 … 2');
+  await assertFails(set(ref(db('p2'), `${N}/e`), { f: 3, t: 400, w: 'out' }), 'the end is CORNERS (c), never FREEFALL\'s floors');
+  await assertFails(set(ref(db('p2'), `${N}/e`), { c: 3 }), '… and needs its tick');
+  await assertFails(set(ref(db('p2'), `${N}/e`), { c: 3, t: 400, w: 'out', claimed: 1 }), '… no other field');
+  await assertSucceeds(update(ref(db('p2'), N), { e: { c: 3, t: 400, w: 'out' } }), 'the end');
+  await assertFails(set(ref(db('p2'), `${N}/e`), { c: 9, t: 400 }), 'the end is written once');
+  await assertFails(set(ref(db('p2'), `${N}/c/2`), C('+1')), 'NOTHING after the end');
+  await assertFails(remove(ref(db('host'), T)), 'the host never deletes the LIVE run\'s tree');
+  await env.withSecurityRulesDisabled(ctx => update(ref(ctx.database(), `${R}/game`), { id: 'freefall', matchId: 'sm2', phase: 'play' }));
+  await assertFails(stampAt(db('p2'), `${R}/sw/sm2/t0`), 'sw only while SIDEWAYS is the game on');
+});

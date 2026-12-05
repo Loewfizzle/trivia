@@ -89,6 +89,9 @@ export function finalGame(id, uids, opts = {}) {
     // (FREEFALL F4A: the judged rows — the floors, the tick, the cause)
     case 'freefall': return { ...base, settings: {}, mode: n === 1 ? 'solo' : 'match', seed: 'fixture', playAt: T0,
       results: byRank(uids, i => ({ f: opts.floor != null && i === 0 ? opts.floor : 150 - i * 30, t: 9000 - i * 900, w: i ? 'red' : 'made', e: 9100 - i * 900, b: 40 - i, bl: 6 - i, br: 9 - i })) };
+    // (SIDEWAYS P4A: the judged rows — the corners, the perfects, the out tick, the cause)
+    case 'sideways': return { ...base, settings: {}, mode: n === 1 ? 'solo' : 'match', seed: 'fixture', playAt: T0,
+      results: byRank(uids, i => ({ c: opts.corners != null && i === 0 ? opts.corners : 90 - i * 15, p: 12 - i * 2, t: 9000 - i * 900, w: 'out' })) };
     case 'slip': {
       const out = Object.fromEntries(uids.slice(1).map((u, k) => [u, { at: T0 + 200_000 - k * 1000, place: k + 2, rem: k + 1, d: 2000 - k * 200 }]));
       return { ...base, settings: { lives: 3 }, playStartAt: T0, phaseStartAt: T0 + 240_000, out, winner: uids[0],
