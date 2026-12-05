@@ -15,6 +15,10 @@ import { makeClock } from '../kit/proof-clock.js';
  *  judged by ITS OWN table (tuning.js#RULE_SETS — the straighten on); any other name is refused ('rules') */
 export const RULES = `v${LOG_V}`;
 export const RULES_OK = rs => typeof rs === 'string' && Object.prototype.hasOwnProperty.call(RULE_SETS, rs);
+/** P4B — THE FRESH-EYES REVIEW (HIGH): the rule sets a MATCH may be played on — an allow-list (P4A had no match: `v4` never is one). A first
+ *  GO naming another set can never make the match's (else one player picks `v4` and every honest phone's `v5` node is refused 'rules') */
+export const MATCH_RULES = Object.freeze(['v5']);
+export const MATCH_RULES_OK = rs => MATCH_RULES.includes(rs);
 /** FREEFALL FIX C — S4 A MATCH's END-BURST: a run that ENDS inside a dropped-signal burst counts that burst only when its silence was this
  *  short at most (else it is CUT where the silence began — slow motion at the end of a match is never taken whole) */
 export const END_BURST_MS = 20 * 1000;

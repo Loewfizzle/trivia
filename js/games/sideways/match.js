@@ -5,7 +5,7 @@
 // perfects are shown, never ranked.
 import { CALL_MS, callBonus } from '../../core/playlist.js';
 import { TICK_HZ, MATCH_CAP_TICKS } from './tuning.js';
-import { RULES, RULES_OK } from './proof.js';
+import { RULES, MATCH_RULES_OK } from './proof.js';
 import { seedOf, gameStandings } from './logic.js';
 import { firstGo, inMatch, fullDraw, liveGoers, onTime, GO_WINDOW_MS } from '../../core/proof.js';
 
@@ -43,7 +43,7 @@ export function matchRules(runs, g0 = firstGo(runs)) {
   let first = null;
   for (const u of Object.keys(runs || {})) { const n = runs[u]; if (n && Number(n.go) === g0 && (first === null || u < first)) first = u; }
   const rs = first === null ? null : runs[first].rs;
-  return rs != null && RULES_OK(rs) ? rs : RULES;
+  return rs != null && MATCH_RULES_OK(rs) ? rs : RULES;   // (THE FRESH-EYES REVIEW: a match's set from the ALLOW-LIST only — never v4)
 }
 /** THE NODES ARE THE TRUTH (FREEFALL's): the seed + tick 0 a phone plays and the host scores = THE FIRST GO among the CONFIRMED nodes; the
  *  game's own only when there is no node to read. null = not known yet (the count holds) */
@@ -88,7 +88,8 @@ export function liveOf({ code, matchId, tree, now, online = null }) {
  */
 export function scoreCalls(game, runs, results, first = gameStandings({ participants: game.participants, results }).filter(r => r.rank === 1).map(r => r.uid)) {
   const out = {}, ids = Object.keys(game.participants || {});
-  const g0 = firstGo(runs), endOf = u => { const r = results[u] || {}; return !inMatch(runs, u, g0) ? -1 : stoodToEnd(r) || !(r.e >= 0) ? Infinity : r.e; };
+  // (THE FRESH-EYES REVIEW — low: a REFUSED row (a copy, another rule set, THE THUMB) is never "still on the road": it can not be called, nor raise the bonus)
+  const g0 = firstGo(runs), endOf = u => { const r = results[u] || {}; return !inMatch(runs, u, g0) || r.bad ? -1 : stoodToEnd(r) || !(r.e >= 0) ? Infinity : r.e; };
   if (fullDraw(first, ids)) return out;
   for (const uid of ids) {
     const k = runs && runs[uid] && runs[uid].k, mine = endOf(uid);

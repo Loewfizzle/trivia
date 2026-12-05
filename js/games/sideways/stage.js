@@ -256,7 +256,7 @@ export function createStage(root, o = {}) {
   function begin() {
     resetRun(R, seed, T_RUN || T);
     capped = false; watchI = -1; watchCar = null;
-    for (const g of RIVALS) { resetGhost(g.G, R.course); stopWatch(g.G); }
+    for (let i = 0; i < RIVALS.length; i++) { resetGhost(RIVALS[i].G, seed, T_RUN || T); stopWatch(RIVALS[i].G); }   // (each ghost on its OWN ring, laid from the match's seed)
     bot = botName ? createBot(botName, typeof seed === 'number' ? seed : BOT_DICE) : null;   // (P4B: a string seed — the cartridge's, a match's — takes this page's own dice: two phones' test ghosts never drive alike)
     N[ACC] = 0; shown = -1; meter.runSpikes = 0; meter.pending = false; result = null; wentOut = null;
     stut.n = 0; stut.worst = 0; stut.js = 0; stut.frames = 0; cN.fill(0); kN.fill(0); kSum.fill(0); kMax.fill(0); pSum.fill(0);
@@ -556,12 +556,17 @@ export function createStage(root, o = {}) {
       RV[o2 + RIV.side] = alive && off !== 0 ? off : 0;
       RV[o2 + RIV.mx] = SC[0]; RV[o2 + RIV.gap] = G.corners - refC;
       RV[o2 + RIV.x] = SC[0]; RV[o2 + RIV.y] = SC[1];
-      RV[o2 + RIV.a] = alive && off === 0 && !RIVALS[i].near && SC[2] > 0 && SC[1] > MARK_TOP * 0.6 && SC[1] < stageH - MARK_FOOT * 0.5 ? 1 : 0;
+      RV[o2 + RIV.a] = alive && off === 0 && !RIVALS[i].near && SC[2] > 0 && SC[1] > MARK_TOP + 12 && SC[1] < stageH - MARK_FOOT * 0.5 ? 1 : 0;   // (never over the score's block: under it the tag, the marker's lane above)
     }
     void ref; void MS3;
   }
   /** the match's start (THE FIRST GO): its seed + rule set + this page's clock at tick 0 — my run (a player) or none (a spectator) */
+  // (THE MATCH E2E's finds: a match adopted BEFORE the stage is warm — a late joiner's mount, a slow phone's car / sounds — waits for the
+  //  warm-up's end (the view did not exist: SOMETHING BROKE; the warm-up's own begin + 'ready' then wiped the adopted run). The count gives
+  //  the warm-up its time — tick 0 is THE FIRST GO + 2 s; a later adopt plays the ticks owed at once, as any phone back on screen)
+  let pendingA = null, warmDone = false;
   function adoptMatch(A) {
+    if (!warmDone) { pendingA = A; return; }
     T_RUN = RULE_SETS[A.rs] || T; seed = A.seed; spectate = !!A.spectate;
     begin();
     matchT0 = A.t0;
@@ -718,7 +723,7 @@ export function createStage(root, o = {}) {
     /** the rivals ([{ uid, name, seat }] — every participant but me, in seat order): their ghosts (on MY road), paints + tags */
     setGhosts(list) {
       RIVALS.length = 0;
-      for (const r of (list || []).slice(0, 7)) RIVALS.push({ uid: r.uid, name: String(r.name || 'GHOST').toUpperCase(), hex: paintOf(r.seat | 0), G: createGhost(R.course), near: false });
+      for (const r of (list || []).slice(0, 7)) RIVALS.push({ uid: r.uid, name: String(r.name || 'GHOST').toUpperCase(), hex: paintOf(r.seat | 0), G: createGhost(seed, T_RUN || T), near: false });
       if (view) view.ghosts(RIVALS.map(r => r.hex));
       api.hudRivals(RIVALS.map(r => ({ name: r.name, hex: r.hex })));
     },
@@ -850,8 +855,11 @@ export function createStage(root, o = {}) {
     }
     if (gone) return false;
     if (best) bestEl.textContent = `best ${best}`;
-    setState('ready'); hint.hidden = false; fit();
-    if (botName) start();
+    warmDone = true;
+    if (pendingA) { const A = pendingA; pendingA = null; adoptMatch(A); }
+    else if (!matchT0) { setState('ready'); hint.hidden = false; }
+    fit();
+    if (botName && !MATCH) start();   // (a test ghost starts a SOLO run on its own; a match's run is the adopt's)
     raf = requestAnimationFrame(frame);
     return true;
   })();

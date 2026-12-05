@@ -9,6 +9,7 @@
 //          that rebuilds it from the confirmed car (never from the start: the shared road's ring keeps only 2 km behind)
 // ZERO GARBAGE in a frame: stepGhost / stepWatch make nothing (the event lists grow only when a chunk ARRIVES — a network moment).
 import { createCar, copyCar, step, startCar, ST_RUN } from './engine.js';
+import { createCourse, resetCourse } from './course.js';
 import { IN_NONE, IN_LEFT, IN_RIGHT, MATCH_CAP_TICKS, FP } from './tuning.js';
 
 /** a correction (a chunk changed what the drawn car did) is eased over this long (ms) */
@@ -35,8 +36,11 @@ export const GHOST_A = 0.35, GHOST_NEAR_A = 0.15;
 export const PAINTS = Object.freeze(['#18e5ff', '#ffd23f', '#7dff5a', '#ff8a2a', '#ff3b4e', '#f4f1de', '#3d8bff', '#3dffc5']);
 export const paintOf = seat => PAINTS[((seat % PAINTS.length) + PAINTS.length) % PAINTS.length];
 
-/** a ghost of one rival on the shared road `C` (the match's course) */
-export function createGhost(C) {
+/** a ghost of one rival — P4B THE FRESH-EYES REVIEW: on ITS OWN ROAD (a course ring of its own, made once here — ≈ 140 KB; laid from the
+ *  match's seed by resetGhost: the same samples as everyone's). `seed`, `T` = the match's road + rule set's table */
+export function createGhost(seed = 1, T = undefined) {
+  const C = createCourse();
+  if (T) resetCourse(C, seed, T);
   const G = {
     C, conf: createCar(), run: createCar(), keep: createCar(), pre: createCar(), watch: createCar(),
     snaps: Array.from({ length: SNAPS }, () => createCar()), snapI: new Int32Array(SNAPS), sn: 0,   // (WATCH's starting points — made once)
@@ -46,11 +50,14 @@ export function createGhost(C) {
     off: false, ox: 0, oy: 0, oh: 0, ot0: 0, seen: false, watchOn: false, watchDirty: false,
     x: 0, y: 0, h: 0, a: 0, corners: 0, idx: 0,          // what is DRAWN (metres · radians · how much of it shows)
   };
-  resetGhost(G, C);
+  resetGhost(G, seed, T);
   return G;
 }
-export function resetGhost(G, C = G.C) {
-  G.C = C; startCar(G.conf, C); startCar(G.run, C); startCar(G.watch, C);
+/** the ghost back on the start line of the match's road (`seed`, `T` — its own ring laid again; none = as it is) */
+export function resetGhost(G, seed, T) {
+  const C = G.C;
+  if (T) resetCourse(C, seed, T);
+  startCar(G.conf, C); startCar(G.run, C); startCar(G.watch, C);
   G.lt.length = 0; G.li.length = 0; G.pt = 0; G.was = IN_NONE; G.n = 0; G.ci = 0; G.ri = 0; G.wi = 0;
   G.sn = 0;
   G.done = false; G.bad = false; G.fresh = false; G.held = false; G.lost = false; G.over = false; G.outAt = 0; G.off = false; G.seen = false; G.watchOn = false; G.watchDirty = false;

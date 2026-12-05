@@ -52,7 +52,8 @@ export function finalPatch(game0, runs, now, code) {
     return { phase: 'final', phaseStartAt: now, endAt: now, results };
   }
   // (THE NODES ARE THE TRUTH: a match is scored on THE FIRST GO the nodes hold — the game's own seed only when there is none)
-  const S = startOf(game0, runs, code), moved = !!S && (S.seed !== game0.seed || S.playAt !== game0.playAt);
+  // (THE FRESH-EYES REVIEW: `rs` too — the host fixed it at the count's end, before the first GO's `rs` landed: the server reads the nodes)
+  const S = startOf(game0, runs, code), moved = !!S && (S.seed !== game0.seed || S.playAt !== game0.playAt || (S.rs || 'v5') !== (game0.rs || 'v5'));
   const game = moved ? { ...game0, seed: S.seed, playAt: S.playAt, g0: S.g0, rs: S.rs } : game0;
   const results = {};
   for (const uid of Object.keys(game.participants || {})) results[uid] = game.unproven ? { ...NONE } : scoreMatchNode(game, runs[uid]);

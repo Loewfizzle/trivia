@@ -48,7 +48,7 @@ export function startBotMatch(app, createStage, base, { rivals = 3, spectate = f
       S.setGhosts(sim.players.map((p, k) => ({ uid: p.uid, name: p.name, seat: k + 1 })));
       S.adopt({ seed, rs: 'v5', t0, spectate });
     }
-    if (!adopted) return;
+    if (!adopted || results) return;   // (the results are up: the watch line stays put away)
     const tick = Math.floor((now - t0) / TICK_MS), nodes = sim.reveal(tick);
     for (const p of sim.players) S.feedGhost(p.uid, nodes[p.uid]);
     const rows = S.ghostRows(), others = rows.filter(r => !r.me), live = others.filter(r => !r.over);
