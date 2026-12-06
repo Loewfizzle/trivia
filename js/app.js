@@ -266,6 +266,8 @@ function musicFor(st) {
   if (!st.code && st.view === 'profile') return ['menu1', 'menu'];   // the membership card: menu.mp3
   if (!st.code || !st.meta || st.meta.status !== 'playing' || !st.game || st.quit === st.game.matchId) return ['menu'];
   const mod = metaOf(st.game.id);   // (SHELL 2.0 B1: the meta carries MUSIC; the loaded cartridge its musicFor)
+  // (SIDEWAYS P5B — a cartridge that plays its OWN music (ownMusic): the console plays nothing, its podium included — THE DROP's ownMusic, for a game)
+  if (mod && typeof mod.ownMusic === 'function' && mod.ownMusic(st.game)) return [null];
   // MUSIC: null = no music during the match (PULSE: the song is the music; menu music fades out)
   // musicFor(game): a track that changes during the match (NEON PAR: one per zone) -> [track, fallback]
   // (FRIENDS B — B2: the podium's music starts with the podium FRAME on screen (ui/final.js sets state.podium) — never during a last round's

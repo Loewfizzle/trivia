@@ -1,0 +1,110 @@
+// SIDEWAYS P5B — THE MUSIC (docs/sideways.md "THE MUSIC"): the game's own driving tracks — the files (mono 32 kHz, padded for the loop, the
+// owner's credits), the player (drive-music.js: the look's song, fetched in the background, decoded off the run, ONE looping voice into the
+// shared music input, GO / OUT levels, its own duck hands, the site's MUSIC OFF = nothing runs), the console silent (ownMusic) + the switches
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { MUSIC_DATA, MUSIC_REV } from '../js/games/sideways/music-data.js';
+import { createDriveMusic, musicSet, songOf, songUrl, END_LEVEL, MUSIC_CREDITS } from '../js/games/sideways/drive-music.js';
+
+const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+test('THE FILES: four songs — the picks + the backups, mono 32 kHz, ~128 kbps (~1.5 MB a 96 s song), padded 0.5 s a side, levelled (night −0.5 dB)', () => {
+  assert.deepEqual(Object.keys(MUSIC_DATA).sort(), ['day-drive', 'day-drive-b', 'night-drive', 'night-drive-b']);
+  assert.ok(MUSIC_REV >= 1);
+  for (const [k, d] of Object.entries(MUSIC_DATA)) {
+    const f = new URL(`../audio/sideways/${k}.mp3`, import.meta.url);
+    assert.ok(existsSync(f), k);
+    const kb = statSync(f).size / 1024, kbps = kb * 8 * 1.024 / d.s;
+    assert.ok(kbps > 120 && kbps < 136, `${k}: ${kbps.toFixed(0)} kbps`);
+    assert.equal(d.at, 0.5); assert.ok(Math.abs(d.s - d.loop - 1) < 0.01, `${k}: padded 0.5 s a side`);
+    assert.ok(d.peak <= -0.9, `${k}: peak ${d.peak} dBFS`);
+    assert.ok(Math.abs(d.lufs - (d.look === 'night' ? -16.5 : -16)) <= 0.3, `${k}: ${d.lufs} LUFS`);
+  }
+  assert.equal(MUSIC_DATA['night-drive'].loop, 96); assert.equal(MUSIC_DATA['day-drive'].loop, 96.97); assert.equal(MUSIC_DATA['night-drive-b'].loop, 135.92);
+});
+
+test('THE CREDITS: the owner\'s exact lines — on the site\'s credits sheet + the lab\'s panel (a .md never ships)', () => {
+  assert.equal(MUSIC_CREDITS['night-drive'], '"Chillwave Nightdrive" by Bogart VGM (https://opengameart.org/content/chillwave-nightdrive), CC BY 3.0 — edited (trimmed, looped, normalised). Artist\'s page: https://www.facebook.com/BogartVGM/');
+  assert.equal(MUSIC_CREDITS['night-drive-b'], '"Dreamstate Synthwave" by Bogart VGM (https://opengameart.org/content/dreamstate-synthwave), CC BY 3.0 — edited.');
+  assert.equal(MUSIC_CREDITS['day-drive'], '"happy lofi day" by Tarush Singhal (https://opengameart.org/content/happy-lofi-day), CC0 1.0');
+  assert.match(MUSIC_CREDITS['day-drive-b'], /^"Summer Sound - Lofi" by migfus20 \(https:\/\/opengameart\.org\/content\/summer-sound-lofi\), CC BY 4\.0/);
+  const credits = read('js/ui/credits.js'), lab = read('js/games/sideways/lab.js');
+  for (const line of Object.values(MUSIC_CREDITS)) assert.ok(credits.includes(JSON.stringify(line)), `the credits sheet: ${line.slice(0, 40)}`);
+  assert.match(lab, /const credit3 = h\('p\.sw-credit', 'THE MUSIC: ', \.\.\.Object\.values\(MUSIC_CREDITS\)/);
+});
+
+test('THE SWITCHES: ?music=b the backups · ?music=0 the old shared music · the look picks the song; the console silent while the game plays its own (ownMusic — the match AND its podium)', () => {
+  const Q = s => new URLSearchParams(s);
+  assert.equal(musicSet(Q('')), 'a'); assert.equal(musicSet(Q('music=b')), 'b'); assert.equal(musicSet(Q('music=0')), 'old');
+  assert.equal(songOf('night'), 'night-drive'); assert.equal(songOf('day'), 'day-drive'); assert.equal(songOf('night', 'b'), 'night-drive-b'); assert.equal(songOf('day', 'b'), 'day-drive-b');
+  assert.match(songUrl('night-drive'), /\/audio\/sideways\/night-drive\.mp3\?v=\d+$/);
+  assert.match(read('js/app.js'), /if \(mod && typeof mod\.ownMusic === 'function' && mod\.ownMusic\(st\.game\)\) return \[null\];/);
+  assert.ok(read('js/app.js').indexOf('mod.ownMusic(st.game)') < read('js/app.js').indexOf('const podium = st.game.phase'), 'before the podium\'s fanfare');
+  assert.match(read('js/games/sideways/index.js'), /export const ownMusic = \(\) => typeof location === 'undefined' \|\| musicSet\(new URLSearchParams\(location\.search\)\) !== 'old';/);
+  assert.match(read('js/games/contract.js'), /ownMusic: 'function',/);
+});
+
+// ---- a fake Web Audio (the player's own calls) — nothing sounds here
+function rig({ unlocked = true } = {}) {
+  const made = { sources: [], gains: [] };
+  const param = v => ({ value: v, to: v, cancelScheduledValues() {}, setTargetAtTime(x) { this.to = x; } });
+  const ctx = { currentTime: 0, createGain() { const g = { gain: param(1), connect(n) { g.out = n; }, disconnect() {} }; made.gains.push(g); return g; },
+    createBufferSource() { const s = { connect(n) { s.out = n; }, disconnect() {}, start(w, at) { s.started = [w, at]; }, stop() { s.stopped = true; } }; made.sources.push(s); return s; } };
+  const input = { name: 'the shared music input' };
+  const eng = { getContext: () => ctx, isUnlocked: () => unlocked };
+  const tones = [];
+  const mu = { musicInput: () => input, filterMusic: (hz, s) => tones.push([hz, s]) };
+  const fetched = [];
+  const fetchFn = u => { fetched.push(u); return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(16)) }); };
+  let decodes = 0;
+  class OAC { constructor(ch, n, sr) { this.sr = sr; } decodeAudioData() { decodes++; return Promise.resolve({ duration: 97, sampleRate: this.sr, numberOfChannels: 1 }); } }
+  return { made, input, eng, mu, tones, fetched, fetchFn, OAC, decodes: () => decodes };
+}
+const tick = () => new Promise(r => setTimeout(r, 5));
+
+test('THE PLAYER: the look\'s song fetched in the background, DECODED ONLY when the stage says (never in a run), ONE voice looping the padded window into the shared music input; GO = up · OUT = END_LEVEL, on under the end screen · the same voice back up at the next GO', async () => {
+  const R = rig(); let off = false;
+  const M = createDriveMusic({ eng: R.eng, mu: R.mu, set: 'a', rest: () => off, fetchFn: R.fetchFn, offline: R.OAC });
+  M.want('night'); await tick();
+  assert.equal(R.fetched.length, 1); assert.match(R.fetched[0], /night-drive\.mp3/);
+  assert.equal(R.decodes(), 0, 'fetched — not decoded until a quiet moment');
+  M.warm(); await tick();
+  assert.equal(R.decodes(), 1); assert.equal(M.state().decoded, true); assert.equal(M.state().rate, 32000, 'decoded at 32 kHz (an OfflineAudioContext — no tap needed)');
+  assert.equal(R.made.sources.length, 0, 'nothing plays before GO');
+  M.go();
+  assert.equal(R.made.sources.length, 1);
+  const src = R.made.sources[0], d = MUSIC_DATA['night-drive'];
+  assert.equal(src.loop, true); assert.equal(src.loopStart, d.at); assert.equal(src.loopEnd, d.at + d.loop); assert.deepEqual(src.started, [0, d.at]);
+  assert.equal(R.made.gains[0].out, R.input, 'into the shared music input (the low-pass → the MUSIC bus)');
+  assert.equal(R.made.gains[0].gain.to, 1, 'GO: up');
+  M.hands.duck(0.72, 0.1); assert.equal(R.made.gains[0].gain.to, 0.72, 'the car\'s sounds duck it (under the car)');
+  M.hands.tone(700, 0.04); assert.deepEqual(R.tones.at(-1), [700, 0.04], 'HOT STREAK\'s sweep through the shared low-pass');
+  M.out(); assert.ok(Math.abs(R.made.gains[0].gain.to - 0.72 * END_LEVEL) < 1e-9, 'OUT: down to the end screen\'s level'); assert.equal(src.stopped, undefined, '… and it plays on');
+  M.go(); assert.equal(R.made.sources.length, 1, 'PLAY AGAIN flows straight back in: the same voice'); assert.equal(R.made.gains[0].gain.to, 0.72);
+  // the site's MUSIC OFF / muted: stopped at the next check, nothing new fetched; back on → it comes back
+  off = true; M.tick(); assert.equal(src.stopped, true); assert.equal(M.state().playing, false);
+  M.want('day'); assert.equal(R.fetched.length, 1, 'MUSIC OFF: nothing fetched');
+  off = false; M.want('day'); await tick(); assert.equal(R.fetched.length, 2); assert.match(R.fetched[1], /day-drive\.mp3/, 'a new look: its own song');
+  M.end(); assert.equal(M.state().playing, false);
+});
+
+test('THE PLAYER: a song that never arrives / a decode that fails = silence, never an error; a GO before the decode = the music joins at the next quiet moment', async () => {
+  const R = rig();
+  const M = createDriveMusic({ eng: R.eng, mu: R.mu, set: 'b', rest: () => false, fetchFn: () => Promise.reject(new Error('offline')), offline: R.OAC });
+  M.want('night'); await tick(); M.warm(); await tick(); M.go();
+  assert.equal(R.made.sources.length, 0); assert.equal(M.state().fails, 1); assert.equal(M.state().name, 'night-drive-b');
+  const R2 = rig();
+  const M2 = createDriveMusic({ eng: R2.eng, mu: R2.mu, rest: () => false, fetchFn: R2.fetchFn, offline: R2.OAC });
+  M2.want('night'); await tick(); M2.go(); assert.equal(R2.made.sources.length, 0, 'a GO before the decode: silent run');
+  M2.out(); M2.warm(); await tick(); assert.equal(R2.made.sources.length, 1, 'decoded at the end: it joins, at the end screen\'s level');
+});
+
+test('THE STAGE: the player wired (the look\'s song after the title, GO, OUT, decode only off the run, the check twice a second, the end) — the mood decks only for ?music=0', () => {
+  const st = read('js/games/sideways/stage.js');
+  assert.match(st, /const MSET = musicSet\(q\), DRIVE = MSET !== 'old';/);
+  assert.match(st, /if \(DRIVE\) \{ try \{ DM = createDriveMusic\(\{ eng: AE, mu: MU, set: MSET, rest: musicRest \}\); api\.drive = DM; DM\.want\(lookNow \|\| wantLook\(\)\); \} catch \{ DM = null; \} \}/);
+  assert.match(st, /if \(DM\) DM\.go\(\);/); assert.match(st, /if \(DM\) DM\.out\(\);/); assert.match(st, /if \(DM\) DM\.want\(l\);/);
+  assert.match(st, /if \(DM\) \{ if \(state !== 'run' && state !== 'held' && state !== 'go'\) DM\.warm\(\); if \(now - N\[MUS_AT\] > 500\) \{ N\[MUS_AT\] = now; DM\.tick\(\); \} \}/);
+  assert.match(st, /if \(OWN_MUSIC && !DRIVE && MO\) MO\.loadMoodMusic\(\)/);
+});

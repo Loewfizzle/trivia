@@ -85,6 +85,12 @@ try {
   const seed = seedOf(g.code, g.m, node.go);
   ok(await P.waitFor(`${ST}.seed() === '${seed}'`, 5000), `the run's seed = hash(code + matchId + GO) — picked AFTER the tap, laid behind THE DIP (${seed})`);
   await P.shot('p4a-cartridge-run.png');
+  // P5B — THE MUSIC in the cartridge: the game's own player (drive-music.js), the console plays nothing over it (ownMusic); this phone's
+  // MUSIC is OFF (its settings) → the song is never even fetched
+  {
+    const m = await P.ev(`(async () => ({ drive: !!${ST}.drive, st: ${ST}.drive ? ${ST}.drive.state() : null, songs: performance.getEntriesByType('resource').filter(r => /\\/audio\\/sideways\\/[^/]+\\.mp3/.test(r.name)).length, own: await import('/js/games/registry.js').then(R => { const c = R.metaOf('sideways'); return !!(c && c.ownMusic && c.ownMusic(${S}.game)); }) }))()`);
+    ok(m.drive && m.st && !m.st.fetched && !m.st.playing && m.songs === 0 && m.own, `THE MUSIC: the game's own player, the console silent (ownMusic ${m.own}) — the phone's MUSIC OFF: the song never fetched (${m.songs})`);
+  }
   ok(await P.waitFor(`${ST}.state() === 'end' || ${ST}.state() === 'crash'`, 240000), 'the ghost drives to its OUT');
   const res = await P.ev(`${ST}.result()`);
   ok(await toFinal(P), 'OUT → `e` → the host\'s step → the console\'s podium with SIDEWAYS\'s body');

@@ -18,6 +18,7 @@ import { TICK_HZ } from './tuning.js';
 import { SKY } from './sky-data.js';
 import { NEONS } from './world.js';
 import { DRAWN } from './view.js';
+import { MUSIC_CREDITS } from './drive-music.js';
 
 const q = new URLSearchParams(location.search);
 // THE DOOR (P3B — HIGH RISE's + FREEFALL's test pages'): ZERO SERVER CALLS. The page runs the site's shared audio engine (the unlock at
@@ -58,6 +59,7 @@ const switches = h('div.sw-sws',
   h('span.sw-sw-h', 'GEAR UP (its sound — P4B: OVER the engine, the engine dips, THE BIG BANG on the shift)'), link('the upshift + the blow-off (the default)', { gear: null }), link('the other upshift', { gear: 'shift-b' }), link('the blow-off', { gear: 'blowoff' }), link('none', { gear: 'none' }),
   h('span.sw-sw-h', 'GEAR UP LEVEL (?gearvol=, dB on the whole moment FROM THE DEFAULT — P5: the default = P4B’s +6; −6 = P4B’s level)'), link('−6 (P4B’s)', { gearvol: -6 }), link('−3', { gearvol: -3 }), link('0 (the default)', { gearvol: null }), link('+3', { gearvol: 3 }), link('+6', { gearvol: 6 }),
   h('span.sw-sw-h', 'THE HITCH HUNT (P4A — ?fps=2: THE BREAKDOWN + THE UPLOADS)'), link('fps 2', { fps: 2 }), link('fps off', { fps: null }), link('road static', { road: 'static' }), link('road slices', { road: null }), link('skid 0', { skid: 0 }), link('trails 0', { trails: 0 }), link('fx 0 (the sprites)', { fx: 0 }), link('fire 0 (THE FIRE whole)', { fire: 0 }), link('clouds 0', { clouds: 0 }), link('water 0', { water: 0 }), link('hud 0', { hud: 0 }), link('all on', { road: null, skid: null, trails: null, fx: null, fire: null, chase: null, clouds: null, water: null, hud: null }),
+  h('span.sw-sw-h', 'THE MUSIC (P5B — ?music=: the owner picks by ear)'), link('the picks (night-drive · day-drive)', { music: null }), link('the backups', { music: 'b' }), link('the old shared music', { music: '0' }),
   h('span.sw-sw-h', 'THE CRASH (its glass)'), link('FREEFALL’s shatter', { crash: null }), link('sfx-crash', { crash: 'b' }),
   h('span.sw-sw-h', 'CAMERA'), link('normal', { cam: null }), link('calm', { cam: 'calm' }),
   h('span.sw-sw-h', 'GLOW'), link('fixed', { glow: null }), link('P2A (the ghosting)', { glow: 'p2a' }),
@@ -88,7 +90,9 @@ const BY4 = 'https://creativecommons.org/licenses/by/4.0/';
 const credit2 = h('p.sw-credit', 'THE SOUNDS: THE POP-UP HEADLIGHTS — ', ext('https://freesound.org/people/TurboTheSergal/sounds/523355/', '“Pop up headlights.mp3” by TurboTheSergal'), ', licensed under ', ext(BY4, 'CC BY 4.0'), ' — trimmed, levelled. A BACKFIRE POP — ',
   ext('https://freesound.org/people/klankbeeld/sounds/873008/', '“car pass by - afterfire crackle-tune crackle map anti-lag street - Chr. Huygensweg ‘s-Hertogenbosch -Netherlands 1025 am 261002_00036” by klankbeeld'), ', licensed under ', ext(BY4, 'CC BY 4.0'), ' — cut to one pop, levelled. ',
   'CC0 (Freesound): the engine — “car rev.wav” by erik90 · the tyre squeal — “Chrysler LHS tire squeal 04” by audible-edge · the grip chirp — “tire_skid_02” by loganzsound · the backfires — “S012_Engine_Backfire_Mono.wav” by Pól, “BACKFIRE.ogg” by CeebFrack, “Car Antilag (No cleanup, 32float)” by modusmogulus · the scrape + the rail hit — “S023_Metal_Rail_Scrape_Mono.wav” + “S021_Metal_Impact_Mono.wav” by Pól · the fall — “FallingWhoosh3” by Huglex · the splash — “Big Water Splash” by qubodup · the crash’s other glass — “car crash long 1” by Logicogonist. GEAR UP — the upshift: “G13.2-02-Sports Cars Race.wav” by craigsmith · the other upshift: “Car Acceleration Drive By.wav” by alexftw123 · the turbo blow-off: “Turbo Spooling and Blow Off.WAV” by EwanPenman11. The corner’s note: made for this game. TRAFFIC (P4C) — HIT A CAR: “Car Crash_EXT.wav” by PauliusI · the near miss: “Whoosh - Weighted string - Airy whistle” by Sadiquecat (FREEFALL’s whoosh, re-cut) · the horns: “JM_TRANSPORT_EXT_Horn-01A-Car_Short_Mini-Countryman” by Julien_Matthey + “Truck Horn” by Pierre SIBANARCO (BigSoundBank — JAYWALK’s, re-cut) · the cars: the Kenney Car Kit (kenney.nl) + “18 Wheeler” by Teh_Bucket (opengameart.org) — CC0, JAYWALK’s. The crash’s glass + YOUR BEST: FREEFALL’s + JAYWALK’s own sounds (their credits ride with those games).');
-panel.append(switches, credit, credit2);
+// P5B — THE MUSIC's credits (the owner's exact lines — js/games/sideways/drive-music.js MUSIC_CREDITS, from the build's music-data.js)
+const credit3 = h('p.sw-credit', 'THE MUSIC: ', ...Object.values(MUSIC_CREDITS).flatMap((t, i) => (i ? [' · ', t] : [t])));
+panel.append(switches, credit, credit2, credit3);
 app.append(tab, panel);
 
 function paintPanel() {

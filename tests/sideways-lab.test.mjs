@@ -271,7 +271,7 @@ test('ZERO GARBAGE IN PLAY (as source): the frame + the road\'s rebuild make no 
     assert.doesNotMatch(src, /=>|\bfunction\b|\bnew \w|\[\s*\.\.\.|\{\s*\.\.\.|`|\.map\(|\.filter\(|\.slice\(|\.push\(|\.concat\(|Object\.\w+\(|JSON\./, `${name}: no closure, no new, no spread, no template, no list method`);
     assert.doesNotMatch(src.replace(/TINTS\[[^\]]*\]/g, ''), /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
   }
-  assert.match(lab, /const N = new Float64Array\(20\)/, 'the clocks live in a typed array (a float in a closure\'s variable is a new box a write)');
+  assert.match(lab, /const N = new Float64Array\(21\), MUS_AT = 20/, 'the clocks live in a typed array (a float in a closure\'s variable is a new box a write)');
   assert.match(lab, /const D = new Float64Array\(DRAWN\.n\)/, 'the drawn car = ONE typed record');
   assert.match(view, /const SM = new Float64Array\(4\), NUM = new Float64Array\(3\);/); assert.match(view, /const GV = new Float64Array\(9\);/);
 });

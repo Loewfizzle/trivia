@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,streak,p5,gl,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,streak,p5,gl,music,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
@@ -44,6 +44,8 @@
 //           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed
 //   gl      (P5B) THE LOST CONTEXT: the score's own pixels off the picture before a loss, after a loss never given back (the rebuild a
 //           moment later), after a loss + a restore (at once) — the run ticks on; every old context given back; the GPU's counts FLAT over re-bakes
+//   music   (P5B) THE MUSIC: the look's song alone (?music=b the backups · ?music=0 the old shared music), fetched + decoded at the title, GO →
+//           it plays (the padded loop window), nothing fetched / decoded mid-run, OUT = the end's level playing on; a ghost's run with it at 4× CPU
 //   p5      (P5 — GO-LIVE) CARS UNDER THE SCORE (the fade's box = the score's block at 390 / 430 / 1440, a car caught under it — LOOK) ·
 //           THE BRIDGE AHEAD (0 frames over 64 KB through the first bridge; `?bridge=old` = the A/B shows the big frame) · THE SHARE
 //           CARD's BURST (the hero frame's warm pixels vs `?cardburst=0`; the card 1080 × 1350 — LOOK at it at real size)
@@ -1400,6 +1402,62 @@ if (want('gl')) {
   await t.close();
 }
 
+if (want('music')) {
+  // P5B — THE MUSIC: the game's own driving tracks by THE GAME LOOK (`?music=b` the backups · `?music=0` the old shared music): the look's
+  // song alone, fetched in the background + DECODED AT THE TITLE (no tap needed), mono 32 kHz; the first tap → GO → it plays, looping its
+  // padded window; nothing fetched or decoded while the car drives; OUT → down to the end screen's level, playing on; the next GO = the same
+  // voice back up. Then a ghost's run WITH the music on at 4× CPU: 60 fps, nothing decoded or compiled mid-run.
+  const tap = async t => { await touch(t.cdp, 'touchStart', 195, 500); await sleep(60); await touch(t.cdp, 'touchEnd'); };
+  const songs = () => performance.getEntriesByType('resource').map(r => r.name).filter(n => /\/audio\/sideways\/[^/]+\.mp3/.test(n)).map(n => n.replace(/^.*\/audio\/sideways\/|\.mp3.*$/g, ''));
+  for (const [l, q, song] of [['night', '', 'night-drive'], ['day', '', 'day-drive'], ['night', '&music=b', 'night-drive-b'], ['day', '&music=b', 'day-drive-b']]) {
+    const t = await open(`seed=14&look=${l}&panel=0${q}`, { dpr: 2 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'ready' && !!window.__sw.drive && window.__sw.drive.state().decoded", 40000), `MUSIC (${l}${q}): ${song} fetched in the background + decoded at the title — before any tap`);
+    const a = await t.p.evaluate(s => ({ songs: (new Function(`return (${s})()`))(), mood: performance.getEntriesByType('resource').some(r => /\/audio\/music\/|mood-music\.json/.test(r.name)), st: window.__sw.drive.state(), unlocked: window.__sw.audio.isUnlocked() }), songs.toString());
+    ok(a.songs.join() === song && !a.mood && a.st.rate === 32000 && a.st.channels === 1 && !a.st.playing && a.unlocked === false, `MUSIC (${l}${q}): the look's song ALONE (${a.songs.join(' + ')}), no mood music asked for · mono ${a.st.rate / 1000} kHz · silent until GO`);
+    await tap(t);
+    ok(await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.drive.state().playing", 8000), `MUSIC (${l}${q}): the first tap → GO → it plays`);
+    const r = await t.p.evaluate(() => new Promise(res => {
+      const s = window.__sw, D0 = s.drive.state(), n0 = performance.getEntriesByType('resource').length, lv = [];
+      const f = () => { const st = s.state(), m = s.drive.state(); if (st === 'run') lv.push(m.playing ? 1 : 0); if (st === 'out' || st === 'end') return setTimeout(() => res({ D0, D1: s.drive.state(), runLv: lv, n: performance.getEntriesByType('resource').length - n0 }), 1500); requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    }));
+    const d = r.D1;
+    ok(r.runLv.length > 30 && r.runLv.every(x => x === 1) && d.decodes === r.D0.decodes && d.starts === 1 && r.n === 0, `MUSIC (${l}${q}): playing the WHOLE run (${r.runLv.length} frames) — no decode, no fetch while the car drove (decodes ${r.D0.decodes} → ${d.decodes}, ${r.n} new requests)`);
+    ok(d.loop && Math.abs(d.loop[0] - 0.5) < 1e-6 && d.loop[1] > 96 && d.mode === 'end' && d.playing, `MUSIC (${l}${q}): the voice loops its padded window [${d.loop && d.loop.map(x => x.toFixed(2)).join(' … ')}] · OUT = down to the end's level, playing on (${d.mode})`);
+    await tap(t);
+    ok(await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.drive.state().mode === 'run' && window.__sw.drive.state().starts === 1", 8000), `MUSIC (${l}${q}): the next GO = the SAME voice back up (PLAY AGAIN flows straight back in)`);
+    noErrors(t, `MUSIC ${l}${q}`);
+    await t.close();
+  }
+  { // ?music=0 — the old shared music: no song of the game's asked for
+    const t = await open('seed=14&look=night&panel=0&music=0', { dpr: 2 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'ready'"), 'MUSIC ?music=0: ready');
+    await sleep(2500);
+    const z = await t.p.evaluate(() => ({ drive: !!window.__sw.drive, songs: performance.getEntriesByType('resource').filter(r => /\/audio\/sideways\/[^/]+\.mp3/.test(r.name)).length, mood: performance.getEntriesByType('resource').some(r => /mood-music\.json/.test(r.name)) }));
+    ok(!z.drive && z.songs === 0 && z.mood, `MUSIC ?music=0: the old shared music (the mood decks asked for: ${z.mood}) — no song of the game's (${z.songs})`);
+    await t.close();
+  }
+  { // A GHOST's RUN WITH THE MUSIC ON at 4× CPU (the first run silent — decoded at its end; the tap on the OUT card = the next run, the music up)
+    const t = await open('seed=14&look=night&panel=0&bot=first', { dpr: 3 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'out'", 240000) && await waitFor(t.p, 'window.__sw.drive.state().decoded', 20000), 'MUSIC × SPEED: the ghost\'s first run ends; the song decodes at its end');
+    await tap(t);   // (the OUT card's first tap here only unlocks the audio — the music JOINS at the end's level; the next tap drives)
+    ok(await waitFor(t.p, "window.__sw.drive.state().playing && window.__sw.drive.state().mode === 'end'", 6000), 'MUSIC × SPEED: the first tap unlocks the audio → the music JOINS under the OUT card (the end\'s level)');
+    await sleep(900); await tap(t);
+    ok(await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.drive.state().playing && window.__sw.drive.state().mode === 'run'", 8000), 'MUSIC × SPEED: the next tap → the next run, the music up');
+    await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const sp = await t.p.evaluate(() => new Promise(res => {
+      const s = window.__sw, p0 = s.view.info().programs, d0 = s.drive.state().decodes, sd0 = s.sfx.counts().decodes, ts = []; let last = 0;
+      const f = now => { if (last) ts.push(now - last); last = now; if (s.state() !== 'run' || ts.length > 1200) return res({ ts, prog: s.view.info().programs - p0, dec: s.drive.state().decodes - d0, sdec: s.sfx.counts().decodes - sd0, playing: s.drive.state().playing }); requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    }));
+    await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    const sorted = sp.ts.slice(20).sort((x, y) => x - y), p50 = sorted[Math.floor(sorted.length / 2)] || 99, over = sorted.filter(x => x > 20).length;
+    ok(sorted.length > 120 && p50 <= 17.5 && over <= Math.max(2, sorted.length * 0.01) && sp.prog === 0 && sp.dec === 0 && sp.sdec === 0, `MUSIC × SPEED (4× CPU, @3, the music playing): ${(1000 / p50).toFixed(0)} fps median over ${sorted.length} frames · ${over} over 20 ms · nothing compiled (${sp.prog}) or decoded (${sp.dec} songs · ${sp.sdec} sounds) mid-run`);
+    noErrors(t, 'MUSIC × SPEED');
+    await t.close();
+  }
+}
+
 if (want('p5')) {
   // P5 — GO-LIVE's look fixes (docs/sideways.md "GO-LIVE (P5)"): CARS UNDER THE SCORE · THE BRIDGE AHEAD · THE SHARE CARD's BURST
   const fs = await import('node:fs');
@@ -1720,7 +1778,7 @@ if (want('sound')) {
     const a = await t.p.evaluate(() => { const s = window.__sw, st = s.snd ? s.snd.state() : null; return { st, counts: s.sfx ? s.sfx.counts() : null, dec: s.sfx ? s.sfx.decoded() : [], unlocked: s.audio ? s.audio.isUnlocked() : null,
       mp3: performance.getEntriesByType('resource').map(r => r.name).filter(n => /\.mp3/.test(n)) }; });
     ok(a.st && a.st.ready && a.st.decoded === a.st.of && a.st.of === 24 && a.counts.decodes === 24, `SOUND (${l}): EVERY sound is decoded BEFORE the first drive — ${a.st && a.st.decoded} of ${a.st && a.st.of}, before any tap (a decode needs none)`);
-    ok(a.unlocked === false && a.mp3.length === 24 && a.mp3.some(n => /audio\/sfx\/overclock\/19-starting-bell\.mp3/.test(n)) && a.mp3.filter(n => /assets\/sideways\/audio\//.test(n)).length === 21 && a.mp3.some(n => /audio\/freefall\/shatter\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)) && !a.mp3.some(n => /gear-up/.test(n)), `SOUND (${l}): 24 files asked for as the page opens — the build's 21 (P4C: + car-crash · near-whoosh · horn · horn-truck) (P4A: GEAR UP's three car sounds, no synth take) + FREEFALL's shatter + JAYWALK's new-best + OVERCLOCK's bell (P4B — a match's cap; reused); nothing sounds before a touch`);
+    ok(a.unlocked === false && a.mp3.filter(n => !/\/audio\/sideways\//.test(n)).length === 24 && a.mp3.some(n => /audio\/sfx\/overclock\/19-starting-bell\.mp3/.test(n)) && a.mp3.filter(n => /assets\/sideways\/audio\//.test(n)).length === 21 && a.mp3.some(n => /audio\/freefall\/shatter\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)) && !a.mp3.some(n => /gear-up/.test(n)), `SOUND (${l}): 24 files asked for as the page opens — the build's 21 (P4C: + car-crash · near-whoosh · horn · horn-truck) (P4A: GEAR UP's three car sounds, no synth take) + FREEFALL's shatter + JAYWALK's new-best + OVERCLOCK's bell (P4B — a match's cap; reused); nothing sounds before a touch`);
     const loop = a.dec.find(d => d.id === 'scrape');
     ok(loop && loop.s >= 2.05 && loop.s <= 2.2, `SOUND (${l}): the scrape's file decodes to ${loop && loop.s} s — its 1.700 s loop + 0.2 s either side (+ whatever lead-in this browser's decoder leaves: the loop window holds either way)`);
     // THE FIRST TAP: the shared unlock + the run
@@ -1733,7 +1791,7 @@ if (want('sound')) {
       const f = () => {
         const st = s.state(), ss = s.snd.state();
         if (st === 'run') { o.frames++; if (ss.loops) o.loops++; if (o.frames % 30 === 0) o.eng.push([+K.spd.toFixed(0), +ss.engine[1].toFixed(3), +ss.engine[0].toFixed(3)]); if (ss.screech[0] > 0.02) o.scr++; }
-        o.ducks.add(+s.music.musicDuckLevel().toFixed(2));
+        o.ducks.add(+(s.drive ? s.drive.hands.level() : s.music.musicDuckLevel()).toFixed(2));
         if (st === 'out' || performance.now() - t0 > 90000) return res({ ...o, ducks: [...o.ducks], st: ss, played: s.sfx.played(), counts: s.sfx.counts(), fx: s.fx.stats().events, last: s.last, state: st, resNow: performance.getEntriesByType('resource').filter(x => /assets\/sideways\/audio|audio\/(freefall|jaywalk)\//.test(x.name)).length, res0, d0, loopsEnd: ss.loops, np: s.music.musicDebug() });
         requestAnimationFrame(f);
       };
@@ -1781,7 +1839,7 @@ if (want('sound')) {
       // (the player's own handler was hung first: by the time this one hears `gear`, the take has started — its sounds are the only
       //  gear / blow-off plays of the run: one GEAR UP, then the test stops)
       s.fx.on('gear', () => { at = ctx.currentTime; });
-      const f = () => { if (at >= 0) duck = Math.min(duck, s.music.musicDuckLevel()); if ((at >= 0 && ctx.currentTime - at > 0.6) || s.state() !== 'run') return res({ at, duck, unlocked: s.audio.isUnlocked(), st: s.snd.state(), played: s.sfx.played().filter(p => /^(gear|gear-b|blow)$/.test(p.id)) }); requestAnimationFrame(f); };
+      const f = () => { if (at >= 0) duck = Math.min(duck, (s.drive ? s.drive.hands.level() : s.music.musicDuckLevel())); if ((at >= 0 && ctx.currentTime - at > 0.6) || s.state() !== 'run') return res({ at, duck, unlocked: s.audio.isUnlocked(), st: s.snd.state(), played: s.sfx.played().filter(p => /^(gear|gear-b|blow)$/.test(p.id)) }); requestAnimationFrame(f); };
       requestAnimationFrame(f);
     }));
     const ids = r.played.map(p => p.id);

@@ -6,12 +6,16 @@ import { nightBonus as bonus, MATCH_MAX } from './match.js';
 import { currentLook, resolveLook, sunUpNow } from '../kit/look.js';
 import { gameStandings } from './logic.js';
 import { BOARD } from './lines.js';
+import { musicSet } from './drive-music.js';
 // (THE THIN META: its row in js/games/metas.js)
 export * from './meta.js';
 import { lazyView } from '../lazy-view.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 
-// THE MUSIC FOLLOWS THE LOOK (P3B's choice): DAY = the DAY deck · NIGHT = the LATE NIGHT deck
+// P5B — THE MUSIC: the game's OWN driving tracks (drive-music.js — its view plays them by THE GAME LOOK, from GO, under the end screen too):
+// the console plays NOTHING over them — the match AND its podium (ownMusic, the contract's). `?music=0` = the old shared music below.
+export const ownMusic = () => typeof location === 'undefined' || musicSet(new URLSearchParams(location.search)) !== 'old';
+// THE MUSIC FOLLOWS THE LOOK (P3B's choice — now only `?music=0`): DAY = the DAY deck · NIGHT = the LATE NIGHT deck
 export const musicFor = () => [typeof document !== 'undefined' && document.body && document.body.dataset.look === 'day' ? 'mood:day' : 'mood:late', 'menu'];
 // (the stage's own sheets: css/sideways-lab.css — the stage — + css/sideways.css — the end screen, the cartridge's bits)
 export const createView = lazyView(() => lazyImport(import('./screen.js'), './screen.js'), ['kit', 'sideways-lab', 'sideways'], { needs: globalThis.__nsViewNeeds ? globalThis.__nsViewNeeds.importMaps('SIDEWAYS') : null });

@@ -42,6 +42,7 @@ export const OPTIONAL = Object.freeze({
                                 //   (ui/final.js — the console keeps the XP box, the moment + the card reveal, BACK TO THE ROOM)
   daily: 'object',              // THE DAILY PLUG-IN (ships OFF — THE DAILY MODULE switches the dailies on): see DAILY below
   LOOKS: 'array',               // OC1 — its looks (default both); ONE = always that look, the setting shows LOCKED (lookLockOf; docs/cartridge.md)
+  ownMusic: 'function',        // SIDEWAYS P5B — ownMusic(game) → true = the view plays the game's OWN music (THE DROP's ownMusic, for a cartridge): the console plays NOTHING — the match AND its podium (no fanfare over it)
   OWN_VICTORY_SOUND: 'boolean', // FRIENDS B (B2) — true = its body plays its OWN winner sound: the console's podium sting is skipped (OVERCLOCK's fanfare)
   ACCENT: 'string',             // FRIENDS B — the END SCREEN's colour (the console frame's main tube): a #hex; missing = THE NEON TUBE's pink
   END_ACCENT: 'string',         // (the Nov 28 city pass) the END SCREEN's own colour when it is NOT the game's ACCENT (JAYWALK's sneaker red: the bar, the block, the headline) — its share card + HUD keep ACCENT

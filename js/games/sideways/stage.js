@@ -39,6 +39,7 @@ import { lazyImport } from '../../ui/lazy-import.js';
 import { currentLook, resolveLook, sunUpNow, LOOK_EVENT } from '../kit/look.js';
 import { createTiers } from '../kit/tiers.js';
 import { createHud, HUD, RIV, RIVALS_MAX } from './hudgl.js';
+import { createDriveMusic, musicSet } from './drive-music.js';
 
 const TICK_MS = 1000 / TICK_HZ, RAD_A = Math.PI * 2 / A16;
 /** THE CROSSFADE: a GEAR UP fades the sky into the next stage over this many ticks (2 s — the rest of the bridge) */
@@ -156,7 +157,7 @@ export function createStage(root, o = {}) {
   //  [12] the phone's own cadence · [13] THE SOFT RULE's last step · [14] THE CLOCK: this page's time of the segment's first tick ·
   //  [15] the count's end (a hold's way back; 0 none) · [16] the fps line's last paint · [17] this frame's update ms · [18] its build ms ·
   //  [19] its submit ms
-  const N = new Float64Array(20), ACC = 0, LAST = 1, CLOCK = 2, OUT_AT = 3, PANEL_AT = 4, WORK = 5, DOM_AT = 6, TIER_AT = 7, LOOK_AT = 8, TITLE_A = 9, CLOCK_OUT = 10, CARD_AT = 11, CAD = 12, SOFT_AT = 13, T0 = 14, COUNT_END = 15, FPS_AT = 16, F_UPD = 17, F_BUILD = 18, F_SUB = 19;
+  const N = new Float64Array(21), MUS_AT = 20, ACC = 0, LAST = 1, CLOCK = 2, OUT_AT = 3, PANEL_AT = 4, WORK = 5, DOM_AT = 6, TIER_AT = 7, LOOK_AT = 8, TITLE_A = 9, CLOCK_OUT = 10, CARD_AT = 11, CAD = 12, SOFT_AT = 13, T0 = 14, COUNT_END = 15, FPS_AT = 16, F_UPD = 17, F_BUILD = 18, F_SUB = 19;
   N[TIER_AT] = -1e9; N[LOOK_AT] = -1e9; N[DOM_AT] = -1e9; N[CAD] = TICK_MS; N[SOFT_AT] = -1e9;
   // THE CLOCK's integers: [0] the segment's first tick · [1] the holds used · [2] the pause's tick (the run stands there) · [3] the count's
   // number shown · [4] its tries · [5] stamped (1) · [6] the count's generation · [7] past a hold with no stamp (1)
@@ -184,6 +185,11 @@ export function createStage(root, o = {}) {
   let lost = false, lostT = 0, rebuilding = false, glTries = 0, glDown = null, rebuilds = 0, losses = 0;
   // THE SOUND (P3B — sfx.js on the site's shared audio engine; sound is POLISH: every one of these may stay null and the page drives)
   let snd = null, AE = null, SF = null, MU = null, MO = null, SS = null, ST = null, moodsIn = false;
+  // P5B — THE MUSIC (drive-music.js): the game's OWN driving tracks by THE GAME LOOK — `?music=b` the backups · `?music=0` the old shared music
+  const MSET = musicSet(q), DRIVE = MSET !== 'old';
+  let DM = null;
+  /** the site's music OFF / muted = nothing of the music runs (fetched, decoded or played) */
+  const musicRest = () => { try { const s = ST && ST.settings; return !!(s && (s.muted || s.musicOff || !(s.music > 0))); } catch { return false; } };
   const readBest = () => { try { const b = o.best ? o.best.read() : null; best = Math.max(0, Math.floor((b && b.corners) || 0)); bestM = Math.max(0, Math.floor((b && b.metres) || 0)); } catch { best = 0; bestM = 0; } };
   readBest();
 
@@ -270,7 +276,7 @@ export function createStage(root, o = {}) {
     const st = snd.state(), row = SS && ST ? SS.soundRow(ST.settings).name : '?', np = MU ? MU.nowPlaying() : null;
     let evs = '';
     for (let i = 0; i < HEARD.length; i++) { const n = HEARD[i]; evs += `${i ? ' · ' : ''}${n} ${st.last[n] < 0 ? '—' : `${st.last[n].toFixed(1)} s`} (${st.heard[n]})`; }
-    return `SOUND: ${st.unlocked ? 'ON' : AE && AE.audioHushed() ? 'OFF (the site’s sound is off)' : 'waiting for the first tap'} · the site’s setting: ${row} · ${st.decoded} of ${st.of} sounds decoded · GEAR UP: ${GEAR}${GEAR === 'shift' ? ' (the upshift + the blow-off + THE BIG BANG — the default)' : ''} ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB} dB (?gearvol=) · the crash’s glass: ${CRASH_B ? 'sfx-crash (?crash=b)' : 'FREEFALL’s shatter'} · music: ${np ? np.id : 'none sounding'} (${musicFor(lookNow || 'night')[0]}) · each event’s last play (the picture’s clock · times): ${evs}`;
+    return `SOUND: ${st.unlocked ? 'ON' : AE && AE.audioHushed() ? 'OFF (the site’s sound is off)' : 'waiting for the first tap'} · the site’s setting: ${row} · ${st.decoded} of ${st.of} sounds decoded · GEAR UP: ${GEAR}${GEAR === 'shift' ? ' (the upshift + the blow-off + THE BIG BANG — the default)' : ''} ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB} dB (?gearvol=) · the crash’s glass: ${CRASH_B ? 'sfx-crash (?crash=b)' : 'FREEFALL’s shatter'} · music: ${DM ? (() => { const m = DM.state(); return `${m.name}${MSET === 'b' ? ' (?music=b)' : ''} — ${m.playing ? `playing (${m.mode})` : m.decoded ? 'decoded' : m.fetched ? 'fetched' : 'loading'}`; })() : `${np ? np.id : 'none sounding'} (${musicFor(lookNow || 'night')[0]})`} · each event’s last play (the picture’s clock · times): ${evs}`;
   }
 
   function begin() {
@@ -291,6 +297,7 @@ export function createStage(root, o = {}) {
   /** the run goes: its first tick now (the lab) or at `t0` (the cartridge's clock) */
   function go(t0) {
     setState('run'); armed = false; N[LAST] = 0; meter.n = 0;      // (the meter's frames are THIS run's: never the page's first second)
+    if (DM) DM.go();   // (P5B — THE MUSIC starts at GO — or comes back up from the end screen's level)
     // P5B — THE BLANK SCORE's own cause (the owner's iPhone, found by e2e-sideways-rematch): the podium turns the GL HUD off (screen.js#showFinal
     // → hudOff(true)) and nothing turned it back on — the console's PLAY AGAIN keeps the WARM stage, so every run after the first drew no
     // score. A run ALWAYS shows its HUD.
@@ -335,6 +342,7 @@ export function createStage(root, o = {}) {
     // THE CRASH (P3A): the engine has stopped; the picture carries on for a second and a half — through the barrier, a breath of slow
     // motion as the car tips over the edge, the drop through the clouds, the splash — then the card (a tap skips to it)
     setState('crash'); N[OUT_AT] = performance.now(); N[CLOCK_OUT] = N[CLOCK];
+    if (DM) DM.out();   // (P5B — THE MUSIC drops quieter and plays on under the end)
     const r = resultOf(R), log = logOf(R), v = replay(seed, log, T_RUN || T, undefined, capped ? MATCH_CAP_TICKS : 0);
     const same = v.ok && v.corners === r.corners && v.outTick === r.outTick && v.hash === r.hash && v.distance === r.distance && v.stage === r.stage && v.perfects === r.perfects;
     const isNew = r.corners > best;
@@ -514,6 +522,7 @@ export function createStage(root, o = {}) {
     lookNow = l;
     view.warm(l).then(() => { if (lookNow !== l || gone) return; if (OWN_LOOK) document.body.dataset.look = l; N[LOOK_AT] = performance.now(); view.setLook(l); el.dataset.look = l; });
     if (MU && moodsIn) MU.playMusic(musicFor(l)[0]);
+    if (DM) DM.want(l);   // (P5B: the new look's song, fetched now — a look turns only off the run)
   }
   async function readSun() { if (!forcedLook && OWN_LOOK) { try { sunUp = await sunUpNow(Date.now()); } catch { /* the phone's own clock decides */ } paintLook(); } }
   window.addEventListener(LOOK_EVENT, paintLook, ev);
@@ -622,7 +631,7 @@ export function createStage(root, o = {}) {
   /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
   const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls });
   /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
-  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });
+  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });   // (P5B: the game's own music has its own hands)
   const onLost = e => { e.preventDefault(); if (!lost) losses++; lost = true; if (!lostT && !rebuilding) lostT = setTimeout(rebuild, 1500); };
   const onBack = () => { clearTimeout(lostT); lostT = 0; rebuild(); };
   const watchGL = c => { c.addEventListener('webglcontextlost', onLost); c.addEventListener('webglcontextrestored', onBack); };
@@ -759,6 +768,8 @@ export function createStage(root, o = {}) {
     if (!lost) { view.frame(D); if (ghud) hudFrame(); }   // (P5B — THE LOST CONTEXT: nothing drawn until the rebuilt view is up)
     const w2 = performance.now();
     if (snd) snd.frame(D, K, R.course);
+    // P5B — THE MUSIC: decoded only at a quiet moment (never while the car drives) + the site's setting checked twice a second
+    if (DM) { if (state !== 'run' && state !== 'held' && state !== 'go') DM.warm(); if (now - N[MUS_AT] > 500) { N[MUS_AT] = now; DM.tick(); } }
     if (meter.pending && turned) {
       // the frame that DREW the turn has been handed to the GPU: stop the stopwatch
       const i = meter.pn % PR, end = performance.now(); prMs[i] = end - meter.pressAt; prEv[i] = end - meter.pressEv; prFr[i] = frameNo - meter.pressFrame; meter.pn++; meter.pending = false;
@@ -893,6 +904,7 @@ export function createStage(root, o = {}) {
       if (gone) return;
       gone = true; cancelAnimationFrame(raf); clearInterval(sunT); clearInterval(pingT); sig.abort(); if (offPad) { try { offPad(); } catch { /* fine */ } }
       try { if (snd) snd.end(); } catch { /* fine */ }
+      try { if (DM) DM.end(); } catch { /* fine */ }
       // P5B — THE LEAKS: the GL HUD's quads + atlases, the view, and THE CONTEXT ITSELF given back now (a REMATCH mounts a new stage: the old
       // context never waits for a collection — iOS counts every live one)
       clearTimeout(lostT); offGL(canvas);
@@ -907,7 +919,7 @@ export function createStage(root, o = {}) {
     // THE SOUND (P3B): the shared engine, the game's sounds (+ the music on a page of its own) are asked for AT ONCE (beside the pictures);
     // the bytes are fetched + DECODED behind the opening — nothing is fetched, decoded or loaded in a run. Any of it failing = a silent game.
     const OWN_MUSIC = o.music !== 'console';
-    const mods = [lazyImport(import('../../audio/engine.js'), '../../audio/engine.js'), lazyImport(import('./sfx.js'), './sfx.js'), lazyImport(import('../../audio/music.js'), '../../audio/music.js'), OWN_MUSIC ? lazyImport(import('../../audio/mood.js'), '../../audio/mood.js') : null, lazyImport(import('../../audio/sound-state.js'), '../../audio/sound-state.js'), lazyImport(import('../../audio/settings.js'), '../../audio/settings.js')];
+    const mods = [lazyImport(import('../../audio/engine.js'), '../../audio/engine.js'), lazyImport(import('./sfx.js'), './sfx.js'), lazyImport(import('../../audio/music.js'), '../../audio/music.js'), OWN_MUSIC && !DRIVE ? lazyImport(import('../../audio/mood.js'), '../../audio/mood.js') : null, lazyImport(import('../../audio/sound-state.js'), '../../audio/sound-state.js'), lazyImport(import('../../audio/settings.js'), '../../audio/settings.js')];
     const sounds = Promise.all(mods).then(m => { [AE, SF, MU, MO, SS, ST] = m; if (OWN_MUSIC) AE.installAudio(); SF.fetchSounds(); return true; }, () => false);
     try { car = LAB && q.get('car') === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); el.dataset.car = 'box'; }
     // THE ROADSIDE's models (the lamp, the sign's frame): plain stand-ins if they will not load — never a dead page
@@ -963,11 +975,13 @@ export function createStage(root, o = {}) {
     if (await sounds) {
       try {
         await SF.whenReady(1500);
+        // P5B — THE MUSIC: the game's own song (the look's), fetched in the background now the title is up — the game never waits for it
+        if (DRIVE) { try { DM = createDriveMusic({ eng: AE, mu: MU, set: MSET, rest: musicRest }); api.drive = DM; DM.want(lookNow || wantLook()); } catch { DM = null; } }
         snd = makeSound();
         api.snd = snd; api.sfx = SF; api.audio = AE; api.music = MU;
         // THE MUSIC by THE GAME LOOK (a page of its own — the lab, the test page: the shared music system's mood decks; the cartridge: the
         // console's station, by its MUSIC row) — it starts with the first tap (the shared unlock), under the car's sounds
-        if (OWN_MUSIC && MO) MO.loadMoodMusic().then(d => {
+        if (OWN_MUSIC && !DRIVE && MO) MO.loadMoodMusic().then(d => {
           if (!d || gone) return;
           MU.registerTracks(Object.fromEntries(Object.keys(d.songs).map(id => [`m:${id}`, id])));
           for (const md of ['day', 'late']) MU.setListProvider(`mood:${md}`, prev => { const id = MO.nextForDevice(md, prev && prev.replace(/^m:/, '')); return id ? `m:${id}` : null; });
