@@ -1313,3 +1313,11 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - HOT STREAK (fun, not difficulty): a PERFECT corner or a NEAR MISS on a car = +1. A corner that is NOT perfect knocks it down ONE level; a barrier scrape resets it to 0. Levels at 3 · 6 · 10 = HOT · ON FIRE · NUCLEAR. LOOK + SOUND ONLY — never speed, never the score (CORNERS), never the boards. The end screen gets "BEST STREAK n". In a match only YOUR streak shows (ghosts stay plain).
 - THE NEON MARK = CHEVRONS, the owner's pick: a WHITE plate (#fff4ea) with three RED chevrons (#ff2a3a), a grey post — the game's own corner sign. SIDEWAYS's accent stays electric violet. BACKFIRE retired.
 - Later: THE COP CHASE (a passed cop car lights up + chases you for a stage; reach the bridge to lose it; seeded + judged) — the owner liked it, after GO-LIVE. Also later: YOUR BEST AS A GHOST (solo).
+
+## SIDEWAYS — GO-LIVE (Dec 6)
+- 4C (TRAFFIC) + 4D (HOT STREAK + the CHEVRONS icon) reviewed on the owner's phone. Difficulty: OK for now — tune later from players' feedback (the tg / tp columns in tuning.js).
+- HOT STREAK FIX (the owner's run: 18 PERFECTS in 37 corners → BEST STREAK only 3 — the level-drop rule wiped every streak at HOT): a corner that is NOT perfect now HOLDS the streak; a PERFECT or a NEAR MISS = +1; a barrier SCRAPE = 0. Levels stay 3 · 6 · 10 (HOT · ON FIRE · NUCLEAR). Display only.
+- THE iPHONE HITCHES: ~1.4–1.5 % with the 3D-view HUD (2.0 % with the old HUD); the last fix = the big upload frames (85–132 KB, a new bridge's copy once a stage) → spread them; then the hunt stops (60 fps holds).
+- GEAR UP: +6 dB becomes the default. THE SHARE CARD: the hero car gets THE BURST (its exhaust flames). Cars far up the road fade under the score's block.
+- GO-LIVE: SIDEWAYS opens to everyone and counts (XP, the streak, THE BOARD). THE DAILY comes later via the DAILIES chat. Later: THE COP CHASE · YOUR BEST AS A GHOST.
+- FREEFALL's two match fixes (found by SIDEWAYS P4B's review) are done in this pass.
