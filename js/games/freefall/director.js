@@ -1,6 +1,7 @@
 // FREEFALL — THE DIRECTOR (F4A — docs/freefall.md "THE … director.js#1
 import { cleanSettings } from './meta.js';
 import { modeOf, seedOf } from './logic.js';
+import { RULES_DEFAULT } from './tuning.js';
 import { judgeSolo, judgeMatch } from './proof.js';
 import { onTime } from '../../core/proof.js';
 import { COUNT_MS, NO_GO_MS, END_GRACE_MS, UNPROVEN_MS, matchStart, startOf, capAt, endedFor, scoreCalls, goBeforeGiveUp } from './match.js';
@@ -49,11 +50,12 @@ export function finalPatch(game0, runs, now, code) {
     return { phase: 'final', phaseStartAt: now, endAt: now, results };
   }
   // (THE NODES ARE THE TRUTH: a match is scored on THE FIRST … director.js#6
-  const S = startOf(game0, runs, code), moved = !!S && (S.seed !== game0.seed || S.playAt !== game0.playAt);
-  const game = moved ? { ...game0, seed: S.seed, playAt: S.playAt, g0: S.g0 } : game0;
+  // (SIDEWAYS P5 — the inbox: `rs` too — the host fixed it at the count's end, before the first GO's `rs` landed: the server reads the nodes)
+  const S = startOf(game0, runs, code), moved = !!S && (S.seed !== game0.seed || S.playAt !== game0.playAt || (S.rs || RULES_DEFAULT) !== (game0.rs || RULES_DEFAULT));
+  const game = moved ? { ...game0, seed: S.seed, playAt: S.playAt, g0: S.g0, rs: S.rs } : game0;
   const results = {};
   for (const uid of Object.keys(game.participants || {})) results[uid] = game.unproven ? { ...NONE } : scoreMatchNode(game, runs[uid]);
-  const patch = { phase: 'final', phaseStartAt: now, endAt: now, results, ends: endsOf(Object.keys(game.participants || {}), runs), ...(moved ? { seed: S.seed, playAt: S.playAt, g0: S.g0 } : {}) };
+  const patch = { phase: 'final', phaseStartAt: now, endAt: now, results, ends: endsOf(Object.keys(game.participants || {}), runs), ...(moved ? { seed: S.seed, playAt: S.playAt, g0: S.g0, rs: S.rs } : {}) };
   const calls = game.unproven ? {} : scoreCalls(game, runs, results);
   if (Object.keys(calls).length) patch.calls = calls;
   return patch;

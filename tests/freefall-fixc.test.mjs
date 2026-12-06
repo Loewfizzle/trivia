@@ -115,7 +115,8 @@ test('N7 THE RULE-SET LEAF: a node\'s `rs` (none = classic); unknown → refused
   // (FREEFALL ENDLESS: a MATCH's first GO that names no set YET = the default ('deep' — its `rs` lands right behind its GO: the start never races it);
   //  a lone NODE without `rs` is still judged as classic — an old phone's run)
   assert.equal(matchRules({ A: { go: G0 } }), 'deep'); assert.equal(matchRules({ A: { go: G0, rs: 'zz' } }), 'deep', 'a set nobody knows is never the match’s');
-  assert.equal(matchRules({ A: { go: G0, rs: 'classic' } }), 'classic', 'an old match named its set');
+  // (SIDEWAYS P5 — the inbox: a match's set from the ALLOW-LIST only — a first GO naming the old 'classic' can never make it the match's set)
+  assert.equal(matchRules({ A: { go: G0, rs: 'classic' } }), 'deep', 'an old set named by the first GO is never the match’s (the ALLOW-LIST)');
   assert.equal(S.rs, 'deep');
   assert.ok(judgeMatch({ seed: S.seed, node, playAt: S.playAt, rules: 'deep' }).ok);
   assert.deepEqual(judgeMatch({ seed: S.seed, node: { ...node, rs: undefined }, playAt: S.playAt, rules: 'deep' }), { ok: false, why: 'rules' }, 'a node naming none = classic: not this match');

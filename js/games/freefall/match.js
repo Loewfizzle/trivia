@@ -29,14 +29,19 @@ export const MATCH_MIN = 2, MATCH_MAX = 8;
 
 // PURE: the phones, the host's director and the server derive … match.js#4
 export const matchStart = (code, matchId, runs) => { const g0 = firstGo(runs); return g0 ? { g0, playAt: g0 + GO_LEAD_MS, seed: seedOf(String(code), String(matchId), g0), rs: matchRules(runs, g0) } : null; };
-/** FIX C — N7: a MATCH's rule set = the one THE FIRST GO's player named (none = "classic"; a set nobody knows is never the match's; two GOs in
- *  one millisecond: the LOWEST uid's) — HIGH RISE's matchRules: the phones, the host and the server agree */
+/** SIDEWAYS P5 (the inbox, from SIDEWAYS P4B's fresh-eyes review): a MATCH is played on a set from this ALLOW-LIST only — today's ENDLESS
+ *  'deep'. A first GO naming an older set (a phone still on an old deploy: 'classic') can never make it the match's set — that refused every
+ *  honest node of the match 'rules'; now the old phone's own node is the one refused (SIDEWAYS's match.js#matchRules + proof.js#MATCH_RULES) */
+export const MATCH_RULES = Object.freeze([RULES_DEFAULT]);
+export const MATCH_RULES_OK = rs => MATCH_RULES.includes(rs);
+/** FIX C — N7: a MATCH's rule set = the one THE FIRST GO's player named, FROM THE ALLOW-LIST (none YET = the default; an old set or one nobody
+ *  knows is never the match's; two GOs in one millisecond: the LOWEST uid's) — HIGH RISE's matchRules: the phones, the host and the server agree */
 export function matchRules(runs, g0 = firstGo(runs)) {
   if (!(g0 > 0)) return RULES_DEFAULT;
   let first = null;
   for (const u of Object.keys(runs || {})) { const n = runs[u]; if (n && Number(n.go) === g0 && (first === null || u < first)) first = u; }
   const rs = first === null ? null : runs[first].rs;
-  return rs != null && ruleSet(rs) ? rs : RULES_DEFAULT;   // (ENDLESS: a first GO that names none YET = the default — its `rs` lands right behind its GO and the start must never race it; only a phone on the old deploy names none at all)
+  return rs != null && ruleSet(rs) && MATCH_RULES_OK(rs) ? rs : RULES_DEFAULT;   // (ENDLESS: a first GO that names none YET = the default — its `rs` lands right behind its GO and the start must never race it; only a phone on the old deploy names none at all)
 }
 
 /**
@@ -48,7 +53,7 @@ export function matchRules(runs, g0 = firstGo(runs)) {
 export function startOf(game, runs, code) {
   const m = game && game.mode !== 'solo' && runs ? matchStart(code, game.matchId, runs) : null;
   if (m && (!game.unproven || goBeforeGiveUp(game, m))) return m;
-  return game && game.phase !== 'count' && game.seed ? { g0: game.g0 || 0, playAt: game.playAt, seed: game.seed } : null;
+  return game && game.phase !== 'count' && game.seed ? { g0: game.g0 || 0, playAt: game.playAt, seed: game.seed, rs: game.rs || RULES_DEFAULT } : null;
 }
 /** A HOST HICCUP AT GO (HIGH RISE's REVIEW FIX A): a FIRST GO the server stamped BEFORE the host gave up (the unproven step's own time)
  *  means the GO was there all along — the match is proven on the GO's seed + tick 0 (the director takes the unproven mark back) */
@@ -96,7 +101,9 @@ export function liveOf({ code, matchId, tree, now, online = null }) {
 export function scoreCalls(game, runs, results, first = gameStandings({ participants: game.participants, results }).filter(r => r.rank === 1).map(r => r.uid)) {
   const out = {}, ids = Object.keys(game.participants || {});
   // (core/proof.js: a player with NO RUN (no GO on time) is … match.js#7
-  const g0 = firstGo(runs), endOf = u => { const r = results[u] || {}; return !inMatch(runs, u, g0) ? -1 : stoodToEnd(r) || !(r.e >= 0) ? Infinity : r.e; };
+  // (SIDEWAYS P5 — the inbox: a REFUSED row (a copy, another rule set, THE THUMB — `bad`, e −1) is never "still in": it can not be called, nor
+  //  raise the bonus — SIDEWAYS's match.js#scoreCalls)
+  const g0 = firstGo(runs), endOf = u => { const r = results[u] || {}; return !inMatch(runs, u, g0) || r.bad ? -1 : stoodToEnd(r) || !(r.e >= 0) ? Infinity : r.e; };
   if (fullDraw(first, ids)) return out;
   for (const uid of ids) {
     const k = runs && runs[uid] && runs[uid].k, mine = endOf(uid);
