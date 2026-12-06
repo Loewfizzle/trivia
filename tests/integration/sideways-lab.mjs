@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,streak,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,streak,p5,gl,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
@@ -42,6 +42,8 @@
 //   streak  (P4D) HOT STREAK: every level held (`?streak=`) at 390 + 1440 × 900, NUCLEAR at 402 + 430, night + day (+ the callout's shot —
 //           LOOK at them) · the HUD's STREAK line · nothing compiled as a level burns · a real streak on the ace's run = its replay · the
 //           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed
+//   gl      (P5B) THE LOST CONTEXT: the score's own pixels off the picture before a loss, after a loss never given back (the rebuild a
+//           moment later), after a loss + a restore (at once) — the run ticks on; every old context given back; the GPU's counts FLAT over re-bakes
 //   p5      (P5 — GO-LIVE) CARS UNDER THE SCORE (the fade's box = the score's block at 390 / 430 / 1440, a car caught under it — LOOK) ·
 //           THE BRIDGE AHEAD (0 frames over 64 KB through the first bridge; `?bridge=old` = the A/B shows the big frame) · THE SHARE
 //           CARD's BURST (the hero frame's warm pixels vs `?cardburst=0`; the card 1080 × 1350 — LOOK at it at real size)
@@ -73,13 +75,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const waitFor = async (p, js, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p.evaluate(js)) return true; } catch { /* loading */ } await sleep(40); } return false; };
 const READY = "!!window.__sw && !!window.__sw.view && window.__sw.state() !== 'load' && window.__sw.view.meter.calls > 0";
 
-async function open(q = '', { w = 390, h = 844, dpr = 2, look = null, page = 'sideways-lab' } = {}) {
+async function open(q = '', { w = 390, h = 844, dpr = 2, look = null, page = 'sideways-lab', init = null } = {}) {
   const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [], logs = [], reqs = [];
   p.on('pageerror', e => errs.push(String(e.message || e)));
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(`${m.type()}: ${m.text()}`); });
   p.on('request', r => reqs.push(`${r.method()} ${r.url()}`));
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 });
   if (look) await p.evaluateOnNewDocument(l => { try { localStorage.setItem('ns:look', l); } catch { /* */ } }, look);
+  if (init) await p.evaluateOnNewDocument(init);
   await p.goto(guardUrl(`${BASE}/${page}${q ? `?${q}` : ''}`, page), { waitUntil: 'load' });
   const cdp = await p.createCDPSession();
   return { p, ctx, cdp, errs, logs, reqs, close: () => ctx.close() };
@@ -1345,6 +1348,56 @@ if (want('traffic')) {
     await snap(t, 'traffic-crash-390-night');
     await t.close();
   }
+}
+
+if (want('gl')) {
+  // P5B — THE LOST CONTEXT + THE LEAKS (the owner's iPhone: after a few REMATCHES the CORNERS count went BLANK — iOS took the context, three.js
+  // gave it back by itself and re-uploaded the GL HUD's EMPTIED canvases). The score's OWN pixels are read off the finished picture: the same
+  // frame drawn with the HUD and without it (the difference = the digits) — before a loss, after a loss the page never gets back (the rebuild
+  // a moment later), after a loss + a restore (the rebuild at once). Then the GPU's counts over re-bakes (sizes) stay FLAT, and every WebGL
+  // context the page made but the one it draws with is given back.
+  // (every WebGL context the page makes, counted from its first line)
+  const t = await open('seed=11&bot=decent&look=night', { init: () => {
+    const live = window.__glAll = [];
+    const og = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (k, o) { const c = og.call(this, k, o); if (c && /webgl/.test(k) && !live.includes(c)) live.push(c); return c; };
+  } });
+  ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.corners >= 3", 60000), 'GL: a ghost drives (3+ corners)');
+  const hudPx = () => t.p.evaluate(() => {
+    const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), r = document.querySelector('.sw-num').getBoundingClientRect(), c = v.canvas.getBoundingClientRect();
+    const x0 = Math.max(0, Math.floor((r.left - c.left) * i.dpr)), w = Math.ceil(r.width * i.dpr), h = Math.ceil(r.height * i.dpr), y0 = Math.max(0, Math.round(i.pxH - (r.bottom - c.top) * i.dpr));
+    const A = new Uint8Array(w * h * 4), B = new Uint8Array(w * h * 4);
+    const white = P => { let n = 0; for (let k = 0; k < P.length; k += 4) if (P[k] > 200 && P[k + 1] > 200 && P[k + 2] > 200) n++; return n; };
+    v.frame(s.D); gl.readPixels(x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, B);
+    v.frame(s.D); s.hud.frame(s.hudRec, new Float64Array(64), 0, c.width, c.height); gl.readPixels(x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, A);
+    return { with: white(A), without: white(B), num: s.hud.info().num, corners: s.R.car.corners, t: s.R.car.t, state: s.state(), mem: { ...v.renderer.info.memory }, gl: s.gl(), contexts: (window.__glAll || []).length, live: (window.__glAll || []).filter(x => !x.isContextLost()).length };
+  });
+  const a0 = await hudPx();
+  ok(a0.with - a0.without >= 60 && a0.num === a0.corners, `GL: the score draws in the picture — ${a0.with - a0.without} white pixels of its own (${a0.with} with the HUD, ${a0.without} without), the number ${a0.num}`);
+  // (1) a loss the page never gets back: the rebuild a moment later (a fresh canvas, the view, the HUD re-baked) — the run ticks on
+  await t.p.evaluate(() => { window.__lc1 = window.__sw.view.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lc1.loseContext(); });
+  const lostSeen = await waitFor(t.p, 'window.__sw.gl().lost', 3000);
+  ok(lostSeen && await waitFor(t.p, 'window.__sw.gl().rebuilds >= 1 && !window.__sw.gl().lost', 15000), 'GL: a LOST CONTEXT (WEBGL_lose_context, never restored) → the page rebuilds the view a moment later');
+  await waitFor(t.p, "window.__sw.R.car.corners > 0", 2000);
+  const a1 = await hudPx();
+  ok(a1.with - a1.without >= 60 && a1.num === a1.corners && a1.state === 'run' && a1.t > a0.t, `GL: after the rebuild THE SCORE STILL DRAWS — ${a1.with - a1.without} white pixels of its own, the number ${a1.num}; the run went on (tick ${a0.t} → ${a1.t})`);
+  // (2) a loss the browser gives back: the rebuild at once (three.js's own restore would re-upload the HUD's emptied canvases — never relied on)
+  await t.p.evaluate(() => { const lc = window.__sw.view.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lc2 = lc; lc.loseContext(); setTimeout(() => lc.restoreContext(), 300); });
+  ok(await waitFor(t.p, 'window.__sw.gl().rebuilds >= 2 && !window.__sw.gl().lost', 6000), 'GL: a loss + a RESTORE → rebuilt at once');
+  await sleep(300);
+  const a2 = await hudPx();
+  ok(a2.with - a2.without >= 60 && a2.num === a2.corners, `GL: after the restore the score draws — ${a2.with - a2.without} white pixels of its own, the number ${a2.num}`);
+  ok(a2.live === 1 && a2.contexts >= 2, `GL: THE CONTEXTS — ${a2.contexts} made, ${a2.live} live (every old one given back: forceContextLoss)`);
+  // (3) THE LEAKS: a re-bake a size (Safari's toolbar between two runs) leaves the GPU's counts FLAT — the atlases go with their quads
+  await waitFor(t.p, "window.__sw.state() !== 'run'", 120000);
+  const m0 = await t.p.evaluate(() => ({ ...window.__sw.view.renderer.info.memory, bakes: window.__sw.hud.info().baked }));
+  for (let k = 0; k < 8; k++) { await t.p.setViewport({ width: 390, height: k % 2 ? 844 : 760, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(250); }
+  await sleep(400);
+  const m1 = await t.p.evaluate(() => ({ ...window.__sw.view.renderer.info.memory, bakes: window.__sw.hud.info().baked }));
+  ok(m1.bakes >= m0.bakes + 6 && m1.textures <= m0.textures && m1.geometries <= m0.geometries, `GL: ${m1.bakes - m0.bakes} re-bakes (sizes) — the GPU's textures ${m0.textures} → ${m1.textures}, geometries ${m0.geometries} → ${m1.geometries}: FLAT`);
+  if (OUT) await t.p.screenshot({ path: join(OUT, 'gl-after-rebuilds.png') });
+  noErrors(t, 'GL');
+  await t.close();
 }
 
 if (want('p5')) {

@@ -89,6 +89,9 @@ export function createHud({ renderer, src, reduced = false }) {
     scene.add(m); all.push(Q);
     return Q;
   }
+  // (the canvas is EMPTIED once uploaded — iOS counts every canvas's pixels: the texture is the only copy. P5B — so a context that is lost
+  // can NEVER be given back by three.js's own restore: it would re-upload an empty canvas (the owner's BLANK SCORE). The stage rebuilds a
+  // lost context WHOLE instead — a new renderer, a new HUD, baked again from the page's sources (stage.js#rebuild).)
   function tex(cv) {
     const t = new THREE.Texture(cv);
     t.flipY = false; t.premultiplyAlpha = true; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -150,8 +153,15 @@ export function createHud({ renderer, src, reduced = false }) {
   const state = { num: -1, pf: -1, sk: -1, clock: -999, gaps: new Int32Array(RIVALS_MAX).fill(-99999), sides: new Int8Array(RIVALS_MAX) };
 
   /** BAKE (a quiet moment — the warm-up, a size, a look, a font that landed): every piece from its source, as it looks NOW */
+  /** P5B — THE LEAKS: the code tables' atlases (one texture each) let go with the quads — a re-bake (a size: Safari's toolbar between two
+   *  runs, a font that landed) made five new ones and kept the old five on the GPU for the page's life */
+  function dropCodes() {
+    if (!parts) return;
+    for (const k of ['numC', 'tallyC', 'clockC', 'markC', 'skC']) { const C = parts[k]; if (C && C.t) { try { C.t.dispose(); } catch { /* fine */ } C.t = null; } }
+  }
   function bake() {
     for (const Q of all) { scene.remove(Q.m); Q.dispose(); }
+    dropCodes();
     all.length = 0; order = 0;
     const cr = src.root.getBoundingClientRect();
     ox = cr.left; oy = cr.top; dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -267,7 +277,7 @@ export function createHud({ renderer, src, reduced = false }) {
     get baked() { return baked; },
     /** the tests' eyes: what each piece shows (no page) */
     info: () => ({ baked, num: state.num, pf: state.pf, sk: state.sk, calls: parts && parts.calls ? parts.calls.filter(S => S.q.some(Q => Q.m.visible)).length : 0, clock: state.clock, quads: all.length, visible: all.filter(Q => Q.m.visible).length, tags: parts && parts.tags ? parts.tags.length : 0 }),
-    dispose() { for (const Q of all) Q.dispose(); all.length = 0; QG.dispose(); },
+    dispose() { for (const Q of all) { scene.remove(Q.m); Q.dispose(); } all.length = 0; dropCodes(); parts = null; QG.dispose(); },
   };
 }
 /** THE EDGE MARKERS' rows: ahead = under the score's block (px from the top) · behind = above the foot */

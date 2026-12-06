@@ -96,7 +96,7 @@ export function createStage(root, o = {}) {
   const sig = new AbortController(), ev = { signal: sig.signal };
 
   // ---- the page
-  const canvas = h('canvas.sw-canvas');
+  let canvas = h('canvas.sw-canvas');   // (P5B — THE LOST CONTEXT: a rebuild puts a fresh canvas in its place)
   const numEl = h('b.sw-num', '0'), bestEl = h('span.sw-best', ''), capEl = h('span.sw-cap', 'CORNERS');
   // PERFECT (P3A): the word flashes under the score for under a second; a small tally stays under it
   const pfEl = h('b.sw-pf', { 'aria-hidden': 'true' }, 'PERFECT'), tallyEl = h('span.sw-tally', { 'aria-live': 'off' }, HUD_GL ? '0 PERFECT' : '');
@@ -174,6 +174,14 @@ export function createStage(root, o = {}) {
   // THE HERO FRAME's moment (P4A — the share card): [0] the tick of the run's DEEPEST DRIFT so far · [1] how deep (the nose against the way it moves, A16)
   const SH = new Int32Array(2);
   let bot = null, view = null, raf = 0, best = 0, bestM = 0, stageW = 1, stageH = 1, settled = false, result = null, wentOut = null;
+  // the models (loaded once — a LOST CONTEXT's rebuild hands the same ones to the new view) · the rivals' tags as last asked (the new HUD bakes them)
+  let car = null, props = null, traffic = null, rivalList = [];
+  // P5B — THE LOST CONTEXT (FREEFALL's stage.js + JAYWALK's lesson; the owner's iPhone: after a few REMATCHES the score went BLANK — iOS took
+  // the context, three.js gave it back by itself and re-uploaded the GL HUD's EMPTIED canvases): `lost` = no picture is drawn until the new
+  // view is up (the run itself ticks on — the clock's) · a loss → a WHOLE rebuild a moment later (or at once when the context comes back):
+  // a fresh canvas, the view, its pictures, THE GL HUD RE-BAKED from the page's sources, the sounds re-hung on its bus · a few tries, the
+  // no-GL line between them. `rebuilds` + `losses` = the tests' eyes.
+  let lost = false, lostT = 0, rebuilding = false, glTries = 0, glDown = null, rebuilds = 0, losses = 0;
   // THE SOUND (P3B — sfx.js on the site's shared audio engine; sound is POLISH: every one of these may stay null and the page drives)
   let snd = null, AE = null, SF = null, MU = null, MO = null, SS = null, ST = null, moodsIn = false;
   const readBest = () => { try { const b = o.best ? o.best.read() : null; best = Math.max(0, Math.floor((b && b.corners) || 0)); bestM = Math.max(0, Math.floor((b && b.metres) || 0)); } catch { best = 0; bestM = 0; } };
@@ -283,6 +291,10 @@ export function createStage(root, o = {}) {
   /** the run goes: its first tick now (the lab) or at `t0` (the cartridge's clock) */
   function go(t0) {
     setState('run'); armed = false; N[LAST] = 0; meter.n = 0;      // (the meter's frames are THIS run's: never the page's first second)
+    // P5B — THE BLANK SCORE's own cause (the owner's iPhone, found by e2e-sideways-rematch): the podium turns the GL HUD off (screen.js#showFinal
+    // → hudOff(true)) and nothing turned it back on — the console's PLAY AGAIN keeps the WARM stage, so every run after the first drew no
+    // score. A run ALWAYS shows its HUD.
+    hudOff = false;
     hint.hidden = true; outCard.hidden = true;
     shownSk = 0; shownSkL = 0; callL = 0;   // (P4D — HOT STREAK as shown)
     splitN = 0; shownPf = 0; shownGear = 0; HM.fill(-1);
@@ -495,7 +507,7 @@ export function createStage(root, o = {}) {
   let lookOwed = false;
   function paintLook() {
     // (P4B: never mid-run — a look's turn rebuilds pictures: it waits for the run's end, THE GAME LOOK's own rule)
-    if (!LAB && (state === 'run' || state === 'held' || state === 'go')) { lookOwed = true; return; }   // (the lab turns at once: the owner's A/B)
+    if (lost || (!LAB && (state === 'run' || state === 'held' || state === 'go'))) { lookOwed = true; return; }   // (the lab turns at once: the owner's A/B · P5B: a lost context's rebuild first)
     lookOwed = false;
     const l = wantLook();
     if (l === lookNow || !view || gone) return;
@@ -685,8 +697,7 @@ export function createStage(root, o = {}) {
     else if (N[TITLE_A] > 0) { N[TITLE_A] = Math.max(0, N[TITLE_A] - dt / 250); view.title(N[TITLE_A]); }
     // THE WAVE: at every GEAR UP the new neon pair runs up the bridge while the sky crossfades (the same two seconds) — view.bridgeFlash
     view.bridgeFlash(state === 'run' && K.gearTick >= 0 ? (K.t - K.gearTick) / FADE_TICKS : -1);
-    view.frame(D);
-    if (ghud) hudFrame();
+    if (!lost) { view.frame(D); if (ghud) hudFrame(); }   // (P5B — THE LOST CONTEXT: nothing drawn until the rebuilt view is up)
     const w2 = performance.now();
     if (snd) snd.frame(D, K, R.course);
     if (meter.pending && turned) {
@@ -701,7 +712,65 @@ export function createStage(root, o = {}) {
     if (BRK) { const sa = view.work[6]; N[F_UPD] = w1 - w0; N[F_BUILD] = sa > w1 && sa < w2 ? sa - w1 : w2 - w1; N[F_SUB] = sa > w1 && sa < w2 ? w2 - sa : 0; }
     // (THE SOFT LEVEL FIRST: the canvas's own sharpness is judged only once the soft pass + the glow are at their lowest — or pinned)
     if (pinTier < 0 && !pinDpr) { tiers.sample(now, N[WORK]); if (!softAuto || view.soft() === 0) tiers.tick(now); }
-    if (hudDirty && state !== 'run') hudBake();
+    if (hudDirty && state !== 'run' && !lost) hudBake();
+    if (lookOwed && state !== 'run' && state !== 'held' && state !== 'go' && !lost) paintLook();
+  }
+
+  // ---- P5B — THE LOST CONTEXT + THE LEAKS (FREEFALL's stage.js: lost → preventDefault → a rebuild a moment later; restored → at once)
+  /** the view's switches — ONE place: the first build and a rebuild make the same view */
+  const viewOpts = () => ({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water, cardBurst: q.get('cardburst') !== '0', bridgeAhead: q.get('bridge') !== 'old' });
+  /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
+  const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls });
+  /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
+  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });
+  const onLost = e => { e.preventDefault(); if (!lost) losses++; lost = true; if (!lostT && !rebuilding) lostT = setTimeout(rebuild, 1500); };
+  const onBack = () => { clearTimeout(lostT); lostT = 0; rebuild(); };
+  const watchGL = c => { c.addEventListener('webglcontextlost', onLost); c.addEventListener('webglcontextrestored', onBack); };
+  const offGL = c => { c.removeEventListener('webglcontextlost', onLost); c.removeEventListener('webglcontextrestored', onBack); };
+  /** a view + its GL HUD let go WHOLE: the HUD's quads + atlases, the view's targets + renderer, then the CONTEXT ITSELF (forceContextLoss —
+   *  never left for a collection: iOS counts every live context, and a page over its budget loses the one it is drawing with) */
+  function dropView(v, hd) {
+    try { if (hd) hd.dispose(); } catch { /* fine */ }
+    if (!v) return;
+    try { v.dispose(); } catch { /* fine */ }
+    try { v.renderer.forceContextLoss(); } catch { /* lost already */ }
+  }
+  async function rebuild() {
+    clearTimeout(lostT); lostT = 0;
+    if (gone || rebuilding || !car) return;
+    rebuilding = true; lost = true;
+    const old = view, soft = old ? old.soft() : -1;
+    offGL(canvas);
+    dropView(old, ghud); ghud = null; api.hud = null;
+    const c2 = h('canvas.sw-canvas'); canvas.replaceWith(c2); canvas = c2;
+    let nv = null;
+    try { nv = createView(viewOpts()); }
+    catch {
+      if (!glDown) { glDown = h('p.sw-nogl', 'This browser can’t draw the game (no WebGL).'); stage.append(glDown); }
+      rebuilding = false;
+      if (++glTries <= 8 && !gone) lostT = setTimeout(rebuild, 1500);
+      return;
+    }
+    if (glDown) { glDown.remove(); glDown = null; }
+    glTries = 0;
+    view = nv; api.view = nv; api.fx = nv.fx;
+    nv.setPaint(paint);
+    watchGL(canvas);
+    fit();
+    try { await nv.warm(lookNow || wantLook()); } catch { /* a picture that will not load: its plain stand-in */ }
+    if (gone || view !== nv) { rebuilding = false; return; }
+    if (soft >= 0) nv.soft(soft);
+    nv.setLook(lookNow || wantLook());
+    nv.reset(R.course); nv.settle(K.idx, 2); nv.best(bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1);
+    nv.title(N[TITLE_A]);
+    if (RIVALS.length) nv.ghosts(RIVALS.map(r => r.hex));
+    if (watchI >= 0) nv.paint(RIVALS[watchI].hex);
+    if (UP) { try { UP = uploadMeter(nv.gl()); } catch { UP = null; } }
+    if (HUD_GL) { try { ghud = createHud({ renderer: nv.renderer, src: hudSrc(), reduced: REDUCED }); api.hud = ghud; if (rivalList.length) ghud.rivals(rivalList); hudBake(); } catch { ghud = null; } }
+    if (snd && SF) { try { snd.end(); } catch { /* fine */ } try { snd = makeSound(); api.snd = snd; } catch { snd = null; } }
+    progs = nv.programs();
+    lost = false; rebuilding = false; rebuilds++;
+    el.dataset.gl = String(rebuilds);
     if (lookOwed && state !== 'run' && state !== 'held' && state !== 'go') paintLook();
   }
 
@@ -738,7 +807,7 @@ export function createStage(root, o = {}) {
       } catch { return null; }
     },
     /** the run's end is on screen → back to THE START LINE (a new road; the cartridge's next run asks its own GO) */
-    toTitle() { if (state === 'load') return; begin(); setState('ready'); hint.hidden = false; outCard.hidden = true; holdEl.hidden = true; runNote.hidden = true; readBest(); bestEl.textContent = best ? `best ${best}` : ''; fit(); },
+    toTitle() { if (state === 'load') return; hudOff = false; begin(); setState('ready'); hint.hidden = false; outCard.hidden = true; holdEl.hidden = true; runNote.hidden = true; readBest(); bestEl.textContent = best ? `best ${best}` : ''; fit(); },
     /** a host's hooks for the NEXT run (the cartridge's PLAY AGAIN keeps the warm stage: a new match's hooks) */
     hooks(o2) { Object.assign(o, o2); },
 
@@ -807,7 +876,7 @@ export function createStage(root, o = {}) {
     /** the GL HUD's record + its moments (the tests' eyes: HM [0] PERFECT's flash · [1] GEAR UP's · [2] the guide's fade, the picture's clock; −1 none) */
     hudRec: HR, hudMoments: HM,
     /** P4B — THE MATCH's rivals ([{ name, hex }]: their tags baked — at the match's start, never in a run) + how many are drawn */
-    hudRivals(list) { nRiv = Math.min(RIVALS_MAX, (list || []).length); if (ghud) ghud.rivals(list); },   // (before the HUD's bake: its names kept for it)
+    hudRivals(list) { rivalList = list || []; nRiv = Math.min(RIVALS_MAX, rivalList.length); if (ghud) ghud.rivals(rivalList); },   // (before the HUD's bake: its names kept for it — + here, for a rebuilt HUD)
     setNote(t) { noteEl.textContent = t || ''; noteEl.hidden = !t; },
     moveTo(host) { host.append(el); },
     /** P4A — THE LAB's SOUND SWITCH: the game's sound ON ↔ OFF (the site's own setting underneath — it stays the default on a fresh visit):
@@ -823,13 +892,17 @@ export function createStage(root, o = {}) {
       if (gone) return;
       gone = true; cancelAnimationFrame(raf); clearInterval(sunT); clearInterval(pingT); sig.abort(); if (offPad) { try { offPad(); } catch { /* fine */ } }
       try { if (snd) snd.end(); } catch { /* fine */ }
-      try { if (view) view.dispose(); } catch { /* fine */ }
+      // P5B — THE LEAKS: the GL HUD's quads + atlases, the view, and THE CONTEXT ITSELF given back now (a REMATCH mounts a new stage: the old
+      // context never waits for a collection — iOS counts every live one)
+      clearTimeout(lostT); offGL(canvas);
+      dropView(view, ghud); ghud = null; api.hud = null;
       el.replaceChildren();
     },
+    /** P5B — THE LOST CONTEXT, the tests' eyes: the losses seen, the rebuilds made, drawing now, the rebuild's tries */
+    gl: () => ({ lost, losses, rebuilds, rebuilding, tries: glTries, down: !!glDown }),
   };
   const hook = o.hook ? (window[o.hook] = api) : null;
   api.ready = (async () => {
-    let car, props, traffic;
     // THE SOUND (P3B): the shared engine, the game's sounds (+ the music on a page of its own) are asked for AT ONCE (beside the pictures);
     // the bytes are fetched + DECODED behind the opening — nothing is fetched, decoded or loaded in a run. Any of it failing = a silent game.
     const OWN_MUSIC = o.music !== 'console';
@@ -842,13 +915,14 @@ export function createStage(root, o = {}) {
     try { traffic = LAB && q.get('car') === 'box' ? boxTraffic() : await loadTraffic(); } catch { traffic = boxTraffic(); }
     if (!traffic.real) el.dataset.traffic = 'box';
     if (gone) return false;
-    try { view = createView({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water, cardBurst: q.get('cardburst') !== '0', bridgeAhead: q.get('bridge') !== 'old' }); }
+    try { view = createView(viewOpts()); }
     catch { el.replaceChildren(h('p.sw-nogl', 'This browser can’t draw the game (no WebGL).')); return false; }
     view.setPaint(paint);
     api.view = view; api.fx = view.fx;
+    watchGL(canvas);
     if (BRK || o.uploads) { try { UP = uploadMeter(view.gl()); } catch { UP = null; } }
     // P4B — THE GL HUD (the run's HUD drawn in the picture — hudgl.js): its sources are the page's own elements (hidden: css .sw-gl)
-    if (HUD_GL) { try { ghud = createHud({ renderer: view.renderer, src: { root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls }, reduced: REDUCED }); api.hud = ghud; } catch { ghud = null; } }
+    if (HUD_GL) { try { ghud = createHud({ renderer: view.renderer, src: hudSrc(), reduced: REDUCED }); api.hud = ghud; } catch { ghud = null; } }
     const ro = new ResizeObserver(() => { const w0 = stageW, h0 = stageH; stageW = stage.clientWidth; stageH = stage.clientHeight; fit(); if (ghud && ghud.baked && (w0 !== stageW || h0 !== stageH)) hudBake(); else if (!ghud) scoreBoxNow(); });
     ro.observe(stage); sig.signal.addEventListener('abort', () => ro.disconnect());
     stageW = stage.clientWidth; stageH = stage.clientHeight; fit();
@@ -888,7 +962,7 @@ export function createStage(root, o = {}) {
     if (await sounds) {
       try {
         await SF.whenReady(1500);
-        snd = SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });
+        snd = makeSound();
         api.snd = snd; api.sfx = SF; api.audio = AE; api.music = MU;
         // THE MUSIC by THE GAME LOOK (a page of its own — the lab, the test page: the shared music system's mood decks; the cartridge: the
         // console's station, by its MUSIC row) — it starts with the first tap (the shared unlock), under the car's sounds
