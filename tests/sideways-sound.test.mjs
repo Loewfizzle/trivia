@@ -368,6 +368,18 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
   assert.deepEqual(heard('near, a truck', () => bus.fire('near', { side: 1, kind: 4 })), ['near', 'horn-t'], 'the box truck\'s own horn');
   assert.deepEqual(heard('hit', () => { bus.fire('hit', { kind: 2 }); bus.fire('crash', { side: 1 }); }), ['carhit', 'rail', 'glass'], 'the crunch, then the clang + the glass');
   { const p = SFX.played().slice(-3); assert.ok(p[1].gain < MIX.rail && p[2].gain < MIX.glass, 'after a car hit the clang + the glass go softer'); }
+  // P4D — HOT STREAK: a level REACHED = its pop (NUCLEAR: THE BIG BANG) + the whoosh from ON FIRE · LOST = the fall, soft + quick · SNUFFED
+  // = the same, softer (only when a flame was burning) — no new file
+  assert.deepEqual(heard('streak hot', () => bus.fire('streak', { level: 1, was: 0, how: 1 })), ['pop1'], 'HOT: a pop');
+  assert.equal(SFX.played().at(-1).gain, MIX.streakUp[1]);
+  assert.deepEqual(heard('streak fire', () => bus.fire('streak', { level: 2, was: 1, how: 1 })), ['pop4', 'near'], 'ON FIRE: a big pop + the whoosh');
+  assert.deepEqual(heard('streak nuclear', () => bus.fire('streak', { level: 3, was: 2, how: 1 })), ['bang', 'near'], 'NUCLEAR: THE BIG BANG + the whoosh, low');
+  assert.ok(SFX.played().at(-1).rate < 0.8, 'the whoosh lower for NUCLEAR');
+  assert.deepEqual(heard('streak lost', () => bus.fire('streak', { level: 2, was: 3, how: 2 })), ['fall'], 'a level LOST: the fall');
+  { const p = SFX.played().at(-1); assert.ok(p.gain === MIX.cool && p.gain < MIX.fall * 0.3 && p.rate > 1.2, 'soft + quick'); }
+  assert.deepEqual(heard('streak snuff', () => bus.fire('streak', { level: 0, was: 2, how: 3 })), ['fall'], 'SNUFFED: the fall, softer');
+  assert.ok(SFX.played().at(-1).gain < MIX.cool);
+  assert.deepEqual(heard('streak snuff, no flame', () => bus.fire('streak', { level: 0, was: 0, how: 3 })), [], 'no flame burning: nothing to snuff');
   snd.frame(mkD(2, 0, 0, 14), K, C0);
   // the whole of it: nothing fetched, nothing decoded
   assert.equal(decodes, d0, 'NOTHING decodes in a run'); assert.equal(fetched.length, f0, 'nothing is fetched in a run');
@@ -467,7 +479,7 @@ test('THE LAB (as source): the shared engine + the sounds + the music arrive beh
   assert.match(lab, /AE\.installAudio\(\); SF\.fetchSounds\(\);/, 'the shared unlock (the first tap) + the bytes, as the page opens');
   assert.match(lab, /await SF\.whenReady\(1500\);/, 'every sound is decoded BEFORE the page says TAP TO DRIVE');
   assert.ok(lab.indexOf('await SF.whenReady(1500);') < lab.lastIndexOf("setState('ready');"), '… before the first drive (the opening\'s own ready)');
-  assert.match(lab, /snd = SF\.createSound\(\{ fx: view\.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: \{ duck: MU\.duckMusic, level: MU\.musicDuckLevel \} \}\);/);
+  assert.match(lab, /snd = SF\.createSound\(\{ fx: view\.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: \{ duck: MU\.duckMusic, level: MU\.musicDuckLevel, tone: MU\.filterMusic \} \}\);/, 'P4D: + the music\'s low-pass (HOT STREAK\'s sweep)');
   assert.match(lab, /if \(snd\) snd\.frame\(D, K, R\.course\);/, 'a frame of the sound after the picture\'s');
   assert.match(lab, /MU\.playMusic\(musicFor\(l\)\[0\]\);/, 'the music by THE GAME LOOK (the decks are in before it is asked for: the fallback song is never fetched)');
   assert.match(lab, /MU\.setListProvider\(`mood:\$\{md\}`,/, 'the mood stations\' decks (the shared music system)');

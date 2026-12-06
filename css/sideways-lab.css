@@ -29,6 +29,23 @@
 @keyframes sw-pf-b { 0% { opacity: 0; transform: scale(1.7); } 14% { opacity: 1; transform: scale(1); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.96); } }
 .sw-tally { min-height: 16px; font-family: var(--font-display); font-weight: 700; font-size: 13px; line-height: 16px; letter-spacing: 0.26em; padding-left: 0.26em; contain: layout paint style; }
 .sw-tally:empty { visibility: hidden; }
+/* P4D — HOT STREAK: "STREAK n" under the tally while the streak is HOT or more (a warm orange, the HUD's hard dark edge) */
+.sw-streak { min-height: 16px; margin-top: 2px; font-family: var(--font-display); font-weight: 800; font-size: 13px; line-height: 16px; letter-spacing: 0.26em; padding-left: 0.26em; color: #ffb347; contain: layout paint style; }
+.sw-streak:empty { visibility: hidden; }
+/* … its CALLOUT as a level is REACHED — PERFECT's flash (0.85 s), in GEAR UP's place (the GL HUD lets GEAR UP's word win): HOT + ON FIRE
+   smaller, NUCLEAR as big as GEAR UP; white-hot letters, the hard dark edge, a fire glow that grows with the level */
+.sw-flash { position: relative; }
+.sw-skc { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); height: 30px; font-family: var(--font-display); font-weight: 900; line-height: 30px; letter-spacing: 0.2em; padding-left: 0.2em; white-space: nowrap; opacity: 0; will-change: transform, opacity;
+  text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 0 14px rgba(255, 120, 30, 0.9), 0 0 26px rgba(255, 60, 20, 0.55); }
+.sw-skc.is-1 { font-size: 19px; color: #ffe2a8; }
+.sw-skc.is-2 { font-size: 21px; color: #ffd08a; }
+.sw-skc.is-3 { font-size: 27px; color: #fff7dc;
+  text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 0 16px rgba(255, 196, 60, 0.95), 0 0 34px rgba(255, 70, 20, 0.75); }
+/* (the DOM HUD — `?hud=dom`: the flash is the element's own animation, two names taking turns as PERFECT's) */
+.sw-skc[data-k='a'] { animation: sw-skc-a 0.85s ease-out both; }
+.sw-skc[data-k='b'] { animation: sw-skc-b 0.85s ease-out both; }
+@keyframes sw-skc-a { 0% { opacity: 0; transform: translateX(-50%) scale(1.7); } 14% { opacity: 1; transform: translateX(-50%) scale(1); } 70% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(0.96); } }
+@keyframes sw-skc-b { 0% { opacity: 0; transform: translateX(-50%) scale(1.7); } 14% { opacity: 1; transform: translateX(-50%) scale(1); } 70% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(0.96); } }
 
 /* ---- before the first tap */
 /* THE TITLE SCREEN (P2C; laid out again in P3A): THE LOGO up top, the car clear in the middle, and BELOW THE CAR — how to play (two
@@ -99,6 +116,8 @@
   /* (PERFECT still shows — a plain fade, no zoom) */
   @keyframes sw-pf-a { 0% { opacity: 0; } 14% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes sw-pf-b { 0% { opacity: 0; } 14% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes sw-skc-a { 0% { opacity: 0; } 14% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes sw-skc-b { 0% { opacity: 0; } 14% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
 }
 /* P3B — THE SOUND: the panel's SOUND line + its switch (the site's own sound setting — a plain rectangle, as every switch of the panel) */
 .sw-snd { color: #e9e4ff; }
@@ -134,6 +153,7 @@
 .sw-gearw { height: 30px; margin-top: 4px; font-family: var(--font-display); font-weight: 900; font-size: 26px; line-height: 30px; letter-spacing: 0.2em; padding-left: 0.2em; color: #fff; opacity: 0;
   text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 0 16px rgba(118, 20, 245, 0.95), 0 0 30px rgba(195, 161, 255, 0.6); }
 .sw-gl .sw-gearw { opacity: 1; }
+.sw-gl .sw-skc { opacity: 1; will-change: auto; }   /* (P4D: a source of the GL HUD's look — painted whole, flashed in the picture) */
 /* THE MATCH (P4B): the clock of the last 30 s (top left, under the corner button) · a rival's name tag (its own paint, a near-black rim) ·
    an edge marker's gap — all three only sources (out of the column's flow) */
 .sw-clock, .sw-tag, .sw-mark { position: absolute; left: 0; top: 0; white-space: nowrap; color: #fff;

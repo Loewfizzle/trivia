@@ -18,6 +18,7 @@
 // + THE UPLOAD METER (the bytes + calls handed to the GPU a frame) · the A/B switches, each turning ONE moving system off, named at the
 // head of the line: `?road=static` · `?skid=0` · `?trails=0` · `?fx=0` (the sprites) · `?fire=0` (THE FIRE whole — P3A's old `?fx=0`) ·
 // `?chase=0` · `?clouds=0` · `?water=0` · `?hud=0` (no HTML over the canvas in a run) · `?gear=shift|shift-b|blowoff|none` (the sound).
+// P4D — `?streak=hot|fire|nuclear` (the lab + the test page — never a clocked run): HOT STREAK's look held at that level the whole run.
 import { h } from '../../ui/dom.js';
 import { createRun, resetRun, tick, step, copyCar, createCar, replay, resultOf, logOf, tuneOf, inputOf, ST_RUN, ST_OUT } from './engine.js';
 import { createBot, SKILLS } from './bot.js';
@@ -26,7 +27,7 @@ import { loadCar, boxCar } from './car.js';
 import { loadProps, boxProps } from './props.js';
 import { loadTraffic, boxTraffic } from './cars.js';
 import { carPose } from './traffic.js';
-import { FP, A16, TICK_HZ, START_AT, PER_M, IN_NONE, IN_LEFT, IN_RIGHT, RULE_SETS, MATCH_CAP_TICKS } from './tuning.js';
+import { FP, A16, TICK_HZ, START_AT, PER_M, IN_NONE, IN_LEFT, IN_RIGHT, RULE_SETS, MATCH_CAP_TICKS, STREAK } from './tuning.js';
 import { createGhost, resetGhost, feedGhost, stepGhost, stepWatch, stopWatch, paintOf, GHOST_A, GHOST_NEAR_A, NEAR_M, WATCH_DELAY } from './ghosts.js';
 import { MARK_TOP, MARK_FOOT } from './hudgl.js';
 import { MASK } from './course.js';
@@ -78,11 +79,13 @@ export function createStage(root, o = {}) {
   // P4B — `?gearvol=` (the lab + the test page): GEAR UP's level by ear, a dB offset (−12 … +12) on the whole moment
   const GEAR_DB = q.get('gearvol') != null && Number.isFinite(Number(q.get('gearvol'))) ? Math.max(-12, Math.min(12, Number(q.get('gearvol')))) : 0, GEAR_GAIN = gearVol(GEAR_DB);
   const FPS = q.get('fps') === '2' ? 2 : q.get('fps') === '1' ? 1 : 0, BRK = FPS === 2, HUD0 = off('hud');
+  // P4D — `?streak=hot|fire|nuclear` (the lab + the test page, never the cartridge's clocked run): HOT STREAK's LOOK held at a level (the count stays the run's)
+  const PIN_SK = !CLOCKED ? Math.max(0, ['', 'hot', 'fire', 'nuclear'].indexOf(q.get('streak') || '-')) : 0;
   // P4B — THE HUD IN THE 3D VIEW (hudgl.js — the hitch hunt's one help): drawn in the picture by default; `?hud=dom` = P4A's HTML HUD (the A/B) · `?hud=0` = none
   const HUD_DOM = q.get('hud') === 'dom', HUD_GL = !HUD0 && !HUD_DOM;
   // THE A/B SWITCHES (P4A — THE HITCH HUNT): each ONE moving system off; named at the head of the `?fps=` line (a screenshot says which were on)
   const AB = Object.freeze({ road: ROAD, skid: !off('skid'), trails: !off('trails'), parts: !off('fx'), fire: !off('fire'), chase: !off('chase'), clouds: !off('clouds'), water: !off('water'), hud: !HUD0, hudMode: HUD0 ? 'off' : HUD_DOM ? 'dom' : 'gl' });
-  const AB_LINE = (() => { const s = [AB.road ? `road ${AB.road}` : '', AB.skid ? '' : 'skid 0', AB.trails ? '' : 'trails 0', AB.parts ? '' : 'fx 0', AB.fire ? '' : 'fire 0', AB.chase ? '' : 'chase 0', AB.clouds ? '' : 'clouds 0', AB.water ? '' : 'water 0', AB.hud ? (HUD_DOM ? 'hud dom' : '') : 'hud 0', GEAR !== 'shift' ? `gear ${GEAR}` : '', GEAR_DB ? `gearvol ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB}` : '', pinDpr ? `dpr ${pinDpr}` : '', pinTier >= 0 ? `tier ${pinTier}` : ''].filter(Boolean); return s.length ? `AB ${s.join(' · ')} — ` : 'AB all on — '; })();
+  const AB_LINE = (() => { const s = [AB.road ? `road ${AB.road}` : '', AB.skid ? '' : 'skid 0', AB.trails ? '' : 'trails 0', AB.parts ? '' : 'fx 0', AB.fire ? '' : 'fire 0', AB.chase ? '' : 'chase 0', AB.clouds ? '' : 'clouds 0', AB.water ? '' : 'water 0', AB.hud ? (HUD_DOM ? 'hud dom' : '') : 'hud 0', GEAR !== 'shift' ? `gear ${GEAR}` : '', GEAR_DB ? `gearvol ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB}` : '', PIN_SK ? `streak ${['', 'hot', 'fire', 'nuclear'][PIN_SK]}` : '', pinDpr ? `dpr ${pinDpr}` : '', pinTier >= 0 ? `tier ${pinTier}` : ''].filter(Boolean); return s.length ? `AB ${s.join(' · ')} — ` : 'AB all on — '; })();
   const CALM = LAB && q.get('cam') === 'calm';
   /** `?gear=soft` (the lab) — the GEAR UP wave's front as soft as P2C had it (P3A: the bridge's flash is bright by default) */
   const SOFT = LAB && q.get('gear') === 'soft';
@@ -100,8 +103,11 @@ export function createStage(root, o = {}) {
   // P4B — GEAR UP's word (it flashes under the tally at a GEAR UP) + THE MATCH's pieces: the clock of the last 30 s, a rival's name tag, an
   // edge marker's gap. With the HUD in the 3D view these are only the SOURCES of its look (hidden — css .sw-gl): never written in a run
   const gearEl = h('b.sw-gearw', { 'aria-hidden': 'true' }, 'GEAR UP');
+  // P4D — HOT STREAK: "STREAK n" under the tally (while ≥ 3) + the callout as a level is REACHED (HOT · ON FIRE smaller · NUCLEAR) in GEAR UP's place
+  const streakEl = h('span.sw-streak', { 'aria-hidden': 'true' }, HUD_GL ? 'STREAK 0' : '');
+  const callEls = [h('b.sw-skc.is-1', { 'aria-hidden': 'true' }, 'HOT'), h('b.sw-skc.is-2', { 'aria-hidden': 'true' }, 'ON FIRE'), h('b.sw-skc.is-3', { 'aria-hidden': 'true' }, 'NUCLEAR')];
   const clockEl = h('span.sw-clock', { 'aria-hidden': 'true' }, '0:00'), tagEl = h('span.sw-tag', { hidden: true, 'aria-hidden': 'true' }, 'NAME'), markEl = h('span.sw-mark', { 'aria-hidden': 'true' }, '+0');
-  const hud = h('div.sw-hud', h('div.sw-corners', numEl, capEl, pfEl, tallyEl, gearEl), clockEl, tagEl, markEl);
+  const hud = h('div.sw-hud', h('div.sw-corners', numEl, capEl, pfEl, tallyEl, streakEl, h('div.sw-flash', gearEl, ...callEls)), clockEl, tagEl, markEl);
   // THE TITLE SCREEN (P2C; laid out again in P3A): THE LOGO up top (the view draws it over its dark band — this is its place on the
   // page + its name for a reader), the car parked on the start line, clear in the middle, and BELOW THE CAR: how to play (two lines), ONE
   // bar in SIDEWAYS's ELECTRIC VIOLET (the shell's end-screen bar — a rounded rectangle, never a pill; a tap anywhere drives too), the
@@ -157,8 +163,10 @@ export function createStage(root, o = {}) {
   const CK = new Int32Array(8), HT = new Int32Array(Math.max(1, HOLDS));
   // P4B — THE GL HUD's record (hudgl.js#HUD) + the rivals' (RIV a rival) + its moments (the picture's clock, s: PERFECT's flash · GEAR UP's ·
   // the guide's fade) — ONE typed array each, for ever
-  const HR = new Float64Array(HUD.n), RV = new Float64Array(RIV.n * RIVALS_MAX), HM = new Float64Array(4).fill(-1), PF_AT = 0, GEAR_AT = 1, SPLIT_AT = 2;
+  const HR = new Float64Array(HUD.n), RV = new Float64Array(RIV.n * RIVALS_MAX), HM = new Float64Array(4).fill(-1), PF_AT = 0, GEAR_AT = 1, SPLIT_AT = 2, SK_AT = 3;
   let ghud = null, hudOff = false, hudDirty = false, nRiv = 0, shownGear = 0;
+  // P4D — HOT STREAK as shown: the count (0 = none: under HOT) · its level (the pin's at least) · the callout's level · the DOM HUD's flash turn
+  let shownSk = 0, shownSkL = 0, callL = 0, callK = 0;
   // P4B — THE MATCH: on/off · this page's clock at tick 0 (0 = not adopted) · a spectator (no run of my own) · the rule set's table ·
   // the rivals (ghosts.js — their cars on MY shared road) + their names / seats / paints · whom I watch (−1 none) · THE CAP reached
   let MATCH = false, matchT0 = 0, spectate = false, T_RUN = null, capped = false, watchI = -1, watchCar = null;
@@ -269,14 +277,16 @@ export function createStage(root, o = {}) {
     if (view) { view.reset(R.course); view.settle(K.idx, settled ? 2 : 60); settled = true; view.best(bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1); }
     D[DRAWN.out] = 0; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from;
     D[DRAWN.run] = 0; D[DRAWN.held] = 0; D[DRAWN.pf] = 0; D[DRAWN.gears] = 0; D[DRAWN.ot] = 0; D[DRAWN.tick] = 0; D[DRAWN.ft] = 0; D[DRAWN.hid] = -1; D[DRAWN.otick] = 0; D[DRAWN.nm] = 0; D[DRAWN.lat] = 0; D[DRAWN.hw] = R.course.pw[K.idx & MASK] / FP;
+    D[DRAWN.sk] = 0; D[DRAWN.skl] = 0; D[DRAWN.skw] = 0; shownSk = 0; shownSkL = 0; callL = 0;
     D[X] = K.x / FP; D[Y] = K.y / FP; D[H] = K.h * RAD_A; D[V] = K.v * RAD_A; D[DRAWN.idx] = K.idx;
   }
   /** the run goes: its first tick now (the lab) or at `t0` (the cartridge's clock) */
   function go(t0) {
     setState('run'); armed = false; N[LAST] = 0; meter.n = 0;      // (the meter's frames are THIS run's: never the page's first second)
     hint.hidden = true; outCard.hidden = true;
+    shownSk = 0; shownSkL = 0; callL = 0;   // (P4D — HOT STREAK as shown)
     splitN = 0; shownPf = 0; shownGear = 0; HM.fill(-1);
-    if (!HUD_GL) { splitEl.classList.remove('is-gone'); tallyEl.textContent = ''; delete pfEl.dataset.k; }
+    if (!HUD_GL) { splitEl.classList.remove('is-gone'); tallyEl.textContent = ''; delete pfEl.dataset.k; streakEl.textContent = ''; for (const c of callEls) delete c.dataset.k; }
     N[T0] = t0 > 0 ? t0 : performance.now(); CK[0] = 0;
     if (view) progs = view.programs();
     if (o.onRun) { try { o.onRun(R); } catch { /* the host's own business */ } }
@@ -323,7 +333,7 @@ export function createStage(root, o = {}) {
     if (r.distance > bestM) bestM = r.distance;
     if (o.best && o.best.write) { try { o.best.write(best, bestM); } catch { /* fine */ } }
     outNum.textContent = String(r.corners);
-    outCap.textContent = `${r.corners} CORNER${r.corners === 1 ? '' : 'S'} · ${r.perfects} PERFECT${r.perfects === 1 ? '' : 'S'}`;
+    outCap.textContent = `${r.corners} CORNER${r.corners === 1 ? '' : 'S'} · ${r.perfects} PERFECT${r.perfects === 1 ? '' : 'S'}${r.streak >= STREAK.at[0] ? ` · BEST STREAK ${r.streak}` : ''}`;
     outSub.textContent = `${(r.outTick / TICK_HZ).toFixed(1)} s · ${r.distance} m · best ${best}`;
     // (P4B — THE CAP: no crash — the car stands where 4:00 found it; THE BELL · TIME'S UP)
     if (capped) { D[DRAWN.out] = 0; D[DRAWN.run] = 0; D[DRAWN.held] = 0; if (snd && snd.bell) snd.bell(); }
@@ -506,6 +516,7 @@ export function createStage(root, o = {}) {
     HR[HUD.pf] = shownPf;
     HR[HUD.pfT] = HM[PF_AT] >= 0 ? N[CLOCK] - HM[PF_AT] : -1;
     HR[HUD.gearT] = HM[GEAR_AT] >= 0 ? N[CLOCK] - HM[GEAR_AT] : -1;
+    HR[HUD.sk] = shownSk; HR[HUD.skL] = callL; HR[HUD.skT] = HM[SK_AT] >= 0 ? N[CLOCK] - HM[SK_AT] : -1;   // (P4D — HOT STREAK)
     // (the guide: whole in a run until the fourth press, then a 0.6 s ease out — the page's own transition)
     if (st !== 'run') HR[HUD.split] = 0;
     else if (HM[SPLIT_AT] < 0) HR[HUD.split] = 1;
@@ -536,7 +547,7 @@ export function createStage(root, o = {}) {
       const W = stepWatch(RIVALS[watchI].G, Math.floor(tau) - WATCH_DELAY);
       D[X] = W.x / FP; D[Y] = W.y / FP; D[H] = W.h * RAD_A; D[V] = W.v * RAD_A; D[DRAWN.idx] = W.idx; D[DRAWN.spd] = W.spd / FP * TICK_HZ;
       D[DRAWN.out] = 0; D[DRAWN.run] = W.st === ST_RUN ? 1 : 0; D[DRAWN.held] = W.inp ? 1 : 0; D[DRAWN.lat] = W.lat / FP; D[DRAWN.hw] = R.course.pw[W.idx & MASK] / FP;
-      D[DRAWN.tick] = W.t; D[DRAWN.pf] = W.pf; D[DRAWN.gears] = W.stage; D[DRAWN.ot] = 0; D[DRAWN.ft] = W.t;
+      D[DRAWN.tick] = W.t; D[DRAWN.pf] = W.pf; D[DRAWN.gears] = W.stage; D[DRAWN.ot] = 0; D[DRAWN.ft] = W.t; D[DRAWN.sk] = 0; D[DRAWN.skl] = 0;
       if (pinStage < 0) { D[DRAWN.stage] = W.stage + T.from; D[DRAWN.fade] = W.gearTick < 0 ? 1 : Math.min(1, (W.t - W.gearTick) / FADE_TICKS); }
     }
     const cx = D[X], cy = D[Y], mine = watchI < 0 && !spectate && (state === 'run' || state === 'held');
@@ -553,7 +564,7 @@ export function createStage(root, o = {}) {
     const tau = worldTau(performance.now()), left = (MATCH_CAP_TICKS - tau) / TICK_HZ, ref = watchI >= 0 ? watchCar : K;
     const driving = watchI >= 0 || (!spectate && (state === 'run' || state === 'held'));
     HR[HUD.clock] = driving && tau >= 0 && left <= 30 && left > 0 ? left : -1;
-    if (watchI >= 0) { const W = RIVALS[watchI].G.watch; HR[HUD.num] = W.corners; HR[HUD.pf] = W.pf; }
+    if (watchI >= 0) { const W = RIVALS[watchI].G.watch; HR[HUD.num] = W.corners; HR[HUD.pf] = W.pf; HR[HUD.sk] = 0; HR[HUD.skT] = -1; }   // (P4D: a ghost's run has no streak — only YOURS burns)
     const refC = watchI >= 0 ? RIVALS[watchI].G.watch.corners : K.corners;
     for (let i = 0; i < RIVALS.length; i++) {
       const o2 = i * RIV.n, G = RIVALS[i].G;
@@ -624,6 +635,13 @@ export function createStage(root, o = {}) {
       if (K.pf !== shownPf) { shownPf = K.pf; HM[PF_AT] = N[CLOCK]; if (HUD_DOM) { tallyEl.textContent = String(shownPf) + ' PERFECT'; pfEl.dataset.k = shownPf & 1 ? 'a' : 'b'; N[DOM_AT] = performance.now(); } }
       // GEAR UP (P4B): its word flashes under the tally
       if (K.stage !== shownGear) { shownGear = K.stage; if (K.stage > 0) HM[GEAR_AT] = N[CLOCK]; }
+      // P4D — HOT STREAK (streak.js — stepped with every tick: R.sk): its level (the `?streak=` pin's at least) + the count shown while ≥ HOT
+      {
+        const sk = R.sk, l = PIN_SK > sk.lvl ? PIN_SK : sk.lvl, show = l > 0 ? (PIN_SK && sk.n < STREAK.at[PIN_SK - 1] ? STREAK.at[PIN_SK - 1] : sk.n) : 0;
+        if (l > shownSkL) { HM[SK_AT] = N[CLOCK]; callL = l; if (HUD_DOM) { callK++; for (let i = 0; i < 3; i++) { if (i === l - 1) callEls[i].dataset.k = callK & 1 ? 'a' : 'b'; else delete callEls[i].dataset.k; } N[DOM_AT] = performance.now(); } }
+        shownSkL = l;
+        if (show !== shownSk) { shownSk = show; if (HUD_DOM) { streakEl.textContent = show ? 'STREAK ' + String(show) : ''; N[DOM_AT] = performance.now(); } }
+      }
       { const sl = K.h - K.v < 0 ? K.v - K.h : K.h - K.v; if (K.st === ST_RUN && sl > SH[1] && K.t > 90) { SH[1] = sl; SH[0] = K.t; } }   // (the hero frame's moment: a number, no record)
       if (o.onFrame) o.onFrame();
       if (MATCH && K.st === ST_RUN && K.t >= MATCH_CAP_TICKS) capped = true;
@@ -639,6 +657,7 @@ export function createStage(root, o = {}) {
       D[DRAWN.idx] = K.idx; D[DRAWN.spd] = K.spd / FP * TICK_HZ; D[DRAWN.out] = 0;
       D[DRAWN.run] = 1; D[DRAWN.held] = hNow ? 1 : 0; D[DRAWN.lat] = (K.lat + (S.lat - K.lat) * a) / FP; D[DRAWN.hw] = R.course.pw[K.idx & MASK] / FP; D[DRAWN.tick] = K.t; D[DRAWN.pf] = K.pf; D[DRAWN.gears] = K.stage;
       D[DRAWN.ft] = K.t + a; D[DRAWN.nm] = K.nm; D[DRAWN.nms] = K.nmSide; D[DRAWN.nmk] = K.nmKind;   // (P4C — TRAFFIC's clock + THE NEAR MISS)
+      D[DRAWN.sk] = shownSk; D[DRAWN.skl] = shownSkL; D[DRAWN.skw] = R.sk.why;   // (P4D — HOT STREAK: the look's level)
       if (pinStage < 0) { D[DRAWN.stage] = K.stage + T.from; D[DRAWN.fade] = K.gearTick < 0 ? 1 : Math.min(1, (K.t - K.gearTick + a) / FADE_TICKS); }
       if (hNow && a > 0.02) turned = true;
     } else if (state === 'out' || state === 'crash' || state === 'end') {
@@ -682,6 +701,8 @@ export function createStage(root, o = {}) {
     state: () => state, seed: () => seed, result: () => result, run: () => R, holdTicks: () => Array.from(HT.subarray(0, CK[1])), unstamped: () => CK[7] === 1,
     view: null, fx: null, snd: null, sfx: null, warmed: false, last: null,
     best: () => ({ corners: best, metres: bestM }),
+    /** P4D — HOT STREAK, the tests' eyes: the run's count (streak.js) + what the look + the HUD show */
+    streak: () => ({ n: R.sk.n, lvl: R.sk.lvl, best: R.sk.best, ups: R.sk.ups, downs: R.sk.downs, resets: R.sk.resets, shown: shownSk, level: shownSkL, call: callL, pin: PIN_SK }),
     soft: () => ({ level: view ? view.soft() : -1, auto: softAuto, late: softI[0], steps: softI[1], cadence: N[CAD] }), gpuLate,
     stutterLine, soundLine, fpsLine: () => fpsA.data,
     uploads: () => (UP ? UP.read() : null), uploadsReset: () => { if (UP) UP.reset(); },
@@ -817,7 +838,7 @@ export function createStage(root, o = {}) {
     api.view = view; api.fx = view.fx;
     if (BRK || o.uploads) { try { UP = uploadMeter(view.gl()); } catch { UP = null; } }
     // P4B — THE GL HUD (the run's HUD drawn in the picture — hudgl.js): its sources are the page's own elements (hidden: css .sw-gl)
-    if (HUD_GL) { try { ghud = createHud({ renderer: view.renderer, src: { root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl }, reduced: REDUCED }); api.hud = ghud; } catch { ghud = null; } }
+    if (HUD_GL) { try { ghud = createHud({ renderer: view.renderer, src: { root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls }, reduced: REDUCED }); api.hud = ghud; } catch { ghud = null; } }
     const ro = new ResizeObserver(() => { const w0 = stageW, h0 = stageH; stageW = stage.clientWidth; stageH = stage.clientHeight; fit(); if (ghud && ghud.baked && (w0 !== stageW || h0 !== stageH)) hudBake(); });
     ro.observe(stage); sig.signal.addEventListener('abort', () => ro.disconnect());
     stageW = stage.clientWidth; stageH = stage.clientHeight; fit();
@@ -848,7 +869,8 @@ export function createStage(root, o = {}) {
     if (ghud) {
       if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { /* the fallback font, then once more */ } }
       hudBake();
-      if (ghud.baked) { HR[HUD.on] = 1; ghud.frame(HR, RV, 0, stageW, stageH); HR[HUD.on] = 0; await new Promise(r => requestAnimationFrame(r)); view.frame(D); }
+      // (P4D: the warm frame shows the STREAK line + a callout too — every piece's quads + pictures drawn once behind the opening)
+      if (ghud.baked) { HR[HUD.on] = 1; HR[HUD.sk] = STREAK.at[2]; HR[HUD.skL] = 3; HR[HUD.skT] = 0.3; HR[HUD.pf] = 1; HR[HUD.pfT] = 0.3; ghud.frame(HR, RV, 0, stageW, stageH); HR.fill(0); HR[HUD.skT] = -1; HR[HUD.pfT] = -1; HR[HUD.gearT] = -1; await new Promise(r => requestAnimationFrame(r)); view.frame(D); }
     }
     await new Promise(r => requestAnimationFrame(r));
     if (gone) return false;
@@ -856,7 +878,7 @@ export function createStage(root, o = {}) {
     if (await sounds) {
       try {
         await SF.whenReady(1500);
-        snd = SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: { duck: MU.duckMusic, level: MU.musicDuckLevel } });
+        snd = SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });
         api.snd = snd; api.sfx = SF; api.audio = AE; api.music = MU;
         // THE MUSIC by THE GAME LOOK (a page of its own — the lab, the test page: the shared music system's mood decks; the cartridge: the
         // console's station, by its MUSIC row) — it starts with the first tap (the shared unlock), under the car's sounds

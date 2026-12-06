@@ -20,6 +20,9 @@
 .sw-ec-n[data-dg='4'], .sw-ec-n[data-dg='5'] { font-size: 72px; }
 .sw-ec-cap { font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: 0.36em; padding-left: 0.36em; color: #d9c8ff; }
 .sw-ec-pf { margin-top: 4px; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: 0.2em; padding-left: 0.2em; color: #ffc83c; }
+/* P4D — HOT STREAK's line with the run's stats (hidden under 3): a warm orange */
+.sw-ec-sk { margin-top: 2px; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: 0.2em; padding-left: 0.2em; color: #ff9f4a; }
+.sw-ec-sk:empty { display: none; }
 .sw-ec-best { margin-top: 10px; font-size: 15px; font-weight: 700; letter-spacing: 0.12em; color: #e9e3ff; }
 .sw-ec-best.is-new { color: #ffc83c; font-size: 18px; }
 .sw-ec-avg, .sw-ec-chk, .sw-ec-would { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: #bdb4dc; }

@@ -68,7 +68,21 @@ export const MIX = Object.freeze({
   // THE MUSIC: under the car while it drives (a share of the listener's own music level), whole on the start line + the OUT card;
   // it DUCKS under GEAR UP + the crash — [the level, seconds it stays down], in over DUCK_IN, back over DUCK_OUT
   music: 0.72, duckGear: Object.freeze([0.34, 0.6]), duckCrash: Object.freeze([0.3, 2.3]), duckIn: 0.12, duckOut: 0.9,   // (P4B: GEAR UP's duck ≈ 0.6 s, deeper)
+  // P4D — HOT STREAK (no new file: the backfires, THE BIG BANG, the whoosh, the fall): a level REACHED = HOT a pop · ON FIRE a big pop +
+  // the whoosh · NUCLEAR THE BIG BANG + the whoosh, low; a level LOST = the fall, soft + quick (pitched up); a SNUFF (a scrape put the
+  // flame out) = the same, softer. THE MUSIC OPENS UP from ON FIRE: a small LIFT of its level while the car drives (the shared engine's
+  // low-pass is already wide open in a run — filterMusic can only darken it, so the opening is a quick SWEEP: STREAK_SND)
+  streakUp: Object.freeze([0, 0.5, 0.7, 1.0]),   // by the level reached: HOT −16.6 · ON FIRE −13.6 · NUCLEAR (backfire-2) −7.5 dB
+  streakWhoosh: 0.5,                     // −19 dB, under the bang
+  cool: 0.3,                             // the fall at −24.5 dB: heard, small — a breath out
+  snuff: 0.2,                            // −28 dB
+  musicFire: 0.84, musicNuke: 0.94,      // the music under the car: 0.72 → 0.84 ON FIRE → 0.94 NUCLEAR (a share of the listener's own level)
 });
+/** P4D — HOT STREAK's sounds: the fall's pitch for a level lost · a snuff · the whoosh's pitch by the level reached (lower = bigger) ·
+ *  THE MUSIC's SWEEP when ON FIRE / NUCLEAR is reached: down to `hz` in `in` s, held `hold` s, open again over `out` s */
+export const STREAK_SND = Object.freeze({ coolRate: 1.3, snuffRate: 1.6, whoosh: Object.freeze([1, 1, 0.86, 0.72]), hz: 700, in: 0.04, hold: 0.09, out: 1.1 });
+/** the music's level under the car at a streak level (0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR) */
+export const streakMusic = lvl => (lvl >= 3 ? MIX.musicNuke : lvl >= 2 ? MIX.musicFire : MIX.music);
 /** a soft limiter after the game's own sounds (FREEFALL's): a bang over a GEAR UP never clips */
 export const LIMITER = Object.freeze({ threshold: -8, knee: 6, ratio: 8, attack: 0.002, release: 0.16 });
 export const TRIM = 0.8;
@@ -160,7 +174,7 @@ export function admit(slots, pri, max = VOICES) {
 }
 
 /** THE EVENTS the sounds hang on (fx.js's bus) + the one the lab's own count gives (`corner`) — the panel's SOUND line names each */
-export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'corner']);
+export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'corner']);
 /** P4C — THE NEAR MISS's horn: never twice within `gap` seconds (a pass in a cluster whooshes, it does not honk every time); the horn
  *  comes `delay` s after the whoosh (the car you passed, behind you now), the box truck's own horn for a truck (kind 4); the whoosh pans
  *  to the side the car was on (`pan`) */

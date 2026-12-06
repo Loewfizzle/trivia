@@ -131,7 +131,7 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
   assert.equal(fx.split('new THREE.ShaderMaterial(').length - 1, 4, 'four materials: the sprites + their twin, the ribbons + their twin (a twin has ITS OWN)');
   // the ribbons: the skids (each wheel's mark glows in ITS SIDE's colour by night) + the tail lamps' light trails, longer with speed
   assert.match(fx, /const k = q < SKID \* 2 \? q % 2 : 2;/); assert.match(fx, /light = \(vK < 0\.5 \? uA : uB\) \* uNight \* 0\.85 \* young \* young;/);
-  assert.match(fx, /N\[FXN\.trail\] = 0\.14 \+ 0\.36 \* Math\.max\(0, Math\.min\(1, \(spd - 22\) \/ 11\)\);/, 'the trails: longer with speed');
+  assert.match(fx, /N\[FXN\.trail\] = Math\.min\(0\.78, \(0\.14 \+ 0\.36 \* Math\.max\(0, Math\.min\(1, \(spd - 22\) \/ 11\)\)\) \* STREAK_TRAIL\[I\[22\]\]\);/, 'the trails: longer with speed (P4D: + with the streak, never past the ring\'s 0.8 s)');
   // THE RULE: nothing ever covers the road ahead — smoke + flame are born at the car's rear, embers beside the deck or below it
   assert.match(fx, /const ha = C\.ph\[m\] \* RAD_A, side = rnd\(\) < 0\.5 \? -1 : 1, off = \(C\.pw\[m\] \/ FP \+ 3\.4 \+ rnd\(\) \* 13\) \* side;/, 'an ember: outside the barrier of ITS piece of road');
   assert.match(fx, /const tz = car\.tail\[0\]\[2\] \+ 0\.25,/, 'the flame: at the exhausts');
@@ -182,7 +182,7 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   assert.equal(dur.length, 2); assert.ok(dur.every(d => d < 1), `the flash lasts ${dur[0]} s — under a second`);
   for (const kf of [...css.matchAll(/@keyframes sw-pf-[ab] \{([^@]*?)\}\s*(?=@|\.|\/\*|\})/g)]) assert.doesNotMatch(kf[1].replace(/opacity|transform|scale\([\d.]+\)|[\d.%{};:\s]/g, ''), /\w/, 'opacity + transform only');
   assert.doesNotMatch(lab, /offsetWidth;\s*\w+\.classList\.add|void \w+\.offset/, 'no layout read to restart it');
-  assert.match(lab, /outCap\.textContent = `\$\{r\.corners\} CORNER\$\{r\.corners === 1 \? '' : 'S'\} · \$\{r\.perfects\} PERFECT\$\{r\.perfects === 1 \? '' : 'S'\}`;/, 'the OUT card: N CORNERS · M PERFECTS');
+  assert.match(lab, /outCap\.textContent = `\$\{r\.corners\} CORNER\$\{r\.corners === 1 \? '' : 'S'\} · \$\{r\.perfects\} PERFECT\$\{r\.perfects === 1 \? '' : 'S'\}\$\{r\.streak >= STREAK\.at\[0\] \? ` · BEST STREAK \$\{r\.streak\}` : ''\}`;/, 'the OUT card: N CORNERS · M PERFECTS (P4D: · BEST STREAK n from HOT)');
   // GEAR UP: THE BIG BANG at once, the shockwave rings through the clouds BELOW the deck, the wave + the sky's fade (the view's)
   assert.match(fx, /ring\(P\[0\], -26, P\[1\] - 8, 5, 64, 1\.7, neon\.a, 1\.0, 0\); ring\(P\[0\], -26, P\[1\] - 8, 5, 58, 1\.7, neon\.b, 0\.95, 0\.24\);/, 'in the NEW pair\'s colours, 26 m under the road, a little ahead of the car');
   // THE CRASH on the page: the engine has stopped, the picture carries on; the card after 1.5 s — or at a tap
@@ -199,9 +199,9 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
 
 test('THE EVENTS (3B\'s sounds hang on them): ONE bus — fx.on(name, fn); a payload is one object a name, reused', () => {
   const fx = code(`${SW}fx.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), doc = read('docs/sideways.md');
-  assert.deepEqual([...EVENTS], ['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit'], 'P4C: + TRAFFIC’s near miss + its hit');
+  assert.deepEqual([...EVENTS], ['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak'], 'P4C: + TRAFFIC’s near miss + its hit · P4D: + HOT STREAK');
   assert.match(fx, /on\(name, fn\) \{ const c = EVN\[name\]; if \(c == null \|\| typeof fn !== 'function'\) return \(\) => \{\}; handlers\[c\]\.push\(fn\);/, 'fx.on → its off()');
-  assert.match(fx, /const EV = \{ popups: \{\}, slide: \{ on: false \}, pop: \{ i: 0, n: 0, big: false, size: 0 \}, scrape: \{ on: false, side: 0 \}, perfect: \{ n: 0, tick: 0 \}, gear: \{ stage: 0, tick: 0, pair: 0 \}, best: \{ m: 0 \}, crash: \{ side: 0 \}, fall: \{\}, splash: \{\}, near: \{ side: 0, kind: 0 \}, hit: \{ kind: 0 \} \};/);
+  assert.match(fx, /const EV = \{ popups: \{\}, slide: \{ on: false \}, pop: \{ i: 0, n: 0, big: false, size: 0 \}, scrape: \{ on: false, side: 0 \}, perfect: \{ n: 0, tick: 0 \}, gear: \{ stage: 0, tick: 0, pair: 0 \}, best: \{ m: 0 \}, crash: \{ side: 0 \}, fall: \{\}, splash: \{\}, near: \{ side: 0, kind: 0 \}, hit: \{ kind: 0 \}, streak: \{ level: 0, was: 0, how: 0 \} \};/);
   // every event is fired where its moment is
   for (const e of ['E_POPUPS', 'E_SLIDE', 'E_POP', 'E_SCRAPE', 'E_PERFECT', 'E_GEAR', 'E_BEST', 'E_CRASH', 'E_FALL', 'E_SPLASH']) assert.ok(fx.includes(`fire(${e})`), `${e} is fired`);
   assert.match(fx, /EV\.pop\.i = QI\[i\]; EV\.pop\.n = QN\[i\]; EV\.pop\.size = QS\[i\]; EV\.pop\.big = QS\[i\] >= POP\.big; I\[15\]\+\+; fire\(E_POP\);/, 'an event a POP: which of its burst, how big');

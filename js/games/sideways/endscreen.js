@@ -4,6 +4,7 @@
 // test page: its own foot). The same body on the test page (its own header) and in the cartridge (the console's frame wears the logo).
 import { h } from '../../ui/dom.js';
 import { perfectsLine } from './logic.js';
+import { STREAK } from './tuning.js';
 
 // the logo's cache key (= the title's own picture: assets/sideways/title/logo.webp — the owner's "DRIFT" lettering, on PURE BLACK: it is
 // shown with `mix-blend-mode: screen` over its own dark plate — the black vanishes, never a black box)
@@ -29,25 +30,28 @@ export function endLogo(mode = 'solo') {
 /** THE AVERAGE's words beside YOUR BEST (JAYWALK's JT2 — core/board-avg.js): "AVG 62" · fewer than 5 counted runs / not known: "AVG —" */
 export const avgWords = avg => (avg == null || avg === '' || !Number.isFinite(Number(avg)) ? 'AVG —' : `AVG ${say(avg)}`);
 /** YOUR BEST's line: "YOUR BEST 88 · AVG 62" · a NEW BEST = its own line "NEW BEST · 88" (the AVG under it) · no best yet = '' */
+/** P4D — HOT STREAK's line with the run's stats: "BEST STREAK 12" · under HOT (3) = '' (hidden) */
+export const streakWords = n => { const v = whole(n); return v >= STREAK.at[0] ? `BEST STREAK ${say(v)}` : ''; };
 export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '' : isNew ? `NEW BEST · ${say(v)}` : `YOUR BEST ${say(v)}`; };
 
 /**
- * endCard({ header }) → { el, header(mode), set({ words, corners, perfects }), best(value, isNew, avg), checked(), would(text) }
+ * endCard({ header }) → { el, header(mode), set({ words, corners, perfects, streak }), best(value, isNew, avg), checked(), would(text) }
  *   header: 'solo' = the card wears THE LOGO itself (the test page); none = the console's frame shows it (the cartridge)
  */
 export function endCard({ header = '' } = {}) {
-  const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n'), cap = h('div.sw-ec-cap', 'CORNERS'), pf = h('div.sw-ec-pf'), bestL = h('div.sw-ec-best'), avgL = h('div.sw-ec-avg'), wouldL = h('div.sw-ec-would');
+  const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n'), cap = h('div.sw-ec-cap', 'CORNERS'), pf = h('div.sw-ec-pf'), skL = h('div.sw-ec-sk'), bestL = h('div.sw-ec-best'), avgL = h('div.sw-ec-avg'), wouldL = h('div.sw-ec-would');
   const hd = header ? h('div.sw-ec-hd', endLogo(header)) : null;
-  const el = h('div.sw-ec', hd, cause, n, cap, pf, bestL, avgL, wouldL);
+  const el = h('div.sw-ec', hd, cause, n, cap, pf, skL, bestL, avgL, wouldL);
   return {
     el,
     header(mode) { if (hd) hd.replaceChildren(endLogo(mode)); },
-    set({ words, corners, perfects }) {
+    set({ words, corners, perfects, streak = 0 }) {
       const c = whole(corners);
       cause.textContent = words || '';
       n.textContent = String(c); n.setAttribute('aria-label', String(c)); n.dataset.dg = String(String(c).length);
       cap.textContent = c === 1 ? 'CORNER' : 'CORNERS';
       pf.textContent = perfectsLine(perfects);
+      skL.textContent = streakWords(streak);   // (P4D: BEST STREAK n — hidden under 3)
     },
     best(value, isNew, avg = null) {
       const v = whole(value), nb = !!isNew && v > 0, av = v ? avgWords(avg) : '', text = bestWords(v, nb);

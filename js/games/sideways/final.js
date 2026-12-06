@@ -46,7 +46,7 @@ export function finalScene(el, game, state) {
   warmShare(game, state);
   const r = ((game && game.results) || {})[uid] || {}, corners = Math.max(0, Math.floor(Number(r.c) || 0));
   const EC = endCard({});
-  EC.set({ words: (game.unproven && !solo) || r.bad ? 'NOT COUNTED' : r.w === 'cap' && !solo ? 'TIME’S UP' : endWords(r.w) || (solo ? 'THE RUN IS OVER' : 'NO RUN'), corners, perfects: r.p });
+  EC.set({ words: (game.unproven && !solo) || r.bad ? 'NOT COUNTED' : r.w === 'cap' && !solo ? 'TIME’S UP' : endWords(r.w) || (solo ? 'THE RUN IS OVER' : 'NO RUN'), corners, perfects: r.p, streak: r.s });   // (P4D — r.s: BEST STREAK, the judge's own replay)
   el.replaceChildren(EC.el);
   // P4B — A MATCH's body (JAYWALK's / HIGH RISE's / FREEFALL's): "42 CORNERS · YOU FINISHED 2ND" + your call's result; YOUR TABLE = the block
   if (!solo) {

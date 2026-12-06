@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,streak,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
@@ -39,6 +39,9 @@
 //           4× CPU (a whole run, its GEAR UP, THE CRASH) + THE SHOTS (the canvas at the very frame of each moment — LOOK at them)
 //   traffic (P4C) TRAFFIC ON SCREEN: 390 / 402 / 430 + 1440 × 900, night + day, cars in view (the real models, lit by night — LOOK at
 //           them) · the drawn cars are the course's · `?traffic=0` on the lab + the test page · an unsteered run's end (+ its shot)
+//   streak  (P4D) HOT STREAK: every level held (`?streak=`) at 390 + 1440 × 900, NUCLEAR at 402 + 430, night + day (+ the callout's shot —
+//           LOOK at them) · the HUD's STREAK line · nothing compiled as a level burns · a real streak on the ace's run = its replay · the
+//           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed
 //   shots   390 / 402 / 430 upright, day AND night, EVERY SKY STAGE (24 shots — LOOK at them: the road must read crisply against each)
 //           + 1440 × 900, a bridge, the GEAR UP mid-fade, the guide, the box car, the panel, the OUT card
 //   speed   a 4× CPU throttle, the hardest road, day + night, the real car + the box, FULL SHARPNESS (@3): fps, late frames, draw calls; the heap
@@ -1335,6 +1338,63 @@ if (want('traffic')) {
     ok(hit.why === 0 || hit.why === 1, `TRAFFIC: an unsteered run ends (${hit.why === 1 ? 'HIT A CAR' : 'off the road'})`);
     await sleep(500);
     await snap(t, 'traffic-crash-390-night');
+    await t.close();
+  }
+}
+
+if (want('streak')) {
+  // P4D — HOT STREAK: the look at every level (`?streak=hot|fire|nuclear` holds one the whole run — the lab + the test page, never counted)
+  // at 390 / 402 / 430 + 1440 × 900, night + day — LOOK at them (a flame must read on the phone as it is; never over the road ahead) ·
+  // the HUD's STREAK line + the level's callout · the `streak` event · NOTHING compiled or loaded as a level comes · a real (unpinned)
+  // streak on a ghost's run: the count, the levels, the look's level = the run's, live = replayed
+  const LV = ['', 'hot', 'fire', 'nuclear'];
+  for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) for (const l of ['night', 'day']) for (let k = 1; k <= 3; k++) {
+    if (w !== 390 && k !== 3 && w !== 1440) continue;   // (every level at 390 + the wide window; NUCLEAR — the most on screen — at 402 + 430)
+    const t = await open(`seed=7&bot=ace&look=${l}&streak=${LV[k]}`, { w, h, dpr });
+    const got = await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 30", 60000);
+    const p0 = await t.p.evaluate(() => window.__sw.view.programs());
+    // (the callout's flash: shot while it shows — the reach is the run's first frames)
+    await waitFor(t.p, '(() => { const i = window.__sw.hud && window.__sw.hud.info(); return !!i && i.calls >= 1; })()', 3000);
+    if (k === 3 || w === 390) await snap(t, `streak-${LV[k]}-call-${w}x${h}-${l}`);
+    await waitFor(t.p, "window.__sw.R.car.t > 200", 30000); await sleep(400);
+    await snap(t, `streak-${LV[k]}-${w}x${h}-${l}`);
+    const i = await t.p.evaluate(() => { const s = window.__sw, f = s.fx.stats(), hd = s.hud ? s.hud.info() : null; return { sk: s.streak(), fxl: f.streak, ev: f.events.streak, alive: f.alive, hud: hd, progs: s.view.programs(), log: f.log.filter(e => e[0] === 'streak').length }; });
+    ok(got && i.sk.pin === k && i.sk.level === k && i.fxl === k && i.ev >= 1, `STREAK ${LV[k].toUpperCase()} · ${w} × ${h} · ${l}: held at its level — the look's ${i.fxl}, ${i.ev} streak event(s), ${i.alive} sprites alive`);
+    ok(!i.hud || i.hud.sk >= [0, 3, 6, 10][k], `STREAK ${LV[k].toUpperCase()} · ${w} · ${l}: the HUD's line says STREAK ${i.hud ? i.hud.sk : '—'}`);
+    ok(i.progs === p0, `STREAK ${LV[k].toUpperCase()} · ${w} · ${l}: nothing compiled as the level burns (${p0} → ${i.progs} programs)`);
+    noErrors(t, `STREAK ${LV[k]} ${w} ${l}`);
+    await t.close();
+  }
+  // a REAL streak: the ace's run (no pin) — the count goes up with its PERFECTs, the look follows the count, a lost level cools, live = replayed
+  {
+    const t = await open('seed=14&bot=ace&look=night', { dpr: 2 });
+    ok(await waitFor(t.p, READY), 'STREAK (real): ready');
+    const ups = await waitFor(t.p, '(() => { const s = window.__sw.streak(); return s.ups >= 2; })()', 120000);
+    const r = await t.p.evaluate(async () => {
+      const s = window.__sw, k = s.streak(), f = s.fx.stats(), M = await import('/js/games/sideways/engine.js'), log = M.logOf(s.R), R2 = M.createRun();
+      M.replay(s.seed(), log, s.T, R2, s.R.car.t);
+      return { k, fxl: f.streak, ev: f.events.streak, n2: R2.sk.n, best2: R2.sk.best, pin: k.pin };
+    });
+    ok(ups && r.k.lvl >= 1 && r.fxl === r.k.lvl && r.k.shown === (r.k.lvl ? r.k.n : 0) && r.pin === 0, `STREAK (real): the ace's PERFECTs took it to ${['—', 'HOT', 'ON FIRE', 'NUCLEAR'][r.k.lvl]} (${r.k.n}, best ${r.k.best}, ${r.k.ups} levels reached · ${r.k.downs} lost · ${r.k.resets} scrapes) — the look's level ${r.fxl}, ${r.ev} events`);
+    ok(r.n2 === r.k.n && r.best2 === r.k.best, `STREAK (real): the page's own replay of the log so far = the live count (${r.n2} · best ${r.best2})`);
+    noErrors(t, 'STREAK real');
+    await t.close();
+  }
+  // the end: the lab's OUT card names BEST STREAK from HOT (a decent ghost's run — it ends)
+  {
+    const t = await open('seed=5&bot=decent&look=night', { dpr: 2 });
+    const out = await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'out' || window.__sw.state() === 'crash'", 240000);
+    if (out) await t.p.evaluate(() => window.__sw.showCard());
+    const c = out ? await t.p.evaluate(() => ({ cap: document.querySelector('.sw-out-cap').textContent, best: window.__sw.result().streak })) : { cap: '', best: -1 };
+    ok(out && (c.best < 3 ? !/STREAK/.test(c.cap) : c.cap.includes(`BEST STREAK ${c.best}`)), `STREAK: the OUT card — "${c.cap}" (best streak ${c.best})`);
+    await t.close();
+  }
+  // the test page: `?streak=` reaches the stage; its end screen's BEST STREAK line (hidden under 3)
+  {
+    const t = await open('seed=7&streak=fire&look=night', { dpr: 2, page: 'sideways-play' });
+    ok(await waitFor(t.p, READY.replace(/__sw\b/g, '__swPlay')), 'STREAK (test page): ready');
+    const pin = await t.p.evaluate(() => window.__swPlay.streak().pin);
+    ok(pin === 2, `STREAK (test page): ?streak=fire reaches the stage (${pin})`);
     await t.close();
   }
 }

@@ -14,7 +14,7 @@
 // AUDIO IS POLISH: locked, muted, no audio at all, a missing file — nothing plays, nothing throws; the game never asks it anything.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, ENGINE_DIP_S, DIP_BACK_S, engineDipK, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit, NEAR_HORN, nearHorn } from './sounds.js';
+import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, ENGINE_DIP_S, DIP_BACK_S, engineDipK, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic } from './sounds.js';
 import { SOUND_REV } from './sound-data.js';
 export { SOUNDS, MIX };
 
@@ -173,7 +173,8 @@ function stopLoops(fade = ENGINE.cut) {
 /**
  * THE SOUND of one page: createSound({ fx, gear, crashB, music }) → { frame, begin, end, state }.
  *   fx      the view's EVENT BUS (fx.on)                 gear    GEAR UP's take (sounds.js#GEAR_TAKES — P4A: `?gear=shift|shift-b|blowoff|none`)
- *   crashB  `?crash=b`: the crash's glass = sfx-crash    music   { duck(level, seconds), level() } — the shared music's duckMusic + its level now; or null
+ *   crashB  `?crash=b`: the crash's glass = sfx-crash    music   { duck(level, seconds), level(), tone?(hz, seconds) } — the shared music's duckMusic + its level now (+ P4D: its
+ *                                                                low-pass, filterMusic — HOT STREAK's sweep); or null
  *   D       the drawn car's record (the view's DRAWN: where each number sits)
  */
 export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = null, gearGain = 1, rnd = Math.random } = {}) {
@@ -182,7 +183,7 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
   // [4] the scrape's gain wanted · [5] the GEAR UP's lift (1 → 0) · [6] the slide's start (the picture's clock) · [7] its peak ·
   // [8] the last chirp · [9] the music's level wanted · [10] the duck's end (ms) · [11] the duck's level · [12] – [14] (P3B's reversed
   // GEAR UP — gone in P4A) · [15] the lease's last renewal (ms) · [16] the picture's clock now
-  const S = new Float64Array(19), I = new Int32Array(8), POPV = new Float64Array(3);   // (P4C: S[17] the last horn · S[18] a car hit's moment — the picture's clock)
+  const S = new Float64Array(21), I = new Int32Array(8), POPV = new Float64Array(3);   // (P4C: S[17] the last horn · S[18] a car hit's moment — the picture's clock · P4D: S[19] THE MUSIC's sweep: its start (0 none) · S[20] the streak's level)
   S[17] = -1e9; S[18] = -1e9;
   // I: [0] corners seen · [1] the corner's step in its stage · [2] the run's state seen · [3] (unused) · [4] sliding · [5] scraping ·
   //    [6] GEAR UPs heard this run
@@ -230,6 +231,20 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
       duck(MIX.duckCrash[0], MIX.duckCrash[1]);
     }));
     offs.push(fx.on('fall', () => { note(H.fall); start('fall', 1, MIX.fall, 0, 0, false); }));
+    // P4D — HOT STREAK: a level REACHED = a pop by the level (NUCLEAR: THE BIG BANG) + the whoosh from ON FIRE + THE MUSIC's sweep (it
+    // opens up) · LOST = the fall, soft + quick · SNUFFED (a scrape) = the same, softer (only when a flame was burning)
+    offs.push(fx.on('streak', p => {
+      note(H.streak); S[20] = p.level;
+      if (p.how === 1) {
+        const l = p.level > 3 ? 3 : p.level;
+        start(l >= 3 ? 'bang' : l >= 2 ? 'pop4' : 'pop1', l >= 3 ? 0.9 : 1, MIX.streakUp[l], 0, 0, false);
+        if (l >= 2) {
+          start('near', STREAK_SND.whoosh[l], MIX.streakWhoosh, 0.02, 0, false);
+          if (music && music.tone) { try { music.tone(STREAK_SND.hz, STREAK_SND.in); S[19] = S[16] > 0 ? S[16] : 1e-6; } catch { /* polish */ } }
+        }
+      } else if (p.how === 2) start('fall', STREAK_SND.coolRate, MIX.cool, 0, 0, false);
+      else if (p.was > 0) start('fall', STREAK_SND.snuffRate, MIX.snuff, 0, 0, false);
+    }));
     offs.push(fx.on('splash', () => { note(H.splash); start('splash', 1, MIX.splash, 0, 0, false); }));
   }
   /** a param moves only when its target has: `k` = the slot of S that remembers what was last asked */
@@ -264,12 +279,14 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
         }
         // A CORNER CLEARED: the blip, a step up its stage's scale
         if (K.corners !== I[0]) { I[0] = K.corners; note(H.corner); start('blip', cornerRate(I[1]), MIX.corner, 0, 0, false); I[1]++; }
-      } else if (I[2] === 1) { if (loops.on) stopLoops(CRASH_SND.cut); awake(false); }
+      } else if (I[2] === 1) { if (loops.on) stopLoops(CRASH_SND.cut); awake(false); S[20] = 0; }
       I[2] = run;
+      // P4D — THE MUSIC's SWEEP (a level reached ON FIRE / NUCLEAR): held a moment down, then it OPENS over STREAK_SND.out — never left shut
+      if (S[19] > 0 && (S[16] - S[19] >= STREAK_SND.hold || run !== 1)) { S[19] = 0; if (music && music.tone) { try { music.tone(20000, run === 1 ? STREAK_SND.out : 0.05); } catch { /* polish */ } } }
       // THE MUSIC: under the car while it drives, whole on the start line + the OUT card; down under GEAR UP + the crash
       if (music) {
         // (asked against the music's OWN level: a new song list — the look turned — starts whole)
-        const want = now < S[10] ? S[11] : run === 1 ? MIX.music : 1, is = music.level();
+        const want = now < S[10] ? S[11] : run === 1 ? streakMusic(S[20]) : 1, is = music.level();   // (P4D: it lifts ON FIRE + NUCLEAR)
         S[9] = want;
         if (want !== is) music.duck(want, want < is ? MIX.duckIn : MIX.duckOut);
       }
@@ -277,7 +294,7 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
     /** P4B — THE BELL (a match's cap: TIME'S UP) */
     bell() { start('bell', 1, MIX.bell, 0, 0, false); },
     /** the page is leaving / the lab is torn down */
-    end() { stopLoops(0.02); for (let i = 0; i < POOL; i++) endVoice(slots[i]); awake(false); for (const off of offs) { try { off(); } catch { /* gone */ } } },
+    end() { stopLoops(0.02); for (let i = 0; i < POOL; i++) endVoice(slots[i]); awake(false); if (S[19] > 0 && music && music.tone) { S[19] = 0; try { music.tone(20000, 0.05); } catch { /* polish */ } } for (const off of offs) { try { off(); } catch { /* gone */ } } },
     /** the panel's SOUND line + the tests' eyes */
     state() {
       return { ready: ready(), decoded: bufs.size, of: SOUNDS.length, decodes, decodedAt, unlocked: (() => { try { return isUnlocked(); } catch { return false; } })(), loops: loops.on, gear: take, crashB,

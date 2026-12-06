@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { bakeEl, glyphSet, nm } from '../kit/hudpaint.js';
 
 /** the per-frame record the stage fills (ONE Float64Array, for ever) */
-export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, n: 7 });
+export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, n: 10 });   // (P4D: sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level)
 /** a rival's slot in the rivals' record (8 numbers each): its tag's place + alpha, its edge marker (side −1 ahead · 1 behind · 0 none), the gap */
 export const RIV = Object.freeze({ x: 0, y: 1, a: 2, side: 3, mx: 4, gap: 5, n: 8 });
 export const RIVALS_MAX = 7;
@@ -19,6 +19,9 @@ export const RIVALS_MAX = 7;
 export const PF_S = 0.85, GEAR_S = 1.4;
 export const PF_FRAMES = [{ at: 0, o: 0, s: 1.7 }, { at: 0.14, o: 1, s: 1 }, { at: 0.7, o: 1, s: 1 }, { at: 1, o: 0, s: 0.96 }];
 export const GEAR_FRAMES = [{ at: 0, o: 0, s: 1.9 }, { at: 0.12, o: 1, s: 1 }, { at: 0.78, o: 1, s: 1 }, { at: 1, o: 0, s: 1.04 }];
+/** P4D — HOT STREAK's callout (HOT · ON FIRE · NUCLEAR as each is REACHED): PERFECT's flash, number for number — under a second; it gives way
+ *  to a GEAR UP's word (the same place: the two never show together) */
+export const CALL_S = PF_S;
 /** THE EDGE MARKERS stack this far apart (px), at most this many each way */
 export const MARK_GAP = 22, MARKS_EACH = 3;
 
@@ -60,7 +63,7 @@ void main() { vec4 c = texture2D(tT, vUv) * (uA * vK); if (c.a < 0.002) discard;
 const BLEND = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 
 /**
- * createHud({ renderer, src, reduced }) — src = the page's sources { root, num, cap, pf, tally, gear, split, clock, tag, mark }: the stage's own
+ * createHud({ renderer, src, reduced }) — src = the page's sources { root, num, cap, pf, tally, gear, split, clock, tag, mark, streak, calls }: the stage's own
  * elements (`root` = the stage: the canvas covers it). → { bake(), rivals(list), frame(H, RV, w, h), baked, dispose() }
  */
 export function createHud({ renderer, src, reduced = false }) {
@@ -132,7 +135,7 @@ export function createHud({ renderer, src, reduced = false }) {
     for (let i = k - 1; i >= 0; i--) arr[at++] = tmp[i];
     return at;
   }
-  const NONE = [], DG = new Uint8Array(10), A1 = new Uint8Array(32), A2 = new Uint8Array(32), A3 = new Uint8Array(16);
+  const NONE = [], DG = new Uint8Array(10), A1 = new Uint8Array(32), A2 = new Uint8Array(32), A3 = new Uint8Array(16), A4 = new Uint8Array(32);
   // the page → canvas px; a text's baseline (its text node's own top + the font's ascent)
   const textTop = el => { for (const n of el.childNodes) if (n.nodeType === 3 && n.data.trim()) { const rg = document.createRange(); rg.selectNodeContents(n); const q = rg.getClientRects(); if (q.length) return q[0].top - oy; } return null; };
   function anchor(el, sample, C) {
@@ -144,7 +147,7 @@ export function createHud({ renderer, src, reduced = false }) {
     const cl = r.left - ox + nm(cs.borderLeftWidth) + nm(cs.paddingLeft), cr = r.right - ox - nm(cs.borderRightWidth) - nm(cs.paddingRight);
     return { cx: (cl + cr) / 2, bcx: r.left - ox + r.width / 2, l: cl, base: (t == null ? r.top - oy : t) + C.fa, h: r.height };
   }
-  const state = { num: -1, pf: -1, clock: -999, gaps: new Int32Array(RIVALS_MAX).fill(-99999), sides: new Int8Array(RIVALS_MAX) };
+  const state = { num: -1, pf: -1, sk: -1, clock: -999, gaps: new Int32Array(RIVALS_MAX).fill(-99999), sides: new Int8Array(RIVALS_MAX) };
 
   /** BAKE (a quiet moment — the warm-up, a size, a look, a font that landed): every piece from its source, as it looks NOW */
   function bake() {
@@ -166,10 +169,13 @@ export function createHud({ renderer, src, reduced = false }) {
     P.markQ = Array.from({ length: RIVALS_MAX }, () => quads(16));
     // the suffix " PERFECT" as codes (its letters' own pens: measured whole once — the kerning kept)
     P.sfx = new Uint8Array(8); for (let i = 0; i < 8; i++) P.sfx[i] = P.tallyC.chars.indexOf(' PERFECT'[i]);
+    // P4D — HOT STREAK: "STREAK n" under the tally (its prefix as codes) + the three callouts (a sprite each, PERFECT's flash)
+    if (src.streak) { P.skC = codes(src.streak, '0123456789 STREAK'); P.skA = anchor(src.streak, 'STREAK 0', P.skC); P.skQ = quads(48); P.skPre = new Uint8Array(7); for (let i = 0; i < 7; i++) P.skPre[i] = P.skC.chars.indexOf('STREAK '[i]); }
+    P.calls = src.calls ? src.calls.map(el => sprite(el)) : [];
     parts = P; baked++;
-    state.num = -1; state.pf = -1; state.clock = -999; state.gaps.fill(-99999);
+    state.num = -1; state.pf = -1; state.sk = -1; state.clock = -999; state.gaps.fill(-99999);
     bakeTags();
-    const fonts = [P.numC, P.tallyC, P.clockC, P.markC].filter(C => !C.ready).map(C => C.set.font);
+    const fonts = [P.numC, P.tallyC, P.clockC, P.markC, P.skC].filter(C => C && !C.ready).map(C => C.set.font);
     return fonts;
   }
   /** THE MATCH's name tags: ONE sprite a rival (its name, its own paint colour), baked from the page's tag source */
@@ -206,8 +212,18 @@ export function createHud({ renderer, src, reduced = false }) {
     if (pf !== state.pf) { state.pf = pf; if (pf > 0) { let n = digits(pf, A2, 0); for (let i = 0; i < 8; i++) A2[n++] = P.sfx[i]; const W = spanOf(P.tallyC, A2, n); layCodes(P.tallyQ, P.tallyC, A2, n, P.tallyA.bcx - W / 2, P.tallyA.base); } else P.tallyQ.done(0); }
     P.tallyQ.show(on && pf > 0);
     // GEAR UP: its flash
-    const gT = H[HUD.gearT];
-    if (on && gT >= 0 && gT < GEAR_S) { const f = keyframe(GEAR_FRAMES, gT / GEAR_S); showS(P.gear, true, f.o, reduced ? 1 : f.s); } else showS(P.gear, false);
+    const gT = H[HUD.gearT], gearOn = on && gT >= 0 && gT < GEAR_S;
+    if (gearOn) { const f = keyframe(GEAR_FRAMES, gT / GEAR_S); showS(P.gear, true, f.o, reduced ? 1 : f.s); } else showS(P.gear, false);
+    // P4D — HOT STREAK: "STREAK n" (re-laid on a change only; 0 = hidden) + the level's callout as it is REACHED (never over GEAR UP's word)
+    if (P.skQ) {
+      const sk = H[HUD.sk] | 0;
+      if (sk !== state.sk) { state.sk = sk; if (sk > 0) { let n = 0; for (let i = 0; i < 7; i++) A4[n++] = P.skPre[i]; n = digits(sk, A4, n); const W = spanOf(P.skC, A4, n); layCodes(P.skQ, P.skC, A4, n, P.skA.bcx - W / 2, P.skA.base); } else P.skQ.done(0); }
+      P.skQ.show(on && sk > 0);
+    }
+    const cT = H[HUD.skT], cL = H[HUD.skL] | 0, calls = P.calls || NONE;
+    for (let i = 0; i < calls.length; i++) {
+      if (on && !gearOn && cL === i + 1 && cT >= 0 && cT < CALL_S) { const f = keyframe(PF_FRAMES, cT / CALL_S); showS(calls[i], true, f.o, reduced ? 1 : f.s); } else showS(calls[i], false);
+    }
     // TWO THUMBS' guide: fades after the run's fourth press
     if (P.split) showS(P.split, on && H[HUD.split] > 0.002, H[HUD.split]);
     // THE MATCH's clock (the last 30 s): m:ss
@@ -250,7 +266,7 @@ export function createHud({ renderer, src, reduced = false }) {
     bake, rivals, frame, scene,
     get baked() { return baked; },
     /** the tests' eyes: what each piece shows (no page) */
-    info: () => ({ baked, num: state.num, pf: state.pf, clock: state.clock, quads: all.length, visible: all.filter(Q => Q.m.visible).length, tags: parts && parts.tags ? parts.tags.length : 0 }),
+    info: () => ({ baked, num: state.num, pf: state.pf, sk: state.sk, calls: parts && parts.calls ? parts.calls.filter(S => S.q.some(Q => Q.m.visible)).length : 0, clock: state.clock, quads: all.length, visible: all.filter(Q => Q.m.visible).length, tags: parts && parts.tags ? parts.tags.length : 0 }),
     dispose() { for (const Q of all) Q.dispose(); all.length = 0; QG.dispose(); },
   };
 }

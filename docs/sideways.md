@@ -710,6 +710,7 @@ keep.** Nothing here is a rule: the engine never hears it.
 | `splash` | ≈ 1.3 s after the crash: it meets the water | `{}` |
 | `near` | P4C — THE NEAR MISS: the engine's own `nm` count stepped (your centre passed a TRAFFIC car's with ≤ 1.4 m of air, no touch); a few sparks off that side in the same frame | `{ side, kind }` — the side the car was on (−1 left) · its kind (0 sedan … 4 box truck) |
 | `hit` | P4C — HIT A CAR: fired just BEFORE that out's own `crash`, in the same frame; the impact's burst where the two met | `{ kind }` — the kind of the car you hit |
+| `streak` | P4D — HOT STREAK's level changed (streak.js's count, through the drawn record — YOUR car only, never a ghost's): a level REACHED (its pop / THE BIG BANG + rings in the same frame) · LOST (a corner not perfect — the cool-down puff) · SNUFFED (a scrape — the flame out). Never on the crash (the run's end drops the level silently) | `{ level, was, how }` — 0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR · `how` 1 reached · 2 lost · 3 snuffed |
 
 A pop that is still queued when the run ends is dropped (never heard after the crash). With `?fx=0` every event still fires
 (the bus is not the view's). The lab E2E's `fx` section hears a whole run on it.
