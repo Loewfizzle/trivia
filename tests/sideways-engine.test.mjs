@@ -21,7 +21,7 @@ const toward = side => (side > 0 ? IN_RIGHT : IN_LEFT);
 const spd0 = T => Math.floor(STAGES[0][COL.spd] * T.speedPct * FP / (10 * 100 * TICK_HZ));
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-const PURE = ['tables.js', 'tuning.js', 'course.js', 'engine.js', 'bot.js', 'scenery.js', 'traffic.js'];   // (P2C: THE SCENERY — where the world's pieces stand — is pure too · P4C: TRAFFIC)
+const PURE = ['tables.js', 'tuning.js', 'course.js', 'engine.js', 'bot.js', 'scenery.js', 'traffic.js', 'streak.js'];   // (P2C: THE SCENERY — where the world's pieces stand — is pure too · P4C: TRAFFIC · P4D: HOT STREAK)
 
 test('THE TABLE: every entry is the rounded sine; the file is what its builder writes; the whole circle by symmetry', () => {
   assert.equal(SINQ.length, 1025); assert.equal(SIN_AMP, 16384);
@@ -52,7 +52,7 @@ test('THE LINT: the engine files are PURE + INTEGERS ONLY — no forbidden Math,
   }
   // their imports: each other, the seeded integer dice the project already has (LIGHTS OUT's xorshift32) and core/rng.js's string hash
   const imports = new Set(PURE.flatMap(f => [...read(`js/games/sideways/${f}`).matchAll(/from '([^']+)'/g)].map(m => m[1])));
-  assert.deepEqual([...imports].sort(), ['../../core/rng.js', '../lightsout/rng.js', './course.js', './engine.js', './tables.js', './traffic.js', './tuning.js']);
+  assert.deepEqual([...imports].sort(), ['../../core/rng.js', '../lightsout/rng.js', './course.js', './engine.js', './streak.js', './tables.js', './traffic.js', './tuning.js']);
   const dice = read('js/games/lightsout/rng.js').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(dice, /Math\.(?!imul)\w+/, 'the dice: shifts, xors and Math.imul only');
   assert.match(read('js/games/sideways/course.js'), /import \{ hashString \} from '\.\.\/\.\.\/core\/rng\.js';/, 'core/rng.js: its integer string hash only (never the float dice)');
@@ -426,7 +426,7 @@ test('DETERMINISM + THE LOG: the same seed + the same thumb = the same run; the 
   assert.ok(log.some(e => e % 4 === IN_LEFT) && log.some(e => e % 4 === IN_RIGHT) && !log.some(e => e % 4 === 1), 'left, right, never a bare hold');
   const v = replay(21, log, TUNE, createRun(), res.st === ST_RUN ? a.R.car.t : 0);
   assert.deepEqual({ ...v }, { ok: true, ...res }, 'replay(seed, log) = the live run');
-  assert.deepEqual(Object.keys(res), ['corners', 'cornerTick', 'perfects', 'distance', 'stage', 'outTick', 'hash', 'st', 'why'], 'a result\'s numbers (P3A: its perfects · P4B: the tick of its last corner — THE MATCH\'s tie-break · P4C: why — 1 = HIT A CAR)');
+  assert.deepEqual(Object.keys(res), ['corners', 'cornerTick', 'perfects', 'distance', 'stage', 'outTick', 'hash', 'st', 'why', 'streak'], 'a result\'s numbers (P3A: its perfects · P4B: the tick of its last corner — THE MATCH\'s tie-break · P4C: why — 1 = HIT A CAR · P4D: BEST STREAK — look only, never in the hash)');
   // an event counts at the tick it is written: the same log shifted one tick is another run
   const two = replay(21, log.slice(0, 2)), later = replay(21, log.slice(0, 2).map((e, i) => (i === 0 ? e + 4 : e)));
   assert.ok(two.ok && later.ok && later.hash !== two.hash);

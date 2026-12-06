@@ -26,13 +26,14 @@ export function createGame({ matchId, settings, participants, now, seed, look = 
 const NONE = Object.freeze({ c: 0, p: 0, t: 0, w: '', e: -1 });
 /**
  * ONE SOLO proof node → its result row (THE JUDGE's): { c: corners, p: perfects, t: the out tick, w: the cause, d: metres, g: GEAR UPs, go,
+ * s? (P4D — BEST STREAK: the end screen's line only — never a score, a verdict or a board; the server's own row never carries it),
  * h? (holds), cut?, bad? (why — a refused log: no run) }. No GO = no run. `mirror` = the host's own live mirror (proof.js).
  */
 export function scoreNode(code, matchId, node, mirror = true) {
   if (!node || !(Number(node.go) > 0)) return { ...NONE };
   const v = judgeSolo({ code, matchId, node, mirror });
   if (!v.ok) return { ...NONE, go: Number(node.go), bad: String(v.why || 'refused').slice(0, 24) };
-  return { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, e: v.outTick, d: v.distance, g: v.stage, go: Number(node.go), ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}) };
+  return { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, e: v.outTick, d: v.distance, g: v.stage, go: Number(node.go), ...(v.streak > 0 ? { s: v.streak } : {}), ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}) };
 }
 /** P4B — a MATCH's judged row (the host's podium + the server's count — the same shape): { c, p, t: THE TICK OF THE LAST CORNER (the
  *  tie-break), w: 'out' | 'cap', e: the end's tick, d, g, cut?, bad? } */
@@ -43,7 +44,9 @@ export const matchRow = v => (v && v.ok
 export function scoreMatchNode(game, node) {
   if (!node || !(Number(node.go) > 0) || !game.seed) return { ...NONE };
   if (game.g0 > 0 && !onTime(node, game.g0)) return { ...NONE, bad: 'late go' };
-  return matchRow(judgeMatch({ seed: game.seed, node, playAt: game.playAt, mirror: true, rules: game.rs || null }));
+  const v = judgeMatch({ seed: game.seed, node, playAt: game.playAt, mirror: true, rules: game.rs || null });
+  // (P4D — the host's row adds BEST STREAK for the end screen; matchRow (the server's too) never carries it)
+  return v && v.ok && v.streak > 0 ? { ...matchRow(v), s: v.streak } : matchRow(v);
 }
 export function finalPatch(game0, runs, now, code) {
   if (game0.mode === 'solo') {

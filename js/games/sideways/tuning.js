@@ -181,3 +181,11 @@ export const COP_PCT = 32;
 /** YOUR CAR's box (cm — half length · half width): the model is 5.5 × 2.8 m (car.js — CAR_SCALE); the box is 25 cm inside it at either
  *  side, 15 cm at either end (a squeeze that LOOKS clean is clean) */
 export const CAR_BOX = Object.freeze([260, 115]);
+/**
+ * HOT STREAK (P4D — streak.js; docs/sideways.md "HOT STREAK"): LOOK + SOUND ONLY — never the rules' speed, the score, the hash or a board.
+ *   at      the levels: HOT · ON FIRE · NUCLEAR from these counts
+ *   box     the car's MODEL half box (cm — half length · half width: car.js's 5.5 × 2.8 m — the sparks' own reach, not the rules' CAR_BOX)
+ *   wallCm  the barrier's foot, past the painted edge line (view.js#SHOULDER — 1.6 m)
+ *   gapCm   a SCRAPE: the outermost corner within this of the barrier (fx.js's sparks: 10 cm) · offCm  … over once it is this clear (42 cm)
+ */
+export const STREAK = Object.freeze({ at: Object.freeze([3, 6, 10]), box: Object.freeze([275, 140]), wallCm: 160, gapCm: 10, offCm: 42 });

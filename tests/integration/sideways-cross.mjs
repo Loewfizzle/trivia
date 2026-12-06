@@ -26,7 +26,7 @@ let checks = 0;
 const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (!c) fails.push(what); };
 
 const t0 = performance.now(), node = [];
-for (let s = 1; s <= N; s++) { const r = playSeed(s); node.push([r.seed, r.tick, r.corners, r.hash, r.st, r.ok ? 1 : 0, r.stage, r.perfects]); }
+for (let s = 1; s <= N; s++) { const r = playSeed(s); node.push([r.seed, r.tick, r.corners, r.hash, r.st, r.ok ? 1 : 0, r.stage, r.perfects, r.streak]); }
 const nodeMs = Math.round(performance.now() - t0);
 ok(node.every(r => r[5] === 1), `Node: ${N} runs, each one's log replayed to the same tick · corners · perfects · hash (${nodeMs} ms)`);
 ok(node.filter(r => r[4] === 1).length >= N / 12, `Node: real runs — ${node.filter(r => r[4] === 1).length} ended off the road, ${node.reduce((a, r) => a + r[2], 0)} corners cleared, ${node.reduce((a, r) => a + r[6], 0)} GEAR UPs crossed`);
@@ -34,7 +34,7 @@ const pfAll = node.reduce((a, r) => a + r[7], 0), corAll = node.reduce((a, r) =>
 ok(node.reduce((a, r) => a + r[6], 0) >= N / 4 && pfAll > corAll / 4 && pfAll < corAll, `Node: TWO THUMBS (the only steering) — ${pfAll} of ${corAll} corners PERFECT in the sweep`);
 // three logs recorded here: from the start · on the hardest road · by another tuning table (the lab's switches + PERFECT's own numbers)
 const LOGS = [['first', 12, {}], ['decent', 5, { from: 8 }], ['novice', 31, { turn: 240, grip: 9, assist: 0, speedPct: 110, pfLat: 60, pfOut: 50 }]]
-  .map(([skill, seed, over]) => { const r = playBot(skill, seed, tuneOf(over), 20000); return { seed, over, log: r.log, want: [r.st, r.outTick, r.corners, r.distance, r.stage, r.hash, r.perfects], ticks: r.ticks }; });
+  .map(([skill, seed, over]) => { const r = playBot(skill, seed, tuneOf(over), 20000); return { seed, over, log: r.log, want: [r.st, r.outTick, r.corners, r.distance, r.stage, r.hash, r.perfects, r.streak], ticks: r.ticks }; });
 ok(LOGS.every(l => l.want[0] === 1 && l.log.length >= 4) && LOGS[1].log.some(e => e % 4 === 2) && LOGS[1].log.some(e => e % 4 === 3) && LOGS.some(l => l.want[6] > 0), `Node: three recorded runs (${LOGS.map(l => `${l.want[2]} corners · ${l.want[6]} PERFECT / ${l.log.length} events`).join(' · ')}); a log carries left + right`);
 // THE COURSE: the stages + the bridges of 6 km of road, folded into one number (the place, the heading, the speed, the width, the stage, the bridge flag, THE CHEVRON of every sample)
 const courseSum = async () => {
@@ -74,8 +74,8 @@ ok(sceneryNode.every(c => c[1] >= 7 && c[2] >= 200 && [1, 4, 7].includes(c[3])),
 const inPage = async ([n, logs]) => {
   const SD = await import('/tests/fixtures/sideways-seeds.mjs'), E = await import('/js/games/sideways/engine.js'), T = await import('/js/games/sideways/tables.js');
   const out = [];
-  for (let seed = 1; seed <= n; seed++) { const r = SD.playSeed(seed); out.push([r.seed, r.tick, r.corners, r.hash, r.st, r.ok ? 1 : 0, r.stage, r.perfects]); }
-  const replays = logs.map(l => { const v = E.replay(l.seed, l.log, E.tuneOf(l.over)); return [v.st, v.outTick, v.corners, v.distance, v.stage, v.hash, v.perfects]; });
+  for (let seed = 1; seed <= n; seed++) { const r = SD.playSeed(seed); out.push([r.seed, r.tick, r.corners, r.hash, r.st, r.ok ? 1 : 0, r.stage, r.perfects, r.streak]); }
+  const replays = logs.map(l => { const v = E.replay(l.seed, l.log, E.tuneOf(l.over)); return [v.st, v.outTick, v.corners, v.distance, v.stage, v.hash, v.perfects, v.streak]; });
   const C = await import('/js/games/sideways/course.js'), course = [];
   for (const seed of [3, 44, 505]) { const R = C.resetCourse(C.createCourse(), seed); let h = 0x811c9dc5, bridges = 0, was = 0, signs = 0; for (let k = 0; k < 12000; k++) { C.ensure(R, k); const m = k & C.MASK; for (const f of ['px', 'py', 'ph', 'pc', 'pw', 'pv', 'pg', 'pb', 'pk', 'pt']) h = Math.imul(h ^ R[f][m], 0x01000193) >>> 0; if (R.pb[m] && !was) bridges++; was = R.pb[m]; if (R.pt[m]) signs++; } course.push([h, bridges, signs]); }
   let tab = 0; for (let a = 0; a < 65536; a += 16) tab = (Math.imul(tab ^ T.sinA(a), 0x01000193) + T.cosA(a)) >>> 0;
@@ -92,7 +92,7 @@ async function engine(name, launch) {
     await p.goto(guardUrl(`${BASE}/404.html`, 'sideways-cross'), { waitUntil: 'load' });
     const t = performance.now(), r = await p.evaluate(inPage, [N, LOGS]), ms = Math.round(performance.now() - t);
     const diff = r.out.filter((x, i) => x.join() !== node[i].join());
-    ok(diff.length === 0, `${name}: ${N} seeds (the ace + four ranks × every stage) end on the SAME tick · corners · GEAR UPs · PERFECTS · hash as Node (${ms} ms)${diff.length ? ` — differs at seed ${diff[0][0]}: ${diff[0].join(' ')} vs ${node[diff[0][0] - 1].join(' ')}` : ''}`);
+    ok(diff.length === 0, `${name}: ${N} seeds (the ace + four ranks × every stage) end on the SAME tick · corners · GEAR UPs · PERFECTS · hash · BEST STREAK (P4D) as Node (${ms} ms)${diff.length ? ` — differs at seed ${diff[0][0]}: ${diff[0].join(' ')} vs ${node[diff[0][0] - 1].join(' ')}` : ''}`);
     ok(JSON.stringify(r.replays) === JSON.stringify(LOGS.map(l => l.want)), `${name}: three logs recorded in Node replay to the same result in the page, perfects and all — from the start · on the hardest road · by another tuning table`);
     ok(JSON.stringify(r.course) === JSON.stringify(courseNode), `${name}: THE COURSE — the stages, the bridges, the speeds, the meaner corners + THE CHEVRONS of 6 km on three seeds are Node's, sample for sample`);
     ok(r.tab === tabNode, `${name}: the direction table reads the same at every step of the circle`);

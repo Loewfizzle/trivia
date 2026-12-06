@@ -22,8 +22,8 @@ export function playSeed(seed, maxTicks = RUN_TICKS) {
   const { skill, from, T } = mixOf(seed);
   const r = playBot(skill, seed, T, maxTicks, A);
   const v = replay(seed, r.log, T, B, r.st === 0 ? r.ticks : 0);
-  const ok = v.ok && v.st === r.st && v.outTick === r.outTick && v.corners === r.corners && v.perfects === r.perfects && v.stage === r.stage && v.hash === r.hash;
-  return { seed, skill, from, tick: r.ticks, corners: r.corners, perfects: r.perfects, stage: r.stage, hash: r.hash, st: r.st, ok };
+  const ok = v.ok && v.st === r.st && v.outTick === r.outTick && v.corners === r.corners && v.perfects === r.perfects && v.stage === r.stage && v.hash === r.hash && v.streak === r.streak;   // (P4D: BEST STREAK too)
+  return { seed, skill, from, tick: r.ticks, corners: r.corners, perfects: r.perfects, stage: r.stage, hash: r.hash, st: r.st, streak: r.streak, ok };
 }
 
 /** seeds a … b − 1 → { runs, bad (replays that left their run), aceOut (THE ACE off the road: an impossible corner), ticks, corners, out,
