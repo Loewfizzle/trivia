@@ -5,6 +5,7 @@ import { hashString } from '../../core/rng.js';
 /** THE END's WORDS — one table (the stage, the end screen, the share card) */
 export const END_WORDS = Object.freeze({
   out: 'OFF THE ROAD',
+  car: 'HIT A CAR',        // (P4C — TRAFFIC: your box touched a car's)
   cap: 'OFF THE CHARTS',   // (THE CEILING — 30:00 of driving: no bot reaches it)
 });
 /** a cause → its words ('' = none / unknown — never an inherited key) */

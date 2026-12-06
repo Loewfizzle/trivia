@@ -23,6 +23,10 @@ The same lines are on the lab's panel (a `.md` never ships). **Two are CC BY 4.0
 | `pop-ups.mp3` | THE POP-UP HEADLIGHTS | "Pop up headlights.mp3" by TurboTheSergal (https://freesound.org/people/TurboTheSergal/sounds/523355/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); trimmed, levelled |
 | `rail-hit.mp3` | THE CRASH's clang | "S021_Metal_Impact_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385937/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/); tamed (its original is clipped) |
 | `scrape-loop.mp3` | THE SCRAPE (a loop of exactly 1.700 s) | "S023_Metal_Rail_Scrape_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385939/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `car-crash.mp3` | HIT A CAR (P4C — a car into a car: different from the barrier's clang) | "Car Crash_EXT.wav" by PauliusI (https://freesound.org/people/PauliusI/sounds/346299/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/); cut 3.62 – 5.00 s in the delivery (its original clips at the punch — turned down, the shape kept) |
+| `near-whoosh.mp3` | THE NEAR MISS (P4C — FREEFALL's whoosh, up 3 semitones) | "Whoosh - Weighted string - Airy whistle" by Sadiquecat (https://freesound.org/s/855733/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `horn.mp3` | THE NEAR MISS's horn — a car's (P4C — JAYWALK's, shortened) | "JM_TRANSPORT_EXT_Horn-01A-Car_Short_Mini-Countryman" by Julien_Matthey (https://freesound.org/people/Julien_Matthey/sounds/436589/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
+| `horn-truck.mp3` | THE NEAR MISS's horn — the box truck's (P4C — JAYWALK's, its tail cut) | "Truck Horn" by Pierre SIBANARCO (BigSoundBank — https://bigsoundbank.com/truck-horn-s2721.html) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
 
 Reused, not copied: FREEFALL's `audio/freefall/shatter.mp3` (THE CRASH's glass — its credit: `audio/freefall/CREDITS.md`) ·
 JAYWALK's `audio/jaywalk/new-best.mp3` (YOUR BEST — `audio/jaywalk/CREDITS.md`). Not used: `sfx-speed-up.mp3`.

@@ -26,7 +26,10 @@ export const MAX_LOG = 16384;
 /** LOG V5 (P4B — THE STRAIGHTEN REMOVED, the owner: "it felt like auto-steer — I steer with two thumbs"): released = the car keeps its
  *  heading (TUNE.assist 0). A NEW RULE SET: the version is in the hash from tick 0 (a V4 run is never mistaken for a V5 one); a V4 run is
  *  judged by ITS OWN table (RULE_SETS.v4 — the straighten on), never refused for being old. */
-export const LOG_V = 5;
+/** LOG V6 (P4C — TRAFFIC + THE MEANER CURVE, the owner: "too easy with two thumbs — it's missing something"): slower cars in the lanes
+ *  (traffic.js — f(seed, stage), part of the course; hitting one = OUT, the cause 'car') + a retuned STAGES table. A NEW RULE SET: the
+ *  version is in the hash from tick 0; a V5 run is judged by ITS OWN table (RULE_SETS.v5 — P4B's stages, no traffic), never refused. */
+export const LOG_V = 6;
 export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
 /** THE MATCH's CAP (P4B — the owner: 4:00 of driving; THE BELL · TIME'S UP): a match's run is played to this tick at the most */
 export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
@@ -45,8 +48,15 @@ export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
  *   t      percent of corners whose straight is a TIGHT LINK (TIGHT metres: an S-BEND when the corner turns the other way than the last,
  *          BACK-TO-BACK when the same way)
  *   h      percent of corners that are HAIRPINS (as far round as the band lets the road turn — HAIR degrees — at the stage's tightest radius)
+ * P4C — TRAFFIC (v6 rows only; a 12-column row = no traffic — RULE_SETS.v5's table):
+ *   tg     the stage's TRAFFIC: the extra gap between two of its cars, tenths of a second of CLOSING on them (a die 0 … 2 × tg on top of
+ *          THE GAP RULE's least) — 0 = no traffic (stage 1: learn the drift)
+ *   tp     percent of its cars that come as a PAIR (two lanes side by side — never three: there is always a lane, never a wall)
+ *   tf     the traffic's speed, percent of the stage's (every car of a stage drives at it: the pattern is RIGID — THE GAP RULE is proven on it)
+ *   tt     percent of its cars that are BOX TRUCKS (the long ones)
  */
-export const STAGES = Object.freeze([
+/** P4B's table (v4 + v5 judge by it — never changed) */
+export const STAGES_V5 = Object.freeze([
   // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h
   [7, 240, 30, 62, 24, 31, 28, 42, 72, 80, 0, 0],
   [8, 265, 40, 78, 27, 33, 21, 34, 68, 88, 15, 5],
@@ -58,7 +68,20 @@ export const STAGES = Object.freeze([
   [11, 323, 53, 99, 33, 39, 11, 21, 59, 107, 36, 16],
   [11, 326, 54, 100, 33, 39, 11, 21, 58, 108, 37, 16],
 ].map(r => Object.freeze(r)));
-export const COL = Object.freeze({ n: 0, spd: 1, a0: 2, a1: 3, r0: 4, r1: 5, s0: 6, s1: 7, w: 8, b: 9, t: 10, h: 11 });
+/** P4C — THE MEANER CURVE (v6): a faster start, bigger GEAR UP jumps, hairpins + S-bends sooner — and TRAFFIC from stage 2 */
+export const STAGES = Object.freeze([
+  // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h   tg  tp  tf  tt
+  [7, 252, 32, 64, 25, 32, 26, 40, 72, 80, 0, 0, 0, 0, 0, 0],
+  [8, 280, 42, 80, 28, 34, 19, 31, 70, 88, 22, 8, 92, 0, 50, 8],
+  [9, 301, 45, 86, 30, 36, 17, 29, 68, 94, 25, 10, 84, 0, 50, 10],
+  [9, 312, 47, 88, 31, 37, 15, 27, 67, 98, 27, 11, 78, 2, 50, 12],
+  [10, 317, 48, 89, 32, 38, 14, 26, 66, 102, 28, 12, 74, 3, 50, 13],
+  [10, 320, 49, 90, 33, 39, 13, 25, 65, 104, 29, 12, 71, 4, 50, 14],
+  [10, 322, 50, 91, 33, 39, 13, 24, 64, 106, 30, 13, 69, 4, 50, 15],
+  [11, 324, 51, 92, 33, 39, 12, 24, 63, 107, 31, 13, 67, 5, 50, 16],
+  [11, 326, 51, 92, 33, 39, 12, 24, 62, 108, 32, 13, 66, 5, 50, 16],
+].map(r => Object.freeze(r)));
+export const COL = Object.freeze({ n: 0, spd: 1, a0: 2, a1: 3, r0: 4, r1: 5, s0: 6, s1: 7, w: 8, b: 9, t: 10, h: 11, tg: 12, tp: 13, tf: 14, tt: 15 });
 /** A FAST START (P2B): the run's first EASY corners are GENTLE (EASY_A degrees) — with the opening straight ≈ 5 s of gentle road, then real corners */
 export const EASY = 2;
 export const EASY_A = Object.freeze([18, 30]);
@@ -117,9 +140,40 @@ export const TUNE = Object.freeze({
   pfHead: 6 * DEG,
   pfSlide: 8 * DEG,
   pfLat: 35,
+  /** P4C — TRAFFIC on (1) / off (0 — the lab's + the test page's `?traffic=0`, the owner's A/B; v5's table has none) */
+  traffic: 1,
+  /** P4C — THE STAGES this rule set's road is built from (a table, not a number: tuneOf keeps it) */
+  stages: STAGES,
   /** the rule set's version (P4B): folded into the run's hash from tick 0 — RULE_SETS below */
   v: LOG_V,
 });
-/** THE RULE SETS a node's `rs` may name (P4B): v5 = THE TUNING TABLE (no straighten) · v4 = P4A's (THE STRAIGHTEN 20 · 55) — a V4 run is
- *  judged by its own table; any other name is refused ('rules'). Built here once (whole numbers only, as engine.js#tuneOf would) */
-export const RULE_SETS = Object.freeze({ v5: TUNE, v4: Object.freeze({ ...TUNE, assist: 20, assistMax: 55, v: 4 }) });
+/** THE RULE SETS a node's `rs` may name (P4B · P4C): v6 = THE TUNING TABLE (traffic + THE MEANER CURVE) · v5 = P4B's (its STAGES, no traffic,
+ *  no straighten) · v4 = P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old run is judged by its own table; any other name is refused ('rules').
+ *  Built here once (whole numbers only, as engine.js#tuneOf would) */
+const V5 = Object.freeze({ ...TUNE, stages: STAGES_V5, traffic: 0, v: 5 });
+export const RULE_SETS = Object.freeze({ v6: TUNE, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
+
+/**
+ * TRAFFIC (P4C — docs/sideways.md "TRAFFIC"; traffic.js builds + reads it). Every number in whole units: cm, ticks, percent.
+ *   midFrom  the course's stage from which a single car may take the MIDDLE lane (3 = stage 4): before it, the outer lanes only
+ *   first    a stage's first car is met (by a car at the stage's own pace) no sooner than this many ticks after its bridge ends (3 s)
+ *   horizon  a stage's pattern is laid out over this many ticks of closing (the stage ends long before: the rest is PRUNED at its exit)
+ *   swBase   THE GAP RULE: a car-to-car gap always has this many ticks of closing on top of the cars' + your own length (0.4 s) …
+ *   swLane   … and this many more for every lane the free way moves between them (0.9 s a lane: your drift's sideways speed)
+ *   exitCm   a car leaves the road this far before the next bridge (the bridge stays clear)
+ *   lag0 lagPer lagMax  THE LAG ALLOWANCE (ticks): a player BEHIND the stage's pace meets every car later; a car is kept only when a
+ *            player this far behind would still pass it before its exit (lag0 + lagPer a stage, at most lagMax — the sim's p90 lag)
+ *   corrCm   a PAIR is laid only where the free lane leaves your centre at least this much room (a drifting car's width included)
+ *   nearCm   THE NEAR MISS: passing a car with at most this much air between the two boxes (feel only — never scored): 1.4 m — a
+ *            pass a lane over, both centred, leaves ≈ 2 m: a NEAR miss is a pass a little off your lane toward it, or mid-slide
+ *   trailCm  your car's footprint when it slides, used by THE GAP RULE's corridor: its half width at a 25° slide
+ */
+export const TRAFFIC = Object.freeze({ midFrom: 3, first: 180, horizon: 2700, swBase: 24, swLane: 54, exitCm: 1200, lag0: 30, lagPer: 36, lagMax: 300, corrCm: 80, nearCm: 140, trailCm: 240, maxCars: 32, slots: 4 });
+/** THE CARS' BOXES (cm — half length · half width), a little inside the drawn models (forgiving by ~10 – 15 cm a side). Civilian cars
+ *  are SMALLER than yours (2.2 – 2.4 m wide, 4.3 – 4.8 m long; the truck 2.5 × 7.6 m): a lane is a third of the deck (4 – 4.8 m) and
+ *  your arcade car is 2.8 m wide — a pass beside one has room for a slide. 0 sedan · 1 hatchback · 2 taxi · 3 van · 4 box truck */
+export const KINDS = Object.freeze([[205, 100], [212, 95], [222, 100], [228, 106], [372, 116]].map(r => Object.freeze(r)));
+export const K_TRUCK = 4;
+/** YOUR CAR's box (cm — half length · half width): the model is 5.5 × 2.8 m (car.js — CAR_SCALE); the box is 25 cm inside it at either
+ *  side, 15 cm at either end (a squeeze that LOOKS clean is clean) */
+export const CAR_BOX = Object.freeze([260, 115]);

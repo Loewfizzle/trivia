@@ -9,7 +9,8 @@
 import { step, copyCar, createCar, createRun, resetRun, tick, resultOf, logOf, ST_RUN } from './engine.js';
 import { MASK } from './course.js';
 import { seedRng, nextRng } from '../lightsout/rng.js';
-import { DS, DEG, TUNE, IN_NONE, IN_LEFT, IN_RIGHT } from './tuning.js';
+import { trafficNear } from './traffic.js';
+import { DS, FP, DEG, TUNE, IN_NONE, IN_LEFT, IN_RIGHT } from './tuning.js';
 
 /** the timing a skill has: decide `lag` ticks ahead, land within ± `noise` ticks (a tick = 16.7 ms), never two flips of the thumb within
  *  `gap` ticks (no human dabs at 15 a second: even the ace holds or lets go for a tenth of a second).
@@ -31,20 +32,62 @@ export const SKILLS = Object.freeze({
 const DRIVERS = Object.freeze([[8, 3 * DEG, 6], [16, 4 * DEG, 6], [24, 4 * DEG, 8], [32, 5 * DEG, 4]]);
 const HORIZON = 90;
 
-/** a simple driver: aim the nose where the road points a little way up, lean back toward the middle → THE INPUT it wants */
+/** a simple driver: aim the nose where the road points a little way up, lean back toward the middle (P4C: or toward its LINE — `D[3]`
+ *  thirds of the half width from the middle) → THE INPUT it wants */
 function simple(K, C, D) {
-  const look = Math.floor(D[0] * K.spd / DS);
-  const err = C.ph[(K.idx + look) & MASK] - K.h - ((K.lat * D[2]) >> 4);
+  const look = Math.floor(D[0] * K.spd / DS), line = D.length > 3 && D[3] !== 0 ? Math.floor(C.pw[K.idx & MASK] * D[3] / 3) : 0;
+  const err = C.ph[(K.idx + look) & MASK] - K.h - (((K.lat - line) * D[2]) >> 4);
   // the thumb picks the side of the error; held: until the error on that side is gone
   if (K.held) return K.side * err > 0 ? K.inp : IN_NONE;
   return err > D[1] ? IN_RIGHT : err < 0 - D[1] ? IN_LEFT : IN_NONE;
+}
+
+/** P4C — THE LINE PLAN (the look-ahead while a TRAFFIC car is near; with none the bots drive exactly as they did on v5): every LINE (a
+ *  simple driver held to a lane's line — LINES) is tried as the FIRST line, each followed by PLAN_N chains of seeded lines (a line a
+ *  segment of PLAN_SEG … PLAN_SEG + PLAN_VAR ticks) PLAN_T ticks up the road; a first line is as good as its best chain (alive first, then
+ *  the furthest from the edge at its worst). The best first line is driven until the next plan. Planned, not guessed: a car in the lane
+ *  a corner's slide carries you into needs the turn-in two seconds early (one line held for the whole look missed it) */
+const LINES = Object.freeze([[24, 4 * DEG, 8, -2], [24, 4 * DEG, 8, -1], [24, 4 * DEG, 8, 0], [24, 4 * DEG, 8, 1], [24, 4 * DEG, 8, 2], [16, 4 * DEG, 6, 0],
+  [12, 4 * DEG, 8, -2], [12, 4 * DEG, 8, 2], [12, 4 * DEG, 10, -1], [12, 4 * DEG, 10, 1]].map(r => Object.freeze(r)));
+const PLAN_T = 150, PLAN_SEG = 12, PLAN_VAR = 28, PLAN_N = 10, PLAN_EVERY = 6, NEAR_AHEAD = 70 * FP, NEAR_BACK = 8 * FP, NL = LINES.length;
+const PS = createCar(), AIR_WANT = 2 * FP;
+/** the plan from car K → the index of the LINE to drive now (`dice`: the bot's plan dice — mem.d) */
+function plan(K, C, since, gap, mem) {
+  let pick = 2, best = -2147483647;
+  for (let f = 0; f < NL; f++) {
+    for (let c = 0; c < PLAN_N; c++) {
+      copyCar(PS, K);
+      let line = f, left = PLAN_SEG + (c === 0 ? PLAN_T : 0), sn = since, peak = 0;
+      for (let t = 0; t < PLAN_T && PS.st === ST_RUN; t++) {
+        if (left <= 0) { mem.d = nextRng(mem.d); line = mem.d % NL; mem.d = nextRng(mem.d); left = PLAN_SEG + mem.d % (PLAN_VAR + 1); }
+        left--;
+        // (the thumb exactly as held() moves it: `since` counted at the tick's start, 0 the tick it changed)
+        if (t > 0) sn++;
+        let h = PS.inp;
+        if (sn >= gap) { h = simple(PS, C, LINES[line]); if (h !== PS.inp) sn = 0; }
+        step(PS, C, h);
+        const l = PS.lat < 0 ? -PS.lat : PS.lat, r = Math.floor(l * 1000 / C.pw[PS.idx & MASK]);
+        if (r > peak) peak = r;
+        // (a car beside you counts like the edge: less than AIR_WANT of side room is as bad as the edge's last metre)
+        if (PS.air < AIR_WANT) { const q = 1000 - Math.floor(PS.air * 300 / AIR_WANT); if (q > peak) peak = q; }
+      }
+      const sc = PS.st === ST_RUN ? 1000000 - peak : PS.t - K.t;
+      if (sc > best) { best = sc; pick = f; }
+    }
+  }
+  return pick;
 }
 
 const S = createCar();
 /** the look-ahead from car K: the best of { the thumb as it is, the thumb changed } × the simple drivers → THE INPUT (a tie keeps the
  *  thumb where it is). The thumb changed = let go when held; a press when not (a press on the left, a press on the right).
  *  `since` = ticks since the thumb last changed; the drivers it imagines keep the same `gap` */
-function best(K, C, since, gap) {
+function best(K, C, since, gap, mem) {
+  if (mem && C.T.traffic && trafficNear(C, K.al, K.t, C.pg[K.idx & MASK], NEAR_BACK, NEAR_AHEAD)) {
+    if (K.t >= mem.at || mem.at - K.t > PLAN_SEG) { mem.line = plan(K, C, since, gap, mem); mem.at = K.t + PLAN_EVERY; }
+    return since < gap ? K.inp : simple(K, C, LINES[mem.line]);
+  }
+  if (mem) mem.at = 0;
   const tries = K.held ? 2 : 3;
   let pick = K.inp, top = -1;
   for (let a = 0; a < tries; a++) {
@@ -73,19 +116,20 @@ const P = createCar();
 export function createBot(skill = 'ace', seed = 1) {
   const sk = typeof skill === 'string' ? SKILLS[skill] : skill;
   let rng = seedRng((seed >>> 0) ^ 0x5bd1e995), due = -1, dueInp = IN_NONE, since = 1000;
+  const mem = { line: 2, at: 0, d: seedRng((seed >>> 0) ^ 0x2545f491) };   // (P4C — THE LINE PLAN's: the line it drives, the tick it plans again, its dice)
   return {
     /** THE INPUT for the run's NEXT tick (0 · 2 left · 3 right) */
     held(R) {
       const K = R.car, C = R.course;
       since++;
-      if (sk.lag === 0) { const h = best(K, C, since, sk.gap); if (h !== K.inp) since = 0; return h; }
+      if (sk.lag === 0) { const h = best(K, C, since, sk.gap, mem); if (h !== K.inp) since = 0; return h; }
       if (due >= 0) { if (K.t + 1 >= due) { due = -1; since = 0; return dueInp; } return K.inp; }
       if (since < sk.gap) return K.inp;
       // where the car will be when the thumb can land: the look-ahead decides for THEN
       copyCar(P, K);
       for (let t = 0; t < sk.lag && P.st === ST_RUN; t++) step(P, C, K.inp);
       if (P.st !== ST_RUN) return K.inp;
-      const w = best(P, C, since + sk.lag, sk.gap);
+      const w = best(P, C, since + sk.lag, sk.gap, mem);
       if (w === K.inp) return K.inp;
       rng = nextRng(rng); const a = rng % (sk.noise + 1);
       rng = nextRng(rng); const b = rng % (sk.noise + 1);

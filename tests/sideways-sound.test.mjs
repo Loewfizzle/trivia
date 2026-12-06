@@ -32,8 +32,8 @@ test('THE FILES: every sound of the table is a file — the build\'s (assets/sid
   assert.deepEqual(SOUNDS.filter(s => s.dir !== 'sw').map(s => `${s.dir}/${s.file}`), ['freefall/shatter', 'jaywalk/new-best', 'sfx/overclock/19-starting-bell'], 'reused, never copied (P4B: THE BELL at a match\'s cap — OVERCLOCK\'s, CC0 / Sonniss: no credit asked)');
   // the repo budget: the audio files' total size
   const bytes = own.reduce((a, s) => a + statSync(new URL(`../${fileOf(s)}`, import.meta.url)).size, 0);
-  assert.equal(own.length, 17, 'seventeen built files (P4A: GEAR UP\'s two synth takes out, its three car sounds in)');
-  assert.ok(bytes < 300 * 1024, `the seventeen files: ${Math.round(bytes / 1024)} KB`);
+  assert.equal(own.length, 21, 'twenty-one built files (P4A: GEAR UP\'s two synth takes out, its three car sounds in · P4C: TRAFFIC\'s car crash, the near miss\'s whoosh + two horns)');
+  assert.ok(bytes < 330 * 1024, `the twenty-one files: ${Math.round(bytes / 1024)} KB`);
   assert.ok(Math.abs(bytes / 1024 - SOUND_KB) < 3, `sound-data.js names it (${SOUND_KB} KB)`);
   assert.ok(Number.isInteger(SOUND_REV) && SOUND_REV >= 1);
   for (const s of own) assert.equal(readFileSync(new URL(`../${fileOf(s)}`, import.meta.url)).subarray(0, 2).toString('hex').slice(0, 3), 'fff', `${s.file}.mp3 is an MP3 (the site's audio format)`);
@@ -358,7 +358,17 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
   { const p = SFX.played().slice(-2); assert.ok(p[1].when > p[0].when && p[1].rate === CRASH_SND.glassRate, 'the glass a moment later + lower'); }
   assert.equal(SFX.loopsNow(), null, 'the engine + the screech are cut at the crash'); assert.ok(L.engine.stopped && L.screech.stopped && L.scrape.stopped, 'their sources stopped (after a short ramp)');
   assert.deepEqual(heard('fall', () => bus.fire('fall')), ['fall']); assert.deepEqual(heard('splash', () => bus.fire('splash')), ['splash']);
-  snd.frame(mkD(2, 0, 0, 9), K, C0);
+  // P4C — TRAFFIC: THE NEAR MISS = the whoosh + (not within NEAR_HORN.gap of the last) the car's horn — the truck's own for a truck; HIT A CAR
+  // = the crunch first, its crash's clang + glass softer after it
+  snd.frame(mkD(1, 32, 0, 9.5), K, C0);
+  assert.deepEqual(heard('near', () => bus.fire('near', { side: -1, kind: 0 })), ['near', 'horn'], 'a near miss: the whoosh + the horn');
+  snd.frame(mkD(1, 32, 0, 10), K, C0);
+  assert.deepEqual(heard('near again', () => bus.fire('near', { side: 1, kind: 4 })), ['near'], 'another within the gap: the whoosh alone');
+  snd.frame(mkD(1, 32, 0, 13), K, C0);
+  assert.deepEqual(heard('near, a truck', () => bus.fire('near', { side: 1, kind: 4 })), ['near', 'horn-t'], 'the box truck\'s own horn');
+  assert.deepEqual(heard('hit', () => { bus.fire('hit', { kind: 2 }); bus.fire('crash', { side: 1 }); }), ['carhit', 'rail', 'glass'], 'the crunch, then the clang + the glass');
+  { const p = SFX.played().slice(-3); assert.ok(p[1].gain < MIX.rail && p[2].gain < MIX.glass, 'after a car hit the clang + the glass go softer'); }
+  snd.frame(mkD(2, 0, 0, 14), K, C0);
   // the whole of it: nothing fetched, nothing decoded
   assert.equal(decodes, d0, 'NOTHING decodes in a run'); assert.equal(fetched.length, f0, 'nothing is fetched in a run');
   const st = snd.state();

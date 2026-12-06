@@ -8,6 +8,7 @@ import { createSim } from './matchsim.js';
 import { follow, nextFollow } from './ghosts.js';
 import { endWords, standings } from './logic.js';
 import { TICK_HZ, MATCH_CAP_TICKS } from './tuning.js';
+import { RULES } from './proof.js';
 
 /** the most bots a page match takes (a room of 8: me + 7) */
 export const RIVALS_MAX = 7;
@@ -46,7 +47,7 @@ export function startBotMatch(app, createStage, base, { rivals = 3, spectate = f
       // (the stage takes the match a moment before tick 0 — its car stands on the line until the clock says GO)
       adopted = true; t0 = playAt;
       S.setGhosts(sim.players.map((p, k) => ({ uid: p.uid, name: p.name, seat: k + 1 })));
-      S.adopt({ seed, rs: 'v5', t0, spectate });
+      S.adopt({ seed, rs: RULES, t0, spectate });
     }
     if (!adopted || results) return;   // (the results are up: the watch line stays put away)
     const tick = Math.floor((now - t0) / TICK_MS), nodes = sim.reveal(tick);

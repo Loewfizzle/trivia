@@ -24,6 +24,8 @@ import { createBot, SKILLS } from './bot.js';
 import { createView, DRAWN, LOGO } from './view.js';
 import { loadCar, boxCar } from './car.js';
 import { loadProps, boxProps } from './props.js';
+import { loadTraffic, boxTraffic } from './cars.js';
+import { carPose } from './traffic.js';
 import { FP, A16, TICK_HZ, START_AT, PER_M, IN_NONE, IN_LEFT, IN_RIGHT, RULE_SETS, MATCH_CAP_TICKS } from './tuning.js';
 import { createGhost, resetGhost, feedGhost, stepGhost, stepWatch, stopWatch, paintOf, GHOST_A, GHOST_NEAR_A, NEAR_M, WATCH_DELAY } from './ghosts.js';
 import { MARK_TOP, MARK_FOOT } from './hudgl.js';
@@ -59,6 +61,8 @@ export function createStage(root, o = {}) {
   // ---- the switches (the lab's tuning ones only on the lab: a counted run is the table's)
   const over = {};
   if (LAB) for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist'], ['speed', 'speedPct'], ['from', 'from']]) { const v = int(k, -1); if (v >= 0) over[key] = v; }
+  // P4C — `?traffic=0` (the lab + the test page — never a clocked run: a counted run is the table's): the same road with no cars (the owner's A/B)
+  if (!CLOCKED && q.get('traffic') === '0') over.traffic = 0;
   const T = tuneOf(over);
   const fixedSeed = !CLOCKED && q.get('seed') != null && /^\d{1,9}$/.test(q.get('seed'));
   let seed = fixedSeed ? Number(q.get('seed')) : 1 + Math.floor(Math.random() * 99999);   // (the page picks a road — never the engine; the cartridge's comes from its GO)
@@ -135,7 +139,7 @@ export function createStage(root, o = {}) {
   const setState = s => { state = s; el.dataset.state = s; };
 
   // ---- the run
-  const R = createRun(), K = R.car, S = createCar();
+  const R = createRun(), K = R.car, S = createCar(), HP = { x: 0, y: 0, h: 0, k: 0, lat: 0 };
   const D = new Float64Array(DRAWN.n), X = DRAWN.x, Y = DRAWN.y, H = DRAWN.h, V = DRAWN.v;   // the drawn car (the view's input — ONE typed record, for ever)
   D[DRAWN.idx] = START_AT; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from;
   let state = 'load', armed = false, frameNo = 0, shown = -1, shownPf = 0, splitN = 0, progs = 0, gone = false;
@@ -264,7 +268,7 @@ export function createStage(root, o = {}) {
     if (UP) UP.reset();
     if (view) { view.reset(R.course); view.settle(K.idx, settled ? 2 : 60); settled = true; view.best(bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1); }
     D[DRAWN.out] = 0; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from;
-    D[DRAWN.run] = 0; D[DRAWN.held] = 0; D[DRAWN.pf] = 0; D[DRAWN.gears] = 0; D[DRAWN.ot] = 0; D[DRAWN.tick] = 0; D[DRAWN.lat] = 0; D[DRAWN.hw] = R.course.pw[K.idx & MASK] / FP;
+    D[DRAWN.run] = 0; D[DRAWN.held] = 0; D[DRAWN.pf] = 0; D[DRAWN.gears] = 0; D[DRAWN.ot] = 0; D[DRAWN.tick] = 0; D[DRAWN.ft] = 0; D[DRAWN.hid] = -1; D[DRAWN.otick] = 0; D[DRAWN.nm] = 0; D[DRAWN.lat] = 0; D[DRAWN.hw] = R.course.pw[K.idx & MASK] / FP;
     D[X] = K.x / FP; D[Y] = K.y / FP; D[H] = K.h * RAD_A; D[V] = K.v * RAD_A; D[DRAWN.idx] = K.idx;
   }
   /** the run goes: its first tick now (the lab) or at `t0` (the cartridge's clock) */
@@ -312,7 +316,7 @@ export function createStage(root, o = {}) {
     const r = resultOf(R), log = logOf(R), v = replay(seed, log, T_RUN || T, undefined, capped ? MATCH_CAP_TICKS : 0);
     const same = v.ok && v.corners === r.corners && v.outTick === r.outTick && v.hash === r.hash && v.distance === r.distance && v.stage === r.stage && v.perfects === r.perfects;
     const isNew = r.corners > best;
-    const cause = K.st === ST_OUT ? 'out' : 'cap';
+    const cause = K.st === ST_OUT ? (K.why ? 'car' : 'out') : 'cap';
     result = { ...r, seed, log, same, replay: v, holds: Array.from(HT.subarray(0, CK[1])), cause, end: capped ? MATCH_CAP_TICKS : r.outTick, words: endWords(cause), best: Math.max(best, r.corners), was: best, isNew, look: lookNow, neon: view ? view.info().neon : 0 };
     if (r.corners > best) best = r.corners;
     // YOUR BEST (per device / the server's): the furthest a run has come, metres — the next run's gold line
@@ -324,6 +328,9 @@ export function createStage(root, o = {}) {
     // (P4B — THE CAP: no crash — the car stands where 4:00 found it; THE BELL · TIME'S UP)
     if (capped) { D[DRAWN.out] = 0; D[DRAWN.run] = 0; D[DRAWN.held] = 0; if (snd && snd.bell) snd.bell(); }
     else { D[DRAWN.side] = K.outSide; D[DRAWN.out] = 1; D[DRAWN.run] = 2; D[DRAWN.ot] = 0; D[DRAWN.held] = 0; }
+    // P4C — HIT A CAR: which car (it jolts) + where the two met (THE CRASH's impact burst)
+    D[DRAWN.otick] = K.outTick; D[DRAWN.hid] = K.why ? K.hitId : -1;
+    if (K.why && carPose(R.course, K.hitId, K.outTick, HP)) { D[DRAWN.hx] = (K.x + HP.x) / 2 / FP; D[DRAWN.hy] = (K.y + HP.y) / 2 / FP; D[DRAWN.nmk] = HP.k; }
     wentOut = { seed, ...r, log, same, stutters: stut.n, why: Object.fromEntries(WHY.map((n, i) => [n, cN[i]])) };
     if (hook) hook.last = wentOut;
     if (o.onOut) { try { o.onOut(result); } catch { /* the host's own business */ } }
@@ -529,7 +536,7 @@ export function createStage(root, o = {}) {
       const W = stepWatch(RIVALS[watchI].G, Math.floor(tau) - WATCH_DELAY);
       D[X] = W.x / FP; D[Y] = W.y / FP; D[H] = W.h * RAD_A; D[V] = W.v * RAD_A; D[DRAWN.idx] = W.idx; D[DRAWN.spd] = W.spd / FP * TICK_HZ;
       D[DRAWN.out] = 0; D[DRAWN.run] = W.st === ST_RUN ? 1 : 0; D[DRAWN.held] = W.inp ? 1 : 0; D[DRAWN.lat] = W.lat / FP; D[DRAWN.hw] = R.course.pw[W.idx & MASK] / FP;
-      D[DRAWN.tick] = W.t; D[DRAWN.pf] = W.pf; D[DRAWN.gears] = W.stage; D[DRAWN.ot] = 0;
+      D[DRAWN.tick] = W.t; D[DRAWN.pf] = W.pf; D[DRAWN.gears] = W.stage; D[DRAWN.ot] = 0; D[DRAWN.ft] = W.t;
       if (pinStage < 0) { D[DRAWN.stage] = W.stage + T.from; D[DRAWN.fade] = W.gearTick < 0 ? 1 : Math.min(1, (W.t - W.gearTick) / FADE_TICKS); }
     }
     const cx = D[X], cy = D[Y], mine = watchI < 0 && !spectate && (state === 'run' || state === 'held');
@@ -631,11 +638,13 @@ export function createStage(root, o = {}) {
       D[X] = (K.x + (S.x - K.x) * a) / FP; D[Y] = (K.y + (S.y - K.y) * a) / FP; D[H] = (K.h + (S.h - K.h) * a) * RAD_A; D[V] = (K.v + (S.v - K.v) * a) * RAD_A;
       D[DRAWN.idx] = K.idx; D[DRAWN.spd] = K.spd / FP * TICK_HZ; D[DRAWN.out] = 0;
       D[DRAWN.run] = 1; D[DRAWN.held] = hNow ? 1 : 0; D[DRAWN.lat] = (K.lat + (S.lat - K.lat) * a) / FP; D[DRAWN.hw] = R.course.pw[K.idx & MASK] / FP; D[DRAWN.tick] = K.t; D[DRAWN.pf] = K.pf; D[DRAWN.gears] = K.stage;
+      D[DRAWN.ft] = K.t + a; D[DRAWN.nm] = K.nm; D[DRAWN.nms] = K.nmSide; D[DRAWN.nmk] = K.nmKind;   // (P4C — TRAFFIC's clock + THE NEAR MISS)
       if (pinStage < 0) { D[DRAWN.stage] = K.stage + T.from; D[DRAWN.fade] = K.gearTick < 0 ? 1 : Math.min(1, (K.t - K.gearTick + a) / FADE_TICKS); }
       if (hNow && a > 0.02) turned = true;
     } else if (state === 'out' || state === 'crash' || state === 'end') {
       // THE CRASH: the drawn car stays where it was out — the view's crash pose carries it on (D.ot: THE CRASH's own clock, slow motion and all)
       D[DRAWN.ot] = N[CLOCK] - N[CLOCK_OUT];
+      D[DRAWN.ft] = K.outTick + D[DRAWN.ot] * TICK_HZ;   // (P4C: the traffic drives on — through THE CRASH's slow motion too)
       if (state === 'crash' && now - N[OUT_AT] >= (REDUCED || capped ? 600 : CRASH.card * 1000)) showCard();
     } else {
       D[X] = K.x / FP; D[Y] = K.y / FP; D[H] = K.h * RAD_A; D[V] = K.v * RAD_A; D[DRAWN.idx] = K.idx; D[DRAWN.spd] = 0; D[DRAWN.out] = 0; D[DRAWN.run] = 0;
@@ -691,7 +700,7 @@ export function createStage(root, o = {}) {
         Dz.set(D);
         Dz[X] = C2.x / FP; Dz[Y] = C2.y / FP; Dz[H] = C2.h * RAD_A; Dz[V] = C2.v * RAD_A; Dz[DRAWN.idx] = C2.idx; Dz[DRAWN.spd] = C2.spd / FP * TICK_HZ;
         Dz[DRAWN.out] = 0; Dz[DRAWN.run] = 1; Dz[DRAWN.held] = C2.inp ? 1 : 0; Dz[DRAWN.ot] = 0; Dz[DRAWN.dt] = 1;
-        Dz[DRAWN.stage] = C2.stage + T.from; Dz[DRAWN.fade] = 1; Dz[DRAWN.lat] = C2.lat / FP; Dz[DRAWN.tick] = C2.t;
+        Dz[DRAWN.stage] = C2.stage + T.from; Dz[DRAWN.fade] = 1; Dz[DRAWN.lat] = C2.lat / FP; Dz[DRAWN.tick] = C2.t; Dz[DRAWN.ft] = C2.t; Dz[DRAWN.hid] = -1;
         const cv = document.createElement('canvas'); cv.width = w; cv.height = hgt;
         view.shot(Dz, cv);
         return cv;
@@ -758,7 +767,7 @@ export function createStage(root, o = {}) {
     },
     watchLine(t) { const s = String(t || ''); if (watchEl.textContent === s) return; watchEl.textContent = s; watchEl.hidden = !s; },
     over: overEl,
-    me(rec) { rec.corners = K.corners; rec.over = K.st !== ST_RUN || capped; rec.cause = capped ? 'cap' : K.st === ST_OUT ? 'out' : ''; return rec; },
+    me(rec) { rec.corners = K.corners; rec.over = K.st !== ST_RUN || capped; rec.cause = capped ? 'cap' : K.st === ST_OUT ? (K.why ? 'car' : 'out') : ''; return rec; },
     matchState: () => ({ match: MATCH, t0: matchT0, spectate, tick: matchT0 ? Math.floor(worldTau(performance.now())) : -1, capped, watching: watchI >= 0 ? RIVALS[watchI].uid : '', rivals: RIVALS.map(r => ({ uid: r.uid, name: r.name, hex: r.hex, corners: r.G.corners, x: r.G.x, y: r.G.y, a: r.G.a, near: r.near, over: r.G.over, lost: r.G.lost, held: r.G.held, events: r.G.lt.length })), me: { corners: K.corners, t: K.t, x: K.x / FP, y: K.y / FP, st: K.st } }),
     /** P4B — THE CONTROLLER (kit/gamepad.js's HOLD channel): the pad's side now (0 · 2 left · 3 right) — the same input as a thumb */
     pad(inp) { const was = padInp; padInp = inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE; if (padInp !== IN_NONE && was === IN_NONE) press(null); else if (padInp === IN_NONE && state === 'run') armed = true; },
@@ -789,7 +798,7 @@ export function createStage(root, o = {}) {
   };
   const hook = o.hook ? (window[o.hook] = api) : null;
   api.ready = (async () => {
-    let car, props;
+    let car, props, traffic;
     // THE SOUND (P3B): the shared engine, the game's sounds (+ the music on a page of its own) are asked for AT ONCE (beside the pictures);
     // the bytes are fetched + DECODED behind the opening — nothing is fetched, decoded or loaded in a run. Any of it failing = a silent game.
     const OWN_MUSIC = o.music !== 'console';
@@ -798,8 +807,11 @@ export function createStage(root, o = {}) {
     try { car = LAB && q.get('car') === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); el.dataset.car = 'box'; }
     // THE ROADSIDE's models (the lamp, the sign's frame): plain stand-ins if they will not load — never a dead page
     try { props = await loadProps(); } catch { props = boxProps(); el.dataset.props = 'box'; }
+    // P4C — TRAFFIC's models (JAYWALK's Kenney cars + its truck): boxes if they will not load — the cars are a RULE, they always show
+    try { traffic = LAB && q.get('car') === 'box' ? boxTraffic() : await loadTraffic(); } catch { traffic = boxTraffic(); }
+    if (!traffic.real) el.dataset.traffic = 'box';
     if (gone) return false;
-    try { view = createView({ canvas, car, props, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water }); }
+    try { view = createView({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water }); }
     catch { el.replaceChildren(h('p.sw-nogl', 'This browser can’t draw the game (no WebGL).')); return false; }
     view.setPaint(paint);
     api.view = view; api.fx = view.fx;

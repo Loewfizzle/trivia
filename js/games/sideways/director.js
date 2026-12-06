@@ -7,7 +7,7 @@
 //         phone's end lands after it (FREEFALL FIX B — S1).
 import { cleanSettings } from './meta.js';
 import { modeOf, seedOf } from './logic.js';
-import { judgeSolo, judgeMatch } from './proof.js';
+import { judgeSolo, judgeMatch, RULES } from './proof.js';
 import { onTime } from '../../core/proof.js';
 import { COUNT_MS, NO_GO_MS, END_GRACE_MS, UNPROVEN_MS, matchStart, startOf, capAt, endedFor, scoreCalls, goBeforeGiveUp } from './match.js';
 
@@ -53,7 +53,7 @@ export function finalPatch(game0, runs, now, code) {
   }
   // (THE NODES ARE THE TRUTH: a match is scored on THE FIRST GO the nodes hold — the game's own seed only when there is none)
   // (THE FRESH-EYES REVIEW: `rs` too — the host fixed it at the count's end, before the first GO's `rs` landed: the server reads the nodes)
-  const S = startOf(game0, runs, code), moved = !!S && (S.seed !== game0.seed || S.playAt !== game0.playAt || (S.rs || 'v5') !== (game0.rs || 'v5'));
+  const S = startOf(game0, runs, code), moved = !!S && (S.seed !== game0.seed || S.playAt !== game0.playAt || (S.rs || RULES) !== (game0.rs || RULES));
   const game = moved ? { ...game0, seed: S.seed, playAt: S.playAt, g0: S.g0, rs: S.rs } : game0;
   const results = {};
   for (const uid of Object.keys(game.participants || {})) results[uid] = game.unproven ? { ...NONE } : scoreMatchNode(game, runs[uid]);

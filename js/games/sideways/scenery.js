@@ -29,7 +29,7 @@ export function bridgeAt(C, k, out) {
   let b0 = k;
   for (let g = 0; g < BRIDGE_MAX && b0 > 0 && C.pb[(b0 - 1) & MASK] === 1; g++) b0--;
   // (the bridge's stage = the GEAR UPs behind its first sample: `pg` steps part way across)
-  const len = stageRow(C.pg[b0 & MASK] + C.T.from)[COL.b] * PER_M;
+  const len = stageRow(C.pg[b0 & MASK] + C.T.from, C.T)[COL.b] * PER_M;
   out[BR.k0] = b0; out[BR.len] = len;
   out[BR.a] = b0 + Math.floor(len * TOWER_A / 100); out[BR.b] = b0 + Math.floor(len * TOWER_B / 100);
   return true;

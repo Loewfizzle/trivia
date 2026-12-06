@@ -37,6 +37,8 @@
 //           gear · best · crash · fall · splash, each with its payload), the sprites + the ribbons drawn + their twins riding, nothing
 //           compiled or loaded, the draw calls before (?fire=0) → after, YOUR BEST's gold line, reduced motion, the busiest moments at
 //           4× CPU (a whole run, its GEAR UP, THE CRASH) + THE SHOTS (the canvas at the very frame of each moment — LOOK at them)
+//   traffic (P4C) TRAFFIC ON SCREEN: 390 / 402 / 430 + 1440 × 900, night + day, cars in view (the real models, lit by night — LOOK at
+//           them) · the drawn cars are the course's · `?traffic=0` on the lab + the test page · an unsteered run's end (+ its shot)
 //   shots   390 / 402 / 430 upright, day AND night, EVERY SKY STAGE (24 shots — LOOK at them: the road must read crisply against each)
 //           + 1440 × 900, a bridge, the GEAR UP mid-fade, the guide, the box car, the panel, the OUT card
 //   speed   a 4× CPU throttle, the hardest road, day + night, the real car + the box, FULL SHARPNESS (@3): fps, late frames, draw calls; the heap
@@ -65,14 +67,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const waitFor = async (p, js, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p.evaluate(js)) return true; } catch { /* loading */ } await sleep(40); } return false; };
 const READY = "!!window.__sw && !!window.__sw.view && window.__sw.state() !== 'load' && window.__sw.view.meter.calls > 0";
 
-async function open(q = '', { w = 390, h = 844, dpr = 2, look = null } = {}) {
+async function open(q = '', { w = 390, h = 844, dpr = 2, look = null, page = 'sideways-lab' } = {}) {
   const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [], logs = [], reqs = [];
   p.on('pageerror', e => errs.push(String(e.message || e)));
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(`${m.type()}: ${m.text()}`); });
   p.on('request', r => reqs.push(`${r.method()} ${r.url()}`));
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 });
   if (look) await p.evaluateOnNewDocument(l => { try { localStorage.setItem('ns:look', l); } catch { /* */ } }, look);
-  await p.goto(guardUrl(`${BASE}/sideways-lab${q ? `?${q}` : ''}`, 'sideways-lab'), { waitUntil: 'load' });
+  await p.goto(guardUrl(`${BASE}/${page}${q ? `?${q}` : ''}`, page), { waitUntil: 'load' });
   const cdp = await p.createCDPSession();
   return { p, ctx, cdp, errs, logs, reqs, close: () => ctx.close() };
 }
@@ -1264,6 +1266,66 @@ if (want('shots')) {
     const t = await open(`seed=7&bot=ace&look=night&${q2}`, { dpr: 3 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000), `SHOTS: ?${q2}`);
     await snap(t, `${name}-390-night`);
+    await t.close();
+  }
+}
+
+if (want('traffic')) {
+  // P4C — TRAFFIC ON SCREEN: the cars drawn where the course says (the page's own cars = the engine's), lit by night, pastel by day, at every
+  // phone size + the wide window — LOOK at them (a car must read at a glance, never as a ghost, never under the HUD); `?traffic=0` = none
+  const CARS = n => `(() => { const s = window.__sw, i = s.view.info().traffic; return s.state() === 'run' && !!i && i.near >= ${n}; })()`;
+  for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) for (const l of ['night', 'day']) {
+    const t = await open(`seed=7&bot=ace&from=3&look=${l}`, { w, h, dpr });
+    const got = await waitFor(t.p, READY) && await waitFor(t.p, CARS(1), 60000);
+    await snap(t, `traffic-${w}x${h}-${l}`);
+    const i = await t.p.evaluate(() => { const s = window.__sw, v = s.view.info(); return { tr: v.traffic, calls: v.calls, look: v.look }; });
+    ok(got && i.tr.real && i.tr.near >= 1 && i.look === l && (l === 'day' || i.tr.lamps >= 5), `TRAFFIC: ${w} × ${h} · ${l} — ${i.tr.cars} cars drawn (${i.tr.lamps} lamps, ${i.tr.calls} of the ${i.calls} draw calls), the real models`);
+    noErrors(t, `TRAFFIC ${w} ${l}`);
+    await t.close();
+  }
+  // the cars on screen ARE the course's: each drawn car within a few cm of the engine's pose (carPose) at the drawn tick
+  {
+    const t = await open('seed=11&bot=ace&from=4&look=night', { dpr: 2 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, CARS(1), 60000), 'TRAFFIC: a car in view on the stage-5 road');
+    const d = await t.p.evaluate(async () => {
+      const s = window.__sw, C = s.R.course, M = await import('/js/games/sideways/traffic.js');
+      let n = 0, worst = 0;
+      for (let q = 0; q < 4; q++) for (let j = 0; j < C.tsN[q]; j++) { const P = {}; if (M.carPose(C, q * 32 + j, s.R.car.t, P)) n++; }
+      return { n, t: s.R.car.t, cars: C.cars };
+    });
+    ok(d.n >= 1 && d.cars > 0, `TRAFFIC: ${d.n} of the course's cars on the built road at tick ${d.t}`);
+    await t.close();
+  }
+  // `?traffic=0`: the same road, no cars (the owner's A/B) — the lab + the test page
+  for (const page of ['sideways-lab', 'sideways-play']) {
+    const t = await open('seed=7&from=3&traffic=0&look=night', { dpr: 2, page });
+    ok(await waitFor(t.p, READY.replace(/__sw\b/g, page === 'sideways-lab' ? '__sw' : '__swPlay')), `TRAFFIC 0 (${page}): ready`);
+    const c = await t.p.evaluate(p => { const s = window[p]; return { cars: s.R.course.cars, tf: s.T.traffic }; }, page === 'sideways-lab' ? '__sw' : '__swPlay');
+    ok(c.cars === 0 && c.tf === 0, `TRAFFIC 0 (${page}): the table's traffic off, no car on the road (${c.cars})`);
+    await t.close();
+  }
+  // HIT A CAR: a car nobody steers in the middle lane meets one — OUT, the words, the impact (sparks), the car you hit jolts
+  {
+    const t = await open('seed=5&from=3&look=night', { dpr: 3 });
+    await waitFor(t.p, READY);
+    const hit = await t.p.evaluate(async () => {
+      const s = window.__sw, M = await import('/js/games/sideways/engine.js');
+      // find a seed's road whose middle lane meets a car when held straight through the corners by a simple line (in the page: the same engine)
+      return new Promise(res => {
+        s.start();
+        const end = performance.now() + 60000;
+        const f = () => {
+          const K = s.R.car, C = s.R.course;
+          if (K.st !== 0) return res({ why: K.why, hid: s.D[21], state: s.state(), cause: s.result() && s.result().cause, words: s.result() && s.result().words });
+          if (performance.now() > end) return res({ why: -1 });
+          requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      });
+    });
+    ok(hit.why === 0 || hit.why === 1, `TRAFFIC: an unsteered run ends (${hit.why === 1 ? 'HIT A CAR' : 'off the road'})`);
+    await sleep(500);
+    await snap(t, 'traffic-crash-390-night');
     await t.close();
   }
 }

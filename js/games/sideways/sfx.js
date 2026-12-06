@@ -14,7 +14,7 @@
 // AUDIO IS POLISH: locked, muted, no audio at all, a missing file — nothing plays, nothing throws; the game never asks it anything.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, ENGINE_DIP_S, DIP_BACK_S, engineDipK, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit } from './sounds.js';
+import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, ENGINE_DIP_S, DIP_BACK_S, engineDipK, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit, NEAR_HORN, nearHorn } from './sounds.js';
 import { SOUND_REV } from './sound-data.js';
 export { SOUNDS, MIX };
 
@@ -182,7 +182,8 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
   // [4] the scrape's gain wanted · [5] the GEAR UP's lift (1 → 0) · [6] the slide's start (the picture's clock) · [7] its peak ·
   // [8] the last chirp · [9] the music's level wanted · [10] the duck's end (ms) · [11] the duck's level · [12] – [14] (P3B's reversed
   // GEAR UP — gone in P4A) · [15] the lease's last renewal (ms) · [16] the picture's clock now
-  const S = new Float64Array(17), I = new Int32Array(8), POPV = new Float64Array(3);
+  const S = new Float64Array(19), I = new Int32Array(8), POPV = new Float64Array(3);   // (P4C: S[17] the last horn · S[18] a car hit's moment — the picture's clock)
+  S[17] = -1e9; S[18] = -1e9;
   // I: [0] corners seen · [1] the corner's step in its stage · [2] the run's state seen · [3] (unused) · [4] sliding · [5] scraping ·
   //    [6] GEAR UPs heard this run
   const last = new Float64Array(HEARD.length).fill(-1), heard = new Uint32Array(HEARD.length), H = Object.fromEntries(HEARD.map((n, i) => [n, i]));
@@ -210,12 +211,22 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
       if (TAKE.length) { start('bang', 0.92, MIX.gearBang * gearGain, 0, 0, false); duck(MIX.duckGear[0], MIX.duckGear[1]); S[12] = S[16]; S[13] = 1; }
     }));
     offs.push(fx.on('best', () => { note(H.best); start('best', 1, MIX.best, 0, 0, false); }));
+    // P4C — THE NEAR MISS: the whoosh at once; the passed car's horn a beat later, not within NEAR_HORN.gap of the last
+    offs.push(fx.on('near', p => {
+      note(H.near);
+      start('near', 1.04 + 0.06 * rnd(), MIX.near, 0, 0, false);
+      const horn = nearHorn(p.kind, S[16] - S[17]);
+      if (horn) { S[17] = S[16]; start(horn, 1 - NEAR_HORN.rateVar / 2 + NEAR_HORN.rateVar * rnd(), MIX.horn, NEAR_HORN.delay, 0, false); }
+    }));
+    // P4C — HIT A CAR: the crunch (THE crash's own event follows in the same frame — its clang + glass go softer under it)
+    offs.push(fx.on('hit', () => { note(H.hit); S[18] = S[16]; start('carhit', 1, MIX.carHit, 0, 0, false); }));
     offs.push(fx.on('crash', () => {
       note(H.crash);
       // the engine + the screech cut cleanly; a heavy clang + breaking glass; the music ducks
       stopLoops(CRASH_SND.cut); I[5] = 0; awake(false);
-      start('rail', 1, MIX.rail, 0, 0, false);
-      if (crashB) start('glass-b', CRASH_SND.glassBRate, MIX.glassB, CRASH_SND.glassDelay, 0, false); else start('glass', CRASH_SND.glassRate, MIX.glass, CRASH_SND.glassDelay, 0, false);
+      const k = S[16] - S[18] < 0.2 ? MIX.crashAfterHit : 1;
+      start('rail', 1, MIX.rail * k, k < 1 ? 0.12 : 0, 0, false);
+      if (crashB) start('glass-b', CRASH_SND.glassBRate, MIX.glassB * k, CRASH_SND.glassDelay, 0, false); else start('glass', CRASH_SND.glassRate, MIX.glass * k, CRASH_SND.glassDelay, 0, false);
       duck(MIX.duckCrash[0], MIX.duckCrash[1]);
     }));
     offs.push(fx.on('fall', () => { note(H.fall); start('fall', 1, MIX.fall, 0, 0, false); }));

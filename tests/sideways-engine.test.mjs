@@ -14,14 +14,14 @@ import * as TUNING from '../js/games/sideways/tuning.js';
 import { createRun, resetRun, tick, step, replay, resultOf, logOf, tuneOf, inputOf, copyCar, createCar, ST_RUN, ST_OUT, LOG_V } from '../js/games/sideways/engine.js';
 import { RULE_SETS } from '../js/games/sideways/tuning.js';
 import { playBot, createBot, SKILLS } from '../js/games/sideways/bot.js';
-import { TUNE, STAGES, COL, FP, DS, DEG, A16, RING, AHEAD, START_AT, PER_M, TICK_HZ, CEILING_TICKS, MAX_LOG, GEAR_AT, RETURN_MIN, EASY, EASY_A, TIGHT, HAIR, BIG, SHARP, SIGN_FROM, SIGN_EVERY, IN_NONE, IN_LEFT, IN_RIGHT } from '../js/games/sideways/tuning.js';
+import { TUNE, STAGES, STAGES_V5, COL, FP, DS, DEG, A16, RING, AHEAD, START_AT, PER_M, TICK_HZ, CEILING_TICKS, MAX_LOG, GEAR_AT, RETURN_MIN, EASY, EASY_A, TIGHT, HAIR, BIG, SHARP, SIGN_FROM, SIGN_EVERY, IN_NONE, IN_LEFT, IN_RIGHT } from '../js/games/sideways/tuning.js';
 
 /** the input that turns toward `side` (−1 left · +1 right) */
 const toward = side => (side > 0 ? IN_RIGHT : IN_LEFT);
 const spd0 = T => Math.floor(STAGES[0][COL.spd] * T.speedPct * FP / (10 * 100 * TICK_HZ));
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-const PURE = ['tables.js', 'tuning.js', 'course.js', 'engine.js', 'bot.js', 'scenery.js'];   // (P2C: THE SCENERY — where the world's pieces stand — is pure too)
+const PURE = ['tables.js', 'tuning.js', 'course.js', 'engine.js', 'bot.js', 'scenery.js', 'traffic.js'];   // (P2C: THE SCENERY — where the world's pieces stand — is pure too · P4C: TRAFFIC)
 
 test('THE TABLE: every entry is the rounded sine; the file is what its builder writes; the whole circle by symmetry', () => {
   assert.equal(SINQ.length, 1025); assert.equal(SIN_AMP, 16384);
@@ -52,15 +52,18 @@ test('THE LINT: the engine files are PURE + INTEGERS ONLY — no forbidden Math,
   }
   // their imports: each other, the seeded integer dice the project already has (LIGHTS OUT's xorshift32) and core/rng.js's string hash
   const imports = new Set(PURE.flatMap(f => [...read(`js/games/sideways/${f}`).matchAll(/from '([^']+)'/g)].map(m => m[1])));
-  assert.deepEqual([...imports].sort(), ['../../core/rng.js', '../lightsout/rng.js', './course.js', './engine.js', './tables.js', './tuning.js']);
+  assert.deepEqual([...imports].sort(), ['../../core/rng.js', '../lightsout/rng.js', './course.js', './engine.js', './tables.js', './traffic.js', './tuning.js']);
   const dice = read('js/games/lightsout/rng.js').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(dice, /Math\.(?!imul)\w+/, 'the dice: shifts, xors and Math.imul only');
   assert.match(read('js/games/sideways/course.js'), /import \{ hashString \} from '\.\.\/\.\.\/core\/rng\.js';/, 'core/rng.js: its integer string hash only (never the float dice)');
 });
 
 test('THE TUNING TABLE: every number a whole number; THE STAGES only ever get harder; a corner is wider than the car\'s own circle', () => {
-  for (const [k, v] of Object.entries(TUNE)) assert.ok(Number.isInteger(v) && v >= 0, `TUNE.${k}`);
-  for (const r of STAGES) { assert.equal(r.length, 12); for (const [c, v] of r.entries()) assert.ok(Number.isInteger(v) && (c >= COL.t ? v >= 0 && v <= 60 : v > 0)); }
+  // (P4C: TUNE.stages is the rule set's TABLE — a row of whole numbers each, checked below; a v6 row = P4B's 12 numbers + TRAFFIC's 4 —
+  //  tg · tp · tf · tt, all 0 on stage 1)
+  for (const [k, v] of Object.entries(TUNE)) if (k !== 'stages') assert.ok(Number.isInteger(v) && v >= 0, `TUNE.${k}`);
+  assert.equal(TUNE.stages, STAGES);
+  for (const r of STAGES) { assert.equal(r.length, 16); for (const [c, v] of r.entries()) assert.ok(Number.isInteger(v) && (c >= COL.tg ? v >= 0 && v <= 200 && (c !== COL.tf || v < 100) : c >= COL.t ? v >= 0 && v <= 60 : v > 0), `column ${c}: ${v}`); }
   for (let i = 1; i < STAGES.length; i++) {
     const p = STAGES[i - 1], q = STAGES[i];
     assert.ok(q[COL.spd] > p[COL.spd] && q[COL.a0] >= p[COL.a0] && q[COL.a1] >= p[COL.a1] && q[COL.s0] <= p[COL.s0] && q[COL.s1] <= p[COL.s1] && q[COL.w] <= p[COL.w] && q[COL.n] >= p[COL.n] && q[COL.b] >= p[COL.b] && q[COL.t] >= p[COL.t] && q[COL.h] >= p[COL.h], `stage ${i}: faster, sharper, shorter straights, never wider, more S-bends + hairpins`);
@@ -77,10 +80,10 @@ test('THE TUNING TABLE: every number a whole number; THE STAGES only ever get ha
   }
   assert.equal(stageRow(0), STAGES[0]); assert.equal(stageRow(-3), STAGES[0]); assert.equal(stageRow(10 ** 6), STAGES[STAGES.length - 1], 'past the table: its last row, for ever');
   assert.ok(TUNE.band < 90 * DEG && RING === 4096 && (RING & (RING - 1)) === 0 && AHEAD < RING / 4 && CEILING_TICKS === 108000 && GEAR_AT >= 1 && GEAR_AT <= 4 && RETURN_MIN >= 8 * DEG);
-  assert.equal(LOG_V, 5, 'P4B: the log\'s version moved — THE STRAIGHTEN removed (a new rule set; P3A\'s V4: TWO THUMBS only + PERFECTS)');
-  assert.equal(TUNE.assist, 0, 'P4B: THE STRAIGHTEN is off — released, the car keeps its heading'); assert.equal(TUNE.v, 5);
+  assert.equal(LOG_V, 6, 'P4C: the log\'s version moved — TRAFFIC + THE MEANER CURVE (P4B\'s V5: THE STRAIGHTEN removed · P3A\'s V4: TWO THUMBS only + PERFECTS)');
+  assert.equal(TUNE.assist, 0, 'P4B: THE STRAIGHTEN is off — released, the car keeps its heading'); assert.equal(TUNE.v, 6);
   assert.deepEqual([RULE_SETS.v4.assist, RULE_SETS.v4.assistMax, RULE_SETS.v4.v], [20, 55, 4], 'V4 = P4A\'s table, kept to judge an old run by its own rules');
-  assert.equal(RULE_SETS.v5, TUNE);
+  assert.equal(RULE_SETS.v6, TUNE); assert.equal(RULE_SETS.v5.v, 5); assert.equal(RULE_SETS.v5.traffic, 0, 'P4C: v5 = P4B table, no traffic');
   assert.ok(TUNE.pfOut > 0 && TUNE.pfOut < 60 && TUNE.pfWait >= 6 && TUNE.pfWait <= 30 && TUNE.pfHead >= 3 * DEG && TUNE.pfHead <= 10 * DEG && TUNE.pfSlide >= 4 * DEG && TUNE.pfSlide <= 12 * DEG && TUNE.pfLat >= 20 && TUNE.pfLat <= 50, 'PERFECT\'s numbers: a line inside a quarter of the half width, an exit within a few degrees + the middle third');
   assert.ok(PER_M === 2);
   // P2B's numbers: the hard road in about a minute (three stages), a narrower deck up the table, the meaner corners' own constants
@@ -89,7 +92,8 @@ test('THE TUNING TABLE: every number a whole number; THE STAGES only ever get ha
   assert.ok(first3 > 50 && first3 < 72, `stages 1 – 3 last ≈ ${first3.toFixed(0)} s: the hard road arrives in about a minute`);
   assert.ok(STAGES[0][COL.spd] >= 230 && TUNE.open <= 62, 'A FAST START: 24 m / s from the line, 2.5 s of opening straight');
   assert.ok(STAGES[0][COL.t] === 0 && STAGES[0][COL.h] === 0 && STAGES[3][COL.t] >= 25 && STAGES[3][COL.h] >= 10, 'stage 1 has no S-bend + no hairpin; by stage 4 a quarter of the links are tight, a tenth of the corners hairpins');
-  assert.ok(STAGES[STAGES.length - 1][COL.w] <= 58 && STAGES[0][COL.w] - STAGES[STAGES.length - 1][COL.w] >= 12, 'a NARROWER deck in the later stages');
+  assert.ok(STAGES[STAGES.length - 1][COL.w] <= 63 && STAGES[0][COL.w] - STAGES[STAGES.length - 1][COL.w] >= 8, 'a NARROWER deck in the later stages (P4C: a little less narrow than P4B’s 5.8 m — the three lanes carry TRAFFIC)');
+  for (const r of STAGES_V5) assert.equal(r.length, 12, 'v5 = P4B’s rows, kept to judge an old run');
   assert.ok(EASY === 2 && EASY_A[0] < EASY_A[1] && EASY_A[1] <= STAGES[0][COL.a0] && TIGHT[0] >= 1 && TIGHT[1] <= 6 && HAIR[0] >= 75 && HAIR[1] <= 2 * TUNE.band / DEG && BIG < HAIR[0] && SHARP < BIG && SIGN_FROM >= 2 && SIGN_EVERY >= 12);
   const T = tuneOf({ turn: 300, grip: 9, bogus: 5, speedPct: 1.5, assist: -1, steer: 0 });
   assert.deepEqual([T.turn, T.grip, T.speedPct, T.assist, T.bogus, T.steer], [300, 9, 100, TUNE.assist, undefined, undefined], 'tuneOf: whole numbers of the table only — and the table has no steering in it any more');
@@ -241,10 +245,10 @@ test('THE DRIFT: held turns the nose toward the next corner; the car slides; rel
   const NOA = tuneOf({ assist: 0 });
   const R = resetRun(createRun(), 11, NOA), K = R.car, C = R.course;
   assert.deepEqual([K.t, K.st, K.h, K.v, K.idx, K.lat, K.corners], [0, ST_RUN, 0, 0, START_AT, 0, 0]);
-  assert.equal(K.spd, spd0(TUNE), 'the opening speed: stage 0\'s, 24 m / s'); assert.ok(K.spd >= 408 && K.spd <= 410);
+  assert.equal(K.spd, spd0(TUNE), 'the opening speed: stage 0\'s (P4C — A FASTER START: 25.5 m / s)'); assert.ok(K.spd >= 434 && K.spd <= 436);
   for (let i = 0; i < 30; i++) tick(R, 0);
   assert.deepEqual([K.h, K.v, K.x, K.lat], [0, 0, 0, 0], 'not held: straight up the road');
-  const rose = K.y - C.py[START_AT & MASK]; assert.ok(rose >= 30 * 408 && rose <= 30 * 411, 'at the stage\'s speed');
+  const rose = K.y - C.py[START_AT & MASK]; assert.ok(rose >= 30 * 434 && rose <= 30 * 437, 'at the stage\'s speed');
   const side = C.ps[K.idx & MASK], H = toward(side);
   tick(R, H);
   assert.equal(K.h, side * TUNE.turn, 'the press counts THAT tick: the nose has turned'); assert.equal(K.side, side);
@@ -369,7 +373,8 @@ test('PERFECT is part of THE REPLAY + THE HASH: the same log gives the same perf
   // the car's own numbers ride every copy (a bot's look-ahead never loses or invents one)
   const R = resetRun(createRun(), 14), S = createCar(); R.car.pf = 3; R.car.pfTick = 99; R.car.pfo = 123; R.car.pfq = 1; R.car.pfw = 7;
   copyCar(S, R.car); assert.deepEqual([S.pf, S.pfTick, S.pfo, S.pfq, S.pfw], [3, 99, 123, 1, 7]);
-  assert.match(read('js/games/sideways/engine.js'), /hash: mix\(mix\(mix\(mix\(K\.hash, K\.corners\), K\.stage\), K\.outTick\), K\.pf\) >>> 0/);
+  assert.match(read('js/games/sideways/engine.js'), /h = mix\(mix\(mix\(mix\(K\.hash, K\.corners\), K\.stage\), K\.outTick\), K\.pf\);/);
+  assert.match(read('js/games/sideways/engine.js'), /hash: \(R\.T\.v >= 6 \? mix\(h, K\.why\) : h\) >>> 0/, 'P4C: v6 folds the cause (HIT A CAR) into the hash; v5 + v4 hash as they did');
 });
 
 test('THE STEERING · TWO THUMBS: the half of the screen the thumb is on; THE LOG CARRIES THE SIDE; a hold with no side is no hold', () => {
@@ -421,7 +426,7 @@ test('DETERMINISM + THE LOG: the same seed + the same thumb = the same run; the 
   assert.ok(log.some(e => e % 4 === IN_LEFT) && log.some(e => e % 4 === IN_RIGHT) && !log.some(e => e % 4 === 1), 'left, right, never a bare hold');
   const v = replay(21, log, TUNE, createRun(), res.st === ST_RUN ? a.R.car.t : 0);
   assert.deepEqual({ ...v }, { ok: true, ...res }, 'replay(seed, log) = the live run');
-  assert.deepEqual(Object.keys(res), ['corners', 'cornerTick', 'perfects', 'distance', 'stage', 'outTick', 'hash', 'st'], 'a result\'s numbers (P3A: its perfects · P4B: the tick of its last corner — THE MATCH\'s tie-break)');
+  assert.deepEqual(Object.keys(res), ['corners', 'cornerTick', 'perfects', 'distance', 'stage', 'outTick', 'hash', 'st', 'why'], 'a result\'s numbers (P3A: its perfects · P4B: the tick of its last corner — THE MATCH\'s tie-break · P4C: why — 1 = HIT A CAR)');
   // an event counts at the tick it is written: the same log shifted one tick is another run
   const two = replay(21, log.slice(0, 2)), later = replay(21, log.slice(0, 2).map((e, i) => (i === 0 ? e + 4 : e)));
   assert.ok(two.ok && later.ok && later.hash !== two.hash);

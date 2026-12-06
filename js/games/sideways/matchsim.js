@@ -23,7 +23,7 @@ export function botRun(seed, k, { skill = SIM_SKILLS[k % SIM_SKILLS.length], flu
   while (R.car.st === ST_RUN && R.car.t < cap) { tick(R, bot.held(R)); if (R.car.t % flush === 0) send(R.car.t); }
   send(R.car.t);
   const r = resultOf(R), capped = R.car.st === ST_RUN;
-  return { uid: `bot${k}`, name: SIM_NAMES[k % SIM_NAMES.length], skill, chunks, end: { at: R.car.t + lag + 2, e: { c: r.corners, t: capped ? cap : r.outTick, w: capped ? 'cap' : 'out' } }, result: { ...r, cause: capped ? 'cap' : 'out', end: capped ? cap : r.outTick }, log: logOf(R) };
+  return { uid: `bot${k}`, name: SIM_NAMES[k % SIM_NAMES.length], skill, chunks, end: { at: R.car.t + lag + 2, e: { c: r.corners, t: capped ? cap : r.outTick, w: capped ? 'cap' : r.why ? 'car' : 'out' } }, result: { ...r, cause: capped ? 'cap' : r.why ? 'car' : 'out', end: capped ? cap : r.outTick }, log: logOf(R) };
 }
 /**
  * a ROOM of `n` bots on `seed` → { players, nodes: { uid: node }, reveal(tick) → nodes (the SAME objects, grown in place: a chunk / an end is

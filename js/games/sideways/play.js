@@ -5,6 +5,7 @@
 // report. YOUR BEST = THIS PHONE only (`sw:play:best`). Its own ☰ (SOUND ON / OFF + HOW TO PLAY). The lab (/sideways-lab) stays the tuning page.
 //   SWITCHES (the speed hunt on the owner's iPhone — THE HITCH HUNT): ?fps=1|2 · ?road=static · ?skid=0 · ?trails=0 · ?fx=0 · ?fire=0 ·
 //   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0|dom · ?gear=shift|shift-b|blowoff|none · ?gearvol=<dB> · ?tier= · ?dpr= · ?look=day|night · ?seed=N
+//   P4C — ?traffic=0: the same road with no cars (the owner's A/B)
 //   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
 import { h } from '../../ui/dom.js';
 import { createStage } from './stage.js';
@@ -22,7 +23,7 @@ window.fetch = (u, o) => (toApi(u) ? Promise.reject(new TypeError('this page nev
 if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u, d));
 
 // the page's switches = the stage's A/B ones + the look + a fixed road (the lab's tuning switches are never read here)
-const PAGE_KEYS = ['fps', 'road', 'skid', 'trails', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'gearvol', 'tier', 'dpr', 'look', 'seed'];
+const PAGE_KEYS = ['fps', 'road', 'skid', 'trails', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'gearvol', 'tier', 'dpr', 'look', 'seed', 'traffic'];
 const q = new URLSearchParams();
 for (const k of PAGE_KEYS) if (Q.has(k)) q.set(k, Q.get(k));
 const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* a private window forgets */ } } };

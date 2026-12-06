@@ -63,7 +63,7 @@ test('THE JUDGE = THE CLIENT: 240 seeds (bots of four skills), the run cut into 
     const v = judgeSolo({ code, matchId, node });
     assert.ok(v.ok, `seed ${i}: judged (${v.why})`);
     assert.equal(v.corners, res.corners, `seed ${i}: the corners`); assert.equal(v.perfects, res.perfects); assert.equal(v.outTick, res.outTick); assert.equal(v.hash, res.hash, `seed ${i}: the hash`);
-    assert.equal(v.cause, 'out'); assert.ok(!v.cut, `seed ${i}: nothing cut`);
+    assert.equal(v.cause, res.why ? 'car' : 'out'); assert.ok(!v.cut, `seed ${i}: nothing cut`);
     const row = scoreNode(code, matchId, node, false);
     assert.equal(row.c, res.corners); assert.equal(row.p, res.perfects); assert.equal(row.go, go);
     n++; corners += res.corners;

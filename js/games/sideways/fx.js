@@ -28,7 +28,8 @@ const C_TONGUE = 0, C_LONG = 1, C_WISP = 2, C_HOT = 3, C_SMOKE = 4, C_PUFF = 5, 
 /** the pool: sprites · skid pieces a wheel · trail pieces a lamp */
 export const POOL = 512, SKID = 320, TRAIL = 48;
 /** THE EVENTS (3B's sounds — docs/sideways.md "THE EVENTS") */
-export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash']);
+export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit']);
+/** P4C — TRAFFIC's two (THE EVENTS' payloads): `near` { side (the side the car was on: −1 left), kind (0 sedan … 4 box truck) } · `hit` { kind } — the crash into a car (its own `crash` follows) */
 
 // =====================================================================================================================================
 // THE PURE HALVES (whole numbers + plain maths — the unit tests read them)
@@ -275,7 +276,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
    *  [5] the hold's first tick · [6] was held · [7] sliding · [8] scraping (0 | ±1) · [9] perfects seen · [10] GEAR UPs seen ·
    *  [11] the run's state seen · [12] the crash's stage (0 none · 1 out · 2 falling · 3 in the clouds · 4 the splash) · [13] the best line
    *  passed · [14] the burst's count · [15] the pops fired · [16] skid on · [17] trail on · [19] the class of the burst that is popping */
-  const I = new Int32Array(20);
+  const I = new Int32Array(22);   // (P4C: [20] the near misses seen · [21] the hit's burst done)
   /** [0] when the last sprite dies · [1] the hold's peak slide · [2-3] smoke owed a wheel · [4] sparks owed · [5] embers owed ·
    *  [6] the run's first frame (the clock) · [8] the best flash began · (the crash's S — where it was going, its spin, its side — is CS) ·
    *  [13] the last frame's clock · [14-17] the wheels' last places · [18-21] the lamps' last places · [22] the best line's sample ·
@@ -284,7 +285,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(4);
   let C = null, car = null;
   const handlers = EVENTS.map(() => []), counts = new Uint32Array(EVENTS.length), LOG = new Float64Array(64 * 2);
-  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0 }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0 }, fall: {}, splash: {} };
+  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0 }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0 }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 } };
   const PAY = EVENTS.map(n => EV[n]);
   let logN = 0;
   function fire(code) {
@@ -293,7 +294,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     for (let i = 0; i < hs.length; i++) hs[i](p);
   }
   const EVN = {}; EVENTS.forEach((n, i) => { EVN[n] = i; });
-  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash;
+  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit;
 
   const FLAME = new Float32Array(3), HOTC = new Float32Array([1, 0.62, 0.2]);
   // the drawn car this frame (typed: [0] x · [1] z · [2] cos h · [3] sin h · [4] its velocity x · [5] z · [6] its height)
@@ -422,6 +423,8 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
           CS[2] = slip * 3 + side * 0.6; CS[3] = side; I[12] = 1;
           P[0] = d[DR.x]; P[1] = -d[DR.y]; P[2] = ch; P[3] = sh; P[4] = sv * spd; P[5] = -cv * spd; P[6] = 0;
           throwClear(side, roadH, d[DR.idx]);
+          // P4C — HIT A CAR: the impact where the two met first (sparks + debris), its own event — then the crash as ever
+          if (d[DR.hid] >= 0) { if (ON) carBurst(d[DR.hx], -d[DR.hy], side); EV.hit.kind = d[DR.nmk] | 0; fire(E_HIT); }
           if (ON) crashBurst(side, roadH);
           EV.crash.side = side; fire(E_CRASH);
           F[23] = 1;
@@ -598,6 +601,13 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         }
       }
 
+      // ---- P4C — THE NEAR MISS (the engine's own: a car passed with a hand's width of air): a few sparks off that side + the event
+      if (run === 1 && d[DR.nm] > I[20]) {
+        I[20] = d[DR.nm];
+        const sd = d[DR.nms] < 0 ? -1 : 1;
+        if (ON) nearSparks(d[DR.x], -d[DR.y], ch, sh, sd, spd);
+        EV.near.side = sd; EV.near.kind = d[DR.nmk] | 0; fire(E_NEAR);
+      } else if (run === 0) I[20] = 0;
       // ---- YOUR BEST: the gold line is passed — the road ahead flashes gold
       if (run === 1 && F[22] > 0 && !I[13] && d[DR.idx] >= F[22]) { I[13] = 1; F[8] = now; EV.best.m = Math.floor((F[22] - START_AT) / PER_M); fire(E_BEST); }
       N[FXN.best] = I[13] && !reduced ? Math.max(0, 1 - (now - F[8]) / 0.9) : 0;
@@ -652,6 +662,34 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       if (ok) return;
     }
     CS[0] = ox * THROW[1]; CS[1] = oz * THROW[1];
+  }
+  /** P4C — THE NEAR MISS's sparks: a short fan off the side of your car the passed car was on (x, z three's; ch / sh the car's heading) */
+  function nearSparks(x, z, ch, sh, side, spd) {
+    const rx = ch * side, rz = sh * side, fx2 = sh, fz2 = -ch;
+    for (let k = 0; k < 9; k++) {
+      blankE(); const along = (rnd() - 0.3) * 3.2;
+      E[0] = x + rx * 1.35 + fx2 * along; E[1] = 0.5 + rnd() * 0.5; E[2] = z + rz * 1.35 + fz2 * along;
+      E[3] = rx * (2 + rnd() * 5) - fx2 * spd * (0.3 + rnd() * 0.3); E[4] = 1.5 + rnd() * 3; E[5] = rz * (2 + rnd() * 5) - fz2 * spd * (0.3 + rnd() * 0.3);
+      E[6] = 0.22 + rnd() * 0.22; E[7] = 0.7 + rnd() * 0.6; E[8] = 1; E[9] = 0.85; E[10] = 0.45; E[11] = 1.5; E[12] = C_STREAK; E[14] = 1; E[15] = 1; E[17] = 14; E[18] = 0.2; emit();
+    }
+  }
+  /** P4C — HIT A CAR's impact: where your car met the other (x, z three's) — a white-hot burst, sparks both ways, a few shards + smoke */
+  function carBurst(x, z, side) {
+    const night = nightU.value > 0.5;
+    flameColour();
+    blankE(); E[0] = x; E[1] = 0.9; E[2] = z; E[6] = 0.2; E[7] = 6; E[8] = 1; E[9] = 0.95; E[10] = 0.85; E[11] = 1.5; E[12] = C_BURST; E[16] = 0.6; emit();
+    for (let k = 0; k < 26; k++) {
+      blankE(); const a = rnd() * Math.PI * 2, v = 4 + rnd() * 12, shard = k % 4 === 0;
+      E[0] = x + (rnd() - 0.5) * 1.2; E[1] = 0.6 + rnd() * 0.8; E[2] = z + (rnd() - 0.5) * 1.2;
+      E[3] = Math.cos(a) * v + P[4] * 0.25; E[4] = 2 + rnd() * 8; E[5] = Math.sin(a) * v + P[5] * 0.25; E[6] = 0.35 + rnd() * 0.45; E[7] = shard ? 1.3 + rnd() : 0.9 + rnd();
+      E[8] = shard ? 0.92 : FLAME[0]; E[9] = shard ? 0.9 : FLAME[1]; E[10] = shard ? 0.86 : FLAME[2];
+      E[11] = shard ? (night ? 1 : 0) : 1.5; E[12] = shard ? C_SHARDS : C_STREAK; E[13] = shard && !night ? 0.9 : 0; E[14] = shard ? 0 : 1; E[15] = shard ? 0 : 1; E[17] = 20; E[18] = 0.18; E[19] = shard ? (rnd() - 0.5) * 12 : 0; emit();
+    }
+    for (let k = 0; k < 3; k++) {
+      const g = night ? 0.16 : 0.5;
+      blankE(); E[0] = x + (rnd() - 0.5) * 1.5; E[1] = 0.8 + rnd(); E[2] = z + (rnd() - 0.5) * 1.5; E[3] = (rnd() - 0.5) * 2; E[4] = 1.5 + rnd() * 2; E[5] = (rnd() - 0.5) * 2;
+      E[6] = 0.8 + rnd() * 0.4; E[7] = 2 + rnd() * 1.2; E[8] = g; E[9] = g; E[10] = g + 0.03; E[12] = k % 2 ? C_SMOKE : C_PUFF; E[13] = 0.4; E[16] = 1.5; E[19] = rnd() - 0.5; E[20] = 0.03; emit();
+    }
   }
   /** THE CRASH's burst: where the car meets the barrier — sparks, shards, a fire burst; the tube breaks there */
   function crashBurst(side, roadH) {

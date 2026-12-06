@@ -21,6 +21,7 @@
 //   inputOf(inp) (an input as the engine reads it: a side, or nothing)
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { createCourse, resetCourse, ensure, MASK } from './course.js';
+import { trafficTick } from './traffic.js';
 import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_LEFT, IN_RIGHT } from './tuning.js';
 
 export const ST_RUN = 0, ST_OUT = 1, ST_CEILING = 2;
@@ -33,12 +34,14 @@ const NO_LINE = -(1 << 30);
  *  most (FP; NO_LINE = not in a corner) · `pfq` the corner just left: 1 = its line was tight · `pfw` ticks until its exit is judged
  *  (0 = nothing waits) */
 export function createCar() {
-  return { t: 0, st: ST_RUN, x: 0, y: 0, h: 0, v: 0, held: 0, inp: 0, side: 1, idx: 0, lat: 0, spd: 0, corners: 0, ct: 0, stage: 0, bridge: 0, gearTick: -1, outTick: -1, outSide: 0, hash: 0, pf: 0, pfTick: -1, pfo: NO_LINE, pfq: 0, pfw: 0 };
+  return { t: 0, st: ST_RUN, x: 0, y: 0, h: 0, v: 0, held: 0, inp: 0, side: 1, idx: 0, lat: 0, spd: 0, corners: 0, ct: 0, stage: 0, bridge: 0, gearTick: -1, outTick: -1, outSide: 0, hash: 0, pf: 0, pfTick: -1, pfo: NO_LINE, pfq: 0, pfw: 0,
+    al: 0, why: 0, hitId: -1, nm: 0, nmTick: -1, nmSide: 0, nmKind: 0, nmId: -1, air: 0 };
 }
 export function copyCar(to, from) {
   to.t = from.t; to.st = from.st; to.x = from.x; to.y = from.y; to.h = from.h; to.v = from.v; to.held = from.held; to.inp = from.inp; to.side = from.side;
   to.idx = from.idx; to.lat = from.lat; to.spd = from.spd; to.corners = from.corners; to.ct = from.ct; to.stage = from.stage; to.bridge = from.bridge; to.gearTick = from.gearTick; to.outTick = from.outTick; to.outSide = from.outSide; to.hash = from.hash;
   to.pf = from.pf; to.pfTick = from.pfTick; to.pfo = from.pfo; to.pfq = from.pfq; to.pfw = from.pfw;
+  to.al = from.al; to.why = from.why; to.hitId = from.hitId; to.nm = from.nm; to.nmTick = from.nmTick; to.nmSide = from.nmSide; to.nmKind = from.nmKind; to.nmId = from.nmId; to.air = from.air;
   return to;
 }
 /** P4B — a car put on the start line of a course (THE GHOSTS: each rival's cars step on the match's ONE shared road) */
@@ -48,6 +51,7 @@ function resetCar(K, C) {
   K.t = 0; K.st = ST_RUN; K.x = C.px[i]; K.y = C.py[i]; K.h = 0; K.v = 0; K.held = 0; K.inp = 0; K.side = C.ps[i]; K.idx = START_AT; K.lat = 0;
   K.spd = C.pv[i]; K.corners = 0; K.ct = 0; K.stage = 0; K.bridge = 0; K.gearTick = -1; K.outTick = -1; K.outSide = 0;
   K.pf = 0; K.pfTick = -1; K.pfo = NO_LINE; K.pfq = 0; K.pfw = 0;
+  K.al = START_AT * DS; K.why = 0; K.hitId = -1; K.nm = 0; K.nmTick = -1; K.nmSide = 0; K.nmKind = 0; K.nmId = -1;
   K.hash = mix(0x811c9dc5, C.T.v > 0 ? C.T.v : LOG_V);     // (the RULE SET's version is part of the run: in its hash from tick 0 — P4B: v5; a V4 table hashes as V4)
   return K;
 }
@@ -85,11 +89,12 @@ export function step(K, C, inp) {
   K.x += (K.spd * sinA(K.v) + HALF) >> SIN_SHIFT;
   K.y += (K.spd * cosA(K.v) + HALF) >> SIN_SHIFT;
   // ---- WHERE ON THE ROAD: the sample whose piece the car is beside; how far to its side (lat > 0 = right of the centre line)
-  let i = K.idx, lat = 0;
+  let i = K.idx, lat = 0, al = 0;
   for (let guard = 0; guard < 64; guard++) {
     const m = i & MASK, dx = K.x - C.px[m], dy = K.y - C.py[m], s = sinA(C.ph[m]), c = cosA(C.ph[m]);
     const along = (dx * s + dy * c) >> SIN_SHIFT;
     lat = (dx * c - dy * s) >> SIN_SHIFT;
+    al = i * DS + along;
     if (along >= DS) i++;
     else if (along < 0 && i > K.idx - 32 && i > 0 && i > C.n - MASK) i--;
     else break;
@@ -113,10 +118,12 @@ export function step(K, C, inp) {
   K.spd = C.pv[m];
   K.bridge = C.pb[m];
   if (C.pg[m] > K.stage) { K.stage = C.pg[m]; K.gearTick = K.t; }       // GEAR UP: the tick the car passed the bridge's shift line
-  // ---- OUT: the centre past the painted edge (+ THE GRACE) · THE CEILING
+  // ---- OUT: P4C — a TRAFFIC car hit (traffic.js: the two boxes touch — cause 'car') · the centre past the painted edge (+ THE GRACE) · THE CEILING
   const edge = C.pw[m] + T.grace;
-  if (lat > edge || lat < -edge) { K.st = ST_OUT; K.outTick = K.t; K.outSide = lat > 0 ? 1 : -1; }
+  if (T.traffic && trafficTick(K, C, al, C.pg[m])) { K.st = ST_OUT; K.outTick = K.t; K.why = 1; }
+  else if (lat > edge || lat < -edge) { K.st = ST_OUT; K.outTick = K.t; K.outSide = lat > 0 ? 1 : -1; }
   else if (K.t >= CEILING_TICKS) { K.st = ST_CEILING; K.outTick = K.t; }
+  K.al = al;
   K.hash = mix(mix(mix(mix(mix(K.hash, K.x), K.y), K.h), K.v), K.inp);
 }
 
@@ -141,10 +148,10 @@ export function tick(R, inp) {
 /** the log as a plain array (what a result carries) */
 export const logOf = R => Array.from(R.log.subarray(0, R.n));
 export const isOver = R => R.car.st !== ST_RUN;
-/** { corners, perfects, distance (metres up the road), stage (GEAR UPs), outTick, hash, st } */
+/** { corners, perfects, distance (metres up the road), stage (GEAR UPs), outTick, hash, st, why (P4C: 1 = a TRAFFIC car hit — 'car') } */
 export function resultOf(R) {
-  const K = R.car;
-  return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: mix(mix(mix(mix(K.hash, K.corners), K.stage), K.outTick), K.pf) >>> 0, st: K.st };
+  const K = R.car, h = mix(mix(mix(mix(K.hash, K.corners), K.stage), K.outTick), K.pf);
+  return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: (R.T.v >= 6 ? mix(h, K.why) : h) >>> 0, st: K.st, why: K.why };
 }
 
 /**

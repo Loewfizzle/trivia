@@ -18,6 +18,9 @@ export const SOUNDS = Object.freeze([
   snd('glass', 'freefall', 'shatter', 4), snd('best', 'jaywalk', 'new-best', 3),
   // P4B — THE BELL at THE MATCH's CAP (4:00 — TIME'S UP): OVERCLOCK's starting bell (CC0 / the Sonniss bundle — no credit asked)
   snd('bell', 'sfx/overclock', '19-starting-bell', 4),
+  // P4C — TRAFFIC: HIT A CAR (the delivery's car-into-car crash) · THE NEAR MISS (FREEFALL's whoosh up 3 semitones · JAYWALK's horns, cut
+  // short — re-cut by the build: assets/sideways/audio/CREDITS.md)
+  snd('carhit', 'sw', 'car-crash', 4), snd('near', 'sw', 'near-whoosh', 2), snd('horn', 'sw', 'horn', 2), snd('horn-t', 'sw', 'horn-truck', 2),
 ]);
 export const SOUND_IDS = Object.freeze(SOUNDS.map(s => s.id));
 /** the three loops (a source each for a whole run — never one a play) */
@@ -56,6 +59,12 @@ export const MIX = Object.freeze({
   glass: 0.7, glassB: 0.5,               // the glass over it (FREEFALL's shatter, a touch lower in pitch · `?crash=b`: sfx-crash)
   fall: 1.4,                             // −14 dB
   splash: 1.5,                           // −13 dB: far below, but heard
+  // P4C — TRAFFIC: HIT A CAR's crunch is THE crash's first sound (the barrier's clang after it, softer — `crashAfterHit`); THE NEAR MISS =
+  // a quick whoosh on the side you passed + (not every time: NEAR_HORN) the passed car's horn, a little behind it, quieter
+  carHit: 1.25,                          // −8.6 dB: over everything
+  crashAfterHit: 0.45,                   // the clang + the glass when a car hit came first (they follow the crunch, never cover it)
+  near: 0.62,                            // −17.2 dB: a whoosh, under a pop
+  horn: 0.5,                             // −19 dB (the truck's −18.5): heard, never a blare
   // THE MUSIC: under the car while it drives (a share of the listener's own music level), whole on the start line + the OUT card;
   // it DUCKS under GEAR UP + the crash — [the level, seconds it stays down], in over DUCK_IN, back over DUCK_OUT
   music: 0.72, duckGear: Object.freeze([0.34, 0.6]), duckCrash: Object.freeze([0.3, 2.3]), duckIn: 0.12, duckOut: 0.9,   // (P4B: GEAR UP's duck ≈ 0.6 s, deeper)
@@ -151,4 +160,9 @@ export function admit(slots, pri, max = VOICES) {
 }
 
 /** THE EVENTS the sounds hang on (fx.js's bus) + the one the lab's own count gives (`corner`) — the panel's SOUND line names each */
-export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'corner']);
+export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'corner']);
+/** P4C — THE NEAR MISS's horn: never twice within `gap` seconds (a pass in a cluster whooshes, it does not honk every time); the horn
+ *  comes `delay` s after the whoosh (the car you passed, behind you now), the box truck's own horn for a truck (kind 4); the whoosh pans
+ *  to the side the car was on (`pan`) */
+export const NEAR_HORN = Object.freeze({ gap: 2.6, delay: 0.09, rateVar: 0.06 });
+export const nearHorn = (kind, sinceHorn) => (sinceHorn < NEAR_HORN.gap ? '' : kind === 4 ? 'horn-t' : 'horn');

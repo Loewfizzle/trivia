@@ -11,13 +11,14 @@ import { seedOf } from './logic.js';
 import { overChunkCeiling } from '../../core/proof.js';
 import { makeClock } from '../kit/proof-clock.js';
 
-/** the rule set a run is played on (the node's `rs`; none = this one): LOG V5 (P4B — THE STRAIGHTEN removed). A node naming 'v4' (P4A's) is
- *  judged by ITS OWN table (tuning.js#RULE_SETS — the straighten on); any other name is refused ('rules') */
+/** the rule set a run is played on (the node's `rs`; none = this one): LOG V6 (P4C — TRAFFIC + THE MEANER CURVE). A node naming 'v5' (P4B's)
+ *  or 'v4' (P4A's) is judged by ITS OWN table (tuning.js#RULE_SETS); any other name is refused ('rules') */
 export const RULES = `v${LOG_V}`;
 export const RULES_OK = rs => typeof rs === 'string' && Object.prototype.hasOwnProperty.call(RULE_SETS, rs);
-/** P4B — THE FRESH-EYES REVIEW (HIGH): the rule sets a MATCH may be played on — an allow-list (P4A had no match: `v4` never is one). A first
- *  GO naming another set can never make the match's (else one player picks `v4` and every honest phone's `v5` node is refused 'rules') */
-export const MATCH_RULES = Object.freeze(['v5']);
+/** P4B — THE FRESH-EYES REVIEW (HIGH): the rule sets a MATCH may be played on — an allow-list. A first GO naming another set can never make
+ *  the match's (else one player picks an easier set and every honest phone's node is refused 'rules'). P4C: v6 ONLY — v5 has no traffic
+ *  (an easier road: never a match's); a phone still on P4B's deploy in a v6 match is refused 'rules' (it drives, it is not ranked) */
+export const MATCH_RULES = Object.freeze(['v6']);
 export const MATCH_RULES_OK = rs => MATCH_RULES.includes(rs);
 /** FREEFALL FIX C — S4 A MATCH's END-BURST: a run that ENDS inside a dropped-signal burst counts that burst only when its silence was this
  *  short at most (else it is CUT where the silence began — slow motion at the end of a match is never taken whole) */
@@ -203,7 +204,7 @@ export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = n
   const v = replay(seed, ev, RULE_SETS[rs], undefined, match ? MATCH_CAP_TICKS : 0);
   if (!v.ok) return { ok: false, why: v.why };
   const capped = v.st === ST_RUN, end = capped ? MATCH_CAP_TICKS : v.outTick;
-  const r = { ok: true, rules: rs, corners: v.corners, cornerTick: v.cornerTick, perfects: v.perfects, distance: v.distance, stage: v.stage, outTick: v.outTick, end, tick: v.cornerTick, hash: v.hash, cause: v.st === ST_OUT ? 'out' : 'cap', holds: holdTicks.length, moves: ev.length, thumb: thumbPeak(log), ev: match ? ev : null };
+  const r = { ok: true, rules: rs, corners: v.corners, cornerTick: v.cornerTick, perfects: v.perfects, distance: v.distance, stage: v.stage, outTick: v.outTick, end, tick: v.cornerTick, hash: v.hash, cause: v.st === ST_OUT ? (v.why ? 'car' : 'out') : 'cap', holds: holdTicks.length, moves: ev.length, thumb: thumbPeak(log), ev: match ? ev : null };
   return cut ? { ...r, cut } : r;
 }
 /** P4B — a MATCH's node: judged on THE FIRST GO's seed + clock — tick 0 = `playAt` (match.js#matchStart) for everyone, whatever the node's

@@ -199,7 +199,7 @@ export function createView() {
   function carGone(St) {
     const tick = Math.floor((serverNow() - St.playAt) * TICK_HZ / 1000);
     if (tick <= 0) return false;
-    const v = replay(St.seed, [], RULE_SETS[St.rs] || RULE_SETS.v5, undefined, tick);
+    const v = replay(St.seed, [], RULE_SETS[St.rs] || RULE_SETS[RULES], undefined, tick);
     return v.ok && v.st !== ST_RUN;
   }
   /** a refresh mid-match: the run's clock ran on without this page — its end is written from the node AS IT STANDS (the judge's own
@@ -221,7 +221,7 @@ export function createView() {
     followUid = ''; adopted = true; started = true; partsSeen = null;
     missed = mine(g) && !moves && !(node && node.e) && carGone(St);
     feedRivals(g, runs || {});
-    const t0 = perfOf(St.playAt), rs = St.rs || 'v5';
+    const t0 = perfOf(St.playAt), rs = St.rs || RULES;
     if (dup()) { missed = false; S.adopt({ seed: St.seed, rs, t0, spectate: true }); }
     else if (mine(g) && moves && !(node && node.e)) { S.adopt({ seed: St.seed, rs, t0, spectate: true }); strand(node, g); }
     else if (missed || !mine(g) || (node && node.e)) { callDone = callDone || missed; S.adopt({ seed: St.seed, rs, t0, spectate: true }); }
@@ -255,7 +255,7 @@ export function createView() {
     }
     const g0 = firstGo(runs), cands = live.filter(x => !x.lost && onTime(runs && runs[x.uid], g0)).map(x => x.uid);
     const inWindow = r && r.end >= 0 && serverNow() < mPlayAt + r.end * 1000 / TICK_HZ + CALL_WINDOW_MS - CALL_MARGIN_MS;
-    if (!callDone && r && mine(g) && r.cause === 'out' && since > CALL_AFTER_MS && g.phase === 'play' && !g.unproven && wroteE && cands.length && inWindow) {
+    if (!callDone && r && mine(g) && (r.cause === 'out' || r.cause === 'car') && since > CALL_AFTER_MS && g.phase === 'play' && !g.unproven && wroteE && cands.length && inWindow) {
       callDone = true;
       const made = runs && runs[uid] && runs[uid].k;
       callEl = showCall({ canPick: u => !(liveRuns && liveRuns[u] && liveRuns[u].e != null), expect: 'sideways call: the match moved on before the pick landed', overlay: S.over, game: g, st: { live: { calls: made ? { [uid]: made } : {} } }, me: uid, player: u => st.players[u] || { name: 'GHOST', color: 'cyan', avatar: 'ghost' }, candidates: cands, path: `${nodePath()}/k`,

@@ -421,6 +421,12 @@ SND = [
     ('pop-ups', 'fx/sounds/pop-ups-v2.mp3', 'THE POP-UP HEADLIGHTS', '"Pop up headlights.mp3" by TurboTheSergal (https://freesound.org/people/TurboTheSergal/sounds/523355/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); trimmed, levelled'),
     ('rail-hit', 'fx/sounds/rail-hit-v2.mp3', 'THE CRASH\'s clang', f'"S021_Metal_Impact_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385937/) — {CC0}; tamed (its original is clipped)'),
     ('scrape-loop', 'fx/sounds/scrape-v2.mp3', 'THE SCRAPE (a loop of exactly 1.700 s)', f'"S023_Metal_Rail_Scrape_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385939/) — {CC0}'),
+    # P4C — TRAFFIC: the car crash (the delivery's fx/sounds/traffic/ — its README.txt: CC0) + three cut from the repo's own (re-cut here:
+    # short, mono, loudness-matched to THE MIX — their credits are their games' CREDITS.md lines, repeated)
+    ('car-crash', 'fx/sounds/traffic/car-crash.mp3', "HIT A CAR (P4C — a car into a car: different from the barrier's clang)", f'"Car Crash_EXT.wav" by PauliusI (https://freesound.org/people/PauliusI/sounds/346299/) — {CC0}; cut 3.62 – 5.00 s in the delivery (its original clips at the punch — turned down, the shape kept)'),
+    ('near-whoosh', 'repo:audio/freefall/whoosh.mp3', "THE NEAR MISS (P4C — FREEFALL's whoosh, up 3 semitones)", f'"Whoosh - Weighted string - Airy whistle" by Sadiquecat (https://freesound.org/s/855733/) — {CC0}'),
+    ('horn', 'repo:audio/jaywalk/horn.mp3', "THE NEAR MISS's horn — a car's (P4C — JAYWALK's, shortened)", f'"JM_TRANSPORT_EXT_Horn-01A-Car_Short_Mini-Countryman" by Julien_Matthey (https://freesound.org/people/Julien_Matthey/sounds/436589/) — {CC0}'),
+    ('horn-truck', 'repo:audio/jaywalk/truck-horn.mp3', "THE NEAR MISS's horn — the box truck's (P4C — JAYWALK's, its tail cut)", f'"Truck Horn" by Pierre SIBANARCO (BigSoundBank — https://bigsoundbank.com/truck-horn-s2721.html) — {CC0}'),
 ]
 SCRAPE_LOOP_S = 1.7
 
@@ -432,7 +438,7 @@ def audio():
     os.makedirs(AUDIO, exist_ok=True)
 
     def dec(rel, ch=1):
-        p = art_src.need(os.path.join(SRC, *rel.split('/')))
+        p = os.path.join(ROOT, *rel[5:].split('/')) if rel.startswith('repo:') else art_src.need(os.path.join(SRC, *rel.split('/')))
         r = subprocess.run([ff, '-hide_banner', '-loglevel', 'error', '-i', p, '-map', '0:a:0', '-f', 'f32le', '-ac', str(ch), '-ar', str(SR), '-'], capture_output=True)
         assert r.returncode == 0 and len(r.stdout) > 1000, f'ffmpeg could not read {rel}: {r.stderr[-200:]}'
         a = np.frombuffer(r.stdout, dtype=np.float32).astype(np.float64)
@@ -573,6 +579,21 @@ def audio():
         x = dec(rel)
         keep(nme, fade(soft(x, 0.89) if np.abs(x).max() > 0.89 else x, 0.0, 0.02))   # (the blow-off's decode touches full scale: held under it)
     assert data['gear-shift']['loud'] < data['backfire-1']['loud'] - 3, 'the upshift arrives well under a pop (the old synth GEAR UP was ~9 LU over the delivery)'
+
+    # P4C — TRAFFIC. HIT A CAR: the delivery's pick (its original clips at the punch: its README) — held under the soft limiter, matched
+    # to the barrier's clang (both are THE crash's first sound). THE NEAR MISS: FREEFALL's whoosh read 3 semitones up (its samples taken as
+    # if slower: higher + shorter — a car's pass), faded; the horns cut short (a toot, never a blare) — all three matched a little under a pop
+    c = dec('fx/sounds/traffic/car-crash.mp3')
+    keep('car-crash', fade(to_loud(c, -10.5), 0.003, 0.06))
+    w = dec('repo:audio/freefall/whoosh.mp3')
+    up = 2 ** (3 / 12)
+    w = np.interp(np.arange(0, len(w) - 1, up), np.arange(len(w)), w)
+    keep('near-whoosh', fade(to_loud(w, -13.0), 0.004, 0.05))
+    hn = dec('repo:audio/jaywalk/horn.mp3')
+    keep('horn', fade(to_loud(hn[:int(0.42 * SR)], -13.0), 0.004, 0.06))
+    ht = dec('repo:audio/jaywalk/truck-horn.mp3')
+    keep('horn-truck', fade(to_loud(ht[:int(0.62 * SR)], -12.5), 0.003, 0.12))
+    assert data['near-whoosh']['s'] < 0.4 and data['horn']['s'] < 0.5 and data['horn-truck']['s'] < 0.7, "THE NEAR MISS's sounds are short"
 
     total = sum(os.path.getsize(p) for p in built.values())
     names = [s[0] for s in SND]

@@ -19,13 +19,14 @@
 import { hashString } from '../../core/rng.js';
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
-import { FP, DS, PER_M, RING, AHEAD, START_AT, DEG, RAD, TICK_HZ, STAGES, COL, GEAR_AT, RETURN_MIN, EASY, EASY_A, TIGHT, BACK, HAIR, BIG, SHARP, SIGN_FROM, SIGN_EVERY, TUNE } from './tuning.js';
+import { trafficState, trafficReset, trafficStage, trafficExit } from './traffic.js';
+import { FP, DS, PER_M, RING, AHEAD, START_AT, DEG, RAD, TICK_HZ, COL, GEAR_AT, RETURN_MIN, EASY, EASY_A, TIGHT, BACK, HAIR, BIG, SHARP, SIGN_FROM, SIGN_EVERY, TUNE } from './tuning.js';
 
 export const MASK = RING - 1;
 const HALF = 1 << (SIN_SHIFT - 1);
 
-/** THE STAGES' row of a stage (the last row for every stage past the table) */
-export function stageRow(stage) { return STAGES[stage < 0 ? 0 : stage >= STAGES.length ? STAGES.length - 1 : stage]; }
+/** THE STAGES' row of a stage (the last row for every stage past the table) — of the rule set's own table (P4C: v6's · v5's) */
+export function stageRow(stage, T = TUNE) { const S = T.stages; return S[stage < 0 ? 0 : stage >= S.length ? S.length - 1 : stage]; }
 
 export function createCourse() {
   return {
@@ -45,6 +46,7 @@ export function createCourse() {
     easy: 0,                    // the run's gentle first corners still to come (A FAST START)
     csg: 0, cj: 0,              // the corner planned next: its sign (0 · ±1 sharp · ±2 hairpin); samples drawn of the corner being drawn
     hairs: 0, links: 0,         // hairpins + tight links planned so far (the sim's count)
+    ...trafficState(),          // P4C — TRAFFIC (traffic.js): its slots + cars, THE PACE CLOCK (`pace` — 1 / 4096 ticks), a pattern to lay (`tpend`)
   };
 }
 
@@ -61,7 +63,7 @@ const between = (C, lo, hi) => (hi <= lo ? lo : lo + draw(C) % (hi - lo + 1));
  *  tightest radius · a TIGHT LINK = the straight in front of the corner is a few metres (an S-BEND when it turns the other way than the
  *  last corner, BACK-TO-BACK when the same way) · the run's first corners are GENTLE (A FAST START). */
 function plan(C, fresh, open) {
-  const T = C.T, S = stageRow(C.stg + T.from), gh = C.gh, off = gh < 0 ? 0 - gh : gh;
+  const T = C.T, S = stageRow(C.stg + T.from, T), gh = C.gh, off = gh < 0 ? 0 - gh : gh;
   let side = C.side, ang = 0, exact = false, hair = false, link = false;
   if (C.cleft === 1 && off >= RETURN_MIN) { side = gh > 0 ? -1 : 1; ang = off; exact = true; }   // THE RETURN: back to straight up the screen, for the bridge
   else {
@@ -115,8 +117,9 @@ function emit(C) {
       C.done++; C.cleft--;
       if (C.cleft > 0) plan(C, false, false);
       else {
-        const b = stageRow(C.stg + T.from)[COL.b] * PER_M;
-        C.stg++; C.cleft = stageRow(C.stg + T.from)[COL.n];
+        const b = stageRow(C.stg + T.from, T)[COL.b] * PER_M;
+        trafficExit(C, C.stg, C.n);                               // (P4C: the stage's traffic leaves before this bridge — its exit is known now)
+        C.stg++; C.cleft = stageRow(C.stg + T.from, T)[COL.n]; C.tpend = 1;
         plan(C, true, false);
         C.blen = b; C.bl = b; C.left += b;
       }
@@ -133,14 +136,18 @@ function emit(C) {
   // the stage's numbers here: its own — or, past GEAR UP on a bridge, a straight line to the next stage's across the rest of the span
   let g = C.stg, w = 0, v = 0;
   if (C.bl > 0) {
-    const j = C.blen - C.bl, at = Math.floor(C.blen * GEAR_AT / 5), A = stageRow(C.stg - 1 + T.from), B = stageRow(C.stg + T.from);
+    const j = C.blen - C.bl, at = Math.floor(C.blen * GEAR_AT / 5), A = stageRow(C.stg - 1 + T.from, T), B = stageRow(C.stg + T.from, T);
     if (j < at) { g = C.stg - 1; w = A[COL.w]; v = A[COL.spd]; }
     else { const num = j - at + 1, den = C.blen - at; w = A[COL.w] + Math.floor((B[COL.w] - A[COL.w]) * num / den); v = A[COL.spd] + Math.floor((B[COL.spd] - A[COL.spd]) * num / den); }
     C.pb[i] = 1; C.bl--;
-  } else { const S = stageRow(C.stg + T.from); w = S[COL.w]; v = S[COL.spd]; C.pb[i] = 0; }
+  } else {
+    const S = stageRow(C.stg + T.from, T); w = S[COL.w]; v = S[COL.spd]; C.pb[i] = 0;
+    if (C.tpend) { C.tpend = 0; trafficStage(C, C.stg, S, C.n, C.pace >> 12, 0); }   // (P4C: the stage's first sample after its bridge = its traffic's ANCHOR)
+  }
   C.pg[i] = g;
   C.pw[i] = Math.floor(w * FP / 10);
   C.pv[i] = Math.floor(v * T.speedPct * FP / (10 * 100 * TICK_HZ));
+  if (C.n >= START_AT && C.pv[i] > 0) C.pace += Math.floor(DS * 4096 / C.pv[i]);   // THE PACE CLOCK (P4C): the tick a car on the centre line at the road's speed is here
   C.gx += (DS * sinA(C.gh) + HALF) >> SIN_SHIFT;
   C.gy += (DS * cosA(C.gh) + HALF) >> SIN_SHIFT;
   C.gh += stp;
@@ -152,9 +159,12 @@ export function ensure(C, upTo) { while (C.n <= upTo) emit(C); }
 
 export function resetCourse(C, seed, T = TUNE) {
   C.T = T; C.rng = seedOf(seed); C.sd = C.rng; C.n = 0; C.gx = 0; C.gy = 0; C.gh = 0; C.done = 0; C.side = 1; C.cx = 0;
-  C.stg = 0; C.cleft = stageRow(T.from)[COL.n]; C.blen = 0; C.bl = 0; C.easy = T.from > 0 ? 0 : EASY; C.csg = 0; C.cj = 0; C.hairs = 0; C.links = 0;
+  C.stg = 0; C.cleft = stageRow(T.from, T)[COL.n]; C.blen = 0; C.bl = 0; C.easy = T.from > 0 ? 0 : EASY; C.csg = 0; C.cj = 0; C.hairs = 0; C.links = 0;
+  trafficReset(C);
   plan(C, true, true);
   C.left += START_AT;         // (the road behind the car's start is part of the opening straight)
+  // (P4C — the lab's `?from=` starts on a stage that may have traffic: its pattern anchored on the start line, past the opening straight)
+  trafficStage(C, 0, stageRow(T.from, T), START_AT, 0, T.open * FP);
   ensure(C, START_AT + AHEAD);
   return C;
 }
