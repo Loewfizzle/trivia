@@ -68,21 +68,27 @@ function boxGeo() {
 export function boxTraffic() { return { geos: [0, 1, 2, 3, 4].map(k => fit(boxGeo(), k)), real: false }; }
 
 const FADE_GLSL = 'float swHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }';
+/** P5 — CARS UNDER THE SCORE (the owner: "cars far up the road fade under the score's block"): the score's box on the picture (uHudR — the
+ *  picture's pixels, gl_FragCoord's frame: x0 y0 x1 y1; far off = none) + uHudF (x the soft edge in px, y how much is left deep under it).
+ *  swHud() = 1 outside, easing down to uHudF.y inside — per pixel: a car half under it is half faded, never a hard pop. The score reads first */
+export const HUD_GLSL = 'uniform vec4 uHudR; uniform vec2 uHudF; float swHud() { vec2 d = max(uHudR.xy - gl_FragCoord.xy, gl_FragCoord.xy - uHudR.zw); return mix(uHudF.y, 1.0, smoothstep(-uHudF.x, 0.0, max(d.x, d.y))); }';
+/** the score's box uniforms (the view owns them; none = far off the picture) */
+export const hudUniforms = T => ({ uHudR: { value: new T.Vector4(-1e5, -1e5, -1e5, -1e5) }, uHudF: { value: new T.Vector2(1, 1) } });
 /** the kinds' material: three's Lambert (the scene's hemi + sun, the day's shadows) — the vertex colour where the model is not PAINT, the
  *  car's own paint where it is (an instance colour), and THE FADE (an instance number) as a screen-door dither */
-function carMaterial(emit) {
+function carMaterial(emit, hud) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = sh => {
-    sh.uniforms.uEmit = emit;
+    sh.uniforms.uEmit = emit; sh.uniforms.uHudR = hud.uHudR; sh.uniforms.uHudF = hud.uHudF;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float paint; attribute float aF; varying float vF;')
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = mix(color.rgb, instanceColor.rgb, paint);\n#endif\nvF = aF;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vF; uniform float uEmit;\n${FADE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying float vF; uniform float uEmit;\n${FADE_GLSL}\n${HUD_GLSL}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * uEmit;')
-      .replace('void main() {', 'void main() {\n  if (vF < 0.995 && swHash(floor(gl_FragCoord.xy)) > vF) discard;');
+      .replace('void main() {', 'void main() {\n  float swF = vF * swHud();\n  if (swF < 0.995 && swHash(floor(gl_FragCoord.xy)) > swF) discard;');
   };
-  m.customProgramCacheKey = () => 'sw-traffic-2';
+  m.customProgramCacheKey = () => 'sw-traffic-3';
   return m;
 }
 const LAMP_V = /* glsl */`
@@ -91,20 +97,21 @@ varying vec2 vUv; varying vec4 vL;
 void main() { vUv = uv; vL = aL; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`;
 const LAMP_F = /* glsl */`
 varying vec2 vUv; varying vec4 vL;
+${HUD_GLSL}
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float d = vL.a > 1.5 ? length(vec2(p.x, (p.y + 1.0) * 0.5)) : length(p);   // (a beam: brightest at the lamps, fading up the road)
   float k = vL.a > 1.5 ? (1.0 - smoothstep(0.0, 1.0, d)) * 0.55 : pow(max(0.0, 1.0 - d), 1.8);
   if (k < 0.004) discard;
-  gl_FragColor = vec4(vL.rgb * k * min(vL.a, 1.4), 1.0);
+  gl_FragColor = vec4(vL.rgb * k * min(vL.a, 1.4) * swHud(), 1.0);
 }`;
 
-export function createTraffic(scene, kit, reduced = false) {
+export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THREE)) {
   const geos = kit.geos, meshes = [], aFs = [], counts = new Int32Array(5), rM = [], rC = [], rF = [], emitU = { value: 0 };
   for (let k = 0; k < 5; k++) {
     const g = geos[k].clone(), aF = new THREE.InstancedBufferAttribute(new Float32Array(PER_KIND), 1);
     aF.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aF', aF);
-    const m = new THREE.InstancedMesh(g, carMaterial(emitU), PER_KIND);
+    const m = new THREE.InstancedMesh(g, carMaterial(emitU, hud), PER_KIND);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.setColorAt(0, new THREE.Color(1, 1, 1)); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     // (no shadow: the brief's "only if they're free" — they were not: a depth program compiled mid-run + a shadow-pass draw a kind)
@@ -116,7 +123,7 @@ export function createTraffic(scene, kit, reduced = false) {
   const lampG = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
   const aL = new THREE.InstancedBufferAttribute(new Float32Array(LAMP_MAX * 4), 4);
   aL.setUsage(THREE.DynamicDrawUsage); lampG.setAttribute('aL', aL);
-  const lamps = new THREE.InstancedMesh(lampG, new THREE.ShaderMaterial({ vertexShader: LAMP_V, fragmentShader: LAMP_F, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false }), LAMP_MAX);
+  const lamps = new THREE.InstancedMesh(lampG, new THREE.ShaderMaterial({ vertexShader: LAMP_V, fragmentShader: LAMP_F, uniforms: { uHudR: hud.uHudR, uHudF: hud.uHudF }, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false }), LAMP_MAX);
   lamps.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lamps.frustumCulled = false; lamps.count = 0; lamps.visible = false; lamps.renderOrder = 5;
   scene.add(lamps);
   const rLM = ranged(lamps.instanceMatrix, 1), rLA = ranged(aL, 1);

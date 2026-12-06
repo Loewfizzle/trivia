@@ -311,6 +311,8 @@ export function createBlocks(THREE, max) {
     mesh(material) { const im = new THREE.InstancedMesh(geo, material, 1); im.instanceMatrix = aM; im.frustumCulled = false; im.count = 0; return im; },
     /** the blocks changed: hand them to the GPU */
     flush(n = max) { const k = n < 1 ? 1 : n > max ? max : n; RM.add(0, k * NM); RC.add(0, k * 3); RG.add(0, k * 3); RI.add(0, k * 4); },
+    /** P5 — blocks a … b − 1 changed (THE BRIDGE AHEAD hands a new bridge to the GPU a slice a frame, never whole in one) */
+    flushRange(a, b) { const lo = a < 0 ? 0 : a, hi = b > max ? max : b; if (hi <= lo) return; RM.add(lo * NM, (hi - lo) * NM); RC.add(lo * 3, (hi - lo) * 3); RG.add(lo * 3, (hi - lo) * 3); RI.add(lo * 4, (hi - lo) * 4); },
   };
 }
 

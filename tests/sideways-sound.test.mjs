@@ -116,6 +116,9 @@ test('THE MIX — ONE TABLE: the engine under everything, the moments on top —
   for (const k of ['pop', 'big', 'popups', 'screech', 'perfect']) assert.ok(shots.gear > shots[k], `GEAR UP is over ${k} — the run's big moment`);
   assert.ok(MIX.engineDip > 0.2 && MIX.engineDip < 0.5 && ENGINE_DIP_S >= 0.5 && ENGINE_DIP_S <= 0.8, 'the engine DIPS under it (≈ −10 dB, ≈ 0.6 s)');
   assert.ok(Math.abs(engineDipK(1) - MIX.engineDip) < 1e-9); assert.equal(engineDipK(0), 1);
+  // P5 — +6 dB THE DEFAULT (the owner's pick from P4B's ?gearvol=6): every GEAR UP level = P4B's × 1.995 (±0.05 dB) — ?gearvol= moves it from there
+  for (const [k, was] of [['gear', 1.84], ['gearB', 2.3], ['gearBlow', 0.87], ['gearBlowAlone', 1.6], ['gearBang', 1.1]]) assert.ok(Math.abs(dB(MIX[k] / was) - 6) < 0.05, `MIX.${k} = P4B's + 6 dB (${dB(MIX[k] / was).toFixed(2)})`);
+  assert.ok(phone('gear-shift', MIX.gear) - top > 24, `the upshift ${(phone('gear-shift', MIX.gear) - top).toFixed(1)} dB over the engine through a phone`);
   assert.equal(gearVol(0), 1); assert.ok(Math.abs(gearVol(6) - 1.995) < 0.01); assert.ok(Math.abs(gearVol(-6) - 0.501) < 0.01); assert.equal(gearVol('x'), 1); assert.equal(gearVol(99), gearVol(12));
   assert.ok(shots.rail > shots.pop && shots.splash > shots.screech, 'the crash + the splash are heard');
   // the music: under the car while it drives, deeper under the two big moments, back in under a second
@@ -188,7 +191,7 @@ test('GEAR UP\'s TAKES (P4A — car sounds, picked by ear): `shift` (the default
   assert.deepEqual(GEAR_TAKES['shift-b'].map(x => [...x]), [['gear-b', 'gearB', 0], ['blow', 'gearBlow', 0]]);
   assert.deepEqual(GEAR_TAKES.blowoff.map(x => [...x]), [['blow', 'gearBlowAlone', 0]]); assert.deepEqual([...GEAR_TAKES.none], []);
   for (const list of Object.values(GEAR_TAKES)) for (const [id, lvl, delay] of list) {
-    assert.ok(SOUND_IDS.includes(id), `${id} is a sound of the table`); assert.ok(MIX[lvl] > 0 && MIX[lvl] < 2.5, `MIX.${lvl} (P4B: over the engine — a gain over 1 on a quiet file)`); assert.equal(delay, 0, 'on the tick');
+    assert.ok(SOUND_IDS.includes(id), `${id} is a sound of the table`); assert.ok(MIX[lvl] > 0 && MIX[lvl] < 5, `MIX.${lvl} (P4B: over the engine — a gain over 1 on a quiet file; P5: +6 dB the default)`); assert.equal(delay, 0, 'on the tick');
   }
   assert.deepEqual(['gear', 'gear-b', 'blow'].map(id => SOUNDS.find(x => x.id === id).file), ['gear-shift', 'gear-shift-b', 'gear-blowoff']);
   // a switch's word → its take; anything else (P3B's old `?gear=rev` too) = the default

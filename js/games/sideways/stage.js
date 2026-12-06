@@ -85,7 +85,7 @@ export function createStage(root, o = {}) {
   const HUD_DOM = q.get('hud') === 'dom', HUD_GL = !HUD0 && !HUD_DOM;
   // THE A/B SWITCHES (P4A — THE HITCH HUNT): each ONE moving system off; named at the head of the `?fps=` line (a screenshot says which were on)
   const AB = Object.freeze({ road: ROAD, skid: !off('skid'), trails: !off('trails'), parts: !off('fx'), fire: !off('fire'), chase: !off('chase'), clouds: !off('clouds'), water: !off('water'), hud: !HUD0, hudMode: HUD0 ? 'off' : HUD_DOM ? 'dom' : 'gl' });
-  const AB_LINE = (() => { const s = [AB.road ? `road ${AB.road}` : '', AB.skid ? '' : 'skid 0', AB.trails ? '' : 'trails 0', AB.parts ? '' : 'fx 0', AB.fire ? '' : 'fire 0', AB.chase ? '' : 'chase 0', AB.clouds ? '' : 'clouds 0', AB.water ? '' : 'water 0', AB.hud ? (HUD_DOM ? 'hud dom' : '') : 'hud 0', GEAR !== 'shift' ? `gear ${GEAR}` : '', GEAR_DB ? `gearvol ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB}` : '', PIN_SK ? `streak ${['', 'hot', 'fire', 'nuclear'][PIN_SK]}` : '', pinDpr ? `dpr ${pinDpr}` : '', pinTier >= 0 ? `tier ${pinTier}` : ''].filter(Boolean); return s.length ? `AB ${s.join(' · ')} — ` : 'AB all on — '; })();
+  const AB_LINE = (() => { const s = [AB.road ? `road ${AB.road}` : '', AB.skid ? '' : 'skid 0', AB.trails ? '' : 'trails 0', AB.parts ? '' : 'fx 0', AB.fire ? '' : 'fire 0', AB.chase ? '' : 'chase 0', AB.clouds ? '' : 'clouds 0', AB.water ? '' : 'water 0', AB.hud ? (HUD_DOM ? 'hud dom' : '') : 'hud 0', GEAR !== 'shift' ? `gear ${GEAR}` : '', GEAR_DB ? `gearvol ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB}` : '', PIN_SK ? `streak ${['', 'hot', 'fire', 'nuclear'][PIN_SK]}` : '', q.get('bridge') === 'old' ? 'bridge old' : '', pinDpr ? `dpr ${pinDpr}` : '', pinTier >= 0 ? `tier ${pinTier}` : ''].filter(Boolean); return s.length ? `AB ${s.join(' · ')} — ` : 'AB all on — '; })();
   const CALM = LAB && q.get('cam') === 'calm';
   /** `?gear=soft` (the lab) — the GEAR UP wave's front as soft as P2C had it (P3A: the bridge's flash is bright by default) */
   const SOFT = LAB && q.get('gear') === 'soft';
@@ -527,11 +527,21 @@ export function createStage(root, o = {}) {
     ghud.frame(HR, RV, nRiv, stageW, stageH);
   }
   /** a BAKE of the GL HUD (a quiet moment: the warm-up, a size; a font that landed late → once more) */
+  /** P5 — CARS UNDER THE SCORE: the score's block (the number, its caption, the tally, the STREAK line — the GL HUD's own sources, laid
+   *  out where the picture draws them) → the view (CSS px from the canvas's top-left). A quiet moment only (a bake, a size) — never a frame */
+  function scoreBoxNow() {
+    if (!view) return;
+    const c = canvas.getBoundingClientRect();
+    let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+    for (const el of [numEl, capEl, tallyEl, streakEl]) { const q = el.getBoundingClientRect(); if (q.width < 1 || q.height < 1) continue; if (q.left < l) l = q.left; if (q.top < t) t = q.top; if (q.right > r) r = q.right; if (q.bottom > b) b = q.bottom; }
+    if (r > l) view.scoreBox(l - c.left, t - c.top, r - c.left, b - c.top);
+  }
   function hudBake() {
     if (!ghud || gone) return;
     hudDirty = false;
     let late = [];
     try { late = ghud.bake(); } catch { /* the page could not be measured: the next size tries again */ hudDirty = true; return; }
+    scoreBoxNow();
     if (late.length && document.fonts && document.fonts.load) Promise.all(late.map(f => document.fonts.load(f))).then(() => { hudDirty = true; }, () => {});
   }
 
@@ -832,14 +842,14 @@ export function createStage(root, o = {}) {
     try { traffic = LAB && q.get('car') === 'box' ? boxTraffic() : await loadTraffic(); } catch { traffic = boxTraffic(); }
     if (!traffic.real) el.dataset.traffic = 'box';
     if (gone) return false;
-    try { view = createView({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water }); }
+    try { view = createView({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water, cardBurst: q.get('cardburst') !== '0', bridgeAhead: q.get('bridge') !== 'old' }); }
     catch { el.replaceChildren(h('p.sw-nogl', 'This browser can’t draw the game (no WebGL).')); return false; }
     view.setPaint(paint);
     api.view = view; api.fx = view.fx;
     if (BRK || o.uploads) { try { UP = uploadMeter(view.gl()); } catch { UP = null; } }
     // P4B — THE GL HUD (the run's HUD drawn in the picture — hudgl.js): its sources are the page's own elements (hidden: css .sw-gl)
     if (HUD_GL) { try { ghud = createHud({ renderer: view.renderer, src: { root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls }, reduced: REDUCED }); api.hud = ghud; } catch { ghud = null; } }
-    const ro = new ResizeObserver(() => { const w0 = stageW, h0 = stageH; stageW = stage.clientWidth; stageH = stage.clientHeight; fit(); if (ghud && ghud.baked && (w0 !== stageW || h0 !== stageH)) hudBake(); });
+    const ro = new ResizeObserver(() => { const w0 = stageW, h0 = stageH; stageW = stage.clientWidth; stageH = stage.clientHeight; fit(); if (ghud && ghud.baked && (w0 !== stageW || h0 !== stageH)) hudBake(); else if (!ghud) scoreBoxNow(); });
     ro.observe(stage); sig.signal.addEventListener('abort', () => ro.disconnect());
     stageW = stage.clientWidth; stageH = stage.clientHeight; fit();
     // the look first (the sun's answer, a moment at most), then ITS pictures

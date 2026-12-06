@@ -681,6 +681,22 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         sprites.visible = true; spritesGlow.visible = nightU.value > 0.5;
       } else { const k = F[22]; fx.reset(C); F[22] = k; }
     },
+    /**
+     * P5 — THE SHARE CARD's BURST (the owner: "the hero car gets THE BURST — its exhaust flames"): the posed car `d` (the replayed moment
+     * view.shot draws) gets THE BIG BANG's backfire + the exhaust flame + NUCLEAR's tail burst — the game's own flame look, its own
+     * emitters — born `age` s ago (the frame catches them flaring), the car held still (no throw of its own: the picture is frozen). For the
+     * card ALONE: → a restore() the shot calls after its one render (the pool, the dice + the clocks put back as they were; the whole pool
+     * re-sent once — at the END only, never in a run). null = no sprites (`?fx=0` · THE FIRE off · no car yet).
+     */
+    heroBurst(d, age = 0.05) {
+      if (!ON || !PARTS || !car) return null;
+      const keep = data.slice(), k0 = I[0], k3 = I[3], f0 = F[0], f23 = F[23], rn = RN[0], t = timeU.value;
+      P[0] = d[DR.x]; P[1] = -d[DR.y]; P[2] = Math.cos(d[DR.h]); P[3] = Math.sin(d[DR.h]); P[4] = 0; P[5] = 0; P[6] = 0;
+      timeU.value = t - age;
+      try { pop(POP.bang); exhaustFlame(3); nukeBurst(); nukeGlow(); } finally { timeU.value = t; }
+      sprites.visible = true; spritesGlow.visible = nightU.value > 0.5;
+      return () => { data.set(keep); I[0] = k0; I[3] = k3; F[0] = f0; F[23] = f23; RN[0] = rn; IBR.whole(); const alive = timeU.value < F[0]; sprites.visible = alive; spritesGlow.visible = alive && nightU.value > 0.5; };
+    },
     /** the tests' eyes: the events so far by name · the sprites born · the sprites alive now · the pops queued · the last events [name, clock] */
     stats() {
       let alive = 0; const now = timeU.value;

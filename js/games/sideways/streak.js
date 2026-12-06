@@ -3,14 +3,15 @@
 // never the proof's verdict, never a board. PURE + INTEGERS ONLY + CROSS-ENGINE SAFE (the lint reads it, as the engine): the same streak on
 // every engine, live or replayed (the end screen's BEST STREAK is the judge's own replay — a refresh shows the same number).
 //   +1   a PERFECT corner (the engine's K.pf) · a NEAR MISS on a car (the engine's K.nm)
-//   DOWN a corner whose exit was judged NOT perfect (the engine's K.pj − K.pf): the count drops to the START of the level below
-//        (7 → 3 · 4 → 0 · 12 → 6 · 2 → 0) — one level down, never more
+//   HOLD a corner whose exit was judged NOT perfect (the engine's K.pj − K.pf): the count STAYS (P5 — THE HOT STREAK FIX, the owner's
+//        run: 18 PERFECTS in 37 corners gave BEST STREAK 3 — P4D's one-level-down wiped every streak at HOT; docs/games/plan.md
+//        "SIDEWAYS — GO-LIVE (Dec 6)")
 //   0    a BARRIER SCRAPE: the car's outermost corner within STREAK.gapCm of the barrier (its foot SHOULDER past the edge line — the view's
 //        sparks' own test, in whole numbers: the model's half box turned by the nose's angle off the road). Once a scrape: the next only
 //        after the car has come STREAK.offCm clear (the sparks' own hysteresis)
 // THE LEVELS: HOT ≥ 3 · ON FIRE ≥ 6 · NUCLEAR ≥ 10 (STREAK.at). BEST STREAK = the highest count of the run.
-// In one tick the gains come first, then a drop, then a scrape (a fault always has the last word).
-//   createStreak() · resetStreak(S) · streakStep(S, K, C) (after the engine's step — engine.js#tick does it) · levelOf(n) · dropOf(n)
+// In one tick the gains come first, then a scrape (a fault always has the last word).
+//   createStreak() · resetStreak(S) · streakStep(S, K, C) (after the engine's step — engine.js#tick does it) · levelOf(n)
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { MASK } from './course.js';
 import { FP, STREAK } from './tuning.js';
@@ -20,9 +21,7 @@ const HL = cm(STREAK.box[0]), HW = cm(STREAK.box[1]), WALL = cm(STREAK.wallCm), 
 const AT = STREAK.at;
 /** the level of a count: 0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR */
 export function levelOf(n) { let l = 0; for (let i = 0; i < AT.length; i++) if (n >= AT[i]) l = i + 1; return l; }
-/** a corner NOT perfect: the count drops to the START of the level below (the level's own floor when it has none below) */
-export function dropOf(n) { const l = levelOf(n); return l <= 1 ? 0 : AT[l - 2]; }
-/** WHY the last change: 0 none · 1 a gain · 2 a corner not perfect · 3 a scrape */
+/** WHY the last change: 0 none · 1 a gain · 2 (P4D's level-down — never since P5: a corner not perfect HOLDS the count) · 3 a scrape */
 export const W_UP = 1, W_DOWN = 2, W_SCRAPE = 3;
 /**
  * THE STREAK's record: `n` the count · `lvl` its level · `best` BEST STREAK · `pf` `nm` `pj` the car's counters as last seen · `scr` scraping
@@ -43,11 +42,10 @@ function setN(S, n, why, t) {
 export function streakStep(S, K, C) {
   const t = K.t;
   // ---- the gains: a PERFECT (judged by the step) · a NEAR MISS (traffic.js)
-  const g = (K.pf - S.pf) + (K.nm - S.nm), bad = (K.pj - S.pj) - (K.pf - S.pf);
+  const g = (K.pf - S.pf) + (K.nm - S.nm);
   S.pf = K.pf; S.nm = K.nm; S.pj = K.pj;
   if (g > 0) setN(S, S.n + g, W_UP, t);
-  // ---- a corner NOT perfect: one level down (each one)
-  for (let i = 0; i < bad; i++) setN(S, dropOf(S.n), W_DOWN, t);
+  // ---- a corner NOT perfect: the count HOLDS (P5 — THE HOT STREAK FIX; `pj` still followed, nothing reads it here)
   // ---- THE SCRAPE: the outermost corner of the car against the barrier (the edge line + SHOULDER) — not on the tick the run ended
   // (the car going OUT crosses the barrier: THE CRASH, never a scrape; K.st 0 = still driving — engine.js#ST_RUN)
   if (K.st !== 0) return;

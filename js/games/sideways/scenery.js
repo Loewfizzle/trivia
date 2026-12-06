@@ -19,6 +19,8 @@ export const REACH = 200;
 export const TOWER_A = 22, TOWER_B = 78;
 /** the most samples a bridge is long (its stage's `b` metres × 2 — the table's longest is 108 m) */
 const BRIDGE_MAX = 320;
+/** P5 — the most samples a bridge spans (THE BRIDGE AHEAD's scan never goes back over one passed) */
+export const BRIDGE_SAMPLES = BRIDGE_MAX;
 export const BR = Object.freeze({ k0: 0, len: 1, a: 2, b: 3, n: 4 });
 /**
  * `k` is ON a bridge (C.pb = 1) → out = [its first sample, its length in samples, the near tower's sample, the far tower's sample].

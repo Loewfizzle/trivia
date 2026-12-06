@@ -151,7 +151,7 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
     assert.doesNotMatch(src, /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
   }
   // THE FIRE off = the A/B (P2C's picture): the events + the crash's pose still run
-  assert.match(view, /const FX_ON = fxOn !== false, CHASE = FX_ON && chase !== false, REDUCED = !!reduced;/); assert.match(lab, /fx: AB\.fire, chase: AB\.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD \? 'p3a' : '', soft: pinSoft, parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water \}\);/);
+  assert.match(view, /const FX_ON = fxOn !== false, CHASE = FX_ON && chase !== false, REDUCED = !!reduced;/); assert.match(lab, /fx: AB\.fire, chase: AB\.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD \? 'p3a' : '', soft: pinSoft, parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old' \}\);/);
   // (P4A: THE FIRE whole off is `?fire=0` now — P3A's old `?fx=0`; `?fx=0` = the sprites alone)
   assert.match(lab, /parts: !off\('fx'\), fire: !off\('fire'\), chase: !off\('chase'\),/); assert.match(lab, /const off = k => q\.get\(k\) === '0';/);
   // the shared numbers the view reads back are a typed record

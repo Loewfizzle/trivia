@@ -23,7 +23,7 @@ window.fetch = (u, o) => (toApi(u) ? Promise.reject(new TypeError('this page nev
 if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u, d));
 
 // the page's switches = the stage's A/B ones + the look + a fixed road (the lab's tuning switches are never read here)
-const PAGE_KEYS = ['fps', 'road', 'skid', 'trails', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'gearvol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak'];
+const PAGE_KEYS = ['fps', 'road', 'skid', 'trails', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'gearvol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak', 'cardburst', 'bridge'];
 const q = new URLSearchParams();
 for (const k of PAGE_KEYS) if (Q.has(k)) q.set(k, Q.get(k));
 const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* a private window forgets */ } } };

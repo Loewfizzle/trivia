@@ -42,6 +42,9 @@
 //   streak  (P4D) HOT STREAK: every level held (`?streak=`) at 390 + 1440 × 900, NUCLEAR at 402 + 430, night + day (+ the callout's shot —
 //           LOOK at them) · the HUD's STREAK line · nothing compiled as a level burns · a real streak on the ace's run = its replay · the
 //           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed
+//   p5      (P5 — GO-LIVE) CARS UNDER THE SCORE (the fade's box = the score's block at 390 / 430 / 1440, a car caught under it — LOOK) ·
+//           THE BRIDGE AHEAD (0 frames over 64 KB through the first bridge; `?bridge=old` = the A/B shows the big frame) · THE SHARE
+//           CARD's BURST (the hero frame's warm pixels vs `?cardburst=0`; the card 1080 × 1350 — LOOK at it at real size)
 //   shots   390 / 402 / 430 upright, day AND night, EVERY SKY STAGE (24 shots — LOOK at them: the road must read crisply against each)
 //           + 1440 × 900, a bridge, the GEAR UP mid-fade, the guide, the box car, the panel, the OUT card
 //   speed   a 4× CPU throttle, the hardest road, day + night, the real car + the box, FULL SHARPNESS (@3): fps, late frames, draw calls; the heap
@@ -1339,6 +1342,90 @@ if (want('traffic')) {
     await sleep(500);
     await snap(t, 'traffic-crash-390-night');
     await t.close();
+  }
+}
+
+if (want('p5')) {
+  // P5 — GO-LIVE's look fixes (docs/sideways.md "GO-LIVE (P5)"): CARS UNDER THE SCORE · THE BRIDGE AHEAD · THE SHARE CARD's BURST
+  const fs = await import('node:fs');
+  // ---- CARS UNDER THE SCORE: the fade's box IS the score's block (the number, its caption, the tally, the STREAK line) on the picture —
+  // measured at the HUD's bake, kept through a size; a traffic car passing under it is caught on camera (LOOK: it thins out, the score reads)
+  for (const [w, h, dpr, l] of [[390, 844, 3, 'night'], [390, 844, 3, 'day'], [430, 932, 3, 'night'], [1440, 900, 1, 'night']]) {
+    const t = await open(`seed=7&bot=ace&from=3&look=${l}`, { w, h, dpr });
+    await waitFor(t.p, READY);
+    const box = await t.p.evaluate(() => {
+      const s = window.__sw, f = s.view.hudFade(), c = s.el.querySelector('canvas').getBoundingClientRect(), i = s.view.info();
+      let L = 1e9, T = 1e9, R = -1e9, B = -1e9;
+      for (const q of ['.sw-num', '.sw-cap', '.sw-tally', '.sw-streak']) { const r = s.el.querySelector(q).getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue; L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); }
+      return { f, want: [L - c.left, T - c.top, R - c.left, B - c.top], pxW: i.pxW, pxH: i.pxH, w: i.w };
+    });
+    const k = box.pxW / box.w, near = (a, b) => Math.abs(a - b) < 1.5;
+    ok(box.f.box.every((v, i) => near(v, box.want[i])) && near(box.f.rect[0], (box.want[0] - 6) * k) && near(box.f.rect[3], box.pxH - (box.want[1] - 6) * k) && box.f.floor === 0.2,
+      `UNDER THE SCORE ${w} × ${h} ${l}: the fade's box = the score's block (${box.f.box.map(Math.round).join(' · ')} CSS px → the picture's ${box.f.rect.map(Math.round).join(' · ')})`);
+    // a car under the block: the course's cars projected (the ghost slot 0's eyes — never drawn in the lab) until one sits inside the box
+    const caught = await t.p.evaluate(async () => {
+      const s = window.__sw, M = await import('/js/games/sideways/traffic.js'), C = s.R.course, f = s.view.hudFade().box, out = [0, 0, 0], P = {};
+      const end = performance.now() + 45000;
+      while (performance.now() < end) {
+        await new Promise(r => requestAnimationFrame(r));
+        if (s.state() !== 'run') continue;
+        for (let q = 0; q < 4; q++) for (let j = 0; j < C.tsN[q]; j++) {
+          if (!M.carPose(C, q * 32 + j, s.R.car.t, P)) continue;
+          s.view.ghost(0, P.x / 1024, P.y / 1024, 0, 0); s.view.ghostScreen(0, out);
+          if (out[2] && out[0] > f[0] + 10 && out[0] < f[2] - 10 && out[1] > f[1] + 20 && out[1] < f[3] - 10) return { x: Math.round(out[0]), y: Math.round(out[1]), t: s.R.car.t };
+        }
+      }
+      return null;
+    });
+    if (caught) await snap(t, `p5-under-score-${w}-${l}`);
+    ok(!!caught, `UNDER THE SCORE ${w} ${l}: a traffic car caught under the block${caught ? ` (${caught.x}, ${caught.y} at tick ${caught.t}) — LOOK: p5-under-score-${w}-${l}.png` : ''}`);
+    // a size change measures again (the bake on a resize)
+    if (w === 390 && l === 'night') {
+      await t.p.setViewport({ width: 402, height: 874, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+      ok(await waitFor(t.p, `(() => { const f = window.__sw.view.hudFade(); return Math.abs((f.box[0] + f.box[2]) / 2 - 201) < 3; })()`, 8000), 'UNDER THE SCORE: a resize (390 → 402) moves the box with the score');
+    }
+    noErrors(t, `UNDER THE SCORE ${w} ${l}`);
+    await t.close();
+  }
+  // ---- THE BRIDGE AHEAD: the stage's first bridge goes up in slices BEFORE it is in the window — 0 frames over 64 KB through it; `?bridge=old`
+  // (P2C's one-frame copy) = the A/B: the same road shows the big frame there
+  for (const [q, name] of [['', 'ahead'], ['&bridge=old', 'old']]) for (const l of ['night', 'day']) {
+    const t = await open(`seed=5&bot=ace&look=${l}&fps=2${q}`, { dpr: 3 });
+    await waitFor(t.p, READY);
+    await waitFor(t.p, "window.__sw.state() === 'run'", 30000);
+    await t.p.evaluate(() => window.__sw.uploadsReset());
+    const got = await waitFor(t.p, '(() => { const i = window.__sw.view.info(); return i.bridgeAt >= 0 && window.__sw.R.car.idx > i.bridgeAt + 40; })()', 90000);
+    const r = await t.p.evaluate(() => { const s = window.__sw, u = s.uploads(), i = s.view.info(); return { big: u.big, most: Math.round(u.maxBytes / 1024), at: i.bridgeAt, ahead: i.bridgeAhead, blocks: i.bridge }; });
+    if (name === 'ahead') ok(got && r.big === 0 && r.ahead && r.ahead.missed === 0 && r.blocks > 0, `THE BRIDGE AHEAD (${l}): the bridge at sample ${r.at} (${r.blocks} blocks) went up ahead — ${r.big} frames over 64 KB, the most ${r.most} KB, missed ${r.ahead && r.ahead.missed}`);
+    else ok(got && r.big >= 1, `THE BRIDGE AHEAD's A/B (?bridge=old, ${l}): the one-frame copy shows ${r.big} frame(s) over 64 KB (the most ${r.most} KB) — the measure sees what it fixed`);
+    noErrors(t, `THE BRIDGE AHEAD ${name} ${l}`);
+    await t.close();
+  }
+  // ---- THE SHARE CARD's BURST: a first-timer's run to its end → THE HERO FRAME with the car's exhaust flames (warm pixels round the car)
+  // vs `?cardburst=0` (P4A's plain car) · the whole card at 1080 × 1350 (LOOK at it at real size) · the screen after the shot as it was
+  for (const l of ['night', 'day']) {
+    const warm = {};
+    for (const q of ['', '&cardburst=0']) {
+      const t = await open(`seed=3&bot=first&look=${l}${q}`, { dpr: 3 });
+      await waitFor(t.p, READY);
+      const out = await waitFor(t.p, "window.__sw.state() === 'out' || window.__sw.state() === 'end'", 120000);
+      await sleep(600);
+      const r = await t.p.evaluate(async q => {
+        const s = window.__sw, cv = s.shot(960, 620);
+        if (!cv) return null;
+        const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 225 && d[i + 1] > 70 && d[i + 1] < 215 && d[i + 2] < 140) n++;
+        const C = await import('/js/games/sideways/card.js'), res = s.result();
+        const card = await C.cardFor({ corners: res.corners, perfects: res.perfects, look: s.view.info().look }, cv);
+        return { warm: n, shot: cv.toDataURL('image/png'), card: q ? '' : card.toDataURL('image/png'), cw: card.width, ch: card.height, sprites: s.fx.stats().alive };
+      }, q);
+      warm[q || 'burst'] = r ? r.warm : -1;
+      if (r && OUT) { fs.writeFileSync(join(OUT, `p5-hero-${l}${q ? '-plain' : ''}.png`), Buffer.from(r.shot.split(',')[1], 'base64')); if (r.card) fs.writeFileSync(join(OUT, `p5-card-${l}.png`), Buffer.from(r.card.split(',')[1], 'base64')); }
+      if (!q) ok(out && r && r.cw === 1080 && r.ch === 1350, `THE SHARE CARD (${l}): the run's end → the hero frame + the card 1080 × 1350 (LOOK: p5-card-${l}.png)`);
+      noErrors(t, `THE CARD ${l}${q}`);
+      await t.close();
+    }
+    ok(warm.burst > warm['&cardburst=0'] + 400, `THE SHARE CARD's BURST (${l}): the exhaust flames in the hero frame — ${warm.burst} warm pixels vs ${warm['&cardburst=0']} without (?cardburst=0)`);
   }
 }
 

@@ -1,12 +1,12 @@
 // SIDEWAYS P4D — HOT STREAK (js/games/sideways/streak.js — docs/sideways.md "HOT STREAK"): a PERFECT or a NEAR MISS = +1 · a corner NOT
-// perfect = one level down (to the START of the level below) · a barrier SCRAPE = 0 · HOT ≥ 3 · ON FIRE ≥ 6 · NUCLEAR ≥ 10 · BEST STREAK =
+// perfect HOLDS the count (P5 — THE HOT STREAK FIX; P4D dropped a level) · a barrier SCRAPE = 0 · HOT ≥ 3 · ON FIRE ≥ 6 · NUCLEAR ≥ 10 · BEST STREAK =
 // the run's highest. LOOK + SOUND ONLY: never the hash, the score, the verdict or a board. Live = replayed (a refresh / the judge's row
 // shows the same number); a frame of many ticks (a catch-up, THE HOLD's way back) the same as one tick a frame. Node = Chromium = WebKit:
 // tests/integration/sideways-cross.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createStreak, resetStreak, streakStep, levelOf, dropOf, W_UP, W_DOWN, W_SCRAPE } from '../js/games/sideways/streak.js';
+import { createStreak, resetStreak, streakStep, levelOf, W_UP, W_SCRAPE } from '../js/games/sideways/streak.js';
 import { createRun, resetRun, tick, step, replay, resultOf, logOf, createCar, startCar, copyCar, ST_RUN } from '../js/games/sideways/engine.js';
 import { createCourse, resetCourse, ensure, MASK } from '../js/games/sideways/course.js';
 import { TUNE, STREAK, FP, TICK_HZ, IN_NONE } from '../js/games/sideways/tuning.js';
@@ -18,10 +18,10 @@ import { serverRow } from '../api/_lib/sideways.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
-test('THE LEVELS: HOT 3 · ON FIRE 6 · NUCLEAR 10; a corner not perfect drops to the START of the level below (7 → 3 · 4 → 0)', () => {
+test('THE LEVELS: HOT 3 · ON FIRE 6 · NUCLEAR 10 (P5: unchanged; the level-drop is gone)', () => {
   assert.deepEqual([...STREAK.at], [3, 6, 10]);
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 9, 10, 25].map(levelOf), [0, 0, 0, 1, 1, 1, 2, 2, 3, 3]);
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 40].map(dropOf), [0, 0, 0, 0, 0, 0, 3, 3, 3, 6, 6, 6]);
+  assert.doesNotMatch(read('js/games/sideways/streak.js'), /export function dropOf/, 'no level-drop rule left');
 });
 
 /** a car on a real course, its counters + its place moved by hand (the streak reads only those) */
@@ -32,24 +32,26 @@ function rig(seed = 11) {
   return { C, K, S, go };
 }
 
-test('THE RULES by hand: +1 a PERFECT · +1 a NEAR MISS · a corner not perfect one level down · a scrape = 0 (once, until the car is clear)', () => {
+test('THE RULES by hand: +1 a PERFECT · +1 a NEAR MISS · a corner not perfect HOLDS · a scrape = 0 (once, until the car is clear)', () => {
   const { C, K, S, go } = rig();
   const perfect = k => { k.pj++; k.pf++; }, miss = k => { k.pj++; }, near = k => { k.nm++; };
   go(perfect); go(perfect); assert.equal(S.n, 2); assert.equal(S.lvl, 0);
   go(near); assert.deepEqual([S.n, S.lvl, S.ups, S.why], [3, 1, 1, W_UP], 'HOT at 3 (a near miss counts)');
-  go(miss); assert.deepEqual([S.n, S.lvl, S.downs, S.why], [0, 0, 1, W_DOWN], 'HOT → nothing (3 → 0)');
-  for (let i = 0; i < 7; i++) go(i % 2 ? near : perfect);
+  go(miss); assert.deepEqual([S.n, S.lvl, S.downs, S.why], [3, 1, 0, W_UP], 'HOT holds through a corner not perfect (P5)');
+  for (let i = 0; i < 4; i++) go(i % 2 ? near : perfect);
   assert.deepEqual([S.n, S.lvl], [7, 2], 'ON FIRE');
-  go(miss); assert.deepEqual([S.n, S.lvl], [3, 1], '7 → 3: ON FIRE → HOT');
-  for (let i = 0; i < 9; i++) go(perfect);
+  go(miss); go(miss); go(miss); assert.deepEqual([S.n, S.lvl], [7, 2], 'three corners not perfect: still 7, still ON FIRE');
+  for (let i = 0; i < 5; i++) go(perfect);
   assert.deepEqual([S.n, S.lvl, S.best], [12, 3, 12], 'NUCLEAR');
-  go(miss); assert.deepEqual([S.n, S.lvl], [6, 2], '12 → 6');
-  // two gains in one tick + a miss in the same tick: the gains first, then the drop
-  go(k => { k.pf++; k.pj++; k.nm++; k.pj++; }); assert.deepEqual([S.n, S.lvl], [3, 1], '6 + 2 = 8 → a miss → 3');
+  go(miss); assert.deepEqual([S.n, S.lvl], [12, 3], 'NUCLEAR holds');
+  // gains + a miss in the same tick: the gains count, the miss holds
+  go(k => { k.pf++; k.pj++; k.nm++; k.pj++; }); assert.deepEqual([S.n, S.lvl, S.downs], [14, 3, 0], '12 + 2 = 14, the miss holds');
+  // THE OWNER'S RUN: 18 PERFECTS in 37 corners, alternating — P4D's rule gave BEST STREAK 3; now 18 (every PERFECT counts, no scrape)
+  { const o = rig(); for (let i = 0; i < 37; i++) o.go(i % 2 ? perfect : miss); assert.equal(o.S.best, 18, 'the owner’s 18 / 37 = BEST STREAK 18'); }
   // THE SCRAPE: the car's corner within 10 cm of the barrier (the edge line + 1.6 m) — straight: the half width 1.4 m
   const m = K.idx & MASK, wall = C.pw[m] + Math.floor(STREAK.wallCm * FP / 100);
   K.h = C.ph[m];
-  go(k => { k.lat = wall - Math.floor(140 * FP / 100) - Math.floor(30 * FP / 100); }); assert.equal(S.n, 3, '30 cm clear: no scrape');
+  go(k => { k.lat = wall - Math.floor(140 * FP / 100) - Math.floor(30 * FP / 100); }); assert.equal(S.n, 14, '30 cm clear: no scrape');
   go(k => { k.lat = 0 - (wall - Math.floor(140 * FP / 100) - Math.floor(5 * FP / 100)); }); assert.deepEqual([S.n, S.lvl, S.resets, S.why, S.scr], [0, 0, 1, W_SCRAPE, 1], '5 cm: a scrape (either side) = 0');
   go(perfect); go(perfect); assert.equal(S.n, 2, 'still against the barrier: the gains count, the scrape is the same one');
   go(k => { k.lat = 0 - (wall - Math.floor(140 * FP / 100) - Math.floor(20 * FP / 100)); }); assert.equal(S.scr, 1, '20 cm: not clear yet (42 cm)');
@@ -60,7 +62,7 @@ test('THE RULES by hand: +1 a PERFECT · +1 a NEAR MISS · a corner not perfect 
   const lat = wall - Math.floor(140 * FP / 100) - Math.floor(60 * FP / 100);
   go(k => { k.lat = lat; }); assert.equal(S.n, 1, 'straight: 60 cm clear');
   go(k => { k.h = C.ph[m] + 30 * 182; }); assert.equal(S.n, 0, 'turned 30°: the nose reaches the barrier');
-  assert.equal(S.best, 12);
+  assert.equal(S.best, 14);
 });
 
 test('THE OUT TICK is never a scrape (the car through the barrier is THE CRASH); a reset clears all', () => {
@@ -73,7 +75,7 @@ test('THE OUT TICK is never a scrape (the car through the barrier is THE CRASH);
 });
 
 test('A REAL RUN: live = replayed (the end screen\'s BEST STREAK is the judge\'s replay) — the ace + a first-timer, many seeds', () => {
-  let hot = 0, fire = 0;
+  let hot = 0, fire = 0, nuke = 0;
   for (const [skill, seeds] of [['ace', [3, 14, 27]], ['decent', [5, 9, 77]], ['first', [2, 6]]]) {
     for (const seed of seeds) {
       const live = playBot(skill, seed, TUNE, 90 * TICK_HZ), v = replay(seed, live.log, TUNE, undefined, live.st === ST_RUN ? live.ticks : 0);
@@ -81,9 +83,18 @@ test('A REAL RUN: live = replayed (the end screen\'s BEST STREAK is the judge\'s
       assert.equal(v.streak, live.streak, `${skill} seed ${seed}: the same BEST STREAK replayed`);
       if (live.streak >= 3) hot++;
       if (live.streak >= 6) fire++;
+      if (live.streak >= 10) nuke++;
     }
   }
-  assert.ok(hot >= 3 && fire >= 2, `the bots reach HOT (${hot}) + ON FIRE (${fire})`);
+  assert.ok(hot >= 5 && fire >= 4 && nuke >= 3, `the bots reach HOT (${hot}) + ON FIRE (${fire}) + NUCLEAR (${nuke})`);
+});
+
+test('THE BOTS’ LEVEL SPREAD (P5 — 180 s, the fix): a decent bot reaches ON FIRE in some runs, a great one NUCLEAR; a first-timer rarely past HOT', () => {
+  const spread = (skill, n) => { const b = []; for (let s = 1; s <= n; s++) b.push(playBot(skill, s, TUNE, 180 * TICK_HZ).streak); return b; };
+  const great = spread('great', 10), decent = spread('decent', 10), first = spread('first', 10);
+  assert.ok(great.filter(x => x >= 10).length >= 5, `great: NUCLEAR in ${great.filter(x => x >= 10).length} / 10 (${great})`);
+  assert.ok(decent.filter(x => x >= 6).length >= 3, `decent: ON FIRE in ${decent.filter(x => x >= 6).length} / 10 (${decent})`);
+  assert.ok(first.filter(x => x >= 10).length <= 1, `a first-timer: NUCLEAR ${first.filter(x => x >= 10).length} / 10 (${first})`);
 });
 
 test('EVERY TICK THE SAME: the streak a tick at a time (live) = the replay\'s, count for count; a catch-up of many ticks a frame changes nothing', () => {

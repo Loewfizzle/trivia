@@ -37,11 +37,11 @@
 // createView({ canvas, car, props }) → { size, warm, setLook, setPaint, setCar, reset, frame, info, work, dispose }
 import * as THREE from 'three';
 import { MASK, ensure } from './course.js';
-import { createTraffic } from './cars.js';
+import { createTraffic, HUD_GLSL, hudUniforms } from './cars.js';
 import { FP, A16, DS } from './tuning.js';
 import { SKY, SKY_W, SKY_H, CLOUD_ATLAS } from './sky-data.js';
 import { LAMP_HEAD, FACE, SIGN_SCALE } from './props.js';
-import { bridgeAt, towerAt, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REACH } from './scenery.js';
+import { bridgeAt, towerAt, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REACH, BRIDGE_SAMPLES as BRIDGE_SPAN } from './scenery.js';
 import { createBlocks, bridgeTemplates, towerTemplates, windowTexture, DECO_V, DECO_F, DECO_GLOW_F, BRIDGE_MAX, SKY_MAX, SKY_FLOOR, NEONS } from './world.js';
 import { createFx, FXN, FX_FILE } from './fx.js';
 import { POD_DOWN } from './car.js';
@@ -54,6 +54,8 @@ const BACK = 96, FRONT = 448, NS_WIN = BACK + FRONT, CHUNK = 8;      // the ribb
 const NS_STATIC = 3072;
 /** P4A — THE SHARE CARD's HERO FRAME: how much of the picture's width (at the card box's shape) it shows round the car */
 const SHOT_ZOOM = 0.58;
+/** P5 — the hero frame centres this far (m) behind the car's middle: car + THE BURST at its tail, in the middle of the card */
+const SHOT_TAIL = 1.6;
 /** THE ROAD IN SLICES (P3B — THE STUTTERS): the NEXT window is built this many samples a frame (three frames of a window's seven), then
  *  its towers in a frame of their own — into the OTHER set of buffers; the frame that needs it only swaps the two */
 const RS_NONE = -(1 << 30);
@@ -434,7 +436,9 @@ void main() {
 const CLOUD_LAYERS = [[-54, 6, 80, 120, 0.5, 0.74, 0.55], [-33, 11, 48, 76, 0.9, 0.88, 0.3], [-16, 22, 26, 44, 1.5, 0.95, 0.15]];
 const CLOUD_N = CLOUD_LAYERS.reduce((a, l) => a + l[1], 0), TILE_X = 300, TILE_Z = 380;
 
-export function createView({ canvas, car: car0, props, traffic: trafficKit = null, antialias = null, glow: glowMode = '', calm = false, world = true, neon: neonPin = -1, flash: flashK = 0.9, fx: fxOn = true, chase = true, reduced = false, road: roadMode = '', gpu: gpuMode = '', soft: softPin = -1, parts: partsOn = true, skid = true, trails = true, clouds: cloudsOn = true, water: waterOn = true }) {
+export function createView({ canvas, car: car0, props, traffic: trafficKit = null, antialias = null, glow: glowMode = '', calm = false, world = true, neon: neonPin = -1, flash: flashK = 0.9, fx: fxOn = true, chase = true, reduced = false, road: roadMode = '', gpu: gpuMode = '', soft: softPin = -1, parts: partsOn = true, skid = true, trails = true, clouds: cloudsOn = true, water: waterOn = true, cardBurst = true, bridgeAhead: bridgeAheadOn = true }) {
+  const PRE = bridgeAheadOn !== false;   // (P5 — THE BRIDGE AHEAD; `?bridge=old` = P2C's one-frame copy, the A/B)
+  const BURST_ON = cardBurst !== false;   // (P5 — THE BURST in the share card's hero frame; `?cardburst=0` = P4A's plain car, the A/B)
   /** P3B — THE STUTTERS' A/B (the lab's switches): `?road=whole` = the road as P3A built it (the whole window in the frame that needs
    *  it, into the buffers it is drawn from) · `?gpu=p3a` = the passes as P3A drew them (the soft pass at half the canvas, the backdrop
    *  first, three.js's own soft shadows, both sky pictures always read) — the "before" of every number of the pass */
@@ -823,7 +827,16 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // ---- THE FIRE (P3A — fx.js): the sprites + the ribbons (+ their twins in the glow's scene), the moments, THE EVENT BUS
   const fx = createFx(THREE, { scene, ride, timeU, nightU, up: cloudU.uUp.value, neon: NEON, D: DRAWN, calm: CALM, reduced: REDUCED, enabled: FX_ON, parts: partsOn, skid, trails }), FN = fx.N;
   // P4C — TRAFFIC (cars.js): the course's cars, instanced a kind (built once; no traffic kit = none drawn — the rules still have them)
-  const TR = trafficKit ? createTraffic(scene, trafficKit, REDUCED) : null;
+  // P5 — CARS UNDER THE SCORE: the score's block on the picture (cars.js#HUD_GLSL) — the traffic, its lamps + the ghosts thin out under it
+  const HUDU = hudUniforms(THREE), SBOX = new Float64Array([-1, 0, 0, 0]);
+  const HUD_EDGE = 28, HUD_PAD = 6, HUD_FLOOR = 0.2;   // (CSS px of soft edge · of air round the block · how much of a car is left deep under it)
+  function placeHud() {
+    if (SBOX[0] < 0) { HUDU.uHudR.value.set(-1e5, -1e5, -1e5, -1e5); return; }
+    const k = pxW / Math.max(1, w);
+    HUDU.uHudR.value.set((SBOX[0] - HUD_PAD) * k, pxH - (SBOX[3] + HUD_PAD) * k, (SBOX[2] + HUD_PAD) * k, pxH - (SBOX[1] - HUD_PAD) * k);
+    HUDU.uHudF.value.set(HUD_EDGE * k, HUD_FLOOR);
+  }
+  const TR = trafficKit ? createTraffic(scene, trafficKit, REDUCED, HUDU) : null;
   let fxTex = null;
 
   // ---- THE CAR
@@ -863,10 +876,11 @@ void main() {
   const GHOST_F = /* glsl */`
 uniform float uK;
 varying vec3 vC; varying float vA; varying vec3 vN;
+${HUD_GLSL}
 void main() {
   if (vA < 0.004) discard;
   float l = 0.62 + 0.38 * max(dot(normalize(vN), normalize(vec3(0.35, 1.0, 0.45))), 0.0);
-  gl_FragColor = vec4(min(vC * l * uK, vec3(1.0)), vA);
+  gl_FragColor = vec4(min(vC * l * uK, vec3(1.0)), vA * swHud());
 }`;
   /** the car's pieces → ONE geometry (metres, the car's own frame): position · normal · aC (its colour) · aT (0 its own · 1 THE PAINT · 2 a lamp) */
   function ghostGeometry(c) {
@@ -897,7 +911,7 @@ void main() {
     if (ghostMesh) return ghostMesh;
     const g = ghostGeometry(car), aG = new THREE.InstancedBufferAttribute(new Float32Array(GHOST_MAX * 4), 4);
     aG.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aG', aG);
-    const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: GHOST_V, fragmentShader: GHOST_F, uniforms: { uK: { value: 1 } }, transparent: true, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8, fog: false }), GHOST_MAX);
+    const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: GHOST_V, fragmentShader: GHOST_F, uniforms: { uK: { value: 1 }, uHudR: HUDU.uHudR, uHudF: HUDU.uHudF }, transparent: true, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8, fog: false }), GHOST_MAX);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.renderOrder = 4; m.count = 0; m.visible = false;
     scene.add(m);
     ghostMesh = m;
@@ -1045,6 +1059,33 @@ void main() {
     RS[7] = n; RS[8] = nt;
   }
   function noBridge() { NUMI[0] = -1; bridge.count = 0; bridgeGlow.count = 0; bridge.visible = false; bridgeGlow.visible = false; }
+  // ---- P5 — THE BRIDGE AHEAD (the owner's iPhone: the last big frames were a new bridge's copy, 85 – 132 KB once a stage, handed to the
+  // GPU in the ONE frame the bridge entered the window). While no bridge stands in the window, the NEXT one is found ahead on the course
+  // (its samples' `pb`, PB_SCAN a frame — f(the course), the same bridge commit() lays) and its stage row's template is copied into the
+  // blocks + handed to the GPU PB_SLICE blocks a frame (≈ 5 KB) — the mesh drawn with NO instance meanwhile (three.js uploads what a drawn
+  // mesh carries; zero instances = no draw call). The frame the bridge enters the window then only shows it. `bridgeAhead: false`
+  // (`?bridge=old`) = P2C's one-frame copy, the A/B.
+  //   PB: [0] the bridge staged (its first sample; −1 none) · [1] its row · [2] its blocks handed over · [3] its blocks · [4] the scan's next sample
+  const PB = new Int32Array([-1, 0, 0, 0, -1, 0]), PB_SCAN = 96, PB_SLICE = 48;   // ([5] bridges that went up in their own frame — 0 in a run)
+  function bridgeAheadReset() { PB[0] = -1; PB[2] = 0; PB[3] = 0; PB[4] = -1; }
+  function bridgeAhead() {
+    if (PB[0] < 0) {
+      // the scan: from the window's end (a bridge already in it would be laid), never back over one passed
+      let k = PB[4] > base + NS - CHUNK ? PB[4] : base + NS - CHUNK;
+      const lim = Math.min(k + PB_SCAN, C.n - 1);
+      for (; k < lim; k++) if (C.pb[k & MASK] === 1 && bridgeAt(C, k, SC)) break;
+      PB[4] = k;
+      if (k >= lim) return;
+      const m = SC[BR.k0] & MASK, st = C.pg[m] + C.T.from, row = st < 0 ? 0 : st >= BT.length ? BT.length - 1 : st, T = BT[row];
+      PB[0] = SC[BR.k0]; PB[1] = row; PB[2] = 0; PB[3] = T.n; PB[4] = SC[BR.k0] + BRIDGE_SPAN;
+      bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info);
+    }
+    if (PB[2] < PB[3]) {
+      const a = PB[2], b = Math.min(PB[3], a + PB_SLICE);
+      bridgeB.flushRange(a, b); PB[2] = b;
+      bridge.count = 0; bridge.visible = true;   // (drawn with no instance: its buffers go up, nothing is drawn — bridgeGlow stays off)
+    } else if (bridge.visible && bridge.count === 0) bridge.visible = false;
+  }
   /** a window's build BEGINS: its first sample `k0` — its road is built first (every slot of it reads its own road: the same towers
    *  whenever they are laid — scenery.js's promise), its place taken, its counts cleared */
   function stageBegin(k0) {
@@ -1154,7 +1195,10 @@ void main() {
       if (SC[BR.k0] !== NUMI[0]) {
         const m = SC[BR.k0] & MASK, st = C.pg[m] + C.T.from, row = st < 0 ? 0 : st >= BT.length ? BT.length - 1 : st, T = BT[row];
         NUMI[0] = SC[BR.k0]; NUMI[3] = row;
-        bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info); bridgeB.flush(T.n);
+        // (P5 — THE BRIDGE AHEAD: staged + handed over already → nothing to copy; half handed over → the rest now (counted); none → whole)
+        if (PRE && PB[0] === SC[BR.k0] && PB[1] === row) { if (PB[2] < PB[3]) { bridgeB.flushRange(PB[2], PB[3]); PB[5]++; } }
+        else { bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info); bridgeB.flush(T.n); if (PRE) PB[5]++; }
+        PB[0] = -1; PB[2] = 0; PB[3] = 0;
         bridge.count = T.n; bridgeGlow.count = T.n; bridge.visible = true; bridgeGlow.visible = true;
         bridge.position.set(C.px[m] / FP, 0, -C.py[m] / FP);
         waveU.value.x = -C.py[m] / FP; waveU.value.y = 1 / T.len;
@@ -1225,7 +1269,7 @@ void main() {
     size(W, H, capDpr = 3) {
       w = Math.max(1, W); h = Math.max(1, H); dpr = Math.min(devDpr, capDpr);
       renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
-      pxW = Math.round(w * dpr); pxH = Math.round(h * dpr);
+      pxW = Math.round(w * dpr); pxH = Math.round(h * dpr); placeHud();
       // THE SOFT PASS: a share of the screen's CSS size a level (P3B — SOFT; P3A: half the canvas, whatever the phone's ratio) · the
       // bloom's targets at CSS size, a share a level (never the phone's 3×: a blur has no use for it). EVERY level's targets are sized
       // here, at a quiet moment: a step in a run picks another, it allocates nothing.
@@ -1288,7 +1332,7 @@ void main() {
     look: () => look,
     setPaint, setCar,
     /** a new run: its road */
-    reset(course) { C = course; base = -1e9; RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; },
+    reset(course) { C = course; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
@@ -1316,7 +1360,7 @@ void main() {
         bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info); bridgeB.flush(T.n);
         bridge.count = T.n; bridgeGlow.count = T.n; bridge.visible = true; bridgeGlow.visible = true; NUMI[0] = 1 << 30;
         sample(idx + 60); bridge.position.set(SM[0], 0, SM[1]);
-      } else { noBridge(); NUMI[1] = -1 << 30; RS[0] = RS_NONE; roadTo(k0); WORK[4] = 0; WORK[5] = 0; }
+      } else { noBridge(); bridgeAheadReset(); NUMI[1] = -1 << 30; RS[0] = RS_NONE; roadTo(k0); WORK[4] = 0; WORK[5] = 0; PB[5] = 0; }
     },
     /** THE BRIDGE's FLASH — P3's hook, and THE WAVE of a GEAR UP's neon change (the add-on): `t` = how far the change has run, 0 … 1
      *  (under 0 = none) — its front climbs the bridge's cables + towers and the barriers' tubes from the bridge's near end, the NEW pair
@@ -1328,7 +1372,7 @@ void main() {
     /**
      * P4A — THE SHARE CARD's HERO FRAME (FREEFALL F5A's way: STAGED, never the crash): the car at `d` — a moment of the run the stage
      * replayed (its deepest drift) — drawn ONCE more for the card alone, the camera snapped to it, THE FIRE's moving bits left out (the
-     * sprites + the ribbons: they belong to other moments), no shake, the pods up by night; the picture is copied out of the canvas in the
+     * sprites + the ribbons: they belong to other moments) — P5: but THE BURST from its exhausts, posed for the card (fx.heroBurst) —, no shake, the pods up by night; the picture is copied out of the canvas in the
      * same turn → `into` (a 2D canvas, the card's box). The screen's next frame is the scene as it was. Never in a run.
      */
     shot(d, into) {
@@ -1337,18 +1381,22 @@ void main() {
       fx.sprites.visible = false; fx.ribbons.visible = false; tgtSet = false; titleQ.visible = false;
       const bx = roadU.uBest.value.x; roadU.uBest.value.x = -1;   // (YOUR BEST's gold line is the screen's, not the card's)
       SHOT[0] = 1;
+      // (P5 — THE BURST on the card: the car's own exhaust flames, posed at this moment for this one render — fx.heroBurst puts the pool back)
+      let unBurst = null;
       try {
+        unBurst = BURST_ON ? fx.heroBurst(d) : null;
         this.frame(d);
         roadU.uBest.value.x = -1;
         const c = into.getContext('2d'), cw = canvas.width, chh = canvas.height, bw = into.width, bh = into.height;
         // (the box's shape round THE CAR — close in, as the owner's mockup frames it: SHOT_ZOOM of the picture's short side, the car in the
         //  middle across and a little under the middle down, never past an edge)
-        V.set(car.group.position.x, 0.6, car.group.position.z).project(cam);
+        V.set(car.group.position.x - Math.sin(d[DRAWN.h]) * SHOT_TAIL, 0.6, car.group.position.z + Math.cos(d[DRAWN.h]) * SHOT_TAIL).project(cam);
         const px = (V.x + 1) / 2 * cw, py = (1 - V.y) / 2 * chh;
         let w = Math.min(cw, chh * bw / bh) * SHOT_ZOOM, hh = w * bh / bw;
         if (hh > chh) { hh = chh; w = hh * bw / bh; }
-        c.drawImage(canvas, Math.max(0, Math.min(cw - w, px - w / 2)), Math.max(0, Math.min(chh - hh, py - hh * 0.56)), w, hh, 0, 0, bw, bh);
+        c.drawImage(canvas, Math.max(0, Math.min(cw - w, px - w / 2)), Math.max(0, Math.min(chh - hh, py - hh * 0.5)), w, hh, 0, 0, bw, bh);
       } finally {
+        if (unBurst) unBurst();
         SHOT[0] = 0; roadU.uBest.value.x = bx; FN.set(keep); fx.sprites.visible = sv; fx.ribbons.visible = rv; tgtSet = ts; tgt.copy(tg); NUM[0] = sh; titleU.uA.value = ti; titleQ.visible = tq;
       }
       return into;
@@ -1364,6 +1412,11 @@ void main() {
     ghost(i, x, y, h, a) { const o = i * 4; GP[o] = x; GP[o + 1] = y; GP[o + 2] = h; GP[o + 3] = a; },
     /** … where ghost `i`'s name tag sits on the screen (CSS px, over its roof) → into `out` [x, y, in front 1 | 0] — no allocation */
     ghostScreen(i, out) { const o = i * 4; V.set(GP[o], 1.6, -GP[o + 1]).project(cam); out[0] = (V.x + 1) / 2 * w; out[1] = (1 - V.y) / 2 * h; out[2] = V.z < 1 ? 1 : 0; return out; },
+    /** P5 — CARS UNDER THE SCORE: the score's block on the page (CSS px from the canvas's top-left: left, top, right, bottom — measured at
+     *  the HUD's bake, a quiet moment; never in a frame) · none (left < 0) = nothing fades */
+    scoreBox(l, t, r, b) { SBOX[0] = l; SBOX[1] = t; SBOX[2] = r; SBOX[3] = b; placeHud(); },
+    /** … the box now, in the picture's pixels (the tests' eyes) */
+    hudFade: () => ({ box: Array.from(SBOX), rect: HUDU.uHudR.value.toArray(), edge: HUDU.uHudF.value.x, floor: HUDU.uHudF.value.y }),
     /** P4B — the car's paint for a moment (WATCH THE LEADER: the watched car wears its own colour) */
     paint(hex) { setPaint(hex); },
     /** THE TITLE: how much of the logo + its band shows (0 = none: the quad is not drawn) */
@@ -1385,6 +1438,7 @@ void main() {
       const r0 = performance.now();
       if (k0 !== base && !(STATIC && base > -1e8)) roadTo(k0);
       else if (!WHOLE && !staged()) { stageStep(); if (dt > 0.025 && !staged()) stageStep(); }
+      if (PRE && WORLD && NUMI[0] < 0 && !SHOT[0] && C) bridgeAhead();   // (P5 — THE BRIDGE AHEAD: a slice a frame while no bridge stands)
       WORK[3] = performance.now() - r0; if (WORK[3] > WORK[4]) WORK[4] = WORK[3];
       if (dstage !== PAL[0] || dfade !== PAL[1]) { PAL[0] = dstage; PAL[1] = dfade; paintStage(dstage, dfade); }
       const night = look === 'night';
@@ -1419,6 +1473,9 @@ void main() {
       //  ease out in the crash's first third of a second — and stays over the CAR: wherever it went out, the drop + the splash are on screen)
       const cr = dout > 0.5 && !REDUCED ? Math.min(1, d[DRAWN.ot] / 0.3) : 0, crk = cr * cr * (3 - 2 * cr);
       want.set(dx0 + FN[FXN.dx] * (0.8 + 0.2 * crk) + lead * (1 - crk), 0, -dy0 + FN[FXN.dz] * (0.8 + 0.2 * crk) - camDist * 0.14 * (1 - 0.6 * crk) + (REDUCED ? 0 : FN[FXN.drop] * DROP_K));
+      // (P5 — THE SHARE CARD's hero frame: the camera over the car + its burst — the car a touch toward its tail, so the card's crop centres
+      //  car + flames, never clamped against the picture's edge: P4A's look-ahead put a drifting car near a side and its tail off the card)
+      if (SHOT[0]) want.set(dx0 - Math.sin(dh) * SHOT_TAIL, 0, -dy0 + Math.cos(dh) * SHOT_TAIL);
       if (!tgtSet) { tgt.copy(want); tgtSet = true; }
       else { const k = 1 - Math.exp(-dt * (5.5 + 6 * crk)); tgt.x += (want.x - tgt.x) * k; tgt.z += (want.z - tgt.z) * (1 - Math.exp(-dt * 14)); }
       NUM[0] *= Math.exp(-dt * 9);
@@ -1482,7 +1539,7 @@ void main() {
     /** P4A — THE UPLOAD METER's eyes (ranges.js#uploadMeter wraps its calls) */
     gl: () => renderer.getContext(),
     info: () => ({ ab: { road: STATIC ? 'static' : WHOLE ? 'whole' : 'slices', water: water.visible, clouds: clouds.visible, parts: !!partsOn, skid: !!skid, trails: !!trails }, look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, soft: softL, glowH: bloom.height(), gpu: GPU_OLD ? 'p3a' : '', road: WHOLE ? 'whole' : 'slices', roadSet: RS[10], roadMs: WORK[4], roadWhole: WORK[5], roadStaged: RS[0] === RS_NONE ? -1 : RS[1], camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
-      band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, lamps: lamps.count, signs: signs.count, roadPics, worldPics, bridge: bridge.count, bridgeAt: NUMI[0], bridgeRow: NUMI[3], towers: NUMI[2], window: base, skyAt: NUMI[4], skyNight: skyDecoU.uNightBody.value.getHex(), skyDay: skyDecoU.uTint.value.getHex(), skyBlocks: skyline.count, title: titleU.uA.value,
+      band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, lamps: lamps.count, signs: signs.count, roadPics, worldPics, bridge: bridge.count, bridgeAt: NUMI[0], bridgeAhead: PRE ? { staged: PB[0], sent: PB[2], of: PB[3], missed: PB[5] } : null, bridgeRow: NUMI[3], towers: NUMI[2], window: base, skyAt: NUMI[4], skyNight: skyDecoU.uNightBody.value.getHex(), skyDay: skyDecoU.uTint.value.getHex(), skyBlocks: skyline.count, title: titleU.uA.value,
       traffic: TR ? TR.info() : null,
       fx: FX_ON, chase: chaseU.value, fxIn: !!fxTex, pods: FN[FXN.pods], head: FN[FXN.head], carY: FN[FXN.y], carShown: FN[FXN.shown], drop: FN[FXN.drop], bestAt: roadU.uBest.value.x, bestFlash: FN[FXN.best], broken: FN[FXN.brkR], trail: FN[FXN.trail], shake: NUM[0], titleBack: titleU.uBack.value, flash: NUM[2], neon: NUMI[5], neonWas: NUMI[6], neonName: NEONS[NUMI[5]] ? NEONS[NUMI[5]].name : '', neonPin: NEON_PIN, wave: waveU.value.z, flashK, props: !!props.real, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
     /** THE GHOST TEST's eyes: how far each twin's world matrix (as the glow pass DREW it) is from its original's — 0 = it rides it;
