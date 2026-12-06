@@ -108,3 +108,17 @@ test('THE STAGE: the player wired (the look\'s song after the title, GO, OUT, de
   assert.match(st, /if \(DM\) \{ if \(state !== 'run' && state !== 'held' && state !== 'go'\) DM\.warm\(\); if \(now - N\[MUS_AT\] > 500\) \{ N\[MUS_AT\] = now; DM\.tick\(\); \} \}/);
   assert.match(st, /if \(OWN_MUSIC && !DRIVE && MO\) MO\.loadMoodMusic\(\)/);
 });
+
+test('P5B — CAMERA FEEL\'s envelope (view.js#camKick): up over 0.1 s, smoothly back to 0 by its length; nothing outside it · the sizes subtle', async () => {
+  const { camKick, CAM_FEEL } = await import('../js/games/sideways/view.js').catch(() => ({}));
+  if (!camKick) return;   // (view.js needs three.js from its CDN — the as-source pins below hold the wiring)
+  assert.equal(camKick(-0.01, 1, 0.6), 0); assert.equal(camKick(0.6, 1, 0.6), 0); assert.ok(Math.abs(camKick(0.1, 1, 0.6) - 1) < 1e-9);
+  assert.ok(camKick(0.35, 1, 0.6) > 0 && camKick(0.35, 1, 0.6) < 1);
+  assert.ok(CAM_FEEL.gear > 0 && CAM_FEEL.gear <= 0.08 && CAM_FEEL.nuke < 0 && CAM_FEEL.nuke >= -0.08 && CAM_FEEL.gearS === 0.6);
+});
+test('P5B — CAMERA FEEL as source: read off the drawn record, the HUD untouched, the stage turns it off under reduced motion / Reduced effects / the calm camera', () => {
+  const v = read('js/games/sideways/view.js'), st = read('js/games/sideways/stage.js');
+  assert.match(v, /export const CAM_FEEL = Object\.freeze\(\{ gear: 0\.065, gearS: 0\.6, nuke: -0\.075, nukeS: 0\.8, rise: 0\.1, near: 0\.32, nearGap: 0\.6 \}\);/);
+  assert.match(v, /cam\.position\.set\(tgt\.x \+ Math\.sin\(dt0 \* 71\) \* sh, Math\.sin\(PITCH\) \* dist, tgt\.z \+ Math\.cos\(PITCH\) \* dist \+ Math\.cos\(dt0 \* 53\) \* sh\);/);
+  assert.match(st, /view\.feel\(!REDUCED && !CALM && !\(ST && ST\.settings && ST\.settings\.reducedFx\)\);/);
+});

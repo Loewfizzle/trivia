@@ -111,6 +111,17 @@ const CHASE_M = 14, CHASE_HZ = 4.3;
 /** THE CRASH's camera: a thing `d` metres below the deck is seen d / tan(58°) further down the screen — the target slides that far, so
  *  the falling car stays where it was on the screen (it only gets smaller) */
 const DROP_K = 0.6;
+/** P5B — CAMERA FEEL (subtle — the owner): GEAR UP = a small ZOOM-OUT kick (the camera ${GEAR}% further, eased back over 0.6 s) · NUCLEAR reached =
+ *  a short PULL-IN, eased back · a NEAR MISS = a tiny SHAKE (a few px at 390, gone inside 0.25 s, its own cooldown). View-only, read off the
+ *  drawn record; never the HUD (drawn in its own pass); reduced motion / the site's Reduced effects / the calm camera = none of them */
+export const CAM_FEEL = Object.freeze({ gear: 0.065, gearS: 0.6, nuke: -0.075, nukeS: 0.8, rise: 0.1, near: 0.32, nearGap: 0.6 });
+/** a kick's envelope at t s after it (A its size): up over `rise` (eased out), then smoothly back to 0 by `dur` — 0 outside */
+export function camKick(t, A, dur, rise = CAM_FEEL.rise) {
+  if (!(t >= 0) || t >= dur) return 0;
+  if (t < rise) { const u = t / rise; return A * (1 - (1 - u) * (1 - u)); }
+  const u = (t - rise) / (dur - rise);
+  return A * (1 - u * u * (3 - 2 * u));
+}
 /** YOUR BEST's line (P3A): gold */
 const BEST_GOLD = 'vec3(1.0, 0.52, 0.06)';
 /** THE WAVE (the neon palettes — a GEAR UP's new pair runs up the bridge): how far its front travels while the sky crossfades, in
@@ -471,6 +482,9 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   scene.fog = new THREE.Fog(0x000000, 150, 340);
   const cam = new THREE.PerspectiveCamera(46, 1, 4, 900);
   const PITCH = 58 * Math.PI / 180;
+  // (P5B — CAMERA FEEL's state: [0] the gears seen · [1] the near misses seen · [2] the streak's level seen · [3] GEAR UP's moment · [4] NUCLEAR's ·
+  //  [5] the last near miss's shake · [6] on (1) / off · [7] the zoom now — the picture's clock, s)
+  const CF = new Float64Array(8); CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; CF[6] = CALM || REDUCED ? 0 : 1;
   let camDist = 76, look = 'night', L = LOOKS.night, w = 1, h = 1, dpr = 1, pxW = 1, pxH = 1;
 
   // ---- the lights (on every layer: a pass that saw no lights would re-key every material — the other games' rule)
@@ -1332,7 +1346,9 @@ void main() {
     look: () => look,
     setPaint, setCar,
     /** a new run: its road */
-    reset(course) { C = course; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; },
+    /** P5B — CAMERA FEEL on / off (the stage: reduced motion · the site's Reduced effects · the calm camera = off) */
+    feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
+    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
@@ -1478,9 +1494,18 @@ void main() {
       if (SHOT[0]) want.set(dx0 - Math.sin(dh) * SHOT_TAIL, 0, -dy0 + Math.cos(dh) * SHOT_TAIL);
       if (!tgtSet) { tgt.copy(want); tgtSet = true; }
       else { const k = 1 - Math.exp(-dt * (5.5 + 6 * crk)); tgt.x += (want.x - tgt.x) * k; tgt.z += (want.z - tgt.z) * (1 - Math.exp(-dt * 14)); }
+      // P5B — CAMERA FEEL: read off the drawn record (the gears, the near misses, the streak's level) — a kick the frame they rise
+      if (d[DRAWN.run] === 1 && CF[6] > 0 && !SHOT[0]) {
+        if (d[DRAWN.gears] > CF[0]) CF[3] = dt0;
+        if (d[DRAWN.nm] > CF[1] && dt0 - CF[5] > CAM_FEEL.nearGap) { CF[5] = dt0; if (NUM[0] < CAM_FEEL.near) NUM[0] = CAM_FEEL.near; }
+        if (d[DRAWN.skl] >= 3 && CF[2] < 3) CF[4] = dt0;
+      }
+      CF[0] = d[DRAWN.gears]; CF[1] = d[DRAWN.nm]; CF[2] = d[DRAWN.skl];
+      const zk = CF[6] > 0 && !SHOT[0] ? camKick(dt0 - CF[3], CAM_FEEL.gear, CAM_FEEL.gearS) + camKick(dt0 - CF[4], CAM_FEEL.nuke, CAM_FEEL.nukeS) : 0, dist = camDist * (1 + zk);
+      CF[7] = zk;
       NUM[0] *= Math.exp(-dt * 9);
       const sh = NUM[0] * 0.7;
-      cam.position.set(tgt.x + Math.sin(dt0 * 71) * sh, Math.sin(PITCH) * camDist, tgt.z + Math.cos(PITCH) * camDist + Math.cos(dt0 * 53) * sh);
+      cam.position.set(tgt.x + Math.sin(dt0 * 71) * sh, Math.sin(PITCH) * dist, tgt.z + Math.cos(PITCH) * dist + Math.cos(dt0 * 53) * sh);
       camU.value.copy(tgt);
       water.position.x = Math.round(tgt.x / 40) * 40; water.position.z = Math.round(tgt.z / 40) * 40;
       // the sun rides with the car (its shadow map covers the road around it)
@@ -1541,7 +1566,7 @@ void main() {
     info: () => ({ ab: { road: STATIC ? 'static' : WHOLE ? 'whole' : 'slices', water: water.visible, clouds: clouds.visible, parts: !!partsOn, skid: !!skid, trails: !!trails }, look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, soft: softL, glowH: bloom.height(), gpu: GPU_OLD ? 'p3a' : '', road: WHOLE ? 'whole' : 'slices', roadSet: RS[10], roadMs: WORK[4], roadWhole: WORK[5], roadStaged: RS[0] === RS_NONE ? -1 : RS[1], camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
       band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, lamps: lamps.count, signs: signs.count, roadPics, worldPics, bridge: bridge.count, bridgeAt: NUMI[0], bridgeAhead: PRE ? { staged: PB[0], sent: PB[2], of: PB[3], missed: PB[5] } : null, bridgeRow: NUMI[3], towers: NUMI[2], window: base, skyAt: NUMI[4], skyNight: skyDecoU.uNightBody.value.getHex(), skyDay: skyDecoU.uTint.value.getHex(), skyBlocks: skyline.count, title: titleU.uA.value,
       traffic: TR ? TR.info() : null,
-      fx: FX_ON, chase: chaseU.value, fxIn: !!fxTex, pods: FN[FXN.pods], head: FN[FXN.head], carY: FN[FXN.y], carShown: FN[FXN.shown], drop: FN[FXN.drop], bestAt: roadU.uBest.value.x, bestFlash: FN[FXN.best], broken: FN[FXN.brkR], trail: FN[FXN.trail], shake: NUM[0], titleBack: titleU.uBack.value, flash: NUM[2], neon: NUMI[5], neonWas: NUMI[6], neonName: NEONS[NUMI[5]] ? NEONS[NUMI[5]].name : '', neonPin: NEON_PIN, wave: waveU.value.z, flashK, props: !!props.real, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
+      camFeel: CF[6] > 0, camZoom: CF[7], camShake: NUM[0], fx: FX_ON, chase: chaseU.value, fxIn: !!fxTex, pods: FN[FXN.pods], head: FN[FXN.head], carY: FN[FXN.y], carShown: FN[FXN.shown], drop: FN[FXN.drop], bestAt: roadU.uBest.value.x, bestFlash: FN[FXN.best], broken: FN[FXN.brkR], trail: FN[FXN.trail], shake: NUM[0], titleBack: titleU.uBack.value, flash: NUM[2], neon: NUMI[5], neonWas: NUMI[6], neonName: NEONS[NUMI[5]] ? NEONS[NUMI[5]].name : '', neonPin: NEON_PIN, wave: waveU.value.z, flashK, props: !!props.real, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
     /** THE GHOST TEST's eyes: how far each twin's world matrix (as the glow pass DREW it) is from its original's — 0 = it rides it;
      *  + the colours that glow (sRGB 0 … 255: what a visible glow source looks like in the picture) */
     twins: () => TW.map((m, i) => { let d = 0; const a = m.matrixWorld.elements, b = TO[i].matrixWorld.elements; for (let k = 0; k < 16; k++) d = Math.max(d, Math.abs(a[k] - b[k])); return { occluder: m.material === occM || m.material === occMI, off: d }; }),

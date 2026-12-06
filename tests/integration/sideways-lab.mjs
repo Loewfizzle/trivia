@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,streak,p5,gl,music,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
@@ -46,6 +46,7 @@
 //           moment later), after a loss + a restore (at once) — the run ticks on; every old context given back; the GPU's counts FLAT over re-bakes
 //   music   (P5B) THE MUSIC: the look's song alone (?music=b the backups · ?music=0 the old shared music), fetched + decoded at the title, GO →
 //           it plays (the padded loop window), nothing fetched / decoded mid-run, OUT = the end's level playing on; a ghost's run with it at 4× CPU
+//   feel    (P5B) CAMERA FEEL: GEAR UP's zoom-out kick, a near miss's tiny shake, NUCLEAR's pull-in — read off the view; reduced motion = none
 //   p5      (P5 — GO-LIVE) CARS UNDER THE SCORE (the fade's box = the score's block at 390 / 430 / 1440, a car caught under it — LOOK) ·
 //           THE BRIDGE AHEAD (0 frames over 64 KB through the first bridge; `?bridge=old` = the A/B shows the big frame) · THE SHARE
 //           CARD's BURST (the hero frame's warm pixels vs `?cardburst=0`; the card 1080 × 1350 — LOOK at it at real size)
@@ -1454,6 +1455,53 @@ if (want('music')) {
     const sorted = sp.ts.slice(20).sort((x, y) => x - y), p50 = sorted[Math.floor(sorted.length / 2)] || 99, over = sorted.filter(x => x > 20).length;
     ok(sorted.length > 120 && p50 <= 17.5 && over <= Math.max(2, sorted.length * 0.01) && sp.prog === 0 && sp.dec === 0 && sp.sdec === 0, `MUSIC × SPEED (4× CPU, @3, the music playing): ${(1000 / p50).toFixed(0)} fps median over ${sorted.length} frames · ${over} over 20 ms · nothing compiled (${sp.prog}) or decoded (${sp.dec} songs · ${sp.sdec} sounds) mid-run`);
     noErrors(t, 'MUSIC × SPEED');
+    await t.close();
+  }
+}
+
+if (want('feel')) {
+  // P5B — CAMERA FEEL (subtle): GEAR UP = a small zoom-out kick eased back over ~0.6 s · a NEAR MISS = a tiny shake (< 0.25 s) · NUCLEAR
+  // reached = a short pull-in · reduced motion = none — read off the view each frame of a ghost's run; the road ahead stays on screen (camera)
+  const watch = (t, ms) => t.p.evaluate(ms => new Promise(res => {
+    const s = window.__sw, o = { gear: [], near: 0, nearShake: [], zMax: 0, zMin: 0, shakeMax: 0, back: [], frames: 0, feel: s.view.info().camFeel }; let g0 = s.R.car.stage, nm0 = s.R.car.nm, gAt = -1; const t0 = performance.now();
+    const f = () => {
+      const i = s.view.info(), now = performance.now(); o.frames++;
+      if (i.camZoom > o.zMax) o.zMax = i.camZoom; if (i.camZoom < o.zMin) o.zMin = i.camZoom; if (i.camShake > o.shakeMax) o.shakeMax = i.camShake;
+      if (s.R.car.stage > g0) { g0 = s.R.car.stage; gAt = now; o.gear.push(0); }
+      if (gAt > 0) { const dt = now - gAt; if (dt > 700 && dt < 800) o.back.push(+i.camZoom.toFixed(4)); }
+      if (s.R.car.nm > nm0) { nm0 = s.R.car.nm; o.near++; requestAnimationFrame(() => o.nearShake.push(+s.view.info().camShake.toFixed(3))); }
+      if (s.state() !== 'run' || now - t0 > ms) return res(o);
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  }), ms);
+  {
+    const t = await open('seed=21&look=night&panel=0&bot=decent', { dpr: 2 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run'", 20000), 'FEEL: a ghost drives');
+    // (the ghosts drive clear of traffic — a near miss is rare for them: two are MADE here, the engine's own count bumped mid-run, 1.2 s apart
+    //  — the view reads them as any: off the drawn record)
+    const nearMade = t.p.evaluate(() => new Promise(res => { const s = window.__sw, out = []; let k = 0; const go = () => { if (s.state() !== 'run') return res(out); s.R.car.nm++; requestAnimationFrame(() => requestAnimationFrame(() => { out.push(+s.view.info().camShake.toFixed(3)); if (++k < 2) setTimeout(go, 1200); else res(out); })); }; setTimeout(go, 4000); }));
+    const o = await watch(t, 120000);
+    const ns = await nearMade;
+    ok(o.feel && o.gear.length >= 1 && o.zMax > 0.05 && o.zMax <= 0.066 && o.back.length && o.back.every(z => Math.abs(z) < 0.002), `FEEL: GEAR UP (${o.gear.length}×) = a zoom-out kick of ${(o.zMax * 100).toFixed(1)} % — back to ${o.back[0]} 0.7 s after`);
+    ok(ns.length === 2 && ns.every(x => x >= 0.22), `FEEL: a NEAR MISS = a tiny shake (${ns.join(' · ')} m two frames after — 0.32 asked: a few px at 390, gone in 0.25 s)`);
+    noErrors(t, 'FEEL');
+    await t.close();
+  }
+  {
+    const t = await open('seed=21&look=night&panel=0&bot=decent&streak=nuclear', { dpr: 2 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run'", 20000), 'FEEL (NUCLEAR held): a ghost drives');
+    const o = await watch(t, 2500);
+    ok(o.zMin < -0.06 && o.zMin >= -0.076, `FEEL: NUCLEAR reached = a short pull-in (${(o.zMin * 100).toFixed(1)} %, eased back)`);
+    await t.close();
+  }
+  {
+    const t = await open('seed=21&look=night&panel=0&bot=decent&streak=nuclear', { dpr: 2 });
+    await t.p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await t.p.reload({ waitUntil: 'load' });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run'", 20000), 'FEEL (reduced motion): a ghost drives');
+    const o = await watch(t, 20000);
+    ok(!o.feel && o.zMax === 0 && o.zMin === 0, `FEEL: reduced motion = NONE of it (zoom ${o.zMax} / ${o.zMin})`);
     await t.close();
   }
 }

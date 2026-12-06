@@ -298,6 +298,7 @@ export function createStage(root, o = {}) {
   function go(t0) {
     setState('run'); armed = false; N[LAST] = 0; meter.n = 0;      // (the meter's frames are THIS run's: never the page's first second)
     if (DM) DM.go();   // (P5B — THE MUSIC starts at GO — or comes back up from the end screen's level)
+    if (view) view.feel(!REDUCED && !CALM && !(ST && ST.settings && ST.settings.reducedFx));   // (P5B — CAMERA FEEL: off under reduced motion / the site's Reduced effects / the calm camera)
     // P5B — THE BLANK SCORE's own cause (the owner's iPhone, found by e2e-sideways-rematch): the podium turns the GL HUD off (screen.js#showFinal
     // → hudOff(true)) and nothing turned it back on — the console's PLAY AGAIN keeps the WARM stage, so every run after the first drew no
     // score. A run ALWAYS shows its HUD.
@@ -672,6 +673,7 @@ export function createStage(root, o = {}) {
     nv.setLook(lookNow || wantLook());
     nv.reset(R.course); nv.settle(K.idx, 2); nv.best(bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1);
     nv.title(N[TITLE_A]);
+    nv.feel(!REDUCED && !CALM && !(ST && ST.settings && ST.settings.reducedFx));
     if (RIVALS.length) nv.ghosts(RIVALS.map(r => r.hex));
     if (watchI >= 0) nv.paint(RIVALS[watchI].hex);
     if (UP) { try { UP = uploadMeter(nv.gl()); } catch { UP = null; } }
