@@ -227,7 +227,7 @@ test('THE BOARD + THE AVERAGE (the owner: "like JAYWALK, in all the same spots")
   // (SIDEWAYS P4A: the next game being built is wired + hidden the same way — FREEFALL is never hidden again)
   const hidden = /export const HIDDEN_TABS = Object\.freeze\(\[([^\]]*)\]\);/.exec(bv);
   assert.ok(hidden && !/freefall/.test(hidden[1]), 'FREEFALL is not hidden'); assert.deepEqual(hidden[1].split(',').map(x => x.trim()).filter(Boolean), [], 'no tab hidden (SIDEWAYS went live Dec 6)');
-  assert.match(bv, /export const TABS = Object\.freeze\(\['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem', 'sideways'\]\);/, 'a public tab (THE XP SCREEN + THE RACE: the owner’s order; THE BOARD TIDY: no DAILIES tab)');
+  assert.match(bv, /export const TABS = Object\.freeze\(\['race', 'xp', 'freefall', 'sideways', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem'\]\);/, 'a public tab (THE XP SCREEN + THE RACE: the owner’s order; THE BOARD TIDY: no DAILIES tab)');
   assert.match(bv, /freefall: \['#27e0e6', '#ff4fa8'\]/);
 });
 

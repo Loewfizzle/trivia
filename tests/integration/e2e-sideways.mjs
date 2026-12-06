@@ -70,7 +70,7 @@ try {
   await sleep(450);   // (the shelf sheet's first moment drops a tap)
   await P.tap('.nd-shelf-row[data-game="sideways"]');
   ok(await P.waitFor("!!document.querySelector('.nd-card-sheet.is-in .nd-card[data-game=\"sideways\"] .nd-card-solo')", 8000), 'its row → THE GAME CARD with PLAY NOW');
-  ok(await P.waitFor("!!document.querySelector('.nd-card-sheet.is-in .nd-card[data-game=\"sideways\"] .nd-pv-art svg')", 6000), 'its card shows THE TILE (the night road + the drifting car — ui/game-art.js)');
+  ok(await P.waitFor("!!document.querySelector('.nd-card-sheet.is-in .nd-card[data-game=\"sideways\"] .nd-pv-art svg')", 6000), 'its card shows THE TILE (P5B: the CHEVRONS mark — ui/game-art.js)');
   await P.shot('golive-stranger-card.png');
   await sleep(450);
   await P.tap('.nd-card-solo');

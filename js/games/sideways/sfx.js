@@ -200,7 +200,8 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
       if (p.on) { I[4] = 1; S[6] = S[16]; S[7] = 0; }
       else { I[4] = 0; if (chirps(S[16] - S[6], S[7], S[16] - S[8])) { S[8] = S[16]; start('chirp', 0.94 + 0.12 * rnd(), MIX.chirp * (0.7 + 0.3 * S[7]), 0, 0, false); } }
     }));
-    offs.push(fx.on('pop', p => { note(H.pop); popSound(p.size, p.i, p.n, rnd, POPV); start(POP_IDS[POPV[0]], POPV[1], POPV[2], 0, 0, false); }));
+    // (P5B — a streak's RHYTHM pop (`beat`) is LOOK ONLY: never heard — the backfires sound at their usual moments alone)
+    offs.push(fx.on('pop', p => { if (p.beat) return; note(H.pop); popSound(p.size, p.i, p.n, rnd, POPV); start(POP_IDS[POPV[0]], POPV[1], POPV[2], 0, 0, false); }));
     offs.push(fx.on('scrape', p => { note(H.scrape); I[5] = p.on ? 1 : 0; }));
     offs.push(fx.on('perfect', () => { note(H.perfect); for (let i = 0; i < SHIMMER.length; i++) start('blip', SHIMMER[i][0], MIX.perfect * SHIMMER[i][1], SHIMMER[i][2], 0, false); }));
     offs.push(fx.on('gear', () => {
@@ -231,15 +232,15 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
       duck(MIX.duckCrash[0], MIX.duckCrash[1]);
     }));
     offs.push(fx.on('fall', () => { note(H.fall); start('fall', 1, MIX.fall, 0, 0, false); }));
-    // P4D — HOT STREAK: a level REACHED = a pop by the level (NUCLEAR: THE BIG BANG) + the whoosh from ON FIRE + THE MUSIC's sweep (it
-    // opens up) · LOST = the fall, soft + quick · SNUFFED (a scrape) = the same, softer (only when a flame was burning)
+    // P4D — HOT STREAK: P5B (the owner) — a level REACHED = ONE short sound: the whoosh, lower a level (HOT · ON FIRE · NUCLEAR — never a
+    // backfire, never a rhythm) + THE MUSIC's sweep from ON FIRE (it opens up) · LOST = the fall, soft + quick · SNUFFED (a scrape) = the
+    // same, softer (only when a flame was burning)
     offs.push(fx.on('streak', p => {
       note(H.streak); S[20] = p.level;
       if (p.how === 1) {
         const l = p.level > 3 ? 3 : p.level;
-        start(l >= 3 ? 'bang' : l >= 2 ? 'pop4' : 'pop1', l >= 3 ? 0.9 : 1, MIX.streakUp[l], 0, 0, false);
+        start('near', STREAK_SND.whoosh[l], MIX.streakWhoosh, 0, 0, false);
         if (l >= 2) {
-          start('near', STREAK_SND.whoosh[l], MIX.streakWhoosh, 0.02, 0, false);
           if (music && music.tone) { try { music.tone(STREAK_SND.hz, STREAK_SND.in); S[19] = S[16] > 0 ? S[16] : 1e-6; } catch { /* polish */ } }
         }
       } else if (p.how === 2) start('fall', STREAK_SND.coolRate, MIX.cool, 0, 0, false);

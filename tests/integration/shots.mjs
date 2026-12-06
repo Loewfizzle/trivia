@@ -144,6 +144,8 @@ const SCENE = {
   'hr-help': ['2026-11-10T20:30', { act: 'help', game: 'highrise' }], 'hr-help-day': ['2026-11-10T13:30', { act: 'help', game: 'highrise' }], 'hr-help-end': ['2026-11-10T20:30', { act: 'help', game: 'highrise', end: true }],
   // (SIDEWAYS P4D — THE CHEVRONS: its card on the shelf night + day (a preview game: on localhost the shelf lists it) + HOW TO PLAY's tab)
   'pn-sideways': ['2026-11-10T20:30', { act: 'card', game: 'sideways', owner: true }], 'pn-sideways-day': ['2026-11-10T13:30', { act: 'card', game: 'sideways', owner: true }],
+  // (SIDEWAYS P5B — THE CHEVRONS TILE beside FREEFALL's + JAYWALK's cards, night + day)
+  'pn-freefall': ['2026-11-10T20:30', { act: 'card', game: 'freefall' }], 'pn-freefall-day': ['2026-11-10T13:30', { act: 'card', game: 'freefall' }],
   'pn-shelf-owner': ['2026-11-10T20:30', { act: 'shelf', owner: true }], 'pn-shelf-owner-day': ['2026-11-10T13:30', { act: 'shelf', owner: true }],
   'sw-help': ['2026-11-10T20:30', { act: 'help', game: 'sideways' }], 'sw-help-day': ['2026-11-10T13:30', { act: 'help', game: 'sideways' }],
   // (FREEFALL F5C: HOW TO PLAY on its tab — the city's night + day behind the sheet)

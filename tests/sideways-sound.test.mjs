@@ -168,7 +168,7 @@ test('THE BACKFIRES: the four files mixed with small pitch + level changes — n
   assert.ok(seen.size > 5990, 'no two pops alike');
   assert.ok(POP.pitch >= 0.02 && POP.pitch <= 0.06);
   // one sound a pop, in step with its flame: the player starts it in the event's own call, with no delay
-  assert.match(code(`${SW}sfx.js`), /fx\.on\('pop', p => \{ note\(H\.pop\); popSound\(p\.size, p\.i, p\.n, rnd, POPV\); start\(POP_IDS\[POPV\[0\]\], POPV\[1\], POPV\[2\], 0, 0, false\); \}\)/);
+  assert.match(code(`${SW}sfx.js`), /fx\.on\('pop', p => \{ if \(p\.beat\) return; note\(H\.pop\); popSound\(p\.size, p\.i, p\.n, rnd, POPV\); start\(POP_IDS\[POPV\[0\]\], POPV\[1\], POPV\[2\], 0, 0, false\); \}\)/);
 });
 
 test('A CORNER\'s NOTE rises a step through each stage (a pentatonic: hundreds stay pleasant) and starts over at a GEAR UP; PERFECT = the blip, layered + pitched up (no file of its own)', () => {
@@ -371,13 +371,18 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
   assert.deepEqual(heard('near, a truck', () => bus.fire('near', { side: 1, kind: 4 })), ['near', 'horn-t'], 'the box truck\'s own horn');
   assert.deepEqual(heard('hit', () => { bus.fire('hit', { kind: 2 }); bus.fire('crash', { side: 1 }); }), ['carhit', 'rail', 'glass'], 'the crunch, then the clang + the glass');
   { const p = SFX.played().slice(-3); assert.ok(p[1].gain < MIX.rail && p[2].gain < MIX.glass, 'after a car hit the clang + the glass go softer'); }
-  // P4D — HOT STREAK: a level REACHED = its pop (NUCLEAR: THE BIG BANG) + the whoosh from ON FIRE · LOST = the fall, soft + quick · SNUFFED
-  // = the same, softer (only when a flame was burning) — no new file
-  assert.deepEqual(heard('streak hot', () => bus.fire('streak', { level: 1, was: 0, how: 1 })), ['pop1'], 'HOT: a pop');
-  assert.equal(SFX.played().at(-1).gain, MIX.streakUp[1]);
-  assert.deepEqual(heard('streak fire', () => bus.fire('streak', { level: 2, was: 1, how: 1 })), ['pop4', 'near'], 'ON FIRE: a big pop + the whoosh');
-  assert.deepEqual(heard('streak nuclear', () => bus.fire('streak', { level: 3, was: 2, how: 1 })), ['bang', 'near'], 'NUCLEAR: THE BIG BANG + the whoosh, low');
-  assert.ok(SFX.played().at(-1).rate < 0.8, 'the whoosh lower for NUCLEAR');
+  // P4D — HOT STREAK — P5B (the owner): a level REACHED = ONE short sound — the whoosh, lower a level (never a backfire, never a rhythm) ·
+  // LOST = the fall, soft + quick · SNUFFED = the same, softer (only when a flame was burning) — no new file
+  assert.deepEqual(heard('streak hot', () => bus.fire('streak', { level: 1, was: 0, how: 1 })), ['near'], 'HOT: ONE sound — the whoosh');
+  assert.equal(SFX.played().at(-1).gain, MIX.streakWhoosh);
+  const w1 = SFX.played().at(-1).rate;
+  assert.deepEqual(heard('streak fire', () => bus.fire('streak', { level: 2, was: 1, how: 1 })), ['near'], 'ON FIRE: ONE sound');
+  const w2 = SFX.played().at(-1).rate;
+  assert.deepEqual(heard('streak nuclear', () => bus.fire('streak', { level: 3, was: 2, how: 1 })), ['near'], 'NUCLEAR: ONE sound');
+  assert.ok(SFX.played().at(-1).rate < w2 && w2 < w1 + 1e-9 && SFX.played().at(-1).rate < 0.8, 'the whoosh lower a level');
+  // P5B — a streak's RHYTHM pop (the event's `beat`) is LOOK ONLY: never heard; a burst's pop still is
+  assert.deepEqual(heard('a rhythm pop', () => bus.fire('pop', { i: 0, n: 1, size: 1, big: false, beat: true })), [], 'a rhythm pop: silent');
+  assert.equal(heard('a burst pop', () => bus.fire('pop', { i: 0, n: 1, size: 1, big: false, beat: false })).length, 1, 'a burst pop: heard');
   assert.deepEqual(heard('streak lost', () => bus.fire('streak', { level: 2, was: 3, how: 2 })), ['fall'], 'a level LOST: the fall');
   { const p = SFX.played().at(-1); assert.ok(p.gain === MIX.cool && p.gain < MIX.fall * 0.3 && p.rate > 1.2, 'soft + quick'); }
   assert.deepEqual(heard('streak snuff', () => bus.fire('streak', { level: 0, was: 2, how: 3 })), ['fall'], 'SNUFFED: the fall, softer');

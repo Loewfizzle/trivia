@@ -64,7 +64,7 @@ const gameName = id => (GAMES.find(g => g.id === id) || DAILIES.find(g => g.id =
 //  OVERCLOCK · PRISM DROP · HOLD'EM)
 // (THE BOARD TIDY, Dec 2 — the owner: NO DAILIES TAB — THE BOARD is for XP + the games, the dailies' scores live on THE DAILIES → SCORES; an old link to
 //  the tab lands there (isDailyLink: screen.js + public.js), never a dead tab; no data removed — the daily boards stay, read by SCORES)
-export const TABS = Object.freeze(['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem', 'sideways']);   // (SIDEWAYS's GO-LIVE, Dec 6: + SIDEWAYS — the row's right end, as FREEFALL's at its go-live)
+export const TABS = Object.freeze(['race', 'xp', 'freefall', 'sideways', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem']);   // (SIDEWAYS P5B — the owner: SIDEWAYS's tab RIGHT AFTER FREEFALL's; it went in at the row's right end at its GO-LIVE)
 const TAB_NAMES = Object.freeze({ race: 'THE RACE', xp: 'XP' });   // (THE CITY POLISH PASS: every game by its full name — PRISM DROP, HIGH RISE — on one line; the row scrolls)
 const tabName = id => TAB_NAMES[id] || gameName(id);
 /** a deep link's / the title preview's game → its tab (a game without a tab → XP) */

@@ -292,7 +292,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(4);
   let C = null, car = null;
   const handlers = EVENTS.map(() => []), counts = new Uint32Array(EVENTS.length), LOG = new Float64Array(64 * 2);
-  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0 }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0 }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 } };
+  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0 }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 } };
   const PAY = EVENTS.map(n => EV[n]);
   let logN = 0;
   function fire(code) {
@@ -518,7 +518,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         for (let i = 0; i < I[4]; i++) {
           if (now >= QT[i] && run === 1) {
             if (ON) pop(QS[i]);
-            EV.pop.i = QI[i]; EV.pop.n = QN[i]; EV.pop.size = QS[i]; EV.pop.big = QS[i] >= POP.big; I[15]++; fire(E_POP);
+            EV.pop.i = QI[i]; EV.pop.n = QN[i]; EV.pop.size = QS[i]; EV.pop.big = QS[i] >= POP.big; EV.pop.beat = false; I[15]++; fire(E_POP);
           } else if (run === 1) { QT[keep] = QT[i]; QS[keep] = QS[i]; QI[keep] = QI[i]; QN[keep] = QN[i]; keep++; }
         }
         I[4] = keep;
@@ -554,14 +554,15 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
             if (now >= F[29]) { F[29] = now + STREAK_FX.burst; nukeBurst(); }
           }
         } else { F[26] = 0; F[28] = 0; F[25] = 0; }
-        // ON FIRE: the pops on a rhythm (never over a burst's own pops) — the sounds ride the `pop` event as any backfire's
+        // ON FIRE: the pops on a rhythm (never over a burst's own pops) — P5B (the owner: "the constant rhythm pops are annoying"): LOOK ONLY —
+        // the event says `beat`, the sound skips it (sfx.js): a backfire is HEARD only at its usual moments, as before the streak
         if (lvl >= 2 && now >= F[27]) {
           F[27] = now + STREAK_FX.beat[lvl] + rnd() * 0.06;
           if (I[4] === 0) {
             const size = (I[23] & 3) === 3 ? POP.pop : POP.small;
             I[23]++;
             if (ON && car) pop(size);
-            EV.pop.i = 0; EV.pop.n = 1; EV.pop.size = size; EV.pop.big = false; I[15]++; fire(E_POP);
+            EV.pop.i = 0; EV.pop.n = 1; EV.pop.size = size; EV.pop.big = false; EV.pop.beat = true; I[15]++; fire(E_POP);
           }
         }
       }

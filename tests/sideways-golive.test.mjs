@@ -24,9 +24,9 @@ test('GROUP 1 — THE TWO FLIPS: playable for everyone (NEW from Dec 6), never a
   assert.equal(META.sideways.SOLO, true); assert.equal(META.sideways.CONTROLLER, true);
 });
 
-test('GROUP 1 — THE BOARD: its tab `sideways-solo` (MOST CORNERS · CORNERS, AVG from 5 runs over 14 days) at the row\'s right end; no tab hidden', () => {
+test('GROUP 1 — THE BOARD: its tab `sideways-solo` (MOST CORNERS · CORNERS, AVG from 5 runs over 14 days) RIGHT AFTER FREEFALL\'s (P5B — the owner; the row\'s right end at the GO-LIVE); no tab hidden', () => {
   const v = read('js/board/view.js');
-  assert.match(v, /export const TABS = Object\.freeze\(\['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem', 'sideways'\]\);/);
+  assert.match(v, /export const TABS = Object\.freeze\(\['race', 'xp', 'freefall', 'sideways', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem'\]\);/);
   assert.match(v, /export const HIDDEN_TABS = Object\.freeze\(\[\]\);/);
   const d = boardDef('sideways-solo');
   assert.ok(d && d.short === 'CORNERS' && d.avg && d.avg.days === 14 && d.avg.min === 5, 'the board + THE AVERAGE');
@@ -57,7 +57,9 @@ test('GROUP 1 — THE CITY: on the signs at once (no SIGN HOLD) — SIDE / WAYS 
 
 test('GROUP 1 — THE TILE, THE END NEON, THE SMOKE START, THE PAGES THAT STAY', () => {
   const art = read('js/ui/game-art.js');
-  assert.match(art, /const ART = \{ sideways: \(\) => SIDEWAYS,/, 'its tile: the night road + the car');
+  assert.match(art, /const ART = \{ sideways: \(\) => SIDEWAYS,/, 'its tile (P5B: its CHEVRONS mark — the owner)');
+  assert.match(art, /const SW_TUBES = MARKS\.sideways\.tubes\.map\(/, 'P5B — the tile draws its ONE mark from core/marks.js (as HIGH RISE + FREEFALL)');
+  assert.doesNotMatch(art.slice(art.indexOf('const SIDEWAYS ='), art.indexOf('const ART =')), /rotate\(-58\)|#ff3ec8/, 'P5B — the road + car drawing is gone');
   assert.match(art, /const SIDEWAYS = `<svg viewBox="0 0 120 120"/);
   assert.equal(META.sideways.NEON.name[0][1], '#a874ff', 'the end neon\'s violet reads ≥ 4.5 : 1 by night (tests/city-part2-endneon)');
   assert.match(read('tests/integration/e2e-smoke.mjs'), /\['sideways', \{\}\],/);

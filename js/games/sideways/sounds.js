@@ -74,8 +74,7 @@ export const MIX = Object.freeze({
   // the whoosh · NUCLEAR THE BIG BANG + the whoosh, low; a level LOST = the fall, soft + quick (pitched up); a SNUFF (a scrape put the
   // flame out) = the same, softer. THE MUSIC OPENS UP from ON FIRE: a small LIFT of its level while the car drives (the shared engine's
   // low-pass is already wide open in a run — filterMusic can only darken it, so the opening is a quick SWEEP: STREAK_SND)
-  streakUp: Object.freeze([0, 0.5, 0.7, 1.0]),   // by the level reached: HOT −16.6 · ON FIRE −13.6 · NUCLEAR (backfire-2) −7.5 dB
-  streakWhoosh: 0.5,                     // −19 dB, under the bang
+  streakWhoosh: 0.7,                     // P5B: the level's ONE sound (the pop / THE BIG BANG on a level are gone — the owner) — −16 dB
   cool: 0.3,                             // the fall at −24.5 dB: heard, small — a breath out
   snuff: 0.2,                            // −28 dB
   musicFire: 0.84, musicNuke: 0.94,      // the music under the car: 0.72 → 0.84 ON FIRE → 0.94 NUCLEAR (a share of the listener's own level)
