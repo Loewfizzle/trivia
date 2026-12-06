@@ -83,6 +83,9 @@ export function trafficStage(C, stage, S, A, tT, lead) {
   const dice = n => { rng = nextRng(rng); return rng % n; };
   // THE MIX (P4C's add-on): THE SEMI `tt` % · THE COP CAR COP_PCT % · the fill (SUV · sports · delivery) the rest, a third each
   const kindOf = () => { const r = dice(100); return r < tt ? K_SEMI : r < tt + COP_PCT ? K_COP : dice(3); };
+  // (THE SEMI is never in a PAIR: on a curve its 15 m rides as a chord — its ends swing ≈ 0.9 m toward the middle lane, and two of them
+  //  pinched the free lane shut — THE SIM found it; a pair's two are the cop car or the fill)
+  const pairKind = () => { const r = dice(100); return r < COP_PCT + 10 ? K_COP : dice(3); };
   // a PAIR = the two OUTER lanes (mask 5): the free lane is the MIDDLE — the road's own centre line, whose radius every corner is built
   // for (an inner lane can be tighter than the car's own circle: THE SIM found that wall) — and only where it keeps a corridor
   const pairOk = corridor(5, hw, lane, T.grace) >= CORR;
@@ -93,9 +96,12 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     let mask = stage >= TRAFFIC.midFrom ? 1 << dice(3) : dice(2) ? 4 : 1;
     // (never two pairs running: after one, a single car)
     if (tp > 0 && pairOk && !wasPair && n + 2 <= MAXC && dice(100) < tp) mask = 5;
-    const free = 7 & ~mask, k0 = kindOf(), pair = mask === 5;
+    const pair = mask === 5, k0 = pair ? pairKind() : kindOf();
+    // (THE SEMI keeps to an OUTER lane — the truck lane: 15 m alongside you in the middle of a corner left a ~0.1 % way through — THE SIM)
+    if (k0 === K_SEMI && mask === 2) mask = dice(2) ? 4 : 1;
+    const free = 7 & ~mask;
     wasPair = pair;
-    const k1 = pair ? kindOf() : -1, hl = k1 >= 0 && KL[k1] > KL[k0] ? KL[k1] : KL[k0];
+    const k1 = pair ? pairKind() : -1, hl = k1 >= 0 && KL[k1] > KL[k0] ? KL[k1] : KL[k0];
     if (!first) o += prevHL + hl + PL + PL + dv * (TRAFFIC.swBase + TRAFFIC.swLane * moveOf(prevFree, free)) + dv * dice(tg * 12 + 1);
     first = false;
     if (o > far) break;

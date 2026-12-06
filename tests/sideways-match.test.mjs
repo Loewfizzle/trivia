@@ -79,8 +79,8 @@ test('THE RULE SETS: a V4 node is judged by ITS OWN table (the straighten on); a
   assert.equal(judgeMatch({ seed, node: { ...n4, rs: 'v9' }, playAt: G0 + GO_LEAD_MS }).why, 'rules');
 });
 
-test('THE GHOSTS: fed chunk by chunk as the room holds them — the drawn car at most ONE corner off the real one, never OUT before their own `e`, the confirmed car = the judge', () => {
-  let samples = 0, worst = 0;
+test('THE GHOSTS: fed chunk by chunk as the room holds them — the drawn car at most ONE corner off the real one (P4C: TWO on a rare S-bend sample), never OUT before their own `e`, the confirmed car = the judge', () => {
+  let samples = 0, worst = 0, two = 0;
   for (let r = 0; r < 12; r++) {
     const seed = seedOf(CODE, `g${r}`, G0 + r), sim = createSim(seed, 7, { cap: 90 * TICK_HZ });
     const C = createRun(); resetRun(C, seed, RULE_SETS.v6);
@@ -97,12 +97,13 @@ test('THE GHOSTS: fed chunk by chunk as the room holds them — the drawn car at
         feedGhost(G[k], nodes[B.uid]);
         stepGhost(G[k], t, t * MS);
         if (!nodes[B.uid].e) assert.ok(!G[k].over, `room ${r} ${B.uid} @${t}: never shown OUT before their own end`);
-        if (R.car.st === 0 && !G[k].held && !G[k].lost) { const d = Math.abs(G[k].corners - R.car.corners); worst = Math.max(worst, d); assert.ok(d <= 1, `room ${r} ${B.uid} @${t}: ${G[k].corners} vs ${R.car.corners}`); samples++; }
+        if (R.car.st === 0 && !G[k].held && !G[k].lost) { const d = Math.abs(G[k].corners - R.car.corners); worst = Math.max(worst, d); if (d > 1) two++; assert.ok(d <= 2, `room ${r} ${B.uid} @${t}: ${G[k].corners} vs ${R.car.corners}`); samples++; }
       });
     }
     sim.runs.forEach((B, k) => { if (B.result.cause !== 'out') return; assert.equal(G[k].conf.corners, B.result.corners, `${B.uid}: the confirmed car ends where the bot ended`); assert.ok(G[k].over); });   // (a check's short cap is not THE CAP: those drive on to 4:00 in the ghost)
   }
-  assert.ok(samples > 20000, `${samples} samples, worst ${worst} corner(s) off`);
+  // (P4C: S-bends come sooner — an S-bend's two corners can both fall inside a flush's lag: TWO off on a rare sample, ONE on 99.5 %)
+  assert.ok(samples > 20000 && two <= samples * 0.005, `${samples} samples, worst ${worst} corner(s) off, ${two} samples two off`);
 });
 function truthStep(R, inp) { R.car.st === 0 && importTick(R, inp); }
 import { tick as importTick } from '../js/games/sideways/engine.js';

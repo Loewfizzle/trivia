@@ -261,7 +261,7 @@ export function createStage(root, o = {}) {
     resetRun(R, seed, T_RUN || T);
     capped = false; watchI = -1; watchCar = null;
     for (let i = 0; i < RIVALS.length; i++) { resetGhost(RIVALS[i].G, seed, T_RUN || T); stopWatch(RIVALS[i].G); }   // (each ghost on its OWN ring, laid from the match's seed)
-    bot = botName ? createBot(botName, typeof seed === 'number' ? seed : BOT_DICE) : null;   // (P4B: a string seed — the cartridge's, a match's — takes this page's own dice: two phones' test ghosts never drive alike)
+    bot = botName ? createBot(botName, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null;   // (P4C: a page's ghost plans LITE — the full plan is the sim's)   // (P4B: a string seed — the cartridge's, a match's — takes this page's own dice: two phones' test ghosts never drive alike)
     N[ACC] = 0; shown = -1; meter.runSpikes = 0; meter.pending = false; result = null; wentOut = null;
     stut.n = 0; stut.worst = 0; stut.js = 0; stut.frames = 0; cN.fill(0); kN.fill(0); kSum.fill(0); kMax.fill(0); pSum.fill(0);
     CK.fill(0); HT.fill(0); SH.fill(0); N[COUNT_END] = 0;

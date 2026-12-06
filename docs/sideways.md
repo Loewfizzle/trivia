@@ -867,7 +867,9 @@ every phone of a match meets the same cars at the same ticks, in every engine, a
 - **THE GAP RULE** (pattern time): never three abreast; a **PAIR** fills the two OUTER lanes and leaves the MIDDLE (the road's own line:
   every corner's radius is built for it — an inner lane can be tighter than the car's own circle: THE SIM found that wall), only where it
   leaves a drifting car's width + room (`corrCm`), never two pairs running; between two cars at least both lengths + yours + 0.4 s of
-  closing (`swBase`), + 0.9 s for every lane the free way moves (`swLane`); then a die of 0 … 2 × the row's `tg` on top.
+  closing (`swBase`), + 0.9 s for every lane the free way moves (`swLane`); then a die of 0 … 2 × the row's `tg` on top. **THE SEMI is
+  never in a pair and keeps to an OUTER lane** (on a curve its 15 m rides as a chord — its ends swing ≈ 0.9 m in: two abreast pinched the
+  middle shut, and one in the middle through a corner left a ~0.1 % way through — THE SIM found both).
 - **THE GROWTH:** stage 1 is CLEAN (learn the drift) · stages 2 – 3: the OUTER lanes only (you keep the middle and overtake — `midFrom`) ·
   from stage 4 a car may take the middle, and the pairs begin · each stage a smaller gap (`tg`) + more pairs (`tp`) + more trucks (`tt`).
 - **THE CARS — P4C's ADD-ON** (the owner: "the truck with the trailer + the cop cars look the best in JAYWALK"): JAYWALK's KENNEY CAR
@@ -885,8 +887,8 @@ every phone of a match meets the same cars at the same ticks, in every engine, a
 - **v6 vs v5:** v5 (P4B's table, `RULE_SETS.v5` — `STAGES_V5`, `traffic: 0`) still judges a v5 node; v4 = v5 + the straighten. **A MATCH is
   v6 only** (`proof.js#MATCH_RULES` — v5 is an easier road: never a match's).
 - **ON SCREEN** (`cars.js`): the car kit's five (`TRAFFIC_FILES` — `TRAFFIC_REV` = JAYWALK's `VARIETY_REV`, a test holds them equal),
-  each kind ONE InstancedMesh fitted once to its box (+ 10 cm a side, 15 cm an end), three's Lambert (the scene's own light; by day a shadow
-  in the sun's map). **DAY = pastel paints** for the fill (eight, a car's own from its id); the cop car + the semi in their own colours (their
+  each kind ONE InstancedMesh fitted once to its box (+ 10 cm a side, 15 cm an end), three's Lambert (the scene's own light). **No shadow**
+  (the brief: "only if they're free" — they were not: a depth program compiled mid-run by day + a shadow-pass draw a kind; the lab's fx run found it). **DAY = pastel paints** for the fill (eight, a car's own from its id); the cop car + the semi in their own colours (their
   models carry no paint — the bar painted, unlit). **THE COP CAR AT NIGHT: a red / blue LIGHT BAR on its roof** — two additive quads over
   the model's own bar, red then blue, each a soft pulse: TWO flashes a second in all (never a strobe); steady under reduced motion; no siren. **NIGHT = lit:** the paint
   self-lit (`EMIT` 0.42 — an unlit car vanished into the neon), two headlight flares + a beam on the deck ahead + two red tail lamps — ONE
@@ -982,6 +984,14 @@ THE SIM's table (before → after) is in "THE NUMBERS — P4C" below and in `doc
   snap on); `POD_DOWN` −0.36 rad lays them flush with the hood. The view turns the group ("THE MOMENTS").
 - `?car=box` = the box-wedge placeholder (the same shape of answer — its pods too; also what the page falls back to if the file will not load).
 - Draw calls: **the same with either car** — P2C: 36 – 40 by night, 31 – 34 by day with the world dressed ("THE NUMBERS — P2C"; P2B: 33 · 27; P2A: 21 · 22; the car is 7 of them + a glow twin + its body's two occluders).
+
+## THE NUMBERS — P4C (TRAFFIC + THE MEANER CURVE; the whole table: docs/games/passes/sideways-p4c.md)
+- **THE SIM, 200 seeds** (v5 before → v6 after, p50 seconds): a great run 203 → **130** · a decent player 97 → **67** · a first-timer 43 → **33** ·
+  the novice 14 → 13; **THE ACE 199 / 200 from the start · 200 / 200 on the hardest road** (90 s each — the one off the road dodging a car, a way
+  through exists: the planner misses it; never ON a car) + the sweeps' 216 ace runs never out. HIT A CAR ends 8 – 17 %
+  of the ranks' runs. The targets: the first-timer's met; the decent player's (≈ 90 s) + a great run's (3 + min) NOT by the bots (OPEN FOR BEN).
+- **ON SCREEN:** + 1 draw call a kind in view (≤ 5) + 1 for the lamps by night · 7 ghosts + traffic: our code 3.13 / 3.02 KB of objects a
+  second (night / day — P4B 2.67 / 2.66), uploads 4.2 / 3.4 KB a frame (P4B 3.8 / 3.2).
 
 ## THE NUMBERS — P4B (THE MATCH + THE HUD IN 3D; the beelink — Chromium with the GPU, 390 × 844 @3; the whole table: docs/games/passes/sideways-p4b.md)
 - **0 page writes from GO to OUT** with 7 ghosts · our code 1.7 / 2.3 KB/s solo (night / day, the sound on), 2.7 / 2.7 KB/s with 7 ghosts ·

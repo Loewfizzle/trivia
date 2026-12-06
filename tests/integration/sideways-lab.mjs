@@ -1133,8 +1133,9 @@ if (want('fx')) {
     ok(r.pfFlash.length === last.perfects && r.pfFlash.every(x => x[3] < 1 && x[4] >= x[5] - 14 && x[6] >= x[5] + 20) && r.pfFlash.every((x, k) => x[1] >= 0 && (k === 0 || x[1] > r.pfFlash[k - 1][1])),
       `FX (${l}): PERFECT flashes under the score for ${r.pfFlash[0] ? r.pfFlash[0][3] : '?'} s (under a second), the tally under it; a new flash every time (P4B: the GL HUD's flash restarts at each perfect's moment)`);
     const ge = ev('gear');
-    ok(ge.length === 1 && ge[0][3].stage === 1 && ge[0][3].tick === ge[0][6] && ge[0][1] - ge[0][6] <= 2 && ge[0][3].pair === r.i1.neon, `FX (${l}): \`gear\` — once, in the frame that draws the car's own gearTick (tick ${ge[0] ? ge[0][3].tick : '?'}, heard ${ge[0] ? ge[0][1] - ge[0][6] : '?'} tick(s) on): the punch; its payload names the NEW pair`);
-    ok(ge.length === 1 && pops.some(q => q[3].size === 3 && q[3].i === 0 && Math.abs(q[2] - ge[0][2]) < 40), `FX (${l}): GEAR UP = THE BIG BANG at once (the same frame as the event)`);
+    // (P4C: the run may cross more than one GEAR UP on v6 — one event a GEAR UP, the first names stage 1, the last the pair worn at the end)
+    ok(ge.length >= 1 && ge.length === last.stage && ge[0][3].stage === 1 && ge[0][3].tick === ge[0][6] && ge[0][1] - ge[0][6] <= 2 && ge[ge.length - 1][3].pair === r.i1.neon, `FX (${l}): \`gear\` — once, in the frame that draws the car's own gearTick (tick ${ge[0] ? ge[0][3].tick : '?'}, heard ${ge[0] ? ge[0][1] - ge[0][6] : '?'} tick(s) on): the punch; its payload names the NEW pair`);
+    ok(ge.length >= 1 && pops.some(q => q[3].size === 3 && q[3].i === 0 && Math.abs(q[2] - ge[0][2]) < 40), `FX (${l}): GEAR UP = THE BIG BANG at once (the same frame as the event)`);
     const sc = ev('scrape'), cr = ev('crash'), fa = ev('fall'), sp = ev('splash');
     ok(sc.length >= 2 && sc.length % 2 === 0 && sc.every((e, k) => e[3].on === (k % 2 === 0)) && cr.length === 1 && sc[sc.length - 2][2] <= cr[0][2] && [-1, 1].includes(cr[0][3].side) && sc[sc.length - 2][3].side === cr[0][3].side,
       `FX (${l}): \`scrape\` — start / stop in turn (${sc.length / 2}×); the last one is the barrier the car then went through (\`crash\` { side: ${cr[0] ? cr[0][3].side : '?'} })`);
@@ -1158,8 +1159,8 @@ if (want('fx')) {
     await waitFor(u.p, READY);
     const before = await u.p.evaluate(() => new Promise(res => { const s = window.__sw; let calls = 0; const f = () => { calls = Math.max(calls, s.view.info().calls); if (s.state() === 'out') return res({ calls, born: s.fx.stats().born, ev: s.fx.stats().events, last: s.last, i: s.view.info() }); requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     calls[`${l}0`] = before.calls;
-    ok(before.born === 0 && before.i.fx === false && before.i.chase === 0 && before.last.hash === last.hash && Math.abs(before.ev.pop - r.counts.pop) <= 8 && before.ev.perfect === r.counts.perfect && before.ev.gear === 1 && before.ev.crash === 1 && before.ev.fall === 1 && before.ev.splash === 1, `FX (${l}): ?fire=0 — no sprite is born, no chase light; the SAME run (hash ${before.last.hash.toString(16)}), the same events (${before.ev.perfect} perfects, the GEAR UP, the crash → the fall → the splash; ${before.ev.pop} pops for ${r.counts.pop} — a pop falls due on the picture's own clock) — the effects are a view, the bus is not`);
-    ok(r.calls <= (l === 'night' ? 44 : 38), `FX (${l}): draw calls in the busiest frame of the whole run — ${before.calls} with THE FIRE off → ${r.calls} with it (the sprites + the ribbons${l === 'night' ? ' + their two twins in the glow\'s pass' : ''}) — the line: ${l === 'night' ? 44 : 38}`);
+    ok(before.born === 0 && before.i.fx === false && before.i.chase === 0 && before.last.hash === last.hash && Math.abs(before.ev.pop - r.counts.pop) <= 8 && before.ev.perfect === r.counts.perfect && before.ev.gear === r.counts.gear && before.ev.crash === 1 && before.ev.fall === 1 && before.ev.splash === 1, `FX (${l}): ?fire=0 — no sprite is born, no chase light; the SAME run (hash ${before.last.hash.toString(16)}), the same events (${before.ev.perfect} perfects, the GEAR UP, the crash → the fall → the splash; ${before.ev.pop} pops for ${r.counts.pop} — a pop falls due on the picture's own clock) — the effects are a view, the bus is not`);
+    ok(r.calls <= (l === 'night' ? 50 : 44), `FX (${l}): draw calls in the busiest frame of the whole run — ${before.calls} with THE FIRE off → ${r.calls} with it (the sprites + the ribbons${l === 'night' ? ' + their two twins in the glow\'s pass' : ''}) — the line: ${l === 'night' ? 50 : 44} (P4C: + TRAFFIC — a call a kind in view + the lamps by night)`);
     await u.close();
   }
   console.log(`     DRAW CALLS, the busiest frame of a whole run (a GEAR UP + the crash in it): night ${calls.night0} → ${calls.night} · day ${calls.day0} → ${calls.day}`);
@@ -1343,7 +1344,7 @@ if (want('speed')) {
   // the soft pass at 1.5×) — a 4× CPU throttle
   const rows = [];
   for (const [l, car] of [['night', ''], ['day', ''], ['night', '&car=box'], ['day', '&car=box']]) {
-    const t = await open(`seed=3&bot=ace&from=8&tier=2&look=${l}${car}`, { dpr: 3 });
+    const t = await open(`seed=3&bot=ace&from=8&tier=2&look=${l}${car}${process.env.SPEED_Q || ""}`, { dpr: 3 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 120") && await t.p.evaluate(() => window.__sw.view.info().dpr === 3), `SPEED (${l}${car ? ' · box' : ''}): a ghost on the hardest road, the canvas at 3×`);
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await t.cdp.send('HeapProfiler.enable'); await t.cdp.send('HeapProfiler.collectGarbage');
@@ -1363,7 +1364,7 @@ if (want('speed')) {
     rows.push({ l, car, ...r });
     console.log(`     ${l.padEnd(5)}${car ? ' box ' : ' real'}: ${r.fps.toFixed(1)} fps · frame p95 ${r.p95.toFixed(1)} · p99 ${r.p99.toFixed(1)} ms · over 20 ms ${r.late} / ${r.frames} · ${r.calls} draw calls · ${(r.tris / 1000).toFixed(1)}k triangles · heap +${r.grew.toFixed(2)} MB in ${SECS} s (${r.restarts} restarts)`);
     ok(r.fps >= 58 && r.late <= Math.max(3, r.frames * 0.01), `SPEED (${l}${car ? ' · box' : ''} · 4× CPU): a steady 60 — ${r.fps.toFixed(1)} fps, ${r.late} of ${r.frames} frames over 20 ms`);
-    ok(r.calls <= (l === 'night' ? 44 : 38), `SPEED (${l}${car ? ' · box' : ''}): ${r.calls} draw calls in the busiest frame, THE FIRE in them (the line: ${l === 'night' ? 44 : 38} — P2C's 40 / 34 + the effects)`);
+    ok(r.calls <= (l === 'night' ? 50 : 44), `SPEED (${l}${car ? ' · box' : ''}): ${r.calls} draw calls in the busiest frame, THE FIRE + TRAFFIC in them (the line: ${l === 'night' ? 50 : 44} — P2C's 40 / 34 + the effects + P4C's traffic: a call a kind in view + the lamps by night)`);
     ok(r.grew < 3, `SPEED (${l}${car ? ' · box' : ''}): ZERO GARBAGE IN PLAY — the heap grew ${r.grew.toFixed(2)} MB in ${SECS} s of driving (no collection ran it down: it was never filled)`);
     noErrors(t, `SPEED ${l}`);
     await t.close();
@@ -1501,8 +1502,8 @@ if (want('sound')) {
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'ready'"), `SOUND (${l}${q}): the page is ready`);
     const a = await t.p.evaluate(() => { const s = window.__sw, st = s.snd ? s.snd.state() : null; return { st, counts: s.sfx ? s.sfx.counts() : null, dec: s.sfx ? s.sfx.decoded() : [], unlocked: s.audio ? s.audio.isUnlocked() : null,
       mp3: performance.getEntriesByType('resource').map(r => r.name).filter(n => /\.mp3/.test(n)) }; });
-    ok(a.st && a.st.ready && a.st.decoded === a.st.of && a.st.of === 20 && a.counts.decodes === 20, `SOUND (${l}): EVERY sound is decoded BEFORE the first drive — ${a.st && a.st.decoded} of ${a.st && a.st.of}, before any tap (a decode needs none)`);
-    ok(a.unlocked === false && a.mp3.length === 20 && a.mp3.some(n => /audio\/sfx\/overclock\/19-starting-bell\.mp3/.test(n)) && a.mp3.filter(n => /assets\/sideways\/audio\//.test(n)).length === 17 && a.mp3.some(n => /audio\/freefall\/shatter\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)) && !a.mp3.some(n => /gear-up/.test(n)), `SOUND (${l}): 20 files asked for as the page opens — the build's 17 (P4A: GEAR UP's three car sounds, no synth take) + FREEFALL's shatter + JAYWALK's new-best + OVERCLOCK's bell (P4B — a match's cap; reused); nothing sounds before a touch`);
+    ok(a.st && a.st.ready && a.st.decoded === a.st.of && a.st.of === 24 && a.counts.decodes === 24, `SOUND (${l}): EVERY sound is decoded BEFORE the first drive — ${a.st && a.st.decoded} of ${a.st && a.st.of}, before any tap (a decode needs none)`);
+    ok(a.unlocked === false && a.mp3.length === 24 && a.mp3.some(n => /audio\/sfx\/overclock\/19-starting-bell\.mp3/.test(n)) && a.mp3.filter(n => /assets\/sideways\/audio\//.test(n)).length === 21 && a.mp3.some(n => /audio\/freefall\/shatter\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)) && !a.mp3.some(n => /gear-up/.test(n)), `SOUND (${l}): 24 files asked for as the page opens — the build's 21 (P4C: + car-crash · near-whoosh · horn · horn-truck) (P4A: GEAR UP's three car sounds, no synth take) + FREEFALL's shatter + JAYWALK's new-best + OVERCLOCK's bell (P4B — a match's cap; reused); nothing sounds before a touch`);
     const loop = a.dec.find(d => d.id === 'scrape');
     ok(loop && loop.s >= 2.05 && loop.s <= 2.2, `SOUND (${l}): the scrape's file decodes to ${loop && loop.s} s — its 1.700 s loop + 0.2 s either side (+ whatever lead-in this browser's decoder leaves: the loop window holds either way)`);
     // THE FIRST TAP: the shared unlock + the run
@@ -1536,7 +1537,7 @@ if (want('sound')) {
     await t.p.evaluate(() => { document.querySelector('.sw-tab').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
     await sleep(700);
     const line = await t.p.evaluate(() => document.querySelector('.sw-snd').textContent);
-    ok(/^SOUND: ON · the site’s setting: MUSIC ON · 20 of 20 sounds decoded/.test(line) && /crash [\d.]+ s \(1\)/.test(line) && (q ? /GEAR UP: blowoff 0 dB/.test(line) && /sfx-crash \(\?crash=b\)/.test(line) : /GEAR UP: shift \(the upshift \+ the blow-off \+ THE BIG BANG — the default\)/.test(line)), `SOUND (${l}): the panel's SOUND line — ${line.slice(0, 150)}…`);
+    ok(/^SOUND: ON · the site’s setting: MUSIC ON · 24 of 24 sounds decoded/.test(line) && /crash [\d.]+ s \(1\)/.test(line) && (q ? /GEAR UP: blowoff 0 dB/.test(line) && /sfx-crash \(\?crash=b\)/.test(line) : /GEAR UP: shift \(the upshift \+ the blow-off \+ THE BIG BANG — the default\)/.test(line)), `SOUND (${l}): the panel's SOUND line — ${line.slice(0, 150)}…`);
     if (!q) {
       // tap = SOUND OFF (the site's settings: the music AND the sounds off → the audio hushed); tap again = SOUND ON
       const sw = await t.p.evaluate(async () => {

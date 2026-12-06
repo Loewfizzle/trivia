@@ -304,7 +304,7 @@ async function partA() {
   ok(!gw.overLive.length, `… a ghost is never OUT on another phone while its owner still drives${gw.overLive.length ? ` — ${gw.overLive.length}×: ${gw.overLive.slice(0, 3).join(' · ')}` : ''}`);
   const outs = Object.entries(gw.firstOut).sort((a, b) => a[1].at - b[1].at);
   note(`the outs in order: ${outs.map(([nm, o]) => `${nm} (${o.corners} corners, ${gw.liveAtOut[nm]} still driving)`).join(' → ')}`);
-  ok(I.every(i => /^OUT · OFF THE ROAD · \d+ CORNERS?$/.test(gw.outCards[NAMES[i]] || '') || /^TIME’S UP/.test(gw.outCards[NAMES[i]] || '')), `the OUT card on each phone at its out: ${I.map(i => `${NAMES[i]} "${gw.outCards[NAMES[i]] || 'NEVER SEEN'}"`).join(' · ')}`);
+  ok(I.every(i => /^OUT · (OFF THE ROAD|HIT A CAR) · \d+ CORNERS?$/.test(gw.outCards[NAMES[i]] || '') || /^TIME’S UP/.test(gw.outCards[NAMES[i]] || '')), `the OUT card on each phone at its out: ${I.map(i => `${NAMES[i]} "${gw.outCards[NAMES[i]] || 'NEVER SEEN'}"`).join(' · ')}`);
   const firstNm = outs.length ? outs[0][0] : '';
   if (firstNm && gw.liveAtOut[firstNm] >= 2) {
     ok(!!gw.calls[firstNm], `CALL THE WINNER opens on ${firstNm}'s phone (out first, ${gw.liveAtOut[firstNm]} still driving)`);

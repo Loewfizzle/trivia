@@ -4,7 +4,7 @@
 //   2. THE OWNER'S LIVE TEST (on the emulators testAdmins/{pid}): PLAY NOW → the stage in the console's frame, the title (TAP TO DRIVE)
 //   3. THE TAP → GO (the SERVER's time) → the seed = hash(code + matchId + GO) (the title stood on a stand-in), tick 0 = GO + 600 ms; a
 //      ghost drives (`&swbot=` — this page only); the proof node fills with server-stamped chunks; OUT → `e` → the console's podium
-//      (the DRIFT logo, OFF THE ROAD, the number, CORNERS, N PERFECTS, PLAY AGAIN in the violet) + THE END-SCREEN BOARD's slot
+//      (the DRIFT logo, OFF THE ROAD or HIT A CAR (P4C), the number, CORNERS, N PERFECTS, PLAY AGAIN in the violet) + THE END-SCREEN BOARD's slot
 //   4. THE JUDGE (the server's own replay of the node) == the phone's run · THE SWITCH OFF: WOULD COUNT, nothing written outside rooms/
 //   5. THE SWITCH ON (the emulators' flip testSidewaysCounts): PLAY AGAIN (a new match, the stage kept warm) → a run → COUNTED: the board row
 //   node tests/integration/e2e-sideways.mjs "<chromium>" [outDir]
@@ -84,7 +84,7 @@ try {
   const v = verifyRun({ code: g.code, matchId: g.m, node });
   ok(v.ok && v.corners === res.corners && v.perfects === res.perfects && v.outTick === res.outTick && v.hash === res.hash, `THE JUDGE == the phone's run: ${v.corners} corners · ${v.perfects} perfects · out at ${v.outTick}${v.ok ? '' : ` — refused: ${v.why}`}`);
   const fin = await P.ev("({ t: document.querySelector('.sw-fin .sw-ec-cause').textContent, n: document.querySelector('.sw-fin .sw-ec-n').textContent, pf: document.querySelector('.sw-fin .sw-ec-pf').textContent, logo: !!document.querySelector('.sw-final .sw-kick .sw-ec-logo-img'), bar: (document.querySelector('.sw-final .final-bar') || {}).textContent || '', eb: !!document.querySelector('.sw-final .eb') })");
-  ok(fin.t === 'OFF THE ROAD' && fin.n === String(res.corners) && /^\d+ PERFECTS?$/.test(fin.pf) && fin.logo && /PLAY AGAIN/.test(fin.bar), `the podium: the DRIFT logo · ${fin.t} · ${fin.n} · ${fin.pf} · ${fin.bar.trim()}`);
+  ok((fin.t === 'OFF THE ROAD' || fin.t === 'HIT A CAR') && fin.n === String(res.corners) && /^\d+ PERFECTS?$/.test(fin.pf) && fin.logo && /PLAY AGAIN/.test(fin.bar), `the podium: the DRIFT logo · ${fin.t} · ${fin.n} · ${fin.pf} · ${fin.bar.trim()}`);
   ok(fin.eb, 'THE END-SCREEN BOARD\'s block is in the frame (END_BOARD)');
   await P.shot('p4a-cartridge-end.png');
   // ---- 4. THE SWITCH OFF

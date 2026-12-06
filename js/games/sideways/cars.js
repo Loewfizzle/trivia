@@ -7,7 +7,7 @@
 // never confused with a ghost (see-through, your own car, your paints).
 //   NIGHT  each car LIT: two headlight flares + a beam on the deck ahead + two red tail lamps (additive quads — no real light)
 //   DAY    the fill in pastel paints (a few a kind, from the car's id: the same on every phone) — the cop car + the semi in their own
-//          colours (the bar painted, unlit); a shadow in the sun's map
+//          colours (the bar painted, unlit); no shadow (the brief's "only if free": they were not)
 //   FADE   a car comes onto the road past its stage's bridge + leaves before the next (traffic.js): it fades in / out there — a screen-door
 //          dither (an opaque car never sorts)
 //   THE HIT  the car you hit jolts (a shove away from you + a twist, easing out)
@@ -107,7 +107,8 @@ export function createTraffic(scene, kit, reduced = false) {
     const m = new THREE.InstancedMesh(g, carMaterial(emitU), PER_KIND);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.setColorAt(0, new THREE.Color(1, 1, 1)); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.count = 0; m.visible = false; m.renderOrder = 2;
+    // (no shadow: the brief's "only if they're free" — they were not: a depth program compiled mid-run + a shadow-pass draw a kind)
+    m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.count = 0; m.visible = false; m.renderOrder = 2;
     scene.add(m); meshes.push(m); aFs.push(aF);
     rM.push(ranged(m.instanceMatrix, 1)); rC.push(ranged(m.instanceColor, 1)); rF.push(ranged(aF, 1));   // (THE UPLOAD RANGES: only the cars drawn, zero garbage)
   }
