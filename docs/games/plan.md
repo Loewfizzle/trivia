@@ -1321,3 +1321,13 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - GEAR UP: +6 dB becomes the default. THE SHARE CARD: the hero car gets THE BURST (its exhaust flames). Cars far up the road fade under the score's block.
 - GO-LIVE: SIDEWAYS opens to everyone and counts (XP, the streak, THE BOARD). THE DAILY comes later via the DAILIES chat. Later: THE COP CHASE · YOUR BEST AS A GHOST.
 - FREEFALL's two match fixes (found by SIDEWAYS P4B's review) are done in this pass.
+
+## SIDEWAYS — after GO-LIVE (Dec 6)
+- THE BLANK SCORE: the owner's iPhone — after a few REMATCHES the CORNERS count at the top went BLANK. The chat's read: no lost-context handling + the HUD's canvases emptied after upload + leaks across rematches.
+- THE END SCREEN must match FREEFALL's: the owner's real counted run — the board sat at the BOTTOM after a big empty gap (he had to scroll), no logo header, a plain black background.
+- The game card's tile = the CHEVRONS mark, like JAYWALK / HIGH RISE / FREEFALL draw their own mark (pass 5's road + car drawing came from a wrong line in its brief).
+- THE BOARD: SIDEWAYS's tab goes RIGHT AFTER FREEFALL's.
+- THE STREAK's SOUNDS: the constant rhythm pops / backfires at ON FIRE + NUCLEAR are annoying → the SOUNDS stay normal (backfires only at their usual moments, as before the streak); the FLAMES + visuals still build. Reaching a level = ONE short sound, never a rhythm.
+- THE MUSIC: SIDEWAYS gets its own driving tracks (Grok, Downloads\grok\sideways\music\): NIGHT = night-drive.mp3 ("Chillwave Nightdrive", Bogart VGM, CC BY 3.0), DAY = day-drive.mp3 ("happy lofi day", Tarush Singhal, CC0); the backups night-drive-b / day-drive-b behind a lab switch until the owner picks by ear.
+- CAMERA FEEL (subtle): a small zoom-out kick at GEAR UP, a tiny shake on a near miss, a short pull-in when NUCLEAR hits; reduced motion / effects = none.
+- Next: THE GARAGE (paints + underglow via the site's unlocks) · THE DAILY (the DAILIES chat) · YOUR BEST GHOST + THE COP CHASE · the day look + a rare night rain stage.
