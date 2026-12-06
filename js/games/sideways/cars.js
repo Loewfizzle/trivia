@@ -1,35 +1,42 @@
-// SIDEWAYS — THE TRAFFIC ON SCREEN (P4C — docs/sideways.md "TRAFFIC"): the cars the course carries (traffic.js), drawn. JAYWALK's Kenney
-// models (CC0 — assets/jaywalk/models/, already credited): sedan · hatchback · taxi · van + JAYWALK's box truck built in code — each kind
-// ONE InstancedMesh (5 draw calls, + 1 for the lamps by night), its geometry fitted ONCE to the box the rules use (tuning.js#KINDS — the
+// SIDEWAYS — THE TRAFFIC ON SCREEN (P4C — docs/sideways.md "TRAFFIC"): the cars the course carries (traffic.js), drawn. P4C's ADD-ON (the
+// owner: "the truck with the trailer + the cop cars look the best in JAYWALK"): JAYWALK's KENNEY CAR KIT (assets/jaywalk/variety/ — CC0,
+// already credited): THE STARS = semi.glb (cab + trailer) + police.glb (THE COP CAR: a red / blue light bar flashing on its roof by night)
+// · the fill = suv.glb · sports.glb · delivery.glb — each kind ONE InstancedMesh (5 draw calls, + 1 for the lamps by night), its geometry fitted ONCE to the box the rules use (tuning.js#KINDS — the
 // drawn car a little bigger than its box: a squeeze that looks clean is clean). A frame writes the matrices of the cars in view + their
 // fade (no allocation, ranged uploads); the programs compile behind the opening (prime). SOLID + its own kinds + smaller than yours —
 // never confused with a ghost (see-through, your own car, your paints).
 //   NIGHT  each car LIT: two headlight flares + a beam on the deck ahead + two red tail lamps (additive quads — no real light)
-//   DAY    pastel paints (a few a kind, from the car's id: the same on every phone), a shadow in the sun's map
+//   DAY    the fill in pastel paints (a few a kind, from the car's id: the same on every phone) — the cop car + the semi in their own
+//          colours (the bar painted, unlit); a shadow in the sun's map
 //   FADE   a car comes onto the road past its stage's bridge + leaves before the next (traffic.js): it fades in / out there — a screen-door
 //          dither (an opaque car never sorts)
 //   THE HIT  the car you hit jolts (a shove away from you + a twist, easing out)
 //   loadTraffic() · boxTraffic() · createTraffic(scene) → { frame(C, D, night), prime(on), info(), dispose() }
 import * as THREE from 'three';
-import { parseGlb, buildTruck, MODEL_REV } from '../jaywalk/models.js';
+import { parseGlb } from '../jaywalk/models.js';
 import { FP, DS, RING, KINDS, A16 } from './tuning.js';
 import { TRAFFIC_SLOTS, TRAFFIC_MAX } from './traffic.js';
 import { ranged } from './ranges.js';
 
-const DIR = new URL('../../../assets/jaywalk/models/', import.meta.url);
-export const TRAFFIC_FILES = Object.freeze(['car-sedan', 'car-hatchback', 'car-taxi', 'car-van']);
+const DIR = new URL('../../../assets/jaywalk/variety/', import.meta.url);
+/** a kind = its file (tuning.js#KINDS's order): 0 SUV · 1 sports · 2 delivery · 3 THE COP CAR · 4 THE SEMI */
+export const TRAFFIC_FILES = Object.freeze(['suv', 'sports', 'delivery', 'police', 'semi']);
+/** = JAYWALK's variety.js#VARIETY_REV (the files' own version — tests/sideways-traffic.test.mjs holds the two equal) */
+export const TRAFFIC_REV = 3;
+/** THE COP CAR's light bar (night): red then blue, each a soft pulse — TWO flashes a second in all (never a strobe); steady with reduced motion */
+const BAR_HZ = 2, BAR = Object.freeze({ size: 2.1, k: 2.3, base: 0.32, fwd: 0.16 });
+const RED = new THREE.Color(1, 0.08, 0.1), BLUE = new THREE.Color(0.15, 0.35, 1);
 const RAD_A = Math.PI * 2 / A16, MASK = RING - 1;
 /** the DRAWN car = its box + this much a side (m) / an end (m) — tuning.js#KINDS is the box, a touch inside the model */
 const PAD_W = 0.1, PAD_L = 0.15;
 /** how many of a kind can be on screen at once (a stage holds ≤ TRAFFIC_MAX; the view shows ~a dozen) */
-const PER_KIND = 24, LAMPS_PER = 5, LAMP_MAX = PER_KIND * 5 * LAMPS_PER;
+const PER_KIND = 24, LAMPS_PER = 7, LAMP_MAX = PER_KIND * 5 * LAMPS_PER;
 /** the cars drawn: from this far behind your car to this far ahead (m) */
 const VIEW_BACK = 45, VIEW_AHEAD = 170;
 /** THE FADE: over the first metres past the bridge a car comes onto, the last before its exit */
 const FADE_IN = 22, FADE_OUT = 16;
-/** DAY: the pastels (a car's own from its id); the taxi stays a taxi */
+/** DAY: the pastels (a fill car's own from its id) — the cop car + the semi keep their own colours (their models carry no paint) */
 const PASTELS = [0xf4a7b9, 0x9fd3f2, 0xb7e4c7, 0xfde2a4, 0xcdb9f2, 0xf8c49e, 0xe9eaf0, 0xa8e0dc];
-const TAXI = 0xf6b100;
 /** NIGHT: the body's paint a touch deeper, and SELF-LIT (`EMIT` of its own colour — the deck's neon is everywhere: an unlit car vanished into it) */
 const NIGHT_K = 0.92, EMIT = 0.42;
 const HEAD = new THREE.Color(1, 0.92, 0.72), TAIL = new THREE.Color(1, 0.1, 0.06), BEAM = new THREE.Color(1, 0.86, 0.6);
@@ -45,12 +52,11 @@ function fit(g, k) {
   if (!g.attributes.paint) g.setAttribute('paint', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
   return g;
 }
-/** the five kinds' geometries (JAYWALK's four models + its truck) — a file that will not load is a box (the rules never wait on art) */
+/** the five kinds' geometries (JAYWALK's car kit) — a file that will not load is a box (the rules never wait on art) */
 export async function loadTraffic() {
-  const out = await Promise.all(TRAFFIC_FILES.map(n => fetch(new URL(`${n}.glb?v=${MODEL_REV}`, DIR)).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => (b ? parseGlb(b) : null)).catch(() => null)));
+  const out = await Promise.all(TRAFFIC_FILES.map(n => fetch(new URL(`${n}.glb?v=${TRAFFIC_REV}`, DIR)).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => (b ? parseGlb(b) : null)).catch(() => null)));
   let real = 0;
   const geos = out.map((g, k) => { if (g) { real++; return fit(g, k); } return fit(boxGeo(), k); });
-  geos.push(fit(buildTruck(), 4));
   return { geos, real: real === TRAFFIC_FILES.length };
 }
 function boxGeo() {
@@ -93,7 +99,7 @@ void main() {
   gl_FragColor = vec4(vL.rgb * k * min(vL.a, 1.4), 1.0);
 }`;
 
-export function createTraffic(scene, kit) {
+export function createTraffic(scene, kit, reduced = false) {
   const geos = kit.geos, meshes = [], aFs = [], counts = new Int32Array(5), rM = [], rC = [], rF = [], emitU = { value: 0 };
   for (let k = 0; k < 5; k++) {
     const g = geos[k].clone(), aF = new THREE.InstancedBufferAttribute(new Float32Array(PER_KIND), 1);
@@ -114,9 +120,9 @@ export function createTraffic(scene, kit) {
   scene.add(lamps);
   const rLM = ranged(lamps.instanceMatrix, 1), rLA = ranged(aL, 1);
   // the lamps' places a kind (the fitted box: x half spread, y height, z the nose / the tail)
-  const LP = geos.map(g => { const b = g.boundingBox; return { hx: (b.max.x - b.min.x) * 0.32, hy: Math.min(1.1, (b.max.y - b.min.y) * 0.42), zf: b.max.z, zr: b.min.z, w: b.max.x - b.min.x }; });
+  const LP = geos.map(g => { const b = g.boundingBox; return { hx: (b.max.x - b.min.x) * 0.32, hy: Math.min(1.1, (b.max.y - b.min.y) * 0.42), zf: b.max.z, zr: b.min.z, w: b.max.x - b.min.x, top: b.max.y + 0.06 }; });
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), SL = new THREE.Vector3(), COL = new THREE.Color();
-  const N = new Float64Array(4);   // [0] cars drawn · [1] lamps drawn · [2] frames · [3] cars NEAR your car (−12 … +40 m: on a phone's screen)
+  const N = new Float64Array(5);   // [0] cars drawn · [1] lamps drawn · [2] frames · [3] cars NEAR your car (−12 … +40 m: on a phone's screen)
   let primeOn = false;
 
   /** a lamp quad: centre (x, y, z three's), its heading θ (three's rotation.y), its size along (len) × across (wid), colour + kind */
@@ -134,9 +140,11 @@ export function createTraffic(scene, kit) {
       if (primeOn) return;                     // (the warm frames draw the primed cars)
       emitU.value = night ? EMIT : 0;
       for (let k = 0; k < 5; k++) counts[k] = 0;
-      let nl = 0, near = 0;
+      let nl = 0, near = 0, kinds = 0;
       if (C && C.tsK) {
         const ft = D[X.ft], youA = D[X.idx] * DS, hitId = D[X.hid], hitAge = (ft - D[X.otick]) / 60;
+        // THE COP CAR's bar: red, then blue — a soft pulse each (u: 0 … 2 over a second)
+        const u = (D[X.t] * BAR_HZ) % 2, kR = reduced ? 0.6 : u < 1 ? Math.sin(Math.PI * u) : 0, kB = reduced ? 0.6 : u >= 1 ? Math.sin(Math.PI * (u - 1)) : 0;
         for (let s = 0; s < TRAFFIC_SLOTS; s++) {
           if (C.tsK[s] < 0) continue;
           const A = C.tsA[s] * DS, E0 = C.tsE[s], V = C.tsV[s], T0 = C.tsT[s], L = C.tsL[s], base = s * TRAFFIC_MAX;
@@ -150,7 +158,7 @@ export function createTraffic(scene, kit) {
             const i = Math.floor(a / DS);
             if (i + 1 >= C.n || i <= C.n - RING) continue;
             if (counts[kind] >= PER_KIND) continue;
-            if (rel > -12 && rel < 40) near++;
+            if (rel > -12 && rel < 40) { near++; kinds |= 1 << kind; }
             const m = i & MASK, m1 = (i + 1) & MASK, f = (a - i * DS) / DS;
             const h = (C.ph[m] + C.pc[m] * f) * RAD_A, sn = Math.sin(h), cs = Math.cos(h);
             let lat = C.tcl[base + j] * L / FP, yaw = 0;
@@ -166,7 +174,7 @@ export function createTraffic(scene, kit) {
             P.set(x, 0, -y); E.set(0, th, 0); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
             const into = (a - A) / FP, left = (E0 - a) / FP, fd = Math.min(1, into / FADE_IN, left / FADE_OUT);
             aFs[kind].array[n] = primeOn ? 1 : fd;
-            const hex = kind === 2 ? TAXI : PASTELS[(id * 7 + kind * 3) % PASTELS.length];
+            const hex = kind >= 3 ? 0xffffff : PASTELS[(id * 7 + kind * 3) % PASTELS.length];
             COL.setHex(hex);
             if (night) COL.multiplyScalar(NIGHT_K);
             mesh.setColorAt(n, COL);
@@ -177,6 +185,13 @@ export function createTraffic(scene, kit) {
                 lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zr, lp.hy, -y + rz * sd * lp.hx + fz * lp.zr, th, 1.1, 1.1, TAIL, 1.3 * k1);
               }
               lamp(nl++, x + fx * (lp.zf + 5), 0.06, -y + fz * (lp.zf + 5), th, lp.w * 1.35, 10, BEAM, 2);
+              if (kind === 3) {
+                // the light bar: red on its left, blue on its right, on the roof
+                const bx = rx * lp.w * 0.22, bz = rz * lp.w * 0.22;
+                const bf = lp.zf * BAR.fwd;
+                lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, BAR.size, BAR.size, RED, (BAR.base + BAR.k * kR) * k1);
+                lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, BAR.size, BAR.size, BLUE, (BAR.base + BAR.k * kB) * k1);
+              }
             }
           }
         }
@@ -189,7 +204,7 @@ export function createTraffic(scene, kit) {
       }
       lamps.count = nl; lamps.visible = nl > 0;
       if (nl) { rLM.list.length = 0; rLM.add(0, nl * 16); rLA.list.length = 0; rLA.add(0, nl * 4); }
-      N[0] = drawn; N[1] = nl; N[2]++; N[3] = near;
+      N[0] = drawn; N[1] = nl; N[2]++; N[3] = near; N[4] = kinds;
     },
     /** EVERY PROGRAM COMPILED BEHIND THE OPENING: one car of every kind (+ its lamps) stands in front of the start line for the warm frames */
     prime(on, x, y) {
@@ -203,7 +218,7 @@ export function createTraffic(scene, kit) {
       else { lamps.count = 0; lamps.visible = false; }
     },
     /** the tests' eyes: cars + lamps drawn the last frame, the draw calls it costs, whether the real models are in */
-    info: () => ({ cars: N[0], near: N[3], lamps: N[1], calls: meshes.reduce((a, m) => a + (m.visible ? 1 : 0), 0) + (lamps.visible ? 1 : 0), real: !!kit.real, frames: N[2] }),
+    info: () => ({ cars: N[0], near: N[3], nearKinds: N[4], lamps: N[1], bar: BAR_HZ, calls: meshes.reduce((a, m) => a + (m.visible ? 1 : 0), 0) + (lamps.visible ? 1 : 0), real: !!kit.real, frames: N[2] }),
     meshes, lamps,
     dispose() { for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } lampG.dispose(); lamps.material.dispose(); },
   };

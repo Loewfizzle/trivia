@@ -9,6 +9,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| P4C — TRAFFIC + THE MEANER CURVE | Dec 5 2026 | `docs/games/passes/sideways-p4c.md` | **rule set v6**: TRAFFIC (`traffic.js` — slower cars in the three lanes, a rigid seeded pattern a stage: THE GAP RULE, ENTRY / EXIT / THE PRUNE, HIT A CAR = OUT `car`, THE NEAR MISS — feel only) · THE MEANER CURVE (a faster start, bigger first GEAR UPs, hairpins + S-bends sooner; v5's rows kept to judge an old run) · the cars on screen (`cars.js` — Kenney's four + the box truck, instanced, lit by night, pastel by day, the fade, the jolt) · the near miss + the car hit in THE FIRE + four sounds · THE LINE PLAN (the bots weave) · `?traffic=0` |
 | P4A — THE GAME: SOLO | Dec 4 2026 | `docs/games/passes/sideways-p4a.md` | **THE HITCH HUNT** (`?fps=2` THE BREAKDOWN + THE UPLOAD METER; the A/B switches `?road=static · ?skid=0 · ?trails=0 · ?fx=0 · ?fire=0 · ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0`; THE ROAD'S RING — a window's move writes its 8 new samples, never the window; ranged uploads for the sprites, the ribbons, the blocks: **87 → 3 KB a frame by night, 59 → 2.5 by day**) · the new GEAR UP (car sounds under the engine; `?gear=`) · the lab's SOUND ON / OFF · **THE STAGE** (`stage.js` — the lab's loop, shared) · THE HIDDEN CARTRIDGE (`index.js` · `screen.js`) · THE NEON MARK (BACKFIRE) · /sideways-play · THE PROOF (`sw`) + THE JUDGE (`api/_lib/sideways.js`) + THE HOLD (SW_HOLD) + THE COPYCAT (ready for 4B) + THE SWITCH OFF · the board `sideways-solo` + AVG · THE END SCREEN + THE SHARE CARD · HOW TO PLAY + the credits |
 | P3B — THE SOUND + THE STUTTERS | Dec 4 2026 | `docs/games/passes/sideways-p3b.md` | **THE STUTTERS** (the owner's iPhone: 40 long frames in a 56 s day run): THE ROAD IN SLICES (the next window built ahead, a slice a frame, into the OTHER set of buffers — the frame that needs it only swaps) · the GPU's cost a frame cut with the canvas still @3 (the day's shadows 16 → 4 reads a pixel, the soft pass at the CSS size, the backdrop drawn last, one sky picture read) · THE SOFT LEVELS + THE SOFT RULE (repeated GPU-side long frames step the soft pass + the glow down FIRST, at once; the canvas's sharpness only after) · the meter's `40 of 3,382` · **THE SOUND** (`sfx.js` + `sounds.js` on the site's shared audio engine: the engine + the drift screech + the scrape as loops, the grip chirp, the backfires — four files mixed, never two alike, THE BIG BANG —, a corner's rising note, PERFECT's shimmer, GEAR UP (+ its reversed take started early: `?gear=rev`), the pop-ups, YOUR BEST, THE CRASH's clang + glass, the fall, the splash; ONE MIX table; the music by the look, ducked under GEAR UP + the crash; every sound decoded before the first drive; THE DOOR) |
 | P3A — THE FIXES + THE FIRE | Dec 4 2026 | `docs/games/passes/sideways-p3a.md` | **THE FIXES:** TWO THUMBS only (ONE THUMB + the setting gone; LOG V4) · the billboards removed · THE BRIDGE solid (no fade under the arch + crown) · THE TITLE (a dark band behind the logo in both looks, everything below the car, no setting, a warm neon pair) · SIDEWAYS's ACCENT = ELECTRIC VIOLET `#7614f5` · **THE FIRE** (`fx.js`: ONE pool of GPU sprites + ONE mesh of ribbons — THE BACKFIRE's flame patterns, tyre smoke, barrier sparks, glowing skid marks, light trails, chase lights, embers) · **THE MOMENTS** (PERFECT — judged by the engine, in the replay + the hash · GEAR UP's shockwave + big bang · THE POP-UP HEADLIGHTS · YOUR BEST's gold line · THE CRASH: through the barrier, slow motion, the drop through the clouds, the splash) · **THE EVENTS** (one bus for 3B's sounds) |
@@ -36,6 +37,8 @@ js/games/sideways/view.js     THE VIEW (three.js) — the camera, the road, THE 
 js/games/sideways/sky-data.js THE SKY's NUMBERS — GENERATED (scripts/build-sideways-assets.py): each stage's horizon + palette, the clouds' cells
 js/games/sideways/car.js      THE CAR — the GLB's reader (51 meshes → 7 pieces), the box wedge
 js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevron sign's frame (Kenney's models through the car's reader), the sign's face
+js/games/sideways/traffic.js  TRAFFIC (P4C) — the cars = f(seed, stage), part of the course: the pattern, ENTRY / EXIT / THE PRUNE, THE HIT, THE NEAR MISS. PURE
+js/games/sideways/cars.js     TRAFFIC ON SCREEN (P4C) — JAYWALK's Kenney cars + its truck, instanced; the lamps, the fade, the jolt
 js/games/sideways/scenery.js  THE SCENERY (P2C) — WHERE the world's pieces stand = f(the course): bridgeAt · towerAt · neonAt. PURE, as the engine
 js/games/sideways/fx.js       THE FIRE (P3A) — the sprites' pool + the ribbons (the backfire, the smoke, the sparks, the skids, the trails, the
                               embers), THE MOMENTS (the pop-ups, the crash's pose + clock), THE EVENT BUS. No three.js of its own
@@ -60,7 +63,7 @@ assets/sideways/title/logo.webp + CREDITS.md (P2C) · assets/sideways/fx/fx.webp
 scripts/sideways-sim.mjs · scripts/build-sideways-assets.py · tests/fixtures/sideways-seeds.mjs · tests/sideways-*.test.mjs
 tests/integration/sideways-lab.mjs + sideways-cross.mjs
 ```
-The six pure files (`tables` · `tuning` · `course` · `engine` · `bot` · P2C's `scenery`) are **PURE + INTEGERS ONLY + CROSS-ENGINE SAFE**: no DOM, no
+The seven pure files (`tables` · `tuning` · `course` · `engine` · `bot` · P2C's `scenery` · P4C's `traffic`) are **PURE + INTEGERS ONLY + CROSS-ENGINE SAFE**: no DOM, no
 three.js; only `Math.floor` + `Math.imul`; never a sine, a root, a power, a float literal, a float in the state, `Math.random`, a clock or
 a frame time (`tests/sideways-engine.test.mjs` "THE LINT" reads the sources). Their dice are the project's existing integer ones:
 LIGHTS OUT's xorshift32 (`js/games/lightsout/rng.js` — shifts, xors, `Math.imul`) seeded through `core/rng.js#hashString`.
@@ -705,6 +708,8 @@ keep.** Nothing here is a rule: the engine never hears it.
 | `crash` | the car is OUT: the smash through the barrier | `{ side }` — the side it went out on |
 | `fall` | ≈ 0.5 s later: it tips over the edge (the slow motion ends) | `{}` |
 | `splash` | ≈ 1.3 s after the crash: it meets the water | `{}` |
+| `near` | P4C — THE NEAR MISS: the engine's own `nm` count stepped (your centre passed a TRAFFIC car's with ≤ 1.4 m of air, no touch); a few sparks off that side in the same frame | `{ side, kind }` — the side the car was on (−1 left) · its kind (0 sedan … 4 box truck) |
+| `hit` | P4C — HIT A CAR: fired just BEFORE that out's own `crash`, in the same frame; the impact's burst where the two met | `{ kind }` — the kind of the car you hit |
 
 A pop that is still queued when the run ends is dropped (never heard after the crash). With `?fx=0` every event still fires
 (the bus is not the view's). The lab E2E's `fx` section hears a whole run on it.
@@ -749,6 +754,8 @@ the hash never hear any of it.
 | THE CRASH | `crash` | `rail-hit.mp3` + `shatter.mp3` (FREEFALL's — reused) · `?crash=b`: + `crash-b.mp3` (sfx-crash) instead | **a heavy clang + breaking glass**, the glass a moment later + a touch lower (under the clang — never a dropped drink); the engine + the screech cut; the music ducks |
 | THE FALL | `fall` | `fall.mp3` | sfx-fall's whoosh (its last 0.9 s: its loud end lands on the splash) |
 | THE SPLASH | `splash` | `splash.mp3` | sfx-fall's own tail: the splash far below |
+| HIT A CAR (P4C) | `hit` | `car-crash.mp3` | the delivery's car-into-car crash ("Car Crash_EXT.wav" by PauliusI, CC0 — `Downloads\grok\sideways\fx\sounds\traffic\`, its README), matched to the clang (−10.5 dB), `carHit` 1.25 — THE crash's first sound: its own `crash` clang + glass follow softer (`crashAfterHit` 0.45, the clang 0.12 s behind) |
+| THE NEAR MISS (P4C) | `near` | `near-whoosh.mp3` + `horn.mp3` · `horn-truck.mp3` | the whoosh at once (FREEFALL's whoosh — "Whoosh - Weighted string - Airy whistle" by Sadiquecat, CC0 — re-cut 3 semitones up, `near` 0.62); the passed car's horn 0.09 s behind it (JAYWALK's — "JM_TRANSPORT_EXT_Horn-01A-Car_Short_Mini-Countryman" by Julien_Matthey · the box truck's own "Truck Horn" by Pierre SIBANARCO, BigSoundBank, both CC0 — cut short, `horn` 0.5), **never within 2.6 s of the last horn** (`NEAR_HORN`) |
 
 **THE MIX — ONE TABLE** (`sounds.js#MIX`: a gain on the file; the level beside it = the file's own loudness + the gain, full scale
 0 dB). The ENGINE is the bed, under everything; the car's sounds over the music; THE MOMENTS on top:
@@ -767,6 +774,8 @@ the hash never hear any of it.
 | `best` | 1.2 | | |
 | `rail` | 1.0 | −10.5 dB | + `glass` 0.7 (`glassB` 0.5) |
 | `fall` · `splash` | 1.4 · 1.5 | −14 · −13 dB | |
+| `carHit` · `crashAfterHit` | 1.25 · 0.45 | −8.6 dB · the clang + glass × 0.45 | P4C — HIT A CAR's crunch over everything; the crash's own clang + glass after it, softer |
+| `near` · `horn` | 0.62 · 0.5 | −17.2 · −19 dB | P4C — THE NEAR MISS: a whoosh under a pop, a toot never a blare |
 | `music` | 0.72 | of the listener's own music level | while the car drives; whole on the start line + the OUT card |
 | `duckGear` · `duckCrash` | 0.4 for 1.0 s · 0.3 for 2.3 s | | in over 0.12 s, back over 0.9 s |
 
@@ -838,6 +847,79 @@ part of those 9 was ever the road's own. Both are cut; **what only the iPhone ca
   phone's: it shows the cost falling, never the phone's own frames) — the panel now says the soft level + any step the rule made;
   whether a soft step (the towers + the clouds a little softer) shows; the shadow's crisper edge by day; the mix on the phone's own
   speaker (the levels are measured through a MODEL of one) — GEAR UP's punch, the rail-hit, the screech's level over a long drift.
+
+## TRAFFIC (P4C — `traffic.js` the rules (PURE) · `cars.js` the drawing · the owner's notes: `docs/games/plan.md` "SIDEWAYS — before GO-LIVE (Dec 5)")
+The owner after P4B: "too easy with two thumbs — it's missing something." **Slower cars driving THE SAME WAY, in the highway's three
+painted lanes; you overtake them, mid-drift. Hitting one = OUT (the cause `car` — HIT A CAR), one rule, no lives.** Part of the course:
+every phone of a match meets the same cars at the same ticks, in every engine, and the judge replays them (rule set **v6**).
+- **THE MODEL — ONE RIGID PATTERN A STAGE.** Every car of a stage drives at ONE speed (the row's `tf` percent of the stage's own — 50 %),
+  so the cars never move against each other: THE GAP RULE is checked on the pattern once, when it is laid. The pattern is laid when
+  the course draws the stage's first sample after its bridge — THE ANCHOR (sample A, at THE PACE CLOCK's tick there: the tick a car on the
+  centre line at the road's own speed reaches A — `course.js` `pace`, in 1 / 4096 ticks). Car j is at A + o_j at that tick and moves V a
+  tick. Its own dice (the run's seed + the stage): `?traffic=0` drives the same road with no cars.
+- **ENTRY · EXIT · THE PRUNE.** A car is on the road from the moment it passes A (the bridge's far end) until `exitCm` (12 m) before the
+  next bridge — **the bridges stay clear**, and the first car is met ≥ 3 s after a bridge ends (`first` — ≈ 5 s after GEAR UP). When the
+  next bridge is drawn its exit is known, and a car a player THE LAG ALLOWANCE behind the pace would not pass before the exit comes off
+  the pattern (`lag0` + `lagPer` a stage, at most `lagMax` — 5 s). THE SIM measured the lag: real-skill bots fall ≤ 4 s behind the pace in
+  4 minutes and are never more than a tick or two ahead of it. **The prune is the same whenever the course is built** (a car near any
+  car is never a prune candidate: shown in `tests/sideways-traffic.test.mjs` "ENTRY · EXIT · THE PRUNE"); **the view builds the course
+  1,200 samples ahead** (`view.js#VIEW_BUILD`) so a car it draws is never taken off the pattern in view.
+- **THE GAP RULE** (pattern time): never three abreast; a **PAIR** fills the two OUTER lanes and leaves the MIDDLE (the road's own line:
+  every corner's radius is built for it — an inner lane can be tighter than the car's own circle: THE SIM found that wall), only where it
+  leaves a drifting car's width + room (`corrCm`), never two pairs running; between two cars at least both lengths + yours + 0.4 s of
+  closing (`swBase`), + 0.9 s for every lane the free way moves (`swLane`); then a die of 0 … 2 × the row's `tg` on top.
+- **THE GROWTH:** stage 1 is CLEAN (learn the drift) · stages 2 – 3: the OUTER lanes only (you keep the middle and overtake — `midFrom`) ·
+  from stage 4 a car may take the middle, and the pairs begin · each stage a smaller gap (`tg`) + more pairs (`tp`) + more trucks (`tt`).
+- **THE CARS — P4C's ADD-ON** (the owner: "the truck with the trailer + the cop cars look the best in JAYWALK"): JAYWALK's KENNEY CAR
+  KIT (`assets/jaywalk/variety/`, CC0, already credited) — **THE STARS: THE SEMI** (`semi.glb`, cab + trailer, 2.6 × 15.2 m — the long one,
+  the hardest to pass; the truck horn) **+ THE COP CAR** (`police.glb`); the fill: SUV · sports car · delivery van. THE MIX (seeded): the
+  semi the row's `tt` (22 → 30 %), the cop car `COP_PCT` 32 %, the fill the rest, a third each — the semis + the cop cars the most common.
+  The semi's WHOLE length is its box: THE GAP RULE counts all of it. The sedan / hatchback / taxi / van + the code-built box truck are gone.
+- **THE BOXES** (`tuning.js#KINDS` — cm, a little inside the drawn models): SUV · sports · delivery · cop car (2.1 – 2.35 m wide, 3.8 – 5.1 m
+  long) · THE SEMI (2.6 × 15.2 m) — the cars are smaller than yours (5.5 × 2.8 m; your box `CAR_BOX` 2.6 × 1.15 half — 25 cm inside the
+  model at either side: a squeeze that LOOKS clean is clean). **THE HIT** = the two boxes, both rotated, the separating-axis test in
+  integers, every tick (`trafficTick`) → OUT, `why` 1, `hitId` the car; v6 folds `why` into the result's hash.
+- **THE NEAR MISS** (feel only — never in the hash, never scored): the tick your centre passes a car's centre with ≤ `nearCm` (1.4 m) of
+  air between the boxes and no touch → the car's `nm` · `nmTick` · `nmSide` · `nmKind` · `nmId` → THE FIRE's `near` (sparks off that
+  side) + its sounds. (A pass a lane over, both centred, leaves ≈ 2 m: a NEAR miss is a pass a little toward the car, or mid-slide.)
+- **v6 vs v5:** v5 (P4B's table, `RULE_SETS.v5` — `STAGES_V5`, `traffic: 0`) still judges a v5 node; v4 = v5 + the straighten. **A MATCH is
+  v6 only** (`proof.js#MATCH_RULES` — v5 is an easier road: never a match's).
+- **ON SCREEN** (`cars.js`): the car kit's five (`TRAFFIC_FILES` — `TRAFFIC_REV` = JAYWALK's `VARIETY_REV`, a test holds them equal),
+  each kind ONE InstancedMesh fitted once to its box (+ 10 cm a side, 15 cm an end), three's Lambert (the scene's own light; by day a shadow
+  in the sun's map). **DAY = pastel paints** for the fill (eight, a car's own from its id); the cop car + the semi in their own colours (their
+  models carry no paint — the bar painted, unlit). **THE COP CAR AT NIGHT: a red / blue LIGHT BAR on its roof** — two additive quads over
+  the model's own bar, red then blue, each a soft pulse: TWO flashes a second in all (never a strobe); steady under reduced motion; no siren. **NIGHT = lit:** the paint
+  self-lit (`EMIT` 0.42 — an unlit car vanished into the neon), two headlight flares + a beam on the deck ahead + two red tail lamps — ONE
+  instanced additive quad mesh (no real light). **THE FADE:** a screen-door dither as a car comes onto the road past its bridge (22 m) and
+  as it leaves before the next (16 m) — an opaque car never sorts. **THE JOLT:** the car you hit is shoved 1.1 m away from you + twists,
+  easing out over a second. Zero garbage (ranged uploads of the cars drawn — `ranges.js`), the programs compiled behind the opening
+  (`view.prime`). Draw calls: + 1 a kind in view (+ 1 for the lamps by night). Ghosts stay see-through + your own car: never confused.
+- **THE CRASH into a car:** the impact's burst where the two met (`fx.js#carBurst` — a white-hot burst, sparks both ways, shards, smoke) +
+  the car you hit jolts, then THE CRASH as ever (thrown clear over the barrier on the side away from the car, the drop, the splash). A
+  ghost's crash into a car shows as its crash (its own road's traffic — the same cars).
+- **THE BOTS** (`bot.js` — THE LINE PLAN): while a car is within 70 m ahead the bots plan the drive as chains of LINES (a simple driver held
+  to a lane's line), every first line followed by 10 seeded chains 2.5 s up the road, a car beside you scored like the road's last metre
+  (`K.air` — the bots' eyes only); with no car near they drive exactly as on v5.
+- **`?traffic=0`** — the lab + the test page (never a clocked run): the same road, no cars (the owner's A/B; the lab's panel: TRAFFIC on / off).
+
+## THE MEANER CURVE (P4C — `tuning.js` `STAGES` v6; P4B's rows kept as `STAGES_V5`)
+A FASTER START (25.2 m / s, P4B 24.0) · BIGGER FIRST GEAR UPs (+2.8 · +2.1 · +1.1 m / s — P4B +2.5 · +2.0 · +1.3) · hairpins + S-bends
+SOONER (stage 2: 22 % tight links + 8 % hairpins tried — P4B 15 + 5) · and TRAFFIC from stage 2. The later stages give some of P4B's
+meanness back (a corner a few degrees gentler, the deck 6.2 m at the end, P4B 5.8) — traffic is the late road's teeth now.
+
+| stage | spd (m/s) | angle (°) | radius (m) | straight (m) | half width (m) | tight · hairpin (%) | traffic gap `tg` (0.1 s) · pairs · speed · trucks (%) |
+| ---: | ---: | --- | --- | --- | ---: | --- | --- |
+| 1 | 25.2 | 32 – 64 | 25 – 32 | 26 – 40 | 7.2 | 0 · 0 | none |
+| 2 | 28.0 | 42 – 80 | 28 – 34 | 19 – 31 | 7.0 | 22 · 8 | 92 · 0 · 50 · 8 (outer lanes only) |
+| 3 | 30.1 | 45 – 86 | 30 – 36 | 17 – 29 | 6.8 | 25 · 10 | 84 · 0 · 50 · 10 (outer lanes only) |
+| 4 | 31.2 | 47 – 88 | 31 – 37 | 15 – 27 | 6.7 | 27 · 11 | 78 · 2 · 50 · 12 |
+| 5 | 31.7 | 48 – 89 | 32 – 38 | 14 – 26 | 6.6 | 28 · 12 | 74 · 3 · 50 · 13 |
+| 6 | 32.0 | 49 – 90 | 33 – 39 | 13 – 25 | 6.5 | 29 · 12 | 71 · 4 · 50 · 14 |
+| 7 | 32.2 | 50 – 91 | 33 – 39 | 13 – 24 | 6.4 | 30 · 13 | 69 · 4 · 50 · 15 |
+| 8 | 32.4 | 51 – 92 | 33 – 39 | 12 – 24 | 6.3 | 31 · 13 | 67 · 5 · 50 · 16 |
+| 9 … | 32.6 | 51 – 92 | 33 – 39 | 12 – 24 | 6.2 | 32 · 13 | 66 · 5 · 50 · 16 |
+
+THE SIM's table (before → after) is in "THE NUMBERS — P4C" below and in `docs/games/passes/sideways-p4c.md`.
 
 ## THE ASSETS (P2A — `python -P -E scripts/build-sideways-assets.py` COPIES the owner's delivery; `Downloads\grok\sideways` is only read)
 - **`assets/sideways/sky/night-1 … night-4.webp` · `day-1 … day-4.webp`** — THE 8 STAGES (made with Grok for this game: no credit
@@ -1301,6 +1383,9 @@ frame · OBSTACLES + BEST STREAK (later, maybe) · JET FLY-BYS (on hold).
 ## THE RULES FROM CLAUDE.md (moved Dec 4 — P4A, the file's size: the two lines CLAUDE.md held, verbatim)
 - SIDEWAYS (not in GAMES — the lab): the engine PURE + INTEGERS ONLY; a run = seed + its table + its input events (TWO THUMBS); PERFECT is the ENGINE's; a glow TWIN rides in BOTH matrices + has ITS OWN material; THE WORLD = f(the course) (`scenery.js`); THE FIRE (`fx.js`) is a VIEW — the sounds hang on ITS EVENTS; every neon a UNIFORM → docs/sideways.md (moved Dec 4).
 - SIDEWAYS P3B: THE SOUND = `sounds.js` (ONE MIX table, pure) + `sfx.js`; `sound-data.js` is GENERATED; a loop's file is PADDED; every sound decoded BEFORE the first drive; THE ROAD IN SLICES into the OTHER buffer set; THE SOFT LEVEL steps before the canvas's sharpness; the lab holds THE DOOR → docs/sideways.md "THE SOUND" · "THE STUTTERS".
+
+## THE RULES FROM CLAUDE.md (moved Dec 5 — P4C, the file's size: the line CLAUDE.md held, verbatim)
+- SIDEWAYS (HIDDEN — the owner's live test, P4B): the engine PURE + INTEGERS ONLY (rule set v5 — no straighten; a v4 node judged by its own table); ONE STAGE; a result = THE REPLAY (`sw`, THE SWITCH OFF); THE MATCH = ghosts on one road, never OUT before their own `e` (`ghosts.js`); THE HUD IN THE 3D VIEW — zero page writes GO → OUT (`hudgl.js`) → docs/sideways.md (moved Dec 4 — P4B).
 
 ## THE RULES FROM CLAUDE.md (moved Dec 4 — P4B, the file's size: the line CLAUDE.md held, verbatim)
 - SIDEWAYS (HIDDEN — the owner's live test, P4A): the engine PURE + INTEGERS ONLY; ONE STAGE (`stage.js`: the lab, /sideways-play, the cartridge); a result = THE REPLAY (`sw` + THE THUMB, THE SWITCH OFF); THE ROAD's RING + ranged uploads — never a whole buffer a frame → docs/sideways.md (moved Dec 4 — P4A).

@@ -53,7 +53,7 @@ export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
  *          THE GAP RULE's least) — 0 = no traffic (stage 1: learn the drift)
  *   tp     percent of its cars that come as a PAIR (two lanes side by side — never three: there is always a lane, never a wall)
  *   tf     the traffic's speed, percent of the stage's (every car of a stage drives at it: the pattern is RIGID — THE GAP RULE is proven on it)
- *   tt     percent of its cars that are BOX TRUCKS (the long ones)
+ *   tt     percent of its cars that are SEMIS (the truck with the trailer — the long ones; P4C's add-on: JAYWALK's semi.glb)
  */
 /** P4B's table (v4 + v5 judge by it — never changed) */
 export const STAGES_V5 = Object.freeze([
@@ -72,14 +72,14 @@ export const STAGES_V5 = Object.freeze([
 export const STAGES = Object.freeze([
   // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h   tg  tp  tf  tt
   [7, 252, 32, 64, 25, 32, 26, 40, 72, 80, 0, 0, 0, 0, 0, 0],
-  [8, 280, 42, 80, 28, 34, 19, 31, 70, 88, 22, 8, 92, 0, 50, 8],
-  [9, 301, 45, 86, 30, 36, 17, 29, 68, 94, 25, 10, 84, 0, 50, 10],
-  [9, 312, 47, 88, 31, 37, 15, 27, 67, 98, 27, 11, 78, 2, 50, 12],
-  [10, 317, 48, 89, 32, 38, 14, 26, 66, 102, 28, 12, 74, 3, 50, 13],
-  [10, 320, 49, 90, 33, 39, 13, 25, 65, 104, 29, 12, 71, 4, 50, 14],
-  [10, 322, 50, 91, 33, 39, 13, 24, 64, 106, 30, 13, 69, 4, 50, 15],
-  [11, 324, 51, 92, 33, 39, 12, 24, 63, 107, 31, 13, 67, 5, 50, 16],
-  [11, 326, 51, 92, 33, 39, 12, 24, 62, 108, 32, 13, 66, 5, 50, 16],
+  [8, 280, 42, 80, 28, 34, 19, 31, 70, 88, 22, 8, 92, 0, 50, 22],
+  [9, 301, 45, 86, 30, 36, 17, 29, 68, 94, 25, 10, 84, 0, 50, 24],
+  [9, 312, 47, 88, 31, 37, 15, 27, 67, 98, 27, 11, 78, 2, 50, 26],
+  [10, 317, 48, 89, 32, 38, 14, 26, 66, 102, 28, 12, 74, 3, 50, 27],
+  [10, 320, 49, 90, 33, 39, 13, 25, 65, 104, 29, 12, 71, 4, 50, 28],
+  [10, 322, 50, 91, 33, 39, 13, 24, 64, 106, 30, 13, 69, 4, 50, 29],
+  [11, 324, 51, 92, 33, 39, 12, 24, 63, 107, 31, 13, 67, 5, 50, 30],
+  [11, 326, 51, 92, 33, 39, 12, 24, 62, 108, 32, 13, 66, 5, 50, 30],
 ].map(r => Object.freeze(r)));
 export const COL = Object.freeze({ n: 0, spd: 1, a0: 2, a1: 3, r0: 4, r1: 5, s0: 6, s1: 7, w: 8, b: 9, t: 10, h: 11, tg: 12, tp: 13, tf: 14, tt: 15 });
 /** A FAST START (P2B): the run's first EASY corners are GENTLE (EASY_A degrees) — with the opening straight ≈ 5 s of gentle road, then real corners */
@@ -169,11 +169,15 @@ export const RULE_SETS = Object.freeze({ v6: TUNE, v5: V5, v4: Object.freeze({ .
  *   trailCm  your car's footprint when it slides, used by THE GAP RULE's corridor: its half width at a 25° slide
  */
 export const TRAFFIC = Object.freeze({ midFrom: 3, first: 180, horizon: 2700, swBase: 24, swLane: 54, exitCm: 1200, lag0: 30, lagPer: 36, lagMax: 300, corrCm: 80, nearCm: 140, trailCm: 240, maxCars: 32, slots: 4 });
-/** THE CARS' BOXES (cm — half length · half width), a little inside the drawn models (forgiving by ~10 – 15 cm a side). Civilian cars
- *  are SMALLER than yours (2.2 – 2.4 m wide, 4.3 – 4.8 m long; the truck 2.5 × 7.6 m): a lane is a third of the deck (4 – 4.8 m) and
- *  your arcade car is 2.8 m wide — a pass beside one has room for a slide. 0 sedan · 1 hatchback · 2 taxi · 3 van · 4 box truck */
-export const KINDS = Object.freeze([[205, 100], [212, 95], [222, 100], [228, 106], [372, 116]].map(r => Object.freeze(r)));
-export const K_TRUCK = 4;
+/** THE CARS' BOXES (cm — half length · half width), a little inside the drawn models (10 cm a side, 15 cm an end). P4C's ADD-ON (the
+ *  owner: "the truck with the trailer + the cop cars look the best in JAYWALK") — JAYWALK's Kenney car kit: 0 SUV · 1 sports car · 2
+ *  delivery van · 3 THE COP CAR · 4 THE SEMI (cab + trailer: its WHOLE length, 15.2 m — the long one, the hardest to pass; THE GAP RULE
+ *  counts all of it). The cars are smaller than yours (2.1 – 2.35 m wide; the semi 2.6): a lane is 4 – 4.8 m, your car 2.8 m wide */
+export const KINDS = Object.freeze([[183, 100], [191, 95], [240, 107], [212, 100], [745, 120]].map(r => Object.freeze(r)));
+export const K_TRUCK = 4, K_SEMI = 4, K_COP = 3;
+/** THE MIX (seeded): a car is THE SEMI the row's `tt` percent of the time, THE COP CAR `COP_PCT` percent, the fill (SUV · sports · delivery)
+ *  the rest, a third each — the semis + the cop cars are the most common */
+export const COP_PCT = 32;
 /** YOUR CAR's box (cm — half length · half width): the model is 5.5 × 2.8 m (car.js — CAR_SCALE); the box is 25 cm inside it at either
  *  side, 15 cm at either end (a squeeze that LOOKS clean is clean) */
 export const CAR_BOX = Object.freeze([260, 115]);

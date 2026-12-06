@@ -1283,6 +1283,14 @@ if (want('traffic')) {
     noErrors(t, `TRAFFIC ${w} ${l}`);
     await t.close();
   }
+  // P4C's ADD-ON — THE STARS: the cop car (its bar lit + flashing by night, painted by day) + the semi (cab + trailer), on screen at 390
+  for (const [name, bit, l] of [['cop', 8, 'night'], ['cop', 8, 'day'], ['semi', 16, 'night'], ['semi', 16, 'day']]) {
+    const t = await open(`seed=9&bot=ace&from=3&look=${l}`, { dpr: 3 });
+    const got = await waitFor(t.p, READY) && await waitFor(t.p, `(() => { const s = window.__sw, i = s.view.info().traffic; return s.state() === 'run' && !!i && (i.nearKinds & ${bit}) > 0; })()`, 90000);
+    await snap(t, `traffic-${name}-390-${l}`);
+    ok(got, `TRAFFIC: THE ${name.toUpperCase()} on screen · ${l}`);
+    await t.close();
+  }
   // the cars on screen ARE the course's: each drawn car within a few cm of the engine's pose (carPose) at the drawn tick
   {
     const t = await open('seed=11&bot=ace&from=4&look=night', { dpr: 2 });

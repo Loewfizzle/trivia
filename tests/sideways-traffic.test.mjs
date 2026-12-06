@@ -25,14 +25,15 @@ function liner(line = 0, den = 3) {
   };
 }
 /** a whole log → a node's chunks (≤ 400 characters, cut between events), each stamped at its last event's tick on the clock from `t0` */
-function chunked(log, t0) {
+function chunked(log, t0, end = 0) {
   const c = {}; let cur = [], n = 0;
   const flush = () => { if (!cur.length) return; const text = packLog(cur.map(e => e.e)).slice(0); c[n++] = { s: text, at: t0 + Math.ceil((cur[cur.length - 1].e >> 2) * 1000 / 60) }; cur = []; };
   // (packLog writes each chunk's first delta from 0: the deltas run on from the chunk before — so pack the WHOLE log, then cut its text)
   const whole = packLog(log), parts = whole.match(/[.+!-][0-9a-z]+/g) || [];
   let text = '', k = 0, at = 0;
-  for (const p of parts) { if (text.length + p.length > 400) { c[n++] = { s: text, at: t0 + Math.ceil(at * 1000 / 60) }; text = ''; } text += p; at = log[k++] >> 2; }
-  if (text) c[n++] = { s: text, at: t0 + Math.ceil(at * 1000 / 60) };
+  // (a chunk every 6 events — the writer's flushes are 250 ms apart: a chunk stamped long after its first event is BEHIND the clock)
+  for (const p of parts) { if (k && k % 6 === 0) { c[n++] = { s: text, at: t0 + Math.ceil(at * 1000 / 60) + 120 }; text = ''; } text += p; at = log[k++] >> 2; }
+  if (text) c[n++] = { s: text, at: t0 + Math.ceil(Math.max(at, end) * 1000 / 60) };   // (the writer's END chunk goes at the out)
   return c;
 }
 
@@ -179,9 +180,9 @@ test('THE HIT: drive into a car = OUT, cause \'car\' (HIT A CAR) — in the repl
   const v = replay(seed, logOf(R));
   assert.ok(v.ok && v.why === 1 && v.outTick === res.outTick && v.hash === res.hash, 'the replay hits the same car on the same tick');
   // the judge names the cause
-  const node = { go: 1000, c: chunked(logOf(R), 1000 + 600) };
+  const node = { go: 1000, c: chunked(logOf(R), 1000 + 600, K.outTick) };
   const j = judgeNode({ seed, node, mirror: true });
-  assert.ok(j.ok, JSON.stringify(j)); assert.equal(j.cause, 'car'); assert.equal(endWords('car'), 'HIT A CAR');
+  assert.ok(j.ok, JSON.stringify(j)); assert.equal(j.cause, 'car', JSON.stringify({ ...j, ev: 0 })); assert.equal(endWords('car'), 'HIT A CAR');
 });
 
 test('THE NEAR MISS: a close pass without a touch → the car\'s `nm` (feel only — never in the hash, never a rule)', () => {
@@ -223,4 +224,23 @@ test('THE BOTS SEE THE CARS: trafficNear finds a car ahead; with traffic off the
     if (trafficNear(R.course, K.al, K.t, R.course.pg[K.idx & MASK], 8 * FP, 70 * FP)) seen++;
   }
   assert.ok(seen > 60, `${seen} ticks with a car near`);
+});
+
+test('P4C\'s ADD-ON — JAYWALK\'s CAR KIT: the semi + the cop car are the stars (the most common), the fill SUV · sports · delivery; the files + their version', async () => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/games/sideways/cars.js', import.meta.url), 'utf8');
+  const files = ['suv', 'sports', 'delivery', 'police', 'semi'];
+  assert.match(src, /TRAFFIC_FILES = Object\.freeze\(\['suv', 'sports', 'delivery', 'police', 'semi'\]\)/);
+  for (const f of files) assert.ok(existsSync(new URL(`../assets/jaywalk/variety/${f}.glb`, import.meta.url)), `${f}.glb`);
+  const { VARIETY_REV } = await import('../js/games/jaywalk/variety.js');
+  assert.match(src, new RegExp(`TRAFFIC_REV = ${VARIETY_REV};`), 'the files\' version = JAYWALK\'s own (a re-pack there reaches SIDEWAYS too)');
+  assert.doesNotMatch(src, /car-sedan|car-hatchback|car-taxi|car-van|buildTruck/, 'the old four + the code-built box truck are gone from SIDEWAYS\'s traffic');
+  // the semi's WHOLE length (cab + trailer) is its box — THE GAP RULE counts it
+  assert.ok(KINDS[4][0] * 2 >= 1400, `the semi's box is ${KINDS[4][0] * 2 / 100} m long`);
+  // the mix over many stages: semis + cop cars the most common kinds
+  const count = [0, 0, 0, 0, 0];
+  for (let seed = 1; seed <= 30; seed++) for (const S of carsOf(seed).stages) for (const c of S.cars) if (c.kind >= 0) count[c.kind]++;
+  assert.ok(count[3] > Math.max(count[0], count[1], count[2]) && count[4] > Math.max(count[0], count[1], count[2]), `cop cars ${count[3]} · semis ${count[4]} · the fill ${count.slice(0, 3).join(' / ')}`);
+  // the cop car's bar: red then blue, two flashes a second at the most, steady with reduced motion
+  assert.match(src, /const BAR_HZ = 2,/); assert.match(src, /kR = reduced \? 0\.6 :/);
 });

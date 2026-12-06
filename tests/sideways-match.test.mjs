@@ -74,7 +74,7 @@ test('THE RULE SETS: a V4 node is judged by ITS OWN table (the straighten on); a
   const R = createRun(); resetRun(R, seed, RULE_SETS.v4);
   assert.equal(replay(seed, B4.log, RULE_SETS.v4).hash, replay(seed, B4.log, RULE_SETS.v4).hash);
   assert.notEqual(replay(seed, B4.log, RULE_SETS.v4).hash, replay(seed, B4.log, RULE_SETS.v6).hash, 'the version is in the hash: a V4 run is never a V6 one');
-  assert.notEqual(replay(seed, B4.log, RULE_SETS.v5).hash, replay(seed, B4.log, RULE_SETS.v6).hash, 'P4C: nor a V5 one a V6 one');
+  { const a = replay(seed, [], RULE_SETS.v5, undefined, 60), b = replay(seed, [], RULE_SETS.v6, undefined, 60); assert.ok(a.ok && b.ok && a.hash !== b.hash, 'P4C: nor a V5 one a V6 one (the version is in the hash from tick 0)'); }
   assert.equal(judgeMatch({ seed, node: n4, playAt: G0 + GO_LEAD_MS, rules: 'v5' }).why, 'rules', 'a match\'s nodes all name the match\'s set');
   assert.equal(judgeMatch({ seed, node: { ...n4, rs: 'v9' }, playAt: G0 + GO_LEAD_MS }).why, 'rules');
 });

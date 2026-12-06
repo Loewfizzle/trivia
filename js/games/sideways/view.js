@@ -823,7 +823,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // ---- THE FIRE (P3A — fx.js): the sprites + the ribbons (+ their twins in the glow's scene), the moments, THE EVENT BUS
   const fx = createFx(THREE, { scene, ride, timeU, nightU, up: cloudU.uUp.value, neon: NEON, D: DRAWN, calm: CALM, reduced: REDUCED, enabled: FX_ON, parts: partsOn, skid, trails }), FN = fx.N;
   // P4C — TRAFFIC (cars.js): the course's cars, instanced a kind (built once; no traffic kit = none drawn — the rules still have them)
-  const TR = trafficKit ? createTraffic(scene, trafficKit) : null;
+  const TR = trafficKit ? createTraffic(scene, trafficKit, REDUCED) : null;
   let fxTex = null;
 
   // ---- THE CAR

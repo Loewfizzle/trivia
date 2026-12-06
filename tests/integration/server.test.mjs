@@ -4425,7 +4425,7 @@ test('SIDEWAYS P4B — THE MATCH: judged from the nodes (the owner\'s room), THE
       const c = runs.map(r => r.result.corners);
       if (c.every((x, i) => x >= 1 && (i === 0 || x !== c[i - 1])) || tries > 30) break;
     }
-    players.forEach((u, i) => { const B = runs[i], c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); nodes[u] = { go: g0 + i * 41, rs: 'v5', c, e: B.end.e }; live[u] = B.result; });
+    players.forEach((u, i) => { const B = runs[i], c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); nodes[u] = { go: g0 + i * 41, rs: 'v6', c, e: B.end.e }; live[u] = B.result; });
     if (liveUid) { const n = nodes[liveUid]; for (const k of Object.keys(n.c)) if (n.c[k].at > clock - 500) delete n.c[k]; delete n.e; }
     const participants = Object.fromEntries(named.map(u => [u, true]));
     const game = { id: 'sideways', matchId, phase: 'final', mode: 'match', seed: 'forged', playAt: 12345, g0: 1, participants, settings: {}, phaseStartAt: clock,

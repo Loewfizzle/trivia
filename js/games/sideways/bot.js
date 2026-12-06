@@ -43,19 +43,20 @@ function simple(K, C, D) {
 }
 
 /** P4C — THE LINE PLAN (the look-ahead while a TRAFFIC car is near; with none the bots drive exactly as they did on v5): every LINE (a
- *  simple driver held to a lane's line — LINES) is tried as the FIRST line, each followed by PLAN_N chains of seeded lines (a line a
+ *  simple driver held to a lane's line — LINES) is tried as the FIRST line, each followed by PLAN_N (THE ACE: PLAN_ACE) chains of seeded lines (a line a
  *  segment of PLAN_SEG … PLAN_SEG + PLAN_VAR ticks) PLAN_T ticks up the road; a first line is as good as its best chain (alive first, then
  *  the furthest from the edge at its worst). The best first line is driven until the next plan. Planned, not guessed: a car in the lane
  *  a corner's slide carries you into needs the turn-in two seconds early (one line held for the whole look missed it) */
 const LINES = Object.freeze([[24, 4 * DEG, 8, -2], [24, 4 * DEG, 8, -1], [24, 4 * DEG, 8, 0], [24, 4 * DEG, 8, 1], [24, 4 * DEG, 8, 2], [16, 4 * DEG, 6, 0],
   [12, 4 * DEG, 8, -2], [12, 4 * DEG, 8, 2], [12, 4 * DEG, 10, -1], [12, 4 * DEG, 10, 1]].map(r => Object.freeze(r)));
-const PLAN_T = 150, PLAN_SEG = 12, PLAN_VAR = 28, PLAN_N = 10, PLAN_EVERY = 6, NEAR_AHEAD = 70 * FP, NEAR_BACK = 8 * FP, NL = LINES.length;
+/** THE ACE (the never-impossible proof) looks at more chains a line than the human ranks (a rare way through is still a way) */
+const PLAN_ACE = 24, PLAN_T = 150, PLAN_SEG = 12, PLAN_VAR = 28, PLAN_N = 10, PLAN_EVERY = 6, NEAR_AHEAD = 70 * FP, NEAR_BACK = 8 * FP, NL = LINES.length;
 const PS = createCar(), AIR_WANT = 2 * FP;
 /** the plan from car K → the index of the LINE to drive now (`dice`: the bot's plan dice — mem.d) */
 function plan(K, C, since, gap, mem) {
   let pick = 2, best = -2147483647;
   for (let f = 0; f < NL; f++) {
-    for (let c = 0; c < PLAN_N; c++) {
+    for (let c = 0; c < mem.n; c++) {
       copyCar(PS, K);
       let line = f, left = PLAN_SEG + (c === 0 ? PLAN_T : 0), sn = since, peak = 0;
       for (let t = 0; t < PLAN_T && PS.st === ST_RUN; t++) {
@@ -116,7 +117,7 @@ const P = createCar();
 export function createBot(skill = 'ace', seed = 1) {
   const sk = typeof skill === 'string' ? SKILLS[skill] : skill;
   let rng = seedRng((seed >>> 0) ^ 0x5bd1e995), due = -1, dueInp = IN_NONE, since = 1000;
-  const mem = { line: 2, at: 0, d: seedRng((seed >>> 0) ^ 0x2545f491) };   // (P4C — THE LINE PLAN's: the line it drives, the tick it plans again, its dice)
+  const mem = { line: 2, at: 0, d: seedRng((seed >>> 0) ^ 0x2545f491), n: sk.lag === 0 ? PLAN_ACE : PLAN_N };   // (P4C — THE LINE PLAN's: the line it drives, the tick it plans again, its dice)
   return {
     /** THE INPUT for the run's NEXT tick (0 · 2 left · 3 right) */
     held(R) {

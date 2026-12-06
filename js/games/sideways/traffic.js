@@ -15,12 +15,12 @@
 // THE GAP RULE (pattern time): never three abreast — a PAIR fills the two OUTER lanes and leaves the MIDDLE (the road's own line: every
 // corner's radius is built for it), only where it leaves a drifting car's width + room, and never two pairs running;
 // between two cars at least both lengths + yours + `swBase` ticks of closing, and `swLane` more for every lane the free way moves.
-// A car = (lane −1 · 0 · +1, its offset, its kind — sedan · hatchback · taxi · van · box truck).
+// A car = (lane −1 · 0 · +1, its offset, its kind — SUV · sports car · delivery van · THE COP CAR · THE SEMI: P4C's add-on, JAYWALK's car kit).
 //   trafficReset(C) · trafficStage(C) (the course, at a stage's anchor) · trafficExit(C, bridgeSample) · carAlong(C, s, j, t) ·
 //   carPose(C, id, t, out) · trafficTick(K, C, al) (the engine's step: THE HIT → OUT 'car' · THE NEAR MISS → the car's `nm*`)
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
-import { FP, DS, RING, TICK_HZ, COL, TRAFFIC, KINDS, K_TRUCK, CAR_BOX } from './tuning.js';
+import { FP, DS, RING, TICK_HZ, COL, TRAFFIC, KINDS, K_SEMI, K_COP, COP_PCT, CAR_BOX } from './tuning.js';
 
 const MAXC = TRAFFIC.maxCars, SLOTS = TRAFFIC.slots, SMASK = SLOTS - 1, NOPE = 2147483647;
 const cm = v => Math.floor(v * FP / 100);
@@ -81,6 +81,8 @@ export function trafficStage(C, stage, S, A, tT, lead) {
   const hw = Math.floor(S[COL.w] * FP / 10), lane = Math.floor(hw * 2 / 3), tp = S[COL.tp], tt = S[COL.tt];
   let rng = seedRng((C.sd ^ Math.imul(stage + 1, 0x9e3779b1)) >>> 0);
   const dice = n => { rng = nextRng(rng); return rng % n; };
+  // THE MIX (P4C's add-on): THE SEMI `tt` % · THE COP CAR COP_PCT % · the fill (SUV · sports · delivery) the rest, a third each
+  const kindOf = () => { const r = dice(100); return r < tt ? K_SEMI : r < tt + COP_PCT ? K_COP : dice(3); };
   // a PAIR = the two OUTER lanes (mask 5): the free lane is the MIDDLE — the road's own centre line, whose radius every corner is built
   // for (an inner lane can be tighter than the car's own circle: THE SIM found that wall) — and only where it keeps a corridor
   const pairOk = corridor(5, hw, lane, T.grace) >= CORR;
@@ -91,9 +93,9 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     let mask = stage >= TRAFFIC.midFrom ? 1 << dice(3) : dice(2) ? 4 : 1;
     // (never two pairs running: after one, a single car)
     if (tp > 0 && pairOk && !wasPair && n + 2 <= MAXC && dice(100) < tp) mask = 5;
-    const free = 7 & ~mask, k0 = dice(100) < tt ? K_TRUCK : dice(4), pair = mask === 5;
+    const free = 7 & ~mask, k0 = kindOf(), pair = mask === 5;
     wasPair = pair;
-    const k1 = pair ? (dice(100) < tt ? K_TRUCK : dice(4)) : -1, hl = k1 >= 0 && KL[k1] > KL[k0] ? KL[k1] : KL[k0];
+    const k1 = pair ? kindOf() : -1, hl = k1 >= 0 && KL[k1] > KL[k0] ? KL[k1] : KL[k0];
     if (!first) o += prevHL + hl + PL + PL + dv * (TRAFFIC.swBase + TRAFFIC.swLane * moveOf(prevFree, free)) + dv * dice(tg * 12 + 1);
     first = false;
     if (o > far) break;

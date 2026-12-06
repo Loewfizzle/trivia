@@ -245,10 +245,10 @@ test('THE DRIFT: held turns the nose toward the next corner; the car slides; rel
   const NOA = tuneOf({ assist: 0 });
   const R = resetRun(createRun(), 11, NOA), K = R.car, C = R.course;
   assert.deepEqual([K.t, K.st, K.h, K.v, K.idx, K.lat, K.corners], [0, ST_RUN, 0, 0, START_AT, 0, 0]);
-  assert.equal(K.spd, spd0(TUNE), 'the opening speed: stage 0\'s (P4C — A FASTER START: 25.5 m / s)'); assert.ok(K.spd >= 434 && K.spd <= 436);
+  assert.equal(K.spd, spd0(TUNE), 'the opening speed: stage 0\'s (P4C — A FASTER START: 25.2 m / s)'); assert.ok(K.spd >= 429 && K.spd <= 431);
   for (let i = 0; i < 30; i++) tick(R, 0);
   assert.deepEqual([K.h, K.v, K.x, K.lat], [0, 0, 0, 0], 'not held: straight up the road');
-  const rose = K.y - C.py[START_AT & MASK]; assert.ok(rose >= 30 * 434 && rose <= 30 * 437, 'at the stage\'s speed');
+  const rose = K.y - C.py[START_AT & MASK]; assert.ok(rose >= 30 * K.spd && rose <= 30 * (K.spd + 2), 'at the stage\'s speed');
   const side = C.ps[K.idx & MASK], H = toward(side);
   tick(R, H);
   assert.equal(K.h, side * TUNE.turn, 'the press counts THAT tick: the nose has turned'); assert.equal(K.side, side);

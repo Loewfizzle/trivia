@@ -3086,3 +3086,15 @@ see-through, a paint a seat, never shown OUT before their own end — tags + edg
 LEADER from a snapshot, THE CAP at 4:00 with THE BELL, ranked by corners then the earlier tick, `sidewaysMatch` + THE SORE LOSER + THE
 COPYCAT wired, the test page's bot room); THE CONTROLLER (the kit's HOLD channel — general — wired into the stage's one input; THE CONTROLLER
 MARK). THE SWITCH still OFF. The whole pass: docs/games/passes/sideways-p4b.md.
+
+## SIDEWAYS — P4C: TRAFFIC + THE MEANER CURVE (Dec 5, 2026)
+The owner after P4B (docs/games/plan.md "SIDEWAYS — before GO-LIVE (Dec 5)"): "too easy with two thumbs — it's missing something." Rule set
+v6: TRAFFIC — slower cars driving the same way in the three painted lanes, ONE RIGID SEEDED PATTERN a stage laid by the course at its first
+sample after the bridge (every car of a stage at one speed, so THE GAP RULE is proven on the pattern: never three abreast, a pair leaves the
+middle, never two pairs running, the least gap a car length + a lane change's closing time); the bridges clear; a car leaves before the next
+bridge and THE PRUNE takes off the ones a lagging player would never pass (the same whenever the course is built — the view builds 600 m
+ahead); HIT A CAR = OUT (the separating-axis test in integers); THE NEAR MISS = feel only (a whoosh, sparks, a horn with a 2.6 s gap). THE
+MEANER CURVE — a faster start, bigger first GEAR UPs, hairpins + S-bends sooner; v5's rows kept to judge a v5 node; a match v6 only. On
+screen: JAYWALK's Kenney cars + the box truck, instanced, lit by night (self-lit paint, flares, a beam, tail lamps), pastel by day, faded
+in / out, the car you hit jolts. The bots got THE LINE PLAN (chains of lane lines, planned 2.5 s up the road, while a car is near). The
+whole pass: docs/games/passes/sideways-p4c.md.
