@@ -3098,3 +3098,15 @@ MEANER CURVE — a faster start, bigger first GEAR UPs, hairpins + S-bends soone
 screen: JAYWALK's Kenney cars + the box truck, instanced, lit by night (self-lit paint, flares, a beam, tail lamps), pastel by day, faded
 in / out, the car you hit jolts. The bots got THE LINE PLAN (chains of lane lines, planned 2.5 s up the road, while a car is near). The
 whole pass: docs/games/passes/sideways-p4c.md.
+
+## SIDEWAYS — P4D: HOT STREAK + THE NEW ICON (Dec 6, 2026)
+The owner after P4C (docs/games/plan.md "SIDEWAYS — HOT STREAK + THE ICON (Dec 6)"): fun, not difficulty. HOT STREAK = a pure integer count
+of the run's own events (`streak.js`, stepped by `engine.js#tick` after every step, never read by the step or the hash): +1 a PERFECT or a
+NEAR MISS, a corner not perfect drops to the start of the level below, a barrier scrape (the sparks' own test in whole numbers) resets to 0;
+HOT 3 · ON FIRE 6 · NUCLEAR 10; BEST STREAK = the run's highest — the judge's answer + the host's row `s` (the end screen's line), never a
+score, a verdict or a board; still rule set v6. The look from the existing sprite pool (a steady exhaust flame, the trails longer + brighter,
+pops on a rhythm, a flame trail, THE BURST at the tail + a heat pool on the deck, a cool-down puff on a lost level), the sound from the
+existing files (the pops, THE BIG BANG, the whoosh, the fall; the music lifts + a low-pass sweep that opens), STREAK n + the HOT / ON FIRE /
+NUCLEAR callout in the GL HUD, `?streak=hot|fire|nuclear` (the lab + the test page). At NUCLEAR on the hardest road at 4× CPU: 60 fps, 0
+frames over 20 ms. THE NEON MARK = CHEVRONS (a white plate, three red chevrons, a grey post — the owner's pick; BACKFIRE retired). Later:
+THE COP CHASE + YOUR BEST AS A GHOST. The whole pass: docs/games/passes/sideways-p4d.md.

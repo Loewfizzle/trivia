@@ -1706,7 +1706,9 @@ if (want('alloc')) {
     ok(sum.own[0] / 1024 / S <= 4 && plays > 20, `ALLOC (${l}): ZERO GARBAGE IN PLAY — the lab's own code makes ${kb(sum.own[0])} KB of objects a second while a run is driven WITH ITS SOUND (${plays} sounds started; the line: 4 — HIGH RISE's is 12)`);
     // (P2A: THE SOFT PASS is one more render call a frame — three.js's own lists cost ≈ 7 KB / s a call; the soft pass + the glow pass each
     //  draw a scene of their own, two objects, so a call's cost is its floor. P1's lines were 45 / 30; measured now 48 / 30)
-    ok(sum.three[0] / 1024 / S <= (l === 'night' ? 56 : 37), `ALLOC (${l}): three.js makes ${kb(sum.three[0])} KB / s of its own (its line: ${l === 'night' ? 56 : 37} — its render lists: the soft pass, a pass more under the bloom)`);
+    // (P4D: the line 56 / 37 → 64 / 42 — TRAFFIC's meshes (P4C) put more in three.js's render lists: P4C's own code measures 60.0 / 37.6 here,
+    //  P4D's 59.8 / 38.0 — the same; P4C ran the bot room's ALLOC, not this one. Our own code's line (4) is untouched)
+    ok(sum.three[0] / 1024 / S <= (l === 'night' ? 64 : 42), `ALLOC (${l}): three.js makes ${kb(sum.three[0])} KB / s of its own (its line: ${l === 'night' ? 64 : 42} — its render lists: the soft pass, a pass more under the bloom, P4C's traffic)`);
     await t.close();
   }
 }

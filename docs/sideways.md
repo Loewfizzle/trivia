@@ -4,11 +4,12 @@
 LAB; P4A = THE GAME: SOLO (the stage shared by the lab, /sideways-play + the cartridge; the proof `sw`; the judge; the end screen; the share
 card; THE NEON MARK). 4B = THE MATCH (ghosts on one road, spectate, the settle) + THE CONTROLLER. The owner's decisions: `docs/games/plan.md` "SIDEWAYS (Dec 3)" + "SIDEWAYS — the owner's
 decisions after P1 (Dec 3)" + "SIDEWAYS — the owner's verdict after P2A (Dec 3)" + "… after P2B (Dec 4)" + "SIDEWAYS — the owner's
-notes after P2C (Dec 4)" + "SIDEWAYS — after P3A + the sound (Dec 4)" + "SIDEWAYS — after P3B (Dec 4)". Game id `sw` (CSS prefix `sw-`; the code's folder is `js/games/sideways/` — `sw.js` at the root is the
+notes after P2C (Dec 4)" + "SIDEWAYS — after P3A + the sound (Dec 4)" + "SIDEWAYS — after P3B (Dec 4)" + … + "SIDEWAYS — HOT STREAK + THE ICON (Dec 6)". Game id `sw` (CSS prefix `sw-`; the code's folder is `js/games/sideways/` — `sw.js` at the root is the
 service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| P4D — HOT STREAK + THE NEW ICON | Dec 6 2026 | `docs/games/passes/sideways-p4d.md` | **HOT STREAK** (`streak.js` — PURE + INTEGERS, stepped by `engine.js#tick`: +1 a PERFECT or a NEAR MISS · a corner not perfect = one level down · a scrape = 0 · HOT 3 · ON FIRE 6 · NUCLEAR 10; LOOK + SOUND ONLY — never the hash, the score, the boards; still rule set v6) · its look (the exhaust flame, the trails, the rhythm's pops, the flame trail, THE BURST + the heat pool) + sound (the pops, THE BIG BANG, the whoosh, the fall; the music lifts + a low-pass sweep) + the GL HUD's STREAK n + the callouts · `?streak=hot\|fire\|nuclear` · the end screen's BEST STREAK (the judge's row `s`) · **THE NEON MARK = CHEVRONS** (BACKFIRE retired) |
 | P4C — TRAFFIC + THE MEANER CURVE | Dec 5 2026 | `docs/games/passes/sideways-p4c.md` | **rule set v6**: TRAFFIC (`traffic.js` — slower cars in the three lanes, a rigid seeded pattern a stage: THE GAP RULE, ENTRY / EXIT / THE PRUNE, HIT A CAR = OUT `car`, THE NEAR MISS — feel only) · THE MEANER CURVE (a faster start, bigger first GEAR UPs, hairpins + S-bends sooner; v5's rows kept to judge an old run) · the cars on screen (`cars.js` — Kenney's four + the box truck, instanced, lit by night, pastel by day, the fade, the jolt) · the near miss + the car hit in THE FIRE + four sounds · THE LINE PLAN (the bots weave) · `?traffic=0` |
 | P4A — THE GAME: SOLO | Dec 4 2026 | `docs/games/passes/sideways-p4a.md` | **THE HITCH HUNT** (`?fps=2` THE BREAKDOWN + THE UPLOAD METER; the A/B switches `?road=static · ?skid=0 · ?trails=0 · ?fx=0 · ?fire=0 · ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0`; THE ROAD'S RING — a window's move writes its 8 new samples, never the window; ranged uploads for the sprites, the ribbons, the blocks: **87 → 3 KB a frame by night, 59 → 2.5 by day**) · the new GEAR UP (car sounds under the engine; `?gear=`) · the lab's SOUND ON / OFF · **THE STAGE** (`stage.js` — the lab's loop, shared) · THE HIDDEN CARTRIDGE (`index.js` · `screen.js`) · THE NEON MARK (BACKFIRE) · /sideways-play · THE PROOF (`sw`) + THE JUDGE (`api/_lib/sideways.js`) + THE HOLD (SW_HOLD) + THE COPYCAT (ready for 4B) + THE SWITCH OFF · the board `sideways-solo` + AVG · THE END SCREEN + THE SHARE CARD · HOW TO PLAY + the credits |
 | P3B — THE SOUND + THE STUTTERS | Dec 4 2026 | `docs/games/passes/sideways-p3b.md` | **THE STUTTERS** (the owner's iPhone: 40 long frames in a 56 s day run): THE ROAD IN SLICES (the next window built ahead, a slice a frame, into the OTHER set of buffers — the frame that needs it only swaps) · the GPU's cost a frame cut with the canvas still @3 (the day's shadows 16 → 4 reads a pixel, the soft pass at the CSS size, the backdrop drawn last, one sky picture read) · THE SOFT LEVELS + THE SOFT RULE (repeated GPU-side long frames step the soft pass + the glow down FIRST, at once; the canvas's sharpness only after) · the meter's `40 of 3,382` · **THE SOUND** (`sfx.js` + `sounds.js` on the site's shared audio engine: the engine + the drift screech + the scrape as loops, the grip chirp, the backfires — four files mixed, never two alike, THE BIG BANG —, a corner's rising note, PERFECT's shimmer, GEAR UP (+ its reversed take started early: `?gear=rev`), the pop-ups, YOUR BEST, THE CRASH's clang + glass, the fall, the splash; ONE MIX table; the music by the look, ducked under GEAR UP + the crash; every sound decoded before the first drive; THE DOOR) |
@@ -38,6 +39,7 @@ js/games/sideways/sky-data.js THE SKY's NUMBERS — GENERATED (scripts/build-sid
 js/games/sideways/car.js      THE CAR — the GLB's reader (51 meshes → 7 pieces), the box wedge
 js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevron sign's frame (Kenney's models through the car's reader), the sign's face
 js/games/sideways/traffic.js  TRAFFIC (P4C) — the cars = f(seed, stage), part of the course: the pattern, ENTRY / EXIT / THE PRUNE, THE HIT, THE NEAR MISS. PURE
+js/games/sideways/streak.js   HOT STREAK (P4D) — the count = f(the run's own events): +1 a PERFECT / a NEAR MISS, a level down, a scrape. PURE
 js/games/sideways/cars.js     TRAFFIC ON SCREEN (P4C) — JAYWALK's Kenney cars + its truck, instanced; the lamps, the fade, the jolt
 js/games/sideways/scenery.js  THE SCENERY (P2C) — WHERE the world's pieces stand = f(the course): bridgeAt · towerAt · neonAt. PURE, as the engine
 js/games/sideways/fx.js       THE FIRE (P3A) — the sprites' pool + the ribbons (the backfire, the smoke, the sparks, the skids, the trails, the
@@ -63,7 +65,7 @@ assets/sideways/title/logo.webp + CREDITS.md (P2C) · assets/sideways/fx/fx.webp
 scripts/sideways-sim.mjs · scripts/build-sideways-assets.py · tests/fixtures/sideways-seeds.mjs · tests/sideways-*.test.mjs
 tests/integration/sideways-lab.mjs + sideways-cross.mjs
 ```
-The seven pure files (`tables` · `tuning` · `course` · `engine` · `bot` · P2C's `scenery` · P4C's `traffic`) are **PURE + INTEGERS ONLY + CROSS-ENGINE SAFE**: no DOM, no
+The eight pure files (`tables` · `tuning` · `course` · `engine` · `bot` · P2C's `scenery` · P4C's `traffic` · P4D's `streak`) are **PURE + INTEGERS ONLY + CROSS-ENGINE SAFE**: no DOM, no
 three.js; only `Math.floor` + `Math.imul`; never a sine, a root, a power, a float literal, a float in the state, `Math.random`, a clock or
 a frame time (`tests/sideways-engine.test.mjs` "THE LINT" reads the sources). Their dice are the project's existing integer ones:
 LIGHTS OUT's xorshift32 (`js/games/lightsout/rng.js` — shifts, xors, `Math.imul`) seeded through `core/rng.js#hashString`.
@@ -924,6 +926,67 @@ meanness back (a corner a few degrees gentler, the deck 6.2 m at the end, P4B 5.
 
 THE SIM's table (before → after) is in "THE NUMBERS — P4C" below and in `docs/games/passes/sideways-p4c.md`.
 
+## HOT STREAK (P4D — `streak.js` the count (PURE) · `fx.js` the look · `sfx.js` + `sounds.js` the sound · `hudgl.js` the HUD; the owner's notes: `docs/games/plan.md` "SIDEWAYS — HOT STREAK + THE ICON (Dec 6)")
+**FUN, NOT DIFFICULTY — LOOK + SOUND ONLY.** Never the speed, never the score (CORNERS), never the hash, the proof's verdict or a board.
+**Still rule set v6** (the near miss was already an integer engine event: P4C's `K.nm`).
+
+THE RULES (`streak.js#streakStep`, after every engine step — `engine.js#tick` calls it; the step itself never reads it):
+
+| event | the count |
+| --- | --- |
+| a PERFECT (the engine's `K.pf`) · a NEAR MISS on a car (`K.nm`) | **+1** each |
+| a corner whose exit was judged NOT perfect (`K.pj` − `K.pf` — `pj`, P4D: the exits judged, never in the hash) | down to **the START of the level below** — 7 → 3 · 4 → 0 · 12 → 6 · 2 → 0 |
+| a BARRIER SCRAPE: the car's outermost corner within **10 cm** of the barrier (its foot 1.6 m past the edge line — `view.js#SHOULDER`; the MODEL's half box 2.75 × 1.4 m turned by the nose's angle off the road — fx.js's sparks' own test, in whole numbers) | **0** — once a scrape; the next only after the car is 42 cm clear (the sparks' hysteresis). Never on the tick the run ends (that is THE CRASH) |
+
+One tick: the gains first, then a drop, then a scrape (a fault has the last word). **THE LEVELS** (`tuning.js#STREAK.at`): **HOT ≥ 3 ·
+ON FIRE ≥ 6 · NUCLEAR ≥ 10.** BEST STREAK = the run's highest count — `resultOf(R).streak`, the judge's answer (`judgeNode` → `streak`),
+the host's judged row `s` (solo + match: the end screen's line — **the server's own rows never carry it**: `serverRow` · `matchRow`).
+Live = replayed, tick for tick (a refresh, a catch-up of many ticks a frame, THE HOLD's way back); Node = Chromium = WebKit
+(`sideways-cross.mjs`). The bots (180 s, 20 seeds a rank): the ace best streak p50 **12** (NUCLEAR 3 / 6) · great **4** (ON FIRE 4 / 20) ·
+decent **3** (HOT 12 / 20) · a first-timer **1**.
+
+**THE LOOK** (`fx.js` — the existing sprite pool + ribbons, no new cell, no new program; every emitter warmed in `prime`; a ghost's car is
+never in the drawn record: only YOUR streak burns):
+- **HOT** — a steady exhaust flame (a tongue + a white-hot core at each pipe, riding with the car; `STREAK_FX.flame` a second) · the light
+  trails longer + brighter (`STREAK_TRAIL` × their life — never past the ring's 0.8 s · `STREAK_TAIL` the tail lamps' light).
+- **ON FIRE** — + backfire pops ON A RHYTHM (`STREAK_FX.beat` 0.48 s; never over a burst's own pops; their sound = the `pop` event's) + the
+  trail itself in flames (flame left on the road behind each tail lamp).
+- **NUCLEAR** — + THE BURST flaring at the tail every 0.3 s (light, never paint: refine 1 — born on the roof it read as a muddy decal) +
+  a hot glow = a pool of heat FLAT on the deck round the car (refine 2 — a standing glow tinted the roof orange).
+- A level **REACHED** — its pop (HOT a pop · ON FIRE a big pop + a ring · NUCLEAR THE BIG BANG + two wide rings; the shake THE BIG BANG's
+  own 0.2) · **LOST** (a corner) — a cool-down puff of smoke off the exhausts · **SNUFFED** (a scrape) — a smaller puff, the flame out.
+- **BY DAY** the flames read (fire covers by day: a real fire's orange — warmer, less glow); the trails are night's only (as ever).
+- THE EVENT: `streak` { level, was, how } ("THE EVENTS").
+
+**THE SOUND** (`sounds.js` MIX + `STREAK_SND` — no new file): REACHED = HOT backfire-1 · ON FIRE backfire-4 + the near-miss whoosh ·
+NUCLEAR THE BIG BANG (backfire-2) + the whoosh, low · LOST = the fall, soft (0.3) + quick (×1.3) · SNUFFED = the same, softer (only when a
+flame was burning). **THE MUSIC OPENS UP** from ON FIRE: its level under the car 0.72 → **0.84** (ON FIRE) → **0.94** (NUCLEAR) + at the
+moment a level is reached, a quick LOW-PASS SWEEP that opens again (700 Hz in 0.04 s, held 0.09 s, open over 1.1 s — the shared engine's
+`filterMusic`, which is already wide open in a run: it can only darken, so the opening is the sweep back up). Never left shut (a crash,
+the page leaving: opened at once).
+
+**THE HUD** (`hudgl.js` — redrawn only when it changes): **STREAK n** under the PERFECT tally, a warm orange, only while ≥ 3 · THE
+CALLOUT as a level is REACHED — HOT · ON FIRE (smaller) · NUCLEAR (GEAR UP's size), PERFECT's flash (0.85 s), in GEAR UP's place (GEAR UP's
+word wins — the two never show together). `?hud=dom` = the same as page elements. WATCH (a rival's run) shows none.
+
+**`?streak=hot|fire|nuclear`** (the lab + the test page — never the cartridge's clocked run, never counted): THE LOOK held at that level the
+whole run (the count stays the run's; the HUD shows at least the level's floor); named at the head of the `?fps=` line.
+
+**THE END SCREEN** (`endscreen.js#streakWords`): **BEST STREAK n** with the run's stats (under N PERFECTS, above YOUR BEST + THE END-SCREEN
+BOARD), hidden under 3 · the lab's OUT card adds "· BEST STREAK n". Fits at 375 × 667 + 390 / 402 / 430, both looks.
+
+**SPEED** (the beelink, `SPEED_Q='&streak=nuclear' --only=speed`: NUCLEAR held, the hardest road, the canvas at 3×, **4× CPU**): **60.0
+fps, 0 of 1,172 frames over 20 ms** night + day, the real car + the box · draw calls 45 / 35 (no new one) · the heap +1.5 – 1.9 MB in
+20 s · nothing compiled as a level burns (the lab E2E's `streak` section: the programs counted before + after).
+
+## THE NEON MARK = CHEVRONS (P4D — the owner's pick; `core/marks.js` `sideways`)
+The game's own corner sign: a WHITE plate (#fff4ea) with three RED chevrons (#ff2a3a) on a grey post (#b8b0a8, w 5; the mark's w 6) — the
+owner's tubes exactly (the plate centred on the box's middle, 8 … 92 × 30 … 70; the post to 92; every tube with its width inside the box).
+By day the plate wears a red edge (`o` — FREEFALL's ball's way: white on the day's cream vanished). BACKFIRE (P4A's car + flame) is retired;
+SIDEWAYS's accent stays the electric violet (`GAME_ACC #9a5cff`). Checked at 24 / 40 / 96 pt beside JAYWALK + FREEFALL, night + day, on the
+PLAY shelf, the card + HOW TO PLAY's tab (`Downloads/NEON/sideways-p4d/mark/`). THE CITY'S SIGNS name playable games only
+(`core/harbor-neon.js#signRoster`): SIDEWAYS joins them at GO-LIVE, its sign drawn from marks.js.
+
 ## THE ASSETS (P2A — `python -P -E scripts/build-sideways-assets.py` COPIES the owner's delivery; `Downloads\grok\sideways` is only read)
 - **`assets/sideways/sky/night-1 … night-4.webp` · `day-1 … day-4.webp`** — THE 8 STAGES (made with Grok for this game: no credit
   needed): night = `look\sky\sky-N1-purple.png` + `look\sky\v2\sky-N2-magenta.png` · `sky-N3-teal.png` · `sky-N4-midnight.png`; day =
@@ -1400,3 +1463,6 @@ frame · OBSTACLES + BEST STREAK (later, maybe) · JET FLY-BYS (on hold).
 
 ## THE RULES FROM CLAUDE.md (moved Dec 4 — P4B, the file's size: the line CLAUDE.md held, verbatim)
 - SIDEWAYS (HIDDEN — the owner's live test, P4A): the engine PURE + INTEGERS ONLY; ONE STAGE (`stage.js`: the lab, /sideways-play, the cartridge); a result = THE REPLAY (`sw` + THE THUMB, THE SWITCH OFF); THE ROAD's RING + ranged uploads — never a whole buffer a frame → docs/sideways.md (moved Dec 4 — P4A).
+
+## THE RULES FROM CLAUDE.md (moved Dec 6 — P4D, the file's size: the line CLAUDE.md held, verbatim)
+- SIDEWAYS (HIDDEN — the owner's live test, P4C): the engine PURE + INTEGERS ONLY (rule set v6 — TRAFFIC + THE MEANER CURVE; v5 / v4 nodes judged by their own tables; a match v6 only); TRAFFIC = ONE RIGID SEEDED PATTERN a stage, part of the course (`traffic.js` — THE GAP RULE, the bridges clear, THE PRUNE the same whenever built); a result = THE REPLAY (`sw`, THE SWITCH OFF); ghosts never OUT before their `e`; zero page writes GO → OUT → docs/sideways.md (moved Dec 5 — P4C).
