@@ -142,6 +142,10 @@ const SCENE = {
   // (HIGH RISE's GO-LIVE: the shelf, its card night + day, HOW TO PLAY on its tab + its end)
   'pn-highrise': ['2026-11-10T20:30', { act: 'card', game: 'highrise' }], 'pn-highrise-day': ['2026-11-10T13:30', { act: 'card', game: 'highrise' }],
   'hr-help': ['2026-11-10T20:30', { act: 'help', game: 'highrise' }], 'hr-help-day': ['2026-11-10T13:30', { act: 'help', game: 'highrise' }], 'hr-help-end': ['2026-11-10T20:30', { act: 'help', game: 'highrise', end: true }],
+  // (SIDEWAYS P4D — THE CHEVRONS: its card on the shelf night + day (a preview game: on localhost the shelf lists it) + HOW TO PLAY's tab)
+  'pn-sideways': ['2026-11-10T20:30', { act: 'card', game: 'sideways', owner: true }], 'pn-sideways-day': ['2026-11-10T13:30', { act: 'card', game: 'sideways', owner: true }],
+  'pn-shelf-owner': ['2026-11-10T20:30', { act: 'shelf', owner: true }], 'pn-shelf-owner-day': ['2026-11-10T13:30', { act: 'shelf', owner: true }],
+  'sw-help': ['2026-11-10T20:30', { act: 'help', game: 'sideways' }], 'sw-help-day': ['2026-11-10T13:30', { act: 'help', game: 'sideways' }],
   // (FREEFALL F5C: HOW TO PLAY on its tab — the city's night + day behind the sheet)
   // (THE END-BOARD SWITCH-ON — ONE ICON PER GAME: HOW TO PLAY's tabs = the neon marks; PRISM DROP's + HOLD'EM's tab night + day)
   'pd-help': ['2026-11-10T20:30', { act: 'help', game: 'prism' }], 'pd-help-day': ['2026-11-10T13:30', { act: 'help', game: 'prism' }], 'he-help': ['2026-11-10T20:30', { act: 'help', game: 'holdem' }],
@@ -397,6 +401,8 @@ for (const [w, h] of SIZES) for (const [name, when, o] of scenes) {
   // (PLAY NOW: the shelf · a card (the shelf → its row) · a solo run played to its podium — the clock pushed past its end)
   if (o.act === 'board') { await p.evaluate(g => import('/js/store.js').then(m => m.setState({ view: 'board', boardGame: g, boardBoard: null, boardPeriod: null })), o.game); await p.waitForSelector('.bd-tabs .nt-tab.is-on'); await sleep(1600); }
   if (o.act === 'shelf' || o.act === 'card') {
+    // (`owner`: THE OWNER'S LIVE TEST — a preview game's row on the shelf, as the owner's phone sees it: config.js#setOwnerPhone)
+    if (o.owner) await p.evaluate(() => import('/js/config.js').then(m => m.setOwnerPhone(true)));
     await p.evaluate(() => document.querySelector('.nd-tab-play').click()); await p.waitForSelector('.nd-shelf-sheet.is-in .nd-shelf-row'); await sleep(450);
     if (o.act === 'card') { await p.evaluate(g => document.querySelector(`.nd-shelf-row[data-game="${g}"]`).click(), o.game); await p.waitForSelector(`.nd-card-sheet.is-in .nd-card[data-game="${o.game}"]`); await sleep(650); }
   }

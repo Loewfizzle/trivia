@@ -88,18 +88,14 @@ export const MARKS = {
     { d: 'M38 75 A12 12 0 1 1 62 75 A12 12 0 1 1 38 75', col: '#fff0e0', o: '#f0453c' },
     { d: 'M4 62 A46 14 0 0 0 25 74.4 M75 74.4 A46 14 0 0 0 96 62', col: '#c35bff' },
   ] },
-  // SIDEWAYS (P4A — THE NEON MARK = BACKFIRE, FINAL — the owner's add-on: the car LEVEL, no white block, as big in its box as JAYWALK's +
-  // FREEFALL's): a royal-blue 80s wedge car on red tyres, an orange → yellow → white-hot flame from its exhaust, violet speed lines. The
-  // owner's own tubes (w 6), scaled × 0.934 + centred so the whole drawing — its flame reached left of 0 — sits inside the box with
-  // every tube's width (nothing clipped, its proportions kept). (The first sketch — nose down + a white block — was rejected.)
+  // SIDEWAYS (P4D — THE NEON MARK = CHEVRONS, the owner's pick; BACKFIRE (P4A's car + flame) retired): the game's own corner sign — a WHITE
+  // plate (#fff4ea) with three RED chevrons (#ff2a3a) on a grey post. The owner's tubes exactly (w 6, the post 5): the plate centred on the
+  // box's middle (8 … 92 × 30 … 70), the post below it to 92 — every tube with its width inside the 0 … 100 box, nothing clipped.
+  // SIDEWAYS's accent stays the electric violet (GAME_ACC).
   sideways: { blade: 'SIDEWAYS', w: 6, tubes: [
-    { d: 'M9.1 79.43 H23.12 M14.71 85.97 H28.72', col: '#9a5cff' },
-    { d: 'M35.26 70.09 H31.53 Q27.79 70.09 27.79 65.42 V57.01 L48.35 43.93 H65.16 L96 57.94 V64.48 Q96 70.09 91.33 70.09 H88.52 M53.02 70.09 H67.97', col: '#2f5bff' },
-    { d: 'M50.21 50.47 H64.23 L73.57 56.07', col: '#2f5bff', w: 4.5 },
-    { d: 'M44.14 62.15 a7.94 7.94 0 1 0 0.09 0 M78.25 62.15 a7.94 7.94 0 1 0 0.09 0', col: '#ff2a3a' },
-    { d: 'M16.76 56.07 C6.3 50.28 1.62 39.72 5.18 32.71 C8.63 35.61 10.97 38.51 12.74 40.28 C9.85 29.16 12.09 21.03 14.52 14.03 C19.75 19.82 23.21 25.71 24.99 30.38 C26.11 26.92 26.85 25.14 27.98 23.93 C33.21 29.16 34.33 35.61 32.55 39.72', col: '#ff8a1a' },
-    { d: 'M23.21 54.95 C18.54 52.52 15.64 47.29 17.42 41.5 C19.75 43.83 20.87 44.77 22.37 44.39 C23.58 47.29 24.8 49.63 26.11 51.21', col: '#ffd23a', w: 4.5 },
-    { d: 'M22.37 51.4 C21.25 50 21.25 48.41 21.99 47.48', col: '#fff4cf', w: 3 },
+    { d: 'M14 30 H86 Q92 30 92 36 V64 Q92 70 86 70 H14 Q8 70 8 64 V36 Q8 30 14 30 Z', col: '#fff4ea', o: '#ff2a3a' },   // (by day: FREEFALL's ball's way — a red edge under the white plate, else it vanishes on the day's cream)
+    { d: 'M24 39 L35 50 L24 61 M43 39 L54 50 L43 61 M62 39 L73 50 L62 61', col: '#ff2a3a' },
+    { d: 'M50 70 V92', col: '#b8b0a8', w: 5 },
   ] },
   // THE PASSWORD (PW1): a keyhole — the round eye and the slot below it, a key's tip at the door
   password: { blade: 'PASSWORD', tubes: [

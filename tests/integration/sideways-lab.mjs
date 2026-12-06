@@ -1389,6 +1389,21 @@ if (want('streak')) {
     ok(out && (c.best < 3 ? !/STREAK/.test(c.cap) : c.cap.includes(`BEST STREAK ${c.best}`)), `STREAK: the OUT card — "${c.cap}" (best streak ${c.best})`);
     await t.close();
   }
+  // THE END SCREEN's BEST STREAK line (the test page's end = the cartridge's body): it FITS at 375 × 667 + 390 / 402 / 430, both looks —
+  // an unsteered run ends at once, the line is then filled to the longest it says ("BEST STREAK 123") and the card measured
+  for (const [w, h] of [[375, 667], [390, 844], [402, 874], [430, 932]]) for (const l of ['night', 'day']) {
+    const t = await open(`seed=7&look=${l}`, { w, h, dpr: 3, page: 'sideways-play' });
+    const end = await waitFor(t.p, "!!window.__swPlay && window.__swPlay.state() === 'ready'") && await t.p.evaluate(() => { window.__swPlay.start(); return true; }) && await waitFor(t.p, "(() => { const e = document.querySelector('.sw-end'); return !!e && !e.hidden; })()", 60000);
+    const f = await t.p.evaluate(() => {
+      const sk = document.querySelector('.sw-ec-sk'), was = sk.textContent; sk.textContent = 'BEST STREAK 123';
+      const e = document.querySelector('.sw-end'), bar = document.querySelector('.sw-ec-again').getBoundingClientRect(), r = sk.getBoundingClientRect();
+      return { was, fits: e.scrollHeight <= e.clientHeight + 1, bar: bar.bottom <= innerHeight, inside: r.left >= 0 && r.right <= innerWidth, h: innerHeight };
+    });
+    await sleep(300);
+    await snap(t, `streak-end-${w}x${h}-${l}`);
+    ok(end && f.fits && f.bar && f.inside, `STREAK: the end screen fits with BEST STREAK at ${w} × ${h} · ${l} (the run's own line: "${f.was}" — hidden under 3)`);
+    await t.close();
+  }
   // the test page: `?streak=` reaches the stage; its end screen's BEST STREAK line (hidden under 3)
   {
     const t = await open('seed=7&streak=fire&look=night', { dpr: 2, page: 'sideways-play' });

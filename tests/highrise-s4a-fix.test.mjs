@@ -80,7 +80,7 @@ test('THE ICON = "A · THE TOWER": a cyan isometric stack + the pink slab droppi
   assert.equal((svg.match(/stroke-width:4\.5;/g) || []).length, 3); assert.match(svg, /^<svg viewBox="0 0 100 100" aria-hidden="true" class="nd-shelf-mark">/);
   assert.equal((markSvg({ id: 'jaywalk' }).match(/stroke-width:7;/g) || []).length, MARKS.jaywalk.tubes.length, 'every other mark keeps the house width');
   // (FREEFALL F5A: its mark names its own width too — 6 — and ONE of its tubes a width of its own: the thin core flame)
-  // (SIDEWAYS P4A: its mark = BACKFIRE, the owner's brief — its own width too, FREEFALL's 6)
+  // (SIDEWAYS P4A: its mark's own width too, FREEFALL's 6 — P4D: CHEVRONS, the same 6)
   for (const [id, mk] of Object.entries(MARKS)) if (id !== 'highrise' && id !== 'freefall' && id !== 'sideways') assert.equal(mk.w, undefined, `${id}: no width of its own`);
   assert.equal(MARKS.freefall.w, 6); assert.equal(MARKS.freefall.tubes.length, 6);
   assert.equal(MARKS.sideways.w, 6); assert.equal(MARKS.sideways.blade, 'SIDEWAYS');
@@ -88,19 +88,22 @@ test('THE ICON = "A · THE TOWER": a cyan isometric stack + the pink slab droppi
   // (FREEFALL FIX A — THE MARK D: the ring floor's BACK edge first, thinner — 4.5 —, the flames + core + ball, then its FRONT edge at 6)
   assert.equal((ff.match(/stroke-width:6;/g) || []).length, 4, 'FREEFALL: the two flames, the ball, the front edge of the ring at 6'); assert.equal((ff.match(/stroke-width:4;/g) || []).length, 1, '… its core flame thin');
   assert.equal((ff.match(/stroke-width:4\.5;/g) || []).length, 1, '… the back edge of the ring thinner'); assert.ok(ff.indexOf('#7d3fb8') < ff.indexOf('#fff0e0') && ff.indexOf('#fff0e0') < ff.indexOf('#c35bff'), 'the back edge under the ball, the front edge over it');
-  // (SIDEWAYS P4A: the owner's BACKFIRE sketch draws its fine lines thinner — the window, the headlight, the flame's inner tongues)
+  // (SIDEWAYS P4D: THE NEON MARK = CHEVRONS, the owner's pick — BACKFIRE retired: its post alone is thinner, 5)
   for (const [id, mk] of Object.entries(MARKS)) if (id !== 'freefall' && id !== 'sideways') for (const t of mk.tubes) assert.equal(t.w, undefined, `${id}: no tube with a width of its own`);
-  assert.deepEqual(MARKS.sideways.tubes.map(t => t.w).filter(w => w !== undefined), [4.5, 4.5, 3], 'SIDEWAYS (THE NEON MARK, FINAL): its three fine lines — the window line, the flame\'s yellow, its white-hot core — each thinner than its mark\'s 6');
-  // (THE NEON MARK, FINAL — the owner's add-on: the WHOLE drawing inside the box with every tube's width, nothing clipped: the car level,
-  //  its flame no longer past the left edge; and as big in its box as JAYWALK's + FREEFALL's — it spans the box across)
+  assert.deepEqual(MARKS.sideways.tubes.map(t => t.w).filter(w => w !== undefined), [5], 'SIDEWAYS (CHEVRONS): the post a little thinner than its mark\'s 6');
+  // (THE CHEVRONS, exactly the owner's tubes: a WHITE plate, three RED chevrons, a grey post — the plate centred, nothing clipped)
   {
-    // (every number of every path — its points AND its curves' control points — inside the box: a curve never leaves its control hull;
-    //  the fit itself is measured on the sampled curves + each tube's width: scripts' own check, docs/sideways.md "THE NEON MARK")
-    const all = MARKS.sideways.tubes.flatMap(t => (/a/.test(t.d) ? t.d.split('a')[0] : t.d).match(/-?\d+(\.\d+)?/g).map(Number));
-    assert.ok(Math.min(...all) >= 1 && Math.max(...all) <= 99, `SIDEWAYS: every point + control point inside the box (${Math.min(...all)} … ${Math.max(...all)}) — nothing clipped`);
-    const body = MARKS.sideways.tubes[1].d.match(/-?\d+(\.\d+)?/g).map(Number), flame = MARKS.sideways.tubes[4].d.match(/-?\d+(\.\d+)?/g).map(Number);
-    assert.ok(Math.max(...body) >= 95 && Math.min(...flame) <= 3, 'SIDEWAYS: as big in its box as the others — the car\'s nose near the right edge, the flame near the left');
-    assert.ok(!MARKS.sideways.tubes.some(t => t.col === '#eaf0ff'), 'no white block (the rejected sketch\'s window)');
+    assert.deepEqual(MARKS.sideways.tubes.map(t => t.col), ['#fff4ea', '#ff2a3a', '#b8b0a8'], 'SIDEWAYS: the white plate · the red chevrons · the grey post');
+    assert.equal(MARKS.sideways.tubes[0].d, 'M14 30 H86 Q92 30 92 36 V64 Q92 70 86 70 H14 Q8 70 8 64 V36 Q8 30 14 30 Z');
+    assert.equal(MARKS.sideways.tubes[1].d, 'M24 39 L35 50 L24 61 M43 39 L54 50 L43 61 M62 39 L73 50 L62 61');
+    assert.equal(MARKS.sideways.tubes[2].d, 'M50 70 V92');
+    for (const t of MARKS.sideways.tubes) {
+      const n = t.d.match(/-?\d+(\.\d+)?/g).map(Number), half = (t.w || MARKS.sideways.w) / 2;
+      assert.ok(Math.min(...n) - half >= 0 && Math.max(...n) + half <= 100, `SIDEWAYS ${t.col}: inside the box with its width — nothing clipped`);
+    }
+    assert.ok(!MARKS.sideways.tubes.some(t => t.col === '#2f5bff' || t.col === '#ff8a1a'), 'BACKFIRE retired: no blue car, no flame');
+    assert.equal(MARKS.sideways.tubes[0].o, '#ff2a3a', 'by day the white plate wears a red edge (FREEFALL’s ball’s way) — else it vanishes on the cream');
+    assert.match(markSvg({ id: 'sideways' }, 'm', true), /stroke:#ff2a3a;fill:none;stroke-width:9;/, '… drawn under the plate, 3 wider');
   }
 });
 
