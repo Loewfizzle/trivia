@@ -2350,3 +2350,11 @@ range request of the song playing — is a use; the index: META `/__ause`), the 
 `tests/integration/sw-audio-cap.mjs` (Chromium, the worker's local-only rig `ns:test-audio-cap`) · the harbor `mediacut` group.
 `tests/integration/audio-cut.mjs` is FLAKY on the Beelink on the code before AND after this pass (one of its 33 checks red in 5 of 10 runs
 before, 3 of 10 after — a timing measure in headless Chromium): read it over several runs, never one.
+
+## A GAME's OWN MUSIC (SIDEWAYS P5B, Dec 6)
+A cartridge may play its OWN songs in its view: its `ownMusic(game)` (contract.js) → `app.js#musicFor` plays NOTHING while it is true — the
+match AND its podium (no victory fanfare over a song still playing under the end screen; THE DROP's `ownMusic`, for a game). SIDEWAYS's
+player (`js/games/sideways/drive-music.js`): ONE AudioBuffer voice looping a PADDED window on the sample (the file = the loop + 0.5 s of its
+own tail / head either side — no MP3 gap whatever the decoder keeps), plugged into `music.js#musicInput()` (the shared low-pass → the MUSIC
+bus, so MUSIC ON / HEAR THE HARBOR / ALL OFF + the volume apply), the dips through its own hands (the party songs' `onMusicDuck` way), MUSIC
+OFF / muted = nothing fetched, decoded or played; decoded off the run, mono 32 kHz (12 MB for 96 s). docs/sideways.md "PASS 5B" → THE MUSIC.

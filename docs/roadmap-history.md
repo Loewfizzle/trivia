@@ -3110,3 +3110,12 @@ existing files (the pops, THE BIG BANG, the whoosh, the fall; the music lifts + 
 NUCLEAR callout in the GL HUD, `?streak=hot|fire|nuclear` (the lab + the test page). At NUCLEAR on the hardest road at 4× CPU: 60 fps, 0
 frames over 20 ms. THE NEON MARK = CHEVRONS (a white plate, three red chevrons, a grey post — the owner's pick; BACKFIRE retired). Later:
 THE COP CHASE + YOUR BEST AS A GHOST. The whole pass: docs/games/passes/sideways-p4d.md.
+
+**SIDEWAYS — P5B: THE MUSIC + CAMERA FEEL (Dec 6, 2026).** THE BLANK SCORE (the owner's iPhone: the CORNERS count went blank after a few
+rematches) had its own cause — the podium turned the GL HUD off and the console's PLAY AGAIN kept the warm stage with it still off; a run now
+always shows its HUD. THE LOST CONTEXT is rebuilt whole (FREEFALL's way — three.js's own restore re-uploaded the HUD's emptied canvases) and the
+leaks are closed (forceContextLoss, the HUD's atlases); 15 rematches proven. THE END SCREEN became FREEFALL's (the dimmed scene, the keyed DRIFT
+logo, the board right under the stats — nothing scrolls in Safari with its toolbars). THE TILE = the CHEVRONS mark; THE BOARD's tab after
+FREEFALL's; the streak's rhythm pops silent (ONE whoosh a level). THE MUSIC: the game's own driving tracks by the look (mono 32 kHz, the padded
+seamless loop, decoded off the run; the console silent through the new `ownMusic` key; `?music=b` the backups). CAMERA FEEL: GEAR UP's zoom-out
+kick, a near miss's tiny shake, NUCLEAR's pull-in. The whole pass: docs/games/passes/sideways-p5b.md.

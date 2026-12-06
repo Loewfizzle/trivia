@@ -29,6 +29,8 @@ export const MUSIC_CREDITS = Object.freeze(Object.fromEntries(Object.entries(MUS
  */
 export function createDriveMusic({ eng, mu, set = 'a', rest = () => false, fetchFn = (u, o) => fetch(u, o), offline = null } = {}) {
   let name = '', bytes = null, got = null, buf = null, decoding = false, src = null, gain = null, mode = 'off', duck = 1, starts = 0, decodes = 0, fails = 0;
+  // (A BED — engine.js#holdBed through its hub: leaving the page stops the voice AT ONCE, back on screen it comes back WHERE IT WAS)
+  let bedOff = null, paused = false, t0 = 0, resumeAt = 0;
   const OAC = offline || (typeof OfflineAudioContext === 'function' ? OfflineAudioContext : null);
   const data = () => MUSIC_DATA[name] || null;
   const ctxNow = () => { try { return eng.getContext(); } catch { return null; } };
@@ -47,11 +49,16 @@ export function createDriveMusic({ eng, mu, set = 'a', rest = () => false, fetch
       gain = ctx.createGain(); gain.gain.value = 0.0001; gain.connect(inp);
       src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
       src.loopStart = d.at; src.loopEnd = Math.min(buf.duration, d.at + d.loop);
-      src.connect(gain); src.start(0, d.at);
+      const at = resumeAt > d.at && resumeAt < d.at + d.loop ? resumeAt : d.at;
+      resumeAt = 0;
+      src.connect(gain); src.start(0, at); t0 = ctx.currentTime - (at - d.at);
       starts++;
+      if (!bedOff && globalThis.__nsAudioBeds) bedOff = globalThis.__nsAudioBeds({ pause() { paused = true; resumeAt = posNow(); stop(0.02); }, resume() { paused = false; if (mode !== 'off' && buf && !rest() && voice()) ramp(target(), FADE_UP); } });
       return true;
     } catch { src = null; gain = null; return false; }
   }
+  /** where the voice is in its loop now (s into the file) */
+  function posNow() { const d = data(), ctx = ctxNow(); if (!src || !d || !ctx) return 0; return d.at + ((ctx.currentTime - t0) % d.loop + d.loop) % d.loop; }
   function stop(fade = FADE_STOP) {
     const s = src, g = gain, ctx = ctxNow();
     src = null; gain = null;
@@ -84,9 +91,9 @@ export function createDriveMusic({ eng, mu, set = 'a', rest = () => false, fetch
     /** OUT: down to the end screen's level — it plays on under it */
     out() { if (mode === 'off') return; mode = 'end'; ramp(target(), FADE_DOWN); },
     /** a slow check (the stage, twice a second off the frame): the site's music turned OFF / muted → stopped; back on → it comes back */
-    tick() { if (rest()) { if (src) stop(); return; } if (!src && mode !== 'off' && buf) { if (voice()) ramp(target(), FADE_UP); } },
+    tick() { if (rest()) { if (src) stop(); return; } if (!src && !paused && mode !== 'off' && buf) { if (voice()) ramp(target(), FADE_UP); } },
     stop() { mode = 'off'; stop(); },
-    end() { mode = 'off'; stop(FADE_STOP); buf = null; bytes = null; got = null; },
+    end() { mode = 'off'; stop(FADE_STOP); buf = null; bytes = null; got = null; if (bedOff) { bedOff(); bedOff = null; } },
     /** THE CAR's SOUNDS' HANDS on this voice (sfx.js — GEAR UP's + the crash's dip, HOT STREAK's lift + the sweep through the shared low-pass) */
     hands: {
       duck(level, s = 0.6) { const to = Math.max(0, Math.min(1.5, level)); if (to === duck) return; duck = to; ramp(target(), s); },

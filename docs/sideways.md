@@ -59,6 +59,9 @@ js/games/sideways/ranges.js   THE UPLOAD RANGES (P4A) — ranged(attr) (zero gar
 js/games/sideways/{index,screen,director,logic,proof,lines,meta,final,endscreen,card,share,play}.js  THE GAME (P4A — "THE GAME" below)
 api/_lib/sideways.js · sideways-play.html · css/sideways.css · tests/sideways-proof.test.mjs · tests/integration/e2e-sideways.mjs + sideways-uploads.mjs
 js/games/sideways/sound-data.js  THE SOUNDS' NUMBERS — GENERATED (scripts/build-sideways-assets.py --only=audio): seconds, loops, the hit, levels
+js/games/sideways/drive-music.js  THE MUSIC's PLAYER (P5B) — the game's own driving tracks by THE GAME LOOK: fetched after the title, decoded off the run, ONE
+                                 looping voice into the shared music input, GO / OUT levels, its duck hands (docs: "PASS 5B" → THE MUSIC)
+js/games/sideways/music-data.js  THE MUSIC's NUMBERS — GENERATED (scripts/build-sideways-assets.py --only=music) · audio/sideways/*.mp3 the songs
 js/games/sideways/world.js    THE WORLD's SHAPES (P2C) — Deco BLOCKS (one instanced unit box): THE BRIDGE's template for every stage row, the
                               six tower variants, the blocks' shaders, the windows' picture. No three.js of its own (the unit tests read it)
 sideways-lab.html · css/sideways-lab.css · assets/sideways/models/car.glb · lamp.glb · sign.glb + CREDITS.md · assets/sideways/sky/*.webp + CREDITS.md
@@ -986,6 +989,76 @@ THE SIM's table (before → after) is in "THE NUMBERS — P4C" below and in `doc
 
 ### GROUP 2 — FREEFALL's two match fixes (the inbox, from P4B's review) → docs/freefall.md "THE TWO MATCH FIXES (Dec 6)".
 
+## PASS 5B — THE MUSIC + CAMERA FEEL (Dec 6 2026 — after GO-LIVE; the owner's notes: `docs/games/plan.md` "SIDEWAYS — after GO-LIVE (Dec 6)"; the pass log: `docs/games/passes/sideways-p5b.md`)
+Nothing here changes the rules (still v6), the score or the boards. RE-PUBLISH: NO.
+
+### THE BLANK SCORE (the owner's iPhone: after a few REMATCHES the CORNERS count at the top went BLANK)
+- **ITS OWN CAUSE** (found by the new `e2e-sideways-rematch.mjs`): the podium turns the GL HUD off (`screen.js#showFinal` → `hudOff(true)`) and
+  NOTHING turned it back on — the console's PLAY AGAIN keeps the WARM stage, so every run after the first drew no score (PLAY AGAIN 1–10: 0
+  pixels of score). A run ALWAYS shows its HUD (`stage.js#go` + `toTitle` → `hudOff = false`): 4,776 pixels each time.
+- **THE LOST CONTEXT** (FREEFALL's `stage.js` way — JAYWALK's lesson): `webglcontextlost` → `preventDefault` → a WHOLE rebuild 1.5 s later
+  (or at once on `webglcontextrestored`): a fresh canvas in place, the view (`viewOpts()` — ONE place for its switches) + its pictures (warm),
+  the course reset + settled, the soft level kept, the title, the match's ghosts + the watched paint, THE GL HUD RE-CREATED + RE-BAKED from
+  the page's sources (`hudSrc()`), the sounds re-hung on the new view's bus (`makeSound()`), the upload meter; 8 tries with the no-GL line
+  between. While `lost` no picture is drawn — the run itself ticks on (the clock's). WHY a whole rebuild: three.js's own restore re-uploads
+  every texture from its source, and the GL HUD EMPTIES its canvases once uploaded (iOS counts canvas pixels) — the old code's score after a
+  loss + restore read 0 pixels (was 4,483); rebuilt: 4,062. `stage.gl()` = the tests' eyes (losses · rebuilds · lost · tries).
+- **THE LEAKS:** `destroy()` → the GL HUD disposed (its quads + atlases) + the view + `renderer.forceContextLoss()` (iOS counts every live
+  context; the parked stage after PLAY AGAIN goes the same way); `hudgl.js#bake()` → the five code tables' atlases let go with their quads
+  (8 re-bakes: textures 33 → 75 on the old code, 38 → 38 now).
+- **PROOF:** the lab's `gl` section (a loss never given back · a loss + a restore · the contexts · the re-bakes) + `e2e-sideways-rematch.mjs`
+  (10 solo PLAY AGAINs with the page's height flipped between them + a lost context mid-run; a match + 5 REMATCHES on two phones): the
+  score's own pixels after each (the same frame drawn with the HUD and without it), textures flat, ONE live WebGL context every time.
+
+### THE END SCREEN = FREEFALL's (`final.js` · `endscreen.js` · `css/sideways.css` "THE END SCREEN = FREEFALL's")
+FREEFALL's structure, spacing + order: the podium a flex column over the DIMMED SCENE (FREEFALL's veil — light at the top, dark under the
+words; was a flat 0.86 that read as a black page) · THE LOGO header = the DRIFT lettering KEYED off its black (`assets/sideways/title/
+logo-end-780 / -1170.webp` — an alpha channel baked by `build-sideways-assets.py --only=title`; no plate) at 62 vw (the lettering ~58 %) +
+SOLO / MATCH · the cause · the number · CORNERS · N PERFECTS · BEST STREAK · YOUR BEST / NEW BEST · AVG · THE END-SCREEN BOARD right under them
+· the universal foot. No winner block; no place line in a match (FREEFALL's — the block's TOP 3 + its YOU line say it). Two short tiers:
+≤ 760 pt (the logo 200, the number 56) · ≤ 680 pt (Safari's toolbars on a 390: the logo 180, PERFECTS + BEST STREAK on one line) — never the
+board's rows. NOTHING SCROLLS at 390 × 650 · 402 × 690 · 430 × 746 (Safari with its toolbars, a NEW BEST too), 375 × 667 and the phones
+(`e2e-endboard.mjs` — its `safari` section + sideways in GAMES). The share card keeps the full-size logo (`endscreen.js#CARD_LOGO_URL`).
+`tests/integration/endboard-preview.html?game=sideways` = the preview.
+
+### THE TILE · THE BOARD · THE STREAK's SOUNDS
+- **THE TILE** (`ui/game-art.js`) = the CHEVRONS mark (core/marks.js), built as HIGH RISE's + FREEFALL's: the dark violet ground, one glow
+  under each tube, the mark's own widths, centred (P5's road + car drawing came from a wrong line in its brief).
+- **THE BOARD:** SIDEWAYS's tab RIGHT AFTER FREEFALL's (`board/view.js#TABS`).
+- **THE STREAK's SOUNDS** (the owner: the constant rhythm pops were annoying): ON FIRE / NUCLEAR's rhythm pops are LOOK ONLY — the `pop`
+  event says `beat`, `sfx.js` skips it; a backfire is HEARD at its usual moments alone. A level REACHED = ONE short sound: the whoosh, lower a
+  level (`STREAK_SND.whoosh` — HOT 1 · ON FIRE 0.86 · NUCLEAR 0.72; `MIX.streakWhoosh` 0.7) — no pop / BIG BANG on a level. The flames,
+  trails, glow, heat pool + the music's lift and sweep are untouched.
+
+### THE MUSIC (`drive-music.js` the player · `music-data.js` GENERATED · `audio/sideways/` · `build-sideways-assets.py --only=music`)
+- **THE TRACKS** (Grok's delivery, `Downloads\grok\sideways\music\README.txt`): NIGHT = `night-drive` ("Chillwave Nightdrive", Bogart VGM,
+  CC BY 3.0) · DAY = `day-drive` ("happy lofi day", Tarush Singhal, CC0) · `?music=b` = the backups (`night-drive-b` "Dreamstate Synthwave",
+  CC BY 3.0 · `day-drive-b` "Summer Sound - Lofi", migfus20, CC BY 4.0) until the owner picks by ear · `?music=0` = the old shared mood music.
+- **THE BUILD:** MONO 32 kHz, 128 kbps (~1.5 MB a 96 s song) — the song is decoded WHOLE to loop on the sample: 12 MB, where a stereo 48 kHz
+  buffer would hold 37 beside the 3D scene · −16 LUFS (the night deck's level the game's mix was set against; the old day deck was a hot −8)
+  and −0.5 dB more for the night tracks' hot master · peaks under −1 dBFS (a soft limiter on the overs only) · PADDED 0.5 s a side: the loop's
+  tail before it, its head after it — ANY window of the loop's length is seamless, so a decoder's MP3 delay can never make a gap (the sounds'
+  own method); the seam is checked on the SHIPPED file, decoded back, as written + 25 ms off.
+- **THE PLAYER:** the look's song ALONE, fetched in the background once the title is up (the game never waits — a first run on slow signal
+  may start silent; the song joins at the next quiet moment) · DECODED only off the run (the title, the end — an OfflineAudioContext at
+  32 kHz, no tap needed) · ONE buffer voice looping the padded window, into the shared music input (`music.js#musicInput`: the low-pass → the
+  MUSIC bus — MUSIC ON / HEAR THE HARBOR / ALL OFF + the volume apply as to any song) · MUSIC OFF / muted = nothing fetched, decoded or
+  played (checked twice a second) · starts at GO · the car's sounds duck it through its own `hands` (GEAR UP, the crash; HOT STREAK's lift;
+  the sweep through the shared low-pass) · at OUT it drops to `END_LEVEL` 0.3 and plays on under the end screen — the next GO = the SAME voice
+  back up (PLAY AGAIN flows straight in).
+- **THE CONSOLE:** a new cartridge key `ownMusic(game)` (contract.js, docs/cartridge.md) — `app.js#musicFor` plays NOTHING while it says
+  so, the podium's fanfare included (THE DROP's `ownMusic`, for a game).
+- **THE CREDITS:** the owner's exact lines on the site's credits sheet (`ui/credits.js`) + the lab's panel; `audio/sideways/CREDITS.md`.
+- **THE NUMBERS:** the lab's `music` section — each look + `?music=b` + `?music=0`; nothing fetched or decoded while the car drives; a
+  ghost's run WITH the music on at 4× CPU, @3: 60 fps median, 1 frame of 1,181 over 20 ms, nothing compiled or decoded.
+
+### CAMERA FEEL (subtle — `view.js#CAM_FEEL` + `camKick`)
+GEAR UP = a small zoom-out kick (the camera 6.5 % further, up in 0.1 s, eased back by 0.6 s) · a NEAR MISS = a tiny shake (0.32 m ≈ a few
+px at 390, gone inside 0.25 s, its own 0.6 s cooldown) · NUCLEAR reached = a short pull-in (7.5 %, back over 0.8 s). View-only, read off the
+drawn record (the gears · the near misses · the streak's level), zero garbage, never the HUD (its own pass), never the share card's frame;
+reduced motion, the site's **Reduced effects** + the calm camera = none of it (`view.feel()` at each run's start). The road ahead stays in
+view (the lab's `camera` section: the next corner on screen every frame).
+
 ## HOT STREAK (P4D — `streak.js` the count (PURE) · `fx.js` the look · `sfx.js` + `sounds.js` the sound · `hudgl.js` the HUD; the owner's notes: `docs/games/plan.md` "SIDEWAYS — HOT STREAK + THE ICON (Dec 6)")
 **FUN, NOT DIFFICULTY — LOOK + SOUND ONLY.** Never the speed, never the score (CORNERS), never the hash, the proof's verdict or a board.
 **Still rule set v6** (the near miss was already an integer engine event: P4C's `K.nm`).
@@ -1507,8 +1580,8 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   (TAP TO DRIVE · DRIVE AGAIN · WATCH's next car; the podium's own `data-pad` marks first), **B** = the kit's (back). Its quiet line
   (🎮 CONNECTED) never while a car is driven. **THE CONTROLLER MARK** on its cartridge (`metas.js` `CONTROLLER: true`).
 
-## WHAT IS NOT BUILT (P5 — the go-live built the tile, THE BOARD's tab, the smoke start, THE SWITCH ON + the card's flames; these wait)
-THE DAILY (via the DAILIES chat) · THE COP CHASE · YOUR BEST AS A GHOST (solo) · OBSTACLES (later, maybe) · JET FLY-BYS (on hold).
+## WHAT IS NOT BUILT (P5B — the owner, Dec 6: next THE GARAGE; then these)
+THE GARAGE (paints + underglow through the site's unlocks — NEXT) · THE DAILY (via the DAILIES chat) · YOUR BEST AS A GHOST + THE COP CHASE · the day look + a rare night rain stage · OBSTACLES (later, maybe) · JET FLY-BYS (on hold).
 
 ## THE RULES FROM CLAUDE.md (moved Dec 4 — P3B, the file's size: the text CLAUDE.md held, verbatim)
 - SIDEWAYS (not in GAMES — the lab): the engine PURE + INTEGERS ONLY (the direction table is BAKED); a run = seed + its table + its input events (TWO THUMBS, the only steering); PERFECT is the ENGINE's (the result, never the taps — in the replay + the hash); a corner's radius ≥ 1.15 × the car's own circle + THE ACE never out; a glow TWIN carries its original's world matrix in BOTH matrices + has ITS OWN material; `sky-data.js` is GENERATED; the car's CC BY credit ships with it; THE WORLD stands where `scenery.js` (PURE) says — f(the course); THE FIRE (`fx.js`) is a VIEW — ONE sprite pool + ONE ribbon mesh, nothing over the road ahead, the sounds hang on ITS EVENTS (`fx.on`); THE NEON = a PAIR from the seed (`neonAt`, a tested table a sky; the title's a warm one), every neon a UNIFORM → docs/sideways.md.
