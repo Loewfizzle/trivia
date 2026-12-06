@@ -362,11 +362,12 @@ ${glow('sw-glow', 2.4)}</defs>
 <path d="M7 126C13 82 75 74 69 -6" stroke="#ff5a2a" stroke-width="7" opacity="0.55" filter="url(#sw-glow)"/><path d="M7 126C13 82 75 74 69 -6" stroke="#ff6a2a" stroke-width="3.4"/>
 <path d="M41 126C47 86 109 82 103 -6" stroke="#ffd23c" stroke-width="7" opacity="0.55" filter="url(#sw-glow)"/><path d="M41 126C47 86 109 82 103 -6" stroke="#ffe066" stroke-width="3.4"/></g>
 <g fill="#fff" opacity="0.18"><circle cx="34" cy="98" r="6"/><circle cx="27" cy="106" r="7.5"/><circle cx="42" cy="104" r="5"/></g>
-<g transform="translate(50 72) rotate(-58)">
+<g transform="translate(47 70) rotate(-58) scale(1.32)">
 <path d="M-2 13l-3 9M2 13l3 9" stroke="#ff9a2a" stroke-width="4" stroke-linecap="round" opacity="0.6" filter="url(#sw-glow)"/>
 <path d="M-2.6 13.5l-1.6 6M2.6 13.5l1.6 6" stroke="#ffd36a" stroke-width="2.2" stroke-linecap="round"/>
-<path d="M-8 -14h16l1.5 26h-19z" fill="#ff3ec8" stroke="#ff9ce6" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M-6 -15h12l3.5 27h-19z" fill="#ff3ec8" stroke="#ff9ce6" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="M-5.5 -6h11l1 9h-13z" fill="#1a0b2e"/>
+<path d="M-4.4 -5.2h8.8" stroke="#ff9ce6" stroke-width="0.9" opacity="0.8"/>
 <path d="M-6.5 11.5h4M2.5 11.5h4" stroke="#ff2a3a" stroke-width="2.4" stroke-linecap="round"/>
 <path d="M-6 -13.5h3.4M2.6 -13.5h3.4" stroke="#fff7d6" stroke-width="2" stroke-linecap="round"/></g></svg>`;
 

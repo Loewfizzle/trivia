@@ -1414,7 +1414,7 @@ if (want('p5')) {
         const s = window.__sw, cv = s.shot(960, 620);
         if (!cv) return null;
         const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
-        let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 225 && d[i + 1] > 70 && d[i + 1] < 215 && d[i + 2] < 140) n++;
+        let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 225 && d[i + 1] > 70 && ((d[i + 1] < 215 && d[i + 2] < 140) || (d[i + 1] > 235 && d[i + 2] > 200))) n++;   // (warm OR white-hot: by night the burst flares white — P5 refine)
         const C = await import('/js/games/sideways/card.js'), res = s.result();
         const card = await C.cardFor({ corners: res.corners, perfects: res.perfects, look: s.view.info().look }, cv);
         return { warm: n, shot: cv.toDataURL('image/png'), card: q ? '' : card.toDataURL('image/png'), cw: card.width, ch: card.height, sprites: s.fx.stats().alive };
@@ -1425,7 +1425,7 @@ if (want('p5')) {
       noErrors(t, `THE CARD ${l}${q}`);
       await t.close();
     }
-    ok(warm.burst > warm['&cardburst=0'] + 400, `THE SHARE CARD's BURST (${l}): the exhaust flames in the hero frame — ${warm.burst} warm pixels vs ${warm['&cardburst=0']} without (?cardburst=0)`);
+    ok(warm.burst > warm['&cardburst=0'] + 1500, `THE SHARE CARD's BURST (${l}): the exhaust flames in the hero frame — ${warm.burst} warm + white-hot pixels vs ${warm['&cardburst=0']} without (?cardburst=0)`);
   }
 }
 

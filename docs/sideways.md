@@ -1,6 +1,7 @@
 # SIDEWAYS — the game's doc
 
-**A HIDDEN CARTRIDGE (P4A, Dec 4 2026) — THE OWNER'S LIVE TEST ONLY; THE SWITCH OFF (judged, never counted).** P1 – P3B built THE FEEL
+**PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
+(Before it: A HIDDEN CARTRIDGE from P4A, Dec 4 — THE OWNER'S LIVE TEST only.) P1 – P3B built THE FEEL
 LAB; P4A = THE GAME: SOLO (the stage shared by the lab, /sideways-play + the cartridge; the proof `sw`; the judge; the end screen; the share
 card; THE NEON MARK). 4B = THE MATCH (ghosts on one road, spectate, the settle) + THE CONTROLLER. The owner's decisions: `docs/games/plan.md` "SIDEWAYS (Dec 3)" + "SIDEWAYS — the owner's
 decisions after P1 (Dec 3)" + "SIDEWAYS — the owner's verdict after P2A (Dec 3)" + "… after P2B (Dec 4)" + "SIDEWAYS — the owner's
@@ -9,6 +10,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| P5 — GO-LIVE | Dec 6 2026 | `docs/games/passes/sideways-p5.md` | **GO-LIVE** (playable for everyone, NEW for 14 days; SIDEWAYS_COUNTS ON — the kill switch kept; THE BOARD's tab `sideways-solo`; the weekly goal from Dec 7; THE TILE; the city's sign SIDE / WAYS + its day paint + THE WEEK REMEMBERS) · **THE FIXES:** HOT STREAK holds through a corner not perfect · GEAR UP +6 dB the default · THE SHARE CARD's BURST · THE BRIDGE AHEAD (0 frames over 64 KB) · CARS UNDER THE SCORE · FREEFALL's two match fixes |
 | P4D — HOT STREAK + THE NEW ICON | Dec 6 2026 | `docs/games/passes/sideways-p4d.md` | **HOT STREAK** (`streak.js` — PURE + INTEGERS, stepped by `engine.js#tick`: +1 a PERFECT or a NEAR MISS · a corner not perfect = one level down · a scrape = 0 · HOT 3 · ON FIRE 6 · NUCLEAR 10; LOOK + SOUND ONLY — never the hash, the score, the boards; still rule set v6) · its look (the exhaust flame, the trails, the rhythm's pops, the flame trail, THE BURST + the heat pool) + sound (the pops, THE BIG BANG, the whoosh, the fall; the music lifts + a low-pass sweep) + the GL HUD's STREAK n + the callouts · `?streak=hot\|fire\|nuclear` · the end screen's BEST STREAK (the judge's row `s`) · **THE NEON MARK = CHEVRONS** (BACKFIRE retired) |
 | P4C — TRAFFIC + THE MEANER CURVE | Dec 5 2026 | `docs/games/passes/sideways-p4c.md` | **rule set v6**: TRAFFIC (`traffic.js` — slower cars in the three lanes, a rigid seeded pattern a stage: THE GAP RULE, ENTRY / EXIT / THE PRUNE, HIT A CAR = OUT `car`, THE NEAR MISS — feel only) · THE MEANER CURVE (a faster start, bigger first GEAR UPs, hairpins + S-bends sooner; v5's rows kept to judge an old run) · the cars on screen (`cars.js` — Kenney's four + the box truck, instanced, lit by night, pastel by day, the fade, the jolt) · the near miss + the car hit in THE FIRE + four sounds · THE LINE PLAN (the bots weave) · `?traffic=0` |
 | P4A — THE GAME: SOLO | Dec 4 2026 | `docs/games/passes/sideways-p4a.md` | **THE HITCH HUNT** (`?fps=2` THE BREAKDOWN + THE UPLOAD METER; the A/B switches `?road=static · ?skid=0 · ?trails=0 · ?fx=0 · ?fire=0 · ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0`; THE ROAD'S RING — a window's move writes its 8 new samples, never the window; ranged uploads for the sprites, the ribbons, the blocks: **87 → 3 KB a frame by night, 59 → 2.5 by day**) · the new GEAR UP (car sounds under the engine; `?gear=`) · the lab's SOUND ON / OFF · **THE STAGE** (`stage.js` — the lab's loop, shared) · THE HIDDEN CARTRIDGE (`index.js` · `screen.js`) · THE NEON MARK (BACKFIRE) · /sideways-play · THE PROOF (`sw`) + THE JUDGE (`api/_lib/sideways.js`) + THE HOLD (SW_HOLD) + THE COPYCAT (ready for 4B) + THE SWITCH OFF · the board `sideways-solo` + AVG · THE END SCREEN + THE SHARE CARD · HOW TO PLAY + the credits |
@@ -926,6 +928,64 @@ meanness back (a corner a few degrees gentler, the deck 6.2 m at the end, P4B 5.
 
 THE SIM's table (before → after) is in "THE NUMBERS — P4C" below and in `docs/games/passes/sideways-p4c.md`.
 
+## GO-LIVE (P5 — Dec 6 2026; the owner's notes: `docs/games/plan.md` "SIDEWAYS — GO-LIVE (Dec 6)"; the pass log: `docs/games/passes/sideways-p5.md`)
+**SIDEWAYS IS PLAYABLE FOR EVERYONE AND COUNTS.** FREEFALL's go-live is the model, item by item.
+- **THE TWO FLIPS:** `config.js` `playable: true, live: '2026-12-06'` (no `preview` — NEW on top of the shelf from the 4 am line of Dec 6 for 14
+  days, never a TEST) · `api/_lib/sideways.js#SIDEWAYS_COUNTS = true` (**the kill switch**: `false` there brings back the would-count path; the
+  emulators' flip `testSidewaysCounts` is two-way — `server.test` + `e2e-sideways` run the OFF path by forcing `false`). A solo run + a match
+  count through THE JUDGE only (the server's replay of the `sw` node): XP, THE ONE DAILY STREAK, the wins, the solo XP cap as the other games
+  — never a client-written score.
+- **THE BOARD:** its tab `sideways-solo` (MOST CORNERS · CORNERS, AVG from the 5th run over 14 days) at the tab row's RIGHT END (as FREEFALL's
+  was at its go-live — the row scrolls); `HIDDEN_TABS` empty. **THE END-SCREEN BOARD** fills (`END_BOARD` — GLOBAL TOP 10 · ☐ FRIENDS ONLY; a
+  match: THIS MATCH). The end screen's WOULD COUNT line is gone with the switch: the real lines (+XP, YOUR BEST / NEW BEST, AVG, the streak).
+- **THE WEEKLY GOAL:** `boards.js#GOAL_FROM.sideways = 'w20261207'` — in from the Monday 4 am line (a mid-week join would re-roll the week's
+  featured game).
+- **THE TILE** (`ui/game-art.js` SIDEWAYS): the night road — the elevated highway curving up between its orange (left) + yellow (right) neon
+  barriers, the violet lane dashes — and THE CAR drifting across it (the pink wedge turned well off the road's line, red tail lamps, two exhaust
+  flames + a puff of tyre smoke). One glow, bold shapes — read at 58 pt on the shelf, by day + night.
+- **THE CITY:** on the signs at once (no SIGN HOLD — the sign is drawn from the CHEVRONS mark): **SIDE / WAYS** stacked (`SIGN_SPLIT` — every
+  8-letter name's way), its violet (`SIGN_ACC`, `LOGO_ACC`), its **day face PAINT** (`signs.js#DAY_PAINT`: cream letters on a sun-faded deep
+  violet enamel, gold leaf). **THE WEEK REMEMBERS** (`harbor-neon.js#assignSigns` → `assignNight`): seven names on four signs — the week's
+  rotation alone let a game sit out a whole week (the hotel blade's pick + the blade's weekly game shift it) — so the nights before tonight in
+  this week are laid first (pure: every phone the same) and a roof takes a name NOT YET UP this week before any other. A year of nights at 390 /
+  402 / 430: every playable game up every week (`tests/city-b-signs.test.mjs`).
+- **THE END NEON's violet** `#a874ff` (4.96 : 1 on the night veil; `#9a5cff` read 4.02 — `tests/city-part2-endneon.test.mjs`).
+- **/sideways-play + /sideways-lab STAY** (unlisted, noindex — the owner's A/B; the test page's TEST PAGE — NOTHING COUNTS YET never counts).
+- **THE PER-GAME BUDGET** 430 → 450 KB (named: 29 modules / 433 KB with group 0's pieces — no new module).
+
+### GROUP 0 — THE FIXES (P5)
+- **HOT STREAK FIX** (`streak.js` — the owner's run: 18 PERFECTS in 37 corners → BEST STREAK only 3; P4D's level-drop wiped every streak at
+  HOT): a corner NOT perfect now **HOLDS** the count; a PERFECT or a NEAR MISS = +1; a SCRAPE = 0. The levels stay 3 · 6 · 10. The owner's run
+  now = BEST STREAK 18 (a unit pin). THE BOTS (180 s): great p50 **12** (NUCLEAR 17 / 20) · decent p50 **8** (ON FIRE 15 / 20, NUCLEAR 6 / 20) ·
+  a first-timer p50 **3** (HOT 10 / 20, ON FIRE 1 / 20) · the ace p50 55. Node = Chromium = WebKit (`sideways-cross.mjs`). Still rule set v6.
+  (fx.js's LOST puff now only follows a scrape's SNUFF.)
+- **GEAR UP +6 dB THE DEFAULT** (`sounds.js` MIX: every GEAR UP level × 1.995 — `gear` 3.67 · `gearB` 4.59 · `gearBlow` 1.74 · `gearBlowAlone`
+  3.19 · `gearBang` 2.19). Through THE PHONE-SPEAKER MODEL: the upshift **−7.0 dB** vs the engine's −31.7 at full speed (**+24.7 dB** over it; P4B
+  +18.7) · THE BIG BANG −7.2 phone; the peaks go over full scale — the soft limiter rounds them. The engine's dip (0.32, 0.6 s) + THE BIG BANG on
+  the gear tick unchanged. `?gearvol=` moves it FROM THE DEFAULT (−6 = P4B's level).
+- **THE SHARE CARD's BURST** (`fx.js#heroBurst`): the hero frame's car gets THE BIG BANG's backfire + the exhaust flame + NUCLEAR's tail burst +
+  the heat pool — the game's own emitters, born 0.05 s before the frame (they catch it flaring), the car held still; the pool, the dice + the
+  clocks put back after the one render (the whole pool re-sent once — at the END only). The shot's camera + crop now centre the car + its burst
+  (`SHOT_TAIL` 1.6 m behind its middle — P4A's look-ahead put a drifting car against a side, its tail off the card). Both looks, 1080 × 1350 (the
+  lab E2E's `p5`: warm pixels night 8,991 vs 6,823 without · day 1,767 vs 0). `?cardburst=0` = P4A's plain car (the A/B).
+- **THE BRIDGE AHEAD** (`view.js` — the owner's iPhone: the big frames were a new bridge's copy, 85 – 132 KB once a stage): while no bridge
+  stands in the window the NEXT one is found ahead on the course (`pb`, 96 samples a frame — f(the course), the same bridge commit() lays) and
+  its stage row's template goes to the GPU **48 blocks a frame** (≈ 5 KB) — the mesh drawn with NO instance meanwhile (three.js uploads what a
+  drawn mesh carries; zero instances = no draw call); the frame the bridge enters the window only shows it. Missed (sent in its own frame) =
+  `info().bridgeAhead.missed` — 0 in every run measured. `?bridge=old` = P2C's one-frame copy (the A/B).
+  | 60 s of a ghost, 390 × 844 @3 (`sideways-uploads.mjs`) | night: KB a frame · the most · frames over 64 KB | day |
+  | --- | --- | --- |
+  | P4D (before) | 4.29 · 121.6 KB · **2** (ticks 581 + 2950: the bridges, 122 / 94 KB) | 3.31 · 120 KB · **2** |
+  | P5 (after) | 4.27 · 62.4 KB · **0** | 3.29 · 60.5 KB · **0** |
+  The biggest frames left (40 – 55 KB, every ~0.8 s) are THE TOWERS THROUGH THE CLOUDS' re-lay at each 20 m slot (the whole skyline copied:
+  its matrices are the window's) — under the 64 KB line; named, not rebuilt (the hunt stops — the owner).
+- **CARS UNDER THE SCORE** (`cars.js#HUD_GLSL` — the traffic, its lamps + the ghosts): the score's block (the number, CORNERS, the tally, the
+  STREAK line — the GL HUD's own sources, measured at its bake: a quiet moment, never a frame) + 6 px of air is a uniform box on the picture;
+  per pixel a car eases out over a 28 px edge to **20 %** deep under it (the traffic's screen-door thins, a lamp dims, a ghost's alpha drops) —
+  never a hard pop; the score reads first. `view.scoreBox()` · `view.hudFade()` (the tests' eyes).
+
+### GROUP 2 — FREEFALL's two match fixes (the inbox, from P4B's review) → docs/freefall.md "THE TWO MATCH FIXES (Dec 6)".
+
 ## HOT STREAK (P4D — `streak.js` the count (PURE) · `fx.js` the look · `sfx.js` + `sounds.js` the sound · `hudgl.js` the HUD; the owner's notes: `docs/games/plan.md` "SIDEWAYS — HOT STREAK + THE ICON (Dec 6)")
 **FUN, NOT DIFFICULTY — LOOK + SOUND ONLY.** Never the speed, never the score (CORNERS), never the hash, the proof's verdict or a board.
 **Still rule set v6** (the near miss was already an integer engine event: P4C's `K.nm`).
@@ -935,10 +995,10 @@ THE RULES (`streak.js#streakStep`, after every engine step — `engine.js#tick` 
 | event | the count |
 | --- | --- |
 | a PERFECT (the engine's `K.pf`) · a NEAR MISS on a car (`K.nm`) | **+1** each |
-| a corner whose exit was judged NOT perfect (`K.pj` − `K.pf` — `pj`, P4D: the exits judged, never in the hash) | down to **the START of the level below** — 7 → 3 · 4 → 0 · 12 → 6 · 2 → 0 |
+| a corner whose exit was judged NOT perfect (`K.pj` − `K.pf` — `pj`, P4D: the exits judged, never in the hash) | **HOLDS** (P5 — THE HOT STREAK FIX; P4D dropped it to the start of the level below: the owner's 18 PERFECTS in 37 corners gave BEST STREAK 3) |
 | a BARRIER SCRAPE: the car's outermost corner within **10 cm** of the barrier (its foot 1.6 m past the edge line — `view.js#SHOULDER`; the MODEL's half box 2.75 × 1.4 m turned by the nose's angle off the road — fx.js's sparks' own test, in whole numbers) | **0** — once a scrape; the next only after the car is 42 cm clear (the sparks' hysteresis). Never on the tick the run ends (that is THE CRASH) |
 
-One tick: the gains first, then a drop, then a scrape (a fault has the last word). **THE LEVELS** (`tuning.js#STREAK.at`): **HOT ≥ 3 ·
+One tick: the gains first, then a scrape (a fault has the last word). **THE LEVELS** (`tuning.js#STREAK.at`): **HOT ≥ 3 ·
 ON FIRE ≥ 6 · NUCLEAR ≥ 10.** BEST STREAK = the run's highest count — `resultOf(R).streak`, the judge's answer (`judgeNode` → `streak`),
 the host's judged row `s` (solo + match: the end screen's line — **the server's own rows never carry it**: `serverRow` · `matchRow`).
 Live = replayed, tick for tick (a refresh, a catch-up of many ticks a frame, THE HOLD's way back); Node = Chromium = WebKit
@@ -1447,9 +1507,8 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   (TAP TO DRIVE · DRIVE AGAIN · WATCH's next car; the podium's own `data-pad` marks first), **B** = the kit's (back). Its quiet line
   (🎮 CONNECTED) never while a car is driven. **THE CONTROLLER MARK** on its cartridge (`metas.js` `CONTROLLER: true`).
 
-## WHAT IS NOT BUILT (P4B — THE GAME: SOLO + THE MATCH + THE CONTROLLER are; these wait)
-the tile (`ui/game-art.js`) + THE BOARD's tab + the smoke start (the go-live) · THE SWITCH ON (the go-live) · flames in the share card's hero
-frame · OBSTACLES + BEST STREAK (later, maybe) · JET FLY-BYS (on hold).
+## WHAT IS NOT BUILT (P5 — the go-live built the tile, THE BOARD's tab, the smoke start, THE SWITCH ON + the card's flames; these wait)
+THE DAILY (via the DAILIES chat) · THE COP CHASE · YOUR BEST AS A GHOST (solo) · OBSTACLES (later, maybe) · JET FLY-BYS (on hold).
 
 ## THE RULES FROM CLAUDE.md (moved Dec 4 — P3B, the file's size: the text CLAUDE.md held, verbatim)
 - SIDEWAYS (not in GAMES — the lab): the engine PURE + INTEGERS ONLY (the direction table is BAKED); a run = seed + its table + its input events (TWO THUMBS, the only steering); PERFECT is the ENGINE's (the result, never the taps — in the replay + the hash); a corner's radius ≥ 1.15 × the car's own circle + THE ACE never out; a glow TWIN carries its original's world matrix in BOTH matrices + has ITS OWN material; `sky-data.js` is GENERATED; the car's CC BY credit ships with it; THE WORLD stands where `scenery.js` (PURE) says — f(the course); THE FIRE (`fx.js`) is a VIEW — ONE sprite pool + ONE ribbon mesh, nothing over the road ahead, the sounds hang on ITS EVENTS (`fx.on`); THE NEON = a PAIR from the seed (`neonAt`, a tested table a sky; the title's a warm one), every neon a UNIFORM → docs/sideways.md.

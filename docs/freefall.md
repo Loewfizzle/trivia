@@ -52,8 +52,19 @@ daily-ready only; its seed will come from the daily module's server-sealed day s
 | THE WRAP (the last pass) | Nov 30 2026 | `docs/games/passes/freefall-wrap.md` | THE CORNER (the GL HUD never measured from a page that can't be) · a match's LAST 10 s (the big clock, a tick, THE BELL) · THE HELD WINNER (FREEFALL · JAYWALK · HIGH RISE) |
 | FREEFALL ENDLESS | Dec 1 2026 | `docs/games/passes/freefall-endless.md` | THE DEEP ROW (every mode endless) · THE TRENCH RAMP past 360 (the far gap · red round the gap · faster moving red) · THE CEILING 30:00 · the match settles at the last out · the daily's try names its set · the clock gone · THE BOTTOM a pass-through moment · HOW TO PLAY's line · a held run says YOUR SCORE IS BEING CHECKED |
 | FREEFALL LONE ROOM | Dec 2 2026 | `docs/games/passes/freefall-lone-room.md` | TRUSTED SCORING — A RUN ALONE IN A ROOM: a match where only one player played → the proven run = a proven SOLO run (the board, THE AVERAGE, the cards; no win); THE HOLD + THE DAILY CEILING still apply; JAYWALK + HIGH RISE too |
+| THE TWO MATCH FIXES (in SIDEWAYS P5) | Dec 6 2026 | `docs/games/passes/sideways-p5.md` | a match's rule set from an ALLOW-LIST (deep) + the host re-scores on the nodes' `rs` · Call the Winner: a refused row is OUT — "THE TWO MATCH FIXES" below |
 | FREEFALL CLOUD FIX | Dec 2 2026 | `docs/games/passes/freefall-cloud-fix.md` | the cloud /api job red since FREEFALL ENDLESS: two server.test fixtures built nodes naming no set (= an old phone's classic run, refused in a deep match) — they name `rs` now, as a phone does · the JAYWALK cases' `cv: 2` nodes, due red at v3 (Dec 3 09:00 UTC), move the v3 switch past themselves · no game code changed |
 | THE FIX PASS B — SPEED BY EXPERIMENT + THE MATCH + STABILITY | Nov 27 2026 | `docs/games/passes/freefall-fixb.md` | THE SPIKE RULE steps down only if it HELPS · `?fps=2` THE BREAKDOWN · THE A/B SWITCHES (`?bloom=0 · ?fx=0 · ?wall=0 · ?ghosts=0 · ?smooth=0`) · SMOOTH MOTION (the tower at the real time) · a lost context keeps the rivals · a yielded tab never writes proof · S1 the re-score · S6 leavers · S7 lost phones · S8 not in the run · S9 the podium's fallback · S15 the clock after a lock · the finish card zoomed in · LAST ONE STANDING's two lines |
+
+## THE TWO MATCH FIXES (Dec 6 — done in SIDEWAYS P5, from the inbox: SIDEWAYS P4B's fresh-eyes review found both in SIDEWAYS's copies)
+1. **A MATCH's RULE SET FROM AN ALLOW-LIST** (`match.js#MATCH_RULES = ['deep']` · `MATCH_RULES_OK`): `matchRules` took ANY known set THE FIRST
+   GO's player named — a first GO from a phone still on an old deploy naming `classic` made the match classic, and every honest node (`deep`)
+   was refused `rules`. Now a first GO naming an old set (or one nobody knows) = the default `deep`: the old phone's own node is the one refused.
+   **The host re-scores on the nodes' set:** `director.js#finalPatch` treats a moved `rs` like a moved seed / playAt (the host fixed `rs` at the
+   count, before the first GO's `rs` landed — the server reads the nodes) and writes it in the patch; `startOf`'s fallback carries the game's `rs`.
+2. **Call the Winner: a REFUSED row is OUT** (`match.js#scoreCalls`): a row the judge refused (a copy, another rule set, THE THUMB — `bad`,
+   `e` −1) counted as "still in" — it could be called and it raised the bonus. Now it is never called, never counted in the bonus's "still in".
+Pinned by `tests/freefall-match-fixes.test.mjs` (+ `freefall-fixc`'s N7: a first GO naming classic → the match is deep); e2e-freefall FAST.
 
 ## ENDLESS (FREEFALL ENDLESS, Dec 1 — `docs/games/passes/freefall-endless.md`; the owner: `docs/games/plan.md` "FREEFALL — ENDLESS")
 The owner: "the one time someone gets to 400, the game must not end because of an arbitrary rule." **Every mode ends only at the player's

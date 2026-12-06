@@ -276,7 +276,7 @@ G('room', async () => {
   await waitFor(q, "!!document.querySelector('.sh.options')", 'the options', 8000).catch(() => {});
   await ev(q, "document.querySelector('.sh.options .btn-primary').click()");
   const started = await waitFor(q, "window.__arcade.state.meta && window.__arcade.state.meta.status === 'playing'", 'the game starts', 15000).then(() => true, () => false);
-  ok(gs.n === 6 && gs.t === 'PICK A GAME' && started,   // (THE GO-LIVE PASS: + JAYWALK · HIGH RISE's GO-LIVE: + HIGH RISE · FREEFALL's GO-LIVE: + FREEFALL — six playable)
+  ok(gs.n === 7 && gs.t === 'PICK A GAME' && started,   // (THE GO-LIVE PASS: + JAYWALK · HIGH RISE's GO-LIVE: + HIGH RISE · FREEFALL's GO-LIVE: + FREEFALL · SIDEWAYS's GO-LIVE, Dec 6: + SIDEWAYS — seven playable)
   `PLAY (the host): PICK A GAME (${gs.n} playable) → its options → INITIATE — today's start path (${started ? 'playing' : 'not started'})`);
   await A.ctx.close(); await B.ctx.close();
   log('room', 'done');

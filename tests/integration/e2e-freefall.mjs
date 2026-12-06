@@ -111,11 +111,12 @@ try {
   ok(await P.ev("import('/js/config.js').then(c => c.isPlayable('freefall') && !c.isOwnerTest('freefall') && c.GAMES.some(g => g.id === 'freefall' && g.playable && !g.preview && g.live === '2026-11-28'))"), 'a stranger: FREEFALL is PLAYABLE — no owner, no TEST (THE GO-LIVE)');
   await P.tap('.nd-tab-play');
   ok(await P.waitFor("!!document.querySelector('.nd-shelf-sheet.is-in .nd-shelf-row[data-game=\"freefall\"]')", 6000), 'a stranger: the dock\'s PLAY → THE GAMES SHELF lists FREEFALL');
-  const row1 = await P.ev("(() => { const r = [...document.querySelectorAll('.nd-shelf-row')]; const f = document.querySelector('.nd-shelf-row[data-game=\"freefall\"]'); return { first: r[0] === f, text: f.textContent, n: r.length, isNew: !!f.querySelector('.gm-new') }; })()");
-  ok(row1.n === 6 && !/TEST/.test(row1.text), `… six playable games — FREEFALL never · TEST ("${row1.text.replace(/\s+/g, ' ').trim()}")`);
+  const row1 = await P.ev("(() => { const r = [...document.querySelectorAll('.nd-shelf-row')]; const f = document.querySelector('.nd-shelf-row[data-game=\"freefall\"]'); return { first: r[0] === f, second: r[1] === f, text: f.textContent, n: r.length, isNew: !!f.querySelector('.gm-new') }; })()");
+  ok(row1.n === 7 && !/TEST/.test(row1.text), `… seven playable games (SIDEWAYS's GO-LIVE, Dec 6) — FREEFALL never · TEST ("${row1.text.replace(/\s+/g, ' ').trim()}")`);
   // (NEW from its go-live STREAK DAY — the 4 am line of Nov 28 — for 14 days: HIGH RISE's rule; before 4 am the day is still Nov 27)
   const freshNow = isNew('2026-11-28', dayKeyOf(streakDay(Date.now())));
-  if (freshNow) ok(row1.first && row1.isNew, `… on TOP with NEW (its first 14 days from its go-live, Nov 28)${row1.isNew ? ' · NEW' : ''}`);
+  const above = isNew('2026-12-06', dayKeyOf(streakDay(Date.now())));   // (SIDEWAYS's GO-LIVE: the newer NEW game sits above it)
+  if (freshNow) ok((above ? row1.second : row1.first) && row1.isNew, `… on TOP with NEW (its first 14 days from its go-live, Nov 28 — under SIDEWAYS while that is NEW too)${row1.isNew ? ' · NEW' : ''}`);
   else ok(!row1.isNew, `… not NEW yet / any more: the streak day is ${dayKeyOf(streakDay(Date.now()))} (NEW from the 4 am line of Nov 28 for 14 days)`);
   await P.shot('golive-stranger-shelf.png');
   await sleep(450);   // (the shelf sheet's first moment drops a tap)

@@ -1,8 +1,8 @@
 # NEON SPEAKEASY — developer guide
 
-Mobile-first multiplayer party games (2–8 players, one phone each). Seventeen games, **SIX PLAYABLE** (+ SIDEWAYS, hidden): PRISM DROP, OVERCLOCK, HOLD'EM, JAYWALK, HIGH RISE, FREEFALL
+Mobile-first multiplayer party games (2–8 players, one phone each). Seventeen games, **SEVEN PLAYABLE**: PRISM DROP, OVERCLOCK, HOLD'EM, JAYWALK, HIGH RISE, FREEFALL, SIDEWAYS
 (`js/config.js` GAMES[].playable is the one switch — ten are FROZEN (`config.js#FROZEN_IDS`, never loaded — docs/cartridge.md "THE FROZEN
-CONTRACT"), code + data + rules kept; JAYWALK live since Nov 17, HIGH RISE since Nov 20, FREEFALL since Nov 28 — each on the city's signs: its doc). Three DAILY-ONLY games (THE PASSWORD, COAST CLEAR + THE DROP — PRISM DROP's, its row OFF) live in `config.js#DAILIES`, never GAMES.
+CONTRACT"), code + data + rules kept; JAYWALK live since Nov 17, HIGH RISE since Nov 20, FREEFALL since Nov 28, SIDEWAYS since Dec 6 — each on the city's signs: its doc). Three DAILY-ONLY games (THE PASSWORD, COAST CLEAR + THE DROP — PRISM DROP's, its row OFF) live in `config.js#DAILIES`, never GAMES.
 **CITY 2.0 — THE HARBOR — IS THE ONLY CITY** (City 1.0 deleted Nov 5; its code at the tag `city-1.0-final`). Static site on Vercel
 (**neonspeakeasy.com**) + Firebase Realtime Database + Anonymous Auth + eight Vercel functions in `/api` (profiles, server-checked results +
 HOLD'EM's dealer, THE BOARD, admin, errors, the dailies, the weather, the clock). In code the city is still "the district" (`nd-` prefix,
@@ -34,7 +34,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/highrise.md` | **HIGH RISE** (LIVE since Nov 20 — the rules, the looks, THE MATCH, THE SWITCH ON, THE POSTER; every pass indexed there) |
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), the judge + THE TIE-BREAK, THE SWITCH ON, THE HOLD + /admin's HELD LIST, the board, /freefall-play; every pass indexed there) |
 | `docs/lightsout.md` | **LIGHTS OUT** (NOT a game yet — P1 – P7: the engine, THE RULES + THE DECK, the lockstep net `lo/{match}`, rollback, the server replay, THE SIM, THE WORLD (the rooftop, day + night), P7 FEEL, /lightsout-lab) |
-| `docs/sideways.md` | **SIDEWAYS** (HIDDEN — P1 – P4C: TRAFFIC + THE MEANER CURVE, THE MATCH, THE CONTROLLER, THE HUD IN 3D, the integer drift engine, TWO THUMBS, PERFECT, THE STAGES, THE SIM, THE SKY, THE ROAD, THE GHOSTING, THE WORLD, THE FIRE + THE MOMENTS + THE EVENTS, THE SOUND, THE STUTTERS, /sideways-lab) |
+| `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — P5 GO-LIVE; P1 – P4D: TRAFFIC + THE MEANER CURVE, THE MATCH, THE CONTROLLER, THE HUD IN 3D, the integer drift engine, TWO THUMBS, PERFECT, THE STAGES, THE SIM, THE SKY, THE ROAD, THE GHOSTING, THE WORLD, THE FIRE + THE MOMENTS + THE EVENTS, THE SOUND, THE STUTTERS, /sideways-lab) |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions) |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |
 
@@ -91,6 +91,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - NO LAMPPOSTS: the implied lamps; the light in ONE pure module (`core/harbor-light.js`; `&light=old` for A/B).
 - NOTHING STARTS COLD: a sky show begins only with its pieces ready (a warm-up a piece a task + a ready() gate), never loaded or baked in its first frame → docs/harbor.md "THE BOOT CLEANUP".
 - NO TRAFFIC DURING THE LEGENDARIES + THE FIREWORKS (`core/harbor-legend.js#trafficHold`); every vehicle planner reads it.
+- THE WEEK REMEMBERS: every playable game is up on a city sign each week — a roof takes a name not yet up this week first (`core/harbor-neon.js#assignSigns`).
 - THE CHAMPION'S ANNOUNCEMENT (`core/harbor-champshow.js`, lazy — 0 in the boot): one day + one night show a phone a week; it waits for the sky → docs/harbor.md.
 - THE WIND IS ONE STATE (`core/harbor-wind.js` → scene.js#WF once a frame): anything that moves in the wind reads it.
 - THE CHRISTMAS LIGHT RULE: no live light — a glow / a pool BAKED once a look, real art, pictures decoded off the frame, nothing allocated in a running frame, an A/B switch a piece → docs/harbor.md "THE CHRISTMAS SIGN".
@@ -169,7 +170,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - LIGHTS OUT (not in GAMES): DETERMINISTIC LOCKSTEP (only inputs travel); the engine PURE + INTEGERS ONLY, ZERO GARBAGE, every RULE + CARD a seeded test; THE CONFIRMED WORLD; THE FEEL RULE + ROLLBACK (on top of the gate, never instead); THE MODELS are a VIEW → docs/lightsout.md (moved Dec 3).
 - LIGHTS OUT P6: SOLO NEVER WAITS ON THE NETWORK (a one-seat run plays on the phone, its log uploads behind it); THE WORLD is a VIEW — THE LOOK RIDES IN THE SEED, every MOMENT is read off the STATE (`look.js`); THE BLOOM PASS DRAWS TWINS; a 3D speed check launches Chromium WITH THE GPU FLAGS → docs/lightsout.md "THE WORLD".
 - LIGHTS OUT P7 — THE FEEL RULE: THE INPUT STAYS ONE BYTE (64 directions × 3 speeds; a half's byte keeps the last move); a tick's byte = THE THUMB'S INTEGRAL (`feel.js#createThumb` — the drawn trooper never slides back); the body faces the thumb, the gun the aim; THE CAMERA FOLLOWS; every old way = a lab switch → docs/lightsout.md "THE FEEL RULE".
-- SIDEWAYS (HIDDEN — the owner's live test, P4D): the engine PURE + INTEGERS ONLY (rule set v6 — TRAFFIC; v5 / v4 judged by their own tables; a match v6 only); TRAFFIC = ONE RIGID SEEDED PATTERN a stage (`traffic.js`); HOT STREAK = LOOK + SOUND ONLY (`streak.js`, pure, stepped by `engine.js#tick`, never the hash / score / boards; YOUR car only); a result = THE REPLAY (`sw`, THE SWITCH OFF) → docs/sideways.md (moved Dec 6 — P4D).
+- SIDEWAYS (LIVE since Dec 6 — P5): the engine PURE + INTEGERS ONLY (rule set v6 — TRAFFIC; v5 / v4 judged by their own tables; a match v6 only); TRAFFIC = ONE RIGID SEEDED PATTERN a stage (`traffic.js`); HOT STREAK = LOOK + SOUND ONLY (`streak.js`, pure, stepped by `engine.js#tick`, never the hash / score / boards; YOUR car only); a result = THE REPLAY (`sw`, THE SWITCH ON — false = the kill switch); a new bridge goes to the GPU AHEAD in slices (THE BRIDGE AHEAD — never a frame over 64 KB) → docs/sideways.md (moved Dec 6 — P4D).
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))
 - NEVER THE LIVE SITE: tests + repros on the emulators (`kit/live-guard.mjs`; `LIVE=1` on purpose only).
