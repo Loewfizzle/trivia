@@ -1298,3 +1298,12 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - GEAR UP must be MUCH LOUDER — a big moment: above the engine, the engine dips under it, the big backfire bang on the shift.
 - THE MATCH (2–8): one seeded road, each player's own run; rivals = see-through ghost cars, each its own paint; no collisions; off-screen rivals = edge markers; out → OUT card → Call the Winner → WATCH THE LEADER; ends when the last car is out or at THE CAP 4:00 (THE BELL · TIME'S UP); ranking = corners, a tie → the earlier tick that reached it; the podium + REMATCH; the look = the match kit's host AUTO / DAY / NIGHT, locked per match.
 - THE CONTROLLER: a HOLD channel in the shared kit; left side = left, right side = right; the same input log as touch.
+
+## SIDEWAYS — before GO-LIVE (Dec 5)
+- The owner: "too easy with two thumbs — it's missing something." → 4C = TRAFFIC + THE MEANER CURVE, before GO-LIVE (the boards open on the final game).
+- TRAFFIC: slower cars driving THE SAME WAY as you, in the highway's lanes; you overtake them, mid-drift. Hitting a car = OUT (cause "HIT A CAR"), one rule, no lives. Stage 1 is CLEAN (learn the drift); traffic starts after the first GEAR UP and gets denser each stage; there is ALWAYS a way through (never a wall); bridges stay clear (the breather). Seeded — everyone in a match meets the same cars; the judge replays them.
+- NEAR MISS: a close pass = a whoosh + sparks + the passed car's horn — feel only, NO score. The score stays CORNERS.
+- THE MEANER CURVE: a faster start, bigger GEAR UP jumps, hairpins + S-bends sooner. New targets: a first run ~30–45 s · a decent player ~90 s · a great run 3+ min.
+- The cars: JAYWALK's Kenney models (CC0, already credited): sedan, hatchback, taxi, van + a box truck. Night = lit (headlights + taillights), day = pastel paint.
+- Sounds from the repo: the near miss = FREEFALL's whoosh (pitched for a car); the horn = JAYWALK's horn.mp3 (truck-horn.mp3 for the box truck); the car crash = Grok's car-crash.mp3 if in Downloads\grok\sideways\fx\sounds\traffic\, else SIDEWAYS's crash-b.mp3.
+- Later, only if it still feels easy: ROADWORKS (cones closing lanes) · OIL SLICKS · HOT STREAK.
