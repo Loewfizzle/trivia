@@ -8,7 +8,7 @@
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 const [BROWSER, OUT] = process.argv.slice(2), BASE = process.env.E2E_BASE || 'http://localhost:5173';
-const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), on = k => !ONLY.length || ONLY.includes(k), GAMES = (process.env.GAMES || 'freefall,jaywalk,highrise,prism,overclock').split(',');   // (ONLY=friends,fit,short · GAMES=freefall,prism)
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), on = k => !ONLY.length || ONLY.includes(k), GAMES = (process.env.GAMES || 'freefall,jaywalk,highrise,prism,overclock,sideways').split(',');   // (ONLY=friends,fit,short,safari · GAMES=freefall,prism · SIDEWAYS P5B: sideways)
 if (OUT) mkdirSync(OUT, { recursive: true });
 const b = await puppeteer.launch({ executablePath: BROWSER, headless: true });
 let pass = 0, fail = 0;
@@ -101,7 +101,7 @@ if (on('global')) for (const g of GAMES) {
   ok(M.meIn && M.mine && M.top > 0 && M.up && M.down && (!M.you || /ROOM MATCHES/.test(M.you)), `${g}: you 7th → your row in view on open (scrolled ${M.top}), its glow, no YOU line`);
   // S10 + THE TAP WATCH: a new best while a finger pans the list (the browser's own pan) + during its momentum → never under the finger, then read
   let under = null; const before = await p.evaluate("document.querySelector('.eb-list li').dataset.x = 'kept'");
-  await finger(p, '.eb-list', -60, async () => { await p.evaluate(b => import('/js/ui/end-board.js').then(EB => EB.newBests({ pbs: [{ b, v: 9 }] })), { freefall: 'freefall-solo', jaywalk: 'jaywalk-solo', highrise: 'highrise-solo', prism: 'prism-rush', overclock: 'overclock-quick' }[g]); await new Promise(r => setTimeout(r, 500)); under = await p.evaluate("(document.querySelector('.eb-list li') || { dataset: {} }).dataset.x"); });
+  await finger(p, '.eb-list', -60, async () => { await p.evaluate(b => import('/js/ui/end-board.js').then(EB => EB.newBests({ pbs: [{ b, v: 9 }] })), { freefall: 'freefall-solo', jaywalk: 'jaywalk-solo', highrise: 'highrise-solo', prism: 'prism-rush', overclock: 'overclock-quick', sideways: 'sideways-solo' }[g]); await new Promise(r => setTimeout(r, 500)); under = await p.evaluate("(document.querySelector('.eb-list li') || { dataset: {} }).dataset.x"); });
   ok(before && under === 'kept' && await until(p, "(document.querySelector('.eb-list li') || { dataset: {} }).dataset.x !== 'kept' && document.querySelectorAll('.eb-list li').length === 10"), `${g}: a new best under a panning finger re-reads only after it lifts + the list stands (${under})`);
   await p.close();
   const q = await open(`game=${g}&mode=solo&look=night&case=few`); await until(q, "document.querySelectorAll('.eb-list li').length === 2"); await new Promise(r => setTimeout(r, 400)); const N = await q.evaluate(LIST);
@@ -124,6 +124,16 @@ if (on('fit')) for (const g of GAMES) for (const mode of ['solo', 'match']) for 
   const m = await p.evaluate(() => { const f = document.querySelector('.final'), sc = f.closest('.pd-final') || f, R = s => document.querySelector(s).getBoundingClientRect(); const eb = R('.final-eb'), act = R('.final-actions'); return { scroll: Math.max(f.scrollHeight - f.clientHeight, sc.scrollHeight - sc.clientHeight), under: Math.round(innerHeight - R('.final-xp').bottom), gap: Math.round(act.top - eb.bottom), rh: Math.round(R('.eb-card .vl-strip').height) }; });
   ok(m.scroll <= 1 && m.under <= Math.max(sb - 10, 8) && m.under >= Math.min(sb, 13) && m.gap >= 0 && m.gap < 60 && m.rh >= 46 && m.rh <= 72, `${g} ${mode} ${look} ${w}×${h}: no scroll (${m.scroll}) · the last line ${m.under} pt off the screen's edge · cards ${m.rh} pt · ${m.gap} pt over the foot`);
   if (OUT) await p.screenshot({ path: `${OUT}/${g}-${mode}-${look}-${w}x${h}.png` });
+  await p.close();
+}
+// ---- SIDEWAYS P5B — THE END SCREEN = FREEFALL's, in SAFARI WITH ITS TOOLBARS (390 × 650 · 402 × 690 · 430 × 746, no insets — the owner's real
+// counted run scrolled there): nothing scrolls, the board right under the stats (no dead band over it), a NEW BEST too · FREEFALL beside it (the model)
+if (on('safari')) for (const g of GAMES.filter(x => x === 'sideways' || x === 'freefall')) for (const mode of ['solo', 'match']) for (const [w, h] of [[390, 650], [402, 690], [430, 746]]) for (const best of mode === 'solo' ? ['', '&best=1'] : ['']) {
+  const p = await open(`game=${g}&mode=${mode}&look=night&case=mid${best}`, { w, h, st: 0, sb: 0 });
+  await until(p, "document.querySelectorAll('.eb-list li').length >= 3"); await new Promise(r => setTimeout(r, 500));
+  const m = await p.evaluate(() => { const f = document.querySelector('.final'), R = s => document.querySelector(s).getBoundingClientRect(), body = R('.final-body'), eb = R('.final-eb'), act = R('.final-actions'), logo = document.querySelector('.sheet-kicker img'); return { scroll: f.scrollHeight - f.clientHeight, over: Math.round(eb.top - body.bottom), foot: Math.round(act.top - eb.bottom), logo: logo ? Math.round(logo.getBoundingClientRect().width) : 0, rh: Math.round(document.querySelector('.eb-card .vl-strip').getBoundingClientRect().height) }; });
+  ok(m.scroll <= 1 && m.over >= 0 && m.over < 60 && m.foot >= 0 && m.foot < 60 && m.logo >= 170 && m.rh >= 46, `${g} ${mode}${best ? ' NEW BEST' : ''} SAFARI ${w}×${h}: no scroll (${m.scroll}) · the board ${m.over} pt under the stats · ${m.foot} pt over the foot · the logo ${m.logo} pt · cards ${m.rh} pt`);
+  if (OUT) await p.screenshot({ path: `${OUT}/safari-${g}-${mode}${best ? '-best' : ''}-${w}x${h}.png` });
   await p.close();
 }
 // ---- THE FRIENDS FIX — THE DEAD BAND: the home-screen app's page laid out one status bar short of the screen → the frame runs to the screen's bottom (SOLO: the XP

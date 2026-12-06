@@ -6,7 +6,7 @@
 // no dev text. DOM + canvas only: nothing here asks a server or counts anything (the test page loads it).
 import { ctx2d } from '../../ui/canvas-safe.js';
 import { SHARE_W, SHARE_H, SITE, spacedText } from '../../daily/share.js';
-import { LOGO_URL } from './endscreen.js';
+import { CARD_LOGO_URL as LOGO_URL } from './endscreen.js';
 import { perfectsLine } from './logic.js';
 
 export const CARD_W = SHARE_W, CARD_H = SHARE_H;

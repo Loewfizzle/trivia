@@ -1,10 +1,10 @@
-// SIDEWAYS — THE END SCREEN's BODY in the cartridge (P4A — FREEFALL's final.js is the pattern): the console's podium frame (ui/final.js —
+// SIDEWAYS — THE END SCREEN's BODY in the cartridge (P4A — FREEFALL's final.js is the pattern; P5B: its layout EXACTLY — css/sideways.css "THE
+// END SCREEN = FREEFALL's"): the console's podium frame (ui/final.js —
 // END-SCREEN STANDARD A: its BAR in SIDEWAYS's ELECTRIC VIOLET = PLAY AGAIN, SHARE | HOME) with this body: the cause · the big number ·
 // CORNERS · "N PERFECTS" · YOUR BEST n · AVG n — then THE END-SCREEN BOARD (index.js#END_BOARD — the console's shared block).
 import { lazyImport } from '../../ui/lazy-import.js';
 import { h } from '../../ui/dom.js';
-import { endWords, gameStandings } from './logic.js';
-import { ordinal } from './match.js';
+import { endWords } from './logic.js';
 import { endCard } from './endscreen.js';
 import { BOARD, SRV_BEST_KEY, BEST_KEY, cleanBest, wouldLine } from './lines.js';
 
@@ -48,10 +48,8 @@ export function finalScene(el, game, state) {
   const EC = endCard({});
   EC.set({ words: (game.unproven && !solo) || r.bad ? 'NOT COUNTED' : r.w === 'cap' && !solo ? 'TIME’S UP' : endWords(r.w) || (solo ? 'THE RUN IS OVER' : 'NO RUN'), corners, perfects: r.p, streak: r.s });   // (P4D — r.s: BEST STREAK, the judge's own replay)
   el.replaceChildren(EC.el);
-  // P4B — A MATCH's body (JAYWALK's / HIGH RISE's / FREEFALL's): "42 CORNERS · YOU FINISHED 2ND" + your call's result; YOUR TABLE = the block
+  // A MATCH's body (P5B — FREEFALL's, exactly: no place line — the block's TOP 3 + its YOU line from 4th down say it) + your call's result
   if (!solo) {
-    const me = gameStandings(game).find(x => x.uid === uid);
-    if (me && !r.bad && !game.unproven) el.append(h('div.sw-fin-place', `${corners} CORNER${corners === 1 ? '' : 'S'} · YOU FINISHED ${ordinal(me.rank)}`));
     const c = (game.calls || {})[uid];
     if (c) el.append(h('div.sw-fin-call', c.ok ? `YOUR CALL WAS RIGHT${c.bonus ? ` · +${c.bonus} POINTS` : ''}` : 'YOUR CALL MISSED'));
   }

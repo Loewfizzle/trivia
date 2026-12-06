@@ -2,7 +2,7 @@
 """SIDEWAYS P2A + P2B + P2C + P3A — THE FILES IN (docs/sideways.md "THE ASSETS"): COPIES the owner's delivered pictures into the repo, small. The originals
 (Downloads\\grok\\sideways\\ by default) are only READ — never moved, renamed or edited. FREEFALL's pattern (build-freefall-assets.py).
 
-    python -P -E scripts/build-sideways-assets.py [source folder] [--only=sky,clouds,road,title,fx,audio]
+    python -P -E scripts/build-sideways-assets.py [source folder] [--only=sky,clouds,road,title,fx,audio,music]
     (-P -E: nothing is imported from the script's folder / the working folder / the environment; numpy lives in the user's site-packages,
      which -I would hide)
 
@@ -323,6 +323,7 @@ FX = ['muzzle_02', 'muzzle_04', 'flame_01', 'fire_01', 'smoke_07', 'smoke_04', '
 FX_PX, FX_COLS = 256, 4
 LOGO = 'title/v3/title-4-drift.png'
 LOGO_PAD, LOGO_RIM = 18, 10
+END_LOGO_W = (780, 1170)   # (P5B — the end screen's keyed logo: js/games/sideways/endscreen.js END_LOGO)
 
 
 def title():
@@ -353,7 +354,27 @@ def title():
                 '`logo.webp` — THE LOGO "DRIFT" (the owner\'s pick, Dec 4): **title art made with Grok for this game**. No licence needed, no credit required\n'
                 '(the delivery: `Downloads\\grok\\sideways\\title\\v3\\title-4-drift.png` + its `notes.txt`).\n\n'
                 'Cropped to the word + its speed trails at its own size (never resized), still on pure black — the view draws it with a blend that\n'
-                'makes the black vanish (`js/games/sideways/view.js` "THE TITLE"). Built by `scripts/build-sideways-assets.py --only=title`.\n')
+                'makes the black vanish (`js/games/sideways/view.js` "THE TITLE"). Built by `scripts/build-sideways-assets.py --only=title`.\n\n'
+                '`logo-end-780.webp` · `logo-end-1170.webp` (P5B) — the same crop KEYED off its black (an alpha channel), resized: THE END SCREEN\'s\n'
+                'logo over the dimmed scene, as FREEFALL\'s lettering (`js/games/sideways/endscreen.js`).\n')
+    # P5B — THE END SCREEN's LOGO (FREEFALL's way: its lettering on NOTHING, over the dimmed scene — never a dark plate): the same crop KEYED
+    # off its black (alpha = the brightest channel, the colour un-premultiplied: over a dark scene it reads as the screen blend does), resized
+    # premultiplied (no dark fringe), at the two widths of FREEFALL's srcset (780 for a 2x phone, 1170 for a 3x)
+    pre = np.asarray(logo).astype(np.float32) / 255.0
+    alpha = pre.max(axis=2)
+    for w in END_LOGO_W:
+        h = round(hh * w / ww)
+        sz = lambda m: np.asarray(Image.fromarray(np.round(m * 255).astype(np.uint8), 'L').resize((w, h), Image.LANCZOS)).astype(np.float32) / 255.0
+        rgbp = np.stack([sz(pre[..., c]) for c in range(3)], axis=2)
+        a = sz(alpha)
+        rgb = np.clip(rgbp / np.maximum(a, 1e-4)[..., None], 0, 1)
+        rgba = np.concatenate([rgb, a[..., None]], axis=2)
+        rgba[a < 1.5 / 255] = 0
+        o = os.path.join(TITLE, f'logo-end-{w}.webp')
+        Image.fromarray(np.round(rgba * 255).astype(np.uint8), 'RGBA').save(o, 'WEBP', quality=90, alpha_quality=100, method=6)
+        rim = np.asarray(Image.open(o).convert('RGBA'))[..., 3]
+        assert max(int(rim[0].max()), int(rim[-1].max()), int(rim[:, 0].max()), int(rim[:, -1].max())) <= 2, f'{o}: its rim is not clear (it would draw a box)'
+        print(f'  -> {os.path.relpath(o, ROOT)}  {w} x {h}, keyed off its black (alpha), {kb(o)}')
 
 
 def fx():
@@ -622,9 +643,106 @@ def audio():
     print(f'assets/sideways/audio: {len(built)} files, {total / 1024:.0f} KB in all')
 
 
-ALONE = ('road', 'title', 'fx', 'audio')
+MUSIC_DIR = os.path.join(ROOT, 'audio', 'sideways')
+MUSIC_DATA = os.path.join(ROOT, 'js', 'games', 'sideways', 'music-data.js')
+MUSIC_SR, MUSIC_KBPS, MUSIC_PAD, MUSIC_LUFS = 32000, 128, 0.5, -16.0
+# THE MUSIC (P5B — the owner's picks, Dec 6; Downloads\grok\sideways\music\README.txt): name, file, its PCM loop length (s — the README's:
+# the MP3 container reports ~50 ms more), the extra gain (dB: the night tracks' hot master −0.5), the look, the credit line (served on the pages)
+MUSIC = [
+    ('night-drive', 'music/night-drive.mp3', 96.00, -0.5, 'night', '“Chillwave Nightdrive” by Bogart VGM (https://opengameart.org/content/chillwave-nightdrive), CC BY 3.0 — edited (trimmed, looped, normalised). Artist’s page: https://www.facebook.com/BogartVGM/'),
+    ('day-drive', 'music/day-drive.mp3', 96.97, 0.0, 'day', '“happy lofi day” by Tarush Singhal (https://opengameart.org/content/happy-lofi-day), CC0 1.0'),
+    ('night-drive-b', 'music/night-drive-b.mp3', 135.92, -0.5, 'night', '“Dreamstate Synthwave” by Bogart VGM (https://opengameart.org/content/dreamstate-synthwave), CC BY 3.0 — edited (trimmed, looped, normalised). Artist’s page: https://www.facebook.com/BogartVGM/'),
+    ('day-drive-b', 'music/day-drive-b.mp3', 96.00, 0.0, 'day', '“Summer Sound - Lofi” by migfus20 (https://opengameart.org/content/summer-sound-lofi), CC BY 4.0 — edited (trimmed, looped, normalised).'),
+]
+
+
+def music():
+    """THE MUSIC (P5B): each delivered loop → audio/sideways/<name>.mp3 — MONO at 32 kHz (a phone decodes the WHOLE song into memory to loop
+    it on the exact sample: 12 MB for 96 s, where stereo at 48 kHz would hold 37), its loudness to MUSIC_LUFS (the night deck's level the
+    game's mix was set against) + its own gain, then PADDED: the loop's last MUSIC_PAD s before it + its first MUSIC_PAD s after it, so ANY
+    window of the loop's length inside the file is the seamless loop — a decoder's encoder-delay offset (Safari keeps ~25 ms the MP3 adds)
+    can never make a gap (the game's padded-loop method — the sounds' own). → js/games/sideways/music-data.js (GENERATED)"""
+    import subprocess, re
+    import imageio_ffmpeg
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    os.makedirs(MUSIC_DIR, exist_ok=True)
+
+    def lufs(p):
+        # (a path — or the PCM itself, piped: nothing is written beside the songs to measure them)
+        pcm = None if isinstance(p, str) else p.astype(np.float32).tobytes()
+        src_args = ['-i', p] if pcm is None else ['-f', 'f32le', '-ar', str(MUSIC_SR), '-ac', '1', '-i', '-']
+        r = subprocess.run([ff, '-hide_banner', '-nostats', *src_args, '-af', 'ebur128=peak=true', '-f', 'null', '-'], input=pcm, capture_output=True)
+        s = r.stderr.decode('utf-8', 'replace'); s = s[s.rfind('Summary'):]
+        i, tp = re.search(r'I:\s+(-?[\d.]+) LUFS', s), re.search(r'Peak:\s+(-?[\d.]+) dBFS', s)
+        assert i, f'ffmpeg could not measure {p}'
+        return float(i.group(1)), (float(tp.group(1)) if tp else 0.0)
+
+    data, total = {}, 0
+    for name, rel, loop_s, extra_db, look, credit in MUSIC:
+        src = art_src.need(os.path.join(SRC, *rel.split('/')))
+        r = subprocess.run([ff, '-hide_banner', '-loglevel', 'error', '-i', src, '-map', '0:a:0', '-f', 'f32le', '-ac', '1', '-ar', str(MUSIC_SR), '-'], capture_output=True)
+        assert r.returncode == 0 and len(r.stdout) > 1000, f'ffmpeg could not read {rel}: {r.stderr[-200:]}'
+        a = np.frombuffer(r.stdout, dtype=np.float32).astype(np.float64)
+        n = int(round(loop_s * MUSIC_SR))
+        # (ffmpeg honours the LAME header's gapless numbers: the decoded length IS the PCM length, to a few samples)
+        assert abs(len(a) - n) <= int(0.003 * MUSIC_SR), f'{rel}: decoded {len(a) / MUSIC_SR:.4f} s, the README says {loop_s} s of PCM'
+        a = a[:n] if len(a) >= n else np.concatenate([a, a[:n - len(a)]])
+        # its loudness: measured on the loop itself
+        was, _ = lufs(a)
+        want = MUSIC_LUFS + extra_db
+        top = 10 ** (-1.8 / 20)                                                   # (a soft limiter on the overs only, under −1.8 dBFS: the MP3's own overshoot stays under −1)
+        pad = int(MUSIC_PAD * MUSIC_SR)
+        out = os.path.join(MUSIC_DIR, f'{name}.mp3')
+        g = 10 ** ((want - was) / 20)
+        for _ in range(3):                                                         # (encoded, measured AS SHIPPED, the gain corrected — until within 0.2 dB)
+            y = a * g
+            over = np.abs(y) > top * 0.9
+            if over.any(): y = np.where(over, np.sign(y) * (top * 0.9 + (top - top * 0.9) * np.tanh((np.abs(y) - top * 0.9) / (top - top * 0.9))), y)
+            padded = np.concatenate([y[-pad:], y, y[:pad]])
+            r = subprocess.run([ff, '-hide_banner', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(MUSIC_SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{MUSIC_KBPS}k', '-ar', str(MUSIC_SR), '-map_metadata', '-1', '-id3v2_version', '0', '-write_id3v1', '0', '-fflags', '+bitexact', out],
+                               input=padded.astype(np.float32).tobytes(), capture_output=True)
+            assert r.returncode == 0, f'ffmpeg could not write {name}: {r.stderr[-200:]}'
+            now, peak = lufs(out)
+            if abs(now - want) <= 0.2: break
+            g *= 10 ** ((want - now) / 20)
+        assert abs(now - want) <= 0.3 and peak <= -0.9, f'{name}: {now:.1f} LUFS (wanted {want:.1f}), peak {peak:.1f} dBFS'
+        # THE SEAM, as shipped: the file decoded back — what follows the window's end IS what follows its start (the padding = the loop's
+        # head), so the wrap is the music going on; checked at the window as written AND 25 ms off it (a decoder that keeps the MP3's delay)
+        rb = subprocess.run([ff, '-hide_banner', '-loglevel', 'error', '-i', out, '-f', 'f32le', '-ac', '1', '-ar', str(MUSIC_SR), '-'], capture_output=True)
+        b = np.frombuffer(rb.stdout, dtype=np.float32).astype(np.float64)
+        k = int(0.3 * MUSIC_SR)
+        for off in (0, int(0.025 * MUSIC_SR)):
+            i0 = pad + off
+            u, v = b[i0:i0 + k], b[i0 + n:i0 + n + k]
+            c = float(np.dot(u, v) / (np.linalg.norm(u) * np.linalg.norm(v) + 1e-12))
+            assert c > 0.99, f'{name}: the seam does not match ({c:.4f} at {off} samples off)'
+        size = os.path.getsize(out); total += size
+        data[name] = {'look': look, 's': round(len(padded) / MUSIC_SR, 4), 'loop': round(n / MUSIC_SR, 4), 'at': MUSIC_PAD, 'lufs': round(now, 1), 'peak': round(peak, 1), 'kb': round(size / 1024)}
+        print(f'  {rel} → {os.path.relpath(out, ROOT)}  {n / MUSIC_SR:.2f} s loop (+{MUSIC_PAD} s a side) · mono {MUSIC_SR // 1000} kHz {MUSIC_KBPS} kbps · {was:.1f} → {now:.1f} LUFS (peak {peak:.1f} dBFS) · {size / 1024:.0f} KB')
+    extra = [f for f in os.listdir(MUSIC_DIR) if f.endswith('.mp3') and f[:-4] not in data]
+    assert not extra, f'audio/sideways holds files the list does not name: {extra}'
+    with open(MUSIC_DATA, 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('// SIDEWAYS — THE MUSIC\'s NUMBERS (P5B — docs/sideways.md "THE MUSIC"). GENERATED by scripts/build-sideways-assets.py --only=music — never\n'
+                 '// edited by hand. A song (audio/sideways/<name>.mp3, MONO 32 kHz): `look` · `s` the file\'s seconds · `loop` the loop\'s own length (s) + `at`\n'
+                 '// where the player\'s loop window starts (the file is the loop PADDED either side: any window of that length is the seamless loop) ·\n'
+                 '// `lufs` its loudness · `peak` (dBFS) · `kb`. `credit` = the line every page that plays it serves (music.js#MUSIC_CREDITS).\n'
+                 f'export const MUSIC_REV = 1;\nexport const MUSIC_DATA = Object.freeze({{\n')
+        for name, _, _, _, _, credit in MUSIC:
+            fh.write(f"  '{name}': Object.freeze({json.dumps({**data[name], 'credit': credit}, ensure_ascii=False)}),\n")
+        fh.write('});\n')
+    with open(os.path.join(MUSIC_DIR, 'CREDITS.md'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('# SIDEWAYS — the music (P5B)\n\n'
+                 'Cut to mono 32 kHz, levelled, padded for the seamless loop and saved as MP3 by `scripts/build-sideways-assets.py --only=music` from the\n'
+                 'owner\'s delivery (`Downloads\\grok\\sideways\\music\\` + its `README.txt` — only read). The same lines are served on the pages that\n'
+                 'play them (a `.md` never ships). **CC BY — attribution required.**\n\n| file | look | credit |\n| --- | --- | --- |\n')
+        for name, _, _, _, look, credit in MUSIC:
+            fh.write(f'| `{name}.mp3` | {look} | {credit} |\n')
+    print(f'audio/sideways: {len(data)} songs, {total / 1024:.0f} KB in all (a phone fetches only its look\'s)')
+
+
+ALONE = ('road', 'title', 'fx', 'audio', 'music')
 if ONLY is not None and not (want('sky') and want('clouds')) and not all(o in ALONE for o in ONLY):
-    sys.exit('sky-data.js is written from BOTH steps: run the script whole (no --only), or with --only=sky,clouds — or --only=road / --only=title / --only=fx / --only=audio')
+    sys.exit('sky-data.js is written from BOTH steps: run the script whole (no --only), or with --only=sky,clouds — or --only=road / --only=title / --only=fx / --only=audio / --only=music')
 if want('road'):
     print('THE ROAD: the textures + the lamp + the sign'); road()
     rt = sum(os.path.getsize(os.path.join(ROAD, f)) for f in os.listdir(ROAD) if f.endswith('.webp'))
@@ -635,6 +753,8 @@ if want('fx'):
     print('THE FIRE (P3A): the sprites'); fx()
 if want('audio'):
     print('THE SOUND (P3B): the delivered MP3s, cut + levelled'); audio()
+if want('music'):
+    print('THE MUSIC (P5B): the driving songs, mono + levelled + padded for the loop'); music()
 if ONLY is not None and all(o in ALONE for o in ONLY):
     sys.exit(0)
 print('THE 8 SKY STAGES'); S = sky()

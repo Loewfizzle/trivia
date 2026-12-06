@@ -616,6 +616,65 @@ export function createStage(root, o = {}) {
   }
   const rowsOut = [];
 
+  // ---- P5B — THE LOST CONTEXT + THE LEAKS (FREEFALL's stage.js: lost → preventDefault → a rebuild a moment later; restored → at once)
+  /** the view's switches — ONE place: the first build and a rebuild make the same view */
+  const viewOpts = () => ({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water, cardBurst: q.get('cardburst') !== '0', bridgeAhead: q.get('bridge') !== 'old' });
+  /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
+  const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls });
+  /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
+  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });
+  const onLost = e => { e.preventDefault(); if (!lost) losses++; lost = true; if (!lostT && !rebuilding) lostT = setTimeout(rebuild, 1500); };
+  const onBack = () => { clearTimeout(lostT); lostT = 0; rebuild(); };
+  const watchGL = c => { c.addEventListener('webglcontextlost', onLost); c.addEventListener('webglcontextrestored', onBack); };
+  const offGL = c => { c.removeEventListener('webglcontextlost', onLost); c.removeEventListener('webglcontextrestored', onBack); };
+  /** a view + its GL HUD let go WHOLE: the HUD's quads + atlases, the view's targets + renderer, then the CONTEXT ITSELF (forceContextLoss —
+   *  never left for a collection: iOS counts every live context, and a page over its budget loses the one it is drawing with) */
+  function dropView(v, hd) {
+    try { if (hd) hd.dispose(); } catch { /* fine */ }
+    if (!v) return;
+    try { v.dispose(); } catch { /* fine */ }
+    try { v.renderer.forceContextLoss(); } catch { /* lost already */ }
+  }
+  async function rebuild() {
+    clearTimeout(lostT); lostT = 0;
+    if (gone || rebuilding || !car) return;
+    rebuilding = true; lost = true;
+    const old = view, soft = old ? old.soft() : -1;
+    offGL(canvas);
+    dropView(old, ghud); ghud = null; api.hud = null;
+    const c2 = h('canvas.sw-canvas'); canvas.replaceWith(c2); canvas = c2;
+    let nv = null;
+    try { nv = createView(viewOpts()); }
+    catch {
+      if (!glDown) { glDown = h('p.sw-nogl', 'This browser can’t draw the game (no WebGL).'); stage.append(glDown); }
+      rebuilding = false;
+      if (++glTries <= 8 && !gone) lostT = setTimeout(rebuild, 1500);
+      return;
+    }
+    if (glDown) { glDown.remove(); glDown = null; }
+    glTries = 0;
+    view = nv; api.view = nv; api.fx = nv.fx;
+    nv.setPaint(paint);
+    watchGL(canvas);
+    fit();
+    try { await nv.warm(lookNow || wantLook()); } catch { /* a picture that will not load: its plain stand-in */ }
+    if (gone || view !== nv) { rebuilding = false; return; }
+    if (soft >= 0) nv.soft(soft);
+    nv.setLook(lookNow || wantLook());
+    nv.reset(R.course); nv.settle(K.idx, 2); nv.best(bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1);
+    nv.title(N[TITLE_A]);
+    if (RIVALS.length) nv.ghosts(RIVALS.map(r => r.hex));
+    if (watchI >= 0) nv.paint(RIVALS[watchI].hex);
+    if (UP) { try { UP = uploadMeter(nv.gl()); } catch { UP = null; } }
+    if (HUD_GL) { try { ghud = createHud({ renderer: nv.renderer, src: hudSrc(), reduced: REDUCED }); api.hud = ghud; if (rivalList.length) ghud.rivals(rivalList); hudBake(); } catch { ghud = null; } }
+    if (snd && SF) { try { snd.end(); } catch { /* fine */ } try { snd = makeSound(); api.snd = snd; } catch { snd = null; } }
+    progs = nv.programs();
+    lost = false; rebuilding = false; rebuilds++;
+    el.dataset.gl = String(rebuilds);
+    if (lookOwed && state !== 'run' && state !== 'held' && state !== 'go') paintLook();
+  }
+
+
   // ---- THE LOOP
   function frame(now) {
     if (gone) return;
@@ -714,64 +773,6 @@ export function createStage(root, o = {}) {
     if (pinTier < 0 && !pinDpr) { tiers.sample(now, N[WORK]); if (!softAuto || view.soft() === 0) tiers.tick(now); }
     if (hudDirty && state !== 'run' && !lost) hudBake();
     if (lookOwed && state !== 'run' && state !== 'held' && state !== 'go' && !lost) paintLook();
-  }
-
-  // ---- P5B — THE LOST CONTEXT + THE LEAKS (FREEFALL's stage.js: lost → preventDefault → a rebuild a moment later; restored → at once)
-  /** the view's switches — ONE place: the first build and a rebuild make the same view */
-  const viewOpts = () => ({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water, cardBurst: q.get('cardburst') !== '0', bridgeAhead: q.get('bridge') !== 'old' });
-  /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
-  const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls });
-  /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
-  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, gearGain: GEAR_GAIN, music: { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });
-  const onLost = e => { e.preventDefault(); if (!lost) losses++; lost = true; if (!lostT && !rebuilding) lostT = setTimeout(rebuild, 1500); };
-  const onBack = () => { clearTimeout(lostT); lostT = 0; rebuild(); };
-  const watchGL = c => { c.addEventListener('webglcontextlost', onLost); c.addEventListener('webglcontextrestored', onBack); };
-  const offGL = c => { c.removeEventListener('webglcontextlost', onLost); c.removeEventListener('webglcontextrestored', onBack); };
-  /** a view + its GL HUD let go WHOLE: the HUD's quads + atlases, the view's targets + renderer, then the CONTEXT ITSELF (forceContextLoss —
-   *  never left for a collection: iOS counts every live context, and a page over its budget loses the one it is drawing with) */
-  function dropView(v, hd) {
-    try { if (hd) hd.dispose(); } catch { /* fine */ }
-    if (!v) return;
-    try { v.dispose(); } catch { /* fine */ }
-    try { v.renderer.forceContextLoss(); } catch { /* lost already */ }
-  }
-  async function rebuild() {
-    clearTimeout(lostT); lostT = 0;
-    if (gone || rebuilding || !car) return;
-    rebuilding = true; lost = true;
-    const old = view, soft = old ? old.soft() : -1;
-    offGL(canvas);
-    dropView(old, ghud); ghud = null; api.hud = null;
-    const c2 = h('canvas.sw-canvas'); canvas.replaceWith(c2); canvas = c2;
-    let nv = null;
-    try { nv = createView(viewOpts()); }
-    catch {
-      if (!glDown) { glDown = h('p.sw-nogl', 'This browser can’t draw the game (no WebGL).'); stage.append(glDown); }
-      rebuilding = false;
-      if (++glTries <= 8 && !gone) lostT = setTimeout(rebuild, 1500);
-      return;
-    }
-    if (glDown) { glDown.remove(); glDown = null; }
-    glTries = 0;
-    view = nv; api.view = nv; api.fx = nv.fx;
-    nv.setPaint(paint);
-    watchGL(canvas);
-    fit();
-    try { await nv.warm(lookNow || wantLook()); } catch { /* a picture that will not load: its plain stand-in */ }
-    if (gone || view !== nv) { rebuilding = false; return; }
-    if (soft >= 0) nv.soft(soft);
-    nv.setLook(lookNow || wantLook());
-    nv.reset(R.course); nv.settle(K.idx, 2); nv.best(bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1);
-    nv.title(N[TITLE_A]);
-    if (RIVALS.length) nv.ghosts(RIVALS.map(r => r.hex));
-    if (watchI >= 0) nv.paint(RIVALS[watchI].hex);
-    if (UP) { try { UP = uploadMeter(nv.gl()); } catch { UP = null; } }
-    if (HUD_GL) { try { ghud = createHud({ renderer: nv.renderer, src: hudSrc(), reduced: REDUCED }); api.hud = ghud; if (rivalList.length) ghud.rivals(rivalList); hudBake(); } catch { ghud = null; } }
-    if (snd && SF) { try { snd.end(); } catch { /* fine */ } try { snd = makeSound(); api.snd = snd; } catch { snd = null; } }
-    progs = nv.programs();
-    lost = false; rebuilding = false; rebuilds++;
-    el.dataset.gl = String(rebuilds);
-    if (lookOwed && state !== 'run' && state !== 'held' && state !== 'go') paintLook();
   }
 
   // ---- the stage's face for its host + the tests

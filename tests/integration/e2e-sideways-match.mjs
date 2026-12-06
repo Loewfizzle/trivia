@@ -322,8 +322,8 @@ async function partA() {
   const win = J.st[0], winNm = NAMES[uids.indexOf(win.uid)], tied = J.st.filter(r => r.rank === 1).length > 1;
   ok(pod.every(x => x && x.kicker === 'Sideways, match' && x.logo && /MATCH/.test(x.mode)), `the podium on every phone: THE DRIFT LOGO · ${pod[0] && `"${pod[0].kicker}" · ${pod[0].mode}`}`);
   ok(pod.every(x => x && (tied ? /SHARED|NOBODY/.test(x.win) : x.win === `${winNm} TOOK THE MOST CORNERS`)), `the winner's line: "${pod[0] && pod[0].win}"`);
-  const place = i => { const r = J.st.find(q => q.uid === uids[i]); const res = J.fin.results[uids[i]]; return res && !res.bad ? `${res.c} CORNER${res.c === 1 ? '' : 'S'} · YOU FINISHED ${ORD(r.rank)}` : ''; };
-  ok(pod.every((x, i) => x.place === place(i) && x.n === String(J.fin.results[uids[i]].c) && x.cause === END_WORDS[J.fin.results[uids[i]].w]), `each player's own body: ${pod.map((x, i) => `${NAMES[i]} "${x.cause} · ${x.n} · ${x.place}"`).join(' | ')}`);
+  // (P5B — THE END SCREEN = FREEFALL's: no place line in the body — the block's TOP 3 + its YOU line from 4th down say it)
+  ok(pod.every((x, i) => !x.place && x.n === String(J.fin.results[uids[i]].c) && x.cause === END_WORDS[J.fin.results[uids[i]].w]), `each player's own body (FREEFALL's — no place line): ${pod.map((x, i) => `${NAMES[i]} "${x.cause} · ${x.n}"`).join(' | ')}`);
   const want = J.st.map(r => NAMES[uids.indexOf(r.uid)]).join(' ');
   ok(pod.every(x => x.order.join(' ') === want), `the podium LISTS every player in the ranking's order (${want}) — the phones: ${pod.map(x => x.order.join(' ')).join(' | ')}`);
   if (firstNm && gw.picks[firstNm]) { const c = (J.fin.calls || {})[uids[NAMES.indexOf(firstNm)]]; const x = pod[NAMES.indexOf(firstNm)]; ok(!!c && x.callLine === (c.ok ? `YOUR CALL WAS RIGHT${c.bonus ? ` · +${c.bonus} POINTS` : ''}` : 'YOUR CALL MISSED'), `${firstNm}'s call judged (${JSON.stringify(c)}) and on his podium: "${x.callLine}"`); }
@@ -473,7 +473,7 @@ async function partB() {
   ok(pod.every((x, i) => x && x.kicker === 'Sideways, match' && x.order.slice(0, 3).join(' ') === topOf(i)), `the podium on all ${N} phones lists THIS MATCH's top in sidewaysMatch's order (${want.join(' ')}) — ${pod.map(x => (x ? x.order.join(' ') : '—')).join(' | ')}`);
   const yous = pod.map((x, i) => { const r = J.sst.find(q => q.uid === uids[i]) || { rank: 0 }, res = J.fin.results[uids[i]] || {}; return { want: r.rank >= 4 ? `YOU · ${ORD(r.rank)} · ${res.c} CORNER${res.c === 1 ? '' : 'S'}` : '', got: x ? x.you : '' }; });
   note(`the YOU lines: ${yous.map(y => `"${y.got || '—'}"${y.want && y.got !== y.want ? ` (want "${y.want}")` : ''}`).join(' | ')}`);
-  ok(pod.every((x, i) => x && x.place === (J.fin.results[uids[i]].bad ? '' : `${J.fin.results[uids[i]].c} CORNER${J.fin.results[uids[i]].c === 1 ? '' : 'S'} · YOU FINISHED ${ORD((J.sst.find(q => q.uid === uids[i]) || { rank: 0 }).rank)}`)), `each player's own place on their podium: ${pod.map(x => (x ? x.place : '—')).join(' | ')}`);
+  ok(pod.every((x, i) => x && !x.place && yous[i].got === yous[i].want), `each player's own place on their podium = the block (its TOP 3, the YOU line from 4th down — FREEFALL's): ${yous.map(y => `"${y.got || 'top 3'}"`).join(' | ')}`);
   await H.shot(pages[0], 'eight-podium'); await H.shot(pages[6], 'eight-podium-2');
 }
 

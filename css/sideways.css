@@ -3,29 +3,75 @@
    the dark in its lifted violet (--sw-violet-hi). Motion: transform + opacity only. No pills. */
 .sw-game { position: fixed; inset: 0; }
 .sw-game .sw-app { position: absolute; }
-/* the console's podium over the stage (the cartridge) */
-.sw-final { position: absolute; inset: 0; z-index: 5; background: rgba(6, 3, 16, 0.86); }   /* (the podium over the crash's scene: a dark glass, as the test page's end — the words never sit on the city) */
+/* P5B — THE END SCREEN = FREEFALL's (the owner's real counted run: the board at the FOOT after a big empty gap, a scroll, no logo, a plain
+   black page) — css/freefall-play.css's structure, spacing + order, the same END-SCREEN STANDARD A frame (ui/final.js) + THE END-SCREEN BOARD:
+   the dimmed scene behind (FREEFALL's veil: light at the top, dark under the words), THE LOGO header (the DRIFT lettering KEYED off its black —
+   no plate — at FREEFALL's 58 % of the width) + SOLO / MATCH, the cause · the number · CORNERS · N PERFECTS · BEST STREAK · YOUR BEST · AVG,
+   the board right under them, the universal foot. NOTHING SCROLLS at 390 × 650 · 402 × 690 · 430 × 746 (Safari with its toolbars), 375 × 667
+   and every phone (the hero + the spacing come down a size on a short screen, never the board's rows). */
+.sw-final { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; animation: sw-fin-in 0.22s ease-out both; background: linear-gradient(rgba(7, 6, 11, 0.62) 0, rgba(7, 6, 11, 0.9) 26%, rgba(7, 6, 11, 0.96) 100%); }
+.sw-game[data-look='day'] > .sw-final, body[data-look='day'] .sw-game > .sw-final { background: linear-gradient(rgba(7, 6, 11, 0.84) 0, rgba(7, 6, 11, 0.78) 16%, rgba(7, 6, 11, 0.9) 32%, rgba(7, 6, 11, 0.96) 100%); }
+@keyframes sw-fin-in { from { opacity: 0; } to { opacity: 1; } }
 .sw-game.is-final .sw-hud, .sw-game.is-final .sw-split { opacity: 0; }
+.sw-final > .final { flex: 1 1 auto; min-height: 0; background: none; --fin-bg: rgba(7, 6, 11, 0.96); }
+.sw-final .final.is-solo .burst, .sw-final .final .winner, .sw-final .final .rc-plaque { display: none; }
+.sw-final .final::before { display: none; }
+.sw-final .btn, .sw-final .btn::before, .sw-final .btn::after { border-radius: 8px; }
+.sw-final .final > .final-actions { z-index: 6; }
+.sw-final .final > .sheet-kicker.sw-kick { align-self: stretch; display: flex; justify-content: center; text-align: center; padding: 2px var(--cb-room) 0; font: inherit; letter-spacing: 0; white-space: normal; text-shadow: none; }
+.sw-final .final .eb { margin-top: 4px; }
+.sw-final .final.has-eb .eb { --eb-acc: #a874ff; --eb-you: #c3a1ff; --eb-tick: #fff; }   /* (the block's accents = the game's violet, lifted to read on the dark) */
+.sw-fin { display: grid; justify-items: center; gap: 6px; padding: 2px 12px 4px; text-align: center; }
+.sw-fin .sw-ec { margin-top: 0; padding: 0; gap: 4px; }
+.sw-fin .sw-ec-n { font-size: clamp(64px, 20vw, 84px); }
+.sw-fin .sw-ec-n[data-dg='4'], .sw-fin .sw-ec-n[data-dg='5'] { font-size: clamp(56px, 16vw, 70px); }
+@media (max-height: 760px) {
+  .sw-final .final > .sheet-kicker.sw-kick .sw-ec-logo-img { width: 200px; }
+  .sw-fin .sw-ec { gap: 2px; }
+  .sw-fin .sw-ec-cause { font-size: 17px; }
+  .sw-fin .sw-ec-n { font-size: 56px; }
+  .sw-fin .sw-ec-cap { font-size: 12px; }
+  .sw-fin .sw-ec-pf, .sw-fin .sw-ec-sk { font-size: 12px; margin-top: 0; }
+  .sw-fin .sw-ec-best { margin-top: 2px; font-size: 14px; }
+  .sw-fin .sw-ec-best.is-new { font-size: 16px; }
+  .sw-fin .sw-ec-avg { margin-top: -2px; line-height: 1.05; }
+  .sw-final .final { gap: 12px; }
+  .sw-final .final .eb { margin-top: 0; gap: 4px; }
+  .sw-final .final .eb-list { gap: 4px; }
+  .sw-final .final .eb-head { min-height: 26px; }
+}
+/* (Safari with its toolbars on the smallest phones — 390 × 650: the PERFECTS + the STREAK on one line, the logo a little smaller) */
+@media (max-height: 680px) {
+  .sw-final .final > .sheet-kicker.sw-kick .sw-ec-logo-img { width: 180px; }
+  .sw-final .final > .sheet-kicker.sw-kick .sw-ec-mode { margin-top: -2px; font-size: 11px; }
+  .sw-fin { gap: 2px; padding-top: 0; }
+  .sw-fin .sw-ec-cause { font-size: 16px; }
+  .sw-fin .sw-ec-n { font-size: 50px; }
+  .sw-fin .sw-ec-stats { display: flex; gap: 0.9em; justify-content: center; }
+  .sw-final .final { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .sw-final { animation: none; } }
 
-/* ---- THE END SCREEN's BODY: the DRIFT logo on its dark plate · SOLO · the cause · the big number · CORNERS · N PERFECTS · YOUR BEST · AVG */
+/* ---- THE END SCREEN's BODY: the DRIFT logo · SOLO · the cause · the big number · CORNERS · N PERFECTS · BEST STREAK · YOUR BEST · AVG */
 .sw-ec { display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; gap: 2px; padding: 4px 0 6px; }
-.sw-ec-logo { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-/* (the picture is light on PURE BLACK: on its own dark plate it is ADDED to it — the black never shows as a box, by day too) */
-.sw-ec-plate { display: block; padding: 10px 14px; border-radius: 14px; background: radial-gradient(ellipse at center, #0c0719 55%, rgba(12, 7, 25, 0.92) 100%); }
-.sw-ec-logo-img { display: block; width: min(250px, 66vw); height: auto; mix-blend-mode: screen; }
-.sw-ec-mode { font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: 0.42em; padding-left: 0.42em; color: var(--sw-violet-hi, #c3a1ff); }
+.sw-ec-logo { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+/* (P5B: the lettering KEYED off its black — assets/sideways/title/logo-end-*.webp, an alpha channel: it sits on the dimmed scene as FREEFALL's
+   lettering does, never a plate; FREEFALL's width: 62 % of the screen — the lettering itself ~58 %, its keyed pad either side) */
+.sw-ec-logo-img { display: block; width: clamp(220px, 62vw, 330px); height: auto; aspect-ratio: 780 / 169; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.sw-ec-mode { font-family: var(--font-display); font-weight: 700; font-size: 12px; line-height: 1; letter-spacing: 0.42em; padding-left: 0.42em; color: var(--sw-violet-hi, #c3a1ff); text-shadow: 0 0 9px rgba(154, 92, 255, 0.6), 0 1px 0 rgba(10, 4, 24, 0.8); }
 .sw-kick { display: flex; justify-content: center; }
-.sw-ec-cause { margin-top: 8px; font-family: var(--font-display); font-weight: 900; font-size: 20px; letter-spacing: 0.16em; padding-left: 0.16em; color: var(--sw-violet-hi, #c3a1ff); }
-.sw-ec-n { font-family: var(--font-num); font-weight: 900; font-size: 92px; line-height: 1; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; text-shadow: 0 0 22px rgba(154, 92, 255, 0.75); }
+.sw-ec-cause { margin-top: 4px; font-family: var(--font-display); font-weight: 900; font-size: 20px; line-height: 1.1; letter-spacing: 0.16em; padding-left: 0.16em; color: var(--sw-violet-hi, #c3a1ff); }
+.sw-ec-n { font-family: var(--font-num); font-weight: 900; font-size: 92px; line-height: 0.95; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; text-shadow: 0 0 22px rgba(154, 92, 255, 0.75); }
 .sw-ec-n[data-dg='4'], .sw-ec-n[data-dg='5'] { font-size: 72px; }
-.sw-ec-cap { font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: 0.36em; padding-left: 0.36em; color: #d9c8ff; }
-.sw-ec-pf { margin-top: 4px; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: 0.2em; padding-left: 0.2em; color: #ffc83c; }
+.sw-ec-cap { margin-top: -2px; font-family: var(--font-display); font-weight: 700; font-size: 14px; line-height: 1.1; letter-spacing: 0.36em; padding-left: 0.36em; color: #d9c8ff; }
+.sw-ec-stats { display: contents; }
+.sw-ec-pf { margin-top: 2px; font-family: var(--font-display); font-weight: 700; font-size: 13px; line-height: 1.2; letter-spacing: 0.2em; padding-left: 0.2em; color: #ffc83c; }
 /* P4D — HOT STREAK's line with the run's stats (hidden under 3): a warm orange */
-.sw-ec-sk { margin-top: 2px; font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: 0.2em; padding-left: 0.2em; color: #ff9f4a; }
+.sw-ec-sk { font-family: var(--font-display); font-weight: 700; font-size: 13px; line-height: 1.2; letter-spacing: 0.2em; padding-left: 0.2em; color: #ff9f4a; }
 .sw-ec-sk:empty { display: none; }
-.sw-ec-best { margin-top: 10px; font-size: 15px; font-weight: 700; letter-spacing: 0.12em; color: #e9e3ff; }
+.sw-ec-best { margin-top: 4px; font-size: 15px; line-height: 1.25; font-weight: 700; letter-spacing: 0.12em; color: #e9e3ff; white-space: nowrap; }
 .sw-ec-best.is-new { color: #ffc83c; font-size: 18px; }
-.sw-ec-avg, .sw-ec-chk, .sw-ec-would { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: #bdb4dc; }
+.sw-ec-avg, .sw-ec-chk, .sw-ec-would { font-size: 13px; line-height: 1.2; font-weight: 700; letter-spacing: 0.12em; color: #bdb4dc; }
 .sw-ec-best:empty, .sw-ec-avg:empty, .sw-ec-would:empty { display: none; }
 .sw-ec-chk { color: #ffd9a8; }
 
@@ -45,6 +91,5 @@
 .sw-sheet-row { display: block; width: 100%; min-height: 52px; margin: 6px 0; border-radius: 12px; border: 1px solid rgba(195, 161, 255, 0.4); background: rgba(118, 20, 245, 0.18); color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: 0.16em; cursor: pointer; }
 .sw-play-html, .sw-play-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #0a0618; }
 .sw-play-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-/* P4B — A MATCH's body: "42 CORNERS · YOU FINISHED 2ND" + your call's result (the console's block lists every place under it) */
-.sw-fin-place { margin: 8px auto 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: 0.12em; color: #f1eeff; }
-.sw-fin-call { margin: 4px auto 0; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: var(--sw-violet-hi, #c3a1ff); }
+/* A MATCH's body: your call's result (P5B: no place line — FREEFALL's; the block's TOP 3 + its YOU line say it) */
+.sw-fin-call { margin: 0 auto; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: var(--sw-violet-hi, #c3a1ff); }

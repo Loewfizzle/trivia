@@ -6,10 +6,15 @@ import { h } from '../../ui/dom.js';
 import { perfectsLine } from './logic.js';
 import { STREAK } from './tuning.js';
 
-// the logo's cache key (= the title's own picture: assets/sideways/title/logo.webp — the owner's "DRIFT" lettering, on PURE BLACK: it is
-// shown with `mix-blend-mode: screen` over its own dark plate — the black vanishes, never a black box)
-export const LOGO_REV = 1;
-export const LOGO_URL = new URL(`../../../assets/sideways/title/logo.webp?v=${LOGO_REV}`, import.meta.url).href;
+// the logo's cache key — P5B: THE END SCREEN = FREEFALL's: the owner's "DRIFT" lettering KEYED off its black (assets/sideways/title/
+// logo-end-780 / -1170.webp — an alpha channel, made by scripts/build-sideways-assets.py --only=title from the title's own crop): it sits on
+// the dimmed scene as FREEFALL's lettering does — no plate, no blend — at FREEFALL's srcset (780 for a 2× phone, 1170 for a 3×)
+export const LOGO_REV = 2;
+const art = w => new URL(`../../../assets/sideways/title/logo-end-${w}.webp?v=${LOGO_REV}`, import.meta.url).href;
+export const LOGO_URL = art(780);
+/** the SHARE CARD's logo (card.js — 860 px on its dark night glass): the title's own full-size crop, light on pure black (unchanged since P4A) */
+export const CARD_LOGO_URL = new URL('../../../assets/sideways/title/logo.webp?v=1', import.meta.url).href;
+const LOGO_ATTRS = { width: '780', height: '169', sizes: '(max-height: 680px) 180px, (max-height: 760px) 200px, min(330px, 62vw)', srcset: `${art(780)} 780w, ${art(1170)} 1170w`, src: art(780) };
 const whole = n => Math.max(0, Math.floor(Number(n) || 0));
 const say = n => whole(n).toLocaleString('en-US');
 /** the mode's words under the logo: SOLO (4B: MATCH) */
@@ -18,13 +23,13 @@ let warmImg = null;
 /** the logo is fetched + DECODED during play (FREEFALL F5C): the end screen's image paints in its first frame */
 export function warmLogo() {
   if (warmImg || typeof Image !== 'function') return;
-  try { warmImg = new Image(); warmImg.src = LOGO_URL; if (warmImg.decode) warmImg.decode().catch(() => {}); } catch { /* polish */ }
+  try { warmImg = new Image(); warmImg.sizes = LOGO_ATTRS.sizes; warmImg.srcset = LOGO_ATTRS.srcset; warmImg.src = LOGO_ATTRS.src; if (warmImg.decode) warmImg.decode().catch(() => {}); } catch { /* polish */ }
 }
-/** THE LOGO HEADER: the DRIFT lettering on its dark plate + the mode */
+/** THE LOGO HEADER: the DRIFT lettering (keyed — no plate) + the mode */
 export function endLogo(mode = 'solo') {
   const m = modeWords(mode);
   return h('div.sw-ec-logo', { role: 'heading', 'aria-level': '1', 'aria-label': `Sideways, ${m.toLowerCase()}` },
-    h('span.sw-ec-plate', h('img.sw-ec-logo-img', { alt: '', src: LOGO_URL, decoding: 'sync', draggable: 'false', width: '1266', height: '274' })),
+    h('img.sw-ec-logo-img', { alt: '', decoding: 'sync', fetchpriority: 'high', draggable: 'false', ...LOGO_ATTRS }),
     h('div.sw-ec-mode', { 'aria-hidden': 'true' }, m));
 }
 /** THE AVERAGE's words beside YOUR BEST (JAYWALK's JT2 — core/board-avg.js): "AVG 62" · fewer than 5 counted runs / not known: "AVG —" */
@@ -41,7 +46,8 @@ export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '
 export function endCard({ header = '' } = {}) {
   const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n'), cap = h('div.sw-ec-cap', 'CORNERS'), pf = h('div.sw-ec-pf'), skL = h('div.sw-ec-sk'), bestL = h('div.sw-ec-best'), avgL = h('div.sw-ec-avg'), wouldL = h('div.sw-ec-would');
   const hd = header ? h('div.sw-ec-hd', endLogo(header)) : null;
-  const el = h('div.sw-ec', hd, cause, n, cap, pf, skL, bestL, avgL, wouldL);
+  // (P5B: N PERFECTS + BEST STREAK in one box — two lines; one line side by side on the shortest screens: css .sw-ec-stats)
+  const el = h('div.sw-ec', hd, cause, n, cap, h('div.sw-ec-stats', pf, skL), bestL, avgL, wouldL);
   return {
     el,
     header(mode) { if (hd) hd.replaceChildren(endLogo(mode)); },
