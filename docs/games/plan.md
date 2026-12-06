@@ -1307,3 +1307,9 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - The cars: JAYWALK's Kenney models (CC0, already credited): sedan, hatchback, taxi, van + a box truck. Night = lit (headlights + taillights), day = pastel paint.
 - Sounds from the repo: the near miss = FREEFALL's whoosh (pitched for a car); the horn = JAYWALK's horn.mp3 (truck-horn.mp3 for the box truck); the car crash = Grok's car-crash.mp3 if in Downloads\grok\sideways\fx\sounds\traffic\, else SIDEWAYS's crash-b.mp3.
 - Later, only if it still feels easy: ROADWORKS (cones closing lanes) · OIL SLICKS · HOT STREAK.
+
+## SIDEWAYS — HOT STREAK + THE ICON (Dec 6)
+- 4C (TRAFFIC + THE MEANER CURVE) shipped; the owner reviews it on his phone (the difficulty verdict comes with pass 5).
+- HOT STREAK (fun, not difficulty): a PERFECT corner or a NEAR MISS on a car = +1. A corner that is NOT perfect knocks it down ONE level; a barrier scrape resets it to 0. Levels at 3 · 6 · 10 = HOT · ON FIRE · NUCLEAR. LOOK + SOUND ONLY — never speed, never the score (CORNERS), never the boards. The end screen gets "BEST STREAK n". In a match only YOUR streak shows (ghosts stay plain).
+- THE NEON MARK = CHEVRONS, the owner's pick: a WHITE plate (#fff4ea) with three RED chevrons (#ff2a3a), a grey post — the game's own corner sign. SIDEWAYS's accent stays electric violet. BACKFIRE retired.
+- Later: THE COP CHASE (a passed cop car lights up + chases you for a stage; reach the bridge to lose it; seeded + judged) — the owner liked it, after GO-LIVE. Also later: YOUR BEST AS A GHOST (solo).
