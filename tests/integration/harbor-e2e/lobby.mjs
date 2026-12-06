@@ -509,7 +509,7 @@ G('tapfit', async () => {
       const bad = [];
       if (hit(g.title, g.row)) bad.push('the title over the tabs');
       for (const [k, c] of g.corners) { if (k === 'menu') bad.push('a ☰ on THE BOARD'); if (hit(c, g.title)) bad.push(`${k} over the title`); if (hit(c, g.row)) bad.push(`${k} over the tabs`); }
-      if (g.tops.length !== 1 || g.n !== 8) bad.push(`the tabs on ${g.tops.length} rows (${g.n})`);   // (FREEFALL's GO-LIVE: EIGHT — one row that scrolls, the right edge faded)
+      if (g.tops.length !== 1 || g.n !== 9) bad.push(`the tabs on ${g.tops.length} rows (${g.n})`);   // (FREEFALL's GO-LIVE: EIGHT — one row that scrolls, the right edge faded · SIDEWAYS's GO-LIVE, Dec 6: NINE)
       if (g.clipped.length) bad.push(`a tab's words clipped (${g.clipped.join(', ')})`);   // (HIGH RISE's GO-LIVE: seven tabs — every label whole)
       if (SHOTS && mode === 'app') await p.screenshot({ path: `${OUT}board-top-${w}x${h}.png`, clip: { x: 0, y: 0, width: w, height: Math.min(h, 360) } });
       const back = g.corners.find(c => c[0] === 'back');

@@ -1127,7 +1127,9 @@ if (want('fx')) {
     ok(l === 'night' ? r.counts.popups === 1 : r.counts.popups === 0, `FX (${l}): \`popups\` — ${l === 'night' ? 'once, at the start of the night run' : 'never by day (the headlights stay down)'}`);
     const sl = ev('slide'), slOk = sl.every((e, k) => e[3].on === (k % 2 === 0));
     ok(sl.length >= 10 && slOk, `FX (${l}): \`slide\` — ${sl.length} events, on / off in turn (a slide starts, a slide ends)`);
-    const pops = ev('pop'), bursts = []; for (const e of pops) { if (e[3].i === 0) bursts.push([]); if (bursts.length) bursts[bursts.length - 1].push(e); }
+    // (P5: a burst = its pops i 0, 1, 2 … of one n in a row — ON FIRE's rhythm pops (i 0 of 1, P4D) are bursts of their own: since the
+    //  HOT STREAK FIX a decent run reaches ON FIRE, and a rhythm pop between two bursts must never join a burst's gaps)
+    const pops = ev('pop'), bursts = []; for (const e of pops) { const B = bursts[bursts.length - 1], prev = B && B[B.length - 1]; if (e[3].i === 0 || !prev || e[3].i !== prev[3].i + 1 || e[3].n !== prev[3].n) bursts.push([]); bursts[bursts.length - 1].push(e); }
     const shapes = new Set(bursts.map(bu => bu.map(e => e[3].size).join('')));
     ok(pops.length >= 12 && pops.every(e => e[3].i >= 0 && e[3].i < e[3].n && e[3].big === (e[3].size >= 2) && e[4] === 'run') && bursts.length >= 6 && shapes.size >= 3,
       `FX (${l}): \`pop\` — ${pops.length} pops in ${bursts.length} bursts, an event a pop { i, n, big, size }; the patterns heard: ${[...shapes].join(' · ')} (0 small · 1 pop · 2 big · 3 THE BIG BANG)`);
@@ -1150,7 +1152,7 @@ if (want('fx')) {
     ok(r.cardAt - r.crashAt > 1350 && r.cardAt - r.crashAt < 1800 && r.card && r.carGone > 600 && r.carGone < 1400 && r.dropMost > 65 && r.broken > 0,
       `FX (${l}): ≈ 1.5 s in all (${Math.round(r.cardAt - r.crashAt)} ms): the car is hidden in the clouds ${Math.round(r.carGone)} ms in, the camera watched it drop ${r.dropMost.toFixed(0)} m, the barrier's tube is broken where it went through`);
     ok(r.shakeCrash > 0.5 && r.shakeMost <= 0.21, `FX (${l}): the camera shake is TINY — ${(r.shakeMost * 0.7).toFixed(2)} m at the most in the run (a BIG BANG's kick), ${(r.shakeCrash * 0.7).toFixed(2)} m at the crash`);
-    ok(r.cap === `${last.corners} CORNERS · ${last.perfects} PERFECT${last.perfects === 1 ? '' : 'S'}`, `FX (${l}): the OUT card — "${r.cap}"`);
+    ok(r.cap === `${last.corners} CORNERS · ${last.perfects} PERFECT${last.perfects === 1 ? '' : 'S'}${last.streak >= 3 ? ` · BEST STREAK ${last.streak}` : ''}`, `FX (${l}): the OUT card — "${r.cap}"`);   // (P4D: BEST STREAK from HOT — reached in this run since the P5 fix)
     // THE SPRITES + THE RIBBONS are drawn; their twins ride; nothing loaded, nothing compiled
     ok(r.born > 600 && r.aliveMost > 40 && r.aliveMost <= 512 && r.aliveSlide / Math.max(1, r.slideFrames) > 8 && r.skids > 200 && (l === 'night' ? r.trails > 500 && r.trailMost > 0.14 : r.trails === 0),
       `FX (${l}): ${r.born} sprites born in the run from ONE pool of 512 (${r.aliveMost} alive at the most), tyre smoke in every slide, ${r.skids} skid pieces laid${l === 'night' ? `, the tail lamps' light trails (${r.trails} pieces, up to ${r.trailMost.toFixed(2)} s long)` : ', no light trails by day'}`);

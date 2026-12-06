@@ -84,14 +84,15 @@ G('neon', async () => {
     // (NEON PASS 6, the owner: the tiny floating icons are gone — 4 named signs + the billboard a fifth game)
     // (DT1: the left roof slot is gone — 3 named signs: the blade + the two roof signs; the billboard a fourth game)
     // (CITY B — the playable games (JAYWALK's own row since its go-live), never a frozen one; NO NAMED SIGN EVER DARK — the blade + both roof signs; the billboard a fourth)
-    const PLAY = ['prism', 'holdem', 'overclock', 'jaywalk', 'highrise'];   // (CITY PART 1: + HIGH RISE — THE SIGN HOLD lifted with its signs)
+    const PLAY = ['prism', 'holdem', 'overclock', 'jaywalk', 'highrise', 'freefall', 'sideways'];   // (CITY PART 1: + HIGH RISE — THE SIGN HOLD lifted with its signs · THE FREEFALL CITY PASS: + FREEFALL · SIDEWAYS's GO-LIVE, Dec 6: + SIDEWAYS)
     ok(new Set(games).size === 3 && games.every(g => PLAY.includes(g)) && h.neon.signs.filter(s => s.kind === 'named').length === 3 && !h.neon.signs.some(s => s.kind === 'icon') && h.neon.signs.every(s => s.on) && bb && !games.includes(h.neon.boards[0].game),
       `SIGNS: the playable games named in the skyline tonight (${h.neon.signs.filter(s => s.kind === 'named').map(s => s.game).join(', ')}; stacked roof signs + the blade), no icons, the billboard a fourth (${bb}), every sign lit at night`);
     // CITY PART 1 — THE SIGN HOLD LIFTED: HIGH RISE may hang on a roof sign (stacked HIGH / RISE) or the speakeasy blade — never the hotel blade
     { const hr = h.neon.signs.filter(s => s.game === 'highrise');
       ok(hr.every(s => s.id !== 'n-blade'), `THE SIGN HOLD lifted: HIGH RISE on the skyline where it fits (tonight: ${hr.map(s => s.id).join(', ') || 'resting'} — never the hotel blade)`); }
-    // FREEFALL's GO-LIVE (Nov 28) — THE SIGN HOLD: playable, but no FREEFALL sign, blade or billboard until THE CITY PASS installs its sign + lifts it
-    ok(!h.neon.signs.some(s => s.game === 'freefall') && bb !== 'freefall', `THE SIGN HOLD: no FREEFALL on any sign tonight (the billboard: ${bb})`);
+    // (FREEFALL's GO-LIVE held its sign; THE FREEFALL CITY PASS lifted the hold (SIGN_HOLD = []) — SIDEWAYS P5: the stale "no FREEFALL tonight"
+    //  check retired; THE SIGN HOLD is empty and every sign names a game of the roster)
+    ok(await ev(N.page, "import('/js/core/harbor-neon.js').then(m => m.SIGN_HOLD.length === 0)") && h.neon.signs.filter(s => s.game).every(s => PLAY.includes(s.game)), `THE SIGN HOLD: empty — every sign tonight names a playable game (${games.join(', ')}; the billboard: ${bb})`);
     ok(h.neon.outlines.length >= 12 && h.neon.outlines.some(o => o.id === 'needle') && h.neon.led === 2 && h.beacons.length >= 10,
       `NEON OUTLINES: ${h.neon.outlines.length} buildings outlined (the needle, the heroes…), the 2 glass towers' LED facades, ${h.beacons.length} aircraft beacons`);
     const sg = h.neon.signs.find(s => s.game), hit = await ev(N.page, `window.__district.hit(${sg.rect.x + sg.rect.w / 2}, ${sg.rect.y + sg.rect.h / 2})`);

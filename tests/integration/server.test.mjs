@@ -2586,7 +2586,7 @@ test('CONN: GET /api/admin?live=1 — city2/live for any visitor, edge-cached, o
   { const r = await call('/api/admin?live=1');
     assert.equal(r.code, 200); assert.equal(r.body.live, null); assert.ok(Math.abs(r.body.at - Date.now()) < 5000, 'the server time it was read');
     // (CITY H2 — THE GAMES LIST ORDER: the playable games' ORDER only — every playable id once, no counts; worked once a streak day)
-    assert.deepEqual([...r.body.order].sort(), ['freefall', 'highrise', 'holdem', 'jaywalk', 'overclock', 'prism'], `the order (THE GO-LIVE: + HIGH RISE · + FREEFALL) (${JSON.stringify(r.body.order)})`);
+    assert.deepEqual([...r.body.order].sort(), ['freefall', 'highrise', 'holdem', 'jaywalk', 'overclock', 'prism', 'sideways'], `the order (THE GO-LIVE: + HIGH RISE · + FREEFALL) (${JSON.stringify(r.body.order)})`);
     const stored = await val('progress/gameOrder'); assert.deepEqual(stored.order, r.body.order); assert.match(stored.day, /^d\d{8}$/);
     assert.equal(r.h['cache-control'], LIVE_CACHE); assert.match(LIVE_CACHE, /s-maxage=\d+/); assert.match(LIVE_CACHE, /public/); }
   const now = Date.now();

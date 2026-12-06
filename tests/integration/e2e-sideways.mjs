@@ -61,8 +61,8 @@ try {
   ok(await P.ev("import('/js/config.js').then(c => c.isPlayable('sideways') && !c.isOwnerTest('sideways') && c.GAMES.some(g => g.id === 'sideways' && g.playable && !g.preview && g.live === '2026-12-06'))"), 'a stranger: SIDEWAYS is PLAYABLE — no owner, no TEST (THE GO-LIVE)');
   await P.tap('.nd-tab-play');
   ok(await P.waitFor("!!document.querySelector('.nd-shelf-sheet.is-in .nd-shelf-row[data-game=\"sideways\"]')", 6000), 'a stranger: the dock\'s PLAY → THE GAMES SHELF lists SIDEWAYS');
-  const row1 = await P.ev("(() => { const r = [...document.querySelectorAll('.nd-shelf-row')]; const f = document.querySelector('.nd-shelf-row[data-game=\"sideways\"]'); return { first: r[0] === f, text: f.textContent, n: r.length, isNew: !!f.querySelector('.gm-new'), art: !!f.querySelector('.gc-art svg') }; })()");
-  ok(row1.n === 7 && !/TEST/.test(row1.text) && row1.art, `… seven playable games — SIDEWAYS never · TEST, its tile drawn ("${row1.text.replace(/\s+/g, ' ').trim()}")`);
+  const row1 = await P.ev("(() => { const r = [...document.querySelectorAll('.nd-shelf-row')]; const f = document.querySelector('.nd-shelf-row[data-game=\"sideways\"]'); return { first: r[0] === f, text: f.textContent, n: r.length, isNew: !!f.querySelector('.gm-new') }; })()");
+  ok(row1.n === 7 && !/TEST/.test(row1.text), `… seven playable games — SIDEWAYS never · TEST ("${row1.text.replace(/\s+/g, ' ').trim()}")`);
   const freshNow = isNew('2026-12-06', dayKeyOf(streakDay(Date.now())));
   if (freshNow) ok(row1.first && row1.isNew, `… on TOP with NEW (its first 14 days from its go-live, Dec 6)${row1.isNew ? ' · NEW' : ''}`);
   else ok(!row1.isNew, `… not NEW yet / any more: the streak day is ${dayKeyOf(streakDay(Date.now()))} (NEW from the 4 am line of Dec 6 for 14 days)`);
@@ -70,6 +70,7 @@ try {
   await sleep(450);   // (the shelf sheet's first moment drops a tap)
   await P.tap('.nd-shelf-row[data-game="sideways"]');
   ok(await P.waitFor("!!document.querySelector('.nd-card-sheet.is-in .nd-card[data-game=\"sideways\"] .nd-card-solo')", 8000), 'its row → THE GAME CARD with PLAY NOW');
+  ok(await P.waitFor("!!document.querySelector('.nd-card-sheet.is-in .nd-card[data-game=\"sideways\"] .nd-pv-art svg')", 6000), 'its card shows THE TILE (the night road + the drifting car — ui/game-art.js)');
   await P.shot('golive-stranger-card.png');
   await sleep(450);
   await P.tap('.nd-card-solo');
