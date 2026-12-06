@@ -144,8 +144,8 @@ test('THE COPYCAT (for 4B\'s match): a copied log is a copy — two honest drive
   assert.ok(!isCopy(copyScore(a.log, b.log)), `two players: not a copy (${JSON.stringify(copyScore(a.log, b.log))})`);
 });
 
-test('THE DIRECTOR + THE SWITCH + THE REPORT\'s rows: final once the node ends; OFF until go-live; the server\'s row → the report\'s record + THE AVERAGE (a held run: neither)', () => {
-  assert.equal(SIDEWAYS_COUNTS, false, 'THE SWITCH is OFF (go-live flips it — a pass)');
+test('THE DIRECTOR + THE SWITCH + THE REPORT\'s rows: final once the node ends; ON since THE GO-LIVE (Dec 6); the server\'s row → the report\'s record + THE AVERAGE (a held run: neither)', () => {
+  assert.equal(SIDEWAYS_COUNTS, true, 'THE SWITCH is ON (THE GO-LIVE, Dec 6 — false = the one-line kill switch)');
   const code = 'DIR1', matchId = 'd1', g = createGame({ matchId, settings: {}, participants: { u1: true }, now: 1 });
   assert.equal(g.phase, 'play'); assert.equal(g.mode, 'solo');
   assert.equal(nextStep(g, { now: 2, live: { runs: {} }, code }), null, 'no end yet');

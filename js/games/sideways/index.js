@@ -1,5 +1,5 @@
-// SIDEWAYS — THE CARTRIDGE (P4A — docs/sideways.md "THE GAME"; THE CONTRACT: docs/cartridge.md). HIDDEN: a `preview` row — THE OWNER'S
-// LIVE TEST (his phone only, labelled TEST); THE SWITCH is OFF (api/_lib/sideways.js#SIDEWAYS_COUNTS): judged, never counted. SOLO (4A) +
+// SIDEWAYS — THE CARTRIDGE (P4A — docs/sideways.md "THE GAME"; THE CONTRACT: docs/cartridge.md). PLAYABLE since THE GO-LIVE (Dec 6 — P5):
+// every phone, never a TEST; THE SWITCH is ON (api/_lib/sideways.js#SIDEWAYS_COUNTS): judged by the server, then counted. SOLO (4A) +
 // P4B: THE MATCH (2 – 8: ghosts on one road, THE CAP 4:00) + THE CONTROLLER. Loaded ON DEMAND (registry.js#loadGame) — never in the boot.
 import { createGame, nextStep, nextRun, endNow as endNow0 } from './director.js';
 import { nightBonus as bonus, MATCH_MAX } from './match.js';

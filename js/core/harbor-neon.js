@@ -936,7 +936,7 @@ export const litSigns = (pick, spots) => [...new Set((spots || []).filter(s => s
 export const bladeGame = (ms, ids, lit = []) => ghostAdGame(ms, ids, lit && lit.length ? lit : null);
 /** the owner's call (Nov 15): these names are ALWAYS two stacked words on every neon sign — never one line — where the spot takes two (a roof
  *  sign) or allows a split (`split` — the vertical blades) */
-export const SIGN_SPLIT = Object.freeze({ jaywalk: ['JAY', 'WALK'], overclock: ['OVER', 'CLOCK'], highrise: ['HIGH', 'RISE'], freefall: ['FREE', 'FALL'] });   // (CITY PART 1: HIGH / RISE stacked on a roof sign; the hotel blade's column can not take it — 8 letters > cap + 1: PRISM / HOLDEM only, the owner's)
+export const SIGN_SPLIT = Object.freeze({ jaywalk: ['JAY', 'WALK'], overclock: ['OVER', 'CLOCK'], highrise: ['HIGH', 'RISE'], freefall: ['FREE', 'FALL'], sideways: ['SIDE', 'WAYS'] });   // (SIDEWAYS's GO-LIVE, Dec 6: SIDE / WAYS stacked, as every 8-letter name)   // (CITY PART 1: HIGH / RISE stacked on a roof sign; the hotel blade's column can not take it — 8 letters > cap + 1: PRISM / HOLDEM only, the owner's)
 /** FIXES R2 (the owner, Nov 15): a ROOF sign (a 'box' spot taking two words) spells PRISM's FULL name, stacked — PRISM / DROP, like JAY / WALK;
  *  a vertical blade (the hotel's, the speakeasy's) keeps the one word PRISM */
 export const SIGN_STACK = Object.freeze({ prism: ['PRISM', 'DROP'] });
@@ -976,6 +976,21 @@ export function hotelAvoid(key, ids) {
  * → Map(spot id → game id).
  */
 export function assignSigns(games, spots, key = 'x', { avoid = null } = {}) {
+  // (SIDEWAYS's GO-LIVE, Dec 6 — SEVEN names on four signs: the week's rotation alone let a game sit out a whole week — the hotel blade's pick
+  //  + the blade's weekly game shift it. THE WEEK REMEMBERS: the nights before tonight in this week are laid first (pure — the same picks
+  //  every phone makes) and a roof takes a name NOT YET UP this week before any other — every playable game is up each week)
+  const n0 = dayNo(key);
+  if (n0 == null) return assignNight(games, spots, key, avoid, null);
+  const wk = Math.floor((n0 + 3) / 7), d0 = n0 + 3 - wk * 7, ids = games.map(g => g.id), up = new Set();
+  for (let k = n0 - d0; k < n0; k++) {
+    const kk = new Date(k * 86400000).toISOString().slice(0, 10), o = assignNight(games, spots, kk, null, up), [y, m, dd] = kk.split('-').map(Number);
+    for (const sp of spots) if (sp.kind === 'named' && o.get(sp.id)) up.add(o.get(sp.id));
+    const blade = ghostAdGame(Date.UTC(y, m - 1, dd, 23), ids, null);
+    if (blade) up.add(blade);
+  }
+  return assignNight(games, spots, key, avoid, up);
+}
+function assignNight(games, spots, key, avoid, up) {
   const n = dayNo(key) ?? Math.floor(rngFrom(`signs|${key}`)() * 7000), week = Math.floor((n + 3) / 7), d = n + 3 - week * 7;
   const byId = new Map(games.map(g => [g.id, g]));
   const named = spots.filter(s => s.kind === 'named'), icons = spots.filter(s => s.kind === 'icon');
@@ -1005,7 +1020,7 @@ export function assignSigns(games, spots, key = 'x', { avoid = null } = {}) {
     // (CITY D — NO GAME TWICE: the four named signs — roof A, roof B, the hotel blade + the speakeasy blade's weekly game — four DIFFERENT games
     //  every night: a roof skips the speakeasy blade's game too (the week's, then Monday morning's last week's); a repeat only if names < signs)
     const fits = id => signText(byId.get(id), s), free = id => !used.has(id) && fits(id);
-    const g = order.find(id => free(id) && !bad.includes(id)) || order.find(id => free(id) && !bad.slice(0, 1).includes(id)) || order.find(free) || order.find(fits);
+    const g = (up && order.find(id => free(id) && !bad.includes(id) && !up.has(id))) || order.find(id => free(id) && !bad.includes(id)) || order.find(id => free(id) && !bad.slice(0, 1).includes(id)) || order.find(free) || order.find(fits);
     if (g) { out.set(s.id, g); used.add(g); }
   }
   const rest = shuffle(rngFrom(`signs|i${week}|${d}`), games.map(g => g.id).filter(id => !used.has(id)));

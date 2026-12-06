@@ -27,7 +27,7 @@ import { ref, val, emulated, adminPids } from './_lib/fb.js';
 import { jaywalkSolo, jaywalkMatch, setAntiCheat as setJwAntiCheat } from './_lib/jaywalk.js';
 import { highriseSolo, highriseMatch, HIGHRISE_COUNTS, setAntiCheat as setHrAntiCheat } from './_lib/highrise.js';
 import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';
-import { sidewaysSolo, sidewaysMatch, sidewaysLive, sidewaysCalls, SIDEWAYS_COUNTS } from './_lib/sideways.js';   // (SIDEWAYS P4A — the solo run's proof node; THE SWITCH OFF)   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
+import { sidewaysSolo, sidewaysMatch, sidewaysLive, sidewaysCalls, SIDEWAYS_COUNTS } from './_lib/sideways.js';   // (SIDEWAYS P4A — the solo run's proof node; its counting ON since THE GO-LIVE, Dec 6)   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
 import { loVerdict, loMatchId } from './_lib/lightsout.js';   // (LIGHTS OUT P1 — THE NETWORK SPIKE: the lockstep log's replay; judged, shown in the lab only)
 import { goUids, firstGo, onTime, liveRetryMs, VERIFIED_SOLO } from '../js/core/proof.js';
 import { liveOf as jaywalkLive } from '../js/games/jaywalk/director.js';   // (THE CONSOLE FIX: the live runs — PURE, the host's own rule)
@@ -136,7 +136,7 @@ for (const id of VERIFIED_SOLO) if (!PROOF_GAMES[id] || !PROOF_TREES[id] || !GO_
 export const highriseCounts = async () => { if (emulated()) { const t = await val('testHighriseCounts'); if (t === true || t === false) return t; } return HIGHRISE_COUNTS; };
 /** FREEFALL F4A — THE SWITCH (api/_lib/freefall.js#FREEFALL_COUNTS — ON since THE GO-LIVE, Nov 28): the same rule, its own emulator flip `testFreefallCounts` */
 export const freefallCounts = async () => { if (emulated()) { const t = await val('testFreefallCounts'); if (t === true || t === false) return t; } return FREEFALL_COUNTS; };
-/** SIDEWAYS P4A — THE SWITCH (api/_lib/sideways.js#SIDEWAYS_COUNTS — OFF until go-live): the same rule, its own emulator flip `testSidewaysCounts` */
+/** SIDEWAYS P4A — THE SWITCH (api/_lib/sideways.js#SIDEWAYS_COUNTS — ON since THE GO-LIVE, Dec 6): the same rule, its own emulator flip `testSidewaysCounts` */
 export const sidewaysCounts = async () => { if (emulated()) { const t = await val('testSidewaysCounts'); if (t === true || t === false) return t; } return SIDEWAYS_COUNTS; };
 /** the games behind a SWITCH → is its counting ON? · its board · its cards by their FEAT (the achievement's id → the feat's word — never an item's name: ITEM NAMES ONLY TO OWNERS) */
 export const SWITCHED = Object.freeze(Object.assign(Object.create(null), {   // (no inherited key: 'constructor' is no game)

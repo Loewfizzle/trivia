@@ -12,7 +12,7 @@ import { tube, drawLit, drawGlass, sprite, bbox, mix, rgba } from './tubes.js';
 import { safeCtx } from '../../ui/canvas-safe.js';
 
 /** each game's sign colour (its accent; the same as the title's game tiles) */
-export const SIGN_ACC = { rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', jaywalk: '#ff4fc4', holdem: '#ff5a64', highrise: '#ff4fd8', freefall: '#ff4fa8' };   // (HOLD'EM IN THE CITY: casino red — its chip's; gold would twin HIGH STAKES beside it)
+export const SIGN_ACC = { rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', jaywalk: '#ff4fc4', holdem: '#ff5a64', highrise: '#ff4fd8', freefall: '#ff4fa8', sideways: '#9a5cff' };   // (HOLD'EM IN THE CITY: casino red — its chip's; gold would twin HIGH STAKES beside it)
 /** CITY PART 1 — A TWO-TONE NAME (the owner, Nov 20: HIGH hot pink #ff4fd8 / RISE cyan #35e3ff — its game screen's own two colours): a stacked
  *  name's SECOND word in its own tube colour, where a game has one (NIGHT tube colours only — the day face is paint: DAY_PAINT's ink2) */
 export const SIGN_ACC2 = Object.freeze({ highrise: '#35e3ff', freefall: '#27e0e6' });   // (THE FREEFALL CITY PASS: FREE hot pink / FALL electric teal)
@@ -55,6 +55,9 @@ export const DAY_PAINT = {
   //  keyline; never a lit-looking colour on a dark board)
   highrise: { face: [238, 226, 200], ink: [158, 30, 104], ink2: [16, 92, 116], edge: KEY_DARK },
   freefall: { face: [14, 64, 90], ink: [246, 176, 200], ink2: [226, 242, 234], edge: GOLD_LEAF },   // FREE faded rose + FALL sea-cream on deep petrol-teal enamel, gold leaf
+  // (SIDEWAYS's GO-LIVE, Dec 6: its sign from the CHEVRONS mark — by day cream letters on a sun-faded deep violet enamel (its electric violet
+  //  as PAINT, never a lit-looking colour), gold leaf; the mark's own white plate + red chevrons read on it)
+  sideways: { face: [56, 26, 104], ink: [248, 234, 206], edge: GOLD_LEAF },
 };
 // POLISH 4 — THE ROOF BILLBOARD's POSTERS (the owner: OVERCLOCK read amber-on-amber under the warm gooseneck lamps): a poster may not
 // stand on a warm orange / amber / gold field — under those lamps it blends; each game's poster gets a field that CONTRASTS with warm

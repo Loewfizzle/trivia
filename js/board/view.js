@@ -53,7 +53,7 @@ export const GAME_LIGHT = {
   jaywalk: ['#ff4fc4', '#35e3ff'],   // (THE GO-LIVE PASS: its signs' pink + THE SIGNAL's cyan)
   highrise: ['#ff4fd8', '#35e3ff'],   // (HIGH RISE — THE GO-LIVE, Nov 20: the sign's HIGH pink + RISE cyan)
   freefall: ['#27e0e6', '#ff4fa8'],   // (FREEFALL F4A: title-05's teal + pink — its tab since THE GO-LIVE, Nov 28)
-  sideways: ['#9a5cff', '#36e3ff'],   // (P4A: its violet + the logo's cyan — hidden: HIDDEN_TABS)
+  sideways: ['#9a5cff', '#36e3ff'],   // (P4A: its violet + the logo's cyan — its tab since THE GO-LIVE, Dec 6)
 };
 const gameName = id => (GAMES.find(g => g.id === id) || DAILIES.find(g => g.id === id) || { name: String(id).toUpperCase() }).name;
 /** THE TABS (the owner, Nov 9): the overall XP board, the dailies' points, the playable games (HOLD'EM IN THE CITY, Nov 11: + HOLD'EM —
@@ -64,13 +64,13 @@ const gameName = id => (GAMES.find(g => g.id === id) || DAILIES.find(g => g.id =
 //  OVERCLOCK · PRISM DROP · HOLD'EM)
 // (THE BOARD TIDY, Dec 2 — the owner: NO DAILIES TAB — THE BOARD is for XP + the games, the dailies' scores live on THE DAILIES → SCORES; an old link to
 //  the tab lands there (isDailyLink: screen.js + public.js), never a dead tab; no data removed — the daily boards stay, read by SCORES)
-export const TABS = Object.freeze(['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem']);
+export const TABS = Object.freeze(['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem', 'sideways']);   // (SIDEWAYS's GO-LIVE, Dec 6: + SIDEWAYS — the row's right end, as FREEFALL's at its go-live)
 const TAB_NAMES = Object.freeze({ race: 'THE RACE', xp: 'XP' });   // (THE CITY POLISH PASS: every game by its full name — PRISM DROP, HIGH RISE — on one line; the row scrolls)
 const tabName = id => TAB_NAMES[id] || gameName(id);
 /** a deep link's / the title preview's game → its tab (a game without a tab → XP) */
 /** FREEFALL F4A — a game BEING BUILT has its tab WIRED + HIDDEN: on the owner's phone only (config.js#isOwnerTest — THE OWNER'S LIVE TEST), never on
  *  /board; its go-live pass moves it into TABS */
-export const HIDDEN_TABS = Object.freeze(['sideways']);   // (FREEFALL's GO-LIVE, Nov 28: its tab moved into TABS · P4A: SIDEWAYS — wired + hidden: the owner's phone only)
+export const HIDDEN_TABS = Object.freeze([]);   // (FREEFALL's GO-LIVE, Nov 28 + SIDEWAYS's, Dec 6: each tab moved into TABS)
 const tabsNow = () => [...TABS, ...HIDDEN_TABS.filter(id => isOwnerTest(id))];
 /** THE BOARD TIDY: a link meant for the old DAILIES tab (the tab, a daily's board) — its home is THE DAILIES → SCORES now */
 export const isDailyLink = g => /^dail(y|ies)(-|$)/.test(String(g || ''));

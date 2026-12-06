@@ -42,7 +42,7 @@ const STANDINGS = {
   cipher: cipherStandings, signal: signalRankings, overclock: ocStandings, bluff: bluffStandings, pulse: pulseStandings,
   golf: golfStandings, agent: agentStandings, prism: prismStandings, slip: slipStandings, gridlock: gridlockStandings,
   stakes: stakesStandings, rum: rumStandings,
-  sideways: sidewaysStandings,   // (SIDEWAYS P4A — HIDDEN, THE SWITCH OFF: api/_lib/sideways.js#SIDEWAYS_COUNTS)
+  sideways: sidewaysStandings,   // (SIDEWAYS P4A; live + counted since THE GO-LIVE, Dec 6 — THE SWITCH api/_lib/sideways.js#SIDEWAYS_COUNTS)
   freefall: freefallStandings,   // (FREEFALL F4A; live + counted since THE GO-LIVE — THE SWITCH api/_lib/freefall.js#FREEFALL_COUNTS)
   highrise: highriseStandings,   // (HIGH RISE — playable + counting since THE GO-LIVE, Nov 20: THE SWITCH api/_lib/highrise.js#HIGHRISE_COUNTS)
   jaywalk: jaywalkStandings,   // (JAYWALK H1 — BEING BUILT: the server's report still refuses it until its row is playable — api/report.js#reportableGame)

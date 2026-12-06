@@ -11,7 +11,7 @@ const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
 test('THE BOARD TIDY: eight tabs in the owner\'s order, no DAILIES; an old daily link → THE DAILIES → SCORES; the daily boards kept', () => {
   const V = read('js/board/view.js');
-  assert.match(V, /export const TABS = Object\.freeze\(\['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem'\]\);/);
+  assert.match(V, /export const TABS = Object\.freeze\(\['race', 'xp', 'freefall', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem', 'sideways'\]\);/);
   assert.doesNotMatch(V, /S\.tab === 'dailies'|'dailies'\]/, 'no DAILIES tab code left');
   // (the link test: the tab's own id + any daily board, never a game's)
   const isDailyLink = new Function(`return ${V.match(/export const isDailyLink = (g => [^;]+);/)[1]}`)();

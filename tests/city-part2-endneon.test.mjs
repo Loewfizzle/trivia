@@ -35,7 +35,7 @@ test('THE END NEON: every colour reads ≥ 4.5 : 1 — by night on the veil, by 
 });
 
 test('THE END NEON: ONE builder — every game\'s end frame passes its mode; HIGH RISE\'s card is the builder\'s; no game keeps its own header neon', () => {
-  const calls = { overclock: 'js/games/overclock/view.js', prism: 'js/games/prism/victory.js', holdem: 'js/games/holdem/view.js', jaywalk: 'js/games/jaywalk/view.js', highrise: 'js/games/highrise/view.js', freefall: 'js/games/freefall/view.js' };   // (FREEFALL's GO-LIVE, Nov 28: + FREEFALL)
+  const calls = { overclock: 'js/games/overclock/view.js', prism: 'js/games/prism/victory.js', holdem: 'js/games/holdem/view.js', jaywalk: 'js/games/jaywalk/view.js', highrise: 'js/games/highrise/view.js', freefall: 'js/games/freefall/view.js', sideways: 'js/games/sideways/screen.js' };   // (FREEFALL's GO-LIVE, Nov 28: + FREEFALL · SIDEWAYS's, Dec 6: + SIDEWAYS)
   for (const id of PLAYABLE) assert.ok(calls[id] && /createFinal\(\{[\s\S]{0,600}mode: /.test(read(calls[id])), `${id}: createFinal gets its mode (SOLO / MATCH)`);
   const f = read('js/ui/final.js');
   assert.ok(f.includes("const neonKick = mode != null && g && neonOf(g.id) ? finHeader(g.id, mode) : null;") && f.includes('if (g) finFrame(el, g.id);'), 'the frame builds the header + paints its WINNER line');

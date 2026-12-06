@@ -1,12 +1,13 @@
-// SIDEWAYS — THE HIDDEN CARTRIDGE (P4A), end to end on the LOCAL EMULATORS (NEVER THE LIVE SITE): docs/sideways.md "THE GAME" · "THE PROOF"
-// · "THE SWITCH" (FREEFALL F4A's e2e is the pattern)
-//   1. a STRANGER: SIDEWAYS is a game BEING BUILT — not on the shelf, PLAY NOW refuses it
-//   2. THE OWNER'S LIVE TEST (on the emulators testAdmins/{pid}): PLAY NOW → the stage in the console's frame, the title (TAP TO DRIVE)
+// SIDEWAYS — THE CARTRIDGE (P4A → P5 GO-LIVE, Dec 6), end to end on the LOCAL EMULATORS (NEVER THE LIVE SITE): docs/sideways.md "THE GAME"
+// · "THE PROOF" · "GO-LIVE (P5)" (FREEFALL's GO-LIVE e2e is the pattern)
+//   1. a STRANGER (no owner, no flag): SIDEWAYS is PLAYABLE — the dock's PLAY → THE GAMES SHELF lists it (never · TEST; NEW on top its first
+//      14 days) → its card → PLAY NOW → the stage in the console's frame, the title (TAP TO DRIVE)
 //   3. THE TAP → GO (the SERVER's time) → the seed = hash(code + matchId + GO) (the title stood on a stand-in), tick 0 = GO + 600 ms; a
 //      ghost drives (`&swbot=` — this page only); the proof node fills with server-stamped chunks; OUT → `e` → the console's podium
 //      (the DRIFT logo, OFF THE ROAD or HIT A CAR (P4C), the number, CORNERS, N PERFECTS, PLAY AGAIN in the violet) + THE END-SCREEN BOARD's slot
-//   4. THE JUDGE (the server's own replay of the node) == the phone's run · THE SWITCH OFF: WOULD COUNT, nothing written outside rooms/
-//   5. THE SWITCH ON (the emulators' flip testSidewaysCounts): PLAY AGAIN (a new match, the stage kept warm) → a run → COUNTED: the board row
+//   4. THE JUDGE (the server's own replay of the node) == the phone's run · THE SWITCH ON (the code's own — THE GO-LIVE): COUNTED — results/
+//      done, XP, the best on sideways-solo = the server's replay, THE AVERAGE's day row, the streak day; the end screen's real lines
+//   5. THE KILL SWITCH (the emulators' two-way flip testSidewaysCounts = false): PLAY AGAIN → a run → WOULD COUNT, nothing written
 //   node tests/integration/e2e-sideways.mjs "<chromium>" [outDir]
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
@@ -15,6 +16,8 @@ import { join } from 'node:path';
 import { verifyRun } from '../../api/_lib/sideways.js';
 import { logFromChunks, chunkTimes, START_LEAD_MS } from '../../js/games/sideways/proof.js';
 import { seedOf } from '../../js/games/sideways/logic.js';
+import { isNew, dayKeyOf } from '../../js/core/game-order.js';
+import { streakDay } from '../../js/core/streak.js';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
 const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null;
@@ -42,7 +45,8 @@ async function phone(slot, bot = 'decent') {
   const open = async () => { await p.goto(guardUrl(`${BASE}/?emu&slot=${slot}&city=2&when=2026-11-10T20:30&swbot=${bot}`, 'e2e-sideways.mjs'), { waitUntil: 'domcontentloaded' }); if (!await waitFor(UP, 60000)) throw new Error('the city never came up'); };
   await open();
   const shot = async name => { if (OUT) await p.screenshot({ path: join(OUT, name) }); };
-  return { p, ev: js => p.evaluate(js), waitFor, open, shot, errs, close: () => ctx.close() };
+  const tap = async sel => { const r = await p.evaluate(q => { const el = document.querySelector(q); if (!el) return null; const x = el.getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; }, sel); if (!r) return null; await p.touchscreen.tap(r[0], r[1]); return r; };
+  return { p, ev: js => p.evaluate(js), waitFor, open, shot, tap, errs, close: () => ctx.close() };
 }
 const pidOf = async P => { const uid = await P.ev(`${S}.uid`); for (let i = 0; i < 60; i++) { const pid = await dbGet(`uids/${uid}`); if (pid) return { uid, pid }; await sleep(250); } return { uid, pid: null }; };
 const snap = async pid => JSON.stringify([await dbGet(`pstats/${pid}`), await dbGet(`profiles/${pid}`), await dbGet('lb/sideways-solo'), await dbGet(`ppriv/${pid}`)]);
@@ -50,22 +54,28 @@ const toFinal = (P, ms = 60000) => P.waitFor(`${S}.game && ${S}.game.phase === '
 
 try {
   await dbPut('testSidewaysCounts', null);
-  // ---- 1. a STRANGER
+  // ---- 1. a STRANGER: SIDEWAYS is PLAYABLE — on the shelf, its card, PLAY NOW (THE GO-LIVE, Dec 6)
   const P = await phone(`sw${Date.now() % 100000}`);
   const { uid, pid } = await pidOf(P);
   ok(!!pid, 'the phone has its profile');
-  ok(await P.ev("import('/js/config.js').then(c => !c.isPlayable('sideways') && !c.isOwnerTest('sideways') && c.GAMES.some(g => g.id === 'sideways' && g.preview && !g.playable))"), 'a stranger: SIDEWAYS is a game BEING BUILT — not playable, never a TEST');
-  ok(await P.ev("import('/js/host.js').then(m => m.playSolo('sideways'))") === false && !(await P.ev(`${S}.code`)), '… PLAY NOW refuses it: nobody else can start it');
-  // ---- 2. THE OWNER
-  await dbPut(`testAdmins/${pid}`, true);
-  await P.ev('sessionStorage.clear()');
-  await P.open();
-  ok(await P.waitFor("import('/js/config.js').then(c => c.isOwnerTest('sideways'))", 20000), 'THE OWNER\'s phone: the server\'s yes → SIDEWAYS is his to test');
-  ok(await P.ev("import('/js/host.js').then(m => m.playSolo('sideways'))") !== false, 'the owner\'s PLAY NOW starts it');
+  ok(await P.ev("import('/js/config.js').then(c => c.isPlayable('sideways') && !c.isOwnerTest('sideways') && c.GAMES.some(g => g.id === 'sideways' && g.playable && !g.preview && g.live === '2026-12-06'))"), 'a stranger: SIDEWAYS is PLAYABLE — no owner, no TEST (THE GO-LIVE)');
+  await P.tap('.nd-tab-play');
+  ok(await P.waitFor("!!document.querySelector('.nd-shelf-sheet.is-in .nd-shelf-row[data-game=\"sideways\"]')", 6000), 'a stranger: the dock\'s PLAY → THE GAMES SHELF lists SIDEWAYS');
+  const row1 = await P.ev("(() => { const r = [...document.querySelectorAll('.nd-shelf-row')]; const f = document.querySelector('.nd-shelf-row[data-game=\"sideways\"]'); return { first: r[0] === f, text: f.textContent, n: r.length, isNew: !!f.querySelector('.gm-new'), art: !!f.querySelector('.gc-art svg') }; })()");
+  ok(row1.n === 7 && !/TEST/.test(row1.text) && row1.art, `… seven playable games — SIDEWAYS never · TEST, its tile drawn ("${row1.text.replace(/\s+/g, ' ').trim()}")`);
+  const freshNow = isNew('2026-12-06', dayKeyOf(streakDay(Date.now())));
+  if (freshNow) ok(row1.first && row1.isNew, `… on TOP with NEW (its first 14 days from its go-live, Dec 6)${row1.isNew ? ' · NEW' : ''}`);
+  else ok(!row1.isNew, `… not NEW yet / any more: the streak day is ${dayKeyOf(streakDay(Date.now()))} (NEW from the 4 am line of Dec 6 for 14 days)`);
+  await P.shot('golive-stranger-shelf.png');
+  await sleep(450);   // (the shelf sheet's first moment drops a tap)
+  await P.tap('.nd-shelf-row[data-game="sideways"]');
+  ok(await P.waitFor("!!document.querySelector('.nd-card-sheet.is-in .nd-card[data-game=\"sideways\"] .nd-card-solo')", 8000), 'its row → THE GAME CARD with PLAY NOW');
+  await P.shot('golive-stranger-card.png');
+  await sleep(450);
+  await P.tap('.nd-card-solo');
   ok(await P.waitFor(`${S}.game && ${S}.game.id === 'sideways' && !!document.querySelector('.sw-game canvas.sw-canvas') && !!${G} && !!${ST}`, 40000), 'PLAY NOW → the game\'s own screen: the stage in the console\'s frame');
   const g = await P.ev(`({ code: ${S}.code, m: ${S}.game.matchId, mode: ${S}.game.mode, phase: ${S}.game.phase })`);
   ok(g.mode === 'solo' && g.phase === 'play', `a SOLO run, playing (match ${g.m})`);
-  const before = await snap(pid);
   // ---- 3. THE TAP (the ghost's start) → GO → the run
   ok(await P.waitFor(`${G}.state().proven && ${G}.state().go > 0`, 30000), 'the start → GO: the run is PROVEN');
   const gs = await P.ev(`${G}.state()`);
@@ -93,28 +103,32 @@ try {
   ok((fin.t === 'OFF THE ROAD' || fin.t === 'HIT A CAR') && fin.n === String(res.corners) && /^\d+ PERFECTS?$/.test(fin.pf) && fin.logo && /PLAY AGAIN/.test(fin.bar), `the podium: the DRIFT logo · ${fin.t} · ${fin.n} · ${fin.pf} · ${fin.bar.trim()}`);
   ok(fin.eb, 'THE END-SCREEN BOARD\'s block is in the frame (END_BOARD)');
   await P.shot('p4a-cartridge-end.png');
-  // ---- 4. THE SWITCH OFF
+  // ---- 4. THE SWITCH IS ON (the code's own — THE GO-LIVE): COUNTED — a stranger's, with no flip
+  const counted = async (code, m, ms = 30000) => { const end = Date.now() + ms; let d = null; while (Date.now() < end && !(d && d.st === 'done')) { d = await dbGet(`results/${code}_${m}`); await sleep(250); } return d; };
   if (res.corners > 0) {
-    ok(await P.waitFor("/^WOULD (NOT )?COUNT/.test(document.querySelector('.sw-fin .sw-ec-would').textContent)", 25000), 'the server\'s answer arrives: the would-be line');
-    const would = await P.ev("document.querySelector('.sw-fin .sw-ec-would').textContent");
-    ok(new RegExp(`^WOULD COUNT · ${res.corners} CORNERS · \\+\\d+ XP`).test(would), `THE SWITCH is OFF: "${would}" — the server's own corners = the phone's`);
-    await sleep(1500);
-    ok(await snap(pid) === before, 'nothing written: pstats, the profile, the board, the private node unchanged');
+    const done1 = await counted(g.code, g.m), stats1 = await dbGet(`pstats/${pid}`), o1 = done1 && done1.o && done1.o[pid];
+    ok(done1 && done1.st === 'done' && done1.g === 'sideways', 'THE SWITCH ON: the run is COUNTED (results/ done) — a stranger\'s, with no flip');
+    ok(o1 && o1.xp && o1.xp.gain > 0 && stats1.xp === o1.xp.to, `… XP +${o1 && o1.xp && o1.xp.gain} (the server's)`);
+    ok(stats1 && stats1.b && stats1.b['sideways-solo'] && stats1.b['sideways-solo'].a === res.corners, `… the best: ${res.corners} corners on the board sideways-solo (the server's replay)`);
+    ok(stats1 && stats1.av && stats1.av['sideways-solo'] && stats1.st && stats1.st.n >= 1, '… the day row of THE AVERAGE (pstats.av/sideways-solo) + THE ONE DAILY STREAK\'s day');
+    ok(await P.waitFor("/^(NEW BEST|YOUR BEST [0-9])/.test(document.querySelector('.sw-fin .sw-ec-best').textContent) && !document.querySelector('.sw-fin .sw-ec-would').textContent", 25000), `… the end screen's real line: "${await P.ev("document.querySelector('.sw-fin .sw-ec-best').textContent")}" — no WOULD COUNT line`);
+    await P.shot('golive-counted-end.png');
   }
-  // ---- 5. THE SWITCH ON (the emulators' flip): PLAY AGAIN → a run → COUNTED
-  await dbPut('testSidewaysCounts', true);
+  // ---- 5. THE KILL SWITCH (SIDEWAYS_COUNTS = false — here the emulators' two-way flip): judged, WOULD COUNT, NOTHING written
+  await dbPut('testSidewaysCounts', false);
+  await sleep(1500);
+  const before5 = await snap(pid);
   await P.ev("(() => { const b = document.querySelector('.sw-final .final-bar') || [...document.querySelectorAll('.sw-final button')].find(x => /PLAY AGAIN/.test(x.textContent)); b.click(); })()");
   ok(await P.waitFor(`${S}.game && ${S}.game.matchId !== '${g.m}' && ${S}.game.phase === 'play' && ${ST}.state() === 'ready'`, 30000), 'PLAY AGAIN → a NEW match, back on the title (the stage kept warm)');
-  const m2 = await P.ev(`${S}.game.matchId`);
   await P.ev(`${ST}.start()`);
-  ok(await P.waitFor(`${ST}.state() === 'end'`, 240000) && await toFinal(P), 'the second run → its podium');
+  ok(await P.waitFor(`${ST}.state() === 'end'`, 240000) && await toFinal(P), 'THE KILL SWITCH OFF: the second run → its podium');
   const res2 = await P.ev(`${ST}.result()`);
   if (res2.corners > 0) {
-    // (THE BOARD lists a player from the 3rd COUNTED PLAY — so a first counted run shows in the player's own record + the server's answer)
-    let rec = null;
-    for (let i = 0; i < 60 && !rec; i++) { const st = await dbGet(`pstats/${pid}`); if (st && JSON.stringify(st).includes('sideways-solo')) rec = st; else await sleep(500); }
-    ok(!!rec && await snap(pid) !== before, `THE SWITCH ON: the run is COUNTED — the player's record holds sideways-solo (match ${m2}, ${res2.corners} corners)`);
-    ok(await P.waitFor("/^(NEW BEST|YOUR BEST [0-9])/.test(document.querySelector('.sw-fin .sw-ec-best').textContent) && !document.querySelector('.sw-fin .sw-ec-would').textContent", 25000), `… the end screen says ${await P.ev("document.querySelector('.sw-fin .sw-ec-best').textContent")} — no WOULD COUNT line`);
+    ok(await P.waitFor("/^WOULD (NOT )?COUNT/.test(document.querySelector('.sw-fin .sw-ec-would').textContent)", 25000), 'the server\'s answer arrives: the would-be line');
+    const would = await P.ev("document.querySelector('.sw-fin .sw-ec-would').textContent");
+    ok(new RegExp(`^WOULD COUNT · ${res2.corners} CORNERS · \\+\\d+ XP`).test(would), `THE KILL SWITCH OFF: "${would}" — the server's own corners = the phone's`);
+    await sleep(1500);
+    ok(await snap(pid) === before5, '… and NOTHING was written: pstats, the profile, the board, the private node unchanged');
   }
   ok(!P.errs.length, `no page error (${P.errs.slice(0, 2).join(' | ')})`);
   await P.close();

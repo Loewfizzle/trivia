@@ -2,7 +2,7 @@
 // JOB INSTALLS NOTHING — tests/sideways-proof.test.mjs runs it in Node). It imports the SAME engine modules the phone runs
 // (js/games/sideways/…): the judge's replay IS the phone's run. WIRED into /api/report (a SOLO run's proof node — FREEFALL F4A's way) + P4B:
 // THE MATCH (sidewaysMatch — every player's own node on THE FIRST GO's seed + clock, FREEFALL F4B's freefallMatch), THE SORE LOSER, THE
-// COPYCAT. BEHIND THE SWITCH (SIDEWAYS_COUNTS — OFF until go-live: judged, never awarded).
+// COPYCAT. BEHIND THE SWITCH (SIDEWAYS_COUNTS — ON since THE GO-LIVE, Dec 6 — P5; false = the one-line kill switch).
 import { judgeSolo, judgeMatch, chunkTimes } from '../../js/games/sideways/proof.js';
 import { matchStart, liveOf, scoreCalls } from '../../js/games/sideways/match.js';
 import { matchRow } from '../../js/games/sideways/director.js';
@@ -14,7 +14,7 @@ import { onTime, goOf } from '../../js/core/proof.js';
  * (corners, XP, a best) — and WRITES NOTHING: no pstats, no profile, no board row, no streak day, no results/ record. (On the LOCAL EMULATORS a
  * test may flip it through the database switch `testSidewaysCounts` — api/report.js#sidewaysCounts; never honoured in production.)
  */
-export const SIDEWAYS_COUNTS = false;
+export const SIDEWAYS_COUNTS = true;   // (THE GO-LIVE, Dec 6 — SIDEWAYS P5: ON — the would-count path stays: false here is the one-line kill switch)
 
 /** ONE player's PROOF NODE → the judge's answer for a SOLO run (the seed = seedOf(code, matchId, go): picked after the tap). Strict: never the host's mirror. */
 export const verifyRun = ({ code, matchId, node } = {}) => judgeSolo({ code, matchId, node });

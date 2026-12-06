@@ -25,11 +25,7 @@ export const HIGHRISE_WAITS = Object.freeze({});   // (HIGH RISE's GO-LIVE, Nov 
 export const FREEFALL_WAITS = Object.freeze({});   // (FREEFALL's GO-LIVE, Nov 28: EMPTY — THE BOARD's tab + its smoke start landed; FREEFALL is playable)
 /** SIDEWAYS P4A — THE HIDDEN CARTRIDGE (being built): what it does not have YET, each with the pass that gives it (HOW TO PLAY is IN — ui/help.js
  *  RULES.sideways + its tab 'SW') */
-export const SIDEWAYS_WAITS = Object.freeze({
-  art: 'the go-live pass — ui/game-art.js ART: its tile (the games list shows it from the go-live)',
-  boardtab: 'the go-live pass — board/view.js TABS: its tab is in HIDDEN_TABS (wired, the owner\'s phone only) until the go-live',
-  smoke: 'P4B — tests/integration/e2e-smoke.mjs: its smoke start (with THE MATCH — or the go-live pass)',
-});
+export const SIDEWAYS_WAITS = Object.freeze({});   // (THE GO-LIVE, Dec 6 — SIDEWAYS P5: its tile, its board tab + its smoke start are in: no waits left)
 const WAITS = Object.freeze({ jaywalk: JAYWALK_WAITS, highrise: HIGHRISE_WAITS, freefall: FREEFALL_WAITS, sideways: SIDEWAYS_WAITS });
 /** a live node only the SERVER writes (rules: .write false) — not a player node, never in the wipe list (its dealer clears it) */
 const SERVER_LIVE = Object.freeze({ holdem: "HOLD'EM's public table — rooms/{CODE}/holdem, written by THE DEALER (api/_lib/holdem-store.js) only" });
@@ -79,10 +75,10 @@ test('T1 — every playable game is registered in EVERY place the console, the s
 });
 
 test('JAYWALK H1 — a game BEING BUILT (a `preview` row) is registered in the same places — minus its ONE named list of waits, each with its pass; none of them stale', async () => {
-  assert.deepEqual(BUILDING.map(g => g.id), ['sideways'], 'ONE game is being built: SIDEWAYS (P4A — a hidden cartridge; FREEFALL went live Nov 28)');
+  assert.deepEqual(BUILDING.map(g => g.id), [], 'NO game is being built (SIDEWAYS went live Dec 6 — P5; FREEFALL Nov 28)');
   // (THE CLOSE's REVIEW: with no `preview` row the loop below checks nothing ON PURPOSE — SIDEWAYS P4A brings it back; the playable
   //  games pass the full check above, HIGH RISE + FREEFALL among them)
-  assert.ok(['highrise', 'freefall'].every(id => GAMES.some(g => g.id === id && g.playable)), 'HIGH RISE + FREEFALL are checked as playable games now');
+  assert.ok(['highrise', 'freefall', 'sideways'].every(id => GAMES.some(g => g.id === id && g.playable)), 'HIGH RISE + FREEFALL + SIDEWAYS are checked as playable games now');
   for (const g of BUILDING) {
     const waits = WAITS[g.id] || {}, found = await gaps(g), keys = new Set(found.map(x => x[0]));
     assert.deepEqual(found.filter(([k]) => !(k in waits)).map(([, what]) => `${g.id}: ${what}`), [], `${g.id}: every place that does not wait`);

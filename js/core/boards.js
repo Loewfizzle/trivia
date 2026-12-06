@@ -22,7 +22,7 @@ export const GAME_BOARDS = {
   // tower as ONE sort number — the floor, then the perfects, then the earlier tick (js/games/highrise/logic.js#towerScore); fmt 'floor' shows the floor
   highrise: { records: [rec('highrise-solo', 'TALLEST TOWER', 'floor', { short: 'FLOORS', avg: { days: 14, min: 5 } })], career: [] },   // (THE END-BOARD SWITCH-ON, Nov 27: + THE AVERAGE as JAYWALK's — a counted SOLO run's FLOORS, never the sort number; from this deploy)
   freefall: { records: [rec('freefall-solo', 'DEEPEST RUN', 'int', { short: 'FLOORS', avg: { days: 14, min: 5 } })], career: [] },
-  sideways: { records: [rec('sideways-solo', 'MOST CORNERS', 'int', { short: 'CORNERS', avg: { days: 14, min: 5 } })], career: [] },   // (P4A — hidden, THE SWITCH OFF: nothing written until go-live; the AVERAGE as JAYWALK's — docs/sideways.md "THE BOARD + AVG")   // (F4A — hidden; the AVERAGE as JAYWALK's: docs/freefall.md)
+  sideways: { records: [rec('sideways-solo', 'MOST CORNERS', 'int', { short: 'CORNERS', avg: { days: 14, min: 5 } })], career: [] },   // (P4A; counted since THE GO-LIVE, Dec 6; the AVERAGE as JAYWALK's — docs/sideways.md "THE BOARD + AVG")   // (F4A — hidden; the AVERAGE as JAYWALK's: docs/freefall.md)
   // CITY PART 1 — OVERCLOCK = ONE BOARD (the owner, Nov 19: "the whole overclock board menus and categories is complicated and weird — simplify"):
   //  BEST QUICK RUN — a QUICK run of all six (`both`: the solo lane keeps the id — but THE FIX PASS S4: api/report.js writes it for ROOM matches
   //  with 2+ verified players only), the plausibility bound, a 0 never a record, DUMB LUCK's points left out
@@ -66,7 +66,7 @@ export const OVERALL_IDS = Object.keys(OVERALL_BOARDS);
 export const GOAL_GAMES = BOARD_GAMES.filter(id => (GAMES.find(g => g.id === id) || {}).playable !== false);
 /** FREEFALL's GO-LIVE (Sat Nov 28): a game that goes live MID-WEEK would re-roll that week's featured game (ranks.js — index % length) →
  *  it joins the goal's games from its first whole week (the Monday 4 am line: the week key, core/week.js) */
-export const GOAL_FROM = Object.freeze({ freefall: 'w20261130' });
+export const GOAL_FROM = Object.freeze({ freefall: 'w20261130', sideways: 'w20261207' });   // (SIDEWAYS's GO-LIVE, Sun Dec 6: in from the Monday 4 am line, Dec 7)
 export const goalGames = wk => GOAL_GAMES.filter(id => !GOAL_FROM[id] || String(wk) >= GOAL_FROM[id]);
 export const PULSE_DIFFS = ['easy', 'normal', 'hard'];
 

@@ -1,14 +1,14 @@
 // SIDEWAYS P4B — THE MATCH end to end, on the LOCAL EMULATORS + scripts/serve.mjs --emu (NEVER THE LIVE SITE). e2e-freefall-match.mjs is the
-// template (its harness, its REST reads of the emulator with `Bearer owner`); e2e-sideways.mjs gives the hidden game's way in (the owner =
-// the emulators' testAdmins/{pid} → config.js#isOwnerTest) + the test ghost that drives a phone's car (`&swbot=<skill>` — a local emulator page
-// only; set in the address bar AFTER the room's join, which rewrites it: identity.js#setUrlRoom). SIDEWAYS is HIDDEN and its counting switch is
-// OFF (api/_lib/sideways.js#SIDEWAYS_COUNTS): /api/report answers would_count and writes nothing.
+// template (its harness, its REST reads of the emulator with `Bearer owner`) + the test ghost that drives a phone's car (`&swbot=<skill>` — a
+// local emulator page only; set in the address bar AFTER the room's join, which rewrites it: identity.js#setUrlRoom). SIDEWAYS is PLAYABLE
+// since THE GO-LIVE (Dec 6 — P5) and its counting switch is ON (api/_lib/sideways.js#SIDEWAYS_COUNTS): a PLAIN host starts it; every phone's
+// /api/report counts the match from the SERVER's replay of the nodes.
 //   A — ONE ROOM, three matches:
-//     1. A 3-PLAYER MATCH (the owner hosts, two guests): 3 · 2 · 1 · every phone's own GO · THE FIRST GO = the same seed + tick 0 on all three ·
+//     1. A 3-PLAYER MATCH (a plain host, two guests): 3 · 2 · 1 · every phone's own GO · THE FIRST GO = the same seed + tick 0 on all three ·
 //        the proof nodes fill with server-stamped chunks · THE GHOSTS follow the real runs (≤ 1 corner off the owner's own phone, read at about
 //        the same moment; never OUT while the owner still drives) · OUT card → Call the Winner (if 2+ still drive) → WATCHING · the podium
 //        (SIDEWAYS · MATCH, "N CORNERS · YOU FINISHED …") · game.results == the server's sidewaysMatch on the nodes (c + t) · the order ==
-//        gameStandings · /api/report = would_count, nothing written outside rooms/ · REMATCH = a new matchId + a new seed
+//        gameStandings · /api/report = COUNTED (results/ done, each best = the replay) · REMATCH = a new matchId + a new seed
 //     2. A PHONE THAT LOCKS (visibilitychange hidden 4 s + a CDP freeze 2 s): never paused, no hold chunk '!' · A SIGNAL DROP (~6 s): its ghost
 //        never OUT on the others, the chunks land after, the server's judge accepts the node
 //     3. A LATE JOINER (joins mid-match): a spectator (no node, no GO), sees the ghosts, the podium without a row of its own; dealt in at the next
@@ -111,7 +111,7 @@ async function netWatch(page, i) {
 }
 const netSnap = () => NET.map(n => ({ ...n }));
 
-/** a room: its own browser, the OWNER hosts (testAdmins → isOwnerTest), n − 1 guests, each phone's test ghost by `skills` */
+/** a room: its own browser, a PLAIN host (THE GO-LIVE), n − 1 guests, each phone's test ghost by `skills` */
 async function openRoom(name, n, skills) {
   NET.length = 0;
   H = await createHarness({ name, slot: `${name}${Date.now() % 10000}x`, hook: '__swGame', sizes: [[390, 844]], out: OUTDIR, extraArgs: ['--enable-webgl', '--ignore-gpu-blocklist'], beforeLoad: netWatch });
@@ -124,15 +124,9 @@ async function openRoom(name, n, skills) {
   const pids = [];
   for (let i = 0; i < n; i++) pids[i] = await pidFor(uids[i]);
   ok(pids.every(Boolean), `a room of ${n}: every phone has its profile`);
-  // THE OWNER: the emulators' testAdmins/{pid} → the server's yes (radio-gate.js) at the next boot → SIDEWAYS is his to test
-  ok(await host.evaluate("import('/js/config.js').then(c => !c.isPlayable('sideways'))"), 'before the owner\'s yes: SIDEWAYS is not playable on the host\'s phone');
-  await dbPut(`testAdmins/${pids[0]}`, true);
-  await host.evaluate(() => { try { sessionStorage.removeItem('nd:rd-role'); } catch { /* fine */ } });
-  await host.reload();
-  const back = await until(() => host.evaluate("!document.getElementById('boot') && !!(window.__arcade && window.__arcade.state.ready && window.__arcade.state.code && window.__arcade.state.meta)"), 60000, 300);
-  ok(!!back && (await host.evaluate('window.__arcade.state.code')) === code, `the owner's phone reloads back into its room ${code}`);
-  ok(!!(await until(() => host.evaluate("import('/js/config.js').then(c => c.isOwnerTest('sideways') && c.isPlayable('sideways'))"), 30000, 300)), 'THE OWNER\'s phone: the server\'s yes → SIDEWAYS · TEST is his to start');
-  await H.waitFor(host, (s, k) => s.meta && s.meta.hostId === s.uid && Object.keys(s.players || {}).length === k, 'the room is on the owner\'s phone', 30000, n);
+  // THE GO-LIVE (Dec 6): a PLAIN host — no owner, no flag — SIDEWAYS is playable on every phone, never a TEST
+  ok(await host.evaluate("import('/js/config.js').then(c => c.isPlayable('sideways') && !c.isOwnerTest('sideways'))"), 'a PLAIN host: SIDEWAYS is playable (THE GO-LIVE) — never · TEST');
+  await H.waitFor(host, (s, k) => s.meta && s.meta.hostId === s.uid && Object.keys(s.players || {}).length === k, 'the room is on the host\'s phone', 30000, n);
   for (let i = 0; i < n; i++) { await setSkill(pages[i], skills[i % skills.length]); await guardBotStart(pages[i]); await watchTimes(pages[i]); }
   if (NOGUARD) note('SW_NOGUARD=1 — the test ghosts start their stages as stage.js does (the bot-start bug shows)');
   note(`the test ghosts: ${R(n).map(i => `${NAMES[i]} ${skills[i % skills.length]}`).join(' · ')}`);
@@ -268,7 +262,7 @@ async function startSideways(host, idx, shotName) {
   const seen = quick ? await watchCount(idx, '', shotName) : null;
   const yes = quick && await started;
   host.off('console', hear);
-  ok(yes, `the OWNER starts SIDEWAYS for the room of ${idx.length}`);
+  ok(yes, `the host starts SIDEWAYS for the room of ${idx.length}`);
   if (!yes) { note('the start failed — the host\'s console:', said.join(' | ') || '(nothing)'); throw new Error('SIDEWAYS did not start'); }
   return seen;
 }
@@ -335,17 +329,21 @@ async function partA() {
   if (firstNm && gw.picks[firstNm]) { const c = (J.fin.calls || {})[uids[NAMES.indexOf(firstNm)]]; const x = pod[NAMES.indexOf(firstNm)]; ok(!!c && x.callLine === (c.ok ? `YOUR CALL WAS RIGHT${c.bonus ? ` · +${c.bonus} POINTS` : ''}` : 'YOUR CALL MISSED'), `${firstNm}'s call judged (${JSON.stringify(c)}) and on his podium: "${x.callLine}"`); }
   ok(pod[0].bar === 'REMATCH', `the footer in a match: REMATCH (${pod.map(x => x.bar).join(' | ')})`);
   await H.shot(pages[0], 'match-podium'); await H.shot(pages[1], 'match-podium-2');
-  // ---- THE SWITCH OFF: /api/report answers would_count, nothing written outside rooms/
+  // ---- THE SWITCH ON (the code's own — THE GO-LIVE, Dec 6): the match is COUNTED for every phone — results/ done, each player's XP + the
+  // best on sideways-solo = the SERVER's replay (never the host's rows), the podium's real lines (no WOULD COUNT)
   const withC = I.filter(i => J.fin.results[uids[i]].c > 0);
-  const reps = await until(() => (withC.every(i => REPORTS.some(r => r.i === i && /would_count/.test(r.t))) ? REPORTS.slice() : null), 30000, 500);
+  const reps = await until(() => (withC.every(i => REPORTS.some(r => r.i === i && /"status":"(counted|done)"/.test(r.t))) ? REPORTS.slice() : null), 30000, 500);
   const got = (reps || REPORTS);
   note(`what /api/report answered: ${got.map(r => `${NAMES[r.i]} ${r.status} ${r.t.slice(0, 160)}`).join(' || ') || '(nothing)'}`);
-  ok(!!reps && got.every(r => !/"status":"(done|counted)"/.test(r.t)), `/api/report answers would_count on every phone with corners (${withC.map(i => NAMES[i]).join(', ')}) — THE SWITCH OFF`);
+  ok(!!reps && !got.some(r => /would_count/.test(r.t)), `/api/report answers counted / done on every phone with corners (${withC.map(i => NAMES[i]).join(', ')}) — THE SWITCH ON`);
+  const doneM = await until(async () => { const d = await dbGet(`results/${code}_${m}`); return d && d.st === 'done' ? d : null; }, 30000, 400);
+  ok(!!doneM && withC.every(i => doneM.o && doneM.o[pids[i]]), `results/${code}_${m} done — every player with corners credited`);
+  const bests = await Promise.all(withC.map(i => dbGet(`pstats/${pids[i]}/b/sideways-solo/a`)));
+  ok(withC.every((i, k) => bests[k] === J.fin.results[uids[i]].c), `… each one's best on sideways-solo = the server's replay (${withC.map((i, k) => `${NAMES[i]} ${bests[k]}`).join(' · ')})`);
   const wl = await all(withC, p => p.evaluate("(document.querySelector('.sw-fin .sw-ec-would') || {}).textContent || ''"));
-  ok(wl.every((t, k) => new RegExp(`^WOULD COUNT · ${J.fin.results[uids[withC[k]]].c} CORNERS?`).test(t)), `… the would-be line on each podium: ${wl.map(t => `"${t}"`).join(' · ')}`);
-  await sleep(1500);
-  const after = await snap(pids, code, m), d = snapDiff(before, after);
-  ok(!d, `nothing written outside rooms/ (pstats, profiles, ppriv, lb/sideways-solo, results/${code}_${m})${d ? ` — CHANGED: ${d.slice(0, 600)}` : ''}`);
+  ok(wl.every(t => !t), `… no WOULD COUNT line on any podium (${wl.map(t => `"${t}"`).join(' · ')})`);
+  const after = await snap(pids, code, m);
+  ok(snapDiff(before, after), 'the counted match wrote outside rooms/ (pstats, lb/sideways-solo, results/) — as every counted game');
   // ---- REMATCH in place: a new matchId + a new seed (match 2's ghosts: ALICE first, BOB + CHARLIE decent — the lock + the drop)
   await setSkill(pages[0], 'first'); await setSkill(pages[1], 'decent'); await setSkill(pages[2], 'decent');
   ok(await rematchTap(host), 'the host taps REMATCH');

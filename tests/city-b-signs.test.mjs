@@ -61,7 +61,7 @@ test('a year of nights at 390 / 402 / 430 + 1440: NO NAMED SIGN EVER DARK, no fr
 });
 
 test('OVER / CLOCK + JAY / WALK ALWAYS stacked on two lines on every sign; every stacked word ≥ ~9 pt, every one-word name ≥ 10 pt; every letter spelled', () => {
-  assert.deepEqual(Object.keys(SIGN_SPLIT).sort(), ['freefall', 'highrise', 'jaywalk', 'overclock']);   // (CITY PART 1: + HIGH / RISE · THE FREEFALL CITY PASS: + FREE / FALL)
+  assert.deepEqual(Object.keys(SIGN_SPLIT).sort(), ['freefall', 'highrise', 'jaywalk', 'overclock', 'sideways']);   // (CITY PART 1: + HIGH / RISE · THE FREEFALL CITY PASS: + FREE / FALL · SIDEWAYS's GO-LIVE: + SIDE / WAYS)
   for (const k of ['390x844', '402x874', '430x932']) {
     const { cam, L } = setup(k), spots = signSpots(L).filter(s => s.kind === 'named'), seen = new Set();
     for (const n of YEAR) {
@@ -105,7 +105,7 @@ test('THE HOTEL BLADE cycles PRISM · HOLDEM ONLY (CITY D — JAY / WALK too lon
 // CITY D — NO GAME TWICE (the owner saw roof A HOLD'EM · roof B OVER/CLOCK · the hotel blade PRISM · the speakeasy blade OVER/CLOCK — JAYWALK nowhere):
 // the four named signs show four DIFFERENT games every night — the roster has four names, so none repeats and every one shows
 test('CITY D — a year of nights: roof A · roof B · the hotel blade · the speakeasy blade’s game = FOUR DIFFERENT games; THE FREEFALL CITY PASS: six names — every one up each week', () => {
-  assert.equal(IDS.length, 6, 'the roster: PRISM · HOLD’EM · OVERCLOCK · JAYWALK · HIGH RISE · FREEFALL (four signs a night, two rest)');
+  assert.equal(IDS.length, 7, 'the roster: PRISM · HOLD’EM · OVERCLOCK · JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS (four signs a night, three rest — SIDEWAYS’s GO-LIVE, Dec 6)');
   for (const k of ['390x844', '402x874', '430x932']) {
     const { L } = setup(k), spots = signSpots(L);
     for (const n of YEAR) {
@@ -120,7 +120,7 @@ test('CITY D — a year of nights: roof A · roof B · the hotel blade · the sp
     for (let w = 0; w + 7 <= YEAR.length; w += 7) {
       const up = new Set();
       for (const n of YEAR.slice(w, w + 7)) { const pk = assignSigns(ROSTER, spots, n), [y, m, d] = n.split('-').map(Number); [pk.get('n-roofA'), pk.get('n-roofB'), pk.get('n-blade'), ghostAdGame(Date.UTC(y, m - 1, d, 23), IDS, null)].forEach(g => up.add(g)); }
-      assert.equal(up.size, 6, `${k} the week from ${YEAR[w]}: ${[...up].join(' · ')} — a game never up`);
+      assert.equal(up.size, 7, `${k} the week from ${YEAR[w]}: ${[...up].join(' · ')} — a game never up`);
     }
   }
 });
