@@ -1075,3 +1075,33 @@ Tests: `weekly.test.mjs`, `champion.test.mjs`, `daily-week.test.mjs`, `e2e-this-
 
 ## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - THIS WEEK + THE CHAMPION: the week's truth = `pstats/dp/w` (the finish's one transaction, `core/weekly.js` — BEST 5 DAYS + the averages, ONE pure rule), its copy `week/` (server-only); the public record = `progress/champion/pub` (a BOARD id), the crowns' ledger `.log` (server-only; public = `cw`); every daily's end = SHARE + BACK TO THE DAILIES; THE RELEASE of a held day (`api/daily.js#releaseDay`) = the FINISH's own writers, never a second copy → docs/progression.md.
+
+## DAILY RUNS ON THE PER-RUN BOARDS (DAILY RUNS COUNT ON THE BOARDS — Dec 7 2026; docs/games/passes/daily-to-boards.md; the owner: docs/games/plan.md "DAILY RUNS COUNT ON THE BOARDS (Dec 7)")
+The owner's FREEFALL daily try of Mon Dec 7 (239 floors, NEW DAILY BEST) never reached FREEFALL · DEEPEST RUN (his all-time 199): a daily try is a real,
+server-proven run — it now counts on its game's ALL-TIME per-run board like any solo run.
+- **WHAT COUNTS:** a CLOSED, JUDGED, COUNTED try of FREEFALL · JAYWALK · HIGH RISE (each cartridge's `runBoard: true`) — not refused (`bad`), not HELD
+  (`hh`), a day that counts (THE THROWAWAY GATE + THE RESET EPOCH — `api/_lib/daily-board.js#dayCounts`, the finish's own gates), more than 0 floors / lanes
+  (the solo lane's EMPTY run). Every close (FINISH, the next START, THE ROOM WINS, `today`, THE DAY'S CLOSE — `api/daily.js#creditTry`) and HIGH RISE's
+  one run at its finish / settle (`creditOneRun`).
+- **WHAT IT WRITES — exactly a SOLO run's per-run half** (`core/match-report.js#dailyRun` → `core/progress.js#dailyRunStep`, PURE; `runOnBoard` is the half
+  a RELEASE shares): the board LONE_RUN names (`freefall-solo` floors · `jaywalk-solo` lanes · `highrise-solo` the tower's sort number) all time + the
+  try's week (an older week never replaces this week's), THE AVERAGE (FREEFALL's floors · JAYWALK's lanes · HIGH RISE's floors — on the try's own streak day),
+  the cards' flags from the server's replay (FREEFALL `harbor terminal bottom` · HIGH RISE `clouds top` — `judgeHeld` carries `ft` since this pass · JAYWALK
+  `boom ufo airfield mothership` — the mothership counts: DAILY B's rule), then the board rows + the profile's `av/{board}` (`api/_lib/daily-board.js#creditRun`
+  — THE ONE WRITER; a cartridge's `boardAlso` rides the same transaction: JAYWALK's best splits). The try's time = its close, held inside its own day (`runAt`).
+- **NEVER:** XP, the streak, a counted play (`cp` — the daily's finish already counted one), daily points, the daily's own board / ranks / histogram / top,
+  DAILY BEST, THE GAUNTLET, PERFECT WEEK, THE RACE, THE DAILY CEILING (unchanged — the daily pays as it always did).
+- **ONCE A TRY:** `pstats.dr/{game}_{day}_{try}` (HIGH RISE's run = try 0) — the close, a RELEASE and THE RECOUNT all land on the same key; kept
+  `DAILY_RUN_DAYS` = 21 streak days (a try is credited on its day or by THE RECOUNT, which reads proofs ≤ 10 days old).
+- **THE HOLD:** a HELD try writes nothing on the per-run board; /admin's RELEASE (`api/_lib/held.js` → `api/daily.js#releaseDay`) puts the day back AND
+  credits the try — once (a second tap: 409 gone, nothing moves).
+- **THE RECOUNT** (owner-only — /admin → Held runs → RECOUNT DAILY RUNS; `api/admin.js` `dailyRecount` → `api/_lib/daily-recount.js`; the build machine has
+  no server key, so it runs on Vercel): for the three games it walks today back `RECOUNT_DAYS` = 14 days and, for every closed, counted try WHOSE PROOF
+  IS STILL STORED (legs / nodes — THE PRUNE drops them after PROOF_DAYS = 7, +3 days' slack), RE-JUDGES it from that proof with the SAME judge + rule set
+  (each cartridge's `rejudge` — FREEFALL `deep` / `classic` as recorded on the try; never the stored score) and credits it the same way (the record only where it
+  beats what's there; THE AVERAGE + the cards once). SKIPPED: a try whose proof is gone (never an un-replayed score), a HELD one (a RELEASED one counts), a
+  refused one, a day that never counted; a re-judge that finds a never-held try too perfect = held (conservative). CHUNKED: a 9 s budget a call, the
+  answer's `cursor` resumes (the page calls until done). IDEMPOTENT: a second run credits nothing (proven on the emulators). AUDITED: each chunk's
+  `audit/` line (`dailyRecount` — who, when, per game: days, tries re-judged / credited / bests raised / skipped (no proof) / held / refused / not counted).
+  The page shows e.g. "FREEFALL · 7 days · 41 tries re-judged · 12 credited · 3 bests raised · 12 skipped (no proof)". Run it SOON after the deploy — every
+  day it waits, a day's proofs are pruned.

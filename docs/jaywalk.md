@@ -278,7 +278,7 @@ rules), the replay + judge sims (unit), `tests/jaywalk-match.test.mjs` "THE PROO
 - **THE SERVER KEEPS THE BESTS** (`pstats.jsp` = [best tick to 50, to 100, …] — `core/splits.js#splitBests`, PURE): a counted SOLO / MATCH run
   through `core/match-report.js#jaywalkExtra` (`sv` only, never `bad`) → `progress.js#matchStep` (past THE DAILY CEILING: nothing, as for
   records); a daily try through `api/_lib/jaywalk-credit.js#creditTry` (THE THROWAWAY GATE + the reset, as for lanes — a `next` of null is
-  never committed). The answer `sp` = `{ r: this run's splits, b: the bests after it, n: [{ i, at, tick, prev }] — the ones it beat }` (the
+  never committed; since Dec 7 inside `api/_lib/daily-board.js#creditRun`'s transaction). The answer `sp` = `{ r: this run's splits, b: the bests after it, n: [{ i, at, tick, prev }] — the ones it beat }` (the
   match outcome; the daily's `credit.sp`). A split reached for the FIRST time becomes the best — never NEW BEST (nothing to be faster than).
 - **THE END CARD — YOUR SPLITS** (solo · match · the local end · the daily · the lab's end): one box per split REACHED, in order — the time
   big, TO 50, the best under it; a NEW BEST = the green glow + NEW BEST + the gain on its own line (one width a box). The boxes show AT ONCE
@@ -2133,6 +2133,10 @@ Still ships OFF (`on: false` — THE SCHEDULED GO-LIVE opens it at a 4 am turn: 
   its REPLAYED result like a counted match — `jaywalk-tries.js#scoreTry` keeps the try's feats (`f`), `api/_lib/jaywalk-credit.js#creditTry` (PURE)
   raises the `jaywalk-solo` record (YOUR BEST) + sets the cards' flags (`pa.gf['jaywalk-boom' | 'ufo' | 'airfield' | 'mothership']` — THE MOTHERSHIP
   counts: the daily is capped) in ONE pstats transaction, then the board rows (`api/daily.js#creditTry`) — a COUNTED result only.
+  **DAILY RUNS COUNT ON THE BOARDS (Dec 7 — docs/progression.md "DAILY RUNS ON THE PER-RUN BOARDS"):** the board half moved to the ONE writer of
+  the three proof games' dailies (`api/_lib/daily-board.js#creditRun` → `core/progress.js#dailyRunStep`) and now also feeds THE AVERAGE (the try's
+  lanes, its day) — once a try (`pstats.dr`); `jaywalk-credit.js#creditTry` keeps only the SPLITS, in the same transaction (`jaywalk-daily.js#boardAlso`).
+  A HELD try waits for its RELEASE; THE RECOUNT (/admin) credits the tries from before Dec 7 whose proof nodes are still stored (7 days).
 - **SHARE TODAY** (`js/games/jaywalk/daily-share.js`, lazy — `share-today.js#SECTIONS`): JAYWALK (white) · the best ("143 LANES") · "BEST OF 3"
   (+ " · NEW DAILY BEST") · three TRY BARS (~640 wide, centred; each = its lanes against the best; the best amber, the others dim; an unplayed try
   a dashed outline) — from the server's spoiler-free inputs (`jaywalk-tries.js#shareOf`: `{ t, b, nb, day }` — never the course). Its own card

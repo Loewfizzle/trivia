@@ -3119,3 +3119,13 @@ logo, the board right under the stats — nothing scrolls in Safari with its too
 FREEFALL's; the streak's rhythm pops silent (ONE whoosh a level). THE MUSIC: the game's own driving tracks by the look (mono 32 kHz, the padded
 seamless loop, decoded off the run; the console silent through the new `ownMusic` key; `?music=b` the backups). CAMERA FEEL: GEAR UP's zoom-out
 kick, a near miss's tiny shake, NUCLEAR's pull-in. The whole pass: docs/games/passes/sideways-p5b.md.
+
+## DAILY RUNS COUNT ON THE BOARDS (Dec 7, 2026)
+**DAILY RUNS COUNT ON THE BOARDS (Dec 7, 2026).** The owner's FREEFALL daily try (239 floors, NEW DAILY BEST) never reached DEEPEST RUN (his all-time
+199): a daily try now counts on its game's ALL-TIME per-run board like a solo cartridge run. ONE writer for the three proof games' dailies
+(`api/_lib/daily-board.js#creditRun` → `core/match-report.js#dailyRun` + `core/progress.js#dailyRunStep`, the half a RELEASE shares): the record (all time
++ the try's week), THE AVERAGE (the try's own day), the cards from the server's replay — once a try (`pstats.dr`), never XP, the streak, a counted play
+or anything of the daily's own. JAYWALK's old daily credit kept only its splits (same transaction). A HELD try waits for /admin's RELEASE, which now
+credits it too. THE RECOUNT (/admin → Held runs → RECOUNT DAILY RUNS — owner only, on Vercel): every closed, counted try whose proof is still stored
+(7 days) re-judged by the same judge + rule set and credited the same way; a try whose proof is gone is skipped; chunked (a cursor), idempotent,
+each chunk audited. No rules change. The pass: docs/games/passes/daily-to-boards.md.

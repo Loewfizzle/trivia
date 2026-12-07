@@ -1610,3 +1610,9 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 - `node tests/integration/e2e-sideways.mjs "<chromium>" [shots]` (the emulators + `serve.mjs --emu`): a stranger can not start it · the owner's PLAY NOW · the tap → GO → the seed · the proof's chunks · judge == phone · the podium + END_BOARD · THE SWITCH OFF writes nothing · ON (`testSidewaysCounts`) counts. The cartridge's local checks drive with `&swbot=<skill>` (a LOCAL emulator page only).
 - `node tests/integration/sideways-uploads.mjs "<chromium>" [--base=http://localhost:5174] [--secs=30]` — THE UPLOADS a frame (any build: the wrapper sits on WebGL2's own methods — the before = a worktree on :5174).
 - the rules: `rules.test.mjs` "SIDEWAYS P4A — the sw proof node".
+- DAILY RUNS COUNT ON THE BOARDS (Dec 7): `tests/daily-run-boards.test.mjs` (PURE — `dailyRun` per game, `dailyRunStep`: the record + week, THE AVERAGE, the cards,
+  once a try, the 21-day keys, never XP / streak / counted play; `releaseStep` unchanged; the three cartridges' `runBoard`). On the emulators: `daily-freefall.test.mjs`
+  (three tries → DEEPEST RUN + THE AVERAGE; a held try writes nothing, its RELEASE once; THE RECOUNT — a lower solo best raised from the LEGS (never the stored
+  score), a classic-rule try, a pruned day / a held / a refused try untouched, chunked by a fake clock, a second run changes nothing, /admin's action owner-only +
+  audited) · `daily-highrise.test.mjs` (the run → TALLEST TOWER, a finish again nothing, the held day's RELEASE credits it, THE RECOUNT) ·
+  `daily-jaywalk.test.mjs` (every try → THE AVERAGE, the splits kept, THE RECOUNT).

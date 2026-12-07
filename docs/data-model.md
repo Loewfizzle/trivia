@@ -370,7 +370,9 @@ JAYWALK's rows (THE ANTI-CHEAT PASS, Nov 28 — docs/jaywalk.md "THE ANTI-CHEAT"
 HIGH RISE's rows (THE ANTI-CHEAT PASS, Nov 29 — docs/highrise.md "THE HOLD"): `g: 'highrise'`, `bd: 'highrise-solo'`, `f` = the floors, `bv` = the tower's sort
 number (what a RELEASE writes; THE AVERAGE takes `f`), `p · ms` (perfects · best streak), `hy · hn · hm` (the line it crossed · its count · of how many); a held
 DAILY day: key `dly_highrise_<day>_0`, `bd: 'highrise-daily'` (no board), `dy: 1`. `dly/{game}/{day}/x/{pid}` = 1 (not counted: a same-day profile) or 2 (held for review).
-FREEFALL's DAILY rows (FREEFALL DAILY A): key `dly_freefall_<day>_<try>`, `bd: 'freefall-daily'` (no board — a daily try writes none), `dy: 1`.
+FREEFALL's DAILY rows (FREEFALL DAILY A): key `dly_freefall_<day>_<try>`, `bd: 'freefall-daily'` (the row names the daily — its RELEASE credits DEEPEST RUN through releaseDay, Dec 7), `dy: 1`.
+`pstats/{pid}/dr/{game}_{day}_{try}` = when that DAILY try was credited on its game's per-run board (DAILY RUNS COUNT ON THE BOARDS, Dec 7 — `core/progress.js#dailyRunStep`:
+once a try — the close, a RELEASE + THE RECOUNT land on the same key; kept 21 streak days).
 A DAILY row's RELEASE puts its DAY back (THE RELEASE, Nov 29 — docs/progression.md): the record's `hh` → `rl` (when it was released).
 
 ## gifts/ (SHELL 2.0 B2 — server only)

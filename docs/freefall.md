@@ -158,6 +158,8 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
   stats and the list (the row back) re-releases as `skip: 'released'` — nothing new. REJECT refuses a row whose RELEASE is in flight.
 - The rows are written BEFORE the report seals `results/{key}` done: a failure fails the report and the resend writes them (once each).
 - **REJECT** = off the list; nothing else moves (its XP stays).
+- **A DAILY row's RELEASE** (Dec 7): the day back (`api/daily.js#releaseDay`) + the try on its game's per-run board (THE AVERAGE + the cards — once:
+  `pstats.dr`). **RECOUNT DAILY RUNS** (the same card, owner only): THE RECOUNT — docs/progression.md "DAILY RUNS ON THE PER-RUN BOARDS".
 - **A DAILY's row** (`dly_…`): RELEASE also puts its DAY back as if it had never been held — THE RELEASE (docs/progression.md); refused in plain words when it can't (16+ days back …).
 - **JAYWALK's held runs share the list** since THE JAYWALK ANTI-CHEAT PASS (Nov 28 — docs/jaywalk.md "THE ANTI-CHEAT"): a row's `bd` names its
   board (none = freefall-solo); /admin shows a JAYWALK row by its lanes + its waits.
@@ -217,8 +219,12 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
   409 no_tries); the way back from a pause sends `resume: 1` — with no try in flight it answers `ended: 'gone'` (its end card) and never opens
   a fresh one. The leg's close is a transaction with `applyLocally: false` (a concurrent call in the same warm instance never reads its optimistic
   write — THE FRESH-EYES REVIEW's race). FINISH = the open try closed + judged (THE HOLD: too perfect → `hh`, a non-counting finish, XP paid, /admin's HELD LIST row
-  `bd: 'freefall-daily'` — its RELEASE writes no board but puts the DAY back: THE RELEASE, Nov 29 — docs/progression.md). `today` closes a try that can't come back (its own `e`,
+  `bd: 'freefall-daily'` — its RELEASE puts the DAY back (THE RELEASE, Nov 29 — docs/progression.md) and, since Dec 7, credits the try on DEEPEST RUN). `today` closes a try that can't come back (its own `e`,
   or quiet 20 s without a counted hold, or a past day's); THE DAY'S CLOSE forces it. THE PRUNE: the leg nodes past 7 days.
+- **A DAILY TRY COUNTS ON DEEPEST RUN** (DAILY RUNS COUNT ON THE BOARDS, Dec 7 — docs/progression.md "DAILY RUNS ON THE PER-RUN BOARDS"): every
+  counted, judged try (not refused, not held) is ALSO a proven solo run on `freefall-solo` — all time + its week, THE AVERAGE (its floors, its day), the cards
+  from its replay — through `api/_lib/daily-board.js#creditRun` (once a try: `pstats.dr`); never a second XP, streak step or counted play. The try's own
+  rule set judged it (`deep` / `classic`). THE RECOUNT (/admin) credits the tries from before Dec 7 whose legs are still stored (7 days).
 - **AN HONEST TRY ALWAYS WINS THE DAY** (`api/daily.js#finishRun` `swap` + `raiseRun({ first })` — generic): a day whose kept claim is HELD
   (non-counting) takes the next honest try's score, lower or higher — into the histogram ONCE, off the non-counting list, its FULL points. (THE
   GAUNTLET's counted finish for that day stays unwritten — the day's step ran at the held try: OPEN FOR BEN.)

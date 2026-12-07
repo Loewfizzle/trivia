@@ -1121,6 +1121,11 @@ The pass log: docs/harbor/passes/city-part1.md.
 A 5th daily, plug-and-play: `config.js#DAILIES` row `highrise` (order 5, measure 'floors', ticket 'highrise', hook 'One shot.', `on: false`) +
 `api/_lib/dailies.js#SERVER_CARTS.highrise` (`api/_lib/highrise-daily.js`) + `js/screens/daily.js#DAILY_RUNS.highrise` (`daily-run.js`). Not a
 rotation with JAYWALK. Its look (the ticket, the recolour, the share card incl. THE BIG FIVE) is DAILY B's.
+- **THE DAY'S RUN COUNTS ON TALLEST TOWER** (DAILY RUNS COUNT ON THE BOARDS, Dec 7 — docs/progression.md "DAILY RUNS ON THE PER-RUN BOARDS"):
+  the counted, judged run (not refused, not held) is ALSO a proven solo run on `highrise-solo` — the tower's sort number (all time + its week), THE
+  AVERAGE (its floors), the cards (`judgeHeld` now carries `ft`) — at its finish / `today` / THE DAY'S CLOSE / its RELEASE (`api/daily.js#creditOneRun`
+  → `api/_lib/daily-board.js#creditRun`, once: `pstats.dr`). Never a second XP, streak step or counted play. THE RECOUNT (/admin): the runs before Dec 7
+  whose legs are still stored (7 days).
 - **ONE SHOT, THE SAME COURSE:** one run a day; the seed = `dailySeed('highrise', day)` (THE DAILY SECRET — `h<n>`), mode 'daily' on the
   CLASSIC rules: ends ON floor 200 (THE MOTHERSHIP — the match's finish), the table's 5:00 cap of PLAY time (TIME'S UP — a 3 · 2 · 1 and the
   time hidden never count). Practice = solo (endless), never the day's seed. Ranking: FLOORS → MOST PERFECTS → THE EARLIER TICK = ONE number
@@ -1309,7 +1314,7 @@ Gaussian σ ≥ 9 ms) plays exactly as that bot: not told apart, on purpose — 
   (FREEFALL's rule; the room's podium + night points stand). The end screen of a held solo / match run shows no NEW BEST — FREEFALL's + JAYWALK's way.
 - **THE DAILY**: `held.js#judgeHeld`'s `review` hook adds the same fields from every leg's drops; `heldDay` = the record's own `hh` (never `held: true`, THE
   HELD RUN) → a non-counting finish (XP + the streak paid; out of the histogram, the top, the points, DAILY BEST); its row on the HELD LIST (`highrise-daily`
-  — a RELEASE writes no board but puts the DAY back whole: THE RELEASE, Nov 29, docs/progression.md); `x/{pid}` = 2 → `today.checked` → the ticket, the end card, TAP A
+  — a RELEASE puts the DAY back whole: THE RELEASE, Nov 29, docs/progression.md — and, since Dec 7, credits the run on TALLEST TOWER); `x/{pid}` = 2 → `today.checked` → the ticket, the end card, TAP A
   TICKET's sheet, SHARE (the section, THE POSTER's tag line, the line) say **YOUR SCORE IS BEING CHECKED**. A lock + resume that is not review-held says
   neither that nor COUNTS FROM TOMORROW.
 - The suites whose bots tap the dead-on tick turn it off: `setAntiCheat` (tests) · the emulators' `testHrAntiCheat` (never production).
