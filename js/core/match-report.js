@@ -541,6 +541,28 @@ export function loneExtras(gid, row, result) {
   if (Array.isArray(row.sp)) out.sp = row.sp;
   return out;
 }
+/**
+ * DAILY RUNS COUNT ON THE BOARDS (the owner, Dec 7 — docs/games/plan.md): a COUNTED daily try's per-run board credit, from the SERVER's judge of
+ * that try (FREEFALL legs.js#judgeTry `{ f, ft }` · HIGH RISE held.js#judgeHeld `{ f, p, k, ft }` · JAYWALK jaywalk-tries.js#scoreTry `{ l, f }`)
+ * → { b, v, a, ft } for core/progress.js#dailyRunStep — the board a SOLO run of that game writes (LONE_RUN's), its value, THE AVERAGE's value, the
+ * cards' words — or null: a refused (`bad`) / HELD (`hh`) try, a 0 run (nothing played — the solo lane's EMPTY run), a game with no such board.
+ * JAYWALK's mothership stays (the daily is a CAPPED run — DAILY B's rule: api/_lib/jaywalk-credit.js). PURE.
+ */
+const DAILY_RUN = Object.freeze({
+  freefall: r => ({ v: Math.floor(num(r.f)), ft: String(r.ft || '').split(' ').filter(k => Object.values(FF_FEATS).includes(k)).join(' ') }),
+  highrise: r => ({ v: towerScore(r.f, r.p, r.k), a: Math.floor(num(r.f)), ft: String(r.ft || '').split(' ').filter(k => Object.prototype.hasOwnProperty.call(HI_FEATS, k)).map(k => HI_FEATS[k]).join(' ') }),
+  jaywalk: r => ({ v: Math.floor(num(r.l)), ft: String(r.f || '').split(' ').filter(k => JW_FEATS.includes(k)).join(' ') }),
+});
+export const DAILY_RUN_GAMES = Object.freeze(Object.keys(DAILY_RUN));
+export function dailyRun(gid, r) {
+  const D = DAILY_RUN[gid], L = LONE_RUN[gid];
+  if (!D || !L || !r || r.bad || r.hh) return null;
+  const a = Math.max(0, Math.floor(num(L.av(r))));
+  if (!(a > 0)) return null;
+  const x = D(r);
+  return { b: L.board, v: x.v, a: x.a == null ? a : x.a, ft: x.ft };
+}
+
 /** the same rule for a HELD run of a lone room (THE HOLD still applies): its /admin row is a SOLO run's — a RELEASE writes the average + the
  *  counted play as for a solo run, never a match-only card (PURE) */
 export function loneHeld(gid, r) {

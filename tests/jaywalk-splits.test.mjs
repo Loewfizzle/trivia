@@ -164,8 +164,11 @@ test('THE DAILY KEEPS THEM (jaywalk-credit.js#creditTry): the try\'s splits → 
   assert.equal(c.next, null, 'nothing to write'); assert.deepEqual(c.sp, { r: [1750], b: [1700, 4000], n: [] });
   assert.equal(creditTry(b.next, { lanes: 0, feats: '', splits: null, now: T0 }), null);
   assert.deepEqual(creditTry(b.next, { lanes: 3, feats: '', splits: [], now: T0 }).sp, { r: [], b: [1700, 4000], n: [] }, 'a counted try under 50: the answer says "no split"');
-  const daily = readFileSync(new URL('../api/daily.js', import.meta.url), 'utf8');
-  assert.match(daily, /return res && res\.next \? res\.next : undefined/, 'the transaction never commits a null (it would delete pstats)');
+  // (DAILY RUNS COUNT ON THE BOARDS, Dec 7: the splits ride the ONE per-run board writer's transaction — jaywalk-daily.js#boardAlso → daily-board.js)
+  const board = readFileSync(new URL('../api/_lib/daily-board.js', import.meta.url), 'utf8');
+  assert.match(board, /if \(cur == null\) return null;/, 'a cold first pass writes nothing');
+  assert.match(board, /return next \|\| undefined;/, 'the transaction never commits a null (it would delete pstats)');
+  assert.match(readFileSync(new URL('../api/_lib/jaywalk-daily.js', import.meta.url), 'utf8'), /boardAlso: \(closed, now\) => cur => jwCredit\(cur, \{ lanes: 0, feats: '', splits: closed\.sp \|\| \[\], now \}\)/);
 });
 
 test('THE END CARD\'s words: m:ss from the ticks · the gain −0:04 · the card wired on the DAILY\'s end only — OFF the game\'s end screens (THE END-BOARD SWITCH-ON\'s add-on, the owner Nov 27); the data kept', () => {

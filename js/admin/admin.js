@@ -101,7 +101,12 @@ function shell() {
     card('ad-held', 'Held runs', { cls: 'ad-errors ad-held', open: false },
       h('div.ad-row', h('button.btn.btn-ghost.btn-sm.ad-btn', { type: 'button', onclick: heldRuns }, 'Refresh')),
       h('p.ad-dim', 'Runs THE HOLD kept off THE BOARD — too perfect for a human (each row says why). Their XP was paid. RELEASE puts the run on the board, its average and its cards as if it had counted (once); a DAILY’s RELEASE also puts its DAY back: its place, its points, DAILY BEST and THE RACE — never a second XP or streak, never a crown already given (a day is kept 16 days). REJECT takes it off this list — nothing else changes.'),
-      h('ol.ad-errs', { id: 'ad-held-l' }, h('li.ad-dim', 'Loading…'))),
+      h('ol.ad-errs', { id: 'ad-held-l' }, h('li.ad-dim', 'Loading…')),
+      // DAILY RUNS COUNT ON THE BOARDS (Dec 7) — THE RECOUNT (api/admin.js dailyRecount — owner only, audited): once, soon after the deploy
+      h('h3.ad-h3', 'RECOUNT DAILY RUNS'),
+      h('p.ad-dim', 'A daily try now counts on its game’s ALL-TIME board (DEEPEST RUN · FARTHEST RUN · TALLEST TOWER) with its average and its cards. This re-judges every FREEFALL, JAYWALK and HIGH RISE daily try whose proof is still stored (kept 7 days) and credits the ones that beat what’s there. A try whose proof is gone is skipped. Held tries wait for RELEASE. Never XP, the streak or any daily record. Running it again changes nothing.'),
+      h('div.ad-row', confirmBtn('RECOUNT DAILY RUNS', recountDaily)),
+      h('div.ad-boards-out', { id: 'ad-recount-out' })),
     // THE FRIENDS FIX — WHY ISN'T A FRIEND ON MY TABLE (api/_lib/friends.js#tableCheck — read-only): pick a board → one row per friend, on it or why not
     card('ad-friends', 'Friends', { cls: 'ad-errors ad-friends', open: false },
       h('h3.ad-h3', 'WHY ISN’T A FRIEND ON MY TABLE'),
@@ -788,6 +793,21 @@ function renderHeld(list) {
       x.ff ? h('span', `cards waiting: ${x.ff.toUpperCase()}`) : null,
       h('span', dk(x) ? `the daily of ${new Date(Date.UTC(+dk(x)[1], +dk(x)[2] - 1, +dk(x)[3])).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).toUpperCase()}` : `room ${String(x.key || '').replace('_', ' · ')}`)),
     h('p.ad-dim.ad-held-why', `HELD: ${x.why}`))) : [h('li.ad-dim', 'No held runs.')]));
+}
+
+// DAILY RUNS COUNT ON THE BOARDS — THE RECOUNT: chunk after chunk until the server says done (a tap again later starts over — nothing is counted twice)
+async function recountDaily() {
+  const out = document.getElementById('ad-recount-out');
+  if (!out) return;
+  out.replaceChildren(h('p.ad-dim', 'Recounting…'));
+  let cursor = null, sum = {};
+  for (let n = 1; n <= 60; n++) {
+    const r = await call('dailyRecount', { cursor, sum });
+    cursor = r.cursor; sum = r.sum;
+    out.replaceChildren(...(r.lines.length ? r.lines : ['No daily tries stored.']).map(l => h('p', l)), h(r.done ? 'p' : 'p.ad-dim', r.done ? h('b', 'Done.') : `Part ${n} done — going on…`));
+    if (r.done) { toast('Daily runs recounted'); break; }
+  }
+  audit();
 }
 
 // THE FRIENDS FIX — WHY ISN'T A FRIEND ON MY TABLE (api/admin.js 'tableCheck'): every RECORD board the end screens' block shows (a name + a board id — never a pid)

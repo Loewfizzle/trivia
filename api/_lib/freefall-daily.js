@@ -159,6 +159,24 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
   return { run: legOut({ seed, day, uid, tri: opened.i, leg: 0, go: opened.go, z: opened.z, t: 0, rec: opened.record, tr: opened.record.t[opened.i] }) };
 }
 
+/**
+ * THE RECOUNT (DAILY RUNS COUNT ON THE BOARDS, Dec 7 — api/_lib/daily-recount.js): every CLOSED try of a record RE-JUDGED from its proof legs as
+ * they are stored — THE JUDGE + THE HOLD (scoreOf), the try's own rule set (legs.js#tryRules: deep / classic as recorded) — never the stored score.
+ * A try whose legs are gone (THE PRUNE — PROOF_DAYS) = `gone`; an open try is left to its own close. READS ONLY.
+ * → [{ i, r (the judge's answer + the try's `e`), hh (stored HELD), rl (released) } | { i, gone: 1, hh }]
+ */
+export async function rejudge({ day, record }) {
+  const out = [];
+  for (const tr of triesOf(record)) {
+    if (!Number.isFinite(tr.e)) continue;
+    const legs = legsOf(tr), nodes = legs.length ? await nodesOf(day, tr) : {};
+    if (!legs.length || legs.some(L => !nodes[L.i])) { out.push({ i: tr.i, gone: 1, hh: !!tr.hh }); continue; }
+    const r = await scoreOf(day, tr);
+    out.push({ i: tr.i, r: { ...r, e: tr.e }, hh: !!tr.hh, rl: !!tr.rl });
+  }
+  return out;
+}
+
 // (FREEFALL ENDLESS, Dec 1: a try falls past 200 now — 2-floor buckets on to floor 600 (0 … 300); buckets 0 … 99 keep their floors, so a stored day reads the same)
 export const FF_BUCKETS = 301;
 export const FREEFALL_DAILY = {
@@ -168,12 +186,15 @@ export const FREEFALL_DAILY = {
   judged: true, tries: TRIES,
   moves: ['pause'],                                // (THE ROOM WINS — a FREE hold on the open try; the 3 player holds are taken by START itself)
   load: day => ffDay(day),
-  startTry, closeOpen,
+  startTry, closeOpen, rejudge,
   /** the day's score = the best CLOSED try (the record's — the phone's claim is never read) */
   verify: async (seed, result, { record } = {}) => dayScore(record),
   /** THE HOLD — the day's kept try is HELD (api/daily.js#finishRun: a non-counting finish, DAILY BEST untouched) */
   heldDay: ({ record }) => heldDay(record),
-  /** a HELD try's /admin row (api/daily.js#creditTry → api/_lib/held.js — `ffheld/`): a daily try writes no board, so its RELEASE writes none */
+  /** DAILY RUNS COUNT ON THE BOARDS (Dec 7): a counted try = a proven run on freefall-solo (api/_lib/daily-board.js#creditRun) */
+  runBoard: true,
+  /** a HELD try's /admin row (api/daily.js#creditTry → api/_lib/held.js — `ffheld/`): the row names the daily (no board of its own); its RELEASE puts the
+   *  day back (api/daily.js#releaseDay) AND credits the try on freefall-solo — the record, THE AVERAGE, the cards (DAILY RUNS COUNT ON THE BOARDS, Dec 7) */
   heldRow: (closed, pid) => ({ uid: pid, board: 'freefall-daily', v: 'held', f: Math.floor(Number(closed.f) || 0), b: Math.floor(Number(closed.b) || 0), br: Math.floor(Number(closed.br) || 0), ff: '', so: 0 }),
   /** THE ROOM WINS (`pause { room }` — api/daily.js checks the room really started a game): a FREE hold owed on the open try */
   act({ action, record, room = false, roomProof = null }) {

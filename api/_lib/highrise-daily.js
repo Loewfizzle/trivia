@@ -169,6 +169,22 @@ async function judged({ record, data, day, pid }) {
   return { ...record, ...J };
 }
 
+/**
+ * THE RECOUNT (DAILY RUNS COUNT ON THE BOARDS, Dec 7 — api/_lib/daily-recount.js): the ENDED run RE-JUDGED from its legs as stored (judgeHeld — the
+ * day's rule set + THE HOLD), never the answer kept on the record (`judged` is not called: nothing written). A leg gone (THE PRUNE) = `gone`.
+ * READS ONLY. → [{ i: 0, r, hh, rl }] | [{ i: 0, gone: 1, hh }] | [] (no run / not ended)
+ */
+export async function rejudge({ day, record }) {
+  if (!record || !record.e) return [];
+  const legs = legsOf(record);
+  const nodes = legs.length ? await nodesOf(day, record) : {};
+  if (!legs.length || legs.some(L => !nodes[L.i])) return [{ i: 0, gone: 1, hh: !!record.hh }];
+  if (emulated()) setAntiCheat((await val('testHrAntiCheat')) !== false);
+  const { seed } = await hrDay(day), rules = dayRules(day);
+  const J = judgeHeld({ seed, record, nodes, rules, review: (v, events) => holdFields(v, () => dropsOf({ seed, mode: 'daily', taps: events, rules })) });
+  return [{ i: 0, r: { ...J, e: record.e }, hh: !!record.hh, rl: !!record.rl }];
+}
+
 /** 2-floor buckets (ENDLESS, Dec 1 — FREEFALL's: a run climbs past 200 now — on to floor 600, 0 … 300; buckets 0 … 100 keep their floors, so a stored day reads the same) */
 export const HR_BUCKETS = 301;
 export const HIGHRISE_DAILY = {
@@ -178,7 +194,7 @@ export const HIGHRISE_DAILY = {
   held: true,                                         // (THE HELD RUN — api/daily.js: start = startHeld · finish = endRun first · settle = settleHeld)
   moves: ['pause'],                                   // (THE ROOM WINS — a free hold; the 3 player holds are taken by START itself)
   load: day => hrDay(day),
-  startHeld, endRun, settle: settleHeld,
+  startHeld, endRun, settle: settleHeld, rejudge,
   /** the score = THE JUDGE's replay of every leg (the record's legs, the leg nodes' chunks) — the phone's claim is never read */
   async verify(seed, result, { record, data, day, pid, T } = {}) {
     if (!record || !record.e || !data) return null;
@@ -190,7 +206,10 @@ export const HIGHRISE_DAILY = {
   /** THE ANTI-CHEAT PASS — the day's run is REVIEW-HELD (THE HOLD: too perfect for a human; api/daily.js#finishRun: a non-counting finish, DAILY BEST
    *  untouched). Never `held` above: that is THE HELD RUN (lock + resume), which counts as it always did */
   heldDay: ({ record }) => !!(record && record.hh),
-  /** … its /admin row (api/daily.js#finishRun → api/_lib/held.js — `ffheld/`): a HIGH RISE daily writes no board, so its RELEASE writes none (FREEFALL's rule) */
+  /** DAILY RUNS COUNT ON THE BOARDS (Dec 7): the counted run = a proven run on highrise-solo (api/_lib/daily-board.js#creditRun) */
+  runBoard: true,
+  /** … its /admin row (api/daily.js#finishRun → api/_lib/held.js — `ffheld/`): the row names the daily; its RELEASE puts the day back AND credits the run on
+   *  highrise-solo — the record, THE AVERAGE, the cards (api/daily.js#releaseDay → creditOneRun — DAILY RUNS COUNT ON THE BOARDS, Dec 7) */
   heldRow: (J, pid) => ({ uid: pid, board: 'highrise-daily', v: 'held', f: Math.floor(Number(J.f) || 0), p: Math.floor(Number(J.p) || 0), k: Math.floor(Number(J.k) || 0), ms: Math.floor(Number(J.ms) || 0), ff: '', so: 0, hy: String(J.hy || ''), hn: Math.floor(Number(J.hn) || 0), hm: Math.floor(Number(J.hm) || 0) }),
   /** THE ROOM WINS (`pause { room }` — api/daily.js checks the room really started a game): a FREE hold owed — the next START opens it */
   act({ action, record, room = false, roomProof = null }) {

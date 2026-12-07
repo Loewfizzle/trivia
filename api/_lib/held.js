@@ -48,7 +48,8 @@ export async function heldList() {
 }
 /** RELEASE: claimed first (one tap = one release), then the pure step in ONE pstats transaction, the board row from the stats, off the list.
  *  THE RELEASE (the owner, Nov 29): a HELD DAILY run's row (`dly_<game>_<day>_<try>`) puts its DAY back first — api/daily.js#releaseDay: as if it had
- *  never been held; a day that can't be (too old …) is refused with a plain message and the row stays on the list, as it was. */
+ *  never been held; a day that can't be (too old …) is refused with a plain message and the row stays on the list, as it was.
+ *  DAILY RUNS COUNT ON THE BOARDS (Dec 7): releaseDay also credits the released try on its game's per-run board (api/_lib/daily-board.js — once). */
 export async function heldRelease(id, now = Date.now()) {
   if (!HELD_ID.test(String(id))) throw new ApiError(400, 'bad_id');
   // (a transaction's first pass may see NO cached value: null is kept as null — the server then runs it again on the real row; undefined would abort)

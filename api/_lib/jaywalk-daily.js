@@ -10,6 +10,7 @@ import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists thi
 import { TRIES, PROOF_DAYS, openTry, openOf, liveTry, scoreTry, closeTry, triesOf, triesView, leftOf, usedOf, dayScore, bestTry, shareOf, heldDay } from './jaywalk-tries.js';
 import { jwLanes, bestView } from '../../js/core/daily-best.js';
 import { tryVersion, cvOf } from '../../js/games/jaywalk/versions.js';
+import { creditTry as jwCredit } from './jaywalk-credit.js';   // (DAILY B — a try's best SPLITS: its board half is api/_lib/daily-board.js's)
 
 const SEEDS = new Map();
 /** THE DAY: its seed (an HMAC of THE DAILY SECRET — the same for everyone, memoised per warm function) */
@@ -85,6 +86,24 @@ export async function startTry({ pid, uid, day, now, startedAt, cvs = null, cvr 
   return { prior, run: { seed, try: opened.i, go: opened.go, z: opened.z, path: proofPath(day, uid, opened.i), left: leftOf(opened.record), tries: triesView(opened.record), ...(opened.cv >= 2 ? { cv: opened.cv } : {}) } };
 }
 
+/**
+ * THE RECOUNT (DAILY RUNS COUNT ON THE BOARDS, Dec 7 — api/_lib/daily-recount.js): every CLOSED try RE-JUDGED from its proof node as stored (scoreTry —
+ * the try's own course version + THE HOLD), never the stored score. A node gone (THE PRUNE) or another profile's (S5: its GO is not this try's) =
+ * `gone`. READS ONLY. → [{ i, r, hh, rl } | { i, gone: 1, hh }]
+ */
+export async function rejudge({ day, record }) {
+  if (emulated()) setAntiCheat((await val('testJwAntiCheat')) !== false);
+  const out = [], { seed } = await jwDay(day);
+  for (const t of triesOf(record)) {
+    if (!Number.isFinite(t.e)) continue;
+    const node = await val(proofPath(day, t.u, t.i));
+    if (!node || (node.go != null && Number(node.go) !== Number(t.go))) { out.push({ i: t.i, gone: 1, hh: !!t.hh }); continue; }
+    const r = scoreTry({ seed, go: t.go, z: t.z, node, cv: cvOf(t.cv) });
+    out.push({ i: t.i, r: { ...r, e: t.e }, hh: !!t.hh, rl: !!t.rl });
+  }
+  return out;
+}
+
 export const JW_BUCKETS = 121;
 export const JAYWALK_DAILY = {
   id: 'jaywalk', name: 'JAYWALK', better: 'high', buckets: JW_BUCKETS,
@@ -94,11 +113,17 @@ export const JAYWALK_DAILY = {
   splits: true,                                    // (J3 — THE TIME BOARDS: every closed try's server splits raise the day's split board — jaywalk-times.js)
   moves: [],                                       // (no dig, no chunk move, and NO PAUSE: a try never pauses — THE ROOM WINS ends it)
   load: day => jwDay(day),
-  startTry, closeOpen,
+  startTry, closeOpen, rejudge,
   /** the day's score = the best CLOSED try (the record's — the phone's claim is never read) */
   verify: async (seed, result, { record } = {}) => dayScore(record),
   /** THE ANTI-CHEAT PASS — the day's kept try is HELD (api/daily.js#finishRun: a non-counting finish, DAILY BEST untouched) */
   heldDay: ({ record }) => heldDay(record),
+  /** … a HELD try's /admin row (api/daily.js#creditTry → api/_lib/held.js): its board, its lanes, the feats its replay earned + THE HOLD's measure */
+  heldRow: (closed, pid) => ({ uid: pid, board: 'jaywalk-solo', v: 'held', g: 'jaywalk', f: closed.l, ff: String(closed.f || ''), so: 0, hw: closed.hw, hm: closed.hm, hmd: closed.hmd, ...(closed.hf ? { hf: 1 } : {}) }),
+  /** DAILY RUNS COUNT ON THE BOARDS (Dec 7): a counted try = a proven run on jaywalk-solo (api/_lib/daily-board.js#creditRun) */
+  runBoard: true,
+  /** … + J1 — SPLIT TIMES in the SAME stats transaction: the try's server splits → the best splits (jaywalk-credit.js — its splits alone) */
+  boardAlso: (closed, now) => cur => jwCredit(cur, { lanes: 0, feats: '', splits: closed.sp || [], now }),
   /** what a resumed screen gets: the tries so far (a try is never resumed — an open one is closed by the next START) */
   resume: ({ record, data }) => ({ seed: data && data.seed, left: leftOf(record), tries: triesView(record), used: usedOf(record) }),
   /** DAILY B — SHARE TODAY's section inputs (spoiler-free — jaywalk-tries.js#shareOf) + NEW DAILY BEST from the player's own DAILY BEST */

@@ -151,6 +151,22 @@ test('THREE TRIES: the FIRST closed try counts the day (streak, XP once); a BETT
   const feats = Object.values((await val(`dly/jaywalk/${s.day}/p/${pid}/t`)) || {}).map(x => x.f || '').join(' ').split(' ').filter(Boolean);
   const gf = (await val(`pstats/${pid}/pa/gf`)) || {};
   assert.ok(feats.every(k => gf[`jaywalk-${k}`]), `every feat is a card flag (${feats.join(' ') || 'none'})`);
+  // DAILY RUNS COUNT ON THE BOARDS (Dec 7): each counted try = a proven run on FARTHEST RUN — THE AVERAGE took every try with lanes, the board's
+  // row, once a try — and the best splits still ride the same transaction; never a second XP / streak / counted play
+  const tl = Object.values((await val(`dly/jaywalk/${s.day}/p/${pid}/t`)) || {}).map(x => x.l || 0).filter(l => l > 0);
+  const sj = await val(`pstats/${pid}`);
+  assert.deepEqual(sj.av['jaywalk-solo'][s.day], [tl.length, tl.reduce((a, b) => a + b, 0)], 'THE AVERAGE: every try with lanes');
+  assert.equal(Object.keys(sj.dr).length, tl.length, 'once a try'); assert.equal(await val(`lb/jaywalk-solo/all/${pid}`), jwLanes(strong), 'THE BOARD\'s row');
+  assert.ok(Array.isArray(sj.jsp) && sj.jsp.length, 'the best splits (J1) still written'); assert.equal(sj.xp, xp1); assert.deepEqual(sj.st, st1);
+  // THE RECOUNT (JAYWALK): its credit wiped (a day before the deploy) → re-judged from the proof nodes → the same board + average, once
+  const { recountChunk } = await import('../../api/_lib/daily-recount.js');
+  await ref(`pstats/${pid}`).update({ dr: null, av: null, b: null });
+  const rc = await recountChunk({ now: p.end + 60e3, budgetMs: 60e3 });
+  assert.ok(rc.done && rc.counts.jaywalk.credited >= tl.length, JSON.stringify(rc.counts.jaywalk));
+  const sj2 = await val(`pstats/${pid}`);
+  assert.deepEqual([sj2.b, sj2.av, sj2.xp, sj2.st, sj2.cp, sj2.jsp], [sj.b, sj.av, sj.xp, sj.st, sj.cp, sj.jsp], 'the recount = what the closes wrote');
+  assert.equal((await recountChunk({ now: p.end + 90e3, budgetMs: 60e3 })).counts.jaywalk.credited, 0, 'a second run: nothing');
+  assert.deepEqual(await val(`pstats/${pid}`), sj2);
   // SHARE TODAY's JAYWALK inputs — spoiler-free: the tries' lanes + the best, never the course
   const sh = await D(uid, { action: 'today', share: true }, p.end + 40e3);
   assert.deepEqual(Object.keys(sh.share.jaywalk).filter(k => k !== 'hs').sort(), ['b', 'day', 'nb', 't'], '(J3: + hs — the best-time split — once a 50 was reached)');

@@ -271,18 +271,47 @@ export function releaseStep(s0, h, now, { founderOpen = false } = {}) {
   const next = { ...s, b: { ...(s.b || {}) }, rl: { ...(s.rl || {}), [h.id]: now } };
   const keys = Object.keys(next.rl);
   if (keys.length > RELEASE_KEEP) keys.sort((a, b) => next.rl[a] - next.rl[b]).slice(0, keys.length - RELEASE_KEEP).forEach(k => delete next.rl[k]);
+  const { pbs, av } = runOnBoard(s, next, h, { wk, dk, def, v, play: true });
+  const aw = awardAll(next, now, { founderOpen });
+  return { next, pbs, av, items: aw.items, ach: aw.ach, prevStats: s };
+}
+/** THE PER-RUN BOARD's half of ONE proven run (RELEASE + A DAILY RUN share it — never XP, never the streak): the record (all time + its week —
+ *  an older week's never replaces this week's), THE AVERAGE (a solo run — + its counted play when `play`), the cards' flags. Writes into `next`. */
+function runOnBoard(s, next, h, { wk, dk, def, v, play }) {
   const pbs = [];
   let av = null;
   if (def && v > 0) {
     const old = s.b && s.b[h.b], b = { ...(old || {}) }, prevAll = old ? old.a : null, prevWeek = old && old.wk === wk ? old.w : null;
     if (better(def, v, prevAll)) { b.a = v; pbs.push({ b: h.b, v, prev: prevAll, first: prevAll == null }); }
     if (!(old && old.wk && wk < old.wk) && better(def, v, prevWeek)) { b.w = v; b.wk = wk; }
-    next.b[h.b] = b;
+    next.b = { ...(next.b || s.b || {}), [h.b]: b };
   }
   const a = h.a == null ? v : Math.max(0, Math.floor(Number(h.a) || 0));   // (HIGH RISE: THE AVERAGE takes the FLOORS — `v` is the tower's sort number)
-  if (h.solo && def && def.avg && v > 0) { next.av = { ...(s.av || {}), [h.b]: avgStep(s.av && s.av[h.b], dk, a, def.avg.days) }; av = { [h.b]: avgOf(next.av[h.b], def.avg.min).avg }; next.cp = countedPlays(s) + 1; }
+  if (h.solo && def && def.avg && v > 0) { next.av = { ...(s.av || {}), [h.b]: avgStep(s.av && s.av[h.b], dk, a, def.avg.days) }; av = { [h.b]: avgOf(next.av[h.b], def.avg.min).avg }; if (play) next.cp = countedPlays(s) + 1; }
   const flags = String(h.ft || '').split(' ').filter(Boolean);
   if (flags.length) next.pa = { ...(s.pa || {}), gf: { ...((s.pa && s.pa.gf) || {}), ...Object.fromEntries(flags.map(k => [`${h.gid}-${k}`, 1])) } };
+  return { pbs, av };
+}
+
+/**
+ * DAILY RUNS COUNT ON THE BOARDS (the owner, Dec 7 — docs/games/plan.md): a COUNTED daily try (FREEFALL · JAYWALK · HIGH RISE — the server's own
+ * replay) is ALSO a proven solo run on its game's per-run board: the record (all time + the try's week), THE AVERAGE (the try's streak day) and the
+ * cards' flags — exactly once a try (pstats.dr/{id}, id = `<game>_<day>_<try>`: the close, a RELEASE and THE RECOUNT all land on the same key).
+ * NEVER XP, the streak, a counted play (the daily's finish already counted one) or anything of the daily's own. The keys are kept DAILY_RUN_DAYS
+ * streak days (a try is credited on its own day or by THE RECOUNT — which reads proofs kept ≤ PROOF_DAYS + 3 days).
+ * h = { id, b (the board), v (its value), a (THE AVERAGE's value — HIGH RISE's floors), ft (the cards' feats), gid, at (the try's time) }
+ * → { skip: 'counted' } | { next, pbs, av, items, ach, prevStats }   (PURE — tests/daily-run-boards.test.mjs)
+ */
+export const DAILY_RUN_DAYS = 21;
+const drDay = id => { const m = /_(d\d{8})_/.exec(String(id)); return m ? m[1] : null; };
+export function dailyRunStep(s0, h, now, { founderOpen = false } = {}) {
+  const s = s0 || {};
+  if (!h || !h.id || !h.b || (s.dr && s.dr[h.id])) return { skip: 'counted' };
+  const at = Math.min(Number(h.at) || now, now), wk = weekKey(at), dk = streakDay(at), def = boardDef(h.b), v = Math.max(0, Math.floor(Number(h.v) || 0));
+  const floor = dayOf(dayNum(streakDay(now)) - DAILY_RUN_DAYS);
+  const dr = Object.fromEntries(Object.entries(s.dr || {}).filter(([k]) => { const d = drDay(k); return !d || d >= floor; }));
+  const next = { ...s, dr: { ...dr, [h.id]: now } };
+  const { pbs, av } = runOnBoard(s, next, { ...h, solo: true }, { wk, dk, def, v, play: false });
   const aw = awardAll(next, now, { founderOpen });
   return { next, pbs, av, items: aw.items, ach: aw.ach, prevStats: s };
 }

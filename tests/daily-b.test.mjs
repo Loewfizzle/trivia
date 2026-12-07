@@ -127,7 +127,9 @@ test('DAILY B — a daily try\'s CARDS + YOUR BEST: the try\'s REPLAYED feats �
   assert.equal(creditTry(r.next, { lanes: 230, feats: 'hacked', now: Date.UTC(2026, 10, 18, 16) }).next.b[JW_BEST_BOARD].a, 230);
   // the server wires it on EVERY close (FINISH · START · THE ROOM WINS · today · THE DAY'S CLOSE), counted only, from the record's try
   const A = read('api/daily.js');
-  assert.match(A, /if \(\(Number\(resetAt\) > 0 && Number\(startedAt\) < Number\(resetAt\)\) \|\| !countsOn\(createdAt, day\)\) return null;/);
+  // (DAILY RUNS COUNT ON THE BOARDS, Dec 7: the counted-only gate moved to the ONE per-run board writer — api/_lib/daily-board.js#dayCounts)
+  assert.match(A, /if \(!\(await dayCounts\(pid, cart\.id, day\)\)\) return null;/);
+  assert.match(read('api/_lib/daily-board.js'), /if \(Number\(resetAt\) > 0 && Number\(startedAt\) < Number\(resetAt\)\) return false;\n  return countsOn\(createdAt, day\);/);
   assert.equal((A.match(/creditQuiet\(\{ pid, cart, day, now, closed/g) || []).length, 3, 'finishTry (FINISH + THE ROOM WINS) · START\'s prior · settleRun (today + THE DAY\'S CLOSE)');
   assert.match(read('api/_lib/jaywalk-tries.js'), /const f = featsOf\(r\);/, 'the try\'s feats come from the SERVER\'s replay');
 });

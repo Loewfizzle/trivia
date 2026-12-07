@@ -84,7 +84,7 @@ import { sweepSeen } from './_lib/seen.js';   // (THE FIX PASS — S9)
 import { compactResults } from './_lib/results-sweep.js';   // (CITY G — results/ compacted past 14 days)
 import { bestStep, bestView, pointsRaise, isBetter, BEST_DAILIES } from '../js/core/daily-best.js';   // (DAILY A — DAILY BEST + a better try's points)
 import { roomJoined } from './_lib/daily-room.js';
-import { creditTry as jwCredit } from './_lib/jaywalk-credit.js';   // (DAILY B — a try's cards + YOUR BEST)
+const boardLib = () => import('./_lib/daily-board.js');   // (DAILY RUNS COUNT ON THE BOARDS — the one per-run board writer; lazy: it pulls every game's report rules, a dig never needs them)
 import { daySplits, dayBoard, tableSplits } from './_lib/jaywalk-times.js';   // (J3 — THE TIME BOARDS: the day's split board)
 import { timeView } from '../js/core/jw-times.js';
 
@@ -377,7 +377,13 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
       const pid = await mine(uid), cart = cartOf(body.game);
       if (cart.tries) return finishTry({ pid, cart, day, now, today, why: 'fin', T });
       // (HIGH RISE DAILY A — a `held` cartridge: FINISH ends the run first — its open leg closed: the judge reads every leg as it stands)
-      if (cart.held) await cart.endRun({ pid, day, now, why: 'fin' });
+      if (cart.held) {
+        await cart.endRun({ pid, day, now, why: 'fin' });
+        const out = await finishRun({ pid, cart, day, now, today, result: body.result, T });
+        // (DAILY RUNS COUNT ON THE BOARDS: the run on its game's per-run board too — once; a finish sent again finds it credited)
+        const credit = await creditOneRun({ pid, cart, day, now }).catch(e => { console.warn('run credit', e && e.message); return null; });
+        return credit ? { ...out, credit } : out;
+      }
       return finishRun({ pid, cart, day, now, today, result: body.result, T });
     }
     // DAILY A — THE ROOM WINS for a `tries` cartridge (JAYWALK): joining a room (2+ players, this player in it) ENDS the open try — scored as it
@@ -606,7 +612,9 @@ export async function settleRun({ pid, cart, day, now, today = streakDay(now), f
   if (cart.held) {
     const [ended, r] = await Promise.all([cart.settle({ pid, day, now, force, today }).catch(e => { console.warn('settle held', e && e.message); return null; }), val(`dly/${cart.id}/${day}/r/${pid}`)]);
     if (!ended || r != null) return null;
-    return finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('settle', cart.id, day, e && e.code); return null; });
+    const fin = await finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('settle', cart.id, day, e && e.code); return null; });
+    if (fin) await creditOneRun({ pid, cart, day, now }).catch(e => console.warn('run credit', e && e.message));   // (DAILY RUNS COUNT ON THE BOARDS)
+    return fin;
   }
   // DAILY A — a `tries` cartridge: its open try closed when it can't be in play (force: THE DAY'S CLOSE — whatever its state), then the day's score
   if (cart.tries) {
@@ -635,44 +643,41 @@ export async function settleRun({ pid, cart, day, now, today = streakDay(now), f
 const bestBits = f => (f && f.best ? { best: f.best, newBest: !!f.newBest, first: !!f.first } : {});
 
 /**
- * DAILY B — A CLOSED TRY's CARDS + YOUR BEST (the owner, Nov 18 — docs/games/plan.md "DAILY B"): EVERY try the server closes (FINISH, the next
- * START, THE ROOM WINS, `today`, THE DAY'S CLOSE) credits its REPLAYED result like a counted match — JAYWALK's four cards' flags + YOUR BEST
- * (the `jaywalk-solo` record + its board rows) — in ONE pstats transaction (api/_lib/jaywalk-credit.js, PURE). A COUNTED result only (THE
- * THROWAWAY GATE; nothing before THE PROGRESS RESET); a refused try (`bad`) credits nothing. Never fails the caller.
+ * DAILY B — A CLOSED TRY's CARDS + YOUR BEST (the owner, Nov 18 — docs/games/plan.md "DAILY B") → DAILY RUNS COUNT ON THE BOARDS (the owner, Dec 7):
+ * EVERY try the server closes (FINISH, the next START, THE ROOM WINS, `today`, THE DAY'S CLOSE) — and a ONE-SHOT daily's run at its finish — of a
+ * `runBoard` cartridge credits its REPLAYED result as a proven SOLO run on its game's per-run board (core/match-report.js#dailyRun names it): the
+ * record, THE AVERAGE + the cards, once a try (api/_lib/daily-board.js#creditRun — the ONE writer; + a cartridge's `boardAlso` in the same
+ * transaction: JAYWALK's best splits).
+ * A COUNTED result only (THE THROWAWAY GATE; nothing before THE PROGRESS RESET); a refused try (`bad`) credits nothing; a HELD try goes on /admin's
+ * HELD LIST and waits for its RELEASE (releaseDay credits it then). Never XP, the streak or the daily's own numbers. Never fails the caller.
  */
 async function creditTry({ pid, cart, day, now, closed }) {
-  // (Nov 28 — THE HELD TRIES: a cartridge's `heldRow`: a HELD try (THE HOLD) goes on /admin's HELD LIST — its daily tries write no board of their own,
-  //  so the row names none (a RELEASE writes nothing); every other try of such a cartridge credits nothing here)
-  if (closed && closed.hh && !closed.bad && typeof cart.heldRow === 'function') {
-    const base = `dly/${cart.id}/${day}`;
-    const [startedAt, createdAt, resetAt] = await Promise.all([val(`${base}/s/${pid}`), createdAtOf(pid), val('progress/resetAt')]);
-    if ((Number(resetAt) > 0 && Number(startedAt) < Number(resetAt)) || !countsOn(createdAt, day)) return null;
-    const { recordHeld } = await import('./_lib/held.js');
-    await recordHeld({ key: `dly_${cart.id}_${day}_${closed.i}`, ex: { gid: cart.id, rejected: [{ ...cart.heldRow(closed, pid), g: cart.id }] }, pids: { [pid]: pid }, at: Number(startedAt) || now, now });
-    return null;
-  }
-  if (!closed || closed.bad || cart.id !== 'jaywalk') return null;
-  const base = `dly/${cart.id}/${day}`;
-  const [startedAt, createdAt, resetAt] = await Promise.all([val(`${base}/s/${pid}`), createdAtOf(pid), val('progress/resetAt')]);
-  if ((Number(resetAt) > 0 && Number(startedAt) < Number(resetAt)) || !countsOn(createdAt, day)) return null;
-  // (THE JAYWALK ANTI-CHEAT PASS — THE HOLD: a HELD try credits NOTHING here (YOUR BEST, the splits, the cards) — its row waits on /admin's
-  //  HELD LIST (api/_lib/held.js — RELEASE = YOUR BEST + the cards, as if it had counted); once a try, a resend finds its row)
+  if (!closed || closed.bad || !cart.runBoard) return null;
+  const { creditRun, dayCounts } = await boardLib();
+  if (!(await dayCounts(pid, cart.id, day))) return null;
+  // (Nov 28 — THE HELD TRIES: a HELD try (THE HOLD) goes on /admin's HELD LIST — its own row (once a try: a resend finds it); nothing on a board
+  //  until its RELEASE. A ONE-SHOT daily (HIGH RISE) puts its held day on the list in finishRun itself)
   if (closed.hh) {
+    if (!cart.tries) return null;
+    const startedAt = await val(`dly/${cart.id}/${day}/s/${pid}`);
     const { recordHeld } = await import('./_lib/held.js');
-    await recordHeld({ key: `dly_${cart.id}_${day}_${closed.i}`, ex: { gid: 'jaywalk', rejected: [{ uid: pid, board: 'jaywalk-solo', v: 'held', g: 'jaywalk', f: closed.l, ff: String(closed.f || ''), so: 0, hw: closed.hw, hm: closed.hm, hmd: closed.hmd, ...(closed.hf ? { hf: 1 } : {}) }] }, pids: { [pid]: pid }, at: Number(startedAt) || now, now });
+    const row = typeof cart.heldRow === 'function' ? { ...cart.heldRow(closed, pid), g: cart.id } : null;
+    if (row) await recordHeld({ key: `dly_${cart.id}_${day}_${closed.i}`, ex: { gid: cart.id, rejected: [row] }, pids: { [pid]: pid }, at: Number(startedAt) || now, now });
     return null;
   }
-  const { founderOpen } = await import('./_lib/founder.js');
-  const fOpen = await founderOpen(now).catch(() => false);
-  let res = null;
-  await ref(`pstats/${pid}`).transaction(cur => { if (cur == null) return null; res = jwCredit(cur, { lanes: closed.l, feats: closed.f, splits: closed.sp || [], now, founderOpen: fOpen }); return res && res.next ? res.next : undefined; });
-  if (!res) return null;
-  if (!res.next) return { pbs: [], items: [], ach: [], ...(res.sp ? { sp: res.sp } : {}) };   // (J1: nothing new to write — the splits' answer still goes to the end card)
-  const [{ boardPaths, playCount, minMatches }, prof] = await Promise.all([import('./_lib/lb.js'), val(`profiles/${pid}`)]);
-  const listed = !(prof && prof.h) && playCount(res.next) >= minMatches();
-  if (res.pbs.length) await ref('/').update(boardPaths(pid, res.next, { hidden: !listed, now, only: 'jaywalk' })).catch(e => console.warn('try boards', e && e.message));
-  if (res.items.length || res.ach.length) await bumpOwners(res.items, false, res.ach).catch(() => {});
-  return { pbs: res.pbs, items: res.items, ach: res.ach, ...(res.sp ? { sp: res.sp } : {}) };
+  // (a cartridge's own part of the SAME stats transaction — JAYWALK's best splits, J1: jaywalk-daily.js#boardAlso)
+  const also = typeof cart.boardAlso === 'function' ? cart.boardAlso(closed, now) : null;
+  const c = await creditRun({ pid, game: cart.id, day, i: closed.i || 0, run: closed, now, also });
+  const sp = c.also && c.also.sp ? { sp: c.also.sp } : {};
+  if (c.skip) return c.also ? { pbs: [], items: [], ach: [], ...sp } : null;
+  return { pbs: c.pbs, items: c.items, ach: c.ach, ...(c.av ? { av: c.av } : {}), ...sp };
+}
+/** a ONE-SHOT `held` daily (HIGH RISE): its one run on the per-run board, from the record the finish's judge wrote (try 0) — the same writer */
+async function creditOneRun({ pid, cart, day, now }) {
+  if (!cart || !cart.held || !cart.runBoard) return null;
+  const rec = await val(`dly/${cart.id}/${day}/p/${pid}`);
+  if (!rec || !rec.e || rec.f == null || rec.bad || rec.hh) return null;
+  return creditTry({ pid, cart, day, now, closed: { ...rec, i: 0 } });
 }
 // (J3 — THE TIME BOARDS: every close also raises the player's day split board from the try's SERVER splits — a VIEW: the lanes, the points,
 //  ALL TIME + DAILY BEST never read it; written for every proven try, the THROWAWAY GATE + DON'T COUNT applied when it is read)
@@ -793,7 +798,9 @@ export async function releaseDay({ pid, game, day, i = 0, now = Date.now() }) {
   if (!fin.counted) throw new ApiError(409, 'still_held', 'That day is still held — nothing was put back.');
   let credit = null;
   // (a JAYWALK try's own credit — its splits too: held.js's releaseStep pays YOUR BEST + the cards; on the run's own day)
-  if (closed && cart.tries) { const { hh, ...c } = closed; void hh; credit = await creditTry({ pid, cart, day, now: Math.min(Number(closed.e) || now, now), closed: { i, ...c } }).catch(e => console.warn('release credit', e && e.message)); }
+  // (DAILY RUNS COUNT ON THE BOARDS: the released try on its game's per-run board — the record, THE AVERAGE, the cards — once; HIGH RISE's one run the same)
+  if (closed && cart.tries) { const { hh, ...c } = closed; void hh; credit = await creditTry({ pid, cart, day, now, closed: { i, ...c } }).catch(e => console.warn('release credit', e && e.message)); }
+  else if (cart.held) credit = await creditOneRun({ pid, cart, day, now }).catch(e => console.warn('release credit', e && e.message));
   return { day, game, score: fin.score, first: !!fin.counted1, pbs: (credit && credit.pbs) || [] };
 }
 

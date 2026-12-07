@@ -12,6 +12,7 @@
 import { createRun, tap, hold, isOver, resultOf } from './engine.js';
 import { judgeRun, isHold, replay } from './replay.js';
 import { tapsFromChunks, chunkTimes, clockProblem } from './proof.js';
+import { featsOf } from './logic.js';
 import { RULE_SETS, RULES_DEFAULT, RULES_LEGACY, TICK_HZ, ruleSet, runTicksMax } from './rules.js';
 
 export const MODE = 'daily';
@@ -129,7 +130,7 @@ export function judgeHeld({ seed, record, nodes, review = null, rules = RULES_LE
   if (L.why) return bad(L.why);
   const v = judgeRun({ seed: String(seed), mode: MODE, taps: L.events, rules });   // (ENDLESS: the DAY's rule set — dayRules)
   if (!v.ok) return bad(v.why);
-  return { f: v.floor, p: v.perfects, k: v.tick, s: hrScore(v.floor, v.perfects, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, ms: v.maxStreak, ...(L.cut ? { cut: 1 } : {}), ...(review ? review(v, L.events) : {}) };
+  return { f: v.floor, p: v.perfects, k: v.tick, s: hrScore(v.floor, v.perfects, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, ms: v.maxStreak, ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(L.cut ? { cut: 1 } : {}), ...(review ? review(v, L.events) : {}) };
 }
 
 /**

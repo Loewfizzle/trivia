@@ -30,6 +30,7 @@ import { packFrom } from '../../js/games/highrise/proof.js';
 import { TICK_HZ } from '../../js/games/highrise/tuning.js';
 import { LEAD_MS, HOLDS, standAfter, hrScore, hrFloors, legEnd, dayRules, ENDLESS_DAY } from '../../js/games/highrise/held.js';
 import { dailyPoints } from '../../js/core/daily-points.js';
+import { towerScore } from '../../js/games/highrise/logic.js';
 
 const NOW = Date.UTC(2026, 10, 21, 18, 0, 0);   // Sat Nov 21 2026, 1 pm Eastern
 const DAY = 86_400_000, WEEK_AGO = NOW - 30 * DAY;
@@ -94,8 +95,16 @@ test('A FULL RUN: start → the tap chunks → finish: the SERVER\'s floors = th
   const s = await D(uid, { action: 'start', game: 'highrise' }, NOW + 60e3);
   const p = await playLeg(s, { sigma: 25, botSeed: 'cal' });
   await writeEnd(s.run.path, p.endAll);
+  const xp0 = (await val(`pstats/${pid}/xp`)) || 0;
   const f = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 100);
   const L = resultOf(p.run);
+  // DAILY RUNS COUNT ON THE BOARDS (Dec 7): the day's run = a proven run on TALLEST TOWER (highrise-solo) — the tower's sort number, THE AVERAGE's
+  // floors, the board's row, the cards — and the XP is the daily's alone
+  const sb = await val(`pstats/${pid}`), tower = towerScore(L.floor, L.perfects, L.tick);
+  assert.equal(sb.b['highrise-solo'].a, tower, `TALLEST TOWER = the judged run (${L.floor} floors)`); assert.equal(await val(`lb/highrise-solo/all/${pid}`), tower);
+  assert.deepEqual(sb.av['highrise-solo'], { [s.day]: [1, L.floor] }, 'THE AVERAGE takes the FLOORS'); assert.ok(sb.dr[`highrise_${s.day}_0`]);
+  assert.equal(sb.xp - xp0, f.outcome.xp.total, 'the XP = the daily XP alone, once'); assert.equal(f.credit.pbs[0].b, 'highrise-solo', 'the finish says NEW BEST');
+  if (L.floor >= 60) assert.equal(sb.pa.gf['highrise-clouds'], 1, 'ABOVE THE CLOUDS from the replay');
   assert.equal(f.score, hrScore(L.floor, L.perfects, L.tick), `the server's replay = the phone's run (${L.floor} floors, ${L.perfects} perfects)`);
   assert.equal(f.counted, true); assert.ok(f.outcome && f.outcome.xp.total > 0, 'the XP, once');
   assert.equal(f.first, true, 'DAILY BEST: the first ever');
@@ -108,6 +117,7 @@ test('A FULL RUN: start → the tap chunks → finish: the SERVER\'s floors = th
   assert.equal(again.done, f.score); assert.equal(again.run, null);
   const f2 = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 6000);
   assert.equal(f2.score, f.score); assert.equal(f2.again, true, 'finish again: idempotent');
+  assert.deepEqual(await val(`pstats/${pid}`), sb, 'finish again: nothing more on the board (once a run)');
   // a chunk after FIN never counts (the rules refuse it on the phone — the admin write here: the server never reads past the end either)
   // `ended` (TAP A TICKET): the judge's own numbers
   const e = await D(uid, { action: 'ended', game: 'highrise' }, p.endAll + 7000);
@@ -171,7 +181,7 @@ test('THE HELD RUN: a hidden page RESUMES (a hold used) — from the last tap th
   assert.equal(nf.counted, false, 'a SAME-DAY profile (the same held run): not counted'); assert.equal(nt.gated.highrise, 'new', '… its ticket says COUNTS FROM TOMORROW');
 });
 
-test('THE ANTI-CHEAT PASS — THE HOLD on a day: a perfect-timing script\'s day (held + resumed on the way) is HELD — XP + the streak paid, out of the histogram / the top / the points / DAILY BEST, the row on ffheld/ (once); `today` says checked (YOUR SCORE IS BEING CHECKED), never countsFrom; /admin\'s RELEASE writes no board', async () => {
+test('THE ANTI-CHEAT PASS — THE HOLD on a day: a perfect-timing script\'s day (held + resumed on the way) is HELD — XP + the streak paid, out of the histogram / the top / the points / DAILY BEST, the row on ffheld/ (once); `today` says checked (YOUR SCORE IS BEING CHECKED), never countsFrom; /admin\'s RELEASE puts the day back + credits TALLEST TOWER (DAILY RUNS COUNT ON THE BOARDS)', async () => {
   const uid = 'hd-bot'; await ensure(uid, 'HiBot'); const pid = await pidOf(uid);
   const script = r => Math.round(r.s0 + r.S / 2), n0 = (await val('dly/highrise/d20261121/n')) || 0;
   let s = await D(uid, { action: 'start', game: 'highrise' }, NOW + 400e3), p = await playLeg(s, { floors: 25, script });
@@ -188,7 +198,9 @@ test('THE ANTI-CHEAT PASS — THE HOLD on a day: a perfect-timing script\'s day 
   const e = await D(uid, { action: 'ended', game: 'highrise' }, p.endAll + 6000); assert.equal(e.run.s.chk, 1, 'TAP A TICKET: its end screen says so');
   const f2 = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 7000); assert.deepEqual([f2.again, f2.held], [true, true]);
   const { heldRelease } = await import('../../api/_lib/held.js');
-  const r = await heldRelease(id, p.endAll + 9000); assert.deepEqual(r.pbs, []); assert.equal(await val(`ffheld/${id}`), null); assert.equal((await val(`pstats/${pid}/b`) || {})['highrise-daily'], undefined);
+  assert.equal(await val(`pstats/${pid}/b/highrise-solo`), null, 'held: nothing on TALLEST TOWER'); assert.equal(await val(`pstats/${pid}/dr`), null);
+  const r = await heldRelease(id, p.endAll + 9000); assert.deepEqual(r.pbs.map(x => x.b), ['highrise-solo'], 'the RELEASE: a new TALLEST TOWER');
+  assert.equal(await val(`pstats/${pid}/b/highrise-solo/a`), towerScore(rec.f, rec.p, rec.k)); assert.deepEqual(await val(`pstats/${pid}/av/highrise-solo`), { [s.day]: [1, 200] }); assert.equal(await val(`ffheld/${id}`), null); assert.equal((await val(`pstats/${pid}/b`) || {})['highrise-daily'], undefined);
   // (THE RELEASE, Nov 29 — the whole matrix: daily-release.test.mjs) the DAY counts now: in the count, its points, DAILY BEST; no second XP; the ticket + SHARE no longer say CHECKED
   assert.equal(r.day.first, true); assert.equal(await val(`${base}/x/${pid}`), null); assert.equal(await val(`${base}/n`), n0 + 1); assert.ok(await val(`pstats/${pid}/dp/d/${s.day}/g/highrise`) > 0); assert.equal((await val(`pstats/${pid}/db/highrise`)).s, f.score);
   const t2 = await D(uid, { action: 'today', share: true }, p.endAll + 9500); assert.deepEqual([t2.gated.highrise, t2.share.highrise.chk], [undefined, undefined]); assert.ok(t2.place.highrise.p >= 1); assert.equal((await D(uid, { action: 'ended', game: 'highrise' }, p.endAll + 9600)).run.s.chk, undefined);
@@ -351,4 +363,18 @@ test('ENDLESS — A DAY PAST THE DAY LINE: the run goes on past 200 + past 5:00 
   const L = resultOf(b.run);
   assert.equal(f.score, hrScore(L.floor, L.perfects, L.tick), `the server's replay = the phone's run (${L.floor} floors)`);
   assert.equal(hrFloors(f.score), b.run.floor); assert.equal(dailyPoints('highrise', f.score), 100);
+});
+
+// DAILY RUNS COUNT ON THE BOARDS (Dec 7) — THE RECOUNT for HIGH RISE: a run whose credit is wiped (a day before the deploy) is re-judged from its legs
+// and credited once; a second run changes nothing
+test('THE RECOUNT (HIGH RISE): the one run re-judged from its legs → TALLEST TOWER + THE AVERAGE, once; never XP; a second run nothing', async () => {
+  const { recountChunk } = await import('../../api/_lib/daily-recount.js');
+  const pid = await pidOf('hd-cal'), keep = await val(`pstats/${pid}`);
+  await ref(`pstats/${pid}`).update({ dr: null, av: null, b: null });
+  const r = await recountChunk({ now: NOW + 3 * 86_400_000, budgetMs: 60e3 });
+  assert.equal(r.done, true); assert.ok(r.counts.highrise.credited >= 1 && r.counts.highrise.judged >= 1, JSON.stringify(r.counts.highrise));
+  const now1 = await val(`pstats/${pid}`);
+  assert.deepEqual([now1.b['highrise-solo'], now1.av, now1.xp, now1.st, now1.cp], [keep.b['highrise-solo'], keep.av, keep.xp, keep.st, keep.cp], 'the same board + average the finish wrote — no XP, streak or play');
+  const r2 = await recountChunk({ now: NOW + 3 * 86_400_000 + 60e3, budgetMs: 60e3 });
+  assert.equal(r2.counts.highrise.credited, 0); assert.deepEqual(await val(`pstats/${pid}`), now1);
 });

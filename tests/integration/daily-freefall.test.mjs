@@ -75,6 +75,16 @@ async function playLeg(answer, bot, { floors = Infinity, hide = false, room = fa
 }
 /** the phone's end of a leg: `e` = the server's time */
 const writeEnd = (path, at) => ref(`${path}/e`).set(at);
+/** THE PERFECT DIVE's log uploaded as the phone would (the script's own run) + its end → { run, endAt } */
+async function uploadDive(s) {
+  const run = diveRun(s.run.seed), all = engineLog(run), patch = {};
+  for (let a = 0, k = 0; a < all.length;) { let b = a + 1; while (b < all.length && all[b].t - all[a].t < 15 && b - a < 30) b++; patch[`${s.run.path}/c/${k++}`] = { s: packLeg(run, 0, 0, a, b), at: Math.round(s.run.go + all[b - 1].t * MS) + 120 }; a = b; }
+  await ref('/').update(patch);
+  const endAt = Math.round(s.run.go + run.end * MS) + 500;
+  await writeEnd(s.run.path, endAt);
+  return { run, endAt };
+}
+
 const scoreOf = run => { const r = resultOf(run); return ffScore(r.floor, r.tick); };
 /** THE PERFECT DIVE (a tower-reading SCRIPT — every floor's gap): too perfect for a human → THE HOLD */
 function diveRun(seed, upTo = 300) {
@@ -154,8 +164,19 @@ test('THREE TRIES ALL DAY: the day COUNTS at try 1\'s finish (the streak, DAILY_
   assert.equal(await val(`pstats/${pid}/xp`), xp1, 'no second XP'); assert.deepEqual(await val(`pstats/${pid}/st`), st1.st, 'no second streak step');
   assert.equal(await val(`pstats/${pid}/dp/d/${A.s.day}/g/freefall`), dailyPoints('freefall', strong), 'the points RAISED to the best try');
   assert.equal((await val(`pstats/${pid}/db/freefall`)).s, strong, 'DAILY BEST raised');
+  // DAILY RUNS COUNT ON THE BOARDS (Dec 7): every counted try = a proven run on DEEPEST RUN (freefall-solo) — all time + this week, THE AVERAGE,
+  // the board's row — and never a second XP, streak step or counted play
+  const fA = resultOf(A.p.run).floor, fB = resultOf(B.p.run).floor, st2 = await val(`pstats/${pid}`), wk = (await import('../../js/core/week.js')).weekKey(NOW);
+  assert.equal(st1.b['freefall-solo'].a, fA, `try 1 on DEEPEST RUN (${fA})`);
+  assert.deepEqual(st2.b['freefall-solo'], { a: fB, w: fB, wk }, `the better try 2 raised it — all time + this week (${fB})`);
+  assert.equal(await val(`lb/freefall-solo/all/${pid}`), fB, 'THE BOARD\'s row'); assert.equal(await val(`lb/freefall-solo/${wk}/${pid}`), fB, 'THIS WEEK\'s row');
+  assert.deepEqual(st2.av['freefall-solo'][A.s.day], [2, fA + fB], 'THE AVERAGE took both tries'); assert.equal(await val(`profiles/${pid}/av/freefall-solo`), null, 'under 5 runs: a dash');
+  assert.equal(st2.cp, st1.cp, 'no second counted play'); assert.equal(await val(`profiles/${pid}/x`), st1.xp, 'the profile\'s XP: once');
   const C = await one('sloppy', 'w3');
   assert.equal(C.f.score, strong, 'a worse 3rd try changes nothing'); assert.equal(C.f.left, 0);
+  const st3 = await val(`pstats/${pid}`);
+  assert.deepEqual(st3.b['freefall-solo'], st2.b['freefall-solo'], 'a worse try: the board unchanged');
+  assert.equal(st3.av['freefall-solo'][A.s.day][0], 3, '… its run in THE AVERAGE (as a solo run\'s)'); assert.equal(st3.xp, xp1); assert.equal(st3.cp, st1.cp);
   const r4 = await rejects(D(uid, { action: 'start', game: 'freefall' }, at), 409, 'no_tries');
   assert.equal(r4.extra ? r4.extra.done : strong, strong);
   // THE THROWAWAY GATE: a profile made TODAY — try 1 + a better try 2 both stay non-counting (out of the day's histogram)
@@ -344,20 +365,17 @@ test('THE HOLD (anti-cheat): a too-perfect try (a tower-reading script) = a NON-
   const uid = 'fd-max'; await ensure(uid, 'FfMax');
   const pid = await pidOf(uid);
   const s = await D(uid, { action: 'start', game: 'freefall' }, NOW + 5000e3);
-  const run = diveRun(s.run.seed);
+  const { run, endAt } = await uploadDive(s);
   assert.ok(run.floor >= 60 && run.maxNb >= 40, `the script dives (${run.floor} floors, ${run.maxNb} without a bounce)`);
-  // (its log uploaded as the phone would — the script's own run)
-  const all = engineLog(run), patch = {};
-  for (let a = 0, k = 0; a < all.length;) { let b = a + 1; while (b < all.length && all[b].t - all[a].t < 15 && b - a < 30) b++; patch[`${s.run.path}/c/${k++}`] = { s: packLeg(run, 0, 0, a, b), at: Math.round(s.run.go + all[b - 1].t * MS) + 120 }; a = b; }
-  await ref('/').update(patch);
-  const endAt = Math.round(s.run.go + run.end * MS) + 500;
-  await writeEnd(s.run.path, endAt);
   const f = await D(uid, { action: 'finish', game: 'freefall' }, endAt + 100);
   assert.equal(f.try.hh, 1, 'held: too perfect for a human'); assert.equal(f.counted, false, 'a non-counting finish');
   assert.ok(f.outcome && f.outcome.xp.total > 0, 'the XP is paid');
   assert.equal(await val(`pstats/${pid}/db/freefall`), null, 'DAILY BEST untouched');
   const held = Object.values((await val('ffheld')) || {}).filter(x => x.pid === pid);
-  assert.equal(held.length, 1, 'on /admin\'s HELD LIST'); assert.equal(held[0].dy, 1); assert.equal(held[0].bd, 'freefall-daily', 'its RELEASE writes no board');
+  assert.equal(held.length, 1, 'on /admin\'s HELD LIST'); assert.equal(held[0].dy, 1); assert.equal(held[0].bd, 'freefall-daily', 'the row names the daily (its RELEASE credits the per-run board through releaseDay)');
+  // (DAILY RUNS COUNT ON THE BOARDS, Dec 7: a HELD try writes NOTHING on the per-run board — no record, no average, no card, no key)
+  assert.equal(await val(`pstats/${pid}/b/freefall-solo`), null, 'held: no DEEPEST RUN'); assert.equal(await val(`pstats/${pid}/av`), null, 'held: no AVERAGE'); assert.equal(await val(`pstats/${pid}/dr`), null);
+  assert.equal(await val(`lb/freefall-solo/all/${pid}`), null, 'held: no board row');
   // an HONEST try (lower): it wins the day
   const s2 = await D(uid, { action: 'start', game: 'freefall' }, endAt + 10e3);
   const p2 = await playLeg(s2, makeBot('human', 'max'));
@@ -374,6 +392,15 @@ test('THE HOLD (anti-cheat): a too-perfect try (a tower-reading script) = a NON-
   const r = await heldRelease(`dly_freefall_${s.day}_${f.try.i}_${pid}`, p2.end + 5000);
   assert.deepEqual([r.day.first, r.day.score], [false, best]); assert.equal(await val(`dly/freefall/${s.day}/r/${pid}`), best); assert.equal(await val(`dly/freefall/${s.day}/n`), n0); assert.equal(await val(`pstats/${pid}/xp`), xp0);
   assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/freefall`), dailyPoints('freefall', best)); assert.equal((await val(`pstats/${pid}/db/freefall`)).s, best);
+  // (DAILY RUNS COUNT ON THE BOARDS: the RELEASE writes the held try's per-run board row + THE AVERAGE + its cards — ONCE)
+  const sb = await val(`pstats/${pid}`);
+  assert.equal(sb.b["freefall-solo"].a, Math.max(f.try.f, f2.try.f), `DEEPEST RUN = the best of the honest try (${f2.try.f}) and the released one (${f.try.f} — the judge's floors)`);
+  assert.equal(await val(`lb/freefall-solo/all/${pid}`), sb.b['freefall-solo'].a, 'THE BOARD\'s row = the stored best');
+  assert.deepEqual(Object.keys(sb.dr).sort(), [`freefall_${s.day}_${f.try.i}`, `freefall_${s.day}_${f2.try.i}`].sort(), 'both tries credited, once each');
+  assert.equal(Object.values(sb.av['freefall-solo']).reduce((n, x) => n + x[0], 0), 2, 'THE AVERAGE took both');
+  assert.equal(sb.xp, xp0, 'the RELEASE pays no XP'); assert.ok(sb.pa.gf['freefall-terminal'], 'the released try\'s cards (its replay\'s TERMINAL VELOCITY)');
+  await rejects(heldRelease(`dly_freefall_${s.day}_${f.try.i}_${pid}`, p2.end + 9000), 409, 'gone');
+  assert.deepEqual(await val(`pstats/${pid}`), sb, 'a second RELEASE tap: nothing changes');
 });
 
 test('THE PRUNE: the leg nodes past 7 days are deleted, the tries\' results + the day\'s scores kept', async () => {
@@ -383,4 +410,88 @@ test('THE PRUNE: the leg nodes past 7 days are deleted, the tries\' results + th
   assert.equal(await val(`dly/freefall/${day}/w`), null); assert.ok(await val(`dly/freefall/${day}/p`)); assert.ok(await val(`dly/freefall/${day}/r`));
   assert.equal(await FREEFALL_DAILY.prune({ day, back: 9 }), 0, 'once');
   assert.equal(await FREEFALL_DAILY.prune({ day: dayOf(dayNum('d20261128') - 5), back: 5 }), 0, 'a recent day keeps them');
+});
+
+// DAILY RUNS COUNT ON THE BOARDS (Dec 7) — THE RECOUNT (api/_lib/daily-recount.js — /admin's RECOUNT DAILY RUNS): the stored tries whose PROOF is
+// still kept, RE-JUDGED + credited on the per-run board — the days BEFORE this deploy, simulated by wiping what the new close wrote (`unboard`)
+test('THE RECOUNT: a 239-style try beating a lower solo best is credited (re-judged from its legs — never the stored score) · a classic-rule try · a pruned day SKIPPED (nothing written) · a HELD try skipped · a refused one · a day that never counted · chunked + resumed · a second run changes nothing · never XP / the streak / a daily record', async () => {
+  const { recountChunk, recountLine, addCounts } = await import('../../api/_lib/daily-recount.js');
+  const { weekKey } = await import('../../js/core/week.js');
+  const T = NOW + 2 * DAY, back = dayOf(dayNum('d20261128') - 2);   // (the recount runs on Mon Nov 30; the tries below are Sat Nov 28's + an older day's)
+  const unboard = pid => ref(`pstats/${pid}`).update({ dr: null, av: null, b: null, pa: null }).then(() => ref(`lb/freefall-solo/all/${pid}`).remove());
+  // (1) a strong try 2 days back (the day's own clock) — then its credit wiped + a LOWER solo best set: the recount must raise it
+  const uid = 'fd-rec'; await ensure(uid, 'FfRec');
+  const pid = await pidOf(uid);
+  const at0 = dayStartAt(back) + 6 * 3600e3;
+  const s = await D(uid, { action: 'start', game: 'freefall' }, at0);
+  assert.equal(s.day, back);
+  const p = await playLeg(s, makeBot('great', 'rec'));
+  await writeEnd(s.run.path, p.end);
+  const f = await D(uid, { action: 'finish', game: 'freefall' }, p.end + 100);
+  const floors = resultOf(p.run).floor;
+  assert.ok(floors > 3, `a real run (${floors} floors)`);
+  await unboard(pid);
+  await ref(`pstats/${pid}/b/freefall-solo`).set({ a: floors - 3, w: floors - 3, wk: weekKey(at0) });   // (his solo best: lower — "199 under a 239")
+  await ref(`dly/freefall/${back}/p/${pid}/t/0/f`).set(floors + 50);                                 // (a stored score the server never replayed: never read)
+  // (2) a CLASSIC-rule try (opened before ENDLESS: no `rs` on the try — the judge's legacy row)
+  const cu = 'fd-rec-c'; await ensure(cu, 'FfRecC');
+  const cp = await pidOf(cu);
+  const cs = await D(cu, { action: 'start', game: 'freefall' }, at0 + 60e3);
+  await ref(`dly/freefall/${back}/p/${cp}/t/0/rs`).remove();
+  const cpl = await playLeg(cs, makeBot('human', 'recc'));
+  await writeEnd(cs.run.path, cpl.end);
+  await D(cu, { action: 'finish', game: 'freefall' }, cpl.end + 100);
+  assert.equal(await val(`dly/freefall/${back}/p/${cp}/t/0/rs`), null, 'a classic try');
+  await unboard(cp);
+  // (3) a PRUNED day (9 days back): its try kept, its legs gone → SKIPPED, nothing written
+  const old = dayOf(dayNum(back) - 7), gu = 'fd-rec-g'; await ensure(gu, 'FfRecG');
+  const gp = await pidOf(gu);
+  await ref(`dly/freefall/${old}`).update({ s: { [gp]: dayStartAt(old) + 3600e3 }, p: { [gp]: { st: 1, t: { 0: { f: 300, s: 300e5, e: dayStartAt(old) + 7200e3, l: { 0: { u: gu, go: 1, z: 2, t: 0 } } } } } }, r: { [gp]: 300e5 }, pr: 1 });
+  // (4) a HELD try (the script) + (5) a REFUSED one (ahead of the clock) — both 2 days back
+  const hu = 'fd-rec-h'; await ensure(hu, 'FfRecH');
+  const hp = await pidOf(hu);
+  const hs = await D(hu, { action: 'start', game: 'freefall' }, at0 + 120e3);
+  const { endAt: hEnd } = await uploadDive(hs);
+  assert.equal((await D(hu, { action: 'finish', game: 'freefall' }, hEnd + 100)).try.hh, 1, 'held');
+  const ru = 'fd-rec-r'; await ensure(ru, 'FfRecR');
+  const rs = await D(ru, { action: 'start', game: 'freefall' }, at0 + 180e3);
+  const rpl = await playLeg(rs, makeBot('good', 'recr'), { warp: 0.4 });
+  await writeEnd(rs.run.path, rpl.end);
+  assert.ok((await D(ru, { action: 'finish', game: 'freefall' }, rpl.end + 100)).try.bad, 'refused');
+  const watch = [pid, cp, gp, hp, await pidOf(ru)], before = await Promise.all(watch.map(x => val(`pstats/${x}`)));
+  const dayRec = await val(`dly/freefall/${back}`);
+  // ---- THE RECOUNT, chunked: a clock that jumps a second each look + a 1.5 s budget = a handful of players a call → resumed by its cursor
+  let t = 0, cursor = null, sum = {}, calls = 0;
+  for (;;) { const r = await recountChunk({ cursor, now: T, budgetMs: 1500, clock: () => (t += 1000) }); sum = addCounts(sum, r.counts); calls++; cursor = r.cursor; if (r.done) break; assert.ok(calls < 200); }
+  assert.ok(calls > 2, `chunked: ${calls} calls`);
+  const F = sum.freefall;
+  assert.ok(F.days >= 3 && F.credited >= 2 && F.raised >= 2 && F.gone >= 1 && F.held >= 1 && F.refused >= 1, recountLine('freefall', F));
+  assert.match(recountLine('freefall', F), /^FREEFALL · \d+ days · \d+ tries re-judged · \d+ credited · \d+ bests? raised · \d+ skipped \(no proof\)/);
+  const after1 = await Promise.all(watch.map(x => val(`pstats/${x}`)));
+  // (1) raised from ITS LEGS (never the stored floors + 50), its week, THE AVERAGE on its day, the board row — no XP, streak, counted play, daily record
+  assert.deepEqual(after1[0].b['freefall-solo'], { a: floors, w: floors, wk: weekKey(at0) }, `the re-judged ${floors} beat the solo ${floors - 3}`);
+  assert.equal(await val(`lb/freefall-solo/all/${pid}`), floors);
+  assert.deepEqual(after1[0].av['freefall-solo'], { [back]: [1, floors] });
+  assert.ok(after1[0].dr[`freefall_${back}_0`]);
+  for (const k of ['xp', 'st', 'cp', 'dp', 'db', 'dl', 'm', 'xw']) assert.deepEqual(after1[0][k], before[0][k], `${k} untouched`);
+  assert.deepEqual(await val(`dly/freefall/${back}`), dayRec, 'the daily\'s own day (scores, histogram, top, records) untouched');
+  // (2) the classic try: credited by the classic judge
+  assert.equal(after1[1].b['freefall-solo'].a, resultOf(cpl.run).floor, 'the classic try, judged by its own rule set');
+  // (3) pruned · (4) held · (5) refused: NOTHING written
+  for (const i of [2, 3, 4]) assert.deepEqual(after1[i], before[i], `${['', '', 'the pruned day', 'the held try', 'the refused try'][i]}: nothing written`);
+  // ---- A SECOND RUN: nothing changes
+  const again = await recountChunk({ now: T + 60e3, budgetMs: 60e3 });
+  assert.equal(again.done, true);
+  assert.equal(again.counts.freefall.credited, 0, 'a second tap credits nothing'); assert.equal(again.counts.freefall.raised, 0);
+  assert.deepEqual(await Promise.all(watch.map(x => val(`pstats/${x}`))), after1, 'every player\'s stats exactly as after the first run');
+  // ---- /admin's action: owner only, audited
+  const { adminAction } = await import('../../api/admin.js');
+  await rejects(adminAction('fd-rec', { action: 'dailyRecount' }, T), 403, 'not_admin');
+  process.env.ADMIN_PIDS = pid;
+  try {
+    const a = await adminAction('fd-rec', { action: 'dailyRecount', sum: { freefall: { credited: 4 } } }, T + 120e3);
+    assert.equal(a.done, true); assert.ok(a.lines.some(l => /^FREEFALL · /.test(l)), a.lines.join(' / ')); assert.equal(a.sum.freefall.credited, 4, 'the page\'s running sum + this chunk\'s (0)');
+    const log = Object.values((await val('audit')) || {}).filter(x => x.act === 'dailyRecount');
+    assert.equal(log.length, 1); assert.equal(log[0].by, pid); assert.equal(log[0].n, 'done'); assert.match(log[0].b, /FREEFALL · /);
+  } finally { process.env.ADMIN_PIDS = ''; }
 });

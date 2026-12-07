@@ -51,6 +51,8 @@
 //                                    FINISHED today and the last 7 days (dly/{game}/{day}/s + /r keys), + TODAY'S PLAYERS: everyone with a start today
 //                                    (newest first, ≤ 50 of n) — name#tag, level, each daily's score / PLAYING / —, COUNTS or NEW TODAY (the gate),
 //                                    the admin's friend relation (the page's ADD FRIEND = the ordinary friend request). Nothing leaves the admin.
+//   dailyRecount { cursor?, sum? } → DAILY RUNS COUNT ON THE BOARDS (Dec 7) — THE RECOUNT: one chunk (api/_lib/daily-recount.js) →
+//                                    { done, cursor, sum, lines } — the page calls again with the cursor until done; owner only, every chunk audited
 //   dailyReseed { confirm?, force? } → DM2 ADD-ON — THE RESEED, SERVER-SIDE (the owner's rule: no service-account key on his PC): the same
 //                                    reseedDailies() as scripts/dailies-reseed.mjs (now the emulators' + tests' only) — no confirm = the DRY RUN
 //                                    (the plan, nothing written); confirm: true = a new daily secret from the NEXT 4 am (today + the past + every
@@ -525,6 +527,16 @@ export async function adminAction(uid, body, now = Date.now()) {
       const H = await import('./_lib/held.js'), r = body.action === 'heldRelease' ? await H.heldRelease(String(body.id || ''), now) : await H.heldReject(String(body.id || ''));
       await audit(me, body.action, r.pid, { b: String(r.id).slice(0, 120), ...(r.day ? { n: `${r.day.day} · ${r.day.first ? 'the day counts now' : 'the day already counted'}` } : {}) });
       return { ...r, held: await H.heldList() };
+    }
+    // DAILY RUNS COUNT ON THE BOARDS (Dec 7) — THE RECOUNT (api/_lib/daily-recount.js): the stored daily tries whose PROOF is still kept, re-judged +
+    // credited on their game's per-run board (never XP / the streak / a daily record); ONE chunk a call (the page calls again with `cursor` until done);
+    // `sum` = the page's running counts (only echoed back with this chunk's added); idempotent; every chunk audited
+    case 'dailyRecount': {
+      const R = await import('./_lib/daily-recount.js');
+      const r = await R.recountChunk({ cursor: body.cursor || null, now });
+      const sum = R.addCounts(R.cleanCounts(body.sum), r.counts);
+      await audit(me, 'dailyRecount', null, { b: Object.entries(r.counts).map(([g, c]) => R.recountLine(g, c)).join(' | ').slice(0, 600) || 'nothing to read', n: r.done ? 'done' : 'part — the page goes on' });
+      return { done: r.done, cursor: r.cursor, sum, lines: Object.entries(sum).map(([g, c]) => R.recountLine(g, c)) };
     }
     // THE FRIENDS FIX (Nov 29) — WHY ISN'T A FRIEND ON MY TABLE (api/_lib/friends.js#tableCheck): reads only, the caller's own table, no pid in the answer
     case 'tableCheck': { const { tableCheck } = await import('./_lib/friends.js'); return { check: await tableCheck(me, String(body.b || ''), now) }; }
