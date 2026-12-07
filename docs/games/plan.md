@@ -1331,3 +1331,10 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - THE MUSIC: SIDEWAYS gets its own driving tracks (Grok, Downloads\grok\sideways\music\): NIGHT = night-drive.mp3 ("Chillwave Nightdrive", Bogart VGM, CC BY 3.0), DAY = day-drive.mp3 ("happy lofi day", Tarush Singhal, CC0); the backups night-drive-b / day-drive-b behind a lab switch until the owner picks by ear.
 - CAMERA FEEL (subtle): a small zoom-out kick at GEAR UP, a tiny shake on a near miss, a short pull-in when NUCLEAR hits; reduced motion / effects = none.
 - Next: THE GARAGE (paints + underglow via the site's unlocks) · THE DAILY (the DAILIES chat) · YOUR BEST GHOST + THE COP CHASE · the day look + a rare night rain stage.
+
+## DAILY RUNS COUNT ON THE BOARDS (Dec 7)
+- The owner's call: a daily try is a real, server-proven run — it counts on its game's ALL-TIME per-run board like any solo run. (His FREEFALL daily try, Mon Dec 7: 239 floors, NEW DAILY BEST — never reached FREEFALL · DEEPEST RUN, his all-time 199.)
+- A finished, counted daily try ALSO counts as a proven solo run on its game's per-run ALL-TIME board (+ this week): FREEFALL `freefall-solo` (DEEPEST RUN), JAYWALK `jaywalk-solo` (FARTHEST RUN), HIGH RISE `highrise-solo` (TALLEST TOWER) — with THE AVERAGE and the cards from the server's own replay, exactly as a solo cartridge run.
+- NEVER a second XP, streak day or progression payment (the daily already paid — nor a second counted play). Daily points, the daily's own board / ranks / histogram, THE GAUNTLET, PERFECT WEEK, THE RACE — unchanged.
+- A HELD daily try (too perfect) writes no board until /admin RELEASE; a RELEASE now also writes its per-run board row + average + cards (once).
+- THE RECOUNT: a one-time owner-only /admin action re-judges every daily try whose PROOF IS STILL STORED (proof legs are kept PROOF_DAYS = 7) and credits the per-run boards the same way; a try whose proof is gone is SKIPPED — never an un-replayed score (never XP / streak; idempotent; audited).
