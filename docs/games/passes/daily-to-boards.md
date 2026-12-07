@@ -42,10 +42,15 @@ RUN (his all-time 199). The rule in full: `docs/progression.md` "DAILY RUNS ON T
 ### Group 3 — docs + words
 - `docs/progression.md` "DAILY RUNS ON THE PER-RUN BOARDS" (the rule + THE RECOUNT) · `docs/freefall.md` THE DAILY + THE HELD LIST · `docs/highrise.md`
   THE DAILY + THE HOLD · `docs/jaywalk.md` THE DAILY's CARDS + YOUR BEST + the splits · `docs/data-model.md` (`pstats.dr`, the daily held rows) ·
-  `docs/testing.md` · ROADMAP + roadmap-history · CLAUDE.md (one line). (`docs/dailies.md`, named in the brief, does not exist: the daily contract lives in
+  `docs/testing.md` · ROADMAP + roadmap-history · CLAUDE.md (one line). (the brief named a dailies doc that does not exist: the daily contract lives in
   `docs/progression.md`.)
 - **Player-facing words**: nothing said a daily doesn't count toward your best (HOW TO PLAY, the end cards, the daily lessons, the tickets were read) —
   nothing to fix. The /admin Held runs card's RELEASE line was already true.
+
+### Found + fixed in the final runs (a live bug, not this pass's)
+- **`seeBoard is not defined`** (`js/screens/daily.js`): THE BOARD TIDY (Dec 2, 1338d7dd) dropped SEE THE FULL BOARD › but left its name in SCORES → ALL
+  TIME → FRIENDS (checked) — a ReferenceError on that view on the live site (e2e-daily caught it: `pageerror`, then FATAL). The stray name removed; e2e-daily
+  176 / 176 after it.
 
 ## THE TESTS (the Beelink)
 - `tests/daily-run-boards.test.mjs` (NEW, PURE): `dailyRun` per game + its refusals, `dailyRunStep` (239 over 199: all time + this week + THE AVERAGE + the
@@ -61,7 +66,12 @@ RUN (his all-time 199). The rule in full: `docs/progression.md` "DAILY RUNS ON T
 - `daily-jaywalk.test.mjs`: every try with lanes in THE AVERAGE, once a try, the splits still written, THE RECOUNT = what the closes wrote, a second run nothing.
 - Pins moved with the code: `tests/daily-b.test.mjs` (the counted-only gate → `daily-board.js#dayCounts`), `tests/jaywalk-splits.test.mjs` (the null-guard →
   `daily-board.js`).
-- The final runs: see the commit message + the summary.
+- **THE FINAL RUNS (the Beelink, own emulators + `DAILY_TEST=1 serve.mjs --emu`):** unit 3,417 / 3,417 · daily-freefall 12 / 12 · daily-highrise 11 / 11 ·
+  daily-jaywalk 9 / 9 · daily-release 12 / 12 · daily-module 24 / 24 · daily-drop 16 / 16 · daily-week 8 / 8 · rules 122 / 122 · /api (server.test) 86 / 86
+  (fresh emulators) · smoke 36 / 36 (THE PAGES LOAD: /, /admin, /board, /lab, /daychart) · e2e-daily 176 / 176 (after the `seeBoard` fix) ·
+  e2e-freefall-daily ALL GREEN (2 red on a first run right after e2e-daily's crash; a clean re-run green) · e2e-highrise-daily ALL GREEN ·
+  e2e-highrise-daily-b 25 / 25 · e2e-jaywalk-daily ALL GREEN · e2e-jaywalk-daily-run 90 / 90 · e2e-daily-release 31 / 31 (fresh emulators — it counts the
+  day's players) · e2e-freefall 64 / 64 · e2e-highrise 121 / 121 · e2e-jaywalk 123 / 123 (FAST). Every server this pass started was stopped at its end.
 
 ## CALLS MADE (named, the owner's to overrule)
 - **THE AVERAGE takes every counted try** (up to 3 a day for FREEFALL / JAYWALK) — "exactly as a solo cartridge run": a solo run's average takes every run.

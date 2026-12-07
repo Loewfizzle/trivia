@@ -505,7 +505,7 @@ function openScreen(tab0) {
         secHead(d),
         h('h3.dy-sub', 'YOUR FRIENDS · AVERAGE A DAY'),
         list || h('p.dy-quiet', pts.down ? 'The averages are resting. Try again in a minute.' : `Play ${d.name} to start your average — a player is ranked from ${MIN_DAYS} days.`),
-        more, seeBoard));
+        more));   // (DAILY RUNS TO BOARDS, Dec 7: THE BOARD TIDY dropped SEE THE FULL BOARD but left its name here — a ReferenceError on FRIENDS · ALL TIME)
       if (list) dressCards(list, cut.shown, d);
     }
   }
