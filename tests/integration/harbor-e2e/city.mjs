@@ -1504,7 +1504,9 @@ G('streetparty', async () => {
 // busy stretch with the city in front (nothing opening) is still a STALL.
 G('handoff', async () => {
   const BUSY = 'const __sbT = performance.now(); while (performance.now() - __sbT < 1900);\n';
-  const O = await open({ slot: 'ho', qs: NIGHT, view: [390, 844], intercept: u => (/\/js\/games\/freefall\/daily-run\.js/.test(u) ? { delay: 1500 } : null) });
+  // (the run module BUSY ~1.9 s while it evaluates — what a school Chromebook does with daily-run.js + stage.js + sfx.js)
+  const RUN = await (await fetch(`${BASE}/js/games/freefall/daily-run.js`)).text();
+  const O = await open({ slot: 'ho', qs: NIGHT, view: [390, 844], intercept: u => (/\/js\/games\/freefall\/daily-run\.js/.test(u) ? { status: 200, contentType: 'text/javascript', body: BUSY + RUN } : null) });
   const p = O.page;
   await waitFor(p, '!!window.__district.harbor() && window.__district.harbor().shown', 'the reveal', 30000);
   await sleep(4000);
@@ -1512,7 +1514,7 @@ G('handoff', async () => {
   const stalls = () => ev(p, "import('/js/errlog.js').then(m => m.recentErrors().filter(e => /the city stalled/.test(e.message || e.msg || e.text || JSON.stringify(e))).length)");
   const s0 = await stalls();
   // the opening: the tap's mark (screens/daily.js#openRun) + a busy main thread while the run loads (the module held on the wire, then a 1.9 s block)
-  await ev(p, `(() => { import('/js/store.js').then(m => m.setState({ daily: { v: 'run', id: 'freefall' } })); setTimeout(() => { ${BUSY} }, 600); })()`);
+  await ev(p, "import('/js/store.js').then(m => m.setState({ daily: { v: 'run', id: 'freefall' } }))");
   await waitFor(p, "import('/js/errlog.js').then(m => (m.quietCounts()['stall-handoff'] || 0) > " + q0 + ')', 'the hand-off counted', 15000).catch(() => {});
   await sleep(2500);
   const q1 = await ev(p, "import('/js/errlog.js').then(m => m.quietCounts()['stall-handoff'] || 0)"), s1 = await stalls();
@@ -1544,7 +1546,8 @@ G('schoolbook', async () => {
   await waitFor(p, '!!window.__district.harbor() && window.__district.harbor().shown', 'the reveal', 60000);
   const hb = await ev(p, 'window.__district.harbor()'), rv = (hb.loadLog.rows || []).find(r => r.kind === 'reveal');
   log(`THE SCHOOL CHROMEBOOK: ${rv ? rv.msg : '?'} · bakes ${hb.bakes}`);
-  ok(rv && !/still waiting for[^·]*the bake/.test(rv.msg) && hb.bakes >= 1, `NEVER REVEAL UNBAKED: the city revealed with its first bake in (${rv ? rv.msg.slice(0, 120) : 'no reveal row'} · bakes ${hb.bakes})`);
+  const bk = rv && /bakes (\d+)\/(\d+)/.exec(rv.msg);
+  ok(bk && +bk[1] >= 1 && +bk[2] >= 1, `NEVER REVEAL UNBAKED: the city revealed with its first bake in — the city's + its lit windows' (${rv ? rv.msg.slice(0, 160) : 'no reveal row'})`);
   ok(!(hb.loadLog.rows || []).some(r => /THE HARD CEILING/.test(r.msg)), 'NEVER REVEAL UNBAKED: not by the hard ceiling');
   await sleep(6000);
   const t = await ev(p, 'performance.now()');

@@ -164,7 +164,7 @@ import { BB, bbChaseAt, soloNear, watcherStep } from '../../core/harbor-blackbir
 import { jetLook } from './jets.js';
 import { holidayAt, holidaySeason, lightRules } from '../../core/harbor-holiday.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { turn, turnsDebug } from './turns.js';
+import { turn, turnsDebug, turnsSerial } from './turns.js';
 import { handoffOn } from '../../core/handoff.js';   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: a game / daily opening is never a city stall)   // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME after the reveal)
 import { blurredAt, causeLines, listen, longTask } from '../../ui/long-tasks.js';   // (THE BOOT CLEANUP: the STALL report names its cause)
 listen();
@@ -224,6 +224,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   //  canvas stays at 2× (a remembered step used to take the resolution too: 2× → 1.5×, the billboards + the signs soft for two weeks))
   const sharp = (() => { try { return isIOS(navigator); } catch { return false; } })();
   let dprTier = sharp && !weak ? ownTier : tier0;   // (WIN2 — THE QUALITY STEP: the canvas RESOLUTION's own tier — after the reveal a step takes the EFFECTS (tier) first, the resolution last)
+  turnsSerial(weak || tier === 0);   // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME on the lowest tier / a weak device only; kept in step a frame: frame())
   const weakLow = () => weak && dprTier === 0 && tier === 0;   // (CITY F: the weak device at its lowest tier — no crossfade, the capped store)
   const dprFor = (w, h) => { const want = Math.min(window.devicePixelRatio || 1, TIERS[dprTier].dpr); return weakLow() ? weakDpr(w, h, want) : budgetDpr(w, h, want, dprTier); };
   let cam = null, L = null, skyline = null, nearRoof = null, vignette = null, glow = null, camSig = '';
@@ -1840,6 +1841,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     // (FIXES R3 — THE AWAY RACE: iOS runs a frame (the watchdog / a focus) BEFORE visibilitychange — the frame runs the return itself; city-away-race.mjs)
     if (away && document.visibilityState === 'visible') awayBack('a frame first');
     if (away) return;   // (CITY G: hidden + freed — nothing to draw)
+    turnsSerial(weak || tier === 0);
     if (wantBuild && primeN < 2 && stepRefit(wantBuild)) { primeN++; try { prime(); } catch { primeN = 2; } seenAt = lastRaf = performance.now(); if (wantBuild !== 'the start') { refitStaged = true; LOADLOG.add('note', `a re-fit in steps: prime ${primeN} of 2`); } return; }
     if (wantBuild) { const why = typeof wantBuild === 'string' ? wantBuild : 'a rebuild'; wantBuild = false; measure(); build(why); if (shownAt < 0 || (holdOn && (why.startsWith('back from away') || stepRefit(why)))) { seenAt = lastRaf = performance.now(); return; } }      // (FP3a: the clear and the redraw in ONE frame — never a blank one; CITY G: before the reveal (nothing shown) a build is its frame's only work — the draw in the next; THE BOOT CLEANUP: nor on a return, under the held picture)
     if (benchPause || coverPause) { seenAt = performance.now(); lastRaf = now; last = now; return; }   // (+ SPEED PASS B: under a full card)   // (SKY-B: THE BENCH's COOL-DOWN — the city's frames skipped)
@@ -1921,7 +1923,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     const n = performance.now(), h = handoffNow(n - ms) || handoffNow(n);
     if (!h) return false;
     LOADLOG.add('note', `a ${Math.round(ms)} ms gap (${how}) while ${h.why || 'a game'} opened over the city: the hand-off, no stall`);
-    if (handoffSeen !== h.at) { handoffSeen = h.at; countQuiet('stall-handoff'); }
+    if (!(handoffSeen && Math.abs(h.at - handoffSeen) < 12000)) countQuiet('stall-handoff');   // (one count an opening: the route's mark + the opener's own within 12 s are the same hand-off)
+    handoffSeen = h.at;
     return true;
   }
   let gapFrom = null;   // (the reported gap's first moment: the report's focus line)
@@ -3136,7 +3139,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     const waits = [!folk && 'the people', !ready && 'the bake', !fonts && 'the fonts', !wx && 'the weather', !sky && 'the clouds', !panel && "the panel's stored state", !songs && 'the party songs'].filter(Boolean);
     wxRevealed = true; wxHeld = wxNow() || wxHeld;
     { const a = weatherAsk(); if (a) LOADLOG.add('note', `wx asked: ${a.status ? `HTTP ${a.status}` : `failed (${a.err})`} in ${a.ms} ms`); }
-    LOADLOG.reveal(revealWhy, `t${tier} dpr ${dpr} · ${Math.round(W)}×${Math.round(H)} · wx ${LK.wxKind || 'seeded'} (${wxSourceNow()})${waits.length ? ` · still waiting for ${waits.join(', ')}` : ''}`, now);
+    LOADLOG.reveal(revealWhy, `t${tier} dpr ${dpr} · ${Math.round(W)}×${Math.round(H)} · wx ${LK.wxKind || 'seeded'} (${wxSourceNow()}) · bakes ${baker.bakes}/${litBaker.bakes}${waits.length ? ` · still waiting for ${waits.join(', ')}` : ''}`, now);   // (THE SCHOOL-BOOK FIX: the bakes in at the reveal — NEVER REVEAL UNBAKED's proof)
     LOADLOG.add('note', `the gates opened (ms): ${Object.entries(gateAt).map(([k, v]) => `${k} ${v}`).join(' · ')}${Object.keys(heldBy).length ? ` · then held by ${Object.entries(heldBy).map(([k, v]) => `${k} ${v[0]}–${v[1]} (${v[2]}×)`).join(', ')}` : ''}`, null, now);
     if (S.onReveal) { try { S.onReveal({ why: revealWhy, ms: Math.round(now - t0) }); } catch { /* the title's */ } }
     skyAfterReveal();   // (CITY F — THE BOOT TRIM: the sky's pieces left out of the boot load now)

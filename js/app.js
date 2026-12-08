@@ -299,7 +299,11 @@ function holdFor(st, key) {
 }
 function render(st0) {
   let st = st0, key = routeKey(st0);
-  globalThis.__nsFront = key === 'title' && !(dailyOn(st0) && st0.daily.v === 'run');   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: is the city the screen in front? core/handoff.js)
+  // (THE SCHOOL-BOOK FIX — THE HAND-OFF, core/handoff.js: is the city the screen in front? the moment it stops being (a daily run, a game) the hand-off
+  //  starts here too — the opener's own mark (host.js, daily.js#openRun) may come later, after the screen's own module loaded)
+  { const front = (key === 'title' || key === 'boot') && !(dailyOn(st0) && st0.daily.v === 'run'), H = globalThis.__nsHandoff;   // ('boot' = the city's own load: never a hand-off)
+    if (!front && globalThis.__nsFront === true && !(H && performance.now() - H.at < 12000)) globalThis.__nsHandoff = { at: performance.now(), why: dailyOn(st0) ? `daily ${st0.daily.id || ''}` : `the ${key} screen` };
+    globalThis.__nsFront = front; }
   if (holdFor(st0, key)) {
     if (!heldSt) { heldSt = { ...st0, game: lastGame, live: lastLive, liveKey: lastLiveKey, meta: lastMeta, night: lastNight }; heldQuit = st0.quit; }
     heldSt.players = st0.players; heldSt.presence = st0.presence; heldSt.kicked = st0.kicked; heldSt.connected = st0.connected; heldSt.net = st0.net;

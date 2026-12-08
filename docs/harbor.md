@@ -1233,6 +1233,8 @@ js/core/harbor-tower.js js/screens/harbor/tower.js js/screens/harbor/crane-model
 js/screens/harbor/scene-fireworks.js                    PERF-B — THE FIRST scene.js CUT (FR5 C1, a pure move): the fireworks' wiring — the night's shows + the previews, the sign joining the show, the crowd's view, the sounds on the clock, the GPU layer's tick; ONE ctx of getters onto scene.js's state (C.L, C.LK, C.cam…); `createSceneFireworks(C)` → { fwx, state, tick, crowd, hold, nightOf, plan, dimK }
 js/screens/harbor/scene-legend.js                        SCHED — scene.js cut 2 (a pure move): the legendaries' wiring — a link's legendary waiting for the reveal + the tap, the lazy load, the sounds' warm-up, the drain + the dark city, the veil; one factory over a ctx of getters + SETTERS (the state stays declared in scene.js)
 js/screens/harbor/scene-holiday.js                       SCHED — cut 3: the sign's holiday dressing, the holiday sky + props + the parade (lazy, in season), holidayTick (HS / HP / HR / HL set through the ctx)
+js/screens/harbor/turns.js                               THE SCHOOL-BOOK FIX — ONE THING AT A TIME: the late pieces one per idle slot (a hub on globalThis)
+js/core/handoff.js                                       THE SCHOOL-BOOK FIX — THE HAND-OFF: a game / daily opening is never a city stall (PURE)
 js/screens/harbor/scene-weather.js                       SCHED — cut 4: the weather's sources (live / held / the climate), the ice's edges, the snow + rain envs, THE SWAY, weatherTick (WXS / WF stay in scene.js: THE WIND one state)
 js/screens/harbor/scene-party.js                         SCHED — cut 5: the promenade lamps' life + the party's wash, the rainbow's target, partyTick + the finale (PT stays in scene.js; FR5's H8 not done — a behaviour change)
 js/screens/harbor/scene-perf.js                          SCHED — cut 6: THE TIERING — the session's frame stats, perf(), judge(), the tier steps + their log (the frame loop + the resize stay with the frame)
@@ -1466,6 +1468,7 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | FRIENDS A | Nov 8 | [passes/friends-a.md](harbor/passes/friends-a.md) | the friends list (pfr/{pid} — RULES CHANGED), the profile's FRIENDS section + the badge + ADD FRIEND on name tags + the INVITE sheet, invites that wait (push + card), YOUR TABLE's data, THE CREW INTERCOM (the owner's switch on THE LEDGER), SAVE TO PASSWORDS |
 | THE CARD PASS | Nov 7 | [passes/card-pass.md](harbor/passes/card-pass.md) | THE GIFT QUEUE (a line in ppriv, the reveal one card at a time) + B1 / B3 / B8 + seven 1-of-1 gift cards (FX plates as light with alpha, new engine layers) + THE HORSESHOE's art + THE SLIM-CARD LONG-NAME STANDARD (every strip's plate capped at its hero, nine strips moved right, harbor `stripfit`); a Safari plate-cap bug on every gift full card; no rules change |
 | SHELL 2.0 B2 | Nov 5 | [passes/shell-b2.md](harbor/passes/shell-b2.md) | green means green (CREW 10/10, the panel, the profile E2E 81/81) + the owner's B1 fixes (THE HERO-SPOT AUDIT, the 1 OF 1's gradient, THE GAME LOOK in Settings, the airliner); THE GIFT CARDS + THE GIFT TOOL; MAKE HOST (rules) + the crew switch live; the idle cutoff, YOUR PREVIOUS KEY, og.png, two songs dropped; the display check |
+| THE SCHOOL-BOOK FIX | Dec 8 2026 | [passes/school-book-fix.md](harbor/passes/school-book-fix.md) | NEVER REVEAL UNBAKED (THE HARD CEILING 20 s), ONE THING AT A TIME, the lowest tier's cloud cap, A RE-FIT IN STEPS + THE ROUTE MEMO, THE HAND-OFF ('stall-handoff'), the satellite train's null, the evening vendor's stall gone for good, a return's Christmas pieces in its first frame, ONE light-blue controller mark, THE NIGHTLY BACKUP's PC copy (a stray CR in fetch.ps1 + the wrapper); no rules change |
 | THE CHRISTMAS RAMP + THE BOARD TIDY | Dec 2 2026 | [passes/xmas-ramp.md](harbor/passes/xmas-ramp.md) | the speakeasy's strings + the two trees' lights build with the sign (whole strands, bottom-up, all lit Dec 15); the lighthouse's words; THE BOARD without its DAILIES tab (old links → SCORES) |
 | THE XP SCREEN + THE RACE | Dec 1 2026 | [passes/xp-race.md](harbor/passes/xp-race.md) | THE XP SCREEN A + B, THE RACE (THE BOARD's first tab) + REIGNING CHAMPION, the champion's show starts quick + is seen after 5 visible s, WHERE IT CAME FROM; Group 0's three cloud reds |
 | THE BOOT CLEANUP | Dec 1 2026 | [passes/boot-cleanup.md](harbor/passes/boot-cleanup.md) | the white flash (the launch pictures, NO LIGHT FRAME), NOTHING STARTS COLD (the TR-3B's stall), the tiers (a remembered step to 4 am, known causes, THE TIER row), the wheel + its reflection every painted frame, the boot 6,439 → 6,408 KB, BATTERY |
@@ -1980,6 +1983,50 @@ hooks in scene.js / skyfx.js / smoke.js / drones.js / scene-fireworks.js / glass
 - **A RETURN**: the re-fit is a frame of its own under the held picture, nothing drawn under it while it bakes, the sign's halo kept.
 - **A FRESH BAKE IS NEVER READ BACK on a running city** (the sentinel: as the window blurs); **a layer's paint lands in its own slices** (`bake.js#settlePaint`: one pixel of it drawn onto a 1×1 canvas four times on its way — the swap's frame ran every layer's recording).
 - **BLURRED IS NO STALL** (`ui/long-tasks.js#blurredAt`): a gap that began while the window was blurred → no step, no row, the quiet 'blur-gap'. **A REPORT THAT NAMES ITS CAUSE:** focus / blur, the last lazy imports and long tasks (`causeLines`).
+
+## THE SCHOOL-BOOK FIX (Dec 8 2026 — docs/harbor/passes/school-book-fix.md; the owner's decisions: decisions.md "THE SCHOOL-BOOK FIX")
+The school Chromebooks' STALL rows (Dec 7–8: 7 ChromeOS rows in school hours, all t0, BUSY — Chrome 158, 2 cores, 4 GB, 1517 × 852 @ 0.9): the reveal gave
+up at 5.7 s with NO bake in (every frame drawn live, 100 – 830 ms), the Christmas pieces + four sign arts + the meteors + the settings panel all loading in
+the same seconds, 32 clouds, and a RE-FIT (a maximise / a zoom) laid the whole city out in ONE task. The profile that reproduces it: `tests/integration/school-book.mjs`
+(1366 × 768 / 1517 × 852 · dpr 1 / 0.9 · 2 / 4 cores · 4 GB · CPU 4 – 6× · a December school afternoon) — the reveal, a resize, a tap to PLAY, idle; `--prof`
+names each long frame's functions. The harbor `schoolbook` group = its reveal + maximise in CI.
+- **NEVER REVEAL UNBAKED** (`scene.js#tryReveal`): a LATE reveal waits for the FIRST bake (the city + its lit windows — `firstBaked()`); the boot screen stays
+  (the title's safety reveal `title.js#safetyReveal` + `app.js#dismissBoot`'s 9 s fallback both hold on while `scene.firstBakeDue()` — on the on-screen clock).
+  **THE HARD CEILING:** `REVEAL_HARD` = 20 s on screen — a truly stuck bake reveals there, and the load log NAMES it ("THE HARD CEILING …"). Held, the bake
+  keeps the pre-reveal pump (3 frames in 4 bake-only, the big slices) — the reveal comes WITH the bake, and every frame after it is the baked city's.
+  `&force=old-reveal` (panel row) = the old late reveal, for an A/B.
+- **ONE THING AT A TIME** (`screens/harbor/turns.js` — `turn(name, job, { first })`): the Christmas modules (xmas-wire / xmas-sign / xmas-prom + the wire's
+  build, each its own turn), the holiday props, every sign art (HIGH RISE · FREEFALL · JAYWALK · THE DROP), the meteors and the settings panel load + build
+  ONE per idle slot (requestIdleCallback ≤ 1.5 s), the next only after a painted frame (or 120 ms — a page with no frames never stalls the line). The board's
+  PICKED face — it holds the reveal — goes first in line. Each piece keeps its own ready gate (NOTHING STARTS COLD). The line is a hub on globalThis
+  (`__nsTurn`): the boot's title dock reaches it without importing the lazy file (THE STALE-MODULE RULE). `harbor().turns` = its log.
+- **THE CLOUD CAP** (`clouds.js#wide` → `core/harbor-clouds.js` box.wideMax): the lowest tier plans a PHONE's count of clouds on a wide screen (at a
+  layout only, never a re-plan in view; the school profile 20 → 14, a phone 12); every other tier as before. `&force=no-cloud-cap`. The other per-frame
+  counts that grow with the screen were already capped per tier (fx.js#CAPS); the water's ripple texture is drawn once a look, not a frame.
+- **A RE-FIT IN STEPS** (`scene.js#stepRefit`, the lowest tier / a weak device): a resize primes the layout + the crew's day, then the neon's outlines, in
+  frames of their own (the start's own `prime()`, sized from the host — the old city keeps its W / H, pinned, until its build); the build hits both caches
+  and draws nothing under the held picture; the crowd is planned a block a task under it (`people.js#layout({ stage })`) and the hold lets go once it is in.
+  `&force=no-step-refit`. **THE ROUTE MEMO** (`core/harbor-people.js#routeMemo`): route()'s way points + the clear checks between two of them are worked
+  out once a map (a WeakMap) — every route exactly as before (`tests/route-memo.test.mjs`, 7 200 walks), ~1.3 s of the 4 s re-fit gone at 6× CPU.
+- **THE HAND-OFF** (`core/handoff.js`): from the tap that opens a game or a daily (`host.js#startGameNow` / `#playSoloNow`, `daily.js#openRun` mark
+  `globalThis.__nsHandoff`) until the city is back in front (`app.js#render` → `__nsFront`) + 2 s, a frame gap is the opening's — `stallCause`'s known cause
+  (no tier step) and ONE quiet count a hand-off, 'stall-handoff' (core/quiet-kinds.js), never a STALL row; a real BUSY stall with the city in front still
+  reports. The Dec 8 report's "import.then host.js 1313 ms" was a cartridge evaluating on a game's start — a hand-off. Harbor group `handoff`.
+- **THE SATELLITE TRAIN's NULL** (`air.js#spawnTrain`): newTrain() answers null with no path across the high lane — nothing is ever set on it now.
+- **THE EVENING VENDOR's STALL IS GONE FOR GOOD** (the owner, Dec 3): its prop + painter, its solid, its routines + the 'cart' / 'cart.party' timetable rows
+  (THE GOLDEN TABLE rewritten on purpose — only 'routines' + 'people.mix' moved), the vendor + his customers, its bell (the recording + credit), the cider
+  knob. Its front-curb spot stays the NEWSBOY's morning stand (`L.newsSpot` — core/harbor-crew.js#crewSpots); the walkers go round one less solid. Harbor
+  group `nostall` (a December party night at its old hours, Halloween, January, July, a morning). The street sweeper's can cart, the roof's bar trolley and
+  THE PARADE's cider-mug balloon are other pieces, kept.
+- **A RETURN SHOWS EVERY CHRISTMAS PIECE IN ITS FIRST FRAME** (THE ONE RE-FIT PATH): AWAY, LIGHT still keeps none of the promenade's pictures on hide (0 MB
+  more kept); back, the held picture waits for them (`xmas-prom.js#backReady` — every picture this frame wants: the tree's looks, the presents, the bows,
+  the pool; a failed one never holds it; HOLD_MAX the safety) and a piece back under the hold shows at once (no 0.9 s fade-in). Harbor group `xmasback`.
+- **THE CONTROLLER MARK = ONE LIGHT BLUE** (`css/title.css .nd-pad-mark` — `--pad-mark: #9fe9ff`, its glow the same): the PLAY rows, the legend, the game
+  cards' meta, both looks; never a row's / a game's accent. (The room's PICK A GAME shows no controller mark — nothing to recolour there.)
+
+## THE RULES FROM CLAUDE.md (moved Dec 8 — THE SCHOOL-BOOK FIX: room for NEVER REVEAL UNBAKED; the text CLAUDE.md held, verbatim)
+- NOTHING STARTS COLD: a sky show begins only with its pieces ready (a warm-up a piece a task + a ready() gate), never loaded or baked in its first frame → docs/harbor.md "THE BOOT CLEANUP".
+- THE CHRISTMAS LIGHT RULE: no live light — a glow / a pool BAKED once a look, real art, pictures decoded off the frame, nothing allocated in a running frame, an A/B switch a piece → docs/harbor.md "THE CHRISTMAS SIGN".
 
 ## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - THE CARRY (CITY A): `node scripts/build-file-hashes.mjs` after ANY change under js/ css/ assets/ data/ (`tests/file-hashes.test.mjs`) — a deploy downloads only the changed files; /audio kept by version. THE FIRST-VISIT BUNDLE is BUILT AT DEPLOY (`scripts/deploy-build.mjs`, vercel.json's buildCommand — never committed; `serve.mjs` serves it from memory; `tests/integration/deploy-sim.mjs` = the deploy's step locally) → docs/harbor.md.

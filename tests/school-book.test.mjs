@@ -10,7 +10,11 @@ const src = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
 test('ONE THING AT A TIME (harbor/turns.js): one job runs at a time, in order; a first-in-line job jumps the line; a failed job never stops the line', async () => {
   delete globalThis.__nsTurns; delete globalThis.__nsTurn;
-  const { turn, turnsDebug } = await import(`../js/screens/harbor/turns.js?t=${Date.now()}`);
+  const { turn, turnsDebug, turnsSerial } = await import(`../js/screens/harbor/turns.js?t=${Date.now()}`);
+  // (a strong phone — not serial: every piece starts at once, as before the line)
+  { let live = 0, peak = 0; const j = () => { live++; peak = Math.max(peak, live); return new Promise(r => setTimeout(() => { live--; r(); }, 20)); };
+    await Promise.all([turn('x', j), turn('y', j), turn('z', j)]); assert.equal(peak, 3, 'not serial: all at once'); }
+  turnsSerial(true);   // (the lowest tier / a weak device: the scene's call)
   assert.equal(typeof globalThis.__nsTurn, 'function', 'the hub a boot module reaches it by');
   let running = 0, most = 0; const order = [];
   const job = (n, ms) => () => { running++; most = Math.max(most, running); order.push(n); return new Promise(r => setTimeout(() => { running--; r(n); }, ms)); };
@@ -90,10 +94,11 @@ test('THE HAND-OFF (core/handoff.js): from the tap that opens a game / daily unt
   assert.match(src('js/host.js'), /async function startGameNow\(gameId, settings, quick = false\) \{\n  globalThis\.__nsHandoff = \{ at: performance\.now\(\), why: `game \$\{gameId\}` \};/);
   assert.match(src('js/host.js'), /async function playSoloNow\(gameId, settings\) \{\n  globalThis\.__nsHandoff = \{ at: performance\.now\(\), why: `solo \$\{gameId\}` \};/);
   assert.match(src('js/screens/daily.js'), /function openRun\(id\) \{\n  globalThis\.__nsHandoff = \{ at: performance\.now\(\), why: `daily \$\{id\}` \};/);
-  assert.match(src('js/app.js'), /globalThis\.__nsFront = key === 'title' && !\(dailyOn\(st0\) && st0\.daily\.v === 'run'\);/);
+  assert.match(src('js/app.js'), /const front = \(key === 'title' \|\| key === 'boot'\) && !\(dailyOn\(st0\) && st0\.daily\.v === 'run'\)/);
   const sc = src('js/screens/harbor/scene.js');
   assert.match(sc, /if \(blurGap\(ms, performance\.now\(\)\)\) return;\n    if \(handoffGap\(ms, how\)\) return;/, 'frameGap (a frame gap AND the watchdog\'s loop restart) asks first');
-  assert.match(sc, /if \(handoffSeen !== h\.at\) \{ handoffSeen = h\.at; countQuiet\('stall-handoff'\); \}/, 'one count a hand-off');
+  assert.match(sc, /if \(!\(handoffSeen && Math\.abs\(h\.at - handoffSeen\) < 12000\)\) countQuiet\('stall-handoff'\);/, 'one count an opening');
+  assert.match(src('js/app.js'), /if \(!front && globalThis\.__nsFront === true && !\(H && performance\.now\(\) - H\.at < 12000\)\) globalThis\.__nsHandoff = /, 'the route marks it the moment the city leaves the front');
 });
 
 test('THE SATELLITE TRAIN\'s NULL (air.js#spawnTrain): no path → no train this time, no throw; a train with a path is marked as before', async () => {
@@ -124,4 +129,12 @@ test('THE CONTROLLER MARK = ONE LIGHT BLUE (the owner, Dec 2): the rows, the leg
   assert.match(rule('.nd-pad-mark'), /--pad-mark: #9fe9ff;.*color: var\(--pad-mark\);.*drop-shadow\(0 0 4px color-mix\(in srgb, var\(--pad-mark\) 55%, transparent\)\)/);
   for (const sel of ['.nd-pad-mark', '.nd-shelf-pad .nd-pad-mark', '.nd-pv-meta .nd-pad-mark']) assert.doesNotMatch(rule(sel), /var\(--ic|var\(--acc/, `${sel}: never the row's / the game's accent`);
   assert.doesNotMatch(css, /\.nd-pad-mark[^{]*\{[^}]*color: var\(--(ic|acc)/, 'no other rule colours the mark by an accent');
+});
+
+test('ONE THING AT A TIME only where it pays: the scene makes the line serial on the lowest tier / a weak device (kept in step a frame); the season\'s big pieces first in line', () => {
+  const sc = src('js/screens/harbor/scene.js'), hol = src('js/screens/harbor/scene-holiday.js'), tu = src('js/screens/harbor/turns.js');
+  assert.equal((sc.match(/turnsSerial\(weak \|\| tier === 0\);/g) || []).length, 2, 'at the start + every frame');
+  assert.match(tu, /if \(!H\.serial\) \{/, 'a strong phone: every piece at once');
+  assert.match(tu, /requestIdleCallback\(\(\) => cb\(\), \{ timeout: 120 \}\)/, '≤ 120 ms of waiting for an idle moment (a city is never idle)');
+  assert.match(hol, /turn\(n, \(\) => \(C\.destroyed \? null : f\(\)\), \{ first: true \}\)/, 'the Christmas modules first in line');
 });
