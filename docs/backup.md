@@ -5,7 +5,7 @@ The players' progress lives only in Firebase (the free Spark plan — no automat
 | copy | where | when | kept |
 | --- | --- | --- | --- |
 | **the MAIN copy (off-site)** | the PRIVATE GitHub repo **Loewfizzle/neon-backups** — each run's **artifact** `neon-backup-<date>` | ~4:30 am Eastern (09:30 UTC; GitHub may start a little late) + a manual run | 14 days (GitHub prunes it — never committed to git history) |
-| **the SECOND copy** | the mini PC: `C:\Users\benja\NeonBackups\<date>\` | ~4:45 am (Windows scheduled task "Neon Speakeasy nightly backup": run as soon as possible after a missed start, only with the network up, while Ben's user is signed in) | the newest 14 folders |
+| **the SECOND copy** | the mini PC: `C:\Users\benja\NeonBackups\<date>\` | ~4:45 am (Windows scheduled task "Neon Speakeasy nightly backup" → `scripts\backup\run.ps1`: run as soon as possible after a missed start, only with the network up, while Ben's user is signed in) | the newest 14 folders |
 
 **Never in the public repo (Loewfizzle/trivia):** no backup file, no token, no secret. `.gitignore` refuses `*.json.gz`, `NeonBackups/`,
 `neon-backup*/`, `backups/`, `backup-token*.txt`, and `tests/repo-growth.test.mjs` fails if one is ever tracked. The service account stays
@@ -27,8 +27,10 @@ in Vercel; the backup uses its OWN token.
   `checksums.sha256` — what the restore checks.
 - **THE FETCHERS** (public, no secrets): `scripts/backup/fetch.sh` (bash + curl + jq — the GitHub runner; `neon-backups-workflow.yml` = the
   private repo's `.github/workflows/backup.yml`, `neon-backups-README.md` its README) · `scripts/backup/fetch.ps1` (the mini PC; the token from
-  `C:\Users\benja\NeonBackups\token.txt`; a line a run in `NeonBackups\backup.log`) · `scripts/backup/install.ps1` (once: makes the token —
-  32 random bytes, hex — saves it readable by Ben's user only, registers the task) · `scripts/backup/restore-emulators.mjs` (the restore's step 1).
+  `C:\Users\benja\NeonBackups\token.txt`; a line a run in `NeonBackups\backup.log`) · `scripts/backup/run.ps1` (THE SCHOOL-BOOK FIX: the
+  task's WRAPPER — "START" in backup.log first, fetch.ps1 as a child, "END exit <code>" after) · `scripts/backup/install.ps1` (once: makes the
+  token — 32 random bytes, hex — saves it readable by Ben's user only, registers the task → run.ps1) · `scripts/backup/restore-emulators.mjs`
+  (the restore's step 1). The three .ps1 files: plain ASCII, LF only, parsed by PowerShell itself in `tests/backup-scripts.test.mjs`.
 
 ## What's in it
 
@@ -73,6 +75,21 @@ per daily, the first-level slices could never fit; THE DEEP SLICES below.)
    or no restore key works and every account is orphaned. **The owner keeps a copy of `KEY_PEPPER` (and the three `VAPID_*` keys) in his
    password manager — his step, once** (Vercel → Settings → Environment Variables → reveal → copy into the password manager). Never print,
    log, commit or change it. Fallback if the backup function itself is down: Firebase console → Realtime Database → Data → ⋮ → **Export JSON**.
+
+## A FAILURE IS NEVER SILENT (THE SCHOOL-BOOK FIX, Dec 8 2026 — passes/school-book-fix.md)
+**What happened:** THE PC's copy was dead from Nov 15 to Dec 8 with NO line in `backup.log`. The task started every night (Task Scheduler's
+Last Run Result **0x1**) — but FIXES R1 (Nov 15) had written a literal carriage return into a comment of `fetch.ps1`; PowerShell ends a line at a
+CR, so the rest of that comment became code, the script failed to PARSE and `powershell -File` exited 1 before its first line ran. Fixed (the CR
+gone, the file plain ASCII) + a guard: `tests/backup-scripts.test.mjs` (no CR, no non-ASCII byte, each .ps1 parsed by PowerShell's own parser).
+**The wrapper:** the task now runs `scripts\backup\run.ps1`, never fetch.ps1 directly — its FIRST act writes `START …` to `backup.log`, then
+fetch.ps1 runs as a child, then `END exit <code>` (0 = the copy landed; anything else = FAILED, the line before it says why — none = fetch.ps1
+died before its first line). Proven Dec 8 by running the TASK itself (Start-ScheduledTask): `START` → `OK 2026-12-08 - 32 parts, 964532 bytes,
+every checksum OK` → `END exit 0`, Last Run Result 0, `sha256sum -c` 32 / 32 OK. The token was kept (install.ps1 re-registered the task only).
+**How Ben checks it:** (1) /admin → BACKUPS → THE PC (red at 36 h — the alarm when the task can't run at all); (2) `C:\Users\benja\NeonBackups\backup.log`
+— every night a `START` + an `END exit 0` (no START at all = the task never ran: see 3); (3) **Last Run Result**: Start → Task Scheduler →
+Task Scheduler Library → "Neon Speakeasy nightly backup" → the **Last Run Result** column (*The operation completed successfully. (0x0)* = good;
+*(0x1)* = the script failed — read backup.log) — or in PowerShell: `Get-ScheduledTask -TaskName 'Neon Speakeasy nightly backup' | Get-ScheduledTaskInfo`
+(LastRunTime, LastTaskResult 0). To run it now: right-click the task → **Run** (or `Start-ScheduledTask -TaskName 'Neon Speakeasy nightly backup'`).
 
 ## When the PC's copy is skipped (THE REVIEW A16 — written down, FIXES R1)
 - The PC's task is registered to run **only while Ben's user is signed in** (`install.ps1` — `LogonType Interactive`: no stored password). After
