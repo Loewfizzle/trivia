@@ -4511,7 +4511,13 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v7 solo run ranks on sideways-v7; a v6 
   const runOf = (matchId, rs) => {
     const go = clock - 400_000, seed = seedOf(code, matchId, go), R = createRun(); resetRun(R, seed, RULE_SETS[rs]);
     const b = createBot('decent', 7);
-    while (R.car.st === 0 && R.car.t < 90 * TICK_HZ) stepRun(R, b.held(R));
+    // EVERY FIXTURE RUN ENDS (THE RED CLOUD JOB FIX, Dec 8 — docs/games/passes/sideways-redjob-fix.md): a phone's result is its FINISHED run
+    // and the judge plays the log to OUT (the last input held). The old 90 s STOP left a v8 run still ON THE ROAD — its corners at the stop
+    // (44) were never a phone's score; the judge's real end was 45. So: the bot drives until OUT; past 150 s the thumb lets go (the car
+    // runs wide at the next corner — still a real log), never a run cut off mid-road.
+    while (R.car.st === 0 && R.car.t < 150 * TICK_HZ) stepRun(R, b.held(R));
+    while (R.car.st === 0) stepRun(R, 0);
+    assert.notEqual(R.car.st, 0, 'the fixture run ENDED (out / THE CEILING) — the judge scores a finished run');
     const log = logOf(R), res = resultOf(R), RR = { n: log.length, log: Int32Array.from(log) }, N = finalCount(RR, []), c = {};
     for (let ev = 0, i = 0; ev < N; ev += 6) { const to = Math.min(N, ev + 6); c[i++] = { s: packRange(RR, [], ev, to), at: Math.round(go + START_LEAD_MS + (log[to - 1] >> 2) * 1000 / TICK_HZ + 120) }; }
     return { go, res, node: { go, rs, c, e: { c: res.corners, t: res.outTick, w: res.why ? 'car' : 'out' } } };

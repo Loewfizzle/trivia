@@ -3129,3 +3129,11 @@ or anything of the daily's own. JAYWALK's old daily credit kept only its splits 
 credits it too. THE RECOUNT (/admin → Held runs → RECOUNT DAILY RUNS — owner only, on Vercel): every closed, counted try whose proof is still stored
 (7 days) re-judged by the same judge + rule set and credited the same way; a try whose proof is gone is skipped; chunked (a cursor), idempotent,
 each chunk audited. No rules change. The pass: docs/games/passes/daily-to-boards.md.
+
+## THE RED CLOUD JOB FIX (Dec 8, 2026)
+The cloud's `rules + /api + smoke test` job was red on three closes in a row (SIDEWAYS P6, P6B, THE SCHOOL-BOOK FIX) on ONE case — server.test.mjs's
+"SIDEWAYS P6 — THE FRESH BOARD" (the board's best one corner above the fixture's number: 42/43 · 43/44 · 44/45); the job is `set -e`, so nothing after
+server.test had run in the cloud since P6. The cause: a STALE FIXTURE — its `decent` bot run stopped at 90 s while still on the road, and took that as
+the phone's score; the judge replays a log to OUT (the last input held) — the car ran wide ~70 ticks later, one corner more. Proved on 20 seeds: the
+engine played on with no stop = the judge every time; every mismatch was a cut run. The fixture now drives every run to its END (past 150 s the
+thumb lets go) and asserts it ended; the exact-equality check untouched. No engine / judge change. The pass: docs/games/passes/sideways-redjob-fix.md.
