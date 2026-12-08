@@ -542,12 +542,12 @@ for (const [w, h] of SIZES) for (const [name, when, o] of scenes) {
     } else if (c === 'stage') {
       // CITY 2.0: the near stage — from above the road's stop lights down to the dock's top
       clip = await p.evaluate(() => { const hb = window.__district.harbor && window.__district.harbor(); if (!hb) return null; const c = hb.cam, k = c.F / 600; const y = Math.max(0, c.VPY + c.F * c.CAMH / 64 - 70 * k); return { x: 0, y, width: innerWidth, height: Math.min(innerHeight, c.dock.y + 8) - y }; });
-    } else if (c === 'cart' || c === 'treel' || c === 'compass') {
-      // CITY 2.0 (POL4): the chestnut cart's spot close up (130 × 100 pt round it) / the tree left of the crossing (behind the blade) + the
+    } else if (c === 'news' || c === 'treel' || c === 'compass') {
+      // CITY 2.0 (POL4): the newsboy's stand's spot close up (130 × 100 pt round it — THE SCHOOL-BOOK FIX: the old stall's crop, renamed) / the tree left of the crossing (behind the blade) + the
       // bench under it (the hidden lamp + its uplight)
       clip = await p.evaluate(cc => { const hb = window.__district.harbor && window.__district.harbor(); const pr = hb && hb.promenade; if (!pr) return null;
         if (cc === 'compass') { const [x, y] = pr.medallion; return { x: Math.max(0, x - 100), y: Math.max(0, y - 75), width: Math.min(200, innerWidth - Math.max(0, x - 100)), height: 100 }; }
-        if (cc === 'cart') { const [x, y] = pr.cart; return { x: Math.max(0, x - 75), y: Math.max(0, y - 80), width: Math.min(150, innerWidth - Math.max(0, x - 75)), height: 100 }; }
+        if (cc === 'news') { const [x, y] = pr.news; return { x: Math.max(0, x - 75), y: Math.max(0, y - 80), width: Math.min(150, innerWidth - Math.max(0, x - 75)), height: 100 }; }
         const t = [...pr.trees].sort((a, b) => a.at[0] - b.at[0])[0]; if (!t) return null; const [x, y] = t.at, r = t.r;
         return { x: Math.max(0, x - r * 1.6), y: Math.max(0, y - r * 3.4), width: Math.min(innerWidth, r * 3.6), height: r * 4 }; }, c);
     } else if (c === 'crossing') {
@@ -636,8 +636,8 @@ for (const [w, h] of SIZES) for (const [name, when, o] of scenes) {
       }, PRESET[c]);
     } else { const [x, y, cw, ch] = c.split(/[,x]/).map(Number); clip = { x, y, width: cw, height: ch }; }
     if (!clip) { console.log(`${name} ${w}x${h}: nothing to crop for "${c}"`); continue; }
-    if (ZOOM > 1 && !['shop', 'pole', 'facade', 'upper', 'crest', 'cart', 'treel', 'compass'].includes(c) && !c.startsWith('win-')) { const cw = clip.width / ZOOM; clip = { ...clip, x: clip.x + (clip.width - cw) * Math.max(0, Math.min(1, ZX)), width: cw }; }   // (shop / pole: already close — zoomed whole)
-    const path = `${file}-${PRESET[c] || ['street', 'stage', 'band', 'shop', 'crossing', 'pole', 'facade', 'upper', 'skyline', 'boardsky', 'sky', 'skyl', 'skyr', 'skym', 'skyl3', 'skyr3', 'logo', 'water', 'wheel', 'lighthouse', 'rosie', 'harbor', 'boats', 'blade', 'bill', 'crest', 'cart', 'treel', 'compass', 'heli'].includes(c) || c.startsWith('boat-') || c.startsWith('win-') ? c : /^\d/.test(c) ? `c${c}` : 'crop'}${ZOOM > 1 ? `-z${ZOOM}` : ''}.png`;
+    if (ZOOM > 1 && !['shop', 'pole', 'facade', 'upper', 'crest', 'news', 'treel', 'compass'].includes(c) && !c.startsWith('win-')) { const cw = clip.width / ZOOM; clip = { ...clip, x: clip.x + (clip.width - cw) * Math.max(0, Math.min(1, ZX)), width: cw }; }   // (shop / pole: already close — zoomed whole)
+    const path = `${file}-${PRESET[c] || ['street', 'stage', 'band', 'shop', 'crossing', 'pole', 'facade', 'upper', 'skyline', 'boardsky', 'sky', 'skyl', 'skyr', 'skym', 'skyl3', 'skyr3', 'logo', 'water', 'wheel', 'lighthouse', 'rosie', 'harbor', 'boats', 'blade', 'bill', 'crest', 'news', 'treel', 'compass', 'heli'].includes(c) || c.startsWith('boat-') || c.startsWith('win-') ? c : /^\d/.test(c) ? `c${c}` : 'crop'}${ZOOM > 1 ? `-z${ZOOM}` : ''}.png`;
     if (WEBP) { const wp = path.replace(/\.png$/, '.webp'); await p.screenshot({ path: wp, clip, type: 'webp', quality: WEBP }); n++; written.push([c, wp, shot]); continue; }   // (CITY E: --webp q — a baked still for the site)
     if (ZOOM > 1) await magnify(ctx, await p.screenshot({ clip }), ZOOM, path); else await p.screenshot({ path, clip });
     n++; written.push([c, path, shot]);

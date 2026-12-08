@@ -75,6 +75,8 @@ export function createXmasWire(C, H, Msign, Mprom) {
     /** THE CHRISTMAS SIGN: the hat cut out of the weather's overlay on the tubes (glasswx.js) */
     hatCut: (x, nr) => xsign.cutHat(x, nr),
     xsignDebug: () => xsign.debug(), xpromDebug,
+    /** THE SCHOOL-BOOK FIX: the promenade's Christmas pictures in (a return's held picture waits for them) */
+    backReady: () => xprom.backReady(),
     destroy() { try { C.still.setDeco(null); xprom.destroy(); } catch { /* fine */ } try { xsign.destroy(); } catch { /* fine */ } },
   };
 }

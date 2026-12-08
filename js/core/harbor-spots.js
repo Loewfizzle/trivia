@@ -4,7 +4,7 @@
 // (core/harbor-layout.js#harborLayout) — where a set piece may STAND, how big its footprint may be (r, world units), which draw pass
 // shows it in depth (near: z-sorted with the walkers through people.js's extras · top: the front strip, nearer than anyone on the floor ·
 // far: across the road, with the far pass) — and THE RULES every spot obeys at every phone size (spotProblems): above the dock's top,
-// never in the lobby line, the door's approach, the crosswalk's landing or on the cart's rest; on screen with its footprint.
+// never in the lobby line, the door's approach, the crosswalk's landing; on screen with its footprint.
 // A holiday fills them by id: core/harbor-holidayprops.js#bigPumpkins (Halloween) is the first; Thanksgiving's bales + cornstalks,
 // Christmas's gifts + snowman name the same ids.
 import { project } from './harbor-layout.js';
@@ -40,7 +40,7 @@ export function dressingSpots(L) {
   // THE QUAY RAILING (across the road, the far pavement): three along it, clear of the crosswalk's lantern + its landing
   if (L.rail && cw) { const z = L.rail.z + 0.5, hw = L.cam.hw ? L.cam.hw(z) : L.cam.VPX * z / L.cam.F; for (const [k, f] of [[0, 0.1], [1, 0.42], [2, 0.9]]) { const x = -hw + 2 * hw * f; if (Math.abs(x - (cw.lantern ? cw.lantern.x : cx)) < 1.6 || (x > cw.x0 - 0.8 && x < cw.x1 + 0.8)) continue; out.push({ id: `rail-${k}`, kind: 'rail', x, z, y: 0, r: 0.6, face: x < 0 ? 1 : -1, pass: 'far', by: 'rail' }); } }
   // THE OPEN CORNER on the right (WIN3 — the owner: the lamp post's piece stood hidden behind the framing maple's canopy → the spot is
-  // the FRONT STRIP's right end: on the promenade's front edge just left of the cart's rest + the maple's grate, nearer than anyone
+  // the FRONT STRIP's right end: on the promenade's front edge just left of the newsboy's stand + the maple's grate, nearer than anyone
   // on the floor (the walkers' zMin is 38.75), the tree framing it; above the dock + the HOST ring at every phone)
   // (PROM: the front strip's right end is THE CAB STAND now — the spot stands just LEFT of its bench, clear of the compass's ring)
   { const cb = L.cabStand, maple = (L.trees || []).find(t => t.kind === 'maple' && t.big) || (L.trees || []).find(t => t.kind === 'maple'); const ax = cb ? cb.x - cb.w / 2 - 1.05 : maple ? maple.x - 4.6 : null; if (ax != null) out.push({ id: 'corner-right', kind: 'corner', x: ax, z: 37.4, y: 0, r: 0.85, face: 1, pass: 'top', by: cb ? 'cab-stand' : 'maple' }); }
@@ -67,8 +67,7 @@ export function spotProblems(L, sp) {
   { const u = sp.x - s.x0; if (u > s.door.u0 - 0.7 - r && u < s.door.u1 + 0.7 + r && sp.z > FOLK.doorZ - 2.4 - r && sp.z < s.z0 + 0.5) out.push("in the door's approach"); }
   // the crosswalk's landing on the promenade's kerb
   if (L.crosswalk && sp.x + r > L.crosswalk.x0 - 0.5 && sp.x - r < L.crosswalk.x1 + 0.5 && sp.z + r > 50.5 && sp.z - r < 54.6) out.push("on the crosswalk's landing");
-  // the cart's rest (+ its route) and the medallion's ring
-  if (L.cart && L.cart.shown && Math.hypot(sp.x - L.cart.x, (sp.z - L.cart.z) * 1.5) < 1.6 + r) out.push("on the cart's rest");
+  // the medallion's ring
   if (L.medallion && Math.hypot(sp.x - L.medallion.x, sp.z - L.medallion.z) < L.medallion.ring + r) out.push("on the medallion's ring");
   return out;
 }

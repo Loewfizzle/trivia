@@ -64,6 +64,7 @@ export function doormanAt(post, hold, holds, t) {
   return at(post, 'attend', DOORMAN.hd.post);
 }
 /** where the crew works (world x, z; y up) for a layout + the people's map */
+const NX = L => (L.newsSpot ? L.newsSpot.x : 7.85), NZ = L => (L.newsSpot ? L.newsSpot.z : 38.4);   // (the newsboy's stand, or its old place for a layout without one)
 export function crewSpots(L, M) {
   const s = L.speakeasy, cw = L.crosswalk, F = FOLK;
   const hyd = L.hydrant ? { x: L.hydrant.x, z: L.hydrant.z } : { x: -3.45, z: 36.9 };   // (PROM: no globe lamp to stand by)
@@ -73,8 +74,9 @@ export function crewSpots(L, M) {
     face: s.z0, deck: s.h,
     shopDoor: M.nodes.shopDoor, sideDoor: M.nodes.sideDoor,
     step: { x: M.nodes.shopDoor.x + 0.66, z: s.z0 - 0.3 }, stepStand: { x: M.nodes.shopDoor.x + 0.66, z: s.z0 - 1.0 },
-    vendor: { x: L.cart ? L.cart.x : 7.85, z: L.cart ? L.cart.z : 38.4 }, newsboy: { x: (L.cart ? L.cart.x : 7.85) - 1.3, z: (L.cart ? L.cart.z : 38.4) + 0.5 },
-    bundles: { x: (L.cart ? L.cart.x : 7.85) + 0.62, z: (L.cart ? L.cart.z : 38.4) - 0.12 }, stand: { x: (L.cart ? L.cart.x : 7.85) - 0.25, z: L.cart ? L.cart.z : 38.4 },
+    // (THE NEWSBOY's STAND — core/harbor-promenade.js#newsSpot: the same front-curb spot as ever; `vendor` = the stand's own centre)
+    vendor: { x: NX(L), z: NZ(L) }, newsboy: { x: NX(L) - 1.3, z: NZ(L) + 0.5 },
+    bundles: { x: NX(L) + 0.62, z: NZ(L) - 0.12 }, stand: { x: NX(L) - 0.25, z: NZ(L) },
     // (POLISH 5: the fire hydrant where the can stood — the spray worker's stand beside it, on its right + a step back; the street's cans
     // now wait off screen at the curb, right)
     hydrant: hyd, hydStand: { x: hyd.x + 0.62, z: hyd.z + 0.34 },
@@ -656,7 +658,7 @@ PLAN.newsboy = (w, M, P, r, L, ctx = {}) => {
   for (const [i, bt] of buys.entries()) {
     const side = rb() < 0.5 ? 'left' : 'right', b = crewOf(M, P, rb, 'walk', bt - 14).edge(side, 42 + rb() * 6).go({ x: P.newsboy.x + 1.05, z: P.newsboy.z - 0.5 });
     if (b.now > bt + 10) continue;
-    b.until(bt, 'wait', { hd: PI }).pose('cart', 5, { hd: PI }).hold('papers').exit(rb() < 0.5 ? 'left' : 'right', 40 + rb() * 8);
+    b.until(bt, 'wait', { hd: PI }).pose('counter', 5, { hd: PI }).hold('papers').exit(rb() < 0.5 ? 'left' : 'right', 40 + rb() * 8);
     vs.push(b.out(`${w.id}.b${i}`, 'buyer', rb() < 0.5 ? 'commuter' : 'walker'));
   }
   return { visits: vs, props: [{ kind: 'stand', x: S0.x, z: S0.z, t0: s0 + 0.8, t1: k1 + 0.8, open: open + 0.4, fold, unfold: 4, bundles: w.kind === 'newsboy' && !ctx.force ? { x: P.bundles.x, z: P.bundles.z, untie: open + 4.5 } : null }], marks: { untie: open + 4.5 } };

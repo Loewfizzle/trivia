@@ -3,7 +3,7 @@
 // cloche hats + drop-waist dresses, a newsboy cap, flapper dresses + tuxedos on party nights, shirt-sleeves + boaters in summer, coats
 // + scarves in autumn / winter, umbrellas in the rain (Part 9's hook) — dogs on leashes; a stride-locked WALK (the planted foot is
 // fixed on the ground: the stride follows the distance walked, never the clock), a JOG, a few strong POSES (sit, wait, lean on the
-// railing, chat, point up at the sky, wave, check a watch, window-shop, at the cart). LIT BY THE SCENE: by day the sun's side lighter
+// railing, chat, point up at the sky, wave, check a watch, window-shop, at a counter). LIT BY THE SCENE: by day the sun's side lighter
 // + a soft cast shadow along the real sun; at night a dark silhouette taking the lamps' light where it stands (warm under the globes,
 // cool-white under the tall lamps, darker between the pools) + a crisp RIM on the side toward the nearest lamp; always a contact
 // shadow. ADDING A LOOK: one entry in LOOKS (what it wears — a function of the season + the night) — the planner names it.
@@ -215,7 +215,7 @@ const FAR_SH = new Set(['ladderA', 'ladderB']);
 // ATM-B — CAREFUL STEPS ON THE ICE (freezing rain): the same ground speed (the shared plan), in SHORT, QUICK steps — a shuffle (FW_ICY)
 export const STEP = (L, v) => { const vv = v > 0.3 ? v : L.jog ? 3.1 : 1.3, ic = L.jog ? 0 : FW_ICY; return Math.max(0.28 - 0.1 * ic, Math.min(0.62, 0.338 * Math.sqrt(vv) * (L.stride || 1) / Math.sqrt(L.h || 1) * (1 - 0.45 * ic))); };
 /** one stride (two steps) in world units at speed v — folk.js's phase + people.js's per-frame integration share it */
-/** SP3 (the owner): every person on the promenade ~9 % bigger against the doors, the bench, the lamps + the cart — the drawn body
+/** SP3 (the owner): every person on the promenade ~9 % bigger against the doors, the bench + the lamps — the drawn body
  *  (2.1 units = 1.75 m before) × FOLK_SCALE; their stride + their reach scale with it */
 export const FOLK_SCALE = 1.09;
 export const BODY_H = 2.1 * FOLK_SCALE;
@@ -433,7 +433,7 @@ export function jointsOf(st, L, t, mo = true, kD = [0.28, 0.04]) {
   if (pose === 'throw') { const sN0 = st.since == null ? 0 : st.since, k = sN0 < 0.55 ? smooth(clamp01(sN0 / 0.55)) : 1 - smooth(clamp01((sN0 - 0.55) / 0.18)); shJ.forEach(q => { q.a -= 0.05 * k; }); head.a -= 0.06 * k; arm(N, 1.1 + 2.5 * k, 0.5, 0.2); arm(Fa, 0.9 - 0.3 * k, 0.4); }
   // 9b — THE SLIP on the thaw's ice: the arms fly out wide, a lurch back, then caught (over ~1.1 s)
   if (pose === 'slip') { const sN0 = st.since == null ? 0 : st.since, k = Math.sin(Math.PI * clamp01(sN0 / 1.1)); shJ.forEach(q => { q.a -= 0.1 * k; }); head.a -= 0.13 * k; arm(0, 1.4 + 0.6 * k, 0.2, 0.3 + 0.9 * k); arm(1, 1.3 + 0.7 * k, 0.25, 0.3 + 0.9 * k); }
-  if (pose === 'cart' || pose === 'shop') arm(N, 0.55, 0.9);
+  if (pose === 'counter' || pose === 'shop') arm(N, 0.55, 0.9);
   if (pose === 'sit') { if (Math.abs(cz) > 0.5) { shJ.forEach(q => { q.a += 0.05; }); head.a += 0.05; arm(0, 0.66, 0.2, 0.02); arm(1, 0.6, 0.22, 0.02); } else { arm(0, 0.5, 0.9); arm(1, 0.4, 0.9); } }   // (C4b: facing us — a little slumped, the hands on the knees)
   // (the watchers — FP3b item 9: CLAP on the beat — the hands meet on it, part between; BOB — a dip on the beat, the arms loose)
   if (pose === 'clap') { const k = Math.min(1, bph * 2.2); for (let i = 0; i < 2; i++) arm(i, 1.2, 1.0, 0.06 + 0.3 * k); }

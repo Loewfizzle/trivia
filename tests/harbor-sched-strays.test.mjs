@@ -19,7 +19,7 @@ const ALLOW = {
   'harbor-legend.js': ['TR3B_CROSS', 'CHASE_BANK'],                                             // (the craft's crossing (s), a bank angle)
   'harbor-blackbird.js': ['len:'],                                                              // (its body's length on screen)
   'harbor-workers.js': ['HOT_C', 'slot:', 'from:'],                                             // (a temperature; the forced preview's slot; the billposter's sheets' stroke)
-  'harbor-people.js': ['every:', 'CART_IN_Z', 'len:', 'start:', 'DOG_EASE', 'DOG_DT', 'FOLK_CACHE', 'HB', 'B', 'loc.h >= 9', 'loc.h < 18'],   // (the force previews' loops, the bus's length, the turn's start, the dog's easing, a cache, the plan blocks; &force=doors' day)
+  'harbor-people.js': ['every:', 'len:', 'start:', 'DOG_EASE', 'DOG_DT', 'FOLK_CACHE', 'HB', 'B', 'loc.h >= 9', 'loc.h < 18'],   // (the force previews' loops, the bus's length, the turn's start, the dog's easing, a cache, the plan blocks; &force=doors' day)
   'harbor-moments.js': ['len:', 'STAGE_ROOM', 'TV_OFF', 'SHADE_LEN', 'from:', 'to:', 'TV_STEP', 'TV_SLOT', 'start:', 'PARTY_DOWN'],   // (a moment's own length inside its draw, a scale, the 3 am pull's beats, the TV's flicker grid, the boss's demo watch, the party's wind-down)
   'harbor-holiday.js': ['days:', 'PUMPKINS_MAX', 'GHOST_LEN'],                                  // (holidayAt's empty state, a count, the crossing's length)
   'harbor-holidayprops.js': ['gap:', 'SOLID_PAD'],                                              // (the garlands' spacing, a pad)

@@ -58,7 +58,7 @@ export function createCitySounds() {
   let unlockedAt = 0, bedOn = false, bedK = -1, speakBeds = { club: 0, tv: 0, party: false };
   // 8P: the speakeasy's moments (cues waiting for their time), the barbershop's last look, the people's beds, the bus, the ducks
   const seen = new Set(), pending = [];
-  let scLast = null, boxDuckNow = null, boxLast = null, barberLast = null, nextSnip = 0, cartNext = 0, cartOn = false, cartPan = -0.2, lastLaugh = 0;
+  let scLast = null, boxDuckNow = null, boxLast = null, barberLast = null, nextSnip = 0, lastLaugh = 0;
   const lastStep = { cobble: 0, heels: 0 };
   const people = { line: 0, linePan: -0.45, roof: 0, roofPan: -0.5, crowd: 0, crowdB: 0, crowdPan: 0.2 };   // (NIGHT-B: + the street party's walla)
   const bus = { arrive: null, idle: null, depart: null, pan: 0, gain: 1 };
@@ -617,17 +617,6 @@ export function createCitySounds() {
       if (t - lastLaugh < 6000) return null;
       lastLaugh = t;
       return citySound('laugh-distant', { pan: clamp(pan, -1, 1), gain: gain * rnd(0.8, 1) });
-    },
-    /** 8P — the chestnut cart's bell, once → the handle or null */
-    cartBell: ({ pan = cartPan, gain = 1 } = {}) => citySound('cart-bell', { pan: clamp(pan, -1, 1), gain: gain * rnd(0.8, 1), rate: rnd(0.97, 1.03) }),
-    /** 8P — the cart's bell NOW AND THEN: call each frame (or whenever) with { on: the cart is out, pan } — a ring 8–30 s after it
-     *  comes out, then every ~40–110 s */
-    cart({ on = false, pan = cartPan } = {}) {
-      const t = performance.now();
-      cartPan = clamp(pan, -1, 1);
-      if (!on) { cartOn = false; cartNext = 0; return; }
-      if (!cartOn) { cartOn = true; cartNext = t + rnd(8000, 30000); }
-      if (t > cartNext) { citySound('cart-bell', { pan: cartPan, gain: rnd(0.75, 1), rate: rnd(0.97, 1.03) }); cartNext = t + rnd(40000, 110000); }
     },
     /** 8P — THE LINE's MURMUR at the speakeasy's door: level 0..1 (0 = gone; e.g. the people waiting ÷ 8), pan (default −0.45) */
     line(level = 0, { pan } = {}) { people.line = +level || 0; if (pan != null) people.linePan = clamp(pan, -1, 1); },

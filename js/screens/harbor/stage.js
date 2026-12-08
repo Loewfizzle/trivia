@@ -1,6 +1,6 @@
 // CITY 2.0 — THE HARBOR: the promenade nearest us — the near STAGE where life happens. PART 8a (core/harbor-promenade.js: the
 // plan): THE CURB BAND (tall double-head Deco lamps, sugar maples in iron grates), THE PLAZA (open cobbles in front of the
-// speakeasy's door, the centrepiece MEDALLION in its middle), the middle band (the bench, the vendor cart, the stone flower
+// speakeasy's door, the centrepiece MEDALLION in its middle), the middle band (the bench, the stone flower
 // planters), THE FRONT WALK (short warm globe lamps, big planters, the front maple), THE IMPLIED ROAD's granite curb along the bottom
 // edge (cars only as light: harbor/roadlight.js). No flagpole (the owner: flags only on holidays — a later part dresses the posts).
 // This file: THE GROUND (granite setts whose tops catch the light, the curb band's pavers, the front curb, the asphalt) with the
@@ -11,7 +11,7 @@ import { project, groundY } from '../../core/harbor-layout.js';
 import { rngFrom } from '../../core/rng.js';
 import { rgb, shade, mix } from './shapes.js';
 import { drawTree, treeShadow } from './trees.js';
-import { drawBench, drawCart, drawMedallion, propShadow } from './props.js';
+import { drawBench, drawMedallion, propShadow } from './props.js';
 import { drawPlanter, drawMailbox } from './props-garden.js';
 import { pieceCtx, LIGHT, REACH, lightSources, lightField, sunShadow, IMPLIED_LIGHT, lightMode, washAt, NIGHT_LIGHT } from '../../core/harbor-light.js';
 
@@ -150,7 +150,6 @@ export function promenadeSteps(L, T) {
     drawMedallion(x, cam, L.medallion, T, { ...cx, lightAt });
     L.trees.forEach((t, i) => treeShadow(x, cam, t, T, { ...cx, i }));
     for (const b of benchesOf(L)) propShadow(x, cam, b, 'bench', T, cx);
-    if (L.cart.shown !== false && !L.cart.live) propShadow(x, cam, L.cart, 'cart', T, cx);   // (FP3b: the live cart draws its own)
     for (const p of L.planters) propShadow(x, cam, p, 'planter', T, cx);
     if (L.mailbox) propShadow(x, cam, L.mailbox, 'mailbox', T, cx);   // (PF)
   });
@@ -163,7 +162,6 @@ export function shadowsStep(L, T) {
     x.globalAlpha = 0.55;                    // (softer on the snow: a pale blue shadow, never the stones' dark one)
     L.trees.forEach((t, i) => treeShadow(x, cam, t, T, { ...cx, i }));
     for (const b of benchesOf(L)) propShadow(x, cam, b, 'bench', T, cx);
-    if (L.cart.shown !== false && !L.cart.live) propShadow(x, cam, L.cart, 'cart', T, cx);
     for (const p of L.planters) propShadow(x, cam, p, 'planter', T, cx);
     if (L.mailbox) propShadow(x, cam, L.mailbox, 'mailbox', T, cx);
   };
@@ -182,7 +180,6 @@ export function furnitureSteps(L, T, keep = null, crownOf = null) {
     // (PROM: the water bench + the cab stand are LIVE — still.js, sorted with the walkers at the phone's full dpr; a panorama's extras stay baked)
     ...((L.bench && L.bench.more) || []).map(b => ({ z: b.z, f: x => drawBench(x, cam, b, T, cx) })),
     ...L.planters.map(p => ({ z: p.z, f: x => drawPlanter(x, cam, p, T, cx) })),
-    ...(L.cart.shown !== false && !L.cart.live ? [{ z: L.cart.z, f: x => drawCart(x, cam, L.cart, T, cx) }] : []),   // (FP3b: the cart is LIVE — people.js draws it on its schedule)
     ...(L.mailbox ? [{ z: L.mailbox.z, f: x => drawMailbox(x, cam, L.mailbox, T, cx) }] : []),     // (PF: the 1920s pillar box)
   ].filter(it => !keep || keep(it)).sort((a, b) => b.z - a.z);
   const steps = [];
@@ -204,7 +201,7 @@ export function dimPools(c, L, off, baked, all = 0) {
   c.save(); c.globalCompositeOperation = 'multiply';
   // NIGHT-A, the new light: the implied lamps are ONE wash — the dusk's switch-on + an outage take it down by the lamps' MEAN darkness (a
   // gentle step as each one catches, never a dark patch), the blackout by `all`; full-width by depth like the wash; then (blackout only)
-  // the shopfront's + the cab stand's + the cart's pools at their own ellipses
+  // the shopfront's + the cab stand's pools at their own ellipses
   if (lightMode() === 'new') {
     const d = all > 0 ? all : off && off.length ? off.reduce((a, v) => a + (v || 0), 0) / off.length : 0;
     if (d >= 0.02) {

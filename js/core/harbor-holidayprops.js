@@ -248,7 +248,7 @@ export function monarchAt(n, u, L) {
 // ---- NIGHT-A2 — THE STANDING PROPS ARE SOLID (the owner, Oct 29 7:12 pm)
 // "people walk AROUND it, never through it" — the harvest display (+ every standing set piece the holidays put on the floor): their
 // GROUND FOOTPRINTS (world rects, a person's half-width + a step of margin included) for core/harbor-people.js#aroundSolids, which bends
-// every walk leg that would cross one round its corners (whoever planned it — the crowd, the cart, the dog walker, the line, a stargazer)
+// every walk leg that would cross one round its corners (whoever planned it — the crowd, the dog walker, the line, a stargazer)
 // and moves a stop inside one out to its edge. The harvest display's base: its bottom tier ±2.5 × −1.1…1.1, the foot pieces out to x ±4.1
 // and z −2.15 (screens/harbor/harvest.js#HARVEST — tests/harbor-people.test.mjs keeps the two in step), drawn × centreK about the inlay.
 export const HARVEST_FOOT = Object.freeze({ x: 4.15, z0: -2.2, z1: 1.15 });

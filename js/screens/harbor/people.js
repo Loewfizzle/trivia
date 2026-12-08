@@ -1,15 +1,15 @@
-// CITY 2.0 — THE HARBOR, PART 8P: THE PEOPLE, live — the promenade's visitors, the bus, the lobby line, the vendor at the cart, the
+// CITY 2.0 — THE HARBOR, PART 8P: THE PEOPLE, live — the promenade's visitors, the bus, the lobby line, the
 // rooftop's guests (the plan: core/harbor-people.js; the figures: folk.js; the coach: bus.js). Every frame: who is where (a pure
 // function of the city clock — every phone the same, a page opened mid-way joins them mid-stroll), drawn in DEPTH PASSES so each
 // stands where it really is:
 //   'far'   (z > the near kerb: the crosswalk, the waterside sidewalk, the bus) — after the road layer, before the stage: the stop
 //           lights, the tall lamps, the trees + the speakeasy (people walking off left go BEHIND it) stand in front of them
 //   'near'  (the promenade) — after the stage layer + the speakeasy's live layer, before the front row (the corner globes, the framing
-//           maple, the cart: always nearer than anyone on the walkable floor — core/harbor-people.js#FOLK.zMin + the cart's rect)
+//           maple: always nearer than anyone on the walkable floor — core/harbor-people.js#FOLK.zMin)
 //   'roof'  (the speakeasy's roof deck) — clipped to the sky above the building's silhouette (the parapet hides their feet), before
 //           the café lights
 // Sounds (sounds.js — all through their slots, silent when empty): footsteps for the NEAREST walker only (cobbles / heels, very soft),
-// a distant laugh from a pair chatting now and then, the cart's bell, the lobby line's murmur, the rooftop party's bed, the bus, the
+// a distant laugh from a pair chatting now and then, the lobby line's murmur, the rooftop party's bed, the bus, the
 // speakeasy's doors (6b: filled), the dance circle (6b: the wands' swish on big moves, the watchers' clapping, a rare whoop).
 // HOOKS: line(n) (Lobby 2.0: the room's players), budget(k) (6b's director), the rain via frame({ rain }) (Part 9).
 import { reportVehicle } from './occluders.js';
@@ -26,8 +26,6 @@ import { createVehicles, UNDERGLOW } from './vehicles.js';
 import { beaconOf, drawBeacon } from './raid.js';
 import { danceMoves, drawWands } from './wands.js';
 import { createDanceClock, stepDanceClock } from '../../core/harbor-dance.js';
-import { drawCart, propShadow } from './props.js';
-import { pieceCtx, LIGHT } from '../../core/harbor-light.js';
 import { safeCtx, BAKE_CAP, freeCanvases } from '../../ui/canvas-safe.js';
 import { lightField, lightSources, castShadow, hiddenLamps, lightMode } from '../../core/harbor-light.js';
 import { crossLightOf, crossPools, poolFall, CROSS, LENS } from './road.js';
@@ -316,14 +314,14 @@ export function createPeople() {
     return lightFn;
   }
   // (NIGHT-A, the new light: the wash comes from the FRONT — no side to rim from; a rim only near a source you can see (the shopfront, the
-  // cab stand, the cart): 0 = no rim)
+  // cab stand): 0 = no rim)
   const rimSide = (x, z) => { let best = 0, side = 1; for (const s of srcs) { const d = Math.hypot(x - s.x, (z - s.z) * 1.15); const w = s.k / (0.6 + d * d); if (w > best) { best = w; side = s.x >= x ? 1 : -1; } } return lightMode() === 'new' && best < 0.02 ? 0 : side; };
   // ---- LOBBY 2.0 A — THE ROOM IN THE CITY (core/harbor-room.js)
   // The room's players as the city's OWN people at the city's scale (folk.js — a guest's look seeded by their uid), each marked: a soft
   // RING under the feet in their player colour (drawn here, under the figure) + their emblem over the head (a DOM tag — screens/harbor/
   // room-tags.js — from roomBoxes()). Who stands where: the roster (scene → room()); how they get there is THIS phone's own animation on
   // its own clock (never the city's — a JUST ME time jump never moves them): a FRESH joiner walks in from the edge on their line's side
-  // (planVisit on roomMap — round the cart, the compass, the hydrant); a slot that changed = a short walk forward; a leaver WAVES then
+  // (planVisit on roomMap — round the compass, the hydrant); a slot that changed = a short walk forward; a leaver WAVES then
   // walks off to the nearest edge (a kick the same, no wave); LOST SIGNAL = they LIE DOWN where they stand (dimmed), up again on reconnect.
   // Everyone already in the room when the city first sees the roster (a refresh, a rejoin, a host change) = standing in place at once.
   let roomOn = false, roomMap = null, roomSeen = false, roomKey = '';
@@ -467,7 +465,7 @@ export function createPeople() {
   }
   /**
    * draw(c, pass, env): pass 'far' | 'near' | 'roof'; env = { cam, T (the tones: day / gold / night, sunDir, sunEl, ovc), dark (the
-   * lamps' ramp), t (s, the frame), mo (motion), season, rain, fade, vendor (the cart staffed), snd (sounds.js) }
+   * lamps' ramp), t (s, the frame), mo (motion), season, rain, fade, snd (sounds.js) }
    */
   // (8b1 — the blackout's leftovers: the lamps' light on the figures — their lit cloth + the rim — follows the city's POWER (a dead
   // lamp lights nobody); their night tone stays the scene's darkness (drawFolk: T.night), so they stay dark silhouettes)
@@ -499,7 +497,6 @@ export function createPeople() {
       if (!items.length) return;
     } else {
       const all = [...capByTier(now.members, env.tier == null ? 2 : env.tier), ...(pass === 'near' ? [...lineMembers(env.t || 0), ...roomMembers()] : [])];   // (FP3a: the cap by tier)   // (LOBBY 2.0 A: + the room)
-      // (FP3b: the cart's vendor is a routine member now — core/harbor-people.js#folkAt — wheeling it in + out on its schedule)
       // (behind the speakeasy on the waterside sidewalk: hidden by the building — not drawn)
       items = all.filter(m => (pass === 'far' ? m.s.z > FOLK.roadZ && !(m.s.z > 60 && m.s.x < L.speakeasy.x1 - 0.6) : m.s.z <= FOLK.roadZ && !insideDoor(m)));
       // (PROM — THE CAB STAND's taxi, this device's own: a waiter it picked up is gone; one walking to it is drawn where it puts them)
@@ -514,9 +511,8 @@ export function createPeople() {
     c.save(); c.globalAlpha = fade;
     if (pass === 'roof') clipRoof(c);
     // far first; a bus is one item at its own depth
-    const cartNow = pass === 'near' && now.cart && now.cart.on ? now.cart : null;
     // (8b1 wildlife: the animals on this pass — env.extra: [{ z, draw(c) }] from wildlife.js#items — sorted in by depth with everyone)
-    const list = [...items.map(m => ({ z: m.s.z, m })), ...buses.map(b => ({ z: b.z, b })), ...cars.map(car => ({ z: car.z, car })), ...(cartNow ? [{ z: cartNow.z, cart: cartNow }] : []), ...props.map(p => ({ z: p.z, prop: p })), ...(env.extra || []).map(x => ({ z: x.z, x }))].sort((a, b) => b.z - a.z);
+    const list = [...items.map(m => ({ z: m.s.z, m })), ...buses.map(b => ({ z: b.z, b })), ...cars.map(car => ({ z: car.z, car })), ...props.map(p => ({ z: p.z, prop: p })), ...(env.extra || []).map(x => ({ z: x.z, x }))].sort((a, b) => b.z - a.z);
     const hands = new Map(), collars = new Map(), taut = new Set(), pins = [], bearers = new Map(), dogZ = new Map(), walkZ = new Map();
     // THE DANCE CIRCLE (FP3b item 9): the beat (the party's song clock — or a steady 120 bpm when there is none: a preview by day)
     const bt = env.beat, beatsF = danceBeat(bt && bt.beatsF != null ? bt.beatsF : (env.t || 0) * 2, env.t || 0), advance = pass === 'near' && env.t !== wandT;
@@ -538,7 +534,6 @@ export function createPeople() {
         if (box && box.door && rs.length) { c.save(); c.beginPath(); c.rect(box.door.x, box.door.y, box.door.w, box.door.h); c.clip(); for (const m of rs) drawFolk(c, cam, { s: m.s, L: lookFor(m, env) }, { ...E, yUp: m.s.y || 0 }); c.restore(); }
         continue;
       }
-      if (it.cart) { drawCartLive(c, it.cart, env); continue; }
       if (it.car) {
         // (C2 — THE CAB's DOOR: its fares in the doorway — stepping down out / up in — drawn between the doorway + the swung door)
         const rs = it.car.cab ? items.filter(m => riding.has(m) && m.s.door.id === it.car.id).sort((a2, b2) => b2.s.z - a2.s.z) : [];
@@ -632,70 +627,6 @@ export function createPeople() {
     // 8b2 — THE PATROL CAR's BEACON: red, then blue, each a hard double flash (the raid's wash comes from it: raid.js)
     if (car.beacon) { const A = kit.anatomy(car.model); if (A.beacon) drawBeacon(c, cx + car.dir * (A.beacon[0] - car.len / 2) * sp, gy - A.beacon[1] * sp + bob, sp, beaconOf(env.t || 0, car.n), env.fade == null ? 1 : env.fade, night); }
   }
-  // ---- THE CHESTNUT CART, live (FP3b item 11b — the vendor spot: core/harbor-routines.js#VENDOR): wheeled in + out by its vendor,
-  // parked at the front curb in the evening; a sprite while it stands (re-painted when the look changes), painted directly while it
-  // rolls (its wheels turning); ~0.9 of its size round its ground point (it stands nearer than its old spot); a little steam off the
-  // roaster's chimney, warm under the lamps at night
-  let cartCv = null, cartT = null, cartKey = '', cartBox = null, cartAnch = null;
-  // the roaster's painter: drawCart (props.js) round its ground point at ~0.9 size → its anchors (the chimney, the pan) on screen
-  function paintCart(x, st, T, hood) {
-    const cam = L.cam, sc = L.cart.scale || 1, cz = st.z ?? L.cart.z, [gx, gy] = project(cam, st.x, 0, cz), cc = { ...L.cart, x: st.x, z: cz, roll: st.roll, hood }, cx = pieceCtx(L);
-    x.save(); x.translate(gx, gy); x.scale(sc, sc); x.translate(-gx, -gy); propShadow(x, cam, cc, 'cart', T, cx); const a = drawCart(x, cam, cc, T, cx) || {}; x.restore();
-    const map = p => (p ? [gx + (p[0] - gx) * sc, gy + (p[1] - gy) * sc] : null);
-    return { chimney: map(a.chimney), pan: map(a.pan), grate: map(a.grate), dx: st.x };
-  }
-  function drawCartLive(c, st, env) {
-    const T = env.T; if (!T || !L.cart) return;
-    const cam = L.cam, cz = st.z ?? L.cart.z, s = cam.F / cz, sc = L.cart.scale || 1, [gx, gy] = project(cam, st.x, 0, cz), rain = clamp01(env.rain || 0), hood = rain > 0.08;
-    // its warm pool on the cobbles at night (the lantern + the stove — the live cart lays its own; a crisp ellipse, no haze)
-    const nk = clamp01(env.dark || 0);
-    if (nk > 0.05) {
-      const r = 2.2 * s * sc, g = c.createRadialGradient(gx, gy, 0, gx, gy, r);
-      g.addColorStop(0, `rgba(${LIGHT.cart.join(',')},${(0.32 * nk).toFixed(3)})`); g.addColorStop(0.6, `rgba(${LIGHT.cart.join(',')},${(0.12 * nk).toFixed(3)})`); g.addColorStop(1, `rgba(${LIGHT.cart.join(',')},0)`);
-      c.save(); c.globalCompositeOperation = 'lighter'; c.translate(gx, gy); c.scale(1, 0.32); c.translate(-gx, -gy); c.fillStyle = g; c.fillRect(gx - r, gy - r, 2 * r, 2 * r); c.restore();
-    }
-    let anch;
-    if (st.moving) anch = paintCart(c, st, T, hood);
-    else {
-      const dpr = Math.min(BAKE_CAP, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1), key = `${cam.W}x${cam.H}|${dpr}|${st.x.toFixed(2)}|${cz.toFixed(2)}|${hood ? 1 : 0}|${L.cart.cider ? 1 : 0}`;
-      if (T !== cartT || key !== cartKey || !cartCv) {
-        cartT = T; cartKey = key;
-        const bx = Math.floor(gx - 4.2 * s * sc), by = Math.floor(gy - 5.4 * s * sc), bw = Math.ceil(8.4 * s * sc), bh = Math.ceil(6.6 * s * sc);
-        cartBox = { x: bx, y: by, w: bw, h: bh };
-        cartCv = cartCv || document.createElement('canvas'); cartCv.width = Math.ceil(bw * dpr); cartCv.height = Math.ceil(bh * dpr);
-        const x = safeCtx(cartCv); if (!x) return; x.setTransform(dpr, 0, 0, dpr, -bx * dpr, -by * dpr); x.clearRect(bx, by, bw, bh); cartAnch = paintCart(x, st, T, hood);
-      }
-      c.drawImage(cartCv, cartBox.x, cartBox.y, cartBox.w, cartBox.h); anch = cartAnch;
-    }
-    if (env.mo !== false && anch) roasterSmoke(c, anch, s * sc, env, rain);
-  }
-  // THE SMOKE + THE STEAM (FP3b — the owner: "a soft wisp of smoke + steam, drifting with the real wind … big enough to notice, smooth
-  // + natural"): a plume of soft puffs off the chimney's cap — each a radial falloff, growing + thinning as it rises, bending downwind
-  // (env.wind: the real wind, signed by its side) with a slow wobble — warm-lit low down at night by the stove, a smoky grey above;
-  // a shorter, whiter breath of steam off the roasting pan (into the rain too)
-  function roasterSmoke(c, a, u1, env, rain) {
-    const t = env.t || 0, night = clamp01(env.dark || 0), w = Math.max(-1.3, Math.min(1.3, (env.wind == null ? 2 : env.wind) / 6));
-    const puff = (x, y, r, col, al) => { if (al < 0.01 || r < 0.3) return; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${al.toFixed(3)})`); g.addColorStop(0.55, `rgba(${col},${(al * 0.55).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
-    c.save();
-    if (a.chimney) {
-      // (POL4 — the owner saw no smoke: a THICKER plume — more, bigger puffs, denser near the cap, lighter at night so it reads on the dark)
-      const [cx, cy] = a.chimney, n = 16, per = 4.6;
-      for (let i = n - 1; i >= 0; i--) {
-        const u = ((t / per + i / n) % 1 + 1) % 1, rise = 2.5 * u, drift = w * 1.25 * u ** 1.5 + 0.08 * Math.sin(t * 0.9 + i * 1.7) * u;
-        const warm = night * Math.max(0, 1 - u * 2), base = night > 0.3 ? [178, 172, 182] : [206, 204, 210];
-        const col = [0, 1, 2].map(k => Math.round(base[k] + ([255, 170, 110][k] - base[k]) * warm)).join(',');
-        puff(cx + drift * u1, cy - rise * u1, (0.2 + 0.78 * u) * u1, col, 0.95 * (1 - u) ** 1.1 * Math.min(1, u / 0.04) * (1 - 0.4 * rain));
-      }
-    }
-    if (a.pan) {
-      const [px, py] = a.pan, n = 5, per = 2.4;
-      for (let i = 0; i < n; i++) {
-        const u = ((t / per + i / n) % 1 + 1) % 1;
-        puff(px + (w * 0.4 * u + 0.08 * Math.sin(t * 1.4 + i)) * u1 + (i - 2) * 0.12 * u1, py - 0.8 * u * u1, (0.08 + 0.26 * u) * u1, night > 0.3 ? '255,232,210' : '246,246,242', 0.5 * (1 - u) * Math.min(1, u / 0.1) * (1 + 0.4 * rain));
-      }
-    }
-    c.restore();
-  }
   /** FP3b — REAL DOORS: whoever is in the doorway `id` ('side' | 'shop'), drawn by the speakeasy between its opening + its leaf
    *  (doors.js — already clipped to the opening), dimming into the passage's darkness the deeper they go */
   function drawInside(c, id, env) {
@@ -754,7 +685,7 @@ export function createPeople() {
     }
     dz.beat = beat; dz.ph = ph;
   }
-  /** FP3a (FREV H3 — no sound inside a painter): the footsteps, the laughs, the cart, the line, the roof, the bus — every frame the
+  /** FP3a (FREV H3 — no sound inside a painter): the footsteps, the laughs, the line, the roof, the bus — every frame the
    *  scene runs (after frame()), whether or not the people were drawn this frame (6b: + the dance circle's) */
   function tick(env) {
     // (ATM-A: the shared wind on the bodies — a lean into a strong one; core/harbor-wind.js, folk.js#setFolkWind)
@@ -781,7 +712,7 @@ export function createPeople() {
         if (pz === 'garden' || pz === 'set' || pz === 'pick' || pz === 'raise' || pz === 'lower' || pz === 'upend' || pz === 'lay') {   // (C2: the ladder's end coming down + the stepladder stood up / laid down clank too)
           const cs = prev.carry || carry, slot = m.kind === 'milk' || m.kind === 'barber' ? 'milk-bottles' : m.kind === 'trash' ? 'trash-can-lid' : m.kind === 'newsdrop' || m.kind === 'newsboy' ? 'newspaper-rustle' : cs === 'crate' ? 'crates-clink' : cs === 'ladder' || cs === 'ladderA' || cs === 'steps' ? 'ladder-clank' : null;
           if (slot) snd.play(slot, { pan, gain: 0.55 });
-        } else if (pz === 'cart' && m.kind === 'buyer') snd.play('newspaper-rustle', { pan, gain: 0.45 });
+        } else if (pz === 'counter' && m.kind === 'buyer') snd.play('newspaper-rustle', { pan, gain: 0.45 });
         else if (pz === 'tip') snd.play('trash-can-lid', { pan, gain: 0.6 });
         if (prev.pose === 'reach' && carry === 'crate') snd.play('crates-clink', { pan, gain: 0.45 });
       }
@@ -832,7 +763,6 @@ export function createPeople() {
     }
     // a laugh from a pair chatting, now and then
     if (snd.laugh && env.t - laughAt > 6) { const pair = items.find(m => m.s.pose === 'chat' && m.m.role === 'lead'); if (pair && Math.random() < 0.012) { laughAt = env.t; snd.laugh({ pan: panOf(pair.s.x), gain: 0.6 }); } }
-    if (snd.cart && L.cart && L.cart.shown !== false) snd.cart({ on: !!(now.cart && now.cart.parked), pan: panOf(now.cart && now.cart.on ? now.cart.x : L.cart.x) });
     if (snd.line) snd.line(lineN ? Math.min(1, 0.35 + lineN / 10) : 0, {});
     if (snd.rooftop) snd.rooftop(roofNow.members.length >= 3 ? Math.min(1, roofNow.members.length / 5) : 0, {});
   }
@@ -949,15 +879,13 @@ export function createPeople() {
     /** Oct 25 — the vehicles on screen + when each ENTERED (abs s): the test of NO TRAFFIC DURING THE LEGENDARIES */
     traffic: (() => { const at = v => (typeof v === 'number' && isFinite(v) ? +v.toFixed(1) : null);   // (never throw inside harbor(): the panel reads it too)
       return () => ({ cars: (now.cars || []).map(c => ({ id: c.id, ts: at(c.ts), cab: !!c.cab })), buses: (now.buses || []).map(b => ({ id: b.id, tE: at(b.tE) })), trucks: ((now.crew && now.crew.trucks) || []).map(T => ({ id: T.id, tE: at(T.tE != null ? T.tE : T.tA) })) }); })(),
-    /** FP3b — THE DANCE CIRCLE now: { on, k (0..1 formed), id, s0, s1 } (the scene lights the inlay's floor spots + keeps the cart away) */
+    /** FP3b — THE DANCE CIRCLE now: { on, k (0..1 formed), id, s0, s1 } (the scene lights the inlay's floor spots) */
     dance: () => ({ ...(now.dance || { on: false, k: 0 }), energy: +PD.dk.toFixed(2), cheer: +PD.cheer.toFixed(2), gap: PD.gap }),   // (SP5: the dancers' energy + the gap between songs)
     /** 8b1 — THE WORKERS now: who's out (kinds), the traces (the milk on the step, the board's game, the blade's repaint, the faults…), the props, the trucks */
     // NIGHT-B — THE STREET PARTY now (core/harbor-streetparty.js via folkAt): { crowd, brk, k, hold, pockets } | null — the front street's
     // hold (scene.js#frontHoldNow), the crowd's sounds, the light's party dim, the tests (window.__district.harbor().party)
     party: () => (now && now.party ? now.party : null),
     crew: () => (now.crew ? { works: now.crew.works, traces: now.crew.traces, props: (now.crew.props || []).map(p => p.kind), trucks: (now.crew.trucks || []).map(T => ({ id: T.id, model: T.model, x: +T.x.toFixed(2), parked: T.parked })), roof: (now.crew.roof || []).map(m => ({ kind: m.kind, pose: m.s.pose, x: +m.s.x.toFixed(2), y: +(m.s.y || 0).toFixed(2) })), members: now.members.filter(m => m.routine === 'work').map(m => ({ id: m.vid, kind: m.kind, pose: m.s.pose, carry: m.s.carry || null, x: +m.s.x.toFixed(2), z: +m.s.z.toFixed(2), y: +(m.s.y || 0).toFixed(2) })) } : null),
-    /** FP3b — THE VENDOR SPOT now: the chestnut cart { on, x, parked, moving } */
-    cart: () => ({ ...(now.cart || { on: false }) }),
     /** Lobby 2.0: n guests in the line at the speakeasy's door (0 = none) */
     line(n) { lineN = Math.max(0, Math.min(12, Math.round(n || 0))); },
     /** LOBBY 2.0 A — the room's roster (null: no room) + where each player was drawn this frame (uid → box | null: off screen) */
@@ -1000,7 +928,7 @@ export function createPeople() {
     debug: () => ({ hol: { trick: now.members.filter(m => m.kind === 'trick').length, zombies: now.members.filter(m => m.kind === 'zombie').length, proc: now.members.filter(m => m.kind === 'proc').length, costumed: now.members.filter(m => m.m && m.m.costume).length }, witness: now.witness || null, running: now.members.filter(m => m.s.run).length, n: now.members.filter(m => m.m.role !== 'dog').length, dogs: now.members.filter(m => m.m.role === 'dog').length, dogAt: now.members.filter(m => m.m.role === 'dog').map(m => ({ id: m.vid, x: +m.s.x.toFixed(3), z: +m.s.z.toFixed(3), hd: +m.s.hd.toFixed(3), turn: +(m.s.turn || 0).toFixed(2), pose: m.s.pose })), /* (HOTFIX Oct 29: the dog's turn — e2e people) */ roof: roofNow.members.length, line: lineN, buses: now.buses.map(b => ({ id: b.id, x: +b.xNow.toFixed(2), door: +(b.door || 0).toFixed(3), doorPhase: b.doorPhase, stop: +b.xc.toFixed(2) })),
       guard: { hidden: guardHide.size, total: guarded, log: guardLog.slice() },   // (C4b: THE PEOPLE RULE's safety net — who it kept off screen)
       members: now.members.map(m => ({ id: m.vid, kind: m.kind, role: m.m.role, x: +m.s.x.toFixed(2), z: +m.s.z.toFixed(2), y: +(m.s.y || 0).toFixed(2), sp: m.sp ? 1 : 0, dance: m.s.dance || null, pose: m.s.pose, dir: m.s.dir, hd: +(m.s.hd || 0).toFixed(3), cross: !!m.s.cross, a: +(m.s.a == null ? 1 : m.s.a).toFixed(2), door: m.s.door ? m.s.door.id : null })),
-      doors: { ...(now.doors || {}) }, cart: now.cart ? { on: !!now.cart.on, parked: !!now.cart.parked, x: +(now.cart.x || 0).toFixed(2) } : null, dance: { ...(now.dance || {}) }, dancers: now.members.filter(m => m.kind === 'dancer').length, watchers: now.members.filter(m => m.kind === 'watcher').length,
+      doors: { ...(now.doors || {}) }, dance: { ...(now.dance || {}) }, dancers: now.members.filter(m => m.kind === 'dancer').length, watchers: now.members.filter(m => m.kind === 'watcher').length,
       roofMembers: roofNow.members.map(m => ({ kind: m.kind, x: +m.s.x.toFixed(2), z: +m.s.z.toFixed(2), pose: m.s.pose })), map: M ? { nodes: M.nodes, rects: M.rects.length } : null }),
     destroy() { dead = true; if (warmId > 0 && typeof cancelIdleCallback === 'function') cancelIdleCallback(warmId); else if (warmId < 0) clearTimeout(-warmId); warmId = 0; freeCanvases(cache, roofCache, looks); cache.clear(); roofCache.clear(); looks.clear(); kit.destroy(); },   // (THE LONG NIGHT: their canvases + the cars' freed at once)   // (THE LONG NIGHT: their canvases freed at once)
   };

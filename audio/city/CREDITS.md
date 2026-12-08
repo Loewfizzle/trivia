@@ -432,14 +432,6 @@ are kept anyway, with each source file's MD5.
 - Source: https://archive.org/download/game-audio-gdcpart-6/Sonniss.com%20-%20GDC%202020%20-%20Game%20Audio%20Bundle/Pole%20Position%20-%20Mercedes%20L3750%201945/Mercedes_L3750_t1_Ext_Start_Slow_Away_Up_Reverse_Stop_Away_By_Up_Stop_Off_Distant_MKH416.wav
 - Licence: Sonniss GDC Game Audio Bundle Licence (royalty-free, commercial use, no attribution required; do not redistribute the raw files standalone) - https://sonniss.com/gdc-bundle-license/
 
-## cart-bell.wav  →  cart-bell
-
-- MD5 `6f500998c0c085b134407d69556decc7`
-- cart-bell.wav   (4,360,508 bytes)
-- "BELLHand_Metallic Bell_ 22_MWSFX_SEC" - Mechanical Wave - Sound Effects Collection, Sonniss GDC 2024 bundle
-- Source: https://archive.org/download/sonniss-gdc-2024-game-audio-bundle-normalized/Mechanical%20Wave%20-%20Sound%20Effects%20Collection/BELLHand_Metallic%20Bell_%2022_MWSFX_SEC.wav
-- Licence: Sonniss GDC Game Audio Bundle Licence (royalty-free, commercial use, no attribution required; do not redistribute the raw files standalone) - https://sonniss.com/gdc-bundle-license/
-
 ## cat-hiss.wav  →  cat-hiss
 
 - MD5 `e3fd9f08bad28028bcf715c24ac600ba`

@@ -153,16 +153,16 @@ test('THE BILLBOARD CROSS-FADES (opacity only; reduced motion a quick fade; noth
 
 // ---------------------------------------------------------------- Groups 1–3 + the ADD-ON
 
-test('THE ROOM IN THE CITY — TWO LINES OF 4 at the door (the real numbers at 390 / 402 / 430): the left in front of the barbershop, the right clear of the compass + the cart, on the walkable floor', () => {
+test('THE ROOM IN THE CITY — TWO LINES OF 4 at the door (the real numbers at 390 / 402 / 430): the left in front of the barbershop, the right clear of the compass + the newsboy’s stand, on the walkable floor', () => {
   for (const [W, H] of [[390, 844], [402, 874], [430, 932]]) {
     const cam = cameraFor(W, H, { dock: { x: 14, y: H - 116, w: W - 28, h: 76 } }, { top: 62, bottom: 34 }), L = harborLayout(cam), S = roomSlots(L), s = L.speakeasy;
-    const poleX = s.x0 + s.shop.pole.u, doorL = s.x0 + s.door.u0, doorR = s.x0 + s.door.u1, m = L.medallion, c = L.cart;
+    const poleX = s.x0 + s.shop.pole.u, doorL = s.x0 + s.door.u0, doorR = s.x0 + s.door.u1, m = L.medallion, c = L.newsSpot;
     const left = Object.values(S).filter(x => x.side === 'left'), right = Object.values(S).filter(x => x.side === 'right');
     assert.equal(left.length, 4); assert.equal(right.length, 4);
     assert.ok(left.every(x => x.x < poleX && x.x < doorL), `${W}: the left line in front of the barbershop, from the pole back`);
     assert.ok(right.every(x => x.x > doorR + 0.9), `${W}: the right line right of the door (the doorman's spot clear)`);
     for (const x of right) assert.ok(Math.hypot(x.x - m.x, x.z - m.z) > (m.r || 1.8) + 0.6, `${W}: ${x.id} clear of the compass`);
-    for (const x of Object.values(S)) assert.ok(Math.hypot(x.x - c.x, x.z - c.z) > 3, `${W}: ${x.id} clear of the cart`);
+    for (const x of Object.values(S)) assert.ok(Math.hypot(x.x - c.x, x.z - c.z) > 3, `${W}: ${x.id} clear of the newsboy’s stand`);
     for (const x of Object.values(S)) assert.ok(x.z > 38.75 && x.z < 44, `${W}: ${x.id} on the walkable floor`);
     const xEdge = z => (16 - cam.VPX) * z / cam.F;
     assert.ok(left.every(x => x.x - 0.3 > xEdge(x.z)), `${W}: the left line's back on screen`);

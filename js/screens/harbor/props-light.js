@@ -1,4 +1,4 @@
-// CITY 2.0 — THE HARBOR: THE PROPS' LIGHT MODEL + FRAME (FP3a, FREV A1 H6 — split out of props.js: shared by the bench + the cart +
+// CITY 2.0 — THE HARBOR: THE PROPS' LIGHT MODEL + FRAME (FP3a, FREV A1 H6 — split out of props.js: shared by the bench +
 // the inlay (props.js), the dormant planters + the mailbox (props-garden.js), the test obelisk (props-test.js) and the holiday parts'
 // centrepieces (PROP_KIT)). How they're drawn: props.js's header. The lamps' light on a face: core/harbor-light.js#lampOn.
 import { rgb, mix } from './shapes.js';

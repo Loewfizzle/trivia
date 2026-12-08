@@ -36,12 +36,13 @@ test('NIGHT-B — THE CITY TIMETABLE: one row per timed thing (a trigger each, l
     assert.ok(['live', 'planned', 'off'].includes(r.status), `${r.id}: status`);
     for (const c of r.conflicts || []) assert.ok(CONFLICTS.some(x => (x.a === r.id && x.b === c) || (x.b === r.id && x.a === c)) || ids.includes(c) || /^(traffic|traffic\.front|cabstand|storm|window\.party)$/.test(c), `${r.id}: its conflict ${c} is in the table`);
   }
-  for (const id of ['party.night', 'party.crowd', 'party.songs', 'party.break', 'party.spill', 'party.bench', 'party.conga', 'cart.party', 'rosie.bell']) assert.ok(scheduleRow(id), `${id} registered`);
+  for (const id of ['party.night', 'party.crowd', 'party.songs', 'party.break', 'party.spill', 'party.bench', 'party.conga', 'rosie.bell']) assert.ok(scheduleRow(id), `${id} registered`);
   assert.equal(scheduleRow('rosie.bell').fixed, true, 'the bell is a fixed point'); assert.equal(knob('rosie.bell').minute, 0);
   assert.throws(() => knob('party.brek'), /no timetable row/);
-  // (the owner's party night: warm-up 8:30, the peak, thinning after 1, gone by 2; a break ~every 20 min; the cart packs up before the crowd)
+  // (the owner's party night: warm-up 8:30, the peak, thinning after 1, gone by 2; a break ~every 20 min)
+  assert.equal(scheduleRow('cart'), null, 'THE SCHOOL-BOOK FIX: no row for the evening vendor’s stall (gone for good)'); assert.equal(scheduleRow('cart.party'), null);
   const C = knob('party.crowd'); assert.deepEqual([C.warm, C.thin, C.gone], [20.5, 25, 26]);
-  assert.equal(knob('party.break').every_min, 20); assert.ok(knob('cart.party').partyTo <= C.warm, 'the cart packs up before the crowd');
+  assert.equal(knob('party.break').every_min, 20);
   for (const c of CONFLICTS) assert.ok(c.a && c.b && c.rule && c.where, 'a conflict names both sides, the rule and where it lives');
   assert.ok(CONFLICTS.some(c => c.a === 'party.break' && c.b === 'traffic.front'), 'the street spill holds the front street');
   const txt = timetableText(); for (const id of ids) assert.ok(txt.includes(id), `the export lists ${id}`);

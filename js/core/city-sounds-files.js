@@ -93,9 +93,6 @@ export const FILES = /*FILES*/{
     {"f": "car-1920s-pass_1.mp3", "v": "56820fdc", "d": 18.5, "lufs": -20.4, "peak": 8.65, "sw": [6.85, 11.1], "from": [13.0, 31.5], "src": "car-1920s-pass"},
     {"f": "car-1920s-pass_2.mp3", "v": "3aacb26a", "d": 19.5, "lufs": -20.5, "peak": 9.35, "sw": [7.6, 11.55], "from": [127.0, 146.5], "src": "car-1920s-pass"}
   ],
-  "cart-bell": [
-    {"f": "cart-bell.mp3", "v": "a34b5387", "d": 3.6, "lufs": -20.5, "peak": 0.2, "sw": [0.15, 0.7], "from": [0.0, 3.6], "src": "cart-bell", "r": 32000}
-  ],
   "cat-hiss": [
     {"f": "cat-hiss.mp3", "v": "c32ac2bc", "d": 0.95, "lufs": -20.4, "peak": 0.2, "sw": [0.15, 0.8], "from": [0.0, 0.95], "src": "cat-hiss"}
   ],

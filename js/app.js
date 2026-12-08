@@ -299,6 +299,7 @@ function holdFor(st, key) {
 }
 function render(st0) {
   let st = st0, key = routeKey(st0);
+  globalThis.__nsFront = key === 'title' && !(dailyOn(st0) && st0.daily.v === 'run');   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: is the city the screen in front? core/handoff.js)
   if (holdFor(st0, key)) {
     if (!heldSt) { heldSt = { ...st0, game: lastGame, live: lastLive, liveKey: lastLiveKey, meta: lastMeta, night: lastNight }; heldQuit = st0.quit; }
     heldSt.players = st0.players; heldSt.presence = st0.presence; heldSt.kicked = st0.kicked; heldSt.connected = st0.connected; heldSt.net = st0.net;

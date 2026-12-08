@@ -349,7 +349,6 @@ CUTS = {
     # (0.47 s Pixabay MP3, an old truck door — HOT (−0.2 dBFS): a stand-in for the bus's folding door)
     'bus-door': [{'cut': (0.0, 0.47), 'fin': 0.003, 'fout': 0.12, 'hp': 120}],
     # (6.9 s Sonniss, a metal hand bell: one ring (1.24 kHz + 2.47 / 2.67 / 3.19 kHz), a 6 s decay; a 200 Hz line under it (cut))
-    'cart-bell': [{'cut': (0.0, 3.6), 'fin': 0.003, 'fout': 1.6, 'hp': 400, 'rate': 32000}],
     # ---- 6b — THE LIFE + WORKERS + WILDLIFE SOUNDS (Grok's picks, Oct 24 — screened by speech-to-text + a music detector, NOT listened
     # to; his notes named no trims for this set, so every cut here is from the analysis: the 0.1–1 s RMS envelope per band (< 120 Hz,
     # 120–400, 400–1500, 1.5–4 k, 4–15 k), onsets, VOICING (the 300–3400 Hz signal's autocorrelation peak at 2.5–12 ms lags > 0.6 = a

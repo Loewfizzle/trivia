@@ -414,7 +414,7 @@ G('life', async () => {
     await harborUp(Q.page);
     await waitFor(Q.page, `${P}.people.dance.k > 0.99`, 'the circle formed', 90000);
     const pp = await ev(Q.page, `${P}.people`);
-    ok(pp.dancers >= 4 && !(pp.cart && pp.cart.on), `THE DANCE CIRCLE: ${pp.dancers} dancers on the compass, ${pp.watchers} watching, the chestnut cart away`);
+    ok(pp.dancers >= 4, `THE DANCE CIRCLE: ${pp.dancers} dancers on the compass, ${pp.watchers} watching`);
     await Q.ctx.close(); }
 });
 // ---- PART 10 — THE FIREWORKS (core/harbor-fireworks.js + screens/harbor/fireworks.js): the GPU engine up under the LIT sign (the owner,

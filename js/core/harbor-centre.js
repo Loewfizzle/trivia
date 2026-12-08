@@ -100,7 +100,7 @@ export function normCentre(o, cap = Infinity) {
 }
 /** the rig's level now (0..2): its k while on, × the lamps' ramp (it comes on with the street lamps — by day nothing shows) */
 export const rigLevel = (st, lamps) => (st && st.rig && st.rig.on ? st.rig.k * clamp(+lamps || 0, 0, 1) : 0);
-/** an ACTIVE event on the inlay (8b's rule: the cart stops short at L.cart.stopX, the walkers go round): a piece stands there */
+/** an ACTIVE event on the inlay (8b's rule: the walkers go round): a piece stands there */
 export const centreActive = st => !!(st && st.piece);
 
 /**

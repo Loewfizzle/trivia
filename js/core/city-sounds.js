@@ -77,11 +77,10 @@ export const SLOTS = [
   S('bus-idle', '8', 'loop', 0.1, 'the bus idling at the curb (a short engine loop)', 'the bus at the curb (8P: sounds.bus("idle"))'),
   S('bus-door', '8', 'once', 0.08, 'the bus’s door (an old truck door)', 'the door opening / closing (8P: sounds.bus("door"))'),
   S('bus-pull-away', '8', 'once', 0.12, 'the bus pulling away (revs, then slowly off, fading)', 'the bus leaving (8P: sounds.bus("depart"))'),
-  // (8P — THE PEOPLE: very soft — the nearest walking figure's steps only, now and then a laugh from a group, the chestnut cart's bell)
+  // (8P — THE PEOPLE: very soft — the nearest walking figure's steps only, now and then a laugh from a group)
   S('footsteps-cobble', '8', 'once', 0.03, 'one footstep on the cobbles (six takes)', 'the nearest walking figure (8P: sounds.step("cobble", o))'),
   S('footsteps-heels', '8', 'once', 0.03, 'one step in heels (six takes)', 'the nearest walking figure in heels (8P: sounds.step("heels", o))'),
   S('laugh-distant', '8', 'once', 0.04, 'a group laughing, distant (two takes)', 'a group of people (8P: sounds.laugh(o))'),
-  S('cart-bell', '8', 'once', 0.05, 'the chestnut cart’s hand bell (one ring)', 'the cart, now and then (8P: sounds.cart({ on, pan }) / sounds.cartBell(o))'),
   S('ships-bell', '8', 'once', 0.14, 'the HOURLY SHIP’S BELL (one ring)'),
   S('church-bells', '8', 'once', 0.07, 'SUNDAY MORNING’s distant church bells (9e — far + soft: 9:00 + 10:45 on Sundays, sounds.js#life)'),
   // (8b2 — the owner: the boat whistle ~10 % louder: the noon whistle + Rosie's horn 0.16 → 0.18, +1 dB)

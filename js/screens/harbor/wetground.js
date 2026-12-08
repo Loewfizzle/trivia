@@ -185,7 +185,7 @@ export function createWetGround() {
     }
     // (ATM-D — THE DEPTH ORDER, the owner's screenshot twice: a puddle BEHIND the tree was drawn over its trunk. The trees stand in the stage
     // bake, under this layer — so every trunk is cut OUT of this layer from its foot up: on the ground plane, anything above a tree's foot on
-    // the screen lies behind it, so the trunk always covers it. (The benches, the people, the cart, the props are drawn after: they cover
+    // the screen lies behind it, so the trunk always covers it. (The benches, the people, the props are drawn after: they cover
     // the puddles already.))
     if (trees.length) {
       x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';

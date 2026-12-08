@@ -6,7 +6,7 @@ import { cameraFor, harborLayout, project } from '../js/core/harbor-layout.js';
 import { wallPlan, hushState, strikeLevel, darkLevel } from '../js/core/harbor-hush.js';
 import { lampThresholds, warmUp, lampMoment, LAMP_LIFE } from '../js/core/harbor-lamps.js';
 import { standSpots } from '../js/core/harbor-cabs.js';
-import { BUS, DOOR, busDoorAt, CART_IN_Z, FOLK, MIX, mixNow, folkMap, folkAt, jogHour, JOG, busesOf, busStopX, FOLK_CACHE, dogOffset, linePlaces, roofAt, roofCrowd, KINDS, TIER_CAP, capByTier } from '../js/core/harbor-people.js';
+import { BUS, DOOR, busDoorAt, FOLK, MIX, mixNow, folkMap, folkAt, jogHour, JOG, busesOf, busStopX, FOLK_CACHE, dogOffset, linePlaces, roofAt, roofCrowd, KINDS, TIER_CAP, capByTier } from '../js/core/harbor-people.js';
 import { signalAt, centreK } from '../js/core/harbor-promenade.js';
 
 const SIZES = {
@@ -82,7 +82,7 @@ test('FP3b — THE DANCE CIRCLE (the routines layer): party nights only, at the 
   }
   assert.ok(formed > 100, `the circle danced (${formed} samples)`);
 });
-test('11a-2 — THE RING round the GIANT JACK-O\'-LANTERN: on Halloween night (a Saturday) the hourly dance circles it — evenly round it at RING.r, stepping on together along the arc (never a slide), nobody walking through it, the cart still out', async () => {
+test('11a-2 — THE RING round the GIANT JACK-O\'-LANTERN: on Halloween night (a Saturday) the hourly dance circles it — evenly round it at RING.r, stepping on together along the arc (never a slide), nobody walking through it', async () => {
   const { RING, danceSlot } = await import('../js/core/harbor-routines.js');
   const onRing = x => Math.hypot((x.s.x - m.x) / RING.rx, (x.s.z - m.z - RING.cz) / RING.rz);
   const { GIANT } = await import('../js/core/harbor-holidayprops.js');
@@ -110,8 +110,4 @@ test('11a-2 — THE RING round the GIANT JACK-O\'-LANTERN: on Halloween night (a
   }
   void prev;
   assert.ok(posed > 1000 && moved > 50 && slides === 0, `the ring danced (${posed} posed samples) + stepped round together (${moved} walking samples, ${slides} sliding)`);
-  // the chestnut cart still comes out (the giant stands on the inlay, the cart's spot is its own)
-  let cart = 0; const c2 = new Map();
-  for (let t = Date.parse('2026-10-29T18:30:00-04:00') / 1000; t < Date.parse('2026-10-29T21:00:00-04:00') / 1000; t += 60) if (folkAt(t, { L, M, ctx }, c2).cart.on) cart++;
-  assert.ok(cart > 60, `the chestnut cart out with the giant up (${cart} min)`);
 });

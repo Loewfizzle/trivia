@@ -6,7 +6,7 @@ import { cameraFor, harborLayout, project } from '../js/core/harbor-layout.js';
 import { wallPlan, hushState, strikeLevel, darkLevel } from '../js/core/harbor-hush.js';
 import { lampThresholds, warmUp, lampMoment, LAMP_LIFE } from '../js/core/harbor-lamps.js';
 import { standSpots } from '../js/core/harbor-cabs.js';
-import { BUS, DOOR, busDoorAt, CART_IN_Z, FOLK, MIX, mixNow, folkMap, folkAt, jogHour, JOG, busesOf, busStopX, FOLK_CACHE, dogOffset, linePlaces, roofAt, roofCrowd, KINDS, TIER_CAP, capByTier } from '../js/core/harbor-people.js';
+import { BUS, DOOR, busDoorAt, FOLK, MIX, mixNow, folkMap, folkAt, jogHour, JOG, busesOf, busStopX, FOLK_CACHE, dogOffset, linePlaces, roofAt, roofCrowd, KINDS, TIER_CAP, capByTier } from '../js/core/harbor-people.js';
 import { signalAt, centreK } from '../js/core/harbor-promenade.js';
 
 const SIZES = {
@@ -134,10 +134,10 @@ test('8P — WHO\'S OUT WHEN: the mix by the clock (joggers + dogs early, the co
   assert.ok(at(12.5, { rain: 1 }).n < at(12.5).n * 0.6 && !at(12.5, { rain: 1 }).mix.lunch, 'rain: fewer, nobody lunching on the bench');
   assert.ok(MIX.every(p => Object.keys(p.mix).every(k => KINDS[k])), 'every kind in the mix has a builder');
 });
-test('8P — THE PEOPLE over two days at 390 / 402 / 430: never past the cap, never under the dock or inside a wall / the bench\'s back / the cart\'s front, crossing only on WALK, arriving + leaving through an edge, a door, the bus or the crossing', () => {
+test('8P — THE PEOPLE over two days at 390 / 402 / 430: never past the cap, never under the dock or inside a wall / the bench\'s back, crossing only on WALK, arriving + leaving through an edge, a door, the bus or the crossing', () => {
   for (const k of ['390x844', '402x874', '430x932']) {
     const { cam, L } = setup(k), M = folkMap(L), cache = new Map();
-    const block = M.rects.filter(r => ['building', 'back-left', 'cart'].includes(r.id));
+    const block = M.rects.filter(r => ['building', 'back-left'].includes(r.id));
     let maxN = 0; const seenKinds = new Set();
     for (let t = DAY + 5 * 3600; t < DAY + 2 * 86400; t += 9) {
       const R = folkAt(t, { L, M, ctx: { off: OFF } }, cache);
@@ -147,7 +147,7 @@ test('8P — THE PEOPLE over two days at 390 / 402 / 430: never past the cap, ne
         const s = m.s; seenKinds.add(m.kind);
         // (NIGHT-B: INTO THE STREET — the spill dances in the street's upper band, ONLY in a break; the bench dancers step up at the bench's front)
         if (m.kind === 'spiller' && s.z < FOLK.zMin - 0.6) { assert.ok(R.party && R.party.brk, `${k}: a spiller in the street outside a break`); assert.ok(s.z >= 33.5, `${k}: the spill below the street's upper band (${s.z.toFixed(2)})`); continue; }
-        assert.ok(s.z >= FOLK.zMin - (m.kind === 'trash' ? 1.4 : m.kind === 'cabwait' ? 1.05 : m.kind === 'bencher' ? 1.45 : m.kind === 'vendor' && L.cart.from === 'below' ? FOLK.zMin - CART_IN_Z + 0.6 : 0.6), `${k}: ${m.kind} under the dock (z ${s.z.toFixed(2)})`);   // (C4b: the vendor wheels his cart up from the front street)   // (8b1: the collector at the can, beside the front-left globe; PROM: the cab stand's waiter on its bench at the front curb)
+        assert.ok(s.z >= FOLK.zMin - (m.kind === 'trash' ? 1.4 : m.kind === 'cabwait' ? 1.05 : m.kind === 'bencher' ? 1.45 : 0.6), `${k}: ${m.kind} under the dock (z ${s.z.toFixed(2)})`);   // (8b1: the collector at the can, beside the front-left globe; PROM: the cab stand's waiter on its bench at the front curb)
         if (m.kind === 'cabwait' || m.kind === 'bencher') assert.ok(project(cam, s.x, 0, s.z)[1] < cam.dock.y - 6, `${k}: the cab stand's waiter above the dock (${project(cam, s.x, 0, s.z)[1].toFixed(0)})`);
         if (s.a >= 0.999 && m.m.role === 'lead' && !s.door) for (const r of block) assert.ok(!inR(s, r), `${k}: ${m.kind} inside ${r.id} at ${s.x.toFixed(2)}, ${s.z.toFixed(2)} (${s.pose})`);
         if (s.z > FOLK.roadZ + 0.2 && s.z < FOLK.farZ - 0.35 && m.m.role === 'lead') {

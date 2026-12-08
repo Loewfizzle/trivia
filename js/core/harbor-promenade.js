@@ -18,12 +18,11 @@ export const centreK = L => (L && L.medallion ? Math.min(1, L.medallion.z / CENT
 /** the pieces' sizes (world units — a person is 2.1 since the owner's 8a scale, ~⅔ of the speakeasy's door; ~0.85 m a unit) */
 export const PIECE = Object.freeze({
   // (C4d — H1: the lampposts' pieces (tall 6.1 + its arm) went with PROM's posts; `globe` stays — its height is the light height the
-  // speakeasy's spill + the cart lend a tree's crown: core/harbor-light.js#treeLamps)
+  // speakeasy's spill lends a tree's crown: core/harbor-light.js#treeLamps)
   globe: { h: 3.7 },                      // the short warm globe lamp (≈ 60 pt on the front walk)
   maple: { trunk: 2.9, w: 4.9, h: 4.6 },  // a sugar maple in an iron grate (≈ 56 pt across at the curb, ≈ 78 on the front walk)
   crab: { trunk: 1.7, w: 3.3, h: 2.8 },   // a flowering crabapple — a smaller ACCENT (the owner), never the biggest tree
   bench: { w: 3.3, h: 1.25 },
-  cart: { w: 3.3, h: 1.5 },               // the chestnut roaster cart (FP3b: no umbrella — ≈ 3.4 tall to its chimney's cap)
   planter: { w: 2.6, h: 1.35, d: 1.6 },
   medallion: { r: 1.8, ring: 3.05 },     // (PROM: bigger — 1.55 / 2.6 → 1.8 / 3.05 — a bold brass ring; the centrepieces keep their size: centreK)
 });
@@ -32,7 +31,7 @@ export const PIECE = Object.freeze({
  * The phone's promenade, by screen fraction f at its band's depth (0 = the left edge, 1 = the right). The stop lights stand on the
  * road's near kerb (z 54.6) either side of THE CROSSWALK, right of the wheel's base (never crowding it); the curb band: a tall lamp
  * under the wheel's pier (lower than its deck), a maple + a tall lamp right of the crosswalk. The middle band: the medallion, the
- * bench, the cart, a crabapple accent. The FRONT WALK (nearest, biggest — framing the scene): the globe lamps, the big planters, a
+ * bench, the newsboy's stand (mornings), a crabapple accent. The FRONT WALK (nearest, biggest — framing the scene): the globe lamps, the big planters, a
  * maple at the right. Never a tree over the speakeasy's door or shop window, never one cut by the screen's edge.
  */
 export const PHONE = Object.freeze({
@@ -47,30 +46,23 @@ export const PHONE = Object.freeze({
   cabStand: { f: 0.889, z: 38.0, face: 'street' },   // (C4b: 0.875 → 0.9025 — the maple's 0.70 u to the right edge; C4c: → 0.889 — with the maple, 0.34 u back in)
     // (PROM: THE CAB STAND — at the front curb in front of the framing maple, facing us + the street; ~13 pt above the dock at 390 / 402 / 430)
   hydrant: { f: 0.035 },                    // (PROM: at the LEFT CURB, framing the corner)
-  // (FP3b — THE VENDOR SPOT, the owner, Oct 24: the cart moves to the FRONT CURB in the MIDDLE, just in front of the compass inlay —
-  // RIGHT of it on screen: centred in front of it, its body would cover the compass's front half at every phone size (the strip is
-  // ~70 pt deep); at f 0.805 its left end clears the inlay by ~3 pt and its right end stays ~10 pt short of the framing maple's trunk;
-  // fully above the dock at 390 / 402 / 430 (its wheels ~15 pt over it), ~0.9 of its old size (it stands nearer). Shared by time —
-  // core/harbor-routines.js#VENDOR: the chestnut cart 6:30–9:30 pm in the cold months, the newsboy's stand (8b) in the mornings)
-  // (PROM: the vendor spot moves to the front-middle LEFT of the compass — f 0.805 → 0.47 (the owner's "~0.5", a step further left: its
-  // right end clears the bigger compass's ring + Halloween's giant at 390 / 402 / 430) — wheeled in from the LEFT edge now (the cab stand
-  // stands on its old way in from the right), its push handles + the vendor + his customers on its LEFT end, away from the compass)
-  cart: { f: 0.69, z: 38.4, scale: 0.9, hand: -1, from: 'below' },   // (C4b: 0.47 → 0.69, in from below the dock)
+  // (THE NEWSBOY's STAND — the morning paper's spot at the FRONT CURB right of the compass (FP3b's vendor spot; PROM + C4b moved it to f 0.69).
+  //  It was shared by time with an evening vendor's wheeled stall until THE SCHOOL-BOOK FIX (Dec 8 — the owner: gone for good); nothing
+  //  else moves into it — the newsboy (8b) + the van's bundles keep their mornings: core/harbor-crew.js#crewSpots)
+  news: { f: 0.69, z: 38.4 },
   planters: [],
   // (PF placed a 1920s pillar box here — `mailbox: { f: 0.81, z: 38.6 }`; the owner didn't like the olive-green box: gone, Oct 24. props.js keeps the art.)
   mailbox: null,
 });
-/** the vendor cart is SHOWN (8P brought it back, placed right of the inlay — PF had hidden it); false hides it (L.cart.shown) */
 
 /**
  * THE CENTREPIECE'S RULES (FP2 — for 8b + the seasonal pieces):
- * - EVENT_CLEAR (world units, from the medallion's centre): on a normal day the cart may roll ACROSS the medallion (8b: L.cart.route)
- *   and people walk over it; while an EVENT stands on the medallion (a seasonal centrepiece, a show, a crowd) the cart stops short —
- *   its centre never nearer than this (L.cart.stopX: the furthest right it may stand) — and the walkers go round the ring.
+ * - EVENT_CLEAR (world units, from the medallion's centre): on a normal day people walk over the medallion; while an EVENT stands on it
+ *   (a seasonal centrepiece, a show, a crowd) the walkers go round the ring — its clear radius (L.medallion.clear).
  * - CENTRE_PAD (pt): a centrepiece's top stays this far under the skyline's vertical neon blade's bottom (the game blade on the HOTEL
  *   — CIPHER / PRISM …) and under the wheel's hub — centrepieceCap() turns that into a height in world units at the medallion.
  */
-export const EVENT_CLEAR = 4;   // (the ring 2.6 + the cart's half-body 1.22 + a little)
+export const EVENT_CLEAR = 4;   // (the ring + a little)
 export const CENTRE_PAD = 8;
 /**
  * The tallest a seasonal CENTREPIECE on the medallion may stand (world units, from the paving): its top `pad` pt under every screen
@@ -121,7 +113,7 @@ export function signalAt(ms) {
 export const xOfF = (cam, f, z) => (f - 0.5) * 2 * cam.hw(z);
 
 /**
- * The promenade for a camera: { lamps, trees, bench, planters, cart, medallion, signals, crosswalk, edge, impliedRoad,
+ * The promenade for a camera: { lamps, trees, bench, planters, newsSpot, medallion, signals, crosswalk, edge, impliedRoad,
  * zones }. lamps: { x, z, h, kind: 'tall' | 'globe', dir }; trees: { x, z, kind: 'maple' | 'crab', trunk, w, h, r, grate };
  * zones (8b): the walkable rects in world x / z (the plaza, the front walk, the curb walk) + what blocks them.
  */
@@ -144,14 +136,8 @@ export function promenadeLayout(cam, { seed = 1924, wide = false, stopH = 4.9, f
   for (const p of S.planters) planters.push({ x: X(p.f, p.z), z: p.z, w: P.planter.w * (p.corner ? 1.08 : 0.92), corner: !!p.corner });
   const bench = { x: X(S.bench.f, S.bench.z), z: S.bench.z, w: P.bench.w, face: S.bench.face || 'street' };
   const cabStand = S.cabStand ? { x: X(S.cabStand.f, S.cabStand.z), z: S.cabStand.z, w: P.bench.w, face: 'street', cab: true } : null;
-  // (live: drawn by the people's near pass on its schedule, never baked; hand 1: its handles on the right end — FP3b: a low roaster
-  // cart, no umbrella: props.js#drawCart)
-  const cart = { x: X(S.cart.f, S.cart.z), z: S.cart.z, kind: 'chestnuts', shown: true, live: true, scale: S.cart.scale || 1, hand: S.cart.hand || 1, from: S.cart.from || 'side' };
+  const newsSpot = { x: X(S.news.f, S.news.z), z: S.news.z };   // (the newsboy's morning stand — core/harbor-crew.js#crewSpots)
   const medallion = { x: X(S.medallion.f, S.medallion.z), z: S.medallion.z, r: P.medallion.r, ring: P.medallion.ring, clear: EVENT_CLEAR };
-  // (FP2 — THE CART'S RULE for 8b: it rests LEFT of the medallion; on a normal day its route rolls across the floor — over the
-  // medallion — to the open right side and back; during an event on the medallion it stops short: never right of stopX)
-  cart.route = { x0: cart.x, x1: cart.x, z: cart.z };   // (PROM: it rests where it stands — the compass + the cab stand fill its old way)
-  cart.stopX = medallion.x + EVENT_CLEAR;   // (C4b: the cart stands RIGHT of the compass now — never left of this during an event)
   const crosswalk = { x0: X(S.crosswalk[0], 59), x1: X(S.crosswalk[1], 59), z0: 54, z1: 64 };
   // (FP: THE WALK / WAIT LANTERN — on the FAR side of the crossing, at the railing where the crosswalk lands, facing us: the people
   // waiting on the promenade's kerb read it across the road, the way a pedestrian signal stands)
@@ -181,15 +167,15 @@ export function promenadeLayout(cam, { seed = 1924, wide = false, stopH = 4.9, f
   // a drain — full-bleed to the screen's foot; its car seen only while the dock rests: streetPlan below)
   const edge = { z: PROM.edge, curbW: 0.45 };
   const impliedRoad = { z0: PROM.road[0], z1: PROM.road[1], lane: 30, street: streetPlan(cam, PROM.edge) };
-  // THE WALKABLE ZONES (8b's people + dogs): world rects + the pieces they walk round (never through the cart, into the water, under
+  // THE WALKABLE ZONES (8b's people + dogs): world rects + the pieces they walk round (never into the water, under
   // the dock — the dock is a screen rect: zones stop at its top)
   const zones = {
-    // (FP: THE OPEN FLOOR — the shopfront to the cart's right, the speakeasy's face to the back row)
+    // (FP: THE OPEN FLOOR — the shopfront to the compass's right, the speakeasy's face to the back row)
     plaza: { x0: X(0.02, 44), x1: X(0.8, 44), z0: 38.4, z1: 50 },
     walk: { x0: X(0.0, 46), x1: X(1.0, 46), z0: 40, z1: 51.6 },
     front: { x0: X(0.0, 38), x1: X(1.0, 38), z0: 36.9, z1: 40 },
     curb: { x0: X(0.36, 53), x1: X(1.0, 53), z0: 51.6, z1: 53.6 },
-    block: [...trees.map(t => ({ x: t.x, z: t.z, r: 0.8 })), ...lamps.filter(l => !l.implied).map(l => ({ x: l.x, z: l.z, r: 0.35 })), ...(cart.shown ? [{ x: cart.x, z: cart.z, r: 1.6 }] : []), { x: bench.x, z: bench.z, r: 1.4 }, ...(cabStand ? [{ x: cabStand.x, z: cabStand.z + 0.4, r: 1.4 }] : []), ...planters.map(p => ({ x: p.x, z: p.z, r: 1.1 }))],
+    block: [...trees.map(t => ({ x: t.x, z: t.z, r: 0.8 })), ...lamps.filter(l => !l.implied).map(l => ({ x: l.x, z: l.z, r: 0.35 })), { x: bench.x, z: bench.z, r: 1.4 }, ...(cabStand ? [{ x: cabStand.x, z: cabStand.z + 0.4, r: 1.4 }] : []), ...planters.map(p => ({ x: p.x, z: p.z, r: 1.1 }))],
   };
   // (PROM: a tree out on the floor — the framing maple at z 42 — walkers round it, never straight behind its trunk: its trunk is in the
   // stage layer under them; its crown is laid over everyone behind it — scene.js#floorTree)
@@ -200,7 +186,7 @@ export function promenadeLayout(cam, { seed = 1924, wide = false, stopH = 4.9, f
   const hydrant = hydrantSpot(cam, S.hydrant ? S.hydrant.f : null);
   if (wide && face != null && S.hydrant) hydrant.x = X(S.hydrant.f, hydrant.z);   // (a panorama: the phone's corner beside the speakeasy)
   zones.block.push({ x: hydrant.x, z: hydrant.z, r: 0.6 });
-  return { lamps, trees, bench, cabStand, planters, cart, medallion, signals, crosswalk, edge, impliedRoad, zones, mailbox, hydrant };
+  return { lamps, trees, bench, cabStand, planters, newsSpot, medallion, signals, crosswalk, edge, impliedRoad, zones, mailbox, hydrant };
 }
 
 /** 8b1 wildlife — (was THE TRASH CAN, the owner's pick, Oct 24): its spot just RIGHT of the front-left globe lamp

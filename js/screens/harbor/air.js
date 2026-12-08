@@ -202,6 +202,16 @@ function loadBlackModel() {
 function dropBlackModel() { if (blackModel) { for (const p of [blackModel.sheets.black, blackModel.rotor]) { if (p.close) p.close(); else p.src = ''; } } blackModel = null; blackLoad = null; }
 
 // ---- the module
+/** THE SCHOOL-BOOK FIX — THE SATELLITE TRAIN's NULL (/admin, an iPhone, Dec 8 7:24 am: "harbor frame: TypeError: null is not an object (evaluating
+ *  'train.forced = trainForced')"): newTrain() answers null when planPath finds no line across the high sky lane — the old line set .forced on it.
+ *  A train is made only with a path: make() → { train, night } (null → { train: null }: none this time — a forced one tries again in 3 s, a night's
+ *  on its next roll). PURE but for make(). */
+export function spawnTrain(make, forced, night) {
+  const t = make();
+  if (!t) return { train: null, night: null };
+  t.forced = forced;
+  return { train: t, night: forced ? 'forced' : night };
+}
 export function createAir() {
   let W = 1, H = 1, HZ = 1, K = 1, dpr = 2, tier = 2;
   // SCHED — the medium tier's plane passes of the local day(s) round now (memoized per day; a pass is due once, as its moment goes by)
@@ -940,9 +950,9 @@ export function createAir() {
       const trainForced = force.has('satellites');
       if (!trainForced && trainNight === 'forced') trainNight = '';
       if (known && free['sky-high'] && !train && (trainForced && performance.now() - trainGone > 3000 || (mode && clear && L.local && starlinkNight(L.local.y, L.local.m, L.local.d) && trainNight !== night && Math.random() < sec / 40))) {
-        train = newTrain(s, trainForced ? (mode || 'evening') : mode); train.forced = trainForced; trainNight = trainForced ? 'forced' : night;
+        { const r = spawnTrain(() => newTrain(s, trainForced ? (mode || 'evening') : mode), trainForced, night); train = r.train; if (r.train) trainNight = r.night; else trainGone = performance.now(); }   // (THE SCHOOL-BOOK FIX: no path → no train this time)
       }
-      if (known && free['sky-high'] && !sat && ((force.has('sat') && Math.random() < sec / 2) || (mode && clear && (nextSat -= sec) <= 0))) { sat = newSat(s, force.has('sat') ? (mode || 'evening') : mode); nextSat = 300 + Math.random() * 300; }
+      if (known && free['sky-high'] && !sat && ((force.has('sat') && Math.random() < sec / 2) || (mode && clear && (nextSat -= sec) <= 0))) { sat = newSat(s, force.has('sat') ? (mode || 'evening') : mode) || null; nextSat = 300 + Math.random() * 300; }   // (THE SCHOOL-BOOK FIX: a null = no satellite this time — nothing is ever set on it; the next one as usual)
       const satVis = clamp01(look.dark * 1.4), trainVis = train && train.forced ? Math.max(0.85, satVis) : satVis;
       if (train || sat) c.globalCompositeOperation = 'lighter';
       if (train) {

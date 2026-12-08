@@ -8,7 +8,6 @@ import { promenadeSolids } from '../js/core/harbor-solids.js';
 import { crowdK, danceBreaks, forcedBreaks, eveningOf, pocketsOf, clearZones, partySongs, KINDS, SP } from '../js/core/harbor-streetparty.js';
 import { knob } from '../js/core/harbor-schedule.js';
 import { TIERS } from '../js/core/harbor-tiers.js';
-import { cartEvening } from '../js/core/harbor-routines.js';
 
 const SIZES = { '390x844': [390, 844, 47], '402x660': [402, 660, 62], '430x932': [430, 932, 59] };
 const setup = (k = '402x660') => { const [W, H, top] = SIZES[k]; const cam = cameraFor(W, H, { dock: { x: 14, y: H - 116, w: W - 28, h: 76 } }, { top, bottom: 34 }); const L = harborLayout(cam); return { cam, L, M: folkMap(L), S: promenadeSolids(L, null) }; };
@@ -87,9 +86,6 @@ test('NIGHT-B — THE STREET PARTY over a Saturday: everyone walks in off a scre
     assert.ok(Math.abs(b.x) > hw(b.z), `${v.kind} ${v.id} vanishes in view (${b.x.toFixed(1)}, ${b.z.toFixed(1)})`);
     if (v.kind === 'conga') { assert.ok(a.x > 0 && b.x < 0, 'the conga: in off the right, off the left'); }
   }
-  // (the cart: a party night packs up before the crowd's warm-up)
-  const ev = cartEvening('2026-10-31', 10, eveningOf(SAT, OFF).day0, 30.4, 38.4, { party: true }), dayEv = cartEvening('2026-10-29', 10, eveningOf(THU, OFF).day0, 30.4, 38.4);
-  assert.ok((ev.tb - eveningOf(SAT, OFF).day0) / 3600 <= knob('party.crowd').warm, 'packed up before the warm-up'); assert.ok(dayEv.tb - eveningOf(THU, OFF).day0 > ev.tb - eveningOf(SAT, OFF).day0, 'later on a plain night');
 });
 
 test('NIGHT-B — THE TIERS + JOINED MID-WAY: a weaker phone draws the first pockets / the line\'s first n (the same people on every phone of a tier); a page opened mid-break sees exactly what a page open all night sees', () => {

@@ -7,7 +7,8 @@
 const H = globalThis.__nsTurns || (globalThis.__nsTurns = { q: [], busy: false, log: [], n: 0 });
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const idle = cb => (typeof requestIdleCallback === 'function' ? requestIdleCallback(() => cb(), { timeout: 1500 }) : setTimeout(cb, 50));
-const painted = cb => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => setTimeout(cb, 0)) : setTimeout(cb, 16));
+// (a painted frame between two pieces — or 120 ms, whichever first: a page with no frames (a background tab, a page iOS hid) never stalls the line)
+const painted = cb => { let done = false; const go = () => { if (!done) { done = true; cb(); } }; if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); };
 
 function next() {
   if (H.busy || !H.q.length) return;

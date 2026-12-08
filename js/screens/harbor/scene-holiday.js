@@ -80,6 +80,8 @@ export function createSceneHoliday(C) {
   function destroyLeaves() { if (xw) xw.destroy(); xw = null; xwLoading = false; if (leaves) { try { leaves.destroy(); } catch { /* fine */ } } leaves = null; leavesLoading = false; }
   const hatCut = (x, nr) => { if (xw) xw.hatCut(x, nr); };
   const xsignDebug = () => (xw ? xw.xsignDebug() : null);
+  /** THE SCHOOL-BOOK FIX — the Christmas pieces' pictures in (the return's held picture waits for them: scene.js#holdTick) */
+  const xmasReady = () => !xw || xw.backReady();
   const leavesDebug = () => (leaves ? leaves.debug() : null);
   const dressDebug = () => (C.dress ? C.dress.debug() : null);
   const hskyWanted = () => C.HS.id === 'halloween' || C.clock.force.has('ghost-ship') || C.clock.force.has('witch') || C.clock.force.has('bats');
@@ -150,7 +152,6 @@ export function createSceneHoliday(C) {
     { const r = latchBig(C.bigHeld, hp, C.bigRelatch); C.HP = r.pieces; C.bigHeld = r.held; C.bigRelatch = false; }
     // (THE SOLIDS read the tree through the pieces — one object kept while nothing changes: the walkers' plans never re-flow for nothing)
     if (xpUp()) { if (!C.HP && xpHP && xpHP.xtree === xpHeld.gifts) C.HP = xpHP; else { const o = { ...(C.HP || {}), xtree: xpHeld.gifts }; if (!C.HP) xpHP = o; C.HP = o; } }
-    if (C.L && C.L.cart) C.L.cart.cider = !!(C.HP && C.HP.cider);   // (11a-2: the chestnut cart's HOT CIDER board through the Thanksgiving build-up)
     C.HR = lightRules(C.HS, { hour: hr, dark: clamp01((C.LK.w.night || 0) + (C.LK.w.late || 0) + 0.5 * (C.LK.w.dusk || 0)) });
     if (!C.HR.wheel && ((xpNow && xpNow.wheel) || xpForce())) C.HR.wheel = 'christmas';   // (THE WHEEL as a giant ornament: red · green · gold)
     if (!C.HR.strings && C.XP.lit) C.HR.strings = 'christmas';   // (11a-2: the roof's café lights in Christmas colours with the first strings)
@@ -166,5 +167,5 @@ export function createSceneHoliday(C) {
       C.HL = { id: C.HS.id, stage: Math.round((hd.id === C.HS.id ? hd.stage : C.HS.stage) * 100) / 100, eve: !!C.HS.eve, w: pd ? Math.round(pd.windows * 10) / 10 : 1, ofrendas: C.HP && C.HP.ofrendas != null ? C.HP.ofrendas : 0 };
       if (C.HS.id === 'halloween' && C.HS.eve) C.HL.w = 1; } else C.HL = null;
   }
-  return { treeGather, xpUp, xpromDebug, destroyLeaves, leavesDebug, xsignDebug, hatCut, dressDebug, dressTick, holidayTick, hpropsDraw, hpropsItems, hskyEnv, hskyWanted, paraSound, paradeItems, pokeDress };
+  return { treeGather, xpUp, xmasReady, xpromDebug, destroyLeaves, leavesDebug, xsignDebug, hatCut, dressDebug, dressTick, holidayTick, hpropsDraw, hpropsItems, hskyEnv, hskyWanted, paraSound, paradeItems, pokeDress };
 }

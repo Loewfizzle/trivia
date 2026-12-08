@@ -1,6 +1,6 @@
 // LOBBY 2.0 A — THE ROOM IN THE CITY (PURE — the owner, Nov 3 9:07–9:15 pm; the approved mock lobby-room.png): a room's players stand in
 // TWO LINES OF 4 at the speakeasy's side door — 4 LEFT of it in front of the barbershop (from the barber pole back toward the screen's
-// left edge, facing the door) + 4 RIGHT of it (facing the door), clear of the compass + the chestnut cart; THE HOST first, by the door;
+// left edge, facing the door) + 4 RIGHT of it (facing the door), clear of the compass; THE HOST first, by the door;
 // the doorman stays. The lines are SOLIDS: the city's own people walk round them (core/harbor-people.js#folkMap `line`).
 // WHO STANDS WHERE is derived from the room's data alone (rooms/{CODE}: players + meta.hostId) — every phone draws the same lines; a
 // refresh, a rejoin, a host change or a phone waking up puts everyone straight back in place. THE FILL ORDER (decided here): the host at
@@ -9,7 +9,7 @@
 // EDGE on their line's side. A player leaving: the ones behind them in THEIR line step up (a short walk forward), never a gap.
 // FEASIBILITY (the real numbers — docs/harbor/passes/lobby-2a.md): left of the pole 4.46–4.57 units to a 16-pt margin at 390–430 →
 // 4 figures at GAP_L 1.25 (≈ 17 pt apart, room for a ~14-pt emblem each); right of the door → the compass's edge: a straight line touches
-// it (−0.08), so the right line steps a little TOWARD the camera as it goes (STEP_RZ) — 0.6+ units clear of the compass + the cart.
+// it (−0.08), so the right line steps a little TOWARD the camera as it goes (STEP_RZ) — 0.6+ units clear of the compass.
 import { FOLK } from './harbor-people.js';
 
 export const ROOM = Object.freeze({

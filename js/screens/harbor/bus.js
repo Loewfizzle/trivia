@@ -1,7 +1,7 @@
 // CITY 2.0 — THE HARBOR, PART 8P: THE BUS — a 1920s city coach on the back road (its timetable: core/harbor-people.js#busesOf). Seen
 // side-on, its right side (the door side) toward us: it comes from behind the speakeasy, stops at the curb short of the crossing (the
 // folding front door opens, riders step down + up through it — FP3b's real doors), pulls away to the right on green.
-// FP3b (the owner's 8P note 12 — "more detail, and NOT GREEN: it clashes with the green cart"): CREAM OVER DEEP NAVY BLUE (POL4; FP3b's maroon read as a fire truck) with a thin GOLD
+// FP3b (the owner's 8P note 12 — "more detail, and NOT GREEN …"): CREAM OVER DEEP NAVY BLUE (POL4; FP3b's maroon read as a fire truck) with a thin GOLD
 // PINSTRIPE + GOLD LETTERING (warm, period, the speakeasy's palette), riveted panels, a domed silver roof, a row of drop windows, a lit
 // HARBOR LINE destination sign over the raked windscreen, a CHROME RADIATOR GRILLE + chrome bumpers, a big ROUND HEADLAMP on its
 // stalk, wooden-SPOKED wheels (cream spokes, a chrome hub) turning with the distance; at night its interior LIT warm (a ceiling lamp a

@@ -18,7 +18,7 @@ test('ONE THING AT A TIME (harbor/turns.js): one job runs at a time, in order; a
   assert.equal(await a, 'a'); await assert.rejects(bad, /no/); assert.equal(await c, 'c'); assert.equal(await b, 'b'); assert.equal(await f, 'first');
   assert.equal(most, 1, 'never two pieces at once');
   assert.deepEqual(order, ['a', 'first', 'b', 'c'], 'in line — the first-in-line job straight after the one already running');
-  await new Promise(r => setTimeout(r, 80));   // (the line lets go a painted frame after the last piece)
+  await new Promise(r => setTimeout(r, 250));   // (the line lets go a painted frame — or 120 ms — after the last piece)
   const d = turnsDebug(); assert.equal(d.busy, false); assert.equal(d.waiting.length, 0); assert.ok(d.log.some(l => /^bad /.test(l)), 'the failed one logged + the line went on');
 });
 
@@ -54,7 +54,7 @@ test('A RE-FIT IN STEPS: the lowest tier\'s resize primes the layout + the crew\
   assert.match(sc, /if \(running\) \{ wantBuild = 'a resize'; if \(stepRefit\('a resize'\)\) \{ primeN = 0; primeL = null; \} \}/);
   assert.match(sc, /if \(shownAt < 0\) \{ W = w; H = h; \}/, 'a re-fit\'s prime never moves the old city\'s size before its build');
   assert.match(sc, /people\.layout\(L, \{ stage: refitStaged && holdOn \}\)/);
-  assert.match(sc, /lightKey\(\) === litBaker\.key && fadeFrom < 0 && litFadeFrom < 0 && \(!people\.ready \|\| people\.ready\(\)\);/, 'the held picture lets go once the staged crowd is in');
+  assert.match(sc, /lightKey\(\) === litBaker\.key && fadeFrom < 0 && litFadeFrom < 0 && \(!people\.ready \|\| people\.ready\(\)\) && sceneHoliday\.xmasReady\(\);/, 'the held picture lets go once the staged crowd is in (+ the Christmas pictures: GROUP 3)');
   assert.match(pp, /function layout\(l, \{ stage = false \} = \{\}\) \{ L = l; mapKey = ''; if \(!lived \|\| stage\) \{ staging = true; stageWhole = false; \}/);
 });
 
@@ -69,4 +69,59 @@ test('THE CLOUD CAP: the lowest tier plans about a phone\'s count of clouds on a
   }
   assert.ok(capped < full, `capped ${capped} < the wide screen's ${full}`);
   assert.ok(capped <= phone * 1.35, `about a phone's count: ${capped} vs the phone's ${phone}`);
+});
+
+test('THE HAND-OFF (core/handoff.js): from the tap that opens a game / daily until the city is back in front (+ 2 s), a gap is the opening\'s — PURE', async () => {
+  const { handoffOn, HANDOFF_MS, BACK_MS } = await import('../js/core/handoff.js');
+  assert.equal(handoffOn(null, true, 1000), false, 'nothing opening');
+  const h = { at: 1000, why: 'daily freefall' };
+  assert.equal(handoffOn(h, true, 500), false, 'a gap before the tap is not the opening\'s');
+  assert.equal(handoffOn(h, true, 1000 + HANDOFF_MS - 1), true, 'the opening\'s own window, even with the city still in front (a slow load)');
+  assert.equal(handoffOn(h, false, 1000 + 60000), true, 'the game / the run in front: still the hand-off');
+  assert.equal(handoffOn(h, true, 1000 + 61000), true, 'the city back in front: its first seconds');
+  assert.equal(handoffOn(h, true, 1000 + 61000 + BACK_MS), false, '… then the city is the city again — a real stall reports');
+  assert.equal(handoffOn(h, false, 1000 + 70000), true, 'a new game from there: on again'); assert.equal(h.back, null);
+  const { stallCause } = await import('../js/core/harbor-tiers.js');
+  assert.equal(stallCause({ handoff: true, sinceReturn: 1e9, show: false, build: 1e9, free: false }), 'a game / daily opening (the hand-off)', 'a KNOWN cause: no tier step');
+  assert.equal(stallCause({ handoff: false, sinceReturn: 1e9, show: false, build: 1e9, free: false }), '', 'otherwise it counts, as ever');
+  const { QUIET_KINDS } = await import('../js/core/quiet-kinds.js');
+  assert.ok(QUIET_KINDS.includes('stall-handoff'), 'a quiet COUNT, never a row');
+  // the marks + the reader
+  assert.match(src('js/host.js'), /async function startGameNow\(gameId, settings, quick = false\) \{\n  globalThis\.__nsHandoff = \{ at: performance\.now\(\), why: `game \$\{gameId\}` \};/);
+  assert.match(src('js/host.js'), /async function playSoloNow\(gameId, settings\) \{\n  globalThis\.__nsHandoff = \{ at: performance\.now\(\), why: `solo \$\{gameId\}` \};/);
+  assert.match(src('js/screens/daily.js'), /function openRun\(id\) \{\n  globalThis\.__nsHandoff = \{ at: performance\.now\(\), why: `daily \$\{id\}` \};/);
+  assert.match(src('js/app.js'), /globalThis\.__nsFront = key === 'title' && !\(dailyOn\(st0\) && st0\.daily\.v === 'run'\);/);
+  const sc = src('js/screens/harbor/scene.js');
+  assert.match(sc, /if \(blurGap\(ms, performance\.now\(\)\)\) return;\n    if \(handoffGap\(ms, how\)\) return;/, 'frameGap (a frame gap AND the watchdog\'s loop restart) asks first');
+  assert.match(sc, /if \(handoffSeen !== h\.at\) \{ handoffSeen = h\.at; countQuiet\('stall-handoff'\); \}/, 'one count a hand-off');
+});
+
+test('THE SATELLITE TRAIN\'s NULL (air.js#spawnTrain): no path → no train this time, no throw; a train with a path is marked as before', async () => {
+  const { spawnTrain } = await import('../js/screens/harbor/air.js');
+  assert.doesNotThrow(() => spawnTrain(() => null, true, 'n'));
+  assert.deepEqual(spawnTrain(() => null, true, 'n'), { train: null, night: null });
+  assert.deepEqual(spawnTrain(() => undefined, false, 'n'), { train: null, night: null });
+  const a = spawnTrain(() => ({ x0: 0 }), true, '2026-12-08'); assert.equal(a.train.forced, true); assert.equal(a.night, 'forced');
+  const b = spawnTrain(() => ({ x0: 0 }), false, '2026-12-08'); assert.equal(b.train.forced, false); assert.equal(b.night, '2026-12-08');
+  const air = src('js/screens/harbor/air.js');
+  assert.doesNotMatch(air, /train = newTrain\([^;]*\); train\.forced/, 'nothing is set on what newTrain() answered before it is checked');
+  assert.match(air, /sat = newSat\(s, [^;]*\) \|\| null;/);
+});
+
+test('A RETURN SHOWS EVERY CHRISTMAS PIECE IN ITS FIRST FRAME: the promenade\'s pictures fetched again under the held picture, the hold waits for them, no fade-in for a piece back under it (0 MB more kept on hide)', () => {
+  const xp = src('js/screens/harbor/xmas-prom.js'), sc = src('js/screens/harbor/scene.js'), hol = src('js/screens/harbor/scene-holiday.js'), wire = src('js/screens/harbor/xmas-wire.js');
+  assert.match(xp, /awayHid = h; if \(h\) freeAll\(\); else cutBack = true;/, 'AWAY, LIGHT unchanged: the hide keeps none of it; the return marks a cut');
+  assert.match(xp, /if \(treeIn\(\)\) \{ if \(!fade0\) fade0 = cutBack \? e\.t - 1 : e\.t; cutBack = false; \}/, 'back under the hold: no fade-in');
+  assert.match(xp, /backReady: \(\) => \{ if \(dead \|\| !E \|\| !E\.prom\) return true; if \(awayHid\) return false; if \(!M\) return !!failed\.get\('meta'\); for \(const n of wantNow\) if \(!P\[n\] && !failed\.get\(n\)\) return false; return true; \}/, 'every picture this frame wants (the tree\'s looks, the presents, the bows, the pool) — a failed one never holds it');
+  assert.match(wire, /backReady: \(\) => xprom\.backReady\(\),/);
+  assert.match(hol, /const xmasReady = \(\) => !xw \|\| xw\.backReady\(\);/);
+  assert.match(sc, /&& sceneHoliday\.xmasReady\(\);/, 'the scene\'s hold waits for them (HOLD_MAX the safety)');
+});
+
+test('THE CONTROLLER MARK = ONE LIGHT BLUE (the owner, Dec 2): the rows, the legend + the game cards\' meta all .nd-pad-mark\'s --pad-mark #9fe9ff — never a row\'s accent (--ic / --acc), in both looks', () => {
+  const css = src('css/title.css');
+  const rule = sel => (css.match(new RegExp(`^${sel.replace(/[.]/g, '\.')} \{[^}]*\}`, 'm')) || [''])[0];
+  assert.match(rule('.nd-pad-mark'), /--pad-mark: #9fe9ff;.*color: var\(--pad-mark\);.*drop-shadow\(0 0 4px color-mix\(in srgb, var\(--pad-mark\) 55%, transparent\)\)/);
+  for (const sel of ['.nd-pad-mark', '.nd-shelf-pad .nd-pad-mark', '.nd-pv-meta .nd-pad-mark']) assert.doesNotMatch(rule(sel), /var\(--ic|var\(--acc/, `${sel}: never the row's / the game's accent`);
+  assert.doesNotMatch(css, /\.nd-pad-mark[^{]*\{[^}]*color: var\(--(ic|acc)/, 'no other rule colours the mark by an accent');
 });

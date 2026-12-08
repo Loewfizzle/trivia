@@ -6,7 +6,7 @@ import { cameraFor, harborLayout, project } from '../js/core/harbor-layout.js';
 import { wallPlan, hushState, strikeLevel, darkLevel } from '../js/core/harbor-hush.js';
 import { lampThresholds, warmUp, lampMoment, LAMP_LIFE } from '../js/core/harbor-lamps.js';
 import { standSpots } from '../js/core/harbor-cabs.js';
-import { BUS, DOOR, busDoorAt, CART_IN_Z, FOLK, MIX, mixNow, folkMap, folkAt, jogHour, JOG, busesOf, busStopX, FOLK_CACHE, dogOffset, linePlaces, roofAt, roofCrowd, KINDS, TIER_CAP, capByTier } from '../js/core/harbor-people.js';
+import { BUS, DOOR, busDoorAt, FOLK, MIX, mixNow, folkMap, folkAt, jogHour, JOG, busesOf, busStopX, FOLK_CACHE, dogOffset, linePlaces, roofAt, roofCrowd, KINDS, TIER_CAP, capByTier } from '../js/core/harbor-people.js';
 import { signalAt, centreK } from '../js/core/harbor-promenade.js';
 
 const SIZES = {
@@ -127,27 +127,19 @@ test('FP3b — THEY FACE WHERE THEY GO: the heading follows the route, turns at 
   assert.ok(TURN.corner > 0.3 && TURN.pose > 0.3, 'turns take a few frames');
   assert.equal(hdOfDir(1), 0);
 });
-test('FP3b — THE VENDOR SPOT: the chestnut cart wheeled in ~6:30 pm + out ~9:30 pm in the cold months only, its vendor with it; never while the inlay is in use; its customers only while it stands there', async () => {
-  const { VENDOR } = await import('../js/core/harbor-routines.js');
+test('THE SCHOOL-BOOK FIX — the evening vendor’s wheeled stall is GONE FOR GOOD (the owner, Dec 3): no stall, no vendor, nobody stopping at it — a cold-month evening, a party night, Halloween, summer; its spot is the newsboy’s mornings only', async () => {
+  const R = await import('../js/core/harbor-routines.js'), S = await import('../js/core/harbor-solids.js');
+  for (const k of ['VENDOR', 'cartEvening', 'cartAt']) assert.equal(R[k], undefined, `harbor-routines.js has no ${k}`);
+  assert.equal(S.cartSolids, undefined, 'harbor-solids.js has no stall footprint');
+  assert.ok(!('cart' in KINDS), 'no visitor kind stops at a stall');
   const { L } = setup('402x874'), M = folkMap(L);
-  const run = (iso, hours, ctx = {}) => { const cache = new Map(), t0 = Date.parse(iso) / 1000, out = []; for (let t = t0; t < t0 + hours * 3600; t += 20) out.push([t, folkAt(t, { L, M, ctx: { off: OFF, ...ctx } }, cache)]); return out; };
-  // October: out in the evening, parked at the spot, its vendor behind it; gone by day + late
-  const oct = run('2026-10-22T08:00:00-04:00', 16);
-  const hourOf = t => ((t - (Date.parse('2026-10-22T00:00:00-04:00') / 1000)) / 3600);
-  let parked = 0, buyers = 0;
-  for (const [t, f] of oct) {
-    const h = hourOf(t);
-    if (h < VENDOR.from - 0.4 || h > VENDOR.to + 0.4) assert.ok(!f.cart.on, `no cart at ${h.toFixed(2)}`);
-    if (f.cart.on && f.cart.parked) { parked++; assert.ok(Math.abs(f.cart.x - L.cart.x) < 1e-6, 'parked at the spot'); assert.ok(f.members.some(m => m.kind === 'vendor' && m.s.pose === 'cart'), 'its vendor behind it'); }
-    for (const m of f.members) if (m.kind === 'cart' && m.s.pose === 'cart') { buyers++; assert.ok(f.cart.parked, 'a customer only while it stands there'); }
-  }
-  assert.ok(parked > 400, `out all evening (${parked} samples)`);
-  assert.ok(buyers > 5, `people stop for chestnuts (${buyers})`);
-  // July: never
-  for (const [, f] of run('2026-07-16T17:00:00-04:00', 6)) assert.ok(!f.cart.on, 'no chestnuts in July');
-  // the inlay in use (a centrepiece / the dance circle): it doesn't come out
-  for (const [, f] of run('2026-10-22T18:00:00-04:00', 4, { event: true })) assert.ok(!f.cart.on, 'not while a centrepiece stands');
-  for (const [, f] of run('2026-10-22T18:00:00-04:00', 4, { forceDance: true })) assert.ok(!f.cart.on, 'not while the circle dances');
+  assert.equal(L.cart, undefined, 'the layout has no stall'); assert.ok(L.newsSpot && Number.isFinite(L.newsSpot.x), 'the newsboy’s stand keeps the spot');
+  assert.ok(!M.nodes.cart && !M.nodes.vendor && !M.rects.some(r => /cart/.test(r.id)), 'the walkers’ map: no stall node, no stall rect');
+  const run = (iso, hours, ctx = {}) => { const cache = new Map(), t0 = Date.parse(iso) / 1000, out = []; for (let t = t0; t < t0 + hours * 3600; t += 30) out.push(folkAt(t, { L, M, ctx: { off: OFF, seed: 1924, ...ctx } }, cache)); return out; };
+  let n = 0;
+  for (const [iso, ctx] of [['2026-10-22T17:00:00-04:00', {}], ['2026-12-12T17:30:00-05:00', {}], ['2026-10-31T17:30:00-04:00', { party: () => true }], ['2027-01-15T17:00:00-05:00', {}], ['2026-07-16T17:00:00-04:00', {}]])
+    for (const f of run(iso, 5, ctx)) { n++; assert.ok(!('cart' in f), 'folkAt carries no stall'); assert.ok(!f.members.some(m => m.kind === 'vendor' || m.kind === 'cart' || m.routine === 'cart'), 'no vendor, nobody at a stall'); }
+  assert.ok(n > 2500, `enough evenings looked at (${n} frames)`);
 });
 
 test('9f — THE JOGGERS: one every ~1–2 min in their hours (lunch, after work, early, weekend mornings), none in heavy rain; forced every ~20 s', () => {

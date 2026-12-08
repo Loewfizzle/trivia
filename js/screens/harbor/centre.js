@@ -155,7 +155,7 @@ export function createCentre() {
       if (!!on !== testOn) { testOn = !!on; rev++; sprKey = ''; }
       if (testOn && !TEST_PIECE && !testLoad) testLoad = lazyImport(import('./props-test.js'), './props-test.js').then(m => { TEST_PIECE = m.TEST_PIECE; if (cam) { TEST = normCentre({ piece: TEST_PIECE.piece, h: TEST_PIECE.h }, cap); rev++; sprKey = ''; } }).catch(() => { testLoad = null; });
     },
-    /** 8b's rule: an event stands on the inlay now (the cart stops short, the walkers go round) */
+    /** 8b's rule: an event stands on the inlay now (the walkers go round) */
     active: () => centreActive(current()),
     /**
      * Live, every frame (after the stage layer, before the front row): o = { T (the baked look), lamps (the lamps' ramp now, 0..1),

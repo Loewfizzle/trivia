@@ -25,7 +25,7 @@ import { cabEvents, standEvents } from '../../js/core/harbor-cabs.js';
 import { FOLK } from '../../js/core/harbor-people.js';
 import { laneSpawns, TRAFFIC } from '../../js/core/harbor-traffic.js';
 import { owlDay, heronMorning, pigeonSlot, gullSlot, squirrelSlot, fireflyCount, pigeonCount, groundShare, PIGEON, GULL, SQUIRREL } from '../../js/core/harbor-wildlife.js';
-import { danceSlot, cartEvening } from '../../js/core/harbor-routines.js';
+import { danceSlot } from '../../js/core/harbor-routines.js';
 import { lampMoment } from '../../js/core/harbor-lamps.js';
 import { roofModes } from '../../js/core/harbor-roofmodes.js';
 import { fireworksNight } from '../../js/core/harbor-fireworks.js';
@@ -127,7 +127,7 @@ export const SYSTEMS = {
   'wildlife.day': (D, z, seed) => [owlDay(D.key, D.day0, { seed, off: D.off, sun: { rise: 7, set: 18 } }), heronMorning(D.key, D.day0, { seed, off: D.off, sun: { rise: 7, set: 18 } })],
   'wildlife.slots': (D, z, seed) => (SAMPLE(D) ? Array.from({ length: 48 }, (_, j) => { const t = D.day0 + j * 1800; const c = { seed, off: D.off, sun: { rise: 7, set: 18 }, spots: WILD_SPOTS }; return [pigeonSlot(Math.floor(t / PIGEON.slot), c), gullSlot(Math.floor(t / GULL.slot), c), squirrelSlot(Math.floor(t / SQUIRREL.slot), c)]; }) : undefined),
   'wildlife.counts': D => (D.d === 1 ? Array.from({ length: 24 }, (_, h) => [pigeonCount({ h, dow: D.dow, month: D.m }), groundShare({ h, month: D.m }), fireflyCount({ h, month: D.m, day: 15 })]) : undefined),
-  'routines': (D, z, seed) => [cartEvening(D.wkey, D.m, D.day0, -40, 10, { seed, party: D.dow === 5 || D.dow === 6 }), SAMPLE(D) ? Array.from({ length: 24 }, (_, j) => danceSlot(Math.floor(D.day0 / 3600) + j, { seed, off: D.off })) : null],
+  'routines': (D, z, seed) => [SAMPLE(D) ? Array.from({ length: 24 }, (_, j) => danceSlot(Math.floor(D.day0 / 3600) + j, { seed, off: D.off })) : null],
   'lamps': (D, z, seed) => (SAMPLE(D) ? Array.from({ length: 24 }, (_, j) => lampMoment((D.day0 + j * 3600) * 1000, 12, { seed })) : undefined),
   'roofmodes': D => (SAMPLE(D) ? Array.from({ length: 24 }, (_, j) => [...roofModes(['a', 'b', 'c', 'd', 'e'], Math.floor(D.day0 / 3600) + j)].map(x => x.join(':'))) : undefined),
   'fireworks': (D, z, seed) => fireworksNight(D.day0, D.key, { party: partyNight(D.day0, { off: D.off }), dark: darkAt(D, z), busy: fwHeld(D, seed) }),

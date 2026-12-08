@@ -228,7 +228,6 @@ export function latchBig(held, now, relatch = false) {
  *   leaves   0..1 the MAPLE LEAVES behind the NEON letters (FR7 FIXES C — from ~Nov 15, all by the Sunday before; thanksLeaves)
  *   gold     THE GOLD WEEK: the sign's tubes gold (the Monday of the week → the holiday's end)
  *   raker    someone raking leaves by day (Nov 4 → ~22)
- *   cider    the chestnut cart also sells hot cider (the whole build-up)
  *   geese    the V's crossing more often (×) · party: the Wednesday's homecoming party night · parade: Thanksgiving morning
  */
 export function thanksgivingPieces(H, o = {}) {
@@ -245,7 +244,6 @@ export function thanksgivingPieces(H, o = {}) {
     leaves: (thanksLeaves(H) || { leaves: 0 }).leaves,
     gold: !!(thanksLeaves(H) || {}).gold,
     raker: days < TG.raker.days && hr > TG.raker.from && hr < TG.raker.to && !day,
-    cider: true,
     geese: 2.2,
     party: !!H.eve,
     parade: day && hr >= TG.parade[0] && hr < TG.parade[1],

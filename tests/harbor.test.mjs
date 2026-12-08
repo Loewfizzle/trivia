@@ -2376,7 +2376,7 @@ test('8a — THE PROMENADE: the centrepiece spot in the open plaza (clear of the
     const [w1] = P(L.speakeasy.x0 + L.speakeasy.shop.win[1], 0, L.speakeasy.z0);
     assert.ok(mx - piece > w1, `${k}: clear of the shop window`);
     // open space: no furniture within the ring (+ a margin)
-    for (const it of [...L.lamps.filter(l => !l.implied), ...L.trees, ...L.planters, L.bench, L.cabStand, L.cart]) {
+    for (const it of [...L.lamps.filter(l => !l.implied), ...L.trees, ...L.planters, L.bench, L.cabStand]) {
       const [ix] = P(it.x, 0, it.z);
       // (C4b: the water bench stands BEHIND the compass's left side, in front of the crabapple — clear of a snowman-size piece (±1 u))
       if (it === L.bench) { const [br] = P(it.x + it.w / 2, 0, it.z), [pl] = P(m.x - 1.0, 0, m.z); assert.ok(it.z > m.z + m.ring + 1.5 && br < pl, `${k}: the water bench (its right end ${br.toFixed(0)}) behind + left of a piece on the compass (${pl.toFixed(0)})`); continue; }
@@ -2386,7 +2386,7 @@ test('8a — THE PROMENADE: the centrepiece spot in the open plaza (clear of the
     const w = L.wheel, [, hy] = P(w.x, w.y, w.z), [, ty] = P(m.x, 11, m.z);
     assert.ok(ty > hy + 30 * cam.F / 600, `${k}: the tall piece's top ${ty.toFixed(0)} under the hub ${hy.toFixed(0)}`);
     // nothing stands under the dock; no tree is cut by the screen's edges
-    for (const it of [...L.lamps.filter(l => !l.implied), ...L.trees, ...L.planters, L.bench, L.cabStand, L.cart, L.hydrant]) assert.ok(P(it.x, 0, it.z)[1] <= cam.dock.y + 1, `${k}: ${it.kind || 'piece'} above the dock`);
+    for (const it of [...L.lamps.filter(l => !l.implied), ...L.trees, ...L.planters, L.bench, L.cabStand, L.hydrant]) assert.ok(P(it.x, 0, it.z)[1] <= cam.dock.y + 1, `${k}: ${it.kind || 'piece'} above the dock`);
     for (const t of L.trees) { const [tx] = P(t.x, 0, t.z), r = cam.F * t.w / 2 / t.z; assert.ok(tx - r >= 0 && tx + r <= cam.W, `${k}: a ${t.kind} inside the screen`); }
     // no flag; the stop lights right of the wheel's base
     assert.equal(L.flag, undefined);
@@ -2394,7 +2394,7 @@ test('8a — THE PROMENADE: the centrepiece spot in the open plaza (clear of the
     for (const sg of L.signals) assert.ok(P(sg.x, 0, sg.z)[0] > wx + base, `${k}: the ${sg.id} stop light right of the wheel's base`);
   }
 });
-test('PROM — THE PROMENADE, FINAL (LOCKED Oct 28): no lampposts; the back row clear of the stop lights, the lantern + the crossing\'s landing; the water bench at the crabapple facing the harbor; the framing maple moved back + THE CAB STAND at the front curb in front of it (above the dock); the cart left of the bigger compass; the hydrant at the left curb', () => {
+test('PROM — THE PROMENADE, FINAL (LOCKED Oct 28): no lampposts; the back row clear of the stop lights, the lantern + the crossing\'s landing; the water bench at the crabapple facing the harbor; the framing maple moved back + THE CAB STAND at the front curb in front of it (above the dock); the hydrant at the left curb', () => {
   for (const k of ['390x844', '402x874', '430x932']) {
     const { cam, L } = setup(k), P = (x, z, y = 0) => project(cam, x, y, z), sx = it => P(it.x, it.z)[0];
     const crown = t => cam.F * t.w / 2 / t.z;
@@ -2427,9 +2427,6 @@ test('PROM — THE PROMENADE, FINAL (LOCKED Oct 28): no lampposts; the back row 
     assert.ok(cb && cb.face === 'street' && cb.z === 38 && Math.abs(sx(cb) - sx(big)) < 6, `${k}: the cab stand in front of the maple`);
     assert.ok(P(cb.x, cb.z)[1] <= cam.dock.y - 8 && P(cb.x + cb.w / 2, cb.z)[0] < cam.W - 4, `${k}: the cab stand fully above the dock + on screen (${P(cb.x, cb.z)[1].toFixed(0)} vs ${cam.dock.y})`);
     assert.ok(sx(L.hydrant) < 0.06 * cam.W, `${k}: the hydrant at the left curb`);
-    // THE VENDOR CART (C4b: in the MIDDLE, RIGHT of the compass — between it + the cab stand): its left end clear of the ring
-    const ringR = sx(L.medallion) + cam.F * L.medallion.ring / L.medallion.z, cartL = P(L.cart.x - 1.3 * L.cart.scale, L.cart.z)[0], cartR = P(L.cart.x + 1.3 * L.cart.scale, L.cart.z)[0];
-    assert.ok(cartL >= ringR - 1 && cartR < P(L.cabStand.x - L.cabStand.w / 2, L.cabStand.z)[0] - 10, `${k}: the cart between the compass + the cab stand (${cartL.toFixed(0)}–${cartR.toFixed(0)} vs the ring ${ringR.toFixed(0)})`);
   }
 });
 test('8a — THE SEASON by the real date (Michigan), forced by &season=, the south shifted', () => {
@@ -2451,7 +2448,7 @@ test('8a — THE IMPLIED ROAD: one car a slot at most, on the clock (the same fo
 // ------------------------------------------------------------------ PART 8a: THE PROPS' ART (props.js) — every prop, season and look
 // draws with real colours (never NaN), and the shadows follow the rules: a cast shadow only in the sun, the contact shadow always
 test('8a — the props draw in every season + look with finite colours; cast shadows in the sun + (PROM) under the implied lamps at night, none under an overcast deck', async () => {
-  const { drawBench, drawBenchBack, drawCart, drawMedallion, propShadow } = await import('../js/screens/harbor/props.js');
+  const { drawBench, drawBenchBack, drawMedallion, propShadow } = await import('../js/screens/harbor/props.js');
   const { drawPlanter } = await import('../js/screens/harbor/props-garden.js');
   const { promenadeLayout } = await import('../js/core/harbor-promenade.js');
   const s = SIZES['402x874'], cam = cameraFor(s.W, s.H, { tag: s.tag, dock: s.dock }, s.safe), L = promenadeLayout(cam);
@@ -2466,7 +2463,7 @@ test('8a — the props draw in every season + look with finite colours; cast sha
   for (const season of ['spring', 'summer', 'autumn', 'winter']) for (const [name, T] of Object.entries(looks)) {
     const ctx = { season, phase: 0.5, lights: L.lamps.map(l => ({ x: l.x, z: l.z, kind: l.kind })), lampK: T.lamps || 0, snow: season === 'winter' ? 0.5 : 0 };
     const { o, x } = rec();
-    drawBench(x, cam, L.cabStand, T, ctx); drawBenchBack(x, cam, L.bench, T, ctx); drawCart(x, cam, L.cart, T, ctx); for (const p of L.planters) drawPlanter(x, cam, p, T, ctx); drawMedallion(x, cam, L.medallion, T, ctx);
+    drawBench(x, cam, L.cabStand, T, ctx); drawBenchBack(x, cam, L.bench, T, ctx); for (const p of L.planters) drawPlanter(x, cam, p, T, ctx); drawMedallion(x, cam, L.medallion, T, ctx);
     assert.deepEqual(o.bad, [], `${season} ${name}`);
     // the shadows: a bench's cast + contact = 2 soft fills in the sun AND at night (PROM: the implied lamps throw it up the screen); only
     // the contact one under an overcast deck
@@ -2795,13 +2792,13 @@ test("FP — THE BARBER POLE turns continuously: the same phase at 60 and 30 Hz,
 });
 
 // ---------------------------------------------------------------- FP2 — THE PROMENADE (the owner's tweaks: no red maple by the blade, no urn,
-// the medallion in the middle in front of the crossing + the cart left of it, the centrepiece's height cap, the bench + its crabapple left of
-// the cart's umbrella, no parked bus, the lantern's post on the far kerb, the crabapple's seasons, the framing maple's inside)
+// the medallion in the middle in front of the crossing, the centrepiece's height cap, the bench + its crabapple left of
+// the crossing, no parked bus, the lantern's post on the far kerb, the crabapple's seasons, the framing maple's inside)
 import { centrepieceCap, CENTRE_PAD, EVENT_CLEAR } from '../js/core/harbor-promenade.js';
 import { benchBox } from '../js/screens/harbor/props.js';
 import { FAR_KERB, drawLanternBody } from '../js/screens/harbor/road.js';
 import * as roadMod from '../js/screens/harbor/road.js';
-test("PF → PROM — THE FINAL LAYOUT: the inlay on the crossing's axis (no flanking lamps now), the bench + its crabapple just left of the crossing (the blade free), the cart LEFT of the inlay (PROM), the centrepiece's height cap, the corner clean", () => {
+test("PF → PROM — THE FINAL LAYOUT: the inlay on the crossing's axis (no flanking lamps now), the bench + its crabapple just left of the crossing (the blade free), the newsboy's stand right of the inlay, the centrepiece's height cap, the corner clean", () => {
   for (const k of ['390x844', '402x874', '430x932']) {
     const { s, cam, L } = setup(k), f = s.W / 402, P = (x, z, y = 0) => project(cam, x, y, z), sx = it => P(it.x, it.z)[0];
     const m = L.medallion, mx = sx(m), ring = cam.F * m.ring / m.z, bx = sx(L.bench);
@@ -2827,18 +2824,9 @@ test("PF → PROM — THE FINAL LAYOUT: the inlay on the crossing's axis (no fla
     const d = L.door, [w1] = P(L.speakeasy.x0 + L.speakeasy.shop.win[1], L.speakeasy.z0);
     assert.ok(mx - ring > d.x + d.w + 4 && mx - ring > w1, `${k}: the inlay clear of the door + the shop window`);
     assert.equal(L.planters.length, 0, `${k}: no urn`);
-    // FP3b — THE VENDOR SPOT (the owner, Oct 24): the cart at the FRONT CURB, just in front of the compass — on screen right of it, its
-    // body never over the inlay (the ring's width at the cart's counter row), its wheels above the dock, short of the framing maple's
-    // trunk; LIVE (drawn by the people on its schedule — core/harbor-routines.js#VENDOR), its handles on the right, its umbrella furled
-    assert.ok(L.cart.shown !== false && L.cart.live && L.cart.hand === -1 && L.cart.from === 'below', 'PROM: its handles on the LEFT; C4b: wheeled up from below the dock');
-    { const sc = L.cart.scale, [cxs, gy] = P(L.cart.x, L.cart.z), hw = cam.F * 1.3 * sc / L.cart.z, [, cy] = P(L.cart.x, L.cart.z, 1.92 * sc);
-      const [, ry0] = P(m.x, m.z + m.ring), [, ry1] = P(m.x, m.z - m.ring), ec = (ry0 + ry1) / 2, eh = (ry1 - ry0) / 2, dy = Math.min(1, Math.abs(Math.max(cy, Math.min(gy, ec)) - ec) / eh);
-      const ringR = mx + ring * Math.sqrt(Math.max(0, 1 - dy * dy)), maple = L.trees.find(t => t.big), mapleL = P(maple.x, maple.z)[0] - cam.F * 0.3 / maple.z;
-      // (C4b: the vendor spot RIGHT of the compass — its left end clear of the ring's right edge at its counter row)
-      assert.ok(cxs - hw > ringR - 1 * f, `${k}: the cart (its left end ${(cxs - hw).toFixed(1)}) clear of the inlay (${ringR.toFixed(1)})`);
-      assert.ok(gy < cam.dock.y - 8, `${k}: its wheels above the dock (${gy.toFixed(0)} vs ${cam.dock.y})`);
-      assert.ok(cxs + hw < mapleL - 4, `${k}: short of the maple's trunk`);
-      assert.ok(Math.abs(cxs - mx) < 80 * f, `${k}: in the middle, by the compass (${(mx - cxs).toFixed(0)} pt left of it)`); }
+    // THE SCHOOL-BOOK FIX (the owner, Dec 3): the evening vendor's stall is gone for good — its front-curb spot right of the compass is the newsboy's morning stand
+    assert.equal(L.cart, undefined, `${k}: no stall`);
+    { const [nx, ny] = P(L.newsSpot.x, L.newsSpot.z); assert.ok(nx > mx && ny < cam.dock.y - 8, `${k}: the newsboy’s stand right of the compass, above the dock (${nx.toFixed(0)}, ${ny.toFixed(0)})`); }
     // THE HEIGHT CAP: under the game blade's bottom and the wheel's hub (by CENTRE_PAD), a Christmas tree's height at least
     const bl = signSpots(L).find(sp => sp.id === 'n-blade'), nb = bl.rect.y + bl.rect.h, hub = P(L.wheel.x, L.wheel.z, L.wheel.y)[1];
     const cap = centrepieceCap(cam, m, [nb, hub]), [, top] = P(m.x, m.z, cap);
@@ -3156,7 +3144,7 @@ test('PF — THE CENTREPIECE\'s state: cleaned (the rig on with a piece, its col
   // the level: with the street lamps (by day nothing), × k; off → 0
   assert.equal(rigLevel(a, 0), 0); assert.equal(rigLevel(a, 1), 1); assert.equal(rigLevel(a, 0.5), 0.5);
   assert.equal(rigLevel(b, 1), 0); assert.equal(rigLevel(c, 1), 2); assert.equal(rigLevel(null, 1), 0);
-  assert.ok(centreActive(a) && !centreActive(c) && !centreActive(null), 'an EVENT = a piece standing there (8b: the cart stops short)');
+  assert.ok(centreActive(a) && !centreActive(c) && !centreActive(null), 'an EVENT = a piece standing there (8b: the walkers go round)');
 });
 test('PF — the centrepiece\'s sprite box holds the inlay + the piece\'s height; THE TEST PIECE stands within the cap on every phone', async () => {
   const { TEST_PIECE } = await import('../js/screens/harbor/props-test.js');

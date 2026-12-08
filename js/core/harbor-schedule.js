@@ -80,8 +80,6 @@ export const SCHEDULE = Object.freeze([
     knobs: { lead: 14, trail: 16 }, conflicts: ['traffic.front'] },
   { id: 'party.bench', trigger: 'event', status: 'live', src: 'core/harbor-streetparty.js', what: 'DANCERS ON THE BENCH: in a break up to three climb onto the cab stand\'s bench', conflicts: ['cabstand'] },
   { id: 'party.conga', trigger: 'event', status: 'live', src: 'core/harbor-streetparty.js#congaPlan', what: 'THE BIG CONGA: in a conga break a long line in from the right edge, across the whole promenade + off the left' },
-  { id: 'cart.party', trigger: 'clock', status: 'live', src: 'core/harbor-routines.js#cartEvening', what: 'the chestnut cart PACKS UP before the party\'s crowd on a party night (any other night: VENDOR.to)',
-    knobs: { partyTo: 20.4 } },
   // ---- PART 10 — THE FIREWORKS (core/harbor-fireworks.js + screens/harbor/fireworks.js; the owner, Oct 31 5:02 pm): EVERY night. at: the
   // local hour (or once properly dark — the sun at darkEl° — if later: a summer twilight); latest: no show starts after it; gap: the
   // minutes kept clear round a legendary / a raid / the ghost ship (s — the show WAITS for them); dur: the show's length range (s);
@@ -321,13 +319,6 @@ export const SCHEDULE = Object.freeze([
       // (&force=dance: a circle every 5 minutes, any night)
       force: { slot: 300, start: 8, len: 240 },
     } },
-  { id: 'cart', trigger: 'clock', status: 'live', src: 'core/harbor-routines.js#cartEvening', what: 'THE CHESTNUT CART: the cold months’ evenings (`months`), wheeled in at `from` (± `jitter` h), packed up at `to` (a party night: cart.party)',
-    knobs: {
-      months: [10, 11, 12, 1, 2, 3],
-      from: 18.5,
-      to: 21.5,
-      jitter: 0.18,   // (the cart's evening, local hours; ± up to ~11 min a day)
-    } },
   { id: 'parade', trigger: 'calendar', status: 'live', src: 'core/harbor-parade.js#paradeWindow', what: 'THE THANKSGIVING PARADE: the fourth Thursday at `from` (local), `len` s long',
     knobs: { from: 9.0, len: 2.4 * 3600 } },
   { id: 'tower', trigger: 'calendar', status: 'live', src: 'core/harbor-tower.js#towerAt', what: 'THE CONSTRUCTION TOWER’s year: the implosion the 3rd Sunday of April, announced `announceDays` before, rubble `rubbleDays`, rising from `rise` [month, day], topping `top`, finishing `finish`, the crane off `craneOff`, the GRAND OPENING at `openH`',
@@ -374,8 +365,8 @@ export const SCHEDULE = Object.freeze([
       { id: 'morning', from: 9.25, to: 11.5, n: [4.3, 5.4], mix: { bench: 3, water: 3.4, couple: 2.5, dogwalker: 1.5, window: 2, meet: 2.6, busrider: 1.5, stroller: 0.8, customer: 0.3, newsboy: 0.5 } },
       { id: 'midday', from: 11.5, to: 14, n: [5.8, 6.1], mix: { lunch: 4, bench: 1.2, couple: 2.5, water: 2.8, meet: 3, window: 1.6, busrider: 1.2, stroller: 0.8, brisk: 0.5, customer: 0.3 } },
       { id: 'afternoon', from: 14, to: 16.25, n: [4.1, 5.4], mix: { bench: 3, water: 3.4, couple: 2.5, skyline: 1, dogwalker: 1.5, window: 1.4, meet: 2.6, busrider: 1.2, newsboy: 0.6, stroller: 0.8, customer: 0.3 } },
-      { id: 'homeward', from: 16.25, to: 18.5, n: [5.1, 4.6], mix: { busrider: 3.5, homeward: 1.2, couple: 2, bench: 2, water: 1.5, cart: 1.5, meet: 1.5, dogwalker: 1, stroller: 0.6, customer: 0.2 } },
-      { id: 'evening', from: 18.5, to: 22, n: [2.5, 3.3], mix: { couple: 3, water: 2, skyline: 1.4, stargazer: 1.5, dogwalker: 1.5, cart: 2, bench: 1.5, meet: 1, stroller: 0.6, jogger: 0.25 } },
+      { id: 'homeward', from: 16.25, to: 18.5, n: [5.1, 4.6], mix: { busrider: 3.5, homeward: 1.2, couple: 2, bench: 2, water: 1.5, meet: 1.5, dogwalker: 1, stroller: 0.6, customer: 0.2 } },
+      { id: 'evening', from: 18.5, to: 22, n: [2.5, 3.3], mix: { couple: 3, water: 2, skyline: 1.4, stargazer: 1.5, dogwalker: 1.5, bench: 1.5, meet: 1, stroller: 0.6, jogger: 0.25 } },
       { id: 'late', from: 22, to: 24, n: [2.3, 3.1], mix: { couple: 2, water: 1.5, skyline: 1, lone: 1.5, stargazer: 1, bench: 0.8, straggler: 0.4 } },
       { id: 'night', from: 24, to: 26, n: [1.3, 1.9], mix: { lone: 2, couple: 1, straggler: 0.6, water: 0.5 } },
       ],

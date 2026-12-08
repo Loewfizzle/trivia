@@ -326,6 +326,7 @@ export function startGame(gameId, settings, { quick = false, solo = false, inPla
   return starting.hold(state.code, startGameNow(gameId, settings, kind), () => startOf(kind === 'solo' ? 's' : kind === 'inplace' ? 'r' : kind ? 'q' : '').len);
 }
 async function startGameNow(gameId, settings, quick = false) {
+  globalThis.__nsHandoff = { at: performance.now(), why: `game ${gameId}` };   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: the city's gaps from here are the opening's, never a stall — core/handoff.js)
   lazyImport(import('./games/preload.js'), './games/preload.js').then(P => P.wireGame(gameId)).catch(() => {});   // (FRIENDS C — THE SLOW-3G START: its whole graph at once)
   const mod = await loadGame(gameId).catch(() => null);   // (SHELL 2.0 B1 — THE LAZY LOGIC: the cartridge loads on the host's tap; FRIENDS C: its whole graph at once)
   if (!mod) return false;
@@ -402,6 +403,7 @@ export function playSolo(gameId, { settings = null } = {}) {   // (PD-6: setting
 }
 const until = (fn, ms) => new Promise(res => { if (fn()) { res(true); return; } let off = null; const t = setTimeout(() => { if (off) off(); res(false); }, ms); off = subscribe(() => { if (fn()) { clearTimeout(t); if (off) off(); res(true); } }); });
 async function playSoloNow(gameId, settings) {
+  globalThis.__nsHandoff = { at: performance.now(), why: `solo ${gameId}` };   // (THE SCHOOL-BOOK FIX — THE HAND-OFF)
   const prof = loadProfile();
   if (!prof || !prof.name) { setState({ view: 'setup', setupMode: 'solo', setupGame: gameId, setupSolo: settings || null }); return false; }   // (PD-6: the button's mode rides along)
   if (!isPlayable(gameId)) { toast('COMING SOON', 'info'); return false; }

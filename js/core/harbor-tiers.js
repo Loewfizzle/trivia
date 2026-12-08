@@ -123,10 +123,11 @@ export function budgetDpr(W, H, want, tier = 2) {
  *  (THE ONE DAY LINE) — it was 14 days; the next day the phone tries its own tier again. → the record | null. PURE. */
 export function tierHeld(m, now) { return m && Number.isInteger(m.t) && m.t >= 0 && m.t <= 2 && m.at > 0 && m.at <= now + 60e3 && turnDay(m.at) === turnDay(now) ? m : null; }
 /** a long frame's KNOWN cause that is not the phone's speed ('' = none — it counts): s = { sinceReturn (ms since the page came back), show (a sky show started
- *  within SHOW_MS), build (ms since a re-fit laid the city out), free (the page's own timers ran through it: the phone held the frames) } */
+ *  within SHOW_MS), build (ms since a re-fit laid the city out), free (the page's own timers ran through it: the phone held the frames),
+ *  handoff (THE SCHOOL-BOOK FIX: a game / daily opening over the city — core/handoff.js) } */
 export const RETURN_MS = 8000, SHOW_MS = 10000, BUILD_MS = 1500;
 export function stallCause(s) {
-  return s.sinceReturn < RETURN_MS ? 'a return from hiding' : s.show ? 'a sky show starting' : s.build < BUILD_MS ? 'a re-fit of the city' : s.free ? 'the phone held the frames (the page was free)' : '';
+  return s.handoff ? 'a game / daily opening (the hand-off)' : s.sinceReturn < RETURN_MS ? 'a return from hiding' : s.show ? 'a sky show starting' : s.build < BUILD_MS ? 'a re-fit of the city' : s.free ? 'the phone held the frames (the page was free)' : '';
 }
 /** the knob's value at a tier (clamped 0..2; an unknown tier = 2) */
 export function tierVal(key, tier = 2) {

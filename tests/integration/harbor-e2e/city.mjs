@@ -1497,3 +1497,106 @@ G('streetparty', async () => {
     ok(!pp.members.some(m => m.sp) && !(pp.party && pp.party.crowd), `A THURSDAY: no street party (${pp.members.filter(m => m.sp).length})`);
     await Q.ctx.close(); }
 });
+
+// ================================================================ THE SCHOOL-BOOK FIX (Dec 8 2026 — docs/harbor.md "THE SCHOOL-BOOK FIX")
+// THE HAND-OFF (core/handoff.js): a game / daily opening is never a city stall — the FREEFALL daily opened over the city with its run module SLOW and
+// BUSY (held 1.5 s on the wire, then 1.9 s of evaluation — a school Chromebook's load) → no STALL row, the quiet count 'stall-handoff' + 1; the same
+// busy stretch with the city in front (nothing opening) is still a STALL.
+G('handoff', async () => {
+  const BUSY = 'const __sbT = performance.now(); while (performance.now() - __sbT < 1900);\n';
+  const O = await open({ slot: 'ho', qs: NIGHT, view: [390, 844], intercept: u => (/\/js\/games\/freefall\/daily-run\.js/.test(u) ? { delay: 1500 } : null) });
+  const p = O.page;
+  await waitFor(p, '!!window.__district.harbor() && window.__district.harbor().shown', 'the reveal', 30000);
+  await sleep(4000);
+  const q0 = await ev(p, "import('/js/errlog.js').then(m => m.quietCounts()['stall-handoff'] || 0)");
+  const stalls = () => ev(p, "import('/js/errlog.js').then(m => m.recentErrors().filter(e => /the city stalled/.test(e.message || e.msg || e.text || JSON.stringify(e))).length)");
+  const s0 = await stalls();
+  // the opening: the tap's mark (screens/daily.js#openRun) + a busy main thread while the run loads (the module held on the wire, then a 1.9 s block)
+  await ev(p, `(() => { import('/js/store.js').then(m => m.setState({ daily: { v: 'run', id: 'freefall' } })); setTimeout(() => { ${BUSY} }, 600); })()`);
+  await waitFor(p, "import('/js/errlog.js').then(m => (m.quietCounts()['stall-handoff'] || 0) > " + q0 + ')', 'the hand-off counted', 15000).catch(() => {});
+  await sleep(2500);
+  const q1 = await ev(p, "import('/js/errlog.js').then(m => m.quietCounts()['stall-handoff'] || 0)"), s1 = await stalls();
+  const notes = await ev(p, "(window.__district.harbor().loadLog.rows || []).filter(r => /the hand-off, no stall/.test(r.msg)).map(r => r.msg)");
+  log(`THE HAND-OFF: quiet ${q0} → ${q1}, stall rows ${s0} → ${s1}; ${notes.join(' | ') || 'no note'}`);
+  ok(q1 === q0 + 1, `THE HAND-OFF: the FREEFALL daily opening over the city (its load slow + busy) — the quiet count 'stall-handoff' + 1 (${q0} → ${q1})`);
+  ok(s1 === s0, `THE HAND-OFF: no STALL row for the opening (${s0} → ${s1})`);
+  ok(notes.length >= 1, 'THE HAND-OFF: the load log names it (the gap, the daily, "no stall")');
+  await O.ctx.close();
+  // the control: the city in front, nothing opening — the same busy stretch IS a stall (the row goes out as today)
+  const C = await open({ slot: 'hc', qs: NIGHT, view: [390, 844] });
+  await waitFor(C.page, '!!window.__district.harbor() && window.__district.harbor().shown', 'the control: the reveal', 30000);
+  await sleep(4000);
+  const c0 = await ev(C.page, "import('/js/errlog.js').then(m => m.recentErrors().filter(e => /the city stalled/.test(JSON.stringify(e))).length)");
+  await ev(C.page, `setTimeout(() => { ${BUSY} }, 50)`);
+  await waitFor(C.page, "import('/js/errlog.js').then(m => m.recentErrors().some(e => /the city stalled/.test(JSON.stringify(e))))", 'the control: a real stall reported', 12000).catch(() => {});
+  const c1 = await ev(C.page, "import('/js/errlog.js').then(m => m.recentErrors().filter(e => /the city stalled/.test(JSON.stringify(e))).length)"), cq = await ev(C.page, "import('/js/errlog.js').then(m => m.quietCounts()['stall-handoff'] || 0)");
+  ok(c1 === c0 + 1 && cq === 0, `THE HAND-OFF's control: a busy gap with the city in front still reports as a STALL (${c0} → ${c1}; hand-off count ${cq})`);
+  await C.ctx.close();
+});
+
+// THE SCHOOL CHROMEBOOK (1517 × 852 @ 0.9, 2 cores, 4 GB, CPU 4×, a December afternoon — Christmas on): NEVER REVEAL UNBAKED + A RE-FIT IN STEPS — the
+// city reveals with its first bake in, and a maximise (→ 1366 × 768) leaves no gap ≥ 1.5 s (the full profile: tests/integration/school-book.mjs)
+G('schoolbook', async () => {
+  const init = { fn: () => { try { Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => 2, configurable: true }); Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 4, configurable: true }); } catch { /* fine */ }
+    const W = window.__sbk = { gaps: [] }; let last = 0; const raf = window.requestAnimationFrame.bind(window); const tick = t => { if (last) W.gaps.push([t, t - last]); last = t; raf(tick); }; raf(tick); }, arg: null };
+  const O = await open({ slot: 'sb', qs: `when=2026-12-08T13:59${GR}&weakdev=1`, view: [1517, 852], dpr: 0.9, init, cpu: 4, wait: false });
+  const p = O.page;
+  await waitFor(p, '!!window.__district.harbor() && window.__district.harbor().shown', 'the reveal', 60000);
+  const hb = await ev(p, 'window.__district.harbor()'), rv = (hb.loadLog.rows || []).find(r => r.kind === 'reveal');
+  log(`THE SCHOOL CHROMEBOOK: ${rv ? rv.msg : '?'} · bakes ${hb.bakes}`);
+  ok(rv && !/still waiting for[^·]*the bake/.test(rv.msg) && hb.bakes >= 1, `NEVER REVEAL UNBAKED: the city revealed with its first bake in (${rv ? rv.msg.slice(0, 120) : 'no reveal row'} · bakes ${hb.bakes})`);
+  ok(!(hb.loadLog.rows || []).some(r => /THE HARD CEILING/.test(r.msg)), 'NEVER REVEAL UNBAKED: not by the hard ceiling');
+  await sleep(6000);
+  const t = await ev(p, 'performance.now()');
+  await p.setViewport({ width: 1366, height: 768, deviceScaleFactor: 0.9 });
+  await sleep(12000);
+  const g = await ev(p, `window.__sbk.gaps.filter(x => x[0] > ${t}).reduce((m, x) => Math.max(m, x[1]), 0)`);
+  const steps = await ev(p, "(window.__district.harbor().loadLog.rows || []).filter(r => /a re-fit in steps/.test(r.msg)).length");
+  log(`THE SCHOOL CHROMEBOOK's maximise: the longest frame ${Math.round(g)} ms · prime steps ${steps}`);
+  ok(steps === 2, `A RE-FIT IN STEPS: the resize primed in two frames of its own (${steps})`);
+  okT(g < 1500, `A RE-FIT IN STEPS: no gap ≥ 1.5 s through the maximise at 4× (the longest ${Math.round(g)} ms; one task was 4.2 s at 6×)`);
+  await O.ctx.close();
+});
+
+// THE SCHOOL-BOOK FIX — the evening vendor's wheeled stall is GONE FOR GOOD (the owner, Dec 3): never drawn — a cold-month party night at its old
+// hours (7:30 pm), Halloween night, Christmas week, a summer evening, a morning (the newsboy's stand keeps its spot) — no stall, no vendor, nobody at it
+G('nostall', async () => {
+  for (const [name, when] of [['a December party night 7:30 pm', '2026-12-12T19:30'], ['Halloween night', '2026-10-31T20:15'], ['a January evening', '2027-01-14T19:00'], ['a July evening', '2026-07-16T19:30'], ['a morning', '2026-11-10T07:40']]) {
+    const Q = await open({ slot: 'ns', qs: `when=${when}${GR}`, view: [402, 874] });
+    await waitFor(Q.page, '!!window.__district.harbor() && window.__district.harbor().shown && !!window.__district.harbor().people', `${name}: up`, 30000);
+    await sleep(2500);
+    const r = await ev(Q.page, `(() => { const h = window.__district.harbor(), pp = h.people || {}; return { kinds: [...new Set((pp.members || []).map(m => m.kind))], cart: 'cart' in pp, prom: Object.keys(h.promenade || {}), news: !!(h.promenade || {}).news }; })()`);
+    ok(!r.cart && !r.kinds.includes('vendor') && !r.kinds.includes('cart') && !r.prom.includes('cart') && r.news, `NO STALL, EVER — ${name}: no stall, no vendor, nobody at it (kinds: ${r.kinds.join(', ') || 'none'}; the newsboy's spot kept: ${r.news})`);
+    await Q.ctx.close();
+  }
+});
+
+// THE SCHOOL-BOOK FIX — A RETURN SHOWS EVERY CHRISTMAS PIECE IN ITS FIRST FRAME (the owner, Dec 3: the tree faded in after the city was up): the page hidden
+// (AWAY, LIGHT frees the pictures) and back — day + night — the FIRST frame after the held picture lets go has the tree (its four looks), the presents
+// + the bows in, the tree fully in (no fade), the strings' lights
+G('xmasback', async () => {
+  const VIS = v => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (v ? 'visible' : 'hidden') }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => !v }); document.dispatchEvent(new Event('visibilitychange')); };
+  const P = 'window.__district.harbor()', X = `${P}.xprom`;
+  for (const [name, when] of [['night', '2026-12-22T20:30'], ['day', '2026-12-22T13:00']]) {
+    const Q = await open({ slot: `xb${name[0]}`, qs: `when=${when}${GR}&wx=clear`, view: [402, 874] }), p = Q.page;
+    await waitFor(p, `${P} && ${P}.shown && ${X} && ${X}.pics.includes('full') && ${X}.in === 1 && ${X}.bows`, `${name}: the tree up + in`, 40000);
+    await sleep(1500);
+    const before = await ev(p, X);
+    await p.evaluate(VIS, false); await sleep(2500);
+    const hid = await ev(p, X);
+    ok(hid.pics.length === 0, `${name}: hidden — AWAY, LIGHT keeps none of the Christmas pictures (0 MB kept; ${hid.pics.join(',') || 'none'})`);
+    await p.evaluate(Xs => {
+      window.__xb = { frames: [], t0: performance.now(), done: false };
+      const tick = () => { const a = window.__district.away(), x = window.__district.harbor().xprom, B = window.__xb; B.frames.push({ hold: !!(a && a.hold), pics: x.pics.slice(), in: x.in, gifts: x.gifts, bows: x.bows });
+        if (!(a && a.hold) && B.frames.length > 2) { B.done = true; return; } if (performance.now() - B.t0 < 12000) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }, X);
+    await p.evaluate(VIS, true);
+    await waitFor(p, 'window.__xb.done || performance.now() - window.__xb.t0 > 11500', `${name}: back`, 15000);
+    const B = await ev(p, 'window.__xb'), first = B.frames.find((f, i) => i > 0 && !f.hold) || B.frames[B.frames.length - 1];
+    const looks = ['day', 'gold', 'night', 'full'].every(n => first.pics.includes(n));
+    log(`THE RETURN (${name}): ${B.frames.length} frames — the first after the hold: pics ${first.pics.join(',')} · in ${first.in} · gifts ${first.gifts} · bows ${first.bows} (before: ${before.pics.join(',')}, gifts ${before.gifts}, bows ${before.bows})`);
+    ok(looks && first.in === 1 && first.gifts === before.gifts && (first.gifts === 0 || first.pics.includes('gifts')) && first.bows === before.bows, `A RETURN (${name}): the first frame after the held picture has the tree in full (its looks, no fade-in), the presents + the bows (${first.pics.join(',')} · in ${first.in})`);
+    await Q.ctx.close();
+  }
+});

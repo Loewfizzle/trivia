@@ -75,11 +75,16 @@ export function createXmasProm() {
   const P = Object.create(null);                            // the pictures by name
   const busy = new Set(), failed = new Map();
   let M = null, size = '', giftN = -1, dead = false, E = null, gen = 0, bowKey = 0, fade0 = 0, tw = [], glow = null, gleamCv = null, awayHid = false;
+  // THE SCHOOL-BOOK FIX — A RETURN SHOWS EVERY PIECE IN ITS FIRST FRAME (the owner, Dec 3): the pictures this frame wants (wantNow) + a return's cut —
+  // the art is fetched again under the held picture (AWAY, LIGHT keeps none of it: 0 MB kept), the scene's hold waits for backReady(), and a piece
+  // that came back under the hold shows at once (cutBack: no 0.9 s fade-in, no pop after the city is up)
+  const wantNow = new Set(); let cutBack = false;
   const stat = { drawn: 0, level: 0, k: 0, gifts: 0, pics: 0, lights: {}, rect: null, wet: 0, bows: false };
   const item = { z: 0, draw: c => drawTree(c) }, items = [item], none = [];
 
   // ---- the art: what shows now is fetched once; a hidden page keeps none of it (AWAY, LIGHT) — the return fetches it again, under the held picture
   function want(name, file, box = null) {
+    wantNow.add(name);
     if (P[name] || busy.has(name) || dead || awayHid) return;
     const f = failed.get(name); if (f && performance.now() - f < 8000) return;
     busy.add(name); const g = gen;
@@ -87,7 +92,7 @@ export function createXmasProm() {
   }
   const free = n => { if (P[n]) { drop(P[n]); delete P[n]; } };
   function freeAll() { gen++; busy.clear(); for (const n of Object.keys(P)) free(n); giftN = -1; for (const k of Object.keys(lit)) { if (lit[k].cv) freeCanvases(lit[k].cv); if (lit[k].prev) freeCanvases(lit[k].prev); delete lit[k]; } bowKey++; }
-  const onVis = () => { const h = document.visibilityState === 'hidden'; if (h === awayHid) return; awayHid = h; if (h) freeAll(); };
+  const onVis = () => { const h = document.visibilityState === 'hidden'; if (h === awayHid) return; awayHid = h; if (h) freeAll(); else cutBack = true; };
   document.addEventListener('visibilitychange', onVis);
 
   function bakeGlows() {
@@ -107,6 +112,7 @@ export function createXmasProm() {
   function frame(e) {
     E = e;
     if (dead || awayHid || !e.prom || !e.L || !e.L.medallion) { if (!e.prom && stat.pics) { freeAll(); stat.pics = 0; } return; }
+    wantNow.clear();
     const sz = e.tier === 0 ? 'lo' : 'hi';
     if (sz !== size) { if (size) freeAll(); size = sz; }
     if (!M) { if (!busy.has('meta') && !(failed.get('meta') && performance.now() - failed.get('meta') < 8000)) { busy.add('meta'); loadMeta().then(m => { busy.delete('meta'); M = m; pickTwinkles(); }, () => { busy.delete('meta'); failed.set('meta', performance.now()); }); } return; }
@@ -124,7 +130,7 @@ export function createXmasProm() {
     if (g > 0) { const w = Math.round(M.gift.w * k) * 4, h = Math.round(M.gift.h * k); want('gifts', `gifts-${sz}.webp`, [0, (Math.max(1, Math.min(M.gift.n, g)) - 1) * h, w, h]); }
     if (q.bows && !OFF.bows) { want('bowD', 'bow-day.webp'); want('bowN', 'bow-night.webp'); } else { if (P.bowD || P.bowN) bowKey++; free('bowD'); free('bowN'); }
     stat.bows = !!(P.bowD && P.bowN);
-    if (treeIn()) { if (!fade0) fade0 = e.t; } else fade0 = 0;
+    if (treeIn()) { if (!fade0) fade0 = cutBack ? e.t - 1 : e.t; cutBack = false; } else fade0 = 0;
     stat.level = +Lt.level.toFixed(2); stat.k = +Lt.k.toFixed(2); stat.gifts = g; stat.wet = e.wet;
   }
   const treeIn = () => !!(P.day && P.night && P.gold && P.full);
@@ -247,7 +253,9 @@ export function createXmasProm() {
     /** the near pass's piece (people.js's extras), depth-sorted at the tree's foot */
     items(e2) { const e = E; if (!e || !e.prom || !e.prom.tree || !M || awayHid || (!treeIn() && !P.gifts)) return none; item.z = e.L.medallion.z; return items; },
     ready: () => treeIn(),
-    debug: () => ({ ...stat, size, pics: Object.keys(P), off: OFF, meta: !!M, twinkles: tw.length }),
+    /** THE SCHOOL-BOOK FIX: every picture this frame wants is in (a failed one never holds it) — the return's held picture waits for it */
+    backReady: () => { if (dead || !E || !E.prom) return true; if (awayHid) return false; if (!M) return !!failed.get('meta'); for (const n of wantNow) if (!P[n] && !failed.get(n)) return false; return true; },
+    debug: () => ({ ...stat, size, pics: Object.keys(P), in: fade0 && E ? +Math.min(1, Math.max(0, (E.t - fade0) / 0.9)).toFixed(2) : 0, off: OFF, meta: !!M, twinkles: tw.length }),
     free: freeAll,
     destroy() { dead = true; document.removeEventListener('visibilitychange', onVis); freeAll(); if (glow) freeCanvases(...Object.values(glow)); if (gleamCv) freeCanvases(gleamCv); glow = gleamCv = null; M = null; },
   };

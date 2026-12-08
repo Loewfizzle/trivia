@@ -237,14 +237,16 @@ html.nd-nohalo .nd-c2 .nd-sign .nd-tag.nd-tag { text-shadow: 0 0 10px rgba(3, 3,
 .nd-shelf-row .sh-row-ic svg.nd-shelf-mark, .rc-game .rc-game-ic svg.nd-shelf-mark { width: 40px; height: 40px; stroke-width: 7; }
 .nd-shelf-row .sh-row-l b { font-family: var(--font-display); letter-spacing: 0.08em; }
 .nd-shelf-row .sh-row-l small { font-family: var(--font-num); letter-spacing: 0.08em; }
-/* THE CITY POLISH PASS — THE CONTROLLER MARK (ui/components.js ICONS.pad — the ONE svg): a thin neon line gamepad after a game's name, in its
-   row's own colour with the row icons' soft static glow (~18 pt, on the name's cap height); the shelf's footer line = its legend. No pill. */
-.nd-pad-mark { display: inline-block; width: 18px; height: 18px; margin-left: 8px; vertical-align: -3px; color: var(--ic, #9fe9ff); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ic, #5fe3ff) 55%, transparent)); }
+/* THE CITY POLISH PASS — THE CONTROLLER MARK (ui/components.js ICONS.pad — the ONE svg): a thin neon line gamepad after a game's name, with the
+   row icons' soft static glow (~18 pt, on the name's cap height); the shelf's footer line = its legend. No pill.
+   THE SCHOOL-BOOK FIX (the owner, Dec 2): ONE LIGHT BLUE (--pad-mark, the #9fe9ff family) in BOTH looks, everywhere it shows — the PLAY rows, the
+   legend, the game cards' meta — never the row's accent (the night look's rows turned it pink beside the legend's blue) */
+.nd-pad-mark { --pad-mark: #9fe9ff; display: inline-block; width: 18px; height: 18px; margin-left: 8px; vertical-align: -3px; color: var(--pad-mark); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--pad-mark) 55%, transparent)); }
 .nd-pad-mark svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .nd-shelf-foot { margin-bottom: 6px; }
 .nd-shelf-pad { display: flex; align-items: flex-start; gap: 9px; --ic: #9fe9ff; }
 .nd-shelf-pad .nd-pad-mark { flex: none; margin: 0; vertical-align: 0; }
-.nd-pv-meta .nd-pad-mark { width: 16px; height: 16px; margin-left: 8px; vertical-align: -4px; color: var(--acc, #9fe9ff); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--acc, #5fe3ff) 55%, transparent)); }
+.nd-pv-meta .nd-pad-mark { width: 16px; height: 16px; margin-left: 8px; vertical-align: -4px; }   /* (the colour + glow: .nd-pad-mark's ONE light blue) */
 
 /* ---- small sign (lobby header) ---- */
 /* a lit sign's rare flicker (lobby.js toggles .off on one letter, like the title does with .on) */

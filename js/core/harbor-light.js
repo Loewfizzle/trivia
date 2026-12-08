@@ -112,16 +112,16 @@ export function cabLamp(L) {
 // ---- THE POOLS (the ground at night)
 // the lamps' light per unit of T.lamps: the tall street lamps a clean cool white, the globes warm, the speakeasy's spill amber
 // FP — THE NIGHT LIGHT PLAN (the re-layout): cool pools under the two tall curb lamps (the back row, the road's edge, the bench), warm
-// pools from the two corner globes across the front of the open floor, the speakeasy's warm spill in front of it, the cart's
-// string-light glow round the cart, the medallion where they overlap; dim (never black) between, no haze
+// pools from the two corner globes across the front of the open floor, the speakeasy's warm spill in front of it,
+// the medallion where they overlap; dim (never black) between, no haze
 // (FP2 — CRISP LIGHTS: the barber pole's cool LED light LANDS on the cobbles at its foot — a small cool pool, baked like the rest)
-export const LIGHT = Object.freeze({ tall: [150, 162, 184], globe: [236, 166, 88], spill: [196, 120, 54], cart: [226, 150, 70], pole: [140, 158, 200], hidden: [226, 156, 84], implied: [228, 164, 96] });
+export const LIGHT = Object.freeze({ tall: [150, 162, 184], globe: [236, 166, 88], spill: [196, 120, 54], pole: [140, 158, 200], hidden: [226, 156, 84], implied: [228, 164, 96] });
 // PF — THE LAMPS RE-THOUGHT (the final layout: the tall pair flanking the crossing, the globes at the front corners): wider pools so
 // the promenade reads EVERYWHERE people will walk, wait or line up (the bench, the inlay between the flanking lamps — ~0.55 of a
 // lamp's heart on its ring, the door's approach, the lobby line along the shopfront toward the bottom-left corner), dim (never black)
 // between; the tall pair a touch lower each (TALL_K) where their pools overlap on the curb. (tall 10.5 → 13.5, globe 7.6 → 9.5, the
 // speakeasy's spill 4.2 → 5.2 — the shopfront's line). Room left for 8b / holiday lights: the centre's rig.
-export const REACH = Object.freeze({ tall: 13.5, globe: 9.5, spill: 5.2, cart: 6, pole: 2.6, hidden: 7.5, implied: 17 });
+export const REACH = Object.freeze({ tall: 13.5, globe: 9.5, spill: 5.2, pole: 2.6, hidden: 7.5, implied: 17 });
 
 // PROM — THE IMPLIED LAMPS (the owner, Oct 28 — LOCKED: "no lampposts"): street lamps on OUR side of the front street, below the screen
 // (core/harbor-promenade.js#IMPLIED), never drawn. Their light on the ground at (x, z) for a lamp s: a cone fanning out from the lamp —
@@ -145,8 +145,8 @@ function speakSpill(L) {
   return [{ x: s.x0 + (s.door.u0 + s.door.u1) / 2, z, kind: 'spill', k: 0.95 * sk }, { x: s.x0 + (s.shop.win[0] + s.shop.win[1]) / 2, z, kind: 'spill', k: 0.5 * sk },
     ...(s.shop && s.shop.pole ? [{ x: s.x0 + s.shop.pole.u, z: s.z0 - 0.8, kind: 'pole', k: 0.6 }] : [])];
 }
-/** every light that pools on the ground: the lamps, the speakeasy's spill, the cart */
-export const lightSources = L => [...(NEW() ? [] : L.lamps).map(l => ({ x: l.x, z: l.z, kind: 'implied', k: 1, implied: true })), ...speakSpill(L), ...(L.cart && L.cart.shown !== false && !L.cart.live ? [{ x: L.cart.x, z: L.cart.z - 0.4, kind: 'cart', k: 0.62 }] : []), ...hiddenLamps(L).map(h => ({ x: h.x + h.pool.dx, z: h.z + h.pool.dz, kind: 'hidden', k: h.pool.k }))];   // (FP3b: the live cart lays its own pool — people.js; POL4: the hidden lamp's pool, its heart a little toward the tree — the lamp itself is behind the blade, its light falls forward + right)
+/** every light that pools on the ground: the lamps, the speakeasy's spill */
+export const lightSources = L => [...(NEW() ? [] : L.lamps).map(l => ({ x: l.x, z: l.z, kind: 'implied', k: 1, implied: true })), ...speakSpill(L), ...hiddenLamps(L).map(h => ({ x: h.x + h.pool.dx, z: h.z + h.pool.dz, kind: 'hidden', k: h.pool.k }))];   // (POL4: the hidden lamp's pool, its heart a little toward the tree — the lamp itself is behind the blade, its light falls forward + right)
 /** the light on the ground at (x, z) at night — every lamp's pool (overlapping: every path lit, the shadows between dim) + the
  *  speakeasy's spill; null by day (T.lamps 0) */
 export function lightField(L, T) {
@@ -254,7 +254,7 @@ export function treeLamps(ctx, t) {
     // (PROM: the implied lamps light a crown from the FRONT + below — the nearer ones only, each a far light: `fall` long)
     if (l.kind === 'implied') { if (Math.abs(l.x - t.x) < 11) out.push({ x: l.x - t.x, y: l.h ?? 5.6, w: -(l.z - t.z), col: TREE_LAMP.implied.col, k: TREE_LAMP.implied.k, fall: TREE_LAMP.implied.fall }); continue; }
     if (Math.abs(l.x - t.x) > 10 || Math.abs(l.z - t.z) > 14) continue;
-    const w = -(l.z - t.z), P = TREE_LAMP.globe;   // (the speakeasy's spill, the pole, the cart: a low warm light like the old globe's)
+    const w = -(l.z - t.z), P = TREE_LAMP.globe;   // (the speakeasy's spill, the pole: a low warm light like the old globe's)
     // (C4b: the cab lamp on the maple — its depth offset compressed (wK) + a little lower (y): seen from 5 u in front, every leaf on the
     // crown's right was the same distance from it — a flat half; nearer + lower, the LOWER RIGHT catches it and it falls off up + left)
     if (l.kind === 'hidden') { const H = l.cab ? TREE_LAMP.cab : TREE_LAMP.hidden; out.push({ x: l.x - t.x, y: l.h + (H.y || 0), w: w * (H.wK || 1), col: H.col, k: H.k, fall: H.fall }); continue; }

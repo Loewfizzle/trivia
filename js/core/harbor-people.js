@@ -1,6 +1,6 @@
 // CITY 2.0 — THE HARBOR, PART 8P: THE PEOPLE (PURE — tested in tests/harbor-people.test.mjs; drawn by screens/harbor/people.js +
 // folk.js). The owner's "8b PEOPLE — DECIDED": GUIDED FREE WILL — a small walkable map of the promenade + small GOALS (stroll
-// through, sit on the bench, stop at the cart, look at the water, wait for the bus, cross, meet a friend, walk a dog, window-shop,
+// through, sit on the bench, look at the water, wait for the bus, cross, meet a friend, walk a dog, window-shop,
 // enter / leave a door) + routes between them; never fixed scripts, never physics. Each visitor picks goals, walks there on the map,
 // does it a while, then picks the next or leaves.
 //
@@ -21,14 +21,14 @@ import { partyAtT } from './harbor-moments.js';
 import { carsAt } from './harbor-traffic.js';
 import { workSpawns, workKey } from './harbor-snowwork.js';
 import { trafficHold, inHold } from './harbor-legend.js';
-import { DANCE, RING, ringAt, danceSlot, danceSlotsNear, danceSpot, watchSpot, danceLevel, VENDOR, cartEvening, cartAt } from './harbor-routines.js';
+import { DANCE, RING, ringAt, danceSlot, danceSlotsNear, danceSpot, watchSpot, danceLevel } from './harbor-routines.js';
 import { crewSpan, crewAt, tracesAt, doormanWall, doormanHoldSpot, doormanHolds, doormanAt } from './harbor-crew.js';
 import { witnessWindow, suppressed, reactVisit, hiderOf, rejoinVisits, WITNESS } from './harbor-witness.js';
 import { raidAt, raidHold } from './harbor-raid.js';
 import { cabEvents, cabPlan, standEvents, standPlan } from './harbor-cabs.js';
 import { XTREE, treeCrowd, totGroups, zombieGroups, procWindow, procWalkers, procHold, PROC, ZOMBIE, halloweenAt } from './harbor-holidayfolk.js';
 import { PARADE, paradeWindow, paradeHold, paradeUnits, unitsAt, unitPeople, paradeCrowd } from './harbor-parade.js';
-import { usesSolid, cartSolids, solidsKeyOf } from './harbor-solids.js';
+import { usesSolid, solidsKeyOf } from './harbor-solids.js';
 import { TIERS, tierVal } from './harbor-tiers.js';
 import { streetPartyAt, crowdK } from './harbor-streetparty.js';
 import { knob } from './harbor-schedule.js';
@@ -127,20 +127,17 @@ export function mixNow({ h = 12, dow = 3, party = false, rain = 0, budget = 1, r
 // ---- THE WALKABLE MAP (world x, z on the ground)
 /**
  * The map for a layout: nodes (where goals are), obstacles (rects + circles the routes go round), exits. Built from the promenade's
- * real pieces (core/harbor-promenade.js): the bench, the cart, the inlay, the crossing, the speakeasy's doors, the bus stop.
+ * real pieces (core/harbor-promenade.js): the bench, the inlay, the crossing, the speakeasy's doors, the bus stop.
  * line: an active lobby line's rect (people route round it).
  */
-/** C4b — the cart's start when it comes from BELOW THE DOCK (L.cart.from 'below'): on the front street (world z), hidden by the dock
- *  unless it rests — it crosses the street + rolls up over the curb to its spot */
 /** C4b — &force=waterbench's preview: a cycle every `every` s; the sitter sets off `lead` s before it (seated within ~10 s); sit + watch s */
 const WATERBENCH = Object.freeze({ every: 100, lead: 5.5, sit: 70, watch: 55 });
 /** C4d — &force=dogwalk's preview (the owner, Oct 29: his 19:12 link showed no dog walker — one came 40 s later): a walker + dog every
  *  `every` s, in from alternate edges along the FRONT of the promenade (the lamps' side — the dog in good light), a stop mid-screen,
  *  every other one sniffing the hydrant on the way; the first on screen within ~10 s of the link (it sets off `lead` s early) */
 const DOGWALK = Object.freeze({ every: 45, lead: 2, stop: 7 });   // (C4c: lead 3 → 5.5 — the solid bench's walk round its right end is ~2 u longer)
-export const CART_IN_Z = 30.4;
 
-export function folkMap(L, { event = false, line = null, cart = false, ring = false } = {}) {
+export function folkMap(L, { event = false, line = null, ring = false } = {}) {
   const cam = L.cam, s = L.speakeasy, cw = L.crosswalk, b = L.bench, F = FOLK;
   const hwAt = z => cam.hw(z);
   const crab = (L.trees || []).find(t => t.kind === 'crab');
@@ -159,9 +156,6 @@ export function folkMap(L, { event = false, line = null, cart = false, ring = fa
     busStop: { x: busStopX(L) + 0.75, z: F.curbZ - 0.05 },
     busDoor: { x: busStopX(L), z: F.busZ },
     hydrant: L.hydrant ? { x: L.hydrant.x + 1.1, z: F.zMin + 0.02 } : null,   // (the dog's nose at it from x + 0.62: clear of a holiday piece at + 2.1 — core/harbor-spots.js)
-    // (the framing maple's trunk stands at the cart's right end (x + 2.05, nearer the camera): the vendor steps past it, the customer past him)
-    cart: L.cart && L.cart.shown !== false ? { x: L.cart.x + (L.cart.hand || 1) * 4.3, z: Math.max(FOLK.zMin + 0.05, L.cart.z + 0.6) } : null,
-    vendor: L.cart && L.cart.shown !== false ? { x: L.cart.x + (L.cart.hand || 1) * 2.95, z: L.cart.z + 0.45 } : null,
     view: { x: cx + cww * 0.15, z: F.zMax - 0.15 },
     sky: { x: L.medallion.x - 2.2, z: L.medallion.z - 1.2 },
     meetA: { x: L.medallion.x + 2.6, z: L.medallion.z - 1.8 },
@@ -188,9 +182,6 @@ export function folkMap(L, { event = false, line = null, cart = false, ring = fa
   const circles = [];
   // (8b1 wildlife: the trash can by the front-left globe stands IN FRONT of the walkable floor — z ≤ FOLK.zMin − 0.55, the layout's
   // CAN — so no route can reach it; a circle here only added way points under the dock: none)
-  // (the cart, only while it's OUT — FP3b's vendor spot is shared by time: nobody walks through it or behind its handles; the vendor's
-  // own spot behind it stays free for him)
-  if (cart && L.cart && L.cart.shown !== false) { const hd = L.cart.hand || 1; rects.push({ id: 'cart', x0: L.cart.x - (hd > 0 ? 1.3 : 2.0), x1: L.cart.x + (hd > 0 ? 2.0 : 1.3), z0: F.zMin - 2, z1: L.cart.z + 0.75 }); }
   // (11a-2: THE GIANT on the inlay (ring) — the closed floor its plinth's corners + a step: RING.clear)
   if (event) { const m = L.medallion; circles.push({ id: 'event', x: m.x, z: m.z, r: ring ? Math.max(m.ring * DANCE.reach + 0.4, RING.clear) + 0.6 : m.ring * DANCE.reach + 0.4 });   // (9f: + a partner's offset round the giant — a pair's chat spot is checked for the lead; the friend stands 0.55 aside)
     for (const sg of [-1, 1]) circles.push({ id: 'event', x: m.x + sg * m.ring * DANCE.side.at, z: m.z, r: DANCE.side.r }); }
@@ -198,7 +189,7 @@ export function folkMap(L, { event = false, line = null, cart = false, ring = fa
   return { nodes, exits, rects, circles, solid, hydrantSpot: L.hydrant || null, face: s.z0, cw: { x0: cw.x0 + cww * 0.22, x1: cw.x1 - cww * 0.22, z0: F.curbZ, z1: F.farZ } };
 }
 /** the bus's door at the stop (world x): the stop is just LEFT of the crossing — in clear view (right of it the framing maple + the
- *  cart's umbrella hide the road) — the bus's front stops short of the crosswalk (never on it), its rear clear of the speakeasy */
+ *  stand hide the road) — the bus's front stops short of the crosswalk (never on it), its rear clear of the speakeasy */
 export function busStopX(L) { return L.crosswalk.x0 - 1.4; }
 
 // ---- routes: a tiny visibility graph round the obstacles (rect corners + points round the circles), shortest path
@@ -341,7 +332,7 @@ const pickW = (r, w) => { let s = 0; for (const k in w) s += w[k]; let u = r() *
 const jitter = (r, p, dx = 0.8, dz = 0.6) => ({ x: p.x + (r() - 0.5) * 2 * dx, z: Math.max(FOLK.zMin, Math.min(FOLK.zMax, p.z + (r() - 0.5) * 2 * dz)) });
 const anySide = r => (r() < 0.5 ? 'left' : 'right');
 const floor = (r, M) => {
-  // a spot on the open floor — never inside the building, the bench's corner, the cart, a lamp
+  // a spot on the open floor — never inside the building, the bench's corner, a lamp
   const near = (p, o) => p.x > o.x0 - 0.4 && p.x < o.x1 + 0.4 && p.z > o.z0 - 0.4 && p.z < o.z1 + 0.4;
   for (let i = 0; i < 12; i++) { const p = { x: (r() - 0.5) * 1.6 * Math.abs(M.exits.right[1].x), z: FOLK.zMin + 0.4 + r() * (FOLK.zMax - FOLK.zMin - 1.2) }; if (!M.rects.some(o => near(p, o)) && !M.circles.some(c => Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.3)) return p; }
   return { ...M.nodes.inlay };
@@ -362,7 +353,6 @@ export const KINDS = {
   shelter: (r, M) => ({ look: r() < 0.5 ? 'lady' : 'walker', gait: 'walk', shelter: true, goals: [{ from: anySide(r) }, { at: jitter(r, M.nodes.shopWin, 0.9, 0.1) }, { pose: 'wait', dur: 40 + r() * 70, face: 0 }, { exit: 'any' }] }),
   window: (r, M) => ({ look: r() < 0.6 ? 'lady' : 'walker', gait: 'stroll', goals: [{ from: anySide(r) }, { at: jitter(r, M.nodes.shopWin, 0.6, 0.15) }, { pose: 'shop', dur: 8 + r() * 14 }, { exit: 'any' }] }),
   customer: (r) => ({ look: 'walker', gait: 'walk', hours: [9, 17.8], goals: [{ from: r() < 0.3 ? 'cross' : anySide(r) }, { door: 'shop' }] }),
-  cart: (r, M) => ({ look: r() < 0.5 ? 'lady' : 'walker', gait: 'stroll', need: 'cart', goals: [{ from: anySide(r) }, { at: M.nodes.cart }, { pose: 'cart', dur: 10 + r() * 14, face: 1 }, { exit: 'any' }] }),
   water: (r) => ({ look: r() < 0.5 ? 'stroll' : 'lady', gait: 'stroll', goals: [{ from: anySide(r) }, { cross: 'out' }, { pose: 'lean', dur: 60 + r() * 110, face: 2 }, { exit: r() < 0.5 ? 'farLeft' : 'farRight' }] }),
   meet: (r, M) => ({ look: 'walker', gait: 'walk', pair: 'meet', goals: [{ from: 'left' }, { at: M.nodes.meetA }, { pose: 'chat', dur: 40 + r() * 70 }, { exit: 'any' }] }),
   homeward: (r) => ({ look: 'commuter', gait: 'brisk', goals: [{ from: r() < 0.1 ? 'shop' : anySide(r) }, { exit: r() < 0.35 ? 'cross' : r() < 0.6 ? 'bus' : 'any' }] }),
@@ -767,16 +757,14 @@ function blockVisits(phase, k, M, ctx = {}) {
     // (11a-2 — Black Friday: everyone in a hurry — a stroll becomes a walk, a walk brisk)
     if (rushK > 0.3 && !spec.sit && !spec.pair) spec = { ...spec, gait: spec.gait === 'stroll' ? 'walk' : spec.gait === 'walk' ? 'brisk' : spec.gait };
     if (mn.sunday && (spec.gait === 'walk' || spec.gait === 'brisk')) spec = { ...spec, gait: 'stroll' };
-    if (spec.need === 'cart' && (!M.nodes.cart || !ctx.cartOut)) continue;
     if (spec.hours && (loc.h < spec.hours[0] || loc.h >= spec.hours[1])) continue;
     const start = t0 + 2 + r() * (B * 0.75);
     const vseed = Math.floor(r() * 2147483647), vctx = { rain: ctx.rain || 0, fog: ctx.fog || 0, shopOpen: ctx.shopOpen ? ctx.shopOpen(start) : true, buses: ctx.buses ? ctx.buses(start, start + 300) : [], noCross: ctx.noCross || null };
     if (!spaced(start)) continue;
     const order = spec.sit ? (r() < 0.5 ? [0, 2, 1] : [2, 0, 1]) : null, plan = Mx => (spec.sit ? planSeated(spec, start, Mx, vctx, vseed, taken, order) : planVisit(spec, start, Mx, { ...vctx, r: rngFrom(vseed) }));
     let vis = plan(M);
-    // (a visit while the dance circle closes the compass / the cart stands / THE LINE queues: planned again on that map — mapAt)
+    // (a visit while the dance circle closes the compass / THE LINE queues: planned again on that map — mapAt)
     if (vis && ctx.mapAt) { const Mx = ctx.mapAt(vis.t0, vis.t1, M); if (Mx !== M) vis = plan(Mx); }
-    if (vis && spec.need === 'cart' && !(ctx.cartParked && ctx.cartParked(vis.t0, vis.t1))) continue;
     if (!vis || vis.t1 > t1 - 1 || vis.t1 - vis.t0 < 4) continue;
     const members = membersOf(spec, r), n = heads(members);
     if (load(vis.t0, vis.t1) + n > cap) continue;
@@ -839,7 +827,7 @@ export const FOLK_CACHE = 320;
  * buses: [bus on screen + its x] }. world: { L, M, ctx } — the caller passes `cache` (a Map) so the blocks are planned once.
  */
 // NIGHT-A2 — THE STANDING PROPS ARE SOLID (the owner: people CLIPPING THROUGH the harvest display): several planners build their own
-// straight legs (the chestnut cart's roll, the dog walker's beat, the line's guests, a stargazer's stroll) — so the guard sits HERE, on
+// straight legs (the dog walker's beat, the line's guests, a stargazer's stroll) — so the guard sits HERE, on
 // every visit as it reaches the frame: a stop (a pose / a walk's end) inside a footprint moves out to its nearest edge; a walk segment
 // that crosses one is routed round its corners (route() on a map of the footprints alone); the leg keeps its t0 / t1 (its pace a little
 // quicker for the detour — the rest of the visit, its doors, its bus, unchanged). PURE + cached per visit (a WeakMap by the footprints' key).
@@ -871,7 +859,7 @@ export function aroundSolids(vis, S0, key = '', circles = [], base = [], budget 
     const S = SV.filter(q => q.t0 == null || lg.t1 == null || (lg.t1 > q.t0 && lg.t0 < q.t1));
     if (!S.length) return lg;
     const sk = S.length === SV.length ? '*' : S.map(q => q.id + (q.t0 == null ? '' : q.t0)).join('|');
-    let MS = mapOf.get(sk); if (!MS) { MS = { rects: [...base, ...S, ...UV.filter(q => q.t0 == null || lg.t1 == null || (lg.t1 > q.t0 && lg.t0 < q.t1))].map(q => ({ ...q, front: q.front !== false })), circles }; mapOf.set(sk, MS); }   // (a detour never through a closed circle — the dance — nor round a piece's front corners when it has none: the cart)
+    let MS = mapOf.get(sk); if (!MS) { MS = { rects: [...base, ...S, ...UV.filter(q => q.t0 == null || lg.t1 == null || (lg.t1 > q.t0 && lg.t0 < q.t1))].map(q => ({ ...q, front: q.front !== false })), circles }; mapOf.set(sk, MS); }   // (a detour never through a closed circle — the dance — nor round a piece's front corners when it has none)
     if (lg.k === 'walk' && lg.pts && lg.pts.length > 1) {
       let pts = lg.pts.map(p => outOf(p, S, circles, base));
       const out = [pts[0]];
@@ -999,27 +987,6 @@ export function folkAt(t, world, cache = new Map()) {
   const danceVisits = x => get(`DV|${x.id}|${x.ring ? 1 : 0}`, () => planDance(x, M, L));
   const Mev = get(`Mev|${ctx.ring ? 1 : 0}`, () => folkMap(L, { event: true, ring: !!ctx.ring }));
   const closed = (a, b) => sessionsNear(a, b).some(x => b > x.s0 - 30 && a < x.s1 + 60);
-  // THE VENDOR SPOT (FP3b — core/harbor-routines.js#VENDOR): the chestnut cart's evening, wheeled in from the right edge + out again;
-  // never while the inlay is in use (a centrepiece: ctx.event; the dance circle: &force=dance — the real circles start after it's gone)
-  const below = !!(L.cart && L.cart.from === 'below');
-  const cartX = L.cart ? (below ? L.cart.z : L.cart.x) : 0, cartHand = (L.cart && L.cart.hand) || 1, cartIn = cam => (below ? CART_IN_Z : cartHand * (cam ? cam.hw(L.cart.z) + 3.2 : Math.abs(cartX) + 12));
-  // (Part 9's hook: in HEAVY rain — ctx.rain > 0.6 — the cart doesn't come out; in drizzle people.js puts its little hood up)
-  const cartEv = tt => { if (!L.cart || L.cart.shown === false || (ctx.event && !ctx.ring) || ctx.forceDance || (ctx.rain || 0) > 0.6) return null; const loc = localOf(tt, ctx.off), day0 = tt - loc.h * 3600;
-    const pty = !!(ctx.party ? ctx.party(day0 + 22 * 3600) : partyAtT(day0 + 22 * 3600, ctx.off));
-    return get(`CE|${loc.key}|${pty ? 1 : 0}`, () => cartEvening(loc.key, loc.month, day0, cartIn(L.cam), cartX, { seed: ctx.seed, party: pty })); };
-  const cartOut = (a, b) => { for (const tt of [a, b]) { const e = cartEv(tt); if (e && b > e.t0 - 10 && a < e.t1 + 10) return true; } return false; };
-  const cartParked = (a, b) => { const e = cartEv(a); return !!(e && a >= e.ta && b <= e.tb); };
-  const Mc = get('Mc', () => folkMap(L, { cart: true }));
-  const vendorVisit = e => get(`VV|${e.t0}`, () => {
-    // (the vendor wheels the cart in from the right edge — walking with it at its pace — sells from behind it facing the promenade,
-    // then wheels it out the way he came)
-    const v = M.nodes.vendor, dx = v.x - cartX, xin = cartIn(L.cam) + dx, r = rngFrom(hashString(`vendor|${e.t0}`));
-    const p0 = below ? { x: v.x, z: CART_IN_Z + (v.z - L.cart.z) } : { x: xin, z: v.z };
-    const legs = [{ k: 'walk', pts: [p0, { x: v.x, z: v.z }], t0: e.t0, t1: e.ta, v: VENDOR.roll },
-      { k: 'pose', pose: 'cart', x: v.x, z: v.z, t0: e.ta, t1: e.tb, hd: -PI / 2 + 0.55 * cartHand },   // (SP5: on the cart's handle side, turned a little toward his customer beyond it)
-      { k: 'walk', pts: [{ x: v.x, z: v.z }, p0], t0: e.tb, t1: e.t1, v: VENDOR.roll }];
-    return { id: `vendor.${Math.round(e.t0)}`, kind: 'vendor', routine: 'cart', idx: 0, look: 'worker', gait: 'walk', legs, t0: e.t0, t1: e.t1, tEnd: e.t1, members: [{ role: 'lead', dx: 0, dz: 0, lag: 0, seed: Math.floor(r() * 1e6) }] };
-  });
   // POLISH 4 — THE LINE AT THE DOOR (party nights — lineNight): one simulation an evening, its guests + the doorman; never with Lobby
   // 2.0's own line (ctx.lobby) or the &force=doors preview
   const lineOf = tt => { if (ctx.lobby || ctx.forceDoors) return null; const lc = localOf(tt, ctx.off), eh = lc.h < 12 ? lc.h + 24 : lc.h, day0 = tt - eh * 3600, ek = localOf(day0 + 43200, ctx.off);
@@ -1028,10 +995,10 @@ export function folkAt(t, world, cache = new Map()) {
   const linesNear = (a, b) => [...new Set([a, b].map(lineOf).filter(Boolean))];
   const lineOn = (a, b) => linesNear(a, b).some(x => b > x.T0 - 60 && a < x.T1 + 60);
   const lineVisits = (a, b) => linesNear(a, b).flatMap(x => x.visits).filter(v => v.tEnd > a && v.t0 < b);
-  // (the map a visit is planned on: the compass closed by the dance circle, the cart standing, the line queuing — any mix of them)
-  // (11a-2: a centrepiece standing on the inlay (ctx.event — the giant) keeps its closed floor on every map, the cart's + the line's too)
-  const mapAt = (a, b, M0) => { const ev = closed(a, b) || !!ctx.event, ct = cartOut(a, b), ln = lineOn(a, b); if (!closed(a, b) && !ct && !ln) return M0;
-    return get(`MX|${ev ? 1 : 0}${ct ? 1 : 0}${ln ? 1 : 0}${ctx.ring ? 1 : 0}`, () => folkMap(L, { event: ev, ring: !!ctx.ring, cart: ct, line: ln ? lineRect(L, LINE.max) : null })); };
+  // (the map a visit is planned on: the compass closed by the dance circle, the line queuing — either or both)
+  // (11a-2: a centrepiece standing on the inlay (ctx.event — the giant) keeps its closed floor on every map, the line's too)
+  const mapAt = (a, b, M0) => { const ev = closed(a, b) || !!ctx.event, ln = lineOn(a, b); if (!closed(a, b) && !ln) return M0;
+    return get(`MX|${ev ? 1 : 0}${ln ? 1 : 0}${ctx.ring ? 1 : 0}`, () => folkMap(L, { event: ev, ring: !!ctx.ring, line: ln ? lineRect(L, LINE.max) : null })); };
   // 11a-1 — the holidays' visits near t: [visit] (each block / chunk planned once: cached)
   const HB = 600, totOf = k => get(`TOT|${k}|${HF.tot == null ? '' : Math.round(HF.tot)}`, () => totGroups(k, { off: ctx.off, seed: ctx.seed, forceAt: HF.tot == null ? null : HF.tot }).map(g => totVisit(g, M)).filter(Boolean));
   const zomOf = k => get(`ZOM|${k}|${HF.zombies == null ? '' : Math.round(HF.zombies)}`, () => zombieGroups(k, { off: ctx.off, seed: ctx.seed, forceAt: HF.zombies == null ? null : HF.zombies }).map(g => zombieVisit(g, M)).filter(Boolean));
@@ -1055,9 +1022,9 @@ export function folkAt(t, world, cache = new Map()) {
   }
   // (11a-1: while THE PROCESSION is in the street, nobody crosses it — the crowd's visits are planned without a crossing then)
   cx0.noCross = PW ? tt => tt > PW.T0 - PROC.lead - 60 && tt < PW.T1 + procCross : PA ? tt => tt > PA.T0 - PARADE.lead - 60 && tt < PA.T1 + paraCross : null;
-  const routineOcc = (a, b) => [...[a, b].map(cartEv).filter((e, i, arr) => e && arr.indexOf(e) === i && b > e.t0 && a < e.t1).map(e => ({ t0: e.t0, t1: e.t1, n: 1 })), ...occOf(lineVisits(a, b)), ...occOf(crewIn(a, b).visits)];
+  const routineOcc = (a, b) => [...occOf(lineVisits(a, b)), ...occOf(crewIn(a, b).visits)];
   const workLoad = (a, b) => get(`WL|${a}`, () => [...crewIn(a, b).visits.filter(v => !v.plat), ...cabsNear(a, b).flatMap(pl => pl.riders)].reduce((s, v) => s + Math.max(0, Math.min(b, v.tEnd || v.t1) - Math.max(a, v.t0)), 0));
-  const cx = { ...ctx, buses: busesNear, closed, Mev, cartOut, cartParked, Mc, mapAt, workLoad, noCross: cx0.noCross };
+  const cx = { ...ctx, buses: busesNear, closed, Mev, mapAt, workLoad, noCross: cx0.noCross };
   const cabOcc = (a, b) => [...cabsNear(a, b).flatMap(pl => occOf(pl.riders)), ...occOf(standsNear(a, b).map(pl => pl.rider))];
   const A = k => get(`A|${k}`, () => { const t0 = k * B; return blockVisits(0, k, M, { ...cx, others: [...busesNear(t0, t0 + B).flatMap(b => occOf(riders(b))), ...routineOcc(t0, t0 + B), ...cabOcc(t0, t0 + B)] }); });
   const Bv = k => get(`B|${k}`, () => { const t0 = k * B + B / 2, bs = busesNear(t0, t0 + B); return blockVisits(1, k, M, { ...cx, others: [...occOf(A(k)), ...occOf(A(k + 1)), ...bs.flatMap(b => occOf(riders(b))), ...routineOcc(t0, t0 + B), ...cabOcc(t0, t0 + B)], seats: [...seatsOf(A(k)), ...seatsOf(A(k + 1))] }); });
@@ -1104,7 +1071,7 @@ export function folkAt(t, world, cache = new Map()) {
     }));
   }
   const crewNow = ctx.noWork ? { visits: [], roof: [], trucks: [], props: [], marks: {} } : crewAt(t, crewW, cache.crew);
-  const evNow = cartEv(t), nowSess = sessionsNear(t - 120, t + 10), routine = [...nowSess.flatMap(danceVisits), ...(evNow && t >= evNow.t0 && t < evNow.t1 ? [vendorVisit(evNow)] : []), ...lineVisits(t - 2, t + 2), ...crewNow.visits];
+  const nowSess = sessionsNear(t - 120, t + 10), routine = [...nowSess.flatMap(danceVisits), ...lineVisits(t - 2, t + 2), ...crewNow.visits];
   // 8b2 — THE RAID (ctx.raid: core/harbor-raid.js#raidPlan): its officer is a routine visit while he's out; the crowd reacts (the witnesses'
   // 'raid' kind: freeze / casually away / look away, the doorman in at the side door) from the moment the first car shows
   const RP = ctx.raid && t >= ctx.raid.t0 - 20 && t < ctx.raid.tEnd + 4 * 3600 ? ctx.raid : null;
@@ -1124,8 +1091,8 @@ export function folkAt(t, world, cache = new Map()) {
   let reacted = [];
   if (LG) {
     reacted = get(`WIT|${LG.kind}|${LG.t0}`, () => {
-      const T = LG.t0 + 3, kA = Math.floor(T / B), kB = Math.floor((T - B / 2) / B), ev = cartEv(T);
-      const cand = [...A(kA), ...Bv(kB), ...busesNear(T - 400, T + 10).flatMap(b => riders(b)), ...cabsNear(T - 400, T + 10).flatMap(pl => pl.riders), ...standsNear(T - 400, T + 10).map(pl => pl.rider), ...sessionsNear(T - 120, T + 10).flatMap(danceVisits), ...(ev && T >= ev.t0 && T < ev.t1 ? [vendorVisit(ev)] : []), ...lineVisits(T - 30, T + 30), ...(ctx.noWork ? [] : crewAt(T, crewW, cache.crew).visits), ...(sp ? streetPartyAt(T, spCtx, spW, get).visits : [])]   // (NIGHT-B: the street party reacts like everyone)
+      const T = LG.t0 + 3, kA = Math.floor(T / B), kB = Math.floor((T - B / 2) / B);
+      const cand = [...A(kA), ...Bv(kB), ...busesNear(T - 400, T + 10).flatMap(b => riders(b)), ...cabsNear(T - 400, T + 10).flatMap(pl => pl.riders), ...standsNear(T - 400, T + 10).map(pl => pl.rider), ...sessionsNear(T - 120, T + 10).flatMap(danceVisits), ...lineVisits(T - 30, T + 30), ...(ctx.noWork ? [] : crewAt(T, crewW, cache.crew).visits), ...(sp ? streetPartyAt(T, spCtx, spW, get).visits : [])]   // (NIGHT-B: the street party reacts like everyone)
         .filter((v, i, arr) => arr.findIndex(o => o.id === v.id) === i && v.t0 < LG.t0 + 1 && (v.tEnd || v.t1) > LG.t0);
       const hide = LG.kind === 'ufo' ? hiderOf(cand, LG, M) : null;
       if (LG.kind === 'raid') return cand.filter(v => v.kind !== 'officer').map(v => reactVisit(v, LG, M, {})).filter(Boolean);
@@ -1145,15 +1112,14 @@ export function folkAt(t, world, cache = new Map()) {
   }
   // NIGHT-A2 — THE STANDING PROPS ARE SOLID (ctx.solids: core/harbor-holidayprops.js#standingFootprints — the harvest display + the
   // holidays' set pieces): whoever planned a visit, a walk leg that would cross one goes round it, a stop inside one moves to its edge
-  const evS = evNow || cartEv(t - 900) || cartEv(t + 900), cartS = evS ? get(`CS|${Math.round(evS.t0)}`, () => cartSolids(L, evS, { below, xIn: cartIn(L.cam) })) : [];
   const spS = sp ? sp.solids : [];
-  { const S = cartS.length || spS.length ? [...(ctx.solids || []), ...cartS, ...spS] : ctx.solids || [];
+  { const S = spS.length ? [...(ctx.solids || []), ...spS] : ctx.solids || [];
     const circ = ctx.event || nowSess.length ? Mev.circles : [];
     // (+ the walkers' own map's furniture — the building, the benches, the door's leaf: a detour round one piece never cuts through another)
     const baseRects = get('SB', () => M.rects.filter(r => !/^(road|curb-)/.test(r.id)));
     // (the conga's line keeps ONE path — planned round the pockets + the solids already: solidsOk)
-    if (S.length) { const sk = `${ctx.solidsKey || ''}|${cartS.length ? solidsKeyOf(cartS) : ''}|${spS.length ? get(`SPK|${spS.map(q => q.id).join(',')}`, () => solidsKeyOf(spS)) : ''}|${circ.length}`; const bud = ctx.solidsBudget ? { until: ctx.solidsBudget.now() + ctx.solidsBudget.ms, now: ctx.solidsBudget.now } : null; all = all.map(v => (v.solidsOk ? v : aroundSolids(v, S, sk, circ, baseRects, bud))); } }   // (CITY C 0c: ctx.solidsBudget { ms, now } — the phone's frame budget; none = all at once, as the tests + the server)
-  const solidsNow = [...(ctx.solids || []), ...cartS.filter(q => t >= q.t0 && t < q.t1)];
+    if (S.length) { const sk = `${ctx.solidsKey || ''}||${spS.length ? get(`SPK|${spS.map(q => q.id).join(',')}`, () => solidsKeyOf(spS)) : ''}|${circ.length}`; const bud = ctx.solidsBudget ? { until: ctx.solidsBudget.now() + ctx.solidsBudget.ms, now: ctx.solidsBudget.now } : null; all = all.map(v => (v.solidsOk ? v : aroundSolids(v, S, sk, circ, baseRects, bud))); } }   // (CITY C 0c: ctx.solidsBudget { ms, now } — the phone's frame budget; none = all at once, as the tests + the server)
+  const solidsNow = [...(ctx.solids || [])];
   const members = [];
   // (11a-1: on Halloween night the speakeasy's own guests come in costume — its costume party: the side door's pairs, THE LINE)
   const hween = halloweenAt(t, ctx.off).zombies || halloweenAt(t, ctx.off).tot || HF.zombies != null, HWK = { guests: 1, leaving: 1, liner: 1, straggler: 1, mingler: 1, conga: 1, spiller: 1, bencher: 1 };   // (NIGHT-B: the street party in costume too)
@@ -1173,7 +1139,7 @@ export function folkAt(t, world, cache = new Map()) {
       if (m.role !== 'dog' && s.pose !== 'walk') {
         const dd = dirOfHd(s.to == null ? s.hd : s.to), d = dd === 1 || dd === -1 ? dd : 1;   // (the lead's settled facing, not its turn)
         let poseOff, poseHd = s.hd;
-        if (s.pose === 'chat' || s.pose === 'shop' || s.pose === 'cart') { poseOff = { x: d * 0.95, z: 0.12 }; if (s.pose === 'chat') poseHd = hdOfDir(-d); }
+        if (s.pose === 'chat' || s.pose === 'shop' || s.pose === 'counter') { poseOff = { x: d * 0.95, z: 0.12 }; if (s.pose === 'chat') poseHd = hdOfDir(-d); }
         // (11a-1 — TRICK OR TREAT: the kids in a little row at the door beside the first, the grown-up a step back watching)
         else if (s.pose === 'treat') poseOff = m.role === 'chap' ? { x: 1.95, z: -0.6 } : { x: (m.slot % 2 ? 1 : -1) * 0.56 * Math.ceil(m.slot / 2), z: -0.12 * (m.slot % 2) };   // (the grown-up a step to the side: never between us + the kids)
         else if (s.pose === 'sit') poseOff = { x: 0.72, z: 0 };
@@ -1216,7 +1182,7 @@ export function folkAt(t, world, cache = new Map()) {
       else if (s.z > M.face - 2.4 && s.pose !== 'treat') {   // (11a-1: the trick-or-treaters' row at the door keeps its spacing)
         const dn = Math.min(Math.abs(s.x - M.nodes.sideDoor.x), Math.abs(s.x - M.nodes.shopDoor.x)); if (dn < 1.8) { const k = Math.max(0, Math.min(1, (M.face - 0.6 - s.z) / 1.8)); off = { x: off.x * k, z: off.z * k }; } }
       // (never past the railing, never under the dock — NIGHT-B: BEFORE the solids' pull-in, which it used to undo: a partner clamped back
-      // inside the cart / the cab bench)
+      // inside the cab bench)
       const zz = s.z + off.z;
       if (!sniffK && (zz > FOLK.farZ + 0.25 || zz < FOLK.zMin - 0.3)) off.z = Math.max(FOLK.zMin - 0.3, Math.min(FOLK.farZ + 0.25, zz)) - s.z;
       if (m.role !== 'lead' && (off.x || off.z) && (M.solid || solidsNow.length)) for (const q of [...(m.role === 'dog' ? [] : M.solid || []), ...solidsNow]) {
@@ -1263,9 +1229,6 @@ export function folkAt(t, world, cache = new Map()) {
   }
   // the circle now: its level (0..1 formed — the floor spots + the moves follow it), its session
   const live = nowSess.find(x => t > x.s0 - 5 && t < x.s1 + 40), dance = live ? { on: true, k: danceLevel(live, t), id: live.id, s0: live.s0, s1: live.s1 } : { on: false, k: 0 };
-  // the cart now: where it is (wheeled in / parked / wheeled out) — people.js draws it
-  const cart = evNow ? (() => { const a = cartAt(evNow, t, cartIn(L.cam), cartX); return below ? { ...a, x: L.cart.x, z: a.x } : { ...a, z: L.cart.z }; })() : { on: false };
-  if (evNow) cart.parked = t >= evNow.ta && t < evNow.tb;
   // POL4 — THE BACK ROAD'S TRAFFIC (core/harbor-traffic.js): the motorcars on the waterside road, queued behind the bus, on the signal
   const raidIn = (a, b) => (ctx.raid && ctx.raid.tEnd > a && ctx.raid.t0 < b ? [raidHold(ctx.raid)] : []);
   const cars = ctx.noCars ? [] : carsAt(t, { L, busesIn: (a, b) => [...busesLive(a, b), ...trucksNear(a, b), ...raidIn(a, b), ...cabsNear(a, b).map(pl => pl.T)], off: ctx.off, seed: ctx.seed, party: ctx.party, tag: ctx.raid ? ctx.raid.key : '', extra: ctx.snowWork ? (j, lane) => workSpawns(j, lane, ctx.snowWork) : null, extraKey: workKey(ctx.snowWork), hold });
@@ -1277,7 +1240,7 @@ export function folkAt(t, world, cache = new Map()) {
   const trucks = crewNow.trucks.map(T => { const x = T.x(t); return { id: T.id, model: T.model, word: T.word, trade: T.trade, paint: T.paint, dark: T.dark, len: T.len, z: T.z, dir: 1, x, dist: T.dist(t), speed: t < T.tA ? Math.max(0, (T.x(t + 0.05) - x) / 0.05) : t >= T.tD ? (T.x(t + 0.05) - x) / 0.05 : 0, n: 3, glow: -1, truck: true, parked: t >= T.tA && t < T.tD, tA: T.tA, tD: T.tD }; });
   const crew = { roof: crewRoof, props: crewNow.props, trucks, marks: crewNow.marks, traces: ctx.noWork ? null : tracesAt(t, crewW, cache.crew), spots: cache.crew.get('P') || null, works: (crewNow.works || []).map(w => w.kind) };
   const ln = lineOf(t), line = ln && t >= ln.T0 - 60 && t < ln.T1 + 120 ? { on: true, n: members.filter(m => m.kind === 'liner' && m.s.pose === 'wait' && !m.s.door).length, admits: ln.admits.filter(a => a > t - 600 && a < t + 600).length } : { on: false, n: 0 };
-  return { visits: all, members, doors, dance, party: sp ? { crowd: sp.crowd, brk: sp.brk, k: sp.k, hold: sp.hold, pockets: sp.pockets.length, list: sp.pockets } : null, cart, cars, line, crew, witness: inWin ? { kind: LG.kind, t0: LG.t0, n: reacted.length } : null, buses: buses.map(b => { const sh = b.shut, d = busDoorAt(t, b, sh); return { ...b, shut: sh, xNow: b.x(t), door: d.k > 0.001 ? d.k : 0, doorPhase: d.phase }; }) };
+  return { visits: all, members, doors, dance, party: sp ? { crowd: sp.crowd, brk: sp.brk, k: sp.k, hold: sp.hold, pockets: sp.pockets.length, list: sp.pockets } : null, cars, line, crew, witness: inWin ? { kind: LG.kind, t0: LG.t0, n: reacted.length } : null, buses: buses.map(b => { const sh = b.shut, d = busDoorAt(t, b, sh); return { ...b, shut: sh, xNow: b.x(t), door: d.k > 0.001 ? d.k : 0, doorPhase: d.phase }; }) };
 }
 
 // ---- 11a-1 — THE PEOPLE OF THE HOLIDAYS: the visits (PURE)
@@ -1462,7 +1425,7 @@ export function lineRect(L, n) {
   return { x0: Math.min(...P.map(p => p.x)) - 0.6, x1: Math.max(...P.map(p => p.x)) + 0.6, z0: Math.min(...P.map(p => p.z)) - 0.5, z1: FOLK.doorZ + 0.2 };
 }
 
-// ---- THE ROOFTOP (its own small zone: the hatch, the railing, the bar cart)
+// ---- THE ROOFTOP (its own small zone: the hatch, the railing, the bar trolley)
 /** the roof's numbers: who's up there by the clock — party nights + summer weekend nights a crowd (cap), otherwise 0–1 */
 export function roofCrowd({ h = 12, dow = 3, month = 10, party = false, rain = 0 } = {}) {
   if (rain > 0.3) return { n: 0, kinds: {} };
@@ -1473,7 +1436,7 @@ export function roofCrowd({ h = 12, dow = 3, month = 10, party = false, rain = 0
   return { n: 0.08, kinds: { view: 1 } };
 }
 /** the roof's map (world x / z on the deck): the hatch (the stair house's door), the front parapet's spots, the dance floor, the bar
- *  cart, the garden beds; R.y: the deck's height */
+ *  trolley, the garden beds; R.y: the deck's height */
 function roofMap(L) {
   const s = L.speakeasy, rf = L.roof, bk = rf.bulkhead, y = s.h;
   return {
@@ -1487,7 +1450,7 @@ function roofMap(L) {
 }
 /**
  * The roof's visits of one phase-block (PURE): everyone comes up through the hatch + goes back down it (never pops in). Party nights +
- * summer weekend nights: guests (dancing in pairs, a toast, at the bar cart, at the parapet); otherwise 0–1 (someone stepping out for
+ * summer weekend nights: guests (dancing in pairs, a toast, at the bar trolley, at the parapet); otherwise 0–1 (someone stepping out for
  * the view; the gardener by day in the growing months). ctx: { off, seed, party(t), rain }
  */
 function roofVisits(phase, k, L, ctx = {}) {
@@ -1503,7 +1466,7 @@ function roofVisits(phase, k, L, ctx = {}) {
     const pair = kind === 'dancer' || (kind === 'toast' && r() < 0.6), n = pair ? 2 : 1;
     const start = t0 + 3 + r() * B * 0.5, stay = kind === 'gardener' ? 150 + r() * 200 : kind === 'view' ? 40 + r() * 80 : 90 + r() * 200;
     const spot = kind === 'dancer' ? R.floor(4.2 + r() * 3, r() * 1.2) : kind === 'bar' ? { x: R.bar.x - 1.0, z: R.bar.z } : kind === 'gardener' ? R.beds[Math.floor(r() * R.beds.length)] || R.rail(6) : R.rail(3.4 + r() * 6.6);
-    const pose = { dancer: 'dance', toast: 'toast', railing: 'lean', bar: 'cart', gardener: 'garden', view: 'lean' }[kind];
+    const pose = { dancer: 'dance', toast: 'toast', railing: 'lean', bar: 'counter', gardener: 'garden', view: 'lean' }[kind];
     const face = kind === 'railing' || kind === 'view' ? (r() < 0.5 ? 0 : 2) : kind === 'bar' ? 1 : r() < 0.5 ? -1 : 1, v = F.speed.stroll;
     const legs = [], st = { ...R.hatch };
     let now = start;

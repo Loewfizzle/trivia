@@ -7,7 +7,7 @@
 //   the landmark towers, the near band, the hero blocks, the quay [baked 'near'] → their lit windows [baked 'nearLit'] + the
 //   TVs, the switched lights, the words in the windows, the beacons → the rays' veil, the searchlights → the water [baked] →
 //   the pier + wheel, the breakwater + lighthouse [baked 'harbor'] → the boats → the road [baked] → the FAR people (8P: the
-//   crosswalk, the waterside sidewalk, the bus) → the stop lights, the promenade, the lamps, trees, bench, cart [baked 'stage'] →
+//   crosswalk, the waterside sidewalk, the bus) → the stop lights, the promenade, the lamps, trees, bench [baked 'stage'] →
 //   the speakeasy's live layer → the NEAR people (the promenade) + the ROOF's guests → the front row [baked 'front'] → the lights
 //   → the café lights → events → rain, snow, the lightning flash, frost → the vignette → &grid=1. (FP3a: the lamps' light lives
 //   in core/harbor-light.js; the sounds run in ticks — people.tick, roadLight.tick, sounds.js#life — never inside a painter.)
@@ -164,7 +164,8 @@ import { BB, bbChaseAt, soloNear, watcherStep } from '../../core/harbor-blackbir
 import { jetLook } from './jets.js';
 import { holidayAt, holidaySeason, lightRules } from '../../core/harbor-holiday.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { turn, turnsDebug } from './turns.js';   // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME after the reveal)
+import { turn, turnsDebug } from './turns.js';
+import { handoffOn } from '../../core/handoff.js';   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: a game / daily opening is never a city stall)   // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME after the reveal)
 import { blurredAt, causeLines, listen, longTask } from '../../ui/long-tasks.js';   // (THE BOOT CLEANUP: the STALL report names its cause)
 listen();
 
@@ -473,7 +474,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
    *  THIS frame, the one that draws the new camera — a CUT, the desktop re-fit's own (any dissolve between two cameras IS two copies) */
   function holdTick(now) {
     if (!holdOn) return;
-    const ready = !baker.pending && !wantBake && !wantBuild && !resizeT && now - lastResizeAt > 400 && bakeCamShown === camSig && !litBaker.pending && !!L && lightKey() === litBaker.key && fadeFrom < 0 && litFadeFrom < 0 && (!people.ready || people.ready());   // (THE SCHOOL-BOOK FIX: + a staged crowd in)
+    const ready = !baker.pending && !wantBake && !wantBuild && !resizeT && now - lastResizeAt > 400 && bakeCamShown === camSig && !litBaker.pending && !!L && lightKey() === litBaker.key && fadeFrom < 0 && litFadeFrom < 0 && (!people.ready || people.ready()) && sceneHoliday.xmasReady();   // (THE SCHOOL-BOOK FIX: + a staged crowd in + the Christmas pieces' pictures — a return's first frame has them all)
     const held = holdUp ? holdUp() : now - holdAt;
     if (shownAt < 0 ? held < REVEAL_MAX + 4500 : !ready && held < HOLD_MAX) return;   // (CITY G: a held start lets go only after the reveal)
     holdOn = false; backHeld = false;
@@ -873,7 +874,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   // the stage's top: the speakeasy's crest + the posts on its parapet, the string lights' pole, the stop lights
   function stageTop() { const s = L.speakeasy, pl = L.roof.pole, yOf = (y, z) => project(cam, 0, y, z)[1]; return Math.min(yOf(s.top + 0.6, s.z0), yOf(s.h + pl.h + 0.3, pl.z), yOf(L.signals[0].h + 2, L.signals[0].z)); }
   // the front row's top (the furniture nearer than the speakeasy's face)
-  function frontTop() { const zs = L.speakeasy.z0, yOf = (y, z) => project(cam, 0, y, z)[1]; let t = cam.H - 40; for (const tr of L.trees) if (tr.z < zs) t = Math.min(t, yOf(tr.trunk + (tr.h || tr.r * 2), tr.z)); for (const l of L.lamps) if (l.z < zs) t = Math.min(t, yOf(l.h + 0.5, l.z)); if (L.cart.shown !== false && !L.cart.live && L.cart.z < zs) t = Math.min(t, yOf(4.2, L.cart.z)); for (const p of L.planters) if (p.z < zs) t = Math.min(t, yOf(1.8, p.z)); return t; }
+  function frontTop() { const zs = L.speakeasy.z0, yOf = (y, z) => project(cam, 0, y, z)[1]; let t = cam.H - 40; for (const tr of L.trees) if (tr.z < zs) t = Math.min(t, yOf(tr.trunk + (tr.h || tr.r * 2), tr.z)); for (const l of L.lamps) if (l.z < zs) t = Math.min(t, yOf(l.h + 0.5, l.z)); for (const p of L.planters) if (p.z < zs) t = Math.min(t, yOf(1.8, p.z)); return t; }
   // the very first bake waits (≤ 300 ms) for the title's real text rects: a bake on the estimates would be thrown away a frame
   // later (the re-layout), and the city + its windows would land late in the title's power-on
   const waitRects = () => { const now = performance.now(); return (!S.textRects && up() < 1200) || (shownAt < 0 && !fontsReady(now)); };
@@ -1894,7 +1895,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   }
   // (a look INSIDE the gap: a busy page's runs only once the block is over, so one near the gap's end proves nothing)
   const freeThrough = (now, ms) => [wdAt, wdPrev].some(t => t > now - ms + 60 && t < now - 400);
-  const causeOf = (now, ms) => stallCause({ sinceReturn: now - returnedAt, show: now - showAt < SHOW_MS + ms, build: shownAt < 0 ? 1e9 : now - builtLast - ms, free: freeThrough(now, ms) });
+  const handoffNow = (now = performance.now()) => { try { const h = globalThis.__nsHandoff; return handoffOn(h, globalThis.__nsFront !== false, now) ? h : null; } catch { return null; } };
+  const causeOf = (now, ms) => stallCause({ handoff: !!handoffNow(now - ms) || !!handoffNow(now), sinceReturn: now - returnedAt, show: now - showAt < SHOW_MS + ms, build: shownAt < 0 ? 1e9 : now - builtLast - ms, free: freeThrough(now, ms) });
   function stallStep(ms, now) {
     if (stallStepped || !stallOn || tier <= 0 || manualTier || document.visibilityState !== 'visible' || now - hiddenAt < ms + 500 || blurredAt(now - ms)) return;
     { const c = causeOf(now, ms); if (c) { LOADLOG.add('tier', `a ${Math.round(ms)} ms frame — ${c}: no step`); return; } }
@@ -1912,9 +1914,20 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     if (!blurGaps++) countQuiet('blur-gap');
     return true;
   }
+  /** THE SCHOOL-BOOK FIX — THE HAND-OFF (core/handoff.js): a gap while a game / daily opens over the city (from its tap until the city is back in front) is
+   *  the opening's, never a stall — one quiet count a hand-off ('stall-handoff'), the load log's note, no row. → true = it was one */
+  let handoffSeen = 0;
+  function handoffGap(ms, how) {
+    const n = performance.now(), h = handoffNow(n - ms) || handoffNow(n);
+    if (!h) return false;
+    LOADLOG.add('note', `a ${Math.round(ms)} ms gap (${how}) while ${h.why || 'a game'} opened over the city: the hand-off, no stall`);
+    if (handoffSeen !== h.at) { handoffSeen = h.at; countQuiet('stall-handoff'); }
+    return true;
+  }
   let gapFrom = null;   // (the reported gap's first moment: the report's focus line)
   function frameGap(ms, how, free = freeThrough(performance.now(), ms)) {
     if (blurGap(ms, performance.now())) return;
+    if (handoffGap(ms, how)) return;
     { const n = performance.now(), c = causeOf(n, ms); how = `${how} — ${free ? 'the page was FREE (the phone held the frames)' : 'the page was BUSY'}${c && !/held the frames/.test(c) ? `, ${c}` : ''}`; }
     LOADLOG.add('note', `the city stalled ${Math.round(ms)} ms (${how})`);
     if (stallSent) return;
@@ -2481,7 +2494,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
         c.fillStyle = partyDim.g; c.fillRect(0, partyDim.y, cam.W, partyDim.h); } }
     hpropsDraw(c, 'ground', fadeIn, lit);         // (11a-1: the petal path, the marigolds, the back garlands, the jack-o'-lanterns)
     // 8P — THE PEOPLE on the promenade (after the stage + the speakeasy's live layer, before the front row: the corner globes, the framing
-    // maple, the cart stand nearer than anyone on the floor) + the ROOF's guests (clipped to the sky over the parapet)
+    // maple, the cab stand nearer than anyone on the floor) + the ROOF's guests (clipped to the sky over the parapet)
     // 8b1 — MONDAY's REPAINT over the baked blade (still the old week's name until the painters finish)
     if (wTr && wTr.blade && fadeIn > 0 && bakeTones) workBlade(c, wTr);
     { const hx = hpropsItems('near', fadeIn, lit);
@@ -3436,7 +3449,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       promenade: L ? (() => { const P = (x, z, y = 0) => project(cam, x, y, z).map(v => +v.toFixed(1));
         return { season: L.season, phase: L.seasonPhase, impliedOn: L.impliedOn !== false, lampK: L.lampK, flag: !!L.flag,
           lamps: L.lamps.map(l => ({ kind: l.kind, at: P(l.x, l.z), heads: (l.heads || []).length })), trees: L.trees.map(t => ({ kind: t.kind, at: P(t.x, t.z), r: +(cam.F * t.w / 2 / t.z).toFixed(1), crown: P(t.x, t.z, (t.trunk || 2) + (t.h || t.w || 3) * 0.5) /* (C4c: the crown's middle — the blackout probe) */ })),
-          medallion: P(L.medallion.x, L.medallion.z), crossing: L.crosswalk && L.road ? [P(L.crosswalk.x0 - 8, L.road.z1 + 1), P(L.crosswalk.x1 + 8, L.road.z0 - 1)] : null /* (C4a: the crossing's box for shots.mjs --crop crossing) */, stripes: L.crosswalk ? [P(L.crosswalk.x0, L.crosswalk.z1), P(L.crosswalk.x1, L.crosswalk.z0)] : null /* (C4b: the stripes' own box — the blackout + the stripe-ratio probes) */, shopWin: L.speakeasy ? [P(L.speakeasy.x0 + L.speakeasy.shop.win[0], L.speakeasy.z0, L.speakeasy.shop.win[3]), P(L.speakeasy.x0 + L.speakeasy.shop.win[1], L.speakeasy.z0, L.speakeasy.shop.win[2])] : null, crossX: L.crosswalk ? +((L.crosswalk.x0 + L.crosswalk.x1) / 2).toFixed(2) : null, bench: P(L.bench.x, L.bench.z), cart: P(L.cart.x, L.cart.z), planters: L.planters.map(p => P(p.x, p.z)),
+          medallion: P(L.medallion.x, L.medallion.z), news: L.newsSpot ? P(L.newsSpot.x, L.newsSpot.z) : null, crossing: L.crosswalk && L.road ? [P(L.crosswalk.x0 - 8, L.road.z1 + 1), P(L.crosswalk.x1 + 8, L.road.z0 - 1)] : null /* (C4a: the crossing's box for shots.mjs --crop crossing) */, stripes: L.crosswalk ? [P(L.crosswalk.x0, L.crosswalk.z1), P(L.crosswalk.x1, L.crosswalk.z0)] : null /* (C4b: the stripes' own box — the blackout + the stripe-ratio probes) */, shopWin: L.speakeasy ? [P(L.speakeasy.x0 + L.speakeasy.shop.win[0], L.speakeasy.z0, L.speakeasy.shop.win[3]), P(L.speakeasy.x0 + L.speakeasy.shop.win[1], L.speakeasy.z0, L.speakeasy.shop.win[2])] : null, crossX: L.crosswalk ? +((L.crosswalk.x0 + L.crosswalk.x1) / 2).toFixed(2) : null, bench: P(L.bench.x, L.bench.z), planters: L.planters.map(p => P(p.x, p.z)),
           pool: (() => { const g = L.lamps.filter(l => l.implied).sort((a, b) => Math.abs(a.x - L.medallion.x) - Math.abs(b.x - L.medallion.x))[0]; return g ? { lit: P(g.x, 37.4) } : null; })(), cabStand: L.cabStand ? P(L.cabStand.x, L.cabStand.z) : null, hydrant: L.hydrant ? P(L.hydrant.x, L.hydrant.z) : null, still: still.debug(), cabTaxi: cabStand.debug() /* (PROM: cabStand = the bench on screen, cabTaxi = its taxi) */ }; })() : null,   // (FP: the open floor beside the left corner globe)      // (8a: THE IMPLIED ROAD — the pass now; wash({ col, k }) for 7b's raid)      // (PART 8a: the city's sound slots — play('car-1920s-pass', { pan, gain }))
       gaps: L.gaps, arch: ARCH ? { peak: ARCH.peak, low: ARCH.low, top: ARCH.top } : null, moonArch: MOON, rays: rayStrength(LK, sun.debug()), beams: +beamK.toFixed(3),
       water: { ...water.debug(), band: water.band(), reflect: (fn, y) => water.reflect(fn, y), light: (...a) => water.light(...a), wake: o => water.wake(o), set: o => water.set(o) },
