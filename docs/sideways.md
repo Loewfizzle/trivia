@@ -2,6 +2,7 @@
 
 **PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
 **RULE SET v7 SINCE P6 (Dec 8 2026 — HARDER + FAIR): FAIR TRAFFIC · THE MEANER CURVE II · THE SCORE IN THE CORNER · A FRESH BOARD (`sideways-v7`) — "PASS 6" below.**
+**RULE SET v8 SINCE P6B (Dec 8 2026 — THE SPAWN BUG): THE SEE LINE — no car ever exists closer than 72 m ahead of YOUR car · THE PLAYER'S ANCHOR + THE OWN PRUNE — every stage timed + pruned by YOUR car, never the pace (the late road full for a fast thumb; the phone = the judge) (v7 + v8 rank together) — "THE SEE LINE (P6B)" below.**
 (Before it: A HIDDEN CARTRIDGE from P4A, Dec 4 — THE OWNER'S LIVE TEST only.) P1 – P3B built THE FEEL
 LAB; P4A = THE GAME: SOLO (the stage shared by the lab, /sideways-play + the cartridge; the proof `sw`; the judge; the end screen; the share
 card; THE NEON MARK). 4B = THE MATCH (ghosts on one road, spectate, the settle) + THE CONTROLLER. The owner's decisions: `docs/games/plan.md` "SIDEWAYS (Dec 3)" + "SIDEWAYS — the owner's
@@ -11,6 +12,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| P6B — THE SPAWN BUG | Dec 8 2026 | `docs/games/passes/sideways-p6b.md` | **rule set v8 — THE SEE LINE + THE PLAYER'S ANCHOR + THE OWN PRUNE** (Bill: a car faded in 1 – 2 car lengths ahead right off a GEAR UP · "for a while there were no cars at all" · a 142 off THE BOARD): the cause = traffic timed by THE PACE CLOCK — a thumb on the inside line drives AHEAD of it (up to 6 s), and v7 pruned when the course DREW the next bridge (the phone sooner than the judge); v8 = each stage timed + pruned by the run's own car, each car decided ONCE by it (its rear ≥ 72 m ahead of your nose, or it never exists for this run) · the near entry fade gone · WATCH draws the watched rival's own cars · v7 + v8 rank together (`proof.js#RANKED`), a match v8 only · the real-like drivers (`tests/fixtures/sideways-drivers.mjs`) + `scripts/sideways-seeline.mjs` · the lab's `?lead=` / `?line=0` |
 | P6 — HARDER + FAIR | Dec 8 2026 | `docs/games/passes/sideways-p6.md` | **rule set v7**: FAIR TRAFFIC (THE CLEAR STRETCH = 2.5 s of travel at the stage's speed · THE REACTION RULE — every car seen ≥ 1.5 s before you reach it · the FAR FADE) · THE MEANER CURVE II (bigger GEAR UPs, wider corners at speed, cars from stage 1, the middle lane + pairs a stage sooner) · THE SCORE IN THE CORNER (top-right, smaller; the flashes centred) · A FRESH BOARD (`sideways-v7`; `sideways-solo` retired) · the music picks kept (the backups gone) |
 | P5 — GO-LIVE | Dec 6 2026 | `docs/games/passes/sideways-p5.md` | **GO-LIVE** (playable for everyone, NEW for 14 days; SIDEWAYS_COUNTS ON — the kill switch kept; THE BOARD's tab `sideways-solo`; the weekly goal from Dec 7; THE TILE; the city's sign SIDE / WAYS + its day paint + THE WEEK REMEMBERS) · **THE FIXES:** HOT STREAK holds through a corner not perfect · GEAR UP +6 dB the default · THE SHARE CARD's BURST · THE BRIDGE AHEAD (0 frames over 64 KB) · CARS UNDER THE SCORE · FREEFALL's two match fixes |
 | P4D — HOT STREAK + THE NEW ICON | Dec 6 2026 | `docs/games/passes/sideways-p4d.md` | **HOT STREAK** (`streak.js` — PURE + INTEGERS, stepped by `engine.js#tick`: +1 a PERFECT or a NEAR MISS · a corner not perfect = one level down · a scrape = 0 · HOT 3 · ON FIRE 6 · NUCLEAR 10; LOOK + SOUND ONLY — never the hash, the score, the boards; still rule set v6) · its look (the exhaust flame, the trails, the rhythm's pops, the flame trail, THE BURST + the heat pool) + sound (the pops, THE BIG BANG, the whoosh, the fall; the music lifts + a low-pass sweep) + the GL HUD's STREAK n + the callouts · `?streak=hot\|fire\|nuclear` · the end screen's BEST STREAK (the judge's row `s`) · **THE NEON MARK = CHEVRONS** (BACKFIRE retired) |
@@ -42,7 +44,7 @@ js/games/sideways/view.js     THE VIEW (three.js) — the camera, the road, THE 
 js/games/sideways/sky-data.js THE SKY's NUMBERS — GENERATED (scripts/build-sideways-assets.py): each stage's horizon + palette, the clouds' cells
 js/games/sideways/car.js      THE CAR — the GLB's reader (51 meshes → 7 pieces), the box wedge
 js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevron sign's frame (Kenney's models through the car's reader), the sign's face
-js/games/sideways/traffic.js  TRAFFIC (P4C) — the cars = f(seed, stage), part of the course: the pattern, ENTRY / EXIT / THE PRUNE, THE HIT, THE NEAR MISS. PURE
+js/games/sideways/traffic.js  TRAFFIC (P4C) — the cars = f(seed, stage), part of the course: the pattern, ENTRY / EXIT / THE PRUNE, THE SEE LINE (P6B — trafficSee), THE HIT, THE NEAR MISS. PURE
 js/games/sideways/streak.js   HOT STREAK (P4D) — the count = f(the run's own events): +1 a PERFECT / a NEAR MISS, a level down, a scrape. PURE
 js/games/sideways/cars.js     TRAFFIC ON SCREEN (P4C) — JAYWALK's Kenney cars + its truck, instanced; the lamps, the fade, the jolt
 js/games/sideways/scenery.js  THE SCENERY (P2C) — WHERE the world's pieces stand = f(the course): bridgeAt · towerAt · neonAt. PURE, as the engine
@@ -1087,6 +1089,60 @@ top of it, the bridge's crown the rest) — and a semi's 15 m counted from its m
   (v7's faster stages) it now looks further (+3 m a m/s over) and reaches further (+0.8 m a m/s, at most +3.9 m at the top): that car is seen 2.83 s
   out. At the old speeds the camera is exactly P5B's (`--only=camera` green: the next corner + the car on the picture).
 
+### THE SEE LINE (P6B — Dec 8 2026; rule set **v8** — `TUNE.line`; `traffic.js#trafficSee`; `tests/sideways-seeline.test.mjs`; the pass log: `docs/games/passes/sideways-p6b.md`)
+**Bill, after P6: "the spawn issue is still there"** (his recording: `Downloads\neon\sideways-spawn-bug\` — right off a GEAR UP bridge a grey car FADES IN, a
+dithered see-through, 1 – 2 car lengths ahead in the next lane; then a van is beside him).
+- **THE CAUSE (found, not the chat's guess):** a stage's cars are a rigid pattern laid on THE PACE CLOCK (an ideal car on the centre line at the road's
+  speed), and a car came onto the road the moment it passed A (the bridge's far end), behind the 22 m entry fade. The chat's read was "real players LAG
+  the pace" — a lagging player only ever meets cars FURTHER away. **The real cause is the other way round: a player who keeps THE TIGHT INSIDE LINE (the
+  PERFECT line — Bill had 14 perfects in 45 corners) covers less road through every corner and drives AHEAD of the pace — 2 s by 2 minutes, up to 5.5 s
+  in 4 (THE SIM's bots never do: they hold the middle and lag).** A car whose pattern time had it pass A 4 s before the pace got there passed A right in
+  front of him. P6's proofs (`sideways-fair.test.mjs`) only ever looked at the pace + 1 s, and the lab's `fair` section drove the ace (on the pace).
+- **THE RULE (absolute): measured from THE PLAYER'S OWN CAR, never the pace.** Each car is decided ONCE — on the tick it first stands past A — by THE
+  RUN'S OWN CAR: its REAR ≥ **THE SEE LINE** ahead of your NOSE (`TRAFFIC.lineCm` 72 m — its centre then 76 m+ up the road, past the view's far fade
+  `CAR_FAR` 74 m: invisible on its first frame, the semi's whole 15 m counted; or `lineT` 1.5 s of travel at the stage's speed — the 72 m binds at
+  every speed today) → it is ON THE ROAD until its exit; closer → it **never exists for this run** (never drawn, never hit, no near miss).
+- **ONLY THE RUN'S OWN CAR DECIDES** (`engine.js#step`'s `own` — `tick()`: the live run, the replay, the judge; a ghost's CONFIRMED car). A look-ahead's
+  copy (the bots' plans, the stage's drawn-car guess, a ghost's prediction + WATCH's playback) never writes a word; it reads an undecided car as THERE
+  (`carAlong`'s `loose` — a look-ahead never steers into a car that may come).
+- **THE OTHER HALF — THE PLAYER'S ANCHOR (the add-on, mid-pass; `TUNE.anchor`)** — Bill, live: *"after that stage you start to speed past the spawn
+  point … for a while there were no cars at all"* (his 142): a thumb AHEAD of the pace outran each stage's first cars (they came onto the road BEHIND
+  him) — the late road went thin. v8 times every stage after the first from THE RUN'S OWN CAR: when it passes P (`TRAFFIC.anchorCm` 160 m before A)
+  the stage's tick is set — tT = that tick + the pace's own ticks from P to A. Whatever the clock piled up over the run (ahead OR behind) is gone at
+  every bridge: every player meets the stage as a player on the pace would, from its first car (THE CLEAR STRETCH) to its exit. The generator lays a
+  stage's entries outside THE SEE LINE itself (`trafficStage`: the rear ≥ 72 m from a player 1 s ahead of the pace), so an on-pace player never has
+  one kept off.
+- **THE OWN PRUNE (the add-on — Bill's 142 never reached THE BOARD)**: v7 pruned a stage's far cars when the course DREW the next bridge — the phone
+  (its view builds 600 m ahead) pruned SOONER than the judge (320 m). A fast player met such a car in between: gone on his phone (an empty road), there
+  in the judge's replay → the judge's car hits it → the phone's log runs past the judge's out → refused `'after'` (or a lower result). Measured along a
+  fast trajectory: 24 of 100 drives had a car near the player on ONE road only, 87 car-ticks within touching distance, the closest **0.1 m — on the
+  judge's road only**. v8 prunes when THE RUN'S OWN CAR passes `pruneCm` (280 m) before the exit — measured from that car (a car it would not reach
+  before the exit, at the stage's speed + `pruneLag` 0.5 s of slack, comes off — ≥ 120 m up the road then, past the fade) — the same tick on every
+  engine (the exit is known 308 m out on all of them). **v8: 0 car-ticks on one road only** (`sideways-seeline.test.mjs` "PHONE = JUDGE"). A car's
+  word never reads the exit either (the phone knows it sooner).
+- **THE SAME WORD WHENEVER THE ROAD IS BUILT:** the phone builds the road 600 m ahead (the view), the judge 320 m (`AHEAD`); the anchor (160 m before A),
+  the prune (280 m before the exit) and every car's word are set by the run's own car at ticks every engine shares — a car already past A when its stage
+  is anchored is ≥ 150 m away: ON. Proven: `sideways-traffic.test.mjs` "ENTRY · EXIT · THE PRUNE" (both courses, every tick) + the bots' replay = their
+  run + a ghost's road = the rival's own phone + the cross-engine sweep (`sideways-cross.mjs` — Node = Chromium = WebKit, the inside-line driver's words).
+- **The board is NOT reset** (the brief) — v7 + v8 rank together on `sideways-v7` (`proof.js#RANKED`); a MATCH is v8 only. (v8 is a little HARDER for a
+  thumb ahead of the pace — the full late road; THE SIM's bots, on the pace, meet the same density: OPEN FOR BEN in the pass log.)
+- **THE LOOK** (`cars.js`): v8 has no entry fade past the bridge (the dithered see-through car near you is gone) — a car comes in with THE FAR FADE alone
+  (invisible at 74 m, whole by 56 m), at the far end of the road. **WATCH THE LEADER** draws the watched rival's own road's cars (`view.trafficFrom` — the
+  cars THEIR run met).
+- **THE PROOF** (`node scripts/sideways-seeline.mjs` — 500 seeds × 300 s, from the start + from stage 9; the real-like drivers `tests/fixtures/sideways-drivers.mjs`:
+  fast = the inside line · tight · slow = a wide weaver · wide = the outside line; + the bots great · decent · first, 60 seeds; the LATE stages = 6 +):
+
+  | who (from the start) | ahead / behind the pace | v7 (before) | v8 (after) |
+  | --- | --- | --- | --- |
+  | fast (the inside line) | ≤ 6.0 s ahead | **164 cars came on INSIDE THE PICTURE · the closest −28.2 m (beside you)** · late: 1.7 cars a stage, the bridge → the first car up to 18.0 s, a car-free stretch up to 19.7 s | **0 · 120.2 m** · late: **2.2 cars a stage**, the first car ≤ 5.6 s, the longest stretch 14.5 s |
+  | tight | ≤ 3.9 s ahead | 168 inside the picture · 41.8 m · late 1.7 a stage, up to 18.9 s | **0 · 120.2 m** · late **2.2**, ≤ 14.7 s |
+  | slow · wide (lagging) | ≤ 1.3 · 2.4 s behind | 0 · 120.2 m | 0 · 120.2 m |
+  | the bots great · decent · first | ≤ 4.8 s behind | 0 · 120.2 m · great late: 1.6 a stage, the first car up to 8.7 s | 0 · 120.2 m · great late: **2.0 a stage**, ≤ 5.8 s |
+
+  Every v8 late stage: no car-free stretch longer than its own pattern can lay (≤ 17.2 s — the row's `tg` die). **On the phone** (`sideways-lab.mjs
+  --only=seeline`, the lab's `?lead=300` = a car 5 s ahead on demand; `?line=0&anchor=0` = v7's way): v7's way — a car first drawn **16.6 m ahead, ON
+  the picture** (the dithered see-through, just past the bridge); v8 — every car's first frame 73 – 74 m ahead, off the picture, 390 / 402 / 430, night + day.
+
 ### THE MEANER CURVE II (`tuning.js` `STAGES` v7; P4C's kept as `STAGES_V6`)
 **Bigger GEAR UPs** (you feel the gear change): +4.0 · +2.8 · +2.0 · +1.2 · +0.8 · +0.4 · +0.3 · +0.2 m/s (v6 +2.8 · +2.1 · +1.1 · +0.5 · +0.3 …),
 the top 36.9 m/s (v6 32.6) · **the corners WIDEN with the speed** (≥ 1.15 × the car's own circle — the ace went off a 33 m hairpin at 37 m/s) and
@@ -1693,3 +1749,6 @@ THE GARAGE (paints + underglow through the site's unlocks — NEXT) · NITRO STR
 
 ## THE RULES FROM CLAUDE.md (moved Dec 8 — P6, the file's size: the line CLAUDE.md held, verbatim)
 - SIDEWAYS (LIVE since Dec 6 — P5): the engine PURE + INTEGERS ONLY (rule set v6 — TRAFFIC; v5 / v4 judged by their own tables; a match v6 only); TRAFFIC = ONE RIGID SEEDED PATTERN a stage (`traffic.js`); HOT STREAK = LOOK + SOUND ONLY (`streak.js`, pure, stepped by `engine.js#tick`, never the hash / score / boards; YOUR car only); a result = THE REPLAY (`sw`, THE SWITCH ON — false = the kill switch); a new bridge goes to the GPU AHEAD in slices (THE BRIDGE AHEAD — never a frame over 64 KB); a LOST CONTEXT = a WHOLE rebuild (the GL HUD re-baked); its OWN music (`drive-music.js`, `ownMusic` — the console silent) → docs/sideways.md (moved Dec 6 — P4D; "PASS 5B").
+
+## THE RULES FROM CLAUDE.md (moved Dec 8 — P6B, the file's size: the line CLAUDE.md held, verbatim)
+- SIDEWAYS (LIVE since Dec 6): the engine PURE + INTEGERS ONLY (rule set v7 — FAIR TRAFFIC: the clear stretch + THE REACTION RULE; older sets judged by their own tables, never ranked — the board `sideways-v7`; a match v7 only); TRAFFIC = ONE RIGID SEEDED PATTERN a stage; HOT STREAK = LOOK + SOUND ONLY; a result = THE REPLAY (`sw`); THE BRIDGE AHEAD; a LOST CONTEXT = a WHOLE rebuild; its OWN music → docs/sideways.md (moved Dec 8 — P6; "PASS 6").

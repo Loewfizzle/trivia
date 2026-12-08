@@ -89,7 +89,9 @@ async function seeLineIn(base) {
   for (const seed of [12, 40, 154]) {   // (12 + 40: cars THE SEE LINE kept off within 150 s — the driver 3.8 s ahead of the pace)
     let h = 0x811c9dc5, on = 0, never = 0;
     const seen = new Set();
-    D.driveRoad('fast', seed, Tu.TUNE, 150 * Tu.TICK_HZ, (C, K) => {
+    // (the add-on: THE PLAYER'S ANCHOR keeps every driver on the pace at the bridge — `paceLag` 300 times each stage as if the car were 5 s ahead, so
+    //  THE SEE LINE has real 'never' words to agree on)
+    D.driveRoad('fast', seed, Object.freeze({ ...Tu.TUNE, paceLag: 300 }), 150 * Tu.TICK_HZ, (C, K) => {
       for (let s = 0; s < Tr.TRAFFIC_SLOTS; s++) {
         if (C.tsK[s] < 0) continue;
         for (let j = 0; j < C.tsN[s]; j++) {

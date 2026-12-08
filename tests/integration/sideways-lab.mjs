@@ -1439,7 +1439,7 @@ if (want('seeline')) {
     runs.push({ tag, line, ...r });
     console.log(`   ${tag}: ${r.n} cars first drawn · the closest first frame ${r.min} m ahead${r.worst ? ` (fade ${r.worst.fd}, ${r.worst.on ? `ON the picture at ${r.worst.x}, ${r.worst.y}` : 'off the picture'}, stage ${r.worst.stage + 3})` : ''} · came in INSIDE the picture under 60 m: ${r.near} · ${gears} GEAR UPs (the first two shot) · ${r.state}`);
     if (line) {
-      ok(r.n >= (lead ? 2 : 8), `THE SEE LINE (${tag}): cars met (${r.n})`);
+      ok(r.n >= (lead ? 2 : 4), `THE SEE LINE (${tag}): cars met (${r.n})`);   // (a stage lays ~2 cars a stage at these speeds — THE SIM)
       ok(r.min >= 68 && r.near === 0, `THE SEE LINE (${tag}): every car's first frame is at the far fade (the closest ${r.min} m ahead) — none comes in inside the picture near you (${r.near})`);
     }
     noErrors(t, `THE SEE LINE ${tag}`);
