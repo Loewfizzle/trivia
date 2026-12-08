@@ -1338,3 +1338,13 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - NEVER a second XP, streak day or progression payment (the daily already paid — nor a second counted play). Daily points, the daily's own board / ranks / histogram, THE GAUNTLET, PERFECT WEEK, THE RACE — unchanged.
 - A HELD daily try (too perfect) writes no board until /admin RELEASE; a RELEASE now also writes its per-run board row + average + cards (once).
 - THE RECOUNT: a one-time owner-only /admin action re-judges every daily try whose PROOF IS STILL STORED (proof legs are kept PROOF_DAYS = 7) and credits the per-run boards the same way; a try whose proof is gone is SKIPPED — never an un-replayed score (never XP / streak; idempotent; audited).
+
+## SIDEWAYS — players' feedback (Dec 7)
+- PLAYERS (friends, live): Justin — "too easy" (69 corners on an early run; likes the traffic). Bill — the score "occludes your vision, especially in the faster levels" → move it to the side; "cars spawn too close to the gates in the later levels — semis spawn directly on top of me."
+- THE SCORE moves to the TOP-RIGHT corner (smaller), PERFECT + STREAK stacked under it, right-aligned — the road ahead (the top-centre) stays clear. The end screen is unchanged.
+- FAIR TRAFFIC: the clear stretch after a gate scales with SPEED (≥ ~2.5 s of travel at that stage's speed, not a fixed time); every car is VISIBLE ≥ ~1.5 s before you reach it (a reaction-time rule in the generator, part of THE GAP RULE); cars fade in from far up the road, never pop in close.
+- THE MEANER CURVE II: bigger speed jumps at each GEAR UP (it must FEEL like a gear change), a few cars from stage 1 (outer lanes only), the middle lane + pairs a stage sooner, hairpins + S-bends sooner. New targets: a first run ~25–35 corners · decent ~50 · great 100+.
+- A NEW RULE SET v7 → SIDEWAYS's board starts FRESH (only v7 runs ranked); older runs are hidden, never deleted; XP + streaks already earned stay.
+- THE MUSIC: the owner keeps the picks (night-drive + day-drive) → the backups + ?music=b + their credits go.
+- THE LAG the owner felt after 5B: every ?fps=2 test (day / night, music on / off) read the normal baseline (1.5–1.9 %, 60 fps, 0 frames over 64 KB) — no game cause found; likely Low Power Mode / a hot phone.
+- Later: NITRO STRIPS (a lane strip on a straight: drive over it = a ~2 s surge + HOT STREAK +2; optional, fair-placed — the owner held it for now) · THE GARAGE · THE DAILY (the DAILIES chat) · YOUR BEST GHOST + THE COP CHASE · the day look + a rare night rain stage.
