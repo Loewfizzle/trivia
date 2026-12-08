@@ -43,7 +43,41 @@ Run Result 0x1 every night). Fixed + THE WRAPPER (run.ps1) + `tests/backup-scrip
 kept); the task itself run: START → OK 2026-12-08 - 32 parts, 964 532 bytes, every checksum OK → END exit 0 (Last Run Result 0; sha256sum -c 32 / 32).
 
 ## THE NUMBERS
-(filled at the close)
+**THE SCHOOL-CHROMEBOOK PROFILE** (`tests/integration/school-book.mjs`, the beelink; a ChromeOS UA, &weakdev, Dec 8 1:59 pm = Christmas on; BEFORE = the
+commit before this pass on :5174, AFTER = this pass on :5173, each pair run side by side; THE LOAD = the reveal + 25 s · A RESIZE = the other size
+(1517 × 852 ↔ 1366 × 768), 15 s · A TAP TO PLAY = the shelf, 8 s · IDLE = 5 min):
+
+| profile | | the reveal | the longest hidden frame (boot screen) | THE LOAD longest | A RESIZE longest | TAP longest | IDLE 5 min longest | STALL rows | any gap ≥ 1.5 s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A 1517 × 852 @ 0.9 · 2 cores · 6× | before | late 7.6 s, **bakes 0** | 2 603 ms | 310 ms | **4 844 ms** | 452 ms | 672 ms | 1 | **yes** |
+| | after | ready 10.7 s, bakes 1/1 | 1 172 ms | 261 ms | 932 ms | 393 ms | 642 ms | 0 | no |
+| B 1366 × 768 @ 1 · 4 cores · 4× | before | late 6.6 s, **bakes 0** | 1 506 ms | 175 ms | **2 158 ms** | 198 ms | 631 ms | 1 | **yes** |
+| | after | ready 6.3 s, bakes 1/1 | 743 ms | 165 ms | 416 ms | 255 ms | 654 ms | 0 | no |
+| C 1366 × 768 @ 1 · 2 cores · 6× | before | late 8.2 s, **bakes 0** | 2 627 ms | 346 ms | **4 482 ms** | 415 ms | 653 ms | 1 | **yes** |
+| | after | ready 11.1 s, bakes 1/1 | 1 411 ms | 224 ms | 637 ms | 436 ms | 677 ms | 0 | no |
+| D 1517 × 852 @ 0.9 · 4 cores · 4× | before | ready 6.3 s | 1 357 ms | 151 ms | **2 145 ms** | 171 ms | 669 ms | 1 | **yes** |
+| | after | ready 5.1 s, bakes 1/1 | 659 ms | 156 ms | 428 ms | 242 ms | 667 ms | 0 | no |
+| weakstart's 1600 × 1200 @ 1 · 1 core · 4× | before | ready 6.6 s | 1 491 ms | 114 ms | **2 348 ms** | — | — | 1 | yes |
+| | after | ready 5.2 s, bakes 1/1 | 730 ms | 120 ms | 608 ms | — | — | 0 | no |
+
+(The reveal times are page-clock seconds of the scene; at 6× on 2 cores the AFTER reveal comes ~1–3 s later than the BEFORE's unbaked one — the
+trade the owner asked for: the boot screen holds instead of a live-drawn city. Every frame after it is the baked city's. The frames are long
+everywhere at 6× (p95 ~80–170 ms — the Beelink's 6× is a slow machine): no gap reaches 1.5 s.)
+**The re-fit at 6× (A), named by `--prof`:** one task of 4 236 ms (the layout 1 742 — neon's outlines 1 194, the crew's day; the people's re-plan
+1 541 — route() 1 588, clear() 1 290) → the route memo 3 231 → A RE-FIT IN STEPS: the longest 755 – 932 ms (prime 1 = the layout + the crew's day,
+prime 2 = neonGeo ~0.9 s, the build, the crowd a block a task).
+
+## THE FINAL RUNS (the beelink)
+Unit 3 446 / 3 446 · the harbor groups this pass touches (handoff 4/4 on its own re-run, schoolbook, nostall, xmasback, xmasprom, core, load,
+weakstart, cameras, bootfloor, desktop, trivision, trionce, dock, people, promenade, workers, streetparty, crew, perf): 256 / 258 in the run, the two
+reds = the old handoff test design, fixed + re-run 4 / 4 · City 2.0's speed gate `title-perf.mjs --ab` (night + day, t2 / t1 / t0): every verdict
+"same", none slower · pixdiff (a strong phone, the crowd off): xmas-night-np, xmas-noon-np, night-np 0 px beyond the noise · the smoke test 36 / 36 ·
+city-away.mjs (AWAY, LIGHT): 73.9 → 23.6 MB hidden, back in 465 ms, 0 bare frames · the backup: tests/backup-scripts 3 / 3, the /api backup test 2 / 2,
+the TASK itself run green. THE BOOT BUDGET: 306 modules / 6 438 KB (of 310 / 6 500). The full harbor suite runs in the cloud on the tagged push.
 
 ## OPEN FOR BEN
-(filled at the close)
+Nothing needs a decision. Calls made (overrule any): (1) THE HARD CEILING = 20 s on screen (a truly stuck bake still reveals — named in the load log)
+(2) ONE THING AT A TIME only on the lowest tier / a weak device — every other phone loads the late pieces at once, as before (pixdiff: unchanged)
+(3) the stall's spot stays the newsboy's morning stand (it was shared by time; nothing new moved in) (4) THE PARADE's cider-mug balloon, the
+street sweeper's can cart and the roof's bar trolley stay (other pieces) (5) the controller mark: the room's PICK A GAME shows none today — nothing
+added there (6) CLAUDE.md is at 40 916 of its 40 960 bytes — the next pass that adds a rule must move a line out first (the next housekeeping pass).
