@@ -164,6 +164,7 @@ import { BB, bbChaseAt, soloNear, watcherStep } from '../../core/harbor-blackbir
 import { jetLook } from './jets.js';
 import { holidayAt, holidaySeason, lightRules } from '../../core/harbor-holiday.js';
 import { lazyImport } from '../../ui/lazy-import.js';
+import { turn, turnsDebug } from './turns.js';   // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME after the reveal)
 import { blurredAt, causeLines, listen, longTask } from '../../ui/long-tasks.js';   // (THE BOOT CLEANUP: the STALL report names its cause)
 listen();
 
@@ -395,6 +396,11 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const wxRecent = () => performance.now() - wxChangedAt < 12000;
   // FP3a — THE LOAD GATE: dark until the first full frame is ready (the bake + lit windows, no resize for 400 ms, the fonts) → S.onReveal; never later than REVEAL_MAX (docs/harbor.md)
   const LOAD_WIN = 2500, REVEAL_MAX = 4500;
+  // THE SCHOOL-BOOK FIX — NEVER REVEAL UNBAKED (the owner, Dec 8): a late reveal waits for the FIRST BAKE (the city + its lit windows) — the boot
+  // screen / the held picture stays up meanwhile; only a truly stuck bake reveals unbaked, at REVEAL_HARD ms on screen (named in the load log).
+  // A school Chromebook (2 cores, 6×) revealed at 5.7 s with bakes 0: every frame drawn live, 100 – 830 ms, while the late pieces loaded too.
+  const REVEAL_HARD = 20000;
+  const firstBaked = () => baker.bakes >= 1 && litBaker.bakes >= 1;
   // (THE CITY POLISH PASS — THE SCHOOL CHROMEBOOKS: a LATE reveal with the FIRST bake (the city or its lit windows) still on its way showed the
   //  city and then ran the bake's last big step in the first frames after it — an 850–920 ms frame at 4× CPU on software graphics (a weak
   //  laptop's), 3 late reveals of 3. The first bakes now finish under the boot screen (≤ REVEAL_MAX + 2 s, like the other holds — then late as before))
@@ -467,7 +473,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
    *  THIS frame, the one that draws the new camera — a CUT, the desktop re-fit's own (any dissolve between two cameras IS two copies) */
   function holdTick(now) {
     if (!holdOn) return;
-    const ready = !baker.pending && !wantBake && !wantBuild && !resizeT && now - lastResizeAt > 400 && bakeCamShown === camSig && !litBaker.pending && !!L && lightKey() === litBaker.key && fadeFrom < 0 && litFadeFrom < 0;
+    const ready = !baker.pending && !wantBake && !wantBuild && !resizeT && now - lastResizeAt > 400 && bakeCamShown === camSig && !litBaker.pending && !!L && lightKey() === litBaker.key && fadeFrom < 0 && litFadeFrom < 0 && (!people.ready || people.ready());   // (THE SCHOOL-BOOK FIX: + a staged crowd in)
     const held = holdUp ? holdUp() : now - holdAt;
     if (shownAt < 0 ? held < REVEAL_MAX + 4500 : !ready && held < HOLD_MAX) return;   // (CITY G: a held start lets go only after the reveal)
     holdOn = false; backHeld = false;
@@ -761,8 +767,18 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   // CITY G — THE FIRST BUILD IN STEPS: the layout's two pure heavy pieces (the crew's day for the billboard, the neon's outlines + party plan —
   // 0.3 + 0.75 s of a 1.3 s layout on the Chromebook at 4×) primed in frames of their own on the same geometry, then the build hits both caches
   let primeN = 0, primeL = null, preSkip = 0, warmed = 0, warmNow = false;
+  // (THE SCHOOL-BOOK FIX — A RE-FIT IN STEPS: a resize on the lowest tier / a weak device runs the same two primes before its build — the pinned old
+  //  picture stays up meanwhile (nothing drawn under it), then the build hits both caches; the people are planned a block a task under the held
+  //  picture (people.layout's stage), and the hold lets go once they are in. A school Chromebook's maximise: ONE 4.2 s task → pieces ≤ ~0.8 s at 6× CPU)
+  const stepRefit = why => why === 'the start' || (shownAt >= 0 && /resize/.test(String(why)) && (tier === 0 || weak) && !clock.force.has('no-step-refit'));
+  let refitStaged = false;
   function prime() {
-    if (primeN === 1) { measure(); const r = canvas.getBoundingClientRect(), tw = towerNow(); W = Math.max(320, r.width); H = Math.max(320, r.height); const c = cameraFor(W, H, rects(), { top: safeTopV, bottom: safeBotV }); primeL = harborLayout(c, seed, { tower: tw }); primeL.towerKey = towerKey(tw); workTraceNow(primeL, [W, H, Math.round(c.dock.y), Math.round(c.limitY)].join('|')); }
+    if (primeN === 1) {
+      measure();
+      const host = canvas.parentElement, r = host && canvas.style.width ? { width: host.clientWidth, height: host.clientHeight } : canvas.getBoundingClientRect(), tw = towerNow();
+      const w = Math.max(320, r.width), h = Math.max(320, r.height); if (shownAt < 0) { W = w; H = h; }   // (a re-fit's own size: the old city keeps its W / H until its build)
+      const c = cameraFor(w, h, rects(), { top: safeTopV, bottom: safeBotV }); primeL = harborLayout(c, seed, { tower: tw }); primeL.towerKey = towerKey(tw); workTraceNow(primeL, [w, h, Math.round(c.dock.y), Math.round(c.limitY)].join('|'));
+    }
     else if (primeL) { neonGeo(primeL); primeL = null; }
   }
   function layout(why = 'a re-layout') {
@@ -823,6 +839,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     snowfall.resize(W, H);
     clouds.resize(W, safeTopV, skyGlowY, HZ, dpr);
     clouds.avoid(tagBand());
+    clouds.wide(tier === 0 && !clock.force.has('no-cloud-cap') ? 1 : 3);   // (THE SCHOOL-BOOK FIX: the lowest tier plans a phone's count of clouds — at a layout only, never a re-plan in view)
     sky.layout(L, { HZ, waterTop: waterBand(L).y0, waterY1: waterBand(L).y1, dpr: Math.min(BAKE_CAP, dpr) });
     if (legends) legends.layout(L, legendLayout());
     skyBeams.layout(L, { textRects: S.textRects, corner: rects().corner });
@@ -837,7 +854,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     wetGround.layout(L, W, H, dpr);
     speak.layout(L, { dpr });
     centre.layout(L, { dpr: Math.min(BAKE_CAP, dpr) });
-    people.layout(L);
+    people.layout(L, { stage: refitStaged && holdOn }); refitStaged = false;   // (THE SCHOOL-BOOK FIX: a stepped re-fit's crowd planned a block a task under the held picture)
     wild.layout(L);
     raidFx.layout(L); raidMemo.plan = null; raidMemo.key = '';
     frost.resize(W, H);
@@ -1279,7 +1296,9 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   let triHeldOut = 0, rbSwapped = false;   // (rbSwapped: the crisp poster copy is off while a swapped board's bake is out — it comes back as a cut)
   const triLog = [];   // (CITY A — THE BILLBOARD FLASH's probe: the board's events on the city clock — a swap, a snapshot crossfade, a turn, a landed bake)
   const triNote = (ev, x = '') => { triLog.push(`${(clock.now() / 1000).toFixed(2)} ${ev}${x ? ` ${x}` : ''}`); if (triLog.length > 40) triLog.shift(); };   // (CITY A: turns whose hold ran out before the new bake landed — 0 expected; the debug hook shows it)
-  const ROW_ART = { highrise: () => lazyImport(import('./highrise-art.js'), './highrise-art.js'), freefall: () => lazyImport(import('./freefall-art.js'), './freefall-art.js') };   // (the row faces' painters — lazy)
+  // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME: every sign art in an idle slot of its own (turns.js); the board's PICKED face — it holds the reveal — first in line)
+  const artTurn = (id, f) => turn(`${id}-art`, f, { first: shownAt < 0 && tri.pick === id });
+  const ROW_ART = { highrise: () => artTurn('highrise', () => lazyImport(import('./highrise-art.js'), './highrise-art.js')), freefall: () => artTurn('freefall', () => lazyImport(import('./freefall-art.js'), './freefall-art.js')) };   // (the row faces' painters — lazy)
   /** the faces the board turns between today, once JAYWALK's art has decoded (warmed after the reveal) — else null (HOLD'EM alone) */
   function triFacesNow(key) {
     if (!jaywalkForced && (clock.force.has('billboard-jaywalk') || clock.force.has('trivision')) && LK.local) { jaywalkForced = true; setJaywalkForce({ since: workDayOf(clock.now() / 1000 - 86400, LK.local.off || 0).key, bar: qp.get('jaywalk') === 'open' ? 'open' : 'soon' }); }
@@ -1292,9 +1311,9 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     //  switch dates (newestFace) — and that ONE face's picture warms at once, before the reveal; the others after it, as ever)
     if (F && tri.lastN == null) tri.pick = F[newestFace(F, faceDates())];   // (until it opens the pick follows the feed — COMING SOON → NOW OPEN)
     const early = f => shownAt >= 0 || tri.pick === f;
-    if (needSoon && !tri.warmed && early('jaywalk') && performance.now() >= tri.retryAt) { tri.warmed = true; lazyImport(import('./jaywalk-art.js'), './jaywalk-art.js').then(m => { if (!destroyed) m.warmJaywalk(() => { if (destroyed) return; tri.jw = m; tri.fails = 0; setJaywalkPainter(m.paintJaywalk); boardCheck = 0; }, why => { if (!destroyed) triWarmFailed(`poster art (${why})`); }); }).catch(e => { if (!destroyed) triWarmFailed(`painter (${(e && e.message) || e})`); }); }   // (the poster's module + its art: AFTER the reveal — never the boot graph)
-    if (needOpen && !tri.openWarmed && early('jaywalk-open') && performance.now() >= tri.retryAt) { tri.openWarmed = true; lazyImport(import('./jaywalk-art.js'), './jaywalk-art.js').then(m => { if (!destroyed) m.warmJaywalk(() => { if (destroyed) return; tri.jwOpen = true; tri.fails = 0; setJaywalkPainter(m.paintJaywalk); boardCheck = 0; }, why => { if (destroyed) return; tri.openWarmed = false; triWarmFailed(`the open-now poster (${why})`); }, true); }).catch(e => { if (destroyed) return; tri.openWarmed = false; triWarmFailed(`painter (${(e && e.message) || e})`); }); }
-    if (needDr && !tri.drWarm && early('drop') && performance.now() >= tri.drRetry) { tri.drWarm = true; lazyImport(import('./drop-art.js'), './drop-art.js').then(m => { if (!destroyed) m.warmDrop(() => { if (destroyed) return; tri.dr = m; setDropPainter(m.paintDrop); boardCheck = 0; }); }).catch(e => { if (destroyed) return; tri.drWarm = false; tri.drRetry = performance.now() + 15e3; reportError(new Error(`THE TRI-VISION: THE DROP's painter failed to load (${(e && e.message) || e})`), 'trivision art'); }); }
+    if (needSoon && !tri.warmed && early('jaywalk') && performance.now() >= tri.retryAt) { tri.warmed = true; artTurn('jaywalk', () => lazyImport(import('./jaywalk-art.js'), './jaywalk-art.js')).then(m => { if (!destroyed) m.warmJaywalk(() => { if (destroyed) return; tri.jw = m; tri.fails = 0; setJaywalkPainter(m.paintJaywalk); boardCheck = 0; }, why => { if (!destroyed) triWarmFailed(`poster art (${why})`); }); }).catch(e => { if (!destroyed) triWarmFailed(`painter (${(e && e.message) || e})`); }); }   // (the poster's module + its art: AFTER the reveal — never the boot graph)
+    if (needOpen && !tri.openWarmed && early('jaywalk-open') && performance.now() >= tri.retryAt) { tri.openWarmed = true; artTurn('jaywalk-open', () => lazyImport(import('./jaywalk-art.js'), './jaywalk-art.js')).then(m => { if (!destroyed) m.warmJaywalk(() => { if (destroyed) return; tri.jwOpen = true; tri.fails = 0; setJaywalkPainter(m.paintJaywalk); boardCheck = 0; }, why => { if (destroyed) return; tri.openWarmed = false; triWarmFailed(`the open-now poster (${why})`); }, true); }).catch(e => { if (destroyed) return; tri.openWarmed = false; triWarmFailed(`painter (${(e && e.message) || e})`); }); }
+    if (needDr && !tri.drWarm && early('drop') && performance.now() >= tri.drRetry) { tri.drWarm = true; artTurn('drop', () => lazyImport(import('./drop-art.js'), './drop-art.js')).then(m => { if (!destroyed) m.warmDrop(() => { if (destroyed) return; tri.dr = m; setDropPainter(m.paintDrop); boardCheck = 0; }); }).catch(e => { if (destroyed) return; tri.drWarm = false; tri.drRetry = performance.now() + 15e3; reportError(new Error(`THE TRI-VISION: THE DROP's painter failed to load (${(e && e.message) || e})`), 'trivision art'); }); }
     for (const id of ROW_FACES) if (F && F.includes(id) && !tri.rowWarm[id] && early(id) && performance.now() >= tri.retryAt) { tri.rowWarm[id] = true; ROW_ART[id]().then(m => { if (!destroyed) m.warm(() => { if (destroyed) return; tri.row[id] = true; tri.fails = 0; setRowPainter(id, m.paint); boardCheck = 0; }, why => { if (!destroyed) { tri.rowWarm[id] = false; triWarmFailed(`${id} poster (${why})`); } }); }).catch(e => { if (!destroyed) { tri.rowWarm[id] = false; triWarmFailed(`${id} painter (${(e && e.message) || e})`); } }); }   // (lazy — never the boot graph; a failure retries on the backoff)
     if (!F) return null;
     const G = F.filter(f => (f !== 'jaywalk' || tri.jw) && (f !== 'jaywalk-open' || tri.jwOpen) && (f !== 'drop' || tri.dr) && (!ROW_FACES.includes(f) || tri.row[f]));
@@ -1820,8 +1839,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     // (FIXES R3 — THE AWAY RACE: iOS runs a frame (the watchdog / a focus) BEFORE visibilitychange — the frame runs the return itself; city-away-race.mjs)
     if (away && document.visibilityState === 'visible') awayBack('a frame first');
     if (away) return;   // (CITY G: hidden + freed — nothing to draw)
-    if (wantBuild === 'the start' && primeN < 2) { primeN++; try { prime(); } catch { primeN = 2; } seenAt = lastRaf = performance.now(); return; }
-    if (wantBuild) { const why = typeof wantBuild === 'string' ? wantBuild : 'a rebuild'; wantBuild = false; measure(); build(why); if (shownAt < 0 || (holdOn && why.startsWith('back from away'))) { seenAt = lastRaf = performance.now(); return; } }      // (FP3a: the clear and the redraw in ONE frame — never a blank one; CITY G: before the reveal (nothing shown) a build is its frame's only work — the draw in the next; THE BOOT CLEANUP: nor on a return, under the held picture)
+    if (wantBuild && primeN < 2 && stepRefit(wantBuild)) { primeN++; try { prime(); } catch { primeN = 2; } seenAt = lastRaf = performance.now(); if (wantBuild !== 'the start') { refitStaged = true; LOADLOG.add('note', `a re-fit in steps: prime ${primeN} of 2`); } return; }
+    if (wantBuild) { const why = typeof wantBuild === 'string' ? wantBuild : 'a rebuild'; wantBuild = false; measure(); build(why); if (shownAt < 0 || (holdOn && (why.startsWith('back from away') || stepRefit(why)))) { seenAt = lastRaf = performance.now(); return; } }      // (FP3a: the clear and the redraw in ONE frame — never a blank one; CITY G: before the reveal (nothing shown) a build is its frame's only work — the draw in the next; THE BOOT CLEANUP: nor on a return, under the held picture)
     if (benchPause || coverPause) { seenAt = performance.now(); lastRaf = now; last = now; return; }   // (+ SPEED PASS B: under a full card)   // (SKY-B: THE BENCH's COOL-DOWN — the city's frames skipped)
     seenAt = performance.now();                          // (8a: THE LOOP'S PULSE — the watchdog below restarts a loop that stopped getting frames)
     perf(Math.min(100, Math.max(0, now - lastRaf) || 16.7));          // (the frame intervals the tiering watches: every rAF, drawn or not)
@@ -3032,7 +3051,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       const hostE = canvas.parentElement, r = hostE && canvas.style.width ? { width: hostE.clientWidth, height: hostE.clientHeight } : canvas.getBoundingClientRect();
       if (Math.abs(Math.max(320, r.width) - W) < 0.5 && Math.abs(Math.max(320, r.height) - H) < 0.5 && dprFor(Math.max(320, r.width), Math.max(320, r.height)) === dpr) { LOADLOG.add('note', 'the resize changed nothing the city uses: kept'); return; }
       fastUntil = Math.max(fastUntil, performance.now() + 1500);
-      if (running) wantBuild = 'a resize'; else { measure(); build('a resize'); }
+      if (running) { wantBuild = 'a resize'; if (stepRefit('a resize')) { primeN = 0; primeL = null; } } else { measure(); build('a resize'); }
     }, inLoad(now) && !big ? 400 : 180);
   };
   const inLoad = now => shownAt < 0 || now < shownAt + LOAD_WIN;
@@ -3046,6 +3065,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     if (m && m.textRects) S.textRects = m.textRects;
   }
   /** THE REVEAL: the first full frame is ready → the city fades in (900 ms) and the title lets the canvas show */
+  let hardSaid = false;
   function tryReveal(now) {
     const on = up();   // (LOAD FIX 4: the gates in time ON SCREEN)
     if (!tri.pick && LK.local) triFacesNow(workDayOf(clock.now() / 1000, LK.local.off || 0).key);   // (CITY H2: the roof board's ONE face + its warm, from the first look)
@@ -3068,6 +3088,10 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     for (const k in g) if (g[k] && gateAt[k] == null) gateAt[k] = Math.round(now - t0);
     const pageLate = pageOn > PAGE_LATE_MS && baker.bakes >= 1 && litBaker.bakes >= 1 && bakeCamShown === camSig && !baker.pending && !litBaker.pending;   // (the review: never a stale bake)
     if (pageLate && !late) { late = true; LOADLOG.add('note', `the page's clock: ${Math.round(pageOn)} ms on screen — a baked city reveals now (the network fills in after)`); }
+    if (late && !firstBaked() && !clock.force.has('old-reveal')) {
+      if (on < REVEAL_HARD) { late = false; heldAt('the first bake (never unbaked)'); }
+      else if (!hardSaid) { hardSaid = true; LOADLOG.add('note', `THE HARD CEILING: ${Math.round(on)} ms on screen and the first bake still not in (bakes ${baker.bakes} · lit ${litBaker.bakes}) — revealed unbaked`); }
+    }
     if (!(g.bake && g.fonts && g.wx && g.sky && g.panel && g.songs && g.folk && g.board) && !late) return;
     // (the look the weather brought must be IN the bake that shows: an answer that landed since the last look (read every 2.5 s) is
     // read now, and a changed look re-bakes once more, still dark)
@@ -3374,10 +3398,11 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     /** PART 7a: is a &force= preview on right now (the URL's or THE PREVIEW PANEL's, live) */
     forced: id => clock.force.has(id),
     away: () => ({ ...awayLog, on: !!away, hold: holdOn, holds: holdN, baked: !!baker.key && !!litBaker.key && !baker.pending && !litBaker.pending && !wantBuild && canvas.width > 0 }),   // (FIXES R2 — AWAY, LIGHT: tests/integration/city-away.mjs)
+    firstBakeDue: () => shownAt < 0 && !firstBaked() && !clock.force.has('old-reveal'), revealHard: REVEAL_HARD,   // (THE SCHOOL-BOOK FIX: the title's safety reveal + the boot screen wait for it — NEVER REVEAL UNBAKED)
     loadProbe: () => ({ shown: shownAt >= 0, gates: gateAt, t0, sky: clouds.probe(), W, H, hold: holdOn ? 1 : 0, holds: holdN, cams: { now: camSig, baked: bakeCamShown, prev: fadeFrom >= 0 ? bakeCamPrev : null, lit: litBaker.key ? litBaker.key.includes(`|${camSig}|`) : null, litGeo: litBaker.key && camSig ? litBaker.key.includes(`|${camSig.split('|').slice(0, 4).join('|')}|`) : null },
       box: boxSeen ? [boxSeen.w, boxSeen.h] : null, boxOff: boxOff(), live: { scenes: LIVE.size, loops: [...LIVE].filter(f => f()).length, dup: loopDup } }),
     harbor: () => (L ? { fireworks: () => { const nowS = clock.now() / 1000; let tonight = []; try { tonight = LK.local ? fwNightOf(nowS).map(sh => ({ kind: sh.kind, t0: sh.t0, t1: sh.t1, inS: Math.round(sh.t0 - nowS) })) : []; } catch { /* fine */ } return { ...fwx.debug(), on: fwState.on, why: fwState.why, dim: fwState.dim, show: fwState.show ? { id: fwState.show.id, kind: fwState.show.kind, t0: fwState.show.t0, t1: fwState.show.t1, s: +(nowS - fwState.show.t0).toFixed(2) } : null, tonight, lights: fwx.lights().length, ly: fwx.lights().map(l => Math.round(l.y)), synced: !!(fwState.show && fwPlan(fwState.show.kind, fwState.show.seed, fwState.show.t0).synced), under: (() => { const cv = document.querySelector('.hb-fw'); return cv ? { parent: cv.parentElement ? cv.parentElement.className : '', afterCity: (() => { const k = [...cv.parentElement.children], i = k.indexOf(cv), crisp = k.findIndex(e => e.classList && e.classList.contains('hc-crisp')); return i > k.indexOf(canvas) && (crisp < 0 || i < crisp); })(), z: cv.style.zIndex } : null; })(), mb: fwx.mem(), crowd: (() => { try { return fwCrowd(); } catch (e) { return String(e); } })() }; }, tower: { st: TWS ? { stage: TWS.stage, k: TWS.k, s: TWS.s, crane: TWS.crane, announce: TWS.announce, design: TWS.design ? TWS.design.name : null } : null, key: L.towerKey, fx: towerFx.debug() }, holiday: { state: HS, pieces: HP, rules: HR, dusk: duskH }, dress: dressDebug(), leaves: sceneHoliday.leavesDebug(), xsign: sceneHoliday.xsignDebug(), hprops: hprops ? hprops.debug() : null, spiderAt: dress && dress.spiderAt ? dress.spiderAt() : null, spiders: dress && dress.spidersAt ? dress.spidersAt() : [], pokes: pokeLog.slice(), poke: ev => pokeDress(ev || {}), spiderTrip: i => (dress && dress.trip ? dress.trip(i | 0) : false), partyPools: partyPools.slice(), halloweenSky: hsky ? hsky.debug() : null, cam: { W, H, F: cam.F, CAMH: cam.CAMH, VPY: cam.VPY, limitY: cam.limitY, wide: cam.wide, spread: cam.spread, dock: cam.dock, tagGone: !!cam.tagGone, zFront: cam.zFront, cx0: cam.cx0 || 0, dpr }, squeeze: L.squeeze, medallion: L.medallion ? { x: L.medallion.x, z: L.medallion.z, ring: L.medallion.ring } : null, wxSource: wxSourceNow(), keepLive: !!clock.keepLive,
-      clouds: { ...clouds.debug(), set: o => clouds.set(o), KINDS: clouds.KINDS, rayHit: clouds.rayHit }, dayfx: dayfx.debug(), chimneys: chimneys.debug(), xmas: { ...XP, tree: treeHeld, xlK: +xlK.toFixed(2), xlS: +xlS.toFixed(3), strings: { ...XL_STAT } }, xprom: sceneHoliday.xpromDebug(), parade: parade ? { ...parade.debug(), units: paraUnits ? paraUnits.length : 0 } : null,
+      clouds: { ...clouds.debug(), set: o => clouds.set(o), KINDS: clouds.KINDS, rayHit: clouds.rayHit }, dayfx: dayfx.debug(), turns: turnsDebug(), chimneys: chimneys.debug(), xmas: { ...XP, tree: treeHeld, xlK: +xlK.toFixed(2), xlS: +xlS.toFixed(3), strings: { ...XL_STAT } }, xprom: sceneHoliday.xpromDebug(), parade: parade ? { ...parade.debug(), units: paraUnits ? paraUnits.length : 0 } : null,
       windows: { faces: lights.faces(), spelling: lights.spelling, spellBy, fadeIn: +dbgFadeIn.toFixed(3), ...lights.debug(), lateTvRects: lights.lateTvs(), share: litLook.share, key: litBaker.key, bakes: litBaker.bakes, pending: litBaker.pending, mem: litBaker.mem() },
       towers: L.towers.map(tw => ({ id: tw.id, rank: tw.rank, x: project(cam, tw.x0, 0, tw.z0)[0], w: project(cam, tw.x1, 0, tw.z0)[0] - project(cam, tw.x0, 0, tw.z0)[0], top: project(cam, 0, tw.tiers[tw.tiers.length - 1].y0 + tw.tiers[tw.tiers.length - 1].h + (tw.crown ? tw.crown.h : 0), tw.z0)[1] })),
       wheel: (() => { const w = L.wheel, [x, y] = project(cam, w.x, w.y, w.z), r = cam.F * w.r / w.z, [, deck] = project(cam, w.x, L.pier.y, w.z), hd = L.pier.head, [h0] = project(cam, hd.x0, L.pier.y, w.z), [h1] = project(cam, hd.x1, L.pier.y, w.z); return { ...wheel.debug(), schemeId: wheel.debug().scheme, x, y, r, deck, legs: [x - w.leg * r, x + w.leg * r], head: [h0, h1], scheme: n => wheel.scheme(n) }; })(),

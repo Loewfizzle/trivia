@@ -47,7 +47,7 @@ import { neonPlan, neonState, neonNext, firstTapAnswer, createStartDetector } fr
 import { createDock, createDockWork, dressCorners, ICON } from './title-dock.js';
 import { createTaps } from './title-taps.js';
 import { createNeon } from './title-neon.js';
-import { onScreenWait } from '../ui/onscreen.js';
+import { onScreenWait, onScreenNow } from '../ui/onscreen.js';
 import { warmHelpSoon } from '../ui/help-open.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { afterTap } from '../ui/tapwatch.js';
@@ -85,6 +85,10 @@ let cityIn = false;
 const cityWaits = [];
 const cityDone = () => { cityIn = true; while (cityWaits.length) cityWaits.shift()(); };
 export const cityShown = () => (cityIn ? Promise.resolve() : new Promise(r => cityWaits.push(r)));
+// THE SCHOOL-BOOK FIX — NEVER REVEAL UNBAKED: is the city still waiting for its FIRST bake? (the boot screen's own 9 s fallback holds on while it is —
+// app.js#dismissBoot — up to the scene's hard ceiling, harbor/scene.js#REVEAL_HARD)
+let cityBakingNow = () => false;
+export const cityBaking = () => { try { return !cityIn && cityBakingNow(); } catch { return false; } };
 /** the boot screen still covering the page (not yet fading) */
 const bootCovers = () => { const b = typeof document !== 'undefined' && document.getElementById('boot'); return !!b && !b.classList.contains('out'); };
 /** CITY 2.0 MUSIC: the &debug=1 readout's lines — the mood, the song, whether its beat grid can be trusted; + what the beat subtracts to
@@ -207,6 +211,7 @@ export function createTitle() {
   isFirstVisit();   // (9g: read before the door is ever walked through on this load)
   const els = {};
   let scene = null;
+  const mountOn = onScreenNow();   // (THE SCHOOL-BOOK FIX: the safety reveal's hard ceiling counts from the mount)
   let tl = null;                 // { plan, t0, raf, kind }
   let remote = null, remoteT = 0;  // CITY 2.0 only: THE PREVIEW PANEL (harbor/remote.js), loaded after the first paint
   let flickerTimer = 0, lastFlick = -1, tiredT = 0, tiredKey = '', tiredPokeAt = 0;
@@ -301,11 +306,12 @@ export function createTitle() {
     // so Safari's bars settling, the bakes and the fonts never show as a jump: dark → the city fades in, with the NEON sign)
     // (POLISH 5: City 2.0's canvas is the LARGE viewport — 100lvh — so a Safari tab's bars settling or sliding never resize it: the
     // city stays put under them (css/title.css .nd-scene.nd-lvh))
-    els.sceneWrap.classList.add('is-hold', 'nd-lvh'); onScreenWait(7500).then(reveal);   // (THE LOAD FIX: past the scene's own latest — REVEAL_MAX + its wait for one camera; LOAD FIX 4: ON SCREEN — reveal() is a no-op once revealed / gone)
+    els.sceneWrap.classList.add('is-hold', 'nd-lvh'); onScreenWait(7500).then(safetyReveal);   // (THE LOAD FIX: past the scene's own latest — REVEAL_MAX + its wait for one camera; LOAD FIX 4: ON SCREEN — reveal() is a no-op once revealed / gone)
     document.body.prepend(els.sceneWrap);
     // (City 2.0 starts every phone at tier 2 — iOS reports a capped core count, so the old guess put every iPhone at tier 1 while it
     // ran the Harbor in 1–3 ms; the Harbor's own step-down still protects a slow phone: docs/harbor.md#performance)
     scene = createHarbor(els.canvas, { games: GAMES, tier: 2 });
+    { const sc = scene; cityBakingNow = () => !destroyed && scene === sc && !!(sc.firstBakeDue && sc.firstBakeDue()); }
     scene.set({ motion: reduced() ? 0 : 1 });
     if (scene.held()) els.sceneWrap.style.opacity = '1';   // (CITY G: back under the last picture — shown at once, the reveal a cut)
     scene.set({ onReveal: reveal, measure: () => ({ clear: clearZones(), textRects: textRects() }), revealInstant: bootCovers });   // (THE LOAD FIX: under the boot screen the city comes in at once — the boot's fade is the one fade)
@@ -817,6 +823,15 @@ export function createTitle() {
 
   // keep the sign's light in the scene in sync with layout (resizes, the keyboard)
   /** FP3a: the scene's first full frame is ready (or the safety timer) — the canvas fades in from dark */
+  /** the safety reveal (7.5 s on screen): NEVER REVEAL UNBAKED — while the scene's first bake is still coming it waits on (a look every 250 ms),
+   *  up to the scene's own hard ceiling (+ 1 s: the scene reveals itself there first) */
+  function safetyReveal() {
+    if (destroyed) return;
+    let wait = false;
+    try { wait = !!(scene && scene.firstBakeDue && scene.firstBakeDue()) && onScreenNow() - mountOn < (scene.revealHard || 20000) + 1000; } catch { /* the scene is polish */ }
+    if (wait) { onScreenWait(250).then(safetyReveal); return; }
+    reveal();
+  }
   function reveal() {
     if (destroyed || !els.sceneWrap || !els.sceneWrap.classList.contains('is-hold')) return;
     els.sceneWrap.classList.add(bootCovers() ? 'is-now' : 'is-reveal');   // (THE LOAD FIX: under the boot screen — no fade of its own: css/title.css .is-now)

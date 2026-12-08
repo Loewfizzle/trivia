@@ -252,7 +252,8 @@ export function createDockWork(T) {
         // ☰'s row (THE DAILY SCREEN — the room's way in): CITY H1 — the owner: gone outside a room (the dock's DAILIES + its dot is the way in);
         //  IN a room it stays (the room's dock has no DAILIES), only while a daily is live
         const ds = L.dockState(t);
-        Promise.all([lazyImport(import('../ui/settings-panel.js'), '../ui/settings-panel.js'), lazyImport(import('../ui/components.js'), '../ui/components.js')]).then(([S, Cm]) => S.setMenuExtra('dailies', ds.show
+        // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME: the panel's modules in the city's next idle slot — harbor/turns.js's line, reached through its hub)
+        (globalThis.__nsTurn || ((n, f) => f()))('settings-panel', () => Promise.all([lazyImport(import('../ui/settings-panel.js'), '../ui/settings-panel.js'), lazyImport(import('../ui/components.js'), '../ui/components.js')])).then(([S, Cm]) => S.setMenuExtra('dailies', ds.show
           ? ({ close }) => (state.code ? Cm.row({ icon: ICON.daily, ic: '#ff6fc8', label: 'The dailies', value: ds.state === 'waiting' ? `${ds.left} LEFT` : 'ALL DONE', cls: 'gm-dailies', onClick: () => { close(); setState({ daily: { v: 'screen' } }); } }) : null)
           : null)).catch(() => {});
       };

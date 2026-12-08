@@ -221,6 +221,22 @@ export function clear(map, a, b) {
   for (const c of map.circles) if (segCircle(a, b, c) && Math.hypot(a.x - c.x, a.z - c.z) > c.r && Math.hypot(b.x - c.x, b.z - c.z) > c.r) return false;
   return true;
 }
+/** THE ROUTE MEMO (THE SCHOOL-BOOK FIX): a map's way points (rect corners + points round the circles — what route() used to rebuild every call)
+ *  + a lazily-filled table of the clear checks between two of them (0 not asked · 1 clear · 2 blocked). Keyed by the map object; a map
+ *  whose obstacle lists were swapped or grew is worked out again. */
+const ROUTE_MEMO = new WeakMap();
+export function routeMemo(map) {
+  let m = ROUTE_MEMO.get(map);
+  if (m && m.rects === map.rects && m.circles === map.circles && m.nr === map.rects.length && m.nc === map.circles.length) return m;
+  const pad = 0.35, way = [];
+  for (const r of map.rects) for (const [x, z] of [[r.x0 - pad, r.z0 - pad], [r.x1 + pad, r.z0 - pad], [r.x0 - pad, r.z1 + pad], [r.x1 + pad, r.z1 + pad]])
+    if ((z >= FOLK.zMin - 0.3 || r.front) && Math.abs(x) < 900 && !map.rects.some(o => inRect({ x, z }, o)) && !map.circles.some(c => Math.hypot(x - c.x, z - c.z) < c.r)) way.push({ x, z });   // (FP3b: never a corner inside a circle — the closed compass)
+  // (11a-2: a BIG circle — the giant's floor — gets twelve waypoints: six's chords cut inside a wide circle, so no way round was found)
+  for (const c of map.circles) for (let i = 0, nw = c.r > 3.5 ? 12 : 6; i < nw; i++) { const a2 = i * 2 * Math.PI / nw, p = { x: c.x + Math.cos(a2) * (c.r + pad), z: c.z + Math.sin(a2) * (c.r + pad) }; if (!map.rects.some(o => inRect(p, o)) && !map.circles.some(o => o !== c && Math.hypot(p.x - o.x, p.z - o.z) < o.r)) way.push(p); }   // (POL4: never a way point inside another circle)
+  m = { rects: map.rects, circles: map.circles, nr: map.rects.length, nc: map.circles.length, way, pair: new Uint8Array(way.length * way.length) };
+  ROUTE_MEMO.set(map, m);
+  return m;
+}
 /** the shortest route a → b round the obstacles: [{ x, z }, …] (a and b included); straight when clear */
 export function route(map, a, b, depth = 0) {
   if (depth < 3) for (const c of map.circles) {
@@ -231,21 +247,21 @@ export function route(map, a, b, depth = 0) {
     }
   }
   if (clear(map, a, b)) return [a, b];
-  const pad = 0.35, way = [];
-  for (const r of map.rects) for (const [x, z] of [[r.x0 - pad, r.z0 - pad], [r.x1 + pad, r.z0 - pad], [r.x0 - pad, r.z1 + pad], [r.x1 + pad, r.z1 + pad]])
-    if ((z >= FOLK.zMin - 0.3 || r.front) && Math.abs(x) < 900 && !map.rects.some(o => inRect({ x, z }, o)) && !map.circles.some(c => Math.hypot(x - c.x, z - c.z) < c.r)) way.push({ x, z });   // (FP3b: never a corner inside a circle — the closed compass)
-  // (11a-2: a BIG circle — the giant's floor — gets twelve waypoints: six's chords cut inside a wide circle, so no way round was found)
-  for (const c of map.circles) for (let i = 0, nw = c.r > 3.5 ? 12 : 6; i < nw; i++) { const a2 = i * 2 * Math.PI / nw, p = { x: c.x + Math.cos(a2) * (c.r + pad), z: c.z + Math.sin(a2) * (c.r + pad) }; if (!map.rects.some(o => inRect(p, o)) && !map.circles.some(o => o !== c && Math.hypot(p.x - o.x, p.z - o.z) < o.r)) way.push(p); }   // (POL4: never a way point inside another circle)
+  // (THE SCHOOL-BOOK FIX — THE ROUTE MEMO: the way points + the clear checks BETWEEN two of them are the map's alone, so they are worked out once
+  //  a map (routeMemo) — a resize re-planned the crew's day + the promenade in ONE task, 1.3 s of it this graph's clear() at 6× CPU. The same
+  //  points in the same order, the same checks: every route comes out exactly as before (tests/route-memo.test.mjs))
+  const R = routeMemo(map), way = R.way, nw = way.length;
   const pts = [a, ...way, b], n = pts.length, dist = new Array(n).fill(Infinity), prev = new Array(n).fill(-1), done = new Array(n).fill(false);
+  const ok = (u, v) => { if (u === 0 || v === 0 || u === n - 1 || v === n - 1) return clear(map, pts[u], pts[v]); const i = (u - 1) * nw + (v - 1); let k = R.pair[i]; if (!k) { k = clear(map, pts[u], pts[v]) ? 1 : 2; R.pair[i] = k; } return k === 1; };
   dist[0] = 0;
   for (;;) {
     let u = -1; for (let i = 0; i < n; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
     if (u < 0 || u === n - 1) break;
     done[u] = true;
-    for (let v = 0; v < n; v++) if (!done[v] && v !== u) { const d = Math.hypot(pts[u].x - pts[v].x, pts[u].z - pts[v].z); if (dist[u] + d < dist[v] && clear(map, pts[u], pts[v])) { dist[v] = dist[u] + d; prev[v] = u; } }
+    for (let v = 0; v < n; v++) if (!done[v] && v !== u) { const d = Math.hypot(pts[u].x - pts[v].x, pts[u].z - pts[v].z); if (dist[u] + d < dist[v] && ok(u, v)) { dist[v] = dist[u] + d; prev[v] = u; } }
   }
   if (dist[n - 1] === Infinity) return [a, b];
-  const out = []; for (let v = n - 1; v >= 0; v = prev[v]) { out.unshift(pts[v]); if (v === 0) break; }
+  const out = []; for (let v = n - 1; v >= 0; v = prev[v]) { out.unshift(v === 0 || v === n - 1 ? pts[v] : { x: pts[v].x, z: pts[v].z }); if (v === 0) break; }   // (a way point leaves as its own copy, as it always did — the memo's stay untouched)
   return out;
 }
 export const pathLen = pts => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z); return s; };

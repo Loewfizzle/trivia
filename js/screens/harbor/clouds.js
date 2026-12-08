@@ -842,8 +842,10 @@ export function createClouds() {
     /** W, the sky band: top (the safe top) .. roof (the skyline's median roof), HZ (the far quay's waterline); dpr: the phone's */
     resize(w, t, r, hz, dpr) {
       const nr = Math.min(2, Math.max(1, dpr || 1)) * 0.92;
-      if (w !== W || Math.abs(r - roof) > 2 || t !== top || nr !== res) { W = w; top = t; roof = r; HZ = hz; res = nr; box = { W, top, roof, hz: HZ - 2, avoid: box ? box.avoid : null }; planKey = ''; }
+      if (w !== W || Math.abs(r - roof) > 2 || t !== top || nr !== res) { W = w; top = t; roof = r; HZ = hz; res = nr; box = { W, top, roof, hz: HZ - 2, avoid: box ? box.avoid : null, wideMax: box ? box.wideMax : 3 }; planKey = ''; }
     },
+    /** THE SCHOOL-BOOK FIX: how many phones' worth of clouds a wide screen plans (1 = a phone's count — the lowest tier; 3 = the most); a change re-plans */
+    wide(k) { if (!box || (box.wideMax || 3) === k) return; box = { ...box, wideMax: k }; planKey = ''; },
     /** SP: the tagline's band ({ y0, y1 } | null) — the cirrus keep above it (a move of more than a few pt re-plans the sky) */
     avoid(b) {
       const cur = box && box.avoid;

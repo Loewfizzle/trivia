@@ -93,11 +93,11 @@ test('the scene: the tri-vision\'s pieces (the warm after the reveal, the swap u
   // (CITY B: only when a JAYWALK face is up — needJw; THE DROP's painter the same way — needDr)
   // (CITY H2: after the reveal — except the ONE face the board opens on (early(f): the pick), never the boot graph either way)
   assert.match(sc, /const early = f => shownAt >= 0 \|\| tri\.pick === f;/);
-  assert.match(sc, /if \(needSoon && !tri\.warmed && early\('jaywalk'\) && performance\.now\(\) >= tri\.retryAt\) \{ tri\.warmed = true; lazyImport\(import\('\.\/jaywalk-art\.js'\)/, 'the poster module + its art: lazy, after the reveal unless it is the pick');
+  assert.match(sc, /if \(needSoon && !tri\.warmed && early\('jaywalk'\) && performance\.now\(\) >= tri\.retryAt\) \{ tri\.warmed = true; artTurn\('jaywalk', \(\) => lazyImport\(import\('\.\/jaywalk-art\.js'\)/, 'the poster module + its art: lazy, after the reveal unless it is the pick (THE SCHOOL-BOOK FIX: in its own idle slot)');
   // (CITY F — THE OPEN NOW BILLBOARD: from the OPEN DAY the owner's poster warms instead — after the reveal, a face only once ITS picture decoded)
-  assert.match(sc, /if \(needOpen && !tri\.openWarmed && early\('jaywalk-open'\) && performance\.now\(\) >= tri\.retryAt\) \{ tri\.openWarmed = true; lazyImport\(import\('\.\/jaywalk-art\.js'\)/);
+  assert.match(sc, /if \(needOpen && !tri\.openWarmed && early\('jaywalk-open'\) && performance\.now\(\) >= tri\.retryAt\) \{ tri\.openWarmed = true; artTurn\('jaywalk-open', \(\) => lazyImport\(import\('\.\/jaywalk-art\.js'\)/);
   assert.match(sc, /const G = F\.filter\(f => \(f !== 'jaywalk' \|\| tri\.jw\) && \(f !== 'jaywalk-open' \|\| tri\.jwOpen\)/);
-  assert.match(sc, /if \(needDr && !tri\.drWarm && early\('drop'\) && performance\.now\(\) >= tri\.drRetry\) \{ tri\.drWarm = true; lazyImport\(import\('\.\/drop-art\.js'\)/);
+  assert.match(sc, /if \(needDr && !tri\.drWarm && early\('drop'\) && performance\.now\(\) >= tri\.drRetry\) \{ tri\.drWarm = true; artTurn\('drop', \(\) => lazyImport\(import\('\.\/drop-art\.js'\)/);
   // (PLAY NOW 0c — THE ROOF BOARD STOPPED TURNING: a failed art / painter is asked again on a backoff + reported, never left for good)
   assert.match(sc, /tri\.retryAt = performance\.now\(\) \+ \[3e3, 15e3, 60e3, 300e3\]\[Math\.min\(tri\.fails - 1, 3\)\]/);
   assert.match(sc, /m\.warmJaywalk\(\(\) => \{[^}]*\}, why => \{ if \(!destroyed\) triWarmFailed\(/);

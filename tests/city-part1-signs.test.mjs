@@ -81,7 +81,7 @@ test('THE TRI-VISION: HIGH RISE\'s OPEN NOW face (B1) lit by its GO-LIVE alone; 
   assert.equal(F2[newestFace(F2, faceDates())], 'freefall', 'the board opens on the NEWEST game — FREEFALL (its go-live the newest switch date)');
   // the face is a picture: drawn WHOLE once it has decoded (lazy — never the boot graph); the reveal waits for the pick's picture ≤ 4 s
   const sc = read('js/screens/harbor/scene.js');
-  for (const id of ['highrise', 'freefall']) assert.ok(sc.includes(`${id}: () => lazyImport(import('./${id}-art.js'), './${id}-art.js')`), `${id}: its painter lazy`);
+  for (const id of ['highrise', 'freefall']) assert.ok(sc.includes(`${id}: () => artTurn('${id}', () => lazyImport(import('./${id}-art.js'), './${id}-art.js'))`), `${id}: its painter lazy (THE SCHOOL-BOOK FIX: in its own idle slot)`);
   assert.match(sc, /ROW_ART\[id\]\(\)\.then\(m => \{ if \(!destroyed\) m\.warm\(/);
   assert.match(sc, /\(!ROW_FACES\.includes\(f\) \|\| tri\.row\[f\]\)/, 'a face only once its picture has decoded (no flash)');
   assert.match(sc, /ROW_FACES\.includes\(bp\) \? !!tri\.row\[bp\]/, 'the reveal waits for the pick\'s picture (≤ REVEAL_MAX − 0.5 s)');

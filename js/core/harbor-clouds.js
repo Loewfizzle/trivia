@@ -94,7 +94,9 @@ const lognorm = (R, s) => { const u = Math.max(1e-6, R()), v = R(); return Math.
 export function cloudPlan(box, M, seed = '') {
   const { W, top, roof, hz } = box, R = rngFrom(`cplan|${seed}`), out = [];
   if (!M || M.cover < 0.03) return out;
-  const wide = clamp(W / 430, 1, 3), phoneW = Math.min(W, 520), sky = Math.max(60, roof - top) * W;
+  // (THE SCHOOL-BOOK FIX: box.wideMax — the lowest tier plans a PHONE's count of clouds however wide the screen (scene.js#layout: a school
+  //  Chromebook at 1517 pt planned 32, each drawn every frame); every other tier as before, ≤ 3 phones' worth)
+  const wide = clamp(W / 430, 1, clamp(box.wideMax || 3, 1, 3)), phoneW = Math.min(W, 520), sky = Math.max(60, roof - top) * W;
   const K = 1, yNear = top + 34, yFar = roof + 12;
   const dN = K / Math.max(8, hz - yNear), dF = K / Math.max(8, hz - yFar);
   // (the depth, sampled by screen height: a few more of them low in the sky than high — closer together toward the horizon —

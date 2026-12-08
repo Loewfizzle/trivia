@@ -24,10 +24,12 @@ test("the boot's gates are on the ON-SCREEN clock — none on the wall clock", (
   for (const g of ['REVEAL_MAX', 'WX_WAIT', 'FONT_WAIT']) assert.match(reveal, new RegExp(`(on|up\\(\\)) [<>] ${g}`), `${g} on the on-screen clock`);
   assert.match(scene, /!S\.textRects && up\(\) < 1200/);
   const title = read('js/screens/title.js');
-  assert.match(title, /onScreenWait\(7500\)\.then\(reveal\)/);
+  assert.match(title, /onScreenWait\(7500\)\.then\(safetyReveal\)/);   // (THE SCHOOL-BOOK FIX: the safety reveal waits on for the first bake — on the on-screen clock too)
+  assert.match(title, /if \(wait\) \{ onScreenWait\(250\)\.then\(safetyReveal\); return; \}/);
   assert.doesNotMatch(title, /setTimeout\(reveal, 7500\)/);
   const app = read('js/app.js');
-  assert.match(app, /Promise\.race\(\[cityShown\(\), onScreenWait\(9000\)\]\)/);
+  assert.match(app, /const held = onScreenWait\(9000\)\.then\(function more\(n = 0\) \{ return cityBaking\(\) && n < 52 \? onScreenWait\(250\)/);   // (THE SCHOOL-BOOK FIX: past 9 s it holds on while the first bake is coming — on the on-screen clock)
+  assert.match(app, /Promise\.race\(\[cityShown\(\), held\]\)/);
   assert.match(app, /Promise\.race\(\[harborReady, onScreenWait\(30000\)\]\)/);
   assert.match(app, /Promise\.race\(\[uplink, onScreenWait\(UPLINK_WAIT_MS\)\]\)/, 'THE REJOIN LIMIT');
 });

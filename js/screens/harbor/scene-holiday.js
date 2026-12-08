@@ -9,6 +9,7 @@ import { litK } from '../../core/harbor-dark.js';
 import { paradeWindow, paradeUnits } from '../../core/harbor-parade.js';
 import { latchBig, xmasSign, xmasProm, xmasRamp, holidayAt, halloweenPieces, dotdPieces, thanksgivingPieces, lightRules, titleHoliday } from '../../core/harbor-holiday.js';
 import { lazyImport } from '../../ui/lazy-import.js';
+import { turn } from './turns.js';
 
 // (scene.js's own module-level helpers this code uses — copied)
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -67,8 +68,12 @@ export function createSceneHoliday(C) {
   function xmasLoad() {
     if (xw || xwLoading || !(xpForce() || C.clock.force.has('sign-xmas') || (xsHeld && xsHeld.up) || (xpHeld && (xpHeld.tree || xpHeld.bows)) || (xpNow && xpNow.lights))) return;
     xwLoading = true;
-    Promise.all([lazyImport(import('./xmas-wire.js'), './xmas-wire.js'), lazyImport(import('./xmas-sign.js'), './xmas-sign.js'), lazyImport(import('./xmas-prom.js'), './xmas-prom.js')])
-      .then(([m, a, b]) => { if (!C.destroyed) xw = m.createXmasWire(C, XH, a, b); }).catch(e => { xwLoading = false; console.warn('[harbor] christmas', e); });
+    // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME: the three modules + the wire's build each in an idle slot of their own (turns.js), never together)
+    const xs = []; const step = (n, f) => turn(n, () => (C.destroyed ? null : f())).then(v => { xs.push(v); return v; });
+    step('xmas-wire', () => lazyImport(import('./xmas-wire.js'), './xmas-wire.js')).then(() => step('xmas-sign', () => lazyImport(import('./xmas-sign.js'), './xmas-sign.js')))
+      .then(() => step('xmas-prom', () => lazyImport(import('./xmas-prom.js'), './xmas-prom.js')))
+      .then(() => turn('xmas-build', () => { const [m, a, b] = xs; if (!C.destroyed && m && a && b) xw = m.createXmasWire(C, XH, a, b); }))
+      .catch(e => { xwLoading = false; console.warn('[harbor] christmas', e); });
   }
   const treeGather = () => (xw ? xw.treeGather() : null);
   const xpromDebug = () => (xw ? xw.xpromDebug() : { now: xpNow, held: xpHeld });
@@ -110,7 +115,7 @@ export function createSceneHoliday(C) {
     if (xw) { if (pass === 'ground') { xw.xpromTick(fadeIn, lit, performance.now() / 1000); if (fadeIn > 0) { xw.ground(c); xw.lights(c, 'ground'); } } else if (pass === 'top' && fadeIn > 0) xw.lights(c, 'top'); }   // (THE CHRISTMAS PROMENADE: the pool + the crabapple's lights under the people, the maple's over them)
     const mon = C.clock.force.has('monarchs');
     if (!C.hprops) {
-      if (!C.hpropsLoading && (C.HS.id || mon || C.treeHeld)) { C.hpropsLoading = true; lazyImport(import('./holidayprops.js'), './holidayprops.js').then(m => { if (C.destroyed) return; C.hprops = m.createHolidayProps(); if (C.hprops.onHarvestModel) C.hprops.onHarvestModel(e => C.LOADLOG.add('note', `THE HARVEST MODEL (&prop=model): ${e.state}${e.why ? ` — ${e.why}` : ''}${e.ms ? ` (${e.ms} ms)` : ''}`)); }).catch(e => { C.hpropsLoading = false; console.warn('[harbor] holiday props', e); }); }
+      if (!C.hpropsLoading && (C.HS.id || mon || C.treeHeld)) { C.hpropsLoading = true; turn('holidayprops', () => lazyImport(import('./holidayprops.js'), './holidayprops.js').then(m => { if (C.destroyed) return; C.hprops = m.createHolidayProps(); if (C.hprops.onHarvestModel) C.hprops.onHarvestModel(e => C.LOADLOG.add('note', `THE HARVEST MODEL (&prop=model): ${e.state}${e.why ? ` — ${e.why}` : ''}${e.ms ? ` (${e.ms} ms)` : ''}`)); }).catch(e => { C.hpropsLoading = false; console.warn('[harbor] holiday props', e); })); }
       return;
     }
     if ((!C.HS.id && !mon) || C.clock.force.has('no-holiday-props') || !C.bakeTones || !C.L) return;

@@ -126,11 +126,13 @@ export function createPeople() {
       if (step) stageRun(t, ctx, Mw); else stageBusy = false;
     }, 0);
   }
+  // (THE SCHOOL-BOOK FIX — `stage`: a stepped re-fit (the lowest tier's resize, under the held picture) plans the new map a block a task, the
+  //  first plan's way — nobody drawn until it's in, the scene's hold waits for ready())
   // (SPEED PASS B — A6, review-6.md: a resize RE-PLANNED the whole promenade (~130 ms of routing in the resize's held frame on a desktop).
   //  The plan is in world units on the walking map: a re-layout whose map comes out the SAME (mapSig) keeps every visit — re-projected by
   //  the new camera, never re-planned; a changed map (a wider screen moves the edges people enter from) plans again, as it must. The staged
   //  first plan (A2) is for the FIRST plan only — a later re-layout never blanks the promenade for a frame (THE PEOPLE RULE))
-  function layout(l) { L = l; mapKey = ''; if (!lived) { staging = true; stageWhole = false; } solidsHP = undefined; roofCache.clear(); looks.clear(); srcs = lightSources(L); occ = null; backLight = L ? crossLightOf(L) : () => 0; if (L && roomPend) { const [a, b] = roomPend; roomPend = null; room(a, b); } }
+  function layout(l, { stage = false } = {}) { L = l; mapKey = ''; if (!lived || stage) { staging = true; stageWhole = false; } solidsHP = undefined; roofCache.clear(); looks.clear(); srcs = lightSources(L); occ = null; backLight = L ? crossLightOf(L) : () => 0; if (L && roomPend) { const [a, b] = roomPend; roomPend = null; room(a, b); } }
   function ensureMap(event, ring = false) {
     const key = `${event ? 1 : 0}${ring ? 1 : 0}|${lineN}|${roomOn ? 'room' : ''}`;
     if (key === mapKey && M) return;

@@ -13,7 +13,7 @@ import { startHostLoop, movedByMe } from './host.js';
 import { keepAwake } from './wakelock.js';
 import { GAME_MODULES, GAME_IDS, loadGame, metaOf } from './games/registry.js';
 import { lookLockOf } from './games/cartridge.js';
-import { createTitle, harborReady, harborPending, harborRemote, cityShown } from './screens/title.js';
+import { createTitle, harborReady, harborPending, harborRemote, cityShown, cityBaking } from './screens/title.js';
 import { onScreenWait } from './ui/onscreen.js';
 import { createSetup } from './screens/setup.js';
 import { installAudio, onUnlock, onResume } from './audio/engine.js';
@@ -477,7 +477,10 @@ function holdBoot(el) {
   // (≤ 9 s: past the title's own safety reveal; two frames so the city's first full frame is painted before the boot screen lifts)
   // (LOAD FIX 4 — THE HIDDEN BOOT: 9 s ON SCREEN — iOS held this timer while the page was hidden and fired it at the return: the boot screen
   //  lifted onto a half-built city)
-  Promise.race([cityShown(), onScreenWait(9000)]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => bootOut(el))));
+  // (THE SCHOOL-BOOK FIX — NEVER REVEAL UNBAKED: past 9 s the boot screen holds on while the city's FIRST bake is still coming — a look every 250 ms —
+  //  to 22 s on screen at most: the scene's hard ceiling (20 s) + the title's; a city that failed to load at all never holds it)
+  const held = onScreenWait(9000).then(function more(n = 0) { return cityBaking() && n < 52 ? onScreenWait(250).then(() => more(n + 1)) : null; });
+  Promise.race([cityShown(), held]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => bootOut(el))));
 }
 
 async function boot() {
