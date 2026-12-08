@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { createCourse, resetCourse, ensure, stageRow, MASK } from '../js/games/sideways/course.js';
 import { createRun, resetRun, tick, step, replay, resultOf, logOf, tuneOf, createCar, copyCar, ST_RUN, ST_OUT, LOG_V } from '../js/games/sideways/engine.js';
 import { trafficNear, trafficSee, carAlong, carPose, idOf, TRAFFIC_SLOTS, TRAFFIC_MAX } from '../js/games/sideways/traffic.js';
-import { TUNE, RULE_SETS, STAGES, STAGES_V5, COL, TRAFFIC, KINDS, CAR_BOX, FP, DS, PER_M, START_AT, TICK_HZ, IN_NONE, IN_LEFT, IN_RIGHT } from '../js/games/sideways/tuning.js';
+import { TUNE, RULE_SETS, STAGES, STAGES_V5, COL, TRAFFIC, KINDS, CAR_BOX, FP, DS, PER_M, START_AT, TICK_HZ, IN_NONE, IN_LEFT, IN_RIGHT, CAR_FAR } from '../js/games/sideways/tuning.js';
 import { judgeNode, packLog, RULES, MATCH_RULES, MATCH_RULES_OK } from '../js/games/sideways/proof.js';
 import { endWords } from '../js/games/sideways/logic.js';
 import { playBot } from '../js/games/sideways/bot.js';
@@ -139,9 +139,10 @@ test('ENTRY · EXIT · THE PRUNE: a car is on the road from its bridge\'s far en
         // (1) THE RULES: every car the engine could touch (or pass) is the same car at the same place on both courses
         if (a1 >= 0 && Math.abs(a1 - K.al) < 12 * FP) { near++; assert.equal(a2, a1, `seed ${seed} tick ${K.t}: car ${id} at the same place on both courses`); assert.ok(carPose(R.course, id, K.t, P1) && carPose(far, id, K.t, P2) && P1.x === P2.x && P1.y === P2.y); }
         if (Math.abs(a1 - K.al) < 12 * FP && a2 >= 0 && a1 < 0) assert.fail(`seed ${seed} tick ${K.t}: car ${id} only on the far course`);
-        // (2) THE VIEW (the far course): a car once drawn (−45 … +170 m) is never taken off the pattern later
+        // (2) THE VIEW (the far course): a car once SEEN (−45 m … the far fade — P6B: v8's own prune takes a car off ≥ 120 m up the road, out
+        //     past the fade's 74 m, where nothing shows) is never taken off the pattern later
         const key = `${far.tsK[s]}:${far.tsA[s]}:${j}`;
-        if (a2 >= 0 && a2 - K.al > -45 * FP && a2 - K.al < 170 * FP) { SEEN.add(key); drawn++; }
+        if (a2 >= 0 && a2 - K.al > -45 * FP && a2 - K.al < CAR_FAR[0] * FP) { SEEN.add(key); drawn++; }
         if (SEEN.has(key) && far.tck[s * TRAFFIC_MAX + j] < 0) assert.fail(`seed ${seed} tick ${K.t}: car ${key} drawn, then pruned`);
         // (3) P6B — THE SEE LINE's word: the same on both courses for every car both still hold (a PRUNED car is off either way — the
         //     far course prunes it sooner, before any word: −1)
@@ -149,13 +150,17 @@ test('ENTRY · EXIT · THE PRUNE: a car is on the road from its bridge\'s far en
         if (R.course.tsK[s] === far.tsK[s] && R.course.tsA[s] === far.tsA[s] && j < far.tsN[s] && far.tck[s * TRAFFIC_MAX + j] >= 0) { same++; assert.equal(w(R.course), w(far), `seed ${seed} tick ${K.t}: car ${key} THE SEE LINE's word`); }
       }
     }
-    assert.ok(near > 10 && drawn > 200 && same > 1000, `seed ${seed}: ${near} car-ticks compared near the car · ${drawn} drawn · ${same} words compared`);
+    assert.ok(near > 10 && drawn > 100 && same > 1000, `seed ${seed}: ${near} car-ticks compared near the car · ${drawn} drawn · ${same} words compared`);
   }
   // a car's life: not on the road before its anchor, nor past its exit
   // (the stage's own slot, read while the course still holds it: built until its exit is known — the PATTERN's life: `loose`, no car has
   //  told THE SEE LINE anything on this course)
   const C = createCourse(); resetCourse(C, 5);
   let n = START_AT + 800; while (!(C.tsK[2] === 2 && C.tsE[2] !== 2147483647)) ensure(C, n += 50);
+  // (P6B's add-on — v8: a stage waits for THE RUN'S OWN CAR to anchor it — told here: a car at P on tick 5000)
+  assert.equal(carAlong(C, 2, 0, 5000, 1), -1, 'v8: no car on the road before the stage is anchored');
+  trafficSee(C, C.tsQ[2], 5000);
+  assert.equal(C.tsT[2], 5000 + C.tsD[2], 'v8: THE PLAYER\'S ANCHOR — tT = the tick your car passed P + the pace\'s ticks P → A');
   const s = 2, S = { tT: C.tsT[s], V: C.tsV[s], A: C.tsA[s], E: C.tsE[s], cars: Array.from({ length: C.tsN[s] }, (_, j) => ({ o: C.tco[s * TRAFFIC_MAX + j], kind: C.tck[s * TRAFFIC_MAX + j] })) };
   assert.ok(S.cars.length > 3);
   for (let j = 0; j < S.cars.length; j++) {
@@ -163,7 +168,7 @@ test('ENTRY · EXIT · THE PRUNE: a car is on the road from its bridge\'s far en
     const tIn = S.tT - Math.ceil(S.cars[j].o / S.V);
     assert.equal(carAlong(C, s, j, tIn - 2, 1), -1, 'not on the road before its bridge\'s far end');
     assert.ok(carAlong(C, s, j, tIn + 2, 1) >= S.A * DS);
-    assert.equal(carAlong(C, s, j, tIn + 2), -1, 'P6B — v8: not on THIS run\'s road until THE SEE LINE has its word');
+    if (C.tlv[s * TRAFFIC_MAX + j] === 0) assert.equal(carAlong(C, s, j, tIn + 2), -1, 'P6B — v8: not on THIS run\'s road until THE SEE LINE has its word');
     const tOut = S.tT + Math.ceil((S.E - S.A * DS - S.cars[j].o) / S.V);
     assert.equal(carAlong(C, s, j, tOut + 2, 1), -1, 'gone past its exit');
   }

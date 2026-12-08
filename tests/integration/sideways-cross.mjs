@@ -81,6 +81,32 @@ const inPage = async ([n, logs]) => {
   let tab = 0; for (let a = 0; a < 65536; a += 16) tab = (Math.imul(tab ^ T.sinA(a), 0x01000193) + T.cosA(a)) >>> 0;
   return { out, replays, tab, course, ua: navigator.userAgent };
 };
+// P6B — THE SEE LINE (v8): the inside-line driver (tests/fixtures/sideways-drivers.mjs — AHEAD of the pace: the one whose cars THE SEE LINE
+// keeps off the road) on three seeds × 150 s — every car's word (on · never) + the place it first stood on the road, hashed: Node = the page
+async function seeLineIn(base) {
+  const D = await import(`${base}tests/fixtures/sideways-drivers.mjs`), Tr = await import(`${base}js/games/sideways/traffic.js`), Tu = await import(`${base}js/games/sideways/tuning.js`);
+  const out = [];
+  for (const seed of [12, 40, 154]) {   // (12 + 40: cars THE SEE LINE kept off within 150 s — the driver 3.8 s ahead of the pace)
+    let h = 0x811c9dc5, on = 0, never = 0;
+    const seen = new Set();
+    D.driveRoad('fast', seed, Tu.TUNE, 150 * Tu.TICK_HZ, (C, K) => {
+      for (let s = 0; s < Tr.TRAFFIC_SLOTS; s++) {
+        if (C.tsK[s] < 0) continue;
+        for (let j = 0; j < C.tsN[s]; j++) {
+          const q = s * Tr.TRAFFIC_MAX + j, key = C.tsK[s] * 64 + j;
+          if (seen.has(key) || !C.tlv[q]) continue;
+          seen.add(key);
+          if (C.tlv[q] > 0) on++; else never++;
+          h = Math.imul(h ^ (C.tlv[q] * 7 + key) ^ K.al ^ K.t, 0x01000193) >>> 0;
+        }
+      }
+    });
+    out.push([seed, on, never, h]);
+  }
+  return out;
+}
+const seeNode = await seeLineIn(new URL('../../', import.meta.url).href);
+ok(seeNode.reduce((a, r) => a + r[2], 0) > 0 && seeNode.reduce((a, r) => a + r[1], 0) > 50, `Node: THE SEE LINE (P6B) — the inside-line driver on three seeds: ${seeNode.map(r => `${r[1]} on · ${r[2]} never`).join(' | ')}`);
 const T = await import('../../js/games/sideways/tables.js');
 let tabNode = 0; for (let a = 0; a < 65536; a += 16) tabNode = (Math.imul(tabNode ^ T.sinA(a), 0x01000193) + T.cosA(a)) >>> 0;
 
@@ -98,6 +124,8 @@ async function engine(name, launch) {
     ok(r.tab === tabNode, `${name}: the direction table reads the same at every step of the circle`);
     const sc = await p.evaluate(sceneryIn, '/js/games/sideways/');
     ok(JSON.stringify(sc) === JSON.stringify(sceneryNode), `${name}: THE SCENERY (P2C) — the bridges' towers + the towers through the clouds of 5.5 km on three seeds stand where Node's do — and the NEON PAIR of each of the first 40 stages is the same — number for number`);
+    const sl = await p.evaluate(seeLineIn, '/');
+    ok(JSON.stringify(sl) === JSON.stringify(seeNode), `${name}: THE SEE LINE (P6B, v8) — every car's word (on · never) for the inside-line driver ahead of the pace, and the tick + place it was given, = Node's (${sl.map(r => r[3].toString(16)).join(' · ')})`);
     console.log(`     ${r.ua}`);
   } finally { await b.close(); }
 }

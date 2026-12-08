@@ -9,10 +9,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun, resetRun, tick, replay, logOf, copyCar, createCar, step, ST_RUN } from '../js/games/sideways/engine.js';
-import { carAlong, TRAFFIC_SLOTS, TRAFFIC_MAX } from '../js/games/sideways/traffic.js';
+import { carAlong, trafficSee, TRAFFIC_SLOTS, TRAFFIC_MAX } from '../js/games/sideways/traffic.js';
+import { createCourse, resetCourse, ensure } from '../js/games/sideways/course.js';
 import { createBot, playBot } from '../js/games/sideways/bot.js';
 import { TUNE, RULE_SETS, TRAFFIC, KINDS, CAR_BOX, CAR_FAR, FP, DS, TICK_HZ, IN_LEFT, IN_RIGHT, IN_NONE } from '../js/games/sideways/tuning.js';
-import { driveRoad, DRIVER_NAMES } from './fixtures/sideways-drivers.mjs';
+import { driveRoad, DRIVER_NAMES, stretchMeter } from './fixtures/sideways-drivers.mjs';
 import { seedOf } from '../js/games/sideways/logic.js';
 import { createSim } from '../js/games/sideways/matchsim.js';
 import { createGhost, feedGhost, stepGhost, stepWatch } from '../js/games/sideways/ghosts.js';
@@ -84,14 +85,45 @@ test(`THE SEE LINE (after — v8): ZERO cars ever exist closer than the line, ZE
       assert.equal(M.under, 0, `${d} (${from}): no car ever exists closer than THE SEE LINE — the closest ${M.min.toFixed(1)} m (${M.worst})`);
       assert.equal(M.inView, 0, `${d} (${from}): no car ever comes on inside the picture`);
     }
-    // FEWER CARS ONLY, NEVER ANOTHER: every car a v8 driver meets is a car of v7's own pattern (the same road, the same dice)
-    if (!from) {
-      const v7 = drivers(Object.freeze({ ...RULE_SETS.v7 }), ['slow', 'fast'], 120, 200), v8 = drivers(TUNE, ['slow', 'fast'], 120, 200);
-      for (const id of v8.fast.ids) assert.ok(v7.fast.ids.has(id), `fast: a v8 car (${id}) is a v7 car`);
-      assert.deepEqual([...v8.slow.ids].sort(), [...v7.slow.ids].sort(), 'a driver BEHIND the pace meets EXACTLY v7\'s cars');
-      console.log(`  fewer cars only: fast meets ${v8.fast.ids.size} of v7's ${v7.fast.ids.size} (120 seeds × 200 s) · slow ${v8.slow.ids.size} = ${v7.slow.ids.size}`);
-    }
   }
+});
+
+test('THE PLAYER\'S ANCHOR (the add-on — Bill: "for a while there were no cars at all"): a driver AHEAD of the pace meets every stage\'s FULL density from the bridge to the exit — v7 left it a stage\'s first cars behind it; no car-free stretch longer than the stage\'s own pattern can lay', () => {
+  const late = (T, d) => {
+    const out = [];
+    for (let seed = 1; seed <= 150; seed++) { const M = stretchMeter(); driveRoad(d, seed, T, 300 * TICK_HZ, (C, K) => M.see(C, K)); out.push(...M.stages().filter(x => x.stage + 1 >= 5)); }
+    return out;
+  };
+  const per = L => L.reduce((a, x) => a + x.cars, 0) / L.length;
+  const f7 = late(RULE_SETS.v7, 'fast'), f8 = late(TUNE, 'fast'), t8 = late(TUNE, 'tight');
+  console.log(`  stage 5 +: the inside-line driver meets ${per(f7).toFixed(2)} cars a stage on v7 → ${per(f8).toFixed(2)} on v8 (the tight line ${per(t8).toFixed(2)}) · ${f8.length} stages`);
+  assert.ok(f8.length > 100 && per(f8) > per(f7) * 1.15, 'v8: the fast driver meets more of each stage\'s cars (the stage is timed from its own car)');
+  for (const x of [...f8, ...t8]) {
+    assert.ok(Math.max(x.gap, x.tail) <= x.normal + 1, `stage ${x.stage + 1}: no car-free stretch longer than its pattern lays (${Math.max(x.gap, x.tail).toFixed(1)} s vs ${x.normal.toFixed(1)} s)`);
+    assert.ok(x.head <= 8, `stage ${x.stage + 1}: the first car comes within THE CLEAR STRETCH's reach (${x.head.toFixed(1)} s)`);
+  }
+});
+
+test('PHONE = JUDGE (the add-on — Bill\'s 142 off THE BOARD): a FAST player\'s road built 1,200 samples ahead (the phone\'s view) and 320 (the judge) hold the SAME cars near the car at every tick on v8 — v7\'s prune (on the bridge\'s DRAWING) did not', () => {
+  const near = (rs, seeds) => {
+    let n = 0, touch = 0;
+    for (let seed = 1; seed <= seeds; seed++) {
+      const T = RULE_SETS[rs], P = createCourse(); resetCourse(P, seed, T);
+      driveRoad('fast', seed, T, 300 * TICK_HZ, (J, K) => {
+        ensure(P, K.idx + 1200); trafficSee(P, K.al, K.t);
+        for (let s = 0; s < TRAFFIC_SLOTS; s++) for (let j = 0; j < TRAFFIC_MAX; j++) {
+          const a1 = P.tsK[s] >= 0 ? carAlong(P, s, j, K.t) : -1, a2 = J.tsK[s] >= 0 ? carAlong(J, s, j, K.t) : -1;
+          const n1 = a1 >= 0 && Math.abs(a1 - K.al) < 80 * FP, n2 = a2 >= 0 && Math.abs(a2 - K.al) < 80 * FP;
+          if (n1 !== n2) { n++; if (Math.abs((n1 ? a1 : a2) - K.al) < 6 * FP) touch++; }
+        }
+      });
+    }
+    return { n, touch };
+  };
+  const v7 = near('v7', 60), v8 = near('v8', 100);
+  console.log(`  a car near the fast driver on ONE road only: v7 ${v7.n} car-ticks (${v7.touch} within touching distance) → v8 ${v8.n}`);
+  assert.ok(v7.touch > 0, 'v7 (before): the judge met cars the phone never showed');
+  assert.equal(v8.n, 0, 'v8: the phone\'s road = the judge\'s, car for car, every tick');
 });
 
 test('THE BOTS (the engine\'s own runs, the cars on): never a car under THE SEE LINE; a run\'s replay = the run (the judge decides the same cars)', () => {

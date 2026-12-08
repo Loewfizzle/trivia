@@ -62,7 +62,7 @@ export function createStage(root, o = {}) {
   const off = k => q.get(k) === '0';
   // ---- the switches (the lab's tuning ones only on the lab: a counted run is the table's)
   const over = {};
-  if (LAB) for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist'], ['speed', 'speedPct'], ['from', 'from'], ['lead', 'paceLag'], ['line', 'line']]) { const v = int(k, -1); if (v >= 0) over[key] = v; }
+  if (LAB) for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist'], ['speed', 'speedPct'], ['from', 'from'], ['lead', 'paceLag'], ['line', 'line'], ['anchor', 'anchor']]) { const v = int(k, -1); if (v >= 0) over[key] = v; }
   // P4C — `?traffic=0` (the lab + the test page — never a clocked run: a counted run is the table's): the same road with no cars (the owner's A/B)
   if (!CLOCKED && q.get('traffic') === '0') over.traffic = 0;
   const T = tuneOf(over);

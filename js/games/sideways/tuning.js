@@ -171,6 +171,10 @@ export const TUNE = Object.freeze({
   /** P6B — THE SEE LINE (1 — v8; 0 = v7 and older): a car exists only once THE RUN'S OWN CAR has seen it come onto the road beyond THE SEE LINE —
    *  measured from the player, never the pace (traffic.js#trafficSee). v8 = v7's road + its cars, every one of them at least that far away */
   line: 1,
+  /** P6B's add-on — THE PLAYER'S ANCHOR + THE OWN PRUNE (1 — v8; 0 = v7 and older): a stage's cars are timed from THE RUN'S OWN CAR (it passes P,
+   *  `TRAFFIC.anchorCm` before the bridge's far end) and pruned by it (`pruneCm` before the exit) — never by the pace clock, never by how far
+   *  the road was built (traffic.js) */
+  anchor: 1,
   /** P6B — THE LAB's A/B only (`?lead=` ticks — never a run's table: 0): every stage's cars laid as if YOUR car were this many ticks AHEAD of
    *  the pace (Bill's moment on demand: a thumb on the inside line leads it by 4 – 5 s); with `?line=0` = v7's way (the cars come on near you) */
   paceLag: 0,
@@ -183,7 +187,7 @@ export const TUNE = Object.freeze({
  *  MEANER CURVE II — no SEE LINE) · v6 = P4C's (its STAGES, the old traffic rules) · v5 = P4B's (its STAGES, no traffic, no straighten) · v4 =
  *  P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old run is judged by its own table; any other name is refused ('rules'). Built here once (whole
  *  numbers only, as engine.js#tuneOf would) */
-const V7 = Object.freeze({ ...TUNE, line: 0, v: 7 });
+const V7 = Object.freeze({ ...TUNE, line: 0, anchor: 0, v: 7 });
 const V6 = Object.freeze({ ...V7, stages: STAGES_V6, fair: 0, v: 6 });
 const V5 = Object.freeze({ ...V6, stages: STAGES_V5, traffic: 0, v: 5 });
 export const RULE_SETS = Object.freeze({ v8: TUNE, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
@@ -218,9 +222,16 @@ export const RULE_SETS = Object.freeze({ v8: TUNE, v7: V7, v6: V6, v5: V5, v4: O
  *   lineCm   a car comes onto this run's road only when its REAR is at least this far ahead of your NOSE (72 m — its centre then past the
  *            view's far fade, cars.js FAR_IN 74 m: never inside the picture on its first frame — the semi's whole 15 m counted) …
  *   lineT    … and at least this many ticks of TRAVEL at the stage's speed (1.5 s — ≤ 55 m at the top speed today: the 72 m binds)
+ * P6B's add-on — THE PLAYER'S ANCHOR + THE OWN PRUNE (v8 — `TUNE.anchor`; Bill: "for a while there were no cars at all" + a 142 off the board):
+ *   anchorCm a stage's pattern is timed when THE RUN'S OWN CAR passes this far before the bridge's far end (160 m: the road is built 320 m
+ *            ahead on every engine, so the pattern is always there; a car already past A then is ≥ 150 m away — ON for THE SEE LINE)
+ *   pruneCm  THE OWN PRUNE: when your car is this far before the stage's exit (280 m — the exit is known by 308 m on every engine), a car you
+ *            would not reach before the exit comes off …
+ *   pruneLag … with this many ticks of slack (0.5 s — the drift over the last 280 m: THE SIM's drivers lose far less)
  */
 export const TRAFFIC = Object.freeze({ midFrom: 3, first: 180, horizon: 2700, swBase: 24, swLane: 54, exitCm: 1200, lag0: 30, lagPer: 36, lagMax: 300, corrCm: 80, nearCm: 140, trailCm: 240, maxCars: 32, slots: 4,
-  clear: 150, react: 90, seeCm: 4600, ahead: 60, midFrom7: 2, swBase7: 28, swLane7: 62, lineCm: 7200, lineT: 90 });
+  clear: 150, react: 90, seeCm: 4600, ahead: 60, midFrom7: 2, swBase7: 28, swLane7: 62, lineCm: 7200, lineT: 90,
+  anchorCm: 16000, pruneCm: 28000, pruneLag: 30 });
 /** THE CARS' BOXES (cm — half length · half width), a little inside the drawn models (10 cm a side, 15 cm an end). P4C's ADD-ON (the
  *  owner: "the truck with the trailer + the cop cars look the best in JAYWALK") — JAYWALK's Kenney car kit: 0 SUV · 1 sports car · 2
  *  delivery van · 3 THE COP CAR · 4 THE SEMI (cab + trailer: its WHOLE length, 15.2 m — the long one, the hardest to pass; THE GAP RULE

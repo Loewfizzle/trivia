@@ -4406,6 +4406,7 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
   t.after(async () => { await ref('testReportAll').set(true); await ref('testSidewaysCounts').set(null); });
   const { matchStart } = await import('../../js/games/sideways/match.js');
   const { botRun } = await import('../../js/games/sideways/matchsim.js');
+  const { RULES: RULES_SW } = await import('../../js/games/sideways/proof.js');   // (P6B: a match is the current set only — v8)
   const { sidewaysMatch, SIDEWAYS_COUNTS } = await import('../../api/_lib/sideways.js');
   const { gameStandings } = await import('../../js/games/sideways/logic.js');
   assert.equal(SIDEWAYS_COUNTS, true, 'THE SWITCH is ON since THE GO-LIVE (Dec 6)');
@@ -4427,7 +4428,7 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
       const c = runs.map(r => r.result.corners);
       if (c.every((x, i) => x >= 1 && (i === 0 || x !== c[i - 1])) || tries > 30) break;
     }
-    players.forEach((u, i) => { const B = runs[i], c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); nodes[u] = { go: g0 + i * 41, rs: 'v7', c, e: B.end.e }; live[u] = B.result; });
+    players.forEach((u, i) => { const B = runs[i], c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); nodes[u] = { go: g0 + i * 41, rs: RULES_SW, c, e: B.end.e }; live[u] = B.result; });
     if (liveUid) { const n = nodes[liveUid]; for (const k of Object.keys(n.c)) if (n.c[k].at > clock - 500) delete n.c[k]; delete n.e; }
     const participants = Object.fromEntries(named.map(u => [u, true]));
     const game = { id: 'sideways', matchId, phase: 'final', mode: 'match', seed: 'forged', playAt: 12345, g0: 1, participants, settings: {}, phaseStartAt: clock,
@@ -4495,7 +4496,7 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
 // SIDEWAYS P6 — A FRESH BOARD (docs/sideways.md "PASS 6"): a SOLO run judged on rule set v7 counts on `sideways-v7`; a solo node naming v6 (a
 // phone still on the old deploy) is judged by v6's own table — PAID (XP, the streak day) — and NEVER ranked (no board row, no AVERAGE row);
 // the retired `sideways-solo` is never written
-test('SIDEWAYS P6 — THE FRESH BOARD: a v7 solo run ranks on sideways-v7; a v6 node is paid, never ranked; sideways-solo never written', async (t) => {
+test('SIDEWAYS P6 — THE FRESH BOARD: a v7 solo run ranks on sideways-v7; a v6 node is paid, never ranked; sideways-solo never written · P6B: a v8 run ranks on the same board', async (t) => {
   t.after(async () => { await ref('testReportAll').set(true); });
   await ref('testReportAll').set(null);
   const { seedOf } = await import('../../js/games/sideways/logic.js');
@@ -4544,4 +4545,10 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v7 solo run ranks on sideways-v7; a v6 
   const b = await best();
   assert.equal(b.v7, B.res.corners, `the best on sideways-v7 = the server's replay (${b.v7})`);
   assert.ok(b.av && !b.old, 'THE AVERAGE takes it; the retired board untouched');
+  // ---- P6B: a v8 node (THE SEE LINE) ranks on the SAME board beside the v7 run — the board is NOT reset
+  tick(60_000);
+  const C8 = await seedRun('v8');
+  const rc = await report(uid, C8);
+  assert.equal(rc.status, 'counted', 'a v8 run is counted');
+  assert.equal((await best()).v7, Math.max(B.res.corners, C8.res.corners), `v7 + v8 on one board: the best = the higher of the two (${B.res.corners} · ${C8.res.corners})`);
 });

@@ -8,7 +8,7 @@
 //               ?glow=p2a (THE GHOSTING as P2A shipped it) · ?glow=flat (the glow with no occluders) — P2B's A/B ·
 //               ?world=0 (P2C's A/B: no bridge, no towers) · ?gear=soft (the GEAR UP wave's front as soft as P2C had it) ·
 //               ?fire=0 (THE FIRE off — P3A's A/B: P2C's picture; P3A called it ?fx=0) · ?chase=0 (the chase lights alone off) ·
-//               ?neon=1..8 (THE NEON PALETTES: pins one pair) · ?bot=ace|great|decent|first|novice · ?panel=1 · ?live=1 · ?lead=300 (P6B: the cars laid as if you were 300 ticks AHEAD of the pace — Bill's moment) · ?line=0 (v7's way: no SEE LINE) ·
+//               ?neon=1..8 (THE NEON PALETTES: pins one pair) · ?bot=ace|great|decent|first|novice · ?panel=1 · ?live=1 · ?lead=300 (P6B: the cars laid as if you were 300 ticks AHEAD of the pace — Bill's moment) · ?line=0&anchor=0 (v7's way: no SEE LINE, the pace clock's timing) ·
 //               (P3B) ?crash=b · ?soft=0|1|2 · ?gpu=p3a · ?road=whole ·
 //               (P4A — THE HITCH HUNT) ?fps=1|2 (THE BREAKDOWN + THE UPLOADS) · ?road=static · ?skid=0 · ?trails=0 · ?fx=0 (the sprites) ·
 //               ?clouds=0 · ?water=0 · ?hud=0 · ?gear=shift|shift-b|blowoff|none (GEAR UP's sound)

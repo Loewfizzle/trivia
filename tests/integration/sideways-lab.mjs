@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,fair,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
@@ -41,6 +41,7 @@
 //           them) · the drawn cars are the course's · `?traffic=0` on the lab + the test page · an unsteered run's end (+ its shot)
 //   corner  (P6) THE SCORE IN THE CORNER: the block top-right at 390 / 402 / 430 + 1440, night + day (LOOK), the road ahead clear, the flashes centred, the GL
 //           HUD's pixels in the corner, ?hud=dom the same, the fade's box with it
+//   seeline (P6B) THE SEE LINE ON SCREEN: `?lead=300` (Bill's moment — 5 s ahead of the pace), v8 vs `?line=0`: every car's first drawn frame at the far fade; shots after each GEAR UP
 //   fair    (P6) FAIR TRAFFIC ON SCREEN: every stage's cars FIRST SEEN (fade ≥ ½, on the picture, not under the score) — the closest metres ahead
 //           + the seconds to your nose (≥ 1.5 s — THE REACTION RULE; seen = any of its nose · middle · tail on the picture), no pop-in inside 40 m
 //   streak  (P4D) HOT STREAK: every level held (`?streak=`) at 390 + 1440 × 900, NUCLEAR at 402 + 430, night + day (+ the callout's shot —
@@ -1385,6 +1386,67 @@ if (want('fair')) {
   ok(seenRows.length >= 14, `FAIR TRAFFIC: cars measured on ${seenRows.length} of 18 runs (9 stages × 2 seeds)`);
   ok(seenRows.every(r => r.minSec >= 1.5), `FAIR TRAFFIC: every car first SEEN ≥ 1.5 s before your nose reaches it (${seenRows.map(r => `${r.from + 1}: ${r.minSec} s`).join(' · ')})`);
   ok(seenRows.every(r => r.popped === 0), `FAIR TRAFFIC: no car POPS IN inside the picture closer than 40 m — a car comes in from the far end of the road or the picture's edge (${seenRows.map(r => r.popped).join(' · ')})`);
+}
+
+if (want('seeline')) {
+  // P6B — THE SEE LINE ON SCREEN (Bill, after P6: "the spawn issue is still there" — a car faded in 1 – 2 car lengths ahead right off a GEAR UP).
+  // His moment on demand: `?lead=300` lays every stage's cars as if YOUR car were 5 s AHEAD of the pace (a thumb on the inside line, 4 – 5 s
+  // ahead in THE SIM). Every car's FIRST drawn frame (its fade > 0): how far ahead its centre is (m) + where on the picture. v8: every car comes
+  // in at the far fade (≥ 70 m), never inside the picture; `?line=0` (v7's way) = the A/B that shows the old bug. A shot sequence after each
+  // GEAR UP (the phone sizes, night + day) → <shots>/seeline-*.
+  const SEQ = [0, 160, 320, 480, 640, 800, 1000, 1300];
+  const runs = [];
+  const CASES = [];
+  for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3]]) for (const l of ['night', 'day']) for (const line of [1, 0]) if (line || w === 390) CASES.push({ w, h, dpr, l, line, lead: 300 });   // (the old way's A/B at 390 only)
+  CASES.push({ w: 390, h: 844, dpr: 3, l: 'night', line: 1, lead: 0 });   // (+ v8 on the pace: the stage's whole stream of cars, every one at the far fade)
+  for (const { w, h, dpr, l, line, lead } of CASES) {
+    const tag = `seeline-${w}-${l}-${line ? 'v8' : 'v7way'}${lead ? '' : '-pace'}`;
+    const t = await open(`seed=${w === 390 ? 23 : w === 402 ? 31 : 37}&bot=ace&from=2${lead ? `&lead=${lead}` : ''}&look=${l}${line ? '' : '&line=0&anchor=0'}`, { w, h, dpr });
+    await waitFor(t.p, READY);
+    await t.p.evaluate(() => {
+      const s = window.__sw, first = new Map(), cv = s.el.querySelector('canvas').getBoundingClientRect();
+      window.__see = { first, n: 0, near: 0, min: 1e9, worst: null };
+      const f = () => {
+        if (s.state() === 'run') {
+          for (const [id, x, y, fd, rel] of s.view.trafficDrawn()) {
+            if (fd <= 0 || first.has(`${s.R.course.tsK[Math.floor(id / 32)]}:${id}`)) continue;
+            const [qx, qy, front] = s.view.screen(x, 0.8, -y), on = front && qx >= 0 && qx <= cv.width && qy >= 0 && qy <= cv.height;
+            first.set(`${s.R.course.tsK[Math.floor(id / 32)]}:${id}`, rel);
+            window.__see.n++;
+            if (rel < window.__see.min) { window.__see.min = rel; window.__see.worst = { rel: +rel.toFixed(1), fd: +fd.toFixed(2), on, x: Math.round(qx), y: Math.round(qy), t: s.R.car.t, stage: s.R.car.stage }; }
+            if (on && rel < 60) window.__see.near++;
+          }
+        }
+        if (s.state() !== 'out' && s.state() !== 'end') requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // the shots: the first two GEAR UPs, a sequence from the shift on
+    let gears = 0, last = await t.p.evaluate(() => window.__sw.R.car.stage);
+    const end = Date.now() + 60000;
+    while (Date.now() < end) {
+      const g = await t.p.evaluate(() => ({ st: window.__sw.state(), stage: window.__sw.R.car.stage }));
+      if (g.st === 'out' || g.st === 'end') break;
+      if (g.stage !== last) {
+        last = g.stage; gears++;
+        if (gears > 2) continue;
+        const t0 = Date.now();
+        for (let k = 0; k < SEQ.length; k++) { const wait = t0 + SEQ[k] - Date.now(); if (wait > 0) await sleep(wait); await snap(t, `${tag}-gear${gears}-${String(SEQ[k]).padStart(4, '0')}ms`); }
+      }
+      await sleep(30);
+    }
+    const r = await t.p.evaluate(() => { const S = window.__see; return { n: S.n, near: S.near, min: +S.min.toFixed(1), worst: S.worst, stage: window.__sw.R.car.stage, state: window.__sw.state() }; });
+    runs.push({ tag, line, ...r });
+    console.log(`   ${tag}: ${r.n} cars first drawn · the closest first frame ${r.min} m ahead${r.worst ? ` (fade ${r.worst.fd}, ${r.worst.on ? `ON the picture at ${r.worst.x}, ${r.worst.y}` : 'off the picture'}, stage ${r.worst.stage + 3})` : ''} · came in INSIDE the picture under 60 m: ${r.near} · ${gears} GEAR UPs (the first two shot) · ${r.state}`);
+    if (line) {
+      ok(r.n >= (lead ? 2 : 8), `THE SEE LINE (${tag}): cars met (${r.n})`);
+      ok(r.min >= 68 && r.near === 0, `THE SEE LINE (${tag}): every car's first frame is at the far fade (the closest ${r.min} m ahead) — none comes in inside the picture near you (${r.near})`);
+    }
+    noErrors(t, `THE SEE LINE ${tag}`);
+    await t.close();
+  }
+  const old = runs.filter(r => !r.line);
+  ok(old.some(r => r.near > 0 || r.min < 50), `THE SEE LINE's A/B (?line=0 — v7's way): Bill's bug shows on the phone (${old.map(r => `${r.tag}: closest ${r.min} m, ${r.near} in the picture`).join(' · ')})`);
 }
 
 if (want('traffic')) {

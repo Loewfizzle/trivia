@@ -83,8 +83,8 @@ test('THE GHOSTS: fed chunk by chunk as the room holds them — the drawn car at
   let samples = 0, worst = 0, two = 0;
   for (let r = 0; r < 12; r++) {
     const seed = seedOf(CODE, `g${r}`, G0 + r), sim = createSim(seed, 7, { cap: 90 * TICK_HZ });
-    const C = createRun(); resetRun(C, seed, RULE_SETS.v7);
-    const G = sim.runs.map(() => createGhost(seed, RULE_SETS.v7)), truth = sim.runs.map(B => { const R = createRun(); resetRun(R, seed, RULE_SETS.v7); return R; });
+    const C = createRun(); resetRun(C, seed, RULE_SETS.v8);
+    const G = sim.runs.map(() => createGhost(seed, RULE_SETS.v8)), truth = sim.runs.map(B => { const R = createRun(); resetRun(R, seed, RULE_SETS.v8); return R; });
     const ev = sim.runs.map(B => B.log);
     let t = 0;
     for (; t < 92 * TICK_HZ; t++) {
@@ -110,8 +110,8 @@ import { tick as importTick } from '../js/games/sideways/engine.js';
 
 test('WATCH THE LEADER: an EXACT playback WATCH_DELAY ticks behind — tick for tick the bot\'s own car; a tap = the next; the leader first', () => {
   const seed = seedOf(CODE, 'w', G0), sim = createSim(seed, 3, { skills: ['great', 'great', 'decent'] });
-  const C = createRun(); resetRun(C, seed, RULE_SETS.v7);
-  const G = createGhost(seed, RULE_SETS.v7), B = sim.runs[0], R = createRun(); resetRun(R, seed, RULE_SETS.v7);
+  const C = createRun(); resetRun(C, seed, RULE_SETS.v8);
+  const G = createGhost(seed, RULE_SETS.v8), B = sim.runs[0], R = createRun(); resetRun(R, seed, RULE_SETS.v8);
   let checked = 0;
   for (let t = 0; t < 60 * TICK_HZ && R.car.st === 0; t++) {
     feedGhost(G, sim.reveal(t)[B.uid]);
