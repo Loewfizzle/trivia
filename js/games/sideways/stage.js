@@ -919,6 +919,10 @@ export function createStage(root, o = {}) {
     gl: () => ({ lost, losses, rebuilds, rebuilding, tries: glTries, down: !!glDown }),
   };
   const hook = o.hook ? (window[o.hook] = api) : null;
+  // THE RED CLOUD JOB FIX (Dec 8): the warm-up's frame waits each ask whether the stage was destroyed meanwhile — a game ended in the
+  // count (the host's END, a slow phone still warming) drew a warm frame on the disposed view: three.js compiled a program on the LOST
+  // context (getProgramInfoLog = null → 'reading trim') and `ready` rejected unhandled. A destroyed stage draws nothing more.
+  const nextFrame = () => new Promise(r => requestAnimationFrame(() => r(gone)));
   api.ready = (async () => {
     // THE SOUND (P3B): the shared engine, the game's sounds (+ the music on a page of its own) are asked for AT ONCE (beside the pictures);
     // the bytes are fetched + DECODED behind the opening — nothing is fetched, decoded or loaded in a run. Any of it failing = a silent game.
@@ -954,26 +958,27 @@ export function createStage(root, o = {}) {
     D[DRAWN.t] = 0; D[DRAWN.dt] = 1 / 60;
     fit(); view.title(1); N[TITLE_A] = 1; view.prime(true, K.idx);
     view.frame(D);
-    await new Promise(r => requestAnimationFrame(r));
+    if (await nextFrame()) return false;
     view.frame(D);
-    await new Promise(r => requestAnimationFrame(r));
+    if (await nextFrame()) return false;
     view.prime(false, K.idx);
     // P3B — THE ROAD's OTHER SET of buffers + EVERY SOFT LEVEL's targets are drawn into here, behind the opening
     view.frame(D);
-    await new Promise(r => requestAnimationFrame(r));
+    if (await nextFrame()) return false;
     view.flip(); view.frame(D);
-    await new Promise(r => requestAnimationFrame(r));
-    for (let l = 0; l < 3; l++) { view.warmSoft(D, l); await new Promise(r => requestAnimationFrame(r)); }
+    if (await nextFrame()) return false;
+    for (let l = 0; l < 3; l++) { view.warmSoft(D, l); if (await nextFrame()) return false; }
     // P4B — THE GHOSTS' program + buffers drawn once behind the opening (a match's stage — `o.match`): nothing compiled in the count
-    if (o.match) { view.ghosts(['#ffffff']); view.ghost(0, D[X], D[Y] + 8, 0, 0.01); view.frame(D); await new Promise(r => requestAnimationFrame(r)); view.ghosts(RIVALS.map(r => r.hex)); }   // (the rivals set before the warm-up kept)
+    if (o.match) { view.ghosts(['#ffffff']); view.ghost(0, D[X], D[Y] + 8, 0, 0.01); view.frame(D); if (await nextFrame()) return false; view.ghosts(RIVALS.map(r => r.hex)); }   // (the rivals set before the warm-up kept)
     // P4B — THE GL HUD's BAKE: its fonts first (a moment at most), every piece from its source; then its program drawn once
     if (ghud) {
       if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { /* the fallback font, then once more */ } }
+      if (gone) return false;
       hudBake();
       // (P4D: the warm frame shows the STREAK line + a callout too — every piece's quads + pictures drawn once behind the opening)
-      if (ghud.baked) { HR[HUD.on] = 1; HR[HUD.sk] = STREAK.at[2]; HR[HUD.skL] = 3; HR[HUD.skT] = 0.3; HR[HUD.pf] = 1; HR[HUD.pfT] = 0.3; ghud.frame(HR, RV, 0, stageW, stageH); HR.fill(0); HR[HUD.skT] = -1; HR[HUD.pfT] = -1; HR[HUD.gearT] = -1; await new Promise(r => requestAnimationFrame(r)); view.frame(D); }
+      if (ghud.baked) { HR[HUD.on] = 1; HR[HUD.sk] = STREAK.at[2]; HR[HUD.skL] = 3; HR[HUD.skT] = 0.3; HR[HUD.pf] = 1; HR[HUD.pfT] = 0.3; ghud.frame(HR, RV, 0, stageW, stageH); HR.fill(0); HR[HUD.skT] = -1; HR[HUD.pfT] = -1; HR[HUD.gearT] = -1; if (await nextFrame()) return false; view.frame(D); }
     }
-    await new Promise(r => requestAnimationFrame(r));
+    if (await nextFrame()) return false;
     if (gone) return false;
     progs = view.programs();
     if (await sounds) {

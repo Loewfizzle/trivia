@@ -390,7 +390,7 @@ test('THE ROAD IN SLICES (P3B, as source): the NEXT window is built ahead, a sli
   assert.match(view, /function stageBegin\(k0\) \{\s*ensure\(C, k0 \+ NS - 1 \+ REACH \+ 1\);/);
   // both sets + every soft level's targets are drawn into behind the opening; the runs' own warm-up builds the slices too
   assert.match(view, /flip\(\) \{ if \(!WHOLE && base > -1e8\) \{ RS\[0\] = RS_NONE; roadTo\(base\); WORK\[4\] = 0; WORK\[5\] = 0; \} \}/);
-  assert.match(lab, /view\.flip\(\); view\.frame\(D\);/); assert.match(lab, /for \(let l = 0; l < 3; l\+\+\) \{ view\.warmSoft\(D, l\); await new Promise\(r => requestAnimationFrame\(r\)\); \}/);
+  assert.match(lab, /view\.flip\(\); view\.frame\(D\);/); assert.match(lab, /for \(let l = 0; l < 3; l\+\+\) \{ view\.warmSoft\(D, l\); if \(await nextFrame\(\)\) return false; \}/);   // (THE RED CLOUD JOB FIX: the frame wait asks gone)
   assert.ok(lab.indexOf('view.flip(); view.frame(D);') > 0 && lab.indexOf('view.flip(); view.frame(D);') < lab.lastIndexOf("setState('ready');"));
   assert.match(view, /for \(let i = 0; i < times && !WHOLE; i\+\+\) \{ SETK\[1 - RS\[10\]\] = RS_NONE; stageBegin\(k0 \+ CHUNK\); while \(!staged\(\)\) stageStep\(\); \}/);
   // the A/B: ?road=whole = P3A's way; (P4A) ?road=static = ONE window laid at the start, never moved (THE HITCH HUNT: the road's share)
@@ -529,4 +529,19 @@ test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system of
   for (const k of ['?fps=1|2', '?road=static', '?skid=0', '?trails=0', '?fx=0 (the sprites)', '?fire=0', '?clouds=0', '?water=0', '?hud=0', '?gear=shift|shift-b|blowoff|none']) assert.ok(head.includes(k), `the lab's header names ${k}`);
   assert.match(head, /link\('fx 0 \(the sprites\)', \{ fx: 0 \}\), link\('fire 0 \(THE FIRE whole\)', \{ fire: 0 \}\)/);
   assert.match(head, /h\('span\.sw-sw-h', 'THE FIRE \(the effects\)'\), link\('on', \{ fire: null \}\), link\('off \(P2C’s picture\)', \{ fire: 0 \}\)/, 'THE FIRE\'s own switch is `?fire=` now');
+});
+
+// THE RED CLOUD JOB FIX (Dec 8 — docs/games/passes/sideways-redjob-fix.md): a stage destroyed DURING its warm-up (a game ended in the count:
+// the host's END, a slow phone or the cloud's software GL still warming) drew its next warm frame on the disposed view — three.js compiled a
+// program on the LOST context (getProgramInfoLog = null → "Cannot read properties of null (reading 'trim')") and `ready` rejected unhandled
+// (the cloud smoke's HOSTY pageerror). Every frame wait of the warm-up asks `gone` (nextFrame resolves it) and a destroyed stage stops.
+test('THE RED CLOUD JOB FIX — the warm-up never draws on a destroyed stage: every frame wait asks gone', () => {
+  const src = code(`${SW}stage.js`);
+  assert.match(src, /const nextFrame = \(\) => new Promise\(r => requestAnimationFrame\(\(\) => r\(gone\)\)\);/, 'the frame wait answers gone');
+  const a = src.indexOf('api.warmed = await view.warm(lookNow);'), b = src.indexOf('progs = view.programs();', a);
+  assert.ok(a > 0 && b > a, 'the warm-up found');
+  const warm = src.slice(a, b);
+  assert.ok(!/await new Promise\(r => requestAnimationFrame\(r\)\)/.test(warm), 'no bare frame wait in the warm-up (each one is `if (await nextFrame()) return false;`)');
+  assert.ok((warm.match(/if \(await nextFrame\(\)\) return false;/g) || []).length >= 8, 'every warm frame wait stops a destroyed stage');
+  assert.match(warm, /setTimeout\(r, 1500\)\)\]\); \} catch \{\s*\} \}\s*if \(gone\) return false;\s*hudBake\(\);/, 'the fonts wait too: no bake on a destroyed stage');
 });

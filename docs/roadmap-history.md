@@ -3136,4 +3136,7 @@ The cloud's `rules + /api + smoke test` job was red on three closes in a row (SI
 server.test had run in the cloud since P6. The cause: a STALE FIXTURE — its `decent` bot run stopped at 90 s while still on the road, and took that as
 the phone's score; the judge replays a log to OUT (the last input held) — the car ran wide ~70 ticks later, one corner more. Proved on 20 seeds: the
 engine played on with no stop = the judge every time; every mismatch was a cut run. The fixture now drives every run to its END (past 150 s the
-thumb lets go) and asserts it ended; the exact-equality check untouched. No engine / judge change. The pass: docs/games/passes/sideways-redjob-fix.md.
+thumb lets go) and asserts it ended; the exact-equality check untouched. No engine / judge change.
+THE SECOND RED, hidden behind the first: the cloud smoke (reached again) caught `pageerror … reading 'trim'` — a SIDEWAYS stage destroyed DURING its
+warm-up (a game ended in the count on a slow GPU) drew a warm frame on its force-lost context (three.js `onFirstUse` → `getProgramInfoLog` = null).
+Reproduced on /sideways-lab (destroy at 400 / 600 ms → rejected), fixed (every warm-up frame wait asks `gone` — `stage.js#nextFrame`), pinned. The pass: docs/games/passes/sideways-redjob-fix.md.
