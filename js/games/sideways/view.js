@@ -1012,7 +1012,7 @@ void main() {
   }
 
   // ---- the window: the road's samples → the ribbon, the piers, the bridge
-  let C = null, base = -1e9;
+  let C = null, TC = null, base = -1e9;   // (P6B — TC: the course whose CARS are drawn while I watch a rival; null = C)
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), YUP = new THREE.Vector3(0, 1, 0), XAX = new THREE.Vector3(1, 0, 0);
   // a sample → its place (metres, three's axes: x right, z = −up-the-screen), its heading, its half width; before the road's first sample: straight back
   // (ZERO GARBAGE: every number that changes in a frame lives in a typed array or a local — a float written to a closure's variable or a
@@ -1351,7 +1351,9 @@ void main() {
     /** a new run: its road */
     /** P5B — CAMERA FEEL on / off (the stage: reduced motion · the site's Reduced effects · the calm camera = off) */
     feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
-    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; },
+    /** P6B — WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
+    trafficFrom(course) { TC = course || null; },
+    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
@@ -1544,7 +1546,7 @@ void main() {
         bloom.prepare(glowScene, cam);
       } else renderer.shadowMap.needsUpdate = true;                                // (the sun's map: once, in the main picture's render)
       // P4C — TRAFFIC: the cars in view (the course built far enough ahead that every exit in view is known — VIEW_BUILD)
-      if (TR) { if (C && C.n < didx + VIEW_BUILD && !SHOT[0]) ensure(C, didx + VIEW_BUILD); TR.frame(C, d, night, DRAWN); }
+      if (TR) { if (C && C.n < didx + VIEW_BUILD && !SHOT[0]) ensure(C, didx + VIEW_BUILD); TR.frame(TC || C, d, night, DRAWN); }
       // P4B — THE GHOSTS: this frame's places + alphas (seven at the most; a hidden one draws nothing)
       if (ghostMesh) {
         let shown = 0;

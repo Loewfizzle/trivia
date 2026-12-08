@@ -62,8 +62,10 @@ function mix(h, n) { return Math.imul(h ^ (n | 0), 0x01000193) >>> 0; }
 /** an input as the engine reads it: a SIDE (2 the left half · 3 the right half) — anything else is no hold */
 export function inputOf(inp) { return inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE; }
 
-/** ONE TICK of one car on its course. `inp` = THE INPUT (inputOf): 0 · 2 left · 3 right */
-export function step(K, C, inp) {
+/** ONE TICK of one car on its course. `inp` = THE INPUT (inputOf): 0 · 2 left · 3 right. `own` (P6B) = K is THE RUN'S OWN CAR (tick() —
+ *  the live run, the replay, the judge; a ghost's CONFIRMED car): it decides THE SEE LINE (traffic.js#trafficSee — v8). A look-ahead's copy
+ *  (the bots' plans, the stage's drawn-car guess, a ghost's prediction + its WATCH playback) never decides: it reads an undecided car as there */
+export function step(K, C, inp, own = 0) {
   if (K.st !== ST_RUN) return;
   const T = C.T;
   K.t++;
@@ -121,7 +123,7 @@ export function step(K, C, inp) {
   if (C.pg[m] > K.stage) { K.stage = C.pg[m]; K.gearTick = K.t; }       // GEAR UP: the tick the car passed the bridge's shift line
   // ---- OUT: P4C — a TRAFFIC car hit (traffic.js: the two boxes touch — cause 'car') · the centre past the painted edge (+ THE GRACE) · THE CEILING
   const edge = C.pw[m] + T.grace;
-  if (T.traffic && trafficTick(K, C, al, C.pg[m])) { K.st = ST_OUT; K.outTick = K.t; K.why = 1; }
+  if (T.traffic && trafficTick(K, C, al, C.pg[m], own)) { K.st = ST_OUT; K.outTick = K.t; K.why = 1; }
   else if (lat > edge || lat < -edge) { K.st = ST_OUT; K.outTick = K.t; K.outSide = lat > 0 ? 1 : -1; }
   else if (K.t >= CEILING_TICKS) { K.st = ST_CEILING; K.outTick = K.t; }
   K.al = al;
@@ -145,7 +147,7 @@ export function tick(R, inp) {
   if (K.st !== ST_RUN) return;
   let n = inputOf(inp);
   if (n !== K.inp) { if (R.n < MAX_LOG) R.log[R.n++] = (K.t + 1) * 4 + n; else n = K.inp; }
-  step(K, R.course, n);
+  step(K, R.course, n, 1);
   streakStep(R.sk, K, R.course);   // (P4D — HOT STREAK: the run's own events, after the step — look + sound only, never the hash)
 }
 /** the log as a plain array (what a result carries) */

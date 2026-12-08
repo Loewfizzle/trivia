@@ -10,14 +10,25 @@
 //   ENTRY  a car is on the road from the moment it passes A (the bridge's far end) — before that it is not (the bridge stays clear)
 //   EXIT   it leaves the road `TRAFFIC.exitCm` before the next bridge (E — known once the course draws that bridge)
 //   PRUNE  when E is known, a car a player THE LAG ALLOWANCE behind the pace would not pass before E is taken off (never seen: it is far
-//          ahead of every player then — the proof is in the doc). Real players lag the pace (they drift: their speed up the road is
-//          a little under the road's); they are never ahead of it by more than a tick or two (THE SIM measured both).
+//          ahead of every player then — the proof is in the doc). Players who drift wide lag the pace (their speed up the road is a
+//          little under the road's) — and P6B: a player who keeps THE TIGHT INSIDE LINE (the PERFECT line) drives AHEAD of it, 2 – 4 s
+//          by a few minutes in (THE SIM's bots never did: they hold the middle).
+//   THE SEE LINE (P6B — v8, `T.line`; Bill's recording: a car faded in 1 – 2 car lengths ahead of him right off a GEAR UP bridge — he was
+//          ahead of the pace, so the cars came onto the road at A right in front of him): MEASURED FROM THE PLAYER, NEVER THE PACE. Each car
+//          is decided ONCE, by THE RUN'S OWN CAR (engine.js#step's `own` — never a bot's look-ahead, a drawn-car guess or a ghost's
+//          prediction), on the tick it first stands past A: its REAR ≥ THE SEE LINE ahead of your NOSE (`TRAFFIC.lineCm` — past the
+//          view's far fade, so never inside the picture on its first frame — or `lineT` of travel at the stage's speed, whichever is
+//          more) → it is ON THE ROAD from then until its exit; closer → it NEVER exists for this run (not drawn, never hit). The SAME
+//          answer whenever the road is built (a phone builds it 600 m ahead, the judge 320 m): a car already past A when its stage is
+//          laid was ≥ 320 m from the car then — always ON. Fewer cars only, never one more: THE GAP RULE holds; a player on or behind
+//          the pace meets exactly v7's cars.
 // THE GAP RULE (pattern time): never three abreast — a PAIR fills the two OUTER lanes and leaves the MIDDLE (the road's own line: every
 // corner's radius is built for it), only where it leaves a drifting car's width + room, and never two pairs running;
 // between two cars at least both lengths + yours + `swBase` ticks of closing, and `swLane` more for every lane the free way moves.
 // A car = (lane −1 · 0 · +1, its offset, its kind — SUV · sports car · delivery van · THE COP CAR · THE SEMI: P4C's add-on, JAYWALK's car kit).
-//   trafficReset(C) · trafficStage(C) (the course, at a stage's anchor) · trafficExit(C, bridgeSample) · carAlong(C, s, j, t) ·
-//   carPose(C, id, t, out) · trafficTick(K, C, al) (the engine's step: THE HIT → OUT 'car' · THE NEAR MISS → the car's `nm*`)
+//   trafficReset(C) · trafficStage(C) (the course, at a stage's anchor) · trafficExit(C, bridgeSample) · carAlong(C, s, j, t, loose) ·
+//   carPose(C, id, t, out, loose) · trafficSee(C, al, t) (THE SEE LINE — the run's own car) · trafficTick(K, C, al, stage, own) (the
+//   engine's step: THE SEE LINE · THE HIT → OUT 'car' · THE NEAR MISS → the car's `nm*`)
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { FP, DS, RING, TICK_HZ, COL, TRAFFIC, KINDS, K_SEMI, K_COP, COP_PCT, CAR_BOX } from './tuning.js';
@@ -25,7 +36,7 @@ import { FP, DS, RING, TICK_HZ, COL, TRAFFIC, KINDS, K_SEMI, K_COP, COP_PCT, CAR
 const MAXC = TRAFFIC.maxCars, SLOTS = TRAFFIC.slots, SMASK = SLOTS - 1, NOPE = 2147483647;
 const cm = v => Math.floor(v * FP / 100);
 const PL = cm(CAR_BOX[0]), PW = cm(CAR_BOX[1]), KL = KINDS.map(k => cm(k[0])), KW = KINDS.map(k => cm(k[1]));
-const KWMAX = cm(KINDS.reduce((a, k) => (k[1] > a ? k[1] : a), 0)), KLMAX = cm(KINDS.reduce((a, k) => (k[0] > a ? k[0] : a), 0)), SEE = cm(TRAFFIC.seeCm), NEAR = cm(TRAFFIC.nearCm), TRAIL = cm(TRAFFIC.trailCm), CORR = cm(TRAFFIC.corrCm), EXIT = cm(TRAFFIC.exitCm);
+const KWMAX = cm(KINDS.reduce((a, k) => (k[1] > a ? k[1] : a), 0)), KLMAX = cm(KINDS.reduce((a, k) => (k[0] > a ? k[0] : a), 0)), SEE = cm(TRAFFIC.seeCm), NEAR = cm(TRAFFIC.nearCm), TRAIL = cm(TRAFFIC.trailCm), CORR = cm(TRAFFIC.corrCm), EXIT = cm(TRAFFIC.exitCm), LINE = cm(TRAFFIC.lineCm);
 /** the furthest along a car can be from you and still touch you (both half lengths + the air of a near miss, rounded up) */
 const REACH = PL + cm(400) + NEAR + FP;
 export const TRAFFIC_SLOTS = SLOTS, TRAFFIC_MAX = MAXC;
@@ -33,17 +44,19 @@ export const TRAFFIC_SLOTS = SLOTS, TRAFFIC_MAX = MAXC;
 export const idOf = (s, j) => s * MAXC + j;
 
 /** the traffic's state, on the course (createCourse spreads it in): per SLOT (a stage, the last SLOTS kept) its stage (−1 none), anchor
- *  sample, anchor tick, speed (FP a tick), exit (FP along — NOPE until known), its lane step (FP), its cars; per CAR its offset (FP along,
- *  at the anchor tick), lane (−1 · 0 · 1) and kind (−1 = PRUNED) */
+ *  sample, anchor tick, speed (FP a tick), exit (FP along — NOPE until known), its lane step (FP), its cars, its cars THE SEE LINE has not
+ *  decided yet (`tsU`); per CAR its offset (FP along, at the anchor tick), lane (−1 · 0 · 1), kind (−1 = PRUNED) and THE SEE LINE's word
+ *  (`tlv` — v8: 0 not decided yet · 1 ON THE ROAD · −1 never, for this run) */
 export function trafficState() {
   return {
     tsK: new Int32Array(SLOTS).fill(-1), tsA: new Int32Array(SLOTS), tsT: new Int32Array(SLOTS), tsV: new Int32Array(SLOTS), tsE: new Int32Array(SLOTS),
     tsL: new Int32Array(SLOTS), tsN: new Int32Array(SLOTS), tsP: new Int32Array(SLOTS),
     tco: new Int32Array(SLOTS * MAXC), tcl: new Int8Array(SLOTS * MAXC), tck: new Int8Array(SLOTS * MAXC),
+    tsU: new Int32Array(SLOTS), tlv: new Int8Array(SLOTS * MAXC),
     pace: 0, tpend: 0, cars: 0,
   };
 }
-export function trafficReset(C) { C.tsK.fill(-1); C.tsN.fill(0); C.pace = 0; C.tpend = 0; C.cars = 0; }
+export function trafficReset(C) { C.tsK.fill(-1); C.tsN.fill(0); C.tsU.fill(0); C.tlv.fill(0); C.pace = 0; C.tpend = 0; C.cars = 0; }
 
 /** a row's car speed (FP a tick) as the course works it out (course.js#emit's `pv`) */
 const speedOf = (S, T) => Math.floor(S[COL.spd] * T.speedPct * FP / (10 * 100 * TICK_HZ));
@@ -73,7 +86,7 @@ function corridor(mask, hw, lane, grace) {
  *  (the run's seed + the stage — never the road's: `?traffic=0` drives the same road) */
 export function trafficStage(C, stage, S, A, tT, lead) {
   const T = C.T, s = stage & SMASK;
-  C.tsK[s] = -1; C.tsN[s] = 0;
+  C.tsK[s] = -1; C.tsN[s] = 0; C.tsU[s] = 0;
   const tg = S.length > COL.tg ? S[COL.tg] : 0;
   if (!T.traffic || tg <= 0) return;
   const vp = speedOf(S, T), fair = T.fair > 0;
@@ -126,7 +139,9 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     }
     prevFree = free; prevHL = hl;
   }
+  if (lead === 0 && T.paceLag > 0) tT += T.paceLag;   // (P6B — the lab's `?lead=`: the pattern laid as if you were this far ahead of the pace)
   C.tsK[s] = stage; C.tsA[s] = A; C.tsT[s] = tT; C.tsV[s] = V; C.tsE[s] = NOPE; C.tsL[s] = lane; C.tsN[s] = n; C.tsP[s] = vp;
+  C.tlv.fill(0, base, base + n); C.tsU[s] = n;   // (P6B — THE SEE LINE: every car waits for the run's own car's word)
   C.cars += n;
 }
 
@@ -142,21 +157,24 @@ export function trafficExit(C, stage, b) {
   for (let j = 0; j < C.tsN[s]; j++) {
     const k = C.tck[base + j];
     if (k < 0) continue;
-    if (A + Math.floor(C.tco[base + j] * vp / dv) + allow + KL[k] > E) { C.tck[base + j] = -1; C.cars--; }
+    if (A + Math.floor(C.tco[base + j] * vp / dv) + allow + KL[k] > E) { C.tck[base + j] = -1; C.cars--; if (C.tlv[base + j] === 0) { C.tlv[base + j] = -1; C.tsU[s]--; } }
   }
 }
 
 /** car j of slot s: how far up the road it is at tick t (FP along from sample 0) — or −1 when it is not on the road (not yet past its
- *  anchor's bridge, past its exit, pruned, no such car) */
-export function carAlong(C, s, j, t) {
+ *  anchor's bridge, past its exit, pruned, no such car — P6B, v8: THE SEE LINE kept it off this run's road). `loose` (a LOOK-AHEAD's —
+ *  the bots' plans, a drawn-car guess, a ghost's prediction: never the run's own car) = a car THE SEE LINE has not decided yet counts as
+ *  on the road (the careful guess: a look-ahead never steers into a car that may come) */
+export function carAlong(C, s, j, t, loose = 0) {
   if (C.tsK[s] < 0 || j >= C.tsN[s] || C.tck[s * MAXC + j] < 0) return -1;
+  if (C.T.line) { const w = C.tlv[s * MAXC + j]; if (w < 0 || (w === 0 && !loose)) return -1; }
   const A = C.tsA[s] * DS, a = A + C.tco[s * MAXC + j] + C.tsV[s] * (t - C.tsT[s]);
   return a < A || a > C.tsE[s] ? -1 : a;
 }
 
 /** a car's pose at tick t (integers) → out { x, y, h (A16), k (kind), lat } — false when it is not on the road or not on the built road */
-export function carPose(C, id, t, out) {
-  const s = Math.floor(id / MAXC), j = id - s * MAXC, a = carAlong(C, s, j, t);
+export function carPose(C, id, t, out, loose = 0) {
+  const s = Math.floor(id / MAXC), j = id - s * MAXC, a = carAlong(C, s, j, t, loose);
   if (a < 0) return false;
   const i = Math.floor(a / DS);
   if (i >= C.n || i <= C.n - RING) return false;
@@ -174,9 +192,34 @@ export function trafficNear(C, al, t, stage, back, ahead) {
     if (st < 0) break;
     const s = st & SMASK;
     if (C.tsK[s] !== st) continue;
-    for (let j = 0; j < C.tsN[s]; j++) { const a = carAlong(C, s, j, t); if (a >= 0 && a > al - back && a < al + ahead) return true; }
+    for (let j = 0; j < C.tsN[s]; j++) { const a = carAlong(C, s, j, t, 1); if (a >= 0 && a > al - back && a < al + ahead) return true; }
   }
   return false;
+}
+
+/**
+ * P6B — THE SEE LINE (v8 — `T.line`; nothing on an older rule set): THE RUN'S OWN CAR (at `al`, FP along, on tick t) decides every car not
+ * decided yet that stands past its anchor A now — ON THE ROAD when its REAR is ≥ THE SEE LINE ahead of your NOSE (`TRAFFIC.lineCm`, or
+ * `lineT` ticks of travel at its stage's speed, whichever is more) and it is not past its exit; else NEVER (for this run). A car decides on
+ * the first tick it stands past A — the same tick whenever its stage was laid (a car already past A when its stage is laid was ≥ AHEAD
+ * samples from the car: ON). PURE + integers; nothing allocated.
+ */
+export function trafficSee(C, al, t) {
+  if (!C.T.line) return;
+  const near = al + PL;
+  for (let s = 0; s < SLOTS; s++) {
+    if (C.tsK[s] < 0 || C.tsU[s] <= 0) continue;
+    const A = C.tsA[s] * DS, base = s * MAXC, n = C.tsN[s], go = C.tsV[s] * (t - C.tsT[s]), lt = C.tsP[s] * TRAFFIC.lineT, need = lt > LINE ? lt : LINE;
+    for (let j = 0; j < n; j++) {
+      if (C.tlv[base + j] !== 0) continue;
+      const k = C.tck[base + j];
+      if (k < 0) { C.tlv[base + j] = -1; C.tsU[s]--; continue; }
+      const a = A + C.tco[base + j] + go;
+      if (a < A) continue;                                       // (not on the road yet: it decides the tick it passes A)
+      C.tlv[base + j] = a <= C.tsE[s] && a - KL[k] - near >= need ? 1 : -1;
+      C.tsU[s]--;
+    }
+  }
 }
 
 const P = { x: 0, y: 0, h: 0, k: 0, lat: 0 };
@@ -187,13 +230,16 @@ const AIR_ALONG = 3 * FP;
 const abs = v => (v < 0 ? 0 - v : v);
 /**
  * ONE TICK of traffic for car K (the engine's step, after the move): `al` = your car's distance up the road now (FP), K.al the tick
- * before. THE HIT (your box against a car's box — both rotated, the separating-axis test, integers) → 1 (the step puts the car OUT,
+ * before. `own` = K is THE RUN'S OWN CAR (engine.js#tick — the live run, the replay, the judge, a ghost's confirmed car): THE SEE LINE is
+ * decided first (trafficSee); a look-ahead's car (own 0) reads the cars not decided yet as on the road (carAlong's `loose`). THE HIT (your box against a car's box — both rotated, the separating-axis test, integers) → 1 (the step puts the car OUT,
  * cause 'car': K.hitId = the car). THE NEAR MISS (feel only — never in the hash, never scored): the tick your centre passes a car's
  * centre with at most `nearCm` of air between the two boxes and no touch → K.nm++ · nmTick · nmSide (the side the car was on: −1 left)
  * · nmKind · nmId. THE AIR (K.air) for the bots. → 0
  */
-export function trafficTick(K, C, al, stage) {
+export function trafficTick(K, C, al, stage, own = 0) {
   K.air = AIR_NONE;
+  if (own) trafficSee(C, al, K.t);
+  const loose = own ? 0 : 1;
   for (let q = 0; q < 2; q++) {
     const st = stage - q;
     if (st < 0) break;
@@ -201,11 +247,11 @@ export function trafficTick(K, C, al, stage) {
     if (C.tsK[s] !== st) continue;
     const n = C.tsN[s], base = s * MAXC;
     for (let j = 0; j < n; j++) {
-      const a = carAlong(C, s, j, K.t);
+      const a = carAlong(C, s, j, K.t, loose);
       if (a < 0) continue;
       const u = al - a;
       if (u > REACH || u < 0 - REACH) continue;
-      if (!carPose(C, base + j, K.t, P)) continue;
+      if (!carPose(C, base + j, K.t, P, loose)) continue;
       const k = P.k, TL = KL[k], TW = KW[k], th = K.h - P.h, st2 = sinA(th), ct2 = cosA(th), as = abs(st2), ac = abs(ct2);
       const sn = sinA(P.h), cs = cosA(P.h), dx = K.x - P.x, dy = K.y - P.y;
       const along = (dx * sn + dy * cs) >> SIN_SHIFT, lat = (dx * cs - dy * sn) >> SIN_SHIFT;

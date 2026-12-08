@@ -14,7 +14,7 @@
 //   loadTraffic() · boxTraffic() · createTraffic(scene) → { frame(C, D, night), prime(on), info(), dispose() }
 import * as THREE from 'three';
 import { parseGlb } from '../jaywalk/models.js';
-import { FP, DS, RING, KINDS, A16 } from './tuning.js';
+import { FP, DS, RING, KINDS, A16, CAR_FAR } from './tuning.js';
 import { TRAFFIC_SLOTS, TRAFFIC_MAX } from './traffic.js';
 import { ranged } from './ranges.js';
 
@@ -33,12 +33,14 @@ const PAD_W = 0.1, PAD_L = 0.15;
 const PER_KIND = 24, LAMPS_PER = 7, LAMP_MAX = PER_KIND * 5 * LAMPS_PER;
 /** the cars drawn: from this far behind your car to this far ahead (m) */
 const VIEW_BACK = 45, VIEW_AHEAD = 170;
-/** THE FADE: over the first metres past the bridge a car comes onto, the last before its exit */
+/** THE FADE: over the first metres past the bridge a car comes onto, the last before its exit. P6B — v8 (THE SEE LINE, `T.line`): NO fade
+ *  past the bridge — a car is on this run's road only once it came on beyond THE SEE LINE (72 m from your nose), so it is never drawn near you
+ *  on its first frame: it comes in with the FAR FADE alone, out at the far end of the road (the dithered see-through car near you is gone) */
 const FADE_IN = 22, FADE_OUT = 16;
 /** P6 — FAR FADE (FAIR TRAFFIC — the players: "semis spawn directly on top of me"): a car fades in from FAR UP THE ROAD — invisible from
  *  FAR_IN metres ahead of your car (along the road), whole by FAR_IN − FAR_D — never a pop close by. Whole before THE REACTION RULE's SEE
  *  (tuning.js#TRAFFIC.seeCm, 46 m): sideways-lab.mjs --only=fair measures the first-seen distance a stage on the phone */
-export const FAR_IN = 74, FAR_D = 18;
+export const FAR_IN = CAR_FAR[0], FAR_D = CAR_FAR[1];   // (P6B: the numbers live in tuning.js#CAR_FAR — THE SEE LINE is proven against them in Node)
 /** DAY: the pastels (a fill car's own from its id) — the cop car + the semi keep their own colours (their models carry no paint) */
 const PASTELS = [0xf4a7b9, 0x9fd3f2, 0xb7e4c7, 0xfde2a4, 0xcdb9f2, 0xf8c49e, 0xe9eaf0, 0xa8e0dc];
 /** NIGHT: the body's paint a touch deeper, and SELF-LIT (`EMIT` of its own colour — the deck's neon is everywhere: an unlit car vanished into it) */
@@ -158,7 +160,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
       let nl = 0, near = 0, kinds = 0;
       drwN = 0;
       if (C && C.tsK) {
-        const ft = D[X.ft], youA = D[X.idx] * DS, hitId = D[X.hid], hitAge = (ft - D[X.otick]) / 60;
+        const ft = D[X.ft], youA = D[X.idx] * DS, hitId = D[X.hid], hitAge = (ft - D[X.otick]) / 60, line = C.T && C.T.line ? 1 : 0;
         // THE COP CAR's bar: red, then blue — a soft pulse each (u: 0 … 2 over a second)
         const u = (D[X.t] * BAR_HZ) % 2, kR = reduced ? 0.6 : u < 1 ? Math.sin(Math.PI * u) : 0, kB = reduced ? 0.6 : u >= 1 ? Math.sin(Math.PI * (u - 1)) : 0;
         for (let s = 0; s < TRAFFIC_SLOTS; s++) {
@@ -167,6 +169,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
           for (let j = 0; j < C.tsN[s]; j++) {
             const kind = C.tck[base + j];
             if (kind < 0) continue;
+            if (line && C.tlv[base + j] !== 1) continue;   // (P6B — THE SEE LINE: only the cars your own car saw come on far up the road)
             const a = A + C.tco[base + j] + V * (ft - T0);
             if (a < A || a > E0) continue;
             const rel = (a - youA) / FP;
@@ -188,7 +191,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
             const th = Math.PI - h + yaw;
             const n = counts[kind]++, mesh = meshes[kind];
             P.set(x, 0, -y); E.set(0, th, 0); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
-            const into = (a - A) / FP, left = (E0 - a) / FP, fd = Math.max(0, Math.min(1, into / FADE_IN, left / FADE_OUT, (FAR_IN - rel) / FAR_D));
+            const into = line ? FADE_IN : (a - A) / FP, left = (E0 - a) / FP, fd = Math.max(0, Math.min(1, into / FADE_IN, left / FADE_OUT, (FAR_IN - rel) / FAR_D));
             aFs[kind].array[n] = primeOn ? 1 : fd;
             { const q = drwN++ * 5; DRW[q] = id; DRW[q + 1] = x; DRW[q + 2] = y; DRW[q + 3] = fd; DRW[q + 4] = rel; }
             const hex = kind >= 3 ? 0xffffff : PASTELS[(id * 7 + kind * 3) % PASTELS.length];

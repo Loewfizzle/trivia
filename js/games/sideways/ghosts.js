@@ -69,7 +69,7 @@ function stepOne(G, K, cur) {
   let inp = K.inp, i = G[cur];
   while (i < G.lt.length && G.lt[i] <= nt) { inp = G.li[i]; i++; }
   G[cur] = i;
-  step(K, G.C, inp);
+  step(K, G.C, inp, K === G.conf ? 1 : 0);   // (P6B — THE SEE LINE: only the CONFIRMED car decides it on the ghost's road — the judge's own run)
 }
 /** a car on to tick `t` (or its end) through the events — the CONFIRMED car leaves a snapshot every SNAP_EVERY ticks (WATCH starts there) */
 function advance(G, K, cur, t) {

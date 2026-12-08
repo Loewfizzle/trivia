@@ -30,7 +30,7 @@ test('THE START + THE CAP: THE FIRST GO picks the seed + tick 0 for everyone; 4:
   assert.deepEqual(S, { g0: G0, playAt: G0 + GO_LEAD_MS, seed: seedOf(CODE, MATCH, G0), rs: RULES });
   assert.equal(capAt({ playAt: 0 }), 240000);
   assert.ok(END_GRACE_MS > CLOCK.behind * MS, 'the cap\'s grace is longer than the judge\'s own lateness (FREEFALL F4B\'s END_GRACE lesson)');
-  assert.equal(RULES, `v${LOG_V}`); assert.equal(RULES, 'v7');
+  assert.equal(RULES, `v${LOG_V}`); assert.equal(RULES, 'v8');
 });
 
 test('THE RANKING (the owner): CORNERS, a tie → the EARLIER tick that reached that count; the perfects are shown, never ranked', () => {

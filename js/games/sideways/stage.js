@@ -62,7 +62,7 @@ export function createStage(root, o = {}) {
   const off = k => q.get(k) === '0';
   // ---- the switches (the lab's tuning ones only on the lab: a counted run is the table's)
   const over = {};
-  if (LAB) for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist'], ['speed', 'speedPct'], ['from', 'from']]) { const v = int(k, -1); if (v >= 0) over[key] = v; }
+  if (LAB) for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist'], ['speed', 'speedPct'], ['from', 'from'], ['lead', 'paceLag'], ['line', 'line']]) { const v = int(k, -1); if (v >= 0) over[key] = v; }
   // P4C — `?traffic=0` (the lab + the test page — never a clocked run: a counted run is the table's): the same road with no cars (the owner's A/B)
   if (!CLOCKED && q.get('traffic') === '0') over.traffic = 0;
   const T = tuneOf(over);
@@ -870,6 +870,7 @@ export function createStage(root, o = {}) {
       if (watchI >= 0) stopWatch(RIVALS[watchI].G);
       watchI = i; watchCar = i >= 0 ? RIVALS[i].G.watch : null;
       if (i >= 0) { view.paint(RIVALS[i].hex); view.fx.reset(R.course); }
+      view.trafficFrom(i >= 0 ? RIVALS[i].G.C : null);   // (P6B — THE SEE LINE: the watched rival's cars — the ones THEIR run met)
     },
     watching: () => (watchI >= 0 ? RIVALS[watchI].uid : ''),
     watchCorners: () => (watchI >= 0 && RIVALS[watchI].G.watchOn ? RIVALS[watchI].G.watch.corners : -1),

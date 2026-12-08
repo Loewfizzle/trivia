@@ -8,7 +8,7 @@
 //               ?glow=p2a (THE GHOSTING as P2A shipped it) · ?glow=flat (the glow with no occluders) — P2B's A/B ·
 //               ?world=0 (P2C's A/B: no bridge, no towers) · ?gear=soft (the GEAR UP wave's front as soft as P2C had it) ·
 //               ?fire=0 (THE FIRE off — P3A's A/B: P2C's picture; P3A called it ?fx=0) · ?chase=0 (the chase lights alone off) ·
-//               ?neon=1..8 (THE NEON PALETTES: pins one pair) · ?bot=ace|great|decent|first|novice · ?panel=1 · ?live=1 ·
+//               ?neon=1..8 (THE NEON PALETTES: pins one pair) · ?bot=ace|great|decent|first|novice · ?panel=1 · ?live=1 · ?lead=300 (P6B: the cars laid as if you were 300 ticks AHEAD of the pace — Bill's moment) · ?line=0 (v7's way: no SEE LINE) ·
 //               (P3B) ?crash=b · ?soft=0|1|2 · ?gpu=p3a · ?road=whole ·
 //               (P4A — THE HITCH HUNT) ?fps=1|2 (THE BREAKDOWN + THE UPLOADS) · ?road=static · ?skid=0 · ?trails=0 · ?fx=0 (the sprites) ·
 //               ?clouds=0 · ?water=0 · ?hud=0 · ?gear=shift|shift-b|blowoff|none (GEAR UP's sound)
@@ -74,7 +74,7 @@ const switches = h('div.sw-sws',
   h('span.sw-sw-h', `TURN ${S.T.turn}`), link('slower', { turn: Math.round(S.T.turn * 0.85) }), link('table', { turn: null }), link('faster', { turn: Math.round(S.T.turn * 1.15) }),
   h('span.sw-sw-h', `GRIP ${S.T.grip}`), link('looser', { grip: Math.max(4, S.T.grip - 3) }), link('table', { grip: null }), link('tighter', { grip: S.T.grip + 4 }),
   h('span.sw-sw-h', `STRAIGHTEN ${S.T.assist ? 'ON (P4A’s — the A/B)' : 'OFF (P4B: removed)'}`), link('off (the game)', { assist: null }), link('P4A’s (20)', { assist: 20 }),
-  h('span.sw-sw-h', `TRAFFIC ${S.T.traffic ? 'ON (P6 — rule set v7: FAIR TRAFFIC)' : 'OFF (the A/B)'}`), link('on (the game)', { traffic: null }), link('off', { traffic: 0 }),
+  h('span.sw-sw-h', `TRAFFIC ${S.T.traffic ? 'ON (P6B — rule set v8: FAIR TRAFFIC + THE SEE LINE)' : 'OFF (the A/B)'}`), link('on (the game)', { traffic: null }), link('off', { traffic: 0 }),
   h('span.sw-sw-h', `SPEED ${S.T.speedPct} %`), link('85', { speed: 85 }), link('100', { speed: null }), link('115', { speed: 115 }),
   h('span.sw-sw-h', 'SHARPNESS'), link('auto', { tier: null }), link('full', { tier: 2 }), link('2×', { tier: 1 }), link('1.5×', { tier: 0 }),
   h('span.sw-sw-h', 'THE SOFT PASS + THE GLOW (their size)'), link('auto', { soft: null }), link('full', { soft: 2 }), link('lower', { soft: 1 }), link('lowest', { soft: 0 }),

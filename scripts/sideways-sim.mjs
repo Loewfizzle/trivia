@@ -1,7 +1,7 @@
 // SIDEWAYS — THE SIM (P1 + P2A + P2B + P3A — docs/sideways.md "THE SIM" · "THE RETUNE" · "PERFECT"): whole runs by the ghost bots, before pixels.
 // Prints how long each skill lasts (seconds, corners, stages) over N seeds, ITS PERFECTS (the share of its cleared corners the engine
 // judged PERFECT), and THE NEVER-IMPOSSIBLE check: the ACE from the start AND on the hardest road. TWO THUMBS — the only steering (P3A).
-//   node scripts/sideways-sim.mjs [--seeds=200] [--skills=great,decent,first,novice] [--ace=60] [--from=99] [--cap=600] [--rules=v7|v6|v5]
+//   node scripts/sideways-sim.mjs [--seeds=200] [--skills=great,decent,first,novice] [--ace=60] [--from=99] [--cap=600] [--rules=v8|v7|v6|v5]
 //     [--turn= --grip= --assist= --speed= --pfOut= --pfWait= --pfHead= --pfSlide= --pfLat= --traffic=0|1]   (the lab's switches: a tuning A/B)
 // P4C: every line also says how many runs ended on a TRAFFIC car (HIT A CAR) — the ace's must be 0 (THE GAP RULE's proof).
 // --ace=S: the ace drives S seconds on every seed, from the start AND from stage --from (past the table's last row = the hardest road).
@@ -19,7 +19,7 @@ for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist']
 const pct = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
 const share = (pf, cor) => (cor ? `${(pf * 100 / cor).toFixed(0)} %` : '—');
 
-const RS = arg('rules', 'v7'), BASE0 = RULE_SETS[RS] || RULE_SETS.v7;
+const RS = arg('rules', 'v8'), BASE0 = RULE_SETS[RS] || RULE_SETS.v8;
 // (P4C — the traffic's A/B on every row: --tgK= the gaps × percent · --tf= the cars' speed, percent · --tpK= the pairs × percent · --spdK= the speeds × percent)
 const TGK = Number(arg('tgK', '100')), TF = Number(arg('tf', '0')), TPK = Number(arg('tpK', '100')), SPDK = Number(arg('spdK', '100'));
 const STAGES_AB = BASE0.stages.map(r => (r.length > 12 ? Object.freeze(r.map((v, c) => (c === 12 ? Math.floor(v * TGK / 100) : c === 13 ? Math.floor(v * TPK / 100) : c === 14 && TF > 0 && v > 0 ? TF : c === 1 ? Math.floor(v * SPDK / 100) : v))) : r));

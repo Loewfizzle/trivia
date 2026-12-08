@@ -33,7 +33,11 @@ export const MAX_LOG = 16384;
  *  a bridge is a DISTANCE from the stage's speed + THE REACTION RULE (traffic.js — `fair`) + a retuned STAGES table (bigger GEAR UPs, cars
  *  from stage 1). A NEW RULE SET: the version is in the hash from tick 0; a V6 run is judged by ITS OWN table (RULE_SETS.v6 — P4C's stages,
  *  the old traffic), never refused — but only v7 runs rank on THE BOARD (`sideways-v7` — a fresh board, P6). */
-export const LOG_V = 7;
+/** LOG V8 (P6B — THE SEE LINE, Bill: "the spawn issue is still there"): v7's road + v7's pattern, but a car exists only once THE RUN'S OWN
+ *  CAR has seen it come onto the road beyond THE SEE LINE (traffic.js#trafficSee — `line`) — measured from the player, never the pace. A NEW
+ *  RULE SET (where cars may exist changed): the version is in the hash from tick 0; a v7 run is judged by ITS OWN table (RULE_SETS.v7) and
+ *  STILL RANKS — v7 + v8 share `sideways-v7` (the difficulty is unchanged: the board is NOT reset — proof.js#RANKED) */
+export const LOG_V = 8;
 export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
 /** THE MATCH's CAP (P4B — the owner: 4:00 of driving; THE BELL · TIME'S UP): a match's run is played to this tick at the most */
 export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
@@ -164,17 +168,25 @@ export const TUNE = Object.freeze({
   traffic: 1,
   /** P6 — FAIR TRAFFIC (1 — v7; 0 = v6's old rules): THE CLEAR STRETCH from the stage's speed + THE REACTION RULE (traffic.js#trafficStage) */
   fair: 1,
+  /** P6B — THE SEE LINE (1 — v8; 0 = v7 and older): a car exists only once THE RUN'S OWN CAR has seen it come onto the road beyond THE SEE LINE —
+   *  measured from the player, never the pace (traffic.js#trafficSee). v8 = v7's road + its cars, every one of them at least that far away */
+  line: 1,
+  /** P6B — THE LAB's A/B only (`?lead=` ticks — never a run's table: 0): every stage's cars laid as if YOUR car were this many ticks AHEAD of
+   *  the pace (Bill's moment on demand: a thumb on the inside line leads it by 4 – 5 s); with `?line=0` = v7's way (the cars come on near you) */
+  paceLag: 0,
   /** P4C — THE STAGES this rule set's road is built from (a table, not a number: tuneOf keeps it) */
   stages: STAGES,
   /** the rule set's version (P4B): folded into the run's hash from tick 0 — RULE_SETS below */
   v: LOG_V,
 });
-/** THE RULE SETS a node's `rs` may name (P4B · P4C · P6): v7 = THE TUNING TABLE (FAIR TRAFFIC + THE MEANER CURVE II) · v6 = P4C's (its
- *  STAGES, the old traffic rules) · v5 = P4B's (its STAGES, no traffic, no straighten) · v4 = P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old
- *  run is judged by its own table; any other name is refused ('rules'). Built here once (whole numbers only, as engine.js#tuneOf would) */
-const V6 = Object.freeze({ ...TUNE, stages: STAGES_V6, fair: 0, v: 6 });
+/** THE RULE SETS a node's `rs` may name (P4B · P4C · P6 · P6B): v8 = THE TUNING TABLE (v7 + THE SEE LINE) · v7 = P6's (FAIR TRAFFIC + THE
+ *  MEANER CURVE II — no SEE LINE) · v6 = P4C's (its STAGES, the old traffic rules) · v5 = P4B's (its STAGES, no traffic, no straighten) · v4 =
+ *  P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old run is judged by its own table; any other name is refused ('rules'). Built here once (whole
+ *  numbers only, as engine.js#tuneOf would) */
+const V7 = Object.freeze({ ...TUNE, line: 0, v: 7 });
+const V6 = Object.freeze({ ...V7, stages: STAGES_V6, fair: 0, v: 6 });
 const V5 = Object.freeze({ ...V6, stages: STAGES_V5, traffic: 0, v: 5 });
-export const RULE_SETS = Object.freeze({ v7: TUNE, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
+export const RULE_SETS = Object.freeze({ v8: TUNE, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
 
 /**
  * TRAFFIC (P4C — docs/sideways.md "TRAFFIC"; traffic.js builds + reads it). Every number in whole units: cm, ticks, percent.
@@ -201,9 +213,14 @@ export const RULE_SETS = Object.freeze({ v7: TUNE, v6: V6, v5: V5, v4: Object.fr
  *            a tick or two ahead)
  *   swBase7 · swLane7  v7's GAP RULE (the faster road: a lane move takes the same time, the corners come sooner — THE SIM's ace needed it)
  *   midFrom7 v7's middle lane from this stage (2 = stage 3 — v6's `midFrom` 3 = stage 4); the PAIRS a stage sooner too: the table's `tp`
+ * P6B — THE SEE LINE (v8 — `TUNE.line`; Bill: a car faded in 1 – 2 car lengths ahead right off a GEAR UP — he drove the inside line, AHEAD of
+ * the pace, where v7's proofs never looked): measured from THE PLAYER'S OWN CAR, never the pace (traffic.js#trafficSee):
+ *   lineCm   a car comes onto this run's road only when its REAR is at least this far ahead of your NOSE (72 m — its centre then past the
+ *            view's far fade, cars.js FAR_IN 74 m: never inside the picture on its first frame — the semi's whole 15 m counted) …
+ *   lineT    … and at least this many ticks of TRAVEL at the stage's speed (1.5 s — ≤ 55 m at the top speed today: the 72 m binds)
  */
 export const TRAFFIC = Object.freeze({ midFrom: 3, first: 180, horizon: 2700, swBase: 24, swLane: 54, exitCm: 1200, lag0: 30, lagPer: 36, lagMax: 300, corrCm: 80, nearCm: 140, trailCm: 240, maxCars: 32, slots: 4,
-  clear: 150, react: 90, seeCm: 4600, ahead: 60, midFrom7: 2, swBase7: 28, swLane7: 62 });
+  clear: 150, react: 90, seeCm: 4600, ahead: 60, midFrom7: 2, swBase7: 28, swLane7: 62, lineCm: 7200, lineT: 90 });
 /** THE CARS' BOXES (cm — half length · half width), a little inside the drawn models (10 cm a side, 15 cm an end). P4C's ADD-ON (the
  *  owner: "the truck with the trailer + the cop cars look the best in JAYWALK") — JAYWALK's Kenney car kit: 0 SUV · 1 sports car · 2
  *  delivery van · 3 THE COP CAR · 4 THE SEMI (cab + trailer: its WHOLE length, 15.2 m — the long one, the hardest to pass; THE GAP RULE
@@ -223,4 +240,7 @@ export const CAR_BOX = Object.freeze([260, 115]);
  *   wallCm  the barrier's foot, past the painted edge line (view.js#SHOULDER — 1.6 m)
  *   gapCm   a SCRAPE: the outermost corner within this of the barrier (fx.js's sparks: 10 cm) · offCm  … over once it is this clear (42 cm)
  */
+/** P6 — THE FAR FADE (cars.js FAR_IN · FAR_D — the view's; here so THE SEE LINE's proofs read them in Node): a car is INVISIBLE from this
+ *  many metres up the road from your car (its centre, along the road) and whole by FAR_IN − FAR_D */
+export const CAR_FAR = Object.freeze([74, 18]);
 export const STREAK = Object.freeze({ at: Object.freeze([3, 6, 10]), box: Object.freeze([275, 140]), wallCm: 160, gapCm: 10, offCm: 42 });

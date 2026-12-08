@@ -9,6 +9,7 @@ import { TICK_HZ, IN_LEFT, IN_RIGHT, IN_NONE } from '../js/games/sideways/tuning
 import { seedOf } from '../js/games/sideways/logic.js';
 import { packLog, packRange, unpackLog, logFromChunks, judgeSolo, judgeNode, thumbPeak, THUMB, START_LEAD_MS, RESUME_LEAD_MS, CLOCK, RULES, finalCount, HOLDS_MAX } from '../js/games/sideways/proof.js';
 import { sidewaysSolo, SIDEWAYS_COUNTS, copyScore, isCopy, serverRow } from '../api/_lib/sideways.js';
+import { RANKED } from '../js/games/sideways/proof.js';
 import { swTooPerfect, SW_HOLD, extractMatch } from '../js/core/match-report.js';
 import { scoreNode, nextStep, createGame, finalPatch } from '../js/games/sideways/director.js';
 import { wouldLine } from '../js/games/sideways/lines.js';
@@ -173,8 +174,11 @@ test('THE LINES + THE SHARE CARD\'s words: WOULD COUNT; the card from public num
   void replay; void judgeNode; void CLOCK;
 });
 
-test('P6 — A FRESH BOARD: a v7 run ranks on `sideways-v7`; a run the judge replayed on v6 (a phone on the old deploy) is paid, never ranked', () => {
-  assert.equal(RULES, 'v7');
+test('P6 — A FRESH BOARD: a v7 run ranks on `sideways-v7`; a run the judge replayed on v6 (a phone on the old deploy) is paid, never ranked · P6B: v8 + v7 rank TOGETHER (the board is NOT reset)', () => {
+  assert.equal(RULES, 'v8'); assert.deepEqual([...RANKED], ['v8', 'v7']);
+  const v8 = serverRow({ ok: true, rules: 'v8', corners: 33, perfects: 4, outTick: 2100, cause: 'car', distance: 950, stage: 2 });
+  assert.ok(!('old' in v8), 'P6B: a v8 run ranks');
+  assert.equal(extractMatch({ id: 'sideways', matchId: 'f8', phase: 'final', mode: 'solo', sv: 1, participants: { u1: true }, settings: {}, results: { u1: v8 } }).rows.u1.rec['sideways-v7'], 33, 'P6B: on the same board');
   const v7 = serverRow({ ok: true, rules: 'v7', corners: 31, perfects: 4, outTick: 2000, cause: 'out', distance: 900, stage: 2 });
   const v6 = serverRow({ ok: true, rules: 'v6', corners: 31, perfects: 4, outTick: 2000, cause: 'out', distance: 900, stage: 2 });
   assert.ok(!('old' in v7)); assert.equal(v6.old, 'v6');
