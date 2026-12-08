@@ -974,7 +974,7 @@ at once (the day's `t`, `n`, `h` were never touched).
 ## CITY PART 1 — OVERCLOCK's ONE BOARD + THE BACK-FILL's SEED
 OVERCLOCK has ONE record board — `overclock-quick` (BEST QUICK RUN, solo or in a room; DUMB LUCK's points left out) — docs/overclock.md. A
 board definition may say `both` (a SOLO run and a ROOM match share it — `match-report.js#soloBoard` keeps the id). A RETIRED board
-(`core/boards.js#RETIRED_BOARDS`) has no definition: the writer + every screen skip it, its rows stay. /admin → THE BOARDS → BACK-FILL now also
+(`core/boards.js#RETIRED_BOARDS`) has no definition: the writer + every screen skip it, its rows stay (SIDEWAYS P6, Dec 8: + `sideways-solo` — rule set v7 ranks on the FRESH board `sideways-v7`, a `both` board; docs/sideways.md "PASS 6"). /admin → THE BOARDS → BACK-FILL now also
 seeds BEST QUICK RUN from the old QUICK · SOLO best (`core/board-fill.js#seedOcQuick`; the preview counts the players — `ocSeed`).
 
 ## THE SHARE CARDS — A JPEG, 3 DAYS, ONE ORIGIN (THE BEFORE-LAUNCH PASS, Nov 22 — review-nov15 A4 step 3 + A17)

@@ -4427,7 +4427,7 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
       const c = runs.map(r => r.result.corners);
       if (c.every((x, i) => x >= 1 && (i === 0 || x !== c[i - 1])) || tries > 30) break;
     }
-    players.forEach((u, i) => { const B = runs[i], c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); nodes[u] = { go: g0 + i * 41, rs: 'v6', c, e: B.end.e }; live[u] = B.result; });
+    players.forEach((u, i) => { const B = runs[i], c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); nodes[u] = { go: g0 + i * 41, rs: 'v7', c, e: B.end.e }; live[u] = B.result; });
     if (liveUid) { const n = nodes[liveUid]; for (const k of Object.keys(n.c)) if (n.c[k].at > clock - 500) delete n.c[k]; delete n.e; }
     const participants = Object.fromEntries(named.map(u => [u, true]));
     const game = { id: 'sideways', matchId, phase: 'final', mode: 'match', seed: 'forged', playAt: 12345, g0: 1, participants, settings: {}, phaseStartAt: clock,
@@ -4490,4 +4490,58 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
   const { sidewaysMatch: judge } = await import('../../api/_lib/sideways.js');
   assert.ok(judge({ code, matchId: F.matchId, uids: U, nodes: F.nodes }).game.results[U[2]].bad, 'the judge refused the forged node by name');
   await ref('testSidewaysCounts').set(null);
+});
+
+// SIDEWAYS P6 — A FRESH BOARD (docs/sideways.md "PASS 6"): a SOLO run judged on rule set v7 counts on `sideways-v7`; a solo node naming v6 (a
+// phone still on the old deploy) is judged by v6's own table — PAID (XP, the streak day) — and NEVER ranked (no board row, no AVERAGE row);
+// the retired `sideways-solo` is never written
+test('SIDEWAYS P6 — THE FRESH BOARD: a v7 solo run ranks on sideways-v7; a v6 node is paid, never ranked; sideways-solo never written', async (t) => {
+  t.after(async () => { await ref('testReportAll').set(true); });
+  await ref('testReportAll').set(null);
+  const { seedOf } = await import('../../js/games/sideways/logic.js');
+  const { createRun, resetRun, tick: stepRun, logOf, resultOf } = await import('../../js/games/sideways/engine.js');
+  const { createBot } = await import('../../js/games/sideways/bot.js');
+  const { RULE_SETS, TICK_HZ } = await import('../../js/games/sideways/tuning.js');
+  const { packRange, finalCount, START_LEAD_MS } = await import('../../js/games/sideways/proof.js');
+  const uid = 'u-sw6', who = 'SIX';
+  await ensure(uid, who);
+  const pid = await val(`uids/${uid}`), code = nextCode();
+  let mN = 0;
+  const runOf = (matchId, rs) => {
+    const go = clock - 400_000, seed = seedOf(code, matchId, go), R = createRun(); resetRun(R, seed, RULE_SETS[rs]);
+    const b = createBot('decent', 7);
+    while (R.car.st === 0 && R.car.t < 90 * TICK_HZ) stepRun(R, b.held(R));
+    const log = logOf(R), res = resultOf(R), RR = { n: log.length, log: Int32Array.from(log) }, N = finalCount(RR, []), c = {};
+    for (let ev = 0, i = 0; ev < N; ev += 6) { const to = Math.min(N, ev + 6); c[i++] = { s: packRange(RR, [], ev, to), at: Math.round(go + START_LEAD_MS + (log[to - 1] >> 2) * 1000 / TICK_HZ + 120) }; }
+    return { go, res, node: { go, rs, c, e: { c: res.corners, t: res.outTick, w: res.why ? 'car' : 'out' } } };
+  };
+  const seedRun = async rs => {
+    const matchId = `s${(mN++).toString(36)}sw6${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12), r = runOf(matchId, rs);
+    await ref(`rooms/${code}`).update({
+      meta: { hostId: uid, status: 'playing', createdAt: clock - 900_000, activeAt: clock, locked: true, settings: { solo: { on: true, g: 'sideways' } } },
+      players: { [uid]: { name: who, color: 'cyan', avatar: 'bolt', joinedAt: 1, pid } },
+      game: { id: 'sideways', matchId, phase: 'final', mode: 'solo', seed: 'host', settings: {}, participants: { [uid]: true }, playAt: r.go - 50, phaseStartAt: clock, results: { [uid]: { c: 9999, p: 0, t: 5, w: 'out' } } },
+      [`night/${matchId}`]: { g: 'sideways', at: clock, p: { [uid]: 0 }, n: { [uid]: who } },
+      [`sw/${matchId}/${uid}`]: r.node,
+    });
+    return { code, matchId, res: r.res };
+  };
+  const best = async () => { const st = await stats(uid); return { v7: st && st.b && st.b['sideways-v7'] ? st.b['sideways-v7'].a : null, old: !!(st && st.b && st.b['sideways-solo']), av: !!(st && st.av && st.av['sideways-v7']) }; };
+  // ---- a v6 node: judged by v6's own table — counted (XP, the day), NO board row
+  const A = await seedRun('v6');
+  assert.ok(A.res.corners >= 1, `the v6 fixture run: ${A.res.corners} corners`);
+  const ra = await report(uid, A);
+  assert.equal(ra.status, 'counted', 'a v6 run (the old deploy) is still judged + counted');
+  assert.ok(ra.outcome.xp.gain > 0, 'paid: its XP');
+  assert.ok(!(ra.outcome.pbs || []).some(x => x.b === 'sideways-v7' || x.b === 'sideways-solo'), `never ranked (${JSON.stringify(ra.outcome.pbs || [])})`);
+  assert.deepEqual(await best(), { v7: null, old: false, av: false }, 'no row on the fresh board, none on the retired one, no AVERAGE row');
+  assert.equal(await val(`lb/sideways-v7/all/${pid}`), null, 'THE BOARD: no v6 row'); assert.equal(await val(`lb/sideways-solo/all/${pid}`), null, 'nor on the retired board');
+  // ---- a v7 node: ranks on the fresh board (the server's replay — never the host's 9999)
+  tick(60_000);
+  const B = await seedRun('v7');
+  const rb = await report(uid, B);
+  assert.equal(rb.status, 'counted');
+  const b = await best();
+  assert.equal(b.v7, B.res.corners, `the best on sideways-v7 = the server's replay (${b.v7})`);
+  assert.ok(b.av && !b.old, 'THE AVERAGE takes it; the retired board untouched');
 });

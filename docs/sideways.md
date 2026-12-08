@@ -1,6 +1,7 @@
 # SIDEWAYS — the game's doc
 
 **PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
+**RULE SET v7 SINCE P6 (Dec 8 2026 — HARDER + FAIR): FAIR TRAFFIC · THE MEANER CURVE II · THE SCORE IN THE CORNER · A FRESH BOARD (`sideways-v7`) — "PASS 6" below.**
 (Before it: A HIDDEN CARTRIDGE from P4A, Dec 4 — THE OWNER'S LIVE TEST only.) P1 – P3B built THE FEEL
 LAB; P4A = THE GAME: SOLO (the stage shared by the lab, /sideways-play + the cartridge; the proof `sw`; the judge; the end screen; the share
 card; THE NEON MARK). 4B = THE MATCH (ghosts on one road, spectate, the settle) + THE CONTROLLER. The owner's decisions: `docs/games/plan.md` "SIDEWAYS (Dec 3)" + "SIDEWAYS — the owner's
@@ -10,6 +11,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| P6 — HARDER + FAIR | Dec 8 2026 | `docs/games/passes/sideways-p6.md` | **rule set v7**: FAIR TRAFFIC (THE CLEAR STRETCH = 2.5 s of travel at the stage's speed · THE REACTION RULE — every car seen ≥ 1.5 s before you reach it · the FAR FADE) · THE MEANER CURVE II (bigger GEAR UPs, wider corners at speed, cars from stage 1, the middle lane + pairs a stage sooner) · THE SCORE IN THE CORNER (top-right, smaller; the flashes centred) · A FRESH BOARD (`sideways-v7`; `sideways-solo` retired) · the music picks kept (the backups gone) |
 | P5 — GO-LIVE | Dec 6 2026 | `docs/games/passes/sideways-p5.md` | **GO-LIVE** (playable for everyone, NEW for 14 days; SIDEWAYS_COUNTS ON — the kill switch kept; THE BOARD's tab `sideways-solo`; the weekly goal from Dec 7; THE TILE; the city's sign SIDE / WAYS + its day paint + THE WEEK REMEMBERS) · **THE FIXES:** HOT STREAK holds through a corner not perfect · GEAR UP +6 dB the default · THE SHARE CARD's BURST · THE BRIDGE AHEAD (0 frames over 64 KB) · CARS UNDER THE SCORE · FREEFALL's two match fixes |
 | P4D — HOT STREAK + THE NEW ICON | Dec 6 2026 | `docs/games/passes/sideways-p4d.md` | **HOT STREAK** (`streak.js` — PURE + INTEGERS, stepped by `engine.js#tick`: +1 a PERFECT or a NEAR MISS · a corner not perfect = one level down · a scrape = 0 · HOT 3 · ON FIRE 6 · NUCLEAR 10; LOOK + SOUND ONLY — never the hash, the score, the boards; still rule set v6) · its look (the exhaust flame, the trails, the rhythm's pops, the flame trail, THE BURST + the heat pool) + sound (the pops, THE BIG BANG, the whoosh, the fall; the music lifts + a low-pass sweep) + the GL HUD's STREAK n + the callouts · `?streak=hot\|fire\|nuclear` · the end screen's BEST STREAK (the judge's row `s`) · **THE NEON MARK = CHEVRONS** (BACKFIRE retired) |
 | P4C — TRAFFIC + THE MEANER CURVE | Dec 5 2026 | `docs/games/passes/sideways-p4c.md` | **rule set v6**: TRAFFIC (`traffic.js` — slower cars in the three lanes, a rigid seeded pattern a stage: THE GAP RULE, ENTRY / EXIT / THE PRUNE, HIT A CAR = OUT `car`, THE NEAR MISS — feel only) · THE MEANER CURVE (a faster start, bigger first GEAR UPs, hairpins + S-bends sooner; v5's rows kept to judge an old run) · the cars on screen (`cars.js` — Kenney's four + the box truck, instanced, lit by night, pastel by day, the fade, the jolt) · the near miss + the car hit in THE FIRE + four sounds · THE LINE PLAN (the bots weave) · `?traffic=0` |
@@ -1059,6 +1061,90 @@ drawn record (the gears · the near misses · the streak's level), zero garbage,
 reduced motion, the site's **Reduced effects** + the calm camera = none of it (`view.feel()` at each run's start). The road ahead stays in
 view (the lab's `camera` section: the next corner on screen every frame).
 
+## PASS 6 — HARDER + FAIR (Dec 8 2026 — the players' feedback: `docs/games/plan.md` "SIDEWAYS — players' feedback (Dec 7)"; the pass log: `docs/games/passes/sideways-p6.md`)
+Justin: "too easy" (69 corners on an early run). Bill: the score "occludes your vision, especially in the faster levels"; "cars spawn too close to
+the gates in the later levels — semis spawn directly on top of me". **RULE SET v7** (`LOG_V` 7): v6 (P4C's table + its traffic) still judges a v6
+node — paid, never ranked; **a match is v7 only**.
+
+### FAIR TRAFFIC (`traffic.js` — `TUNE.fair` 1 in v7, 0 in v6; PURE + integers; `tests/sideways-fair.test.mjs`)
+**Why the semis came "on top of you":** v6 put a stage's first car `first` (3 s) of CLOSING past the bridge at the pace — at the 50 % traffic speed
+that is only **1.5 s of TRAVEL**: you came off the bridge with a car ≈ 49 m ahead (the camera shows ≈ 63 m up the road, the old score covered the
+top of it, the bridge's crown the rest) — and a semi's 15 m counted from its middle. Now:
+- **THE CLEAR STRETCH** — a stage's first car's REAR is ≥ `TRAFFIC.clear` (150 ticks = **2.5 s of TRAVEL at the stage's own speed**) past its bridge
+  when the pace reaches the bridge's end: a DISTANCE from the speed (≈ 63 m at stage 1, ≈ 92 m at the top), never a fixed time. The run's start the same (+ the opening straight).
+- **THE REACTION RULE** (part of THE GAP RULE): (a) a car whose centre is SEE (`seeCm` 46 m — the camera's sure depth on an upright phone) up the
+  road is ≥ `react` (90 ticks = **1.5 s**) of closing from your nose, the semi's whole length counted — the stage's cars drive no slower than that
+  lets them (one speed a stage: the pattern stays rigid); (b) **no car ever comes onto the road** (its centre past the anchor) within SEE + its half
+  length of a player on the pace — or one `ahead` (1 s) in front of it.
+- **The proof** (500 seeds × every stage, 9,745 stages, 57,233 cars): the first car's rear ≥ 2.50 s of travel on every stage · the closest entry
+  105 m behind the anchor · a car at SEE ≥ 1.88 s of closing · **0 "spawned on top"**.
+- **THE FAR FADE** (`cars.js` `FAR_IN` 74 · `FAR_D` 18): every car fades in from FAR UP THE ROAD (invisible at 74 m ahead, whole by 56 m — before SEE)
+  — never a pop close by. **Measured on the phone** (`sideways-lab.mjs --only=fair`, 390 × 844, every stage): a car is first SEEN (any of its nose ·
+  middle · tail on the picture, its fade ≥ ½, clear of the score) **≥ 2.05 s before your nose reaches it — the closest 46 m ahead**; cars come in from
+  the far end of the road or with the road over the picture's EDGE on a curve — **no pop-in inside the picture**.
+- **THE LEAN AT SPEED** (`view.js` `LEAN_FROM` 32 · `LEAN_AHEAD` 6 · `LEAN_REACH` 0.8): the measure's first run found a semi coming round a sharp
+  stage-8 curve over the picture's right edge only 1.33 s from your nose — the camera's lean looked 26 m up the road at every speed. Past 32 m/s
+  (v7's faster stages) it now looks further (+3 m a m/s over) and reaches further (+0.8 m a m/s, at most +3.9 m at the top): that car is seen 2.83 s
+  out. At the old speeds the camera is exactly P5B's (`--only=camera` green: the next corner + the car on the picture).
+
+### THE MEANER CURVE II (`tuning.js` `STAGES` v7; P4C's kept as `STAGES_V6`)
+**Bigger GEAR UPs** (you feel the gear change): +4.0 · +2.8 · +2.0 · +1.2 · +0.8 · +0.4 · +0.3 · +0.2 m/s (v6 +2.8 · +2.1 · +1.1 · +0.5 · +0.3 …),
+the top 36.9 m/s (v6 32.6) · **the corners WIDEN with the speed** (≥ 1.15 × the car's own circle — the ace went off a 33 m hairpin at 37 m/s) and
+the bridges lengthen (≥ 3 s each) · **a few cars from STAGE 1** (the outer lanes, no pairs) · **the middle lane + the pairs a stage sooner** (stage 3 —
+`TRAFFIC.midFrom7`) · **S-bends + hairpins sooner** (a few tight links in stage 1 — never in the gentle first corners) · v7's GAP RULE `swBase7` 28 ·
+`swLane7` 62 (the faster road: a lane move takes the same time, the corners come sooner).
+
+| stage | spd (m/s) | radius (m) | tight · hairpin (%) | traffic gap `tg` · pairs · trucks (%) |
+| ---: | ---: | --- | --- | --- |
+| 1 | 25.2 | 25 – 32 | 12 · 0 | 100 · 0 · 10 (outer lanes) |
+| 2 | 29.2 | 29 – 35 | 26 · 10 | 72 · 0 · 22 (outer lanes) |
+| 3 | 32.0 | 32 – 38 | 30 · 12 | 70 · 3 · 24 |
+| 4 | 34.0 | 34 – 40 | 32 · 12 | 70 · 4 · 26 |
+| 5 | 35.2 | 36 – 42 | 33 · 14 | 70 · 4 · 27 |
+| 6 | 36.0 | 37 – 43 | 34 · 14 | 69 · 4 · 28 |
+| 7 | 36.4 | 37 – 43 | 34 · 15 | 68 · 5 · 29 |
+| 8 | 36.7 | 38 – 44 | 35 · 15 | 68 · 5 · 30 |
+| 9 … | 36.9 | 38 – 44 | 36 · 16 | 68 · 5 · 30 |
+
+**THE SIM** (200 seeds, corners p10 · **p50** · p90; `logs` in `Downloads\NEON\sideways-p6\logs\`):
+
+| who | v6 (before) | v7 (after) |
+| --- | --- | --- |
+| THE ACE, 90 s from the start · on the hardest road | 199 / 200 · 200 / 200 (32 chains) | **200 / 200 · 200 / 200** (64 chains a line) |
+| a GREAT run | 26 · **60** · 124 | 20 · **49** · 92 |
+| a DECENT player | 15 · **30** · 60 | 11 · **24** · 50 |
+| a FIRST-TIMER | 7 · **14** · 26 | 4 · **11** · 21 |
+| never played a phone game | 2 · **5** · 11 | 2 · **5** · 11 |
+
+**THE TARGETS** (the owner's: a first run ~25–35 · decent ~50 · great 100+) are a REAL THUMB's: Justin's early v6 run (69) is ≈ 2.3 × the v6 decent
+bot's 30 — so the bots read at about half a thumb: v7's 11 · 24 · 49 ≈ a thumb's ~25 · ~50 · ~100. The owner's + the players' runs are the
+calibration (the levers: `tg` / `tp` for traffic, `spd` for the jumps). **THE ACE got 64 chains a line** (32 before: five sim outs, every one a
+dodge round a car with a way through — the deeper look drives all five) · **THE NAMED ESCAPE** (P4C's standard, now IN the seed sweep —
+`tests/fixtures/sideways-seeds.mjs#escapeOf`): an ace out passes only when 3,000 seeded line-chains from 5 s before find a way through (one sweep
+seed: 314 from stage 9, on a car at 8.6 s — chain 29 drives on).
+
+### THE SCORE IN THE CORNER (`css/sideways-lab.css` · `stage.js` · `hudgl.js`)
+CORNERS (46 px — 72 before) + its caption + the tally + STREAK sit **top-right, under the music button's tap area** (58 px under the safe area, 16 px
+from the right), **right-aligned** — the road ahead (the top-centre) is clear at every speed. **PERFECT · GEAR UP · the streak's callouts stay BIG +
+CENTRED** (`.sw-mid`) — they flash, they never sit. The GL HUD lays the digits right-aligned (the page's own text: the trailing letter-spacing hangs
+past the edge); the edge markers AHEAD stack under the block (`markTop`); CARS UNDER THE SCORE's fade box moves with it (the bake measures the
+block); `?hud=dom` the same block. The end screen unchanged. Checked: `sideways-lab.mjs --only=corner` (390 / 402 / 430 + 1440 × 900, night + day — the shots).
+
+### A FRESH BOARD (`core/boards.js` · `core/match-report.js#SW_BOARD` · `lines.js#BOARD`)
+**`sideways-v7`** (MOST CORNERS · CORNERS, AVG from 5 runs over 14 days; `both` — a solo run + a room match on ONE board, as before). **`sideways-solo`
+is RETIRED** (`RETIRED_BOARDS` — the project's way, OVERCLOCK's in CITY PART 1): no definition, never written, never shown; its `lb/` + `pstats` rows
+stay in the database, untouched. XP + streaks already earned stay. A run the judge replays on an OLDER rule set (a phone still on the old deploy —
+`serverRow`'s `old`) is paid (XP, the streak day) and never ranked. THE BOARD's tab, the end-screen board + the card read the new id. The phone's
+own bests start fresh with it (`sw:best7` · `sw:play:best7`).
+
+### THE MUSIC
+The owner kept the picks (night-drive · day-drive): the backups (`night-drive-b` · `day-drive-b`), `?music=b` and their credits are gone (`?music=0`
+stays — the old shared music).
+
+### THE LAG the owner felt after 5B
+Every `?fps=2` test (day / night, music on / off) read the normal baseline (1.5 – 1.9 %, 60 fps, 0 frames over 64 KB) — no game cause found; most
+likely Low Power Mode / a hot phone. This pass's speed run: "THE NUMBERS — P6".
+
 ## HOT STREAK (P4D — `streak.js` the count (PURE) · `fx.js` the look · `sfx.js` + `sounds.js` the sound · `hudgl.js` the HUD; the owner's notes: `docs/games/plan.md` "SIDEWAYS — HOT STREAK + THE ICON (Dec 6)")
 **FUN, NOT DIFFICULTY — LOOK + SOUND ONLY.** Never the speed, never the score (CORNERS), never the hash, the proof's verdict or a board.
 **Still rule set v6** (the near miss was already an integer engine event: P4C's `K.nm`).
@@ -1181,6 +1267,12 @@ PLAY shelf, the card + HOW TO PLAY's tab (`Downloads/NEON/sideways-p4d/mark/`). 
   snap on); `POD_DOWN` −0.36 rad lays them flush with the hood. The view turns the group ("THE MOMENTS").
 - `?car=box` = the box-wedge placeholder (the same shape of answer — its pods too; also what the page falls back to if the file will not load).
 - Draw calls: **the same with either car** — P2C: 36 – 40 by night, 31 – 34 by day with the world dressed ("THE NUMBERS — P2C"; P2B: 33 · 27; P2A: 21 · 22; the car is 7 of them + a glow twin + its body's two occluders).
+
+## THE NUMBERS — P6 (HARDER + FAIR; the whole table: docs/games/passes/sideways-p6.md)
+FAIR TRAFFIC on the phone: every car first seen ≥ 2.68 s before your nose reaches it (9 stages × 2 seeds, the closest 48 m), 0 pop-ins · SPEED (the
+hardest road, 4× CPU, @3): 60.0 fps, 0 of 1,172 frames over 20 ms, night + day, the real car + the box; 46 / 36 draw calls · nothing compiled or
+decoded mid-run · our code 1.9 – 2.3 KB of objects a second · three.js's render lists 66.5 / 43.5 KB/s (the lines 72 / 48 — named) · 8 phones ≈ 97 KB
+down a phone over a 124 s match · the per-game budget 31 modules / 454 KB (the line 470).
 
 ## THE NUMBERS — P4C (TRAFFIC + THE MEANER CURVE; the whole table: docs/games/passes/sideways-p4c.md)
 - **THE SIM, 200 seeds** (v5 before → v6 after, p50 seconds): a great run 203 → **130** · a decent player 97 → **67** · a first-timer 43 → **33** ·
@@ -1580,8 +1672,8 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   (TAP TO DRIVE · DRIVE AGAIN · WATCH's next car; the podium's own `data-pad` marks first), **B** = the kit's (back). Its quiet line
   (🎮 CONNECTED) never while a car is driven. **THE CONTROLLER MARK** on its cartridge (`metas.js` `CONTROLLER: true`).
 
-## WHAT IS NOT BUILT (P5B — the owner, Dec 6: next THE GARAGE; then these)
-THE GARAGE (paints + underglow through the site's unlocks — NEXT) · THE DAILY (via the DAILIES chat) · YOUR BEST AS A GHOST + THE COP CHASE · the day look + a rare night rain stage · OBSTACLES (later, maybe) · JET FLY-BYS (on hold).
+## WHAT IS NOT BUILT (P5B — the owner, Dec 6: next THE GARAGE; then these · P6: + NITRO STRIPS, held)
+THE GARAGE (paints + underglow through the site's unlocks — NEXT) · NITRO STRIPS (held by the owner, Dec 7 — a lane strip on a straight: drive over it = a ~2 s surge + HOT STREAK +2; optional, fair-placed) · THE DAILY (via the DAILIES chat) · YOUR BEST AS A GHOST + THE COP CHASE · the day look + a rare night rain stage · OBSTACLES (later, maybe) · JET FLY-BYS (on hold).
 
 ## THE RULES FROM CLAUDE.md (moved Dec 4 — P3B, the file's size: the text CLAUDE.md held, verbatim)
 - SIDEWAYS (not in GAMES — the lab): the engine PURE + INTEGERS ONLY (the direction table is BAKED); a run = seed + its table + its input events (TWO THUMBS, the only steering); PERFECT is the ENGINE's (the result, never the taps — in the replay + the hash); a corner's radius ≥ 1.15 × the car's own circle + THE ACE never out; a glow TWIN carries its original's world matrix in BOTH matrices + has ITS OWN material; `sky-data.js` is GENERATED; the car's CC BY credit ships with it; THE WORLD stands where `scenery.js` (PURE) says — f(the course); THE FIRE (`fx.js`) is a VIEW — ONE sprite pool + ONE ribbon mesh, nothing over the road ahead, the sounds hang on ITS EVENTS (`fx.on`); THE NEON = a PAIR from the seed (`neonAt`, a tested table a sky; the title's a warm one), every neon a UNIFORM → docs/sideways.md.
@@ -1598,3 +1690,6 @@ THE GARAGE (paints + underglow through the site's unlocks — NEXT) · THE DAILY
 
 ## THE RULES FROM CLAUDE.md (moved Dec 6 — P4D, the file's size: the line CLAUDE.md held, verbatim)
 - SIDEWAYS (HIDDEN — the owner's live test, P4C): the engine PURE + INTEGERS ONLY (rule set v6 — TRAFFIC + THE MEANER CURVE; v5 / v4 nodes judged by their own tables; a match v6 only); TRAFFIC = ONE RIGID SEEDED PATTERN a stage, part of the course (`traffic.js` — THE GAP RULE, the bridges clear, THE PRUNE the same whenever built); a result = THE REPLAY (`sw`, THE SWITCH OFF); ghosts never OUT before their `e`; zero page writes GO → OUT → docs/sideways.md (moved Dec 5 — P4C).
+
+## THE RULES FROM CLAUDE.md (moved Dec 8 — P6, the file's size: the line CLAUDE.md held, verbatim)
+- SIDEWAYS (LIVE since Dec 6 — P5): the engine PURE + INTEGERS ONLY (rule set v6 — TRAFFIC; v5 / v4 judged by their own tables; a match v6 only); TRAFFIC = ONE RIGID SEEDED PATTERN a stage (`traffic.js`); HOT STREAK = LOOK + SOUND ONLY (`streak.js`, pure, stepped by `engine.js#tick`, never the hash / score / boards; YOUR car only); a result = THE REPLAY (`sw`, THE SWITCH ON — false = the kill switch); a new bridge goes to the GPU AHEAD in slices (THE BRIDGE AHEAD — never a frame over 64 KB); a LOST CONTEXT = a WHOLE rebuild (the GL HUD re-baked); its OWN music (`drive-music.js`, `ownMusic` — the console silent) → docs/sideways.md (moved Dec 6 — P4D; "PASS 5B").

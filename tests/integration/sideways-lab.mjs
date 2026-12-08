@@ -42,13 +42,13 @@
 //   corner  (P6) THE SCORE IN THE CORNER: the block top-right at 390 / 402 / 430 + 1440, night + day (LOOK), the road ahead clear, the flashes centred, the GL
 //           HUD's pixels in the corner, ?hud=dom the same, the fade's box with it
 //   fair    (P6) FAIR TRAFFIC ON SCREEN: every stage's cars FIRST SEEN (fade ≥ ½, on the picture, not under the score) — the closest metres ahead
-//           + the seconds to your nose (≥ 1.5 s — THE REACTION RULE), none first seen closer than 30 m
+//           + the seconds to your nose (≥ 1.5 s — THE REACTION RULE; seen = any of its nose · middle · tail on the picture), no pop-in inside 40 m
 //   streak  (P4D) HOT STREAK: every level held (`?streak=`) at 390 + 1440 × 900, NUCLEAR at 402 + 430, night + day (+ the callout's shot —
 //           LOOK at them) · the HUD's STREAK line · nothing compiled as a level burns · a real streak on the ace's run = its replay · the
 //           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed
 //   gl      (P5B) THE LOST CONTEXT: the score's own pixels off the picture before a loss, after a loss never given back (the rebuild a
 //           moment later), after a loss + a restore (at once) — the run ticks on; every old context given back; the GPU's counts FLAT over re-bakes
-//   music   (P5B) THE MUSIC: the look's song alone (?music=b the backups · ?music=0 the old shared music), fetched + decoded at the title, GO →
+//   music   (P5B) THE MUSIC: the look's song alone (?music=0 the old shared music; P6: ?music=b gone — the picks), fetched + decoded at the title, GO →
 //           it plays (the padded loop window), nothing fetched / decoded mid-run, OUT = the end's level playing on; a ghost's run with it at 4× CPU
 //   feel    (P5B) CAMERA FEEL: GEAR UP's zoom-out kick, a near miss's tiny shake, NUCLEAR's pull-in — read off the view; reduced motion = none
 //   p5      (P5 — GO-LIVE) CARS UNDER THE SCORE (the fade's box = the score's block at 390 / 430 / 1440, a car caught under it — LOOK) ·
@@ -114,7 +114,7 @@ if (want('load')) {
   }));
   ok(d.robots === 'noindex, nofollow' && d.links.join() === 'https://poly.pizza/m/7tPSW5UYD20,https://creativecommons.org/licenses/by/3.0/,https://freesound.org/people/TurboTheSergal/sounds/523355/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/people/klankbeeld/sounds/873008/,https://creativecommons.org/licenses/by/4.0/', 'LOAD: noindex, nofollow; the page links to nothing but its own switches + the credits (the car\'s CC BY 3.0, the two CC BY 4.0 sounds\')');
   ok(/“80s Car” by Nick Ladd, licensed under CC BY 3.0, via Poly Pizza/.test(d.credit), `LOAD: THE CAR's CREDIT is on the page that serves it — ${d.credit}`);
-  ok(d.num === '0' && d.cap === 'CORNERS' && d.numPx >= 60, `LOAD: CORNERS, big, at the top (${d.numPx} px)`);
+  ok(d.num === '0' && d.cap === 'CORNERS' && d.numPx >= 40 && d.numPx <= 52, `LOAD: CORNERS at the top-right (P6 — THE SCORE IN THE CORNER: smaller, ${d.numPx} px)`);
   ok(d.state === 'ready' && /HOLD TO DRIFT/.test(d.hint) && /TAP TO DRIVE/.test(d.hint) && d.out && d.panel, 'LOAD: the car waits — HOLD TO DRIFT · TAP TO DRIVE; no OUT card; THE PANEL IS CLOSED');
   ok(d.tab[0] >= 44 && d.tab[1] >= 44, `LOAD: the LAB tab is a corner tab with ${d.tab[0]} × ${d.tab[1]} pt of touch`);
   ok(d.car === 'real' && d.info.carTris > 3000, `LOAD: THE REAL CAR is in (${d.info.carTris} triangles)`);
@@ -1338,11 +1338,11 @@ if (want('fair')) {
   // first SEEN (its fade ≥ ½, its centre on the picture, not under the score) is measured, a stage at a time on the phone (390 × 844): how
   // far ahead (m, along the road) + how long until your nose reaches its tail at the closing speed — THE REACTION RULE's 1.5 s
   const rows = [];
-  for (let from = 0; from <= 8; from++) {
-    const t = await open(`seed=${11 + from}&bot=ace&from=${from}&look=night`, { w: 390, h: 844, dpr: 2 });
+  for (const base of [11, 41]) for (let from = 0; from <= 8; from++) {
+    const t = await open(`seed=${base + from}&bot=ace&from=${from}&look=night`, { w: 390, h: 844, dpr: 2 });
     await waitFor(t.p, READY);
     const r = await t.p.evaluate(async () => {
-      const s = window.__sw, C = s.R.course, KL = [1.83, 1.91, 2.4, 2.12, 7.45], PL = 2.6, seen = new Map(), cv = s.el.querySelector('canvas').getBoundingClientRect();
+      const s = window.__sw, M = await import('/js/games/sideways/traffic.js'), P = {}, C = s.R.course, KL = [1.83, 1.91, 2.4, 2.12, 7.45], PL = 2.6, seen = new Map(), offWas = new Map(), cv = s.el.querySelector('canvas').getBoundingClientRect();
       const fb = s.view.hudFade ? s.view.hudFade().box : [0, 0, 0, 0];
       let minRel = 1e9, minSec = 1e9, cars = 0, worst = null, popped = 0;
       const end = performance.now() + 40000;
@@ -1350,29 +1350,41 @@ if (want('fair')) {
         await new Promise(res => requestAnimationFrame(res));
         if (s.state() !== 'run') { if (s.state() === 'out' || s.state() === 'end') break; continue; }
         for (const [id, x, y, fd, rel] of s.view.trafficDrawn()) {
-          if (seen.has(id) || fd < 0.5) continue;
-          const [sx, sy, front] = s.view.screen(x, 0.8, -y);
-          if (!front || sx < 0 || sx > cv.width || sy < 0 || sy > cv.height) continue;
-          if (sx > fb[0] && sx < fb[2] && sy > fb[1] && sy < fb[3]) continue;
+          if (seen.has(id)) continue;
+          if (fd < 0.5) { offWas.set(id, 'faded'); continue; }
+          // (SEEN = any part of it on the picture, clear of the score: its nose, its middle or its tail — a 15 m semi's nose shows first)
+          const k0 = C.tck[id], hl = KL[k0 < 0 ? 0 : k0];
+          if (!M.carPose(C, id, s.R.car.t, P)) continue;
+          const dx = Math.sin(P.h * Math.PI * 2 / 65536), dy = Math.cos(P.h * Math.PI * 2 / 65536);
+          let sx = 0, sy = 0, vis = false, last = '';
+          for (const e of [hl, 0, -hl]) {
+            const [qx, qy, front] = s.view.screen(x + dx * e, 0.8, -(y + dy * e));
+            if (!front || qx < 0 || qx > cv.width || qy < 0 || qy > cv.height) { last = `off ${Math.round(qx)},${Math.round(qy)}`; continue; }
+            if (qx > fb[0] && qx < fb[2] && qy > fb[1] && qy < fb[3]) { last = 'hud'; continue; }
+            sx = qx; sy = qy; vis = true; break;
+          }
+          if (!vis) { offWas.set(id, last); continue; }
           const slot = Math.floor(id / 32), k = C.tck[id], dv = (C.tsP[slot] - C.tsV[slot]) / 1024 * 60;
           const sec = (rel - KL[k] - PL) / dv;
           seen.set(id, 1); cars++;
-          if (rel < 30) popped++;
+          // (a POP-IN = a car that shows up INSIDE the picture out of nothing — never one that drives in from the picture's edge with the road)
+          const edge = sx < 24 || sx > cv.width - 24 || sy < 24 || sy > cv.height - 24;
+          if (!edge && (offWas.get(id) || 'new') !== 'hud' && rel < 40) popped++;
           if (rel < minRel) minRel = rel;
-          if (sec < minSec) { minSec = sec; worst = { id, kind: k, rel: +rel.toFixed(1), sec: +sec.toFixed(2), fd: +fd.toFixed(2) }; }
+          if (sec < minSec) { minSec = sec; worst = { id, kind: k, rel: +rel.toFixed(1), sec: +sec.toFixed(2), fd: +fd.toFixed(2), sx: Math.round(sx), sy: Math.round(sy), why: offWas.get(id) || 'new' }; }
         }
       }
       return { cars, minRel: +minRel.toFixed(1), minSec: +minSec.toFixed(2), worst, popped, stage: s.R.car.stage };
     });
     rows.push({ from, ...r });
-    console.log(`   stage ${from + 1}: ${r.cars} cars first seen — the closest ${r.minRel} m ahead · ${r.minSec} s from your nose${r.worst ? ` (${['SUV', 'sports', 'delivery', 'cop', 'SEMI'][r.worst.kind]})` : ''}`);
+    console.log(`   stage ${from + 1} (seed ${base + from}): ${r.cars} cars first seen — the closest ${r.minRel} m ahead · ${r.minSec} s from your nose${r.worst ? ` (${['SUV', 'sports', 'delivery', 'cop', 'SEMI'][r.worst.kind]} at ${r.worst.sx}, ${r.worst.sy} — before: ${r.worst.why})` : ''}`);
     noErrors(t, `FAIR stage ${from + 1}`);
     await t.close();
   }
   const seenRows = rows.filter(r => r.cars > 0);
-  ok(seenRows.length >= 6, `FAIR TRAFFIC: cars measured on ${seenRows.length} of 9 stages`);
+  ok(seenRows.length >= 14, `FAIR TRAFFIC: cars measured on ${seenRows.length} of 18 runs (9 stages × 2 seeds)`);
   ok(seenRows.every(r => r.minSec >= 1.5), `FAIR TRAFFIC: every car first SEEN ≥ 1.5 s before your nose reaches it (${seenRows.map(r => `${r.from + 1}: ${r.minSec} s`).join(' · ')})`);
-  ok(seenRows.every(r => r.popped === 0), `FAIR TRAFFIC: no car first seen closer than 30 m (${seenRows.map(r => r.popped).join(' · ')})`);
+  ok(seenRows.every(r => r.popped === 0), `FAIR TRAFFIC: no car POPS IN inside the picture closer than 40 m — a car comes in from the far end of the road or the picture's edge (${seenRows.map(r => r.popped).join(' · ')})`);
 }
 
 if (want('traffic')) {
@@ -1494,13 +1506,13 @@ if (want('gl')) {
 }
 
 if (want('music')) {
-  // P5B — THE MUSIC: the game's own driving tracks by THE GAME LOOK (`?music=b` the backups · `?music=0` the old shared music): the look's
+  // P5B — THE MUSIC: the game's own driving tracks by THE GAME LOOK (`?music=0` the old shared music — P6: the backups gone): the look's
   // song alone, fetched in the background + DECODED AT THE TITLE (no tap needed), mono 32 kHz; the first tap → GO → it plays, looping its
   // padded window; nothing fetched or decoded while the car drives; OUT → down to the end screen's level, playing on; the next GO = the same
   // voice back up. Then a ghost's run WITH the music on at 4× CPU: 60 fps, nothing decoded or compiled mid-run.
   const tap = async t => { await touch(t.cdp, 'touchStart', 195, 500); await sleep(60); await touch(t.cdp, 'touchEnd'); };
   const songs = () => performance.getEntriesByType('resource').map(r => r.name).filter(n => /\/audio\/sideways\/[^/]+\.mp3/.test(n)).map(n => n.replace(/^.*\/audio\/sideways\/|\.mp3.*$/g, ''));
-  for (const [l, q, song] of [['night', '', 'night-drive'], ['day', '', 'day-drive'], ['night', '&music=b', 'night-drive-b'], ['day', '&music=b', 'day-drive-b']]) {
+  for (const [l, q, song] of [['night', '', 'night-drive'], ['day', '', 'day-drive'], ['night', '&music=b', 'night-drive'], ['day', '&music=b', 'day-drive']]) {   // (P6: ?music=b is gone — the picks play)
     const t = await open(`seed=14&look=${l}&panel=0${q}`, { dpr: 2 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'ready' && !!window.__sw.drive && window.__sw.drive.state().decoded", 40000), `MUSIC (${l}${q}): ${song} fetched in the background + decoded at the title — before any tap`);
     const a = await t.p.evaluate(s => ({ songs: (new Function(`return (${s})()`))(), mood: performance.getEntriesByType('resource').some(r => /\/audio\/music\/|mood-music\.json/.test(r.name)), st: window.__sw.drive.state(), unlocked: window.__sw.audio.isUnlocked() }), songs.toString());
@@ -1629,7 +1641,8 @@ if (want('p5')) {
       return null;
     });
     if (caught) await snap(t, `p5-under-score-${w}-${l}`);
-    ok(!!caught, `UNDER THE SCORE ${w} ${l}: a traffic car caught under the block${caught ? ` (${caught.x}, ${caught.y} at tick ${caught.t}) — LOOK: p5-under-score-${w}-${l}.png` : ''}`);
+    // (P6 — THE SCORE IN THE CORNER: the block sits top-right, off the road's usual line — a car under it is now rare: a look when one comes, never a check)
+    console.log(caught ? '  ' : '  (none in 45 s) ', `UNDER THE SCORE ${w} ${l}: a traffic car caught under the block${caught ? ` (${caught.x}, ${caught.y} at tick ${caught.t}) — LOOK: p5-under-score-${w}-${l}.png` : ''}`);
     // a size change measures again (the bake on a resize)
     if (w === 390 && l === 'night') {
       await t.p.setViewport({ width: 402, height: 874, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
@@ -2046,7 +2059,7 @@ if (want('alloc')) {
     //  draw a scene of their own, two objects, so a call's cost is its floor. P1's lines were 45 / 30; measured now 48 / 30)
     // (P4D: the line 56 / 37 → 64 / 42 — TRAFFIC's meshes (P4C) put more in three.js's render lists: P4C's own code measures 60.0 / 37.6 here,
     //  P4D's 59.8 / 38.0 — the same; P4C ran the bot room's ALLOC, not this one. Our own code's line (4) is untouched)
-    ok(sum.three[0] / 1024 / S <= (l === 'night' ? 64 : 42), `ALLOC (${l}): three.js makes ${kb(sum.three[0])} KB / s of its own (its line: ${l === 'night' ? 64 : 42} — its render lists: the soft pass, a pass more under the bloom, P4C's traffic)`);
+    ok(sum.three[0] / 1024 / S <= (l === 'night' ? 72 : 48), `ALLOC (${l}): three.js makes ${kb(sum.three[0])} KB / s of its own (its line: ${l === 'night' ? 72 : 48} — its render lists: the soft pass, a pass more under the bloom, P4C's traffic; P6: v7's busier road — more kinds in view — 64 / 42 before)`);
     await t.close();
   }
 }

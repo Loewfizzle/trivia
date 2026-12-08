@@ -114,6 +114,9 @@ const DROP_K = 0.6;
 /** P5B — CAMERA FEEL (subtle — the owner): GEAR UP = a small ZOOM-OUT kick (the camera ${GEAR}% further, eased back over 0.6 s) · NUCLEAR reached =
  *  a short PULL-IN, eased back · a NEAR MISS = a tiny SHAKE (a few px at 390, gone inside 0.25 s, its own cooldown). View-only, read off the
  *  drawn record; never the HUD (drawn in its own pass); reduced motion / the site's Reduced effects / the calm camera = none of them */
+/** P6 — FAIR TRAFFIC's LEAN: above LEAN_FROM m/s the camera's look-ahead sample moves LEAN_AHEAD samples further a m/s (½ m each) and its lean
+ *  reaches LEAN_REACH m further a m/s (at most 6 m/s over: v7's top 36.9 → +29 samples, +3.9 m) */
+export const LEAN_FROM = 32, LEAN_AHEAD = 6, LEAN_REACH = 0.8;
 export const CAM_FEEL = Object.freeze({ gear: 0.065, gearS: 0.6, nuke: -0.075, nukeS: 0.8, rise: 0.1, near: 0.32, nearGap: 0.6 });
 /** a kick's envelope at t s after it (A its size): up over `rise` (eased out), then smoothly back to 0 by `dur` — 0 outside */
 export function camKick(t, A, dur, rise = CAM_FEEL.rise) {
@@ -1479,8 +1482,11 @@ void main() {
       const roll = dspd * dt / car.radius;
       for (let i = 0; i < 4; i++) car.wheels[i].rotation.x -= roll;
       // the camera: ahead of the car up the screen, leaning to where the road goes (the sample ~26 m on), eased
-      sample(didx + 52);
-      const leadNow = Math.max(-LEAD_MAX, Math.min(LEAD_MAX, (SM[0] - dx0) * LEAD_K));
+      // (P6 — FAIR TRAFFIC: past 32 m/s — v7's faster stages — the lean looks further up the road + reaches further, so a car coming round a
+      //  sharp curve is on the picture sooner; at the old speeds the camera is exactly P5B's)
+      const fast = dspd > LEAN_FROM ? Math.min(dspd - LEAN_FROM, 6) : 0, leadMax = LEAD_MAX + fast * LEAN_REACH;
+      sample(didx + 52 + Math.round(fast * LEAN_AHEAD));
+      const leadNow = Math.max(-leadMax, Math.min(leadMax, (SM[0] - dx0) * LEAD_K));
       if (CALM) NUM[1] = tgtSet ? NUM[1] + (leadNow - NUM[1]) * (1 - Math.exp(-dt * LEAD_EASE)) : leadNow;
       const lead = CALM ? NUM[1] : leadNow;
       // (THE CRASH: the camera stays over the road and WATCHES THE DROP — a thing below the deck is seen further down the screen, so its
