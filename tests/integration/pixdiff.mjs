@@ -29,6 +29,11 @@ const SCENES = {
   party: 'when=2026-10-24T23:00&wx=clear&force=no-planes,no-birds',
   noon: 'when=2026-10-22T12:30&wx=clear&force=no-planes,no-birds',
   golden: 'when=2026-10-22T18:20&wx=clear&force=no-planes,no-birds',
+  // (THE SCHOOL-BOOK FIX: a December evening + noon with Christmas on, the crowd off — a strong phone's picture compared while the people's own
+  //  plans may change (the evening vendor's stall went for good: the walkers' mix moved), so only the city + its pieces are judged)
+  'xmas-night-np': 'when=2026-12-12T21:30&wx=clear&force=no-planes,no-birds,no-people',
+  'xmas-noon-np': 'when=2026-12-12T12:30&wx=clear&force=no-planes,no-birds,no-people',
+  'night-np': 'when=2026-10-22T22:00&wx=clear&force=no-planes,no-birds,no-people',
   halloween: 'when=2026-10-31T22:00&wx=clear&force=no-planes,no-birds',
   stpatrick: 'when=2027-03-17T22:00&wx=clear&force=no-planes,no-birds',
   // DT2: the blue hour, and each look without its clouds (a clouds pass proves the rest of the frame is untouched)

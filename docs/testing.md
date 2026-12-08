@@ -631,6 +631,12 @@ load problem, not a flake to patch.
 - **THE BOOT CLEANUP (Dec 1) — the tools:** `load-cast.mjs "<browser>" [--engine cr|wk] [--looks night,day,dawn] [--cases cold,warm,reload,hide,slowhtml,slowcss,standalone] [--cpu 4] [--out dir]` (every presented frame of a load; exit 1
   on a light one) · `cold-start.mjs` (each sky show started at 4× CPU; `--names` = the heaviest pieces of its long frames) · `load-frames.mjs` (the long frames of a load + a return, named; `--size 1366x768 --dpr 1 --tier 0 --ua … --sw` = a Chromebook) · `e2e-oc-late.mjs` (A LATE ROUND WRITE: counted, the alarm kept) · `wheel-steps.mjs` (the wheel + its reflection,
   frame by frame). The last three measure on the real GPU (`realCompositor`) — software raster hides everything.
+- **THE SCHOOL-BOOK FIX (Dec 8) — the tools:** `school-book.mjs "<browser>" [--size 1517x852] [--dpr 0.9] [--cores 2] [--mem 4] [--cpu 6] [--idle 300]
+  [--resize 1366x768] [--base http://localhost:5174] [--names] [--prof]` = THE SCHOOL-CHROMEBOOK PROFILE (a ChromeOS UA, &weakdev, a December school
+  afternoon): THE LOAD (the reveal row + its bakes) → A RESIZE → A TAP TO PLAY → IDLE, every gap ≥ 1.5 s + the STALL rows the page sent; exit 1 on a gap;
+  `--prof` names each frame ≥ 700 ms by its heaviest functions; `--base` = the old code on :5174 for a before / after. Unit: `tests/school-book.test.mjs`,
+  `tests/route-memo.test.mjs` (THE ROUTE MEMO = the old graph, 7 200 walks), `tests/backup-scripts.test.mjs` (the .ps1 files ASCII + LF, parsed).
+  Harbor groups: `handoff` · `schoolbook` · `nostall` · `xmasback`. pixdiff's `xmas-night-np` / `xmas-noon-np` / `night-np` (the crowd off — its plans moved with the stall).
 - **THE LOAD FIX (Nov 6) — THE BOOT IN WEBKIT:** `node tests/integration/wk-load.mjs [--scene day|grey|night|all] [--bars pre|fade|after|late|none|all]
   [--safari] [--warm] [--fresh] [--size WxH] [--shots DIR] [--log] [--frames --json out.json] [--fonts-delay ms] [--sky-delay ms] [--live]` — the
   real boot in Playwright's WebKit as an iPhone (402×874 @3), Safari's bar = the window's height 874 → 800 → 874 at a moment of the load

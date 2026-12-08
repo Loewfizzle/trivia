@@ -1504,9 +1504,9 @@ G('streetparty', async () => {
 // busy stretch with the city in front (nothing opening) is still a STALL.
 G('handoff', async () => {
   const BUSY = 'const __sbT = performance.now(); while (performance.now() - __sbT < 1900);\n';
-  // (the run module BUSY ~1.9 s while it evaluates — what a school Chromebook does with daily-run.js + stage.js + sfx.js)
-  const RUN = await (await fetch(`${BASE}/js/games/freefall/daily-run.js`)).text();
-  const O = await open({ slot: 'ho', qs: NIGHT, view: [390, 844], intercept: u => (/\/js\/games\/freefall\/daily-run\.js/.test(u) ? { status: 200, contentType: 'text/javascript', body: BUSY + RUN } : null) });
+  // (the run's modules held 1.5 s on the wire + the page BUSY ~1.9 s right after the tap, before the run's own screen covers the city — what a school
+  //  Chromebook does while daily-run.js + stage.js + sfx.js load; under the run's screen the city skips its frames: no gap is measured there)
+  const O = await open({ slot: 'ho', qs: NIGHT, view: [390, 844], cpu: 4, intercept: u => (/\/js\/games\/freefall\/daily-run\.js/.test(u) ? { delay: 1500 } : null) });
   const p = O.page;
   await waitFor(p, '!!window.__district.harbor() && window.__district.harbor().shown', 'the reveal', 30000);
   await sleep(4000);
@@ -1514,7 +1514,7 @@ G('handoff', async () => {
   const stalls = () => ev(p, "import('/js/errlog.js').then(m => m.recentErrors().filter(e => /the city stalled/.test(e.message || e.msg || e.text || JSON.stringify(e))).length)");
   const s0 = await stalls();
   // the opening: the tap's mark (screens/daily.js#openRun) + a busy main thread while the run loads (the module held on the wire, then a 1.9 s block)
-  await ev(p, "import('/js/store.js').then(m => m.setState({ daily: { v: 'run', id: 'freefall' } }))");
+  await ev(p, `(() => { import('/js/store.js').then(m => m.setState({ daily: { v: 'run', id: 'freefall' } })); setTimeout(() => { ${BUSY} }, 0); })()`);
   await waitFor(p, "import('/js/errlog.js').then(m => (m.quietCounts()['stall-handoff'] || 0) > " + q0 + ')', 'the hand-off counted', 15000).catch(() => {});
   await sleep(2500);
   const q1 = await ev(p, "import('/js/errlog.js').then(m => m.quietCounts()['stall-handoff'] || 0)"), s1 = await stalls();
