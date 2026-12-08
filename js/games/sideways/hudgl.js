@@ -148,7 +148,7 @@ export function createHud({ renderer, src, reduced = false }) {
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el), t = textTop(el);
     if (w) el.textContent = keep;
     const cl = r.left - ox + nm(cs.borderLeftWidth) + nm(cs.paddingLeft), cr = r.right - ox - nm(cs.borderRightWidth) - nm(cs.paddingRight);
-    return { cx: (cl + cr) / 2, bcx: r.left - ox + r.width / 2, l: cl, base: (t == null ? r.top - oy : t) + C.fa, h: r.height };
+    return { cx: (cl + cr) / 2, bcx: r.left - ox + r.width / 2, l: cl, r: cr, base: (t == null ? r.top - oy : t) + C.fa, h: r.height, bottom: r.bottom - oy };
   }
   const state = { num: -1, pf: -1, sk: -1, clock: -999, gaps: new Int32Array(RIVALS_MAX).fill(-99999), sides: new Int8Array(RIVALS_MAX) };
 
@@ -182,6 +182,8 @@ export function createHud({ renderer, src, reduced = false }) {
     // P4D — HOT STREAK: "STREAK n" under the tally (its prefix as codes) + the three callouts (a sprite each, PERFECT's flash)
     if (src.streak) { P.skC = codes(src.streak, '0123456789 STREAK'); P.skA = anchor(src.streak, 'STREAK 0', P.skC); P.skQ = quads(48); P.skPre = new Uint8Array(7); for (let i = 0; i < 7; i++) P.skPre[i] = P.skC.chars.indexOf('STREAK '[i]); }
     P.calls = src.calls ? src.calls.map(el => sprite(el)) : [];
+    // (P6 — the edge markers AHEAD stack under the score's block wherever it sits: never over the corner's numbers)
+    P.markTop = Math.max(MARK_TOP, Math.ceil(Math.max(P.tallyA.bottom, P.skA ? P.skA.bottom : 0)) + 12);
     parts = P; baked++;
     state.num = -1; state.pf = -1; state.sk = -1; state.clock = -999; state.gaps.fill(-99999);
     bakeTags();
@@ -212,14 +214,15 @@ export function createHud({ renderer, src, reduced = false }) {
     uView.value.set(2 / w, 2 / h);
     // CORNERS: the digits (tabular, centred in the number's fixed box) — re-laid on a change only
     const num = H[HUD.num] | 0;
-    if (num !== state.num) { state.num = num; const n = digits(num, A1, 0), W = spanOf(P.numC, A1, n); layCodes(P.numQ, P.numC, A1, n, P.numA.cx - (W + P.numC.ls) / 2, P.numA.base); }
+    // (P6 — THE SCORE IN THE CORNER: RIGHT-ALIGNED, as the page's own text — the last digit's advance ends the trailing letter-spacing short of the box's right)
+    if (num !== state.num) { state.num = num; const n = digits(num, A1, 0), W = spanOf(P.numC, A1, n); layCodes(P.numQ, P.numC, A1, n, P.numA.r - P.numC.ls - W, P.numA.base); }
     P.numQ.show(on);
     showS(P.cap, on);
     // PERFECT: the flash (its keyframes; reduce motion: a plain fade) + the tally that stays
     const pfT = H[HUD.pfT];
     if (on && pfT >= 0 && pfT < PF_S) { const f = keyframe(PF_FRAMES, pfT / PF_S); showS(P.pf, true, f.o, reduced ? 1 : f.s); } else showS(P.pf, false);
     const pf = H[HUD.pf] | 0;
-    if (pf !== state.pf) { state.pf = pf; if (pf > 0) { let n = digits(pf, A2, 0); for (let i = 0; i < 8; i++) A2[n++] = P.sfx[i]; const W = spanOf(P.tallyC, A2, n); layCodes(P.tallyQ, P.tallyC, A2, n, P.tallyA.bcx - W / 2, P.tallyA.base); } else P.tallyQ.done(0); }
+    if (pf !== state.pf) { state.pf = pf; if (pf > 0) { let n = digits(pf, A2, 0); for (let i = 0; i < 8; i++) A2[n++] = P.sfx[i]; const W = spanOf(P.tallyC, A2, n); layCodes(P.tallyQ, P.tallyC, A2, n, P.tallyA.r - P.tallyC.ls - W, P.tallyA.base); } else P.tallyQ.done(0); }
     P.tallyQ.show(on && pf > 0);
     // GEAR UP: its flash
     const gT = H[HUD.gearT], gearOn = on && gT >= 0 && gT < GEAR_S;
@@ -227,7 +230,7 @@ export function createHud({ renderer, src, reduced = false }) {
     // P4D — HOT STREAK: "STREAK n" (re-laid on a change only; 0 = hidden) + the level's callout as it is REACHED (never over GEAR UP's word)
     if (P.skQ) {
       const sk = H[HUD.sk] | 0;
-      if (sk !== state.sk) { state.sk = sk; if (sk > 0) { let n = 0; for (let i = 0; i < 7; i++) A4[n++] = P.skPre[i]; n = digits(sk, A4, n); const W = spanOf(P.skC, A4, n); layCodes(P.skQ, P.skC, A4, n, P.skA.bcx - W / 2, P.skA.base); } else P.skQ.done(0); }
+      if (sk !== state.sk) { state.sk = sk; if (sk > 0) { let n = 0; for (let i = 0; i < 7; i++) A4[n++] = P.skPre[i]; n = digits(sk, A4, n); const W = spanOf(P.skC, A4, n); layCodes(P.skQ, P.skC, A4, n, P.skA.r - P.skC.ls - W, P.skA.base); } else P.skQ.done(0); }
       P.skQ.show(on && sk > 0);
     }
     const cT = H[HUD.skT], cL = H[HUD.skL] | 0, calls = P.calls || NONE;
@@ -252,7 +255,7 @@ export function createHud({ renderer, src, reduced = false }) {
         const slot = side < 0 ? up++ : down++;
         if (slot >= MARKS_EACH) { showS(S, false); P.markQ[i].show(false); continue; }
         const gap = RV[o + RIV.gap] | 0, mw = S.w + 8 + 30, mx = Math.max(10, Math.min(w - 10 - mw, RV[o + RIV.mx] - mw / 2));
-        const my = side < 0 ? MARK_TOP + slot * MARK_GAP : h - MARK_FOOT - slot * MARK_GAP;
+        const my = side < 0 ? P.markTop + slot * MARK_GAP : h - MARK_FOOT - slot * MARK_GAP;
         showS(S, on, 1, 1, mx - S.l, my - S.t);
         if (gap !== state.gaps[i] || side !== state.sides[i]) {
           state.gaps[i] = gap; state.sides[i] = side;

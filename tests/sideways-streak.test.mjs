@@ -86,7 +86,7 @@ test('A REAL RUN: live = replayed (the end screen\'s BEST STREAK is the judge\'s
       if (live.streak >= 10) nuke++;
     }
   }
-  assert.ok(hot >= 5 && fire >= 4 && nuke >= 3, `the bots reach HOT (${hot}) + ON FIRE (${fire}) + NUCLEAR (${nuke})`);
+  assert.ok(hot >= 5 && fire >= 3 && nuke >= 3, `the bots reach HOT (${hot}) + ON FIRE (${fire}) + NUCLEAR (${nuke})`);   // (P6: fire ≥ 3 — v7's road is harder, the decent bots' runs shorter)
 });
 
 test('THE BOTS’ LEVEL SPREAD (P5 — 180 s, the fix): a decent bot reaches ON FIRE in some runs, a great one NUCLEAR; a first-timer rarely past HOT', () => {
@@ -126,7 +126,7 @@ test('NEVER THE RULES: the same run without the streak gives the same car + hash
   assert.equal(bare.hash, live.hash); assert.equal(bare.corners, live.corners); assert.equal(bare.perfects, live.perfects);
   // the engine's hash never reads the streak: change it by hand, the result's hash stands
   R.sk.best = 999; assert.equal(resultOf(R).hash, live.hash);
-  assert.equal(TUNE.v, 6, 'still rule set v6 — the near miss was already an integer engine event (P4C)');
+  assert.equal(TUNE.v, 7, 'rule set v7 (P6 — fair traffic + the curve; the streak changed nothing of it) — the near miss was already an integer engine event (P4C)');
   assert.doesNotMatch(read('js/games/sideways/engine.js').split('export function step')[1].split('\n// ---- A RUN')[0], /streakStep|\.sk\b|createStreak/, 'the step never reads the streak');
 });
 

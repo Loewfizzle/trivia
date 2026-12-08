@@ -50,7 +50,7 @@ function simple(K, C, D) {
 const LINES = Object.freeze([[24, 4 * DEG, 8, -2], [24, 4 * DEG, 8, -1], [24, 4 * DEG, 8, 0], [24, 4 * DEG, 8, 1], [24, 4 * DEG, 8, 2], [16, 4 * DEG, 6, 0],
   [12, 4 * DEG, 8, -2], [12, 4 * DEG, 8, 2], [12, 4 * DEG, 10, -1], [12, 4 * DEG, 10, 1]].map(r => Object.freeze(r)));
 /** THE ACE (the never-impossible proof) looks at more chains a line than the human ranks (a rare way through is still a way) */
-const PLAN_ACE = 32, PLAN_LITE = 2, PLAN_LITE_EVERY = 12, PLAN_T = 150, PLAN_SEG = 12, PLAN_VAR = 28, PLAN_N = 10, PLAN_EVERY = 6, NEAR_AHEAD = 70 * FP, NEAR_BACK = 8 * FP, NL = LINES.length;
+const PLAN_ACE = 64, PLAN_LITE = 2, PLAN_LITE_EVERY = 12, PLAN_T = 150, PLAN_SEG = 12, PLAN_VAR = 28, PLAN_N = 10, PLAN_EVERY = 6, NEAR_AHEAD = 70 * FP, NEAR_BACK = 8 * FP, NL = LINES.length;
 const PS = createCar(), AIR_WANT = 2 * FP;
 /** the plan from car K → the index of the LINE to drive now (`dice`: the bot's plan dice — mem.d) */
 function plan(K, C, since, gap, mem) {

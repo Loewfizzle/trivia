@@ -1,9 +1,10 @@
 // SIDEWAYS — THE BOARD's LINES + YOUR BEST (P4A — docs/sideways.md "THE BOARD + AVG"; FREEFALL's lines.js + best.js are the pattern). PURE.
-export const BOARD = 'sideways-solo';
+/** P6 — A FRESH BOARD: rule set v7's (the v6 board `sideways-solo` RETIRED — core/boards.js) */
+export const BOARD = 'sideways-v7';
 /** the best the SERVER last told this phone (corners) — written only from the server's own answer (counting ON) */
-export const SRV_BEST_KEY = 'sw:best';
+export const SRV_BEST_KEY = 'sw:best7';   // (P6: a fresh key with the fresh board — a v6 best is never shown as the v7 road's)
 /** the TEST PAGE's own memory (never a profile key): this phone's best corners + the furthest metres (YOUR BEST's gold line) */
-export const BEST_KEY = 'sw:play:best', BEST_M_KEY = 'sw:play:bestm';
+export const BEST_KEY = 'sw:play:best7', BEST_M_KEY = 'sw:play:bestm7';
 /** a stored value → a whole best ≥ 0 (anything else = no best yet) */
 export const cleanBest = v => { const n = Number(v); return Number.isSafeInteger(n) && n > 0 && n < 1e6 ? n : 0; };
 const num = n => Math.round(Number(n) || 0).toLocaleString('en-US');

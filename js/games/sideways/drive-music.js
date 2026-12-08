@@ -1,7 +1,7 @@
 // SIDEWAYS — THE MUSIC (P5B — docs/sideways.md "THE MUSIC"; the owner's picks, Dec 6): the game's OWN driving tracks REPLACE the site's
 // mood music inside SIDEWAYS (the lab, the test page, the cartridge — app.js plays nothing while the cartridge says ownMusic):
 //   NIGHT = night-drive ("Chillwave Nightdrive", Bogart VGM, CC BY 3.0) · DAY = day-drive ("happy lofi day", Tarush Singhal, CC0) —
-//   by THE GAME LOOK. `?music=b` = the backups (night-drive-b · day-drive-b — the owner picks by ear) · `?music=0` = the old shared music.
+//   by THE GAME LOOK. `?music=0` = the old shared music. (P6 — the owner kept the picks: the backups + `?music=b` are gone.)
 // ONLY the current look's song is fetched — in the BACKGROUND, after the title shows (the game never waits: a first run on slow signal may
 // start silent, the music joins at the next start). It is DECODED OFF THE RUN (never while the car drives — a quiet moment: the title, the
 // end), mono 32 kHz (12 MB for 96 s, where a stereo 48 kHz buffer would hold 37). It plays on ONE buffer voice that LOOPS ON THE SAMPLE:
@@ -12,10 +12,10 @@
 // it (the shared low-pass), at OUT it drops to END_LEVEL and plays on under the end screen — PLAY AGAIN flows straight back in.
 import { MUSIC_DATA, MUSIC_REV } from './music-data.js';
 
-/** the set a page plays: 'a' the picks · 'b' the backups (`?music=b`) · 'old' the site's shared mood music (`?music=0`) */
-export const musicSet = q => { const v = q && typeof q.get === 'function' ? q.get('music') : null; return v === '0' ? 'old' : v === 'b' ? 'b' : 'a'; };
-/** the song of a look + a set */
-export const songOf = (look, set = 'a') => `${look === 'day' ? 'day' : 'night'}-drive${set === 'b' ? '-b' : ''}`;
+/** the set a page plays: 'a' the picks · 'old' the site's shared mood music (`?music=0`) — P6: the backups gone (the owner kept the picks) */
+export const musicSet = q => { const v = q && typeof q.get === 'function' ? q.get('music') : null; return v === '0' ? 'old' : 'a'; };
+/** the song of a look */
+export const songOf = look => `${look === 'day' ? 'day' : 'night'}-drive`;
 export const songUrl = name => new URL(`../../../audio/sideways/${name}.mp3?v=${MUSIC_REV}`, import.meta.url).href;
 /** the level under the end screen (the run's is 1) · the fade in at GO + back up from the end · the fade out when it stops */
 export const END_LEVEL = 0.3, FADE_UP = 0.6, FADE_DOWN = 1.2, FADE_STOP = 0.5;

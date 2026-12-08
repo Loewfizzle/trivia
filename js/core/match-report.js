@@ -483,10 +483,10 @@ export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ 
   //  its own measure (hy · hn · hm — js/games/highrise/hold.js) + WHY; a held DAILY day's row names no board: a RELEASE writes none, FREEFALL's rule)
   ...(r.g === 'highrise' ? { bd: r.board || 'highrise-solo', bv: towerScore(r.f, r.p, r.k), p: Math.floor(num(r.p)), ms: Math.floor(num(r.ms)), hy: String(r.hy || ''), hn: Math.floor(num(r.hn)), hm: Math.floor(num(r.hm)), why: hrHoldWhy(r), ...(r.board === 'highrise-daily' ? { dy: 1 } : {}) }
     : r.g === 'jaywalk' ? { bd: r.board || 'jaywalk-solo', hw: Math.floor(num(r.hw)), hm: Math.floor(num(r.hm)), hmd: Math.floor(num(r.hmd)), why: jwHoldWhy({ w: num(r.hw), m: num(r.hm), md: num(r.hmd), far: !!r.hf, l: Math.floor(num(r.f)) }) }
-    : r.g === 'sideways' ? { bd: r.board || 'sideways-solo', p: Math.floor(num(r.p)), why: swHoldWhy({ c: num(r.f), p: num(r.p) }) }   // (SIDEWAYS P4A: `f` = its CORNERS)
+    : r.g === 'sideways' ? { bd: r.board || SW_BOARD, p: Math.floor(num(r.p)), why: swHoldWhy({ c: num(r.f), p: num(r.p) }) }   // (SIDEWAYS P4A: `f` = its CORNERS)
     : { b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), why: ffHoldWhy(r), ...(r.board === 'freefall-daily' ? { bd: 'freefall-daily', dy: 1 } : {}) }) });   // (FREEFALL DAILY A: a held DAILY try — its board is no board: a RELEASE writes none)
 // SIDEWAYS (P4A — FREEFALL's rule: the CORNERS of a run the SERVER replayed itself — `game.sv`, api/_lib/sideways.js#sidewaysSolo — → rec
-// 'sideways' (the solo lane maps it to the board sideways-solo) + THE AVERAGE; a refused run (`bad`) is named in `rejected`, earns nothing).
+// 'sideways-v7' (P6 — a `both` board: the solo lane keeps the id) + THE AVERAGE; a refused run (`bad`) is named in `rejected`, earns nothing).
 /** THE HOLD (FREEFALL FIX C's S3 — the owner's anti-cheat ships with the game): a judged run TOO PERFECT FOR A HUMAN — `share` of its corners
  *  PERFECT over `from`+ corners, or `corners`+ corners in one run. The sims (tests/sideways-proof.test.mjs — 200 seeds a skill): THE ACE's
  *  look-ahead takes 69 % of its corners perfectly (a script); a great player 26 %, a decent one 24 %; a great run's corners at p90 ≈ 200.
@@ -495,14 +495,18 @@ export const SW_HOLD = Object.freeze({ share: 0.5, from: 30, corners: 600 });
 export const swTooPerfect = r => !!r && (num(r.c) >= SW_HOLD.corners || (num(r.c) >= SW_HOLD.from && num(r.p) / num(r.c) >= SW_HOLD.share));
 export const swHoldWhy = ({ c, p }) => (num(c) >= SW_HOLD.corners ? `${Math.floor(num(c))} CORNERS IN ONE RUN (THE LINE: ${SW_HOLD.corners})`
   : `${Math.round(num(p) / Math.max(1, num(c)) * 100)} % OF ${Math.floor(num(c))} CORNERS PERFECT (THE LINE: ${Math.round(SW_HOLD.share * 100)} % FROM ${SW_HOLD.from})`);
+/** SIDEWAYS P6 — A FRESH BOARD: only a run on THE CURRENT rule set ranks (v7 — `sideways-v7`; the old `sideways-solo` is RETIRED). A run the judge
+ *  replayed on an OLDER set (the row's `old` — api/_lib/sideways.js#serverRow: a phone still on the old deploy) keeps its XP + streak day, no board */
+export const SW_BOARD = 'sideways-v7';
 function sidewaysExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};
-  if (r.bad) { out.rejected.push({ uid, board: 'sideways-solo', v: r.bad }); return; }
+  if (r.bad) { out.rejected.push({ uid, board: SW_BOARD, v: r.bad }); return; }
   if (game.sv !== 1) return;
   const solo = Object.keys(game.participants || {}).length === 1;
-  if (swTooPerfect(r)) { out.held = 1; out.rejected.push({ uid, board: 'sideways-solo', v: 'held', g: 'sideways', f: Math.floor(num(r.c)), p: Math.floor(num(r.p)), ff: '', so: solo ? 1 : 0 }); return; }
-  if (num(r.c) > 0) out.rec[solo ? 'sideways' : 'sideways-solo'] = Math.floor(num(r.c));
-  if (solo) out.av = { 'sideways-solo': Math.max(0, Math.floor(num(r.c))) };
+  if (r.old) return;
+  if (swTooPerfect(r)) { out.held = 1; out.rejected.push({ uid, board: SW_BOARD, v: 'held', g: 'sideways', f: Math.floor(num(r.c)), p: Math.floor(num(r.p)), ff: '', so: solo ? 1 : 0 }); return; }
+  if (num(r.c) > 0) out.rec[SW_BOARD] = Math.floor(num(r.c));
+  if (solo) out.av = { [SW_BOARD]: Math.max(0, Math.floor(num(r.c))) };
 }
 function freefallExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};
@@ -526,7 +530,7 @@ function freefallExtra(game, uid, out) {
  */
 export const LONE_RUN = Object.freeze({
   freefall: Object.freeze({ board: 'freefall-solo', av: r => Math.max(0, Math.floor(num(r.f))) }),
-  sideways: Object.freeze({ board: 'sideways-solo', av: r => Math.max(0, Math.floor(num(r.c))) }),
+  sideways: Object.freeze({ board: SW_BOARD, av: r => Math.max(0, Math.floor(num(r.c))) }),
   // (Group 2: JAYWALK + HIGH RISE's lone room dropped their per-run best the SAME way — the one asSoloRow — so the same rule; nothing else of theirs is match-only but the mothership)
   highrise: Object.freeze({ board: 'highrise-solo', av: r => Math.max(0, Math.floor(num(r.f))) }),   // (THE AVERAGE = the floors, never the tower's sort number)
   jaywalk: Object.freeze({ board: 'jaywalk-solo', av: r => Math.max(0, Math.floor(num(r.l))), drop: Object.freeze(['mothership']) }),

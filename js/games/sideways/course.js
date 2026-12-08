@@ -25,7 +25,7 @@ import { FP, DS, PER_M, RING, AHEAD, START_AT, DEG, RAD, TICK_HZ, COL, GEAR_AT, 
 export const MASK = RING - 1;
 const HALF = 1 << (SIN_SHIFT - 1);
 
-/** THE STAGES' row of a stage (the last row for every stage past the table) — of the rule set's own table (P4C: v6's · v5's) */
+/** THE STAGES' row of a stage (the last row for every stage past the table) — of the rule set's own table (P6: v7's · v6's · v5's) */
 export function stageRow(stage, T = TUNE) { const S = T.stages; return S[stage < 0 ? 0 : stage >= S.length ? S.length - 1 : stage]; }
 
 export function createCourse() {
@@ -74,7 +74,8 @@ function plan(C, fresh, open) {
     let room = side > 0 ? T.band - gh : T.band + gh;
     // (BACK-TO-BACK: a tight link that turns the SAME way as the last corner keeps its side with whatever room the band has left, from
     //  BACK degrees — the second half of a corner that tightens; any other corner needs its stage's least angle, or it takes the other side)
-    link = !open && !fresh && S[COL.t] > 0 && draw(C) % 100 < S[COL.t];
+    //  (P6: never during the run's GENTLE first corners — v7's stage 1 has tight links; an older table's stage 1 has none, so its dice are unmoved)
+    link = !open && !fresh && S[COL.t] > 0 && C.easy === 0 && draw(C) % 100 < S[COL.t];
     if (room < (link && side === C.side ? BACK * DEG : aMin)) { side = -side; room = side > 0 ? T.band - gh : T.band + gh; }
     if (S[COL.h] > 0 && draw(C) % 100 < S[COL.h] && C.easy === 0) {
       // A HAIRPIN: the side with the more room, as far as the band lets it

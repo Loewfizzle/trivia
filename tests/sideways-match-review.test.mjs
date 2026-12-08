@@ -17,15 +17,15 @@ const MS = 1000 / TICK_HZ, G0 = 1_800_000_000_000, CODE = 'RVW';
 const nodeOf = (B, playAt, goAt, rs = RULES) => { const c = {}; B.chunks.forEach((k, i) => { c[i] = { s: k.s, at: Math.round(playAt + k.at * MS) }; }); return { go: goAt, rs, c, e: B.end.e }; };
 
 test('(1) A MATCH NEVER TAKES v4: a first GO naming it can not refuse the honest phones; the match\'s set is from the allow-list', () => {
-  assert.deepEqual([...MATCH_RULES], ['v6']);   // (P4C: v6 only — v5 has no traffic, an easier road: never a match's)
-  assert.equal(matchRules({ a: { go: G0, rs: 'v5' }, b: { go: G0 + 9, rs: 'v6' } }), 'v6');
-  assert.equal(matchRules({ a: { go: G0, rs: 'v4' }, b: { go: G0 + 9, rs: 'v6' } }), 'v6', 'the first GO\'s v4 is never the match\'s');
+  assert.deepEqual([...MATCH_RULES], ['v7']);   // (P6: v7 only — the fresh board's set; v6 / v5 are older roads: never a match's)
+  assert.equal(matchRules({ a: { go: G0, rs: 'v5' }, b: { go: G0 + 9, rs: 'v7' } }), 'v7');
+  assert.equal(matchRules({ a: { go: G0, rs: 'v4' }, b: { go: G0 + 9, rs: 'v7' } }), 'v7', 'the first GO\'s v4 is never the match\'s');
   const S = matchStart(CODE, 'r1', { a: { go: G0 } }), sim = createSim(S.seed, 4, { skills: ['great', 'decent', 'decent', 'first'], cap: 90 * TICK_HZ });
   const nodes = {};
   sim.runs.forEach((B, k) => { nodes[B.uid] = nodeOf(B, S.playAt, G0 + 5 + k); });
   const atk = botRun(S.seed, 9, { skill: 'novice', cap: 90 * TICK_HZ }); nodes.atk = nodeOf(atk, S.playAt, G0, 'v4');
   const M = sidewaysMatch({ code: CODE, matchId: 'r1', uids: Object.keys(nodes), nodes });
-  assert.equal(M.game.rs, 'v6');
+  assert.equal(M.game.rs, 'v7');
   for (const B of sim.runs) assert.ok(!M.game.results[B.uid].bad, `${B.uid}: judged (not refused for the attacker's set)`);
   assert.equal(M.game.results.atk.bad, 'rules', 'only the node naming another set is refused');
 });
@@ -34,7 +34,7 @@ test('(2) THE COPYCAT finds a copy DELAYED by 1 … 12 ticks (a constant offset)
   const seed = seedOf(CODE, 'cp', G0), src = botRun(seed, 0, { skill: 'great', cap: 120 * TICK_HZ });
   for (const d of [1, 3, 5, 8, 12]) {
     // the copier plays the source's inputs d ticks late, live, until its own out
-    const R = createRun(); resetRun(R, seed, RULE_SETS.v6);
+    const R = createRun(); resetRun(R, seed, RULE_SETS.v7);
     const ev = src.log.map(e => (((e >> 2) + d) << 2) | (e & 3));
     let i = 0, inp = 0;
     while (R.car.st === 0 && R.car.t < 120 * TICK_HZ) { while (i < ev.length && (ev[i] >> 2) <= R.car.t + 1) { inp = ev[i] & 3; i++; } tick(R, inp); }
@@ -52,8 +52,8 @@ test('(2) THE COPYCAT finds a copy DELAYED by 1 … 12 ticks (a constant offset)
 
 test('(3) EVERY GHOST ON ITS OWN ROAD: after a 70 s gap (a phone back from the background), each rival caught up at once is still right', () => {
   const seed = seedOf(CODE, 'gap', G0), sim = createSim(seed, 5, { skills: ['great', 'great', 'decent', 'great', 'decent'] });
-  const G = sim.runs.map(() => createGhost(seed, RULE_SETS.v6));
-  const truth = sim.runs.map(B => { const R = createRun(); resetRun(R, seed, RULE_SETS.v6); return R; });
+  const G = sim.runs.map(() => createGhost(seed, RULE_SETS.v7));
+  const truth = sim.runs.map(B => { const R = createRun(); resetRun(R, seed, RULE_SETS.v7); return R; });
   const at = (k, t) => { const R = truth[k], L = sim.runs[k].log; while (R.car.st === 0 && R.car.t < t) { let inp = R.car.inp; for (const e of L) if ((e >> 2) === R.car.t + 1) inp = e & 3; tick(R, inp); } return R.car; };
   let wrong = 0, checked = 0;
   for (const t of [600, 600 + 70 * TICK_HZ, 600 + 75 * TICK_HZ]) {

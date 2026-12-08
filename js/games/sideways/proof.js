@@ -11,14 +11,16 @@ import { seedOf } from './logic.js';
 import { overChunkCeiling } from '../../core/proof.js';
 import { makeClock } from '../kit/proof-clock.js';
 
-/** the rule set a run is played on (the node's `rs`; none = this one): LOG V6 (P4C — TRAFFIC + THE MEANER CURVE). A node naming 'v5' (P4B's)
- *  or 'v4' (P4A's) is judged by ITS OWN table (tuning.js#RULE_SETS); any other name is refused ('rules') */
+/** the rule set a run is played on (the node's `rs`; none = this one): LOG V7 (P6 — FAIR TRAFFIC + THE MEANER CURVE II). A node naming 'v6'
+ *  (P4C's) · 'v5' (P4B's) · 'v4' (P4A's) is judged by ITS OWN table (tuning.js#RULE_SETS); any other name is refused ('rules'). Only a v7 run
+ *  RANKS (P6 — THE FRESH BOARD: `lines.js#BOARD` · `ranks(rs)`) */
 export const RULES = `v${LOG_V}`;
 export const RULES_OK = rs => typeof rs === 'string' && Object.prototype.hasOwnProperty.call(RULE_SETS, rs);
 /** P4B — THE FRESH-EYES REVIEW (HIGH): the rule sets a MATCH may be played on — an allow-list. A first GO naming another set can never make
  *  the match's (else one player picks an easier set and every honest phone's node is refused 'rules'). P4C: v6 ONLY — v5 has no traffic
- *  (an easier road: never a match's); a phone still on P4B's deploy in a v6 match is refused 'rules' (it drives, it is not ranked) */
-export const MATCH_RULES = Object.freeze(['v6']);
+ *  (an easier road: never a match's); a phone still on P4B's deploy in a v6 match is refused 'rules' (it drives, it is not ranked).
+ *  P6: v7 ONLY (the fresh board's rule set — v6 is P4C's road: a phone still on the old deploy is refused 'rules' in a v7 match) */
+export const MATCH_RULES = Object.freeze(['v7']);
 export const MATCH_RULES_OK = rs => MATCH_RULES.includes(rs);
 /** FREEFALL FIX C — S4 A MATCH's END-BURST: a run that ENDS inside a dropped-signal burst counts that burst only when its silence was this
  *  short at most (else it is CUT where the silence began — slow motion at the end of a match is never taken whole) */

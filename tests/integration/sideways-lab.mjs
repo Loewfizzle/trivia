@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,fair,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
@@ -39,6 +39,10 @@
 //           4× CPU (a whole run, its GEAR UP, THE CRASH) + THE SHOTS (the canvas at the very frame of each moment — LOOK at them)
 //   traffic (P4C) TRAFFIC ON SCREEN: 390 / 402 / 430 + 1440 × 900, night + day, cars in view (the real models, lit by night — LOOK at
 //           them) · the drawn cars are the course's · `?traffic=0` on the lab + the test page · an unsteered run's end (+ its shot)
+//   corner  (P6) THE SCORE IN THE CORNER: the block top-right at 390 / 402 / 430 + 1440, night + day (LOOK), the road ahead clear, the flashes centred, the GL
+//           HUD's pixels in the corner, ?hud=dom the same, the fade's box with it
+//   fair    (P6) FAIR TRAFFIC ON SCREEN: every stage's cars FIRST SEEN (fade ≥ ½, on the picture, not under the score) — the closest metres ahead
+//           + the seconds to your nose (≥ 1.5 s — THE REACTION RULE), none first seen closer than 30 m
 //   streak  (P4D) HOT STREAK: every level held (`?streak=`) at 390 + 1440 × 900, NUCLEAR at 402 + 430, night + day (+ the callout's shot —
 //           LOOK at them) · the HUD's STREAK line · nothing compiled as a level burns · a real streak on the ace's run = its replay · the
 //           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed
@@ -1285,6 +1289,92 @@ if (want('shots')) {
   }
 }
 
+if (want('corner')) {
+  // P6 — THE SCORE IN THE CORNER (the players: the score "occludes your vision, especially in the faster levels"): CORNERS + its caption + the
+  // tally + STREAK stacked TOP-RIGHT (under the music button's tap area), right-aligned; the top-centre (the road ahead) clear; the flashes
+  // centred; the GL HUD draws the number where the page's block is; ?hud=dom the same block; the fade's box (CARS UNDER THE SCORE) moved with it
+  const BOX = `(() => { const s = window.__sw, c = s.el.querySelector('canvas').getBoundingClientRect(); let L = 1e9, T = 1e9, R = -1e9, B = -1e9;
+    for (const q of ['.sw-num', '.sw-cap', '.sw-tally', '.sw-streak']) { const e = s.el.querySelector(q); const was = e.textContent; if (!was) e.textContent = q === '.sw-streak' ? 'STREAK 9' : '9 PERFECT'; const r = e.getBoundingClientRect(); e.textContent = was; if (r.width < 1) continue; L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); }
+    const pf = s.el.querySelector('.sw-pf').getBoundingClientRect(), g = s.el.querySelector('.sw-gearw').getBoundingClientRect();
+    return { box: [L - c.left, T - c.top, R - c.left, B - c.top], w: c.width, h: c.height, pf: [pf.left + pf.width / 2 - c.left, pf.top - c.top], gear: [g.left + g.width / 2 - c.left, g.top - c.top], fade: s.view.hudFade ? s.view.hudFade().box : null, hud: s.hud ? s.hud.info() : null }; })()`;
+  for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) for (const l of ['night', 'day']) {
+    const t = await open(`seed=7&bot=ace&from=3&look=${l}`, { w, h, dpr });
+    await waitFor(t.p, READY); await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.corners >= 3", 60000);
+    const r = await t.p.evaluate(BOX);
+    await snap(t, `corner-${w}x${h}-${l}`);
+    const [L, T, R, B] = r.box;
+    ok(R <= r.w - 12 && R >= r.w - 26 && T >= 50 && L >= r.w * 0.6, `THE SCORE IN THE CORNER ${w} × ${h} ${l}: the block top-right (${[L, T, R, B].map(Math.round).join(' · ')} of ${r.w} × ${r.h}) — under the music button, right-aligned`);
+    ok(L > r.w * 0.6 || T > r.h * 0.35, `… the road ahead clear: nothing of the score over the top-centre (x 30 – 70 %, y < 35 %)`);
+    ok(Math.abs(r.pf[0] - r.w / 2) < 2 && Math.abs(r.gear[0] - r.w / 2) < 2, `… PERFECT + GEAR UP flash CENTRED (${Math.round(r.pf[0])} · ${Math.round(r.gear[0])} of ${r.w / 2})`);
+    if (r.fade) ok(r.fade.every((v, i) => Math.abs(v - r.box[i]) < 30), `… CARS UNDER THE SCORE's fade box moved with it (${r.fade.map(Math.round).join(' · ')})`);
+    // the GL HUD's own pixels: the number is drawn inside the block (the picture read back: bright pixels in the block, none where the old score stood)
+    const px = await t.p.evaluate(() => {
+      const s = window.__sw, v = s.view, gl = v.gl(), i = v.info(), r = s.el.querySelector('.sw-num').getBoundingClientRect(), c = s.el.querySelector('canvas').getBoundingClientRect();
+      const x0 = Math.max(0, Math.floor((r.left - c.left) * i.dpr)), w = Math.ceil(r.width * i.dpr), h = Math.ceil(r.height * i.dpr), y0 = Math.max(0, Math.round(i.pxH - (r.bottom - c.top) * i.dpr));
+      const A = new Uint8Array(w * h * 4), B = new Uint8Array(w * h * 4), white = P => { let n = 0; for (let k = 0; k < P.length; k += 4) if (P[k] > 200 && P[k + 1] > 200 && P[k + 2] > 200) n++; return n; };
+      v.frame(s.D); gl.readPixels(x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, B);
+      v.frame(s.D); s.hud.frame(s.hudRec, new Float64Array(64), 0, c.width, c.height); gl.readPixels(x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, A);
+      let changed = 0; for (let k = 0; k < A.length; k += 4) if (Math.abs(A[k] - B[k]) + Math.abs(A[k + 1] - B[k + 1]) + Math.abs(A[k + 2] - B[k + 2]) > 90) changed++;
+      return { inBlock: changed, white: white(A) };   // (by day the dark rim over a pale sky is the change: count every pixel the HUD moved)
+    });
+    ok(px.inBlock > 150, `… the GL HUD draws the number in the corner (${px.inBlock} pixels of its box changed by the HUD)`);
+    noErrors(t, `CORNER ${w} ${l}`);
+    await t.close();
+  }
+  // ?hud=dom (P4A's HTML HUD — the A/B) = the same block
+  {
+    const t = await open('seed=7&bot=ace&from=3&hud=dom', { w: 390, h: 844, dpr: 3 });
+    await waitFor(t.p, READY); await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.corners >= 3", 60000);
+    const r = await t.p.evaluate(BOX);
+    await snap(t, 'corner-390-hud-dom');
+    ok(r.box[2] <= r.w - 12 && r.box[0] >= r.w * 0.6, `?hud=dom: the HTML HUD's block top-right too (${r.box.map(Math.round).join(' · ')})`);
+    noErrors(t, 'CORNER hud=dom');
+    await t.close();
+  }
+}
+
+if (want('fair')) {
+  // P6 — FAIR TRAFFIC ON SCREEN (the players: "semis spawn directly on top of me"): every car FADES IN from far up the road — the frame it is
+  // first SEEN (its fade ≥ ½, its centre on the picture, not under the score) is measured, a stage at a time on the phone (390 × 844): how
+  // far ahead (m, along the road) + how long until your nose reaches its tail at the closing speed — THE REACTION RULE's 1.5 s
+  const rows = [];
+  for (let from = 0; from <= 8; from++) {
+    const t = await open(`seed=${11 + from}&bot=ace&from=${from}&look=night`, { w: 390, h: 844, dpr: 2 });
+    await waitFor(t.p, READY);
+    const r = await t.p.evaluate(async () => {
+      const s = window.__sw, C = s.R.course, KL = [1.83, 1.91, 2.4, 2.12, 7.45], PL = 2.6, seen = new Map(), cv = s.el.querySelector('canvas').getBoundingClientRect();
+      const fb = s.view.hudFade ? s.view.hudFade().box : [0, 0, 0, 0];
+      let minRel = 1e9, minSec = 1e9, cars = 0, worst = null, popped = 0;
+      const end = performance.now() + 40000;
+      while (performance.now() < end) {
+        await new Promise(res => requestAnimationFrame(res));
+        if (s.state() !== 'run') { if (s.state() === 'out' || s.state() === 'end') break; continue; }
+        for (const [id, x, y, fd, rel] of s.view.trafficDrawn()) {
+          if (seen.has(id) || fd < 0.5) continue;
+          const [sx, sy, front] = s.view.screen(x, 0.8, -y);
+          if (!front || sx < 0 || sx > cv.width || sy < 0 || sy > cv.height) continue;
+          if (sx > fb[0] && sx < fb[2] && sy > fb[1] && sy < fb[3]) continue;
+          const slot = Math.floor(id / 32), k = C.tck[id], dv = (C.tsP[slot] - C.tsV[slot]) / 1024 * 60;
+          const sec = (rel - KL[k] - PL) / dv;
+          seen.set(id, 1); cars++;
+          if (rel < 30) popped++;
+          if (rel < minRel) minRel = rel;
+          if (sec < minSec) { minSec = sec; worst = { id, kind: k, rel: +rel.toFixed(1), sec: +sec.toFixed(2), fd: +fd.toFixed(2) }; }
+        }
+      }
+      return { cars, minRel: +minRel.toFixed(1), minSec: +minSec.toFixed(2), worst, popped, stage: s.R.car.stage };
+    });
+    rows.push({ from, ...r });
+    console.log(`   stage ${from + 1}: ${r.cars} cars first seen — the closest ${r.minRel} m ahead · ${r.minSec} s from your nose${r.worst ? ` (${['SUV', 'sports', 'delivery', 'cop', 'SEMI'][r.worst.kind]})` : ''}`);
+    noErrors(t, `FAIR stage ${from + 1}`);
+    await t.close();
+  }
+  const seenRows = rows.filter(r => r.cars > 0);
+  ok(seenRows.length >= 6, `FAIR TRAFFIC: cars measured on ${seenRows.length} of 9 stages`);
+  ok(seenRows.every(r => r.minSec >= 1.5), `FAIR TRAFFIC: every car first SEEN ≥ 1.5 s before your nose reaches it (${seenRows.map(r => `${r.from + 1}: ${r.minSec} s`).join(' · ')})`);
+  ok(seenRows.every(r => r.popped === 0), `FAIR TRAFFIC: no car first seen closer than 30 m (${seenRows.map(r => r.popped).join(' · ')})`);
+}
+
 if (want('traffic')) {
   // P4C — TRAFFIC ON SCREEN: the cars drawn where the course says (the page's own cars = the engine's), lit by night, pastel by day, at every
   // phone size + the wide window — LOOK at them (a car must read at a glance, never as a ghost, never under the HUD); `?traffic=0` = none
@@ -1543,7 +1633,7 @@ if (want('p5')) {
     // a size change measures again (the bake on a resize)
     if (w === 390 && l === 'night') {
       await t.p.setViewport({ width: 402, height: 874, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-      ok(await waitFor(t.p, `(() => { const f = window.__sw.view.hudFade(); return Math.abs((f.box[0] + f.box[2]) / 2 - 201) < 3; })()`, 8000), 'UNDER THE SCORE: a resize (390 → 402) moves the box with the score');
+      ok(await waitFor(t.p, `(() => { const f = window.__sw.view.hudFade(); return Math.abs(f.box[2] - (402 - 13)) < 3; })()`, 8000), 'UNDER THE SCORE: a resize (390 → 402) moves the box with the score (P6: its right edge in the corner)');
     }
     noErrors(t, `UNDER THE SCORE ${w} ${l}`);
     await t.close();

@@ -80,10 +80,10 @@ test('THE TUNING TABLE: every number a whole number; THE STAGES only ever get ha
   }
   assert.equal(stageRow(0), STAGES[0]); assert.equal(stageRow(-3), STAGES[0]); assert.equal(stageRow(10 ** 6), STAGES[STAGES.length - 1], 'past the table: its last row, for ever');
   assert.ok(TUNE.band < 90 * DEG && RING === 4096 && (RING & (RING - 1)) === 0 && AHEAD < RING / 4 && CEILING_TICKS === 108000 && GEAR_AT >= 1 && GEAR_AT <= 4 && RETURN_MIN >= 8 * DEG);
-  assert.equal(LOG_V, 6, 'P4C: the log\'s version moved — TRAFFIC + THE MEANER CURVE (P4B\'s V5: THE STRAIGHTEN removed · P3A\'s V4: TWO THUMBS only + PERFECTS)');
-  assert.equal(TUNE.assist, 0, 'P4B: THE STRAIGHTEN is off — released, the car keeps its heading'); assert.equal(TUNE.v, 6);
+  assert.equal(LOG_V, 7, 'P6 — FAIR TRAFFIC + THE MEANER CURVE II · P4C: the log\'s version moved — TRAFFIC + THE MEANER CURVE (P4B\'s V5: THE STRAIGHTEN removed · P3A\'s V4: TWO THUMBS only + PERFECTS)');
+  assert.equal(TUNE.assist, 0, 'P4B: THE STRAIGHTEN is off — released, the car keeps its heading'); assert.equal(TUNE.v, 7);
   assert.deepEqual([RULE_SETS.v4.assist, RULE_SETS.v4.assistMax, RULE_SETS.v4.v], [20, 55, 4], 'V4 = P4A\'s table, kept to judge an old run by its own rules');
-  assert.equal(RULE_SETS.v6, TUNE); assert.equal(RULE_SETS.v5.v, 5); assert.equal(RULE_SETS.v5.traffic, 0, 'P4C: v5 = P4B table, no traffic');
+  assert.equal(RULE_SETS.v7, TUNE); assert.equal(RULE_SETS.v6.v, 6); assert.equal(RULE_SETS.v6.fair, 0, 'P6: v6 = P4C table, the old traffic'); assert.equal(RULE_SETS.v5.v, 5); assert.equal(RULE_SETS.v5.traffic, 0, 'P4C: v5 = P4B table, no traffic');
   assert.ok(TUNE.pfOut > 0 && TUNE.pfOut < 60 && TUNE.pfWait >= 6 && TUNE.pfWait <= 30 && TUNE.pfHead >= 3 * DEG && TUNE.pfHead <= 10 * DEG && TUNE.pfSlide >= 4 * DEG && TUNE.pfSlide <= 12 * DEG && TUNE.pfLat >= 20 && TUNE.pfLat <= 50, 'PERFECT\'s numbers: a line inside a quarter of the half width, an exit within a few degrees + the middle third');
   assert.ok(PER_M === 2);
   // P2B's numbers: the hard road in about a minute (three stages), a narrower deck up the table, the meaner corners' own constants
@@ -91,7 +91,7 @@ test('THE TUNING TABLE: every number a whole number; THE STAGES only ever get ha
   const first3 = secsOf(STAGES[0]) + secsOf(STAGES[1]) + secsOf(STAGES[2]);
   assert.ok(first3 > 50 && first3 < 72, `stages 1 – 3 last ≈ ${first3.toFixed(0)} s: the hard road arrives in about a minute`);
   assert.ok(STAGES[0][COL.spd] >= 230 && TUNE.open <= 62, 'A FAST START: 24 m / s from the line, 2.5 s of opening straight');
-  assert.ok(STAGES[0][COL.t] === 0 && STAGES[0][COL.h] === 0 && STAGES[3][COL.t] >= 25 && STAGES[3][COL.h] >= 10, 'stage 1 has no S-bend + no hairpin; by stage 4 a quarter of the links are tight, a tenth of the corners hairpins');
+  assert.ok(STAGES[0][COL.t] <= 15 && STAGES[0][COL.h] === 0 && STAGES[3][COL.t] >= 25 && STAGES[3][COL.h] >= 10, 'stage 1 has no hairpin + few tight links (P6 — v7: S-bends sooner, never in the gentle first corners); by stage 4 a quarter of the links are tight, a tenth of the corners hairpins');
   assert.ok(STAGES[STAGES.length - 1][COL.w] <= 63 && STAGES[0][COL.w] - STAGES[STAGES.length - 1][COL.w] >= 8, 'a NARROWER deck in the later stages (P4C: a little less narrow than P4B’s 5.8 m — the three lanes carry TRAFFIC)');
   for (const r of STAGES_V5) assert.equal(r.length, 12, 'v5 = P4B’s rows, kept to judge an old run');
   assert.ok(EASY === 2 && EASY_A[0] < EASY_A[1] && EASY_A[1] <= STAGES[0][COL.a0] && TIGHT[0] >= 1 && TIGHT[1] <= 6 && HAIR[0] >= 75 && HAIR[1] <= 2 * TUNE.band / DEG && BIG < HAIR[0] && SHARP < BIG && SIGN_FROM >= 2 && SIGN_EVERY >= 12);
@@ -225,7 +225,7 @@ test('THE MEANER CORNERS (P2B) = f(seed): hairpins, S-bends + back-to-back corne
   }
   assert.ok(easyOk && total > 4000, `${total} corners read; every run opens on ${EASY} gentle corners`);
   const share = (P, f) => P[f] / P.corners;
-  assert.equal(perStage[0].hair + perStage[0].tight, 0, 'stage 1: no hairpin, no tight link');
+  assert.equal(perStage[0].hair, 0, 'stage 1: no hairpin (P6 — v7: a few tight links in stage 1, never in the gentle first corners)');
   for (let i = 1; i < STAGES.length; i++) assert.ok(perStage[i].hair > 0 && perStage[i].sbend > 0, `stage ${i + 1}: hairpins (${perStage[i].hair}) + S-bends (${perStage[i].sbend}) in its ${perStage[i].corners} corners`);
   const said = perStage.map((P, i) => `${i + 1}: ${P.corners} corners · ${P.hair} hairpins · ${P.sbend} S-bends · ${P.back} back-to-back · ${P.signs} signs`).join(' | ');
   // (a tight link never leads into a BIG corner, and the late stages' corners are mostly big: the S-bends' share levels off; the

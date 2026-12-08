@@ -9,8 +9,9 @@ import { createDriveMusic, musicSet, songOf, songUrl, END_LEVEL, MUSIC_CREDITS }
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
-test('THE FILES: four songs — the picks + the backups, mono 32 kHz, ~128 kbps (~1.5 MB a 96 s song), padded 0.5 s a side, levelled (night −0.5 dB)', () => {
-  assert.deepEqual(Object.keys(MUSIC_DATA).sort(), ['day-drive', 'day-drive-b', 'night-drive', 'night-drive-b']);
+test('THE FILES: two songs — the picks (P6: the backups gone — the owner kept the picks), mono 32 kHz, ~128 kbps (~1.5 MB a 96 s song), padded 0.5 s a side, levelled (night −0.5 dB)', () => {
+  assert.deepEqual(Object.keys(MUSIC_DATA).sort(), ['day-drive', 'night-drive']);
+  for (const b of ['night-drive-b', 'day-drive-b']) assert.ok(!existsSync(new URL(`../audio/sideways/${b}.mp3`, import.meta.url)), `${b}: gone`);
   assert.ok(MUSIC_REV >= 1);
   for (const [k, d] of Object.entries(MUSIC_DATA)) {
     const f = new URL(`../audio/sideways/${k}.mp3`, import.meta.url);
@@ -21,23 +22,22 @@ test('THE FILES: four songs — the picks + the backups, mono 32 kHz, ~128 kbps 
     assert.ok(d.peak <= -0.9, `${k}: peak ${d.peak} dBFS`);
     assert.ok(Math.abs(d.lufs - (d.look === 'night' ? -16.5 : -16)) <= 0.3, `${k}: ${d.lufs} LUFS`);
   }
-  assert.equal(MUSIC_DATA['night-drive'].loop, 96); assert.equal(MUSIC_DATA['day-drive'].loop, 96.97); assert.equal(MUSIC_DATA['night-drive-b'].loop, 135.92);
+  assert.equal(MUSIC_DATA['night-drive'].loop, 96); assert.equal(MUSIC_DATA['day-drive'].loop, 96.97);
 });
 
 test('THE CREDITS: the owner\'s exact lines — on the site\'s credits sheet + the lab\'s panel (a .md never ships)', () => {
   assert.equal(MUSIC_CREDITS['night-drive'], '"Chillwave Nightdrive" by Bogart VGM (https://opengameart.org/content/chillwave-nightdrive), CC BY 3.0 — edited (trimmed, looped, normalised). Artist\'s page: https://www.facebook.com/BogartVGM/');
-  assert.equal(MUSIC_CREDITS['night-drive-b'], '"Dreamstate Synthwave" by Bogart VGM (https://opengameart.org/content/dreamstate-synthwave), CC BY 3.0 — edited.');
   assert.equal(MUSIC_CREDITS['day-drive'], '"happy lofi day" by Tarush Singhal (https://opengameart.org/content/happy-lofi-day), CC0 1.0');
-  assert.match(MUSIC_CREDITS['day-drive-b'], /^"Summer Sound - Lofi" by migfus20 \(https:\/\/opengameart\.org\/content\/summer-sound-lofi\), CC BY 4\.0/);
+  const sheet = read('js/ui/credits.js'); assert.ok(!sheet.includes('Dreamstate Synthwave') && !sheet.includes('Summer Sound') && !sheet.includes('music=b'), 'P6: the backups’ credits gone with them');
   const credits = read('js/ui/credits.js'), lab = read('js/games/sideways/lab.js');
   for (const line of Object.values(MUSIC_CREDITS)) assert.ok(credits.includes(JSON.stringify(line)), `the credits sheet: ${line.slice(0, 40)}`);
   assert.match(lab, /const credit3 = h\('p\.sw-credit', 'THE MUSIC: ', \.\.\.Object\.values\(MUSIC_CREDITS\)/);
 });
 
-test('THE SWITCHES: ?music=b the backups · ?music=0 the old shared music · the look picks the song; the console silent while the game plays its own (ownMusic — the match AND its podium)', () => {
+test('THE SWITCHES: ?music=0 the old shared music · the look picks the song; the console silent while the game plays its own (ownMusic — the match AND its podium)', () => {
   const Q = s => new URLSearchParams(s);
-  assert.equal(musicSet(Q('')), 'a'); assert.equal(musicSet(Q('music=b')), 'b'); assert.equal(musicSet(Q('music=0')), 'old');
-  assert.equal(songOf('night'), 'night-drive'); assert.equal(songOf('day'), 'day-drive'); assert.equal(songOf('night', 'b'), 'night-drive-b'); assert.equal(songOf('day', 'b'), 'day-drive-b');
+  assert.equal(musicSet(Q('')), 'a'); assert.equal(musicSet(Q('music=b')), 'a', 'P6: ?music=b gone (the picks)'); assert.equal(musicSet(Q('music=0')), 'old');
+  assert.equal(songOf('night'), 'night-drive'); assert.equal(songOf('day'), 'day-drive');
   assert.match(songUrl('night-drive'), /\/audio\/sideways\/night-drive\.mp3\?v=\d+$/);
   assert.match(read('js/app.js'), /if \(mod && typeof mod\.ownMusic === 'function' && mod\.ownMusic\(st\.game\)\) return \[null\];/);
   assert.ok(read('js/app.js').indexOf('mod.ownMusic(st.game)') < read('js/app.js').indexOf('const podium = st.game.phase'), 'before the podium\'s fanfare');
@@ -91,9 +91,9 @@ test('THE PLAYER: the look\'s song fetched in the background, DECODED ONLY when 
 
 test('THE PLAYER: a song that never arrives / a decode that fails = silence, never an error; a GO before the decode = the music joins at the next quiet moment', async () => {
   const R = rig();
-  const M = createDriveMusic({ eng: R.eng, mu: R.mu, set: 'b', rest: () => false, fetchFn: () => Promise.reject(new Error('offline')), offline: R.OAC });
+  const M = createDriveMusic({ eng: R.eng, mu: R.mu, rest: () => false, fetchFn: () => Promise.reject(new Error('offline')), offline: R.OAC });
   M.want('night'); await tick(); M.warm(); await tick(); M.go();
-  assert.equal(R.made.sources.length, 0); assert.equal(M.state().fails, 1); assert.equal(M.state().name, 'night-drive-b');
+  assert.equal(R.made.sources.length, 0); assert.equal(M.state().fails, 1); assert.equal(M.state().name, 'night-drive');
   const R2 = rig();
   const M2 = createDriveMusic({ eng: R2.eng, mu: R2.mu, rest: () => false, fetchFn: R2.fetchFn, offline: R2.OAC });
   M2.want('night'); await tick(); M2.go(); assert.equal(R2.made.sources.length, 0, 'a GO before the decode: silent run');

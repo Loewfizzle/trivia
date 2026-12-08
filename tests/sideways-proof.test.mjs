@@ -155,11 +155,11 @@ test('THE DIRECTOR + THE SWITCH + THE REPORT\'s rows: final once the node ends; 
   assert.equal(nextStep({ ...g, x: { u1: 1 } }, { now: 3, live: { runs: {} }, code }).phase, 'final', 'an UNPROVEN run\'s end (the host marked it)');
   const { game } = sidewaysSolo({ code, matchId, uid: 'u1', node });
   const ex = extractMatch(game);
-  if (res.corners > 0) { assert.equal(ex.rows.u1.rec['sideways-solo'], res.corners, 'the record on its SOLO board'); assert.equal(ex.rows.u1.av['sideways-solo'], res.corners, 'THE AVERAGE takes it'); assert.equal(ex.rows.u1.sv, 1, 'a VERIFIED solo run'); }
+  if (res.corners > 0) { assert.equal(ex.rows.u1.rec['sideways-v7'], res.corners, 'the record on its SOLO board'); assert.equal(ex.rows.u1.av['sideways-v7'], res.corners, 'THE AVERAGE takes it'); assert.equal(ex.rows.u1.sv, 1, 'a VERIFIED solo run'); }
   const heldGame = { ...game, results: { u1: { c: 80, p: 70, t: 9000, w: 'out' } } };
   const hx = extractMatch(heldGame);
   assert.ok(hx.rejected.some(r => r.v === 'held' && r.g === 'sideways'), 'a too-perfect run is HELD for /admin');
-  assert.ok(!hx.rows.u1.rec || !hx.rows.u1.rec['sideways-solo'], 'a held run writes no board row'); assert.ok(!hx.rows.u1.sv, 'and is no verified play');
+  assert.ok(!hx.rows.u1.rec || !hx.rows.u1.rec['sideways-v7'], 'a held run writes no board row'); assert.ok(!hx.rows.u1.sv, 'and is no verified play');
   assert.equal(serverRow({ ok: false, why: 'thumb' }).bad, 'thumb');
   assert.equal(finalPatch(g, {}, 5, code).results.u1.c, 0, 'no node = no run');
 });
@@ -171,4 +171,16 @@ test('THE LINES + THE SHARE CARD\'s words: WOULD COUNT; the card from public num
   assert.deepEqual(c, { big: '73', cap: 'CORNERS', line: '22 PERFECTS · NEW BEST', mode: 'SOLO', look: 'night' });
   assert.equal(swRunCard({ corners: 1, perfects: 1 }).line, '1 PERFECT');
   void replay; void judgeNode; void CLOCK;
+});
+
+test('P6 — A FRESH BOARD: a v7 run ranks on `sideways-v7`; a run the judge replayed on v6 (a phone on the old deploy) is paid, never ranked', () => {
+  assert.equal(RULES, 'v7');
+  const v7 = serverRow({ ok: true, rules: 'v7', corners: 31, perfects: 4, outTick: 2000, cause: 'out', distance: 900, stage: 2 });
+  const v6 = serverRow({ ok: true, rules: 'v6', corners: 31, perfects: 4, outTick: 2000, cause: 'out', distance: 900, stage: 2 });
+  assert.ok(!('old' in v7)); assert.equal(v6.old, 'v6');
+  const game = r => ({ id: 'sideways', matchId: 'f1', phase: 'final', mode: 'solo', sv: 1, participants: { u1: true }, settings: {}, results: { u1: r } });
+  const a = extractMatch(game(v7)), b = extractMatch(game(v6));
+  assert.equal(a.rows.u1.rec['sideways-v7'], 31); assert.equal(a.rows.u1.av['sideways-v7'], 31);
+  assert.ok(!b.rows.u1.rec || !b.rows.u1.rec['sideways-v7'], 'v6: no board row'); assert.ok(!b.rows.u1.av, 'v6: no AVERAGE row');
+  assert.ok(!(a.rows.u1.rec || {})['sideways-solo'] && !(b.rows.u1.rec || {})['sideways-solo'], 'the retired board is never written');
 });

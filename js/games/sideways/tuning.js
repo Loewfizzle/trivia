@@ -29,7 +29,11 @@ export const MAX_LOG = 16384;
 /** LOG V6 (P4C — TRAFFIC + THE MEANER CURVE, the owner: "too easy with two thumbs — it's missing something"): slower cars in the lanes
  *  (traffic.js — f(seed, stage), part of the course; hitting one = OUT, the cause 'car') + a retuned STAGES table. A NEW RULE SET: the
  *  version is in the hash from tick 0; a V5 run is judged by ITS OWN table (RULE_SETS.v5 — P4B's stages, no traffic), never refused. */
-export const LOG_V = 6;
+/** LOG V7 (P6 — FAIR TRAFFIC + THE MEANER CURVE II, the players: "too easy" · "semis spawn directly on top of me"): THE CLEAR STRETCH after
+ *  a bridge is a DISTANCE from the stage's speed + THE REACTION RULE (traffic.js — `fair`) + a retuned STAGES table (bigger GEAR UPs, cars
+ *  from stage 1). A NEW RULE SET: the version is in the hash from tick 0; a V6 run is judged by ITS OWN table (RULE_SETS.v6 — P4C's stages,
+ *  the old traffic), never refused — but only v7 runs rank on THE BOARD (`sideways-v7` — a fresh board, P6). */
+export const LOG_V = 7;
 export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
 /** THE MATCH's CAP (P4B — the owner: 4:00 of driving; THE BELL · TIME'S UP): a match's run is played to this tick at the most */
 export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
@@ -68,8 +72,8 @@ export const STAGES_V5 = Object.freeze([
   [11, 323, 53, 99, 33, 39, 11, 21, 59, 107, 36, 16],
   [11, 326, 54, 100, 33, 39, 11, 21, 58, 108, 37, 16],
 ].map(r => Object.freeze(r)));
-/** P4C — THE MEANER CURVE (v6): a faster start, bigger GEAR UP jumps, hairpins + S-bends sooner — and TRAFFIC from stage 2 */
-export const STAGES = Object.freeze([
+/** P4C — THE MEANER CURVE (v6): a faster start, bigger GEAR UP jumps, hairpins + S-bends sooner — and TRAFFIC from stage 2 (v6 judges by it — never changed) */
+export const STAGES_V6 = Object.freeze([
   // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h   tg  tp  tf  tt
   [7, 252, 32, 64, 25, 32, 26, 40, 72, 80, 0, 0, 0, 0, 0, 0],
   [8, 280, 42, 80, 28, 34, 19, 31, 70, 88, 22, 8, 92, 0, 50, 22],
@@ -80,6 +84,22 @@ export const STAGES = Object.freeze([
   [10, 322, 50, 91, 33, 39, 13, 24, 64, 106, 30, 13, 69, 4, 50, 29],
   [11, 324, 51, 92, 33, 39, 12, 24, 63, 107, 31, 13, 67, 5, 50, 30],
   [11, 326, 51, 92, 33, 39, 12, 24, 62, 108, 32, 13, 66, 5, 50, 30],
+].map(r => Object.freeze(r)));
+/** P6 — THE MEANER CURVE II (v7): BIGGER GEAR UPs (a jump you feel), a few cars from STAGE 1 (the outer lanes), the middle lane + the pairs a
+ *  stage sooner, hairpins + S-bends sooner (docs/sideways.md "THE MEANER CURVE II" — tuned with THE SIM). The corners WIDEN with the speed
+ *  (the car's own circle grows: ≥ 1.15 × it — the sim's ace went off a 33 m hairpin at 37 m / s) and the bridges lengthen (≥ 3 s each);
+ *  the deck (`w`) is v6's. THE WORLD's bridge templates (world.js) read this table */
+export const STAGES = Object.freeze([
+  // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h   tg  tp  tf  tt
+  [7, 252, 32, 64, 25, 32, 26, 41, 72, 80, 12, 0, 100, 0, 50, 10],
+  [9, 292, 44, 82, 29, 35, 17, 29, 70, 90, 26, 10, 72, 0, 50, 22],
+  [9, 320, 47, 88, 32, 38, 15, 26, 68, 98, 30, 12, 70, 3, 50, 24],
+  [9, 340, 48, 89, 34, 40, 14, 25, 67, 104, 32, 12, 70, 4, 50, 26],
+  [10, 352, 49, 90, 36, 42, 13, 25, 66, 108, 33, 14, 70, 4, 50, 27],
+  [10, 360, 50, 91, 37, 43, 13, 24, 65, 110, 34, 14, 69, 4, 50, 28],
+  [10, 364, 51, 92, 37, 43, 12, 24, 64, 111, 34, 15, 68, 5, 50, 29],
+  [11, 367, 51, 92, 38, 44, 12, 24, 63, 112, 35, 15, 68, 5, 50, 30],
+  [11, 369, 51, 92, 38, 44, 12, 24, 62, 113, 36, 16, 68, 5, 50, 30],
 ].map(r => Object.freeze(r)));
 export const COL = Object.freeze({ n: 0, spd: 1, a0: 2, a1: 3, r0: 4, r1: 5, s0: 6, s1: 7, w: 8, b: 9, t: 10, h: 11, tg: 12, tp: 13, tf: 14, tt: 15 });
 /** A FAST START (P2B): the run's first EASY corners are GENTLE (EASY_A degrees) — with the opening straight ≈ 5 s of gentle road, then real corners */
@@ -142,16 +162,19 @@ export const TUNE = Object.freeze({
   pfLat: 35,
   /** P4C — TRAFFIC on (1) / off (0 — the lab's + the test page's `?traffic=0`, the owner's A/B; v5's table has none) */
   traffic: 1,
+  /** P6 — FAIR TRAFFIC (1 — v7; 0 = v6's old rules): THE CLEAR STRETCH from the stage's speed + THE REACTION RULE (traffic.js#trafficStage) */
+  fair: 1,
   /** P4C — THE STAGES this rule set's road is built from (a table, not a number: tuneOf keeps it) */
   stages: STAGES,
   /** the rule set's version (P4B): folded into the run's hash from tick 0 — RULE_SETS below */
   v: LOG_V,
 });
-/** THE RULE SETS a node's `rs` may name (P4B · P4C): v6 = THE TUNING TABLE (traffic + THE MEANER CURVE) · v5 = P4B's (its STAGES, no traffic,
- *  no straighten) · v4 = P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old run is judged by its own table; any other name is refused ('rules').
- *  Built here once (whole numbers only, as engine.js#tuneOf would) */
-const V5 = Object.freeze({ ...TUNE, stages: STAGES_V5, traffic: 0, v: 5 });
-export const RULE_SETS = Object.freeze({ v6: TUNE, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
+/** THE RULE SETS a node's `rs` may name (P4B · P4C · P6): v7 = THE TUNING TABLE (FAIR TRAFFIC + THE MEANER CURVE II) · v6 = P4C's (its
+ *  STAGES, the old traffic rules) · v5 = P4B's (its STAGES, no traffic, no straighten) · v4 = P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old
+ *  run is judged by its own table; any other name is refused ('rules'). Built here once (whole numbers only, as engine.js#tuneOf would) */
+const V6 = Object.freeze({ ...TUNE, stages: STAGES_V6, fair: 0, v: 6 });
+const V5 = Object.freeze({ ...V6, stages: STAGES_V5, traffic: 0, v: 5 });
+export const RULE_SETS = Object.freeze({ v7: TUNE, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
 
 /**
  * TRAFFIC (P4C — docs/sideways.md "TRAFFIC"; traffic.js builds + reads it). Every number in whole units: cm, ticks, percent.
@@ -167,8 +190,20 @@ export const RULE_SETS = Object.freeze({ v6: TUNE, v5: V5, v4: Object.freeze({ .
  *   nearCm   THE NEAR MISS: passing a car with at most this much air between the two boxes (feel only — never scored): 1.4 m — a
  *            pass a lane over, both centred, leaves ≈ 2 m: a NEAR miss is a pass a little off your lane toward it, or mid-slide
  *   trailCm  your car's footprint when it slides, used by THE GAP RULE's corridor: its half width at a 25° slide
+ * P6 — FAIR TRAFFIC (v7 — `TUNE.fair`; the players: "semis spawn directly on top of me"):
+ *   clear    THE CLEAR STRETCH: a stage's first car's REAR is at least this many ticks of TRAVEL at the stage's own speed past its bridge when the
+ *            pace reaches the bridge's end (2.5 s — a distance from the speed, never a fixed time: v6's `first` was 1.5 s of travel)
+ *   react    THE REACTION RULE: every car is in view at least this many ticks before you reach it (1.5 s): the closing speed is held so a car
+ *            whose centre is SEE ahead is ≥ react ticks of closing from your nose (+ no car ever comes onto the road inside SEE of a player)
+ *   seeCm    SEE: how far up the road (your centre → a car's centre, along the road) the camera surely shows a car on an upright phone —
+ *            the view measures it (sideways-lab.mjs --only=fair: the closest first-seen a stage) and fades every car in beyond it
+ *   ahead    … a player this many ticks AHEAD of the pace still never sees a car come onto the road inside SEE (THE SIM: never more than
+ *            a tick or two ahead)
+ *   swBase7 · swLane7  v7's GAP RULE (the faster road: a lane move takes the same time, the corners come sooner — THE SIM's ace needed it)
+ *   midFrom7 v7's middle lane from this stage (2 = stage 3 — v6's `midFrom` 3 = stage 4); the PAIRS a stage sooner too: the table's `tp`
  */
-export const TRAFFIC = Object.freeze({ midFrom: 3, first: 180, horizon: 2700, swBase: 24, swLane: 54, exitCm: 1200, lag0: 30, lagPer: 36, lagMax: 300, corrCm: 80, nearCm: 140, trailCm: 240, maxCars: 32, slots: 4 });
+export const TRAFFIC = Object.freeze({ midFrom: 3, first: 180, horizon: 2700, swBase: 24, swLane: 54, exitCm: 1200, lag0: 30, lagPer: 36, lagMax: 300, corrCm: 80, nearCm: 140, trailCm: 240, maxCars: 32, slots: 4,
+  clear: 150, react: 90, seeCm: 4600, ahead: 60, midFrom7: 2, swBase7: 28, swLane7: 62 });
 /** THE CARS' BOXES (cm — half length · half width), a little inside the drawn models (10 cm a side, 15 cm an end). P4C's ADD-ON (the
  *  owner: "the truck with the trailer + the cop cars look the best in JAYWALK") — JAYWALK's Kenney car kit: 0 SUV · 1 sports car · 2
  *  delivery van · 3 THE COP CAR · 4 THE SEMI (cab + trailer: its WHOLE length, 15.2 m — the long one, the hardest to pass; THE GAP RULE

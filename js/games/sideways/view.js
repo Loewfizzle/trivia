@@ -1588,6 +1588,8 @@ void main() {
     carRect: () => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const g = car.group, c = Math.cos(g.rotation.y), sn = Math.sin(g.rotation.y); for (let i = 0; i < 8; i++) { const lx = (i & 1 ? 1 : -1) * car.half[0], lz = (i & 2 ? 1 : -1) * car.half[1], y = i & 4 ? 1.25 : 0; V.set(g.position.x + lx * c + lz * sn, g.position.y + y, g.position.z - lx * sn + lz * c).project(cam); const sx = (V.x + 1) / 2 * w, sy = (1 - V.y) / 2 * h; if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy; } return [x0, y0, x1, y1]; },
     signTex,
     glowMode: GLOW_OLD ? 'p2a' : GLOW_FLAT ? 'flat' : 'occluded', calm: CALM, world: WORLD, reduced: REDUCED,
+    /** P6 — FAIR TRAFFIC's eyes (sideways-lab.mjs --only=fair): the traffic cars drawn the last frame [id, x, y (m), fade, metres ahead] */
+    trafficDrawn: () => (TR ? TR.drawn() : []),
     /** the camera's target on the ground (metres: x right, z = −up the screen) — the camera test's eyes */
     camAt: () => [tgt.x, tgt.z],
     /** … and where the camera itself stands (x, z) — its shake is its distance from its own line */

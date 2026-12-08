@@ -35,6 +35,10 @@ const PER_KIND = 24, LAMPS_PER = 7, LAMP_MAX = PER_KIND * 5 * LAMPS_PER;
 const VIEW_BACK = 45, VIEW_AHEAD = 170;
 /** THE FADE: over the first metres past the bridge a car comes onto, the last before its exit */
 const FADE_IN = 22, FADE_OUT = 16;
+/** P6 — FAR FADE (FAIR TRAFFIC — the players: "semis spawn directly on top of me"): a car fades in from FAR UP THE ROAD — invisible from
+ *  FAR_IN metres ahead of your car (along the road), whole by FAR_IN − FAR_D — never a pop close by. Whole before THE REACTION RULE's SEE
+ *  (tuning.js#TRAFFIC.seeCm, 46 m): sideways-lab.mjs --only=fair measures the first-seen distance a stage on the phone */
+export const FAR_IN = 74, FAR_D = 18;
 /** DAY: the pastels (a fill car's own from its id) — the cop car + the semi keep their own colours (their models carry no paint) */
 const PASTELS = [0xf4a7b9, 0x9fd3f2, 0xb7e4c7, 0xfde2a4, 0xcdb9f2, 0xf8c49e, 0xe9eaf0, 0xa8e0dc];
 /** NIGHT: the body's paint a touch deeper, and SELF-LIT (`EMIT` of its own colour — the deck's neon is everywhere: an unlit car vanished into it) */
@@ -130,6 +134,9 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   // the lamps' places a kind (the fitted box: x half spread, y height, z the nose / the tail)
   const LP = geos.map(g => { const b = g.boundingBox; return { hx: (b.max.x - b.min.x) * 0.32, hy: Math.min(1.1, (b.max.y - b.min.y) * 0.42), zf: b.max.z, zr: b.min.z, w: b.max.x - b.min.x, top: b.max.y + 0.06 }; });
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), SL = new THREE.Vector3(), COL = new THREE.Color();
+  /** P6 — THE FAIR TEST's eyes (sideways-lab.mjs --only=fair): every car drawn the last frame — its id, x, y (m), fade, metres ahead of you */
+  const DRW = new Float64Array(PER_KIND * 5 * 5);
+  let drwN = 0;
   const N = new Float64Array(5);   // [0] cars drawn · [1] lamps drawn · [2] frames · [3] cars NEAR your car (−12 … +40 m: on a phone's screen)
   let primeOn = false;
 
@@ -149,6 +156,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
       emitU.value = night ? EMIT : 0;
       for (let k = 0; k < 5; k++) counts[k] = 0;
       let nl = 0, near = 0, kinds = 0;
+      drwN = 0;
       if (C && C.tsK) {
         const ft = D[X.ft], youA = D[X.idx] * DS, hitId = D[X.hid], hitAge = (ft - D[X.otick]) / 60;
         // THE COP CAR's bar: red, then blue — a soft pulse each (u: 0 … 2 over a second)
@@ -180,8 +188,9 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
             const th = Math.PI - h + yaw;
             const n = counts[kind]++, mesh = meshes[kind];
             P.set(x, 0, -y); E.set(0, th, 0); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
-            const into = (a - A) / FP, left = (E0 - a) / FP, fd = Math.min(1, into / FADE_IN, left / FADE_OUT);
+            const into = (a - A) / FP, left = (E0 - a) / FP, fd = Math.max(0, Math.min(1, into / FADE_IN, left / FADE_OUT, (FAR_IN - rel) / FAR_D));
             aFs[kind].array[n] = primeOn ? 1 : fd;
+            { const q = drwN++ * 5; DRW[q] = id; DRW[q + 1] = x; DRW[q + 2] = y; DRW[q + 3] = fd; DRW[q + 4] = rel; }
             const hex = kind >= 3 ? 0xffffff : PASTELS[(id * 7 + kind * 3) % PASTELS.length];
             COL.setHex(hex);
             if (night) COL.multiplyScalar(NIGHT_K);
@@ -226,6 +235,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
       else { lamps.count = 0; lamps.visible = false; }
     },
     /** the tests' eyes: cars + lamps drawn the last frame, the draw calls it costs, whether the real models are in */
+    drawn: () => Array.from({ length: drwN }, (_, i) => Array.from(DRW.subarray(i * 5, i * 5 + 5))),
     info: () => ({ cars: N[0], near: N[3], nearKinds: N[4], lamps: N[1], bar: BAR_HZ, calls: meshes.reduce((a, m) => a + (m.visible ? 1 : 0), 0) + (lamps.visible ? 1 : 0), real: !!kit.real, frames: N[2] }),
     meshes, lamps,
     dispose() { for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } lampG.dispose(); lamps.material.dispose(); },

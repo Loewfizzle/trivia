@@ -651,8 +651,6 @@ MUSIC_SR, MUSIC_KBPS, MUSIC_PAD, MUSIC_LUFS = 32000, 128, 0.5, -16.0
 MUSIC = [
     ('night-drive', 'music/night-drive.mp3', 96.00, -0.5, 'night', '"Chillwave Nightdrive" by Bogart VGM (https://opengameart.org/content/chillwave-nightdrive), CC BY 3.0 — edited (trimmed, looped, normalised). Artist\'s page: https://www.facebook.com/BogartVGM/'),
     ('day-drive', 'music/day-drive.mp3', 96.97, 0.0, 'day', '"happy lofi day" by Tarush Singhal (https://opengameart.org/content/happy-lofi-day), CC0 1.0'),
-    ('night-drive-b', 'music/night-drive-b.mp3', 135.92, -0.5, 'night', '"Dreamstate Synthwave" by Bogart VGM (https://opengameart.org/content/dreamstate-synthwave), CC BY 3.0 — edited.'),
-    ('day-drive-b', 'music/day-drive-b.mp3', 96.00, 0.0, 'day', '"Summer Sound - Lofi" by migfus20 (https://opengameart.org/content/summer-sound-lofi), CC BY 4.0 — edited (trimmed, looped, normalised).'),
 ]
 
 

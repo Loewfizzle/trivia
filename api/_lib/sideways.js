@@ -3,7 +3,7 @@
 // (js/games/sideways/…): the judge's replay IS the phone's run. WIRED into /api/report (a SOLO run's proof node — FREEFALL F4A's way) + P4B:
 // THE MATCH (sidewaysMatch — every player's own node on THE FIRST GO's seed + clock, FREEFALL F4B's freefallMatch), THE SORE LOSER, THE
 // COPYCAT. BEHIND THE SWITCH (SIDEWAYS_COUNTS — ON since THE GO-LIVE, Dec 6 — P5; false = the one-line kill switch).
-import { judgeSolo, judgeMatch, chunkTimes } from '../../js/games/sideways/proof.js';
+import { judgeSolo, judgeMatch, chunkTimes, RULES } from '../../js/games/sideways/proof.js';
 import { matchStart, liveOf, scoreCalls } from '../../js/games/sideways/match.js';
 import { matchRow } from '../../js/games/sideways/director.js';
 import { onTime, goOf } from '../../js/core/proof.js';
@@ -20,8 +20,9 @@ export const SIDEWAYS_COUNTS = true;   // (THE GO-LIVE, Dec 6 — SIDEWAYS P5: O
 export const verifyRun = ({ code, matchId, node } = {}) => judgeSolo({ code, matchId, node });
 
 /** the result row a report reads: { c: corners, p: perfects, t: the out tick, w: the cause, d: metres, g: GEAR UPs, h?, cut? } · a refused run = no corners */
+/** (P6 — A FRESH BOARD: a run judged on an OLDER rule set than this deploy's carries `old` — match-report.js#sidewaysExtra pays it, never ranks it) */
 export const serverRow = v => (v && v.ok
-  ? { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, d: v.distance, g: v.stage, ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}) }
+  ? { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, d: v.distance, g: v.stage, ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}), ...(v.rules && v.rules !== RULES ? { old: String(v.rules).slice(0, 4) } : {}) }
   : { c: 0, p: 0, t: 0, w: '', bad: String((v && v.why) || 'refused').slice(0, 24) });
 
 /**

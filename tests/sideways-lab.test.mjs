@@ -231,7 +231,7 @@ test('THE STUTTERS (P2A): every frame over 20 ms is NAMED; everything is uploade
   // write a run makes (a corner cleared) lands in a box of its own
   assert.match(lab, /if \(o\.onTick && now - N\[PANEL_AT\] > 500 && \(LIVE \|\| state !== 'run'\)\) \{ N\[PANEL_AT\] = now; o\.onTick\(\); \}/); assert.match(lab, /onTick: \(\) => \{ if \(!panel\.hidden\) paintPanel\(\); \}/);
   assert.match(lab, /LIVE = LAB && q\.get\('live'\) === '1';/); assert.match(lab, /const LIVE = q\.get\('live'\) === '1',/); assert.ok((read(`${SW}lab.js`) + read(`${SW}stage.js`)).includes('?live=1'));
-  assert.match(read('css/sideways-lab.css'), /\.sw-num \{[^}]*min-width: 3ch; height: 72px; text-align: center; contain: layout paint style; will-change: transform; \}/);
+  assert.match(read('css/sideways-lab.css'), /\.sw-num \{[^}]*min-width: 3ch; height: 46px; text-align: right; contain: layout paint style; will-change: transform; \}/);
   assert.match(lab, /if \(K\.corners !== shown\) \{ shown = K\.corners; if \(HUD_DOM\) \{ numEl\.textContent = String\(shown\); N\[DOM_AT\] = performance\.now\(\); \} \}/, '… and stamps the meter\'s clock (a stutter there is named `dom`) — P4B: only with `?hud=dom`; the GL HUD writes no page');
 });
 

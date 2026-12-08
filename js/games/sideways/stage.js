@@ -108,7 +108,8 @@ export function createStage(root, o = {}) {
   const streakEl = h('span.sw-streak', { 'aria-hidden': 'true' }, HUD_GL ? 'STREAK 0' : '');
   const callEls = [h('b.sw-skc.is-1', { 'aria-hidden': 'true' }, 'HOT'), h('b.sw-skc.is-2', { 'aria-hidden': 'true' }, 'ON FIRE'), h('b.sw-skc.is-3', { 'aria-hidden': 'true' }, 'NUCLEAR')];
   const clockEl = h('span.sw-clock', { 'aria-hidden': 'true' }, '0:00'), tagEl = h('span.sw-tag', { hidden: true, 'aria-hidden': 'true' }, 'NAME'), markEl = h('span.sw-mark', { 'aria-hidden': 'true' }, '+0');
-  const hud = h('div.sw-hud', h('div.sw-corners', numEl, capEl, pfEl, tallyEl, streakEl, h('div.sw-flash', gearEl, ...callEls)), clockEl, tagEl, markEl);
+  // (P6 — THE SCORE IN THE CORNER: the score's block top-right; the flashes big + centred in their own block)
+  const hud = h('div.sw-hud', h('div.sw-corners', numEl, capEl, tallyEl, streakEl), h('div.sw-mid', pfEl, h('div.sw-flash', gearEl, ...callEls)), clockEl, tagEl, markEl);
   // THE TITLE SCREEN (P2C; laid out again in P3A): THE LOGO up top (the view draws it over its dark band — this is its place on the
   // page + its name for a reader), the car parked on the start line, clear in the middle, and BELOW THE CAR: how to play (two lines), ONE
   // bar in SIDEWAYS's ELECTRIC VIOLET (the shell's end-screen bar — a rounded rectangle, never a pill; a tap anywhere drives too), the
@@ -185,7 +186,7 @@ export function createStage(root, o = {}) {
   let lost = false, lostT = 0, rebuilding = false, glTries = 0, glDown = null, rebuilds = 0, losses = 0;
   // THE SOUND (P3B — sfx.js on the site's shared audio engine; sound is POLISH: every one of these may stay null and the page drives)
   let snd = null, AE = null, SF = null, MU = null, MO = null, SS = null, ST = null, moodsIn = false;
-  // P5B — THE MUSIC (drive-music.js): the game's OWN driving tracks by THE GAME LOOK — `?music=b` the backups · `?music=0` the old shared music
+  // P5B — THE MUSIC (drive-music.js): the game's OWN driving tracks by THE GAME LOOK — `?music=0` the old shared music (P6: the backups gone)
   const MSET = musicSet(q), DRIVE = MSET !== 'old';
   let DM = null;
   /** the site's music OFF / muted = nothing of the music runs (fetched, decoded or played) */

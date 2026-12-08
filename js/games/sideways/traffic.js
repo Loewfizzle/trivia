@@ -25,7 +25,7 @@ import { FP, DS, RING, TICK_HZ, COL, TRAFFIC, KINDS, K_SEMI, K_COP, COP_PCT, CAR
 const MAXC = TRAFFIC.maxCars, SLOTS = TRAFFIC.slots, SMASK = SLOTS - 1, NOPE = 2147483647;
 const cm = v => Math.floor(v * FP / 100);
 const PL = cm(CAR_BOX[0]), PW = cm(CAR_BOX[1]), KL = KINDS.map(k => cm(k[0])), KW = KINDS.map(k => cm(k[1]));
-const KWMAX = cm(KINDS.reduce((a, k) => (k[1] > a ? k[1] : a), 0)), NEAR = cm(TRAFFIC.nearCm), TRAIL = cm(TRAFFIC.trailCm), CORR = cm(TRAFFIC.corrCm), EXIT = cm(TRAFFIC.exitCm);
+const KWMAX = cm(KINDS.reduce((a, k) => (k[1] > a ? k[1] : a), 0)), KLMAX = cm(KINDS.reduce((a, k) => (k[0] > a ? k[0] : a), 0)), SEE = cm(TRAFFIC.seeCm), NEAR = cm(TRAFFIC.nearCm), TRAIL = cm(TRAFFIC.trailCm), CORR = cm(TRAFFIC.corrCm), EXIT = cm(TRAFFIC.exitCm);
 /** the furthest along a car can be from you and still touch you (both half lengths + the air of a near miss, rounded up) */
 const REACH = PL + cm(400) + NEAR + FP;
 export const TRAFFIC_SLOTS = SLOTS, TRAFFIC_MAX = MAXC;
@@ -76,7 +76,12 @@ export function trafficStage(C, stage, S, A, tT, lead) {
   C.tsK[s] = -1; C.tsN[s] = 0;
   const tg = S.length > COL.tg ? S[COL.tg] : 0;
   if (!T.traffic || tg <= 0) return;
-  const vp = speedOf(S, T), V = Math.floor(vp * S[COL.tf] / 100), dv = vp - V;
+  const vp = speedOf(S, T), fair = T.fair > 0;
+  let V = Math.floor(vp * S[COL.tf] / 100);
+  // P6 — THE REACTION RULE (v7): a car whose centre is SEE up the road is at least `react` ticks of CLOSING from your nose — the longest car's
+  // half length + yours counted: the stage's cars drive no slower than that lets them (the pattern stays rigid: ONE speed a stage)
+  if (fair) { const vmin = vp - Math.floor((SEE - KLMAX - PL) / TRAFFIC.react); if (V < vmin) V = vmin; }
+  const dv = vp - V;
   if (V <= 0 || dv <= 0) return;
   const hw = Math.floor(S[COL.w] * FP / 10), lane = Math.floor(hw * 2 / 3), tp = S[COL.tp], tt = S[COL.tt];
   let rng = seedRng((C.sd ^ Math.imul(stage + 1, 0x9e3779b1)) >>> 0);
@@ -91,9 +96,14 @@ export function trafficStage(C, stage, S, A, tT, lead) {
   const pairOk = corridor(5, hw, lane, T.grace) >= CORR;
   let o = dv * TRAFFIC.first + lead, prevFree = 7, prevHL = 0, n = 0, first = true, wasPair = false;
   const base = s * MAXC, far = dv * TRAFFIC.horizon;
+  // (v7: the lanes go by the ROAD's stage — the lab's `?from=` included — and the middle lane a stage sooner)
+  const lanesAt = fair ? stage + T.from : stage, midFrom = fair ? TRAFFIC.midFrom7 : TRAFFIC.midFrom;
+  const swBase = fair ? TRAFFIC.swBase7 : TRAFFIC.swBase, swLane = fair ? TRAFFIC.swLane7 : TRAFFIC.swLane;
+  // P6 — THE CLEAR STRETCH (v7): the first car's REAR ≥ `clear` ticks of TRAVEL at the stage's speed past the bridge at the pace (+ `lead`)
+  const clear = vp * TRAFFIC.clear + lead;
   while (n < MAXC) {
     // (stages 2 – 3: the OUTER lanes only — you keep the middle and overtake; the middle lane from stage `midFrom` + 1)
-    let mask = stage >= TRAFFIC.midFrom ? 1 << dice(3) : dice(2) ? 4 : 1;
+    let mask = lanesAt >= midFrom ? 1 << dice(3) : dice(2) ? 4 : 1;
     // (never two pairs running: after one, a single car)
     if (tp > 0 && pairOk && !wasPair && n + 2 <= MAXC && dice(100) < tp) mask = 5;
     const pair = mask === 5, k0 = pair ? pairKind() : kindOf();
@@ -102,8 +112,12 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     const free = 7 & ~mask;
     wasPair = pair;
     const k1 = pair ? pairKind() : -1, hl = k1 >= 0 && KL[k1] > KL[k0] ? KL[k1] : KL[k0];
-    if (!first) o += prevHL + hl + PL + PL + dv * (TRAFFIC.swBase + TRAFFIC.swLane * moveOf(prevFree, free)) + dv * dice(tg * 12 + 1);
+    if (!first) o += prevHL + hl + PL + PL + dv * (swBase + swLane * moveOf(prevFree, free)) + dv * dice(tg * 12 + 1);
+    else if (fair && o < clear + hl) o = clear + hl;
     first = false;
+    // P6 — THE REACTION RULE's second half (v7): a car comes onto the road (its centre passes the anchor) at tick tT − o / V; a player
+    // `ahead` ticks in front of the pace is then ≥ SEE + its half length behind the anchor (at ¾ of the speed: the bridge before is slower)
+    if (fair && lead === 0) { const need = V * TRAFFIC.ahead + Math.floor((SEE + hl) * 4 * V / (3 * vp)) + 1; if (o < need) o = need; }
     if (o > far) break;
     let put = 0;
     for (let i = 0; i < 3; i++) {

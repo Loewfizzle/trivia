@@ -30,7 +30,7 @@ test('THE START + THE CAP: THE FIRST GO picks the seed + tick 0 for everyone; 4:
   assert.deepEqual(S, { g0: G0, playAt: G0 + GO_LEAD_MS, seed: seedOf(CODE, MATCH, G0), rs: RULES });
   assert.equal(capAt({ playAt: 0 }), 240000);
   assert.ok(END_GRACE_MS > CLOCK.behind * MS, 'the cap\'s grace is longer than the judge\'s own lateness (FREEFALL F4B\'s END_GRACE lesson)');
-  assert.equal(RULES, `v${LOG_V}`); assert.equal(RULES, 'v6');
+  assert.equal(RULES, `v${LOG_V}`); assert.equal(RULES, 'v7');
 });
 
 test('THE RANKING (the owner): CORNERS, a tie → the EARLIER tick that reached that count; the perfects are shown, never ranked', () => {
@@ -73,8 +73,8 @@ test('THE RULE SETS: a V4 node is judged by ITS OWN table (the straighten on); a
   assert.ok(v.ok && v.corners === B4.result.corners && v.rules === 'v4', `${v.why}`);
   const R = createRun(); resetRun(R, seed, RULE_SETS.v4);
   assert.equal(replay(seed, B4.log, RULE_SETS.v4).hash, replay(seed, B4.log, RULE_SETS.v4).hash);
-  assert.notEqual(replay(seed, B4.log, RULE_SETS.v4).hash, replay(seed, B4.log, RULE_SETS.v6).hash, 'the version is in the hash: a V4 run is never a V6 one');
-  { const a = replay(seed, [], RULE_SETS.v5, undefined, 60), b = replay(seed, [], RULE_SETS.v6, undefined, 60); assert.ok(a.ok && b.ok && a.hash !== b.hash, 'P4C: nor a V5 one a V6 one (the version is in the hash from tick 0)'); }
+  assert.notEqual(replay(seed, B4.log, RULE_SETS.v4).hash, replay(seed, B4.log, RULE_SETS.v7).hash, 'the version is in the hash: a V4 run is never a V7 one');
+  { const a = replay(seed, [], RULE_SETS.v5, undefined, 60), b = replay(seed, [], RULE_SETS.v7, undefined, 60); assert.ok(a.ok && b.ok && a.hash !== b.hash, 'P4C · P6: nor a V5 one a V7 one (the version is in the hash from tick 0)'); }
   assert.equal(judgeMatch({ seed, node: n4, playAt: G0 + GO_LEAD_MS, rules: 'v5' }).why, 'rules', 'a match\'s nodes all name the match\'s set');
   assert.equal(judgeMatch({ seed, node: { ...n4, rs: 'v9' }, playAt: G0 + GO_LEAD_MS }).why, 'rules');
 });
@@ -83,8 +83,8 @@ test('THE GHOSTS: fed chunk by chunk as the room holds them — the drawn car at
   let samples = 0, worst = 0, two = 0;
   for (let r = 0; r < 12; r++) {
     const seed = seedOf(CODE, `g${r}`, G0 + r), sim = createSim(seed, 7, { cap: 90 * TICK_HZ });
-    const C = createRun(); resetRun(C, seed, RULE_SETS.v6);
-    const G = sim.runs.map(() => createGhost(seed, RULE_SETS.v6)), truth = sim.runs.map(B => { const R = createRun(); resetRun(R, seed, RULE_SETS.v6); return R; });
+    const C = createRun(); resetRun(C, seed, RULE_SETS.v7);
+    const G = sim.runs.map(() => createGhost(seed, RULE_SETS.v7)), truth = sim.runs.map(B => { const R = createRun(); resetRun(R, seed, RULE_SETS.v7); return R; });
     const ev = sim.runs.map(B => B.log);
     let t = 0;
     for (; t < 92 * TICK_HZ; t++) {
@@ -110,8 +110,8 @@ import { tick as importTick } from '../js/games/sideways/engine.js';
 
 test('WATCH THE LEADER: an EXACT playback WATCH_DELAY ticks behind — tick for tick the bot\'s own car; a tap = the next; the leader first', () => {
   const seed = seedOf(CODE, 'w', G0), sim = createSim(seed, 3, { skills: ['great', 'great', 'decent'] });
-  const C = createRun(); resetRun(C, seed, RULE_SETS.v6);
-  const G = createGhost(seed, RULE_SETS.v6), B = sim.runs[0], R = createRun(); resetRun(R, seed, RULE_SETS.v6);
+  const C = createRun(); resetRun(C, seed, RULE_SETS.v7);
+  const G = createGhost(seed, RULE_SETS.v7), B = sim.runs[0], R = createRun(); resetRun(R, seed, RULE_SETS.v7);
   let checked = 0;
   for (let t = 0; t < 60 * TICK_HZ && R.car.st === 0; t++) {
     feedGhost(G, sim.reveal(t)[B.uid]);

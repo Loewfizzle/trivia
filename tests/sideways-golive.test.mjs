@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAMES, isPlayable, FROZEN_IDS } from '../js/config.js';
-import { GOAL_GAMES, GOAL_FROM, goalGames, boardDef } from '../js/core/boards.js';
+import { GOAL_GAMES, GOAL_FROM, goalGames, boardDef, RETIRED_BOARDS } from '../js/core/boards.js';
 import { weekKey } from '../js/core/week.js';
 import { SIGN_HOLD, SIGN_SPLIT, signRoster } from '../js/core/harbor-neon.js';
 import { VERIFIED_SOLO } from '../js/core/proof.js';
@@ -24,11 +24,12 @@ test('GROUP 1 — THE TWO FLIPS: playable for everyone (NEW from Dec 6), never a
   assert.equal(META.sideways.SOLO, true); assert.equal(META.sideways.CONTROLLER, true);
 });
 
-test('GROUP 1 — THE BOARD: its tab `sideways-solo` (MOST CORNERS · CORNERS, AVG from 5 runs over 14 days) RIGHT AFTER FREEFALL\'s (P5B — the owner; the row\'s right end at the GO-LIVE); no tab hidden', () => {
+test('GROUP 1 — THE BOARD: its tab (P6: `sideways-v7` — THE FRESH BOARD; `sideways-solo` RETIRED) (MOST CORNERS · CORNERS, AVG from 5 runs over 14 days) RIGHT AFTER FREEFALL\'s (P5B — the owner; the row\'s right end at the GO-LIVE); no tab hidden', () => {
   const v = read('js/board/view.js');
   assert.match(v, /export const TABS = Object\.freeze\(\['race', 'xp', 'freefall', 'sideways', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem'\]\);/);
   assert.match(v, /export const HIDDEN_TABS = Object\.freeze\(\[\]\);/);
-  const d = boardDef('sideways-solo');
+  const d = boardDef('sideways-v7');
+  assert.equal(boardDef('sideways-solo'), null, 'P6: the v6 board RETIRED (its rows kept)'); assert.ok(RETIRED_BOARDS.includes('sideways-solo'));
   assert.ok(d && d.short === 'CORNERS' && d.avg && d.avg.days === 14 && d.avg.min === 5, 'the board + THE AVERAGE');
   assert.match(read('js/games/sideways/index.js'), /export const END_BOARD = Object\.freeze\(\{ b: BOARD, word: 'CORNERS', avg: true \}\);/, 'THE END-SCREEN BOARD fills (GLOBAL TOP 10 · FRIENDS ONLY; a match: THIS MATCH — the console\'s shared block)');
 });

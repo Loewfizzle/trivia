@@ -4400,7 +4400,7 @@ test('LIGHTS OUT — THE SERVER REPLAY: { lo } answers the server\'s own wave / 
 // SIDEWAYS P4B → P5 GO-LIVE — THE MATCH through /api/report: every run from the SERVER's replay of its own `sw` node on THE FIRST GO's seed +
 // clock — never the host's forged rows. THE KILL SWITCH forced OFF first (the emulators' two-way flip): WOULD COUNT for each reporter, NOTHING
 // written; the host who DROPS the leader — the tree says who played; a LIVE run holds the report (425). Then THE SWITCH ON (the code's own —
-// THE GO-LIVE, Dec 6): a match COUNTED for all (XP, the streak day, the best on sideways-solo = the server's replay, the win); a FORGED node
+// THE GO-LIVE, Dec 6): a match COUNTED for all (XP, the streak day, the best on sideways-v7 = the server's replay, the win); a FORGED node
 // (a chunk ahead of the clock) REFUSED — no board row — while the honest players count
 test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KILL SWITCH OFF = WOULD COUNT, nothing written; the dropped leader; a live run holds; ON = counted for all, a forged node refused', async (t) => {
   t.after(async () => { await ref('testReportAll').set(true); await ref('testSidewaysCounts').set(null); });
@@ -4472,7 +4472,7 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
   const top = [...U].sort((a, b) => (G2.live[b].corners - G2.live[a].corners) || (G2.live[a].cornerTick - G2.live[b].cornerTick))[0];
   assert.equal(!!done.o[P[U.indexOf(top)]].win, true, 'the most corners wins (the replay) — never the host\'s forged 999');
   assert.ok(rg.outcome.xp.gain > 0 && rg.outcome.streak >= 1, 'XP + the streak day');
-  { const a = await val(`pstats/${P[1]}/b/sideways-solo/a`); assert.equal(a, G2.live[U[1]].corners, `the best on sideways-solo = the server's replay (${a})`); }
+  { const a = await val(`pstats/${P[1]}/b/sideways-v7/a`); assert.equal(a, G2.live[U[1]].corners, `the best on sideways-v7 = the server's replay (${a})`); }
   assert.equal((await report(U[0], G2, clock + 3000)).status, 'done', 'credited once (the host\'s own report finds it done)');
   // ---- A FORGED NODE (a chunk claiming inputs a minute AHEAD of the clock — a script's run): REFUSED, no board row; the honest two count
   tick(60_000);
@@ -4480,13 +4480,13 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
   { const n = F.nodes[U[2]], ks = Object.keys(n.c).map(Number).sort((a, b) => a - b), k = ks[Math.floor(ks.length / 2)];
     n.c[k] = { ...n.c[k], at: n.c[k].at - 60_000 };
     await ref(`rooms/${code}/sw/${F.matchId}/${U[2]}/c/${k}`).set(n.c[k]); }
-  const best2 = await val(`pstats/${P[2]}/b/sideways-solo/a`);
+  const best2 = await val(`pstats/${P[2]}/b/sideways-v7/a`);
   assert.equal((await report(U[0], F)).status, 'counted', 'the forged match: the host reports — counted for the honest');
   const doneF = await val(`results/${code}_${F.matchId}`);
   assert.ok(doneF.o[P[0]] && doneF.o[P[1]] && !doneF.o[P[0]].skip && !doneF.o[P[1]].skip, 'the honest two credited');
   const o2 = doneF.o[P[2]];
-  assert.ok(!o2 || o2.skip || !(o2.pbs || []).some(x => x.b === 'sideways-solo'), `the forger: no board row (${JSON.stringify(o2 || null).slice(0, 160)})`);
-  assert.equal(await val(`pstats/${P[2]}/b/sideways-solo/a`), best2, 'the forger\'s best unmoved');
+  assert.ok(!o2 || o2.skip || !(o2.pbs || []).some(x => x.b === 'sideways-v7'), `the forger: no board row (${JSON.stringify(o2 || null).slice(0, 160)})`);
+  assert.equal(await val(`pstats/${P[2]}/b/sideways-v7/a`), best2, 'the forger\'s best unmoved');
   const { sidewaysMatch: judge } = await import('../../api/_lib/sideways.js');
   assert.ok(judge({ code, matchId: F.matchId, uids: U, nodes: F.nodes }).game.results[U[2]].bad, 'the judge refused the forged node by name');
   await ref('testSidewaysCounts').set(null);
