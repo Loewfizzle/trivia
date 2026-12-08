@@ -28,17 +28,24 @@ permissions:
   contents: read
 
 jobs:
+  # THE UNIT SHARDS (Dec 7): the suite outgrew one 4-core runner at SIDEWAYS P4C (its seed sweeps + match sims ≈ 40% of the CPU) — five
+  # runs cancelled at the old 10-minute ceiling, the unit suite unread in the cloud since Dec 6. Node's --test-shard deals the files round-robin
+  # in name order, so the four seed files + the two big match files land on different shards. fail-fast off: one red shard never hides the rest.
   unit:
-    name: unit + whole-match simulations
+    name: unit + whole-match simulations (${{ matrix.shard }}/5)
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[ci]') || contains(join(github.event.commits.*.message, ' '), '[ci]') || contains(github.event.head_commit.message, '[harbor]') || contains(join(github.event.commits.*.message, ' '), '[harbor]')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node --test tests/*.test.mjs
+      - run: node --test --test-shard=${{ matrix.shard }}/5 tests/*.test.mjs
 
   integration:
     name: rules + /api + smoke test (emulators, headless Chrome)

@@ -34,7 +34,7 @@ The window scenes: `ONLY=windows,quietbuilding` (the shades after hours + the li
   ~400–600 a day when this ran on every push) only a pass's FINAL push runs it**: a push with **`[ci]`** (a game / app pass) or **`[harbor]`** (a City 2.0
   pass) in one of its commit messages — whatever the push touched, docs-only included (FR6 FIXES A, G5: no path filter on push any more); pull requests and `gh workflow run tests` always run; any other push shows a skipped run (0 minutes; it never
   cancels a full run in flight — a newer full run cancels an older one). The build machine (THE MINI PC, below) runs `node --test tests/*.test.mjs` before every push. Budget
-  ≈ 95–105 billed cloud minutes a pass (THE SPEED PASS — FR6 G8's real count: this workflow ≈ 8–10, the harbor's 15 jobs ≈ 85–95 billed; a re-run costs one job). It runs the unit tests,
+  ≈ 95–105 billed cloud minutes a pass (THE SPEED PASS — FR6 G8's real count: this workflow ≈ 8–10, the harbor's 15 jobs ≈ 85–95 billed; a re-run costs one job). It runs the unit tests (in FIVE parallel shards since Dec 7 — THE UNIT SHARDS: `node --test --test-shard=N/5`; one 4-core runner went past its 10-minute ceiling at SIDEWAYS P4C, the seed sweeps + match sims ≈ 40% of the suite's CPU, and five runs were cancelled unread),
   then the rules tests, the `/api` tests and the smoke test on the emulators with headless Chrome. They run **next to** the Vercel
   deploy, never in front of it; a failure is a red ✗ on the commit (and an email). (Since Oct 27 Vercel itself deploys only a push whose LAST
   commit carries `[harbor]`, `[ci]` or `[deploy]` — `vercel.json#ignoreCommand`, CLAUDE.md → Testing.) The smoke
@@ -826,7 +826,7 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 - **GitHub checks** (unit → rules → /api → smoke, on the emulators) run **only on a pass's FINAL push** (SP6, the owner's CLOUD MINUTES, Oct 27):
   a game / app pass tags that push's commit **`[ci]`**, a City 2.0 pass **`[harbor]`** (which runs both workflows); pull requests + `gh workflow run tests`
   always run; every other push shows a skipped run (0 minutes) — run the unit suite locally before every push. Next to the Vercel deploy, never
-  blocking it. Budget: ≈ 136 billed cloud minutes a pass while PUBLIC (FR7-A's count: tests ≈ 11, the harbor's 15 jobs ≈ 125); once PRIVATE only the tests workflow runs (THE PRIVATE-REPO WORKFLOW — docs/launch.md). Look at `gh run list` after pushing; a red ✗ is a broken main to fix first. Errors from real phones: `/admin`.
+  blocking it. Budget: ≈ 136 billed cloud minutes a pass while PUBLIC (FR7-A's count: tests ≈ 11 — ≈ 25 since THE UNIT SHARDS (Dec 7, five unit jobs, free while PUBLIC) — the harbor's 15 jobs ≈ 125); once PRIVATE only the tests workflow runs (THE PRIVATE-REPO WORKFLOW — docs/launch.md). Look at `gh run list` after pushing; a red ✗ is a broken main to fix first. Errors from real phones: `/admin`.
 - **VERCEL DEPLOYS ONLY TAGGED PUSHES** (the owner's DEPLOYMENT STORAGE, Oct 27: Hobby's 10 GB went at ~300 MB a deploy on every push):
   `vercel.json#ignoreCommand` builds only when the push's **LAST commit message** carries **`[harbor]`**, **`[ci]`** or **`[deploy]`**
   (unlike the GitHub checks, which read every commit of the push) — so a pass makes ONE deployment: its FINAL push carries its tag (as above)
