@@ -452,7 +452,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
   PERFECTS" in gold + "NEW BEST · 1" on an untouched 1-corner run; the lab's own OUT card clips "· BEST STREAK n" at 375
   (`sheets\crash-offroad-night-375.png`); the lab's ghost drives a different run than `playBot` on the same seed (a live page — the
   suites know; a note in the doc); and the shared BOARD at 375 × 667 clips "THIS WEEK" in its segment + wraps THE HOUSE AWAITS NEW NAMES
-  (`sheetsoard-tab.png` — every game's tab; for the city chat). S.
+  (`sheets\board-tab.png` — every game's tab; for the city chat). S.
 - **N18 · Doc drift** — `docs/sideways.md`: "THE ACE 69 % … a great run 26 %" (v8 measured: 56.8 % · 31.1 %; `match-report.js:491-492` the
   same) · THE COPYCAT "± 2" (the code: ± 1) · "`MATCH_RULES` = v5" (v8) · "THE SWITCH is still OFF" (ON) · "rs (`v4`)" + "`LOG_V` 4" (v8 /
   8) · "240 seeds (four skills)" (160) · "the host starts (the owner, while the game is hidden)" · the podium "42 CORNERS · YOU FINISHED

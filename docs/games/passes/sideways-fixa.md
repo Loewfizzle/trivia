@@ -24,10 +24,41 @@ Every probe + log: `Downloads\NEON\sideways-fixa\` (never the repo). SIDEWAYS is
 | **S19** the tests | ✓ | unit cases (above) + `e2e-sideways-match.mjs` PART C (5 refresh · 6 host closed · 7 leave · 8 solo pause · 9 solo refresh) + the lab suite run whole | THE NUMBERS |
 
 ## THE CURVE — v8 → v9 (THE SIM; `Downloads\NEON\sideways-fixa\probes\`)
-{CURVE}
+300 seeds a driver, the fast thumb 200 (`probes\difficulty.mjs`, a run's corners: p10 · p50 · p90 · max; the logs `diff-v8-*.log` → `final-v9-*.log`). THE ACE's lines: 2,000 seeds.
+
+| driver | v8 (from the start) | v9 (from the start) |
+| --- | --- | --- |
+| first-timer | 4 · 11 · 20 · 36 | 4 · 12 · 23 · 35 (stage 2's end: 72 % → 65 % out there; 86 reach stage 3, was 68) |
+| decent | 13 · 26 · 48 · 94 | 12 · 29 · 52 · 84 |
+| great | 19 · 48 · 92 · 177 | 21 · 49 · 100 · 185 (out in stages 10 – 14: 18 · 35 · 45 · 36 · 71 %) |
+| fast thumb (the inside line) | 20 · 50 · 102 · 177 | 21 · 57 · 120 · 253 (out in stages 10 – 16: 24 · 25 · 17 · 40 · 33 · 50 · 75 %) |
+
+- **From stage 10** (`FROM=9`, the fast thumb, out % a stage): v8 (the road stopped climbing) 28 · 32 · 32 · 30 · 28 · 12 · 27 · 27 — flat; v9 23 · 25 · 27 · 31 · 22 · 37 · 41 · 35 · 45 — it keeps climbing.
+- **THE ACE** (the fairness line — every road can be driven): from the start 1,999 / 2,000 (seed 840: a named escape, chain 1); on the HARDEST road (stage 21, `FROM=20`) 1,997 / 2,000 (944 chain 12 · 1021 a car, chain 146 · 1180 chain 61 — each named); 15 minutes × 60 seeds never out (453 · 458 · 465 corners, stage 40, 49 % PERFECT).
+- **The tables tried** (`probes\`): v9 at 1.15× the own circle on the late corners = 63 / 2,000 ace outs on the hardest road (too mean); 1.25× alone = safe but flat; **blendE** (1.25× the circle + the full traffic + link + hairpin steps) = the ace safe + the climb kept. The stage-2 step +4.0 → +3.0 m/s (the owner's call).
 
 ## THE NUMBERS (local, the Beelink, fresh emulators + serve.mjs --emu)
-{NUMBERS}
+Every log: `Downloads\NEON\sideways-fixa\logs\`.
+
+| suite | result |
+| --- | --- |
+| unit (`node --test tests/*.test.mjs`) | **3,454 / 3,454** (the final run, a quiet machine) |
+| e2e-sideways (FAST) | 32 / 32 |
+| e2e-sideways-match | 86 / 86 (parts A + B) · **PART C 34 / 34** (5 refresh: Bob stranded, his end from the node · 6 the host's tab closed: the new host in 10.3 s, the podium 2.5 s after the last car — **45.8 s after the close, was 70.2** · 7 leave: the end written at 0.3 s, the podium 2.0 s after the out · 8 solo pause: the judge's 49 corners + 2 holds = the podium · 9 solo refresh: the podium already there with the judge's number) |
+| e2e-sideways-rematch | 26 / 26 |
+| sideways-match (the bot room) | 31 / 31 + the cap 5 / 5 |
+| sideways-cross (v9) | 19 / 19 |
+| e2e-freefall (FAST) | 64 / 64 |
+| e2e-freefall-match (FAST) | 130 / 130 — the first run 129 / 130: match 2's two test phones landed the SAME red on the SAME tick (42, tick 2,340) and the server's COPYCAT refused one 'copy' (its own rule — the host can't know it); the check now reads `sameHonest` + names the copy, like the 8-phone check (proof clock: every row agreed) |
+| e2e-endboard | 384 / 384 |
+| smoke (SIDEWAYS + FREEFALL) · smoke (whole) | 31 / 31 · 36 / 36 |
+| THE CLOUD JOB'S LIST, one suite at a time on fresh emulators, each with a timeout | rules 122 / 122 · /api 87 / 87 · progression 10 · sightings 7 · lab 2 · vault-2b 3 · vault-2c 3 · daily-module 24 · password 11 · coastclear 17 · friends 11 · holdem-server 21 · smoke 36 / 36 · conn 21 / 21 · presence 13 / 13 — all green, none hung (the first try's hang was the local wrapper: a serve.mjs it started in the background held `emulators:exec` open after every suite had passed) |
+| the lab suite, whole (`sideways-lab.mjs`) | **961 / 964** — the 3 reds are the review's own stale lines, word for word (TWO THUMBS' test driver turns right once on seed 11 · FX's PERFECT-flash timing × 2 — untouched since P5); the review's other 8 stale reds green in this run (WORLD's line, NEON, FX gear / scrape) |
+| **SPEED on v9's hardest road** (`?from=20`, stage 21, 40.5 m/s, @3, 4× CPU) | **60.0 fps** day + night, box + model — 0 of 1,172 frames over 20 ms each; 45 / 35 draw calls (lines 50 / 44); ZERO GARBAGE (1.4 – 1.9 MB in 20 s, no collection); STUTTERS 0 of 4,517; FX SPEED 0 of 1,542 |
 
 ## OPEN FOR BEN
-{OPEN}
+- **THE SIGNATURE, after a week of real runs** (`/admin → Held runs → SIDEWAYS SIGNATURES`): whether ACE-AGREE ≥ 40 % / ACE-WANT ≥ 80 % ever becomes a hold. Logged only — nothing is enforced (the owner's call).
+- **S17 on an iPhone**: the match clock's re-anchor after a lock is proven in Chromium (a hidden page) only — lock a real phone mid-match once.
+- **The held list** (`/admin`): any 600+ run waits for your RELEASE (its match win already kept).
+- **Stages 10 – 12** sit near v8's line for a strong player (the climb is gentle there by design); the lucky fast thumb's best of 200 grew 177 → 253 corners — if real players find the late road too kind, `tuning.js` STAGES rows 10 – 21 are the dial.
+- **FIX B** next (the day road + edge, the solo victory sting, WATCH's moments …), then **THE COP CHASE**.

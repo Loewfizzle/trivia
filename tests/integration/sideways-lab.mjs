@@ -1829,11 +1829,11 @@ if (want('streak')) {
 }
 
 if (want('speed')) {
-  // the hardest road (?from=8: the table's last stage), a ghost driving, 390 × 844 @3 — FULL SHARPNESS, pinned (?tier=2: the canvas at 3×,
+  // the hardest road (?from=20: v9's last stage — SIDEWAYS FIX A, THE CURVE KEEPS CLIMBING; v8's was ?from=8), a ghost driving, 390 × 844 @3 — FULL SHARPNESS, pinned (?tier=2: the canvas at 3×,
   // the soft pass at 1.5×) — a 4× CPU throttle
   const rows = [];
   for (const [l, car] of [['night', ''], ['day', ''], ['night', '&car=box'], ['day', '&car=box']]) {
-    const t = await open(`seed=3&bot=ace&from=8&tier=2&look=${l}${car}${process.env.SPEED_Q || ""}`, { dpr: 3 });
+    const t = await open(`seed=3&bot=ace&from=20&tier=2&look=${l}${car}${process.env.SPEED_Q || ""}`, { dpr: 3 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 120") && await t.p.evaluate(() => window.__sw.view.info().dpr === 3), `SPEED (${l}${car ? ' · box' : ''}): a ghost on the hardest road, the canvas at 3×`);
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await t.cdp.send('HeapProfiler.enable'); await t.cdp.send('HeapProfiler.collectGarbage');
@@ -2087,7 +2087,7 @@ if (want('alloc')) {
   // engine: what the guard counts, charged to the code that made it.
   const S = Number(process.env.ALLOC_S) || 15;
   for (const l of ['night', 'day']) {
-    const t = await open(`seed=3&bot=ace&from=8&tier=2&look=${l}`, { dpr: 3 });
+    const t = await open(`seed=3&bot=ace&from=20&tier=2&look=${l}`, { dpr: 3 });   // (v9's hardest road — FIX A)
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 240"), `ALLOC (${l}): a ghost on the hardest road`);
     // (P3B — WITH THE SOUND ON: a real tap unlocks the shared audio — the engine, the screech, every backfire + corner are sounding)
     await touch(t.cdp, 'touchStart', 195, 500); await sleep(60); await touch(t.cdp, 'touchEnd');

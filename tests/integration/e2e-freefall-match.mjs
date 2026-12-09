@@ -466,7 +466,8 @@ async function partA() {
   await hand(pages[0], 'red');
   await onPodium(R(4), 90000, 'match 2\'s podium');
   const J2 = await judged(code, m2, ids());
-  ok(J2.same && J2.sorted, `match 2's podium = THE JUDGE's replay of each node; the server agrees (${J2.line})`);
+  // (two test phones that land the SAME red on the SAME tick are one hand to THE COPYCAT — the server's alone; named, never a red: SIDEWAYS FIX A)
+  ok(J2.sameHonest && J2.sorted, `match 2's podium = THE JUDGE's replay of each node; the server agrees (${J2.line})${J2.copies.length ? ` — ${J2.copies.map(u => NAMES[uids.indexOf(u)]).join(', ')} refused 'copy' by the server's COPYCAT (the test phones' hands met)` : ''}`);
   const rb = J2.fin.results[uids[1]], rc = J2.fin.results[uids[2]], sb2 = J2.srv.game ? J2.srv.game.results[uids[1]] : {};
   ok(!rb.bad && !sb2.bad && rb.f >= bStg.floor, `THE DROPPED SIGNAL was not held against BOB: his run is judged ${rb.cut || sb2.cut ? `CUT (${JSON.stringify(sb2.cut || rb.cut)})` : 'HONEST, in full'} — floor ${rb.f}, ${rb.w} (the host's row + the strict server's)`);
   note(`the signal drop: BOB's row ${rb.cut || sb2.cut ? 'was CUT' : 'counts in full — no cut'} (host: ${JSON.stringify(rb)} · server: ${JSON.stringify(sb2)})`);
