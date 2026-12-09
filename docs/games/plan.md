@@ -1407,3 +1407,20 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - **A NEW RULE SET v10** (jumps). The board is NOT reset now — 7B (THE COP CHASE) ends with ONE fresh board; until then v10 runs rank, older
   sets are paid, never ranked (as Fix A).
 - The pass: `docs/games/passes/sideways-p7a.md`. **Next:** 7B — THE COP CHASE, then ONE fresh board.
+
+## SIDEWAYS — 7B: THE COP CHASE (Dec 9)
+- **7A: live (v10).** The owner: "I don't really like that camera pullback" → the jump's run-up camera move goes; the jump stays fair through
+  THE LANE CALL (glowing arrows painted in the ramp's lane + a small JUMP marker at the screen's top edge over that lane) inside the normal
+  drive camera. THE SEE LINE for a jump = the first ARROW in view (≥ 1.5 s before the ramp at every speed).
+- **THE COP CHASE** (players asked for it; the owner's picks): from stage 3, when you pass a cop car it may light up (seeded — the same for
+  everyone on the road; judged): a WHOOP, then the SIREN. AT MOST ONE chase a stage, and a stage has a chase OR a jump, never both (7A: a run's
+  first eligible stage gets a jump, later stages one half the time — the chase uses stages without one). He's visible BEHIND you, lights
+  flashing, + a red / blue glow along the screen's bottom edge that grows as he closes. He GAINS slowly all the time; each PERFECT + each NEAR
+  MISS pushes him back; a barrier SCRAPE lets him jump closer. He CATCHES you = OUT "BUSTED". Reach the next bridge = he gives up: "ESCAPED!" +
+  HOT STREAK +3; the score stays CORNERS. He drives THROUGH traffic (no crashes for him). FAIR: a decent driver escapes most chases, a
+  first-timer struggles (THE SIM proves it); no chase starts in a gate's clear stretch or right before a hairpin. A match: the same cops light
+  up for everyone, each player their own chase; ghosts' cops show faint. Sound: the whoop as he lights up, the siren loop during, the music
+  ducks a little, the siren fades on an escape.
+- **THE FRESH BOARD:** with THE COP CHASE in, the rules are final for now → rule set v11 and ONE FRESH BOARD (only v11 ranks; older rows
+  hidden, never deleted; XP + streaks earned stay) — the way P6 did it.
+- The pass: `docs/games/passes/sideways-p7b.md`.
