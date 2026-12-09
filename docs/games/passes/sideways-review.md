@@ -49,7 +49,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 
 ## MUST FIX
 
-### M1 · THE HOLD holds back about a THIRD of an honest strong player's runs, takes their MATCH WIN away — and lets a script through
+### M1 · THE HOLD holds back about a THIRD of an honest strong player's runs, takes their MATCH WIN away — and lets a script through  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** the server holds a run with 50 %+ of 30+ corners PERFECT (`SW_HOLD`): XP paid, **no board row, no AVG, not a counted play**, the end
   screen says YOUR SCORE IS BEING CHECKED until /admin releases it. The line was set in P4A on bots that hold the MIDDLE of the road ("THE ACE
   69 % … a great player 26 %"). P6B then showed how a real strong thumb drives: the tight INSIDE line — and the inside line is exactly what
@@ -91,7 +92,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
   real thumb has been measured (the great bot's ACE-WANT reaches 0.78).
 - **Size:** S (the clause) + M (the new rule, its tests).
 
-### M2 · A SEAT IS A PLAY in SIDEWAYS — an idle phone in the room counts as a real second player
+### M2 · A SEAT IS A PLAY in SIDEWAYS — an idle phone in the room counts as a real second player  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** PLAYED = cleared a corner (`SW_PLAYED_CORNERS` 1 — "a car that never reached its first corner is no play"). But **a car nobody
   steers clears its first corner on every seed**: the gentle opening carries it through, then it is out at 3.4 s. And in a match every phone
   writes its GO by itself in the count (no tap). So a second account's phone lying in the room = a judged run of 1 corner = a second verified
@@ -125,7 +127,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 
 ## SHOULD FIX
 
-### S1 · THE DIFFICULTY stops climbing at stage 9 — a strong thumb is no longer challenged after ≈ 2:40 (≈ 75 – 80 corners)
+### S1 · THE DIFFICULTY stops climbing at stage 9 — a strong thumb is no longer challenged after ≈ 2:40 (≈ 75 – 80 corners)  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** the table's last row is every stage after it, for ever, and the rows before it have almost stopped moving: 25.2 · 29.2 · 32.0 ·
   34.0 · 35.2 · 36.0 · 36.4 · 36.7 · **36.9 m/s** (the GEAR UPs: +4.0 · +2.8 · +2.0 · +1.2 · +0.8 · +0.4 · +0.3 · +0.2 · then **+0**). From
   stage 6 to "for ever" the speed rises 2.5 % in all; the deck, the traffic gap (`tg` 69 → 68) and the pairs (4 → 5 %) are flat too. Of the
@@ -173,7 +176,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
   the corner block, STREAK white-hot with an orange edge. All view-only (no rule set).
 - **Size:** M.
 
-### S3 · A closed tab, a dead phone or a locked phone holds the podium ≈ 70 s after the LAST car is out — for a car the judge's own replay has out in a second
+### S3 · A closed tab, a dead phone or a locked phone holds the podium ≈ 70 s after the LAST car is out — for a car the judge's own replay has out in a second  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** the host ends the match when every node has its `e` or has been silent 18 s (+ 75 s once presence says offline). Measured
   (this pass's emulator probe, three players, the host's tab closed 8 s in): a new host after 10.3 s · the others drove on and were both
   out 22.9 s after the close · **"WAITING FOR ALICE · NO SIGNAL" for another 70.2 s** · then the podium — where ALICE's row is 4 corners,
@@ -202,7 +206,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
   writes the near-miss fields to 0. (The same "adopt quietly" closes N4's lost-context replay.)
 - **Size:** S.
 
-### S5 · WATCH THE LEADER parks on a dead phone, and TAP FOR THE NEXT cycles through dead phones (FREEFALL S7, still here)
+### S5 · WATCH THE LEADER parks on a dead phone, and TAP FOR THE NEXT cycles through dead phones (FREEFALL S7, still here)  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** a row's `gone` is `lost && done`, but `lost` is only ever true while `!done` — so `gone` is never true. `follow()` keeps the
   watched car while `!over && !gone`: a phone that died mid-run never becomes `over` on this screen; `nextFollow` filters on the same flag.
 - **Where:** `js/games/sideways/stage.js:860` (`x.gone = r.G.lost && r.G.done`) · `js/games/sideways/ghosts.js:175` (`G.lost = !over &&
@@ -212,7 +217,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Fix:** `stay` only while `!over && !lost`; `nextFollow` skips lost rows while a live one exists.
 - **Size:** S.
 
-### S6 · A refresh (or an iOS page kill) in the middle of a SOLO run puts the player back on TAP TO DRIVE — and the tap plays a throwaway run
+### S6 · A refresh (or an iOS page kill) in the middle of a SOLO run puts the player back on TAP TO DRIVE — and the tap plays a throwaway run  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** a match has `strand` (the run ends where its node stands, then the phone watches — probed: it works). Solo has no such path.
   Probed on the emulators: reloaded at tick 692, 6 corners in → the title, HOLD TO DRIFT · TAP TO DRIVE, as if nothing had been driven ·
   the node still holds its GO + 33 chunks and no end · the tap starts a second run that says **"NOT COUNTED — NO LINE TO THE BOARD"**
@@ -224,7 +230,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
   node and let the podium come ("YOUR RUN ENDED WHEN THE PAGE CLOSED · n CORNERS").
 - **Size:** S.
 
-### S7 · A run that is NOT COUNTED, cut or refused says so nowhere on the end screen — and SHARE still offers its card
+### S7 · A run that is NOT COUNTED, cut or refused says so nowhere on the end screen — and SHARE still offers its card  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** four silent cases. (a) An unproven SOLO run (no GO: offline at the tap, a second tab, a refused node) has no row → the podium
   reads **"THE RUN IS OVER · 0 CORNERS"** although the player drove, say, 30; only the small line during the run said NOT COUNTED. (b) SHARE
   stays on for it (`shareOk` blocks only a MATCH's unproven + a `bad` row): **"0 CORNERS · NEW BEST"** over that run's hero frame. (c) A run
@@ -240,7 +247,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
   refusal ("NOT ON THE BOARD — <why>"); `shareOk` false when the row has no `go` or 0 corners.
 - **Size:** S.
 
-### S8 · THE THUMB can only wrong an honest player: ONE second of 11 taps voids the whole run
+### S8 · THE THUMB can only wrong an honest player: ONE second of 11 taps voids the whole run  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** the judge refuses a log with more than 20 input changes in any second (`'thumb'` → the row is 0 corners, no board, nothing
   said: S7). The phone itself applies no such cap. Every press and every lift is a change, so 11 taps in a second — a nervous drum on a
   straight, two thumbs alternating — is 22. No script needs it: every simulated driver, the ace included, stays at 10 – 11 changes in its
@@ -253,7 +261,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
   set (it rides with S1's). Until then: a `'thumb'` run is CUT at the burst, not voided.
 - **Size:** S – M. (How often a real player drums that fast is not measured.)
 
-### S9 · Slow motion at the END of a run is taken whole — in a match whenever the burst arrives as ONE chunk (FREEFALL S4, both games)
+### S9 · Slow motion at the END of a run is taken whole — in a match whenever the burst arrives as ONE chunk (FREEFALL S4, both games)  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** the end-burst rule cuts at a CHUNK's first event; a held-back stretch sent as a single chunk has no cut point inside it. Probed
   through the real match judge: the last 30 s of a run sent 40 s late in one chunk (30 s of game over 70 s of wall time = 2.3× slow) →
   `ok — 46 corners · nothing cut` (the car had 32 when it went silent); the same in 15 chunks → `CUT`. 12 s at 6× the same. SOLO has no
@@ -265,7 +274,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
   inside a silence longer than the bound; give solo a bound (30 s).
 - **Size:** S (the shared file: FREEFALL's tests too).
 
-### S10 · `rs` is the phone's own word and v7 still RANKS — the easier road for a fast thumb is one string away
+### S10 · `rs` is the phone's own word and v7 still RANKS — the easier road for a fast thumb is one string away  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** v7 + v8 rank together on `sideways-v7` (P6B's brief), and a node names its own rule set. v7 is the road P6B fixed because a
   thumb ahead of the pace met an EMPTY late road: for the inside-line driver v7 has the longer tail (100 seeds: v8 p90 101 · max 156 —
   v7 p90 134 · max 211). A modified client — or simply a tab left open since before Dec 8 — ranks on it. (v6 / v5 / v4 are paid and
@@ -326,7 +336,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Fix:** FREEFALL's 3 s plain list.
 - **Size:** S.
 
-### S16 · A non-participant in a SOLO-mode room can drive a run nobody counts — and ends stuck on the crashed car (FREEFALL S8, still here)
+### S16 · A non-participant in a SOLO-mode room can drive a run nobody counts — and ends stuck on the crashed car (FREEFALL S8, still here)  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** in a room of two where only the host was online at the start the game is in solo mode. The solo `sync` never asks `mine(g)`: a
   friend who comes back sees TAP TO DRIVE, the tap's GO is refused by the rules (rightly), `refused()` reports "re-publish
   database.rules.json" to /admin's errors, the friend drives an unproven run inside the owner's; at its end only `isHost() && mine(g)`
@@ -336,7 +347,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Fix:** `!mine(g)` in solo → no GO, "PLAYING — WAIT FOR THE REMATCH"; an unproven end on a non-host → the console's `quit`.
 - **Size:** S.
 
-### S17 · The match clock is anchored ONCE to `performance.now()` (SUSPECTED — a real iPhone only; FREEFALL has the fix)
+### S17 · The match clock is anchored ONCE to `performance.now()` (SUSPECTED — a real iPhone only; FREEFALL has the fix)  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** tick 0 is set at the match's adoption and never re-anchored when the page comes back (`show()` only clears the frame clock). If
   iOS does not advance the page clock while locked, the car is alive where it was (a free pause in a match), the cap clock + the ghosts are
   late by the sleep, and the judge cuts the run. Headless Chromium keeps the clock running, so the E2E's lock case cannot show it.
@@ -357,7 +369,8 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Fix:** `export const liveTrees = ['runs'];` (the ghosts + `logFromChunks` already take the incremental shape) + memoise `startOf`.
 - **Size:** S.
 
-### S19 · The match's four ugliest moments have no test: a solo pause, a refresh, a closed host tab, a leave
+### S19 · The match's four ugliest moments have no test: a solo pause, a refresh, a closed host tab, a leave  
+**→ ✓ FIX A (Dec 9 — `docs/games/passes/sideways-fixa.md`).**
 - **What:** `e2e-sideways-match.mjs` covers the start, a lock, a signal drop, a late joiner, 8 players; `e2e-sideways.mjs` the solo run and
   the switch. FREEFALL's suites also had a host change, a refresh and a leave; SIDEWAYS's have none of them, nor the solo HOLD (PAUSED ·
   3 · 2 · 1 · three a run). This pass probed all six by hand (`probe-match.mjs` — the table in THE NUMBERS): four are right, two are S3 +

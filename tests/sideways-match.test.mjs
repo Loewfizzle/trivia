@@ -30,7 +30,7 @@ test('THE START + THE CAP: THE FIRST GO picks the seed + tick 0 for everyone; 4:
   assert.deepEqual(S, { g0: G0, playAt: G0 + GO_LEAD_MS, seed: seedOf(CODE, MATCH, G0), rs: RULES });
   assert.equal(capAt({ playAt: 0 }), 240000);
   assert.ok(END_GRACE_MS > CLOCK.behind * MS, 'the cap\'s grace is longer than the judge\'s own lateness (FREEFALL F4B\'s END_GRACE lesson)');
-  assert.equal(RULES, `v${LOG_V}`); assert.equal(RULES, 'v8');
+  assert.equal(RULES, `v${LOG_V}`); assert.equal(RULES, 'v9');
 });
 
 test('THE RANKING (the owner): CORNERS, a tie → the EARLIER tick that reached that count; the perfects are shown, never ranked', () => {
@@ -76,15 +76,15 @@ test('THE RULE SETS: a V4 node is judged by ITS OWN table (the straighten on); a
   assert.notEqual(replay(seed, B4.log, RULE_SETS.v4).hash, replay(seed, B4.log, RULE_SETS.v7).hash, 'the version is in the hash: a V4 run is never a V7 one');
   { const a = replay(seed, [], RULE_SETS.v5, undefined, 60), b = replay(seed, [], RULE_SETS.v7, undefined, 60); assert.ok(a.ok && b.ok && a.hash !== b.hash, 'P4C · P6: nor a V5 one a V7 one (the version is in the hash from tick 0)'); }
   assert.equal(judgeMatch({ seed, node: n4, playAt: G0 + GO_LEAD_MS, rules: 'v5' }).why, 'rules', 'a match\'s nodes all name the match\'s set');
-  assert.equal(judgeMatch({ seed, node: { ...n4, rs: 'v9' }, playAt: G0 + GO_LEAD_MS }).why, 'rules');
+  assert.equal(judgeMatch({ seed, node: { ...n4, rs: 'v10' }, playAt: G0 + GO_LEAD_MS }).why, 'rules');
 });
 
 test('THE GHOSTS: fed chunk by chunk as the room holds them — the drawn car at most ONE corner off the real one (P4C: TWO on a rare S-bend sample), never OUT before their own `e`, the confirmed car = the judge', () => {
   let samples = 0, worst = 0, two = 0;
   for (let r = 0; r < 12; r++) {
     const seed = seedOf(CODE, `g${r}`, G0 + r), sim = createSim(seed, 7, { cap: 90 * TICK_HZ });
-    const C = createRun(); resetRun(C, seed, RULE_SETS.v8);
-    const G = sim.runs.map(() => createGhost(seed, RULE_SETS.v8)), truth = sim.runs.map(B => { const R = createRun(); resetRun(R, seed, RULE_SETS.v8); return R; });
+    const C = createRun(); resetRun(C, seed, RULE_SETS[RULES]);
+    const G = sim.runs.map(() => createGhost(seed, RULE_SETS[RULES])), truth = sim.runs.map(B => { const R = createRun(); resetRun(R, seed, RULE_SETS[RULES]); return R; });
     const ev = sim.runs.map(B => B.log);
     let t = 0;
     for (; t < 92 * TICK_HZ; t++) {
@@ -110,8 +110,8 @@ import { tick as importTick } from '../js/games/sideways/engine.js';
 
 test('WATCH THE LEADER: an EXACT playback WATCH_DELAY ticks behind — tick for tick the bot\'s own car; a tap = the next; the leader first', () => {
   const seed = seedOf(CODE, 'w', G0), sim = createSim(seed, 3, { skills: ['great', 'great', 'decent'] });
-  const C = createRun(); resetRun(C, seed, RULE_SETS.v8);
-  const G = createGhost(seed, RULE_SETS.v8), B = sim.runs[0], R = createRun(); resetRun(R, seed, RULE_SETS.v8);
+  const C = createRun(); resetRun(C, seed, RULE_SETS[RULES]);
+  const G = createGhost(seed, RULE_SETS[RULES]), B = sim.runs[0], R = createRun(); resetRun(R, seed, RULE_SETS[RULES]);
   let checked = 0;
   for (let t = 0; t < 60 * TICK_HZ && R.car.st === 0; t++) {
     feedGhost(G, sim.reveal(t)[B.uid]);
@@ -203,4 +203,29 @@ test('A SEAT IS NOT A PLAY in a MATCH (FIX A — M2): a phone that only wrote it
   assert.ok(M.game, M.why);
   assert.ok(M.game.results.idle.c <= 1 && M.game.results.idle.m === 0, `the idle car: ${JSON.stringify(M.game.results.idle)}`);
   assert.deepEqual(M.played, [real.uid], 'only the player who steered PLAYED — the room pays as a run alone (A RUN ALONE IN A ROOM)');
+});
+
+test('WATCH THE LEADER never parks on a dead phone (FIX A — S5): a LOST leader is left for a live car; TAP FOR THE NEXT skips lost phones while a live one is left', () => {
+  const rows = [{ uid: 'a', corners: 30, over: false, lost: true, gone: false }, { uid: 'b', corners: 12, over: false, lost: false, gone: false }, { uid: 'c', corners: 20, over: true, lost: false, gone: false }, { uid: 'me', corners: 5, over: true, me: true }];
+  assert.equal(follow(rows, 'a'), 'b', 'the watched leader went silent: the live car');
+  assert.equal(follow(rows), 'b');
+  assert.equal(nextFollow(rows, 'b'), 'b', 'the only live car stays the next');
+  assert.equal(nextFollow(rows.map(r => (r.uid === 'b' ? { ...r, over: true } : r)), 'b'), 'a', 'nobody live: the lost one is still shown before the finished');
+});
+
+test('A CLOSED TAB NEVER HOLDS THE PODIUM (FIX A — S3): a silent node is ended at its OWN replayed out + the judge\'s allowances (≈ 30 s after its last word, not 93); a live node never; the server\'s live list agrees', async () => {
+  const { endedFor, silentOutAt, liveOf, SILENT_MS, IDLE_OUT_MS, DROP_WAIT_MS } = await import('../js/games/sideways/match.js');
+  const seed = seedOf(CODE, 'cl1', G0), sim = createSim(seed, 2, { skills: ['decent', 'decent'], cap: 120 * TICK_HZ }), playAt = G0 + GO_LEAD_MS;
+  const B = sim.runs[0], cutT = 20 * TICK_HZ, node = { go: G0, rs: RULES, c: {} };
+  B.chunks.filter(k => k.at <= cutT).forEach((k, i) => { node.c[i] = { s: k.s, at: Math.round(playAt + k.at * MS) }; });
+  const last = Math.max(...Object.values(node.c).map(k => k.at)), game = { mode: 'match', matchId: 'cl1', seed, playAt, g0: G0, rs: RULES, phase: 'play' };
+  const outAt = silentOutAt({ seed, playAt, rs: RULES }, node);
+  assert.ok(outAt != null && outAt - last < 40000 && outAt - last > 20000, `the silent car's end ${((outAt - last) / 1000).toFixed(1)} s after its last word`);
+  assert.equal(endedFor(game, node, last + SILENT_MS - 1, false), false, 'not before the silence');
+  assert.equal(endedFor(game, node, outAt - 1, false), false, 'not before its replayed out + the allowances');
+  assert.equal(endedFor(game, node, outAt, false), true, 'ended there — offline or not');
+  assert.ok(outAt < last + IDLE_OUT_MS + DROP_WAIT_MS - 50000, 'long before the old 93 s');
+  const tree = { [B.uid]: node, b: { go: G0 + 5, rs: RULES, c: {} } };
+  const L = liveOf({ code: CODE, matchId: 'cl1', tree, now: outAt + 1, online: { [B.uid]: false, b: true } });
+  assert.ok(!L.uids.includes(B.uid), `the server's live list lets the silent car go (${JSON.stringify(L)})`);
 });

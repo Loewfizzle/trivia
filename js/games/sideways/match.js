@@ -5,7 +5,7 @@
 // perfects are shown, never ranked.
 import { CALL_MS, callBonus } from '../../core/playlist.js';
 import { TICK_HZ, MATCH_CAP_TICKS } from './tuning.js';
-import { RULES, MATCH_RULES_OK } from './proof.js';
+import { RULES, MATCH_RULES_OK, judgeMatch, CLOCK, END_BURST_MS } from './proof.js';
 import { seedOf, gameStandings } from './logic.js';
 import { firstGo, inMatch, fullDraw, liveGoers, onTime, GO_WINDOW_MS } from '../../core/proof.js';
 
@@ -68,8 +68,30 @@ export function lastSeen(game, node) {
   if (c) { let hi = -1; for (const k of Object.keys(c)) { const i = Number(k); if (i > hi) hi = i; } const v = hi >= 0 ? c[hi] : null; if (v && v.at > at) at = v.at; }
   return at;
 }
-/** has this player's run ended, as far as the room can tell? their own `e` — or a silence long enough (online: 18 s · offline: + 75 s) */
-export const endedFor = (game, node, now, online) => !!(node && node.e) || noRunFor(game, node, now) || now >= lastSeen(game, node) + IDLE_OUT_MS + (online ? 0 : DROP_WAIT_MS);
+/**
+ * FIX A — the review's S3: A SILENT CAR IS OUT AT ITS OWN REPLAYED OUT. Unlike FREEFALL's ball, a SIDEWAYS car nobody steers is surely off
+ * the road within seconds — and the judge plays a silent node to exactly that out (its last input held). A node silent ≥ SILENT_MS (a closed
+ * tab, a dead or locked phone) is ended once `now` is past that out's wall time + the judge's own allowances (CLOCK.behind 8 s + the
+ * end-burst 20 s — a phone that comes back later is CUT there by the judge, and the podium re-scored: director.js#rescore) — about 30 s after
+ * its last word, never 93 (the 18 s idle + the 75 s offline wait stay as the outer bound). A capped / refused replay: no such end.
+ * PURE; memoised per node object (the mirror hands a new object when the node changes).
+ */
+export const SILENT_MS = 8000;
+const outMemo = new WeakMap();
+export function silentOutAt(S, node) {
+  if (!node || typeof node !== 'object' || !S || !(S.playAt > 0) || !S.seed) return null;
+  const k = `${S.seed}:${S.playAt}:${S.rs || ''}`, m = outMemo.get(node);
+  if (m && m.k === k) return m.at;
+  const v = judgeMatch({ seed: S.seed, node, playAt: S.playAt, mirror: true, rules: S.rs || null });
+  const at = v.ok && v.cause !== 'cap' ? S.playAt + Math.ceil(v.outTick * 1000 / TICK_HZ) + CLOCK.behind * 1000 / TICK_HZ + END_BURST_MS : null;
+  outMemo.set(node, { k, at });
+  return at;
+}
+const silentOut = (S, node, now, seen) => now >= seen + SILENT_MS && (a => a != null && now >= a)(silentOutAt(S, node));
+/** has this player's run ended, as far as the room can tell? their own `e` — or a silence long enough (online: 18 s · offline: + 75 s) —
+ *  or (FIX A — S3) a silence past the car's own replayed out */
+export const endedFor = (game, node, now, online) => !!(node && node.e) || noRunFor(game, node, now) || now >= lastSeen(game, node) + IDLE_OUT_MS + (online ? 0 : DROP_WAIT_MS)
+  || (!!game && !game.unproven && !!(node && Number(node.go) > 0) && silentOut({ seed: game.seed, playAt: game.playAt, rs: game.rs || null }, node, now, lastSeen(game, node)));
 /** a phone with NO ON-TIME GO can never have a run: the room stops waiting for it this long after THE FIRST GO's window */
 export const NO_GO_END_MS = 3000;
 export const noRunFor = (game, node, now) => game.g0 > 0 && !onTime(node, game.g0) && now >= game.g0 + GO_WINDOW_MS + NO_GO_END_MS;
@@ -78,7 +100,14 @@ export const noRunFor = (game, node, now) => game.g0 > 0 && !onTime(node, game.g
 export function liveOf({ code, matchId, tree, now, online = null }) {
   const S = tree ? matchStart(code, matchId, tree) : null;
   if (!S) return { uids: [], until: 0 };
-  return liveGoers(tree, { now, online, playAt: S.playAt, capAt: capAt({ playAt: S.playAt }), idleMs: IDLE_OUT_MS, dropMs: DROP_WAIT_MS, graceMs: END_GRACE_MS });
+  const L = liveGoers(tree, { now, online, playAt: S.playAt, capAt: capAt({ playAt: S.playAt }), idleMs: IDLE_OUT_MS, dropMs: DROP_WAIT_MS, graceMs: END_GRACE_MS });
+  // (FIX A — S3: the server + the podium's wait end a silent car at its own replayed out too — the count follows the podium, never 70 s later)
+  const game = { playAt: S.playAt };
+  const uids = L.uids.filter(u => !silentOut(S, tree[u], now, lastSeen(game, tree[u])));
+  if (uids.length === L.uids.length) return L;
+  let until = 0;
+  for (const u of uids) { const end = Math.min(capAt(game) + END_GRACE_MS, lastSeen(game, tree[u]) + IDLE_OUT_MS + (online && !online[u] ? DROP_WAIT_MS : 0)); if (!until || end < until) until = end; }
+  return { uids, until };
 }
 
 /**

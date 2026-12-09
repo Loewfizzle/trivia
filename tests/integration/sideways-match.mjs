@@ -16,6 +16,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRun, resetRun, tick } from '../../js/games/sideways/engine.js';
 import { RULE_SETS } from '../../js/games/sideways/tuning.js';
+import { RULES } from '../../js/games/sideways/proof.js';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
 const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null;
@@ -42,7 +43,7 @@ const touch = (cdp, type, x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', 
 const RS = q => `window.__swBots && window.__swBots.state()${q}`;
 /** the bots' truth (their own runs, replayed in Node) → corners at a tick */
 function truthOf(seed, runs) {
-  const R = runs.map(r => { const x = createRun(); resetRun(x, seed, RULE_SETS.v8); return { x, log: r.log, i: 0, uid: r.uid }; });
+  const R = runs.map(r => { const x = createRun(); resetRun(x, seed, RULE_SETS[RULES]); return { x, log: r.log, i: 0, uid: r.uid }; });
   return t => R.map(o => { while (o.x.car.st === 0 && o.x.car.t < t) { let inp = o.x.car.inp; while (o.i < o.log.length && (o.log[o.i] >> 2) <= o.x.car.t + 1) { inp = o.log[o.i] & 3; o.i++; } tick(o.x, inp); } return { uid: o.uid, corners: o.x.car.corners, out: o.x.car.st !== 0 }; });
 }
 

@@ -25,7 +25,7 @@ export const verifyRun = ({ code, matchId, node } = {}) => judgeSolo({ code, mat
 /** the result row a report reads: { c: corners, p: perfects, t: the out tick, w: the cause, d: metres, g: GEAR UPs, m: the input changes the
  *  judge kept (FIX A — M2: PLAYED = logic.js#swPlayed), h?, cut? } · a refused run = no corners */
 /** (P6 — A FRESH BOARD: a run judged on an OLDER rule set than this deploy's carries `old` — match-report.js#sidewaysExtra pays it, never ranks it.
- *   P6B: "older" = not RANKED — a v7 run (P6's deploy) still ranks beside v8: the board is NOT reset) */
+ *   P6B: "older" = not RANKED — a v7 run (P6's deploy) ranked beside v8 · FIX A (S10): only v9 ranks — a v8 / v7 node is paid, never ranked) */
 export const serverRow = v => (v && v.ok
   ? { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, d: v.distance, g: v.stage, m: v.moves, ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}), ...(v.rules && !RANKED.includes(v.rules) ? { old: String(v.rules).slice(0, 4) } : {}) }
   : { c: 0, p: 0, t: 0, w: '', bad: String((v && v.why) || 'refused').slice(0, 24) });

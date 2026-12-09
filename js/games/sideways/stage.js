@@ -314,7 +314,9 @@ export function createStage(root, o = {}) {
     if (pinTier < 0 && !pinDpr) tiers.flush(performance.now());   // (a quality step that was waiting: made at the start line, never in the run)
   }
   let goN = 0;
+  let blockTxt = '';
   function start() {
+    if (blockTxt && CLOCKED) return;   // (FIX A — S6 · S16: a blocked title starts no run — the cartridge says why: block())
     if (state === 'out' || state === 'crash' || state === 'end') { if (!fixedSeed && !CLOCKED) seed++; begin(); }
     if (!CLOCKED) { go(0); return; }
     // THE CARTRIDGE's START: the tap writes GO (o.go) — the run's road is the SERVER's pick, laid behind THE DIP; tick 0 at its `t0`
@@ -454,6 +456,9 @@ export function createStage(root, o = {}) {
     return n;
   }
   function hide() {
+    // (FIX A — the review's S3: a MATCH never holds — but what was played goes up NOW (a locked / closed phone's node is complete to its last
+    //  word, so the host can end it at its own replayed out — match.js#endedFor); the run goes on unseen)
+    if (!HOLDS && state === 'run' && o.onHide) { catchUp(performance.now()); try { o.onHide(false); } catch { /* the host's own business */ } return; }
     if (!HOLDS || state !== 'run') return;
     catchUp(performance.now());
     if (K.st !== ST_RUN) return;   // (the frame shows the out when it comes back)
@@ -468,6 +473,9 @@ export function createStage(root, o = {}) {
   }
   function show() {
     N[LAST] = 0; tiers.reset && tiers.reset();
+    // (FIX A — the review's S17 = FREEFALL FIX B — S15 THE CLOCK AFTER A LOCK: a MATCH's tick 0 is the SERVER's — re-read on the way back; a page
+    //  clock that stood still while locked (iOS) would otherwise keep the car alive where it was — a free pause in a match. A real jump only)
+    if (MATCH && matchT0 > 0 && o.matchT0) { const T0m = o.matchT0(); if (T0m != null && Number.isFinite(T0m) && Math.abs(T0m - matchT0) > 250) { const d = T0m - matchT0; matchT0 = T0m; if (!spectate && state === 'run') N[T0] += d; } }
     if (state === 'held' && !N[COUNT_END]) startCount();
   }
   function startCount() {
@@ -894,6 +902,9 @@ export function createStage(root, o = {}) {
     /** P4B — THE MATCH's rivals ([{ name, hex }]: their tags baked — at the match's start, never in a run) + how many are drawn */
     hudRivals(list) { rivalList = list || []; nRiv = Math.min(RIVALS_MAX, rivalList.length); if (ghud) ghud.rivals(rivalList); },   // (before the HUD's bake: its names kept for it — + here, for a rebuilt HUD)
     setNote(t) { noteEl.textContent = t || ''; noteEl.hidden = !t; },
+    /** FIX A — S6 · S16 (FREEFALL FIX B — S8's block): the title holds NO run — `text` says why (a phone not in this room's solo run · a run
+     *  that ended when the page closed); '' = the title as it was */
+    block(text) { const t = String(text || ''); if (t === blockTxt) return; blockTxt = t; el.classList.toggle('is-blocked', !!t); drive.hidden = !!t; noteEl.textContent = t || o.note || ''; noteEl.hidden = !(t || o.note); },
     moveTo(host) { host.append(el); },
     /** P4A — THE LAB's SOUND SWITCH: the game's sound ON ↔ OFF (the site's own setting underneath — it stays the default on a fresh visit):
      *  OFF = ALL OFF, ON = the sound + the music on. → 'ON' | 'OFF' now ('' = no sound engine) */

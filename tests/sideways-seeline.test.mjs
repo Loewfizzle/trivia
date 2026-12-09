@@ -59,8 +59,8 @@ function drivers(T, names, seeds = SEEDS, secs = SECS) {
 const row = (n, M) => `${n} ${M.cars} cars · closest ${M.min.toFixed(1)} m · under the line ${M.under} · inside the picture ${M.inView} · ahead of the pace ≤ ${M.lead.toFixed(2)} s · behind ≤ ${M.lag.toFixed(2)} s`;
 
 test('THE TABLE: v8 = v7 + THE SEE LINE (one road, one pattern); the line is past the view\'s far fade for every kind — never in the picture on a car\'s first frame', () => {
-  assert.equal(TUNE.v, 8); assert.equal(TUNE.line, 1); assert.equal(RULE_SETS.v7.line, 0); assert.equal(RULE_SETS.v6.line, 0);
-  assert.equal(RULE_SETS.v7.stages, TUNE.stages); assert.equal(RULE_SETS.v7.fair, TUNE.fair);
+  assert.equal(TUNE.v, 9); assert.equal(TUNE.line, 1); assert.equal(RULE_SETS.v8.line, 1); assert.equal(RULE_SETS.v7.line, 0); assert.equal(RULE_SETS.v6.line, 0);
+  assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages); assert.equal(RULE_SETS.v7.fair, TUNE.fair);   // (FIX A: v9 = v8's rules on THE CURVE KEEPS CLIMBING's table)
   assert.equal(TRAFFIC.lineCm, 7200); assert.equal(TRAFFIC.lineT, 90, '1.5 s of travel');
   for (const [hl] of KINDS) assert.ok(LINE + PL + hl / 100 > FAR_IN + 2, `a car's centre on its first frame is past the far fade (2 m + — the view measures from your sample, behind your centre: ${(LINE + PL + hl / 100).toFixed(1)} > ${FAR_IN} m)`);
   const top = Math.max(...TUNE.stages.map(r => r[1])) / 10;

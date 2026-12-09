@@ -19,7 +19,7 @@ for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist']
 const pct = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
 const share = (pf, cor) => (cor ? `${(pf * 100 / cor).toFixed(0)} %` : '—');
 
-const RS = arg('rules', 'v8'), BASE0 = RULE_SETS[RS] || RULE_SETS.v8;
+const RS = arg('rules', 'v9'), BASE0 = RULE_SETS[RS] || RULE_SETS.v9;
 // (P4C — the traffic's A/B on every row: --tgK= the gaps × percent · --tf= the cars' speed, percent · --tpK= the pairs × percent · --spdK= the speeds × percent)
 const TGK = Number(arg('tgK', '100')), TF = Number(arg('tf', '0')), TPK = Number(arg('tpK', '100')), SPDK = Number(arg('spdK', '100'));
 const STAGES_AB = BASE0.stages.map(r => (r.length > 12 ? Object.freeze(r.map((v, c) => (c === 12 ? Math.floor(v * TGK / 100) : c === 13 ? Math.floor(v * TPK / 100) : c === 14 && TF > 0 && v > 0 ? TF : c === 1 ? Math.floor(v * SPDK / 100) : v))) : r));

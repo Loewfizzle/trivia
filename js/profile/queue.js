@@ -78,7 +78,7 @@ export async function flush(force = false) {
         if (r.ok === false && r.retry && r.retryAfter > 0 && (item.w || 0) < RETRY_MAX) throw Object.assign(new Error(r.code), { status: 425, after: Math.min(5 * 60_000, r.retryAfter), sv: r.code === 'too_soon' });   // (sv: the server holds this match CHECKED in results/{key} — its resend needs no room: room.js#leaveRoom)
         if (r.ok === false && r.retry && !(r.retryAfter > 0)) throw Object.assign(new Error(r.code), { status: 425 });   // still settling: soon
         done(item.k);
-        deliver(item.k, r.ok === false ? { none: true, error: r.code } : r.outcome || { none: true });
+        deliver(item.k, r.ok === false ? { none: true, error: r.code } : Array.isArray(r.why) && r.why.length ? { ...(r.outcome || { none: true }), rjw: r.why.slice(0, 4) } : r.outcome || { none: true });   // (SIDEWAYS FIX A — S7: why a run was kept off THE BOARD)
       } catch (e) {
         const permanent = e.status >= 400 && e.status < 500 && ![401, 408, 425, 429].includes(e.status);
         if (permanent) { done(item.k); deliver(item.k, { none: true, error: e.code }); continue; }

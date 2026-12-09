@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { createCourse, resetCourse, ensure, stageRow, MASK } from '../js/games/sideways/course.js';
 import { createRun, resetRun, tick, step, replay, resultOf, logOf, tuneOf, createCar, copyCar, ST_RUN, ST_OUT, LOG_V } from '../js/games/sideways/engine.js';
 import { trafficNear, trafficSee, carAlong, carPose, idOf, TRAFFIC_SLOTS, TRAFFIC_MAX } from '../js/games/sideways/traffic.js';
-import { TUNE, RULE_SETS, STAGES, STAGES_V5, COL, TRAFFIC, KINDS, CAR_BOX, FP, DS, PER_M, START_AT, TICK_HZ, IN_NONE, IN_LEFT, IN_RIGHT, CAR_FAR } from '../js/games/sideways/tuning.js';
+import { TUNE, RULE_SETS, STAGES, STAGES_V5, STAGES_V8, COL, TRAFFIC, KINDS, CAR_BOX, FP, DS, PER_M, START_AT, TICK_HZ, IN_NONE, IN_LEFT, IN_RIGHT, CAR_FAR } from '../js/games/sideways/tuning.js';
 import { judgeNode, packLog, RULES, MATCH_RULES, MATCH_RULES_OK } from '../js/games/sideways/proof.js';
 import { endWords } from '../js/games/sideways/logic.js';
 import { playBot } from '../js/games/sideways/bot.js';
@@ -61,8 +61,8 @@ function carsOf(seed, samples = 30000, T = TUNE) {
 }
 
 test('THE TABLE: v7 rows carry the traffic (16 numbers), stage 1 a few cars (P6), it climbs; v6\'s stage 1 has none; v5 rows are P4B\'s (12 numbers, no traffic)', () => {
-  assert.equal(LOG_V, 8); assert.equal(RULES, 'v8');
-  assert.equal(RULE_SETS.v8, TUNE); assert.equal(RULE_SETS.v7.stages, STAGES, 'P6B: v7 + v8 = one road, one pattern'); assert.equal(RULE_SETS.v6.stages[0][COL.tg], 0, 'v6: STAGE 1 IS CLEAN'); assert.equal(RULE_SETS.v5.stages, STAGES_V5); assert.equal(RULE_SETS.v5.traffic, 0); assert.equal(RULE_SETS.v5.v, 5);
+  assert.equal(LOG_V, 9); assert.equal(RULES, 'v9');
+  assert.equal(RULE_SETS.v9, TUNE); assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages, 'P6B: v7 + v8 = one road, one pattern'); assert.equal(RULE_SETS.v8.stages, STAGES_V8, 'FIX A: v8 keeps its own table'); assert.notEqual(STAGES, STAGES_V8); assert.equal(RULE_SETS.v6.stages[0][COL.tg], 0, 'v6: STAGE 1 IS CLEAN'); assert.equal(RULE_SETS.v5.stages, STAGES_V5); assert.equal(RULE_SETS.v5.traffic, 0); assert.equal(RULE_SETS.v5.v, 5);
   assert.equal(RULE_SETS.v4.assist, 20); assert.equal(RULE_SETS.v4.stages, STAGES_V5);
   for (const r of STAGES_V5) assert.equal(r.length, 12);
   for (const r of STAGES) assert.equal(r.length, 16);
@@ -216,7 +216,7 @@ test('THE NEAR MISS: a close pass without a touch → the car\'s `nm` (feel only
 });
 
 test('v7 vs v5: a v5 node is judged by P4B\'s table (no traffic — never refused); a MATCH is v7 only (an easier set is never a match\'s)', () => {
-  assert.deepEqual([...MATCH_RULES], ['v8']); assert.ok(MATCH_RULES_OK('v8') && !MATCH_RULES_OK('v7') && !MATCH_RULES_OK('v6') && !MATCH_RULES_OK('v5') && !MATCH_RULES_OK('v4'));
+  assert.deepEqual([...MATCH_RULES], ['v9']); assert.ok(MATCH_RULES_OK('v9') && !MATCH_RULES_OK('v8') && !MATCH_RULES_OK('v7') && !MATCH_RULES_OK('v6') && !MATCH_RULES_OK('v5') && !MATCH_RULES_OK('v4'));
   const R = resetRun(createRun(), 9, RULE_SETS.v5);
   for (let i = 0; i < 1200 && R.car.st === ST_RUN; i++) tick(R, i % 100 < 40 ? IN_LEFT : IN_NONE);
   const log = logOf(R), text = packLog(log);
@@ -225,9 +225,11 @@ test('v7 vs v5: a v5 node is judged by P4B\'s table (no traffic — never refuse
   assert.ok(j5.ok && j5.rules === 'v5' && j5.hash === r5.hash, 'judged with v5\'s own table');
   const j6 = judgeNode({ seed: 9, node: { ...node5, rs: 'v7' }, mirror: true }), r6 = replay(9, log, RULE_SETS.v7);
   assert.ok(j6.ok && j6.hash === r6.hash && j6.hash !== j5.hash, 'the same thumb on v7 is another run (another road, another hash)');
-  const j8 = judgeNode({ seed: 9, node: { ...node5, rs: 'v8' }, mirror: true }), r8 = replay(9, log, TUNE);
+  const j8 = judgeNode({ seed: 9, node: { ...node5, rs: 'v8' }, mirror: true }), r8 = replay(9, log, RULE_SETS.v8);
   assert.ok(j8.ok && j8.rules === 'v8' && j8.hash === r8.hash && j8.hash !== j6.hash, 'P6B: v8 judged by its own table (the version in the hash)');
-  assert.equal(judgeNode({ seed: 9, node: { ...node5, rs: 'v9' }, mirror: true }).why, 'rules');
+  const j9 = judgeNode({ seed: 9, node: { ...node5, rs: 'v9' }, mirror: true }), r9 = replay(9, log, TUNE);
+  assert.ok(j9.ok && j9.rules === 'v9' && j9.hash === r9.hash && j9.hash !== j8.hash, 'FIX A: v9 judged by its own table (the version in the hash)');
+  assert.equal(judgeNode({ seed: 9, node: { ...node5, rs: 'v10' }, mirror: true }).why, 'rules');
 });
 
 test('THE BOTS SEE THE CARS: trafficNear finds a car ahead; with traffic off they never plan round one', () => {

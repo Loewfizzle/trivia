@@ -80,10 +80,10 @@ test('THE TUNING TABLE: every number a whole number; THE STAGES only ever get ha
   }
   assert.equal(stageRow(0), STAGES[0]); assert.equal(stageRow(-3), STAGES[0]); assert.equal(stageRow(10 ** 6), STAGES[STAGES.length - 1], 'past the table: its last row, for ever');
   assert.ok(TUNE.band < 90 * DEG && RING === 4096 && (RING & (RING - 1)) === 0 && AHEAD < RING / 4 && CEILING_TICKS === 108000 && GEAR_AT >= 1 && GEAR_AT <= 4 && RETURN_MIN >= 8 * DEG);
-  assert.equal(LOG_V, 8, 'P6B — THE SEE LINE · P6 — FAIR TRAFFIC + THE MEANER CURVE II · P4C: the log\'s version moved — TRAFFIC + THE MEANER CURVE (P4B\'s V5: THE STRAIGHTEN removed · P3A\'s V4: TWO THUMBS only + PERFECTS)');
-  assert.equal(TUNE.assist, 0, 'P4B: THE STRAIGHTEN is off — released, the car keeps its heading'); assert.equal(TUNE.v, 8); assert.equal(TUNE.line, 1, 'P6B: v8 = THE SEE LINE');
+  assert.equal(LOG_V, 9, 'FIX A — THE CURVE KEEPS CLIMBING · P6B — THE SEE LINE · P6 — FAIR TRAFFIC + THE MEANER CURVE II · P4C: the log\'s version moved — TRAFFIC + THE MEANER CURVE (P4B\'s V5: THE STRAIGHTEN removed · P3A\'s V4: TWO THUMBS only + PERFECTS)');
+  assert.equal(TUNE.assist, 0, 'P4B: THE STRAIGHTEN is off — released, the car keeps its heading'); assert.equal(TUNE.v, 9); assert.equal(TUNE.line, 1, 'P6B: v8 = THE SEE LINE (v9 keeps it)');
   assert.deepEqual([RULE_SETS.v4.assist, RULE_SETS.v4.assistMax, RULE_SETS.v4.v], [20, 55, 4], 'V4 = P4A\'s table, kept to judge an old run by its own rules');
-  assert.equal(RULE_SETS.v8, TUNE); assert.equal(RULE_SETS.v7.v, 7); assert.equal(RULE_SETS.v7.line, 0, 'P6B: v7 = P6, no SEE LINE'); assert.equal(RULE_SETS.v7.stages, TUNE.stages, 'P6B: v7 + v8 = one road'); assert.equal(RULE_SETS.v6.v, 6); assert.equal(RULE_SETS.v6.line, 0); assert.equal(RULE_SETS.v6.fair, 0, 'P6: v6 = P4C table, the old traffic'); assert.equal(RULE_SETS.v5.v, 5); assert.equal(RULE_SETS.v5.traffic, 0, 'P4C: v5 = P4B table, no traffic');
+  assert.equal(RULE_SETS.v9, TUNE); assert.equal(RULE_SETS.v8.v, 8); assert.equal(RULE_SETS.v8.line, 1); assert.notEqual(RULE_SETS.v8.stages, TUNE.stages, 'FIX A: v9 = a new table'); assert.equal(RULE_SETS.v7.v, 7); assert.equal(RULE_SETS.v7.line, 0, 'P6B: v7 = P6, no SEE LINE'); assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages, 'P6B: v7 + v8 = one road'); assert.equal(RULE_SETS.v6.v, 6); assert.equal(RULE_SETS.v6.line, 0); assert.equal(RULE_SETS.v6.fair, 0, 'P6: v6 = P4C table, the old traffic'); assert.equal(RULE_SETS.v5.v, 5); assert.equal(RULE_SETS.v5.traffic, 0, 'P4C: v5 = P4B table, no traffic');
   assert.ok(TUNE.pfOut > 0 && TUNE.pfOut < 60 && TUNE.pfWait >= 6 && TUNE.pfWait <= 30 && TUNE.pfHead >= 3 * DEG && TUNE.pfHead <= 10 * DEG && TUNE.pfSlide >= 4 * DEG && TUNE.pfSlide <= 12 * DEG && TUNE.pfLat >= 20 && TUNE.pfLat <= 50, 'PERFECT\'s numbers: a line inside a quarter of the half width, an exit within a few degrees + the middle third');
   assert.ok(PER_M === 2);
   // P2B's numbers: the hard road in about a minute (three stages), a narrower deck up the table, the meaner corners' own constants
@@ -189,13 +189,13 @@ test('THE STAGES + THE BRIDGES: a stage = its corners at ONE speed, then a bridg
 
 test('THE MEANER CORNERS (P2B) = f(seed): hairpins, S-bends + back-to-back corners arrive with the stages; A FAST START; THE CHEVRONS stand where the course says', () => {
   const C = createCourse();
-  // every corner of 40 seeds x 12 km, read off the samples: its stage, side, angle, radius, the straight in front of it, its signs
+  // every corner of 40 seeds x 20 km, read off the samples: its stage, side, angle, radius, the straight in front of it, its signs (FIX A: v9's 21 rows — the road reaches the last by ~18 km)
   const perStage = STAGES.map(() => ({ corners: 0, hair: 0, tight: 0, sbend: 0, back: 0, signs: 0, sharp: 0 }));
   let easyOk = true, total = 0;
   for (let seed = 1; seed <= 40; seed++) {
     resetCourse(C, seed);
     let k = START_AT, n = 0, lastEnd = -1, lastSide = 0, lastBridge = false;
-    while (k < 24000) {
+    while (k < 40000) {
       ensure(C, k + 400);
       if (C.pc[k & MASK] === 0) { if (C.pb[k & MASK]) lastBridge = true; k++; continue; }
       let e = k, signs = 0, sum = 0, big = 0;
@@ -232,7 +232,9 @@ test('THE MEANER CORNERS (P2B) = f(seed): hairpins, S-bends + back-to-back corne
   //  hairpins' keeps climbing — the late road's meanness is both together)
   const mean = P => (P.hair + P.tight) / P.corners;
   assert.ok(mean(perStage[1]) > 0.08 && mean(perStage[3]) > mean(perStage[1]) && mean(perStage[8]) > mean(perStage[3]) && mean(perStage[8]) > 0.2, `hairpins + tight links take a bigger share as the stages climb — ${said}`);
-  assert.ok(share(perStage[3], 'hair') > share(perStage[1], 'hair') && share(perStage[8], 'hair') >= share(perStage[3], 'hair') && share(perStage[8], 'hair') > 0.06, `more hairpins as the stages climb — ${said}`);
+  // (FIX A — v9: the share over a SPAN of stages — 40 seeds give one stage's share ± 1.5 points)
+  const span = (a, b, f) => { let n = 0, c = 0; for (let i = a; i <= b && i < perStage.length; i++) { n += perStage[i][f]; c += perStage[i].corners; } return c ? n / c : 0; };
+  assert.ok(share(perStage[3], 'hair') > share(perStage[1], 'hair') && span(7, 8, 'hair') >= share(perStage[3], 'hair') && span(7, 8, 'hair') > 0.06 && span(9, 20, 'hair') > span(7, 8, 'hair'), `more hairpins as the stages climb — ${said}`);
   assert.ok(perStage.slice(1).every(P => P.back > 0) && perStage.slice(1).reduce((a, P) => a + P.back, 0) > 60, `back-to-back corners happen too (a tight link the same way) — ${said}`);
   assert.ok(share(perStage[8], 'signs') > 2 && perStage[0].signs === 0, 'the late road is signed; stage 1 (no corner of 66° or more) carries none');
   // a run started further up (the lab's ?from=) has no gentle opening

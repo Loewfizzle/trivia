@@ -2,6 +2,7 @@
 
 **PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
 **RULE SET v7 SINCE P6 (Dec 8 2026 — HARDER + FAIR): FAIR TRAFFIC · THE MEANER CURVE II · THE SCORE IN THE CORNER · A FRESH BOARD (`sideways-v7`) — "PASS 6" below.**
+**RULE SET v9 SINCE FIX A (Dec 9 2026 — THE RULES): THE CURVE KEEPS CLIMBING (stage 2 softer, every stage after 9 harder) · ONLY v9 RANKS · THE HOLD = 600+ corners only (THE SIGNATURE logged) · PLAYED = 2+ corners + 4+ changes · THE THUMB ON THE PHONE · the match's edges — "FIX A — THE RULES" below.**
 **RULE SET v8 SINCE P6B (Dec 8 2026 — THE SPAWN BUG): THE SEE LINE — no car ever exists closer than 72 m ahead of YOUR car · THE PLAYER'S ANCHOR + THE OWN PRUNE — every stage timed + pruned by YOUR car, never the pace (the late road full for a fast thumb; the phone = the judge) (v7 + v8 rank together) — "THE SEE LINE (P6B)" below.**
 (Before it: A HIDDEN CARTRIDGE from P4A, Dec 4 — THE OWNER'S LIVE TEST only.) P1 – P3B built THE FEEL
 LAB; P4A = THE GAME: SOLO (the stage shared by the lab, /sideways-play + the cartridge; the proof `sw`; the judge; the end screen; the share
@@ -12,6 +13,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| FIX A — THE RULES | Dec 9 2026 | `docs/games/passes/sideways-fixa.md` | **rule set v9** (from THE REVIEW): THE HOLD = 600+ only + a held row keeps its win + THE SCRIPT'S SIGNATURE logged (/admin) · PLAYED = 2+ corners + 4+ changes · THE CURVE KEEPS CLIMBING (stage 2 +3.0; +0.3 m/s every stage to 40.5 at stage 21, denser) · ONLY v9 RANKS · THE THUMB ON THE PHONE · THE END-BURST BY EVENT (+ FREEFALL) + a solo bound · a closed tab ends at its replayed out · WATCH skips dead phones · a non-participant blocked · the clock after a lock · a solo refresh · NOT COUNTED says so · E2E part C |
 | THE RED CLOUD JOB FIX | Dec 8 2026 | `docs/games/passes/sideways-redjob-fix.md` | server.test.mjs's FRESH BOARD fixture STOPPED a bot run at 90 s still on the road (the cloud job red since P6: 42/43 · 43/44 · 44/45) — the judge plays to OUT = the engine played on; every fixture run now ENDS. No engine / judge change · + THE SECOND RED behind it: a stage destroyed DURING its warm-up drew on the lost context (`reading 'trim'`) — every warm-up frame wait asks `gone` (`stage.js#nextFrame`) |
 | P6B — THE SPAWN BUG | Dec 8 2026 | `docs/games/passes/sideways-p6b.md` | **rule set v8 — THE SEE LINE + THE PLAYER'S ANCHOR + THE OWN PRUNE** (Bill: a car faded in 1 – 2 car lengths ahead right off a GEAR UP · "for a while there were no cars at all" · a 142 off THE BOARD): the cause = traffic timed by THE PACE CLOCK — a thumb on the inside line drives AHEAD of it (up to 6 s), and v7 pruned when the course DREW the next bridge (the phone sooner than the judge); v8 = each stage timed + pruned by the run's own car, each car decided ONCE by it (its rear ≥ 72 m ahead of your nose, or it never exists for this run) · the near entry fade gone · WATCH draws the watched rival's own cars · v7 + v8 rank together (`proof.js#RANKED`), a match v8 only · the real-like drivers (`tests/fixtures/sideways-drivers.mjs`) + `scripts/sideways-seeline.mjs` · the lab's `?lead=` / `?line=0` |
 | P6 — HARDER + FAIR | Dec 8 2026 | `docs/games/passes/sideways-p6.md` | **rule set v7**: FAIR TRAFFIC (THE CLEAR STRETCH = 2.5 s of travel at the stage's speed · THE REACTION RULE — every car seen ≥ 1.5 s before you reach it · the FAR FADE) · THE MEANER CURVE II (bigger GEAR UPs, wider corners at speed, cars from stage 1, the middle lane + pairs a stage sooner) · THE SCORE IN THE CORNER (top-right, smaller; the flashes centred) · A FRESH BOARD (`sideways-v7`; `sideways-solo` retired) · the music picks kept (the backups gone) |
@@ -1202,6 +1204,135 @@ stays — the old shared music).
 Every `?fps=2` test (day / night, music on / off) read the normal baseline (1.5 – 1.9 %, 60 fps, 0 frames over 64 KB) — no game cause found; most
 likely Low Power Mode / a hot phone. This pass's speed run: "THE NUMBERS — P6".
 
+## FIX A — THE RULES (Dec 9 2026 — from THE REVIEW `docs/games/passes/sideways-review.md`; the owner's calls: `docs/games/plan.md` "SIDEWAYS — FIX A, THE RULES (Dec 9)"; the pass log: `docs/games/passes/sideways-fixa.md`)
+**Rule set v9.** THE HOLD's 50 % clause gone · THE SCRIPT'S SIGNATURE logged · A SEAT IS NOT A PLAY · THE CURVE KEEPS CLIMBING · ONLY v9
+RANKS · THE THUMB ON THE PHONE · THE END-BURST BY EVENT · THE MATCH's EDGES (a closed tab, WATCH, a non-participant, the clock after a lock)
+· A SOLO REFRESH · NOT COUNTED SAYS SO. (The look — the HUD collision, the day road, WATCH's false moments, the share card, the music after
+OFF, HOW TO PLAY, the first play — is FIX B.)
+
+### THE HOLD (FIX A — the review's M1; `core/match-report.js#SW_HOLD` · `HELD_KEEPS_WIN`)
+- **THE HOLD = 600+ corners in one run, ONLY.** "50 % PERFECT from 30 corners" is GONE (the owner, Dec 9): it was set in P4A on bots that
+  hold the MIDDLE of the road; a real strong thumb drives the INSIDE line — which is what PERFECT rewards. The P6B fast thumb's MEDIAN share is
+  47 %: the clause held 28 % of that driver's runs (the owner's own 18 / 36 among them) and passed 37 % of 15-minute script runs.
+- **A HELD SIDEWAYS ROW NEVER MOVES A MATCH WIN** (`HELD_KEEPS_WIN = ['sideways']` — `extractMatch` keeps its win, no `heldWinners`, no
+  `passNight`): the podium the phones showed stands. (A match ends at 4:00 — ≈ 120 corners for the ace — so 600+ never happens in one.)
+  FREEFALL · JAYWALK · HIGH RISE keep THE HELD WINNER.
+- /admin → Held runs: a SIDEWAYS row says `SIDEWAYS n CORNERS` + its perfects (it said "n FL"). The owner releases the rows held under the
+  old clause there (their WHY keeps the old line's words).
+- The unit proof (`tests/sideways-proof.test.mjs`): the great / decent / first-timer bots + THE INSIDE LINE (the P6B fast thumb — the driver
+  the old clause caught) are never held; 18 / 37 · 18 / 36 · 16 / 35 · 71 / 142 · 599 / 599 are not; 600 is.
+
+### THE SCRIPT'S SIGNATURE — LOGGED, NEVER A HOLD (FIX A — M1 (b); `js/games/sideways/signature.js` · `api/_lib/swsig.js` · /admin)
+- On every judged run of **40+ corners** the server replays the run's input events with A FRESH ACE (bot.js — the look-ahead script) asked
+  at every input change where no car is near (≤ 300 a run): **ACE-WANT** = the share whose NEW input is what the ace wants at that tick ·
+  **ACE-AGREE** = … and the ace still wanted the OLD input one tick before (the EXACT tick). ≈ 80 ms a run (the judge's own replay is there).
+- Measured (v8 + v9, this pass): THE ACE — WANT 100 %, AGREE 76 – 81 % · the great / decent bots — WANT 58 – 77 %, AGREE 16 – 28 % · the
+  inside-line thumb — WANT 43 – 46 %, AGREE 7 – 12 %. Reviewer 1's line (AGREE ≥ 40 % or WANT ≥ 80 % with 60+ changes — `sigFlag`) flags
+  only the script. **No real thumb has been measured — that is the week's log.**
+- **WHERE:** `swsig/{key_pid}` (server-only — the rules' root is closed; DURABLE in THE NIGHTLY BACKUP; rows past 21 days removed at the
+  owner's read) `{ pid, nm, key, at, so, c, p, rs, n, a, w, fl? }` — written by `api/report.js#credit` once the run is counted (a log, never
+  the count). **The owner reads it on /admin → Held runs → SIDEWAYS SIGNATURES → Load signatures**: the last 7 days' summary (runs, players,
+  FLAGGED, AGREE + WANT p50 · p90 · max) + the runs, the flagged first. After a week: whether to hold on it (the owner's call).
+
+### A SEAT IS NOT A PLAY (FIX A — M2; `logic.js#swPlayed` · `SW_PLAYED`)
+- **PLAYED = the judge saw a THUMB: 2+ corners AND 4+ input changes** (the owner, Dec 9). A row carries `m` — the input changes the judge
+  kept (`api/_lib/sideways.js#serverRow` · `director.js#matchRow`). A car nobody steers clears its first corner on every seed (the gentle
+  opening) and is out at 3.4 s: 1 corner, 0 changes — **never a play**: a SOLO run is EMPTY (no XP, no streak day, no counted play —
+  `match-report.js#SOLO_PLAYED` + `SOLO_PLAYED_ONLY`), a MATCH seat is not a real player (`sidewaysMatch#played` → THE REAL PLAYER COUNT:
+  a player + an idle phone = A RUN ALONE IN A ROOM). THE SORE LOSER's prefix: the same floor (`prefixRun`).
+- The probe (`Downloads\NEON\sideways-fixa\probes\played.mjs`, 300 seeds, through the server's own path): an empty solo node COUNTED in 0 of
+  300 (was 300) · the idle seat PLAYED in 0 of 60 rooms (was 60) · the first-timer / decent / great bots PLAYED in 300 / 300 each (fewest
+  corners 3 · 4 · 9, fewest changes 13 · 28 · 85).
+
+### THE CURVE KEEPS CLIMBING (FIX A — S1; rule set **v9** — `tuning.js` `STAGES` (21 rows); v7 + v8 judge by `STAGES_V8`)
+- v8's road stopped changing at stage 9 (≈ 2:40): from stage 7 the odds of ending a stage were FLAT (≈ 30 % for the fast thumb, 34 % for the
+  great bot) — "a 142 is six stages past the last change". And a first run died in stage 2 (72 % of the first-timer bots that reached it).
+- **v9:** stage 2's GEAR UP **+3.0 m/s** (was +4.0; the speeds re-converge on v8's by stage 9: 25.2 · 28.2 · 31.4 · 33.6 · 35.0 · 35.9 · 36.4 ·
+  36.7 · 36.9) — then **EVERY stage +0.3 m/s to 40.5 m/s at stage 21** (the last row = every stage after it) with **THE OWN-CIRCLE RULE at
+  1.25 ×** the car's circle from stage 10 (r0 38 → 44 m — at 1.15 × THE ACE went off 63 of 2,000 hardest-road runs, 38 of them off the road:
+  the drift needs more room at 40 m/s), the traffic gap `tg` 68 → 55, the pairs 5 → 11 %, the semis 30 → 36 %, the tight links 36 → 48 %,
+  the hairpins 16 → 22 %, the straights shorter (s1 24 → 21), 12 corners a stage from stage 15, the deck 6.2 → 5.9 m half width; every
+  bridge ≥ 3 s (b 113 → 123 m — the bridge buffers' 448 blocks hold it: world.js BRIDGE_MAX; the longest template 414 blocks). THE SEE LINE
+  (72 m binds to 40.5 m/s: 1.5 s = 61 m) · THE GAP RULE · THE CLEAR STRETCH · THE PLAYER'S ANCHOR are v8's.
+- **Tuned with THE SIM** (`Downloads\NEON\sideways-fixa\probes\` — `difficulty.mjs` · `difficulty-var.mjs` (`FROM=9` — every driver starts at
+  stage 10, so the late stages have hundreds of entries; `TABLE=` a candidate) · `ace-shard-var.mjs` (the ace, 300 hardest-road seeds a
+  candidate) — eight candidates of rows 10 – 21: the corners at 1.15 × failed the ace; wide corners with gentle traffic steps were EASIER
+  than v8; a middle margin (1.20 ×) left 1 % ace outs; the one kept = wide corners + the full traffic steps): **of the runs that ENTER a
+  stage, the share that END in it** —
+
+  | from stage 10 (the inside-line thumb, 200 seeds; stage 10 starts cold) | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+  | v8 | 28 % | 32 % | 32 % | 30 % | 28 % | 12 % | 27 % | 27 % | 44 % (n 16) |
+  | **v9** | **23 %** | **25 %** | **27 %** | **31 %** | **22 %** | **37 %** | **41 %** | **35 %** | **45 %** |
+
+  From the start (300 seeds; the fast thumb 200; the review's v8 numbers beside):
+
+  | driver | corners p10 · p50 · p90 · max — v8 | — v9 | ends in stage 2 (of those who reach it) v8 → v9 | stages 10 + together v8 → v9 |
+  | --- | --- | --- | --- | --- |
+  | first-timer bot | 4 · 11 · 20 · 36 | 4 · 12 · 23 · 35 | **72 % → 65 %** (86 reach stage 3, was 68) | — |
+  | decent bot | 13 · 26 · 48 · 94 | 12 · 29 · 52 · 84 | 16 % → 15 % | — |
+  | great bot | 19 · 48 · 92 · 177 | 21 · 49 · 100 · 185 | 5 % → 3 % | 34 % flat → 18 · 35 · 45 · 36 · 71 % (stages 10 – 14) |
+  | the inside-line thumb | 20 · 50 · 102 · 177 | 21 · 57 · 120 · 253 | 4 % → 2 % | 29 % flat → 24 · 25 · 17 · 40 · 33 · 50 · 75 % (10 – 16) |
+
+  Read: a first run gets past stage 2 more often; the middle is a touch kinder; stages 10 – 12 sit about where v8's flat line was (the
+  corners are wider there), and from stage 13 every stage is harder than the last — a strong thumb is challenged at 14 – 15. (A lucky 253 is
+  one run of 200; THE CEILING of a human run is a real log's question — the owner's friends' runs read off /admin would calibrate the bots.)
+- THE NEVER-IMPOSSIBLE proof — THE ACE on v9 (2,000 seeds × 90 s, from the start + on the hardest road): **from the start 1,999 / 2,000 never out** (42.1 corners a run, 68 % PERFECT — seed 840 out at 77 s: a named way through, chain 1 of 3,000) · **on the hardest road (stage 21+, 40.5 m/s) 1,997 / 2,000** (46.6 corners, 43 % PERFECT; v8: 1,996) — seeds 944 · 1021 (on a car) · 1180: a named way through each (chains 12 · 146 · 61 of 3,000 — `probesce-escape.mjs`) · **THE ACE, a whole 15 minutes: never out on 60 / 60** (453 · 458 · 465 corners, stage 40, 49 % PERFECT) · the unit sweeps (`tests/sideways-seeds-*.test.mjs`, 360 seeds × every stage of the 21 rows) green with the standard escape search.
+
+### ONLY v9 RANKS (FIX A — S10; `proof.js#RANKED = ['v9']` · `MATCH_RULES = ['v9']`)
+- `rs` is the phone's own word: a node naming v8 / v7 is judged by ITS OWN table, **paid** (XP, the streak day, a counted play), **never
+  ranked** (`serverRow`'s `old` — no board row, no AVERAGE). The board `sideways-v7` is NOT reset — its rows stay (the owner: ONE fresh board
+  later, after THE COP CHASE). A match is v9 only (a phone still on P6B's deploy is refused 'rules' in it).
+
+### THE THUMB ON THE PHONE (FIX A — S8; v9's `TUNE.thumb` 20 · `engine.js#tick` · `proof.js#thumbAt`)
+- The judge refused a log with 21+ input changes in any second ('thumb' — the whole run voided, nothing said); the phone had no cap: 11 quick
+  taps in a second (a nervous drum, two thumbs alternating) voided an honest run. **v9's ENGINE takes at most 20 changes in any 60 ticks** —
+  the 21st waits for the next tick (a 17 ms late press, never a lost one): phone == judge, an honest v9 phone can NEVER be refused 'thumb';
+  a v9 log past it is forged (refused). **An older set's log is CUT at the change that broke it** (`cut.why 'thumb'` — judged up to it), never
+  voided. Every bot + the ace stay at 10 – 11 changes in their busiest second: the sims are unchanged by it.
+
+### THE END-BURST BY EVENT (FIX A — S9; `kit/proof-clock.js#cutIn` — ONE shared file: FREEFALL's too)
+- A run that ENDS inside a long silence is cut where the silence began (+ the usual 8 s behind) — but the cut was placed at a CHUNK's first
+  event: a held-back stretch sent as ONE chunk had no cut point inside it (30 s of game over 70 s of wall time = taken whole). Now each chunk
+  carries its events' ticks (`chunkTimes`' `ev` — SIDEWAYS + FREEFALL) and the cut lands on the first EVENT past the line. The review's probe
+  re-run (`probes\p6b-endburst-v9.mjs`): one chunk is now cut exactly as fifteen are (e.g. the last 30 s, 40 s late: was "46 corners, nothing
+  cut" → cut at the silence, 38).
+- **SOLO has a bound now: `SOLO_END_BURST_MS` 30 s** (it had none: the last 10 s landing 73 s after the end were taken whole). A hold (the
+  page hidden — PAUSED) is not a silence; an honest phone that drives on OFFLINE for 30 s+ and ends there is counted to where its signal dropped.
+
+### THE MATCH's EDGES (FIX A — S3 · S5 · S16 · S17)
+- **S3 — A CLOSED TAB NEVER HOLDS THE PODIUM** (`match.js#silentOutAt` · `endedFor` · `liveOf`): a node silent ≥ 8 s is ended at ITS OWN
+  REPLAYED OUT (the judge plays a silent node to exactly that out) + the judge's allowances (8 s behind + the 20 s end-burst) — ≈ 30 s after
+  its last word (was 18 s idle + 75 s offline = 93); a returning phone is cut there by the judge and the podium re-scored (`rescore`). The
+  server's live list (`api/report.js#holdLive` → `liveOf`) lets the same car go: the count follows the podium. And a MATCH's hidden phone now
+  sends what it has AT ONCE (`stage.js#hide` → `onHide(false)` → `flush('now')`) — a locked / closed phone's node is complete to its last word.
+- **S5 — WATCH THE LEADER skips dead phones** (`ghosts.js#follow` · `nextFollow`): a watched car whose phone went silent (LOST) is left for
+  a live one; TAP FOR THE NEXT skips lost phones while a live one is left. (FREEFALL's own copy already ends a lost row by its timer.)
+- **S16 — a phone NOT in the room's solo run holds no run** (FREEFALL FIX B — S8): the title says PLAYING — WAIT FOR THE REMATCH, no TAP TO
+  DRIVE (`stage.js#block`); an unproven end on a phone that can not end the match (not the host, or not in it) → the console's quit, never
+  stuck on the crashed car.
+- **S17 — THE CLOCK AFTER A LOCK** (FREEFALL FIX B — S15): the match's tick 0 is re-read from the SERVER's time on the way back
+  (`stage.js#show` · the hook `matchT0`) — a page clock that stood still while locked (iOS) would keep the car alive where it was; a real
+  jump only (> 250 ms). NOT PROVEN on an iPhone (headless Chromium keeps the clock running) — the owner's check.
+
+### A SOLO REFRESH + NOT COUNTED SAYS SO (FIX A — S6 · S7)
+- **S6 — a refresh / an iOS page kill mid-SOLO-run** (`screen.js#strandSolo` — FREEFALL's line): the node holds its GO + chunks and no end →
+  the run's end is written from the node AS IT STANDS (the judge's own replay); the title says **YOUR RUN ENDED WHEN THE PAGE CLOSED · n
+  CORNERS** with no TAP TO DRIVE (a tap starts nothing); the podium comes with the host's step — the judge's number. (Before: back on TAP TO
+  DRIVE → a throwaway "NOT COUNTED — NO LINE TO THE BOARD" run → the first run's podium, a number the player never saw end.)
+- **S7 — the silent cases say so in ONE line** (`endscreen.js#note` · `final.js#finalScene`): an unproven solo run → NOT COUNTED + the phone's
+  own count + why (never "THE RUN IS OVER · 0 CORNERS") · a refused row → NOT COUNTED + why · a CUT run → COUNTED TO WHERE THE SIGNAL DROPPED
+  / TO THE PAUSE / TO THE BURST OF TAPS (the row's `cw`) · the server kept it off THE BOARD → NOT ON THE BOARD — <why> (its answer's new `why`
+  → the queue's `rjw`) · a held run keeps YOUR SCORE IS BEING CHECKED. **SHARE is not offered** for a solo row with no GO or 0 corners
+  (`index.js#shareOk`).
+
+### THE TESTS (FIX A — S19)
+- `tests/sideways-proof.test.mjs`: THE HOLD (+ the inside line) · THE SIGNATURE · A SEAT IS NOT A PLAY (solo) · THE HELD WIN · THE THUMB ON
+  THE PHONE · ONLY v9 RANKS · `tests/sideways-match.test.mjs`: the idle seat in a match · WATCH skips a dead phone · A CLOSED TAB.
+- `e2e-sideways-match.mjs` PART C — THE EDGES: 5 a refresh mid-match · 6 the host's tab closed (the podium ≤ 25 s after the last car) · 7 ☰
+  LEAVE mid-run · 8 SOLO: the page hidden twice (PAUSED · 3 · 2 · 1, judged with 2 holds) · 9 SOLO: a refresh (the line, no throwaway run,
+  the judge's podium).
+
 ## HOT STREAK (P4D — `streak.js` the count (PURE) · `fx.js` the look · `sfx.js` + `sounds.js` the sound · `hudgl.js` the HUD; the owner's notes: `docs/games/plan.md` "SIDEWAYS — HOT STREAK + THE ICON (Dec 6)")
 **FUN, NOT DIFFICULTY — LOOK + SOUND ONLY.** Never the speed, never the score (CORNERS), never the hash, the proof's verdict or a board.
 **Still rule set v6** (the near miss was already an integer engine event: P4C's `K.nm`).
@@ -1583,7 +1714,7 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   BEHIND the clock / past a hold with no way back is CUT (counted to its last on-time event, the last input then held). THE JUDGE = THE
   CLIENT: 240 seeds (four skills) in Node (`tests/sideways-proof.test.mjs`) + the cartridge end to end (`e2e-sideways.mjs`: 60 corners · 15
   perfects, judge == phone); the engine itself is Node = Chromium = WebKit (`sideways-cross.mjs`).
-- **THE HOLD (review) + THE COPYCAT** (FREEFALL FIX C): `match-report.js#SW_HOLD` — a run with 50 %+ of 30+ corners PERFECT, or 600+
+- **THE HOLD (review) + THE COPYCAT** (FREEFALL FIX C — **FIX A (Dec 9): the 50 % clause is GONE — 600+ only; "FIX A — THE RULES"**): `match-report.js#SW_HOLD` — a run with 50 %+ of 30+ corners PERFECT, or 600+
   corners, is HELD (the XP paid; no board row, no AVG; /admin's HELD LIST) — THE ACE (a script, 69 % perfect) is held, no great / decent /
   first-timer sim run is. THE COPYCAT (`copyScore` / `isCopy` — the input events at the same tick ± 2) is built + tested; it bites in 4B's
   MATCH (a solo run's road is its own: a copied log drives another road).
@@ -1698,7 +1829,7 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   5 s window = `late go`. **THE SORE LOSER:** a refused on-time node still PLAYED when its longest judge-accepted chunk prefix cleared a corner
   (`prefixCorners` — a binary search). **THE COPYCAT WIRED:** two nodes whose input events match AT A CONSTANT OFFSET (`copyScore` — every
   offset ±30 ticks, the same side ±1 tick, 40 in a row or 90 % of 60+ — a copy delayed 3+ ticks matched nothing at ±2) → the LATER-arriving one (the median shared event's chunk arrival — `laterOf`) is refused `copy` (it still played).
-  THE HOLD as solo (`SW_HOLD`). **PLAYED** = cleared a corner (`SW_PLAYED_CORNERS` 1 — A SEAT IS NOT A PLAY). THE SWITCH is still OFF: WOULD
+  THE HOLD as solo (`SW_HOLD`). **PLAYED** = cleared a corner (`SW_PLAYED_CORNERS` 1 — A SEAT IS NOT A PLAY; **FIX A: 2+ corners AND 4+ changes — `logic.js#swPlayed`**). THE SWITCH is still OFF: WOULD
   COUNT, nothing counts.
 - **THE PODIUM + END SCREEN:** the console's frame, the DRIFT logo with MATCH under it, the body "42 CORNERS · YOU FINISHED 2ND" + your call's
   result (`final.js` — JAYWALK's / HIGH RISE's / FREEFALL's match body), the console's list of every place, YOUR TABLE (the end board), the
@@ -1753,3 +1884,6 @@ THE GARAGE (paints + underglow through the site's unlocks — NEXT) · NITRO STR
 
 ## THE RULES FROM CLAUDE.md (moved Dec 8 — P6B, the file's size: the line CLAUDE.md held, verbatim)
 - SIDEWAYS (LIVE since Dec 6): the engine PURE + INTEGERS ONLY (rule set v7 — FAIR TRAFFIC: the clear stretch + THE REACTION RULE; older sets judged by their own tables, never ranked — the board `sideways-v7`; a match v7 only); TRAFFIC = ONE RIGID SEEDED PATTERN a stage; HOT STREAK = LOOK + SOUND ONLY; a result = THE REPLAY (`sw`); THE BRIDGE AHEAD; a LOST CONTEXT = a WHOLE rebuild; its OWN music → docs/sideways.md (moved Dec 8 — P6; "PASS 6").
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — FIX A, the file's size: the line CLAUDE.md held, verbatim)
+- SIDEWAYS (LIVE since Dec 6): the engine PURE + INTEGERS ONLY (rule set v8 = v7 + THE SEE LINE: no car ever exists < 72 m ahead of the PLAYER'S OWN CAR; each stage timed + pruned by the run's own car — never the pace, never the build distance; v7 + v8 rank together on `sideways-v7`, older sets never ranked; a match v8 only); TRAFFIC = ONE RIGID SEEDED PATTERN a stage; HOT STREAK = LOOK + SOUND ONLY; a result = THE REPLAY (`sw`); THE BRIDGE AHEAD; a LOST CONTEXT = a WHOLE rebuild; its OWN music → docs/sideways.md (moved Dec 8 — P6B; "THE SEE LINE").

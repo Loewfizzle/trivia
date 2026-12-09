@@ -23,7 +23,7 @@ import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { createCourse, resetCourse, ensure, MASK } from './course.js';
 import { trafficTick } from './traffic.js';
 import { createStreak, resetStreak, streakStep } from './streak.js';
-import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_LEFT, IN_RIGHT } from './tuning.js';
+import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_LEFT, IN_RIGHT, TICK_HZ } from './tuning.js';
 
 export const ST_RUN = 0, ST_OUT = 1, ST_CEILING = 2;
 const HALF = 1 << (SIN_SHIFT - 1);
@@ -141,12 +141,18 @@ export function resetRun(R, seed, T = TUNE) {
   resetStreak(R.sk);
   return R;
 }
-/** one tick of a live run: a CHANGE of the input is written to the log (the tick it counts at * 4 + the new input), then THE step */
+/** one tick of a live run: a CHANGE of the input is written to the log (the tick it counts at * 4 + the new input), then THE step.
+ *  FIX A — THE THUMB ON THE PHONE (v9 — the review's S8): a change that would be the `T.thumb`+1-th inside one second (TICK_HZ ticks) is NOT
+ *  taken this tick (the thumb's next tick takes it — a 20 ms late press, never a lost one): phone == judge, so an honest phone can never be
+ *  refused 'thumb' (the judge keeps its check for a forged log). `T.thumb` 0 = no cap (v8 and older — their judge CUTS at the burst) */
 export function tick(R, inp) {
   const K = R.car;
   if (K.st !== ST_RUN) return;
   let n = inputOf(inp);
-  if (n !== K.inp) { if (R.n < MAX_LOG) R.log[R.n++] = (K.t + 1) * 4 + n; else n = K.inp; }
+  if (n !== K.inp) {
+    const cap = R.T.thumb;
+    if (R.n < MAX_LOG && !(cap > 0 && R.n >= cap && (K.t + 1) - (R.log[R.n - cap] >> 2) < TICK_HZ)) R.log[R.n++] = (K.t + 1) * 4 + n; else n = K.inp;
+  }
   step(K, R.course, n, 1);
   streakStep(R.sk, K, R.course);   // (P4D — HOT STREAK: the run's own events, after the step — look + sound only, never the hash)
 }

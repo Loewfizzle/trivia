@@ -202,21 +202,23 @@ export function stopWatch(G) { G.watchOn = false; }
 /** "ALICE +3" · "BEN −2" — an edge marker's words (a rival off screen ahead / behind: the CORNER GAP to me) */
 export const markText = (name, gap) => `${name} ${gap >= 0 ? '+' : '−'}${Math.abs(gap)}`;
 const aheadFirst = (a, b) => (b.corners - a.corners) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0);
-/** whom to follow: `stay` while still on the road — else THE LEADER (the most corners) among those we hear, else anyone */
+/** whom to follow: `stay` while still on the road AND heard — else THE LEADER (the most corners) among those we hear, else anyone.
+ *  FIX A — the review's S5: a phone gone silent mid-run (LOST — a closed tab, a dead phone) is never kept: its car would stand there */
 export function follow(rows, stay = '') {
   let lead = null, any = null;
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (r.me) continue;
-    if (r.uid === stay && !r.over && !r.gone) return stay;
+    if (r.uid === stay && !r.over && !r.lost && !r.gone) return stay;
     if (!r.over && !r.lost && (!lead || aheadFirst(r, lead) < 0)) lead = r;
     if (!any || aheadFirst(r, any) < 0) any = r;
   }
   return lead ? lead.uid : stay && rows.some(r => r.uid === stay && !r.gone) ? stay : any ? any.uid : '';
 }
-/** a TAP = the next player: the ones still on the road, the most corners first */
+/** a TAP = the next player: the ones still on the road AND heard, the most corners first (FIX A — S5: a LOST phone only when nobody live is left) */
 export function nextFollow(rows, cur) {
-  let list = rows.filter(r => !r.me && !r.over && !r.gone);
+  let list = rows.filter(r => !r.me && !r.over && !r.lost && !r.gone);
+  if (!list.length) list = rows.filter(r => !r.me && !r.over && !r.gone);
   if (!list.length) list = rows.filter(r => !r.me);
   list.sort(aheadFirst);
   if (!list.length) return '';

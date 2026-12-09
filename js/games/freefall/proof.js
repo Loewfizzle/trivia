@@ -113,7 +113,9 @@ export function chunkTimes(c, L = logFromChunks(c)) {
     const v = c[i], at = v && typeof v === 'object' ? v.at : null;
     if (typeof at !== 'number' || !Number.isFinite(at)) return null;
     const a = at0, b = at0 + L.n[i] - 1;
-    out.push({ at, n: L.n[i], t0: L.log[a].t, t1: L.log[b].t, s0: seg[a], s1: seg[b], hn: seg[b] - seg[a] + (isHold(L.log[b]) ? 1 : 0) });
+    const ev = new Array(b - a + 1);
+    for (let j = a; j <= b; j++) ev[j - a] = L.log[j].t;   // (SIDEWAYS FIX A — S9, both games: the end-burst's cut by EVENT — kit/proof-clock.js#cutIn)
+    out.push({ at, n: L.n[i], t0: L.log[a].t, t1: L.log[b].t, s0: seg[a], s1: seg[b], hn: seg[b] - seg[a] + (isHold(L.log[b]) ? 1 : 0), ev });
     at0 = b + 1;
   }
   return out;

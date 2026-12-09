@@ -33,12 +33,12 @@ export function scoreNode(code, matchId, node, mirror = true) {
   if (!node || !(Number(node.go) > 0)) return { ...NONE };
   const v = judgeSolo({ code, matchId, node, mirror });
   if (!v.ok) return { ...NONE, go: Number(node.go), bad: String(v.why || 'refused').slice(0, 24) };
-  return { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, e: v.outTick, d: v.distance, g: v.stage, go: Number(node.go), ...(v.streak > 0 ? { s: v.streak } : {}), ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}) };
+  return { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, e: v.outTick, d: v.distance, g: v.stage, go: Number(node.go), ...(v.streak > 0 ? { s: v.streak } : {}), ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1, cw: String(v.cut.why || '').slice(0, 8) } : {}) };   // (FIX A — S7: `cw` = why it was cut: the end screen's line)
 }
 /** P4B — a MATCH's judged row (the host's podium + the server's count — the same shape): { c, p, t: THE TICK OF THE LAST CORNER (the
  *  tie-break), w: 'out' | 'cap', e: the end's tick, d, g, m: the input changes (FIX A — PLAYED: logic.js#swPlayed), cut?, bad? } */
 export const matchRow = v => (v && v.ok
-  ? { c: v.corners, p: v.perfects, t: v.cornerTick, w: v.cause, e: v.end, d: v.distance, g: v.stage, m: v.moves, ...(v.cut ? { cut: 1 } : {}) }
+  ? { c: v.corners, p: v.perfects, t: v.cornerTick, w: v.cause, e: v.end, d: v.distance, g: v.stage, m: v.moves, ...(v.cut ? { cut: 1, cw: String(v.cut.why || '').slice(0, 8) } : {}) }
   : { ...NONE, bad: String((v && v.why) || 'refused').slice(0, 24) });
 /** a MATCH's node: judged on THE FIRST GO's seed + clock + rule set; a GO later than THE FIRST GO's window = no run ('late go') */
 export function scoreMatchNode(game, node) {

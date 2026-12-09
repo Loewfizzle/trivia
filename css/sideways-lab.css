@@ -218,3 +218,7 @@
 .sw-bm-w { grid-column: 2 / 4; font-size: 11px; letter-spacing: 0.14em; color: var(--text-dim); }
 .sw-bm-foot { margin-top: 14px; display: flex; justify-content: center; }
 .sw-bm-again { min-height: 56px; width: 100%; }
+
+/* SIDEWAYS FIX A — S6 · S16: a blocked title (stage.js#block): no bar, the line says why — readable, not the small violet note */
+.sw-app.is-blocked .sw-note { font-size: 14px; color: #fff; letter-spacing: 0.1em; max-width: 92vw; text-align: center; text-shadow: 0 1px 2px #000, 0 0 8px #000; }
+.sw-drive[hidden] { display: none; }

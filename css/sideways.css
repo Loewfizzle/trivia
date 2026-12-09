@@ -93,3 +93,7 @@
 .sw-play-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 /* A MATCH's body: your call's result (P5B: no place line — FREEFALL's; the block's TOP 3 + its YOU line say it) */
 .sw-fin-call { margin: 0 auto; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: var(--sw-violet-hi, #c3a1ff); }
+
+/* SIDEWAYS FIX A — S7: a run NOT COUNTED / CUT / kept off THE BOARD says so in ONE plain line under YOUR BEST (endscreen.js#note) */
+.sw-ec-note { font-size: 13px; line-height: 1.25; font-weight: 700; letter-spacing: 0.1em; color: #ffd9a8; max-width: 92%; margin: 0 auto; text-align: center; }
+.sw-ec-note:empty { display: none; }

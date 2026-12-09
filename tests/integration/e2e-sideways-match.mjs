@@ -13,7 +13,9 @@
 //        never OUT on the others, the chunks land after, the server's judge accepts the node
 //     3. A LATE JOINER (joins mid-match): a spectator (no node, no GO), sees the ghosts, the podium without a row of its own; dealt in at the next
 //   B — 4. AN 8-PLAYER MATCH: the start on all, 7 ghosts a phone, everyone's end, the podium in sidewaysMatch's order + NET (bytes down a phone)
-//   node tests/integration/e2e-sideways-match.mjs "<chromium>" [outDir] [--only=a|b]
+//   C — THE EDGES (FIX A — S19): 5. a refresh mid-match · 6. the host's tab closed (S3: the podium ≈ 30 s after the last car) · 7. ☰ LEAVE
+//       mid-run · 8. SOLO: the page hidden (PAUSED · 3 · 2 · 1) · 9. SOLO: a refresh (S6: the run's end from its node, no throwaway run)
+//   node tests/integration/e2e-sideways-match.mjs "<chromium>" [outDir] [--only=a|b|c]
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';
 const { mkdirSync, writeFileSync } = await import('node:fs');
 const { createHarness, NAMES } = await import('./kit/harness.mjs');
@@ -477,7 +479,135 @@ async function partB() {
   await H.shot(pages[0], 'eight-podium'); await H.shot(pages[6], 'eight-podium-2');
 }
 
-const PARTS = [['a', partA], ['b', partB]];
+// =====================================================================================================================================
+// C — THE MATCH's EDGES (SIDEWAYS FIX A — the review's S19: its probes made cases): 5 a REFRESH mid-match · 6 the HOST's tab CLOSED mid-run
+// (FIX A — S3: the podium ≈ 30 s after the last car, never 70) · 7 ☰ → LEAVE mid-run · 8 SOLO: the page hidden (PAUSED · 3 · 2 · 1) ·
+// 9 SOLO: a REFRESH mid-run (FIX A — S6: the run's end from its node, the line, no throwaway run)
+const verifyRunC = async (code, m, node) => (await import('../../api/_lib/sideways.js')).verifyRun({ code, matchId: m, node });
+const resultsOf = async (code, m, n) => { const tree = await dbGet(`rooms/${code}/sw/${m}`), sv = sidewaysMatch({ code, matchId: m, uids: uids.slice(0, n), nodes: tree || {} }), g = await dbGet(`rooms/${code}/game`); return { g, sv, same: !!(sv.game && g && g.results) && uids.slice(0, n).every(u => { const a = g.results[u] || {}, b = sv.game.results[u] || {}; return a.c === b.c && a.t === b.t; }) }; };
+const startPlain = async host => { let r = await H.startGame(host, 'sideways', {}); if (r === false) { await host.evaluate(() => { window.__nsPreview = true; }); await sleep(1200); r = await H.startGame(host, 'sideways', {}); } return r; };
+const allDrive = idx => until(async () => { const s = await all(idx, sample); return s.every(x => x && x.adopted && x.st === 'run' && x.tick > 0) ? s : null; }, 60000, 200);
+const podiumOn = p => p.evaluate("!!(window.__arcade && window.__arcade.state.game && window.__arcade.state.game.phase === 'final' && document.querySelector('.sw-final .final'))").catch(() => false);
+const podText = p => p.evaluate(() => { const r = document.querySelector('.sw-final'); return r ? r.innerText.replace(/\s+/g, ' ').slice(0, 300) : ''; }).catch(() => '');
+async function partC() {
+  // ---- 5 · A REFRESH mid-match
+  section = '5 a refresh mid-match';
+  {
+    const { host, code } = await openRoom('sr', 3, ['decent', 'great', 'decent']);
+    ok(await startPlain(host), 'the host starts a 3-player match');
+    ok(!!(await allDrive([0, 1, 2])), 'all three drive');
+    await until(async () => { const s = await sample(pages[1]); return s && s.tick > 540; }, 30000);
+    const b0 = await sample(pages[1]), m = b0.m, t0 = Date.now();
+    await pages[1].reload();
+    await setSkill(pages[1], 'great');
+    const back = await until(async () => { const s = await sample(pages[1]); return s && s.m === m && s.adopted ? s : null; }, 40000, 250);
+    const st1 = back ? await state(pages[1]) : null;
+    ok(!!back && st1 && st1.stranded, `BOB reloaded at tick ${b0.tick} (${b0.me && b0.me.corners} corners) → back in ${((Date.now() - t0) / 1000).toFixed(1)} s, his run ENDED where its node stood (stranded) — never a second run`);
+    const node = await until(async () => { const n = await dbGet(`rooms/${code}/sw/${m}/${uids[1]}`); return n && n.e ? n : null; }, 20000, 400);
+    ok(!!node, `his node's end is written from the node as it stood (${JSON.stringify(node && node.e)})`);
+    ok(!!(await until(async () => (await all([0, 1, 2], podiumOn)).every(Boolean), 300000, 500)), 'the podium on all three');
+    await H.shot(pages[1], 'c5-refresh-podium');
+    const J = await resultsOf(code, m, 3);
+    ok(J.same, `the host's rows == the server's sidewaysMatch (${JSON.stringify(J.g && J.g.results).slice(0, 200)})`);
+    await closeRoom();
+  }
+  // ---- 6 · THE HOST's tab CLOSED mid-run
+  section = '6 the host tab closed';
+  {
+    const { host, code } = await openRoom('hc', 3, ['decent', 'first', 'first']);
+    ok(await startPlain(host), 'the host starts a 3-player match');
+    await allDrive([0, 1, 2]);
+    await until(async () => { const s = await sample(pages[1]); return s && s.tick > 480; }, 30000);
+    const s0 = await sample(pages[1]), m = s0.m, hi = await H.hostIdx(), t0 = Date.now();
+    await H.kill(hi);
+    const rest = [0, 1, 2].filter(i => i !== hi);
+    const nh = await until(async () => { const meta = await dbGet(`rooms/${code}/meta`); return meta && meta.hostId && meta.hostId !== uids[hi] ? meta.hostId : null; }, 60000, 300);
+    ok(!!nh, `the host (${NAMES[hi]}) closed at tick ${s0.tick} → a new host (${nh ? NAMES[uids.indexOf(nh)] : 'none'}) in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    let lastOut = 0;
+    const outs = await until(async () => { const s = await all(rest, sample); if (s.every(x => x && x.me && x.me.st !== 0)) { lastOut = lastOut || Date.now(); return s; } return null; }, 240000, 250);
+    ok(!!outs, `the other two drive on to their own out (${outs ? outs.map(x => x.me.corners).join(' · ') : '—'} corners)`);
+    const pod = await until(async () => (await all(rest, podiumOn)).every(Boolean), 150000, 500);
+    const wait = pod ? (Date.now() - Math.max(lastOut, t0 + 30000)) / 1000 : Infinity, waitOut = pod ? (Date.now() - lastOut) / 1000 : Infinity;
+    // (FIX A — S3: the closed tab's car is ended at its own replayed out + the judge's 28 s — ≈ 30 s after its last word; the review measured 70 s after the LAST car)
+    ok(!!pod && wait <= 25, `the podium ${waitOut.toFixed(1)} s after the last car out (${((Date.now() - t0) / 1000).toFixed(1)} s after the close) — never the old 70 s wait`);
+    await H.shot(pages[rest[0]], 'c6-host-podium');
+    const J = await resultsOf(code, m, 3);
+    ok(J.same, `the rows == the server's sidewaysMatch — the closed tab's row its replayed run (${JSON.stringify(J.g && J.g.results && J.g.results[uids[hi]])})`);
+    await closeRoom();
+  }
+  // ---- 7 · ☰ → LEAVE mid-run
+  section = '7 a leave mid-run';
+  {
+    const { host, code } = await openRoom('qt', 2, ['first', 'great']);
+    ok(await startPlain(host), 'the host starts a 2-player match');
+    await allDrive([0, 1]);
+    await until(async () => { const s = await sample(pages[1]); return s && s.tick > 420; }, 30000);
+    const s0 = await sample(pages[1]), m = s0.m, B = pages[1];
+    const tapText = re => B.evaluate(src => { const R = new RegExp(src, 'i'); const els = [...document.querySelectorAll('button, [role=button], .row, a')].filter(e => e.offsetParent !== null && R.test((e.innerText || '').trim())); const e = els[els.length - 1]; if (!e) return ''; const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch', isPrimary: true }; e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.click(); return (e.innerText || '').trim().slice(0, 40); }, re);
+    await B.evaluate(() => { const e = document.querySelector('.menu-btn'); const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: r.left + 10, clientY: r.top + 10, pointerId: 1, pointerType: 'touch', isPrimary: true }; e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.click(); });
+    await sleep(900);
+    const c1 = await tapText('^LEAVE'); await sleep(900);
+    const c2 = await tapText('LEAVE'); const tLeave = Date.now();
+    const node = await until(async () => { const n = await dbGet(`rooms/${code}/sw/${m}/${uids[1]}`); return n && n.e ? n : null; }, 8000, 300);
+    ok(!!node && node.e.w === 'left', `BOB ☰ → "${c1}" → "${c2}" at tick ${s0.tick}: his node's end is said at once (${JSON.stringify(node && node.e)}, ${((Date.now() - tLeave) / 1000).toFixed(1)} s)`);
+    let outAt = 0;
+    await until(async () => { const s = await sample(pages[0]); if (s && s.me && s.me.st !== 0) { outAt = Date.now(); return s; } return null; }, 180000, 200);
+    const pod = await until(() => podiumOn(pages[0]), 60000, 400);
+    ok(!!pod && (Date.now() - outAt) / 1000 <= 15, `ALICE's podium ${((Date.now() - outAt) / 1000).toFixed(1)} s after her own out`);
+    await closeRoom();
+  }
+  // ---- 8 · SOLO: the page hidden mid-run (PAUSED · 3 · 2 · 1)
+  section = '8 solo pause';
+  {
+    const { host, code } = await openRoom('sh', 1, ['great']);
+    ok(await startPlain(host), 'a solo run starts');
+    const p = pages[0];
+    const run = await until(async () => { const s = await sample(p); return s && s.st === 'run' ? s : null; }, 60000, 200);
+    ok(!!run, 'the solo run drives (the test ghost)');
+    const m = run && run.m, rows = [];
+    for (let k = 1; k <= 2 && run; k++) {
+      await sleep(3500);
+      if ((await p.evaluate(() => window.__swStage.state())) !== 'run') break;
+      await hideShow(p, true); await sleep(600);
+      const hid = await p.evaluate(() => ({ st: window.__swStage.state(), t: window.__swStage.run().car.t, txt: ((document.querySelector('.sw-hold') || {}).innerText || '').replace(/\s+/g, ' ') }));
+      await sleep(4400);
+      const hid2 = await p.evaluate(() => window.__swStage.run().car.t);
+      await hideShow(p, false);
+      const on = await until(() => p.evaluate("window.__swStage.state() === 'run' ? window.__swStage.run().car.t : 0"), 9000, 100);
+      rows.push({ k, held: hid.st === 'held' && hid2 === hid.t, txt: hid.txt, on: on > hid.t });
+      if (k === 1) await H.shot(p, 'c8-paused');
+    }
+    ok(rows.length === 2 && rows.every(r => r.held && r.on && /PAUSE/.test(r.txt)), `hidden twice: PAUSED (the car stood) → 3 · 2 · 1 → the run goes on (${rows.map(r => `${r.k}: ${r.held ? 'held' : 'NOT held'} · "${r.txt.slice(0, 30)}" · ${r.on ? 'on' : 'NOT on'}`).join(' | ')})`);
+    ok(!!(await until(() => podiumOn(p), 240000, 500)), 'the run ends → its podium');
+    const node = await dbGet(`rooms/${code}/sw/${m}/${uids[0]}`), v = await verifyRunC(code, m, node), g = await dbGet(`rooms/${code}/game`);
+    ok(v.ok && v.holds === 2 && !v.cut && node.h && Object.keys(node.h).length === 2 && g.results[uids[0]].c === v.corners, `the server's judge: ${v.ok ? `${v.corners} corners, ${v.holds} holds, nothing cut` : v.why} == the podium's ${g.results[uids[0]].c}`);
+    await closeRoom();
+  }
+  // ---- 9 · SOLO: a REFRESH mid-run (FIX A — S6)
+  section = '9 solo refresh';
+  {
+    const { host, code } = await openRoom('sf', 1, ['great']);
+    ok(await startPlain(host), 'a solo run starts');
+    const p = pages[0];
+    await until(async () => { const s = await sample(p); return s && s.st === 'run' ? s : null; }, 60000, 200);
+    await until(() => p.evaluate('window.__swStage.run().car.corners >= 6'), 60000, 200);
+    const a = await p.evaluate(() => { const K = window.__swStage.run().car, s = window.__swGame.state(); return { t: K.t, c: K.corners, m: s.matchId, proven: s.proven }; });
+    await p.reload();
+    await until(async () => { const s = await state(p); return s && s.matchId === a.m ? s : null; }, 40000, 250);
+    const line = await until(() => p.evaluate(() => { const n = document.querySelector('.sw-note'), b = document.querySelector('.sw-drive'); return n && !n.hidden && /ENDED WHEN THE PAGE CLOSED/.test(n.textContent) ? { t: n.textContent, bar: !!b && !b.hidden && b.offsetParent !== null } : null; }).catch(() => null), 15000, 200);
+    const fin0 = await podiumOn(p);
+    ok(!!line || fin0, `reloaded at tick ${a.t} (${a.c} corners, proven ${a.proven}) → ${line ? `"${line.t}" · TAP TO DRIVE ${line.bar ? 'STILL SHOWN' : 'gone'}` : 'the podium already'}`);
+    if (line) { ok(!line.bar, 'no TAP TO DRIVE under the line — no throwaway run'); await H.shot(p, 'c9-refresh-line'); await p.touchscreen.tap(195, 420); await sleep(800); ok((await p.evaluate(() => window.__swStage.state())) !== 'run', 'a tap starts nothing'); }
+    const node = await until(async () => { const n = await dbGet(`rooms/${code}/sw/${a.m}/${uids[0]}`); return n && n.e ? n : null; }, 20000, 300);
+    ok(!!node, `the run's end written from its node (${JSON.stringify(node && node.e)})`);
+    const pod = await until(() => podiumOn(p), 30000, 400);
+    const v = await verifyRunC(code, a.m, node), txt = await podText(p);
+    ok(!!pod && v.ok && new RegExp(`\\b${v.corners}\\b`).test(txt) && !/NOT COUNTED/.test(txt), `the podium = the judge's ${v.ok ? v.corners : v.why} corners, never NOT COUNTED ("${txt.slice(0, 120)}")`);
+    await H.shot(p, 'c9-refresh-podium');
+  }   // (the last room: the runner closes it)
+}
+
+const PARTS = [['a', partA], ['b', partB], ['c', partC]];
 for (const [id, fn] of PARTS) {
   if (ONLY && !ONLY.split(',').includes(id)) continue;
   let fatal = null;

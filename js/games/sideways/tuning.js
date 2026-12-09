@@ -37,7 +37,10 @@ export const MAX_LOG = 16384;
  *  CAR has seen it come onto the road beyond THE SEE LINE (traffic.js#trafficSee — `line`) — measured from the player, never the pace. A NEW
  *  RULE SET (where cars may exist changed): the version is in the hash from tick 0; a v7 run is judged by ITS OWN table (RULE_SETS.v7) and
  *  STILL RANKS — v7 + v8 share `sideways-v7` (the difficulty is unchanged: the board is NOT reset — proof.js#RANKED) */
-export const LOG_V = 8;
+/** LOG V9 (FIX A — THE CURVE KEEPS CLIMBING, the review's S1): v8's rules on a new STAGES table (stage 2 softer, every stage after 9 harder,
+ *  21 rows). A NEW RULE SET: the version is in the hash from tick 0; a v8 / v7 run is judged by ITS OWN table (RULE_SETS.v8 / v7 — STAGES_V8),
+ *  paid, NEVER RANKED any more (the owner, Dec 9: only v9 ranks — proof.js#RANKED; the board is NOT reset: one fresh board comes later) */
+export const LOG_V = 9;
 export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
 /** THE MATCH's CAP (P4B — the owner: 4:00 of driving; THE BELL · TIME'S UP): a match's run is played to this tick at the most */
 export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
@@ -92,8 +95,8 @@ export const STAGES_V6 = Object.freeze([
 /** P6 — THE MEANER CURVE II (v7): BIGGER GEAR UPs (a jump you feel), a few cars from STAGE 1 (the outer lanes), the middle lane + the pairs a
  *  stage sooner, hairpins + S-bends sooner (docs/sideways.md "THE MEANER CURVE II" — tuned with THE SIM). The corners WIDEN with the speed
  *  (the car's own circle grows: ≥ 1.15 × it — the sim's ace went off a 33 m hairpin at 37 m / s) and the bridges lengthen (≥ 3 s each);
- *  the deck (`w`) is v6's. THE WORLD's bridge templates (world.js) read this table */
-export const STAGES = Object.freeze([
+ *  the deck (`w`) is v6's. v7 + v8 judge by it — never changed (FIX A: v9's table below is THE STAGES now) */
+export const STAGES_V8 = Object.freeze([
   // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h   tg  tp  tf  tt
   [7, 252, 32, 64, 25, 32, 26, 41, 72, 80, 12, 0, 100, 0, 50, 10],
   [9, 292, 44, 82, 29, 35, 17, 29, 70, 90, 26, 10, 72, 0, 50, 22],
@@ -104,6 +107,40 @@ export const STAGES = Object.freeze([
   [10, 364, 51, 92, 37, 43, 12, 24, 64, 111, 34, 15, 68, 5, 50, 29],
   [11, 367, 51, 92, 38, 44, 12, 24, 63, 112, 35, 15, 68, 5, 50, 30],
   [11, 369, 51, 92, 38, 44, 12, 24, 62, 113, 36, 16, 68, 5, 50, 30],
+].map(r => Object.freeze(r)));
+/** FIX A — THE CURVE KEEPS CLIMBING (v9 — the review's S1; the owner, Dec 9): v8's road stopped changing at stage 9 (≈ 2:40 — "a 142 is six
+ *  stages past the last change": from stage 7 the odds of ending a stage were FLAT for every driver) and a first run died in stage 2 (its
+ *  +4.0 m/s was the wall: 72 % of the first-timer bots that reached it ended there). v9: stage 2's GEAR UP +3.0 (the speeds re-converge on
+ *  v8's by stage 9); then EVERY stage +0.3 m/s to 40.5 m/s at stage 21 (the bridge buffers' length: world.js BRIDGE_MAX — a bridge stays ≥ 3 s),
+ *  the corners widening by THE OWN-CIRCLE RULE at 1.25 × the car's circle from stage 10 (at 1.15 × THE ACE went off 4 % of its runs on the
+ *  40 m/s road — 0 of 300 at 1.25 ×), the traffic gap `tg` 68 → 55, the pairs 5 → 11 %, the semis 30 → 36 %, the tight links 36 → 48 %,
+ *  the hairpins 16 → 22 %, the straights shorter, the deck 6.2 → 5.9 m half width — so the odds of ending a stage keep rising ~3 points a
+ *  stage (THE SIM, the inside-line thumb from stage 10: 23 · 25 · 27 · 31 · 22 · 37 · 41 · 35 · 45 % for stages 10 – 18 — v8: ≈ 30 % flat)
+ *  (docs/sideways.md "THE CURVE KEEPS CLIMBING (v9)" — tuned + proven with THE SIM). The last row is every stage after it. THE SEE LINE,
+ *  THE GAP RULE + THE CLEAR STRETCH are v8's. THE WORLD's bridge templates (world.js) read this table */
+export const STAGES = Object.freeze([
+  // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h   tg  tp  tf  tt
+  [7, 252, 32, 64, 25, 32, 26, 41, 72, 80, 12, 0, 100, 0, 50, 10],
+  [9, 282, 44, 82, 29, 35, 17, 29, 70, 90, 26, 10, 72, 0, 50, 22],
+  [9, 314, 47, 88, 32, 38, 15, 26, 68, 98, 30, 12, 70, 3, 50, 24],
+  [9, 336, 48, 89, 34, 40, 14, 25, 67, 104, 32, 12, 70, 4, 50, 26],
+  [10, 350, 49, 90, 36, 42, 13, 25, 66, 108, 33, 14, 70, 4, 50, 27],
+  [10, 359, 50, 91, 37, 43, 13, 24, 65, 110, 34, 14, 69, 4, 50, 28],
+  [10, 364, 51, 92, 37, 43, 12, 24, 64, 111, 34, 15, 68, 5, 50, 29],
+  [11, 367, 51, 92, 38, 44, 12, 24, 63, 112, 35, 15, 68, 5, 50, 30],
+  [11, 369, 51, 92, 38, 44, 12, 24, 62, 113, 36, 16, 68, 5, 50, 30],
+  [11, 372, 51, 92, 40, 46, 12, 24, 62, 113, 37, 16, 66, 5, 50, 30],
+  [11, 375, 51, 92, 41, 47, 12, 24, 62, 114, 38, 17, 65, 6, 50, 31],
+  [11, 378, 51, 92, 41, 47, 12, 24, 61, 115, 39, 17, 64, 6, 50, 31],
+  [11, 381, 51, 92, 41, 47, 12, 23, 61, 116, 40, 18, 63, 7, 50, 32],
+  [11, 384, 51, 92, 42, 48, 12, 23, 61, 116, 41, 18, 62, 7, 50, 32],
+  [12, 387, 51, 92, 42, 48, 12, 23, 61, 117, 42, 19, 61, 8, 50, 33],
+  [12, 390, 51, 92, 42, 48, 12, 23, 60, 118, 43, 19, 60, 8, 50, 33],
+  [12, 393, 51, 92, 43, 49, 12, 22, 60, 119, 44, 20, 59, 9, 50, 34],
+  [12, 396, 51, 92, 43, 49, 12, 22, 60, 120, 45, 20, 58, 9, 50, 34],
+  [12, 399, 51, 92, 43, 49, 12, 22, 60, 121, 46, 21, 57, 10, 50, 35],
+  [12, 402, 51, 92, 44, 50, 12, 22, 59, 122, 47, 21, 56, 10, 50, 35],
+  [12, 405, 51, 92, 44, 50, 12, 21, 59, 123, 48, 22, 55, 11, 50, 36],
 ].map(r => Object.freeze(r)));
 export const COL = Object.freeze({ n: 0, spd: 1, a0: 2, a1: 3, r0: 4, r1: 5, s0: 6, s1: 7, w: 8, b: 9, t: 10, h: 11, tg: 12, tp: 13, tf: 14, tt: 15 });
 /** A FAST START (P2B): the run's first EASY corners are GENTLE (EASY_A degrees) — with the opening straight ≈ 5 s of gentle road, then real corners */
@@ -178,19 +215,24 @@ export const TUNE = Object.freeze({
   /** P6B — THE LAB's A/B only (`?lead=` ticks — never a run's table: 0): every stage's cars laid as if YOUR car were this many ticks AHEAD of
    *  the pace (Bill's moment on demand: a thumb on the inside line leads it by 4 – 5 s); with `?line=0` = v7's way (the cars come on near you) */
   paceLag: 0,
+  /** FIX A — THE THUMB ON THE PHONE (v9 — the review's S8: "ONE second of 11 taps voids the whole run"): the most input changes the ENGINE takes
+   *  in one second — the 21st inside 60 ticks waits for the next tick (engine.js#tick) — = the judge's proof.js#THUMB.max, so an honest phone
+   *  can never break it. 0 = no cap (v8 and older: the judge CUTS such a log at the burst instead of refusing it) */
+  thumb: 20,
   /** P4C — THE STAGES this rule set's road is built from (a table, not a number: tuneOf keeps it) */
   stages: STAGES,
   /** the rule set's version (P4B): folded into the run's hash from tick 0 — RULE_SETS below */
   v: LOG_V,
 });
-/** THE RULE SETS a node's `rs` may name (P4B · P4C · P6 · P6B): v8 = THE TUNING TABLE (v7 + THE SEE LINE) · v7 = P6's (FAIR TRAFFIC + THE
+/** THE RULE SETS a node's `rs` may name (P4B · P4C · P6 · P6B · FIX A): v9 = THE TUNING TABLE (v8's rules, THE CURVE KEEPS CLIMBING) · v8 = P6B's (v7 + THE SEE LINE, STAGES_V8) · v7 = P6's (FAIR TRAFFIC + THE
  *  MEANER CURVE II — no SEE LINE) · v6 = P4C's (its STAGES, the old traffic rules) · v5 = P4B's (its STAGES, no traffic, no straighten) · v4 =
  *  P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old run is judged by its own table; any other name is refused ('rules'). Built here once (whole
  *  numbers only, as engine.js#tuneOf would) */
-const V7 = Object.freeze({ ...TUNE, line: 0, anchor: 0, v: 7 });
+const V8 = Object.freeze({ ...TUNE, stages: STAGES_V8, thumb: 0, v: 8 });
+const V7 = Object.freeze({ ...V8, line: 0, anchor: 0, v: 7 });
 const V6 = Object.freeze({ ...V7, stages: STAGES_V6, fair: 0, v: 6 });
 const V5 = Object.freeze({ ...V6, stages: STAGES_V5, traffic: 0, v: 5 });
-export const RULE_SETS = Object.freeze({ v8: TUNE, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
+export const RULE_SETS = Object.freeze({ v9: TUNE, v8: V8, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
 
 /**
  * TRAFFIC (P4C — docs/sideways.md "TRAFFIC"; traffic.js builds + reads it). Every number in whole units: cm, ticks, percent.

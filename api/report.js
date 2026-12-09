@@ -457,7 +457,7 @@ async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
   if (ex.hw) await import('./_lib/held.js').then(H => H.passNight(key, ex.hw)).catch(e => console.warn('held winner night', key, (e && e.message) || e));   // (polish: the game-night table — never the count)
   await ref(`results/${key}`).set({ st: 'done', at: now, g: ex.gid, mode: ex.mode || null, n: ex.n, src, by: uid, rej: ex.rejected.length || null, o: outcomes });
   if (ex.rejected.length) console.warn('rejected records', key, JSON.stringify(ex.rejected));
-  return { ok: true, status: 'counted', outcome: outcomes[pids[uid]] || null, rejected: ex.rejected.filter(r => r.uid === uid).map(r => r.board) };
+  return { ok: true, status: 'counted', outcome: outcomes[pids[uid]] || null, rejected: ex.rejected.filter(r => r.uid === uid).map(r => r.board), why: ex.rejected.filter(r => r.uid === uid).map(r => String(r.v || '').slice(0, 24)) };   // (`why` — SIDEWAYS FIX A — S7: the end screen's NOT ON THE BOARD line)
 }
 
 // Expected answers (still running, being counted, can't be verified, not yours) come back as 200 { ok: false, code, retry }:

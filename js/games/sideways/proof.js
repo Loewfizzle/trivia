@@ -11,24 +11,28 @@ import { seedOf } from './logic.js';
 import { overChunkCeiling } from '../../core/proof.js';
 import { makeClock } from '../kit/proof-clock.js';
 
-/** the rule set a run is played on (the node's `rs`; none = this one): LOG V8 (P6B — v7 + THE SEE LINE). A node naming 'v7' (P6's) · 'v6'
- *  (P4C's) · 'v5' (P4B's) · 'v4' (P4A's) is judged by ITS OWN table (tuning.js#RULE_SETS); any other name is refused ('rules'). Only a run
- *  on a RANKED set ranks (P6 — THE FRESH BOARD `lines.js#BOARD`; P6B: v8 + v7 rank together — the board is NOT reset) */
+/** the rule set a run is played on (the node's `rs`; none = this one): LOG V9 (FIX A — THE CURVE KEEPS CLIMBING). A node naming 'v8' (P6B's)
+ *  · 'v7' (P6's) · 'v6' (P4C's) · 'v5' (P4B's) · 'v4' (P4A's) is judged by ITS OWN table (tuning.js#RULE_SETS); any other name is refused
+ *  ('rules'). Only a run on a RANKED set ranks (P6 — THE FRESH BOARD `lines.js#BOARD`; P6B: v8 + v7 ranked together; FIX A: v9 ALONE — the
+ *  board is NOT reset, its rows stay) */
 export const RULES = `v${LOG_V}`;
-/** P6B — the rule sets whose runs RANK on `sideways-v7` (v8 = v7's road + THE SEE LINE: the difficulty unchanged); any older set is paid,
- *  never ranked (api/_lib/sideways.js#serverRow's `old`) */
-export const RANKED = Object.freeze(['v8', 'v7']);
+/** the rule sets whose runs RANK on `sideways-v7` (P6B: v8 + v7 · FIX A: v9 only — a phone can't name an older, easier road to rank); any
+ *  other set is paid, never ranked (api/_lib/sideways.js#serverRow's `old`) */
+export const RANKED = Object.freeze(['v9']);   // (FIX A — the review's S10, the owner Dec 9: ONLY v9 ranks — a node naming v8 / v7 is judged by its own table, paid, never ranked; the board's rows stay)
 export const RULES_OK = rs => typeof rs === 'string' && Object.prototype.hasOwnProperty.call(RULE_SETS, rs);
 /** P4B — THE FRESH-EYES REVIEW (HIGH): the rule sets a MATCH may be played on — an allow-list. A first GO naming another set can never make
  *  the match's (else one player picks an easier set and every honest phone's node is refused 'rules'). P4C: v6 ONLY — v5 has no traffic
  *  (an easier road: never a match's); a phone still on P4B's deploy in a v6 match is refused 'rules' (it drives, it is not ranked).
  *  P6: v7 ONLY (the fresh board's rule set — v6 is P4C's road: a phone still on the old deploy is refused 'rules' in a v7 match).
  *  P6B: v8 ONLY (every phone of a match on THE SEE LINE — a phone still on P6's deploy is refused 'rules' in a v8 match) */
-export const MATCH_RULES = Object.freeze(['v8']);
+export const MATCH_RULES = Object.freeze(['v9']);   // (FIX A: v9 ONLY — a phone still on P6B's deploy is refused 'rules' in a v9 match)
 export const MATCH_RULES_OK = rs => MATCH_RULES.includes(rs);
 /** FREEFALL FIX C — S4 A MATCH's END-BURST: a run that ENDS inside a dropped-signal burst counts that burst only when its silence was this
  *  short at most (else it is CUT where the silence began — slow motion at the end of a match is never taken whole) */
 export const END_BURST_MS = 20 * 1000;
+/** FIX A — S9: a SOLO run's end-burst bound (it had none: the last 10 s landing 73 s after the end were taken whole) — a solo run that ENDS
+ *  inside a silence longer than this is CUT where the silence began (+ the usual 8 s behind); a hold (the page hidden) is not a silence */
+export const SOLO_END_BURST_MS = 30 * 1000;
 /** the most chunks a second the writer sends (250 ms flushes + an end) */
 export const CHUNKS_PER_SEC = 7;
 /** tick 0 = the GO's server time + this: the tap writes GO, the answer is back, the run's own road is laid behind THE DIP */
@@ -48,7 +52,8 @@ export const clockProblem = makeClock({ MS, START_LEAD_MS, RESUME_LEAD_MS, CLOCK
 /**
  * A THUMB's SPEED (the judge's input rule): no window of THUMB.ticks ticks holds more than THUMB.max input changes — 20 a second is ten
  * presses + lifts a second, held up for a whole second: past a real thumb (the sims' every skill + THE ACE stay far under it:
- * tests/sideways-proof.test.mjs). A log that breaks it is refused ('thumb').
+ * tests/sideways-proof.test.mjs). FIX A (S8): a v9 phone's own ENGINE never takes more (tuning.js#TUNE.thumb = THUMB.max) — a v9 log that
+ * breaks it is FORGED: refused ('thumb'); an older set's log (no cap on its phone) is CUT at the change that broke it, never voided.
  */
 export const THUMB = Object.freeze({ ticks: TICK_HZ, max: 20 });
 
@@ -150,7 +155,9 @@ export function chunkTimes(c, L = logFromChunks(c)) {
     const v = c[i], at = v && typeof v === 'object' ? v.at : null;
     if (typeof at !== 'number' || !Number.isFinite(at)) return null;
     const a = at0, b = at0 + L.n[i] - 1;
-    out.push({ at, n: L.n[i], t0: L.log[a].t, t1: L.log[b].t, s0: seg[a], s1: seg[b], hn: seg[b] - seg[a] + (isHold(L.log[b]) ? 1 : 0) });
+    const ev = new Array(b - a + 1);
+    for (let j = a; j <= b; j++) ev[j - a] = L.log[j].t;   // (FIX A — S9: the end-burst's cut by EVENT — kit/proof-clock.js#cutIn)
+    out.push({ at, n: L.n[i], t0: L.log[a].t, t1: L.log[b].t, s0: seg[a], s1: seg[b], hn: seg[b] - seg[a] + (isHold(L.log[b]) ? 1 : 0), ev });
     at0 = b + 1;
   }
   return out;
@@ -160,6 +167,13 @@ export function stampsOf(node) {
   const h = node && node.h, out = [];
   if (h && typeof h === 'object') for (let i = 0; i < HOLDS_MAX; i++) { const v = h[i]; if (typeof v !== 'number' || !(v > 0)) break; out.push(v); }
   return out;
+}
+/** FIX A — S8: the index (in the events, holds included) of the FIRST input change that breaks THE THUMB (the THUMB.max+1-th inside THUMB.ticks) · −1 = none */
+export function thumbAt(events) {
+  const T = [], I = [];
+  for (let i = 0; i < events.length; i++) if (!isHold(events[i])) { T.push(events[i].t); I.push(i); }
+  for (let b = THUMB.max; b < T.length; b++) if (T[b] - T[b - THUMB.max] < THUMB.ticks) return I[b];
+  return -1;
 }
 /** THE THUMB's SPEED: the most input changes in any window of THUMB.ticks ticks */
 export function thumbPeak(events) {
@@ -194,8 +208,11 @@ export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = n
   const holdTicks = [];
   for (const e of log) if (isHold(e)) holdTicks.push(e.t);
   if (holdTicks.length > (match ? 0 : HOLDS_MAX)) return { ok: false, why: 'too many holds' };   // (P4B: a MATCH never holds — a hidden phone's run goes on)
-  if (thumbPeak(log) > THUMB.max) return { ok: false, why: 'thumb' };
-  const c = clockProblem(go, times, holdTicks, stampsOf(node), match ? END_BURST_MS : 0);
+  // (FIX A — S8: a v9 phone's ENGINE caps the thumb (tuning.js#TUNE.thumb) — a log past it is FORGED: refused. An older set's phone had no cap:
+  //  its log is CUT at the change that broke THE THUMB (judged up to it, the last input held) — never the whole run voided for one busy second)
+  let thumbCut = -1;
+  if (thumbPeak(log) > THUMB.max) { if (RULE_SETS[rs].thumb > 0) return { ok: false, why: 'thumb' }; thumbCut = thumbAt(log); }
+  const c = clockProblem(go, times, holdTicks, stampsOf(node), match ? END_BURST_MS : SOLO_END_BURST_MS);
   let cut = null;
   if (c && c.why !== 'behind' && c.why !== 'hold' && c.why !== 'pause') return { ok: false, why: c.why === 'ahead' ? 'ahead of the clock' : c.why === 'clock' ? 'the chunks\' clock' : c.why };
   if (c && (c.why === 'behind' || c.why === 'pause')) { cut = { why: c.why, tick: c.tick }; log = log.slice(0, c.events); }
@@ -204,6 +221,7 @@ export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = n
     for (; n < log.length; n++) if (isHold(log[n]) && ++h === c.seg) { n++; break; }
     cut = { why: 'hold', tick: c.tick }; log = log.slice(0, n);
   }
+  if (thumbCut >= 0 && thumbCut < log.length) { cut = cut && cut.tick <= log[thumbCut].t ? cut : { why: 'thumb', tick: log[thumbCut].t }; log = log.slice(0, thumbCut); }
   const ev = [];
   for (const e of log) if (!isHold(e)) ev.push(e.t * 4 + e.i);
   // (P4B — THE MATCH: played to THE CAP at the most (4:00) — a car still on the road there is 'cap'; an event past it = 'after')

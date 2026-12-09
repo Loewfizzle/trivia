@@ -16,7 +16,7 @@ import { seedOf, gameStandings, endWords } from './logic.js';
 import { CLOCK, START_LEAD_MS, START_LATE_MS, HOLDS_MAX, HOLD_MAX_MS, RULES, finalCount, packRange, eventsOf, chunkTimes } from './proof.js';
 import { SRV_BEST_KEY, BEST_KEY, BEST_M_KEY, cleanBest } from './lines.js';
 import { endLogo, warmLogo } from './endscreen.js';
-import { setShareExtra } from './final.js';
+import { setShareExtra, setRunNote } from './final.js';
 import { createStage } from './stage.js';
 import { soloGo, GO_WAIT_MS } from '../highrise/go.js';
 // P4B — THE MATCH (FREEFALL F4B's view.js match path, step by step)
@@ -26,7 +26,7 @@ import { firstGo, onTime, goOf } from '../../core/proof.js';
 import { writeMatchGo } from '../kit/proof-io.js';
 import { createRouterPing, createLiveWait, END_OWED_MS } from '../kit/run-hold.js';
 import { startOf, liveOf, CALL_WINDOW_MS, ordinal } from './match.js';
-import { finalPatch, scoreMatchNode } from './director.js';
+import { finalPatch, scoreMatchNode, scoreNode } from './director.js';
 import { follow, nextFollow } from './ghosts.js';
 import { replay, ST_RUN } from './engine.js';
 import { TICK_HZ, RULE_SETS } from './tuning.js';
@@ -58,6 +58,7 @@ const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomValues(a);
 
 export function createView() {
   let S = null, st = null, gone = false, code = '', uid = '', matchId = '', host = null;
+  let soloStrand = '';   // (FIX A — S6: a solo run that ended when the page closed — its line on the blocked title)
   let go = 0, proven = false, spent = false, started = false, wroteE = false, whyNot = '', goTimer = 0, finalTimer = 0, capN = -1, final = null, finalWrap = null, holdSrv = 0, holdN = 0, pauseWhy = 'pause', againing = false, lastR = null;
   // P4B — the match
   let isMatch = false, haveGo = false, goAsked = false, goTries = 0, mSeed = '', mPlayAt = 0, adopted = false, pumpIv = 0, lateGo = false, missed = false, everProven = false, finalSeen = 0, stranded = false;
@@ -165,6 +166,7 @@ export function createView() {
     // THE HERO FRAME is staged + kept here (the crash is on screen: never a frame of the run)
     lazyImport(import('./share.js'), './share.js').then(m => { if (S && !gone) m.keepShot(matchId, S.shot(960, 620)); }).catch(() => {});
     if (isMatch && !outSrv) outSrv = serverNow();
+    if (!isMatch) setRunNote(proven && !dup() ? null : { matchId, corners: r.corners, why: (dup() ? NOT_COUNTED.dup : whyNot ? notCounted(whyNot) : NOT_COUNTED.line).replace(/^NOT COUNTED — /, '') });   // (FIX A — S7 (a))
     flush(true);
     if (!proven || wroteE || dup()) return;
     wroteE = true; spent = true;
@@ -177,7 +179,7 @@ export function createView() {
       if (g && g.matchId === matchId && g.phase === 'play' && isHost() && mine(g)) {
         expectRefusal(`rooms/${code}/game`, 'sideways: ending an unproven run\'s match — this phone is no longer the host', 8000, 'not-host');
         dbSet(dbRef(`rooms/${code}/game/x/${uid}`), 1).catch(() => {});
-      }
+      } else if (g && g.matchId === matchId && g.phase === 'play') { setState({ quit: g.matchId }); return; }   // (FIX A — S16 = FREEFALL FIX B — S8: a phone that can not end the match — not the host, or not in it — never stays on the crashed car: the console's quit)
     }
     clearTimeout(finalTimer);
     finalTimer = setTimeout(() => { if (!gone && !final && S) S.setNote('NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK'); }, FINAL_WAIT_MS);
@@ -343,15 +345,31 @@ export function createView() {
     if (!g || !S) return;
     if (matchLeft()) lateProof('seen');
     if (isMatch) { pumpMatch(); if (final) final.refresh(); return; }
+    // FIX A — S16 (FREEFALL FIX B — S8): a phone NOT in the room's solo run (back after the host started it alone) holds no run — its tap's GO
+    // would be refused and its end never written · S6: a run that ended when the page closed (below) — its line, and no throwaway run
+    S.block(g.phase !== 'final' && g.matchId === matchId && !mine(g) ? NOT_HERE : g.phase !== 'final' && g.matchId === matchId ? soloStrand : '');
     if (g.phase === 'final' && g.matchId === matchId && !final && !againing && (!started || S.state() === 'end')) showFinal(g);
+    // FIX A — S6 (FREEFALL's line): a refresh / an iOS page kill mid-run — the node holds its GO + its chunks and no end: the run can not be taken
+    // back up (its clock ran on); its end is written from the node AS IT STANDS (the judge's own replay) and the podium comes with the host's step
+    if (g.phase === 'play' && g.matchId === matchId && mine(g) && !started && !dup() && S.state() !== 'go') { const runs = runsNow(), n = runs ? runs[uid] : null; if (n && n.go > 0 && !n.e) strandSolo(n); }
     if (final) final.refresh();
+  }
+  function strandSolo(node) {
+    if (stranded) return;
+    stranded = true; spent = true; wroteE = true;
+    const r = scoreNode(code, matchId, node, true), c = Math.max(0, r.c | 0);
+    soloStrand = `YOUR RUN ENDED WHEN THE PAGE CLOSED · ${c} CORNER${c === 1 ? '' : 'S'}`;
+    S.block(soloStrand);
+    expectRefusal(`${nodePath()}/e`, 'sideways: the end of a run from before a refresh — already written, or the match moved on', 20_000, 'late-proof');
+    proofIo(nodePath).end({ c, t: r.t > 0 ? r.t : 0, w: String(r.w || 'left').slice(0, 12) }).catch(() => {});
   }
   const hooks = () => ({
     go: askGo, resume, holds: isMatch ? 0 : HOLDS_MAX, onUnstamped: unstamped,
+    matchT0: () => (isMatch && adopted && mPlayAt > 0 ? perfOf(mPlayAt) : null),   // (FIX A — S17: THE CLOCK AFTER A LOCK)
     onWatchTap: () => { followPick = nextFollow(S.ghostRows(), followUid); },
     onRun: () => { warmLogo(); },
     onFrame: () => { if (proven) W.flush(false); },
-    onHide: held => { if (S && started && S.state() !== 'end') { if (held) { holdSrv = serverNow(); pauseWhy = 'pause'; holdN = finalCount(S.run(), S.holdTicks()); } flush(held ? 'now' : true); } },
+    onHide: held => { if (S && started && S.state() !== 'end') { if (held) { holdSrv = serverNow(); pauseWhy = 'pause'; holdN = finalCount(S.run(), S.holdTicks()); } flush(held || isMatch ? 'now' : true); } },   // (FIX A — S3: a match's hidden phone sends NOW)
     onOut: over, onEnd: r => (isMatch ? endMatch(r) : end(r)),
     // YOUR BEST: the SERVER's (the best it last told this phone); while counting is OFF, this phone's test-page best + its own gold line
     best: { read: () => ({ corners: cleanBest(ls.get(SRV_BEST_KEY)) || cleanBest(ls.get(BEST_KEY)), metres: cleanBest(ls.get(BEST_M_KEY)) }), write: (c, m) => { ls.set(BEST_M_KEY, m); } },

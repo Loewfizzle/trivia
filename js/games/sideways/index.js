@@ -44,8 +44,8 @@ export const soloAgain = (game, { matchId, now }) => nextRun(game, { matchId, no
 export { finalScene } from './final.js';
 /** SHARE: THE SHARE CARD (card.js — the run's staged hero frame, the corners, the perfects) on the site's share kit */
 export { shareNow as shareRun } from './final.js';
-/** NO SHARE when the card would mislead — an unproven run, my row refused */
-export const shareOk = (game, me) => !(game && game.unproven) && !((((game && game.results) || {})[me] || {}).bad);
+/** NO SHARE when the card would mislead — an unproven run, my row refused · FIX A — S7 (b): a SOLO row with no GO (NOT COUNTED) or 0 corners */
+export const shareOk = (game, me) => { const r = ((game && game.results) || {})[me] || {}; return !(game && game.unproven) && !r.bad && (Number(r.c) || 0) > 0 && (!game || game.mode !== 'solo' || Number(r.go) > 0); };
 // THE END-SCREEN BOARD (ui/end-board.js — the podium's shared block): GLOBAL TOP 10 · FRIENDS ONLY, BEST + AVG
 export const END_BOARD = Object.freeze({ b: BOARD, word: 'CORNERS', avg: true });
 export const finalRanks = game => gameStandings(game).map(r => ({ uid: r.uid, rank: r.rank }));

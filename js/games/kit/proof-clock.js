@@ -31,6 +31,14 @@ export function makeClock({ MS, START_LEAD_MS, RESUME_LEAD_MS, CLOCK, HOLD_MAX_M
       }
       return 0;
     };
+    // (SIDEWAYS FIX A — the review's S9, both games: the END-BURST's cut by EVENT — a chunk that STRADDLES the silence's start (`from`) is cut at
+    //  its first event past it (`k.ev` — the chunk's event ticks, proof.js#chunkTimes); a chunk without them keeps the old chunk-first-event cut)
+    const cutIn = (k, from, events) => {
+      if (k.t0 > from) return { tick: k.t0, events };
+      if (!(k.t1 > from) || !Array.isArray(k.ev)) return null;
+      for (let i = 0; i < k.ev.length; i++) if (k.ev[i] > from) return { tick: k.ev[i], events: events + i };
+      return null;
+    };
     let last = go, events = 0, drop = null, holds = 0;
     for (const k of times) {
       if (!(k.at >= last)) return { why: 'clock' };   // (a chunk's time never runs backwards, never before GO)
@@ -45,14 +53,14 @@ export function makeClock({ MS, START_LEAD_MS, RESUME_LEAD_MS, CLOCK, HOLD_MAX_M
       if (base[k.s1] + (k.t1 - T[k.s1]) * MS > k.at + CLOCK.ahead * MS) return k.s1 > 0 ? { why: 'hold', tick: holdTicks[k.s1 - 1], seg: k.s1 } : { why: 'ahead' };
       const now = runTick(k.at);
       if (k.t0 >= now - CLOCK.behind) drop = null;   // (on the clock — a drop before it is settled)
-      else if (drop) { const lag = now - k.t0; if (k.at > drop.until || lag > drop.lag + CLOCK.jitter) return { why: 'behind', tick: drop.tick, events: drop.events }; drop.lag = lag; if (!drop.cut && k.t0 > drop.from) drop.cut = { tick: k.t0, events }; }
+      else if (drop) { const lag = now - k.t0; if (k.at > drop.until || lag > drop.lag + CLOCK.jitter) return { why: 'behind', tick: drop.tick, events: drop.events }; drop.lag = lag; if (!drop.cut) drop.cut = cutIn(k, drop.from, events); }
       else {
         const silence = Math.min(k.at - prev, CLOCK.drop);
         if (k.t0 < runTick(k.at - silence) - CLOCK.behind) return { why: 'behind', tick: k.t0, events };
         // (FIX C — S4: `from` = the last tick a move could have been PLAYED before the silence (+ the usual 8 s behind); a move past it was
         //  played DURING the silence — the end-burst rule cuts there, never the honest tail a phone sends when it wakes)
         const from = runTick(k.at - silence) + CLOCK.behind;
-        drop = { tick: k.t0, events, until: k.at + CLOCK.catchUp, lag: now - k.t0, silence, from, cut: k.t0 > from ? { tick: k.t0, events } : null };
+        drop = { tick: k.t0, events, until: k.at + CLOCK.catchUp, lag: now - k.t0, silence, from, cut: cutIn(k, from, events) };
       }
       events += k.n;
     }
