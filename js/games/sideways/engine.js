@@ -20,13 +20,16 @@
 //   createRun() · resetRun(R, seed, T) · tick(R, inp) · replay(seed, log, T) · resultOf(R) · tuneOf(over) · copyCar(to, from) · step(K, C, inp)
 //   inputOf(inp) (an input as the engine reads it: a side, or nothing)
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
-import { createCourse, resetCourse, ensure, MASK } from './course.js';
+import { createCourse, resetCourse, ensure, MASK, JUMP_RAMP } from './course.js';
 import { trafficTick } from './traffic.js';
 import { createStreak, resetStreak, streakStep } from './streak.js';
-import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_LEFT, IN_RIGHT, TICK_HZ } from './tuning.js';
+import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_LEFT, IN_RIGHT, TICK_HZ, JUMP, CAR_BOX } from './tuning.js';
 
 export const ST_RUN = 0, ST_OUT = 1, ST_CEILING = 2;
+/** THE OUT's cause (K.why): 0 off the road · 1 a TRAFFIC car hit (P4C — 'car') · 2 MISSED THE JUMP (7A — off the broken edge: 'jump') */
+export const WHY_EDGE = 0, WHY_CAR = 1, WHY_JUMP = 2;
 const HALF = 1 << (SIN_SHIFT - 1);
+const JPL = Math.floor(CAR_BOX[0] * FP / 100), JPW = Math.floor(CAR_BOX[1] * FP / 100);
 
 /** a corner's widest step to the OUTSIDE, before any is seen (FP — far inside the road) */
 const NO_LINE = -(1 << 30);
@@ -36,13 +39,15 @@ const NO_LINE = -(1 << 30);
  *  (0 = nothing waits) */
 export function createCar() {
   return { t: 0, st: ST_RUN, x: 0, y: 0, h: 0, v: 0, held: 0, inp: 0, side: 1, idx: 0, lat: 0, spd: 0, corners: 0, ct: 0, stage: 0, bridge: 0, gearTick: -1, outTick: -1, outSide: 0, hash: 0, pf: 0, pfTick: -1, pfo: NO_LINE, pfq: 0, pfw: 0,
-    al: 0, why: 0, hitId: -1, nm: 0, nmTick: -1, nmSide: 0, nmKind: 0, nmId: -1, air: 0, pj: 0 };
+    al: 0, why: 0, hitId: -1, nm: 0, nmTick: -1, nmSide: 0, nmKind: 0, nmId: -1, air: 0, pj: 0,
+    jf: 0, jr: 0, jn: 0, jt: -1, jl: -1 };   // (7A — THE JUMP: ticks still in the air · on the ramp this approach · clean jumps · the launch's tick · the landing's tick)
 }
 export function copyCar(to, from) {
   to.t = from.t; to.st = from.st; to.x = from.x; to.y = from.y; to.h = from.h; to.v = from.v; to.held = from.held; to.inp = from.inp; to.side = from.side;
   to.idx = from.idx; to.lat = from.lat; to.spd = from.spd; to.corners = from.corners; to.ct = from.ct; to.stage = from.stage; to.bridge = from.bridge; to.gearTick = from.gearTick; to.outTick = from.outTick; to.outSide = from.outSide; to.hash = from.hash;
   to.pf = from.pf; to.pfTick = from.pfTick; to.pfo = from.pfo; to.pfq = from.pfq; to.pfw = from.pfw;
   to.al = from.al; to.why = from.why; to.hitId = from.hitId; to.nm = from.nm; to.nmTick = from.nmTick; to.nmSide = from.nmSide; to.nmKind = from.nmKind; to.nmId = from.nmId; to.air = from.air; to.pj = from.pj;
+  to.jf = from.jf; to.jr = from.jr; to.jn = from.jn; to.jt = from.jt; to.jl = from.jl;
   return to;
 }
 /** P4B — a car put on the start line of a course (THE GHOSTS: each rival's cars step on the match's ONE shared road) */
@@ -53,6 +58,7 @@ function resetCar(K, C) {
   K.spd = C.pv[i]; K.corners = 0; K.ct = 0; K.stage = 0; K.bridge = 0; K.gearTick = -1; K.outTick = -1; K.outSide = 0;
   K.pf = 0; K.pfTick = -1; K.pfo = NO_LINE; K.pfq = 0; K.pfw = 0;
   K.al = START_AT * DS; K.why = 0; K.hitId = -1; K.nm = 0; K.nmTick = -1; K.nmSide = 0; K.nmKind = 0; K.nmId = -1; K.pj = 0;
+  K.jf = 0; K.jr = 0; K.jn = 0; K.jt = -1; K.jl = -1;
   K.hash = mix(0x811c9dc5, C.T.v > 0 ? C.T.v : LOG_V);     // (the RULE SET's version is part of the run: in its hash from tick 0 — P4B: v5; a V4 table hashes as V4)
   return K;
 }
@@ -72,7 +78,15 @@ export function step(K, C, inp, own = 0) {
   // ---- THE INPUT: the thumb's half of the screen, as it is now
   if (inp !== IN_NONE) K.side = inp === IN_RIGHT ? 1 : -1;
   K.held = inp !== IN_NONE ? 1 : 0; K.inp = inp;
-  if (K.held) K.h += K.side * T.turn;
+  const air = K.jf > 0;
+  if (air) {
+    // 7A — IN THE AIR: no steering, no grip (the input is still read + logged); the car flies straight along the road (its moving direction
+    // was set at the lip) and the nose eases onto it, so it lands pointing up the road
+    const d = K.v - K.h;
+    let s = d >= 0 ? (d * JUMP.ease) >> 8 : -((-d * JUMP.ease) >> 8);
+    if (s === 0 && d !== 0) s = d > 0 ? 1 : -1;
+    K.h += s;
+  } else if (K.held) K.h += K.side * T.turn;
   else if (T.assist > 0) {
     // THE STRAIGHTEN: toward the road's own direction here, a share of the gap, capped
     const d = C.ph[K.idx & MASK] - K.h;
@@ -81,8 +95,8 @@ export function step(K, C, inp, own = 0) {
     if (s === 0 && d !== 0) s = d > 0 ? 1 : -1;
     K.h += s;
   }
-  // ---- THE GRIP: the direction it moves closes on the heading (never less than `settle` a tick: the slide ends exactly)
-  const g = K.h - K.v;
+  // ---- THE GRIP: the direction it moves closes on the heading (never less than `settle` a tick: the slide ends exactly) — on the ground
+  const g = air ? 0 : K.h - K.v;
   if (g !== 0) {
     let s = g >= 0 ? (g * T.grip) >> 8 : -((-g * T.grip) >> 8);
     if (s < T.settle && s > -T.settle) s = g > 0 ? (g < T.settle ? g : T.settle) : (g > -T.settle ? g : -T.settle);
@@ -122,13 +136,44 @@ export function step(K, C, inp, own = 0) {
   K.bridge = C.pb[m];
   if (C.pg[m] > K.stage) { K.stage = C.pg[m]; K.gearTick = K.t; }       // GEAR UP: the tick the car passed the bridge's shift line
   // ---- OUT: P4C — a TRAFFIC car hit (traffic.js: the two boxes touch — cause 'car') · the centre past the painted edge (+ THE GRACE) · THE CEILING
+  // 7A — THE JUMP (v10): the ramp launches it, the gap without it = OUT 'jump'; in the air the deck's edge is not met (it flies along the road)
   const edge = C.pw[m] + T.grace;
-  if (T.traffic && trafficTick(K, C, al, C.pg[m], own)) { K.st = ST_OUT; K.outTick = K.t; K.why = 1; }
-  else if (lat > edge || lat < -edge) { K.st = ST_OUT; K.outTick = K.t; K.outSide = lat > 0 ? 1 : -1; }
+  if (T.jump && jumpStep(K, C, al, lat, m, air)) { K.st = ST_OUT; K.outTick = K.t; K.why = WHY_JUMP; K.outSide = 0; }
+  else if (T.traffic && trafficTick(K, C, al, C.pg[m], own)) { K.st = ST_OUT; K.outTick = K.t; K.why = WHY_CAR; }
+  else if (!air && (lat > edge || lat < -edge)) { K.st = ST_OUT; K.outTick = K.t; K.outSide = lat > 0 ? 1 : -1; }
   else if (K.t >= CEILING_TICKS) { K.st = ST_CEILING; K.outTick = K.t; }
   K.al = al;
   K.hash = mix(mix(mix(mix(mix(K.hash, K.x), K.y), K.h), K.v), K.inp);
 }
+
+/** 7A — THE JUMP, one tick of car K at `al` (FP up the road), `lat`, on sample m (`air` = it was in the air at the tick's start) → 1 = it went
+ *  over the lip WITHOUT the ramp (off the broken edge: OUT 'jump'), else 0. FORGIVING: any part of the car over the ramp's lane (its rules box
+ *  turned by its angle to the road — traffic's own reach) on any tick of the approach launches it as its centre crosses the lip: `air` ticks
+ *  in the air, moving straight along the road. PURE + integers (the jump's numbers: course.js) */
+function jumpStep(K, C, al, lat, m, air) {
+  if (air) { if (--K.jf === 0) { K.jn++; K.jl = K.t; } return 0; }
+  const g = C.pg[m], j = g & 3;
+  if (C.jK[j] !== g) return 0;
+  const lip = C.jL[j] * DS;
+  if (K.al >= lip || al >= lip + 2 * FP || al + JPL < lip - JUMP_RAMP * DS) return 0;      // (past this lip already — a car only ever CROSSES it, ≤ 1 m a tick · not at the ramp yet)
+  if (al - JPL <= lip) {
+    const th = K.h - C.ph[m], sn = sinA(th), cs = cosA(th), reach = (JPL * (sn < 0 ? 0 - sn : sn) + JPW * (cs < 0 ? 0 - cs : cs)) >> SIN_SHIFT;
+    const d = lat - C.jN[j] * C.jW[j];
+    if ((d < 0 ? 0 - d : d) < (C.jW[j] >> 1) + reach) K.jr = 1;
+  }
+  if (al < lip) return 0;
+  // the centre crosses the lip this tick: the ramp → THE AIR; none → off the broken edge
+  if (!K.jr) return 1;
+  K.jr = 0; K.jf = JUMP.air; K.jt = K.t; K.v = C.ph[m];
+  return 0;
+}
+/** 7A — the jump whose lip is within `ahead` (FP) up the road of `al` (or just behind it: its gap not yet flown) → its slot (C.jN[slot] = its
+ *  ramp's lane, −1 · 0 · 1) · −1 none (the bots' + the test drivers' eyes: they put their line on the ramp) */
+export function jumpAhead(C, al, ahead) {
+  for (let j = 0; j < 4; j++) { if (C.jK[j] < 0) continue; const lip = C.jL[j] * DS; if (lip + 4 * FP > al && lip - ahead < al) return j; }
+  return -1;
+}
+export const jumpNear = (C, al, ahead) => jumpAhead(C, al, ahead) >= 0;
 
 // ---- A RUN: the car + its road + its log
 export function createRun() {
@@ -163,7 +208,7 @@ export const isOver = R => R.car.st !== ST_RUN;
  *  streak (P4D — BEST STREAK: look only, never in the hash) } */
 export function resultOf(R) {
   const K = R.car, h = mix(mix(mix(mix(K.hash, K.corners), K.stage), K.outTick), K.pf);
-  return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: (R.T.v >= 6 ? mix(h, K.why) : h) >>> 0, st: K.st, why: K.why, streak: R.sk.best };
+  return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: (R.T.v >= 6 ? mix(h, K.why) : h) >>> 0, st: K.st, why: K.why, streak: R.sk.best, jumps: K.jn };
 }
 
 /**

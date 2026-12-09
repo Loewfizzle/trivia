@@ -28,7 +28,8 @@ const C_TONGUE = 0, C_LONG = 1, C_WISP = 2, C_HOT = 3, C_SMOKE = 4, C_PUFF = 5, 
 /** the pool: sprites · skid pieces a wheel · trail pieces a lamp */
 export const POOL = 512, SKID = 320, TRAIL = 48;
 /** THE EVENTS (3B's sounds — docs/sideways.md "THE EVENTS") */
-export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak']);
+export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land']);
+/** 7A — JUMPS' two (THE EVENTS' payloads): `jump` {} — the car leaves the ramp's lip · `land` {} — its touchdown past the gap (a clean jump) */
 /** P4C — TRAFFIC's two (THE EVENTS' payloads): `near` { side (the side the car was on: −1 left), kind (0 sedan … 4 box truck) } · `hit` { kind } — the crash into a car (its own `crash` follows) */
 /** P4D — HOT STREAK's one: `streak` { level (0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR — now), was (the level before), how (1 REACHED · 2 LOST — a corner not perfect · 3 SNUFFED — a scrape) } */
 export const STREAK_HOW = Object.freeze({ up: 1, down: 2, snuff: 3 });
@@ -96,6 +97,8 @@ export const CRASH = Object.freeze({
   cloud: -17, gone: -27, water: -70,        // it meets the clouds · it is hidden in them · the water
   card: 1.5,                                // REAL seconds: the OUT card (a tap skips to it)
 });
+/** 7A — off the broken edge: the tip is at once + the car only lifts a hand's width (it was never riding over a barrier) */
+export const GAP_TIP = 0.06, GAP_HOP = 0.15;
 /** the crash clock (s) the water is met at */
 export const SPLASH_AT = CRASH.tip + Math.sqrt(2 * (CRASH.hop - CRASH.water) / CRASH.g);
 /** THE THROW (the car is flung clear of the road as it falls): the camera looks down from the south, so a thing `d` below the deck is
@@ -115,14 +118,16 @@ export function crashScale(r) {
  */
 export function crashPose(tau, S, out) {
   const e = (1 - Math.exp(-3.2 * tau)) / 3.2, side = S[3], u = tau >= SPLASH_AT ? 1 : tau / SPLASH_AT, p = u * u * (3 - 2 * u);
+  // 7A — MISSED THE JUMP (S[4] = 1): no barrier to ride over — it tips off the broken edge at once, nose first, a little roll
+  const gap = S.length > 4 && S[4] === 1, tip = gap ? GAP_TIP : CRASH.tip, hop = gap ? GAP_HOP : CRASH.hop;
   out[0] = S[0] * p; out[1] = S[1] * p; out[3] = S[2] * e;
   let y = 0;
-  if (tau <= CRASH.tip) { const u = tau / CRASH.tip; y = CRASH.hop * u * u * (3 - 2 * u); }
-  else { const f = tau - CRASH.tip; y = CRASH.hop - 0.5 * CRASH.g * f * f; }
+  if (tau <= tip) { const u = tau / tip; y = hop * u * u * (3 - 2 * u); }
+  else { const f = tau - tip; y = hop - 0.5 * CRASH.g * f * f; }
   if (y < CRASH.water) y = CRASH.water;
   out[2] = y;
-  out[4] = -side * Math.min(2.6, 3.4 * tau + (tau > CRASH.tip ? 5.5 * (tau - CRASH.tip) : 0));     // it rolls over, away from the road
-  out[5] = tau > CRASH.tip ? -Math.min(1.1, 2.2 * (tau - CRASH.tip)) : 0;                            // … its nose drops
+  out[4] = gap ? -side * Math.min(0.9, 1.4 * tau) : -side * Math.min(2.6, 3.4 * tau + (tau > CRASH.tip ? 5.5 * (tau - CRASH.tip) : 0));     // it rolls over, away from the road
+  out[5] = gap ? -Math.min(1.35, 3.2 * tau) : tau > CRASH.tip ? -Math.min(1.1, 2.2 * (tau - CRASH.tip)) : 0;                            // … its nose drops
   out[6] = y > CRASH.gone ? 1 : 0;
   out[7] = y < 0 ? -y : 0;
   return out;
@@ -286,16 +291,17 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
    *  [5] the hold's first tick · [6] was held · [7] sliding · [8] scraping (0 | ±1) · [9] perfects seen · [10] GEAR UPs seen ·
    *  [11] the run's state seen · [12] the crash's stage (0 none · 1 out · 2 falling · 3 in the clouds · 4 the splash) · [13] the best line
    *  passed · [14] the burst's count · [15] the pops fired · [16] skid on · [17] trail on · [19] the class of the burst that is popping */
-  const I = new Int32Array(24);   // (P4C: [20] the near misses seen · [21] the hit's burst done · P4D: [22] the streak's level seen · [23] the rhythm's pops)
+  const I = new Int32Array(26);   // (7A: [24] the clean jumps seen · [25] the launch seen: its tick + 1)
+  //   // (P4C: [20] the near misses seen · [21] the hit's burst done · P4D: [22] the streak's level seen · [23] the rhythm's pops)
   /** [0] when the last sprite dies · [1] the hold's peak slide · [2-3] smoke owed a wheel · [4] sparks owed · [5] embers owed ·
    *  [6] the run's first frame (the clock) · [8] the best flash began · (the crash's S — where it was going, its spin, its side — is CS) ·
    *  [13] the last frame's clock · [14-17] the wheels' last places · [18-21] the lamps' last places · [22] the best line's sample ·
    *  [23] the shake asked · [24] where the pods are */
   const F = new Float64Array(30);   // (P4D: [26] the exhaust flame owed · [27] the rhythm's next pop · [28] the flame trail owed · [29] THE BURST's next pulse + the glow owed: [25])
-  const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(4);
+  const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(5);
   let C = null, car = null;
   const handlers = EVENTS.map(() => []), counts = new Uint32Array(EVENTS.length), LOG = new Float64Array(64 * 2);
-  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0 }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 } };
+  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0, gap: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 }, jump: {}, land: {} };
   const PAY = EVENTS.map(n => EV[n]);
   let logN = 0;
   function fire(code) {
@@ -304,7 +310,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     for (let i = 0; i < hs.length; i++) hs[i](p);
   }
   const EVN = {}; EVENTS.forEach((n, i) => { EVN[n] = i; });
-  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit, E_STREAK = EVN.streak;
+  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit, E_STREAK = EVN.streak, E_JUMP = EVN.jump, E_LAND = EVN.land;
 
   const FLAME = new Float32Array(3), HOTC = new Float32Array([1, 0.62, 0.2]);
   /** FIX B — S4 (+ N4): [0] 1 = the next frame ADOPTS the drawn record's counters (PERFECTs · GEAR UPs · near misses · the streak's level · the
@@ -424,6 +430,14 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     },
     /** FIX B — S4: the next frame takes what the drawn record already shows as SEEN (nothing of it fires again) */
     adopt() { ADOPT[0] = 1; },
+    /** 7A — THE BROKEN GAP's REBAR: a few sparks from a rod's hot tip at (x, y, z) (three's axes), dripping into the gap — the view's timer */
+    rebar(x, y, z) {
+      if (!ON) return;
+      for (let k = 0; k < 3; k++) {
+        blankE(); E[0] = x; E[1] = y; E[2] = z; E[3] = (rnd() - 0.5) * 2.2; E[4] = 0.5 + rnd() * 2.2; E[5] = (rnd() - 0.5) * 2.2; E[6] = 0.45 + rnd() * 0.5; E[7] = 0.5 + rnd() * 0.5;
+        E[8] = 1; E[9] = 0.7 + rnd() * 0.2; E[10] = 0.3; E[11] = 1.6; E[12] = C_STREAK; E[14] = 1; E[15] = 1; E[17] = 9; E[18] = 0.12; emit();
+      }
+    },
     /** YOUR BEST: the sample the gold line lies on (−1 = none) */
     best(k) { F[22] = k; },
     /**
@@ -441,19 +455,21 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         I[9] = d[DR.pf]; I[10] = d[DR.gears]; I[20] = d[DR.nm]; I[11] = run; I[6] = d[DR.held] > 0.5 && run === 1 ? 1 : 0;
         I[22] = run === 1 ? d[DR.skl] | 0 : 0; { const tc = STREAK_TAIL[I[22]]; ribU.uTail.value.setRGB(tc[0], tc[1], tc[2]); }
         if (F[22] > 0 && d[DR.idx] >= F[22]) I[13] = 1;
+        I[24] = d[DR.jn] | 0; I[25] = (d[DR.jt] | 0) + 1;   // (7A — a watched car's jumps so far: never a false launch / touchdown)
       }
       // ---- THE CRASH's pose (the engine has stopped: the car is the picture's)
       if (run === 2) {
         if (I[12] === 0) {
           // the out: where it was going, how it spins — and the burst where it meets the barrier
-          const sv = Math.sin(d[DR.v]), cv = Math.cos(d[DR.v]), side = d[DR.side] < 0 ? -1 : 1;
-          CS[2] = slip * 3 + side * 0.6; CS[3] = side; I[12] = 1;
+          // (7A — MISSED THE JUMP: off the broken edge, nose first — no barrier to break; the side it leans to = the side of the road it was on)
+          const gap = d[DR.why] === 2, sv = Math.sin(d[DR.v]), cv = Math.cos(d[DR.v]), side = gap ? (d[DR.lat] < 0 ? -1 : 1) : d[DR.side] < 0 ? -1 : 1;
+          CS[2] = gap ? slip * 1.5 + side * 0.25 : slip * 3 + side * 0.6; CS[3] = side; CS[4] = gap ? 1 : 0; I[12] = 1;
           P[0] = d[DR.x]; P[1] = -d[DR.y]; P[2] = ch; P[3] = sh; P[4] = sv * spd; P[5] = -cv * spd; P[6] = 0;
           throwClear(side, roadH, d[DR.idx]);
           // P4C — HIT A CAR: the impact where the two met first (sparks + debris), its own event — then the crash as ever
           if (d[DR.hid] >= 0) { if (ON) carBurst(d[DR.hx], -d[DR.hy], side); EV.hit.kind = d[DR.nmk] | 0; fire(E_HIT); }
-          if (ON) crashBurst(side, roadH);
-          EV.crash.side = side; fire(E_CRASH);
+          if (ON) { if (gap) gapDust(); else crashBurst(side, roadH); }
+          EV.crash.side = side; EV.crash.gap = gap; fire(E_CRASH);
           F[23] = 1;
         }
         const tau = d[DR.ot];
@@ -673,6 +689,12 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         }
       }
 
+      // ---- 7A — THE JUMP: the launch (sparks off the ramp's lip + the event) · the touchdown (a spark burst under the car, a dust ring, the event)
+      if (run === 1) {
+        const jt1 = (d[DR.jt] | 0) + 1;
+        if (jt1 > I[25]) { I[25] = jt1; if (jt1 > 0) { if (ON) lipSparks(); fire(E_JUMP); } }
+        if (d[DR.jn] > I[24]) { I[24] = d[DR.jn] | 0; if (ON) landBurst(night); fire(E_LAND); }
+      } else if (run === 0) { I[24] = 0; I[25] = 0; }
       // ---- P4C — THE NEAR MISS (the engine's own: a car passed with a hand's width of air): a few sparks off that side + the event
       if (run === 1 && d[DR.nm] > I[20]) {
         I[20] = d[DR.nm];
@@ -821,6 +843,41 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     }
   }
   /** P4C — HIT A CAR's impact: where your car met the other (x, z three's) — a white-hot burst, sparks both ways, a few shards + smoke */
+  /** 7A — the launch: a spray of sparks off the ramp's lip under the tail, thrown back + down */
+  function lipSparks() {
+    flameColour();
+    for (let k = 0; k < 12; k++) {
+      blankE(); const sx = (rnd() - 0.5) * 2.4;
+      E[0] = P[0] + P[2] * sx - P[3] * 2.2; E[1] = 0.85 + rnd() * 0.2; E[2] = P[1] + P[3] * sx + P[2] * 2.2;   // (across the tail: right = (cos h, sin h), back = (−sin h, cos h))
+      E[3] = -P[4] * 0.35 + (rnd() - 0.5) * 3; E[4] = -1 + rnd() * 3; E[5] = -P[5] * 0.35 + (rnd() - 0.5) * 3; E[6] = 0.25 + rnd() * 0.3; E[7] = 0.8 + rnd() * 0.7;
+      E[8] = 1; E[9] = 0.78; E[10] = 0.4; E[11] = 1.4; E[12] = C_STREAK; E[14] = 1; E[15] = 1; E[17] = 22; E[18] = 0.16; emit();
+    }
+  }
+  /** 7A — the touchdown: sparks out from under the car, low + fast, + a dust ring on the deck (by night in the pair's colour) */
+  function landBurst(night) {
+    flameColour();
+    for (let k = 0; k < 22; k++) {
+      blankE(); const a = rnd() * Math.PI * 2, v = 5 + rnd() * 10;
+      E[0] = P[0] + Math.cos(a) * 1.2; E[1] = 0.15 + rnd() * 0.3; E[2] = P[1] + Math.sin(a) * 1.8;
+      E[3] = Math.cos(a) * v + P[4] * 0.5; E[4] = 1 + rnd() * 4; E[5] = Math.sin(a) * v + P[5] * 0.5; E[6] = 0.3 + rnd() * 0.35; E[7] = 0.9 + rnd() * 0.8;
+      E[8] = k % 3 ? 1 : FLAME[0]; E[9] = k % 3 ? 0.82 : FLAME[1]; E[10] = k % 3 ? 0.45 : FLAME[2]; E[11] = 1.5; E[12] = C_STREAK; E[14] = 1; E[15] = 1; E[17] = 26; E[18] = 0.18; emit();
+    }
+    const g = night ? 0.2 : 0.62;
+    TMP.r = night ? neon.a.r : g; TMP.g = night ? neon.a.g : g; TMP.b = night ? neon.a.b : g - 0.04;
+    ring(P[0], 0.07, P[1], 1.6, 7.5, 0.45, TMP, night ? 0.9 : 0.55, 0);
+    for (let k = 0; k < 5; k++) {
+      blankE(); E[0] = P[0] + (rnd() - 0.5) * 3; E[1] = 0.4 + rnd() * 0.5; E[2] = P[1] + (rnd() - 0.5) * 4; E[3] = (rnd() - 0.5) * 4 + P[4] * 0.2; E[4] = 1 + rnd() * 1.5; E[5] = (rnd() - 0.5) * 4 + P[5] * 0.2;
+      E[6] = 0.7 + rnd() * 0.4; E[7] = 2.2 + rnd() * 1.2; E[8] = g; E[9] = g; E[10] = g + 0.03; E[12] = k % 2 ? C_SMOKE : C_PUFF; E[13] = 0.35; E[16] = 1.4; E[19] = rnd() - 0.5; E[20] = 0.02; emit();
+    }
+  }
+  /** 7A — MISSED THE JUMP: a puff of concrete dust where the car went over the broken edge (no barrier, no fire) */
+  function gapDust() {
+    const night = nightU.value > 0.5, g = night ? 0.18 : 0.6;
+    for (let k = 0; k < 6; k++) {
+      blankE(); E[0] = P[0] + (rnd() - 0.5) * 3; E[1] = 0.2 + rnd() * 0.6; E[2] = P[1] + (rnd() - 0.5) * 2; E[3] = P[4] * 0.2 + (rnd() - 0.5) * 3; E[4] = 0.5 + rnd() * 1.5; E[5] = P[5] * 0.2 + (rnd() - 0.5) * 3;
+      E[6] = 0.8 + rnd() * 0.5; E[7] = 2 + rnd() * 1.4; E[8] = g; E[9] = g; E[10] = g + 0.02; E[12] = k % 2 ? C_SMOKE : C_PUFF; E[13] = 0.4; E[16] = 1.5; E[19] = rnd() - 0.5; emit();
+    }
+  }
   function carBurst(x, z, side) {
     const night = nightU.value > 0.5;
     flameColour();

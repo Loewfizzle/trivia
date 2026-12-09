@@ -122,7 +122,7 @@ test('THE TITLE\'s PAIRS (P3A — the owner: the title\'s neon never fights the 
 test('COSMETIC ONLY: the engine, the replay and the hash never read the neon — and nothing in a shape names a colour of it', () => {
   // the five rule files do not import the scenery, and the scenery's neon reads nothing of a run but its seed
   for (const f of ['tables.js', 'tuning.js', 'course.js', 'engine.js', 'bot.js']) assert.doesNotMatch(read(`${SW}${f}`), /from '\.\/(scenery|world)\.js'|neon/i, `${f} knows nothing of the neon`);
-  assert.equal(LOG_V, 9, 'the log is V9 (P3A: TWO THUMBS only + PERFECT · P4B: no straighten · P4C: traffic · P6: fair traffic + the meaner curve II · P6B: THE SEE LINE · FIX A: THE CURVE KEEPS CLIMBING — nothing of the neon)');
+  assert.equal(LOG_V, 10, 'the log is V10 (7A: JUMPS · P3A: TWO THUMBS only + PERFECT · P4B: no straighten · P4C: traffic · P6: fair traffic + the meaner curve II · P6B: THE SEE LINE · FIX A: THE CURVE KEEPS CLIMBING — nothing of the neon)');
   // a run + its replay: the same tick · corners · hash as ever (the cross-engine sweep's fixture holds the numbers; here: replay = live)
   const T = tuneOf({}), r = playBot('decent', 12, T, 20000), v = replay(12, r.log, T);
   assert.ok(v.ok && v.hash === r.hash && v.corners === r.corners && v.outTick === r.outTick);

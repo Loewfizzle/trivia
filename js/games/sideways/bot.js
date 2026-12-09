@@ -6,7 +6,7 @@
 //   THE SKILLS  the same eyes, a human's hands: a bot decides for `lag` ticks from now (it anticipates, as a player does) and its thumb
 //               lands up to ± `noise` ticks off (seeded — two dice: mostly near, sometimes far).
 //   createBot(skill, seed) → { held(R) } · playBot(skill, seed, T, maxTicks) → the run's result + log · SKILLS
-import { step, copyCar, createCar, createRun, resetRun, tick, resultOf, logOf, ST_RUN } from './engine.js';
+import { step, copyCar, createCar, createRun, resetRun, tick, resultOf, logOf, ST_RUN, jumpNear } from './engine.js';
 import { MASK } from './course.js';
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { trafficNear } from './traffic.js';
@@ -51,7 +51,7 @@ const LINES = Object.freeze([[24, 4 * DEG, 8, -2], [24, 4 * DEG, 8, -1], [24, 4 
   [12, 4 * DEG, 8, -2], [12, 4 * DEG, 8, 2], [12, 4 * DEG, 10, -1], [12, 4 * DEG, 10, 1]].map(r => Object.freeze(r)));
 /** THE ACE (the never-impossible proof) looks at more chains a line than the human ranks (a rare way through is still a way) */
 const PLAN_ACE = 64, PLAN_LITE = 2, PLAN_LITE_EVERY = 12, PLAN_T = 150, PLAN_SEG = 12, PLAN_VAR = 28, PLAN_N = 10, PLAN_EVERY = 6, NEAR_AHEAD = 70 * FP, NEAR_BACK = 8 * FP, NL = LINES.length;
-const PS = createCar(), AIR_WANT = 2 * FP;
+const PS = createCar(), AIR_WANT = 2 * FP, JUMP_AHEAD = 90 * FP;
 /** the plan from car K → the index of the LINE to drive now (`dice`: the bot's plan dice — mem.d) */
 function plan(K, C, since, gap, mem) {
   const n = mem.n;
@@ -85,7 +85,8 @@ const S = createCar();
  *  thumb where it is). The thumb changed = let go when held; a press when not (a press on the left, a press on the right).
  *  `since` = ticks since the thumb last changed; the drivers it imagines keep the same `gap` */
 function best(K, C, since, gap, mem) {
-  if (mem && C.T.traffic && trafficNear(C, K.al, K.t, C.pg[K.idx & MASK], NEAR_BACK, NEAR_AHEAD)) {
+  // (7A — a JUMP near: the same LINE PLAN — a line that misses the ramp ends OUT, so the plan finds the ramp's lane; K.jf: in the air nothing is steered)
+  if (mem && ((C.T.traffic && trafficNear(C, K.al, K.t, C.pg[K.idx & MASK], NEAR_BACK, NEAR_AHEAD)) || (C.T.jump && jumpNear(C, K.al, JUMP_AHEAD)))) {
     if (K.t >= mem.at || mem.at - K.t > PLAN_SEG) { mem.line = plan(K, C, since, gap, mem); mem.at = K.t + mem.every; }
     return since < gap ? K.inp : simple(K, C, LINES[mem.line]);
   }

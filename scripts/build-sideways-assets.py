@@ -447,6 +447,12 @@ SND = [
     ('car-crash', 'fx/sounds/traffic/car-crash.mp3', "HIT A CAR (P4C — a car into a car: different from the barrier's clang)", f'"Car Crash_EXT.wav" by PauliusI (https://freesound.org/people/PauliusI/sounds/346299/) — {CC0}; cut 3.62 – 5.00 s in the delivery (its original clips at the punch — turned down, the shape kept)'),
     ('near-whoosh', 'repo:audio/freefall/whoosh.mp3', "THE NEAR MISS (P4C — FREEFALL's whoosh, up 3 semitones)", f'"Whoosh - Weighted string - Airy whistle" by Sadiquecat (https://freesound.org/s/855733/) — {CC0}'),
     ('horn', 'repo:audio/jaywalk/horn.mp3', "THE NEAR MISS's horn — a car's (P4C — JAYWALK's, shortened)", f'"JM_TRANSPORT_EXT_Horn-01A-Car_Short_Mini-Countryman" by Julien_Matthey (https://freesound.org/people/Julien_Matthey/sounds/436589/) — {CC0}'),
+    # 7A — JUMPS: the launch = FREEFALL's whoosh read 4 semitones DOWN (a heavier, longer rush — a car leaving the deck); the touchdown = the
+    # delivery's fx/sounds/jump/ (its README.txt): the pick (Pól, CC0) + the backup behind `?landing=b` (JustInvoke, **CC BY 4.0** — credited
+    # on the served pages while it ships: js/ui/credits.js + the lab), both matched to ONE level under the soft limiter (they came ~3 dB apart)
+    ('jump-whoosh', 'repo:audio/freefall/whoosh.mp3', "THE JUMP's launch (7A — FREEFALL's whoosh, down 4 semitones)", f'"Whoosh - Weighted string - Airy whistle" by Sadiquecat (https://freesound.org/s/855733/) — {CC0}'),
+    ('landing', 'fx/sounds/jump/landing.mp3', "THE JUMP's touchdown (7A — the pick)", f'"S019_Landing_Impact_Mono.wav" by Pól (https://freesound.org/people/P%C3%B3l/sounds/385933/) — {CC0}; cut 0.085 – 0.600 s in the delivery'),
+    ('landing-b', 'fx/sounds/jump/landing-b.mp3', "THE JUMP's touchdown, take B (`?landing=b`)", '"Car Land/Hit" by JustInvoke (https://freesound.org/people/JustInvoke/sounds/446135/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); cut 0.010 s – the end in the delivery, levelled'),
     ('horn-truck', 'repo:audio/jaywalk/truck-horn.mp3', "THE NEAR MISS's horn — the box truck's (P4C — JAYWALK's, its tail cut)", f'"Truck Horn" by Pierre SIBANARCO (BigSoundBank — https://bigsoundbank.com/truck-horn-s2721.html) — {CC0}'),
 ]
 SCRAPE_LOOP_S = 1.7
@@ -615,6 +621,18 @@ def audio():
     ht = dec('repo:audio/jaywalk/truck-horn.mp3')
     keep('horn-truck', fade(to_loud(ht[:int(0.62 * SR)], -12.5), 0.003, 0.12))
     assert data['near-whoosh']['s'] < 0.4 and data['horn']['s'] < 0.5 and data['horn-truck']['s'] < 0.7, "THE NEAR MISS's sounds are short"
+
+    # 7A — JUMPS: the launch's whoosh (4 semitones down: slower + lower — a car leaving the deck), a touch under the near miss's; the two
+    # touchdowns matched to ONE level (the README: 3 dB apart as delivered) under the soft limiter — a big thump, under the crash's clang
+    j = dec('repo:audio/freefall/whoosh.mp3')
+    dn = 2 ** (-4 / 12)
+    j = np.interp(np.arange(0, len(j) - 1, dn), np.arange(len(j)), j)
+    keep('jump-whoosh', fade(to_loud(j, -12.5), 0.004, 0.08))
+    for nme, rel in (('landing', 'fx/sounds/jump/landing.mp3'), ('landing-b', 'fx/sounds/jump/landing-b.mp3')):
+        x = dec(rel)
+        keep(nme, fade(to_loud(x, -10.0), 0.0, 0.03))
+    assert abs(data['landing']['loud'] - data['landing-b']['loud']) <= 0.6, 'the two touchdowns at one level'
+    assert data['landing']['peak'] <= -0.9 and data['landing-b']['peak'] <= -0.9, 'the touchdowns never clip'
 
     total = sum(os.path.getsize(p) for p in built.values())
     names = [s[0] for s in SND]

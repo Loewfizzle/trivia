@@ -2,6 +2,7 @@
 
 **PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
 **RULE SET v7 SINCE P6 (Dec 8 2026 — HARDER + FAIR): FAIR TRAFFIC · THE MEANER CURVE II · THE SCORE IN THE CORNER · A FRESH BOARD (`sideways-v7`) — "PASS 6" below.**
+**RULE SET v10 SINCE 7A (Dec 9 2026 — THE GHOST THUMB + JUMPS + THE SCORE's DAY GLOW): JUMPS from stage 3 (a ramp in one lane before a broken gap — forgiving; MISSED THE JUMP = OUT) · THE GHOST THUMB fixed (the glass's truth) · a soft dark glow behind the score by day · only v10 ranks — "PASS 7A" below.**
 **FIX B (Dec 9 2026 — THE LOOK): THE DAY ROAD (a painted kerb on the edge, the deck in each sky, the day effects) · the callouts UNDER the score · YOUR BEST from the account · the first-play hint · no solo sting — "FIX B — THE LOOK" below.**
 **RULE SET v9 SINCE FIX A (Dec 9 2026 — THE RULES): THE CURVE KEEPS CLIMBING (stage 2 softer, every stage after 9 harder) · ONLY v9 RANKS · THE HOLD = 600+ corners only (THE SIGNATURE logged) · PLAYED = 2+ corners + 4+ changes · THE THUMB ON THE PHONE · the match's edges — "FIX A — THE RULES" below.**
 **RULE SET v8 SINCE P6B (Dec 8 2026 — THE SPAWN BUG): THE SEE LINE — no car ever exists closer than 72 m ahead of YOUR car · THE PLAYER'S ANCHOR + THE OWN PRUNE — every stage timed + pruned by YOUR car, never the pace (the late road full for a fast thumb; the phone = the judge) (v7 + v8 rank together) — "THE SEE LINE (P6B)" below.**
@@ -14,6 +15,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| 7A — THE GHOST THUMB + JUMPS | Dec 9 2026 | `docs/games/passes/sideways-p7a.md` | **rule set v10**: THE GHOST THUMB (a lost lift never steers — `lostpointercapture`, the glass's truth, letGo at every run's start, the oldest slot; FREEFALL's drag too) · the split guide reads as a guide · **JUMPS** (from stage 3, ≤ 1 a stage: a ramp in one lane before a broken gap, forgiving, 1 s in the air, MISSED THE JUMP = OUT, no traffic from the run-up to the landing, HOT STREAK +1, the ghosts fly them; the ramp's chevrons / stripes, the broken edges + sparking rebar, the flight, THE JUMP CAMERA, the night shadow, the touchdown; the whoosh + landing.mp3) · THE SCORE's DAY GLOW · only v10 ranks |
 | FIX B — THE LOOK | Dec 9 2026 | `docs/games/passes/sideways-fixb.md` | from THE REVIEW: **M3** the callouts under the score's block · **S2 THE DAY ROAD** (THE KERB in the pair's paint + a contact line, the barrier darker, the deck tinted by each sky + THE SHEEN, the day smoke in the pair's colours, ON FIRE / NUCLEAR sooty, rings that cover) · **S4** WATCH adopts (no false moments; + N4) · **S11** the share card (the hero in the ring, MATCH, NEW BEST from the server) · **S12** the music after OFF · **S13** NO SIGNAL shows · **S14** HOW TO PLAY = v9 · **S15** the podium's plain list · **S20** THE FIRST-PLAY HINT · no SOLO sting (`SOLO_STING`) · **YOUR BEST from the account** at its corner count · the lab's stale reds |
 | FIX A — THE RULES | Dec 9 2026 | `docs/games/passes/sideways-fixa.md` | **rule set v9** (from THE REVIEW): THE HOLD = 600+ only + a held row keeps its win + THE SCRIPT'S SIGNATURE logged (/admin) · PLAYED = 2+ corners + 4+ changes · THE CURVE KEEPS CLIMBING (stage 2 +3.0; +0.3 m/s every stage to 40.5 at stage 21, denser) · ONLY v9 RANKS · THE THUMB ON THE PHONE · THE END-BURST BY EVENT (+ FREEFALL) + a solo bound · a closed tab ends at its replayed out · WATCH skips dead phones · a non-participant blocked · the clock after a lock · a solo refresh · NOT COUNTED says so · E2E part C |
 | THE RED CLOUD JOB FIX | Dec 8 2026 | `docs/games/passes/sideways-redjob-fix.md` | server.test.mjs's FRESH BOARD fixture STOPPED a bot run at 90 s still on the road (the cloud job red since P6: 42/43 · 43/44 · 44/45) — the judge plays to OUT = the engine played on; every fixture run now ENDS. No engine / judge change · + THE SECOND RED behind it: a stage destroyed DURING its warm-up drew on the lost context (`reading 'trim'`) — every warm-up frame wait asks `gone` (`stage.js#nextFrame`) |
@@ -776,6 +778,7 @@ the hash never hear any of it.
 | THE SPLASH | `splash` | `splash.mp3` | sfx-fall's own tail: the splash far below |
 | HIT A CAR (P4C) | `hit` | `car-crash.mp3` | the delivery's car-into-car crash ("Car Crash_EXT.wav" by PauliusI, CC0 — `Downloads\grok\sideways\fx\sounds\traffic\`, its README), matched to the clang (−10.5 dB), `carHit` 1.25 — THE crash's first sound: its own `crash` clang + glass follow softer (`crashAfterHit` 0.45, the clang 0.12 s behind) |
 | THE NEAR MISS (P4C) | `near` | `near-whoosh.mp3` + `horn.mp3` · `horn-truck.mp3` | the whoosh at once (FREEFALL's whoosh — "Whoosh - Weighted string - Airy whistle" by Sadiquecat, CC0 — re-cut 3 semitones up, `near` 0.62); the passed car's horn 0.09 s behind it (JAYWALK's — "JM_TRANSPORT_EXT_Horn-01A-Car_Short_Mini-Countryman" by Julien_Matthey · the box truck's own "Truck Horn" by Pierre SIBANARCO, BigSoundBank, both CC0 — cut short, `horn` 0.5), **never within 2.6 s of the last horn** (`NEAR_HORN`) |
+| THE JUMP (7A) | `jump` · `land` | `jump-whoosh.mp3` · `landing.mp3` (`landing-b.mp3` behind `?landing=b`) | the launch off the lip: FREEFALL's whoosh ("Whoosh - Weighted string - Airy whistle" by Sadiquecat, CC0) re-cut 4 semitones DOWN (`jump` 0.95); the touchdown: "S019_Landing_Impact_Mono.wav" by Pól (CC0 — the pick, `land` 1.3) · take B "Car Land/Hit" by JustInvoke (**CC BY 4.0** — credited on the served pages while it ships: `js/ui/credits.js` + the lab), the two matched to ONE level (−10 dB) under the soft limiter; MISSED THE JUMP: no barrier, no glass — the rail's clang low + soft (`gapClunk` 0.4), then THE FALL |
 
 **THE MIX — ONE TABLE** (`sounds.js#MIX`: a gain on the file; the level beside it = the file's own loudness + the gain, full scale
 0 dB). The ENGINE is the bed, under everything; the car's sounds over the music; THE MOMENTS on top:
@@ -1208,6 +1211,97 @@ stays — the old shared music).
 ### THE LAG the owner felt after 5B
 Every `?fps=2` test (day / night, music on / off) read the normal baseline (1.5 – 1.9 %, 60 fps, 0 frames over 64 KB) — no game cause found; most
 likely Low Power Mode / a hot phone. This pass's speed run: "THE NUMBERS — P6".
+
+## PASS 7A — THE GHOST THUMB + JUMPS + THE SCORE's DAY GLOW (Dec 9 2026 — the owner's picks: `docs/games/plan.md` "SIDEWAYS — 7A: GHOST THUMB + JUMPS (Dec 9)"; the pass log: `docs/games/passes/sideways-p7a.md`)
+**RULE SET v10** (`LOG_V` 10 — `tuning.js` `TUNE.jump` 1 + `JUMP`): v9's road + its rules + JUMPS. v9 is judged by its own table (`RULE_SETS.v9`,
+`jump` 0), paid, NEVER RANKED (`proof.js#RANKED = ['v10']`, `MATCH_RULES = ['v10']`); the board is NOT reset — 7B (THE COP CHASE) ends with ONE
+fresh board.
+
+### THE GHOST THUMB (`stage.js` — THE INPUT; two players live: "my car was automatically steering hard right")
+THE INPUT keeps up to 4 thumbs (`PID` · `PSIDE` · their age `PAGE`), the NEWEST speaks. A thumb was removed only by its pointerup /
+pointercancel — when iOS never delivered that lift a stale RIGHT thumb spoke for ever (a left press won only while held, then the car fell
+back to the ghost), nothing cleared it between runs, and a 5th thumb overwrote slot 0. Now:
+- **`lostpointercapture` = a lift** for that pointer.
+- **THE TRUTH FROM THE GLASS** (`glass(e.touches, e.changedTouches)` on every touchstart / touchend / touchcancel — the stage already listened):
+  a new touch takes its slot's identifier (the pointerdown just before it, at the same spot: `PTID`); a touch slot whose identifier is no
+  longer on the glass goes; slots with no identifier yet keep only as many (the newest) as the glass has unmatched fingers — no finger = none.
+- **letGo()** at every run's start (`begin()` · `go()`) and in EVERY state that is not a driven run (`setState` — the crash, the OUT card, the
+  end, a pause, the count, the GO's dip).
+- **All 4 taken** → the glass's truth first, then the OLDEST thumb (never slot 0 silently).
+- **THE SPLIT GUIDE** reads as a guide: HOLD over ◀ LEFT · RIGHT ▶ (20 px words, 32 px arrows, outlined dark — both looks), the centre line only
+  in the thumbs' lower half, fainter; it fades at the run's 4th press as before.
+- **FREEFALL's drag had the same hole** (a lost lift = the drag held for ever, no other finger could steer): a lost capture = a lift, no finger
+  on the glass = no drag, every finger on the glass new = the old drag was a ghost (the new one takes it) — `js/games/freefall/stage.js`.
+  JAYWALK (a swipe's own story, the crouch's count — visual only) + HIGH RISE (taps) hold no thumb.
+- PROVEN: the lab's `--only=thumb` (a pointerdown with NO pointerup on the right → a touchend with zero fingers = nothing held · a left press +
+  release over a stale right → nothing held after · a lost capture = a lift · 4 ghosts + a 5th → the oldest's slot · no pointerup + DRIVE AGAIN
+  → the next run starts with nothing held, a press + release there never falls back) + the guide at 375 / 430, day + night.
+
+### JUMPS (7A — `course.js` lays them · `engine.js#jumpStep` flies them · `view.js` draws them; PURE + INTEGERS, f(seed, stage))
+- **WHERE:** from the ROAD's stage 3 (`JUMP.from` 2), AT MOST ONE a stage: the run's FIRST such stage always, a later one `JUMP.pct` 50 %
+  (its own seeded dice — the road's dice are drawn exactly as v9's: v10's corners ARE v9's; 7B's cop chase takes stages without a jump). The
+  jump's straight is the one in front of the stage's 3rd or 4th corner (seeded) — or the next one when that straight is a TIGHT LINK, starts
+  inside THE CLEAR STRETCH after the bridge, or leads into a HAIRPIN (none left = no jump this stage). Its length = the RUN-UP (1.6 s of travel
+  at the stage's speed to the lip, `runT` 96) + the flight (1 s) + 1.1 s of straight after the landing (`afterT`). A RAMP (9 m — `rampCm`) in
+  ONE of the three lanes (seeded) ends at THE LIP; THE BROKEN GAP (11 m — `gapCm`, ≈ 2 car lengths) crosses the whole deck from there. The
+  course marks the samples: `pj` 1 the ramp's · 2 the gap's.
+- **THE CAR:** FORGIVING — any part of the car over the ramp's lane (its rules box turned by its angle to the road, traffic's own reach) on
+  ANY tick of the approach launches it as its centre crosses the lip: `JUMP.air` 60 ticks in the air (the same every time), moving STRAIGHT
+  along the road (its moving direction = the road's at the lip); NO steering + no grip in the air (the input is still read + logged; the nose
+  eases onto the road, `ease` 24/256 a tick, so it lands pointing up it); it lands past the gap (31 m at stage 3's speed — the gap is 11) and
+  drives on. Over the lip WITHOUT the ramp = off the broken edge: **OUT, cause 'jump' — "MISSED THE JUMP"** (`engine.js#WHY_JUMP` 2 ·
+  `logic.js#causeOf` — ONE place for 'car' · 'jump' · 'out'). In the hash through the car's own numbers; the result carries `jumps` (look only).
+- **TRAFFIC:** a jump stage's pattern is ANCHORED at the END of its jump's straight (`tpend` 2) — NO car from the run-up to the landing (the
+  stage's first cars then THE CLEAR STRETCH past it, as after a bridge). THE SEE LINE + THE GAP RULE as ever.
+- **HOT STREAK +1** a clean jump (`streak.js` — the touchdown; look only).
+- **THE BOTS** see a jump ahead (`engine.js#jumpAhead` — 90 m) and plan their LINE onto the ramp (THE LINE PLAN, as round a car); the test
+  drivers (`tests/fixtures/sideways-drivers.mjs`) take the ramp's lane on the jump's own straight.
+- **THE MATCH:** the same jumps for everyone (the seed); the ghosts fly them (`ghosts.js#G.ju` → the view lifts them).
+
+### JUMPS ON SCREEN (`view.js` — `JUMP_LOOK`; `fx.js`; `stage.js#jumpD`)
+- **THE RAMP:** a wedge in its lane (0.95 m high at the lip) — by NIGHT a dark plate under NEON CHEVRONS in the stage's pair, chasing up it
+  (still under reduced motion), its edges + lip lit, its twin in the glow pass; by DAY painted stripes (the pair's pastel + cream), dark
+  chevrons, a white lip.
+- **THE BROKEN GAP:** the deck's ribbon collapsed over it — every pair of a gap sample's cross-section onto its first vertex at the lip
+  (the first half) or the far edge (the second): every quad that touches the gap has NO AREA (no `discard`, nothing new in the road's shader —
+  the iPhone's hidden-surface removal untouched); the barriers + their neon tubes stop at the edges; the world below (the clouds, the water)
+  is seen through it. THE EDGES: one mesh a side (made once) — jagged teeth over the gap, the slab's cut face (the far one shows it to the
+  camera), REBAR out of it with hot tips that SPARK (`fx.rebar` — a few at a time while the jump is near).
+- **THE FLIGHT:** up the ramp, an arc 2.4 m over the ramp's line (`jumpLift`), the nose up at the launch, down for the landing; THE
+  SUSPENSION on touchdown (a 9 cm sink + rock-back) + a spark burst + a dust ring + a camera thump; THE CAMERA LIFTS a touch in the air
+  (+9 %); the car's SHADOW falls away — by day the sun's own (nothing under it over the gap), by night a soft disc on the deck that shrinks +
+  fades as it climbs and is gone over the gap. Reduced motion: no bounce, no thump, no lift kick.
+- **THE JUMP CAMERA** (THE SEE LINE for a jump — the owner: both seen ≥ 1.5 s ahead): an upright phone shows ≈ 31 m of road ahead of the car
+  (0.9 s at stage 4's speed); from 160 m before the lip the camera eases 12 m up the screen (+ half a diagonal road's lean) and 70 % further
+  back (both growing with the speed past 33 m/s), held through the flight, eased off after — framing, never a shake (kept under reduced
+  motion). MEASURED (`sideways-lab.mjs --only=jumps`): on the screen **1.55 s** before the lip at stage 4, **1.57 s** on the hardest road (40.5
+  m/s); the car never lower than ≈ 70 % down the screen, never nearer a side than ≈ 18 %.
+- **MISSED THE JUMP:** the car tips off the broken edge nose first (no barrier ride — `fx.js#GAP_TIP` · `GAP_HOP`), a puff of concrete dust,
+  then THE FALL + THE SPLASH as ever.
+- **SOUND:** the launch = `jump-whoosh.mp3`, the touchdown = `landing.mp3` (`?landing=b` = `landing-b.mp3`, the lab + the test page) — "THE SOUND".
+- **HOW TO PLAY:** "JUMPS: hit the RAMP to fly the gap. Miss = OUT." + its drawing (the ramp, the gap, the arc).
+- **NOTHING COMPILED MID-RUN:** the ramp, the edges + the night shadow are ALWAYS drawn (parked far under the world when no jump is near), so
+  the warm-up compiles them: 37 → 37 programs by night, 26 → 26 by day through a whole jump.
+- **THE TEST PAGE** takes `?from=` (nothing counts there): `/sideways-play?from=3` = straight to a jump stage.
+
+### THE SCORE's DAY GLOW (`css/sideways-lab.css` — the owner: "whatever you think")
+By DAY a soft DARK GLOW lies behind the corner number + its caption: soft shadows STACKED under FIX B's outline (a wide blur of a thin glyph is
+faint alone — they compound; the GL HUD bakes them into its glyph atlas from the CSS, re-baked when the look turns). Never a box, a plate or a
+pill. Night unchanged. MEASURED from the pixels (`sideways-lab.mjs --only=glow` — the number's own fill, marked by baking it magenta for one
+shot, against the brightest tenth of the pixels 4 – 14 px past it, every day sky stage at 375 / 390 / 430): **the worst 7.3 : 1** (FIX B's
+score: 4.8 : 1). The lab's `?scoreglow=0` = the A/B.
+
+### THE NUMBERS (7A — the sim: `node scripts/sideways-sim.mjs` 200 seeds; v9 → v10, lasts p50 s · corners p50)
+| who | v9 | v10 | v10's jumps |
+| --- | --- | --- | --- |
+| THE ACE (90 s from the start · the hardest road) | never out | **never out 200 / 200 · 200 / 200** | 363 + 488 clean, **0 missed** |
+| great | 108 s · 50 | 122 s · 52 | 520 clean · MISSED THE JUMP 42 / 200 runs |
+| decent | 67 s · 30 | 70 s · 29 | 246 clean · 28 / 200 |
+| first | 28 s · 11 | 28 s · 11 | 27 clean · 10 / 200 |
+| novice | 12 s · 5 | 12 s · 5 | — (never reaches stage 3) |
+
+Jumps hardly move the curve: a jump stage's straight is a breather + its traffic starts after the landing, a missed jump is a new way out —
+the two about cancel. A great run lasts a little longer (+14 s at p50).
 
 ## FIX B — THE LOOK (Dec 9 2026 — from THE REVIEW; the owner's picks: `docs/games/plan.md` "SIDEWAYS — FIX B, THE LOOK (Dec 9)"; the pass log: `docs/games/passes/sideways-fixb.md`)
 No rule set changed — every item is a view, a screen or a sound.

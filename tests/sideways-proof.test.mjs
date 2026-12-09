@@ -68,7 +68,7 @@ test('THE JUDGE = THE CLIENT: 160 seeds (bots of three skills — P4C: the great
     const v = judgeSolo({ code, matchId, node });
     assert.ok(v.ok, `seed ${i}: judged (${v.why})`);
     assert.equal(v.corners, res.corners, `seed ${i}: the corners`); assert.equal(v.perfects, res.perfects); assert.equal(v.outTick, res.outTick); assert.equal(v.hash, res.hash, `seed ${i}: the hash`);
-    assert.equal(v.cause, res.why ? 'car' : 'out'); assert.ok(!v.cut, `seed ${i}: nothing cut`);
+    assert.equal(v.cause, res.why === 2 ? 'jump' : res.why ? 'car' : 'out'); assert.ok(!v.cut, `seed ${i}: nothing cut`);
     const row = scoreNode(code, matchId, node, false);
     assert.equal(row.c, res.corners); assert.equal(row.p, res.perfects); assert.equal(row.go, go);
     n++; corners += res.corners;
@@ -248,9 +248,10 @@ test('THE LINES + THE SHARE CARD\'s words: WOULD COUNT; the card from public num
 });
 
 test('P6 — A FRESH BOARD: a run on the RANKED set ranks on `sideways-v7`; a run the judge replayed on an older set is paid, never ranked · FIX A (S10): ONLY v9 ranks — v8 + v7 are paid, never ranked (the board is NOT reset)', () => {
-  assert.equal(RULES, 'v9'); assert.deepEqual([...RANKED], ['v9']);
-  const v9 = serverRow({ ok: true, rules: 'v9', corners: 33, perfects: 4, outTick: 2100, cause: 'car', distance: 950, stage: 2 });
-  assert.ok(!('old' in v9), 'FIX A: a v9 run ranks');
+  assert.equal(RULES, 'v10'); assert.deepEqual([...RANKED], ['v10']);
+  { const v9o = serverRow({ ok: true, rules: 'v9', corners: 33, perfects: 4, outTick: 2100, cause: 'jump', distance: 950, stage: 2 }); assert.equal(v9o.old, 'v9', '7A: a v9 run is OLD — paid, never ranked'); }
+  const v9 = serverRow({ ok: true, rules: 'v10', corners: 33, perfects: 4, outTick: 2100, cause: 'car', distance: 950, stage: 2 });
+  assert.ok(!('old' in v9), '7A: a v10 run ranks');
   assert.equal(extractMatch({ id: 'sideways', matchId: 'f8', phase: 'final', mode: 'solo', sv: 1, participants: { u1: true }, settings: {}, results: { u1: { ...v9, m: 40 } } }).rows.u1.rec['sideways-v7'], 33, 'on the same board');
   const v8 = serverRow({ ok: true, rules: 'v8', corners: 33, perfects: 4, outTick: 2100, cause: 'car', distance: 950, stage: 2 });
   assert.equal(v8.old, 'v8', 'FIX A: a v8 run is OLD (a phone can not claim the easier road to rank)');
@@ -259,7 +260,7 @@ test('P6 — A FRESH BOARD: a run on the RANKED set ranks on `sideways-v7`; a ru
   const v6 = serverRow({ ok: true, rules: 'v6', corners: 31, perfects: 4, outTick: 2000, cause: 'out', distance: 900, stage: 2 });
   assert.equal(v7.old, 'v7', 'FIX A: v7 no longer ranks'); assert.equal(v6.old, 'v6');
   const game = r => ({ id: 'sideways', matchId: 'f1', phase: 'final', mode: 'solo', sv: 1, participants: { u1: true }, settings: {}, results: { u1: { ...r, m: 30 } } });
-  const v9b = serverRow({ ok: true, rules: 'v9', corners: 31, perfects: 4, outTick: 2000, cause: 'out', distance: 900, stage: 2 });
+  const v9b = serverRow({ ok: true, rules: 'v10', corners: 31, perfects: 4, outTick: 2000, cause: 'out', distance: 900, stage: 2 });
   const a = extractMatch(game(v9b)), b = extractMatch(game(v6));
   assert.equal(a.rows.u1.rec['sideways-v7'], 31); assert.equal(a.rows.u1.av['sideways-v7'], 31);
   assert.ok(!b.rows.u1.rec || !b.rows.u1.rec['sideways-v7'], 'v6: no board row'); assert.ok(!b.rows.u1.av, 'v6: no AVERAGE row');

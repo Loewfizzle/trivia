@@ -7,6 +7,7 @@
 //   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0|dom · ?gear=shift|shift-b|blowoff|none · ?gearvol=<dB> · ?tier= · ?dpr= · ?look=day|night · ?seed=N
 //   P4C — ?traffic=0: the same road with no cars (the owner's A/B) · P4D — ?streak=hot|fire|nuclear: HOT STREAK's look held at a level
 //   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
+//   7A — ?from=N: start N stages up the road (`?from=3` = straight to the JUMPS) · ?landing=b: the touchdown's backup take
 import { h } from '../../ui/dom.js';
 import { createStage } from './stage.js';
 import { BEST_KEY, BEST_M_KEY, cleanBest, hintFor, learnRun } from './lines.js';

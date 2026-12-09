@@ -230,7 +230,7 @@ test('THE STUTTERS (P2A): every frame over 20 ms is NAMED; everything is uploade
   assert.ok(lab.indexOf('api.warmed = await view.warm(lookNow);') > 0 && open.indexOf('view.frame(D);') > 0 && open.indexOf('view.frame(D);') < open.lastIndexOf('view.frame(D);') && open.lastIndexOf('view.frame(D);') < open.indexOf("setState('ready');"), 'warm → two frames → ready');
   assert.match(lab, /let state = 'load'/); assert.match(lab, /if \(state === 'load' \|\| state === 'go' \|\| state === 'end' \|\| state === 'held'\) return;/, 'a tap before it is ready starts nothing');
   // a look's pictures are in BEFORE the look is shown (a GAME LOOK change mid-run uploads first, then turns)
-  assert.match(lab, /view\.warm\(l\)\.then\(\(\) => \{ if \(lookNow !== l \|\| gone\) return; if \(OWN_LOOK\) document\.body\.dataset\.look = l; N\[LOOK_AT\] = performance\.now\(\); view\.setLook\(l\); el\.dataset\.look = l; \}\);/);
+  assert.match(lab, /view\.warm\(l\)\.then\(\(\) => \{ if \(lookNow !== l \|\| gone\) return; if \(OWN_LOOK\) document\.body\.dataset\.look = l; N\[LOOK_AT\] = performance\.now\(\); view\.setLook\(l\); el\.dataset\.look = l; hudDirty = true; \}\);/);
   assert.match(view, /renderer\.shadowMap\.autoUpdate = false;/, 'the sun\'s map is drawn once a frame, not once a pass');
   // THE PAGE IS NOT WRITTEN IN A RUN: the meter must not be the stutter — an open panel paints at OUT (?live=1 paints it live); the ONE
   // write a run makes (a corner cleared) lands in a box of its own

@@ -59,7 +59,7 @@ function drivers(T, names, seeds = SEEDS, secs = SECS) {
 const row = (n, M) => `${n} ${M.cars} cars · closest ${M.min.toFixed(1)} m · under the line ${M.under} · inside the picture ${M.inView} · ahead of the pace ≤ ${M.lead.toFixed(2)} s · behind ≤ ${M.lag.toFixed(2)} s`;
 
 test('THE TABLE: v8 = v7 + THE SEE LINE (one road, one pattern); the line is past the view\'s far fade for every kind — never in the picture on a car\'s first frame', () => {
-  assert.equal(TUNE.v, 9); assert.equal(TUNE.line, 1); assert.equal(RULE_SETS.v8.line, 1); assert.equal(RULE_SETS.v7.line, 0); assert.equal(RULE_SETS.v6.line, 0);
+  assert.equal(TUNE.v, 10); assert.equal(TUNE.line, 1); assert.equal(RULE_SETS.v8.line, 1); assert.equal(RULE_SETS.v7.line, 0); assert.equal(RULE_SETS.v6.line, 0);
   assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages); assert.equal(RULE_SETS.v7.fair, TUNE.fair);   // (FIX A: v9 = v8's rules on THE CURVE KEEPS CLIMBING's table)
   assert.equal(TRAFFIC.lineCm, 7200); assert.equal(TRAFFIC.lineT, 90, '1.5 s of travel');
   for (const [hl] of KINDS) assert.ok(LINE + PL + hl / 100 > FAR_IN + 2, `a car's centre on its first frame is past the far fade (2 m + — the view measures from your sample, behind your centre: ${(LINE + PL + hl / 100).toFixed(1)} > ${FAR_IN} m)`);
@@ -81,7 +81,7 @@ test(`THE SEE LINE (after — v8): ZERO cars ever exist closer than the line, ZE
     for (const d of DRIVER_NAMES) {
       const M = all[d];
       console.log(`  v8 ${from ? 'from stage 9' : 'from the start'}: ${row(d.padEnd(5), M)}`);
-      assert.ok(M.cars > 1000, `${d}: cars met (${M.cars})`);
+      assert.ok(M.cars > (from ? 300 : 1000), `${d}: cars met (${M.cars})`);   // (7A — v10: a `from` road's first stage is a JUMP stage — its cars come on after the landing, and the wide driver seldom lives past it)
       assert.equal(M.under, 0, `${d} (${from}): no car ever exists closer than THE SEE LINE — the closest ${M.min.toFixed(1)} m (${M.worst})`);
       assert.equal(M.inView, 0, `${d} (${from}): no car ever comes on inside the picture`);
     }
@@ -95,7 +95,9 @@ test('THE PLAYER\'S ANCHOR (the add-on — Bill: "for a while there were no cars
     return out;
   };
   const per = L => L.reduce((a, x) => a + x.cars, 0) / L.length;
-  const f7 = late(RULE_SETS.v7, 'fast'), f8 = late(TUNE, 'fast'), t8 = late(TUNE, 'tight');
+  // (7A: measured on v9's road — v10's JUMP stages lay their cars from the landing on: the jump is the stage's set piece, so a jump stage
+  //  has fewer cars by design; THE PLAYER'S ANCHOR is the same code on both)
+  const f7 = late(RULE_SETS.v7, 'fast'), f8 = late(RULE_SETS.v9, 'fast'), t8 = late(RULE_SETS.v9, 'tight');
   console.log(`  stage 5 +: the inside-line driver meets ${per(f7).toFixed(2)} cars a stage on v7 → ${per(f8).toFixed(2)} on v8 (the tight line ${per(t8).toFixed(2)}) · ${f8.length} stages`);
   assert.ok(f8.length > 100 && per(f8) > per(f7) * 1.15, 'v8: the fast driver meets more of each stage\'s cars (the stage is timed from its own car)');
   for (const x of [...f8, ...t8]) {

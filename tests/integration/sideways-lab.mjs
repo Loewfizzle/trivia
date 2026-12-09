@@ -1,11 +1,14 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,jumps,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
 //           release → the turning stops; nothing scrolls, selects or calls out
 //   thumb   (7A) THE GHOST THUMB: a press iOS never lifts never keeps speaking — lostpointercapture, the glass's truth (e.touches), letGo at a
 //           run's start + OUT, the 5th thumb takes the oldest slot; the split guide reads as a guide (HOLD ◀ LEFT · RIGHT ▶) — 375 / 430, day + night
+//   jumps   (7A) JUMPS — v10: the ramp + the broken gap from stage 3, on screen ≥ 1.5 s before the lip; the ace flies it (the lift, the camera,
+//           the night shadow, the events, HOT STREAK +1); a thumb off the ramp's lane = MISSED THE JUMP; nothing compiled mid-run; the shots
+//   glow    (7A) THE SCORE's DAY GLOW: the number vs what is around it, from the pixels, every day sky stage, 375 / 390 / 430 (≥ 4.5 : 1)
 //   run     a scripted hold / release run by real touches (the ace's eyes, a thumb's hands) → corners cleared → OUT → THE REPLAY LINE green
 //   out     THE CRASH (≈ 1.5 s; a tap skips it), then the OUT card: the score, N CORNERS · M PERFECTS, ONE bar in the game's ELECTRIC
 //           VIOLET (never a pill), tap anywhere → a new run (a new road, or the same with ?seed=)
@@ -115,7 +118,7 @@ if (want('load')) {
     touchAction: getComputedStyle(document.querySelector('.sw-stage')).touchAction, select: getComputedStyle(document.querySelector('.sw-stage')).userSelect || getComputedStyle(document.querySelector('.sw-stage')).webkitUserSelect,
     callout: getComputedStyle(document.body).webkitTouchCallout, viewport: document.querySelector('meta[name=viewport]').content,
   }));
-  ok(d.robots === 'noindex, nofollow' && d.links.join() === 'https://poly.pizza/m/7tPSW5UYD20,https://creativecommons.org/licenses/by/3.0/,https://freesound.org/people/TurboTheSergal/sounds/523355/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/people/klankbeeld/sounds/873008/,https://creativecommons.org/licenses/by/4.0/', 'LOAD: noindex, nofollow; the page links to nothing but its own switches + the credits (the car\'s CC BY 3.0, the two CC BY 4.0 sounds\')');
+  ok(d.robots === 'noindex, nofollow' && d.links.join() === 'https://poly.pizza/m/7tPSW5UYD20,https://creativecommons.org/licenses/by/3.0/,https://freesound.org/people/TurboTheSergal/sounds/523355/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/people/klankbeeld/sounds/873008/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/people/JustInvoke/sounds/446135/,https://creativecommons.org/licenses/by/4.0/', 'LOAD: noindex, nofollow; the page links to nothing but its own switches + the credits (the car\'s CC BY 3.0, the two CC BY 4.0 sounds\')');
   ok(/“80s Car” by Nick Ladd, licensed under CC BY 3.0, via Poly Pizza/.test(d.credit), `LOAD: THE CAR's CREDIT is on the page that serves it — ${d.credit}`);
   ok(d.num === '0' && d.cap === 'CORNERS' && d.numPx >= 40 && d.numPx <= 52, `LOAD: CORNERS at the top-right (P6 — THE SCORE IN THE CORNER: smaller, ${d.numPx} px)`);
   ok(d.state === 'ready' && /HOLD TO DRIFT/.test(d.hint) && /TAP TO DRIVE/.test(d.hint) && d.out && d.panel, 'LOAD: the car waits — HOLD TO DRIFT · TAP TO DRIVE; no OUT card; THE PANEL IS CLOSED');
@@ -344,6 +347,164 @@ if (want('input') || want('thumb')) {
     await snap(u, `split-guide-7a-${w}-${look}`);
     await u.close();
   }
+}
+
+if (want('jumps')) {
+  // 7A — JUMPS (rule set v10): the ramp + THE BROKEN GAP on the road from stage 3 (`?from=3` = stage 4, a jump stage), seen ≥ 1.5 s before the
+  // lip · the ace takes it: launch → ~1 s in the air (the car lifted, the camera's lift, the night's shadow) → the touchdown (the events, HOT
+  // STREAK +1) · a thumb that leaves the ramp's lane → MISSED THE JUMP (OUT, its own fall) · replay = live · nothing compiled mid-run
+  for (const look of ['night', 'day']) {
+    const t = await open(`seed=3&look=${look}&from=3&bot=ace`, { dpr: 2 });
+    ok(await waitFor(t.p, READY), `JUMPS (${look}): the lab from stage 4, the ace driving`);
+    const j = await t.p.evaluate(() => { const C = window.__sw.R.course; return { k: Array.from(C.jK), lip: C.jL[0], lane: C.jN[0], s: C.jS[0], e: C.jE[0], v: window.__sw.T.v, jump: window.__sw.T.jump }; });
+    ok(j.v === 10 && j.jump === 1 && j.k[0] === 0 && j.lip > j.s && j.e > j.lip, `JUMPS (${look}): rule set v10 — the run's first stage carries a jump (lip at sample ${j.lip}, the ${['left', 'middle', 'right'][j.lane + 1]} lane)`);
+    const progs0 = await t.p.evaluate(() => window.__sw.view.programs());
+    await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
+    // every frame: the run's tick · the jump's state · is the lip on the screen?
+    const rec = await t.p.evaluate(() => new Promise(res => {
+      const s = window.__sw, out = [], P = [0, 0, 0], t0 = performance.now();
+      const f = () => {
+        const K = s.R.car, J = s.view.jumpState();
+        let on = 0;
+        if (J.lip >= 0 && J.edge[1] > -100) { s.view.screenOf(J.edge[0], 0, J.edge[2], P); on = P[2] && P[0] >= 0 && P[0] <= innerWidth && P[1] >= 0 && P[1] <= innerHeight ? 1 : 0; }
+        s.view.screenOf(s.D[0], J.carY, -s.D[1], P); const cy = P[1] / innerHeight, cx = P[0] / innerWidth;
+        out.push({ cx, t: K.t, jf: K.jf, jn: K.jn, jt: K.jt, st: K.st, y: J.carY, zoom: J.zoom, blob: J.blob, on, sk: s.R.sk.n, skj: s.R.sk.jn, ju: s.D[31], cy });
+        if ((K.jn >= 1 && K.t > K.jl + 40) || K.st !== 0 || performance.now() - t0 > 30000) res(out); else requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }));
+    const launch = rec.find(r => r.jt >= 0), seen = rec.find(r => r.on), flying = rec.filter(r => r.jf > 0), landed = rec.find(r => r.jn >= 1);
+    ok(launch && seen && (launch.jt - seen.t) / 60 >= 1.5, `JUMPS (${look}): the ramp + the gap are ON THE SCREEN ${launch && seen ? ((launch.jt - seen.t) / 60).toFixed(2) : '?'} s before the lip (THE SEE LINE: ≥ 1.5 s)`);
+    const seenT = (rec.find(r => r.on) || { t: -1 }).t;   // (the side check: from the jump on the screen to the touchdown — a corner's own lean is the camera's as ever)
+    const low = Math.max(...rec.map(r => r.cy)), high = Math.min(...rec.map(r => r.cy)), side = Math.min(...rec.filter(r => seenT >= 0 && r.t >= seenT).map(r => Math.min(r.cx, 1 - r.cx)));
+    ok(low < 0.9 && high > 0.15 && side > 0.08, `JUMPS (${look}): THE JUMP CAMERA keeps the car on the screen — between ${(high * 100).toFixed(0)} % and ${(low * 100).toFixed(0)} % down it, never nearer a side than ${(side * 100).toFixed(0)} %, run-up + flight + touchdown`);
+    const top = flying.length ? Math.max(...flying.map(r => r.y)) : 0, zk = flying.length ? Math.max(...flying.map(r => r.zoom)) : 0;
+    ok(landed && flying.length >= 30 && top > 2 && zk > 0.03, `JUMPS (${look}): LAUNCHED + LANDED — ${flying.length} frames in the air, the car ${top.toFixed(2)} m up at the top, the camera lifts (${(zk * 100).toFixed(1)} %)`);
+    if (look === 'night') ok(flying.some(r => r.blob > 0.05), 'JUMPS (night): the car\'s shadow lies on the deck under it in the air (gone over the gap)');
+    const ev = await t.p.evaluate(() => window.__sw.fx.stats().events);
+    ok(ev.jump >= 1 && ev.land >= 1 && landed.skj === landed.jn, `JUMPS (${look}): the events — jump ${ev.jump} · land ${ev.land} — and HOT STREAK counted the clean jump (+1, look only)`);
+    const progs1 = await t.p.evaluate(() => window.__sw.view.programs());
+    ok(progs1 === progs0, `JUMPS (${look}): NOTHING COMPILED MID-RUN — ${progs0} → ${progs1} programs through the ramp, the gap, the flight + the touchdown`);
+    // the shots: the run-up (the ramp + the gap ahead) + the flight (a replay of the run to those ticks, the hero frame's own way)
+    if (OUT) {
+      await t.p.evaluate(() => window.__sw.driver(''));
+      await snap(t, `jump-7a-after-${look}`);
+    }
+    noErrors(t, `JUMPS (${look})`);
+    await t.close();
+  }
+  // the moment itself, at real size: a page paused on the run-up + in the air (the lab's own frames — `?bot=ace`, screenshotted as it flies)
+  for (const look of ['night', 'day']) for (const w of [390, 430]) {
+    const t = await open(`seed=3&look=${look}&from=3&bot=ace`, { w, h: w === 390 ? 844 : 932, dpr: 3 });
+    await waitFor(t.p, READY);
+    await touch(t.cdp, 'touchStart', w / 2, 600); await touch(t.cdp, 'touchEnd');
+    await waitFor(t.p, "(() => { const s = window.__sw, C = s.R.course, K = s.R.car; return C.jK[0] === 0 && K.idx >= C.jL[0] - 70; })()", 30000);
+    await snap(t, `jump-7a-runup-${w}-${look}`);
+    await waitFor(t.p, 'window.__sw.R.car.jf > 46', 10000);   // (just off the lip: the shot lands ≈ 0.3 s later, mid-air)
+    await snap(t, `jump-7a-air-${w}-${look}`);
+    await waitFor(t.p, 'window.__sw.R.car.jn >= 1', 10000); await sleep(60);
+    await snap(t, `jump-7a-land-${w}-${look}`);
+    await t.close();
+  }
+  // THE SEE LINE on the HARDEST road (stage 21 — 40.5 m/s): the jump camera still frames the ramp + the gap ≥ 1.5 s before the lip
+  for (const look of ['night', 'day']) {
+    const t = await open(`seed=5&look=${look}&from=20&bot=ace`, { dpr: 2 });
+    await waitFor(t.p, READY);
+    await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
+    const rec = await t.p.evaluate(() => new Promise(res => {
+      const s = window.__sw, out = [], P = [0, 0, 0], t0 = performance.now();
+      const f = () => {
+        const K = s.R.car, J = s.view.jumpState();
+        let on = 0;
+        if (J.lip >= 0 && J.edge[1] > -100) { s.view.screenOf(J.edge[0], 0, J.edge[2], P); on = P[2] && P[0] >= 0 && P[0] <= innerWidth && P[1] >= 0 && P[1] <= innerHeight ? 1 : 0; }
+        s.view.screenOf(s.D[0], J.carY, -s.D[1], P);
+        out.push({ t: K.t, jt: K.jt, jn: K.jn, on, cy: P[1] / innerHeight, cx: P[0] / innerWidth, spd: K.spd });
+        if (K.jn >= 1 || K.st !== 0 || performance.now() - t0 > 30000) res(out); else requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }));
+    const launch = rec.find(r => r.jt >= 0), seen = rec.find(r => r.on), low = Math.max(...rec.map(r => r.cy)), side = Math.min(...rec.filter(r => seen && r.t >= seen.t).map(r => Math.min(r.cx, 1 - r.cx)));
+    ok(launch && seen && (launch.jt - seen.t) / 60 >= 1.5 && low < 0.9 && side > 0.08, `JUMPS (${look}, THE HARDEST ROAD): on the screen ${launch && seen ? ((launch.jt - seen.t) / 60).toFixed(2) : '?'} s before the lip at ${launch ? (launch.spd * 60 / 1024).toFixed(1) : '?'} m/s; the car never lower than ${(low * 100).toFixed(0)} % down the screen, never nearer a side than ${(side * 100).toFixed(0)} %`);
+    await t.close();
+  }
+  // MISSED THE JUMP: the ace drives onto the jump's straight, then a thumb takes the car one lane AWAY from the ramp → off the broken edge
+  {
+    const t = await open('seed=3&look=night&from=3&bot=ace&traffic=0', { dpr: 2 });
+    await waitFor(t.p, READY);
+    await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
+    // (the moment the car is on the jump's straight the ace lets go — in the page's own frame — and nothing steers it again: a car that
+    //  keeps its heading up the straight stays near ITS line, and this seed's ramp is in the right lane)
+    ok(await t.p.evaluate(() => new Promise(res => { const s = window.__sw, t0 = performance.now(); const f = () => { const C = s.R.course, K = s.R.car; if (C.jK[0] === 0 && K.idx >= C.jS[0] + 2) { s.driver(''); res(true); } else if (performance.now() - t0 > 30000 || K.st !== 0) res(false); else requestAnimationFrame(f); }; requestAnimationFrame(f); })), 'MISSED THE JUMP: the ace onto the jump straight, then hands off');
+    ok(await waitFor(t.p, "window.__sw.state() === 'crash' || window.__sw.state() === 'out'", 15000), 'MISSED THE JUMP: the run ended');
+    const r = await t.p.evaluate(() => ({ why: window.__sw.R.car.why, cause: window.__sw.result() && window.__sw.result().cause, words: window.__sw.result() && window.__sw.result().words, jn: window.__sw.R.car.jn }));
+    ok(r.why === 2 && r.cause === 'jump' && r.words === 'MISSED THE JUMP' && r.jn === 0, `MISSED THE JUMP: off the broken edge — why ${r.why}, cause '${r.cause}', the words "${r.words}"`);
+    await sleep(500); await snap(t, 'jump-7a-missed-night');
+    ok(await waitFor(t.p, "window.__sw.state() === 'out'", 8000), 'MISSED THE JUMP: the fall, then the OUT card');
+    const last = await t.p.evaluate(() => window.__sw.last);
+    ok(last && last.same, 'MISSED THE JUMP: THE REPLAY LINE is green (the page\'s log replays to the same out)');
+    await snap(t, 'jump-7a-missed-card-night');
+    noErrors(t, 'MISSED THE JUMP');
+    await t.close();
+  }
+}
+
+if (want('glow')) {
+  // 7A — THE SCORE's DAY GLOW: the corner number (white) against what is AROUND it (the pixels past its dark outline, within 14 px) — the
+  // brightest tenth of them — on every day sky stage (`?stage=1..4`), 375 / 390 / 430, from the picture's own pixels: ≥ 4.5 : 1. The A/B:
+  // `?scoreglow=0` (FIX B's score). Night: unchanged (its CSS is not touched — one check that the night's text-shadow is FIX B's)
+  const measure = async (t, dpr) => {
+    // THE FILL's MASK from the HUD itself: the number baked MAGENTA for one shot (the GL HUD paints its fill from the page's colour), then
+    // white again for the shot that is measured — the glyphs never move (a corner's count is pinned by the test between the two)
+    const box = await t.p.evaluate(() => { const r = document.querySelector('.sw-num').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+    await t.p.evaluate(() => { document.querySelector('.sw-num').style.color = '#ff00ff'; window.__sw.hud.bake(); });
+    await sleep(120);
+    const pm = await t.p.screenshot({ encoding: 'base64' });
+    await t.p.evaluate(() => { document.querySelector('.sw-num').style.color = ''; window.__sw.hud.bake(); });
+    await sleep(120);
+    const png = await t.p.screenshot({ encoding: 'base64' });
+    return t.p.evaluate(async (pm, png, box, dpr) => {
+      const pad = 16, x0 = Math.max(0, Math.floor((box[0] - pad) * dpr)), y0 = Math.max(0, Math.floor((box[1] - pad) * dpr));
+      const read = async b64 => { const im = new Image(); im.src = `data:image/png;base64,${b64}`; await im.decode(); const w = Math.min(im.width - x0, Math.ceil((box[2] + pad * 2) * dpr)), h = Math.min(im.height - y0, Math.ceil((box[3] + pad + 1) * dpr)); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, -x0, -y0); return { w, h, d: g.getImageData(0, 0, w, h).data }; };
+      const M = await read(pm), P = await read(png), w = P.w, h = P.h, d = P.d;
+      const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      const L = new Float32Array(w * h), ink = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) { L[i] = 0.2126 * lin(d[i * 4]) + 0.7152 * lin(d[i * 4 + 1]) + 0.0722 * lin(d[i * 4 + 2]); const r = M.d[i * 4], g2 = M.d[i * 4 + 1], b = M.d[i * 4 + 2]; ink[i] = r > 150 && b > 150 && g2 < 110 && d[i * 4 + 1] > 200 ? 1 : 0; }   // (magenta in the marker shot AND white in the measured one: never a purple kerb)
+      const dist = new Float32Array(w * h).fill(1e9), R = Math.round(14 * dpr);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) for (let dy = -R; dy <= R; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -R; dx <= R; dx++) { const xx = x + dx; if (xx < 0 || xx >= w) continue; const q = dx * dx + dy * dy, k = yy * w + xx; if (q < dist[k]) dist[k] = q; } }
+      // the fill = the ink, 2 px in from its edge · AROUND = 4 … 14 px from the ink (past the dark outline) — never below the number (the caption)
+      let fl = 0, fn = 0; const around = [], r4 = (4 * dpr) ** 2, r14 = (14 * dpr) ** 2, e = Math.round(2 * dpr);
+      for (let i = 0; i < w * h; i++) {
+        if (ink[i]) { const y = Math.floor(i / w), x = i - y * w; if (x > e && y > e && x < w - e && y < h - e && ink[i - e] && ink[i + e] && ink[i - e * w] && ink[i + e * w]) { fl += L[i]; fn++; } continue; }
+        if (dist[i] > r4 && dist[i] <= r14) around.push(L[i]);
+      }
+      around.sort((a, b) => a - b);
+      const p90 = around.length ? around[Math.floor(around.length * 0.9)] : 1, lf = fn ? fl / fn : 0;
+      return { fill: fn, fillL: lf, around: around.length, ratio: (lf + 0.05) / (p90 + 0.05) };
+    }, pm, png, box, dpr);
+  };
+  const rows = [];
+  for (const w of [375, 390, 430]) for (const st of [1, 2, 3, 4]) {
+    const got = {};
+    for (const q of ['', '&scoreglow=0']) {
+      const t = await open(`seed=7&look=day&stage=${st}&bot=ace${q}`, { w, h: w === 375 ? 812 : w === 390 ? 844 : 932, dpr: 2 });
+      await waitFor(t.p, READY);
+      await touch(t.cdp, 'touchStart', w / 2, 600); await touch(t.cdp, 'touchEnd');
+      await waitFor(t.p, 'window.__sw.R.car.corners >= 3', 30000); await sleep(200);
+      got[q ? 'before' : 'after'] = await measure(t, 2);
+      if (!q && st === 3) await snap(t, `glow-7a-${w}-day-stage${st}`);
+      if (q && st === 3 && w === 390) await snap(t, `glow-7a-${w}-day-stage${st}-before`);
+      await t.close();
+    }
+    rows.push({ w, st, ...got });
+  }
+  const worst = Math.min(...rows.map(r => r.after.ratio));
+  console.log('  THE SCORE vs AROUND IT (day): ' + rows.map(r => `${r.w}/${r.st}: ${r.before.ratio.toFixed(1)} → ${r.after.ratio.toFixed(1)}`).join(' · '));
+  ok(rows.every(r => r.after.fill > 100 && r.after.fillL > 0.7 && r.after.around > 500) && worst >= 4.5, `THE SCORE's DAY GLOW: the number ≥ 4.5 : 1 against what is around it on every day stage at 375 / 390 / 430 — the worst ${worst.toFixed(1)} : 1 (FIX B's: the worst ${Math.min(...rows.map(r => r.before.ratio)).toFixed(1)} : 1)`);
+  const t = await open('seed=7&look=night', { dpr: 2 });
+  await waitFor(t.p, READY);
+  const ts = await t.p.evaluate(() => getComputedStyle(document.querySelector('.sw-corners')).textShadow);
+  ok(!/24px/.test(ts) && /16px/.test(ts), 'THE SCORE\'s DAY GLOW: night unchanged (FIX B\'s outline + its 16 px shadow)');
+  await t.close();
 }
 
 if (want('two') || want('steer')) {

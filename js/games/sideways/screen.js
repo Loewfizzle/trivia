@@ -263,7 +263,7 @@ export function createView() {
     }
     const g0 = firstGo(runs), cands = live.filter(x => !x.lost && onTime(runs && runs[x.uid], g0)).map(x => x.uid);
     const inWindow = r && r.end >= 0 && serverNow() < mPlayAt + r.end * 1000 / TICK_HZ + CALL_WINDOW_MS - CALL_MARGIN_MS;
-    if (!callDone && r && mine(g) && (r.cause === 'out' || r.cause === 'car') && since > CALL_AFTER_MS && g.phase === 'play' && !g.unproven && wroteE && cands.length && inWindow) {
+    if (!callDone && r && mine(g) && (r.cause === 'out' || r.cause === 'car' || r.cause === 'jump') && since > CALL_AFTER_MS && g.phase === 'play' && !g.unproven && wroteE && cands.length && inWindow) {
       callDone = true;
       const made = runs && runs[uid] && runs[uid].k;
       callEl = showCall({ canPick: u => !(liveRuns && liveRuns[u] && liveRuns[u].e != null), expect: 'sideways call: the match moved on before the pick landed', overlay: S.over, game: g, st: { live: { calls: made ? { [uid]: made } : {} } }, me: uid, player: u => st.players[u] || { name: 'GHOST', color: 'cyan', avatar: 'ghost' }, candidates: cands, path: `${nodePath()}/k`,

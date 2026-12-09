@@ -2,7 +2,7 @@
 // FUN, NOT DIFFICULTY: a count the run's OWN events drive — LOOK + SOUND ONLY. Never the speed, never the score (CORNERS), never the hash,
 // never the proof's verdict, never a board. PURE + INTEGERS ONLY + CROSS-ENGINE SAFE (the lint reads it, as the engine): the same streak on
 // every engine, live or replayed (the end screen's BEST STREAK is the judge's own replay — a refresh shows the same number).
-//   +1   a PERFECT corner (the engine's K.pf) · a NEAR MISS on a car (the engine's K.nm)
+//   +1   a PERFECT corner (the engine's K.pf) · a NEAR MISS on a car (the engine's K.nm) · 7A: a CLEAN JUMP (the engine's K.jn — its landing)
 //   HOLD a corner whose exit was judged NOT perfect (the engine's K.pj − K.pf): the count STAYS (P5 — THE HOT STREAK FIX, the owner's
 //        run: 18 PERFECTS in 37 corners gave BEST STREAK 3 — P4D's one-level-down wiped every streak at HOT; docs/games/plan.md
 //        "SIDEWAYS — GO-LIVE (Dec 6)")
@@ -28,8 +28,8 @@ export const W_UP = 1, W_DOWN = 2, W_SCRAPE = 3;
  * (1) · `why` the last change (W_*) · `ups` `downs` `resets` how many level-ups / level-downs / scrapes that cost a count (the view's
  * clocks: a frame of several ticks sees each; a scrape's drop is a reset, never a level-down) · `tick` the tick of the last change
  */
-export function createStreak() { return { n: 0, lvl: 0, best: 0, pf: 0, nm: 0, pj: 0, scr: 0, why: 0, ups: 0, downs: 0, resets: 0, tick: -1 }; }
-export function resetStreak(S) { S.n = 0; S.lvl = 0; S.best = 0; S.pf = 0; S.nm = 0; S.pj = 0; S.scr = 0; S.why = 0; S.ups = 0; S.downs = 0; S.resets = 0; S.tick = -1; return S; }
+export function createStreak() { return { n: 0, lvl: 0, best: 0, pf: 0, nm: 0, pj: 0, jn: 0, scr: 0, why: 0, ups: 0, downs: 0, resets: 0, tick: -1 }; }
+export function resetStreak(S) { S.n = 0; S.lvl = 0; S.best = 0; S.pf = 0; S.nm = 0; S.pj = 0; S.jn = 0; S.scr = 0; S.why = 0; S.ups = 0; S.downs = 0; S.resets = 0; S.tick = -1; return S; }
 
 function setN(S, n, why, t) {
   const was = S.lvl, l = levelOf(n);
@@ -41,14 +41,14 @@ function setN(S, n, why, t) {
 /** ONE TICK of the streak, after the engine's step of car K on course C */
 export function streakStep(S, K, C) {
   const t = K.t;
-  // ---- the gains: a PERFECT (judged by the step) · a NEAR MISS (traffic.js)
-  const g = (K.pf - S.pf) + (K.nm - S.nm);
-  S.pf = K.pf; S.nm = K.nm; S.pj = K.pj;
+  // ---- the gains: a PERFECT (judged by the step) · a NEAR MISS (traffic.js) · 7A: a CLEAN JUMP (the landing — engine.js#jumpStep)
+  const g = (K.pf - S.pf) + (K.nm - S.nm) + ((K.jn | 0) - S.jn);
+  S.pf = K.pf; S.nm = K.nm; S.pj = K.pj; S.jn = K.jn | 0;
   if (g > 0) setN(S, S.n + g, W_UP, t);
   // ---- a corner NOT perfect: the count HOLDS (P5 — THE HOT STREAK FIX; `pj` still followed, nothing reads it here)
   // ---- THE SCRAPE: the outermost corner of the car against the barrier (the edge line + SHOULDER) — not on the tick the run ended
   // (the car going OUT crosses the barrier: THE CRASH, never a scrape; K.st 0 = still driving — engine.js#ST_RUN)
-  if (K.st !== 0) return;
+  if (K.st !== 0 || K.jf > 0) return;   // (7A: in the air nothing scrapes)
   const m = K.idx & MASK, a = K.h - C.ph[m], s = sinA(a), c = cosA(a);
   const reach = (HW * (c < 0 ? 0 - c : c) + HL * (s < 0 ? 0 - s : s)) >> SIN_SHIFT;
   const lat = K.lat < 0 ? 0 - K.lat : K.lat, gap = C.pw[m] + WALL - (lat + reach);

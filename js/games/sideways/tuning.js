@@ -40,7 +40,11 @@ export const MAX_LOG = 16384;
 /** LOG V9 (FIX A — THE CURVE KEEPS CLIMBING, the review's S1): v8's rules on a new STAGES table (stage 2 softer, every stage after 9 harder,
  *  21 rows). A NEW RULE SET: the version is in the hash from tick 0; a v8 / v7 run is judged by ITS OWN table (RULE_SETS.v8 / v7 — STAGES_V8),
  *  paid, NEVER RANKED any more (the owner, Dec 9: only v9 ranks — proof.js#RANKED; the board is NOT reset: one fresh board comes later) */
-export const LOG_V = 9;
+/** LOG V10 (7A — JUMPS, the owner Dec 9): v9's road + its rules, with a JUMP on one straight of some stages from stage 3 (a ramp in ONE lane
+ *  before a BROKEN GAP — JUMP below; course.js lays it, engine.js#jumpStep flies it). The jump's straight is longer than v9's would be and a
+ *  jump stage's traffic starts after its landing, so the road is NOT v9's: a NEW RULE SET (the version in the hash from tick 0). A v9 run is
+ *  judged by ITS OWN table (RULE_SETS.v9 — `jump` 0), paid, NEVER RANKED (the owner: v10 alone ranks until 7B's ONE fresh board) */
+export const LOG_V = 10;
 export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
 /** THE MATCH's CAP (P4B — the owner: 4:00 of driving; THE BELL · TIME'S UP): a match's run is played to this tick at the most */
 export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
@@ -219,20 +223,23 @@ export const TUNE = Object.freeze({
    *  in one second — the 21st inside 60 ticks waits for the next tick (engine.js#tick) — = the judge's proof.js#THUMB.max, so an honest phone
    *  can never break it. 0 = no cap (v8 and older: the judge CUTS such a log at the burst instead of refusing it) */
   thumb: 20,
+  /** 7A — JUMPS (1 — v10; 0 = v9 and older): the course lays a JUMP (JUMP below) on one straight of a stage from stage 3, the step flies it */
+  jump: 1,
   /** P4C — THE STAGES this rule set's road is built from (a table, not a number: tuneOf keeps it) */
   stages: STAGES,
   /** the rule set's version (P4B): folded into the run's hash from tick 0 — RULE_SETS below */
   v: LOG_V,
 });
-/** THE RULE SETS a node's `rs` may name (P4B · P4C · P6 · P6B · FIX A): v9 = THE TUNING TABLE (v8's rules, THE CURVE KEEPS CLIMBING) · v8 = P6B's (v7 + THE SEE LINE, STAGES_V8) · v7 = P6's (FAIR TRAFFIC + THE
+/** THE RULE SETS a node's `rs` may name (P4B · P4C · P6 · P6B · FIX A · 7A): v10 = THE TUNING TABLE (v9's + JUMPS) · v9 = FIX A's (v8's rules, THE CURVE KEEPS CLIMBING) · v8 = P6B's (v7 + THE SEE LINE, STAGES_V8) · v7 = P6's (FAIR TRAFFIC + THE
  *  MEANER CURVE II — no SEE LINE) · v6 = P4C's (its STAGES, the old traffic rules) · v5 = P4B's (its STAGES, no traffic, no straighten) · v4 =
  *  P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old run is judged by its own table; any other name is refused ('rules'). Built here once (whole
  *  numbers only, as engine.js#tuneOf would) */
-const V8 = Object.freeze({ ...TUNE, stages: STAGES_V8, thumb: 0, v: 8 });
+const V9 = Object.freeze({ ...TUNE, jump: 0, v: 9 });
+const V8 = Object.freeze({ ...V9, stages: STAGES_V8, thumb: 0, v: 8 });
 const V7 = Object.freeze({ ...V8, line: 0, anchor: 0, v: 7 });
 const V6 = Object.freeze({ ...V7, stages: STAGES_V6, fair: 0, v: 6 });
 const V5 = Object.freeze({ ...V6, stages: STAGES_V5, traffic: 0, v: 5 });
-export const RULE_SETS = Object.freeze({ v9: TUNE, v8: V8, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
+export const RULE_SETS = Object.freeze({ v10: TUNE, v9: V9, v8: V8, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
 
 /**
  * TRAFFIC (P4C — docs/sideways.md "TRAFFIC"; traffic.js builds + reads it). Every number in whole units: cm, ticks, percent.
@@ -297,3 +304,25 @@ export const CAR_BOX = Object.freeze([260, 115]);
  *  many metres up the road from your car (its centre, along the road) and whole by FAR_IN − FAR_D */
 export const CAR_FAR = Object.freeze([74, 18]);
 export const STREAK = Object.freeze({ at: Object.freeze([3, 6, 10]), box: Object.freeze([275, 140]), wallCm: 160, gapCm: 10, offCm: 42 });
+
+/**
+ * 7A — JUMPS (v10 — `TUNE.jump`; docs/sideways.md "JUMPS (7A)"; the owner's picks: docs/games/plan.md "SIDEWAYS — 7A"). A glowing RAMP in ONE of
+ * the three lanes before a BROKEN GAP across the whole deck, on ONE straight of a stage — AT MOST ONE a stage, from stage 3. FORGIVING: any
+ * part of the car over the ramp launches it at the lip; it flies STRAIGHT along the road for `air` ticks (the same every time — no steering
+ * in the air, the input still logged), then lands and drives on. Over the lip WITHOUT the ramp = off the broken edge: OUT, cause 'jump'
+ * ("MISSED THE JUMP"). PURE + integers: f(seed, stage), never Math.random — the same jumps for every phone of a match + the judge.
+ *   from     the ROAD's stage (0-based: the course's stage + the lab's `from`) from which a stage may carry a jump (2 = stage 3)
+ *   pct      the run's FIRST such stage always has one; every later stage this percent of the time (its own seeded dice — 7B's cop chase
+ *            takes stages without a jump: never both)
+ *   k0 k1    the jump's straight is the one in front of the stage's k-th corner (seeded k0 … k1; the bridge's straight is the 1st's) — a
+ *            straight that starts inside THE CLEAR STRETCH after the bridge (TRAFFIC.clear ticks of travel), or one in front of a HAIRPIN,
+ *            passes the jump on to the next corner (none left = no jump this stage)
+ *   runT     the RUN-UP: ticks of travel at the stage's speed from the straight's start to the ramp's lip (1.6 s — out of the corner, into the
+ *            lane; the ramp + the gap are on the screen well before: THE SEE LINE's 1.5 s)
+ *   rampCm   the ramp's length (its far end = the lip) · gapCm THE BROKEN GAP after the lip (2 car lengths)
+ *   air      ticks in the air (1 s — 31 m at stage 3's speed: the gap is 11)
+ *   afterT   ticks of straight after the landing before the next corner (1.1 s — "lands → drifting again")
+ *   ease     in the air the nose eases onto the road: this share (/ 256) of its gap a tick (it lands pointing up the road)
+ * A jump stage's TRAFFIC is laid from the end of the jump's straight (its anchor moves there — NO traffic from the run-up to the landing).
+ */
+export const JUMP = Object.freeze({ from: 2, pct: 50, k0: 3, k1: 4, runT: 96, rampCm: 900, gapCm: 1100, air: 60, afterT: 66, ease: 24 });

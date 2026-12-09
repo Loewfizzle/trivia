@@ -14,16 +14,19 @@
 //   pk      corners CLEARED once the car is at this sample (how many corners end at or before it)
 //   pw      the road's half width here (FP)           pv   the car's speed here (FP a tick)
 //   pg      GEAR UPs behind this sample (the stage the car is in = pg + the lab's `from`)      pb   1 on a bridge
+//   pj      7A — THE JUMP: 1 = this sample is the RAMP's (its lane: the jump's) · 2 = THE BROKEN GAP (the whole deck) · 0 = road
 //   pt      THE CHEVRONS (P2B): a sign stands on the OUTSIDE of the corner at this sample — ±1 a sharp corner · ±2 a hairpin (the sign = the
 //           way the corner bends: + right, − left); 0 = none
 import { hashString } from '../../core/rng.js';
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { trafficState, trafficReset, trafficStage, trafficExit } from './traffic.js';
-import { FP, DS, PER_M, RING, AHEAD, START_AT, DEG, RAD, TICK_HZ, COL, GEAR_AT, RETURN_MIN, EASY, EASY_A, TIGHT, BACK, HAIR, BIG, SHARP, SIGN_FROM, SIGN_EVERY, TUNE } from './tuning.js';
+import { FP, DS, PER_M, RING, AHEAD, START_AT, DEG, RAD, TICK_HZ, COL, GEAR_AT, RETURN_MIN, EASY, EASY_A, TIGHT, BACK, HAIR, BIG, SHARP, SIGN_FROM, SIGN_EVERY, TUNE, JUMP, TRAFFIC } from './tuning.js';
 
 export const MASK = RING - 1;
 const HALF = 1 << (SIN_SHIFT - 1);
+/** 7A — the ramp's + THE BROKEN GAP's samples (JUMP.rampCm · gapCm — whole samples: the lip is a sample's start) */
+export const JUMP_RAMP = Math.floor((JUMP.rampCm * FP / 100 + DS - 1) / DS), JUMP_GAP = Math.floor((JUMP.gapCm * FP / 100 + DS - 1) / DS);
 
 /** THE STAGES' row of a stage (the last row for every stage past the table) — of the rule set's own table (P6: v7's · v6's · v5's) */
 export function stageRow(stage, T = TUNE) { const S = T.stages; return S[stage < 0 ? 0 : stage >= S.length ? S.length - 1 : stage]; }
@@ -32,7 +35,7 @@ export function createCourse() {
   return {
     px: new Int32Array(RING), py: new Int32Array(RING), ph: new Int32Array(RING), pc: new Int32Array(RING),
     ps: new Int8Array(RING), pk: new Int32Array(RING), pw: new Int32Array(RING), pv: new Int32Array(RING),
-    pg: new Int32Array(RING), pb: new Int8Array(RING), pt: new Int8Array(RING),
+    pg: new Int32Array(RING), pb: new Int8Array(RING), pt: new Int8Array(RING), pj: new Int8Array(RING),
     n: 0,                       // samples built so far
     rng: 1, T: TUNE,
     sd: 1,                      // the run's seed as the dice first had it — THE SCENERY's (scenery.js: places are a hash of it; the road's own dice are never touched)
@@ -46,6 +49,11 @@ export function createCourse() {
     easy: 0,                    // the run's gentle first corners still to come (A FAST START)
     csg: 0, cj: 0,              // the corner planned next: its sign (0 · ±1 sharp · ±2 hairpin); samples drawn of the corner being drawn
     hairs: 0, links: 0,         // hairpins + tight links planned so far (the sim's count)
+    // 7A — JUMPS (v10): per SLOT (a stage — the last 4 kept, as traffic's) the jump's stage (−1 none) · its LIP (the sample the gap starts at)
+    // · its lane (−1 · 0 · 1) · the lane step (FP) · its straight's first + end sample; the stage being drawn: the corner the jump waits for
+    // (`jk` — 0 none), its lane, corners planned in the stage, the first sample past the stage's bridge; `jdone` the run's first jump stage seen
+    jK: new Int32Array(4).fill(-1), jL: new Int32Array(4), jN: new Int8Array(4), jW: new Int32Array(4), jS: new Int32Array(4), jE: new Int32Array(4),
+    jk: 0, jln: 0, cno: 0, ba: 0, jdone: 0, jumps: 0,
     ...trafficState(),          // P4C — TRAFFIC (traffic.js): its slots + cars, THE PACE CLOCK (`pace` — 1 / 4096 ticks), a pattern to lay (`tpend`)
   };
 }
@@ -107,6 +115,39 @@ function plan(C, fresh, open) {
   if (tight) C.links++;
   C.left = (open ? T.open : tight ? between(C, TIGHT[0], TIGHT[1]) : between(C, S[COL.s0], S[COL.s1])) * PER_M;
   C.step = 0;
+  C.cno++;
+  // 7A — THE JUMP's STRAIGHT (v10): in front of the stage's `jk`-th corner (or the next one): never in THE CLEAR STRETCH after the bridge, never
+  // in front of a hairpin, never a TIGHT LINK's (the S-bends + back-to-backs stay v9's). Its length = the run-up + the flight + the landing's
+  // straight at the stage's speed. The road's dice above are drawn exactly as v9 draws them: v10's corners ARE v9's — only that one plain
+  // straight a jump stage is longer
+  if (C.jk > 0 && C.cno >= C.jk && !open && !fresh) {
+    const vp = Math.floor(S[COL.spd] * T.speedPct * FP / (10 * 100 * TICK_HZ));
+    if (!hair && !tight && vp > 0 && (C.n - C.ba) * DS >= vp * TRAFFIC.clear) {
+      const run = Math.floor((vp * JUMP.runT + DS - 1) / DS), fly = Math.floor((vp * JUMP.air + DS - 1) / DS), after = Math.floor((vp * JUMP.afterT + DS - 1) / DS);
+      const j = C.stg & 3, hw = Math.floor(S[COL.w] * FP / 10);
+      C.left = run + fly + after;
+      C.jK[j] = C.stg; C.jL[j] = C.n + run; C.jN[j] = C.jln; C.jW[j] = Math.floor(hw * 2 / 3); C.jS[j] = C.n; C.jE[j] = C.n + C.left;
+      C.jk = 0; C.jumps++;
+      return;
+    }
+  }
+  // (no corner left for it — the stage's last is being planned: no jump this stage; its traffic comes on as a stage without one)
+  if (C.jk > 0 && C.cleft <= 1) { C.jk = 0; if (C.tpend === 2) C.tpend = 1; }
+}
+
+/** 7A — the stage about to be drawn: does it carry a JUMP (v10)? Its own dice (the seed + the stage — never the road's: the road's corners are
+ *  v9's dice): the run's FIRST stage from JUMP.from always, a later one JUMP.pct %; its corner (k0 … k1) + its lane (−1 · 0 · 1) */
+function jumpStage(C) {
+  C.jk = 0; C.cno = 0;
+  const T = C.T;
+  if (!T.jump || C.stg + T.from < JUMP.from) return;
+  let r = seedRng((C.sd ^ Math.imul(C.stg + 1, 0x7feb352d)) >>> 0);
+  r = nextRng(r);
+  const first = !C.jdone;
+  C.jdone = 1;
+  if (!first && r % 100 >= JUMP.pct) return;
+  r = nextRng(r); C.jk = JUMP.k0 + r % (JUMP.k1 - JUMP.k0 + 1);
+  r = nextRng(r); C.jln = (r % 3) - 1;
 }
 
 function emit(C) {
@@ -121,6 +162,7 @@ function emit(C) {
         const b = stageRow(C.stg + T.from, T)[COL.b] * PER_M;
         trafficExit(C, C.stg, C.n);                               // (P4C: the stage's traffic leaves before this bridge — its exit is known now)
         C.stg++; C.cleft = stageRow(C.stg + T.from, T)[COL.n]; C.tpend = 1;
+        jumpStage(C); if (C.jk > 0) C.tpend = 2;   // (7A — a jump stage's traffic waits for the end of its jump's straight)
         plan(C, true, false);
         C.blen = b; C.bl = b; C.left += b;
       }
@@ -134,6 +176,10 @@ function emit(C) {
   let sg = 0;
   if (stp !== 0) { if (C.csg !== 0 && C.cj >= SIGN_FROM && (C.cj - SIGN_FROM) % SIGN_EVERY === 0) sg = C.csg; C.cj++; }
   C.pt[i] = sg;
+  // 7A — THE JUMP: the ramp's samples (its lane's) + THE BROKEN GAP's (the whole deck)
+  let jp = 0;
+  if (T.jump) { const j = C.stg & 3; if (C.jK[j] === C.stg) { const L = C.jL[j], d = C.n - L; jp = d >= 0 && d < JUMP_GAP ? 2 : d < 0 && d >= 0 - JUMP_RAMP ? 1 : 0; } }
+  C.pj[i] = jp;
   // the stage's numbers here: its own — or, past GEAR UP on a bridge, a straight line to the next stage's across the rest of the span
   let g = C.stg, w = 0, v = 0;
   if (C.bl > 0) {
@@ -141,9 +187,12 @@ function emit(C) {
     if (j < at) { g = C.stg - 1; w = A[COL.w]; v = A[COL.spd]; }
     else { const num = j - at + 1, den = C.blen - at; w = A[COL.w] + Math.floor((B[COL.w] - A[COL.w]) * num / den); v = A[COL.spd] + Math.floor((B[COL.spd] - A[COL.spd]) * num / den); }
     C.pb[i] = 1; C.bl--;
+    if (C.bl === 0) C.ba = C.n + 1;   // (7A: the first sample past the bridge — THE CLEAR STRETCH starts here)
   } else {
     const S = stageRow(C.stg + T.from, T); w = S[COL.w]; v = S[COL.spd]; C.pb[i] = 0;
-    if (C.tpend) { C.tpend = 0; trafficStage(C, C.stg, S, C.n, C.pace >> 12, 0); }   // (P4C: the stage's first sample after its bridge = its traffic's ANCHOR)
+    if (C.tpend === 1) { C.tpend = 0; trafficStage(C, C.stg, S, C.n, C.pace >> 12, 0); }   // (P4C: the stage's first sample after its bridge = its traffic's ANCHOR)
+    // (7A — a jump stage: its ANCHOR is the end of the jump's straight — no car from the run-up to the landing)
+    else if (C.tpend === 2) { const j = C.stg & 3; if (C.jK[j] === C.stg && C.n === C.jE[j]) { C.tpend = 0; trafficStage(C, C.stg, S, C.n, C.pace >> 12, 0); } }
   }
   C.pg[i] = g;
   C.pw[i] = Math.floor(w * FP / 10);
@@ -161,11 +210,15 @@ export function ensure(C, upTo) { while (C.n <= upTo) emit(C); }
 export function resetCourse(C, seed, T = TUNE) {
   C.T = T; C.rng = seedOf(seed); C.sd = C.rng; C.n = 0; C.gx = 0; C.gy = 0; C.gh = 0; C.done = 0; C.side = 1; C.cx = 0;
   C.stg = 0; C.cleft = stageRow(T.from, T)[COL.n]; C.blen = 0; C.bl = 0; C.easy = T.from > 0 ? 0 : EASY; C.csg = 0; C.cj = 0; C.hairs = 0; C.links = 0;
+  C.jK.fill(-1); C.jk = 0; C.jln = 0; C.cno = 0; C.ba = START_AT; C.jdone = 0; C.jumps = 0;
   trafficReset(C);
+  jumpStage(C);               // (7A — the lab's `?from=3` starts on a stage that may carry a jump)
   plan(C, true, true);
   C.left += START_AT;         // (the road behind the car's start is part of the opening straight)
-  // (P4C — the lab's `?from=` starts on a stage that may have traffic: its pattern anchored on the start line, past the opening straight)
-  trafficStage(C, 0, stageRow(T.from, T), START_AT, 0, T.open * FP);
+  // (P4C — the lab's `?from=` starts on a stage that may have traffic: its pattern anchored on the start line, past the opening straight;
+  //  7A: a jump stage's waits for the end of its jump's straight, as any jump stage's)
+  if (C.jk > 0) C.tpend = 2;
+  else trafficStage(C, 0, stageRow(T.from, T), START_AT, 0, T.open * FP);
   ensure(C, START_AT + AHEAD);
   return C;
 }

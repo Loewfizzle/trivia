@@ -177,7 +177,7 @@ function stopLoops(fade = ENGINE.cut) {
  *                                                                low-pass, filterMusic — HOT STREAK's sweep); or null
  *   D       the drawn car's record (the view's DRAWN: where each number sits)
  */
-export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = null, gearGain = 1, rnd = Math.random } = {}) {
+export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = false, music = null, gearGain = 1, rnd = Math.random } = {}) {
   const take = gearTake(gear), TAKE = GEAR_TAKES[take];
   // (typed: a frame + a handler make nothing)  S: [0] the engine's gain as last set · [1] its rate · [2] the screech's gain · [3] its rate ·
   // [4] the scrape's gain wanted · [5] the GEAR UP's lift (1 → 0) · [6] the slide's start (the picture's clock) · [7] its peak ·
@@ -222,10 +222,12 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
     }));
     // P4C — HIT A CAR: the crunch (THE crash's own event follows in the same frame — its clang + glass go softer under it)
     offs.push(fx.on('hit', () => { note(H.hit); S[18] = S[16]; start('carhit', 1, MIX.carHit, 0, 0, false); }));
-    offs.push(fx.on('crash', () => {
+    offs.push(fx.on('crash', p => {
       note(H.crash);
       // the engine + the screech cut cleanly; a heavy clang + breaking glass; the music ducks
       stopLoops(CRASH_SND.cut); I[5] = 0; awake(false);
+      // (7A — MISSED THE JUMP: no barrier, no glass — the belly's clunk on the broken edge; THE FALL follows as ever)
+      if (p && p.gap) { start('rail', 0.72, MIX.gapClunk, 0, 0, false); duck(MIX.duckCrash[0], MIX.duckCrash[1]); return; }
       const k = S[16] - S[18] < 0.2 ? MIX.crashAfterHit : 1;
       start('rail', 1, MIX.rail * k, k < 1 ? 0.12 : 0, 0, false);
       if (crashB) start('glass-b', CRASH_SND.glassBRate, MIX.glassB * k, CRASH_SND.glassDelay, 0, false); else start('glass', CRASH_SND.glassRate, MIX.glass * k, CRASH_SND.glassDelay, 0, false);
@@ -247,6 +249,9 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, music = n
       else if (p.was > 0) start('fall', STREAK_SND.snuffRate, MIX.snuff, 0, 0, false);
     }));
     offs.push(fx.on('splash', () => { note(H.splash); start('splash', 1, MIX.splash, 0, 0, false); }));
+    // 7A — JUMPS: the launch's whoosh off the lip · the touchdown's thump (`?landing=b`: the backup take)
+    offs.push(fx.on('jump', () => { note(H.jump); start('jump', 0.98 + 0.04 * rnd(), MIX.jump, 0, 0, false); }));
+    offs.push(fx.on('land', () => { note(H.land); start(landB ? 'land-b' : 'land', 1, MIX.land, 0, 0, false); }));
   }
   /** a param moves only when its target has: `k` = the slot of S that remembers what was last asked */
   function ease(param, k, v, min, tau, ctx) { const d = v - S[k]; if (d > min || d < -min) { S[k] = v; param.setTargetAtTime(v, ctx.currentTime, tau); } }

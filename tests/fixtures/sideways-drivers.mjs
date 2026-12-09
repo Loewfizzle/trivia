@@ -12,7 +12,7 @@
 // WITH the cars, fed the driver's own position every tick exactly as engine.js#step feeds its run's car (traffic.js#trafficSee — the run's
 // own car decides THE SEE LINE). `driveRoad(name, seed, T, ticks, see)` → { lead, lag, ticks } (see(C, K) is called every tick after the
 // cars' road is built to the car + AHEAD).
-import { createRun, resetRun, tick, resultOf, logOf, ST_RUN } from '../../js/games/sideways/engine.js';
+import { createRun, resetRun, tick, resultOf, logOf, ST_RUN, jumpAhead } from '../../js/games/sideways/engine.js';
 import { createBot } from '../../js/games/sideways/bot.js';
 import { createCourse, resetCourse, ensure, stageRow, MASK } from '../../js/games/sideways/course.js';
 import { trafficSee, trafficNear, carAlong, TRAFFIC_SLOTS } from '../../js/games/sideways/traffic.js';
@@ -29,8 +29,11 @@ export const DRIVERS = Object.freeze({
 });
 export const DRIVER_NAMES = Object.freeze(Object.keys(DRIVERS));
 
+// (7A — v10's JUMPS: on a jump's straight every driver's line is its ramp's lane — the lane = 2 thirds of the half width — then its own line again)
+const JUMP_EYE = 90 * FP;
 function simple(K, C, D) {
-  const look = Math.floor(D.look * K.spd / DS), th = D.line(K, C), line = th !== 0 ? Math.floor(C.pw[K.idx & MASK] * th / 3) : 0;
+  const j0 = C.T.jump ? jumpAhead(C, K.al, JUMP_EYE) : -1, jn = j0 >= 0 && K.idx >= C.jS[j0] ? j0 : -1;   // (on the jump's own straight only: never mid-corner)
+  const look = Math.floor(D.look * K.spd / DS), th = jn >= 0 ? C.jN[jn] * 2 : D.line(K, C), line = th !== 0 ? Math.floor(C.pw[K.idx & MASK] * th / 3) : 0;
   const err = C.ph[(K.idx + look) & MASK] - K.h - (((K.lat - line) * D.pull) >> 4);
   if (K.held) return K.side * err > 0 ? K.inp : IN_NONE;
   return err > D.band ? IN_RIGHT : err < 0 - D.band ? IN_LEFT : IN_NONE;

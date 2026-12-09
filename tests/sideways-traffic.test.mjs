@@ -52,7 +52,8 @@ function carsOf(seed, samples = 30000, T = TUNE) {
       const cars = [];
       for (let j = 0; j < C.tsN[s]; j++) cars.push({ lane: C.tcl[s * TRAFFIC_MAX + j], o: C.tco[s * TRAFFIC_MAX + j], kind: C.tck[s * TRAFFIC_MAX + j] });
       // (read while the ring still holds the stage: the anchor's sample + the next bridge's first)
-      const A = C.tsA[s], anchorOk = C.pb[A & MASK] === 0 && C.pb[(A - 1) & MASK] === 1;
+      // (7A — a JUMP stage: its anchor is the end of its jump's straight — no car from the run-up to the landing)
+      const A = C.tsA[s], jj = C.tsK[s] & 3, anchorOk = (C.pb[A & MASK] === 0 && C.pb[(A - 1) & MASK] === 1) || (C.jK[jj] === C.tsK[s] && A === C.jE[jj]);
       let b = A; while (C.pb[b & MASK] === 0 && b < C.n - 1) b++;
       out.push({ stage: C.tsK[s], A, E: C.tsE[s], V: C.tsV[s], tT: C.tsT[s], L: C.tsL[s], vp: C.tsP[s], cars, anchorOk, bridgeAt: b });
     }
@@ -61,8 +62,8 @@ function carsOf(seed, samples = 30000, T = TUNE) {
 }
 
 test('THE TABLE: v7 rows carry the traffic (16 numbers), stage 1 a few cars (P6), it climbs; v6\'s stage 1 has none; v5 rows are P4B\'s (12 numbers, no traffic)', () => {
-  assert.equal(LOG_V, 9); assert.equal(RULES, 'v9');
-  assert.equal(RULE_SETS.v9, TUNE); assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages, 'P6B: v7 + v8 = one road, one pattern'); assert.equal(RULE_SETS.v8.stages, STAGES_V8, 'FIX A: v8 keeps its own table'); assert.notEqual(STAGES, STAGES_V8); assert.equal(RULE_SETS.v6.stages[0][COL.tg], 0, 'v6: STAGE 1 IS CLEAN'); assert.equal(RULE_SETS.v5.stages, STAGES_V5); assert.equal(RULE_SETS.v5.traffic, 0); assert.equal(RULE_SETS.v5.v, 5);
+  assert.equal(LOG_V, 10); assert.equal(RULES, 'v10');
+  assert.equal(RULE_SETS.v10, TUNE); assert.equal(RULE_SETS.v9.stages, TUNE.stages, '7A: v10 = v9\'s table + JUMPS'); assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages, 'P6B: v7 + v8 = one road, one pattern'); assert.equal(RULE_SETS.v8.stages, STAGES_V8, 'FIX A: v8 keeps its own table'); assert.notEqual(STAGES, STAGES_V8); assert.equal(RULE_SETS.v6.stages[0][COL.tg], 0, 'v6: STAGE 1 IS CLEAN'); assert.equal(RULE_SETS.v5.stages, STAGES_V5); assert.equal(RULE_SETS.v5.traffic, 0); assert.equal(RULE_SETS.v5.v, 5);
   assert.equal(RULE_SETS.v4.assist, 20); assert.equal(RULE_SETS.v4.stages, STAGES_V5);
   for (const r of STAGES_V5) assert.equal(r.length, 12);
   for (const r of STAGES) assert.equal(r.length, 16);
@@ -98,7 +99,7 @@ test('THE GAP RULE: never three abreast · a PAIR fills the two outer lanes (the
       if (S.stage === 0) assert.ok(S.cars.every(c => c.lane !== 0), 'P6 — v7: stage 1\'s few cars keep to the outer lanes');
       const row = stageRow(S.stage, TUNE), dv = S.vp - S.V;
       assert.ok(S.V >= Math.floor(S.vp * row[COL.tf] / 100), 'every car of a stage at ONE speed: the row\'s share of its own (P6: never slower than THE REACTION RULE lets it)');
-      if (S.stage > 0) assert.ok(S.anchorOk, 'the anchor = the first sample after the bridge');   // (P6 — v7's stage 1: anchored on the start line)
+      if (S.stage > 0) assert.ok(S.anchorOk, 'the anchor = the first sample after the bridge (7A: a jump stage\'s = the end of its jump\'s straight)');   // (P6 — v7's stage 1: anchored on the start line)
       // the events in order (a pair = two cars at one offset)
       const ev = [];
       for (const c of S.cars) { const last = ev[ev.length - 1]; if (last && last.o === c.o) last.cars.push(c); else ev.push({ o: c.o, cars: [c] }); }
@@ -216,7 +217,7 @@ test('THE NEAR MISS: a close pass without a touch → the car\'s `nm` (feel only
 });
 
 test('v7 vs v5: a v5 node is judged by P4B\'s table (no traffic — never refused); a MATCH is v7 only (an easier set is never a match\'s)', () => {
-  assert.deepEqual([...MATCH_RULES], ['v9']); assert.ok(MATCH_RULES_OK('v9') && !MATCH_RULES_OK('v8') && !MATCH_RULES_OK('v7') && !MATCH_RULES_OK('v6') && !MATCH_RULES_OK('v5') && !MATCH_RULES_OK('v4'));
+  assert.deepEqual([...MATCH_RULES], ['v10']); assert.ok(MATCH_RULES_OK('v10') && !MATCH_RULES_OK('v9') && !MATCH_RULES_OK('v8') && !MATCH_RULES_OK('v7') && !MATCH_RULES_OK('v6') && !MATCH_RULES_OK('v5') && !MATCH_RULES_OK('v4'));
   const R = resetRun(createRun(), 9, RULE_SETS.v5);
   for (let i = 0; i < 1200 && R.car.st === ST_RUN; i++) tick(R, i % 100 < 40 ? IN_LEFT : IN_NONE);
   const log = logOf(R), text = packLog(log);
@@ -227,9 +228,11 @@ test('v7 vs v5: a v5 node is judged by P4B\'s table (no traffic — never refuse
   assert.ok(j6.ok && j6.hash === r6.hash && j6.hash !== j5.hash, 'the same thumb on v7 is another run (another road, another hash)');
   const j8 = judgeNode({ seed: 9, node: { ...node5, rs: 'v8' }, mirror: true }), r8 = replay(9, log, RULE_SETS.v8);
   assert.ok(j8.ok && j8.rules === 'v8' && j8.hash === r8.hash && j8.hash !== j6.hash, 'P6B: v8 judged by its own table (the version in the hash)');
-  const j9 = judgeNode({ seed: 9, node: { ...node5, rs: 'v9' }, mirror: true }), r9 = replay(9, log, TUNE);
+  const j9 = judgeNode({ seed: 9, node: { ...node5, rs: 'v9' }, mirror: true }), r9 = replay(9, log, RULE_SETS.v9);
   assert.ok(j9.ok && j9.rules === 'v9' && j9.hash === r9.hash && j9.hash !== j8.hash, 'FIX A: v9 judged by its own table (the version in the hash)');
-  assert.equal(judgeNode({ seed: 9, node: { ...node5, rs: 'v10' }, mirror: true }).why, 'rules');
+  const j10 = judgeNode({ seed: 9, node: { ...node5, rs: 'v10' }, mirror: true }), r10 = replay(9, log, TUNE);
+  assert.ok(j10.ok && j10.rules === 'v10' && j10.hash === r10.hash && j10.hash !== j9.hash, '7A: v10 judged by its own table (the version in the hash)');
+  assert.equal(judgeNode({ seed: 9, node: { ...node5, rs: 'v11' }, mirror: true }).why, 'rules');
 });
 
 test('THE BOTS SEE THE CARS: trafficNear finds a car ahead; with traffic off they never plan round one', () => {

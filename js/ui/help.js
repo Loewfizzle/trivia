@@ -443,6 +443,7 @@ RULES.freefall.pics = [
 // the keys + a controller (stage.js#KEYS · kit/gamepad.js) · every corner cleared counts · a tight corner exited straight + centred = PERFECT ·
 // PERFECTS + NEAR MISSES build HOT STREAK — LOOK + SOUND ONLY (streak.js) · each bridge: GEAR UP, faster · a MATCH: the most corners wins,
 // 4:00 at the most (MATCH_CAP_TICKS), it never pauses · SOLO: leaving the app PAUSES it — 3 a run (THE HOLD).
+// 7A — rule set v10: JUMPS — a ramp in one lane before a broken gap: any part of the car on the ramp flies it; over the edge without = OUT.
 RULES.sideways = {
   goal: 'Drift the harbor highway — clear as many corners as you can.',
   sections: [
@@ -452,6 +453,7 @@ RULES.sideways = {
       'LET GO to stop turning. Hold only in a corner.',
       'STAY ON THE ROAD. Off the edge = OUT.',
       'DODGE THE TRAFFIC. Hit a car = OUT.',
+      'JUMPS: hit the RAMP to fly the gap. Miss = OUT.',
       'KEYBOARD: ← → or A / D. A controller works too.',
     ]],
     ['HOW IT COUNTS', [
@@ -471,6 +473,7 @@ RULES.sideways.pics = [
     svg('<path d="M12 21V6M8 10l4-4 4 4"/>', '#8ff0ff'),                                                                             // let go: on the heading it has
     svg('<path d="M6 3v18M18 3v18"/><path d="M14 8l6 6M20 8l-6 6" stroke="#ff3b5c"/>', '#c3a1ff'),                                  // off the edge: out
     svg('<rect x="8" y="4" width="8" height="15" rx="2"/><path d="M8 9h8"/><path d="M3 4l18 17M21 4L3 21" stroke="#ff3b5c"/>', '#ffb347'),   // traffic: a hit = out
+    svg('<path d="M2 19h5l4-4v4"/><path d="M17 19h5"/><path d="M11 14c2-7 7-8 9-3" stroke-dasharray="2 2"/><path d="M12 19l1.5 2.5M16 19l-1 2.5" opacity=".6"/>', '#ff6ad5'),   // 7A — a jump: the ramp, the gap, the arc
     svg('<rect x="2.5" y="8" width="8" height="8" rx="1.5"/><rect x="13.5" y="8" width="8" height="8" rx="1.5"/><path d="M7.5 10l-2.5 2 2.5 2M16.5 10l2.5 2-2.5 2"/>', '#c3a1ff')],   // the keys
   [svg('<path d="M6 21c0-6 3-9 6-11s6-5 6-8"/><path d="M15 19l2 2 4-5"/>', '#7dffa0'),                                              // a corner cleared
     svg('<path d="M6 21c0-6 3-9 6-11s6-5 6-8"/><path d="M12 3l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z"/>', '#ffc83c'),   // PERFECT: a star on the corner

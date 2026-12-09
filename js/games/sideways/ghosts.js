@@ -10,7 +10,7 @@
 // ZERO GARBAGE in a frame: stepGhost / stepWatch make nothing (the event lists grow only when a chunk ARRIVES — a network moment).
 import { createCar, copyCar, step, startCar, ST_RUN } from './engine.js';
 import { createCourse, resetCourse } from './course.js';
-import { IN_NONE, IN_LEFT, IN_RIGHT, MATCH_CAP_TICKS, FP } from './tuning.js';
+import { IN_NONE, IN_LEFT, IN_RIGHT, MATCH_CAP_TICKS, FP, JUMP } from './tuning.js';
 
 /** a correction (a chunk changed what the drawn car did) is eased over this long (ms) */
 export const CATCH_MS = 160;
@@ -48,7 +48,7 @@ export function createGhost(seed = 1, T = undefined) {
     ci: 0, ri: 0, wi: 0,                                // each car's next event (a cursor into lt · li)
     done: false, bad: false, fresh: false, held: false, heldAt: 0, lost: false, over: false, outAt: 0,
     off: false, ox: 0, oy: 0, oh: 0, ot0: 0, seen: false, watchOn: false, watchDirty: false,
-    x: 0, y: 0, h: 0, a: 0, corners: 0, idx: 0,          // what is DRAWN (metres · radians · how much of it shows)
+    x: 0, y: 0, h: 0, a: 0, corners: 0, idx: 0, ju: -1,  // what is DRAWN (metres · radians · how much of it shows · 7A: its flight 0 … 1, −1 on the ground)
   };
   resetGhost(G, seed, T);
   return G;
@@ -169,6 +169,7 @@ export function stepGhost(G, tau, now) {
     else { const v = u < 0 ? 0 : u, k = 1 - v * v * (3 - 2 * v); kx = G.ox * k; ky = G.oy * k; kh = G.oh * k; }
   }
   G.x = x + kx; G.y = y + ky; G.h = h + kh;
+  G.ju = r.jf > 0 ? (JUMP.air - r.jf) / JUMP.air : -1;   // (7A — a rival's car flies the jumps: the view lifts it)
   G.seen = true;
   // how much shows: whole while alive; HELD — stood, then faded (never a crash before their `e`); OUT — its crash at the spot, then gone;
   // LOST — no news for SILENT_TICKS past their last event (a dead phone)
