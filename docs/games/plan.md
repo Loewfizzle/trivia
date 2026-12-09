@@ -1385,3 +1385,25 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
   6. The lab suite's 3 stale reds fixed to the game as it is; **THE NO SILENT WAITS** rule into CLAUDE.md.
 - **Fix A: done** (7fefbf09) — the late road (stages 10 – 12) waits on the friends' feel; THE SIGNATURE logs for a week before any hold.
 - **Next:** THE COP CHASE (+ maybe JUMPS — a questions round first), then ONE fresh board.
+
+## SIDEWAYS — 7A: GHOST THUMB + JUMPS (Dec 9)
+- **THE GHOST THUMB** (two players, live: "my car was automatically steering hard right and to counter it I have to do constant left steering"):
+  THE INPUT keeps up to 4 thumbs (PID / PSIDE), the NEWEST speaks; a thumb is removed only by its pointerup / pointercancel. When iOS never
+  delivers that lift, a stale RIGHT thumb stays forever (nothing else held → the car steers right; a left press wins only while held, then it
+  falls back to the ghost); nothing clears it between runs; a 5th thumb overwrites slot 0. Also: the TWO THUMBS split guide (the white line at
+  a run's start) — players read it as a bug. **The fix (first — a live bug):** `lostpointercapture` = a lift · THE TRUTH FROM THE GLASS (every
+  touchstart / touchend / touchcancel reconciles with `e.touches`) · letGo() at every run's start + whenever a card / screen covers the stage ·
+  a slot never overwritten silently · the split guide's ◀ LEFT · RIGHT ▶ reads clearly at real size in both looks (a guide, not a bug).
+- **THE SCORE's DAY GLOW** (the owner: "whatever you think"): a SOFT DARK GLOW behind the corner number on the bright day roads — never a box /
+  plate / pill; night unchanged.
+- **JUMPS** (the owner's picks): from stage 3, AT MOST ONE a stage, straights only; a stage has a jump OR a cop chase, never both (7B). A glowing
+  RAMP in ONE of the three lanes (seeded — neon chevrons at night, painted stripes by day) before a BROKEN GAP (~2 car-lengths, jagged edges +
+  sparking rebar); both seen ≥ 1.5 s ahead (THE SEE LINE). FORGIVING: any part of the car on the ramp launches it; it flies STRAIGHT along the
+  road (~1 s of airtime, the same every time); no steering in the air; lands → drifting again. MISSED = off the broken edge → falls → OUT
+  "MISSED THE JUMP". NO traffic from the run-up to the landing. A clean jump = HOT STREAK +1 (look only) + the moment: the camera lifts, the
+  car's shadow falls away below, a spark burst + a suspension bounce on landing. The score stays CORNERS. A match: the same jumps for everyone
+  (the seed); ghosts fly them too. Sound: FREEFALL's whoosh on the launch, landing.mp3 (Pól, CC0) on touchdown (landing-b.mp3 behind
+  `?landing=b`).
+- **A NEW RULE SET v10** (jumps). The board is NOT reset now — 7B (THE COP CHASE) ends with ONE fresh board; until then v10 runs rank, older
+  sets are paid, never ranked (as Fix A).
+- The pass: `docs/games/passes/sideways-p7a.md`. **Next:** 7B — THE COP CHASE, then ONE fresh board.
