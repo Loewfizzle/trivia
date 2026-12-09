@@ -11,6 +11,7 @@
 //   rename { pid, name }           → renames (no daily limit; the tag rule still applies)
 //   hide { pid, on }               → hides the player from (or returns them to) every global board
 //   audit { limit? }               → { log: [...] } newest first
+//   swSig                          → SIDEWAYS FIX A: THE SCRIPT'S SIGNATURE log (api/_lib/swsig.js — read-only, no audit line): { sig: { rows, week } }
 //   stats { fresh? }               → STATS (js/core/insights.js#summarize): live rooms, games, players, busiest times
 //   errors                         → { errors: [...] } errors from players' phones (api/log.js), newest first
 //   clearErrors { sig? | sigs? }   → removes one error (sig), a GROUP (sigs — THE SPEED PASS: /admin's grouped logs) or all of them
@@ -523,6 +524,8 @@ export async function adminAction(uid, body, now = Date.now()) {
     // CITY E — THE TAPPABLE SHARE CARD: the live share cards (their words only) + the owner deletes ONE (audited) — api/_lib/share-card.js
     // THE HELD LIST (the go-live, Nov 28 — api/_lib/held.js): RELEASE = the board + the average + the cards, exactly once; REJECT = off the list
     case 'heldList': { const { heldList } = await import('./_lib/held.js'); return { held: await heldList() }; }
+    // SIDEWAYS FIX A — THE SCRIPT'S SIGNATURE (a week's log, never a hold — api/_lib/swsig.js): read-only
+    case 'swSig': { const { sigList } = await import('./_lib/swsig.js'); return { sig: await sigList(now) }; }
     case 'heldRelease': case 'heldReject': {
       const H = await import('./_lib/held.js'), r = body.action === 'heldRelease' ? await H.heldRelease(String(body.id || ''), now) : await H.heldReject(String(body.id || ''));
       await audit(me, body.action, r.pid, { b: String(r.id).slice(0, 120), ...(r.day ? { n: `${r.day.day} · ${r.day.first ? 'the day counts now' : 'the day already counted'}` } : {}) });

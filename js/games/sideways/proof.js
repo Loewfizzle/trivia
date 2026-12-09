@@ -210,7 +210,7 @@ export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = n
   const v = replay(seed, ev, RULE_SETS[rs], undefined, match ? MATCH_CAP_TICKS : 0);
   if (!v.ok) return { ok: false, why: v.why };
   const capped = v.st === ST_RUN, end = capped ? MATCH_CAP_TICKS : v.outTick;
-  const r = { ok: true, rules: rs, corners: v.corners, cornerTick: v.cornerTick, perfects: v.perfects, distance: v.distance, stage: v.stage, outTick: v.outTick, end, tick: v.cornerTick, hash: v.hash, cause: v.st === ST_OUT ? (v.why ? 'car' : 'out') : 'cap', streak: v.streak | 0, holds: holdTicks.length, moves: ev.length, thumb: thumbPeak(log), ev: match ? ev : null };
+  const r = { ok: true, rules: rs, corners: v.corners, cornerTick: v.cornerTick, perfects: v.perfects, distance: v.distance, stage: v.stage, outTick: v.outTick, end, tick: v.cornerTick, hash: v.hash, cause: v.st === ST_OUT ? (v.why ? 'car' : 'out') : 'cap', streak: v.streak | 0, holds: holdTicks.length, moves: ev.length, thumb: thumbPeak(log), ev };   // (FIX A: `ev` on every run — THE COPYCAT's in a match, THE SIGNATURE's (signature.js) in both)
   return cut ? { ...r, cut } : r;
 }
 /** P4B — a MATCH's node: judged on THE FIRST GO's seed + clock — tick 0 = `playAt` (match.js#matchStart) for everyone, whatever the node's

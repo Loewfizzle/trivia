@@ -7,6 +7,9 @@ import { judgeSolo, judgeMatch, chunkTimes, RANKED } from '../../js/games/sidewa
 import { matchStart, liveOf, scoreCalls } from '../../js/games/sideways/match.js';
 import { matchRow } from '../../js/games/sideways/director.js';
 import { onTime, goOf } from '../../js/core/proof.js';
+import { SW_PLAYED, swPlayed, seedOf } from '../../js/games/sideways/logic.js';
+import { signatureOf, SIG } from '../../js/games/sideways/signature.js';
+import { RULE_SETS, MATCH_CAP_TICKS } from '../../js/games/sideways/tuning.js';
 
 /**
  * THE SWITCH (the owner — COUNTING STAYS OFF UNTIL GO-LIVE; FREEFALL F4A's switch is the pattern): ONE server-side flag. OFF → /api/report
@@ -19,11 +22,12 @@ export const SIDEWAYS_COUNTS = true;   // (THE GO-LIVE, Dec 6 — SIDEWAYS P5: O
 /** ONE player's PROOF NODE → the judge's answer for a SOLO run (the seed = seedOf(code, matchId, go): picked after the tap). Strict: never the host's mirror. */
 export const verifyRun = ({ code, matchId, node } = {}) => judgeSolo({ code, matchId, node });
 
-/** the result row a report reads: { c: corners, p: perfects, t: the out tick, w: the cause, d: metres, g: GEAR UPs, h?, cut? } · a refused run = no corners */
+/** the result row a report reads: { c: corners, p: perfects, t: the out tick, w: the cause, d: metres, g: GEAR UPs, m: the input changes the
+ *  judge kept (FIX A — M2: PLAYED = logic.js#swPlayed), h?, cut? } · a refused run = no corners */
 /** (P6 — A FRESH BOARD: a run judged on an OLDER rule set than this deploy's carries `old` — match-report.js#sidewaysExtra pays it, never ranks it.
  *   P6B: "older" = not RANKED — a v7 run (P6's deploy) still ranks beside v8: the board is NOT reset) */
 export const serverRow = v => (v && v.ok
-  ? { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, d: v.distance, g: v.stage, ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}), ...(v.rules && !RANKED.includes(v.rules) ? { old: String(v.rules).slice(0, 4) } : {}) }
+  ? { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, d: v.distance, g: v.stage, m: v.moves, ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}), ...(v.rules && !RANKED.includes(v.rules) ? { old: String(v.rules).slice(0, 4) } : {}) }
   : { c: 0, p: 0, t: 0, w: '', bad: String((v && v.why) || 'refused').slice(0, 24) });
 
 /**
@@ -32,54 +36,67 @@ export const serverRow = v => (v && v.ok
  */
 export function sidewaysSolo({ code, matchId, uid, node }) {
   const v = verifyRun({ code, matchId, node });
-  return { game: { id: 'sideways', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: serverRow(v) } }, v };
+  const sig = v.ok ? sigOf(seedOf(String(code), String(matchId), Number(node.go)), v, 0) : null;
+  return { game: { id: 'sideways', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: serverRow(v) } }, v, sig: sig ? { [uid]: sig } : null };
 }
-/** P4B — a player PLAYED a match when the server's replay saw them clear a corner (A SEAT IS NOT A PLAY — a car that never reached its first
- *  corner is no play: FREEFALL's floor 1, HIGH RISE's MUST 3) */
-export const SW_PLAYED_CORNERS = 1;
+/**
+ * FIX A — THE SCRIPT'S SIGNATURE (the review's M1 (b); the owner, Dec 9: LOGGED for a week, NO hold): a judged run of SIG.from+ corners →
+ * { c, p, rs, n, a: ACE-AGREE ‰, w: ACE-WANT ‰ } (api/report.js writes it to swsig/ — server-only, /admin's SIDEWAYS SIGNATURES) · else null.
+ * Never throws (a log that cannot be measured is simply not logged): the count never waits on it.
+ */
+export function sigOf(seed, v, stopAt) {
+  if (!v || !v.ok || !(v.corners >= SIG.from) || !Array.isArray(v.ev) || !RULE_SETS[v.rules]) return null;
+  try { const g = signatureOf(seed, v.ev, RULE_SETS[v.rules], stopAt); return { c: v.corners, p: v.perfects, rs: v.rules, n: g.n, a: g.a, w: g.w }; } catch { return null; }
+}
+/** P4B — a player PLAYED a match when the server's replay saw them PLAY (A SEAT IS NOT A PLAY). FIX A — the review's M2: "cleared a corner"
+ *  was void (a car nobody steers clears its first on every seed) — PLAYED = logic.js#swPlayed: 2+ corners AND 4+ input changes (the owner, Dec 9) */
+export { SW_PLAYED, swPlayed };
 /**
  * P4B — THE MATCH (PURE; FREEFALL F4B's freefallMatch is the pattern): every named player's run replayed from their OWN proof node on THE
  * FIRST GO's seed + clock + rule set (match.js#matchStart): nothing the host wrote is read. THE SERVER's TWO GUARDS: a node counts only with a
  * GO · a GO later than GO_WINDOW_MS after THE FIRST GO is no run ('late go'). NO HOLDS, THE CAP at 4:00. THE COPYCAT: two runs whose INPUT
  * EVENTS are the same → the later-arriving node is refused ('copy' — it still PLAYED). THE SORE LOSER: a refused on-time node still PLAYED
- * when its longest judge-accepted chunk prefix cleared a corner (its own row stays the refused one).
+ * when its longest judge-accepted chunk prefix was a PLAY (2+ corners, 4+ changes — FIX A; its own row stays the refused one).
  * → { game, played: [uids] } | { game: null, why }
  */
 export function sidewaysMatch({ code, matchId, uids, nodes }) {
   const S = matchStart(String(code), String(matchId), nodes), ids = (uids || []).filter(u => typeof u === 'string');
   if (!S || ids.length < 2) return { game: null, why: S ? 'players' : 'no go' };
   if (!ids.some(u => onTime(nodes[u], S.g0) && nodes[u].c != null)) return { game: null, why: 'no moves' };
-  const results = {}, participants = {}, logs = {};
+  const results = {}, participants = {}, logs = {}, sig = {};
   for (const u of ids) {
     participants[u] = true;
     const node = nodes && nodes[u];
     if (!onTime(node, S.g0)) { results[u] = { c: 0, p: 0, t: 0, w: '', e: -1, bad: goOf(node) ? 'late go' : 'no go' }; continue; }
     const v = judgeMatch({ seed: S.seed, node, playAt: S.playAt, rules: S.rs });
     results[u] = matchRow(v);
-    if (v.ok) logs[u] = v.ev;
+    if (v.ok) { logs[u] = v.ev; const g = sigOf(S.seed, v, MATCH_CAP_TICKS); if (g) sig[u] = g; }
   }
   for (const [a, b, d] of copyPairs(logs)) { const late = laterOf(nodes[a], nodes[b], logs[a], logs[b], d) === 'a' ? a : b; results[late] = { c: 0, p: 0, t: 0, w: '', e: -1, bad: 'copy' }; }
-  const played = Object.keys(results).filter(u => results[u].c >= SW_PLAYED_CORNERS || (results[u].bad && onTime(nodes[u], S.g0) && prefixCorners(S, nodes[u]) >= SW_PLAYED_CORNERS));
-  return { game: { id: 'sideways', matchId, phase: 'final', mode: 'match', sv: 1, seed: S.seed, playAt: S.playAt, g0: S.g0, rs: S.rs, participants, settings: {}, results }, played };
+  const played = Object.keys(results).filter(u => swPlayed(results[u]) || (results[u].bad && onTime(nodes[u], S.g0) && swPlayed(prefixRun(S, nodes[u]))));
+  for (const u of Object.keys(sig)) if (results[u].bad) delete sig[u];   // (a copy is not measured: its log is someone else's)
+  return { game: { id: 'sideways', matchId, phase: 'final', mode: 'match', sv: 1, seed: S.seed, playAt: S.playAt, g0: S.g0, rs: S.rs, participants, settings: {}, results }, played, sig: Object.keys(sig).length ? sig : null };
 }
 /** … its live runs (the report waits while any is — api/report.js) · Call the Winner's results (the held winner named by the server) */
 export const sidewaysLive = liveOf;
 export const sidewaysCalls = scoreCalls;
-/** THE SORE LOSER (FREEFALL F4B's review — the twins' rule): the corners of the LONGEST PREFIX of a node's chunks the judge accepts (sabotage is
- *  append-only: a prefix of an accepted log is an accepted log — a binary search, ≤ 14 replays); 0 = none */
-export function prefixCorners(S, node) {
+/** THE SORE LOSER (FREEFALL F4B's review — the twins' rule): the LONGEST PREFIX of a node's chunks the judge accepts (sabotage is append-only:
+ *  a prefix of an accepted log is an accepted log — a binary search, ≤ 14 replays) → { c: its corners, m: its input changes } (none = 0 · 0) */
+export function prefixRun(S, node) {
   const c = node && node.c;
-  if (!c || typeof c !== 'object') return 0;
+  if (!c || typeof c !== 'object') return { c: 0, m: 0 };
   let n = 0;
   while (n < 10000 && c[n] != null) n++;
-  const at = k => { const part = {}; for (let i = 0; i < k; i++) part[i] = c[i]; const v = judgeMatch({ seed: S.seed, node: { go: node.go, c: part, rs: node.rs }, playAt: S.playAt, rules: S.rs }); return v.ok ? v.corners : -1; };
-  let lo = 0, hi = n, best = 0;
+  const at = k => { const part = {}; for (let i = 0; i < k; i++) part[i] = c[i]; return judgeMatch({ seed: S.seed, node: { go: node.go, c: part, rs: node.rs }, playAt: S.playAt, rules: S.rs }); };
+  let lo = 0, hi = n, best = { c: 0, m: 0 };
   while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2), f = at(mid);
-    if (f >= 0) { lo = mid; best = f; } else hi = mid - 1;
+    const mid = Math.ceil((lo + hi) / 2), v = at(mid);
+    if (v.ok) { lo = mid; best = { c: v.corners, m: v.moves }; } else hi = mid - 1;
   }
   return best;
 }
+/** … its corners (P4B's name — the tests) */
+export const prefixCorners = (S, node) => prefixRun(S, node).c;
 function copyPairs(logs) {
   const ids = Object.keys(logs), out = [];
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const s = copyScore(logs[ids[i]], logs[ids[j]]); if (isCopy(s)) out.push([ids[i], ids[j], s.d]); }

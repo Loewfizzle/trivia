@@ -248,12 +248,13 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   const proofTree = PG ? (await val(`rooms/${code}/${PG.node}/${matchId}`)) || {} : null;
   const goers = PG ? (g0 => goUids(proofTree).filter(u => onTime(proofTree[u], g0)))(firstGo(proofTree)) : [];
   const jwSolo = !!PG && named.length === 1 && named[0] === uid && Object.keys(night.p || {}).length <= 1 && goers.every(u => u === uid);
-  let jwGo = 0, judged = null, matchPlayed = null, matchGame = null;   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
+  let jwGo = 0, judged = null, matchPlayed = null, matchGame = null, swSig = null;   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
   const jwGame = async () => {
     const node = await val(`rooms/${code}/${PG.node}/${matchId}/${uid}`);
     const J = PG.solo({ code, matchId, uid, node });
     jwGo = (node && Number(node.go)) || 0;
     judged = J.game.results[uid];
+    swSig = J.sig || null;
     if (!J.v.ok) console.warn(`${night.g} run refused`, `${code}_${matchId}`, J.v.why);
     else if (J.v.cut) console.warn(`${night.g} run cut`, `${code}_${matchId}`, J.v.cut.why, J.v.cut.tick);
     return J.game;
@@ -268,7 +269,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     const M = PG.match({ code, matchId, uids: all, nodes: proofTree });
     if (!M.game) throw new ApiError(409, 'unverifiable', `This match has no proof (${M.why}).`);
     jwGo = M.game.playAt;
-    judged = M.game.results[uid] || null; matchPlayed = new Set(M.played || []); matchGame = M.game;
+    judged = M.game.results[uid] || null; matchPlayed = new Set(M.played || []); matchGame = M.game; swSig = M.sig || null;
     for (const [u, r] of Object.entries(M.game.results)) if (r.bad || r.cut) console.warn(`${night.g} match run`, `${code}_${matchId}`, u, r.bad || 'cut');
     return M.game;
   };
@@ -409,6 +410,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     const rec = ex.rows[uid] && ex.rows[uid].rec ? ex.rows[uid].rec[SWITCHED[ex.gid].board] : null;
     return { ok: true, status: 'would_count', outcome: { none: true, would: wouldAward(judged, w, rec, ex.gid) } };
   }
+  if (swSig) ex.sig = swSig;   // (SIDEWAYS FIX A — THE SIGNATURE LOG: written once the run is counted — api/_lib/swsig.js)
   return credit({ key, uid, myPid, ex, pids, now, room: { code, meta, win }, at, src });
 }
 
@@ -451,6 +453,7 @@ async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
   // (FREEFALL GO-LIVE — THE HELD LIST: a row THE HOLD kept off waits on /admin for the owner's RELEASE / REJECT — api/_lib/held.js; written
   //  BEFORE the seal: a failure fails the report and the resend writes it — once each — never a held run lost behind a sealed `done`)
   if (ex.rejected.some(r => r && r.v === 'held')) await import('./_lib/held.js').then(H => H.recordHeld({ key, ex, pids, at, now }));
+  if (ex.sig) await import('./_lib/swsig.js').then(G => G.recordSig({ key, ex, pids, at, now })).catch(e => console.warn('swsig', key, (e && e.message) || e));   // (SIDEWAYS FIX A: a log, never the count)
   if (ex.hw) await import('./_lib/held.js').then(H => H.passNight(key, ex.hw)).catch(e => console.warn('held winner night', key, (e && e.message) || e));   // (polish: the game-night table — never the count)
   await ref(`results/${key}`).set({ st: 'done', at: now, g: ex.gid, mode: ex.mode || null, n: ex.n, src, by: uid, rej: ex.rejected.length || null, o: outcomes });
   if (ex.rejected.length) console.warn('rejected records', key, JSON.stringify(ex.rejected));

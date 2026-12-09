@@ -17,7 +17,7 @@ import * as hiMeta from '../games/highrise/meta.js';
 import { holdWhy as hrHoldWhy } from '../games/highrise/hold.js';
 import * as ffMeta from '../games/freefall/meta.js';
 import * as swMeta from '../games/sideways/meta.js';
-import { gameStandings as sidewaysStandings } from '../games/sideways/logic.js';
+import { gameStandings as sidewaysStandings, swPlayed } from '../games/sideways/logic.js';
 import { gameStandings as freefallStandings } from '../games/freefall/logic.js';
 import { gameStandings as highriseStandings, towerScore } from '../games/highrise/logic.js';
 import { boardDef } from './boards.js';
@@ -487,14 +487,20 @@ export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ 
     : { b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), why: ffHoldWhy(r), ...(r.board === 'freefall-daily' ? { bd: 'freefall-daily', dy: 1 } : {}) }) });   // (FREEFALL DAILY A: a held DAILY try — its board is no board: a RELEASE writes none)
 // SIDEWAYS (P4A — FREEFALL's rule: the CORNERS of a run the SERVER replayed itself — `game.sv`, api/_lib/sideways.js#sidewaysSolo — → rec
 // 'sideways-v7' (P6 — a `both` board: the solo lane keeps the id) + THE AVERAGE; a refused run (`bad`) is named in `rejected`, earns nothing).
-/** THE HOLD (FREEFALL FIX C's S3 — the owner's anti-cheat ships with the game): a judged run TOO PERFECT FOR A HUMAN — `share` of its corners
- *  PERFECT over `from`+ corners, or `corners`+ corners in one run. The sims (tests/sideways-proof.test.mjs — 200 seeds a skill): THE ACE's
- *  look-ahead takes 69 % of its corners perfectly (a script); a great player 26 %, a decent one 24 %; a great run's corners at p90 ≈ 200.
+/** THE HOLD (FREEFALL FIX C's S3 — the owner's anti-cheat ships with the game): a judged run TOO LONG FOR A HUMAN — `corners`+ corners in one
+ *  run. FIX A (the review's M1 — the owner, Dec 9): the "50 % PERFECT from 30 corners" clause is GONE — it was set on bots that hold the
+ *  MIDDLE of the road; a real strong thumb drives the INSIDE line, which is what PERFECT rewards (the P6B fast thumb's MEDIAN share is 47 %:
+ *  it held 28 % of that driver's runs, the owner's own 18 / 36 among them) while 37 % of 15-minute script runs passed it. The script's own
+ *  signature (ACE-AGREE / ACE-WANT — js/games/sideways/signature.js) is LOGGED on every judged run of 40+ corners for a week (swsig/ —
+ *  /admin's SIDEWAYS SIGNATURES), never enforced yet. A held SIDEWAYS row never moves a match's win (HELD_KEEPS_WIN).
  *  HELD = the XP is paid; the board row + the AVERAGE are not written — named in `rejected` as 'held' for /admin's HELD LIST. */
-export const SW_HOLD = Object.freeze({ share: 0.5, from: 30, corners: 600 });
-export const swTooPerfect = r => !!r && (num(r.c) >= SW_HOLD.corners || (num(r.c) >= SW_HOLD.from && num(r.p) / num(r.c) >= SW_HOLD.share));
-export const swHoldWhy = ({ c, p }) => (num(c) >= SW_HOLD.corners ? `${Math.floor(num(c))} CORNERS IN ONE RUN (THE LINE: ${SW_HOLD.corners})`
-  : `${Math.round(num(p) / Math.max(1, num(c)) * 100)} % OF ${Math.floor(num(c))} CORNERS PERFECT (THE LINE: ${Math.round(SW_HOLD.share * 100)} % FROM ${SW_HOLD.from})`);
+export const SW_HOLD = Object.freeze({ corners: 600 });
+export const swTooPerfect = r => !!r && num(r.c) >= SW_HOLD.corners;
+// (a row held under the old clause keeps the WHY it was given — ffheld/{id}.why; a new one names only the line it crossed)
+export const swHoldWhy = ({ c }) => `${Math.floor(num(c))} CORNERS IN ONE RUN (THE LINE: ${SW_HOLD.corners})`;
+/** FIX A (M1 — the owner, Dec 9): the games whose HELD row KEEPS a match win it took (the replay's order stands; heldWinners + passNight never
+ *  move it): SIDEWAYS — its hold is a length line only (600+ corners — a match ends at 4:00, ≈ 120 corners for the ace), never "too good" */
+export const HELD_KEEPS_WIN = Object.freeze(['sideways']);
 /** SIDEWAYS P6 — A FRESH BOARD: only a run on THE CURRENT rule set ranks (v7 — `sideways-v7`; the old `sideways-solo` is RETIRED). A run the judge
  *  replayed on an OLDER set (the row's `old` — api/_lib/sideways.js#serverRow: a phone still on the old deploy) keeps its XP + streak day, no board */
 export const SW_BOARD = 'sideways-v7';
@@ -606,12 +612,12 @@ const SOLO_PLAYED = {
   prism: (game, uid) => { const r = (game.results || {})[uid] || {}; return num(r.sc) > 0 || num(r.ln) > 0; },
   jaywalk: (game, uid) => num(((game.results || {})[uid] || {}).l) > 0,   // (a lane reached: a phone left on the table never counts)
   highrise: (game, uid) => num(((game.results || {})[uid] || {}).f) > 0,
-  sideways: (game, uid) => num(((game.results || {})[uid] || {}).c) > 0,   // (SIDEWAYS P4A: a corner cleared — a car that went off before its first never counts)
+  sideways: (game, uid) => swPlayed((game.results || {})[uid]),   // (FIX A — M2: 2+ corners AND 4+ input changes — a car nobody steers clears its first corner)
   freefall: (game, uid) => num(((game.results || {})[uid] || {}).f) > 0,   // (a floor passed: an EMPTY log — the darkness's own end at floor 0 — never counts)   // (a floor landed: an EMPTY log — THE FUSE's own end — never counts)
 };
 // (PD-2 — PRISM DROP's solo SURVIVAL: the standings' score is the SECONDS SURVIVED, which a phone on the table earns too (the pieces fall + lock
 //  by themselves) — so PRISM's own check decides alone: points or lines (a solo SCORE RUSH's score IS its points — the same answer))
-const SOLO_PLAYED_ONLY = new Set(['prism']);
+const SOLO_PLAYED_ONLY = new Set(['prism', 'sideways']);   // (FIX A — M2: SIDEWAYS's score is its corners, which an unsteered car earns too (1) — its own check decides alone)
 export function soloEmpty(game, uid, row = {}) {
   const f = SOLO_PLAYED[game && game.id];
   if (f && SOLO_PLAYED_ONLY.has(game.id)) return !f(game, uid);
@@ -643,7 +649,7 @@ export function extractMatch(game, ctx = {}) {
     EXTRA[game.id](game, row.uid, o, row, ctx, win);
     if (solo && (soloEmpty(game, row.uid, row) || o.hidden)) o.empty = 1;   // (B1: nothing answered, nothing scored → never counted; THE DROP B: a solo SURVIVAL's time past its rows — hidden time — neither)
     // (FREEFALL FIX C — THE HOLD: a HELD row is no win on the wins board and no verified play toward THE BOARD's listing — the XP stands)
-    if (o.held) { o.win = false; delete o.c.w; held.push(row.uid); }
+    if (o.held && !HELD_KEEPS_WIN.includes(game.id)) { o.win = false; delete o.c.w; held.push(row.uid); }   // (FIX A: a held SIDEWAYS row keeps its win — HELD_KEEPS_WIN)
     if (game.sv === 1 && VERIFIED_SOLO.includes(game.id) && !((game.results || {})[row.uid] || {}).bad && !o.empty && !o.held) o.sv = 1;
     delete o.held;   // (THE PROOF PASS: the server's own replay, not refused)
     delete o.hidden;

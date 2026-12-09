@@ -102,6 +102,11 @@ function shell() {
       h('div.ad-row', h('button.btn.btn-ghost.btn-sm.ad-btn', { type: 'button', onclick: heldRuns }, 'Refresh')),
       h('p.ad-dim', 'Runs THE HOLD kept off THE BOARD — too perfect for a human (each row says why). Their XP was paid. RELEASE puts the run on the board, its average and its cards as if it had counted (once); a DAILY’s RELEASE also puts its DAY back: its place, its points, DAILY BEST and THE RACE — never a second XP or streak, never a crown already given (a day is kept 16 days). REJECT takes it off this list — nothing else changes.'),
       h('ol.ad-errs', { id: 'ad-held-l' }, h('li.ad-dim', 'Loading…')),
+      // SIDEWAYS FIX A — THE SCRIPT'S SIGNATURE (api/_lib/swsig.js — read-only): a week's log, never a hold
+      h('h3.ad-h3', 'SIDEWAYS SIGNATURES'),
+      h('p.ad-dim', 'Every counted SIDEWAYS run of 40+ corners, measured against the look-ahead script (since Dec 9 — LOGGED ONLY, nothing is held on it). ACE-WANT = how often the thumb chose what the script wanted at that tick; ACE-AGREE = … on the exact tick the script would. The script itself: WANT 100 %, AGREE ~75 %. The bots with human hands: WANT 43 – 77 %, AGREE 7 – 28 %. FLAG = the review’s proposed line (AGREE ≥ 40 % or WANT ≥ 80 %, 60+ changes). After a week: decide whether to hold on it.'),
+      h('div.ad-row', h('button.btn.btn-ghost.btn-sm.ad-btn', { type: 'button', onclick: swSigs }, 'Load signatures')),
+      h('ol.ad-errs', { id: 'ad-swsig-l' }),
       // DAILY RUNS COUNT ON THE BOARDS (Dec 7) — THE RECOUNT (api/admin.js dailyRecount — owner only, audited): once, soon after the deploy
       h('h3.ad-h3', 'RECOUNT DAILY RUNS'),
       h('p.ad-dim', 'A daily try now counts on its game’s ALL-TIME board (DEEPEST RUN · FARTHEST RUN · TALLEST TOWER) with its average and its cards. This re-judges every FREEFALL, JAYWALK and HIGH RISE daily try whose proof is still stored (kept 7 days) and credits the ones that beat what’s there. A try whose proof is gone is skipped. Held tries wait for RELEASE. Never XP, the streak or any daily record. Running it again changes nothing.'),
@@ -766,6 +771,21 @@ function paintReports() {
   })) : [h('li.ad-dim', logs.rep.length ? 'Nothing matches the filter.' : 'No reports yet.')]));
 }
 
+// SIDEWAYS FIX A — THE SCRIPT'S SIGNATURE (api/admin.js 'swSig' — read-only): the week's summary + the runs, the flagged first
+async function swSigs() {
+  const box = document.getElementById('ad-swsig-l');
+  if (!box) return;
+  box.replaceChildren(h('li.ad-dim', 'Loading…'));
+  let g;
+  try { g = (await call('swSig')).sig; } catch (e) { box.replaceChildren(h('li.ad-dim', `Couldn’t load: ${(e && e.message) || e}`)); return; }
+  const pc = v => (v == null ? '—' : `${Math.round(v / 10)} %`), wk = g.week;
+  const day = at => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).toUpperCase();
+  const rows = [...g.rows].sort((a, b) => (b.fl || 0) - (a.fl || 0) || Math.max(b.a / 400, b.w / 800) - Math.max(a.a / 400, a.w / 800)).slice(0, 60);
+  box.replaceChildren(h('li.ad-dim', `THE LAST 7 DAYS: ${wk.runs} runs · ${wk.players} players · ${wk.flagged} FLAGGED · AGREE p50 ${pc(wk.a[0])} · p90 ${pc(wk.a[1])} · max ${pc(wk.a[2])} · WANT p50 ${pc(wk.w[0])} · p90 ${pc(wk.w[1])} · max ${pc(wk.w[2])}`),
+    ...rows.map(x => h('li.ad-err', h('div.ad-err-top', h('b.ad-err-n', `${x.fl ? 'FLAG · ' : ''}${x.c} CORNERS`), h('button.ad-err-m', { type: 'button', title: 'Open the player', onclick: () => open(x.pid) }, x.nm)),
+      h('div.ad-err-meta', h('span', day(x.at)), h('span', `${x.so ? 'SOLO' : 'MATCH'} · ${x.rs}`), h('span', `AGREE ${pc(x.a)} · WANT ${pc(x.w)} · ${x.n} changes`), h('span', `${x.p} perfects (${Math.round(x.p * 100 / Math.max(1, x.c))} %)`)))));
+}
+
 // FREEFALL GO-LIVE — HELD RUNS (api/admin.js heldList / heldRelease / heldReject — audited)
 async function heldRuns() {
   if (!document.getElementById('ad-held-l')) return;
@@ -779,17 +799,17 @@ function renderHeld(list) {
   // (THE JAYWALK ANTI-CHEAT PASS: a row's game names its unit + its measure — FREEFALL's floors + bounces, JAYWALK's lanes + waits)
   // (THE HIGH RISE ANTI-CHEAT PASS: a HIGH RISE row — its floors, perfects + best streak; its WHY names the line)
   const dk = x => /^dly_[a-z0-9-]+_d(\d{4})(\d{2})(\d{2})_\d$/.exec(String(x.key || ''));
-  const jw = x => x.g === 'jaywalk', hr = x => x.g === 'highrise', where = x => (x.so ? 'SOLO' : dk(x) ? 'DAILY' : 'MATCH'), unit = x => (jw(x) ? 'LANES' : 'FLOORS');
+  const jw = x => x.g === 'jaywalk', hr = x => x.g === 'highrise', sw = x => x.g === 'sideways', where = x => (x.so ? 'SOLO' : dk(x) ? 'DAILY' : 'MATCH'), unit = x => (jw(x) ? 'LANES' : sw(x) ? 'CORNERS' : 'FLOORS');   // (SIDEWAYS FIX A: its CORNERS, never "FL")
   const act = (x, a, word) => async () => { const r = await call(a, { id: x.id }); renderHeld(r.held); toast(a === 'heldRelease' ? `${x.n}: ${x.f} ${unit(x)} RELEASED${r.day ? (r.day.first ? ' · THE DAY COUNTS' : ' · THE DAY ALREADY COUNTED') : ''}${r.pbs && r.pbs.length ? ' · A NEW BEST' : ''}` : `${x.n}: ${word}`); audit(); };
   box.replaceChildren(...((list || []).length ? list.map(x => h('li.ad-err.ad-held-row', { dataset: { id: x.id } },
     h('div.ad-err-top',
-      h('b.ad-err-n', jw(x) ? `JAYWALK ${x.f} LN` : hr(x) ? `HIGH RISE ${x.f} FL` : `${x.f} FL`),
+      h('b.ad-err-n', jw(x) ? `JAYWALK ${x.f} LN` : hr(x) ? `HIGH RISE ${x.f} FL` : sw(x) ? `SIDEWAYS ${x.f} CORNERS` : `${x.f} FL`),
       h('button.ad-err-m', { type: 'button', title: 'Open the player', onclick: () => open(x.pid) }, x.n, ownerTag(x.t)),
       confirmBtn('RELEASE', act(x, 'heldRelease'), ''),
       confirmBtn('REJECT', act(x, 'heldReject', 'REJECTED'), 'is-danger')),
     h('div.ad-err-meta',
       h('span', day(x.at)),
-      h('span', hr(x) ? `${where(x)} · ${x.p} perfects · best streak ${x.ms}` : jw(x) ? `${where(x)} · ${x.hw} waits · ${x.hm} of them ${x.hmd} ticks after the gap opened` : `${where(x)} · ${x.b} bounces · best no-bounce run ${x.br}`),
+      h('span', sw(x) ? `${where(x)} · ${x.p} perfects` : hr(x) ? `${where(x)} · ${x.p} perfects · best streak ${x.ms}` : jw(x) ? `${where(x)} · ${x.hw} waits · ${x.hm} of them ${x.hmd} ticks after the gap opened` : `${where(x)} · ${x.b} bounces · best no-bounce run ${x.br}`),
       x.ff ? h('span', `cards waiting: ${x.ff.toUpperCase()}`) : null,
       h('span', dk(x) ? `the daily of ${new Date(Date.UTC(+dk(x)[1], +dk(x)[2] - 1, +dk(x)[3])).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).toUpperCase()}` : `room ${String(x.key || '').replace('_', ' · ')}`)),
     h('p.ad-dim.ad-held-why', `HELD: ${x.why}`))) : [h('li.ad-dim', 'No held runs.')]));

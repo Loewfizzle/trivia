@@ -12,7 +12,7 @@ import { createSim, botRun } from '../js/games/sideways/matchsim.js';
 import { createGhost, feedGhost, stepGhost, stepWatch, follow, nextFollow, markText, PAINTS, WATCH_DELAY } from '../js/games/sideways/ghosts.js';
 import { matchStart, CAP_TICKS, COUNT_MS, GO_LEAD_MS, END_GRACE_MS, scoreCalls, capAt } from '../js/games/sideways/match.js';
 import { createGame, nextStep, finalPatch, matchRow } from '../js/games/sideways/director.js';
-import { sidewaysMatch, prefixCorners, SW_PLAYED_CORNERS } from '../api/_lib/sideways.js';
+import { sidewaysMatch, prefixCorners, prefixRun, swPlayed } from '../api/_lib/sideways.js';
 import { CLOCK } from '../js/games/sideways/proof.js';
 
 const MS = 1000 / TICK_HZ, G0 = 1_800_000_000_000, CODE = 'ROOM', MATCH = 'm1';
@@ -134,7 +134,8 @@ test('THE SERVER\'s MATCH: the rows == the bots\' runs, played = who cleared a c
   const M = sidewaysMatch({ code: CODE, matchId: MATCH, uids: Object.keys(nodes), nodes });
   assert.ok(M.game, M.why);
   for (const B of sim.runs) assert.deepEqual([M.game.results[B.uid].c, M.game.results[B.uid].t], [B.result.corners, B.result.cornerTick]);
-  assert.deepEqual(M.played.sort(), sim.runs.filter(B => B.result.corners >= SW_PLAYED_CORNERS).map(B => B.uid).sort());
+  assert.deepEqual(M.played.sort(), sim.runs.filter(B => swPlayed(M.game.results[B.uid])).map(B => B.uid).sort());
+  for (const B of sim.runs) assert.equal(M.game.results[B.uid].m > 0, true, `the row carries the changes the judge kept (${B.uid})`);
   const host = finalPatch({ ...createGame({ matchId: MATCH, participants: Object.fromEntries(Object.keys(nodes).map(u => [u, true])), now: G0 - 5000 }), phase: 'play', seed, playAt, g0: G0, rs: RULES }, nodes, playAt + 1e5, CODE);
   for (const u of Object.keys(nodes)) assert.deepEqual([host.results[u].c, host.results[u].t, host.results[u].w], [M.game.results[u].c, M.game.results[u].t, M.game.results[u].w], `the host's row == the server's (${u})`);
   // THE SORE LOSER: the weakest appends ONE bad chunk (a hold) to his own node → his row refused, but he still PLAYED
@@ -142,7 +143,7 @@ test('THE SERVER\'s MATCH: the rows == the bots\' runs, played = who cleared a c
   const sab = { ...nodes, [low]: { ...n, c: { ...n.c, [k]: { s: '!1', at: n.c[k - 1].at + 10 } } } };
   const M2 = sidewaysMatch({ code: CODE, matchId: MATCH, uids: Object.keys(sab), nodes: sab });
   assert.ok(M2.game.results[low].bad, 'his own row is refused');
-  if (sim.runs[3].result.corners >= SW_PLAYED_CORNERS) { assert.ok(M2.played.includes(low), 'THE SORE LOSER still PLAYED — the winner is paid for a match of four'); assert.equal(prefixCorners(matchStart(CODE, MATCH, sab), sab[low]), sim.runs[3].result.corners); }
+  if (swPlayed(M.game.results[low])) { assert.ok(M2.played.includes(low), 'THE SORE LOSER still PLAYED — the winner is paid for a match of four'); assert.equal(prefixCorners(matchStart(CODE, MATCH, sab), sab[low]), sim.runs[3].result.corners); assert.equal(prefixRun(matchStart(CODE, MATCH, sab), sab[low]).m, M.game.results[low].m); }
   // THE COPYCAT: a fifth phone writes the leader's chunks into its own node, each a moment after the leader's arrived
   const lead = sim.runs[0], cp = { go: G0 + 40, rs: RULES, c: {}, e: lead.end.e };
   lead.chunks.forEach((x, i) => { cp.c[i] = { s: x.s, at: nodes[lead.uid].c[i].at + 300 }; });
@@ -193,4 +194,13 @@ test('ZERO GARBAGE + NO PAGE in a frame: the ghosts\' frame functions make nothi
     assert.doesNotMatch(b, /new |=>|\[\]|\{ [a-z]+:|`|\.push\(|\.slice\(|\.map\(|\.filter\(/, `${head.trim()}: allocates nothing`);
     assert.doesNotMatch(b, /document|textContent|style|classList/, `${head.trim()}: no page`);
   }
+});
+
+test('A SEAT IS NOT A PLAY in a MATCH (FIX A — M2): a phone that only wrote its GO (a car nobody steers — 1 corner, 0 changes) is NOT a player; the real one is', () => {
+  const seed = seedOf(CODE, MATCH, G0), sim = createSim(seed, 2, { skills: ['decent', 'decent'] }), playAt = G0 + GO_LEAD_MS;
+  const real = sim.runs[0], nodes = { [real.uid]: nodeOf(real, playAt, { goAt: G0 }), idle: { go: G0 + 9, rs: RULES } };
+  const M = sidewaysMatch({ code: CODE, matchId: MATCH, uids: Object.keys(nodes), nodes });
+  assert.ok(M.game, M.why);
+  assert.ok(M.game.results.idle.c <= 1 && M.game.results.idle.m === 0, `the idle car: ${JSON.stringify(M.game.results.idle)}`);
+  assert.deepEqual(M.played, [real.uid], 'only the player who steered PLAYED — the room pays as a run alone (A RUN ALONE IN A ROOM)');
 });

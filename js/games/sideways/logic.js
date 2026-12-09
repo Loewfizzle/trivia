@@ -42,3 +42,12 @@ export function gameStandings(game) {
 export const modeOf = participants => (Object.keys(participants || {}).length === 1 ? 'solo' : 'match');
 /** "22 PERFECTS" · "1 PERFECT" — THE END SCREEN's small line + THE SHARE CARD's gold one */
 export const perfectsLine = n => { const v = Math.max(0, Math.floor(Number(n) || 0)); return `${v.toLocaleString('en-US')} PERFECT${v === 1 ? '' : 'S'}`; };
+/**
+ * A SEAT IS NOT A PLAY (FIX A — the review's M2; the owner, Dec 9): a run is PLAYED only when the judge saw a THUMB — `corners`+ corners AND
+ * `moves`+ input changes in the replay (a row's `c` + `m`: api/_lib/sideways.js#serverRow · director.js#matchRow). A car nobody steers clears
+ * its first corner on every seed (the gentle opening carries it) and is out at 3.4 s — 1 corner, 0 changes: never a play, solo or match. The
+ * probes (300 seeds a bot): the first-timer / decent / great bots PLAYED in 100 % (fewest corners 2, fewest changes 15). PURE.
+ */
+export const SW_PLAYED = Object.freeze({ corners: 2, moves: 4 });
+const whole = v => { const x = Math.floor(Number(v)); return Number.isFinite(x) ? x : 0; };
+export const swPlayed = r => !!r && !r.bad && whole(r.c) >= SW_PLAYED.corners && whole(r.m) >= SW_PLAYED.moves;
