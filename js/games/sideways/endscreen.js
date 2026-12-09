@@ -40,14 +40,14 @@ export const streakWords = n => { const v = whole(n); return v >= STREAK.at[0] ?
 export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '' : isNew ? `NEW BEST · ${say(v)}` : `YOUR BEST ${say(v)}`; };
 
 /**
- * endCard({ header }) → { el, header(mode), set({ words, corners, perfects, streak }), best(value, isNew, avg), checked(), would(text), note(text) }
+ * endCard({ header }) → { el, header(mode), set({ words, corners, perfects, streak }), best(value, isNew, avg), checked(), would(text), note(text), hint(text) }
  *   header: 'solo' = the card wears THE LOGO itself (the test page); none = the console's frame shows it (the cartridge)
  */
 export function endCard({ header = '' } = {}) {
-  const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n'), cap = h('div.sw-ec-cap', 'CORNERS'), pf = h('div.sw-ec-pf'), skL = h('div.sw-ec-sk'), bestL = h('div.sw-ec-best'), avgL = h('div.sw-ec-avg'), wouldL = h('div.sw-ec-would'), noteL = h('div.sw-ec-note');
+  const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n'), cap = h('div.sw-ec-cap', 'CORNERS'), pf = h('div.sw-ec-pf'), skL = h('div.sw-ec-sk'), bestL = h('div.sw-ec-best'), avgL = h('div.sw-ec-avg'), wouldL = h('div.sw-ec-would'), noteL = h('div.sw-ec-note'), hintL = h('div.sw-ec-hint');
   const hd = header ? h('div.sw-ec-hd', endLogo(header)) : null;
   // (P5B: N PERFECTS + BEST STREAK in one box — two lines; one line side by side on the shortest screens: css .sw-ec-stats)
-  const el = h('div.sw-ec', hd, cause, n, cap, h('div.sw-ec-stats', pf, skL), bestL, avgL, noteL, wouldL);
+  const el = h('div.sw-ec', hd, cause, n, cap, h('div.sw-ec-stats', pf, skL), hintL, bestL, avgL, noteL, wouldL);
   return {
     el,
     header(mode) { if (hd) hd.replaceChildren(endLogo(mode)); },
@@ -71,5 +71,7 @@ export function endCard({ header = '' } = {}) {
     would(text) { wouldL.textContent = text || ''; },
     /** FIX A — S7: a run NOT COUNTED / CUT / kept off THE BOARD says so — ONE plain line (endWords' cases: final.js#noteFor) */
     note(text) { noteL.textContent = text || ''; },
+    /** FIX B — S20: THE FIRST-PLAY HINT — one calm line (lines.js#hintFor) · '' = none */
+    hint(text) { hintL.textContent = text || ''; },
   };
 }

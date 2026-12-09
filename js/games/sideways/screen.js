@@ -14,7 +14,7 @@ import { createFinal } from '../../ui/final.js';
 import { backToLobby } from '../../host.js';
 import { seedOf, gameStandings, endWords } from './logic.js';
 import { CLOCK, START_LEAD_MS, START_LATE_MS, HOLDS_MAX, HOLD_MAX_MS, RULES, finalCount, packRange, eventsOf, chunkTimes } from './proof.js';
-import { SRV_BEST_KEY, BEST_KEY, BEST_M_KEY, cleanBest } from './lines.js';
+import { SRV_BEST_KEY, BEST_KEY, BEST_M_KEY, cleanBest, learnRun } from './lines.js';
 import { endLogo, warmLogo } from './endscreen.js';
 import { setShareExtra, setRunNote } from './final.js';
 import { createStage } from './stage.js';
@@ -40,6 +40,11 @@ export const notCounted = why => (why === 'no answer' || why === 'late' ? NOT_CO
 export const STAMP_WAIT_MS = 2300, GRANT_PHONE_MS = 1500;
 /** the podium is waited this long after a proven run's end before the stage says NO SIGNAL */
 export const FINAL_WAIT_MS = 6000;
+/** FIX B — S13: the line over the crashed car when the podium can not come (no signal) — gone when it does */
+export const NO_SIGNAL = 'NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK';
+/** FIX B — S15 (FREEFALL FIX B — S9's): the match podium's PLAIN LIST — the shared board block not in after this long (its chunk failed to
+ *  load: a podium with only your own number) → the top 3 + the winner's line, plain; the block that comes late takes over */
+export const PLAIN_AFTER_MS = 3000;
 // P4B — THE MATCH's numbers (FREEFALL F4B's): the podium waits ≤ 3 s for this phone's own run · a phone writes its GO 1.8 s before the
 // count's end · the OUT card 2.3 s → Call the Winner → WATCH · the call's sheet only while 4 s of its window are left
 export const FINAL_HOLD_MS = 3000, GO_EARLY_MS = 1800, OUT_SHOW_MS = 2300, CALL_AFTER_MS = OUT_SHOW_MS + 400, WATCH_AFTER_MS = OUT_SHOW_MS + 500, CALL_MARGIN_MS = 4000;
@@ -59,7 +64,7 @@ const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomValues(a);
 export function createView() {
   let S = null, st = null, gone = false, code = '', uid = '', matchId = '', host = null;
   let soloStrand = '';   // (FIX A — S6: a solo run that ended when the page closed — its line on the blocked title)
-  let go = 0, proven = false, spent = false, started = false, wroteE = false, whyNot = '', goTimer = 0, finalTimer = 0, capN = -1, final = null, finalWrap = null, holdSrv = 0, holdN = 0, pauseWhy = 'pause', againing = false, lastR = null;
+  let go = 0, proven = false, spent = false, started = false, wroteE = false, whyNot = '', goTimer = 0, finalTimer = 0, plainT = 0, capN = -1, final = null, finalWrap = null, holdSrv = 0, holdN = 0, pauseWhy = 'pause', againing = false, lastR = null;
   // P4B — the match
   let isMatch = false, haveGo = false, goAsked = false, goTries = 0, mSeed = '', mPlayAt = 0, adopted = false, pumpIv = 0, lateGo = false, missed = false, everProven = false, finalSeen = 0, stranded = false;
   let outAt = 0, outRes = null, outShown = false, callEl = null, callLine = '', callDone = false, liveRuns = null, followUid = '', followPick = '', watchKey = '', countNames = null, playersSeen = null, partsSeen = null, outSrv = 0, finalRes = '';
@@ -162,7 +167,8 @@ export function createView() {
   /** OUT: the last chunk, then `e` (the phone's claim — the judge never reads it; the host's step needs it to close the match) */
   function over(r) {
     lastR = r;
-    setShareExtra({ isNew: !!r.isNew, look: r.look || lookNow() });
+    setShareExtra({ isNew: false, look: r.look || lookNow() });   // (FIX B — S11: NEW BEST only from the server's answer — final.js)
+    learnRun(ls, r.corners);   // (FIX B — S20: a real run counts toward THE FIRST-PLAY HINT's end)
     // THE HERO FRAME is staged + kept here (the crash is on screen: never a frame of the run)
     lazyImport(import('./share.js'), './share.js').then(m => { if (S && !gone) m.keepShot(matchId, S.shot(960, 620)); }).catch(() => {});
     if (isMatch && !outSrv) outSrv = serverNow();
@@ -182,7 +188,7 @@ export function createView() {
       } else if (g && g.matchId === matchId && g.phase === 'play') { setState({ quit: g.matchId }); return; }   // (FIX A — S16 = FREEFALL FIX B — S8: a phone that can not end the match — not the host, or not in it — never stays on the crashed car: the console's quit)
     }
     clearTimeout(finalTimer);
-    finalTimer = setTimeout(() => { if (!gone && !final && S) S.setNote('NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK'); }, FINAL_WAIT_MS);
+    finalTimer = setTimeout(() => { if (!gone && !final && S) S.runLine(NO_SIGNAL); }, FINAL_WAIT_MS);   // (FIX B — S13: the run's own line — the title's note was hidden under the run)
     sync();
   }
 
@@ -330,7 +336,7 @@ export function createView() {
   function showFinal(g) {
     clearTimeout(finalTimer);
     if (callEl) { callEl.remove(); callEl = null; }
-    S.outCard(null); S.watchLine(''); S.hudOff(true);
+    S.outCard(null); S.watchLine(''); S.hudOff(true); S.runLine('');
     const solo = g.mode === 'solo', res = g.results || {};
     final = createFinal({ game: g, rows: gameStandings(g).map(r => ({ uid: r.uid, rank: r.rank, score: r.corners, ...(solo ? {} : { note: g.unproven ? 'NOT COUNTED' : (res[r.uid] || {}).bad ? 'NO RUN' : endWords((res[r.uid] || {}).w) || 'NO RUN' }) })), players: st.players, me: uid, presence: st.presence, kicker: solo ? 'SIDEWAYS · SOLO' : 'SIDEWAYS · MATCH', mode: solo ? 'SOLO' : 'MATCH', scoreLabel: 'CORNERS', winnerLine: nm => `${nm} TOOK THE MOST CORNERS` });
     // THE END SCREEN's HEADER = THE DRIFT LOGO (FREEFALL F4B's way) — SOLO · MATCH under it
@@ -339,6 +345,19 @@ export function createView() {
     finalWrap = h('div.sw-final', final.el);
     host.classList.add('is-final'); host.append(finalWrap);
     finalRes = String((st.game || g).rescored || 0);
+    clearTimeout(plainT);
+    if (!solo) { const rows = gameStandings(g).slice(0, 3), F = final; plainT = setTimeout(() => plainList(F, rows), PLAIN_AFTER_MS); }
+  }
+  /** FIX B — S15: the plain standings (the board block's chunk never came) — FREEFALL's, in SIDEWAYS's words */
+  function plainList(F, rows) {
+    if (gone || F !== final || !F.el.isConnected || F.el.querySelector('.eb.has-rows') || F.el.querySelector('.sw-fin-plain')) return;
+    const body = F.el.querySelector('.final-body') || F.el, n = r => Math.max(0, Math.floor(Number(r.corners) || 0));
+    const top = rows.filter(r => r.rank === 1), win = top.length === 1 ? `${nameOf(top[0].uid)} TOOK THE MOST CORNERS` : 'A SHARED FIRST';
+    const P = h('div.sw-fin-plain', h('div.sw-fin-win', win), h('ol', ...rows.map(r => h('li', { class: r.uid === uid ? 'is-me' : null }, h('b', String(r.rank)), h('span', nameOf(r.uid)), h('i', `${n(r)} ${n(r) === 1 ? 'CORNER' : 'CORNERS'}`)))));
+    body.append(P);
+    // (the block that comes LATE — a slow line — takes over: the plain list goes)
+    const iv = setInterval(() => { if (!P.isConnected || gone) { clearInterval(iv); return; } if (F.el.querySelector('.eb.has-rows')) { P.remove(); clearInterval(iv); } }, 500);
+    setTimeout(() => clearInterval(iv), 30000);
   }
   function sync() {
     const g = st && st.game;
@@ -391,7 +410,7 @@ export function createView() {
     holdsRun,
     update(state) { st = state; sync(); },
     unmount() {
-      gone = true; clearTimeout(goTimer); clearTimeout(finalTimer); clearInterval(pumpIv);
+      gone = true; clearTimeout(goTimer); clearTimeout(finalTimer); clearTimeout(plainT); clearInterval(pumpIv);
       if (callEl) { callEl.remove(); callEl = null; }
       if (S && started && S.state() !== 'end') flush(true);
       // (a deliberate LEAVE mid-run in a match: what was played is in the proof, and its end is said — FREEFALL's FIX B — S6 (a))

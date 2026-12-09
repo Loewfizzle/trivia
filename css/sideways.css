@@ -97,3 +97,16 @@
 /* SIDEWAYS FIX A — S7: a run NOT COUNTED / CUT / kept off THE BOARD says so in ONE plain line under YOUR BEST (endscreen.js#note) */
 .sw-ec-note { font-size: 13px; line-height: 1.25; font-weight: 700; letter-spacing: 0.1em; color: #ffd9a8; max-width: 92%; margin: 0 auto; text-align: center; }
 .sw-ec-note:empty { display: none; }
+/* FIX B — S15 (FREEFALL FIX B — S9's): the match podium's PLAIN LIST — only when the shared board block never came (its chunk failed) */
+.sw-final .sw-fin-plain { margin: 12px auto 0; width: min(320px, 88%); font: 700 18px/1.55 var(--font-ui); color: #fff; }
+.sw-final .sw-fin-plain ol { list-style: none; margin: 0; padding: 0; }
+.sw-final .sw-fin-win { margin-bottom: 4px; font: 900 19px/1.2 var(--font-display); letter-spacing: 0.04em; text-align: center; color: #ffd45a; }
+.sw-final .sw-fin-plain li { display: flex; gap: 10px; align-items: baseline; }
+.sw-final .sw-fin-plain b { width: 1.3em; font-family: var(--font-num); color: var(--sw-violet-hi, #c3a1ff); }
+.sw-final .sw-fin-plain span { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-final .sw-fin-plain i { font-style: normal; font-family: var(--font-num); color: #d9dbff; }
+.sw-final .sw-fin-plain li.is-me span { color: #ff8fe0; }
+/* FIX B — S20 THE FIRST-PLAY HINT: ONE calm line under the numbers for a run over in under 5 s (lines.js#hintFor) — white on the dark plate
+   (≥ 12 : 1), the violet's edge as a small bar above it: read, not a tutorial wall */
+.sw-ec-hint { margin: 8px auto 2px; padding-top: 7px; max-width: 92%; border-top: 2px solid rgba(195, 161, 255, 0.55); font-family: var(--font-display); font-size: 15px; font-weight: 800; letter-spacing: 0.14em; line-height: 1.3; text-align: center; color: #f4efff; }
+.sw-ec-hint:empty { display: none; }

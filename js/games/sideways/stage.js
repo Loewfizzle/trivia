@@ -174,7 +174,11 @@ export function createStage(root, o = {}) {
   let MATCH = false, matchT0 = 0, spectate = false, T_RUN = null, capped = false, watchI = -1, watchCar = null;
   const RIVALS = [], SC = new Float64Array(3), MS3 = new Float64Array(2);
   // THE HERO FRAME's moment (P4A — the share card): [0] the tick of the run's DEEPEST DRIFT so far · [1] how deep (the nose against the way it moves, A16)
-  const SH = new Int32Array(2);
+  // (the hero frame's moment: [0] its tick · [1] its slide · [2] its sample — FIX B — S11: kept only while its road is still in the course's ring)
+  const SH = new Int32Array(3);
+  /** FIX B — S11: the hero frame draws from the LIVE course ring (RING samples): its window (HERO_BACK behind … the view's front ahead) must
+   *  still be there — the oldest sample the ring holds is course.n − RING */
+  const HERO_BACK = 160, heroIn = k => k - HERO_BACK >= R.course.n - (MASK + 1);
   let bot = null, view = null, raf = 0, best = 0, bestM = 0, stageW = 1, stageH = 1, settled = false, result = null, wentOut = null;
   // the models (loaded once — a LOST CONTEXT's rebuild hands the same ones to the new view) · the rivals' tags as last asked (the new HUD bakes them)
   let car = null, props = null, traffic = null, rivalList = [];
@@ -588,7 +592,7 @@ export function createStage(root, o = {}) {
       const W = stepWatch(RIVALS[watchI].G, Math.floor(tau) - WATCH_DELAY);
       D[X] = W.x / FP; D[Y] = W.y / FP; D[H] = W.h * RAD_A; D[V] = W.v * RAD_A; D[DRAWN.idx] = W.idx; D[DRAWN.spd] = W.spd / FP * TICK_HZ;
       D[DRAWN.out] = 0; D[DRAWN.run] = W.st === ST_RUN ? 1 : 0; D[DRAWN.held] = W.inp ? 1 : 0; D[DRAWN.lat] = W.lat / FP; D[DRAWN.hw] = R.course.pw[W.idx & MASK] / FP;
-      D[DRAWN.tick] = W.t; D[DRAWN.pf] = W.pf; D[DRAWN.gears] = W.stage; D[DRAWN.ot] = 0; D[DRAWN.ft] = W.t; D[DRAWN.sk] = 0; D[DRAWN.skl] = 0;
+      D[DRAWN.tick] = W.t; D[DRAWN.pf] = W.pf; D[DRAWN.gears] = W.stage; D[DRAWN.ot] = 0; D[DRAWN.ft] = W.t; D[DRAWN.sk] = 0; D[DRAWN.skl] = 0; D[DRAWN.nm] = 0; D[DRAWN.nms] = 0;   // (FIX B — S4: never MY last near miss on their car)
       if (pinStage < 0) { D[DRAWN.stage] = W.stage + T.from; D[DRAWN.fade] = W.gearTick < 0 ? 1 : Math.min(1, (W.t - W.gearTick) / FADE_TICKS); }
     }
     const cx = D[X], cy = D[Y], mine = watchI < 0 && !spectate && (state === 'run' || state === 'held');
@@ -615,7 +619,7 @@ export function createStage(root, o = {}) {
       RV[o2 + RIV.side] = alive && off !== 0 ? off : 0;
       RV[o2 + RIV.mx] = SC[0]; RV[o2 + RIV.gap] = G.corners - refC;
       RV[o2 + RIV.x] = SC[0]; RV[o2 + RIV.y] = SC[1];
-      RV[o2 + RIV.a] = alive && off === 0 && !RIVALS[i].near && SC[2] > 0 && SC[1] > MARK_TOP + 12 && SC[1] < stageH - MARK_FOOT * 0.5 ? 1 : 0;   // (never over the score's block: under it the tag, the marker's lane above)
+      RV[o2 + RIV.a] = alive && off === 0 && !RIVALS[i].near && SC[2] > 0 && SC[1] > (ghud ? ghud.markTop : MARK_TOP) + 12 && SC[1] < stageH - MARK_FOOT * 0.5 ? 1 : 0;   // (never over the score's block: under it the tag, the marker's lane above)
     }
     void ref; void MS3;
   }
@@ -681,6 +685,9 @@ export function createStage(root, o = {}) {
     if (soft >= 0) nv.soft(soft);
     nv.setLook(lookNow || wantLook());
     nv.reset(R.course); nv.settle(K.idx, 2); nv.best(bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1);
+    // (FIX B — N4: a rebuild mid-run / mid-watch is not a new run — the new fire adopts what the record shows, quietly; the watched rival's cars back)
+    if (state === 'run' || state === 'held' || watchI >= 0) nv.fx.adopt();
+    if (watchI >= 0) nv.trafficFrom(RIVALS[watchI].G.C);
     nv.title(N[TITLE_A]);
     nv.feel(!REDUCED && !CALM && !(ST && ST.settings && ST.settings.reducedFx));
     if (RIVALS.length) nv.ghosts(RIVALS.map(r => r.hex));
@@ -743,7 +750,7 @@ export function createStage(root, o = {}) {
         shownSkL = l;
         if (show !== shownSk) { shownSk = show; if (HUD_DOM) { streakEl.textContent = show ? 'STREAK ' + String(show) : ''; N[DOM_AT] = performance.now(); } }
       }
-      { const sl = K.h - K.v < 0 ? K.v - K.h : K.h - K.v; if (K.st === ST_RUN && sl > SH[1] && K.t > 90) { SH[1] = sl; SH[0] = K.t; } }   // (the hero frame's moment: a number, no record)
+      { const sl = K.h - K.v < 0 ? K.v - K.h : K.h - K.v; if (SH[0] > 0 && !heroIn(SH[2])) { SH[0] = 0; SH[1] = 0; } if (K.st === ST_RUN && sl > SH[1] && K.t > 90) { SH[1] = sl; SH[0] = K.t; SH[2] = K.idx; } }   // (the hero frame's moment: numbers, no record — FIX B S11: one whose road has left the ring gives way to the latest deep drift)
       if (o.onFrame) o.onFrame();
       if (MATCH && K.st === ST_RUN && K.t >= MATCH_CAP_TICKS) capped = true;
       if (K.st !== ST_RUN || capped) onOut();
@@ -817,7 +824,7 @@ export function createStage(root, o = {}) {
     shot(w, hgt) {
       if (!view || !result) return null;
       try {
-        const tk = SH[0] > 0 ? SH[0] : Math.max(1, result.outTick - 90), R2 = createRun();
+        const tk = SH[0] > 0 && heroIn(SH[2]) ? SH[0] : Math.max(1, result.outTick - 90), R2 = createRun();
         replay(seed, result.log, T, R2, tk);
         const C2 = R2.car, Dz = new Float64Array(DRAWN.n);
         Dz.set(D);
@@ -877,7 +884,8 @@ export function createStage(root, o = {}) {
       if (i === watchI) return;
       if (watchI >= 0) stopWatch(RIVALS[watchI].G);
       watchI = i; watchCar = i >= 0 ? RIVALS[i].G.watch : null;
-      if (i >= 0) { view.paint(RIVALS[i].hex); view.fx.reset(R.course); }
+      // (FIX B — S4: the fire ADOPTS the watched car's totals on its next frame — no GEAR UP bang, PERFECT burst, pop-ups or near miss at a switch)
+      if (i >= 0) { view.paint(RIVALS[i].hex); view.fx.reset(R.course, true); }
       view.trafficFrom(i >= 0 ? RIVALS[i].G.C : null);   // (P6B — THE SEE LINE: the watched rival's cars — the ones THEIR run met)
     },
     watching: () => (watchI >= 0 ? RIVALS[watchI].uid : ''),
@@ -902,6 +910,8 @@ export function createStage(root, o = {}) {
     /** P4B — THE MATCH's rivals ([{ name, hex }]: their tags baked — at the match's start, never in a run) + how many are drawn */
     hudRivals(list) { rivalList = list || []; nRiv = Math.min(RIVALS_MAX, rivalList.length); if (ghud) ghud.rivals(rivalList); },   // (before the HUD's bake: its names kept for it — + here, for a rebuilt HUD)
     setNote(t) { noteEl.textContent = t || ''; noteEl.hidden = !t; },
+    /** FIX B — S13: a line ON the run's own screen (the run note — visible over the crashed car; the title's note lives in the hidden hint) · '' = gone */
+    runLine(t) { clearTimeout(padT); runNote.textContent = t || ''; runNote.hidden = !t; },
     /** FIX A — S6 · S16 (FREEFALL FIX B — S8's block): the title holds NO run — `text` says why (a phone not in this room's solo run · a run
      *  that ended when the page closed); '' = the title as it was */
     block(text) { const t = String(text || ''); if (t === blockTxt) return; blockTxt = t; el.classList.toggle('is-blocked', !!t); drive.hidden = !!t; noteEl.textContent = t || o.note || ''; noteEl.hidden = !(t || o.note); },

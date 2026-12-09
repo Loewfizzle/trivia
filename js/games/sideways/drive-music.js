@@ -31,6 +31,9 @@ export function createDriveMusic({ eng, mu, set = 'a', rest = () => false, fetch
   let name = '', bytes = null, got = null, buf = null, decoding = false, src = null, gain = null, mode = 'off', duck = 1, starts = 0, decodes = 0, fails = 0;
   // (A BED — engine.js#holdBed through its hub: leaving the page stops the voice AT ONCE, back on screen it comes back WHERE IT WAS)
   let bedOff = null, paused = false, t0 = 0, resumeAt = 0;
+  // (FIX B — S12: the look last asked for + when a failed fetch may be tried again — the music turned ON after the stage was made comes back)
+  let lookW = '', retryAt = 0;
+  const RETRY_MS = 15000;
   const OAC = offline || (typeof OfflineAudioContext === 'function' ? OfflineAudioContext : null);
   const data = () => MUSIC_DATA[name] || null;
   const ctxNow = () => { try { return eng.getContext(); } catch { return null; } };
@@ -70,10 +73,12 @@ export function createDriveMusic({ eng, mu, set = 'a', rest = () => false, fetch
     /** the look's song: fetched in the background (a quiet moment — the title is up); another look's song lets the old one go */
     want(look) {
       const n = songOf(look, set);
+      lookW = look;
       if (n === name && (bytes || buf)) return;
       if (n !== name) { if (src) stop(FADE_STOP); buf = null; bytes = null; got = null; name = n; }
       if (rest() || !data()) return;
-      bytes = fetchFn(songUrl(name), { priority: 'low' }).then(r => (r && r.ok ? r.arrayBuffer() : null)).then(b => { if (b && songOf(look, set) === name) got = b; return b; }).catch(() => { fails++; return null; });
+      // (FIX B — S12: a fetch that failed or answered nothing lets go of its promise — the slow check asks again, RETRY_MS later)
+      const mine = bytes = fetchFn(songUrl(name), { priority: 'low' }).then(r => (r && r.ok ? r.arrayBuffer() : null)).then(b => { if (b && songOf(look, set) === name) got = b; if (!b && bytes === mine) { fails++; bytes = null; retryAt = Date.now() + RETRY_MS; } return b; }).catch(() => { fails++; if (bytes === mine) { bytes = null; retryAt = Date.now() + RETRY_MS; } return null; });
     },
     /** DECODE — only when the stage says it is a quiet moment (never in a run): through an OfflineAudioContext at 32 kHz (no tap needed),
      *  else the live context once unlocked. Nothing to do = returns at once (called from the stage's frame off the run) */
@@ -91,9 +96,15 @@ export function createDriveMusic({ eng, mu, set = 'a', rest = () => false, fetch
     /** OUT: down to the end screen's level — it plays on under it */
     out() { if (mode === 'off') return; mode = 'end'; ramp(target(), FADE_DOWN); },
     /** a slow check (the stage, twice a second off the frame): the site's music turned OFF / muted → stopped; back on → it comes back */
-    tick() { if (rest()) { if (src) stop(); return; } if (!src && !paused && mode !== 'off' && buf) { if (voice()) ramp(target(), FADE_UP); } },
+    tick() {
+      if (rest()) { if (src) stop(); return; }
+      // (FIX B — S12: the music OFF / muted when the stage asked for its song = nothing was fetched — back ON, it is asked for now, off the
+      //  run (a fetch + a decode never start while the car drives); the next quiet moment decodes it, the voice comes in)
+      if (!buf && !bytes && !got && !decoding && lookW && mode !== 'run' && Date.now() >= retryAt) api.want(lookW);
+      if (!src && !paused && mode !== 'off' && buf) { if (voice()) ramp(target(), FADE_UP); }
+    },
     stop() { mode = 'off'; stop(); },
-    end() { mode = 'off'; stop(FADE_STOP); buf = null; bytes = null; got = null; if (bedOff) { bedOff(); bedOff = null; } },
+    end() { mode = 'off'; stop(FADE_STOP); buf = null; bytes = null; got = null; lookW = ''; if (bedOff) { bedOff(); bedOff = null; } },
     /** THE CAR's SOUNDS' HANDS on this voice (sfx.js — GEAR UP's + the crash's dip, HOT STREAK's lift + the sweep through the shared low-pass) */
     hands: {
       duck(level, s = 0.6) { const to = Math.max(0, Math.min(1.5, level)); if (to === duck) return; duck = to; ramp(target(), s); },

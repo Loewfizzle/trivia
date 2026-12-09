@@ -14,7 +14,8 @@ const whole = n => Math.max(0, Math.floor(Number(n) || 0));
 /** PURE: this player's run in the game's results — THE JUDGE's row (director.js#scoreNode: c corners · p perfects) */
 export function runOf(game, uid, extra = {}) {
   const r = ((game && game.results) || {})[uid] || {};
-  return { corners: whole(r.c), perfects: whole(r.p), mode: 'solo', isNew: !!extra.isNew, look: extra.look || 'night' };
+  // (FIX B — S11: a MATCH's card says MATCH — the game's own mode, never a hard-coded SOLO)
+  return { corners: whole(r.c), perfects: whole(r.p), mode: game && game.mode && game.mode !== 'solo' ? 'match' : 'solo', isNew: !!extra.isNew, look: extra.look || 'night' };
 }
 let held = null;   // { m, prep } — ONE match's picture at a time
 function prepRun(game, state, extra) {
@@ -24,6 +25,8 @@ function prepRun(game, state, extra) {
   held = { m, prep };
   return held;
 }
+/** FIX B — S11: the server's answer landed (NEW BEST is the SERVER's word, never the phone's guess at the out): the match's picture is drawn again */
+export function redraw(game) { if (held && (!game || held.m === game.matchId)) held = null; }
 /** the end screen is up: the card is drawn + encoded (its PNG kept) — the tap has nothing left to wait for */
 export function warmShare(game, state, extra = () => ({})) { try { prepRun(game, state, extra).prep.warm(); } catch { /* the tap builds it */ } }
 /** SHARE → 'shared' | 'none' | 'shown' | 'busy' | 'failed' */

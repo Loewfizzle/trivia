@@ -304,6 +304,9 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit, E_STREAK = EVN.streak;
 
   const FLAME = new Float32Array(3), HOTC = new Float32Array([1, 0.62, 0.2]);
+  /** FIX B — S4 (+ N4): [0] 1 = the next frame ADOPTS the drawn record's counters (PERFECTs · GEAR UPs · near misses · the streak's level · the
+   *  run's state · the best line passed) WITHOUT firing — a reset that is not a new run (WATCH THE LEADER's switch, a lost context's rebuild) */
+  const ADOPT = new Int32Array(1);
   // the drawn car this frame (typed: [0] x · [1] z · [2] cos h · [3] sin h · [4] its velocity x · [5] z · [6] its height)
   const P = new Float64Array(8);
 
@@ -405,14 +408,16 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     atlas(tex) { spriteU.tFx.value = tex; },
     setCar(c) { car = c; },
     /** a new run: its road; nothing of the last run is left in the air */
-    reset(course) {
-      C = course;
+    reset(course, adopt = false) {
+      C = course; ADOPT[0] = adopt ? 1 : 0;
       for (let i = 0; i < POOL; i++) data[i * STRIDE + 6] = -1e6;
       IBR.whole(); rT.fill(-100); RTR.whole();
       I.fill(0); F.fill(0); N.fill(0); N[FXN.shown] = 1; N[FXN.trail] = 0.2; F[22] = -1; F[6] = -1; F[13] = -1;
       { const tc = STREAK_TAIL[0]; ribU.uTail.value.setRGB(tc[0], tc[1], tc[2]); }   // (P4D: the tail lamps' own light again)
       sprites.visible = false; spritesGlow.visible = false;
     },
+    /** FIX B — S4: the next frame takes what the drawn record already shows as SEEN (nothing of it fires again) */
+    adopt() { ADOPT[0] = 1; },
     /** YOUR BEST: the sample the gold line lies on (−1 = none) */
     best(k) { F[22] = k; },
     /**
@@ -423,6 +428,14 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       const now = d[DR.t], dt = d[DR.dt], run = d[DR.run], night = nightU.value > 0.5;
       const ch = Math.cos(d[DR.h]), sh = Math.sin(d[DR.h]), spd = d[DR.spd], slip = d[DR.h] - d[DR.v], tick = d[DR.tick];
       N[FXN.kick] = 0; F[23] = 0;
+      // (FIX B — S4: ADOPT — the watched car's totals (or a rebuilt view's run so far) are the fire's "seen" counts, quietly: no BIG BANG, no
+      //  PERFECT burst, no pop-ups, no stale near miss)
+      if (ADOPT[0]) {
+        ADOPT[0] = 0;
+        I[9] = d[DR.pf]; I[10] = d[DR.gears]; I[20] = d[DR.nm]; I[11] = run; I[6] = d[DR.held] > 0.5 && run === 1 ? 1 : 0;
+        I[22] = run === 1 ? d[DR.skl] | 0 : 0; { const tc = STREAK_TAIL[I[22]]; ribU.uTail.value.setRGB(tc[0], tc[1], tc[2]); }
+        if (F[22] > 0 && d[DR.idx] >= F[22]) I[13] = 1;
+      }
       // ---- THE CRASH's pose (the engine has stopped: the car is the picture's)
       if (run === 2) {
         if (I[12] === 0) {

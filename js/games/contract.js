@@ -44,6 +44,7 @@ export const OPTIONAL = Object.freeze({
   LOOKS: 'array',               // OC1 — its looks (default both); ONE = always that look, the setting shows LOCKED (lookLockOf; docs/cartridge.md)
   ownMusic: 'function',        // SIDEWAYS P5B — ownMusic(game) → true = the view plays the game's OWN music (THE DROP's ownMusic, for a cartridge): the console plays NOTHING — the match AND its podium (no fanfare over it)
   OWN_VICTORY_SOUND: 'boolean', // FRIENDS B (B2) — true = its body plays its OWN winner sound: the console's podium sting is skipped (OVERCLOCK's fanfare)
+  SOLO_STING: 'boolean',        // SIDEWAYS FIX B — false = NO console sting + no winner buzz on a SOLO podium (the game's own music carries on); a match keeps them
   ACCENT: 'string',             // FRIENDS B — the END SCREEN's colour (the console frame's main tube): a #hex; missing = THE NEON TUBE's pink
   END_ACCENT: 'string',         // (the Nov 28 city pass) the END SCREEN's own colour when it is NOT the game's ACCENT (JAYWALK's sneaker red: the bar, the block, the headline) — its share card + HUD keep ACCENT
   // (FIXES R2 — THE REVIEW B2 T2: what the console ALREADY reads, written down — nothing new is read)
@@ -78,7 +79,7 @@ export const DAILY = Object.freeze({ on: 'boolean', create: 'function', resumeKe
 //   BEFORE a match (the registry imports only the metas at boot); index.js re-exports them (`export * from './meta.js'`) and everything
 //   else (start, prepare, step, livePaths, finalRanks, finalScene, sealed, rematchSettings, daily.create, feats, createView) loads with the
 //   cartridge (games/registry.js#loadGame — the host's start, every phone's walk inside, a refresh mid-match).
-export const META_KEYS = Object.freeze(['DEFAULT_SETTINGS', 'OPTIONS', 'estimateMinutes', 'MUSIC', 'FINAL_MUSIC', 'MIN_PLAYERS', 'SOLO', 'SOLO_RUNS', 'BANNER_NAME', 'CHAT_CHIPS', 'chatLocked', 'NO_INTERCOM', 'LOOKS', 'OWN_VICTORY_SOUND', 'ACCENT', 'END_ACCENT', 'AGAIN_LABEL']);
+export const META_KEYS = Object.freeze(['DEFAULT_SETTINGS', 'OPTIONS', 'estimateMinutes', 'MUSIC', 'FINAL_MUSIC', 'MIN_PLAYERS', 'SOLO', 'SOLO_RUNS', 'BANNER_NAME', 'CHAT_CHIPS', 'chatLocked', 'NO_INTERCOM', 'LOOKS', 'OWN_VICTORY_SOUND', 'SOLO_STING', 'ACCENT', 'END_ACCENT', 'AGAIN_LABEL']);
 // THE PRELOAD BUDGET: a game's preload() runs on EVERY phone during the start's ~5 s (the lit sign + the walk inside) — at most ~1.5 MB
 //   (its sounds, its fonts, its FIRST content pool); the rest lazy. The start never waits past its 5 s for it: the game shows when its own
 //   pieces are ready (its view says LOADING itself, never the console).

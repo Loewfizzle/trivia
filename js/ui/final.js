@@ -255,8 +255,10 @@ export function createFinal({ rows, players, me, presence, winnerLine, scoreLabe
     el.classList.add('crowned');
     // (FRIENDS B — the winner sting = THE PODIUM SOUNDS' xylophone flourish (was the synth arpeggio); a cartridge with OWN_VICTORY_SOUND …
     if (allTied) return;   // (B4: a draw — no winner sting, no buzz, no confetti)
-    if (!(mod && mod.OWN_VICTORY_SOUND)) pgSfx('victory');
-    if (rows[0] && rows[0].uid === me) vibrate([40, 60, 40, 60, 120]);
+    // (SIDEWAYS FIX B — the owner: NO victory sting on a SOLO end screen — the game's own driving music carries on; a MATCH win keeps it)
+    const quiet = solo && !!mod && mod.SOLO_STING === false;
+    if (!(mod && mod.OWN_VICTORY_SOUND) && !quiet) pgSfx('victory');
+    if (rows[0] && rows[0].uid === me && !quiet) vibrate([40, 60, 40, 60, 120]);
     const c = rows[0] && players[rows[0].uid];
     burst(el, [c ? colorHex(c.color) : '#3dff8b', '#f3ff3a', '#ff2bd6', '#00f0ff'], 48);
   }, reducedMotion() ? 0 : 2500);

@@ -100,6 +100,29 @@ test('THE PLAYER: a song that never arrives / a decode that fails = silence, nev
   M2.out(); M2.warm(); await tick(); assert.equal(R2.made.sources.length, 1, 'decoded at the end: it joins, at the end screen\'s level');
 });
 
+test('FIX B — S12: the music OFF / muted when the stage asked for its song, then ON = the song is asked for at the next check off the run, decoded at the next quiet moment, it plays — never in a run; a failed fetch is tried again later, never at once', async () => {
+  const R = rig(); let off = true;
+  const M = createDriveMusic({ eng: R.eng, mu: R.mu, rest: () => off, fetchFn: R.fetchFn, offline: R.OAC });
+  M.want('night'); await tick(); M.tick();
+  assert.equal(R.fetched.length, 0, 'muted: nothing fetched');
+  off = false; M.go(); M.tick(); await tick();
+  assert.equal(R.fetched.length, 0, 'turned ON mid-run: nothing fetched while the car drives');
+  M.out(); M.tick(); await tick();
+  assert.equal(R.fetched.length, 1, 'off the run: the look\'s song asked for'); assert.match(R.fetched[0], /night-drive\.mp3/);
+  M.warm(); await tick(); M.tick();
+  assert.equal(R.made.sources.length, 1, 'decoded at the quiet moment: it plays (the end screen\'s level)');
+  M.tick(); await tick(); assert.equal(R.fetched.length, 1, 'once');
+  // a fetch that fails: let go of, tried again only after its wait
+  const R2 = rig(); let n = 0;
+  const M2 = createDriveMusic({ eng: R2.eng, mu: R2.mu, rest: () => false, fetchFn: u => { n++; return n === 1 ? Promise.reject(new Error('offline')) : R2.fetchFn(u); }, offline: R2.OAC });
+  M2.want('day'); await tick(); M2.tick(); await tick();
+  assert.equal(n, 1, 'a failed fetch is not asked again at once'); assert.equal(M2.state().fails, 1);
+  const now = Date.now; Date.now = () => now() + 16000;
+  try { M2.tick(); await tick(); } finally { Date.now = now; }
+  assert.equal(n, 2, '… but after its wait (15 s)'); assert.equal(M2.state().fetched, true);
+  M.end(); M2.end();
+});
+
 test('THE STAGE: the player wired (the look\'s song after the title, GO, OUT, decode only off the run, the check twice a second, the end) — the mood decks only for ?music=0', () => {
   const st = read('js/games/sideways/stage.js');
   assert.match(st, /const MSET = musicSet\(q\), DRIVE = MSET !== 'old';/);

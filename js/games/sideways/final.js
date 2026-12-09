@@ -6,7 +6,7 @@ import { lazyImport } from '../../ui/lazy-import.js';
 import { h } from '../../ui/dom.js';
 import { endWords } from './logic.js';
 import { endCard } from './endscreen.js';
-import { BOARD, SRV_BEST_KEY, BEST_KEY, cleanBest, wouldLine } from './lines.js';
+import { BOARD, SRV_BEST_KEY, BEST_KEY, cleanBest, wouldLine, hintFor } from './lines.js';
 
 const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* fine */ } } };
 let SH = null;
@@ -31,7 +31,7 @@ export const shareNow = (game, state) => (SH ? SH.shareRun(game, state, extra) :
 
 /** the server's answer (profile/queue.js — it REPLAYED the run): THE SWITCH OFF = WOULD COUNT (the owner's line) · counting ON = NEW BEST /
  *  YOUR BEST + THE AVERAGE (a dash under 5 counted runs). /api down = just the number. */
-function serverAnswer(el, EC, game, code) {
+function serverAnswer(el, EC, game, code, state) {
   lazyImport(import('../../profile/queue.js'), '../../profile/queue.js').then(Q => {
     const k = Q.matchKey(code, game.matchId);
     const show = o => {
@@ -40,7 +40,12 @@ function serverAnswer(el, EC, game, code) {
       if (o.hd) EC.checked();
       { const why = (Array.isArray(o.rjw) ? o.rjw : []).find(v => v && v !== 'held'); if (why) { EC.note(boardWords(why)); return; } }   // (FIX A — S7 (d))
       const pb = (o.pbs || []).find(x => x.b === BOARD), cur = (o.bests || {})[BOARD], av = o.av && BOARD in o.av ? o.av[BOARD] : undefined;
-      if (pb) { ls.set(SRV_BEST_KEY, cleanBest(pb.v)); EC.best(cleanBest(pb.v), pb.prev != null && cleanBest(pb.prev) > 0, av); setShareExtra({ isNew: pb.prev != null && cleanBest(pb.prev) > 0 }); }
+      if (pb) {
+        ls.set(SRV_BEST_KEY, cleanBest(pb.v)); EC.best(cleanBest(pb.v), pb.prev != null && cleanBest(pb.prev) > 0, av);
+        // (FIX B — S11: NEW BEST on the card = the server's own answer — the card is drawn again with it)
+        const nb = pb.prev != null && cleanBest(pb.prev) > 0;
+        if (nb !== extraNow.isNew) { setShareExtra({ isNew: nb }); shareMod().then(m => { m.redraw(game); m.warmShare(game, state, extra); }).catch(() => {}); }
+      }
       else if (cur != null) { ls.set(SRV_BEST_KEY, cleanBest(cur)); EC.best(cleanBest(cur), false, av); }
     };
     show(Q.outcomeFor(k));
@@ -61,6 +66,8 @@ export function finalScene(el, game, state) {
   const corners = unproven ? runNote.corners : Math.max(0, Math.floor(Number(r.c) || 0));
   const EC = endCard({});
   EC.set({ words: (game.unproven && !solo) || r.bad || unproven ? 'NOT COUNTED' : r.w === 'cap' && !solo ? 'TIME’S UP' : endWords(r.w) || (solo ? 'THE RUN IS OVER' : 'NO RUN'), corners, perfects: unproven ? 0 : r.p, streak: unproven ? 0 : r.s });   // (P4D — r.s: BEST STREAK, the judge's own replay)
+  // (FIX B — S20: a run over in under 5 s — the one calm line, until this phone / account has learnt it)
+  if (Number(r.e) >= 0 && !r.bad) EC.hint(hintFor({ ticks: r.e, store: ls, accountBest: cleanBest(ls.get(SRV_BEST_KEY)) }));
   if (unproven) EC.note(runNote.why);
   else if (r.bad) EC.note(boardWords(r.bad).replace('NOT ON THE BOARD — ', ''));
   else if (r.cut) EC.note(cutWords(r.cw));
@@ -77,5 +84,5 @@ export function finalScene(el, game, state) {
     if (av != null && el.isConnected && !EC.el.classList.contains('is-new')) EC.best(cleanBest(ls.get(SRV_BEST_KEY)) || cleanBest(ls.get(BEST_KEY)), false, av);
   }).catch(() => {});
   if (!code || game.unproven || r.bad || unproven || !(corners > 0)) return;
-  serverAnswer(el, EC, game, code);
+  serverAnswer(el, EC, game, code, state);
 }

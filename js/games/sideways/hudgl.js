@@ -183,7 +183,9 @@ export function createHud({ renderer, src, reduced = false }) {
     if (src.streak) { P.skC = codes(src.streak, '0123456789 STREAK'); P.skA = anchor(src.streak, 'STREAK 0', P.skC); P.skQ = quads(48); P.skPre = new Uint8Array(7); for (let i = 0; i < 7; i++) P.skPre[i] = P.skC.chars.indexOf('STREAK '[i]); }
     P.calls = src.calls ? src.calls.map(el => sprite(el)) : [];
     // (P6 — the edge markers AHEAD stack under the score's block wherever it sits: never over the corner's numbers)
-    P.markTop = Math.max(MARK_TOP, Math.ceil(Math.max(P.tallyA.bottom, P.skA ? P.skA.bottom : 0)) + 12);
+    // (FIX B — M3: … and under the centred flashes' column too (GEAR UP · the callouts — now under the block): a marker never meets a flash)
+    let flashFoot = P.gear.t + P.gear.h; for (const S of P.calls) flashFoot = Math.max(flashFoot, S.t + S.h);
+    P.markTop = Math.max(MARK_TOP, Math.ceil(Math.max(P.tallyA.bottom, P.skA ? P.skA.bottom : 0)) + 12, Math.ceil(flashFoot) + 8);
     parts = P; baked++;
     state.num = -1; state.pf = -1; state.sk = -1; state.clock = -999; state.gaps.fill(-99999);
     bakeTags();
@@ -278,6 +280,8 @@ export function createHud({ renderer, src, reduced = false }) {
   return {
     bake, rivals, frame, scene,
     get baked() { return baked; },
+    /** the AHEAD markers' first row (px — under the score's block + the flashes' column: FIX B M3); a rival's tag lives under it */
+    get markTop() { return parts ? parts.markTop : MARK_TOP; },
     /** the tests' eyes: what each piece shows (no page) */
     info: () => ({ baked, num: state.num, pf: state.pf, sk: state.sk, calls: parts && parts.calls ? parts.calls.filter(S => S.q.some(Q => Q.m.visible)).length : 0, clock: state.clock, quads: all.length, visible: all.filter(Q => Q.m.visible).length, tags: parts && parts.tags ? parts.tags.length : 0 }),
     dispose() { for (const Q of all) { scene.remove(Q.m); Q.dispose(); } all.length = 0; dropCodes(); parts = null; QG.dispose(); },

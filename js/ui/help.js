@@ -438,35 +438,47 @@ RULES.freefall.pics = [
 ];
 
 // SIDEWAYS — P4A (the owner's list, Dec 4: short, readable at 390): JAYWALK's shape — one line, short lines (≤ 52), one small drawing each.
-// Checked against docs/sideways.md "THE STEERING" + "PERFECT" + "THE STAGES": TWO THUMBS (the left half turns left, the right half right) ·
-// off the road = out · every corner cleared counts · a tight corner exited straight + centred = PERFECT · each bridge: GEAR UP, faster ·
-// SOLO: leaving the app PAUSES it — 3 a run.
+// FIX B — S14 (the review: "two rule sets old"): checked again against rule set v9 + docs/sideways.md — TWO THUMBS (the left half turns left,
+// the right half right) · LET GO = the car KEEPS ITS HEADING (THE STRAIGHTEN went in P4B) · off the road = out · TRAFFIC: a hit = out (P4C) ·
+// the keys + a controller (stage.js#KEYS · kit/gamepad.js) · every corner cleared counts · a tight corner exited straight + centred = PERFECT ·
+// PERFECTS + NEAR MISSES build HOT STREAK — LOOK + SOUND ONLY (streak.js) · each bridge: GEAR UP, faster · a MATCH: the most corners wins,
+// 4:00 at the most (MATCH_CAP_TICKS), it never pauses · SOLO: leaving the app PAUSES it — 3 a run (THE HOLD).
 RULES.sideways = {
   goal: 'Drift the harbor highway — clear as many corners as you can.',
   sections: [
     ['HOW TO DRIFT', [
       'HOLD THE LEFT HALF to drift LEFT.',
       'HOLD THE RIGHT HALF to drift RIGHT.',
-      'LET GO and the car straightens up.',
+      'LET GO to stop turning. Hold only in a corner.',
       'STAY ON THE ROAD. Off the edge = OUT.',
+      'DODGE THE TRAFFIC. Hit a car = OUT.',
+      'KEYBOARD: ← → or A / D. A controller works too.',
     ]],
     ['HOW IT COUNTS', [
       'EVERY CORNER you clear COUNTS.',
       'A clean, tight corner = PERFECT.',
+      'PERFECTS + near misses = HOT STREAK (just for show).',
       'EACH BRIDGE: GEAR UP — faster.',
+      'A MATCH: the most corners wins. 4:00 at the most.',
       'SOLO: leave the app and it PAUSES (3 a run).',
+      'Multiplayer never pauses.',
     ]],
   ],
 };
 RULES.sideways.pics = [
   [svg('<path d="M12 3v18" opacity=".4"/><path d="M8 8l-4 4 4 4M4 12h5"/>', '#9a5cff'),                                             // the left half: an arrow left
     svg('<path d="M12 3v18" opacity=".4"/><path d="M16 8l4 4-4 4M20 12h-5"/>', '#9a5cff'),                                          // the right half: an arrow right
-    svg('<path d="M12 21V6M8 10l4-4 4 4"/>', '#8ff0ff'),                                                                             // let go: straight ahead
-    svg('<path d="M6 3v18M18 3v18"/><path d="M14 8l6 6M20 8l-6 6" stroke="#ff3b5c"/>', '#c3a1ff')],                                // off the edge: out
+    svg('<path d="M12 21V6M8 10l4-4 4 4"/>', '#8ff0ff'),                                                                             // let go: on the heading it has
+    svg('<path d="M6 3v18M18 3v18"/><path d="M14 8l6 6M20 8l-6 6" stroke="#ff3b5c"/>', '#c3a1ff'),                                  // off the edge: out
+    svg('<rect x="8" y="4" width="8" height="15" rx="2"/><path d="M8 9h8"/><path d="M3 4l18 17M21 4L3 21" stroke="#ff3b5c"/>', '#ffb347'),   // traffic: a hit = out
+    svg('<rect x="2.5" y="8" width="8" height="8" rx="1.5"/><rect x="13.5" y="8" width="8" height="8" rx="1.5"/><path d="M7.5 10l-2.5 2 2.5 2M16.5 10l2.5 2-2.5 2"/>', '#c3a1ff')],   // the keys
   [svg('<path d="M6 21c0-6 3-9 6-11s6-5 6-8"/><path d="M15 19l2 2 4-5"/>', '#7dffa0'),                                              // a corner cleared
     svg('<path d="M6 21c0-6 3-9 6-11s6-5 6-8"/><path d="M12 3l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z"/>', '#ffc83c'),   // PERFECT: a star on the corner
+    svg('<path d="M12 21c-3.9 0-6-2.7-6-5.8 0-3.7 3.6-5.6 3.9-10.2 2.7 1.8 4 4.6 4.1 6.6 1-.8 1.7-2 1.8-3.6 1.6 1.6 2.2 4.2 2.2 7.2 0 3.1-2.1 5.8-6 5.8z"/>', '#ff8a3c'),   // HOT STREAK: a flame
     svg('<path d="M3 15h18M5 15V9h14v6"/><path d="M8 9V6M16 9V6M9 6h6"/><path d="M12 21v-3" opacity=".6"/>', '#36e3ff'),            // a bridge: GEAR UP
-    svg('<path d="M3 8v8M5.5 8v8M10.8 8v8M13.2 8v8M18.5 8v8M21 8v8"/>', '#7dffa0')],                                                 // three pauses
+    svg('<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M12 14v4M8 21h8M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5"/>', '#ffd45a'),   // a match: the cup
+    svg('<path d="M3 8v8M5.5 8v8M10.8 8v8M13.2 8v8M18.5 8v8M21 8v8"/>', '#7dffa0'),                                                 // three pauses
+    svg('<circle cx="8" cy="8" r="2.8"/><circle cx="16" cy="8" r="2.8"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M11 20c0-3 2.2-5 5-5s5 2 5 5"/>', '#8ff0ff')],   // multiplayer: no pause
 ];
 
 // HIGH RISE — THE GO-LIVE (Nov 20): JAYWALK's shape — one line, short lines a kid can read (≤ 52), one small drawing each (`pics`). Checked

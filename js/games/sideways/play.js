@@ -9,7 +9,7 @@
 //   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
 import { h } from '../../ui/dom.js';
 import { createStage } from './stage.js';
-import { BEST_KEY, BEST_M_KEY, cleanBest } from './lines.js';
+import { BEST_KEY, BEST_M_KEY, cleanBest, hintFor, learnRun } from './lines.js';
 import { endCard } from './endscreen.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 
@@ -50,6 +50,8 @@ if (BOTS) {
   onEnd: r => {
     EC.set({ words: r.words, corners: r.corners, perfects: r.perfects, streak: r.streak });
     EC.best(r.best, r.isNew, null);
+    EC.hint(hintFor({ ticks: r.outTick, store: ls }));   // (FIX B — S20: THE FIRST-PLAY HINT — the test page's own phone memory)
+    learnRun(ls, r.corners);
     endEl.hidden = false; endAt = performance.now();
     // THE SHARE CARD: the staged hero frame + the run's numbers — drawn + encoded while the end screen is read (never at the tap)
     pic = null;

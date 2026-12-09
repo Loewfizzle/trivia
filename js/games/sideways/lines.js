@@ -17,3 +17,18 @@ export function wouldLine(w) {
   if (w.cut) parts.push('CUT SHORT');
   return `WOULD COUNT · ${parts.join(' · ')}`;
 }
+
+/** FIX B — S20 THE FIRST-PLAY HINT (the owner's pick): a run that ends in under `fastS` seconds shows ONE calm line on the end screen — until
+ *  this phone has had `runs` runs of `corners`+ corners (`key` counts them, then never again), or the ACCOUNT's own best (THE BOARD's — the
+ *  server's last word on this phone) is already `knows`+ corners (someone who drove that far has learnt it, on any phone) */
+export const HINT = Object.freeze({ key: 'sw:learnt', fastS: 5, corners: 10, runs: 3, knows: 30, line: 'HOLD THE SIDE YOU TURN TO' });
+const HZ = 60;   // (tuning.js#TICK_HZ — the engine's ticks a second)
+const count = store => { const n = Math.floor(Number(store && store.get ? store.get(HINT.key) : 0)); return n > 0 ? n : 0; };
+/** the run's end (corners) → the count of real runs (stops at HINT.runs) */
+export function learnRun(store, corners) { const n = count(store); if (Number(corners) >= HINT.corners && n < HINT.runs && store && store.set) store.set(HINT.key, n + 1); }
+/** the end screen's hint: the line, or '' — `ticks` = the run's out tick, `accountBest` = the account's best corners (0 = none known) */
+export function hintFor({ ticks, store, accountBest = 0 }) {
+  const t = Number(ticks);
+  if (!(t >= 0) || t >= HINT.fastS * HZ || count(store) >= HINT.runs || Number(accountBest) >= HINT.knows) return '';
+  return HINT.line;
+}

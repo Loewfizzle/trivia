@@ -79,6 +79,9 @@ if (want('room') || want('dom') || want('watch')) {
   void tagsSeen; void marksSeen;
   const muts = await t.p.evaluate(() => { window.__mo.disconnect(); return window.__mut; });
   ok(muts.length === 0, `DOM: ZERO PAGE WRITES FROM GO TO OUT with 7 ghosts (${muts.length}: ${muts.slice(0, 4).join(' | ')})`);
+  // (FIX B — S4: every WATCH switch is wrapped — the fire's events counted just before it + 0.3 s after: no GEAR UP bang, PERFECT burst,
+  //  pop-ups or stale near miss at a switch — the fire ADOPTS the watched car's totals)
+  await t.p.evaluate(() => { const S = window.__swBots.stage(), W = S.watch.bind(S); window.__sw4 = []; S.watch = uid => { const ev = () => ({ ...S.fx.stats().events }); const a = ev(); W(uid); setTimeout(() => { const b = ev(); window.__sw4.push({ uid, d: ['gear', 'perfect', 'popups', 'near'].map(k => b[k] - a[k]) }); }, 300); }; });
   ok(await waitFor(t.p, RS('.my'), 90000), 'ROOM: my run ended');
   const card = await t.p.evaluate(() => { const c = document.querySelector('.sw-mout'); return { shown: !c.hidden, k: c.querySelector('.sw-mout-k').textContent, c: c.querySelector('.sw-mout-c').textContent }; });
   ok(card.shown && /OUT|TIME/.test(card.k) && /CORNER/.test(card.c), `ROOM: THE OUT CARD — ${card.k} · ${card.c}`);
@@ -90,6 +93,9 @@ if (want('room') || want('dom') || want('watch')) {
   if (OUT) await t.p.screenshot({ path: join(OUT, 'room-watch-390-night.png') });
   const live = w1.rows.filter(r => !r.me && !r.over).length;
   if (live > 1) { await touch(t.cdp, 'touchStart', 195, 500); await touch(t.cdp, 'touchEnd'); await sleep(400); const w2 = await t.p.evaluate(() => window.__swBots.state()); ok(w2.watching !== w1.watching, `WATCH: a tap = the next car (${w1.watching} → ${w2.watching})`); }
+  await sleep(500);
+  const sw4 = await t.p.evaluate(() => window.__sw4.filter(x => x.uid));
+  ok(sw4.length >= 1 && sw4.every(x => x.d.every(v => v === 0)), `WATCH (FIX B — S4): NO FALSE MOMENTS at ${sw4.length} switch(es) — gear · perfect · popups · near ${sw4.map(x => x.d.join('/')).join(' · ') || 'none seen'}`);
   ok(await waitFor(t.p, RS('.results'), 270000), 'ROOM: everyone down (or THE CAP) → THE RESULTS');
   if (!(await t.p.evaluate(() => !!window.__swBots.state().results))) { console.log(JSON.stringify(await t.p.evaluate(() => window.__swBots.state().rows))); }
   const res = (await t.p.evaluate(() => window.__swBots.state().results)) || [];

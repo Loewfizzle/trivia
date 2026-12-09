@@ -90,7 +90,7 @@ export const META = Object.freeze({
   // its ELECTRIC VIOLET; the music by the look as P3B chose (DAY = mood:day · NIGHT = mood:late); its own GEAR UP + crash sounds, the
   // console's victory playlist for the podium (OWN_VICTORY_SOUND false: a solo run has no winner's sting of its own)
   sideways: Object.freeze({
-    DEFAULT_SETTINGS: {}, SOLO: true, CONTROLLER: true, MUSIC: 'mood:late', BANNER_NAME: 'SIDEWAYS', LOOKS: ['day', 'night'], OWN_VICTORY_SOUND: false, ACCENT: '#7614f5', NEON: { name: [['SIDEWAYS', '#a874ff', '#7614f5']], mode: ['#d9c8ff', '#9a5cff'], line: ['#a874ff', '#7614f5'], day: { name: ['#5a10c4'], mode: '#4a3a70', line: '#5a10c4', gold: '#7a4f00' } },   // (SIDEWAYS's GO-LIVE: the end neon's name + line #a874ff — 4.96 : 1 on the night veil; #9a5cff read 4.02)
+    DEFAULT_SETTINGS: {}, SOLO: true, CONTROLLER: true, MUSIC: 'mood:late', BANNER_NAME: 'SIDEWAYS', LOOKS: ['day', 'night'], OWN_VICTORY_SOUND: false, SOLO_STING: false, ACCENT: '#7614f5', NEON: { name: [['SIDEWAYS', '#a874ff', '#7614f5']], mode: ['#d9c8ff', '#9a5cff'], line: ['#a874ff', '#7614f5'], day: { name: ['#5a10c4'], mode: '#4a3a70', line: '#5a10c4', gold: '#7a4f00' } },   // (SIDEWAYS's GO-LIVE: the end neon's name + line #a874ff — 4.96 : 1 on the night veil; #9a5cff read 4.02)
     cleanSettings: () => ({}), OPTIONS: [], estimateMinutes: () => 3, chatLocked: runLocked,
     scoreLine: s => { const c = Math.floor(Math.max(0, Number(s) || 0)); return `${c} ${c === 1 ? 'CORNER' : 'CORNERS'}`; },
   }),
