@@ -482,7 +482,7 @@ async function partB() {
 // =====================================================================================================================================
 // C — THE MATCH's EDGES (SIDEWAYS FIX A — the review's S19: its probes made cases): 5 a REFRESH mid-match · 6 the HOST's tab CLOSED mid-run
 // (FIX A — S3: the podium ≈ 30 s after the last car, never 70) · 7 ☰ → LEAVE mid-run · 8 SOLO: the page hidden (PAUSED · 3 · 2 · 1) ·
-// 9 SOLO: a REFRESH mid-run (FIX A — S6: the run's end from its node, the line, no throwaway run)
+// 9 SOLO: a REFRESH mid-run (FIX A — S6: the run's end from its node, the line, no throwaway run) · 10 SOLO: NO SIGNAL at the out (FIX B — S13)
 const verifyRunC = async (code, m, node) => (await import('../../api/_lib/sideways.js')).verifyRun({ code, matchId: m, node });
 const resultsOf = async (code, m, n) => { const tree = await dbGet(`rooms/${code}/sw/${m}`), sv = sidewaysMatch({ code, matchId: m, uids: uids.slice(0, n), nodes: tree || {} }), g = await dbGet(`rooms/${code}/game`); return { g, sv, same: !!(sv.game && g && g.results) && uids.slice(0, n).every(u => { const a = g.results[u] || {}, b = sv.game.results[u] || {}; return a.c === b.c && a.t === b.t; }) }; };
 const startPlain = async host => { let r = await H.startGame(host, 'sideways', {}); if (r === false) { await host.evaluate(() => { window.__nsPreview = true; }); await sleep(1200); r = await H.startGame(host, 'sideways', {}); } return r; };
@@ -494,6 +494,8 @@ async function partC() {
   section = '5 a refresh mid-match';
   {
     const { host, code } = await openRoom('sr', 3, ['decent', 'great', 'decent']);
+    // (FIX B — S15: CHARLIE's shared end-board block is taken away the moment it appears — as ui/final.js does when its import fails)
+    await pages[2].evaluate(() => { new MutationObserver(() => { for (const e of document.querySelectorAll('.final-eb')) e.remove(); }).observe(document, { childList: true, subtree: true }); });
     ok(await startPlain(host), 'the host starts a 3-player match');
     ok(!!(await allDrive([0, 1, 2])), 'all three drive');
     await until(async () => { const s = await sample(pages[1]); return s && s.tick > 540; }, 30000);
@@ -507,6 +509,11 @@ async function partC() {
     ok(!!node, `his node's end is written from the node as it stood (${JSON.stringify(node && node.e)})`);
     ok(!!(await until(async () => (await all([0, 1, 2], podiumOn)).every(Boolean), 300000, 500)), 'the podium on all three');
     await H.shot(pages[1], 'c5-refresh-podium');
+    // ---- FIX B — S15 THE PODIUM's FALLBACK: no board block on CHARLIE's podium → the plain list (FREEFALL S9's)
+    const pl = await until(async () => pages[2].evaluate(() => { const l = document.querySelector('.sw-final .sw-fin-plain'); return l ? [...l.querySelectorAll('li')].map(li => li.textContent) : null; }), 8000, 250);
+    ok(!!pl && pl.length === 3 && pl[0].startsWith('1') && /CORNER/.test(pl[0]) && !(await pages[2].$('.final-eb')), `S15 — no end-board block on CHARLIE's podium → THE PLAIN LIST: ${pl ? pl.join(' / ') : 'none'}`);
+    ok(!(await pages[0].$('.sw-final .sw-fin-plain')), '… ALICE\'s block came: no plain list there');
+    await H.shot(pages[2], 'c5-podium-fallback');
     const J = await resultsOf(code, m, 3);
     ok(J.same, `the host's rows == the server's sidewaysMatch (${JSON.stringify(J.g && J.g.results).slice(0, 200)})`);
     await closeRoom();
@@ -604,6 +611,23 @@ async function partC() {
     const v = await verifyRunC(code, a.m, node), txt = await podText(p);
     ok(!!pod && v.ok && new RegExp(`\\b${v.corners}\\b`).test(txt) && !/NOT COUNTED/.test(txt), `the podium = the judge's ${v.ok ? v.corners : v.why} corners, never NOT COUNTED ("${txt.slice(0, 120)}")`);
     await H.shot(p, 'c9-refresh-podium');
+    await closeRoom();
+  }
+  // ---- 10 · SOLO: NO SIGNAL at the out (FIX B — S13): the line shows OVER the crashed car (it lived in the title's hidden hint), goes with the podium
+  section = '10 solo no signal';
+  {
+    const { host } = await openRoom('ns', 1, ['first']);
+    ok(await startPlain(host), 'a solo run starts');
+    const p = pages[0];
+    await until(async () => { const s = await sample(p); return s && s.st === 'run' && s.tick > 90 ? s : null; }, 60000, 200);
+    await p.setOfflineMode(true);
+    const seen = await until(() => p.evaluate(() => { const n = document.querySelector('.sw-runnote'); return n && !n.hidden && n.offsetParent !== null && /NO SIGNAL/.test(n.textContent) ? n.textContent : null; }).catch(() => null), 240000, 300);
+    ok(!!seen, `offline at the out → "${seen || 'never shown'}" ON the run's screen (6 s after the crash)`);
+    if (seen) await H.shot(p, 'c10-no-signal');
+    await p.setOfflineMode(false);
+    const pod = await until(() => podiumOn(p), 90000, 400);
+    const gone = await p.evaluate(() => { const n = document.querySelector('.sw-runnote'); return !n || n.hidden; }).catch(() => false);
+    ok(!!pod && gone, `the line back → the podium, the NO SIGNAL line gone (${pod ? 'podium' : 'no podium'} · ${gone ? 'gone' : 'still shown'})`);
   }   // (the last room: the runner closes it)
 }
 

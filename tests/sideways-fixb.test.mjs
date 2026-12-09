@@ -68,3 +68,13 @@ test('S13 · S15 · S14 · THE SOLO STING', () => {
   assert.match(read('js/games/metas.js'), /OWN_VICTORY_SOUND: false, SOLO_STING: false, ACCENT: '#7614f5'/);
   assert.match(read('js/ui/final.js'), /const quiet = solo && !!mod && mod\.SOLO_STING === false;\n    if \(!\(mod && mod\.OWN_VICTORY_SOUND\) && !quiet\) pgSfx\('victory'\);/);
 });
+
+test('YOUR BEST FROM THE ACCOUNT: the cartridge asks THE BOARD\'s table at the mount; by corners = the gold line at the first sample that BEATS it; the phone\'s distance only the fallback', () => {
+  const sc = read('js/games/sideways/screen.js'), st = read('js/games/sideways/stage.js');
+  assert.match(sc, /A\.api\('profile', \{ action: 'table', b: BOARD \}\)/);
+  assert.match(sc, /return srv \? \{ corners: srv, metres: 0, by: 'corners' \} : \{ corners: cleanBest\(ls\.get\(BEST_KEY\)\), metres: cleanBest\(ls\.get\(BEST_M_KEY\)\) \};/);
+  assert.match(st, /for \(; i < n; i\+\+\) if \(C\.pk\[i & MASK\] > bestByC\) \{ bestK = i; view\.best\(i\); break; \}/);
+  assert.match(st, /bestByC = b && b\.by === 'corners' \? best : 0;/);
+  assert.match(st, /if \(bestOwed\) \{ bestOwed = false; readBest\(\); \}/, 'a best that lands mid-run waits for the next run');
+  assert.doesNotMatch(st, /view\.best\(bestM >= BEST_MIN/, 'every line through bestLine()');
+});

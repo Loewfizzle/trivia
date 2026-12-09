@@ -1622,3 +1622,8 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   score), a classic-rule try, a pruned day / a held / a refused try untouched, chunked by a fake clock, a second run changes nothing, /admin's action owner-only +
   audited) · `daily-highrise.test.mjs` (the run → TALLEST TOWER, a finish again nothing, the held day's RELEASE credits it, THE RECOUNT) ·
   `daily-jaywalk.test.mjs` (every try → THE AVERAGE, the splits kept, THE RECOUNT).
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- THE QUIET COUNTS (CITY A): expected noise is COUNTED, never a row — `errlog.js#countQuiet` → `/api/log` → `logstats/{kind}`, ONE list (`core/quiet-kinds.js`); a page iOS killed reports itself (kind `killed`) → docs/testing.md (moved Nov 25).

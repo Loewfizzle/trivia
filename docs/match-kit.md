@@ -289,3 +289,9 @@ line: [colour, glow], day?: { name: [...], mode, line, gold } }` (a NEW GAME = i
 ## THE RULES FROM CLAUDE.md (moved Nov 25 — THE HOUSEKEEPING PASS, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - A LIVE PROVEN RUN IS NEVER TAKEN AWAY BY THE HOST (`screen.holdsRun` · THE RUN HOLD · `core/proof.js#liveGoers` · THE TREE CAP 1,000) → docs/match-kit.md (moved Nov 22).
 - HOST TRUST (BEFORE-LAUNCH): a host-graded game's result is checked against the players' OWN data (PRISM `prismVerify`, OVERCLOCK `regrade.js`); never paid from the snapshot path; THE REPORT LOCK + the server-stamped starts (rules) → docs/match-kit.md.
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- THE PROOF TREE (`jw` + `hr` + `ff`, ONE shared copy — `core/proof.js`, `kit/proof-writer.js`, `kit/proof-io.js`): never trusts what the HOST writes; THE STAMP `t0`, a GO within 5 s, THE LIVE LOCK; THE CHUNK CEILING (THE FIX PASS) → docs/match-kit.md (moved Nov 22).
+- HOST TRUST: a host-graded game's result is checked against the players' OWN data (PRISM `prismVerify`, OVERCLOCK `regrade.js`); THE REPORT LOCK; A LIVE PROVEN RUN IS NEVER TAKEN AWAY BY THE HOST (`screen.holdsRun` · THE RUN HOLD) → docs/match-kit.md (moved Nov 25).

@@ -2942,3 +2942,10 @@ a moved trailing comment left `// <file>#<n>`. The note below has the same `<fil
 
 ## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - FREEFALL: ENDLESS in every mode (Dec 1 — the `deep` row; no finish, no clock; anything that names no set = `classic`); a result = THE REPLAY (`ff`); THE HOLD — a too-perfect run is paid XP, its board / average / cards wait on /admin's HELD LIST (`ffheld/`, RELEASE once); THE HELD WINNER (`match-report.js#heldWinners` — all three proof games): a held run never takes a match's win, the best non-held run does; THE DAILY = three tries, each a HELD RUN in LEGS (`legs.js` — a hold counts only within 2 s); A RUN ALONE IN A ROOM = a proven SOLO run, never a win (`match-report.js#LONE_RUN` — all 3 proof games) → docs/freefall.md.
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- FREEFALL: ENDLESS in every mode (no set named = `classic`); a result = THE REPLAY (`ff`); THE HOLD (paid XP; the rest waits on /admin's HELD LIST); THE HELD WINNER + A RUN ALONE IN A ROOM (all 3 proof games); THE DAILY = three HELD RUNS in LEGS → docs/freefall.md (moved Dec 3).
+(the doc table's row)
+| `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), the judge + THE TIE-BREAK, THE SWITCH ON, THE HOLD + /admin's HELD LIST, the board, /freefall-play; every pass indexed there) |

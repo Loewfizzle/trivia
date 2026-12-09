@@ -2,6 +2,7 @@
 
 **PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
 **RULE SET v7 SINCE P6 (Dec 8 2026 — HARDER + FAIR): FAIR TRAFFIC · THE MEANER CURVE II · THE SCORE IN THE CORNER · A FRESH BOARD (`sideways-v7`) — "PASS 6" below.**
+**FIX B (Dec 9 2026 — THE LOOK): THE DAY ROAD (a painted kerb on the edge, the deck in each sky, the day effects) · the callouts UNDER the score · YOUR BEST from the account · the first-play hint · no solo sting — "FIX B — THE LOOK" below.**
 **RULE SET v9 SINCE FIX A (Dec 9 2026 — THE RULES): THE CURVE KEEPS CLIMBING (stage 2 softer, every stage after 9 harder) · ONLY v9 RANKS · THE HOLD = 600+ corners only (THE SIGNATURE logged) · PLAYED = 2+ corners + 4+ changes · THE THUMB ON THE PHONE · the match's edges — "FIX A — THE RULES" below.**
 **RULE SET v8 SINCE P6B (Dec 8 2026 — THE SPAWN BUG): THE SEE LINE — no car ever exists closer than 72 m ahead of YOUR car · THE PLAYER'S ANCHOR + THE OWN PRUNE — every stage timed + pruned by YOUR car, never the pace (the late road full for a fast thumb; the phone = the judge) (v7 + v8 rank together) — "THE SEE LINE (P6B)" below.**
 (Before it: A HIDDEN CARTRIDGE from P4A, Dec 4 — THE OWNER'S LIVE TEST only.) P1 – P3B built THE FEEL
@@ -13,6 +14,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| FIX B — THE LOOK | Dec 9 2026 | `docs/games/passes/sideways-fixb.md` | from THE REVIEW: **M3** the callouts under the score's block · **S2 THE DAY ROAD** (THE KERB in the pair's paint + a contact line, the barrier darker, the deck tinted by each sky + THE SHEEN, the day smoke in the pair's colours, ON FIRE / NUCLEAR sooty, rings that cover) · **S4** WATCH adopts (no false moments; + N4) · **S11** the share card (the hero in the ring, MATCH, NEW BEST from the server) · **S12** the music after OFF · **S13** NO SIGNAL shows · **S14** HOW TO PLAY = v9 · **S15** the podium's plain list · **S20** THE FIRST-PLAY HINT · no SOLO sting (`SOLO_STING`) · **YOUR BEST from the account** at its corner count · the lab's stale reds |
 | FIX A — THE RULES | Dec 9 2026 | `docs/games/passes/sideways-fixa.md` | **rule set v9** (from THE REVIEW): THE HOLD = 600+ only + a held row keeps its win + THE SCRIPT'S SIGNATURE logged (/admin) · PLAYED = 2+ corners + 4+ changes · THE CURVE KEEPS CLIMBING (stage 2 +3.0; +0.3 m/s every stage to 40.5 at stage 21, denser) · ONLY v9 RANKS · THE THUMB ON THE PHONE · THE END-BURST BY EVENT (+ FREEFALL) + a solo bound · a closed tab ends at its replayed out · WATCH skips dead phones · a non-participant blocked · the clock after a lock · a solo refresh · NOT COUNTED says so · E2E part C |
 | THE RED CLOUD JOB FIX | Dec 8 2026 | `docs/games/passes/sideways-redjob-fix.md` | server.test.mjs's FRESH BOARD fixture STOPPED a bot run at 90 s still on the road (the cloud job red since P6: 42/43 · 43/44 · 44/45) — the judge plays to OUT = the engine played on; every fixture run now ENDS. No engine / judge change · + THE SECOND RED behind it: a stage destroyed DURING its warm-up drew on the lost context (`reading 'trim'`) — every warm-up frame wait asks `gone` (`stage.js#nextFrame`) |
 | P6B — THE SPAWN BUG | Dec 8 2026 | `docs/games/passes/sideways-p6b.md` | **rule set v8 — THE SEE LINE + THE PLAYER'S ANCHOR + THE OWN PRUNE** (Bill: a car faded in 1 – 2 car lengths ahead right off a GEAR UP · "for a while there were no cars at all" · a 142 off THE BOARD): the cause = traffic timed by THE PACE CLOCK — a thumb on the inside line drives AHEAD of it (up to 6 s), and v7 pruned when the course DREW the next bridge (the phone sooner than the judge); v8 = each stage timed + pruned by the run's own car, each car decided ONCE by it (its rear ≥ 72 m ahead of your nose, or it never exists for this run) · the near entry fade gone · WATCH draws the watched rival's own cars · v7 + v8 rank together (`proof.js#RANKED`), a match v8 only · the real-like drivers (`tests/fixtures/sideways-drivers.mjs`) + `scripts/sideways-seeline.mjs` · the lab's `?lead=` / `?line=0` |
@@ -685,7 +687,10 @@ draw calls; the events + the crash's pose still run) · `?chase=0` = the chase l
   factor) and settle: all of it **under half a second, while the car is already driving** — the start is never delayed. On the
   start line the pods are DOWN and dark. **By day they stay down.** `popups` at the start of a night run.
 - **YOUR BEST** — a glowing GOLD line across the road at the best run's distance (per device for now: `localStorage sw:lab:bestm`,
-  metres; drawn from 90 m), by the road's own shader (no draw call: the line + its halo ride the asphalt's `aLane`). **Passing it
+  metres; drawn from 90 m), by the road's own shader (no draw call: the line + its halo ride the asphalt's `aLane`). **FIX B (Dec 9) —
+  FROM THE ACCOUNT:** in the cartridge the line is THE BOARD's own best for this account (asked for at the mount — the same line on any
+  phone), laid at its CORNER COUNT: the first sample whose corner count beats it (`stage.js#bestFind`) — crossing it IS a new best; the
+  per-device distance is only the fallback (no account / offline / the lab / the test page) — "FIX B — THE LOOK". **Passing it
   flashes the road AHEAD gold** for 0.9 s. `best` once a run.
 - **THE CRASH** (the engine has stopped at the tick the car was out: a picture only — `fx.js#crashPose` · `crashScale`):
   **≈ 1.5 s**, then the OUT card; **a tap skips it** (the card at once — never a new run; the card then ignores a thumb for 450 ms).
@@ -1203,6 +1208,40 @@ stays — the old shared music).
 ### THE LAG the owner felt after 5B
 Every `?fps=2` test (day / night, music on / off) read the normal baseline (1.5 – 1.9 %, 60 fps, 0 frames over 64 KB) — no game cause found; most
 likely Low Power Mode / a hot phone. This pass's speed run: "THE NUMBERS — P6".
+
+## FIX B — THE LOOK (Dec 9 2026 — from THE REVIEW; the owner's picks: `docs/games/plan.md` "SIDEWAYS — FIX B, THE LOOK (Dec 9)"; the pass log: `docs/games/passes/sideways-fixb.md`)
+No rule set changed — every item is a view, a screen or a sound.
+
+### THE DAY ROAD (the review's S2, in its order — `view.js#ROAD_PAINT` · `ROAD_GLOSS` · `DAY_ROAD`; `fx.js#DAY_FX`)
+- **THE KERB** (the barrier that ends your run = the clearest line on the screen by day): a `KERB_W` 0.95 m painted kerb against each
+  barrier's foot — blocks (`KERB_BLOCK` 1.6 m) of THAT SIDE's NEON as paint (the pair the tubes wear by night — THE WAVE's new pair behind
+  its front) and white; a dark contact line (`lip` 0.16 m) where the deck meets the barrier. The barrier's face a shade darker by day
+  (`LOOKS.day.wall` `0xa49eb4`), the tops' trims bolder (¼ of the way to the cream).
+- **THE DECK** takes the stage's sky — its horizon colour, HUE ONLY (`uTint` = the haze, normalised), 34 % — never one grey under four skies;
+  **THE SHEEN**: the stage's own sun (`uSunC` = the water's sun colour) glinting on the deck, growing toward it (up the screen), broken by
+  the asphalt's roughness (`sheen` 0.16).
+- **THE DAY EFFECTS**: the drift smoke wears its side's colour (`smokeG` + `smokeK` × the pair); ON FIRE + NUCLEAR burn it SOOTY (`soot` —
+  the levels read apart by day); the rubber 1.3× darker; NUCLEAR's heat pool a real pool; a ring COVERS a little by day (`ringCover`).
+- One program for both looks (`uNight` picks — nothing compiled mid-run); THE NIGHT UNTOUCHED.
+
+### THE HUD (M3)
+The centred column (PERFECT · GEAR UP · HOT / ON FIRE / NUCLEAR) starts at safe + 164 — UNDER the score's whole block (its foot safe + 150),
+PERFECT's 1.7× zoom included, at every width with a 3-digit score. THE EDGE MARKERS ahead + a rival's tag start under the flashes' column
+(`hudgl.js#markTop`, baked — 232 on a phone).
+
+### THE SCREENS + THE SOUND
+- **THE FIRST-PLAY HINT** (S20 — `lines.js#HINT · hintFor · learnRun`): a run over in under 5 s → ONE calm line on the end screen, **HOLD THE
+  SIDE YOU TURN TO**, until this phone has had 3 runs of 10+ corners (`sw:learnt`) or the account's best is 30+ corners.
+- **NO SOLO STING** (`metas.js` `SOLO_STING: false` → `ui/final.js`): the driving music carries on under a SOLO end screen — no sting, no
+  buzz; a MATCH keeps both.
+- WATCH ADOPTS (S4 — `fx.js#adopt`) · the share card (S11) · the music after OFF (S12) · NO SIGNAL on the run's line (S13) · HOW TO PLAY
+  = v9 (S14) · the podium's PLAIN LIST (S15).
+
+### YOUR BEST FROM THE ACCOUNT
+The cartridge asks THE BOARD's table at the mount (`screen.js#askBest` — JAYWALK's `/api profile table`): the account's best (any phone)
+is the server's word on this phone (`SRV_BEST_KEY`); the stage lays the gold line at its **CORNER COUNT** — the first laid sample whose
+corner count beats it (`stage.js#bestFind`, integers on the ring) — so crossing the line IS a new best. A best that lands mid-run waits
+for the next run. No account / offline / the lab / the test page: this phone's best DISTANCE, as before.
 
 ## FIX A — THE RULES (Dec 9 2026 — from THE REVIEW `docs/games/passes/sideways-review.md`; the owner's calls: `docs/games/plan.md` "SIDEWAYS — FIX A, THE RULES (Dec 9)"; the pass log: `docs/games/passes/sideways-fixa.md`)
 **Rule set v9.** THE HOLD's 50 % clause gone · THE SCRIPT'S SIGNATURE logged · A SEAT IS NOT A PLAY · THE CURVE KEEPS CLIMBING · ONLY v9
@@ -1887,3 +1926,10 @@ THE GARAGE (paints + underglow through the site's unlocks — NEXT) · NITRO STR
 
 ## THE RULES FROM CLAUDE.md (moved Dec 9 — FIX A, the file's size: the line CLAUDE.md held, verbatim)
 - SIDEWAYS (LIVE since Dec 6): the engine PURE + INTEGERS ONLY (rule set v8 = v7 + THE SEE LINE: no car ever exists < 72 m ahead of the PLAYER'S OWN CAR; each stage timed + pruned by the run's own car — never the pace, never the build distance; v7 + v8 rank together on `sideways-v7`, older sets never ranked; a match v8 only); TRAFFIC = ONE RIGID SEEDED PATTERN a stage; HOT STREAK = LOOK + SOUND ONLY; a result = THE REPLAY (`sw`); THE BRIDGE AHEAD; a LOST CONTEXT = a WHOLE rebuild; its OWN music → docs/sideways.md (moved Dec 8 — P6B; "THE SEE LINE").
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- SIDEWAYS (LIVE since Dec 6): the engine PURE + INTEGERS ONLY (rule set v9 = v8's rules + THE CURVE KEEPS CLIMBING + THE THUMB ON THE PHONE; ONLY v9 RANKS on `sideways-v7`; a match v9 only); THE HOLD = 600+ corners only (a held row keeps its win; THE SIGNATURE logged, never held); PLAYED = 2+ corners + 4+ changes; TRAFFIC = ONE RIGID SEEDED PATTERN a stage; HOT STREAK = LOOK + SOUND ONLY; a result = THE REPLAY (`sw`); a LOST CONTEXT = a WHOLE rebuild; its OWN music → docs/sideways.md (moved Dec 9 — FIX A).
+(the doc table's row)
+| `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — P5 GO-LIVE; P1 – P4D: TRAFFIC + THE MEANER CURVE, THE MATCH, THE CONTROLLER, THE HUD IN 3D, the integer drift engine, TWO THUMBS, PERFECT, THE STAGES, THE SIM, THE SKY, THE ROAD, THE GHOSTING, THE WORLD, THE FIRE + THE MOMENTS + THE EVENTS, THE SOUND, THE STUTTERS, /sideways-lab) |

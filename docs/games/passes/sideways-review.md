@@ -109,6 +109,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Size:** S.
 
 ### M3 · GEAR UP, the streak callouts and PERFECT run into the corner score at 375 AND 390 — on every GEAR UP
+**→ ✓ FIX B (Dec 9 — `docs/games/passes/sideways-fixb.md`).**
 - **What:** P6 moved the score to the top-right corner and kept the flashes centred at their old height. The block's tally + STREAK rows
   (121 – 151 px down) and the centred row of GEAR UP / HOT STREAK / ON FIRE / NUCLEAR (126 – 156 px) are the SAME rows; at 375 and 390 wide
   the words meet: "GEAR UP⁵ PERFECT / STREAK 5", "NUCLEARSTREAK 10", "GEAR UP¹⁶ PERFECT". PERFECT (96 – 122 px) clears a 1- or 2-digit
@@ -156,6 +157,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Size:** M (the table + the sims + a fresh rank question: v9 beside v8 — OPEN FOR BEN 2).
 
 ### S2 · BY DAY the road is one flat grey and the edge that ends your run is the faintest line on the screen
+**→ ✓ FIX B (Dec 9 — `docs/games/passes/sideways-fixb.md`).**
 - **What (the owner: "the day road reads flat / grey" — CONFIRMED):** by night the deck carries the tubes' spill, a wet gloss, the headlights'
   pool and the tail lamps (`ROAD_GLOSS` runs only `if (uNight > 0.5)`); by day it is the asphalt picture times the sun, the same neutral
   grey under EVERY sky (peach, gold, mint, pink — the sky's stage never touches it), with white paint. It fills half the screen. The
@@ -193,6 +195,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Size:** S + S.
 
 ### S4 · WATCH THE LEADER fires false moments — a GEAR UP's big bang, PERFECT's burst, the pop-ups and a stale near miss at every switch
+**→ ✓ FIX B (Dec 9 — `docs/games/passes/sideways-fixb.md`).**
 - **What:** `watch()` resets the fire (`fx.reset` zeroes its "seen" counters), then the watch path writes the rival's TOTALS (perfects, GEAR
   UPs) into the drawn record in one frame — fx reads rising edges: THE BIG BANG + the GEAR UP sound + the music's duck, PERFECT's burst +
   shimmer, the pop-up headlights; my own last near miss replays too (the watch path never clears it). Every eliminated player and every
@@ -287,6 +290,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Size:** S.
 
 ### S11 · THE SHARE CARD: on a long run the hero frame is drawn where the road no longer is — the car drifts in mid-air; a match's card says SOLO
+**→ ✓ FIX B (Dec 9 — `docs/games/passes/sideways-fixb.md`).**
 - **What:** (a) the hero moment is the run's deepest drift at any time; the card draws it from the LIVE road ring (4,096 samples = 2 km),
   which at the out only holds the last ~1.4 km. An older moment reads samples that now hold road 2 km further on: reviewer 2's Node check
   finds the hero sample outside the ring in **15 of 37 bot runs over a minute**; this pass shot the cards — a 38-corner run's card shows
@@ -301,6 +305,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Size:** S.
 
 ### S12 · Music OFF (or muted) when the stage is made = no music for the whole visit after it is turned back on
+**→ ✓ FIX B (Dec 9 — `docs/games/passes/sideways-fixb.md`).**
 - **What:** `want()` returns before the fetch while the music rests; `tick()` restarts a voice only `if (… && buf)`; nothing calls `want()`
   again but a look change. A solo stage is reused across every PLAY AGAIN, so a player who opens SIDEWAYS muted and turns the music on in ☰
   hears the car and never the song, run after run, until they leave the game. A failed fetch is the same dead end (`bytes` stays a
@@ -311,6 +316,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Size:** S.
 
 ### S13 · "NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK" can never be seen
+**→ ✓ FIX B (Dec 9 — `docs/games/passes/sideways-fixb.md`).**
 - **What:** a solo run that ends with the line down waits for its podium; at 6 s the screen calls `S.setNote(…)` — but the note element
   lives inside `.sw-hint`, hidden since the tap (`.sw-hint[hidden] { display: none }`). The player sees the crashed car and the score,
   taps do nothing (the stage is in `end`), until the line returns. FREEFALL shows a card.
@@ -320,6 +326,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Size:** S.
 
 ### S14 · HOW TO PLAY is two rule sets old
+**→ ✓ FIX B (Dec 9 — `docs/games/passes/sideways-fixb.md`).**
 - **What:** "LET GO and the car straightens up." — THE STRAIGHTEN was removed in P4B (released, the car KEEPS ITS HEADING: a first-timer who
   believes the line lets go and waits). There is NO line for traffic (HIT A CAR = OUT, live since P4C — the second way to lose), none for
   HOT STREAK or the NEAR MISS, none for a match (most corners wins · a match never pauses · 4:00), none for the keys / a controller.
@@ -329,6 +336,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Size:** S.
 
 ### S15 · The match podium shows NO standings if the end-board chunk fails to load (FREEFALL S9, still here)
+**→ ✓ FIX B (Dec 9 — `docs/games/passes/sideways-fixb.md`).**
 - **What:** the WINNER block is hidden by CSS, the console's own list is emptied because the board block is on, and on an import failure
   the block is removed. FREEFALL has its fallback (`plainList`); SIDEWAYS's copy has none: a podium with only your own number.
 - **Where:** `css/sideways.css:17` · `js/ui/final.js:75, 205` · `js/games/sideways/final.js:47` · `screen.js:328-340`.
@@ -383,6 +391,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
 - **Size:** M.
 
 ### S20 · FIRST PLAY: the wrong first instinct ends the run in 1.3 – 3.6 s, and nothing on screen says what went wrong
+**→ ✓ FIX B (Dec 9 — `docs/games/passes/sideways-fixb.md`).**
 - **What:** the title says HOLD TO DRIFT · HOLD THE SIDE YOU TURN TO; both lines go at the tap. Probed with real touches on /sideways-play
   (five seeds each): a player who **holds a side** on the opening straight is OUT in **1.2 – 1.3 s, 0 corners** (the nose turns 68° a
   second); one who **taps once and waits** is out in 3.4 – 3.6 s with "1 CORNER" (the gentle opening carries the car through it — M2's
@@ -409,7 +418,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
   closed here: `away 10.2 min → CUT`), but `3 holds of 9 min 50 s each: ok — 33 corners`. Fix (only if wanted): a far shorter cap. S.
 - **N3 · A cut log is driven on to its OUT** — the judged score is the phone's count at the cut + 1 (median; max + 3; above the whole run's
   score in 1 of 1,440 cuts). No fix needed; exactness = stop a cut run AT the cut tick. S.
-- **N4 · A lost-context rebuild replays moments on the new fire** — the new fx starts with every counter at 0: mid-run a false PERFECT / GEAR
+- **N4 · A lost-context rebuild replays moments on the new fire** (→ ✓ FIX B: the rebuild ADOPTS — S4's) — the new fx starts with every counter at 0: mid-run a false PERFECT / GEAR
   UP / streak REACHED; on the end screen the clang, the glass, the fall and the splash at once; while WATCHING the rebuild restores the
   paint but not the watched rival's traffic (`stage.js:675-682`; `fx.js:428-467`). Seen: `sheets\lost-context.png`, frame 4 — PERFECT +
   HOT + a ring on the first frames after a rebuild in a match. The rebuild itself is sound (THE NUMBERS). Fix = S4's. S.
@@ -443,7 +452,7 @@ credits) — **their top claims re-run / re-read by this pass before they went i
   3.4-min run on this PC → one long frame at the crash on a phone); `shot()` during the crash adds two road-window builds + a full extra
   render (`screen.js:166`) — take it once the end screen covers the picture; the scene renders at full rate under the podium's veil; both
   looks' skies stay resident once shown (≈ 39 MB). S each.
-- **N15 · Two sounds every phone fetches + decodes and can never play** — `gear-shift-b.mp3` (21 KB) + `crash-b.mp3` (12 KB): lab switches
+- **N15 · Two sounds every phone fetches + decodes and can never play** (the solo sting half → ✓ FIX B: `SOLO_STING`) — `gear-shift-b.mp3` (21 KB) + `crash-b.mp3` (12 KB): lab switches
   only (`stage.js:79`). And the console's `victory` sting + the winner's vibration fire 2.5 s into EVERY solo end screen, 0 corners
   included, over the game's own music (`ui/final.js:254-259` — `OWN_VICTORY_SOUND` false): the owner's ear (OPEN FOR BEN 4). S.
 - **N16 · A match of 8 shows only the TOP 3 + your own line** — FREEFALL's block, by design; places 4 – 8 never see each other

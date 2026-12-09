@@ -172,7 +172,7 @@ test('EVERY NEON IS A UNIFORM (the view, as source): a GEAR UP writes colours �
   assert.match(world, /vGlow = mix\(uNeonA1, uNeonA0, old\) \* aGlow\.r \+ mix\(uNeonB1, uNeonB0, old\) \* aGlow\.g;/);
   assert.match(world, /vCol = aCol\.r < -1\.5 \? uAccB : aCol\.r < -0\.5 \? uAccA : aCol;/, 'DAY: a trim\'s accent = the pair\'s pastel');
   // DAY: the barrier tops' paint in the softest pastels; the road's edge lines are the surface's own paint — untouched
-  assert.match(view, /NEON\.ta\.copy\(NEON\.da\)\.lerp\(cA\.set\(0xfff6e6\), 0\.5\); NEON\.tb\.copy\(NEON\.db\)\.lerp\(cA, 0\.5\);/);
+  assert.match(view, /NEON\.ta\.copy\(NEON\.da\)\.lerp\(cA\.set\(0xfff6e6\), 0\.25\); NEON\.tb\.copy\(NEON\.db\)\.lerp\(cA, 0\.25\);/);   // (FIX B — S2: the trims bolder by day)
   assert.match(view, /diffuseColor\.rgb = mix\(diffuseColor\.rgb, diffuse, swPaint\);/, 'the edge lines: the road\'s own white');
   // a hairpin's chevrons stay hot red in every pair (the one warning colour)
   assert.match(view, /cell\(CW, CH, '#0b0a14', '#ff3355', '#2a2238'\);/);

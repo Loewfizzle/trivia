@@ -195,7 +195,25 @@ export function createStage(root, o = {}) {
   let DM = null;
   /** the site's music OFF / muted = nothing of the music runs (fetched, decoded or played) */
   const musicRest = () => { try { const s = ST && ST.settings; return !!(s && (s.muted || s.musicOff || !(s.music > 0))); } catch { return false; } };
-  const readBest = () => { try { const b = o.best ? o.best.read() : null; best = Math.max(0, Math.floor((b && b.corners) || 0)); bestM = Math.max(0, Math.floor((b && b.metres) || 0)); } catch { best = 0; bestM = 0; } };
+  // FIX B — Group 3 YOUR BEST FROM THE ACCOUNT: a host's best that says `by: 'corners'` (the cartridge: THE BOARD's own best for this account —
+  // the same on any phone) puts the gold line at the CORNER COUNT: the first laid sample whose corner count BEATS it — crossing the line IS
+  // a new best. Without it (no account, offline, the lab + the test page) the line stays at this phone's best DISTANCE, as before.
+  let bestByC = 0, bestK = -1, bestScan = 0, bestOwed = false;
+  const readBest = () => { try { const b = o.best ? o.best.read() : null; best = Math.max(0, Math.floor((b && b.corners) || 0)); bestM = Math.max(0, Math.floor((b && b.metres) || 0)); bestByC = b && b.by === 'corners' ? best : 0; } catch { best = 0; bestM = 0; bestByC = 0; } };
+  /** the gold line for this run: by corners → found by bestFind() as the road is laid · by distance → at once */
+  function bestLine(v) {
+    if (!v) return;
+    bestK = -1; bestScan = 0;
+    v.best(bestByC > 0 ? -1 : bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1);
+  }
+  /** a frame: the first laid sample whose corner count beats the account's best (integers on the ring — nothing allocated) */
+  function bestFind() {
+    if (bestByC <= 0 || bestK >= 0 || !view) return;
+    const C = R.course, n = C.n, lo = n - (MASK + 1);
+    let i = bestScan > lo ? bestScan : lo > 0 ? lo : 0;
+    for (; i < n; i++) if (C.pk[i & MASK] > bestByC) { bestK = i; view.best(i); break; }
+    bestScan = i;
+  }
   readBest();
 
   // ---- THE FEEL METER (buffers made once)
@@ -293,7 +311,8 @@ export function createStage(root, o = {}) {
     stut.n = 0; stut.worst = 0; stut.js = 0; stut.frames = 0; cN.fill(0); kN.fill(0); kSum.fill(0); kMax.fill(0); pSum.fill(0);
     CK.fill(0); HT.fill(0); SH.fill(0); N[COUNT_END] = 0;
     if (UP) UP.reset();
-    if (view) { view.reset(R.course); view.settle(K.idx, settled ? 2 : 60); settled = true; view.best(bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1); }
+    if (bestOwed) { bestOwed = false; readBest(); }   // (FIX B — Group 3: the account's answer that landed during the last run)
+    if (view) { view.reset(R.course); view.settle(K.idx, settled ? 2 : 60); settled = true; bestLine(view); }
     D[DRAWN.out] = 0; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from;
     D[DRAWN.run] = 0; D[DRAWN.held] = 0; D[DRAWN.pf] = 0; D[DRAWN.gears] = 0; D[DRAWN.ot] = 0; D[DRAWN.tick] = 0; D[DRAWN.ft] = 0; D[DRAWN.hid] = -1; D[DRAWN.otick] = 0; D[DRAWN.nm] = 0; D[DRAWN.lat] = 0; D[DRAWN.hw] = R.course.pw[K.idx & MASK] / FP;
     D[DRAWN.sk] = 0; D[DRAWN.skl] = 0; D[DRAWN.skw] = 0; shownSk = 0; shownSkL = 0; callL = 0;
@@ -684,7 +703,7 @@ export function createStage(root, o = {}) {
     if (gone || view !== nv) { rebuilding = false; return; }
     if (soft >= 0) nv.soft(soft);
     nv.setLook(lookNow || wantLook());
-    nv.reset(R.course); nv.settle(K.idx, 2); nv.best(bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1);
+    nv.reset(R.course); nv.settle(K.idx, 2); bestLine(nv);
     // (FIX B — N4: a rebuild mid-run / mid-watch is not a new run — the new fire adopts what the record shows, quietly; the watched rival's cars back)
     if (state === 'run' || state === 'held' || watchI >= 0) nv.fx.adopt();
     if (watchI >= 0) nv.trafficFrom(RIVALS[watchI].G.C);
@@ -705,6 +724,7 @@ export function createStage(root, o = {}) {
   // ---- THE LOOP
   function frame(now) {
     if (gone) return;
+    bestFind();   // (FIX B — Group 3: the gold line at the account's corner count, found as the road is laid)
     raf = requestAnimationFrame(frame);
     const w0 = performance.now(), prevWork = N[WORK];
     const dt = N[LAST] ? Math.min(100, now - N[LAST]) : TICK_MS; N[LAST] = now; frameNo++;
@@ -809,7 +829,9 @@ export function createStage(root, o = {}) {
     el, R, T, D, meter, readMeter, held, input: inputNow, start, showCard, tiers, calm: CALM, reduced: REDUCED, gear: GEAR, ab: AB,
     state: () => state, seed: () => seed, result: () => result, run: () => R, holdTicks: () => Array.from(HT.subarray(0, CK[1])), unstamped: () => CK[7] === 1,
     view: null, fx: null, snd: null, sfx: null, warmed: false, last: null,
-    best: () => ({ corners: best, metres: bestM }),
+    best: () => ({ corners: best, metres: bestM, by: bestByC > 0 ? 'corners' : 'metres', line: bestByC > 0 ? bestK : bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1 }),
+    /** FIX B — Group 3: the host's best changed (the account's answer landed) — read again; off a run the line moves at once (in a run: the next run) */
+    refreshBest() { bestOwed = true; if (state !== 'run' && state !== 'held' && state !== 'go') { bestOwed = false; readBest(); bestLine(view); bestEl.textContent = best ? `best ${best}` : ''; } },
     /** P4D — HOT STREAK, the tests' eyes: the run's count (streak.js) + what the look + the HUD show */
     streak: () => ({ n: R.sk.n, lvl: R.sk.lvl, best: R.sk.best, ups: R.sk.ups, downs: R.sk.downs, resets: R.sk.resets, shown: shownSk, level: shownSkL, call: callL, pin: PIN_SK }),
     soft: () => ({ level: view ? view.soft() : -1, auto: softAuto, late: softI[0], steps: softI[1], cadence: N[CAD] }), gpuLate,

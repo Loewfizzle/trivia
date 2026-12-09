@@ -1105,3 +1105,10 @@ server-proven run — it now counts on its game's ALL-TIME per-run board like an
   `audit/` line (`dailyRecount` — who, when, per game: days, tries re-judged / credited / bests raised / skipped (no proof) / held / refused / not counted).
   The page shows e.g. "FREEFALL · 7 days · 41 tries re-judged · 12 credited · 3 bests raised · 12 skipped (no proof)". Run it SOON after the deploy — every
   day it waits, a day's proofs are pruned.
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- A daily = its cartridge + ONE row in `config.js#DAILIES` (PLUG-AND-PLAY); THE SERVER JUDGES every guess (answers + THE DAILY SECRET only in the database); DAILY BEST · THE TICKET · A RUN KEEPS ITS OWN DAY · THE GO-LIVE SWITCH + THE SCHEDULED GO-LIVE · THE SHARE CARDS · EVERYONE ON SCORES → docs/progression.md.
+- THIS WEEK + THE CHAMPION: the week's truth = `pstats/dp/w` (BEST 5 DAYS, `core/weekly.js`); the public record = `progress/champion/pub`; every daily's end = SHARE + BACK TO THE DAILIES; THE RELEASE of a held day = the FINISH's own writers → docs/progression.md (moved Dec 3).
+- THE GAUNTLET = what the player reads for THE SWEEP (every live daily in a day); code + stored names keep `sweep`. THE BIG FIVE: 5+ dailies finished → SHARE TODAY is TEXT ONLY (ONE ink table: `ticket-art.js#TICKET_INK`); a row's `liveFrom` = THE SCHEDULED GO-LIVE IN CODE → docs/progression.md (moved Nov 25).

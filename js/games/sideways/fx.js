@@ -187,6 +187,9 @@ const SPRITE_COL = `float a = max(texture2D(tFx, vUv).r - 0.07, 0.0) * 1.075, k 
   if (vQ.z < 0.5) al *= 1.0 - smoothstep(0.34, 0.5, length(vQ.xy));                              // (a turning quad never shows its corners)
   vec3 col = vK.z > 0.5 ? mix(hot, vCol.rgb, smoothstep(0.12, 0.62, k)) : vCol.rgb;`;
 /** the picture: light that may cover (out = its light + (1 − its cover) × what is behind — a premultiplied blend). By DAY fire covers too */
+/** FIX B — S2 THE DAY EFFECTS: a ring's cover by day · the drift smoke (grey + × its side's neon) · ON FIRE + NUCLEAR's sooty smoke · the
+ *  skid's rubber by day (× its alpha) · NUCLEAR's heat pool by day */
+export const DAY_FX = Object.freeze({ ringCover: 0.25, smokeG: 0.5, smokeK: 0.5, soot: 0.3, skid: 1.3, glow: 0.62 });
 export const SPRITE_F = `uniform sampler2D tFx; uniform float uNight;
 varying vec2 vUv; varying vec4 vCol; varying vec3 vK; varying vec3 vQ;
 void main() {
@@ -212,7 +215,7 @@ const RIBBON_LIGHT = `vec3 light = vec3(0.0);
 export const RIBBON_F = `uniform float uNight; uniform float uTrail; uniform vec3 uA; uniform vec3 uB; uniform vec3 uTail; varying float vAge; varying float vK;
 void main() {
   ${RIBBON_LIGHT}
-  float a = vK > 1.5 ? 0.0 : clamp(1.0 - vAge / 7.0, 0.0, 1.0) * 0.62;
+  float a = vK > 1.5 ? 0.0 : min(1.0, clamp(1.0 - vAge / 7.0, 0.0, 1.0) * 0.62 * (1.0 + ${(DAY_FX.skid - 1).toFixed(2)} * (1.0 - uNight)));   // (FIX B — S2: the rubber darker by day)
   if (vAge > 7.0) discard;
   gl_FragColor = vec4(vec3(0.02, 0.02, 0.03) * a + light, a);
   #include <colorspace_fragment>
@@ -396,7 +399,10 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   }
   /** a ring flat on a level (the deck, the clouds, the water): it widens */
   function ring(x, y, z, r0, r1, life, col, gain, delay) {
-    blankE(); E[0] = x; E[1] = y; E[2] = z; E[6] = life; E[7] = r0 * 2; E[8] = col.r; E[9] = col.g; E[10] = col.b; E[11] = gain; E[12] = C_RING; E[15] = 2; E[16] = r1 / r0 - 1; E[20] = delay; emit();
+    blankE(); E[0] = x; E[1] = y; E[2] = z; E[6] = life; E[7] = r0 * 2; E[8] = col.r; E[9] = col.g; E[10] = col.b; E[11] = gain; E[12] = C_RING; E[15] = 2; E[16] = r1 / r0 - 1; E[20] = delay;
+    // (FIX B — S2: by DAY a ring COVERS a little — added light washes out on the bright deck: PERFECT's gold read olive)
+    if (nightU.value < 0.5) E[13] = DAY_FX.ringCover;
+    emit();
   }
   const WHITE = { r: 1, g: 1, b: 1 }, GOLD = { r: 1, g: 0.78, b: 0.25 }, TMP = { r: 0, g: 0, b: 0 };
 
@@ -592,7 +598,9 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
             F[2 + r] += dt * (14 + 16 * deep);
             while (F[2 + r] >= 1) {
               F[2 + r] -= 1;
-              const nc = r === 0 ? neon.a : neon.b, g = night ? 0.2 : 0.93, k = night ? 0.3 : 0.03;
+              // (FIX B — S2: by DAY the smoke wears its side's colour — a pastel of the pair, never grey on the grey deck; ON FIRE + NUCLEAR
+              //  burn it SOOTY — the levels read apart by day)
+              const nc = r === 0 ? neon.a : neon.b, soot = !night && I[22] >= 2, g = night ? 0.2 : soot ? DAY_FX.soot : DAY_FX.smokeG, k = night ? 0.3 : soot ? 0.06 : DAY_FX.smokeK;
               blankE(); E[0] = wx + (rnd() - 0.5) * 0.5; E[1] = 0.25; E[2] = wz + (rnd() - 0.5) * 0.5;
               E[3] = P[4] * 0.14 + (rnd() - 0.5) * 2.4; E[4] = 0.9 + rnd() * 0.9; E[5] = P[5] * 0.14 + (rnd() - 0.5) * 2.4; E[6] = 0.6 + rnd() * 0.35; E[7] = 1.1 + rnd() * 0.5;
               E[8] = g + nc.r * k; E[9] = g + nc.g * k; E[10] = g + nc.b * k; E[11] = night ? 0.1 : 0; E[12] = rnd() < 0.5 ? C_SMOKE : C_PUFF; E[13] = (night ? 0.16 : 0.13) + 0.1 * deep; E[16] = 1.5; E[19] = (rnd() - 0.5) * 2.4; emit();
@@ -776,8 +784,8 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     flameColour();
     // (refine 2: a standing glow covered the car — its roof went orange; it lies FLAT on the deck now: a pool of heat the car sits in)
     blankE(); at(0, 0.07, 0.3);
-    E[3] = P[4]; E[5] = P[5]; E[6] = 0.14; E[7] = 9 + rnd() * 1.5; E[8] = night ? FLAME[0] : 1; E[9] = night ? FLAME[1] * 0.8 + 0.12 : 0.55; E[10] = night ? FLAME[2] * 0.6 + 0.08 : 0.15;
-    E[11] = night ? 0.5 : 0.3; E[12] = C_DOT; E[15] = 2; E[16] = 0.2; emit();
+    E[3] = P[4]; E[5] = P[5]; E[6] = 0.14; E[7] = 9 + rnd() * 1.5; E[8] = night ? FLAME[0] : 1; E[9] = night ? FLAME[1] * 0.8 + 0.12 : 0.5; E[10] = night ? FLAME[2] * 0.6 + 0.08 : 0.08;
+    E[11] = night ? 0.5 : DAY_FX.glow; if (!night) E[13] = 0.22; E[12] = C_DOT; E[15] = 2; E[16] = 0.2; emit();   // (FIX B — S2: by day a real heat pool — it covers a little)
   }
   /** P4D — NUCLEAR's BURST: a fire burst pulsing at the car's tail (every STREAK_FX.burst s) — light, never paint */
   function nukeBurst() {

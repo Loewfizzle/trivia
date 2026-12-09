@@ -174,7 +174,7 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   // YOUR BEST: a gold line at the best run's distance (per device), drawn by the road's own shader; passing it flashes the road ahead
   assert.match(view, /float line = \(1\.0 - smoothstep\(0\.3, 0\.44, bd\)\) \* onRoad, halo = exp\(-bd \/ 2\.4\) \* onRoad \* \(0\.3 \+ 0\.7 \* uNight\);/);
   assert.match(view, /smoothstep\(-2\.0, 6\.0, ahb\) \* exp\(-max\(ahb, 0\.0\) \/ 70\.0\)/, 'the flash lies AHEAD of the car');
-  assert.match(lab, /view\.best\(bestM >= BEST_MIN \? START_AT \+ bestM \* PER_M : -1\);/); assert.match(lab, /if \(r\.distance > bestM\) bestM = r\.distance;\s*if \(o\.best && o\.best\.write\) \{ try \{ o\.best\.write\(best, bestM\); \}/);
+  assert.match(lab, /v\.best\(bestByC > 0 \? -1 : bestM >= BEST_MIN \? START_AT \+ bestM \* PER_M : -1\);/);   // (FIX B — Group 3: the distance is the fallback; by corners: bestFind) assert.match(lab, /if \(r\.distance > bestM\) bestM = r\.distance;\s*if \(o\.best && o\.best\.write\) \{ try \{ o\.best\.write\(best, bestM\); \}/);
   assert.match(lab, /write\(c, m\) \{ try \{ localStorage\.setItem\('sw:lab:best', String\(c\)\); localStorage\.setItem\(BEST_KEY, String\(m\)\); \}/, 'the lab keeps it in this browser');
   // PERFECT on the page: the word under the score for under a second (opacity + transform only, never a layout read), a tally, the OUT card's line
   assert.match(lab, /if \(K\.pf !== shownPf\) \{ shownPf = K\.pf; HM\[PF_AT\] = N\[CLOCK\]; if \(HUD_DOM\) \{ tallyEl\.textContent = String\(shownPf\) \+ ' PERFECT'; pfEl\.dataset\.k = shownPf & 1 \? 'a' : 'b'; N\[DOM_AT\] = performance\.now\(\); \} \}/, 'P4B: the GL HUD flashes it (its keyframes) — `?hud=dom` = P4A\'s page writes');

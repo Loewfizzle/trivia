@@ -1159,3 +1159,8 @@ names item ids). THE REPORT LOCK: `oc/{match}` + `ocm/{match}` as PRISM's; the O
 
 ## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - OVERCLOCK: its timings are the owner's (the ONE exception: THE FIRST-TIME RULES CARD waits for GOT IT, ≤ 15 s — OC9), NO SIDEWAYS SCROLL, right / wrong never ✓ / ✕, the pools are BUILT; ONE BOARD (CITY PART 1): BEST QUICK RUN — ROOM matches with 2+ verified players only (THE FIX PASS S4: a solo run plays + pays XP, no row), DUMB LUCK's points left out → docs/overclock.md.
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- OVERCLOCK: its timings are the owner's (THE FIRST-TIME RULES CARD the one exception), NO SIDEWAYS SCROLL, right / wrong never ✓ / ✕, the pools are BUILT; ONE BOARD: BEST QUICK RUN (ROOM matches, 2+ verified players) → docs/overclock.md (moved Dec 3).

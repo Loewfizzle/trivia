@@ -2030,3 +2030,9 @@ names each long frame's functions. The harbor `schoolbook` group = its reveal + 
 
 ## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - THE CARRY (CITY A): `node scripts/build-file-hashes.mjs` after ANY change under js/ css/ assets/ data/ (`tests/file-hashes.test.mjs`) — a deploy downloads only the changed files; /audio kept by version. THE FIRST-VISIT BUNDLE is BUILT AT DEPLOY (`scripts/deploy-build.mjs`, vercel.json's buildCommand — never committed; `serve.mjs` serves it from memory; `tests/integration/deploy-sim.mjs` = the deploy's step locally) → docs/harbor.md.
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- ONE DEPLOY AT A TIME: a phone never runs two deploys' code — `sw.js` pins every page to its build (lazy chunks too; gone → ONE reload, only at a RETURN — never mid-tap, mid-match or with a pop-up open — logged to /admin) → docs/harbor.md "ONE DEPLOY AT A TIME".
+- THE DAY PAINT (a sign's day face is PAINT) · THE PAGE'S CLOCK · NEVER A GAME TWICE AS A SIGN · THE LED BILLBOARD EXCEPTION · THE BOOT HEADERS (a boot module's long history: `docs/harbor/boot-headers.md`) → docs/harbor.md (moved Nov 25).

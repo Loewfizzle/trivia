@@ -2544,3 +2544,8 @@ no server calls): `tests/integration/pb-share-preview.html` (`?only=jaywalk|high
 
 ## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - JAYWALK: the rules PURE + CROSS-ENGINE SAFE, a result = THE REPLAY; v1 + v2 FROZEN; v3 = ENDLESS (Dec 2: no clock in a match / the daily, THE MOTHERSHIP a flyby, THE CEILING 30:00, THE FAR LINE); a season / a time of day = a VIEW, never the start bundle; SMOOTHNESS = DROPPED + WORST FRAMES on the real iPhone · THE STILL-SCREEN RULE · THE BLEND RULE · LAST MILE · THE TAP QUEUE (2 hops wait, 200 ms, in ticks) · THE HOLD + THE COPYCAT (the server's: `jaywalk/hold.js` · `copycat.js`) → docs/jaywalk.md (moved Nov 25).
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- JAYWALK: the rules PURE + CROSS-ENGINE SAFE, a result = THE REPLAY; v1 + v2 FROZEN, v3 = ENDLESS (THE CEILING 30:00, THE FAR LINE); a season / a time of day = a VIEW; SMOOTHNESS · THE STILL-SCREEN RULE · THE BLEND RULE · LAST MILE · THE TAP QUEUE · THE HOLD + THE COPYCAT → docs/jaywalk.md (moved Dec 3).

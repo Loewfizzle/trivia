@@ -1023,3 +1023,8 @@ game + its table go in separate events and the router asks in between). While he
 (`rooms/{CODE}/holdem` — the held state's `live` is frozen); the dealer's own end (`pub.ended`) or this seat going out lets the phone follow
 the room (kit/run-hold.js#createRouterPing). The dealer plays on as ever (the server). e2e-holdem FAST: the room back to its lobby
 mid-hand → every phone at the table on its own listener, the dealer's moves seen (seq 2 → 21), the room back → nothing held.
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- HOLD'EM: the engine PURE + DETERMINISTIC, THE SERVER IS THE DEALER, PLAY CHIPS ONLY, the portrait untouched → docs/holdem.md.

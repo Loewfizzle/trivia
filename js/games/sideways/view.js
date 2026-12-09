@@ -76,7 +76,11 @@ const SHADOW_4 = `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
 		`;
 const SHADOW_RE = /#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?(?=#elif defined\( SHADOWMAP_TYPE_VSM \))/;
 let SHADOW_SOFT = null;                                             // (three.js's own chunk, kept: `?gpu=p3a` puts it back)
-const SHOULDER = 1.6, WALL_H = 0.95, WALL_T = 0.55, DECK_T = 2.2;     // metres: the edge line → the barrier; the barrier; the deck
+const SHOULDER = 1.6, WALL_H = 0.95, WALL_T = 0.55, DECK_T = 2.2;
+/** FIX B — S2 THE DAY ROAD: THE KERB's width against the barrier + its blocks' length (m) · the deck's sky tint (share) · the kerb's paint
+ *  (× the side's neon) + its white · the contact line at the foot (m) + how dark · THE SHEEN (× the stage's sun colour) */
+export const KERB_W = 0.95, KERB_BLOCK = 1.6;
+export const DAY_ROAD = Object.freeze({ tint: 0.34, kerb: 0.92, white: 0.94, lip: 0.16, shade: 0.62, sheen: 0.16 });     // metres: the edge line → the barrier; the barrier; the deck
 const WATER_Y = -70, PIER_EVERY = 64, MAX_PIERS = 24, MAX_PARTS = MAX_PIERS * 2;
 const PIER_FOOT = -44;                                                // (a pier's foot: deep in the clouds — it fades out long before)
 const SKY_URL = 'assets/sideways/sky/', WATER_URL = 'assets/freefall/fx/water-normal.webp', ART_REV = 1;
@@ -134,7 +138,7 @@ const WAVE = 3;
 const LOOKS = {
   day: {
     hemiSky: 0xfff4ec, hemiGround: 0x8f879c, hemi: 1.55, sun: 2.9, sunColor: 0xfff1d6,
-    road: 0xaeb0bf, wall: 0xdad6de, pier: 0xd9d2de, tower: 0xf3ead8, cable: 0x5a5468,
+    road: 0xaeb0bf, wall: 0xa49eb4, pier: 0xd9d2de,   // (FIX B — S2: the barrier's face a shade DARKER by day — the edge reads against the cream clouds; was 0xdad6de) tower: 0xf3ead8, cable: 0x5a5468,
     asK: 1.15, concK: 1.75, pole: 0x8d8c9a, glass: 0xf4efe2, dark: 0x1c1d26, body: 0xffffff, titleBack: 0.6,
   },
   night: {
@@ -151,6 +155,7 @@ const LOOKS = {
 //   NIGHT GLOSS a slightly WET deck: the tubes' colours lie along the edges (a band that fades into the road), the headlights' lane ahead
 //               of the car, the tail lamps' red behind it — all broken up by the roughness + the bumps, in patches. No second render.
 const ROAD_PARS = `varying vec3 vLane; varying vec3 vRW;
+uniform vec3 uTint; uniform vec3 uSunC; uniform float uSheen;
 uniform float uNight; uniform float uGloss; uniform float uAsK; uniform vec2 uCar; uniform vec2 uCarF; uniform vec2 uBest; uniform vec3 uNA0; uniform vec3 uNB0; uniform vec3 uNA1; uniform vec3 uNB1; uniform vec4 uWave; uniform vec3 uHead; uniform vec3 uTail;
 float swPaint = 0.0; float swRough = 0.7;`;
 const ROAD_PAINT = `
@@ -165,6 +170,23 @@ diffuseColor.a = 1.0; diffuseColor.rgb *= uAsK;
   float dash = (1.0 - smoothstep(0.125 - aa, 0.125 + aa, abs(ad - hw / 3.0))) * step(fract(vLane.z / 8.0), 0.5);
   swPaint = max(edge, dash * 0.9);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuse, swPaint);
+}
+// FIX B — S2 THE DAY ROAD (the review's order — the night is untouched: every line below is DAY only):
+//   THE KERB   the barrier that ends your run = the clearest line on the screen: a bold painted kerb ${KERB_W} m wide against each
+//              barrier's foot — blocks of that side's NEON as paint + white (the pair the tubes wear by night, THE WAVE's new pair behind its
+//              front) + a dark contact line where the deck meets the barrier
+//   THE DECK   the asphalt takes the stage's sky (its horizon colour, hue only) — never one flat grey under four skies
+if (uNight < 0.5) {
+  float ad = abs(vLane.x), foot = vLane.y + ${SHOULDER.toFixed(1)}, aa = fwidth(vLane.x) * 1.1 + 0.008;
+  float hue = max(max(uTint.r, uTint.g), max(uTint.b, 0.001));
+  diffuseColor.rgb *= mix(vec3(1.0), uTint / hue, ${DAY_ROAD.tint.toFixed(2)} * (1.0 - swPaint));
+  float kin = smoothstep(foot - ${KERB_W.toFixed(2)} - aa, foot - ${KERB_W.toFixed(2)} + aa, ad);
+  float old = smoothstep(uWave.z - 0.1, uWave.z, (uWave.x - vRW.z) * uWave.y);
+  vec3 side = vLane.x < 0.0 ? mix(uNA1, uNA0, old) : mix(uNB1, uNB0, old);
+  float blk = step(0.5, fract(vLane.z / ${(KERB_BLOCK * 2).toFixed(1)}));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(side * ${DAY_ROAD.kerb.toFixed(2)}, vec3(${DAY_ROAD.white.toFixed(2)}), blk), kin);
+  float lip = smoothstep(foot - ${DAY_ROAD.lip.toFixed(2)} - aa, foot - ${DAY_ROAD.lip.toFixed(2)} + aa, ad);
+  diffuseColor.rgb *= 1.0 - ${DAY_ROAD.shade.toFixed(2)} * lip;
 }`;
 const ROAD_GLOSS = `
 if (uNight > 0.5) {
@@ -180,6 +202,12 @@ if (uNight > 0.5) {
   float tail = (1.0 - smoothstep(-3.4, -1.8, ah)) * exp(min(ah + 3.4, 0.0) / 4.5) * exp(-sd * sd / 3.0);
   g += uHead * head + uTail * tail;
   totalEmissiveRadiance += g * wet * uGloss * (1.0 - 0.6 * swPaint);
+} else {
+  // FIX B — S2: THE DAY's SHEEN — a soft glare of the stage's own sun on the deck, growing toward it (up the screen), broken by the
+  // asphalt's roughness: the deck reads as a lit surface under each sky (peach, rose, gold, mint), never a flat print
+  float up = uCar.y - vRW.z;
+  float rough = 0.55 + 1.6 * (0.7 - swRough);
+  totalEmissiveRadiance += uSunC * uSheen * smoothstep(-8.0, 70.0, up) * rough * (1.0 - 0.7 * swPaint);
 }
 // YOUR BEST (P3A): a glowing gold line across the road at the best run's distance (uBest.x: metres along; under 0 = none) — and, as the
 // car passes it, the road AHEAD flashes gold (uBest.y: 1 → 0)
@@ -606,7 +634,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const px1 = (r, g, b, a, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
   const grey1 = px1(122, 121, 113, 178, true), conc1 = px1(184, 184, 184, 255, true), flat1 = px1(128, 128, 255, 255, false), flat2 = px1(128, 128, 255, 255, false);
   const HEAD_GLOSS = new THREE.Color(1, 0.9, 0.66).multiplyScalar(0.22);
-  const roadU = { uNight: { value: 1 }, uGloss: { value: 1 }, uAsK: { value: 1 }, uCar: { value: new THREE.Vector2() }, uCarF: { value: new THREE.Vector2(0, -1) }, uBest: { value: new THREE.Vector2(-1, 0) },
+  const roadU = { uTint: hazeU, uSunC: { value: new THREE.Color() }, uSheen: { value: DAY_ROAD.sheen }, uNight: { value: 1 }, uGloss: { value: 1 }, uAsK: { value: 1 }, uCar: { value: new THREE.Vector2() }, uCarF: { value: new THREE.Vector2(0, -1) }, uBest: { value: new THREE.Vector2(-1, 0) },
     uNA0: { value: NEON.a0 }, uNB0: { value: NEON.b0 }, uNA1: { value: NEON.a1 }, uNB1: { value: NEON.b1 }, uWave: waveU, uHead: { value: new THREE.Color(1, 0.9, 0.66).multiplyScalar(0.22) }, uTail: { value: new THREE.Color(1, 0.08, 0.05).multiplyScalar(0.5) } };
   const surfM = new THREE.MeshLambertMaterial({ map: grey1, normalMap: flat1 });
   surfM.normalScale.set(0.7, 0.7);
@@ -978,6 +1006,7 @@ void main() {
     hazeU.value.copy(cA.set(a.hor)).lerp(cB.set(b.hor), fade); scene.fog.color.copy(hazeU.value);
     waterU.uSea.value.copy(cA.set(a.sea)).lerp(cB.set(b.sea), fade);
     waterU.uSun.value.copy(cA.set(a.sun)).lerp(cB.set(b.sun), fade);
+    roadU.uSunC.value.copy(waterU.uSun.value);   // (FIX B — S2: the day deck's sheen = this stage's sun)
     // the clouds: DAY — pastel bodies (the upper sky, lightened), tops lit by the sun's own colour · NIGHT — dark bodies (the upper sky),
     // lit from below by the colour of the sky at the horizon (the city's glow)
     cloudU.uShade.value.copy(cA.set(a.top)).lerp(cB.set(b.top), fade);
@@ -997,7 +1026,8 @@ void main() {
       NEON.a.copy(P0.a).lerp(P1.a, fade); NEON.b.copy(P0.b).lerp(P1.b, fade);
       NEON.da.copy(P0.da).lerp(P1.da, fade); NEON.db.copy(P0.db).lerp(P1.db, fade);
       // the barrier tops' day paint: the pastels again, half way to the cream they were — soft trims, the road's edge lines stay white
-      NEON.ta.copy(NEON.da).lerp(cA.set(0xfff6e6), 0.5); NEON.tb.copy(NEON.db).lerp(cA, 0.5);
+      // (FIX B — S2: a quarter of the way, no longer half — the trims bolder by day; the kerb on the deck carries the pair's full colour)
+      NEON.ta.copy(NEON.da).lerp(cA.set(0xfff6e6), 0.25); NEON.tb.copy(NEON.db).lerp(cA, 0.25);
       // the lamps: by night their glass is their side's colour, lightened (it still reads as a lamp), their pool the same, dimmed;
       // by day plain pale glass
       if (night) { NEON.glassA.copy(NEON.a).lerp(WHITE, 0.45); NEON.glassB.copy(NEON.b).lerp(WHITE, 0.45); NEON.poolA.copy(NEON.glassA).multiplyScalar(0.17); NEON.poolB.copy(NEON.glassB).multiplyScalar(0.17); }

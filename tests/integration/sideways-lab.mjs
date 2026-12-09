@@ -299,7 +299,10 @@ if (want('two') || want('steer')) {
       await sleep(20);
     }
     const g = await t.p.evaluate(() => (window.__sw.hud ? window.__sw.hudMoments[2] >= 0 : document.querySelector('.sw-split').classList.contains('is-gone')));   // (P4B: the GL HUD fades the guide — its moment)
-    ok(g && sides[0] >= 1 && sides[1] >= 1, `TWO THUMBS: the left half turned left ${sides[0]}×, the right half right ${sides[1]}× — and the guide is gone after the first presses`);
+    // (FIX B — the review's stale red: the guide fades at the run's FOURTH press (stage.js) — this road (v9, seed 11) can end after three:
+    //  the check is the rule itself — gone exactly when 4+ presses were made, still shown before)
+    const presses = sides[0] + sides[1];
+    ok(g === (presses >= 4) && sides[0] >= 1 && sides[1] >= 1, `TWO THUMBS: the left half turned left ${sides[0]}×, the right half right ${sides[1]}× — the guide ${g ? 'gone' : 'still shown'} after ${presses} presses (it fades at the 4th)`);
     // one more press on each half, read straight off the engine: the side IS the half
     if ((await st(t.p)).state === 'run') {
       if (down) { await touch(t.cdp, 'touchEnd'); down = 0; await sleep(140); }
@@ -1121,7 +1124,7 @@ if (want('fx')) {
           // the HUD: the tally says the engine's own count; the flash is up when one was just scored
           // (P4B — THE HUD IN THE 3D VIEW: its own record — hudRec [2] the tally's count, hudMoments [0] PERFECT's flash; the sources' boxes for the place)
           if (s.hudRec[2] !== K.pf) o.tallyBad++;
-          if (K.pf !== lastPf) { lastPf = K.pf; o.pfFlash.push([K.pf, s.hudMoments[0], 'gl', 0.85, document.querySelector('.sw-pf').getBoundingClientRect().top, document.querySelector('.sw-cap').getBoundingClientRect().bottom, document.querySelector('.sw-tally').getBoundingClientRect().top]); }
+          if (K.pf !== lastPf) { lastPf = K.pf; o.pfFlash.push([K.pf, s.hudMoments[0], 'gl', 0.85, document.querySelector('.sw-pf').getBoundingClientRect().top, document.querySelector('.sw-cap').getBoundingClientRect().bottom, document.querySelector('.sw-tally').getBoundingClientRect().top, document.querySelector('.sw-streak').getBoundingClientRect().bottom]); }
           if (o.frames % 30 === 0) { const tw = v.twins(); o.twins = tw.length; for (const x of tw) if (x.off > 1e-6) o.twinsOff++; }
         } else if (state === 'crash') {
           o.callsCrash = Math.max(o.callsCrash, i.calls); o.dropMost = Math.max(o.dropMost, i.drop); o.broken = Math.max(o.broken, i.broken); o.shakeCrash = Math.max(o.shakeCrash, i.shake);
@@ -1150,8 +1153,10 @@ if (want('fx')) {
     const pf = ev('perfect');
     ok(pf.length === last.perfects && pf.every((e, k) => e[3].n === k + 1 && e[5] === k + 1) && r.tallyBad <= pf.length * 2, `FX (${l}): \`perfect\` — ${pf.length} events = the engine's own ${last.perfects}; the HUD's tally says the same count (off for ${r.tallyBad} frames in all: the frame a perfect lands)`);
     ok(pf.filter(e => e[2] < r.crashAt - 1200).every(e => pops.some(q => q[3].size === 3 && q[2] >= e[2] && q[2] - e[2] < 1000)), `FX (${l}): every PERFECT gets THE BIG BURST — a crackle ending on THE BIG BANG within the second`);
-    ok(r.pfFlash.length === last.perfects && r.pfFlash.every(x => x[3] < 1 && x[4] >= x[5] - 14 && x[6] >= x[5] + 20) && r.pfFlash.every((x, k) => x[1] >= 0 && (k === 0 || x[1] > r.pfFlash[k - 1][1])),
-      `FX (${l}): PERFECT flashes under the score for ${r.pfFlash[0] ? r.pfFlash[0][3] : '?'} s (under a second), the tally under it; a new flash every time (P4B: the GL HUD's flash restarts at each perfect's moment)`);
+    // (FIX B — the review's stale red: since P6 the score is a BLOCK in the corner — the tally under its caption, STREAK under the tally — and
+    //  M3 puts PERFECT's flash UNDER the whole block (its 1.7× zoom too: 13 px above its box))
+    ok(r.pfFlash.length === last.perfects && r.pfFlash.every(x => x[3] < 1 && x[6] >= x[5] && x[4] - 13 >= x[7]) && r.pfFlash.every((x, k) => x[1] >= 0 && (k === 0 || x[1] > r.pfFlash[k - 1][1])),
+      `FX (${l}): PERFECT flashes UNDER the score's block for ${r.pfFlash[0] ? r.pfFlash[0][3] : '?'} s (under a second) — the tally under the caption, the flash's top ${r.pfFlash[0] ? Math.round(r.pfFlash[0][4]) : '?'} under the block's foot ${r.pfFlash[0] ? Math.round(r.pfFlash[0][7]) : '?'}; a new flash every time (P4B: the GL HUD's flash restarts at each perfect's moment)`);
     const ge = ev('gear');
     // (P4C: the run may cross more than one GEAR UP on v6 — one event a GEAR UP, the first names stage 1, the last the pair worn at the end)
     ok(ge.length >= 1 && ge.length === last.stage && ge[0][3].stage === 1 && ge[0][3].tick === ge[0][6] && ge[0][1] - ge[0][6] <= 2 && ge[ge.length - 1][3].pair === r.i1.neon, `FX (${l}): \`gear\` — once, in the frame that draws the car's own gearTick (tick ${ge[0] ? ge[0][3].tick : '?'}, heard ${ge[0] ? ge[0][1] - ge[0][6] : '?'} tick(s) on): the punch; its payload names the NEW pair`);
@@ -1308,6 +1313,8 @@ if (want('corner')) {
     ok(R <= r.w - 12 && R >= r.w - 26 && T >= 50 && L >= r.w * 0.6, `THE SCORE IN THE CORNER ${w} × ${h} ${l}: the block top-right (${[L, T, R, B].map(Math.round).join(' · ')} of ${r.w} × ${r.h}) — under the music button, right-aligned`);
     ok(L > r.w * 0.6 || T > r.h * 0.35, `… the road ahead clear: nothing of the score over the top-centre (x 30 – 70 %, y < 35 %)`);
     ok(Math.abs(r.pf[0] - r.w / 2) < 2 && Math.abs(r.gear[0] - r.w / 2) < 2, `… PERFECT + GEAR UP flash CENTRED (${Math.round(r.pf[0])} · ${Math.round(r.gear[0])} of ${r.w / 2})`);
+    // FIX B — M3 (THE HUD COLLISION): every flash starts UNDER the score's whole block — PERFECT's 1.7× zoom (13 px over its box) included; GEAR UP under PERFECT
+    ok(r.pf[1] - 13 >= B && r.gear[1] > r.pf[1], `… M3: PERFECT (top ${Math.round(r.pf[1])}) + GEAR UP (${Math.round(r.gear[1])}) flash UNDER the block (its foot ${Math.round(B)}) — never over the tally / STREAK`);
     if (r.fade) ok(r.fade.every((v, i) => Math.abs(v - r.box[i]) < 30), `… CARS UNDER THE SCORE's fade box moved with it (${r.fade.map(Math.round).join(' · ')})`);
     // the GL HUD's own pixels: the number is drawn inside the block (the picture read back: bright pixels in the block, none where the old score stood)
     const px = await t.p.evaluate(() => {

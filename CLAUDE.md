@@ -32,9 +32,9 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/overclock.md` · `docs/prism.md` · `docs/holdem.md` | three of the six playable games (read before a pass on one) |
 | `docs/jaywalk.md` | **JAYWALK**: the engine, the replay + the proof node, THE SOLO GAME + its anti-cheat, THE LAB (/jaywalk-lab), THE DAILY |
 | `docs/highrise.md` | **HIGH RISE** (LIVE since Nov 20 — the rules, the looks, THE MATCH, THE SWITCH ON, THE POSTER; every pass indexed there) |
-| `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), the judge + THE TIE-BREAK, THE SWITCH ON, THE HOLD + /admin's HELD LIST, the board, /freefall-play; every pass indexed there) |
-| `docs/lightsout.md` | **LIGHTS OUT** (NOT a game yet — P1 – P7: the engine, THE RULES + THE DECK, the lockstep net `lo/{match}`, rollback, the server replay, THE SIM, THE WORLD (the rooftop, day + night), P7 FEEL, /lightsout-lab) |
-| `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — P5 GO-LIVE; P1 – P4D: TRAFFIC + THE MEANER CURVE, THE MATCH, THE CONTROLLER, THE HUD IN 3D, the integer drift engine, TWO THUMBS, PERFECT, THE STAGES, THE SIM, THE SKY, THE ROAD, THE GHOSTING, THE WORLD, THE FIRE + THE MOMENTS + THE EVENTS, THE SOUND, THE STUTTERS, /sideways-lab) |
+| `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), THE HOLD + /admin's HELD LIST; every pass indexed there) |
+| `docs/lightsout.md` | **LIGHTS OUT** (NOT a game yet — P1 – P7: the engine, the lockstep net, THE WORLD, THE FEEL RULE, /lightsout-lab) |
+| `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, the HUD, /sideways-lab; every pass indexed there) |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions) |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |
 
@@ -109,14 +109,14 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - REMATCH IN PLACE (CITY G): the end screen's REMATCH = the 'r' start (`host.js#rematch({ inPlace })`) — no city / room / walk on any phone; a podium vote only while its end screen is up → docs/cartridge.md.
 - THE FROZEN CONTRACT: `config.js#FROZEN_IDS` — never loaded, logic + sims kept, views not maintained (docs/cartridge.md); a start's frame checked (host.js).
 - THE CONTRACT + THE ONE META MODULE: a game = ONE ROW in `js/games/metas.js` + its one-line `meta.js` + its cartridge `index.js` loaded ON DEMAND (`games/registry.js#loadGame` — never a static game import, never a boot module); `preload` ≤ 1.5 MB; `CONTROLLER: true` = THE CONTROLLER MARK; the kit in `js/games/kit/` (prefix `gk-`) → docs/cartridge.md (moved).
-- A cartridge's module graph is preloaded (`js/games/preload.js` + the GENERATED `preload-graph.js` — `node scripts/build-preload-graph.mjs` after a game's imports change); THE PER-GAME BUDGET (`tests/integration/game-budget.json`) counts THE GAME ALONE; THE BOOT's numbers → docs/cartridge.md (moved Nov 25).
-- A game's podium sound = `OWN_VICTORY_SOUND` (its body plays its own) or the console's victory playlist (`FINAL_MUSIC` only in two frozen games); THE GAME LOOK = `body[data-look]` (`kit/look.js`) — games read it LIVE, no switch of their own.
+- A cartridge's module graph is preloaded (`js/games/preload.js` + the GENERATED `preload-graph.js` — `node scripts/build-preload-graph.mjs` after a game's imports change) → docs/cartridge.md (moved Dec 9).
+- A game's podium sound = `OWN_VICTORY_SOUND` / `SOLO_STING` or the console's victory playlist; THE GAME LOOK = `body[data-look]` (`kit/look.js`) → docs/cartridge.md (moved Dec 9).
 - HOW TO PLAY = a LAZY chunk through ONE opener (`ui/help-open.js` — the frame at the tap, TAP TO RETRY); never a static import of help.js (`tests/help-lazy.test.mjs`).
 - THE STALE-MODULE RULE (FR7 FIXES C2): a LAZY chunk never imports a boot-graph module for a NEW export — it reads a hub that module registers (`globalThis.__nsNowPlaying`) → docs/audio.md (moved Nov 25).
 - SAFARI KEEPS A FAILED `import()`: a retry asks under a new address (`./x.js?again=${n}`, help-open.js) — never the same import twice → docs/harbor.md "THE CHAMPION + PANEL FIX".
 - A SCREEN ON TOP OF THE CITY OWNS THE TOUCH: the city answers a touch only through `title-taps.js#covered` (`ui/layers.js#cityCovered`); never a per-screen class list → docs/title.md (moved Nov 25).
 - THE NEON TABS (CITY E): every tab row on THE BOARD + STATS / /admin's stats through ONE builder (`ui/neon-tabs.js` — neon-underline, built once, set in place) → docs/title.md.
-- THE TAP WATCH (`ui/tapwatch.js`): EVERY TAP ACTS on its press + lift (`data-press` + `PRESS_IMPLICIT`); a Safari-gesture control = `data-gesture`, acted in the lift; never re-render under a finger; a fling-stop never acts; `:hover` only in `@media (hover: hover)` → docs/title.md.
+- THE TAP WATCH (`ui/tapwatch.js`): EVERY TAP ACTS on its press + lift; never re-render under a finger; `:hover` only in `@media (hover: hover)` → docs/title.md (moved Dec 9).
 - COLOUR-BLIND: right / close = `--good` / `--close` only, NEVER by colour alone (a shape / mark too); `body[data-cb]` → docs/title.md (moved).
 - EVERYONE TIED = a DRAW for every game (`core/night.js#nightPoints`); every corner button's tap area 44 × 44 (harbor `tapfit`).
 - THE END-SCREEN BOARD: ONE shared block (`ui/end-board.js`), a per-game OPT-IN (`END_BOARD` — on: every playable solo game but HOLD'EM), in the game's accent — never a game's own copy → docs/cartridge.md.
@@ -134,9 +134,9 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
   the 3rd COUNTED PLAY (`core/progress.js#countedPlays` — a room match, a counted daily finish, or a SOLO run THE SERVER VERIFIED: the row's `sv`, `core/proof.js#VERIFIED_SOLO` = JAYWALK + HIGH RISE; a host-graded / refused solo run never); a public row = `api/board.js#ROW_KEYS`.
 - THE REAL PLAYER COUNT: anything the server PAYS BY A COUNT takes it from what it can verify (`api/report.js`); A SEAT IS NOT A PLAY (`PROOF_TREES`).
 - Anti-cheat never depends on the code being secret: the server checks + replays every result; secrets only in Vercel's env.
-- THE PROOF TREE (`jw` + `hr` + `ff`, ONE shared copy — `core/proof.js`, `kit/proof-writer.js`, `kit/proof-io.js`): never trusts what the HOST writes; THE STAMP `t0`, a GO within 5 s, THE LIVE LOCK; THE CHUNK CEILING (THE FIX PASS) → docs/match-kit.md (moved Nov 22).
+- THE PROOF TREE (`jw` + `hr` + `ff`, ONE shared copy — `core/proof.js`): never trusts what the HOST writes → docs/match-kit.md (moved Dec 9).
 - THE FIX PASS (Nov 22): THE ROOM LIST IS CLOSED (`rooms/.read` false) · THE ERROR BOUNDARY (`ui/game-broke.js`) · the server's housekeeping claims its window (`api/_lib/due.js`) → docs/data-model.md (moved Nov 25).
-- HOST TRUST: a host-graded game's result is checked against the players' OWN data (PRISM `prismVerify`, OVERCLOCK `regrade.js`); THE REPORT LOCK; A LIVE PROVEN RUN IS NEVER TAKEN AWAY BY THE HOST (`screen.holdsRun` · THE RUN HOLD) → docs/match-kit.md (moved Nov 25).
+- HOST TRUST: a host-graded result is checked against the players' OWN data; A LIVE PROVEN RUN IS NEVER TAKEN AWAY BY THE HOST → docs/match-kit.md (moved Dec 9).
 - ITEM NAMES ONLY TO OWNERS · THE ADD-ME LINK (a server-made `flink/` code) + STATS · THE OWNER'S NAME TAG (`ui/owner-tag.js` — OWNER-ONLY lists, never a public screen) → docs/profiles.md (moved Nov 25).
 - SECOND ACCOUNTS + DON'T COUNT (owner-only; `nocount/{pid}` applied AT READ) · S8 (`profiles/{pid}` readable by its owner + a ROOM-MATE only; a stranger named by the BOARD ID, never a pid) → docs/profiles.md (moved Nov 25).
 - FRIENDS: `pfr/{pid}` server-written + server-read (`core/friends.js#friendStep`); PASSKEYS (`api/_lib/passkeys.js`, the RESTORE KEY stays the fallback) → docs/profiles.md (moved).
@@ -154,34 +154,25 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - THE GIFT CARDS: 1-of-1, given ONLY by the owner's `/admin → GIFTS`; the DEV cards the owner's only (`js/core/dev-cards.js`); a MEMBER Nº is server-only.
 - A pass that edits a lab item's art bumps `js/vault/catalog.js#LAB_V` + writes its line in `api/_lib/lab-text.js#LAB_CHANGES`.
 - An unknown path gets THE WRONG DOOR (`404.html` — keep vercel.json free of rewrites).
-- THE DAY PAINT (a sign's day face is PAINT) · THE PAGE'S CLOCK · NEVER A GAME TWICE AS A SIGN · THE LED BILLBOARD EXCEPTION · THE BOOT HEADERS (a boot module's long history: `docs/harbor/boot-headers.md`) → docs/harbor.md (moved Nov 25).
+- THE DAY PAINT · THE PAGE'S CLOCK · NEVER A GAME TWICE AS A SIGN · THE LED BILLBOARD EXCEPTION · THE BOOT HEADERS → docs/harbor.md (moved Dec 9).
 - THE LAB FEEDS EVERY PASS: every pass runs scripts/lab-export.mjs <live> at its START and builds the open FIX marks (bump LAB_V + its LAB_CHANGES line) — rebuilt items show under CHANGED for the owner's re-mark → docs/vault.md.
 
 **The dailies** (→ docs/progression.md, docs/password.md, docs/coastclear.md; the full rule lines: docs/progression.md "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)")
-- A daily = its cartridge + ONE row in `config.js#DAILIES` (PLUG-AND-PLAY); THE SERVER JUDGES every guess (answers + THE DAILY SECRET only in the database); DAILY BEST · THE TICKET · A RUN KEEPS ITS OWN DAY · THE GO-LIVE SWITCH + THE SCHEDULED GO-LIVE · THE SHARE CARDS · EVERYONE ON SCORES → docs/progression.md.
-- THIS WEEK + THE CHAMPION: the week's truth = `pstats/dp/w` (BEST 5 DAYS, `core/weekly.js`); the public record = `progress/champion/pub`; every daily's end = SHARE + BACK TO THE DAILIES; THE RELEASE of a held day = the FINISH's own writers → docs/progression.md (moved Dec 3).
-- THE GAUNTLET = what the player reads for THE SWEEP (every live daily in a day); code + stored names keep `sweep`. THE BIG FIVE: 5+ dailies finished → SHARE TODAY is TEXT ONLY (ONE ink table: `ticket-art.js#TICKET_INK`); a row's `liveFrom` = THE SCHEDULED GO-LIVE IN CODE → docs/progression.md (moved Nov 25).
+- A daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess (answers + THE DAILY SECRET only in the database); THIS WEEK + THE CHAMPION · THE GAUNTLET (= `sweep` in code) · THE BIG FIVE → docs/progression.md (moved Dec 9).
 
-**The games** (read the game's doc before a pass on it; each game's full rule lines: its doc, "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)")
-- OVERCLOCK: its timings are the owner's (THE FIRST-TIME RULES CARD the one exception), NO SIDEWAYS SCROLL, right / wrong never ✓ / ✕, the pools are BUILT; ONE BOARD: BEST QUICK RUN (ROOM matches, 2+ verified players) → docs/overclock.md (moved Dec 3).
-- PRISM DROP: never "Tetris" / "tetromino" / "T-spin", THE ANTI-CHEAT RULES, ONE definition per SKIN; THE DROP (the daily) → docs/prism.md.
-- HOLD'EM: the engine PURE + DETERMINISTIC, THE SERVER IS THE DEALER, PLAY CHIPS ONLY, the portrait untouched → docs/holdem.md.
-- JAYWALK: the rules PURE + CROSS-ENGINE SAFE, a result = THE REPLAY; v1 + v2 FROZEN, v3 = ENDLESS (THE CEILING 30:00, THE FAR LINE); a season / a time of day = a VIEW; SMOOTHNESS · THE STILL-SCREEN RULE · THE BLEND RULE · LAST MILE · THE TAP QUEUE · THE HOLD + THE COPYCAT → docs/jaywalk.md (moved Dec 3).
-- HIGH RISE: ENDLESS in every mode (THE CEILING 1,500; the daily's DAY LINE); the rules PURE + INTEGERS ONLY, a result = THE REPLAY; THE LAG RULES (ZERO GARBAGE IN PLAY); THE CONTROLLER = ONE wiring; THE AUDIO HOLD only RECORDS itself · THE HOLD + THE COPYCAT → docs/highrise.md (moved Dec 3).
-- FREEFALL: ENDLESS in every mode (no set named = `classic`); a result = THE REPLAY (`ff`); THE HOLD (paid XP; the rest waits on /admin's HELD LIST); THE HELD WINNER + A RUN ALONE IN A ROOM (all 3 proof games); THE DAILY = three HELD RUNS in LEGS → docs/freefall.md (moved Dec 3).
-- LIGHTS OUT (not in GAMES): DETERMINISTIC LOCKSTEP (only inputs travel); the engine PURE + INTEGERS ONLY, ZERO GARBAGE, every RULE + CARD a seeded test; THE CONFIRMED WORLD; THE FEEL RULE + ROLLBACK (on top of the gate, never instead); THE MODELS are a VIEW → docs/lightsout.md (moved Dec 3).
-- LIGHTS OUT P6: SOLO NEVER WAITS ON THE NETWORK (a one-seat run plays on the phone, its log uploads behind it); THE WORLD is a VIEW — THE LOOK RIDES IN THE SEED, every MOMENT is read off the STATE (`look.js`); THE BLOOM PASS DRAWS TWINS; a 3D speed check launches Chromium WITH THE GPU FLAGS → docs/lightsout.md "THE WORLD".
-- LIGHTS OUT P7 — THE FEEL RULE: THE INPUT STAYS ONE BYTE (64 directions × 3 speeds; a half's byte keeps the last move); a tick's byte = THE THUMB'S INTEGRAL (`feel.js#createThumb` — the drawn trooper never slides back); the body faces the thumb, the gun the aim; THE CAMERA FOLLOWS; every old way = a lab switch → docs/lightsout.md "THE FEEL RULE".
-- SIDEWAYS (LIVE since Dec 6): the engine PURE + INTEGERS ONLY (rule set v9 = v8's rules + THE CURVE KEEPS CLIMBING + THE THUMB ON THE PHONE; ONLY v9 RANKS on `sideways-v7`; a match v9 only); THE HOLD = 600+ corners only (a held row keeps its win; THE SIGNATURE logged, never held); PLAYED = 2+ corners + 4+ changes; TRAFFIC = ONE RIGID SEEDED PATTERN a stage; HOT STREAK = LOOK + SOUND ONLY; a result = THE REPLAY (`sw`); a LOST CONTEXT = a WHOLE rebuild; its OWN music → docs/sideways.md (moved Dec 9 — FIX A).
+**The games** (read the game's doc before a pass on it; each game's full rule lines: its doc, "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)" + "(moved Dec 9 …)")
+- OVERCLOCK: its timings are the owner's; right / wrong never ✓ / ✕ · PRISM DROP: never "Tetris" / "tetromino" / "T-spin" · HOLD'EM: THE SERVER IS THE DEALER, PLAY CHIPS ONLY.
+- JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY (`jw` · `hr` · `ff` · `sw`); their ceilings, holds, rule sets + music → each doc.
+- LIGHTS OUT (not in GAMES): DETERMINISTIC LOCKSTEP (only inputs travel) — P6 + P7's rules (THE WORLD, THE FEEL RULE) → docs/lightsout.md.
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))
 - NEVER THE LIVE SITE: tests + repros on the emulators (`kit/live-guard.mjs`; `LIVE=1` on purpose only).
 - A RED /api CASE THAT STOPS THE CLOUD JOB IS FIXED FIRST, before any other pass — never by loosening a check (Dec 2) → docs/games/plan.md.
-- THE QUIET COUNTS (CITY A): expected noise is COUNTED, never a row — `errlog.js#countQuiet` → `/api/log` → `logstats/{kind}`, ONE list (`core/quiet-kinds.js`); a page iOS killed reports itself (kind `killed`) → docs/testing.md (moved Nov 25).
+- THE QUIET COUNTS (CITY A): expected noise is COUNTED, never a row — `errlog.js#countQuiet`, ONE list (`core/quiet-kinds.js`) → docs/testing.md (moved Dec 9).
 - THE RULES-LAG: every write through `firebase.js#write`; a rules change fails `tests/rules-live.test.mjs` until its ack names it, and the pass
   summary's FIRST line says RE-PUBLISH + how; a feature on a new rule keeps a fallback that works on the old one.
 - THE EDGE CACHE is live (one copy per deploy); THE FROZEN SONGS OUT OF DEPLOYS (`.vercelignore`); a pass's screenshots go to `Downloads\NEON\<pass>\`, NEVER the repo (`tests/repo-growth.test.mjs`: LEGACY or a named REFERENCE).
-- ONE DEPLOY AT A TIME: a phone never runs two deploys' code — `sw.js` pins every page to its build (lazy chunks too; gone → ONE reload, only at a RETURN — never mid-tap, mid-match or with a pop-up open — logged to /admin) → docs/harbor.md "ONE DEPLOY AT A TIME".
+- ONE DEPLOY AT A TIME: `sw.js` pins every page to its build (lazy chunks too; gone → ONE reload, only at a RETURN) → docs/harbor.md (moved Dec 9).
 - THE NIGHTLY BACKUP (CITY E): every top-level node is DURABLE, LIVE or SECRET (`api/_lib/backup.js` — `tests/backup.test.mjs`); never a backup file / the token in this repo → docs/backup.md.
 - THE CARRY (CITY A): `node scripts/build-file-hashes.mjs` after ANY change under js/ css/ assets/ data/; THE FIRST-VISIT BUNDLE is BUILT AT DEPLOY (never committed) → docs/harbor.md (moved Dec 3).
 
@@ -251,7 +242,7 @@ Rules of thumb: a player writes only under their own uid; anything secret lives 
 - THE IDLE CUTOFF · LEAVING + MUTED: THE CUT IN ONE ORDER · MUTED = NOTHING RUNS · THE THREE-WAY BUTTON + THE SESSION BY STATE (`audio/sound-state.js`) → docs/audio.md "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)".
 - MUSIC OFF = HEAR THE HARBOR: ONE row of THE SOUND TABLE (`sound-state.js`) applied whole on every change (`engine.js#applySound`); ALL OFF = nothing runs → docs/audio.md (moved Nov 25).
 - AN EFFECT ASKS `isUnlocked()`, NEVER THE CONTEXT's STATE (CITY PART 1 — the sweep; `tests/podcast-sweep.test.mjs` allows `running` only in the music / clock files) → docs/audio.md.
-- THE AUDIO FIXES (Nov 25): `onUnlock` is ONE-SHOT; a game's sounds use `audio/sfx-kit.js` (`lateGate` · `decodeOnce` · `leadIn`); THE LEAVE CUT ORDER (`onLeaveCut(fn(left, why, late))`: direct at once, routed after the ramp); no failed load kept; THE SONG CAP (`sw.js`) → docs/audio.md.
+- THE AUDIO FIXES (Nov 25): `onUnlock` ONE-SHOT · `audio/sfx-kit.js` · THE LEAVE CUT ORDER · THE SONG CAP → docs/audio.md (moved Dec 9).
 - New songs: `scripts/add-city2-music.py` (City 2.0) — bump `music.js#REV` when replacing a file; never change a song element's playbackRate.
 
 ## Design system (the full text: docs/title.md (moved) + "THE SHELL")
@@ -272,6 +263,7 @@ the rules file + its cases → the E2E → three sizes, three refine passes.
 ## Testing (the short version; every suite + flag: `docs/testing.md` (moved))
 - **YOUR OWN SERVERS:** every pass starts its OWN fresh emulators + `scripts/serve.mjs --emu` (a leftover stopped first) and STOPS every server
   it started as its LAST step (the summary says so).
+- **NO SILENT WAITS (Dec 9):** every long run gets its own timeout + its own log file (never piped into `head`), never behind a wrapper that waits on a background server; stop every server you start before the next suite; 30 min past its expected time → stop it by PID, name it, move on.
 - **THE BUILD MACHINE IS THE MINI PC** (Beelink SER8, 32 GB, Java): before EVERY final push run LOCALLY the unit suite, the rules + `/api` tests
   (when touched), the smoke test, the game's own E2E AND the harbor GROUPS the pass touches, with nothing else busy.
 - **THE LOCAL TESTING RULE (Ben, Nov 14 — while the repo is PUBLIC):** the FULL `e2e-harbor` suite runs in the CLOUD on the tagged push, NOT

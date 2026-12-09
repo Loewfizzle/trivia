@@ -1190,3 +1190,12 @@ The network has (delay − 1) × 50 ms for a chunk's first tick. Modelled lines 
 
 ## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - LIGHTS OUT (P4 — not in GAMES): DETERMINISTIC LOCKSTEP — only inputs travel (`lo/{match}`); the engine PURE + INTEGERS ONLY, ZERO GARBAGE in a tick; every RULE in it with a seeded test (P4: a gun / card pick = an input byte; AWAY only from the lockstep — THE DROP-OUT RULE); THE CONFIRMED WORLD runs a tick only when every seat's slot is IN THE DATABASE (own chunks too) — hashes, IDLE / WAKE, the server's replay read ONLY it; THE FEEL RULE: the own trooper answers the next frame (`feel.js`, view-only) + ROLLBACK = the picture's world run ahead on guesses inside a window (`lockstep.js#predict`) — on top of the gate, never instead; THE MODELS (P3) are a VIEW — the packer's files only, ONE draw a kind (pose-texture instancing), THE SWARMER NEVER STANDS UP → docs/lightsout.md.
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- LIGHTS OUT (not in GAMES): DETERMINISTIC LOCKSTEP (only inputs travel); the engine PURE + INTEGERS ONLY, ZERO GARBAGE, every RULE + CARD a seeded test; THE CONFIRMED WORLD; THE FEEL RULE + ROLLBACK (on top of the gate, never instead); THE MODELS are a VIEW → docs/lightsout.md (moved Dec 3).
+- LIGHTS OUT P6: SOLO NEVER WAITS ON THE NETWORK (a one-seat run plays on the phone, its log uploads behind it); THE WORLD is a VIEW — THE LOOK RIDES IN THE SEED, every MOMENT is read off the STATE (`look.js`); THE BLOOM PASS DRAWS TWINS; a 3D speed check launches Chromium WITH THE GPU FLAGS → docs/lightsout.md "THE WORLD".
+- LIGHTS OUT P7 — THE FEEL RULE: THE INPUT STAYS ONE BYTE (64 directions × 3 speeds; a half's byte keeps the last move); a tick's byte = THE THUMB'S INTEGRAL (`feel.js#createThumb` — the drawn trooper never slides back); the body faces the thumb, the gun the aim; THE CAMERA FOLLOWS; every old way = a lab switch → docs/lightsout.md "THE FEEL RULE".
+(the doc table's row)
+| `docs/lightsout.md` | **LIGHTS OUT** (NOT a game yet — P1 – P7: the engine, THE RULES + THE DECK, the lockstep net `lo/{match}`, rollback, the server replay, THE SIM, THE WORLD (the rooftop, day + night), P7 FEEL, /lightsout-lab) |

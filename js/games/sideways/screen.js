@@ -14,7 +14,7 @@ import { createFinal } from '../../ui/final.js';
 import { backToLobby } from '../../host.js';
 import { seedOf, gameStandings, endWords } from './logic.js';
 import { CLOCK, START_LEAD_MS, START_LATE_MS, HOLDS_MAX, HOLD_MAX_MS, RULES, finalCount, packRange, eventsOf, chunkTimes } from './proof.js';
-import { SRV_BEST_KEY, BEST_KEY, BEST_M_KEY, cleanBest, learnRun } from './lines.js';
+import { BOARD, SRV_BEST_KEY, BEST_KEY, BEST_M_KEY, cleanBest, learnRun } from './lines.js';
 import { endLogo, warmLogo } from './endscreen.js';
 import { setShareExtra, setRunNote } from './final.js';
 import { createStage } from './stage.js';
@@ -333,6 +333,16 @@ export function createView() {
   const lateMine = g => !!outSrv && mine(g) && g.endAt > 0 && outSrv > g.endAt;
   const podiumGame = g => (liveWait.waited() || lateMine(g) ? scoredNow(g) : g);
   function endMatch(r) { if (!outRes) { outRes = r; outAt = performance.now(); if (!outSrv) outSrv = serverNow(); } sync(); }
+  /** FIX B — Group 3: THE ACCOUNT's best (THE BOARD's own row for this player — /api profile `table`, JAYWALK's) → the server's word on this
+   *  phone (SRV_BEST_KEY) → the stage reads it again. Polish: no profile / offline = the phone's own (nothing breaks) */
+  function askBest() {
+    lazyImport(import('../../profile/api.js'), '../../profile/api.js').then(A => A.api('profile', { action: 'table', b: BOARD })).then(d => {
+      const me = ((d && d.rows) || []).find(r => r && r.me), v = cleanBest(me && me.v);
+      if (!v || gone || v === cleanBest(ls.get(SRV_BEST_KEY))) return;
+      ls.set(SRV_BEST_KEY, v);
+      if (S && S.refreshBest) S.refreshBest();
+    }).catch(() => {});
+  }
   function showFinal(g) {
     clearTimeout(finalTimer);
     if (callEl) { callEl.remove(); callEl = null; }
@@ -390,8 +400,10 @@ export function createView() {
     onFrame: () => { if (proven) W.flush(false); },
     onHide: held => { if (S && started && S.state() !== 'end') { if (held) { holdSrv = serverNow(); pauseWhy = 'pause'; holdN = finalCount(S.run(), S.holdTicks()); } flush(held || isMatch ? 'now' : true); } },   // (FIX A — S3: a match's hidden phone sends NOW)
     onOut: over, onEnd: r => (isMatch ? endMatch(r) : end(r)),
-    // YOUR BEST: the SERVER's (the best it last told this phone); while counting is OFF, this phone's test-page best + its own gold line
-    best: { read: () => ({ corners: cleanBest(ls.get(SRV_BEST_KEY)) || cleanBest(ls.get(BEST_KEY)), metres: cleanBest(ls.get(BEST_M_KEY)) }), write: (c, m) => { ls.set(BEST_M_KEY, m); } },
+    // YOUR BEST: the SERVER's (THE BOARD's best for this account — FIX B Group 3: asked for at the mount, so any phone shows it) → the gold
+    // line at that CORNER COUNT (stage.js#bestFind); no account best known (no profile, never answered, offline on a new phone) → this
+    // phone's own best distance as before (the fallback)
+    best: { read: () => { const srv = cleanBest(ls.get(SRV_BEST_KEY)); return srv ? { corners: srv, metres: 0, by: 'corners' } : { corners: cleanBest(ls.get(BEST_KEY)), metres: cleanBest(ls.get(BEST_M_KEY)) }; }, write: (c, m) => { ls.set(BEST_M_KEY, m); } },
   });
   return {
     mount(el, state) {
@@ -406,6 +418,7 @@ export function createView() {
       if (TEST) globalThis.__swGame = { stage: S, writer: () => W.state(), state: () => ({ matchId, go, proven, spent, started, wroteE, whyNot, final: !!final, last: lastR, isMatch, haveGo, seed: mSeed, playAt: mPlayAt, adopted, lateGo, missed, stranded, holds: holdsRun(), watching: S ? S.watching() : '', follow: followUid, call: !!callEl, callLine, out: !!outRes, hud: S ? S.matchState() : null }) };
       if (isMatch) { S.setMatch(true); pumpIv = setInterval(pumpMatch, 100); }
       sync();
+      askBest();
     },
     holdsRun,
     update(state) { st = state; sync(); },

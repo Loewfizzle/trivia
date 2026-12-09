@@ -1363,3 +1363,8 @@ carries the phone's ESTIMATE of the server's time, a round trip early: read as s
 
 ## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - HIGH RISE: ENDLESS in every mode (Dec 1 — the `endless` row: no finish, no clock; THE CEILING 1,500; the daily's DAY LINE `held.js#dayRules`); the rules PURE + INTEGERS ONLY, a result = THE REPLAY; THE LAG RULES (ZERO GARBAGE IN PLAY); THE CONTROLLER = ONE wiring (`stage.js`); THE AUDIO HOLD (`engine.js#holdAwake`) only RECORDS itself · THE HOLD + THE COPYCAT (the server's: `highrise/hold.js` · `copycat.js`) → docs/highrise.md (moved Nov 25).
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- HIGH RISE: ENDLESS in every mode (THE CEILING 1,500; the daily's DAY LINE); the rules PURE + INTEGERS ONLY, a result = THE REPLAY; THE LAG RULES (ZERO GARBAGE IN PLAY); THE CONTROLLER = ONE wiring; THE AUDIO HOLD only RECORDS itself · THE HOLD + THE COPYCAT → docs/highrise.md (moved Dec 3).

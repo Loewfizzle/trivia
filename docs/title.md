@@ -1097,3 +1097,8 @@ The history below:
 XP · DAILIES · JAYWALK · HIGH RISE · FREEFALL · OVERCLOCK · PRISM DROP · HOLD'EM (`js/board/view.js#TABS`) — where the action is first, the quiet games at the end of the
 sideways row; the opening tab is unchanged (XP / the deep link). A future game's tab goes after FREEFALL until the owner says otherwise. Nowhere else lists these tabs
 (STATS / /admin's stats rows are by period; the title's preview has no tabs; /board draws the same view).
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- THE TAP WATCH (`ui/tapwatch.js`): EVERY TAP ACTS on its press + lift (`data-press` + `PRESS_IMPLICIT`); a Safari-gesture control = `data-gesture`, acted in the lift; never re-render under a finger; a fling-stop never acts; `:hover` only in `@media (hover: hover)` → docs/title.md.

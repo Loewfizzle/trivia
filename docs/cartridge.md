@@ -549,3 +549,9 @@ SIDEWAYS P4B on — its pad wired in its stage, the kit's HOLD channel).
 An optional export beside `shareRun`: the podium's SHARE card BUILT BEFORE THE TAP. `ui/final.js` calls it on an idle moment 1.5 s into the podium (only where
 SHARE shows); the kit does the rest (`kit/share-run.js#warmRunCard` — one card kept, by what it shows; `shareRunCard` at the tap sends it at once, YOUR CARD the
 fallback). PRISM DROP + OVERCLOCK use it; a cartridge that warms its own body's card needs none. `tests/integration/share-tap.mjs` proves the tap.
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- A game's podium sound = `OWN_VICTORY_SOUND` (its body plays its own) or the console's victory playlist (`FINAL_MUSIC` only in two frozen games); THE GAME LOOK = `body[data-look]` (`kit/look.js`) — games read it LIVE, no switch of their own.
+- A cartridge's module graph is preloaded (`js/games/preload.js` + the GENERATED `preload-graph.js` — `node scripts/build-preload-graph.mjs` after a game's imports change); THE PER-GAME BUDGET (`tests/integration/game-budget.json`) counts THE GAME ALONE; THE BOOT's numbers → docs/cartridge.md (moved Nov 25).

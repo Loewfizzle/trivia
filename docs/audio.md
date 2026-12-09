@@ -2358,3 +2358,8 @@ player (`js/games/sideways/drive-music.js`): ONE AudioBuffer voice looping a PAD
 own tail / head either side — no MP3 gap whatever the decoder keeps), plugged into `music.js#musicInput()` (the shared low-pass → the MUSIC
 bus, so MUSIC ON / HEAR THE HARBOR / ALL OFF + the volume apply), the dips through its own hands (the party songs' `onMusicDuck` way), MUSIC
 OFF / muted = nothing fetched, decoded or played; decoded off the run, mono 32 kHz (12 MB for 96 s). docs/sideways.md "PASS 5B" → THE MUSIC.
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- THE AUDIO FIXES (Nov 25): `onUnlock` is ONE-SHOT; a game's sounds use `audio/sfx-kit.js` (`lateGate` · `decodeOnce` · `leadIn`); THE LEAVE CUT ORDER (`onLeaveCut(fn(left, why, late))`: direct at once, routed after the ramp); no failed load kept; THE SONG CAP (`sw.js`) → docs/audio.md.

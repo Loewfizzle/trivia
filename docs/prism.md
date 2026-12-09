@@ -875,3 +875,8 @@ REPORT LOCK (rules): `prism/{match}` never deleted while it is the room's game o
 
   Found + fixed: CRAYON's crumbs were 5 canvas calls each (0.56 % → 0.03 % dropped at tier 3, 7 + 9 runs); a phone PLAYING crayon computed the scribble's noise in its
   first clear's frame (25–32 ms) — `skins.js` `moments` warms it in idle slices, again when the cell size changes. The tier pin: the hook's `setTier` holds.
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — SIDEWAYS FIX B, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- PRISM DROP: never "Tetris" / "tetromino" / "T-spin", THE ANTI-CHEAT RULES, ONE definition per SKIN; THE DROP (the daily) → docs/prism.md.
