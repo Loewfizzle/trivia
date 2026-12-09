@@ -1363,3 +1363,13 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - **THE FIX PASS (Opus) follows from its list** (MUST · SHOULD · NICE, each with What · Where · Reproduce · Fix · Size).
 - **The known questions it confirms or clears:** (1) THE HOLD (≥ half the corners PERFECT) against honest strong players — the owner's own runs 18 / 37 + 16 / 35, a friend's 142 never on the board · (2) THE DIFFICULTY for a real thumb (friends: "too easy" — 69, 142) · (3) the DAY look (the road reads flat / grey) · (4) the corner HUD on every stage, both looks · (5) the end screen = FREEFALL's, no scrolling · (6) the music + camera feel · (7) anything that pays or ranks a score the phone didn't show.
 - The pass: `docs/games/passes/sideways-review.md`; the shots + sheets: `Downloads\NEON\sideways-review\`.
+
+## SIDEWAYS — FIX A, THE RULES (Dec 9)
+- **From THE REVIEW** (`docs/games/passes/sideways-review.md`): M1 · M2 · S1 · S10 · S8 · S3 · S5 · S6 · S7 · S9 · S16 · S17 · S19. The pass: `docs/games/passes/sideways-fixa.md`.
+- **THE REVIEW's owner calls:**
+  1. **THE HOLD** — "50 % PERFECT from 30 corners" goes NOW (600+ corners in one run stays). A held SIDEWAYS row NEVER loses a match win (the replay's order stands: `heldWinners` / `passNight` skip SIDEWAYS). The judge LOGS the script's signature (ACE-AGREE / ACE-WANT — the review's M1 (b)) on every judged run of 40+ corners for a week — NO enforcement yet. The owner releases the held list on /admin.
+  2. **THE DIFFICULTY** keeps climbing past stage 9 + stage 2's GEAR UP softer (+4.0 → +3.0 m/s) = **rule set v9**. NO board reset now — one fresh board comes after THE COP CHASE (+ maybe JUMPS), so the board resets once; but from this pass ONLY v9 runs RANK (existing rows stay; a phone can't claim v7 / v8 to rank — the review's S10).
+  3. **The day look:** no mock; the review's order (FIX B).
+  4. **No victory sting on the SOLO end screen** (FIX B).
+  6. **PLAYED = 2+ corners AND 4+ input changes** (the review's M2 floor).
+- **Next:** FIX B (the look: M3 the HUD collision · S2 the day look · S4 · S11 · S12 · S13 · S14 · S15 · S20 · the solo sting · YOUR BEST from the ACCOUNT's best, not per device) · then THE COP CHASE (+ maybe JUMPS) with one fresh board.
