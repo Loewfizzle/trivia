@@ -125,10 +125,19 @@ try {
   await dbPut('testSidewaysCounts', false);
   await sleep(1500);
   const before5 = await snap(pid);
+  // (FIX B — YOUR BEST FROM THE ACCOUNT: this phone forgets the server's last word — a NEW PHONE — and the next mount asks THE BOARD itself)
+  await P.ev("localStorage.removeItem('sw:best7')");
   await P.ev("(() => { const b = document.querySelector('.sw-final .final-bar') || [...document.querySelectorAll('.sw-final button')].find(x => /PLAY AGAIN/.test(x.textContent)); b.click(); })()");
   ok(await P.waitFor(`${S}.game && ${S}.game.matchId !== '${g.m}' && ${S}.game.phase === 'play' && ${ST}.state() === 'ready'`, 30000), 'PLAY AGAIN → a NEW match, back on the title (the stage kept warm)');
+  {
+    const firstC = typeof res !== 'undefined' && res ? res.corners : 0;
+    const got = await P.waitFor(`(() => { const b = ${ST}.best(); return b.by === 'corners' && b.corners === ${firstC}; })()`, 20000);
+    const b = await P.ev(`${ST}.best()`);
+    ok(!firstC || got, `YOUR BEST FROM THE ACCOUNT (FIX B): a phone with no memory of it asks THE BOARD at the mount → the gold line by CORNERS at ${b.corners} (by ${b.by}; the first run's ${firstC})`);
+  }
   await P.ev(`${ST}.start()`);
   ok(await P.waitFor(`${ST}.state() === 'end'`, 240000) && await toFinal(P), 'THE KILL SWITCH OFF: the second run → its podium');
+  { const b = await P.ev(`${ST}.best()`), r2 = await P.ev(`${ST}.result()`); ok(b.by !== 'corners' || b.corners < 1 || r2.corners <= b.corners || b.line > 0, r2.corners > b.corners ? `… a run past the account's best laid its line on the road (sample ${b.line}; ${r2.corners} corners against ${b.corners})` : `… the second run stopped short of the account's best (${r2.corners} against ${b.corners}) — no line to pass, nothing to check`); }
   const res2 = await P.ev(`${ST}.result()`);
   if (res2.corners > 0) {
     ok(await P.waitFor("/^WOULD (NOT )?COUNT/.test(document.querySelector('.sw-fin .sw-ec-would').textContent)", 25000), 'the server\'s answer arrives: the would-be line');

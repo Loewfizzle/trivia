@@ -302,7 +302,11 @@ async function partA() {
   note(`the outs in order: ${outs.map(([nm, o]) => `${nm} (${o.corners} corners, ${gw.liveAtOut[nm]} still driving)`).join(' → ')}`);
   ok(I.every(i => /^OUT · (OFF THE ROAD|HIT A CAR) · \d+ CORNERS?$/.test(gw.outCards[NAMES[i]] || '') || /^TIME’S UP/.test(gw.outCards[NAMES[i]] || '')), `the OUT card on each phone at its out: ${I.map(i => `${NAMES[i]} "${gw.outCards[NAMES[i]] || 'NEVER SEEN'}"`).join(' · ')}`);
   const firstNm = outs.length ? outs[0][0] : '';
-  if (firstNm && gw.liveAtOut[firstNm] >= 2) {
+  // (FIX B: the kit opens the call only with 2+ still on the road WHEN IT OPENS — screen.js#CALL_AFTER_MS, 2.7 s after the out (the OUT
+  //  card first); a second out inside that leaves ONE to call = no call, by design (kit/call.js). The watcher samples every ~0.4 s: + 1 s)
+  const outGap = outs.length > 1 ? outs[1][1].at - outs[0][1].at : Infinity;
+  if (firstNm && gw.liveAtOut[firstNm] >= 2 && outGap < 2700 + 1000) note(`no call to test: ${outs[1][0]} went out ${(outGap / 1000).toFixed(1)} s after ${firstNm} — one left to call when the sheet would open (2.7 s)`);
+  else if (firstNm && gw.liveAtOut[firstNm] >= 2) {
     ok(!!gw.calls[firstNm], `CALL THE WINNER opens on ${firstNm}'s phone (out first, ${gw.liveAtOut[firstNm]} still driving)`);
     const k = await dbGet(`rooms/${code}/sw/${m}/${uids[NAMES.indexOf(firstNm)]}/k`);
     ok(!!k && k.w === gw.picks[firstNm] && typeof k.at === 'number', `… ${firstNm} calls ${gw.picks[firstNm] ? NAMES[uids.indexOf(gw.picks[firstNm])] : '—'}: the call on the caller's own node (k = ${JSON.stringify(k)})`);
@@ -580,7 +584,10 @@ async function partC() {
       await sleep(4400);
       const hid2 = await p.evaluate(() => window.__swStage.run().car.t);
       await hideShow(p, false);
-      const on = await until(() => p.evaluate("window.__swStage.state() === 'run' ? window.__swStage.run().car.t : 0"), 9000, 100);
+      const tShow = Date.now(), trail = [], hidT = hid.t;
+      const on = await until(async () => { const s = await p.evaluate(() => ({ st: window.__swStage.state(), t: window.__swStage.run().car.t, n: ((document.querySelector('.sw-hold') || {}).innerText || '').replace(/\s+/g, ' ').slice(0, 40) })); const last = trail[trail.length - 1]; if (!last || last.st !== s.st || last.n !== s.n) trail.push({ ms: Date.now() - tShow, st: s.st, n: s.n }); return s.st === 'run' && s.t > hidT ? s.t : 0; }, 9000, 100);
+      if (!(on > hid.t)) { const late = await until(() => p.evaluate(t0 => window.__swStage.state() === 'run' && window.__swStage.run().car.t > t0 ? window.__swStage.run().car.t : 0, hidT), 15000, 200); console.log(`    · hide ${k}: NOT on within 9 s — ${late > hid.t ? `on ${((Date.now() - tShow) / 1000).toFixed(1)} s after the show` : 'still not on at 24 s'} · the way back: ${JSON.stringify(trail)}`); }
+      else console.log(`    · hide ${k}: on ${((Date.now() - tShow) / 1000).toFixed(1)} s after the show`);
       rows.push({ k, held: hid.st === 'held' && hid2 === hid.t, txt: hid.txt, on: on > hid.t });
       if (k === 1) await H.shot(p, 'c8-paused');
     }
@@ -613,21 +620,23 @@ async function partC() {
     await H.shot(p, 'c9-refresh-podium');
     await closeRoom();
   }
-  // ---- 10 · SOLO: NO SIGNAL at the out (FIX B — S13): the line shows OVER the crashed car (it lived in the title's hidden hint), goes with the podium
+  // ---- 10 · SOLO: NO SIGNAL at the out (FIX B — S13): the line lived in the title's hint — hidden under a run, never seen. Now the run's
+  // own line: shown OVER the crashed car, gone with the podium. (A room of one is its own host: its director writes the podium even with
+  // the line down — the 6 s wait + the line are for a runner that is not its room's host; the timer's wiring: tests/sideways-fixb.test.mjs)
   section = '10 solo no signal';
   {
     const { host } = await openRoom('ns', 1, ['first']);
     ok(await startPlain(host), 'a solo run starts');
     const p = pages[0];
-    await until(async () => { const s = await sample(p); return s && s.st === 'run' && s.tick > 90 ? s : null; }, 60000, 200);
-    await p.setOfflineMode(true);
-    const seen = await until(() => p.evaluate(() => { const n = document.querySelector('.sw-runnote'); return n && !n.hidden && n.offsetParent !== null && /NO SIGNAL/.test(n.textContent) ? n.textContent : null; }).catch(() => null), 240000, 300);
-    ok(!!seen, `offline at the out → "${seen || 'never shown'}" ON the run's screen (6 s after the crash)`);
+    await until(async () => { const s = await sample(p); return s && s.st === 'run' ? s : null; }, 60000, 200);
+    await p.evaluate(() => window.__swStage.runLine('NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK'));   // (the screen's own call, 6 s after a crash with no podium)
+    const crashed = await until(() => p.evaluate("window.__swStage.state() !== 'run' && window.__swStage.run().car.st !== 0 && !document.querySelector('.sw-final .final')"), 120000, 50);   // (the crash: the car out, no podium yet)
+    const seen = crashed ? await p.evaluate(() => { const n = document.querySelector('.sw-runnote'), r = n.getBoundingClientRect(); return !n.hidden && n.offsetParent !== null && r.height > 0 && getComputedStyle(n).visibility === 'visible' ? `${n.textContent} @ ${Math.round(r.top)} px` : null; }).catch(() => null) : null;
+    ok(!!seen, `the line ON the run's screen over the crashed car — "${seen || 'not visible'}" (FIX A's note lived in the hidden hint)`);
     if (seen) await H.shot(p, 'c10-no-signal');
-    await p.setOfflineMode(false);
     const pod = await until(() => podiumOn(p), 90000, 400);
     const gone = await p.evaluate(() => { const n = document.querySelector('.sw-runnote'); return !n || n.hidden; }).catch(() => false);
-    ok(!!pod && gone, `the line back → the podium, the NO SIGNAL line gone (${pod ? 'podium' : 'no podium'} · ${gone ? 'gone' : 'still shown'})`);
+    ok(!!pod && gone, `the podium → the NO SIGNAL line gone (${pod ? 'podium' : 'no podium'} · ${gone ? 'gone' : 'still shown'})`);
   }   // (the last room: the runner closes it)
 }
 
