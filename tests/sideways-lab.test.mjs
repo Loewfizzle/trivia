@@ -81,11 +81,16 @@ test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-pass
   const lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), css = read('css/sideways-lab.css');
   assert.match(lab, /stage\.addEventListener\('pointerdown', e => \{ e\.preventDefault\(\); thumbDown\(e\); press\(e\);/);
   assert.match(lab, /stage\.addEventListener\('pointerup', lift, \{ passive: false, signal: sig\.signal \}\);/); assert.match(lab, /stage\.addEventListener\('pointercancel', lift, \{ passive: false, signal: sig\.signal \}\);/);
-  assert.match(lab, /for \(const n of \['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(n, e => e\.preventDefault\(\), \{ passive: false, signal: sig\.signal \}\);/);
+  assert.match(lab, /for \(const n of \['touchmove', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(n, e => e\.preventDefault\(\), \{ passive: false, signal: sig\.signal \}\);/);
+  // 7A — THE GHOST THUMB: the touch events reconcile with the glass (+ still prevented); a lost capture = a lift
+  assert.match(lab, /for \(const n of \['touchstart', 'touchend', 'touchcancel'\]\) stage\.addEventListener\(n, e => \{ e\.preventDefault\(\); glass\(e\.touches, n === 'touchstart' \? e\.changedTouches : null\); \}, \{ passive: false, signal: sig\.signal \}\);/);
+  assert.match(lab, /stage\.addEventListener\('lostpointercapture', e => \{ thumbUp\(e\);/);
   assert.match(lab, /const sig = new AbortController\(\), ev = \{ signal: sig\.signal \};/, 'P4A: every listener the stage adds goes with it (destroy → sig.abort())');   assert.match(lab, /gone = true; cancelAnimationFrame\(raf\); clearInterval\(sunT\); clearInterval\(pingT\); sig\.abort\(\); if \(offPad\)/);
   assert.doesNotMatch(lab, /addEventListener\('click'/, 'never a click on a plain area (iOS sends none)');
   assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ letGo\(\); \}, ev\);/, 'a page that lost the screen lets go');
-  assert.match(lab, /function letGo\(\) \{ PID\.fill\(-1\); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; \}/, '… every thumb + every key (P4B: + the pad)');
+  assert.match(lab, /function letGo\(\) \{ PID\.fill\(-1\); PTID\.fill\(-1\); PTOUCH\.fill\(0\); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; \}/, '… every thumb + every key (P4B: + the pad)');
+  assert.match(lab, /const setState = s => \{ state = s; el\.dataset\.state = s; if \(s !== 'run' && inputOn\) letGo\(\); \};/, '7A: every state that is not a driven run lets every thumb go');
+  assert.match(lab, /function begin\(\) \{\n    letGo\(\);/, '7A: a run starts with nothing held');
   for (const rule of ['touch-action: none', '-webkit-touch-callout: none', '-webkit-user-select: none', 'user-select: none']) {
     assert.ok(css.match(/\.sw-stage \{[^}]*\}/)[0].includes(rule), `.sw-stage: ${rule}`);
     assert.ok(css.match(/\.sw-lab-on \{[^}]*\}/g).join(' ').includes(rule), `the body: ${rule}`);
@@ -96,7 +101,7 @@ test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-pass
   assert.match(lab, /copyCar\(S, K\); step\(S, R\.course, hNow\);/, 'the look ahead is THE ENGINE\'s own step on a spare car');
   assert.match(lab, /if \(N\[ACC\] >= TICK_MS\) N\[ACC\] = 0;/, 'a long stall drops its time — never a burst of ticks');
   // the starting thumb is not a drift; a tap in THE CRASH skips to the card (P3A); the OUT card ignores a thumb for its first 450 ms
-  assert.match(lab, /setState\('run'\); armed = false;/);
+  assert.match(lab, /letGo\(\); setState\('run'\); armed = false;/);
   assert.match(lab, /if \(state === 'crash'\) \{ if \(performance\.now\(\) - N\[OUT_AT\] > 250\) showCard\(\); return; \}/);
   assert.match(lab, /const again0 = \(\) => \{ if \(state === 'out' && performance\.now\(\) - N\[CARD_AT\] > 450\) start\(\); \};/); assert.match(lab, /if \(state === 'out'\) \{ again0\(\); return; \}/);
 });
@@ -131,14 +136,14 @@ test('THE STEERING on the page (P3A — the owner\'s decision): TWO THUMBS, the 
   assert.doesNotMatch(lab, /STEERS|STEER_|steerName|setSteer|steerCtl|sw-steer|linkSteer|savedSteer|q\.get\('steer'\)/, 'the setting is gone from the page');
   assert.doesNotMatch(css, /sw-steer/, '… and from its sheet');
   // TWO THUMBS hears the HALF of the screen; its guide (the centre line + LEFT / RIGHT) goes after the first presses
-  assert.match(lab, /PID\[s\] = e\.pointerId; PSIDE\[s\] = e\.clientX < stageW \/ 2 \? IN_LEFT : IN_RIGHT; newest = s;/, 'a thumb = its half of the stage (the width is the observer\'s — never a layout read in a frame)');
+  assert.match(lab, /PID\[s\] = e\.pointerId; PSIDE\[s\] = e\.clientX < stageW \/ 2 \? IN_LEFT : IN_RIGHT; PAGE\[s\] = \+\+age; newest = s;/, 'a thumb = its half of the stage (the width is the observer\'s — never a layout read in a frame)');
   assert.match(lab, /const inputNow = \(\) => \(!armed \? IN_NONE : newest >= 0 \? PSIDE\[newest\] : padInp !== IN_NONE \? padInp : keyInp\);/, 'the newest thumb speaks (P4B: else THE CONTROLLER, else a key)');
   assert.match(lab, /const KEYS = new Map\(\[\[' ', IN_NONE\], \['Enter', IN_NONE\], \['ArrowLeft', IN_LEFT\], \['ArrowRight', IN_RIGHT\], \['a', IN_LEFT\], \['d', IN_RIGHT\]\]\);/, 'a keyboard: the arrows (A + D) hold their side; space / enter only start');
-  assert.match(lab, /const splitEl = h\('div\.sw-split', \{ 'aria-hidden': 'true' \}, h\('i\.sw-split-line'\), h\('span\.sw-split-a\.is-l', h\('b', '◀'\), 'LEFT'\), h\('span\.sw-split-a\.is-r', 'RIGHT', h\('b', '▶'\)\)\);/);
+  assert.match(lab, /const splitEl = h\('div\.sw-split', \{ 'aria-hidden': 'true' \}, h\('i\.sw-split-line'\), h\('span\.sw-split-a\.is-l', h\('small', 'HOLD'\), h\('span', h\('b', '◀'\), 'LEFT'\)\), h\('span\.sw-split-a\.is-r', h\('small', 'HOLD'\), h\('span', 'RIGHT', h\('b', '▶'\)\)\)\);/, '7A: HOLD over ◀ LEFT · RIGHT ▶ — a guide');
   assert.match(lab, /if \(splitN < 4 && \+\+splitN === 4\) \{ if \(HUD_GL\) HM\[SPLIT_AT\] = N\[CLOCK\]; else \{ splitEl\.classList\.add\('is-gone'\);/, 'gone at the run\'s fourth press (P4B: the GL HUD fades it — no page write)');
   assert.match(lab, /splitN = 0; shownPf = 0; shownGear = 0; HM\.fill\(-1\);\n    if \(!HUD_GL\) \{ splitEl\.classList\.remove\('is-gone'\);/, '… back for the next run (P4B: the GL HUD\'s moments reset; the page only with `?hud=dom`)');
   assert.match(css, /\.sw-split \{ position: absolute; inset: 0; pointer-events: none; opacity: 1; transition: opacity 0\.6s ease; \}/, 'it never takes a touch; it fades (opacity only)');
-  assert.match(css, /\.sw-split-a \{[^}]*font-size: 17px;/); assert.match(css, /\.sw-split-a b \{ font-size: 30px;/, 'readable at 390');
+  assert.match(css, /\.sw-split-a \{[^}]*font-size: 20px;/); assert.match(css, /\.sw-split-a b \{ font-size: 32px;/, 'readable at 390 (7A: bigger — a guide, not a bug)');
   // the title says how: two lines
   assert.match(lab, /h\('b', 'HOLD TO DRIFT'\), h\('span', 'HOLD THE SIDE YOU TURN TO'\)/);
   assert.match(lab, /STEERING: TWO THUMBS — the left half turns left, the right half right/, 'the panel says what the steering is');

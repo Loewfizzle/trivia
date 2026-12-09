@@ -1,9 +1,11 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
 //           release → the turning stops; nothing scrolls, selects or calls out
+//   thumb   (7A) THE GHOST THUMB: a press iOS never lifts never keeps speaking — lostpointercapture, the glass's truth (e.touches), letGo at a
+//           run's start + OUT, the 5th thumb takes the oldest slot; the split guide reads as a guide (HOLD ◀ LEFT · RIGHT ▶) — 375 / 430, day + night
 //   run     a scripted hold / release run by real touches (the ace's eyes, a thumb's hands) → corners cleared → OUT → THE REPLAY LINE green
 //   out     THE CRASH (≈ 1.5 s; a tap skips it), then the OUT card: the score, N CORNERS · M PERFECTS, ONE bar in the game's ELECTRIC
 //           VIOLET (never a pill), tap anywhere → a new run (a new road, or the same with ?seed=)
@@ -273,6 +275,75 @@ if (want('run') || want('out')) {
   ok(s2.state === 'run' && s2.seed === s1 + 1, `OUT: … then it drives again, on a NEW road (seed ${s1} → ${s2.seed})`);
   noErrors(u, 'OUT');
   await u.close();
+}
+
+if (want('input') || want('thumb')) {
+  // 7A — THE GHOST THUMB (two players, live: "my car was automatically steering hard right"): a lift iOS never delivers must never keep a
+  // thumb speaking. The page's own handlers, fed what iOS does: a pointerdown with NO pointerup (a synthetic pointer — the browser's own touch
+  // would always lift), then the touch events' truth (`e.touches`).
+  const t = await open('seed=11&look=night&speed=50');
+  ok(await waitFor(t.p, READY), 'GHOST THUMB: the lab');
+  const ghost = (id, x) => t.p.evaluate((id, x) => { const s = document.querySelector('.sw-stage'); s.dispatchEvent(new PointerEvent('pointerdown', { pointerId: id, clientX: x, clientY: 600, pointerType: 'touch', isPrimary: false, bubbles: true, cancelable: true })); }, id, x);
+  const glassSays = (type, pts) => t.p.evaluate((type, pts) => { const s = document.querySelector('.sw-stage'), T = pts.map(([i, x]) => new Touch({ identifier: i, target: s, clientX: x, clientY: 600 })); s.dispatchEvent(new TouchEvent(type, { touches: T, targetTouches: T, changedTouches: [], bubbles: true, cancelable: true })); }, type, pts);
+  const th = () => t.p.evaluate(() => ({ ...window.__sw.thumbs(), inp: window.__sw.R.car.inp, held: window.__sw.R.car.held, st: window.__sw.state(), t: window.__sw.R.car.t }));
+  const tick = n => t.p.evaluate(n => new Promise(r => { const t0 = window.__sw.R.car.t; const f = () => (window.__sw.R.car.t >= t0 + n || window.__sw.state() !== 'run' ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+  await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd'); await sleep(400);
+  // 1. a pointerdown on the RIGHT, no pointerup → it speaks; then a touchend with ZERO fingers on the glass → nothing held
+  await ghost(901, 330); await tick(3);
+  let a = await th();
+  ok(a.st === 'run' && a.input === 3 && a.inp === 3, `GHOST THUMB: a RIGHT press with no lift speaks (input ${a.input}, the car's ${a.inp}) — iOS's lost lift, as the players met it`);
+  await glassSays('touchend', []); await tick(3);
+  a = await th();
+  ok(a.input === 0 && a.inp === 0 && a.held === 0 && a.ids.every(x => x < 0), `GHOST THUMB: a touchend with NO finger on the glass → nothing held (input ${a.input}, the car's ${a.inp}, thumbs ${a.ids.join(' ')})`);
+  // 2. a left press + release (real touches) over a stale RIGHT → the car stops turning
+  await ghost(902, 330); await tick(3);
+  await touch(t.cdp, 'touchStart', 60, 640); await tick(3);
+  const mid = await th();
+  await touch(t.cdp, 'touchEnd'); await tick(4);
+  a = await th();
+  ok(mid.inp === 2 && a.inp === 0 && a.held === 0 && !a.ids.includes(902), `GHOST THUMB: a LEFT press (input ${mid.inp}) + its release over a stale RIGHT → nothing held after (the car's input ${a.inp}; the ghost gone: thumbs ${a.ids.join(' ')}) — it never falls back to the ghost`);
+  // 3. lostpointercapture = a lift
+  await ghost(903, 330); await tick(2);
+  await t.p.evaluate(() => document.querySelector('.sw-stage').dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 903, pointerType: 'touch', bubbles: true })));
+  await tick(2); a = await th();
+  ok(a.input === 0 && a.inp === 0, `GHOST THUMB: a lost pointer capture = a lift (input ${a.input})`);
+  // 4. four ghosts + a fifth thumb: the fifth takes the OLDEST slot (never slot 0 silently) and speaks; the glass then says 1 finger → only it
+  for (const [i, x] of [[911, 330], [912, 330], [913, 330], [914, 330]]) await ghost(i, x);
+  await glassSays('touchstart', [[71, 330], [72, 330], [73, 330], [74, 330]]);   // (the glass: four fingers — their touches not matched to the synthetic pointers: all four stay)
+  await ghost(915, 50); await tick(2);
+  a = await th();
+  ok(a.ids.includes(915) && !a.ids.includes(911) && a.ids.includes(912) && a.input === 2, `GHOST THUMB: 4 thumbs held + a 5th → it takes the OLDEST's slot (thumbs ${a.ids.join(' ')}) and speaks LEFT (${a.input})`);
+  await glassSays('touchstart', [[77, 50]]); await tick(2);
+  a = await th();
+  ok(a.ids.filter(x => x >= 0).length === 1 && a.ids.includes(915) && a.input === 2, `GHOST THUMB: the glass says ONE finger → the newest thumb alone stays (${a.ids.join(' ')})`);
+  await glassSays('touchend', []); await tick(2);
+  // 5. no pointerup + PLAY AGAIN → the next run starts with nothing held — and a press + release there never falls back to the ghost
+  await ghost(921, 330);
+  ok(await waitFor(t.p, "window.__sw.state() === 'out'", 40000), 'GHOST THUMB: the ghost RIGHT drives the car off → OUT');
+  a = await th();
+  ok(a.ids.every(x => x < 0), `GHOST THUMB: OUT lets every thumb go (${a.ids.join(' ')})`);
+  await ghost(922, 330);   // (a lost lift on the OUT card's side of things too)
+  await sleep(700);
+  await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
+  ok(await waitFor(t.p, "window.__sw.state() === 'run'", 8000), 'GHOST THUMB: DRIVE AGAIN — the next run');
+  a = await th();
+  ok(a.ids.every(x => x < 0) && a.input === 0, `GHOST THUMB: the next run starts with NOTHING held (${a.ids.join(' ')} · input ${a.input})`);
+  await touch(t.cdp, 'touchStart', 60, 640); await tick(3); await touch(t.cdp, 'touchEnd'); await tick(4);
+  a = await th();
+  ok(a.inp === 0 && a.held === 0, `GHOST THUMB: a press + release in the new run → nothing held (the car's input ${a.inp})`);
+  // the split guide reads as a guide: HOLD over ◀ LEFT / RIGHT ▶, big + outlined, the line only in the lower half
+  const gd = await t.p.evaluate(() => { const g = document.querySelector('.sw-split'), w = [...g.querySelectorAll('.sw-split-a')].map(e => ({ txt: e.textContent, px: parseFloat(getComputedStyle(e).fontSize), r: (b => ({ left: b.left, right: b.right }))(e.getBoundingClientRect()) })), ln = g.querySelector('.sw-split-line').getBoundingClientRect(); return { w, lineTop: ln.top, h: innerHeight, W: innerWidth }; });
+  ok(gd.w.length === 2 && /HOLD.*LEFT/.test(gd.w[0].txt) && /HOLD.*RIGHT/.test(gd.w[1].txt) && gd.w.every(x => x.px >= 20 && x.r.left >= 0 && x.r.right <= gd.W) && gd.w[0].r.right < gd.W / 2 && gd.w[1].r.left > gd.W / 2 && gd.lineTop >= gd.h * 0.45, `GHOST THUMB: THE SPLIT GUIDE reads as a guide — "${gd.w.map(x => x.txt).join('" · "')}" at ${gd.w[0].px} px, each on its own half; the line from ${Math.round(gd.lineTop / gd.h * 100)} % down (${gd.w.map(x => `${Math.round(x.r.left)}–${Math.round(x.r.right)}`).join(' · ')} of ${gd.W})`);
+  await snap(t, 'split-guide-7a-390-night');
+  noErrors(t, 'GHOST THUMB');
+  await t.close();
+  for (const look of ['day', 'night']) for (const w of [375, 430]) {
+    const u = await open(`seed=11&look=${look}&speed=50`, { w, h: w === 375 ? 812 : 932, dpr: 3 });
+    await waitFor(u.p, READY);
+    await touch(u.cdp, 'touchStart', w / 2, 600); await touch(u.cdp, 'touchEnd'); await sleep(900);
+    await snap(u, `split-guide-7a-${w}-${look}`);
+    await u.close();
+  }
 }
 
 if (want('two') || want('steer')) {

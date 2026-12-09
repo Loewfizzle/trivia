@@ -279,7 +279,7 @@ export function createStage(app0, o = {}) {
 
   // ---- the run: the pure engine on this page's clock
   let seed = '', run = null, t0 = null, shown = false, endedAt = 0, starting = false, startN = 0, warmed = false;
-  let owed = 0, carry = 0, pre = 0, clamped = 0, drag = null, keyDir = 0, keyTick = 0, autoTick = 0;
+  let owed = 0, carry = 0, pre = 0, clamped = 0, drag = null, blocked = null, keyDir = 0, keyTick = 0, autoTick = 0;
   let held = false, heldT = 0, countAt = 0, countShown = 0, away = false, restartAt = -1e9, blockTxt = '';
   let whipAt = -1e9, countN = 0, countTries = 0, stamped = false, overTold = false; // stage#30
   let best = readBest(), tapeFloor = 0, newBest = false, fromRun = false, hudFloor = -1, hudGap = -99, hudArea = '', hudInk = '', hitches = 0;
@@ -311,7 +311,7 @@ export function createStage(app0, o = {}) {
   const reduceM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function restart(s = FIXED || newSeed()) {
     seed = s; run = createRun({ seed, mode: MODE, rules: RULES }); t0 = null; shown = false; endedAt = 0; starting = false; startN++; restartAt = performance.now();
-    ev = []; fed = 0; owed = 0; carry = 0; pre = 0; clamped = 0; drag = null; keyDir = 0; autoTick = 0;
+    ev = []; fed = 0; owed = 0; carry = 0; pre = 0; clamped = 0; drag = null; blocked = null; keyDir = 0; autoTick = 0;
     held = false; countAt = 0; away = false; hitches = 0; cN.fill(0); cMax.fill(0); spikeK = 0; kN.fill(0); kSum.fill(0); kMax.fill(0); pSum.fill(0); allWork = 0; allN = 0; longN = 0; longMax = 0; if (teach) teachOn(false); whipAt = -1e9; countN++; countTries = 0; stamped = false; overTold = false; runNote = '';
     if (!PAGE) setNote('');
     worstMs = 0; hN = 0;
@@ -432,7 +432,7 @@ export function createStage(app0, o = {}) {
     // (F4B — WATCH THE LEADER: a tap = the next player — the view's pick; the test page's bot room: the stage's own)
     if ((watchUid || spect) && !onUi(e) && !sheetOpen) { if (o.onWatchTap) o.onWatchTap(); else if (sim) watch(nextFollow(rows, watchUid)); return; }
     if (onUi(e) || shown || sheetOpen) return;
-    if (drag) return;                                               // (a second finger never steals the drag: the first one keeps it)
+    if (drag) { blocked = { id: e.pointerId, x: e.clientX }; return; }   // (a second finger never steals the drag: the first one keeps it — SIDEWAYS 7A: unless the glass says the first is gone)
     if (t0 == null && !(match && !o.rivals)) { if (performance.now() - restartAt < RESTART_GUARD_MS) return; begin(stamp(e.timeStamp)); } // stage#46
     drag = { id: e.pointerId, x: e.clientX };
     try { app.setPointerCapture(e.pointerId); } catch { /* fine */ }
@@ -451,8 +451,17 @@ export function createStage(app0, o = {}) {
       move(stamp(s.timeStamp), units);
     }
   }, sig);
-  const lift = e => { if (drag && drag.id === e.pointerId) drag = null; };
+  const lift = e => { if (drag && drag.id === e.pointerId) drag = null; if (blocked && blocked.id === e.pointerId) blocked = null; };
   app.addEventListener('pointerup', lift, sig); app.addEventListener('pointercancel', lift, sig);
+  // SIDEWAYS 7A — THE GHOST THUMB (iOS sometimes never delivers a lift: the drag's finger stayed "down" for ever and no other finger could steer):
+  // a lost capture = a lift · THE TRUTH FROM THE GLASS — no finger left = no drag; every finger on the glass new = the old drag was a ghost
+  app.addEventListener('lostpointercapture', lift, sig);
+  const glass = e => {
+    const n = e.touches ? e.touches.length : -1;
+    if (n === 0) { drag = null; blocked = null; return; }
+    if (e.type === 'touchstart' && drag && blocked && e.changedTouches && n <= e.changedTouches.length) { drag = blocked; blocked = null; }
+  };
+  for (const n of ['touchstart', 'touchend', 'touchcancel']) app.addEventListener(n, glass, { passive: true, signal: acIn.signal });
   app.addEventListener('touchmove', e => { if (!onUi(e) && !e.target.closest?.('.ff-final')) e.preventDefault(); }, { passive: false, signal: acIn.signal });   // (no page scroll under a finger)
   }
   wire();

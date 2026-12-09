@@ -136,7 +136,9 @@ test('NOTHING COUNTS UNTIL GO-LIVE — the page\'s WHOLE module graph (static + 
 test('THE RUN ON THE PAGE: FAIR INPUT (each move at its own event time, coalesced samples too), the drag 1 : 1, MAX SPIN\'s rest offered again, the moves BEFORE the landings, tick 0 = the first drag (after the sounds\' decode), THE HOLD on hide + 3 · 2 · 1, REPLAY = LIVE after every run (the console)', () => {
   const s = code(`${FF}stage.js`);
   assert.match(s, /app\.addEventListener\('pointerdown', e => \{/); assert.match(s, /app\.addEventListener\('pointermove', e => \{/);   // (THE REVIEW: the whole page is the drag's ground — the bars beside the column too)
-  assert.match(s, /if \(drag\) return; /, 'THE REVIEW: a second finger never steals the drag');
+  assert.match(s, /if \(drag\) \{ blocked = \{ id: e\.pointerId, x: e\.clientX \}; return; \}/, 'THE REVIEW: a second finger never steals the drag (SIDEWAYS 7A: unless the glass says the first is gone)');
+  assert.match(s, /app\.addEventListener\('lostpointercapture', lift, sig\);/, 'SIDEWAYS 7A — THE GHOST THUMB: a lost capture = a lift');
+  assert.match(s, /if \(n === 0\) \{ drag = null; blocked = null; return; \}/, 'SIDEWAYS 7A — THE TRUTH FROM THE GLASS: no finger left = no drag');
   assert.match(s, /if \(t0 == null && !\(match && !o\.rivals\)\) \{ if \(performance\.now\(\) - restartAt < RESTART_GUARD_MS\) return; begin\(stamp\(e\.timeStamp\)\); \}/, 'THE REVIEW: the tail of a double tap on PLAY AGAIN is not a start (F4B: a MATCH starts on its count — never on a drag)');
   assert.match(s, /if \(held\) \{ countAt = 0; countShown = 0; holdN\.textContent = ''; return; \}/, 'THE REVIEW: hidden again during the 3 · 2 · 1 — the count starts over, never skipped');
   assert.match(s, /if \(document\.visibilityState === 'hidden'\) hide\(\);/, 'THE REVIEW: a run that goes live behind a hidden page is held at once');
