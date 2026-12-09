@@ -1373,3 +1373,15 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
   4. **No victory sting on the SOLO end screen** (FIX B).
   6. **PLAYED = 2+ corners AND 4+ input changes** (the review's M2 floor).
 - **Next:** FIX B (the look: M3 the HUD collision · S2 the day look · S4 · S11 · S12 · S13 · S14 · S15 · S20 · the solo sting · YOUR BEST from the ACCOUNT's best, not per device) · then THE COP CHASE (+ maybe JUMPS) with one fresh board.
+
+## SIDEWAYS — FIX B, THE LOOK (Dec 9)
+- **From THE REVIEW** (`docs/games/passes/sideways-review.md`): M3 · S2 · S4 · S11 · S12 · S13 · S14 · S15 · S20 + the solo sting + YOUR BEST from the account + the housekeeping. The pass: `docs/games/passes/sideways-fixb.md`.
+- **The owner's picks:**
+  1. **M3** — the centred callouts (GEAR UP · HOT / ON FIRE / NUCLEAR · PERFECT) move BELOW the corner score's block; the score is never hidden.
+  2. **THE DAY LOOK** — no mock; the review's order: a bold painted kerb on the edge → the deck's tint + sheen (with each day sky) → the day effects.
+  3. **S20** = a first-play hint: a run that ends in under ~5 s shows ONE calm line on the end screen ("HOLD THE SIDE YOU TURN TO") until the player has had a few runs past ~10 corners.
+  4. **NO victory sting on the SOLO end screen** — the driving music carries on; a MATCH win keeps its sting.
+  5. **YOUR BEST's gold line from the ACCOUNT's best** (any phone — the server's own v9 best), not per device; per device only as the fallback.
+  6. The lab suite's 3 stale reds fixed to the game as it is; **THE NO SILENT WAITS** rule into CLAUDE.md.
+- **Fix A: done** (7fefbf09) — the late road (stages 10 – 12) waits on the friends' feel; THE SIGNATURE logs for a week before any hold.
+- **Next:** THE COP CHASE (+ maybe JUMPS — a questions round first), then ONE fresh board.
