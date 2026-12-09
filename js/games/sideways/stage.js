@@ -499,7 +499,7 @@ export function createStage(root, o = {}) {
   stage.addEventListener('lostpointercapture', e => { thumbUp(e); if (newest < 0 && state === 'run') armed = true; }, { signal: sig.signal });
   // iOS: no long-press callout, no magnifier, no scroll, no double-tap zoom — the touch is the game's (the CSS says the same)
   // 7A — THE TRUTH FROM THE GLASS: the touch events (already listened for) reconcile the thumbs with the fingers really on the glass
-  for (const n of ['touchstart', 'touchend', 'touchcancel']) stage.addEventListener(n, e => { e.preventDefault(); glass(e.touches, n === 'touchstart' ? e.changedTouches : null); }, { passive: false, signal: sig.signal });
+  for (const n of ['touchstart', 'touchend', 'touchcancel']) stage.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); glass(e.touches, n === 'touchstart' ? e.changedTouches : null); }, { passive: false, signal: sig.signal });   // (a touchcancel is never cancelable)
   for (const n of ['touchmove', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart']) stage.addEventListener(n, e => e.preventDefault(), { passive: false, signal: sig.signal });
   window.addEventListener('blur', () => { letGo(); }, ev);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); N[LAST] = 0; hide(); } else show(); }, ev);

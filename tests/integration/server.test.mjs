@@ -4496,7 +4496,7 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
 // SIDEWAYS P6 — A FRESH BOARD (docs/sideways.md "PASS 6"): a SOLO run judged on rule set v7 counts on `sideways-v7`; a solo node naming v6 (a
 // phone still on the old deploy) is judged by v6's own table — PAID (XP, the streak day) — and NEVER ranked (no board row, no AVERAGE row);
 // the retired `sideways-solo` is never written
-test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways-solo never written · FIX A (S10): ONLY v9 ranks on sideways-v7 — a v8 / v7 node is paid, never ranked (the board is NOT reset)', async (t) => {
+test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways-solo never written · FIX A (S10): ONLY v9 ranks on sideways-v7 — a v8 / v7 node is paid, never ranked · 7A: ONLY v10 — v9 paid, never ranked (the board is NOT reset)', async (t) => {
   t.after(async () => { await ref('testReportAll').set(true); });
   await ref('testReportAll').set(null);
   const { seedOf } = await import('../../js/games/sideways/logic.js');
@@ -4544,7 +4544,7 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
   assert.deepEqual(await best(), { v7: null, old: false, av: false }, 'no row on the fresh board, none on the retired one, no AVERAGE row');
   assert.equal(await val(`lb/sideways-v7/all/${pid}`), null, 'THE BOARD: no v6 row'); assert.equal(await val(`lb/sideways-solo/all/${pid}`), null, 'nor on the retired board');
   // ---- FIX A (S10): a v7 + a v8 node — judged by their own tables, counted (XP, the day), NEVER ranked: a phone can't name an easier road
-  for (const rs of ['v7', 'v8']) {
+  for (const rs of ['v7', 'v8', 'v9']) {   // (7A: v9 too — only v10 ranks)
     tick(60_000);
     const O = await seedRun(rs), ro = await report(uid, O);
     assert.equal(ro.status, 'counted', `a ${rs} run is judged + counted`);
@@ -4552,12 +4552,12 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
     assert.ok(!(ro.outcome.pbs || []).some(x => x.b === 'sideways-v7'), `${rs}: never ranked (${JSON.stringify(ro.outcome.pbs || [])})`);
     assert.deepEqual(await best(), { v7: null, old: false, av: false }, `${rs}: no board row, no AVERAGE row`);
   }
-  // ---- a v9 node: ranks on the board (the server's replay — never the host's 9999)
+  // ---- a v10 node (7A — JUMPS): ranks on the board (the server's replay — never the host's 9999)
   tick(60_000);
-  const B = await seedRun('v9');
+  const B = await seedRun('v10');
   const rb = await report(uid, B);
   assert.equal(rb.status, 'counted');
   const b = await best();
-  assert.equal(b.v7, B.res.corners, `the best on sideways-v7 = the server's replay of the v9 run (${b.v7})`);
+  assert.equal(b.v7, B.res.corners, `the best on sideways-v7 = the server's replay of the v10 run (${b.v7})`);
   assert.ok(b.av && !b.old, 'THE AVERAGE takes it; the retired board untouched');
 });

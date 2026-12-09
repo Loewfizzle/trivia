@@ -83,7 +83,7 @@ test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-pass
   assert.match(lab, /stage\.addEventListener\('pointerup', lift, \{ passive: false, signal: sig\.signal \}\);/); assert.match(lab, /stage\.addEventListener\('pointercancel', lift, \{ passive: false, signal: sig\.signal \}\);/);
   assert.match(lab, /for \(const n of \['touchmove', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(n, e => e\.preventDefault\(\), \{ passive: false, signal: sig\.signal \}\);/);
   // 7A — THE GHOST THUMB: the touch events reconcile with the glass (+ still prevented); a lost capture = a lift
-  assert.match(lab, /for \(const n of \['touchstart', 'touchend', 'touchcancel'\]\) stage\.addEventListener\(n, e => \{ e\.preventDefault\(\); glass\(e\.touches, n === 'touchstart' \? e\.changedTouches : null\); \}, \{ passive: false, signal: sig\.signal \}\);/);
+  assert.match(lab, /for \(const n of \['touchstart', 'touchend', 'touchcancel'\]\) stage\.addEventListener\(n, e => \{ if \(e\.cancelable\) e\.preventDefault\(\); glass\(e\.touches, n === 'touchstart' \? e\.changedTouches : null\); \}, \{ passive: false, signal: sig\.signal \}\);/);
   assert.match(lab, /stage\.addEventListener\('lostpointercapture', e => \{ thumbUp\(e\);/);
   assert.match(lab, /const sig = new AbortController\(\), ev = \{ signal: sig\.signal \};/, 'P4A: every listener the stage adds goes with it (destroy → sig.abort())');   assert.match(lab, /gone = true; cancelAnimationFrame\(raf\); clearInterval\(sunT\); clearInterval\(pingT\); sig\.abort\(\); if \(offPad\)/);
   assert.doesNotMatch(lab, /addEventListener\('click'/, 'never a click on a plain area (iOS sends none)');

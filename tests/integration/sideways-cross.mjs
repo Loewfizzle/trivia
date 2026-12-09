@@ -68,7 +68,8 @@ const sceneryIn = async base => {
   return out;
 };
 const sceneryNode = await sceneryIn('../../js/games/sideways/');
-ok(sceneryNode.every(c => c[1] >= 7 && c[2] >= 200 && [1, 4, 7].includes(c[3])), `Node: THE SCENERY — ${sceneryNode.map(c => c[1]).join(' · ')} bridges, ${sceneryNode.map(c => c[2]).join(' · ')} towers through the clouds in 5.5 km on three seeds; their runs open on the title's pairs ${sceneryNode.map(c => c[3] + 1).join(' · ')}`);
+// (7A — v10: a jump stage's one straight is longer: 6 bridges in 5.5 km on the `from` 5 seed — v9 made 7)
+ok(sceneryNode.every(c => c[1] >= 6 && c[2] >= 200 && [1, 4, 7].includes(c[3])), `Node: THE SCENERY — ${sceneryNode.map(c => c[1]).join(' · ')} bridges, ${sceneryNode.map(c => c[2]).join(' · ')} towers through the clouds in 5.5 km on three seeds; their runs open on the title's pairs ${sceneryNode.map(c => c[3] + 1).join(' · ')}`);
 
 /** runs IN THE PAGE: the same fixture through the page's own copy of the engine + the bots, then the three recorded logs through its replay */
 const inPage = async ([n, logs]) => {
