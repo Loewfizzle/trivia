@@ -36,7 +36,28 @@ group, before the final tests).
 - **The per-game budget** sideways 550 → 620 KB (a named raise in `game-budget.json`).
 
 ## THE NUMBERS (local, the Beelink)
-(filled in below)
+| suite | result |
+| --- | --- |
+| unit (`node --test tests/*.test.mjs`) | **3,470 / 3,470** (the final run) · + `tests/sideways-lanecall.test.mjs` (500 seeds × every stage, 5,183 jumps — the first arrow on the screen ≥ **2.59 s** before the ramp) |
+| THE SIM (200 seeds, v10 → v11, p50 s · corners) | THE ACE never out **200 / 200 + 200 / 200** (the hardest road) — **212 chases, 0 BUSTED** · great 122 · 52 → 120 · 52 · decent 70 · 29 → 70 · 29 · first 28 · 11 → 28 · 11 · novice 12 · 5 → 12 · 5 · replay = live 200 / 200 every skill |
+| THE CHASE's escape rates (from stage 4 — the probe; of the chases the cop DECIDED) | **great 95 %** (130 chases) · **decent 89 %** (81 — 60 % of all its chases: the rest crashed on their own first) · **first-timer 21 %** of its chases escaped (33 — from stage 3) · the ace 100 % |
+| the lab `--only=jumps` | THE LANE CALL: the first arrow on the screen **3.98 s** before the ramp at stage 4 · **3.68 s** at 40.5 m/s · the ramp in the NORMAL view **1.05 s** before the lip · the zoom FLAT through the run-up (0.00 %) · the JUMP marker up ~175 frames before the lip · 40 → 40 programs |
+| the lab `--only=chase` | a real chase (seed 18 from stage 4: lit at 26.8 s, ESCAPED after 12.3 s) — the chaser behind the car on the screen, never nearer than 4.9 m · THE CLOSING GLOW · ESCAPED! + the peel · BUSTED (forced): the ram to 4.4 m in 0.2 s, "BUSTED" · nothing compiled |
+| the lab — load · input · thumb · fx · sound · corner · streak · glow | green (the counts moved: 28 built sounds, 31 decoded; the night's draw-call line 50 → 52 — THE LANE CALL's arrows + their glow twin, always drawn) |
+| SPEED, 4× CPU, the hardest road | **60.0 fps, 0 of 1,172 frames over 20 ms** (night + day, real car + box) · **in a pinned chase** (`?chaseon=1`): **60.0 fps, 0 of 1,172** · 52 / 42 draw calls · heap +1.9 – 2.9 MB in 20 s |
+| sideways-cross (v11, 120 seeds) | **19 / 19** — Node = Chromium = WebKit |
+| e2e-sideways (FAST) | **34 / 34** — a v11 run ranks on `sideways-v11` |
+| e2e-sideways-match (A + B + C) | **127 / 127** (14.8 min) |
+| e2e-endboard (GAMES=sideways) | **58 / 58** |
+| rules · /api (fresh emulators, after the browser E2Es) | **122 / 122** · **87 / 87** (THE FRESH BOARD case: v6 + v8 + v9 + v10 paid, never ranked; a v11 run ranks on `sideways-v11`; the retired `sideways-v7` never written) |
+| the lab's FX day `gear` check | its tick equality loosened to ≤ 1 (a frame that steps two ticks at the GEAR UP names the frame's tick — red 2 / 2 runs after 7B, green before); re-run after: **63 / 63** |
 
 ## OPEN FOR BEN
-(filled in below)
+- **Nothing genuinely new to decide.** By eye + ear (only your phone can say): THE COP CHASE at real size — his bar + the spill, THE CLOSING
+  GLOW, ESCAPED!, the ram — shots `Downloads\NEON\sideways-p7b\lab\` (`chase-7b-*`) + `chase\`; THE LANE CALL — `jump\` (`jump-7b-*`). The
+  whoop (`?whoop=b` = take B) + the siren's fade at the bridge (`?sirenfade=1` — off by default). Dials: `tuning.js#CHASE` (the gap) ·
+  `view.js#CHASER` (his distance) · `cars.js#CHASER_BAR` · `hudgl.js#GLOW` · `sounds.js#MIX` (`whoop` · `siren` · `musicChase`).
+- **Calls to overrule:** a chase cop may be laid as an SUV / sports car (drawn as a cop) · chases on about every other stage without a jump ·
+  the gap 350 + 130 a corner to come · in the sharpest corners he rides the screen's edge · a rival's chase = its cop's bar only · the bar +
+  the glow flash 2.6 a second.
+- **THE FRESH BOARD is live with this deploy:** `sideways-v11` starts empty; the old `sideways-v7` rows stay in the database, hidden.

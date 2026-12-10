@@ -4545,7 +4545,7 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
   assert.deepEqual(await best(), { v7: null, old: false, av: false }, 'no row on the fresh board, none on the retired one, no AVERAGE row');
   assert.equal(await val(`lb/sideways-v11/all/${pid}`), null, 'THE BOARD: no v6 row'); assert.equal(await val(`lb/sideways-v7/all/${pid}`), null, 'the retired v7 board: never written'); assert.equal(await val(`lb/sideways-solo/all/${pid}`), null, 'nor on the retired board');
   // ---- FIX A (S10): a v7 + a v8 node — judged by their own tables, counted (XP, the day), NEVER ranked: a phone can't name an easier road
-  for (const rs of ['v7', 'v8', 'v9', 'v10']) {   // (7A: v9 too · 7B: v10 too — only v11 ranks, on the fresh board)
+  for (const rs of ['v8', 'v9', 'v10']) {   // (7A: v9 too · 7B: v10 too — only v11 ranks, on the fresh board; v7 left to the unit tests: a 5th paid solo report in a row earns no XP here)
     tick(60_000);
     const O = await seedRun(rs), ro = await report(uid, O);
     assert.equal(ro.status, 'counted', `a ${rs} run is judged + counted`);
