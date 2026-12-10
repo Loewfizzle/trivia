@@ -1453,3 +1453,30 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - **A held day that /admin REJECTS:** the ticket says "NOT COUNTED TODAY" (not "YOUR SCORE IS BEING CHECKED").
 - The pass: `docs/games/passes/glow-daily-a.md` (DAILY A — the game on the server + the run path; ships HIDDEN). Next: DAILY B (the screen, the
   look, the cards' art, the go-live + THE PAIR SCHEDULE on).
+
+## GLOW WORDS — DAILY B (Dec 9)
+- **THE NAME + MARK:** GLOW WORDS (game id `glow`; never WORD HUNT). The mark = a 2×2 of rounded tiles, a swipe bending through three (top-left →
+  bottom-left → bottom-right, an end dot), no letters; night = a neon tube through dark glass, day = a line of light over cream tiles; the COAST
+  CLEAR slot's green ink (the pair shares it). Approved mockup (Dec 9).
+- **THE TITLE SIGN** (built in code, never an image): NIGHT = a real neon sign on the dark wall — "GLOW" green tube, "WORDS" pink tube, a small
+  blue "DAILY", Tilt Neon, a thin mounting rail, the letters buzzing on one by one when the screen opens. DAY = a white enamel plaque on the pale
+  wood — navy "GLOW", coral "WORDS", a small "DAILY", a thin border, a slow sun glint now and then. On the welcome screen big; in play a slim
+  header beside the clock.
+- **THE DAY LOOK = BRIGHT & AIRY** (the owner, Dec 9 — replaces the café-table day look): a pale white-washed oak table (Grok's Wood021, washed pale
+  in code), white porcelain tiles (Grok's Marble015, brightened) with charcoal letters (Bungee), swiped tiles pale blue with a sky-blue line of
+  light, a sky-blue timer bar. **THE NIGHT LOOK** = the neon sign shop: smoked-glass tiles on the dark wall (Grok's Concrete043A, kept dark), each
+  letter a Tilt Neon tube — UNLIT tubes still visible as pale glass outlines, lit pink as the swipe crosses them — a pink neon tube drawn along
+  the swipe beneath the letters, a green neon timer tube around the grid.
+- **THE RULES CARD:** on a player's first 3 visits, before START: "HOW TO PLAY" — 1 SWIPE through letters that touch — sideways, up, down or
+  diagonal. 2 3+ LETTERS a word; you can't use a tile twice in one word. 3 80 SECONDS — long words score big. A points line "3–4 LETTERS = 1
+  POINT · 8+ LETTERS = 11", a big "OK · LET'S GO", the line "THE CLOCK STARTS WHEN YOU TAP OK". After 3 visits: a "?" reopens it; the welcome
+  shows PLAY.
+- **THE POINTS CAP:** 100 DAILY POINTS = 50 % of the day's possible points (was 30 % — the "great" bot maxed it); re-check after a week of real play.
+- **THE BLOCKLIST, two tiers:** RE-ROLL only for the truly rude (profanity, slurs, sexual words — BLOCK_IN + the sexual / slur entries); MILD
+  words (potty words, HELL, BRA, BUM, BUTT, PUKE, FART, LUST, drugs…) stay off the word list (never score) but may appear traceable on a grid.
+  UNBLOCK the innocent: BREAST- (breaststroke, breastplate), NAKED, GROIN (as words).
+- **THE CARDS** (THE LONG WORD, FORTY): earned + remembered from go-live; SHOWN only when their art lands (the owner draws it in a later pass —
+  nothing earned is lost).
+- **GO LIVE: Thursday Dec 10** (a GLOW WORDS day) — liveFrom = that day's line, so it switches on the moment this deploy lands, even after 4 am;
+  the pair schedule switches on with it (COAST CLEAR Mon · Wed · Fri · Sun, GLOW WORDS Tue · Thu · Sat) and COAST CLEAR + GLOW WORDS weekly boards
+  = best 3 from this week.
