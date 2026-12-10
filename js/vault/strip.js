@@ -125,6 +125,9 @@ export const LOOKS = Object.freeze({
   'card-first-ko': { mat: 'pd-firstko', fx: 'pdFirstKo' },
   'card-perfect-clear': { mat: 'pd-perfect', fx: 'pdPerfect' },
   'card-comeback': { mat: 'pd-comeback', fx: 'pdComeback' },
+  // THE LEGENDS PASS (Dec 10) — NO QUARTER + THE REAPER: Grok's art = the material (css/vault.css .vl-s-ml-* — js/fx/ml-specs.js holds the same crops), the smoke + the eyes = js/fx/ml-cards.js
+  'card-noquarter': { mat: 'ml-noquarter', fx: 'mlNoQuarter' },
+  'card-reaper': { mat: 'ml-reaper', fx: 'mlReaper' },
 });
 /** a card's effect options on a surface (its tint rides along) */
 export const fxOpts = (card, o = {}) => ({ ...o, tint: (LOOKS[card] || {}).tint });

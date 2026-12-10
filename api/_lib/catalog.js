@@ -85,6 +85,9 @@ export const ITEM_ROWS = [
   // awarded while counting is OFF (the kill switch: api/_lib/freefall.js#FREEFALL_COUNTS), and a collection shows only what its player owns
   C('card-splashdown', 'SPLASHDOWN', 'rare', '#01000e', '#e2dcff', '#c24bff', 'A hundred and twenty floors down. The harbor took you in.'),
   C('card-terminalvelocity', 'TERMINAL VELOCITY', 'epic', '#000000', '#ffe2c2', '#ff8a2a', 'Fifteen floors, not one bounce. Nothing slows you now.'),
+  // THE LEGENDS PASS (Dec 10) — the two legendaries on Grok's art (js/fx/ml-cards.js), earned by the achievements below (from the deploy on)
+  C('card-noquarter', 'NO QUARTER', 'legendary', '#000000', '#ffe9c0', '#7dff5a', 'Fifty wins. No mercy asked, none given.'),
+  C('card-reaper', 'THE REAPER', 'legendary', '#000000', '#ffe9c0', '#bcd4ff', 'Five in a row. The room goes quiet when you sit down.'),
   C('card-rockbottom', 'ROCK BOTTOM', 'legendary', '#000001', '#ffe9c0', '#ffd27a', 'Two hundred floors. There is nowhere left to fall.'),
   // PW2 — THE PASSWORD's card (Grok's vault door — the art assets/vault/pw/, the motion js/fx/pw-cards.js): both doors in six guesses or fewer
   C('card-safecracker', 'SAFECRACKER', 'rare', '#070a1c', '#ffd27a', '#ff4fd8', 'Both doors in six. The vault was never locked to you.'),
@@ -191,6 +194,7 @@ export const ITEM_ROWS = [
   T('tube-beat', 'ON THE BEAT', 'epic', 'Pulses with the party on Friday + Saturday nights.'),
   T('tube-chase', 'A CHASING LIGHT', 'uncommon', 'A light running round and round the tube.'),
   T('tube-burnt', 'BURNT OUT', 'rare', 'One tube half dead, catching now and then.'),     // (THE VAULT 2B)
+  T('tube-smoke', 'SMOKE TUBE', 'epic', 'Thirty nights in a row, not one missed: your neon in drifting smoke.'),   // (THE LEGENDS PASS — a TRUE 30-night streak)
   // ---- name glows (today's VAULT glows folded in, + the new ones)
   G('glow-ember', 'EMBER', 'common', 'A warm glow, like a cigar in the dark.', { old: 'ember' }),
   G('glow-ice', 'ICE', 'common', 'Cold blue light, the back room at 3 a.m.', { old: 'ice' }),

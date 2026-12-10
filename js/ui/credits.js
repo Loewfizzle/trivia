@@ -127,6 +127,8 @@ export const CREDITS = [
   { group: 'ART', title: 'RadialCracksB (the cracked glass in OVERCLOCK)', by: 'RadialCracksB by Keith333 (https://opengameart.org/users/keith333), licensed under CC-BY 3.0', licence: 'CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) — downscaled + recoloured (cracks to transparency)', link: 'https://opengameart.org/content/broken-glass-batch-of-7-seamless-textures-with-normalmaps' },
   // OVERCLOCK CARDS (Nov 5 night — art/oc-cards/src/notes.txt): xAI's terms ask for "Created with Grok" wherever the art is shown
   // THE BTC CARD (Nov 8 — art/btc-card/src/notes.txt): Grok's ₿ balloon master + two FX plates; xAI's terms ask for the attribution
+  // THE LEGENDS PASS (Dec 10 — art-src/military-cards/notes.txt): Grok's two masters + six FX plates; xAI's terms ask for the attribution
+  { group: 'ART', title: 'NO QUARTER + THE REAPER — card art', by: 'Card art created with Grok (Grok Imagine, xAI)', licence: 'AI-generated — xAI terms of service (attributed as their brand guidelines ask)', link: 'https://x.ai/legal/terms-of-service' },
   { group: 'ART', title: 'The ₿ balloon card — card art', by: 'Card art created with Grok (Grok Imagine, xAI)', licence: 'AI-generated — xAI terms of service (attributed as their brand guidelines ask)', link: 'https://x.ai/legal/faq' },
   // HIGH RISE (THE GO-LIVE, Nov 20 — the game's own group: audio/highrise/CREDITS.md + assets/highrise/models/CREDITS.md + the city's sounds its
   //  flyers play (audio/city/CREDITS.md) + the art created with Grok). The CC BY lines are REQUIRED — copied exactly.

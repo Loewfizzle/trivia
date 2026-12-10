@@ -30,6 +30,8 @@ export const STILLS = Object.freeze({
   'card-glitter': 'wf', 'card-dev-switchboard': 'wf',
   // THE GARDEN PARTY PASS — GARDEN PARTY: its picture is Grok's art (CSS), its effect ADDS the petals + the sparkles → the layer baked transparent
   'card-garden': 'wf',
+  // THE LEGENDS PASS — NO QUARTER + THE REAPER: Grok's art (CSS) + the smoke + the eyes ADDED → the layer baked transparent at every width (the smoke tiles by the width)
+  'card-noquarter': 'wf', 'card-reaper': 'wf',
   // THE CARD + TAP FIX (Dec 1) — THE INVISIBLE SWAP (tests/integration/card-swap.mjs): every other card whose effect ADDS light that stands in its first
   //  frame (a list used to show the bare picture, then the layer popping in). Left out: the sheens + the scan (their motion starts with nothing lit)
   'card-heartbreaker': 'lf', 'card-velvet': 'lf', 'card-gold': 'wf', 'card-flame30': 'wf', 'card-marble': 'lf', 'card-confetti': 'lf', 'card-circuit': 'wf', 'card-sapphire': 'lf',
@@ -45,7 +47,7 @@ export const STILL_OPTS = Object.freeze({ radius: 12, seed: 1, calm: 1 });
 const W_STEPS = Object.freeze([280, 290, 298, 310, 320, 330, 343, 350, 358, 370, 380, 390, 398, 410, 420, 430, 440, 450, 460, 470, 480]);
 /** the rich layers (25–45 KB a width): the phones' widths + their neighbours only */
 const W_FEW = Object.freeze([290, 310, 330, 343, 358, 370, 384, 398, 420]);
-const FEW = Object.freeze(['card-century', 'card-prism', 'card-redline', 'card-dev-switchboard', 'card-frostbite', 'card-garden', 'card-gold', 'card-gift-wastelander', 'card-gift-youngbuck', 'card-neoncamo']);
+const FEW = Object.freeze(['card-century', 'card-prism', 'card-redline', 'card-dev-switchboard', 'card-frostbite', 'card-garden', 'card-gold', 'card-gift-wastelander', 'card-gift-youngbuck', 'card-neoncamo', 'card-noquarter', 'card-reaper']);
 export const stillWidths = card => { if (FEW.includes(card)) return [...W_FEW]; if (card !== 'card-marquee') return [...W_STEPS]; const out = []; for (let w = 282; w <= 480; w += 15) out.push(w); return out; };
 /** the cards whose material IS their picture in CSS (a gradient, a pattern, an image) — they read with no effect running */
 export const CSS_ART = Object.freeze(['card-brushed', 'card-smoke', 'card-frostbite', 'card-marquee', 'card-glitter', 'card-gilded', 'card-midnight',

@@ -289,6 +289,15 @@ LAB.push(
   { id: 'card-garden', kind: 'card', tier: 'epic', n: 229 },
   { id: 'full-card-garden', kind: 'full', of: 'card-garden', tier: 'epic', n: 230 },
 );
+// THE LEGENDS PASS (Dec 10) — NO QUARTER + THE REAPER (legendary: Grok's art + the full-card live smoke + the eyes — js/fx/ml-cards.js) + THE
+// SMOKE TUBE (epic — the emblem's neon wreathed in smoke): the strips, their full cards, the tube (NEW — v1: a new item never shows CHANGED)
+LAB.push(
+  { id: 'card-noquarter', kind: 'card', tier: 'legendary', n: 237 },
+  { id: 'card-reaper', kind: 'card', tier: 'legendary', n: 238 },
+  { id: 'full-card-noquarter', kind: 'full', of: 'card-noquarter', tier: 'legendary', n: 239 },
+  { id: 'full-card-reaper', kind: 'full', of: 'card-reaper', tier: 'legendary', n: 240 },
+  { id: 'tube-smoke', kind: 'tube', tier: 'epic', n: 241 },
+);
 // FREEFALL's THREE CARDS (SPLASHDOWN · TERMINAL VELOCITY · ROCK BOTTOM — n 231–236) LEFT THE LAB at its GO-LIVE (Nov 28 — the owner APPROVED
 // all six on Nov 26): they ship as they are — js/vault/approved.js#SHIPPED + SHIPPED_TIERS below (HIGH RISE's pattern).
 // HIGH RISE's TWO CARDS (ABOVE THE CLOUDS · TOP OF THE WORLD — n 225–228) LEFT THE LAB at its GO-LIVE (the owner, Nov 20: "the two cards' lab
