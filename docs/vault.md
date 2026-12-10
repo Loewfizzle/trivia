@@ -1031,3 +1031,12 @@ Built once in the shared card code (`vault/champ-art.js`, `core/champ.js#crownsO
 - **The current champion**: THE CHAMPION LOOK + **×N on the seal** from the second crown — a small struck gold tab at its foot (`.vl-ch-n`, ~11 pt on the slim seal, ~20 on the full).
 - **A past winner, for good**: a SMALL PLAIN crown beside the level (`crownMark` → `.vl-cr`) + ×N from two, in the level line's own ink — one flat colour, no gold, no glow, no seal, no motion, no frame.
 - Out where THE CHAMPION LOOK is out: CUSTOMIZE's tiles, THE LAB, /admin's lists, the share pictures. A list that draws you from this phone's profile keeps `cw` beside `id` + `ch` (`board/view.js#myPub`).
+
+## THE LEGENDS PASS — NO QUARTER + THE REAPER + THE SMOKE TUBE + ✦ PROPRIETOR ✦ (Dec 10 2026 — docs/harbor/passes/legends.md; the owner's decisions: docs/harbor/decisions.md "THE LEGENDS PASS")
+- **NO QUARTER** + **THE REAPER** — two LEGENDARY cards on Grok's art (`Downloads\grok\military-cards\` — RAW ART OFF GIT), each with a LIVE FULL-CARD
+  SMOKE built like INFERNO's flames (the whole bottom half edge to edge, wisps reaching higher — the LEFT RULE does not apply: the text reads the INFERNO
+  way) + THE EYES (NO QUARTER: a slow pulse + a quick flare · THE REAPER: a heartbeat, then a bigger flare). Earned by the SERVER only, from the deploy on
+  (no back-credit): NO QUARTER = 50 room-match wins · THE REAPER = 5 room-match wins in a row, each against 2+ other real players.
+- **THE SMOKE TUBE** — a tube style: the emblem's neon wreathed in slow smoke; earned by a TRUE 30-night streak (no freeze / WIN IT BACK / outage day
+  counts) — grandfathered as far as the server's records prove.
+- **✦ PROPRIETOR ✦** on every full card the OWNER wears (the server-verified owner — ADMIN_PIDS), never a client flag.
