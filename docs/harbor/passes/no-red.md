@@ -47,8 +47,22 @@ docs/vault.md + docs/progression.md "THE SMOKE GLOW". `glow-smoke` · SMOKE GLOW
   behind; STILL = two strands rising off the letters' top (1.5× in CUSTOMIZE's grid). Chromium 390 · WebKit (`--wk`) · 1440; a 12-letter name.
 - **Budget:** vault-bench, all 8 strips wearing it, 4× CPU: 59.7 fps · busy 3.89 ms (FIRE 60 · 3.43); harbor `vault` 8 LEGENDARIES 16.7 / 16.8 ms.
 
-## THE FINAL RUNS
-(filled at the close)
+## THE FINAL RUNS (the Beelink, this pass's own fresh emulators + serve.mjs --emu — restarted fresh before the server suites)
+- unit 3,523 / 3,523 · rules 123 / 123 · /api 92 / 92 (+ THE SMOKE GLOW) · daily-module 24 · password 11 · coastclear 17 · friends 11 · holdem-server 21 · smoke 36 / 36.
+- harbor `freeze,weather,stations` 5 × 80 / 80 · `stations` 5 more (9 / 9 ×4, 8 / 8 ×1 — the conditional FADED IN branch) + the forced boundary proof 9 / 9 · `vault,progress` 64 / 64.
+- strip-match live 3 × 0 over (402) + 330 · 430 + still 0 over · card-swap 0 over · vault-bench (8 × SMOKE GLOW, 4× CPU) 59.7 fps.
+- A mistake of mine, named: one `node --test` with a file name that doesn't exist fell back to discovering EVERY test (the integration ones too, from the
+  wrong folder — 116 failed for that reason) against the local emulators; nothing reaches the live site (THE LIVE-SITE GUARD). The emulators were
+  restarted fresh and every server suite above ran after.
+- The tagged push (the harbor tag): the cloud's `tests` + `harbor` + `deploy-watch` — the summary names their result and the live commit.
 
 ## OPEN FOR BEN
-(filled at the close)
+1. **RE-PUBLISH: NO** (database.rules.json not touched).
+2. **THE DEPLOY HOOK (optional, 2 minutes):** Vercel → the project → Settings → Git → Deploy Hooks → a hook on `main` → copy its URL → GitHub → the
+   repo → Settings → Secrets → Actions → `VERCEL_DEPLOY_HOOK`. With it, a push Vercel loses deploys itself; without it, THE DEPLOY WATCH goes red
+   and the next pass ships it with an empty commit tagged deploy.
+3. **YOUR PHONE CHECK:** open the app → your glow lands at the read → CUSTOMIZE → GLOW → SMOKE GLOW (STREAK 30 · n%; hold it: "…It came with THE SMOKE
+   TUBE"); wear it and look at your slim card + VIEW FULL; /lab → 242 SMOKE GLOW (NEW) to mark.
+4. Named calls, yours to overrule: its name "SMOKE GLOW" (the tube's naming); the smoke's tint is a fixed cream-grey (every name is cream — a
+   name's own colour IS that cream); the strands lean right on a breeze (so a 3-letter name's smoke shows); on a LEGENDARY card it holds still (the
+   card leads — THE PROMINENCE RULE, as every glow).
