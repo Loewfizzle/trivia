@@ -566,6 +566,9 @@ rate + HITCH n: the frames over 33 ms in the run — **F3B: + what landed before
   again tick by tick (≤ 8 ticks owed). A desk: the mouse drags, ← / → spin. The moves BEFORE the landings (`settle`, then `stepTo`).
   **THE WHOLE PAGE is the drag's ground** (the dark bars beside the phone's column too); **a second finger never steals the drag**
   (a press while one is live is ignored); a press within 350 ms of a restart starts nothing (the tail of a double tap on PLAY AGAIN).
+  **A LIFT IOS NEVER SENT (SIDEWAYS 7A → THE STEERING HOTFIX, Dec 10):** a touch drag ends at its own pointerup / pointercancel or when the
+  glass is EMPTY (a touchend / touchcancel with `e.touches.length === 0`) — never while a finger is down; a lost capture lifts a mouse / pen
+  only (7A's "lost capture = a lift" + "every finger new = a ghost" could drop a finger really on the glass). Proof: `tests/integration/e2e-steer-touch.mjs` (WebKit touch).
   **REPLAY = LIVE after every run — in the CONSOLE only** (`[freefall] REPLAY = LIVE ✓ …`: the log through a fresh engine, event by
   event, + `judgeRun`); `window.__ffPlay.ends` keeps the last 50.
 - **THE OPENING = the live scene, no menu page** (F3: **title-05**, the owner's pick — "THE OPENING + THE GLINT", below): the rooftop (by

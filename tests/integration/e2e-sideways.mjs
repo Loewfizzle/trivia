@@ -107,7 +107,8 @@ try {
     ok(v.streak === res.streak && (row && (row.s || 0)) === res.streak && sk === want, `HOT STREAK: the judge's ${v.streak} = the phone's ${res.streak} = the row's s ${row && row.s} → the podium "${sk || '(hidden under 3)'}"`);
   }
   const fin = await P.ev("({ t: document.querySelector('.sw-fin .sw-ec-cause').textContent, n: document.querySelector('.sw-fin .sw-ec-n').textContent, pf: document.querySelector('.sw-fin .sw-ec-pf').textContent, logo: !!document.querySelector('.sw-final .sw-kick .sw-ec-logo-img'), bar: (document.querySelector('.sw-final .final-bar') || {}).textContent || '', eb: !!document.querySelector('.sw-final .eb') })");
-  ok((fin.t === 'OFF THE ROAD' || fin.t === 'HIT A CAR') && fin.n === String(res.corners) && /^\d+ PERFECTS?$/.test(fin.pf) && fin.logo && /PLAY AGAIN/.test(fin.bar), `the podium: the DRIFT logo · ${fin.t} · ${fin.n} · ${fin.pf} · ${fin.bar.trim()}`);
+  // (every way out the rules name — logic.js's words: 7A's MISSED THE JUMP + 7B's BUSTED too; a bot that reaches a jump stage can miss it)
+  ok(['OFF THE ROAD', 'HIT A CAR', 'MISSED THE JUMP', 'BUSTED'].includes(fin.t) && fin.n === String(res.corners) && /^\d+ PERFECTS?$/.test(fin.pf) && fin.logo && /PLAY AGAIN/.test(fin.bar), `the podium: the DRIFT logo · ${fin.t} · ${fin.n} · ${fin.pf} · ${fin.bar.trim()}`);
   ok(fin.eb, 'THE END-SCREEN BOARD\'s block is in the frame (END_BOARD)');
   await P.shot('p4a-cartridge-end.png');
   // ---- 4. THE SWITCH IS ON (the code's own — THE GO-LIVE): COUNTED — a stranger's, with no flip

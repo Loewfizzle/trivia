@@ -429,60 +429,40 @@ export function createStage(root, o = {}) {
 
   // ---- THE INPUT: TWO THUMBS. Every thumb on the glass is remembered with its HALF of the screen: the newest thumb speaks. Four slots, made once.
   // 7A — THE GHOST THUMB (two players, live: "my car was automatically steering hard right"): a thumb was removed ONLY by its pointerup /
-  // pointercancel — when iOS never delivered that lift, a stale RIGHT thumb spoke for ever (a left press won only while held, then the car fell
-  // back to the ghost), nothing cleared it between runs, and a 5th thumb overwrote slot 0. Now: `lostpointercapture` = a lift · THE TRUTH FROM
-  // THE GLASS — every touchstart / touchend / touchcancel reconciles with `e.touches` (a touch slot whose finger is no longer on the glass goes:
-  // matched by the touch's own identifier, else the newest ones the glass still counts are kept) · letGo() at every run's start + whenever the
-  // run is not driven (setState) · all 4 taken → the glass first, then the OLDEST (never slot 0 silently). Typed arrays, made once.
-  const PID = new Int32Array(4).fill(-1), PSIDE = new Uint8Array(4), PAGE = new Int32Array(4), PTOUCH = new Uint8Array(4), PTID = new Int32Array(4).fill(-1), PX = new Float64Array(4), PY = new Float64Array(4);
+  // pointercancel — when iOS never delivered that lift, a stale RIGHT thumb spoke for ever, nothing cleared it between runs, and a 5th thumb
+  // overwrote slot 0.
+  // THE STEERING HOTFIX (Dec 10 — the owner, Justin, Bill on iPhones: "steering is 100% broken — literally nothing"): 7A's two removers
+  // DROPPED FINGERS THAT WERE REALLY ON THE GLASS whenever iOS's delivery differed from a desktop engine's — `lostpointercapture` taken as a
+  // lift (iOS's implicit touch capture), and THE TRUTH FROM THE GLASS pairing a touch with a thumb BY POSITION (< 48 px) on touchstart and
+  // dropping every touch thumb it could not match / count (iOS's own order of touchstart vs pointerdown, its coordinates, its touch list).
+  // Now ONE rule each, nothing by position, nothing on a touchstart: a thumb goes at ITS OWN pointerup / pointercancel · when the glass is
+  // EMPTY (a touchend / touchcancel with `e.touches.length === 0` — every touch thumb goes: the ghost's cure) · a lost capture lifts only a
+  // mouse / pen (never a touch) · letGo() at every run's start + whenever the run is not driven (setState) · all 4 taken → the OLDEST.
+  const PID = new Int32Array(4).fill(-1), PSIDE = new Uint8Array(4), PAGE = new Int32Array(4), PTOUCH = new Uint8Array(4);
   let newest = -1, age = 0, keyInp = IN_NONE, padInp = IN_NONE;
   inputOn = true;
   const pickNewest = () => { newest = -1; let a = -1; for (let i = 0; i < 4; i++) if (PID[i] >= 0 && PAGE[i] > a) { a = PAGE[i]; newest = i; } };
-  const drop = i => { PID[i] = -1; PTID[i] = -1; PTOUCH[i] = 0; };
   function thumbDown(e) {
     let s = -1;
     for (let i = 0; i < 4; i++) if (PID[i] === e.pointerId) s = i;
     if (s < 0) for (let i = 0; i < 4 && s < 0; i++) if (PID[i] < 0) s = i;
-    if (s < 0) { glass(lastGlass); for (let i = 0; i < 4 && s < 0; i++) if (PID[i] < 0) s = i; }   // (all 4 taken: the glass's truth first …)
-    if (s < 0) { let a = 2147483647; for (let i = 0; i < 4; i++) if (PAGE[i] < a) { a = PAGE[i]; s = i; } }   // (… then the OLDEST thumb, never slot 0 silently)
+    if (s < 0) { let a = 2147483647; for (let i = 0; i < 4; i++) if (PAGE[i] < a) { a = PAGE[i]; s = i; } }   // (all 4 taken: the OLDEST thumb, never slot 0 silently)
     PID[s] = e.pointerId; PSIDE[s] = e.clientX < stageW / 2 ? IN_LEFT : IN_RIGHT; PAGE[s] = ++age; newest = s;
-    PTOUCH[s] = e.pointerType === 'touch' ? 1 : 0; PTID[s] = -1; PX[s] = e.clientX; PY[s] = e.clientY;
+    PTOUCH[s] = e.pointerType === 'touch' ? 1 : 0;
   }
   function thumbUp(e) {
-    for (let i = 0; i < 4; i++) if (PID[i] === e.pointerId) drop(i);
+    for (let i = 0; i < 4; i++) if (PID[i] === e.pointerId) PID[i] = -1;
     pickNewest();
   }
-  /** THE TRUTH FROM THE GLASS (7A): `touches` = every finger on the glass now (a TouchList — or null: nothing to say). A new touch takes its
-   *  slot's identifier (the pointerdown just before it, at the same spot); a touch slot whose identifier is not on the glass goes; slots still
-   *  unknown keep only as many (the newest) as the glass has fingers it has not matched */
-  let lastGlass = null;
-  function glass(touches, fresh) {
-    if (!touches) return;
-    lastGlass = touches;
-    if (fresh) for (let c = 0; c < fresh.length; c++) {
-      const t = fresh[c];
-      let s = -1, d = 1e9;
-      for (let i = 0; i < 4; i++) if (PID[i] >= 0 && PTOUCH[i] && PTID[i] < 0) { const dd = Math.abs(PX[i] - t.clientX) + Math.abs(PY[i] - t.clientY); if (dd < d) { d = dd; s = i; } }
-      if (s >= 0 && d < 48) PTID[s] = t.identifier;
-    }
-    let unmatched = touches.length;
-    for (let i = 0; i < 4; i++) {
-      if (PID[i] < 0 || !PTOUCH[i] || PTID[i] < 0) continue;
-      let on = false;
-      for (let c = 0; c < touches.length && !on; c++) if (touches[c].identifier === PTID[i]) on = true;
-      if (on) unmatched--; else drop(i);
-    }
-    // (slots with no identifier yet: keep the newest `unmatched` of them — no finger on the glass = none)
-    for (;;) {
-      let n = 0, old = -1, a = 2147483647;
-      for (let i = 0; i < 4; i++) if (PID[i] >= 0 && PTOUCH[i] && PTID[i] < 0) { n++; if (PAGE[i] < a) { a = PAGE[i]; old = i; } }
-      if (n <= (unmatched > 0 ? unmatched : 0)) break;
-      drop(old);
-    }
+  /** THE EMPTY GLASS (the hotfix): a touchend / touchcancel with NO finger left on the glass → every touch thumb goes (a lift iOS never sent
+   *  can't outlive the hand). Never by position, never on a touchstart, never while any finger is down. */
+  function glass(e) {
+    if (!e.touches || e.touches.length !== 0) return;
+    for (let i = 0; i < 4; i++) if (PTOUCH[i]) { PID[i] = -1; PTOUCH[i] = 0; }
     pickNewest();
     if (newest < 0 && state === 'run') armed = true;
   }
-  function letGo() { PID.fill(-1); PTID.fill(-1); PTOUCH.fill(0); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; }
+  function letGo() { PID.fill(-1); PTOUCH.fill(0); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; }
   /** THE INPUT now: 0 · a side (2 left · 3 right — a thumb's half; P4B: else THE CONTROLLER's hold; else an arrow key) */
   const inputNow = () => (!armed ? IN_NONE : newest >= 0 ? PSIDE[newest] : padInp !== IN_NONE ? padInp : keyInp);
   const held = () => inputOf(inputNow()) !== IN_NONE;
@@ -506,11 +486,31 @@ export function createStage(root, o = {}) {
   const lift = e => { e.preventDefault(); thumbUp(e); if (newest < 0 && state === 'run') armed = true; };
   stage.addEventListener('pointerup', lift, { passive: false, signal: sig.signal });
   stage.addEventListener('pointercancel', lift, { passive: false, signal: sig.signal });
-  // 7A — a lost capture = a lift for that pointer (after a real pointerup it finds nothing: harmless)
-  stage.addEventListener('lostpointercapture', e => { thumbUp(e); if (newest < 0 && state === 'run') armed = true; }, { signal: sig.signal });
+  // (THE STEERING HOTFIX: a lost capture lifts a MOUSE / PEN only — iOS's implicit touch capture makes it no lift signal for a finger; a
+  //  touch thumb goes at its own pointerup / pointercancel or when the glass is empty)
+  stage.addEventListener('lostpointercapture', e => { if (e.pointerType === 'touch') return; thumbUp(e); if (newest < 0 && state === 'run') armed = true; }, { signal: sig.signal });
   // iOS: no long-press callout, no magnifier, no scroll, no double-tap zoom — the touch is the game's (the CSS says the same)
-  // 7A — THE TRUTH FROM THE GLASS: the touch events (already listened for) reconcile the thumbs with the fingers really on the glass
-  for (const n of ['touchstart', 'touchend', 'touchcancel']) stage.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); glass(e.touches, n === 'touchstart' ? e.changedTouches : null); }, { passive: false, signal: sig.signal });   // (a touchcancel is never cancelable)
+  // THE EMPTY GLASS: a touchend / touchcancel with no finger left lets every touch thumb go (a touchstart only says "the game's touch")
+  stage.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false, signal: sig.signal });
+  for (const n of ['touchend', 'touchcancel']) stage.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); glass(e); }, { passive: false, signal: sig.signal });   // (a touchcancel is never cancelable)
+  // `?inputlog=1` (THE STEERING HOTFIX — any page: the lab, the test page, the cartridge): the last input events + the thumb table ON THE
+  // SCREEN — a real iPhone's own order of pointer / touch / capture events, for a screenshot. Off = nothing listens.
+  if (/[?&]inputlog=1\b/.test(typeof location === 'object' ? location.search : '')) {
+    const box = h('pre.sw-inputlog', { 'aria-hidden': 'true', style: { position: 'absolute', left: '6px', right: '6px', top: 'calc(env(safe-area-inset-top, 0px) + 52px)', margin: '0', zIndex: '60', pointerEvents: 'none', font: '10px/1.3 monospace', color: '#fff', background: 'rgba(6, 3, 18, 0.8)', padding: '4px 6px', whiteSpace: 'pre-wrap' } });
+    el.append(box);
+    const lines = [], t00 = performance.now();
+    const log = (n, e) => {
+      if ((n === 'pointermove' || n === 'touchmove') && lines.length && lines[lines.length - 1].includes(` ${n} `)) return;
+      const ex = n.startsWith('touch') ? `t=${Array.from(e.touches, t => t.identifier).join('/')} c=${Array.from(e.changedTouches, t => `${t.identifier}@${Math.round(t.clientX)},${Math.round(t.clientY)}`).join('/')}` : `id=${e.pointerId} ${e.pointerType} ${Math.round(e.clientX)},${Math.round(e.clientY)}${e.isPrimary ? '' : ' 2nd'}`;
+      const tg = e.target && e.target.classList ? e.target.classList[0] || e.target.nodeName : '?';
+      setTimeout(() => {
+        lines.push(`${((performance.now() - t00) / 1000).toFixed(2)} ${n} ${tg} ${ex} | ${state} ids ${Array.from(PID).join(',')} new ${newest} in ${inputNow()}`);
+        while (lines.length > 16) lines.shift();
+        box.textContent = lines.join('\n');
+      }, 0);
+    };
+    for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'gotpointercapture', 'lostpointercapture', 'touchstart', 'touchmove', 'touchend', 'touchcancel']) window.addEventListener(n, e => log(n, e), { capture: true, passive: true, signal: sig.signal });
+  }
   for (const n of ['touchmove', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart']) stage.addEventListener(n, e => e.preventDefault(), { passive: false, signal: sig.signal });
   window.addEventListener('blur', () => { letGo(); }, ev);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); N[LAST] = 0; hide(); } else show(); }, ev);
@@ -1022,7 +1022,7 @@ export function createStage(root, o = {}) {
     matchState: () => ({ match: MATCH, t0: matchT0, spectate, tick: matchT0 ? Math.floor(worldTau(performance.now())) : -1, capped, watching: watchI >= 0 ? RIVALS[watchI].uid : '', rivals: RIVALS.map(r => ({ uid: r.uid, name: r.name, hex: r.hex, corners: r.G.corners, x: r.G.x, y: r.G.y, a: r.G.a, near: r.near, over: r.G.over, lost: r.G.lost, held: r.G.held, events: r.G.lt.length })), me: { corners: K.corners, t: K.t, x: K.x / FP, y: K.y / FP, st: K.st } }),
     /** P4B — THE CONTROLLER (kit/gamepad.js's HOLD channel): the pad's side now (0 · 2 left · 3 right) — the same input as a thumb */
     /** 7A — THE GHOST THUMB's proof (the lab's): the thumbs remembered now (pointer ids, −1 free), the newest slot, THE INPUT as the engine gets it */
-    thumbs: () => ({ ids: Array.from(PID), tids: Array.from(PTID), newest, input: inputNow() }),
+    thumbs: () => ({ ids: Array.from(PID), touch: Array.from(PTOUCH), newest, input: inputNow() }),
     /** 7A — the LAB's hands: a ghost takes the wheel (`name` — a skill) or lets go of it (null) mid-run (the jump tests: the ace to the ramp, then a thumb) */
     driver(name) { if (!LAB) return; bot = name && SKILLS[name] ? createBot(name, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null; },
     pad(inp) { const was = padInp; padInp = inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE; if (padInp !== IN_NONE && was === IN_NONE) press(null); else if (padInp === IN_NONE && state === 'run') armed = true; },

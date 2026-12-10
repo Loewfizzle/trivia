@@ -1,6 +1,7 @@
 # SIDEWAYS — the game's doc
 
 **PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
+**THE STEERING HOTFIX (Dec 10 2026 — iPhones: "steering is 100% broken" since 7A): a finger on the glass is never dropped — it goes at ITS OWN lift or when the glass is EMPTY; a touch's lost capture is no lift; nothing by position — "THE STEERING HOTFIX" below.**
 **RULE SET v7 SINCE P6 (Dec 8 2026 — HARDER + FAIR): FAIR TRAFFIC · THE MEANER CURVE II · THE SCORE IN THE CORNER · A FRESH BOARD (`sideways-v7`) — "PASS 6" below.**
 **RULE SET v10 SINCE 7A (Dec 9 2026 — THE GHOST THUMB + JUMPS + THE SCORE's DAY GLOW): JUMPS from stage 3 (a ramp in one lane before a broken gap — forgiving; MISSED THE JUMP = OUT) · THE GHOST THUMB fixed (the glass's truth) · a soft dark glow behind the score by day · only v10 ranks — "PASS 7A" below.**
 **FIX B (Dec 9 2026 — THE LOOK): THE DAY ROAD (a painted kerb on the edge, the deck in each sky, the day effects) · the callouts UNDER the score · YOUR BEST from the account · the first-play hint · no solo sting — "FIX B — THE LOOK" below.**
@@ -15,6 +16,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| THE STEERING HOTFIX | Dec 10 2026 | `docs/games/passes/sideways-hotfix-steering.md` | 7A's GHOST THUMB cure dropped fingers really on the glass on iPhones (no steering at all): a lost capture lifts a mouse / pen only; ONLY an EMPTY glass (touchend / touchcancel, `e.touches.length === 0`) lets the touch thumbs go — never by position, never on a touchstart; FREEFALL's drag the same; `?inputlog=1` (the events on screen); `e2e-steer-touch.mjs` on REAL WebKit touch |
 | 7B — THE COP CHASE + THE LANE CALL + ONE FRESH BOARD | Dec 9 2026 | `docs/games/passes/sideways-p7b.md` | **rule set v11**: 7A's JUMP CAMERA gone (the normal camera through a jump) + **THE LANE CALL** (glowing arrows in the ramp's lane from 2 s before it + a JUMP marker at the top edge — THE SEE LINE for a jump = the first arrow) · **THE COP CHASE** (from stage 3 on a stage without a jump: a cop you pass lights up — the same cop for everyone; THE GAP closes, PERFECT + NEAR MISS push him back, a SCRAPE lets him close; caught = OUT "BUSTED", the bridge = ESCAPED! + HOT STREAK +3; the chaser on your line behind you, THE CLOSING GLOW, the whoop + THE SIREN) · **ONE FRESH BOARD** `sideways-v11` (`sideways-v7` retired — v10 paid, never ranked) |
 | 7A — THE GHOST THUMB + JUMPS | Dec 9 2026 | `docs/games/passes/sideways-p7a.md` | **rule set v10**: THE GHOST THUMB (a lost lift never steers — `lostpointercapture`, the glass's truth, letGo at every run's start, the oldest slot; FREEFALL's drag too) · the split guide reads as a guide · **JUMPS** (from stage 3, ≤ 1 a stage: a ramp in one lane before a broken gap, forgiving, 1 s in the air, MISSED THE JUMP = OUT, no traffic from the run-up to the landing, HOT STREAK +1, the ghosts fly them; the ramp's chevrons / stripes, the broken edges + sparking rebar, the flight, THE JUMP CAMERA, the night shadow, the touchdown; the whoosh + landing.mp3) · THE SCORE's DAY GLOW · only v10 ranks |
 | FIX B — THE LOOK | Dec 9 2026 | `docs/games/passes/sideways-fixb.md` | from THE REVIEW: **M3** the callouts under the score's block · **S2 THE DAY ROAD** (THE KERB in the pair's paint + a contact line, the barrier darker, the deck tinted by each sky + THE SHEEN, the day smoke in the pair's colours, ON FIRE / NUCLEAR sooty, rings that cover) · **S4** WATCH adopts (no false moments; + N4) · **S11** the share card (the hero in the ring, MATCH, NEW BEST from the server) · **S12** the music after OFF · **S13** NO SIGNAL shows · **S14** HOW TO PLAY = v9 · **S15** the podium's plain list · **S20** THE FIRST-PLAY HINT · no SOLO sting (`SOLO_STING`) · **YOUR BEST from the account** at its corner count · the lab's stale reds |
@@ -1219,6 +1221,38 @@ stays — the old shared music).
 Every `?fps=2` test (day / night, music on / off) read the normal baseline (1.5 – 1.9 %, 60 fps, 0 frames over 64 KB) — no game cause found; most
 likely Low Power Mode / a hot phone. This pass's speed run: "THE NUMBERS — P6".
 
+## THE STEERING HOTFIX (Dec 10 2026 — the pass log: `docs/games/passes/sideways-hotfix-steering.md`)
+THE BUG (live, iPhones — the owner, Justin, Bill: "steering is 100% broken — literally nothing"; Bill: broken one evening, fine the next
+morning = timing-dependent). It started with 7A's GHOST THUMB cure (`stage.js` THE INPUT), which removed a thumb THREE new ways besides
+its own lift: `lostpointercapture` = a lift · THE TRUTH FROM THE GLASS on EVERY touchstart / touchend / touchcancel — a new touch paired
+with a thumb BY POSITION (< 48 px) to take its identifier, a paired thumb whose identifier was not in `e.touches` dropped, unpaired touch
+thumbs cut down to the count of unmatched fingers. Each of those trusts iOS to deliver events the way a desktop engine does.
+WHAT WAS PROVEN (`tests/integration/e2e-steer-touch.mjs` — Playwright's WebKit as an iPhone 13 with REAL touches through the WebKit
+protocol's own `Input.dispatchTouchEvent` (`kit/wk-touch.mjs`), + iOS's possible deliveries fed to the page's own handlers):
+- Desktop WebKit's real holds STEER under 7A (its order: pointerdown → touchstart → gotpointercapture at the stage → … → pointerup →
+  lostpointercapture → touchend) — the failure is iOS's own delivery, whose touch path is closed source (WebKit's shared
+  `PointerCaptureController.cpp` fires no early `lostpointercapture` for an ancestor's capture; iOS's touch dispatch is WebKitAdditions).
+- Under 7A, each of these iOS deliveries DROPPED A FINGER STILL ON THE GLASS (input 0, every slot empty, the run still on): (A) a
+  `lostpointercapture` for the touch right after its pointerdown · (B) the touchstart BEFORE its pointerdown and the newer thumb's
+  touchend BEFORE its pointerup (the older thumb, still held, cut by the count) · (C) a touchstart whose touch list doesn't hold the new
+  finger yet / touch coordinates 60 px off the pointer's. FREEFALL's drag died on (A) the same way. Which one a given iPhone met could not
+  be seen off the phone: `?inputlog=1` now shows it on the phone.
+THE FIX (the SAFE VERSION — nothing by position, nothing on a touchstart; what 7A got right kept):
+- a thumb goes at ITS OWN `pointerup` / `pointercancel` · when the glass is EMPTY (`glass(e)`: a touchend / touchcancel with
+  `e.touches.length === 0` → every touch thumb goes — 7A's ghost cure) · `letGo()` at every run's start + every state that is not a
+  driven run (the OUT card, the crash, the end, a pause, the count) · `blur` / hidden.
+- `lostpointercapture` lifts a MOUSE / PEN only (a pen or mouse has no glass to say so) — never a touch.
+- all 4 slots taken → the OLDEST (never slot 0 silently). The identifier table (`PTID` / `PX` / `PY` / `lastGlass`) is gone.
+- FREEFALL: the same — a touch drag ends at its own lift or an EMPTY glass; a lost capture lifts a mouse / pen only; 7A's "every finger
+  new = the old drag was a ghost" swap gone (a ghost drag now ends at the next empty glass: at most one press is ignored).
+- `?inputlog=1` (any page — the lab, /sideways-play, the cartridge): the last 16 pointer / touch / capture events + the thumb table ON THE
+  SCREEN (a real iPhone's own order, for a screenshot); off = nothing listens.
+THE PROOF: `e2e-steer-touch.mjs` 13 / 13 on the fix (hold left · hold right · two thumbs · tap-tap · a hold across the run's start ·
+iOS A / B / C · 7A's ghost + a real hold after it · FREEFALL's real drag + iOS A) — 9 / 13 on 7A's code (A · B · C · FREEFALL A red).
+WebKit isn't in the cloud (no ~/wk): the suite SKIPS there and runs on the build machine before every SIDEWAYS / FREEFALL push
+(docs/testing.md). The lab's `--only=thumb` follows the new rules (a touch's lost capture = no lift; a mouse's = a lift; a touch list that
+names fewer fingers drops none).
+
 ## PASS 7B — THE COP CHASE + THE LANE CALL + ONE FRESH BOARD (Dec 9 2026 — the owner's picks: `docs/games/plan.md` "SIDEWAYS — 7B: THE COP CHASE (Dec 9)"; the pass log: `docs/games/passes/sideways-p7b.md`)
 **RULE SET v11** (`LOG_V` 11 — `tuning.js` `TUNE.chase` 1 + `CHASE`): v10's road + its rules + THE COP CHASE. v10 is judged by its own table
 (`RULE_SETS.v10`, `chase` 0), paid, NEVER RANKED (`proof.js#RANKED = ['v11']`, `MATCH_RULES = ['v11']`) — and v11 opens **ONE FRESH BOARD**.
@@ -1309,6 +1343,7 @@ card read the new id.
 fresh board.
 
 ### THE GHOST THUMB (`stage.js` — THE INPUT; two players live: "my car was automatically steering hard right")
+**REPLACED Dec 10 by THE STEERING HOTFIX (above): the lost-capture lift + THE TRUTH FROM THE GLASS's pairing dropped real fingers on iPhones. Kept: letGo at a run's start / non-run states, the oldest slot, the EMPTY glass.**
 THE INPUT keeps up to 4 thumbs (`PID` · `PSIDE` · their age `PAGE`), the NEWEST speaks. A thumb was removed only by its pointerup /
 pointercancel — when iOS never delivered that lift a stale RIGHT thumb spoke for ever (a left press won only while held, then the car fell
 back to the ghost), nothing cleared it between runs, and a 5th thumb overwrote slot 0. Now:

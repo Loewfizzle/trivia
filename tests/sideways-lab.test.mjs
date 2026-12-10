@@ -82,13 +82,17 @@ test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-pass
   assert.match(lab, /stage\.addEventListener\('pointerdown', e => \{ e\.preventDefault\(\); thumbDown\(e\); press\(e\);/);
   assert.match(lab, /stage\.addEventListener\('pointerup', lift, \{ passive: false, signal: sig\.signal \}\);/); assert.match(lab, /stage\.addEventListener\('pointercancel', lift, \{ passive: false, signal: sig\.signal \}\);/);
   assert.match(lab, /for \(const n of \['touchmove', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(n, e => e\.preventDefault\(\), \{ passive: false, signal: sig\.signal \}\);/);
-  // 7A — THE GHOST THUMB: the touch events reconcile with the glass (+ still prevented); a lost capture = a lift
-  assert.match(lab, /for \(const n of \['touchstart', 'touchend', 'touchcancel'\]\) stage\.addEventListener\(n, e => \{ if \(e\.cancelable\) e\.preventDefault\(\); glass\(e\.touches, n === 'touchstart' \? e\.changedTouches : null\); \}, \{ passive: false, signal: sig\.signal \}\);/);
-  assert.match(lab, /stage\.addEventListener\('lostpointercapture', e => \{ thumbUp\(e\);/);
+  // 7A — THE GHOST THUMB + THE STEERING HOTFIX (Dec 10): the touch events stay prevented; ONLY an EMPTY glass (touchend / touchcancel with
+  // e.touches.length 0) lets the touch thumbs go — never by position, never on a touchstart; a lost capture lifts a mouse / pen, never a finger
+  assert.match(lab, /stage\.addEventListener\('touchstart', e => \{ if \(e\.cancelable\) e\.preventDefault\(\); \}, \{ passive: false, signal: sig\.signal \}\);/);
+  assert.match(lab, /for \(const n of \['touchend', 'touchcancel'\]\) stage\.addEventListener\(n, e => \{ if \(e\.cancelable\) e\.preventDefault\(\); glass\(e\); \}, \{ passive: false, signal: sig\.signal \}\);/);
+  assert.match(lab, /function glass\(e\) \{\n    if \(!e\.touches \|\| e\.touches\.length !== 0\) return;/, 'THE EMPTY GLASS only');
+  assert.match(lab, /stage\.addEventListener\('lostpointercapture', e => \{ if \(e\.pointerType === 'touch'\) return; thumbUp\(e\);/, 'THE STEERING HOTFIX: a finger\'s lost capture is no lift (iOS)');
+  assert.doesNotMatch(lab, /PTID|changedTouches\[|clientX - t\.clientX/, 'THE STEERING HOTFIX: no touch-to-thumb pairing by position / identifier');
   assert.match(lab, /const sig = new AbortController\(\), ev = \{ signal: sig\.signal \};/, 'P4A: every listener the stage adds goes with it (destroy → sig.abort())');   assert.match(lab, /gone = true; cancelAnimationFrame\(raf\); clearInterval\(sunT\); clearInterval\(pingT\); sig\.abort\(\); if \(offPad\)/);
   assert.doesNotMatch(lab, /addEventListener\('click'/, 'never a click on a plain area (iOS sends none)');
   assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ letGo\(\); \}, ev\);/, 'a page that lost the screen lets go');
-  assert.match(lab, /function letGo\(\) \{ PID\.fill\(-1\); PTID\.fill\(-1\); PTOUCH\.fill\(0\); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; \}/, '… every thumb + every key (P4B: + the pad)');
+  assert.match(lab, /function letGo\(\) \{ PID\.fill\(-1\); PTOUCH\.fill\(0\); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; \}/, '… every thumb + every key (P4B: + the pad)');
   assert.match(lab, /const setState = s => \{ state = s; el\.dataset\.state = s; if \(s !== 'run' && inputOn\) letGo\(\); \};/, '7A: every state that is not a driven run lets every thumb go');
   assert.match(lab, /function begin\(\) \{\n    letGo\(\);/, '7A: a run starts with nothing held');
   for (const rule of ['touch-action: none', '-webkit-touch-callout: none', '-webkit-user-select: none', 'user-select: none']) {

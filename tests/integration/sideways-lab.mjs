@@ -4,7 +4,7 @@
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
 //           release → the turning stops; nothing scrolls, selects or calls out
-//   thumb   (7A) THE GHOST THUMB: a press iOS never lifts never keeps speaking — lostpointercapture, the glass's truth (e.touches), letGo at a
+//   thumb   (7A) THE GHOST THUMB: a press iOS never lifts never keeps speaking — the EMPTY glass (e.touches = 0; THE STEERING HOTFIX: a touch's lost capture is no lift), letGo at a
 //           run's start + OUT, the 5th thumb takes the oldest slot; the split guide reads as a guide (HOLD ◀ LEFT · RIGHT ▶) — 375 / 430, day + night
 //   jumps   (7A + 7B) JUMPS: the ramp + the broken gap from stage 3 — 7B: NO JUMP CAMERA (the zoom flat through the run-up) + THE LANE CALL (its
 //           first arrow on the screen ≥ 1.5 s before the RAMP at stage 4 + on the hardest road, the JUMP marker over the ramp's lane); the
@@ -310,20 +310,26 @@ if (want('input') || want('thumb')) {
   await touch(t.cdp, 'touchEnd'); await tick(4);
   a = await th();
   ok(mid.inp === 2 && a.inp === 0 && a.held === 0 && !a.ids.includes(902), `GHOST THUMB: a LEFT press (input ${mid.inp}) + its release over a stale RIGHT → nothing held after (the car's input ${a.inp}; the ghost gone: thumbs ${a.ids.join(' ')}) — it never falls back to the ghost`);
-  // 3. lostpointercapture = a lift
+  // 3. THE STEERING HOTFIX (Dec 10): a lost capture on a TOUCH is NO lift (iOS's implicit touch capture — 7A's "lost = a lift" killed the
+  //    steering on iPhones); a MOUSE's lost capture still lifts it
   await ghost(903, 330); await tick(2);
   await t.p.evaluate(() => document.querySelector('.sw-stage').dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 903, pointerType: 'touch', bubbles: true })));
   await tick(2); a = await th();
-  ok(a.input === 0 && a.inp === 0, `GHOST THUMB: a lost pointer capture = a lift (input ${a.input})`);
+  ok(a.input === 3 && a.ids.includes(903), `STEERING HOTFIX: a lost pointer capture on a TOUCH is no lift — the finger still steers (input ${a.input}, thumbs ${a.ids.join(' ')})`);
+  await glassSays('touchend', []); await tick(2);
+  await t.p.evaluate(() => { const s = document.querySelector('.sw-stage'); s.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 904, clientX: 330, clientY: 600, pointerType: 'mouse', isPrimary: true, bubbles: true, cancelable: true })); s.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 904, pointerType: 'mouse', bubbles: true })); });
+  await tick(2); a = await th();
+  ok(a.input === 0 && !a.ids.includes(904), `GHOST THUMB: a MOUSE's lost pointer capture = a lift (input ${a.input})`);
   // 4. four ghosts + a fifth thumb: the fifth takes the OLDEST slot (never slot 0 silently) and speaks; the glass then says 1 finger → only it
   for (const [i, x] of [[911, 330], [912, 330], [913, 330], [914, 330]]) await ghost(i, x);
-  await glassSays('touchstart', [[71, 330], [72, 330], [73, 330], [74, 330]]);   // (the glass: four fingers — their touches not matched to the synthetic pointers: all four stay)
+  await glassSays('touchstart', [[71, 330], [72, 330], [73, 330], [74, 330]]);   // (the glass: four fingers — a touchstart says nothing about the thumbs)
   await ghost(915, 50); await tick(2);
   a = await th();
   ok(a.ids.includes(915) && !a.ids.includes(911) && a.ids.includes(912) && a.input === 2, `GHOST THUMB: 4 thumbs held + a 5th → it takes the OLDEST's slot (thumbs ${a.ids.join(' ')}) and speaks LEFT (${a.input})`);
+  // (THE STEERING HOTFIX: the glass speaks only when it is EMPTY — a touch list that names fewer fingers drops none: never by count / position)
   await glassSays('touchstart', [[77, 50]]); await tick(2);
   a = await th();
-  ok(a.ids.filter(x => x >= 0).length === 1 && a.ids.includes(915) && a.input === 2, `GHOST THUMB: the glass says ONE finger → the newest thumb alone stays (${a.ids.join(' ')})`);
+  ok(a.ids.filter(x => x >= 0).length === 4 && a.ids.includes(915) && a.input === 2, `STEERING HOTFIX: a touch list naming ONE finger drops none while a finger is down — the newest still speaks (${a.ids.join(' ')})`);
   await glassSays('touchend', []); await tick(2);
   // 5. no pointerup + PLAY AGAIN → the next run starts with nothing held — and a press + release there never falls back to the ghost
   await ghost(921, 330);
