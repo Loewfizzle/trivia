@@ -243,7 +243,7 @@ async function judged(code, m, ids) {
 async function snap(pids, code, m) {
   const out = {};
   for (let i = 0; i < pids.length; i++) for (const k of ['pstats', 'profiles', 'ppriv']) { const v = await dbGet(`${k}/${pids[i]}`); if (k === 'ppriv' && v) delete v.co; out[`${k}/${NAMES[i]}`] = JSON.stringify(v); }   // (ppriv/co = the city-open stamp — a boot's hello, never a match's write)
-  out['lb/sideways-v7'] = JSON.stringify(await dbGet('lb/sideways-v7'));
+  out['lb/sideways-v11'] = JSON.stringify(await dbGet('lb/sideways-v11'));
   out['results/this match'] = JSON.stringify(m ? await dbGet(`results/${code}_${m}`) : null);
   return out;
 }
@@ -336,7 +336,7 @@ async function partA() {
   ok(pod[0].bar === 'REMATCH', `the footer in a match: REMATCH (${pod.map(x => x.bar).join(' | ')})`);
   await H.shot(pages[0], 'match-podium'); await H.shot(pages[1], 'match-podium-2');
   // ---- THE SWITCH ON (the code's own — THE GO-LIVE, Dec 6): the match is COUNTED for every phone — results/ done, each player's XP + the
-  // best on sideways-v7 = the SERVER's replay (never the host's rows), the podium's real lines (no WOULD COUNT)
+  // best on sideways-v11 = the SERVER's replay (never the host's rows), the podium's real lines (no WOULD COUNT)
   const withC = I.filter(i => J.fin.results[uids[i]].c > 0);
   const reps = await until(() => (withC.every(i => REPORTS.some(r => r.i === i && /"status":"(counted|done)"/.test(r.t))) ? REPORTS.slice() : null), 30000, 500);
   const got = (reps || REPORTS);
@@ -344,12 +344,12 @@ async function partA() {
   ok(!!reps && !got.some(r => /would_count/.test(r.t)), `/api/report answers counted / done on every phone with corners (${withC.map(i => NAMES[i]).join(', ')}) — THE SWITCH ON`);
   const doneM = await until(async () => { const d = await dbGet(`results/${code}_${m}`); return d && d.st === 'done' ? d : null; }, 30000, 400);
   ok(!!doneM && withC.every(i => doneM.o && doneM.o[pids[i]]), `results/${code}_${m} done — every player with corners credited`);
-  const bests = await Promise.all(withC.map(i => dbGet(`pstats/${pids[i]}/b/sideways-v7/a`)));
-  ok(withC.every((i, k) => bests[k] === J.fin.results[uids[i]].c), `… each one's best on sideways-v7 = the server's replay (${withC.map((i, k) => `${NAMES[i]} ${bests[k]}`).join(' · ')})`);
+  const bests = await Promise.all(withC.map(i => dbGet(`pstats/${pids[i]}/b/sideways-v11/a`)));
+  ok(withC.every((i, k) => bests[k] === J.fin.results[uids[i]].c), `… each one's best on sideways-v11 = the server's replay (${withC.map((i, k) => `${NAMES[i]} ${bests[k]}`).join(' · ')})`);
   const wl = await all(withC, p => p.evaluate("(document.querySelector('.sw-fin .sw-ec-would') || {}).textContent || ''"));
   ok(wl.every(t => !t), `… no WOULD COUNT line on any podium (${wl.map(t => `"${t}"`).join(' · ')})`);
   const after = await snap(pids, code, m);
-  ok(snapDiff(before, after), 'the counted match wrote outside rooms/ (pstats, lb/sideways-v7, results/) — as every counted game');
+  ok(snapDiff(before, after), 'the counted match wrote outside rooms/ (pstats, lb/sideways-v11, results/) — as every counted game');
   // ---- REMATCH in place: a new matchId + a new seed (match 2's ghosts: ALICE first, BOB + CHARLIE decent — the lock + the drop)
   await setSkill(pages[0], 'first'); await setSkill(pages[1], 'decent'); await setSkill(pages[2], 'decent');
   ok(await rematchTap(host), 'the host taps REMATCH');

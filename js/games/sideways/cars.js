@@ -26,6 +26,13 @@ export const TRAFFIC_REV = 3;
 /** THE COP CAR's light bar (night): red then blue, each a soft pulse — TWO flashes a second in all (never a strobe); steady with reduced motion */
 const BAR_HZ = 2, BAR = Object.freeze({ size: 2.1, k: 2.3, base: 0.32, fwd: 0.16 });
 const RED = new THREE.Color(1, 0.08, 0.1), BLUE = new THREE.Color(0.15, 0.35, 1);
+/** 7B — THE CHASER's light bar (BOTH looks): red · blue in turn, HARD (on / off, a short ease) `hz` times a second, bigger quads + a spill of
+ *  each colour on the deck round him; reduced motion = both steady. A ghost's chaser (THE MATCH): its bar only, faint */
+export const CHASER_BAR = Object.freeze({ hz: 2.6, size: 4.6, k: 5, day: 2.4, spill: 13, spillK: 0.8, ghost: 0.45, back: 9 });
+/** 7B — the chase record the view writes a frame (CH — ONE Float64Array): [0] the chaser's alpha (0 none) · [1] x · [2] y (m, the engine's
+ *  axes) · [3] his heading (rad, the engine's) · [4] the bar's strength · [5] the lit pattern car (hidden: he IS the chaser now — −1 none) ·
+ *  [6 … 9] each slot's CHASE COP j (drawn as the cop car whatever it was laid as — −1 none) · [10] the ghosts' chasers · [11 …] x, y, h, a each */
+export const CH_N = 11 + 7 * 4;
 const RAD_A = Math.PI * 2 / A16, MASK = RING - 1;
 /** the DRAWN car = its box + this much a side (m) / an end (m) — tuning.js#KINDS is the box, a touch inside the model */
 const PAD_W = 0.1, PAD_L = 0.15;
@@ -153,7 +160,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
      * ONE FRAME: the course `C`, the drawn record `D` (its fractional tick `ft` — the world's clock for the cars —, your car's sample, the
      * car you hit + when), the look. Writes the instances; nothing allocated.
      */
-    frame(C, D, night, X) {
+    frame(C, D, night, X, CH = null) {
       if (primeOn) return;                     // (the warm frames draw the primed cars)
       emitU.value = night ? EMIT : 0;
       for (let k = 0; k < 5; k++) counts[k] = 0;
@@ -166,9 +173,12 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
         for (let s = 0; s < TRAFFIC_SLOTS; s++) {
           if (C.tsK[s] < 0) continue;
           const A = C.tsA[s] * DS, E0 = C.tsE[s], V = C.tsV[s], T0 = C.tsT[s], L = C.tsL[s], base = s * TRAFFIC_MAX;
+          const cj = CH ? CH[6 + s] : -1;
           for (let j = 0; j < C.tsN[s]; j++) {
-            const kind = C.tck[base + j];
+            let kind = C.tck[base + j];
             if (kind < 0) continue;
+            if (CH && base + j === CH[5]) continue;   // (7B — the lit cop is the CHASER now: drawn by himself, behind you)
+            if (j === cj && kind !== 4) kind = 3;     // (7B — the stage's CHASE COP looks like the cop car before he lights up)
             if (line && C.tlv[base + j] !== 1) continue;   // (P6B — THE SEE LINE: only the cars your own car saw come on far up the road)
             const a = A + C.tco[base + j] + V * (ft - T0);
             if (a < A || a > E0) continue;
@@ -214,6 +224,35 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
               }
             }
           }
+        }
+      }
+      // 7B — THE CHASER: the cop car on your line behind you, lit (both looks) · the ghosts' chasers: their bars only, faint
+      if (CH && !primeOn) {
+        const u = (D[X.t] * CHASER_BAR.hz) % 2, hard = w => (w < 0.08 ? w / 0.08 : w < 0.42 ? 1 : w < 0.5 ? (0.5 - w) / 0.08 : 0);
+        const kR = reduced ? 0.6 : hard(u < 1 ? u : u - 1) * (u < 1 ? 1 : 0), kB = reduced ? 0.6 : hard(u >= 1 ? u - 1 : u) * (u >= 1 ? 1 : 0), dayK = night ? 1 : CHASER_BAR.day;
+        const a = CH[0];
+        if (a > 0.01 && counts[3] < PER_KIND) {
+          const h = CH[3], x = CH[1], y = CH[2], th = Math.PI - h, n = counts[3]++, mesh = meshes[3];
+          P.set(x, 0, -y); E.set(0, th, 0); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
+          aFs[3].array[n] = a; COL.setHex(0xffffff); if (night) COL.multiplyScalar(NIGHT_K); mesh.setColorAt(n, COL);
+          const lp = LP[3], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, bk = CH[4] * a;
+          if (nl + LAMPS_PER + 2 <= LAMP_MAX) {
+            if (night) for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, 1.25, 1.25, HEAD, 1.35 * a);
+            const bx = rx * lp.w * 0.22, bz = rz * lp.w * 0.22, bf = lp.zf * BAR.fwd;
+            lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, CHASER_BAR.size, CHASER_BAR.size, RED, (BAR.base + CHASER_BAR.k * kR) * bk * dayK);
+            lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, CHASER_BAR.size, CHASER_BAR.size, BLUE, (BAR.base + CHASER_BAR.k * kB) * bk * dayK);
+            // the spill on the deck: each colour's own side, as it flashes
+            lamp(nl++, x - rx * 1.6, 0.06, -y - rz * 1.6, th, CHASER_BAR.spill, CHASER_BAR.spill, RED, CHASER_BAR.spillK * (0.25 + kR) * bk * dayK);
+            lamp(nl++, x + rx * 1.6, 0.06, -y + rz * 1.6, th, CHASER_BAR.spill, CHASER_BAR.spill, BLUE, CHASER_BAR.spillK * (0.25 + kB) * bk * dayK);
+          }
+        }
+        for (let g = 0; g < CH[10] && nl + 2 <= LAMP_MAX; g++) {
+          const o = 11 + g * 4, ga = CH[o + 3] * CHASER_BAR.ghost * dayK;
+          if (ga < 0.01) continue;
+          const th = Math.PI - CH[o + 2], fx = Math.sin(th), fz = Math.cos(th), rx = fz * 0.5, rz = -fx * 0.5;
+          const x = CH[o] - Math.sin(CH[o + 2]) * CHASER_BAR.back, y = CH[o + 1] - Math.cos(CH[o + 2]) * CHASER_BAR.back;
+          lamp(nl++, x - rx, 1.6, -y - rz, th, CHASER_BAR.size, CHASER_BAR.size, RED, (BAR.base + CHASER_BAR.k * kR) * ga);
+          lamp(nl++, x + rx, 1.6, -y + rz, th, CHASER_BAR.size, CHASER_BAR.size, BLUE, (BAR.base + CHASER_BAR.k * kB) * ga);
         }
       }
       let drawn = 0;

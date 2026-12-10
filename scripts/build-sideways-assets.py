@@ -453,6 +453,13 @@ SND = [
     ('jump-whoosh', 'repo:audio/freefall/whoosh.mp3', "THE JUMP's launch (7A — FREEFALL's whoosh, down 4 semitones)", f'"Whoosh - Weighted string - Airy whistle" by Sadiquecat (https://freesound.org/s/855733/) — {CC0}'),
     ('landing', 'fx/sounds/jump/landing.mp3', "THE JUMP's touchdown (7A — the pick)", f'"S019_Landing_Impact_Mono.wav" by Pól (https://freesound.org/people/P%C3%B3l/sounds/385933/) — {CC0}; cut 0.085 – 0.600 s in the delivery'),
     ('landing-b', 'fx/sounds/jump/landing-b.mp3', "THE JUMP's touchdown, take B (`?landing=b`)", '"Car Land/Hit" by JustInvoke (https://freesound.org/people/JustInvoke/sounds/446135/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); cut 0.010 s – the end in the delivery, levelled'),
+    # 7B — THE COP CHASE: the delivery's fx/sounds/cop/ (its README.txt — five Freesound originals, all CC0): the WHOOP as the cop lights up
+    # (the pick · `?whoop=b`), THE SIREN (a seamless wail loop — decoded gapless by ffmpeg, then PADDED like every loop of the game: the
+    # player's loop window never hears the MP3's lead-in), the siren FADING at the bridge (`?sirenfade=1` — the owner judges it by ear)
+    ('whoop', 'fx/sounds/cop/whoop.mp3', "THE COP CHASE — the WHOOP as the cop lights up (7B — the pick)", f'"MISC_Police_Siren_Various_Stationary_001.wav" by conleec (https://freesound.org/people/conleec/sounds/159754/) — {CC0}; cut 5.597 – 6.320 s in the delivery'),
+    ('whoop-b', 'fx/sounds/cop/whoop-b.mp3', "THE COP CHASE — the whoop, take B (`?whoop=b`)", f'"police2.wav" by guitarguy1985 (https://freesound.org/people/guitarguy1985/sounds/70938/) — {CC0}; cut 0.297 – 1.250 s in the delivery'),
+    ('siren-loop', 'fx/sounds/cop/siren-loop.mp3', "THE COP CHASE — THE SIREN (a loop: one wail, 4.802 s)", f'"MISC_Police_Siren_Wailer_Static_001.wav" by conleec (https://freesound.org/people/conleec/sounds/159753/) — {CC0}; cut 4.540 – 9.342 s in the delivery'),
+    ('siren-fade', 'fx/sounds/cop/siren-fade.mp3', "THE COP CHASE — the siren fading at the bridge (`?sirenfade=1`)", f'"MISC_Police_Siren_Start_Away_001.wav" by conleec (https://freesound.org/people/conleec/sounds/159750/) — {CC0}; cut 4.6 – 6.6 s + a 350 Hz high-pass in the delivery'),
     ('horn-truck', 'repo:audio/jaywalk/truck-horn.mp3', "THE NEAR MISS's horn — the box truck's (P4C — JAYWALK's, its tail cut)", f'"Truck Horn" by Pierre SIBANARCO (BigSoundBank — https://bigsoundbank.com/truck-horn-s2721.html) — {CC0}'),
 ]
 SCRAPE_LOOP_S = 1.7
@@ -633,6 +640,14 @@ def audio():
         keep(nme, fade(to_loud(x, -10.0), 0.0, 0.03))
     assert abs(data['landing']['loud'] - data['landing-b']['loud']) <= 0.6, 'the two touchdowns at one level'
     assert data['landing']['peak'] <= -0.9 and data['landing-b']['peak'] <= -0.9, 'the touchdowns never clip'
+
+    # 7B — THE COP CHASE: the whoops matched to the near miss's level (a call, never a blare) · THE SIREN looped as delivered (−18 LUFS; its
+    # seam proven by loop() — THE MIX sets it under the engine's moments) · the fade at the same level as the loop's
+    for nme, rel in (('whoop', 'fx/sounds/cop/whoop.mp3'), ('whoop-b', 'fx/sounds/cop/whoop-b.mp3')):
+        keep(nme, fade(to_loud(dec(rel), -12.0), 0.0, 0.02))
+    assert abs(data['whoop']['loud'] - data['whoop-b']['loud']) <= 0.6, 'the two whoops at one level'
+    loop('siren-loop', 'fx/sounds/cop/siren-loop.mp3', n_want=211754)
+    keep('siren-fade', fade(to_loud(dec('fx/sounds/cop/siren-fade.mp3'), data['siren-loop']['loud']), 0.0, 0.1))
 
     total = sum(os.path.getsize(p) for p in built.values())
     names = [s[0] for s in SND]

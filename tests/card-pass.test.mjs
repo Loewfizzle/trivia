@@ -57,7 +57,7 @@ test('B3 → CITY PART 1 — OVERCLOCK = ONE BOARD: BEST QUICK RUN (short BEST S
   assert.ok(q && q.both, 'one board for a solo run AND a room match');
   assert.equal(q.label, 'BEST QUICK RUN'); assert.equal(q.short, 'BEST SCORE');
   assert.deepEqual(tabBoards('overclock').map(b => b.id), ['overclock-quick'], 'its tab: that one board — no picker (board/view.js hides it under 2)');
-  assert.deepEqual([...RETIRED_BOARDS].sort(), ['overclock-quick-solo', 'overclock-std', 'overclock-std-solo', 'sideways-solo']);   // (SIDEWAYS P6: + its v6 board — the fresh board is sideways-v7)
+  assert.deepEqual([...RETIRED_BOARDS].sort(), ['overclock-quick-solo', 'overclock-std', 'overclock-std-solo', 'sideways-solo', 'sideways-v7']);   // (7B: + sideways-v7 · SIDEWAYS P6: + its v6 board — the fresh board is sideways-v7)
   for (const id of RETIRED_BOARDS) assert.equal(boardDef(id), null, `${id}: no definition — never written, never shown (its rows kept)`);
   assert.doesNotMatch(read('js/core/boards.js'), /'SOLO BEST'/);
 });

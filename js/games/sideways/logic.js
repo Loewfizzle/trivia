@@ -7,12 +7,13 @@ export const END_WORDS = Object.freeze({
   out: 'OFF THE ROAD',
   car: 'HIT A CAR',        // (P4C — TRAFFIC: your box touched a car's)
   jump: 'MISSED THE JUMP', // (7A — over the broken edge without the ramp)
+  cop: 'BUSTED',           // (7B — THE COP CHASE: he caught you)
   cap: 'OFF THE CHARTS',   // (THE CEILING — 30:00 of driving: no bot reaches it)
 });
 /** a cause → its words ('' = none / unknown — never an inherited key) */
 export const endWords = c => (typeof c === 'string' && Object.prototype.hasOwnProperty.call(END_WORDS, c) ? END_WORDS[c] : '');
-/** an OUT's cause from the engine's K.why (engine.js#WHY_*): 1 'car' · 2 'jump' (7A) · else 'out' (off the road) — ONE place */
-export const causeOf = why => (why === 1 ? 'car' : why === 2 ? 'jump' : 'out');
+/** an OUT's cause from the engine's K.why (engine.js#WHY_*): 1 'car' · 2 'jump' (7A) · 3 'cop' (7B — BUSTED) · else 'out' (off the road) — ONE place */
+export const causeOf = why => (why === 1 ? 'car' : why === 2 ? 'jump' : why === 3 ? 'cop' : 'out');
 
 /**
  * THE SEED IS PICKED AFTER GO (JAYWALK's + HIGH RISE's + FREEFALL's way): hash(room code + matchId + a SERVER time the rules enforce). PURE —

@@ -40,7 +40,7 @@
 //   engine's step: THE SEE LINE · THE HIT → OUT 'car' · THE NEAR MISS → the car's `nm*`)
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
-import { FP, DS, RING, TICK_HZ, START_AT, COL, TRAFFIC, KINDS, K_SEMI, K_COP, COP_PCT, CAR_BOX } from './tuning.js';
+import { FP, DS, RING, TICK_HZ, START_AT, AHEAD, COL, TRAFFIC, KINDS, K_SEMI, K_COP, COP_PCT, CAR_BOX, CHASE } from './tuning.js';
 
 const MAXC = TRAFFIC.maxCars, SLOTS = TRAFFIC.slots, SMASK = SLOTS - 1, NOPE = 2147483647;
 const cm = v => Math.floor(v * FP / 100);
@@ -64,6 +64,7 @@ export function trafficState() {
     tco: new Int32Array(SLOTS * MAXC), tcl: new Int8Array(SLOTS * MAXC), tck: new Int8Array(SLOTS * MAXC),
     tsU: new Int32Array(SLOTS), tlv: new Int8Array(SLOTS * MAXC),
     tsR: new Int8Array(SLOTS), tsD: new Int32Array(SLOTS), tsQ: new Int32Array(SLOTS), tsX: new Int8Array(SLOTS),   // (P6B's add-on — THE PLAYER'S ANCHOR: anchored? · the pace's ticks P → A · P · pruned yet?)
+    tko: new Int8Array(SLOTS * MAXC), tsC: new Int32Array(SLOTS), tsRn: new Int32Array(SLOTS),   // (7B — THE COP CHASE: every car's kind AS LAID (a prune never touches it) · the corners done at the anchor · the row's corners)
     pace: 0, tpend: 0, cars: 0,
   };
 }
@@ -148,7 +149,7 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     let put = 0;
     for (let i = 0; i < 3; i++) {
       if (!(mask & (1 << i))) continue;
-      C.tco[base + n] = o; C.tcl[base + n] = i - 1; C.tck[base + n] = put === 0 ? k0 : k1; n++; put++;
+      C.tco[base + n] = o; C.tcl[base + n] = i - 1; C.tck[base + n] = put === 0 ? k0 : k1; C.tko[base + n] = C.tck[base + n]; n++; put++;
     }
     prevFree = free; prevHL = hl;
   }
@@ -162,7 +163,7 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     for (let k = q < START_AT ? START_AT : q; k < A; k++) { const v = C.pv[k & (RING - 1)]; if (v > 0) sum += Math.floor(DS * 4096 / v); }
     C.tsD[s] = (C.pace >> 12) - ((C.pace - sum) >> 12); C.tsQ[s] = A * DS - ANCHOR; tT = 0;
   } else if (lead === 0 && T.paceLag > 0) tT += T.paceLag;   // (P6B — the lab's `?lead=`: the pattern laid as if you were this far ahead of the pace)
-  C.tsK[s] = stage; C.tsA[s] = A; C.tsT[s] = tT; C.tsV[s] = V; C.tsE[s] = NOPE; C.tsL[s] = lane; C.tsN[s] = n; C.tsP[s] = vp;
+  C.tsK[s] = stage; C.tsA[s] = A; C.tsT[s] = tT; C.tsV[s] = V; C.tsE[s] = NOPE; C.tsL[s] = lane; C.tsN[s] = n; C.tsP[s] = vp; C.tsC[s] = C.done; C.tsRn[s] = S[COL.n];
   C.tlv.fill(0, base, base + n); C.tsU[s] = n;   // (P6B — THE SEE LINE: every car waits for the run's own car's word)
   C.cars += n;
 }
@@ -266,6 +267,39 @@ function ownPrune(C, s, al, t) {
   }
 }
 
+/** 7B — THE COP CHASE: the slot's CHASE COP (its car index j) — or −1: none (yet). The FIRST cop car of the stage's pattern, in the order it was
+ *  laid, whose PASS POINT E (where a car on the stage's pace passes it: A + o · vp / (vp − V) — a pattern number, the same for every phone of a
+ *  match) is ≥ `clearT` ticks of travel past the bridge, has `c0` … `c1` of the stage's corners still to come, no HAIRPIN sign from 12 m behind
+ *  it to `hairCm` on, and its seeded dice (the seed, the stage, the car) under `pct`. A stage whose jump was planned (course.js#jP) has none;
+ *  nor an older rule set. `idx` = the asking car's sample: a pass point whose look-ahead lies past what every engine surely has built (idx +
+ *  AHEAD) is not decided yet (−1 — every later cop is further still). PURE + integers; reads the course only, writes nothing */
+const HAIR_S = Math.floor(cm(CHASE.hairCm) / DS);
+export function chaseCop(C, s, idx) {
+  const T = C.T, st = C.tsK[s];
+  if (!T.chase || st < 0 || st + T.from < CHASE.from || C.jP[s] === st) return -1;
+  const A = C.tsA[s] * DS, vp = C.tsP[s], dv = vp - C.tsV[s], base = s * MAXC, n = C.tsN[s];
+  if (dv <= 0) return -1;
+  for (let j = 0; j < n; j++) {
+    const kd = C.tko[base + j];
+    if (kd < 0 || !((CHASE.kinds >> kd) & 1)) continue;
+    const E = A + Math.floor(C.tco[base + j] * vp / dv);
+    if (E - A < vp * CHASE.clearT) continue;
+    const k = Math.floor(E / DS);
+    if (k + HAIR_S > idx + AHEAD || k - 24 <= C.n - RING) return -1;
+    const rem = C.tsRn[s] - (C.pk[k & (RING - 1)] - C.tsC[s]);
+    if (rem < CHASE.c0 || rem > CHASE.c1) continue;
+    let hair = 0;
+    for (let q = k - 24; q <= k + HAIR_S && !hair; q++) { const t = C.pt[q & (RING - 1)]; if (t === 2 || t === -2) hair = 1; }
+    if (hair) continue;
+    let r = seedRng((C.sd ^ Math.imul(st + 1, 0x2545f491) ^ Math.imul(j + 1, 0x632be5ab)) >>> 0);
+    r = nextRng(r);
+    if (r % 100 < CHASE.pct) { CHASE_REM[0] = rem; return j; }
+  }
+  return -1;
+}
+/** the corners still to come at the latest chase cop chaseCop found (its scratch — read right after a hit: engine.js's start gap) */
+export const CHASE_REM = new Int32Array(1);
+
 const P = { x: 0, y: 0, h: 0, k: 0, lat: 0 };
 /** THE AIR (K.air — the bots' eyes only: never in the hash, never scored): the least side room this tick to a car within AIR_ALONG of
  *  being beside you (FP); AIR_NONE = no car there */
@@ -307,7 +341,11 @@ export function trafficTick(K, C, al, stage, own = 0) {
       // (THE AIR — the bots' eyes, never a rule: the side room to a car you are beside or about to be)
       if (abs(along) < TL + PL + AIR_ALONG) { const air = abs(lat) - TW - pLat; if (air < K.air) K.air = air < 0 ? 0 : air; }
       // THE NEAR MISS: your centre passed the car's centre this tick (the car moved V since the tick before)
-      if (u >= 0 && K.al - (a - C.tsV[s]) < 0 && abs(lat) - TW - pLat <= NEAR) { K.nm++; K.nmTick = K.t; K.nmSide = lat >= 0 ? -1 : 1; K.nmKind = k; K.nmId = base + j; }
+      if (u >= 0 && K.al - (a - C.tsV[s]) < 0) {
+        if (abs(lat) - TW - pLat <= NEAR) { K.nm++; K.nmTick = K.t; K.nmSide = lat >= 0 ? -1 : 1; K.nmKind = k; K.nmId = base + j; }
+        // 7B — THE COP CHASE: you passed the stage's CHASE COP → he LIGHTS UP (at most one chase a stage)
+        if (K.ch === 0 && K.cst !== st && C.T.chase && ((CHASE.kinds >> k) & 1) && chaseCop(C, s, K.idx) === j) { K.ch = 1; K.cg = CHASE.gap0 + CHASE.gapK * CHASE_REM[0]; K.cst = st; K.cid = base + j; K.ct0 = K.t; K.cpf = K.pf; K.cnm = K.nm; K.chn++; }
+      }
     }
   }
   return 0;

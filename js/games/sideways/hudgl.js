@@ -27,16 +27,16 @@ export const ESC_S = 1.25, JUMP_EDGE = 58;
 /** 7B — THE CLOSING GLOW (the cop chase): a red / blue light along the screen's bottom edge — `hMin` + `hK` × the closeness of the screen's
  *  height, red on the left half, blue on the right, the two flashing in turn `hz` times a second (the light bar's own rhythm); reduced motion:
  *  a steady tint of both. Additive (never darkens the road) */
-export const GLOW = Object.freeze({ hMin: 0.08, hK: 0.2, hz: 2, a: 0.55, aK: 0.45 });
+export const GLOW = Object.freeze({ hMin: 0.1, hK: 0.22, hz: 2.6, a: 0.9, aK: 0.7 });
 const GLOW_V = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }`;
 const GLOW_F = /* glsl */`
 uniform float uK, uT, uH, uSteady;
 varying vec2 vUv;
 void main() {
   float y = vUv.y / uH; if (y > 1.0) discard;
-  float fall = (1.0 - y) * (1.0 - y), side = smoothstep(0.35, 0.65, vUv.x);
+  float fall = (1.0 - y) * (1.0 - y) * (0.6 + 0.4 * (1.0 - y)), side = smoothstep(0.3, 0.7, vUv.x);
   float ph = fract(uT), red = uSteady > 0.5 ? 0.7 : smoothstep(0.0, 0.08, ph) * (1.0 - smoothstep(0.38, 0.5, ph)), blue = uSteady > 0.5 ? 0.7 : smoothstep(0.5, 0.58, ph) * (1.0 - smoothstep(0.88, 1.0, ph));
-  vec3 c = mix(vec3(1.0, 0.08, 0.12) * (0.25 + red), vec3(0.15, 0.35, 1.0) * (0.25 + blue), side);
+  vec3 c = mix(vec3(1.0, 0.06, 0.1) * (0.35 + 1.25 * red), vec3(0.12, 0.32, 1.0) * (0.35 + 1.25 * blue), side);
   gl_FragColor = vec4(c * fall * uK, 0.0);
 }`;
 /** THE EDGE MARKERS stack this far apart (px), at most this many each way */
@@ -270,7 +270,7 @@ export function createHud({ renderer, src, reduced = false }) {
     // 7B — THE LANE CALL: the JUMP marker over the ramp's lane (kept clear of the corner buttons)
     if (P.jump) { const a = H[HUD.jA]; if (on && a > 0.004) { const hw = P.jump.w / 2, x = Math.max(JUMP_EDGE + hw, Math.min(w - JUMP_EDGE - hw, H[HUD.jX])); showS(P.jump, true, a, 1, x - P.jump.cx, 0); } else showS(P.jump, false); }
     // 7B — THE CLOSING GLOW (the cop chase)
-    { const k = on ? H[HUD.cg] : 0; glowM.visible = k > 0.004; if (glowM.visible) { glowU.uK.value = GLOW.a + GLOW.aK * k; glowU.uK.value *= Math.min(1, k * 4); glowU.uH.value = GLOW.hMin + GLOW.hK * k; glowU.uT.value = H[HUD.clk] * GLOW.hz; } }
+    { const k = on ? H[HUD.cg] : 0; glowM.visible = k > 0.004; if (glowM.visible) { glowU.uK.value = GLOW.a + GLOW.aK * k; glowU.uK.value *= Math.min(1, k * 4); glowU.uH.value = GLOW.hMin + GLOW.hK * k; glowU.uT.value = H[HUD.clk] * GLOW.hz / 2; } }
     // TWO THUMBS' guide: fades after the run's fourth press
     if (P.split) showS(P.split, on && H[HUD.split] > 0.002, H[HUD.split]);
     // THE MATCH's clock (the last 30 s): m:ss

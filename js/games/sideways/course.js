@@ -57,6 +57,7 @@ export function createCourse() {
     // (`jk` — 0 none), its lane, corners planned in the stage, the first sample past the stage's bridge; `jdone` the run's first jump stage seen
     jK: new Int32Array(4).fill(-1), jL: new Int32Array(4), jN: new Int8Array(4), jW: new Int32Array(4), jS: new Int32Array(4), jE: new Int32Array(4),
     jk: 0, jln: 0, cno: 0, ba: 0, jdone: 0, jumps: 0,
+    jP: new Int32Array(4).fill(-1),   // (7B — per SLOT: the stage whose jump was PLANNED at its start (−1 none) — a planned jump stage never has a cop chase)
     ...trafficState(),          // P4C — TRAFFIC (traffic.js): its slots + cars, THE PACE CLOCK (`pace` — 1 / 4096 ticks), a pattern to lay (`tpend`)
   };
 }
@@ -141,7 +142,7 @@ function plan(C, fresh, open) {
 /** 7A — the stage about to be drawn: does it carry a JUMP (v10)? Its own dice (the seed + the stage — never the road's: the road's corners are
  *  v9's dice): the run's FIRST stage from JUMP.from always, a later one JUMP.pct %; its corner (k0 … k1) + its lane (−1 · 0 · 1) */
 function jumpStage(C) {
-  C.jk = 0; C.cno = 0;
+  C.jk = 0; C.cno = 0; C.jP[C.stg & 3] = -1;
   const T = C.T;
   if (!T.jump || C.stg + T.from < JUMP.from) return;
   let r = seedRng((C.sd ^ Math.imul(C.stg + 1, 0x7feb352d)) >>> 0);
@@ -149,7 +150,7 @@ function jumpStage(C) {
   const first = !C.jdone;
   C.jdone = 1;
   if (!first && r % 100 >= JUMP.pct) return;
-  r = nextRng(r); C.jk = JUMP.k0 + r % (JUMP.k1 - JUMP.k0 + 1);
+  r = nextRng(r); C.jk = JUMP.k0 + r % (JUMP.k1 - JUMP.k0 + 1); C.jP[C.stg & 3] = C.stg;
   r = nextRng(r); C.jln = (r % 3) - 1;
 }
 
@@ -213,7 +214,7 @@ export function ensure(C, upTo) { while (C.n <= upTo) emit(C); }
 export function resetCourse(C, seed, T = TUNE) {
   C.T = T; C.rng = seedOf(seed); C.sd = C.rng; C.n = 0; C.gx = 0; C.gy = 0; C.gh = 0; C.done = 0; C.side = 1; C.cx = 0;
   C.stg = 0; C.cleft = stageRow(T.from, T)[COL.n]; C.blen = 0; C.bl = 0; C.easy = T.from > 0 ? 0 : EASY; C.csg = 0; C.cj = 0; C.hairs = 0; C.links = 0;
-  C.jK.fill(-1); C.jk = 0; C.jln = 0; C.cno = 0; C.ba = START_AT; C.jdone = 0; C.jumps = 0;
+  C.jK.fill(-1); C.jP.fill(-1); C.jk = 0; C.jln = 0; C.cno = 0; C.ba = START_AT; C.jdone = 0; C.jumps = 0;
   trafficReset(C);
   jumpStage(C);               // (7A — the lab's `?from=3` starts on a stage that may carry a jump)
   plan(C, true, true);

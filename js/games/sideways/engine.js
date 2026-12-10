@@ -22,12 +22,13 @@
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { createCourse, resetCourse, ensure, MASK, JUMP_RAMP } from './course.js';
 import { trafficTick } from './traffic.js';
-import { createStreak, resetStreak, streakStep } from './streak.js';
-import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_LEFT, IN_RIGHT, TICK_HZ, JUMP, CAR_BOX } from './tuning.js';
+import { createStreak, resetStreak, streakStep, scrapeGap, SCRAPE_GAP, SCRAPE_OFF } from './streak.js';
+import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_LEFT, IN_RIGHT, TICK_HZ, JUMP, CAR_BOX, CHASE } from './tuning.js';
 
 export const ST_RUN = 0, ST_OUT = 1, ST_CEILING = 2;
-/** THE OUT's cause (K.why): 0 off the road · 1 a TRAFFIC car hit (P4C — 'car') · 2 MISSED THE JUMP (7A — off the broken edge: 'jump') */
-export const WHY_EDGE = 0, WHY_CAR = 1, WHY_JUMP = 2;
+/** THE OUT's cause (K.why): 0 off the road · 1 a TRAFFIC car hit (P4C — 'car') · 2 MISSED THE JUMP (7A — off the broken edge: 'jump') ·
+ *  3 BUSTED (7B — the cop chase caught you: 'cop') */
+export const WHY_EDGE = 0, WHY_CAR = 1, WHY_JUMP = 2, WHY_COP = 3;
 const HALF = 1 << (SIN_SHIFT - 1);
 const JPL = Math.floor(CAR_BOX[0] * FP / 100), JPW = Math.floor(CAR_BOX[1] * FP / 100);
 
@@ -40,7 +41,8 @@ const NO_LINE = -(1 << 30);
 export function createCar() {
   return { t: 0, st: ST_RUN, x: 0, y: 0, h: 0, v: 0, held: 0, inp: 0, side: 1, idx: 0, lat: 0, spd: 0, corners: 0, ct: 0, stage: 0, bridge: 0, gearTick: -1, outTick: -1, outSide: 0, hash: 0, pf: 0, pfTick: -1, pfo: NO_LINE, pfq: 0, pfw: 0,
     al: 0, why: 0, hitId: -1, nm: 0, nmTick: -1, nmSide: 0, nmKind: 0, nmId: -1, air: 0, pj: 0,
-    jf: 0, jr: 0, jn: 0, jt: -1, jl: -1 };   // (7A — THE JUMP: ticks still in the air · on the ramp this approach · clean jumps · the launch's tick · the landing's tick)
+    jf: 0, jr: 0, jn: 0, jt: -1, jl: -1,   // (7A — THE JUMP: ticks still in the air · on the ramp this approach · clean jumps · the launch's tick · the landing's tick)
+    ch: 0, cg: 0, cst: -1, cid: -1, ct0: -1, cte: -1, cpf: 0, cnm: 0, csc: 0, chn: 0, ces: 0 };   // (7B — THE COP CHASE: on (1) · THE GAP · the stage of the latest chase · its cop's car id · its start tick · its end tick (escaped / busted) · the perfects + near misses it has seen · scraping · chases · escapes)
 }
 export function copyCar(to, from) {
   to.t = from.t; to.st = from.st; to.x = from.x; to.y = from.y; to.h = from.h; to.v = from.v; to.held = from.held; to.inp = from.inp; to.side = from.side;
@@ -48,6 +50,7 @@ export function copyCar(to, from) {
   to.pf = from.pf; to.pfTick = from.pfTick; to.pfo = from.pfo; to.pfq = from.pfq; to.pfw = from.pfw;
   to.al = from.al; to.why = from.why; to.hitId = from.hitId; to.nm = from.nm; to.nmTick = from.nmTick; to.nmSide = from.nmSide; to.nmKind = from.nmKind; to.nmId = from.nmId; to.air = from.air; to.pj = from.pj;
   to.jf = from.jf; to.jr = from.jr; to.jn = from.jn; to.jt = from.jt; to.jl = from.jl;
+  to.ch = from.ch; to.cg = from.cg; to.cst = from.cst; to.cid = from.cid; to.ct0 = from.ct0; to.cte = from.cte; to.cpf = from.cpf; to.cnm = from.cnm; to.csc = from.csc; to.chn = from.chn; to.ces = from.ces;
   return to;
 }
 /** P4B — a car put on the start line of a course (THE GHOSTS: each rival's cars step on the match's ONE shared road) */
@@ -59,6 +62,7 @@ function resetCar(K, C) {
   K.pf = 0; K.pfTick = -1; K.pfo = NO_LINE; K.pfq = 0; K.pfw = 0;
   K.al = START_AT * DS; K.why = 0; K.hitId = -1; K.nm = 0; K.nmTick = -1; K.nmSide = 0; K.nmKind = 0; K.nmId = -1; K.pj = 0;
   K.jf = 0; K.jr = 0; K.jn = 0; K.jt = -1; K.jl = -1;
+  K.ch = 0; K.cg = 0; K.cst = -1; K.cid = -1; K.ct0 = -1; K.cte = -1; K.cpf = 0; K.cnm = 0; K.csc = 0; K.chn = 0; K.ces = 0;
   K.hash = mix(0x811c9dc5, C.T.v > 0 ? C.T.v : LOG_V);     // (the RULE SET's version is part of the run: in its hash from tick 0 — P4B: v5; a V4 table hashes as V4)
   return K;
 }
@@ -141,6 +145,7 @@ export function step(K, C, inp, own = 0) {
   if (T.jump && jumpStep(K, C, al, lat, m, air)) { K.st = ST_OUT; K.outTick = K.t; K.why = WHY_JUMP; K.outSide = 0; }
   else if (T.traffic && trafficTick(K, C, al, C.pg[m], own)) { K.st = ST_OUT; K.outTick = K.t; K.why = WHY_CAR; }
   else if (!air && (lat > edge || lat < -edge)) { K.st = ST_OUT; K.outTick = K.t; K.outSide = lat > 0 ? 1 : -1; }
+  else if (K.ch && chaseStep(K, C, m)) { K.st = ST_OUT; K.outTick = K.t; K.why = WHY_COP; K.outSide = 0; K.ch = 0; K.cte = K.t; }   // (7B — BUSTED)
   else if (K.t >= CEILING_TICKS) { K.st = ST_CEILING; K.outTick = K.t; }
   K.al = al;
   K.hash = mix(mix(mix(mix(mix(K.hash, K.x), K.y), K.h), K.v), K.inp);
@@ -166,6 +171,22 @@ function jumpStep(K, C, al, lat, m, air) {
   if (!K.jr) return 1;
   K.jr = 0; K.jf = JUMP.air; K.jt = K.t; K.v = C.ph[m];
   return 0;
+}
+/** 7B — THE COP CHASE, one tick of car K (the chase is on — traffic.js lit the cop as K passed him) on sample m → 1 = he CAUGHT you (BUSTED).
+ *  The next BRIDGE = he gives up (ESCAPED: K.ces++ · K.cte — HOT STREAK's +3 is streak.js's). THE GAP closes CHASE.close a tick; each PERFECT
+ *  pushes it back CHASE.pf, each NEAR MISS CHASE.nm (the step's own counters — judged this tick); a SCRAPE (the streak's own test, once until
+ *  the car is clear again) closes it CHASE.scrape; never past CHASE.gapMax. PURE + integers */
+function chaseStep(K, C, m) {
+  if (C.pb[m]) { K.ch = 0; K.ces++; K.cte = K.t; return 0; }
+  let g = K.cg - CHASE.close;
+  if (K.pf > K.cpf) { g += (K.pf - K.cpf) * CHASE.pf; K.cpf = K.pf; }
+  if (K.nm > K.cnm) { g += (K.nm - K.cnm) * CHASE.nm; K.cnm = K.nm; }
+  const sg = scrapeGap(K, C);
+  if (K.csc) { if (sg > SCRAPE_OFF) K.csc = 0; }
+  else if (sg < SCRAPE_GAP) { K.csc = 1; g -= CHASE.scrape; }
+  if (g > CHASE.gapMax) g = CHASE.gapMax;
+  K.cg = g;
+  return g <= 0 ? 1 : 0;
 }
 /** 7A — the jump whose lip is within `ahead` (FP) up the road of `al` (or just behind it: its gap not yet flown) → its slot (C.jN[slot] = its
  *  ramp's lane, −1 · 0 · 1) · −1 none (the bots' + the test drivers' eyes: they put their line on the ramp) */
@@ -208,7 +229,7 @@ export const isOver = R => R.car.st !== ST_RUN;
  *  streak (P4D — BEST STREAK: look only, never in the hash) } */
 export function resultOf(R) {
   const K = R.car, h = mix(mix(mix(mix(K.hash, K.corners), K.stage), K.outTick), K.pf);
-  return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: (R.T.v >= 6 ? mix(h, K.why) : h) >>> 0, st: K.st, why: K.why, streak: R.sk.best, jumps: K.jn };
+  return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: (R.T.v >= 6 ? mix(h, K.why) : h) >>> 0, st: K.st, why: K.why, streak: R.sk.best, jumps: K.jn, chases: K.chn, escapes: K.ces };
 }
 
 /**

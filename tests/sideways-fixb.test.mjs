@@ -62,10 +62,11 @@ test('S13 · S15 · S14 · THE SOLO STING', () => {
   assert.doesNotMatch(blk, /straightens/, 'S14: THE STRAIGHTEN went in P4B');
   for (const w of [/LET GO to stop turning/, /TRAFFIC/, /PERFECTS \+ near misses = HOT STREAK/, /A MATCH: the most corners wins/, /never pauses/, /KEYBOARD/]) assert.match(blk, w);
   const lines = [...blk.matchAll(/^      '([^']+)',$/gm)].map(m => m[1]);
-  assert.equal(lines.length, 14); assert.ok(lines.every(l => l.length <= 52), 'short lines (≤ 52)');   // (7A: + JUMPS)
+  assert.equal(lines.length, 16); assert.ok(lines.every(l => l.length <= 52), 'short lines (≤ 52)');   // (7A: + JUMPS · 7B: + THE COP CHASE's two)
+  assert.match(blk, /COPS: one may chase you\. Reach the bridge = ESCAPED\./, '7B — v11: the chase');
   assert.match(blk, /JUMPS: hit the RAMP to fly the gap\. Miss = OUT\./, '7A — v10: the line of the jump');
   const pics = help.slice(help.indexOf('RULES.sideways.pics = ['), help.indexOf('// HIGH RISE — THE GO-LIVE'));
-  assert.equal((pics.match(/svg\('/g) || []).length, 14, 'one drawing a line');
+  assert.equal((pics.match(/svg\('/g) || []).length, 16, 'one drawing a line');
   assert.match(read('js/games/metas.js'), /OWN_VICTORY_SOUND: false, SOLO_STING: false, ACCENT: '#7614f5'/);
   assert.match(read('js/ui/final.js'), /const quiet = solo && !!mod && mod\.SOLO_STING === false;\n    if \(!\(mod && mod\.OWN_VICTORY_SOUND\) && !quiet\) pgSfx\('victory'\);/);
 });

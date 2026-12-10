@@ -44,7 +44,11 @@ export const MAX_LOG = 16384;
  *  before a BROKEN GAP — JUMP below; course.js lays it, engine.js#jumpStep flies it). The jump's straight is longer than v9's would be and a
  *  jump stage's traffic starts after its landing, so the road is NOT v9's: a NEW RULE SET (the version in the hash from tick 0). A v9 run is
  *  judged by ITS OWN table (RULE_SETS.v9 — `jump` 0), paid, NEVER RANKED (the owner: v10 alone ranks until 7B's ONE fresh board) */
-export const LOG_V = 10;
+/** LOG V11 (7B — THE COP CHASE, the owner Dec 9): v10's road + its rules + THE COP CHASE (CHASE below — traffic.js#chaseCop lights the cop,
+ *  engine.js#chaseStep runs the chase). A chase can end a run (BUSTED — engine.js#WHY_COP 3): a NEW RULE SET (the version in the hash from
+ *  tick 0). A v10 run is judged by ITS OWN table (RULE_SETS.v10 — `chase` 0), paid, NEVER RANKED; v11 opens ONE FRESH BOARD (the owner:
+ *  "the rules are final for now" — lines.js#BOARD `sideways-v11`) */
+export const LOG_V = 11;
 export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
 /** THE MATCH's CAP (P4B — the owner: 4:00 of driving; THE BELL · TIME'S UP): a match's run is played to this tick at the most */
 export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
@@ -225,21 +229,24 @@ export const TUNE = Object.freeze({
   thumb: 20,
   /** 7A — JUMPS (1 — v10; 0 = v9 and older): the course lays a JUMP (JUMP below) on one straight of a stage from stage 3, the step flies it */
   jump: 1,
+  /** 7B — THE COP CHASE (1 — v11; 0 = v10 and older): a cop car you pass may light up and chase you to the next bridge (CHASE below) */
+  chase: 1,
   /** P4C — THE STAGES this rule set's road is built from (a table, not a number: tuneOf keeps it) */
   stages: STAGES,
   /** the rule set's version (P4B): folded into the run's hash from tick 0 — RULE_SETS below */
   v: LOG_V,
 });
-/** THE RULE SETS a node's `rs` may name (P4B · P4C · P6 · P6B · FIX A · 7A): v10 = THE TUNING TABLE (v9's + JUMPS) · v9 = FIX A's (v8's rules, THE CURVE KEEPS CLIMBING) · v8 = P6B's (v7 + THE SEE LINE, STAGES_V8) · v7 = P6's (FAIR TRAFFIC + THE
+/** THE RULE SETS a node's `rs` may name (P4B · P4C · P6 · P6B · FIX A · 7A · 7B): v11 = THE TUNING TABLE (v10's + THE COP CHASE) · v10 = 7A's (v9's + JUMPS) · v9 = FIX A's (v8's rules, THE CURVE KEEPS CLIMBING) · v8 = P6B's (v7 + THE SEE LINE, STAGES_V8) · v7 = P6's (FAIR TRAFFIC + THE
  *  MEANER CURVE II — no SEE LINE) · v6 = P4C's (its STAGES, the old traffic rules) · v5 = P4B's (its STAGES, no traffic, no straighten) · v4 =
  *  P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old run is judged by its own table; any other name is refused ('rules'). Built here once (whole
  *  numbers only, as engine.js#tuneOf would) */
-const V9 = Object.freeze({ ...TUNE, jump: 0, v: 9 });
+const V10 = Object.freeze({ ...TUNE, chase: 0, v: 10 });
+const V9 = Object.freeze({ ...V10, jump: 0, v: 9 });
 const V8 = Object.freeze({ ...V9, stages: STAGES_V8, thumb: 0, v: 8 });
 const V7 = Object.freeze({ ...V8, line: 0, anchor: 0, v: 7 });
 const V6 = Object.freeze({ ...V7, stages: STAGES_V6, fair: 0, v: 6 });
 const V5 = Object.freeze({ ...V6, stages: STAGES_V5, traffic: 0, v: 5 });
-export const RULE_SETS = Object.freeze({ v10: TUNE, v9: V9, v8: V8, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
+export const RULE_SETS = Object.freeze({ v11: TUNE, v10: V10, v9: V9, v8: V8, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
 
 /**
  * TRAFFIC (P4C — docs/sideways.md "TRAFFIC"; traffic.js builds + reads it). Every number in whole units: cm, ticks, percent.
@@ -332,3 +339,26 @@ export const STREAK = Object.freeze({ at: Object.freeze([3, 6, 10]), box: Object
  * (look only — the arrows are never a rule: the course's samples, the car + the hash are 7A's)
  */
 export const JUMP = Object.freeze({ from: 2, pct: 50, k0: 3, k1: 4, runT: 96, rampCm: 900, gapCm: 1100, air: 60, afterT: 66, ease: 24, callT: 120, seeCm: 2400, seeT: 90 });
+
+/**
+ * 7B — THE COP CHASE (v11 — `TUNE.chase`; docs/sideways.md "THE COP CHASE (7B)"; the owner's picks: docs/games/plan.md "SIDEWAYS — 7B"). From
+ * stage 3, on a stage WITHOUT a jump (7A's jump stages keep theirs: never both), AT MOST ONE chase a stage: the stage's CHASE COP is the FIRST
+ * car of its traffic pattern of a cop's size or smaller (`kinds` — SUV · sports car · cop car; it is DRAWN as the cop car whatever it was laid
+ * as: its rules box is never bigger than the cop's model — a look that can only forgive) whose PASS POINT (where a car on the stage's pace
+ * passes it) is past THE CLEAR STRETCH, with `c0` … `c1` of the stage's corners still to come, no HAIRPIN within `hairCm` of it, and its own
+ * seeded dice (the seed, the stage, the car) under `pct` — f(seed): THE SAME COP for every phone of a match + the judge (traffic.js#chaseCop).
+ * When YOUR car passes that cop he LIGHTS UP and the chase is on. THE GAP (whole points — engine.js#chaseStep): it starts at `gap0` + `gapK`
+ * for every corner still to come (a longer chase starts further back), closes `close` a tick; each PERFECT pushes him back `pf`,
+ * each NEAR MISS `nm`; a barrier SCRAPE (the streak's own test) lets him jump `scrape` closer; never more than `gapMax`. THE GAP ≤ 0 = he
+ * CATCHES you: OUT, cause 'cop' — "BUSTED". The next BRIDGE = he gives up: ESCAPED (an event — HOT STREAK + `streak`, look only); the score
+ * stays CORNERS. He drives THROUGH traffic (the view's — no rule ever reads where he is drawn). PURE + integers. Tuned with THE SIM: a decent
+ * driver escapes most chases, a first-timer struggles, the ace is never busted (docs/sideways.md "THE COP CHASE — THE NUMBERS").
+ *   from     the ROAD's stage (0-based: the course's + the lab's `from`) from which a stage may carry a chase (2 = stage 3)
+ *   pct      a cop that fits lights up this percent of the time (its own dice) — else the next one that fits
+ *   c0 c1    the stage's corners still to come at the pass point (the stage's last corner is THE RETURN, then the bridge)
+ *   hairCm   no chase starts from 12 m behind a hairpin's first sign to this far before it ("never right before a hairpin")
+ *   clearT   … nor inside THE CLEAR STRETCH: the pass point ≥ this many ticks of travel past the bridge (2.5 s — TRAFFIC.clear)
+ */
+export const CHASE = Object.freeze({ from: 2, pct: 100, c0: 2, c1: 7, hairCm: 6000, clearT: 150, kinds: 11, gap0: 350, gapK: 130, gapMax: 1600, close: 1, pf: 240, nm: 160, scrape: 320, streak: 3 });
+/** 7B — the kinds a CHASE COP may be laid as (a bit mask of tuning.js#KINDS: 1 SUV · 2 sports car · 8 THE COP CAR — never the van (its box is
+ *  longer than the cop model) or the semi) */

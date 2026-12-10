@@ -1,0 +1,42 @@
+# SIDEWAYS — PASS 7B: THE COP CHASE + NO JUMP CAMERA PULL-BACK + ONE FRESH BOARD (Dec 9 2026 · the Beelink · Opus 5.5)
+
+The owner's picks: `docs/games/plan.md` "SIDEWAYS — 7B: THE COP CHASE (Dec 9)". The game's doc: `docs/sideways.md` "PASS 7B".
+Every shot, log + probe: `Downloads\NEON\sideways-p7b\` (never the repo). **RE-PUBLISH: NO** — `database.rules.json` did not change (the new
+cause 'cop' + the board id are never validated by the rules). **Rule set v11** (THE COP CHASE) — only v11 ranks, on **ONE FRESH BOARD**
+`sideways-v11`; v10 and older are judged by their own tables, paid, never ranked. SIDEWAYS is LIVE: nothing was written to the live site (the
+lab's marks were READ — `scripts/lab-export.mjs`: 226 marks, no open FIX). The add-on inbox: no entry for 7B (read at the start, after each
+group, before the final tests).
+
+## THE ITEMS
+| item | done | how |
+| --- | --- | --- |
+| **NO JUMP CAMERA PULL-BACK** (Group 0) | ✓ | `view.js` — 7A's run-up camera move removed (the normal camera through a jump; the flight's lift + the thump stay) |
+| **THE LANE CALL** (Group 0) | ✓ | `view.js#placeArrows` (≤ 18 chevron arrows in the ramp's lane from `JUMP.callT` 2 s before the ramp — neon in the pair by night with a pulse up the lane, bold paint by day; ALWAYS drawn, nothing compiled) · the GL HUD's "▲ JUMP" marker at the top edge over the ramp's lane (`hudgl.js` — `HUD.jA` · `jX`) · `course.js#laneCallAt` · `tests/sideways-lanecall.test.mjs` (500 seeds × every stage) |
+| **THE CHASE IN THE ENGINE** (Group 1) | ✓ | `tuning.js#CHASE` + `TUNE.chase` (v11) · `traffic.js#chaseCop` (the same cop for every phone: a pattern number + the road) + the trigger at the pass · `engine.js#chaseStep` (THE GAP, BUSTED = `WHY_COP` 3, ESCAPED at the bridge) · `streak.js` (+3 on an escape · `scrapeGap` shared) · `logic.js` ('cop' — "BUSTED") · `proof.js` (RANKED + MATCH_RULES = v11) · `course.js#jP` (a planned jump stage never chases) |
+| **THE SIM** (Group 1) | ✓ | `scripts/sideways-sim.mjs` counts chases · escapes · busts; the tuning probes (`probes\chase.mjs` — every bot from stage 4) |
+| **THE CHASE ON SCREEN** (Group 2) | ✓ | `view.js#CHASER` (he follows YOUR line behind you, eased; off the lit car's place; the peel; the ram; closes up along your line to stay in view) · `cars.js#CHASER_BAR` (his hard red / blue bar in both looks + its spill; the chase cop drawn as the cop car; the lit car hidden; a rival's cop faint) · `hudgl.js#GLOW` (THE CLOSING GLOW) + ESCAPED! · `fx.js` (`chase` · `escape` · BUSTED's burst at your tail) |
+| **THE SOUND** (Group 2) | ✓ | `build-sideways-assets.py` (whoop · whoop-b · siren-loop — padded · siren-fade; matched levels) · `sfx.js` (THE SIREN's own loop, louder as he closes; the music ducked; `?whoop=b` · `?sirenfade=1`) · the credits (CC0) on the served pages + the lab |
+| **HOW TO PLAY** (Group 2) | ✓ | two lines + two drawings (`js/ui/help.js`) |
+| **ONE FRESH BOARD** (Group 3) | ✓ | `sideways-v11` (`core/boards.js` · `match-report.js#SW_BOARD` · `lines.js#BOARD` · `api/report.js`); `sideways-v7` RETIRED (rows kept, never shown, never written); `sw:best11` · `sw:play:best11` |
+
+## THE DECISIONS MADE IN THE PASS (obvious calls — named)
+- **A chase cop may be laid as an SUV, a sports car or a cop car** (DRAWN as the cop car): only ~2.3 cars are met a stage and a third of them
+  cops — a cop-only rule gave a chase on 8 – 15 % of the stages without a jump. The SUV / sports boxes are SMALLER than the cop model, so the
+  look can only forgive (never the van — its box is longer than the cop model; never the semi).
+- **The chase window = 2 … 7 corners still to come** at the pass point, and **THE GAP starts at 350 + 130 a corner to come** — a longer chase
+  starts further back, so a 2-corner chase and a 7-corner one ask about the same of a driver.
+- **THE GAP is a rule only** — the chaser on the screen is the view's (his place never touches a rule; he drives through traffic).
+- **The siren loops the padded MP3** (the game's own loop method — the build decodes it gapless with ffmpeg and pads it): seamless on every
+  browser, so the OGG was not needed (no Safari proof asked for).
+- **The light bar + THE CLOSING GLOW flash 2.6 times a second** (red · blue in turn — under 3 a second); reduced motion = steady.
+- **In the sharpest corners the chaser rides the screen's edge** (the camera's lead puts YOUR car ~11 % from a side; right behind you he is at
+  the edge for about a second) — he closes up along your line (never nearer than 4.9 m) to stay in view; the check allows the edge.
+- **A rival's chase shows as its cop's bar only** (faint, behind its ghost) — a whole see-through cop car a rival is not drawn.
+- **`?chaseon=1`** (THE LAB only): a chase pinned on — for the speed run + the look's shots.
+- **The per-game budget** sideways 550 → 620 KB (a named raise in `game-budget.json`).
+
+## THE NUMBERS (local, the Beelink)
+(filled in below)
+
+## OPEN FOR BEN
+(filled in below)

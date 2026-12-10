@@ -15,6 +15,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| 7B — THE COP CHASE + THE LANE CALL + ONE FRESH BOARD | Dec 9 2026 | `docs/games/passes/sideways-p7b.md` | **rule set v11**: 7A's JUMP CAMERA gone (the normal camera through a jump) + **THE LANE CALL** (glowing arrows in the ramp's lane from 2 s before it + a JUMP marker at the top edge — THE SEE LINE for a jump = the first arrow) · **THE COP CHASE** (from stage 3 on a stage without a jump: a cop you pass lights up — the same cop for everyone; THE GAP closes, PERFECT + NEAR MISS push him back, a SCRAPE lets him close; caught = OUT "BUSTED", the bridge = ESCAPED! + HOT STREAK +3; the chaser on your line behind you, THE CLOSING GLOW, the whoop + THE SIREN) · **ONE FRESH BOARD** `sideways-v11` (`sideways-v7` retired — v10 paid, never ranked) |
 | 7A — THE GHOST THUMB + JUMPS | Dec 9 2026 | `docs/games/passes/sideways-p7a.md` | **rule set v10**: THE GHOST THUMB (a lost lift never steers — `lostpointercapture`, the glass's truth, letGo at every run's start, the oldest slot; FREEFALL's drag too) · the split guide reads as a guide · **JUMPS** (from stage 3, ≤ 1 a stage: a ramp in one lane before a broken gap, forgiving, 1 s in the air, MISSED THE JUMP = OUT, no traffic from the run-up to the landing, HOT STREAK +1, the ghosts fly them; the ramp's chevrons / stripes, the broken edges + sparking rebar, the flight, THE JUMP CAMERA, the night shadow, the touchdown; the whoosh + landing.mp3) · THE SCORE's DAY GLOW · only v10 ranks |
 | FIX B — THE LOOK | Dec 9 2026 | `docs/games/passes/sideways-fixb.md` | from THE REVIEW: **M3** the callouts under the score's block · **S2 THE DAY ROAD** (THE KERB in the pair's paint + a contact line, the barrier darker, the deck tinted by each sky + THE SHEEN, the day smoke in the pair's colours, ON FIRE / NUCLEAR sooty, rings that cover) · **S4** WATCH adopts (no false moments; + N4) · **S11** the share card (the hero in the ring, MATCH, NEW BEST from the server) · **S12** the music after OFF · **S13** NO SIGNAL shows · **S14** HOW TO PLAY = v9 · **S15** the podium's plain list · **S20** THE FIRST-PLAY HINT · no SOLO sting (`SOLO_STING`) · **YOUR BEST from the account** at its corner count · the lab's stale reds |
 | FIX A — THE RULES | Dec 9 2026 | `docs/games/passes/sideways-fixa.md` | **rule set v9** (from THE REVIEW): THE HOLD = 600+ only + a held row keeps its win + THE SCRIPT'S SIGNATURE logged (/admin) · PLAYED = 2+ corners + 4+ changes · THE CURVE KEEPS CLIMBING (stage 2 +3.0; +0.3 m/s every stage to 40.5 at stage 21, denser) · ONLY v9 RANKS · THE THUMB ON THE PHONE · THE END-BURST BY EVENT (+ FREEFALL) + a solo bound · a closed tab ends at its replayed out · WATCH skips dead phones · a non-participant blocked · the clock after a lock · a solo refresh · NOT COUNTED says so · E2E part C |
@@ -732,6 +733,9 @@ keep.** Nothing here is a rule: the engine never hears it.
 | `near` | P4C — THE NEAR MISS: the engine's own `nm` count stepped (your centre passed a TRAFFIC car's with ≤ 1.4 m of air, no touch); a few sparks off that side in the same frame | `{ side, kind }` — the side the car was on (−1 left) · its kind (0 sedan … 4 box truck) |
 | `hit` | P4C — HIT A CAR: fired just BEFORE that out's own `crash`, in the same frame; the impact's burst where the two met | `{ kind }` — the kind of the car you hit |
 | `streak` | P4D — HOT STREAK's level changed (streak.js's count, through the drawn record — YOUR car only, never a ghost's): a level REACHED (its pop / THE BIG BANG + rings in the same frame) · LOST (a corner not perfect — the cool-down puff) · SNUFFED (a scrape — the flame out). Never on the crash (the run's end drops the level silently) | `{ level, was, how }` — 0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR · `how` 1 reached · 2 lost · 3 snuffed |
+| `jump` · `land` | 7A — THE JUMP: the launch off the ramp's lip · the touchdown past the gap | `{}` |
+| `chase` | 7B — THE COP CHASE: the cop LIT UP (the engine's own `chn` count stepped — you passed the stage's chase cop): the whoop + THE SIREN start | `{ id }` — the lit car's id |
+| `escape` | 7B — ESCAPED: the next bridge — the cop gave up (the engine's `ces`); the siren fades, he peels off, ESCAPED! + HOT STREAK +3 | `{}` |
 
 A pop that is still queued when the run ends is dropped (never heard after the crash). With `?fx=0` every event still fires
 (the bus is not the view's). The lab E2E's `fx` section hears a whole run on it.
@@ -779,6 +783,7 @@ the hash never hear any of it.
 | HIT A CAR (P4C) | `hit` | `car-crash.mp3` | the delivery's car-into-car crash ("Car Crash_EXT.wav" by PauliusI, CC0 — `Downloads\grok\sideways\fx\sounds\traffic\`, its README), matched to the clang (−10.5 dB), `carHit` 1.25 — THE crash's first sound: its own `crash` clang + glass follow softer (`crashAfterHit` 0.45, the clang 0.12 s behind) |
 | THE NEAR MISS (P4C) | `near` | `near-whoosh.mp3` + `horn.mp3` · `horn-truck.mp3` | the whoosh at once (FREEFALL's whoosh — "Whoosh - Weighted string - Airy whistle" by Sadiquecat, CC0 — re-cut 3 semitones up, `near` 0.62); the passed car's horn 0.09 s behind it (JAYWALK's — "JM_TRANSPORT_EXT_Horn-01A-Car_Short_Mini-Countryman" by Julien_Matthey · the box truck's own "Truck Horn" by Pierre SIBANARCO, BigSoundBank, both CC0 — cut short, `horn` 0.5), **never within 2.6 s of the last horn** (`NEAR_HORN`) |
 | THE JUMP (7A) | `jump` · `land` | `jump-whoosh.mp3` · `landing.mp3` (`landing-b.mp3` behind `?landing=b`) | the launch off the lip: FREEFALL's whoosh ("Whoosh - Weighted string - Airy whistle" by Sadiquecat, CC0) re-cut 4 semitones DOWN (`jump` 0.95); the touchdown: "S019_Landing_Impact_Mono.wav" by Pól (CC0 — the pick, `land` 1.3) · take B "Car Land/Hit" by JustInvoke (**CC BY 4.0** — credited on the served pages while it ships: `js/ui/credits.js` + the lab), the two matched to ONE level (−10 dB) under the soft limiter; MISSED THE JUMP: no barrier, no glass — the rail's clang low + soft (`gapClunk` 0.4), then THE FALL |
+| THE COP CHASE (7B) | `chase` · `escape` · `crash` (BUSTED) | `whoop.mp3` (`whoop-b.mp3` behind `?whoop=b`) · `siren-loop.mp3` · `siren-fade.mp3` (behind `?sirenfade=1`) | the delivery's `fx\sounds\cop\` (its README.txt — five Freesound originals, **all CC0**): he lights up = the WHOOP ("MISC_Police_Siren_Various_Stationary_001.wav" by conleec — the pick · take B "police2.wav" by guitarguy1985), both matched to −12 dB (`whoop` 0.95); THE SIREN = one wail ("MISC_Police_Siren_Wailer_Static_001.wav" by conleec, 4.802 s), decoded gapless by ffmpeg + PADDED like every loop here (the seam: a jump of 0.74 typical steps, +0.55 dB) — its own source for the chase, starting under the whoop's tail (`sirenDelay` 0.45 s, in over `sirenIn`), its level from `siren` 0.3 (far) to 0.55 (on your bumper); the music ducks to `musicChase` 0.55 while he chases; ESCAPED = the siren fades out over `sirenOut` 0.8 s (+ `?sirenfade=1`: "MISC_Police_Siren_Start_Away_001.wav" by conleec, high-passed 350 Hz in the delivery, at the loop's level — the owner judges it by ear); BUSTED = the crash's own clang + glass, the siren wailing `sirenBust` 0.6 s over them. The OGG was NOT used: the padded MP3 window is seamless on every browser (no Safari proof needed) |
 
 **THE MIX — ONE TABLE** (`sounds.js#MIX`: a gain on the file; the level beside it = the file's own loudness + the gain, full scale
 0 dB). The ENGINE is the bed, under everything; the car's sounds over the music; THE MOMENTS on top:
@@ -788,6 +793,8 @@ the hash never hear any of it.
 | `engine` | 0.15 … 0.21 | −25.5 … −22.5 dB | the bed |
 | `screech` | 0.2 | −22.5 dB at a full slide | |
 | `scrape` | 0.62 | −18.5 dB | |
+| `whoop` | 0.95 | −12.4 dB | 7B — the cop lights up |
+| `siren` | 0.3 … 0.55 | −23.7 … −18.4 dB | 7B — THE SIREN, far … on your bumper (`sirenGain`) · `musicChase` 0.55: the music under the car while he chases |
 | `chirp` | 0.24 | −22 dB | |
 | `corner` | 0.16 | −26.5 dB | the softest one-shot: hundreds a run |
 | `pop` | 0.33 · 0.47 · 0.67 · 0.88 | −20 · −17 · −14 · −8.6 dB | small · a pop · a big pop · THE BIG BANG (`trail` 0.27: backfire-3, −22 dB) |
@@ -1212,6 +1219,73 @@ stays — the old shared music).
 Every `?fps=2` test (day / night, music on / off) read the normal baseline (1.5 – 1.9 %, 60 fps, 0 frames over 64 KB) — no game cause found; most
 likely Low Power Mode / a hot phone. This pass's speed run: "THE NUMBERS — P6".
 
+## PASS 7B — THE COP CHASE + THE LANE CALL + ONE FRESH BOARD (Dec 9 2026 — the owner's picks: `docs/games/plan.md` "SIDEWAYS — 7B: THE COP CHASE (Dec 9)"; the pass log: `docs/games/passes/sideways-p7b.md`)
+**RULE SET v11** (`LOG_V` 11 — `tuning.js` `TUNE.chase` 1 + `CHASE`): v10's road + its rules + THE COP CHASE. v10 is judged by its own table
+(`RULE_SETS.v10`, `chase` 0), paid, NEVER RANKED (`proof.js#RANKED = ['v11']`, `MATCH_RULES = ['v11']`) — and v11 opens **ONE FRESH BOARD**.
+
+### NO JUMP CAMERA + THE LANE CALL (`view.js` — `JUMP_LOOK` · `placeArrows`; `hudgl.js` — the JUMP marker; `course.js#laneCallAt`)
+- The owner: "I don't really like that camera pullback" — 7A's run-up camera move is GONE: the normal drive camera through a jump (the
+  flight's small lift + the landing thump stay).
+- **THE LANE CALL:** glowing chevron ARROWS painted flat in the ramp's lane, from `JUMP.callT` (2 s) of travel at the jump's own speed
+  before the RAMP's start, every `arrowM` 6.5 m (≤ 18) — by NIGHT neon in the stage's pair with a pulse running up the lane toward the ramp
+  (still under reduced motion), its twin in the glow pass; by DAY bold paint (the pair's deep pastel, a dark rim). Look only: no rule reads
+  them (`tests/sideways-lanecall.test.mjs`). Made once + ALWAYS drawn (parked under the world): nothing compiled mid-run.
+- **THE JUMP MARKER:** a small "▲ JUMP" at the screen's TOP EDGE (the GL HUD — a page source baked as the others), moved across to over the
+  ramp's lane (its x = the ramp's start projected; kept 58 px clear of the corner buttons), up from 30 m before the first arrow until the
+  car reaches the ramp.
+- **THE SEE LINE for a jump = the first ARROW on the screen** (`JUMP.seeCm` 24 m = the normal camera's sure view on an upright phone; `seeT`
+  1.5 s): proven on **500 seeds × every stage** (5,183 jumps on stages 3 … 22): the first arrow on the screen ≥ **2.59 s** before the ramp at
+  the least (stage 21+, 40.5 m/s). MEASURED in the lab (`--only=jumps`): **3.98 s** at stage 4, **3.68 s** on the hardest road (40.5 m/s); the
+  ramp + the gap come into the normal view **1.05 s** before the lip; the camera's zoom FLAT through the run-up (0.00 %).
+
+### THE COP CHASE (7B — `traffic.js#chaseCop` lights the cop · `engine.js#chaseStep` runs the chase; PURE + INTEGERS, f(seed, stage, the car))
+- **WHERE:** from the ROAD's stage 3 (`CHASE.from` 2) on a stage WITHOUT a jump (a stage whose jump was PLANNED at its start never has a
+  chase — `course.js#jP`; 7A gives the run's first eligible stage a jump, so a run's chases begin at stage 4), AT MOST ONE a stage.
+- **WHICH COP — THE SAME FOR EVERYONE:** the stage's CHASE COP = the FIRST car of its traffic pattern (laid order) of a cop's size or smaller
+  (`kinds`: SUV · sports car · cop car — DRAWN as the cop car whatever it was laid as; its rules box is never bigger than the cop model, so
+  the look can only forgive) whose PASS POINT — where a car on the stage's pace passes it, `A + o · vp / (vp − V)`: a pattern number — is
+  ≥ 2.5 s of travel past the bridge (never in THE CLEAR STRETCH), with **2 … 7** of the stage's corners still to come there, no HAIRPIN sign
+  from 12 m behind it to 60 m on ("never right before a hairpin"), and its own dice (the seed, the stage, the car) under `pct` (100). The
+  same answer on every phone of a match + the judge (a pass point whose look-ahead lies past what every engine has built is "not yet").
+  Measured: ~0.6 chases a great bot's run from stage 4 (75 in 120 runs of ~65 s) — about every other stage without a jump.
+- **THE TRIGGER:** YOUR car's centre passes that car's centre (the near miss's own moment) → he LIGHTS UP: the chase is on (`K.ch`).
+- **THE GAP** (whole points): starts at `gap0` 350 + `gapK` 130 a corner still to come (a longer chase starts further back: 610 … 1,260 —
+  10 … 21 s with nothing done), closes `close` 1 a tick (he gains all the time); each PERFECT pushes him back `pf` 240, each NEAR MISS `nm` 160;
+  a barrier SCRAPE (the streak's own test — `streak.js#scrapeGap`, once until the car is clear again) closes it `scrape` 320; never past
+  `gapMax` 1,600. **THE GAP ≤ 0 = he CATCHES you: OUT, cause 'cop' — "BUSTED"** (`WHY_COP` 3, in the hash through `why`). **The next BRIDGE =
+  he gives up: ESCAPED** (`K.ces` — an event; HOT STREAK +3, look only); the score stays CORNERS. He drives THROUGH traffic (nothing of him is
+  a rule but THE GAP).
+- **THE SIM** (`--from=3` probes — every bot meets chases; `Downloads\NEON\sideways-p7b\probes\`): see "THE NUMBERS (7B)" below.
+- **THE MATCH:** the same cops light up for everyone (the seed); each player their own chase (the ghosts step theirs — a rival's chase shows
+  as its cop's bar, faint, behind its ghost).
+
+### THE COP CHASE ON SCREEN + SOUND (`view.js#CHASER` · `cars.js#CHASER_BAR` · `hudgl.js#GLOW` · `fx.js` · `sfx.js` · `sounds.js`)
+- **THE CHASER:** the cop car (police.glb) follows YOUR OWN LINE (the path your car drew, a ring of 512 points) `near` 4.9 + `far` 12.5 ×
+  (THE GAP / 1,600) metres behind you, the distance eased; he comes off the lit car's own place over 0.9 s (the lit car itself is hidden: he
+  IS the chaser). His LIGHT BAR flashes HARD in both looks — red · blue in turn 2.6 a second, bigger quads + a spill of each colour on the
+  deck round him (reduced motion: both steady). Never over your car (≥ 4.9 m centre to centre), never off the screen (measured).
+- **THE CLOSING GLOW:** a red (left) / blue (right) light along the screen's bottom edge, flashing in turn with the bar — a fifth on at the
+  light-up, whole as THE GAP reaches 0; its band grows (8 … 28 % of the screen's height). Additive, under the HUD's words; reduced motion =
+  a steady tint, no pulse.
+- **ESCAPED:** "ESCAPED!" in the callouts' place under the score (the streak callout's style, red + blue glows; it wins over a level's
+  callout, GEAR UP's word wins over it) · he PEELS OFF — falls back + swings to the side away from you, fading over 1.6 s · the siren fades.
+- **BUSTED:** he RAMS you — closes to 4.4 m in 0.22 s, the impact's burst at your tail, then THE CRASH as ever (thrown clear, the fall, the
+  splash), his bar flashing over it; the OUT card: "BUSTED".
+- **SOUND** ("THE SOUND"): the WHOOP as he lights up (`?whoop=b` = take B), THE SIREN looped seamlessly (the padded-loop method) louder as
+  he closes, the music ducked a little (0.72 → 0.55), the siren fades at the bridge (`?sirenfade=1`: + the delivery's fade one-shot — the
+  owner judges it by ear); all CC0 (the credits: `assets/sideways/audio/CREDITS.md` + the lab).
+- **HOW TO PLAY:** "COPS: one may chase you. Reach the bridge = ESCAPED." + "PERFECTS + near misses push him back. Caught = OUT." + their
+  drawings (his light bar · the bridge).
+- **THE LAB:** `--only=chase` (a real chase: lit · behind + on the screen · the glow · ESCAPED · BUSTED by a forced gap · nothing compiled ·
+  the shots) · `?chaseon=1` (THE LAB only: a chase PINNED on — the speed run's `SPEED_Q='&chaseon=1'`).
+
+### ONE FRESH BOARD (7B — P6's way: `core/boards.js` · `core/match-report.js#SW_BOARD` · `lines.js#BOARD` · `api/report.js`)
+**`sideways-v11`** (MOST CORNERS · CORNERS, AVG from 5 runs over 14 days; `both`). **`sideways-v7` is RETIRED** (`RETIRED_BOARDS`): no
+definition, never written, never shown; its `lb/` + `pstats` rows stay in the database, untouched. Only a v11 run writes a board / AVG row;
+a v10 (or older) node is judged by its own table, PAID (XP, the streak day, a counted play), never ranked (`serverRow`'s `old`). XP + streaks
+already earned stay. The phone's own bests start fresh with it (`sw:best11` · `sw:play:best11`). THE BOARD's tab, the end-screen board + the
+card read the new id.
+
 ## PASS 7A — THE GHOST THUMB + JUMPS + THE SCORE's DAY GLOW (Dec 9 2026 — the owner's picks: `docs/games/plan.md` "SIDEWAYS — 7A: GHOST THUMB + JUMPS (Dec 9)"; the pass log: `docs/games/passes/sideways-p7a.md`)
 **RULE SET v10** (`LOG_V` 10 — `tuning.js` `TUNE.jump` 1 + `JUMP`): v9's road + its rules + JUMPS. v9 is judged by its own table (`RULE_SETS.v9`,
 `jump` 0), paid, NEVER RANKED (`proof.js#RANKED = ['v10']`, `MATCH_RULES = ['v10']`); the board is NOT reset — 7B (THE COP CHASE) ends with ONE
@@ -1271,7 +1345,7 @@ back to the ghost), nothing cleared it between runs, and a 5th thumb overwrote s
   SUSPENSION on touchdown (a 9 cm sink + rock-back) + a spark burst + a dust ring + a camera thump; THE CAMERA LIFTS a touch in the air
   (+9 %); the car's SHADOW falls away — by day the sun's own (nothing under it over the gap), by night a soft disc on the deck that shrinks +
   fades as it climbs and is gone over the gap. Reduced motion: no bounce, no thump, no lift kick.
-- **THE JUMP CAMERA** (THE SEE LINE for a jump — the owner: both seen ≥ 1.5 s ahead): an upright phone shows ≈ 31 m of road ahead of the car
+- **THE JUMP CAMERA — GONE in 7B** (the owner: "I don't really like that camera pullback" — THE LANE CALL carries THE SEE LINE now: "PASS 7B"). As 7A had it (THE SEE LINE for a jump — the owner: both seen ≥ 1.5 s ahead): an upright phone shows ≈ 31 m of road ahead of the car
   (0.9 s at stage 4's speed); from 160 m before the lip the camera eases 12 m up the screen (+ half a diagonal road's lean) and 70 % further
   back (both growing with the speed past 33 m/s), held through the flight, eased off after — framing, never a shake (kept under reduced
   motion). MEASURED (`sideways-lab.mjs --only=jumps`): on the screen **1.55 s** before the lip at stage 4, **1.57 s** on the hardest road (40.5

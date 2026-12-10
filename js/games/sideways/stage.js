@@ -27,7 +27,7 @@ import { loadCar, boxCar } from './car.js';
 import { loadProps, boxProps } from './props.js';
 import { loadTraffic, boxTraffic } from './cars.js';
 import { carPose } from './traffic.js';
-import { FP, A16, DS, TICK_HZ, START_AT, PER_M, IN_NONE, IN_LEFT, IN_RIGHT, RULE_SETS, MATCH_CAP_TICKS, STREAK, JUMP } from './tuning.js';
+import { FP, A16, DS, TICK_HZ, START_AT, PER_M, IN_NONE, IN_LEFT, IN_RIGHT, RULE_SETS, MATCH_CAP_TICKS, STREAK, JUMP, CHASE } from './tuning.js';
 import { createGhost, resetGhost, feedGhost, stepGhost, stepWatch, stopWatch, paintOf, GHOST_A, GHOST_NEAR_A, NEAR_M, WATCH_DELAY } from './ghosts.js';
 import { MARK_TOP, MARK_FOOT } from './hudgl.js';
 import { MASK, JUMP_RAMP } from './course.js';
@@ -42,7 +42,9 @@ function jrOf(K, C) {
   return u < 0 ? 0 : u > 1 ? 1 : u;
 }
 /** … the drawn record's jump fields from a car (the run's, a watched rival's, the share card's) */
-function jumpD(D, K, C, a) { D[DRAWN.ju] = juOf(K, a); D[DRAWN.jr] = jrOf(K, C); D[DRAWN.jn] = K.jn; D[DRAWN.jt] = K.jt; D[DRAWN.jl] = K.jl; D[DRAWN.why] = K.why; }
+function jumpD(D, K, C, a) { D[DRAWN.ju] = juOf(K, a); D[DRAWN.jr] = jrOf(K, C); D[DRAWN.jn] = K.jn; D[DRAWN.jt] = K.jt; D[DRAWN.jl] = K.jl; D[DRAWN.why] = K.why; chaseD(D, K); }
+/** 7B — THE COP CHASE in the drawn record (the view's chaser, the fire's events, the sound's siren, the HUD's glow) */
+function chaseD(D, K) { D[DRAWN.ch] = K.ch; D[DRAWN.cg] = K.cg; D[DRAWN.cid] = K.cid; D[DRAWN.ct0] = K.ct0; D[DRAWN.cte] = K.cte; D[DRAWN.ces] = K.ces; D[DRAWN.chn] = K.chn; }
 import { CRASH, crashScale } from './fx.js';
 import { musicFor, HEARD, gearTake, gearVol } from './sounds.js';
 import { uploadMeter, uploadLine } from './ranges.js';
@@ -56,6 +58,8 @@ import { createDriveMusic, musicSet } from './drive-music.js';
 const TICK_MS = 1000 / TICK_HZ, RAD_A = Math.PI * 2 / A16;
 /** THE CROSSFADE: a GEAR UP fades the sky into the next stage over this many ticks (2 s — the rest of the bridge) */
 const FADE_TICKS = 2 * TICK_HZ;
+/** 7B — THE CLOSING GLOW is whole when THE GAP is down to 0 and a fifth from this far (the gap's whole points: a fresh chase sits at 700 – 1450) */
+const CHASE_GLOW = 1000;
 /** THE QUALITY TIERS: the canvas's pixel ratio (never more than the phone's own) — 2 = FULL SHARPNESS; it steps down only if the phone can't hold 60 */
 const TIER_DPR = [1.5, 2, 3];
 /** THE HOLD's way back: 3 · 2 · 1, this long each — the run goes on exactly 3 × COUNT_MS after its stamp (proof.js#RESUME_LEAD_MS) */
@@ -90,11 +94,16 @@ export function createStage(root, o = {}) {
   const pinStage = LAB && /^[1-4]$/.test(q.get('stage') || '') ? Number(q.get('stage')) - 1 : -1;
   const pinTier = /^[0-2]$/.test(q.get('tier') || '') ? Number(q.get('tier')) : -1, pinDpr = int('dpr', 0), LIVE = LAB && q.get('live') === '1';
   const pinSoft = LAB && /^[0-2]$/.test(q.get('soft') || '') ? Number(q.get('soft')) : -1, GPU_OLD = LAB && q.get('gpu') === 'p3a', ROAD = q.get('road') === 'whole' || q.get('road') === 'static' ? q.get('road') : '';
-  const GEAR = gearTake(q.get('gear')), CRASH_B = LAB && q.get('crash') === 'b', LAND_B = !CLOCKED && q.get('landing') === 'b';   // (7A — `?landing=b`: the touchdown's backup take — the lab + the test page)
+  const GEAR = gearTake(q.get('gear')), CRASH_B = LAB && q.get('crash') === 'b', LAND_B = !CLOCKED && q.get('landing') === 'b';
+  // (7B — THE COP CHASE's takes, the lab + the test page: `?whoop=b` the whoop's backup · `?sirenfade=1` the siren's fade at the bridge — the owner by ear)
+  const WHOOP_B = !CLOCKED && q.get('whoop') === 'b', SIREN_FADE = !CLOCKED && q.get('sirenfade') === '1';   // (7A — `?landing=b`: the touchdown's backup take — the lab + the test page)
   // P4B — `?gearvol=` (the lab + the test page): GEAR UP's level by ear, a dB offset (−12 … +12) on the whole moment
   const GEAR_DB = q.get('gearvol') != null && Number.isFinite(Number(q.get('gearvol'))) ? Math.max(-12, Math.min(12, Number(q.get('gearvol')))) : 0, GEAR_GAIN = gearVol(GEAR_DB);
   const FPS = q.get('fps') === '2' ? 2 : q.get('fps') === '1' ? 1 : 0, BRK = FPS === 2, HUD0 = off('hud');
   // P4D — `?streak=hot|fire|nuclear` (the lab + the test page, never the cartridge's clocked run): HOT STREAK's LOOK held at a level (the count stays the run's)
+  /** 7B — `?chaseon=1` (THE LAB only — the speed + the look's shots): a cop chase PINNED on (started off every bridge, THE GAP held over 300 —
+   *  never BUSTED by it; ESCAPED at each bridge as ever). The run is no longer its log's (the replay line says so) */
+  const CHASE_ON = LAB && q.get('chaseon') === '1';
   const PIN_SK = !CLOCKED ? Math.max(0, ['', 'hot', 'fire', 'nuclear'].indexOf(q.get('streak') || '-')) : 0;
   // P4B — THE HUD IN THE 3D VIEW (hudgl.js — the hitch hunt's one help): drawn in the picture by default; `?hud=dom` = P4A's HTML HUD (the A/B) · `?hud=0` = none
   const HUD_DOM = q.get('hud') === 'dom', HUD_GL = !HUD0 && !HUD_DOM;
@@ -409,7 +418,7 @@ export function createStage(root, o = {}) {
     if (capped) { D[DRAWN.out] = 0; D[DRAWN.run] = 0; D[DRAWN.held] = 0; if (snd && snd.bell) snd.bell(); }
     else { D[DRAWN.side] = K.outSide; D[DRAWN.out] = 1; D[DRAWN.run] = 2; D[DRAWN.ot] = 0; D[DRAWN.held] = 0; }
     // P4C — HIT A CAR: which car (it jolts) + where the two met (THE CRASH's impact burst)
-    D[DRAWN.otick] = K.outTick; D[DRAWN.hid] = K.why === 1 ? K.hitId : -1; D[DRAWN.why] = K.why; D[DRAWN.ju] = -1; D[DRAWN.jr] = -1;   // (7A — MISSED THE JUMP's own fall)
+    D[DRAWN.otick] = K.outTick; D[DRAWN.hid] = K.why === 1 ? K.hitId : -1; D[DRAWN.why] = K.why; D[DRAWN.ju] = -1; D[DRAWN.jr] = -1; chaseD(D, K);   // (7A — MISSED THE JUMP's own fall · 7B — BUSTED: the chaser rams)
     if (K.why === 1 && carPose(R.course, K.hitId, K.outTick, HP)) { D[DRAWN.hx] = (K.x + HP.x) / 2 / FP; D[DRAWN.hy] = (K.y + HP.y) / 2 / FP; D[DRAWN.nmk] = HP.k; }
     wentOut = { seed, ...r, log, same, stutters: stut.n, why: Object.fromEntries(WHY.map((n, i) => [n, cN[i]])) };
     if (hook) hook.last = wentOut;
@@ -652,7 +661,18 @@ export function createStage(root, o = {}) {
     ghud.frame(HR, RV, nRiv, stageW, stageH);
   }
   /** 7B — THE COP CHASE's HUD (THE CLOSING GLOW + ESCAPED!) — filled from the run's own car (G2) */
-  function chaseHud(st) { HR[HUD.cg] = 0; HR[HUD.escT] = -1; }
+  const CHH = new Float64Array([0, -1, 0]);   // [0] the escapes seen · [1] the latest ESCAPED's clock (−1) · [2] the glow eased
+  function chaseHud(st) {
+    const mine = watchI < 0 && !spectate;
+    if (!mine || st === 'ready' || st === 'load') { CHH[0] = K.ces; CHH[1] = -1; CHH[2] = 0; HR[HUD.cg] = 0; HR[HUD.escT] = -1; return; }
+    if (K.ces > CHH[0]) { CHH[0] = K.ces; CHH[1] = N[CLOCK]; } else if (K.ces < CHH[0]) CHH[0] = K.ces;
+    // THE CLOSING GLOW: on from the light-up (a fifth), whole as he reaches your bumper; BUSTED — whole, then it fades with the crash
+    const busted = K.st === ST_OUT && K.why === 3, want = K.ch === 1 && K.st === ST_RUN ? 0.2 + 0.8 * (1 - Math.min(1, Math.max(0, K.cg) / CHASE_GLOW)) : busted && st === 'crash' ? 1 : 0;
+    CHH[2] += (want - CHH[2]) * (want > CHH[2] ? 0.25 : 0.08);
+    if (CHH[2] < 0.004) CHH[2] = 0;
+    HR[HUD.cg] = CHH[2];
+    HR[HUD.escT] = CHH[1] >= 0 ? N[CLOCK] - CHH[1] : -1;
+  }
   /** a BAKE of the GL HUD (a quiet moment: the warm-up, a size; a font that landed late → once more) */
   /** P5 — CARS UNDER THE SCORE: the score's block (the number, its caption, the tally, the STREAK line — the GL HUD's own sources, laid
    *  out where the picture draws them) → the view (CSS px from the canvas's top-left). A quiet moment only (a bake, a size) — never a frame */
@@ -693,7 +713,7 @@ export function createStage(root, o = {}) {
       const G = stepGhost(RIVALS[i].G, tau, now);
       const dx = G.x - cx, dy = G.y - cy, near = (mine || watchI >= 0) && dx * dx + dy * dy < NEAR_M * NEAR_M;
       RIVALS[i].near = near;
-      view.ghost(i, G.x, G.y, G.h, i === watchI ? 0 : G.a * (near ? GHOST_NEAR_A : GHOST_A), G.ju);   // (7A — a ghost flies the jumps too)
+      view.ghost(i, G.x, G.y, G.h, i === watchI ? 0 : G.a * (near ? GHOST_NEAR_A : GHOST_A), G.ju, G.cop);   // (7A — a ghost flies the jumps too · 7B — its cop, faint)
     }
   }
   /** THE MATCH's HUD record: the clock of the cap's last 30 s · a tag over each rival (none near the car on screen) · an EDGE MARKER for one
@@ -738,7 +758,7 @@ export function createStage(root, o = {}) {
   /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
   const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls, jump: jumpEl, esc: escEl });
   /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
-  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, gearGain: GEAR_GAIN, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });   // (P5B: the game's own music has its own hands)
+  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, whoopB: WHOOP_B, sirenFade: SIREN_FADE, gearGain: GEAR_GAIN, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });   // (P5B: the game's own music has its own hands)
   const onLost = e => { e.preventDefault(); if (!lost) losses++; lost = true; if (!lostT && !rebuilding) lostT = setTimeout(rebuild, 1500); };
   const onBack = () => { clearTimeout(lostT); lostT = 0; rebuild(); };
   const watchGL = c => { c.addEventListener('webglcontextlost', onLost); c.addEventListener('webglcontextrestored', onBack); };
@@ -827,6 +847,7 @@ export function createStage(root, o = {}) {
           const hNow = bot ? bot.held(R) : inputNow();
           tick(R, hNow); N[ACC] -= TICK_MS; n++;
           if (K.held) turned = true;
+          if (CHASE_ON && K.st === ST_RUN) { if (!K.ch && !K.bridge && K.stage !== K.cst) { K.ch = 1; K.cg = 900; K.cst = K.stage; K.cid = -1; K.ct0 = K.t; K.cpf = K.pf; K.cnm = K.nm; K.chn++; } else if (K.ch && K.cg < 300) K.cg = 300; }
         }
         if (N[ACC] >= TICK_MS) N[ACC] = 0;                       // (a long stall: the time is dropped — never a burst of ticks)
         a = N[ACC] / TICK_MS;

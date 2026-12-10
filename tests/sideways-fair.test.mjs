@@ -39,7 +39,7 @@ function stagesOf(seed, T = TUNE) {
 function paceSample(paceAt, n, t) { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (paceAt[m] <= t) lo = m; else hi = m - 1; } return lo; }
 
 test('THE TABLE: v7 = FAIR (the clear stretch + the reaction rule) · v6 keeps P4C\'s rules (fair 0) — a run is judged by its own', () => {
-  assert.equal(TUNE.fair, 1); assert.equal(TUNE.v, 10); assert.equal(RULE_SETS.v10, TUNE); assert.equal(RULE_SETS.v9.fair, 1); assert.equal(RULE_SETS.v8.fair, 1); assert.equal(RULE_SETS.v7.fair, 1, 'P6B: v7 keeps FAIR TRAFFIC — v8 = v7 + THE SEE LINE');
+  assert.equal(TUNE.fair, 1); assert.equal(TUNE.v, 11); assert.equal(RULE_SETS.v11, TUNE); assert.equal(RULE_SETS.v10.fair, 1); assert.equal(RULE_SETS.v9.fair, 1); assert.equal(RULE_SETS.v8.fair, 1); assert.equal(RULE_SETS.v7.fair, 1, 'P6B: v7 keeps FAIR TRAFFIC — v8 = v7 + THE SEE LINE');
   assert.equal(RULE_SETS.v6.fair, 0); assert.equal(RULE_SETS.v6.v, 6);
   assert.equal(TRAFFIC.clear, 150, '2.5 s of travel'); assert.equal(TRAFFIC.react, 90, '1.5 s to react');
 });

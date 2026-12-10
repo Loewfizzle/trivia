@@ -17,16 +17,16 @@ const MS = 1000 / TICK_HZ, G0 = 1_800_000_000_000, CODE = 'RVW';
 const nodeOf = (B, playAt, goAt, rs = RULES) => { const c = {}; B.chunks.forEach((k, i) => { c[i] = { s: k.s, at: Math.round(playAt + k.at * MS) }; }); return { go: goAt, rs, c, e: B.end.e }; };
 
 test('(1) A MATCH NEVER TAKES v4: a first GO naming it can not refuse the honest phones; the match\'s set is from the allow-list', () => {
-  assert.deepEqual([...MATCH_RULES], ['v10']);   // (7A: v10 only (JUMPS on every phone) · FIX A: v9 only (THE CURVE KEEPS CLIMBING on every phone) · P6B: v8 only · P6: v7 only; older roads: never a match's)
-  assert.equal(matchRules({ a: { go: G0, rs: 'v5' }, b: { go: G0 + 9, rs: 'v10' } }), 'v10');
-  assert.equal(matchRules({ a: { go: G0, rs: 'v9' }, b: { go: G0 + 9, rs: 'v10' } }), 'v10', '7A: a first GO on v9 (FIX B\'s deploy) is never the match set');
-  assert.equal(matchRules({ a: { go: G0, rs: 'v4' }, b: { go: G0 + 9, rs: 'v10' } }), 'v10', 'the first GO\'s v4 is never the match\'s');
+  assert.deepEqual([...MATCH_RULES], ['v11']);   // (7B: v11 only (THE COP CHASE on every phone) · 7A: v10 only (JUMPS on every phone) · FIX A: v9 only (THE CURVE KEEPS CLIMBING on every phone) · P6B: v8 only · P6: v7 only; older roads: never a match's)
+  assert.equal(matchRules({ a: { go: G0, rs: 'v5' }, b: { go: G0 + 9, rs: 'v11' } }), 'v11');
+  assert.equal(matchRules({ a: { go: G0, rs: 'v10' }, b: { go: G0 + 9, rs: 'v11' } }), 'v11', '7B: a first GO on v10 (7A\'s deploy) is never the match set');
+  assert.equal(matchRules({ a: { go: G0, rs: 'v4' }, b: { go: G0 + 9, rs: 'v11' } }), 'v11', 'the first GO\'s v4 is never the match\'s');
   const S = matchStart(CODE, 'r1', { a: { go: G0 } }), sim = createSim(S.seed, 4, { skills: ['great', 'decent', 'decent', 'first'], cap: 90 * TICK_HZ });
   const nodes = {};
   sim.runs.forEach((B, k) => { nodes[B.uid] = nodeOf(B, S.playAt, G0 + 5 + k); });
   const atk = botRun(S.seed, 9, { skill: 'novice', cap: 90 * TICK_HZ }); nodes.atk = nodeOf(atk, S.playAt, G0, 'v4');
   const M = sidewaysMatch({ code: CODE, matchId: 'r1', uids: Object.keys(nodes), nodes });
-  assert.equal(M.game.rs, 'v10');
+  assert.equal(M.game.rs, 'v11');
   for (const B of sim.runs) assert.ok(!M.game.results[B.uid].bad, `${B.uid}: judged (not refused for the attacker's set)`);
   assert.equal(M.game.results.atk.bad, 'rules', 'only the node naming another set is refused');
 });

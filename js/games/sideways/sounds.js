@@ -23,6 +23,9 @@ export const SOUNDS = Object.freeze([
   snd('carhit', 'sw', 'car-crash', 4), snd('near', 'sw', 'near-whoosh', 2), snd('horn', 'sw', 'horn', 2), snd('horn-t', 'sw', 'horn-truck', 2),
   // 7A — JUMPS: the launch (FREEFALL's whoosh, 4 semitones down) · the touchdown (the pick · `?landing=b`)
   snd('jump', 'sw', 'jump-whoosh', 3), snd('land', 'sw', 'landing', 4), snd('land-b', 'sw', 'landing-b', 4),
+  // 7B — THE COP CHASE: the whoop as he lights up (the pick · `?whoop=b`) · THE SIREN (a loop of its own for the chase — sfx.js#siren) · the
+  // siren fading at the bridge (`?sirenfade=1`) — the delivery's fx/sounds/cop/ (CC0)
+  snd('whoop', 'sw', 'whoop', 4), snd('whoop-b', 'sw', 'whoop-b', 4), snd('siren', 'sw', 'siren-loop', 0), snd('siren-fade', 'sw', 'siren-fade', 3),
 ]);
 export const SOUND_IDS = Object.freeze(SOUNDS.map(s => s.id));
 /** the three loops (a source each for a whole run — never one a play) */
@@ -74,6 +77,14 @@ export const MIX = Object.freeze({
   jump: 0.95,                            // −12.9 dB: over the engine, under GEAR UP
   land: 1.3,                             // −7.7 dB: a big moment — the touchdown is the jump's payoff
   gapClunk: 0.4,                         // −18.5 dB
+  // 7B — THE COP CHASE: the WHOOP as he lights up (over the engine, a call) · THE SIREN under the moments, louder as he closes (its level
+  // from far to on you) · the music ducks a little while he chases · the siren fades out over `sirenOut` s at the bridge (+ `?sirenfade=1`:
+  // the delivery's fade one-shot on top) · BUSTED: the siren holds `sirenBust` s over the crash, then fades
+  whoop: 0.95,                           // −12.4 dB
+  siren: Object.freeze([0.3, 0.55]),     // −23.7 … −18.4 dB (the file −13.2): far … on your bumper
+  sirenFade: 0.55,                       // −18.4 dB: where the loop was
+  sirenIn: 0.35, sirenOut: 0.8, sirenBust: 0.6, sirenDelay: 0.45,   // (s — the siren starts under the whoop's tail)
+  musicChase: 0.55,                      // the music under the car while a cop chases (0.72 → 0.55 — "ducks a little")
 
   // THE MUSIC: under the car while it drives (a share of the listener's own music level), whole on the start line + the OUT card;
   // it DUCKS under GEAR UP + the crash — [the level, seconds it stays down], in over DUCK_IN, back over DUCK_OUT
@@ -183,7 +194,9 @@ export function admit(slots, pri, max = VOICES) {
 }
 
 /** THE EVENTS the sounds hang on (fx.js's bus) + the one the lab's own count gives (`corner`) — the panel's SOUND line names each */
-export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'corner']);
+export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'corner']);
+/** 7B — the siren's level by how close he is (0 far … 1 on you) */
+export const sirenGain = close => MIX.siren[0] + (MIX.siren[1] - MIX.siren[0]) * (close < 0 ? 0 : close > 1 ? 1 : close);
 /** P4C — THE NEAR MISS's horn: never twice within `gap` seconds (a pass in a cluster whooshes, it does not honk every time); the horn
  *  comes `delay` s after the whoosh (the car you passed, behind you now), the box truck's own horn for a truck (kind 4); the whoosh pans
  *  to the side the car was on (`pan`) */

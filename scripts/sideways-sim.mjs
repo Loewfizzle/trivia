@@ -5,6 +5,8 @@
 //     [--turn= --grip= --assist= --speed= --pfOut= --pfWait= --pfHead= --pfSlide= --pfLat= --traffic=0|1]   (the lab's switches: a tuning A/B)
 // P4C: every line also says how many runs ended on a TRAFFIC car (HIT A CAR) — the ace's must be 0 (THE GAP RULE's proof).
 // 7A (v10): … and how many on a JUMP (MISSED THE JUMP) + the clean jumps — the ace's jump outs must be 0 (a jump is always takeable).
+// 7B (v11): … and THE COP CHASE — chases met · ESCAPED · BUSTED (the escape rate of the chases that ended: the brief's fairness) — the ace's
+// busts must be 0 (or a named escape).
 // --ace=S: the ace drives S seconds on every seed, from the start AND from stage --from (past the table's last row = the hardest road).
 // --cap: a skill's run is stopped at this many seconds.
 import { playBot, SKILLS } from '../js/games/sideways/bot.js';
@@ -20,7 +22,7 @@ for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist']
 const pct = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
 const share = (pf, cor) => (cor ? `${(pf * 100 / cor).toFixed(0)} %` : '—');
 
-const RS = arg('rules', 'v10'), BASE0 = RULE_SETS[RS] || RULE_SETS.v10;
+const RS = arg('rules', 'v11'), BASE0 = RULE_SETS[RS] || RULE_SETS.v11;
 // (P4C — the traffic's A/B on every row: --tgK= the gaps × percent · --tf= the cars' speed, percent · --tpK= the pairs × percent · --spdK= the speeds × percent)
 const TGK = Number(arg('tgK', '100')), TF = Number(arg('tf', '0')), TPK = Number(arg('tpK', '100')), SPDK = Number(arg('spdK', '100'));
 const STAGES_AB = BASE0.stages.map(r => (r.length > 12 ? Object.freeze(r.map((v, c) => (c === 12 ? Math.floor(v * TGK / 100) : c === 13 ? Math.floor(v * TPK / 100) : c === 14 && TF > 0 && v > 0 ? TF : c === 1 ? Math.floor(v * SPDK / 100) : v))) : r));
@@ -30,28 +32,31 @@ const T = tuneAt(over);
 if (ACE > 0) {
   for (const [name, from] of [['from the start', 0], [`from stage ${FROM} (the hardest road)`, FROM]]) {
     const t0 = performance.now(), TT = tuneAt({ ...over, from });
-    let out = 0, corners = 0, pf = 0, worst = null, same = 0, cars = 0, jout = 0, jn = 0;
+    let out = 0, corners = 0, pf = 0, worst = null, same = 0, cars = 0, jout = 0, jn = 0, ch = 0, es = 0, bust = 0;
+    const busted = [];
     for (let s = 1; s <= N; s++) {
       const r = playBot('ace', s, TT, ACE * TICK_HZ);
-      jn += r.jumps | 0;
+      jn += r.jumps | 0; ch += r.chases | 0; es += r.escapes | 0;
+      if (r.st !== 0 && r.why === 3) { bust++; busted.push(s); }
       if (r.st !== 0) { out++; if (r.why === 1) cars++; if (r.why === 2) jout++; if (!worst || r.ticks < worst.ticks) worst = { seed: s, ticks: r.ticks, corners: r.corners }; }
       corners += r.corners; pf += r.perfects;
       if (r.st !== 0) { const v = replay(s, r.log, TT); if (v.ok && v.hash === r.hash && v.corners === r.corners && v.perfects === r.perfects) same++; }
     }
-    console.log(`  THE ACE, ${ACE} s ${name}: ${N - out} / ${N} never out · ${Math.round(corners / N)} corners a run · PERFECT ${share(pf, corners)} of its corners· JUMPS ${jn} clean, ${jout} missed${out ? ` · OUT ${out}, ${cars} of them on a car, ${jout} on a jump (the first: seed ${worst.seed} at ${(worst.ticks / TICK_HZ).toFixed(1)} s, corner ${worst.corners}; replays agree ${same} / ${out})` : ''} (${Math.round(performance.now() - t0)} ms)`);
+    console.log(`  THE ACE, ${ACE} s ${name}: ${N - out} / ${N} never out · ${Math.round(corners / N)} corners a run · PERFECT ${share(pf, corners)} of its corners· JUMPS ${jn} clean, ${jout} missed · CHASES ${ch}: ${es} escaped, ${bust} BUSTED${bust ? ` (seeds ${busted.slice(0, 12).join(' ')})` : ''}${out ? ` · OUT ${out}, ${cars} of them on a car, ${jout} on a jump (the first: seed ${worst.seed} at ${(worst.ticks / TICK_HZ).toFixed(1)} s, corner ${worst.corners}; replays agree ${same} / ${out})` : ''} (${Math.round(performance.now() - t0)} ms)`);
   }
 }
 for (const sk of skills) {
   const t0 = performance.now(), secs = [], cor = [], stg = [], pfs = [];
-  let capped = 0, same = 0, corners = 0, pf = 0, none = 0, cars = 0, jout = 0, jn = 0;
+  let capped = 0, same = 0, corners = 0, pf = 0, none = 0, cars = 0, jout = 0, jn = 0, ch = 0, es = 0, bust = 0, runsCh = 0;
   for (let s = 1; s <= N; s++) {
     const r = playBot(sk, s, T, CAP * TICK_HZ);
     secs.push(r.ticks / TICK_HZ); cor.push(r.corners); stg.push(r.stage || 0); pfs.push(r.perfects); corners += r.corners; pf += r.perfects; if (!r.perfects) none++;
     if (r.st !== 0 && r.why === 1) cars++;
     if (r.st !== 0 && r.why === 2) jout++;
-    jn += r.jumps | 0;
+    if (r.st !== 0 && r.why === 3) bust++;
+    jn += r.jumps | 0; ch += r.chases | 0; es += r.escapes | 0; if (r.chases) runsCh++;
     if (r.st === 0) capped++; else { const v = replay(s, r.log, T); if (v.ok && v.hash === r.hash && v.outTick === r.outTick && v.perfects === r.perfects) same++; }
   }
   secs.sort((a, b) => a - b); cor.sort((a, b) => a - b); stg.sort((a, b) => a - b); pfs.sort((a, b) => a - b);
-  console.log(`  ${sk.padEnd(7)} (${RANK[sk] || sk}, ± ${SKILLS[sk].noise} ticks): lasts p10 ${pct(secs, 0.1).toFixed(0)} · p50 ${pct(secs, 0.5).toFixed(0)} · p90 ${pct(secs, 0.9).toFixed(0)} s — corners p10 ${pct(cor, 0.1)} · p50 ${pct(cor, 0.5)} · p90 ${pct(cor, 0.9)} — GEAR UPs p50 ${pct(stg, 0.5)} · p90 ${pct(stg, 0.9)} — PERFECT ${share(pf, corners)} of its corners (a run: p10 ${pct(pfs, 0.1)} · p50 ${pct(pfs, 0.5)} · p90 ${pct(pfs, 0.9)}; ${none} runs with none)· HIT A CAR ${cars} / ${N} · MISSED THE JUMP ${jout} / ${N} (${jn} clean)${capped ? ` · ${capped} still driving at ${CAP} s` : ''} · replay = live ${same} / ${N - capped} (${Math.round(performance.now() - t0)} ms)`);
+  console.log(`  ${sk.padEnd(7)} (${RANK[sk] || sk}, ± ${SKILLS[sk].noise} ticks): lasts p10 ${pct(secs, 0.1).toFixed(0)} · p50 ${pct(secs, 0.5).toFixed(0)} · p90 ${pct(secs, 0.9).toFixed(0)} s — corners p10 ${pct(cor, 0.1)} · p50 ${pct(cor, 0.5)} · p90 ${pct(cor, 0.9)} — GEAR UPs p50 ${pct(stg, 0.5)} · p90 ${pct(stg, 0.9)} — PERFECT ${share(pf, corners)} of its corners (a run: p10 ${pct(pfs, 0.1)} · p50 ${pct(pfs, 0.5)} · p90 ${pct(pfs, 0.9)}; ${none} runs with none)· HIT A CAR ${cars} / ${N} · MISSED THE JUMP ${jout} / ${N} (${jn} clean) · CHASES ${ch} in ${runsCh} runs: ESCAPED ${es} · BUSTED ${bust} · ended otherwise ${ch - es - bust} — escapes ${es + bust ? Math.round(es * 100 / (es + bust)) : 0} % of the chases that ended on the cop${capped ? ` · ${capped} still driving at ${CAP} s` : ''} · replay = live ${same} / ${N - capped} (${Math.round(performance.now() - t0)} ms)`);
 }

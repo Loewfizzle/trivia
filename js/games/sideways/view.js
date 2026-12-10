@@ -37,8 +37,9 @@
 // createView({ canvas, car, props }) → { size, warm, setLook, setPaint, setCar, reset, frame, info, work, dispose }
 import * as THREE from 'three';
 import { MASK, ensure, JUMP_RAMP, JUMP_GAP, laneCallAt } from './course.js';
-import { createTraffic, HUD_GLSL, hudUniforms } from './cars.js';
-import { FP, A16, DS, JUMP } from './tuning.js';
+import { createTraffic, HUD_GLSL, hudUniforms, CH_N } from './cars.js';
+import { chaseCop, TRAFFIC_MAX } from './traffic.js';
+import { FP, A16, DS, JUMP, RING, CHASE as COP_CHASE } from './tuning.js';
 import { SKY, SKY_W, SKY_H, CLOUD_ATLAS } from './sky-data.js';
 import { LAMP_HEAD, FACE, SIGN_SCALE } from './props.js';
 import { bridgeAt, towerAt, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REACH, BRIDGE_SAMPLES as BRIDGE_SPAN } from './scenery.js';
@@ -105,7 +106,7 @@ const BAND_MAX = 0.26;
  *  `ft` (the world's tick a fraction in — the traffic's clock: the drawn car's, the crash's slow motion after an out) · `hid` (the car you
  *  hit — traffic.js's id, −1 none) · `otick` (the tick you were out) · `nm` `nms` `nmk` (THE NEAR MISS: how many so far · the side the car
  *  was on · its kind — after HIT A CAR, the kind of the car you hit) · `hx` `hy` (where you hit it — metres, the engine's axes) */
-export const DRAWN = Object.freeze({ x: 0, y: 1, h: 2, v: 3, idx: 4, spd: 5, out: 6, t: 7, dt: 8, stage: 9, fade: 10, held: 11, lat: 12, hw: 13, tick: 14, pf: 15, gears: 16, run: 17, ot: 18, side: 19, ft: 20, hid: 21, otick: 22, nm: 23, nms: 24, nmk: 25, hx: 26, hy: 27, sk: 28, skl: 29, skw: 30, ju: 31, jr: 32, jn: 33, jt: 34, jl: 35, why: 36, n: 37 });   // (7A — THE JUMP: ju the flight 0 … 1 (−1 on the ground) · jr up the ramp 0 … 1 (−1 off it) · jn clean jumps · jt the launch's tick · jl the landing's · why the out's cause)   // (P4D — HOT STREAK: sk the count shown · skl its level · skw why it last changed: streak.js#W_*)
+export const DRAWN = Object.freeze({ x: 0, y: 1, h: 2, v: 3, idx: 4, spd: 5, out: 6, t: 7, dt: 8, stage: 9, fade: 10, held: 11, lat: 12, hw: 13, tick: 14, pf: 15, gears: 16, run: 17, ot: 18, side: 19, ft: 20, hid: 21, otick: 22, nm: 23, nms: 24, nmk: 25, hx: 26, hy: 27, sk: 28, skl: 29, skw: 30, ju: 31, jr: 32, jn: 33, jt: 34, jl: 35, why: 36, ch: 37, cg: 38, cid: 39, ct0: 40, cte: 41, ces: 42, chn: 43, n: 44 });   // (7B — THE COP CHASE: ch on · cg THE GAP · cid the cop's car id · ct0 its start tick · cte its end tick · ces escapes · chn chases)   // (7A — THE JUMP: ju the flight 0 … 1 (−1 on the ground) · jr up the ramp 0 … 1 (−1 off it) · jn clean jumps · jt the launch's tick · jl the landing's · why the out's cause)   // (P4D — HOT STREAK: sk the count shown · skl its level · skw why it last changed: streak.js#W_*)
 /** P4C — THE VIEW BUILDS AHEAD: the course is built this many samples past the drawn car (the engine's own AHEAD is 640) — every stage's
  *  exit is known (traffic.js's PRUNE done) before any of its cars can be on screen: a car drawn is never taken off the pattern in view */
 const VIEW_BUILD = 1200;
@@ -124,6 +125,11 @@ const LAMPLIGHT = 0xffdc9c;
  *    before the first arrow until the car reaches the ramp */
 export const JUMP_LOOK = Object.freeze({ h: 2.4, rampH: 0.95, lean: 0.11, bounce: 0.09, camLift: 0.09, thump: 0.3, edgeW: 16, arrowM: 6.5, arrowL: 3.4, arrowW: 0.62, markFrom: 30 });
 const ARROWS_MAX = 18;
+/** 7B — THE CHASER (the cop car that lit up — docs/sideways.md "THE COP CHASE ON SCREEN"): he follows YOUR OWN LINE (the path your car drew)
+ *  `near` + `far` × (THE GAP / CHASE.gapMax) metres behind you (centre to centre — `near` = his nose on your tail), the distance eased `ease`
+ *  a second; he comes off the lit car's own place over `blend` s · ESCAPED: he peels off — `peelM` further back + `peelSide` m to a side over
+ *  `peel` s, fading · BUSTED: he closes to `ram` m in `ramS` s (the ram) and stays there, lit, while you crash */
+export const CHASER = Object.freeze({ near: 4.9, far: 12.5, ease: 3, blend: 0.9, peel: 1.6, peelM: 34, peelSide: 3.2, ram: 4.4, ramS: 0.22, path: 512, hold: 3 });
 /** 7A — a car's height off the deck `u` of the way through its flight (0 … 1): off the lip's height, an arc, down on the far deck */
 export const jumpLift = u => JUMP_LOOK.rampH * (1 - u) + 4 * JUMP_LOOK.h * u * (1 - u);
 const RAMP_M = JUMP_RAMP * DS / FP;
@@ -1133,6 +1139,91 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     if (C.jK[j] !== C.pg[m] || k <= L) return -1;
     return k - L < (JUMP_GAP >> 1) ? L : L + JUMP_GAP;
   }
+  // ---- 7B — THE CHASER (CHASER above): the record the cars draw him from (CHR — cars.js#CH_N) · his state (CHS: [0] — · [1] the distance
+  // eased · [2] the chases seen · [3] the light-up's time ([0] the escapes seen then) · [4 … 6] the lit car's place then (x, y, h) · [7] the escape's time (−1) · [8] the
+  // peel's side · [9] the out's time (BUSTED) · [10] the lit car's id · [11] the candidates' last look) · YOUR PATH (PR: x, y, h, s a frame —
+  // the ring; PRN: [0] points · [1] the head · [2] s) · a scratch pose (CP)
+  const CHR = new Float64Array(CH_N), CHS = new Float64Array(14), PR = new Float64Array(CHASER.path * 4), PRN = new Float64Array(3), CP = new Float64Array(3), CCK = new Int32Array(4).fill(-1);
+  CHR[5] = -1; CHR[6] = CHR[7] = CHR[8] = CHR[9] = -1; CHS[7] = -1; CHS[9] = -1;
+  const GCOP = new Float64Array(7);
+  /** a pattern car's place at a fractional tick (floats — the picture's: cars.js's own sums) → CP [x, y, h] (m, rad — the engine's axes) */
+  function copAt(Cc, id, ft) {
+    const s = Math.floor(id / TRAFFIC_MAX), j = id - s * TRAFFIC_MAX;
+    if (s < 0 || s > 3 || Cc.tsK[s] < 0) return false;
+    const a = Cc.tsA[s] * DS + Cc.tco[s * TRAFFIC_MAX + j] + Cc.tsV[s] * (ft - Cc.tsT[s]), i = Math.floor(a / DS);
+    if (i + 1 >= Cc.n || i <= Cc.n - RING) return false;
+    const m = i & MASK, m1 = (i + 1) & MASK, f = (a - i * DS) / DS, h = (Cc.ph[m] + Cc.pc[m] * f) * RAD_A, lat = Cc.tcl[s * TRAFFIC_MAX + j] * Cc.tsL[s] / FP;
+    CP[0] = (Cc.px[m] + (Cc.px[m1] - Cc.px[m]) * f) / FP + lat * Math.cos(h); CP[1] = (Cc.py[m] + (Cc.py[m1] - Cc.py[m]) * f) / FP - lat * Math.sin(h); CP[2] = h;
+    return true;
+  }
+  /** YOUR PATH `back` metres behind its head → CP (eased between two points; the oldest kept point when it is shorter) */
+  function pathAt(back) {
+    const n = PRN[0], N = CHASER.path;
+    if (n < 1) return false;
+    const want = PRN[2] - back;
+    let k = PRN[1], left = n;
+    while (left > 1) { const p = ((k - 1) % N + N) % N; if (PR[p * 4 + 3] <= want) { const o = k * 4, q = p * 4, ds = PR[o + 3] - PR[q + 3], f = ds > 1e-6 ? (want - PR[q + 3]) / ds : 0; CP[0] = PR[q] + (PR[o] - PR[q]) * f; CP[1] = PR[q + 1] + (PR[o + 1] - PR[q + 1]) * f; CP[2] = PR[q + 2] + (PR[o + 2] - PR[q + 2]) * f; return true; } k = p; left--; }
+    const o = k * 4; CP[0] = PR[o] - Math.sin(PR[o + 2]) * (PR[o + 3] - want); CP[1] = PR[o + 1] - Math.cos(PR[o + 2]) * (PR[o + 3] - want); CP[2] = PR[o + 2];
+    return true;
+  }
+  /** ONE FRAME of THE CHASER: the path grows, the chase's moments are seen, his place + light written into CHR (nothing allocated) */
+  function chaserFrame(Cc, d, now, dt) {
+    const run = d[DRAWN.run];
+    if (run === 0 || !Cc) { CHR[0] = 0; CHR[5] = -1; CHS[2] = 0; CHS[7] = -1; CHS[9] = -1; PRN[0] = 0; PRN[2] = 0; CHR[10] = 0; CCK.fill(-1); CHR[6] = CHR[7] = CHR[8] = CHR[9] = -1; ghostCops(); return; }
+    // YOUR PATH (while you drive)
+    if (run === 1) {
+      const N = CHASER.path, x = d[DRAWN.x], y = d[DRAWN.y];
+      if (PRN[0] === 0) { PRN[1] = 0; PRN[0] = 1; PR[0] = x; PR[1] = y; PR[2] = d[DRAWN.v]; PR[3] = 0; PRN[2] = 0; }
+      else { const o = PRN[1] * 4, dx = x - PR[o], dy = y - PR[o + 1], ds = Math.sqrt(dx * dx + dy * dy); if (ds > 0.05) { const k = (PRN[1] + 1) % N, q = k * 4; PRN[2] += ds; PR[q] = x; PR[q + 1] = y; PR[q + 2] = d[DRAWN.v]; PR[q + 3] = PRN[2]; PRN[1] = k; if (PRN[0] < N) PRN[0]++; } }
+    }
+    // the stage's CHASE COPS (drawn as the cop car before they light) — asked a few times a second until each slot's is known
+    if (now - CHS[11] > 0.1 || CHS[11] > now) {
+      CHS[11] = now;
+      for (let s = 0; s < 4; s++) { const k = Cc.tsK[s]; if (k < 0) { CHR[6 + s] = -1; continue; } if (CCK[s] === k && CHR[6 + s] >= 0) continue; CCK[s] = k; CHR[6 + s] = Cc.T && Cc.T.chase ? chaseCop(Cc, s, d[DRAWN.idx]) : -1; }
+    }
+    // a chase lights up: he comes off the lit car's own place
+    if (run === 1 && d[DRAWN.chn] > CHS[2]) {
+      CHS[2] = d[DRAWN.chn]; CHS[3] = now; CHS[7] = -1; CHS[9] = -1; CHS[10] = d[DRAWN.cid]; CHS[0] = d[DRAWN.ces];
+      if (copAt(Cc, CHS[10], d[DRAWN.ft])) { CHS[4] = CP[0]; CHS[5] = CP[1]; CHS[6] = CP[2]; } else { CHS[4] = d[DRAWN.x]; CHS[5] = d[DRAWN.y]; CHS[6] = d[DRAWN.v]; }
+      CHS[1] = CHASER.near + CHASER.far * Math.min(1, d[DRAWN.cg] / COP_CHASE.gapMax); CHS[12] = 0;
+    }
+    CHR[5] = CHS[2] > 0 ? CHS[10] : -1;
+    if (CHS[2] <= 0) { CHR[0] = 0; ghostCops(); return; }
+    // ESCAPED (the bridge) · BUSTED (the out)
+    if (d[DRAWN.ch] !== 1 && CHS[7] < 0 && CHS[9] < 0) {
+      if (d[DRAWN.why] === 3) { CHS[9] = performance.now() / 1000; if (CHS[12] > 0) CHS[1] = CHS[12]; }                                  // (BUSTED: the ram — on the page's clock: the crash's freeze-frame stops the picture's)
+      else if (d[DRAWN.ces] > CHS[0]) { CHS[7] = now; CHS[8] = d[DRAWN.lat] > 0 ? -1 : 1; }      // (ESCAPED: he peels off, away from you)
+      else CHS[7] = now;
+    }
+    let want = CHASER.near + CHASER.far * Math.max(0, Math.min(1, d[DRAWN.cg] / COP_CHASE.gapMax)), a = 1, side = 0;
+    if (CHS[9] >= 0) { const w = performance.now() / 1000 - CHS[9], u = Math.min(1, w / CHASER.ramS); want = CHS[1] + (CHASER.ram - CHS[1]) * u; if (w > CHASER.hold) a = Math.max(0, 1 - (w - CHASER.hold)); }
+    else if (CHS[7] >= 0) { const u = Math.min(1, (now - CHS[7]) / CHASER.peel); want = CHS[1] + CHASER.peelM * u * u; side = CHS[8] * CHASER.peelSide * (u * (2 - u)); a = 1 - u; }
+    if (CHS[9] < 0 && CHS[7] < 0) CHS[1] += (want - CHS[1]) * (1 - Math.exp(-dt * CHASER.ease));
+    else if (CHS[9] >= 0) CHS[1] = want;
+    // ON THE SCREEN: in a sharp corner your line behind you can swing off the picture's side — he closes up along it (never nearer than
+    // `near`) until he is in view, eased (CHS[12] — the distance drawn); the escape's peel + the ram go their own way
+    let dd = CHS[7] >= 0 ? want : CHS[1];
+    if (CHS[7] < 0 && CHS[9] < 0) {
+      cam.updateMatrixWorld();
+      for (let i = 0; i < 8; i++) { pathAt(dd); V.set(CP[0], 0.8, -CP[1]).project(cam); if ((V.x > -0.86 && V.x < 0.86 && V.y > -0.9) || dd <= CHASER.near) break; dd = Math.max(CHASER.near, dd - 1.4); }
+      CHS[12] = CHS[12] > 0 ? CHS[12] + (dd - CHS[12]) * (1 - Math.exp(-dt * (dd < CHS[12] ? 8 : CHASER.ease))) : dd;
+      dd = CHS[12];
+    }
+    pathAt(dd);
+    let x = CP[0], y = CP[1], h = CP[2];
+    if (side) { x += Math.cos(h) * side; y -= Math.sin(h) * side; }
+    // (the light-up: from the lit car's place onto your line)
+    const b = Math.min(1, (now - CHS[3]) / CHASER.blend);
+    if (b < 1) { const k = b * b * (3 - 2 * b); x = CHS[4] + (x - CHS[4]) * k; y = CHS[5] + (y - CHS[5]) * k; h = CHS[6] + (h - CHS[6]) * k; }
+    CHR[0] = a; CHR[1] = x; CHR[2] = y; CHR[3] = h; CHR[4] = 1;
+    ghostCops();
+  }
+  /** THE MATCH: a ghost a cop chases → his bar, faint, behind it (cars.js) */
+  function ghostCops() {
+    let n = 0;
+    for (let i = 0; i < ghostN && i < 7; i++) { if (GCOP[i] <= 0 || GP[i * 4 + 3] <= 0.004) continue; const o = 11 + n * 4; CHR[o] = GP[i * 4]; CHR[o + 1] = GP[i * 4 + 1]; CHR[o + 2] = GP[i * 4 + 2]; CHR[o + 3] = Math.min(1, GP[i * 4 + 3] * 2.5); n++; }
+    CHR[10] = n;
+  }
   const GHOST_MAX = 7, GP = new Float64Array(GHOST_MAX * 4), GL = new Float64Array(GHOST_MAX);   // (7A — GL: a ghost's height in its flight)   // [x, y (metres, the engine's axes), h (radians), a (0 … 1)] a ghost
   let ghostMesh = null, ghostN = 0;
   const gM4 = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gE = new THREE.Euler(0, 0, 0, 'YXZ'), gP = new THREE.Vector3(), gS = new THREE.Vector3(1, 1, 1);
@@ -1696,7 +1787,9 @@ void main() {
       aG.needsUpdate = true; m.count = ghostN; m.visible = false;
     },
     /** … ghost `i` this frame: where (metres, the engine's axes), its heading (radians), how much of it shows (0 … 1) — no allocation */
-    ghost(i, x, y, h, a, u = -1) { const o = i * 4; GP[o] = x; GP[o + 1] = y; GP[o + 2] = h; GP[o + 3] = a; GL[i] = u >= 0 ? jumpLift(u) : 0; },   // (7A — `u` its flight, 0 … 1; −1 on the ground)
+    ghost(i, x, y, h, a, u = -1, cop = 0) { const o = i * 4; GP[o] = x; GP[o + 1] = y; GP[o + 2] = h; GP[o + 3] = a; GL[i] = u >= 0 ? jumpLift(u) : 0; GCOP[i] = cop; },   // (7B — `cop` 1: a cop chases this rival (his bar shows faint behind it))
+    /** 7B — THE CHASER's tests' eyes: the record the cars draw from (cars.js#CH_N) + the path's length + the chase seen */
+    chaseState: () => ({ a: CHR[0], x: CHR[1], y: CHR[2], h: CHR[3], bar: CHR[4], hide: CHR[5], cops: [CHR[6], CHR[7], CHR[8], CHR[9]], ghosts: CHR[10], dist: CHS[9] >= 0 ? CHS[1] : CHS[12] > 0 ? CHS[12] : CHS[1], gapDist: CHS[1], seen: CHS[2], escAt: CHS[7], path: PRN[0] }),   // (7A — `u` its flight, 0 … 1; −1 on the ground)
     /** … where ghost `i`'s name tag sits on the screen (CSS px, over its roof) → into `out` [x, y, in front 1 | 0] — no allocation */
     ghostScreen(i, out) { const o = i * 4; V.set(GP[o], 1.6, -GP[o + 1]).project(cam); out[0] = (V.x + 1) / 2 * w; out[1] = (1 - V.y) / 2 * h; out[2] = V.z < 1 ? 1 : 0; return out; },
     /** P5 — CARS UNDER THE SCORE: the score's block on the page (CSS px from the canvas's top-left: left, top, right, bottom — measured at
@@ -1842,7 +1935,7 @@ void main() {
         }
       }
       // P4C — TRAFFIC: the cars in view (the course built far enough ahead that every exit in view is known — VIEW_BUILD)
-      if (TR) { if (C && C.n < didx + VIEW_BUILD && !SHOT[0]) ensure(C, didx + VIEW_BUILD); TR.frame(TC || C, d, night, DRAWN); }
+      if (TR) { if (C && C.n < didx + VIEW_BUILD && !SHOT[0]) ensure(C, didx + VIEW_BUILD); chaserFrame(TC || C, d, dt0, dt); TR.frame(TC || C, d, night, DRAWN, CHR); }
       // P4B — THE GHOSTS: this frame's places + alphas (seven at the most; a hidden one draws nothing)
       if (ghostMesh) {
         let shown = 0;

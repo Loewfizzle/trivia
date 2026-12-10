@@ -503,7 +503,7 @@ export const swHoldWhy = ({ c }) => `${Math.floor(num(c))} CORNERS IN ONE RUN (T
 export const HELD_KEEPS_WIN = Object.freeze(['sideways']);
 /** SIDEWAYS P6 — A FRESH BOARD: only a run on THE CURRENT rule set ranks (v7 — `sideways-v7`; the old `sideways-solo` is RETIRED). A run the judge
  *  replayed on an OLDER set (the row's `old` — api/_lib/sideways.js#serverRow: a phone still on the old deploy) keeps its XP + streak day, no board */
-export const SW_BOARD = 'sideways-v7';
+export const SW_BOARD = 'sideways-v11';   // (7B — ONE FRESH BOARD: rule set v11's; `sideways-v7` RETIRED)
 function sidewaysExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};
   if (r.bad) { out.rejected.push({ uid, board: SW_BOARD, v: r.bad }); return; }

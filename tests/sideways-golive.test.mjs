@@ -28,7 +28,8 @@ test('GROUP 1 — THE BOARD: its tab (P6: `sideways-v7` — THE FRESH BOARD; `si
   const v = read('js/board/view.js');
   assert.match(v, /export const TABS = Object\.freeze\(\['race', 'xp', 'freefall', 'sideways', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem'\]\);/);
   assert.match(v, /export const HIDDEN_TABS = Object\.freeze\(\[\]\);/);
-  const d = boardDef('sideways-v7');
+  const d = boardDef('sideways-v11');
+  assert.equal(boardDef('sideways-v7'), null, '7B: ONE FRESH BOARD — the v7 … v10 board RETIRED (its rows kept)'); assert.ok(RETIRED_BOARDS.includes('sideways-v7'));
   assert.equal(boardDef('sideways-solo'), null, 'P6: the v6 board RETIRED (its rows kept)'); assert.ok(RETIRED_BOARDS.includes('sideways-solo'));
   assert.ok(d && d.short === 'CORNERS' && d.avg && d.avg.days === 14 && d.avg.min === 5, 'the board + THE AVERAGE');
   assert.match(read('js/games/sideways/index.js'), /export const END_BOARD = Object\.freeze\(\{ b: BOARD, word: 'CORNERS', avg: true \}\);/, 'THE END-SCREEN BOARD fills (GLOBAL TOP 10 · FRIENDS ONLY; a match: THIS MATCH — the console\'s shared block)');

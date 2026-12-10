@@ -68,7 +68,7 @@ test('THE JUDGE = THE CLIENT: 160 seeds (bots of three skills — P4C: the great
     const v = judgeSolo({ code, matchId, node });
     assert.ok(v.ok, `seed ${i}: judged (${v.why})`);
     assert.equal(v.corners, res.corners, `seed ${i}: the corners`); assert.equal(v.perfects, res.perfects); assert.equal(v.outTick, res.outTick); assert.equal(v.hash, res.hash, `seed ${i}: the hash`);
-    assert.equal(v.cause, res.why === 2 ? 'jump' : res.why ? 'car' : 'out'); assert.ok(!v.cut, `seed ${i}: nothing cut`);
+    assert.equal(v.cause, res.why === 3 ? 'cop' : res.why === 2 ? 'jump' : res.why ? 'car' : 'out'); assert.ok(!v.cut, `seed ${i}: nothing cut`);
     const row = scoreNode(code, matchId, node, false);
     assert.equal(row.c, res.corners); assert.equal(row.p, res.perfects); assert.equal(row.go, go);
     n++; corners += res.corners;
@@ -228,12 +228,12 @@ test('THE DIRECTOR + THE SWITCH + THE REPORT\'s rows: final once the node ends; 
   assert.equal(nextStep({ ...g, x: { u1: 1 } }, { now: 3, live: { runs: {} }, code }).phase, 'final', 'an UNPROVEN run\'s end (the host marked it)');
   const { game } = sidewaysSolo({ code, matchId, uid: 'u1', node });
   const ex = extractMatch(game);
-  if (res.corners > 0) { assert.equal(ex.rows.u1.rec['sideways-v7'], res.corners, 'the record on its SOLO board'); assert.equal(ex.rows.u1.av['sideways-v7'], res.corners, 'THE AVERAGE takes it'); assert.equal(ex.rows.u1.sv, 1, 'a VERIFIED solo run'); }
+  if (res.corners > 0) { assert.equal(ex.rows.u1.rec['sideways-v11'], res.corners, 'the record on its SOLO board'); assert.equal(ex.rows.u1.av['sideways-v11'], res.corners, 'THE AVERAGE takes it'); assert.equal(ex.rows.u1.sv, 1, 'a VERIFIED solo run'); }
   const heldGame = { ...game, results: { u1: { c: 600, p: 70, t: 9000, w: 'out', m: 900 } } };   // (FIX A: THE HOLD = 600+ corners only)
   const hx = extractMatch(heldGame);
   assert.ok(hx.rejected.some(r => r.v === 'held' && r.g === 'sideways'), 'a 600-corner run is HELD for /admin');
   assert.ok(!extractMatch({ ...game, results: { u1: { c: 80, p: 70, t: 9000, w: 'out', m: 200 } } }).rejected.some(r => r.v === 'held'), 'FIX A: 70 of 80 PERFECT is no longer held');
-  assert.ok(!hx.rows.u1.rec || !hx.rows.u1.rec['sideways-v7'], 'a held run writes no board row'); assert.ok(!hx.rows.u1.sv, 'and is no verified play');
+  assert.ok(!hx.rows.u1.rec || !hx.rows.u1.rec['sideways-v11'], 'a held run writes no board row'); assert.ok(!hx.rows.u1.sv, 'and is no verified play');
   assert.equal(serverRow({ ok: false, why: 'thumb' }).bad, 'thumb');
   assert.equal(finalPatch(g, {}, 5, code).results.u1.c, 0, 'no node = no run');
 });
@@ -247,25 +247,26 @@ test('THE LINES + THE SHARE CARD\'s words: WOULD COUNT; the card from public num
   void replay; void judgeNode; void CLOCK;
 });
 
-test('P6 — A FRESH BOARD: a run on the RANKED set ranks on `sideways-v7`; a run the judge replayed on an older set is paid, never ranked · FIX A (S10): ONLY v9 ranks — v8 + v7 are paid, never ranked (the board is NOT reset)', () => {
-  assert.equal(RULES, 'v10'); assert.deepEqual([...RANKED], ['v10']);
+test('P6 — A FRESH BOARD: a run on the RANKED set ranks on `sideways-v11`; a run the judge replayed on an older set is paid, never ranked · FIX A (S10): ONLY v9 ranks — v8 + v7 are paid, never ranked (the board is NOT reset)', () => {
+  assert.equal(RULES, 'v11'); assert.deepEqual([...RANKED], ['v11']);
+  { const v10o = serverRow({ ok: true, rules: 'v10', corners: 33, perfects: 4, outTick: 2100, cause: 'jump', distance: 950, stage: 2 }); assert.equal(v10o.old, 'v10', '7B: a v10 run is OLD — paid, never ranked (ONE FRESH BOARD)'); }
   { const v9o = serverRow({ ok: true, rules: 'v9', corners: 33, perfects: 4, outTick: 2100, cause: 'jump', distance: 950, stage: 2 }); assert.equal(v9o.old, 'v9', '7A: a v9 run is OLD — paid, never ranked'); }
-  const v9 = serverRow({ ok: true, rules: 'v10', corners: 33, perfects: 4, outTick: 2100, cause: 'car', distance: 950, stage: 2 });
-  assert.ok(!('old' in v9), '7A: a v10 run ranks');
-  assert.equal(extractMatch({ id: 'sideways', matchId: 'f8', phase: 'final', mode: 'solo', sv: 1, participants: { u1: true }, settings: {}, results: { u1: { ...v9, m: 40 } } }).rows.u1.rec['sideways-v7'], 33, 'on the same board');
+  const v9 = serverRow({ ok: true, rules: 'v11', corners: 33, perfects: 4, outTick: 2100, cause: 'cop', distance: 950, stage: 2 });
+  assert.ok(!('old' in v9), '7B: a v11 run ranks (BUSTED is a cause like any)');
+  assert.equal(extractMatch({ id: 'sideways', matchId: 'f8', phase: 'final', mode: 'solo', sv: 1, participants: { u1: true }, settings: {}, results: { u1: { ...v9, m: 40 } } }).rows.u1.rec['sideways-v11'], 33, 'on the same board');
   const v8 = serverRow({ ok: true, rules: 'v8', corners: 33, perfects: 4, outTick: 2100, cause: 'car', distance: 950, stage: 2 });
   assert.equal(v8.old, 'v8', 'FIX A: a v8 run is OLD (a phone can not claim the easier road to rank)');
-  { const x = extractMatch({ id: 'sideways', matchId: 'f8b', phase: 'final', mode: 'solo', sv: 1, participants: { u1: true }, settings: {}, results: { u1: { ...v8, m: 40 } } }).rows.u1; assert.ok(!x.rec['sideways-v7'] && !x.av && !x.empty, 'paid (a counted play), never ranked, no AVERAGE'); }
+  { const x = extractMatch({ id: 'sideways', matchId: 'f8b', phase: 'final', mode: 'solo', sv: 1, participants: { u1: true }, settings: {}, results: { u1: { ...v8, m: 40 } } }).rows.u1; assert.ok(!x.rec['sideways-v11'] && !x.av && !x.empty, 'paid (a counted play), never ranked, no AVERAGE'); }
   const v7 = serverRow({ ok: true, rules: 'v7', corners: 31, perfects: 4, outTick: 2000, cause: 'out', distance: 900, stage: 2 });
   const v6 = serverRow({ ok: true, rules: 'v6', corners: 31, perfects: 4, outTick: 2000, cause: 'out', distance: 900, stage: 2 });
   assert.equal(v7.old, 'v7', 'FIX A: v7 no longer ranks'); assert.equal(v6.old, 'v6');
   const game = r => ({ id: 'sideways', matchId: 'f1', phase: 'final', mode: 'solo', sv: 1, participants: { u1: true }, settings: {}, results: { u1: { ...r, m: 30 } } });
-  const v9b = serverRow({ ok: true, rules: 'v10', corners: 31, perfects: 4, outTick: 2000, cause: 'out', distance: 900, stage: 2 });
+  const v9b = serverRow({ ok: true, rules: 'v11', corners: 31, perfects: 4, outTick: 2000, cause: 'out', distance: 900, stage: 2 });
   const a = extractMatch(game(v9b)), b = extractMatch(game(v6));
-  assert.equal(a.rows.u1.rec['sideways-v7'], 31); assert.equal(a.rows.u1.av['sideways-v7'], 31);
-  assert.ok(!b.rows.u1.rec || !b.rows.u1.rec['sideways-v7'], 'v6: no board row'); assert.ok(!b.rows.u1.av, 'v6: no AVERAGE row');
+  assert.equal(a.rows.u1.rec['sideways-v11'], 31); assert.equal(a.rows.u1.av['sideways-v11'], 31);
+  assert.ok(!b.rows.u1.rec || !b.rows.u1.rec['sideways-v11'], 'v6: no board row'); assert.ok(!b.rows.u1.av, 'v6: no AVERAGE row');
   assert.ok(!(a.rows.u1.rec || {})['sideways-solo'] && !(b.rows.u1.rec || {})['sideways-solo'], 'the retired board is never written');
-  { const c = extractMatch(game(v7)).rows.u1; assert.ok(!(c.rec || {})['sideways-v7'] && !c.av, 'FIX A: a v7 run: no board row, no AVERAGE'); }
+  { const c = extractMatch(game(v7)).rows.u1; assert.ok(!(c.rec || {})['sideways-v11'] && !c.av, 'FIX A: a v7 run: no board row, no AVERAGE'); }
 });
 
 test('THE THUMB ON THE PHONE (FIX A — S8): 11 taps in a second on a v9 phone — the engine takes 20 changes, the 21st a tick later; the judge = the phone, never refused · an OLD set\'s drum is CUT at the burst, never voided', () => {

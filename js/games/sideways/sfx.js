@@ -14,7 +14,7 @@
 // AUDIO IS POLISH: locked, muted, no audio at all, a missing file — nothing plays, nothing throws; the game never asks it anything.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, ENGINE_DIP_S, DIP_BACK_S, engineDipK, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic } from './sounds.js';
+import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, ENGINE_DIP_S, DIP_BACK_S, engineDipK, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenGain } from './sounds.js';
 import { SOUND_REV } from './sound-data.js';
 export { SOUNDS, MIX };
 
@@ -170,6 +170,34 @@ function stopLoops(fade = ENGINE.cut) {
   loops.engine = loops.screech = loops.scrape = null; loops.eg = loops.sg = loops.cg = null;
 }
 
+// ---- 7B — THE SIREN: a loop of its own while a cop chases (made at the whoop, let go at the bridge / the crash / the run's end) — the
+// game's padded-loop way (sound-data.js: the window [at, at + loop] of the padded file) — never the MP3's lead-in at the seam
+const siren = { on: false, ctx: null, src: null, g: null, bed: null, lvl: 0, starts: 0 };
+function sirenOn(delay) {
+  const ctx = getContext(), buf = bufs.get('siren'), d = BY.siren && BY.siren.data;
+  if (siren.on || !ctx || !buf || !d) return false;
+  try { if (!isUnlocked()) return false; } catch { return false; }
+  try {
+    const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
+    src.buffer = buf; src.loop = true; src.loopStart = d.at; src.loopEnd = d.at + d.loop;
+    g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(MIX.siren[0], t + delay, MIX.sirenIn / 3);
+    src.connect(g); g.connect(out(ctx)); src.start(t + delay, d.at);
+    siren.on = true; siren.ctx = ctx; siren.src = src; siren.g = g; siren.lvl = MIX.siren[0]; siren.starts++;
+    if (!siren.bed && globalThis.__nsAudioBeds) siren.bed = globalThis.__nsAudioBeds({ pause() { sirenOff(0.02); }, resume() {} });
+    return true;
+  } catch { siren.on = false; return false; }
+}
+/** the siren goes: a ramp over `fade` s (never a click), then its source — `hold` s first at its level (BUSTED: it wails over the crash) */
+function sirenOff(fade, hold = 0) {
+  if (!siren.on) return;
+  siren.on = false;
+  try {
+    const t = siren.ctx.currentTime, g = siren.g.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(0, t + hold, fade / 3); siren.src.stop(t + hold + fade + 0.1);
+  } catch { /* gone already */ }
+  siren.src = null; siren.g = null;
+}
+
 /**
  * THE SOUND of one page: createSound({ fx, gear, crashB, music }) → { frame, begin, end, state }.
  *   fx      the view's EVENT BUS (fx.on)                 gear    GEAR UP's take (sounds.js#GEAR_TAKES — P4A: `?gear=shift|shift-b|blowoff|none`)
@@ -177,7 +205,7 @@ function stopLoops(fade = ENGINE.cut) {
  *                                                                low-pass, filterMusic — HOT STREAK's sweep); or null
  *   D       the drawn car's record (the view's DRAWN: where each number sits)
  */
-export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = false, music = null, gearGain = 1, rnd = Math.random } = {}) {
+export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = false, whoopB = false, sirenFade = false, music = null, gearGain = 1, rnd = Math.random } = {}) {
   const take = gearTake(gear), TAKE = GEAR_TAKES[take];
   // (typed: a frame + a handler make nothing)  S: [0] the engine's gain as last set · [1] its rate · [2] the screech's gain · [3] its rate ·
   // [4] the scrape's gain wanted · [5] the GEAR UP's lift (1 → 0) · [6] the slide's start (the picture's clock) · [7] its peak ·
@@ -226,6 +254,7 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = f
       note(H.crash);
       // the engine + the screech cut cleanly; a heavy clang + breaking glass; the music ducks
       stopLoops(CRASH_SND.cut); I[5] = 0; awake(false);
+      sirenOff(MIX.sirenOut, p && p.cop ? MIX.sirenBust : 0);   // (7B — BUSTED: he wails a moment over the crash)
       // (7A — MISSED THE JUMP: no barrier, no glass — the belly's clunk on the broken edge; THE FALL follows as ever)
       if (p && p.gap) { start('rail', 0.72, MIX.gapClunk, 0, 0, false); duck(MIX.duckCrash[0], MIX.duckCrash[1]); return; }
       const k = S[16] - S[18] < 0.2 ? MIX.crashAfterHit : 1;
@@ -252,6 +281,10 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = f
     // 7A — JUMPS: the launch's whoosh off the lip · the touchdown's thump (`?landing=b`: the backup take)
     offs.push(fx.on('jump', () => { note(H.jump); start('jump', 0.98 + 0.04 * rnd(), MIX.jump, 0, 0, false); }));
     offs.push(fx.on('land', () => { note(H.land); start(landB ? 'land-b' : 'land', 1, MIX.land, 0, 0, false); }));
+    // 7B — THE COP CHASE: he lights up = the WHOOP (`?whoop=b`), THE SIREN under its tail · ESCAPED = the siren fades behind you (`?sirenfade=1`:
+    // + the delivery's fade) · BUSTED = the crash's own sounds, the siren wailing a moment over them (the crash handler)
+    offs.push(fx.on('chase', () => { note(H.chase); start(whoopB ? 'whoop-b' : 'whoop', 1, MIX.whoop, 0, 0, false); sirenOn(MIX.sirenDelay); }));
+    offs.push(fx.on('escape', () => { note(H.escape); sirenOff(MIX.sirenOut); if (sirenFade) start('siren-fade', 1, MIX.sirenFade, 0, 0, false); }));
   }
   /** a param moves only when its target has: `k` = the slot of S that remembers what was last asked */
   function ease(param, k, v, min, tau, ctx) { const d = v - S[k]; if (d > min || d < -min) { S[k] = v; param.setTargetAtTime(v, ctx.currentTime, tau); } }
@@ -283,16 +316,20 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = f
           const cg = I[5] === 1 ? MIX.scrape : 0;
           ease(loops.cg.gain, 4, cg, 0.001, cg > S[4] ? 0.012 : CRASH_SND.scrapeOut / 3, ctx);
         }
+        // 7B — THE SIREN louder as he closes (a change only)
+        if (siren.on && DRAWN.cg != null) { const g = sirenGain(d[DRAWN.ch] === 1 ? 1 - d[DRAWN.cg] / 1000 : 0); if (g - siren.lvl > 0.01 || siren.lvl - g > 0.01) { siren.lvl = g; try { siren.g.gain.setTargetAtTime(g, siren.ctx.currentTime, 0.2); } catch { /* gone */ } } }
         // A CORNER CLEARED: the blip, a step up its stage's scale
         if (K.corners !== I[0]) { I[0] = K.corners; note(H.corner); start('blip', cornerRate(I[1]), MIX.corner, 0, 0, false); I[1]++; }
-      } else if (I[2] === 1) { if (loops.on) stopLoops(CRASH_SND.cut); awake(false); S[20] = 0; }
+      } else if (I[2] === 1) { if (loops.on) stopLoops(CRASH_SND.cut); if (run !== 2) sirenOff(0.15); awake(false); S[20] = 0; }
       I[2] = run;
       // P4D — THE MUSIC's SWEEP (a level reached ON FIRE / NUCLEAR): held a moment down, then it OPENS over STREAK_SND.out — never left shut
       if (S[19] > 0 && (S[16] - S[19] >= STREAK_SND.hold || run !== 1)) { S[19] = 0; if (music && music.tone) { try { music.tone(20000, run === 1 ? STREAK_SND.out : 0.05); } catch { /* polish */ } } }
       // THE MUSIC: under the car while it drives, whole on the start line + the OUT card; down under GEAR UP + the crash
       if (music) {
         // (asked against the music's OWN level: a new song list — the look turned — starts whole)
-        const want = now < S[10] ? S[11] : run === 1 ? streakMusic(S[20]) : 1, is = music.level();   // (P4D: it lifts ON FIRE + NUCLEAR)
+        let want = now < S[10] ? S[11] : run === 1 ? streakMusic(S[20]) : 1;   // (P4D: it lifts ON FIRE + NUCLEAR)
+        if (run === 1 && DRAWN.ch != null && d[DRAWN.ch] === 1 && want > MIX.musicChase) want = MIX.musicChase;   // (7B — a cop chasing: it ducks a little)
+        const is = music.level();
         S[9] = want;
         if (want !== is) music.duck(want, want < is ? MIX.duckIn : MIX.duckOut);
       }
@@ -300,11 +337,11 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = f
     /** P4B — THE BELL (a match's cap: TIME'S UP) */
     bell() { start('bell', 1, MIX.bell, 0, 0, false); },
     /** the page is leaving / the lab is torn down */
-    end() { stopLoops(0.02); for (let i = 0; i < POOL; i++) endVoice(slots[i]); awake(false); if (S[19] > 0 && music && music.tone) { S[19] = 0; try { music.tone(20000, 0.05); } catch { /* polish */ } } for (const off of offs) { try { off(); } catch { /* gone */ } } },
+    end() { stopLoops(0.02); sirenOff(0.02); for (let i = 0; i < POOL; i++) endVoice(slots[i]); awake(false); if (S[19] > 0 && music && music.tone) { S[19] = 0; try { music.tone(20000, 0.05); } catch { /* polish */ } } for (const off of offs) { try { off(); } catch { /* gone */ } } },
     /** the panel's SOUND line + the tests' eyes */
     state() {
       return { ready: ready(), decoded: bufs.size, of: SOUNDS.length, decodes, decodedAt, unlocked: (() => { try { return isUnlocked(); } catch { return false; } })(), loops: loops.on, gear: take, crashB,
-        engine: [S[0], S[1]], screech: [S[2], S[3]], scrape: S[4], music: S[9], lates: lateN, sounding: slots.filter(v => v.on).length,
+        engine: [S[0], S[1]], screech: [S[2], S[3]], scrape: S[4], music: S[9], siren: siren.on ? siren.lvl : 0, sirens: siren.starts, whoopB, sirenFade, lates: lateN, sounding: slots.filter(v => v.on).length,
         last: Object.fromEntries(HEARD.map((n, i) => [n, last[i]])), heard: Object.fromEntries(HEARD.map((n, i) => [n, heard[i]])) };
     },
   };
@@ -324,6 +361,7 @@ try {
     for (let i = 0; i < POOL; i++) { const v = slots[i]; if (v.src) v.src.onended = null; v.on = false; v.src = null; v.busy = 0; v.g = null; v.gctx = null; }
     bus = null; busCtx = null; gate.reset();
     loops.on = false; loops.engine = loops.screech = loops.scrape = null; loops.eg = loops.sg = loops.cg = null; loops.stopAt = 0;
+    siren.on = false; siren.src = null; siren.g = null;
     if (bytes.size && !ready()) decode().catch(() => {});
   });
 } catch { /* no engine */ }

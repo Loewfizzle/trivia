@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,jumps,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,jumps,chase,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
@@ -10,6 +10,9 @@
 //           first arrow on the screen ≥ 1.5 s before the RAMP at stage 4 + on the hardest road, the JUMP marker over the ramp's lane); the
 //           ace flies it (the lift, the camera's small lift, the night shadow, the events, HOT STREAK +1); a thumb off the ramp's lane = MISSED
 //           THE JUMP; nothing compiled mid-run; the shots (375 / 390 / 430, both looks: the call appearing, the run-up, the air, the landing)
+//   chase   (7B) THE COP CHASE — v11: a cop lights up as the ace passes him; the chaser behind the car on its line (on the screen, never over the
+//           car); THE CLOSING GLOW; ESCAPED at the bridge (the callout, he peels off); BUSTED (the gap forced to 0: the ram, "BUSTED");
+//           nothing compiled; the shots (375 / 390 / 430, both looks — `?chaseon=1` pins a chase: the speed's SPEED_Q='&chaseon=1')
 //   glow    (7A) THE SCORE's DAY GLOW: the number vs what is around it, from the pixels, every day sky stage, 375 / 390 / 430 (≥ 4.5 : 1)
 //   run     a scripted hold / release run by real touches (the ace's eyes, a thumb's hands) → corners cleared → OUT → THE REPLAY LINE green
 //   out     THE CRASH (≈ 1.5 s; a tap skips it), then the OUT card: the score, N CORNERS · M PERFECTS, ONE bar in the game's ELECTRIC
@@ -463,6 +466,81 @@ if (want('jumps')) {
     ok(last && last.same, 'MISSED THE JUMP: THE REPLAY LINE is green (the page\'s log replays to the same out)');
     await snap(t, 'jump-7a-missed-card-night');
     noErrors(t, 'MISSED THE JUMP');
+    await t.close();
+  }
+}
+
+if (want('chase')) {
+  // 7B — THE COP CHASE (rule set v11): a seed whose stage 5 carries a chase (CHASE_SEED — scripts' probe) — the ace drives: the cop lights up as
+  // it passes him (a real chase — the engine's), the chaser behind the car on its line (never over the car, never off the screen), THE CLOSING
+  // GLOW, the whoop + THE SIREN, ESCAPED at the bridge (the callout, the siren off, he peels off) — then BUSTED (the gap forced to 0 by hand: the
+  // ram, the crash, "BUSTED"); nothing compiled mid-run; the shots (375 / 390 / 430, night + day: lit up · mid-chase · escaped · busted)
+  const CS = Number(process.env.CHASE_SEED || 18);
+  for (const look of ['night', 'day']) {
+    const t = await open(`seed=${CS}&look=${look}&from=3&bot=ace`, { dpr: 2 });
+    ok(await waitFor(t.p, READY), `THE COP CHASE (${look}): the lab from stage 4, the ace driving (seed ${CS})`);
+    const v = await t.p.evaluate(() => ({ v: window.__sw.T.v, chase: window.__sw.T.chase }));
+    ok(v.v === 11 && v.chase === 1, `THE COP CHASE (${look}): rule set v11 — the chase on`);
+    const progs0 = await t.p.evaluate(() => window.__sw.view.programs());
+    await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
+    const rec = await t.p.evaluate(() => new Promise(res => {
+      const s = window.__sw, out = [], P = [0, 0, 0], Q = [0, 0, 0], t0 = performance.now();
+      let lit = -1;
+      const f = () => {
+        const K = s.R.car, c = s.view.chaseState(), h = s.hud ? s.hud.info() : {};
+        if (K.ch && lit < 0) lit = K.t;
+        if (lit >= 0) {
+          s.view.screenOf(s.D[0], 0.6, -s.D[1], P); s.view.screenOf(c.x, 0.6, -c.y, Q);
+          const st = s.snd ? s.snd.state() : {};
+          out.push({ t: K.t, ch: K.ch, cg: K.cg, ces: K.ces, chn: K.chn, a: c.a, dist: c.dist, carX: P[0] / innerWidth, carY: P[1] / innerHeight, copX: Q[0] / innerWidth, copY: Q[1] / innerHeight, copOn: Q[2], glow: h.glow || 0, esc: !!h.esc, siren: st.siren || 0, sirens: st.sirens || 0, st: K.st });
+        }
+        if ((lit >= 0 && K.ces >= 1 && K.t > K.cte + 140) || K.st !== 0 || performance.now() - t0 > 90000) res({ out, lit, ev: s.fx.stats().events }); else requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }));
+    const R = rec.out, on = R.filter(r => r.ch === 1 && r.a > 0.95 && r.t >= rec.lit + 60);   // (after his 0.9 s off the lit car's own place)
+    ok(rec.lit >= 0 && R.length && R[0].chn === 1, `THE COP CHASE (${look}): a cop LIT UP as the car passed him (tick ${rec.lit} — ${(rec.lit / 60).toFixed(1)} s)`);
+    // (in the sharpest corners the camera's lead puts YOUR car ~11 % from a side: right behind you he rides the screen's edge — his centre never past it)
+    ok(on.length > 60 && on.every(r => r.copOn && r.copY > r.carY + 0.02 && r.copY < 0.99 && r.copX > -0.03 && r.copX < 1.03) && on.filter(r => r.copX > 0.04 && r.copX < 0.96).length >= on.length * 0.6, `THE CHASER (${look}): BEHIND the car + on the screen in every frame of the chase (wholly inside it ${on.length ? Math.round(on.filter(r => r.copX > 0.04 && r.copX < 0.96).length * 100 / on.length) : '?'} % of them; at the edge only where your car itself is near a side) (${on.length} frames — ${on.length ? (Math.min(...on.map(r => r.copY - r.carY)) * 100).toFixed(1) : '?'} – ${on.length ? (Math.max(...on.map(r => r.copY - r.carY)) * 100).toFixed(1) : '?'} % of the screen under the car, the lowest at ${on.length ? (Math.max(...on.map(r => r.copY)) * 100).toFixed(0) : '?'} %, across ${on.length ? (Math.min(...on.map(r => r.copX)) * 100).toFixed(0) : '?'} … ${on.length ? (Math.max(...on.map(r => r.copX)) * 100).toFixed(0) : '?'} % · in front ${on.filter(r => r.copOn).length})`);
+    ok(on.every(r => r.dist >= 4.8), `THE CHASER (${look}): never over the car — ${on.length ? Math.min(...on.map(r => r.dist)).toFixed(1) : '?'} m behind at the closest (centre to centre; your car 5.5 m long)`);
+    ok(on.length && on.every(r => r.glow > 0.1), `THE CLOSING GLOW (${look}): on through the chase — ${on.length ? Math.min(...on.map(r => r.glow)).toFixed(2) : '?'} … ${on.length ? Math.max(...on.map(r => r.glow)).toFixed(2) : '?'}`);
+    const escAt = R.findIndex(r => r.ces >= 1);
+    ok(escAt > 0, `ESCAPED (${look}): the bridge — the cop gave up (${escAt > 0 ? ((R[escAt].t - rec.lit) / 60).toFixed(1) : '?'} s of chase)`);
+    const after = escAt > 0 ? R.slice(escAt) : [];
+    ok(after.some(r => r.esc), `ESCAPED (${look}): the callout showed (the GL HUD)`);
+    ok(after.length && after[after.length - 1].a < 0.05 && after[after.length - 1].glow < 0.05, `ESCAPED (${look}): he peeled off — the chaser + the glow gone ${after.length ? ((after[after.length - 1].t - R[escAt].t) / 60).toFixed(1) : '?'} s after`);
+    ok(rec.ev.chase >= 1 && rec.ev.escape >= 1, `THE EVENTS (${look}): chase ${rec.ev.chase} · escape ${rec.ev.escape}`);
+    const progs1 = await t.p.evaluate(() => window.__sw.view.programs());
+    ok(progs1 === progs0, `THE COP CHASE (${look}): NOTHING COMPILED MID-RUN — ${progs0} → ${progs1} programs through the light-up, the chase, the escape`);
+    // BUSTED: the next chase (or a pinned one) — the gap forced to 0 by hand (a test's), the next tick he catches the car
+    await waitFor(t.p, 'window.__sw.R.car.bridge === 0 && window.__sw.R.car.st === 0', 20000);   // (off the bridge: a chase there ends at once — the bridge IS the escape)
+    await t.p.evaluate(() => { const K = window.__sw.R.car; K.ch = 1; K.cg = 900; K.cst = K.stage; K.chn++; K.cid = -1; K.ct0 = K.t; K.cpf = K.pf; K.cnm = K.nm; });
+    await waitFor(t.p, 'window.__sw.view.chaseState().a > 0.9 && window.__sw.R.car.t > window.__sw.R.car.ct0 + 30', 5000);   // (a chase on the screen first)
+    await t.p.evaluate(() => { window.__sw.R.car.cg = 1; });
+    ok(await waitFor(t.p, "window.__sw.state() === 'crash' || window.__sw.state() === 'out'", 8000), `BUSTED (${look}): the run ended`);
+    await waitFor(t.p, 'window.__sw.view.chaseState().dist < 5', 3000);   // (the ram: 0.22 s on the page's clock)
+    const b = await t.p.evaluate(() => ({ why: window.__sw.R.car.why, res: window.__sw.result(), c: window.__sw.view.chaseState() }));
+    ok(b.why === 3 && b.res && b.res.cause === 'cop' && b.res.words === 'BUSTED', `BUSTED (${look}): why ${b.why}, cause '${b.res && b.res.cause}', the words "${b.res && b.res.words}"`);
+    ok(b.c.a > 0.5 && b.c.dist < 5, `BUSTED (${look}): he RAMS — ${b.c.dist.toFixed(1)} m behind (the ram) and lit`);
+    if (look === 'night') await snap(t, 'chase-7b-busted-night');
+    ok(await waitFor(t.p, "window.__sw.state() === 'out'", 8000), 'BUSTED: the crash, then the OUT card');
+    noErrors(t, `THE COP CHASE (${look})`);
+    await t.close();
+  }
+  // the look at real size: `?chaseon=1` (a chase pinned on — the lab's) — the light-up · mid-chase (the glow) · the escape at 375 / 390 / 430
+  if (OUT) for (const look of ['night', 'day']) for (const w of [375, 390, 430]) {
+    const t = await open(`seed=${CS}&look=${look}&from=3&bot=ace`, { w, h: w === 375 ? 812 : w === 390 ? 844 : 932, dpr: 3 });
+    await waitFor(t.p, READY);
+    await touch(t.cdp, 'touchStart', w / 2, 600); await touch(t.cdp, 'touchEnd');
+    await waitFor(t.p, 'window.__sw.R.car.ch === 1', 90000); await sleep(400);
+    await snap(t, `chase-7b-lit-${w}-${look}`);
+    await waitFor(t.p, 'window.__sw.R.car.ch === 1 && window.__sw.R.car.t > window.__sw.R.car.ct0 + 360', 30000);
+    await t.p.evaluate(() => { window.__sw.R.car.cg = 180; });   // (the gap low by hand: he is close — the glow strong)
+    await sleep(500);
+    await snap(t, `chase-7b-close-${w}-${look}`);
+    await t.p.evaluate(() => { window.__sw.R.car.cg = 1200; });
+    await waitFor(t.p, 'window.__sw.R.car.ces >= 1', 60000); await sleep(350);
+    await snap(t, `chase-7b-escaped-${w}-${look}`);
     await t.close();
   }
 }
