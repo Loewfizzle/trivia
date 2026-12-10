@@ -74,3 +74,20 @@ PULSE's frozen art beside it — put back byte for byte from git.) Shots: `marks
 - **THE INVISIBLE SWAP** (`card-swap.mjs`): the strips first came out OVER (block 31.6 / 30.8, the line 30) — the BORDER LASER's head (near-white) in the
   top-right corner, where a list's first live frame lands a beat off the still. Fixed by the lasers' heads in the cards' own colours (acid green ·
   moonlight blue) + both stillT moved to a calm point of the eye cycles (0.4 s); now strips 27.6 / 27 · full cards 16.2 / 15.4 (the line 45).
+
+## The tests (the mini PC, local — the full harbor suite runs in the cloud on the tagged push)
+Unit `node --test tests/*.test.mjs` green (+ `tests/legends.test.mjs`; `achievements.test.mjs` 52 → 55; `vault-2c.test.mjs`'s two source checks follow
+the owner rule) · rules 123/123 (no rule touched) · `/api` `server.test.mjs` 89/89 (+ THE TRUE RUN's seed, + PROPRIETOR) · smoke 36/36 (fresh emulators) · harbor
+`vault` 58/58 (the lab's counts: 65 strips, 64 full cards, 23 glow + tube rows, 10 NEW; the swipe / PageDown caps for the longer page) · harbor `progress`
+6/6 · the vault's own checks above. Screenshots + the recording (`legends-cards-moving.mp4`, 12 s at 390): `Downloads\NEON\legends\`.
+
+## OPEN FOR BEN (calls made — overrule any)
+1. **RE-PUBLISH: NO** — no database rule changed (`pstats` + `profiles` are server-written).
+2. **THE TRUE RUN breaks on an OUTAGE day too** (your "no … grace of any kind" — the /admin outage button is a grace); say so if a site-down day should not break it.
+3. **THE REAPER: a 2-player WIN neither counts nor breaks the run** (your line names what resets — a loss or a draw; a win against one other is neither).
+4. **The grandfathered tube** — what the records PROVE: the streak's own day record (its last 15 days) + every counted DAILY finish (kept forever) + the last
+   60 counted match keys (only when reported 6 h+ into their day). NOT provable: a room-match-only day older than 15 days and outside those 60 keys
+   (`results/` has no index by player). It lands on each player's first profile read after the deploy; **how many accounts got it: NOT MEASURED** here
+   (never the live site) — /admin's item counts (`pcount/i/tube-smoke`) will show it.
+5. **The LAB shows the four cards + the tube as NEW** (v1, no LAB_CHANGES line — the lab's tested rule for a new item; a bump would show them CHANGED).
+6. **PROPRIETOR** reaches THE ORIGINAL GILDED too; FOUNDING MEMBER's own card keeps its stamp layout (no foil line there, as for everyone).

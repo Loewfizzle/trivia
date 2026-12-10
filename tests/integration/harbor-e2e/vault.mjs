@@ -46,7 +46,7 @@ G('vault', async () => {
   { const { ctx, p } = await page('view=strips');
     await sleep(1200);
     const s = await ev(p, `(() => ({ items: document.querySelectorAll('.vl-item').length, strips: document.querySelectorAll('.vl-strip').length, canvases: document.querySelectorAll('canvas.fx-canvas').length, slots: window.__lab.stats.slots, names: [...document.querySelectorAll('.vl-item-h b')].map(b => b.textContent) }))()`);
-    ok(s.items === 63 && s.strips === 63 && s.canvases === 1 && /^116 · /.test(s.names[0]) && /^92 · /.test(s.names[2]), `THE CARD LAB: 63 cards (2B's 2 DEV cards FIRST, 2A's 3 held cards, 1C's 8 sighting cards, 1A's 8, 1B's 8, 1C's held-back 21, OVERCLOCK CARDS' 2, the dailies' SAFECRACKER + GHOST RUN + DM2's PERFECT WEEK, PD-5B's PRISM DROP 3, JAYWALK's 4 — ${s.strips} strips on the page; the emblems in their own tab) on ONE shared effect canvas (${s.canvases}) — first: ${s.names[0]}`);
+    ok(s.items === 65 && s.strips === 65 && s.canvases === 1 && /^116 · /.test(s.names[0]) && /^92 · /.test(s.names[2]), `THE CARD LAB: 65 cards (THE LEGENDS PASS: + NO QUARTER + THE REAPER; 2B's 2 DEV cards FIRST, 2A's 3 held cards, 1C's 8 sighting cards, 1A's 8, 1B's 8, 1C's held-back 21, OVERCLOCK CARDS' 2, the dailies' SAFECRACKER + GHOST RUN + DM2's PERFECT WEEK, PD-5B's PRISM DROP 3, JAYWALK's 4 — ${s.strips} strips on the page; the emblems in their own tab) on ONE shared effect canvas (${s.canvases}) — first: ${s.names[0]}`);
     await ev(p, `document.querySelector('.vl-item[data-id="card-smoke"] .vl-mark[data-m="approve"]').click()`);
     await ev(p, `document.querySelector('.vl-item[data-id="card-prism"] .vl-mark[data-m="fix"]').click()`);
     await sleep(200);
@@ -103,7 +103,8 @@ G('vault', async () => {
     await ev(p, `localStorage.setItem('vl:seen', '150')`);
     await p.reload(); await waitFor(p, '!!(document.body.dataset.ready && window.__lab)', 'the lab', 30000); await sleep(500);
     const N = await ev(p, `({ news: [...document.querySelectorAll('.vl-item .vl-new')].map(n => n.closest('.vl-item').dataset.id), all: document.querySelectorAll('.vl-item').length })`);
-    ok(N.news.length === 9 && N.news.every(id => /^(glow|tube)-/.test(id)) && N.all === 22, `THE LAB 2.0: NEW since his last visit (seen up to 150 → ${N.news.length} NEW: ${N.news.join(', ')})`);
+    ok(N.news.length === 10 && N.news.every(id => /^(glow|tube)-/.test(id)) && N.all === 23,   // (THE LEGENDS PASS: + THE SMOKE TUBE, NEW)
+      `THE LAB 2.0: NEW since his last visit (seen up to 150 → ${N.news.length} NEW: ${N.news.join(', ')})`);
     await ctx.close(); }
   { const { ctx, p } = await page('marks=done');
     await sleep(500);
@@ -206,7 +207,7 @@ G('vault', async () => {
   { const { ctx, p } = await fingerPage('/tests/integration/vault-preview.html?view=strips');
     await waitFor(p, '!!(document.body.dataset.ready && window.__lab)', 'the lab', 30000);
     const lock = await ev(p, `(() => { const h = getComputedStyle(document.documentElement), b = getComputedStyle(document.body); return h.overflowY + ' / ' + b.overflowY; })()`);
-    const r = await swipeToEnd(p, 200, 760, 560, pageScroll(p), 40);
+    const r = await swipeToEnd(p, 200, 760, 560, pageScroll(p), 56);   // (THE LEGENDS PASS: the lab ~28,600 px now — ≤ 56 swipes)
     ok(r.first.max > 1200 && r.last.top >= r.last.max - 2, `BY FINGER: THE CARD LAB scrolls top → bottom by touch swipes at 402 × 874 — ${r.moved} of ${r.first.max} px (html / body overflow ${lock})`);
     // a real TAP on a mark: APPROVE → stored; the same tap again → cleared (a tap marks, a swipe scrolls)
     const sel = '.vl-item[data-id="card-smoke"] .vl-mark[data-m="approve"]';
@@ -270,7 +271,7 @@ G('vault', async () => {
       await p.waitForFunction('!!(document.body.dataset.ready && window.__lab)', null, { timeout: 60000 });
       const max = await E('document.scrollingElement.scrollHeight - innerHeight');
       await p.touchscreen.tap(392, 400);   // (the empty gutter: focus the page, nothing marked)
-      const y = await scrollDown(max, 40);   // (VAULT 1C: the lab is ~12,000 px now — PageDown until the foot, ≤ 40 presses)
+      const y = await scrollDown(max, 50);   // (VAULT 1C: the lab is ~12,000 px now — PageDown until the foot; THE LEGENDS PASS: ~28,200 px — ≤ 50 presses)
       ok(max > 1200 && y >= max - 2, `BY FINGER in WebKit: THE CARD LAB at 402 × 874 scrolls top → bottom by WebKit's own user scroll — ${y} of ${max} px (the old lock left 0 px to scroll)`);
       const sel = '.vl-item[data-id="card-frostbite"] .vl-mark[data-m="approve"]';
       const tapSel = async () => { await p.locator(sel).scrollIntoViewIfNeeded(); const bb = await p.locator(sel).boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(400); return E(`(window.__lab.marks['card-frostbite'] || {}).m || null`); };
@@ -357,7 +358,7 @@ G('vault', async () => {
     const saved = await waitFor(p, `!!document.querySelector('.vl-item[data-id="card-inferno"] .vl-saved')`, 'SAVED', 3000).then(() => true).catch(() => false);
     const txt = saved ? await ev(p, `document.querySelector('.vl-item[data-id="card-inferno"] .vl-saved').textContent`) : '';
     const fm = await ev(p, `({ full: (window.__lab.marks['full-card-inferno'] || {}).m || null, strip: (window.__lab.marks['card-inferno'] || {}).m || null })`);
-    ok(f.cards === 62 && f.canvases === 1 && f.sight && saved && /SAVED ✓/.test(txt) && fm.full === 'approve' && !fm.strip, `THE FULL CARDS: ${f.cards} full cards on ${f.canvases} shared canvas (the sightings in the standard layout: ${f.sight}); a mark on the FULL face is the full card's own (full ${fm.full}, strip ${fm.strip}) + flashes "${txt}"`);
+    ok(f.cards === 64 && f.canvases === 1 && f.sight && saved && /SAVED ✓/.test(txt) && fm.full === 'approve' && !fm.strip, `THE FULL CARDS: ${f.cards} full cards on ${f.canvases} shared canvas (the sightings in the standard layout: ${f.sight}); a mark on the FULL face is the full card's own (full ${fm.full}, strip ${fm.strip}) + flashes "${txt}"`);
     await ctx.close(); }
   // THE VAULT 1C — THE SIGHTING'S SCENE (the reveal's pair + the album's no-photo tile): once its full card is APPROVED the placeholder becomes
   // the card's real scene (js/vault/full.js#upgradeScene) — all 9 sightings, each its own canvas drawn; unapproved → the placeholder stays
@@ -474,8 +475,8 @@ G('vault', async () => {
       return { items: document.querySelectorAll('.vl-item').length, names: names.length, looks: [...new Set(names.map(n => (n.className.match(/vg-[a-z]+/g) || []).map(c => c.slice(3)).filter(c => c !== 'still')).flat())].sort().join(),
         over: names.filter(n => { const d = [...n.children].filter(c => c.tagName === 'I'); d.forEach(c => { c.style.display = 'none'; }); const o = n.scrollWidth > n.clientWidth + 1; d.forEach(c => { c.style.display = ''; }); return o; }).length, strip2: [...document.querySelectorAll('.vl-strip .vl-name.vg')].filter(n => n.classList.contains('fit-2')).length,
         lvLit: [...document.querySelectorAll('.vl-lv, .vl-fc-lv')].filter(l => l.className.includes('vg')).length, pieces: document.querySelectorAll('.vg > i').length }; })()`);
-    ok(g.items === 22 && g.names === 42 && g.looks.split(',').length === 14 && g.over === 0 && g.strip2 === 0 && g.lvLit === 0 && g.pieces > 10,
-      `GLOWS + TUBES: ${g.items} rows (14 glows + 8 tube styles) — the glows on ${g.names} names (${g.looks}) — LOEWFIZZLE whole on one line on every strip (${g.over} overflowing, ${g.strip2} split), the level line never lit (${g.lvLit}), ${g.pieces} glints + arcs`);
+    ok(g.items === 23 && g.names === 42 && g.looks.split(',').length === 14 && g.over === 0 && g.strip2 === 0 && g.lvLit === 0 && g.pieces > 10,
+      `GLOWS + TUBES: ${g.items} rows (14 glows + 9 tube styles — THE LEGENDS PASS: + THE SMOKE TUBE) — the glows on ${g.names} names (${g.looks}) — LOEWFIZZLE whole on one line on every strip (${g.over} overflowing, ${g.strip2} split), the level line never lit (${g.lvLit}), ${g.pieces} glints + arcs`);
     // THE SPEED PASS — A FONT THAT ARRIVES LATE (LOBBY FIXES' cloud red here: 2 of 42 names overflowing): a name fitted, then its face
     // grows wider (what the real font does when it lands after fonts.ready) + the browser's "a font finished loading" → it fits again
     const late = await ev(p, `import('/js/ui/fit.js').then(async m => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:120px;font:700 20px sans-serif'; const el = document.createElement('div'); el.textContent = 'LOEWFIZZLE'; box.append(el); document.body.append(box);
