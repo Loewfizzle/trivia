@@ -1480,3 +1480,5 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - **GO LIVE: Thursday Dec 10** (a GLOW WORDS day) — liveFrom = that day's line, so it switches on the moment this deploy lands, even after 4 am;
   the pair schedule switches on with it (COAST CLEAR Mon · Wed · Fri · Sun, GLOW WORDS Tue · Thu · Sat) and COAST CLEAR + GLOW WORDS weekly boards
   = best 3 from this week.
+- **THE SLOT ORDER (Dec 10 — the owner):** GLOW WORDS sits in COAST CLEAR's exact place in the dailies' order (right under THE PASSWORD) on
+  every screen — they share one slot (TODAY's tickets, SHARE TODAY, THIS WEEK, SCORES, THE GAUNTLET's meter, /admin).
