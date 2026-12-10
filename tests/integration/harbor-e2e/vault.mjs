@@ -68,6 +68,7 @@ G('vault', async () => {
   // (THE BTC CARD: the ₿ balloon card's new art (both faces v2) → 16 rows, 28 NEED YOU)
   // (BOARD 2.0 B — THE LONG-NAME FIX: PERFECT WEEK's full card CHANGED (+ PENTHOUSE / SAFECRACKER / GHOST RUN's full cards — rows already listed) → 17 rows, 29 NEED YOU)
   // (JAYWALK CARDS: + JAYWALK's 3 cards — &marks=old approves them at v1 like every item → still 17 rows, 29 NEED YOU, 61 in all)
+  // (THE LEGENDS PASS: + NO QUARTER + THE REAPER — approved at v1 by &marks=old → the NEED YOU rows unchanged, 65 in all)
   // (CITY C — THE SIGHTINGS' STANDARD LAYOUT: + six sighting full cards CHANGED (v2) → 23 rows, 35 NEED YOU)
   // (CITY E — THE LAB FEEDS EVERY PASS: MOSTARAC (GIFTS — its strip + full card v2) + THE HORSESHOE (EMBLEMS — v2) CHANGED → the CARDS view's 23 rows, 37 NEED YOU)
   // (FIXES R2 — THE SOURCE's full card (v7) + CANDLELIGHT (v2) CHANGED → still 23 CARDS rows, 38 NEED YOU)
@@ -84,7 +85,7 @@ G('vault', async () => {
       counts: Object.fromEntries([...document.querySelectorAll('.vl-filter')].map(b => [b.dataset.f, +b.querySelector('.vl-filter-n').textContent])),
       back: (document.querySelector('.vl-back') || {}).getAttribute && document.querySelector('.vl-back').getAttribute('href'), house: ((document.querySelector('.vl-item[data-id="card-house"]') || {}).dataset || {}).face || '' }))()`);
     ok(L.filter === 'needs' && L.view === 'cards' && L.rows.length === 35 && L.rows.includes('card-rightofway') && L.rows.includes('card-noir') && L.rows.includes('card-marquee-gold') && !L.rows.includes('card-garden') && L.rows.includes('card-perfect-week') && L.rows.includes('card-sg-btc') && L.rows.includes('card-penthouse') && L.rows.includes('card-inferno') && L.rows.includes('card-house') && L.rows.includes('card-camo') && L.rows.includes('card-safecracker') && L.chg === 35 && L.was >= 11 && /^50 NEEDS? YOU$/.test(L.need)
-      && L.counts.needs === 35 && L.counts.changed === 35 && L.counts.all === 63 && L.back === '/' && L.house === 'full',
+      && L.counts.needs === 35 && L.counts.changed === 35 && L.counts.all === 65 && L.back === '/' && L.house === 'full',
       `THE LAB 2.0: NEEDS YOU by default — ${L.rows.length} CHANGED rows (${L.rows.join(', ')}), each with its CHANGED line (${L.chg}) beside the old mark (${L.was} lit as "was"); the bar "${L.need}"; counts ${JSON.stringify(L.counts)}; THE HOUSE opens on its FULL face (only it changed); ← THE CITY → ${L.back}`);
     // the FULL toggle flips in place (the strip's surface slot swapped), its own mark; a re-mark drops the row's CHANGED count
     await ev(p, `document.querySelector('.vl-item[data-id="card-founder"] .vl-face').click()`); await sleep(400);

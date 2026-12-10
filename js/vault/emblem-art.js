@@ -134,7 +134,9 @@ export const FINISHES = Object.freeze(['neon', 'prism', 'chrome', 'gold', 'ice',
 /** the tube styles with a look (2A); the others wear as a plain tube until 2B builds theirs */
 export const TUBE_STYLES = Object.freeze({ 'tube-twotone': 'twotone', 'tube-breath': 'breath', 'tube-chase': 'chase',
   // THE VAULT 2B — the rest
-  'tube-gold': 'gold', 'tube-flicker': 'flicker', 'tube-ember': 'ember', 'tube-burnt': 'burnt', 'tube-beat': 'beat' });
+  'tube-gold': 'gold', 'tube-flicker': 'flicker', 'tube-ember': 'ember', 'tube-burnt': 'burnt', 'tube-beat': 'beat',
+  // THE LEGENDS PASS (Dec 10) — THE SMOKE TUBE (epic — a TRUE 30-night streak)
+  'tube-smoke': 'smoke' });
 export const hasArt = id => !!(id && EMBLEM_ART[id]);
 export const finishOf = id => (EMBLEM_ART[id] || { finish: 'neon' }).finish;
 /** a tube style shows on NEON emblems only (a special finish keeps its own light) */
@@ -198,6 +200,8 @@ function tubeParts(L, t, T, parts, tt) {
 }
 /** GOLD TUBE's glass (2B): every tube in struck gold — a warm body, a cream core, gold glows */
 const GOLD_TT = { b: '#ffcf5a', c: '#fff4cc' };
+/** THE SMOKE TUBE's wisps (THE LEGENDS PASS — 48-grid paths): two rising off the tube (right, left) + one drifting across its foot */
+const WISPS = ['M31 50 C 26 42, 37 35.5, 32 27.5 S 25.5 15.5, 32.5 4', 'M15 50 C 20 42, 10 36.5, 15 28.5 S 21.5 17.5, 14.5 6', 'M-2 37 C 8 31.5, 15.5 40, 24 34.5 S 39 29, 50 34.5'];
 /** SLOW BURN's light (2B): the glow smouldering ember-red round the tube's own colour */
 const EMBER_TT = { b: null, c: '#ffe4c8', g: '#ff5a1e' };
 function neon(C, tubes, o, base) {
@@ -219,6 +223,19 @@ function neon(C, tubes, o, base) {
     // SLOW BURN: the tube smouldering — its glow in ember red, breathing slowly + deeply, two embers drifting up off it
     put(base, ['glass', 'body', 'core', 'hi']); put(C.layer('ve-smoulder'), ['g2', 'g1']);
     for (const i of [0, 1]) C.layer('ve-spark', `--i:${i}`).g.append(el('circle', { cx: 16 + i * 16, cy: 12 + i * 4, r: 0.9, fill: '#ffb060' }), el('circle', { cx: 16 + i * 16, cy: 12 + i * 4, r: 2, fill: '#ff6a2a', opacity: 0.35 }));
+    return;
+  }
+  if (st === 'smoke') {
+    // THE SMOKE TUBE (THE LEGENDS PASS — epic: TWO effects): soft SMOKE WISPS rising off the tube + one drifting across its foot — each wisp its own
+    // HTML layer moved on the compositor (transform + opacity; three soft strokes, no filter), in a smoke lit by the tube's own colour; + the
+    // tube's glow VEILED now + then as the smoke passes (its glows on their own layer, dimming). THE PROMINENCE RULE: LEAD — every wisp + the veil;
+    // EVEN — the two rising wisps taking turns (.ve-2 rests); QUIET + reduced motion — one still wisp beside the steady tube
+    put(base, ['glass', 'body', 'core', 'hi']); put(C.layer('ve-veil ve-2'), ['g2', 'g1']);
+    const smoke = shade(tubes[0].col, 0.78);   // (a lit grey-white with the tube's tint: it reads on the plate's dark glass at 36 pt)
+    WISPS.forEach((d, i) => {
+      const L = C.layer(`ve-wisp ve-w${i}${i > 1 ? ' ve-2' : ''}`, `--i:${i}`);   // (the two rising wisps = the signature, taking turns; the drift = the secondary)
+      for (const [w, a] of [[17, 0.09], [11, 0.15], [6, 0.22], [2.4, 0.2]]) L.g.append(el('path', { d, stroke: smoke, 'stroke-width': w, 'stroke-linecap': 'round', fill: 'none', opacity: a }));
+    });
     return;
   }
   if (st === 'beat') {

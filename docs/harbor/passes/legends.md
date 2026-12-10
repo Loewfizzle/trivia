@@ -29,3 +29,20 @@ no open FIX.
 - **Stills**: `js/vault/stills.js` `wf` (the layer at every width — the smoke tiles by the width), `node scripts/build-card-stills.mjs` (every other
   still byte-identical). The lab: n 237 – 240, NEW (v1 — a new item never shows CHANGED: no LAB_V bump, `vault-2c.test.mjs`). Credits: "NO QUARTER + THE
   REAPER — card art" (Grok Imagine, xAI).
+
+## Group 2 — THE UNLOCKS (server-written; docs/progression.md "THE LEGENDS PASS" holds the rules in full)
+- NO QUARTER = 50 room-match wins (`pa.qw`) · THE REAPER = 5 room wins in a row against 2+ others (`pa.rr` / `rb`; a loss or a draw resets it; a
+  2-player win leaves it — the pass's call) — both counted from the deploy (new counters: no back-credit by construction); THE DAILY CEILING applies.
+- THE TRUE RUN `st.t` / `st.tb` beside the streak; UNBROKEN (SPECIALS) → THE SMOKE TUBE at 30. A freeze, an OUTAGE day and WIN IT BACK all break it
+  (the owner: "no … grace of any kind" — the outage button included, named).
+- GRANDFATHERED on the first read (`me`): the streak's own 15-day record + counted daily finishes in `dly/` (forever) + late-safe match keys in
+  `pstats.m` (reported 6 h+ into their day). NOT provable: a room-match-only day older than 15 days and outside the last 60 match keys.
+- Tests: `tests/legends.test.mjs` (11) · `server.test.mjs` "THE LEGENDS PASS" (the emulators: a 35-night run proven by daily finishes → the tube; a held
+  try proves nothing; seeded once). RE-PUBLISH: NO — `pstats` + `profiles` are server-written (no rule touched).
+
+## Group 3 — THE SMOKE TUBE (epic — the tier table's TWO effects: the wisps + the veiled glow)
+`js/vault/emblem-art.js#neon` (`st === 'smoke'`) + css/vault.css `.ve-t-smoke`: three wisps (two rising off the tube taking turns + one drifting across its
+foot), each its own HTML layer on the compositor (transform + opacity; four soft strokes, no filter) in a lit grey-white with the tube's tint; the tube's
+glows on their own layer, veiled now + then. THE PROMINENCE RULE: LEAD all, EVEN the two rising wisps, QUIET / reduced motion one still wisp.
+Refines at 3× on a 390 strip: (1) barely visible → wider + brighter, rising higher; (2) a grey line, not smoke → four soft strokes, no hard core, two
+wisps taking turns in EVEN. The lab shows it generically (n 241, NEW). `fullcard-preview.html` gained `&tube=` (a tube style on both cards).

@@ -906,6 +906,15 @@ body.reduced-fx .vg > i, .vl-still .vg > i, .vg.vg-still > i { animation: none !
 .ve-t-ember .ve-smoulder { animation: ve-smoulder calc(5s * var(--sp)) ease-in-out infinite; }
 @keyframes ve-smoulder { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 .ve-t-ember .ve-spark { opacity: 0; animation: ve-ember calc(3.4s * var(--sp)) ease-out infinite; animation-delay: calc(var(--i) * -1.7s * var(--sp)); }
+/* THE SMOKE TUBE (THE LEGENDS PASS — epic): the wisps rising off the tube (+ one drifting across its foot), the glow veiled as they pass. The still
+   frame (QUIET / reduced motion / a resting .ve-2): one wisp beside the tube (w0), the others out of sight, the glow steady */
+.ve-t-smoke .ve-wisp { opacity: 0; } .ve-t-smoke .ve-w0 { opacity: 0.85; }
+.ve-t-smoke .ve-w0, .ve-t-smoke .ve-w1 { animation: ve-wisp calc(5.6s * var(--sp)) ease-in-out infinite; animation-delay: calc(var(--i) * -2.8s * var(--sp)); }
+@keyframes ve-wisp { 0% { opacity: 0; transform: translate(0, 18%) scale(0.88, 0.8); } 25% { opacity: 1; } 70% { opacity: 0.6; } 100% { opacity: 0; transform: translate(5%, -34%) scale(1.2, 1.3); } }
+.ve-t-smoke .ve-w2 { animation: ve-drift calc(8.4s * var(--sp)) linear infinite; }
+@keyframes ve-drift { 0% { opacity: 0; transform: translateX(-26%); } 30% { opacity: 0.75; } 70% { opacity: 0.6; } 100% { opacity: 0; transform: translateX(26%); } }
+.ve-t-smoke .ve-veil { animation: ve-veil calc(6.4s * var(--sp)) ease-in-out infinite; }
+@keyframes ve-veil { 0%, 100% { opacity: 1; } 35% { opacity: 0.58; } 55% { opacity: 0.86; } 78% { opacity: 0.52; } }
 /* GOLD TUBE: one slow run of white-gold light round the gold glass */
 .ve-t-gold .ve-grun { opacity: 0; animation: ve-grun calc(4.2s * var(--sp)) ease-in-out infinite; }
 @keyframes ve-grun { 0%, 100% { opacity: 0; } 20% { opacity: 0.9; } 50% { opacity: 0.3; } 70% { opacity: 0.9; } }
