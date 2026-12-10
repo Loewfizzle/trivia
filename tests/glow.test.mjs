@@ -10,7 +10,7 @@ import { openTry, closeTry, scoreRun, judgeWords, holdOf, shareOf, runFlags, day
 import { touches, pathOk, spell, ptsFor, fingerprint, packWord, unpackChunk, CHUNK_RE, glowScore, glowParts, capOf, RUN_MS, NEIGHBORS } from '../js/games/glow/rules.js';
 import { dailyPoints, POINTS } from '../js/core/daily-points.js';
 import { avgOf, avgRows, weekRule, pairFrom, PAIR_FROM, PAIR_DAYS, BEST_DAYS, RANK_DAYS, MEASURE } from '../js/core/weekly.js';
-import { weekdayOf, onItsDay } from '../js/core/daily.js';
+import { weekdayOf, onItsDay, rowOpenOn } from '../js/core/daily.js';
 import { DAILIES } from '../js/config.js';
 import { BEST_RULES, isBetter } from '../js/core/daily-best.js';
 import { scoreLine } from '../js/games/glow/meta.js';
@@ -209,11 +209,12 @@ test('THE POINTS CURVE: relative to the day\'s grid — 50 % of its possible poi
   assert.ok(POINTS.glow);
 });
 
-test('THE PAIR\'s WEEKLY RULE: GLOW WORDS + COAST CLEAR average their best 3 days, ranked from 2 — COAST CLEAR only from the pair\'s first week', () => {
+test('THE PAIR\'s WEEKLY RULE: GLOW WORDS + COAST CLEAR average their best 3 days, ranked from 2 — COAST CLEAR from the go-live\'s OWN week (DAILY B: live Thu Dec 10)', () => {
   assert.deepEqual(PAIR_DAYS, { best: 3, rank: 2 }); assert.equal(BEST_DAYS, 5); assert.equal(RANK_DAYS, 3);
-  assert.equal(PAIR_FROM, null, 'GLOW WORDS ships OFF (no liveFrom): COAST CLEAR keeps 5 / 3 on every week');
-  assert.deepEqual(weekRule('coastclear', 'w20261214'), { best: 5, rank: 3 });
-  assert.equal(pairFrom({ liveFrom: 'd20261215' }), 'w20261221', 'a Tuesday go-live → the next Monday\'s week'); assert.equal(pairFrom({ liveFrom: 'd20261221' }), 'w20261221');
+  assert.equal(PAIR_FROM, 'w20261207', 'DAILY B (the owner: "best 3 from this week"): GLOW WORDS live Thu Dec 10 → COAST CLEAR\'s 3 / 2 from that week (Mon Dec 7)');
+  assert.deepEqual(weekRule('coastclear', 'w20261207'), PAIR_DAYS); assert.deepEqual(weekRule('coastclear', 'w20261214'), PAIR_DAYS);
+  assert.deepEqual(weekRule('coastclear', 'w20261130'), { best: 5, rank: 3 }, 'the week before the go-live: unchanged');
+  assert.equal(pairFrom({ liveFrom: 'd20261215' }), 'w20261214', 'a Tuesday go-live → its own week'); assert.equal(pairFrom({ liveFrom: 'd20261221' }), 'w20261221'); assert.equal(pairFrom({}), null);
   assert.deepEqual(weekRule('coastclear', 'w20261214', 'w20261221'), { best: 5, rank: 3 }, 'an old week: unchanged');
   assert.deepEqual(weekRule('coastclear', 'w20261221', 'w20261221'), PAIR_DAYS);
   assert.deepEqual(weekRule('glow', 'w20261207'), PAIR_DAYS); assert.deepEqual(weekRule('jaywalk', 'w20261221', 'w20261221'), { best: 5, rank: 3 });
@@ -238,7 +239,11 @@ test('THE PAIR\'s WEEKLY RULE: GLOW WORDS + COAST CLEAR average their best 3 day
 test('THE PAIR SCHEDULE: COAST CLEAR Sun · Mon · Wed · Fri, GLOW WORDS Tue · Thu · Sat — honoured only while the pair is live', () => {
   const cc = DAILIES.find(d => d.id === 'coastclear'), gl = DAILIES.find(d => d.id === 'glow');
   assert.deepEqual(cc.days, [0, 1, 3, 5]); assert.deepEqual(gl.days, [2, 4, 6]);
-  assert.equal(gl.on, false, 'GLOW WORDS ships OFF'); assert.ok(!gl.liveFrom, 'no go-live in code');
+  // (DAILY B — the live truth: GLOW WORDS goes live by its go-live IN CODE, Thu Dec 10 — the day's line, so a deploy after 4 am is live at once)
+  assert.equal(gl.liveFrom, 'd20261210'); assert.ok(!rowOpenOn(gl, null, 'd20261209') && rowOpenOn(gl, null, 'd20261210') && rowOpenOn(gl, null, 'd20261211'));
+  assert.equal(weekdayOf('d20261210'), 4, 'Thu Dec 10 = a Thursday');
+  assert.ok(onItsDay(gl, 'd20261210', true) && !onItsDay(cc, 'd20261210', true), 'Thu Dec 10 = GLOW WORDS');
+  assert.ok(onItsDay(cc, 'd20261211', true) && !onItsDay(gl, 'd20261211', true), 'Fri Dec 11 = COAST CLEAR');
   assert.equal(weekdayOf('d20261215'), 2, 'Dec 15 2026 = a Tuesday (the streak day\'s own date)');
   for (let i = 0; i < 14; i++) {
     const day = dayKey(i);

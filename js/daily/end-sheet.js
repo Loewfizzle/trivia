@@ -6,6 +6,7 @@
 //   JAYWALK       — the day's three tries as bars            (games/jaywalk/daily-share.js#renderShare — the same way; THE RELEASE's pass, Nov 29)
 //   FREEFALL      — the day's tries as depth bars            (games/freefall/daily-share.js#renderShare — the same way; FREEFALL DAILY B)
 //   HIGH RISE     — the day's tower, its floors, how it ended (games/highrise/daily-share.js#renderEnd — the same way; Nov 29's add-on)
+//   GLOW WORDS    — the day's card (its word-length bars) + YOUR words as the server judged them (games/glow/daily-share.js — DAILY B)
 // THE SERVER hands it out (api/daily.js `ended` — the dailies' existing function): ONLY your own run, ONLY once it's finished (409 before —
 // the ticket isn't tappable then anyway). THE SHEET (ui/sheet.js — ONE SHEET STACK). Loaded on demand from screens/daily.js.
 import { h } from '../ui/dom.js';
@@ -78,6 +79,13 @@ async function paint(id, r, uid) {
     // (the server's judged numbers + its share inputs — never the seed, never a tick; an older server sends no `s`: the numbers alone)
     const { renderEnd } = await lazyImport(import('../games/highrise/daily-share.js'), '../games/highrise/daily-share.js');
     return picture(renderEnd({ inputs: { ...(r.run.s || {}), f: r.run.f, p: r.run.p, c: r.run.w, nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your tower today, your floors and how it ended');
+  }
+  if (id === 'glow') {
+    // (GLOW WORDS DAILY B — its share card's picture from the server's read-back + your own words as it judged them, the counted ones first)
+    const { renderShare } = await lazyImport(import('../games/glow/daily-share.js'), '../games/glow/daily-share.js');
+    const b = r.run.best || {}, img = await picture(renderShare({ inputs: { ...(r.run.s || {}), p: b.p, n: b.n, lc: b.lc || (r.run.s && r.run.s.lc), nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your points, your words and their lengths today');
+    const ws = (r.run.words || []).filter(x => x.why === 'ok').sort((a, c) => c.p - a.p || c.w.length - a.w.length || (a.w < c.w ? -1 : 1));
+    return h('div.dy-end-glow', img, ws.length ? h('p.dy-end-words', ws.map(x => x.w).join(' · ')) : null);
   }
   throw new Error('no end screen');
 }

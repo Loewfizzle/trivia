@@ -122,7 +122,7 @@ test('REGISTERED: the mark (the signs\' pink), the theme, SOLO_OK + the report +
   assert.ok(reg.GAME_IDS.includes('jaywalk') && reg.META.jaywalk && reg.META.jaywalk.BANNER_NAME === 'JAYWALK', 'its thin meta at boot (THE GO-LIVE PASS)');
   const { staleProofPaths } = await import('../js/core/room-logic.js');
   assert.deepEqual(staleProofPaths({ jw: { m0: {}, m1: {}, m2: {} } }, ['m1', 'm2']), { 'jw/m0': null }, 'a rematch keeps the just-finished match\'s node (by matchId)');
-  assert.match(read('js/games/lazy-view.js'), /'coastclear', 'jaywalk', 'highrise-play', 'freefall-play', 'sideways-lab', 'sideways', 'slip'/);
+  assert.match(read('js/games/lazy-view.js'), /'coastclear', 'jaywalk', 'highrise-play', 'freefall-play', 'sideways-lab', 'sideways', 'glow', 'slip'/);
   // a finished match reports (the server still refuses the game until it is playable: api/report.js#reportableGame)
   const ex = R.extractMatch({ id: 'jaywalk', matchId: 'm', phase: 'final', mode: 'match', participants: { a: true, b: true }, results: { a: { l: 90, t: 5000 }, b: { l: 40, t: 3000 } } });
   assert.deepEqual([ex.rows.a.rank, ex.rows.a.win, ex.rows.b.rank], [1, true, 2]);

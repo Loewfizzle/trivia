@@ -655,7 +655,8 @@ async function shareToday(t) {
 /** DAILY B — the dailies whose RUN is its own module (not the room cartridge): JAYWALK's tries (js/games/jaywalk/daily-run.js) · HIGH RISE's held run */
 const DAILY_RUNS = { jaywalk: () => lazyImport(import('../games/jaywalk/daily-run.js'), '../games/jaywalk/daily-run.js'),
   highrise: () => lazyImport(import('../games/highrise/daily-run.js'), '../games/highrise/daily-run.js'),   // (HIGH RISE DAILY A — ONE SHOT, THE HELD RUN)
-  freefall: () => lazyImport(import('../games/freefall/daily-run.js'), '../games/freefall/daily-run.js') };   // (FREEFALL DAILY A — three tries, each a HELD RUN)
+  freefall: () => lazyImport(import('../games/freefall/daily-run.js'), '../games/freefall/daily-run.js'),   // (FREEFALL DAILY A — three tries, each a HELD RUN)
+  glow: () => lazyImport(import('../games/glow/daily-run.js'), '../games/glow/daily-run.js') };   // (GLOW WORDS DAILY B — ONE RUN, 80 s, the server judges every word)
 function openRun(id) {
   globalThis.__nsHandoff = { at: performance.now(), why: `daily ${id}` };   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: the run's modules load over the city — core/handoff.js)
   const O = overlay('dy-run', () => goScreen());

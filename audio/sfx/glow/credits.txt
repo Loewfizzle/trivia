@@ -1,0 +1,92 @@
+GLOW WORDS — the sounds (scripts/build-glow-assets.py from Grok's kit, Downloads/grok/word-hunt/notes.txt). Every source CC0 1.0.
+Shipped mono, 96 kbps; neon-buzz-on 12 dB down + a 70 ms fade-out; every other level set in code (js/games/glow/sfx.js).
+
+note-day.mp3 ← FILE: tile-note-day.wav
+  Page URL: https://freesound.org/people/dvdfu/sounds/536549/
+  Direct download URL: https://freesound.org/people/dvdfu/sounds/536549/download/  (needs a signed-in Freesound account)
+  Licence: Exact wording on the Freesound sound page: "Creative Commons 0" / "You can copy, modify, distribute and perform the sound, even for commercial purposes, all without the need of asking permission to the author." Licence page: http://creativecommons.org/publicdomain/zero/1.0/ . CC deed wording: "The person who associated a work with this deed has dedicated the work to the public domain by waiving all of his or her rights to the work worldwide under copyright law, including all related and neighboring rights, to the extent allowed by law." No credit required; credit line given anyway.
+  Credit: "Kalimba C3" by dvdfu (Freesound 536549), CC0 1.0
+  Length + format: 0.784 s, WAV PCM 16-bit, 44.1 kHz, mono
+  Why: ONE clean single kalimba note, pitch rock-stable (~1055 Hz), no clipping, clean start, smooth decay. Over the ~0.5 s target because the note rings out to ~0.73 s (decay below -60 dB); we pitch it in code so that is fine. Unchanged from the original.
+  SHA256 (delivered file): a363d3d8bdb6fde1197511965595f0397436b5eb943e8ee1b4e0894111251b26
+
+note-night.mp3 ← FILE: tile-note-night.wav
+  Page URL: https://freesound.org/people/CAT-FOX_ALEX/sounds/847305/
+  Direct download URL: https://freesound.org/people/CAT-FOX_ALEX/sounds/847305/download/  (needs a signed-in Freesound account)
+  Licence: Exact wording on the Freesound sound page: "Creative Commons 0" / "You can copy, modify, distribute and perform the sound, even for commercial purposes, all without the need of asking permission to the author." Licence page: http://creativecommons.org/publicdomain/zero/1.0/ . CC deed wording: "The person who associated a work with this deed has dedicated the work to the public domain by waiving all of his or her rights to the work worldwide under copyright law, including all related and neighboring rights, to the extent allowed by law." No credit required; credit line given anyway.
+  Credit: "Pluck 1-C" by CAT-FOX_ALEX (Freesound 847305), CC0 1.0
+  Length + format: 0.456 s, WAV 32-bit float, 44.1 kHz, stereo (original was 0.762 s)
+  Why: Soft warm synth pluck (synthesised in PhasePlant), steady ~523 Hz (C5), very little energy above 6 kHz so not piercing; no clipping. The original had 0.029 s of digital (all-zero) silence at the start and 0.277 s at the end; I removed exactly those zero samples, lossless: the kept audio is byte-identical to the same range of the original, same format/rate/depth, no fades.
+  SHA256 (delivered file): bafb10bb17b9513d55b651092c9deb7af29a956ee2ca0ca7dca514554f2612b0
+
+chime-small.mp3 ← FILE: chime-small.wav
+  Page URL: https://freesound.org/people/Qvantor/sounds/878254/
+  Direct download URL: https://freesound.org/people/Qvantor/sounds/878254/download/  (needs a signed-in Freesound account)
+  Licence: Exact wording on the Freesound sound page: "Creative Commons 0" / "You can copy, modify, distribute and perform the sound, even for commercial purposes, all without the need of asking permission to the author." Licence page: http://creativecommons.org/publicdomain/zero/1.0/ . CC deed wording: "The person who associated a work with this deed has dedicated the work to the public domain by waiving all of his or her rights to the work worldwide under copyright law, including all related and neighboring rights, to the extent allowed by law." No credit required; credit line given anyway.
+  Credit: "UI Toast Notification" by Qvantor (Freesound 878254), CC0 1.0
+  Length + format: 0.632 s, WAV PCM 24-bit, 48 kHz, stereo
+  Why: Quick rising toy-bell arpeggio (C, E, G), bright and pleasant, length right on the ~0.6 s target, no clipping, no noise. Made in the free Chisper browser synth (not AI). Same family as chime-big. Unchanged.
+  SHA256 (delivered file): 46bfc5199a1b809444671fa48f938be3df408b3e35c4403d29dd8d4b6fdec04d
+
+chime-big.mp3 ← FILE: chime-big.wav
+  Page URL: https://freesound.org/people/Qvantor/sounds/880770/
+  Direct download URL: https://freesound.org/people/Qvantor/sounds/880770/download/  (needs a signed-in Freesound account)
+  Licence: Exact wording on the Freesound sound page: "Creative Commons 0" / "You can copy, modify, distribute and perform the sound, even for commercial purposes, all without the need of asking permission to the author." Licence page: http://creativecommons.org/publicdomain/zero/1.0/ . CC deed wording: "The person who associated a work with this deed has dedicated the work to the public domain by waiving all of his or her rights to the work worldwide under copyright law, including all related and neighboring rights, to the extent allowed by law." No credit required; credit line given anyway.
+  Credit: "Cartoon Wink Sparkle" by Qvantor (Freesound 880770), CC0 1.0
+  Length + format: 1.207 s, WAV PCM 24-bit, 48 kHz, stereo
+  Why: Two quick rising 'bling' sparkles with a fluttering shine; right on the ~1.2 s target, clean, no clipping. Same Qvantor/Chisper family as chime-small. Unchanged.
+  SHA256 (delivered file): 839188e569fd624a78f923f25abdc59c96ad67dd0c8a5e2d10bbd327f103f533
+
+buzz-on.mp3 ← FILE: neon-buzz-on.wav
+  Page URL: https://freesound.org/people/NoiseNoir/sounds/400422/
+  Direct download URL: https://freesound.org/people/NoiseNoir/sounds/400422/download/  (needs a signed-in Freesound account)
+  Licence: Exact wording on the Freesound sound page: "Creative Commons 0" / "You can copy, modify, distribute and perform the sound, even for commercial purposes, all without the need of asking permission to the author." Licence page: http://creativecommons.org/publicdomain/zero/1.0/ . CC deed wording: "The person who associated a work with this deed has dedicated the work to the public domain by waiving all of his or her rights to the work worldwide under copyright law, including all related and neighboring rights, to the extent allowed by law." No credit required; credit line given anyway.
+  Credit: "TLbuzz2.wav" by NoiseNoir (Freesound 400422), CC0 1.0
+  Length + format: 0.283 s, WAV PCM 24-bit, 44.1 kHz, stereo
+  Why: Real tubelight buzz as it comes on (recorded with a Zoom H2n). Right length (~0.3 s). Flags: it is a fluorescent tube-light starter buzz, not a neon tube; the buzz runs to the very end of the file and stops abruptly (last 10 ms about -27 dB below peak) so it may click at the end; peak -0.1 dBFS. Unchanged.
+  SHA256 (delivered file): 227959cf7d9f23b9fbaaf8d14b10a0eeb7aadf4df7f92bdf65a0cc260e732554
+
+tap-day.mp3 ← FILE: tile-tap-day.wav
+  Page URL: https://freesound.org/people/BaggoNotes/sounds/704260/
+  Direct download URL: https://freesound.org/people/BaggoNotes/sounds/704260/download/  (needs a signed-in Freesound account)
+  Licence: Exact wording on the Freesound sound page: "Creative Commons 0" / "You can copy, modify, distribute and perform the sound, even for commercial purposes, all without the need of asking permission to the author." Licence page: http://creativecommons.org/publicdomain/zero/1.0/ . CC deed wording: "The person who associated a work with this deed has dedicated the work to the public domain by waiving all of his or her rights to the work worldwide under copyright law, including all related and neighboring rights, to the extent allowed by law." No credit required; credit line given anyway.
+  Credit: "Mug_Tap.wav" by BaggoNotes (Freesound 704260), CC0 1.0
+  Length + format: 0.300 s, WAV 32-bit float, 48 kHz, stereo
+  Why: Pencil tip tapped on a glass coffee mug: one clean click with ceramic-like ringing partials (~2.0, 2.7, 5.0 kHz). Flags: it is glass, not a tile on wood; the tap is only ~0.06 s long and the rest is a quiet tail about -45 to -55 dB below the peak (low rumble/room tone, not digital silence, so not trimmed); bright. Unchanged.
+  SHA256 (delivered file): 41aacdff42d74cce8553ba5a7ef751f32b0097627a4485be6cf0c3f05743c228
+
+knock-day.mp3 ← FILE: wrong-day.wav
+  Page URL: https://freesound.org/people/Reitanna/sounds/252265/
+  Direct download URL: https://freesound.org/people/Reitanna/sounds/252265/download/  (needs a signed-in Freesound account)
+  Licence: Exact wording on the Freesound sound page: "Creative Commons 0" / "You can copy, modify, distribute and perform the sound, even for commercial purposes, all without the need of asking permission to the author." Licence page: http://creativecommons.org/publicdomain/zero/1.0/ . CC deed wording: "The person who associated a work with this deed has dedicated the work to the public domain by waiving all of his or her rights to the work worldwide under copyright law, including all related and neighboring rights, to the extent allowed by law." No credit required; credit line given anyway.
+  Credit: "thunk!.wav" by Reitanna (Freesound 252265), CC0 1.0
+  Length + format: 0.337 s, WAV PCM 16-bit, 48 kHz, mono
+  Why: Soft low thunk, low-frequency body (~50-350 Hz), little high end, no clipping, no silence at the ends. Flags: the hit starts ~0.08 s in after a quiet low lead-in (about -40 dB), not silence so not trimmed. Unchanged.
+  SHA256 (delivered file): 7957832a5de35e5fb37ccd08eb250c4ff3b2bfac77dce66046cfdaa4d1b829bf
+
+tick.mp3 ← FILE: timer-tick.wav
+  Page URL: https://freesound.org/people/trullilulli/sounds/422642/
+  Direct download URL: https://freesound.org/people/trullilulli/sounds/422642/download/  (needs a signed-in Freesound account)
+  Licence: Exact wording on the Freesound sound page: "Creative Commons 0" / "You can copy, modify, distribute and perform the sound, even for commercial purposes, all without the need of asking permission to the author." Licence page: http://creativecommons.org/publicdomain/zero/1.0/ . CC deed wording: "The person who associated a work with this deed has dedicated the work to the public domain by waiving all of his or her rights to the work worldwide under copyright law, including all related and neighboring rights, to the extent allowed by law." No credit required; credit line given anyway.
+  Credit: "SFX Ambiance: Clock Tick" by trullilulli (Freesound 422642), CC0 1.0
+  Length + format: 0.113 s, WAV PCM 16-bit, 48 kHz, stereo
+  Why: Single soft clock tick, right length (~0.15 s max), clean. Peak -13.1 dBFS. Unchanged.
+  SHA256 (delivered file): 085005a8889aa3ed2f6eba8a9d3fe26518c2e2625647f0626058a8d0a8f73a70
+
+timesup-day.mp3 ← FILE: timesup-day.ogg
+  Page URL: https://freesound.org/people/NoisyRedFox/sounds/759839/
+  Direct download URL: https://freesound.org/people/NoisyRedFox/sounds/759839/download/  (needs a signed-in Freesound account)
+  Licence: Exact wording on the Freesound sound page: "Creative Commons 0" / "You can copy, modify, distribute and perform the sound, even for commercial purposes, all without the need of asking permission to the author." Licence page: http://creativecommons.org/publicdomain/zero/1.0/ . CC deed wording: "The person who associated a work with this deed has dedicated the work to the public domain by waiving all of his or her rights to the work worldwide under copyright law, including all related and neighboring rights, to the extent allowed by law." No credit required; credit line given anyway.
+  Credit: "SingleDing" by NoisyRedFox (Freesound 759839), CC0 1.0
+  Length + format: 0.601 s, OGG Vorbis, 44.1 kHz, mono, ~96 kbps
+  Why: Cute single small bell ding that decays smoothly to silence, no clipping. Flags: lossy OGG original, delivered UNTRIMMED; short for the ~1 s target; bright bell (~4.4 kHz). 
+  SHA256 (delivered file): 8c0ec0ebd26c2b3f7aedaf91cb4fbfe7944068570ca30cd800293af159483b40
+
+timesup-night.mp3 ← FILE: timesup-night.wav
+  Page URL: https://freesound.org/people/LilMati/sounds/523553/
+  Direct download URL: https://freesound.org/people/LilMati/sounds/523553/download/  (needs a signed-in Freesound account)
+  Licence: Exact wording on the Freesound sound page: "Creative Commons 0" / "You can copy, modify, distribute and perform the sound, even for commercial purposes, all without the need of asking permission to the author." Licence page: http://creativecommons.org/publicdomain/zero/1.0/ . CC deed wording: "The person who associated a work with this deed has dedicated the work to the public domain by waiving all of his or her rights to the work worldwide under copyright law, including all related and neighboring rights, to the extent allowed by law." No credit required; credit line given anyway.
+  Credit: "TV Shutdown" by LilMati (Freesound 523553), CC0 1.0
+  Length + format: 1.176 s, WAV PCM 16-bit, 44.1 kHz, stereo
+  Why: Descending sweep (from ~4.8 kHz down to ~100-160 Hz over ~0.6 s), a CRT-style power-down: reads as a sign powering down. Length right for ~1.2 s. Flags: no distinct click; the last ~0.4 s is very quiet (~-75 dB, low-level noise, not digital silence, so not trimmed); it is a TV, not a neon sign. NOTE: the WAV's own embedded metadata tag says 'CREATIVE COMMONS ATTRIBUTION LICENSE', but the Freesound page for 523553 shows Creative Commons 0. I go by the Freesound page. Unchanged.
+  SHA256 (delivered file): f2e9ac5bccb623abe4ffd54781522a7ef3cd7360117015215ba3c5130d73db0e

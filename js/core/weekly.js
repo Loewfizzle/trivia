@@ -43,11 +43,11 @@ export const MEASURE = Object.freeze({
   glow: s => Math.floor(s / 1e7),   // (GLOW WORDS DAILY A — its POINTS: js/games/glow/rules.js#glowScore)
 });
 // ---- THE PAIR's WEEKLY RULE (GLOW WORDS DAILY A — the owner, Dec 8): GLOW WORDS + COAST CLEAR share one slot (THE PAIR SCHEDULE — 3 or 4 days a week
-//      each), so each averages its BEST 3 days, ranked from 2 days played; every other daily keeps 5 / 3. COAST CLEAR's turns from PAIR_FROM — the first
-//      week (its Monday on or after GLOW WORDS' go-live: its row's `liveFrom`) — every week before it keeps 5 / 3, exactly as it was. No go-live yet = none.
+//      each), so each averages its BEST 3 days, ranked from 2 days played; every other daily keeps 5 / 3. COAST CLEAR's turns from PAIR_FROM — the week
+//      OF GLOW WORDS' go-live (its row's `liveFrom` — DAILY B, the owner Dec 9: "best 3 from this week"; DAILY A had the Monday after) — every week
+//      before it keeps 5 / 3, exactly as it was. No go-live = none.
 export const PAIR_DAYS = Object.freeze({ best: 3, rank: 2 });
-const weekOnOrAfter = day => { const wk = weekOfDay(day); return wk.slice(1) === day.slice(1) ? wk : weekBack(wk, -1); };
-export const pairFrom = (row = DAILIES.find(d => d.id === 'glow')) => (row && /^d\d{8}$/.test(String(row.liveFrom || '')) ? weekOnOrAfter(String(row.liveFrom)) : null);
+export const pairFrom = (row = DAILIES.find(d => d.id === 'glow')) => (row && /^d\d{8}$/.test(String(row.liveFrom || '')) ? weekOfDay(String(row.liveFrom)) : null);
 export const PAIR_FROM = pairFrom();
 /** one daily's week rule → { best: the days averaged, rank: the days to be ranked } */
 export function weekRule(game, wk, from = PAIR_FROM) {

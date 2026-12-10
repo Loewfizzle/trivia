@@ -23,5 +23,6 @@ test('THE CREDITS (F5C): FREEFALL\'s group names every asset it SHIPS (the sound
   const c = readFileSync(new URL('../js/ui/credits.js', import.meta.url), 'utf8'), ff = c.split('\n').filter(l => l.includes("game: 'freefall'")).join('\n');
   for (const who of ['joesh2', 'Sadiquecat', 'Za-Games', 'DaUik', 'Aurelon', 'egomassive', 'Kenney', 'SergeyIonov', 'Sheyvan', 'LilMati', 'kyles', 'Nox_Sound', 'JelleGeus', 'Particle Pack', 'Ground 055 S', 'Grok Imagine', 'JAYWALK']) assert.ok(ff.includes(who), `${who} credited`);
   assert.ok(!/Water 001|3DTextures/i.test(ff), 'Water 001 no longer ships: not credited');
-  assert.ok(c.includes('for (const c of CREDITS) { if (c.game && !isPlayable(c.game)) continue;'), 'a hidden game\'s group stays off the public sheet');
+  // (GLOW WORDS DAILY B: the filter = shownFor — isPlayable, or a DAILY-ONLY game once its daily is live)
+  assert.ok(c.includes('for (const c of CREDITS) { if (c.game && !shownFor(c.game)) continue;') && /shownFor = \(id, day = streakDay\(Date\.now\(\)\)\) => isPlayable\(id\) \|\|/.test(c), 'a hidden game\'s group stays off the public sheet');
 });

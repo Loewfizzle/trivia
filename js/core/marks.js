@@ -88,6 +88,13 @@ export const MARKS = {
     { d: 'M38 75 A12 12 0 1 1 62 75 A12 12 0 1 1 38 75', col: '#fff0e0', o: '#f0453c' },
     { d: 'M4 62 A46 14 0 0 0 25 74.4 M75 74.4 A46 14 0 0 0 96 62', col: '#c35bff' },
   ] },
+  // GLOW WORDS (DAILY B — the owner's approved mockup, Dec 9): a 2 × 2 of rounded tiles (dark glass by night, cream by day — `day` = its day ink),
+  // the swipe bending through three of them (top-left → bottom-left → bottom-right) + its end dot, in the pair's green; no letters
+  glow: { blade: 'GLOW WORDS', w: 6, tubes: [
+    { d: 'M19 12 H39 Q46 12 46 19 V39 Q46 46 39 46 H19 Q12 46 12 39 V19 Q12 12 19 12 Z M61 12 H81 Q88 12 88 19 V39 Q88 46 81 46 H61 Q54 46 54 39 V19 Q54 12 61 12 Z M19 54 H39 Q46 54 46 61 V81 Q46 88 39 88 H19 Q12 88 12 81 V61 Q12 54 19 54 Z M61 54 H81 Q88 54 88 61 V81 Q88 88 81 88 H61 Q54 88 54 81 V61 Q54 54 61 54 Z', col: '#b4c2dc', day: '#6a7d9c', w: 4.5 },
+    { d: 'M29 29 V71 H66', col: '#9cff7a', day: '#2e9a2a' },
+    { d: 'M66 71 A5 5 0 1 0 76 71 A5 5 0 1 0 66 71', col: '#9cff7a', day: '#2e9a2a' },
+  ] },
   // SIDEWAYS (P4D — THE NEON MARK = CHEVRONS, the owner's pick; BACKFIRE (P4A's car + flame) retired): the game's own corner sign — a WHITE
   // plate (#fff4ea) with three RED chevrons (#ff2a3a) on a grey post. The owner's tubes exactly (w 6, the post 5): the plate centred on the
   // box's middle (8 … 92 × 30 … 70), the post below it to 92 — every tube with its width inside the 0 … 100 box, nothing clipped.

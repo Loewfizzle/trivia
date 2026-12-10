@@ -4,6 +4,8 @@
 import { h } from './dom.js';
 import { openSheet } from './sheet.js';
 import { isPlayable } from '../config.js';
+import { dailyRow, rowOpenOn } from '../core/daily.js';
+import { streakDay } from '../core/streak.js';
 
 // C4c — the harvest display's 3D model (art/models/harvest/credits.txt). Its licence (Tencent Hunyuan 3D 2.1 Community License) asks
 // AI-generated content shown publicly to be identified as AI-generated, and does not cover the EU, the UK + South Korea.
@@ -263,16 +265,26 @@ export const CREDITS = [
   { group: 'THE TYPE', title: 'Orbitron', by: 'Matt McInerney', licence: 'SIL Open Font License 1.1', link: 'https://fonts.google.com/specimen/Orbitron' },
   { group: 'THE TYPE', title: 'Chakra Petch', by: 'Cadson Demak', licence: 'SIL Open Font License 1.1', link: 'https://fonts.google.com/specimen/Chakra+Petch' },
   { group: 'THE TYPE', title: 'JetBrains Mono', by: 'JetBrains', licence: 'SIL Open Font License 1.1', link: 'https://fonts.google.com/specimen/JetBrains+Mono' },
-  // GLOW WORDS DAILY A — the word list (api/_lib/glow-words.js, built by scripts/glow-words.mjs from npm wordlist-english). Hidden with its daily
-  //  (`game` + isPlayable): DAILY B shows it when GLOW WORDS goes live (a DAILIES row is never `playable` — the filter must learn a live daily)
+  // GLOW WORDS (DAILY A — the word list: api/_lib/glow-words.js, scripts/glow-words.mjs from npm wordlist-english · DAILY B — Grok's kit: the
+  //  fonts, the textures, the sounds — scripts/build-glow-assets.py; every line from Downloads/grok/word-hunt/notes.txt). Shown once the daily is
+  //  LIVE (`game` — a DAILIES row: its go-live day reached, config.js liveFrom / on — DAILY B taught the filter a live daily)
   { game: 'glow', group: 'GLOW WORDS', title: 'The word list — SCOWL (Spell Checker Oriented Word Lists), sizes 10–50, American', by: 'Kevin Atkinson et al. (wordlist.aspell.net), via wordlist-english by Jackson Ray Hamilton — minus a blocklist', licence: 'Copyright 2000–2016 by Kevin Atkinson; use, copy, modify, distribute and sell permitted with this notice (the SCOWL copyright + permission notice; Moby Words II: public domain)', link: 'http://wordlist.aspell.net/' },
+  { game: 'glow', group: 'GLOW WORDS', title: 'The neon letters — Tilt Neon', by: 'Copyright 2019 The Tilt Project Authors (github.com/googlefonts/Tilt-Fonts) — Andy Clymer; subset', licence: 'SIL Open Font License 1.1', link: 'https://fonts.google.com/specimen/Tilt+Neon' },
+  { game: 'glow', group: 'GLOW WORDS', title: 'The tile letters — Bungee', by: 'Copyright 2023 The Bungee Project Authors (github.com/djrrb/Bungee) — David Jonathan Ross; subset', licence: 'SIL Open Font License 1.1', link: 'https://fonts.google.com/specimen/Bungee' },
+  { game: 'glow', group: 'GLOW WORDS', title: 'The table, the tiles, the wall — Wood 021 · Marble 015 · Concrete 043 A', by: 'ambientCG (ambientcg.com) — washed pale, brightened, darkened', licence: 'CC0 1.0', link: 'https://ambientcg.com/' },
+  { game: 'glow', group: 'GLOW WORDS', title: 'The tile notes, the chimes, the buzz', by: '"Kalimba C3" by dvdfu (freesound.org/s/536549) · "Pluck 1-C" by CAT-FOX_ALEX (freesound.org/s/847305) · "UI Toast Notification" (freesound.org/s/878254) + "Cartoon Wink Sparkle" (freesound.org/s/880770) by Qvantor · "TLbuzz2.wav" by NoiseNoir (freesound.org/s/400422) — levelled, the buzz faded', licence: 'CC0 1.0', link: 'https://freesound.org/' },
+  { game: 'glow', group: 'GLOW WORDS', title: 'The tap, the knock, the tick, time’s up', by: '"Mug_Tap.wav" by BaggoNotes (freesound.org/s/704260) · "thunk!.wav" by Reitanna (freesound.org/s/252265) · "SFX Ambiance: Clock Tick" by trullilulli (freesound.org/s/422642) · "SingleDing" by NoisyRedFox (freesound.org/s/759839) · "TV Shutdown" by LilMati (freesound.org/s/523553) — levelled', licence: 'CC0 1.0', link: 'https://freesound.org/' },
 ];
+
+/** a `game` credit shows where that game is PLAYABLE — or, a DAILY-ONLY game (config.js#DAILIES), once its daily is LIVE: its own switch or its go-live day
+ *  reached (core/daily.js#rowOpenOn — the go-live in code; GLOW WORDS DAILY B) */
+export const shownFor = (id, day = streakDay(Date.now())) => isPlayable(id) || (!!dailyRow(id) && dailyRow(id).daily === true && rowOpenOn(dailyRow(id), null, day));
 
 let sheet = null;
 export function openCredits() {
   closeCredits();
   const groups = [];
-  for (const c of CREDITS) { if (c.game && !isPlayable(c.game)) continue; let g = groups.find(x => x.name === c.group); if (!g) groups.push(g = { name: c.group, items: [] }); g.items.push(c); }
+  for (const c of CREDITS) { if (c.game && !shownFor(c.game)) continue; let g = groups.find(x => x.name === c.group); if (!g) groups.push(g = { name: c.group, items: [] }); g.items.push(c); }
   const body = h('div.cr-body', ...groups.map(g => h('section.cr-group', h('h3.cr-head', g.name), ...g.items.map(c =>
     h('div.cr-item', h('b.cr-title', c.link ? h('a', { href: c.link, target: '_blank', rel: 'noopener' }, c.title) : c.title), h('span.cr-by', c.by), h('span.cr-lic', c.licence))))));
   sheet = openSheet({ title: 'CREDITS', kicker: 'NEON SPEAKEASY', cls: 'cr-sheet', body, onClose: () => { sheet = null; } });   // (SHELL 2.0 A: THE SHEET)

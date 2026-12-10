@@ -206,6 +206,8 @@ export function ticketState(today, d, { lineOf = (id, v) => String(v), done = fa
     const closed = (T.tries || []).filter(x => !x.open), left = Math.max(0, Number(T.left ?? d.tries) || 0);
     if (!closed.length && !(T.tries || []).some(x => x.open)) return before('waiting');
     const open = (T.tries || []).some(x => x.open);
+    // (GLOW WORDS DAILY B — a ONE-try daily with its run in flight (its clock still running on the server): IN PROGRESS · RESUME — back in at once)
+    if (Number(d.tries) === 1 && open && !closed.length) return before('progress');
     if (closed.length && mine != null && !open && (left === 0 || (done && !d.allDay))) return { st: 'done', result: lineOf(id, mine), line: doneLine(), act: null };
     const last = closed.length ? closed[closed.length - 1] : null;
     const bs = B && B.best ? B.best.s : mine;

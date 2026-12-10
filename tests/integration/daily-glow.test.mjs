@@ -1,8 +1,9 @@
 // GLOW WORDS DAILY A — THE RUN PATH on the emulators (/api, no browser; docs/glow.md "THE RUN PATH"): a full run (the grid + the fingerprints at
 // START, the words on the proof node, FINISH → THE JUDGE, finishRun's numbers, DAILY BEST, the cards) · a 2nd run refused · a refresh RESUMES ·
 // a forged word / an illegal path / a repeat / a late or early chunk / a blocklisted word never score · THE DROPPED SIGNAL · THE HOLD + RELEASE ·
-// THE ROOM WINS · an abandoned run at `today` + at THE DAY'S CLOSE · THE PRUNE · THE PAIR SCHEDULE (off by default; on → one of the pair a day).
-//   cd tests/integration && node --test daily-glow.test.mjs        (the emulators running — its OWN file: it opens the OFF row)
+// THE ROOM WINS · an abandoned run at `today` + at THE DAY'S CLOSE · THE PRUNE · THE PAIR SCHEDULE (DAILY B — the live truth: GLOW WORDS live by its
+// own go-live in code, Thu Dec 10 → one of the pair a day; the 4 am edge; a deploy after 4 am on the day).
+//   cd tests/integration && node --test daily-glow.test.mjs        (the emulators running)
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
@@ -10,8 +11,8 @@ process.env.MATCH_GAP_MS = '20000';
 process.env.ADMIN_PIDS = '';
 process.env.BOARD_MIN_MATCHES = '1';
 process.env.DAILY_TEST = '1';
-process.env.DAILY_SECRET = 'glow-daily-test-grid-4';   // (the day's grid pinned: Dec 15's holds 107 words + an 8-letter one — THE LONG WORD, THE HOLD)
-process.env.DAILY_TEST_OFF = 'glow';                  // (GLOW WORDS' row ships OFF — opened here only, on the emulators)
+process.env.DAILY_SECRET = 'glow-daily-test-grid-21';   // (the day's grid pinned: Dec 15's holds 123 words + four 8+ letter ones — THE LONG WORD, THE HOLD; DAILY B re-pinned it: the two-tier blocklist re-rolls less)
+delete process.env.DAILY_TEST_OFF;                    // (DAILY B: GLOW WORDS is live by its own liveFrom — config.js — never an emulator opener)
 
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -78,7 +79,7 @@ test('A FULL RUN: START = the grid + the fingerprints + the clock; the words up;
   const again = await D('gl-ann', { action: 'finish', game: 'glow' }, s.run.go + 95_000);
   assert.equal(again.score, f.score, 'a finish sent again: the same answer');
   const td = await D('gl-ann', { action: 'today' }, s.run.go + 96_000);
-  assert.equal(td.mine.glow, f.score); assert.ok(td.dailies.some(d => d.id === 'glow' && d.tries === 1)); assert.equal(td.pair, undefined, 'THE PAIR off');
+  assert.equal(td.mine.glow, f.score); assert.ok(td.dailies.some(d => d.id === 'glow' && d.tries === 1)); assert.equal(td.pair, 1, 'THE PAIR live (GLOW WORDS live from Thu Dec 10 — its liveFrom)');
   const en = await D('gl-ann', { action: 'ended', game: 'glow' }, s.run.go + 97_000);
   assert.equal(en.run.best.p, pts); assert.equal(en.run.words.length, 15); assert.ok(!JSON.stringify(en.run.s).includes(run[0].w), 'the share inputs: no word');
 });
@@ -208,28 +209,34 @@ test('THE PRUNE: the proof nodes past 7 days go (the run + the day stay), once',
   assert.equal(await GLOW_DAILY.prune({ day, back: 9 }), 0, 'once');
 });
 
-test('THE PAIR SCHEDULE: off → nothing changes (COAST CLEAR every day); live → Tue · Thu · Sat GLOW WORDS, the others COAST CLEAR, the same count; the 4 am edge', async () => {
-  const tue = NOW, wed = NOW + DAY;
-  clearSwitchCache(); await openDailies(tue);
-  assert.equal(pairLiveOn(streakDay(tue)), false, 'DAILY_TEST_OFF opens GLOW WORDS here — never THE PAIR');
-  assert.ok(liveFor(streakDay(tue)).includes('coastclear') && liveFor(streakDay(tue)).includes('glow'));
-  // GLOW WORDS goes live (THE SCHEDULED GO-LIVE from an earlier day) → THE PAIR is on
-  await ref('progress/dlive/glow').set({ from: dayOf(dayNum(streakDay(tue)) - 1), at: tue, by: 'test' });
-  clearSwitchCache(); await openDailies(tue);
+test('THE PAIR SCHEDULE (DAILY B — LIVE): GLOW WORDS from Thu Dec 10 by its own liveFrom → Tue · Thu · Sat GLOW WORDS, the others COAST CLEAR, the same count; the 4 am edge; a deploy after 4 am', async () => {
+  const at = (d, hm) => Date.parse(`2026-12-${d}T${hm}:00-05:00`);   // (Eastern, December)
   const set = t => liveFor(streakDay(t));
-  assert.equal(pairLiveOn(streakDay(tue)), true);
-  assert.ok(set(tue).includes('glow') && !set(tue).includes('coastclear'), `Tuesday: ${set(tue)}`);
-  assert.ok(set(wed).includes('coastclear') && !set(wed).includes('glow'), `Wednesday: ${set(wed)}`);
-  for (let i = 0; i < 7; i++) assert.equal(set(tue + i * DAY).length, set(tue).length, 'the day\'s count never changes');
-  // the 4 am edge: 3:59 am Wednesday is still Tuesday's day (GLOW WORDS), 4:00 is Wednesday's (COAST CLEAR) — 8:59 / 9:00 UTC in December
-  const edge = Date.UTC(2026, 11, 16, 9, 0, 0);
+  clearSwitchCache(); await openDailies(at('09', '12:00'));
+  // BEFORE the go-live (Wed Dec 9): COAST CLEAR every day, GLOW WORDS not in the set, THE PAIR off
+  assert.equal(pairLiveOn('d20261209'), false, 'Wed Dec 9: before the go-live');
+  assert.ok(set(at('09', '12:00')).includes('coastclear') && !set(at('09', '12:00')).includes('glow'), `Dec 9: ${set(at('09', '12:00'))}`);
+  // THE 4 AM EDGE on the go-live day: 3:59 am Thursday is still Wednesday's day (COAST CLEAR), 4:00 is Thursday's — GLOW WORDS
+  clearSwitchCache(); await openDailies(at('10', '03:59'));
+  assert.ok(set(at('10', '03:59')).includes('coastclear') && !set(at('10', '03:59')).includes('glow'), `3:59 am Thu: ${set(at('10', '03:59'))}`);
+  clearSwitchCache(); await openDailies(at('10', '04:00'));
+  assert.equal(pairLiveOn('d20261210'), true);
+  assert.ok(set(at('10', '04:00')).includes('glow') && !set(at('10', '04:00')).includes('coastclear'), `4:00 am Thu: ${set(at('10', '04:00'))}`);
+  // A DEPLOY AFTER 4 AM THURSDAY (the server first asked at noon): still a GLOW WORDS day — liveFrom is the day's line, never the next 4 am
+  clearSwitchCache(); await openDailies(at('10', '12:00'));
+  assert.ok(set(at('10', '12:00')).includes('glow') && !set(at('10', '12:00')).includes('coastclear'), `noon Thu: ${set(at('10', '12:00'))}`);
+  // Friday = COAST CLEAR · the next 7 days: exactly one of the pair, the day's count never changes
+  assert.ok(set(at('11', '12:00')).includes('coastclear') && !set(at('11', '12:00')).includes('glow'), 'Fri Dec 11 = COAST CLEAR');
+  const n0 = set(at('10', '12:00')).length;
+  for (let i = 0; i < 7; i++) { const s7 = set(at('10', '12:00') + i * DAY); assert.equal(s7.length, n0, 'the day\'s count never changes'); assert.equal(s7.includes('glow') + s7.includes('coastclear'), 1); }
+  // the 4 am edge a week on: 3:59 am Wednesday Dec 16 is still Tuesday's (GLOW WORDS), 4:00 is Wednesday's (COAST CLEAR)
+  const edge = Date.UTC(2026, 11, 16, 9, 0, 0), tue = NOW, wed = NOW + DAY;
   assert.ok(set(edge - 60e3).includes('glow') && set(edge).includes('coastclear'));
+  clearSwitchCache(); await openDailies(tue);
   await ensure('gl-jo', 'JO');
   const td = await D('gl-jo', { action: 'today' }, wed);
   assert.deepEqual(td.dailies.map(d => d.id).filter(id => id === 'glow' || id === 'coastclear'), ['coastclear']); assert.equal(td.pair, 1);
   await rejects(D('gl-jo', { action: 'start', game: 'glow' }, wed), 404, 'no_daily');
   const tdT = await D('gl-jo', { action: 'today' }, tue + 7 * DAY);
   assert.deepEqual(tdT.dailies.map(d => d.id).filter(id => id === 'glow' || id === 'coastclear'), ['glow']);
-  await ref('progress/dlive/glow').remove(); clearSwitchCache(); await openDailies(tue);
-  assert.equal(pairLiveOn(streakDay(wed)), false, 'the schedule removed: THE PAIR off again');
 });

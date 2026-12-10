@@ -176,7 +176,12 @@ export function liveFor(day) {
 /** GLOW WORDS DAILY A — is THE PAIR live on `day`? Every row with `days` registered AND in the set by its OWN go-live (its switch / THE SCHEDULED
  *  GO-LIVE / its liveFrom — never DAILY_TEST_OFF's emulator opener: a test of one paired daily keeps both every day). Until GLOW WORDS goes live
  *  this is false: COAST CLEAR runs every day, exactly as before. (call after openDailies) */
+/** GLOW WORDS DAILY B — THE PAIR OFF FOR A TEST (DAILY_TEST=1 + DAILY_TEST_PAIR=off — testingEnv: never on Vercel): both halves of the pair every
+ *  day, so a browser test of COAST CLEAR or GLOW WORDS plays on ANY date (TESTS ARE NEVER DATE-BOUND — the pair would otherwise refuse the other
+ *  half 3 or 4 days a week). The /api suites test the real schedule (they never set it). */
+const pairTestOff = () => testing() && process.env.DAILY_TEST_PAIR === 'off';
 export function pairLiveOn(day) {
+  if (pairTestOff()) return false;
   const rows = dailyRows().filter(r => Array.isArray(r.days) && r.days.length);
   return rows.length > 1 && rows.every(r => !!dailyOf(r.id) && rowOpenOn(r, lastSched[r.id], day));
 }

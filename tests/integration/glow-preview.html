@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GLOW WORDS — preview</title>
+<link rel="icon" href="data:,">
+<!-- GLOW WORDS DAILY B — THE PLAY SCREEN without Firebase or /api: the REAL js/games/glow/daily-run.js (welcome · rules card · the run · the end
+     card) through an import map (glow-fake-firebase.js hears the word chunks; fake-daily-api.js), its judge = THE SERVER's OWN PURE CODE in the
+     page (api/_lib/glow.js + glow-run.js through serve.mjs's /__dev/api-lib/ door) on a FIXED TEST GRID — never the real day's. Nothing counts.
+       ?look=night | day           the look (default night)
+       &view=welcome               the welcome (default) — &visits=0..3: the visits before this one (0 → THE RULES CARD first; 3 → PLAY + "?")
+       &view=run                   START at once → the 3 · 2 · 1 → the run (&found=N: N real words found at once · &left=S: S seconds left ·
+                                   &mid=1: a swipe held mid-word · &moment=good | long | bad | again: one more swipe's moment, then held still)
+       &view=end                   the run, &found=N words, then FINISH → the END CARD = the local judge's verdict (&held=1: THE HOLD's line)
+       &grid=<seed>                the test grid's seed (default 1215)
+     Ben's phone (the Beelink's plain server): http://192.168.1.187:5190/tests/integration/glow-preview.html?view=run&found=9&mid=1 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/screens.css">
+<link rel="stylesheet" href="/css/daily.css">
+<script type="importmap">{ "imports": { "/js/firebase.js": "/tests/integration/glow-fake-firebase.js", "/js/profile/api.js": "/tests/integration/fake-daily-api.js" } }</script>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #04050f; }</style>
+</head>
+<body>
+<div class="dy-overlay dy-run" id="run" style="position:fixed;inset:0">
+  <div class="screen screen-in dy-stage" id="stage"></div>
+  <button class="dy-back" aria-label="Back to the dailies" type="button"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+</div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+document.body.dataset.look = q.get('look') === 'day' ? 'day' : 'night';
+globalThis.__glowPreview = true;
+const view = q.get('view') || 'welcome';
+try { localStorage.setItem('gl:visits', String(Number(q.get('visits') || (view === 'welcome' ? 0 : 3)))); } catch { /* fine */ }
+const G = await import('/__dev/api-lib/glow.js'), P = await import('/__dev/api-lib/glow-run.js');
+const { fingerprint, unpackChunk } = await import('/js/games/glow/rules.js');
+const M = await import('/js/games/glow/daily-run.js');
+// ---- THE LOCAL JUDGE (the server's pure code): a fixed test grid, one run, the chunks the screen really sends
+const seed = Number(q.get('grid') || 1215), D = { ...G.buildDay(seed), salt: 'preview' }, words = G.solve(D.g);
+const fps = [...words.keys()].map(w => fingerprint(D.salt, w)).sort();
+let rec = null, node = null, offset = 0;
+window.__clock = () => Date.now() + offset;
+const day = 'd20261210';
+window.__gwSet = (path, v) => {
+  if (!node || !path) return;
+  const m = /\/c\/(\d+)$/.exec(path);
+  if (m && !node.c[m[1]] && !node.e) node.c[m[1]] = { s: v.s, at: window.__clock() };
+  if (/\/e$/.test(path) && !node.e) node.e = window.__clock();
+};
+const judge = {
+  kind: 'api', game: 'glow',
+  async start() {
+    const now = window.__clock(), o = P.openTry(rec, { uid: 'me', now, startedAt: now });
+    rec = o.record; node = { go: o.go, z: o.z, c: {} };
+    return { day, now, run: { grid: D.g, salt: D.salt, fp: fps, go: o.go, z: o.z, dur: 80000, path: 'dly/glow/preview/w/me', k: 0, max: 12, words: [] } };
+  },
+  async finish() {
+    const t = P.openOf(rec), now = window.__clock();
+    const res = P.scoreRun({ day: D, go: t.go, z: t.z, node });
+    if (q.get('held') === '1') Object.assign(res, { hh: 1, hy: 'rate' });
+    rec = P.closeTry(rec, 0, res, { now, why: 'fin' });
+    const s = P.dayScore(rec), held = q.get('held') === '1';
+    return { day, now, score: s, counted: !held, ...(held ? { held: true } : {}), best: { s, day }, newBest: q.get('gold') === '1', first: false, try: { i: 0, ...res }, left: 0 };
+  },
+  pause: async () => ({}),
+};
+const stage = document.getElementById('stage');
+const V = M.createView();
+V.mount(stage, { uid: 'me', game: M.daily.create({ date: day, uid: 'me', now: Date.now() }), players: {}, meta: { status: 'playing' }, judge, onBack() {}, onFinish() {} });
+const wait = (fn, ms = 8000) => new Promise((res, rej) => { const t0 = performance.now(); const tick = () => { const v = fn(); if (v) res(v); else if (performance.now() - t0 > ms) rej(new Error('preview: timed out')); else setTimeout(tick, 40); }; tick(); });
+const ready = () => { document.body.dataset.ready = '1'; };
+(async () => {
+  await wait(() => window.__glowRun && (window.__glowRun.state() === 'welcome' || view !== 'welcome'));
+  if (view === 'welcome') { setTimeout(ready, 1700); return; }
+  await wait(() => window.__glowRun && window.__glowRun.state() === 'welcome');
+  window.__glowRun.go();
+  await wait(() => window.__glowRun.R && window.__glowRun.R());
+  offset = window.__glowRun.R().go - Date.now();   // (the 3 · 2 · 1 skipped: GO is now)
+  await wait(() => window.__glowRun.state() === 'live');
+  // the words: N real ones, short first (a run's start), each through the screen's own swipe → verdict → chunk
+  const list = [...words.entries()].sort((a, b) => a[0].length - b[0].length || (a[0] < b[0] ? -1 : 1));
+  const n = Number(q.get('found') || (view === 'end' ? 14 : 0)), longs = list.filter(([w]) => w.length >= 6), picks = [...list.filter(([w]) => w.length < 6).slice(0, Math.max(0, n - 2)), ...longs.slice(0, Math.min(2, n))];
+  for (const [, path] of picks) { window.__glowRun.trace(path); await new Promise(r => setTimeout(r, 30)); }
+  if (q.get('left')) offset += 80000 - Number(q.get('left')) * 1000;
+  if (view === 'end') { await new Promise(r => setTimeout(r, 400)); window.__glowRun.finish(); await wait(() => window.__glowRun.state() === 'done', 12000); setTimeout(ready, 600); return; }
+  const mo = q.get('moment');
+  if (mo) {
+    const pick = mo === 'long' ? list.find(([w]) => w.length >= 7) : mo === 'bad' ? null : mo === 'again' ? picks[0] : list.find(([w]) => w.length === 4 && !picks.some(p => p[0] === w));
+    const path = mo === 'bad' ? [0, 1, 2] : pick[1];
+    window.__glowRun.trace(path);
+    setTimeout(ready, Number(q.get('at') || 160));
+    return;
+  }
+  // (shots.mjs --cast --js "__gwMoment('long')": one more swipe's moment, filmed — good · long (6+) · huge (8+) · bad · again)
+  window.__gwMoment = kind => {
+    const pick = kind === 'huge' ? list.find(([w]) => w.length >= 8) || list.find(([w]) => w.length >= 7) : kind === 'long' ? list.find(([w]) => w.length >= 6 && !picks.some(p => p[0] === w)) : kind === 'again' ? picks[0] : list.find(([w]) => w.length === 4 && !picks.some(p => p[0] === w));
+    return window.__glowRun.trace(kind === 'bad' ? [0, 1, 2] : pick[1]);
+  };
+  if (q.get('mid') === '1') { const w = list.find(([x]) => x.length >= 5 && !picks.some(p => p[0] === x)); window.__glowRun.board().test.hold(w[1].slice(0, 4)); }
+  setTimeout(ready, 500);
+})().catch(e => { console.error(e); document.body.dataset.ready = 'error'; });
+</script>
+</body>
+</html>

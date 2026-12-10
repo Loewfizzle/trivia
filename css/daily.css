@@ -393,6 +393,9 @@ body[data-look="day"] .dy-overlay { --dy-box-line: #16305c; --dy-box-on: #2f86ff
 .dy-end-body .dy-endscr * { animation: none !important; }
 .dy-end-body .cc-end.dy-endscr { --cc-mini: clamp(15px, calc((min(100vw, 460px) - 72px) / 9), 24px); }
 .dy-end-drop { display: block; width: min(100%, 420px); height: auto; margin: 0 auto; border-radius: 14px; }
+/* (GLOW WORDS DAILY B — TAP A TICKET: the card + your counted words under it, as the server judged them) */
+.dy-end-words { max-width: 420px; margin: 12px auto 0; font: 700 14px/1.6 var(--font-ui); letter-spacing: 0.06em; text-align: center; color: var(--text); overflow-wrap: anywhere; }
+body[data-look="day"] .dy-end-words { color: #16305c; }
 
 /* ---- DAILY B — JAYWALK's DAILY RUN (js/games/jaywalk/daily-run.js): the real game's view (J3: no STOP) + the END CARD over the resting scene (the
    game's own dark end-screen ground in both looks — css/jaywalk.css .jw-final). The ticket's ink (--tk — HIGH RISE DAILY B: JAYWALK's RED, HIGH

@@ -21,7 +21,7 @@ function markArt(key) {
   //  outline under that tube: the game list's rule, ui/mark-svg.js)
   const own = M.tubes.some(t => t.o), wOf = t => Math.round((t.w || M.w || 7) * 0.243 * 100) / 100;
   const paths = M.tubes.map(t => (t.o ? `<path class="mo" d="${scaleD(t.d, 0.24)}" style="--md:${t.o};--msw:${Math.round(((t.w || M.w || 7) + 5) * 0.243 * 100) / 100}"/>` : '')
-    + `<path d="${scaleD(t.d, 0.24)}" style="--mc:${t.col};--md:${own ? t.col : markDay(t.col)}${t.w ? `;--msw:${wOf(t)}` : ''}"/>`).join('');
+    + `<path d="${scaleD(t.d, 0.24)}" style="--mc:${t.col};--md:${t.day || (own ? t.col : markDay(t.col))}${t.w ? `;--msw:${wOf(t)}` : ''}"/>`).join('');   // (GLOW WORDS DAILY B: a tube's own `day` ink)
   return `<svg viewBox="0 0 24 24" aria-hidden="true" class="mk-svg" style="--msw:${sw}"><g class="mk">${paths}</g><g class="c">${paths}</g></svg>`;
 }
 /** a ticket's art by its key (config.js#DAILIES `ticket`): THE PASSWORD's door + keyhole · COAST CLEAR's lighthouse + beam · THE DROP's prism ·
@@ -38,6 +38,7 @@ export const TICKET_ART = {
   jaywalk: markArt('jaywalk'),
   highrise: markArt('highrise'),
   freefall: markArt('freefall'),   // (FREEFALL DAILY B — the ball ablaze through the ring floor: FREEFALL's neon mark D)
+  glow: markArt('glow'),           // (GLOW WORDS DAILY B — the 2 × 2 tiles + the swipe: GLOW WORDS' mark, the pair's green)
 };
 /** THE DROP B — each ticket's INK by its key (the edge, the punched holes, the stub's art, the ADMITTED stamp, its SWEEP segment, its BIG FIVE
  *  name) — night · day; a key not here = the house pink. `stamp` = the stamp's own ink when it differs from the ticket's (night); `stampDay` =

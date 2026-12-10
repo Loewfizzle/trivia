@@ -8,7 +8,8 @@
 //   DECODE AT UNLOCK: once the audio unlocks every game's buffers decode at once (ONE module-level unlock hook), so a first sound never waits.
 // (THE GARDEN PARTY PASS — HEAR THE HARBOR: the music off is 'playback' too now, so the effects sound with the ring / silent switch on; ALL OFF = none.)
 //   const s = createDailySfx({ dir: URL, sounds: { name: [file, gain, gap ms, offset s?, dur s?] } })
-//   s.play(name, { gain }) → bool · s.bytes() → Promise (fetch every file now — no AudioContext needed) · s.played() → [{ name, at }] (the test hook)
+//   s.play(name, { gain, rate, shape }) → bool (GLOW WORDS DAILY B: `rate` = the playback rate — a note pitched up a scale; `shape(g, src, ctx, t0)`
+//   = an envelope on the sound's own gain — the short-out's flicker) · s.bytes() → Promise (fetch every file now — no AudioContext needed) · s.played() → [{ name, at }] (the test hook)
 import { getContext, getSfxBus, isUnlocked, audioUnlocked, onUnlock } from '../audio/engine.js';
 
 export const CATCH_MS = 400;
@@ -46,7 +47,7 @@ export function createDailySfx({ dir, sounds }) {
     bufs.set(file, p);
     return p;
   }
-  function start(name, gain) {
+  function start(name, gain, rate = 1, shape = null) {
     const [file, g0, , offset = 0, dur = 0] = sounds[name];
     const ctx = getContext(), bus = getSfxBus();
     const play = b => {
@@ -54,6 +55,8 @@ export function createDailySfx({ dir, sounds }) {
       const s = ctx.createBufferSource(), g = ctx.createGain();
       s.buffer = b;
       g.gain.value = g0 * gain;
+      if (rate !== 1 && s.playbackRate) s.playbackRate.value = rate;
+      if (shape) { try { shape(g, s, ctx, ctx.currentTime); } catch { /* the sound plays flat */ } }
       s.connect(g); g.connect(bus || ctx.destination);
       if (dur) s.start(0, offset, dur); else s.start(0, offset);
       log.push({ name, at: Math.round(performance.now()) }); if (log.length > 60) log.shift();
@@ -66,11 +69,11 @@ export function createDailySfx({ dir, sounds }) {
     const ctx = getContext();
     if (!held || !ctx || !isUnlocked() || !audioUnlocked()) return;   // (CITY PART 1 — SILENT WITH MUSIC OFF, THE SWEEP: an effect asks isUnlocked() — THE ONE GATE (engine.js), never the context's state)
     const h0 = held; held = null;
-    if (performance.now() - h0.at <= CATCH_MS) start(h0.name, h0.gain);
+    if (performance.now() - h0.at <= CATCH_MS) start(h0.name, h0.gain, h0.rate, h0.shape);
   }
-  function hold(name, gain) {
+  function hold(name, gain, rate, shape) {
     const at = performance.now();
-    held = { name, gain, at };
+    held = { name, gain, rate, shape, at };
     hookUnlock();
     try { const ctx = getContext(); if (ctx) ctx.addEventListener('statechange', go, { once: true }); } catch { /* old Safari */ }
     for (const ms of [40, 120, 220, 320]) setTimeout(go, ms);
@@ -86,15 +89,15 @@ export function createDailySfx({ dir, sounds }) {
     /** fetch every file's bytes now (the mount) + decode them all the moment the audio unlocks */
     bytes() { decodeOnUnlock = true; hookUnlock(); try { if (isUnlocked()) for (const f of files) buffer(f); } catch { /* fine */ } return Promise.all(files.map(fetchBytes)); },
     /** play one (never throws) */
-    play(name, { gain = 1 } = {}) {
+    play(name, { gain = 1, rate = 1, shape = null } = {}) {
       try {
         const def = sounds[name];
         if (!def) return false;
         const gap = def[2], now = performance.now();
         if (gap && now - (last[name] || 0) < gap) return false;
         last[name] = now;
-        if (!isUnlocked()) return hold(name, gain);
-        start(name, gain);
+        if (!isUnlocked()) return hold(name, gain, rate, shape);
+        start(name, gain, rate, shape);
         return true;
       } catch { return false; }
     },
