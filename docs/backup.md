@@ -37,6 +37,8 @@ in Vercel; the backup uses its OWN token.
 **Every DURABLE node** (`api/_lib/backup.js#DURABLE`): `profiles pstats uids seats progress lb dly results ppriv pkeys pfr flink tags vault`
 (THE CARD LAB's marks = `vault/lab`) `radio` (presets, the crew, the push subscriptions) `city2` (the city's settings, the billboard) `members
 gifts streak gplay pcount pkc pkx audit flags logstats errlog phonelog backups` (the reset's own copies).
+(GLOW WORDS DAILY A, Dec 9: no new top-level node — GLOW WORDS lives under `dly/glow/{day}` (`b` the day's grid, `p` the run, `w` the proof —
+pruned after 7 days) and the REJECTED mark is `dly/{game}/{day}/rj/{pid}`: all DURABLE with `dly`.)
 
 **Left out on purpose:**
 - the LIVE ones (`LIVE`): `rooms` (+ presence under it), `hush`, the per-room top-level nodes `chats fleets glsonar spy hsbet rrp rrsec seal

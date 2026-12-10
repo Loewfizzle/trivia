@@ -2,7 +2,7 @@
 
 Mobile-first multiplayer party games (2–8 players, one phone each). Seventeen games, **SEVEN PLAYABLE**: PRISM DROP, OVERCLOCK, HOLD'EM, JAYWALK, HIGH RISE, FREEFALL, SIDEWAYS
 (`js/config.js` GAMES[].playable is the one switch — ten are FROZEN (`config.js#FROZEN_IDS`, never loaded — docs/cartridge.md "THE FROZEN
-CONTRACT"), code + data + rules kept; JAYWALK live since Nov 17, HIGH RISE since Nov 20, FREEFALL since Nov 28, SIDEWAYS since Dec 6 — each on the city's signs: its doc). Three DAILY-ONLY games (THE PASSWORD, COAST CLEAR + THE DROP — PRISM DROP's, its row OFF) live in `config.js#DAILIES`, never GAMES.
+CONTRACT"), code + data + rules kept; JAYWALK live since Nov 17, HIGH RISE since Nov 20, FREEFALL since Nov 28, SIDEWAYS since Dec 6 — each on the city's signs: its doc). Four DAILY-ONLY games (THE PASSWORD, COAST CLEAR, THE DROP — PRISM DROP's, its row OFF — + GLOW WORDS, OFF) live in `config.js#DAILIES`, never GAMES.
 **CITY 2.0 — THE HARBOR — IS THE ONLY CITY** (City 1.0 deleted Nov 5; its code at the tag `city-1.0-final`). Static site on Vercel
 (**neonspeakeasy.com**) + Firebase Realtime Database + Anonymous Auth + eight Vercel functions in `/api` (profiles, server-checked results +
 HOLD'EM's dealer, THE BOARD, admin, errors, the dailies, the weather, the clock). In code the city is still "the district" (`nd-` prefix,
@@ -158,6 +158,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 
 **The dailies** (→ docs/progression.md, docs/password.md, docs/coastclear.md; the full rule lines: docs/progression.md "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)")
 - A daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess (answers + THE DAILY SECRET only in the database); THIS WEEK + THE CHAMPION · THE GAUNTLET (= `sweep` in code) · THE BIG FIVE → docs/progression.md (moved Dec 9).
+- GLOW WORDS (`glow`, DAILY-ONLY, ships OFF): THE SERVER JUDGES every word; a rude word can never be traced (THE RE-ROLL); THE PAIR SCHEDULE (`days`) only while live → docs/glow.md.
 
 **The games** (read the game's doc before a pass on it; each game's full rule lines: its doc, "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)" + "(moved Dec 9 …)")
 - OVERCLOCK: its timings are the owner's; right / wrong never ✓ / ✕ · PRISM DROP: never "Tetris" / "tetromino" / "T-spin" · HOLD'EM: THE SERVER IS THE DEALER, PLAY CHIPS ONLY.

@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>GLOW WORDS daily — test page</title>
+<!-- GLOW WORDS DAILY A — THE OWNER'S TEST PAGE (plain, owner-facing — DAILY B builds the real screen + the looks; docs/glow.md "THE OWNER'S TEST
+     PAGE"): START (only from the OK of the how-to card — THE RULES CARD's rule: the 80 s clock never runs while a card is up) → the day's grid as
+     16 big tiles, swipe through touching tiles to spell → instant green / red from the day's fingerprints → each word up to the run's proof node
+     as it is found → the 80 s on the SERVER's clock → FINISH (or the clock) → the server's verdict on every word, the score, the DAILY POINTS.
+       ?emu&slot=…   THE REAL PATH (the emulators + `DAILY_TEST=1 DAILY_TEST_OFF=glow node scripts/serve.mjs <port> \-\-emu`): /api/daily start /
+                     finish / today, the words written to dly/glow/{day}/w/{uid}/c/{k} with the database's SERVER timestamps; a refresh RESUMES
+       (no ?emu)     THE LOCAL JUDGE (any static server — the owner's phone link on :5190): the SAME pure server code in the page (api/_lib/glow.js +
+                     glow-run.js through the dev server's /__dev/api-lib/ door) on a fixed TEST grid — never the real day's
+       &grid=N       the local judge's test grid (buildDay(N) — default 1215)      window.__gw = the hook (state, start, ok, trace, finish) -->
+<link rel="stylesheet" href="/css/base.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #06070b; color: #eef; font: 600 15px/1.35 var(--font-ui, system-ui); }
+  body { display: flex; flex-direction: column; min-height: 100dvh; touch-action: pan-x pan-y; -webkit-user-select: none; user-select: none; }
+  .gw-top { flex: none; padding: calc(env(safe-area-inset-top) + 10px) 16px 4px; display: grid; gap: 4px; }
+  .gw-top h1 { margin: 0; font: 900 18px/1.1 var(--font-display, sans-serif); letter-spacing: 0.12em; color: #9cff7a; }
+  .gw-line { margin: 0; color: #c9d4cb; font-size: 14px; }
+  .gw-line b { color: #fff; font-family: var(--font-num, monospace); }
+  .gw-msg { margin: 0; min-height: 20px; color: #d8ffc8; font-size: 14px; }
+  .gw-play { flex: none; display: grid; justify-items: center; gap: 10px; padding: 6px 12px; }
+  .gw-hud { display: flex; gap: 18px; align-items: baseline; font: 900 30px/1 var(--font-num, monospace); }
+  .gw-hud small { font: 700 12px/1 var(--font-ui, sans-serif); letter-spacing: 0.12em; color: #a9b8ad; margin-left: 4px; }
+  .gw-word { min-height: 34px; font: 900 28px/34px var(--font-display, sans-serif); letter-spacing: 0.12em; color: #fff; }
+  .gw-word.is-good { color: #9cff7a; } .gw-word.is-bad { color: #ff6a7a; } .gw-word.is-again { color: #ffd27a; }
+  .gw-board { position: relative; width: min(92vw, 440px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; touch-action: none; }
+  .gw-board.is-hidden .gw-tile { color: transparent; }
+  .gw-tile { display: grid; place-items: center; border-radius: 12px; background: #12161e; border: 2px solid #2b3a30; color: #f2fff0;
+    font: 900 clamp(30px, 10vw, 46px)/1 var(--font-display, sans-serif); }
+  .gw-tile.is-on { background: #1d3a22; border-color: #9cff7a; }
+  .gw-tile small { font-size: 0.62em; }
+  .gw-board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .gw-board polyline { fill: none; stroke: #9cff7a; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+  .gw-foot { flex: none; display: flex; gap: 10px; padding: 10px 0; box-sizing: border-box; width: min(92vw, 440px); margin: 0 auto; }
+  .gw-foot button, .gw-card button { flex: 1; min-height: 48px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.25); background: #161b22; color: #fff;
+    font: 800 15px/1 var(--font-display, sans-serif); letter-spacing: 0.1em; }
+  .gw-foot button.is-main, .gw-card button { background: #9cff7a; color: #062006; border-color: #9cff7a; }
+  .gw-foot button:disabled { opacity: 0.4; }
+  .gw-list { margin: 0; padding: 4px 16px calc(env(safe-area-inset-bottom) + 16px); list-style: none; columns: 2; column-gap: 18px; font: 700 15px/1.5 var(--font-num, monospace); }
+  .gw-list li { break-inside: avoid; }
+  .gw-list .is-ok { color: #9cff7a; } .gw-list .is-no { color: #ff8a96; } .gw-list .is-wait { color: #c9d4cb; }
+  .gw-card { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: rgba(3, 5, 4, 0.86); padding: 20px; }
+  .gw-card[hidden] { display: none; }
+  .gw-card > div { box-sizing: border-box; width: min(92vw, 420px); display: grid; gap: 12px; padding: 20px; border-radius: 14px; background: #10151a; border: 1px solid #2b3a30; }
+  .gw-card h2 { margin: 0; font: 900 18px/1.2 var(--font-display, sans-serif); letter-spacing: 0.1em; color: #9cff7a; }
+  .gw-card p { margin: 0; color: #d6e2d8; }
+</style>
+</head>
+<body>
+<header class="gw-top">
+  <h1>GLOW WORDS DAILY · TEST PAGE</h1>
+  <p class="gw-line" id="gw-mode">…</p>
+  <p class="gw-line" id="gw-day">…</p>
+  <p class="gw-msg" id="gw-msg" role="status"></p>
+</header>
+<section class="gw-play">
+  <div class="gw-hud"><span id="gw-clock">1:20</span><span><span id="gw-pts">0</span><small>POINTS</small></span><span><span id="gw-n">0</span><small>WORDS</small></span></div>
+  <div class="gw-word" id="gw-word" aria-live="polite"></div>
+  <div class="gw-board is-hidden" id="gw-board" aria-label="The grid"></div>
+</section>
+<footer class="gw-foot">
+  <button type="button" class="is-main" id="gw-start">START</button>
+  <button type="button" id="gw-finish" disabled>FINISH</button>
+</footer>
+<ul class="gw-list" id="gw-list"></ul>
+<div class="gw-card" id="gw-card" hidden><div>
+  <h2>HOW TO PLAY</h2>
+  <p>Swipe through touching letters (sideways and diagonally too) to spell words of 3 letters or more. A letter only once in a word.</p>
+  <p>80 seconds. Longer words score more: 3–4 letters 1 · 5 → 2 · 6 → 3 · 7 → 5 · 8+ → 11. QU is one tile.</p>
+  <p>The clock starts when you tap OK.</p>
+  <button type="button" id="gw-ok">OK</button>
+</div></div>
+<script type="module">
+import { TILES, touches, spell, ptsFor, fingerprint, packWord, glowParts, RUN_MS, CHUNK_MAX, tileText } from '/js/games/glow/rules.js';
+import { dailyPoints } from '/js/core/daily-points.js';
+
+const q = new URLSearchParams(location.search), EMU = q.has('emu'), $ = id => document.getElementById(id);
+const msg = t => { $('gw-msg').textContent = t || ''; };
+let judge = null, offset = 0;
+const serverNow = () => Date.now() + offset;
+const sample = (r, d0, d1) => { if (r && typeof r.now === 'number') offset = r.now - (d0 + d1) / 2; };
+/** the run on screen: { grid, salt, fp (Set), go, z, path, found: Map WORD → path, k, pending: [], done, verdicts } */
+let R = null;
+
+// ---- THE JUDGE: the real /api (emu) or the same pure server code in the page (local)
+async function apiJudge() {
+  const { initFirebase, dbRef, set, serverTimestamp, want } = await import('/js/firebase.js');
+  const { api } = await import('/js/profile/api.js');
+  await initFirebase(() => {});
+  await api('profile', { action: 'ensure', name: q.get('name') || 'TESTER', avatar: 'bolt', color: 'cyan' });
+  want('glow-daily');   // (THE PARKED DATABASE: the words go up on the socket)
+  return {
+    call: body => api('daily', { game: 'glow', ...body }),
+    today: () => api('daily', { action: 'today' }),
+    chunk: (path, k, s) => set(dbRef(`${path}/c/${k}`), { s, at: serverTimestamp() }),
+    end: path => set(dbRef(`${path}/e`), serverTimestamp()).catch(() => {}),
+  };
+}
+async function localJudge() {
+  const G = await import('/__dev/api-lib/glow.js'), P = await import('/__dev/api-lib/glow-run.js');
+  const seed = Number(q.get('grid') || 1215), D = { ...G.buildDay(seed), salt: 'local' };   // (a fixed TEST grid — never the day's)
+  const fps = [...G.solve(D.g).keys()].map(w => fingerprint(D.salt, w)).sort();
+  let rec = null, node = null, r = null;
+  const day = 'dlocal';
+  const close = (why, now) => { const t = P.openOf(rec); if (!t) return null; const res = P.scoreRun({ day: D, go: t.go, z: t.z, node }); rec = P.closeTry(rec, 0, res, { now, why }); r = P.dayScore(rec); return { i: 0, ...res }; };
+  const view = t => ({ grid: D.g, salt: D.salt, fp: fps, go: t.go, z: t.z, dur: RUN_MS, path: 'local', k: Object.keys(node.c).length, max: CHUNK_MAX, words: P.wordsOf(node, t.z).map(x => ({ w: x.w, path: x.path, t: x.t })) });
+  return {
+    async call(body) {
+      const now = Date.now();
+      if (body.action === 'start') {
+        const t = P.openOf(rec);
+        if (t && P.liveTry(t, node, now)) return { day, now, run: view(t) };
+        if (t) { const prior = close('start', now); return { day, now, ended: 'over', fin: { score: r, try: prior } }; }
+        const o = P.openTry(rec, { uid: 'me', now, startedAt: now });
+        if (o.refused) throw Object.assign(new Error('Today’s run is done.'), { code: o.refused, status: 409 });
+        rec = o.record; node = { go: o.go, z: o.z, c: {} };
+        return { day, now, run: view({ go: o.go, z: o.z }) };
+      }
+      if (body.action === 'finish') { const t = close('fin', now); if (r == null) throw Object.assign(new Error('not done'), { code: 'not_done', status: 409 }); return { day, now, score: r, counted: true, held: !!(t && t.hh), try: t, outcome: null }; }
+      throw new Error('bad_action');
+    },
+    today: async () => ({ mine: r != null ? { glow: r } : {}, tries: { glow: { left: P.leftOf(rec), tries: P.triesView(rec) } } }),
+    chunk: async (path, k, s) => { if (node && !node.e && Date.now() <= node.z && !node.c[k]) node.c[k] = { s, at: Date.now() }; },
+    end: async () => { if (node && !node.e) node.e = Date.now(); },
+  };
+}
+
+// ---- THE BOARD: 16 tiles; a swipe = pointerdown → the tiles under the finger (inside 0.42 of a cell from its centre, so a diagonal doesn't clip
+// a neighbour) → pointerup (THE TAP WATCH's rule: pointer events, never `click`). Back onto the tile before = undo that step.
+const board = $('gw-board'), tiles = [];
+for (let i = 0; i < TILES; i++) { const t = document.createElement('div'); t.className = 'gw-tile'; t.dataset.i = i; board.append(t); tiles.push(t); }
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+svg.setAttribute('viewBox', '0 0 400 400'); svg.setAttribute('preserveAspectRatio', 'none'); svg.append(line); board.append(svg);
+let swipe = null;   // { path: [], box }
+const at = (e, box) => {
+  const x = (e.clientX - box.left) / box.width * 4, y = (e.clientY - box.top) / box.height * 4, c = Math.floor(x), r = Math.floor(y);
+  if (c < 0 || c > 3 || r < 0 || r > 3) return -1;
+  return Math.hypot(x - c - 0.5, y - r - 0.5) <= 0.42 ? r * 4 + c : -1;
+};
+const drawSwipe = () => {
+  const p = swipe ? swipe.path : [];
+  tiles.forEach((t, i) => t.classList.toggle('is-on', p.includes(i)));
+  line.setAttribute('points', p.map(i => `${(i & 3) * 100 + 50},${(i >> 2) * 100 + 50}`).join(' '));
+  if (p.length) { const w = spell(R.grid, p); $('gw-word').textContent = w; $('gw-word').className = 'gw-word'; }
+};
+const live = () => R && !R.done && serverNow() >= R.go && serverNow() < R.go + RUN_MS;
+board.addEventListener('pointerdown', e => {
+  if (!live()) return;
+  const box = board.getBoundingClientRect(), i = at(e, box);
+  if (i < 0) return;
+  board.setPointerCapture(e.pointerId);
+  swipe = { path: [i], box };
+  drawSwipe();
+});
+board.addEventListener('pointermove', e => {
+  if (!swipe) return;
+  const i = at(e, swipe.box), p = swipe.path;
+  if (i < 0 || i === p[p.length - 1]) return;
+  if (p.length > 1 && i === p[p.length - 2]) p.pop();
+  else if (!p.includes(i) && touches(p[p.length - 1], i)) p.push(i);
+  drawSwipe();
+});
+const endSwipe = () => { if (!swipe) return; const p = swipe.path; swipe = null; drawSwipe(); trace(p); };
+board.addEventListener('pointerup', endSwipe);
+board.addEventListener('pointercancel', () => { swipe = null; drawSwipe(); });
+
+/** a traced path → INSTANT FEEDBACK (the fingerprints) → up to the proof node */
+function trace(path, tMs = serverNow() - R.go) {
+  if (!R || R.done || tMs < 0 || tMs > RUN_MS) return null;
+  const w = spell(R.grid, path), el = $('gw-word');
+  if (w.length < 3) { el.textContent = ''; return null; }
+  if (R.found.has(w)) { el.textContent = `${w} · ALREADY`; el.className = 'gw-word is-again'; return 'again'; }
+  if (!R.fp.has(fingerprint(R.salt, w))) { el.textContent = `${w} · NOT A WORD`; el.className = 'gw-word is-bad'; return 'bad'; }
+  R.found.set(w, path); R.pending.push(packWord(w, path, tMs));
+  el.textContent = `${w} +${ptsFor(w.length)}`; el.className = 'gw-word is-good';
+  paint(); flush();
+  return 'good';
+}
+let flushing = false;
+async function flush() {
+  if (!R || flushing || !R.pending.length) return;
+  flushing = true;
+  const part = R.pending.slice(0, CHUNK_MAX), k = R.k;
+  try { await judge.chunk(R.path, k, part.join(',')); R.k++; R.pending.splice(0, part.length); }
+  catch (e) { msg(`a word didn’t reach the server yet (${e.code || e.message}) — it goes with the next one`); }
+  flushing = false;
+  if (R.pending.length) setTimeout(flush, 800);
+}
+
+// ---- START (only from the card's OK) · FINISH
+function paint() {
+  const pts = R ? [...R.found.keys()].reduce((a, w) => a + ptsFor(w.length), 0) : 0;
+  $('gw-pts').textContent = String(pts); $('gw-n').textContent = String(R ? R.found.size : 0);
+  $('gw-finish').disabled = !R || R.done;
+}
+async function begin() {
+  $('gw-card').hidden = true; msg('');
+  const d0 = Date.now();
+  let r;
+  try { r = await judge.call({ action: 'start' }); } catch (e) { msg(e.code === 'no_tries' ? 'TODAY’S RUN IS DONE — a new grid at 4 am.' : `START failed (${e.code || e.message})`); return; }
+  sample(r, d0, Date.now());
+  if (r.ended) { msg('That run was over — the server scored it.'); return showEnd(r.fin && r.fin.try, r.fin && r.fin.score); }
+  const u = r.run;
+  R = { grid: u.grid, salt: u.salt, fp: new Set(u.fp), go: u.go, z: u.z, path: u.path, k: u.k || 0, found: new Map((u.words || []).map(x => [x.w, x.path])), pending: [], done: false };
+  u.grid.split('').forEach((c, i) => { tiles[i].innerHTML = c === 'Q' ? 'Q<small>U</small>' : c; });
+  board.classList.remove('is-hidden');
+  $('gw-start').disabled = true;
+  $('gw-day').textContent = `${r.day} · ${u.fp.length} words on this grid${u.words && u.words.length ? ` · RESUMED with ${u.words.length}` : ''}`;
+  paint();
+}
+async function finish(why = 'fin') {
+  if (!R || R.done) return;
+  R.done = true; paint();
+  await flush();
+  await judge.end(R.path);
+  const d0 = Date.now();
+  let r;
+  try { r = await judge.call({ action: 'finish', day: undefined }); } catch (e) { msg(`FINISH failed (${e.code || e.message})`); return; }
+  sample(r, d0, Date.now());
+  showEnd(r.try, r.score, r);
+  void why;
+}
+function showEnd(t, score, r = {}) {
+  const P = glowParts(score || 0), dp = dailyPoints('glow', score || 0);
+  const v = String((t && t.v) || '').split(' ').filter(Boolean).map(x => x.split(':'));
+  $('gw-list').replaceChildren(...v.map(([w, why]) => { const li = document.createElement('li'); li.className = why === 'ok' ? 'is-ok' : 'is-no'; li.textContent = why === 'ok' ? `${w} +${ptsFor(w.length)}` : `${w} · ${why.toUpperCase()}`; return li; }));
+  $('gw-word').textContent = ''; board.classList.add('is-hidden');
+  $('gw-clock').textContent = 'DONE';
+  msg(`THE SERVER: ${P.p} POINTS · ${P.n} WORDS · DAILY POINTS ${dp} (${P.cap} POINTS = 100 on this grid)${r.held ? ' · HELD (THE HOLD)' : ''}${r.counted === false && !r.held ? ' · NOT COUNTED' : ''}${R && R.found.size !== P.n ? ` · this phone had ${R.found.size}` : ''}`);
+  $('gw-start').disabled = true;
+}
+
+// ---- the clock (the SERVER's: GO = START + 3 s, the run 80 s)
+function tick() {
+  requestAnimationFrame(tick);
+  if (!R || R.done) return;
+  const t = serverNow() - R.go;
+  const left = t < 0 ? RUN_MS : Math.max(0, RUN_MS - t), s = Math.ceil(left / 1000);
+  $('gw-clock').textContent = t < 0 ? String(Math.ceil(-t / 1000)) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  if (t >= RUN_MS) finish('clock');
+}
+requestAnimationFrame(tick);
+
+$('gw-start').addEventListener('pointerup', () => { $('gw-card').hidden = false; });
+$('gw-ok').addEventListener('pointerup', begin);
+$('gw-finish').addEventListener('pointerup', () => finish('fin'));
+$('gw-mode').textContent = EMU ? 'THE REAL PATH — /api/daily + the proof node on the emulators' : 'THE LOCAL JUDGE — the server’s own code in this page, a fixed test grid';
+try { judge = EMU ? await apiJudge() : await localJudge(); } catch (e) { msg(`couldn’t start (${e.message})`); }
+if (judge) {
+  try {
+    const t = await judge.today(), T = t.tries && t.tries.glow;
+    if (t.mine && t.mine.glow != null) { msg('Today’s run is done.'); $('gw-start').disabled = true; $('gw-day').textContent = `${t.day || ''} · ${glowParts(t.mine.glow).p} POINTS`; }
+    else if (T && T.tries.some(x => x.open)) { $('gw-start').textContent = 'RESUME'; $('gw-day').textContent = 'a run in flight — RESUME picks it up, its clock still running'; }
+    else $('gw-day').textContent = EMU ? `${t.day || ''} · one run a day` : 'a fixed test grid · one run (reload the page for another)';
+  } catch { /* fine */ }
+}
+// (the E2E's hook — never on a shipped page)
+window.__gw = { get state() { return R ? { grid: R.grid, found: [...R.found.keys()], k: R.k, pending: R.pending.length, done: R.done, go: R.go, now: serverNow() } : null; }, start: () => { $('gw-card').hidden = false; }, ok: begin, trace: (path, t) => trace(path, t), finish, list: () => [...$('gw-list').children].map(li => li.textContent), msg: () => $('gw-msg').textContent };
+</script>
+</body>
+</html>

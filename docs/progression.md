@@ -1112,3 +1112,16 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - A daily = its cartridge + ONE row in `config.js#DAILIES` (PLUG-AND-PLAY); THE SERVER JUDGES every guess (answers + THE DAILY SECRET only in the database); DAILY BEST · THE TICKET · A RUN KEEPS ITS OWN DAY · THE GO-LIVE SWITCH + THE SCHEDULED GO-LIVE · THE SHARE CARDS · EVERYONE ON SCORES → docs/progression.md.
 - THIS WEEK + THE CHAMPION: the week's truth = `pstats/dp/w` (BEST 5 DAYS, `core/weekly.js`); the public record = `progress/champion/pub`; every daily's end = SHARE + BACK TO THE DAILIES; THE RELEASE of a held day = the FINISH's own writers → docs/progression.md (moved Dec 3).
 - THE GAUNTLET = what the player reads for THE SWEEP (every live daily in a day); code + stored names keep `sweep`. THE BIG FIVE: 5+ dailies finished → SHARE TODAY is TEXT ONLY (ONE ink table: `ticket-art.js#TICKET_INK`); a row's `liveFrom` = THE SCHEDULED GO-LIVE IN CODE → docs/progression.md (moved Nov 25).
+
+## GLOW WORDS — THE SEVENTH DAILY ROW + THE PAIR (GLOW WORDS DAILY A, Dec 9 2026 — docs/glow.md; docs/games/passes/glow-daily-a.md; ships OFF)
+- `config.js#DAILIES.glow` (`on: false`, `measure: 'points'`, ticket `glow` = COAST CLEAR's green): one run a day on the `tries` path with ONE try
+  (`api/_lib/glow-daily.js`) — START resumes a run still in its window; THE JUDGE at every close; THE HOLD (65 words · 18 in 15 s · 4 too-fast
+  swipes) → /admin's HELD LIST (`api/daily.js#creditTry` now lists a held try with no per-run board); DAILY POINTS relative to the day's grid (30 %
+  of its possible points = 100); DAILY BEST = the highest score; THE LONG WORD + FORTY (art: DAILY B).
+- **THE PAIR SCHEDULE** (a row's `days`, `core/daily.js#onItsDay`, `api/_lib/dailies.js#pairLiveOn` + `liveFor`): COAST CLEAR Sun · Mon · Wed · Fri,
+  GLOW WORDS Tue · Thu · Sat — honoured only while both are live by their own go-live; the day's count never changes. `today` + `every` + THE 4 AM
+  PICKER + START read the DAY's set (`liveFor`); THE DAY'S CLOSE + THE WEEK every registered daily. `today.pair` = 1 while it is live.
+- **THE PAIR's WEEKLY RULE** (`core/weekly.js#weekRule`): GLOW WORDS + COAST CLEAR = the average of the best 3 days, ranked from 2; COAST CLEAR only
+  from PAIR_FROM (the first week on or after GLOW WORDS' `liveFrom`) — its old weeks keep 5 / 3. An unranked row carries `of` ("1 OF 2 DAYS").
+- **NOT COUNTED TODAY** (Group 0): /admin's REJECT of a held DAILY day marks `dly/{game}/{day}/rj/{pid}` (`held.js#heldReject`) → `today`'s
+  `gated[game] = 'rejected'` → the ticket's NOT COUNTED TODAY (`today-logic.js#NOT_COUNTED`); a held day still waiting keeps YOUR SCORE IS BEING CHECKED.

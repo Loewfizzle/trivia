@@ -2026,6 +2026,45 @@ test('DAILY A — JAYWALK daily proof node: own uid, append-only server-stamped 
   await assertFails(set(ref(db(null), `${D}/u1/0/c/2`), chunk('U3')), 'signed out: nothing');
 });
 
+// GLOW WORDS DAILY A — THE PROOF NODE: dly/glow/{day}/w/{uid} = { go, z, p (server-written at START), c/{i} = { s: THE CHUNK (js/games/glow/
+// rules.js — WORD.PATH.T, comma-separated), at: the SERVER's time }, e } — ONE run a day (no try index), never read by a phone
+test('GLOW WORDS DAILY A — the proof node: own uid, append-only server-stamped word chunks, nothing before go / past z / after e, never read', async () => {
+  const D = 'dly/glow/d20261215/w', t0 = now() - 5000;
+  await seed({ dly: { glow: { d20261215: { b: { g: 'ABCDEFGHIJKLMNOP' }, w: {
+    u1: { go: t0, z: t0 + 110000, p: 'pAAAAAAAAAAA' },
+    u2: { go: t0, z: t0 + 110000 },
+    u3: { go: t0 - 900000, z: t0 - 790000 },
+    u4: { go: t0 + 60000, z: t0 + 170000 },
+  } } } } });
+  const chunk = s => ({ s, at: serverTimestamp() });
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/c/0`), chunk('GLOW.0154.c')), 'a word on its own open run');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/c/1`), chunk('NEON.fed9.1k,QUEEN.0123.2a')), 'several words in one chunk (THE DROPPED SIGNAL)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/c/1`), chunk('GLOWS.01542.q')), 'append-only: a chunk is never rewritten');
+  await assertFails(remove(ref(db('u1'), `${D}/u1/c/0`)), 'never deleted');
+  await assertFails(set(ref(db('u1'), `${D}/u1/c/2`), { s: 'GLOW.0154.c', at: now() }), 'a CLIENT timestamp is refused');
+  for (const bad of ['glow.0154.c', 'GO.01.c', 'GLOW.0154', 'GLOW.01g4.c', 'GLOW.0154.c,', 'GLOW 0154 c'])
+    await assertFails(set(ref(db('u1'), `${D}/u1/c/2`), chunk(bad)), `not a chunk: "${bad}"`);
+  await assertFails(set(ref(db('u1'), `${D}/u1/c/2`), chunk(Array(14).fill('ABCDEFGHIJKLMNOP.0123456789abcdef.zzz').join(','))), 'too long');
+  await assertFails(set(ref(db('u1'), `${D}/u1/c/2`), { s: 'GLOW.0154.c', at: serverTimestamp(), p: 99 }), 'no other field (a phone never claims points)');
+  await assertFails(set(ref(db('u1'), `${D}/u2/c/0`), chunk('GLOW.0154.c')), 'never another player’s node');
+  await assertFails(set(ref(db('u3'), `${D}/u3/c/0`), chunk('GLOW.0154.c')), 'past z (the run’s window is over)');
+  await assertFails(set(ref(db('u4'), `${D}/u4/c/0`), chunk('GLOW.0154.c')), 'before go');
+  await assertFails(set(ref(db('u1'), `${D}/u1/c/x`), chunk('GLOW.0154.c')), 'a chunk index is a number');
+  await assertFails(set(ref(db('u5'), `${D}/u5/go`), serverTimestamp()), 'a phone never opens a run');
+  await assertFails(set(ref(db('u1'), `${D}/u1/go`), serverTimestamp()), 'a phone never moves its GO');
+  await assertFails(set(ref(db('u1'), `${D}/u1/z`), t0 + 999999), 'nor its z');
+  await assertFails(set(ref(db('u1'), `${D}/u1/p`), 'pBBBBBBBBBBB'), 'nor its profile');
+  await assertFails(set(ref(db('u1'), `${D}/u1/e`), now()), 'the end = a SERVER time');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/e`), serverTimestamp()), 'the phone ends its run');
+  await assertFails(set(ref(db('u1'), `${D}/u1/e`), serverTimestamp()), 'once');
+  await assertFails(set(ref(db('u1'), `${D}/u1/c/2`), chunk('GLOW.0154.c')), 'nothing after the run’s end');
+  await assertFails(get(ref(db('u1'), `${D}/u1`)), 'never read by a phone');
+  await assertFails(get(ref(db('u1'), 'dly/glow/d20261215/b')), 'THE DAY (the grid) — server-only, never readable before START');
+  await assertFails(get(ref(db('u1'), 'dly/glow/d20261215/p')), 'the records: server-only');
+  await assertFails(set(ref(db('u1'), 'dly/glow/d20261215/rj/pAAAAAAAAAAA'), 1), 'a REJECTED mark: server-only');
+  await assertFails(set(ref(db(null), `${D}/u1/c/3`), chunk('GLOW.0154.c')), 'signed out: nothing');
+});
+
 // HIGH RISE DAILY A — THE HELD RUN's LEG NODES: dly/highrise/{day}/w/{uid}/{leg} = { go, z (server-written at START — a fresh run's leg 0, a
 // hold's next leg), c/{i} = { s, at: the SERVER's time } (append-only, the packed taps), e (closed: the phone's end, or the SERVER's at the
 // next hold) }. Own uid only · append-only chunks · server timestamps · nothing before go / after z / once e is set (FIN, the next hold) · the
