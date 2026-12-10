@@ -74,8 +74,12 @@ docs/vault.md + docs/progression.md "THE SMOKE GLOW". `glow-smoke` · SMOKE GLOW
   the whole `audio` job 231 / 231, audio-leave.mjs 27 / 27, smoke 36 / 36 locally.
 - **THE FIFTH TAGGED PUSH (d0a4e625):** `tests` GREEN · `deploy-watch` GREEN · **LIVE: d0a4e62** · `harbor` RED in ONE check of a SIXTH untouched
   group — `panel` THE DELAY (the table above). mediacut GREEN there. Fixed; panel 3 × 56 / 56 locally.
-- **A SIXTH TAGGED PUSH** — the owner's add-on (6:15 pm): if this run is red again, stop chasing one red a push: three whole-suite runs, every red
-  collected, one batch, one push. The summary names its result + the live commit.
+- **THE SIXTH TAGGED PUSH (cfbaa40d): ALL GREEN** — `harbor` (every job) · `tests` · `deploy-watch`. **LIVE: cfbaa40.** Six cloud runs this pass
+  (over the usual two — the owner's NO RED rule + this prompt; his 6:15 pm add-on's batch plan was not needed: this run was green).
+- Left OPEN for the next city pass (they arrived after the final tests began): the inbox's Dec 10 6:11 pm (TWO /admin ROWS — a ONE DEPLOY AT A
+  TIME breach on SIDEWAYS' engine.js + the room-close cleanup refused) + 6:13 pm (THE SMOKE GLOW: CENTRED + BILLOWY — it overrules this pass's
+  right-leaning strands).
+- Every server this pass started was stopped at its end (serve.mjs --emu, the emulators).
 
 ## OPEN FOR BEN
 1. **RE-PUBLISH: NO** (database.rules.json not touched).
