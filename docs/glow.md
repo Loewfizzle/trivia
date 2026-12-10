@@ -116,6 +116,14 @@ NOT COUNTED TODAY):
   as now. The day's set = `liveFor(day)` (`today`, `every`, THE 4 AM PICKER, a START — the other half → 404 `no_daily`); THE DAY'S CLOSE + THE
   WEEK keep every registered daily (yesterday's other half closes; both weekly boards stay). `today` says `pair: 1` while it is live (the "?"
   sheet's PAIR line).
+- **THE SLOT ORDER (Dec 10 — the owner):** GLOW WORDS sits in COAST CLEAR's exact place in the dailies' order — right under THE PASSWORD — on
+  every screen: `config.js#DAILIES` glow = COAST CLEAR's `order: 2` AND its row right under COAST CLEAR's. The tie is safe: `core/daily.js#dailyRows`
+  is a STABLE sort, so the array breaks it (the same on the server + every phone; `todaysDailies()` sorts by the rows' unique positions); the lists
+  that read the array as is (`POINT_DAILIES` — SCORES' boards) follow the same order. Every list walks the server's `today.dailies`: TODAY's tickets,
+  SHARE TODAY (its sections, NOT YET, the line), THIS WEEK's rows, SCORES' sections; /admin's rows = `dailyRows()`; THE GAUNTLET counts the day's set
+  (no order). A GLOW WORDS day = THE PASSWORD · GLOW WORDS · THE DROP · JAYWALK · HIGH RISE · FREEFALL (a COAST CLEAR day the same, COAST CLEAR 2nd);
+  with THE PAIR off (the emulators' `DAILY_TEST_PAIR=off`) both halves show side by side, COAST CLEAR first. Tests: `tests/glow-slot-order.test.mjs`
+  + daily-glow.test.mjs (the real `liveFor` + the `today` answer) + e2e-glow-daily-b.mjs (the TODAY screen's ticket order).
 
 ## THE WEEKLY BOARDS (`js/core/weekly.js#weekRule`)
 GLOW WORDS + COAST CLEAR each keep their OWN weekly board = the average of the **best 3 days**, **ranked from 2 days**; every other daily keeps 5 /
@@ -164,7 +172,7 @@ to be ranked) → "1 OF 2 DAYS"; the "?" sheet adds the PAIR line while `today.p
   marble (brightened, the tile face) · concrete (kept dark). The Credits sheet shows them once the daily is LIVE (`credits.js#shownFor`).
 
 ## THE TESTS
-`tests/glow.test.mjs` + `tests/glow-play.test.mjs` (unit) · `tests/integration/daily-glow.test.mjs` (/api — the live truth: Dec 9 COAST CLEAR, 3:59 am
+`tests/glow.test.mjs` + `tests/glow-play.test.mjs` + `tests/glow-slot-order.test.mjs` (THE SLOT ORDER) (unit) · `tests/integration/daily-glow.test.mjs` (/api — the live truth: Dec 9 COAST CLEAR, 3:59 am
 Thu still COAST CLEAR, 4:00 GLOW WORDS, a deploy at noon Thursday still GLOW WORDS, Fri COAST CLEAR) · `e2e-glow-daily-b.mjs` (the real dailies
 screen — `DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=glow node scripts/serve.mjs <port> --emu`). **`DAILY_TEST_PAIR=off`** (DAILY_TEST only — never
 on Vercel): both halves of the pair every day, so COAST CLEAR's + GLOW WORDS' browser tests run on ANY date.

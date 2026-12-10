@@ -87,6 +87,10 @@ try {
   await screen();
   await p.waitForFunction(() => !!document.querySelector('.dy-ticket[data-id="glow"] .dy-play'), { timeout: 30000 });
   await sleep(500);
+  // THE SLOT ORDER (Dec 10 — tests/glow-slot-order.test.mjs): TODAY's tickets in the server's order; the pair (both halves here — THE PAIR off)
+  // side by side right under THE PASSWORD, COAST CLEAR then GLOW WORDS (one order, the array breaks the tie)
+  const tix = await p.evaluate(() => [...document.querySelectorAll('.dy-ticket[data-id]')].map(t => t.dataset.id));
+  ok(tix.slice(0, 3).join() === 'password,coastclear,glow' && tix.join() === got.filter(id => tix.includes(id)).join(), `TODAY's tickets in the slot order: ${tix.join(' · ')}`);
   const t0 = await gwTicket();
   ok(t0 && t0.st === 'waiting' && /80 seconds\. One run\./.test(t0.text) && /PLAY/.test(t0.act), `GLOW WORDS' ticket: 80 seconds. One run. + PLAY (${t0 && t0.text})`);
   await p.evaluate(() => document.querySelector('.dy-ticket[data-id="glow"] .dy-play').click());

@@ -1,4 +1,4 @@
-// THE DAILY MODULE — THE SCREENS end to end (DM2 — docs/progression.md "THE DAILY MODULE — DM2"; the emulators + `DAILY_TEST=1 node
+// THE DAILY MODULE — THE SCREENS end to end (DM2 — docs/progression.md "THE DAILY MODULE — DM2"; the emulators + `DAILY_TEST=1 DAILY_TEST_PAIR=off node
 // scripts/serve.mjs <port> --emu`):   node e2e-daily.mjs "<browser>" ./shots-daily        (E2E_BASE=http://localhost:<port>; SHOTS=0)
 // THE DOCK BUTTON (the title preview: off → no button, the pill's 3 old icons; WAITING + the count; ALL DONE + the check) → the REAL app on the
 // emulators: WAITING · 3 (THE PASSWORD, COAST CLEAR + DAILY_TEST's fake = the FAKE 3rd daily) → THE DAILY SCREEN (TODAY's tickets, SCORES: a
@@ -14,6 +14,7 @@ process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 process.env.DAILY_TEST ||= '1';   // (this process calls /api/daily directly for BOBBY — the dailies open as on the test server)
+process.env.DAILY_TEST_PAIR ||= 'off';   // (THE SLOT ORDER FIX, Dec 10: BOBBY plays COAST CLEAR in-process — THE PAIR off here as on its server, docs/testing.md "THE PAIR + THE BROWSER TESTS": TESTS ARE NEVER DATE-BOUND; it failed on the first GLOW WORDS day)
 import { createHarness } from './kit/harness.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { dailyTestMode, DAILY_MODE_FIX } from './kit/daily-mode.mjs';

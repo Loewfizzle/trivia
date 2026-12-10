@@ -28,6 +28,7 @@ import { HOLD, LEAD_MS, GRACE_MS, verdictsOf } from '../../api/_lib/glow-run.js'
 import { packWord, fingerprint, glowParts, ptsFor, RUN_MS, capOf } from '../../js/games/glow/rules.js';
 import { dailyPoints } from '../../js/core/daily-points.js';
 import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
+import { dailyRow } from '../../js/core/daily.js';
 
 const NOW = Date.UTC(2026, 11, 15, 18, 0, 0);   // Tue Dec 15 2026, 1 pm Eastern — a fixed test clock
 const DAY = 86_400_000, WEEK_AGO = NOW - 30 * DAY;
@@ -227,6 +228,12 @@ test('THE PAIR SCHEDULE (DAILY B — LIVE): GLOW WORDS from Thu Dec 10 by its ow
   assert.ok(set(at('10', '12:00')).includes('glow') && !set(at('10', '12:00')).includes('coastclear'), `noon Thu: ${set(at('10', '12:00'))}`);
   // Friday = COAST CLEAR · the next 7 days: exactly one of the pair, the day's count never changes
   assert.ok(set(at('11', '12:00')).includes('coastclear') && !set(at('11', '12:00')).includes('glow'), 'Fri Dec 11 = COAST CLEAR');
+  // THE SLOT ORDER (Dec 10 — tests/glow-slot-order.test.mjs): the slot's game ALWAYS 2nd, right under THE PASSWORD; the rest in their places
+  const ORDER = { glow: ['password', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall'], coastclear: ['password', 'coastclear', 'drop', 'jaywalk', 'highrise', 'freefall'] };
+  const real = s => s.filter(id => dailyRow(id) && !dailyRow(id).test);
+  const inOrder = (s, half) => { const r = real(s); return r[0] === 'password' && r[1] === half && r.join() === ORDER[half].filter(id => r.includes(id)).join(); };
+  assert.ok(inOrder(set(at('10', '12:00')), 'glow'), `Thu Dec 10 (GLOW WORDS) in order: ${real(set(at('10', '12:00')))}`);
+  assert.ok(inOrder(set(at('11', '12:00')), 'coastclear'), `Fri Dec 11 (COAST CLEAR) in order: ${real(set(at('11', '12:00')))}`);
   const n0 = set(at('10', '12:00')).length;
   for (let i = 0; i < 7; i++) { const s7 = set(at('10', '12:00') + i * DAY); assert.equal(s7.length, n0, 'the day\'s count never changes'); assert.equal(s7.includes('glow') + s7.includes('coastclear'), 1); }
   // the 4 am edge a week on: 3:59 am Wednesday Dec 16 is still Tuesday's (GLOW WORDS), 4:00 is Wednesday's (COAST CLEAR)
@@ -239,4 +246,6 @@ test('THE PAIR SCHEDULE (DAILY B — LIVE): GLOW WORDS from Thu Dec 10 by its ow
   await rejects(D('gl-jo', { action: 'start', game: 'glow' }, wed), 404, 'no_daily');
   const tdT = await D('gl-jo', { action: 'today' }, tue + 7 * DAY);
   assert.deepEqual(tdT.dailies.map(d => d.id).filter(id => id === 'glow' || id === 'coastclear'), ['glow']);
+  assert.ok(inOrder(td.dailies.map(d => d.id), 'coastclear') && inOrder(tdT.dailies.map(d => d.id), 'glow'), `the \`today\` answer in the slot order: ${real(td.dailies.map(d => d.id))} / ${real(tdT.dailies.map(d => d.id))}`);
+  assert.equal(td.dailies.find(d => d.id === 'coastclear').order, tdT.dailies.find(d => d.id === 'glow').order, 'the pair: one order');
 });

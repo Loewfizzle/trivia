@@ -179,7 +179,7 @@ if (FF) {
 // GLOW WORDS DAILY B — &gw=…: GLOW WORDS takes COAST CLEAR's slot (THE PAIR SCHEDULE — a Tue · Thu · Sat), ONE run (the server's `today` shapes)
 const GW = q.get('gw');
 if (GW) {
-  D.splice(D.findIndex(d => d.id === 'coastclear'), 1, { id: 'glow', name: 'GLOW WORDS', order: 7, ticket: 'glow', lesson: false, better: 'high', hook: '80 seconds. One run.', tries: 1 });
+  D.splice(D.findIndex(d => d.id === 'coastclear'), 1, { id: 'glow', name: 'GLOW WORDS', order: 2, ticket: 'glow', lesson: false, better: 'high', hook: '80 seconds. One run.', tries: 1 });
   const P = Number(q.get('gwp') || 41), gs = (p, n = 23) => p * 1e7 + n * 1e4 + 53;
   delete pick.mine.coastclear;
   pick.tries = { ...(pick.tries || {}), glow: GW === 'progress' ? { used: 1, left: 0, tries: [{ i: 0, open: 1, go: 1, z: 2 }] } : GW === 'done' || GW === 'gold' ? { used: 1, left: 0, tries: [{ i: 0, p: P, n: 23 }] } : { used: 0, left: 1, tries: [] } };
