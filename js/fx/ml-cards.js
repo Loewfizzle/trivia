@@ -40,9 +40,9 @@ function bed(c, n, M, s, t, a, speed) {
   }
 }
 const LOOK = {
-  'card-noquarter': { eyes: nqEyesAt, plateA: 0.2, smoke: 'nq-smoke', bed: 'nq-mist', bedV: 9, laser: ['190,255,150', '70,230,60'],
+  'card-noquarter': { eyes: nqEyesAt, plateA: 0.2, smoke: 'nq-smoke', bed: 'nq-mist', bedV: 9, laser: ['140,235,110', '50,200,50'],
     pal: { k: 'nq', lo: '24,96,26', hi: '178,255,120', a: 0.82 }, palB: { k: 'nq-b', lo: '10,50,14', hi: '110,220,80', a: 0.75 } },
-  'card-reaper': { eyes: rpEyesAt, plateA: 0.4, smoke: 'rp-smoke', bed: 'rp-fog', bedV: 6, laser: ['220,235,255', '120,160,230'],
+  'card-reaper': { eyes: rpEyesAt, plateA: 0.4, smoke: 'rp-smoke', bed: 'rp-fog', bedV: 6, laser: ['160,190,240', '90,125,210'],
     pal: { k: 'rp', lo: '46,60,86', hi: '206,220,244', a: 0.8 }, palB: { k: 'rp-b', lo: '22,30,48', hi: '140,162,200', a: 0.72 } },
 };
 const RISE = 11;   // (Grok's plate rising: one lap every 11 s, two copies a half-lap apart, each fading in at the foot + out as it climbs)
@@ -57,7 +57,7 @@ function draw(id) {
     c.globalCompositeOperation = 'source-over';
     // 1 · GROK's PLATE rising behind the field — two copies a half-lap apart: each fades in low, climbs ~18 % of the art, fades out
     for (let i = 0; i < 2; i++) {
-      const u = still ? 0.5 : fract(t / RISE + i * 0.5), env = Math.sin(u * Math.PI);
+      const u = fract(t / RISE + i * 0.5), env = Math.sin(u * Math.PI);   // (the still = the live frame at stillT: THE INVISIBLE SWAP)
       plate(c, L.smoke, M, (full ? L.plateA : L.plateA * 0.8) * env, wob(t * 0.2, i) * 6 * k, -u * 130 * k, 1 + u * 0.08);
     }
     // 2 · THE BED: the ground mist / fog rolling sideways along the foot (both directions: two speeds, the far one slower)
@@ -77,7 +77,7 @@ function draw(id) {
     }
     // 6 · THE EYES (additive): Grok's plate on the sockets + a glow round each + a hot core
     c.globalCompositeOperation = 'lighter';
-    const E = L.eyes(t + seed * 0.7, still), r = S.eyeR * k;
+    const E = L.eyes(t + seed * 0.7, false), r = S.eyeR * k;   // (the still = the live curve at stillT — the eyes lit mid-flare: THE INVISIBLE SWAP)
     plate(c, id === 'card-noquarter' ? 'nq-eyes' : 'rp-eyes', M, 0.82 * E.i);
     for (const [ex, ey] of S.eyes) {
       stamp(c, glow(S.ember, 0.18), X(ex), Y(ey), r * (2.4 + 1.6 * E.flare), 0.36 * E.i);
@@ -89,5 +89,7 @@ function draw(id) {
   };
 }
 
-export const mlNoQuarter = { id: 'mlNoQuarter', tier: 'legendary', bleed: 0, stillT: 3.75, draw: draw('card-noquarter') };
-export const mlReaper = { id: 'mlReaper', tier: 'legendary', bleed: 0, stillT: 3.15, draw: draw('card-reaper') };
+// (stillT — THE INVISIBLE SWAP: a list's first live frame lands a beat off the still moment, so the still sits where the eyes change slowly — for
+//  the strip's seed (+0.7 s) AND the full card's (+2.1 s): NO QUARTER near its pulse's top, THE REAPER between the heartbeat and the flare)
+export const mlNoQuarter = { id: 'mlNoQuarter', tier: 'legendary', bleed: 0, stillT: 0.4, draw: draw('card-noquarter') };
+export const mlReaper = { id: 'mlReaper', tier: 'legendary', bleed: 0, stillT: 0.4, draw: draw('card-reaper') };

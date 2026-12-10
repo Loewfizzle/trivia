@@ -66,3 +66,11 @@ poster, 120 pt); the PLAY shelf, PICK A GAME + HOW TO PLAY's tabs already wear t
 PULSE's frozen art beside it — put back byte for byte from git.) Shots: `marks-preview.html?tiles=1` (all seven at 72 + 120 pt — the new
 `tiles` row) + the game cards `pn-prism · pn-overclock · pn-holdem` + their `-day` (two new shots.mjs scenes) at 390 / 402 / 430
 (`Downloads\NEON\legends\cards\`). CLAUDE.md: one line (EVERY GAME CARD's TILE = ITS NEON MARK → docs/cartridge.md).
+
+## The finish checks (the vault's)
+- **THE LEGENDARY BUDGET** (`vault-bench.mjs`, a lobby of 8 at 4× CPU, base): NO QUARTER 60 fps · p95 16.8 ms · 0 slow · busy 2.5 ms; THE REAPER the same
+  (INFERNO 1.2 ms, RIGHT OF WAY 1.9 ms — the same 60 fps).
+- **THE STRIP MATCH** (`strip-match.mjs`, both cards): live 3.9 – 4.7, still 0.5 – 2.2 at 402 / 330 / 430 (the line 9).
+- **THE INVISIBLE SWAP** (`card-swap.mjs`): the strips first came out OVER (block 31.6 / 30.8, the line 30) — the BORDER LASER's head (near-white) in the
+  top-right corner, where a list's first live frame lands a beat off the still. Fixed by the lasers' heads in the cards' own colours (acid green ·
+  moonlight blue) + both stillT moved to a calm point of the eye cycles (0.4 s); now strips 27.6 / 27 · full cards 16.2 / 15.4 (the line 45).
