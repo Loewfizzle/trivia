@@ -36,7 +36,7 @@
 //   ZERO GARBAGE IN PLAY: every buffer, vector and matrix is made at the start; a frame allocates nothing.
 // createView({ canvas, car, props }) → { size, warm, setLook, setPaint, setCar, reset, frame, info, work, dispose }
 import * as THREE from 'three';
-import { MASK, ensure, JUMP_RAMP, JUMP_GAP } from './course.js';
+import { MASK, ensure, JUMP_RAMP, JUMP_GAP, laneCallAt } from './course.js';
 import { createTraffic, HUD_GLSL, hudUniforms } from './cars.js';
 import { FP, A16, DS, JUMP } from './tuning.js';
 import { SKY, SKY_W, SKY_H, CLOUD_ATLAS } from './sky-data.js';
@@ -117,11 +117,13 @@ const LAMPLIGHT = 0xffdc9c;
  *    bounce   THE SUSPENSION on touchdown: the body sinks this far, then rocks back (m — off under reduced motion)
  *    camLift  THE CAMERA LIFTS a touch in the air (the share it pulls back at the top of the arc) · thump the shake on touchdown
  *    edgeW    the broken edges' mesh is built this wide (m) and scaled to the deck's width
- *    THE JUMP CAMERA (THE SEE LINE for a jump: the ramp + the gap on the screen ≥ 1.5 s before the lip — an upright phone shows ≈ 31 m of road
- *    ahead of the car, 0.9 s at stage 4's speed): from `see` metres before the lip the camera eases `reach` metres further up the road and
- *    `pull` further back (both growing past `fromSpd` m/s: + `reachK` m · + `pullK` a m/s — the time on the screen is what counts), held
- *    through the flight, eased off after the touchdown (framing, never a shake: kept under reduced motion) */
-export const JUMP_LOOK = Object.freeze({ h: 2.4, rampH: 0.95, lean: 0.11, bounce: 0.09, camLift: 0.09, thump: 0.3, edgeW: 16, see: 160, reach: 12, pull: 0.7, ease: 3, fromSpd: 33, reachK: 0.5, pullK: 0.045, side: 0.5 });
+ *    (7A's JUMP CAMERA — the run-up's pull-back — is GONE: 7B, the owner "I don't really like that camera pullback". The camera stays the normal
+ *    drive camera through a jump; the jump is called early by THE LANE CALL instead)
+ *    THE LANE CALL (7B — tuning.js#JUMP.callT): glowing chevron ARROWS painted in the ramp's lane from 2 s of travel before the ramp —
+ *    `arrowM` apart, `arrowL` long, `arrowW` of the lane wide; at most ARROWS_MAX · `markFrom` the HUD's JUMP marker shows from this far (m)
+ *    before the first arrow until the car reaches the ramp */
+export const JUMP_LOOK = Object.freeze({ h: 2.4, rampH: 0.95, lean: 0.11, bounce: 0.09, camLift: 0.09, thump: 0.3, edgeW: 16, arrowM: 6.5, arrowL: 3.4, arrowW: 0.62, markFrom: 30 });
+const ARROWS_MAX = 18;
 /** 7A — a car's height off the deck `u` of the way through its flight (0 … 1): off the lip's height, an arc, down on the far deck */
 export const jumpLift = u => JUMP_LOOK.rampH * (1 - u) + 4 * JUMP_LOOK.h * u * (1 - u);
 const RAMP_M = JUMP_RAMP * DS / FP;
@@ -492,6 +494,35 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
+// ---- 7B — THE LANE CALL: chevron ARROWS painted flat on the deck in the ramp's lane (uv: x across 0 … 1, y up the road 0 … 1; aI the arrow's
+// number, 0 = the furthest from the ramp). NIGHT: neon in the stage's pair, a pulse running up the lane toward the ramp (still under reduced
+// motion) — its twin in the glow pass. DAY: BOLD PAINT — the pair's deep pastel with a dark rim. Outside the chevron: discarded
+const ARROW_V = `attribute float aI; varying vec2 vUv; varying float vI; void main() { vUv = uv; vI = aI; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const ARROW_F = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uDa; uniform vec3 uDb; uniform float uNight; uniform float uGlow; uniform float uT; varying vec2 vUv; varying float vI;
+void main() {
+  float x = abs(vUv.x - 0.5) * 2.0, c = vUv.y + x * 0.62;
+  float outer = step(0.34, c) * step(c, 1.0) * step(x, 1.0), inner = step(0.44, c) * step(c, 0.9) * step(x, 0.9);
+  if (outer < 0.5) discard;
+  vec3 col;
+  if (uNight > 0.5) {
+    float p = fract(vI * 0.17 - uT * 1.6), k = 0.62 + 0.38 * smoothstep(0.55, 1.0, p);
+    vec3 neon = mix(uA, uB, mod(vI, 2.0)) * k;
+    col = uGlow > 0.5 ? neon * 1.6 * inner : mix(neon * 0.35, neon * 1.25, inner);
+  } else {
+    col = mix(vec3(0.07, 0.06, 0.12), mix(uDa, uDb, 0.35) * 0.9, inner);
+    col *= 1.0 - uGlow;
+  }
+  gl_FragColor = vec4(col, 1.0);
+  #include <colorspace_fragment>
+}`;
+/** 7B — THE LANE CALL's arrows: ARROWS_MAX flat quads (their places written when a jump is placed — never in a frame) */
+function arrowGeometry(THREE) {
+  const g = new THREE.BufferGeometry(), n = ARROWS_MAX, I = [], U = [], A = [];
+  for (let i = 0; i < n; i++) { U.push(0, 0, 1, 0, 0, 1, 1, 1); A.push(i, i, i, i); const o = i * 4; I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 12), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aI', new THREE.Float32BufferAttribute(A, 1));
+  g.setIndex(I);
+  return g;
+}
 /** 7A — THE BROKEN EDGES: the deck's jagged teeth + its cut slab + the REBAR (vertex colours — aCol; a colour over 1 = a rod's hot tip, its own
  *  light), shaded by the sun by day, by the night's sky glow at night */
 const EDGE_V = `attribute vec3 aCol; varying vec3 vC; varying vec3 vN; void main() { vC = aCol; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -1017,19 +1048,28 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const rampG = rampGeometry(THREE);
   const ramp = new THREE.Mesh(rampG, new THREE.ShaderMaterial({ vertexShader: RAMP_V, fragmentShader: RAMP_F, uniforms: rampU, side: THREE.DoubleSide }));
   const rampGlow = new THREE.Mesh(rampG, new THREE.ShaderMaterial({ vertexShader: RAMP_V, fragmentShader: RAMP_F, uniforms: rampGlowU, side: THREE.DoubleSide }));
+  // 7B — THE LANE CALL's arrows (made once, ALWAYS drawn — parked far under the world when no jump is near: compiled by the warm-up)
+  const arrowU = { ...rampU, uGlow: { value: 0 } }, arrowGlowU = { ...rampU, uGlow: { value: 1 } }, arrowG = arrowGeometry(THREE), AP = arrowG.getAttribute('position').array;
+  const arrows = new THREE.Mesh(arrowG, new THREE.ShaderMaterial({ vertexShader: ARROW_V, fragmentShader: ARROW_F, uniforms: arrowU, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  const arrowsGlow = new THREE.Mesh(arrowG, new THREE.ShaderMaterial({ vertexShader: ARROW_V, fragmentShader: ARROW_F, uniforms: arrowGlowU, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  arrows.renderOrder = 1;
+  /** JC (7B — THE LANE CALL): [0] the first arrow's sample (−1 none) · [1] the ramp's start sample · [2..3] the lane's point at the ramp's start (x, z) ·
+   *  [4] the HUD marker's alpha now · [5] its x (CSS px) · [6] how many arrows */
+  const JC = new Float64Array([-1, -1, 0, 0, 0, 0, 0]);
   const JTIP = [], edgeG = edgeGeometry(THREE, JTIP), edgeM = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uSunDir: { value: SUN_DIR }, uNight: nightU } });
   const edgeNear = new THREE.Mesh(edgeG, edgeM), edgeFar = new THREE.Mesh(edgeG, edgeM);
   const blobU = { uA: { value: 0 } };
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: BLOB_V, fragmentShader: BLOB_F, uniforms: blobU, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   blob.renderOrder = 3;
-  for (const m of [ramp, edgeNear, edgeFar, blob]) { m.frustumCulled = false; m.position.set(0, -5000, 0); scene.add(m); }
+  for (const m of [ramp, edgeNear, edgeFar, blob, arrows]) { m.frustumCulled = false; m.position.set(0, -5000, 0); scene.add(m); }
   ramp.castShadow = true; edgeNear.receiveShadow = false;
   ride(rampGlow, ramp, false);
+  ride(arrowsGlow, arrows, false);
   /** the rods' hot tips in the world (three's axes): [near edge's RODS × 3, far edge's RODS × 3] — written at the placing, read by the sparks */
   const JTW = new Float64Array(JTIP.length * 2);
   /** JP: [0] the placed jump's lip sample (−1 none) · JF: [0] the sparks' clock · [1] the touchdowns seen (the thump) · [2] the sparks' dice */
-  const JP = new Int32Array([-1]), JF = new Float64Array([0, 0, 1, 0, 0]);   // (JF[3] — THE JUMP CAMERA: 0 … 1, eased · [4] its pull now)
-  function hideJump() { JP[0] = -1; ramp.position.y = -5000; edgeNear.position.y = -5000; edgeFar.position.y = -5000; }
+  const JP = new Int32Array([-1]), JF = new Float64Array([0, 0, 1]);
+  function hideJump() { JP[0] = -1; ramp.position.y = -5000; edgeNear.position.y = -5000; edgeFar.position.y = -5000; arrows.position.y = -5000; JC[0] = -1; JC[4] = 0; JC[6] = 0; }
   /** the jump in the road's window (its lip within the window or just behind it) → the ramp + the two broken edges placed there */
   function placeJump(k0) {
     let j = -1;
@@ -1038,6 +1078,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     const L = C.jL[j];
     if (JP[0] === L) return;
     JP[0] = L;
+    placeArrows(j, L);
     // the ramp: from L − RAMP to the lip, in its lane (the lane's middle: −1 · 0 · 1 lane steps right of the centre line)
     sample(L - JUMP_RAMP);
     const sa = SM[2], rx = Math.cos(sa), rz = Math.sin(sa), off = C.jN[j] * C.jW[j] / FP, lane = C.jW[j] / FP;
@@ -1055,6 +1096,32 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
       const th = e ? -sa + Math.PI : -sa, c = Math.cos(th), sn = Math.sin(th), ox = e ? SM[0] : nx, oz = e ? SM[1] : nz;
       for (let i = 0; i < n; i++) { const lx = JTIP[i * 3] * wide, lz = JTIP[i * 3 + 2], o = (e * n + i) * 3; JTW[o] = ox + lx * c + lz * sn; JTW[o + 1] = JTIP[i * 3 + 1]; JTW[o + 2] = oz - lx * sn + lz * c; }
     }
+  }
+  /** 7B — THE LANE CALL: the arrows of jump slot j (lip L) — from its first arrow (course.js#laneCallAt) every `arrowM` up to the ramp, in the
+   *  ramp's lane, flat on the deck (the vertices in the world, round the first arrow: the mesh sits there). A placing only — never a frame */
+  function placeArrows(j, L) {
+    const a0 = laneCallAt(C, j), r0 = L - JUMP_RAMP, stepS = JUMP_LOOK.arrowM / STEP_M, halfL = JUMP_LOOK.arrowL / 2, halfW = C.jW[j] / FP * JUMP_LOOK.arrowW / 2, off = C.jN[j] * C.jW[j] / FP;
+    let n = 0, ox = 0, oz = 0;
+    for (let k = a0; k < r0 - halfL / STEP_M && n < ARROWS_MAX; k += stepS) {
+      const kk = Math.round(k);
+      sample(kk);
+      const sa = SM[2], rx = Math.cos(sa), rz = Math.sin(sa), fx = Math.sin(sa), fz = -Math.cos(sa);   // (across the road · up the road, three's axes)
+      const cx = SM[0] + rx * off, cz = SM[1] + rz * off;
+      if (n === 0) { ox = cx; oz = cz; }
+      const o = n * 12, px = cx - ox, pz = cz - oz;
+      // (corners: 0 tail-left · 1 tail-right · 2 tip-left · 3 tip-right — the uv's order)
+      AP[o] = px - rx * halfW - fx * halfL; AP[o + 1] = 0.03; AP[o + 2] = pz - rz * halfW - fz * halfL;
+      AP[o + 3] = px + rx * halfW - fx * halfL; AP[o + 4] = 0.03; AP[o + 5] = pz + rz * halfW - fz * halfL;
+      AP[o + 6] = px - rx * halfW + fx * halfL; AP[o + 7] = 0.03; AP[o + 8] = pz - rz * halfW + fz * halfL;
+      AP[o + 9] = px + rx * halfW + fx * halfL; AP[o + 10] = 0.03; AP[o + 11] = pz + rz * halfW + fz * halfL;
+      n++;
+    }
+    for (let i = n * 12; i < AP.length; i++) AP[i] = 0;   // (the rest: no area)
+    arrowG.getAttribute('position').needsUpdate = true;
+    arrowG.setDrawRange(0, n * 6);
+    arrows.position.set(ox, 0, oz); arrows.updateMatrixWorld();
+    sample(r0);
+    JC[0] = a0; JC[1] = r0; JC[2] = SM[0] + Math.cos(SM[2]) * off; JC[3] = SM[1] + Math.sin(SM[2]) * off; JC[6] = n;
   }
   /** 7A — THE BROKEN GAP in the deck's ribbon: a sample strictly inside a gap → the sample its geometry collapses onto (its first half the
    *  lip's, its second the far edge's: every quad touching it has no area — a clean hole, the world below seen through it), −1 = road */
@@ -1552,7 +1619,7 @@ void main() {
     feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
     /** P6B — WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
     trafficFrom(course) { TC = course || null; },
-    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; JF[3] = 0; blobU.uA.value = 0; },
+    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; blobU.uA.value = 0; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
@@ -1708,13 +1775,7 @@ void main() {
       //  ease out in the crash's first third of a second — and stays over the CAR: wherever it went out, the drop + the splash are on screen)
       const cr = dout > 0.5 && !REDUCED ? Math.min(1, d[DRAWN.ot] / 0.3) : 0, crk = cr * cr * (3 - 2 * cr);
       want.set(dx0 + FN[FXN.dx] * (0.8 + 0.2 * crk) + lead * (1 - crk), 0, -dy0 + FN[FXN.dz] * (0.8 + 0.2 * crk) - camDist * 0.14 * (1 - 0.6 * crk) + (REDUCED ? 0 : FN[FXN.drop] * DROP_K));
-      // 7A — THE JUMP CAMERA: a jump ahead → the camera eases up the road (+ back, below) so the ramp + the gap are framed early
-      { const ahead = JP[0] >= 0 ? (JP[0] - didx) * STEP_M : 1e9, on = dout < 0.5 && !SHOT[0] && ahead < JUMP_LOOK.see && (ahead > -(JUMP_GAP * STEP_M + 4) || d[DRAWN.ju] >= 0) ? 1 : 0;
-        JF[3] += (on - JF[3]) * (1 - Math.exp(-dt * JUMP_LOOK.ease));
-        const sp = dspd > JUMP_LOOK.fromSpd ? dspd - JUMP_LOOK.fromSpd : 0;
-        JF[4] = JF[3] * (JUMP_LOOK.pull + sp * JUMP_LOOK.pullK);
-        // (UP THE SCREEN, + only `side` of a diagonal road's sideways lean: the whole lean pushed the car off the screen's side)
-        if (JF[3] > 0.001) { const ha = C ? C.ph[didx & MASK] * RAD_A : 0, r = JF[3] * (JUMP_LOOK.reach + sp * JUMP_LOOK.reachK); want.x += Math.sin(ha) * r * JUMP_LOOK.side; want.z -= r; } }
+      // (7B — 7A's JUMP CAMERA is gone: the normal camera through a jump; THE LANE CALL calls it early)
       // (P5 — THE SHARE CARD's hero frame: the camera over the car + its burst — the car a touch toward its tail, so the card's crop centres
       //  car + flames, never clamped against the picture's edge: P4A's look-ahead put a drifting car near a side and its tail off the card)
       if (SHOT[0]) want.set(dx0 - Math.sin(dh) * SHOT_TAIL, 0, -dy0 + Math.cos(dh) * SHOT_TAIL);
@@ -1728,7 +1789,7 @@ void main() {
       }
       CF[0] = d[DRAWN.gears]; CF[1] = d[DRAWN.nm]; CF[2] = d[DRAWN.skl];
       // 7A — THE CAMERA LIFTS a touch in the air · a thump on touchdown (CAMERA FEEL's own switch: off under reduced motion)
-      const zk = CF[6] > 0 && !SHOT[0] ? camKick(dt0 - CF[3], CAM_FEEL.gear, CAM_FEEL.gearS) + camKick(dt0 - CF[4], CAM_FEEL.nuke, CAM_FEEL.nukeS) + (ju >= 0 ? JUMP_LOOK.camLift * Math.sin(Math.PI * ju) : 0) : 0, dist = camDist * (1 + zk + JF[4]);
+      const zk = CF[6] > 0 && !SHOT[0] ? camKick(dt0 - CF[3], CAM_FEEL.gear, CAM_FEEL.gearS) + camKick(dt0 - CF[4], CAM_FEEL.nuke, CAM_FEEL.nukeS) + (ju >= 0 ? JUMP_LOOK.camLift * Math.sin(Math.PI * ju) : 0) : 0, dist = camDist * (1 + zk);
       if (d[DRAWN.jn] === JF[1] + 1 && d[DRAWN.run] === 1 && CF[6] > 0 && !SHOT[0] && NUM[0] < JUMP_LOOK.thump) NUM[0] = JUMP_LOOK.thump;
       JF[1] = d[DRAWN.jn];
       CF[7] = zk;
@@ -1768,7 +1829,11 @@ void main() {
       } else renderer.shadowMap.needsUpdate = true;                                // (the sun's map: once, in the main picture's render)
       // 7A — THE JUMP in view: the ramp's chevrons chase (still under reduced motion) · the rods spark (a few at a time, while it is near)
       if (JP[0] >= 0) {
-        rampU.uT.value = REDUCED ? 0 : dt0; rampGlowU.uT.value = rampU.uT.value;
+        rampU.uT.value = REDUCED ? 0 : dt0; rampGlowU.uT.value = rampU.uT.value; arrowU.uT.value = rampU.uT.value; arrowGlowU.uT.value = rampU.uT.value;
+        // 7B — THE LANE CALL's HUD marker: from `markFrom` before the first arrow until the car reaches the ramp (eased) — over the ramp's lane
+        { const on = JC[0] >= 0 && dout < 0.5 && !SHOT[0] && d[DRAWN.run] === 1 && didx >= JC[0] - JUMP_LOOK.markFrom / STEP_M && didx < JC[1] ? 1 : 0;
+          JC[4] += (on - JC[4]) * (1 - Math.exp(-dt * 10)); if (JC[4] < 0.004) JC[4] = 0;
+          if (JC[4] > 0) { V.set(JC[2], 0, JC[3]).project(cam); JC[5] = (V.x + 1) / 2 * w; } }
         const ahead = (JP[0] - didx) * STEP_M;
         if (FX_ON && !SHOT[0] && ahead > -30 && ahead < 140 && dt0 - JF[0] > (REDUCED ? 0.4 : 0.11)) {
           JF[0] = dt0; JF[2] = (JF[2] * 16807) % 2147483647;
@@ -1804,7 +1869,10 @@ void main() {
     gl: () => renderer.getContext(),
     /** 7A — THE JUMP's tests' eyes: the placed jump (its lip sample, −1 none), the ramp's + the near edge's place, the car's height, the camera's
      *  zoom kick now, the night shadow's strength · screenOf(x, y, z, out) → the CSS px of a world point [x, y, in front 1 | 0] */
-    jumpState: () => ({ lip: JP[0], ramp: [ramp.position.x, ramp.position.y, ramp.position.z], edge: [edgeNear.position.x, edgeNear.position.y, edgeNear.position.z], carY: car.group.position.y, zoom: CF[7], blob: blobU.uA.value }),
+    jumpState: () => ({ lip: JP[0], ramp: [ramp.position.x, ramp.position.y, ramp.position.z], edge: [edgeNear.position.x, edgeNear.position.y, edgeNear.position.z], carY: car.group.position.y, zoom: CF[7], blob: blobU.uA.value,
+      call: { first: JC[0], rampAt: JC[1], arrows: JC[6], mark: JC[4], markX: JC[5], lane: [JC[2], JC[3]], at: [arrows.position.x, arrows.position.y, arrows.position.z], pts: Array.from(AP.subarray(0, JC[6] * 12)) } }),
+    /** 7B — THE LANE CALL's HUD marker, read by the stage a frame: [alpha, x CSS px] (the record itself — nothing allocated) */
+    laneCall: JC,
     screenOf(x, y, z, out) { V.set(x, y, z).project(cam); out[0] = (V.x + 1) / 2 * w; out[1] = (1 - V.y) / 2 * h; out[2] = V.z < 1 ? 1 : 0; return out; },
     info: () => ({ ab: { road: STATIC ? 'static' : WHOLE ? 'whole' : 'slices', water: water.visible, clouds: clouds.visible, parts: !!partsOn, skid: !!skid, trails: !!trails }, look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, soft: softL, glowH: bloom.height(), gpu: GPU_OLD ? 'p3a' : '', road: WHOLE ? 'whole' : 'slices', roadSet: RS[10], roadMs: WORK[4], roadWhole: WORK[5], roadStaged: RS[0] === RS_NONE ? -1 : RS[1], camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
       band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, lamps: lamps.count, signs: signs.count, roadPics, worldPics, bridge: bridge.count, bridgeAt: NUMI[0], bridgeAhead: PRE ? { staged: PB[0], sent: PB[2], of: PB[3], missed: PB[5] } : null, bridgeRow: NUMI[3], towers: NUMI[2], window: base, skyAt: NUMI[4], skyNight: skyDecoU.uNightBody.value.getHex(), skyDay: skyDecoU.uTint.value.getHex(), skyBlocks: skyline.count, title: titleU.uA.value,

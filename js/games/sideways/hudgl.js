@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { bakeEl, glyphSet, nm } from '../kit/hudpaint.js';
 
 /** the per-frame record the stage fills (ONE Float64Array, for ever) */
-export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, n: 10 });   // (P4D: sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level)
+export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, jA: 10, jX: 11, cg: 12, escT: 13, clk: 14, n: 15 });   // (P4D: sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level · 7B: jA jX THE LANE CALL's JUMP marker (alpha, x px) · cg THE CLOSING GLOW (0 none … 1 he is on you) · escT ESCAPED!'s clock · clk the page's clock, s)
 /** a rival's slot in the rivals' record (8 numbers each): its tag's place + alpha, its edge marker (side −1 ahead · 1 behind · 0 none), the gap */
 export const RIV = Object.freeze({ x: 0, y: 1, a: 2, side: 3, mx: 4, gap: 5, n: 8 });
 export const RIVALS_MAX = 7;
@@ -22,6 +22,23 @@ export const GEAR_FRAMES = [{ at: 0, o: 0, s: 1.9 }, { at: 0.12, o: 1, s: 1 }, {
 /** P4D — HOT STREAK's callout (HOT · ON FIRE · NUCLEAR as each is REACHED): PERFECT's flash, number for number — under a second; it gives way
  *  to a GEAR UP's word (the same place: the two never show together) */
 export const CALL_S = PF_S;
+/** 7B — ESCAPED! (the streak callout's style, a little longer) · THE JUMP marker's room from the corner buttons (px) */
+export const ESC_S = 1.25, JUMP_EDGE = 58;
+/** 7B — THE CLOSING GLOW (the cop chase): a red / blue light along the screen's bottom edge — `hMin` + `hK` × the closeness of the screen's
+ *  height, red on the left half, blue on the right, the two flashing in turn `hz` times a second (the light bar's own rhythm); reduced motion:
+ *  a steady tint of both. Additive (never darkens the road) */
+export const GLOW = Object.freeze({ hMin: 0.08, hK: 0.2, hz: 2, a: 0.55, aK: 0.45 });
+const GLOW_V = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }`;
+const GLOW_F = /* glsl */`
+uniform float uK, uT, uH, uSteady;
+varying vec2 vUv;
+void main() {
+  float y = vUv.y / uH; if (y > 1.0) discard;
+  float fall = (1.0 - y) * (1.0 - y), side = smoothstep(0.35, 0.65, vUv.x);
+  float ph = fract(uT), red = uSteady > 0.5 ? 0.7 : smoothstep(0.0, 0.08, ph) * (1.0 - smoothstep(0.38, 0.5, ph)), blue = uSteady > 0.5 ? 0.7 : smoothstep(0.5, 0.58, ph) * (1.0 - smoothstep(0.88, 1.0, ph));
+  vec3 c = mix(vec3(1.0, 0.08, 0.12) * (0.25 + red), vec3(0.15, 0.35, 1.0) * (0.25 + blue), side);
+  gl_FragColor = vec4(c * fall * uK, 0.0);
+}`;
 /** THE EDGE MARKERS stack this far apart (px), at most this many each way */
 export const MARK_GAP = 22, MARKS_EACH = 3;
 
@@ -98,6 +115,10 @@ export function createHud({ renderer, src, reduced = false }) {
     try { renderer.initTexture(t); cv.width = cv.height = 0; } catch { /* uploaded at its first draw */ }
     return t;
   }
+  // 7B — THE CLOSING GLOW: one quad over the whole canvas (the shader keeps its bottom band), drawn FIRST (under the HUD's words)
+  const glowU = { uK: { value: 0 }, uT: { value: 0 }, uH: { value: 0.2 }, uSteady: { value: reduced ? 1 : 0 } };
+  const glowM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ vertexShader: GLOW_V, fragmentShader: GLOW_F, uniforms: glowU, ...BLEND }));
+  glowM.frustumCulled = false; glowM.matrixAutoUpdate = false; glowM.visible = false; glowM.renderOrder = -10; scene.add(glowM);
   /** an element → a SPRITE: its baked layers, one quad each, at its own place; `cx, cy` = its middle (a flash scales about it) */
   function sprite(el, keep) {
     const r = el.getBoundingClientRect(), L = bakeEl(el, keep);
@@ -182,9 +203,13 @@ export function createHud({ renderer, src, reduced = false }) {
     // P4D — HOT STREAK: "STREAK n" under the tally (its prefix as codes) + the three callouts (a sprite each, PERFECT's flash)
     if (src.streak) { P.skC = codes(src.streak, '0123456789 STREAK'); P.skA = anchor(src.streak, 'STREAK 0', P.skC); P.skQ = quads(48); P.skPre = new Uint8Array(7); for (let i = 0; i < 7; i++) P.skPre[i] = P.skC.chars.indexOf('STREAK '[i]); }
     P.calls = src.calls ? src.calls.map(el => sprite(el)) : [];
+    // 7B — THE LANE CALL's JUMP marker (the screen's top edge — moved across to the ramp's lane) · ESCAPED! (in the callouts' place)
+    P.jump = src.jump ? sprite(src.jump) : null;
+    P.esc = src.esc ? sprite(src.esc) : null;
     // (P6 — the edge markers AHEAD stack under the score's block wherever it sits: never over the corner's numbers)
     // (FIX B — M3: … and under the centred flashes' column too (GEAR UP · the callouts — now under the block): a marker never meets a flash)
     let flashFoot = P.gear.t + P.gear.h; for (const S of P.calls) flashFoot = Math.max(flashFoot, S.t + S.h);
+    if (P.esc) flashFoot = Math.max(flashFoot, P.esc.t + P.esc.h);
     P.markTop = Math.max(MARK_TOP, Math.ceil(Math.max(P.tallyA.bottom, P.skA ? P.skA.bottom : 0)) + 12, Math.ceil(flashFoot) + 8);
     parts = P; baked++;
     state.num = -1; state.pf = -1; state.sk = -1; state.clock = -999; state.gaps.fill(-99999);
@@ -235,10 +260,17 @@ export function createHud({ renderer, src, reduced = false }) {
       if (sk !== state.sk) { state.sk = sk; if (sk > 0) { let n = 0; for (let i = 0; i < 7; i++) A4[n++] = P.skPre[i]; n = digits(sk, A4, n); const W = spanOf(P.skC, A4, n); layCodes(P.skQ, P.skC, A4, n, P.skA.r - P.skC.ls - W, P.skA.base); } else P.skQ.done(0); }
       P.skQ.show(on && sk > 0);
     }
+    // 7B — ESCAPED! (the cop gave up at the bridge): the callouts' place; it wins over a level's callout (the same moment: +3), GEAR UP's word wins over it
+    const eT = H[HUD.escT], escOn = on && !gearOn && eT >= 0 && eT < ESC_S;
+    if (P.esc) { if (escOn) { const f = keyframe(PF_FRAMES, eT / ESC_S); showS(P.esc, true, f.o, reduced ? 1 : f.s); } else showS(P.esc, false); }
     const cT = H[HUD.skT], cL = H[HUD.skL] | 0, calls = P.calls || NONE;
     for (let i = 0; i < calls.length; i++) {
-      if (on && !gearOn && cL === i + 1 && cT >= 0 && cT < CALL_S) { const f = keyframe(PF_FRAMES, cT / CALL_S); showS(calls[i], true, f.o, reduced ? 1 : f.s); } else showS(calls[i], false);
+      if (on && !gearOn && !escOn && cL === i + 1 && cT >= 0 && cT < CALL_S) { const f = keyframe(PF_FRAMES, cT / CALL_S); showS(calls[i], true, f.o, reduced ? 1 : f.s); } else showS(calls[i], false);
     }
+    // 7B — THE LANE CALL: the JUMP marker over the ramp's lane (kept clear of the corner buttons)
+    if (P.jump) { const a = H[HUD.jA]; if (on && a > 0.004) { const hw = P.jump.w / 2, x = Math.max(JUMP_EDGE + hw, Math.min(w - JUMP_EDGE - hw, H[HUD.jX])); showS(P.jump, true, a, 1, x - P.jump.cx, 0); } else showS(P.jump, false); }
+    // 7B — THE CLOSING GLOW (the cop chase)
+    { const k = on ? H[HUD.cg] : 0; glowM.visible = k > 0.004; if (glowM.visible) { glowU.uK.value = GLOW.a + GLOW.aK * k; glowU.uK.value *= Math.min(1, k * 4); glowU.uH.value = GLOW.hMin + GLOW.hK * k; glowU.uT.value = H[HUD.clk] * GLOW.hz; } }
     // TWO THUMBS' guide: fades after the run's fourth press
     if (P.split) showS(P.split, on && H[HUD.split] > 0.002, H[HUD.split]);
     // THE MATCH's clock (the last 30 s): m:ss
@@ -273,6 +305,7 @@ export function createHud({ renderer, src, reduced = false }) {
     }
     let any = false;
     for (let i = 0; i < all.length && !any; i++) if (all[i].m.visible) any = true;
+    if (glowM.visible) any = true;
     if (!any) return;
     const auto = renderer.autoClear;
     renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = auto;
@@ -283,8 +316,8 @@ export function createHud({ renderer, src, reduced = false }) {
     /** the AHEAD markers' first row (px — under the score's block + the flashes' column: FIX B M3); a rival's tag lives under it */
     get markTop() { return parts ? parts.markTop : MARK_TOP; },
     /** the tests' eyes: what each piece shows (no page) */
-    info: () => ({ baked, num: state.num, pf: state.pf, sk: state.sk, calls: parts && parts.calls ? parts.calls.filter(S => S.q.some(Q => Q.m.visible)).length : 0, clock: state.clock, quads: all.length, visible: all.filter(Q => Q.m.visible).length, tags: parts && parts.tags ? parts.tags.length : 0 }),
-    dispose() { for (const Q of all) { scene.remove(Q.m); Q.dispose(); } all.length = 0; dropCodes(); parts = null; QG.dispose(); },
+    info: () => ({ baked, glow: glowM.visible ? glowU.uK.value : 0, glowH: glowU.uH.value, jump: !!(parts && parts.jump && parts.jump.q.some(Q => Q.m.visible)), esc: !!(parts && parts.esc && parts.esc.q.some(Q => Q.m.visible)), num: state.num, pf: state.pf, sk: state.sk, calls: parts && parts.calls ? parts.calls.filter(S => S.q.some(Q => Q.m.visible)).length : 0, clock: state.clock, quads: all.length, visible: all.filter(Q => Q.m.visible).length, tags: parts && parts.tags ? parts.tags.length : 0 }),
+    dispose() { for (const Q of all) { scene.remove(Q.m); Q.dispose(); } all.length = 0; dropCodes(); parts = null; QG.dispose(); glowM.geometry.dispose(); glowM.material.dispose(); },
   };
 }
 /** THE EDGE MARKERS' rows: ahead = under the score's block (px from the top) · behind = above the foot */

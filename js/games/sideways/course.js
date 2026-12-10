@@ -28,6 +28,9 @@ const HALF = 1 << (SIN_SHIFT - 1);
 /** 7A — the ramp's + THE BROKEN GAP's samples (JUMP.rampCm · gapCm — whole samples: the lip is a sample's start) */
 export const JUMP_RAMP = Math.floor((JUMP.rampCm * FP / 100 + DS - 1) / DS), JUMP_GAP = Math.floor((JUMP.gapCm * FP / 100 + DS - 1) / DS);
 
+/** 7B — THE LANE CALL: jump slot j's first ARROW (a sample — `JUMP.callT` ticks of travel at the lip's speed before the ramp's start). Look only */
+export function laneCallAt(C, j) { const L = C.jL[j], v = C.pv[L & MASK]; return L - JUMP_RAMP - (v > 0 ? Math.floor((v * JUMP.callT + DS - 1) / DS) : 0); }
+
 /** THE STAGES' row of a stage (the last row for every stage past the table) — of the rule set's own table (P6: v7's · v6's · v5's) */
 export function stageRow(stage, T = TUNE) { const S = T.stages; return S[stage < 0 ? 0 : stage >= S.length ? S.length - 1 : stage]; }
 

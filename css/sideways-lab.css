@@ -170,7 +170,16 @@
 .sw-gearw { height: 30px; margin-top: 4px; font-family: var(--font-display); font-weight: 900; font-size: 26px; line-height: 30px; letter-spacing: 0.2em; padding-left: 0.2em; color: #fff; opacity: 0;
   text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 0 16px rgba(118, 20, 245, 0.95), 0 0 30px rgba(195, 161, 255, 0.6); }
 .sw-gl .sw-gearw { opacity: 1; }
-.sw-gl .sw-skc { opacity: 1; will-change: auto; }   /* (P4D: a source of the GL HUD's look — painted whole, flashed in the picture) */
+.sw-gl .sw-skc { opacity: 1; will-change: auto; }
+/* 7B — THE LANE CALL's JUMP marker: a small word at the screen's TOP EDGE (between the corner buttons — the GL HUD moves it over the ramp's
+   lane), the ramp's neon violet + the HUD's hard dark edge · THE COP CHASE's ESCAPED! — in the callouts' place, the streak callout's style
+   in the light bar's red + blue. Both GL HUD sources only (the DOM HUD — ?hud=dom — does not show them) */
+.sw-jumpm { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 12px); transform: translateX(-50%); height: 26px; display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 900; font-size: 17px; line-height: 26px; letter-spacing: 0.18em; padding-left: 0.18em; color: #fff; white-space: nowrap; opacity: 0;
+  text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 0 12px rgba(118, 20, 245, 0.95), 0 0 22px rgba(255, 70, 200, 0.6); }
+.sw-jumpm i { font-style: normal; font-size: 15px; color: #ffd6fb; }
+.sw-esc { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); height: 30px; font-family: var(--font-display); font-weight: 900; font-size: 24px; line-height: 30px; letter-spacing: 0.2em; padding-left: 0.2em; color: #fff; white-space: nowrap; opacity: 0;
+  text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, -8px 0 14px rgba(255, 30, 50, 0.9), 8px 0 14px rgba(40, 90, 255, 0.9), 0 0 28px rgba(195, 161, 255, 0.5); }
+.sw-gl .sw-jumpm, .sw-gl .sw-esc { opacity: 1; }   /* (P4D: a source of the GL HUD's look — painted whole, flashed in the picture) */
 /* THE MATCH (P4B): the clock of the last 30 s (top left, under the corner button) · a rival's name tag (its own paint, a near-black rim) ·
    an edge marker's gap — all three only sources (out of the column's flow) */
 .sw-clock, .sw-tag, .sw-mark { position: absolute; left: 0; top: 0; white-space: nowrap; color: #fff;

@@ -324,5 +324,11 @@ export const STREAK = Object.freeze({ at: Object.freeze([3, 6, 10]), box: Object
  *   afterT   ticks of straight after the landing before the next corner (1.1 s — "lands → drifting again")
  *   ease     in the air the nose eases onto the road: this share (/ 256) of its gap a tick (it lands pointing up the road)
  * A jump stage's TRAFFIC is laid from the end of the jump's straight (its anchor moves there — NO traffic from the run-up to the landing).
+ * 7B — THE LANE CALL (the owner: "I don't really like that camera pullback" — the jump camera is gone; the jump stays fair in the NORMAL camera):
+ *   callT    glowing ARROWS painted in the ramp's lane start this many ticks of TRAVEL (at the jump's own speed) before the RAMP's start (2 s)
+ *   seeCm    the NORMAL camera's sure view up the road from the car's centre on an upright phone (the lab measures it — `--only=lanecall`): THE
+ *            SEE LINE for a jump = the first arrow on the screen ≥ `seeT` ticks before the ramp (proven: tests/sideways-lanecall.test.mjs)
+ *   seeT     … 1.5 s
+ * (look only — the arrows are never a rule: the course's samples, the car + the hash are 7A's)
  */
-export const JUMP = Object.freeze({ from: 2, pct: 50, k0: 3, k1: 4, runT: 96, rampCm: 900, gapCm: 1100, air: 60, afterT: 66, ease: 24 });
+export const JUMP = Object.freeze({ from: 2, pct: 50, k0: 3, k1: 4, runT: 96, rampCm: 900, gapCm: 1100, air: 60, afterT: 66, ease: 24, callT: 120, seeCm: 2400, seeT: 90 });

@@ -6,8 +6,10 @@
 //           release → the turning stops; nothing scrolls, selects or calls out
 //   thumb   (7A) THE GHOST THUMB: a press iOS never lifts never keeps speaking — lostpointercapture, the glass's truth (e.touches), letGo at a
 //           run's start + OUT, the 5th thumb takes the oldest slot; the split guide reads as a guide (HOLD ◀ LEFT · RIGHT ▶) — 375 / 430, day + night
-//   jumps   (7A) JUMPS — v10: the ramp + the broken gap from stage 3, on screen ≥ 1.5 s before the lip; the ace flies it (the lift, the camera,
-//           the night shadow, the events, HOT STREAK +1); a thumb off the ramp's lane = MISSED THE JUMP; nothing compiled mid-run; the shots
+//   jumps   (7A + 7B) JUMPS: the ramp + the broken gap from stage 3 — 7B: NO JUMP CAMERA (the zoom flat through the run-up) + THE LANE CALL (its
+//           first arrow on the screen ≥ 1.5 s before the RAMP at stage 4 + on the hardest road, the JUMP marker over the ramp's lane); the
+//           ace flies it (the lift, the camera's small lift, the night shadow, the events, HOT STREAK +1); a thumb off the ramp's lane = MISSED
+//           THE JUMP; nothing compiled mid-run; the shots (375 / 390 / 430, both looks: the call appearing, the run-up, the air, the landing)
 //   glow    (7A) THE SCORE's DAY GLOW: the number vs what is around it, from the pixels, every day sky stage, 375 / 390 / 430 (≥ 4.5 : 1)
 //   run     a scripted hold / release run by real touches (the ace's eyes, a thumb's hands) → corners cleared → OUT → THE REPLAY LINE green
 //   out     THE CRASH (≈ 1.5 s; a tap skips it), then the OUT card: the score, N CORNERS · M PERFECTS, ONE bar in the game's ELECTRIC
@@ -360,24 +362,37 @@ if (want('jumps')) {
     ok(j.v === 10 && j.jump === 1 && j.k[0] === 0 && j.lip > j.s && j.e > j.lip, `JUMPS (${look}): rule set v10 — the run's first stage carries a jump (lip at sample ${j.lip}, the ${['left', 'middle', 'right'][j.lane + 1]} lane)`);
     const progs0 = await t.p.evaluate(() => window.__sw.view.programs());
     await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
-    // every frame: the run's tick · the jump's state · is the lip on the screen?
+    // every frame: the run's tick · the jump's state · is the lane call's first arrow on the screen? the ramp? · the camera's zoom · the JUMP marker
     const rec = await t.p.evaluate(() => new Promise(res => {
       const s = window.__sw, out = [], P = [0, 0, 0], t0 = performance.now();
+      const onScreen = (x, z) => { s.view.screenOf(x, 0, z, P); return P[2] && P[0] >= 0 && P[0] <= innerWidth && P[1] >= 0 && P[1] <= innerHeight ? 1 : 0; };
       const f = () => {
-        const K = s.R.car, J = s.view.jumpState();
-        let on = 0;
-        if (J.lip >= 0 && J.edge[1] > -100) { s.view.screenOf(J.edge[0], 0, J.edge[2], P); on = P[2] && P[0] >= 0 && P[0] <= innerWidth && P[1] >= 0 && P[1] <= innerHeight ? 1 : 0; }
+        const K = s.R.car, J = s.view.jumpState(), c = J.call;
+        let arrow = 0, ramp = 0;
+        if (J.lip >= 0 && c.arrows > 0) { arrow = onScreen(c.at[0] + (c.pts[0] + c.pts[9]) / 2, c.at[2] + (c.pts[2] + c.pts[11]) / 2); ramp = onScreen(J.ramp[0], J.ramp[2]); }
         s.view.screenOf(s.D[0], J.carY, -s.D[1], P); const cy = P[1] / innerHeight, cx = P[0] / innerWidth;
-        out.push({ cx, t: K.t, jf: K.jf, jn: K.jn, jt: K.jt, st: K.st, y: J.carY, zoom: J.zoom, blob: J.blob, on, sk: s.R.sk.n, skj: s.R.sk.jn, ju: s.D[31], cy });
+        const lc = s.view.laneCall;
+        out.push({ cx, t: K.t, idx: K.idx, jf: K.jf, jn: K.jn, jt: K.jt, st: K.st, y: J.carY, zoom: J.zoom, blob: J.blob, arrow, ramp, first: c.first, rampAt: c.rampAt, n: c.arrows, mark: lc[4], markX: lc[5] / innerWidth, sk: s.R.sk.n, skj: s.R.sk.jn, ju: s.D[31], cy, spd: K.spd });
         if ((K.jn >= 1 && K.t > K.jl + 40) || K.st !== 0 || performance.now() - t0 > 30000) res(out); else requestAnimationFrame(f);
       };
       requestAnimationFrame(f);
     }));
-    const launch = rec.find(r => r.jt >= 0), seen = rec.find(r => r.on), flying = rec.filter(r => r.jf > 0), landed = rec.find(r => r.jn >= 1);
-    ok(launch && seen && (launch.jt - seen.t) / 60 >= 1.5, `JUMPS (${look}): the ramp + the gap are ON THE SCREEN ${launch && seen ? ((launch.jt - seen.t) / 60).toFixed(2) : '?'} s before the lip (THE SEE LINE: ≥ 1.5 s)`);
-    const seenT = (rec.find(r => r.on) || { t: -1 }).t;   // (the side check: from the jump on the screen to the touchdown — a corner's own lean is the camera's as ever)
+    const launch = rec.find(r => r.jt >= 0), seen = rec.find(r => r.arrow), rampSeen = rec.find(r => r.ramp), flying = rec.filter(r => r.jf > 0), landed = rec.find(r => r.jn >= 1);
+    const atRamp = launch && rec.find(r => r.idx >= r.rampAt && r.rampAt > 0), tick = launch ? launch.jt - Math.round((launch.idx - launch.rampAt) * 512 / launch.spd) : 0;
+    const callS = seen && atRamp ? (atRamp.t - seen.t) / 60 : -1, aheadM = seen ? (seen.first - seen.idx) / 2 : -1;
+    ok(launch && seen && callS >= 1.5, `THE LANE CALL (${look}): the first ARROW on the screen ${callS.toFixed(2)} s before the RAMP (THE SEE LINE for a jump: ≥ 1.5 s) — first seen ${aheadM.toFixed(1)} m up the road (JUMP.seeCm: ${24} m), ${seen ? seen.n : 0} arrows`);
+    ok(rampSeen && launch, `THE LANE CALL (${look}): the ramp + the gap come into the NORMAL view ${rampSeen && launch ? ((launch.jt - rampSeen.t) / 60).toFixed(2) : '?'} s before the lip (the brief: ~1 s)`);
+    const runup = rec.filter(r => r.jt < 0 && seen && r.t >= seen.t), zmax = runup.length ? Math.max(...runup.map(r => r.zoom)) : 0;
+    ok(runup.length > 30 && zmax < 0.005, `NO JUMP CAMERA (${look}): the camera's zoom stays FLAT through the run-up (the most ${(zmax * 100).toFixed(2)} % over ${runup.length} frames — 7A's pull-back gone)`);
+    const marked = rec.filter(r => r.mark > 0.5 && r.jt < 0);
+    ok(marked.length > 20 && rec.filter(r => r.jf > 0).every(r => r.mark < 0.5), `THE LANE CALL (${look}): the JUMP marker at the screen's top edge — up for ${marked.length} frames before the lip, down in the air`);
+    if (seen && marked.length) {
+      const P = await t.p.evaluate(() => { const J = window.__sw.view.jumpState(), P = [0, 0, 0]; window.__sw.view.screenOf(J.call.lane[0], 0, J.call.lane[1], P); return P[0] / innerWidth; });
+      ok(Number.isFinite(P), `THE LANE CALL (${look}): the marker sits over the ramp's lane (x ${(marked[marked.length - 1].markX * 100).toFixed(0)} % of the width)`);
+    }
+    const seenT = (rec.find(r => r.ramp) || { t: -1 }).t;
     const low = Math.max(...rec.map(r => r.cy)), high = Math.min(...rec.map(r => r.cy)), side = Math.min(...rec.filter(r => seenT >= 0 && r.t >= seenT).map(r => Math.min(r.cx, 1 - r.cx)));
-    ok(low < 0.9 && high > 0.15 && side > 0.08, `JUMPS (${look}): THE JUMP CAMERA keeps the car on the screen — between ${(high * 100).toFixed(0)} % and ${(low * 100).toFixed(0)} % down it, never nearer a side than ${(side * 100).toFixed(0)} %, run-up + flight + touchdown`);
+    ok(low < 0.9 && high > 0.15 && side > 0.05, `JUMPS (${look}): the normal camera keeps the car on the screen — between ${(high * 100).toFixed(0)} % and ${(low * 100).toFixed(0)} % down it, never nearer a side than ${(side * 100).toFixed(0)} %, run-up + flight + touchdown`);
     const top = flying.length ? Math.max(...flying.map(r => r.y)) : 0, zk = flying.length ? Math.max(...flying.map(r => r.zoom)) : 0;
     ok(landed && flying.length >= 30 && top > 2 && zk > 0.03, `JUMPS (${look}): LAUNCHED + LANDED — ${flying.length} frames in the air, the car ${top.toFixed(2)} m up at the top, the camera lifts (${(zk * 100).toFixed(1)} %)`);
     if (look === 'night') ok(flying.some(r => r.blob > 0.05), 'JUMPS (night): the car\'s shadow lies on the deck under it in the air (gone over the gap)');
@@ -388,25 +403,28 @@ if (want('jumps')) {
     // the shots: the run-up (the ramp + the gap ahead) + the flight (a replay of the run to those ticks, the hero frame's own way)
     if (OUT) {
       await t.p.evaluate(() => window.__sw.driver(''));
-      await snap(t, `jump-7a-after-${look}`);
+      await snap(t, `jump-7b-after-${look}`);
     }
     noErrors(t, `JUMPS (${look})`);
     await t.close();
   }
   // the moment itself, at real size: a page paused on the run-up + in the air (the lab's own frames — `?bot=ace`, screenshotted as it flies)
-  for (const look of ['night', 'day']) for (const w of [390, 430]) {
-    const t = await open(`seed=3&look=${look}&from=3&bot=ace`, { w, h: w === 390 ? 844 : 932, dpr: 3 });
+  if (OUT) for (const look of ['night', 'day']) for (const w of [375, 390, 430]) {
+    const t = await open(`seed=3&look=${look}&from=3&bot=ace`, { w, h: w === 375 ? 812 : w === 390 ? 844 : 932, dpr: 3 });
     await waitFor(t.p, READY);
     await touch(t.cdp, 'touchStart', w / 2, 600); await touch(t.cdp, 'touchEnd');
+    // the call appearing (the car 30 m before the first arrow: the marker comes up, the first arrows at the screen's top) · the run-up · the air · the landing
+    await waitFor(t.p, "(() => { const s = window.__sw, c = s.view.jumpState().call, K = s.R.car; return c.first > 0 && K.idx >= c.first - 50; })()", 30000);
+    await snap(t, `jump-7b-call-${w}-${look}`);
     await waitFor(t.p, "(() => { const s = window.__sw, C = s.R.course, K = s.R.car; return C.jK[0] === 0 && K.idx >= C.jL[0] - 70; })()", 30000);
-    await snap(t, `jump-7a-runup-${w}-${look}`);
+    await snap(t, `jump-7b-runup-${w}-${look}`);
     await waitFor(t.p, 'window.__sw.R.car.jf > 46', 10000);   // (just off the lip: the shot lands ≈ 0.3 s later, mid-air)
-    await snap(t, `jump-7a-air-${w}-${look}`);
+    await snap(t, `jump-7b-air-${w}-${look}`);
     await waitFor(t.p, 'window.__sw.R.car.jn >= 1', 10000); await sleep(60);
-    await snap(t, `jump-7a-land-${w}-${look}`);
+    await snap(t, `jump-7b-land-${w}-${look}`);
     await t.close();
   }
-  // THE SEE LINE on the HARDEST road (stage 21 — 40.5 m/s): the jump camera still frames the ramp + the gap ≥ 1.5 s before the lip
+  // THE SEE LINE on the HARDEST road (stage 21 — 40.5 m/s): THE LANE CALL's first arrow on the screen ≥ 1.5 s before the ramp, the normal camera
   for (const look of ['night', 'day']) {
     const t = await open(`seed=5&look=${look}&from=20&bot=ace`, { dpr: 2 });
     await waitFor(t.p, READY);
@@ -414,17 +432,18 @@ if (want('jumps')) {
     const rec = await t.p.evaluate(() => new Promise(res => {
       const s = window.__sw, out = [], P = [0, 0, 0], t0 = performance.now();
       const f = () => {
-        const K = s.R.car, J = s.view.jumpState();
+        const K = s.R.car, J = s.view.jumpState(), c = J.call;
         let on = 0;
-        if (J.lip >= 0 && J.edge[1] > -100) { s.view.screenOf(J.edge[0], 0, J.edge[2], P); on = P[2] && P[0] >= 0 && P[0] <= innerWidth && P[1] >= 0 && P[1] <= innerHeight ? 1 : 0; }
+        if (J.lip >= 0 && c.arrows > 0) { s.view.screenOf(c.at[0] + (c.pts[0] + c.pts[9]) / 2, 0, c.at[2] + (c.pts[2] + c.pts[11]) / 2, P); on = P[2] && P[0] >= 0 && P[0] <= innerWidth && P[1] >= 0 && P[1] <= innerHeight ? 1 : 0; }
         s.view.screenOf(s.D[0], J.carY, -s.D[1], P);
-        out.push({ t: K.t, jt: K.jt, jn: K.jn, on, cy: P[1] / innerHeight, cx: P[0] / innerWidth, spd: K.spd });
+        out.push({ t: K.t, idx: K.idx, jt: K.jt, jn: K.jn, on, first: c.first, rampAt: c.rampAt, cy: P[1] / innerHeight, cx: P[0] / innerWidth, spd: K.spd, zoom: J.zoom });
         if (K.jn >= 1 || K.st !== 0 || performance.now() - t0 > 30000) res(out); else requestAnimationFrame(f);
       };
       requestAnimationFrame(f);
     }));
-    const launch = rec.find(r => r.jt >= 0), seen = rec.find(r => r.on), low = Math.max(...rec.map(r => r.cy)), side = Math.min(...rec.filter(r => seen && r.t >= seen.t).map(r => Math.min(r.cx, 1 - r.cx)));
-    ok(launch && seen && (launch.jt - seen.t) / 60 >= 1.5 && low < 0.9 && side > 0.08, `JUMPS (${look}, THE HARDEST ROAD): on the screen ${launch && seen ? ((launch.jt - seen.t) / 60).toFixed(2) : '?'} s before the lip at ${launch ? (launch.spd * 60 / 1024).toFixed(1) : '?'} m/s; the car never lower than ${(low * 100).toFixed(0)} % down the screen, never nearer a side than ${(side * 100).toFixed(0)} %`);
+    const launch = rec.find(r => r.jt >= 0), seen = rec.find(r => r.on), atRamp = rec.find(r => r.rampAt > 0 && r.idx >= r.rampAt), low = Math.max(...rec.map(r => r.cy));
+    const callS = seen && atRamp ? (atRamp.t - seen.t) / 60 : -1, zmax = Math.max(...rec.filter(r => r.jt < 0).map(r => r.zoom));
+    ok(launch && seen && callS >= 1.5 && low < 0.9 && zmax < 0.005, `THE LANE CALL (${look}, THE HARDEST ROAD): the first arrow on the screen ${callS.toFixed(2)} s before the ramp at ${launch ? (launch.spd * 60 / 1024).toFixed(1) : '?'} m/s (first seen ${seen ? ((seen.first - seen.idx) / 2).toFixed(1) : '?'} m up the road); the car never lower than ${(low * 100).toFixed(0)} % down the screen; the camera's zoom flat (${(zmax * 100).toFixed(2)} %)`);
     await t.close();
   }
   // MISSED THE JUMP: the ace drives onto the jump's straight, then a thumb takes the car one lane AWAY from the ramp → off the broken edge

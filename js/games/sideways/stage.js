@@ -121,9 +121,11 @@ export function createStage(root, o = {}) {
   // P4D — HOT STREAK: "STREAK n" under the tally (while ≥ 3) + the callout as a level is REACHED (HOT · ON FIRE smaller · NUCLEAR) in GEAR UP's place
   const streakEl = h('span.sw-streak', { 'aria-hidden': 'true' }, HUD_GL ? 'STREAK 0' : '');
   const callEls = [h('b.sw-skc.is-1', { 'aria-hidden': 'true' }, 'HOT'), h('b.sw-skc.is-2', { 'aria-hidden': 'true' }, 'ON FIRE'), h('b.sw-skc.is-3', { 'aria-hidden': 'true' }, 'NUCLEAR')];
+  // 7B — THE LANE CALL's JUMP marker (the screen's top edge, over the ramp's lane) + THE COP CHASE's ESCAPED! (in the callouts' place) — GL HUD sources
+  const jumpEl = h('b.sw-jumpm', { 'aria-hidden': 'true' }, h('i', '▲'), 'JUMP'), escEl = h('b.sw-esc', { 'aria-hidden': 'true' }, 'ESCAPED!');
   const clockEl = h('span.sw-clock', { 'aria-hidden': 'true' }, '0:00'), tagEl = h('span.sw-tag', { hidden: true, 'aria-hidden': 'true' }, 'NAME'), markEl = h('span.sw-mark', { 'aria-hidden': 'true' }, '+0');
   // (P6 — THE SCORE IN THE CORNER: the score's block top-right; the flashes big + centred in their own block)
-  const hud = h('div.sw-hud', h('div.sw-corners', numEl, capEl, tallyEl, streakEl), h('div.sw-mid', pfEl, h('div.sw-flash', gearEl, ...callEls)), clockEl, tagEl, markEl);
+  const hud = h('div.sw-hud', h('div.sw-corners', numEl, capEl, tallyEl, streakEl), h('div.sw-mid', pfEl, h('div.sw-flash', gearEl, ...callEls, escEl)), clockEl, tagEl, markEl, jumpEl);
   // THE TITLE SCREEN (P2C; laid out again in P3A): THE LOGO up top (the view draws it over its dark band — this is its place on the
   // page + its name for a reader), the car parked on the start line, clear in the middle, and BELOW THE CAR: how to play (two lines), ONE
   // bar in SIDEWAYS's ELECTRIC VIOLET (the shell's end-screen bar — a rounded rectangle, never a pill; a tap anywhere drives too), the
@@ -637,6 +639,9 @@ export function createStage(root, o = {}) {
     HR[HUD.pfT] = HM[PF_AT] >= 0 ? N[CLOCK] - HM[PF_AT] : -1;
     HR[HUD.gearT] = HM[GEAR_AT] >= 0 ? N[CLOCK] - HM[GEAR_AT] : -1;
     HR[HUD.sk] = shownSk; HR[HUD.skL] = callL; HR[HUD.skT] = HM[SK_AT] >= 0 ? N[CLOCK] - HM[SK_AT] : -1;   // (P4D — HOT STREAK)
+    // 7B — THE LANE CALL's JUMP marker (the view's own record: alpha, x) · the page's clock (THE CLOSING GLOW's flashes)
+    const lc = view.laneCall; HR[HUD.jA] = st === 'run' && lc ? lc[4] : 0; HR[HUD.jX] = lc ? lc[5] : 0; HR[HUD.clk] = N[CLOCK];
+    chaseHud(st);
     // (the guide: whole in a run until the fourth press, then a 0.6 s ease out — the page's own transition)
     if (st !== 'run') HR[HUD.split] = 0;
     else if (HM[SPLIT_AT] < 0) HR[HUD.split] = 1;
@@ -646,6 +651,8 @@ export function createStage(root, o = {}) {
     if (o.hudFill) o.hudFill(HR, RV);
     ghud.frame(HR, RV, nRiv, stageW, stageH);
   }
+  /** 7B — THE COP CHASE's HUD (THE CLOSING GLOW + ESCAPED!) — filled from the run's own car (G2) */
+  function chaseHud(st) { HR[HUD.cg] = 0; HR[HUD.escT] = -1; }
   /** a BAKE of the GL HUD (a quiet moment: the warm-up, a size; a font that landed late → once more) */
   /** P5 — CARS UNDER THE SCORE: the score's block (the number, its caption, the tally, the STREAK line — the GL HUD's own sources, laid
    *  out where the picture draws them) → the view (CSS px from the canvas's top-left). A quiet moment only (a bake, a size) — never a frame */
@@ -729,7 +736,7 @@ export function createStage(root, o = {}) {
   /** the view's switches — ONE place: the first build and a rebuild make the same view */
   const viewOpts = () => ({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water, cardBurst: q.get('cardburst') !== '0', bridgeAhead: q.get('bridge') !== 'old' });
   /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
-  const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls });
+  const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls, jump: jumpEl, esc: escEl });
   /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
   const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, gearGain: GEAR_GAIN, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });   // (P5B: the game's own music has its own hands)
   const onLost = e => { e.preventDefault(); if (!lost) losses++; lost = true; if (!lostT && !rebuilding) lostT = setTimeout(rebuild, 1500); };
@@ -1092,7 +1099,7 @@ export function createStage(root, o = {}) {
       if (gone) return false;
       hudBake();
       // (P4D: the warm frame shows the STREAK line + a callout too — every piece's quads + pictures drawn once behind the opening)
-      if (ghud.baked) { HR[HUD.on] = 1; HR[HUD.sk] = STREAK.at[2]; HR[HUD.skL] = 3; HR[HUD.skT] = 0.3; HR[HUD.pf] = 1; HR[HUD.pfT] = 0.3; ghud.frame(HR, RV, 0, stageW, stageH); HR.fill(0); HR[HUD.skT] = -1; HR[HUD.pfT] = -1; HR[HUD.gearT] = -1; if (await nextFrame()) return false; view.frame(D); }
+      if (ghud.baked) { HR[HUD.on] = 1; HR[HUD.sk] = STREAK.at[2]; HR[HUD.skL] = 3; HR[HUD.skT] = 0.3; HR[HUD.pf] = 1; HR[HUD.pfT] = 0.3; HR[HUD.cg] = 0.5; HR[HUD.jA] = 1; HR[HUD.jX] = stageW / 2; ghud.frame(HR, RV, 0, stageW, stageH); HR.fill(0); HR[HUD.skT] = -1; HR[HUD.pfT] = -1; HR[HUD.gearT] = -1; HR[HUD.escT] = -1; if (await nextFrame()) return false; view.frame(D); }
     }
     if (await nextFrame()) return false;
     if (gone) return false;
