@@ -918,11 +918,24 @@ G('stations', async () => {
   const PM = 'window.__arcade.partyMusicDebug()';
   const synced = (p, st) => waitFor(p, `(() => { const d = ${PM}; return !!(d && d.kind === 'station' && d.station === ${JSON.stringify(st)} && ((d.synced && d.heard && d.heard.id === d.song) || (d.riding && d.own && d.own.id === d.song))); })()`, `the ${st} station in sync`, 45000);
   const read = p => ev(p, `(() => { const d = ${PM}; const h = d && (d.synced && d.heard ? d.heard : d.riding ? d.own : null); return h ? { id: h.id, song: d.song, at: h.at, want: d.at, err: h.at - d.at, wall: Date.now(), station: d.station, gain: d.player && d.player.slots && d.player.slots.length ? Math.max(...d.player.slots.map(s => s.gain)) : null } : null; })()`);
+  // (with < `need` s left in the station's song (`left` — the TIMELINE's own number): wait until the timeline's song CHANGES, then every page
+  //  synced on the new one again — the readings never straddle a boundary)
+  const clearOfEnd = async (ps, st, need = 12) => {
+    const d0 = await ev(ps[0].page, PM);
+    if (!d0 || d0.left == null || d0.left >= need) return;
+    await waitFor(ps[0].page, `((${PM}) || {}).song !== ${JSON.stringify(d0.song)}`, `the next ${st} song`, Math.round((d0.left + 20) * 1000));
+    for (const Q of ps) await synced(Q.page, st);
+  };
   const pages = [];
   try {
     for (const s of ['sta', 'stb']) { const Q = await open({ slot: s, qs: `mood=evening&wx=clear${GR}`, view: [402, 660] }); pages.push(Q); }
     for (const Q of pages) { await harborUp(Q.page); await tapAt(Q.page, 30, 300); }
     for (const Q of pages) await synced(Q.page, 'evening');
+    // (THE NO-RED PASS: the station plays on the REAL server clock, so a reading can land on a SONG BOUNDARY — the timeline already on the
+    //  next song while every phone still plays the last one's crossfade tail (the cloud's red on f9aeea6e: both phones in c2-evening5 at
+    //  132 s, the timeline 0 s into the next — "132084 / 132081 ms"). The readings below take ~4 s: with < 12 s left in the song, wait for the
+    //  next song + both phones synced on it first — the same check, never across a boundary it was not written to judge)
+    await clearOfEnd(pages, 'evening');
     await sleep(2000);
     // (the median of three readings: one evaluate's own lag is noise, not the music's)
     const start = r => r.wall - r.at * 1000, med = a => [...a].sort((x, y) => x - y)[1], three = [];
@@ -944,7 +957,7 @@ G('stations', async () => {
       // (its voice's gain from the first moment the synced player has one — the fade is 1.2 s)
       const gains = []; const end = Date.now() + 45000;
       while (Date.now() < end) { const g = await ev(Q.page, `(() => { const d = ${PM}; const s = d && d.player && d.player.slots; return s && s.length ? Math.max(...s.map(v => v.gain)) : null; })()`); if (g != null && g > 0.001) { gains.push(g); if (gains.length > 8) break; } await sleep(50); }
-      await synced(Q.page, 'late'); await sleep(1800);
+      await synced(Q.page, 'late'); await clearOfEnd([pages[0], Q], 'late'); await sleep(1800);
       const [a, c] = await Promise.all([read(pages[0].page), read(Q.page)]);
       ok(a && c && a.id === c.id && Math.abs(start(a) - start(c)) < 100 && c.at > 2, `THE LATE JOINER: ${c && c.id} ${c && c.at.toFixed(1)} s in, the song's start within ${a && c ? Math.abs(start(a) - start(c)).toFixed(0) : '?'} ms of the first phone`);
       // (the 1.2-s ramp: seen on most runs (0.06 → 0.58 …); a page that was busy loading may sample it only once it's done — logged, not failed)

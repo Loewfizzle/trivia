@@ -168,7 +168,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))
 - NEVER THE LIVE SITE: tests + repros on the emulators (`kit/live-guard.mjs`; `LIVE=1` on purpose only).
-- A RED /api CASE THAT STOPS THE CLOUD JOB IS FIXED FIRST, before any other pass — never by loosening a check (Dec 2) → docs/games/plan.md.
+- **NO RED IS EVER CARRIED (the owner, Dec 10):** every pass STARTS with `gh run list` (tests + harbor); ANY red there, anyone's, = its GROUP 0. A flake is a bug: find the cause, make it deterministic — never loosen / skip / re-run / mark it; the summary names every red (cloud + local) + its fix → docs/testing.md.
 - THE QUIET COUNTS (CITY A): expected noise is COUNTED, never a row — `errlog.js#countQuiet`, ONE list (`core/quiet-kinds.js`) → docs/testing.md (moved Dec 9).
 - THE RULES-LAG: every write through `firebase.js#write`; a rules change fails `tests/rules-live.test.mjs` until its ack names it, and the pass
   summary's FIRST line says RE-PUBLISH + how; a feature on a new rule keeps a fallback that works on the old one.
@@ -277,8 +277,7 @@ the rules file + its cases → the E2E → three sizes, three refine passes.
 - Unit: `node --test tests/*.test.mjs`. Rules: `node --test rules.test.mjs`; `/api`: `node --test server.test.mjs` (both in tests/integration,
   on the emulators: `npm run emulators`). Smoke: `node e2e-smoke.mjs "<browser>" ./shots` (`GAMES=…`). Sockets: `e2e-conn.mjs`. Per game:
   `e2e-<id>.mjs` (`FAST=1`). `ONLY=perf` = THE BASELINE GUARD. App: `node scripts/serve.mjs` → `http://localhost:5173/?emu`.
-- THE UNIT JOB INSTALLS NOTHING (FIXES R1): a `tests/*.test.mjs` unit test never imports a file that reaches `api/_lib/fb.js` (or any package) — a server file's pure half gets its own module (`tests/unit-imports.test.mjs`).
-- THE PAGES LOAD (FIXES R1 — /admin shipped dead): every shipped file parses (`tests/parse-all.test.mjs`) + the smoke test loads /, /admin, /board, /lab, /daychart in Chromium + WebKit (`kit/page-loads.mjs`).
+- THE UNIT JOB INSTALLS NOTHING (no unit test reaches `api/_lib/fb.js`) · THE PAGES LOAD (`tests/parse-all.test.mjs` + `kit/page-loads.mjs`) → docs/testing.md (moved Dec 10).
 
 ## Firebase setup notes
 - Production setup (the console, the rules publish, the Vercel env vars — `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_DATABASE_URL`, `ADMIN_PIDS`, `KEY_PEPPER`,

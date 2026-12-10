@@ -122,7 +122,9 @@ G('weather', async () => {
     await Q.ctx.close(); }
   // ---- ATM-B — THE STORM: the deck rolls in (the low heavy base + the cumulonimbus towers), the panel's CLOSE STRIKE (&force=strike) lands
   // a thick fork on a crown / the water / THE NEEDLE within ~15 s, the flash still capped
-  { const Q = await open({ slot: 'st1', qs: `when=2026-11-03T21:30${GR}&force=storm,strike`, view: [402, 874] });
+  // (THE NO-RED PASS: &zapseed=1 — the strikes' kinds from a seeded stream, the same storm every run: here close · close · close …, the busy
+  //  storm far · ic · far · close … — the cloud's red on f9aeea6e was Math.random's 7 close of 9: only 2 rolls before the wait ran out)
+  { const Q = await open({ slot: 'st1', qs: `when=2026-11-03T21:30${GR}&force=storm,strike&zapseed=1`, view: [402, 874] });
     await harborUp(Q.page); await tapAt(Q.page, 30, 300);   // (PART 10 G0: the tap unlocks the audio — the flash log then follows every thunder)
     await waitFor(Q.page, `${W}.zap.kinds.close >= 1 && ${W}.storm.k > 0.5`, 'a close strike', 20000).catch(() => {});
     const sw = await ev(Q.page, W), z = sw.zap;
@@ -138,7 +140,7 @@ G('weather', async () => {
     const fl = ((await ev(Q.page, FL)) || []).filter(e => e.verdict !== 'waiting' && e.verdict !== 'muted'), bad = fl.filter(e => e.verdict !== 'ok' && e.verdict !== 'quiet');
     const cl = fl.filter(e => e.kind === 'close');
     // (+ a BUSY storm — &force=lightning: every 4.5–7 s, intra-cloud + far + close mixed — every roll heard within its distance + the slack)
-    { const B = await open({ slot: 'st2', qs: `when=2026-11-03T21:30${GR}&force=storm,lightning`, view: [402, 874] });
+    { const B = await open({ slot: 'st2', qs: `when=2026-11-03T21:30${GR}&force=storm,lightning&zapseed=1`, view: [402, 874] });
       await harborUp(B.page); await tapAt(B.page, 30, 300);
       await waitFor(B.page, `${FL}.filter(e => e.kind !== 'close' && e.verdict !== 'waiting' && e.verdict !== 'muted').length >= 3`, 'three rolls heard', 50000).catch(() => {});
       const bl = ((await ev(B.page, FL)) || []).filter(e => e.verdict !== 'waiting' && e.verdict !== 'muted'), bb = bl.filter(e => e.verdict !== 'ok' && e.verdict !== 'quiet');

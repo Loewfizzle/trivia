@@ -157,3 +157,19 @@ test('FR7 FIXES B — the cloud runs the /api suites of everything live (both da
   const step = t.slice(t.indexOf("emulators:exec"), t.indexOf('e2e-smoke.mjs'));
   for (const f of ['rules', 'server', 'daily-module', 'password', 'coastclear', 'friends', 'holdem-server']) assert.match(step, new RegExp(`node --test ${f}\.test\.mjs`), f);
 });
+
+// THE NO-RED PASS (Dec 10) — THE DEPLOY WATCH: it watches exactly the pushes Vercel must deploy — the HEAD commit's message carries one of the
+// three tags vercel.json's ignoreCommand builds on (a tag deeper in the push deploys nothing: Vercel reads the head only)
+test('deploy-watch.yml: its if: = vercel.json\'s ignoreCommand — the same three tags, the head commit only', () => {
+  const y = read('deploy-watch.yml');
+  const cond = /^\s+if: (contains\(.+)$/m.exec(y)[1];
+  const TAG3 = { ...TAG, deploy: '[' + 'deploy]' };
+  const gate = JSON.parse(readFileSync(new URL('vercel.json', root), 'utf8')).ignoreCommand;
+  const tags = /\\\[\((.+?)\)\\\]/.exec(gate)[1].split('|').sort();
+  assert.deepEqual(tags, ['ci', 'deploy', 'harbor'], 'the gate\'s tags');
+  const builds = (ev) => tags.some(t => ev.event.head_commit.message.includes(`[${t}]`));
+  for (const ev of [B2_FINAL, CI_PASS, push(`a hotfix ${TAG3.deploy}`), UNTAGGED_CODE, UNTAGGED_DOCS, HARBOR_DEEP]) {
+    assert.equal(evaluate(cond, { github: ev }), builds(ev), ev.event.head_commit.message);
+  }
+  assert.match(y, /^permissions:\n {2}contents: read\n {2}statuses: read\n {2}deployments: read$/m, 'a read-only token');
+});

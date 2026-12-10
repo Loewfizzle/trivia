@@ -652,6 +652,10 @@ G('freeze', async () => {
         await sleep(3200);
         runs[k] = await worstAfterReveal(P.page);
         if (k === 'mid') {
+          // (THE NO-RED PASS: a page opened mid-run joins only once its pieces are in — legends.js#ready, NOTHING STARTS COLD, capped at 6 s
+          //  from the warm-up's start; the cloud's 4×-throttled 2-core runner was still warming 3.2 s after the reveal → "null at 0 s". Wait for
+          //  the code's own gate (its 6-s cap + slack), then judge WHERE it joined: mid-way on the clock, never from its beginning)
+          await waitFor(P.page, 'window.__district.harbor().legend.state && !!window.__district.harbor().legend.state.run', 'the mid-drain TR-3B joins', 15000).catch(() => {});
           const g = await ev(P.page, `(() => { const h = window.__district.harbor(); return { s: h.legend.state.s, kind: h.legend.state.run && h.legend.state.run.kind }; })()`);
           ok(g.kind === 'tr3b' && g.s > 5 && g.s < 30, `9g OPENED MID-DRAIN: the scheduled TR-3B joined mid-way (${g.kind} at ${g.s} s)`);
           await P.page.emulateCPUThrottling(1);

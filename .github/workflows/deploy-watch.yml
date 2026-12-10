@@ -1,0 +1,61 @@
+# THE DEPLOY WATCH (THE NO-RED PASS, Dec 10): a TAGGED push to main (its head commit's message carries the harbor / ci / deploy tag —
+# vercel.json's ignoreCommand reads the same three) must get a Vercel deployment. Twice now Vercel never processed such a push — no
+# deployment, no status on the commit, not even its "Ignored Build Step" (da1e9a48 on Nov 26; f9aeea6e THE SMOKE FIX on Dec 10, which only
+# went live inside the next push). The repo's gate was right both times (the ignoreCommand run on those messages says BUILD): the push
+# event was lost on Vercel's side. This job waits for the Vercel status on the head commit (it shows within ~1 min of a push) and, if none
+# comes within 8 minutes:
+#   · with the repo secret VERCEL_DEPLOY_HOOK (a Vercel deploy hook for main — the owner's to make: docs/launch.md "THE DEPLOY WATCH")
+#     it calls the hook — Vercel builds main's head — and waits for that deployment;
+#   · without it, the job goes RED naming the commit: NO RED IS EVER CARRIED, so the next pass sees it first and ships the push with an
+#     empty commit tagged deploy (the Nov 26 recovery).
+# A newer push's own watch takes over (concurrency); an untagged push = a skipped run (0 minutes). docs/testing.md "THE DEPLOY WATCH".
+name: deploy-watch
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-watch-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  statuses: read
+  deployments: read
+
+jobs:
+  watch:
+    name: the Vercel deployment of a tagged push
+    if: contains(github.event.head_commit.message, '[harbor]') || contains(github.event.head_commit.message, '[ci]') || contains(github.event.head_commit.message, '[deploy]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: wait for Vercel's status on the head commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          seen() { gh api "repos/$REPO/commits/$1/statuses" --jq '[.[] | select(.context == "Vercel")] | length' 2>/dev/null || echo 0; }
+          deployed() { gh api "repos/$REPO/deployments?sha=$1&environment=Production" --jq 'length' 2>/dev/null || echo 0; }
+          # (the live site names its own build: GET /api/log → { v: the commit's first 7 } — a hook's build may post no GitHub status)
+          live() { curl -fsS "https://www.neonspeakeasy.com/api/log?w=$RANDOM" 2>/dev/null | sed -n 's/.*"v":"\([0-9a-f]*\)".*/\1/p'; }
+          for i in $(seq 1 24); do
+            if [ "$(seen "$SHA")" != "0" ] || [ "$(deployed "$SHA")" != "0" ]; then echo "Vercel has the push ${SHA:0:8}."; exit 0; fi
+            sleep 20
+          done
+          echo "::warning::Vercel never processed the tagged push ${SHA:0:8} (no status, no deployment after 8 minutes)."
+          if [ -z "$HOOK" ]; then
+            echo "::error::NOT DEPLOYED: ${SHA:0:8}. No VERCEL_DEPLOY_HOOK secret — push an empty commit tagged deploy (docs/testing.md THE DEPLOY WATCH)."
+            exit 1
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "the deploy hook called — Vercel builds main's head"
+          for i in $(seq 1 30); do
+            if [ "$(deployed "$SHA")" != "0" ] || [ "$(seen "$SHA")" != "0" ] || [ "$(live)" = "${SHA:0:7}" ]; then echo "deployed through the hook: ${SHA:0:8}"; exit 0; fi
+            sleep 20
+          done
+          echo "::error::the deploy hook was called but no deployment of ${SHA:0:8} showed in 10 minutes"
+          exit 1

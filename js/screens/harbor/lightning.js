@@ -60,9 +60,17 @@ function bolt(r, x0, y0, x1, y1, close) {
   return out;
 }
 
-export function createLightning({ onStrike = null } = {}) {
+/** PURE: a small seeded random (mulberry32) — THE NO-RED PASS: a test's storm is the same storm every run */
+export function seededRandom(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** seed (a test's &zapseed=N): the strikes' KIND rolls from their own seeded stream — the same kinds in the same order every run, whatever
+ *  the bolts' geometry draws (THE NO-RED PASS: the busy storm's rolls were Math.random — 7 close of 9 on one cloud run); none = Math.random */
+export function createLightning({ onStrike = null, seed = null } = {}) {
   let W = 1, HZ = 1, foot = 0, cur = null, next = 3, flash = 0, n = 0, lastAt = -1e9, kinds = { ic: 0, far: 0, close: 0, needle: 0 }, wantClose = false, motion = true;
-  const r = Math.random;
+  const r = Math.random, rk = seed != null && isFinite(seed) ? seededRandom(seed) : Math.random;
   function strike(t, s, kind) {
     lastAt = t; n++;
     const base = s.base != null ? s.base : HZ * 0.2, km = kind === 'close' ? 0.35 + r() * 1.2 : kind === 'far' ? 2.6 + r() * 3.6 : 1.5 + r() * 4;
@@ -124,7 +132,7 @@ export function createLightning({ onStrike = null } = {}) {
       if (!s.on) { flash = 0; if (cur && s.t - cur.at > 1 + (cur.hold || 0)) cur = null; return; }
       if (wantClose && s.t - lastAt >= 1.5) { wantClose = false; strike(s.t, s, 'close'); next = s.t + LIGHTNING.MIN_GAP + r() * 3; }
       else if (!s.manual && s.t >= next && s.t - lastAt >= LIGHTNING.MIN_GAP) {   // (CITY CONTROLS A: s.manual — only the radio's planned strikes)
-        strike(s.t, s, s.close && r() < 0.8 ? 'close' : strikeKind(r()));
+        strike(s.t, s, s.close && rk() < 0.8 ? 'close' : strikeKind(rk()));
         next = s.t + (s.close ? 9 + r() * 3 : s.force ? LIGHTNING.MIN_GAP + r() * 2.5 : LIGHTNING.GAP[0] + r() * (LIGHTNING.GAP[1] - LIGHTNING.GAP[0]));
       }
       flash = cur ? flickerAt(cur.fl, s.t - cur.at) : 0;

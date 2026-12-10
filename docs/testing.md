@@ -17,6 +17,41 @@ city) and `card` / `you` (`page:<path>|js:<expr>` shoots any page — the full c
 The window scenes: `ONLY=windows,quietbuilding` (the shades after hours + the lights-out one at a time; the old quiet building behind
 `&force=old-windows`) + the unit tests `harbor-scenes`, `harbor-juggler`, `harbor-window-scenes`.
 
+## NO RED IS EVER CARRIED (the owner, Dec 10: "Why are we allowing any red stuff? Fix the red." — THE NO-RED PASS)
+
+THE RULE (CLAUDE.md's one line; this is its full text):
+- **EVERY pass starts with the cloud's LAST runs:** `gh run list --limit 15` — the `tests` workflow AND the `harbor` workflow (and
+  `deploy-watch`, below). ANY red there — whoever's push it was, whatever job or group — is that pass's **GROUP 0**, fixed before anything else.
+  Read the failing lines with `gh run view <id> --log-failed` (or save `gh run view <id> --log` to a file and grep `FAIL` / `not ok`).
+- **A "flake" is a bug.** In the TEST — a race, a fixed `sleep` read as a deadline, a REAL clock (a live station, a song boundary, the 4 am line),
+  an unguarded `Math.random`, a timing window too tight for the cloud's 2-core runners (4× CPU throttling there is far slower than on the
+  Beelink) — or in the CODE. Find the REAL cause and make it deterministic: wait for the code's own condition (`waitFor`, the code's own cap +
+  slack), seed the random (a `&…seed=` test hook, the product's own stream untouched), step around the clock's edges, pin the clock (`&when=`).
+- **NEVER:** loosen a check, skip it, re-run it until green, mark it known-flaky, quarantine it, or call it "pre-existing". A green re-run proves
+  nothing about a race.
+- **PROVE the fix:** the group green on REPEATED local runs (name how many — and at the cloud's CPU where the check is timing-bound), then the
+  cloud green on the pass's own tagged push. If a cloud job is red on that push, the pass is not done.
+- **Every summary names every red it saw** — cloud AND local (a harbor group, vault frame-rate, strip-match, a unit shard …) — with its real cause
+  + its fix. A red that truly can't be fixed in the pass = the FIRST line of OPEN FOR BEN, with the cause found so far; never silent.
+- The older rule it absorbs (Dec 2): A RED /api CASE THAT STOPS THE CLOUD JOB IS FIXED FIRST, before any other pass — never by loosening a check.
+
+### The reds THE NO-RED PASS found (Dec 10) — each a TEST race, each made deterministic
+| red | where | the real cause | the fix |
+| --- | --- | --- | --- |
+| 9g OPENED MID-DRAIN: the scheduled TR-3B joined mid-way (null at 0 s) | harbor `street` job, group `freeze` (street.mjs) | the check read the run after a FIXED 3.2 s sleep; a page opened mid-run joins only once its pieces are in (legends.js#ready — NOTHING STARTS COLD, capped at 6 s from the warm-up's start). The cloud's 4×-throttled 2-core runner was still warming | wait for the run itself (the code's 6-s cap + slack), then judge WHERE it joined (s 5 – 30) |
+| PART 10 A BUSY STORM's ROLLS ALL HEARD | harbor `wild` job, group `weather` (wild.mjs) | the strikes' kinds were `Math.random` — that run drew 7 close of 9 (≈ 1 in 120), only 2 rolls before the 50-s wait expired | `&zapseed=N` (lightning.js#createLightning `seed`): the KIND rolls from their own seeded stream (mulberry32) — the same storm every run; the product unseeded |
+| THE EVENING STATION: both phones hear … · …IN STEP (132084 / 132081 ms) | harbor `wild` job, group `stations` (audio.mjs) | the station plays on the REAL server clock; the readings landed in a SONG BOUNDARY's crossfade — the timeline on the next song, both phones still in c2-evening5's tail | `clearOfEnd`: with < 12 s left in the song, wait for the next one + every phone synced on it, then read (the late joiner too) |
+
+## THE DEPLOY WATCH (THE NO-RED PASS, Dec 10) — a tagged push always deploys
+Twice Vercel never processed a TAGGED push to main — no deployment, no status on the commit, not even "Ignored Build Step": da1e9a48 (FREEFALL F2,
+Nov 26) and f9aeea6e (THE SMOKE FIX, Dec 10 — it went live only inside SIDEWAYS' hotfix push, aecb5aa7). The repo's gate is right both times
+(vercel.json's `ignoreCommand` on those messages says BUILD); the push event was lost on Vercel's side. `.github/workflows/deploy-watch.yml` runs
+on every push whose head message carries the harbor / ci / deploy tag (the same three as the gate — `tests/workflows.test.mjs` checks they match),
+waits up to 8 minutes for the Vercel status / a Production deployment of the head commit, and if none: calls the repo secret `VERCEL_DEPLOY_HOOK`
+(a Vercel deploy hook on main — the owner's to make, docs/launch.md) and confirms the live build (`GET /api/log` → `{ v }` = the commit's first 7),
+or — without the secret — goes RED naming the commit. A red deploy-watch is the next pass's GROUP 0: push an empty commit tagged deploy.
+**The live commit, any time:** `curl -s https://www.neonspeakeasy.com/api/log` → `{"v":"<7 chars>"}` (a read — never a room, never a player).
+
 ## Testing
 - **THE VAULT 1A** (docs/vault.md): `node --test tests/vault.test.mjs` (pure) · `node --test lab.test.mjs` (in `tests/integration`, the
   emulators: THE CARD LAB's marks — owner only, audited, the export; in the cloud's tests job) · the harbor `vault` group (the `audio` job:
@@ -1632,3 +1667,8 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
 
 - THE QUIET COUNTS (CITY A): expected noise is COUNTED, never a row — `errlog.js#countQuiet` → `/api/log` → `logstats/{kind}`, ONE list (`core/quiet-kinds.js`); a page iOS killed reports itself (kind `killed`) → docs/testing.md (moved Nov 25).
+
+## THE RULES FROM CLAUDE.md (moved Dec 10 — THE NO-RED PASS: the text CLAUDE.md held, verbatim)
+- A RED /api CASE THAT STOPS THE CLOUD JOB IS FIXED FIRST, before any other pass — never by loosening a check (Dec 2) → docs/games/plan.md.
+- THE UNIT JOB INSTALLS NOTHING (FIXES R1): a `tests/*.test.mjs` unit test never imports a file that reaches `api/_lib/fb.js` (or any package) — a server file's pure half gets its own module (`tests/unit-imports.test.mjs`).
+- THE PAGES LOAD (FIXES R1 — /admin shipped dead): every shipped file parses (`tests/parse-all.test.mjs`) + the smoke test loads /, /admin, /board, /lab, /daychart in Chromium + WebKit (`kit/page-loads.mjs`).

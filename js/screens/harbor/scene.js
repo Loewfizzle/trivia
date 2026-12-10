@@ -619,7 +619,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const winterFolk = createWinterFolk();   // (9b: the doorman's shovel, the shoveller, the snowball fight, the slip)
   const winterSound = () => { if (clock.force.has('no-snow')) return {}; const lie = SN.stage !== 'none' ? Math.min(1, SN.cover * 1.2) : 0; const a = lie || clock.force.has('shovel') ? winterActs(LK.local, SN.stage !== 'none' ? SN : { stage: 'fresh', cover: 1, age: 0 }, { force: clock.force, falling: WXS ? WXS.snow : 0 }) : null; return { snowLie: lie, shovel: a && (a.shovel || a.shoveller) ? 1 : 0, shovelPan: a && a.shovel ? -0.55 : 0 }; };       // (9b: the Harbor's own falling snow, lit by the neon + the lamps; the awning's slab)
   // 9a — THE LIGHTNING (lightning.js: inside the deck + a bolt behind the skyline; capped, never a white screen) → the thunder after it
-  const zap = createLightning({ onStrike: ev => { const r = snd.thunder(ev); if (S.onFlash) S.onFlash(ev); return r; } });   // (ATM-C: → { lead, second } — the flash on the take's crack)
+  const zap = createLightning({ onStrike: ev => { const r = snd.thunder(ev); if (S.onFlash) S.onFlash(ev); return r; }, seed: qp.has('zapseed') ? Number(qp.get('zapseed')) : null });   // (ATM-C: → { lead, second } — the flash on the take's crack; &zapseed=N: a test's storm the same every run)
   const lightningFlash = () => zap.flash();
   const waterFog = createWaterFog();      // (9a: the fog lying on the harbor)
   const stormDeck = createStormDeck();    // (ATM-B: THE STORM DECK — the low heavy base + the cumulonimbus towers, lit from inside)
