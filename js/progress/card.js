@@ -36,7 +36,8 @@ export function gildedCard(pub, local = {}, opts = {}) {
     h('span.pg-card-clip', { 'aria-hidden': 'true' }, h('span.pg-card-sun')),
     // (CITY C — THE CARD TOP LINES: the top line reads only NEON SPEAKEASY; a founder's gold-FOIL line under it (no pill); the № under MEMBER SINCE)
     opts.mini ? null : h('div.pg-card-top', h('span', 'NEON SPEAKEASY')),
-    p.fd && !opts.mini ? h('span.pg-card-fd.pg-card-foil', '✦ FOUNDING MEMBER ✦') : null,
+    // (THE LEGENDS PASS: the OWNER — `pr`, server-written — reads ✦ PROPRIETOR ✦ on every card he wears, THE ORIGINAL GILDED too)
+    (p.pr || p.fd) && !opts.mini ? h('span.pg-card-fd.pg-card-foil', p.pr ? '✦ PROPRIETOR ✦' : '✦ FOUNDING MEMBER ✦') : null,
     opts.mini ? null : h('div.pg-card-mid',
       h('span.pg-card-emb', avatar(p.a || 'bolt', p.c || 'magenta', 80)),
       h('div.pg-card-id',

@@ -92,7 +92,7 @@ export async function openTheirCard({ pid, name, color, avatar: av, pub }) {
     try {
       const F = await lazyImport(import('../vault/full.js'), '../vault/full.js');
       if (await F.canShowFull(pub.cd)) { const { levelOf } = await lazyImport(import('../core/levels.js'), '../core/levels.js'); const { memberLabel } = await lazyImport(import('../core/member.js'), '../core/member.js');
-        F.openFullCard(pub.cd, { name: pub.n || name, lv: levelOf(pub.x || 0), avatar: pub.a || av, color: pub.c || color, at: pub.at, no: memberLabel(pub.mn), fd: !!pub.fd, shape: pub.es, tube: pub.tb, glow: pub.g, foot, pub }); return; }
+        F.openFullCard(pub.cd, { name: pub.n || name, lv: levelOf(pub.x || 0), avatar: pub.a || av, color: pub.c || color, at: pub.at, no: memberLabel(pub.mn), fd: !!pub.fd, pr: !!pub.pr, shape: pub.es, tube: pub.tb, glow: pub.g, foot, pub }); return; }
     } catch { /* the gilded card below */ }
   }
   const { memberCard } = await lazyImport(import('../screens/profile.js'), '../screens/profile.js');

@@ -4593,3 +4593,22 @@ test('THE LEGENDS PASS — THE TRUE RUN\'s SEED on the first read: daily finishe
     assert.equal((await val(`pstats/${b.pid}/st/t`)), 15);
   } finally { await ref('dly').remove(); }
 });
+
+// THE LEGENDS PASS — ✦ PROPRIETOR ✦ ON EVERY CARD THE OWNER WEARS: `pr` on the PUBLIC profile, written by the SERVER from ADMIN_PIDS (the dev cards' own
+// test) on every read — the owner gets it, nobody else; a forged one is taken back on the next read; THE PLAYER PAGE carries it
+test('THE LEGENDS PASS — PROPRIETOR: the owner\'s public profile carries pr (server-written from ADMIN_PIDS); anyone else\'s never', async () => {
+  const owner = await ensure('u-prop-owner', 'PROPOWNER'), other = await ensure('u-prop-other', 'PROPOTHER');
+  process.env.ADMIN_PIDS = owner.pid;
+  try {
+    const me = await profileAction('u-prop-owner', { action: 'me' }, '', clock);
+    assert.equal(await val(`profiles/${owner.pid}/pr`), true); assert.equal(me.profile.pr, true, 'the owner\'s own answer');
+    await profileAction('u-prop-other', { action: 'me' }, '', clock);
+    assert.equal(await val(`profiles/${other.pid}/pr`), null, 'never anyone else');
+    await ref(`profiles/${other.pid}/pr`).set(true);   // (a forged flag …)
+    await profileAction('u-prop-other', { action: 'me' }, '', clock);
+    assert.equal(await val(`profiles/${other.pid}/pr`), null, '… taken back on their next read');
+    process.env.ADMIN_PIDS = '';
+    await profileAction('u-prop-owner', { action: 'me' }, '', clock);
+    assert.equal(await val(`profiles/${owner.pid}/pr`), null, 'off the list → off the card');
+  } finally { process.env.ADMIN_PIDS = ''; await ref('audit').remove(); }
+});

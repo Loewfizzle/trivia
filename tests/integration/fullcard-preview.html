@@ -36,7 +36,7 @@ const q = new URLSearchParams(location.search);
 if (q.get('still') === '1') setFxReduced(true);
 const app = document.getElementById('app');
 const cards = q.get('strips') && !q.get('cards') ? [] : (q.get('cards') || 'card-founder,card-dev-switchboard,card-emerald').split(',').filter(Boolean);
-const who = { name: q.get('name') || 'AMBER', lv: Number(q.get('lv') || 12), avatar: 'hex', color: 'yellow', at: Date.UTC(2026, 10, 3), no: q.get('no') || '0012', fd: q.get('fd') === '1', glow: q.get('glow') || null, shape: q.get('emb') || null, tube: q.get('tube') || null };   // (CITY E: &emb=emb-horseshoe — the plate + the strip wear that emblem; THE LEGENDS PASS: &tube=tube-smoke — a tube style on both)
+const who = { name: q.get('name') || 'AMBER', lv: Number(q.get('lv') || 12), avatar: 'hex', color: 'yellow', at: Date.UTC(2026, 10, 3), no: q.get('no') || '0012', fd: q.get('fd') === '1', glow: q.get('glow') || null, shape: q.get('emb') || null, tube: q.get('tube') || null, pr: q.get('pr') === '1' };   // (CITY E: &emb=emb-horseshoe — the plate + the strip wear that emblem; THE LEGENDS PASS: &tube=tube-smoke — a tube style on both)
 const surface = createSurface(app, { label: 'preview' });
 for (const id of cards) {
   app.append(h('div.lbl', id));
@@ -65,7 +65,7 @@ if (q.get('dress')) {
   const own = Object.fromEntries([q.get('dress'), 'card-velvet', 'card-aurora', 'card-beammeup', 'card-emerald', 'card-inferno'].map(id => [id, 1]));
   openDress({ profile: { n: who.name, a: 'bolt', c: 'magenta', cd: q.get('dress'), x: 400000 }, stats: { it: own, xp: 400000 } }, { name: who.name });
 }
-if (q.get('gilded') === '1') { app.append(h('div.lbl', 'THE GILDED (fallback)')); app.append(gildedCard({ n: who.name, a: 'hex', c: 'yellow', x: 9000, at: who.at, fd: who.fd, mn: Number(who.no) })); }
+if (q.get('gilded') === '1') { app.append(h('div.lbl', 'THE GILDED (fallback)')); app.append(gildedCard({ n: who.name, a: 'hex', c: 'yellow', x: 9000, at: who.at, fd: who.fd, pr: who.pr, mn: Number(who.no) })); }
 document.fonts.ready.then(() => setTimeout(() => { document.body.dataset.ready = '1'; }, 900));
 </script>
 </body>

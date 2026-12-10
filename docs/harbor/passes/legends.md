@@ -46,3 +46,12 @@ foot), each its own HTML layer on the compositor (transform + opacity; four soft
 glows on their own layer, veiled now + then. THE PROMINENCE RULE: LEAD all, EVEN the two rising wisps, QUIET / reduced motion one still wisp.
 Refines at 3× on a 390 strip: (1) barely visible → wider + brighter, rising higher; (2) a grey line, not smoke → four soft strokes, no hard core, two
 wisps taking turns in EVEN. The lab shows it generically (n 241, NEW). `fullcard-preview.html` gained `&tube=` (a tube style on both cards).
+
+## Group 4 — ✦ PROPRIETOR ✦ ON EVERY CARD THE OWNER WEARS
+`pr` on the owner's PUBLIC profile — written by the SERVER on every profile read from ADMIN_PIDS (the dev cards' own test; `api/profile.js`, beside the
+dev-card sync; profiles/ has no client write rule — RE-PUBLISH: NO), carried wherever `fd` is (`api/_lib/profiles.js#publicProfile`, THE PLAYER PAGE's
+card, the room's own profile copy) into every full card's `who` (friends-ui, gift-reveal, player-page, profile, room-city, dress; the podium's `pub`).
+`vault/full.js#foilOf` → PROPRIETOR (+ its `is-prop` foil) for the dev cards AND any card `isOwnerWho(who)`; THE ORIGINAL GILDED's line too
+(`progress/card.js`). The slim card unchanged (LV n). FOUNDING MEMBER's own card keeps its layout with no foil line (its gold stamp — as for everyone).
+Shots 390 / 402 / 430 (INFERNO, NO QUARTER, THE ANARCHIST, THE SOURCE, FOUNDING MEMBER, THE GILDED): the line fits (PROPRIETOR is shorter than FOUNDING
+MEMBER). `/api` test: the owner gets it, nobody else; a forged one is taken back on the next read; off the list → off the card.

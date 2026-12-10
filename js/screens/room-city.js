@@ -332,7 +332,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
       try {
         const F = await lazyImport(import('../vault/full.js'), '../vault/full.js');
         if (await F.canShowFull(pub.cd)) { const { levelOf } = await lazyImport(import('../core/levels.js'), '../core/levels.js'); const { memberLabel } = await lazyImport(import('../core/member.js'), '../core/member.js');
-          F.openFullCard(pub.cd, { name: pub.n || p.name, lv: levelOf(pub.x || 0), avatar: pub.a || p.avatar, color: pub.c || p.color, at: pub.at, no: memberLabel(pub.mn), fd: !!pub.fd, shape: pub.es, tube: pub.tb, glow: pub.g, foot, pub }); return; }
+          F.openFullCard(pub.cd, { name: pub.n || p.name, lv: levelOf(pub.x || 0), avatar: pub.a || p.avatar, color: pub.c || p.color, at: pub.at, no: memberLabel(pub.mn), fd: !!pub.fd, pr: !!pub.pr, shape: pub.es, tube: pub.tb, glow: pub.g, foot, pub }); return; }
       } catch { /* the gilded card below */ }
     }
     const [{ openPfSheet }, { memberCard }] = await Promise.all([lazyImport(import('../profile/sheets.js'), '../profile/sheets.js'), lazyImport(import('./profile.js'), './profile.js')]);

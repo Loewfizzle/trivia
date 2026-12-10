@@ -52,7 +52,7 @@ const order = list => list.map((x, i) => [x, i]).sort(([a, i], [b, j]) => (devAt
 
 /** what the profile says you wear */
 const wornOf = p => ({ card: p.cd || 'card-gilded', shape: p.es || null, tube: p.tb || null, glow: p.g || null });
-const whoOf = (data, name) => { const p = data.profile || {}, s = data.stats || {}; return { name: (name || p.n || 'YOU').toUpperCase(), lv: levelInfo(s.xp || p.x || 0).lvl, avatar: p.a || 'bolt', color: p.c || 'magenta', no: memberLabel(p.mn), at: p.at, fd: !!p.fd, pub: p }; };
+const whoOf = (data, name) => { const p = data.profile || {}, s = data.stats || {}; return { name: (name || p.n || 'YOU').toUpperCase(), lv: levelInfo(s.xp || p.x || 0).lvl, avatar: p.a || 'bolt', color: p.c || 'magenta', no: memberLabel(p.mn), at: p.at, fd: !!p.fd, pr: !!p.pr, pub: p }; };
 
 /** a strip wearing W (approved art — else the card's plain palette); its effect a slot on `surface` */
 function wornStrip(surface, W, who, approved, seed = 1) {

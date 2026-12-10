@@ -123,6 +123,10 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
         stats = await val(`pstats/${pid}`);
         if (!dev) profile = await publicProfile(pid);
       }
+      // THE LEGENDS PASS — ✦ PROPRIETOR ✦ ON EVERY CARD THE OWNER WEARS (the owner, Dec 8 10:18 pm): `pr` on the PUBLIC profile = the same
+      // server-verified test the dev cards use (ADMIN_PIDS), kept in step on every read; everyone reads it (vault/full.js#foilOf), nobody but the
+      // server writes it (profiles/ has no client write rule)
+      if (profile && !!profile.pr !== dev) { await ref(`profiles/${pid}/pr`).set(dev || null); profile = await publicProfile(pid); }
       // THE VAULT 2C — ONE EMBLEM SYSTEM: the 12 sign-up shapes, every member's from day one — back-filled into an older profile's items
       if (stats && SIGN_EMBLEMS.some(id => !(stats.it || {})[id])) {
         const patch = {}; for (const id of SIGN_EMBLEMS) if (!(stats.it || {})[id]) patch[`pstats/${pid}/it/${id}`] = (profile && profile.at) || now;

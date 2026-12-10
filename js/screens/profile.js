@@ -328,7 +328,7 @@ export function createView({ onBack = null, overlay = false } = {}) {
       els.card.replaceChildren(memberCard(pub, local, xp, { st, onFlame: () => openStreakCard(st) }));
     };
     if (!cd || cd === 'card-gilded') { gilded(); return; }
-    const who = { name: p.n || local.name, lv: levelOf(xp || p.x || 0), avatar: p.a || local.avatar, color: p.c || local.color, at: p.at, no: memberLabel(p.mn), fd: !!p.fd, shape: p.es, tube: p.tb, glow: p.g, pub: { ch: p.ch, cw: p.cw, bid: p.bid }, spotted: spotted || null };
+    const who = { name: p.n || local.name, lv: levelOf(xp || p.x || 0), avatar: p.a || local.avatar, color: p.c || local.color, at: p.at, no: memberLabel(p.mn), fd: !!p.fd, pr: !!p.pr, shape: p.es, tube: p.tb, glow: p.g, pub: { ch: p.ch, cw: p.cw, bid: p.bid }, spotted: spotted || null };
     const sig = `${cd}|${JSON.stringify(who)}`;
     if (fullMounted && heroSig === sig) return;
     if (!fullMounted || fullMounted.cd !== cd) {
