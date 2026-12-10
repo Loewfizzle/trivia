@@ -1424,3 +1424,32 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - **THE FRESH BOARD:** with THE COP CHASE in, the rules are final for now → rule set v11 and ONE FRESH BOARD (only v11 ranks; older rows
   hidden, never deleted; XP + streaks earned stay) — the way P6 did it.
 - The pass: `docs/games/passes/sideways-p7b.md`.
+
+## GLOW WORDS (Dec 8)
+- **GLOW WORDS** (game id `glow`; never call it WORD HUNT — that's another app's name): a DAILY-ONLY word game. A 4×4 letter grid, 80 seconds,
+  swipe through touching tiles (8 directions) to spell words of 3+ letters, no tile twice in a word. Everyone gets the same grid each day (THE
+  DAILY SECRET). One run a day. THE SERVER JUDGES every word. Daily-only for now (a room / solo version later, Ben's call).
+- **THE PAIR SCHEDULE:** GLOW WORDS shares COAST CLEAR's slot on fixed weekdays (THE ONE DAY LINE, 4 am Eastern): COAST CLEAR Mon · Wed · Fri ·
+  Sun, GLOW WORDS Tue · Thu · Sat. The day's daily count never changes (THE GAUNTLET + PERFECT WEEK unchanged). The schedule turns on only when
+  GLOW WORDS goes live (DAILY B).
+- **WEEKLY BOARDS:** GLOW WORDS + COAST CLEAR each keep their OWN weekly board = the average of the best 3 days (not 5), ranked from 2 days
+  played. Every other daily unchanged (best 5, ranked from 3). THE RACE unchanged.
+- **KID-SAFE:** the word list is SCOWL (npm `wordlist-english`, American, common sizes only — credit it) minus a blocklist; a grid is RE-ROLLED
+  until (a) no blocklisted word can be found in it, (b) it holds ≥ 60 words, (c) at least one word of 6+ letters. A rude word can never be found.
+- **SCORE:** points by length — 3 or 4 letters 1 · 5 → 2 · 6 → 3 · 7 → 5 · 8+ → 11. The share card's ONE big number = POINTS, "N WORDS" the stat
+  line. Never the grid or any word on a share / board.
+- **DAILY POINTS:** relative to the day's grid — reaching 30 % of the grid's possible points = 100 (the shared capped curve: 10 + 90 × min(1,
+  score / (0.3 × possible))^0.6); re-check after a week of real play.
+- **DAILY BEST** = the highest score. Two collectible cards: THE LONG WORD (an 8+ letter word) and FORTY (40 words in one run) — the flags +
+  catalog rows in DAILY A, the art in DAILY B.
+- **INSTANT FEEDBACK:** the phone gets the day's valid words only as salted fingerprints (truncated hashes) for an instant green / red; the server
+  re-judges every word, its path on the grid and the timing at FINISH. Honest limit: a word grid can be pasted into a solver — THE HOLD catches
+  the obvious (too many words too fast), nothing more.
+- **THE RULES CARD:** a "how to play" card on a player's first 3 visits; the 80-second clock (server START) begins only AFTER the player taps OK,
+  never while the card is up; a "?" reopens it later. Built in DAILY B — DAILY A makes sure START is only ever called by that OK.
+- **THE LOOK** (built in DAILY B): night = the neon sign shop (smoked-glass tiles, neon tube letters that buzz on, a neon tube along the swipe, a
+  wrong word shorts out); day = the morning café table (cream ceramic tiles with pressed letters on a sunlit wooden table, a line of light along
+  the swipe). Grok's kit is in Downloads\grok\word-hunt\ (fonts, textures, sounds, notes.txt with every licence).
+- **A held day that /admin REJECTS:** the ticket says "NOT COUNTED TODAY" (not "YOUR SCORE IS BEING CHECKED").
+- The pass: `docs/games/passes/glow-daily-a.md` (DAILY A — the game on the server + the run path; ships HIDDEN). Next: DAILY B (the screen, the
+  look, the cards' art, the go-live + THE PAIR SCHEDULE on).
