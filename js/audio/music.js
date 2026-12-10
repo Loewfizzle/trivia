@@ -15,7 +15,7 @@
 // is seen frozen. On it: no crossfades (a cut between songs), the volume slider / ducks only where an element's volume works (not
 // iOS), mute + MUSIC OFF mute the element; the beat follows the song's grid (the kick listener hears nothing). At the next tap with
 // the graph seen running for 2 s the song moves back onto a Web Audio voice at its place.
-import { getContext, getMusicBus, onUnlock, onVisibility, isUnlocked, canStart, inGesture, clockFrozen, graphOk, onResume, onRebuild, onGesture, onFrozen, tapFoundSilence, audioHealth, audioLog, audioEvents, graphDead as engineGraphDead, onLeaveCut, soundingHub, getMaster, audioHushed, onHush, onMusicRest, musicResting } from './engine.js';
+import { leftCut, getContext, getMusicBus, onUnlock, onVisibility, isUnlocked, canStart, inGesture, clockFrozen, graphOk, onResume, onRebuild, onGesture, onFrozen, tapFoundSilence, audioHealth, audioLog, audioEvents, graphDead as engineGraphDead, onLeaveCut, soundingHub, getMaster, audioHushed, onHush, onMusicRest, musicResting } from './engine.js';
 import { settings, onSettings } from './settings.js';
 import { musicUrl } from './music-url.js';
 import { createTapeStop } from './tape-stop.js';
@@ -130,6 +130,10 @@ export function setPlaylist(id, ids) {
 const short = u => String(u || '').replace(/^.*\//, '').replace(/\?.*$/, '') || '–';
 function playEl(el, why, voice) {
   const silent = el.src.startsWith('blob:'), g = inGesture() ? ' · in tap' : '';
+  // (THE NO-RED PASS — THE LEAVE CUT HOLDS: while the leave's cut is on (a blur, before the page hides — iOS's app switch), no SONG element
+  //  starts — the cut paused every voice, then a re-drive / the watchdog played one again under the leave (the cloud's harbor `mediacut` red:
+  //  "media after the ramp: all paused", then "voice victory3 PLAYING"). The page back = the cut off + heal() → the song goes on where it was)
+  if (!silent && leftCut()) { audioLog(`play held — left (${why})`); return Promise.resolve(false); }
   let p;
   try { p = el.play(); } catch (e) { audioLog(`play threw ${(e && e.name) || 'error'} (${why})`); return Promise.resolve(false); }
   return Promise.resolve(p).then(() => {

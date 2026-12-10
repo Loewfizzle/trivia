@@ -576,6 +576,8 @@ function mediaAfter() {
   try { for (const el of document.querySelectorAll('audio, video')) if (!el.paused) parts.push('a DOM element'); } catch { /* fine */ }
   return parts.length ? parts.join(' · ') : 'all paused';
 }
+/** THE NO-RED PASS: the leave's cut is on (a blur / the leave, until the page is back) — music.js#playEl starts no song element meanwhile */
+export const leftCut = () => mediaCutOn;
 /** test hook: the media cut's state */
 export const mediaCutState = () => ({ on: mediaCutOn, late: !!mediaLateT, after: mediaAfter() });
 
