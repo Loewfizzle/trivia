@@ -1279,6 +1279,20 @@ likely Low Power Mode / a hot phone. This pass's speed run: "THE NUMBERS — P6"
 - **THE LAB:** `--only=chase` (a real chase: lit · behind + on the screen · the glow · ESCAPED · BUSTED by a forced gap · nothing compiled ·
   the shots) · `?chaseon=1` (THE LAB only: a chase PINNED on — the speed run's `SPEED_Q='&chaseon=1'`).
 
+### THE NUMBERS (7B — THE SIM: `node scripts/sideways-sim.mjs --seeds=200 --ace=90 --from=20`; the chase probes `Downloads\NEON\sideways-p7b\probes\chase.mjs`)
+| who | v10 (p50 s · corners) | v11 | THE COP CHASE (from the start) | from stage 4 (the probe — every bot meets chases) |
+| --- | --- | --- | --- | --- |
+| THE ACE (90 s from the start · the hardest road) | never out | **never out 200 / 200 · 200 / 200** | 87 + 125 chases — **0 BUSTED** | — |
+| great | 122 s · 52 | 120 s · 52 | 171 chases in 100 runs: ESCAPED 153 · BUSTED 5 · other outs 13 | 130 chases: ESCAPED 99 · BUSTED 5 — **95 %** of the chases the cop decided |
+| decent | 70 s · 29 | 70 s · 29 | 52 chases in 43 runs: ESCAPED 39 · BUSTED 2 · other outs 11 | 81 chases: ESCAPED 49 · BUSTED 6 — **89 %** of the decided (60 % of all: the rest crashed on their own first) |
+| first | 28 s · 11 | 28 s · 11 | 5 chases: ESCAPED 0 · BUSTED 1 · other outs 4 | 33 chases (from stage 3): ESCAPED 7 · BUSTED 3 · other outs 23 — **21 %** of its chases escaped |
+| novice | 12 s · 5 | 12 s · 5 | never reaches a chase | — |
+
+Read: the chase hardly moves the curve (a first run rarely meets one; a decent run meets one about every other run) — a MOMENT with a fail
+state, not a wall. The bots never drive differently under a chase (a human feels the siren); a decent bot escapes most, a first-timer mostly
+crashes on its own before the bridge. Replay = live 200 / 200 for every skill. Tuned from 7 variants (`gap0` 300 … 800, `gapK` 110 … 300,
+`scrape` 260 … 520 — A … F in the probes' logs): the kinder ones left the decent bot 95 – 100 %, the meanest 77 %.
+
 ### ONE FRESH BOARD (7B — P6's way: `core/boards.js` · `core/match-report.js#SW_BOARD` · `lines.js#BOARD` · `api/report.js`)
 **`sideways-v11`** (MOST CORNERS · CORNERS, AVG from 5 runs over 14 days; `both`). **`sideways-v7` is RETIRED** (`RETIRED_BOARDS`): no
 definition, never written, never shown; its `lb/` + `pstats` rows stay in the database, untouched. Only a v11 run writes a board / AVG row;

@@ -362,7 +362,7 @@ if (want('jumps')) {
     const t = await open(`seed=3&look=${look}&from=3&bot=ace`, { dpr: 2 });
     ok(await waitFor(t.p, READY), `JUMPS (${look}): the lab from stage 4, the ace driving`);
     const j = await t.p.evaluate(() => { const C = window.__sw.R.course; return { k: Array.from(C.jK), lip: C.jL[0], lane: C.jN[0], s: C.jS[0], e: C.jE[0], v: window.__sw.T.v, jump: window.__sw.T.jump }; });
-    ok(j.v === 10 && j.jump === 1 && j.k[0] === 0 && j.lip > j.s && j.e > j.lip, `JUMPS (${look}): rule set v10 — the run's first stage carries a jump (lip at sample ${j.lip}, the ${['left', 'middle', 'right'][j.lane + 1]} lane)`);
+    ok(j.v === 11 && j.jump === 1 && j.k[0] === 0 && j.lip > j.s && j.e > j.lip, `JUMPS (${look}): rule set v11 (7A's jumps kept) — the run's first stage carries a jump (lip at sample ${j.lip}, the ${['left', 'middle', 'right'][j.lane + 1]} lane)`);
     const progs0 = await t.p.evaluate(() => window.__sw.view.programs());
     await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
     // every frame: the run's tick · the jump's state · is the lane call's first arrow on the screen? the ramp? · the camera's zoom · the JUMP marker
@@ -1102,7 +1102,7 @@ if (want('world')) {
     ok(a0.i.programs === b0.i.programs && a0.i.textures === b0.i.textures && a0.reqs === b0.reqs && a0.st.why.shader === 0 && a0.st.why.pic === 0,
       `WORLD (${l} · ${w}): the bridge + the towers coming up the road load NOTHING and compile NOTHING (${b0.i.programs} → ${a0.i.programs} programs, ${b0.i.textures} → ${a0.i.textures} textures, ${b0.reqs} → ${a0.reqs} of the site's own files asked for (the browser's own fetch of the tab's icon aside)${a0.reqs !== b0.reqs ? ` — new: ${a0.names.filter(n => !b0.names.includes(n)).join(', ') || a0.names.filter((n, k) => a0.names.indexOf(n) !== k).join(', ')}` : ''})`);
     // (SIDEWAYS FIX A — the review's lab reds: v7 put cars on stage 1 — the SPEED section's line was raised to 50 / 44 for them, this one was not)
-    ok(r.calls <= (l === 'night' ? 50 : 44), `WORLD (${l} · ${w}): ${r.calls} draw calls in the busiest frame, the bridge + the towers + THE FIRE + the stage-1 cars in them (P2C: ${l === 'night' ? '36 – 40' : '31 – 34'}; the line: ${l === 'night' ? 50 : 44} — SPEED's)`);
+    ok(r.calls <= (l === 'night' ? 52 : 45), `WORLD (${l} · ${w}): ${r.calls} draw calls in the busiest frame, the bridge + the towers + THE FIRE + the stage-1 cars in them (P2C: ${l === 'night' ? '36 – 40' : '31 – 34'}; the line: ${l === 'night' ? 50 : 44} — SPEED's)`);
     // the towers follow the stage: their tint at stage 1, through the GEAR UP's fade, at stage 2
     const t1 = r.tints.filter(x => x[0] === 0).map(x => x[2]), t2 = r.tints.filter(x => x[0] === 1 && x[1] === 1).map(x => x[2]), mid = r.tints.filter(x => x[0] === 1 && x[1] > 0.1 && x[1] < 0.9).map(x => x[2]);
     if (w === 390) ok(t1.length > 3 && new Set(t1).size === 1 && t2.length >= 1 && t2[0] !== t1[0] && mid.every(m => m !== t1[0] && m !== t2[0]),
@@ -1514,7 +1514,7 @@ if (want('fx')) {
     const before = await u.p.evaluate(() => new Promise(res => { const s = window.__sw; let calls = 0; const f = () => { calls = Math.max(calls, s.view.info().calls); if (s.state() === 'out') return res({ calls, born: s.fx.stats().born, ev: s.fx.stats().events, last: s.last, i: s.view.info() }); requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     calls[`${l}0`] = before.calls;
     ok(before.born === 0 && before.i.fx === false && before.i.chase === 0 && before.last.hash === last.hash && Math.abs(before.ev.pop - r.counts.pop) <= 8 && before.ev.perfect === r.counts.perfect && before.ev.gear === r.counts.gear && before.ev.crash === 1 && before.ev.fall === 1 && before.ev.splash === 1, `FX (${l}): ?fire=0 — no sprite is born, no chase light; the SAME run (hash ${before.last.hash.toString(16)}), the same events (${before.ev.perfect} perfects, the GEAR UP, the crash → the fall → the splash; ${before.ev.pop} pops for ${r.counts.pop} — a pop falls due on the picture's own clock) — the effects are a view, the bus is not`);
-    ok(r.calls <= (l === 'night' ? 50 : 44), `FX (${l}): draw calls in the busiest frame of the whole run — ${before.calls} with THE FIRE off → ${r.calls} with it (the sprites + the ribbons${l === 'night' ? ' + their two twins in the glow\'s pass' : ''}) — the line: ${l === 'night' ? 50 : 44} (P4C: + TRAFFIC — a call a kind in view + the lamps by night)`);
+    ok(r.calls <= (l === 'night' ? 52 : 45), `FX (${l}): draw calls in the busiest frame of the whole run — ${before.calls} with THE FIRE off → ${r.calls} with it (the sprites + the ribbons${l === 'night' ? ' + their two twins in the glow\'s pass' : ''}) — the line: ${l === 'night' ? 50 : 44} (P4C: + TRAFFIC — a call a kind in view + the lamps by night)`);
     await u.close();
   }
   console.log(`     DRAW CALLS, the busiest frame of a whole run (a GEAR UP + the crash in it): night ${calls.night0} → ${calls.night} · day ${calls.day0} → ${calls.day}`);
@@ -2189,7 +2189,7 @@ if (want('speed')) {
     rows.push({ l, car, ...r });
     console.log(`     ${l.padEnd(5)}${car ? ' box ' : ' real'}: ${r.fps.toFixed(1)} fps · frame p95 ${r.p95.toFixed(1)} · p99 ${r.p99.toFixed(1)} ms · over 20 ms ${r.late} / ${r.frames} · ${r.calls} draw calls · ${(r.tris / 1000).toFixed(1)}k triangles · heap +${r.grew.toFixed(2)} MB in ${SECS} s (${r.restarts} restarts)`);
     ok(r.fps >= 58 && r.late <= Math.max(3, r.frames * 0.01), `SPEED (${l}${car ? ' · box' : ''} · 4× CPU): a steady 60 — ${r.fps.toFixed(1)} fps, ${r.late} of ${r.frames} frames over 20 ms`);
-    ok(r.calls <= (l === 'night' ? 50 : 44), `SPEED (${l}${car ? ' · box' : ''}): ${r.calls} draw calls in the busiest frame, THE FIRE + TRAFFIC in them (the line: ${l === 'night' ? 50 : 44} — P2C's 40 / 34 + the effects + P4C's traffic: a call a kind in view + the lamps by night)`);
+    ok(r.calls <= (l === 'night' ? 52 : 45), `SPEED (${l}${car ? ' · box' : ''}): ${r.calls} draw calls in the busiest frame, THE FIRE + TRAFFIC in them (the line: ${l === 'night' ? 52 : 45} — 7B: + THE LANE CALL's arrows (+ their glow twin by night) · P2C's 40 / 34 + the effects + P4C's traffic: a call a kind in view + the lamps by night)`);
     ok(r.grew < 3, `SPEED (${l}${car ? ' · box' : ''}): ZERO GARBAGE IN PLAY — the heap grew ${r.grew.toFixed(2)} MB in ${SECS} s of driving (no collection ran it down: it was never filled)`);
     noErrors(t, `SPEED ${l}`);
     await t.close();
@@ -2327,8 +2327,8 @@ if (want('sound')) {
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'ready'"), `SOUND (${l}${q}): the page is ready`);
     const a = await t.p.evaluate(() => { const s = window.__sw, st = s.snd ? s.snd.state() : null; return { st, counts: s.sfx ? s.sfx.counts() : null, dec: s.sfx ? s.sfx.decoded() : [], unlocked: s.audio ? s.audio.isUnlocked() : null,
       mp3: performance.getEntriesByType('resource').map(r => r.name).filter(n => /\.mp3/.test(n)) }; });
-    ok(a.st && a.st.ready && a.st.decoded === a.st.of && a.st.of === 27 && a.counts.decodes === 27, `SOUND (${l}): EVERY sound is decoded BEFORE the first drive — ${a.st && a.st.decoded} of ${a.st && a.st.of}, before any tap (a decode needs none)`);
-    ok(a.unlocked === false && a.mp3.filter(n => !/\/audio\/sideways\//.test(n)).length === 27 && a.mp3.some(n => /audio\/sfx\/overclock\/19-starting-bell\.mp3/.test(n)) && a.mp3.filter(n => /assets\/sideways\/audio\//.test(n)).length === 24 && a.mp3.some(n => /audio\/freefall\/shatter\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)) && !a.mp3.some(n => /gear-up/.test(n)), `SOUND (${l}): 24 files asked for as the page opens — the build's 24 (7A: + the jump's whoosh + its two touchdowns) (P4C: + car-crash · near-whoosh · horn · horn-truck) (P4A: GEAR UP's three car sounds, no synth take) + FREEFALL's shatter + JAYWALK's new-best + OVERCLOCK's bell (P4B — a match's cap; reused); nothing sounds before a touch`);
+    ok(a.st && a.st.ready && a.st.decoded === a.st.of && a.st.of === 31 && a.counts.decodes === 31, `SOUND (${l}): EVERY sound is decoded BEFORE the first drive — ${a.st && a.st.decoded} of ${a.st && a.st.of}, before any tap (a decode needs none)`);
+    ok(a.unlocked === false && a.mp3.filter(n => !/\/audio\/sideways\//.test(n)).length === 31 && a.mp3.some(n => /audio\/sfx\/overclock\/19-starting-bell\.mp3/.test(n)) && a.mp3.filter(n => /assets\/sideways\/audio\//.test(n)).length === 28 && a.mp3.some(n => /audio\/freefall\/shatter\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)) && !a.mp3.some(n => /gear-up/.test(n)), `SOUND (${l}): 28 files asked for as the page opens — the build's 28 (7B: + the whoop, its take B, THE SIREN + its fade · 7A: + the jump's whoosh + its two touchdowns) (P4C: + car-crash · near-whoosh · horn · horn-truck) (P4A: GEAR UP's three car sounds, no synth take) + FREEFALL's shatter + JAYWALK's new-best + OVERCLOCK's bell (P4B — a match's cap; reused); nothing sounds before a touch`);
     const loop = a.dec.find(d => d.id === 'scrape');
     ok(loop && loop.s >= 2.05 && loop.s <= 2.2, `SOUND (${l}): the scrape's file decodes to ${loop && loop.s} s — its 1.700 s loop + 0.2 s either side (+ whatever lead-in this browser's decoder leaves: the loop window holds either way)`);
     // THE FIRST TAP: the shared unlock + the run
@@ -2362,7 +2362,7 @@ if (want('sound')) {
     await t.p.evaluate(() => { document.querySelector('.sw-tab').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
     await sleep(700);
     const line = await t.p.evaluate(() => document.querySelector('.sw-snd').textContent);
-    ok(/^SOUND: ON · the site’s setting: MUSIC ON · 27 of 27 sounds decoded/.test(line) && /crash [\d.]+ s \(1\)/.test(line) && (q ? /GEAR UP: blowoff 0 dB/.test(line) && /sfx-crash \(\?crash=b\)/.test(line) : /GEAR UP: shift \(the upshift \+ the blow-off \+ THE BIG BANG — the default\)/.test(line)), `SOUND (${l}): the panel's SOUND line — ${line.slice(0, 150)}…`);
+    ok(/^SOUND: ON · the site’s setting: MUSIC ON · 31 of 31 sounds decoded/.test(line) && /crash [\d.]+ s \(1\)/.test(line) && (q ? /GEAR UP: blowoff 0 dB/.test(line) && /sfx-crash \(\?crash=b\)/.test(line) : /GEAR UP: shift \(the upshift \+ the blow-off \+ THE BIG BANG — the default\)/.test(line)), `SOUND (${l}): the panel's SOUND line — ${line.slice(0, 150)}…`);
     if (!q) {
       // tap = SOUND OFF (the site's settings: the music AND the sounds off → the audio hushed); tap again = SOUND ON
       const sw = await t.p.evaluate(async () => {
