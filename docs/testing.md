@@ -500,6 +500,10 @@ The window scenes: `ONLY=windows,quietbuilding` (the shades after hours + the li
 - `tests/integration/e2e-rematch.mjs` (`PHONES=2` or `4`, `GAMES=…`): REMATCH IN PLACE for every game on the shared end screen — the real start,
   the host's game node set to its final (HOLD'EM: the real END GAME → the dealer), the guests' votes, the host's REMATCH, every phone's route sampled
   every 100 ms (nothing between the two matches), 0 refused writes, THE ROOM LINK FITS at 375 / 390 / 430 / 1440. ≈ 65 s (2) / 85 s (4).
+- **THE PAIR + THE BROWSER TESTS (GLOW WORDS DAILY B, Dec 10):** GLOW WORDS is live (Tue · Thu · Sat) and COAST CLEAR takes the other days, so a
+  browser test of either half needs **`DAILY_TEST_PAIR=off`** on its server (`DAILY_TEST=1` only — never on Vercel: both halves every day) — e.g.
+  `DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs 5173 --emu` for e2e-coastclear / e2e-daily on a GLOW WORDS day; GLOW WORDS' own
+  `e2e-glow-daily-b.mjs` adds `DAILY_TEST_OFF=glow` (open before its go-live day too). The /api suites test the REAL schedule (they never set it).
 - **THE DAILIES' TESTS NEED `DAILY_TEST=1`**: `e2e-daily.mjs` + `wk-press.mjs` run against `DAILY_TEST=1 node scripts/serve.mjs <port> --emu` — on
   fresh emulators the dailies' go-live switch is off (no DAILY button / screen); `--emu` alone never set it. Both now ask the server first
   (`kit/daily-mode.mjs`) and stop with the fix — that was the evening "red" (Nov 16 8:05 pm + Nov 17 2:50 pm entries), not the clock, not the product.

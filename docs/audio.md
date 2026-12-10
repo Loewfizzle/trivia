@@ -2351,6 +2351,11 @@ range request of the song playing — is a use; the index: META `/__ause`), the 
 `tests/integration/audio-cut.mjs` is FLAKY on the Beelink on the code before AND after this pass (one of its 33 checks red in 5 of 10 runs
 before, 3 of 10 after — a timing measure in headless Chromium): read it over several runs, never one.
 
+## GLOW WORDS' SOUNDS (DAILY B, Dec 10 — docs/glow.md "THE SOUNDS")
+Through THE DAILIES' ONE SOUND ENGINE (`js/daily/sfx.js` — DAILY B added `play(name, { rate, shape })`: a playback rate (the tile notes up a scale) +
+an envelope on the sound's own gain (THE SHORT-OUT's flicker); every other daily unchanged). ONE gain table (`js/games/glow/sfx.js#GLOW_SOUNDS`) set
+from each file's measured mean (`python scripts/build-glow-assets.py --levels`); the files mono 96 kbps, `audio/sfx/glow/credits.txt` + ☰ → CREDITS.
+
 ## A GAME's OWN MUSIC (SIDEWAYS P5B, Dec 6)
 A cartridge may play its OWN songs in its view: its `ownMusic(game)` (contract.js) → `app.js#musicFor` plays NOTHING while it is true — the
 match AND its podium (no victory fanfare over a song still playing under the end screen; THE DROP's `ownMusic`, for a game). SIDEWAYS's

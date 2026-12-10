@@ -120,3 +120,14 @@ test('THE CREDITS: a DAILY-ONLY game\'s rows show once its daily is LIVE (GLOW W
   const src = readFileSync('js/ui/credits.js', 'utf8');
   for (const s of ['Tilt Neon', 'Bungee', 'Wood 021', 'Marble 015', 'Concrete 043 A', 'Kalimba C3', 'Pluck 1-C', 'UI Toast Notification', 'Cartoon Wink Sparkle', 'TLbuzz2.wav', 'Mug_Tap.wav', 'thunk!.wav', 'Clock Tick', 'SingleDing', 'TV Shutdown', 'SCOWL']) assert.ok(src.includes(s), s);
 });
+
+test('THE CARDS (the owner): THE LONG WORD + FORTY earned + remembered on the server, SHOWN to a phone only once their art lands', async () => {
+  const C = await import('../api/_lib/catalog.js');
+  assert.deepEqual([...C.ART_PENDING].sort(), ['card-forty', 'card-longword']);
+  const d = C.displayOf(['card-longword', 'card-forty', 'card-gilded']);
+  assert.ok(!d['card-longword'] && !d['card-forty'] && d['card-gilded'], 'never named to a phone while the art is pending');
+  const a = C.achDisplayOf(['the-long-word', 'forty']);
+  assert.deepEqual(a, {}, 'their achievements stay quiet too');
+  const r = C.withShow({ stats: { it: { 'card-longword': 1 }, ac: { 'the-long-word': 1 } } });
+  assert.ok(!r.show.items['card-longword'] && !r.show.ach['the-long-word']);
+});

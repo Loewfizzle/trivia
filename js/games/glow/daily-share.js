@@ -36,7 +36,7 @@ export function barsOf(inputs) {
 /** THE ART: five bars side by side in a centred column `w` wide, filling `h` from y (the counts over the bars, the lengths under them) */
 function paintBars(c, look, inputs, cx, y, h, w) {
   const L = look === 'day' ? 'day' : 'night', bars = barsOf(inputs), ink = inkOf('glow', L), n = bars.length;
-  const lab = Math.round(h * 0.17), top = Math.round(h * 0.17), bh = h - lab - top, gap = w * 0.06, bw = (w - gap * (n - 1)) / n, x0 = cx - w / 2;
+  const lab = Math.round(Math.max(26, h * 0.2)), top = Math.round(Math.max(24, h * 0.19)), bh = h - lab - top, gap = w * 0.06, bw = (w - gap * (n - 1)) / n, x0 = cx - w / 2;
   const box = (x, by, ww, hh, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, by, ww, hh, r) : c.rect(x, by, ww, hh); };
   c.save();
   c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -49,10 +49,10 @@ function paintBars(c, look, inputs, cx, y, h, w) {
       c.fillStyle = ink;
       if (L === 'night') { c.shadowColor = ink; c.shadowBlur = 14; }
       c.fill(); c.shadowBlur = 0;
-      c.fillStyle = LABEL[L]; c.font = `700 ${Math.round(top * 0.72)}px ${FONT_N}`;
+      c.fillStyle = LABEL[L]; c.font = `700 ${Math.round(top * 0.82)}px ${FONT_N}`;
       c.fillText(String(b.n), x + bw / 2, base - hh - top * 0.5);
     }
-    c.fillStyle = LABEL[L]; c.font = `700 ${Math.round(lab * 0.72)}px ${FONT_N}`;
+    c.fillStyle = LABEL[L]; c.font = `700 ${Math.round(lab * 0.8)}px ${FONT_N}`;
     c.fillText(b.label, x + bw / 2, base + lab * 0.58);
   });
   c.restore();
@@ -65,7 +65,7 @@ export function paintSection(c, { inputs, look = 'night', W = 1080 } = {}) {
   paintName(c, look, NAME, cx, R.nameY, R.namePx, W - 2 * R.COL);   // (WHITE — the daily has no win / lose)
   paintBig(c, look, pointsLine(I.p), cx, R.bigY, R.bigPx, W - 2 * R.COL, { gold: I.nb });
   paintStat(c, look, statOf(I), cx, R.statY, R.statPx, W - 2 * R.COL);
-  paintBars(c, look, I, cx, R.artY + 8, R.artH - 14, Math.min(520, W - 2 * R.COL));
+  paintBars(c, look, I, cx, R.artY + 4, R.artH - 8, Math.min(480, W - 2 * R.COL));
   c.restore();
 }
 

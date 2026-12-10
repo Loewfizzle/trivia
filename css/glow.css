@@ -8,9 +8,9 @@
 @font-face { font-family: 'GW Bungee'; font-style: normal; font-weight: 400; font-display: block; src: url('../assets/fonts/glow/bungee.woff2') format('woff2'); }
 
 .gl-host { position: absolute; inset: 0; overflow: hidden; color: #e9eefc; --gl-g: #9cff7a; --gl-p: #ff4fd8; --gl-b: #6ac8ff;
-  background: #0b0c11 url('../assets/glow/concrete.jpg') center / 520px repeat; }
+  background: #0b0c11 url('../assets/glow/concrete.jpg') center / cover no-repeat; }   /* (cover: never a seam — the photo isn't tileable) */
 .gl-host::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 85% at 50% 38%, rgba(10, 10, 16, 0.15), rgba(4, 4, 8, 0.78) 100%); }
-body[data-look="day"] .gl-host { color: #16305c; background: #f6f2ea url('../assets/glow/wood.jpg') center / 640px repeat; }
+body[data-look="day"] .gl-host { color: #16305c; background: #f6f2ea url('../assets/glow/wood.jpg') center / cover no-repeat; }
 body[data-look="day"] .gl-host::before { background: radial-gradient(120% 85% at 50% 30%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 70%); }
 
 /* ---- THE TITLE SIGN (sign.js) — both looks in the DOM, the look shows one */

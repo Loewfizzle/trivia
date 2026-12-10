@@ -1,12 +1,13 @@
-# GLOW WORDS — the daily word game (DAILY A: Dec 9 2026 — ships HIDDEN)
+# GLOW WORDS — the daily word game (DAILY A: Dec 9 2026 · DAILY B: Dec 10 — **LIVE from Thu Dec 10**)
 
-The owner's decisions: `docs/games/plan.md` "GLOW WORDS (Dec 8)". The passes: `docs/games/passes/glow-daily-a.md` (the game on the server + the
-run path). **Next: DAILY B** — the screen, THE RULES CARD, the two looks (Grok's kit: `Downloads\grok\word-hunt\`), the cards' art, the go-live
-and THE PAIR SCHEDULE on. Game id `glow` (never "WORD HUNT" — another app's name).
+The owner's decisions: `docs/games/plan.md` "GLOW WORDS (Dec 8)" + "GLOW WORDS — DAILY B (Dec 9)". The passes: `docs/games/passes/glow-daily-a.md`
+(the game on the server + the run path) · `docs/games/passes/glow-daily-b.md` (the look, the screens, the share, the schedule, the go-live). **Next:**
+the cards' art (THE LONG WORD · FORTY — earned + remembered from go-live, SHOWN when their art lands). Game id `glow` (never "WORD HUNT").
 
 A **DAILY-ONLY** game: a 4 × 4 letter grid, **80 seconds**, swipe through touching tiles (8 directions, no tile twice) to spell words of 3+
 letters. Everyone gets the same grid each day (THE DAILY SECRET). **One run a day. THE SERVER JUDGES every word.** A `config.js#DAILIES` row
-(`on: false` — nothing of it answers on the live site until DAILY B), never GAMES.
+(`on: false` + **`liveFrom: 'd20261210'`** — THE GO-LIVE IN CODE, HIGH RISE's way: live from Thursday Dec 10's day line, so a deploy after 4 am
+that day is live at once), never GAMES.
 
 ## THE FILES
 | file | what |
@@ -20,7 +21,12 @@ letters. Everyone gets the same grid each day (THE DAILY SECRET). **One run a da
 | `api/_lib/glow-daily.js` | the database half: THE DAY's record, START / RESUME, the close, the cartridge `GLOW_DAILY` (`dailies.js#SERVER_CARTS`) |
 | `scripts/sim-glow.mjs` | THE HONEST BOTS + two solvers → THE HOLD's bars + the points curve's numbers |
 | `tests/glow.test.mjs` · `tests/integration/daily-glow.test.mjs` | the pure halves · the /api on the emulators |
-| `tests/integration/glow-daily.html` | THE OWNER'S TEST PAGE (DAILY_TEST only — DAILY B builds the real screen) |
+| `tests/integration/glow-daily.html` | THE OWNER'S TEST PAGE (DAILY A — the plain judge page) |
+| `js/games/glow/daily-run.js` | DAILY B — THE SCREENS (DAILY_RUNS in `screens/daily.js` — lazy): the welcome, THE RULES CARD, the run, THE END CARD |
+| `js/games/glow/board.js` · `play.js` | the board (tiles, swipe, path, timer, moments) · its PURE half (hit zones, the path's steps, the note scale, the clock, the share bars) |
+| `js/games/glow/sign.js` · `sfx.js` · `daily-share.js` | THE TITLE SIGN · THE SOUNDS (one gain table) · SHARE TODAY's section + the own card |
+| `css/glow.css` · `assets/glow/` · `assets/fonts/glow/` · `audio/sfx/glow/` | both looks · the textures · Tilt Neon + Bungee (subset) · the sounds — all baked by `scripts/build-glow-assets.py` |
+| `tests/integration/glow-preview.html` | THE LOOK PREVIEW: the REAL screens without a backend (the server's pure judge in the page, a fixed test grid) |
 
 ## THE WORD LIST
 - SCOWL (Kevin Atkinson et al. — wordlist.aspell.net) via npm **`wordlist-english`** (a devDependency — the server never installs it: the list is
@@ -28,6 +34,10 @@ letters. Everyone gets the same grid each day (THE DAILY SECRET). **One run a da
   letters, a–z only (a capital = a proper noun, an apostrophe = a contraction: dropped), UPPER CASE, minus THE BLOCKLIST → **60,726 words**.
 - **Credit:** the generated file's header carries SCOWL's copyright + permission notice (its licence asks it in every copy); the site's Credits
   sheet has a GLOW WORDS row (`js/ui/credits.js`, `game: 'glow'` — hidden with the daily: **DAILY B makes the filter show a live daily's row**).
+- **THE TWO TIERS (DAILY B — the owner):** **RUDE** (profanity, slurs, sexual words — `BLOCK_IN` · `BLOCK_START` · `BLOCK_WORDS`) is never a word AND
+  never traceable (THE RE-ROLL reads only `BLOCK_TRACE` = the RUDE entries) · **MILD** (`MILD_START` · `MILD_WORDS` — potty words, HELL, BRA, BUM,
+  BUTT, PUKE, FART, LUST, the drugs, BREAST / BREASTS) never scores but MAY show traceable on a grid. UNBLOCKED: NAKED, GROIN, the BREAST- compounds
+  (BREASTSTROKE, BREASTPLATE — BREAST itself MILD: the named call). The list: **60,740 words** (524 blocked).
 - **THE BLOCKLIST** (`api/_lib/glow-block.js` — generous): profanity, slurs, sexual + body words, a few hard drugs. Three kinds so it never eats an
   ordinary word: `BLOCK_IN` (anywhere in a word — BULLSHIT), `BLOCK_START` (a word's start — NIPPLES), `BLOCK_WORDS` (the whole word only — ASS, but
   CLASS plays; TIT, but TITLE plays). `node scripts/glow-words.mjs --check` prints every word it removes (538 today) — read it after any change:
@@ -44,8 +54,9 @@ letters. Everyone gets the same grid each day (THE DAILY SECRET). **One run a da
 - **THE RE-ROLL** (`buildDay`): attempt k = 0, 1, … (`rollGrid(seed, k)`) until a grid passes the three KID-SAFE rules — (a) no blocklisted entry
   can be TRACED on it (`rudeOn` — listed or not), (b) ≥ 60 words, (c) a word of 6+ letters. **≤ 50 attempts** (`MAX_ROLLS`), deterministic; none
   passing → `SAFE_GRID` (a real passing grid, checked by the same rules — never needed in 3,650 simulated days).
-- **THE NUMBERS** (365 days of the unit test's seeds): words **min 60 · median 77 · max 165**; re-rolled on 312 days; **the most attempts 32**. Over
-  3,650 seeds: at most 48 attempts, never the fallback; ~6 attempts on average, most of them the RUDE rule (3-letter words like ASS / SEX / TIT).
+- **THE NUMBERS** (365 days of the unit test's seeds — DAILY B's two tiers): words **min 60 · median 77 · max 165**; re-rolled on 291 days; **the most
+  attempts 19** (DAILY A: 32). Over 3,650 seeds: at most **44** attempts (DAILY A: 48), **3.6 on average** (DAILY A: ~6), never the fallback — the
+  rest is the RUDE rule's 3-letter words (ASS / SEX / TIT) the owner keeps rolling for.
 - **THE DAY's RECORD** (`dly/glow/{day}/b` — server-only, the rules' default deny): `{ v, g (16 tiles), k, nw, pp (possible points), lg, salt }`,
   built ONCE a day in a transaction (two first STARTs keep one) — a later word-list change never moves a day already built. A phone gets the grid
   only from its own START.
@@ -53,7 +64,7 @@ letters. Everyone gets the same grid each day (THE DAILY SECRET). **One run a da
 ## THE SCORE
 - By length: **3 or 4 letters 1 · 5 → 2 · 6 → 3 · 7 → 5 · 8+ → 11** (Qu counts its two letters).
 - **THE STORED SCORE** (one integer the boards sort — DAILY BEST, the histogram, the points): `points × 1e7 + words × 1e4 + CAP` (`glowScore`) —
-  POINTS first, then WORDS, then the day's CAP (= 30 % of the grid's possible points: the points curve reads it, the score carries its own day).
+  POINTS first, then WORDS, then the day's CAP (= 50 % of the grid's possible points — DAILY B; DAILY A's days carried 30 %: the score carries its own day).
 - **DAILY BEST** = the highest score (`daily-best.js#BEST_RULES.glow`). The share card's ONE big number = POINTS, "N WORDS" the stat line; never
   the grid or a word on a share or a board (`glow-run.js#shareOf` = points · words · the longest word's LENGTH · the per-length counts).
 - **THE CARDS** (the server catalog + achievements — the art + THE CARD LAB rows: DAILY B): **THE LONG WORD** (`card-longword`, rare — an 8+ letter
@@ -61,10 +72,10 @@ letters. Everyone gets the same grid each day (THE DAILY SECRET). **One run a da
   daily's own `flags` hook (a held day's: at its RELEASE).
 
 ## THE POINTS CURVE (DAILY POINTS — `js/core/daily-points.js` `glow`)
-`10 + 90 × min(1, points / CAP)^0.6`, CAP = 30 % of the day's possible points (= 100). **In real numbers:** the possible points run p10 79 ·
-median 106 · p90 179, so **the 30 % mark = 24 · 32 · 54 points** (a median grid: 32 points ≈ 22 words = 100). THE HONEST BOTS (365 grids — 
-`scripts/sim-glow.mjs`): casual 13 words / 68 points-of-100 · good 21 / 89 · great 29 / 100 · ace 39 / 100. Re-check after a week of real play
-(the owner's word) — a human finds fewer long words than the bots' share.
+`10 + 90 × min(1, points / CAP)^0.6`, **CAP = 50 % of the day's possible points** (`rules.js#CAP_SHARE` — DAILY B, the owner: the "great" bot maxed
+the 30 %). **In real numbers:** the possible points run p10 80 · median 106 · p90 177, so **the cap = 40 · 53 · 89 points** (a median grid: 53 points
+≈ 40 words = 100). THE HONEST BOTS (365 grids — `scripts/sim-glow.mjs`): casual 13 words / 53 points-of-100 · good 21 / 68 · great 29 / 83 · ace 39
+/ 97. Re-check after a week of real play (the owner's word).
 
 ## THE RUN PATH (JAYWALK's TRIES path with ONE try — `api/daily.js` stays game-agnostic)
 - **START** (`start { game: 'glow' }` — the phone calls it ONLY from THE RULES CARD's OK — DAILY B): a NEW run → `{ run: { grid, salt, fp (the
@@ -97,7 +108,7 @@ NOT COUNTED TODAY):
 - The solvers: a 150 ms or 700 ms pace — held on every day; a 1.1 s pace — held on 291 of 365 (TOTAL); a 1.6 s pace (50 words) — never: that is
   the honest limit.
 
-## THE PAIR SCHEDULE (built OFF)
+## THE PAIR SCHEDULE (LIVE from Thu Dec 10 — GLOW WORDS' liveFrom)
 - `config.js#DAILIES` rows gain `days` (weekdays on THE ONE DAY LINE — the streak day key's own date; 0 = Sunday): **COAST CLEAR [0, 1, 3, 5] ·
   GLOW WORDS [2, 4, 6]** — one slot, so a day's count never changes (THE GAUNTLET, PERFECT WEEK, the XP cap: the same every day).
 - Honoured ONLY while THE PAIR is live (`api/_lib/dailies.js#pairLiveOn` — every row with `days` registered AND in the set by its OWN go-live: its
@@ -108,10 +119,55 @@ NOT COUNTED TODAY):
 
 ## THE WEEKLY BOARDS (`js/core/weekly.js#weekRule`)
 GLOW WORDS + COAST CLEAR each keep their OWN weekly board = the average of the **best 3 days**, **ranked from 2 days**; every other daily keeps 5 /
-3; THE RACE unchanged. COAST CLEAR turns to 3 / 2 only from **PAIR_FROM** — the first week (its Monday on or after GLOW WORDS' `liveFrom`): every
-week before keeps 5 / 3, exactly as it was. **The call named:** the switch reads GLOW WORDS' row `liveFrom` (DAILY B's go-live in code, HIGH RISE's
+3; THE RACE unchanged. COAST CLEAR turns to 3 / 2 from **PAIR_FROM** — the week OF GLOW WORDS' `liveFrom` (DAILY B, the owner: "best 3 from this
+week" → `w20261207`; DAILY A had the Monday after): every week before keeps 5 / 3, exactly as it was. **The call named:** the switch reads GLOW WORDS' row `liveFrom` (DAILY B's go-live in code, HIGH RISE's
 way) — a go-live made only on /admin's schedule would leave COAST CLEAR on 5 / 3 until a `liveFrom` is set. An unranked row carries `of` (the days
 to be ranked) → "1 OF 2 DAYS"; the "?" sheet adds the PAIR line while `today.pair`.
+
+## THE PLAY SCREEN (DAILY B — `js/games/glow/daily-run.js` + `board.js` + `css/glow.css`)
+- **THE WELCOME:** THE TITLE SIGN big (`sign.js` — night: a neon sign, GLOW green · WORDS pink · a small blue DAILY on a mounting rail, the letters
+  buzzing on one by one; day: a white enamel plaque, navy GLOW · coral WORDS, a slow sun glint), today's date, then **THE RULES CARD** on a phone's
+  first 3 visits (`gl:visits` — per phone, the named call) or PLAY + a "?" (it reopens the card, with BACK). Its OK / PLAY calls START — the clock
+  begins then, never under the card. A run in flight (the ticket's RESUME — `today-logic.js`: a ONE-try daily with its run open = IN PROGRESS) goes
+  straight back in, no card.
+- **THE RUN** (390 the reference; 375 × 667 → 430 × 932, no scroll): ‹ · the slim sign · the clock (the ☰ / music corners keep their rooms) · SCORE +
+  WORDS · the word being built (+N when it counts) · the 4 × 4 grid (`--gs` = min(100vw − 44, the height left, 396) — tiles ~79 pt, letters ~47 pt) ·
+  FOUND (newest first). The column sits low (the slack above it — the thumb's reach).
+- **THE HIT ZONES** (`play.js`): a tile counts only inside its inner 60 % (a square) — a diagonal through the meeting corner never grabs a side
+  neighbour; a fast flick between two pointer events is sampled every 1/12 tile; backing onto the tile before un-selects; the FIRST press takes a
+  tile anywhere on its face (92 %).
+- **THE PATH** beneath the letters: ONE canvas at the board's CSS size (1× — the soft glow) + an SVG polyline (the sharp core); night a pink neon
+  tube, day a sky-blue line of light; redrawn only when the path (or the look) changes.
+- **THE MOMENTS** (transform / opacity only, WAAPI): a tile lights as touched (night: its tube buzzes on with a flicker · day: presses in + tints
+  blue) · a VALID word: the path flashes bright and fades, the word lifts and flies into SCORE (SCORE changes as it lands) with a spark burst · 6+
+  letters: the flash in THE TICKET GREEN · 8+: the grid surges once · a WRONG word: night the tube sputters and dies, day a soft shake + the knock ·
+  FOUND: a gentle flicker, no penalty. Reduced motion: none of it — the path clears.
+- **THE TIMER:** night = the green tube round the grid draining (four sides, each a scale on its own origin); day = the sky-blue bar; the last 10 s
+  flicker faster + the tick; the 3 · 2 · 1 over the grid (its letters hidden until GO).
+- **THE WORDS UP:** each found word at once as its own chunk (one write in flight; a failed one goes with the next ≤ 12). Time's up → `e` behind the
+  last words → FINISH. A refresh / hide / ‹: the clock keeps running (the server's); RESUME reads the words back. THE ROOM WINS: the run ends here.
+- **THE END CARD** (the dailies' dark card, GLOW WORDS' green, both looks): ADMITTED · GLOW WORDS · ONE RUN · the SERVER's points big · N WORDS ·
+  LONGEST <word> · the place / gold NEW DAILY BEST / DAILY BEST / YOUR SCORE IS BEING CHECKED · your words as the server judged them (counted by
+  points, then the rest struck: TOO LATE · REPEAT · NOT A WORD · NOT COUNTED — scrolls inside the card only) · SHARE · BACK TO THE DAILIES.
+- **THE TICKET:** COAST CLEAR's slot on its days, the mark (`core/marks.js#MARKS.glow` — the 2 × 2 tiles + the swipe, a tube's own `day` ink) in
+  the slot's green; PLAY · RESUME · ADMITTED + N POINTS + the place. TAP THE FINISHED TICKET → its end sheet: the day's card + your counted words.
+- **THE SHARE** (`daily-share.js` — the server's spoiler-free inputs, never a word or the grid): GLOW WORDS white · N POINTS big (gold on a NEW DAILY
+  BEST) · N WORDS · the art = five bars of the word lengths (3 · 4 · 5 · 6 · 7+). THE BIG FIVE: text only. The line: "GLOW WORDS · N POINTS · N WORDS".
+- **THE 60 FPS CHECK** (`e2e-glow-daily-b.mjs` part 4 — 390 × 844 @3, 4× CPU, swiping 7 s): 412 frames · p95 16.7 ms · 0 over 20 ms.
+
+## THE SOUNDS + THE LOOK's FILES (`scripts/build-glow-assets.py` from Grok's kit — `Downloads\grok\word-hunt\notes.txt`; every file CC0 / OFL)
+- The sounds (`sfx.js#GLOW_SOUNDS` — ONE gain table from each file's measured mean, `--levels`): the tile notes (day the kalimba, night the synth
+  pluck + a soft buzz-on) climb a major pentatonic per letter (`play.js#SCALE` — a long word climbs, the top note held); the chimes by length; the
+  day tap + knock; the tick; time's up per look. THE SHORT-OUT (no file) = the buzz-on pitched down with a flicker envelope. neon-buzz-on peaks at
+  full scale: baked 12 dB down + a 70 ms fade-out. Sound is polish: the game works silently.
+- The fonts (subset to A–Z, 0–9, a few marks, WOFF2): Tilt Neon (its default instance) ~8 KB · Bungee ~4 KB. The textures: wood (washed pale) ·
+  marble (brightened, the tile face) · concrete (kept dark). The Credits sheet shows them once the daily is LIVE (`credits.js#shownFor`).
+
+## THE TESTS
+`tests/glow.test.mjs` + `tests/glow-play.test.mjs` (unit) · `tests/integration/daily-glow.test.mjs` (/api — the live truth: Dec 9 COAST CLEAR, 3:59 am
+Thu still COAST CLEAR, 4:00 GLOW WORDS, a deploy at noon Thursday still GLOW WORDS, Fri COAST CLEAR) · `e2e-glow-daily-b.mjs` (the real dailies
+screen — `DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=glow node scripts/serve.mjs <port> --emu`). **`DAILY_TEST_PAIR=off`** (DAILY_TEST only — never
+on Vercel): both halves of the pair every day, so COAST CLEAR's + GLOW WORDS' browser tests run on ANY date.
 
 ## THE OWNER'S TEST PAGE
 `tests/integration/glow-daily.html` (the plain owner-facing page — DAILY B builds the real screen): 16 big tiles, swipe to spell, instant green /

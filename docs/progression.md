@@ -1122,6 +1122,10 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   GLOW WORDS Tue · Thu · Sat — honoured only while both are live by their own go-live; the day's count never changes. `today` + `every` + THE 4 AM
   PICKER + START read the DAY's set (`liveFor`); THE DAY'S CLOSE + THE WEEK every registered daily. `today.pair` = 1 while it is live.
 - **THE PAIR's WEEKLY RULE** (`core/weekly.js#weekRule`): GLOW WORDS + COAST CLEAR = the average of the best 3 days, ranked from 2; COAST CLEAR only
-  from PAIR_FROM (the first week on or after GLOW WORDS' `liveFrom`) — its old weeks keep 5 / 3. An unranked row carries `of` ("1 OF 2 DAYS").
+  from PAIR_FROM (DAILY B: the week OF GLOW WORDS' `liveFrom` — w20261207; DAILY A had the Monday after) — its old weeks keep 5 / 3. An unranked row
+  carries `of` ("1 OF 2 DAYS").
+- **LIVE (GLOW WORDS DAILY B, Dec 10):** `liveFrom: 'd20261210'` — GLOW WORDS + THE PAIR live from Thursday Dec 10's day line (a deploy after 4 am
+  that day is live at once); the ticket's ONE-try RESUME (`today-logic.js#ticketState` — a run in flight = IN PROGRESS); the Credits show a LIVE daily's
+  rows (`credits.js#shownFor`). docs/glow.md "THE PLAY SCREEN".
 - **NOT COUNTED TODAY** (Group 0): /admin's REJECT of a held DAILY day marks `dly/{game}/{day}/rj/{pid}` (`held.js#heldReject`) → `today`'s
   `gated[game] = 'rejected'` → the ticket's NOT COUNTED TODAY (`today-logic.js#NOT_COUNTED`); a held day still waiting keeps YOUR SCORE IS BEING CHECKED.

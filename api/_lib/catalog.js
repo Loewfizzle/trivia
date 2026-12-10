@@ -374,9 +374,14 @@ const AROW = Object.fromEntries(ACH_ROWS.map(a => [a.id, a]));
 /** the display rows a phone may have: only these ids (what its player owns / just unlocked) → { id: { kind, name, tier, line, look?, glyph?, old?, sg?, lv?,
  *  src } } — `src` = WHERE IT CAME FROM (item-source.js — THE XP SCREEN + THE RACE, Dec 1): only ever on an OWNED item's row. The starter set (public —
  *  core/items.js#STARTER) gets its `src` too */
+/** GLOW WORDS DAILY B (the owner, Dec 9): THE LONG WORD + FORTY are EARNED + REMEMBERED from the go-live (the server's pstats it / ac, as any
+ *  card) but SHOWN only when their art lands — until then a phone is never told of them (THE SHOW skips them: the vault, the reveal, the trophies
+ *  read only what reaches them). The pass that draws their art empties this list — nothing earned is lost. */
+export const ART_PENDING = Object.freeze(['card-longword', 'card-forty']);
 export function displayOf(ids) {
   const out = {};
   for (const id of ids || []) {
+    if (ART_PENDING.includes(id)) continue;
     const x = ROW[id] || (STARTER.includes(id) ? ITEM[id] : null); if (!x) continue;
     const { id: _, ...rest } = x, src = itemSource(id);
     out[id] = { ...rest, ...(levelOfItem[id] && ROW[id] ? { lv: levelOfItem[id] } : {}), ...(src ? { src } : {}) };
@@ -386,7 +391,7 @@ export function displayOf(ids) {
 /** the achievements' display rows for ids this player holds / just earned → { id: { name, group, item, line } } (never the checks) */
 export function achDisplayOf(ids) {
   const out = {};
-  for (const id of ids || []) { const a = AROW[id]; if (a) out[id] = { name: a.name, group: a.group, item: a.item, line: a.line }; }
+  for (const id of ids || []) { const a = AROW[id]; if (a && !ART_PENDING.includes(a.item)) out[id] = { name: a.name, group: a.group, item: a.item, line: a.line }; }
   return out;
 }
 /** CARD NAMES YOU CAN SEE (the owner, Nov 13 — the second APPROVED EXCEPTION): the EQUIPPED card's display name, for THE PLAYER PAGE's answer
