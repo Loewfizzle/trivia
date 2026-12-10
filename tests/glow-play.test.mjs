@@ -88,7 +88,7 @@ test('THE SHARE\'s ART: the word lengths as five bars (3 · 4 · 5 · 6 · 7+) f
   assert.equal(S.shareLine(I), 'GLOW WORDS · 41 POINTS · 23 WORDS · neonspeakeasy.com');
   assert.equal(S.statOf(I), '23 WORDS · NEW DAILY BEST');
   const bars = S.barsOf(I);
-  assert.deepEqual(bars.map(b => b.n), [10, 7, 5, 1, 0]); assert.equal(bars[0].h, 1); assert.equal(bars[4].h, 0); assert.ok(bars[3].h >= 0.06);
+  assert.deepEqual(bars.map(b => b.n), [10, 7, 5, 1, 0]); assert.equal(bars[0].h, 1); assert.equal(bars[4].h, 0); assert.ok(bars[3].h >= 0.2);
   assert.equal(S.fiveLine({ inputs: { p: 1, n: 1 } }).big, '1 POINT');
 });
 

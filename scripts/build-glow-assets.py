@@ -65,7 +65,7 @@ def fonts():
         s.subset(f)
         dst = os.path.join(FONT_OUT, out + '.woff2')
         subset.save_font(f, dst, opts)
-        shutil.copyfile(os.path.join(KIT, 'fonts', lic), os.path.join(FONT_OUT, 'LICENSE-' + out + '.txt'))
+        open(os.path.join(FONT_OUT, 'LICENSE-' + out + '.txt'), 'w', encoding='utf8', newline='\n').write(open(os.path.join(KIT, 'fonts', lic), encoding='utf8').read().replace('\r\n', '\n'))   # (LF — the repo's rule)
         print(f'{dst}: {os.path.getsize(dst)} bytes')
 
 

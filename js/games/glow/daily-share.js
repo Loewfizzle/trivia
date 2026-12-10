@@ -30,13 +30,13 @@ export const shareLine = (inputs, site = 'neonspeakeasy.com') => { const I = gwI
 /** PURE: the five bars — { label, n, h (0…1 of the tallest; a played length never under 0.06) } */
 export function barsOf(inputs) {
   const b = lenBars(gwInputs(inputs).lc), top = Math.max(1, ...b);
-  return b.map((n, i) => ({ label: BAR_LABELS[i], n, h: n ? Math.max(0.06, n / top) : 0 }));
+  return b.map((n, i) => ({ label: BAR_LABELS[i], n, h: n ? Math.max(0.2, n / top) : 0 }));
 }
 
 /** THE ART: five bars side by side in a centred column `w` wide, filling `h` from y (the counts over the bars, the lengths under them) */
 function paintBars(c, look, inputs, cx, y, h, w) {
   const L = look === 'day' ? 'day' : 'night', bars = barsOf(inputs), ink = inkOf('glow', L), n = bars.length;
-  const lab = Math.round(Math.max(26, h * 0.2)), top = Math.round(Math.max(24, h * 0.19)), bh = h - lab - top, gap = w * 0.06, bw = (w - gap * (n - 1)) / n, x0 = cx - w / 2;
+  const lab = Math.round(Math.max(34, h * 0.2)), top = Math.round(Math.max(32, h * 0.19)), bh = h - lab - top, gap = w * 0.06, bw = (w - gap * (n - 1)) / n, x0 = cx - w / 2;
   const box = (x, by, ww, hh, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, by, ww, hh, r) : c.rect(x, by, ww, hh); };
   c.save();
   c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -45,7 +45,7 @@ function paintBars(c, look, inputs, cx, y, h, w) {
     // (an unplayed length = a thin base line, never a bar)
     if (!b.n) { box(x, base - 4, bw, 4, 2); c.fillStyle = DIM[L]; c.fill(); }
     else {
-      box(x, base - hh, bw, hh, Math.min(8, bw / 5));
+      box(x, base - hh, bw, hh, Math.min(8, bw / 5, hh / 4));   // (never a capsule — a short bar keeps square-ish ends)
       c.fillStyle = ink;
       if (L === 'night') { c.shadowColor = ink; c.shadowBlur = 14; }
       c.fill(); c.shadowBlur = 0;

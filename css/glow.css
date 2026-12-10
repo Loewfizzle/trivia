@@ -11,7 +11,7 @@
   background: #0b0c11 url('../assets/glow/concrete.jpg') center / cover no-repeat; }   /* (cover: never a seam — the photo isn't tileable) */
 .gl-host::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 85% at 50% 38%, rgba(10, 10, 16, 0.15), rgba(4, 4, 8, 0.78) 100%); }
 body[data-look="day"] .gl-host { color: #16305c; background: #f6f2ea url('../assets/glow/wood.jpg') center / cover no-repeat; }
-body[data-look="day"] .gl-host::before { background: radial-gradient(120% 85% at 50% 30%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 70%); }
+body[data-look="day"] .gl-host::before { background: radial-gradient(120% 85% at 50% 30%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.22) 75%); }   /* (BRIGHT & AIRY: the table washed paler still — the review) */
 
 /* ---- THE TITLE SIGN (sign.js) — both looks in the DOM, the look shows one */
 .gl-sign { position: relative; display: flex; flex-direction: column; align-items: center; line-height: 1; user-select: none; }
@@ -26,7 +26,7 @@ body[data-look="day"] .gl-plaque { position: relative; overflow: hidden; display
 .gl-neon .gl-p { color: #fff0fa; text-shadow: 0 0 2px #fff, 0 0 7px var(--gl-p), 0 0 16px var(--gl-p), 0 0 32px rgba(255, 79, 216, 0.55); }
 .gl-neon .gl-b { position: relative; z-index: 1; margin-top: 0.28em; font-size: 0.34em; letter-spacing: 0.5em; text-indent: 0.5em; color: #eef9ff; text-shadow: 0 0 2px #fff, 0 0 6px var(--gl-b), 0 0 14px var(--gl-b); }
 /* the mounting rail: a thin metal bar behind the letters, two standoffs */
-.gl-rail { position: absolute; left: 4%; right: 4%; top: 0.62em; height: 3px; border-radius: 2px; background: linear-gradient(#6b7180, #2a2d36); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
+.gl-rail { position: absolute; left: 4%; right: 4%; top: 0.95em; opacity: 0.7; height: 3px; border-radius: 2px; background: linear-gradient(#6b7180, #2a2d36); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
 .gl-rail::before, .gl-rail::after { content: ''; position: absolute; top: -3px; width: 7px; height: 9px; border-radius: 2px; background: linear-gradient(#848b99, #3a3e48); }
 .gl-rail::before { left: 6%; } .gl-rail::after { right: 6%; }
 /* the buzz-on: each letter lights on its own beat (opacity only — the compositor); reduced motion: lit at once */
@@ -72,7 +72,7 @@ body[data-look="day"] .gl-rules-h { color: #16305c; text-shadow: none; }
 .gl-rules-l li { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: start; }
 .gl-rules-n { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; border: 1.5px solid #9cff7a; font: 700 17px/1 var(--font-num); color: #d6ffc6; box-shadow: 0 0 8px rgba(156, 255, 122, 0.35); }
 body[data-look="day"] .gl-rules-n { border-color: #2e9a2a; color: #1f6e1c; box-shadow: none; background: #f1fbef; }
-.gl-rules-t { font: 500 16px/1.35 var(--font-ui); color: #e9eefc; }
+.gl-rules-t { font: 500 16px/1.35 var(--font-ui); color: #e9eefc; text-wrap: pretty; }
 .gl-rules-t b { font-weight: 800; letter-spacing: 0.06em; color: #fff; }
 body[data-look="day"] .gl-rules-t { color: #2a3c5c; }
 body[data-look="day"] .gl-rules-t b { color: #16305c; }
@@ -102,12 +102,13 @@ body[data-look="day"] .gl-stat span { color: #3a5582; }
 .gl-stat-s .gl-num { color: #f2ffec; text-shadow: 0 0 10px rgba(156, 255, 122, 0.55); }
 body[data-look="day"] .gl-num { color: #16305c; text-shadow: none; }
 .gl-wordrow { flex: 0 0 auto; height: 54px; width: 100%; max-width: 430px; display: flex; align-items: center; justify-content: center; gap: 10px; }
-.gl-word { max-width: calc(100% - 70px); overflow: hidden; white-space: nowrap; font: 400 clamp(26px, 8.4vw, 36px)/1 'GW Tilt', var(--font-display); letter-spacing: 0.06em;
+.gl-word { max-width: calc(100% - 30px); padding: 6px 22px; margin: -6px -22px; overflow: hidden; white-space: nowrap;   /* (the clip box padded: the glow never cut to a box — the review) */
+  font: 400 clamp(26px, 8.4vw, 36px)/1 'GW Tilt', var(--font-display); letter-spacing: 0.06em;
   color: #fff0fa; text-shadow: 0 0 2px #fff, 0 0 8px var(--gl-p), 0 0 18px rgba(255, 79, 216, 0.6); }
 body[data-look="day"] .gl-word { font-family: 'GW Bungee', var(--font-display); font-size: clamp(24px, 7.6vw, 32px); color: #16305c; text-shadow: none; }
 .gl-word.is-good, .gl-word.is-long { color: #f2ffec; text-shadow: 0 0 2px #fff, 0 0 8px var(--gl-g), 0 0 18px rgba(156, 255, 122, 0.6); }
 body[data-look="day"] .gl-word.is-good { color: #1d4f86; }
-body[data-look="day"] .gl-word.is-long { color: #1f7a1c; }
+body[data-look="day"] .gl-word.is-long { color: #17611a; }
 .gl-word.is-bad { color: rgba(214, 220, 236, 0.62); text-shadow: none; text-decoration: line-through; text-decoration-thickness: 2px; }
 body[data-look="day"] .gl-word.is-bad { color: #707a8c; }
 .gl-word.is-again { color: rgba(226, 234, 252, 0.78); text-shadow: none; }
@@ -115,10 +116,10 @@ body[data-look="day"] .gl-word.is-again { color: #4c5d7a; }
 .gl-plus { min-width: 0; font: 700 22px/1 var(--font-num); color: #c9ffb3; opacity: 0; transform: translateY(6px); transition: opacity 0.12s, transform 0.16s ease-out; }
 .gl-plus.is-on { opacity: 1; transform: none; }
 .gl-word.is-again + .gl-plus { font: 800 13px/1 var(--font-ui); letter-spacing: 0.2em; color: rgba(226, 234, 252, 0.85); }
-body[data-look="day"] .gl-plus { color: #1f7a1c; }
+body[data-look="day"] .gl-plus { color: #17611a; }
 body[data-look="day"] .gl-word.is-again + .gl-plus { color: #3a5582; }
 .gl-mid { flex: 0 0 auto; margin-top: 6px; }
-.gl-found { flex: 0 1 150px; min-height: 64px; width: var(--gs); margin-top: 16px; margin-bottom: auto; overflow: hidden; }
+.gl-found { flex: 0 1 150px; min-height: 64px; width: var(--gs); margin-top: 16px; margin-bottom: auto; overflow: hidden; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
 .gl-found-h { font: 700 11px/1 var(--font-ui); letter-spacing: 0.22em; color: rgba(214, 226, 248, 0.8); margin-bottom: 7px; }
 .gl-found-n { font-family: var(--font-num); }
 body[data-look="day"] .gl-found-h { color: #3a5582; }
@@ -126,7 +127,7 @@ body[data-look="day"] .gl-found-h { color: #3a5582; }
 .gl-fw { font: 700 15px/1.2 var(--font-ui); letter-spacing: 0.06em; color: #e6ecfa; }
 .gl-fw.is-long { color: #c9ffb3; }
 body[data-look="day"] .gl-fw { color: #22385e; }
-body[data-look="day"] .gl-fw.is-long { color: #1f7a1c; }
+body[data-look="day"] .gl-fw.is-long { color: #17611a; }
 
 /* ---- THE BOARD (board.js) — the faces · the glow canvas · the path · the flash · the letters · the surge · the timer tube · the 3 · 2 · 1 */
 .gl-boardwrap { position: relative; width: var(--gs); }
@@ -142,7 +143,7 @@ body[data-look="day"] .gl-fw.is-long { color: #1f7a1c; }
 .gl-cell { position: relative; display: grid; place-items: center; transition: transform 0.09s ease-out; }
 .gl-off, .gl-on { grid-area: 1 / 1; font: 400 calc(var(--gs) * 0.136)/1 'GW Tilt', var(--font-display); }
 .gl-cell.is-qu .gl-off, .gl-cell.is-qu .gl-on { font-size: calc(var(--gs) * 0.1); letter-spacing: -0.02em; }
-.gl-off { color: rgba(216, 228, 252, 0.66); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
+.gl-off { color: #a9b3c7; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }   /* (opaque: a flash under it never shows through — the review) */
 .gl-on { opacity: 0; transition: opacity 0.1s; color: #ffe8f7; text-shadow: 0 0 3px #fff, 0 0 9px var(--gl-p), 0 0 20px var(--gl-p), 0 0 34px rgba(255, 79, 216, 0.55); }
 .gl-cell.is-on .gl-on { opacity: 1; }
 body[data-look="day"] .gl-face { background: #fbfaf7 url('../assets/glow/marble.jpg') center / 260% auto; border: 1px solid rgba(132, 120, 100, 0.26);
@@ -206,7 +207,7 @@ body[data-look="day"] .gl-spark { background: #8fd3ff; box-shadow: 0 0 5px rgba(
 .gl-end .btn, .gl-end .btn::before, .gl-end .btn::after { border-radius: 10px; }
 /* (the card's block centred in the screen — two flexible spacers; a short screen scrolls the card, never the page) */
 .gl-end::before, .gl-end::after { content: ''; flex: 1 1 0; }
-.dy-jw-end.gl-end .gl-stamp { flex: 0 0 auto; margin: 0 auto -38px; }
+.dy-jw-end.gl-end .gl-stamp { flex: 0 0 auto; margin: 0 auto -30px; }
 .gl-end .dy-jw-in.gl-end-in { flex: 0 0 auto; justify-content: flex-start; gap: 10px; min-height: 0; padding: 46px 22px 0; }
 .gl-end-big { white-space: nowrap; font-size: clamp(44px, 13.4vw, 62px); }
 .gl-end-stat { font: 700 14px/1.3 var(--font-ui); letter-spacing: 0.14em; color: #e6f2ff; max-width: 340px; overflow-wrap: anywhere; }
@@ -222,4 +223,4 @@ body[data-look="day"] .gl-spark { background: #8fd3ff; box-shadow: 0 0 5px rgba(
 .gl-end-w.is-no .gl-end-p { font: 700 10px/1.8 var(--font-ui); letter-spacing: 0.1em; color: #aaa5b8; }
 .gl-end-none { grid-column: 1 / -1; text-align: center; font: 700 12px/1.4 var(--font-ui); letter-spacing: 0.18em; color: #c2bfd0; }
 .gl-end .dy-jw-foot { margin-top: 6px; }
-@media (max-height: 700px) { .dy-jw-end.gl-end { padding-top: calc(var(--safe-t) + 48px); } .gl-end .dy-jw-in.gl-end-in { gap: 7px; padding-top: 36px; } .dy-jw-end.gl-end .gl-stamp { width: 118px; height: 44px; margin: 0 auto -34px; } .gl-end-big { font-size: 46px; } .gl-end-list { max-height: 30vh; } }
+@media (max-height: 700px) { .dy-jw-end.gl-end { padding-top: calc(var(--safe-t) + 48px); } .gl-end .dy-jw-in.gl-end-in { gap: 7px; padding-top: 36px; } .dy-jw-end.gl-end .gl-stamp { width: 118px; height: 44px; margin: 0 auto -22px; } .gl-end-big { font-size: 46px; } .gl-end-list { max-height: 30vh; } }

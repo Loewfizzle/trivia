@@ -130,12 +130,16 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
     if (REDUCED() || !flashSvg.animate) return;
     flashSvg.animate(keys, { duration: ms, easing: 'ease-out' });
   }
+  /** the swiped letters stay lit while the flash fades (never a bright flash under unlit glass) */
+  let litT = 0;
+  function holdLit(p, ms) { clearTimeout(litT); lit(p); litT = setTimeout(() => { if (!swipe && !path.length) lit([]); }, ms); }
   function moment(r, p) {
     const L = look() === 'day' ? 'day' : 'night', F = FLASH[L];
     if (r.v === 'good') {
       const m = momentOf(r.w.length);
       flashOf(p, m === 'plain' ? F.good : F.green, [{ opacity: 1 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0 }], m === 'plain' ? 420 : 640);
       clearPath();
+      if (!REDUCED()) holdLit(p, m === 'plain' ? 380 : 560);
       if (m === 'grid' && !REDUCED()) {
         if (board.animate) board.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.035)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 520, easing: 'ease-out' });
         if (surge.animate) surge.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], { duration: 720, easing: 'ease-out' });
