@@ -211,6 +211,8 @@ export const ITEM_ROWS = [
   G('glow-frost', 'FROST', 'uncommon', 'Frost creeping onto your name.'),
   G('glow-fire', 'FIRE', 'rare', 'Your name, burning.'),
   G('glow-glitch', 'GLITCH', 'epic', 'The signal tears. Your name holds.'),
+  // THE NO-RED PASS (Dec 10 — the owner: THE SMOKE TUBE's name twin): paid WITH the tube by UNBROKEN (its `also`), never alone
+  G('glow-smoke', 'SMOKE GLOW', 'epic', 'Thirty nights in a row, not one missed: your name in drifting smoke.'),
   // ---- the rest
   { id: 'flame-full', kind: 'flame', name: 'FULL NEON', tier: 'common', line: 'Three nights in a row: your flame burns full.' },
   { id: 'favor', kind: 'favor', name: 'A FAVOR', tier: 'epic', line: 'Call in a favor: one moment for your room.' },
@@ -258,7 +260,9 @@ export const ACH_ROWS = [
   // SPECIALS
   // THE LEGENDS PASS — THE SMOKE TUBE: a TRUE 30-night streak (no freeze / WIN IT BACK day; an OUTAGE day stepped over — THE SMOKE FIX — core/streak.js st.tb; grandfathered as far as the
   // records prove: trueSeed)
-  A('unbroken', 'UNBROKEN', 'specials', 'tube-smoke', 'Thirty nights in a row. Not one missed, not one saved.', (s) => !!s.st && (Number(s.st.tb) || 0) >= 30),
+  // (THE NO-RED PASS — THE SMOKE GLOW: UNBROKEN pays BOTH — `also` = its twin items, granted to every holder at the next award run (core/achievements.js#awardAll:
+  //  a tube holder from before gets the glow at the next profile read, once); `streak` = the tile's STREAK 30 (api/_lib/item-source.js))
+  A('unbroken', 'UNBROKEN', 'specials', 'tube-smoke', 'Thirty nights in a row. Not one missed, not one saved.', (s) => !!s.st && (Number(s.st.tb) || 0) >= 30, { also: ['glow-smoke'], streak: 30 }),
   A('hodl', 'HODL', 'specials', 'emb-bitcoin', 'Twenty-one nights in a row.', (s) => !!s.st && Math.max(s.st.n || 0, s.st.b || 0) >= 21),
   A('many-happy-returns', 'MANY HAPPY RETURNS', 'specials', 'card-confetti', 'You played on your birthday.', (s, p) => !!p.bd, { dormant: 'birthday' }),
   A('seasons-greetings', 'SEASON’S GREETINGS', 'specials', 'glow-tinsel', 'Three holidays at the bar.', (s, p) => Object.keys(p.hol || {}).length >= 3),

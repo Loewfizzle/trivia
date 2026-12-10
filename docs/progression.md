@@ -1172,3 +1172,16 @@ trophy; collections show only what you own). `tests/legends.test.mjs` (unit) + `
 - **THE OUTAGE, in code:** `streakPlay` — a gap made only of outage days → +1; `trueSeed(st, proven, outage)` — its run back + its longest run step over
   the record's h 3 + the owner's list (`streak/outage`, read by the `me` call — `api/_lib/stats.js#outageDays`); `trueSeedNeeds(st, first, max, outage)`
   never looks one up. `tests/smoke-fix.test.mjs` (the owner's record anonymised: `tests/fixtures/smoke-fix-owner.json`) + `server.test.mjs` "THE SMOKE FIX".
+
+## THE SMOKE GLOW — EARNED WITH THE TUBE (Dec 10 2026 — THE NO-RED PASS, docs/harbor/passes/no-red.md; the owner: docs/harbor/decisions.md "THE NO-RED PASS")
+- **The item:** `glow-smoke` · SMOKE GLOW · a NAME GLOW, **epic** (THE SMOKE TUBE's tier) — the look: docs/vault.md "THE SMOKE GLOW".
+- **UNBROKEN PAYS BOTH:** the achievement row (`api/_lib/catalog.js` ACH_ROWS) keeps its `item: 'tube-smoke'` and gains `also: ['glow-smoke']` + `streak: 30`.
+  **TWIN ITEMS** (`core/achievements.js#awardAll`, after the award loop): every holder of an achievement with `also` — or of its item alone — owns
+  its twins; a missing twin is granted with `now`. So a NEW UNBROKEN pays the tube + the glow in the SAME write (the match step, a daily, the `me`
+  read's seed), and **every holder from before** (THE LEGENDS PASS's grandfathered tubes, THE SMOKE FIX's re-run) gets the glow at the **next profile
+  read** (`api/profile.js` `me` → `carryOver` — one transaction, counted once in `pcount/i/glow-smoke` by `bumpOwners`). An owned twin is never
+  granted again (never twice, never counted twice). Server-written only (PROGRESSION's rule); no rules change.
+- **WHERE IT CAME FROM:** `api/_lib/item-source.js` reads `also` — the glow's tile line is **STREAK 30 · n%** (AFTERGLOW's form: `streak` on the row),
+  its hold-to-see panel "UNBROKEN — Thirty nights in a row. Not one missed, not one saved. It came with THE SMOKE TUBE."; the tube's own line unchanged.
+- Tests: `tests/smoke-glow.test.mjs` (the row, both paid together, a holder once via carryOver, the grandfathered seed, the source line, the CSS rules) ·
+  `tests/integration/server.test.mjs` "THE SMOKE GLOW" (a holder at the next `me` read, once + counted once; a new UNBROKEN pays both together; no tube, no glow).

@@ -120,6 +120,13 @@ export function awardAll(next, now, { founderOpen = false } = {}) {
     ac[a.id] = now; ach.push(a.id);
     if (a.item && !it[a.item]) { it[a.item] = now; items.push(a.item); }
   }
+  // THE NO-RED PASS — TWIN ITEMS (`also` — UNBROKEN → THE SMOKE TUBE + THE SMOKE GLOW): every holder of the achievement (or of its item — a tube
+  // grandfathered before the glow existed) owns its twins too; a holder from before gets them at the next award run (the profile read's
+  // carryOver), ONCE — an owned twin is never granted again
+  for (const a of ACHIEVEMENTS) {
+    if (!a.also || !(ac[a.id] || (a.item && it[a.item]))) continue;
+    for (const id of a.also) if (!it[id]) { it[id] = now; items.push(id); }
+  }
   // PROGRESSION B — CITY SIGHTINGS: a legendary's FIRST counted sighting → its MATCHED PAIR (its legendary card + its emblem)
   for (const id of LEGENDARIES) {
     if (!(pa.sg && pa.sg[id])) continue;

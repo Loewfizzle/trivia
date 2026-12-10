@@ -11,7 +11,7 @@
 //     scrolls by WebKit's own user scroll — PageDown, blocked by the same lock — and marks by a real tap). WebKit needs Playwright 1.56
 //     (WK_PLAYWRIGHT, default ~/wk on the mini PC): skipped with a warning where it isn't installed (the cloud).
 // THE VAULT 2B adds: the lab's 50 cards with the 2 DEV cards FIRST + their full cards (49), the EMBLEMS tab's 46 items in all 15 finishes, the
-//   GLOWS tab's 14 glows, DRESS YOUR CARD (the profile's one panel + the dress screen's tabs + tier-edged tiles, the widest name whole) and
+//   GLOWS tab's 15 glows, DRESS YOUR CARD (the profile's one panel + the dress screen's tabs + tier-edged tiles, the widest name whole) and
 //   DRESS YOUR CARD BY FINGER (real taps wear an emblem · a glow · a card on the pinned strip at once, VIEW FULL ›, a long-press → the full card).
 import { existsSync } from 'node:fs';
 import { guardUrl } from '../kit/live-guard.mjs';
@@ -103,7 +103,7 @@ G('vault', async () => {
     await ev(p, `localStorage.setItem('vl:seen', '150')`);
     await p.reload(); await waitFor(p, '!!(document.body.dataset.ready && window.__lab)', 'the lab', 30000); await sleep(500);
     const N = await ev(p, `({ news: [...document.querySelectorAll('.vl-item .vl-new')].map(n => n.closest('.vl-item').dataset.id), all: document.querySelectorAll('.vl-item').length })`);
-    ok(N.news.length === 10 && N.news.every(id => /^(glow|tube)-/.test(id)) && N.all === 23,   // (THE LEGENDS PASS: + THE SMOKE TUBE, NEW)
+    ok(N.news.length === 11 && N.news.every(id => /^(glow|tube)-/.test(id)) && N.all === 24,   // (THE LEGENDS PASS: + THE SMOKE TUBE, NEW; THE NO-RED PASS: + THE SMOKE GLOW, NEW)
       `THE LAB 2.0: NEW since his last visit (seen up to 150 → ${N.news.length} NEW: ${N.news.join(', ')})`);
     await ctx.close(); }
   { const { ctx, p } = await page('marks=done');
@@ -475,8 +475,8 @@ G('vault', async () => {
       return { items: document.querySelectorAll('.vl-item').length, names: names.length, looks: [...new Set(names.map(n => (n.className.match(/vg-[a-z]+/g) || []).map(c => c.slice(3)).filter(c => c !== 'still')).flat())].sort().join(),
         over: names.filter(n => { const d = [...n.children].filter(c => c.tagName === 'I'); d.forEach(c => { c.style.display = 'none'; }); const o = n.scrollWidth > n.clientWidth + 1; d.forEach(c => { c.style.display = ''; }); return o; }).length, strip2: [...document.querySelectorAll('.vl-strip .vl-name.vg')].filter(n => n.classList.contains('fit-2')).length,
         lvLit: [...document.querySelectorAll('.vl-lv, .vl-fc-lv')].filter(l => l.className.includes('vg')).length, pieces: document.querySelectorAll('.vg > i').length }; })()`);
-    ok(g.items === 23 && g.names === 42 && g.looks.split(',').length === 14 && g.over === 0 && g.strip2 === 0 && g.lvLit === 0 && g.pieces > 10,
-      `GLOWS + TUBES: ${g.items} rows (14 glows + 9 tube styles — THE LEGENDS PASS: + THE SMOKE TUBE) — the glows on ${g.names} names (${g.looks}) — LOEWFIZZLE whole on one line on every strip (${g.over} overflowing, ${g.strip2} split), the level line never lit (${g.lvLit}), ${g.pieces} glints + arcs`);
+    ok(g.items === 24 && g.names === 45 && g.looks.split(',').length === 15 && g.over === 0 && g.strip2 === 0 && g.lvLit === 0 && g.pieces > 10,
+      `GLOWS + TUBES: ${g.items} rows (15 glows + 9 tube styles — THE LEGENDS PASS: + THE SMOKE TUBE; THE NO-RED PASS: + THE SMOKE GLOW) — the glows on ${g.names} names (${g.looks}) — LOEWFIZZLE whole on one line on every strip (${g.over} overflowing, ${g.strip2} split), the level line never lit (${g.lvLit}), ${g.pieces} glints + arcs`);
     // THE SPEED PASS — A FONT THAT ARRIVES LATE (LOBBY FIXES' cloud red here: 2 of 42 names overflowing): a name fitted, then its face
     // grows wider (what the real font does when it lands after fonts.ready) + the browser's "a font finished loading" → it fits again
     const late = await ev(p, `import('/js/ui/fit.js').then(async m => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:120px;font:700 20px sans-serif'; const el = document.createElement('div'); el.textContent = 'LOEWFIZZLE'; box.append(el); document.body.append(box);

@@ -1040,3 +1040,24 @@ Built once in the shared card code (`vault/champ-art.js`, `core/champ.js#crownsO
 - **THE SMOKE TUBE** — a tube style: the emblem's neon wreathed in slow smoke; earned by a TRUE 30-night streak (no freeze / WIN IT BACK / outage day
   counts) — grandfathered as far as the server's records prove.
 - **✦ PROPRIETOR ✦** on every full card the OWNER wears (the server-verified owner — ADMIN_PIDS), never a client flag.
+
+## THE SMOKE GLOW (THE NO-RED PASS, Dec 10 2026 — docs/harbor/passes/no-red.md; earned: docs/progression.md "THE SMOKE GLOW")
+THE SMOKE TUBE's NAME twin, epic. `js/vault/glows.js` GLOW_ART `glow-smoke` = `{ look: 'smoke', deco: 'wisp', n: 4, extra: ['sdrift', 'swisp'] }`
+(`extra` — new: one-off pieces after the numbered ones); css/vault.css "THE SMOKE GLOW".
+- **Two effects (the epic's count):** four SMOKE STRANDS rising off the name, each leaning right on a breeze (past the letters' end + into the
+  plate's edge, where it can be seen) and fading, staggered 1.4 s over 5.6 s; + one long HAZE strand sliding behind the name and out past its end (11 s).
+- **BEHIND THE LETTERS, NEVER OVER:** `.vg-smoke { isolation: isolate }` + `.vg-smoke > i { z-index: -1 }` — the strands paint above the plate,
+  under the text; the letters keep their colour + a crisp dark edge (the text-shadow). A strand rises at most ~0.7 em, so a slim card's name near
+  its top edge keeps its smoke on the card (the first cut rose 1.3 em and left BEN's gold card).
+- **THE STRANDS ARE STATIC PICTURES** (an SVG data image: one curve in five stroke layers — a faint dark rim so it reads on a bright card (gold), then
+  light-grey layers to a near-white core; a gradient MASK fades its ends) on HTML elements the compositor moves (transform + opacity only) — EMBLEMS + GLOWS
+  MOVE ON THE COMPOSITOR: never an animated SVG element, no filter, no will-change. (Round radial puffs were tried first: they read as bubbles; behind
+  a 3-letter name they were wholly hidden.) The smoke's tint: the names are always cream (#fff8ee) — the strands' light-grey is that cream's smoke.
+- **STILL** (reduced motion, a LEGENDARY card's `.vg-still` — THE PROMINENCE RULE: the card leads —, the lab's STILL, CUSTOMIZE's grid `.vl-dr-still`):
+  the moving pieces hidden, **`.vg-swisp`** = two still strands rising off the letters' top; in the grid scaled 1.5× (a static transform — no layer).
+- **THE BUDGET:** `vault-bench.mjs` (MIX=samples, CPU=4, GPU) with all 8 strips wearing it (`WEAR=glow-smoke` — the lab's `&wear=glow-<id>`, new: one
+  glow on all 8): 59.7 fps · p95 16.8 ms · busy 3.89 ms a frame (FIRE: 60 · 3.43; the samples' mixed glows: 59 · 3.81).
+- Looks reviewed at 390 (the lab row: a 3-letter slim card on gold, a LEGENDARY slim card (still), the full card) + CUSTOMIZE's GLOW tab with a
+  12-letter name (`fullcard-preview.html?dress=…&own=glow-smoke,…` — `&own=` new) + WebKit (`--wk`) + 1440: Downloads\NEON\no-red\glow\.
+- The lab: n 242 (NEW by its number; a new item = v1, no LAB_V bump — THE LEGENDS PASS's call), its text in `api/_lib/lab-text.js`, first in the
+  lab's glow mix (`lab-views.js` GLO).

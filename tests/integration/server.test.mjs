@@ -4745,6 +4745,45 @@ test('THE SMOKE FIX — THE TRUE RUN\'s PROOF: the owner\'s 37 nights (anonymise
   assert.deepEqual([sH.st.t, sH.st.tb, sH.st.tg, sH.it['tube-smoke'], sH.ac.unbroken], [31, 31, TRUE_PROOF, at, at], 'untouched');
 });
 
+// THE SMOKE GLOW (THE NO-RED PASS, Dec 10 — docs/progression.md "THE SMOKE GLOW"; the pure half: tests/smoke-glow.test.mjs): THE SMOKE TUBE's name
+// twin, EARNED WITH THE TUBE — UNBROKEN pays BOTH; a holder of the tube from before gets the glow at the next profile read (carryOver — one
+// transaction, counted for the tile's n%), ONCE; a new UNBROKEN (the grandfathered seed) pays both in the same write.
+test('THE SMOKE GLOW — a tube holder gets the glow at the next read, once (never twice, counted once); a new UNBROKEN pays the tube + the glow together', async (t) => {
+  const { streakDay: sd, dayNum: dn, dayOf: df, TRUE_PROOF } = await import('../../js/core/streak.js');
+  clock = Math.max(clock, Date.UTC(2026, 11, 20, 17));
+  t.after(async () => { await ref('dly').remove(); });
+  const me = uid => profileAction(uid, { action: 'me' }, '', clock);
+  // ---- A HOLDER (the tube + UNBROKEN from THE LEGENDS PASS / THE SMOKE FIX, proven: tg 2) — no glow yet
+  const D = dn(sd(clock)) - 1, h = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [df(D - i), 1]));
+  const hd = await ensure('u-sg-holder', 'SGHOLDER'), at = clock - 86_400_000;
+  await ref('/').update({ [`pstats/${hd.pid}/st`]: { n: 33, d: df(D), b: 33, h, t: 33, tb: 33, tg: TRUE_PROOF }, [`pstats/${hd.pid}/it/tube-smoke`]: at, [`pstats/${hd.pid}/ac/unbroken`]: at });
+  const c0 = (await val('pcount/i/glow-smoke')) || 0;
+  await me('u-sg-holder');
+  const s1 = await val(`pstats/${hd.pid}`);
+  assert.equal(s1.it['glow-smoke'], clock, 'the glow, at this read');
+  assert.deepEqual([s1.it['tube-smoke'], s1.ac.unbroken], [at, at], 'the tube + the achievement untouched');
+  assert.equal((await val('pcount/i/glow-smoke')) || 0, c0 + 1, 'counted once (the tile\'s n%)');
+  // the next read: never twice
+  clock += 60_000;
+  await me('u-sg-holder');
+  assert.equal(await val(`pstats/${hd.pid}/it/glow-smoke`), clock - 60_000, 'never granted again');
+  assert.equal((await val('pcount/i/glow-smoke')) || 0, c0 + 1, 'never counted twice');
+  // ---- A NEW UNBROKEN — the first read proves 30+ (the record's 15 days + 20 counted dailies) → the tube AND the glow, the same moment
+  const nu = await ensure('u-sg-new', 'SGNEW'), patch = { [`pstats/${nu.pid}/st`]: { n: 35, d: df(D), b: 35, f: 2, fn: 38, h } };
+  for (let i = 15; i < 35; i++) patch[`dly/password/${df(D - i)}/r/${nu.pid}`] = 3;
+  await ref('/').update(patch);
+  await me('u-sg-new');
+  const s2 = await val(`pstats/${nu.pid}`);
+  assert.ok(s2.ac.unbroken && s2.it['tube-smoke'] && s2.it['glow-smoke'], 'UNBROKEN → the tube + the glow');
+  assert.equal(s2.it['glow-smoke'], s2.it['tube-smoke'], 'paid together');
+  assert.equal((await val('pcount/i/glow-smoke')) || 0, c0 + 2);
+  // ---- no UNBROKEN, no tube: no glow
+  const no = await ensure('u-sg-none', 'SGNONE');
+  await ref(`pstats/${no.pid}/st`).set({ n: 12, d: df(D), b: 12, h, t: 12, tb: 12, tg: TRUE_PROOF });
+  await me('u-sg-none');
+  assert.equal(await val(`pstats/${no.pid}/it/glow-smoke`), null);
+});
+
 // THE LEGENDS PASS — ✦ PROPRIETOR ✦ ON EVERY CARD THE OWNER WEARS: `pr` on the PUBLIC profile, written by the SERVER from ADMIN_PIDS (the dev cards' own
 // test) on every read — the owner gets it, nobody else; a forged one is taken back on the next read; THE PLAYER PAGE carries it
 test('THE LEGENDS PASS — PROPRIETOR: the owner\'s public profile carries pr (server-written from ADMIN_PIDS); anyone else\'s never', async () => {

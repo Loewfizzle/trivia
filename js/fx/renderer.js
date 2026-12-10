@@ -177,6 +177,11 @@ export function fxCover(keep) {
     kick();
   };
 }
+/** TESTS — the effects' own clock (s) + a slot's run time: THE NO-RED PASS's strip match shoots a live strip at a fixed EFFECT time (then fxCover holds it), never after a
+ *  wall-clock sleep — a busy page caught the code rain later in its motion (card-dev-source 9.1 in the full run, 5.3 alone) */
+export const fxClock = () => clock;
+/** TESTS — a slot's own run time (s on its surface's clock since its first painted frame) | null (not painted yet) */
+export const fxRunOf = el => { for (const S of surfaces) { const sl = S.slots.get(el); if (sl) return sl.t0 == null ? null : clock - (S.toff || 0) - sl.t0; } return null; };
 /** TESTS — the fx slots drawn last frame on surfaces outside `el` (0 = nothing behind it moves) */
 export const fxBehind = (el = typeof document !== 'undefined' ? document.querySelector('.vl-full') : null) => { let n = 0; for (const S of surfaces) if (!(el && el.contains(S.host))) n += S.lastN || 0; return n; };
 

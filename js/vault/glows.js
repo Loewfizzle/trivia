@@ -24,6 +24,9 @@ export const GLOW_ART = Object.freeze({
   'glow-champagne': { look: 'champagne', deco: 'bub', n: 5 },
   'glow-prism': { look: 'prism', deco: 'pglint', n: 3, dup: true },
   'glow-glitch': { look: 'glitch', dup: true },
+  // THE NO-RED PASS — THE SMOKE GLOW (epic, THE SMOKE TUBE's twin): four wisps rising + one haze drifting across, BEHIND the letters; `still`:
+  // the one still wisp shown wherever the glow holds still (reduced motion, a legendary card, the grid) — css/vault.css .vg-smoke
+  'glow-smoke': { look: 'smoke', deco: 'wisp', n: 4, extra: ['sdrift', 'swisp'] },
 });
 export const glowLook = id => (GLOW_ART[id] ? GLOW_ART[id].look : null);
 /** a glow on a name element (a glow without 2A art: today's still look; nothing for no glow) */
@@ -42,5 +45,6 @@ export function applyGlow(el, id) {
   el.style.setProperty('--n', String(Math.max(2, txt.trim().length)));
   if (art.dup) el.dataset.t = txt;
   for (let i = 0; i < (art.n || 0); i++) { const d = document.createElement('i'); d.className = `vg-${art.deco} vg-${art.deco}${i}`; d.setAttribute('aria-hidden', 'true'); el.append(d); }
+  for (const x of art.extra || []) { const d = document.createElement('i'); d.className = `vg-${x}`; d.setAttribute('aria-hidden', 'true'); el.append(d); }
   return el;
 }

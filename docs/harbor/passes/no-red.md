@@ -1,0 +1,54 @@
+# THE NO-RED PASS + THE SMOKE GLOW (Dec 10 2026 — a CITY pass)
+
+The owner's inbox, Dec 10: **10:55 am** "FIRST: MAKE SURE THE SMOKE FIX IS LIVE + a SMOKE GLOW" · **10:58 am** "A NEW STANDING RULE: NO RED IS
+EVER CARRIED" ("Why are we allowing any red stuff? Fix the red."). The owner's decisions: docs/harbor/decisions.md "THE NO-RED PASS".
+
+## STEP 0 — THE STANDING RULE
+CLAUDE.md's one line **NO RED IS EVER CARRIED** (it absorbs Dec 2's "A RED /api CASE … IS FIXED FIRST"; THE UNIT JOB INSTALLS NOTHING + THE PAGES LOAD
+shortened to one line — the three old lines verbatim in docs/testing.md "THE RULES FROM CLAUDE.md (moved Dec 10)"; CLAUDE.md 37,018 → 36,935 bytes,
+`claude-md-coverage.mjs` 0 missing). The full text: docs/testing.md "NO RED IS EVER CARRIED" (+ the table of this pass's reds).
+The lab: `scripts/lab-export.mjs https://www.neonspeakeasy.com` (a read) → 226 marks, **0 open FIX marks** (docs/vault-lab-marks.md); NO QUARTER,
+THE REAPER (+ their full cards), THE SMOKE TUBE and now THE SMOKE GLOW wait unmarked.
+
+## GROUP 0 — THE REDS (every red seen, cloud + local)
+`gh run list` at the start: `harbor` on f9aeea6e RED (2 jobs) · `tests` on 78eaf29f RED (THE HELD WINNER's /api case — already fixed by THE SMOKE FIX,
+green on f9aeea6e + aecb5aa7) · every other run green or skipped.
+
+| red | where | the real cause | the fix | proof |
+| --- | --- | --- | --- | --- |
+| 9g OPENED MID-DRAIN: the scheduled TR-3B joined mid-way (null at 0 s) | cloud, harbor `street` job, group `freeze` | a FIXED 3.2-s sleep before the read; a page opened mid-run joins only once its pieces are in (legends.js#ready — NOTHING STARTS COLD, capped at 6 s from the warm-up's start); the cloud's 4×-throttled 2-core runner was still warming | wait for the run itself (the code's cap + slack), then judge WHERE it joined (s 5 – 30) | 5 local runs green (joined at 11.6 s on the Beelink — after the gate) |
+| PART 10 A BUSY STORM's ROLLS ALL HEARD | cloud, harbor `wild` job, group `weather` | the strike KINDS were `Math.random` — that run drew 7 close of 9 (≈ 1 in 120): only 2 rolls before the 50-s wait ran out | `lightning.js#createLightning({ seed })` + `&zapseed=N` (scene.js): the kind rolls from their own seeded mulberry32 stream; the test seeds both storm pages (`&zapseed=1`: the busy storm far · ic · far · close …, the strike page close × 5) — the product stays unseeded | 5 local runs: far · ic · far every time |
+| THE EVENING STATION · …IN STEP (132084 / 132081 ms) | cloud, harbor `wild` job, group `stations` | the stations play on the REAL server clock; the readings straddled a SONG BOUNDARY — the timeline on the next song, both phones still in c2-evening5's crossfade tail | `clearOfEnd` (audio.mjs): < 12 s left in the song → wait for the TIMELINE's song to change + every phone synced on it, then read (the late joiner too) | 10 local runs; the wait path PROVEN once by forcing it: it crossed two real boundaries and stayed in step (6 / 8 ms) |
+| strip-match (live): card-dev-source 9.1 > 9 | LOCAL, the full 80-strip run | the live strip was shot after a FIXED 450-ms wall sleep — a busy page caught the code rain later in its motion (5.2 – 5.4 alone, 6 runs); the page clock alone still drifted with the art's load (2.3 / 2.6 / 6.6) | shot at a FIXED EFFECT TIME: 0.3 s of the slot's own run (`renderer.js#fxRunOf`, TESTS), every surface HELD (`fxCover`) while both are shot | 3 full runs 3.0 – 3.5 (the top row the same every run), 0 over at 402 · 330 · 430 + still |
+| harbor `vault`: THE LAB 2.0 NEW (11) · GLOWS + TUBES (24 rows) | LOCAL, this pass's own new item | the exact counts were the catalog's before THE SMOKE GLOW | the counts moved to the catalog (11 NEW · 24 rows · 45 names · 15 looks) — the same exact checks | vault + progress 64/64 |
+| unit: file-hashes · THE REST OF THE SET · C4d THE DOCS' LINKS | LOCAL, mid-pass | THE CARRY not yet run · "earned somewhere" didn't know an achievement's `also` · this log not yet written | THE CARRY · vault-2b.test.mjs reads `also` (a real way to earn) · this log | unit green |
+
+Noted, not a red: `stations`' "…FADED IN" is a check written as conditional (a joiner whose 1.2-s fade was over before its first sample logs
+a line instead) — 1 of 10 runs took that branch (8/8 instead of 9/9). Left as written (the fade itself is the engine's; the branch is the
+sampler's) — named here.
+
+## GROUP 1 — WHAT'S LIVE
+`gh api repos/Loewfizzle/trivia/deployments`: f9aeea6e (THE SMOKE FIX) has NO deployment and NO Vercel status at all — not even "Ignored Build Step";
+it went live inside SIDEWAYS' hotfix push (aecb5aa7, 11:37 am — `GET /api/log` → `{"v":"aecb5aa"}`). The repo's gate is right: vercel.json's
+`ignoreCommand` on f9aeea6e's message says BUILD. Of ~60 tagged pushes since Nov 25 only one other was lost the same way: da1e9a48 (FREEFALL F2,
+Nov 26 — recovered by an empty commit tagged deploy). The push event was lost on Vercel's side — nothing in the repo can make Vercel receive it,
+so THE DEPLOY WATCH makes a lost one impossible to miss: `.github/workflows/deploy-watch.yml` (docs/testing.md "THE DEPLOY WATCH") — 8 minutes for
+the Vercel status / a Production deployment of the head commit; else the repo secret `VERCEL_DEPLOY_HOOK` (the owner's to make — OPEN FOR BEN) or
+RED naming the commit. tests/workflows.test.mjs: its `if:` = the gate's three tags. **The live commit after this pass: see THE FINAL RUNS.**
+
+## GROUP 2 — THE SMOKE GLOW
+docs/vault.md + docs/progression.md "THE SMOKE GLOW". `glow-smoke` · SMOKE GLOW · epic · n 242 (NEW in /lab).
+- **Earned with the tube:** UNBROKEN's row gains `also: ['glow-smoke']` + `streak: 30`; TWIN ITEMS in `core/achievements.js#awardAll` — a holder of
+  the achievement or its item owns its twins (a new UNBROKEN pays both in one write; every tube holder from before at the next `me` read —
+  carryOver's one transaction, counted once in `pcount/i`). The owner holds the tube → his glow lands at his next profile read.
+- **The tile:** STREAK 30 · n% (item-source.js reads `also`); the panel "UNBROKEN — … It came with THE SMOKE TUBE."
+- **The look** (four refine rounds, Downloads\NEON\no-red\glow\): round puffs (invisible behind a 3-letter name; read as bubbles; rose off BEN's gold
+  card) → curling STRANDS (static SVG pictures with a dark rim, moved on the compositor), leaning right on a breeze, rising ≤ ~0.7 em; the haze strand
+  behind; STILL = two strands rising off the letters' top (1.5× in CUSTOMIZE's grid). Chromium 390 · WebKit (`--wk`) · 1440; a 12-letter name.
+- **Budget:** vault-bench, all 8 strips wearing it, 4× CPU: 59.7 fps · busy 3.89 ms (FIRE 60 · 3.43); harbor `vault` 8 LEGENDARIES 16.7 / 16.8 ms.
+
+## THE FINAL RUNS
+(filled at the close)
+
+## OPEN FOR BEN
+(filled at the close)

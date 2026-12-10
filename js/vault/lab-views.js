@@ -332,9 +332,9 @@ export function mountLab(root, o = {}) {
       const B2 = wearMix.set === 2;
       const EMB = B2 ? ['emb-sg-btc', 'emb-butterfly', 'emb-sg-ghostship', 'emb-glasses', 'emb-sg-aurora', 'emb-stars', 'emb-ace', 'emb-xmas'] : ['emb-sg-ufo', 'emb-house', 'emb-sg-tr3b', 'emb-torch', 'emb-snowflake', 'emb-lightning', 'emb-prism', 'emb-sweetheart'],
         TUB = B2 ? [null, 'tube-beat', null, 'tube-flicker', null, 'tube-gold', null, 'tube-ember'] : [null, null, null, null, null, null, null, 'tube-chase'],
-        GLO = B2 ? ['glow-glitch', 'glow-prism', 'glow-fire', 'glow-champagne', 'glow-tinsel', 'glow-starlight', 'glow-frost', 'glow-neon'] : ['glow-gold', 'glow-spark', 'glow-ember'];
+        GLO = B2 ? ['glow-smoke', 'glow-glitch', 'glow-prism', 'glow-fire', 'glow-champagne', 'glow-tinsel', 'glow-starlight', 'glow-frost', 'glow-neon'] : ['glow-gold', 'glow-spark', 'glow-ember'];
       const AV = ['bolt', 'diamond', 'crown', 'alien', 'star', 'moon', 'ghost', 'hex'], COL = ['cyan', 'magenta', 'yellow', 'green', 'violet', 'orange', 'magenta', 'cyan'];
-      const rows = GUESTS.map((g, i) => ({ avatar: AV[i], color: COL[i], ...(wearMix.emb ? (wearMix.one ? (/^tube-/.test(wearMix.one) ? { emblem: 'emb-key', tube: wearMix.one } : { emblem: wearMix.one }) : { emblem: EMB[i], tube: TUB[i] }) : {}), ...(wearMix.glow ? { glow: GLO[i % GLO.length] } : {}), card: mix === 'samples' ? SAMPLES[i % 8].id : mix === 'new' ? NEW[i % NEW.length].id : mix === 'sightings' ? SIGHT[i % SIGHT.length].id : mix === 'held' ? HELD[(i * 3 + 1) % HELD.length].id : mix === 'gifts' ? GIFTS[i % GIFTS.length].id : mix === 'gifts2' ? GIFTS[(i + 4) % GIFTS.length].id : mix === 'legend' ? 'card-sg-ufo' : mix, name: g.name, lv: g.lv, seed: i + 1, host: i === 0, no: noOf(SAMPLE_NO + i * 7) }));
+      const rows = GUESTS.map((g, i) => ({ avatar: AV[i], color: COL[i], ...(wearMix.emb ? (wearMix.one ? (/^tube-/.test(wearMix.one) ? { emblem: 'emb-key', tube: wearMix.one } : { emblem: wearMix.one }) : { emblem: EMB[i], tube: TUB[i] }) : {}), ...(wearMix.glow ? { glow: wearMix.oneGlow || GLO[i % GLO.length] } : {}), card: mix === 'samples' ? SAMPLES[i % 8].id : mix === 'new' ? NEW[i % NEW.length].id : mix === 'sightings' ? SIGHT[i % SIGHT.length].id : mix === 'held' ? HELD[(i * 3 + 1) % HELD.length].id : mix === 'gifts' ? GIFTS[i % GIFTS.length].id : mix === 'gifts2' ? GIFTS[(i + 4) % GIFTS.length].id : mix === 'legend' ? 'card-sg-ufo' : mix, name: g.name, lv: g.lv, seed: i + 1, host: i === 0, no: noOf(SAMPLE_NO + i * 7) }));
       mounted.push(mountStrips(list, rows, { calm: true, label: 'lobby' }));
       window.__lab && (window.__lab.mix = mix, window.__lab.wear = { ...wearMix });
     };
@@ -369,7 +369,7 @@ export function mountLab(root, o = {}) {
   applyDiag();
   paintOpts();
   if (q0.get('mix')) mix = q0.get('mix');
-  if (q0.get('wear')) for (const w of q0.get('wear').split(',')) { if (w === 'emb2') { wearMix.emb = true; wearMix.set = 2; } else if (w in wearMix) wearMix[w] = true; else if (/^(emb|tube)-/.test(w)) { wearMix.emb = true; wearMix.one = w; } }
+  if (q0.get('wear')) for (const w of q0.get('wear').split(',')) { if (w === 'emb2') { wearMix.emb = true; wearMix.set = 2; } else if (w in wearMix) wearMix[w] = true; else if (/^(emb|tube)-/.test(w)) { wearMix.emb = true; wearMix.one = w; } else if (/^glow-/.test(w)) { wearMix.glow = true; wearMix.oneGlow = w; } }   // (THE NO-RED PASS: &wear=glow-smoke — one glow on all 8: the frame-rate budget)
   // the first section: the one asked for, else the first that needs him
   if (!sec) sec = ['cards', 'gifts', 'emblems', 'glows'].find(k => countOf(k, filter, marks)) || 'cards';
   show(sec);

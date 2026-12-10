@@ -297,6 +297,8 @@ LAB.push(
   { id: 'full-card-noquarter', kind: 'full', of: 'card-noquarter', tier: 'legendary', n: 239 },
   { id: 'full-card-reaper', kind: 'full', of: 'card-reaper', tier: 'legendary', n: 240 },
   { id: 'tube-smoke', kind: 'tube', tier: 'epic', n: 241 },
+  // (THE NO-RED PASS, Dec 10 — THE SMOKE GLOW: the tube's NAME twin, paid with it by UNBROKEN; a new item = v1, NEW in the lab by its number)
+  { id: 'glow-smoke', kind: 'glow', tier: 'epic', n: 242 },
 );
 // FREEFALL's THREE CARDS (SPLASHDOWN · TERMINAL VELOCITY · ROCK BOTTOM — n 231–236) LEFT THE LAB at its GO-LIVE (Nov 28 — the owner APPROVED
 // all six on Nov 26): they ship as they are — js/vault/approved.js#SHIPPED + SHIPPED_TIERS below (HIGH RISE's pattern).
