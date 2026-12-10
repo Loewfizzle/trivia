@@ -52,6 +52,11 @@ group, before the final tests).
 | rules · /api (fresh emulators, after the browser E2Es) | **122 / 122** · **87 / 87** (THE FRESH BOARD case: v6 + v8 + v9 + v10 paid, never ranked; a v11 run ranks on `sideways-v11`; the retired `sideways-v7` never written) |
 | the lab's FX day `gear` check | its tick equality loosened to ≤ 1 (a frame that steps two ticks at the GEAR UP names the frame's tick — red 2 / 2 runs after 7B, green before); re-run after: **63 / 63** |
 
+## THE FOLLOW-UP (the owner, after the push): the ramp's arrows pointed backwards
+The 7A ramp's painted chevrons had their tip at the BACK of the ramp (THE LANE CALL's arrows already pointed forward — measured: every
+arrow's tip faces the ramp). Flipped in `view.js#RAMP_F` — the tip now points up the road toward the lip, the way traffic goes; checked by
+eye at 390, day + night. The lab `--only=jumps` 33 / 33 after; shots `Downloads\NEON\sideways-p7b\ramp-fix\`.
+
 ## OPEN FOR BEN
 - **Nothing genuinely new to decide.** By eye + ear (only your phone can say): THE COP CHASE at real size — his bar + the spill, THE CLOSING
   GLOW, ESCAPED!, the ram — shots `Downloads\NEON\sideways-p7b\lab\` (`chase-7b-*`) + `chase\`; THE LANE CALL — `jump\` (`jump-7b-*`). The

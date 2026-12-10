@@ -1224,6 +1224,9 @@ likely Low Power Mode / a hot phone. This pass's speed run: "THE NUMBERS — P6"
 (`RULE_SETS.v10`, `chase` 0), paid, NEVER RANKED (`proof.js#RANKED = ['v11']`, `MATCH_RULES = ['v11']`) — and v11 opens **ONE FRESH BOARD**.
 
 ### NO JUMP CAMERA + THE LANE CALL (`view.js` — `JUMP_LOOK` · `placeArrows`; `hudgl.js` — the JUMP marker; `course.js#laneCallAt`)
+- **THE RAMP'S CHEVRONS POINT FORWARD** (7B follow-up — the owner: they pointed backwards): 7A's ramp shader drew them with their tip at the
+  BACK of the ramp; flipped (`view.js#RAMP_F`) — the tip now points up the road toward the lip, the way traffic goes, as THE LANE CALL's
+  arrows do. Checked by eye at 390, day + night.
 - The owner: "I don't really like that camera pullback" — 7A's run-up camera move is GONE: the normal drive camera through a jump (the
   flight's small lift + the landing thump stay).
 - **THE LANE CALL:** glowing chevron ARROWS painted flat in the ramp's lane, from `JUMP.callT` (2 s) of travel at the jump's own speed

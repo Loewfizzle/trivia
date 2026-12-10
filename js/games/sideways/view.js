@@ -479,10 +479,11 @@ void main() { gl_FragColor = vec4(texture2D(tSign, vUv).rgb * uK * mix(vec3(1.0)
 // ---- 7A — THE RAMP: a wedge in its lane (uv: x across 0 … 1, y up the ramp 0 … 1 · aTop 1 = its slope, 0 = its sides + lip). NIGHT: a dark plate
 // under NEON CHEVRONS in the stage's pair (they chase up the ramp), its edges + lip lit — its twin in the glow pass draws the light alone. DAY:
 // PAINTED STRIPES (the pair's pastel + cream), dark chevrons, a white lip; the sides plain concrete
+// (7B follow-up — the owner: the ramp's chevrons pointed BACKWARDS: their tip is now at the FRONT, pointing up the road the way traffic goes)
 const RAMP_V = `attribute float aTop; varying vec2 vUv; varying float vTop; void main() { vUv = uv; vTop = aTop; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const RAMP_F = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uDa; uniform vec3 uDb; uniform float uNight; uniform float uGlow; uniform float uT; varying vec2 vUv; varying float vTop;
 void main() {
-  float x = abs(vUv.x - 0.5) * 2.0, c = fract(vUv.y * 3.0 - x * 0.75 - uT * 1.2), chev = step(0.5, c) * step(c, 0.84) * vTop;
+  float x = abs(vUv.x - 0.5) * 2.0, c = fract(vUv.y * 3.0 + x * 0.75 - uT * 1.2), chev = step(0.5, c) * step(c, 0.84) * vTop;
   float rim = max(step(0.9, x), step(0.93, vUv.y)) * vTop;
   vec3 col;
   if (uNight > 0.5) {
