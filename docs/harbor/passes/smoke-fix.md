@@ -68,7 +68,11 @@ players (the card a first each time).
   tube; a holder (tb 31) with no proof → untouched. THE LEGENDS PASS's seed case: tg 2.
 
 ## The tests (the mini PC, local — this pass's own fresh emulators + serve.mjs --emu)
-See the summary below (filled in at the end).
+Unit `node --test tests/*.test.mjs` **3,516 / 3,516** (+ `tests/smoke-fix.test.mjs`; the preload graph's size line refreshed — HIGH RISE 514 → 515 KB,
+the exported `callEnds`) · on FRESH emulators: smoke **36 / 36** (errors none) · harbor `progress` **6 / 6** · rules **123 / 123** (no rule touched) ·
+`/api` `server.test.mjs` **91 / 91** (+ the v3 case + THE SMOKE FIX). Logs: `Downloads\NEON\smoke-fix\logs\`. The full harbor suite: the cloud, on
+the tagged push (THE LOCAL TESTING RULE). Every server this pass started was stopped at its end (its emulators + `serve.mjs --emu`; Ben's :5190
+preview left running).
 
 ## OPEN FOR BEN
 1. **RE-PUBLISH: NO.**
