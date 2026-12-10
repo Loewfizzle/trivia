@@ -3358,6 +3358,98 @@ test('JAYWALK H6A — a match report: the feats from the SERVER\'s replay → th
   assert.equal((tb.rows.find(x => x.me) || {}).v, own.live.lanes, 'YOUR TABLE: the best a match run set');
 });
 
+// JAYWALK v3 — THE SERVER CASE (THE SMOKE FIX, Group 1 — FREEFALL CLOUD FIX's note: every JAYWALK case above is a v2 case; v3 = ENDLESS, Dec 2 —
+// docs/jaywalk.md "ENDLESS"). ONE match shape on BOTH sides of THE v3 SWITCH, on a FIXED clock (TESTS ARE NEVER DATE-BOUND — the clock goes back to
+// where the file was after; THE SWITCH is the real one, never moved): the course-reading PLANNER (bot.js#steadyBot — it outruns the blackout) +
+// a human-like run that stops at 12 lanes. v2 (THE FIRST GO before 4 am): THE MOTHERSHIP ends it at 6:00 (taken) and the report counts once the
+// cap's grace passed. v3 (after): no end at her tick — while the planner is live the report waits (425 still_live, the host's `final` or not) and
+// the host's director holds the podium; at its own out the podium + the report: the card (BEAM ME UP) to the one still in at her tick, never to
+// the one already out; the server's row on v3, its end past 6:00, never 'taken'. (THE HOLD off here, as for every JAYWALK case but its own.)
+test('JAYWALK v3 (ENDLESS) — a MATCH through the report on both sides of THE v3 SWITCH (a fixed clock): v2 ends at THE MOTHERSHIP; v3 plays past her tick — the report waits while the run is live, the podium + the count at the last out, her card to the one still in', async (t) => {
+  const JL = await import('../../js/games/jaywalk/logic.js'), JE = await import('../../js/games/jaywalk/engine.js'), JC = await import('../../js/games/jaywalk/course.js');
+  const JT = await import('../../js/games/jaywalk/tuning.js'), JH = await import('../../scripts/jaywalk-humans.mjs'), { packLog } = await import('../../js/games/jaywalk/replay.js');
+  const V = await import('../../js/games/jaywalk/versions.js'), { steadyBot } = await import('../../js/games/jaywalk/bot.js'), { nextStep } = await import('../../js/games/jaywalk/director.js');
+  const { jaywalkMatch } = await import('../../api/_lib/jaywalk.js');
+  const keepClock = clock; V.setCv3Switch(null); t.after(() => { clock = Math.max(clock, keepClock); V.setCv3Switch(null); });
+  await ref('testJwAntiCheat').set(false);
+  const SHIP = JT.MODES.match.cap, MS = 1000 / 60;
+  // (two players a side — each side its own pair, so her card is a FIRST each time)
+  const NAME = ['PLANNER', 'WALKER'], pair = async x => { const U = [`u-jv3-${x}a`, `u-jv3-${x}b`]; for (let i = 0; i < 2; i++) await ensure(U[i], `${NAME[i]}${x.toUpperCase()}`); return { U, P: await Promise.all(U.map(u => val(`uids/${u}`))) }; };
+  /** one run's proof node, as a phone writes it (a chunk a second, 120 ms late) — `until` = the server time so far (a live node: no `e` yet) */
+  const nodeOf = (S, cv, go, run, log, until = Infinity) => { const c = {}; let from = 0, k = 0;
+    while (from < log.length) { const edge = (Math.floor(log[from].t / 60) + 1) * 60; let to = from; while (to < log.length && log[to].t < edge) to++; const at = S.playAt + Math.round(edge * MS) + 120; if (at > until) break; c[k++] = { s: packLog(log.slice(0, to), from), at }; from = to; }
+    return { go, cv, c, ...(until === Infinity ? { e: { l: run.best, t: run.bestT, w: run.cause || '' } } : {}) }; };
+  const match = (cv, g0) => {
+    const code = nextCode(), matchId = `v${cv}${Math.floor(g0 % 1e6).toString(36)}`, S = JL.matchStart(code, matchId, { x: { go: g0 } }), course = JC.createCourse(S.seed, { cv });
+    const A = JE.createRun({ seed: S.seed, mode: 'match', cv }), aLog = JH.playLog(A, course, steadyBot({ seed: S.seed, horizon: 240, budget: 4000 }), SHIP + 40 * 60);
+    while (!JE.isOver(A)) JE.step(A, course, '');
+    const B = JE.createRun({ seed: S.seed, mode: 'match', cv }), bLog = JH.playLog(B, JC.createCourse(S.seed, { cv }), JH.humanBot('good', { seed: 'v3b' }), SHIP, 12);
+    while (!JE.isOver(B)) JE.step(B, course, '');
+    return { code, matchId, S, A, aLog, B, bLog, g0, cv };
+  };
+  const room = async (M, { U, P }, tree, night = { [U[0]]: 3, [U[1]]: 1 }) => ref(`rooms/${M.code}`).update({
+    meta: { hostId: U[0], status: 'playing', createdAt: clock - 900_000, activeAt: clock },
+    players: Object.fromEntries(U.map((u, i) => [u, { name: `${NAME[i]}${i}`, color: 'cyan', avatar: 'bolt', joinedAt: i + 1, pid: P[i] }])),
+    presence: Object.fromEntries(U.map(u => [u, { online: true, lastSeen: clock, v: 2, c: { a: true } }])),
+    // (the host's own values — never read: the server judges the tree)
+    game: { id: 'jaywalk', matchId: M.matchId, phase: 'final', mode: 'match', seed: 'host', playAt: M.S.playAt, g0: M.g0, participants: Object.fromEntries(U.map(u => [u, true])), settings: {}, phaseStartAt: clock, results: { [U[0]]: { l: 1, t: 1, w: 'car', e: 1 }, [U[1]]: { l: 1, t: 2, w: 'car', e: 2 } } },
+    [`night/${M.matchId}`]: { g: 'jaywalk', at: clock, p: night, n: Object.fromEntries(U.map((u, i) => [u, NAME[i]])) },
+    [`jw/${M.matchId}`]: tree,
+  });
+  const cards = o => ((o && o.ach) || []).filter(x => x === 'beam-me-up');
+  // ---- v2: THE FIRST GO an hour before the switch — THE MOTHERSHIP is the finish line
+  const W2 = await pair('v2'), { U, P } = W2;
+  const M2 = match(2, V.CV3_SWITCH_MS - 3_600_000);
+  assert.equal(V.versionAt(M2.g0), 2);
+  assert.deepEqual([M2.A.st, M2.A.cause, M2.A.end], ['taken', 'taken', SHIP], `v2: the planner TAKEN at 6:00 (${M2.A.best} lanes)`);
+  const T2 = { [U[0]]: nodeOf(M2.S, 2, M2.g0, M2.A, M2.aLog), [U[1]]: nodeOf(M2.S, 2, M2.g0 + 40, M2.B, M2.bLog) };
+  const J2 = jaywalkMatch({ code: M2.code, matchId: M2.matchId, uids: U, nodes: T2 }), r2 = J2.game.results;
+  assert.deepEqual([r2[U[0]].cv, r2[U[0]].w, r2[U[0]].e, r2[U[0]].l, !!r2[U[0]].bad], [2, 'taken', SHIP, M2.A.best, false], `the server's v2 row: ${JSON.stringify(r2[U[0]])}`);
+  clock = M2.S.playAt + Math.round(SHIP * MS) + 30_000;
+  await room(M2, W2, T2);
+  const c2 = await report(U[1], M2);
+  assert.equal(c2.status, 'counted', 'v2: counted once the cap + its grace passed');
+  const o2 = (await val(`results/${M2.code}_${M2.matchId}`)).o;
+  assert.deepEqual([o2[P[0]].win, o2[P[1]].win], [true, false]); assert.deepEqual([cards(o2[P[0]]), cards(o2[P[1]])], [['beam-me-up'], []], 'v2: MADE IT TO THE MOTHERSHIP = her card');
+  // ---- v3: THE FIRST GO a day after the switch — no clock: the planner plays on past her tick
+  const W3 = await pair('v3'), U3 = W3.U, P3 = W3.P;
+  const M3 = match(3, V.CV3_SWITCH_MS + 86_400_000 + 3_600_000);
+  assert.equal(V.versionAt(M3.g0), 3);
+  assert.ok(M3.A.ms === 1 && M3.A.end > SHIP + 60 && M3.A.cause !== 'taken' && M3.A.cause !== 'cap', `v3: the planner still in at her tick, out later by its own end (tick ${M3.A.end}, ${M3.A.cause}, ${M3.A.best} lanes)`);
+  assert.ok(M3.B.end < SHIP, `v3: the walker out before her (tick ${M3.B.end})`);
+  const lastOut = M3.S.playAt + Math.round(M3.A.end * MS), mid = M3.S.playAt + Math.round((SHIP + 30 * 60) * MS);   // (6:30 — v2's grace long past)
+  assert.ok(mid < lastOut - 3000, 'the planner is still hopping at 6:30');
+  const T3live = { [U3[0]]: nodeOf(M3.S, 3, M3.g0, M3.A, M3.aLog, mid), [U3[1]]: nodeOf(M3.S, 3, M3.g0 + 40, M3.B, M3.bLog) };
+  const T3 = { [U3[0]]: nodeOf(M3.S, 3, M3.g0, M3.A, M3.aLog), [U3[1]]: T3live[U3[1]] };
+  // the host's director: no podium at 6:30 while the planner is live — the podium at its out
+  const g3 = { id: 'jaywalk', matchId: M3.matchId, mode: 'match', phase: 'play', participants: Object.fromEntries(U3.map(u => [u, true])), seed: M3.S.seed, playAt: M3.S.playAt, g0: M3.g0, phaseStartAt: M3.S.playAt };
+  const online = Object.fromEntries(U3.map(u => [u, true]));
+  assert.equal(nextStep(g3, { now: mid, live: { runs: T3live }, code: M3.code, online }), null, 'v3 at 6:30: no podium (v2 ended at 6:09)');
+  const fin = nextStep(g3, { now: lastOut + 1000, live: { runs: T3 }, code: M3.code, online });
+  assert.equal(fin && fin.phase, 'final', 'the podium at the last out');
+  assert.ok(fin.results[U3[0]].e > SHIP && fin.results[U3[0]].cv === 3 && fin.results[U3[0]].w !== 'taken', `the host's podium row: ${JSON.stringify(fin.results[U3[0]])}`);
+  // the report while the planner is live — a host that wrote `final` early gains nothing: it waits
+  clock = mid;
+  await room(M3, W3, T3live);
+  await rejects(report(U3[1], M3), 425, 'still_live');
+  assert.equal(await val(`results/${M3.code}_${M3.matchId}`), null, 'nothing counted while a run is live');
+  // its out: the tree as the phones leave it → counted
+  clock = lastOut + 5000;
+  await ref(`rooms/${M3.code}/jw/${M3.matchId}/${U3[0]}`).set(T3[U3[0]]);
+  const c3 = await report(U3[1], M3);
+  assert.equal(c3.status, 'counted');
+  const J3 = jaywalkMatch({ code: M3.code, matchId: M3.matchId, uids: U3, nodes: T3 }), r3 = J3.game.results;
+  assert.deepEqual([r3[U3[0]].cv, r3[U3[0]].e, r3[U3[0]].l, !!r3[U3[0]].bad, r3[U3[0]].w === 'taken'], [3, M3.A.end, M3.A.best, false, false], `the server's v3 row: past 6:00, never taken (${JSON.stringify(r3[U3[0]])})`);
+  assert.ok(r3[U3[0]].e > r2[U[0]].e, 'v3 ran past where v2 stopped');
+  const o3 = (await val(`results/${M3.code}_${M3.matchId}`)).o;
+  assert.deepEqual([o3[P3[0]].win, o3[P3[1]].win], [true, false]);
+  assert.deepEqual([cards(o3[P3[0]]), cards(o3[P3[1]])], [['beam-me-up'], []], 'v3: her card to the one still in at her tick; the walker, out first, never');
+  assert.ok((await stats(U3[0])).ac['beam-me-up'] && !((await stats(U3[1])).ac || {})['beam-me-up']);
+  assert.ok(J3.game.results[U3[0]].f && /mothership/.test(J3.game.results[U3[0]].f) && !/mothership/.test(J3.game.results[U3[1]].f || ''), 'v3: the server\'s feats — the one still in at her tick');
+  assert.equal((await report(U3[0], M3)).status, 'done', 'once');
+  t.diagnostic(`v2: the planner taken at tick ${M2.A.end} (${M2.A.best} lanes) · v3: still in at ${SHIP}, out at tick ${M3.A.end} (${M3.A.cause}, ${M3.A.best} lanes); the walker out at ${M3.B.end}`);
+});
+
 // THE TRI-VISION — JAYWALK's switch (/admin → THE BILLBOARD): the default until set; ON / OFF · NOW OPEN · an OPEN DAY reach the public feed beside
 // HOLD'EM's (one never wipes the other); audited; a non-admin refused
 test('THE TRI-VISION: JAYWALK\'s switch — the default, an open day, OFF; HOLD\'EM\'s switch beside it kept; a non-admin refused', async () => {
