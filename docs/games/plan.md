@@ -1482,3 +1482,5 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
   = best 3 from this week.
 - **THE SLOT ORDER (Dec 10 — the owner):** GLOW WORDS sits in COAST CLEAR's exact place in the dailies' order (right under THE PASSWORD) on
   every screen — they share one slot (TODAY's tickets, SHARE TODAY, THIS WEEK, SCORES, THE GAUNTLET's meter, /admin).
+- **THE DAY FONT (Dec 10 — the owner):** GLOW WORDS' day look uses RUBIK (ExtraBold 800) for every letter — the tiles, the word being built,
+  the score / clock, the title plaque, the rules card, the end card — replacing Bungee. The night look keeps Tilt Neon.
