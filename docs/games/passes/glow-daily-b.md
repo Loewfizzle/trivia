@@ -29,3 +29,47 @@ Tue · Thu · Sat); COAST CLEAR + GLOW WORDS weekly boards = best 3 / ranked fro
   the two tiers re-roll less). `DAILY_TEST_PAIR=off` — the emulators keep both halves every day (browser tests on ANY date).
 - **THE CARDS (the owner):** THE LONG WORD + FORTY earned + remembered from go-live; SHOWN only when their art lands — `catalog.js#ART_PENDING`
   keeps them out of THE SHOW (a phone never learns of them; the art pass empties the list).
+
+## THE NUMBERS
+- **THE BLOCKLIST:** 3,650 seeds → at most **44** attempts (DAILY A 48), **3.6** on average (~6), never the fallback; 365 days → at most **19** (32),
+  re-rolled on 291 days; words per grid min 60 · median 77 · max 165. The max moved only a little: the RUDE 3-letter words (ASS · SEX · TIT) the owner
+  keeps rolling for are most of the rolls.
+- **THE CAP (50 %):** the possible points p10 80 · median 106 · p90 177 → the cap 40 · 53 · 89 points — **a median grid: 53 points ≈ 40 words = 100**.
+  The honest bots' DAILY POINTS (medians): casual 53 · good 68 · great 83 · ace 97.
+- **60 FPS** (390 × 844 @3, 4× CPU, swiping): 422 frames · p50 16.7 · p95 16.8 ms · 0 over 20 ms; the reviewer's own run: night 1,032 / day 1,037
+  frames, p99 16.8 ms, 0 over 20 ms (headless desktop Chromium — not a phone's GPU).
+
+## THE FRESH-EYES REVIEW (a separate agent that never saw the build — shots at dsf 3, both looks, 375 / 390 / 430 / 1440)
+Fixed: the word's glow clipped to a hard box (`.gl-word` overflow) · the day's long-word green 3.8 : 1 → #17611a · ADMITTED touched its line at
+375 × 667 · the share's single-count bars were capsules (radius ≤ a quarter of the bar, a taller floor) · the swiped letters washed out under the
+flash (kept lit through it + the unlit glass opaque) · the rail read as a strikethrough (lower, dimmer) · the FOUND list clipped hard (a fade) · the
+table read tan (a paler wash) · the mark's tiles (a dim glass edge by night, a warm cream edge by day) · a lone "big." (text-wrap: pretty) · a
+texture seam at 1440 (the grounds `cover`). Left, named: below.
+
+## THE CALLS I NAMED (yours to overrule)
+1. BREAST / BREASTS stay MILD (never score); only the BREAST- compounds play.
+2. THE RULES CARD's 3 visits are counted per PHONE (`gl:visits`); the "?"-opened card has a BACK.
+3. No FINISH-early button — the run is the 80 s (‹ leaves it running; the ticket says RESUME and goes straight back in).
+4. The first press takes a tile anywhere on its face; the swipe's later tiles need the inner 60 %.
+5. COAST CLEAR's weekly board turns to best 3 / ranked from 2 from THIS week (Mon Dec 7) — mid-week, as you asked.
+6. The tile notes: a major pentatonic from a little under each file's note; the night adds a soft buzz under the pluck.
+
+## THE FINAL RUN (the Beelink; FRESH emulators for the browsers, fresh again for rules + /api)
+- unit **3,499 / 3,499** (+ `tests/glow-play.test.mjs` 11) · rules **123 / 123** · /api: daily-glow **10** · daily-module 24 · daily-week 8 · coastclear 17 ·
+  password 11 · daily-release 12 · daily-jaywalk 9 · daily-freefall 12 · daily-highrise 11 · daily-drop 16 · progression 10 · backup 2 · share-card 5 ·
+  server **87 / 87**
+- browsers (`DAILY_TEST=1 … 5173`; GLOW's on `… DAILY_TEST_PAIR=off DAILY_TEST_OFF=glow … 5174`): **e2e-daily 176 / 176 (FIRST)** · e2e-jaywalk-daily-run
+  90 / 90 · **e2e-glow-daily-b 27 / 27** · e2e-highrise-daily ALL GREEN · e2e-highrise-daily-b 25 / 25 · e2e-freefall-daily ALL GREEN · e2e-coastclear
+  (FAST) 43 / 43 · e2e-password 41 / 41 · e2e-this-week 79 / 79 · smoke 36 / 36.
+- Not run: the harbor groups (no city file touched — boot files changed by a line each: config.js's row, marks.js's mark; THE BOOT BUDGET 122 modules /
+  2,060 KB, nothing raised).
+- Shots: `Downloads\NEON\glow-daily-b\` (r1–r3 · cast · review · final\shots). Every server this pass started is stopped except Ben's plain :5190
+  (started by this pass — it was not running — and LEFT RUNNING for the links).
+
+## OPEN FOR BEN
+1. **THE RULES:** GLOW WORDS needs DAILY A's file live — `Downloads\NEON\database.rules.dec8-glow-a.json` (this pass added none). Not published = every
+   word's write refused = 0 points a run. NOT MEASURED from here.
+2. **THE CARDS' ART** (THE LONG WORD · FORTY) — the next pass; it empties `api/_lib/catalog.js#ART_PENDING` (earned + remembered until then).
+3. **Re-check the 50 % cap** after a week of real play (your word).
+4. Seen by the reviewer, shared by every daily (not changed here): ADMITTED stamped above YOUR SCORE IS BEING CHECKED on a held run · the day look's
+   main button is the dailies' day blue (not the house pink) · a ticket's "DAILY BEST · 36 POINTS" can break after the dot.
