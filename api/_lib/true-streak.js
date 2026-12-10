@@ -1,5 +1,5 @@
 // THE LEGENDS PASS (Dec 10 — docs/progression.md "THE LEGENDS PASS") — THE TRUE RUN's PROOF: what the server's records PROVE a player played, read
-// for a streak kept before the deploy (no `st.tg`) the first time the player's profile is read (api/profile.js `me`). The owner: THE SMOKE TUBE is
+// for a streak whose records were never looked up (`st.tg` below TRUE_PROOF — THE SMOKE FIX) at the player's next profile read (api/profile.js `me`). The owner: THE SMOKE TUBE is
 // GRANDFATHERED "only as far as the server's records PROVE the days were unbroken". What can prove a day (core/streak.js#trueSeed takes the union):
 //   · the streak's OWN day record — pstats.st.h, its last 15 days (h = 1 played · 2 frozen · 3 outage · 4 won back) — read by trueSeed itself;
 //   · a COUNTED DAILY finish — dly/{game}/{day}/r/{pid} with no x/{pid} (a non-counting / held result) — kept forever (dly is DURABLE);

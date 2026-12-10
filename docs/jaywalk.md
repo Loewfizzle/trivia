@@ -92,7 +92,15 @@ had a clock). v1 + v2 stay FROZEN: every run replays on the version it was start
 - **The checks:** `tests/jaywalk-endless.test.mjs` (v2 still ends at 6:00 / 5:00 · v3 plays past them to its out · the card · a match spanning
   4 am · THE CEILING by the engine + the judge on the fixture · the podium at the last out · the daily's window · THE FAR LINE) ·
   `tests/jaywalk-versions.test.mjs` (the switch) · `rules.test.mjs` (cv 3) · `e2e-jaywalk-match.mjs` 8c on v3 (`JW_CV=0` = the newest from the start;
-  `JW_CV3_SWITCH_MS` / `?emu&jwcv3=` move v3's switch alone).
+  `JW_CV3_SWITCH_MS` / `?emu&jwcv3=` move v3's switch alone) · **`server.test.mjs` "JAYWALK v3 (ENDLESS)"** (THE SMOKE FIX, Dec 10 — the first /api
+  case on v3; docs/harbor/passes/smoke-fix.md): ONE match shape on both sides of THE REAL switch on a fixed clock — v2 (THE FIRST GO before 4 am): the
+  planner TAKEN at 6:00, counted after the cap's grace; v3: still in at her tick (out at 24,086 by the wall), the report **425 still_live** while it
+  hops (a host's early `final` gains nothing), the director's podium at the last out, then counted — BEAM ME UP to the one still in, never the walker
+  out first; the server's row cv 3, past 6:00, never taken.
+- **THE HELD WINNER's JAYWALK fixture (THE SMOKE FIX, Dec 10):** `server.test.mjs` test "THE HELD WINNER" went red in the cloud on 78eaf29f — its fixture
+  was RANDOM, not date-bound (the seed from the clock; `want` read the LANES, Call the Winner reads the END order: the honest 2nd hit early, out before
+  the 3rd → rem 1). The fixture now also needs the end order, from the game's OWN rule (`logic.js#callEnds` = scoreCalls' `endOf`, exported unchanged),
+  on a fixed test clock — 0 red over 250 clocks (the old `want`: 20).
 
 ## THE RULES (js/games/jaywalk/ — `tuning.js` holds EVERY number)
 > **J2 — COURSE RULES v2 from 2026-11-22 09:00 UTC** ("J2" below): EVEN STARTS + THE BLACKBIRD's RUNWAYS; this section is v1's (kept byte for byte —

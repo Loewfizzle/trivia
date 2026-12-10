@@ -1142,10 +1142,11 @@ trophy; collections show only what you own). `tests/legends.test.mjs` (unit) + `
   (the owner's line names what resets — a loss or a draw; a win against one other is neither a counted win nor a loss — the pass's call, named).
 - **THE TRUE RUN** (`st.t` beside the streak, its best `st.tb`, `st.tg` = seeded — `core/streak.js#streakPlay`): the day right after the last one
   played → +1; ANY gap — a day a FREEZE covered, an OUTAGE day (the owner: "no … grace of any kind"), the break, a WIN IT BACK's restored days → it starts
-  over at 1. **UNBROKEN** (`unbroken`, SPECIALS → tube SMOKE TUBE, epic) = `st.tb` ≥ 30 (`TRUE_RUN`).
+  over at 1. **(THE SMOKE FIX, Dec 10 — the owner overruled the outage: an OUTAGE day now neither counts nor breaks it — "THE SMOKE FIX" below.)** **UNBROKEN** (`unbroken`, SPECIALS → tube SMOKE TUBE, epic) = `st.tb` ≥ 30 (`TRUE_RUN`).
 - **THE SEED — GRANDFATHERED** (`core/streak.js#trueSeed` · `trueSeedNeeds` · `matchDays`, PURE; `api/_lib/true-streak.js#provenDays`; `core/progress.js#
   seedStep`): a streak kept before the deploy is seeded ONCE — at the first `me` call (the first read: api/profile.js, with the records looked up), or
-  at its first play (its own record only). A day is PROVEN PLAYED by: the streak's own day record (`st.h` = 1 — its last 15 days; inside that window the
+  at its first play (its own record only). **(THE SMOKE FIX, Dec 10: the play's seed no longer seals it — the marker `tg` = TRUE_PROOF (2) only after the
+  look-up; every tg-1 streak proven again once — "THE SMOKE FIX" below.)** A day is PROVEN PLAYED by: the streak's own day record (`st.h` = 1 — its last 15 days; inside that window the
   record is the answer) · a COUNTED DAILY finish (`dly/{game}/{day}/r/{pid}` with no `x/{pid}` — kept forever) · a counted match key in `pstats.m` (the
   last 60) reported 6 h or more into its streak day (a report is at most 6 h late — `REPORT_MAX_AGE_MS`). t = the days in a row proven back from the last
   one played (≤ the run, n); tb = the longest proven run anywhere (≤ the best, b). Looked up only when it can matter: the current run past the record's
@@ -1158,3 +1159,16 @@ trophy; collections show only what you own). `tests/legends.test.mjs` (unit) + `
   the Winner reads the END order) — the fixture now needs the end order too, on a fixed test clock.
 - **(Dec 10, the owner — overruling THE LEGENDS PASS's call) THE TRUE RUN and an OUTAGE day:** an outage day (the site's fault, h 3) NEITHER counts
   toward the 30 NOR breaks the run; a FREEZE (h 2) and a WIN IT BACK (h 4) still break it.
+- **WHY THE OWNER's 37 NIGHTS EARNED NO TUBE** (his record, read from the mini PC's nightly copy — docs/harbor/passes/smoke-fix.md): the records PROVE 32
+  in a row (Nov 8 → Dec 9 — a counted daily finish every day; Nov 4 – 7 room matches only, unprovable) — ≥ 30. The proof was never run: THE LEGENDS PASS
+  marked the seed done (`st.tg = 1`) at a play that came after the deploy but before his first profile read (`streakPlay` — its own 15-day record: t 16),
+  or at a read whose look-ups failed (`.catch(() => [])` → t 15) — and a marked seed was never looked up again.
+- **THE MARKER — `TRUE_PROOF` = 2** (`core/streak.js`): `st.tg` 2 = the server LOOKED THE RECORDS UP — written ONLY by the `me` read (api/profile.js), after
+  `provenDays` answered. A play seeds from its own record as before but marks 1 (the read still proves it); a FAILED look-up writes nothing (the next read
+  tries again); a first-ever run is 2 at once (nothing before it). `trueSeedNeeds` looks only below 2.
+- **THE RE-RUN:** every streak below TRUE_PROOF (everyone THE LEGENDS PASS seeded — tg 1) is proven again ONCE at its next profile read — one transaction
+  (`seedStep` → the award engine → UNBROKEN → THE SMOKE TUBE, the normal unlock path). A run a tg-1 streak carried since is a floor (the records only
+  add); the best never drops; a holder of the tube keeps it (items are never taken). The owner: t 33 (Nov 8 → Dec 10) → the tube at his next read.
+- **THE OUTAGE, in code:** `streakPlay` — a gap made only of outage days → +1; `trueSeed(st, proven, outage)` — its run back + its longest run step over
+  the record's h 3 + the owner's list (`streak/outage`, read by the `me` call — `api/_lib/stats.js#outageDays`); `trueSeedNeeds(st, first, max, outage)`
+  never looks one up. `tests/smoke-fix.test.mjs` (the owner's record anonymised: `tests/fixtures/smoke-fix-owner.json`) + `server.test.mjs` "THE SMOKE FIX".

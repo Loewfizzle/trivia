@@ -256,7 +256,7 @@ export const ACH_ROWS = [
   //  7-in-a-row chain (dl.sr / dl.sb, no longer written) still counts for who reached it; counted only)
   A('perfect-week', 'PERFECT WEEK', 'dailies', 'card-perfect-week', '5 Gauntlets in one week.', (s) => !!s.dl && ((s.dl.wb || 0) >= 5 || Math.max((s.dl.sr && s.dl.sr.n) || 0, s.dl.sb || 0) >= 7), { dormant: 'dailies' }),
   // SPECIALS
-  // THE LEGENDS PASS — THE SMOKE TUBE: a TRUE 30-night streak (no freeze / outage / WIN IT BACK day — core/streak.js st.tb; grandfathered as far as the
+  // THE LEGENDS PASS — THE SMOKE TUBE: a TRUE 30-night streak (no freeze / WIN IT BACK day; an OUTAGE day stepped over — THE SMOKE FIX — core/streak.js st.tb; grandfathered as far as the
   // records prove: trueSeed)
   A('unbroken', 'UNBROKEN', 'specials', 'tube-smoke', 'Thirty nights in a row. Not one missed, not one saved.', (s) => !!s.st && (Number(s.st.tb) || 0) >= 30),
   A('hodl', 'HODL', 'specials', 'emb-bitcoin', 'Twenty-one nights in a row.', (s) => !!s.st && Math.max(s.st.n || 0, s.st.b || 0) >= 21),
