@@ -14,11 +14,12 @@
 import { dayNum, dayOf } from '../core/streak.js';
 
 export const COUNTS_FROM_TOMORROW = 'COUNTS FROM TOMORROW';
-export const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED';
-/** WHY a day doesn't count: the SERVER's word → 'held' | 'new' | null (an old answer's `true` = 'new') */
+export const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED', NOT_COUNTED = 'NOT COUNTED TODAY';
+/** WHY a day doesn't count: the SERVER's word → 'held' | 'rejected' (/admin rejected the held day) | 'new' | null (an old answer's `true` = 'new') */
 export function gatedWhy(today, id) {
   const g = today && today.gated && today.gated[id];
   if (!g) return null;
+  if (g === 'rejected') return g;
   return g === 'held' || (g === true && !!(today.checked && today.checked[id])) ? 'held' : 'new';
 }
 /** PFIX-3: a run whose finish the server could not check (scored at the last point it could prove) — the ticket + the run's end card */
@@ -193,7 +194,7 @@ export function ticketState(today, d, { lineOf = (id, v) => String(v), done = fa
   // (HIGH RISE DAILY B — a HELD run (`today.prog` — the floor the SERVER's log stands on): "FLOOR 47 · ONE SHOT" in the hook's place)
   const before = st => { const P = st === 'progress' ? progLine(d, t.prog && t.prog[id]) : ''; return { st, line: P ? { text: P } : earlier ? { text: bestText(earlier.s), best: true } : { text: d.hook || '' }, act: st === 'progress' ? 'RESUME' : 'PLAY' }; };
   const doneLine = () => {
-    if (t.gated && t.gated[id]) return { text: gatedWhy(t, id) === 'held' ? BEING_CHECKED : COUNTS_FROM_TOMORROW, why: true };
+    if (t.gated && t.gated[id]) { const w = gatedWhy(t, id); return { text: w === 'held' ? BEING_CHECKED : w === 'rejected' ? NOT_COUNTED : COUNTS_FROM_TOMORROW, why: true }; }
     if (t.rf && t.rf[id]) return { text: UNCHECKED };
     if (B && B.newBest && B.best && B.best.day === t.day) return { text: NEW_BEST, gold: true };
     const pl = t.place && t.place[id];

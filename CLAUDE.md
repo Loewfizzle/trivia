@@ -130,8 +130,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - EVERY XP PAYMENT through `core/progress.js#payXp` + its board row in the SAME update; DAILY POINTS = ONE table (`core/daily-points.js`).
 - DAILY RUNS ON THE PER-RUN BOARDS (Dec 7): ONE writer `api/_lib/daily-board.js#creditRun` (once a try, never XP) → docs/progression.md.
 - THE DAILY CEILING (20 counted room matches a streak day); THE RESET EPOCH (`progress/resetAt`); HOST-GRADED OVERCLOCK → docs/progression.md (moved).
-- THE BOARD shows REAL USERNAMES (a rude one → its HOUSE NICKNAME, `api/_lib/lb.js#publicName`) — never a pid / key / tag digits; listed from
-  the 3rd COUNTED PLAY (`core/progress.js#countedPlays` — a room match, a counted daily finish, or a SOLO run THE SERVER VERIFIED: the row's `sv`, `core/proof.js#VERIFIED_SOLO` = JAYWALK + HIGH RISE; a host-graded / refused solo run never); a public row = `api/board.js#ROW_KEYS`.
+- THE BOARD shows REAL USERNAMES (never a pid / key / tag digits), listed from the 3rd COUNTED PLAY → docs/profiles.md (moved Dec 9).
 - THE REAL PLAYER COUNT: anything the server PAYS BY A COUNT takes it from what it can verify (`api/report.js`); A SEAT IS NOT A PLAY (`PROOF_TREES`).
 - Anti-cheat never depends on the code being secret: the server checks + replays every result; secrets only in Vercel's env.
 - THE PROOF TREE (`jw` + `hr` + `ff`, ONE shared copy — `core/proof.js`): never trusts what the HOST writes → docs/match-kit.md (moved Dec 9).

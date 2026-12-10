@@ -812,3 +812,9 @@ STATS builder (`summarize` → `games.daily[i].p`); the daily finishers read on 
 - S8 (THE CITY POLISH PASS): `profiles/{pid}` readable by its owner + a ROOM-MATE (`seats/` code) only; `pfr/` server-only; the friends API names a stranger by the BOARD ID (+ a viewer-salted `ph`), never a pid → docs/profiles.md.
 - ITEM NAMES ONLY TO OWNERS (two named exceptions on THE PLAYER PAGE) · THE ADD-ME LINK (a server-made `flink/` code) + STATS (ONE builder, ONE snapshot) → docs/profiles.md "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)".
 - THE OWNER'S NAME TAG (CITY PART 2): the tag only in OWNER-ONLY lists (`ui/owner-tag.js`), from the server only for THE OWNER's ask — never a public screen → docs/profiles.md.
+
+## THE RULES FROM CLAUDE.md (moved Dec 9 — GLOW WORDS DAILY A, THE CLAUDE.md TRIM)
+The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
+
+- THE BOARD shows REAL USERNAMES (a rude one → its HOUSE NICKNAME, `api/_lib/lb.js#publicName`) — never a pid / key / tag digits; listed from
+  the 3rd COUNTED PLAY (`core/progress.js#countedPlays` — a room match, a counted daily finish, or a SOLO run THE SERVER VERIFIED: the row's `sv`, `core/proof.js#VERIFIED_SOLO` = JAYWALK + HIGH RISE; a host-graded / refused solo run never); a public row = `api/board.js#ROW_KEYS`.

@@ -456,7 +456,8 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
         if (rf) rfOf[g] = true;
         // (THIS WEEK — WHY it doesn't count, the server's word: x = 2 = THE HOLD → 'held' (YOUR SCORE IS BEING CHECKED) · 1 = a same-day profile → 'new'
         //  (COUNTS FROM TOMORROW); `checked` stays for a phone on the deploy before)
-        if (xg) { gated[g] = xg === 1 ? 'new' : 'held'; if (xg !== 1) checked[g] = true; return; }   // (a time = a held day being counted right now: THE RELEASE)
+        // (GLOW WORDS DAILY A — a held day /admin REJECTED (rj/{pid}, held.js#heldReject) → 'rejected': NOT COUNTED TODAY, never "being checked")
+        if (xg) { gated[g] = xg === 1 ? 'new' : (await val(`${base}/rj/${pid}`)) ? 'rejected' : 'held'; if (gated[g] === 'held') checked[g] = true; return; }   // (a time = a held day being counted right now: THE RELEASE)
         const [hist, n, top] = H;
         if ((n || 0) >= BAND_MIN) { const st = standing(dailyOf(g), hist || {}, n, v); stand[g] = { n, top: Math.round(st.top * 10) / 10, pct: st.pct }; }
         // DFIX5 — THE TICKET LINE = the EVERYONE place among the day's counting finishers ("4TH OF 12 TODAY"): exact inside the kept top; below it

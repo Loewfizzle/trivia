@@ -247,6 +247,10 @@ test('/admin: owner only, audited with the day; a day from before the progress r
     await ensure('rej'); await hr('rej', at(1, 6), 70, { held: true }); const rp = await pidOf('rej');
     await adminAction('boss', { action: 'heldReject', id: `dly_highrise_${dayK(1)}_0_${rp}` }, at(1, 9));
     assert.equal(await val(`dly/highrise/${dayK(1)}/x/${rp}`), 2); assert.equal(await val(`dly/highrise/${dayK(1)}/n`), 1);
+    // (GLOW WORDS DAILY A — the day is marked REJECTED: `today` says why = 'rejected' → NOT COUNTED TODAY, never "being checked")
+    assert.equal(typeof (await val(`dly/highrise/${dayK(1)}/rj/${rp}`)), 'number', 'the rejected mark');
+    const td = await D('rej', { action: 'today' }, at(1, 10));
+    assert.equal(td.gated.highrise, 'rejected'); assert.ok(!(td.checked && td.checked.highrise), 'never "being checked" once rejected');
   } finally { process.env.ADMIN_PIDS = ''; }
   void HIGHRISE_DAILY;
 });

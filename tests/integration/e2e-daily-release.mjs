@@ -142,6 +142,22 @@ try {
   await bothLooks(P, '3-jaywalk-gold');
   await P.close();
 
+  // ================================================================ 3B. GLOW WORDS DAILY A — a held day /admin REJECTS: NOT COUNTED TODAY (never "being checked")
+  const R = await phone('REJTEST');
+  await hr(R.uid, R.pid, 77, true);
+  await visit(R); t = await untilRank(R, 'highrise', /CHECKED/);
+  ok(t.rank === 'YOUR SCORE IS BEING CHECKED', `a held day before the REJECT: "${t.text}"`);
+  await adminAction('rel-boss', { action: 'heldReject', id: `dly_highrise_${day}_0_${R.pid}` });
+  await visit(R); t = await untilRank(R, 'highrise', /NOT COUNTED/);
+  ok(t.rank === 'NOT COUNTED TODAY' && /77 FLOORS/.test(t.result) && !/CHECKED/.test(t.text), `REJECTED: "${t.text}"`);
+  for (const look of ['night', 'day']) {
+    await R.p.evaluate(x => { document.body.dataset.look = x; }, look); await sleep(400);
+    const v = await R.p.evaluate(() => { const e = document.querySelector('.dy-ticket[data-id="highrise"] .dy-rank'), r = e && e.getBoundingClientRect(); return e ? { text: e.innerText, vis: getComputedStyle(e).visibility !== 'hidden' && r.width > 0 && r.right <= innerWidth } : null; });
+    ok(v && v.text === 'NOT COUNTED TODAY' && v.vis, `${look}: the rejected ticket reads NOT COUNTED TODAY`);
+    await R.p.screenshot({ path: join(SHOTS, `3b-rejected-${look}.png`) });
+  }
+  await R.close();
+
   // ================================================================ 4. ONE WORDING — the tickets + the three end cards (the preview: the REAL screens, scripted)
   const q = await browser.newPage();
   q.on('pageerror', e => errors.push(`pageerror (preview): ${e.message}`));

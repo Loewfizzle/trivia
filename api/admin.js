@@ -527,7 +527,7 @@ export async function adminAction(uid, body, now = Date.now()) {
     // SIDEWAYS FIX A — THE SCRIPT'S SIGNATURE (a week's log, never a hold — api/_lib/swsig.js): read-only
     case 'swSig': { const { sigList } = await import('./_lib/swsig.js'); return { sig: await sigList(now) }; }
     case 'heldRelease': case 'heldReject': {
-      const H = await import('./_lib/held.js'), r = body.action === 'heldRelease' ? await H.heldRelease(String(body.id || ''), now) : await H.heldReject(String(body.id || ''));
+      const H = await import('./_lib/held.js'), r = body.action === 'heldRelease' ? await H.heldRelease(String(body.id || ''), now) : await H.heldReject(String(body.id || ''), now);
       await audit(me, body.action, r.pid, { b: String(r.id).slice(0, 120), ...(r.day ? { n: `${r.day.day} · ${r.day.first ? 'the day counts now' : 'the day already counted'}` } : {}) });
       return { ...r, held: await H.heldList() };
     }

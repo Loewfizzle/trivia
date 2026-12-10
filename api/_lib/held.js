@@ -76,11 +76,14 @@ export async function heldRelease(id, now = Date.now()) {
   await ref(`ffheld/${id}`).remove();
   return { id, pid: h.pid, ...(day ? { day } : {}), skip: (res && res.skip) || null, pbs: [...((day && day.pbs) || []), ...((res && res.pbs) || [])], ach: (res && res.ach) || [], items: (res && res.items) || [] };
 }
-/** REJECT: off the list — nothing else moves (the XP it was paid stays) */
-export async function heldReject(id) {
+/** REJECT: off the list — nothing else moves (the XP it was paid stays). GLOW WORDS DAILY A — a HELD DAILY day's row also marks the day
+ *  REJECTED (dly/{game}/{day}/rj/{pid} = the time — server-only): `today` then says why = 'rejected' → the ticket's NOT COUNTED TODAY */
+export async function heldReject(id, now = Date.now()) {
   if (!HELD_ID.test(String(id))) throw new ApiError(400, 'bad_id');
   const cur = await val(`ffheld/${id}`);
   if (!cur || (cur.st === 'busy' && Date.now() - (cur.bt || 0) < 60_000)) throw new ApiError(409, 'gone', 'Already handled.');   // (a RELEASE in flight — never REJECTED under it)
+  const dk = dayKeyOf(cur.key);
+  if (dk && cur.pid) await ref(`dly/${dk.game}/${dk.day}/rj/${cur.pid}`).set(now);
   await ref(`ffheld/${id}`).remove();
   return { id, pid: cur.pid };
 }
