@@ -140,7 +140,10 @@ export function danceMoves(idx, beatsF, key = idx, en = null, kind = null) {
     const mixA = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
     let a0 = mixA(ia0, P.a0, dk), a1 = mixA(ia1, P.a1, dk);
     if (ch > 0) { a0 = mixA(a0, [2.6, 0.25], ch); a1 = mixA(a1, [2.6, 0.25], ch); }
-    return { move: dk < 0.3 ? 'idle' : cur, arms: [a0, a1], sway: P.sway * dk + 0.28 * sw * idle, dip: P.dip * dk + 0.01 * Math.max(0, sh) * idle, spin: P.spin * dk, hit: acc(((x % 1) + 1) % 1) * dk, en: dk, hop: hop * dk };
+    return { move: dk < 0.3 ? 'idle' : cur, arms: [a0, a1], sway: P.sway * dk + 0.28 * sw * idle, dip: P.dip * dk + 0.01 * Math.max(0, sh) * idle, spin: P.spin, hit: acc(((x % 1) + 1) % 1) * dk, en: dk, hop: hop * dk };
+    // (THE NO-RED PASS: the spin is NOT faded — a turn is continuous only because a FULL turn equals none; `P.spin * dk` landed a turn at
+    //  2π·dk, then the move's rest snapped the heading back by 2π·(1 − dk) in one frame (1.97 rad — tests/dance-arms.test.mjs). A turn
+    //  underway always lands; the song's end still softens the arms, the sway, the dip + the bounce)
   }
   return { move: cur, arms: [P.a0, P.a1], sway: P.sway, dip: P.dip, spin: P.spin, hit: acc(((x % 1) + 1) % 1), hop };
 }

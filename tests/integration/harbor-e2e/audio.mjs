@@ -89,6 +89,10 @@ G('dock', async () => {
       const G1 = await open({ slot: `gt${what[0].toLowerCase()}`, qs: NIGHT, view: [402, 874], init });
       await harborUp(G1.page);
       await waitFor(G1.page, 'window.__arcade.state.ready && !!window.__arcade.state.uid', 'signed in', 20000).catch(() => {});
+      // (THE NO-RED PASS — the cloud's red on e11a891b, 3 of 10 local runs: the DAILY tab is hidden until the app's own TODAY answer paints the
+      //  dock (title-dock.js#setDailyNow — it also lays the pill out for 3 or 4 tabs); the test forced it visible + measured it BEFORE that answer,
+      //  the answer re-hid it, and the tap landed on THE BOARD's tab. Wait for the answer (its marker), then force + measure)
+      if (what === 'DAILY') await waitFor(G1.page, "(document.querySelector('.nd-tab-daily') || {}).dataset && document.querySelector('.nd-tab-daily').dataset.painted === '1'", "the dock's TODAY answer", 20000).catch(() => {});
       const at = await ev(G1.page, `(() => { const b = document.querySelector('${sel}'); b.hidden = false; b.style.display = ''; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
       await ev(G1.page, 'window.__noClick = true'); await tapAt(G1.page, at.x, at.y);
       // (what slid in under the finger: a share button, on top, at the lift point)

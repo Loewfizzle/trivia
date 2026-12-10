@@ -22,6 +22,8 @@ green on f9aeea6e + aecb5aa7) · every other run green or skipped.
 | strip-match (live): card-dev-source 9.1 > 9 | LOCAL, the full 80-strip run | the live strip was shot after a FIXED 450-ms wall sleep — a busy page caught the code rain later in its motion (5.2 – 5.4 alone, 6 runs); the page clock alone still drifted with the art's load (2.3 / 2.6 / 6.6) | shot at a FIXED EFFECT TIME: 0.3 s of the slot's own run (`renderer.js#fxRunOf`, TESTS), every surface HELD (`fxCover`) while both are shot | 3 full runs 3.0 – 3.5 (the top row the same every run), 0 over at 402 · 330 · 430 + still |
 | harbor `vault`: THE LAB 2.0 NEW (11) · GLOWS + TUBES (24 rows) | LOCAL, this pass's own new item | the exact counts were the catalog's before THE SMOKE GLOW | the counts moved to the catalog (11 NEW · 24 rows · 45 names · 15 looks) — the same exact checks | vault + progress 64/64 |
 | unit: file-hashes · THE REST OF THE SET · C4d THE DOCS' LINKS | LOCAL, mid-pass | THE CARRY not yet run · "earned somewhere" didn't know an achievement's `also` · this log not yet written | THE CARRY · vault-2b.test.mjs reads `also` (a real way to earn) · this log | unit green |
+| THE GHOST TAP: the DAILY tab itself acted (THE DAILIES opened) | cloud, harbor `audio` job, group `dock` (e11a891b — this pass's own push); LOCAL 4 of 10 | the DAILY tab is hidden until the app's own TODAY answer paints the dock (title-dock.js#setDailyNow — it lays the pill out for 3 or 4 tabs); the test forced it visible + measured it BEFORE that answer, the answer re-hid it, and the tap landed on THE BOARD's tab (traced: `pointerdown nd-tab-board` → THE BOARD opened) | `dataset.painted` on the tab when the answer lands; the test waits for it before forcing + measuring | dock 10 / 10 |
+| THE DANCERS' ARMS NEVER JUMP: 2 jumps | cloud, harbor `street` job, group `motion` (e11a891b) | a REAL discontinuity found by the new pure proof (tests/dance-arms.test.mjs): at a song's end (the energy slow-down) wands.js#danceMoves returned `spin: P.spin * dk` — a turn is continuous only because a FULL turn equals none, so a scaled turn landed at 2π·dk and the move's rest SNAPPED the heading back by 2π·(1 − dk) in one frame (1.97 rad) — the whole rig, arms included | the spin is not faded (a turn underway always lands); the song's end still softens the arms, sway, dip + bounce. The check itself unchanged | dance-arms.test.mjs (every dancer, both kinds, the energy path: a finer step always shrinks the largest step); motion + people + streetparty + party green locally; the cloud's own ~20-fps run on the push decides |
 
 Noted, not a red: `stations`' "…FADED IN" is a check written as conditional (a joiner whose 1.2-s fade was over before its first sample logs
 a line instead) — 1 of 10 runs took that branch (8/8 instead of 9/9). Left as written (the fade itself is the engine's; the branch is the
@@ -54,7 +56,10 @@ docs/vault.md + docs/progression.md "THE SMOKE GLOW". `glow-smoke` · SMOKE GLOW
 - A mistake of mine, named: one `node --test` with a file name that doesn't exist fell back to discovering EVERY test (the integration ones too, from the
   wrong folder — 116 failed for that reason) against the local emulators; nothing reaches the live site (THE LIVE-SITE GUARD). The emulators were
   restarted fresh and every server suite above ran after.
-- The tagged push (the harbor tag): the cloud's `tests` + `harbor` + `deploy-watch` — the summary names their result and the live commit.
+- **THE FIRST TAGGED PUSH (e11a891b):** `tests` GREEN · `deploy-watch` GREEN (it saw Vercel's status) · **LIVE: e11a891** (`/api/log`) · `harbor` RED in
+  two groups this pass never touched — `dock` THE GHOST TAP + `motion` THE DANCERS' ARMS (both green on the two pushes before; the table above: their
+  causes + fixes). Locally after the fixes: dock 10 / 10 · motion,people,streetparty,party 3 × green · unit 3,525 / 3,525 (+ dance-arms.test.mjs).
+- **THE SECOND TAGGED PUSH** (this pass's last cloud run of two): the summary names its result + the live commit.
 
 ## OPEN FOR BEN
 1. **RE-PUBLISH: NO** (database.rules.json not touched).
@@ -66,3 +71,5 @@ docs/vault.md + docs/progression.md "THE SMOKE GLOW". `glow-smoke` · SMOKE GLOW
 4. Named calls, yours to overrule: its name "SMOKE GLOW" (the tube's naming); the smoke's tint is a fixed cream-grey (every name is cream — a
    name's own colour IS that cream); the strands lean right on a breeze (so a 3-letter name's smoke shows); on a LEGENDARY card it holds still (the
    card leads — THE PROMINENCE RULE, as every glow).
+5. Named call (THE DANCERS' fix): at a song's end a dancer mid-twirl now FINISHES the turn (it used to be scaled down and snap back) — the
+   arms, sway, dip + bounce still soften into the idle stance.

@@ -169,6 +169,7 @@ export function createDock(on) {
     if (destroyed) return;
     const show = !!(d && d.show);
     els.dailyTab.hidden = !show;
+    els.dailyTab.dataset.painted = '1';   // (THE NO-RED PASS: the app's own answer is in — the dock's layout settled; harbor `dock`'s GHOST TAP waits for it)
     els.pill.classList.toggle('is-four', show);
     els.dailyTab.dataset.state = show ? d.state : '';
     els.dailyTab.querySelector('.nd-dy-n').textContent = show && d.state === 'waiting' ? String(d.left) : '';
