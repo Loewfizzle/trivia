@@ -1152,3 +1152,9 @@ trophy; collections show only what you own). `tests/legends.test.mjs` (unit) + `
   window, + every day back to Nov 2 2026 for a best of 30+ (≤ 60 days, ten at a time). **What can NOT prove a day:** a room-match-only day older than 15
   days and outside the last 60 match keys (`results/` has no index by player — a scan of every match ever is not a per-player read). Accounts given the
   tube at the deploy: `pcount/i/tube-smoke` (the owner's /admin counts) — not measured here (NEVER THE LIVE SITE).
+
+## THE SMOKE FIX (Dec 10 2026 — docs/harbor/passes/smoke-fix.md; the owner: docs/games/plan.md "THE SMOKE FIX + JAYWALK FIX FIRST")
+- **(Dec 10) THE HELD WINNER's JAYWALK fixture was RANDOM, not date-bound** (`server.test.mjs` — the seed from the clock; `want` checked the lanes, Call
+  the Winner reads the END order) — the fixture now needs the end order too, on a fixed test clock.
+- **(Dec 10, the owner — overruling THE LEGENDS PASS's call) THE TRUE RUN and an OUTAGE day:** an outage day (the site's fault, h 3) NEITHER counts
+  toward the 30 NOR breaks the run; a FREEZE (h 2) and a WIN IT BACK (h 4) still break it.

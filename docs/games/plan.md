@@ -1484,3 +1484,10 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
   every screen — they share one slot (TODAY's tickets, SHARE TODAY, THIS WEEK, SCORES, THE GAUNTLET's meter, /admin).
 - **THE DAY FONT (Dec 10 — the owner):** GLOW WORDS' day look uses RUBIK (ExtraBold 800) for every letter — the tiles, the word being built,
   the score / clock, the title plaque, the rules card, the end card — replacing Bungee. The night look keeps Tilt Neon.
+
+## THE SMOKE FIX + JAYWALK FIX FIRST (Dec 10 — the owner; docs/harbor/passes/smoke-fix.md)
+- **(Dec 10) THE HELD WINNER's JAYWALK fixture was RANDOM, not date-bound:** the seed comes from the clock (matchId), and the fixture's `want`
+  checked only LANES (U0 > U1 > U2) while Call the Winner counts who is still in by TIME — on some courses the honest U1 is hit early and goes out
+  BEFORE U2 (who stops at 12 lanes and waits for the blackout), so rem = 1 and the bonus ≠ callBonus(2). The fixture now also requires the END order
+  the case needs, on a fixed test clock.
+- **(Dec 10, the owner) THE SMOKE TUBE's true run:** an OUTAGE day (the site's fault) neither counts nor breaks it; a freeze / a win-back still break it.
