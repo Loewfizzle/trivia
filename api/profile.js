@@ -30,7 +30,8 @@
 import { withShow } from './_lib/catalog.js';   // (THE VAULT 1B: registers the server-only catalog + names only to owners)
 import { route, send, readBody, requireUser, clientIp, ApiError } from './_lib/http.js';
 import { ITEM, STARTER, signOf, SIGN_EMBLEMS } from '../js/core/items.js';
-import { carryOver } from '../js/core/progress.js';
+import { carryOver, seedStep } from '../js/core/progress.js';
+import { provenDays } from './_lib/true-streak.js';
 import { ownerCounts, pctOf, bumpOwners } from './_lib/owners.js';
 import { val, ref, adminPids } from './_lib/fb.js';
 import { memberNo } from './_lib/members.js';
@@ -97,6 +98,15 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
         let got = null;
         await ref(`pstats/${pid}`).transaction(cur => { got = carryOver(cur, now, { founderOpen: fOpen }); return got ? got.next : undefined; });
         if (got) { await bumpOwners(got.items, false, got.ach).catch(() => {}); stats = await val(`pstats/${pid}`); if (stats && stats.fd) await ref(`profiles/${pid}/fd`).set(true); }
+      }
+      // THE LEGENDS PASS — THE TRUE RUN's SEED, "on the first read" (the owner: THE SMOKE TUBE is grandfathered as far as the records PROVE): a
+      // streak kept before the deploy takes its true run + best from the records (api/_lib/true-streak.js) — once (st.tg); a proven 30 → UNBROKEN
+      // + the tube. (A cold transaction's first pass may see null: handed back as is, never an abort — the server retries on the real value.)
+      if (stats && stats.st && stats.st.d && !stats.st.tg) {
+        const proven = await provenDays(pid, stats).catch(() => []);
+        let got = null;
+        await ref(`pstats/${pid}`).transaction(cur => { if (cur == null) return cur; got = seedStep(cur, proven, now, { founderOpen: fOpen }); return got ? got.next : undefined; });
+        if (got) { await bumpOwners(got.items, false, got.ach).catch(() => {}); stats = await val(`pstats/${pid}`); }
       }
       // THE VAULT 2B — MEMBER Nº (assigned the first time a profile without one asks) + THE TWO DEV CARDS: granted to the owner's profile
       // (ADMIN_PIDS) only — never earnable, in no reward table; a profile not in ADMIN_PIDS never holds them (taken back if one did)

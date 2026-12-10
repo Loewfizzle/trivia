@@ -8,7 +8,9 @@
 //
 //   st = { n (the run, days played), d ('d20261102' — the last day played), b (best), f (freezes held), fn (the run length that earns the
 //          next freeze), h { day: 1 played · 2 frozen · 3 outage · 4 won back } (the last 15 days), w (a WIN IT BACK in progress:
-//          { n: the run lost, B: the break day, s: the day they came back, k: plays so far }) | null, wm ('m202611' — the month one was won back) }
+//          { n: the run lost, B: the break day, s: the day they came back, k: plays so far }) | null, wm ('m202611' — the month one was won back),
+//          THE LEGENDS PASS (Dec 10): t (THE TRUE RUN — streak days in a row with NO break of any kind: a day a freeze, an outage or a WIN IT BACK
+//          covered breaks it), tb (its best), tg (1 = seeded: the run before the deploy taken from the records — trueSeed) }
 import { turnDay, turnAt, DAY_TURN_H } from './week.js';
 
 export { DAY_TURN_H };
@@ -60,12 +62,14 @@ export function streakPlay(st0, day, outage = null) {
   const isOut = d => !!outage && (outage instanceof Set ? outage.has(d) : !!outage[d]);
   const ev = { first: false, frozen: [], outage: [], broke: null, offer: false, restored: null, freezes: 0, milestones: [] };
   const s = st0 && st0.d ? { n: st0.n || 1, d: st0.d, b: st0.b || st0.n || 1, f: st0.f || 0, fn: st0.fn || FREEZE.first, h: { ...(st0.h || {}) }, w: st0.w || null, wm: st0.wm || null } : null;
+  // (THE LEGENDS PASS — THE TRUE RUN: a streak from before the deploy is seeded from its OWN record first — the days its h proves played)
+  if (s) { const T = st0.tg ? { t: Number(st0.t) || 0, tb: Number(st0.tb) || 0 } : trueSeed(st0); s.t = T.t; s.tb = T.tb; s.tg = 1; }
   const D = dayNum(day);
   if (!s) {
     // (FR7 FIXES B — E2: a streak with no run yet may still HOLD freezes — THE PROGRESS RESET keeps `st = { f }`, "a freeze is a reward" —
     // so a new run starts with them, capped at the hold limit; they used to vanish at the first play after the reset)
     const f = Math.max(0, Math.min(FREEZE.hold, Math.floor(Number(st0 && st0.f) || 0)));
-    const st = { n: 1, d: day, b: 1, f, fn: FREEZE.first, h: { [day]: 1 }, w: null, wm: null };
+    const st = { n: 1, d: day, b: 1, f, fn: FREEZE.first, h: { [day]: 1 }, w: null, wm: null, t: 1, tb: Math.max(1, Number(st0 && st0.tb) || 0), tg: 1 };
     ev.first = true;
     return { st, ev };
   }
@@ -78,6 +82,8 @@ export function streakPlay(st0, day, outage = null) {
     return finish(s, prevN, day, ev);
   }
   ev.first = true;
+  // THE TRUE RUN (THE LEGENDS PASS): the day right after the last one played → one more; ANY gap (frozen, an outage, the break) → it starts over
+  s.t = D === L + 1 ? (s.t || 0) + 1 : 1; s.tb = Math.max(s.tb || 0, s.t);
   // the days missed between: outage days are free, then freezes, then the break
   let brokeAt = null;
   for (let m = L + 1; m < D; m++) {
@@ -128,6 +134,57 @@ function finish(s, prevN, day, ev) {
   ev.milestones = milestonesBetween(from, s.n).filter(m => !(ev.broke && m.n <= 1));
   s.h = prune(s.h, day);
   return { st: s, ev };
+}
+
+// ---- THE TRUE RUN (THE LEGENDS PASS, Dec 10 — the owner: THE SMOKE TUBE = a TRUE 30-night streak, GRANDFATHERED "only as far as the server's
+// records PROVE the days were unbroken"). A day is PROVEN PLAYED by the streak's own day record (h = 1 — its last 15 days) or by a record the server
+// reads for it (`proven` — a Set / array of day keys: api/_lib/true-streak.js — a counted DAILY finish in dly/, a counted match's key in pstats.m
+// reported 6 h or more into its day). A freeze, an outage, a WIN IT BACK's day or a day nobody can prove = NOT played.
+export const TRUE_RUN = 30;
+/** the days the streak's record proves PLAYED (h = 1) ∪ proven → a Set of day numbers */
+const playedSet = (st, proven) => {
+  const P = new Set();
+  for (const [k, v] of Object.entries((st && st.h) || {})) if (v === 1) P.add(dayNum(k));
+  for (const k of proven || []) P.add(dayNum(k));
+  return P;
+};
+/** the days in a row ending on `D` in P */
+const runBack = (P, D) => { let n = 0; while (P.has(D - n)) n++; return n; };
+/**
+ * THE TRUE RUN's seed for a streak kept before the deploy (PURE): t = the days in a row PROVEN played back from the last one (never more than the
+ * run itself, n), tb = the longest run proven anywhere in the records (never more than the best, b — + a tb already kept). → { t, tb }
+ */
+export function trueSeed(st, proven = null) {
+  if (!st || !st.d) return { t: 0, tb: Number(st && st.tb) || 0 };
+  const P = playedSet(st, proven), D = dayNum(st.d);
+  const t = Math.min(Number(st.n) || 1, Math.max(1, runBack(P, D)));
+  let long = 0; for (const d of P) if (!P.has(d - 1)) { let k = 0; while (P.has(d + k)) k++; long = Math.max(long, k); }
+  const tb = Math.max(t, Number(st.tb) || 0, Math.min(Math.max(Number(st.b) || 0, Number(st.n) || 0), long));
+  return { t, tb };
+}
+/** the streak days a player's counted MATCH KEYS prove (pstats.m — { key: the report's time }): a report can be at most `maxAge` (6 h —
+ *  api/report.js#REPORT_MAX_AGE_MS) after its match, so one reported `maxAge` or more into a streak day can only be of THAT day → day keys */
+export function matchDays(m, maxAge = 6 * 3600_000) {
+  const out = new Set();
+  for (const v of Object.values(m || {})) { const at = Number(v); if (!(at > 0)) continue; const d = streakDay(at); if (at - dayStartAt(d) >= maxAge) out.add(d); }
+  return [...out];
+}
+/**
+ * The days a server should LOOK UP to prove more than the streak's own record can (PURE): the current run past the record's window (the run is
+ * longer than the days h proves in a row) + — a best of TRUE_RUN or more — every day before the window back to `first`. ≤ max days, newest first.
+ * → day keys
+ */
+export function trueSeedNeeds(st, first, max = 60) {
+  if (!st || !st.d || st.tg) return [];
+  // (inside the record's window — its last KEEP_DAYS days — the record is the answer: a day it doesn't show played was not; only the days before it
+  //  can be looked up)
+  const P = playedSet(st, null), D = dayNum(st.d), hRun = runBack(P, D), W = D - KEEP_DAYS + 1, out = new Set();
+  if (D - hRun < W && (Number(st.n) || 0) > hRun) for (let d = D - hRun; d > D - (Number(st.n) || 0) && out.size < max; d--) out.add(d);
+  if (Math.max(Number(st.b) || 0, Number(st.n) || 0) >= TRUE_RUN) {
+    const F = first ? dayNum(first) : D - max;
+    for (let d = W - 1; d >= F && out.size < max; d--) out.add(d);
+  }
+  return [...out].sort((a, b) => b - a).map(dayOf);
 }
 
 /**

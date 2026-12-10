@@ -11,7 +11,9 @@
 //   nt nights with a match · nd the last one · ho rooms hosted · hk the last hosted room · h4 rooms of 4+ hosted · h4k the last one ·
 //   lc last places · pn { d, n } matches on tonight's party night · fr { pid: [nights, last night] } (≤ 30 friends) · hol { holiday: 1 } ·
 //   m8 an 8-player match · ow a match 2–4 am · rn a real thunderstorm · sn real snow · kn THE KNOCK · pw THE WATCHER's hour ·
-//   bd played on your birthday (PROGRESSION B) · sg { legendary: count } + sgt (CITY SIGHTINGS — PROGRESSION B) · gf { flag: 1 } (games)
+//   bd played on your birthday (PROGRESSION B) · sg { legendary: count } + sgt (CITY SIGHTINGS — PROGRESSION B) · gf { flag: 1 } (games) ·
+//   THE LEGENDS PASS (Dec 10 — counted FROM THE DEPLOY, no back-credit): qw ROOM-match wins (NO QUARTER) · rr the room wins IN A ROW, each
+//   against 2+ others (THE REAPER — a loss or a draw in any counted room match → 0) · rb its best
 
 /** The legendaries a sighting can be (PROGRESSION B adds the tap; THE WITNESS = every one of them). A new legendary = a new id here. */
 export const LEGENDARIES = ['ufo', 'tr3b', 'blackbird', 'f22', 'ghostship', 'aurora', 'fireball', 'skull', 'btc'];
@@ -50,6 +52,14 @@ export function noteMatch(pa0, x) {
   if (hosts && p.hk !== x.roomKey) { p.ho = (p.ho || 0) + 1; p.hk = x.roomKey; }
   if (hosts && x.n >= 4 && p.h4k !== x.roomKey) { p.h4 = (p.h4 || 0) + 1; p.h4k = x.roomKey; }
   if (x.n >= 2 && x.rank === x.n && !x.win) p.lc = (p.lc || 0) + 1;
+  // THE LEGENDS PASS (the owner, Dec 8 10:07 pm): a ROOM match only — n = THE REAL PLAYER COUNT (2+ verified; a solo run / a lone room is n 1, a daily
+  // never comes here, a match past THE DAILY CEILING never reaches the counters); a win = 1st on the night's scoreboard (EVERYONE TIED = a draw:
+  // no win — core/night.js). NO QUARTER: every win · THE REAPER: a win against 2+ OTHER real players (n ≥ 3) adds to the run; a loss or a draw
+  // resets it; a 2-player win leaves it as it is (neither a win against two, nor a loss)
+  if (x.n >= 2) {
+    if (x.win) { p.qw = (p.qw || 0) + 1; if (x.n >= 3) { p.rr = (p.rr || 0) + 1; p.rb = Math.max(p.rb || 0, p.rr); } }
+    else p.rr = 0;
+  }
   if (x.party) p.pn = p.pn && p.pn.d === x.night ? { d: x.night, n: p.pn.n + 1 } : { d: x.night, n: 1 };
   if (x.n >= 8) p.m8 = 1;
   if (x.hourET >= 2 && x.hourET < 4) p.ow = 1;

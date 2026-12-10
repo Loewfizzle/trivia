@@ -10,7 +10,7 @@ import { matchXp, soloXp, weeklyGoal, goalProgress, GOAL_XP, SOLO_DAY_XP } from 
 import { levelOf, rewardsBetween, rewardsUpTo } from './levels.js';
 import { SIGN_EMBLEMS } from './items.js';
 import { weekKey } from './week.js';
-import { streakDay, streakPlay, dayNum, dayOf, dayStartAt } from './streak.js';
+import { streakDay, streakPlay, dayNum, dayOf, dayStartAt, trueSeed } from './streak.js';
 import { noteMatch, noteEvent, awardAll } from './achievements.js';
 import { todaysDailies, sweptDay, dailyXp, SWEEP_XP } from './daily.js';
 import { pointsStep, weekOfDay } from './daily-points.js';
@@ -327,6 +327,20 @@ export function carryOver(s0, now, { founderOpen = false } = {}) {
   const aw = awardAll(next, now, { founderOpen });
   items.push(...aw.items);
   return items.length || aw.ach.length ? { next, items, ach: aw.ach } : null;
+}
+
+/**
+ * THE LEGENDS PASS — THE TRUE RUN's SEED outside a match (the `me` call — "on the first read"): a streak kept before the deploy (no `st.tg`) takes
+ * its TRUE run + best from the records (core/streak.js#trueSeed — its own day record ∪ `proven`, the days the server looked up), then the award
+ * engine (UNBROKEN → THE SMOKE TUBE at a proven 30). → { next, items, ach, seed } | null (nothing to seed).
+ */
+export function seedStep(s0, proven, now, { founderOpen = false } = {}) {
+  const st = s0 && s0.st;
+  if (!st || !st.d || st.tg) return null;
+  const seed = trueSeed(st, proven);
+  const next = { ...s0, st: { ...st, t: seed.t, tb: seed.tb, tg: 1 } };
+  const aw = awardAll(next, now, { founderOpen });
+  return { next, items: aw.items, ach: aw.ach, seed };
 }
 
 /**

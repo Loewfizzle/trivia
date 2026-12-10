@@ -233,6 +233,9 @@ export const ACH_ROWS = [
   A('party-animal', 'PARTY ANIMAL', 'playing', 'card-neoncamo', 'Five matches on one party night.', (s, p) => !!p.pn && p.pn.n >= 5),
   A('night-owl', 'NIGHT OWL', 'playing', 'emb-owl', 'A match between 2 and 4 am.', (s, p) => !!p.ow),
   A('the-crew', 'THE CREW', 'playing', 'emb-glasses', 'The same friend, ten nights.', (s, p) => Object.values(p.fr || {}).some(f => f && f[0] >= 10)),
+  // THE LEGENDS PASS (Dec 10 — the owner: counted FROM THE DEPLOY, no back-credit — core/achievements.js#noteMatch's qw / rb)
+  A('no-quarter', 'NO QUARTER', 'playing', 'card-noquarter', 'Fifty room-match wins.', (s, p) => (p.qw || 0) >= 50),
+  A('the-reaper', 'THE REAPER', 'playing', 'card-reaper', 'Five room wins in a row, each against two or more players.', (s, p) => (p.rb || 0) >= 5),
   // THE CITY
   A('rainmaker', 'RAINMAKER', 'city', 'emb-lightning', 'You played through a real thunderstorm.', (s, p) => !!p.rn),
   A('snowed-in', 'SNOWED IN', 'city', 'emb-snowflake', 'You played while it really snowed.', (s, p) => !!p.sn),
@@ -253,6 +256,9 @@ export const ACH_ROWS = [
   //  7-in-a-row chain (dl.sr / dl.sb, no longer written) still counts for who reached it; counted only)
   A('perfect-week', 'PERFECT WEEK', 'dailies', 'card-perfect-week', '5 Gauntlets in one week.', (s) => !!s.dl && ((s.dl.wb || 0) >= 5 || Math.max((s.dl.sr && s.dl.sr.n) || 0, s.dl.sb || 0) >= 7), { dormant: 'dailies' }),
   // SPECIALS
+  // THE LEGENDS PASS — THE SMOKE TUBE: a TRUE 30-night streak (no freeze / outage / WIN IT BACK day — core/streak.js st.tb; grandfathered as far as the
+  // records prove: trueSeed)
+  A('unbroken', 'UNBROKEN', 'specials', 'tube-smoke', 'Thirty nights in a row. Not one missed, not one saved.', (s) => !!s.st && (Number(s.st.tb) || 0) >= 30),
   A('hodl', 'HODL', 'specials', 'emb-bitcoin', 'Twenty-one nights in a row.', (s) => !!s.st && Math.max(s.st.n || 0, s.st.b || 0) >= 21),
   A('many-happy-returns', 'MANY HAPPY RETURNS', 'specials', 'card-confetti', 'You played on your birthday.', (s, p) => !!p.bd, { dormant: 'birthday' }),
   A('seasons-greetings', 'SEASON’S GREETINGS', 'specials', 'glow-tinsel', 'Three holidays at the bar.', (s, p) => Object.keys(p.hol || {}).length >= 3),

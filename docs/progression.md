@@ -1129,3 +1129,26 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   rows (`credits.js#shownFor`). docs/glow.md "THE PLAY SCREEN".
 - **NOT COUNTED TODAY** (Group 0): /admin's REJECT of a held DAILY day marks `dly/{game}/{day}/rj/{pid}` (`held.js#heldReject`) → `today`'s
   `gated[game] = 'rejected'` → the ticket's NOT COUNTED TODAY (`today-logic.js#NOT_COUNTED`); a held day still waiting keeps YOUR SCORE IS BEING CHECKED.
+
+## THE LEGENDS PASS — NO QUARTER · THE REAPER · THE TRUE RUN (Dec 10 2026 — docs/harbor/passes/legends.md; the owner: docs/harbor/decisions.md "THE LEGENDS PASS")
+Server-written only (PROGRESSION's rule — one transaction through `core/progress.js`'s pure steps); the cards counted FROM THE DEPLOY (no back-credit),
+the tube GRANDFATHERED as far as the records prove. Each through the normal unlock path: an achievement → its item (the % line, the NEW mark, the
+trophy; collections show only what you own). `tests/legends.test.mjs` (unit) + `server.test.mjs` "THE LEGENDS PASS" (`/api`, the emulators).
+- **NO QUARTER** (`no-quarter` → card NO QUARTER, legendary) = **50 room-match wins** — `pa.qw` (`core/achievements.js#noteMatch`): a ROOM match of 2+
+  REAL players (`n` = THE REAL PLAYER COUNT; a solo run / a lone room is n 1; a daily never reaches noteMatch), a win = `row.win` (1st on the night;
+  EVERYONE TIED = a draw — no win, `core/night.js`); a match past THE DAILY CEILING never reaches the counters (`ceilingStep`).
+- **THE REAPER** (`the-reaper` → card THE REAPER, legendary) = **5 room-match wins in a row, each against 2+ OTHER real players** — `pa.rr` (the run) +
+  `pa.rb` (its best): a win with n ≥ 3 adds one; a LOSS or a DRAW in any counted room match (n ≥ 2) resets it to 0; a 2-player WIN leaves it as it is
+  (the owner's line names what resets — a loss or a draw; a win against one other is neither a counted win nor a loss — the pass's call, named).
+- **THE TRUE RUN** (`st.t` beside the streak, its best `st.tb`, `st.tg` = seeded — `core/streak.js#streakPlay`): the day right after the last one
+  played → +1; ANY gap — a day a FREEZE covered, an OUTAGE day (the owner: "no … grace of any kind"), the break, a WIN IT BACK's restored days → it starts
+  over at 1. **UNBROKEN** (`unbroken`, SPECIALS → tube SMOKE TUBE, epic) = `st.tb` ≥ 30 (`TRUE_RUN`).
+- **THE SEED — GRANDFATHERED** (`core/streak.js#trueSeed` · `trueSeedNeeds` · `matchDays`, PURE; `api/_lib/true-streak.js#provenDays`; `core/progress.js#
+  seedStep`): a streak kept before the deploy is seeded ONCE — at the first `me` call (the first read: api/profile.js, with the records looked up), or
+  at its first play (its own record only). A day is PROVEN PLAYED by: the streak's own day record (`st.h` = 1 — its last 15 days; inside that window the
+  record is the answer) · a COUNTED DAILY finish (`dly/{game}/{day}/r/{pid}` with no `x/{pid}` — kept forever) · a counted match key in `pstats.m` (the
+  last 60) reported 6 h or more into its streak day (a report is at most 6 h late — `REPORT_MAX_AGE_MS`). t = the days in a row proven back from the last
+  one played (≤ the run, n); tb = the longest proven run anywhere (≤ the best, b). Looked up only when it can matter: the current run past the record's
+  window, + every day back to Nov 2 2026 for a best of 30+ (≤ 60 days, ten at a time). **What can NOT prove a day:** a room-match-only day older than 15
+  days and outside the last 60 match keys (`results/` has no index by player — a scan of every match ever is not a per-player read). Accounts given the
+  tube at the deploy: `pcount/i/tube-smoke` (the owner's /admin counts) — not measured here (NEVER THE LIVE SITE).

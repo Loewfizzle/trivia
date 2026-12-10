@@ -4563,3 +4563,33 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
   assert.ok(b.av && !b.old, 'THE AVERAGE takes it; the retired boards untouched');
   assert.equal(await val(`lb/sideways-v7/all/${pid}`), null, '7B: the retired sideways-v7 is never written');
 });
+
+// THE LEGENDS PASS (Dec 10) — THE SMOKE TUBE, GRANDFATHERED "only as far as the server's records PROVE": a streak kept before the deploy is seeded on
+// the first read (`me` — api/_lib/true-streak.js): its own 15-day record + the DAILY finishes in dly/ (a held / non-counting one never proves) → a
+// proven 30 = UNBROKEN + the tube, once; days nothing proves never count.
+test('THE LEGENDS PASS — THE TRUE RUN\'s SEED on the first read: daily finishes prove the days past the record; unproven days never count', async () => {
+  const { streakDay: sd, dayNum: dn, dayOf: df } = await import('../../js/core/streak.js');
+  clock = Math.max(clock, Date.UTC(2026, 11, 20, 17));
+  const a = await ensure('u-true-a', 'TRUEA'), b = await ensure('u-true-b', 'TRUEB');
+  const D = dn(sd(clock)) - 1, h = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [df(D - i), 1]));
+  const st = { n: 35, d: df(D), b: 35, f: 2, fn: 38, h };
+  await ref(`pstats/${a.pid}/st`).set(st); await ref(`pstats/${b.pid}/st`).set(st);
+  // A: a counted PASSWORD finish on each of the 20 days before the record's window (one of them on COAST CLEAR) — B: one held try only
+  const patch = {};
+  for (let i = 15; i < 35; i++) patch[`dly/${i === 20 ? 'coastclear' : 'password'}/${df(D - i)}/r/${a.pid}`] = 3;
+  patch[`dly/password/${df(D - 15)}/r/${b.pid}`] = 3; patch[`dly/password/${df(D - 15)}/x/${b.pid}`] = 2;
+  await ref('/').update(patch);
+  try {
+    await profileAction('u-true-a', { action: 'me' }, '', clock);
+    const sa = await val(`pstats/${a.pid}`);
+    assert.equal(sa.st.tg, 1); assert.equal(sa.st.t, 35); assert.equal(sa.st.tb, 35);
+    assert.ok(sa.it['tube-smoke'] && sa.ac.unbroken, 'a proven 35 → UNBROKEN + THE SMOKE TUBE');
+    await profileAction('u-true-b', { action: 'me' }, '', clock);
+    const sb = await val(`pstats/${b.pid}`);
+    assert.equal(sb.st.t, 15, 'only the record\'s own 15 days (a held try proves nothing)'); assert.ok(!(sb.it && sb.it['tube-smoke']));
+    // seeded ONCE: the next read changes nothing, even with new proof
+    await ref(`dly/password/${df(D - 15)}/x/${b.pid}`).remove();
+    await profileAction('u-true-b', { action: 'me' }, '', clock);
+    assert.equal((await val(`pstats/${b.pid}/st/t`)), 15);
+  } finally { await ref('dly').remove(); }
+});
