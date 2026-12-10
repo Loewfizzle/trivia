@@ -24,6 +24,7 @@ green on f9aeea6e + aecb5aa7) · every other run green or skipped.
 | unit: file-hashes · THE REST OF THE SET · C4d THE DOCS' LINKS | LOCAL, mid-pass | THE CARRY not yet run · "earned somewhere" didn't know an achievement's `also` · this log not yet written | THE CARRY · vault-2b.test.mjs reads `also` (a real way to earn) · this log | unit green |
 | THE GHOST TAP: the DAILY tab itself acted (THE DAILIES opened) | cloud, harbor `audio` job, group `dock` (e11a891b — this pass's own push); LOCAL 4 of 10 | the DAILY tab is hidden until the app's own TODAY answer paints the dock (title-dock.js#setDailyNow — it lays the pill out for 3 or 4 tabs); the test forced it visible + measured it BEFORE that answer, the answer re-hid it, and the tap landed on THE BOARD's tab (traced: `pointerdown nd-tab-board` → THE BOARD opened) | `dataset.painted` on the tab when the answer lands; the test waits for it before forcing + measuring | dock 10 / 10 |
 | THE DANCERS' ARMS NEVER JUMP: 2 jumps | cloud, harbor `street` job, group `motion` (e11a891b) | a REAL discontinuity found by the new pure proof (tests/dance-arms.test.mjs): at a song's end (the energy slow-down) wands.js#danceMoves returned `spin: P.spin * dk` — a turn is continuous only because a FULL turn equals none, so a scaled turn landed at 2π·dk and the move's rest SNAPPED the heading back by 2π·(1 − dk) in one frame (1.97 rad) — the whole rig, arms included | the spin is not faded (a turn underway always lands); the song's end still softens the arms, sway, dip + bounce. The check itself unchanged | dance-arms.test.mjs (every dancer, both kinds, the energy path: a finer step always shrinks the largest step); motion + people + streetparty + party green locally; the cloud's own ~20-fps run on the push decides |
+| A CALL (the context 'interrupted'): the station on THE DIRECT PATH at its place — at 8.1 vs 4.42 | cloud, harbor `wild` job, group `stations` (ded51c4d — this pass's second push) | a REAL bug: the direct path's cue (party-music.js partyCue / stationCue) PRE-STARTED the next song at 0 in the current one's last 6 s — before its turn on the server clock (cueMusic can't delay a start); the call landed 3.7 s before a song's end, so this phone played the whole next song 3.7 s ahead of every other phone (THE RADIO: every phone the same moment) | ONE pure cue, `core/party-deck.js#cueOn`: the timeline's own song at its own place (a short in-step tail instead of an early start); the song that just ended here still moves on | tests/station-cue.test.mjs (every moment over 2,000 s · the cloud's 3.7-s case · prev); stations + partysync + music + party + dock + mediacut green locally |
 
 Noted, not a red: `stations`' "…FADED IN" is a check written as conditional (a joiner whose 1.2-s fade was over before its first sample logs
 a line instead) — 1 of 10 runs took that branch (8/8 instead of 9/9). Left as written (the fade itself is the engine's; the branch is the
@@ -59,7 +60,10 @@ docs/vault.md + docs/progression.md "THE SMOKE GLOW". `glow-smoke` · SMOKE GLOW
 - **THE FIRST TAGGED PUSH (e11a891b):** `tests` GREEN · `deploy-watch` GREEN (it saw Vercel's status) · **LIVE: e11a891** (`/api/log`) · `harbor` RED in
   two groups this pass never touched — `dock` THE GHOST TAP + `motion` THE DANCERS' ARMS (both green on the two pushes before; the table above: their
   causes + fixes). Locally after the fixes: dock 10 / 10 · motion,people,streetparty,party 3 × green · unit 3,525 / 3,525 (+ dance-arms.test.mjs).
-- **THE SECOND TAGGED PUSH** (this pass's last cloud run of two): the summary names its result + the live commit.
+- **THE SECOND TAGGED PUSH (ded51c4d):** `tests` GREEN · `deploy-watch` GREEN · **LIVE: ded51c4** · `harbor` RED in ONE check, a third group this pass
+  never touched — `stations` A CALL (the direct path 3.7 s ahead: a real cue bug, the table above). dock + motion GREEN there.
+- **A THIRD TAGGED PUSH** — over the usual two cloud runs a pass (CLAUDE.md): this pass's prompt (the owner's) says a red cloud job means the pass is
+  not done, and NO RED IS EVER CARRIED is the newer rule — named here. The summary names its result + the live commit.
 
 ## OPEN FOR BEN
 1. **RE-PUBLISH: NO** (database.rules.json not touched).
@@ -71,5 +75,7 @@ docs/vault.md + docs/progression.md "THE SMOKE GLOW". `glow-smoke` · SMOKE GLOW
 4. Named calls, yours to overrule: its name "SMOKE GLOW" (the tube's naming); the smoke's tint is a fixed cream-grey (every name is cream — a
    name's own colour IS that cream); the strands lean right on a breeze (so a 3-letter name's smoke shows); on a LEGENDARY card it holds still (the
    card leads — THE PROMINENCE RULE, as every glow).
-5. Named call (THE DANCERS' fix): at a song's end a dancer mid-twirl now FINISHES the turn (it used to be scaled down and snap back) — the
+5. Named call (THE DIRECT PATH's cue): a phone that falls back to its own player in a song's last seconds now plays that song's short tail IN STEP
+   (it used to jump early into the next song, ahead of everyone).
+6. Named call (THE DANCERS' fix): at a song's end a dancer mid-twirl now FINISHES the turn (it used to be scaled down and snap back) — the
    arms, sway, dip + bounce still soften into the idle stance.

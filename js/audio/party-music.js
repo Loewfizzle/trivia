@@ -19,7 +19,7 @@ import { getMusicBus, getContext, graphDead, audioUnlocked } from './engine.js';
 import { serverNow } from '../firebase.js';
 import { cityClock } from '../core/city.js';
 import { XF_MS } from '../core/playlist.js';
-import { deckWindow, deckSongAt, deckSpec, EPOCH_ANCHOR } from '../core/party-deck.js';
+import { deckWindow, deckSongAt, deckSpec, EPOCH_ANCHOR, cueOn } from '../core/party-deck.js';
 import { moodNow, moodData } from './mood.js';
 import { rideDecision, JOIN_FADE_S } from '../core/lobby-song.js';
 import { nowPlaying, handoffFade, musicInput, onMusicDuck, musicDuckLevel, setMusicClocked } from './music.js';
@@ -111,12 +111,8 @@ export function partyCue(prev = null) {
   // output latency: it pushed this player ~40 ms off the timeline — past PARTY_RIDE_S with the element's jitter — and broke the first
   // tap's hand-over to the synced player, which already schedules by what is heard)
   const t = T.cityMs / 1000 + 0.25 + speakerLead();
-  let s = deckSongAt(T.deck, T.tl.anchor, T.tl.seed, t);
-  if (!s) return null;
-  if (s.id === prev || s.t1 - t < 6) s = deckSongAt(T.deck, T.tl.anchor, T.tl.seed, s.t1 + 0.01) || s;
-  return { id: s.id, at: Math.max(0, t - s.t0) };
+  return cueOn(T.deck, T.tl.anchor, T.tl.seed, t, prev);
 }
-
 /** SHELL 2.0 B1 — MUSIC BY MOOD (THE CONTRACT): a cartridge's `MUSIC: 'mood:evening'` — the song to start now on THAT mood's STATION
  *  (the server clock: every phone in the room the same song at the same place) + where in it (s) — { id, at } or null (no songs for the
  *  mood). `prev`: the song that just ended here — never started again at its very end. */
@@ -124,10 +120,7 @@ export function stationCue(mood, prev = null) {
   const st = stationOf(mood);
   if (!st) return null;
   const t = serverNow() / 1000 + 0.25 + speakerLead();
-  let s = deckSongAt(st.deck, st.tl.anchor, st.tl.seed, t);
-  if (!s) return null;
-  if (s.id === prev || s.t1 - t < 6) s = deckSongAt(st.deck, st.tl.anchor, st.tl.seed, s.t1 + 0.01) || s;
-  return { id: s.id, at: Math.max(0, t - s.t0) };
+  return cueOn(st.deck, st.tl.anchor, st.tl.seed, t, prev);
 }
 
 /** Every tick (app.js, 250 ms) on City 2.0's menu screens with mood music on + the PARTY mood: → true while the synced player plays the

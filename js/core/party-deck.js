@@ -78,3 +78,14 @@ export function deckWindow(deck, anchor, seed, t) {
   winMemo = { id, sig: deck.sig, songs: songs.map(s => s.id), sd: songs.map(s => Math.round(s.dur * 1000)), startMs: songs[0].t0 * 1000, list: songs };
   return winMemo;
 }
+
+/** PURE (THE NO-RED PASS): the song this phone's OWN player starts on a timeline at t (s) — the timeline's song at ITS place; `prev` (the song
+ *  that just ended HERE) is never started again: the next one. It used to pre-start the NEXT song at 0 in the current one's last 6 s — before
+ *  that song's turn on the clock, so a phone whose direct path took over there (a call, the lock screen, a dead graph) played the whole next
+ *  song up to 6 s AHEAD of every other phone (the cloud's red on ded51c4d: 3.7 s); a short tail of the current song is in step instead */
+export function cueOn(deck, anchor, seed, t, prev = null) {
+  let s = deckSongAt(deck, anchor, seed, t);
+  if (!s) return null;
+  if (s.id === prev) s = deckSongAt(deck, anchor, seed, s.t1 + 0.01) || s;
+  return { id: s.id, at: Math.max(0, t - s.t0) };
+}
