@@ -14,7 +14,7 @@ import { ML_SPECS, PLATES, mlMap, nqEyesAt, rpEyesAt, NQ_FLARE_EVERY, RP_LOOP } 
 import { HERO } from '../js/vault/hero.js';
 import { CREDITS } from '../js/ui/credits.js';
 import { STILLS } from '../js/vault/stills.js';
-import { streakPlay, trueSeed, trueSeedNeeds, matchDays, dayOf, dayNum, dayStartAt, TRUE_RUN } from '../js/core/streak.js';
+import { streakPlay, trueSeed, trueSeedNeeds, matchDays, dayOf, dayNum, dayStartAt, TRUE_RUN, TRUE_PROOF } from '../js/core/streak.js';
 import { matchStep, seedStep, DAILY_CEILING } from '../js/core/progress.js';
 import { itemSource } from '../api/_lib/item-source.js';
 
@@ -122,14 +122,15 @@ function run(n, { skip = [] } = {}) {   // n days played from D0 (+ the days in 
   return st;
 }
 
-test('THE TRUE RUN: one more each day in a row; a FROZEN day breaks it (the streak lives on), so does an outage + WIN IT BACK', () => {
+test('THE TRUE RUN: one more each day in a row; a FROZEN day breaks it (the streak lives on), so does WIN IT BACK — an OUTAGE day neither counts nor breaks it (THE SMOKE FIX)', () => {
   let st = run(12);
-  assert.equal(st.n, 12); assert.equal(st.t, 12); assert.equal(st.tb, 12); assert.equal(st.tg, 1);
+  assert.equal(st.n, 12); assert.equal(st.t, 12); assert.equal(st.tb, 12); assert.equal(st.tg, TRUE_PROOF, 'a first run has nothing before it to prove (THE SMOKE FIX)');
   st = run(12, { skip: [8] });   // (a freeze covers day 8 — the streak counts 11 days played, the true run starts over on day 9)
   assert.equal(st.n, 11); assert.equal(st.h[dayOf(D0 + 8)], 2); assert.equal(st.t, 3); assert.equal(st.tb, 8);
-  // an outage day: the streak doesn't break, the true run does
+  // an outage day: the streak doesn't break — THE SMOKE FIX (Dec 10, the owner, overruling THE LEGENDS PASS's call): nor does the true run; the
+  // outage day itself is not counted (5 days played → 5)
   let o = null; for (let i = 0; i < 6; i++) if (i !== 3) o = streakPlay(o, dayOf(D0 + i), { [dayOf(D0 + 3)]: 1 }).st;
-  assert.equal(o.n, 5); assert.equal(o.t, 2);
+  assert.equal(o.n, 5); assert.equal(o.t, 5);
   // WIN IT BACK restores the streak — never the true run
   let w = run(9); w = { ...w, f: 0 };
   for (const i of [10, 11, 12]) w = streakPlay(w, dayOf(D0 + i)).st;   // (day 9 missed with no freeze: back the next day, 3 plays)
@@ -156,7 +157,8 @@ test('THE SEED (grandfathered): only as far as the records PROVE — the streak\
   assert.deepEqual(trueSeedNeeds({ n: 9, d: dayOf(D), b: 9, h: days(D - 8, 9) }, 'd20261102'), []);
   // the current run longer than the record's window → the days before it, back to the run's start
   assert.equal(trueSeedNeeds({ n: 20, d: dayOf(D), b: 20, h: days(D - 14, 15) }, 'd20261102').length, 5);
-  assert.deepEqual(trueSeedNeeds({ ...st, tg: 1 }, 'd20261102'), [], 'a seeded streak never looks again');
+  assert.deepEqual(trueSeedNeeds({ ...st, tg: TRUE_PROOF }, 'd20261102'), [], 'a PROVEN streak never looks again');
+  assert.deepEqual(trueSeedNeeds({ ...st, tg: 1 }, 'd20261102'), trueSeedNeeds(st, 'd20261102'), 'THE SMOKE FIX: one seeded from its own record (a play came first) still looks');
 });
 
 test('matchDays: a counted match key proves its streak day only when reported 6 h or more into it (a report is at most 6 h late)', () => {

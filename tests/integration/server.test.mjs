@@ -15,6 +15,7 @@ process.env.BOARD_MIN_MATCHES = '1';
 
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';   // (THE SMOKE FIX: the owner's anonymised record — tests/fixtures/smoke-fix-owner.json)
 import { ref, val, fb } from '../../api/_lib/fb.js';
 import { deleteApp } from 'firebase-admin/app';
 import { processReport } from '../../api/report.js';
@@ -4592,7 +4593,7 @@ test('THE LEGENDS PASS — THE TRUE RUN\'s SEED on the first read: daily finishe
   try {
     await profileAction('u-true-a', { action: 'me' }, '', clock);
     const sa = await val(`pstats/${a.pid}`);
-    assert.equal(sa.st.tg, 1); assert.equal(sa.st.t, 35); assert.equal(sa.st.tb, 35);
+    assert.equal(sa.st.tg, 2, 'THE SMOKE FIX: TRUE_PROOF — the records looked up'); assert.equal(sa.st.t, 35); assert.equal(sa.st.tb, 35);
     assert.ok(sa.it['tube-smoke'] && sa.ac.unbroken, 'a proven 35 → UNBROKEN + THE SMOKE TUBE');
     await profileAction('u-true-b', { action: 'me' }, '', clock);
     const sb = await val(`pstats/${b.pid}`);
@@ -4602,6 +4603,54 @@ test('THE LEGENDS PASS — THE TRUE RUN\'s SEED on the first read: daily finishe
     await profileAction('u-true-b', { action: 'me' }, '', clock);
     assert.equal((await val(`pstats/${b.pid}/st/t`)), 15);
   } finally { await ref('dly').remove(); }
+});
+
+// THE SMOKE FIX (Dec 10 — docs/harbor/passes/smoke-fix.md; docs/progression.md "THE SMOKE FIX"; the pure half: tests/smoke-fix.test.mjs): the owner's
+// 37 nights earned no SMOKE TUBE — THE LEGENDS PASS marked the seed done (tg 1) at a play that came before his first profile read, from the streak's
+// own 15-day record, and never looked the records up. Now the marker is TRUE_PROOF (2), written only after the look-up; every tg-1 streak is proven
+// again once (THE RE-RUN); the owner: an OUTAGE day neither counts nor breaks the true run (a freeze still does).
+test('THE SMOKE FIX — THE TRUE RUN\'s PROOF: the owner\'s 37 nights (anonymised, sealed short at tg 1) → proven again once → UNBROKEN + THE SMOKE TUBE; an outage day stepped over, a freeze still breaks; a holder of the tube untouched', async (t) => {
+  const OWNER = JSON.parse(readFileSync(new URL('../fixtures/smoke-fix-owner.json', import.meta.url), 'utf8'));
+  const { streakPlay, streakDay: sd, dayNum: dn, dayOf: df, TRUE_PROOF } = await import('../../js/core/streak.js');
+  clock = Math.max(clock, Date.UTC(2026, 11, 20, 17));
+  t.after(async () => { await ref('dly').remove(); await ref('streak/outage').remove(); });
+  const me = uid => profileAction(uid, { action: 'me' }, '', clock);
+  // ---- THE OWNER (his record as THE LEGENDS PASS's deploy left it: a daily on Dec 10 came first → t 16 · tb 16 · tg 1, never looked up)
+  const o = await ensure('u-sf-owner', 'SFOWNER'), sealed = streakPlay(OWNER.st, 'd20261210').st;
+  assert.deepEqual([sealed.t, sealed.tb, sealed.tg], [16, 16, 1], 'the sealed state');
+  const patch = { [`pstats/${o.pid}/st`]: sealed, [`pstats/${o.pid}/m`]: OWNER.m };
+  for (const [g, ds] of Object.entries(OWNER.dly)) for (const [day, v] of Object.entries(ds)) { if (v.r != null) patch[`dly/${g}/${day}/r/${o.pid}`] = 1; if (v.x != null) patch[`dly/${g}/${day}/x/${o.pid}`] = 1; }
+  await ref('/').update(patch);
+  await me('u-sf-owner');
+  const so = await val(`pstats/${o.pid}`);
+  assert.deepEqual([so.st.t, so.st.tb, so.st.tg, so.st.n], [33, 33, TRUE_PROOF, 37], `THE RE-RUN: Nov 8 → Dec 10 proven (${JSON.stringify([so.st.t, so.st.tb, so.st.tg])})`);
+  assert.ok(so.it['tube-smoke'] && so.ac.unbroken, 'UNBROKEN + THE SMOKE TUBE, the normal unlock path');
+  const got = so.it['tube-smoke'];
+  await ref('dly').remove(); await me('u-sf-owner');
+  const so2 = await val(`pstats/${o.pid}`);
+  assert.deepEqual([so2.st.t, so2.st.tg, so2.it['tube-smoke']], [33, TRUE_PROOF, got], 'proven ONCE: the next read never looks again');
+  // ---- AN OUTAGE DAY in the middle of a run (the owner's list, older than the record) — stepped over; without the list it breaks
+  const D = dn(sd(clock)) - 1, h = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [df(D - i), 1])), gap = D - 25;
+  const mk = async (uid, st, skip = gap) => { const r = await ensure(uid, uid.slice(2, 12).toUpperCase().replace(/-/g, '')); const p2 = { [`pstats/${r.pid}/st`]: st }; for (let i = 15; i <= 35; i++) if (D - i !== skip) p2[`dly/password/${df(D - i)}/r/${r.pid}`] = 3; await ref('/').update(p2); return r.pid; };
+  const run = { n: 35, d: df(D), b: 35, f: 2, fn: 38, h };
+  const pOut = await mk('u-sf-outage', run), pNo = await mk('u-sf-nolist', run);
+  await me('u-sf-nolist');
+  assert.equal((await val(`pstats/${pNo}/st/t`)), 25, 'no outage on the list: the unproven day breaks it');
+  await ref(`streak/outage/${df(gap)}`).set(true);
+  await me('u-sf-outage');
+  const sOut = await val(`pstats/${pOut}`);
+  assert.deepEqual([sOut.st.t, sOut.st.tb], [35, 35], 'the outage day: neither counted nor a break'); assert.ok(sOut.it['tube-smoke']);
+  // ---- A FREEZE still breaks it (the record's own h 2, inside its window)
+  const pFz = await mk('u-sf-freeze', { ...run, h: { ...h, [df(D - 6)]: 2 } });
+  await me('u-sf-freeze');
+  const sFz = await val(`pstats/${pFz}`);
+  assert.equal(sFz.st.t, 6); assert.ok(!(sFz.it && sFz.it['tube-smoke']), 'a frozen day: no tube');
+  // ---- A HOLDER of the tube (seeded at the deploy, tg 1) — the re-run finds less proof: nothing taken, the best never drops
+  const hd = await ensure('u-sf-holder', 'SFHOLDER'), at = clock - 3_600_000;
+  await ref('/').update({ [`pstats/${hd.pid}/st`]: { n: 31, d: df(D), b: 31, h, t: 31, tb: 31, tg: 1 }, [`pstats/${hd.pid}/it/tube-smoke`]: at, [`pstats/${hd.pid}/ac/unbroken`]: at });
+  await me('u-sf-holder');
+  const sH = await val(`pstats/${hd.pid}`);
+  assert.deepEqual([sH.st.t, sH.st.tb, sH.st.tg, sH.it['tube-smoke'], sH.ac.unbroken], [31, 31, TRUE_PROOF, at, at], 'untouched');
 });
 
 // THE LEGENDS PASS — ✦ PROPRIETOR ✦ ON EVERY CARD THE OWNER WEARS: `pr` on the PUBLIC profile, written by the SERVER from ADMIN_PIDS (the dev cards' own

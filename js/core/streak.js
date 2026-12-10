@@ -9,8 +9,10 @@
 //   st = { n (the run, days played), d ('d20261102' — the last day played), b (best), f (freezes held), fn (the run length that earns the
 //          next freeze), h { day: 1 played · 2 frozen · 3 outage · 4 won back } (the last 15 days), w (a WIN IT BACK in progress:
 //          { n: the run lost, B: the break day, s: the day they came back, k: plays so far }) | null, wm ('m202611' — the month one was won back),
-//          THE LEGENDS PASS (Dec 10): t (THE TRUE RUN — streak days in a row with NO break of any kind: a day a freeze, an outage or a WIN IT BACK
-//          covered breaks it), tb (its best), tg (1 = seeded: the run before the deploy taken from the records — trueSeed) }
+//          THE LEGENDS PASS (Dec 10): t (THE TRUE RUN — streak days in a row with NO save: a day a freeze or a WIN IT BACK covered breaks it;
+//          THE SMOKE FIX (Dec 10, the owner): an OUTAGE day neither counts nor breaks it), tb (its best), tg (the SEED's marker — 1 = seeded from
+//          the streak's OWN record only (a play came first) · 2 = TRUE_PROOF: the records LOOKED UP by the server — the `me` read; until then
+//          every `me` runs the proof again) }
 import { turnDay, turnAt, DAY_TURN_H } from './week.js';
 
 export { DAY_TURN_H };
@@ -62,14 +64,17 @@ export function streakPlay(st0, day, outage = null) {
   const isOut = d => !!outage && (outage instanceof Set ? outage.has(d) : !!outage[d]);
   const ev = { first: false, frozen: [], outage: [], broke: null, offer: false, restored: null, freezes: 0, milestones: [] };
   const s = st0 && st0.d ? { n: st0.n || 1, d: st0.d, b: st0.b || st0.n || 1, f: st0.f || 0, fn: st0.fn || FREEZE.first, h: { ...(st0.h || {}) }, w: st0.w || null, wm: st0.wm || null } : null;
-  // (THE LEGENDS PASS — THE TRUE RUN: a streak from before the deploy is seeded from its OWN record first — the days its h proves played)
-  if (s) { const T = st0.tg ? { t: Number(st0.t) || 0, tb: Number(st0.tb) || 0 } : trueSeed(st0); s.t = T.t; s.tb = T.tb; s.tg = 1; }
+  // (THE LEGENDS PASS — THE TRUE RUN: a streak from before the deploy is seeded from its OWN record first — the days its h proves played.
+  //  THE SMOKE FIX: that seed is marked 1, never TRUE_PROOF — a play that comes before the first profile read no longer seals the run short: the
+  //  `me` read still looks the records up (api/profile.js) — the owner's 37 nights, Dec 10)
+  if (s) { const T = st0.tg ? { t: Number(st0.t) || 0, tb: Number(st0.tb) || 0 } : trueSeed(st0, null, outage); s.t = T.t; s.tb = T.tb; s.tg = Number(st0.tg) || 1; }
   const D = dayNum(day);
   if (!s) {
     // (FR7 FIXES B — E2: a streak with no run yet may still HOLD freezes — THE PROGRESS RESET keeps `st = { f }`, "a freeze is a reward" —
     // so a new run starts with them, capped at the hold limit; they used to vanish at the first play after the reset)
     const f = Math.max(0, Math.min(FREEZE.hold, Math.floor(Number(st0 && st0.f) || 0)));
-    const st = { n: 1, d: day, b: 1, f, fn: FREEZE.first, h: { [day]: 1 }, w: null, wm: null, t: 1, tb: Math.max(1, Number(st0 && st0.tb) || 0), tg: 1 };
+    // (a first run has nothing before it to prove: TRUE_PROOF at once — THE SMOKE FIX)
+    const st = { n: 1, d: day, b: 1, f, fn: FREEZE.first, h: { [day]: 1 }, w: null, wm: null, t: 1, tb: Math.max(1, Number(st0 && st0.tb) || 0), tg: TRUE_PROOF };
     ev.first = true;
     return { st, ev };
   }
@@ -82,8 +87,10 @@ export function streakPlay(st0, day, outage = null) {
     return finish(s, prevN, day, ev);
   }
   ev.first = true;
-  // THE TRUE RUN (THE LEGENDS PASS): the day right after the last one played → one more; ANY gap (frozen, an outage, the break) → it starts over
-  s.t = D === L + 1 ? (s.t || 0) + 1 : 1; s.tb = Math.max(s.tb || 0, s.t);
+  // THE TRUE RUN (THE LEGENDS PASS): the day right after the last one played → one more; a gap (frozen, the break) → it starts over.
+  // THE SMOKE FIX (Dec 10, the owner — overruling the pass's call): a gap made ONLY of OUTAGE days (the site's fault) neither counts nor breaks it
+  let bridged = D > L; for (let m = L + 1; m < D && bridged; m++) if (!isOut(dayOf(m))) bridged = false;
+  s.t = bridged ? (s.t || 0) + 1 : 1; s.tb = Math.max(s.tb || 0, s.t);
   // the days missed between: outage days are free, then freezes, then the break
   let brokeAt = null;
   for (let m = L + 1; m < D; m++) {
@@ -139,8 +146,12 @@ function finish(s, prevN, day, ev) {
 // ---- THE TRUE RUN (THE LEGENDS PASS, Dec 10 — the owner: THE SMOKE TUBE = a TRUE 30-night streak, GRANDFATHERED "only as far as the server's
 // records PROVE the days were unbroken"). A day is PROVEN PLAYED by the streak's own day record (h = 1 — its last 15 days) or by a record the server
 // reads for it (`proven` — a Set / array of day keys: api/_lib/true-streak.js — a counted DAILY finish in dly/, a counted match's key in pstats.m
-// reported 6 h or more into its day). A freeze, an outage, a WIN IT BACK's day or a day nobody can prove = NOT played.
+// reported 6 h or more into its day). A freeze, a WIN IT BACK's day or a day nobody can prove = NOT played. THE SMOKE FIX (Dec 10, the owner): an
+// OUTAGE day (h 3, or a day in the owner's outage list — streak/outage) is BRIDGED: it neither counts nor breaks the run.
 export const TRUE_RUN = 30;
+/** THE SMOKE FIX — the SEED's marker once the server has LOOKED THE RECORDS UP (the `me` read): a streak below it is proven again at its next read
+ *  (THE LEGENDS PASS's tg 1 could be sealed by a play before the read, or a failed look-up — the owner's 37 nights) */
+export const TRUE_PROOF = 2;
 /** the days the streak's record proves PLAYED (h = 1) ∪ proven → a Set of day numbers */
 const playedSet = (st, proven) => {
   const P = new Set();
@@ -148,17 +159,27 @@ const playedSet = (st, proven) => {
   for (const k of proven || []) P.add(dayNum(k));
   return P;
 };
-/** the days in a row ending on `D` in P */
-const runBack = (P, D) => { let n = 0; while (P.has(D - n)) n++; return n; };
+/** the OUTAGE days (bridged — THE SMOKE FIX): the record's h 3 ∪ the owner's list (a Set / an object / an array of day keys) → a Set of day numbers */
+const outageSet = (st, outage) => {
+  const O = new Set();
+  for (const [k, v] of Object.entries((st && st.h) || {})) if (v === 3) O.add(dayNum(k));
+  const keys = !outage ? [] : outage instanceof Set || Array.isArray(outage) ? [...outage] : Object.keys(outage).filter(k => outage[k]);
+  for (const k of keys) O.add(dayNum(k));
+  return O;
+};
+/** the PLAYED days in a row ending on `D` in P — an outage day between two is stepped over (neither counted nor a break) */
+const runBack = (P, D, O = null) => { let n = 0; for (let d = D; ; d--) { if (P.has(d)) n++; else if (O && O.has(d) && n > 0) continue; else break; } return n; };
 /**
  * THE TRUE RUN's seed for a streak kept before the deploy (PURE): t = the days in a row PROVEN played back from the last one (never more than the
  * run itself, n), tb = the longest run proven anywhere in the records (never more than the best, b — + a tb already kept). → { t, tb }
  */
-export function trueSeed(st, proven = null) {
+export function trueSeed(st, proven = null, outage = null) {
   if (!st || !st.d) return { t: 0, tb: Number(st && st.tb) || 0 };
-  const P = playedSet(st, proven), D = dayNum(st.d);
-  const t = Math.min(Number(st.n) || 1, Math.max(1, runBack(P, D)));
-  let long = 0; for (const d of P) if (!P.has(d - 1)) { let k = 0; while (P.has(d + k)) k++; long = Math.max(long, k); }
+  const P = playedSet(st, proven), O = outageSet(st, outage), D = dayNum(st.d);
+  const t = Math.min(Number(st.n) || 1, Math.max(1, runBack(P, D, O)));
+  // (the longest proven run anywhere — outage days stepped over, as in runBack)
+  let long = 0; { const ds = [...P].sort((a, b) => a - b); let cur = 0, prev = null;
+    for (const d of ds) { let joined = prev != null; for (let x = (prev == null ? d : prev + 1); joined && x < d; x++) if (!O.has(x)) joined = false; cur = joined ? cur + 1 : 1; prev = d; long = Math.max(long, cur); } }
   const tb = Math.max(t, Number(st.tb) || 0, Math.min(Math.max(Number(st.b) || 0, Number(st.n) || 0), long));
   return { t, tb };
 }
@@ -174,16 +195,16 @@ export function matchDays(m, maxAge = 6 * 3600_000) {
  * longer than the days h proves in a row) + — a best of TRUE_RUN or more — every day before the window back to `first`. ≤ max days, newest first.
  * → day keys
  */
-export function trueSeedNeeds(st, first, max = 60) {
-  if (!st || !st.d || st.tg) return [];
+export function trueSeedNeeds(st, first, max = 60, outage = null) {
+  if (!st || !st.d || (Number(st.tg) || 0) >= TRUE_PROOF) return [];
   // (inside the record's window — its last KEEP_DAYS days — the record is the answer: a day it doesn't show played was not; only the days before it
-  //  can be looked up)
-  const P = playedSet(st, null), D = dayNum(st.d), hRun = runBack(P, D), W = D - KEEP_DAYS + 1, out = new Set();
-  if (D - hRun < W && (Number(st.n) || 0) > hRun) for (let d = D - hRun; d > D - (Number(st.n) || 0) && out.size < max; d--) out.add(d);
-  if (Math.max(Number(st.b) || 0, Number(st.n) || 0) >= TRUE_RUN) {
-    const F = first ? dayNum(first) : D - max;
-    for (let d = W - 1; d >= F && out.size < max; d--) out.add(d);
-  }
+  //  can be looked up. THE SMOKE FIX: an outage day (the record's h 3, the owner's list) is stepped over — never a break, never looked up)
+  const P = playedSet(st, null), O = outageSet(st, outage), D = dayNum(st.d), W = D - KEEP_DAYS + 1, n = Number(st.n) || 0, out = new Set();
+  const F = first ? dayNum(first) : D - max, hRun = runBack(P, D, O);
+  let e = D; for (let k = 0; k < hRun; e--) if (P.has(e)) k++;
+  while (O.has(e)) e--;                                                // e = the first day before the record's run
+  if (e < W && n > hRun) for (let d = e, k = hRun; k < n && d >= F && out.size < max; d--) { if (O.has(d)) continue; out.add(d); k++; }
+  if (Math.max(Number(st.b) || 0, n) >= TRUE_RUN) for (let d = W - 1; d >= F && out.size < max; d--) if (!O.has(d)) out.add(d);
   return [...out].sort((a, b) => b - a).map(dayOf);
 }
 

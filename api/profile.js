@@ -32,6 +32,7 @@ import { route, send, readBody, requireUser, clientIp, ApiError } from './_lib/h
 import { ITEM, STARTER, signOf, SIGN_EMBLEMS } from '../js/core/items.js';
 import { carryOver, seedStep } from '../js/core/progress.js';
 import { provenDays } from './_lib/true-streak.js';
+import { TRUE_PROOF } from '../js/core/streak.js';
 import { ownerCounts, pctOf, bumpOwners } from './_lib/owners.js';
 import { val, ref, adminPids } from './_lib/fb.js';
 import { memberNo } from './_lib/members.js';
@@ -102,10 +103,14 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
       // THE LEGENDS PASS — THE TRUE RUN's SEED, "on the first read" (the owner: THE SMOKE TUBE is grandfathered as far as the records PROVE): a
       // streak kept before the deploy takes its true run + best from the records (api/_lib/true-streak.js) — once (st.tg); a proven 30 → UNBROKEN
       // + the tube. (A cold transaction's first pass may see null: handed back as is, never an abort — the server retries on the real value.)
-      if (stats && stats.st && stats.st.d && !stats.st.tg) {
-        const proven = await provenDays(pid, stats).catch(() => []);
+      // THE SMOKE FIX (Dec 10 — the owner's 37 nights): the marker is TRUE_PROOF (2), written only HERE, after the records were looked up — a play
+      // before this read (tg 1, its own record only) no longer seals the run short; a FAILED look-up writes nothing (the next read tries again —
+      // it was `[]` + the mark, for good); tg 1 from THE LEGENDS PASS's deploy = proven again once, at the next read (THE RE-RUN).
+      if (stats && stats.st && stats.st.d && (Number(stats.st.tg) || 0) < TRUE_PROOF) {
+        const outage = await import('./_lib/stats.js').then(m => m.outageDays()).catch(() => null);   // (daily.js's lazy read)
+        const proven = outage ? await provenDays(pid, stats, outage).catch(() => null) : null;
         let got = null;
-        await ref(`pstats/${pid}`).transaction(cur => { if (cur == null) return cur; got = seedStep(cur, proven, now, { founderOpen: fOpen }); return got ? got.next : undefined; });
+        if (proven) await ref(`pstats/${pid}`).transaction(cur => { if (cur == null) return cur; got = seedStep(cur, proven, now, { founderOpen: fOpen, outage }); return got ? got.next : undefined; });
         if (got) { await bumpOwners(got.items, false, got.ach).catch(() => {}); stats = await val(`pstats/${pid}`); }
       }
       // THE VAULT 2B — MEMBER Nº (assigned the first time a profile without one asks) + THE TWO DEV CARDS: granted to the owner's profile

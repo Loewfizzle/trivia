@@ -10,7 +10,7 @@ import { matchXp, soloXp, weeklyGoal, goalProgress, GOAL_XP, SOLO_DAY_XP } from 
 import { levelOf, rewardsBetween, rewardsUpTo } from './levels.js';
 import { SIGN_EMBLEMS } from './items.js';
 import { weekKey } from './week.js';
-import { streakDay, streakPlay, dayNum, dayOf, dayStartAt, trueSeed } from './streak.js';
+import { streakDay, streakPlay, dayNum, dayOf, dayStartAt, trueSeed, TRUE_PROOF } from './streak.js';
 import { noteMatch, noteEvent, awardAll } from './achievements.js';
 import { todaysDailies, sweptDay, dailyXp, SWEEP_XP } from './daily.js';
 import { pointsStep, weekOfDay } from './daily-points.js';
@@ -330,15 +330,18 @@ export function carryOver(s0, now, { founderOpen = false } = {}) {
 }
 
 /**
- * THE LEGENDS PASS — THE TRUE RUN's SEED outside a match (the `me` call — "on the first read"): a streak kept before the deploy (no `st.tg`) takes
- * its TRUE run + best from the records (core/streak.js#trueSeed — its own day record ∪ `proven`, the days the server looked up), then the award
- * engine (UNBROKEN → THE SMOKE TUBE at a proven 30). → { next, items, ach, seed } | null (nothing to seed).
+ * THE LEGENDS PASS — THE TRUE RUN's SEED outside a match (the `me` call — "on the first read"): a streak whose records were never LOOKED UP (st.tg
+ * below TRUE_PROOF — THE SMOKE FIX: none, or 1 = seeded from its own record by a play that came first) takes its TRUE run + best from the records
+ * (core/streak.js#trueSeed — its own day record ∪ `proven`, the days the server looked up; the owner's OUTAGE days stepped over), then the award
+ * engine (UNBROKEN → THE SMOKE TUBE at a proven 30). A run already carried since a tg-1 seed is a floor (the records only add to it); the best never
+ * drops. → { next, items, ach, seed } | null (nothing to seed).
  */
-export function seedStep(s0, proven, now, { founderOpen = false } = {}) {
+export function seedStep(s0, proven, now, { founderOpen = false, outage = null } = {}) {
   const st = s0 && s0.st;
-  if (!st || !st.d || st.tg) return null;
-  const seed = trueSeed(st, proven);
-  const next = { ...s0, st: { ...st, t: seed.t, tb: seed.tb, tg: 1 } };
+  if (!st || !st.d || (Number(st.tg) || 0) >= TRUE_PROOF) return null;
+  const seed = trueSeed(st, proven, outage);
+  const t = st.tg ? Math.max(seed.t, Math.min(Number(st.t) || 0, Number(st.n) || 0)) : seed.t, tb = Math.max(seed.tb, t, Number(st.tb) || 0);
+  const next = { ...s0, st: { ...st, t, tb, tg: TRUE_PROOF } };
   const aw = awardAll(next, now, { founderOpen });
   return { next, items: aw.items, ach: aw.ach, seed };
 }
