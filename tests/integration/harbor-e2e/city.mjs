@@ -155,7 +155,10 @@ async function panelSection() {
   await chip('SNOW');
   const c0 = await ev(O.page, 'window.__district.remote().debug()');
   await closeSheet(O.page); await sleep(600);
-  await reopen(O.page);
+  // (THE NO-RED PASS — the cloud's red on d0a4e625, "ran out +1": the ☰ menu's open + its settle STILL outran the 5-s countdown on the cloud.
+  //  The reopen here goes through the panel's own open() — the SAME code the ☰ ADMIN row calls, where the cancel lives (remote-panel.js#open)
+  //  — so the case is set up inside the countdown on any machine; the ☰ route itself is this group's other reopens. The check unchanged)
+  await ev(O.page, 'window.__district.remote().open()'); await sheetUp(O.page);
   { const d = await ev(O.page, 'window.__district.remote().debug()'); await sleep(5600);
     const wx = (await flags(O.page)).wx, inside = d.cdCancels === c0.cdCancels + 1 && d.cdFired === c0.cdFired;
     ok(inside && !d.countdown && d.queued && d.pend.wx === 'snow' && wx === 'rain', `THE DELAY: reopening INSIDE the countdown cancels it (cancels +${d.cdCancels - c0.cdCancels}, ran out +${d.cdFired - c0.cdFired}; now ${JSON.stringify(d.countdown)}), SNOW still QUEUED, the city still rain after 5 s (${wx})`); }
