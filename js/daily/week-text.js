@@ -18,15 +18,17 @@ export const WEEK_RULES = Object.freeze([
   'A tie goes to whoever got there first.',
   'Each daily’s weekly board = your *average of your best 5 days* (3 days to be ranked).',
 ]);
+/** GLOW WORDS DAILY A — THE PAIR SCHEDULE's line (shown only while the pair is live: `today`'s `pair`) */
+export const PAIR_RULE = '*GLOW WORDS* and *COAST CLEAR* share a day (Tue · Thu · Sat and Mon · Wed · Fri · Sun): each one’s board = your *average of your best 3 days* (2 days to be ranked).';
 export const KEY_LINE = 'If you lose this account, your points, crowns, cards and streak are gone for good.';
 export const SAFE_LINE = 'YOUR ACCOUNT IS SAFE WITH A PASSKEY — KEEP YOUR KEY TOO.';
 export const ordOf = n => { const t = n % 100; return `${n}${t >= 11 && t <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`; };
 /** YOUR place on a closed row (PURE) — under 3 days of that daily: how many of the 3 */
-export const youLine = mine => (!mine ? 'NOT PLAYED' : mine.rank ? `YOU ${ordOf(mine.rank)}` : mine.dn ? `YOU ${ofDays(mine.dn)}` : 'NOT PLAYED');
-export const ofDays = n => `${n} OF 3 DAYS`;
+export const youLine = mine => (!mine ? 'NOT PLAYED' : mine.rank ? `YOU ${ordOf(mine.rank)}` : mine.dn ? `YOU ${ofDays(mine.dn, mine.of)}` : 'NOT PLAYED');
+export const ofDays = (n, of = 3) => `${n} OF ${of || 3} DAYS`;
 const clock = s => { const t = Math.round(s), m = Math.floor(t / 60); return `${m}:${String(t % 60).padStart(2, '0')}`; };
 const one = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1));
 /** a daily's average in its own measure (PURE): guesses · a time · lanes · floors */
-export const avgValue = (id, v) => (id === 'password' ? `${one(v)} GUESSES` : id === 'coastclear' || id === 'drop' ? clock(v) : id === 'jaywalk' ? `${one(v)} LANES` : `${one(v)} FLOORS`);
+export const avgValue = (id, v) => (id === 'password' ? `${one(v)} GUESSES` : id === 'coastclear' || id === 'drop' ? clock(v) : id === 'jaywalk' ? `${one(v)} LANES` : id === 'glow' ? `${one(v)} POINTS` : `${one(v)} FLOORS`);
 /** a row's line: "AVG 1:42 · 4 DAYS" */
 export const avgLine = (id, r) => `AVG ${avgValue(id, r.v)} · ${r.dn} DAYS`;

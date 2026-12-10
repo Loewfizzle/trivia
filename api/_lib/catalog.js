@@ -90,6 +90,10 @@ export const ITEM_ROWS = [
   C('card-safecracker', 'SAFECRACKER', 'rare', '#070a1c', '#ffd27a', '#ff4fd8', 'Both doors in six. The vault was never locked to you.'),
   // CC2 — COAST CLEAR's card (Grok's speedboat — the art assets/vault/cc/, the motion js/fx/cc-cards.js): a clear with zero spots at or under GHOST_S
   C('card-ghost-run', 'GHOST RUN', 'rare', '#07081c', '#5fe1ff', '#ff6fd8', 'Not one light found you. Across in under fifty seconds.'),
+  // GLOW WORDS DAILY A — ITS TWO CARDS (the flags from the SERVER's judge of a run — api/_lib/glow-run.js#scoreRun `f`; the art + THE CARD LAB rows: DAILY B).
+  // Never awarded while GLOW WORDS is OFF (its row `on: false` — no run can be judged), and a collection shows only what its player owns
+  C('card-longword', 'THE LONG WORD', 'rare', '#06120a', '#c8ffb0', '#9cff7a', 'Eight letters, one swipe. The whole shop lit up.'),
+  C('card-forty', 'FORTY', 'epic', '#050d08', '#e9ffd9', '#5dff9e', 'Forty words in eighty seconds. Every tube on the wall.'),
   // PD-5B — PRISM DROP's three cards (DRAWN IN CODE — js/fx/pd-cards.js, the night's neon): unlocked by the achievements below
   C('card-first-ko', 'FIRST KO', 'common', '#05070d', '#bff6ff', '#2be4f0', 'You sent the rows. They went down.'),
   C('card-perfect-clear', 'PERFECT CLEAR', 'rare', '#05050c', '#eef6ff', '#b46bff', 'Not one block left standing.'),
@@ -292,6 +296,8 @@ export const ACH_ROWS = [
   // ZERO spots at or under GHOST_S (50 s on the score's clock ≈ the best ~10 % of clean runs — scripts/sim-coastclear.mjs). Dormant until THE SWITCH-OVER.
   A('lighthouse', 'LIGHTHOUSE', 'coastclear', 'emb-lighthouse', 'Cleared a COAST CLEAR run.', (s, p) => !!(p.gf && p.gf['coastclear-clear']), { game: 'coastclear', dormant: 'dailies' }),
   A('ghost-run', 'GHOST RUN', 'coastclear', 'card-ghost-run', 'COAST CLEAR with no light finding you, in 50 seconds or less.', (s, p) => !!(p.gf && p.gf['coastclear-ghost']), { game: 'coastclear', dormant: 'dailies' }),
+  A('the-long-word', 'THE LONG WORD', 'glow', 'card-longword', 'A word of eight letters or more in GLOW WORDS.', (s, p) => !!(p.gf && p.gf['glow-long']), { game: 'glow', dormant: 'dailies' }),
+  A('forty', 'FORTY', 'glow', 'card-forty', 'Forty words in one GLOW WORDS run.', (s, p) => !!(p.gf && p.gf['glow-forty']), { game: 'glow', dormant: 'dailies' }),
 ];
 
 export const LEVEL_REWARD_ROWS = [

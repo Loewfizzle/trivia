@@ -263,6 +263,9 @@ export const CREDITS = [
   { group: 'THE TYPE', title: 'Orbitron', by: 'Matt McInerney', licence: 'SIL Open Font License 1.1', link: 'https://fonts.google.com/specimen/Orbitron' },
   { group: 'THE TYPE', title: 'Chakra Petch', by: 'Cadson Demak', licence: 'SIL Open Font License 1.1', link: 'https://fonts.google.com/specimen/Chakra+Petch' },
   { group: 'THE TYPE', title: 'JetBrains Mono', by: 'JetBrains', licence: 'SIL Open Font License 1.1', link: 'https://fonts.google.com/specimen/JetBrains+Mono' },
+  // GLOW WORDS DAILY A — the word list (api/_lib/glow-words.js, built by scripts/glow-words.mjs from npm wordlist-english). Hidden with its daily
+  //  (`game` + isPlayable): DAILY B shows it when GLOW WORDS goes live (a DAILIES row is never `playable` — the filter must learn a live daily)
+  { game: 'glow', group: 'GLOW WORDS', title: 'The word list — SCOWL (Spell Checker Oriented Word Lists), sizes 10–50, American', by: 'Kevin Atkinson et al. (wordlist.aspell.net), via wordlist-english by Jackson Ray Hamilton — minus a blocklist', licence: 'Copyright 2000–2016 by Kevin Atkinson; use, copy, modify, distribute and sell permitted with this notice (the SCOWL copyright + permission notice; Moby Words II: public domain)', link: 'http://wordlist.aspell.net/' },
 ];
 
 let sheet = null;

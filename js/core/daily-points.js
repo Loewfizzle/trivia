@@ -97,6 +97,16 @@ function freefallPoints(score) {
   return Math.min(POINTS_MAX - 1, Math.floor(POINTS_FLOOR + (POINTS_MAX - POINTS_FLOOR) * Math.pow(floors / FF_TOP, 0.6)));
 }
 
+// ---- GLOW WORDS (DAILY A — score = points × 1e7 + words × 1e4 + the day's CAP: js/games/glow/rules.js#glowScore): RELATIVE TO THE DAY's GRID —
+//   FLOOR + 90 × min(1, points / CAP)^0.6, CAP = 30 % of the grid's possible points (= 100) — docs/glow.md "THE POINTS CURVE"
+function glowPoints(score) {
+  const s = Number(score);
+  if (!Number.isFinite(s) || s < 0) return null;
+  const p = Math.floor(s / 1e7), cap = Math.floor(s % 1e4) || 1;
+  if (p >= cap) return POINTS_MAX;
+  return Math.min(POINTS_MAX - 1, Math.floor(POINTS_FLOOR + (POINTS_MAX - POINTS_FLOOR) * Math.pow(p / cap, 0.6)));
+}
+
 /** THE TABLE — a row per daily: its score → points (+ the row's own best / worst / lost, for the docs + the tests) */
 export const POINTS = Object.freeze({
   password: { of: passwordPoints, best: 2, worstWin: 12, lost: 206, label: 'both doors in 2 · both in 12 · locked out at the first door' },
@@ -105,6 +115,7 @@ export const POINTS = Object.freeze({
   jaywalk: { of: jaywalkPoints, best: 30099999 - 17000, worstWin: 5099999 - 3000, lost: 99999, label: '300 lanes · 50 · none', high: true },
   highrise: { of: highrisePoints, best: 200e8 + 200e5 + 99999 - 12000, worstWin: 50e8 + 99999 - 3000, lost: 99999, label: '200 floors (200+ = the top) · 50 floors · none', high: true },
   freefall: { of: freefallPoints, best: 200e5 + 99999 - 4000, worstWin: 50e5 + 99999 - 3000, lost: 99999, label: '200 floors (180+ = the top) · 50 floors · none', high: true },
+  glow: { of: glowPoints, best: 40e7 + 30e4 + 32, worstWin: 8e7 + 6e4 + 32, lost: 32, label: '40 of a 32-point cap · 8 of it · no word', high: true },
 });
 /** the dailies with a points row (the boards' list — DAILIES' order) */
 export const POINT_DAILIES = DAILIES.map(d => d.id).filter(id => POINTS[id]);

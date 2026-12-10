@@ -12,6 +12,7 @@
 //   progress/champion: { pid, pub: { id, week, pts, at }, log: { [wk]: pid } }   (pub = the ONLY public part — a BOARD id, never a pid: database.rules.json;
 //     log = THE CROWN COUNT's ledger, server-only: every week's winner, so a player's crowns = the weeks with their name — never counted twice)
 import { weekOfDay } from './daily-points.js';
+import { DAILIES } from '../config.js';
 import { BEST_RULES } from './daily-best.js';
 import { turnDay } from './week.js';
 
@@ -39,16 +40,29 @@ export const RANK_DAYS = 3;
 export const MEASURE = Object.freeze({
   password: s => (s < 100 ? s : s < 200 ? 13 : 14), coastclear: s => (s >= 10000 ? 1200 : Math.min(900, s)), drop: s => Math.floor(s / 1000) / 10,
   jaywalk: s => Math.floor(s / 1e5), highrise: s => Math.floor(s / 1e8), freefall: s => Math.floor(s / 1e5),
+  glow: s => Math.floor(s / 1e7),   // (GLOW WORDS DAILY A — its POINTS: js/games/glow/rules.js#glowScore)
 });
-const sorted5 = (game, list) => [...list].sort((a, b) => (weekBetter(game, a.s, b.s) ? -1 : weekBetter(game, b.s, a.s) ? 1 : 0)).slice(0, BEST_DAYS).map(x => MEASURE[game](Number(x.s)));
-/** one player's days of one daily ({ [day]: { s, at } }) → { v: the average of the best 5 days, n: the days played, at: when that average was reached } |
- *  null (none) — a day outside the best 5 changes nothing but n */
-export function avgOf(game, days) {
+// ---- THE PAIR's WEEKLY RULE (GLOW WORDS DAILY A — the owner, Dec 8): GLOW WORDS + COAST CLEAR share one slot (THE PAIR SCHEDULE — 3 or 4 days a week
+//      each), so each averages its BEST 3 days, ranked from 2 days played; every other daily keeps 5 / 3. COAST CLEAR's turns from PAIR_FROM — the first
+//      week (its Monday on or after GLOW WORDS' go-live: its row's `liveFrom`) — every week before it keeps 5 / 3, exactly as it was. No go-live yet = none.
+export const PAIR_DAYS = Object.freeze({ best: 3, rank: 2 });
+const weekOnOrAfter = day => { const wk = weekOfDay(day); return wk.slice(1) === day.slice(1) ? wk : weekBack(wk, -1); };
+export const pairFrom = (row = DAILIES.find(d => d.id === 'glow')) => (row && /^d\d{8}$/.test(String(row.liveFrom || '')) ? weekOnOrAfter(String(row.liveFrom)) : null);
+export const PAIR_FROM = pairFrom();
+/** one daily's week rule → { best: the days averaged, rank: the days to be ranked } */
+export function weekRule(game, wk, from = PAIR_FROM) {
+  if (game === 'glow' || (game === 'coastclear' && from && String(wk) >= from)) return PAIR_DAYS;
+  return { best: BEST_DAYS, rank: RANK_DAYS };
+}
+const sortedBest = (game, list, n) => [...list].sort((a, b) => (weekBetter(game, a.s, b.s) ? -1 : weekBetter(game, b.s, a.s) ? 1 : 0)).slice(0, n).map(x => MEASURE[game](Number(x.s)));
+/** one player's days of one daily ({ [day]: { s, at } }) → { v: the average of the best `n` days (weekRule — 5, the pair's 3), n: the days played, at:
+ *  when that average was reached } | null (none) — a day outside the best ones changes nothing but n */
+export function avgOf(game, days, best = BEST_DAYS) {
   const list = Object.values(days || {}).filter(x => x && num(x.s) != null);
   if (!MEASURE[game] || !list.length) return null;
-  const best = sorted5(game, list), sig = best.join(), v = best.reduce((a, x) => a + x, 0) / best.length;
+  const top = sortedBest(game, list, best), sig = top.join(), v = top.reduce((a, x) => a + x, 0) / top.length;
   let at = 0;
-  for (const T of [...new Set(list.map(x => Number(x.at) || 0))].sort((a, b) => a - b)) { at = T; if (sorted5(game, list.filter(x => (Number(x.at) || 0) <= T)).join() === sig) break; }
+  for (const T of [...new Set(list.map(x => Number(x.at) || 0))].sort((a, b) => a - b)) { at = T; if (sortedBest(game, list.filter(x => (Number(x.at) || 0) <= T), best).join() === sig) break; }
   return { v, n: list.length, at };
 }
 /** the days of one daily out of a player's week (a result from before the days were kept = the week's best, on its own day) */
@@ -178,9 +192,10 @@ export function avgRows(game, node, { out = new Set(), keep = null, wk = BEST_FR
   const R = BEST_RULES[game];
   if (!R || !MEASURE[game]) return [];
   const sign = R.better === 'low' ? 1 : -1;
-  const all = Object.entries(node || {}).filter(([k]) => k === keep || !out.has(k)).map(([k, x]) => ({ k, ...(avgOf(game, daysOf({ ds: x && x.d ? { [game]: x.d } : null, b: { [game]: x } }, game, wk)) || { n: 0 }) })).filter(r => r.n > 0);
-  const by = (a, b) => sign * (a.v - b.v) || byAt(a, b), ranked = all.filter(r => r.n >= RANK_DAYS).sort(by);
-  return [...ranked.map((r, i) => ({ ...r, rank: i + 1 })), ...all.filter(r => r.n < RANK_DAYS).sort((a, b) => b.n - a.n || by(a, b)).map(r => ({ ...r, rank: null }))];
+  const RL = weekRule(game, wk), of = RL.rank !== RANK_DAYS ? { of: RL.rank } : {};   // (GLOW WORDS DAILY A — THE PAIR's 3 / 2: `of` = the days to be ranked)
+  const all = Object.entries(node || {}).filter(([k]) => k === keep || !out.has(k)).map(([k, x]) => ({ k, ...(avgOf(game, daysOf({ ds: x && x.d ? { [game]: x.d } : null, b: { [game]: x } }, game, wk), RL.best) || { n: 0 }) })).filter(r => r.n > 0);
+  const by = (a, b) => sign * (a.v - b.v) || byAt(a, b), ranked = all.filter(r => r.n >= RL.rank).sort(by);
+  return [...ranked.map((r, i) => ({ ...r, rank: i + 1 })), ...all.filter(r => r.n < RL.rank).sort((a, b) => b.n - a.n || by(a, b)).map(r => ({ ...r, rank: null, ...of }))];
 }
 /** a daily's week rows by the week's own rule */
 export const dailyRows = (game, node, wk, o = {}) => (wk < BEST_FROM ? bestRows(game, node, o) : avgRows(game, node, { ...o, wk }));

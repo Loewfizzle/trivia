@@ -33,7 +33,7 @@ test('the three daily cartridges say `runBoard` (api/daily.js names no game) —
   const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
   for (const g of DAILY_RUN_GAMES) assert.match(read(`../api/_lib/${g}-daily.js`), /\n  runBoard: true,/, g);
   assert.doesNotMatch(read('../api/daily.js'), /freefall|highrise-solo|jaywalk-solo/i);
-  assert.match(read('../api/daily.js'), /if \(!closed \|\| closed\.bad \|\| !cart\.runBoard\) return null;/);
+  assert.match(read('../api/daily.js'), /if \(!closed \|\| closed\.bad \|\| \(!cart\.runBoard && !closed\.hh\)\) return null;/, '(GLOW WORDS DAILY A: a held try reaches the HELD LIST without a board)');
 });
 
 const h = (v, i = 0, at = NOW - 60_000) => ({ ...dailyRun('freefall', ff(v)), id: `freefall_${DAY}_${i}`, gid: 'freefall', at });

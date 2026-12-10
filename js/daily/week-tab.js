@@ -60,7 +60,7 @@ export function createWeek(env) {
   // ---- the rows
   const rankEl = r => (r.rank == null ? h('span.lb-rank.is-none', { 'aria-hidden': 'true' }, '–') : h('span.lb-rank', rankMedal(r.rank, { size: 32 }) || ordOf(r.rank)));
   /** a daily row's result: the average + its days · under 3 days: how many of the 3 · (a week before the averages: the week's best) */
-  const dailyLine = (id, r, cls) => (r.v == null ? env.resultEl(id, r.s, r.e, cls) : h(`span.${cls || 'lb-score.dy-cscore'}`, r.rank == null ? ofDays(r.dn) : cls ? `AVG ${avgValue(id, r.v)}` : avgLine(id, r)));
+  const dailyLine = (id, r, cls) => (r.v == null ? env.resultEl(id, r.s, r.e, cls) : h(`span.${cls || 'lb-score.dy-cscore'}`, r.rank == null ? ofDays(r.dn, r.of) : cls ? `AVG ${avgValue(id, r.v)}` : avgLine(id, r)));
   /** one slim-card row: the place left, the card, `line` under it at its right end */
   function rowEl(r, line, cls = '') {
     const target = r.pid ? { pid: r.pid, row: { n: r.name } } : r.me && !r.id ? { pid: env.me().pid } : { id: r.id, dg: 'week', row: r };

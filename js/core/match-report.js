@@ -471,6 +471,8 @@ export const FF_FEATS = Object.freeze({ reachedHarbor: 'harbor', terminal: 'term
 export const FF_HOLD = Object.freeze({ bestRun: 40, from: 100, rate: 0.3 });
 export const ffTooPerfect = r => !!r && (num(r.br) >= FF_HOLD.bestRun || (num(r.f) >= FF_HOLD.from && num(r.b) / num(r.f) < FF_HOLD.rate));
 /** GO-LIVE — THE HELD LIST's words: which line a held run crossed (the /admin row says it) */
+/** GLOW WORDS (DAILY A — api/_lib/glow-run.js#HOLD): why a run was held, for /admin's HELD LIST */
+export const glowHoldWhy = r => (r.hy === 'total' ? `${Math.floor(num(r.hm))} WORDS IN 80 S` : r.hy === 'rate' ? `${Math.floor(num(r.hm))} WORDS IN 15 S` : r.hy === 'swipe' ? `${Math.floor(num(r.hm))} SWIPES FASTER THAN A THUMB` : 'HELD');
 export const ffHoldWhy = r => (num(r.br) >= FF_HOLD.bestRun ? `NO BOUNCE FOR ${Math.floor(num(r.br))} FLOORS (THE LINE: ${FF_HOLD.bestRun})`
   : `${(num(r.b) / Math.max(1, num(r.f))).toFixed(2)} BOUNCES A FLOOR OVER ${Math.floor(num(r.f))} FLOORS (THE LINE: UNDER ${FF_HOLD.rate} FROM ${FF_HOLD.from})`);
 /** GO-LIVE — a held run's /admin row (ffheld/{id} — api/_lib/held.js): who, the run's numbers, why, the feats its replay earned (PURE) */
@@ -484,6 +486,7 @@ export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ 
   ...(r.g === 'highrise' ? { bd: r.board || 'highrise-solo', bv: towerScore(r.f, r.p, r.k), p: Math.floor(num(r.p)), ms: Math.floor(num(r.ms)), hy: String(r.hy || ''), hn: Math.floor(num(r.hn)), hm: Math.floor(num(r.hm)), why: hrHoldWhy(r), ...(r.board === 'highrise-daily' ? { dy: 1 } : {}) }
     : r.g === 'jaywalk' ? { bd: r.board || 'jaywalk-solo', hw: Math.floor(num(r.hw)), hm: Math.floor(num(r.hm)), hmd: Math.floor(num(r.hmd)), why: jwHoldWhy({ w: num(r.hw), m: num(r.hm), md: num(r.hmd), far: !!r.hf, l: Math.floor(num(r.f)) }) }
     : r.g === 'sideways' ? { bd: r.board || SW_BOARD, p: Math.floor(num(r.p)), why: swHoldWhy({ c: num(r.f), p: num(r.p) }) }   // (SIDEWAYS P4A: `f` = its CORNERS)
+    : r.g === 'glow' ? { bd: 'glow-daily', dy: 1, nw: Math.floor(num(r.n)), hy: String(r.hy || ''), hm: Math.floor(num(r.hm)), why: glowHoldWhy(r) }   // (GLOW WORDS DAILY A: `f` = its POINTS — a daily: no board, a RELEASE writes none)
     : { b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), why: ffHoldWhy(r), ...(r.board === 'freefall-daily' ? { bd: 'freefall-daily', dy: 1 } : {}) }) });   // (FREEFALL DAILY A: a held DAILY try — its board is no board: a RELEASE writes none)
 // SIDEWAYS (P4A — FREEFALL's rule: the CORNERS of a run the SERVER replayed itself — `game.sv`, api/_lib/sideways.js#sidewaysSolo — → rec
 // 'sideways-v7' (P6 — a `both` board: the solo lane keeps the id) + THE AVERAGE; a refused run (`bad`) is named in `rejected`, earns nothing).

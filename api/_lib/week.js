@@ -137,7 +137,7 @@ export async function weekView({ pid, now = Date.now(), games = [] }) {
   const pub = {};
   const idOf = k => { const f = faces[k]; if (!f) return null; pub[f.id] = { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g, ...(f.cw ? { cw: f.cw } : {}) }; return f.id; };
   // (THE RACE's points · a daily's average + its days, from w20261130 · the week's best before)
-  const num = r => (r.t != null ? { t: r.t } : r.v != null ? { v: Math.round(r.v * 100) / 100, dn: r.n } : { s: r.s, ...(r.e ? { e: r.e } : {}) });
+  const num = r => (r.t != null ? { t: r.t } : r.v != null ? { v: Math.round(r.v * 100) / 100, dn: r.n, ...(r.of ? { of: r.of } : {}) } : { s: r.s, ...(r.e ? { e: r.e } : {}) });   // (`of`: THE PAIR's days to be ranked — weekly.js#weekRule)
   const face = r => { const id = idOf(r.k); return { ...(id ? { id } : {}), ...(r.rank != null ? { rank: r.rank } : {}), ...num(r), ...(r.k === pid ? { me: 1 } : {}), ...(friendsOf.has(r.k) && r.k !== pid ? { f: 1 } : {}) }; };
   // (a hidden profile — the boards' opt-out — takes no place: THE BOARD's own rule; the viewer's own row always stays)
   const cut = rows0 => {

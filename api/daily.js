@@ -52,7 +52,7 @@ import { ref, val, adminPids, emulated } from './_lib/fb.js';
 import { pidOf } from './_lib/profiles.js';
 import { bumpOwners } from './_lib/owners.js';
 import { callBudget } from './_lib/budget.js';
-import { dailySeed, openDailies, pickDay, liveFor } from './_lib/dailies.js';
+import { dailySeed, openDailies, pickDay, liveFor, pairLiveOn } from './_lib/dailies.js';
 import { roomStarted, midDaily, roomGameProof } from './_lib/daily-room.js';
 import { closeDays, recloseDay, sweepRuns } from './_lib/daily-close.js';
 import { dailyOf, bucketOf, standing, todayView, todaysDailies, dailyRow, BAND_MIN } from '../js/core/daily.js';
@@ -191,6 +191,8 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
         if (s0 && r0 == null) { day = asked; startedAt = s0; }
       }
       const base = `dly/${cart.id}/${day}`;
+      // (GLOW WORDS DAILY A — THE PAIR SCHEDULE: a paired daily on a day that isn't its own is not in the day's set — no start, nothing written)
+      if (!liveFor(day).includes(cart.id)) throw new ApiError(404, 'no_daily', 'That daily isn’t on today.');
       // THE 4 AM PICKER: the day's set fixed for EVERY live daily on its first start (lazy, idempotent — a memo per warm function)
       const picked = pickDay(day, now).catch(() => null);
       // DFIX2 — THE DAY'S CLOSE (PENTHOUSE for yesterday's final finishers): lazy too, a memo per warm function (never on a move)
@@ -397,13 +399,13 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
     }
     case 'today': {
       const day = today;
-      const games = todaysDailies();
+      const games = liveFor(day);   // (GLOW WORDS DAILY A — the DAY's set: THE PAIR SCHEDULE's other daily is not on today's list)
       // the list for the DAILY screen (DM2 — TODAY's rows, the SCORES sections, the dock badge): the LIVE dailies, in order — answered WITHOUT a
       // profile too (a new phone still sees the dock button; THE GO-LIVE SWITCH off → an empty list → no button)
       const dailies = games.map(id => { const r = dailyRow(id) || {}, c = dailyOf(id) || {}; return { id, name: r.name || c.name, order: r.order ?? 99, ticket: r.ticket || id, lesson: !!r.lesson, better: c.better || 'high', hook: r.hook || r.tag || '', ...(c.tries ? { tries: c.tries } : {}) }; });
       const pid = await pidOf(uid);
       // DFIX2 — THE DAY'S CLOSE runs from `today` too (the title's first call of the day): a memo per warm function
-      const closing = closeDays({ games, now }).then(() => sweepRuns({ games, now, settle: settleRun })).then(() => crownWeek({ now })).catch(() => null);   // (THIS WEEK — Monday 4 am: last week's CHAMPION, after the runs that can't come back are scored)
+      const closing = closeDays({ games: todaysDailies(), now }).then(() => sweepRuns({ games: todaysDailies(), now, settle: settleRun }))   /* (every registered daily: yesterday's other half of THE PAIR closes too) */.then(() => crownWeek({ now })).catch(() => null);   // (THIS WEEK — Monday 4 am: last week's CHAMPION, after the runs that can't come back are scored)
       sweepShares({ now }).catch(() => null);   // (CITY E: the share cards past 7 days — THE DAY'S CLOSE's sweep, no idle poll)
       compactResults({ now }).catch(() => null);   // (CITY G: results/ past 14 days compacted — js/core/results-compact.js — once a day, never waited on)
       sweepRoomsIfDue(now).catch(() => null);   // (THE FIX PASS — S2: the stale rooms swept on the server, at most hourly — never waited on)
@@ -499,7 +501,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
       for (const g of games) { const b = bestView(db[g], day); if (b.best) best[g] = b; }
       await closing;
       const champ = await weekLib().then(m => m.championPub(now)).catch(() => null);   // (THE CHAMPION LOOK: the record rides on the dock's own call)
-      return { day, dailies, ...(champ ? { champ } : {}), best, ...(Object.keys(triesOut).length ? { tries: triesOut } : {}), mine: mineScores, gated, started, startedDay, stand, place: placeOf, ...(Object.keys(extraMine).length ? { extra: extraMine } : {}), ...(Object.keys(rfOf).length ? { rf: rfOf } : {}), ...(Object.keys(progOf).length ? { prog: progOf } : {}), ...(Object.keys(checked).length ? { checked } : {}), lessons: ls || {}, friends, table: pids, ...(Object.keys(jt).length ? { jt } : {}), ...(body.share ? { share: shareOf } : {}),
+      return { day, dailies, ...(champ ? { champ } : {}), ...(pairLiveOn(day) ? { pair: 1 } : {}), best, ...(Object.keys(triesOut).length ? { tries: triesOut } : {}), mine: mineScores, gated, started, startedDay, stand, place: placeOf, ...(Object.keys(extraMine).length ? { extra: extraMine } : {}), ...(Object.keys(rfOf).length ? { rf: rfOf } : {}), ...(Object.keys(progOf).length ? { prog: progOf } : {}), ...(Object.keys(checked).length ? { checked } : {}), lessons: ls || {}, friends, table: pids, ...(Object.keys(jt).length ? { jt } : {}), ...(body.share ? { share: shareOf } : {}),
         ...(countsOn(createdAt, day) ? {} : { countsFrom: dayStartAt(dayOf(dayNum(day) + 1)) }) };
     }
     case 'every': {
@@ -507,7 +509,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
       // finishers as public slim-card faces (the board id, the username — never a pid), each with its PLACE; the scores (+ COAST CLEAR's spots)
       // only once YOU have finished that daily (the YOUR TABLE rule); your friends marked; your own row when below them; `all` = up to TOP_KEEP
       const pid = await (early ? early.pid : mine(uid)), day = today;
-      const games = todaysDailies().filter(g => !body.game || g === body.game);
+      const games = liveFor(today).filter(g => !body.game || g === body.game);   // (GLOW WORDS DAILY A: the day's set — THE PAIR SCHEDULE)
       // (CITY D: the friends list + the profile's age beside the dailies' reads, never before them)
       const fP = Promise.all([val(`pfr/${pid}`), createdAtOf(pid)]), lbP = early ? early.lb : import('./_lib/lb.js');
       fP.catch(() => {});
@@ -653,7 +655,8 @@ const bestBits = f => (f && f.best ? { best: f.best, newBest: !!f.newBest, first
  * HELD LIST and waits for its RELEASE (releaseDay credits it then). Never XP, the streak or the daily's own numbers. Never fails the caller.
  */
 async function creditTry({ pid, cart, day, now, closed }) {
-  if (!closed || closed.bad || !cart.runBoard) return null;
+  // (GLOW WORDS DAILY A: a HELD try reaches /admin's HELD LIST even for a daily with no per-run board — only the board's credit needs `runBoard`)
+  if (!closed || closed.bad || (!cart.runBoard && !closed.hh)) return null;
   const { creditRun, dayCounts } = await boardLib();
   if (!(await dayCounts(pid, cart.id, day))) return null;
   // (Nov 28 — THE HELD TRIES: a HELD try (THE HOLD) goes on /admin's HELD LIST — its own row (once a try: a resend finds it); nothing on a board

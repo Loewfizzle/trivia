@@ -71,6 +71,12 @@ export function goLiveDay({ row, switchOn, sched, onDay, firstDay, today }) {
   for (const d of [onDay, firstDay]) if (ok(d) && String(d) <= String(today)) return String(d);
   return String(today);
 }
+/** GLOW WORDS DAILY A — THE PAIR SCHEDULE (the owner, Dec 8; PURE): a row's `days` = the weekdays it is in the set (0 = Sunday … 6 — the streak day
+ *  key's own calendar date: THE ONE DAY LINE, 4 am Eastern). COAST CLEAR [0, 1, 3, 5] · GLOW WORDS [2, 4, 6] — ONE slot, so the day's count never
+ *  changes. Honoured ONLY while THE PAIR is live (every row with `days` in the set by its own go-live — api/_lib/dailies.js#pairLiveOn); until then
+ *  `days` changes nothing. */
+export const weekdayOf = day => new Date(Date.UTC(+String(day).slice(1, 5), +String(day).slice(5, 7) - 1, +String(day).slice(7, 9))).getUTCDay();
+export const onItsDay = (row, day, pairLive) => !pairLive || !row || !Array.isArray(row.days) || row.days.includes(weekdayOf(day));
 /** the next 4 am turn's day key (the day a GO LIVE AT THE NEXT 4 AM opens on) — from any time of today (never today itself) */
 export const nextLiveDay = now => dayOf(dayNum(streakDay(now)) + 1);
 

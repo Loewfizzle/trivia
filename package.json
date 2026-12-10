@@ -13,5 +13,8 @@
   "dependencies": {
     "@simplewebauthn/server": "13.3.3",
     "firebase-admin": "^13.4.0"
+  },
+  "devDependencies": {
+    "wordlist-english": "^1.2.1"
   }
 }

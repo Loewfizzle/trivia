@@ -26,7 +26,8 @@ test('THE RECOLOUR — the owner\'s inks (night · day); THE PASSWORD unchanged;
 });
 
 test('THE RECOLOUR — the five tickets told apart: every pair of inks far apart, night AND day (THE NIGHT PAIR: THE PASSWORD pink vs JAYWALK red)', () => {
-  const keys = DAILIES.map(d => d.ticket);
+  const keys = DAILIES.map(d => d.ticket).filter(k => k !== 'glow');   // (GLOW WORDS DAILY A — the owner: THE PAIR shares COAST CLEAR's green; never both on one day)
+  assert.deepEqual(TICKET_INK.glow, TICKET_INK.coastclear);
   assert.equal(new Set(keys).size, 6);   // (+ FREEFALL's: ORANGE by night · AMBER by day — FREEFALL DAILY B: no pair held open any more)
   for (const look of ['night', 'day']) for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
     const d = dist(inkOf(keys[i], look), inkOf(keys[j], look));

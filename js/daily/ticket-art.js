@@ -51,6 +51,7 @@ export const TICKET_INK = {
   drop: { night: '#a77bff', day: '#6a3fd0' },
   jaywalk: { night: '#ff4058', day: '#d01f35' },
   highrise: { night: '#4fd6ff', day: '#007f9e' },
+  glow: { night: '#9cff7a', day: '#2e9a2a' },   // (GLOW WORDS DAILY A — the owner: the pair shares COAST CLEAR's green)
   freefall: { night: '#ffa53a', day: '#c46c00' },   // (FREEFALL DAILY B — the dailies chat, Nov 28: ORANGE by night, AMBER by day — never yellow: mustard on the cream, and the gold NEW DAILY BEST sits on it)
 };
 export const inkOf = (key, look = 'night') => { const k = TICKET_INK[key]; return k ? (look === 'day' ? k.day : k.night) : look === 'day' ? '#2f86ff' : '#ff6fc8'; };

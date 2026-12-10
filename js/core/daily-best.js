@@ -27,6 +27,7 @@ export const BEST_RULES = Object.freeze({
   jaywalk: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most lanes (the earlier tick on a tie)' }),
   highrise: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most floors (perfects, then the earlier tick on a tie)' }),
   freefall: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most floors (the earlier tick on a tie)' }),   // (FREEFALL DAILY A — legs.js#ffScore)
+  glow: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most points (then the most words)' }),   // (GLOW WORDS DAILY A — js/games/glow/rules.js#glowScore)
 });
 export const BEST_DAILIES = Object.freeze(Object.keys(BEST_RULES));
 

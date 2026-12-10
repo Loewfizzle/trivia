@@ -19,7 +19,7 @@
 import { createHmac } from 'node:crypto';
 import { ref, val } from './fb.js';
 import { dailySecret, clearSecretCache } from './daily-secret.js';
-import { registerDaily, unregisterDaily, dailyOf, dailyIds, dailyRows, dailyRow, todaysDailies, addDailyRow, removeDailyRow, rowOpenOn, nextLiveDay, goLiveDay, schedOf } from '../../js/core/daily.js';
+import { registerDaily, unregisterDaily, dailyOf, dailyIds, dailyRows, dailyRow, todaysDailies, addDailyRow, removeDailyRow, rowOpenOn, nextLiveDay, goLiveDay, schedOf, onItsDay } from '../../js/core/daily.js';
 import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
 import { PW_DAILY } from './pw.js';
 import { CC_DAILY } from './cc.js';
@@ -27,6 +27,7 @@ import { DROP_DAILY } from './drop.js';
 import { JAYWALK_DAILY } from './jaywalk-daily.js';
 import { HIGHRISE_DAILY } from './highrise-daily.js';
 import { FREEFALL_DAILY } from './freefall-daily.js';
+import { GLOW_DAILY } from './glow-daily.js';
 
 export const FAKE_DAILY = {
   id: 'test', name: 'THE TEST DAILY', better: 'high', buckets: 101,
@@ -39,7 +40,7 @@ export const FAKE_DAILY = {
   },
 };
 /** a row's id → its SERVER cartridge (the list's rows; the test ones join through registerTestDaily) */
-export const SERVER_CARTS = { password: PW_DAILY, coastclear: CC_DAILY, drop: DROP_DAILY, jaywalk: JAYWALK_DAILY, highrise: HIGHRISE_DAILY, freefall: FREEFALL_DAILY };   // (THE DROP A + DAILY A + HIGH RISE DAILY A + FREEFALL DAILY A: their rows ship `on: false`)
+export const SERVER_CARTS = { password: PW_DAILY, coastclear: CC_DAILY, drop: DROP_DAILY, jaywalk: JAYWALK_DAILY, highrise: HIGHRISE_DAILY, freefall: FREEFALL_DAILY, glow: GLOW_DAILY };   // (THE DROP A + DAILY A + HIGH RISE DAILY A + FREEFALL DAILY A + GLOW WORDS DAILY A: their rows ship `on: false`)
 const TEST_CARTS = new Map();
 /** PFIX-3 (the add-on, Nov 14 4:14 pm — "confirm a test / fake daily can NEVER reach a real card or the live site"): the test switch is
  *  honoured ONLY off Vercel. "Vercel has no DAILY_TEST" was a habit, not a guard — now a deployment (production OR preview: Vercel sets
@@ -169,7 +170,15 @@ export function loadDailies() { return syncDailies(lastSwitch, lastSched, lastDa
 /** THE DROP B — the set a GIVEN day had (THE SWEEP, the XP cap, PERFECT WEEK of that day — a run that crossed 4 am keeps ITS day's set): the
  *  live dailies minus a scheduled row whose day had not come yet (call after openDailies) */
 export function liveFor(day) {
-  return todaysDailies().filter(id => { const r = dailyRow(id); return !r || testOff(id) || rowOpenOn(r, lastSched[id], day); });
+  const pair = pairLiveOn(day);   // (GLOW WORDS DAILY A — THE PAIR SCHEDULE: a paired row only on its own weekdays, once THE PAIR is live)
+  return todaysDailies().filter(id => { const r = dailyRow(id); return (!r || testOff(id) || rowOpenOn(r, lastSched[id], day)) && onItsDay(r, day, pair); });
+}
+/** GLOW WORDS DAILY A — is THE PAIR live on `day`? Every row with `days` registered AND in the set by its OWN go-live (its switch / THE SCHEDULED
+ *  GO-LIVE / its liveFrom — never DAILY_TEST_OFF's emulator opener: a test of one paired daily keeps both every day). Until GLOW WORDS goes live
+ *  this is false: COAST CLEAR runs every day, exactly as before. (call after openDailies) */
+export function pairLiveOn(day) {
+  const rows = dailyRows().filter(r => Array.isArray(r.days) && r.days.length);
+  return rows.length > 1 && rows.every(r => !!dailyOf(r.id) && rowOpenOn(r, lastSched[r.id], day));
 }
 
 // ---- THE 4 AM PICKER (DM1): today's set FIXED for every live daily — each cartridge's `load(day)` builds its day from THE PEPPER (never the
@@ -177,7 +186,7 @@ export function liveFor(day) {
 // transaction: two first calls at once keep one day). Lazy: the day's first start runs it for every daily (memo per warm function); idempotent.
 const PICKED = new Map();
 export async function pickDay(day, now = Date.now()) {
-  const ids = todaysDailies();
+  const ids = liveFor(day);   // (GLOW WORDS DAILY A: the day's own set — THE PAIR's other one is never built on a day it doesn't play)
   const key = `${day}|${ids.join(',')}`;
   if (!PICKED.has(key)) {
     // DFIX2 (FABLE REVIEW #2, finding 3 → Ben's decision 5): a day this instance has not seen reads THE DAILY SECRET afresh — a RESEED on the

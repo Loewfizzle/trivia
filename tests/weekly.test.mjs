@@ -110,7 +110,7 @@ test('THE CROWNING: one a week, idempotent; two phones = one; nobody played = no
   assert.match(W, /const rows = raceRows\(r, \{ out: nc \}\);/, 'DON’T COUNT never wins');
   assert.match(W, /if \(wk < WEEK_FROM && !\(await val\(`week\/\$\{wk\}\/full`\)\)\) return null;/, 'never a champion from half a week');
   assert.match(read('api/admin.js'), /await recrownFor\(pid, now\)/);
-  assert.match(read('api/daily.js'), /sweepRuns\(\{ games, now, settle: settleRun \}\)\)\.then\(\(\) => crownWeek\(\{ now \}\)\)/, 'after the day’s close + its sweep');
+  assert.match(read('api/daily.js'), /sweepRuns\(\{ games: todaysDailies\(\), now, settle: settleRun \}\)\)\.then\(\(\) => crownWeek\(\{ now \}\)\)/, 'after the day’s close + its sweep (GLOW WORDS DAILY A: every registered daily — THE PAIR\'s other half closes too)');
 });
 
 test('THE BACKFILL: the total from the kept days, the latest known finish as its time, the bests by each rule; twice = once; a live week is never lowered', () => {
@@ -269,7 +269,7 @@ test('THE NOT-COUNTING REASON: the server’s word on the ticket — held → BE
   assert.equal(gatedWhy({ gated: { x: true }, checked: { x: true } }, 'x'), 'held');
   assert.equal(gatedWhy({ gated: {} }, 'x'), null); assert.equal(gatedWhy(null, 'x'), null);
   const D = read('api/daily.js');
-  assert.match(D, /gated\[g\] = xg === 1 \? 'new' : 'held';/);
+  assert.match(D, /gated\[g\] = xg === 1 \? 'new' : \(await val\(`\$\{base\}\/rj\/\$\{pid\}`\)\) \? 'rejected' : 'held';/, '(GLOW WORDS DAILY A: + a REJECTED held day)');
   assert.match(D, /: \{ \[`\$\{base\}\/x\/\$\{pid\}`\]: held && !preReset \? 2 : 1 \}\)/, 'held wins if both');
   assert.match(read('js/daily/today.js'), /\[id\]: extra\.held \? 'held' : 'new'/);
 });
