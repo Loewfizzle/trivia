@@ -91,6 +91,9 @@ export function liveOf({ code, matchId, tree, now, online = null }) {
   return liveGoers(tree, { now, online, playAt: S.playAt, capAt: capAt({ playAt: S.playAt }), idleMs: IDLE_OUT_MS, dropMs: DROP_WAIT_MS, graceMs: END_GRACE_MS });
 }
 
+/** Call the Winner's END RULE (THE SMOKE FIX, Dec 10 — exported so a test fixture reads the rule itself, never a copy): who is out WHEN →
+ *  u → the end tick; −1 = no run on time or a refused row (out before anyone); Infinity = still in at the end */
+export function callEnds(runs, results) { const g0 = firstGo(runs); return u => { const r = results[u] || {}; return !inMatch(runs, u, g0) || r.bad ? -1 : stoodToEnd(r) || !(r.e >= 0) ? Infinity : r.e; }; }
 /**
  * CALL THE WINNER (the match kit's piece; the call = the caller's own proof node's `k: { w, at }` — the rules: only once their own end
  * is signalled, a player still in, once, the server's time). At the end: a call counts when the caller was OUT (never one who fell to
@@ -103,7 +106,7 @@ export function scoreCalls(game, runs, results, first = gameStandings({ particip
   // (core/proof.js: a player with NO RUN (no GO on time) is … match.js#7
   // (SIDEWAYS P5 — the inbox: a REFUSED row (a copy, another rule set, THE THUMB — `bad`, e −1) is never "still in": it can not be called, nor
   //  raise the bonus — SIDEWAYS's match.js#scoreCalls)
-  const g0 = firstGo(runs), endOf = u => { const r = results[u] || {}; return !inMatch(runs, u, g0) || r.bad ? -1 : stoodToEnd(r) || !(r.e >= 0) ? Infinity : r.e; };
+  const endOf = callEnds(runs, results);
   if (fullDraw(first, ids)) return out;
   for (const uid of ids) {
     const k = runs && runs[uid] && runs[uid].k, mine = endOf(uid);

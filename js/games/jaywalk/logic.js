@@ -103,12 +103,15 @@ export function standings(game) {
   });
 }
 
+/** Call the Winner's END RULE (THE SMOKE FIX, Dec 10 — exported so a test fixture reads the rule itself, never a copy): who is out WHEN →
+ *  u → the end tick; −1 = no run on time (out before anyone); Infinity = still in at the end */
+export function callEnds(runs, results) { const g0 = firstGo(runs); return u => { const r = results[u] || {}; return !inMatch(runs, u, g0) ? -1 : r.x || !(r.e >= 0) ? Infinity : r.e; }; }
 /** … */
 // (`first`: THE HELD WINNER — the server names who really won: core/match-report.js#heldWinners)
 export function scoreCalls(game, runs, results, first = standings({ participants: game.participants, results }).filter(r => r.rank === 1).map(r => r.uid)) {
   const out = {}, ids = Object.keys(game.participants || {});
   // (THE PROOF PASS — core/proof.js: a player with NO RUN (no GO on time) is never "still in" (they ended before anyone: −1); a FULL DRAW pays nobody)
-  const g0 = firstGo(runs), endOf = u => { const r = results[u] || {}; return !inMatch(runs, u, g0) ? -1 : r.x || !(r.e >= 0) ? Infinity : r.e; };
+  const endOf = callEnds(runs, results);
   if (fullDraw(first, ids)) return out;
   for (const uid of ids) {
     const k = runs && runs[uid] && runs[uid].k, mine = endOf(uid);

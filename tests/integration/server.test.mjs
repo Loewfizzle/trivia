@@ -50,6 +50,8 @@ const V2_DAY = Date.UTC(2026, 11, 1, 17, 0, 0);   // Tue 2026-12-01, noon Easter
 //  and every `cv: 2` node below was refused 'version' (proved with the test process's clock moved to Dec 3). These are v2 cases (v1 + v2
 //  FROZEN — replayed as ever; H6A's BEAM ME UP = v2's cap): the case moves THE v3 SWITCH past itself — the E2E's JW_CV3_SWITCH_MS, in
 //  process (the server's versions.js is this one) — and puts it back after. The server's checks are untouched.)
+// (THE SMOKE FIX, Dec 10: THE HELD WINNER's FIXED test clock — a v2 day; the case moves THE v3 SWITCH past itself like every v2 case)
+const HELD_WINNER_CLOCK = Date.UTC(2026, 11, 2, 17, 0, 0);   // Wed 2026-12-02, noon Eastern
 const onV2Day = t => { clock = Math.max(clock, V2_DAY); setCv3Switch(Infinity); t.after(() => setCv3Switch(null)); };
 const NODES = ['pkc', 'pkx', 'pkch', 'profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'errlog', 'wx', 'phonelog', 'flags', 'members', 'seats', 'progress'];
 
@@ -4079,7 +4081,10 @@ test('HIGH RISE — THE ANTI-CHEAT PASS: a perfect-timing SCRIPT\'s SOLO run is 
 test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match whose 1st is HELD → the 2nd gets the win, the win XP, the wins board, 1st\'s night points + Call the Winner; the held run its XP alone; RELEASE gives the run, never the win; a held 2nd changes nothing', async (t) => {
   t.after(async () => { await ref('testJwAntiCheat').set(false); await ref('testHrAntiCheat').set(null); await ref('testFreefallCounts').set(null); });
   await ref('/').update({ testJwAntiCheat: null, testHrAntiCheat: null, testFreefallCounts: null, testHighriseCounts: null, testReportAll: null, 'progress/resetAt': null });
-  onV2Day(t); tick(900_000);
+  // (THE SMOKE FIX, Dec 10 — TESTS ARE NEVER DATE-BOUND: the case runs on a FIXED test clock, never the real now the HTTP case left — every seed
+  //  here is then the same on every run; the clock goes back to where the file was ("never backwards" for the cases after) when it ends. Its
+  //  users, codes + matches are its own, so nothing it reads was written at a later clock)
+  onV2Day(t); const keepClock = clock; clock = HELD_WINNER_CLOCK; t.after(() => { clock = Math.max(clock, keepClock); }); tick(900_000);
   const { callBonus } = await import('../../js/core/playlist.js'), { extractMatch } = await import('../../js/core/match-report.js');
   const { nightStandings } = await import('../../js/core/night.js');
   const FM = await import('../../js/games/freefall/match.js'), FE = await import('../../js/games/freefall/engine.js'), FP = await import('../../js/games/freefall/proof.js'), FT = await import('../../js/games/freefall/tuning.js'), FG = await import('../../js/games/freefall/tower-gen.js');
@@ -4087,7 +4092,7 @@ test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match who
   const HL = await import('../../js/games/highrise/logic.js'), HP = await import('../../js/games/highrise/proof.js'), HS = await import('../../scripts/highrise-hold-sim.mjs');
   const JL = await import('../../js/games/jaywalk/logic.js'), JE = await import('../../js/games/jaywalk/engine.js'), JC = await import('../../js/games/jaywalk/course.js'), JT = await import('../../js/games/jaywalk/tuning.js'), JH = await import('../../scripts/jaywalk-humans.mjs'), { packLog } = await import('../../js/games/jaywalk/replay.js');
   const { scoreCalls: ffCalls } = FM, { freefallMatch } = await import('../../api/_lib/freefall.js'), { highriseMatch } = await import('../../api/_lib/highrise.js'), { jaywalkMatch } = await import('../../api/_lib/jaywalk.js');
-  const { scoreCalls: hrCalls } = await import('../../js/games/highrise/match.js');
+  const { scoreCalls: hrCalls, callEnds: hrEnds } = await import('../../js/games/highrise/match.js');
   const MS = 1000 / 60;
   const ffScript = (seed, maxFloor) => {
     const run = FE.createRun({ seed, mode: 'match', rules: FT.RULES_DEFAULT });
@@ -4108,12 +4113,12 @@ test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match who
   // (FREEFALL CLOUD FIX: every node names its set, as a phone's since ENDLESS — none = an old phone's classic run, refused in a deep match)
   const ffNode = (S, B, go) => { const c = {}; B.chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); return { go, rs: FT.RULES_DEFAULT, c, e: B.end ? B.end.e : { f: B.result.floor, t: B.result.tick, w: B.result.cause } }; };
   const GAMES = {
-    freefall: { tree: 'ff', board: 'freefall-solo', match: freefallMatch, calls: ffCalls, start: (code, id, go) => FM.matchStart(code, id, { x: { go } }),
+    freefall: { tree: 'ff', board: 'freefall-solo', match: freefallMatch, calls: ffCalls, ends: FM.callEnds, start: (code, id, go) => FM.matchStart(code, id, { x: { go } }),
       held: (S, go, cap = 160) => ffNode(S, ffScript(S.seed, cap), go), honest: (S, go, k) => ffNode(S, botRun(S.seed, k, { bot: 'good', maxFloor: k === 1 ? 60 : 20 }), go), m: r => r.f },
-    highrise: { tree: 'hr', board: 'highrise-solo', match: highriseMatch, calls: hrCalls, start: (code, id, go) => HL.matchStart(code, id, { x: { go } }),
+    highrise: { tree: 'hr', board: 'highrise-solo', match: highriseMatch, calls: hrCalls, ends: hrEnds, start: (code, id, go) => HL.matchStart(code, id, { x: { go } }),
       node: (S, bot, go, cap) => { const P = HS.playLog(S.seed, 'match', bot, { maxFloor: cap }), c = {}; P.taps.forEach((x, i) => { c[i] = { s: HP.packFrom(P.taps, i, i + 1), at: S.playAt + Math.round(x * MS) + 250 }; }); return { go, c, e: { f: 0, t: 0, w: 'x' } }; },
       held(S, go) { return this.node(S, HS.SCRIPTS.window('s'), go, 400); }, honest(S, go, k) { return this.node(S, HS.honestBot(k === 1 ? 'good' : 'casual', `h${k}`), go, k === 1 ? 60 : 12); }, m: r => r.f },
-    jaywalk: { tree: 'jw', board: 'jaywalk-solo', match: jaywalkMatch, calls: JL.scoreCalls, start: (code, id, go) => JL.matchStart(code, id, { x: { go } }),
+    jaywalk: { tree: 'jw', board: 'jaywalk-solo', match: jaywalkMatch, calls: JL.scoreCalls, ends: JL.callEnds, start: (code, id, go) => JL.matchStart(code, id, { x: { go } }),
       node: (S, bot, go, lanes) => { const run = JE.createRun({ seed: S.seed, mode: 'match' }), course = JC.createCourse(S.seed, { cv: 2 }), log = JH.playLog(run, course, bot, JT.MODES.match.cap, lanes), c = {}; let from = 0, k = 0;
         while (from < log.length) { const edge = (Math.floor(log[from].t / 60) + 1) * 60; let to = from; while (to < log.length && log[to].t < edge) to++; c[k++] = { s: packLog(log.slice(0, to), from), at: S.playAt + Math.round(edge * MS) + 120 }; from = to; } while (!JE.isOver(run)) JE.step(run, course, ''); return { go, cv: 2, c, e: { l: run.best, t: run.bestT, w: run.cause || '' } }; },
       held(S, go) { return this.node(S, JH.scriptBot({ look: 22, seed: S.seed }), go, 200); }, honest(S, go, k) { return this.node(S, JH.humanBot(k === 1 ? JH.SKILLS.elite || 'elite' : JH.SKILLS.good || 'good', { seed: `h${k}` }), go, k === 1 ? 40 : 12); }, m: r => r.l },
@@ -4150,9 +4155,14 @@ test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match who
     };
     // ---- A HELD FIRST
     tick(600_000);
-    const heldFirst = F => F.ex.rejected.some(r => r.uid === U[0] && r.v === 'held') && F.ex.rejected.length === 1 && G.m(F.R[U[0]]) > G.m(F.R[U[1]]) && G.m(F.R[U[1]]) > G.m(F.R[U[2]]);
+    // (THE SMOKE FIX, Dec 10 — the cloud's red on 78eaf29f: the shape checked only the SCORE order (lanes / floors), while Call the Winner counts
+    //  who is still in by TIME — on some JAYWALK courses the honest 2nd (more lanes) is hit EARLY and goes out BEFORE the 3rd, who stops at 12
+    //  lanes and waits: rem 1, the bonus ≠ callBonus(2). The fixture now also needs the END order the case reads, from the game's OWN rule
+    //  (callEnds — scoreCalls' endOf): the 3rd out first, the 1st + the 2nd both still in at that moment)
+    const endOrder = F => { const E = G.ends(F.nodes, F.R), c = E(U[2]); return c >= 0 && c !== Infinity && E(U[0]) > c && E(U[1]) > c; };
+    const heldFirst = F => F.ex.rejected.some(r => r.uid === U[0] && r.v === 'held') && F.ex.rejected.length === 1 && G.m(F.R[U[0]]) > G.m(F.R[U[1]]) && G.m(F.R[U[1]]) > G.m(F.R[U[2]]) && endOrder(F);
     const F = await play((S, go) => ({ [U[0]]: G.held(S, go), [U[1]]: G.honest(S, go, 1), [U[2]]: G.honest(S, go, 2) }), heldFirst);
-    assert.ok(F.ex.rejected.some(r => r.uid === U[0] && r.v === 'held') && F.ex.rejected.length === 1 && G.m(F.R[U[0]]) > G.m(F.R[U[1]]) && G.m(F.R[U[1]]) > G.m(F.R[U[2]]), `${gid}: the fixture (${U.map(u => G.m(F.R[u])).join(' · ')}; ${JSON.stringify(F.ex.rejected)})`);
+    assert.ok(F.ex.rejected.some(r => r.uid === U[0] && r.v === 'held') && F.ex.rejected.length === 1 && G.m(F.R[U[0]]) > G.m(F.R[U[1]]) && G.m(F.R[U[1]]) > G.m(F.R[U[2]]) && endOrder(F), `${gid}: the fixture (${U.map(u => G.m(F.R[u])).join(' · ')}; the end ticks ${U.map(u => F.R[u].e).join(' · ')}; ${JSON.stringify(F.ex.rejected)})`);
     // C was out first and called … the held leader; the host's own (replay-order) judging paid that call
     const outAt = u => F.S.playAt + F.R[u].e * MS;
     F.nodes[U[2]].k = { w: U[0], at: Math.round(outAt(U[2]) + 1500) };
