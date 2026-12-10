@@ -98,7 +98,7 @@ function freefallPoints(score) {
 }
 
 // ---- GLOW WORDS (DAILY A — score = points × 1e7 + words × 1e4 + the day's CAP: js/games/glow/rules.js#glowScore): RELATIVE TO THE DAY's GRID —
-//   FLOOR + 90 × min(1, points / CAP)^0.6, CAP = 30 % of the grid's possible points (= 100) — docs/glow.md "THE POINTS CURVE"
+//   FLOOR + 90 × min(1, points / CAP)^0.6, CAP = 50 % of the grid's possible points (= 100 — DAILY B; was 30 %: rules.js#CAP_SHARE) — docs/glow.md "THE POINTS CURVE"
 function glowPoints(score) {
   const s = Number(score);
   if (!Number.isFinite(s) || s < 0) return null;

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { GLOW_COUNT } from '../api/_lib/glow-words.js';
-import { blocked, BLOCK_TRACE } from '../api/_lib/glow-block.js';
+import { blocked, rude, mild, BLOCK_TRACE } from '../api/_lib/glow-block.js';
 import { wordList, isWord, solve, rudeOn, rollGrid, buildDay, gridProblem, gridStats, MIN_WORDS, LONG_LEN, MAX_ROLLS, SAFE_GRID, DICE } from '../api/_lib/glow.js';
 import { openTry, closeTry, scoreRun, judgeWords, holdOf, shareOf, runFlags, dayScore, heldDay, liveTry, verdictsOf, HOLD, LEAD_MS, GRACE_MS } from '../api/_lib/glow-run.js';
 import { touches, pathOk, spell, ptsFor, fingerprint, packWord, unpackChunk, CHUNK_RE, glowScore, glowParts, capOf, RUN_MS, NEIGHBORS } from '../js/games/glow/rules.js';
@@ -28,6 +28,29 @@ test('THE WORD LIST: SCOWL, A–Z, 3–16 letters, sorted, no blocked word — a
   for (const w of ['QUEEN', 'GLOW', 'NEON', 'COLOR', 'CLASS', 'TITLE', 'ANALOG', 'SHELL', 'HELLO', 'PRICKLY', 'FARTHER', 'SEXTANT', 'SALTWATER', 'SQUAWK', 'SPADE']) assert.ok(isWord(w), `${w} plays`);
   for (const w of ['ASS', 'SEX', 'TITS', 'BITCHES', 'BULLSHIT', 'NIPPLES', 'HOMOSEXUAL']) assert.ok(blocked(w) && !isWord(w), `${w} never plays`);
   assert.ok(BLOCK_TRACE.every(w => /^[A-Z]{3,}$/.test(w)));
+});
+
+test('THE TWO TIERS (DAILY B): a RUDE word is never traceable on a day; a MILD word may show but never scores; the innocent play', () => {
+  for (const w of ['ASS', 'SEX', 'TITS', 'BITCHES', 'BULLSHIT', 'NIPPLES']) assert.ok(rude(w) && !isWord(w), `${w} is RUDE`);
+  for (const w of ['HELL', 'BRA', 'BUM', 'BUTT', 'PUKE', 'FART', 'LUST', 'POOP', 'COCAINE', 'BREAST']) {
+    assert.ok(mild(w) && !rude(w), `${w} is MILD`);
+    assert.ok(!isWord(w), `${w} never scores`);
+    assert.ok(!BLOCK_TRACE.includes(w), `${w} is not rolled for`);
+  }
+  for (const w of ['BREASTSTROKE', 'BREASTPLATE', 'NAKED', 'GROIN']) assert.ok(!blocked(w) && isWord(w), `${w} plays`);
+  // a MILD word traceable on a grid: never a re-roll (HELL across the top row) — a RUDE one is (TIT)
+  assert.equal(rudeOn('HELLXXXXXXXXXXXX').length, 0);
+  assert.notEqual(gridProblem('HELLXXXXXXXXXXXX'), 'rude');
+  assert.equal(gridProblem('TITXXXXXXXXXXXXX'), 'rude');
+  // over 365 days: no RUDE word is ever traceable (every BLOCK_TRACE entry, listed or not)
+  for (let i = 0; i < 365; i++) assert.deepEqual(rudeOn(buildDay(seedOf(dayKey(i))).g), [], dayKey(i));
+});
+
+test('THE RE-ROLL\'s attempts over 3,650 seeds (the number for the summary — DAILY A: 48 of 50)', () => {
+  let most = 0, sum = 0, fb = 0;
+  for (let s = 1; s <= 3650; s++) { const D = buildDay(s); most = Math.max(most, D.k); sum += D.k; if (D.k < 0) fb++; }
+  assert.ok(most < MAX_ROLLS);
+  console.log(`# 3,650 seeds: the most attempts ${most} · ${(sum / 3650).toFixed(1)} on average · the fallback ${fb}`);
 });
 
 test('THE RULES: touching tiles (8 ways), a legal path, Qu = one tile two letters, the score table', () => {
@@ -174,7 +197,7 @@ test('THE RUN: one a day; START opens it 3 s ahead with an 80 s + grace window; 
   assert.ok(liveTry(t, null, o.go + 10_000)); assert.ok(!liveTry(t, null, o.z)); assert.ok(!liveTry(t, { e: 1 }, o.go + 10));
 });
 
-test('THE POINTS CURVE: relative to the day\'s grid — 30 % of its possible points = 100, nothing = the floor, never down as the points rise', () => {
+test('THE POINTS CURVE: relative to the day\'s grid — 50 % of its possible points = 100 (DAILY B), nothing = the floor, never down as the points rise', () => {
   const cap = 32;
   assert.equal(dailyPoints('glow', glowScore(0, 0, cap)), 10);
   assert.equal(dailyPoints('glow', glowScore(cap, 20, cap)), 100);
@@ -182,7 +205,7 @@ test('THE POINTS CURVE: relative to the day\'s grid — 30 % of its possible poi
   assert.equal(dailyPoints('glow', glowScore(16, 12, cap)), Math.floor(10 + 90 * Math.pow(0.5, 0.6)));
   let last = 0;
   for (let p = 0; p <= 40; p++) { const v = dailyPoints('glow', glowScore(p, p, cap)); assert.ok(v >= last); last = v; }
-  assert.equal(capOf(106), 32, 'the median grid (106 possible points): 32 points = 100');
+  assert.equal(capOf(106), 53, 'the median grid (106 possible points): 53 points = 100 (DAILY B: 50 %)');
   assert.ok(POINTS.glow);
 });
 

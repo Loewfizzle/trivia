@@ -5,7 +5,7 @@
 // mean) + the SWIPE (SWIPE_MS a tile + a lift) — until the 80 s run out. Nothing here is the server's: it only feeds THE HOLD's bars + the docs.
 import { buildDay, solve, rngOf } from '../api/_lib/glow.js';
 import { scoreRun, judgeWords, HOLD } from '../api/_lib/glow-run.js';
-import { packWord, RUN_MS, glowParts } from '../js/games/glow/rules.js';
+import { packWord, RUN_MS, glowParts, capOf } from '../js/games/glow/rules.js';
 import { dailyPoints } from '../js/core/daily-points.js';
 
 const DAYS = Number(process.argv[2]) || 365;
@@ -42,7 +42,7 @@ const caps = [], pps = [], nws = [];
 const go = 1_800_000_000_000;
 for (let d = 0; d < DAYS; d++) {
   const seed = (d * 2654435761 + 12345) >>> 0, D = buildDay(seed), words = solve(D.g);
-  caps.push(Math.ceil(0.3 * D.pp)); pps.push(D.pp); nws.push(D.nw);
+  caps.push(capOf(D.pp)); pps.push(D.pp); nws.push(D.nw);
   for (const [name, bot] of Object.entries(BOTS)) {
     const rnd = rngOf(`bot:${name}:${d}`), node = play(D, words, bot, rnd, go), r = scoreRun({ day: D, go, z: node.z, node });
     const o = out[name] || (out[name] = { n: [], p: [], pts: [], held: 0, why: {}, win: [], fast: [] });
@@ -61,7 +61,7 @@ for (let d = 0; d < DAYS; d++) {
     if (r.hh) { o.held++; o.why[r.hy] = (o.why[r.hy] || 0) + 1; }
   }
 }
-console.log(`${DAYS} grids · words p10 ${q(nws, 0.1)} median ${q(nws, 0.5)} p90 ${q(nws, 0.9)} · possible points p10 ${q(pps, 0.1)} median ${q(pps, 0.5)} p90 ${q(pps, 0.9)} · THE 30 % CAP p10 ${q(caps, 0.1)} median ${q(caps, 0.5)} p90 ${q(caps, 0.9)} points`);
+console.log(`${DAYS} grids · words p10 ${q(nws, 0.1)} median ${q(nws, 0.5)} p90 ${q(nws, 0.9)} · possible points p10 ${q(pps, 0.1)} median ${q(pps, 0.5)} p90 ${q(pps, 0.9)} · THE CAP (CAP_SHARE) p10 ${q(caps, 0.1)} median ${q(caps, 0.5)} p90 ${q(caps, 0.9)} points`);
 console.log(`THE HOLD: ${JSON.stringify(HOLD)}`);
 for (const [name, o] of Object.entries(out)) {
   console.log(`${name.padEnd(16)} words p10 ${q(o.n, 0.1)} · median ${q(o.n, 0.5)} · p90 ${q(o.n, 0.9)} · max ${Math.max(...o.n)} | points median ${q(o.p, 0.5)} | DAILY POINTS p10 ${q(o.pts, 0.1)} median ${q(o.pts, 0.5)} p90 ${q(o.pts, 0.9)} | HELD ${o.held} / ${DAYS} ${JSON.stringify(o.why)}${o.win.length && !name.startsWith('solver') ? ` | in ${HOLD.RATE_MS / 1000} s: max ${Math.max(...o.win)} words · too-fast swipes max ${Math.max(...o.fast)}` : ''}`);

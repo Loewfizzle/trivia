@@ -115,7 +115,7 @@ const endOf = (rec, day) => {
 export const GLOW_BUCKETS = 121;
 export const GLOW_DAILY = {
   id: 'glow', name: 'GLOW WORDS', better: 'high', buckets: GLOW_BUCKETS,
-  /** the histogram: the points against the day's 30 % CAP (one day = one cap: the order is the points'), 1/40 of the cap a bucket, 3 × the cap at the top */
+  /** the histogram: the points against the day's CAP (50 % — rules.js#CAP_SHARE) (one day = one cap: the order is the points'), 1/40 of the cap a bucket, 3 × the cap at the top */
   bucket: s => { const { p, cap } = glowParts(s); return Math.min(GLOW_BUCKETS - 1, Math.floor((p * 40) / cap)); },
   judged: true, tries: TRIES,
   moves: [],                                       // (no move and NO PAUSE: THE ROOM WINS ends the run as it stands)
