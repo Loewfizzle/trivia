@@ -24,7 +24,9 @@ for (const id of ids) {
   // (THE NO-RED PASS — a FIXED EFFECT TIME, never a wall-clock sleep: 0.3 s of the slot's OWN run (since its first painted frame — fxRunOf), then
   //  EVERY surface held (fxCover) while both are shot — a busy page (the full 80-strip run) caught card-dev-source's code rain later in its
   //  motion: 9.1 vs 5.3 alone; the page clock alone still drifted with the art's load (2.3 / 2.6 / 6.6))
-  await p.waitForFunction(i => { const r = window.__fxRunOf(document.getElementById(`l-${i}`)); return r != null && r >= 0.3; }, { timeout: 15000, polling: 'raf' }, id).catch(() => {});
+  //  (--still: the still frame has no run clock — fxRunOf stays null — and never moves: two frames are enough)
+  if (STILL) await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  else await p.waitForFunction(i => { const r = window.__fxRunOf(document.getElementById(`l-${i}`)); return r != null && r >= 0.3; }, { timeout: 15000, polling: 'raf' }, id).catch(() => {});
   await p.evaluate(() => { window.__held = window.__fxCover(null); });
   await new Promise(r => setTimeout(r, 120));   // (the material's own image settles — the held live frame does not move)
   const c = await l.screenshot({ encoding: 'base64' }), a = await m.screenshot({ encoding: 'base64' });   // (the live one first: its held moment)
