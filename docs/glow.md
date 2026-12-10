@@ -25,7 +25,7 @@ that day is live at once), never GAMES.
 | `js/games/glow/daily-run.js` | DAILY B — THE SCREENS (DAILY_RUNS in `screens/daily.js` — lazy): the welcome, THE RULES CARD, the run, THE END CARD |
 | `js/games/glow/board.js` · `play.js` | the board (tiles, swipe, path, timer, moments) · its PURE half (hit zones, the path's steps, the note scale, the clock, the share bars) |
 | `js/games/glow/sign.js` · `sfx.js` · `daily-share.js` | THE TITLE SIGN · THE SOUNDS (one gain table) · SHARE TODAY's section + the own card |
-| `css/glow.css` · `assets/glow/` · `assets/fonts/glow/` · `audio/sfx/glow/` | both looks · the textures · Tilt Neon + Bungee (subset) · the sounds — all baked by `scripts/build-glow-assets.py` |
+| `css/glow.css` · `assets/glow/` · `assets/fonts/glow/` · `audio/sfx/glow/` | both looks · the textures · Tilt Neon (night) + Rubik ExtraBold (day — was Bungee) (subset) · the sounds — all baked by `scripts/build-glow-assets.py` |
 | `tests/integration/glow-preview.html` | THE LOOK PREVIEW: the REAL screens without a backend (the server's pure judge in the page, a fixed test grid) |
 
 ## THE WORD LIST
@@ -168,7 +168,14 @@ to be ranked) → "1 OF 2 DAYS"; the "?" sheet adds the PAIR line while `today.p
   pluck + a soft buzz-on) climb a major pentatonic per letter (`play.js#SCALE` — a long word climbs, the top note held); the chimes by length; the
   day tap + knock; the tick; time's up per look. THE SHORT-OUT (no file) = the buzz-on pitched down with a flicker envelope. neon-buzz-on peaks at
   full scale: baked 12 dB down + a 70 ms fade-out. Sound is polish: the game works silently.
-- The fonts (subset to A–Z, 0–9, a few marks, WOFF2): Tilt Neon (its default instance) ~8 KB · Bungee ~4 KB. The textures: wood (washed pale) ·
+- The fonts (subset to A–Z, 0–9, a few marks, WOFF2): Tilt Neon (its default instance — THE NIGHT) ~8 KB · Rubik pinned at ExtraBold 800
+  (THE DAY; + a–z for the rules card's words) ~8.6 KB — its source `Downloads\NEON\art-src\rubik\` (google/fonts `ofl/rubik`), not in Grok's kit.
+  **THE DAY FONT (Dec 10 — the owner, was Bungee):** EVERY letter of the day look is Rubik 800 — the tiles, the word being built, the score /
+  clock / 3 · 2 · 1, the title plaque, the rules card, the end card — ONE rule at the end of `css/glow.css` (`body[data-look="day"] .gl-host
+  :not(.btn)…`); the sizes, colours, pressed-letter shading + the blue swipe tint unchanged. Kept in their own face: the shell's tube buttons
+  (OK · LET'S GO, PLAY, ?, SHARE, BACK — THE SHELL) + the shared ADMITTED stamp. Rubik is wider than Chakra Petch: the rules card's points line
+  sets 0.06 em (was 0.1) by day to stay one line at 375. Checked at 375 / 390 / 402 / 430 / 1440 (nothing wraps or clips —
+  `Downloads\NEON\glow-rubik\`). Bungee left the repo (nothing else used the file; JAYWALK's billboard is path data). The textures: wood (washed pale) ·
   marble (brightened, the tile face) · concrete (kept dark). The Credits sheet shows them once the daily is LIVE (`credits.js#shownFor`).
 
 ## THE TESTS

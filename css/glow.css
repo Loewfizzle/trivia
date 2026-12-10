@@ -1,11 +1,11 @@
 /* GLOW WORDS — THE DAILY's SCREENS (DAILY B — docs/glow.md "THE PLAY SCREEN"; the owner's decisions: docs/games/plan.md "GLOW WORDS — DAILY B").
    Loaded lazily with the run (js/games/glow/daily-run.js → lazy-view.js#loadSheet('glow')). Prefix gl-. Both looks by body[data-look]:
    NIGHT = the neon sign shop (smoked-glass tiles on the dark concrete wall, Tilt Neon tube letters — unlit = pale glass, lit = pink — a pink tube
-   along the swipe, a green tube timer round the grid) · DAY = BRIGHT & AIRY (white porcelain tiles on a pale white-washed oak table, Bungee
-   charcoal letters, swiped tiles pale blue under a sky-blue line of light, a sky-blue timer bar). THE 60 FPS RULE: only opacity / transform move;
+   along the swipe, a green tube timer round the grid) · DAY = BRIGHT & AIRY (white porcelain tiles on a pale white-washed oak table, Rubik
+   ExtraBold charcoal letters (THE DAY FONT, Dec 10 — was Bungee), swiped tiles pale blue under a sky-blue line of light, a sky-blue timer bar). THE 60 FPS RULE: only opacity / transform move;
    the glows are static. No pills (corners ≤ 16 px on boxes, never a capsule). */
 @font-face { font-family: 'GW Tilt'; font-style: normal; font-weight: 400; font-display: block; src: url('../assets/fonts/glow/tilt-neon.woff2') format('woff2'); }
-@font-face { font-family: 'GW Bungee'; font-style: normal; font-weight: 400; font-display: block; src: url('../assets/fonts/glow/bungee.woff2') format('woff2'); }
+@font-face { font-family: 'GW Rubik'; font-style: normal; font-weight: 800; font-display: block; src: url('../assets/fonts/glow/rubik.woff2') format('woff2'); }
 
 .gl-host { position: absolute; inset: 0; overflow: hidden; color: #e9eefc; --gl-g: #9cff7a; --gl-p: #ff4fd8; --gl-b: #6ac8ff;
   background: #0b0c11 url('../assets/glow/concrete.jpg') center / cover no-repeat; }   /* (cover: never a seam — the photo isn't tileable) */
@@ -35,7 +35,7 @@ body[data-look="day"] .gl-plaque { position: relative; overflow: hidden; display
 /* the day plaque: white enamel, a thin navy border, a slow sun glint now and then */
 .gl-plaque { padding: 0.3em 0.62em 0.24em; border-radius: 14px; border: 2px solid #16305c;
   background: linear-gradient(#ffffff, #f2f0ea); box-shadow: inset 0 0 0 4px #ffffff, inset 0 0 0 5.5px rgba(22, 48, 92, 0.42), 0 8px 18px rgba(70, 52, 22, 0.18), 0 2px 0 #d9d2c2; }
-.gl-plaque .gl-w { font-family: 'GW Bungee', var(--font-display); }
+.gl-plaque .gl-w { font-family: 'GW Rubik', var(--font-display); }
 .gl-plaque .gl-n { color: #16305c; }
 .gl-plaque .gl-c { color: #c63d2a; }
 .gl-plaque .gl-d { margin-top: 0.3em; font: 700 0.3em/1 var(--font-ui); letter-spacing: 0.5em; text-indent: 0.5em; color: #16305c; }
@@ -77,7 +77,7 @@ body[data-look="day"] .gl-rules-n { border-color: #2e9a2a; color: #1f6e1c; box-s
 body[data-look="day"] .gl-rules-t { color: #2a3c5c; }
 body[data-look="day"] .gl-rules-t b { color: #16305c; }
 .gl-rules-pts { margin: 14px 0 12px; text-align: center; font: 700 12.5px/1.3 var(--font-ui); letter-spacing: 0.1em; color: #d8e2f6; }
-body[data-look="day"] .gl-rules-pts { color: #2d4670; }
+body[data-look="day"] .gl-rules-pts { color: #2d4670; letter-spacing: 0.06em; }   /* (THE DAY FONT: Rubik 800 is wider — one line at 375, 10 px spare) */
 .gl-rules .gl-ok { font-size: 19px; }
 .gl-rules-clock { margin: 10px 0 0; text-align: center; font: 700 11.5px/1.3 var(--font-ui); letter-spacing: 0.16em; color: rgba(214, 226, 248, 0.82); }
 body[data-look="day"] .gl-rules-clock { color: #3a5582; }
@@ -105,7 +105,7 @@ body[data-look="day"] .gl-num { color: #16305c; text-shadow: none; }
 .gl-word { max-width: calc(100% - 30px); padding: 6px 22px; margin: -6px -22px; overflow: hidden; white-space: nowrap;   /* (the clip box padded: the glow never cut to a box — the review) */
   font: 400 clamp(26px, 8.4vw, 36px)/1 'GW Tilt', var(--font-display); letter-spacing: 0.06em;
   color: #fff0fa; text-shadow: 0 0 2px #fff, 0 0 8px var(--gl-p), 0 0 18px rgba(255, 79, 216, 0.6); }
-body[data-look="day"] .gl-word { font-family: 'GW Bungee', var(--font-display); font-size: clamp(24px, 7.6vw, 32px); color: #16305c; text-shadow: none; }
+body[data-look="day"] .gl-word { font-family: 'GW Rubik', var(--font-display); font-size: clamp(24px, 7.6vw, 32px); color: #16305c; text-shadow: none; }
 .gl-word.is-good, .gl-word.is-long { color: #f2ffec; text-shadow: 0 0 2px #fff, 0 0 8px var(--gl-g), 0 0 18px rgba(156, 255, 122, 0.6); }
 body[data-look="day"] .gl-word.is-good { color: #1d4f86; }
 body[data-look="day"] .gl-word.is-long { color: #17611a; }
@@ -152,8 +152,8 @@ body[data-look="day"] .gl-face:nth-child(3n + 1) { background-position: 20% 30%;
 body[data-look="day"] .gl-face:nth-child(3n + 2) { background-position: 80% 70%; }
 body[data-look="day"] .gl-tint { background: rgba(140, 200, 255, 0.55); }
 body[data-look="day"] .gl-face.is-on, body[data-look="day"] .gl-cell.is-on { transform: scale(0.94); }
-body[data-look="day"] .gl-off { font-family: 'GW Bungee', var(--font-display); font-size: calc(var(--gs) * 0.122); color: #2b2e35; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9); }
-body[data-look="day"] .gl-on { font-family: 'GW Bungee', var(--font-display); font-size: calc(var(--gs) * 0.122); color: #174f8e; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7); }
+body[data-look="day"] .gl-off { font-family: 'GW Rubik', var(--font-display); font-size: calc(var(--gs) * 0.122); color: #2b2e35; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9); }
+body[data-look="day"] .gl-on { font-family: 'GW Rubik', var(--font-display); font-size: calc(var(--gs) * 0.122); color: #174f8e; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7); }
 body[data-look="day"] .gl-cell.is-qu .gl-off, body[data-look="day"] .gl-cell.is-qu .gl-on { font-size: calc(var(--gs) * 0.088); }
 .gl-glow, .gl-path, .gl-flash { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .gl-path polyline, .gl-flash polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -191,7 +191,7 @@ body[data-look="day"] .gl-boardwrap.is-last .gl-bar { animation: gl-flick 0.42s 
 /* the flying word + its sparks */
 .gl-fly { position: absolute; z-index: 20; pointer-events: none; text-align: center; white-space: nowrap; font: 400 clamp(26px, 8.4vw, 36px)/54px 'GW Tilt', var(--font-display); letter-spacing: 0.06em;
   color: #f2ffec; text-shadow: 0 0 2px #fff, 0 0 8px var(--gl-g), 0 0 18px rgba(156, 255, 122, 0.6); }
-body[data-look="day"] .gl-fly { font-family: 'GW Bungee', var(--font-display); font-size: clamp(24px, 7.6vw, 32px); color: #1d4f86; text-shadow: none; }
+body[data-look="day"] .gl-fly { font-family: 'GW Rubik', var(--font-display); font-size: clamp(24px, 7.6vw, 32px); color: #1d4f86; text-shadow: none; }
 .gl-spark { position: absolute; z-index: 21; width: 6px; height: 6px; border-radius: 50%; pointer-events: none; background: #e4ffd8; box-shadow: 0 0 6px #9cff7a, 0 0 12px rgba(156, 255, 122, 0.7); }
 body[data-look="day"] .gl-spark { background: #8fd3ff; box-shadow: 0 0 5px rgba(63, 158, 240, 0.8); }
 
@@ -224,3 +224,7 @@ body[data-look="day"] .gl-spark { background: #8fd3ff; box-shadow: 0 0 5px rgba(
 .gl-end-none { grid-column: 1 / -1; text-align: center; font: 700 12px/1.4 var(--font-ui); letter-spacing: 0.18em; color: #c2bfd0; }
 .gl-end .dy-jw-foot { margin-top: 6px; }
 @media (max-height: 700px) { .dy-jw-end.gl-end { padding-top: calc(var(--safe-t) + 48px); } .gl-end .dy-jw-in.gl-end-in { gap: 7px; padding-top: 36px; } .dy-jw-end.gl-end .gl-stamp { width: 118px; height: 44px; margin: 0 auto -22px; } .gl-end-big { font-size: 46px; } .gl-end-list { max-height: 30vh; } }
+/* THE DAY FONT (Dec 10 — the owner; docs/glow.md "THE LOOK"): EVERY letter of the day look in Rubik ExtraBold 800 — the tiles, the word being
+   built, the score / clock, the title plaque, the rules card, the end card (the sizes, colours + shading above unchanged). Kept: the shell's tube
+   buttons (THE SHELL's own face — OK · LET'S GO, ?, SHARE, BACK) + the shared ADMITTED stamp. The night keeps Tilt Neon + the console faces. */
+body[data-look="day"] .gl-host :not(.btn):not(.btn *):not(.dy-stamp *) { font-family: 'GW Rubik', var(--font-ui); font-weight: 800; }

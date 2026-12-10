@@ -118,7 +118,7 @@ test('THE CREDITS: a DAILY-ONLY game\'s rows show once its daily is LIVE (GLOW W
   assert.equal(C.shownFor('glow', 'd20261209'), false); assert.equal(C.shownFor('glow', 'd20261210'), true);
   assert.equal(C.shownFor('lightsout', 'd20261210'), false, 'a game not playable stays hidden');
   const src = readFileSync('js/ui/credits.js', 'utf8');
-  for (const s of ['Tilt Neon', 'Bungee', 'Wood 021', 'Marble 015', 'Concrete 043 A', 'Kalimba C3', 'Pluck 1-C', 'UI Toast Notification', 'Cartoon Wink Sparkle', 'TLbuzz2.wav', 'Mug_Tap.wav', 'thunk!.wav', 'Clock Tick', 'SingleDing', 'TV Shutdown', 'SCOWL']) assert.ok(src.includes(s), s);
+  for (const s of ['Tilt Neon', 'Rubik', 'Wood 021', 'Marble 015', 'Concrete 043 A', 'Kalimba C3', 'Pluck 1-C', 'UI Toast Notification', 'Cartoon Wink Sparkle', 'TLbuzz2.wav', 'Mug_Tap.wav', 'thunk!.wav', 'Clock Tick', 'SingleDing', 'TV Shutdown', 'SCOWL']) assert.ok(src.includes(s), s);
 });
 
 test('THE CARDS (the owner): THE LONG WORD + FORTY earned + remembered on the server, SHOWN to a phone only once their art lands', async () => {

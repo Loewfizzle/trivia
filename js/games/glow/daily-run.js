@@ -325,7 +325,7 @@ export function createView() {
       addEventListener('online', onOnline);
       glowSfx.bytes().catch(() => {});
       // (the fonts first — the sign + the tiles never flash a fallback face; a slow font never holds the screen past 1.5 s)
-      const fonts = document.fonts && document.fonts.load ? Promise.all(["40px 'GW Tilt'", "40px 'GW Bungee'"].map(f => document.fonts.load(f).catch(() => null))) : Promise.resolve();
+      const fonts = document.fonts && document.fonts.load ? Promise.all(["40px 'GW Tilt'", "800 40px 'GW Rubik'"].map(f => document.fonts.load(f).catch(() => null))) : Promise.resolve();
       Promise.all([loadSheet('glow'), Promise.race([fonts, new Promise(res => setTimeout(res, 1500))])]).then(() => {
         if (gone) return;
         if (TEST) window.__glowRun = { state: () => state, trace: p => (B ? B.test.trace(p) : null), board: () => B, finish: () => endRun('test'), go, R: () => null };

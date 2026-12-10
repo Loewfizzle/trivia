@@ -3,8 +3,9 @@
 Grok's kit sits in ~/Downloads/grok/word-hunt/ (fonts/, textures/, sounds/ + notes.txt — every file's licence + credit). THE PICKS = the MAIN
 files (no -b backup). Nothing raw is committed (RAW ART OFF GIT): this writes the baked, web-sized copies only.
 
-  FONTS    → assets/fonts/glow/   Tilt Neon (its default instance — the XROT / YROT axes dropped) + Bungee, SUBSET to what the game prints
-                                  (A-Z, 0-9, a few marks), WOFF2; the OFL licence beside each.
+  FONTS    → assets/fonts/glow/   Tilt Neon (its default instance — the XROT / YROT axes dropped; the NIGHT) + Rubik pinned at ExtraBold 800
+                                  (the DAY — Dec 10, was Bungee; its source: Downloads/NEON/art-src/rubik/ — google/fonts ofl/rubik), SUBSET
+                                  to what the game prints (A-Z, 0-9, a few marks; Rubik + a-z — the rules card's words), WOFF2; the OFL beside each.
   TEXTURES → assets/glow/         wood.jpg     — Wood021, WASHED PALE (the day's white-washed oak: lerped toward a warm white, desaturated)
                                   marble.jpg   — Marble015, BRIGHTENED (the day's white porcelain tile face)
                                   concrete.jpg — Concrete043A, KEPT DARK (the night's wall)
@@ -22,6 +23,7 @@ FONT_OUT = os.path.join('assets', 'fonts', 'glow')
 TEX_OUT = os.path.join('assets', 'glow')
 SFX_OUT = os.path.join('audio', 'sfx', 'glow')
 TEXT = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:·•\'’?!+-–—=/()#%&'
+RUBIK = os.path.join(os.path.expanduser('~'), 'Downloads', 'NEON', 'art-src', 'rubik')
 
 # source file → shipped name, the ffmpeg audio filter (None = as it is)
 SOUNDS = [
@@ -51,21 +53,22 @@ def fonts():
     from fontTools.varLib import instancer
     from fontTools import subset
     os.makedirs(FONT_OUT, exist_ok=True)
-    for src, out, lic in [('TiltNeon[XROT,YROT].ttf', 'tilt-neon', 'OFL-TiltNeon.txt'), ('Bungee-Regular.ttf', 'bungee', 'OFL-Bungee.txt')]:
-        f = TTFont(os.path.join(KIT, 'fonts', src))
+    for src, out, lic, pin, text in [(os.path.join(KIT, 'fonts', 'TiltNeon[XROT,YROT].ttf'), 'tilt-neon', os.path.join(KIT, 'fonts', 'OFL-TiltNeon.txt'), {}, TEXT),
+                                     (os.path.join(RUBIK, 'Rubik[wght].ttf'), 'rubik', os.path.join(RUBIK, 'OFL.txt'), {'wght': 800}, TEXT + 'abcdefghijklmnopqrstuvwxyz;')]:
+        f = TTFont(src)
         if 'fvar' in f:
-            f = instancer.instantiateVariableFont(f, {a.axisTag: a.defaultValue for a in f['fvar'].axes})
+            f = instancer.instantiateVariableFont(f, {a.axisTag: pin.get(a.axisTag, a.defaultValue) for a in f['fvar'].axes}, updateFontNames=bool(pin))
         opts = subset.Options()
         opts.flavor = 'woff2'
         opts.layout_features = ['kern', 'liga']
         opts.name_IDs = ['*']
         opts.notdef_outline = True
         s = subset.Subsetter(opts)
-        s.populate(text=TEXT)
+        s.populate(text=text)
         s.subset(f)
         dst = os.path.join(FONT_OUT, out + '.woff2')
         subset.save_font(f, dst, opts)
-        open(os.path.join(FONT_OUT, 'LICENSE-' + out + '.txt'), 'w', encoding='utf8', newline='\n').write(open(os.path.join(KIT, 'fonts', lic), encoding='utf8').read().replace('\r\n', '\n'))   # (LF — the repo's rule)
+        open(os.path.join(FONT_OUT, 'LICENSE-' + out + '.txt'), 'w', encoding='utf8', newline='\n').write(open(lic, encoding='utf8').read().replace('\r\n', '\n'))   # (LF — the repo's rule)
         print(f'{dst}: {os.path.getsize(dst)} bytes')
 
 
