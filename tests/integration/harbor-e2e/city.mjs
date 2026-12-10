@@ -938,6 +938,9 @@ async function loadFix3Checks() {
 // THE BOOT CLEANUP (Dec 1 — the owner's iPhone: "a WHITE FLASH at the start of a load") — NO LIGHT FRAME: every frame the browser PRESENTS from a load's first
 // paint through the reveal, a reload (a deploy's one) and a return from hiding, by day + by night (kit/light-frames.mjs — the same judge as load-cast.mjs, both
 // engines): the boot's dark until the city, then one fade; + the check proven on a white layer planted for a few frames.
+// (THE NO-RED PASS — the cloud's red on 5e510d0f, "a planted white layer is NOT CAUGHT": the plant was removed 60 ms of WALL time after it went in —
+//  on a busy runner no frame was presented in that window, so it was never on screen. It now stays until two frames have been drawn with it
+//  (two requestAnimationFrame turns) + 60 ms: the detector is judged on a layer that was really painted; the detector itself unchanged)
 async function lightFrameChecks() {
   const { READ, lightFrames } = await import('../kit/light-frames.mjs');
   const b = await launch(), rd = await b.newPage();
@@ -945,7 +948,7 @@ async function lightFrameChecks() {
     const ctx = await b.createBrowserContext(), p = await ctx.newPage(), cdp = await p.target().createCDPSession();
     await p.setViewport({ width: 402, height: 874, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await p.evaluateOnNewDocument(`(() => { try { localStorage.setItem('nd:entered', '1'); } catch {} window.__lc = { shown: 0 }; const tick = () => { try { const x = window.__district && window.__district.loadProbe && window.__district.loadProbe(); if (x && x.shown) { __lc.shown = Date.now(); return; } } catch {} requestAnimationFrame(tick); }; requestAnimationFrame(tick);
-      if (${plant}) document.addEventListener('DOMContentLoaded', () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff'; d.id = 'plant'; setTimeout(() => { document.getElementById('boot').appendChild(d); d.style.visibility = 'visible'; setTimeout(() => d.remove(), 60); }, 250); }); })()`);
+      if (${plant}) document.addEventListener('DOMContentLoaded', () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff'; d.id = 'plant'; setTimeout(() => { document.getElementById('boot').appendChild(d); d.style.visibility = 'visible'; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => d.remove(), 60))); }, 250); }); })()`);
     const url = `${BASE}/?emu&nobundle&slot=lf&${look === 'day' ? 'when=2026-12-01T13:00' : 'when=2026-12-01T20:30'}&wx=clear${GR}&city=2`, up = () => waitFor(p, "!!window.__lc && __lc.shown > 0 && !document.getElementById('boot')", 'the city', 30000);
     if (kase !== 'cold') { await p.goto(url); await up(); await sleep(800); } else { await p.evaluate("document.documentElement.style.background = '#03040b'"); await sleep(80); }
     const fr = [];
