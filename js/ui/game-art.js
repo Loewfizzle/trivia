@@ -5,37 +5,6 @@ import { MARKS } from '../core/marks.js';   // (CITY H2: JAYWALK's art draws its
 
 const glow = (id, sd = 1.6) => `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${sd}"/></filter>`;
 
-// OVERCLOCK: a rev gauge pushed into the redline — in OVERDRIVE's look (THE POOL FIXES 0a, the owner Nov 13: BLUE + ORANGE, from
-// css/overclock.css: --oc-cool #2e8bff the dial's sweep, --oc-hot #ff6a1a / --oc-hot-2 #ff9a4d the redline + the needle + the bolt,
-// --oc-white-hot #fff6ee the cores, --oc-carbon #0a0c11 the dark) — the same silhouette as before, only the colours + the cool → hot split
-function overclock() {
-  const cx = 60, cy = 64, r = 44;
-  const pt = (deg, rad) => [cx + rad * Math.cos(deg * Math.PI / 180), cy - rad * Math.sin(deg * Math.PI / 180)].map(v => v.toFixed(1));
-  const [sx, sy] = pt(210, r), [ex, ey] = pt(-30, r), [rx, ry] = pt(80, r);
-  let ticks = '';
-  for (let a = 210; a >= -30; a -= 20) {
-    const [x1, y1] = pt(a, r - 11), [x2, y2] = pt(a, r - (a % 60 === 30 ? 5 : 8));
-    ticks += `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${a < 80 ? '#ff9a4d' : '#8cc0ff'}" stroke-width="${a % 60 === 30 ? 1.6 : 1}" opacity="0.9"/>`;
-  }
-  const [nx, ny] = pt(18, r - 6);
-  return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
-<radialGradient id="oa-bg" cx="0.5" cy="0.55" r="0.75"><stop offset="0" stop-color="#11233d"/><stop offset="1" stop-color="#0a0c11"/></radialGradient>
-${glow('oa-glow', 2.2)}</defs>
-<rect width="120" height="120" fill="url(#oa-bg)"/>
-<path d="M${sx} ${sy}A${r} ${r} 0 1 1 ${ex} ${ey}" fill="none" stroke="#18202e" stroke-width="8" stroke-linecap="round"/>
-<path d="M${sx} ${sy}A${r} ${r} 0 0 1 ${rx} ${ry}" fill="none" stroke="#2e8bff" stroke-width="7" stroke-linecap="round" filter="url(#oa-glow)" opacity="0.85"/>
-<path d="M${rx} ${ry}A${r} ${r} 0 0 1 ${ex} ${ey}" fill="none" stroke="#ff6a1a" stroke-width="7" stroke-linecap="round" filter="url(#oa-glow)" opacity="0.9"/>
-<path d="M${sx} ${sy}A${r} ${r} 0 0 1 ${rx} ${ry}" fill="none" stroke="#2e8bff" stroke-width="3.2" stroke-linecap="round"/>
-<path d="M${rx} ${ry}A${r} ${r} 0 0 1 ${ex} ${ey}" fill="none" stroke="#ff6a1a" stroke-width="3.2" stroke-linecap="round"/>
-<path d="M${sx} ${sy}A${r} ${r} 0 0 1 ${rx} ${ry}" fill="none" stroke="#cfe4ff" stroke-width="1" stroke-linecap="round" opacity="0.7"/>
-<path d="M${rx} ${ry}A${r} ${r} 0 0 1 ${ex} ${ey}" fill="none" stroke="#fff6ee" stroke-width="1" stroke-linecap="round" opacity="0.75"/>
-${ticks}
-<path d="M${cx} ${cy}L${nx} ${ny}" stroke="#ff6a1a" stroke-width="3.6" stroke-linecap="round" filter="url(#oa-glow)"/>
-<path d="M${cx} ${cy}L${nx} ${ny}" stroke="#fff6ee" stroke-width="1.6" stroke-linecap="round"/>
-<circle cx="${cx}" cy="${cy}" r="5.5" fill="#0a0c11" stroke="#ff9a4d" stroke-width="1.6"/>
-<path d="M63 82l-8 14h6l-4 12 11-17h-6l4-9z" fill="#ff6a1a" filter="url(#oa-glow)"/><path d="M63 82l-8 14h6l-4 12 11-17h-6l4-9z" fill="#fff6ee"/></svg>`;
-}
-
 // PULSE: a neon highway running into a violet horizon, notes riding it
 const PULSE = `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
 <linearGradient id="pa-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07051a"/><stop offset="0.42" stop-color="#2a1458"/><stop offset="0.46" stop-color="#4b2a8f"/><stop offset="1" stop-color="#05040d"/></linearGradient>
@@ -158,50 +127,6 @@ ${head(22, 'url(#da-fig)')}${head(47, 'url(#da-fig)')}${head(98, 'url(#da-fig)')
 <rect x="18" y="100" width="30" height="3" rx="1" fill="#e6e9ef" opacity="0.28"/><rect x="52" y="100" width="18" height="3" rx="1" fill="#e6e9ef" opacity="0.18"/></svg>`;
 }
 
-// PRISM DROP: a beam of white light through a glass prism splits into a spectrum over a stack of jewel blocks;
-// one row is clearing into light, a falling piece above, shards drifting off
-function prism() {
-  const C = { I: '#2be4f0', O: '#ffc93a', T: '#b46bff', S: '#2fe07a', Z: '#ff4d6d', J: '#4a86ff', L: '#ff9b3d', X: '#59617a' };
-  const s = 9.2;
-  const ox = 14, oy = 108;
-  const block = (cx, cy, col, a = 1) => {
-    const x = ox + cx * s, y = oy - (cy + 1) * s;
-    return `<g opacity="${a}"><rect x="${x + 0.5}" y="${y + 0.5}" width="${s - 1}" height="${s - 1}" rx="1.6" fill="${col}"/>`
-      + `<path d="M${x + 0.8} ${y + 0.8}h${s * 0.7}l-${s * 0.55} ${s * 0.7}z" fill="#fff" opacity="0.28"/>`
-      + `<rect x="${x + 0.5}" y="${y + 0.5}" width="${s - 1}" height="${s - 1}" rx="1.6" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="0.6"/></g>`;
-  };
-  const rows = [
-    'JJXZZSSXLL',
-    'JIIIITTTLX',
-    'OOSS..TZZL',
-    'OO.SSI..ZZ',
-  ];
-  let stack = '';
-  rows.forEach((r, i) => [...r].forEach((c, x) => { if (c !== '.') stack += block(x, i, C[c] || C.X); }));
-  // the clearing row (row 4): light
-  const cy = oy - 5 * s;
-  const clear = `<rect x="${ox}" y="${cy}" width="${s * 10}" height="${s}" fill="url(#pr-row)" filter="url(#pr-glow)"/>`;
-  // falling piece (T, amethyst) + its ghost
-  const fall = [[4, 9], [5, 9], [6, 9], [5, 8]].map(([x, y]) => block(x, y, C.T)).join('');
-  const ghost = [[4, 4], [5, 4], [6, 4], [5, 3]].map(([x, y]) => `<rect x="${ox + x * s + 1}" y="${oy - (y + 1) * s + 1}" width="${s - 2}" height="${s - 2}" rx="1.4" fill="none" stroke="${C.T}" stroke-opacity="0.65" stroke-width="0.8"/>`).join('');
-  const shard = (x, y, r, col, sc = 1) => `<path transform="translate(${x} ${y}) rotate(${r}) scale(${sc})" d="M0 -4L3.4 2.6L-3 1.8Z" fill="${col}" opacity="0.9"/>`;
-  const spec = ['#ff5f8f', '#ffb347', '#fff27a', '#5fffb0', '#4fd8ff', '#8a7dff'];
-  const rays = spec.map((c, i) => `<path d="M60 30L120 ${8 + i * 7}L120 ${12 + i * 7}Z" fill="${c}" opacity="0.55"/>`).join('');
-  return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
-<radialGradient id="pr-bg" cx="0.55" cy="0.25" r="0.9"><stop offset="0" stop-color="#1d2452"/><stop offset="0.55" stop-color="#0a0d22"/><stop offset="1" stop-color="#04050c"/></radialGradient>
-<linearGradient id="pr-row" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7aa8"/><stop offset="0.3" stop-color="#fff"/><stop offset="0.6" stop-color="#bff7ff"/><stop offset="1" stop-color="#a58bff"/></linearGradient>
-<linearGradient id="pr-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#9fd8ff" stop-opacity="0.12"/></linearGradient>
-${glow('pr-glow', 2.4)}</defs>
-<rect width="120" height="120" fill="url(#pr-bg)"/>
-<path d="M0 34L60 30" stroke="#fff" stroke-width="2.2" opacity="0.9" filter="url(#pr-glow)"/>
-${rays}
-<path d="M50 40L60 18L70 40Z" fill="url(#pr-glass)" stroke="#fff" stroke-width="0.9" stroke-opacity="0.9"/>
-<rect x="${ox - 2}" y="${oy - 10 * s - 2}" width="${s * 10 + 4}" height="${s * 10 + 4}" rx="3" fill="#05070f" fill-opacity="0.55" stroke="#ffffff" stroke-opacity="0.22"/>
-${ghost}${stack}${clear}${fall}
-${shard(10, 66, 20, '#ff4d6d')}${shard(112, 62, -30, '#2be4f0', 0.8)}${shard(108, 76, 60, '#ffc93a', 0.7)}${shard(8, 80, -50, '#b46bff', 0.6)}
-</svg>`;
-}
-
 // SLIPSTREAM: a dusk sky from sunset gold into deep blue, a low sun, layered dunes, the track a single line of
 // light; a rider mid-flip off a crest trailing a ribbon of light, light-birds and the first stars
 function slip() {
@@ -313,15 +238,6 @@ ${glow('ha-glow', 1.8)}</defs>
 <g>${[0, 1, 2].map(i => `<ellipse cx="22" cy="${106 - i * 4.4}" rx="12" ry="4" fill="#0f6e48" stroke="#f4efe0" stroke-width="0.8" stroke-dasharray="2.6 2.2"/>`).join('')}</g>
 </svg>`;
 
-// HOLD'EM (HE10 add-on — Ben): its OWN look — the casino's lit felt + the leather rail's gold trim, an A♠ + a K♥ in its real faces, the lit clay
-// chips — baked once into assets/holdem/tile.webp (216 px = the tile's 72 pt at 3×; `node scripts/build-holdem-tile.mjs` — the scene is
-// tests/integration/holdem-tile.html). The SVG only frames it (ids `hd-` — never HIGH STAKES' `ha-`): a hairline gold edge + a soft inner shade.
-const HOLDEM_TILE = new URL('../../assets/holdem/tile.webp', import.meta.url).href;
-const holdem = () => `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
-<radialGradient id="hd-shade" cx="0.5" cy="0.5" r="0.75"><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></radialGradient></defs>
-<image href="${HOLDEM_TILE}" x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid slice"/>
-<rect width="120" height="120" fill="url(#hd-shade)"/></svg>`;
-
 // JAYWALK (CITY H2): its neon mark THE SNEAKER (core/marks.js#MARKS.jaywalk — ONE definition: the red upper, the white sole + laces, the cyan
 // speed lines) lit on a night street over a zebra crossing; bold strokes + one glow + a white-hot core (reads at 72 pt)
 const JW_TUBES = MARKS.jaywalk.tubes.map(t => `<path d="${t.d}" stroke="${t.col}" stroke-width="10" opacity="0.55" filter="url(#jw-glow)"/><path d="${t.d}" stroke="${t.col}" stroke-width="6"/><path d="${t.d}" stroke="#fff6fb" stroke-width="1.6" opacity="0.85"/>`).join('');
@@ -359,7 +275,28 @@ ${glow('sw-glow', 2.4)}</defs>
 <rect width="120" height="120" fill="url(#sw-bg)"/>
 <g transform="translate(60 60) scale(1.08) translate(-50 -61)" fill="none" stroke-linecap="round" stroke-linejoin="round">${SW_TUBES}</g></svg>`;
 
-const ART = { sideways: () => SIDEWAYS, freefall: () => FREEFALL, highrise: () => HIGHRISE, jaywalk: () => JAYWALK, holdem, rum: () => RUM, stakes: () => STAKES, gridlock, slip, prism, overclock, golf: () => GOLF, pulse: () => PULSE, cipher, signal: () => SIGNAL, bluff: () => BLUFF, agent };
+// THE LEGENDS PASS (the owner, Dec 8 10:38 pm — "EVERY GAME CARD'S TILE = ITS NEON MARK"): HOLD'EM (was the baked casino picture, HE10), PRISM
+// DROP + OVERCLOCK (their older SVG scenes) → their core/marks.js#MARKS mark lit on the game's own dark tile, built EXACTLY like SIDEWAYS' above:
+// the radial dark ground, ONE glow under each tube, the mark's own tube width (marks.js `w` — the icon's 7 without one), centred on the mark's own
+// box (`c` — its middle in the 0 … 100 box) at a scale that fills the tile like the newer four (`k`). Reads at the tile's 72 pt.
+function markTile(id, { bg, c, k }) {
+  const M = MARKS[id], W = M.w || 7, gid = `${id.slice(0, 2)}m-glow`;
+  const tubes = M.tubes.map(t => `<path d="${t.d}" stroke="${t.col}" stroke-width="${(t.w || W) + 4}" opacity="0.5" filter="url(#${gid})"/><path d="${t.d}" stroke="${t.col}" stroke-width="${t.w || W}"/>`).join('');
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
+<radialGradient id="${id.slice(0, 2)}m-bg" cx="0.5" cy="0.3" r="0.9"><stop offset="0" stop-color="${bg[0]}"/><stop offset="0.6" stop-color="${bg[1]}"/><stop offset="1" stop-color="${bg[2]}"/></radialGradient>
+${glow(gid, 2.4)}</defs>
+<rect width="120" height="120" fill="url(#${id.slice(0, 2)}m-bg)"/>
+<g transform="translate(60 60) scale(${k}) translate(${-c[0]} ${-c[1]})" fill="none" stroke-linecap="round" stroke-linejoin="round">${tubes}</g></svg>`;
+}
+/** the three tiles' grounds + fits (each mark's own box measured on its paths: OVERCLOCK x 18 … 82 · y 25 … 90; PRISM x 2 … 97 · y 16 … 74; HOLD'EM x 24 … 74 · y 14 … 80) */
+export const MARK_TILES = Object.freeze({
+  overclock: { bg: ['#2a1206', '#120804', '#050302'], c: [50, 57.5], k: 1.24 },   // (OVERDRIVE's warm dark under the blue sweep + the hot redline)
+  prism: { bg: ['#16203f', '#0a0f24', '#04050d'], c: [49.5, 45], k: 0.94 },      // (the night's cool blue under the white beam + its spectrum)
+  holdem: { bg: ['#0e3322', '#06170f', '#020705'], c: [49, 47], k: 1.22 },       // (the casino's felt under the gold card + the cream spade)
+});
+const OVERCLOCK = markTile('overclock', MARK_TILES.overclock), PRISM = markTile('prism', MARK_TILES.prism), HOLDEM = markTile('holdem', MARK_TILES.holdem);
+
+const ART = { sideways: () => SIDEWAYS, freefall: () => FREEFALL, highrise: () => HIGHRISE, jaywalk: () => JAYWALK, holdem: () => HOLDEM, rum: () => RUM, stakes: () => STAKES, gridlock, slip, prism: () => PRISM, overclock: () => OVERCLOCK, golf: () => GOLF, pulse: () => PULSE, cipher, signal: () => SIGNAL, bluff: () => BLUFF, agent };
 
 /** Just the SVG (e.g. the How to Play tabs). */
 export const gameArtSvg = id => (ART[id] ? svgEl(ART[id]()) : null);

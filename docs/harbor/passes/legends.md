@@ -55,3 +55,14 @@ card, the room's own profile copy) into every full card's `who` (friends-ui, gif
 (`progress/card.js`). The slim card unchanged (LV n). FOUNDING MEMBER's own card keeps its layout with no foil line (its gold stamp — as for everyone).
 Shots 390 / 402 / 430 (INFERNO, NO QUARTER, THE ANARCHIST, THE SOURCE, FOUNDING MEMBER, THE GILDED): the line fits (PROPRIETOR is shorter than FOUNDING
 MEMBER). `/api` test: the owner gets it, nobody else; a forged one is taken back on the next read; off the list → off the card.
+
+## Group 5 — EVERY GAME CARD's TILE = ITS NEON MARK
+`js/ui/game-art.js#markTile` + `MARK_TILES`: HOLD'EM, PRISM DROP + OVERCLOCK draw their `core/marks.js` mark lit on their own dark tile, built like
+SIDEWAYS' (a radial dark ground, ONE glow under each tube, the mark's own tube width — 7 without a `w`, centred on the mark's measured box): HOLD'EM's
+casino felt green, PRISM DROP's night blue, OVERCLOCK's warm dark. **Where the tile shows: THE GAME CARD sheet only** (PLAY → a game — `title-taps.js`'s
+poster, 120 pt); the PLAY shelf, PICK A GAME + HOW TO PLAY's tabs already wear the mark icon (`ui/mark-svg.js`); no poster / share card reuses it.
+**Retired** (nothing else used them): HOLD'EM's baked casino picture `assets/holdem/tile.webp` (HE10) + `scripts/build-holdem-tile.mjs` +
+`tests/integration/holdem-tile.html`; PRISM DROP's + OVERCLOCK's old SVG scenes. (Caught in the edit: the cut that took OVERCLOCK's scene also took
+PULSE's frozen art beside it — put back byte for byte from git.) Shots: `marks-preview.html?tiles=1` (all seven at 72 + 120 pt — the new
+`tiles` row) + the game cards `pn-prism · pn-overclock · pn-holdem` + their `-day` (two new shots.mjs scenes) at 390 / 402 / 430
+(`Downloads\NEON\legends\cards\`). CLAUDE.md: one line (EVERY GAME CARD's TILE = ITS NEON MARK → docs/cartridge.md).

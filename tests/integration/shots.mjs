@@ -173,6 +173,7 @@ const SCENE = {
   'h1-rematch': ['2026-11-10T20:30', { act: 'room-h1', kind: 'rematch' }], 'h1-rematch-day': ['2026-11-10T13:30', { act: 'room-h1', kind: 'rematch' }],
   'h1-chat': ['2026-11-10T20:30', { act: 'room-h1', kind: 'chat' }], 'h1-chat-day': ['2026-11-10T13:30', { act: 'room-h1', kind: 'chat' }],   // (+ a guest mid-daily: the PLAY ring's MID-DAILY line — the pill lifts over it)
   'pn-shelf-day': ['2026-11-10T13:30', { act: 'shelf' }], 'pn-overclock-day': ['2026-11-10T13:30', { act: 'card', game: 'overclock' }],   // (THE POOL FIXES 0a: OVERCLOCK's icon by day)
+  'pn-prism-day': ['2026-11-10T13:30', { act: 'card', game: 'prism' }], 'pn-holdem-day': ['2026-11-10T13:30', { act: 'card', game: 'holdem' }],   // (THE LEGENDS PASS: every game card's tile = its neon mark, by day)
   // (the owner's add-on: SHARE YOUR RUN — the card drawn on the phone, shown at Messages size + full; a real PRISM DROP run by the test bot, night + day)
   'pn-share-night': ['2026-11-10T20:30', { act: 'share-card', game: 'prism', look: 'night' }], 'pn-share-day': ['2026-11-10T13:30', { act: 'share-card', game: 'prism', look: 'day' }],
   'pn-share-oc': ['2026-11-10T20:30', { act: 'share-card', game: 'overclock', look: 'night' }], 'pn-share-oc-day': ['2026-11-10T13:30', { act: 'share-card', game: 'overclock', look: 'day' }],

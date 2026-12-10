@@ -492,6 +492,11 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   `globalThis.__nsHelp[id] = () => [nodes]` — and the shared sheet shows it (☰ → HOW TO PLAY in its match, its card's link), its tab the
   first two letters of its name. The go-live pass moves the content into `ui/help.js` (`JAYWALK_WAITS.help`).
 - **A game with no tile** (`ui/game-art.js` — a boot file): THE GAME CARD shows its neon mark in the art's place (`.nd-pv-mark`).
+- **EVERY GAME CARD's TILE = ITS NEON MARK** (THE LEGENDS PASS, Dec 10 — the owner): the 120-pt tile (`ui/game-art.js`) of every playable game is its
+  `core/marks.js#MARKS` mark lit on the game's own dark tile — built like SIDEWAYS': a radial dark ground, ONE glow under each tube, the mark's own tube
+  width, centred on the mark's box (`markTile` + `MARK_TILES` — HOLD'EM's felt green, PRISM DROP's night blue, OVERCLOCK's warm dark). HOLD'EM's baked
+  casino picture (HE10 — `assets/holdem/tile.webp`, its builder + scene page) + PRISM DROP's / OVERCLOCK's older SVG scenes are retired. Where it shows:
+  THE GAME CARD sheet only (PLAY → a game; `title-taps.js`); the PLAY shelf, PICK A GAME + HOW TO PLAY's tabs wear the mark icon (`ui/mark-svg.js`).
 - **ONE ICON PER GAME (Nov 27 — THE END-BOARD SWITCH-ON):** every SMALL game icon is the game's NEON MARK (`ui/mark-svg.js#markSvg` ← `core/marks.js#markFor`):
   the PLAY shelf, the room's PICK A GAME, HOW TO PLAY's tabs. `ui/game-art.js`'s poster tiles = the BIG art only: THE GAME CARD sheet's 120-pt tile.
 - **THE OWNER'S LIVE TEST reaches PLAY NOW** (HE8 + H3): on the owner's phone a `preview` game is also on the title's PLAY shelf

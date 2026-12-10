@@ -120,6 +120,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - COLOUR-BLIND: right / close = `--good` / `--close` only, NEVER by colour alone (a shape / mark too); `body[data-cb]` → docs/title.md (moved).
 - EVERYONE TIED = a DRAW for every game (`core/night.js#nightPoints`); every corner button's tap area 44 × 44 (harbor `tapfit`).
 - THE END-SCREEN BOARD: ONE shared block (`ui/end-board.js`), a per-game OPT-IN (`END_BOARD` — on: every playable solo game but HOLD'EM), in the game's accent — never a game's own copy → docs/cartridge.md.
+- EVERY GAME CARD's TILE = ITS NEON MARK (`ui/game-art.js#markTile` — the mark lit on the game's dark tile, never a scene or a picture) → docs/cartridge.md.
 - THE GAMES LIST ORDER (`core/game-order.js`) · THE END NEON (ONE builder: `ui/fin-neon.js`; `metas.js` NEON) · GAME VOTES (`rooms/{CODE}/gv/{uid}` — suggestions, the host picks) → docs/cartridge.md (moved Nov 25).
 
 **Profiles, progression, THE BOARD** (→ docs/progression.md, docs/profiles.md — both (moved))
