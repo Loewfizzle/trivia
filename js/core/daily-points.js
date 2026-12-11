@@ -107,6 +107,18 @@ function glowPoints(score) {
   return Math.min(POINTS_MAX - 1, Math.floor(POINTS_FLOOR + (POINTS_MAX - POINTS_FLOOR) * Math.pow(p / cap, 0.6)));
 }
 
+// ---- SIDEWAYS (THE SIDEWAYS DAILY A — score = corners × 1e4 + PERFECT: js/games/sideways/daily.js#swScore): FLOOR + 90 × (corners / 82)^1.08,
+//   82+ corners = 100 — the cap from the v12 bots on 30 sealed days, the day = the best of 3 tries (scripts/sim-sideways-daily.mjs): first-timer
+//   median 18 → 27 · decent 39 → 50 · great 80 → 97 · the shaker 72 → 88; PERFECT only ranks; a 0-corner day (a crash at once, a refused log) = 10
+export const SW_TOP = 82, SW_EXP = 1.08;
+function sidewaysPoints(score) {
+  const s = Number(score);
+  if (!Number.isFinite(s) || s < 0) return null;
+  const c = Math.floor(s / 1e4);
+  if (c >= SW_TOP) return POINTS_MAX;
+  return Math.min(POINTS_MAX - 1, Math.floor(POINTS_FLOOR + (POINTS_MAX - POINTS_FLOOR) * Math.pow(c / SW_TOP, SW_EXP)));
+}
+
 /** THE TABLE — a row per daily: its score → points (+ the row's own best / worst / lost, for the docs + the tests) */
 export const POINTS = Object.freeze({
   password: { of: passwordPoints, best: 2, worstWin: 12, lost: 206, label: 'both doors in 2 · both in 12 · locked out at the first door' },
@@ -115,6 +127,7 @@ export const POINTS = Object.freeze({
   jaywalk: { of: jaywalkPoints, best: 30099999 - 17000, worstWin: 5099999 - 3000, lost: 99999, label: '300 lanes · 50 · none', high: true },
   highrise: { of: highrisePoints, best: 200e8 + 200e5 + 99999 - 12000, worstWin: 50e8 + 99999 - 3000, lost: 99999, label: '200 floors (200+ = the top) · 50 floors · none', high: true },
   freefall: { of: freefallPoints, best: 200e5 + 99999 - 4000, worstWin: 50e5 + 99999 - 3000, lost: 99999, label: '200 floors (180+ = the top) · 50 floors · none', high: true },
+  sideways: { of: sidewaysPoints, best: 160e4 + 50, worstWin: 20e4 + 3, lost: 0, label: '160 corners (82+ = the top) · 20 corners · a crash at once', high: true },
   glow: { of: glowPoints, best: 40e7 + 30e4 + 32, worstWin: 8e7 + 6e4 + 32, lost: 32, label: '40 of a 32-point cap · 8 of it · no word', high: true },
 });
 /** the dailies with a points row (the boards' list — DAILIES' order) */
