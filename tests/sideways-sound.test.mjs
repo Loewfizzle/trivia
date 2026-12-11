@@ -32,8 +32,8 @@ test('THE FILES: every sound of the table is a file — the build\'s (assets/sid
   assert.deepEqual(SOUNDS.filter(s => s.dir !== 'sw').map(s => `${s.dir}/${s.file}`), ['freefall/shatter', 'jaywalk/new-best', 'sfx/overclock/19-starting-bell'], 'reused, never copied (P4B: THE BELL at a match\'s cap — OVERCLOCK\'s, CC0 / Sonniss: no credit asked)');
   // the repo budget: the audio files' total size
   const bytes = own.reduce((a, s) => a + statSync(new URL(`../${fileOf(s)}`, import.meta.url)).size, 0);
-  assert.equal(own.length, 28, 'twenty-eight built files (7B: + THE COP CHASE’s whoop, its backup, THE SIREN + its fade · 7A: + the jump whoosh + two touchdowns) — (P4A: GEAR UP\'s two synth takes out, its three car sounds in · P4C: TRAFFIC\'s car crash, the near miss\'s whoosh + two horns)');
-  assert.ok(bytes < 440 * 1024, `the twenty-eight files: ${Math.round(bytes / 1024)} KB (7B: + 107 KB — THE SIREN is 62 of it)`);
+  assert.equal(own.length, 30, 'thirty built files (v12: + THE WRECK + its backup · 7B: + THE COP CHASE’s whoop, its backup, THE SIREN + its fade · 7A: + the jump whoosh + two touchdowns) — (P4A: GEAR UP\'s two synth takes out, its three car sounds in · P4C: TRAFFIC\'s car crash, the near miss\'s whoosh + two horns)');
+  assert.ok(bytes < 480 * 1024, `the thirty files: ${Math.round(bytes / 1024)} KB (v12: + 38 KB — THE WRECK + its backup · 7B: + 107 KB — THE SIREN is 62 of it)`);
   assert.ok(Math.abs(bytes / 1024 - SOUND_KB) < 3, `sound-data.js names it (${SOUND_KB} KB)`);
   assert.ok(Number.isInteger(SOUND_REV) && SOUND_REV >= 1);
   for (const s of own) assert.equal(readFileSync(new URL(`../${fileOf(s)}`, import.meta.url)).subarray(0, 2).toString('hex').slice(0, 3), 'fff', `${s.file}.mp3 is an MP3 (the site's audio format)`);
@@ -387,7 +387,15 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
     assert.ok(sn.loop && +(sn.loopEnd - sn.loopStart).toFixed(6) === SOUND_DATA['siren-loop'].loop && sn.loopStart === SOUND_DATA['siren-loop'].at, 'THE SIREN loops its padded window (one wail, 4.80 s)');
     assert.ok(snd.state().siren > 0, 'the siren is on');
     assert.deepEqual(heard('escape', () => bus.fire('escape', {})), [], 'ESCAPED: the siren fades (no new sound without ?sirenfade=1)');
-    assert.equal(snd.state().siren, 0, 'the siren is off'); }
+    assert.equal(snd.state().siren, 0, 'the siren is off');
+    // v12 — THE SHAKE: a chase ended by THE WRECK — the escape cuts the siren at his hit (no fade, no new sound) · THE WRECK = the crunch + the
+    // boom behind you, a few dB under your own HIT A CAR (`?wreck=b` its backup)
+    assert.deepEqual(heard('chase 2', () => bus.fire('chase', { id: 4 })), ['whoop']); assert.ok(snd.state().siren > 0);
+    assert.deepEqual(heard('escape by a wreck', () => bus.fire('escape', { wreck: true })), [], 'the WRECK\'s escape: no fade sound');
+    assert.equal(snd.state().siren, 0, 'the siren is cut (at his hit — MIX.wreckCut)');
+    assert.deepEqual(heard('wreck', () => bus.fire('wreck', { side: 1 })), ['wreck'], 'THE WRECK: the crunch + the boom');
+    assert.ok(SFX.played().at(-1).gain === MIX.wreck && MIX.wreck < MIX.carHit && SOUND_DATA['cop-wreck'].loud === SOUND_DATA['car-crash'].loud, 'behind you: under your own HIT A CAR (the files at one level)');
+    assert.ok(MIX.wreckCut > 0 && MIX.wreckCut < 0.5); }
   // P4D — HOT STREAK — P5B (the owner): a level REACHED = ONE short sound — the whoosh, lower a level (never a backfire, never a rhythm) ·
   // LOST = the fall, soft + quick · SNUFFED = the same, softer (only when a flame was burning) — no new file
   assert.deepEqual(heard('streak hot', () => bus.fire('streak', { level: 1, was: 0, how: 1 })), ['near'], 'HOT: ONE sound — the whoosh');
@@ -501,11 +509,11 @@ test('THE LAB (as source): the shared engine + the sounds + the music arrive beh
   assert.ok(lab.indexOf('window.fetch = (u, o)') < lab.indexOf("import('../../audio/engine.js')"), 'the door stands before the engine is asked for');
   assert.doesNotMatch(lab, /firebase|WebSocket|EventSource/, 'no server code on the page'); assert.equal(lab.split('/api/').length, 2, '/api/ is named ONCE on the page: by the door that stops it');
   assert.match(lab, /const GEAR = gearTake\(q\.get\('gear'\)\), CRASH_B = LAB && q\.get\('crash'\) === 'b', LAND_B = !CLOCKED && q\.get\('landing'\) === 'b';/);
-  assert.match(lab, /const WHOOP_B = !CLOCKED && q\.get\('whoop'\) === 'b', SIREN_FADE = !CLOCKED && q\.get\('sirenfade'\) === '1';/, '7B: `?whoop=b` · `?sirenfade=1` (the lab + the test page)');
+  assert.match(lab, /const WHOOP_B = !CLOCKED && q\.get\('whoop'\) === 'b', SIREN_FADE = !CLOCKED && q\.get\('sirenfade'\) === '1', WRECK_B = !CLOCKED && q\.get\('wreck'\) === 'b';/, '7B: `?whoop=b` · `?sirenfade=1` · v12: `?wreck=b` (the lab + the test page)');
   assert.match(lab, /AE\.installAudio\(\); SF\.fetchSounds\(\);/, 'the shared unlock (the first tap) + the bytes, as the page opens');
   assert.match(lab, /await SF\.whenReady\(1500\);/, 'every sound is decoded BEFORE the page says TAP TO DRIVE');
   assert.ok(lab.indexOf('await SF.whenReady(1500);') < lab.lastIndexOf("setState('ready');"), '… before the first drive (the opening\'s own ready)');
-  assert.match(lab, /const makeSound = \(\) => SF\.createSound\(\{ fx: view\.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, whoopB: WHOOP_B, sirenFade: SIREN_FADE, gearGain: GEAR_GAIN, music: DM \? DM\.hands : \{ duck: MU\.duckMusic, level: MU\.musicDuckLevel, tone: MU\.filterMusic \} \}\);/, 'P4D: + the music\'s low-pass (HOT STREAK\'s sweep) — P5B: ONE maker (a LOST CONTEXT\'s rebuild hangs the sounds on the new view\'s bus)');
+  assert.match(lab, /const makeSound = \(\) => SF\.createSound\(\{ fx: view\.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, whoopB: WHOOP_B, wreckB: WRECK_B, sirenFade: SIREN_FADE, gearGain: GEAR_GAIN, music: DM \? DM\.hands : \{ duck: MU\.duckMusic, level: MU\.musicDuckLevel, tone: MU\.filterMusic \} \}\);/, 'P4D: + the music\'s low-pass (HOT STREAK\'s sweep) — P5B: ONE maker (a LOST CONTEXT\'s rebuild hangs the sounds on the new view\'s bus)');
   assert.match(lab, /snd = makeSound\(\);/);
   assert.match(lab, /if \(snd\) snd\.frame\(D, K, R\.course\);/, 'a frame of the sound after the picture\'s');
   assert.match(lab, /MU\.playMusic\(musicFor\(l\)\[0\]\);/, 'the music by THE GAME LOOK (the decks are in before it is asked for: the fallback song is never fetched)');

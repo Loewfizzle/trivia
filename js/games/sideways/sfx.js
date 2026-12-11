@@ -205,7 +205,7 @@ function sirenOff(fade, hold = 0) {
  *                                                                low-pass, filterMusic — HOT STREAK's sweep); or null
  *   D       the drawn car's record (the view's DRAWN: where each number sits)
  */
-export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = false, whoopB = false, sirenFade = false, music = null, gearGain = 1, rnd = Math.random } = {}) {
+export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = false, whoopB = false, wreckB = false, sirenFade = false, music = null, gearGain = 1, rnd = Math.random } = {}) {
   const take = gearTake(gear), TAKE = GEAR_TAKES[take];
   // (typed: a frame + a handler make nothing)  S: [0] the engine's gain as last set · [1] its rate · [2] the screech's gain · [3] its rate ·
   // [4] the scrape's gain wanted · [5] the GEAR UP's lift (1 → 0) · [6] the slide's start (the picture's clock) · [7] its peak ·
@@ -284,7 +284,9 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = f
     // 7B — THE COP CHASE: he lights up = the WHOOP (`?whoop=b`), THE SIREN under its tail · ESCAPED = the siren fades behind you (`?sirenfade=1`:
     // + the delivery's fade) · BUSTED = the crash's own sounds, the siren wailing a moment over them (the crash handler)
     offs.push(fx.on('chase', () => { note(H.chase); start(whoopB ? 'whoop-b' : 'whoop', 1, MIX.whoop, 0, 0, false); sirenOn(MIX.sirenDelay); }));
-    offs.push(fx.on('escape', () => { note(H.escape); sirenOff(MIX.sirenOut); if (sirenFade) start('siren-fade', 1, MIX.sirenFade, 0, 0, false); }));
+    // v12 — THE SHAKE: an escape by THE WRECK = the siren CUTS at his hit (never a fade behind you) · THE WRECK = the crunch + the boom (`?wreck=b`)
+    offs.push(fx.on('escape', p => { note(H.escape); if (p && p.wreck) { sirenOff(0.05, MIX.wreckCut); return; } sirenOff(MIX.sirenOut); if (sirenFade) start('siren-fade', 1, MIX.sirenFade, 0, 0, false); }));
+    offs.push(fx.on('wreck', () => { note(H.wreck); sirenOff(0.05); start(wreckB ? 'wreck-b' : 'wreck', 1, MIX.wreck, 0, 0, false); }));
   }
   /** a param moves only when its target has: `k` = the slot of S that remembers what was last asked */
   function ease(param, k, v, min, tau, ctx) { const d = v - S[k]; if (d > min || d < -min) { S[k] = v; param.setTargetAtTime(v, ctx.currentTime, tau); } }

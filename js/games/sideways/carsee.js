@@ -35,7 +35,16 @@ export const ROW = 8;
 export const ROWS_MAX = PER_KIND * 5;
 /** the chase record's slots (cars.js#CH_N — the view writes it a frame): [5] the lit car's id · [CH_STAGE] its stage · [0] the chaser's
  *  alpha · [1] x · [2] y · [6 … 9] each slot's chase cop */
-export const CH_STAGE = 11 + 7 * 4, CH_N = CH_STAGE + 1;
+export const CH_STAGE = 11 + 7 * 4, CH_N = CH_STAGE + 4;
+/** v12 — THE WRECK's pose (the view writes it): [CH_STAGE + 1] his lift (m) · [+ 2] his roll (rad) · [+ 3] his pitch (rad) — the bar + lamps go dark
+ *  once he is wrecked (CH[4] = 0). The tumbling cop is no pattern car: the picker never hides one for him */
+export const CH_LIFT = CH_STAGE + 1, CH_ROLL = CH_STAGE + 2, CH_PITCH = CH_STAGE + 3;
+/** v12 — THE WRECK (THE SHAKE — docs/sideways.md "THE LATE GAME (v12)"): the near miss put him on your line — he lunges at the car you threaded
+ *  (`hit` s: from his place to its tail, eased), THE HIT (fx.wreck: the flash, the sparks, the fireball, the smoke — the crunch + the boom,
+ *  the siren cut), then he TUMBLES off behind you: his speed bleeding off (`brake` a second — he falls back as you drive on), `side` m to the
+ *  side away from the car, up `lift` m and down, `roll` rad over, his lights out, fading over the last `fade` s of `life` (reduced motion: no
+ *  roll, no lift — a slide + the fade). view.js#wreckFrame draws it — the numbers here, so the Node guard reads the same ones. `tail` m: where he meets it, behind the car's centre */
+export const WRECK = Object.freeze({ hit: 0.24, life: 1.7, fade: 0.55, brake: 2.2, side: 3.4, lift: 2.2, roll: 5.4, pitch: 0.45, tail: 3.2 });
 
 const Q = new Float64Array(4);
 /** a pattern car's DRAWN place at the fractional tick ft (floats — the picture's: the road's samples eased, the heading's own curve) →

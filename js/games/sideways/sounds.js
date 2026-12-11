@@ -26,6 +26,8 @@ export const SOUNDS = Object.freeze([
   // 7B — THE COP CHASE: the whoop as he lights up (the pick · `?whoop=b`) · THE SIREN (a loop of its own for the chase — sfx.js#siren) · the
   // siren fading at the bridge (`?sirenfade=1`) — the delivery's fx/sounds/cop/ (CC0)
   snd('whoop', 'sw', 'whoop', 4), snd('whoop-b', 'sw', 'whoop-b', 4), snd('siren', 'sw', 'siren-loop', 0), snd('siren-fade', 'sw', 'siren-fade', 3),
+  // v12 — THE SHAKE: THE WRECK behind you — a car-crash hit + a short boom (the delivery's cop-wreck-v2 · `?wreck=b` its backup — CC0)
+  snd('wreck', 'sw', 'cop-wreck', 2), snd('wreck-b', 'sw', 'cop-wreck-b', 2),
 ]);
 export const SOUND_IDS = Object.freeze(SOUNDS.map(s => s.id));
 /** the three loops (a source each for a whole run — never one a play) */
@@ -85,6 +87,10 @@ export const MIX = Object.freeze({
   sirenFade: 0.55,                       // −18.4 dB: where the loop was
   sirenIn: 0.35, sirenOut: 0.8, sirenBust: 0.6, sirenDelay: 0.45,   // (s — the siren starts under the whoop's tail)
   musicChase: 0.55,                      // the music under the car while a cop chases (0.72 → 0.55 — "ducks a little")
+  // v12 — THE WRECK (THE SHAKE): the crunch + the boom where he hits the car you threaded — BEHIND you: a few dB under your own HIT A CAR
+  // (carHit −8.6) · the siren CUTS at his hit (`wreckCut` s after the escape = view.js#WRECK.hit — the lunge; a 50 ms ramp, never a click)
+  wreck: 0.78,                           // −12.7 dB (the file −10.5 after the build): ≈ 4 dB under HIT A CAR
+  wreckCut: 0.24,
 
   // THE MUSIC: under the car while it drives (a share of the listener's own music level), whole on the start line + the OUT card;
   // it DUCKS under GEAR UP + the crash — [the level, seconds it stays down], in over DUCK_IN, back over DUCK_OUT
@@ -194,7 +200,7 @@ export function admit(slots, pri, max = VOICES) {
 }
 
 /** THE EVENTS the sounds hang on (fx.js's bus) + the one the lab's own count gives (`corner`) — the panel's SOUND line names each */
-export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'corner']);
+export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'corner']);
 /** 7B — the siren's level by how close he is (0 far … 1 on you) */
 export const sirenGain = close => MIX.siren[0] + (MIX.siren[1] - MIX.siren[0]) * (close < 0 ? 0 : close > 1 ? 1 : close);
 /** P4C — THE NEAR MISS's horn: never twice within `gap` seconds (a pass in a cluster whooshes, it does not honk every time); the horn

@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { parseGlb } from '../jaywalk/models.js';
 import { KINDS, DS } from './tuning.js';
-import { pickCars, PER_KIND, ROW, ROWS_MAX, CH_N } from './carsee.js';
+import { pickCars, PER_KIND, ROW, ROWS_MAX, CH_N, CH_LIFT, CH_ROLL, CH_PITCH } from './carsee.js';
 import { ranged } from './ranges.js';
 
 const DIR = new URL('../../../assets/jaywalk/variety/', import.meta.url);
@@ -207,10 +207,11 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
         const a = CH[0];
         if (a > 0.01 && counts[3] < PER_KIND) {
           const h = CH[3], x = CH[1], y = CH[2], th = Math.PI - h, n = counts[3]++, mesh = meshes[3];
-          P.set(x, 0, -y); E.set(0, th, 0); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
+          // (v12 — THE WRECK: he leaves the deck, rolls + pitches off behind you — the view's pose; 0 · 0 · 0 while he drives)
+          P.set(x, CH[CH_LIFT], -y); E.set(CH[CH_PITCH], th, CH[CH_ROLL], 'YXZ'); Q.setFromEuler(E); E.order = 'XYZ'; M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
           aFs[3].array[n] = a; COL.setHex(0xffffff); if (night) COL.multiplyScalar(NIGHT_K); mesh.setColorAt(n, COL);
           const lp = LP[3], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, bk = CH[4] * a;
-          if (nl + LAMPS_PER + 2 <= LAMP_MAX) {
+          if (CH[4] > 0 && nl + LAMPS_PER + 2 <= LAMP_MAX) {   // (v12 — a wrecked cop's lights are out)
             if (night) for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, 1.25, 1.25, HEAD, 1.35 * a);
             const bx = rx * lp.w * 0.22, bz = rz * lp.w * 0.22, bf = lp.zf * BAR.fwd;
             lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, CHASER_BAR.size, CHASER_BAR.size, RED, (BAR.base + CHASER_BAR.k * kR) * bk * dayK);

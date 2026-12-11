@@ -28,7 +28,7 @@ const C_TONGUE = 0, C_LONG = 1, C_WISP = 2, C_HOT = 3, C_SMOKE = 4, C_PUFF = 5, 
 /** the pool: sprites · skid pieces a wheel · trail pieces a lamp */
 export const POOL = 512, SKID = 320, TRAIL = 48;
 /** THE EVENTS (3B's sounds — docs/sideways.md "THE EVENTS") */
-export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape']);
+export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck']);
 /** 7A — JUMPS' two (THE EVENTS' payloads): `jump` {} — the car leaves the ramp's lip · `land` {} — its touchdown past the gap (a clean jump) */
 /** P4C — TRAFFIC's two (THE EVENTS' payloads): `near` { side (the side the car was on: −1 left), kind (0 sedan … 4 box truck) } · `hit` { kind } — the crash into a car (its own `crash` follows) */
 /** P4D — HOT STREAK's one: `streak` { level (0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR — now), was (the level before), how (1 REACHED · 2 LOST — a corner not perfect · 3 SNUFFED — a scrape) } */
@@ -291,7 +291,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
    *  [5] the hold's first tick · [6] was held · [7] sliding · [8] scraping (0 | ±1) · [9] perfects seen · [10] GEAR UPs seen ·
    *  [11] the run's state seen · [12] the crash's stage (0 none · 1 out · 2 falling · 3 in the clouds · 4 the splash) · [13] the best line
    *  passed · [14] the burst's count · [15] the pops fired · [16] skid on · [17] trail on · [19] the class of the burst that is popping */
-  const I = new Int32Array(28);   // (7A: [24] the clean jumps seen · [25] the launch seen: its tick + 1 · 7B: [26] the chases seen · [27] the escapes seen)
+  const I = new Int32Array(29);   // (v12: [28] the wrecks seen)   // (7A: [24] the clean jumps seen · [25] the launch seen: its tick + 1 · 7B: [26] the chases seen · [27] the escapes seen)
   //   // (P4C: [20] the near misses seen · [21] the hit's burst done · P4D: [22] the streak's level seen · [23] the rhythm's pops)
   /** [0] when the last sprite dies · [1] the hold's peak slide · [2-3] smoke owed a wheel · [4] sparks owed · [5] embers owed ·
    *  [6] the run's first frame (the clock) · [8] the best flash began · (the crash's S — where it was going, its spin, its side — is CS) ·
@@ -301,7 +301,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(5);
   let C = null, car = null;
   const handlers = EVENTS.map(() => []), counts = new Uint32Array(EVENTS.length), LOG = new Float64Array(64 * 2);
-  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0, gap: false, cop: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 }, jump: {}, land: {}, chase: { id: -1 }, escape: {} };
+  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0, gap: false, cop: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 }, jump: {}, land: {}, chase: { id: -1 }, escape: { wreck: false }, wreck: { side: 0 } };
   const PAY = EVENTS.map(n => EV[n]);
   let logN = 0;
   function fire(code) {
@@ -310,7 +310,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     for (let i = 0; i < hs.length; i++) hs[i](p);
   }
   const EVN = {}; EVENTS.forEach((n, i) => { EVN[n] = i; });
-  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit, E_STREAK = EVN.streak, E_JUMP = EVN.jump, E_LAND = EVN.land, E_CHASE = EVN.chase, E_ESCAPE = EVN.escape;
+  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit, E_STREAK = EVN.streak, E_JUMP = EVN.jump, E_LAND = EVN.land, E_CHASE = EVN.chase, E_ESCAPE = EVN.escape, E_WRECK = EVN.wreck;
 
   const FLAME = new Float32Array(3), HOTC = new Float32Array([1, 0.62, 0.2]);
   /** FIX B — S4 (+ N4): [0] 1 = the next frame ADOPTS the drawn record's counters (PERFECTs · GEAR UPs · near misses · the streak's level · the
@@ -438,6 +438,14 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         E[8] = 1; E[9] = 0.7 + rnd() * 0.2; E[10] = 0.3; E[11] = 1.6; E[12] = C_STREAK; E[14] = 1; E[15] = 1; E[17] = 9; E[18] = 0.12; emit();
       }
     },
+    /** v12 — THE WRECK (the view, the frame the tumbling cop meets the car you threaded): at (x, z) — three's axes — moving (vx, vz) m/s:
+     *  a hit flash, the crash's sparks + shards, a short FIREBALL (night: neon-hot orange-pink · day: a white-gold flash) + smoke (day grey),
+     *  then the event (the sound's crunch + boom, the siren cut). `side` = the way he tumbles */
+    wreck(x, z, vx, vz, side) {
+      EV.wreck.side = side;
+      if (ON) wreckBurst(x, z, vx, vz, side);
+      fire(E_WRECK);
+    },
     /** YOUR BEST: the sample the gold line lies on (−1 = none) */
     best(k) { F[22] = k; },
     /**
@@ -456,7 +464,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         I[22] = run === 1 ? d[DR.skl] | 0 : 0; { const tc = STREAK_TAIL[I[22]]; ribU.uTail.value.setRGB(tc[0], tc[1], tc[2]); }
         if (F[22] > 0 && d[DR.idx] >= F[22]) I[13] = 1;
         I[24] = d[DR.jn] | 0; I[25] = (d[DR.jt] | 0) + 1;   // (7A — a watched car's jumps so far: never a false launch / touchdown)
-        I[26] = d[DR.chn] | 0; I[27] = d[DR.ces] | 0;   // (7B — its chases so far: never a false whoop)
+        I[26] = d[DR.chn] | 0; I[27] = d[DR.ces] | 0; I[28] = d[DR.cwn] | 0;   // (7B — its chases so far: never a false whoop)
       }
       // ---- THE CRASH's pose (the engine has stopped: the car is the picture's)
       if (run === 2) {
@@ -702,8 +710,9 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       // ---- 7B — THE COP CHASE: he lights up (the event — the whoop + the siren are the sound's) · ESCAPED at the bridge (the event)
       if (run === 1) {
         if (d[DR.chn] > I[26]) { I[26] = d[DR.chn] | 0; EV.chase.id = d[DR.cid]; fire(E_CHASE); }
-        if (d[DR.ces] > I[27]) { I[27] = d[DR.ces] | 0; fire(E_ESCAPE); }
-      } else if (run === 0) { I[26] = 0; I[27] = 0; }
+        // (v12 — THE SHAKE: an escape by THE WRECK says so — the siren cuts at his hit, never a fade behind you)
+        if (d[DR.ces] > I[27]) { I[27] = d[DR.ces] | 0; EV.escape.wreck = d[DR.cwn] > I[28]; if (EV.escape.wreck) I[28] = d[DR.cwn] | 0; fire(E_ESCAPE); }
+      } else if (run === 0) { I[26] = 0; I[27] = 0; I[28] = 0; }
       // ---- P4C — THE NEAR MISS (the engine's own: a car passed with a hand's width of air): a few sparks off that side + the event
       if (run === 1 && d[DR.nm] > I[20]) {
         I[20] = d[DR.nm];
@@ -902,6 +911,28 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       const g = night ? 0.16 : 0.5;
       blankE(); E[0] = x + (rnd() - 0.5) * 1.5; E[1] = 0.8 + rnd(); E[2] = z + (rnd() - 0.5) * 1.5; E[3] = (rnd() - 0.5) * 2; E[4] = 1.5 + rnd() * 2; E[5] = (rnd() - 0.5) * 2;
       E[6] = 0.8 + rnd() * 0.4; E[7] = 2 + rnd() * 1.2; E[8] = g; E[9] = g; E[10] = g + 0.03; E[12] = k % 2 ? C_SMOKE : C_PUFF; E[13] = 0.4; E[16] = 1.5; E[19] = rnd() - 0.5; E[20] = 0.03; emit();
+    }
+  }
+  /** v12 — THE WRECK's burst behind you: carBurst's flash, sparks + shards — moving with him — then a short fireball + a smoke puff */
+  function wreckBurst(x, z, vx, vz, side) {
+    const night = nightU.value > 0.5, p4 = P[4], p5 = P[5];
+    P[4] = vx; P[5] = vz;
+    carBurst(x, z, side);
+    P[4] = p4; P[5] = p5;   // (the crash's own pose keeps its numbers)
+    // the hit flash: a big white-hot burst (day: white-gold) — readable at the screen's bottom edge on a phone
+    blankE(); E[0] = x; E[1] = 1.2; E[2] = z; E[3] = vx * 0.5; E[5] = vz * 0.5; E[6] = 0.26; E[7] = night ? 9 : 10; E[8] = 1; E[9] = night ? 0.92 : 0.95; E[10] = night ? 0.85 : 0.7; E[11] = night ? 1.6 : 1.3; E[12] = C_BURST; E[16] = 0.6; emit();
+    // the fireball: hot tongues rolling up + back (night: orange-pink neon · day: gold → orange)
+    for (let k = 0; k < 9; k++) {
+      blankE(); E[0] = x + (rnd() - 0.5) * 2.2; E[1] = 0.8 + rnd() * 1.4; E[2] = z + (rnd() - 0.5) * 2.2;
+      E[3] = vx * 0.55 + (rnd() - 0.5) * 5; E[4] = 2.5 + rnd() * 4; E[5] = vz * 0.55 + (rnd() - 0.5) * 5; E[6] = 0.45 + rnd() * 0.35; E[7] = 3.2 + rnd() * 2.6;
+      if (night) { E[8] = 1; E[9] = 0.32 + rnd() * 0.25; E[10] = 0.3 + rnd() * 0.3; } else { E[8] = 1; E[9] = 0.62 + rnd() * 0.25; E[10] = 0.18 + rnd() * 0.15; }
+      E[11] = night ? 1.5 : 1.1; E[12] = k % 2 ? C_WISP : C_HOT; E[13] = 0.1; E[14] = 1; E[16] = 1.1; E[19] = (rnd() - 0.5) * 6; emit();
+    }
+    // the smoke puff: dark by night (it reads on the neon), grey by day
+    for (let k = 0; k < 5; k++) {
+      const g = night ? 0.12 : 0.46;
+      blankE(); E[0] = x + (rnd() - 0.5) * 2; E[1] = 1.2 + rnd() * 1.2; E[2] = z + (rnd() - 0.5) * 2; E[3] = vx * 0.4 + (rnd() - 0.5) * 2.5; E[4] = 2 + rnd() * 2.5; E[5] = vz * 0.4 + (rnd() - 0.5) * 2.5;
+      E[6] = 1 + rnd() * 0.5; E[7] = 3.2 + rnd() * 1.6; E[8] = g; E[9] = g; E[10] = g + 0.03; E[12] = k % 2 ? C_SMOKE : C_PUFF; E[13] = night ? 0.5 : 0.6; E[16] = 1.4; E[19] = rnd() - 0.5; E[20] = 0.03; emit();
     }
   }
   /** THE CRASH's burst: where the car meets the barrier — sparks, shards, a fire burst; the tube breaks there */

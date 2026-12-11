@@ -460,6 +460,10 @@ SND = [
     ('whoop-b', 'fx/sounds/cop/whoop-b.mp3', "THE COP CHASE — the whoop, take B (`?whoop=b`)", f'"police2.wav" by guitarguy1985 (https://freesound.org/people/guitarguy1985/sounds/70938/) — {CC0}; cut 0.297 – 1.250 s in the delivery'),
     ('siren-loop', 'fx/sounds/cop/siren-loop.mp3', "THE COP CHASE — THE SIREN (a loop: one wail, 4.802 s)", f'"MISC_Police_Siren_Wailer_Static_001.wav" by conleec (https://freesound.org/people/conleec/sounds/159753/) — {CC0}; cut 4.540 – 9.342 s in the delivery'),
     ('siren-fade', 'fx/sounds/cop/siren-fade.mp3', "THE COP CHASE — the siren fading at the bridge (`?sirenfade=1`)", f'"MISC_Police_Siren_Start_Away_001.wav" by conleec (https://freesound.org/people/conleec/sounds/159750/) — {CC0}; cut 4.6 – 6.6 s + a 350 Hz high-pass in the delivery'),
+    # v12 — THE SHAKE: THE WRECK behind you (the owner's delivery for THE LATE GAME — Downloads\\NEON\\sideways-v12\\, its credits-v2.txt: a
+    # car-crash foley hit + an 8-bit boom 0.2 s later, mixed for this brief, both sources CC0; the v2 mixes — credits-v2.txt names them without "-v2")
+    ('cop-wreck', 'neon:sideways-v12/cop-wreck-v2.wav', "THE WRECK — the cop slams into the car you threaded (v12 — the pick)", f'a mix of "Car Crash" by squareal (https://freesound.org/people/squareal/sounds/237375/ — cut 0.39 – 1.30 s) + "sfx_exp_medium5" by Juhani Junkala (SubspaceAudio), 512 Sound Effects (8-bit style) (https://opengameart.org/content/512-sound-effects-8-bit-style) — both {CC0}; the delivery\'s v2 mix, levelled'),
+    ('cop-wreck-b', 'neon:sideways-v12/cop-wreck-b-v2.wav', "THE WRECK, take B (`?wreck=b`)", f'a mix of "Car Crash" by squareal (https://freesound.org/people/squareal/sounds/237375/) + "sfx_exp_short_hard5" by Juhani Junkala (SubspaceAudio), 512 Sound Effects (8-bit style) (https://opengameart.org/content/512-sound-effects-8-bit-style) — both {CC0}; the delivery\'s v2 mix, levelled'),
     ('horn-truck', 'repo:audio/jaywalk/truck-horn.mp3', "THE NEAR MISS's horn — the box truck's (P4C — JAYWALK's, its tail cut)", f'"Truck Horn" by Pierre SIBANARCO (BigSoundBank — https://bigsoundbank.com/truck-horn-s2721.html) — {CC0}'),
 ]
 SCRAPE_LOOP_S = 1.7
@@ -472,7 +476,7 @@ def audio():
     os.makedirs(AUDIO, exist_ok=True)
 
     def dec(rel, ch=1):
-        p = os.path.join(ROOT, *rel[5:].split('/')) if rel.startswith('repo:') else art_src.need(os.path.join(SRC, *rel.split('/')))
+        p = os.path.join(ROOT, *rel[5:].split('/')) if rel.startswith('repo:') else art_src.need(os.path.join(os.path.dirname(art_src.ART_SRC), *rel[5:].split('/'))) if rel.startswith('neon:') else art_src.need(os.path.join(SRC, *rel.split('/')))
         r = subprocess.run([ff, '-hide_banner', '-loglevel', 'error', '-i', p, '-map', '0:a:0', '-f', 'f32le', '-ac', str(ch), '-ar', str(SR), '-'], capture_output=True)
         assert r.returncode == 0 and len(r.stdout) > 1000, f'ffmpeg could not read {rel}: {r.stderr[-200:]}'
         a = np.frombuffer(r.stdout, dtype=np.float32).astype(np.float64)
@@ -648,6 +652,12 @@ def audio():
     assert abs(data['whoop']['loud'] - data['whoop-b']['loud']) <= 0.6, 'the two whoops at one level'
     loop('siren-loop', 'fx/sounds/cop/siren-loop.mp3', n_want=211754)
     keep('siren-fade', fade(to_loud(dec('fx/sounds/cop/siren-fade.mp3'), data['siren-loop']['loud']), 0.0, 0.1))
+
+    # v12 — THE SHAKE: THE WRECK (the delivery: −13.3 LUFS · −1.0 dBFS peak, mono 44.1 kHz) — matched to HIT A CAR's crunch (−10.5) under the
+    # soft limiter, both takes at ONE level: THE MIX sets them a few dB under your own crash (it is behind you — sounds.js#MIX.wreck)
+    for nme, rel in (('cop-wreck', 'neon:sideways-v12/cop-wreck-v2.wav'), ('cop-wreck-b', 'neon:sideways-v12/cop-wreck-b-v2.wav')):
+        keep(nme, fade(to_loud(dec(rel), data['car-crash']['loud']), 0.0, 0.04))
+    assert abs(data['cop-wreck']['loud'] - data['cop-wreck-b']['loud']) <= 0.6, 'the two wrecks at one level'
 
     total = sum(os.path.getsize(p) for p in built.values())
     names = [s[0] for s in SND]
