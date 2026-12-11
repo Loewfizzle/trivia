@@ -20,6 +20,10 @@ export const WEEK_RULES = Object.freeze([
 ]);
 /** GLOW WORDS DAILY A — THE PAIR SCHEDULE's line (shown only while the pair is live: `today`'s `pair`) */
 export const PAIR_RULE = '*GLOW WORDS* and *COAST CLEAR* share a day (Tue · Thu · Sat and Mon · Wed · Fri · Sun): each one’s board = your *average of your best 3 days* (2 days to be ranked).';
+/** SIDEWAYS DAILY B — the SECOND PAIR's line (shown only while it is live: `today`'s `pairs`) */
+export const PAIR_RULE_SW = '*SIDEWAYS* and *PRISM DROP* share a day (Mon · Wed · Fri and Tue · Thu · Sat · Sun): each one’s board = your *average of your best 3 days* (2 days to be ranked).';
+/** the live pairs' lines (PURE): `today`'s `pairs` ([[id, id], …]); an older server's `pair` alone = THE GLOW WORDS PAIR */
+export const pairRules = t => { const P = t && Array.isArray(t.pairs) ? t.pairs.flat() : t && t.pair ? ['glow'] : []; return [...(P.includes('glow') ? [PAIR_RULE] : []), ...(P.includes('sideways') ? [PAIR_RULE_SW] : [])]; };
 export const KEY_LINE = 'If you lose this account, your points, crowns, cards and streak are gone for good.';
 export const SAFE_LINE = 'YOUR ACCOUNT IS SAFE WITH A PASSKEY — KEEP YOUR KEY TOO.';
 export const ordOf = n => { const t = n % 100; return `${n}${t >= 11 && t <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`; };
@@ -29,6 +33,6 @@ export const ofDays = (n, of = 3) => `${n} OF ${of || 3} DAYS`;
 const clock = s => { const t = Math.round(s), m = Math.floor(t / 60); return `${m}:${String(t % 60).padStart(2, '0')}`; };
 const one = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1));
 /** a daily's average in its own measure (PURE): guesses · a time · lanes · floors */
-export const avgValue = (id, v) => (id === 'password' ? `${one(v)} GUESSES` : id === 'coastclear' || id === 'drop' ? clock(v) : id === 'jaywalk' ? `${one(v)} LANES` : id === 'glow' ? `${one(v)} POINTS` : `${one(v)} FLOORS`);
+export const avgValue = (id, v) => (id === 'password' ? `${one(v)} GUESSES` : id === 'coastclear' || id === 'drop' ? clock(v) : id === 'jaywalk' ? `${one(v)} LANES` : id === 'glow' ? `${one(v)} POINTS` : id === 'sideways' ? `${one(v)} CORNERS` : `${one(v)} FLOORS`);
 /** a row's line: "AVG 1:42 · 4 DAYS" */
 export const avgLine = (id, r) => `AVG ${avgValue(id, r.v)} · ${r.dn} DAYS`;

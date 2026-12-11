@@ -12,7 +12,7 @@ process.env.MATCH_GAP_MS = '20000';
 process.env.ADMIN_PIDS = '';
 process.env.BOARD_MIN_MATCHES = '1';
 process.env.DAILY_TEST = '1';
-process.env.DAILY_TEST_OFF = 'sideways';     // (SIDEWAYS' daily ships OFF — here it is open whatever the date)
+delete process.env.DAILY_TEST_OFF;           // (SIDEWAYS DAILY B: live by its own liveFrom (Mon Dec 14 — config.js) — never an emulator opener: the clock below is Wed Dec 16)
 
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +20,7 @@ import { ref, val, fb } from '../../api/_lib/fb.js';
 import { deleteApp } from 'firebase-admin/app';
 import { profileAction } from '../../api/profile.js';
 import { dailyAction, settleRun, forgetPids } from '../../api/daily.js';
-import { clearSwitchCache, forgetPicks, loadDailies, liveFor, pairLiveOn } from '../../api/_lib/dailies.js';
+import { clearSwitchCache, forgetPicks, loadDailies, liveFor, pairLiveOn, openDailies, livePairs, SCHED_PATH } from '../../api/_lib/dailies.js';
 import { forgetSwDays, swDay, SIDEWAYS_DAILY } from '../../api/_lib/sideways-daily.js';
 import { forgetSwept, forgetClosed } from '../../api/_lib/daily-close.js';
 import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
@@ -46,6 +46,7 @@ const rejects = async (p, status, code) => {
 };
 const pidOf = uid => val(`uids/${uid}`);
 const G = 'sideways';
+const dailyRowTest = id => !['password', 'coastclear', 'glow', 'drop', 'sideways', 'jaywalk', 'highrise', 'freefall'].includes(id);   // (DAILY_TEST's fake + test rows)
 
 /** A PHONE: its own run on the START answer's seed (the bot's hands), its holds, what it has sent */
 function phone(answer, skill = 'decent', dice = 3) {
@@ -88,10 +89,10 @@ async function oneTry(uid, at, skill, dice) {
   return { s, P, f, end: L.end };
 }
 
-test('THE ROW + THE PAIR: SIDEWAYS opens only through the test opener (its row ships OFF) — every day while THE DROP is off (its pair not live); START = a fresh try on the SEALED seed — never in an answer before it', async () => {
+test('THE ROW + THE PAIR: SIDEWAYS live by its own liveFrom (Mon Dec 14) — every day while THE DROP is off (its pair not live); START = a fresh try on the SEALED seed — never in an answer before it', async () => {
   const day = streakDay(NOW);
   await D('sw-zed', { action: 'today' }, NOW).catch(() => null);
-  assert.ok(liveFor(day).includes(G), 'open on the emulators (DAILY_TEST_OFF)');
+  assert.ok(liveFor(day).includes(G), 'live on Wed Dec 16 by its liveFrom (no opener)');
   assert.ok(!liveFor(day).includes('drop'), 'THE DROP\'s row ships OFF (no schedule here)');
   assert.equal(pairLiveOn(day, G), false, 'the second pair OFF — SIDEWAYS every day, as THE DROP would be');
   const uid = 'sw-amy'; await ensure(uid, 'SwAmy');
@@ -313,4 +314,32 @@ test('AN ABANDONED TRY: `today` closes it once it can\'t come back (no hold reac
   assert.equal(await SIDEWAYS_DAILY.prune({ day: old, back: 9 }), 1);
   assert.equal(await val(`dly/${G}/${old}/w`), null); assert.equal(await val(`dly/${G}/${old}/r/pAAAAAAAAAAA`), 30001);
   assert.equal(await SIDEWAYS_DAILY.prune({ day: dayOf(dayNum(s.day) - 3), back: 3 }), 0);
+});
+
+// SIDEWAYS DAILY B — THE GO-LIVE on the emulators with a fixed clock: THE DROP live by the owner's schedule (as the live site has it — progress/dlive),
+// SIDEWAYS by its liveFrom (Mon Dec 14, THE ONE DAY LINE). `today`'s list on each day: the day's count never changes; `pairs` names both live pairs.
+test('THE GO-LIVE (DAILY B): Sun Dec 13 THE DROP (SIDEWAYS not yet) · Mon Dec 14 3:59 am still Sunday\'s · 4:00 am SIDEWAYS in slot 3 · Tue Dec 15 THE DROP · Sun Dec 20 THE DROP', async () => {
+  const at = (d, hm) => Date.parse(`2026-12-${d}T${hm}:00-05:00`);   // (Eastern, December)
+  await ref(SCHED_PATH).set({ drop: { from: 'd20261101', at: WEEK_AGO, by: 'test' } });
+  await ensure('sw-gl', 'SwGoLive');
+  const list = async t => { clearSwitchCache(); await openDailies(t); const td = await D('sw-gl', { action: 'today' }, t); return { ids: td.dailies.map(d => d.id).filter(id => !dailyRowTest(id)), td }; };
+  const sun = await list(at('13', '12:00'));
+  assert.ok(sun.ids.includes('drop') && !sun.ids.includes(G), `Sun Dec 13: THE DROP, no SIDEWAYS (${sun.ids})`);
+  assert.ok(!(sun.td.pairs || []).some(P => P.includes(G)), 'the second pair not live before the go-live');
+  const edge = await list(at('14', '03:59'));
+  assert.ok(edge.ids.includes('drop') && !edge.ids.includes(G), `3:59 am Mon: still Sunday's day (${edge.ids})`);
+  const mon = await list(at('14', '04:00'));
+  assert.ok(mon.ids.includes(G) && !mon.ids.includes('drop'), `4:00 am Mon Dec 14: SIDEWAYS (${mon.ids})`);
+  assert.equal(mon.ids.indexOf(G), mon.ids.indexOf('coastclear') + 1, 'SIDEWAYS right under COAST CLEAR (slot 3 — Monday is COAST CLEAR\'s)');
+  assert.deepEqual(mon.td.pairs, [['coastclear', 'glow'], ['drop', G]], 'both pairs live — the week help names each');
+  assert.equal(mon.td.pair, 1, 'an older phone\'s GLOW WORDS line still there');
+  const tue = await list(at('15', '12:00'));
+  assert.ok(tue.ids.includes('drop') && !tue.ids.includes(G) && tue.ids.includes('glow'), `Tue Dec 15: THE DROP + GLOW WORDS (${tue.ids})`);
+  const sun2 = await list(at('20', '12:00'));
+  assert.ok(sun2.ids.includes('drop') && !sun2.ids.includes(G) && sun2.ids.includes('coastclear'), `Sun Dec 20: THE DROP + COAST CLEAR (${sun2.ids})`);
+  for (const L of [sun, edge, mon, tue, sun2]) assert.equal(L.ids.length, sun.ids.length, 'the day\'s count never changes');
+  // a START on THE DROP's day is refused for SIDEWAYS (not today's) — and taken on its own
+  await rejects(D('sw-gl', { action: 'start', game: G }, at('15', '12:05')), 404);
+  assert.deepEqual(livePairs('d20261215'), [['coastclear', 'glow'], ['drop', G]]);
+  await ref(SCHED_PATH).set(null); clearSwitchCache(); await openDailies(NOW);
 });
