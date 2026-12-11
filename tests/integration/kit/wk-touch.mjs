@@ -37,7 +37,7 @@ export async function wkTouch() {
     devices,
     async phone(url, o = {}) {
       guardUrl(url);
-      const ctx = await browser.newContext({ ...devices[o.device || 'iPhone 13'], serviceWorkers: 'block' });
+      const ctx = await browser.newContext({ ...devices[o.device || 'iPhone 13'], ...(o.ua ? { userAgent: o.ua } : {}), serviceWorkers: 'block' });   // (o.ua: the device's own UA says iOS 15.0 — under the app's SUPPORTED FLOOR (15.4): the app's own boot shows "too old"; the engine is current)
       const page = await ctx.newPage();
       if (o.init) await page.addInitScript(o.init, o.initArg);
       await page.goto(url, { waitUntil: 'load' });

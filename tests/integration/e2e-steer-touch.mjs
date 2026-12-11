@@ -176,7 +176,7 @@ try {
   // ======== SIDEWAYS DAILY B — THE DAILY TRY (the REAL app on the emulators: the dailies' run → daily-run.js → the stage)
   if (DBASE) {
     const slot = `wkd${Date.now() % 100000}`;
-    const { page, close } = await W.phone(`${DBASE}/?emu&slot=${slot}`, { init: s2 => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s2}:profile`, JSON.stringify({ name: 'WKDAILY', color: 'cyan', avatar: 'bolt' })); localStorage.setItem('na:settings', JSON.stringify({ musicOff: true })); localStorage.setItem('ns:look', 'night'); } catch { /* fine */ } }, initArg: slot });
+    const { page, close } = await W.phone(`${DBASE}/?emu&slot=${slot}`, { ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', init: s2 => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s2}:profile`, JSON.stringify({ name: 'WKDAILY', color: 'cyan', avatar: 'bolt' })); localStorage.setItem('na:settings', JSON.stringify({ musicOff: true })); localStorage.setItem('ns:look', 'night'); } catch { /* fine */ } }, initArg: slot });
     const errs = []; page.on('pageerror', e => errs.push(e.message));
     const vw = page.viewportSize(), L = { x: vw.width * 0.2, y: vw.height * 0.75 }, R = { x: vw.width * 0.8, y: vw.height * 0.75 };
     const T = (type, pts) => W.touch(page, type, pts);
@@ -186,7 +186,10 @@ try {
     const D = () => page.evaluate(() => { const r = window.__swDailyRun, s = window.__swDailyStage; return { run: r ? r.state() : '', st: s ? s.state() : '', t: s && s.run() ? s.run().car.t : -1, car: s && s.run() ? s.run().car.inp : -1, leg: r && r.leg() ? r.leg().path : '' }; });
     await until(s2 => !document.getElementById('boot') && !!window.__arcade && !!(JSON.parse(localStorage.getItem(`na:${s2}:me`) || 'null') || {}).pid, slot, 90000);
     await page.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'run', id: 'sideways' } })));
-    ok(await until(() => !!document.querySelector('.dy-run .dy-sw-how .dy-sw-ok') && !!window.__swDailyStage && window.__swDailyStage.state() === 'ready', null, 90000), 'THE DAILY (WebKit): the first visit — THE HOW-TO up over the stage');
+    const howUp = await until(() => !!document.querySelector('.dy-run .dy-sw-how .dy-sw-ok') && !!window.__swDailyStage && window.__swDailyStage.state() === 'ready', null, 90000);
+    const where = howUp ? '' : await page.evaluate(() => JSON.stringify({ boot: !!document.getElementById('boot'), arcade: !!window.__arcade, run: !!document.querySelector('.dy-run'), how: !!document.querySelector('.dy-sw-how'), st: window.__swDailyStage ? window.__swDailyStage.state() : null, dr: window.__swDailyRun ? window.__swDailyRun.state() : null, txt: (document.querySelector('.dy-run') || document.body).innerText.slice(0, 160) }));
+    ok(howUp, `THE DAILY (WebKit): the first visit — THE HOW-TO up over the stage${where ? ` — ${where}` : ''}`);
+    if (!howUp) throw new Error('THE DAILY: never opened');
     await tapEl('.dy-run .dy-sw-ok', 41);
     ok(await until(() => window.__swDailyRun.state() === 'live' && window.__swDailyStage.state() === 'run' && window.__swDailyStage.run().car.t > 60, null, 30000), `THE DAILY: OK (a real tap) → START → the try drives (${JSON.stringify(await D())})`);
     await T('touchStart', [{ id: 42, ...L }]); await wait(page, 250); const dl = await D(); await T('touchEnd', [{ id: 42, ...L }]); await wait(page, 80);

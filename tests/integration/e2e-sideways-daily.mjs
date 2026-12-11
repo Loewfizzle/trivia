@@ -7,7 +7,9 @@
 // SIDEWAYS DAILY B: the first visit = THE HOW-TO over a BLOCKED stage (no try starts under it — not even the test hand's) → OK = START · the end
 // card (SIDEWAYS' own: DAILY · TRY 1 OF 3, the server's corners, ONE stat line, YOUR BEST TODAY, PLAY AGAIN · SHARE · DAILIES) · PLAY AGAIN → try 2.
 //   DAILY_TEST=1 DAILY_TEST_OFF=sideways node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-sideways-daily.mjs "<browser>" [--base http://localhost:<port>] [--shots <dir>]
-//   [--look day|night] (the game look — night by default) · [--fps] (DAILY B — the stage's own `?fps=2` line over the whole first try, printed: THE 60 FPS GATE)
+//   [--look day|night] (the game look — night by default) · [--fps] (DAILY B — THE 60 FPS GATE: the page's own frames (requestAnimationFrame) over the
+//   whole first try — START to the crash, the pause + its way back included — p50 / p95 / frames over 20 ms; the daily never passes the page's query
+//   to the stage, so the stage's `?fps=2` line is not used)
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
@@ -41,7 +43,7 @@ try {
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const slot = `swd${Date.now() % 100000}`;
   await p.evaluateOnNewDocument((s, L) => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: 'SWDAILY', color: 'cyan', avatar: 'bolt' })); localStorage.setItem('na:settings', JSON.stringify({ musicOff: true })); localStorage.setItem('ns:look', L); } catch { /* fine */ } }, slot, LOOK);
-  await p.goto(guardUrl(`${BASE}/?emu&slot=${slot}&swbot=decent${FPS ? '&fps=2' : ''}`, 'e2e-sideways-daily'));
+  await p.goto(guardUrl(`${BASE}/?emu&slot=${slot}&swbot=decent`, 'e2e-sideways-daily'));
   await p.waitForFunction(s => !document.getElementById('boot') && !!window.__arcade && !!(JSON.parse(localStorage.getItem(`na:${s}:me`) || 'null') || {}).pid, { timeout: 60000 }, slot);
   const pid = await p.evaluate(s => JSON.parse(localStorage.getItem(`na:${s}:me`)).pid, slot);
   await ref(`ppriv/${pid}/at`).set(Date.now() - 30 * 86_400_000);   // (a member of a month — the day COUNTS)
@@ -59,6 +61,8 @@ try {
   ok((await p.evaluate(`${RUN}.state()`)) === 'idle' && (await p.evaluate(`${ST}.state()`)) === 'ready' && !(await val(`dly/sideways/${day}/p/${pid}`)), 'the try waits for OK (no START — not even the test hand\'s)');
   await p.screenshot({ path: join(SHOTS, `${LOOK}-390-howto.png`) });
   ok((await p.evaluate("localStorage.getItem('sw:dvisits')")) === '1', 'one visit counted on this phone');
+  // (THE 60 FPS GATE: every frame from the tap that starts the try — paused while the page is hidden: the hidden seconds are no frames)
+  if (FPS) await p.evaluate(() => { const D = (window.__fpsD = []); let last = 0; const f = t => { if (window.__fpsStop) return; if (last && document.visibilityState === 'visible') D.push(t - last); last = document.visibilityState === 'visible' ? t : 0; requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await p.tap('.dy-run .dy-sw-ok');
   ok(await waitFor("!document.querySelector('.dy-sw-how')", 5000), 'OK → the how-to gone');
   ok(await waitFor(`${RUN}.state() === 'live' && ${ST}.state() === 'run' && ${ST}.run().car.t > 360`, 60000), `START → the run drives (tick ${await tickNow().catch(() => '?')})`);
@@ -95,10 +99,9 @@ try {
   await p.screenshot({ path: join(SHOTS, `${LOOK}-390-end.png`) });
   if (FPS) {
     // THE 60 FPS GATE (DAILY B — Group 4): the stage's own line over the first try (the dip, the 3 · 2 · 1, the drive, the pause + its way back, the crash)
-    const line = await p.evaluate(`${ST}.fpsLine()`);
-    console.log(`FPS (${LOOK}): ${line}`);
-    const m = /(\d+) fps · HITCH (\d+) of (\d+)/.exec(line || '');
-    ok(!!m && Number(m[1]) >= 58, `${LOOK}: ${m ? m[1] : '?'} fps over ${m ? m[3] : '?'} frames (${m ? m[2] : '?'} hitches)`);
+    const F = await p.evaluate(() => { window.__fpsStop = true; const d = (window.__fpsD || []).slice(1).sort((a, b) => a - b), q = k => d[Math.min(d.length - 1, Math.floor(d.length * k))] || 0; return { n: d.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), over: d.filter(x => x > 20).length, avg: d.reduce((a, b) => a + b, 0) / Math.max(1, d.length) }; });
+    console.log(`FPS (${LOOK}): ${F.n} frames · ${(1000 / F.avg).toFixed(1)} fps avg · p50 ${F.p50.toFixed(1)} · p95 ${F.p95.toFixed(1)} · p99 ${F.p99.toFixed(1)} ms · ${F.over} over 20 ms`);
+    ok(F.n > 600 && F.p50 <= 17.5 && F.p95 <= 20 && F.over <= F.n * 0.01, `THE 60 FPS GATE (${LOOK}): ${F.n} frames, p50 ${F.p50.toFixed(1)} / p95 ${F.p95.toFixed(1)} ms, ${F.over} over 20 ms`);
   }
   // TRY AGAIN — hidden in its first 3 · 2 · 1 (nothing played): back to the start line; the same try begins again on the next START
   await p.evaluate(() => { const b = document.querySelector('.dy-run .dy-sw-again'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); b.click(); });
