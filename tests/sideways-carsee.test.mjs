@@ -38,7 +38,7 @@ function chaseRec(tally) {
         const t = (ft - w0) / TICK_HZ;
         if (t <= WRECK.hit + WRECK.life) {
           if (tally) tally.wreckTicks++;
-          if (t < WRECK.hit && poseOf(C, wid, ft, LP)) { CH[1] = LP[0] - Math.sin(LP[2]) * WRECK.tail; CH[2] = LP[1] - Math.cos(LP[2]) * WRECK.tail; }
+          if (t < WRECK.hit && poseOf(C, wid, ft, LP)) { CH[1] = LP[0] - Math.sin(LP[2]) * WRECK.back + Math.cos(LP[2]) * 2.5; CH[2] = LP[1] - Math.cos(LP[2]) * WRECK.back - Math.sin(LP[2]) * 2.5; }
           else { CH[1] -= 0.3; CH[2] -= 0.3; }
           CH[0] = t < WRECK.hit + WRECK.life - WRECK.fade ? 1 : 0.5; CH[4] = t < WRECK.hit ? 1 : 0;
           return;

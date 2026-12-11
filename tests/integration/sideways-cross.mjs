@@ -110,6 +110,21 @@ async function seeLineIn(base) {
 }
 const seeNode = await seeLineIn(new URL('../../', import.meta.url).href);
 ok(seeNode.reduce((a, r) => a + r[2], 0) > 0 && seeNode.reduce((a, r) => a + r[1], 0) > 50, `Node: THE SEE LINE (P6B) — the inside-line driver on three seeds: ${seeNode.map(r => `${r[1]} on · ${r[2]} never`).join(' | ')}`);
+// v12 — THE SHAKE: the shaker (THE SIM's skill) on two seeds whose run WRECKS a cop (from stage 10, 200 s) — the wreck's tick, the car he hit,
+// the escapes, the out + the hash: Node = the page (the seeded die is the run's — the judge's replay is the phone's)
+async function shakeIn(base) {
+  const E = await import(`${base}js/games/sideways/engine.js`), B = await import(`${base}js/games/sideways/bot.js`), Tu = await import(`${base}js/games/sideways/tuning.js`);
+  const out = [];
+  for (const seed of [10, 38]) {
+    const R = E.resetRun(E.createRun(), seed, Object.freeze({ ...Tu.RULE_SETS.v12, from: 9 })), b = B.createBot('shaker', seed), K = R.car;
+    while (K.st === 0 && K.t < 200 * 60) E.tick(R, b.held(R));
+    const r = E.resultOf(R);
+    out.push([seed, r.wrecks, K.cwt, K.cwid, r.escapes, r.chases, r.outTick, r.corners, r.hash]);
+  }
+  return out;
+}
+const shakeNode = await shakeIn(new URL('../../', import.meta.url).href);
+ok(shakeNode.every(r => r[1] >= 1), `Node: THE SHAKE (v12) — the shaker wrecks a cop on both seeds: ${shakeNode.map(r => `seed ${r[0]}: ${r[1]} wreck(s), the first at tick ${r[2]} into car ${r[3]}`).join(' · ')}`);
 const T = await import('../../js/games/sideways/tables.js');
 let tabNode = 0; for (let a = 0; a < 65536; a += 16) tabNode = (Math.imul(tabNode ^ T.sinA(a), 0x01000193) + T.cosA(a)) >>> 0;
 
@@ -129,6 +144,8 @@ async function engine(name, launch) {
     ok(JSON.stringify(sc) === JSON.stringify(sceneryNode), `${name}: THE SCENERY (P2C) — the bridges' towers + the towers through the clouds of 5.5 km on three seeds stand where Node's do — and the NEON PAIR of each of the first 40 stages is the same — number for number`);
     const sl = await p.evaluate(seeLineIn, '/');
     ok(JSON.stringify(sl) === JSON.stringify(seeNode), `${name}: THE SEE LINE (P6B, v8) — every car's word (on · never) for the inside-line driver ahead of the pace, and the tick + place it was given, = Node's (${sl.map(r => r[3].toString(16)).join(' · ')})`);
+    const sh = await p.evaluate(shakeIn, '/');
+    ok(JSON.stringify(sh) === JSON.stringify(shakeNode), `${name}: THE SHAKE (v12) — the wreck's tick + the car he hit + the escapes + the out + the hash = Node's (${sh.map(r => `${r[2]} · ${(r[8] >>> 0).toString(16)}`).join(' | ')})`);
     console.log(`     ${r.ua}`);
   } finally { await b.close(); }
 }

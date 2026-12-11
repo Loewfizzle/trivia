@@ -401,8 +401,6 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   // (LOBBY FIXES — ONE PROFILE, ONE SEAT: two seats of one profile in a match are credited ONCE — the WORSE placing, so a second
   //  device never farms a better one; the match's window goes with it — ONE ACCOUNT, ONE ROOM: progress.js#overlaps)
   dedupePids(ex.rows, pids);
-  // v12 — KEEP CRASHED RUNS: every judged SIDEWAYS run (counted, held, refused, would-count) keeps its replay record 7 days — a log, never the count
-  if (swRuns) await import('./_lib/swrun.js').then(K => K.recordRuns({ key, runs: swRuns, pidOf, now })).catch(e => console.warn('swrun', key, (e && e.message) || e));
   const win = { c: code, s: Math.min(jwGo || Infinity, (game && game.matchId === matchId && Number(game.go)) || night.at), e: night.at };   // (a JAYWALK run began at its GO)
   // HIGH RISE S4A — THE SWITCH, OFF (until go-live): the run was JUDGED — the proof node replayed, every check above passed — and NOTHING
   // is awarded: no claim on results/, no pstats, no profile, no board row, no card, no streak day (credit() is never reached). The answer
@@ -413,6 +411,9 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     return { ok: true, status: 'would_count', outcome: { none: true, would: wouldAward(judged, w, rec, ex.gid) } };
   }
   if (swSig) ex.sig = swSig;   // (SIDEWAYS FIX A — THE SIGNATURE LOG: written once the run is counted — api/_lib/swsig.js)
+  // v12 — KEEP CRASHED RUNS: every judged SIDEWAYS run that reaches the count (counted, held or refused — never while THE SWITCH is off: then
+  // nothing is written) keeps its replay record 7 days — a log, never the count
+  if (swRuns) await import('./_lib/swrun.js').then(K => K.recordRuns({ key, runs: swRuns, pidOf, now })).catch(e => console.warn('swrun', key, (e && e.message) || e));
   return credit({ key, uid, myPid, ex, pids, now, room: { code, meta, win }, at, src });
 }
 

@@ -6,7 +6,7 @@
 //      ghost drives (`&swbot=` — this page only); the proof node fills with server-stamped chunks; OUT → `e` → the console's podium
 //      (the DRIFT logo, OFF THE ROAD or HIT A CAR (P4C), the number, CORNERS, N PERFECTS, PLAY AGAIN in the violet) + THE END-SCREEN BOARD's slot
 //   4. THE JUDGE (the server's own replay of the node) == the phone's run · THE SWITCH ON (the code's own — THE GO-LIVE): COUNTED — results/
-//      done, XP, the best on sideways-v11 = the server's replay, THE AVERAGE's day row, the streak day; the end screen's real lines
+//      done, XP, the best on sideways-v12 = the server's replay, THE AVERAGE's day row, the streak day; the end screen's real lines
 //   5. THE KILL SWITCH (the emulators' two-way flip testSidewaysCounts = false): PLAY AGAIN → a run → WOULD COUNT, nothing written
 //   node tests/integration/e2e-sideways.mjs "<chromium>" [outDir]
 import puppeteer from './kit/puppeteer.mjs';
@@ -49,7 +49,7 @@ async function phone(slot, bot = 'decent') {
   return { p, ev: js => p.evaluate(js), waitFor, open, shot, tap, errs, close: () => ctx.close() };
 }
 const pidOf = async P => { const uid = await P.ev(`${S}.uid`); for (let i = 0; i < 60; i++) { const pid = await dbGet(`uids/${uid}`); if (pid) return { uid, pid }; await sleep(250); } return { uid, pid: null }; };
-const snap = async pid => JSON.stringify([await dbGet(`pstats/${pid}`), await dbGet(`profiles/${pid}`), await dbGet('lb/sideways-v11'), await dbGet(`ppriv/${pid}`)]);
+const snap = async pid => JSON.stringify([await dbGet(`pstats/${pid}`), await dbGet(`profiles/${pid}`), await dbGet('lb/sideways-v12'), await dbGet(`ppriv/${pid}`)]);
 const toFinal = (P, ms = 60000) => P.waitFor(`${S}.game && ${S}.game.phase === 'final' && !!document.querySelector('.sw-final .sw-fin .sw-ec-n')`, ms);
 
 try {
@@ -117,8 +117,8 @@ try {
     const done1 = await counted(g.code, g.m), stats1 = await dbGet(`pstats/${pid}`), o1 = done1 && done1.o && done1.o[pid];
     ok(done1 && done1.st === 'done' && done1.g === 'sideways', 'THE SWITCH ON: the run is COUNTED (results/ done) — a stranger\'s, with no flip');
     ok(o1 && o1.xp && o1.xp.gain > 0 && stats1.xp === o1.xp.to, `… XP +${o1 && o1.xp && o1.xp.gain} (the server's)`);
-    ok(stats1 && stats1.b && stats1.b['sideways-v11'] && stats1.b['sideways-v11'].a === res.corners, `… the best: ${res.corners} corners on the board sideways-v11 (the server's replay)`);
-    ok(stats1 && stats1.av && stats1.av['sideways-v11'] && stats1.st && stats1.st.n >= 1, '… the day row of THE AVERAGE (pstats.av/sideways-v11) + THE ONE DAILY STREAK\'s day');
+    ok(stats1 && stats1.b && stats1.b['sideways-v12'] && stats1.b['sideways-v12'].a === res.corners, `… the best: ${res.corners} corners on the board sideways-v12 (the server's replay)`);
+    ok(stats1 && stats1.av && stats1.av['sideways-v12'] && stats1.st && stats1.st.n >= 1, '… the day row of THE AVERAGE (pstats.av/sideways-v12) + THE ONE DAILY STREAK\'s day');
     ok(await P.waitFor("/^(NEW BEST|YOUR BEST [0-9])/.test(document.querySelector('.sw-fin .sw-ec-best').textContent) && !document.querySelector('.sw-fin .sw-ec-would').textContent", 25000), `… the end screen's real line: "${await P.ev("document.querySelector('.sw-fin .sw-ec-best').textContent")}" — no WOULD COUNT line`);
     await P.shot('golive-counted-end.png');
   }
@@ -127,7 +127,7 @@ try {
   await sleep(1500);
   const before5 = await snap(pid);
   // (FIX B — YOUR BEST FROM THE ACCOUNT: this phone forgets the server's last word — a NEW PHONE — and the next mount asks THE BOARD itself)
-  await P.ev("localStorage.removeItem('sw:best11')");
+  await P.ev("localStorage.removeItem('sw:best12')");
   await P.ev("(() => { const b = document.querySelector('.sw-final .final-bar') || [...document.querySelectorAll('.sw-final button')].find(x => /PLAY AGAIN/.test(x.textContent)); b.click(); })()");
   ok(await P.waitFor(`${S}.game && ${S}.game.matchId !== '${g.m}' && ${S}.game.phase === 'play' && ${ST}.state() === 'ready'`, 30000), 'PLAY AGAIN → a NEW match, back on the title (the stage kept warm)');
   {

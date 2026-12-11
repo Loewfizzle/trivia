@@ -359,6 +359,12 @@ dly/freefall/{day}/w/{uid}/{try}/{leg} ← a leg's proof node: { go, z, p (serve
 ```
 A run's calls name its own day (DFIX1): today's or yesterday's with a start there. Never pruned yet (THE DAILY MODULE's; before ~500 players a day).
 
+## swrun/ — KEEP CRASHED RUNS (SIDEWAYS v12, Dec 11 — server only; `api/_lib/swrun.js`, docs/sideways.md "THE LATE GAME (v12)")
+`swrun/{pid}/{CODE_matchId}` = { at, cd (the room), m (the match), go (its GO — the start time), sd (the seed), rs, so (1 solo · 0 room), l (the input
+log — base-36 steps joined by '.', `js/games/sideways/runlink.js`), c · p · t · w · g (the judge's corners, perfects, out tick, cause, stage), bad? } —
+written by /api/report for every judged SIDEWAYS run that reaches the count (never while THE SWITCH is off); each player's last 10, 7 days (the
+write prunes, THE DAY'S CLOSE sweeps). Read by /admin's SIDEWAYS RUNS (owner-only, read-only). No client rule (the root denies). LIVE in the backup lists.
+
 ## ffheld/ — THE HELD LIST (FREEFALL's go-live, Nov 28 — server only; `api/_lib/held.js`, docs/freefall.md "THE HELD LIST")
 `ffheld/{code_matchId_pid}` = { pid, n, t, g: 'freefall', key, at (the match time), f, b, br, ff (the feats waiting: 'harbor terminal
 bottom'), so (1 solo · 0 match), why, rec, st?/bt? (a RELEASE's claim) } — written by the report when THE HOLD keeps a run off; read + removed

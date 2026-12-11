@@ -1,6 +1,8 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
 //   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,jumps,chase,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,seen,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
+//   wreck   (v12 — THE SHAKE) THE PLAYBACK of a real v12 run 4 s before its wreck (night · day · ?wreck=b): the wreck at the run's own tick, the hit,
+//           the events, the siren cut + lights out, ESCAPED!, the tumble behind the car, nothing compiled, no big frame; the shots 390 / 402 / 430
 //   seen    (THE INVISIBLE CAR HOTFIX) both looks: every frame, every car the engine could hit in ~2 s is DRAWN, whole, where it is — driven
 //           four stages past a chase (its lit cop's slot reused: v11 hid that slot's car with the same id)
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
@@ -488,7 +490,7 @@ if (want('chase')) {
     const t = await open(`seed=${CS}&look=${look}&from=3&bot=ace`, { dpr: 2 });
     ok(await waitFor(t.p, READY), `THE COP CHASE (${look}): the lab from stage 4, the ace driving (seed ${CS})`);
     const v = await t.p.evaluate(() => ({ v: window.__sw.T.v, chase: window.__sw.T.chase }));
-    ok(v.v === 11 && v.chase === 1, `THE COP CHASE (${look}): rule set v11 — the chase on`);
+    ok(v.v === 12 && v.chase === 1, `THE COP CHASE (${look}): rule set v12 — the chase on`);
     const progs0 = await t.p.evaluate(() => window.__sw.view.programs());
     await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
     const rec = await t.p.evaluate(() => new Promise(res => {
@@ -549,6 +551,61 @@ if (want('chase')) {
     await t.p.evaluate(() => { window.__sw.R.car.cg = 1200; });
     await waitFor(t.p, 'window.__sw.R.car.ces >= 1', 60000); await sleep(350);
     await snap(t, `chase-7b-escaped-${w}-${look}`);
+    await t.close();
+  }
+}
+
+if (want('wreck')) {
+  // v12 — THE SHAKE's WRECK on the real page, through THE PLAYBACK (KEEP CRASHED RUNS — stage.js `?sd= ?rs= ?rlog= ?at=`): a real v12 run (THE
+  // SIM's shaker, seed 1 from the start — it wrecks a cop at tick WRECK_T) played 4 s before the wreck, night + day: the engine wrecks him at the
+  // run's own tick (the playback = the run) · he lunges, THE HIT (the 'wreck' event — the sound + the burst), the siren CUT, the ESCAPED callout,
+  // he tumbles (lift + roll) + fades behind the car, lights out · every car the engine can hit stays drawn (carsee — the threaded car included) ·
+  // nothing compiled · ?wreck=b plays the backup take · the shots (390, night + day: the hit, the tumble)
+  const PQ = 'sd=1&rs=v12&rlog=au.u.13.2l.1b.15.16.y.1f.x.16.3a.12.u.13.11.1v.t.1q.u.12.3m.1i.12.1n.t.16.16.17.35.z.3t.z.11.1u.1m.13.t.1q.6u.13.25.13.1h.17.t.2n.1d.1j.x.56.12.12.1a.y.12.z.1h.32.u.1j.x.y.12.13.11.12.u.1b.t.2a.1a.1n.t.13.3h.13.25.1q.u.36.1q.12.4a.1e.1q.13.1h.y.y.17.49.1r.5d.12.ae.13.a9.12.8e.12.2a.17.1h.13.t.12.12.13.a1.12.dy.z.1d.1m.12.13.2d.17.x.17.1l.z.15.3q.16.1j.x.2a.u.17.11.1e.1a.13.x.1u.12.1r.t.13.29.17.11.17.19.z.1t.12.7e.1e.12.13.85.y.2e.z.t.2i.12.17.t.6b.11.y.y.13.t.16.4e.16.y.12.3i.1m.y.z.8h.13.2t.y.12.1q.1u.12.2a.12.1m.z.11.13.t.12.u.z.49.17.15.12.5i.12.3a.1e.12.13.x.1n.29.17.15.17.11.y.3i.13.19.z.1t.12.16.16.1i.13.1l.2r.11.z.x.17.1l.z.x.16.62.z.7t.1m.32.z.29.12.7i.1r.x.16.2m.1e.12.12.2i.12.1u.17.51.13.2x.y.12.17.15.12.4u.12.5e.17.99.17.11.y.12.17.11.12.bq.13.7t.y.1i.12.1m.13.1p.3a.y.13.t.22.u.13.11.y.y.1b.x.y.42.16.1i.1b.2d.17.4h.y.86.z.29.13.2t.13.1t.13.19.z.11.12.3q.12.3u.16.1u.13.4p.13.2x.13.11.13.1p.y.5u.y.y.13.79.z.1h.y.9e.3n.2p.z.x.13.11.12.3m.13.3p.y.1q.12.1u.13.2t.1v.x.13.19.13.t.2z.x.16.5m.12.1i.12.12.z.6l.y.9i.13.c1.16.9u.16.y.13.11.y.1i.z.1h.z.7l.1m.12.1e.7e.y.16.2b.5h.13.15.1e.u.12.2a.12.22.12.12.17.11.1r.41.13.2h.16.4q.17.4d.12.3y.z.3d.13.11.1f.1t.z.1d.12.8m.1r.3h.12.32.13.79.26.12.13.35.17.2t.2n.15.1q.2e.16.6y.43.11.z.45.z.49.1m.52.1e.46.13.a1.y.bm.z.8x.13.19.13.t.16.1u.12.3i.16.12.13.x.16.1q.17.15.z.19.12.y.12.16.1f.11.3j.x.16.2u.12.16.12.1e.16.12.1n.1t.13.5h.13.1p.16.3y.y.u.1e.u.y.1m.17.8l.16.ca.17.at.1u.16.y.12.1u.2i.y.1e.17.8l.13.x.12.8a.12.y.17.9x.y.aq.13.61.y.4y.17.3x.1e.1a.2b.3p.13.x.16.8a.y.u.z.9h.2y.2a.y.u.12.8i.17.bx.16.5y.12.4e.12.1y.17.b9.y.6a.16.4a.13.35.1r.t.13.25.y.76.z.9h.y.4q.z.3t.12.1q.16.1q.13.31.1m.y.13.45.13.1x.16.5y.12.1m.y.12.2j.t.2f.x.16.1y.13.t.8y.12.13.3p.1f.11.17.1t.z.1l.16.9q.1m.1i.1v.x.2j.29.13.2x.17.1h.13.1l.12.ai.17.bd.16.32.2m.4m.12.1m.12.22.z.2x.1b.25.13.5t.32.46.2e.7a.13.9p.12.5e.13.4d.y.1q.16.1q.13.21.2f.11.z.15.17.1l.13.t.13.x.16.be.z.x.1n.1l.17.45.17.3d.z.11.y.5i.y.2a.y.12.12.2e.z.3l.z.x.z.3p.13.1p.12.1i.16.5u.1n.5l.13.1t.2i.u.12.2u.z.t.16&at=12747', WRECK_T = 12987;
+  for (const look of ['night', 'day']) for (const take of ['', '&wreck=b']) {
+    if (take && look === 'day') continue;
+    const t = await open(`${PQ}&look=${look}${take}`, { dpr: 2 });
+    ok(await waitFor(t.p, READY, 60000), `THE WRECK (${look}${take}): the playback is up`);
+    const progs0 = await t.p.evaluate(() => window.__sw.view.programs());
+    const rec = await t.p.evaluate(WT => new Promise(res => {
+      const s = window.__sw, out = [], t0 = performance.now(), P = [0, 0, 0], Q = [0, 0, 0];
+      let last = 0;
+      const f = now => {
+        const gap = last ? now - last : 0; last = now;
+        const K = s.R.car, c = s.view.chaseState(), h = s.hud ? s.hud.info() : {}, sd = s.snd ? s.snd.state() : {};
+        s.view.screenOf(s.D[0], 0.6, -s.D[1], P); s.view.screenOf(c.x, 0.6, -c.y, Q);
+        out.push({ gap, t: K.t, cwn: K.cwn, cwt: K.cwt, ces: K.ces, a: c.a, hit: c.hit, wreck: c.wreck, lift: c.lift, roll: c.roll, bar: c.bar, siren: sd.siren || 0, esc: !!h.esc, copY: Q[1] / innerHeight, carY: P[1] / innerHeight });
+        if ((K.cwn >= 1 && K.t > K.cwt + 150) || K.st !== 0 || performance.now() - t0 > 40000) res({ out, ev: s.fx.stats().events, heard: sd.heard || null }); else requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }), WRECK_T);
+    const R = rec.out, w = R.find(r => r.cwn >= 1);
+    ok(!!w && w.cwt === WRECK_T, `THE WRECK (${look}${take}): the engine wrecked him at the run's own tick (${w ? w.cwt : '—'} — Node's ${WRECK_T})`);
+    const hitAt = R.findIndex(r => r.hit >= 1);
+    ok(hitAt > 0 && R[hitAt].t - WRECK_T >= 8 && R[hitAt].t - WRECK_T <= 30, `THE HIT (${look}${take}): ${hitAt > 0 ? ((R[hitAt].t - WRECK_T) / 60).toFixed(2) : '?'} s after the near miss (the lunge)`);
+    ok(rec.ev.wreck >= 1 && rec.ev.escape >= 1, `THE EVENTS (${look}${take}): wreck ${rec.ev.wreck} · escape ${rec.ev.escape}`);
+    const after = hitAt > 0 ? R.slice(hitAt) : [];
+    ok(after.length && after.every(r => r.siren === 0) && after.every(r => r.bar === 0), `THE HIT (${look}${take}): the siren cut, his lights out`);
+    ok(after.some(r => r.esc), `ESCAPED (${look}${take}): the callout showed`);
+    ok(after.some(r => r.lift > 0.8) && after.some(r => Math.abs(r.roll) > 2), `THE TUMBLE (${look}${take}): up ${Math.max(0, ...after.map(r => r.lift)).toFixed(1)} m, over ${Math.max(0, ...after.map(r => Math.abs(r.roll))).toFixed(1)} rad`);
+    ok(after.length && after[after.length - 1].a < 0.05, `THE TUMBLE (${look}${take}): he fades behind you (${after.length ? after[after.length - 1].a.toFixed(2) : '?'})`);
+    ok(R.filter(r => r.a > 0.5 && r.t >= WRECK_T).every(r => r.copY > r.carY), `THE WRECK (${look}${take}): always BEHIND your car on the screen`);
+    const progs1 = await t.p.evaluate(() => window.__sw.view.programs());
+    ok(progs1 === progs0, `THE WRECK (${look}${take}): NOTHING COMPILED — ${progs0} → ${progs1}`);
+    { const near = R.filter(r => r.gap > 0 && r.t >= WRECK_T - 30 && r.t <= WRECK_T + 130), worst = Math.max(0, ...near.map(r => r.gap)), late = near.filter(r => r.gap > 20).length;
+      console.log(`     the wreck's frames (${look}${take}): ${near.length} · worst ${worst.toFixed(1)} ms · over 20 ms ${late}`);
+      ok(near.length > 100 && worst < 34 && late <= Math.max(2, near.length * 0.02), `THE WRECK (${look}${take}): NO BIG FRAME through the hit + the tumble — worst ${worst.toFixed(1)} ms, ${late} of ${near.length} over 20 ms`); }
+    noErrors(t, `THE WRECK (${look}${take})`);
+    await t.close();
+  }
+  // the shots at real size: 390 · 402 · 430, night + day — the hit (the flash, the fireball) · the tumble · the escape
+  if (OUT) for (const look of ['night', 'day']) for (const w of [390, 402, 430]) {
+    const t = await open(`${PQ}&look=${look}`, { w, h: w === 390 ? 844 : w === 402 ? 874 : 932, dpr: 3 });
+    await waitFor(t.p, READY, 60000);
+    await waitFor(t.p, 'window.__sw.view.chaseState().hit >= 1', 30000);
+    await snap(t, `wreck-hit-${w}-${look}`);
+    await sleep(260); await snap(t, `wreck-burst-${w}-${look}`);
+    await sleep(420); await snap(t, `wreck-tumble-${w}-${look}`);
     await t.close();
   }
 }
@@ -2237,11 +2294,11 @@ if (want('streak')) {
 }
 
 if (want('speed')) {
-  // the hardest road (?from=20: v9's last stage — SIDEWAYS FIX A, THE CURVE KEEPS CLIMBING; v8's was ?from=8), a ghost driving, 390 × 844 @3 — FULL SHARPNESS, pinned (?tier=2: the canvas at 3×,
+  // the hardest road (?from=25: v12's last stage — THE LATE GAME's floor; v9 – v11's was ?from=20, v8's ?from=8), a ghost driving, 390 × 844 @3 — FULL SHARPNESS, pinned (?tier=2: the canvas at 3×,
   // the soft pass at 1.5×) — a 4× CPU throttle
   const rows = [];
   for (const [l, car] of [['night', ''], ['day', ''], ['night', '&car=box'], ['day', '&car=box']]) {
-    const t = await open(`seed=3&bot=ace&from=20&tier=2&look=${l}${car}${process.env.SPEED_Q || ""}`, { dpr: 3 });
+    const t = await open(`seed=3&bot=ace&from=25&tier=2&look=${l}${car}${process.env.SPEED_Q || ""}`, { dpr: 3 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 120") && await t.p.evaluate(() => window.__sw.view.info().dpr === 3), `SPEED (${l}${car ? ' · box' : ''}): a ghost on the hardest road, the canvas at 3×`);
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await t.cdp.send('HeapProfiler.enable'); await t.cdp.send('HeapProfiler.collectGarbage');

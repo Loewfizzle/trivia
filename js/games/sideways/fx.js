@@ -920,18 +920,18 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     carBurst(x, z, side);
     P[4] = p4; P[5] = p5;   // (the crash's own pose keeps its numbers)
     // the hit flash: a big white-hot burst (day: white-gold) — readable at the screen's bottom edge on a phone
-    blankE(); E[0] = x; E[1] = 1.2; E[2] = z; E[3] = vx * 0.5; E[5] = vz * 0.5; E[6] = 0.26; E[7] = night ? 9 : 10; E[8] = 1; E[9] = night ? 0.92 : 0.95; E[10] = night ? 0.85 : 0.7; E[11] = night ? 1.6 : 1.3; E[12] = C_BURST; E[16] = 0.6; emit();
+    blankE(); E[0] = x; E[1] = 1.2; E[2] = z; E[3] = vx * 0.85; E[5] = vz * 0.85; E[6] = 0.3; E[7] = night ? 9 : 10; E[8] = 1; E[9] = night ? 0.5 : 0.9; E[10] = night ? 0.62 : 0.55; E[11] = night ? 1.7 : 1.3; E[12] = C_BURST; E[16] = 0.6; emit();   // (night: neon-hot pink-orange · day: white-gold)
     // the fireball: hot tongues rolling up + back (night: orange-pink neon · day: gold → orange)
     for (let k = 0; k < 9; k++) {
       blankE(); E[0] = x + (rnd() - 0.5) * 2.2; E[1] = 0.8 + rnd() * 1.4; E[2] = z + (rnd() - 0.5) * 2.2;
-      E[3] = vx * 0.55 + (rnd() - 0.5) * 5; E[4] = 2.5 + rnd() * 4; E[5] = vz * 0.55 + (rnd() - 0.5) * 5; E[6] = 0.45 + rnd() * 0.35; E[7] = 3.2 + rnd() * 2.6;
+      E[3] = vx * 0.85 + (rnd() - 0.5) * 5; E[4] = 2.5 + rnd() * 4; E[5] = vz * 0.85 + (rnd() - 0.5) * 5; E[6] = 0.55 + rnd() * 0.35; E[7] = 3.6 + rnd() * 2.8;   // (they ride his momentum: near him, at the screen's foot)
       if (night) { E[8] = 1; E[9] = 0.32 + rnd() * 0.25; E[10] = 0.3 + rnd() * 0.3; } else { E[8] = 1; E[9] = 0.62 + rnd() * 0.25; E[10] = 0.18 + rnd() * 0.15; }
       E[11] = night ? 1.5 : 1.1; E[12] = k % 2 ? C_WISP : C_HOT; E[13] = 0.1; E[14] = 1; E[16] = 1.1; E[19] = (rnd() - 0.5) * 6; emit();
     }
     // the smoke puff: dark by night (it reads on the neon), grey by day
     for (let k = 0; k < 5; k++) {
       const g = night ? 0.12 : 0.46;
-      blankE(); E[0] = x + (rnd() - 0.5) * 2; E[1] = 1.2 + rnd() * 1.2; E[2] = z + (rnd() - 0.5) * 2; E[3] = vx * 0.4 + (rnd() - 0.5) * 2.5; E[4] = 2 + rnd() * 2.5; E[5] = vz * 0.4 + (rnd() - 0.5) * 2.5;
+      blankE(); E[0] = x + (rnd() - 0.5) * 2; E[1] = 1.2 + rnd() * 1.2; E[2] = z + (rnd() - 0.5) * 2; E[3] = vx * 0.75 + (rnd() - 0.5) * 2.5; E[4] = 2 + rnd() * 2.5; E[5] = vz * 0.75 + (rnd() - 0.5) * 2.5;
       E[6] = 1 + rnd() * 0.5; E[7] = 3.2 + rnd() * 1.6; E[8] = g; E[9] = g; E[10] = g + 0.03; E[12] = k % 2 ? C_SMOKE : C_PUFF; E[13] = night ? 0.5 : 0.6; E[16] = 1.4; E[19] = rnd() - 0.5; E[20] = 0.03; emit();
     }
   }

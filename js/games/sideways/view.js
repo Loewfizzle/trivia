@@ -40,7 +40,7 @@ import { MASK, ensure, JUMP_RAMP, JUMP_GAP, laneCallAt } from './course.js';
 import { createTraffic, HUD_GLSL, hudUniforms, CH_N } from './cars.js';
 import { poseOf, HIT_BACK, CH_STAGE, CH_LIFT, CH_ROLL, CH_PITCH, WRECK } from './carsee.js';
 import { chaseCop, TRAFFIC_MAX } from './traffic.js';
-import { FP, A16, DS, JUMP, RING, CHASE as COP_CHASE } from './tuning.js';
+import { FP, A16, DS, JUMP, RING, KINDS, CHASE as COP_CHASE } from './tuning.js';
 import { SKY, SKY_W, SKY_H, CLOUD_ATLAS } from './sky-data.js';
 import { LAMP_HEAD, FACE, SIGN_SCALE } from './props.js';
 import { bridgeAt, towerAt, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REACH, BRIDGE_SAMPLES as BRIDGE_SPAN } from './scenery.js';
@@ -1150,7 +1150,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const LP4 = new Float64Array(4);
   const GCOP = new Float64Array(7);
   /** v12 — THE WRECK (WRECK above): [0] its start (−1 none) · [1] the wrecks seen · [2] the car he slams into · [3] the hit drawn (0 | 1) ·
-   *  [4 … 6] his place at the start (x, y, h) · [7] the side he tumbles to · [8] his speed (m/s) · [9 … 11] the hit's place (x, y, h) */
+   *  [4 … 6] his place at the start (x, y, h) ([3] 2 = over: his lights stay out until the next chase) · [7] the side he tumbles to · [8] his speed (m/s) · [9 … 11] the hit's place (x, y, h) */
   const WR = new Float64Array(12); WR[0] = -1;
   /** a pattern car's place at a fractional tick (floats — the picture's: cars.js's own sums) → CP [x, y, h] (m, rad — the engine's axes) */
   function copAt(Cc, id, ft) {
@@ -1185,7 +1185,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     }
     // a chase lights up: he comes off the lit car's own place
     if (run === 1 && d[DRAWN.chn] > CHS[2]) {
-      CHS[2] = d[DRAWN.chn]; CHS[3] = now; CHS[7] = -1; CHS[9] = -1; CHS[10] = d[DRAWN.cid]; CHS[0] = d[DRAWN.ces];
+      CHS[2] = d[DRAWN.chn]; CHS[3] = now; CHS[7] = -1; CHS[9] = -1; CHS[10] = d[DRAWN.cid]; CHS[0] = d[DRAWN.ces]; WR[3] = 0;
       { const ls = Math.floor(CHS[10] / TRAFFIC_MAX); CHR[CH_STAGE] = ls >= 0 && ls < 4 ? Cc.tsK[ls] : -1; }   // (THE INVISIBLE CAR HOTFIX: HIS stage — the id is a slot's, reused every 4 stages)
       if (copAt(Cc, CHS[10], d[DRAWN.ft])) { CHS[4] = CP[0]; CHS[5] = CP[1]; CHS[6] = CP[2]; } else { CHS[4] = d[DRAWN.x]; CHS[5] = d[DRAWN.y]; CHS[6] = d[DRAWN.v]; }
       CHS[1] = CHASER.near + CHASER.far * Math.min(1, d[DRAWN.cg] / COP_CHASE.gapMax); CHS[12] = 0;
@@ -1232,17 +1232,21 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     // (the light-up: from the lit car's place onto your line)
     const b = Math.min(1, (now - CHS[3]) / CHASER.blend);
     if (b < 1) { const k = b * b * (3 - 2 * b); x = CHS[4] + (x - CHS[4]) * k; y = CHS[5] + (y - CHS[5]) * k; h = CHS[6] + (h - CHS[6]) * k; }
-    CHR[0] = a; CHR[1] = x; CHR[2] = y; CHR[3] = h; CHR[4] = 1;
+    CHR[0] = a; CHR[1] = x; CHR[2] = y; CHR[3] = h; CHR[4] = WR[3] === 2 ? 0 : 1;   // (v12: a wrecked cop's lights stay out until the next chase lights)
     ghostCops();
   }
   /** v12 — ONE FRAME of THE WRECK (WR): the lunge to the threaded car's tail · THE HIT (fx.wreck, once) · the tumble off behind you (CHR) */
   function wreckFrame(Cc, d, now) {
     const t = now - WR[0];
-    if (t < 0 || t > WRECK.hit + WRECK.life) { CHR[0] = 0; CHR[4] = 0; CHR[CH_LIFT] = 0; CHR[CH_ROLL] = 0; CHR[CH_PITCH] = 0; if (t > WRECK.hit + WRECK.life) WR[0] = -1; return; }
+    if (t < 0 || t > WRECK.hit + WRECK.life) { CHR[0] = 0; CHR[4] = 0; CHR[CH_LIFT] = 0; CHR[CH_ROLL] = 0; CHR[CH_PITCH] = 0; if (t > WRECK.hit + WRECK.life) { WR[0] = -1; WR[3] = 2; } return; }
     if (t < WRECK.hit) {
       // THE LUNGE: from his place to the car's tail (it moves — read every frame), eased
       let tx = WR[4], ty = WR[5], th = WR[6];
-      if (copAt(Cc, WR[2], d[DRAWN.ft])) { tx = CP[0] - Math.sin(CP[2]) * WRECK.tail; ty = CP[1] - Math.cos(CP[2]) * WRECK.tail; th = CP[2]; }
+      if (copAt(Cc, WR[2], d[DRAWN.ft])) {
+        // (on its FLANK on your line's side, near its rear: a car's rear corner — beside a semi's trailer, never inside it)
+        const k = Cc.tck[WR[2]] >= 0 ? Cc.tck[WR[2]] : 3, back = Math.min(KINDS[k][0] / 100 + 0.5, WRECK.back), lat = WR[7] * (KINDS[k][1] / 100 + WRECK.flank);
+        tx = CP[0] - Math.sin(CP[2]) * back + Math.cos(CP[2]) * lat; ty = CP[1] - Math.cos(CP[2]) * back - Math.sin(CP[2]) * lat; th = CP[2];
+      }
       const u = t / WRECK.hit, k = u * u * (3 - 2 * u);
       CHR[0] = 1; CHR[1] = WR[4] + (tx - WR[4]) * k; CHR[2] = WR[5] + (ty - WR[5]) * k; CHR[3] = WR[6] + (th - WR[6]) * k; CHR[4] = 1;
       CHR[CH_LIFT] = 0; CHR[CH_ROLL] = 0; CHR[CH_PITCH] = 0;
@@ -1251,8 +1255,9 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     if (!WR[3]) {
       // THE HIT — the flash, the sparks, the fireball, the smoke where they meet (three's axes: z = −y), moving at his speed
       WR[3] = 1; WR[9] = CHR[1]; WR[10] = CHR[2]; WR[11] = CHR[3];
-      const sp = WR[8] * 0.7;
-      fx.wreck(WR[9] + Math.sin(WR[11]) * 2.2, -(WR[10] + Math.cos(WR[11]) * 2.2), Math.sin(WR[11]) * sp, -Math.cos(WR[11]) * sp, WR[7]);
+      // (the contact: his front corner on the car's side)
+      const sp = WR[8] * 0.75, cx = WR[9] + Math.sin(WR[11]) * 1.6 - Math.cos(WR[11]) * WR[7] * 1.0, cy = WR[10] + Math.cos(WR[11]) * 1.6 + Math.sin(WR[11]) * WR[7] * 1.0;
+      fx.wreck(cx, -cy, Math.sin(WR[11]) * sp, -Math.cos(WR[11]) * sp, WR[7]);
     }
     // THE TUMBLE: his speed bleeds off (you drive away from him), off to the side, up + over, lights out, fading
     const u = t - WRECK.hit, b = WRECK.brake, go = WR[8] * (1 - Math.exp(-b * u)) / b, sd = WR[7] * WRECK.side * (1 - Math.exp(-3 * u));
@@ -1836,7 +1841,7 @@ void main() {
     /** … ghost `i` this frame: where (metres, the engine's axes), its heading (radians), how much of it shows (0 … 1) — no allocation */
     ghost(i, x, y, h, a, u = -1, cop = 0) { const o = i * 4; GP[o] = x; GP[o + 1] = y; GP[o + 2] = h; GP[o + 3] = a; GL[i] = u >= 0 ? jumpLift(u) : 0; GCOP[i] = cop; },   // (7B — `cop` 1: a cop chases this rival (his bar shows faint behind it))
     /** 7B — THE CHASER's tests' eyes: the record the cars draw from (cars.js#CH_N) + the path's length + the chase seen */
-    chaseState: () => ({ a: CHR[0], x: CHR[1], y: CHR[2], h: CHR[3], bar: CHR[4], hide: CHR[5], cops: [CHR[6], CHR[7], CHR[8], CHR[9]], ghosts: CHR[10], dist: CHS[9] >= 0 ? CHS[1] : CHS[12] > 0 ? CHS[12] : CHS[1], gapDist: CHS[1], seen: CHS[2], escAt: CHS[7], path: PRN[0] }),   // (7A — `u` its flight, 0 … 1; −1 on the ground)
+    chaseState: () => ({ a: CHR[0], x: CHR[1], y: CHR[2], h: CHR[3], bar: CHR[4], hide: CHR[5], cops: [CHR[6], CHR[7], CHR[8], CHR[9]], ghosts: CHR[10], dist: CHS[9] >= 0 ? CHS[1] : CHS[12] > 0 ? CHS[12] : CHS[1], gapDist: CHS[1], seen: CHS[2], escAt: CHS[7], path: PRN[0], wreck: WR[0], wrecks: WR[1], hit: WR[3], lift: CHR[CH_LIFT], roll: CHR[CH_ROLL] }),   // (7A — `u` its flight, 0 … 1; −1 on the ground)
     /** … where ghost `i`'s name tag sits on the screen (CSS px, over its roof) → into `out` [x, y, in front 1 | 0] — no allocation */
     ghostScreen(i, out) { const o = i * 4; V.set(GP[o], 1.6, -GP[o + 1]).project(cam); out[0] = (V.x + 1) / 2 * w; out[1] = (1 - V.y) / 2 * h; out[2] = V.z < 1 ? 1 : 0; return out; },
     /** P5 — CARS UNDER THE SCORE: the score's block on the page (CSS px from the canvas's top-left: left, top, right, bottom — measured at

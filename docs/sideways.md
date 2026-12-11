@@ -1,6 +1,7 @@
 # SIDEWAYS — the game's doc
 
 **PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
+**RULE SET v12 SINCE THE LATE GAME (Dec 11 2026 — "the difficulty stops increasing after 80"): THE RAMP from stage 10 + BIG GEAR (+1.0 m/s every 3rd stage) + NO CEILING (the traffic tightens to a floor at stage 26) · THE LATE CHASE (most stages, the cop a little faster each stage to 14) · THE SHAKE (a near miss in a chase may WRECK him — ESCAPED) · KEEP CRASHED RUNS (every judged run's replay record, 7 days, /admin → REPLAY) · ONE FRESH BOARD `sideways-v12` — "THE LATE GAME (v12)" below.**
 **THE INVISIBLE CAR HOTFIX (Dec 11 2026 — live: "HIT A CAR" with no car on screen): 7B's chase hide kept the lit cop's car ID hidden for the rest of the run — an id is a SLOT's, reused every 4 stages: a later stage's car with that id drove in your road, hittable, never drawn. THE RULE now: EVERY CAR THE ENGINE CAN HIT IS DRAWN, WHOLE, WHERE IT IS (`carsee.js`) — no rule change — "EVERY CAR YOU CAN HIT IS DRAWN" below.**
 **THE STEERING HOTFIX (Dec 10 2026 — iPhones: "steering is 100% broken" since 7A): a finger on the glass is never dropped — it goes at ITS OWN lift or when the glass is EMPTY; a touch's lost capture is no lift; nothing by position — "THE STEERING HOTFIX" below.**
 **RULE SET v7 SINCE P6 (Dec 8 2026 — HARDER + FAIR): FAIR TRAFFIC · THE MEANER CURVE II · THE SCORE IN THE CORNER · A FRESH BOARD (`sideways-v7`) — "PASS 6" below.**
@@ -17,6 +18,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| THE LATE GAME (v12) | Dec 11 2026 | `docs/games/passes/sideways-v12.md` | **rule set v12**: THE RAMP (stages 1 – 9 = v11's; from 10 the traffic gap 56 → 40, pairs → 18 %, semis → 41 %, more S-bends + hairpins, the deck 6.0 m) · **BIG GEAR** (+1.0 m/s every 3rd stage past 9, the same 40.5 top) · **NO CEILING** (26 rows: the traffic tightens to a floor) · **THE LATE CHASE** (a late jump stage chases too — the corners to come count from the stage's start; the cop closes faster + starts closer to stage 14) · **THE SHAKE** (a near miss in a chase: a seeded 15 – 75 % WRECK → ESCAPED) · THE WRECK's look (the lunge, the hit flash + sparks + fireball + smoke, the tumble) + sound (`cop-wreck`, `?wreck=b`, the siren cut) · **ONE FRESH BOARD** `sideways-v12` · **KEEP CRASHED RUNS** (`swrun/`, 7 days, /admin REPLAY + the lab's PLAYBACK) · HOW TO PLAY's shake line |
 | THE INVISIBLE CAR HOTFIX | Dec 11 2026 | `docs/games/passes/sideways-hotfix-invisible-car.md` | live "HIT A CAR" with no car on screen (Bill ~70 + 127, Justin): 7B's chase hide (`CHR[5]`) kept the lit cop's car ID for the rest of the run; ids are a slot's (slot × 32 + j), reused every 4 stages → a later stage's car with that id: hittable, never drawn (+ the lit cop hidden while still in reach, + the exit fade on a car level with your rear). **`carsee.js`** = WHICH cars are drawn, where, how solid (ONE picker: cars.js draws it, the view's chaser + the tests read it) · THE HOLD (the chaser drawn ON the lit cop while he can be hit) · no fade in the hittable zone · nearest first · `tests/sideways-carsee.test.mjs` + the lab's `seen` · NO rule change |
 | THE STEERING HOTFIX | Dec 10 2026 | `docs/games/passes/sideways-hotfix-steering.md` | 7A's GHOST THUMB cure dropped fingers really on the glass on iPhones (no steering at all): a lost capture lifts a mouse / pen only; ONLY an EMPTY glass (touchend / touchcancel, `e.touches.length === 0`) lets the touch thumbs go — never by position, never on a touchstart; FREEFALL's drag the same; `?inputlog=1` (the events on screen); `e2e-steer-touch.mjs` on REAL WebKit touch |
 | 7B — THE COP CHASE + THE LANE CALL + ONE FRESH BOARD | Dec 9 2026 | `docs/games/passes/sideways-p7b.md` | **rule set v11**: 7A's JUMP CAMERA gone (the normal camera through a jump) + **THE LANE CALL** (glowing arrows in the ramp's lane from 2 s before it + a JUMP marker at the top edge — THE SEE LINE for a jump = the first arrow) · **THE COP CHASE** (from stage 3 on a stage without a jump: a cop you pass lights up — the same cop for everyone; THE GAP closes, PERFECT + NEAR MISS push him back, a SCRAPE lets him close; caught = OUT "BUSTED", the bridge = ESCAPED! + HOT STREAK +3; the chaser on your line behind you, THE CLOSING GLOW, the whoop + THE SIREN) · **ONE FRESH BOARD** `sideways-v11` (`sideways-v7` retired — v10 paid, never ranked) |
@@ -59,6 +61,7 @@ js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevr
 js/games/sideways/traffic.js  TRAFFIC (P4C) — the cars = f(seed, stage), part of the course: the pattern, ENTRY / EXIT / THE PRUNE, THE SEE LINE (P6B — trafficSee), THE HIT, THE NEAR MISS. PURE
 js/games/sideways/streak.js   HOT STREAK (P4D) — the count = f(the run's own events): +1 a PERFECT / a NEAR MISS, a level down, a scrape. PURE
 js/games/sideways/cars.js     TRAFFIC ON SCREEN (P4C) — JAYWALK's Kenney cars + its truck, instanced; the lamps, the jolt — draws what carsee.js picks
+js/games/sideways/runlink.js  KEEP CRASHED RUNS (v12) — a run's input log as one short string (the server's 7-day record, /admin's REPLAY, the lab's PLAYBACK)
 js/games/sideways/carsee.js   THE CARS YOU SEE (THE INVISIBLE CAR HOTFIX) — WHICH traffic cars are drawn, where, how solid: EVERY CAR THE ENGINE CAN HIT IS DRAWN, WHOLE, WHERE IT IS (no three.js — the Node guard reads it)
 js/games/sideways/scenery.js  THE SCENERY (P2C) — WHERE the world's pieces stand = f(the course): bridgeAt · towerAt · neonAt. PURE, as the engine
 js/games/sideways/fx.js       THE FIRE (P3A) — the sprites' pool + the ribbons (the backfire, the smoke, the sparks, the skids, the trails, the
@@ -741,6 +744,7 @@ keep.** Nothing here is a rule: the engine never hears it.
 | `jump` · `land` | 7A — THE JUMP: the launch off the ramp's lip · the touchdown past the gap | `{}` |
 | `chase` | 7B — THE COP CHASE: the cop LIT UP (the engine's own `chn` count stepped — you passed the stage's chase cop): the whoop + THE SIREN start | `{ id }` — the lit car's id |
 | `escape` | 7B — ESCAPED: the next bridge — the cop gave up (the engine's `ces`); the siren fades, he peels off, ESCAPED! + HOT STREAK +3 | `{}` |
+| `wreck` | v12 — THE WRECK (THE SHAKE): the view's frame where the tumbling cop meets the car you threaded (`view.js#wreckFrame` → `fx.wreck`): the hit flash, the sparks, the fireball, the smoke + the crunch and the boom; the escape that came with it carries `wreck: true` (the siren cuts at the hit, never fades) | `{ side }` — the way he tumbles |
 
 A pop that is still queued when the run ends is dropped (never heard after the crash). With `?fx=0` every event still fires
 (the bus is not the view's). The lab E2E's `fx` section hears a whole run on it.
@@ -789,6 +793,7 @@ the hash never hear any of it.
 | THE NEAR MISS (P4C) | `near` | `near-whoosh.mp3` + `horn.mp3` · `horn-truck.mp3` | the whoosh at once (FREEFALL's whoosh — "Whoosh - Weighted string - Airy whistle" by Sadiquecat, CC0 — re-cut 3 semitones up, `near` 0.62); the passed car's horn 0.09 s behind it (JAYWALK's — "JM_TRANSPORT_EXT_Horn-01A-Car_Short_Mini-Countryman" by Julien_Matthey · the box truck's own "Truck Horn" by Pierre SIBANARCO, BigSoundBank, both CC0 — cut short, `horn` 0.5), **never within 2.6 s of the last horn** (`NEAR_HORN`) |
 | THE JUMP (7A) | `jump` · `land` | `jump-whoosh.mp3` · `landing.mp3` (`landing-b.mp3` behind `?landing=b`) | the launch off the lip: FREEFALL's whoosh ("Whoosh - Weighted string - Airy whistle" by Sadiquecat, CC0) re-cut 4 semitones DOWN (`jump` 0.95); the touchdown: "S019_Landing_Impact_Mono.wav" by Pól (CC0 — the pick, `land` 1.3) · take B "Car Land/Hit" by JustInvoke (**CC BY 4.0** — credited on the served pages while it ships: `js/ui/credits.js` + the lab), the two matched to ONE level (−10 dB) under the soft limiter; MISSED THE JUMP: no barrier, no glass — the rail's clang low + soft (`gapClunk` 0.4), then THE FALL |
 | THE COP CHASE (7B) | `chase` · `escape` · `crash` (BUSTED) | `whoop.mp3` (`whoop-b.mp3` behind `?whoop=b`) · `siren-loop.mp3` · `siren-fade.mp3` (behind `?sirenfade=1`) | the delivery's `fx\sounds\cop\` (its README.txt — five Freesound originals, **all CC0**): he lights up = the WHOOP ("MISC_Police_Siren_Various_Stationary_001.wav" by conleec — the pick · take B "police2.wav" by guitarguy1985), both matched to −12 dB (`whoop` 0.95); THE SIREN = one wail ("MISC_Police_Siren_Wailer_Static_001.wav" by conleec, 4.802 s), decoded gapless by ffmpeg + PADDED like every loop here (the seam: a jump of 0.74 typical steps, +0.55 dB) — its own source for the chase, starting under the whoop's tail (`sirenDelay` 0.45 s, in over `sirenIn`), its level from `siren` 0.3 (far) to 0.55 (on your bumper); the music ducks to `musicChase` 0.55 while he chases; ESCAPED = the siren fades out over `sirenOut` 0.8 s (+ `?sirenfade=1`: "MISC_Police_Siren_Start_Away_001.wav" by conleec, high-passed 350 Hz in the delivery, at the loop's level — the owner judges it by ear); BUSTED = the crash's own clang + glass, the siren wailing `sirenBust` 0.6 s over them. The OGG was NOT used: the padded MP3 window is seamless on every browser (no Safari proof needed) |
+| THE WRECK (v12 — THE SHAKE) | `wreck` (the view fires it at his hit) · `escape` (its `wreck` flag: the siren CUTS at his hit — `wreckCut`) | `cop-wreck.mp3` (`cop-wreck-b.mp3` behind `?wreck=b`) | the owner's delivery `Downloads\NEON\sideways-v12\cop-wreck-v2.wav` (+ `-b-v2`): "Car Crash" by squareal (freesound 237375, CC0) + "sfx_exp_medium5" (the backup: "sfx_exp_short_hard5") by Juhani Junkala, 512 Sound Effects (8-bit style), CC0 — the v2 mixes, matched to HIT A CAR's level by the build (both takes one level) |
 
 **THE MIX — ONE TABLE** (`sounds.js#MIX`: a gain on the file; the level beside it = the file's own loudness + the gain, full scale
 0 dB). The ENGINE is the bed, under everything; the car's sounds over the music; THE MOMENTS on top:
@@ -800,6 +805,7 @@ the hash never hear any of it.
 | `scrape` | 0.62 | −18.5 dB | |
 | `whoop` | 0.95 | −12.4 dB | 7B — the cop lights up |
 | `siren` | 0.3 … 0.55 | −23.7 … −18.4 dB | 7B — THE SIREN, far … on your bumper (`sirenGain`) · `musicChase` 0.55: the music under the car while he chases |
+| `wreck` | 0.78 | −12.7 dB | v12 — THE WRECK behind you: ≈ 4 dB under your own HIT A CAR (`carHit` −8.6) · `wreckCut` 0.24 s: the siren's cut at his hit |
 | `chirp` | 0.24 | −22 dB | |
 | `corner` | 0.16 | −26.5 dB | the softest one-shot: hundreds a run |
 | `pop` | 0.33 · 0.47 · 0.67 · 0.88 | −20 · −17 · −14 · −8.6 dB | small · a pop · a big pop · THE BIG BANG (`trail` 0.27: backfire-3, −22 dB) |
@@ -1285,6 +1291,128 @@ iOS A / B / C · 7A's ghost + a real hold after it · FREEFALL's real drag + iOS
 WebKit isn't in the cloud (no ~/wk): the suite SKIPS there and runs on the build machine before every SIDEWAYS / FREEFALL push
 (docs/testing.md). The lab's `--only=thumb` follows the new rules (a touch's lost capture = no lift; a mouse's = a lift; a touch list that
 names fewer fingers drops none).
+
+## THE LATE GAME (v12 — Dec 11 2026; the owner's plan: `docs/games/plan.md` "SIDEWAYS — THE LATE GAME, v12 (Dec 11)"; the pass log: `docs/games/passes/sideways-v12.md`)
+**RULE SET v12** (`LOG_V` 12 — `tuning.js` `STAGES` (26 rows; v11's kept as `STAGES_V11`) + `TUNE.late` 1 + `CHASE.late*` · `shk*`). v11 is judged by its own
+table (`RULE_SETS.v11`, `late` 0), paid, NEVER RANKED (`proof.js#RANKED = ['v12']`, `MATCH_RULES = ['v12']`) — and v12 opens **ONE FRESH BOARD
+`sideways-v12`** (`sideways-v11` RETIRED: its rows kept, never shown, never written; the phone's bests on `sw:best12` · `sw:play:best12`).
+WHY (the players, Dec 10): "the difficulty stops increasing after 80 or so" (Bill) — true: v11 added only +0.3 m/s a stage after 9 and nothing after
+stage 21 · the chase: "I don't feel any pressure… I don't drive any differently" + "super satisfying if they could crash into other traffic".
+
+### THE RAMP + BIG GEAR + NO CEILING (`tuning.js#STAGES`)
+- **Stages 1 – 9 = v11's, row for row** (the learning curve is right — THE SIM: every skill's stages 1 – 9 identical, below).
+- **From stage 10:** the traffic gap `tg` 56 → 40 by stage 14 (→ 24 at the floor), pairs 8 → 18 % by stage 15 (→ 26), semis 33 → 41 % (→ 50), the
+  tight links (S-bends) 42 → 57 % and the hairpins 19 → 29 % by stage 15 (→ 60 · 36), the deck 6.0 m half width from stage 13 — the narrowest that
+  keeps a PAIR's middle corridor (`traffic.js#corridor`: at 5.9 m the pairs switch off — v11's last two rows had none).
+- **BIG GEAR:** no +0.3 m/s every stage — a **+1.0 m/s GEAR UP every 3rd stage past 9** (stages 12 · 15 · 18 ≈ 115 · 150 · 185 corners; the cap's
+  +0.6 at 21): 36.9 → 37.9 → 38.9 → 39.9 → **40.5 m/s, v11's top** (the bridges, readability, 60 fps). Every stage still GEARS UP (the world shifts).
+- **NO CEILING:** past stage 21 the traffic keeps tightening a little a stage to **a floor at stage 26** (the last row = every stage after it).
+- The corners keep THE OWN-CIRCLE RULE (1.25 × at the speed), every bridge ≥ 3 s on v11's lengths (THE WORLD's templates: 26 now, each ≤ BRIDGE_MAX).
+  THE SEE LINE · THE GAP RULE · THE CLEAR STRETCH are v8's: **always an open lane, no surprise car** (the carsee guard to stage 29, below).
+
+### THE LATE CHASE (`traffic.js#chaseCop` · `engine.js#chaseStep` — `CHASE.lateFrom` 9 · `lateQ` 2 · `lateK` 5 · `lateG` 20)
+- **From stage 10 a chase in most stages:** a stage whose JUMP was planned may chase too (its cars — and so its cop — come on after the landing:
+  never a chase over a jump). **The corners still to come now count from the STAGE's start** (`course.js#cd0` → `tsC`): counted from a jump
+  stage's landing they put the cop past the stage's exit (the probe: 42 of 137 found cops pruned — every one on a late jump stage; after: 47 of 51
+  lit). Every non-jump stage's anchor IS its start: the same number as v11.
+- **The cop closes a little faster a stage + starts a little closer:** THE GAP closes (16 + 2k) / 16 a tick (16ths carried tick to tick —
+  integers) and starts 20k closer, k = the road stage − 9, **capped at k = 5 (stage 14)** — from there the chase is the same. (Uncapped, THE ACE —
+  every corner its best — was BUSTED in 131 of 272 chases on the floor road: never unescapable. With the cap: 2 of 377, each right after its own
+  barrier SCRAPE — without the scrape each escapes: a way through.)
+- Safe driving lets him gain: PERFECT +240 · a NEAR MISS +160 · a SCRAPE −320, as 7B.
+
+### THE SHAKE (Bill's idea — `engine.js#shakeDie` · `shakeChance`; `CHASE.shk0` 15 · `shk1` 75)
+- **During a chase, a NEAR MISS (THE NEAR MISS's own test — ≤ 1.4 m of air) puts the cop on your line: he may slam into the car you threaded =
+  THE WRECK** → the chase ends **ESCAPED** (the same event: HOT STREAK +3, look only — no bonus; the score is still CORNERS).
+- The die: f(the seed, the car threaded, the tick) — the same on every phone + the judge — under **15 % at the near miss's widest air … 75 % with
+  none** (the closer the pass, the better the chance). ONLY a near miss in a chase can wreck him; never the cop himself.
+- The car: `cwn` wrecks · `cwt` the tick · `cwid` the car he hit · `nma` the pass's air (FP) · `resultOf().wrecks` (never in the hash — the outcome
+  is: the chase ended, no BUSTED can follow).
+- PROVEN: the replay = the live run (wrecks, escapes, the hash); Node = Chromium = WebKit (`sideways-cross.mjs` THE SHAKE: seeds 10 + 38 wreck at
+  ticks 6582 + 7209 into the same cars, the same hashes; the lab's playback wrecks at Node's tick 12987); v11 never wrecks.
+
+### THE WRECK ON SCREEN + SOUND (`view.js#wreckFrame` — its numbers `carsee.js#WRECK`; `fx.js#wreck` · `wreckBurst`; `cars.js` the tumble's pose)
+- **THE LUNGE** (0.24 s): from his place on your line to the threaded car's FLANK on your side near its rear (a car's rear corner — beside a
+  semi's trailer, never inside its 15 m).
+- **THE HIT:** `fx.wreck` → a hit flash (night neon-hot pink-orange · day white-gold) + the crash's sparks + shards (`carBurst`) + a short FIREBALL
+  (hot tongues riding his momentum: night orange-pink, day gold → orange) + a SMOKE puff (dark by night, grey by day) → the `wreck` event: the
+  crunch + the boom; **the siren CUTS at his hit** (the escape that came with it carries `wreck: true` — never the fade behind you).
+- **THE TUMBLE** (1.7 s): his speed bleeding off (you drive away from him), 3.4 m to the side away from the car, up 2.2 m and down, 5.4 rad over,
+  his lights out (bar + lamps — and they stay out until the next chase lights), fading over the last 0.55 s. Reduced motion: a slide + the fade.
+- **carsee.js:** the tumbling cop is never a pattern car — every car you can still hit (the threaded one + the lit cop included) stays drawn,
+  whole, where the engine has it; `tests/sideways-carsee.test.mjs` on v12 (the ace 266 corners to stage 24 · a through-drive to stage 29 · THE
+  WRECK: the shaker's 6 wrecks, 586 ticks under them) + the lab's `seen` (both looks, 0 hidden).
+- **The lab:** `--only=wreck` (THE PLAYBACK of a real v12 run 4 s before its wreck, night · day · `?wreck=b`: the wreck at the run's own tick ·
+  the hit · the events · the siren cut + lights out · ESCAPED! · the tumble · behind your car · nothing compiled · NO BIG FRAME — worst 16.9 ms)
+  + the shots 390 / 402 / 430 × night / day (`Downloads\NEON\sideways-v12\shots\`).
+- **The sound:** `cop-wreck.mp3` (the pick) · `cop-wreck-b.mp3` (`?wreck=b`, the lab + the test page) — "THE SOUND" above.
+- **HOW TO PLAY:** + "Thread a car close: he may WRECK into it!" (+ its drawing — the cop flipped over a burst).
+
+### KEEP CRASHED RUNS (the hotfix's OPEN FOR BEN — the owner: YES; `api/_lib/swrun.js` · `swrun-pure.js` · `js/games/sideways/runlink.js`)
+- **Every judged SIDEWAYS run that reaches the count** (solo + room — counted, held or refused; never while THE SWITCH is off: then nothing is
+  written) keeps ONE record at `swrun/{pid}/{CODE_matchId}`: `cd` the room · `m` the match · **`go` its GO = its start time** (a solo seed is
+  f(code, match, GO)) · `sd` the seed · `rs` the rule set · `l` the INPUT LOG as one short string (base-36 steps joined by '.') · `c p t w g` the
+  judge's result + its out cause · `so` solo · `bad` a refusal's why.
+- **Each player's last 10, 7 days:** the player's own write prunes past them; THE DAY'S CLOSE (`api/daily.js` → `sweepRuns`, once a day across
+  every function — `due.js#claimDay('swrun')`) sweeps the rest. Never the boards. **Server-only** (the rules' root is closed — no rules change);
+  a LIVE node in the backup lists (a 7-day log, never restored).
+- **Size:** measured ≈ 1 – 2.3 KB a run (THE SIM's 4-minute run: 1,318 characters of log; the server test's v12 run: under 4 KB with everything)
+  → a player's 10 ≈ 10 – 25 KB; 100 daily players ≈ 2.5 MB at most, swept after 7 days — nothing on the free plan.
+- **/admin → SIDEWAYS RUNS** (owner-only, read-only — `api/admin.js` `swRuns` · `swRun`): the list (no logs — the size, the input changes) +
+  **REPLAY** = the run through the engine on the page (it must end where the judge said — ✓ or the difference) + **PLAY IT · NIGHT / DAY** = THE
+  PLAYBACK on the lab from 5 s before the crash (`stage.js`: `?sd=` `?rs=` `?rlog=` `?at=` — the kept log drives the car exactly as the judge
+  replayed it; the engine runs to `at` unseen, then the picture adopts it).
+
+### THE NUMBERS (THE SIM — `Downloads\NEON\sideways-v12\probes\difficulty.mjs` (the stage-end odds, the causes, the chases) + `scripts/sideways-sim.mjs`)
+**Of the runs that ENTER a stage, the share that END in it** (the first stage of a `FROM` run starts cold — its odds read high):
+
+| from stage 10 (300 seeds) | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| the inside-line thumb — v11 | 16 % | 23 % | 26 % | 21 % | 32 % | 25 % | 44 % | 36 % | 43 % |
+| **— v12** | **18 %** | **25 %** | **34 %** | **30 %** | **32 %** | **43 %** | **33 %** | **59 %** | **44 %** |
+| great bot — v11 | 28 % | 31 % | 33 % | 31 % | 28 % | 36 % | 43 % | 50 % | 33 % |
+| **— v12** | **33 %** | **30 %** | **35 %** | **29 %** | **35 %** | **62 %** | **44 %** | **33 %** | **50 %** (n 6) |
+
+| from stage 15 (300 seeds) | 15 | 16 | 17 | 18 | 19 | 20 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| the inside-line thumb — v11 | 30 % | 35 % | 35 % | 30 % | 45 % | 26 % |
+| **— v12** | **39 %** | **42 %** | **50 %** | **55 %** | **54 %** | **36 %** (n 11) |
+| great bot — v11 | 31 % | 44 % | 30 % | 38 % | 44 % | 32 % |
+| **— v12** | **47 %** | **47 %** | **48 %** | **55 %** | **40 %** | **75 %** (n 12) |
+
+Read: v11 sat flat near 30 % from stage 10; v12 climbs ≈ 5 points a stage from 9 (the inside-line thumb 18 → 59 % over stages 10 – 17) — the
+late road is now the wall. The causes: most outs are still corners (`edge`), then cars; the cop is a real part from stage 15.
+
+**From the start (200 seeds — `sideways-sim.mjs`'s skills; v11 → v12):** first-timer corners p10 · p50 · p90 · max 4 · 11 · 22 · 36 → **the same** ·
+decent 12 · 29 · 53 · 83 → **the same** (stages 1 – 9 identical, odds for odds) · great 22 · 52 · 103 · 237 → ****22 · 52 · 102 · 160** (lasts p50 120 s · p90 229 → 226 s)** · the inside-line thumb
+30 · 64 · 128 · 236 → **30 · 64 · 120 · 200** (lasts p50 143 s · p90 277 → 264 s) · the shaker (v12) **22 · 50 · 91 · 166**. **A great run ends ~150 – 200.**
+
+**THE CHASES** (escapes = of the chases the cop decided — the rest ended on the road first):
+
+| | from the start | from stage 10 | from stage 15 |
+| --- | --- | --- | --- |
+| decent | 95 % (2 BUSTED in 52) | 87 % (15 busted · 9 wrecked) | — |
+| great (never shakes on purpose) | 96 % (7 BUSTED in 187 · 1 wrecked) | **91 %** (28 busted in 362 · 14 wrecked) | **78 %** (47 busted in 245 · 25 wrecked) |
+| **the shaker** | 96 % (6 busted in 174 · **28 wrecked**) | **94 %** (17 busted in 353 · **76 wrecked**) | **93 %** (12 busted in 226 · **54 wrecked**) |
+| the inside-line thumb | 98 % (4 busted in 281 · 9 wrecked) | 98 % (10 busted · 20 wrecked) | 91 % (19 busted · 25 wrecked) |
+| v11, great · from stage 15 | — | — | 100 % (0 busted in 100) |
+
+Read: a great driver still escapes most chases early; late he gets caught (1 in 5 from stage 15); a driver who threads cars escapes more
+(93 % vs 78 % late — his wrecks are a quarter of his chases).
+
+**THE ACE — THE NEVER-IMPOSSIBLE PROOF (`sideways-sim.mjs --seeds=200 --ace=90 --from=30`):** from the start **200 / 200 never out** (39 corners a run,
+72 % PERFECT, 363 clean jumps, 87 chases — 0 BUSTED) · on the hardest road (stage 31+) **199 / 200** (379 chases, 1 BUSTED — seed 134, right after
+its own barrier scrape: a way through, no scrape; 0 on a car, 0 on a jump) — the sharded probe `probes\ace-shard.mjs`. **THE ACE IN A CHASE (`bot.js#ACE_PF`):**
+the proof's driver now values a PERFECT while a cop chases (250 of the edge's 1,000 a perfect — a safe line still wins): before it, the sweep's seed
+360 (stage 23) was BUSTED cleanly — a 5-corner chase driven safe with 0 PERFECTs — and the sweep's off-road escape search ground on it for 30 min
+(`sideways-seeds-4` timed out); with it the ace escapes there with 6 PERFECTs. Only the ace (`lag` 0) — every ranked skill's numbers are the bots' as above.
+
+**THE HOLD (600+) + THE SIGNATURE:** unchanged — THE SIM's best honest v12 run is 200 corners (the inside-line thumb), far under 600; the
+signature's measure is the thumb's, not the road's.
+
+**THE SPEED (`sideways-lab.mjs --only=speed` — v12's hardest road `?from=25`, 4× CPU, 390 × 844 @3, the bench's GPU):** night 58.3 fps (1 of
+1,138 frames over 20 ms) · day 60.0 (0) · the box car 60.0 / 60.0 · 52 / 41 draw calls · the heap +1.6 – 2.7 MB in 20 s. **THE WRECK** (`--only=wreck`,
+1×): 161 frames through the lunge + the hit + the tumble, the worst 16.9 ms, 0 over 20 ms, night + day + `?wreck=b`.
 
 ## PASS 7B — THE COP CHASE + THE LANE CALL + ONE FRESH BOARD (Dec 9 2026 — the owner's picks: `docs/games/plan.md` "SIDEWAYS — 7B: THE COP CHASE (Dec 9)"; the pass log: `docs/games/passes/sideways-p7b.md`)
 **RULE SET v11** (`LOG_V` 11 — `tuning.js` `TUNE.chase` 1 + `CHASE`): v10's road + its rules + THE COP CHASE. v10 is judged by its own table

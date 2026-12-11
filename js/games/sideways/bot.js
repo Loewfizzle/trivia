@@ -56,6 +56,9 @@ const LINES = Object.freeze([[24, 4 * DEG, 8, -2], [24, 4 * DEG, 8, -1], [24, 4 
 const LINES_SH = Object.freeze([...LINES, ...[-3, -1, 1, 3].map(q => Object.freeze([24, 4 * DEG, 8, q, 6]))]);
 /** THE ACE (the never-impossible proof) looks at more chains a line than the human ranks (a rare way through is still a way) */
 const PLAN_ACE = 64, PLAN_LITE = 2, PLAN_LITE_EVERY = 12, PLAN_T = 150, PLAN_SEG = 12, PLAN_VAR = 28, PLAN_N = 10, PLAN_EVERY = 6, NEAR_AHEAD = 70 * FP, NEAR_BACK = 8 * FP, NL = LINES.length;
+/** v12 — THE ACE (the never-impossible proof's driver) in a chase: the best driver goes for a PERFECT (it pushes the cop back) — a chain's
+ *  PERFECTs are worth this much of the edge's 1,000 (a safe line still wins over a risky one) */
+const ACE_PF = 250;
 const PS = createCar(), AIR_WANT = 2 * FP, JUMP_AHEAD = 90 * FP, SHAKE_NEAR = Math.floor(TRAFFIC.nearCm * FP / 100);
 /** the plan from car K → the index of the LINE to drive now (`dice`: the bot's plan dice — mem.d) */
 function plan(K, C, since, gap, mem) {
@@ -80,7 +83,7 @@ function plan(K, C, since, gap, mem) {
         if (shake) { if (PS.nm > nm0 && !bonus) bonus = 300 + Math.floor((SHAKE_NEAR - (PS.nma < SHAKE_NEAR ? PS.nma : SHAKE_NEAR)) * 500 / SHAKE_NEAR); }   // (v12 — THE SHAKER: in a chase, a close pass is the point)
         else if (PS.air < AIR_WANT) { const q = 1000 - Math.floor(PS.air * 300 / AIR_WANT); if (q > peak) peak = q; }
       }
-      const sc = PS.st === ST_RUN ? 1000000 - peak + bonus : PS.t - K.t;
+      const sc = PS.st === ST_RUN ? 1000000 - peak + bonus + (mem.ace && K.ch === 1 ? (PS.pf - K.pf) * ACE_PF : 0) : PS.t - K.t;
       if (sc > best) { best = sc; pick = f; }
     }
   }
@@ -115,7 +118,7 @@ function best(K, C, since, gap, mem) {
         const l = S.lat < 0 ? -S.lat : S.lat, r = Math.floor(l * 1000 / C.pw[S.idx & MASK]);
         if (r > peak) peak = r;
       }
-      const score = S.st === ST_RUN ? 1000000 - peak : S.t - K.t;
+      const score = S.st === ST_RUN ? 1000000 - peak + (mem && mem.ace && K.ch === 1 ? (S.pf - K.pf) * ACE_PF : 0) : S.t - K.t;   // (v12 — THE ACE in a chase: a PERFECT pushes the cop back)
       if (score > top) { top = score; pick = first; }
     }
   }
@@ -128,7 +131,7 @@ const P = createCar();
 export function createBot(skill = 'ace', seed = 1, { lite = false } = {}) {
   const sk = typeof skill === 'string' ? SKILLS[skill] : skill;
   let rng = seedRng((seed >>> 0) ^ 0x5bd1e995), due = -1, dueInp = IN_NONE, since = 1000;
-  const mem = { line: 2, at: 0, d: seedRng((seed >>> 0) ^ 0x2545f491), n: lite ? PLAN_LITE : sk.lag === 0 ? PLAN_ACE : PLAN_N, every: lite ? PLAN_LITE_EVERY : PLAN_EVERY, shake: sk.shake | 0 };   // (P4C — THE LINE PLAN's: the line it drives, the tick it plans again, its dice)
+  const mem = { line: 2, at: 0, d: seedRng((seed >>> 0) ^ 0x2545f491), n: lite ? PLAN_LITE : sk.lag === 0 ? PLAN_ACE : PLAN_N, every: lite ? PLAN_LITE_EVERY : PLAN_EVERY, shake: sk.shake | 0, ace: sk.lag === 0 ? 1 : 0 };   // (P4C — THE LINE PLAN's: the line it drives, the tick it plans again, its dice)
   return {
     /** THE INPUT for the run's NEXT tick (0 · 2 left · 3 right) */
     held(R) {

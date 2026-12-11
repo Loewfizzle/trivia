@@ -43,8 +43,8 @@ export const CH_LIFT = CH_STAGE + 1, CH_ROLL = CH_STAGE + 2, CH_PITCH = CH_STAGE
  *  (`hit` s: from his place to its tail, eased), THE HIT (fx.wreck: the flash, the sparks, the fireball, the smoke — the crunch + the boom,
  *  the siren cut), then he TUMBLES off behind you: his speed bleeding off (`brake` a second — he falls back as you drive on), `side` m to the
  *  side away from the car, up `lift` m and down, `roll` rad over, his lights out, fading over the last `fade` s of `life` (reduced motion: no
- *  roll, no lift — a slide + the fade). view.js#wreckFrame draws it — the numbers here, so the Node guard reads the same ones. `tail` m: where he meets it, behind the car's centre */
-export const WRECK = Object.freeze({ hit: 0.24, life: 1.7, fade: 0.55, brake: 2.2, side: 3.4, lift: 2.2, roll: 5.4, pitch: 0.45, tail: 3.2 });
+ *  roll, no lift — a slide + the fade). view.js#wreckFrame draws it — the numbers here, so the Node guard reads the same ones. he meets the car on its FLANK on your line's side, `back` m at most behind its centre (a car's rear corner — beside a semi, never inside its 15 m), `flank` m past its side */
+export const WRECK = Object.freeze({ hit: 0.24, life: 1.7, fade: 0.55, brake: 1.4, side: 3.4, lift: 2.2, roll: 5.4, pitch: 0.45, back: 4, flank: 0.7 });
 
 const Q = new Float64Array(4);
 /** a pattern car's DRAWN place at the fractional tick ft (floats — the picture's: the road's samples eased, the heading's own curve) →

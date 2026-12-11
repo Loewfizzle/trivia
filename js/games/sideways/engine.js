@@ -185,7 +185,7 @@ function chaseStep(K, C, m) {
   // THE LATE CHASE (v12 — `T.late`): from CHASE.lateFrom the cop closes a little faster every stage (16ths of a point a tick, carried)
   const rs = K.stage + C.T.from, late = C.T.late && rs >= CHASE.lateFrom;
   let g = K.cg;
-  if (late) { let q = 16 + CHASE.lateQ * (rs - CHASE.lateFrom + 1); if (q > CHASE.lateMax) q = CHASE.lateMax; K.cq += q; g -= K.cq >> 4; K.cq &= 15; }
+  if (late) { const k = rs - CHASE.lateFrom + 1; K.cq += 16 + CHASE.lateQ * (k > CHASE.lateK ? CHASE.lateK : k); g -= K.cq >> 4; K.cq &= 15; }
   else g -= CHASE.close;
   if (K.pf > K.cpf) { g += (K.pf - K.cpf) * CHASE.pf; K.cpf = K.pf; }
   if (K.nm > K.cnm) {

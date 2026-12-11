@@ -814,7 +814,7 @@ async function swReplay(x, out) {
   try {
     const r = (await call('swRun', { pid: x.pid, key: x.key })).run;
     if (!r) { out.replaceChildren(h('span', 'Gone (older than 7 days).')); return; }
-    const [E, TU, L] = await Promise.all([import('../games/sideways/engine.js'), import('../games/sideways/tuning.js'), import('../games/sideways/runlink.js')]);
+    const [E, TU, L] = await Promise.all([lazyImport(import('../games/sideways/engine.js'), '../games/sideways/engine.js'), lazyImport(import('../games/sideways/tuning.js'), '../games/sideways/tuning.js'), lazyImport(import('../games/sideways/runlink.js'), '../games/sideways/runlink.js')]);
     const T = TU.RULE_SETS[r.rs], ev = L.decodeLog(r.l || ''), sd = /^\d{1,9}$/.test(r.sd) ? Number(r.sd) : r.sd;
     if (!T || !ev) { out.replaceChildren(h('span', `Can’t replay (rule set ${r.rs || '—'}${ev ? '' : ', no log'}).`)); return; }
     const v = E.replay(sd, ev, T, undefined, r.so ? 0 : TU.MATCH_CAP_TICKS);

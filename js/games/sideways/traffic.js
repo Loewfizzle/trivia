@@ -346,7 +346,7 @@ export function trafficTick(K, C, al, stage, own = 0) {
       if (u >= 0 && K.al - (a - C.tsV[s]) < 0) {
         { const air = abs(lat) - TW - pLat; if (air <= NEAR) { K.nm++; K.nmTick = K.t; K.nmSide = lat >= 0 ? -1 : 1; K.nmKind = k; K.nmId = base + j; K.nma = air < 0 ? 0 : air; } }   // (v12 — THE SHAKE reads the pass's air: K.nma)
         // 7B — THE COP CHASE: you passed the stage's CHASE COP → he LIGHTS UP (at most one chase a stage)
-        if (K.ch === 0 && K.cst !== st && C.T.chase && ((CHASE.kinds >> k) & 1) && chaseCop(C, s, K.idx) === j) { K.ch = 1; K.cg = CHASE.gap0 + CHASE.gapK * CHASE_REM[0] - (C.T.late && st + C.T.from >= CHASE.lateFrom ? CHASE.lateG * (st + C.T.from - CHASE.lateFrom + 1) : 0); K.cq = 0; K.cst = st; K.cid = base + j; K.ct0 = K.t; K.cpf = K.pf; K.cnm = K.nm; K.chn++; }
+        if (K.ch === 0 && K.cst !== st && C.T.chase && ((CHASE.kinds >> k) & 1) && chaseCop(C, s, K.idx) === j) { K.ch = 1; K.cg = CHASE.gap0 + CHASE.gapK * CHASE_REM[0] - (C.T.late && st + C.T.from >= CHASE.lateFrom ? CHASE.lateG * (st + C.T.from - CHASE.lateFrom + 1 > CHASE.lateK ? CHASE.lateK : st + C.T.from - CHASE.lateFrom + 1) : 0); K.cq = 0; K.cst = st; K.cid = base + j; K.ct0 = K.t; K.cpf = K.pf; K.cnm = K.nm; K.chn++; }
       }
     }
   }

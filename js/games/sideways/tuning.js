@@ -399,14 +399,15 @@ export const JUMP = Object.freeze({ from: 2, pct: 50, k0: 3, k1: 4, runT: 96, ra
 /* THE LATE GAME (v12 — `TUNE.late`; docs/sideways.md "THE LATE GAME (v12)"):
  *   lateFrom THE LATE CHASE: from this ROAD stage (9 = stage 10) a stage whose jump was planned may carry a chase too (its traffic — and so its
  *            cop — comes on after the landing: never a chase over a jump) …
- *   lateQ    … and the cop closes a little faster every stage from it: THE GAP closes (16 + lateQ × (the road stage − lateFrom + 1)) / 16 a
- *            tick (16ths — a fraction carried tick to tick, integers), never more than lateMax / 16
- *   lateG    … and starts this much closer every stage from it (its start gap = gap0 + gapK a corner to come − lateG × (the road stage − lateFrom + 1))
+ *   lateQ    … and the cop closes a little faster every stage from it: THE GAP closes (16 + lateQ × k) / 16 a tick (16ths — a fraction
+ *            carried tick to tick, integers), k = the road stage − lateFrom + 1, never more than lateK (stage 15 — from there the chase is
+ *            the same: THE SIM's ace, every corner its best, was BUSTED on the endless road when it kept climbing — never unescapable)
+ *   lateG    … and starts this much closer every stage from it (its start gap = gap0 + gapK a corner to come − lateG × k)
  * THE SHAKE (Bill's idea — the owner: yes): during a chase a NEAR MISS (THE NEAR MISS's own test) puts the cop on your line — he can slam
  * into the car you just threaded: THE WRECK = the chase ends ESCAPED (the same event, HOT STREAK + `streak`, look only — no bonus). A seeded
  * die (the seed, the car, the tick — the same for the judge) under shk0 % for a pass at the near miss's widest air (TRAFFIC.nearCm) rising to
  * shk1 % for a pass with no air at all: the closer the pass, the better the chance. ONLY a near miss in a chase can wreck him */
 export const CHASE = Object.freeze({ from: 2, pct: 100, c0: 2, c1: 7, hairCm: 6000, clearT: 150, kinds: 11, gap0: 350, gapK: 130, gapMax: 1600, close: 1, pf: 240, nm: 160, scrape: 320, streak: 3,
-  lateFrom: 9, lateQ: 2, lateMax: 40, lateG: 20, shk0: 15, shk1: 75 });
+  lateFrom: 9, lateQ: 2, lateK: 5, lateG: 20, shk0: 15, shk1: 75 });
 /** 7B — the kinds a CHASE COP may be laid as (a bit mask of tuning.js#KINDS: 1 SUV · 2 sports car · 8 THE COP CAR — never the van (its box is
  *  longer than the cop model) or the semi) */

@@ -87,9 +87,9 @@ test('THE LATE CHASE: from stage 10 a JUMP stage may carry a chase (its cop afte
 
 test('THE LATE CHASE: the cop closes faster every stage from stage 10 and starts closer — v12 only (v11 closes 1 a tick at every stage)', () => {
   assert.equal(TUNE.late, 1); assert.equal(RULE_SETS.v11.late, 0);
-  assert.ok(CHASE.lateFrom === 9 && CHASE.lateQ > 0 && CHASE.lateMax > 16 && CHASE.lateG > 0);
-  const q = rs => Math.min(CHASE.lateMax, 16 + CHASE.lateQ * (rs - CHASE.lateFrom + 1));
-  assert.ok(q(9) > 16 && q(14) > q(9) && q(30) === CHASE.lateMax, 'closing (16ths a tick): faster each stage, to a cap');
+  assert.ok(CHASE.lateFrom === 9 && CHASE.lateQ > 0 && CHASE.lateK >= 3 && CHASE.lateG > 0);
+  const q = rs => 16 + CHASE.lateQ * Math.min(CHASE.lateK, rs - CHASE.lateFrom + 1);
+  assert.ok(q(9) > 16 && q(13) > q(9) && q(30) === q(CHASE.lateFrom + CHASE.lateK - 1), 'closing (16ths a tick): faster each stage to stage 15, then the same — never unescapable');
   // a pinned chase on a straight thumb: the gap closes faster at stage 20 than at stage 10 (the engine's own step)
   const closeAt = from => {
     // (the ace drives; a chase pinned on mid-stage — THE GAP's change counted only on ticks with no PERFECT, near miss or scrape)
@@ -101,8 +101,8 @@ test('THE LATE CHASE: the cop closes faster every stage from stage 10 and starts
     assert.ok(n > 100, `${n} plain ticks`);
     return closed / n;
   };
-  const c10 = closeAt(9), c20 = closeAt(19);
-  assert.ok(c20 > c10 && c10 > 1, `the gap closes ${c10.toFixed(2)} a tick at stage 10, ${c20.toFixed(2)} at stage 20`);
+  const c10 = closeAt(9), c15 = closeAt(14), c25 = closeAt(24);
+  assert.ok(c15 > c10 && c10 > 1 && Math.abs(c25 - c15) < 0.05, `the gap closes ${c10.toFixed(2)} a tick at stage 10, ${c15.toFixed(2)} at 15, ${c25.toFixed(2)} at 25 (the cap)`);
 });
 
 test('KEEP CRASHED RUNS — the log as ONE short string: encode → decode is exact; a bad string is refused; the lab link carries it', () => {

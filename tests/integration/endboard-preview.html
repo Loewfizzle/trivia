@@ -42,7 +42,7 @@
   await loadGame(G);
   // ---- each game: its board, its score in board units, its fixture match
   const tower = (f, p = 0, t = 0) => f * 1e11 + p * 1e7 + (1e7 - 1 - t);
-  const B = { jaywalk: 'jaywalk-solo', highrise: 'highrise-solo', prism: 'prism-rush', overclock: 'overclock-quick', freefall: 'freefall-solo', sideways: 'sideways-v11' }[G];
+  const B = { jaywalk: 'jaywalk-solo', highrise: 'highrise-solo', prism: 'prism-rush', overclock: 'overclock-quick', freefall: 'freefall-solo', sideways: 'sideways-v12' }[G];
   const AVG = G === 'jaywalk' || G === 'highrise' || G === 'freefall' || G === 'sideways';
   const SC = { freefall: [318, 260, 214, 180, 96], sideways: [88, 71, 60, 52, 31], jaywalk: [212, 188, 171, 160, 88], highrise: [119, 96, 84, 70, 41], prism: [98450, 71200, 64010, 52300, 18240], overclock: [4120, 3650, 3310, 2900, 1480] }[G];
   const bv = v => (G === 'highrise' ? tower(v, 9, 4000) : v);   // (the board's own value — HIGH RISE: the packed tower)
