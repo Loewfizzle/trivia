@@ -317,7 +317,8 @@ export const GIFT_SPECS = Object.freeze({
   ] } },
   // the saluting-officer card — the saluting officer on the propaganda sunburst: the rays turn BEHIND him (he is cut out along his cyan outline + laid back
   // over them), a bright ray sweeps across, the outline breathes in time, the print's dots shimmer in a wave, the medals glint in turn
-  'card-gift-zark': { art: 'zark', hero: [835, 300, 210, 240], heroFull: [760, 165, 340, 420], strip: [50, 50], layers: [
+  // (heroFull = his face + cap + the SALUTING HAND: a long name's plate keeps off the hand — the third refine pass)
+  'card-gift-zark': { art: 'zark', hero: [835, 300, 210, 240], heroFull: [600, 165, 500, 420], strip: [50, 50], layers: [
     { t: 'burst', at: [905, 390], n: 18, rgb: '255,236,200', a: [0.07, 0.22], period: 4.2, phase: 0, speed: 0.045, len: 1150, hw: 0.05,
       off: [1.75, 2.1, 3.4, 3.75], beam: { period: 6.5, dur: 1.9, from: 3.5, to: 6.6, a: 0.5, hw: 0.028 } },
     { t: 'cutout', art: 'zark-man', box: [607, 164, 673, 636] },

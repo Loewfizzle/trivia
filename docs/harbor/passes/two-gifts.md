@@ -110,3 +110,46 @@ The cloud's last runs (cfbaa40d — harbor · tests · deploy-watch) were all gr
   frame of their own: the skull tiny, the reaper read as a ghost → no frame (the medal's legendary ring frames them), the icon fills the medal
   (simplified, never shrunk). Wired in the ONE medal builder (`progress/trophies.js#medal` — the trophy case + the player page). Shots at 390 /
   430 (3×): `Downloads\NEON\two-gifts\medals3\`. `tests/integration/board2-preview.html?shot=player&meds=legends` draws them with the real builder.
+
+## THE THIRD REFINE PASS (the two cards, --sizes pass + 1440 × 900)
+- ZARK LOPEZ's full card: a long name's plate ran over his saluting hand → his full-card hero takes the hand (heroFull from x 600): ZACH sits clear,
+  a 12-letter name wraps (shots `Downloads\NEON\two-gifts\r7-zark-names.png`).
+- PAID POOPER on a DESKTOP slim card (490 pt wide): the strip's own band crops the top of "DIME" — the picture's crop on a wide strip (THE DESKTOP
+  CAMERA's), whole on every phone width; left as it is.
+- Recordings (final code): `two-gifts-paidpooper.mp4` · `two-gifts-zark.mp4` (11 s each, full card above the slim card, a blackout at ~7 s);
+  `smoke-glow-BEN.mp4` · `smoke-glow-MAXIMILIANOS.mp4`.
+
+## CALLS I MADE (overrule any)
+1. The two new cards show NEW in /lab (v1 — a new item never shows CHANGED: THE LEGENDS PASS's established call); no LAB_V entry for them. THE
+   SMOKE GLOW got LAB_V 2 + its CHANGED line.
+2. THE SMOKE GLOW's tint is a FIXED cream-grey (the names are always cream): a color-mix of the name's currentColor in every puff cost the full-lobby
+   bench ~3 fps (A/B on the same machine).
+3. PAID POOPER's slim plate stops before DIME / WAS / HERE (`room`) and its full card's hero takes the graffiti — a long name shrinks (as the
+   owner's mock); ZARK's full-card hero takes the saluting hand.
+4. ONE DEPLOY AT A TIME: the preload graph follows a cartridge's lazyView loader only (its match screen) — its other lazy pieces stay lazy
+   (JAYWALK's per-area props, the share cards: their budgets); SIDEWAYS' budget line raised 31 / 620 → 58 / 970 KB (its real cartridge, named).
+5. The room-close cleanup: a phone never clears the FROZEN games' side nodes (the server's sweep still does).
+6. A SLIM CARD AT ANY HEIGHT: the renderer's uniform scale changes how a CODE-DRAWN strip looks at a non-64 height (the end board, HOLD'EM's 50,
+   CUSTOMIZE's mini) — the same card, smaller (it was laid out again at that height); the stills grew 15 → 21 MB in git (a phone fetches only the
+   bakes its strips pick).
+7. The medal shapes are frameless (the medal's ring frames them) — the first cut inside their own frame did not read at 390.
+
+## THE LOCAL TESTS (THE BUILD MACHINE — the Beelink, my own emulators + serve.mjs --emu)
+- Unit `node --test tests/*.test.mjs` — green (3,544 + the pass's own) · `/api` `server.test.mjs` 92/92 (its giftable count 18 → 20: the two
+  new gifts) · rules: not touched (no rules change — RE-PUBLISH: NO) · smoke 36/36 · SIDEWAYS `e2e-sideways` 34/34 + `e2e-sideways-match` 127/127
+  (its preload graph changed) · `wk-onebuild.mjs` 23/23 WebKit + Chromium · harbor `ONLY=vault,platefit,cardfit,stripfit,afterparty,leaveroom,
+  roomfix,cartridge,gamestart,room,progress`: the first run's six reds were mine — THE LAB 2.0's NEED YOU count (THE SMOKE GLOW's version bump adds
+  one row: 50 → 51 / 49 → 50, the count every bump changes) + PAID POOPER's ROOM cap cutting the plate below its own "LV 100 · HOST" line (platefit +
+  stripfit at 390 / 402 — the room now never narrows the plate below its level line) → 74/74 on the re-run; card-swap + THE STRIP MATCH above.
+
+## OPEN FOR BEN
+1. **A red seen once, cause not pinned** (NO RED IS EVER CARRIED — the first line): THE STRIP MATCH, the full 82-strip MOVING run at 330, SG-F22 read
+   100 (limit 9) once — alone 4.2 (old code + new, twice each), a second full run 0 over. Found so far: only under the full run's load; the F-22's
+   model arrives late (its effect waits for it — fx/renderer.js ART_WAIT 4 s) — the likeliest cause, not proven. Not in any cloud job.
+2. **A slim card at another height — the rest:** no squish anywhere now, but at the end board's narrow strip a few code-drawn effects still
+   differ a little from their still (46 × 280: 16 strips · 72 × 280: 7 — means 1.6 – 8, worst blocks 31 – 45, FLAME 30 89): pieces laid out by the
+   EXACT width, between two bakes. Finer narrow bakes would close them — ~+2 MB of stills in git (a phone fetches only its own): yes / no?
+3. **YOUR CHECKS on the iPhone:** /lab → GIFTS (the two cards, full + slim, a blackout every 9 s) · /admin → GIFTS (give PAID POOPER to DIMETIME,
+   ZARK LOPEZ to ZACH) · CUSTOMIZE → GLOW (the smoke over BEN, centred) · a room: the end board's slim cards (no squish), no "· FRIEND", your
+   trophy case (NO QUARTER's skull, THE REAPER) · ☰ STATS opens.
+4. RE-PUBLISH: NO (no rule changed).

@@ -199,8 +199,12 @@ function heroRoom(plate) {
   const b = (HERO[strip.dataset.card] || [])[0];
   if (strip.classList.contains('is-champ')) return champRoom(strip, plate, b);   // (the seal's band between the name and the face)
   if (!b) return '';
-  const x = ROOM[strip.dataset.card] != null ? Math.min(b[0], ROOM[strip.dataset.card]) : b[0];   // (THE TWO GIFTS PASS: a strip's ROOM — the graffiti left of his face)
-  return `${Math.max(120, Math.floor(x * strip.clientWidth - plate.offsetLeft - 6))}px`;
+  const cap = px => Math.max(120, Math.floor(px * strip.clientWidth - plate.offsetLeft - 6));
+  if (ROOM[strip.dataset.card] == null || ROOM[strip.dataset.card] >= b[0]) return `${cap(b[0])}px`;
+  // (THE TWO GIFTS PASS: a strip's ROOM — the plate stops before the graffiti left of his face; never narrower than its own LEVEL line (LV 100 ·
+  //  HOST — the name shrinks, the level line can't: harbor platefit), and never past the hero's own cap)
+  const lv = plate.querySelector('.vl-lv'), need = lv ? Math.ceil(lv.getBoundingClientRect().left - plate.getBoundingClientRect().left + lv.scrollWidth) + 13 : 0;   // (its start in the plate + its width + the plate's right padding)
+  return `${Math.min(cap(b[0]), Math.max(cap(ROOM[strip.dataset.card]), need))}px`;
 }
 function layStep(plate) {
   if (!plate || !plate.isConnected) return;
