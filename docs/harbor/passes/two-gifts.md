@@ -78,3 +78,22 @@ The cloud's last runs (cfbaa40d — harbor · tests · deploy-watch) were all gr
   phone; **one bad block never kills the sheet** — every block (the sheet's seven + /admin's five) renders inside `stats-view.js#part`: a block that
   throws shows "Couldn't read this part (…) — the rest is fine." `tests/stats-shape.test.mjs` renders the real sheet (a small DOM) from a stored
   copy with a daily nobody played TODAY + THIS WEEK.
+
+## INBOX — A SLIM CARD SQUISHED, THEN SNAPS (Dec 10 7:56 pm — DIMETIME's card on SIDEWAYS' end board)
+- **The cause (the system):** every strip still was baked 64 pt tall and STRETCHED `100% 100%` to its strip — at the end board's 46 → 72 pt
+  (HOLD'EM's 50, CUSTOMIZE's mini 60) squashed, then the live frame (laid out again at that height) snapped it back. Measured with the new
+  `card-swap.mjs --height`: at 46 pt 47 of 82 strips over the swap limit, at 72 pt 39.
+- **The fix — ONE system for every strip:** (1) **the renderer draws every slim strip as its 64-PT LAYOUT, SCALED UNIFORMLY**
+  (`fx/renderer.js#slotScale` — the logical box w × 64 / h, swapped in place, nothing allocated): an ART card comes out the very same (every *Map is
+  aspect-true), a code-drawn one = the same card, smaller — never laid out again; (2) **every strip still is baked per LOGICAL WIDTH** (kind `w`
+  for all — the 21 art cards + 9 code cards that had ONE 360-pt bake moved over; + the narrow widths 200 → 270 the end board's ~250-pt strips
+  need) and **picked by the strip's ASPECT** (a size container's `aspect-ratio` query): the bake of that logical width IS the first live frame,
+  fitted to the box it is off by at most half a step across (≤ 6 %, `tests/strip-heights.test.mjs`), never squashed. (3) THE WASTELANDER's swap red
+  at 64 (45.7, there before this pass): its still moment fell mid-way through typing a line (the first live frame typed one more "0") → the gift
+  engine takes a card's own `stillT` (7 s — in the typing's hold); its terminal waits for its mono font like a picture (kit.js#art).
+- **Measured after** (card-swap, mean ≤ 6 · block ≤ 30): 64 pt × 402 — 0 of 82 (+ full cards 0 of 82) · 72 × 402 — 3 · the end board's narrow
+  strip: 46 × 280 — 16 · 72 × 280 — 7. The rest are small (means 1.6 – 8, worst blocks 31 – 45; FLAME 30 89 at 72 × 280): effects whose pieces depend
+  on the EXACT width (embers, the smoke's tiling) between two bakes — finer narrow steps would close them (bytes: an owner call — OPEN FOR BEN).
+  THE STRIP MATCH (330 / 402 / 430, still + moving): green (a one-off SG-F22 100 in the first full 330 moving run — alone 4.2, a second full run
+  green: OPEN FOR BEN's first line).
+- **Bytes:** the stills 15 → 21 MB in git (+509 bakes, the 30 single bakes gone); a phone fetches only the bakes its own strips pick.

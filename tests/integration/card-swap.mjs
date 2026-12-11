@@ -2,10 +2,11 @@
 // the picture the still already showed (no layer popping in, no cross-fade), slim + full. The page's frames are held (rAF), so the still and exactly the
 // first painted frame are shot and compared at full size: the mean difference, and the worst 12 × 12-pt block (luminance). Then the fade: the picture one
 // to 18 frames in (0.3 s) — how far the frames have moved from the first (the motion running at its own pace).
-//   node card-swap.mjs "<browser>" [--size 402] [--only id,id] [--full] [--out dir] [--max 6] [--block 30, a full card 45]
+//   node card-swap.mjs "<browser>" [--size 402] [--only id,id] [--full] [--out dir] [--max 6] [--block 30, a full card 45]  [--height 46] (a strip at another height)
 import puppeteer from './kit/puppeteer.mjs';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
+const HEIGHT = Number(opt('height', 0));   // (THE TWO GIFTS PASS — the inbox's SQUISHED SLIM CARD: a strip at another height — the end board's 46 → 72, HOLD'EM's 50)
 const FULL = argv.includes('--full'), W = Number(opt('size', 402)), ONLY = opt('only', ''), OUT = opt('out', ''), MAX = Number(opt('max', 6)), BLOCK = Number(opt('block', argv.includes('--full') ? 45 : 30));
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -20,7 +21,8 @@ await p.evaluateOnNewDocument(() => {
 });
 await p.goto(`${BASE}/tests/integration/card-open-preview.html?labmarks=all`, { waitUntil: 'networkidle0', timeout: 90000 });
 await p.waitForFunction('document.body.dataset.ready', { timeout: 60000 });
-await p.addStyleTag({ content: '*, *::before, *::after { animation-play-state: paused !important; transition: none !important; }' });   // (the gem's + the emblem's own CSS motion is not the swap)
+await p.addStyleTag({ content: '*, *::before, *::after { animation-play-state: paused !important; transition: none !important; }' });
+if (opt('css', '')) await p.addStyleTag({ content: readFileSync(opt('css', ''), 'utf8') });   // (THE TWO GIFTS PASS: a placement tried on the page — never shipped from here)   // (the gem's + the emblem's own CSS motion is not the swap)
 const ids = ONLY ? ONLY.split(',') : await p.evaluate('window.__ids');
 if (OUT) mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -40,6 +42,7 @@ const rows = [];
 for (const id of ids) {
   const key = `${FULL ? 'f' : 'c'}-${id}`;
   await p.evaluate((id, FULL) => { window.__clear(); (FULL ? window.__card : window.__strip)(id); }, id, FULL);
+  if (HEIGHT && !FULL) await p.evaluate((k, H) => { const e = document.querySelector(`[id="${k}"]`); e.style.height = `${H}px`; }, key, HEIGHT);
   const el = await p.$(`[id="${key}"]`), sel = FULL ? `[id="${key}"] .vl-fc` : `[id="${key}"]`;
   const on = () => p.evaluate(s => document.querySelector(s).classList.contains('fx-on'), sel);
   // warm: every plate in, then stopped — the swap is judged with the art loaded (a cold card's waiting is the effect's `return false`)

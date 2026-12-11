@@ -208,7 +208,9 @@ export const GIFT_SPECS = Object.freeze({
   ] } },
   // the terminal card — Grok's bunker terminal (Card art generated with Grok Imagine): the game TYPES the survivor file on the blank screen, the
   // cursor blinks, the CRT's glow flickers, sparks crackle at the screen's edge. NOTHING of any game's trademarks.
-  'card-gift-wastelander': { art: 'wastelander', hero: [742, 236, 292, 236], heroFull: [700, 170, 410, 480], strip: [50, 50], layers: [
+  // (THE TWO GIFTS PASS — stillT 7: its still + first live frame IN the typing's hold (every line typed) — at 2.2 s the second line's last letter was being
+  //  typed: the first live frame typed one more "0" than its still — card-swap's one red at 64)
+  'card-gift-wastelander': { art: 'wastelander', stillT: 7, hero: [742, 236, 292, 236], heroFull: [700, 170, 410, 480], strip: [50, 50], layers: [
     { t: 'breathe', at: [888, 354], r: 380, rgb: '90,255,120', a: [0.04, 0.1], period: 3.7, flicker: 0.5 },
     { t: 'plate', art: 'wastelander-glow', box: [693, 207, 390, 295], mode: 'flicker', a: [0.12, 0.38] },
     { t: 'terminal', screen: [764, 252], lines: ['> SURVIVOR FILE', '> RADS ...... 0', '> CAPS .. 1,024', '> STATUS LEGEND', '> _'], size: 30, lh: 39, ink: '#0a3a12', cps: 16, gap: 0.35, hold: 6 },

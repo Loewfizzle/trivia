@@ -5,9 +5,9 @@
 // so a glint lands on the lens at every size. The full card plays the whole show; a strip the calmer cut (fewer motes, softer, no
 // full-only layers). Reduced motion = the still frame (stillT). Transform + opacity only on the DOM side (the material is a still CSS image).
 //   giftFx(card) → an effect (registered per card in fx/index.js)
-import { rng, sprite, stamp, glow, sparkle, puff, heart, wob, fract, smooth, clamp01 } from './kit.js';
+import { rng, sprite, stamp, glow, sparkle, puff, heart, wob, fract, smooth, clamp01, art } from './kit.js';
 import { image } from './sg-kit.js';
-import { rrect } from './renderer.js';
+import { rrect, fxAssetIn } from './renderer.js';
 import { GIFT_SPECS } from './gift-specs.js';
 import { darkAt, darkFor, bubblesAt, dripsAt, popBits } from './gift-paths.js';
 
@@ -105,6 +105,20 @@ const ringSprite = (L, half) => sprite(`gift-ring:${L.rx}:${L.ry}:${half}`, 512,
   }
   c.restore();
 });
+// THE TWO GIFTS PASS — the terminal's mono font, waited for like a picture (kit.js#art — renderer.js#artIn keeps the still until it is in): a card's
+// first frame (+ its baked still) drew its typed lines in the FALLBACK font, wider than the reveal's 0.6-em steps → "SURVIVOR FILE" clipped, then whole
+const MONO = '800 64px "JetBrains Mono"';
+let monoOk = false, monoAsked = false;
+function monoReady() {
+  if (monoOk) return true;
+  try {
+    const fs = typeof document !== 'undefined' && document.fonts;
+    if (!fs || fs.check(MONO)) { monoOk = true; return true; }
+    if (!monoAsked) { monoAsked = true; fs.load(MONO).then(() => { monoOk = true; fxAssetIn(); }, () => { monoOk = true; fxAssetIn(); }); setTimeout(() => { if (!monoOk) { monoOk = true; fxAssetIn(); } }, 2500); }
+  } catch { monoOk = true; return true; }
+  art.waiting++;
+  return false;
+}
 // ---- the layers: (c, L, M, t, s, Q, F) — M the art map, F = { full, calm (0..1), still }
 const P = (M, x, y) => [M.ox + x * M.k, M.oy + y * M.k];
 /** a box clip inside the card's rounded one — clamped to the slot; a box covering the whole slot keeps the card's own (rounded) clip */
@@ -485,6 +499,7 @@ const DRAW = {
   //   terminal { screen: [x, y], lines, size, lh, ink, cps, gap, hold } — the game TYPES on the blank CRT, line by line (each line baked once
   //   as a sprite — never text in the GL frame — and revealed a character at a time by a clip), the block cursor blinking after the last letter
   terminal(c, L, M, t, s, Q, F) {
+    if (!monoReady()) return;   // (THE TWO GIFTS PASS: its letters never baked in the fallback font — the reveal's clip assumes the mono font's widths)
     const [sx, sy] = L.screen, n = L.lines.length, per = [];
     let T = 0; for (const ln of L.lines) { per.push([T, Math.max(0.05, ln.length / L.cps)]); T += ln.length / L.cps + L.gap; }
     const cycle = T + L.hold, u = F.still ? T + 1 : t % cycle;
@@ -705,7 +720,7 @@ const printTile = (rgb, dot) => sprite(`gift-print:${rgb}:${dot}`, 128, 128, (c,
 export function giftFx(card) {
   const S = GIFT_SPECS[card];
   return {
-    id: `gift:${card}`, tier: 'legendary', bleed: 0, stillT: 2.2,
+    id: `gift:${card}`, tier: 'legendary', bleed: 0, stillT: (S && S.stillT) || 2.2,   // (THE TWO GIFTS PASS: a card's own still moment — the terminal's in its hold)
     draw(c, s, t, Q) {
       if (!S) return;
       const full = !!s.opts.full, still = !!Q.still, calm = s.opts.calm ? 0.75 : 1;

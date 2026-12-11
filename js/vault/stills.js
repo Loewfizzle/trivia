@@ -15,7 +15,7 @@
 //     container query picks the width, stretched): the causes were the bake's calm 0 (INFERNO's flames taller than a list's), the width (the
 //     effects lay out by it — MARQUEE GOLD's bulb count steps every 10 pt) + the bake's black ground in place of the material (docs/vault.md)
 export const STILLS = Object.freeze({
-  'card-inferno': 'wf', 'card-prism': 'swf', 'card-noir': 'wf', 'card-legend': 'slf', 'card-marquee-gold': 'wf', 'card-neoncamo': 'swf',
+  'card-inferno': 'wf', 'card-prism': 'swf', 'card-noir': 'wf', 'card-legend': 'swf', 'card-marquee-gold': 'wf', 'card-neoncamo': 'swf',
   'card-penthouse': 'swf', 'card-wildfire': 'swf', 'card-eternal': 'swf', 'card-witness': 'swf', 'card-founder': 'swf', 'card-house': 'swf',
   'card-dev-source': 'swf',
   // THE 8 SIGHTING CARDS (THE VAULT 1C — the city's own models)
@@ -24,9 +24,11 @@ export const STILLS = Object.freeze({
   // PRISM DROP's three (PD-5B baked their full cards; their strips here)
   'card-first-ko': 'swf', 'card-perfect-clear': 'swf', 'card-comeback': 'swf',
   // CITY C — THE STRIP MATCH: a gift whose picture is a layer of its effect (the material alone is its plain page) — its strip's still = the effect's frame
-  'card-gift-goldenhour': 'lf',   // (THE CARD + TAP FIX: a layer like every other card's — was `o`, a hand rule of its own)
+  'card-gift-goldenhour': 'wf',   // (THE CARD + TAP FIX: a layer like every other card's — was `o`, a hand rule of its own)
   // CITY PART 2 — THE SLIM-CARD LAYER: the nine CSS-ART cards whose live effect ADDS a layer (THE STRIP MATCH's 13, CITY I — docs/vault.md)
-  'card-aurora': 'lf', 'card-frostbite': 'wf', 'card-marquee': 'wf', 'card-sg-btc': 'wf', 'card-neonglass': 'lf', 'card-century': 'wf', 'card-smoke': 'lf',
+  // (THE TWO GIFTS PASS — A SLIM CARD AT ANY HEIGHT: EVERY strip still is baked per width now (`w`) — at another height it is picked by the strip's ASPECT
+  //  (the renderer draws the 64-pt layout of that logical width, scaled): one 360-pt bake (`l`) can't serve the end board's narrow strips)
+  'card-aurora': 'wf', 'card-frostbite': 'wf', 'card-marquee': 'wf', 'card-sg-btc': 'wf', 'card-neonglass': 'wf', 'card-century': 'wf', 'card-smoke': 'wf',
   'card-glitter': 'wf', 'card-dev-switchboard': 'wf',
   // THE GARDEN PARTY PASS — GARDEN PARTY: its picture is Grok's art (CSS), its effect ADDS the petals + the sparkles → the layer baked transparent
   'card-garden': 'wf',
@@ -34,11 +36,11 @@ export const STILLS = Object.freeze({
   'card-noquarter': 'wf', 'card-reaper': 'wf',
   // THE CARD + TAP FIX (Dec 1) — THE INVISIBLE SWAP (tests/integration/card-swap.mjs): every other card whose effect ADDS light that stands in its first
   //  frame (a list used to show the bare picture, then the layer popping in). Left out: the sheens + the scan (their motion starts with nothing lit)
-  'card-heartbreaker': 'lf', 'card-velvet': 'lf', 'card-gold': 'wf', 'card-flame30': 'wf', 'card-marble': 'lf', 'card-confetti': 'lf', 'card-circuit': 'wf', 'card-sapphire': 'lf',
-  'card-redline': 'wf', 'card-photofinish': 'lf', 'card-sonicboom': 'lf', 'card-closeencounter': 'lf', 'card-rightofway': 'lf',
-  'card-gift-playerone': 'lf', 'card-gift-halloffame': 'lf', 'card-gift-enforcer': 'lf', 'card-gift-linebacker': 'lf', 'card-gift-underlights': 'lf', 'card-gift-sunsetstrip': 'lf',
-  'card-gift-goldenboot': 'lf', 'card-gift-youngbuck': 'wf', 'card-gift-icecold': 'lf', 'card-gift-anarchist': 'lf', 'card-gift-buzzed': 'wf', 'card-gift-dispatcher': 'lf',
-  'card-gift-outoforder': 'lf', 'card-gift-notguilty': 'lf', 'card-gift-wastelander': 'wf', 'card-gift-survivor': 'lf', 'card-gift-zadomovinu': 'lf', 'card-gift-starimost': 'lf', 'card-gift-paidpooper': 'lf', 'card-gift-zark': 'wf',
+  'card-heartbreaker': 'wf', 'card-velvet': 'wf', 'card-gold': 'wf', 'card-flame30': 'wf', 'card-marble': 'wf', 'card-confetti': 'wf', 'card-circuit': 'wf', 'card-sapphire': 'wf',
+  'card-redline': 'wf', 'card-photofinish': 'wf', 'card-sonicboom': 'wf', 'card-closeencounter': 'wf', 'card-rightofway': 'wf',
+  'card-gift-playerone': 'wf', 'card-gift-halloffame': 'wf', 'card-gift-enforcer': 'wf', 'card-gift-linebacker': 'wf', 'card-gift-underlights': 'wf', 'card-gift-sunsetstrip': 'wf',
+  'card-gift-goldenboot': 'wf', 'card-gift-youngbuck': 'wf', 'card-gift-icecold': 'wf', 'card-gift-anarchist': 'wf', 'card-gift-buzzed': 'wf', 'card-gift-dispatcher': 'wf',
+  'card-gift-outoforder': 'wf', 'card-gift-notguilty': 'wf', 'card-gift-wastelander': 'wf', 'card-gift-survivor': 'wf', 'card-gift-zadomovinu': 'wf', 'card-gift-starimost': 'wf', 'card-gift-paidpooper': 'wf', 'card-gift-zark': 'wf',
 });
 /** kind w: a list strip's own fx options (strip-board.js / strip.js — calm 1; the first row's seed) */
 export const STILL_OPTS = Object.freeze({ radius: 12, seed: 1, calm: 1 });
@@ -47,8 +49,20 @@ export const STILL_OPTS = Object.freeze({ radius: 12, seed: 1, calm: 1 });
 const W_STEPS = Object.freeze([280, 290, 298, 310, 320, 330, 343, 350, 358, 370, 380, 390, 398, 410, 420, 430, 440, 450, 460, 470, 480]);
 /** the rich layers (25–45 KB a width): the phones' widths + their neighbours only */
 const W_FEW = Object.freeze([290, 310, 330, 343, 358, 370, 384, 398, 420]);
-const FEW = Object.freeze(['card-century', 'card-prism', 'card-redline', 'card-dev-switchboard', 'card-frostbite', 'card-garden', 'card-gold', 'card-gift-wastelander', 'card-gift-youngbuck', 'card-neoncamo', 'card-noquarter', 'card-reaper']);
-export const stillWidths = card => { if (FEW.includes(card)) return [...W_FEW]; if (card !== 'card-marquee') return [...W_STEPS]; const out = []; for (let w = 282; w <= 480; w += 15) out.push(w); return out; };
+const FEW = Object.freeze(['card-century', 'card-prism', 'card-redline', 'card-dev-switchboard', 'card-frostbite', 'card-garden', 'card-gold', 'card-gift-wastelander', 'card-gift-youngbuck', 'card-neoncamo', 'card-noquarter', 'card-reaper',
+  // (THE TWO GIFTS PASS: the cards that left `l` — the phones' widths + their neighbours only)
+  'card-gift-goldenhour', 'card-photofinish', 'card-sonicboom', 'card-closeencounter', 'card-rightofway', 'card-gift-playerone', 'card-gift-halloffame', 'card-gift-enforcer', 'card-gift-linebacker', 'card-gift-underlights', 'card-gift-sunsetstrip', 'card-gift-goldenboot', 'card-gift-icecold', 'card-gift-anarchist', 'card-gift-dispatcher', 'card-gift-outoforder', 'card-gift-notguilty', 'card-gift-survivor', 'card-gift-zadomovinu', 'card-gift-starimost', 'card-gift-paidpooper',
+  'card-aurora', 'card-neonglass', 'card-smoke', 'card-heartbreaker', 'card-velvet', 'card-marble', 'card-confetti', 'card-sapphire', 'card-legend']);
+/** THE TWO GIFTS PASS — the NARROW logical widths a strip needs at another height (the end board's ~240-pt strips 46 → 72 pt tall = a logical width
+ *  of ~210 → 330 — a still is picked by the strip's ASPECT: renderer.js draws every strip as its 64-pt layout, scaled) */
+const W_LOW = Object.freeze([200, 220, 240, 260]), W_LOW_FEW = Object.freeze([220, 245, 270]);
+/** the widths baked for a card — + the narrow ones (THE TWO GIFTS PASS: every card — on the end board's narrow strips an ART card turns
+ *  height-led too; `low` false = the old set, for a check) */
+export const stillWidths = (card, low = true) => {
+  if (FEW.includes(card)) return [...(low ? W_LOW_FEW : []), ...W_FEW];
+  if (card !== 'card-marquee') return [...(low ? W_LOW : []), ...W_STEPS];
+  const out = []; for (let w = low ? 207 : 282; w <= 480; w += 15) out.push(w); return out;
+};
 /** the cards whose material IS their picture in CSS (a gradient, a pattern, an image) — they read with no effect running */
 export const CSS_ART = Object.freeze(['card-brushed', 'card-smoke', 'card-frostbite', 'card-marquee', 'card-glitter', 'card-gilded', 'card-midnight',
   'card-brass', 'card-heartbreaker', 'card-emerald', 'card-neonglass', 'card-chrome', 'card-champagne', 'card-sg-btc', 'card-zebra', 'card-camo',

@@ -1061,3 +1061,14 @@ THE SMOKE TUBE's NAME twin, epic. `js/vault/glows.js` GLOW_ART `glow-smoke` = `{
   12-letter name (`fullcard-preview.html?dress=…&own=glow-smoke,…` — `&own=` new) + WebKit (`--wk`) + 1440: Downloads\NEON\no-red\glow\.
 - The lab: n 242 (NEW by its number; a new item = v1, no LAB_V bump — THE LEGENDS PASS's call), its text in `api/_lib/lab-text.js`, first in the
   lab's glow mix (`lab-views.js` GLO).
+
+## THE TWO GIFTS PASS (Dec 10 2026 — docs/harbor/passes/two-gifts.md) — PAID POOPER + ZARK LOPEZ · A SLIM CARD AT ANY HEIGHT
+- **Two 1-OF-1 gifts** (GIFTABLE 20 + the owner's own): PAID POOPER (for DIMETIME — the stall-graffiti selfie: green gas bubbles that never cross his
+  face, paint drips, the stall light cutting out to BLACKLIGHT) + ZARK LOPEZ (for ZACH — the saluting officer: the sunburst's rays turning BEHIND him,
+  the outline breathing with them, the print's dots, the medals glinting in turn). Six new gift-engine layers (`stall` · `bubbles` · `paint` · `burst`
+  · `print` · `glints` — js/fx/gift.js; their paths PURE in js/fx/gift-paths.js, the face rule tested: tests/two-gifts.test.mjs). A gift strip may name
+  a `room` (js/vault/hero.js#ROOM) — the plate stops before a second feature left of the face (the graffiti). A gift spec may name its `stillT`.
+- **A SLIM CARD AT ANY HEIGHT (the rule):** the renderer draws every slim strip as its 64-pt layout, scaled uniformly (fx/renderer.js#slotScale); every
+  strip still is baked per logical width (kind `w` — no single-bake `l` strip still any more) and picked by the strip's ASPECT (a size container) —
+  never stretched to a height. A NEW card with a strip effect: `wf` in js/vault/stills.js (its widths: stills.js#stillWidths — the narrow ones included).
+  Proof: tests/strip-heights.test.mjs + `card-swap.mjs --height 46 | 72 [--size 280]`.

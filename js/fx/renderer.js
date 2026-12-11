@@ -147,7 +147,7 @@ export function createSurface(host, o = {}) {
   const api = {
     surface: S,
     add(el, effect, opts = {}) {
-      const sl = { el, fx: effect, opts, st: null, on: true, x: 0, y: 0, w: 0, h: 0, t0: null };
+      const sl = { el, fx: effect, opts, st: null, on: true, x: 0, y: 0, w: 0, h: 0, t0: null, strip: !opts.full && !!(el.classList && el.classList.contains('vl-strip')) };
       S.slots.set(el, sl);
       if (ro) ro.observe(el);
       if (io) io.observe(el);
@@ -230,6 +230,17 @@ export const setSlotStill = v => { slotStill = v; };
 // (a plate that never comes: the effect draws without it, as before)
 const ART_WAIT = 4000;
 let scratch = null;
+// THE TWO GIFTS PASS — A SLIM CARD AT ANY HEIGHT (the inbox: DIMETIME's card on SIDEWAYS' end board "squished, then it snaps"): a slim strip whose box
+// isn't 64 pt tall (the end board's 46 → 72, HOLD'EM's 50, CUSTOMIZE's mini 60) is drawn as THE 64-PT LAYOUT, SCALED UNIFORMLY — its logical box
+// (w × 64 / h) × 64 through a transform of h / 64 — never laid out again at another height. An ART card (a picture's layers, width-led) comes out
+// the very same; a code-drawn one = the same card, smaller. So a still baked at 64 shown height-fitted at the strip's ASPECT is its first live frame.
+export const STRIP_H = 64;
+/** the uniform scale a slot is drawn at (1 = as laid out) */
+export const slotScale = sl => (sl.strip && sl.h > 0 && Math.abs(sl.h - STRIP_H) > 0.5 ? sl.h / STRIP_H : 1);
+/** a slot into its logical 64-pt box for a draw (w, h + its radius swapped in place — nothing allocated) → its real box, to put back after */
+const keep = { w: 0, h: 0, r: 0 };
+function toLogical(sl, u) { keep.w = sl.w; keep.h = sl.h; keep.r = sl.opts.radius; sl.w /= u; sl.h = STRIP_H; sl.opts.radius = (keep.r || 12) / u; }
+function toReal(sl) { sl.w = keep.w; sl.h = keep.h; sl.opts.radius = keep.r; }
 function artIn(S, sl, still, Q) {
   if (sl.wait0 == null) sl.wait0 = performance.now();
   if (performance.now() - sl.wait0 > ART_WAIT) return (sl.ready = true);
@@ -238,7 +249,8 @@ function artIn(S, sl, still, Q) {
     const was = art.waiting; art.waiting = 0;
     scratch.setTransform(0.01, 0, 0, 0.01, 0, 0);
     slotStill = still ? stillAt(sl) : startAt(sl.fx);
-    const ok = sl.fx.draw(scratch, { ...sl, opts: sl.opts }, slotStill, { ...Q, still: still && !held(sl, still), dpr: S.dpr, calm: sl.opts.calm || 0 }) !== false;
+    const u = slotScale(sl); if (u !== 1) toLogical(sl, u);
+    let ok; try { ok = sl.fx.draw(scratch, { ...sl, opts: sl.opts }, slotStill, { ...Q, still: still && !held(sl, still), dpr: S.dpr, calm: sl.opts.calm || 0 }) !== false; } finally { if (u !== 1) toReal(sl); }
     const w = art.waiting; art.waiting = was;
     if (!ok || w) { if (still && !sl.waitT) sl.waitT = setTimeout(() => { S.dirty = true; kick(); }, ART_WAIT + 100); return false; }   // (a still surface draws only when asked)
   } catch { /* the real draw says why */ }
@@ -256,11 +268,13 @@ function drawSurface(S, t, still, Q) {
     const first = sl.t0 == null, tt = still ? stillAt(sl) : slotTime(sl, t);
     if (S.gl) S.gl.slot();
     slotStill = still ? stillAt(sl) : startAt(sl.fx);
-    c.setTransform(S.dpr, 0, 0, S.dpr, S.dpr * sl.x, S.dpr * sl.y);
+    const u = slotScale(sl);
+    c.setTransform(S.dpr * u, 0, 0, S.dpr * u, S.dpr * sl.x, S.dpr * sl.y);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     try {
       // (an effect whose own art isn't in yet answers false, having drawn nothing: the strip keeps its still, and its motion's clock hasn't started)
-      const ok = sl.fx.draw(c, sl, tt, { ...Q, still: still && !held(sl, still), dpr: S.dpr, calm: sl.opts.calm || 0 }) !== false;
+      if (u !== 1) toLogical(sl, u);
+      let ok; try { ok = sl.fx.draw(c, sl, tt, { ...Q, still: still && !held(sl, still), dpr: S.dpr, calm: sl.opts.calm || 0 }) !== false; } finally { if (u !== 1) toReal(sl); }
       if (ok) painted(sl); else if (first) sl.t0 = null;
     } catch (e) { console.warn('[fx]', sl.fx.id, e); sl.fx = null; unpainted(sl); }
     n++;

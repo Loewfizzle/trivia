@@ -24,7 +24,7 @@ test('every card is covered: a picture in its material, a baked still, or a CSS-
 test('every still is on disk + the GENERATED block in css/vault.css is current', () => {
   for (const r of stillRows()) for (const k of r.kinds) {
     // (THE GARDEN PARTY PASS — kind w: a transparent still per width step, over the material by ::before, picked by a container query)
-    if (k === 'w') { for (const W of r.widths) assert.ok(existsSync(new URL(`../assets/vault/still/${r.card}-w${W}.webp`, import.meta.url)), `${r.card}-w${W}.webp`); assert.ok(css.includes(`.vl-strip.vl-s-${r.mat}:not(.fx-on) > .vl-mat { container-type: inline-size; }`) && css.includes(`.vl-strip.vl-dt-mini.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before`) && r.widths.every(W => css.includes(`${r.card}-w${W}.webp`)), `${r.card}: its width stills wired`); continue; }
+    if (k === 'w') { for (const W of r.widths) assert.ok(existsSync(new URL(`../assets/vault/still/${r.card}-w${W}.webp`, import.meta.url)), `${r.card}-w${W}.webp`); assert.ok(css.includes(`.vl-strip.vl-s-${r.mat}:not(.fx-on) > .vl-mat { container-type: size; }`) && css.includes(`.vl-strip.vl-dt-mini.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before`) && r.widths.every(W => css.includes(`${r.card}-w${W}.webp`)), `${r.card}: its width stills wired`); continue; }
     assert.ok(existsSync(new URL(`../assets/vault/still/${r.card}-${k}.webp`, import.meta.url)), `${r.card}-${k}.webp (node scripts/build-card-stills.mjs)`);
     // (CITY PART 2 — kind l = THE SLIM-CARD LAYER: the effect's layer baked transparent, the GENERATED ::before over the card's own CSS picture)
     if (k === 'l') { assert.ok(css.includes(`.vl-strip.vl-s-${r.mat}:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/${r.card}-l.webp')`), `${r.card}: its slim-card layer`); continue; }
@@ -43,7 +43,7 @@ test('every still is on disk + the GENERATED block in css/vault.css is current',
 
 test('the renderer marks a painted slot (.fx-on) — the still never shows under a live effect', () => {
   const r = read('js/fx/renderer.js');
-  assert.match(r, /const ok = sl\.fx\.draw\(c, sl, tt, \{[^}]*\}\) !== false;\n\s+if \(ok\) painted\(sl\);/, 'a slot drawn → .fx-on');
+  assert.match(r, /let ok; try \{ ok = sl\.fx\.draw\(c, sl, tt, \{[^}]*\}\) !== false; \} finally \{ if \(u !== 1\) toReal\(sl\); \}\n\s+if \(ok\) painted\(sl\);/, 'a slot drawn → .fx-on');
   assert.match(r, /remove\(el\) \{[^}]*unpainted\(sl\)/, 'a slot removed → no longer .fx-on');
   assert.match(r, /function clearSurface\(S\) \{\n  for \(const sl of S\.slots\.values\(\)\) unpainted\(sl\);/, 'a surface cleared (no effects) → the stills show');
 });
