@@ -18,7 +18,7 @@ const ffGame = (ben = { f: 208, t: 9000, w: 'dark', b: 120, br: 14, bl: 21, ft: 
 
 test('LONE_RUN: FREEFALL · HIGH RISE · JAYWALK (+ SIDEWAYS, being built) — the proof games, each a SOLO cartridge, each its per-run board', () => {
   assert.deepEqual(Object.keys(LONE_RUN).sort(), ['freefall', 'highrise', 'jaywalk', 'sideways']);   // (SIDEWAYS P4A: + SIDEWAYS — hidden)
-  for (const [gid, L] of Object.entries(LONE_RUN)) { assert.equal(SOLO_OK[gid], true, `${gid} plays solo`); assert.equal(L.board, gid === 'sideways' ? 'sideways-v11' : `${gid}-solo`); }   // (SIDEWAYS P6: THE FRESH BOARD · 7B: ONE FRESH BOARD — `sideways-v11`)
+  for (const [gid, L] of Object.entries(LONE_RUN)) { assert.equal(SOLO_OK[gid], true, `${gid} plays solo`); assert.equal(L.board, gid === 'sideways' ? 'sideways-v12' : `${gid}-solo`); }   // (SIDEWAYS P6: THE FRESH BOARD · 7B: ONE FRESH BOARD — `sideways-v11`)
   assert.deepEqual(LONE_RUN.jaywalk.drop, ['mothership'], 'JAYWALK\'s match card never comes from a lone room (a solo run never earns it)');
 });
 
