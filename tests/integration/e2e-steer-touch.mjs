@@ -19,6 +19,7 @@ import { wkTouch } from './kit/wk-touch.mjs';
 
 const BASE = (process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'http://localhost:5173').replace(/\/$/, '');
 const DBASE = (i => (i > 0 ? String(process.argv[i + 1] || '').replace(/\/$/, '') : ''))(process.argv.indexOf('--daily'));
+const SHOTS = (i => (i > 0 ? String(process.argv[i + 1] || '') : ''))(process.argv.indexOf('--shots'));   // (THE INPUT LOG's pictures — a folder OUTSIDE the repo)
 const rows = [];
 const ok = (c, m) => { rows.push([!!c, m]); console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); };
 const W = await wkTouch();
@@ -140,6 +141,136 @@ try {
     await close();
   }
 
+  // ======== SIDEWAYS — THE QUICK-TAPS HOTFIX (Dec 11 — Bill: "it doesn't register, especially with a lot of immediate lefts and rights"):
+  // EVERY PRESS THE PLAYER MAKES TURNS THE CAR — at least one tick, in order, never dropped. Each row: every press made vs every input change
+  // the ENGINE logged (its own log — the judge's input), each press its own change to its side, in order. The lab page (the same stage.js):
+  // a slow car (`speed=30`, no traffic, no chase) + THE LAB's ghost between rows (the car lives; its last changes out of THE THUMB cap's
+  // second before a row starts). Real touch: WebKit's own Input.dispatchTouchEvent. Overlap (the next thumb down before the last lifts) is
+  // iOS-SHAPED (the page's handlers fed iOS's lists — the protocol's touchEnd can't name a finger that stays: it empties the glass).
+  {
+    const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+    const { page, close } = await W.phone(`${BASE}/sideways-lab.html?seed=4242&traffic=0&chase=0&speed=30`, { ua: UA });
+    const errs = []; page.on('pageerror', e => errs.push(e.message));
+    await page.waitForFunction(() => window.__sw && window.__sw.state() === 'ready', null, { timeout: 90000 });
+    const vw = page.viewportSize(), L = { x: vw.width * 0.2, y: vw.height * 0.75 }, R = { x: vw.width * 0.8, y: vw.height * 0.75 };
+    const T = (type, pts) => W.touch(page, type, pts);
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    let tid = 1000;
+    const fresh = async () => {
+      if (await page.evaluate(() => window.__sw.state() !== 'run' || window.__sw.R.car.st !== 0)) {
+        await page.evaluate(() => window.__sw.toTitle());
+        await page.waitForFunction(() => window.__sw.state() === 'ready', null, { timeout: 10000 });
+        const id = ++tid; await T('touchStart', [{ id, x: vw.width / 2, y: vw.height / 2 }]); await sleep(40); await T('touchEnd', [{ id, x: vw.width / 2, y: vw.height / 2 }]); await sleep(150);
+      }
+      await page.evaluate(() => window.__sw.driver('ace')); await sleep(1200);
+      await page.evaluate(() => window.__sw.driver(null)); await sleep(1100);   // (the ghost's last changes out of THE THUMB cap's second)
+    };
+    const feed = steps => page.evaluate(steps => {
+      const cv = document.querySelector('.sw-canvas');
+      const tl = list => list.map(t => ({ identifier: t.id, clientX: t.x, clientY: t.y, target: cv }));
+      for (const s of steps) {
+        if (s.p) cv.dispatchEvent(new PointerEvent(s.p, { pointerId: s.id, pointerType: 'touch', isPrimary: !!s.prim, clientX: s.x, clientY: s.y, bubbles: true, cancelable: true, composed: true }));
+        else { const e = new Event(s.t, { bubbles: true, cancelable: s.t !== 'touchcancel' }); Object.defineProperty(e, 'touches', { value: tl(s.touches) }); Object.defineProperty(e, 'changedTouches', { value: tl(s.changed) }); cv.dispatchEvent(e); }
+      }
+    }, steps);
+    // presses (a side each) vs the engine's changes since the mark: each press its own change TO its side, in order
+    const turned = (presses, log) => { const ch = log.map(e => e % 4); let j = 0, hit = 0; for (const p of presses) { let k = j; while (k < ch.length && ch[k] !== p) k++; if (k < ch.length) { hit++; j = k + 1; } } return hit; };
+    // steps: [atMs, 'down' | 'up' | 'tap0' | 'jank' | 'iosdown' | 'iosup', side (jank: its ms), id]
+    const pattern = async (name, steps, tail = 400) => {
+      let r = null;
+      for (let a = 1; a <= 3; a++) {
+        await fresh();
+        const m = await page.evaluate(() => ({ n: window.__sw.R.n, t: window.__sw.R.car.t, st: window.__sw.inputStats ? window.__sw.inputStats() : { wait: 0, merged: 0 } }));   // (the old stage has no counts: the BEFORE column)
+        const t0 = Date.now(), held = new Map(), ios = new Map();
+        for (const [at, type, side, id] of steps) {
+          const w = at - (Date.now() - t0); if (w > 1) await sleep(w);
+          const p = side === 2 ? L : R;
+          if (type === 'down') { held.set(id, p); await T('touchStart', [...held].map(([i, q]) => ({ id: i, ...q }))); }
+          else if (type === 'up') { await T('touchEnd', [{ id, ...held.get(id) }]); held.delete(id); }
+          else if (type === 'tap0') { await Promise.all([T('touchStart', [{ id, ...p }]), T('touchEnd', [{ id, ...p }])]); }
+          else if (type === 'jank') await page.evaluate(ms => setTimeout(() => { const t = performance.now(); while (performance.now() - t < ms) { /* a slow frame */ } }, 0), side);
+          else if (type === 'iosdown') { ios.set(id, p); const all = [...ios].map(([i, q]) => ({ id: i, ...q })); await feed([{ t: 'touchstart', touches: all, changed: [{ id, ...p }] }, { p: 'pointerdown', id: 700 + id, ...p, prim: ios.size === 1 }]); }
+          else if (type === 'iosup') { ios.delete(id); const all = [...ios].map(([i, q]) => ({ id: i, ...q })); await feed([{ p: 'pointerup', id: 700 + id, ...p }, { t: 'touchend', touches: all, changed: [{ id, ...p }] }]); }
+        }
+        await sleep(tail);
+        const e = await page.evaluate(m => { const s = window.__sw, Rr = s.R, st = s.inputStats ? s.inputStats() : { wait: 0, merged: 0 }; return { log: Array.from(Rr.log.subarray(m.n, Rr.n)), alive: Rr.car.st === 0 && Rr.car.t > m.t && Rr.n >= m.n && s.state() === 'run', st: { wait: st.wait - m.st.wait, merged: st.merged - m.st.merged, longest: st.longest || 0 } }; }, m);
+        const presses = steps.filter(s => s[1] === 'down' || s[1] === 'tap0' || s[1] === 'iosdown').map(s => s[2]);
+        r = { presses: presses.length, hit: turned(presses, e.log), changes: e.log.length, alive: e.alive, st: e.st, tries: a };
+        if (r.alive) break;
+      }
+      ok(r.alive && r.hit === r.presses, `QUICK TAPS: ${name} — ${r.hit} of ${r.presses} presses turned the car (${r.changes} changes · the cap held presses ${r.st.wait} ticks (the run's longest wait ${r.st.longest}) · lifts merged ${r.st.merged})${r.alive ? '' : ' [the car crashed in every try]'}${r.tries > 1 ? ` (try ${r.tries})` : ''}`);
+    };
+    const alt = (rate, hold, n, o = {}) => {
+      const P = 1000 / rate, s = [], dn = o.ios ? 'iosdown' : 'down', up = o.ios ? 'iosup' : 'up';
+      for (let i = 0; i < n; i++) { const side = o.same ? 2 : i % 2 ? 3 : 2, id = o.one ? 1 : 2000 + i; s.push([Math.round(i * P), dn, side, id], [Math.round(i * P + hold * P), up, side, id]); }
+      return s.sort((a, b) => a[0] - b[0] || (a[1].endsWith('up') ? -1 : 1));
+    };
+    for (const r of [6, 10, 15]) await pattern(`alternating L / R at ${r} a second, a gap between (real touch)`, alt(r, 0.45, 12), r === 15 ? 1200 : 400);
+    for (const r of [6, 10, 15]) await pattern(`alternating L / R at ${r} a second, OVERLAPPING — the next thumb down before the last lifts (iOS-shaped)`, alt(r, 1.5, 12, { ios: true }), r === 15 ? 1200 : 400);
+    await pattern('ONE finger L-R-L-R in the same two spots at 8 a second (real touch)', alt(8, 0.4, 12, { one: true }));
+    await pattern('the SAME spot again and again at 8 a second (L L L L — a double-tap shape, real touch)', alt(8, 0.4, 6, { same: true }));
+    { const s = []; for (let i = 0; i < 6; i++) s.push([i * 120, 'tap0', i % 2 ? 3 : 2, 3000 + i]); await pattern('a tap SHORTER THAN ONE TICK (its press + lift back to back) ×6 (real touch)', s); }
+    await pattern('a burst over THE THUMB cap — 24 taps at 15 a second with gaps, 48 changes in 1.6 s (real touch): every press waits its turn, none dropped', alt(15, 0.45, 24), 2000);
+    await pattern('a 45 ms tap inside a 90 ms SLOW FRAME ×2 (real touch)', [[0, 'jank', 90, 0], [10, 'down', 2, 4001], [55, 'up', 2, 4001], [220, 'jank', 90, 0], [230, 'down', 3, 4002], [275, 'up', 3, 4002]]);
+    // iOS-SHAPED CANCELS: a cancel lets go of ONLY the finger it names — a finger still on the glass keeps steering
+    const cancelRow = async (name, stepsList, want) => {
+      let s = null, a = 0;
+      for (a = 1; a <= 3; a++) {   // (a car that went out mid-row let every thumb go — RIGHTLY: that try again, on a fresh run)
+        await fresh();
+        const t0 = await page.evaluate(() => window.__sw.R.car.t);
+        for (const st of stepsList) { await feed(st); await sleep(120); }
+        s = await page.evaluate(t0 => ({ ...window.__sw.thumbs(), car: window.__sw.R.car.inp, on: window.__sw.state() === 'run' && window.__sw.R.car.st === 0 && window.__sw.R.car.t > t0 }), t0);
+        await feed([{ t: 'touchend', touches: [], changed: [] }]);
+        await page.evaluate(() => window.__sw.driver('ace'));
+        if (s.on) break;
+      }
+      ok(s.on && s.input === want && s.car === want, `QUICK TAPS iOS: ${name} → still steering (input ${s.input}, the car's ${s.car}, want ${want}; thumbs ${s.ids.join(' ')})${s.on ? '' : ' [the car went out in every try]'}${a > 1 ? ` (try ${Math.min(a, 3)})` : ''}`);
+    };
+    await cancelRow('a touchcancel of the NEWER thumb mid-hold (the older still listed)', [
+      [{ t: 'touchstart', touches: [{ id: 1, ...L }], changed: [{ id: 1, ...L }] }, { p: 'pointerdown', id: 801, ...L, prim: true }],
+      [{ t: 'touchstart', touches: [{ id: 1, ...L }, { id: 2, ...R }], changed: [{ id: 2, ...R }] }, { p: 'pointerdown', id: 802, ...R }],
+      [{ p: 'pointercancel', id: 802, ...R }, { t: 'touchcancel', touches: [{ id: 1, ...L }], changed: [{ id: 2, ...R }] }]], 2);
+    await cancelRow('a touchcancel right after a FRESH touchstart (the new finger cancelled)', [
+      [{ t: 'touchstart', touches: [{ id: 3, ...R }], changed: [{ id: 3, ...R }] }, { p: 'pointerdown', id: 811, ...R, prim: true }],
+      [{ t: 'touchstart', touches: [{ id: 3, ...R }, { id: 4, ...L }], changed: [{ id: 4, ...L }] }, { p: 'pointerdown', id: 812, ...L }, { t: 'touchcancel', touches: [{ id: 3, ...R }], changed: [{ id: 4, ...L }] }, { p: 'pointercancel', id: 812, ...L }]], 3);
+    await cancelRow('a pointercancel with NO touchcancel (the finger it names goes, the other stays)', [
+      [{ t: 'touchstart', touches: [{ id: 5, ...L }], changed: [{ id: 5, ...L }] }, { p: 'pointerdown', id: 821, ...L, prim: true }],
+      [{ t: 'touchstart', touches: [{ id: 5, ...L }, { id: 6, ...R }], changed: [{ id: 6, ...R }] }, { p: 'pointerdown', id: 822, ...R }],
+      [{ p: 'pointercancel', id: 822, ...R }]], 2);
+    // THE GLASS: over a run, every point a thumb can land on is the stage (nothing above it catches a thumb but the lab's own tab)
+    await fresh();
+    const glassHits = await page.evaluate(() => { let bad = []; const w = innerWidth, hh = innerHeight; for (let i = 0; i < 12; i++) for (let j = 2; j < 20; j++) { const e = document.elementFromPoint((i + 0.5) * w / 12, (j + 0.5) * hh / 20); if (!e || !e.closest('.sw-stage')) bad.push(e ? e.className || e.nodeName : 'none'); } const ta = getComputedStyle(document.querySelector('.sw-stage')).touchAction + '/' + getComputedStyle(document.querySelector('.sw-canvas')).touchAction; return { bad, ta }; });
+    ok(!glassHits.bad.length && glassHits.ta === 'none/none', `QUICK TAPS: THE GLASS — every point below the top bar lands on the stage, touch-action ${glassHits.ta}${glassHits.bad.length ? ` — caught by ${glassHits.bad.slice(0, 4).join(', ')}` : ''}`);
+    ok(!errs.length, `QUICK TAPS: no page error${errs.length ? ` — ${errs[0]}` : ''}`);
+    await close();
+  }
+
+  // ======== THE INPUT LOG (THE QUICK-TAPS HOTFIX — `?inputlog=1`): OFF THE ROAD while you drive (recorded quietly), shown ONLY once the run
+  // is over (the test page's end screen · the lab's OUT card): the count line + the thumbs + the last events, in ONE phone screen.
+  // `--shots <dir>`: its picture at 390 + 430 (the review's).
+  for (const [dev, page0] of [['iPhone 13', 'sideways-play.html'], ['iPhone 14 Pro Max', 'sideways-play.html'], ['iPhone 13', 'sideways-lab.html']]) {
+    if (!W.devices[dev]) { ok(false, `THE INPUT LOG: no ${dev} in this Playwright`); continue; }
+    const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+    const { page, close } = await W.phone(`${BASE}/${page0}?seed=4242&inputlog=1`, { ua: UA, device: dev });
+    const errs = []; page.on('pageerror', e => errs.push(e.message));
+    const hook = page0.includes('lab') ? '__sw' : '__swPlay', vw = page.viewportSize();
+    await page.waitForFunction(h => window[h] && window[h].state() === 'ready', hook, { timeout: 90000 });
+    const L = { x: vw.width * 0.2, y: vw.height * 0.75 }, R = { x: vw.width * 0.8, y: vw.height * 0.75 };
+    await W.touch(page, 'touchStart', [{ id: 1, x: vw.width / 2, y: vw.height / 2 }]); await wait(page, 40); await W.touch(page, 'touchEnd', [{ id: 1, x: vw.width / 2, y: vw.height / 2 }]); await wait(page, 300);
+    for (let i = 0; i < 6; i++) { const p = i % 2 ? R : L; await W.touch(page, 'touchStart', [{ id: 10 + i, ...p }]); await wait(page, 40); await W.touch(page, 'touchEnd', [{ id: 10 + i, ...p }]); await wait(page, 50); }
+    const during = await page.evaluate(h => { const b = document.querySelector('.sw-inputlog'); return { st: window[h].state(), shown: !!b && !b.hidden && b.offsetHeight > 0 }; }, hook);
+    const over = await page.waitForFunction(h => ['end', 'out'].includes(window[h].state()), hook, { timeout: 90000 }).then(() => true, () => false);
+    await wait(page, 700);
+    const after = await page.evaluate(() => { const b = document.querySelector('.sw-inputlog'); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(); return { text: b.textContent, top: r.top, bottom: r.bottom, h: innerHeight, lines: b.textContent.split('\n').length, wide: b.scrollWidth - b.clientWidth }; });   // (wide: no line cut at the edge)
+    const pm = after && /PRESSES (\d+) · CHANGES (\d+)/.exec(after.text);
+    ok(during.st === 'run' && !during.shown, `THE INPUT LOG (${dev}, ${page0}): OFF THE ROAD while the run is driven (state ${during.st}, shown ${during.shown})`);
+    ok(over && !!after && !!pm && Number(pm[1]) >= 6 && /THUMBS/.test(after.text) && after.bottom <= after.h && after.lines <= 45 && after.wide <= 1,
+      `THE INPUT LOG (${dev}, ${page0}): on the ${page0.includes('lab') ? 'OUT card' : 'end screen'} — ${pm ? `PRESSES ${pm[1]} · CHANGES ${pm[2]}` : 'no count line'}, ${after ? `${after.lines} lines, ${Math.round(after.top)} → ${Math.round(after.bottom)} of ${after.h} px` : 'not shown'}`);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/inputlog-${vw.width}-${page0.includes('lab') ? 'lab-out' : 'end'}.png` });
+    ok(!errs.length, `THE INPUT LOG (${dev}, ${page0}): no page error${errs.length ? ` — ${errs[0]}` : ''}`);
+    await close();
+  }
+
   // ======== FREEFALL — the test page: a real drag turns the ring (its moves land in the run's log as turns)
   {
     const { page, close } = await W.phone(`${BASE}/freefall-play.html?seed=4242`);
@@ -170,6 +301,29 @@ try {
     const m1 = await page.evaluate(() => window.__ffPlay.log().filter(x => x.k !== 'hold').length);
     await W.touch(page, 'touchEnd', [{ id: 2, x: vw.width * 0.3, y }]); await wait(page, 60);
     ok(m1 > m0, `FREEFALL iOS A: a lostpointercapture right after the pointerdown — the drag still turns the ring (the run's turns ${m0} → ${m1})`);
+    // THE QUICK-TAPS HOTFIX — FREEFALL's drag against the same iOS-shaped CANCELS: a second finger comes and is cancelled — the drag's finger,
+    // still on the glass, keeps turning the ring (a cancel lets go of ONLY the finger it names)
+    const ffCancel = async (name, id, steps) => {
+      await drag(id, vw.width * 0.7, 0, 1);
+      await page.evaluate(steps => {
+        const cv = document.querySelector('canvas');
+        const tl = list => list.map(t => ({ identifier: t.id, clientX: t.x, clientY: t.y, target: cv }));
+        for (const s of steps) {
+          if (s.p) cv.dispatchEvent(new PointerEvent(s.p, { pointerId: s.id, pointerType: 'touch', clientX: s.x, clientY: s.y, bubbles: true, cancelable: true }));
+          else { const e = new Event(s.t, { bubbles: true, cancelable: s.t !== 'touchcancel' }); Object.defineProperty(e, 'touches', { value: tl(s.touches) }); Object.defineProperty(e, 'changedTouches', { value: tl(s.changed) }); cv.dispatchEvent(e); }
+        }
+      }, steps.map(s => ({ ...s, x: s.x || 40, y: s.y || y })));
+      await wait(page, 600);
+      const c0 = await page.evaluate(() => window.__ffPlay.log().filter(x => x.k !== 'hold').length);
+      for (let i = 1; i <= 8; i++) { await W.touch(page, 'touchMove', [{ id, x: vw.width * (0.7 - 0.05 * i), y }]); await wait(page, 30); }
+      const c1 = await page.evaluate(() => window.__ffPlay.log().filter(x => x.k !== 'hold').length);
+      await W.touch(page, 'touchEnd', [{ id, x: vw.width * 0.3, y }]); await wait(page, 60);
+      ok(c1 > c0, `FREEFALL iOS: ${name} — the drag still turns the ring (the run's turns ${c0} → ${c1})`);
+    };
+    const held = { id: 99, x: vw.width * 0.7, y };
+    await ffCancel('a second finger\'s touchcancel mid-drag (the drag\'s finger still listed)', 3, [{ t: 'touchstart', touches: [held, { id: 98 }], changed: [{ id: 98 }] }, { p: 'pointerdown', id: 950 }, { p: 'pointercancel', id: 950 }, { t: 'touchcancel', touches: [held], changed: [{ id: 98 }] }]);
+    await ffCancel('a touchcancel right after a second finger\'s fresh touchstart', 4, [{ t: 'touchstart', touches: [held, { id: 97 }], changed: [{ id: 97 }] }, { t: 'touchcancel', touches: [held], changed: [{ id: 97 }] }, { p: 'pointerdown', id: 951 }, { p: 'pointercancel', id: 951 }]);
+    await ffCancel('a second finger\'s pointercancel with NO touchcancel', 5, [{ t: 'touchstart', touches: [held, { id: 96 }], changed: [{ id: 96 }] }, { p: 'pointerdown', id: 952 }, { p: 'pointercancel', id: 952 }]);
     ok(!errs.length, `FREEFALL: no page error${errs.length ? ` — ${errs[0]}` : ''}`);
     await close();
   }
@@ -203,6 +357,22 @@ try {
       await wait(page, 1500); await vis(false);
       ok(await until(t => window.__swDailyStage.state() === 'run' && window.__swDailyStage.run().car.t > t + 30, tH, 25000), `THE DAILY: back → the way back (the server's stamp), the run goes on from tick ${tH}`);
     } else ok(false, `THE DAILY: the car crashed before the pause (${JSON.stringify(await D())})`);
+    // THE QUICK-TAPS HOTFIX through a DAILY TRY (the clocked stage — the cartridge's own loop; after the way back: the road ends this try next
+    // anyway): 8 quick alternating taps + 4 taps under one tick — every press made while the car was ON THE ROAD is its own change in the
+    // try's log, in order (the log the server's judge replays). (The daily's course is the day's: the car may go out mid-taps — a press
+    // after the out, or in its last 2 ticks, is owed nothing.)
+    if ((await D()).st === 'run') {
+      await page.evaluate(() => { window.__qt = []; window.addEventListener('pointerdown', () => { const r = window.__swDailyStage.run(); window.__qt.push(r.car.st === 0 ? r.car.t : -1); }, true); });
+      const m0 = await page.evaluate(() => window.__swDailyStage.run().n), P = [];
+      for (let i = 0; i < 8; i++) { const p = i % 2 ? R : L; P.push(i % 2 ? 3 : 2); await T('touchStart', [{ id: 60 + i, ...p }]); await wait(page, 35); await T('touchEnd', [{ id: 60 + i, ...p }]); await wait(page, 45); }
+      for (let i = 0; i < 4; i++) { const p = i % 2 ? R : L; P.push(i % 2 ? 3 : 2); await Promise.all([T('touchStart', [{ id: 70 + i, ...p }]), T('touchEnd', [{ id: 70 + i, ...p }])]); await wait(page, 110); }
+      await wait(page, 300);
+      const g = await page.evaluate(m => { const r = window.__swDailyStage.run(); return { log: Array.from(r.log.subarray(m, r.n)), out: r.car.st === 0 ? -1 : r.car.outTick, at: window.__qt.slice(0, 12) }; }, m0);
+      const owed = P.filter((p, i) => g.at[i] >= 0 && (g.out < 0 || g.at[i] < g.out - 2));
+      const ch = g.log.map(e => e % 4); let j = 0, hit = 0;
+      for (const p of owed) { let k = j; while (k < ch.length && ch[k] !== p) k++; if (k < ch.length) { hit++; j = k + 1; } }
+      ok(owed.length > 0 && hit === owed.length, `THE DAILY: QUICK TAPS — ${hit} of ${owed.length} quick presses made on the road (of 12: 8 alternating · 4 under one tick) turned the try's car${g.out < 0 ? '' : ` (the car went out at tick ${g.out})`}`);
+    } else ok(false, `THE DAILY: the car crashed before the quick taps (${JSON.stringify(await D())})`);
     // no hands: the road ends the try → the end card
     ok(await until(() => { const c = document.querySelector('.dy-run .dy-sw-end'); return !!c && c.dataset.corners != null && !!c.querySelector('.dy-sw-again'); }, null, 120000), 'THE DAILY: the crash → the end card (PLAY AGAIN)');
     await tapEl('.dy-run .dy-sw-again', 44);

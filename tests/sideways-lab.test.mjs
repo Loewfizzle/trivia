@@ -79,7 +79,16 @@ test('ZERO SERVER WRITES: the lab opens no database, calls no /api, sends nothin
 
 test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-passive + prevented; no callout, selection, zoom or scroll', () => {
   const lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), css = read('css/sideways-lab.css');
-  assert.match(lab, /stage\.addEventListener\('pointerdown', e => \{ e\.preventDefault\(\); thumbDown\(e\); press\(e\);/);
+  assert.match(lab, /stage\.addEventListener\('pointerdown', e => \{ e\.preventDefault\(\); if \(state === 'run'\) IQS\.press\+\+; thumbDown\(e\); press\(e\); noteIn\(\);/);
+  // THE QUICK-TAPS HOTFIX (Dec 11) — THE PRESS QUEUE: every input change queued IN ORDER as its event lands (every handler calls noteIn); each
+  // tick (the lab's loop + the clocked catch-up) takes the HEAD and lets it go only once the ENGINE took it — the cap waits, never drops; never
+  // the glass read once a frame again
+  assert.match(lab, /const hNow = bot \? bot\.held\(R\) : nextIn\(\);\n\s+tick\(R, hNow\); if \(!bot\) tookIn\(hNow\);/, 'the lab loop: a press a tick, from the queue');
+  assert.match(lab, /const v = bot \? bot\.held\(R\) : nextIn\(\); tick\(R, v\); if \(!bot\) tookIn\(v\);/, 'the clocked catch-up: a press a tick, from the queue');
+  assert.doesNotMatch(lab, /tick\(R, (bot \? bot\.held\(R\) : )?inputNow\(\)\)/, 'no tick reads the glass directly');
+  assert.match(lab, /function tookIn\(v\) \{ if \(!iqN\) return; if \(K\.inp === v \|\| K\.st !== ST_RUN\) \{ iqH = \(iqH \+ 1\) & 63; iqN--; iqW = 0; \} else \{ IQS\.wait\+\+;/, 'the head goes only once the engine took it');
+  assert.match(lab, /const lift = e => \{[^\n]*thumbUp\(e\);[^\n]*noteIn\(\); \};/); assert.match(lab, /pickNewest\(\);\n    if \(newest < 0 && state === 'run'\) armed = true;\n    noteIn\(\);\n  \}/, 'THE EMPTY GLASS queues its lift');
+  assert.match(lab, /function letGo\(\) \{[^\n]*iqH = 0; iqN = 0; iqLast = IN_NONE; \}/, 'letGo empties the queue');
   assert.match(lab, /stage\.addEventListener\('pointerup', lift, \{ passive: false, signal: sig\.signal \}\);/); assert.match(lab, /stage\.addEventListener\('pointercancel', lift, \{ passive: false, signal: sig\.signal \}\);/);
   assert.match(lab, /for \(const n of \['touchmove', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(n, e => e\.preventDefault\(\), \{ passive: false, signal: sig\.signal \}\);/);
   // 7A — THE GHOST THUMB + THE STEERING HOTFIX (Dec 10): the touch events stay prevented; ONLY an EMPTY glass (touchend / touchcancel with
@@ -92,16 +101,16 @@ test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-pass
   assert.match(lab, /const sig = new AbortController\(\), ev = \{ signal: sig\.signal \};/, 'P4A: every listener the stage adds goes with it (destroy → sig.abort())');   assert.match(lab, /gone = true; cancelAnimationFrame\(raf\); clearInterval\(sunT\); clearInterval\(pingT\); sig\.abort\(\); if \(offPad\)/);
   assert.doesNotMatch(lab, /addEventListener\('click'/, 'never a click on a plain area (iOS sends none)');
   assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ letGo\(\); \}, ev\);/, 'a page that lost the screen lets go');
-  assert.match(lab, /function letGo\(\) \{ PID\.fill\(-1\); PTOUCH\.fill\(0\); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; \}/, '… every thumb + every key (P4B: + the pad)');
-  assert.match(lab, /const setState = s => \{ state = s; el\.dataset\.state = s; if \(s !== 'run' && inputOn\) letGo\(\); \};/, '7A: every state that is not a driven run lets every thumb go');
+  assert.match(lab, /function letGo\(\) \{ PID\.fill\(-1\); PTOUCH\.fill\(0\); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; iqH = 0; iqN = 0; iqLast = IN_NONE; \}/, '… every thumb + every key (P4B: + the pad)');
+  assert.match(lab, /const setState = s => \{ state = s; el\.dataset\.state = s; if \(s !== 'run' && inputOn\) letGo\(\); if \(ilog\) ilog\.show\(s === 'out' \|\| s === 'end'\); \};/, '7A: every state that is not a driven run lets every thumb go');
   assert.match(lab, /function begin\(\) \{\n    letGo\(\);/, '7A: a run starts with nothing held');
   for (const rule of ['touch-action: none', '-webkit-touch-callout: none', '-webkit-user-select: none', 'user-select: none']) {
     assert.ok(css.match(/\.sw-stage \{[^}]*\}/)[0].includes(rule), `.sw-stage: ${rule}`);
     assert.ok(css.match(/\.sw-lab-on \{[^}]*\}/g).join(' ').includes(rule), `the body: ${rule}`);
   }
   // the press counts at the NEXT tick; the picture = the latest tick + the part of the next already passed, with the thumb as it is NOW
-  assert.match(lab, /const hNow = bot \? bot\.held\(R\) : inputNow\(\);\s*tick\(R, hNow\);/);
-  assert.match(lab, /a = N\[ACC\] \/ TICK_MS;/); assert.match(lab, /const hNow = state === 'held' \? IN_NONE : bot \? K\.inp : inputOf\(inputNow\(\)\);/, 'the drawn car reads the thumb as the engine does (a side, or nothing)');
+  assert.match(lab, /const hNow = bot \? bot\.held\(R\) : nextIn\(\);\s*tick\(R, hNow\);/);   // (THE QUICK-TAPS HOTFIX: the queue's head — every press a tick)
+  assert.match(lab, /a = N\[ACC\] \/ TICK_MS;/); assert.match(lab, /const hNow = state === 'held' \? IN_NONE : bot \? K\.inp : iqN \? IQ\[iqH\] : inputOf\(inputNow\(\)\);/, 'the drawn car reads the thumb as the engine does (a side, or nothing — the queue\'s head first)');
   assert.match(lab, /copyCar\(S, K\); step\(S, R\.course, hNow\);/, 'the look ahead is THE ENGINE\'s own step on a spare car');
   assert.match(lab, /if \(N\[ACC\] >= TICK_MS\) N\[ACC\] = 0;/, 'a long stall drops its time — never a burst of ticks');
   // the starting thumb is not a drift; a tap in THE CRASH skips to the card (P3A); the OUT card ignores a thumb for its first 450 ms

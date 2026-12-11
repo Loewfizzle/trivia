@@ -178,7 +178,8 @@ export function createStage(root, o = {}) {
   // (7A — THE GHOST THUMB: every state that is not a driven run lets every thumb go — the OUT card, the crash, the end, a pause, the count, a
   //  cover; `inputOn` = the input's arrays exist — setState runs once before they are made)
   let inputOn = false;
-  const setState = s => { state = s; el.dataset.state = s; if (s !== 'run' && inputOn) letGo(); };
+  let ilog = null;   // (`?inputlog=1` — THE QUICK-TAPS HOTFIX: recorded through the run, shown on the OUT card / the end screen only)
+  const setState = s => { state = s; el.dataset.state = s; if (s !== 'run' && inputOn) letGo(); if (ilog) ilog.show(s === 'out' || s === 'end'); };
 
   // ---- the run
   const R = createRun(), K = R.car, S = createCar(), HP = { x: 0, y: 0, h: 0, k: 0, lat: 0 };
@@ -363,6 +364,7 @@ export function createStage(root, o = {}) {
   /** the run goes: its first tick now (the lab) or at `t0` (the cartridge's clock) */
   function go(t0) {
     letGo(); setState('run'); armed = false; N[LAST] = 0; meter.n = 0;      // (the meter's frames are THIS run's: never the page's first second)
+    IQS.press = 0; IQS.cancel = 0; IQS.tcancel = 0; IQS.wait = 0; IQS.longest = 0; iqW = 0; IQS.merged = 0; IQS.deep = 0; if (ilog) ilog.run();   // (THE PRESS QUEUE's counts + the input log: THIS run's)
     if (DM) DM.go();   // (P5B — THE MUSIC starts at GO — or comes back up from the end screen's level)
     if (view) view.feel(!REDUCED && !CALM && !(ST && ST.settings && ST.settings.reducedFx));   // (P5B — CAMERA FEEL: off under reduced motion / the site's Reduced effects / the calm camera)
     // P5B — THE BLANK SCORE's own cause (the owner's iPhone, found by e2e-sideways-rematch): the podium turns the GL HUD off (screen.js#showFinal
@@ -467,6 +469,10 @@ export function createStage(root, o = {}) {
   // mouse / pen (never a touch) · letGo() at every run's start + whenever the run is not driven (setState) · all 4 taken → the OLDEST.
   const PID = new Int32Array(4).fill(-1), PSIDE = new Uint8Array(4), PAGE = new Int32Array(4), PTOUCH = new Uint8Array(4);
   let newest = -1, age = 0, keyInp = IN_NONE, padInp = IN_NONE;
+  const IQ = new Uint8Array(64);   // (THE PRESS QUEUE — below)
+  let iqH = 0, iqN = 0, iqLast = IN_NONE;
+  const IQS = { press: 0, cancel: 0, tcancel: 0, wait: 0, longest: 0, merged: 0, deep: 0 };
+  let iqW = 0;   // (ticks the head has waited on the cap so far)   // (the input log's counts — `?inputlog=1`)
   inputOn = true;
   const pickNewest = () => { newest = -1; let a = -1; for (let i = 0; i < 4; i++) if (PID[i] >= 0 && PAGE[i] > a) { a = PAGE[i]; newest = i; } };
   function thumbDown(e) {
@@ -488,10 +494,35 @@ export function createStage(root, o = {}) {
     for (let i = 0; i < 4; i++) if (PTOUCH[i]) { PID[i] = -1; PTOUCH[i] = 0; }
     pickNewest();
     if (newest < 0 && state === 'run') armed = true;
+    noteIn();
   }
-  function letGo() { PID.fill(-1); PTOUCH.fill(0); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; }
+  function letGo() { PID.fill(-1); PTOUCH.fill(0); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; iqH = 0; iqN = 0; iqLast = IN_NONE; }
   /** THE INPUT now: 0 · a side (2 left · 3 right — a thumb's half; P4B: else THE CONTROLLER's hold; else an arrow key) */
   const inputNow = () => (!armed ? IN_NONE : newest >= 0 ? PSIDE[newest] : padInp !== IN_NONE ? padInp : keyInp);
+  // ---- THE PRESS QUEUE (THE QUICK-TAPS HOTFIX, Dec 11 — Bill: "it doesn't register, especially with a lot of immediate lefts and rights").
+  // The ticks used to READ THE THUMBS ONCE A FRAME: a tap whose press + lift both landed between two frames (a quick tap in a slow frame, a
+  // tap under one tick) never reached the engine; and THE THUMB cap (20 changes a second — the rule set's) skipped a change "until the next
+  // tick" — but the next tick read the glass again: a short tap held back by the cap was GONE. Now EVERY change of the input is queued IN
+  // ORDER the moment its event arrives (noteIn — every input handler calls it); each tick takes the queue's HEAD and lets it go only once the
+  // engine TOOK it (the cap waits, never drops). THE RULE: EVERY PRESS THE PLAYER MAKES TURNS THE CAR — at least one tick, in order. A lift
+  // still in the queue between two DIFFERENT sides goes (L → R straight: the lift is no press, and the cap keeps its room); a re-press of
+  // the same side keeps its lift (L · 0 · L — two presses). The engine + the judge are untouched (every replay identical).
+  function noteIn() {
+    if (state !== 'run') return;
+    const v = inputOf(inputNow());
+    if (v === iqLast) return;
+    if (v !== IN_NONE && iqN > 0 && IQ[(iqH + iqN - 1) & 63] === IN_NONE) {
+      const before = iqN > 1 ? IQ[(iqH + iqN - 2) & 63] : K.inp;
+      if (before !== v && before !== IN_NONE) { iqN--; IQS.merged++; }
+    }
+    if (iqN < 64) { IQ[(iqH + iqN) & 63] = v; iqN++; } else IQ[(iqH + 63) & 63] = v;   // (64 changes waiting: never met — the newest state stands)
+    if (iqN > IQS.deep) IQS.deep = iqN;
+    iqLast = v;
+  }
+  /** the input for the next tick: the queue's head · nothing queued = the glass now (what every handler already queued) */
+  const nextIn = () => (iqN ? IQ[iqH] : (iqLast = inputOf(inputNow())));
+  /** after the tick: the head goes once the engine took it (a change the cap held back stays for the next tick) */
+  function tookIn(v) { if (!iqN) return; if (K.inp === v || K.st !== ST_RUN) { iqH = (iqH + 1) & 63; iqN--; iqW = 0; } else { IQS.wait++; if (++iqW > IQS.longest) IQS.longest = iqW; } }
   const held = () => inputOf(inputNow()) !== IN_NONE;
   /** a tap on the OUT card's side of things: DRIVE AGAIN — but not in the card's first 450 ms (a thumb still on the glass) */
   const again0 = () => { if (state === 'out' && performance.now() - N[CARD_AT] > 450) start(); };
@@ -509,42 +540,66 @@ export function createStage(root, o = {}) {
       meter.pending = true; meter.pressAt = now; meter.pressEv = ts; meter.pressFrame = frameNo;
     }
   }
-  stage.addEventListener('pointerdown', e => { e.preventDefault(); thumbDown(e); press(e); try { stage.setPointerCapture(e.pointerId); } catch { /* an old pointer */ } }, { passive: false, signal: sig.signal });
-  const lift = e => { e.preventDefault(); thumbUp(e); if (newest < 0 && state === 'run') armed = true; };
+  stage.addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'run') IQS.press++; thumbDown(e); press(e); noteIn(); try { stage.setPointerCapture(e.pointerId); } catch { /* an old pointer */ } }, { passive: false, signal: sig.signal });
+  const lift = e => { e.preventDefault(); if (e.type === 'pointercancel' && state === 'run') IQS.cancel++; thumbUp(e); if (newest < 0 && state === 'run') armed = true; noteIn(); };
   stage.addEventListener('pointerup', lift, { passive: false, signal: sig.signal });
   stage.addEventListener('pointercancel', lift, { passive: false, signal: sig.signal });
   // (THE STEERING HOTFIX: a lost capture lifts a MOUSE / PEN only — iOS's implicit touch capture makes it no lift signal for a finger; a
   //  touch thumb goes at its own pointerup / pointercancel or when the glass is empty)
-  stage.addEventListener('lostpointercapture', e => { if (e.pointerType === 'touch') return; thumbUp(e); if (newest < 0 && state === 'run') armed = true; }, { signal: sig.signal });
+  stage.addEventListener('lostpointercapture', e => { if (e.pointerType === 'touch') return; thumbUp(e); if (newest < 0 && state === 'run') armed = true; noteIn(); }, { signal: sig.signal });
   // iOS: no long-press callout, no magnifier, no scroll, no double-tap zoom — the touch is the game's (the CSS says the same)
   // THE EMPTY GLASS: a touchend / touchcancel with no finger left lets every touch thumb go (a touchstart only says "the game's touch")
   stage.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false, signal: sig.signal });
   for (const n of ['touchend', 'touchcancel']) stage.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); glass(e); }, { passive: false, signal: sig.signal });   // (a touchcancel is never cancelable)
-  // `?inputlog=1` (THE STEERING HOTFIX — any page: the lab, the test page, the cartridge): the last input events + the thumb table ON THE
-  // SCREEN — a real iPhone's own order of pointer / touch / capture events, for a screenshot. Off = nothing listens.
+  // `?inputlog=1` (THE STEERING HOTFIX; THE QUICK-TAPS HOTFIX, Dec 11 — OFF THE ROAD): any page (the lab, /sideways-play, the cartridge, the
+  // daily). The page's own order of pointer / touch / capture events is RECORDED QUIETLY through the run (nothing drawn, nothing written to
+  // the page while you drive) and shows ONLY once the run is over — the lab's OUT card, the end screen (the test page's, the cartridge's, the
+  // daily's): the last 40 events + the thumb table + ONE count line (presses seen · changes the engine took · cancels · the cap's waits) —
+  // one phone screenshot right after a miss. Each event line: seconds since the GO · the event (PD / PU / PC! pointer down / up / cancel ·
+  // TS / TE / TC! touch start / end / cancel · lc / gc capture lost / got · pm / tm moves ×n) · its pointer + side or its touches · after
+  // it: the thumbs (pointer id + side, * = the newest) · the input · q = presses waiting · k = the engine's tick. Off = nothing listens.
   if (/[?&]inputlog=1\b/.test(typeof location === 'object' ? location.search : '')) {
-    const box = h('pre.sw-inputlog', { 'aria-hidden': 'true', style: { position: 'absolute', left: '6px', right: '6px', top: 'calc(env(safe-area-inset-top, 0px) + 52px)', margin: '0', zIndex: '60', pointerEvents: 'none', font: '10px/1.3 monospace', color: '#fff', background: 'rgba(6, 3, 18, 0.8)', padding: '4px 6px', whiteSpace: 'pre-wrap' } });
-    el.append(box);
-    const lines = [], t00 = performance.now();
-    const log = (n, e) => {
-      if ((n === 'pointermove' || n === 'touchmove') && lines.length && lines[lines.length - 1].includes(` ${n} `)) return;
-      const ex = n.startsWith('touch') ? `t=${Array.from(e.touches, t => t.identifier).join('/')} c=${Array.from(e.changedTouches, t => `${t.identifier}@${Math.round(t.clientX)},${Math.round(t.clientY)}`).join('/')}` : `id=${e.pointerId} ${e.pointerType} ${Math.round(e.clientX)},${Math.round(e.clientY)}${e.isPrimary ? '' : ' 2nd'}`;
-      const tg = e.target && e.target.classList ? e.target.classList[0] || e.target.nodeName : '?';
-      setTimeout(() => {
-        lines.push(`${((performance.now() - t00) / 1000).toFixed(2)} ${n} ${tg} ${ex} | ${state} ids ${Array.from(PID).join(',')} new ${newest} in ${inputNow()}`);
-        while (lines.length > 16) lines.shift();
-        box.textContent = lines.join('\n');
-      }, 0);
+    const box = h('pre.sw-inputlog', { 'aria-hidden': 'true', hidden: true, style: { position: 'fixed', left: '4px', right: '4px', top: 'calc(env(safe-area-inset-top, 0px) + 4px)', margin: '0', zIndex: '2147483000', pointerEvents: 'none', font: '10px/1.22 ui-monospace, Menlo, monospace', color: '#fff', background: 'rgba(6, 3, 18, 0.9)', padding: '4px 6px', whiteSpace: 'pre', overflow: 'hidden', maxHeight: 'calc(100dvh - 8px)' } });
+    document.body.append(box);
+    sig.signal.addEventListener('abort', () => box.remove());
+    const EV = { pointerdown: 'PD', pointerup: 'PU', pointercancel: 'PC!', gotpointercapture: 'gc', lostpointercapture: 'lc', pointermove: 'pm', touchstart: 'TS', touchmove: 'tm', touchend: 'TE', touchcancel: 'TC!' };
+    const lines = [];   // ({ at, c, ex, n, after })
+    let t00 = performance.now();
+    const sd = v => (v === IN_LEFT ? 'L' : v === IN_RIGHT ? 'R' : '0');
+    const thumbsNow = () => { let t = ''; for (let i = 0; i < 4; i++) t += PID[i] < 0 ? ' -' : ` ${PID[i] % 1000}${sd(PSIDE[i])}${i === newest ? '*' : ''}`; return t; };
+    const rec = (n, e) => {
+      const c = EV[n], last = lines[lines.length - 1];
+      if (c === 'TC!' && state === 'run') IQS.tcancel++;
+      if ((c === 'pm' || c === 'tm') && last && last.c === c) { last.n++; return; }   // (a finger's moves: one line, counted)
+      const L = { at: ((performance.now() - t00) / 1000).toFixed(2), c, n: 1, after: '',
+        ex: n.startsWith('touch') ? `t${e.touches.length} c${Array.from(e.changedTouches, t => t.identifier % 100).join('/')}` : `${e.pointerId % 1000}${e.pointerType === 'touch' ? '' : e.pointerType[0]} ${e.clientX < stageW / 2 ? 'L' : 'R'}` };
+      lines.push(L);
+      while (lines.length > 40) lines.shift();
+      setTimeout(() => { L.after = `|${thumbsNow()} in${sd(inputNow())} q${iqN} k${K.t}`; }, 0);   // (after the stage's own handlers: what the event DID)
     };
-    for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'gotpointercapture', 'lostpointercapture', 'touchstart', 'touchmove', 'touchend', 'touchcancel']) window.addEventListener(n, e => log(n, e), { capture: true, passive: true, signal: sig.signal });
+    for (const n of Object.keys(EV)) window.addEventListener(n, e => rec(n, e), { capture: true, passive: true, signal: sig.signal });
+    ilog = {
+      run() { lines.length = 0; t00 = performance.now(); box.hidden = true; },
+      show(on) {
+        if (!on) { box.hidden = true; return; }
+        setTimeout(() => {   // (the last events' lines land first)
+          const head = [`SIDEWAYS INPUT LOG · ${K.t} ticks · ${K.st === ST_RUN ? 'still on' : 'the run over'}`,
+            `PRESSES ${IQS.press} · CHANGES ${R.n} · CAP WAITS ${IQS.wait} (longest ${IQS.longest})`,
+            `CANCELS ${IQS.cancel} pointer · ${IQS.tcancel} touch · MERGED ${IQS.merged} · QUEUE ${IQS.deep}`,
+            `THUMBS${thumbsNow()} · INPUT ${sd(inputNow())} · THE CAR'S ${sd(K.inp)}`, '— the last 40: s since GO · event · after it —'];
+          box.textContent = head.concat(lines.map(l => `${l.at} ${l.c}${l.n > 1 ? `×${l.n}` : ''} ${l.ex} ${l.after}`)).join('\n');
+          box.hidden = false;
+        }, 0);
+      },
+    };
   }
   for (const n of ['touchmove', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart']) stage.addEventListener(n, e => e.preventDefault(), { passive: false, signal: sig.signal });
   window.addEventListener('blur', () => { letGo(); }, ev);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); N[LAST] = 0; hide(); } else show(); }, ev);
   // a keyboard too (desktop comes free): the left + right arrows (A + D) hold their side; space / enter start a run
   const KEYS = new Map([[' ', IN_NONE], ['Enter', IN_NONE], ['ArrowLeft', IN_LEFT], ['ArrowRight', IN_RIGHT], ['a', IN_LEFT], ['d', IN_RIGHT]]);
-  window.addEventListener('keydown', e => { if (!KEYS.has(e.key) || e.repeat || !el.isConnected || state === 'end') return; e.preventDefault(); const was = keyInp; keyInp = KEYS.get(e.key); if (was === IN_NONE) press(e); }, ev);
-  window.addEventListener('keyup', e => { if (!KEYS.has(e.key)) return; keyInp = IN_NONE; if (state === 'run') armed = true; }, ev);
+  window.addEventListener('keydown', e => { if (!KEYS.has(e.key) || e.repeat || !el.isConnected || state === 'end') return; e.preventDefault(); const was = keyInp; keyInp = KEYS.get(e.key); if (was === IN_NONE) { if (state === 'run' && keyInp !== IN_NONE) IQS.press++; press(e); } noteIn(); }, ev);
+  window.addEventListener('keyup', e => { if (!KEYS.has(e.key)) return; keyInp = IN_NONE; if (state === 'run') armed = true; noteIn(); }, ev);
   // P4B — THE CONTROLLER (kit/gamepad.js's HOLD channel — lazy: fetched on the first pad this page sees): LT · LB · D-pad left · the stick left
   // = the LEFT half, the right ones = the RIGHT half — the SAME input a thumb gives (the same tick, the same log: the judge can't tell them
   // apart); both held = two thumbs (the newest speaks); unplugged mid-hold = a release. A = the screen's main button (TAP TO DRIVE · DRIVE
@@ -579,7 +634,7 @@ export function createStage(root, o = {}) {
   function catchUp(now) {
     const w0 = runTickNow(now), want = MATCH && w0 > MATCH_CAP_TICKS ? MATCH_CAP_TICKS : w0;   // (P4B — THE CAP: a match's run is never stepped past 4:00)
     let n = 0;
-    while (K.t < want && K.st === ST_RUN && n < 36000) { tick(R, bot ? bot.held(R) : inputNow()); n++; }
+    while (K.t < want && K.st === ST_RUN && n < 36000) { const v = bot ? bot.held(R) : nextIn(); tick(R, v); if (!bot) tookIn(v); n++; }   // (THE PRESS QUEUE: a press each tick, in order)
     return n;
   }
   function hide() {
@@ -875,8 +930,8 @@ export function createStage(root, o = {}) {
         N[ACC] += dt;
         let n = 0;
         while (N[ACC] >= TICK_MS && n < 4 && K.st === ST_RUN) {
-          const hNow = bot ? bot.held(R) : inputNow();
-          tick(R, hNow); N[ACC] -= TICK_MS; n++;
+          const hNow = bot ? bot.held(R) : nextIn();
+          tick(R, hNow); if (!bot) tookIn(hNow); N[ACC] -= TICK_MS; n++;
           if (K.held) turned = true;
           if (CHASE_ON && K.st === ST_RUN) { if (!K.ch && !K.bridge && K.stage !== K.cst) { K.ch = 1; K.cg = 900; K.cst = K.stage; K.cid = -1; K.ct0 = K.t; K.cpf = K.pf; K.cnm = K.nm; K.chn++; } else if (K.ch && K.cg < 300) K.cg = 300; }
         }
@@ -904,7 +959,7 @@ export function createStage(root, o = {}) {
     const w1 = performance.now();
     if (state === 'run' || state === 'held') {
       // THE DRAWN CAR = the latest tick + the part of the next tick already passed, with the thumb as it is NOW (held: the tick itself)
-      const hNow = state === 'held' ? IN_NONE : bot ? K.inp : inputOf(inputNow());
+      const hNow = state === 'held' ? IN_NONE : bot ? K.inp : iqN ? IQ[iqH] : inputOf(inputNow());
       if (state === 'held') a = 0;
       copyCar(S, K); step(S, R.course, hNow);
       D[X] = (K.x + (S.x - K.x) * a) / FP; D[Y] = (K.y + (S.y - K.y) * a) / FP; D[H] = (K.h + (S.h - K.h) * a) * RAD_A; D[V] = (K.v + (S.v - K.v) * a) * RAD_A;
@@ -1058,9 +1113,11 @@ export function createStage(root, o = {}) {
     /** P4B — THE CONTROLLER (kit/gamepad.js's HOLD channel): the pad's side now (0 · 2 left · 3 right) — the same input as a thumb */
     /** 7A — THE GHOST THUMB's proof (the lab's): the thumbs remembered now (pointer ids, −1 free), the newest slot, THE INPUT as the engine gets it */
     thumbs: () => ({ ids: Array.from(PID), touch: Array.from(PTOUCH), newest, input: inputNow() }),
+    /** THE QUICK-TAPS HOTFIX — THE PRESS QUEUE's counts this run (presses seen · cancels · ticks the cap held a press · lifts merged · the deepest queue · waiting now) */
+    inputStats: () => ({ ...IQS, q: iqN }),
     /** 7A — the LAB's hands: a ghost takes the wheel (`name` — a skill) or lets go of it (null) mid-run (the jump tests: the ace to the ramp, then a thumb) */
     driver(name) { if (!LAB) return; bot = name && SKILLS[name] ? createBot(name, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null; },
-    pad(inp) { const was = padInp; padInp = inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE; if (padInp !== IN_NONE && was === IN_NONE) press(null); else if (padInp === IN_NONE && state === 'run') armed = true; },
+    pad(inp) { const was = padInp; padInp = inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE; if (padInp !== IN_NONE && was === IN_NONE) { if (state === 'run') IQS.press++; press(null); } else if (padInp === IN_NONE && state === 'run') armed = true; noteIn(); },
     /** P4B — the GL HUD off (the end screen over the picture) / on */
     hudOff(v) { hudOff = !!v; },
     /** the GL HUD's record + its moments (the tests' eyes: HM [0] PERFECT's flash · [1] GEAR UP's · [2] the guide's fade, the picture's clock; −1 none) */
