@@ -94,6 +94,11 @@ test('THE WIRING: SHARE TODAY\'s section · TAP A FINISHED TICKET · the end car
   assert.deepEqual(pairRules({ pair: 1 }), [PAIR_RULE]);
   assert.deepEqual(pairRules({}), []);
   assert.match(PAIR_RULE_SW, /\*SIDEWAYS\* and \*PRISM DROP\* share a day \(Mon · Wed · Fri and Tue · Thu · Sat · Sun\)/);
+  // DAILY B POLISH: the run's own HUD off under the end card (the console end screen's way — screen.js#showFinal) · the stage's title words
+  // hidden under the how-to (they showed faintly through)
+  assert.match(run, /function cardShell[\s\S]{0,1400}if \(S\) \{ S\.hudOff\(true\); S\.runLine\(''\); \}/, 'the HUD off when the end card goes up');
+  assert.match(read('js/games/sideways/screen.js'), /S\.hudOff\(true\)/, 'the console end screen\'s own way');
+  assert.match(read('css/daily.css'), /\.dy-sw:has\(\.dy-sw-how\) \.sw-hint \{ visibility: hidden; \}/, 'the title words hidden under the how-to');
   // SIDEWAYS' code budget: the daily's files never in the cartridge's preload graph
   const graph = read('js/games/preload-graph.js');
   for (const f of ['daily-run.js', 'daily-share.js', 'daily.js']) assert.ok(!graph.includes(`sideways/${f}`), `${f} out of the cartridge's graph`);

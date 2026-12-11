@@ -161,6 +161,9 @@ export function createView() {
     const note = h('div.sw-ec-note', noteText), foot = h('div.sw-ec-foot.dy-sw-foot');
     const el = h('div.dy-sw-end', { role: 'dialog', 'aria-label': 'The try is over' }, h('div.sw-ec', logo, cause, n, cap, stat, best, note), done, foot);
     host.append(el);
+    // (DAILY B POLISH: the run's own HUD off under the card — the console's end screen's way (screen.js#showFinal): the number shows ONCE, the
+    //  server's; PLAY AGAIN's toTitle + the next GO turn it back on)
+    if (S) { S.hudOff(true); S.runLine(''); }
     card = { el, mode, cause, n, cap, stat, best, note, foot, done };
     kickTo(leg ? leg.tri + 1 : 0);
     return card;

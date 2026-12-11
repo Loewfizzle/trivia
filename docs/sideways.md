@@ -18,6 +18,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| THE DAILY B POLISH | Dec 11 2026 | `docs/games/passes/sideways-daily-b-polish.md` | **before the go-live**: the run's own HUD off under the daily end card (the number shows ONCE — the console end screen's `hudOff`) · the stage's title words hidden under the how-to · the preview's end card drives a REAL try (its look's own crashed scene — day + night were the same black picture) · a breath above BEING CHECKED — "THE DAILY" (DAILY B) |
 | THE DAILY B (LIVE MON DEC 14) | Dec 11 2026 | `docs/games/passes/sideways-daily-b.md` | **THE SIDEWAYS DAILY, the look + the go-live**: `liveFrom: 'd20261214'` (THE PAIR SCHEDULE for SIDEWAYS / THE DROP on with it) · the ticket in THE DROP's spot · THE END CARD on SIDEWAYS' own end screen (DAILY · TRY n OF 3, the cause, the corners, ONE stat line, YOUR BEST TODAY / the gold NEW BEST, PLAY AGAIN = the next try, DONE + the place) · THE SHARE (`daily-share.js` — the corners + ONE stat line, THE CHEVRONS) · THE HOW-TO (the first 2 visits, OK starts the try) · the stamps fix (`hn`) · the cops escaped (`ce`) — "THE DAILY" (DAILY B) |
 | THE DAILY A (ships HIDDEN) | Dec 11 2026 | `docs/games/passes/sideways-daily-a.md` | **THE SIDEWAYS DAILY, the server + the run path**: SIDEWAYS in THE DROP's slot (Mon · Wed · Fri — THE PAIR SWITCH per pair) · 3 tries on a sealed seed, v12 · THE HELD TRY on ONE node (the server stamps each way back) · THE ROOM WINS · THE HOLD → RELEASE / REJECT · DAILY POINTS 10 + 90 × (c / 82)^1.08 · `daily-run.js` — "THE DAILY" |
 | THE LATE GAME (v12) | Dec 11 2026 | `docs/games/passes/sideways-v12.md` | **rule set v12**: THE RAMP (stages 1 – 9 = v11's; from 10 the traffic gap 56 → 40, pairs → 18 %, semis → 41 %, more S-bends + hairpins, the deck 6.0 m) · **BIG GEAR** (+1.0 m/s every 3rd stage past 9, the same 40.5 top) · **NO CEILING** (26 rows: the traffic tightens to a floor) · **THE LATE CHASE** (a late jump stage chases too — the corners to come count from the stage's start; the cop closes faster + starts closer to stage 14) · **THE SHAKE** (a near miss in a chase: a seeded 15 – 75 % WRECK → ESCAPED) · THE WRECK's look (the lunge, the hit flash + sparks + fireball + smoke, the tumble) + sound (`cop-wreck`, `?wreck=b`, the siren cut) · **ONE FRESH BOARD** `sideways-v12` · **KEEP CRASHED RUNS** (`swrun/`, 7 days, /admin REPLAY + the lab's PLAYBACK) · HOW TO PLAY's shake line |
@@ -1365,6 +1366,11 @@ older phone keeps reading `pair`).
   stamps fix, `ce`) · `sideways-daily-pair.test.mjs` THE GO-LIVE (Sun 13 · Mon 14 · Tue 15 · Sun 20) · `daily-sideways.test.mjs` (/api — the same
   days on the emulators, the 3:59 / 4:00 edge, `pairs`) · `e2e-sideways-daily.mjs` (the how-to → OK → the try; the end card; PLAY AGAIN → try 2).
   The looks: `tests/integration/daily-preview.html` `&sw=` · `?view=end&game=sideways` · `?view=how`.
+- **THE POLISH (Dec 11 — `docs/games/passes/sideways-daily-b-polish.md`):** the end card turns the run's GL HUD off as it goes up
+  (`daily-run.js#cardShell` → `S.hudOff(true)` + `S.runLine('')` — `screen.js#showFinal`'s way; PLAY AGAIN's `toTitle` turns it back on) · the
+  how-to hides the stage's title words (`css/daily.css` `.dy-sw:has(.dy-sw-how) .sw-hint`) · the preview's `?view=end&game=sideways` drives a REAL
+  try (no thumb: off the road → FINISH → the card over the look's own scene; `&swover=1` = the old "try already over" answer, the card on the
+  stage's black DIP) · `e2e-sideways-daily.mjs` checks all three + shoots the card only once its entrance is done.
 
 ## THE LATE GAME (v12 — Dec 11 2026; the owner's plan: `docs/games/plan.md` "SIDEWAYS — THE LATE GAME, v12 (Dec 11)"; the pass log: `docs/games/passes/sideways-v12.md`)
 **RULE SET v12** (`LOG_V` 12 — `tuning.js` `STAGES` (26 rows; v11's kept as `STAGES_V11`) + `TUNE.late` 1 + `CHASE.late*` · `shk*`). v11 is judged by its own

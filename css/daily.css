@@ -630,4 +630,8 @@ body[data-look="day"] .dy-overlay .dy-sw-how .btn-primary { --tc: var(--tube-pin
 .dy-sw-end .sw-ec-cause { margin-top: 10px; }
 /* (refine 2: under THE HOW-TO the try's own line stays down — at 360 it showed through the card's small line) */
 .dy-sw:has(.dy-sw-how) .dy-sw-line { display: none; }
+/* (DAILY B POLISH: the stage's own title words — HOLD TO DRIFT / HOLD THE SIDE YOU TURN TO — showed faintly under the card: gone while it is up) */
+.dy-sw:has(.dy-sw-how) .sw-hint { visibility: hidden; }
+/* (DAILY B POLISH — refine: BEING CHECKED / COUNTS FROM TOMORROW (no best line above it) sat tight under the gold stat line — a breath between) */
+.dy-sw-end .sw-ec-note { margin-top: 8px; }
 .dy-sw-how { background: rgba(6, 3, 16, 0.95); }

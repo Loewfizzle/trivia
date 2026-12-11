@@ -1534,7 +1534,7 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 - `node --test daily-release.test.mjs` (emulators; fixed week of Dec 7 2026): each held daily released = a control player's never-held day to the millisecond; twice · two at once · a
   call that died half-way; after the close (PENTHOUSE); after the crowning; a 3-weeks-old day; too old; the 3-try days; /admin.
 - `node e2e-daily-release.mjs "<chromium>" --base … --shots …` on a `DAILY_TEST=1 … --emu` server: a held ticket → RELEASE → its place, FREEFALL's tries, JAYWALK's finished ticket + its
-  sheet, COUNTS FROM TOMORROW on the tickets + three end cards. Preview: daily-preview.html `&tap=<id>` · `?view=end&game=…&counted=new|held|yes`.
+  sheet, COUNTS FROM TOMORROW on the tickets + three end cards. Preview: daily-preview.html `&tap=<id>` · `?view=end&game=…&counted=new|held|yes`. SIDEWAYS' (`&game=sideways`, DAILY B POLISH): a REAL try behind the card (the look's own crashed scene, ~8 s); `&swover=1` = a try that ended elsewhere (the card on the stage's black dip).
 
 ## THE OLD REDS (Nov 29)
 - `strip-match.mjs`: 0 over in both modes at 402 · 330 · 430 — a red there is a real mismatch now (docs/vault.md "THE STRIP MATCH IS GREEN").

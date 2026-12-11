@@ -442,11 +442,21 @@ if (view === 'screen') {
   window.__dyToday = { day, dailies: [], mine: {}, place: n === 3 ? { sideways: { p: 2, n: 7 } } : {}, lessons: {}, tries: { sideways: { used: n - 1, left: 4 - n, tries: tries.slice(0, -1) } } };
   window.__dyShare = { sideways: { c: [0, 1, 2].map(i => (tries[i] ? tries[i].c : null)), p: [0, 1, 2].map(i => (tries[i] ? tries[i].p : null)), e: [0, 1, 2].map(i => (tries[i] ? tries[i].ce : null)), w: [0, 1, 2].map(i => (tries[i] ? tries[i].w : '')), b: best.i, nb: why === 'gold' ? 1 : 0, day } };
   T.setToday(window.__dyToday);
-  const judge = { bind() {}, finish: async () => fin, roomWins: async () => ({}), start: async () => ({ day, run: null, ended: 'fin', fin, done: score }) };
+  // (DAILY B POLISH: START hands back a REAL try — the stage drives it with no thumb on it, the car leaves the road by itself, its crash →
+  //  FINISH → the end card OVER THE LOOK's OWN crashed scene, as after a real try. The old answer, "the try already over", put the card on the
+  //  stage's black DIP: the day + night shots were the same picture. &swover=1 = that answer still — a try ended on another phone)
+  const over = q.get('swover') === '1';
+  const judge = { bind() {}, finish: async () => fin, roomWins: async () => ({}),
+    start: async () => (over ? { day, run: null, ended: 'fin', fin, done: score }
+      : { day, run: { path: `dly/sideways/${day}/pv/t${n - 1}`, seed: 20261108 + n, t0: Date.now() + 2600, try: n - 1, left: 3 - n, pl: 3, k: 0, ev: [], holds: [], T: 0 } }) };
   const V = G.createView(), st = ov.querySelector('.dy-stage');
   V.mount(st, { uid: 'pv', game: G.daily.create({ date: day, uid: 'pv', now: Date.now(), daySet: { v: 1, day } }), players: { pv: { name: 'AVA', color: 'magenta', avatar: 'bolt' } }, meta: { status: 'playing' }, judge, onBack() {} });
   if (view === 'how') { for (let i = 0; i < 200 && !document.querySelector('.dy-sw-how'); i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 400)); }
   else {
+    // (DAILY B POLISH: the stage's LOOK painted first — its scene warm under the end card, as after a real try; tapped before it, the card sat on
+    //  a blank canvas: the day + night shots were the same picture)
+    for (let i = 0; i < 300 && !(st.querySelector('.sw-game') || {}).dataset?.look; i++) await new Promise(r => setTimeout(r, 50));
+    await new Promise(r => setTimeout(r, 600));
     // (the player's tap on TAP TO DRIVE — the stage's own button: START → the scripted end)
     for (let i = 0; i < 300 && !document.querySelector('.dy-sw-end .sw-ec-n[data-dg]'); i++) { const d = st.querySelector('.sw-drive'); if (d && i % 10 === 5) d.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 3, isPrimary: true })); await new Promise(r => setTimeout(r, 100)); }
     await new Promise(r => setTimeout(r, 500));

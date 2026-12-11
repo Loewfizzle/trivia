@@ -57,6 +57,8 @@ try {
   // THE HOW-TO (DAILY B — a first visit on this phone, the profile never shown it): up over the stage; NOTHING starts under it
   ok(await waitFor("!!document.querySelector('.dy-run .dy-sw-how .dy-sw-ok')", 20000), 'the first visit: THE HOW-TO (HOLD THE SIDE YOU TURN TO + OK)');
   ok(/HOLD THE SIDE YOU TURN TO/.test(await p.evaluate("document.querySelector('.dy-sw-how').textContent")), 'its line');
+  // (DAILY B POLISH: the stage's own title words — HOLD TO DRIFT — never show through under the card)
+  ok((await p.evaluate("(() => { const e = document.querySelector('.dy-run .sw-hint'); return !e || e.hidden || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none'; })()")), 'the stage\'s title words hidden under the how-to');
   await sleep(2500);
   ok((await p.evaluate(`${RUN}.state()`)) === 'idle' && (await p.evaluate(`${ST}.state()`)) === 'ready' && !(await val(`dly/sideways/${day}/p/${pid}`)), 'the try waits for OK (no START — not even the test hand\'s)');
   await p.screenshot({ path: join(SHOTS, `${LOOK}-390-howto.png`) });
@@ -96,6 +98,11 @@ try {
   ok(card.best === `YOUR BEST TODAY · ${res.c} ${res.c === 1 ? 'CORNER' : 'CORNERS'}`, `${card.best}`);
   ok(card.bar === 'PLAY AGAIN' && card.sub === 'TRY 2 OF 3 · 2 TRIES LEFT' && card.links.join() === 'SHARE,DAILIES', `the bar + links: ${card.bar} · ${card.sub} · ${card.links}`);
   ok(dayS === swScore(res.c, res.p), `the day's score = the phone's (${dayS})`);
+  // (DAILY B POLISH: the run's own HUD score off under the card — the number shows ONCE, the card's — the console end screen's way)
+  ok(await waitFor(`${ST}.hudRec[0] === 0`, 3000), 'the run\'s HUD score off under the end card');
+  // (DAILY B POLISH: the review shot after the card's own entrance (dy-hr-in, 0.22 s opacity) — shot mid-fade, the scene read far brighter
+  //  through the veil than the card ever shows it)
+  ok(await waitFor("document.querySelector('.dy-run .dy-sw-end').getAnimations().every(a => a.playState === 'finished') && getComputedStyle(document.querySelector('.dy-run .dy-sw-end')).opacity === '1'", 5000), 'the end card fully in (its entrance done)');
   await p.screenshot({ path: join(SHOTS, `${LOOK}-390-end.png`) });
   if (FPS) {
     // THE 60 FPS GATE (DAILY B — Group 4): the stage's own line over the first try (the dip, the 3 · 2 · 1, the drive, the pause + its way back, the crash)
@@ -109,6 +116,7 @@ try {
   await p.evaluate(`${ST}.start()`);
   ok(await waitFor(`${RUN}.state() === 'live' && (${ST}.state() === 'go' || (${ST}.state() === 'run' && ${ST}.run().car.t === 0))`, 30000), 'PLAY AGAIN → try 2 starting');
   ok(!(await p.evaluate("!!document.querySelector('.dy-sw-how')")), 'no how-to on PLAY AGAIN (the same visit)');
+  ok(await waitFor(`${ST}.hudRec[0] === 1`, 5000), 'PLAY AGAIN → the HUD back on for try 2');
   await setVis(true);
   ok(await waitFor(`${ST}.state() === 'ready' && ${RUN}.state() === 'idle'`, 5000), 'hidden in the 3 · 2 · 1 → back to the start line');
   await setVis(false);
