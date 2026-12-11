@@ -50,6 +50,8 @@ const KWMAX = cm(KINDS.reduce((a, k) => (k[1] > a ? k[1] : a), 0)), KLMAX = cm(K
 /** the furthest along a car can be from you and still touch you (both half lengths + the air of a near miss, rounded up) */
 const REACH = PL + cm(400) + NEAR + FP;
 export const TRAFFIC_SLOTS = SLOTS, TRAFFIC_MAX = MAXC;
+/** (THE INVISIBLE CAR HOTFIX — read only by the drawing: carsee.js — a car this close along can still touch you; FP) */
+export const TRAFFIC_REACH = REACH;
 /** a car's id → its slot + index (the view + the hit's `hitId`) */
 export const idOf = (s, j) => s * MAXC + j;
 

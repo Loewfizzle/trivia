@@ -1,6 +1,8 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,jumps,chase,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,jumps,chase,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,seen,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
+//   seen    (THE INVISIBLE CAR HOTFIX) both looks: every frame, every car the engine could hit in ~2 s is DRAWN, whole, where it is — driven
+//           four stages past a chase (its lit cop's slot reused: v11 hid that slot's car with the same id)
 //   load    the page opens: the stage, CORNERS, the hint, the LAB tab (closed); it asks NOTHING of a server (no /api, no database, no socket)
 //   input   A REAL THUMB (CDP touches): hold a side → the drawn car turns in the NEXT frame (the page's own PRESS → DRAWN stopwatch),
 //           release → the turning stops; nothing scrolls, selects or calls out
@@ -1673,6 +1675,70 @@ if (want('corner')) {
     await snap(t, 'corner-390-hud-dom');
     ok(r.box[2] <= r.w - 12 && r.box[0] >= r.w * 0.6, `?hud=dom: the HTML HUD's block top-right too (${r.box.map(Math.round).join(' · ')})`);
     noErrors(t, 'CORNER hud=dom');
+    await t.close();
+  }
+}
+
+if (want('seen')) {
+  // THE INVISIBLE CAR HOTFIX (Dec 11 — docs/sideways.md "EVERY CAR YOU CAN HIT IS DRAWN"; tests/sideways-carsee.test.mjs is the Node proof): the
+  // REAL page, both looks — the ace drives SEEN_SEED from stage 4 (seed 17: 112 s in, the LATEST chase's lit id — v11 hid it for the rest of
+  // the run — belongs to a NEW stage's car in its reused slot, in your road: the finder, Downloads\NEON\sideways-hotfix-invisible-car\). EVERY FRAME: every car the engine
+  // could hit in the next ~2 s (the two slots its hit test reads, the run's own word) is in the frame's drawn list, WHOLE (fade 1), where
+  // the engine has it — or it is the lit cop and the chaser is drawn whole on it
+  const CS = Number(process.env.SEEN_SEED || 17);
+  for (const look of ['night', 'day']) {
+    const t = await open(`seed=${CS}&look=${look}&from=3&bot=ace`, { w: 390, h: 844, dpr: 2 });
+    ok(await waitFor(t.p, READY), `THE INVISIBLE CAR (${look}): the lab from stage 4, the ace driving (seed ${CS})`);
+    await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
+    // (the frames: the first time the REUSED id's car is 20 – 40 m ahead the loop hands back for a screenshot, then drives on — its state
+    //  on the page, window.__seenT; the shots → <shots>/seen-<look>-reused-*.png: the car drawn — v11 drew an empty lane there)
+    let r = null, shots = 0;
+    for (;;) {
+    r = await t.p.evaluate(async shotsDone => {
+      const s = window.__sw, M = await import('/js/games/sideways/traffic.js'), C = s.R.course, K = s.R.car, P = { x: 0, y: 0, h: 0, k: 0, lat: 0 };
+      const T = window.__seenT || (window.__seenT = { frames: 0, cars: 0, byChaser: 0, reused: 0, reusedBad: 0, bad: [], chases: 0, stage: 0, metStage: -1, lit: -1, end: performance.now() + 170000, shot: null });
+      T.shot = null;
+      const end = T.end;
+      while (performance.now() < end) {
+        await new Promise(res => requestAnimationFrame(res));
+        if (s.state() !== 'run') { if (s.state() === 'out' || s.state() === 'end') break; continue; }
+        T.chases = K.chn; T.stage = K.stage;
+        if (T.metStage >= 0 && K.stage > T.metStage) break;   // (the stage that met v11's hidden car is driven through)
+        const drawn = s.view.trafficDrawn(), cs = s.view.chaseState();
+        T.frames++;
+        for (let q = 0; q < 2; q++) {
+          const st = K.stage - q; if (st < 0) break;
+          const sl = st & 3; if (C.tsK[sl] !== st) continue;
+          const reach = (C.tsP[sl] - C.tsV[sl]) * 120 + 12 * 1024;
+          for (let j = 0; j < C.tsN[sl]; j++) {
+            const a = M.carAlong(C, sl, j, K.t, 0); if (a < 0) continue;
+            const u = a - K.al; if (u < -11 * 1024 || u > reach) continue;
+            const id = sl * M.TRAFFIC_MAX + j;
+            if (!M.carPose(C, id, K.t, P)) continue;
+            T.cars++;
+            // (v11's hidden id = the LATEST chase's lit car K.cid — here a car of a LATER stage in the same slot)
+            const reused = K.cid === id && st !== K.cst;
+            if (reused) { T.reused++; T.lit = id; if (T.metStage < 0) T.metStage = K.stage; if (!shotsDone && u > 20 * 1024 && u < 40 * 1024) T.shot = { id, st, u: u / 1024, tick: K.t, lane: C.tcl[id] }; }
+            const row = drawn.find(d => d[0] === id);
+            let x, y, fd;
+            if (row) { x = row[1]; y = row[2]; fd = row[3]; }
+            else if (cs.hide === id && cs.a >= 0.999) { x = cs.x; y = cs.y; fd = 1; T.byChaser++; }
+            else { if (reused) T.reusedBad++; if (T.bad.length < 6 || (reused && T.reusedBad === 1)) T.bad.push(`car ${id} (stage ${st + 4}${reused ? ` — the LIT id of stage ${K.cst + 4}'s chase` : ''}) ${(u / 1024).toFixed(1)} m along at tick ${K.t}: NOT DRAWN`); continue; }
+            const off = Math.hypot(P.x / 1024 - x, P.y / 1024 - y);
+            if (fd < 1 || off > 1.6) { if (T.bad.length < 6) T.bad.push(`car ${id} ${(u / 1024).toFixed(1)} m along at tick ${K.t}: fade ${fd.toFixed(3)}, ${off.toFixed(2)} m off`); }
+          }
+        }
+        if (T.shot) return T;
+      }
+      T.done = 1;
+      return T;
+    }, shots);
+    if (r.done || !r.shot) break;
+    shots++;
+    if (OUT) { await t.p.screenshot({ path: `${OUT}/seen-${look}-reused-${r.shot.tick}.png` }); console.log(`     (the frame: car ${r.shot.id} of stage ${r.shot.st + 4} — the chase's id, the slot reused — ${r.shot.u.toFixed(1)} m ahead in lane ${r.shot.lane} at tick ${r.shot.tick} → seen-${look}-reused-${r.shot.tick}.png)`); }
+    }
+    ok(r.chases >= 1 && r.reused > 30, `THE INVISIBLE CAR (${look}): v11's hidden id met — car ${r.lit} of a later stage in the chase's reused slot, in your road ${r.reused} frames (stage ${r.metStage + 4}; ${r.chases} chases)`);
+    ok(r.frames > 1000 && r.cars > 300 && !r.bad.length, `THE INVISIBLE CAR (${look}): EVERY CAR YOU CAN HIT IS DRAWN — ${r.frames} frames, ${r.cars} hittable-car checks (${r.byChaser} the lit cop under the chaser · ${r.reused} the REUSED id, ${r.reusedBad} of them not drawn), every one whole + where the engine has it${r.bad.length ? ` — ${r.bad.join(' · ')}` : ''}`);
     await t.close();
   }
 }

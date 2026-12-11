@@ -14,8 +14,8 @@
 //   loadTraffic() · boxTraffic() · createTraffic(scene) → { frame(C, D, night), prime(on), info(), dispose() }
 import * as THREE from 'three';
 import { parseGlb } from '../jaywalk/models.js';
-import { FP, DS, RING, KINDS, A16, CAR_FAR } from './tuning.js';
-import { TRAFFIC_SLOTS, TRAFFIC_MAX } from './traffic.js';
+import { KINDS, DS } from './tuning.js';
+import { pickCars, PER_KIND, ROW, ROWS_MAX, CH_N } from './carsee.js';
 import { ranged } from './ranges.js';
 
 const DIR = new URL('../../../assets/jaywalk/variety/', import.meta.url);
@@ -30,24 +30,23 @@ const RED = new THREE.Color(1, 0.08, 0.1), BLUE = new THREE.Color(0.15, 0.35, 1)
  *  each colour on the deck round him; reduced motion = both steady. A ghost's chaser (THE MATCH): its bar only, faint */
 export const CHASER_BAR = Object.freeze({ hz: 2.6, size: 4.6, k: 5, day: 2.4, spill: 13, spillK: 0.8, ghost: 0.45, back: 9 });
 /** 7B — the chase record the view writes a frame (CH — ONE Float64Array): [0] the chaser's alpha (0 none) · [1] x · [2] y (m, the engine's
- *  axes) · [3] his heading (rad, the engine's) · [4] the bar's strength · [5] the lit pattern car (hidden: he IS the chaser now — −1 none) ·
- *  [6 … 9] each slot's CHASE COP j (drawn as the cop car whatever it was laid as — −1 none) · [10] the ghosts' chasers · [11 …] x, y, h, a each */
-export const CH_N = 11 + 7 * 4;
-const RAD_A = Math.PI * 2 / A16, MASK = RING - 1;
+ *  axes) · [3] his heading (rad, the engine's) · [4] the bar's strength · [5] the lit pattern car (he IS the chaser now — −1 none) ·
+ *  [6 … 9] each slot's CHASE COP j (drawn as the cop car whatever it was laid as — −1 none) · [10] the ghosts' chasers · [11 …] x, y, h, a each
+ *  · [CH_STAGE] the lit car's STAGE (THE INVISIBLE CAR HOTFIX: its id is a slot's — reused every 4 stages; carsee.js hides only HIS stage's car,
+ *  and only while the chaser covers it or it is out of reach) */
+export { CH_N };
 /** the DRAWN car = its box + this much a side (m) / an end (m) — tuning.js#KINDS is the box, a touch inside the model */
 const PAD_W = 0.1, PAD_L = 0.15;
-/** how many of a kind can be on screen at once (a stage holds ≤ TRAFFIC_MAX; the view shows ~a dozen) */
-const PER_KIND = 24, LAMPS_PER = 7, LAMP_MAX = PER_KIND * 5 * LAMPS_PER;
-/** the cars drawn: from this far behind your car to this far ahead (m) */
-const VIEW_BACK = 45, VIEW_AHEAD = 170;
+/** the lamps a car (PER_KIND — how many of a kind at once — + WHICH cars, where, how solid: carsee.js, THE INVISIBLE CAR HOTFIX) */
+const LAMPS_PER = 7, LAMP_MAX = PER_KIND * 5 * LAMPS_PER;
 /** THE FADE: over the first metres past the bridge a car comes onto, the last before its exit. P6B — v8 (THE SEE LINE, `T.line`): NO fade
  *  past the bridge — a car is on this run's road only once it came on beyond THE SEE LINE (72 m from your nose), so it is never drawn near you
  *  on its first frame: it comes in with the FAR FADE alone, out at the far end of the road (the dithered see-through car near you is gone) */
-const FADE_IN = 22, FADE_OUT = 16;
+//  (the numbers + THE RULE — never a fade inside the hittable zone: carsee.js)
 /** P6 — FAR FADE (FAIR TRAFFIC — the players: "semis spawn directly on top of me"): a car fades in from FAR UP THE ROAD — invisible from
  *  FAR_IN metres ahead of your car (along the road), whole by FAR_IN − FAR_D — never a pop close by. Whole before THE REACTION RULE's SEE
  *  (tuning.js#TRAFFIC.seeCm, 46 m): sideways-lab.mjs --only=fair measures the first-seen distance a stage on the phone */
-export const FAR_IN = CAR_FAR[0], FAR_D = CAR_FAR[1];   // (P6B: the numbers live in tuning.js#CAR_FAR — THE SEE LINE is proven against them in Node)
+//  (P6B: the numbers live in tuning.js#CAR_FAR — THE SEE LINE is proven against them in Node; carsee.js reads them)
 /** DAY: the pastels (a fill car's own from its id) — the cop car + the semi keep their own colours (their models carry no paint) */
 const PASTELS = [0xf4a7b9, 0x9fd3f2, 0xb7e4c7, 0xfde2a4, 0xcdb9f2, 0xf8c49e, 0xe9eaf0, 0xa8e0dc];
 /** NIGHT: the body's paint a touch deeper, and SELF-LIT (`EMIT` of its own colour — the deck's neon is everywhere: an unlit car vanished into it) */
@@ -144,7 +143,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   const LP = geos.map(g => { const b = g.boundingBox; return { hx: (b.max.x - b.min.x) * 0.32, hy: Math.min(1.1, (b.max.y - b.min.y) * 0.42), zf: b.max.z, zr: b.min.z, w: b.max.x - b.min.x, top: b.max.y + 0.06 }; });
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), SL = new THREE.Vector3(), COL = new THREE.Color();
   /** P6 — THE FAIR TEST's eyes (sideways-lab.mjs --only=fair): every car drawn the last frame — its id, x, y (m), fade, metres ahead of you */
-  const DRW = new Float64Array(PER_KIND * 5 * 5);
+  const DRW = new Float64Array(PER_KIND * 5 * 5), PK = new Float64Array(ROWS_MAX * ROW), HIT = new Float64Array(3);
   let drwN = 0;
   const N = new Float64Array(5);   // [0] cars drawn · [1] lamps drawn · [2] frames · [3] cars NEAR your car (−12 … +40 m: on a phone's screen)
   let primeOn = false;
@@ -167,61 +166,36 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
       let nl = 0, near = 0, kinds = 0;
       drwN = 0;
       if (C && C.tsK) {
-        const ft = D[X.ft], youA = D[X.idx] * DS, hitId = D[X.hid], hitAge = (ft - D[X.otick]) / 60, line = C.T && C.T.line ? 1 : 0;
+        const ft = D[X.ft];
+        HIT[0] = D[X.hid]; HIT[1] = (ft - D[X.otick]) / 60; HIT[2] = D[X.side];
         // THE COP CAR's bar: red, then blue — a soft pulse each (u: 0 … 2 over a second)
         const u = (D[X.t] * BAR_HZ) % 2, kR = reduced ? 0.6 : u < 1 ? Math.sin(Math.PI * u) : 0, kB = reduced ? 0.6 : u >= 1 ? Math.sin(Math.PI * (u - 1)) : 0;
-        for (let s = 0; s < TRAFFIC_SLOTS; s++) {
-          if (C.tsK[s] < 0) continue;
-          const A = C.tsA[s] * DS, E0 = C.tsE[s], V = C.tsV[s], T0 = C.tsT[s], L = C.tsL[s], base = s * TRAFFIC_MAX;
-          const cj = CH ? CH[6 + s] : -1;
-          for (let j = 0; j < C.tsN[s]; j++) {
-            let kind = C.tck[base + j];
-            if (kind < 0) continue;
-            if (CH && base + j === CH[5]) continue;   // (7B — the lit cop is the CHASER now: drawn by himself, behind you)
-            if (j === cj && kind !== 4) kind = 3;     // (7B — the stage's CHASE COP looks like the cop car before he lights up)
-            if (line && C.tlv[base + j] !== 1) continue;   // (P6B — THE SEE LINE: only the cars your own car saw come on far up the road)
-            const a = A + C.tco[base + j] + V * (ft - T0);
-            if (a < A || a > E0) continue;
-            const rel = (a - youA) / FP;
-            if (rel < -VIEW_BACK || rel > VIEW_AHEAD) continue;
-            const i = Math.floor(a / DS);
-            if (i + 1 >= C.n || i <= C.n - RING) continue;
-            if (counts[kind] >= PER_KIND) continue;
-            if (rel > -12 && rel < 40) { near++; kinds |= 1 << kind; }
-            const m = i & MASK, m1 = (i + 1) & MASK, f = (a - i * DS) / DS;
-            const h = (C.ph[m] + C.pc[m] * f) * RAD_A, sn = Math.sin(h), cs = Math.cos(h);
-            let lat = C.tcl[base + j] * L / FP, yaw = 0;
-            const id = base + j;
-            if (id === hitId && hitAge >= 0) {
-              // THE HIT: shoved away from you, a twist — easing out over a second
-              const side = D[X.side] < 0 ? -1 : 1, e = (1 - Math.exp(-hitAge * 9)) * Math.exp(-hitAge * 0.9);
-              lat -= side * 1.1 * e; yaw = side * 0.32 * e * Math.exp(-hitAge * 2);
+        // THE INVISIBLE CAR HOTFIX: WHICH cars, where, how solid = carsee.js (every car the engine can hit: drawn, whole, where it is)
+        const np = pickCars(C, ft, D[X.idx] * DS, CH, HIT, PK);
+        for (let r = 0; r < np; r++) {
+          const o = r * ROW, id = PK[o], kind = PK[o + 1], x = PK[o + 2], y = PK[o + 3], th = PK[o + 4], fd = PK[o + 5], rel = PK[o + 6];
+          if (rel > -12 && rel < 40) { near++; kinds |= 1 << kind; }
+          const n = counts[kind]++, mesh = meshes[kind];
+          P.set(x, 0, -y); E.set(0, th, 0); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
+          aFs[kind].array[n] = fd;
+          if (drwN < PER_KIND * 5) { const q = drwN++ * 5; DRW[q] = id; DRW[q + 1] = x; DRW[q + 2] = y; DRW[q + 3] = fd; DRW[q + 4] = rel; }
+          const hex = kind >= 3 ? 0xffffff : PASTELS[(id * 7 + kind * 3) % PASTELS.length];
+          COL.setHex(hex);
+          if (night) COL.multiplyScalar(NIGHT_K);
+          mesh.setColorAt(n, COL);
+          if (night && nl + LAMPS_PER <= LAMP_MAX && fd > 0.05) {
+            const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, k1 = fd;
+            for (let sd = -1; sd <= 1; sd += 2) {
+              lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, 1.25, 1.25, HEAD, 1.35 * k1);
+              lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zr, lp.hy, -y + rz * sd * lp.hx + fz * lp.zr, th, 1.1, 1.1, TAIL, 1.3 * k1);
             }
-            const x = (C.px[m] + (C.px[m1] - C.px[m]) * f) / FP + lat * cs, y = (C.py[m] + (C.py[m1] - C.py[m]) * f) / FP - lat * sn;
-            const th = Math.PI - h + yaw;
-            const n = counts[kind]++, mesh = meshes[kind];
-            P.set(x, 0, -y); E.set(0, th, 0); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
-            const into = line ? FADE_IN : (a - A) / FP, left = (E0 - a) / FP, fd = Math.max(0, Math.min(1, into / FADE_IN, left / FADE_OUT, (FAR_IN - rel) / FAR_D));
-            aFs[kind].array[n] = primeOn ? 1 : fd;
-            { const q = drwN++ * 5; DRW[q] = id; DRW[q + 1] = x; DRW[q + 2] = y; DRW[q + 3] = fd; DRW[q + 4] = rel; }
-            const hex = kind >= 3 ? 0xffffff : PASTELS[(id * 7 + kind * 3) % PASTELS.length];
-            COL.setHex(hex);
-            if (night) COL.multiplyScalar(NIGHT_K);
-            mesh.setColorAt(n, COL);
-            if (night && nl + LAMPS_PER <= LAMP_MAX && fd > 0.05) {
-              const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, k1 = fd;
-              for (let sd = -1; sd <= 1; sd += 2) {
-                lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, 1.25, 1.25, HEAD, 1.35 * k1);
-                lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zr, lp.hy, -y + rz * sd * lp.hx + fz * lp.zr, th, 1.1, 1.1, TAIL, 1.3 * k1);
-              }
-              lamp(nl++, x + fx * (lp.zf + 5), 0.06, -y + fz * (lp.zf + 5), th, lp.w * 1.35, 10, BEAM, 2);
-              if (kind === 3) {
-                // the light bar: red on its left, blue on its right, on the roof
-                const bx = rx * lp.w * 0.22, bz = rz * lp.w * 0.22;
-                const bf = lp.zf * BAR.fwd;
-                lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, BAR.size, BAR.size, RED, (BAR.base + BAR.k * kR) * k1);
-                lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, BAR.size, BAR.size, BLUE, (BAR.base + BAR.k * kB) * k1);
-              }
+            lamp(nl++, x + fx * (lp.zf + 5), 0.06, -y + fz * (lp.zf + 5), th, lp.w * 1.35, 10, BEAM, 2);
+            if (kind === 3) {
+              // the light bar: red on its left, blue on its right, on the roof
+              const bx = rx * lp.w * 0.22, bz = rz * lp.w * 0.22;
+              const bf = lp.zf * BAR.fwd;
+              lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, BAR.size, BAR.size, RED, (BAR.base + BAR.k * kR) * k1);
+              lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, BAR.size, BAR.size, BLUE, (BAR.base + BAR.k * kB) * k1);
             }
           }
         }

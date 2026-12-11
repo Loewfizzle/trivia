@@ -38,6 +38,7 @@
 import * as THREE from 'three';
 import { MASK, ensure, JUMP_RAMP, JUMP_GAP, laneCallAt } from './course.js';
 import { createTraffic, HUD_GLSL, hudUniforms, CH_N } from './cars.js';
+import { poseOf, HIT_BACK, CH_STAGE } from './carsee.js';
 import { chaseCop, TRAFFIC_MAX } from './traffic.js';
 import { FP, A16, DS, JUMP, RING, CHASE as COP_CHASE } from './tuning.js';
 import { SKY, SKY_W, SKY_H, CLOUD_ATLAS } from './sky-data.js';
@@ -1145,16 +1146,13 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // peel's side · [9] the out's time (BUSTED) · [10] the lit car's id · [11] the candidates' last look) · YOUR PATH (PR: x, y, h, s a frame —
   // the ring; PRN: [0] points · [1] the head · [2] s) · a scratch pose (CP)
   const CHR = new Float64Array(CH_N), CHS = new Float64Array(14), PR = new Float64Array(CHASER.path * 4), PRN = new Float64Array(3), CP = new Float64Array(3), CCK = new Int32Array(4).fill(-1);
-  CHR[5] = -1; CHR[6] = CHR[7] = CHR[8] = CHR[9] = -1; CHS[7] = -1; CHS[9] = -1;
+  CHR[5] = -1; CHR[CH_STAGE] = -1; CHR[6] = CHR[7] = CHR[8] = CHR[9] = -1; CHS[7] = -1; CHS[9] = -1;
+  const LP4 = new Float64Array(4);
   const GCOP = new Float64Array(7);
   /** a pattern car's place at a fractional tick (floats — the picture's: cars.js's own sums) → CP [x, y, h] (m, rad — the engine's axes) */
   function copAt(Cc, id, ft) {
-    const s = Math.floor(id / TRAFFIC_MAX), j = id - s * TRAFFIC_MAX;
-    if (s < 0 || s > 3 || Cc.tsK[s] < 0) return false;
-    const a = Cc.tsA[s] * DS + Cc.tco[s * TRAFFIC_MAX + j] + Cc.tsV[s] * (ft - Cc.tsT[s]), i = Math.floor(a / DS);
-    if (i + 1 >= Cc.n || i <= Cc.n - RING) return false;
-    const m = i & MASK, m1 = (i + 1) & MASK, f = (a - i * DS) / DS, h = (Cc.ph[m] + Cc.pc[m] * f) * RAD_A, lat = Cc.tcl[s * TRAFFIC_MAX + j] * Cc.tsL[s] / FP;
-    CP[0] = (Cc.px[m] + (Cc.px[m1] - Cc.px[m]) * f) / FP + lat * Math.cos(h); CP[1] = (Cc.py[m] + (Cc.py[m1] - Cc.py[m]) * f) / FP - lat * Math.sin(h); CP[2] = h;
+    if (!poseOf(Cc, id, ft, LP4)) return false;   // (THE INVISIBLE CAR HOTFIX: carsee.js#poseOf — the SAME place the cars draw a pattern car at)
+    CP[0] = LP4[0]; CP[1] = LP4[1]; CP[2] = LP4[2];
     return true;
   }
   /** YOUR PATH `back` metres behind its head → CP (eased between two points; the oldest kept point when it is shorter) */
@@ -1170,7 +1168,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   /** ONE FRAME of THE CHASER: the path grows, the chase's moments are seen, his place + light written into CHR (nothing allocated) */
   function chaserFrame(Cc, d, now, dt) {
     const run = d[DRAWN.run];
-    if (run === 0 || !Cc) { CHR[0] = 0; CHR[5] = -1; CHS[2] = 0; CHS[7] = -1; CHS[9] = -1; PRN[0] = 0; PRN[2] = 0; CHR[10] = 0; CCK.fill(-1); CHR[6] = CHR[7] = CHR[8] = CHR[9] = -1; ghostCops(); return; }
+    if (run === 0 || !Cc) { CHR[0] = 0; CHR[5] = -1; CHR[CH_STAGE] = -1; CHS[2] = 0; CHS[7] = -1; CHS[9] = -1; PRN[0] = 0; PRN[2] = 0; CHR[10] = 0; CCK.fill(-1); CHR[6] = CHR[7] = CHR[8] = CHR[9] = -1; ghostCops(); return; }
     // YOUR PATH (while you drive)
     if (run === 1) {
       const N = CHASER.path, x = d[DRAWN.x], y = d[DRAWN.y];
@@ -1185,10 +1183,12 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     // a chase lights up: he comes off the lit car's own place
     if (run === 1 && d[DRAWN.chn] > CHS[2]) {
       CHS[2] = d[DRAWN.chn]; CHS[3] = now; CHS[7] = -1; CHS[9] = -1; CHS[10] = d[DRAWN.cid]; CHS[0] = d[DRAWN.ces];
+      { const ls = Math.floor(CHS[10] / TRAFFIC_MAX); CHR[CH_STAGE] = ls >= 0 && ls < 4 ? Cc.tsK[ls] : -1; }   // (THE INVISIBLE CAR HOTFIX: HIS stage — the id is a slot's, reused every 4 stages)
       if (copAt(Cc, CHS[10], d[DRAWN.ft])) { CHS[4] = CP[0]; CHS[5] = CP[1]; CHS[6] = CP[2]; } else { CHS[4] = d[DRAWN.x]; CHS[5] = d[DRAWN.y]; CHS[6] = d[DRAWN.v]; }
       CHS[1] = CHASER.near + CHASER.far * Math.min(1, d[DRAWN.cg] / COP_CHASE.gapMax); CHS[12] = 0;
     }
-    CHR[5] = CHS[2] > 0 ? CHS[10] : -1;
+    // THE INVISIBLE CAR HOTFIX: the lit car is hidden (he IS the chaser) only while his slot still holds HIS stage — carsee.js checks it again
+    { const ls = Math.floor(CHS[10] / TRAFFIC_MAX); CHR[5] = CHS[2] > 0 && ls >= 0 && ls < 4 && Cc.tsK[ls] >= 0 && Cc.tsK[ls] === CHR[CH_STAGE] ? CHS[10] : -1; }
     if (CHS[2] <= 0) { CHR[0] = 0; ghostCops(); return; }
     // ESCAPED (the bridge) · BUSTED (the out)
     if (d[DRAWN.ch] !== 1 && CHS[7] < 0 && CHS[9] < 0) {
@@ -1213,6 +1213,11 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     pathAt(dd);
     let x = CP[0], y = CP[1], h = CP[2];
     if (side) { x += Math.cos(h) * side; y -= Math.sin(h) * side; }
+    // THE INVISIBLE CAR HOTFIX — THE HOLD: while the lit pattern car can still be hit (within HIT_BACK behind you), he is drawn ON IT, whole —
+    // the light-up's blend onto your line starts from there once it is out of reach (carsee.js: a car the engine can hit is drawn where it is)
+    if (CHR[5] >= 0 && CHS[9] < 0 && CHS[7] < 0 && copAt(Cc, CHR[5], d[DRAWN.ft]) && (LP4[3] - d[DRAWN.idx] * DS) / FP >= -HIT_BACK) {
+      CHS[3] = now; CHS[4] = CP[0]; CHS[5] = CP[1]; CHS[6] = CP[2]; a = 1;
+    }
     // (the light-up: from the lit car's place onto your line)
     const b = Math.min(1, (now - CHS[3]) / CHASER.blend);
     if (b < 1) { const k = b * b * (3 - 2 * b); x = CHS[4] + (x - CHS[4]) * k; y = CHS[5] + (y - CHS[5]) * k; h = CHS[6] + (h - CHS[6]) * k; }
