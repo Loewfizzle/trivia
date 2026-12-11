@@ -11,7 +11,7 @@
 //   settle  → `today` / THE DAY'S CLOSE: an open try that can't come back is CLOSED + scored (force: the day is over — whatever its state)
 // Every closed try's replay record joins KEEP CRASHED RUNS (swrun/ — api/_lib/swrun.js) + THE SIGNATURE's log (swsig/ — logged only).
 import { ref, val } from './fb.js';
-import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
+import { dailySeed, testingEnv } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { streakDay } from '../../js/core/streak.js';
 import { bestView } from '../../js/core/daily-best.js';
 import { swTooPerfect, swHoldWhy } from '../../js/core/match-report.js';
@@ -48,7 +48,10 @@ async function closeNode(day, tr, now, why) {
 async function scoreOf(day, tr) {
   const [{ seed }, node] = await Promise.all([swDay(day), val(proofPath(day, tr.u, tr.i))]);
   const { r, v } = judgeTry({ seed, tr, node });
-  return { r: !r.bad && swTooPerfect(r) ? { ...r, hh: 1, hw: swHoldWhy(r).slice(0, 80) } : r, v, seed };
+  // (the /api test's own line — SW_HOLD_TEST, honoured ONLY under DAILY_TEST off Vercel (dailies.js#testingEnv): no bot drives 600 corners)
+  const line = testingEnv() && Number(process.env.SW_HOLD_TEST) > 0 ? Number(process.env.SW_HOLD_TEST) : 0;
+  const held = !r.bad && (line ? r.c >= line : swTooPerfect(r));
+  return { r: held ? { ...r, hh: 1, hw: swHoldWhy(r).slice(0, 80) } : r, v, seed };
 }
 /** KEEP CRASHED RUNS + THE SIGNATURE (logged only) for a closed try — best effort, never the count */
 async function keepRun({ pid, day, tr, v, seed, now }) {
