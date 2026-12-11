@@ -10,6 +10,7 @@ import { onTime, goOf } from '../../js/core/proof.js';
 import { SW_PLAYED, swPlayed, seedOf } from '../../js/games/sideways/logic.js';
 import { signatureOf, SIG } from '../../js/games/sideways/signature.js';
 import { RULE_SETS, MATCH_CAP_TICKS } from '../../js/games/sideways/tuning.js';
+import { runRecord } from './swrun-pure.js';
 
 /**
  * THE SWITCH (the owner — COUNTING STAYS OFF UNTIL GO-LIVE; FREEFALL F4A's switch is the pattern): ONE server-side flag. OFF → /api/report
@@ -35,9 +36,11 @@ export const serverRow = v => (v && v.ok
  * (never the room's game.results — the host wrote those; never a phone's claim). `sv` marks it. → { game, v }
  */
 export function sidewaysSolo({ code, matchId, uid, node }) {
-  const v = verifyRun({ code, matchId, node });
-  const sig = v.ok ? sigOf(seedOf(String(code), String(matchId), Number(node.go)), v, 0) : null;
-  return { game: { id: 'sideways', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: serverRow(v) } }, v, sig: sig ? { [uid]: sig } : null };
+  const v = verifyRun({ code, matchId, node }), go = node ? Number(node.go) : 0, seed = go ? seedOf(String(code), String(matchId), go) : '';
+  const sig = v.ok ? sigOf(seed, v, 0) : null;
+  // (v12 — KEEP CRASHED RUNS: the run's replay record — its GO + seed + rule set + log + result — kept 7 days server-side: api/_lib/swrun.js)
+  const runs = { [uid]: runRecord({ code, matchId, go, seed, v, solo: 1 }) };
+  return { game: { id: 'sideways', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: serverRow(v) } }, v, sig: sig ? { [uid]: sig } : null, runs };
 }
 /**
  * FIX A — THE SCRIPT'S SIGNATURE (the review's M1 (b); the owner, Dec 9: LOGGED for a week, NO hold): a judged run of SIG.from+ corners →
@@ -63,19 +66,20 @@ export function sidewaysMatch({ code, matchId, uids, nodes }) {
   const S = matchStart(String(code), String(matchId), nodes), ids = (uids || []).filter(u => typeof u === 'string');
   if (!S || ids.length < 2) return { game: null, why: S ? 'players' : 'no go' };
   if (!ids.some(u => onTime(nodes[u], S.g0) && nodes[u].c != null)) return { game: null, why: 'no moves' };
-  const results = {}, participants = {}, logs = {}, sig = {};
+  const results = {}, participants = {}, logs = {}, sig = {}, runs = {};
   for (const u of ids) {
     participants[u] = true;
     const node = nodes && nodes[u];
     if (!onTime(node, S.g0)) { results[u] = { c: 0, p: 0, t: 0, w: '', e: -1, bad: goOf(node) ? 'late go' : 'no go' }; continue; }
     const v = judgeMatch({ seed: S.seed, node, playAt: S.playAt, rules: S.rs });
     results[u] = matchRow(v);
+    runs[u] = runRecord({ code, matchId, go: Number(node.go), seed: S.seed, v, solo: 0 });   // (v12 — KEEP CRASHED RUNS: the match's seed = THE FIRST GO's)
     if (v.ok) { logs[u] = v.ev; const g = sigOf(S.seed, v, MATCH_CAP_TICKS); if (g) sig[u] = g; }
   }
   for (const [a, b, d] of copyPairs(logs)) { const late = laterOf(nodes[a], nodes[b], logs[a], logs[b], d) === 'a' ? a : b; results[late] = { c: 0, p: 0, t: 0, w: '', e: -1, bad: 'copy' }; }
   const played = Object.keys(results).filter(u => swPlayed(results[u]) || (results[u].bad && onTime(nodes[u], S.g0) && swPlayed(prefixRun(S, nodes[u]))));
   for (const u of Object.keys(sig)) if (results[u].bad) delete sig[u];   // (a copy is not measured: its log is someone else's)
-  return { game: { id: 'sideways', matchId, phase: 'final', mode: 'match', sv: 1, seed: S.seed, playAt: S.playAt, g0: S.g0, rs: S.rs, participants, settings: {}, results }, played, sig: Object.keys(sig).length ? sig : null };
+  return { game: { id: 'sideways', matchId, phase: 'final', mode: 'match', sv: 1, seed: S.seed, playAt: S.playAt, g0: S.g0, rs: S.rs, participants, settings: {}, results }, played, sig: Object.keys(sig).length ? sig : null, runs };
 }
 /** … its live runs (the report waits while any is — api/report.js) · Call the Winner's results (the held winner named by the server) */
 export const sidewaysLive = liveOf;

@@ -142,7 +142,7 @@ export const sidewaysCounts = async () => { if (emulated()) { const t = await va
 export const SWITCHED = Object.freeze(Object.assign(Object.create(null), {   // (no inherited key: 'constructor' is no game)
   highrise: Object.freeze({ counts: highriseCounts, board: 'highrise-solo', cards: Object.freeze([['above-the-clouds', 'clouds'], ['top-of-the-world', 'top']]) }),
   freefall: Object.freeze({ counts: freefallCounts, board: 'freefall-solo', cards: Object.freeze([['splashdown', 'harbor'], ['terminal-velocity', 'terminal'], ['rock-bottom', 'bottom']]) }),
-  sideways: Object.freeze({ counts: sidewaysCounts, board: 'sideways-v11', cards: Object.freeze([]) }),   // (SIDEWAYS P4A: no cards yet · P6: THE FRESH BOARD — v7 runs only)
+  sideways: Object.freeze({ counts: sidewaysCounts, board: 'sideways-v12', cards: Object.freeze([]) }),   // (SIDEWAYS P4A: no cards yet · P6: THE FRESH BOARD — v7 runs only)
 }));
 /** PURE — the WOULD-AWARD the phone is told while counting is OFF: the server's own judged row + what the counted path would have done.
  *  `row` = the server's result row { f, p, t, w, s, ft?, cut?, bad? } · `w` = stats.js#wouldApply's answer · `rec` = the board value */
@@ -248,13 +248,13 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   const proofTree = PG ? (await val(`rooms/${code}/${PG.node}/${matchId}`)) || {} : null;
   const goers = PG ? (g0 => goUids(proofTree).filter(u => onTime(proofTree[u], g0)))(firstGo(proofTree)) : [];
   const jwSolo = !!PG && named.length === 1 && named[0] === uid && Object.keys(night.p || {}).length <= 1 && goers.every(u => u === uid);
-  let jwGo = 0, judged = null, matchPlayed = null, matchGame = null, swSig = null;   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
+  let jwGo = 0, judged = null, matchPlayed = null, matchGame = null, swSig = null, swRuns = null;   // (swRuns — v12 KEEP CRASHED RUNS: every judged SIDEWAYS run's replay record — api/_lib/swrun.js)   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
   const jwGame = async () => {
     const node = await val(`rooms/${code}/${PG.node}/${matchId}/${uid}`);
     const J = PG.solo({ code, matchId, uid, node });
     jwGo = (node && Number(node.go)) || 0;
     judged = J.game.results[uid];
-    swSig = J.sig || null;
+    swSig = J.sig || null; swRuns = J.runs || null;
     if (!J.v.ok) console.warn(`${night.g} run refused`, `${code}_${matchId}`, J.v.why);
     else if (J.v.cut) console.warn(`${night.g} run cut`, `${code}_${matchId}`, J.v.cut.why, J.v.cut.tick);
     return J.game;
@@ -269,7 +269,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     const M = PG.match({ code, matchId, uids: all, nodes: proofTree });
     if (!M.game) throw new ApiError(409, 'unverifiable', `This match has no proof (${M.why}).`);
     jwGo = M.game.playAt;
-    judged = M.game.results[uid] || null; matchPlayed = new Set(M.played || []); matchGame = M.game; swSig = M.sig || null;
+    judged = M.game.results[uid] || null; matchPlayed = new Set(M.played || []); matchGame = M.game; swSig = M.sig || null; swRuns = M.runs || null;
     for (const [u, r] of Object.entries(M.game.results)) if (r.bad || r.cut) console.warn(`${night.g} match run`, `${code}_${matchId}`, u, r.bad || 'cut');
     return M.game;
   };
@@ -401,6 +401,8 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   // (LOBBY FIXES — ONE PROFILE, ONE SEAT: two seats of one profile in a match are credited ONCE — the WORSE placing, so a second
   //  device never farms a better one; the match's window goes with it — ONE ACCOUNT, ONE ROOM: progress.js#overlaps)
   dedupePids(ex.rows, pids);
+  // v12 — KEEP CRASHED RUNS: every judged SIDEWAYS run (counted, held, refused, would-count) keeps its replay record 7 days — a log, never the count
+  if (swRuns) await import('./_lib/swrun.js').then(K => K.recordRuns({ key, runs: swRuns, pidOf, now })).catch(e => console.warn('swrun', key, (e && e.message) || e));
   const win = { c: code, s: Math.min(jwGo || Infinity, (game && game.matchId === matchId && Number(game.go)) || night.at), e: night.at };   // (a JAYWALK run began at its GO)
   // HIGH RISE S4A — THE SWITCH, OFF (until go-live): the run was JUDGED — the proof node replayed, every check above passed — and NOTHING
   // is awarded: no claim on results/, no pstats, no profile, no board row, no card, no streak day (credit() is never reached). The answer

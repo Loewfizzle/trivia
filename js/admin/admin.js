@@ -107,6 +107,11 @@ function shell() {
       h('p.ad-dim', 'Every counted SIDEWAYS run of 40+ corners, measured against the look-ahead script (since Dec 9 — LOGGED ONLY, nothing is held on it). ACE-WANT = how often the thumb chose what the script wanted at that tick; ACE-AGREE = … on the exact tick the script would. The script itself: WANT 100 %, AGREE ~75 %. The bots with human hands: WANT 43 – 77 %, AGREE 7 – 28 %. FLAG = the review’s proposed line (AGREE ≥ 40 % or WANT ≥ 80 %, 60+ changes). After a week: decide whether to hold on it.'),
       h('div.ad-row', h('button.btn.btn-ghost.btn-sm.ad-btn', { type: 'button', onclick: swSigs }, 'Load signatures')),
       h('ol.ad-errs', { id: 'ad-swsig-l' }),
+      // SIDEWAYS v12 — KEEP CRASHED RUNS (api/_lib/swrun.js — read-only): every judged run's replay record, 7 days, each player's last 10
+      h('h3.ad-h3', 'SIDEWAYS RUNS'),
+      h('p.ad-dim', 'Every judged SIDEWAYS run (solo + room) of the last 7 days — each player’s last 10: its room, its start (GO), its rule set, its input log + the judge’s result. REPLAY runs it through the engine here (it must end where the judge said) and gives two links that play it on the lab — from 5 s before the crash, by NIGHT + by DAY.'),
+      h('div.ad-row', h('button.btn.btn-ghost.btn-sm.ad-btn', { type: 'button', onclick: swRuns }, 'Load runs')),
+      h('ol.ad-errs', { id: 'ad-swrun-l' }),
       // DAILY RUNS COUNT ON THE BOARDS (Dec 7) — THE RECOUNT (api/admin.js dailyRecount — owner only, audited): once, soon after the deploy
       h('h3.ad-h3', 'RECOUNT DAILY RUNS'),
       h('p.ad-dim', 'A daily try now counts on its game’s ALL-TIME board (DEEPEST RUN · FARTHEST RUN · TALLEST TOWER) with its average and its cards. This re-judges every FREEFALL, JAYWALK and HIGH RISE daily try whose proof is still stored (kept 7 days) and credits the ones that beat what’s there. A try whose proof is gone is skipped. Held tries wait for RELEASE. Never XP, the streak or any daily record. Running it again changes nothing.'),
@@ -784,6 +789,41 @@ async function swSigs() {
   box.replaceChildren(h('li.ad-dim', `THE LAST 7 DAYS: ${wk.runs} runs · ${wk.players} players · ${wk.flagged} FLAGGED · AGREE p50 ${pc(wk.a[0])} · p90 ${pc(wk.a[1])} · max ${pc(wk.a[2])} · WANT p50 ${pc(wk.w[0])} · p90 ${pc(wk.w[1])} · max ${pc(wk.w[2])}`),
     ...rows.map(x => h('li.ad-err', h('div.ad-err-top', h('b.ad-err-n', `${x.fl ? 'FLAG · ' : ''}${x.c} CORNERS`), h('button.ad-err-m', { type: 'button', title: 'Open the player', onclick: () => open(x.pid) }, x.nm)),
       h('div.ad-err-meta', h('span', day(x.at)), h('span', `${x.so ? 'SOLO' : 'MATCH'} · ${x.rs}`), h('span', `AGREE ${pc(x.a)} · WANT ${pc(x.w)} · ${x.n} changes`), h('span', `${x.p} perfects (${Math.round(x.p * 100 / Math.max(1, x.c))} %)`)))));
+}
+
+// SIDEWAYS v12 — KEEP CRASHED RUNS (api/admin.js 'swRuns' · 'swRun' — read-only): the list, then a row's REPLAY (the engine here + the lab links)
+const SW_OUT = { car: 'HIT A CAR', out: 'OFF THE ROAD', jump: 'MISSED THE JUMP', cop: 'BUSTED', '': 'STILL DRIVING' };
+async function swRuns() {
+  const box = document.getElementById('ad-swrun-l');
+  if (!box) return;
+  box.replaceChildren(h('li.ad-dim', 'Loading…'));
+  let g;
+  try { g = (await call('swRuns')).runs; } catch (e) { box.replaceChildren(h('li.ad-dim', `Couldn’t load: ${(e && e.message) || e}`)); return; }
+  const day = at => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).toUpperCase();
+  const kb = g.rows.length ? Math.round(g.rows.reduce((a, x) => a + x.b, 0) / g.rows.length) : 0;
+  box.replaceChildren(h('li.ad-dim', `${g.rows.length} runs kept (${g.keep.days} days · a player’s last ${g.keep.n}) · ≈ ${kb} bytes a run`),
+    ...g.rows.map(x => {
+      const out = h('div.ad-err-meta');
+      const rep = h('button.btn.btn-ghost.btn-sm.ad-btn', { type: 'button', onclick: () => swReplay(x, out) }, 'REPLAY');
+      return h('li.ad-err', h('div.ad-err-top', h('b.ad-err-n', x.bad ? `REFUSED (${x.bad})` : `${x.c} CORNERS · ${SW_OUT[x.w] || x.w}`), h('button.ad-err-m', { type: 'button', title: 'Open the player', onclick: () => open(x.pid) }, x.nm)),
+        h('div.ad-err-meta', h('span', day(x.at)), h('span', `${x.so ? 'SOLO' : 'ROOM'} ${x.cd} · ${x.rs}`), h('span', `${x.ev} input changes · ${x.b} bytes`), rep), out);
+    }));
+}
+async function swReplay(x, out) {
+  out.replaceChildren(h('span', 'Replaying…'));
+  try {
+    const r = (await call('swRun', { pid: x.pid, key: x.key })).run;
+    if (!r) { out.replaceChildren(h('span', 'Gone (older than 7 days).')); return; }
+    const [E, TU, L] = await Promise.all([import('../games/sideways/engine.js'), import('../games/sideways/tuning.js'), import('../games/sideways/runlink.js')]);
+    const T = TU.RULE_SETS[r.rs], ev = L.decodeLog(r.l || ''), sd = /^\d{1,9}$/.test(r.sd) ? Number(r.sd) : r.sd;
+    if (!T || !ev) { out.replaceChildren(h('span', `Can’t replay (rule set ${r.rs || '—'}${ev ? '' : ', no log'}).`)); return; }
+    const v = E.replay(sd, ev, T, undefined, r.so ? 0 : TU.MATCH_CAP_TICKS);
+    const same = v.ok && v.corners === r.c && (r.t < 0 || v.outTick === r.t);
+    const why = v.why === 1 ? 'HIT A CAR' : v.why === 2 ? 'MISSED THE JUMP' : v.why === 3 ? 'BUSTED' : v.outTick > 0 ? 'OFF THE ROAD' : 'still driving';
+    const link = look => h('a', { href: L.labLink({ sd: r.sd, rs: r.rs, log: r.l, out: v.outTick, look }), target: '_blank', rel: 'noopener' }, look === 'day' ? 'PLAY IT · DAY' : 'PLAY IT · NIGHT');
+    out.replaceChildren(h('span', v.ok ? `THE ENGINE: ${v.corners} corners · ${why} at ${(v.outTick / 60).toFixed(1)} s · ${v.chases | 0} chases (${v.escapes | 0} escaped, ${v.wrecks | 0} wrecked) — ${same ? '= the judge ✓' : `≠ the judge (${r.c} corners, out ${r.t})`}` : `the engine refused it (${v.why})`),
+      h('span', 'GO ', new Date(r.go).toISOString().replace('T', ' ').slice(0, 19), ' UTC'), link('night'), link('day'));
+  } catch (e) { out.replaceChildren(h('span', `Couldn’t replay: ${(e && e.message) || e}`)); }
 }
 
 // FREEFALL GO-LIVE — HELD RUNS (api/admin.js heldList / heldRelease / heldReject — audited)

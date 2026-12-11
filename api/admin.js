@@ -12,6 +12,7 @@
 //   hide { pid, on }               → hides the player from (or returns them to) every global board
 //   audit { limit? }               → { log: [...] } newest first
 //   swSig                          → SIDEWAYS FIX A: THE SCRIPT'S SIGNATURE log (api/_lib/swsig.js — read-only, no audit line): { sig: { rows, week } }
+//   swRuns · swRun { pid, key }    → SIDEWAYS v12: KEEP CRASHED RUNS (api/_lib/swrun.js — read-only, no audit line): { runs: { rows, keep } } · { run }
 //   stats { fresh? }               → STATS (js/core/insights.js#summarize): live rooms, games, players, busiest times
 //   errors                         → { errors: [...] } errors from players' phones (api/log.js), newest first
 //   clearErrors { sig? | sigs? }   → removes one error (sig), a GROUP (sigs — THE SPEED PASS: /admin's grouped logs) or all of them
@@ -529,6 +530,9 @@ export async function adminAction(uid, body, now = Date.now()) {
     case 'heldList': { const { heldList } = await import('./_lib/held.js'); return { held: await heldList() }; }
     // SIDEWAYS FIX A — THE SCRIPT'S SIGNATURE (a week's log, never a hold — api/_lib/swsig.js): read-only
     case 'swSig': { const { sigList } = await import('./_lib/swsig.js'); return { sig: await sigList(now) }; }
+    // SIDEWAYS v12 — KEEP CRASHED RUNS (api/_lib/swrun.js): every judged run's replay record, 7 days — the list (no logs) · ONE record (its log: REPLAY)
+    case 'swRuns': { const { runList } = await import('./_lib/swrun.js'); return { runs: await runList(now) }; }
+    case 'swRun': { const { runGet } = await import('./_lib/swrun.js'); return { run: await runGet(body.pid, body.key) }; }
     case 'heldRelease': case 'heldReject': {
       const H = await import('./_lib/held.js'), r = body.action === 'heldRelease' ? await H.heldRelease(String(body.id || ''), now) : await H.heldReject(String(body.id || ''), now);
       await audit(me, body.action, r.pid, { b: String(r.id).slice(0, 120), ...(r.day ? { n: `${r.day.day} · ${r.day.first ? 'the day counts now' : 'the day already counted'}` } : {}) });

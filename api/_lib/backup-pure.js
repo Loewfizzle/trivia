@@ -12,6 +12,7 @@ export const DURABLE = Object.freeze(['profiles', 'pstats', 'uids', 'seats', 'pr
 export const LIVE = Object.freeze(['rooms', 'hush', 'chats', 'fleets', 'glsonar', 'spy', 'hsbet', 'rrp', 'rrsec', 'seal', 'hole', 'hrec', 'rl', 'here', 'wx',
   'pkch', 'shr', 'shrx', 'shrp', 'testAdmins', 'testReportAll', 'testHoldemGate', 'testHostTrustOff',
   'seen',   // (CITY I — SECOND ACCOUNTS: hashed addresses, 14 days — LIVE, never DURABLE with addresses)
+  'swrun',   // (SIDEWAYS v12 — KEEP CRASHED RUNS: a 7-day replay log — api/_lib/swrun.js; never restored)
   'lo']);   // (LIGHTS OUT P1: a match's lockstep tree — the input log; the lab's only, nothing durable is built on it yet)
 /** left out ON PURPOSE — THE DAILY SECRET + THE FROZEN SCHEDULE (future answers): only in the database (tests/daily-secrets.test.mjs) */
 export const SECRET = Object.freeze(['dsecret', 'dsched']);

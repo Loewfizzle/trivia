@@ -44,11 +44,12 @@ function jrOf(K, C) {
 /** … the drawn record's jump fields from a car (the run's, a watched rival's, the share card's) */
 function jumpD(D, K, C, a) { D[DRAWN.ju] = juOf(K, a); D[DRAWN.jr] = jrOf(K, C); D[DRAWN.jn] = K.jn; D[DRAWN.jt] = K.jt; D[DRAWN.jl] = K.jl; D[DRAWN.why] = K.why; chaseD(D, K); }
 /** 7B — THE COP CHASE in the drawn record (the view's chaser, the fire's events, the sound's siren, the HUD's glow) */
-function chaseD(D, K) { D[DRAWN.ch] = K.ch; D[DRAWN.cg] = K.cg; D[DRAWN.cid] = K.cid; D[DRAWN.ct0] = K.ct0; D[DRAWN.cte] = K.cte; D[DRAWN.ces] = K.ces; D[DRAWN.chn] = K.chn; }
+function chaseD(D, K) { D[DRAWN.ch] = K.ch; D[DRAWN.cg] = K.cg; D[DRAWN.cid] = K.cid; D[DRAWN.ct0] = K.ct0; D[DRAWN.cte] = K.cte; D[DRAWN.ces] = K.ces; D[DRAWN.chn] = K.chn; D[DRAWN.cwn] = K.cwn; D[DRAWN.cwid] = K.cwid; D[DRAWN.cwt] = K.cwt; }
 import { CRASH, crashScale } from './fx.js';
 import { musicFor, HEARD, gearTake, gearVol } from './sounds.js';
 import { uploadMeter, uploadLine } from './ranges.js';
 import { endWords, causeOf } from './logic.js';
+import { playOf } from './runlink.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { currentLook, resolveLook, sunUpNow, LOOK_EVENT } from '../kit/look.js';
 import { createTiers } from '../kit/tiers.js';
@@ -84,8 +85,12 @@ export function createStage(root, o = {}) {
   // 7A — `?from=` on the TEST PAGE too (never a clocked run — nothing counts there): straight to the jumps (`?from=3` = stage 4, its first stage a jump stage)
   if (!CLOCKED && !LAB) { const f = int('from', -1); if (f >= 0 && f <= 40) over.from = f; }
   const T = tuneOf(over);
-  const fixedSeed = !CLOCKED && q.get('seed') != null && /^\d{1,9}$/.test(q.get('seed'));
-  let seed = fixedSeed ? Number(q.get('seed')) : 1 + Math.floor(Math.random() * 99999);   // (the page picks a road — never the engine; the cartridge's comes from its GO)
+  /** v12 — KEEP CRASHED RUNS: THE PLAYBACK (THE LAB only — /admin's REPLAY links): a kept run's own seed (`?sd=`), rule set (`?rs=`) + input log
+   *  (`?rlog=` — runlink.js) drive the car, exactly as the judge replayed it; `?at=` = the tick the picture starts at (the engine runs there
+   *  first, unseen — 5 s before the crash) */
+  const PLAY = LAB ? playOf(q, RULE_SETS) : null;
+  const fixedSeed = !!PLAY || (!CLOCKED && q.get('seed') != null && /^\d{1,9}$/.test(q.get('seed')));
+  let seed = PLAY ? PLAY.sd : fixedSeed ? Number(q.get('seed')) : 1 + Math.floor(Math.random() * 99999);   // (the page picks a road — never the engine; the cartridge's comes from its GO)
   const forcedLook = q.get('look') === 'day' || q.get('look') === 'night' ? q.get('look') : '';
   // (a ghost drives: the lab's `?bot=` · the cartridge's checks on a LOCAL emulator page only — screen.js#testBot; never the live site)
   const BOT_DICE = 1 + Math.floor(Math.random() * 999983);
@@ -96,7 +101,7 @@ export function createStage(root, o = {}) {
   const pinSoft = LAB && /^[0-2]$/.test(q.get('soft') || '') ? Number(q.get('soft')) : -1, GPU_OLD = LAB && q.get('gpu') === 'p3a', ROAD = q.get('road') === 'whole' || q.get('road') === 'static' ? q.get('road') : '';
   const GEAR = gearTake(q.get('gear')), CRASH_B = LAB && q.get('crash') === 'b', LAND_B = !CLOCKED && q.get('landing') === 'b';
   // (7B — THE COP CHASE's takes, the lab + the test page: `?whoop=b` the whoop's backup · `?sirenfade=1` the siren's fade at the bridge — the owner by ear)
-  const WHOOP_B = !CLOCKED && q.get('whoop') === 'b', SIREN_FADE = !CLOCKED && q.get('sirenfade') === '1';   // (7A — `?landing=b`: the touchdown's backup take — the lab + the test page)
+  const WHOOP_B = !CLOCKED && q.get('whoop') === 'b', SIREN_FADE = !CLOCKED && q.get('sirenfade') === '1', WRECK_B = !CLOCKED && q.get('wreck') === 'b';   // (v12 — `?wreck=b`: THE WRECK's backup take)   // (7A — `?landing=b`: the touchdown's backup take — the lab + the test page)
   // P4B — `?gearvol=` (the lab + the test page): GEAR UP's level by ear, a dB offset (−12 … +12) on the whole moment
   const GEAR_DB = q.get('gearvol') != null && Number.isFinite(Number(q.get('gearvol'))) ? Math.max(-12, Math.min(12, Number(q.get('gearvol')))) : 0, GEAR_GAIN = gearVol(GEAR_DB);
   const FPS = q.get('fps') === '2' ? 2 : q.get('fps') === '1' ? 1 : 0, BRK = FPS === 2, HUD0 = off('hud');
@@ -201,7 +206,7 @@ export function createStage(root, o = {}) {
   let shownSk = 0, shownSkL = 0, callL = 0, callK = 0;
   // P4B — THE MATCH: on/off · this page's clock at tick 0 (0 = not adopted) · a spectator (no run of my own) · the rule set's table ·
   // the rivals (ghosts.js — their cars on MY shared road) + their names / seats / paints · whom I watch (−1 none) · THE CAP reached
-  let MATCH = false, matchT0 = 0, spectate = false, T_RUN = null, capped = false, watchI = -1, watchCar = null;
+  let MATCH = false, matchT0 = 0, spectate = false, T_RUN = PLAY ? PLAY.T : null, capped = false, watchI = -1, watchCar = null;
   const RIVALS = [], SC = new Float64Array(3), MS3 = new Float64Array(2);
   // THE HERO FRAME's moment (P4A — the share card): [0] the tick of the run's DEEPEST DRIFT so far · [1] how deep (the nose against the way it moves, A16)
   // (the hero frame's moment: [0] its tick · [1] its slide · [2] its sample — FIX B — S11: kept only while its road is still in the course's ring)
@@ -332,12 +337,17 @@ export function createStage(root, o = {}) {
     return `SOUND: ${st.unlocked ? 'ON' : AE && AE.audioHushed() ? 'OFF (the site’s sound is off)' : 'waiting for the first tap'} · the site’s setting: ${row} · ${st.decoded} of ${st.of} sounds decoded · GEAR UP: ${GEAR}${GEAR === 'shift' ? ' (the upshift + the blow-off + THE BIG BANG — the default)' : ''} ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB} dB (?gearvol=) · the crash’s glass: ${CRASH_B ? 'sfx-crash (?crash=b)' : 'FREEFALL’s shatter'} · music: ${DM ? (() => { const m = DM.state(); return `${m.name}${MSET === 'b' ? ' (?music=b)' : ''} — ${m.playing ? `playing (${m.mode})` : m.decoded ? 'decoded' : m.fetched ? 'fetched' : 'loading'}`; })() : `${np ? np.id : 'none sounding'} (${musicFor(lookNow || 'night')[0]})`} · each event’s last play (the picture’s clock · times): ${evs}`;
   }
 
+  /** v12 — THE PLAYBACK's driver: the kept log's input at each tick, exactly as engine.js#replay reads it */
+  function playDriver(ev) {
+    let i = 0, cur = IN_NONE;
+    return { held(Rr) { if (i < ev.length && (ev[i] >> 2) === Rr.car.t + 1) cur = ev[i++] & 3; return cur; } };
+  }
   function begin() {
     letGo();   // (7A — a run starts with nothing held)
     resetRun(R, seed, T_RUN || T);
     capped = false; watchI = -1; watchCar = null;
     for (let i = 0; i < RIVALS.length; i++) { resetGhost(RIVALS[i].G, seed, T_RUN || T); stopWatch(RIVALS[i].G); }   // (each ghost on its OWN ring, laid from the match's seed)
-    bot = botName ? createBot(botName, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null;   // (P4C: a page's ghost plans LITE — the full plan is the sim's)   // (P4B: a string seed — the cartridge's, a match's — takes this page's own dice: two phones' test ghosts never drive alike)
+    bot = PLAY ? playDriver(PLAY.ev) : botName ? createBot(botName, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null;   // (P4C: a page's ghost plans LITE — the full plan is the sim's)   // (P4B: a string seed — the cartridge's, a match's — takes this page's own dice: two phones' test ghosts never drive alike)
     N[ACC] = 0; shown = -1; meter.runSpikes = 0; meter.pending = false; result = null; wentOut = null;
     stut.n = 0; stut.worst = 0; stut.js = 0; stut.frames = 0; cN.fill(0); kN.fill(0); kSum.fill(0); kMax.fill(0); pSum.fill(0);
     CK.fill(0); HT.fill(0); SH.fill(0); N[COUNT_END] = 0;
@@ -364,6 +374,8 @@ export function createStage(root, o = {}) {
     splitN = 0; shownPf = 0; shownGear = 0; HM.fill(-1);
     if (!HUD_GL) { splitEl.classList.remove('is-gone'); tallyEl.textContent = ''; delete pfEl.dataset.k; streakEl.textContent = ''; for (const c of callEls) delete c.dataset.k; }
     N[T0] = t0 > 0 ? t0 : performance.now(); CK[0] = 0;
+    // (v12 — THE PLAYBACK: the kept run is driven to `at` unseen, then the picture takes it from there — the fire + the sound adopt what was)
+    if (PLAY && PLAY.at > 0 && bot) { while (K.t < PLAY.at && K.st === ST_RUN) tick(R, bot.held(R)); CK[0] = K.t; if (view && view.fx && view.fx.adopt) view.fx.adopt(); }
     if (view) progs = view.programs();
     if (o.onRun) { try { o.onRun(R); } catch { /* the host's own business */ } }
     if (pinTier < 0 && !pinDpr) tiers.flush(performance.now());   // (a quality step that was waiting: made at the start line, never in the run)
@@ -758,7 +770,7 @@ export function createStage(root, o = {}) {
   /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
   const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls, jump: jumpEl, esc: escEl });
   /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
-  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, whoopB: WHOOP_B, sirenFade: SIREN_FADE, gearGain: GEAR_GAIN, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });   // (P5B: the game's own music has its own hands)
+  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, whoopB: WHOOP_B, wreckB: WRECK_B, sirenFade: SIREN_FADE, gearGain: GEAR_GAIN, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });   // (P5B: the game's own music has its own hands)
   const onLost = e => { e.preventDefault(); if (!lost) losses++; lost = true; if (!lostT && !rebuilding) lostT = setTimeout(rebuild, 1500); };
   const onBack = () => { clearTimeout(lostT); lostT = 0; rebuild(); };
   const watchGL = c => { c.addEventListener('webglcontextlost', onLost); c.addEventListener('webglcontextrestored', onBack); };
@@ -1149,7 +1161,7 @@ export function createStage(root, o = {}) {
     if (pendingW) { const w = pendingW; pendingW = ''; api.watch(w); }
     else if (!matchT0) { setState('ready'); hint.hidden = false; }
     fit();
-    if (botName && !MATCH) start();   // (a test ghost starts a SOLO run on its own; a match's run is the adopt's)
+    if ((botName || PLAY) && !MATCH) start();   // (a test ghost starts a SOLO run on its own; a match's run is the adopt's)
     raf = requestAnimationFrame(frame);
     return true;
   })();
