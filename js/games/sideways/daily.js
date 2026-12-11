@@ -68,12 +68,14 @@ export const tryNode = (tr, node) => ({ go: Number(tr && tr.go) || 0, rs: (tr &&
 
 /**
  * THE JUDGE OF A TRY (the server's score — never the phone's word): proof.js#judgeNode on the day's seed, the try's own rule set, its holds
- * (3 + THE ROOM WINS' 3). A refused log = no run (`bad`) — 0 corners. → { r: { c, p, s, k, w, d, g, m, h, cut?, bad? }, v (the judge's answer) }
+ * (3 + THE ROOM WINS' 3). A refused log = no run (`bad`) — 0 corners. → { r: { c, p, s, k, w, d, g, m, hn, ce, cut?, bad? }, v (the judge's answer) }
+ * (SIDEWAYS DAILY B: the holds the judge counted = `hn` — DAILY A wrote them as `h`, the try's OWN STAMPS' key: closeTry's merge overwrote the stamps,
+ * so a closed try re-judged (THE RECOUNT · rejudge) lost its ways back · `ce` = the cops escaped — the end card's + the share's stat line)
  */
 export function judgeTry({ seed, tr, node }) {
   const v = judgeNode({ seed: String(seed), node: tryNode(tr, node), holds: ALL_HOLDS });
-  if (!v.ok) return { r: { c: 0, p: 0, s: 0, k: 0, w: '', d: 0, g: 0, m: 0, h: 0, bad: String(v.why || 'refused').slice(0, 24) }, v };
-  return { r: { c: v.corners, p: v.perfects, s: swScore(v.corners, v.perfects), k: v.outTick, w: v.cause || '', d: v.distance, g: v.stage, m: v.moves, h: v.holds, ...(v.cut ? { cut: 1 } : {}) }, v };
+  if (!v.ok) return { r: { c: 0, p: 0, s: 0, k: 0, w: '', d: 0, g: 0, m: 0, hn: 0, ce: 0, bad: String(v.why || 'refused').slice(0, 24) }, v };
+  return { r: { c: v.corners, p: v.perfects, s: swScore(v.corners, v.perfects), k: v.outTick, w: v.cause || '', d: v.distance, g: v.stage, m: v.moves, hn: v.holds, ce: v.escapes | 0, ...(v.cut ? { cut: 1 } : {}) }, v };
 }
 
 /**
@@ -128,3 +130,21 @@ export function tryLive(tr, node, now) {
 }
 /** the server time a leg's tick 0 stands at (the phone's 3 · 2 · 1 counts to it): leg 0 = GO + START_LEAD_MS · leg k = stamp k + RESUME_LEAD_MS */
 export const legT0 = (tr, k = stampsOf(tr).length) => (k > 0 ? stampsOf(tr)[k - 1] + RESUME_LEAD_MS : Number(tr && tr.go) + START_LEAD_MS);
+
+// ---- SIDEWAYS DAILY B — THE END CARD's + THE HOW-TO's words (PURE — js/games/sideways/daily-run.js draws them; tests/sideways-daily-b.test.mjs)
+const cornersOf = c => `${c} ${c === 1 ? 'CORNER' : 'CORNERS'}`;
+/** THE HOW-TO's words (the owner's, Dec 11) */
+export const HOWTO = Object.freeze({ head: 'HOLD THE SIDE YOU TURN TO', small: 'LET GO TO STRAIGHTEN UP', ok: 'OK · DRIVE', clock: 'THE TRY STARTS WHEN YOU TAP OK' });
+/** ONE STAT LINE (the end card's — the share's own: daily-share.js#statLine; tests/sideways-daily-b.test.mjs keeps them in step): "14 PERFECT · 2 COPS ESCAPED" (a
+ *  try the cop caught: its cause line says BUSTED — the stat keeps the PERFECT alone) */
+export const statOf = ({ p = 0, ce = 0 } = {}) => { const P = `${Math.max(0, Math.floor(Number(p) || 0))} PERFECT`, E = Math.max(0, Math.floor(Number(ce) || 0)); return E > 0 ? `${P} · ${E} ${E === 1 ? 'COP' : 'COPS'} ESCAPED` : P; };
+/** YOUR BEST TODAY's line (PURE): this try against the day's closed tries before it → { text, gold } — a NEW DAILY BEST (the ticket's gold: an
+ *  all-time daily best set by this try) · NEW BEST TODAY (it beat an earlier try today) · else YOUR BEST TODAY · n */
+export function bestLine({ c = 0, i = 0, tries = [], dayC = null, newDaily = false } = {}) {
+  const before = (tries || []).filter(x => !x.open && Number(x.i) < i).map(x => Math.floor(Number(x.c) || 0));
+  const prev = before.length ? Math.max(...before) : null, day = dayC != null ? dayC : Math.max(c, prev == null ? 0 : prev);
+  if (newDaily && c >= day) return { text: `NEW DAILY BEST · ${cornersOf(c)}`, gold: true };   // (today-logic.js#NEW_BEST — the ticket's gold words)
+  if (prev != null && c > prev) return { text: `NEW BEST TODAY · ${cornersOf(c)}`, gold: true };
+  return { text: `YOUR BEST TODAY · ${cornersOf(day)}`, gold: false };
+}
+

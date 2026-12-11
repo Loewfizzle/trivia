@@ -194,7 +194,7 @@ export function thumbPeak(events) {
 
 /**
  * THE JUDGE OF ONE NODE (PURE — the host's podium AND the server's count): { seed, node, mirror } →
- *   { ok: true, corners, perfects, distance, stage, outTick, tick, hash, cause, holds, moves, thumb, cut? } | { ok: false, why }
+ *   { ok: true, corners, perfects, distance, stage, outTick, tick, hash, cause, escapes (SIDEWAYS DAILY B — the cops escaped), holds, moves, thumb, cut? } | { ok: false, why }
  * THE SERVER'S OWN REPLAY with THE SAME ENGINE the phone ran — the phone's `e` (its claim) is never read. Refused: no GO · a rule set
  * that is not this one ('rules') · more chunks than its clock allows · a hole / a bad chunk / a text that is not canonical ('chunks') · a
  * chunk's clock running back · a log AHEAD of the real clock · more holds than a solo run has · THE THUMB's SPEED ('thumb') · everything
@@ -236,7 +236,7 @@ export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = n
   const v = replay(seed, ev, RULE_SETS[rs], undefined, match ? MATCH_CAP_TICKS : 0);
   if (!v.ok) return { ok: false, why: v.why };
   const capped = v.st === ST_RUN, end = capped ? MATCH_CAP_TICKS : v.outTick;
-  const r = { ok: true, rules: rs, corners: v.corners, cornerTick: v.cornerTick, perfects: v.perfects, distance: v.distance, stage: v.stage, outTick: v.outTick, end, tick: v.cornerTick, hash: v.hash, cause: v.st === ST_OUT ? causeOf(v.why) : 'cap', streak: v.streak | 0, holds: holdTicks.length, moves: ev.length, thumb: thumbPeak(log), ev };   // (FIX A: `ev` on every run — THE COPYCAT's in a match, THE SIGNATURE's (signature.js) in both)
+  const r = { ok: true, rules: rs, corners: v.corners, cornerTick: v.cornerTick, perfects: v.perfects, distance: v.distance, stage: v.stage, outTick: v.outTick, end, tick: v.cornerTick, hash: v.hash, cause: v.st === ST_OUT ? causeOf(v.why) : 'cap', streak: v.streak | 0, escapes: v.escapes | 0, holds: holdTicks.length, moves: ev.length, thumb: thumbPeak(log), ev };   // (FIX A: `ev` on every run — THE COPYCAT's in a match, THE SIGNATURE's (signature.js) in both)
   return cut ? { ...r, cut } : r;
 }
 /** P4B — a MATCH's node: judged on THE FIRST GO's seed + clock — tick 0 = `playAt` (match.js#matchStart) for everyone, whatever the node's

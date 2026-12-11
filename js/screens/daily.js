@@ -239,6 +239,8 @@ function openScreen(tab0) {
   /** DFIX3 — THE PREMIUM TICKET: paper (the CC0 grain tile), a tear-off STUB (the art + the serial, a row of punched holes), the name + the hook
    *  / the result, and on the right PLAY · RESUME · the ADMITTED stamp (drawn, tilted — never the green check circle); a lift shadow under it, at
    *  night a neon edge + a foil sheen that drifts (transform only; held while scrolling / reduced motion) */
+  /** SIDEWAYS DAILY B — a CORNERS daily's last try: the number big, its unit in the label's quiet type ("LAST TRY · 63 CORNERS" ran under TRY AGAIN at 390) */
+  const unitQuiet = (v, m) => { const x = m === 'corners' ? /^(\d+) (\S+)$/.exec(String(v)) : null; return x ? [x[1], h('span.dy-lt.dy-lu', ` ${x[2]}`)] : [v]; };
   function ticketRow(t, d) {
     // DAILY B — THE TICKET's STATES (today-logic.js#ticketState — PURE): BEFORE (the hook or DAILY BEST in the ticket's ink) · IN PROGRESS
     // (RESUME) · BETWEEN TRIES (a `tries` daily: the last try big, DAILY BEST, TRY AGAIN + its tries left) · ADMITTED (the result + the place —
@@ -256,7 +258,7 @@ function openScreen(tab0) {
       // (DAILY FIX — "LAST TRY · 143 LANES": ONE line, the label quieter than the lanes — css/daily.css .dy-result.is-last)
       const lt = st === 'between' ? String(S.result).split(' · ') : null;
       info = h('div.dy-info', h('b.dy-name', d.name), st === 'done' ? resultEl(d.id, t.mine[d.id], t.extra && t.extra[d.id], 'dy-result')
-        : lt && lt.length === 2 ? h('span.dy-result.is-last', h('span.dy-lt', `${lt[0]} · `), lt[1]) : h('span.dy-result', S.result), ln);
+        : lt && lt.length === 2 ? h('span.dy-result.is-last', h('span.dy-lt', `${lt[0]} · `), ...unitQuiet(lt[1], d.measure || row.measure)) : h('span.dy-result', S.result), ln);
     } else info = h('div.dy-info', h('b.dy-name', d.name), ln);
     if (st === 'done') act = h('span.dy-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' });
     else if (S.act) {

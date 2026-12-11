@@ -41,6 +41,8 @@ const SECTIONS = {
   freefall: { load: () => lazyImport(import('../games/freefall/daily-share.js'), '../games/freefall/daily-share.js').then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Array.isArray(s.t) })) },
   // GLOW WORDS DAILY B — the word lengths as five bars (js/games/glow/daily-share.js — the server's spoiler-free inputs: never the grid, never a word)
   glow: { load: () => lazyImport(import('../games/glow/daily-share.js'), '../games/glow/daily-share.js').then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Number.isFinite(Number(s.p)) })) },
+  // SIDEWAYS DAILY B — the day's best try: its corners, ONE stat line, THE CHEVRONS (js/games/sideways/daily-share.js — the server's judged tries: never the course)
+  sideways: { load: () => lazyImport(import('../games/sideways/daily-share.js'), '../games/sideways/daily-share.js').then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Array.isArray(s.c) })) },
 };
 
 // ---- HIGH RISE DAILY B — THE BIG FIVE (the owner, Nov 21): 5 OR MORE dailies FINISHED → TEXT ONLY. Each section = the NAME in its TICKET's ink

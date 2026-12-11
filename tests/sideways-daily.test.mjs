@@ -77,12 +77,19 @@ test('THE HELD TRY = EXACT RESUME: a run held twice, each way back the SERVER\'s
   const node = { go: go - 99_999, h: { 0: 1, 1: 2 }, c: chunksOf(log, [h1, h2], { go, stamps: [s1, s2] }) };   // (the node's own go / h: never read)
   const { r, v } = judgeTry({ seed: SEED, tr, node });
   assert.ok(v.ok, v.why); assert.ok(!r.cut && !r.bad);
-  assert.equal(r.c, res.corners, 'two pauses change nothing of the drive'); assert.equal(r.p, res.perfects); assert.equal(r.s, swScore(res.corners, res.perfects)); assert.equal(r.h, 2);
+  assert.equal(r.c, res.corners, 'two pauses change nothing of the drive'); assert.equal(r.p, res.perfects); assert.equal(r.s, swScore(res.corners, res.perfects)); assert.equal(r.hn, 2, 'the holds judged (`hn` — never the stamps\' `h`)');
   // no way back stamped for the 2nd hold = CUT there
   const cut = judgeTry({ seed: SEED, tr: { ...tr, h: { 0: s1 } }, node }).r;
   assert.ok(cut.cut && cut.c <= res.corners);
   // another seed = another road: the same log scores differently (the course is the day's)
   assert.notEqual(judgeTry({ seed: 'dzzzz', tr, node }).r.s, r.s);
+  // SIDEWAYS DAILY B — the CLOSED try keeps its ways back: the judge's hold count is `hn` (DAILY A wrote `h` — the stamps' own key: the merge
+  // overwrote them, so THE RECOUNT's re-judge of a closed held try lost its stamps and CUT it) · `ce` = the cops escaped (the end card + the share)
+  const rec = closeTry({ st: go, n: 1, t: { 0: tr } }, 0, r, { now: s2 + 9e4 });
+  assert.deepEqual(rec.t[0].h, tr.h, 'the stamps survive the close');
+  const again = judgeTry({ seed: SEED, tr: rec.t[0], node }).r;
+  assert.equal(again.s, r.s, 'a closed try re-judged (THE RECOUNT) = the same score'); assert.ok(!again.cut);
+  assert.equal(r.ce, res.escapes, 'the cops escaped = the engine\'s own count'); assert.equal(triesView(rec)[0].ce, r.ce); assert.deepEqual(shareOf(rec).e, [r.ce, null, null]);
 });
 
 test('MAY THE TRY GO ON? (START on a try in flight) — fresh · a counted hold · an empty leg · no hold reached the server · a late hold chunk · no hold left · THE ROOM WINS · too long · the phone\'s own end', () => {
@@ -148,7 +155,7 @@ test('THE RECORD: a stamp (player / room), a fresh restart, a close, the best tr
   assert.equal(bestTry(rec).i, 1, 'an honest try always wins the day'); assert.ok(!heldDay(rec));
   assert.equal(closeTry(rec, 1, { c: 1 }, { now: NOW }), null, 'a closed try stays closed');
   const sh = shareOf(rec, { day: 'd20261216' });
-  assert.deepEqual(sh, { c: [700, 40, null], p: [9, 3, null], w: ['', '', ''], b: 1, nb: 0, day: 'd20261216' }, 'the share: the corners, never the course');
+  assert.deepEqual(sh, { c: [700, 40, null], p: [9, 3, null], e: [0, 0, null], w: ['', '', ''], b: 1, nb: 0, day: 'd20261216' }, 'the share: the corners, never the course');
 });
 
 test('IN PLAY? — `today` never closes a try a phone is driving: something landed within 20 s, inside its window, no end', () => {

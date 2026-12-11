@@ -143,7 +143,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
   }
   // (FREEFALL's FRESH-EYES REVIEW #2: a RESUME (the phone back from a pause) never opens a FRESH try — the try it held was closed meanwhile (`today`,
   //  the day turned): its end card, the next try only from TRY AGAIN)
-  if (resume) { const last = triesOf(rec).filter(x => Number.isFinite(x.e)).pop() || null; return { ended: 'gone', prior: null, last: last ? { i: last.i, c: last.c || 0, p: last.p || 0, w: last.w || '' } : null, run: { left: leftOf(rec), tries: triesView(rec) } }; }
+  if (resume) { const last = triesOf(rec).filter(x => Number.isFinite(x.e)).pop() || null; return { ended: 'gone', prior: null, last: last ? { i: last.i, c: last.c || 0, p: last.p || 0, ce: last.ce || 0, w: last.w || '' } : null, run: { left: leftOf(rec), tries: triesView(rec) } }; }
   let opened = null, refused = null;
   const tx = await recRef.transaction(cur => {
     const r = openTry(cur, { uid, now: goNow(), startedAt });
@@ -197,7 +197,7 @@ export const SIDEWAYS_DAILY = {
   /** what a screen gets without a START: the tries so far — NEVER the seed (the sealed course goes out only with a START) */
   resume: ({ record }) => ({ left: leftOf(record), tries: triesView(record), used: usedOf(record) }),
   share: async ({ record, day, pid }) => shareOf(record, { day, nb: pid ? bestView(await val(`pstats/${pid}/db/${GAME}`), day).newBest : false }),
-  endView: ({ record }) => { const b = bestTry(record); return { tries: triesView(record), left: leftOf(record), best: b ? { i: b.i, c: b.c, p: b.p, w: b.w } : null }; },
+  endView: ({ record }) => { const b = bestTry(record); return { tries: triesView(record), left: leftOf(record), best: b ? { i: b.i, c: b.c, p: b.p, ce: b.ce || 0, w: b.w } : null }; },
   abandon: () => null,
   async settle({ pid, day, now, force = false, today = streakDay(now) }) { return closeOpen({ pid, day, now, why: force ? 'close' : 'quiet', onlyIfGone: !force, today }); },
   /** THE PRUNE: the proof nodes past PROOF_DAYS (the tries' results + the day's scores stay) — daily-close.js#sweepRuns */

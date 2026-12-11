@@ -4,7 +4,10 @@
 // comes BACK (the way back's START — the server stamps it, the stage's 3 · 2 · 1 to its tick 0), drives on to its crash → the end card's corners =
 // the phone's run = the SERVER's replay (the try's record + the day's score); the run's first leg is hidden in its 3 · 2 · 1 on a second try (back
 // to the start line — the same try begins again). Shots at 390 to --shots.
+// SIDEWAYS DAILY B: the first visit = THE HOW-TO over a BLOCKED stage (no try starts under it — not even the test hand's) → OK = START · the end
+// card (SIDEWAYS' own: DAILY · TRY 1 OF 3, the server's corners, ONE stat line, YOUR BEST TODAY, PLAY AGAIN · SHARE · DAILIES) · PLAY AGAIN → try 2.
 //   DAILY_TEST=1 DAILY_TEST_OFF=sideways node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-sideways-daily.mjs "<browser>" [--base http://localhost:<port>] [--shots <dir>]
+//   [--look day|night] (the game look — night by default) · [--fps] (DAILY B — the stage's own `?fps=2` line over the whole first try, printed: THE 60 FPS GATE)
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
@@ -21,6 +24,7 @@ const argv = process.argv.slice(2);
 const exe = argv[0];
 const BASE = (i => (i < 0 ? 'http://localhost:5173' : argv[i + 1]))(argv.indexOf('--base'));
 const SHOTS = (i => (i < 0 ? join(process.cwd(), 'shots-sideways-daily') : argv[i + 1]))(argv.indexOf('--shots'));
+const LOOK = (i => (i < 0 ? 'night' : argv[i + 1] === 'day' ? 'day' : 'night'))(argv.indexOf('--look')), FPS = argv.includes('--fps');
 mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0;
@@ -36,8 +40,8 @@ try {
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource|REFUSED/i.test(m.text())) errors.push(m.text()); });
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const slot = `swd${Date.now() % 100000}`;
-  await p.evaluateOnNewDocument(s => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: 'SWDAILY', color: 'cyan', avatar: 'bolt' })); localStorage.setItem('na:settings', JSON.stringify({ musicOff: true })); localStorage.setItem('ns:look', 'night'); } catch { /* fine */ } }, slot);
-  await p.goto(guardUrl(`${BASE}/?emu&slot=${slot}&swbot=decent`, 'e2e-sideways-daily'));
+  await p.evaluateOnNewDocument((s, L) => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: 'SWDAILY', color: 'cyan', avatar: 'bolt' })); localStorage.setItem('na:settings', JSON.stringify({ musicOff: true })); localStorage.setItem('ns:look', L); } catch { /* fine */ } }, slot, LOOK);
+  await p.goto(guardUrl(`${BASE}/?emu&slot=${slot}&swbot=decent${FPS ? '&fps=2' : ''}`, 'e2e-sideways-daily'));
   await p.waitForFunction(s => !document.getElementById('boot') && !!window.__arcade && !!(JSON.parse(localStorage.getItem(`na:${s}:me`) || 'null') || {}).pid, { timeout: 60000 }, slot);
   const pid = await p.evaluate(s => JSON.parse(localStorage.getItem(`na:${s}:me`)).pid, slot);
   await ref(`ppriv/${pid}/at`).set(Date.now() - 30 * 86_400_000);   // (a member of a month — the day COUNTS)
@@ -48,10 +52,19 @@ try {
   // the daily's run (the dailies screen's own opener) — the stage's test hand starts the try by itself (START → the sealed seed)
   await p.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'run', id: 'sideways' } })));
   ok(await waitFor(`!!${RUN} && !!${ST} && !!document.querySelector('.dy-run .sw-game canvas')`, 60000), 'the daily run opened on the real stage');
+  // THE HOW-TO (DAILY B — a first visit on this phone, the profile never shown it): up over the stage; NOTHING starts under it
+  ok(await waitFor("!!document.querySelector('.dy-run .dy-sw-how .dy-sw-ok')", 20000), 'the first visit: THE HOW-TO (HOLD THE SIDE YOU TURN TO + OK)');
+  ok(/HOLD THE SIDE YOU TURN TO/.test(await p.evaluate("document.querySelector('.dy-sw-how').textContent")), 'its line');
+  await sleep(2500);
+  ok((await p.evaluate(`${RUN}.state()`)) === 'idle' && (await p.evaluate(`${ST}.state()`)) === 'ready' && !(await val(`dly/sideways/${day}/p/${pid}`)), 'the try waits for OK (no START — not even the test hand\'s)');
+  await p.screenshot({ path: join(SHOTS, `${LOOK}-390-howto.png`) });
+  ok((await p.evaluate("localStorage.getItem('sw:dvisits')")) === '1', 'one visit counted on this phone');
+  await p.tap('.dy-run .dy-sw-ok');
+  ok(await waitFor("!document.querySelector('.dy-sw-how')", 5000), 'OK → the how-to gone');
   ok(await waitFor(`${RUN}.state() === 'live' && ${ST}.state() === 'run' && ${ST}.run().car.t > 360`, 60000), `START → the run drives (tick ${await tickNow().catch(() => '?')})`);
   const leg0 = await p.evaluate(`${RUN}.leg()`);
   ok(!!leg0 && /^dly\/sideways\/d\d{8}\/w\/[^/]+\/0$/.test(leg0.path), `the try's node: ${leg0 && leg0.path}`);
-  await p.screenshot({ path: join(SHOTS, 'night-390-run.png') });
+  await p.screenshot({ path: join(SHOTS, `${LOOK}-390-run.png`) });
   // THE PAUSE: hidden mid-run → PAUSED, the run stands, its hold up at once
   await setVis(true);
   ok(await waitFor(`${ST}.state() === 'held'`, 5000), 'hidden → PAUSED');
@@ -63,21 +76,36 @@ try {
   ok(await waitFor(`${ST}.state() === 'run' && ${ST}.run().car.t > ${holdT + 30}`, 20000), 'back → the way back stamped, 3 · 2 · 1, the run goes on');
   const node = await val(leg0.path);
   ok(node && node.h && node.h[0] > 0, 'the way back stamped by the server on the node');
-  await p.screenshot({ path: join(SHOTS, 'night-390-after-pause.png') });
+  await p.screenshot({ path: join(SHOTS, `${LOOK}-390-after-pause.png`) });
   // the crash → the end card
   ok(await waitFor("(() => { const c = document.querySelector('.dy-run .dy-sw-end'); return !!c && c.dataset.corners != null && !/SCORING/.test(c.textContent); })()", 300000), 'the crash → the end card');
   const res = await p.evaluate(`(() => { const r = ${ST}.result(); return r ? { c: r.corners, p: r.perfects } : null; })()`);
   const cardC = Number(await p.evaluate("document.querySelector('.dy-run .dy-sw-end').dataset.corners"));
   const rec = await val(`dly/sideways/${day}/p/${pid}`), dayS = await val(`dly/sideways/${day}/r/${pid}`);
   ok(!!res && cardC === res.c, `the end card's corners = the phone's run (${cardC} / ${res && res.c})`);
-  ok(!!rec && rec.t[0].c === res.c && rec.t[0].p === res.p && rec.t[0].h === 1, `the SERVER's replay = the phone's (${rec && rec.t[0].c} corners, ${rec && rec.t[0].p} PERFECT, ${rec && rec.t[0].h} hold)`);
+  ok(!!rec && rec.t[0].c === res.c && rec.t[0].p === res.p && rec.t[0].hn === 1, `the SERVER's replay = the phone's (${rec && rec.t[0].c} corners, ${rec && rec.t[0].p} PERFECT, ${rec && rec.t[0].hn} hold)`);
+  ok(!!rec && rec.t[0].h && rec.t[0].h[0] > 0, 'the closed try keeps its way back (DAILY B — the stamps never overwritten)');
+  // DAILY B — THE END CARD (SIDEWAYS' own): the try, the server's corners big, ONE stat line, YOUR BEST TODAY, the bar + the links
+  const card = await p.evaluate(() => { const c = document.querySelector('.dy-run .dy-sw-end'), t = s => (c.querySelector(s) || {}).textContent || ''; return { mode: t('.sw-ec-mode'), n: t('.sw-ec-n'), stat: t('.sw-ec-pf'), best: t('.sw-ec-best'), bar: t('.dy-sw-again .final-bar-t'), sub: t('.dy-sw-again .final-bar-s'), links: [...c.querySelectorAll('.sw-ec-link')].map(b => b.textContent) }; });
+  ok(card.mode === 'DAILY · TRY 1 OF 3' && card.n === String(res.c), `the card: ${card.mode} · ${card.n}`);
+  ok(new RegExp(`^${res.p} PERFECT( · \\d+ COPS? ESCAPED)?$`).test(card.stat) && rec.t[0].ce >= 0, `ONE stat line: ${card.stat} (${rec.t[0].ce} escaped on the server)`);
+  ok(card.best === `YOUR BEST TODAY · ${res.c} ${res.c === 1 ? 'CORNER' : 'CORNERS'}`, `${card.best}`);
+  ok(card.bar === 'PLAY AGAIN' && card.sub === 'TRY 2 OF 3 · 2 TRIES LEFT' && card.links.join() === 'SHARE,DAILIES', `the bar + links: ${card.bar} · ${card.sub} · ${card.links}`);
   ok(dayS === swScore(res.c, res.p), `the day's score = the phone's (${dayS})`);
-  await p.screenshot({ path: join(SHOTS, 'night-390-end.png') });
+  await p.screenshot({ path: join(SHOTS, `${LOOK}-390-end.png`) });
+  if (FPS) {
+    // THE 60 FPS GATE (DAILY B — Group 4): the stage's own line over the first try (the dip, the 3 · 2 · 1, the drive, the pause + its way back, the crash)
+    const line = await p.evaluate(`${ST}.fpsLine()`);
+    console.log(`FPS (${LOOK}): ${line}`);
+    const m = /(\d+) fps · HITCH (\d+) of (\d+)/.exec(line || '');
+    ok(!!m && Number(m[1]) >= 58, `${LOOK}: ${m ? m[1] : '?'} fps over ${m ? m[3] : '?'} frames (${m ? m[2] : '?'} hitches)`);
+  }
   // TRY AGAIN — hidden in its first 3 · 2 · 1 (nothing played): back to the start line; the same try begins again on the next START
   await p.evaluate(() => { const b = document.querySelector('.dy-run .dy-sw-again'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); b.click(); });
   await waitFor(`${ST}.state() === 'ready'`, 10000);
   await p.evaluate(`${ST}.start()`);
-  ok(await waitFor(`${RUN}.state() === 'live' && (${ST}.state() === 'go' || (${ST}.state() === 'run' && ${ST}.run().car.t === 0))`, 30000), 'TRY AGAIN → try 2 starting');
+  ok(await waitFor(`${RUN}.state() === 'live' && (${ST}.state() === 'go' || (${ST}.state() === 'run' && ${ST}.run().car.t === 0))`, 30000), 'PLAY AGAIN → try 2 starting');
+  ok(!(await p.evaluate("!!document.querySelector('.dy-sw-how')")), 'no how-to on PLAY AGAIN (the same visit)');
   await setVis(true);
   ok(await waitFor(`${ST}.state() === 'ready' && ${RUN}.state() === 'idle'`, 5000), 'hidden in the 3 · 2 · 1 → back to the start line');
   await setVis(false);

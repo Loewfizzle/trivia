@@ -1,7 +1,10 @@
 // SIDEWAYS' DAILY — THE PHONE HALF (THE SIDEWAYS DAILY A — docs/sideways.md "THE DAILY"; the server half: api/_lib/sideways-daily.js). A DAILY RUN
 // module for js/screens/daily.js#openRun (DAILY_RUNS — never the room cartridge: nothing here is in SIDEWAYS' preload graph / its budget). MINIMAL
-// by the owner's code budget: the REAL stage (stage.js — the run, its look, its sounds, THE GL HUD) driven by the daily's hooks; the look, the
-// ticket, the share + the how-to are DAILY B's.
+// by the owner's code budget: the REAL stage (stage.js — the run, its look, its sounds, THE GL HUD) driven by the daily's hooks.
+// DAILY B (docs/sideways.md "THE DAILY" — DAILY B): THE HOW-TO (the first 2 visits — the picture, "HOLD the side you turn to", OK starts the try) ·
+// THE END CARD on SIDEWAYS' own end screen (css/sideways.css .sw-ec — the DRIFT logo, DAILY · TRY n OF 3, the cause, the SERVER's corners big,
+// ONE stat line, YOUR BEST TODAY / the gold NEW BEST, the violet BAR = PLAY AGAIN (the next try) · none left: DONE + the day's place) · SHARE
+// (daily-share.js — the server's judged tries).
 //   THE RUN: the tap = START → the day's SEALED seed + the try's node + tick 0 (3 s on: the stage's dip + its wait) → play; every new final event
 //   goes up at once on the try's node (the writer's 250 ms beat). THE PAUSE (3 a try): hidden with a pause left = the run HELD (the stage's own
 //   PAUSED; the hold `!` goes up AT ONCE) → back: ≤ 1.5 s for the last chunk to land, then START = the way back — the server stamps it (the leg's
@@ -15,10 +18,14 @@ import { loadSheet } from '../lazy-view.js';
 import { dbRef, set as dbSet, serverTimestamp, serverNow, want, release, expectRefusal } from '../../firebase.js';
 import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
-import { todayNow } from '../../daily/today.js';
+import { todayNow, onToday, markLesson } from '../../daily/today.js';
+import { placeLine, COUNTS_FROM_TOMORROW, BEING_CHECKED, NOT_COUNTED } from '../../daily/today-logic.js';
+import { toast } from '../../ui/toast.js';
+import { endLogo, warmLogo } from './endscreen.js';
+import { endWords } from './logic.js';
 import { createProofWriter } from '../kit/proof-writer.js';
 import { CLOCK, finalCount, packRange, RESUME_LEAD_MS } from './proof.js';
-import { TRIES, HOLDS, ALL_HOLDS, swCorners } from './daily.js';
+import { TRIES, HOLDS, ALL_HOLDS, swCorners, HOWTO, statOf, bestLine } from './daily.js';
 
 export const GAME_ID = 'sideways';
 const WANT = 'sideways-daily';
@@ -26,10 +33,13 @@ const WANT = 'sideways-daily';
 export const LAND_WAIT_MS = 2500;   // (THE PAUSE GAP is 2 s: a hold's chunk later than that never counts anyway)
 const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
 const cornersOf = c => `${c} ${c === 1 ? 'CORNER' : 'CORNERS'}`;
+/** THE HOW-TO's visits on this phone (the first 2 — the profile's own mark: `today`'s lessons.sideways, set at the 2nd: every device after) */
+export const VISITS_KEY = 'sw:dvisits', HOWTO_VISITS = 2;
+const visits = () => { try { return Number(localStorage.getItem(VISITS_KEY)) || 0; } catch { return 0; } };
+const addVisit = () => { try { localStorage.setItem(VISITS_KEY, String(visits() + 1)); } catch { /* private mode: every visit shows it */ } };
 const holdsLine = n => (n <= 0 ? 'NO PAUSE LEFT' : `${n} ${n === 1 ? 'PAUSE' : 'PAUSES'} LEFT`);
 /** how a try ended that the SERVER ended (START on a held try) — the end card's line */
 const ENDED = { hold: 'NOT PAUSED — THE TRY ENDED WHEN YOU LEFT', cut: 'THE TRY ENDED WHERE THE SIGNAL DROPPED', over: 'THE TRY HAD ENDED', bad: 'THIS TRY COULDN’T BE CHECKED', fin: '', gone: '' };
-
 /** the run's shell (one player; the try's own course comes from START) */
 export const daily = {
   on: false,
@@ -51,7 +61,7 @@ export function createView() {
    *  reads the node at the way back's START: an event still queued would be lost with the hold) — or `ms` passed */
   const drained = () => { if (!W || !S || !leg) return true; const st = W.state(); return !!st.dead || st.acked >= Math.max(0, finalCount(S.run(), S.holdTicks()) - leg.B0); };
   const landed = ms => new Promise(res => { const end = performance.now() + ms, t = () => (drained() || performance.now() >= end ? res() : setTimeout(t, 40)); t(); });
-  const line = t => { if (!lineEl) { lineEl = h('div.dy-sw-line', { style: { position: 'absolute', left: '0', right: '0', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 18px)', textAlign: 'center', font: '600 14px var(--font-ui)', letterSpacing: '0.08em', color: '#fff', textShadow: '0 1px 3px #000', pointerEvents: 'none' } }); host.append(lineEl); } lineEl.textContent = t || ''; lineEl.hidden = !t; };
+  const line = t => { if (!lineEl) { lineEl = h('div.dy-sw-line'); host.append(lineEl); } if (lineEl.textContent !== (t || '')) lineEl.textContent = t || ''; lineEl.hidden = !t; };   // (css/daily.css — gone before the GO: THE GL HUD's rule)
 
   // ---- THE CHUNKS: the run's new FINAL events (proof.js#packRange — events, holds), past what the node already holds (an adopted try: K0 / B0)
   function newWriter() {
@@ -143,45 +153,103 @@ export function createView() {
       .then(() => ctx.judge.finish()).then(r => endCard(r, '', true), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
   }
 
-  // ---- THE END CARD (the SERVER's corners) — JAYWALK's daily card classes (css/daily.css .dy-jw-end); its look = DAILY B
+  // ---- THE END CARD (the SERVER's corners) on SIDEWAYS' OWN end screen (css/sideways.css .sw-ec + css/daily.css .dy-sw-end — the dark veil in both looks)
   function cardShell(noteText) {
     if (card && card.el.isConnected) { card.note.textContent = noteText; return card; }
-    const big = h('div.dy-jw-big', '…'), note = h('div.dy-jw-note.dy-jw-end-rec', noteText), foot = h('div.dy-jw-foot'), cause = h('div.dy-jw-cause', { hidden: true });
-    const el = h('div.dy-jw-end.dy-sw-end', h('div.dy-jw-in', h('div.dy-jw-kick', leg ? `DAILY · TRY ${leg.tri + 1} OF ${TRIES}` : 'DAILY'), cause, big, note, foot));
+    const logo = endLogo('solo'), mode = logo.querySelector('.sw-ec-mode');
+    const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n', '…'), cap = h('div.sw-ec-cap', 'CORNERS'), stat = h('div.sw-ec-pf'), best = h('div.sw-ec-best'), done = h('div.dy-sw-done', { hidden: true });
+    const note = h('div.sw-ec-note', noteText), foot = h('div.sw-ec-foot.dy-sw-foot');
+    const el = h('div.dy-sw-end', { role: 'dialog', 'aria-label': 'The try is over' }, h('div.sw-ec', logo, cause, n, cap, stat, best, note), done, foot);
     host.append(el);
-    return (card = { el, big, note, foot, cause });
+    card = { el, mode, cause, n, cap, stat, best, note, foot, done };
+    kickTo(leg ? leg.tri + 1 : 0);
+    return card;
   }
-  const backOnly = C => C.foot.replaceChildren(tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack() }));
-  let heardFin = false;
+  const kickTo = k => { if (card && card.mode) card.mode.textContent = k > 0 ? `DAILY · TRY ${Math.min(TRIES, k)} OF ${TRIES}` : 'DAILY'; };
+  /** the violet BAR (END-SCREEN STANDARD A — the end screen's one main) + its small line under the word */
+  const bar = (word, sub, onClick, cls = '') => h(`button.final-bar.sw-ec-again${cls}`, { type: 'button', 'data-press': true, onclick: onClick }, h('span.final-bar-t', word), h('span.final-bar-s', sub || ''));
+  const link = (word, onClick, cls = '') => h(`button.sw-ec-link${cls}`, { type: 'button', 'data-press': true, onclick: onClick }, word);
+  const backLink = done => link('DAILIES', () => ctx.onBack && ctx.onBack(done), '.dy-sw-back');
+  const backOnly = C => C.foot.replaceChildren(bar('BACK TO THE DAILIES', '', () => ctx.onBack && ctx.onBack(), '.dy-sw-backbar'));
+  let heardFin = false, offToday = null;
   function endCard(r, why = '', viaJudge = false) {
     if (!viaJudge && !heardFin && r && r.score != null && ctx && ctx.onFinish) { heardFin = true; try { ctx.onFinish(r); } catch { /* the screens' own */ } }
+    if (viaJudge) heardFin = true;
     if (gone) return;
     state = 'done'; line('');
     const C = cardShell('');
-    const mine = (r && r.try) || null, c = mine ? Math.floor(Number(mine.c) || 0) : r && r.score != null ? swCorners(r.score) : 0;
-    const left = Math.max(0, Number(r && r.left != null ? r.left : leg ? leg.left : 0) || 0);
-    if (why && ENDED[why]) { C.cause.textContent = ENDED[why]; C.cause.hidden = false; }
-    C.big.textContent = cornersOf(c);
+    const tries = Array.isArray(r && r.tries) ? r.tries : [];
+    const mine = (r && r.try) || [...tries].reverse().find(x => !x.open) || null;
+    const c = mine ? Math.floor(Number(mine.c) || 0) : r && r.score != null ? swCorners(r.score) : 0;
+    const left = Math.max(0, Number(r && r.left != null ? r.left : leg ? leg.left : 0) || 0), isDone = left === 0;
+    if (mine && mine.i != null) kickTo(Number(mine.i) + 1);
+    // THE CAUSE: the server's own end of the try (it ended it — a hold that never landed …) — else the game's words (OFF THE ROAD · HIT A CAR · BUSTED …)
+    const cause = why && ENDED[why] ? ENDED[why] : endWords(mine && mine.w);
+    C.cause.textContent = cause; C.cause.hidden = !cause;
+    C.n.textContent = String(c); C.n.dataset.dg = String(String(c).length); C.n.setAttribute('aria-label', cornersOf(c));
+    C.cap.textContent = c === 1 ? 'CORNER' : 'CORNERS';
+    C.stat.textContent = mine ? statOf({ p: mine.p, ce: mine.ce }) : '';
     C.el.dataset.corners = String(c); C.el.dataset.left = String(left); if (why) C.el.dataset.ended = why;
-    C.note.textContent = r && r.counted === false ? 'NOT COUNTED TODAY' : r && r.score != null ? `TODAY'S BEST · ${cornersOf(swCorners(r.score))}` : '';
-    const back = tubeButton('BACK TO THE DAILIES', { kind: left ? 'secondary' : 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(left === 0) });
-    if (!left) { C.foot.replaceChildren(back); return; }
-    C.foot.replaceChildren(tubeButton('TRY AGAIN', { kind: 'main', block: true, cls: 'dy-sw-again', attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => tryAgain() }), h('div.dy-jw-left', `${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT`), back);
+    const dayC = r && r.score != null ? swCorners(r.score) : null;
+    const B = bestLine({ c, i: mine && mine.i != null ? Number(mine.i) : 0, tries, dayC, newDaily: !!(r && r.newBest && r.best && r.best.day === r.day) });
+    const heldDay = !!(r && r.counted === false && tries.some(x => x.held) && tries.filter(x => !x.open).every(x => x.held));
+    const setNote = () => {
+      C.best.textContent = r && r.counted === false ? '' : dayC != null || mine ? B.text : '';
+      C.best.classList.toggle('is-new', !!B.gold && !(r && r.counted === false));
+      C.note.textContent = r && r.counted === false ? (heldDay ? BEING_CHECKED : r.rejected ? NOT_COUNTED : COUNTS_FROM_TOMORROW) : '';
+      if (isDone) { const t = todayNow(), pl = t && t.place && t.place[GAME_ID]; C.done.replaceChildren(h('b', 'DONE FOR TODAY'), pl && pl.p ? h('span', placeLine(pl.p, Math.max(pl.n || 0, pl.p))) : ''); C.done.hidden = false; }
+    };
+    setNote();
+    if (offToday) offToday();
+    offToday = isDone ? onToday(() => { if (!gone && C.note.isConnected) setNote(); }) : null;
+    const share = r && r.score != null ? shareLink(r.day) : null;
+    if (isDone) { C.foot.replaceChildren(bar('BACK TO THE DAILIES', '', () => ctx.onBack && ctx.onBack(true), '.dy-sw-backbar'), h('div.sw-ec-links', ...[share].filter(Boolean))); return; }
+    C.foot.replaceChildren(bar('PLAY AGAIN', `TRY ${TRIES - left + 1} OF ${TRIES} · ${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT`, () => tryAgain(), '.dy-sw-again'), h('div.sw-ec-links', ...[share, backLink(false)].filter(Boolean)));
   }
-  /** TRY AGAIN: the stage back at its start line (its scene kept warm) — the next tap STARTs the next try */
+  /** SHARE — the day's SIDEWAYS card (daily-share.js), drawn now from the SERVER's share inputs, sent at the tap (its link) — FREEFALL's way */
+  function shareLink(day) {
+    let H = null, busy = false;
+    const look = document.body.dataset.look === 'day' ? 'day' : 'night';
+    const ready = lazyImport(import('./daily-share.js'), './daily-share.js').then(M => { H = M.prepDaily({ day, look }); H.warm(); return H; }).catch(() => null);
+    const b = link('SHARE', async () => {
+      if (busy) return; busy = true;
+      try { const P = H || (await ready), how = P ? await P.send() : 'failed'; if (how === 'failed') toast('Couldn’t draw the card', 'warn'); } catch { toast('Couldn’t draw the card', 'warn'); } finally { busy = false; }
+    }, '.dy-sw-share');
+    b.setAttribute('data-gesture', 'true');
+    return b;
+  }
+  /** PLAY AGAIN: the stage back at its start line (its scene kept warm) — the next tap STARTs the next try */
   function tryAgain() {
     if (gone || !S) return;
     if (card) { card.el.remove(); card = null; }
+    if (offToday) { offToday(); offToday = null; }
     if (W) W.close();
     leg = null; W = null; state = 'idle'; finAfter = null; heardFin = false; resuming = false;
     S.toTitle();
+    const t = todayNow(), x = t && t.tries && t.tries[GAME_ID];
+    line(`TRY ${Math.min(TRIES, (x ? Number(x.used) || (x.tries || []).length : TRIES - 1) + 1)} OF ${TRIES} · ${holdsLine(HOLDS)}`);
   }
   function showFail(e, paused = false) {
     const left0 = e && e.code === 'no_tries';
     const C = cardShell(left0 ? 'NO TRIES LEFT TODAY — THEY COME BACK AT 4 AM' : paused ? 'STILL PAUSED — CHECK YOUR SIGNAL' : e && e.code === 'busy' ? 'ONE MOMENT — TRY AGAIN' : 'THE DAILY COULDN’T START — CHECK YOUR SIGNAL');
-    C.big.textContent = '';
+    C.n.textContent = ''; C.cap.textContent = ''; C.cause.hidden = true;
     backOnly(C);
   }
+
+  // ---- THE HOW-TO (the first 2 visits on this phone — the profile's mark after: every device): ONE picture + the owner's line + OK; the
+  //      try starts only at OK (GLOW WORDS' RULES CARD). The picture = CSS on transform / opacity (css/daily.css .dy-sw-how — reduced motion: still)
+  function howTo(after) {
+    const pic = h('div.dy-sw-pic', { 'aria-hidden': 'true' },
+      h('i.dy-sw-zone.is-l'), h('i.dy-sw-zone.is-r'), h('i.dy-sw-road'), h('i.dy-sw-car', h('i')), h('i.dy-sw-thumb.is-l'), h('i.dy-sw-thumb.is-r'));
+    const ok = tubeButton(HOWTO.ok, { kind: 'main', block: true, cls: 'dy-sw-ok', attrs: { 'data-press': true }, onClick: () => { el.remove(); after(); } });
+    const el = h('div.dy-sw-how', { role: 'dialog', 'aria-label': 'How to drive' },
+      h('div.dy-sw-how-in', h('div.dy-sw-how-k', 'SIDEWAYS · DAILY'), pic, h('b.dy-sw-how-h', HOWTO.head), h('span.dy-sw-how-s', HOWTO.small), ok, h('small.dy-sw-how-c', HOWTO.clock)));
+    host.append(el);
+    addVisit();
+    if (visits() >= HOWTO_VISITS) { markLesson(GAME_ID); api('daily', { action: 'lesson', game: GAME_ID }).catch(() => {}); }   // (the profile's: seen — every device)
+    return el;
+  }
+  const howToDue = (t, open) => !open && visits() < HOWTO_VISITS && !(t && t.lessons && t.lessons[GAME_ID]);
 
   return {
     mount(el, st) {
@@ -203,6 +271,9 @@ export function createView() {
         if (TEST) window.__swDailyRun = { hides: () => hides.slice(), state: () => state, leg: () => (leg ? { ...leg } : null), stage: () => S, writer: () => (W ? W.state() : null) };
         const t = todayNow(), x = t && t.tries && t.tries[GAME_ID], op = x && Array.isArray(x.tries) ? x.tries.find(y => y.open) : null;
         line(op ? 'PAUSED — TAP TO GO ON' : `TRY ${Math.min(TRIES, (x ? Number(x.used) || (x.tries || []).length : 0) + 1)} OF ${TRIES} · ${holdsLine(HOLDS)}`);
+        warmLogo();   // (the end card's DRIFT lettering decoded during play — its first frame has it)
+        // THE HOW-TO (the first 2 visits): the stage blocked under it (no tap starts a try) — OK = the try's START
+        if (howToDue(t, op)) { S.block(' '); howTo(() => { if (gone || !S) return; S.block(''); S.tapGo(); }); }
       }).catch(e => { console.warn('[sideways daily]', e); showFail(e); });
     },
     update() {},
@@ -213,6 +284,7 @@ export function createView() {
     roomWon() { if (S && state === 'live') { if (leg) leg.room = true; S.hold(); roomHeld = true; state = 'held'; if (W) W.flush(true); } },
     unmount() {
       document.removeEventListener('visibilitychange', onVis);
+      if (offToday) { offToday(); offToday = null; }
       // (leaving mid-try: a pause left = the try HELD — its hold logged now, the ticket says RESUME; none left → it ENDS here)
       if (!roomHeld && state === 'live' && S) { S.hold(); if (state === 'live' && S.state() === 'run') endTry(); }
       gone = true;

@@ -37,6 +37,11 @@
        FREEFALL DAILY B — &ff=play | before | between | last2 | held | done | gold   FREEFALL's ticket as the 6th (needs &drop=1&jw=…&hr=…): between (LAST
                                                           TRY · 84 FLOORS, 2 TRIES LEFT) · last2 (1 TRY LEFT) · held (a paused try: RESUME) · ADMITTED · + NEW
                                                           DAILY BEST; &fflast=<n>&ffbest=<n> · &fft=84,137,- = the share card's tries
+       SIDEWAYS DAILY B — &sw=play | before | between | last2 | held | done | gold | checked | notcounted   SIDEWAYS in THE DROP's slot (a Mon · Wed · Fri — it
+                                                          takes THE DROP's row): between (LAST TRY · 63 CORNERS, 2 TRIES LEFT) · last2 · held (a paused try: RESUME) ·
+                                                          ADMITTED (88 CORNERS · the place) · + NEW DAILY BEST · YOUR SCORE IS BEING CHECKED · NOT COUNTED TODAY;
+                                                          &tap=sideways = its finished ticket's sheet · ?view=end&game=sideways&swtry=1|2|3&swc=<corners>&counted=yes|new|held|gold
+                                                          (&swbust=1 a BUSTED try · &swfirst=1 a NEW BEST TODAY) — the REAL end card · ?view=how — THE HOW-TO (the first 2 visits)
        DAILY FIX — &jwlast=<n>&jwbest=<n>                 the between ticket's LAST TRY + DAILY BEST lanes (888 = the widest; default 143 · 231)
        &best=1                                            a DAILY BEST from an earlier day on every daily (the before tickets read it) · &gold=<id> = that
                                                           finished daily's NEW DAILY BEST (the gold line) · &first=<id> = its very first best (no gold)
@@ -176,6 +181,25 @@ if (FF) {
   if (FF === 'done' || FF === 'gold') pick.place = { ...(pick.place || {}), freefall: { p: 2, n: 5 } };
   if (FF !== 'play') bestOf.freefall = FF === 'gold' ? { best: { s: fs(top), day: 'd20261108' }, newBest: true, first: false } : { best: { s: fs(Number(q.get('ffbest') || 156)), day: 'd20261105' }, newBest: false, first: false };
 }
+// SIDEWAYS DAILY B — &sw=…: SIDEWAYS takes THE DROP's slot (THE PAIR SCHEDULE — a Mon · Wed · Fri), three tries all day, 3 pauses each (the server's `today` shapes —
+// api/_lib/sideways-tries.js#triesView: { i, c, p, ce, w } · an open try { i, open, hl, legs })
+const SW = q.get('sw');
+const SW_T = { play: [], before: [], between: [[63, 14, 2, 'cop']], last2: [[63, 14, 2, 'cop'], [88, 21, 1, 'car']], held: [[63, 14, 2, 'cop']], done: [[63, 14, 2, 'cop'], [88, 21, 1, 'car'], [41, 9, 0, 'out']] };
+SW_T.gold = SW_T.checked = SW_T.notcounted = SW_T.done;
+if (SW) {
+  const at = D.findIndex(d => d.id === 'drop'), row = { id: 'sideways', name: 'SIDEWAYS', order: 3, ticket: 'sideways', lesson: true, better: 'high', hook: 'Three tries.', tries: 3 };
+  if (at >= 0) { D.splice(at, 1, row); delete pick.mine.drop; } else D.splice(2, 0, row);
+  const ss = (c, p) => c * 1e4 + p;
+  const T = (SW_T[SW] || []).map(([c, p, ce, w], i) => ({ i, c, p, ce, w }));
+  const open = SW === 'held' ? [{ i: 1, open: 1, hl: 2, legs: 2 }] : [];
+  pick.tries = { ...(pick.tries || {}), sideways: { used: T.length + open.length, left: 3 - T.length - open.length, tries: [...T, ...open] } };
+  const top = T.length ? T.reduce((a, b) => (b.c > a.c ? b : a)) : null;
+  if (top) pick.mine.sideways = ss(top.c, top.p);
+  if (['done', 'gold'].includes(SW)) pick.place = { ...(pick.place || {}), sideways: { p: 2, n: 7 } };
+  if (SW === 'checked') pick.gated = { ...(pick.gated || {}), sideways: 'held' };
+  if (SW === 'notcounted') pick.gated = { ...(pick.gated || {}), sideways: 'rejected' };
+  if (SW !== 'play') bestOf.sideways = SW === 'gold' ? { best: { s: ss(top.c, top.p), day: 'd20261108' }, newBest: true, first: false } : { best: { s: ss(102, 30), day: 'd20261105' }, newBest: false, first: false };
+}
 // GLOW WORDS DAILY B — &gw=…: GLOW WORDS takes COAST CLEAR's slot (THE PAIR SCHEDULE — a Tue · Thu · Sat), ONE run (the server's `today` shapes)
 const GW = q.get('gw');
 if (GW) {
@@ -302,6 +326,8 @@ async function scriptedShare() {
   const jwIn = JW === 'between' ? { t: [143, null, null], b: 0, nb: 0, day: 'd20261108', hs: { at: 100, t: 4560 } } : { t: [143, 168, 97], b: 1, nb: JW === 'gold' ? 1 : 0, day: 'd20261108', hs: { at: 150, t: 7398 } };
   return { password: pwRun, coastclear: ccIn, ...(DROP_RUN ? { drop: DROP_RUN.inputs } : {}), ...(JW ? { jaywalk: jwIn } : {}), ...(HR_RUN ? { highrise: { ...HR_RUN.inputs, nb: HR === 'gold' ? 1 : 0 } } : {}),
     // (FREEFALL DAILY B — the server's spoiler-free inputs: api/_lib/freefall-tries.js#shareOf; &fft=84,137,200 = its tries)
+    // (SIDEWAYS DAILY B — the server's spoiler-free inputs: api/_lib/sideways-tries.js#shareOf — the corners, PERFECT, cops escaped, the cause a try)
+    ...(SW && (SW_T[SW] || []).length ? { sideways: (() => { const t = SW_T[SW], col = k => [0, 1, 2].map(i => (t[i] ? t[i][k] : null)); const C = col(0); return { c: C, p: col(1), e: col(2), w: col(3).map(v => v || ''), b: C.indexOf(Math.max(...C.filter(v => v != null))), nb: SW === 'gold' ? 1 : 0, day: 'd20261108' }; })() } : {}),
     ...(GW && (GW === 'done' || GW === 'gold') ? { glow: { p: Number(q.get('gwp') || 41), n: 23, lg: 8, lc: 'a75101', nb: GW === 'gold' ? 1 : 0, day: 'd20261108' } } : {}),
     ...(FF ? { freefall: (() => { const t = (q.get('fft') ? q.get('fft').split(',').map(v => (v === '' || v === '-' ? null : Number(v))) : FF_T[FF] || [84]).slice(0, 3); while (t.length < 3) t.push(null); const pl = t.filter(v => v != null), top = pl.length ? Math.max(...pl) : -1; return { t, m: t.map(v => (v >= 200 ? 1 : 0)), b: t.indexOf(top), nb: FF === 'gold' ? 1 : 0, day: 'd20261108' }; })() } : {}) };
 }
@@ -327,6 +353,7 @@ if (view === 'screen') {
     const t = (pick.tries && pick.tries[q.get('tap')] || { tries: [], left: 0 });
     if (q.get('tap') === 'jaywalk') window.__dyEnded = { jaywalk: { day: 'd20261108', done: pick.mine.jaywalk, run: { tries: t.tries, left: t.left, best: { i: 1, l: 168, k: 4000, w: 'car' }, s: { t: t.tries.map(x => x.l), b: 1, nb: 0, day: 'd20261108', hs: { at: 150, t: 4440 } } } } };
     if (q.get('tap') === 'highrise' && HR_RUN) window.__dyEnded = { highrise: { day: 'd20261108', done: pick.mine.highrise, run: { f: HR_RUN.inputs.f, p: HR_RUN.inputs.p, ms: 0, w: 'miss', h: 0, s: HR_RUN.inputs } } };   // (HIGH RISE ENDLESS: the tower's own end view — &hrf=437)
+    if (q.get('tap') === 'sideways') window.__dyEnded = { sideways: { day: 'd20261108', done: pick.mine.sideways, run: { tries: t.tries, left: t.left, best: { i: 1, c: 88, p: 21, ce: 1, w: 'car' } } } };
     if (q.get('tap') === 'freefall') window.__dyEnded = { freefall: { day: 'd20261108', done: pick.mine.freefall, run: { tries: t.tries, left: t.left, best: { i: 1, f: 137, k: 4000, w: 'red' } } } };
     for (let i = 0; i < 100 && !document.querySelector(`.dy-ticket.is-done[data-id="${q.get('tap')}"]`); i++) await new Promise(r => setTimeout(r, 50));
     const tk = document.querySelector(`.dy-ticket.is-done[data-id="${q.get('tap')}"]`); if (tk) tk.click();
@@ -377,7 +404,7 @@ if (view === 'screen') {
   V.mount(ov.querySelector('.dy-stage'), { uid: 'pv', game: G.daily.create({ date: 'd20261108', uid: 'pv', now, daySet: { v: 1, day: 'd20261108' } }), players: { pv: { name: 'AVA', color: 'magenta', avatar: 'bolt' } }, meta: { status: 'playing' }, judge, onBack: st => { window.__drop2.back = st ? 2 : 1; } });
   for (let i = 0; i < 200 && !document.querySelector('.dr-card .dr-back'); i++) await new Promise(r => setTimeout(r, 50));
   if (q.get('bar') === '1') for (let i = 0; i < 100 && !document.querySelector('.dr-card.is-bar'); i++) await new Promise(r => setTimeout(r, 50));
-} else if (view === 'end') {
+} else if (view === 'end' && q.get('game') !== 'sideways') {
   // THE DAILIES FIX (Nov 29) — a daily's END CARD: the REAL daily-run.js, its judge scripted — START answers a run already over (HIGH RISE · FREEFALL) or a try (JAYWALK)
   const g = ['highrise', 'freefall'].includes(q.get('game')) ? q.get('game') : 'jaywalk', why = q.get('counted') || 'new';
   const FFF = Math.max(1, Math.floor(Number(q.get('fff')) || 137));   // (FREEFALL ENDLESS: &fff=<floors> — the kept try's floors, e.g. 263: a try past THE BOTTOM)
@@ -395,6 +422,35 @@ if (view === 'screen') {
   const sel = { highrise: '.dy-hr-end', freefall: '.dy-ff-end', jaywalk: '.dy-jw-end' }[g];
   const poke = () => { const c = [...st.querySelectorAll('canvas')].pop(), el = st.querySelector('.hi-play') || (c && c.parentElement); if (!el) return; const at = (type, x) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: x, clientY: innerHeight * 0.6, button: 0, buttons: 1 })); at('pointerdown', 120); at('pointermove', 150); at('pointermove', 190); at('pointerup', 190); };
   for (let i = 0; i < 300 && !(document.querySelector(sel) && /TOMORROW|CHECKED|BEST|OF \d/.test((document.querySelector(`${sel} .dy-jw-end-rec`) || {}).innerText || '')); i++) { if (i % 8 === 4 && !document.querySelector(sel)) poke(); await new Promise(r => setTimeout(r, 100)); }
+} else if (view === 'end' && q.get('game') === 'sideways' || view === 'how') {
+  // SIDEWAYS DAILY B — THE END CARD (the REAL daily-run.js on the REAL stage — the preview's judge answers START with a try already over) · ?view=how
+  // = THE HOW-TO on a first visit (its OK then starts the try: the same scripted end follows)
+  const M = await import('/js/screens/daily.js'), G = await import('/js/games/sideways/daily-run.js');
+  await M.dailySheet();
+  try { localStorage.setItem('sw:dvisits', view === 'how' ? '0' : '2'); } catch { /* fine */ }
+  const ov = document.createElement('section'); ov.className = 'screen screen-in dy-overlay dy-run'; ov.innerHTML = '<div class="screen screen-in dy-stage"></div><button class="dy-back" type="button" aria-label="Back"><span><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></span></button>';
+  document.body.append(ov); document.body.dataset.daily = 'run'; document.body.dataset.theme = 'sideways';
+  const day = 'd20261108', why = q.get('counted') || 'yes', n = Math.max(1, Math.min(3, Number(q.get('swtry')) || 1)), C0 = Math.max(0, Math.floor(Number(q.get('swc') ?? 63)));
+  const bust = q.get('swbust') === '1', first = q.get('swfirst') === '1';
+  // (the day's tries so far: try n = this one — earlier tries below it, or above it with &swfirst=1 (this try a NEW BEST TODAY))
+  const prev = [[48, 11, 1, 'car'], [55, 12, 0, 'out']], tries = [];
+  for (let i = 0; i < n - 1; i++) { const [c, p, ce, w] = prev[i]; tries.push({ i, c: first ? Math.min(c, C0 - 1) : Math.max(c, C0 + 9 + i), p, ce, w }); }
+  const mineT = { i: n - 1, c: C0, p: 14, ce: bust ? 1 : 2, w: bust ? 'cop' : 'car', ...(why === 'held' ? { held: 1 } : {}) };
+  tries.push(mineT);
+  const best = tries.reduce((a, b) => (b.c > a.c ? b : a)), score = best.c * 1e4 + best.p;
+  const fin = { day, score, counted: why !== 'new' && why !== 'held', ...(why === 'held' ? { held: true } : {}), best: { s: score, day: why === 'gold' ? day : 'd20261105' }, newBest: why === 'gold', stand: {}, outcome: null, tries, try: mineT, left: 3 - n };
+  window.__dyToday = { day, dailies: [], mine: {}, place: n === 3 ? { sideways: { p: 2, n: 7 } } : {}, lessons: {}, tries: { sideways: { used: n - 1, left: 4 - n, tries: tries.slice(0, -1) } } };
+  window.__dyShare = { sideways: { c: [0, 1, 2].map(i => (tries[i] ? tries[i].c : null)), p: [0, 1, 2].map(i => (tries[i] ? tries[i].p : null)), e: [0, 1, 2].map(i => (tries[i] ? tries[i].ce : null)), w: [0, 1, 2].map(i => (tries[i] ? tries[i].w : '')), b: best.i, nb: why === 'gold' ? 1 : 0, day } };
+  T.setToday(window.__dyToday);
+  const judge = { bind() {}, finish: async () => fin, roomWins: async () => ({}), start: async () => ({ day, run: null, ended: 'fin', fin, done: score }) };
+  const V = G.createView(), st = ov.querySelector('.dy-stage');
+  V.mount(st, { uid: 'pv', game: G.daily.create({ date: day, uid: 'pv', now: Date.now(), daySet: { v: 1, day } }), players: { pv: { name: 'AVA', color: 'magenta', avatar: 'bolt' } }, meta: { status: 'playing' }, judge, onBack() {} });
+  if (view === 'how') { for (let i = 0; i < 200 && !document.querySelector('.dy-sw-how'); i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 400)); }
+  else {
+    // (the player's tap on TAP TO DRIVE — the stage's own button: START → the scripted end)
+    for (let i = 0; i < 300 && !document.querySelector('.dy-sw-end .sw-ec-n[data-dg]'); i++) { const d = st.querySelector('.sw-drive'); if (d && i % 10 === 5) d.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 3, isPrimary: true })); await new Promise(r => setTimeout(r, 100)); }
+    await new Promise(r => setTimeout(r, 500));
+  }
 } else if (view === 'banner') {
   const M = await import('/js/screens/daily.js');
   await M.dailySheet();

@@ -7,7 +7,7 @@
 //     leg's way back, server time), r?: { [k]: 1 } (that way back spent THE ROOM WINS' free hold), eh? / rr? (a RE-STAMPED empty leg spent a
 //     player / room hold), room? (a FREE hold owed — the next START opens it), rk? (the game starts that paid one), e? (closed — server time),
 //     why? ('fin' · 'hold' · 'cut' · 'over' · 'bad' · 'quiet' · 'close' · 'room'), + THE JUDGE's answer: c (corners) p (PERFECT) s (the score) k
-//     (the out tick) w (the cause) d g m h cut? bad? hh? hw? (THE HOLD — 600+ corners: /admin's HELD LIST) }
+//     (the out tick) w (the cause) d g m hn (the holds judged) ce (the cops escaped — DAILY B) cut? bad? hh? hw? (THE HOLD — 600+ corners: /admin's HELD LIST) }
 // THE DAY = the BEST closed try (corners, then PERFECT — daily.js#swScore); the FIRST closed try counts the day (api/daily.js#finishRun: the
 // streak, the XP once, THE GAUNTLET, THE THROWAWAY GATE), a better later one RAISES it (the lists, the points, DAILY BEST). A HELD try is the day's
 // only when every closed try is held — an honest try always wins the day.
@@ -77,18 +77,18 @@ export const heldDay = rec => { const b = bestTry(rec); return !!(b && b.hh); };
 /** the score THE DAY counts (the best closed try) */
 export const dayScore = rec => { const b = bestTry(rec); return b ? b.s : null; };
 
-/** what the phone sees of the tries (never the seed, never a path but its own): [{ i, c, p, w, cut?, bad?, held? } | { i, open: 1, hl, legs, room? }] */
+/** what the phone sees of the tries (never the seed, never a path but its own): [{ i, c, p, ce, w, cut?, bad?, held? } | { i, open: 1, hl, legs, room? }] */
 export const triesView = rec => triesOf(rec).map(x => (isNum(x.e)
-  ? { i: x.i, c: x.c || 0, p: x.p || 0, w: x.w || '', ...(x.cut ? { cut: 1 } : {}), ...(x.bad ? { bad: 1 } : {}), ...(x.hh ? { held: 1 } : {}) }
+  ? { i: x.i, c: x.c || 0, p: x.p || 0, ce: x.ce || 0, w: x.w || '', ...(x.cut ? { cut: 1 } : {}), ...(x.bad ? { bad: 1 } : {}), ...(x.hh ? { held: 1 } : {}) }
   : { i: x.i, open: 1, hl: holdsLeft(x), legs: 1 + stampsOf(x).length, ...(x.room ? { room: 1 } : {}) }));
 
-/** DAILY B's SHARE inputs (SPOILER-FREE: never the course, the seed or a move): { c: [corners | null — one a try], p: [PERFECT | null], w: [the
- *  cause | ''], b: the best try's index (−1 none), nb: 1 = a NEW DAILY BEST today, day } */
+/** DAILY B's SHARE inputs (SPOILER-FREE: never the course, the seed or a move): { c: [corners | null — one a try], p: [PERFECT | null], e: [cops
+ *  escaped | null], w: [the cause | ''], b: the best try's index (−1 none), nb: 1 = a NEW DAILY BEST today, day } */
 export function shareOf(rec, { day = null, nb = false } = {}) {
-  const c = [null, null, null], p = [null, null, null], w = ['', '', ''];
-  for (const x of triesOf(rec)) if (isNum(x.e)) { c[x.i] = Math.max(0, Math.floor(Number(x.c) || 0)); p[x.i] = Math.max(0, Math.floor(Number(x.p) || 0)); w[x.i] = String(x.w || '').slice(0, 8); }
+  const c = [null, null, null], p = [null, null, null], e = [null, null, null], w = ['', '', ''];
+  for (const x of triesOf(rec)) if (isNum(x.e)) { c[x.i] = Math.max(0, Math.floor(Number(x.c) || 0)); p[x.i] = Math.max(0, Math.floor(Number(x.p) || 0)); e[x.i] = Math.max(0, Math.floor(Number(x.ce) || 0)); w[x.i] = String(x.w || '').slice(0, 8); }
   const b = bestTry(rec);
-  return { c, p, w, b: b ? b.i : -1, nb: nb ? 1 : 0, day: /^d\d{8}$/.test(String(day || '')) ? String(day) : null };
+  return { c, p, e, w, b: b ? b.i : -1, nb: nb ? 1 : 0, day: /^d\d{8}$/.test(String(day || '')) ? String(day) : null };
 }
 
 /** a game start's id as a record key (no . # $ / [ ]) */

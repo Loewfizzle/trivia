@@ -11,6 +11,7 @@ process.env.MATCH_GAP_MS = '20000';
 process.env.ADMIN_PIDS = '';
 process.env.BOARD_MIN_MATCHES = '1';
 process.env.DAILY_TEST = '1';
+process.env.DAILY_SECRET = 'drop-daily-test-pieces';   // (SIDEWAYS DAILY B — THE ROOT OF A RED: `dsecret` is wiped in before() and there was no DAILY_SECRET, so every run made a RANDOM secret = random pieces; on some the bot topped out in seconds and the REFRESH / LOST HIDE / REFUSED FINISH cases ended early (3 red once, Dec 11). Pinned as daily-glow + daily-jaywalk do)
 process.env.DAILY_TEST_OFF = 'drop';     // (THE DROP's row ships OFF — opened here only, on the emulators)
 
 import test, { before, after } from 'node:test';

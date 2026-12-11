@@ -229,7 +229,7 @@ test('THE PAIR SCHEDULE (DAILY B — LIVE): GLOW WORDS from Thu Dec 10 by its ow
   // Friday = COAST CLEAR · the next 7 days: exactly one of the pair, the day's count never changes
   assert.ok(set(at('11', '12:00')).includes('coastclear') && !set(at('11', '12:00')).includes('glow'), 'Fri Dec 11 = COAST CLEAR');
   // THE SLOT ORDER (Dec 10 — tests/glow-slot-order.test.mjs): the slot's game ALWAYS 2nd, right under THE PASSWORD; the rest in their places
-  const ORDER = { glow: ['password', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall'], coastclear: ['password', 'coastclear', 'drop', 'jaywalk', 'highrise', 'freefall'] };
+  const ORDER = { glow: ['password', 'glow', 'drop', 'sideways', 'jaywalk', 'highrise', 'freefall'], coastclear: ['password', 'coastclear', 'drop', 'sideways', 'jaywalk', 'highrise', 'freefall'] };   // (SIDEWAYS DAILY B: SIDEWAYS live from Dec 14 in THE DROP's slot — order 3, under THE DROP's row)
   const real = s => s.filter(id => dailyRow(id) && !dailyRow(id).test);
   const inOrder = (s, half) => { const r = real(s); return r[0] === 'password' && r[1] === half && r.join() === ORDER[half].filter(id => r.includes(id)).join(); };
   assert.ok(inOrder(set(at('10', '12:00')), 'glow'), `Thu Dec 10 (GLOW WORDS) in order: ${real(set(at('10', '12:00')))}`);

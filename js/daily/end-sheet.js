@@ -7,6 +7,7 @@
 //   FREEFALL      — the day's tries as depth bars            (games/freefall/daily-share.js#renderShare — the same way; FREEFALL DAILY B)
 //   HIGH RISE     — the day's tower, its floors, how it ended (games/highrise/daily-share.js#renderEnd — the same way; Nov 29's add-on)
 //   GLOW WORDS    — the day's card (its word-length bars) + YOUR words as the server judged them (games/glow/daily-share.js — DAILY B)
+//   SIDEWAYS      — the day's card (the best try's corners + its stat line, THE CHEVRONS) (games/sideways/daily-share.js — DAILY B)
 // THE SERVER hands it out (api/daily.js `ended` — the dailies' existing function): ONLY your own run, ONLY once it's finished (409 before —
 // the ticket isn't tappable then anyway). THE SHEET (ui/sheet.js — ONE SHEET STACK). Loaded on demand from screens/daily.js.
 import { h } from '../ui/dom.js';
@@ -86,6 +87,13 @@ async function paint(id, r, uid) {
     const b = r.run.best || {}, img = await picture(renderShare({ inputs: { ...(r.run.s || {}), p: b.p, n: b.n, lc: b.lc || (r.run.s && r.run.s.lc), nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your points, your words and their lengths today');
     const ws = (r.run.words || []).filter(x => x.why === 'ok').sort((a, c) => c.p - a.p || c.w.length - a.w.length || (a.w < c.w ? -1 : 1));
     return h('div.dy-end-glow', img, ws.length ? h('p.dy-end-words', ws.map(x => x.w).join(' · ')) : null);
+  }
+  if (id === 'sideways') {
+    // (SIDEWAYS DAILY B — its daily card's own picture, from the server's read-back of YOUR tries (api/_lib/sideways-tries.js#triesView): never the course)
+    const { renderShare } = await lazyImport(import('../games/sideways/daily-share.js'), '../games/sideways/daily-share.js');
+    const c = [null, null, null], p = [null, null, null], e = [null, null, null], w = ['', '', ''];
+    for (const x of (r.run.tries || [])) if (!x.open && x.i >= 0 && x.i < 3) { c[x.i] = x.c; p[x.i] = x.p; e[x.i] = x.ce || 0; w[x.i] = x.w || ''; }
+    return picture(renderShare({ inputs: { c, p, e, w, b: r.run.best ? r.run.best.i : -1, nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your best try today: its corners, your perfect corners and the cops you escaped');
   }
   throw new Error('no end screen');
 }

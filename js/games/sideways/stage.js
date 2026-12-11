@@ -993,6 +993,7 @@ export function createStage(root, o = {}) {
     /** THE SIDEWAYS DAILY A: the server's run adopted on this page (its log differs) — PAUSED · 3 · 2 · 1 to t0 · the run HELD now (THE ROOM WINS, a leave) */
     adopt(A, t0) { if (state !== 'load') adopt(A, t0); },
     hold() { hide(); },
+    tapGo() { if (state === 'ready' && !MATCH) start(); },   // (SIDEWAYS DAILY B: THE HOW-TO's OK = the tap that starts the try)
 
     // ---- P4B — THE MATCH's hands (screen.js + the test page's bot room drive the stage with them — FREEFALL F4B's)
     /** a match on this stage: no title, no TAP TO DRIVE (3 · 2 · 1 starts it), no hold (a hidden phone's run goes on) */

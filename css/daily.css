@@ -560,3 +560,74 @@ body[data-look="day"] .dy-wk-you { color: #b0127a; }
 .dy-wk-race.has-help { position: relative; }
 .dy-wk-race.has-help .dy-wk-h, .dy-wk-race.has-help .dy-wk-line { padding-right: 38px; }
 .dy-wk-help.dy-help { position: absolute; top: 3px; right: 3px; margin: 0; }
+/* ---- SIDEWAYS DAILY B (js/games/sideways/daily-run.js — docs/sideways.md "THE DAILY"): the try's line, THE HOW-TO, THE END CARD on SIDEWAYS'
+   own end screen (css/sideways.css .sw-ec — the DRIFT logo, the violet BAR + its quiet links). Dark grounds in BOTH looks (the game's own end
+   screen); the motion on transform / opacity only; no pills (rounded rects ≤ 12 px). ---- */
+.dy-sw { --sw-ink: #a77bff; }
+.dy-sw-line { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 184px); z-index: 6; padding: 12px 16px; text-align: center; pointer-events: none;
+  font: 800 15px/1.2 var(--font-ui); letter-spacing: 0.12em; text-indent: 0.12em; color: #efe6ff; text-shadow: 0 0 3px #000, 0 0 10px rgba(154, 92, 255, 0.7);
+  background: linear-gradient(180deg, transparent, rgba(7, 5, 16, 0.72) 30%, rgba(7, 5, 16, 0.72) 70%, transparent); }
+.dy-sw-line[hidden] { display: none; }
+/* THE END CARD */
+.dy-sw-end { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; overflow-y: auto;
+  padding: calc(var(--safe-t) + 58px) 16px calc(var(--safe-b) + 18px); background: rgba(6, 3, 16, 0.9); animation: dy-hr-in 0.22s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .dy-sw-end { animation: none; } }
+.dy-run:has(.dy-sw-end) > .dy-back, body[data-look="day"] .dy-run:has(.dy-sw-end) > .dy-back { z-index: 9; color: #fff; }
+.dy-sw-end .sw-ec-logo-img { width: clamp(190px, min(56vw, 28vh), 260px); }
+.dy-sw-end .sw-ec-mode { margin-top: 4px; font-size: 13px; letter-spacing: 0.3em; padding-left: 0.3em; }
+.dy-sw-end .sw-ec-cause:empty, .dy-sw-end .sw-ec-cause[hidden], .dy-sw-end .sw-ec-pf:empty { display: none; }
+.dy-sw-end .sw-ec-best.is-new { color: #ffd36a; text-shadow: 0 0 10px rgba(255, 196, 80, 0.55); }
+.dy-sw-done { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.dy-sw-done[hidden] { display: none; }
+.dy-sw-done b { font: 900 19px/1.15 var(--font-display); letter-spacing: 0.22em; padding-left: 0.22em; color: #fff; text-shadow: 0 0 12px rgba(154, 92, 255, 0.8); }
+.dy-sw-done span { font: 700 13px/1.2 var(--font-ui); letter-spacing: 0.16em; color: #d9c8ff; }
+.dy-sw-foot { width: min(320px, 88vw); }
+.dy-sw-foot .final-bar-s { color: inherit; opacity: 0.92; }
+@media (max-height: 700px) {
+  .dy-sw-end { gap: 8px; padding-top: calc(var(--safe-t) + 50px); }
+  .dy-sw-end .sw-ec-n { font-size: 64px; }
+  .dy-sw-end .sw-ec-logo-img { width: 180px; }
+}
+/* THE HOW-TO (the first 2 visits): one picture — a phone's two thumb zones, the road, the car drifting between them (the held side lit, the car
+   leaning to it), "HOLD THE SIDE YOU TURN TO" + OK (the try starts at OK) */
+.dy-sw-how { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: calc(var(--safe-t) + 56px) 18px calc(var(--safe-b) + 18px);
+  background: rgba(6, 3, 16, 0.92); animation: dy-hr-in 0.22s ease-out both; }
+.dy-run:has(.dy-sw-how) > .dy-back, body[data-look="day"] .dy-run:has(.dy-sw-how) > .dy-back { z-index: 9; color: #fff; }
+.dy-sw-how-in { width: min(340px, 100%); display: grid; justify-items: center; gap: 14px; text-align: center; }
+.dy-sw-how-k { font: 800 12px/1 var(--font-ui); letter-spacing: 0.3em; text-indent: 0.3em; color: #c3a1ff; }
+.dy-sw-how-h { font: 900 clamp(21px, 6.4vw, 26px)/1.2 var(--font-display); letter-spacing: 0.08em; color: #fff; text-wrap: balance; text-shadow: 0 0 14px rgba(154, 92, 255, 0.75); }
+.dy-sw-how-s { margin-top: -6px; font: 700 14px/1.2 var(--font-ui); letter-spacing: 0.16em; color: #d9c8ff; }
+.dy-sw-how .dy-sw-ok { width: 100%; margin-top: 4px; }
+.dy-sw-how .btn, .dy-sw-how .btn::before, .dy-sw-how .btn::after { border-radius: 10px; }
+.dy-sw-how-c { font: 700 11px/1.2 var(--font-ui); letter-spacing: 0.16em; color: rgba(233, 227, 255, 0.78); }
+body[data-look="day"] .dy-overlay .dy-sw-how .btn { --tube-in: rgba(9, 7, 20, 0.94); color: #fff; }
+body[data-look="day"] .dy-overlay .dy-sw-how .btn-primary { --tc: var(--tube-pink); --tcore: var(--tube-pink-core); --tg: var(--tube-pink-glow); --tg2: rgba(255, 79, 216, 0.3); }
+/* the picture (a 3 : 4 phone): the zones are the screen's halves, the road a curve down its middle, the car on it, the held thumb glowing */
+.dy-sw-pic { position: relative; width: min(220px, 58vw); aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; border: 2px solid rgba(195, 161, 255, 0.55);
+  background: linear-gradient(180deg, #1a0f33, #0d0820); }
+.dy-sw-pic > i { position: absolute; display: block; }
+.dy-sw-zone { top: 0; bottom: 0; width: 50%; background: rgba(154, 92, 255, 0.34); opacity: 0.12; }
+.dy-sw-zone.is-l { left: 0; border-right: 1px dashed rgba(233, 227, 255, 0.35); }
+.dy-sw-zone.is-r { right: 0; }
+.dy-sw-road { left: 50%; top: -10%; width: 34%; height: 120%; margin-left: -17%; border-left: 3px solid rgba(255, 244, 234, 0.55); border-right: 3px solid rgba(255, 244, 234, 0.55);
+  background: rgba(255, 255, 255, 0.04); border-radius: 50% / 18%; }
+.dy-sw-car { left: 50%; top: 48%; width: 15%; height: 19%; margin: -9.5% 0 0 -7.5%; border-radius: 6px; background: #ff2a3a; box-shadow: 0 0 14px rgba(255, 42, 58, 0.6); }
+.dy-sw-car > i { position: absolute; left: 18%; right: 18%; top: 22%; height: 24%; border-radius: 3px; background: #2a1838; }
+.dy-sw-thumb { bottom: 9%; width: 25%; aspect-ratio: 1; border-radius: 50%; border: 3px solid #fff; background: rgba(255, 255, 255, 0.18); opacity: 0.25; }
+.dy-sw-thumb.is-l { left: 12%; }
+.dy-sw-thumb.is-r { right: 12%; }
+@media (prefers-reduced-motion: no-preference) {
+  .dy-sw-car { animation: dy-sw-drift 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+  .dy-sw-zone.is-l, .dy-sw-thumb.is-l { animation: dy-sw-hold-l 2.8s steps(1, end) infinite; }
+  .dy-sw-zone.is-r, .dy-sw-thumb.is-r { animation: dy-sw-hold-r 2.8s steps(1, end) infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .dy-sw-car { transform: translateX(70%) rotate(18deg); } .dy-sw-zone.is-r, .dy-sw-thumb.is-r { opacity: 1; } }
+@keyframes dy-sw-drift { 0%, 100% { transform: translateX(-70%) rotate(-18deg); } 50% { transform: translateX(70%) rotate(18deg); } }
+@keyframes dy-sw-hold-l { 0% { opacity: 0.12; } 50% { opacity: 1; } }   /* (the car heads RIGHT in the first half: the right thumb held) */
+@keyframes dy-sw-hold-r { 0% { opacity: 1; } 50% { opacity: 0.12; } }
+/* (refine 1: the long word in the bar — BACK TO THE DAILIES fits its bar at 360; a breath between the try's line and the cause) */
+.dy-sw-backbar .final-bar-t { font-size: clamp(15px, 4.4vw, 18px); letter-spacing: 0.12em; padding-left: 0.12em; }
+.dy-sw-end .sw-ec-cause { margin-top: 10px; }
+/* (refine 2: under THE HOW-TO the try's own line stays down — at 360 it showed through the card's small line) */
+.dy-sw:has(.dy-sw-how) .dy-sw-line { display: none; }
+.dy-sw-how { background: rgba(6, 3, 16, 0.95); }

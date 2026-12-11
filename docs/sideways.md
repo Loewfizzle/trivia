@@ -18,6 +18,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| THE DAILY B (LIVE MON DEC 14) | Dec 11 2026 | `docs/games/passes/sideways-daily-b.md` | **THE SIDEWAYS DAILY, the look + the go-live**: `liveFrom: 'd20261214'` (THE PAIR SCHEDULE for SIDEWAYS / THE DROP on with it) · the ticket in THE DROP's spot · THE END CARD on SIDEWAYS' own end screen (DAILY · TRY n OF 3, the cause, the corners, ONE stat line, YOUR BEST TODAY / the gold NEW BEST, PLAY AGAIN = the next try, DONE + the place) · THE SHARE (`daily-share.js` — the corners + ONE stat line, THE CHEVRONS) · THE HOW-TO (the first 2 visits, OK starts the try) · the stamps fix (`hn`) · the cops escaped (`ce`) — "THE DAILY" (DAILY B) |
 | THE DAILY A (ships HIDDEN) | Dec 11 2026 | `docs/games/passes/sideways-daily-a.md` | **THE SIDEWAYS DAILY, the server + the run path**: SIDEWAYS in THE DROP's slot (Mon · Wed · Fri — THE PAIR SWITCH per pair) · 3 tries on a sealed seed, v12 · THE HELD TRY on ONE node (the server stamps each way back) · THE ROOM WINS · THE HOLD → RELEASE / REJECT · DAILY POINTS 10 + 90 × (c / 82)^1.08 · `daily-run.js` — "THE DAILY" |
 | THE LATE GAME (v12) | Dec 11 2026 | `docs/games/passes/sideways-v12.md` | **rule set v12**: THE RAMP (stages 1 – 9 = v11's; from 10 the traffic gap 56 → 40, pairs → 18 %, semis → 41 %, more S-bends + hairpins, the deck 6.0 m) · **BIG GEAR** (+1.0 m/s every 3rd stage past 9, the same 40.5 top) · **NO CEILING** (26 rows: the traffic tightens to a floor) · **THE LATE CHASE** (a late jump stage chases too — the corners to come count from the stage's start; the cop closes faster + starts closer to stage 14) · **THE SHAKE** (a near miss in a chase: a seeded 15 – 75 % WRECK → ESCAPED) · THE WRECK's look (the lunge, the hit flash + sparks + fireball + smoke, the tumble) + sound (`cop-wreck`, `?wreck=b`, the siren cut) · **ONE FRESH BOARD** `sideways-v12` · **KEEP CRASHED RUNS** (`swrun/`, 7 days, /admin REPLAY + the lab's PLAYBACK) · HOW TO PLAY's shake line |
 | THE INVISIBLE CAR HOTFIX | Dec 11 2026 | `docs/games/passes/sideways-hotfix-invisible-car.md` | live "HIT A CAR" with no car on screen (Bill ~70 + 127, Justin): 7B's chase hide (`CHR[5]`) kept the lit cop's car ID for the rest of the run; ids are a slot's (slot × 32 + j), reused every 4 stages → a later stage's car with that id: hittable, never drawn (+ the lit cop hidden while still in reach, + the exit fade on a car level with your rear). **`carsee.js`** = WHICH cars are drawn, where, how solid (ONE picker: cars.js draws it, the view's chaser + the tests read it) · THE HOLD (the chaser drawn ON the lit cop while he can be hit) · no fade in the hittable zone · nearest first · `tests/sideways-carsee.test.mjs` + the lab's `seen` · NO rule change |
@@ -1293,7 +1294,7 @@ WebKit isn't in the cloud (no ~/wk): the suite SKIPS there and runs on the build
 (docs/testing.md). The lab's `--only=thumb` follows the new rules (a touch's lost capture = no lift; a mouse's = a lift; a touch list that
 names fewer fingers drops none).
 
-## THE DAILY (THE SIDEWAYS DAILY A — Dec 11 2026; ships HIDDEN; the owner's plan: `docs/games/plan.md` "THE SIDEWAYS DAILY (Dec 11)"; the pass log: `docs/games/passes/sideways-daily-a.md`)
+## THE DAILY (THE SIDEWAYS DAILY A — Dec 11 2026; LIVE FROM MON DEC 14 2026 (DAILY B — below); the owner's plan: `docs/games/plan.md` "THE SIDEWAYS DAILY (Dec 11)"; the pass log: `docs/games/passes/sideways-daily-a.md`)
 **THE SLOT:** SIDEWAYS shares PRISM DROP's daily slot (THE DROP) — a PAIR (`config.js#DAILIES`: both `order: 3`, SIDEWAYS' row right under THE DROP's):
 **SIDEWAYS Mon · Wed · Fri** (`days` [1, 3, 5]), **THE DROP Tue · Thu · Sat · Sun** ([0, 2, 4, 6]), offset from the GLOW WORDS pair (never both newer
 games on one day; Sunday has neither — 3 + 3 of 7). THE PAIR SWITCH is PER PAIR (`core/daily.js#pairOf` / `pairLiveIn`, `api/_lib/dailies.js#pairLiveOn(day,
@@ -1331,6 +1332,39 @@ back asked again), `o.canHold`, `o.leftLine`, `adopt(A, t0)`, `hold()`); its wri
 FINISH (the hold's chunk can sit behind an earlier one in the pipe). Budget: SIDEWAYS 873 of 970 KB (+3: the stage hooks + the judge's `holds`).
 Tests: `tests/sideways-daily.test.mjs` · `tests/sideways-daily-pair.test.mjs` · `tests/integration/daily-sideways.test.mjs` (/api) · the rules case ·
 `tests/integration/e2e-sideways-daily.mjs` (a pause mid-run → the server's score = the phone's).
+
+### DAILY B — THE LOOK + THE GO-LIVE (Dec 11 2026; the owner's plan: `docs/games/plan.md` "THE SIDEWAYS DAILY — DAILY B"; the pass log: `docs/games/passes/sideways-daily-b.md`)
+**GOES LIVE: Monday Dec 14 2026, THE ONE DAY LINE (4 am Eastern)** — `config.js#DAILIES.sideways.liveFrom = 'd20261214'` (no /admin step; a deploy
+before then changes nothing live). THE PAIR SCHEDULE for SIDEWAYS / THE DROP switches on with it (THE PAIR SWITCH per pair — THE DROP Tue · Thu ·
+Sat · Sun from then; every day before). `weekly.js#SW_PAIR_FROM` = w20261214: THE DROP's weekly board turns best 3 / ranked from 2 from that week.
+`today` sends `pairs` (every live pair — `week-text.js#pairRules`: the week help names GLOW WORDS + COAST CLEAR and SIDEWAYS + PRISM DROP; an
+older phone keeps reading `pair`).
+- **THE TICKET:** the shared kit (THE DROP's purple ink, THE CHEVRONS — DAILY A) in THE DROP's spot: PLAY · LAST TRY · n CORNERS + n TRIES LEFT ·
+  a held try = RESUME · ADMITTED + the place · NEW DAILY BEST (gold) · YOUR SCORE IS BEING CHECKED · NOT COUNTED TODAY. `metas.js` SIDEWAYS'
+  `scoreLine` reads the DAILY score (corners × 1e4 + PERFECT — DAILY A printed "630014 CORNERS"); THIS WEEK's average says CORNERS.
+- **THE HOW-TO** (`daily-run.js#howTo` — css/daily.css `.dy-sw-how`): on a phone's first 2 visits (`sw:dvisits`) unless the PROFILE has seen it
+  (`today.lessons.sideways` — the row's `lesson: true`; the 2nd showing marks it: every device after): ONE picture (a phone's two thumb zones,
+  the road, the car drifting to the held side — CSS on transform / opacity, still under reduced motion) + HOLD THE SIDE YOU TURN TO + LET GO TO
+  STRAIGHTEN UP + OK · DRIVE. The stage is BLOCKED under it (`S.block`); **OK = the try's START** (`stage.js#tapGo` — GLOW WORDS' RULES CARD way).
+- **THE END CARD** (each try — `daily-run.js#endCard` on SIDEWAYS' own end screen: css/sideways.css `.sw-ec` + css/daily.css `.dy-sw-end`, the
+  dark veil in BOTH looks): the DRIFT logo · DAILY · TRY n OF 3 · the cause (the game's words: OFF THE ROAD · HIT A CAR · MISSED THE JUMP ·
+  BUSTED — or the server's own end of a try) · the SERVER's corners BIG · ONE stat line (`daily.js#statOf`: "14 PERFECT · 2 COPS ESCAPED") · YOUR
+  BEST TODAY · n — a try that beat an earlier one = the gold **NEW BEST TODAY · n**, an all-time daily best = **NEW DAILY BEST · n**
+  (`daily.js#bestLine`) · the violet BAR = **PLAY AGAIN** (TRY n OF 3 · n TRIES LEFT — the next try, the stage back at its start line) + the quiet
+  links SHARE · DAILIES; none left = **DONE FOR TODAY** + the day's place (when ranked) + BACK TO THE DAILIES + SHARE. Not counted: YOUR SCORE IS
+  BEING CHECKED · COUNTS FROM TOMORROW.
+- **THE COPS ESCAPED (`ce`):** `proof.js#judgeNode` passes the engine's `escapes`; `daily.js#judgeTry` stores `ce` on the closed try (+
+  `triesView`, `endView`, `shareOf.e`). **THE STAMPS FIX:** the judge's hold count is `hn` — DAILY A wrote `h`, the try's OWN stamps' key, so
+  closeTry's merge overwrote the stamps and a closed held try re-judged (THE RECOUNT) lost its ways back (CUT). Hidden until now: nothing live.
+- **THE SHARE** (`js/games/sideways/daily-share.js` — lazy; `share-today.js#SECTIONS.sideways`; `end-sheet.js` TAP A FINISHED TICKET): the
+  server's judged tries (`shareOf` — never the course, the seed or a move) → the best try's corners BIG (the house gold on a NEW DAILY BEST) + ONE
+  stat line (`statLine`: "14 PERFECT · 2 COPS ESCAPED" · a caught try "14 PERFECT · BUSTED" · none escaped "14 PERFECT") + THE CHEVRONS (the
+  owner's tubes, painted) + SIDEWAYS + the date. THE BIG FIVE = the text alone (`fiveLine`). The line: "SIDEWAYS · 88 CORNERS · 21 PERFECT · 1 COP
+  ESCAPED · neonspeakeasy.com".
+- Tests: `tests/sideways-daily-b.test.mjs` (the ticket's states, the end card's words, the share, the wiring) · `sideways-daily.test.mjs` (the
+  stamps fix, `ce`) · `sideways-daily-pair.test.mjs` THE GO-LIVE (Sun 13 · Mon 14 · Tue 15 · Sun 20) · `daily-sideways.test.mjs` (/api — the same
+  days on the emulators, the 3:59 / 4:00 edge, `pairs`) · `e2e-sideways-daily.mjs` (the how-to → OK → the try; the end card; PLAY AGAIN → try 2).
+  The looks: `tests/integration/daily-preview.html` `&sw=` · `?view=end&game=sideways` · `?view=how`.
 
 ## THE LATE GAME (v12 — Dec 11 2026; the owner's plan: `docs/games/plan.md` "SIDEWAYS — THE LATE GAME, v12 (Dec 11)"; the pass log: `docs/games/passes/sideways-v12.md`)
 **RULE SET v12** (`LOG_V` 12 — `tuning.js` `STAGES` (26 rows; v11's kept as `STAGES_V11`) + `TUNE.late` 1 + `CHASE.late*` · `shk*`). v11 is judged by its own

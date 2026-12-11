@@ -12,9 +12,13 @@
 //   C. a touchstart whose touch list does not hold the new finger yet + touch coordinates 60 px off the pointer's (the bars)
 //   and 7A's own cure still holds: D. a pointerdown iOS never lifts, then a touchend with NO finger left → nothing held.
 // No WebKit (~/wk — the cloud): every row SKIPPED, said so, exit 0.
+// SIDEWAYS DAILY B — `--daily <base>` (a DAILY_TEST=1 DAILY_TEST_OFF=sideways serve.mjs on the emulators): THE DAILY TRY on real WebKit touch —
+//   THE HOW-TO's OK (a real tap) starts the try · HOLD LEFT / HOLD RIGHT steer it · hidden → PAUSED, back → the way back, the run goes on · the crash →
+//   the end card · PLAY AGAIN (a real tap) → the start line → a tap → try 2.
 import { wkTouch } from './kit/wk-touch.mjs';
 
-const BASE = (process.argv[2] || 'http://localhost:5173').replace(/\/$/, '');
+const BASE = (process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'http://localhost:5173').replace(/\/$/, '');
+const DBASE = (i => (i > 0 ? String(process.argv[i + 1] || '').replace(/\/$/, '') : ''))(process.argv.indexOf('--daily'));
 const rows = [];
 const ok = (c, m) => { rows.push([!!c, m]); console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); };
 const W = await wkTouch();
@@ -167,6 +171,42 @@ try {
     await W.touch(page, 'touchEnd', [{ id: 2, x: vw.width * 0.3, y }]); await wait(page, 60);
     ok(m1 > m0, `FREEFALL iOS A: a lostpointercapture right after the pointerdown — the drag still turns the ring (the run's turns ${m0} → ${m1})`);
     ok(!errs.length, `FREEFALL: no page error${errs.length ? ` — ${errs[0]}` : ''}`);
+    await close();
+  }
+  // ======== SIDEWAYS DAILY B — THE DAILY TRY (the REAL app on the emulators: the dailies' run → daily-run.js → the stage)
+  if (DBASE) {
+    const slot = `wkd${Date.now() % 100000}`;
+    const { page, close } = await W.phone(`${DBASE}/?emu&slot=${slot}`, { init: s2 => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s2}:profile`, JSON.stringify({ name: 'WKDAILY', color: 'cyan', avatar: 'bolt' })); localStorage.setItem('na:settings', JSON.stringify({ musicOff: true })); localStorage.setItem('ns:look', 'night'); } catch { /* fine */ } }, initArg: slot });
+    const errs = []; page.on('pageerror', e => errs.push(e.message));
+    const vw = page.viewportSize(), L = { x: vw.width * 0.2, y: vw.height * 0.75 }, R = { x: vw.width * 0.8, y: vw.height * 0.75 };
+    const T = (type, pts) => W.touch(page, type, pts);
+    const tapAt = async (p, id) => { await T('touchStart', [{ id, ...p }]); await wait(page, 60); await T('touchEnd', [{ id, ...p }]); await wait(page, 120); };
+    const tapEl = async (sel, id) => { const b = await page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel); await tapAt(b, id); };
+    const until = (fn, arg, ms = 30000) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
+    const D = () => page.evaluate(() => { const r = window.__swDailyRun, s = window.__swDailyStage; return { run: r ? r.state() : '', st: s ? s.state() : '', t: s && s.run() ? s.run().car.t : -1, car: s && s.run() ? s.run().car.inp : -1, leg: r && r.leg() ? r.leg().path : '' }; });
+    await until(s2 => !document.getElementById('boot') && !!window.__arcade && !!(JSON.parse(localStorage.getItem(`na:${s2}:me`) || 'null') || {}).pid, slot, 90000);
+    await page.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'run', id: 'sideways' } })));
+    ok(await until(() => !!document.querySelector('.dy-run .dy-sw-how .dy-sw-ok') && !!window.__swDailyStage && window.__swDailyStage.state() === 'ready', null, 90000), 'THE DAILY (WebKit): the first visit — THE HOW-TO up over the stage');
+    await tapEl('.dy-run .dy-sw-ok', 41);
+    ok(await until(() => window.__swDailyRun.state() === 'live' && window.__swDailyStage.state() === 'run' && window.__swDailyStage.run().car.t > 60, null, 30000), `THE DAILY: OK (a real tap) → START → the try drives (${JSON.stringify(await D())})`);
+    await T('touchStart', [{ id: 42, ...L }]); await wait(page, 250); const dl = await D(); await T('touchEnd', [{ id: 42, ...L }]); await wait(page, 80);
+    await T('touchStart', [{ id: 43, ...R }]); await wait(page, 250); const dr = await D(); await T('touchEnd', [{ id: 43, ...R }]); await wait(page, 80);
+    ok(dl.car === 2 && dr.car === 3, `THE DAILY: HOLD LEFT / HOLD RIGHT steer the try (the car's ${dl.car} · ${dr.car})`);
+    const vis = h => page.evaluate(x => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (x ? 'hidden' : 'visible') }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+    if ((await D()).st === 'run') {
+      await vis(true);
+      ok(await until(() => window.__swDailyStage.state() === 'held' && window.__swDailyRun.state() === 'held', null, 5000), 'THE DAILY: hidden → PAUSED (a pause spent, the hold up)');
+      const tH = (await D()).t;
+      await wait(page, 1500); await vis(false);
+      ok(await until(t => window.__swDailyStage.state() === 'run' && window.__swDailyStage.run().car.t > t + 30, tH, 25000), `THE DAILY: back → the way back (the server's stamp), the run goes on from tick ${tH}`);
+    } else ok(false, `THE DAILY: the car crashed before the pause (${JSON.stringify(await D())})`);
+    // no hands: the road ends the try → the end card
+    ok(await until(() => { const c = document.querySelector('.dy-run .dy-sw-end'); return !!c && c.dataset.corners != null && !!c.querySelector('.dy-sw-again'); }, null, 120000), 'THE DAILY: the crash → the end card (PLAY AGAIN)');
+    await tapEl('.dy-run .dy-sw-again', 44);
+    ok(await until(() => window.__swDailyStage.state() === 'ready' && !document.querySelector('.dy-sw-end'), null, 10000), 'THE DAILY: PLAY AGAIN (a real tap) → the start line');
+    await tapAt({ x: vw.width / 2, y: vw.height / 2 }, 45);
+    ok(await until(() => window.__swDailyRun.state() === 'live' && /\/1$/.test((window.__swDailyRun.leg() || {}).path || ''), null, 30000), `THE DAILY: a tap → try 2 (${(await D()).leg})`);
+    ok(!errs.length, `THE DAILY: no page error${errs.length ? ` — ${errs[0]}` : ''}`);
     await close();
   }
 } catch (e) { ok(false, `the suite threw: ${e && e.stack || e}`); }
