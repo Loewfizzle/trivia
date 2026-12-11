@@ -49,6 +49,8 @@ export const START_LATE_MS = 2500;
 export const RESUME_LEAD_MS = 2400;
 /** THE HOLDS a solo run may take (the page hidden: PAUSED · 3 · 2 · 1) */
 export const HOLDS_MAX = 3;
+/** THE SIDEWAYS DAILY A: the most holds ANY run's log may carry — a daily try's 3 + THE ROOM WINS' 3 free ones (js/games/sideways/daily.js) */
+export const HOLDS_ANY = 6;
 /** a hold stamped more than this after it has no way back (FREEFALL FIX C — S5): the run is cut there */
 export const HOLD_MAX_MS = 10 * 60 * 1000;
 // THE CLOCK (FREEFALL's + JAYWALK's + HIGH RISE's numbers): 2 s ahead · 8 s behind · the pause gap 2 s · a dropped signal 75 s, caught up in 15
@@ -113,7 +115,7 @@ export function unpackLog(text) {
       if (inp === was || t < 1) return null;   // (a change that changes nothing — never a real log; tick 0 is the start line)
       was = inp; out.push({ t, i: inp });
     }
-    if (out.length > MAX_LOG + HOLDS_MAX) return null;
+    if (out.length > MAX_LOG + HOLDS_ANY) return null;
   }
   return out;
 }
@@ -139,7 +141,7 @@ export function logFromChunks(c) {
     const x = chunkStr(c[i]), k = keys[i] === i ? eventsIn(x) : 0;
     if (!k) return null;
     n.push(k); all += x;
-    if (all.length > 8 * (MAX_LOG + HOLDS_MAX)) return null;
+    if (all.length > 8 * (MAX_LOG + HOLDS_ANY)) return null;
   }
   const log = unpackLog(all);
   if (!log) return null;
@@ -169,9 +171,9 @@ export function chunkTimes(c, L = logFromChunks(c)) {
   return out;
 }
 /** a node's resume stamps → [h0, h1, …] as far as they go */
-export function stampsOf(node) {
+export function stampsOf(node, max = HOLDS_MAX) {
   const h = node && node.h, out = [];
-  if (h && typeof h === 'object') for (let i = 0; i < HOLDS_MAX; i++) { const v = h[i]; if (typeof v !== 'number' || !(v > 0)) break; out.push(v); }
+  if (h && typeof h === 'object') for (let i = 0; i < max; i++) { const v = h[i]; if (typeof v !== 'number' || !(v > 0)) break; out.push(v); }
   return out;
 }
 /** FIX A — S8: the index (in the events, holds included) of the FIRST input change that breaks THE THUMB (the THUMB.max+1-th inside THUMB.ticks) · −1 = none */
@@ -200,7 +202,7 @@ export function thumbPeak(events) {
  * no silence to explain it — or past a hold with no way back — is CUT: judged up to its last on-time event, the last input then held (the
  * car drives on with it until the road ends the run). `mirror` = the HOST's own live mirror (a chunk in flight carries the phone's estimate).
  */
-export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = null } = {}) {
+export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = null, holds = HOLDS_MAX } = {}) {   // (THE SIDEWAYS DAILY A: `holds` — a daily try's 3 + THE ROOM WINS' 3)
   if (!node || typeof node !== 'object' || !(Number(node.go) > 0)) return { ok: false, why: 'no go' };
   // (P4B — THE RULE SETS: the node's own `rs` (none = this deploy's), judged by ITS table; a MATCH's nodes must all name the match's)
   const rs = node.rs == null ? RULES : node.rs, match = mode === 'match';
@@ -213,12 +215,12 @@ export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = n
   let log = L.log;
   const holdTicks = [];
   for (const e of log) if (isHold(e)) holdTicks.push(e.t);
-  if (holdTicks.length > (match ? 0 : HOLDS_MAX)) return { ok: false, why: 'too many holds' };   // (P4B: a MATCH never holds — a hidden phone's run goes on)
+  if (holdTicks.length > (match ? 0 : Math.min(HOLDS_ANY, holds))) return { ok: false, why: 'too many holds' };   // (P4B: a MATCH never holds — a hidden phone's run goes on)
   // (FIX A — S8: a v9 phone's ENGINE caps the thumb (tuning.js#TUNE.thumb) — a log past it is FORGED: refused. An older set's phone had no cap:
   //  its log is CUT at the change that broke THE THUMB (judged up to it, the last input held) — never the whole run voided for one busy second)
   let thumbCut = -1;
   if (thumbPeak(log) > THUMB.max) { if (RULE_SETS[rs].thumb > 0) return { ok: false, why: 'thumb' }; thumbCut = thumbAt(log); }
-  const c = clockProblem(go, times, holdTicks, stampsOf(node), match ? END_BURST_MS : SOLO_END_BURST_MS);
+  const c = clockProblem(go, times, holdTicks, stampsOf(node, Math.min(HOLDS_ANY, holds)), match ? END_BURST_MS : SOLO_END_BURST_MS);
   let cut = null;
   if (c && c.why !== 'behind' && c.why !== 'hold' && c.why !== 'pause') return { ok: false, why: c.why === 'ahead' ? 'ahead of the clock' : c.why === 'clock' ? 'the chunks\' clock' : c.why };
   if (c && (c.why === 'behind' || c.why === 'pause')) { cut = { why: c.why, tick: c.tick }; log = log.slice(0, c.events); }

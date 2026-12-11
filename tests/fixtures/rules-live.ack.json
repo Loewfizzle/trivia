@@ -1,4 +1,4 @@
 {
- "hash": "72e25eb14c3a7ceb",
- "line": "RULES CHANGED: dly/glow/{day}/w/{uid} (GLOW WORDS DAILY A — the proof node: c/{i} { s, at } · e; go / z / p server-written) — and still owed: rooms/{CODE}/sw/{match} (SIDEWAYS P4A) + lo/{match} (LIGHTS OUT P1) + rooms/{CODE}/jw/{match}/{uid}/cv (JAYWALK ENDLESS) + dly/highrise/{day}/w/{uid}/{leg}/c/{i} (HIGH RISE ENDLESS) — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.dec8-glow-a.json — every change)"
+ "hash": "5caaa0124f2f2f86",
+ "line": "RULES CHANGED: dly/sideways/{day}/w/{uid}/{try} (THE SIDEWAYS DAILY A — the try's proof node: c/{i} { s, at } · e; go / z / rs / p / h / x server-written) — and still owed: dly/glow/{day}/w/{uid} (GLOW WORDS DAILY A) + rooms/{CODE}/sw/{match} (SIDEWAYS P4A) + lo/{match} (LIGHTS OUT P1) + rooms/{CODE}/jw/{match}/{uid}/cv (JAYWALK ENDLESS) + dly/highrise/{day}/w/{uid}/{leg}/c/{i} (HIGH RISE ENDLESS) — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.dec11-sw-daily-a.json — every change)"
 }

@@ -485,7 +485,7 @@ export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ 
   //  its own measure (hy · hn · hm — js/games/highrise/hold.js) + WHY; a held DAILY day's row names no board: a RELEASE writes none, FREEFALL's rule)
   ...(r.g === 'highrise' ? { bd: r.board || 'highrise-solo', bv: towerScore(r.f, r.p, r.k), p: Math.floor(num(r.p)), ms: Math.floor(num(r.ms)), hy: String(r.hy || ''), hn: Math.floor(num(r.hn)), hm: Math.floor(num(r.hm)), why: hrHoldWhy(r), ...(r.board === 'highrise-daily' ? { dy: 1 } : {}) }
     : r.g === 'jaywalk' ? { bd: r.board || 'jaywalk-solo', hw: Math.floor(num(r.hw)), hm: Math.floor(num(r.hm)), hmd: Math.floor(num(r.hmd)), why: jwHoldWhy({ w: num(r.hw), m: num(r.hm), md: num(r.hmd), far: !!r.hf, l: Math.floor(num(r.f)) }) }
-    : r.g === 'sideways' ? { bd: r.board || SW_BOARD, p: Math.floor(num(r.p)), why: swHoldWhy({ c: num(r.f), p: num(r.p) }) }   // (SIDEWAYS P4A: `f` = its CORNERS)
+    : r.g === 'sideways' ? { bd: r.board || SW_BOARD, p: Math.floor(num(r.p)), why: swHoldWhy({ c: num(r.f), p: num(r.p) }), ...(r.board === 'sideways-daily' ? { dy: 1 } : {}) }   // (SIDEWAYS P4A: `f` = its CORNERS · THE SIDEWAYS DAILY A: a held DAILY try — its board is no board: a RELEASE writes none, FREEFALL's rule)
     : r.g === 'glow' ? { bd: 'glow-daily', dy: 1, nw: Math.floor(num(r.n)), hy: String(r.hy || ''), hm: Math.floor(num(r.hm)), why: glowHoldWhy(r) }   // (GLOW WORDS DAILY A: `f` = its POINTS — a daily: no board, a RELEASE writes none)
     : { b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), why: ffHoldWhy(r), ...(r.board === 'freefall-daily' ? { bd: 'freefall-daily', dy: 1 } : {}) }) });   // (FREEFALL DAILY A: a held DAILY try — its board is no board: a RELEASE writes none)
 // SIDEWAYS (P4A — FREEFALL's rule: the CORNERS of a run the SERVER replayed itself — `game.sv`, api/_lib/sideways.js#sidewaysSolo — → rec
@@ -565,6 +565,7 @@ const DAILY_RUN = Object.freeze({
   freefall: r => ({ v: Math.floor(num(r.f)), ft: String(r.ft || '').split(' ').filter(k => Object.values(FF_FEATS).includes(k)).join(' ') }),
   highrise: r => ({ v: towerScore(r.f, r.p, r.k), a: Math.floor(num(r.f)), ft: String(r.ft || '').split(' ').filter(k => Object.prototype.hasOwnProperty.call(HI_FEATS, k)).map(k => HI_FEATS[k]).join(' ') }),
   jaywalk: r => ({ v: Math.floor(num(r.l)), ft: String(r.f || '').split(' ').filter(k => JW_FEATS.includes(k)).join(' ') }),
+  sideways: r => ({ v: Math.floor(num(r.c)), ft: '' }),   // (THE SIDEWAYS DAILY A — js/games/sideways/daily.js#judgeTry `{ c, p }`: its CORNERS on sideways-v12)
 });
 export const DAILY_RUN_GAMES = Object.freeze(Object.keys(DAILY_RUN));
 export function dailyRun(gid, r) {

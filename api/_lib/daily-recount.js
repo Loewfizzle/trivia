@@ -12,7 +12,7 @@ import { SERVER_CARTS } from './dailies.js';
 import { creditRun, dayCounts } from './daily-board.js';
 import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
 
-export const RECOUNT_GAMES = Object.freeze(['freefall', 'jaywalk', 'highrise']);
+export const RECOUNT_GAMES = Object.freeze(['freefall', 'jaywalk', 'highrise', 'sideways']);   // (THE SIDEWAYS DAILY A: + SIDEWAYS — its tries' rejudge)
 /** how far back the walk looks — every day whose proof may still be stored (PROOF_DAYS 7 + THE PRUNE's 3 days' slack) and a few more, reported as gone */
 export const RECOUNT_DAYS = 14;
 export const RECOUNT_BUDGET_MS = 9000;   // (api/admin.js's function has 15 s: a chunk stops starting new players after this)
