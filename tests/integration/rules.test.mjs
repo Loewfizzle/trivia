@@ -2105,6 +2105,43 @@ test('HIGH RISE DAILY A — the held run\'s leg nodes: own uid, append-only serv
   await assertFails(set(ref(db(null), `${D}/u1/1/c/2`), chunk('1c')), 'signed out: nothing');
 });
 
+// THE SIDEWAYS DAILY A — A TRY's PROOF NODE: dly/sideways/{day}/w/{uid}/{try} = { go, z, rs, p, h/{k} (each way back) — server-written at START;
+// c/{i} = { s, at: the SERVER's time } (append-only, SIDEWAYS' packed log), e (the phone's end — once), x (the SERVER's close) }. Own uid only ·
+// nothing before go / after z / once e is set · tries 0 … 2 · a phone never stamps a way back (h), never moves go / z · never read by a phone.
+test('THE SIDEWAYS DAILY A — a try\'s ONE proof node: own uid, append-only server-stamped chunks, nothing before go / past z / after e, no way back a phone stamps, no 4th try', async () => {
+  const D = 'dly/sideways/d20261216/w', t0 = now() - 5000;
+  await seed({ dly: { sideways: { d20261216: { w: {
+    u1: { 0: { go: t0, z: t0 + 900000, rs: 'v12', p: 'pAAAAAAAAAAA' }, 1: { go: t0 + 60000, z: t0 + 960000, p: 'pAAAAAAAAAAA' }, 2: { go: t0 - 900000, z: t0 - 500000, p: 'pAAAAAAAAAAA' }, 3: { go: t0, z: t0 + 900000, p: 'pAAAAAAAAAAA' } },
+    u2: { 0: { go: t0, z: t0 + 900000, p: 'pBBBBBBBBBBB' } },
+    u3: { 0: { go: t0, z: t0 + 900000, p: 'pCCCCCCCCCCC', e: t0 + 1000, x: 'end' } },
+  } } } } });
+  const chunk = s => ({ s, at: serverTimestamp() });
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/c/0`), chunk('-2a.5')), 'a chunk on its own open try');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/c/1`), chunk('+3!4')), 'the next (a move + the hold)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/c/1`), chunk('+2')), 'append-only');
+  await assertFails(remove(ref(db('u1'), `${D}/u1/0/c/0`)), 'never deleted');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/c/2`), { s: '+1', at: now() }), 'a CLIENT timestamp is refused');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/c/2`), chunk('U4')), 'not the packed log\'s alphabet');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/c/2`), { s: '+1', at: serverTimestamp(), c: 600 }), 'no other field (a phone never claims corners)');
+  await assertFails(set(ref(db('u1'), `${D}/u2/0/c/0`), chunk('+1')), 'never another player\'s node');
+  await assertFails(set(ref(db('u1'), `${D}/u1/1/c/0`), chunk('+1')), 'before go (the 3 · 2 · 1)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/2/c/0`), chunk('+1')), 'past z');
+  await assertFails(set(ref(db('u1'), `${D}/u1/3/c/0`), chunk('+1')), 'no 4th try (0 … 2)');
+  await assertFails(set(ref(db('u3'), `${D}/u3/0/c/0`), chunk('+1')), 'nothing on a CLOSED try');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/h/0`), serverTimestamp()), 'a phone never stamps its own way back (the server\'s, at START)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/go`), serverTimestamp()), 'nor moves its GO');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/z`), t0 + 9e6), 'nor its z');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/x`), 'end'), 'nor the server\'s close');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/e`), now()), 'the end = a SERVER time');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/e`), serverTimestamp()), 'the phone ends its try');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/e`), serverTimestamp()), 'once');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/c/2`), chunk('+1')), 'nothing after the end');
+  await assertFails(get(ref(db('u1'), `${D}/u1/0`)), 'never read by a phone (the sealed seed\'s road stays server-side)');
+  await assertFails(get(ref(db('u1'), 'dly/sideways/d20261216/p')), 'the records: server-only');
+  await assertFails(set(ref(db('u1'), 'dly/sideways/d20261216/r/pAAAAAAAAAAA'), 600e4), 'the day\'s score: server-only');
+  await assertFails(set(ref(db(null), `${D}/u1/0/c/2`), chunk('+1')), 'signed out: nothing');
+});
+
 // FREEFALL DAILY A — A TRY's LEG NODES: dly/freefall/{day}/w/{uid}/{try}/{leg} = { go, z, p (server-written at START — a fresh try's leg 0, a
 // hold's next leg), c/{i} = { s, at: the SERVER's time } (append-only, the packed log — FREEFALL's alphabet), e (closed: the phone's end, or
 // the SERVER's at the next hold / the try's end) }. Own uid only · append-only chunks · server timestamps · nothing before go / after z /

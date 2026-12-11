@@ -111,6 +111,9 @@ NOT COUNTED TODAY):
 ## THE PAIR SCHEDULE (LIVE from Thu Dec 10 — GLOW WORDS' liveFrom)
 - `config.js#DAILIES` rows gain `days` (weekdays on THE ONE DAY LINE — the streak day key's own date; 0 = Sunday): **COAST CLEAR [0, 1, 3, 5] ·
   GLOW WORDS [2, 4, 6]** — one slot, so a day's count never changes (THE GAUNTLET, PERFECT WEEK, the XP cap: the same every day).
+- **THE PAIR SCHEDULE IS GENERAL (THE SIDEWAYS DAILY A, Dec 11):** a PAIR = the rows sharing an `order` with `days` (`core/daily.js#pairOf`) — COAST
+  CLEAR + GLOW WORDS (order 2) · THE DROP [0, 2, 4, 6] + SIDEWAYS [1, 3, 5] (order 3 — docs/sideways.md "THE DAILY"); each pair turns on with ITS OWN
+  rows' go-live (`pairLiveOn(day, id)`), never the other's. `today`'s `pair` = THE GLOW WORDS pair (its PAIR_RULE line).
 - Honoured ONLY while THE PAIR is live (`api/_lib/dailies.js#pairLiveOn` — every row with `days` registered AND in the set by its OWN go-live: its
   switch, THE SCHEDULED GO-LIVE or its `liveFrom`; an emulator's `DAILY_TEST_OFF` never counts) — until then COAST CLEAR runs every day, exactly
   as now. The day's set = `liveFor(day)` (`today`, `every`, THE 4 AM PICKER, a START — the other half → 404 `no_daily`); THE DAY'S CLOSE + THE

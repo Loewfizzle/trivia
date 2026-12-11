@@ -1497,6 +1497,13 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   phone), a lost + a late hold chunk + the 4th hold, THE ROOM WINS, refused (ahead of the clock · another day), the abandoned try (`today` ·
   THE DAY'S CLOSE · yesterday's), THE HOLD (a script's dive held, then an honest try wins the day), THE PRUNE. Rules: `rules.test.mjs`
   "FREEFALL DAILY A".
+- THE SIDEWAYS DAILY A (docs/sideways.md "THE DAILY"): `/api` — `node --test daily-sideways.test.mjs` in tests/integration (its OWN file,
+  `DAILY_TEST_OFF=sideways`; a fixed test clock): the row + the pair + the sealed seed never before START, a full try = the day counted (one case
+  each), three tries (a better try raises only score · points · DAILY BEST; the place waits for the 3rd), THE HELD TRY + the 4th hold, a lost /
+  late hold chunk + an empty leg, THE ROOM WINS, THE HOLD (`SW_HOLD_TEST` lowers the line — DAILY_TEST only) → RELEASE / REJECT, the abandoned
+  try + THE PRUNE · rules: `rules.test.mjs` "THE SIDEWAYS DAILY A" · E2E: `e2e-sideways-daily.mjs "<browser>" [--base …] [--shots …]` on a
+  `DAILY_TEST=1 DAILY_TEST_OFF=sideways node scripts/serve.mjs <port> --emu` server (the stage's `?swbot=` hand; a pause mid-run → the server's
+  score = the phone's; hidden in the first 3 · 2 · 1 → the same try starts over).
 - `e2e-freefall-daily.mjs "<browser>" [--base …] [--shots …]` — on a `DAILY_TEST=1 node scripts/serve.mjs <port> --emu` server (DAILY B: it opens FREEFALL
   by the owner's schedule path + takes it off at the end): a real drag STARTs, the stage's own hand plays, 6 s hidden (nothing fell), back (leg 1 AT the hold's tick, the tower as it was), the
   end card = the phone = the server's replay of both legs, TRY AGAIN × 2 (ADMITTED, a 4th refused), the day look; shots at 390 / 402 / 430 /

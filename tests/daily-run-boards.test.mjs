@@ -15,7 +15,8 @@ const DAY = streakDay(NOW);
 const ff = (f, extra = {}) => ({ f, k: 900, s: f * 1e5, b: Math.ceil(f * 0.6), br: 9, ft: f >= 120 ? 'harbor' : '', e: NOW - 1000, ...extra });
 
 test('dailyRun: each game maps its judge to the board a SOLO run writes', () => {
-  assert.deepEqual([...DAILY_RUN_GAMES].sort(), ['freefall', 'highrise', 'jaywalk']);
+  assert.deepEqual([...DAILY_RUN_GAMES].sort(), ['freefall', 'highrise', 'jaywalk', 'sideways']);   // (THE SIDEWAYS DAILY A: + SIDEWAYS — its corners on sideways-v12)
+  assert.deepEqual(dailyRun('sideways', { c: 50, p: 9 }), { b: 'sideways-v12', v: 50, a: 50, ft: '' });
   assert.deepEqual(dailyRun('freefall', ff(239, { ft: 'harbor bottom terminal junk' })), { b: 'freefall-solo', v: 239, a: 239, ft: 'harbor bottom terminal' });
   assert.deepEqual(dailyRun('highrise', { f: 77, p: 12, k: 4000, ft: 'reachedClouds' }), { b: 'highrise-solo', v: towerScore(77, 12, 4000), a: 77, ft: 'clouds' });
   assert.deepEqual(dailyRun('jaywalk', { l: 212, f: 'boom mothership nope' }), { b: 'jaywalk-solo', v: 212, a: 212, ft: 'boom mothership' });   // (the daily keeps its mothership — DAILY B's rule)
@@ -26,7 +27,8 @@ test('dailyRun: a refused, held, empty or unknown try credits nothing', () => {
   assert.equal(dailyRun('freefall', ff(0)), null);
   assert.equal(dailyRun('jaywalk', { l: 0 }), null);
   assert.equal(dailyRun('highrise', { f: 0, p: 0, k: 50 }), null);
-  assert.equal(dailyRun('sideways', { c: 50 }), null);
+  assert.equal(dailyRun('sideways', { c: 0, p: 0 }), null); assert.equal(dailyRun('sideways', { c: 700, hh: 1 }), null);
+  assert.equal(dailyRun('overclock', { c: 50 }), null);
   assert.equal(dailyRun('freefall', null), null);
 });
 test('the three daily cartridges say `runBoard` (api/daily.js names no game) — the same three as core/match-report.js', () => {

@@ -147,8 +147,8 @@ await H.run(async () => {
   if (H.SHOTS) await H.shotAll(A.page, 'dy-01-today');
   await click(A.page, '.dy-tab:nth-child(2)');
   await waitFor(A.page, `!!document.querySelector('.dy-sec')`, 'SCORES', 6000);
-  // DFIX5 — EVERYONE BY DEFAULT: the day's counting finishers (BOBBY — PLAYED, his score hidden until ALICE plays; his card says "LV n · FRIEND"
-  // in gold), the FRIENDS box UNCHECKED; checked → YOUR TABLE (DFIX2's slim cards: BOBBY + "STILL TO PLAY · YOU", no FRIEND word)
+  // DFIX5 — EVERYONE BY DEFAULT: the day's counting finishers (BOBBY — PLAYED, his score hidden until ALICE plays; THE TWO GIFTS PASS (Dec 10):
+  // no slim card says FRIEND any more), the FRIENDS box UNCHECKED; checked → YOUR TABLE (DFIX2's slim cards: BOBBY + "STILL TO PLAY · YOU", no FRIEND word)
   const scan = () => A.page.evaluate(() => [...document.querySelectorAll('.dy-sec')].map(s => ({ h: s.querySelector('.dy-sec-h').textContent, sub: (s.querySelector('.dy-sub') || {}).textContent || '', rows: [...s.querySelectorAll('.dy-crow')].map(r => r.innerText.replace(/\s+/g, ' ').trim()),
     strips: s.querySelectorAll('.dy-crow .vl-strip').length, friend: [...s.querySelectorAll('.dy-crow .vl-friend')].map(f => f.closest('.vl-strip').querySelector('.vl-name').textContent), still: (s.querySelector('.dy-still') || {}).textContent || '', canvases: s.querySelectorAll('.fx-host canvas').length, quiet: [...s.querySelectorAll('.dy-quiet, .dy-none')].map(q => q.textContent).join(' | ') })));
   const box = () => A.page.evaluate(() => { const b = document.querySelector('.dy-fbox'), sw = document.querySelector('.dy-scope'); if (!b) return null; const r = b.getBoundingClientRect(), rs = sw.getBoundingClientRect(); return { on: b.getAttribute('aria-checked') === 'true', text: b.textContent, h: r.height, right: r.left >= rs.right - 1 || r.top >= rs.bottom - 1, inside: r.right <= innerWidth - 8, tick: !!b.querySelector('svg path') }; });
@@ -156,7 +156,7 @@ await H.run(async () => {
   let pwSec = (await scan()).find(x => /PASSWORD/.test(x.h));
   const bx0 = await box();
   ok(bx0 && !bx0.on && bx0.text === 'FRIENDS' && bx0.h >= 44 && bx0.right && bx0.inside && bx0.tick, `DFIX5 — the scope row: the switch + a drawn FRIENDS box beside it, UNCHECKED, a 44 pt tap (${JSON.stringify(bx0)})`);
-  ok(pwSec && pwSec.sub === 'EVERYONE · TODAY' && pwSec.rows.length === 1 && /BOBBY.*PLAYED/.test(pwSec.rows[0]) && !pwSec.rows.some(r => /GUESS/.test(r)) && pwSec.friend.join() === 'BOBBY' && /Play it to see their scores/.test(pwSec.quiet), `SCORES before you play = EVERYONE: BOBBY PLAYED (never his score), his card "FRIEND" in gold (${pwSec && pwSec.rows.join(' | ')})`);
+  ok(pwSec && pwSec.sub === 'EVERYONE · TODAY' && pwSec.rows.length === 1 && /BOBBY.*PLAYED/.test(pwSec.rows[0]) && !pwSec.rows.some(r => /GUESS/.test(r)) && !pwSec.friend.length && /Play it to see their scores/.test(pwSec.quiet), `SCORES before you play = EVERYONE: BOBBY PLAYED (never his score) — no FRIEND word on any slim card (the owner, Dec 10: DROP · FRIEND — the FRIENDS box filters) (${pwSec && pwSec.rows.join(' | ')})`);
   if (H.SHOTS) await H.shotAll(A.page, 'dy-07-scores-before');
   await click(A.page, '.dy-fbox');
   await waitFor(A.page, `(() => { const s = document.querySelector('.dy-sec[data-id="password"]'); return s && /YOUR FRIENDS · TODAY/.test(s.innerText) && s.querySelector('.dy-cards') && s.querySelector('.dy-cards').dataset.strips; })()`, 'YOUR TABLE', 10000);
@@ -224,7 +224,7 @@ await H.run(async () => {
   });
   ok(sc2.rows[0] === '1ST|ALICE|2 GUESSES' && sc2.rows[1] === '2ND|BOBBY|3 GUESSES', `SCORES · EVERYONE as slim cards: ${sc2.rows.join(' · ')}`);
   { const fr = await A.page.evaluate(() => [...document.querySelectorAll('.dy-sec[data-id="password"] .dy-crow')].map(r => !!r.querySelector('.vl-friend')));
-    ok(fr.join() === 'false,true', `a FRIEND in the everyone list: BOBBY's card says FRIEND, YOU's doesn't (${fr.join()})`); }
+    ok(fr.join() === 'false,false', `the everyone list: no card says FRIEND (the owner, Dec 10 — the FRIENDS box is the filter) (${fr.join()})`); }
   ok(sc2.under && sc2.rightEnd && sc2.rankLeft && sc2.frame && !sc2.still, `the rank LEFT of the card, the score UNDER it at its right end, YOU framed, nobody still to play (CITY H2: YOU = THE YOU ROW's glow) (${JSON.stringify({ under: sc2.under, rightEnd: sc2.rightEnd, rankLeft: sc2.rankLeft, frame: sc2.frame })})`);
   if (H.SHOTS) await H.shotAll(A.page, 'dy-08-scores');
   // ================================================================ 3b. NO TAP EVER GOES THROUGH THE DAILY SCREEN TO THE CITY

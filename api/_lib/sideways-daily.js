@@ -137,7 +137,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
     const n = stampsOf(tr).length;
     const tx = await recRef.transaction(cur => { if (cur == null) return null; made = addStamp(cur, tr.i, { now: goNow(), T: R.T, kind: R.kind, spend: R.spend, n }); return made ? made.record : undefined; });
     if (!tx.committed || !made) return { refused: 'busy', run: { left: leftOf(rec) } };
-    await ref(proofPath(day, tr.u, tr.i)).update({ [`h/${made.k}`]: made.stamp, z: made.z });
+    await ref(proofPath(day, tr.u, tr.i)).update({ ['h/' + made.k]: made.stamp, z: made.z });   // (the node's own `h/{k}` — never a top-level node)
     const R2 = tx.snapshot.val();
     return { run: legOut({ seed, day, tr: { ...R2.t[tr.i], i: tr.i }, rec: R2, T: R.T, ev: R.ev, holds: R.holds, room: R.spend === 'room', k: Object.keys((node && node.c) || {}).length }) };   // (`k`: the chunks already on the node — the phone's writer goes on after them)
   }
