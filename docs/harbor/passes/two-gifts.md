@@ -153,3 +153,9 @@ The cloud's last runs (cfbaa40d — harbor · tests · deploy-watch) were all gr
    ZARK LOPEZ to ZACH) · CUSTOMIZE → GLOW (the smoke over BEN, centred) · a room: the end board's slim cards (no squish), no "· FRIEND", your
    trophy case (NO QUARTER's skull, THE REAPER) · ☰ STATS opens.
 4. RE-PUBLISH: NO (no rule changed).
+
+## THE CLOSE
+ONE cloud run, ALL GREEN on the first push (6e134670 — harbor 14 m 26 s · tests 9 m 48 s · deploy-watch); Vercel deployed it to production
+(6e134670). Every red this pass saw is named above with its fix (WASTELANDER's swap at 64, wk-onebuild's steps 3 / 4 / 6, the jumpNear breach, the
+STATS sheet, the six /admin refusals, my own platefit / stripfit / LAB 2.0 counts / budget / names-in-code / CRLF slips) — one not pinned: OPEN FOR
+BEN 1. My emulators + serve.mjs stopped at the end.
