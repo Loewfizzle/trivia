@@ -1,0 +1,51 @@
+# THE TWO GIFTS PASS (Dec 10 2026 — a city pass)
+
+Two new 1-of-1 gift cards with hero effects + THE SMOKE GLOW centred + billowy + two /admin rows + the inbox entries addressed to this pass.
+The owner's decisions: the pass prompt (Dec 10) + Downloads\NEON\ADDONS.md. Recordings + screenshots: `Downloads\NEON\two-gifts\`.
+
+## GROUP 0 — NO RED IS EVER CARRIED
+The cloud's last runs (cfbaa40d — harbor · tests · deploy-watch) were all green; the local unit suite green at the start (3,534). No red carried in.
+
+## GROUPS 1 + 2 — PAID POOPER (for DIMETIME) + ZARK LOPEZ (for ZACH) — commit 83f9a5cf
+- **The art:** the owner's approved Grok pictures (PAID POOPER: stall-graffiti-full-v4-pink + strip v5 · ZARK LOPEZ: full v2 + strip v2), copied to
+  `Downloads\NEON\art-src\two-gifts\` (RAW ART OFF GIT) → `scripts/build-two-gifts-art.py` → `assets/vault/gift/`: the pictures, PAID POOPER's
+  BLACKLIGHT plates (the pink paint + the cyan glow + the tally marks as hot neon light, LIGHT WITH ALPHA), ZARK's cut-out along his own cyan outline
+  (a flood fill from the background, the outline's three open ends closed by straight walls) + the outline as light.
+- **Six new gift-engine layers** (`js/fx/gift.js`; the paths PURE in `js/fx/gift-paths.js`):
+  `stall` THE STALL LIGHT — a cool overhead light humming with quick dips; every 9 s it stutters (off · on · off · a flicker) and CUTS OUT ~1.1 s —
+  the picture goes dark and the blacklight plate comes up (the paint + the tally marks glow), then it buzzes back on with a blink · `bubbles` THE
+  GREEN GAS BUBBLES — lit from inside (a glowing heart low in the ball, a bright rim, the cyan catching the side that faces him, a white window),
+  three depths (5 near · 9 mid · 16 far), a cluster of 8 rising together every 4.6 s, each POPPING into a ring + a green-white flash + droplets
+  thrown away from him · `paint` THE PINK DRIPS — a drop swells at a letter's foot, stretches, lets go + runs (fast, then slowing), dries away;
+  one at a time from 16 letter feet + the splotch (the art's own pink) · `burst` THE SUNBURST — 18 light rays turning slowly round the burst's heart
+  BEHIND him (he is laid back over them), a bright ray sweeping the fan every 6.5 s, the brightness breathing on a 4.2 s period · `print` THE
+  HALFTONE SHIMMER — a wave of light print dots travelling across the picture · `glints` THE MEDALS — the cap badge, the shoulder star, the collar
+  + the four medals glinting one after another (never at once). ZARK's outline plate breathes on the rays' own period + phase.
+- **THE FACE RULE** ("have his face visible"): every bubble rises up a LANE (the wall left of him round DIME / WAS / HERE, his near shoulder, his
+  far shoulder, the right edge); a lane holds the WHOLE bubble — its body, its wobble, its pop's ring (1.65 r) to his side; the droplets fly away
+  from him. `tests/two-gifts.test.mjs` walks 10 minutes of every bubble, pop ring + droplet (full + slim) against the face's no-go shapes (the hair
+  → the beard, + the hand) — nothing touches.
+- **The plate keeps off the graffiti** (the owner's mock): the full card's hero takes DIME / WAS / HERE too (`heroFull`), and a gift strip may name a
+  `room` (`js/vault/hero.js#ROOM`) — the slim plate stops before DIME; a long name shrinks (THE SLIM-CARD LONG-NAME STANDARD: a 12-letter name
+  wraps on the full card, ends "…" on the slim — as every hero-capped strip).
+- **Gift rules:** 1 OF 1 + the rainbow gem, no founding-member foil, given only in /admin → GIFTS (GIFTABLE 20 + the owner's own); their names are
+  the server's (NAMES ONLY TO OWNERS — the site's code calls them "the stall-graffiti card" / "the saluting-officer card").
+- **Stills** (NO BLACK TILES · THE INVISIBLE SWAP): PAID POOPER `lf`; ZARK `wf` — per width (his cut-out is in the still and lays out by the width;
+  a 360-pt bake stretched to 330 put him 9.4 off the picture — BUZZED's way). card-swap: slim 0.8 / 4.8 · full 0.17 / 1.91 (limit 6); strip-match
+  still + moving at 330 / 402 / 430: ≤ 1 (limit 9).
+- **In the lab:** NEW (n 243–246, v1 — a new item never shows CHANGED: the established call, THE LEGENDS PASS).
+- **Recordings:** `two-gifts-paidpooper.mp4` (11 s, full + slim, a blackout at ~7 s) · `two-gifts-zark.mp4` — `tests/integration/card-cast.mjs
+  --dsf 2` (new: the screencast at the device's pixels).
+
+## GROUP 3 — THE SMOKE GLOW: CENTRED + BILLOWY (the inbox, Dec 10 6:13 pm)
+- **The cause** of "only off the right end": the smoke was placed by a letter-count ESTIMATE of the name's width (`--w = letters × 0.68 em`) and
+  every strand leaned right on a breeze.
+- **The fix:** `js/vault/glows.js#measure` reads the name's TEXT box (a Range over its text) once it is laid out and again only when its box
+  changes (a ResizeObserver — never a frame loop): `--tx` / `--wr` in em. Four round PUFFS (a soft cluster of blobs — no rim, never a bubble)
+  spawn evenly across it, swelling + expanding as they rise and fade, odd ones drifting left, even right, their turns out of order (never a sweep
+  to one side), over a soft BASE along the letters' top edge; still BEHIND the letters, the name crisp. Still frame: one puff over the middle.
+- **The budget:** the vault bench, a full lobby of 8 wearing it, 4× CPU, A/B interleaved on the same machine: old 49.5 / 52.2 fps · new 48.6 /
+  50.2 (the owner's own Chrome was busy on the shared GPU — both under 60 today). The first billowy cut (7 puffs, colours mixed from the name's
+  currentColor) cost 13 fps; a fixed cream-grey (the names are always cream) and 4 puffs + a still base brought it level.
+- LAB_V 2 + its CHANGED line. Shots: BEN + MAXIMILIANOS at 390 / 402 / 430 on INFERNO + BRUSHED GOLD; clips `smoke-glow-BEN.mp4` ·
+  `smoke-glow-MAXIMILIANOS.mp4`.

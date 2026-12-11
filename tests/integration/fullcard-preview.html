@@ -43,7 +43,7 @@ for (const id of cards) {
   app.append(h('div.lbl', id));
   const el = fullCardEl({ card: id, who: { ...who, ...(id.startsWith('card-dev-') ? { name: 'BEN', lv: 41, no: '0001', avatar: 'star', color: 'cyan' } : {}) }, spotted: Date.UTC(2026, 10, 3, 3, 14) });
   app.append(el); mountFull(surface, el, id, { seed: 3 });
-  if (q.get('strip') === '1') { const s = stripEl({ card: id, name: who.name, lv: who.lv, no: who.no, emblem: who.shape || undefined, avatar: who.shape || who.tube ? 'hex' : undefined, color: who.shape || who.tube ? 'yellow' : undefined, tube: who.tube || undefined }); app.append(s); const look = LOOKS[id]; if (look && look.fx && FX[look.fx]) surface.add(s, FX[look.fx], fxOpts(id, { seed: 1, calm: 1, radius: 12 })); }
+  if (q.get('strip') === '1') { const s = stripEl({ card: id, name: who.name, lv: who.lv, no: who.no, emblem: who.shape || undefined, avatar: who.shape || who.tube ? 'hex' : undefined, color: who.shape || who.tube ? 'yellow' : undefined, tube: who.tube || undefined, glow: who.glow || undefined }); app.append(s); const look = LOOKS[id]; if (look && look.fx && FX[look.fx]) surface.add(s, FX[look.fx], fxOpts(id, { seed: 1, calm: 1, radius: 12 })); }
 }
 // (CITY C group 3 — THE STRIP MATCH: ?strips=all|id,id → each slim strip TWICE — its material alone (#m-<id>, no effect) + live (#l-<id>);
 //  tests/integration/strip-match.mjs compares the two)

@@ -327,6 +327,7 @@ export function registerLabText(t) { for (const x of LAB) if (t && t[x.id]) Obje
 export const LAB_V = Object.freeze({
   // (CITY C — THE SIGHTING CARDS IN THE STANDARD LAYOUT: every sighting's full card laid out like the others, its hero moved right of the plate)
   'full-card-sg-ufo': 2, 'full-card-sg-tr3b': 2, 'full-card-sg-f22': 2, 'full-card-sg-ghostship': 2, 'full-card-sg-skull': 2, 'full-card-sg-blackbird': 2, 'full-card-sg-fireball': 2, 'full-card-sg-aurora': 2,
+  'glow-smoke': 2,   // (THE TWO GIFTS PASS: CENTRED + BILLOWY — the owner's iPhone note)
   'glow-candle': 2,   // (FIXES R2: the letters candle-gold with a steady amber halo — the owner couldn't tell it was on)
   'card-inferno': 4, 'full-card-inferno': 3, 'card-century': 6, 'full-card-century': 3,
   'card-prism': 3, 'card-emerald': 2, 'card-sg-ufo': 3, 'card-marquee': 5,

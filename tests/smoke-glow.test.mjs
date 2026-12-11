@@ -23,9 +23,9 @@ test('the item: an EPIC name glow — the tube\'s tier; in the lab (NEW by its n
   const L = LAB.find(x => x.id === 'glow-smoke');
   assert.ok(L && L.tier === 'epic' && L.kind === 'glow' && L.n > LAB.find(x => x.id === 'tube-smoke').n, 'the lab row, after the tube');
   assert.equal(L.n, 242, 'its lab number — NEW in /lab (THE TWO GIFTS PASS: later items take higher numbers; it was the newest when it shipped)');
-  assert.equal(verOf('glow-smoke'), 1);
+  assert.equal(verOf('glow-smoke'), 2);   // (THE TWO GIFTS PASS: CENTRED + BILLOWY — CHANGED in /lab)
   assert.ok(LAB_TEXT['glow-smoke'] && /behind/i.test(LAB_TEXT['glow-smoke'].motion) && /still wisp/i.test(LAB_TEXT['glow-smoke'].motion));
-  assert.deepEqual(GLOW_ART['glow-smoke'], { look: 'smoke', deco: 'wisp', n: 4, extra: ['sdrift', 'swisp'] });
+  assert.deepEqual(GLOW_ART['glow-smoke'], { look: 'smoke', deco: 'puff', n: 4, extra: ['sbase', 'swisp'], measure: true });
 });
 
 test('UNBROKEN pays BOTH: the tube + the glow, in the same award', () => {
@@ -87,11 +87,18 @@ test('the look: behind the letters, on the compositor (transform + opacity), a s
     const props = [...k[1].matchAll(/([a-z-]+):/g)].map(m => m[1]);
     assert.deepEqual([...new Set(props)].filter(p => p !== 'opacity' && p !== 'transform'), [], `only transform + opacity: ${k[0].slice(0, 40)}`);
   }
-  // (the strands are STATIC pictures (an SVG data image, drawn once) on HTML elements the compositor moves — never an animated SVG element)
-  const imgs = block.match(/url\("data:image\/svg\+xml,[^"]+"\)/g) || [];
-  assert.ok(imgs.length >= 3, 'the strands: two rising + the drift');
-  assert.doesNotMatch(block.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("data:image\/svg\+xml,[^"]+"\)/g, ''), /filter:|will-change|svg/i);
-  for (const u of imgs) assert.doesNotMatch(decodeURIComponent(u), /<animate|<style|filter/i, 'a still picture: no SMIL, no filter');
+  // (THE TWO GIFTS PASS — CENTRED + BILLOWY: the puffs are STATIC gradient clusters (no rim — never a bubble) on HTML elements the compositor
+  //  moves; four spread evenly over the MEASURED text box (--tx / --wr), drifting both ways — never a lean to one side)
+  assert.doesNotMatch(block.replace(/\/\*[\s\S]*?\*\//g, ''), /filter:|will-change|svg|url\(/i);
+  const fs = [...block.matchAll(/\.vg-puff(\d) \{ --f: ([\d.]+);/g)].map(m => +m[2]);
+  assert.deepEqual(fs.map(f => Math.round(f * 8)), [1, 3, 5, 7], 'four puffs evenly across the name');
+  assert.match(block, /\.vg-puff \{ left: calc\(\(var\(--tx, 0\) \+ var\(--wr, 2\.4\) \* var\(--f\)\) \* 1em\);/);
+  const dx = k => +block.match(new RegExp(`@keyframes ${k} \\{[\\s\\S]*?100% \\{ opacity: 0; transform: translate\\((-?[\\d.]+)em`))[1];
+  assert.equal(dx('vg-puffr'), -dx('vg-puffl'), 'the two drifts mirror each other');
+  assert.match(block, /\.vg-swisp \{ left: calc\(\(var\(--tx, 0\) \+ var\(--wr, 2\.4\) \* 0\.5\) \* 1em\);/, 'the still puff over the middle');
+  const glows = readFileSync(new URL('../js/vault/glows.js', import.meta.url), 'utf8');
+  assert.match(glows, /r\.selectNodeContents\(t\)/, 'the text box measured (a Range)');
+  assert.match(glows, /new ResizeObserver/, 'again only when its box changes');
   for (const sel of ['.vg-smoke.vg-still > .vg-swisp', '.vl-still .vg-smoke > .vg-swisp', '.vl-dr-still .vg-smoke > .vg-swisp', 'body.reduced-fx .vg-smoke > .vg-swisp']) assert.ok(block.includes(sel), sel);
   assert.match(block, /@media \(prefers-reduced-motion: reduce\) \{ \.vg-smoke > \.vg-swisp \{ opacity: 1 !important; \} \}/);
 });
