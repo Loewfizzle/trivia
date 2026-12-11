@@ -1515,3 +1515,27 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
   can replay it in /admin.
 - **CODE BUDGET:** SIDEWAYS is at its 620 KB budget — reuse the crash sparks / near-miss / chase code; never raise the budget again without
   the owner.
+
+## THE SIDEWAYS DAILY (Dec 11)
+The owner's decisions for SIDEWAYS' daily (DAILY A = the server + the run path, ships HIDDEN; DAILY B = the look, the ticket, the share, the
+how-to, the go-live). The whole build: docs/sideways.md "THE DAILY" + docs/games/passes/sideways-daily-a.md.
+- **THE SLOT:** SIDEWAYS becomes a daily that SHARES PRISM DROP's slot (THE DROP): **SIDEWAYS Mon · Wed · Fri** (`days` [1, 3, 5]), **THE DROP
+  Tue · Thu · Sat · Sun** ([0, 2, 4, 6]) — OFFSET from the GLOW WORDS pair (GLOW Tue · Thu · Sat, COAST CLEAR Mon · Wed · Fri · Sun) so every
+  day has one newer game. THE ONE DAY LINE (4 am Eastern). The day's daily count never changes (THE GAUNTLET + PERFECT WEEK unchanged).
+- **THE PAIR SWITCH is per pair:** a pair = the rows sharing an `order` (and carrying `days`); each pair's `days` turn on when ITS newer member
+  goes live. COAST CLEAR / GLOW WORDS unchanged. Until SIDEWAYS' daily goes live THE DROP runs every day.
+- **SLOT + LOOK:** the SIDEWAYS ticket sits in THE DROP's spot in the dailies' order (THE DROP's `order` 3; the stable-sort tie — its row right
+  under THE DROP's) with THE DROP's purple ticket ink (night #a77bff, day #6a3fd0) and SIDEWAYS' own mark (CHEVRONS).
+- **WEEKLY BOARDS:** SIDEWAYS + THE DROP each = the average of the best 3 days, ranked from 2 — from SIDEWAYS' go-live week (THE DROP's earlier
+  weeks keep 5 / 3).
+- **THE DAILY:** the same course for everyone (a server-sealed seed — never computable from the date: the repo is public), the CURRENT rule set
+  v12 (the ramp, traffic, semis, chases, THE SHAKE, jumps) — no daily-only mechanics. **3 TRIES**, the best counts. **SCORE = corners**;
+  tie-break = more PERFECT corners, then posted first. A lock / app switch auto-pauses; it resumes with a 3 · 2 · 1 (THE HELD TRY in legs —
+  FREEFALL's method). **THE HOLD** = the game's (600+ corners held → RELEASE; THE SIGNATURE logged only). **DAILY POINTS** = a capped curve set
+  from v12 bot runs (a decent run ≈ 50, a great one near 100, floor 10). **THE ROOM WINS** = the dailies' rule: a real room game takes priority
+  over a daily try (a FREE hold, the try resumes at the next START). **THE DAY COUNTS AT THE FIRST FINISHED TRY** (as JAYWALK / FREEFALL); a
+  better later try raises score / points / lists / DAILY BEST only.
+- **DAILY B (later):** share = the corners big + one stat line ("14 PERFECT · 2 COPS ESCAPED" or "BUSTED"), never the course; a how-to card on
+  the first visits ("HOLD the side you turn to", OK starts the clock). Cards (collectibles): LATER, not now.
+- **CODE BUDGET:** SIDEWAYS is 870 of its 970 KB (tests/integration/game-budget.json) — the daily reuses the shared daily kit; phone-side
+  additions stay minimal (a lazy daily-run module, never in the cartridge's graph); never raise the budget without the owner.
