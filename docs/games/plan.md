@@ -1491,3 +1491,27 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
   BEFORE U2 (who stops at 12 lanes and waits for the blackout), so rem = 1 and the bonus ≠ callBonus(2). The fixture now also requires the END order
   the case needs, on a fixed test clock.
 - **(Dec 10, the owner) THE SMOKE TUBE's true run:** an OUTAGE day (the site's fault) neither counts nor breaks it; a freeze / a win-back still break it.
+
+## SIDEWAYS — THE LATE GAME, v12 (Dec 11)
+- **WHY (the players, Dec 10):** "the difficulty stops increasing after 80 or so" (Bill, the top player) — true: after stage 9 each stage adds
+  only +0.3 m/s; after stage 21 nothing changes. And the cop chase: "I like the effect but don't feel any pressure… I don't drive any
+  differently when being chased" + "it would be super satisfying if they could crash into other traffic and explode behind you".
+- **THE RAMP (v12):** stages 1 – 9 UNCHANGED (the learning curve is right). From stage 10: the traffic gap closes faster (`tg` toward ~42 by
+  stage 15), pairs toward ~18 %, semis up, a few more hairpins + S-bends, the deck a touch narrower past stage 12. **BIG GEAR:** instead of
+  +0.3 m/s every stage, a +1.0 m/s GEAR UP every 3rd stage past 9 (felt milestones ≈ 115 · 150 · 185 corners) — the same top speed, capped at
+  40.5 m/s (bridges, readability, 60 fps). **NO CEILING:** past the last row the traffic keeps tightening slowly to a floor. **NOTHING UNFAIR:**
+  always an open lane, THE SEE LINE + THE GAP RULE hold, no surprise cars.
+- **THE LATE CHASE:** from stage 10 a chase in most stages, the cop closing a little faster each stage. Safe driving lets him gain.
+- **THE SHAKE (Bill's idea, the owner said yes):** during a chase, a NEAR MISS lets the cop take your line — thread a gap close and he can slam
+  into that car behind you: THE WRECK (a car-crash hit + a boom, sparks, the cop car tumbling off behind you), then ESCAPED as normal (+3
+  streak, look only — no bonus). ONLY near misses during a chase can wreck him; the closer the pass, the better the chance (seeded,
+  deterministic — the same for the judge). The score is still CORNERS.
+- **TARGET (THE SIM):** the odds of ending a stage climb ~5 points a stage after 9 (v9 / v11: ~3); a great run ends ~150 – 200; the first-timer
+  + decent curves through stage 9 unchanged; a great driver who never uses the shake still escapes most chases early but gets caught
+  sometimes late; one who shakes well escapes more.
+- **THE BOARD:** v12 is a fresh board `sideways-v12` (old rows hidden, never deleted — as 7B). Older rule sets are paid, never ranked. THE
+  SIDEWAYS DAILY (not built yet) launches on v12.
+- **KEEP CRASHED RUNS (the invisible-car hotfix's OPEN FOR BEN — the owner: YES):** every SIDEWAYS run's replay record kept 7 days, the owner
+  can replay it in /admin.
+- **CODE BUDGET:** SIDEWAYS is at its 620 KB budget — reuse the crash sparks / near-miss / chase code; never raise the budget again without
+  the owner.
