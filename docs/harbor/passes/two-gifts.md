@@ -97,3 +97,16 @@ The cloud's last runs (cfbaa40d — harbor · tests · deploy-watch) were all gr
   THE STRIP MATCH (330 / 402 / 430, still + moving): green (a one-off SG-F22 100 in the first full 330 moving run — alone 4.2, a second full run
   green: OPEN FOR BEN's first line).
 - **Bytes:** the stills 15 → 21 MB in git (+509 bakes, the 30 single bakes gone); a phone fetches only the bakes its own strips pick.
+
+## INBOX — DROP "· FRIEND" FROM THE SLIM CARDS (Dec 10 8:03 pm)
+- Gone from EVERY slim card (`vault/strip.js#stripEl` — `friend` still accepted, unused): the line reads `LV n` (+ a past champion's crown ·
+  CHAMPION · LV n · HOST unchanged); `vl-has-friend` + `.vl-friend` (the gold foil) removed — the stepped plate hugs the shorter line. The FRIENDS
+  ONLY filters, the player page's friend status + ADD FRIEND untouched. No still bakes the plate (stills are the effect's layer) — nothing re-baked.
+
+## INBOX — NO QUARTER + THE REAPER GET THEIR OWN ACHIEVEMENT ICONS (Dec 10 8:08 pm)
+- Two MEDAL-ONLY neon shapes (`vault/emblem-art.js#MEDAL_ICONS` — never in config.js AVATARS, so never in the sign-up picker): NO QUARTER = a
+  cracked SKULL (the dome + three teeth, two round sockets, the nose, a crack from the crown) in the card's toxic green; THE REAPER = a HOODED
+  FIGURE (the hood's peak, the dark face) under the SCYTHE (a long shaft, the blade sweeping over the hood) in cold moonlight. First cut inside a
+  frame of their own: the skull tiny, the reaper read as a ghost → no frame (the medal's legendary ring frames them), the icon fills the medal
+  (simplified, never shrunk). Wired in the ONE medal builder (`progress/trophies.js#medal` — the trophy case + the player page). Shots at 390 /
+  430 (3×): `Downloads\NEON\two-gifts\medals3\`. `tests/integration/board2-preview.html?shot=player&meds=legends` draws them with the real builder.

@@ -271,12 +271,19 @@
       const el = h('div.vl-full', h('div.vl-full-in', box, h('button.vl-full-x', { type: 'button' }, 'CLOSE')));
       document.body.append(el);
     } else {
-      const top = [
+      // (THE TWO GIFTS PASS — &meds=legends: NO QUARTER + THE REAPER's own medal shapes, drawn by the REAL builder — progress/trophies.js#medal)
+      const LEG = q.get('meds') === 'legends';
+      const top = LEG ? [
+        { id: 'no-quarter', name: 'NO QUARTER', group: 'playing', item: 'card-noquarter', tier: 'legendary', pct: 0.2 },
+        { id: 'the-reaper', name: 'THE REAPER', group: 'playing', item: 'card-reaper', tier: 'legendary', pct: 0.1 },
+        { id: 'kingpin', name: 'KINGPIN', group: 'playing', item: 'card-marquee-gold', tier: 'epic', pct: 1.2 },
+      ] : [
         { id: 'the-witness', name: 'THE WITNESS', group: 'sightings', item: 'card-witness', tier: 'legendary', pct: 0.4 },
         { id: 'kingpin', name: 'KINGPIN', group: 'playing', item: 'card-marquee-gold', tier: 'epic', pct: 1.2 },
         { id: 'night-owl', name: 'NIGHT OWL', group: 'playing', item: 'emb-owl', tier: 'rare', pct: 6 },
       ];
-      const medal = a => { const tier = a.tier || 'common'; return h('span.pg-medal', { class: `pg-medal-${tier}` }, h('i.pg-medal-ring'), emblemEl({ id: a.item.startsWith('emb-') ? a.item : null, avatar: a.group === 'sightings' ? 'alien' : a.id === 'kingpin' ? 'crown' : 'eye', color: tier === 'legendary' ? 'yellow' : tier === 'epic' ? 'violet' : 'cyan', mode: 'quiet', size: 28 })); };
+      const realMedal = LEG ? (await import('/js/progress/trophies.js')).medal : null;
+      const medal = a => { if (realMedal) return realMedal(a, a.tier); const tier = a.tier || 'common'; return h('span.pg-medal', { class: `pg-medal-${tier}` }, h('i.pg-medal-ring'), emblemEl({ id: a.item.startsWith('emb-') ? a.item : null, avatar: a.group === 'sightings' ? 'alien' : a.id === 'kingpin' ? 'crown' : 'eye', color: tier === 'legendary' ? 'yellow' : tier === 'epic' ? 'violet' : 'cyan', mode: 'quiet', size: 28 })); };
       const lv = 44, band = bandOf(lv);
       const foot = h('div.pp-foot',
         h('div.pp-lv', h('span.pp-lvn', h('small', 'LEVEL'), String(lv)), h('span.pp-band', h('b', band.name), h('span', band.line)), h('span.pp-fl', flameArt('lit', 26), '12')),

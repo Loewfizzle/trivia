@@ -596,13 +596,27 @@ Object.assign(FIN, {
   },
 });
 
-/** the 12 sign-up shapes as NEON (the frame + the icon, two tubes in the player's colour, the dark glass behind) */
+// THE TWO GIFTS PASS (the owner, Dec 10 8:08 pm — NO QUARTER + THE REAPER get their own achievement icons): MEDAL-ONLY shapes in the sign-up shapes'
+// neon family (a 24-grid icon in a 48-grid frame) — never a sign-up avatar (they are not in config.js AVATARS): a bold silhouette + one bright
+// accent, nothing fine — read on the 30-px medal at 390. { frame, cx, cy, is (icon px), d (the icon's tubes), hex (its one accent) }
+export const MEDAL_ICONS = Object.freeze({
+  // NO QUARTER's cracked skull — the card's toxic green: the dome + the jaw's three teeth, two round sockets, the nose, a crack from the crown
+  // (no frame of their own — the medal's ring frames them; the icon fills the medal: PHONE FIRST — never shrunk to fit a frame)
+  skull: { frame: null, cx: 24, cy: 24.5, is: 38, hex: '#8cff3c',
+    d: 'M12 3C7.6 3 4.5 6 4.5 10.3c0 2.6 1.2 4.6 3 5.7v3.5h9V16c1.8-1.1 3-3.1 3-5.7C19.5 6 16.4 3 12 3zM9.5 19.5v-2.2M12 19.5v-2.2M14.5 19.5v-2.2M7.6 11a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0zM12.6 11a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0zM12 13.8l-.9 1.5h1.8zM13.6 3.2l-1.1 2.3 1.5 1.1-.9 1.9' },
+  // THE REAPER — the cold moonlight: a hooded figure (the hood's arch, the dark face under it) with the scythe's blade curving over it
+  reaper: { frame: null, cx: 24, cy: 24, is: 40, hex: '#bfdcff',
+    d: 'M4.5 22 6.2 13.5C7 9.6 8.6 7.8 10.5 7.8S14 9.6 14.8 13.5L16.5 22zM8.6 14.6a1.9 1.9 0 0 1 3.8 0v2.6H8.6zM20.5 3 17.6 22M20.5 3C16 1.4 9.5 2.2 5 6.2c4.8-1.6 10.4-1.4 15 1.6' },
+});
+/** the 12 sign-up shapes as NEON (the frame + the icon, two tubes in the player's colour, the dark glass behind) — + THE TWO GIFTS PASS's medal shapes */
 function avatarTubes(C, B, avatarId, hex, o) {
-  const id = AVATARS[avatarId] ? avatarId : 'bolt', [frame, cx, cy, is] = FRAMES[id] || FRAMES.bolt, k = is / 24;
-  B.g.append(el('path', { d: frame, fill: rad(B.defs, [[0, hex, 0.42], [0.55, '#0c1030', 0.9], [1, '#03040c', 0.96]], 0.5, 0.3, 0.8), transform: 'translate(24 24) scale(0.94) translate(-24 -24)' }));
+  const MI = MEDAL_ICONS[avatarId];
+  const id = AVATARS[avatarId] || MI ? avatarId : 'bolt', [frame, cx, cy, is] = MI ? [MI.frame, MI.cx, MI.cy, MI.is] : FRAMES[id] || FRAMES.bolt, k = is / 24;
+  const icon = MI ? MI.d : AVATARS[id], glass = frame || 'M24 3A21 21 0 1 1 23.99 3Z';
+  B.g.append(el('path', { d: glass, fill: rad(B.defs, [[0, hex, 0.42], [0.55, '#0c1030', 0.9], [1, '#03040c', 0.96]], 0.5, 0.3, 0.8), transform: 'translate(24 24) scale(0.94) translate(-24 -24)' }));
   neon(C, [
-    { d: frame, col: hex, len: lenOf(frame) },
-    { d: AVATARS[id], col: hex, k, tf: `translate(${(cx - is / 2).toFixed(2)} ${(cy - is / 2).toFixed(2)}) scale(${k.toFixed(3)})`, noChase: true },
+    ...(frame ? [{ d: frame, col: hex, len: lenOf(frame) }] : []),
+    { d: icon, col: hex, k, tf: `translate(${(cx - is / 2).toFixed(2)} ${(cy - is / 2).toFixed(2)}) scale(${k.toFixed(3)})`, noChase: true },
   ], { ...o, T: 2.2 }, B);
 }
 
@@ -624,7 +638,7 @@ export function emblemEl(o = {}) {
     if (S.group) { const G = C.group(S.group.cls, 'transform-origin:50% 50%'); neon(G, S.group.tubes, { tube: style }, G.layer('ve-base')); }
     if (S.fx) S.fx(C, mode);
   } else if (art) FIN[finish](C, B, art);
-  else avatarTubes(C, B, o.avatar, colorHex(o.color || 'magenta'), { tube: style });
+  else avatarTubes(C, B, o.avatar, o.hex || (MEDAL_ICONS[o.avatar] && !o.color ? MEDAL_ICONS[o.avatar].hex : colorHex(o.color || 'magenta')), { tube: style });
   if (o.size) { box.style.width = `${o.size}px`; box.style.height = `${o.size}px`; if (o.size <= 30) box.classList.add('is-28'); }
   return box;
 }

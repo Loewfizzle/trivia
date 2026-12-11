@@ -155,8 +155,8 @@ export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tier
   if (tier === 'legendary') nameEl.classList.add('vg-still');
   const plate = h('div.vl-plate',
     h('span.vl-emb', emb),
-    h('span.vl-who', fitName(nameEl, { min: 12, one: true }), h('small.vl-lv', champ ? [h('span.vl-ch-w', 'CHAMPION'), ` · LV ${lv}${host ? ' · HOST' : ''}`, friend && !host ? [' · ', h('span.vl-friend', 'FRIEND')] : null] : [`LV ${lv}`, crowns ? crownMark(crowns) : null, host ? ' · HOST' : friend ? [' · ', h('span.vl-friend', 'FRIEND')] : null])));   // (THE CROWN COUNT: a past winner's small plain crown)   // (THE POLISH PASS: ONE line — shrunk, then an ellipsis; never split mid-word — ui/fit.js o.one) (DFIX5 — a FRIEND in an everyone list: the word in gold foil after the level)
-  const el = h('div.vl-strip', { class: `vl-t-${tier} vl-s-${look.mat}${one ? ' vl-dev1' : ''}${one && !dev ? ' vl-gift' : ''}${friend && !host ? ' vl-has-friend' : ''}`, style: plain || undefined, dataset: { card: card || '', tier, emblem: embEl ? '' : embId, lead: mode } },
+    h('span.vl-who', fitName(nameEl, { min: 12, one: true }), h('small.vl-lv', champ ? [h('span.vl-ch-w', 'CHAMPION'), ` · LV ${lv}${host ? ' · HOST' : ''}`] : [`LV ${lv}`, crowns ? crownMark(crowns) : null, host ? ' · HOST' : null])));   // (THE CROWN COUNT: a past winner's small plain crown)   // (THE POLISH PASS: ONE line — shrunk, then an ellipsis; never split mid-word — ui/fit.js o.one) (THE TWO GIFTS PASS — the owner: "· FRIEND" wasted the plate; the lists have FRIENDS ONLY — gone from every slim card; `friend` still accepted, unused)
+  const el = h('div.vl-strip', { class: `vl-t-${tier} vl-s-${look.mat}${one ? ' vl-dev1' : ''}${one && !dev ? ' vl-gift' : ''}`, style: plain || undefined, dataset: { card: card || '', tier, emblem: embEl ? '' : embId, lead: mode } },
     h('i.vl-mat', { 'aria-hidden': 'true' }),
     plate,
     // (THE VAULT 2C — THE TIER GEM, the owner's approved mock: no words on the strip — a small gem in the corner; the DEV cards' own

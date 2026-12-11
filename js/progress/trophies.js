@@ -9,7 +9,7 @@ import { h } from '../ui/dom.js';
 import { heldOf } from '../core/achievements.js';
 import { ITEM } from '../core/items.js';
 import { cardVars } from './look.js';
-import { emblemEl, hasArt } from '../vault/emblem-art.js';
+import { emblemEl, hasArt, MEDAL_ICONS } from '../vault/emblem-art.js';
 import { applyGlow } from '../vault/glows.js';
 import { lazyImport } from '../ui/lazy-import.js';
 
@@ -19,12 +19,14 @@ const SLOT = { card: 'card', glow: 'glow', tube: 'tube', emblem: 'shape' };
 const WORN = { card: 'cd', glow: 'g', tube: 'tb', emblem: 'es' };
 // the medal's icon when the reward isn't an emblem of its own: the achievement's group as a neon sign-up shape (one look, crisp at 3×)
 const GROUP_ICON = { playing: 'star', city: 'moon', sightings: 'alien', dailies: 'target', specials: 'diamond', prism: 'cube', overclock: 'target' };
-const ICON = { 'first-round': 'bolt', 'top-shelf': 'crown', 'made-man': 'crown', kingpin: 'crown', 'full-house': 'diamond', 'the-host': 'star', 'comeback-kid': 'bolt', 'party-animal': 'wave', 'patience-pays': 'eye', 'the-witness': 'eye', 'many-happy-returns': 'star' };
+// (THE TWO GIFTS PASS: NO QUARTER + THE REAPER — hard to earn — their own medal shapes, each in its card's one accent: vault/emblem-art.js#MEDAL_ICONS)
+const ICON = { 'no-quarter': 'skull', 'the-reaper': 'reaper', 'first-round': 'bolt', 'top-shelf': 'crown', 'made-man': 'crown', kingpin: 'crown', 'full-house': 'diamond', 'the-host': 'star', 'comeback-kid': 'bolt', 'party-animal': 'wave', 'patience-pays': 'eye', 'the-witness': 'eye', 'many-happy-returns': 'star' };
 
 /** the medal: a ring in the tier colour, the icon inside */
 export function medal(a, tier) {
   const it = ITEM[a.item] || {};
   const icon = it.kind === 'emblem' && hasArt(a.item) ? emblemEl({ id: a.item, mode: 'quiet', size: 30 })
+    : MEDAL_ICONS[ICON[a.id]] ? emblemEl({ avatar: ICON[a.id], hex: MEDAL_ICONS[ICON[a.id]].hex, mode: 'quiet', size: 28 })
     : emblemEl({ avatar: ICON[a.id] || GROUP_ICON[a.group] || 'star', color: tier === 'legendary' ? 'yellow' : tier === 'epic' ? 'violet' : tier === 'rare' ? 'cyan' : tier === 'uncommon' ? 'green' : 'magenta', mode: 'quiet', size: 28 });
   return h('span.pg-medal', { class: `pg-medal-${tier}`, 'aria-hidden': 'true' }, h('i.pg-medal-ring'), icon);
 }

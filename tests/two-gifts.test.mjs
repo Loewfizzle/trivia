@@ -105,3 +105,23 @@ test('THE TWO GIFTS — gift rules: 1 OF 1, given only in /admin → GIFTS, no f
   }
   assert.match(read('js/vault/full.js'), /foilOf/);
 });
+
+// THE INBOX (Dec 10 8:03 pm) — "· FRIEND" gone from every slim card (the owner: it wasted the plate; the lists have FRIENDS ONLY)
+test('no slim card says FRIEND: the level line is LV n (+ a past champion\'s crown, CHAMPION, HOST) — the class + its CSS gone', () => {
+  const strip = read('js/vault/strip.js'), css = read('css/vault.css');
+  assert.doesNotMatch(strip, /'FRIEND'|vl-friend|vl-has-friend/);
+  assert.match(strip, /h\('small\.vl-lv', champ \? \[h\('span\.vl-ch-w', 'CHAMPION'\), ` · LV \$\{lv\}\$\{host \? ' · HOST' : ''\}`\] : \[`LV \$\{lv\}`, crowns \? crownMark\(crowns\) : null, host \? ' · HOST' : null\]\)/);
+  assert.doesNotMatch(css, /\.vl-friend|\.vl-has-friend/);
+});
+
+// THE INBOX (Dec 10 8:08 pm) — NO QUARTER + THE REAPER get their own achievement icons (medal-only neon shapes, never a sign-up avatar)
+test('NO QUARTER = a cracked skull in toxic green, THE REAPER = a hooded figure + the scythe in moonlight; medal-only (not sign-up avatars)', async () => {
+  const src = read('js/vault/emblem-art.js');
+  assert.match(src, /skull: \{ frame: null, cx: 24, cy: 24\.5, is: 38, hex: '#8cff3c',/);
+  assert.match(src, /reaper: \{ frame: null, cx: 24, cy: 24, is: 40, hex: '#bfdcff',/);
+  const { AVATARS } = await import('../js/config.js');
+  assert.ok(!('skull' in AVATARS) && !('reaper' in AVATARS), 'never in the sign-up picker');
+  const tr = read('js/progress/trophies.js');
+  assert.match(tr, /const ICON = \{ 'no-quarter': 'skull', 'the-reaper': 'reaper',/);
+  assert.match(tr, /MEDAL_ICONS\[ICON\[a\.id\]\] \? emblemEl\(\{ avatar: ICON\[a\.id\], hex: MEDAL_ICONS\[ICON\[a\.id\]\]\.hex, mode: 'quiet', size: 28 \}\)/, 'the ONE medal builder (the trophy case, the player page) — the legendary ring stays');
+});
