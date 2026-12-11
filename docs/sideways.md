@@ -1,6 +1,7 @@
 # SIDEWAYS — the game's doc
 
 **PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
+**THE INVISIBLE CAR HOTFIX (Dec 11 2026 — live: "HIT A CAR" with no car on screen): 7B's chase hide kept the lit cop's car ID hidden for the rest of the run — an id is a SLOT's, reused every 4 stages: a later stage's car with that id drove in your road, hittable, never drawn. THE RULE now: EVERY CAR THE ENGINE CAN HIT IS DRAWN, WHOLE, WHERE IT IS (`carsee.js`) — no rule change — "EVERY CAR YOU CAN HIT IS DRAWN" below.**
 **THE STEERING HOTFIX (Dec 10 2026 — iPhones: "steering is 100% broken" since 7A): a finger on the glass is never dropped — it goes at ITS OWN lift or when the glass is EMPTY; a touch's lost capture is no lift; nothing by position — "THE STEERING HOTFIX" below.**
 **RULE SET v7 SINCE P6 (Dec 8 2026 — HARDER + FAIR): FAIR TRAFFIC · THE MEANER CURVE II · THE SCORE IN THE CORNER · A FRESH BOARD (`sideways-v7`) — "PASS 6" below.**
 **RULE SET v10 SINCE 7A (Dec 9 2026 — THE GHOST THUMB + JUMPS + THE SCORE's DAY GLOW): JUMPS from stage 3 (a ramp in one lane before a broken gap — forgiving; MISSED THE JUMP = OUT) · THE GHOST THUMB fixed (the glass's truth) · a soft dark glow behind the score by day · only v10 ranks — "PASS 7A" below.**
@@ -16,6 +17,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| THE INVISIBLE CAR HOTFIX | Dec 11 2026 | `docs/games/passes/sideways-hotfix-invisible-car.md` | live "HIT A CAR" with no car on screen (Bill ~70 + 127, Justin): 7B's chase hide (`CHR[5]`) kept the lit cop's car ID for the rest of the run; ids are a slot's (slot × 32 + j), reused every 4 stages → a later stage's car with that id: hittable, never drawn (+ the lit cop hidden while still in reach, + the exit fade on a car level with your rear). **`carsee.js`** = WHICH cars are drawn, where, how solid (ONE picker: cars.js draws it, the view's chaser + the tests read it) · THE HOLD (the chaser drawn ON the lit cop while he can be hit) · no fade in the hittable zone · nearest first · `tests/sideways-carsee.test.mjs` + the lab's `seen` · NO rule change |
 | THE STEERING HOTFIX | Dec 10 2026 | `docs/games/passes/sideways-hotfix-steering.md` | 7A's GHOST THUMB cure dropped fingers really on the glass on iPhones (no steering at all): a lost capture lifts a mouse / pen only; ONLY an EMPTY glass (touchend / touchcancel, `e.touches.length === 0`) lets the touch thumbs go — never by position, never on a touchstart; FREEFALL's drag the same; `?inputlog=1` (the events on screen); `e2e-steer-touch.mjs` on REAL WebKit touch |
 | 7B — THE COP CHASE + THE LANE CALL + ONE FRESH BOARD | Dec 9 2026 | `docs/games/passes/sideways-p7b.md` | **rule set v11**: 7A's JUMP CAMERA gone (the normal camera through a jump) + **THE LANE CALL** (glowing arrows in the ramp's lane from 2 s before it + a JUMP marker at the top edge — THE SEE LINE for a jump = the first arrow) · **THE COP CHASE** (from stage 3 on a stage without a jump: a cop you pass lights up — the same cop for everyone; THE GAP closes, PERFECT + NEAR MISS push him back, a SCRAPE lets him close; caught = OUT "BUSTED", the bridge = ESCAPED! + HOT STREAK +3; the chaser on your line behind you, THE CLOSING GLOW, the whoop + THE SIREN) · **ONE FRESH BOARD** `sideways-v11` (`sideways-v7` retired — v10 paid, never ranked) |
 | 7A — THE GHOST THUMB + JUMPS | Dec 9 2026 | `docs/games/passes/sideways-p7a.md` | **rule set v10**: THE GHOST THUMB (a lost lift never steers — `lostpointercapture`, the glass's truth, letGo at every run's start, the oldest slot; FREEFALL's drag too) · the split guide reads as a guide · **JUMPS** (from stage 3, ≤ 1 a stage: a ramp in one lane before a broken gap, forgiving, 1 s in the air, MISSED THE JUMP = OUT, no traffic from the run-up to the landing, HOT STREAK +1, the ghosts fly them; the ramp's chevrons / stripes, the broken edges + sparking rebar, the flight, THE JUMP CAMERA, the night shadow, the touchdown; the whoosh + landing.mp3) · THE SCORE's DAY GLOW · only v10 ranks |
@@ -56,7 +58,8 @@ js/games/sideways/car.js      THE CAR — the GLB's reader (51 meshes → 7 piec
 js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevron sign's frame (Kenney's models through the car's reader), the sign's face
 js/games/sideways/traffic.js  TRAFFIC (P4C) — the cars = f(seed, stage), part of the course: the pattern, ENTRY / EXIT / THE PRUNE, THE SEE LINE (P6B — trafficSee), THE HIT, THE NEAR MISS. PURE
 js/games/sideways/streak.js   HOT STREAK (P4D) — the count = f(the run's own events): +1 a PERFECT / a NEAR MISS, a level down, a scrape. PURE
-js/games/sideways/cars.js     TRAFFIC ON SCREEN (P4C) — JAYWALK's Kenney cars + its truck, instanced; the lamps, the fade, the jolt
+js/games/sideways/cars.js     TRAFFIC ON SCREEN (P4C) — JAYWALK's Kenney cars + its truck, instanced; the lamps, the jolt — draws what carsee.js picks
+js/games/sideways/carsee.js   THE CARS YOU SEE (THE INVISIBLE CAR HOTFIX) — WHICH traffic cars are drawn, where, how solid: EVERY CAR THE ENGINE CAN HIT IS DRAWN, WHOLE, WHERE IT IS (no three.js — the Node guard reads it)
 js/games/sideways/scenery.js  THE SCENERY (P2C) — WHERE the world's pieces stand = f(the course): bridgeAt · towerAt · neonAt. PURE, as the engine
 js/games/sideways/fx.js       THE FIRE (P3A) — the sprites' pool + the ribbons (the backfire, the smoke, the sparks, the skids, the trails, the
                               embers), THE MOMENTS (the pop-ups, the crash's pose + clock), THE EVENT BUS. No three.js of its own
@@ -925,7 +928,7 @@ every phone of a match meets the same cars at the same ticks, in every engine, a
   the model's own bar, red then blue, each a soft pulse: TWO flashes a second in all (never a strobe); steady under reduced motion; no siren. **NIGHT = lit:** the paint
   self-lit (`EMIT` 0.42 — an unlit car vanished into the neon), two headlight flares + a beam on the deck ahead + two red tail lamps — ONE
   instanced additive quad mesh (no real light). **THE FADE:** a screen-door dither as a car comes onto the road past its bridge (22 m) and
-  as it leaves before the next (16 m) — an opaque car never sorts. **THE JOLT:** the car you hit is shoved 1.1 m away from you + twists,
+  as it leaves before the next (16 m) — an opaque car never sorts (THE INVISIBLE CAR HOTFIX: never inside the hittable zone — below). **THE JOLT:** the car you hit is shoved 1.1 m away from you + twists,
   easing out over a second. Zero garbage (ranged uploads of the cars drawn — `ranges.js`), the programs compiled behind the opening
   (`view.prime`). Draw calls: + 1 a kind in view (+ 1 for the lamps by night). Ghosts stay see-through + your own car: never confused.
 - **THE CRASH into a car:** the impact's burst where the two met (`fx.js#carBurst` — a white-hot burst, sparks both ways, shards, smoke) +
@@ -935,6 +938,36 @@ every phone of a match meets the same cars at the same ticks, in every engine, a
   to a lane's line), every first line followed by 10 seeded chains 2.5 s up the road, a car beside you scored like the road's last metre
   (`K.air` — the bots' eyes only); with no car near they drive exactly as on v5.
 - **`?traffic=0`** — the lab + the test page (never a clocked run): the same road, no cars (the owner's A/B; the lab's panel: TRAFFIC on / off).
+
+### EVERY CAR YOU CAN HIT IS DRAWN (THE INVISIBLE CAR HOTFIX — Dec 11 2026; `carsee.js`; the pass log: `docs/games/passes/sideways-hotfix-invisible-car.md`)
+**THE RULE (standing): EVERY CAR THE ENGINE CAN HIT IS DRAWN, FULLY VISIBLE, WHERE THE ENGINE HAS IT — always, in both looks, at every quality
+tier.** The drawing may never decide a car away that the rules still have. Live, Dec 10: Bill "crashed into invisible cars a couple times"
+(around corner 70, then the CENTER lane at 127) · Justin "in the middle of the road and all of a sudden dead" — the end card HIT A CAR, no car drawn.
+- **THE CAUSE (7B's chase hide — `view.js#chaserFrame` + `cars.js`):** when a chase lights up the lit pattern cop is drawn as THE CHASER, so
+  cars.js skipped the pattern car whose id = `CHR[5]`. `CHR[5]` was kept while `CHS[2] > 0` (any chase seen) — **for the rest of the run**. A
+  car id is a SLOT's (`slot × 32 + j`, `traffic.js#idOf`) and the four slots are reused every 4 stages: four (eight, twelve …) stages after a
+  chase, the new stage's car j in that slot — on the road, in the engine's hit test — was never drawn. Proven: the bots (8 seeds × 8 min):
+  1,951 ticks of a hittable car hidden this way, 1,562 of them AHEAD of you; from stage 4, 10 of 40 seeds met it within 200 s; the real page
+  (the lab, seed 17, both looks): car 32 of stage 9 (the stage-5 chase's id) in your road **185 frames, 185 not drawn** — a 15 m semi 40 m
+  ahead, an empty lane on screen (`Downloads\NEON\sideways-hotfix-invisible-car\frames-*-before-after.png`). Two smaller holes, same rule:
+  the lit cop hidden while still within reach beside you (the chaser had already slid off him: 1.8 → 3.6 m off) · THE EXIT FADE (16 m before
+  a car's exit) thinning a car you had just passed, still level with your rear (down to 43 %).
+- **NOT the cause (measured):** the per-kind cap (24 — the real worst case, every stage to 29: 3 a kind, 5 cars drawn) · the drawn pose vs
+  the engine's (floats vs integers: ≤ 0.10 m) · THE SEE LINE (the view reads the engine's own `tlv`).
+- **THE FIX — VIEW ONLY, NO RULE CHANGE** (the engine, the judge, every board untouched; v11 as it was): **`carsee.js#pickCars`** = WHICH cars
+  the picture draws, where and how solid — ONE place: cars.js draws its rows, the view's chaser reads `poseOf` (the same formula), the Node
+  guard calls it. (1) THE CHASE HIDE only for HIS stage's car (`CH[CH_STAGE]` — the slot must still hold the chase's stage) AND only while
+  the chaser covers it whole (≤ 0.6 m) or it is out of reach behind you (`HIT_BACK` = the engine's reach + 2 m). (2) THE HOLD (view.js): while
+  the lit cop can still be hit, the chaser is drawn ON him (his place every frame, whole); the blend onto your line starts once he is out of
+  reach. (3) NO FADE IN THE HITTABLE ZONE (`HIT_BACK` behind … `HIT_AHEAD` = 56 m ahead, where the far fade is whole): the exit fade only on a
+  car out of reach behind you. (4) NEAREST FIRST: the hittable zone fills a kind's slots before the rest — the cap only ever drops the farthest.
+- **THE GUARD:** `tests/sideways-carsee.test.mjs` — every tick, every car the engine could hit in the next ~2 s (the two slots its hit test
+  reads, the run's own word; along ≤ the closing speed × 2 s + 12 m) is drawn, fade 1, ≤ 0.5 m from its engine pose — or it is the lit cop
+  under the chaser: the ace on the real engine to 200+ corners (chases on) · the ace driving THROUGH every car (a car-free copy of the road,
+  the cars' copy fed its car) to stage 29 · every bot crash on a car (the hit car drawn whole every tick of the 2 s before) · the reproduced
+  slot reuse. Fails on the v11 drawing. The page: `sideways-lab.mjs --only=seen` (both looks, every frame, the reused id met 185 frames).
+  The live runs' logs could not be replayed: a room's `sw` proof tree is wiped at its next run + the room deleted at its close (the backups
+  skip rooms), and a solo run's seed comes from its GO's server time, which the result row does not keep.
 
 ## THE MEANER CURVE (P4C — `tuning.js` `STAGES` v6; P4B's rows kept as `STAGES_V5`)
 A FASTER START (25.2 m / s, P4B 24.0) · BIGGER FIRST GEAR UPs (+2.8 · +2.1 · +1.1 m / s — P4B +2.5 · +2.0 · +1.3) · hairpins + S-bends

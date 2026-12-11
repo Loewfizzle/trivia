@@ -163,7 +163,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 
 **The games** (read the game's doc before a pass on it; each game's full rule lines: its doc, "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)" + "(moved Dec 9 …)")
 - OVERCLOCK: its timings are the owner's; right / wrong never ✓ / ✕ · PRISM DROP: never "Tetris" / "tetromino" / "T-spin" · HOLD'EM: THE SERVER IS THE DEALER, PLAY CHIPS ONLY.
-- JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY (`jw` · `hr` · `ff` · `sw`); ceilings, holds, rule sets, music → each doc; a held thumb never trusts its lift alone (7A).
+- JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY (`jw` · `hr` · `ff` · `sw`); ceilings, holds, rule sets, music → each doc; a held thumb never trusts its lift alone (7A); SIDEWAYS: EVERY CAR YOU CAN HIT IS DRAWN (`carsee.js`).
 - LIGHTS OUT (not in GAMES): DETERMINISTIC LOCKSTEP (only inputs travel) — P6 + P7's rules (THE WORLD, THE FEEL RULE) → docs/lightsout.md.
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))
