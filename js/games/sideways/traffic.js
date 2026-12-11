@@ -165,7 +165,7 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     for (let k = q < START_AT ? START_AT : q; k < A; k++) { const v = C.pv[k & (RING - 1)]; if (v > 0) sum += Math.floor(DS * 4096 / v); }
     C.tsD[s] = (C.pace >> 12) - ((C.pace - sum) >> 12); C.tsQ[s] = A * DS - ANCHOR; tT = 0;
   } else if (lead === 0 && T.paceLag > 0) tT += T.paceLag;   // (P6B — the lab's `?lead=`: the pattern laid as if you were this far ahead of the pace)
-  C.tsK[s] = stage; C.tsA[s] = A; C.tsT[s] = tT; C.tsV[s] = V; C.tsE[s] = NOPE; C.tsL[s] = lane; C.tsN[s] = n; C.tsP[s] = vp; C.tsC[s] = C.done; C.tsRn[s] = S[COL.n];
+  C.tsK[s] = stage; C.tsA[s] = A; C.tsT[s] = tT; C.tsV[s] = V; C.tsE[s] = NOPE; C.tsL[s] = lane; C.tsN[s] = n; C.tsP[s] = vp; C.tsC[s] = C.cd0; C.tsRn[s] = S[COL.n];   // (v12: the corners done at the STAGE's start — a jump stage's anchor is after its landing: THE LATE CHASE counts its corners to come from there; every other stage's anchor = its start, the same number)
   C.tlv.fill(0, base, base + n); C.tsU[s] = n;   // (P6B — THE SEE LINE: every car waits for the run's own car's word)
   C.cars += n;
 }
@@ -278,7 +278,7 @@ function ownPrune(C, s, al, t) {
 const HAIR_S = Math.floor(cm(CHASE.hairCm) / DS);
 export function chaseCop(C, s, idx) {
   const T = C.T, st = C.tsK[s];
-  if (!T.chase || st < 0 || st + T.from < CHASE.from || C.jP[s] === st) return -1;
+  if (!T.chase || st < 0 || st + T.from < CHASE.from || (C.jP[s] === st && !(T.late && st + T.from >= CHASE.lateFrom))) return -1;   // (v12 — THE LATE CHASE: a late jump stage may chase too — its cars come on after the landing)
   const A = C.tsA[s] * DS, vp = C.tsP[s], dv = vp - C.tsV[s], base = s * MAXC, n = C.tsN[s];
   if (dv <= 0) return -1;
   for (let j = 0; j < n; j++) {
@@ -344,9 +344,9 @@ export function trafficTick(K, C, al, stage, own = 0) {
       if (abs(along) < TL + PL + AIR_ALONG) { const air = abs(lat) - TW - pLat; if (air < K.air) K.air = air < 0 ? 0 : air; }
       // THE NEAR MISS: your centre passed the car's centre this tick (the car moved V since the tick before)
       if (u >= 0 && K.al - (a - C.tsV[s]) < 0) {
-        if (abs(lat) - TW - pLat <= NEAR) { K.nm++; K.nmTick = K.t; K.nmSide = lat >= 0 ? -1 : 1; K.nmKind = k; K.nmId = base + j; }
+        { const air = abs(lat) - TW - pLat; if (air <= NEAR) { K.nm++; K.nmTick = K.t; K.nmSide = lat >= 0 ? -1 : 1; K.nmKind = k; K.nmId = base + j; K.nma = air < 0 ? 0 : air; } }   // (v12 — THE SHAKE reads the pass's air: K.nma)
         // 7B — THE COP CHASE: you passed the stage's CHASE COP → he LIGHTS UP (at most one chase a stage)
-        if (K.ch === 0 && K.cst !== st && C.T.chase && ((CHASE.kinds >> k) & 1) && chaseCop(C, s, K.idx) === j) { K.ch = 1; K.cg = CHASE.gap0 + CHASE.gapK * CHASE_REM[0]; K.cst = st; K.cid = base + j; K.ct0 = K.t; K.cpf = K.pf; K.cnm = K.nm; K.chn++; }
+        if (K.ch === 0 && K.cst !== st && C.T.chase && ((CHASE.kinds >> k) & 1) && chaseCop(C, s, K.idx) === j) { K.ch = 1; K.cg = CHASE.gap0 + CHASE.gapK * CHASE_REM[0] - (C.T.late && st + C.T.from >= CHASE.lateFrom ? CHASE.lateG * (st + C.T.from - CHASE.lateFrom + 1) : 0); K.cq = 0; K.cst = st; K.cid = base + j; K.ct0 = K.t; K.cpf = K.pf; K.cnm = K.nm; K.chn++; }
       }
     }
   }

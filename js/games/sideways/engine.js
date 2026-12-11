@@ -23,7 +23,8 @@ import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { createCourse, resetCourse, ensure, MASK, JUMP_RAMP } from './course.js';
 import { trafficTick } from './traffic.js';
 import { createStreak, resetStreak, streakStep, scrapeGap, SCRAPE_GAP, SCRAPE_OFF } from './streak.js';
-import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_LEFT, IN_RIGHT, TICK_HZ, JUMP, CAR_BOX, CHASE } from './tuning.js';
+import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_LEFT, IN_RIGHT, TICK_HZ, JUMP, CAR_BOX, CHASE, TRAFFIC } from './tuning.js';
+import { seedRng, nextRng } from '../lightsout/rng.js';
 
 export const ST_RUN = 0, ST_OUT = 1, ST_CEILING = 2;
 /** THE OUT's cause (K.why): 0 off the road · 1 a TRAFFIC car hit (P4C — 'car') · 2 MISSED THE JUMP (7A — off the broken edge: 'jump') ·
@@ -42,7 +43,8 @@ export function createCar() {
   return { t: 0, st: ST_RUN, x: 0, y: 0, h: 0, v: 0, held: 0, inp: 0, side: 1, idx: 0, lat: 0, spd: 0, corners: 0, ct: 0, stage: 0, bridge: 0, gearTick: -1, outTick: -1, outSide: 0, hash: 0, pf: 0, pfTick: -1, pfo: NO_LINE, pfq: 0, pfw: 0,
     al: 0, why: 0, hitId: -1, nm: 0, nmTick: -1, nmSide: 0, nmKind: 0, nmId: -1, air: 0, pj: 0,
     jf: 0, jr: 0, jn: 0, jt: -1, jl: -1,   // (7A — THE JUMP: ticks still in the air · on the ramp this approach · clean jumps · the launch's tick · the landing's tick)
-    ch: 0, cg: 0, cst: -1, cid: -1, ct0: -1, cte: -1, cpf: 0, cnm: 0, csc: 0, chn: 0, ces: 0 };   // (7B — THE COP CHASE: on (1) · THE GAP · the stage of the latest chase · its cop's car id · its start tick · its end tick (escaped / busted) · the perfects + near misses it has seen · scraping · chases · escapes)
+    ch: 0, cg: 0, cst: -1, cid: -1, ct0: -1, cte: -1, cpf: 0, cnm: 0, csc: 0, chn: 0, ces: 0,
+    nma: 0, cq: 0, cwn: 0, cwt: -1, cwid: -1 };   // (7B — THE COP CHASE: on (1) · THE GAP · the stage of the latest chase · its cop's car id · its start tick · its end tick (escaped / busted) · the perfects + near misses it has seen · scraping · chases · escapes)
 }
 export function copyCar(to, from) {
   to.t = from.t; to.st = from.st; to.x = from.x; to.y = from.y; to.h = from.h; to.v = from.v; to.held = from.held; to.inp = from.inp; to.side = from.side;
@@ -51,6 +53,7 @@ export function copyCar(to, from) {
   to.al = from.al; to.why = from.why; to.hitId = from.hitId; to.nm = from.nm; to.nmTick = from.nmTick; to.nmSide = from.nmSide; to.nmKind = from.nmKind; to.nmId = from.nmId; to.air = from.air; to.pj = from.pj;
   to.jf = from.jf; to.jr = from.jr; to.jn = from.jn; to.jt = from.jt; to.jl = from.jl;
   to.ch = from.ch; to.cg = from.cg; to.cst = from.cst; to.cid = from.cid; to.ct0 = from.ct0; to.cte = from.cte; to.cpf = from.cpf; to.cnm = from.cnm; to.csc = from.csc; to.chn = from.chn; to.ces = from.ces;
+  to.nma = from.nma; to.cq = from.cq; to.cwn = from.cwn; to.cwt = from.cwt; to.cwid = from.cwid;
   return to;
 }
 /** P4B — a car put on the start line of a course (THE GHOSTS: each rival's cars step on the match's ONE shared road) */
@@ -63,6 +66,7 @@ function resetCar(K, C) {
   K.al = START_AT * DS; K.why = 0; K.hitId = -1; K.nm = 0; K.nmTick = -1; K.nmSide = 0; K.nmKind = 0; K.nmId = -1; K.pj = 0;
   K.jf = 0; K.jr = 0; K.jn = 0; K.jt = -1; K.jl = -1;
   K.ch = 0; K.cg = 0; K.cst = -1; K.cid = -1; K.ct0 = -1; K.cte = -1; K.cpf = 0; K.cnm = 0; K.csc = 0; K.chn = 0; K.ces = 0;
+  K.nma = 0; K.cq = 0; K.cwn = 0; K.cwt = -1; K.cwid = -1;
   K.hash = mix(0x811c9dc5, C.T.v > 0 ? C.T.v : LOG_V);     // (the RULE SET's version is part of the run: in its hash from tick 0 — P4B: v5; a V4 table hashes as V4)
   return K;
 }
@@ -178,15 +182,35 @@ function jumpStep(K, C, al, lat, m, air) {
  *  the car is clear again) closes it CHASE.scrape; never past CHASE.gapMax. PURE + integers */
 function chaseStep(K, C, m) {
   if (C.pb[m]) { K.ch = 0; K.ces++; K.cte = K.t; return 0; }
-  let g = K.cg - CHASE.close;
+  // THE LATE CHASE (v12 — `T.late`): from CHASE.lateFrom the cop closes a little faster every stage (16ths of a point a tick, carried)
+  const rs = K.stage + C.T.from, late = C.T.late && rs >= CHASE.lateFrom;
+  let g = K.cg;
+  if (late) { let q = 16 + CHASE.lateQ * (rs - CHASE.lateFrom + 1); if (q > CHASE.lateMax) q = CHASE.lateMax; K.cq += q; g -= K.cq >> 4; K.cq &= 15; }
+  else g -= CHASE.close;
   if (K.pf > K.cpf) { g += (K.pf - K.cpf) * CHASE.pf; K.cpf = K.pf; }
-  if (K.nm > K.cnm) { g += (K.nm - K.cnm) * CHASE.nm; K.cnm = K.nm; }
+  if (K.nm > K.cnm) {
+    g += (K.nm - K.cnm) * CHASE.nm; K.cnm = K.nm;
+    // THE SHAKE (v12): the near miss puts him on your line — the car you just threaded may take him out: THE WRECK = ESCAPED
+    if (C.T.late && K.nmId !== K.cid && shakeDie(K, C)) { K.ch = 0; K.ces++; K.cte = K.t; K.cwn++; K.cwt = K.t; K.cwid = K.nmId; K.cg = g; return 0; }
+  }
   const sg = scrapeGap(K, C);
   if (K.csc) { if (sg > SCRAPE_OFF) K.csc = 0; }
   else if (sg < SCRAPE_GAP) { K.csc = 1; g -= CHASE.scrape; }
   if (g > CHASE.gapMax) g = CHASE.gapMax;
   K.cg = g;
   return g <= 0 ? 1 : 0;
+}
+/** THE SHAKE's die (v12): the near miss this tick (K.nmId at K.nma of air — FP) wrecks the cop under shk0 % (the widest near miss) … shk1 %
+ *  (no air at all), its own dice = f(the seed, the car threaded, the tick) — the same on every phone + the judge. PURE + integers */
+const NEAR_FP = Math.floor(TRAFFIC.nearCm * FP / 100);
+export function shakeChance(air) {
+  const a = air < 0 ? 0 : air > NEAR_FP ? NEAR_FP : air;
+  return CHASE.shk0 + Math.floor((NEAR_FP - a) * (CHASE.shk1 - CHASE.shk0) / NEAR_FP);
+}
+function shakeDie(K, C) {
+  let r = seedRng((C.sd ^ Math.imul(K.nmId + 7, 0x27d4eb2d) ^ Math.imul(K.t + 1, 0x165667b1)) >>> 0);
+  r = nextRng(r);
+  return r % 100 < shakeChance(K.nma);
 }
 /** 7A — the jump whose lip is within `ahead` (FP) up the road of `al` (or just behind it: its gap not yet flown) → its slot (C.jN[slot] = its
  *  ramp's lane, −1 · 0 · 1) · −1 none (the bots' + the test drivers' eyes: they put their line on the ramp) */
@@ -229,7 +253,7 @@ export const isOver = R => R.car.st !== ST_RUN;
  *  streak (P4D — BEST STREAK: look only, never in the hash) } */
 export function resultOf(R) {
   const K = R.car, h = mix(mix(mix(mix(K.hash, K.corners), K.stage), K.outTick), K.pf);
-  return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: (R.T.v >= 6 ? mix(h, K.why) : h) >>> 0, st: K.st, why: K.why, streak: R.sk.best, jumps: K.jn, chases: K.chn, escapes: K.ces };
+  return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: (R.T.v >= 6 ? mix(h, K.why) : h) >>> 0, st: K.st, why: K.why, streak: R.sk.best, jumps: K.jn, chases: K.chn, escapes: K.ces, wrecks: K.cwn };
 }
 
 /**

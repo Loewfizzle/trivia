@@ -30,7 +30,7 @@ function jumpsOf(seed, T = TUNE, n = 24000) {
 }
 
 test('THE TABLE: v10 = v9 + JUMPS (one table) — v9 and every older set lay none; the numbers', () => {
-  assert.equal(TUNE.v, 11); assert.equal(TUNE.jump, 1); assert.equal(RULE_SETS.v11, TUNE); assert.equal(RULE_SETS.v10.jump, 1, '7B: v10 keeps its jumps');
+  assert.equal(TUNE.v, 12); assert.equal(TUNE.jump, 1); assert.equal(RULE_SETS.v12, TUNE); assert.equal(RULE_SETS.v11.jump, 1, 'v12: v11 keeps its jumps'); assert.equal(RULE_SETS.v10.jump, 1, '7B: v10 keeps its jumps');
   for (const v of ['v9', 'v8', 'v7', 'v6', 'v5', 'v4']) assert.equal(RULE_SETS[v].jump, 0, `${v}: no jumps`);
   assert.equal(JUMP.from, 2, 'from STAGE 3'); assert.equal(JUMP.air, TICK_HZ, '1 s in the air'); assert.ok(JUMP.runT >= 90, 'the run-up: at least 1.5 s of straight before the lip');
   assert.equal(JUMP_GAP, Math.ceil(JUMP.gapCm * FP / 100 / DS)); assert.equal(JUMP_RAMP, Math.ceil(JUMP.rampCm * FP / 100 / DS));

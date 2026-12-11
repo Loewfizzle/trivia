@@ -66,7 +66,7 @@ test('THE TUNING TABLE: every number a whole number; THE STAGES only ever get ha
   for (const r of STAGES) { assert.equal(r.length, 16); for (const [c, v] of r.entries()) assert.ok(Number.isInteger(v) && (c >= COL.tg ? v >= 0 && v <= 200 && (c !== COL.tf || v < 100) : c >= COL.t ? v >= 0 && v <= 60 : v > 0), `column ${c}: ${v}`); }
   for (let i = 1; i < STAGES.length; i++) {
     const p = STAGES[i - 1], q = STAGES[i];
-    assert.ok(q[COL.spd] > p[COL.spd] && q[COL.a0] >= p[COL.a0] && q[COL.a1] >= p[COL.a1] && q[COL.s0] <= p[COL.s0] && q[COL.s1] <= p[COL.s1] && q[COL.w] <= p[COL.w] && q[COL.n] >= p[COL.n] && q[COL.b] >= p[COL.b] && q[COL.t] >= p[COL.t] && q[COL.h] >= p[COL.h], `stage ${i}: faster, sharper, shorter straights, never wider, more S-bends + hairpins`);
+    assert.ok(q[COL.spd] >= p[COL.spd] && (i >= 9 || q[COL.spd] > p[COL.spd]) && q[COL.a0] >= p[COL.a0] && q[COL.a1] >= p[COL.a1] && q[COL.s0] <= p[COL.s0] && q[COL.s1] <= p[COL.s1] && q[COL.w] <= p[COL.w] && q[COL.n] >= p[COL.n] && q[COL.b] >= p[COL.b] && q[COL.t] >= p[COL.t] && q[COL.h] >= p[COL.h], `stage ${i}: faster, sharper, shorter straights, never wider, more S-bends + hairpins`);
   }
   for (const [i, r] of STAGES.entries()) {
     assert.ok(r[COL.a0] <= r[COL.a1] && r[COL.r0] <= r[COL.r1] && r[COL.s0] <= r[COL.s1]);
@@ -78,12 +78,20 @@ test('THE TUNING TABLE: every number a whole number; THE STAGES only ever get ha
     const per = (r[COL.s0] + r[COL.s1]) / 2 * (1 - r[COL.t] / 100) + (TIGHT[0] + TIGHT[1]) / 2 * r[COL.t] / 100 + (r[COL.a0] + r[COL.a1]) / 2 * Math.PI / 180 * (r[COL.r0] + r[COL.r1]) / 2, secs = (r[COL.n] * per + r[COL.b]) / (r[COL.spd] / 10), bridge = r[COL.b] / (r[COL.spd] / 10);
     assert.ok(secs >= 18 && secs <= 30, `stage ${i} lasts ≈ ${secs.toFixed(0)} s`); assert.ok(bridge >= 3 && bridge <= 4, `stage ${i}'s bridge ≈ ${bridge.toFixed(1)} s`);
   }
+  // THE LATE GAME (v12): stages 1 – 9 are v11's, row for row · BIG GEAR — from stage 10 the speed steps +1.0 m/s every 3rd stage (12 · 15 · 18,
+  // then the cap's +0.6 at 21) and never moves between · NO CEILING — the traffic keeps tightening past stage 21 to a floor (never 0: 0 = no cars)
+  for (let i = 0; i < 9; i++) assert.deepEqual(STAGES[i], RULE_SETS.v11.stages[i], `v12: stage ${i + 1} = v11's`);
+  assert.deepEqual(STAGES.slice(8).map(r => r[COL.spd]).filter((v, i, a) => i === 0 || v !== a[i - 1]), [369, 379, 389, 399, 405], 'BIG GEAR: 36.9 → 37.9 → 38.9 → 39.9 → 40.5 m/s');
+  for (let i = 9; i < STAGES.length; i++) { const d = STAGES[i][COL.spd] - STAGES[i - 1][COL.spd]; assert.ok(d === 0 ? (i - 8) % 3 !== 0 || i > 20 : (i - 8) % 3 === 0 && (d === 10 || (i === 20 && d === 6)), `BIG GEAR at stage ${i + 1}: +${d / 10} m/s`); }
+  assert.equal(STAGES[STAGES.length - 1][COL.spd], RULE_SETS.v11.stages[RULE_SETS.v11.stages.length - 1][COL.spd], 'the same top speed as v11 (40.5 m/s)');
+  assert.ok(STAGES.length > RULE_SETS.v11.stages.length && STAGES[STAGES.length - 1][COL.tg] > 0 && STAGES[STAGES.length - 1][COL.tg] < STAGES[20][COL.tg], 'NO CEILING: past stage 21 the traffic still tightens, to a floor');
+  for (let i = 9; i < STAGES.length; i++) assert.ok(STAGES[i][COL.tg] <= STAGES[i - 1][COL.tg] && STAGES[i][COL.tp] >= STAGES[i - 1][COL.tp] && STAGES[i][COL.tt] >= STAGES[i - 1][COL.tt] && STAGES[i][COL.w] >= 60, `stage ${i + 1}: tighter traffic, never narrower than 6.0 m (a pair's corridor)`);
   assert.equal(stageRow(0), STAGES[0]); assert.equal(stageRow(-3), STAGES[0]); assert.equal(stageRow(10 ** 6), STAGES[STAGES.length - 1], 'past the table: its last row, for ever');
   assert.ok(TUNE.band < 90 * DEG && RING === 4096 && (RING & (RING - 1)) === 0 && AHEAD < RING / 4 && CEILING_TICKS === 108000 && GEAR_AT >= 1 && GEAR_AT <= 4 && RETURN_MIN >= 8 * DEG);
-  assert.equal(LOG_V, 11, '7B — THE COP CHASE · 7A — JUMPS · FIX A — THE CURVE KEEPS CLIMBING · P6B — THE SEE LINE · P6 — FAIR TRAFFIC + THE MEANER CURVE II · P4C: the log\'s version moved — TRAFFIC + THE MEANER CURVE (P4B\'s V5: THE STRAIGHTEN removed · P3A\'s V4: TWO THUMBS only + PERFECTS)');
-  assert.equal(TUNE.assist, 0, 'P4B: THE STRAIGHTEN is off — released, the car keeps its heading'); assert.equal(TUNE.v, 11); assert.equal(TUNE.jump, 1, '7A: v10 = JUMPS'); assert.equal(TUNE.chase, 1, '7B: v11 = THE COP CHASE'); assert.equal(RULE_SETS.v10.chase, 0); assert.equal(RULE_SETS.v10.jump, 1); assert.equal(RULE_SETS.v10.v, 10); assert.equal(RULE_SETS.v9.jump, 0); assert.equal(RULE_SETS.v9.v, 9); assert.equal(RULE_SETS.v9.stages, TUNE.stages, '7A: v10 = v9\'s table + JUMPS'); assert.equal(RULE_SETS.v8.jump, 0); assert.equal(TUNE.line, 1, 'P6B: v8 = THE SEE LINE (v9 keeps it)');
+  assert.equal(LOG_V, 12, 'THE LATE GAME · 7B — THE COP CHASE · 7A — JUMPS · FIX A — THE CURVE KEEPS CLIMBING · P6B — THE SEE LINE · P6 — FAIR TRAFFIC + THE MEANER CURVE II · P4C: the log\'s version moved — TRAFFIC + THE MEANER CURVE (P4B\'s V5: THE STRAIGHTEN removed · P3A\'s V4: TWO THUMBS only + PERFECTS)');
+  assert.equal(TUNE.assist, 0, 'P4B: THE STRAIGHTEN is off — released, the car keeps its heading'); assert.equal(TUNE.v, 12); assert.equal(TUNE.jump, 1, '7A: v10 = JUMPS'); assert.equal(TUNE.chase, 1, '7B: v11 = THE COP CHASE'); assert.equal(TUNE.late, 1, 'v12 = THE LATE CHASE + THE SHAKE'); assert.equal(RULE_SETS.v11.late, 0); assert.equal(RULE_SETS.v11.chase, 1); assert.equal(RULE_SETS.v11.v, 11); assert.notEqual(RULE_SETS.v11.stages, TUNE.stages, 'v12 = a new table'); assert.equal(RULE_SETS.v10.chase, 0); assert.equal(RULE_SETS.v10.jump, 1); assert.equal(RULE_SETS.v10.v, 10); assert.equal(RULE_SETS.v9.jump, 0); assert.equal(RULE_SETS.v9.v, 9); assert.equal(RULE_SETS.v9.stages, RULE_SETS.v10.stages, '7A: v10 = v9\'s table + JUMPS'); assert.equal(RULE_SETS.v10.stages, RULE_SETS.v11.stages, '7B: v11 = v10\'s table + THE COP CHASE'); assert.equal(RULE_SETS.v8.jump, 0); assert.equal(TUNE.line, 1, 'P6B: v8 = THE SEE LINE (v9 keeps it)');
   assert.deepEqual([RULE_SETS.v4.assist, RULE_SETS.v4.assistMax, RULE_SETS.v4.v], [20, 55, 4], 'V4 = P4A\'s table, kept to judge an old run by its own rules');
-  assert.equal(RULE_SETS.v11, TUNE); assert.equal(RULE_SETS.v8.v, 8); assert.equal(RULE_SETS.v8.line, 1); assert.notEqual(RULE_SETS.v8.stages, TUNE.stages, 'FIX A: v9 = a new table'); assert.equal(RULE_SETS.v7.v, 7); assert.equal(RULE_SETS.v7.line, 0, 'P6B: v7 = P6, no SEE LINE'); assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages, 'P6B: v7 + v8 = one road'); assert.equal(RULE_SETS.v6.v, 6); assert.equal(RULE_SETS.v6.line, 0); assert.equal(RULE_SETS.v6.fair, 0, 'P6: v6 = P4C table, the old traffic'); assert.equal(RULE_SETS.v5.v, 5); assert.equal(RULE_SETS.v5.traffic, 0, 'P4C: v5 = P4B table, no traffic');
+  assert.equal(RULE_SETS.v12, TUNE); assert.equal(RULE_SETS.v8.v, 8); assert.equal(RULE_SETS.v8.line, 1); assert.notEqual(RULE_SETS.v8.stages, RULE_SETS.v9.stages, 'FIX A: v9 = a new table'); assert.equal(RULE_SETS.v7.v, 7); assert.equal(RULE_SETS.v7.line, 0, 'P6B: v7 = P6, no SEE LINE'); assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages, 'P6B: v7 + v8 = one road'); assert.equal(RULE_SETS.v6.v, 6); assert.equal(RULE_SETS.v6.line, 0); assert.equal(RULE_SETS.v6.fair, 0, 'P6: v6 = P4C table, the old traffic'); assert.equal(RULE_SETS.v5.v, 5); assert.equal(RULE_SETS.v5.traffic, 0, 'P4C: v5 = P4B table, no traffic');
   assert.ok(TUNE.pfOut > 0 && TUNE.pfOut < 60 && TUNE.pfWait >= 6 && TUNE.pfWait <= 30 && TUNE.pfHead >= 3 * DEG && TUNE.pfHead <= 10 * DEG && TUNE.pfSlide >= 4 * DEG && TUNE.pfSlide <= 12 * DEG && TUNE.pfLat >= 20 && TUNE.pfLat <= 50, 'PERFECT\'s numbers: a line inside a quarter of the half width, an exit within a few degrees + the middle third');
   assert.ok(PER_M === 2);
   // P2B's numbers: the hard road in about a minute (three stages), a narrower deck up the table, the meaner corners' own constants
@@ -189,13 +197,13 @@ test('THE STAGES + THE BRIDGES: a stage = its corners at ONE speed, then a bridg
 
 test('THE MEANER CORNERS (P2B) = f(seed): hairpins, S-bends + back-to-back corners arrive with the stages; A FAST START; THE CHEVRONS stand where the course says', () => {
   const C = createCourse();
-  // every corner of 40 seeds x 20 km, read off the samples: its stage, side, angle, radius, the straight in front of it, its signs (FIX A: v9's 21 rows — the road reaches the last by ~18 km)
+  // every corner of 40 seeds x 27 km, read off the samples: its stage, side, angle, radius, the straight in front of it, its signs (FIX A: v9's 21 rows — the road reaches the last by ~18 km · v12's 26 rows by ~25 km)
   const perStage = STAGES.map(() => ({ corners: 0, hair: 0, tight: 0, sbend: 0, back: 0, signs: 0, sharp: 0 }));
   let easyOk = true, total = 0;
   for (let seed = 1; seed <= 40; seed++) {
     resetCourse(C, seed);
     let k = START_AT, n = 0, lastEnd = -1, lastSide = 0, lastBridge = false;
-    while (k < 40000) {
+    while (k < 54000) {
       ensure(C, k + 400);
       if (C.pc[k & MASK] === 0) { if (C.pb[k & MASK]) lastBridge = true; k++; continue; }
       let e = k, signs = 0, sum = 0, big = 0;
@@ -428,7 +436,7 @@ test('DETERMINISM + THE LOG: the same seed + the same thumb = the same run; the 
   assert.ok(log.some(e => e % 4 === IN_LEFT) && log.some(e => e % 4 === IN_RIGHT) && !log.some(e => e % 4 === 1), 'left, right, never a bare hold');
   const v = replay(21, log, TUNE, createRun(), res.st === ST_RUN ? a.R.car.t : 0);
   assert.deepEqual({ ...v }, { ok: true, ...res }, 'replay(seed, log) = the live run');
-  assert.deepEqual(Object.keys(res), ['corners', 'cornerTick', 'perfects', 'distance', 'stage', 'outTick', 'hash', 'st', 'why', 'streak', 'jumps', 'chases', 'escapes'], 'a result\'s numbers (P3A: its perfects · P4B: the tick of its last corner — THE MATCH\'s tie-break · P4C: why — 1 = HIT A CAR · P4D: BEST STREAK — look only, never in the hash · 7A: why 2 = MISSED THE JUMP + its clean jumps — never in the hash)');
+  assert.deepEqual(Object.keys(res), ['corners', 'cornerTick', 'perfects', 'distance', 'stage', 'outTick', 'hash', 'st', 'why', 'streak', 'jumps', 'chases', 'escapes', 'wrecks'], 'a result\'s numbers (P3A: its perfects · P4B: the tick of its last corner — THE MATCH\'s tie-break · P4C: why — 1 = HIT A CAR · P4D: BEST STREAK — look only, never in the hash · 7A: why 2 = MISSED THE JUMP + its clean jumps — never in the hash)');
   // an event counts at the tick it is written: the same log shifted one tick is another run
   const two = replay(21, log.slice(0, 2)), later = replay(21, log.slice(0, 2).map((e, i) => (i === 0 ? e + 4 : e)));
   assert.ok(two.ok && later.ok && later.hash !== two.hash);
@@ -458,7 +466,8 @@ test('DETERMINISM + THE LOG: the same seed + the same thumb = the same run; the 
 test('THE GHOST BOTS: whole-number timing; a sharper thumb lasts longer; a bot\'s run is the same every time', () => {
   for (const [k, s] of Object.entries(SKILLS)) assert.ok(Number.isInteger(s.lag) && Number.isInteger(s.noise) && s.noise <= s.lag && s.gap >= 6, k);
   const med = sk => { const a = []; for (let s = 1; s <= 5; s++) a.push(playBot(sk, s, TUNE, 150 * TICK_HZ).ticks); return a.sort((x, y) => x - y)[2]; };
-  assert.deepEqual(Object.keys(SKILLS), ['ace', 'great', 'decent', 'first', 'novice'], 'P2B: RE-RANKED to real thumbs');
+  assert.deepEqual(Object.keys(SKILLS), ['ace', 'great', 'decent', 'first', 'novice', 'shaker'], 'P2B: RE-RANKED to real thumbs · v12: + THE SHAKER (THE SIM\'s — a great run\'s hands that threads cars in a chase)');
+  assert.deepEqual(SKILLS.shaker, { ...SKILLS.great, shake: 1 }, 'the shaker = a great run\'s hands');
   assert.deepEqual([SKILLS.first, SKILLS.decent, SKILLS.novice], [{ lag: 5, noise: 3, gap: 9 }, { lag: 3, noise: 1, gap: 8 }, { lag: 8, noise: 5, gap: 10 }], 'a real FIRST-TIMER has P2A\'s `decent` hands, a real DECENT player P2A\'s `sharp`, the novice P2A\'s `casual`');
   const novice = med('novice'), great = med('great');
   assert.ok(great > novice * 2, `the great bot's median run (${(great / 60).toFixed(0)} s) is over twice the novice's (${(novice / 60).toFixed(0)} s)`);

@@ -30,7 +30,7 @@ test('THE START + THE CAP: THE FIRST GO picks the seed + tick 0 for everyone; 4:
   assert.deepEqual(S, { g0: G0, playAt: G0 + GO_LEAD_MS, seed: seedOf(CODE, MATCH, G0), rs: RULES });
   assert.equal(capAt({ playAt: 0 }), 240000);
   assert.ok(END_GRACE_MS > CLOCK.behind * MS, 'the cap\'s grace is longer than the judge\'s own lateness (FREEFALL F4B\'s END_GRACE lesson)');
-  assert.equal(RULES, `v${LOG_V}`); assert.equal(RULES, 'v11');
+  assert.equal(RULES, `v${LOG_V}`); assert.equal(RULES, 'v12');
 });
 
 test('THE RANKING (the owner): CORNERS, a tie → the EARLIER tick that reached that count; the perfects are shown, never ranked', () => {
@@ -76,7 +76,7 @@ test('THE RULE SETS: a V4 node is judged by ITS OWN table (the straighten on); a
   assert.notEqual(replay(seed, B4.log, RULE_SETS.v4).hash, replay(seed, B4.log, RULE_SETS.v7).hash, 'the version is in the hash: a V4 run is never a V7 one');
   { const a = replay(seed, [], RULE_SETS.v5, undefined, 60), b = replay(seed, [], RULE_SETS.v7, undefined, 60); assert.ok(a.ok && b.ok && a.hash !== b.hash, 'P4C · P6: nor a V5 one a V7 one (the version is in the hash from tick 0)'); }
   assert.equal(judgeMatch({ seed, node: n4, playAt: G0 + GO_LEAD_MS, rules: 'v5' }).why, 'rules', 'a match\'s nodes all name the match\'s set');
-  assert.equal(judgeMatch({ seed, node: { ...n4, rs: 'v12' }, playAt: G0 + GO_LEAD_MS }).why, 'rules');
+  assert.equal(judgeMatch({ seed, node: { ...n4, rs: 'v13' }, playAt: G0 + GO_LEAD_MS }).why, 'rules');
 });
 
 test('THE GHOSTS: fed chunk by chunk as the room holds them — the drawn car at most ONE corner off the real one (P4C: TWO on a rare S-bend sample), never OUT before their own `e`, the confirmed car = the judge', () => {

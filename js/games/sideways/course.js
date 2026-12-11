@@ -47,6 +47,7 @@ export function createCourse() {
     side: 1, cn: 0, cstep: 0,   // the corner planned next: its side, its samples, its step
     cx: 0,                      // … and how many of its first samples step one more (THE RETURN lands on straight-up exactly)
     done: 0,                    // corners finished
+    cd0: 0,                     // (v12) … at the start of the stage being drawn (its bridge) — a jump stage's traffic is anchored after its landing
     stg: 0, cleft: 0,           // the stage being drawn (GEAR UPs so far), its corners still to come
     blen: 0, bl: 0,             // the bridge at the head of the straight being drawn: its samples, how many are left
     easy: 0,                    // the run's gentle first corners still to come (A FAST START)
@@ -165,7 +166,7 @@ function emit(C) {
       else {
         const b = stageRow(C.stg + T.from, T)[COL.b] * PER_M;
         trafficExit(C, C.stg, C.n);                               // (P4C: the stage's traffic leaves before this bridge — its exit is known now)
-        C.stg++; C.cleft = stageRow(C.stg + T.from, T)[COL.n]; C.tpend = 1;
+        C.stg++; C.cleft = stageRow(C.stg + T.from, T)[COL.n]; C.tpend = 1; C.cd0 = C.done;
         jumpStage(C); if (C.jk > 0) C.tpend = 2;   // (7A — a jump stage's traffic waits for the end of its jump's straight)
         plan(C, true, false);
         C.blen = b; C.bl = b; C.left += b;
@@ -212,7 +213,7 @@ function emit(C) {
 export function ensure(C, upTo) { while (C.n <= upTo) emit(C); }
 
 export function resetCourse(C, seed, T = TUNE) {
-  C.T = T; C.rng = seedOf(seed); C.sd = C.rng; C.n = 0; C.gx = 0; C.gy = 0; C.gh = 0; C.done = 0; C.side = 1; C.cx = 0;
+  C.T = T; C.rng = seedOf(seed); C.sd = C.rng; C.n = 0; C.gx = 0; C.gy = 0; C.gh = 0; C.done = 0; C.cd0 = 0; C.side = 1; C.cx = 0;
   C.stg = 0; C.cleft = stageRow(T.from, T)[COL.n]; C.blen = 0; C.bl = 0; C.easy = T.from > 0 ? 0 : EASY; C.csg = 0; C.cj = 0; C.hairs = 0; C.links = 0;
   C.jK.fill(-1); C.jP.fill(-1); C.jk = 0; C.jln = 0; C.cno = 0; C.ba = START_AT; C.jdone = 0; C.jumps = 0;
   trafficReset(C);

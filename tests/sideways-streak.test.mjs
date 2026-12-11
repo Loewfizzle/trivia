@@ -126,7 +126,7 @@ test('NEVER THE RULES: the same run without the streak gives the same car + hash
   assert.equal(bare.hash, live.hash); assert.equal(bare.corners, live.corners); assert.equal(bare.perfects, live.perfects);
   // the engine's hash never reads the streak: change it by hand, the result's hash stands
   R.sk.best = 999; assert.equal(resultOf(R).hash, live.hash);
-  assert.equal(TUNE.v, 11, 'rule set v11 (7B — THE COP CHASE: ESCAPED is +3, look only · 7A — JUMPS: a clean jump is +1, look only · FIX A — THE CURVE KEEPS CLIMBING · P6B — THE SEE LINE · P6 — fair traffic; the streak changed nothing of it) — the near miss was already an integer engine event (P4C)');
+  assert.equal(TUNE.v, 12, 'rule set v12 (THE LATE GAME — THE SHAKE: a WRECK is an ESCAPE, +3, look only · 7B — THE COP CHASE: ESCAPED is +3, look only · 7A — JUMPS: a clean jump is +1, look only · FIX A — THE CURVE KEEPS CLIMBING · P6B — THE SEE LINE · P6 — fair traffic; the streak changed nothing of it) — the near miss was already an integer engine event (P4C)');
   assert.doesNotMatch(read('js/games/sideways/engine.js').split('export function step')[1].split('\n// ---- A RUN')[0], /streakStep|\.sk\b|createStreak/, 'the step never reads the streak');
 });
 

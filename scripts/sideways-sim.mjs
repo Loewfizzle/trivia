@@ -7,6 +7,7 @@
 // 7A (v10): … and how many on a JUMP (MISSED THE JUMP) + the clean jumps — the ace's jump outs must be 0 (a jump is always takeable).
 // 7B (v11): … and THE COP CHASE — chases met · ESCAPED · BUSTED (the escape rate of the chases that ended: the brief's fairness) — the ace's
 // busts must be 0 (or a named escape).
+// v12 (THE LATE GAME): … and THE SHAKE's WRECKS (the chases a near miss ended — `shaker` = a great run's hands threading cars in a chase).
 // --ace=S: the ace drives S seconds on every seed, from the start AND from stage --from (past the table's last row = the hardest road).
 // --cap: a skill's run is stopped at this many seconds.
 import { playBot, SKILLS } from '../js/games/sideways/bot.js';
@@ -16,13 +17,13 @@ import { TICK_HZ, RULE_SETS } from '../js/games/sideways/tuning.js';
 const argv = process.argv.slice(2), arg = (k, d) => { const a = argv.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const N = Number(arg('seeds', '200')), ACE = Number(arg('ace', '60')), FROM = Number(arg('from', '99')), CAP = Number(arg('cap', '600'));
 const skills = arg('skills', 'great,decent,first,novice').split(',').filter(s => SKILLS[s]);
-const RANK = { great: 'a GREAT run', decent: 'a real DECENT player', first: 'a real FIRST-TIMER', novice: 'never played a phone game' };
+const RANK = { great: 'a GREAT run', decent: 'a real DECENT player', first: 'a real FIRST-TIMER', novice: 'never played a phone game', shaker: 'a GREAT run that threads cars in a chase' };
 const over = {};
 for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist'], ['speed', 'speedPct'], ['pfOut', 'pfOut'], ['pfWait', 'pfWait'], ['pfHead', 'pfHead'], ['pfSlide', 'pfSlide'], ['pfLat', 'pfLat'], ['traffic', 'traffic']]) { const v = arg(k, ''); if (v !== '') over[key] = Number(v); }
 const pct = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
 const share = (pf, cor) => (cor ? `${(pf * 100 / cor).toFixed(0)} %` : '—');
 
-const RS = arg('rules', 'v11'), BASE0 = RULE_SETS[RS] || RULE_SETS.v11;
+const RS = arg('rules', 'v12'), BASE0 = RULE_SETS[RS] || RULE_SETS.v12;
 // (P4C — the traffic's A/B on every row: --tgK= the gaps × percent · --tf= the cars' speed, percent · --tpK= the pairs × percent · --spdK= the speeds × percent)
 const TGK = Number(arg('tgK', '100')), TF = Number(arg('tf', '0')), TPK = Number(arg('tpK', '100')), SPDK = Number(arg('spdK', '100'));
 const STAGES_AB = BASE0.stages.map(r => (r.length > 12 ? Object.freeze(r.map((v, c) => (c === 12 ? Math.floor(v * TGK / 100) : c === 13 ? Math.floor(v * TPK / 100) : c === 14 && TF > 0 && v > 0 ? TF : c === 1 ? Math.floor(v * SPDK / 100) : v))) : r));
@@ -47,16 +48,16 @@ if (ACE > 0) {
 }
 for (const sk of skills) {
   const t0 = performance.now(), secs = [], cor = [], stg = [], pfs = [];
-  let capped = 0, same = 0, corners = 0, pf = 0, none = 0, cars = 0, jout = 0, jn = 0, ch = 0, es = 0, bust = 0, runsCh = 0;
+  let capped = 0, same = 0, corners = 0, pf = 0, none = 0, cars = 0, jout = 0, jn = 0, ch = 0, es = 0, bust = 0, runsCh = 0, wr = 0;
   for (let s = 1; s <= N; s++) {
     const r = playBot(sk, s, T, CAP * TICK_HZ);
     secs.push(r.ticks / TICK_HZ); cor.push(r.corners); stg.push(r.stage || 0); pfs.push(r.perfects); corners += r.corners; pf += r.perfects; if (!r.perfects) none++;
     if (r.st !== 0 && r.why === 1) cars++;
     if (r.st !== 0 && r.why === 2) jout++;
     if (r.st !== 0 && r.why === 3) bust++;
-    jn += r.jumps | 0; ch += r.chases | 0; es += r.escapes | 0; if (r.chases) runsCh++;
+    jn += r.jumps | 0; ch += r.chases | 0; es += r.escapes | 0; wr += r.wrecks | 0; if (r.chases) runsCh++;
     if (r.st === 0) capped++; else { const v = replay(s, r.log, T); if (v.ok && v.hash === r.hash && v.outTick === r.outTick && v.perfects === r.perfects) same++; }
   }
   secs.sort((a, b) => a - b); cor.sort((a, b) => a - b); stg.sort((a, b) => a - b); pfs.sort((a, b) => a - b);
-  console.log(`  ${sk.padEnd(7)} (${RANK[sk] || sk}, ± ${SKILLS[sk].noise} ticks): lasts p10 ${pct(secs, 0.1).toFixed(0)} · p50 ${pct(secs, 0.5).toFixed(0)} · p90 ${pct(secs, 0.9).toFixed(0)} s — corners p10 ${pct(cor, 0.1)} · p50 ${pct(cor, 0.5)} · p90 ${pct(cor, 0.9)} — GEAR UPs p50 ${pct(stg, 0.5)} · p90 ${pct(stg, 0.9)} — PERFECT ${share(pf, corners)} of its corners (a run: p10 ${pct(pfs, 0.1)} · p50 ${pct(pfs, 0.5)} · p90 ${pct(pfs, 0.9)}; ${none} runs with none)· HIT A CAR ${cars} / ${N} · MISSED THE JUMP ${jout} / ${N} (${jn} clean) · CHASES ${ch} in ${runsCh} runs: ESCAPED ${es} · BUSTED ${bust} · ended otherwise ${ch - es - bust} — escapes ${es + bust ? Math.round(es * 100 / (es + bust)) : 0} % of the chases that ended on the cop${capped ? ` · ${capped} still driving at ${CAP} s` : ''} · replay = live ${same} / ${N - capped} (${Math.round(performance.now() - t0)} ms)`);
+  console.log(`  ${sk.padEnd(7)} (${RANK[sk] || sk}, ± ${SKILLS[sk].noise} ticks): lasts p10 ${pct(secs, 0.1).toFixed(0)} · p50 ${pct(secs, 0.5).toFixed(0)} · p90 ${pct(secs, 0.9).toFixed(0)} s — corners p10 ${pct(cor, 0.1)} · p50 ${pct(cor, 0.5)} · p90 ${pct(cor, 0.9)} — GEAR UPs p50 ${pct(stg, 0.5)} · p90 ${pct(stg, 0.9)} — PERFECT ${share(pf, corners)} of its corners (a run: p10 ${pct(pfs, 0.1)} · p50 ${pct(pfs, 0.5)} · p90 ${pct(pfs, 0.9)}; ${none} runs with none)· HIT A CAR ${cars} / ${N} · MISSED THE JUMP ${jout} / ${N} (${jn} clean) · CHASES ${ch} in ${runsCh} runs: ESCAPED ${es} (WRECKED ${wr}) · BUSTED ${bust} · ended otherwise ${ch - es - bust} — escapes ${es + bust ? Math.round(es * 100 / (es + bust)) : 0} % of the chases that ended on the cop${capped ? ` · ${capped} still driving at ${CAP} s` : ''} · replay = live ${same} / ${N - capped} (${Math.round(performance.now() - t0)} ms)`);
 }
