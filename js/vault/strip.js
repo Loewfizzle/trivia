@@ -16,7 +16,7 @@ import { emblemSvg, prominence, TEST_EMBLEMS } from './emblems.js';
 import { fitName } from '../ui/fit.js';
 import { isDevCard, isOneOfOne } from '../core/dev-cards.js';
 import { gemEl } from './gems.js';
-import { HERO } from './hero.js';
+import { HERO, ROOM } from './hero.js';
 import { layFull } from './layout.js';
 import { champDress, crownMark, layChamp, champRoom } from './champ-art.js';
 
@@ -98,6 +98,8 @@ export const LOOKS = Object.freeze({
   'card-gift-survivor': { mat: 'g-survivor', fx: 'gift:card-gift-survivor' },
   'card-gift-zadomovinu': { mat: 'g-zadomovinu', fx: 'gift:card-gift-zadomovinu' },
   'card-gift-starimost': { mat: 'g-starimost', fx: 'gift:card-gift-starimost' },
+  'card-gift-paidpooper': { mat: 'g-paidpooper', fx: 'gift:card-gift-paidpooper' },   // (THE TWO GIFTS PASS, Dec 10)
+  'card-gift-zark': { mat: 'g-zark', fx: 'gift:card-gift-zark' },
   // OVERCLOCK CARDS (Nov 5 night): Grok's art = the material (css/vault.css .vl-s-oc-*), the game's layers = js/fx/oc-cards.js
   'card-redline': { mat: 'oc-redline', fx: 'ocRedline' },
   'card-photofinish': { mat: 'oc-photofinish', fx: 'ocPhoto' },
@@ -197,7 +199,8 @@ function heroRoom(plate) {
   const b = (HERO[strip.dataset.card] || [])[0];
   if (strip.classList.contains('is-champ')) return champRoom(strip, plate, b);   // (the seal's band between the name and the face)
   if (!b) return '';
-  return `${Math.max(120, Math.floor(b[0] * strip.clientWidth - plate.offsetLeft - 6))}px`;
+  const x = ROOM[strip.dataset.card] != null ? Math.min(b[0], ROOM[strip.dataset.card]) : b[0];   // (THE TWO GIFTS PASS: a strip's ROOM — the graffiti left of his face)
+  return `${Math.max(120, Math.floor(x * strip.clientWidth - plate.offsetLeft - 6))}px`;
 }
 function layStep(plate) {
   if (!plate || !plate.isConnected) return;

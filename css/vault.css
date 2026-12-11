@@ -1139,6 +1139,11 @@ body.reduced-fx .vl-gem-gl, .vl-still .vl-gem-gl { opacity: 0.9; transform: none
 .vl-s-g-starimost .vl-mat { background: #0a2a8f url('../assets/vault/gift/mostar-strip.webp') 50% 50% / cover no-repeat; }
 .vl-fcm-g-zadomovinu .vl-mat { background-image: url('../assets/vault/gift/zadomovinu.webp'); background-position: 50% 50%; background-size: cover; }
 .vl-fcm-g-starimost .vl-mat { background-image: url('../assets/vault/gift/starimost.webp'); background-position: 50% 50%; background-size: cover; }
+/* THE TWO GIFTS PASS (Dec 10) — the stall-graffiti card + the saluting-officer card: each its OWN strip picture (1280 × 256, cover — the effect's crop) + its full picture */
+.vl-s-g-paidpooper .vl-mat { background: #0c0d10 url('../assets/vault/gift/paidpooper-strip.webp') 50% 50% / cover no-repeat; }
+.vl-fcm-g-paidpooper .vl-mat { background-image: url('../assets/vault/gift/paidpooper.webp'); background-position: 50% 50%; background-size: cover; }
+.vl-s-g-zark .vl-mat { background: #1e0404 url('../assets/vault/gift/zark-strip.webp') 50% 50% / cover no-repeat; }
+.vl-fcm-g-zark .vl-mat { background-image: url('../assets/vault/gift/zark.webp'); background-position: 50% 50%; background-size: cover; }
 /* the gig-poster card is a LIGHT card (the poster's white paper): THE CARD TEXT STANDARD's light rule — dark ink on a light glass wash, the plate a
    dark glass box as on every card (its name in light) */
 .vl-fc.vl-fcm-g-notguilty { --vl-tw: 250, 247, 240; --vl-ta: 0.7; }
@@ -1562,6 +1567,10 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 .vl-fc.vl-s-g-zadomovinu:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-zadomovinu-f.webp') 0 0 / 100% 100% no-repeat; }
 .vl-fcm-g-starimost:not(.vl-strip):not(.vl-fc):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-gift-starimost-f.webp') 50% 50% / cover no-repeat; }
 .vl-fc.vl-s-g-starimost:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-starimost-f.webp') 0 0 / 100% 100% no-repeat; }
+.vl-fcm-g-paidpooper:not(.vl-strip):not(.vl-fc):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-gift-paidpooper-f.webp') 50% 50% / cover no-repeat; }
+.vl-fc.vl-s-g-paidpooper:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-paidpooper-f.webp') 0 0 / 100% 100% no-repeat; }
+.vl-fcm-g-zark:not(.vl-strip):not(.vl-fc):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-gift-zark-f.webp') 50% 50% / cover no-repeat; }
+.vl-fc.vl-s-g-zark:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-zark-f.webp') 0 0 / 100% 100% no-repeat; }
 .vl-strip.vl-s-legend:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-legend-l.webp') 0 0 / 100% 100% no-repeat; }
 .vl-strip.vl-dt-mini.vl-s-legend:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-legend-l.webp') 66% 50% / cover no-repeat; }
 .vl-strip.vl-s-g-goldenhour:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-goldenhour-l.webp') 0 0 / 100% 100% no-repeat; }
@@ -1620,6 +1629,8 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 .vl-strip.vl-dt-mini.vl-s-g-zadomovinu:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-gift-zadomovinu-l.webp') 80% 50% / cover no-repeat; }
 .vl-strip.vl-s-g-starimost:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-starimost-l.webp') 0 0 / 100% 100% no-repeat; }
 .vl-strip.vl-dt-mini.vl-s-g-starimost:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-gift-starimost-l.webp') 80% 50% / cover no-repeat; }
+.vl-strip.vl-s-g-paidpooper:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-paidpooper-l.webp') 0 0 / 100% 100% no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-g-paidpooper:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-gift-paidpooper-l.webp') 76% 50% / cover no-repeat; }
 .vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat { container-type: inline-size; }
 .vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-inferno-w380.webp') 0 0 / 100% 100% no-repeat; }
 @container (max-width: 284.98px) { .vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-inferno-w280.webp'); } }
@@ -2405,4 +2416,28 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 @container (min-width: 391px) and (max-width: 408.98px) { .vl-strip.vl-s-g-wastelander:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-wastelander-w398.webp'); } }
 @container (min-width: 409px) { .vl-strip.vl-s-g-wastelander:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-wastelander-w420.webp'); } }
 .vl-strip.vl-dt-mini.vl-s-g-wastelander:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-gift-wastelander-w384.webp') 76% 50% / cover no-repeat; }
+.vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat { container-type: inline-size; }
+.vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-zark-w380.webp') 0 0 / 100% 100% no-repeat; }
+@container (max-width: 284.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w280.webp'); } }
+@container (min-width: 285px) and (max-width: 293.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w290.webp'); } }
+@container (min-width: 294px) and (max-width: 303.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w298.webp'); } }
+@container (min-width: 304px) and (max-width: 314.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w310.webp'); } }
+@container (min-width: 315px) and (max-width: 324.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w320.webp'); } }
+@container (min-width: 325px) and (max-width: 336.48px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w330.webp'); } }
+@container (min-width: 336.5px) and (max-width: 346.48px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w343.webp'); } }
+@container (min-width: 346.5px) and (max-width: 353.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w350.webp'); } }
+@container (min-width: 354px) and (max-width: 363.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w358.webp'); } }
+@container (min-width: 364px) and (max-width: 374.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w370.webp'); } }
+@container (min-width: 375px) and (max-width: 384.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w380.webp'); } }
+@container (min-width: 385px) and (max-width: 393.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w390.webp'); } }
+@container (min-width: 394px) and (max-width: 403.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w398.webp'); } }
+@container (min-width: 404px) and (max-width: 414.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w410.webp'); } }
+@container (min-width: 415px) and (max-width: 424.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w420.webp'); } }
+@container (min-width: 425px) and (max-width: 434.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w430.webp'); } }
+@container (min-width: 435px) and (max-width: 444.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w440.webp'); } }
+@container (min-width: 445px) and (max-width: 454.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w450.webp'); } }
+@container (min-width: 455px) and (max-width: 464.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w460.webp'); } }
+@container (min-width: 465px) and (max-width: 474.98px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w470.webp'); } }
+@container (min-width: 475px) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w480.webp'); } }
+.vl-strip.vl-dt-mini.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-gift-zark-w380.webp') 76% 50% / cover no-repeat; }
 /* /CARD STILLS */

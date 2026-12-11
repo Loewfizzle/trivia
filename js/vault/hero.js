@@ -51,6 +51,11 @@ for (const [id, S0] of Object.entries(GIFT_SPECS)) {
   const y0 = Math.max(0, (oy + y * k) / SH), y1 = Math.min(1, (oy + (y + h) * k) / SH);
   HERO[id] = Object.freeze([[(ox + x * k) / SW, y0, (w * k) / SW, Math.max(0.05, y1 - y0)]]);
 }
+// (THE TWO GIFTS PASS: a gift strip's ROOM — an art-px x its plate keeps LEFT of, when the picture has a second thing to keep clear left of the face
+//  (the stall-graffiti card's DIME / WAS / HERE): the plate caps there; a long name shrinks — THE SLIM-CARD LONG-NAME STANDARD. Its own picture at cover = the
+//  art's x / 1280 at every strip width)
+export const ROOM = {};
+for (const [id, S0] of Object.entries(GIFT_SPECS)) if (S0.stripArt && S0.stripArt.room != null) ROOM[id] = S0.stripArt.room / AW;
 // (OVERCLOCK CARDS: REDLINE's cap + pegged needle, PHOTO FINISH's noses on the line — their art is 1280 × 720, mapped the same way)
 for (const [id, S] of Object.entries(OC_SPECS)) {
   const k = Math.max(SW / AW, SH / OC_AH), ox = (SW - AW * k) * S.strip[0] / 100, oy = (SH - OC_AH * k) * S.strip[1] / 100, [x, y, w, h] = S.hero;

@@ -9,6 +9,7 @@ import { rng, sprite, stamp, glow, sparkle, puff, heart, wob, fract, smooth, cla
 import { image } from './sg-kit.js';
 import { rrect } from './renderer.js';
 import { GIFT_SPECS } from './gift-specs.js';
+import { darkAt, darkFor, bubblesAt, dripsAt, popBits } from './gift-paths.js';
 
 export const GIFT_ART = new URL('../../assets/vault/gift/', import.meta.url).href;
 const AW = 1280, AH = 800;
@@ -550,7 +551,155 @@ const DRAW = {
     const [bx, by, bw, bh] = L.box || [0, 0, 1280, 800], [x, y] = P(M, bx, by);
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = L.a * F.calmA; c.fillStyle = `rgb(${L.rgb})`; c.fillRect(x, y, bw * M.k, bh * M.k);
   },
+  // ---- THE TWO GIFTS PASS (Dec 10) — the stall-graffiti card: THE STALL LIGHT · THE GREEN GAS BUBBLES · THE PINK DRIPS (their paths: js/fx/gift-paths.js)
+  //   stall { period, cut, back, at, r, rgb, a, dim, black, plate, box } — the overhead tube: a soft cool light humming + flickering; every period
+  //   it stutters + CUTS OUT about a second — the picture goes dark and the paint + the cyan glow come up as BLACKLIGHT (the plate, 'lighter');
+  //   the layers after it (the drips, the bubbles) read F.dark and glow brighter in the dark
+  stall(c, L, M, t, s, Q, F) {
+    const d = F.dark || 0, { w, h } = s;
+    if (d < 1) {
+      const n = F.still ? 1 : fract(Math.sin(Math.floor(t * 11) * 12.9898 + 7) * 43758.5453), dip = n < 0.07 ? 1 - n * 6 : 0;   // (a tube's quick dips)
+      const hum = F.still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 1.3) * Math.sin(t * 0.47 + 1);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = (L.dim * (0.25 + 0.75 * dip)) * (1 - d) * F.calmA; c.fillStyle = 'rgb(0,0,0)'; c.fillRect(0, 0, w, h);
+      const [x, y] = P(M, L.at[0], L.at[1]);
+      c.globalCompositeOperation = 'lighter'; stamp(c, glow(L.rgb, 0.08), x, y, L.r * M.k * 2, L.a * (0.75 + 0.25 * hum) * (1 - dip * 0.7) * (1 - d) * F.calmA, L.r * M.k * 1.3);
+    }
+    if (d > 0) {
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = L.black * d; c.fillStyle = 'rgb(2,0,8)'; c.fillRect(0, 0, w, h);
+      const img = image(`${GIFT_ART}${L.plate}.webp`);
+      if (img) { const warm = F.darkFor >= 0 ? 0.8 + 0.2 * smooth(0, 0.3, F.darkFor) : 0.85, [x, y] = P(M, L.box[0], L.box[1]);
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, d * warm * (0.94 + 0.06 * Math.sin(t * 9))); c.drawImage(img, x, y, L.box[2] * M.k, L.box[3] * M.k); }
+    }
+  },
+  //   bubbles { lanes, groups, cluster, rgb, rim, no } — lit-from-inside neon green bubbles with depth (big near ones, a drift of small far ones),
+  //   rising + wobbling, the cyan catching their side, POPPING into a ring + droplets. `no` = the face's no-go shapes (the test walks every path)
+  bubbles(c, L, M, t, s, Q, F) {
+    const list = bubblesAt(L, F.still ? 2.2 : t), dk = F.dark || 0, k = M.k;
+    c.globalCompositeOperation = 'lighter';
+    for (const b of list) {
+      const [x, y] = P(M, b.x, b.y), r = b.r * k, boost = 1 + 0.12 * dk;   // (the dark lifts them a hair — more washes them white)
+      const a = b.a * F.calmA * boost * (b.depth === 'far' ? 1 : 1);
+      if (b.pop < 0) {
+        const sq = Math.sin(b.w * 2) * 0.07, d = r * 2 / 0.8;   // (the sprite's ball fills 0.8 of it)
+        if (dk > 0) stamp(c, glow(L.rgb, 0.25), x, y, r * 3.2, 0.42 * dk * b.a);   // (its blacklight halo — inside the pop's reach)
+        if (b.depth === 'far') { stamp(c, bubbleSprite(L.rgb, L.rim, 1), x, y, d, a); continue; }
+        if (b.side < 0) { c.save(); c.translate(x, y); c.scale(-1, 1); stamp(c, bubbleSprite(L.rgb, L.rim, 0), 0, 0, d * (1 + sq), a, d * (1 - sq)); c.restore(); }
+        else stamp(c, bubbleSprite(L.rgb, L.rim, 0), x, y, d * (1 + sq), a, d * (1 - sq));
+      } else {   // (the POP: a ring flying out + fading, a flash, a few droplets thrown off + falling)
+        const p = b.pop, bits = popBits(b);
+        stamp(c, popRing(L.rgb), x, y, bits.ring * k / 0.4, a * (1 - p) ** 1.4);   // (the ring sits at 0.4 of its sprite)
+        if (p < 0.3) stamp(c, sparkle('170,255,190'), x, y, r * 2.2 * Math.sin(p / 0.3 * Math.PI), a * 0.75 * (1 - 0.5 * dk));   // (a green-white flash — never a white blob in the dark)
+        for (const q of bits.drops) { const [dx, dy] = P(M, q.x, q.y); stamp(c, glow(L.rgb, 0.5), dx, dy, q.s * k * 2.2, a * (1 - p)); }
+      }
+    }
+  },
+  //   paint { pts: [[x, y, len, w]…], rgb, gap, swell, stretch, run, hold, dry } — PAINT drips: a drop swells at a letter's foot, stretches,
+  //   lets go + runs down, then dries away; one after another (never all at once). Paint is opaque (source-over), with a wet highlight
+  paint(c, L, M, t, s, Q, F) {
+    if (F.still) return;
+    const dk = F.dark || 0, k = M.k;
+    for (const d of dripsAt(L, t)) {
+      const [x, y] = P(M, d.x, d.y), hy = M.oy + d.hy * k, rx = d.rx * k, ry = d.ry * k, ww = d.w * k, a = d.a * (F.full ? 1 : 0.92);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.95 * a; c.fillStyle = `rgb(${L.rgb})`;
+      if (d.neck > 0) {   // (the neck / the run's trail: wide at the letter, narrowing to the drop)
+        const top = ww * 0.34, bot = Math.max(rx * 0.62, ww * 0.18), y1 = hy - ry * 0.5;
+        c.beginPath(); c.moveTo(x - top, y - 1); c.lineTo(x + top, y - 1); c.quadraticCurveTo(x + bot * 1.1, (y + y1) / 2, x + bot, y1); c.lineTo(x - bot, y1); c.quadraticCurveTo(x - bot * 1.1, (y + y1) / 2, x - top, y - 1); c.closePath(); c.fill();
+      } else { c.beginPath(); c.ellipse(x, y + ry * 0.05, rx * 0.95, ry * 0.55, 0, 0, TAU); c.fill(); }
+      c.beginPath(); c.ellipse(x, hy, rx, ry, 0, 0, TAU); c.fill();
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 * a; c.fillStyle = 'rgb(255,190,225)';
+      c.beginPath(); c.ellipse(x - rx * 0.34, hy - ry * 0.32, Math.max(0.6, rx * 0.24), Math.max(0.6, ry * 0.2), -0.4, 0, TAU); c.fill();
+      if (dk > 0) {   // (blacklight: the wet paint glows)
+        stamp(c, glow(L.rgb, 0.3), x, hy, rx * 7, 0.65 * dk * a);
+        if (d.trail > 2) { c.globalAlpha = 0.45 * dk * a; c.drawImage(tinted(L.rgb, 'h'), x - ww * 1.4, y, ww * 2.8, hy - y); }
+      }
+    }
+  },
+  // ---- the saluting-officer card: THE SUNBURST TURNS (behind him — he is cut out + laid back over it) · THE CYAN OUTLINE BREATHES WITH IT · THE PRINT · THE MEDALS
+  //   burst { at, n, rgb, a: [lo, hi], period, phase, speed (rad/s), len, hw (a ray's half-angle), off: [a0, a1, a2, a3] (rad — the angles faded
+  //   out: his sleeve's dark corner), beam: { period, dur, from, to, a, hw } } — light rays turning slowly round the burst's heart + a bright ray
+  //   sweeping across every few seconds; the brightness breathes on the outline's own period + phase
+  burst(c, L, M, t, s, Q, F) {
+    if (F.still) return;
+    const [x, y] = P(M, L.at[0], L.at[1]), len = L.len * M.k, br = 0.5 + 0.5 * Math.sin(t * TAU / L.period + (L.phase || 0));
+    const al = (L.a[0] + (L.a[1] - L.a[0]) * br) * F.calmA, rot = t * L.speed, W = wedge();
+    const fade = a => { const [a0, a1, a2, a3] = L.off, v = ((a % TAU) + TAU) % TAU; return v < a0 || v > a3 ? 1 : v < a1 ? 1 - smooth(a0, a1, v) : v < a2 ? 0 : smooth(a2, a3, v); };
+    c.save(); c.translate(x, y); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < L.n; i++) {
+      const an = rot + i * TAU / L.n, f = fade(an); if (f < 0.01) continue;
+      const wd = 2 * len * Math.tan(L.hw);
+      c.save(); c.rotate(an - Math.PI / 2); c.globalAlpha = al * f; c.drawImage(W, -wd / 2, 0, wd, len); c.restore();
+    }
+    const B = L.beam;
+    if (B) {   // (the sweep: a bright ray crossing the fan, a soft wide one under it)
+      const u = (t % B.period) / B.dur;
+      if (u >= 0 && u <= 1) {
+        const an = B.from + (B.to - B.from) * smooth(0, 1, u), f = fade(an), a = Math.sin(u * Math.PI) * B.a * f * F.calmA;
+        for (const [hw, k] of [[B.hw * 3, 0.45], [B.hw, 1]]) { const wd = 2 * len * Math.tan(hw); c.save(); c.rotate(an - Math.PI / 2); c.globalAlpha = a * k; c.drawImage(W, -wd / 2, 0, wd, len); c.restore(); }
+      }
+    }
+    c.restore();
+  },
+  //   print { per (the dot lattice, art px), dot (radius / cell), rgb, a, period, angle, width } — the comic print's dots shimmering: a wave of
+  //   light halftone dots travelling across the picture, like a fresh print catching the light
+  print(c, L, M, t, s, Q, F) {
+    if (F.still) return;
+    const tile = printTile(L.rgb, L.dot), ts = L.per * 4 * M.k, ca = Math.cos(L.angle), sa = Math.sin(L.angle);
+    const ext = Math.abs(ca) * s.w + Math.abs(sa) * s.h, base = Math.min(0, ca * s.w) + Math.min(0, sa * s.h);
+    const u = fract(t / L.period), c0 = base + (-0.25 + 1.5 * u) * ext, wd = L.width * ext;
+    c.globalCompositeOperation = 'lighter';
+    const ox = (M.ox % ts) - ts, oy = (M.oy % ts) - ts;
+    for (let yy = oy; yy < s.h; yy += ts) for (let xx = ox; xx < s.w; xx += ts) {
+      const dd = (xx + ts / 2) * ca + (yy + ts / 2) * sa - c0, a = L.a * Math.exp(-dd * dd / (wd * wd)) * F.calmA;
+      if (a < 0.01) continue;
+      c.globalAlpha = a; c.drawImage(tile, xx, yy, ts, ts);
+    }
+  },
+  //   glints { pts: [[x, y, size]…], period, step, dur, rgb } — each medal glints in turn (never at once): a star turning in + out over a soft glow
+  glints(c, L, M, t, s, Q, F) {
+    if (F.still) return;
+    const u0 = t % L.period; c.globalCompositeOperation = 'lighter';
+    L.pts.forEach(([gx, gy, sz], i) => {
+      const u = (u0 - i * L.step) / L.dur; if (u < 0 || u > 1) return;
+      const a = Math.sin(u * Math.PI) * F.calmA, [x, y] = P(M, gx, gy), d = sz * M.k;
+      stamp(c, glow(L.rgb, 0.3), x, y, d * 2.2, a * 0.7);
+      c.save(); c.translate(x, y); c.rotate(-0.3 + u * 0.7); stamp(c, sparkle('255,255,240'), 0, 0, d * 3.4 * (0.45 + 0.55 * a), a); c.restore();
+    });
+  },
 };
+// (THE TWO GIFTS PASS's bakes) a bubble: lit from inside, a bright rim, the cyan light catching its right side, a window of white; far = soft
+function bubbleSprite(rgb, rim, far) {
+  return sprite(`gift-bub:${rgb}:${rim}:${far}`, 128, 128, (c, w) => {
+    const m = w / 2, R = w * 0.4;
+    let g = c.createRadialGradient(m, m, R * 0.85, m, m, m); g.addColorStop(0, `rgba(${rgb},${far ? 0.32 : 0.5})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = g; c.fillRect(0, 0, w, w);
+    g = c.createRadialGradient(m, m + R * 0.3, 0, m, m, R);
+    g.addColorStop(0, `rgba(${rgb},${far ? 0.45 : 0.62})`); g.addColorStop(0.5, `rgba(${rgb},0.26)`); g.addColorStop(0.82, `rgba(${rgb},0.42)`); g.addColorStop(1, `rgba(${rgb},1)`);   // (lit from INSIDE: a glowing heart low in the ball)
+    c.fillStyle = g; c.beginPath(); c.arc(m, m, R, 0, TAU); c.fill();
+    if (far) return;
+    c.strokeStyle = 'rgba(215,255,222,0.85)'; c.lineWidth = w * 0.016; c.beginPath(); c.arc(m, m, R * 0.985, 0, TAU); c.stroke();
+    c.save(); c.beginPath(); c.arc(m, m, R, 0, TAU); c.clip();
+    g = c.createRadialGradient(m + R * 1.05, m + R * 0.1, 0, m + R * 1.05, m + R * 0.1, R * 0.95); g.addColorStop(0, `rgba(${rim},0.95)`); g.addColorStop(1, `rgba(${rim},0)`);
+    c.fillStyle = g; c.fillRect(0, 0, w, w); c.restore();
+    c.fillStyle = 'rgba(255,255,255,0.92)'; c.beginPath(); c.ellipse(m - R * 0.38, m - R * 0.42, R * 0.24, R * 0.12, -0.7, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.65)'; c.beginPath(); c.arc(m - R * 0.08, m - R * 0.64, R * 0.055, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(230,255,236,0.45)'; c.lineWidth = w * 0.02; c.beginPath(); c.arc(m, m, R * 0.8, 0.6, 2.5); c.stroke();
+  });
+}
+const popRing = rgb => sprite(`gift-popring:${rgb}`, 96, 96, (c, w) => {
+  const m = w / 2;
+  for (const [lw, a, col] of [[w * 0.09, 0.22, rgb], [w * 0.045, 0.5, rgb], [w * 0.018, 1, '235,255,240']]) { c.strokeStyle = `rgba(${col},${a})`; c.lineWidth = lw; c.beginPath(); c.arc(m, m, w * 0.4, 0, TAU); c.stroke(); }
+});
+// a light ray: a thin wedge from its tip (the burst's heart), bright a little way out, fading to nothing at its end; soft sides
+const wedge = () => sprite('gift-wedge', 64, 512, (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.16, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g;
+  for (const k of [1, 0.8, 0.6, 0.4, 0.2]) { c.globalAlpha = 0.2; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2 + w / 2 * k, h); c.lineTo(w / 2 - w / 2 * k, h); c.closePath(); c.fill(); }
+});
+// the print: 4 × 4 cells of light halftone dots (every other row offset — the art's own lattice), one tile drawn many times
+const printTile = (rgb, dot) => sprite(`gift-print:${rgb}:${dot}`, 128, 128, (c, w) => {
+  const cell = w / 4; c.fillStyle = `rgb(${rgb})`;
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) { c.beginPath(); c.arc((i + (j % 2 ? 0.5 : 0)) * cell, (j + 0.5) * cell, cell * dot, 0, TAU); c.fill(); }
+});
 
 /** one card's effect */
 export function giftFx(card) {
@@ -565,9 +714,11 @@ export function giftFx(card) {
       const st = !full && S.stripArt;
       const M = st ? artMap(s.w, s.h, st.crop || [50, 50], st.h) : artMap(s.w, s.h, full ? (S.full || [50, 50]) : S.strip);
       s.giftArt = st ? st.art : S.art;
-      const F = { full, still, calmA: full ? 1 : 0.85 * calm };
+      const F = { full, still, calmA: full ? 1 : 0.85 * calm, dark: 0, darkFor: -1 };
+      const layers = st ? st.layers : S.layers, stl = layers.find(L => L.t === 'stall');   // (THE STALL LIGHT: every layer after it reads how dark it is)
+      if (stl && !still) { F.dark = darkAt(t, stl); F.darkFor = darkFor(t, stl); }
       c.save(); rrect(c, 0, 0, s.w, s.h, s.opts.radius || 12); c.clip();
-      for (const L of (st ? st.layers : S.layers)) {
+      for (const L of layers) {
         if (L.on === 'full' && !full) continue;
         c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
         try { DRAW[L.t](c, L, M, still ? 2.2 + (L.at ? L.at[0] % 3 : 0) : t, s, Q, F); } catch (e) { /* one layer never stops the card */ }

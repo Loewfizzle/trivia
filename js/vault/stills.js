@@ -38,7 +38,7 @@ export const STILLS = Object.freeze({
   'card-redline': 'wf', 'card-photofinish': 'lf', 'card-sonicboom': 'lf', 'card-closeencounter': 'lf', 'card-rightofway': 'lf',
   'card-gift-playerone': 'lf', 'card-gift-halloffame': 'lf', 'card-gift-enforcer': 'lf', 'card-gift-linebacker': 'lf', 'card-gift-underlights': 'lf', 'card-gift-sunsetstrip': 'lf',
   'card-gift-goldenboot': 'lf', 'card-gift-youngbuck': 'wf', 'card-gift-icecold': 'lf', 'card-gift-anarchist': 'lf', 'card-gift-buzzed': 'wf', 'card-gift-dispatcher': 'lf',
-  'card-gift-outoforder': 'lf', 'card-gift-notguilty': 'lf', 'card-gift-wastelander': 'wf', 'card-gift-survivor': 'lf', 'card-gift-zadomovinu': 'lf', 'card-gift-starimost': 'lf',
+  'card-gift-outoforder': 'lf', 'card-gift-notguilty': 'lf', 'card-gift-wastelander': 'wf', 'card-gift-survivor': 'lf', 'card-gift-zadomovinu': 'lf', 'card-gift-starimost': 'lf', 'card-gift-paidpooper': 'lf', 'card-gift-zark': 'wf',
 });
 /** kind w: a list strip's own fx options (strip-board.js / strip.js — calm 1; the first row's seed) */
 export const STILL_OPTS = Object.freeze({ radius: 12, seed: 1, calm: 1 });

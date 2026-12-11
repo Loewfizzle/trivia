@@ -22,7 +22,7 @@ test('the item: an EPIC name glow — the tube\'s tier; in the lab (NEW by its n
   assert.equal(row('glow-smoke').kind, 'glow'); assert.equal(row('glow-smoke').tier, 'epic'); assert.equal(row('glow-smoke').tier, row('tube-smoke').tier);
   const L = LAB.find(x => x.id === 'glow-smoke');
   assert.ok(L && L.tier === 'epic' && L.kind === 'glow' && L.n > LAB.find(x => x.id === 'tube-smoke').n, 'the lab row, after the tube');
-  assert.equal(Math.max(...LAB.map(x => x.n)), L.n, 'the newest lab number — NEW in /lab');
+  assert.equal(L.n, 242, 'its lab number — NEW in /lab (THE TWO GIFTS PASS: later items take higher numbers; it was the newest when it shipped)');
   assert.equal(verOf('glow-smoke'), 1);
   assert.ok(LAB_TEXT['glow-smoke'] && /behind/i.test(LAB_TEXT['glow-smoke'].motion) && /still wisp/i.test(LAB_TEXT['glow-smoke'].motion));
   assert.deepEqual(GLOW_ART['glow-smoke'], { look: 'smoke', deco: 'wisp', n: 4, extra: ['sdrift', 'swisp'] });

@@ -17,6 +17,9 @@ export const GIFT_CARDS = Object.freeze([
   // THE CARD PASS (Nov 7) — seven more: the noir dispatcher card; the lawyer's two (the punk stencil card, the gig-poster card); the buddy's two wasteland cards
   // (the terminal card, the sunset card); the Mostar friend's two (the flag card, the Old Bridge card) — the owner GIVES each in /admin → GIFTS
   'card-gift-dispatcher', 'card-gift-outoforder', 'card-gift-notguilty', 'card-gift-wastelander', 'card-gift-survivor', 'card-gift-zadomovinu', 'card-gift-starimost',
+  // THE TWO GIFTS PASS (Dec 10 2026) — two more: the stall-graffiti selfie (for the player DIMETIME) + the saluting officer (for the player ZACH) —
+  // the owner GIVES each in /admin → GIFTS
+  'card-gift-paidpooper', 'card-gift-zark',
 ]);
 export const OWNER_GIFTS = Object.freeze(['card-gift-anarchist']);
 export const GIFTABLE = Object.freeze(GIFT_CARDS.filter(id => !OWNER_GIFTS.includes(id)));

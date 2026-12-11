@@ -300,6 +300,14 @@ LAB.push(
   // (THE NO-RED PASS, Dec 10 — THE SMOKE GLOW: the tube's NAME twin, paid with it by UNBROKEN; a new item = v1, NEW in the lab by its number)
   { id: 'glow-smoke', kind: 'glow', tier: 'epic', n: 242 },
 );
+// THE TWO GIFTS PASS (Dec 10) — two 1-OF-1 GIFTS (the stall-graffiti card · the saluting-officer card — the owner gives them in /admin → GIFTS): their strips, then their full
+// cards (NEW in the lab — v1)
+LAB.push(
+  { id: 'card-gift-paidpooper', kind: 'card', tier: 'legendary', n: 243, gift: true },
+  { id: 'card-gift-zark', kind: 'card', tier: 'legendary', n: 244, gift: true },
+  { id: 'full-card-gift-paidpooper', kind: 'full', of: 'card-gift-paidpooper', tier: 'legendary', n: 245, gift: true },
+  { id: 'full-card-gift-zark', kind: 'full', of: 'card-gift-zark', tier: 'legendary', n: 246, gift: true },
+);
 // FREEFALL's THREE CARDS (SPLASHDOWN · TERMINAL VELOCITY · ROCK BOTTOM — n 231–236) LEFT THE LAB at its GO-LIVE (Nov 28 — the owner APPROVED
 // all six on Nov 26): they ship as they are — js/vault/approved.js#SHIPPED + SHIPPED_TIERS below (HIGH RISE's pattern).
 // HIGH RISE's TWO CARDS (ABOVE THE CLOUDS · TOP OF THE WORLD — n 225–228) LEFT THE LAB at its GO-LIVE (the owner, Nov 20: "the two cards' lab

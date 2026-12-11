@@ -259,4 +259,75 @@ export const GIFT_SPECS = Object.freeze({
     { t: 'twinkle', pts: [[612, 32], [652, 76], [695, 116], [737, 160], [778, 200], [822, 242]], rgb: '255,255,255', size: 22, period: 2.4 },
     { t: 'twinkle', pts: [[520, 66], [725, 30], [905, 82], [1138, 80], [1048, 165]], rgb: '255,255,235', size: 18, period: 2.8 },
   ] } },
+  // ---- THE TWO GIFTS PASS (Dec 10 2026) — two 1-OF-1 gifts on the owner's approved Grok pictures (scripts/build-two-gifts-art.py; their names are
+  // the server's). Their pieces' paths are PURE (js/fx/gift-paths.js — the face rule is tested there: tests/two-gifts.test.mjs).
+  //   stall   { period, cut, back, at, r, rgb, a, dim, black, plate, box } — THE STALL LIGHT (see gift.js): lit + humming, then it stutters + CUTS OUT
+  //   bubbles { lanes: [{ x, y0, pop, side, w, rMax }], groups: [{ n, r, v, a, depth, pause }], cluster, rgb, rim, no: [[[x, y]…]…] (the face)
+  //   paint   { pts: [[x, y, len, w]…], rgb, gap, swell, stretch, run, hold, dry } — paint drips, one at a time
+  //   burst   { at, n, rgb, a, period, phase, speed, len, hw, off, beam } · print { per, dot, rgb, a, period, angle, width } · glints { pts, period, step, dur, rgb }
+  // the stall-graffiti card — the stall-graffiti selfie: green gas bubbles rise round him (NEVER over his face), the pink paint drips, the stall light cuts out
+  // and the paint glows like blacklight
+  // (heroFull = his face + DIME / WAS / HERE: the full card's plate keeps off the graffiti too — the owner's mock)
+  'card-gift-paidpooper': { art: 'paidpooper', hero: [812, 140, 376, 550], heroFull: [654, 130, 616, 560], strip: [50, 50], layers: [
+    { t: 'stall', period: 9, cut: 7.3, back: 8.55, at: [980, -90], r: 640, rgb: '225,240,255', a: 0.17, dim: 0.14, black: 0.84, plate: 'paidpooper-uv', box: [0, 0, 1280, 800] },
+    { t: 'paint', rgb: '232,10,114', gap: 1.15, swell: 1.1, stretch: 0.35, run: 1.15, hold: 1.4, dry: 1.6, pts: [
+      [676, 344, 18, 8], [718, 336, 24, 7], [765, 328, 20, 8], [788, 318, 24, 8],   // DIME (short — the next word is close below)
+      [690, 429, 14, 8], [740, 430, 20, 8], [783, 412, 18, 9],                       // WAS
+      [686, 530, 70, 9], [710, 525, 58, 8], [735, 518, 48, 8], [758, 510, 64, 8], [800, 505, 56, 8],   // HERE (long — the wall is free below)
+      [1184, 200, 80, 8], [1201, 204, 105, 9], [1226, 202, 70, 8], [1238, 197, 50, 7],   // the pink splotch by his hair
+    ] },
+    { t: 'bubbles', rgb: '95,255,130', rim: '120,235,255',
+      no: [[[818, 135], [1175, 135], [1190, 300], [1182, 390], [1157, 470], [1114, 560], [1106, 692], [870, 692], [854, 560], [836, 470], [810, 380], [808, 250]],   // his head: the hair → the beard
+        [[1076, 445], [1244, 445], [1248, 645], [1076, 655]]],   // + the hand on his cheek
+      lanes: [
+        { x: [596, 784], y0: 850, pop: [70, 330], side: 1, w: 3 },             // the stall wall left of him, round DIME / WAS / HERE
+        { x: [690, 812], y0: 850, pop: [605, 700], side: 1, w: 1.4 },          // his near shoulder (pops before the beard's height)
+        { x: [1140, 1266], y0: 850, pop: [722, 772], side: -1, w: 1.4, rMax: 22 },   // his far shoulder, under the hand (their droplets fly up short of it)
+        { x: [1258, 1272], y0: 850, pop: [95, 300], side: -1, w: 0.8, rMax: 9 },   // the right edge (small ones only — past the hand)
+      ],
+      groups: [
+        { n: 5, r: [30, 46], v: [62, 95], a: 1, depth: 'near', pause: [0.6, 2.4] },
+        { n: 9, r: [16, 26], v: [45, 70], a: 0.9, depth: 'mid', pause: [0.3, 1.8] },
+        { n: 16, r: [6, 11], v: [22, 40], a: 0.6, depth: 'far', pause: [0, 1.4] },
+      ],
+      cluster: { period: 4.6, n: 8, lanes: [0, 2, 0, 1], r: [12, 30], v: [72, 92], a: 1, spread: [46, 0.55] } },
+  ], stripArt: { art: 'paidpooper-strip', h: 256, crop: [50, 50], hero: [835, 0, 270, 256], room: 552,   // (room: the plate stops before DIME — the owner's mock)
+    layers: [   // (the owner's strip v5: his eyes → beard 0.65–0.86 across, clear of the gem)
+    { t: 'stall', period: 9, cut: 7.3, back: 8.55, at: [920, -70], r: 320, rgb: '225,240,255', a: 0.13, dim: 0.12, black: 0.78, plate: 'paidpooper-strip-uv', box: [0, 0, 1280, 256] },
+    { t: 'paint', rgb: '230,6,108', gap: 1.4, swell: 1.1, stretch: 0.35, run: 1.0, hold: 1.4, dry: 1.6, pts: [
+      [578, 102, 10, 5], [628, 95, 12, 4.5], [683, 85, 12, 5], [723, 70, 14, 5],
+      [608, 153, 8, 5], [647, 148, 10, 5], [707, 143, 10, 5.5],
+      [590, 220, 30, 5.5], [617, 213, 30, 5], [637, 207, 28, 5], [677, 203, 34, 5], [717, 202, 32, 5],
+    ] },
+    { t: 'bubbles', rgb: '95,255,130', rim: '120,235,255',
+      no: [[[800, -20], [1185, -20], [1188, 110], [1152, 190], [1128, 280], [842, 280], [818, 180], [800, 120]],   // his face (glasses → beard)
+        [[1090, 90], [1290, 90], [1290, 280], [1090, 280]]],   // + the hand
+      lanes: [
+        { x: [562, 774], y0: 290, pop: [8, 92], side: 1, w: 3 },
+        { x: [700, 790], y0: 290, pop: [150, 205], side: 1, w: 1, rMax: 12 },
+      ],
+      groups: [
+        { n: 2, r: [16, 22], v: [40, 58], a: 1, depth: 'near', pause: [0.8, 2.6] },
+        { n: 4, r: [8, 13], v: [30, 45], a: 0.9, depth: 'mid', pause: [0.4, 2] },
+        { n: 7, r: [3.5, 6.5], v: [16, 28], a: 0.6, depth: 'far', pause: [0, 1.5] },
+      ],
+      cluster: { period: 4.6, n: 4, lanes: [0], r: [5, 13], v: [46, 60], a: 0.9, spread: [30, 0.45] } },
+  ] } },
+  // the saluting-officer card — the saluting officer on the propaganda sunburst: the rays turn BEHIND him (he is cut out along his cyan outline + laid back
+  // over them), a bright ray sweeps across, the outline breathes in time, the print's dots shimmer in a wave, the medals glint in turn
+  'card-gift-zark': { art: 'zark', hero: [835, 300, 210, 240], heroFull: [760, 165, 340, 420], strip: [50, 50], layers: [
+    { t: 'burst', at: [905, 390], n: 18, rgb: '255,236,200', a: [0.07, 0.22], period: 4.2, phase: 0, speed: 0.045, len: 1150, hw: 0.05,
+      off: [1.75, 2.1, 3.4, 3.75], beam: { period: 6.5, dur: 1.9, from: 3.5, to: 6.6, a: 0.5, hw: 0.028 } },
+    { t: 'cutout', art: 'zark-man', box: [607, 164, 673, 636] },
+    { t: 'plate', art: 'zark-line', box: [612, 150, 668, 650], mode: 'breathe', period: 4.2, phase: 0, a: [0.08, 0.9] },
+    { t: 'print', per: 9, dot: 0.3, rgb: '255,236,205', a: 0.3, period: 5.5, angle: 0.6, width: 0.12 },
+    { t: 'glints', pts: [[912, 222, 40], [1030, 608, 30], [822, 622, 22], [990, 768, 22], [1026, 770, 22], [1062, 770, 22], [1098, 768, 22]], period: 7, step: 0.42, dur: 0.75, rgb: '255,226,150' },
+  ], stripArt: { art: 'zark-strip', h: 256, crop: [50, 50], hero: [840, 0, 260, 256], layers: [   // (the owner's approved strip v2: his face 0.65–0.86 across)
+    { t: 'burst', at: [925, 105], n: 16, rgb: '255,236,200', a: [0.05, 0.14], period: 4.2, phase: 0, speed: 0.045, len: 700, hw: 0.055,
+      off: [2.45, 2.62, 3.45, 3.7], beam: { period: 6.5, dur: 1.9, from: 3.6, to: 6.6, a: 0.32, hw: 0.03 } },
+    { t: 'cutout', art: 'zark-strip-man', box: [612, 0, 668, 256] },
+    { t: 'plate', art: 'zark-strip-line', box: [607, 0, 673, 256], mode: 'breathe', period: 4.2, phase: 0, a: [0.05, 0.6] },
+    { t: 'print', per: 7, dot: 0.3, rgb: '255,236,205', a: 0.22, period: 6, angle: 0.6, width: 0.14 },
+    { t: 'glints', pts: [[1050, 22, 18], [868, 12, 16], [1102, 58, 14]], period: 7, step: 0.5, dur: 0.75, rgb: '255,226,150' },
+  ] } },
 });
