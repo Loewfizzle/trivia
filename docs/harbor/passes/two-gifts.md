@@ -69,3 +69,12 @@ The cloud's last runs (cfbaa40d — harbor · tests · deploy-watch) were all gr
   cartridge (screen.js + its graph were never in it); the whole cartridge measures 50 modules / 841 KB (+ ~15 %). The first cut of the builder
   followed EVERY dynamic import in index.js — it pulled JAYWALK's per-area props + the share cards into the start (three red tests: their
   budgets + THE GAMEPLAY LOCK's "never the start bundle"); narrowed to the view's loader only.
+
+## INBOX — ☰ STATS BREAKS (Dec 10 7:45 pm — "Couldn't read the numbers (undefined is not an object (evaluating 'L.rows.slice'))")
+- **The cause:** the STATS snapshot is STORED (`progress/statsSnap`), and the Realtime Database drops an EMPTY array: a daily nobody had played
+  (GLOW WORDS, live since Dec 10) came back `{ n: 0 }` with no `rows` → `whoBlock`'s `L.rows.slice` threw → the whole sheet's one catch.
+- **Both ends:** `js/core/stats-shape.js#sheetShape` (PURE) puts every list the sheet reads back — the dailies' WHO lists, the faces, the days, the
+  games' maps, the players' lists, the heat map — applied by the SERVER to its stored copy before it leaves (`api/admin.js#statsSheet`) and by the
+  phone; **one bad block never kills the sheet** — every block (the sheet's seven + /admin's five) renders inside `stats-view.js#part`: a block that
+  throws shows "Couldn't read this part (…) — the rest is fine." `tests/stats-shape.test.mjs` renders the real sheet (a small DOM) from a stored
+  copy with a daily nobody played TODAY + THIS WEEK.

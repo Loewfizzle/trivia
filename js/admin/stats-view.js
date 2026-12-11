@@ -15,6 +15,7 @@ import { GAMES, DAILIES } from '../config.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { neonTabs } from '../ui/neon-tabs.js';   // (CITY E: THE NEON TABS — ONE builder with THE BOARD's)
 import { ownerTag } from '../ui/owner-tag.js';
+import { sheetShape, whoList, listOf } from '../core/stats-shape.js';   // (THE TWO GIFTS PASS: every stored list made a real array)
 
 const gameName = id => ([...GAMES, ...DAILIES].find(g => g.id === id) || { name: id }).name;
 const CYAN = '#5fe3ff';   // (CITY H2 — NO GOLD IN STATS: every bar the one cyan)
@@ -176,7 +177,13 @@ function timesBlock(S) {
 /** the blocks both places show */
 export function statsBlocks(S, o = {}) {
   const O = { view: o.view || { games: 'today', players: 'today' }, rerender: o.rerender || (() => {}), onPlayer: o.onPlayer || null };
-  return [gamesBlock(S, O), playersBlock(S, O), dailyBlock(S), growthBlock(S), timesBlock(S)];
+  return [part('games', () => gamesBlock(S, O)), part('players', () => playersBlock(S, O)), part('matches per day', () => dailyBlock(S)), part('growth', () => growthBlock(S)), part('times', () => timesBlock(S))];
+}
+/** THE TWO GIFTS PASS — ONE BAD BLOCK NEVER KILLS THE SHEET (THE ERROR BOUNDARY's idea, a block at a time): a block that throws renders its own
+ *  small line, the rest still shows */
+export function part(name, fn) {
+  try { const el = fn(); return el || h('p.ad-dim', `Nothing to show (${name}).`); }
+  catch (e) { console.warn(`[stats] ${name}:`, e); return h('div.ad-block.st-broke', h('p.ad-dim', `Couldn’t read this part (${name}) — the rest is fine.`)); }
 }
 
 // ---- THE SHEET's own sections (the snapshot's extras)
@@ -191,14 +198,14 @@ const dow = k => { const m = /^d(\d{4})(\d{2})(\d{2})$/.exec(String(k || '')); r
  *  THROWAWAY GATE); ~10 shown, "+N MORE" opens the rest the snapshot kept */
 function whoBlock(g, W, view, rerender) {
   const k = `who:${g.id}`, scope = view[k] || 'today', open = view[`${k}:all`];
-  const L = g[scope] || { n: 0, rows: [] }, rows = open ? L.rows : L.rows.slice(0, FOLD);   // (CITY H2: 3, then SHOW ALL (N))
-  const faces = rows.map(r => W.faces[r.i] || { n: '?' });
+  const L = whoList(g[scope]), rows = open ? L.rows : L.rows.slice(0, FOLD);   // (CITY H2: 3, then SHOW ALL (N)) · (THE TWO GIFTS PASS: a stored empty list comes back without `rows`)
+  const F = listOf(W && W.faces), faces = rows.map(r => F[r.i] || { n: '?' });
   const t = neonTabs([{ v: 'today', l: 'TODAY' }, { v: 'week', l: 'THIS WEEK' }], { value: scope, cls: 'ad-tabs st-who-tabs', onPick: v => { view[k] = v; view[`${k}:all`] = false; rerender(); } }).el;
   const res = h('div.st-who-res');
   const list = h('ol.wo-list.is-strips.is-still.st-who', ...rows.map(r => {
     const out = h('b.wo-where.st-res', r.s != null ? '…' : (scope === 'today' && r.d === W.day ? 'NOT DONE YET' : 'DIDN’T FINISH'));
     if (r.s != null) metaFor(g.id).then(m => { out.textContent = m && typeof m.scoreLine === 'function' ? m.scoreLine(r.s) : String(r.s); });
-    return h('li.wo-row', h('div.wo-card', h('span.fr-knock-ph', String((W.faces[r.i] || {}).n || '').toUpperCase())),
+    return h('li.wo-row', h('div.wo-card', h('span.fr-knock-ph', String((F[r.i] || {}).n || '').toUpperCase())),
       h('div.wo-meta', out, h('small.wo-ago', scope === 'week' ? dow(r.d) : new Date(r.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })), r.x ? h('small.st-nc', 'NOT COUNTED') : null));
   }));
   if (rows.length) fillWhenSized(list, faces);
@@ -230,7 +237,7 @@ function dailiesBlock(D, W, view = {}, rerender = () => {}) {
       // (the chart = /admin's, the sheet's own extras kept: the finish rate + the WHO list)
       return h('div.st-dly-g', ...dailyChart(g.name || g.id, days, today, { head: 'b' }),
         h('small.ad-dim.st-dly-rate', st ? `${Math.round(100 * fi / st)}% finish · ${st} plays / ${days.length} days` : 'no plays yet'),
-        whoOf(g.id) ? whoBlock(whoOf(g.id), W, view, rerender) : null);
+        whoOf(g.id) ? part(`who · ${g.name || g.id}`, () => whoBlock(whoOf(g.id), W, view, rerender)) : null);
     })) : h('p.ad-dim', 'No daily is live.'));
 }
 /** THE WEEK — CITY I (the owner, Nov 18 6:50 pm: H2's bar-inside-a-bar was "too chaotic" — labels on the bars, one day's visits dwarfing the games,
@@ -299,9 +306,9 @@ export function openStatsSheet({ api, openSheet }) {
   let X = null, busy = false;
   const paint = () => {
     if (!X) return;
-    const S = X.S;
-    // (CITY H2 — THE ORDER: the tiles → matches per day → THE DAILIES → games played → the rest)
-    body.replaceChildren(tilesRow(S, openSheet), h('div.ad-stats-grid', dailyBlock(S), dailiesBlock(X.daily, X.who, view, paint), gamesBlock(S, { view, rerender: paint }), timesBlock(S), playersSlim(S, { view, rerender: paint }), weekBlock(X.week, X.spotted)));
+    sheetShape(X); const S = X.S || {};
+    // (CITY H2 — THE ORDER: the tiles → matches per day → THE DAILIES → games played → the rest) · (THE TWO GIFTS PASS: each block its own boundary)
+    body.replaceChildren(part('tiles', () => tilesRow(S, openSheet)), h('div.ad-stats-grid', part('matches per day', () => dailyBlock(S)), part('the dailies', () => dailiesBlock(X.daily, X.who, view, paint)), part('games', () => gamesBlock(S, { view, rerender: paint })), part('times', () => timesBlock(S)), part('players', () => playersSlim(S, { view, rerender: paint })), part('the week', () => weekBlock(X.week, X.spotted))));
     stamp.textContent = `built ${new Date(X.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · the same copy for everyone`;
   };
   const load = async fresh => {

@@ -59,6 +59,7 @@
 //                                    (the plan, nothing written); confirm: true = a new daily secret from the NEXT 4 am (today + the past + every
 //                                    result untouched; a second run says "already reseeded"); audited (dailyReseed). Owner only (the admin gate)
 import { QUIET_KINDS } from '../js/core/quiet-kinds.js';
+import { sheetShape } from '../js/core/stats-shape.js';   // (THE TWO GIFTS PASS: the stored STATS copy's empty lists put back)
 import { cleanHoldem } from '../js/core/harbor-holdem.js';
 import { cleanJaywalk, cleanDropMode } from '../js/core/harbor-trivision.js';
 import { founderState } from './_lib/founder.js';
@@ -213,7 +214,9 @@ async function dailyFinishers(now) {
 const STATS_SHEET_MS = 5 * 60e3, STATS_SHEET_FRESH_MS = 60e3;
 async function statsSheet(me, now, fresh = false) {
   const cur = await val('progress/statsSnap').catch(() => null);
-  if (cur && cur.v === 3 && cur.data && now - cur.at < (fresh ? STATS_SHEET_FRESH_MS : STATS_SHEET_MS) && now >= cur.at) return { ...cur.data, at: cur.at, cached: true };
+  // (THE TWO GIFTS PASS — the STORED copy loses its empty lists (a daily nobody played today came back { n: 0 }, no rows — the owner's dead ☰ STATS):
+  //  every list put back before it leaves — core/stats-shape.js, the phone reads through it too)
+  if (cur && cur.v === 3 && cur.data && now - cur.at < (fresh ? STATS_SHEET_FRESH_MS : STATS_SHEET_MS) && now >= cur.at) return { ...sheetShape(cur.data), at: cur.at, cached: true };
   const [S, D, F, visits, spotted, who] = await Promise.all([stats(now, true), dailyStats(me, now).catch(() => null), founderState().catch(() => null), val('radio/visits'), val('radio/spotted'), dailyWho(now).catch(() => null)]);
   const days = []; for (let k = 6; k >= 0; k--) days.push(weekDayKey(now - k * 864e5));
   const daily = Object.fromEntries(((S.games && S.games.daily) || []).map(x => [x.k, x.n]));
