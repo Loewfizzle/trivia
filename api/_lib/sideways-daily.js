@@ -105,7 +105,7 @@ async function takeNode(day, uid, tri, pid, now) {
 }
 /** the phone's leg: the seed (only ever after START), its node, the server time of the leg's tick 0, the run so far (a RESUME — the phone
  *  ADOPTS it when its own differs), the tries + the pauses left */
-const legOut = ({ seed, day, tr, rec, T = 0, ev = [], holds = [], room = false }) => ({ seed, rs: tr.rs, try: tr.i, path: proofPath(day, tr.u, tr.i), go: tr.go, z: tr.z,
+const legOut = ({ seed, day, tr, rec, T = 0, ev = [], holds = [], room = false, k = 0 }) => ({ seed, rs: tr.rs, try: tr.i, path: proofPath(day, tr.u, tr.i), go: tr.go, z: tr.z, k,
   t0: legT0(tr), T, ev, holds, left: leftOf(rec), tries: triesView(rec), pl: holdsLeft(tr), ...(stampsOf(tr).length ? { held: 1 } : {}), ...(room ? { room: 1 } : {}) });
 
 /**
@@ -139,7 +139,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
     if (!tx.committed || !made) return { refused: 'busy', run: { left: leftOf(rec) } };
     await ref(proofPath(day, tr.u, tr.i)).update({ [`h/${made.k}`]: made.stamp, z: made.z });
     const R2 = tx.snapshot.val();
-    return { run: legOut({ seed, day, tr: { ...R2.t[tr.i], i: tr.i }, rec: R2, T: R.T, ev: R.ev, holds: R.holds, room: R.spend === 'room' }) };
+    return { run: legOut({ seed, day, tr: { ...R2.t[tr.i], i: tr.i }, rec: R2, T: R.T, ev: R.ev, holds: R.holds, room: R.spend === 'room', k: Object.keys((node && node.c) || {}).length }) };   // (`k`: the chunks already on the node — the phone's writer goes on after them)
   }
   // (FREEFALL's FRESH-EYES REVIEW #2: a RESUME (the phone back from a pause) never opens a FRESH try — the try it held was closed meanwhile (`today`,
   //  the day turned): its end card, the next try only from TRY AGAIN)

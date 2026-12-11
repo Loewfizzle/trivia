@@ -212,7 +212,7 @@ export function ticketState(today, d, { lineOf = (id, v) => String(v), done = fa
     const last = closed.length ? closed[closed.length - 1] : null;
     const bs = B && B.best ? B.best.s : mine;
     // (the big line names the LAST try — today's score is the BEST; a `floors` daily's try says `f`; a try HELD in flight = RESUME: docs/harbor/boot-headers.md)
-    const lastN = last ? Math.floor(Number(d.measure === 'floors' ? last.f : last.l) || 0) : 0, unit = n => (d.measure === 'floors' ? `${n} ${n === 1 ? 'FLOOR' : 'FLOORS'}` : lanesOf(n));
+    const lastN = last ? Math.floor(Number(d.measure === 'floors' ? last.f : d.measure === 'corners' ? last.c : last.l) || 0) : 0, unit = n => (d.measure === 'floors' ? `${n} ${n === 1 ? 'FLOOR' : 'FLOORS'}` : d.measure === 'corners' ? `${n} ${n === 1 ? 'CORNER' : 'CORNERS'}` : lanesOf(n));   // (THE SIDEWAYS DAILY A: a `corners` daily's try says `c`)
     return { st: 'between', result: last ? `${LAST_TRY} · ${unit(lastN)}` : open && d.holds ? 'TRY PAUSED' : 'TRY ENDED', line: bs != null ? { text: bestText(bs), best: true } : null,
       act: open && d.holds ? 'RESUME' : left > 0 ? 'TRY AGAIN' : null, under: left > 0 ? `${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT` : '' };
   }

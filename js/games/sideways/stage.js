@@ -380,6 +380,20 @@ export function createStage(root, o = {}) {
     if (o.onRun) { try { o.onRun(R); } catch { /* the host's own business */ } }
     if (pinTier < 0 && !pinDpr) tiers.flush(performance.now());   // (a quality step that was waiting: made at the start line, never in the run)
   }
+  /** THE SIDEWAYS DAILY A — A HELD TRY PICKED UP (a fresh page, or the server's log differs from this page's): the run REBUILT from the server's
+   *  events (`A.ev` — engine.js#replay's input, the v12 PLAYBACK's driver) to the hold's tick `A.at` unseen, its holds (`A.holds`) kept for the
+   *  writer, then PAUSED · 3 · 2 · 1 to `t0` (this page's clock at the leg's tick 0 — the server's stamp + 2.4 s): EXACT RESUME */
+  function adopt(A, t0) {
+    begin(); go(t0);
+    const d = playDriver(A.ev || []);
+    while (K.t < A.at && K.st === ST_RUN) tick(R, d.held(R));
+    const n = Math.min(HT.length, (A.holds || []).length);
+    for (let i = 0; i < n; i++) HT[i] = A.holds[i];
+    CK[0] = K.t; CK[1] = n; CK[2] = K.t; CK[6]++;
+    if (view && view.fx && view.fx.adopt) view.fx.adopt();
+    setState('held'); holdEl.hidden = false; holdN.textContent = ''; holdL.textContent = o.leftLine ? o.leftLine() : '';
+    N[COUNT_END] = t0; CK[3] = 0; CK[4] = 0; CK[5] = 1;
+  }
   let goN = 0;
   let blockTxt = '';
   function start() {
@@ -397,6 +411,7 @@ export function createStage(root, o = {}) {
         if (G && G.seed != null && G.seed !== seed) { seed = G.seed; begin(); }
         if (G && G.note) { runNote.textContent = G.note; runNote.hidden = false; }
         dip.classList.remove('is-on');
+        if (G && G.adopt) { adopt(G.adopt, G.t0); return; }   // (THE SIDEWAYS DAILY A: a held try picked up — driven to its hold, then its 3 · 2 · 1)
         go(G && G.t0 > 0 ? G.t0 : performance.now() + DIP_OUT_MS);
       }, wait);
     }, () => { if (!gone && n === goN) { dip.classList.remove('is-on'); go(performance.now()); } });
@@ -568,18 +583,22 @@ export function createStage(root, o = {}) {
     return n;
   }
   function hide() {
+    // (THE SIDEWAYS DAILY A — o.recount: hidden BEFORE tick 0 (nothing played) = back to the start line, the try's next START begins it again; hidden
+    //  in a way back's 3 · 2 · 1 = that way back asked for again on the return (the server stamps it anew — its leg was empty))
+    if (o.recount && (state === 'go' || (state === 'run' && K.t === 0 && performance.now() < N[T0]))) { goN++; dip.classList.remove('is-on'); begin(); setState('ready'); hint.hidden = false; if (o.onHide) { try { o.onHide(null); } catch { /* fine */ } } return; }
+    if (o.recount && state === 'held' && N[COUNT_END]) { N[COUNT_END] = 0; CK[5] = 0; CK[6]++; if (o.onHide) { try { o.onHide(true); } catch { /* fine */ } } return; }
     // (FIX A — the review's S3: a MATCH never holds — but what was played goes up NOW (a locked / closed phone's node is complete to its last
     //  word, so the host can end it at its own replayed out — match.js#endedFor); the run goes on unseen)
     if (!HOLDS && state === 'run' && o.onHide) { catchUp(performance.now()); try { o.onHide(false); } catch { /* the host's own business */ } return; }
     if (!HOLDS || state !== 'run') return;
     catchUp(performance.now());
     if (K.st !== ST_RUN) return;   // (the frame shows the out when it comes back)
-    if (CK[1] >= HOLDS) { if (o.onHide) { try { o.onHide(false); } catch { /* fine */ } } return; }
+    if (CK[1] >= HOLDS || (o.canHold && !o.canHold())) { if (o.onHide) { try { o.onHide(false); } catch { /* fine */ } } return; }   // (THE SIDEWAYS DAILY A: o.canHold — the server's pauses left)
     HT[CK[1]] = K.t; CK[1]++; CK[2] = K.t;
     setState('held'); N[COUNT_END] = 0; CK[3] = 0; CK[4] = 0;
     holdEl.hidden = false; holdN.textContent = '';
     const left = HOLDS - CK[1];
-    holdL.textContent = left === 1 ? '1 PAUSE LEFT' : left > 1 ? `${left} PAUSES LEFT` : 'NO PAUSE LEFT';
+    holdL.textContent = o.leftLine ? o.leftLine() : left === 1 ? '1 PAUSE LEFT' : left > 1 ? `${left} PAUSES LEFT` : 'NO PAUSE LEFT';
     if (snd) snd.frame(D, K, R.course);
     if (o.onHide) { try { o.onHide(true); } catch { /* the host's own business */ } }
   }
@@ -971,6 +990,9 @@ export function createStage(root, o = {}) {
     toTitle() { if (state === 'load') return; hudOff = false; begin(); setState('ready'); hint.hidden = false; outCard.hidden = true; holdEl.hidden = true; runNote.hidden = true; readBest(); bestEl.textContent = best ? `best ${best}` : ''; fit(); },
     /** a host's hooks for the NEXT run (the cartridge's PLAY AGAIN keeps the warm stage: a new match's hooks) */
     hooks(o2) { Object.assign(o, o2); },
+    /** THE SIDEWAYS DAILY A: the server's run adopted on this page (its log differs) — PAUSED · 3 · 2 · 1 to t0 · the run HELD now (THE ROOM WINS, a leave) */
+    adopt(A, t0) { if (state !== 'load') adopt(A, t0); },
+    hold() { hide(); },
 
     // ---- P4B — THE MATCH's hands (screen.js + the test page's bot room drive the stage with them — FREEFALL F4B's)
     /** a match on this stage: no title, no TAP TO DRIVE (3 · 2 · 1 starts it), no hold (a hidden phone's run goes on) */
