@@ -11,6 +11,8 @@
 //   5. A MATCH ON SCREEN (holdSkewReload): build C published — the next new chunk still loads (the network's, `mix`), a return mid-match: no
 //      reload; the hold over + a return → ONE reload to C
 //   6. a refresh → all C (the worker's pin = C)
+//   7. THE ADOPTED PAGE (THE TWO GIFTS PASS): a page booted with NO worker on C, D lands, then the worker takes it over → pinned to C (asked),
+//      a chunk D changed → the ONE reload queued C → D (the old worker adopted it by the live build: an old page took a new deploy's chunks)
 //   node tests/integration/wk-onebuild.mjs [--browser webkit|chromium] [--upstream http://localhost:5173]   (serve.mjs --emu + the emulators)
 import { pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
@@ -34,7 +36,10 @@ const dbPut = (path, v) => fetch(`${DB}/${path}.json?ns=demo-arcade-default-rtdb
 const results = [];
 const ok = (c, what) => { results.push({ ok: !!c, what }); console.log(c ? 'OK  ' : 'FAIL', what); };
 const slot = `ob${BROWSER[0]}${Date.now() % 10000}`;
-const URL0 = `http://localhost:${PORT}/?emu&slot=${slot}&when=2026-11-03T21:00&city=2`;
+// (THE TWO GIFTS PASS: `nobundle` — the synthetic builds rewrite single module FILES; THE FIRST-VISIT BUNDLE (Chromium's boot) holds the boot
+//  modules in ONE file they never rewrite, so a Chromium B page ran A's music.js from the bundle — steps 4 + 6 red since the bundle took every
+//  visit (THE FIX PASS, Nov 22). A real deploy builds its bundle from the same files. The module path = every iPhone's (WebKit never bundles).)
+const URL0 = `http://localhost:${PORT}/?emu&slot=${slot}&when=2026-11-03T21:00&city=2&nobundle`;
 const UPJS = '!!(window.__district && window.__district.harbor() && window.__district.harbor().shown)';
 const FACES = {
   DESK: '!!document.querySelector(".rd-modal.is-in .rd-jack")',
@@ -122,6 +127,11 @@ try {
   await p.evaluate(`(document.querySelector('.rd-modal.is-in .rd-x') || { click() {} }).click()`).catch(() => {}); await sleep(600);
   // a clean return → ONE reload to B
   const c0b = cons.length;
+  const readLog = () => fetch(`${DB}/phonelog.json?ns=demo-arcade-default-rtdb`, { headers: { Authorization: 'Bearer owner' } }).then(r => r.json()).catch(() => null);
+  const logBefore = new Set(Object.keys((await readLog()) || {}));   // (THE TWO GIFTS PASS: the emulator keeps older runs' rows — only a NEW one counts)
+  // (… and /api/log keeps 8 reports an hour per IP: a few runs in an hour used the bucket up and this row was DROPPED — the cause of this step's
+  //  red; the emulator's rate-limit buckets are cleared first, so the check never depends on how many runs came before)
+  await fetch(`${DB}/rl.json?ns=demo-arcade-default-rtdb`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } }).catch(() => {});
   await returnTrip();
   const t3 = Date.now(); while (navs.length === n0 && Date.now() - t3 < 8000) await sleep(150);
   await sleep(1000);
@@ -131,8 +141,10 @@ try {
   ok(navs.length - n0 === 1, `3. the next clean return → ONE reload (${navs.length - n0} navigation${navs.length - n0 === 1 ? '' : 's'})`);
   ok(sB && sB.worker === B, `3. the reloaded page is on build B (the worker's pin ${sB && sB.worker})`);
   ok(mixedSince(c0b).length === 0, `3. after the reload: no link error (${mixedSince(c0b).slice(0, 2).join(' | ') || 'none'})`);
-  { const log = await fetch(`${DB}/phonelog.json?ns=demo-arcade-default-rtdb`, { headers: { Authorization: 'Bearer owner' } }).then(r => r.json()).catch(() => null);
-    const row = Object.values(log || {}).filter(r => r.kind === 'reload').sort((a, b) => b.at - a.at)[0];
+  { // (THE TWO GIFTS PASS: THIS run's row — the emulator keeps older runs' rows, and the beacon may land a moment after the reload: wait for it)
+    const mine = ([k, r]) => !logBefore.has(k) && r && r.kind === 'reload' && String(r.text || '').includes(`${A.slice(0, 7)} → the live ${B.slice(0, 7)}`);
+    let row = null;
+    for (let i = 0; i < 40 && !row; i++) { row = (Object.entries((await readLog()) || {}).find(mine) || [])[1] || null; if (!row) await sleep(250); }
     ok(!!row && row.text.includes(`${A.slice(0, 7)} → the live ${B.slice(0, 7)}`) && /screen: /.test(row.text) && /reason: /.test(row.text), `3. /admin's reports: the CATCH-UP RELOAD logged (${row ? row.text.split('\n').slice(0, 3).join(' · ') : 'none'})`); }
 
   // 4. on B: every lazy face paints, the new export linked everywhere
@@ -175,6 +187,33 @@ try {
   ok(mixedSince(c3).length === 0, `6. no link error (${mixedSince(c3).slice(0, 2).join(' | ') || 'none'})`);
   const keys = await p.evaluate('caches.keys()');
   ok(keys.filter(k => k.startsWith('na-b-')).length <= 2, `the old builds' caches go once no page is on them (${keys.join(', ')})`);
+
+  // 7. THE ADOPTED PAGE (THE TWO GIFTS PASS — /admin's "'./engine.js' does not provide an export named 'jumpNear'"): a page that booted WITHOUT
+  //    the worker (a first visit) on build C; build D lands; only THEN the worker takes the page over. It ASKS the page its boot build → pinned
+  //    to C (the old worker adopted it by the LIVE build, D — an old page quietly given a new deploy's lazy chunks); a chunk D changed → THE
+  //    BUILD IS GONE's flow (the ONE reload queued for D), never a silent D pin
+  const D = 'dddd4444';
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: BROWSER === 'webkit', hasTouch: true });
+  await ctx2.addInitScript(s => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem('nd:byc', 'test'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: 'BO', color: 'cyan', avatar: 'bolt' })); } catch { /* fine */ } }, `${slot}x`);
+  const p2 = await ctx2.newPage();
+  const wait2 = async (js, ms) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p2.evaluate(js)) return true; } catch { /* navigating */ } await sleep(120); } return false; };
+  const skew2 = () => p2.evaluate("import('/js/ui/lazy-import.js').then(m => m.skewDebug())").catch(() => null);
+  await p2.goto(URL0.replace(`slot=${slot}`, `slot=${slot}x`));
+  if (!await wait2(UPJS, 45000)) throw new Error('the city never came up (7, no worker)');
+  ok(await p2.evaluate('!(navigator.serviceWorker && navigator.serviceWorker.controller)'), '7. the page booted with NO worker (a first visit)');
+  await wait2("import('/js/ui/lazy-import.js').then(m => m.skewDebug().page === 'cccc3333')", 8000);
+  await sleep(3500);
+  line.set({ build: D, rules: rulesFor('D') });
+  await p2.evaluate("navigator.serviceWorker.register('/sw.js')");
+  ok(await wait2('!!navigator.serviceWorker.controller', 20000), '7. the worker took the page over (D is live)');
+  await p2.evaluate("new Promise(r => { navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'ns:build') r(); }); navigator.serviceWorker.controller.postMessage({ t: 'ns:build?' }); setTimeout(r, 4000); })");
+  const s7 = await skew2();
+  ok(s7 && s7.worker === C && s7.page === C, `7. the adopted page is pinned to ITS boot build C — never the live D (the worker's answer ${s7 && s7.worker}, the page's ${s7 && s7.page})`);
+  const r7 = await p2.evaluate("import('/js/games/prism/index.js').then(() => 'loaded', e => 'failed: ' + e.message)").catch(e => `navigated (${e.message.slice(0, 40)})`);
+  await sleep(4000);
+  const q7 = await skew2();
+  ok(q7 && q7.pending && q7.pending.from === C && q7.pending.live === D, `7. a chunk D changed (${r7.slice(0, 50)}) → THE BUILD IS GONE: the ONE reload queued C → D (${JSON.stringify(q7 && q7.pending)})`);
+  await ctx2.close();
 } catch (e) { ok(false, `the run: ${e.message}`); }
 await ctx.close(); await browser.close(); await line.close();
 const bad = results.filter(r => !r.ok);

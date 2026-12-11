@@ -4,8 +4,8 @@ import {
   runTransaction, want, release, expectRefusal, setRoomGone, setProofLive, setRoomGame } from './firebase.js';
 import { state, setState } from './store.js';
 import { saveSession, loadSession, loadProfile, setUrlRoom, loadMe, testMode, loadQueue } from './identity.js';
-import { generateCode, normalizeCode, pickColor, sanitizeName, sanitizeAvatar, nextHost, roomIdle, normalizePresence, isOnline, isSoloMeta, soloCode, ROOM_SIDE_NODES, mirrorTree } from './core/room-logic.js';
-import { MAX_PLAYERS, NAME_MAX } from './config.js';
+import { generateCode, normalizeCode, pickColor, sanitizeName, sanitizeAvatar, nextHost, roomIdle, normalizePresence, isOnline, isSoloMeta, soloCode, phoneSideNodes, mayClearSide, mirrorTree } from './core/room-logic.js';
+import { MAX_PLAYERS, NAME_MAX, FROZEN_IDS } from './config.js';
 import { pickLine } from './core/room-lines.js';
 import { hushCandidates, staleHush, claimFirst, missCooldown, recentMisses } from './core/hush.js';
 import { hostSeed } from './audio/lobby-music.js';
@@ -74,7 +74,10 @@ async function readRoomBasics(code) {
 /** FIXES R2 — THE REVIEW B1: the room's side nodes cleared in ONE round trip — every remove at once (it was eight one after another on every room
  *  open: six of them frozen games' nodes). Not one multi-path update: that write is atomic — one path the live rules refuse (THE RULES-LAG, a
  *  frozen node's rule) would take every other delete down with it; each remove still fails alone, quietly. */
-const clearSideNodes = code => Promise.all(ROOM_SIDE_NODES.map(n => remove(dbRef(`${n}/${code}`)).catch(() => {})));
+// (THE TWO GIFTS PASS — a room's side nodes: the live games' only (core/room-logic.js#phoneSideNodes); each removal said EXPECTED first — the rules
+//  may still refuse one in the instant the host moves (a quiet 'not-host' count, never a RULES REFUSED row))
+const SIDE_NODES = phoneSideNodes(FROZEN_IDS);
+const clearSideNodes = code => Promise.all(SIDE_NODES.map(n => { expectRefusal(`${n}/${code}`, 'a side node of a room this phone no longer hosts', 8000, 'not-host'); return remove(dbRef(`${n}/${code}`)).catch(() => {}); }));
 let wordsP = null;
 function loadHushWords() {
   // fetched once, only by a phone that hosts (the service worker keeps a copy); [] if it can't load → the old random codes
@@ -221,7 +224,12 @@ async function closeRoomOnce(code, solo) {
       catch { await remove(dbRef(R(code))).catch(() => {}); }
     }
   }
-  await clearSideNodes(code);
+  // (THE TWO GIFTS PASS — /admin, Dec 9: a KEPT room (CITY F — a queued report's proof; this phone left it to the others) closed later by
+  //  sweepKeptRooms after another phone had become its host: the room's delete AND all its side nodes refused — six RULES REFUSED rows. Only the
+  //  phone the rules allow clears them — the room gone, or its host by a FRESH read; else a quiet 'not-host' count, never a write)
+  let meta; try { const s = await get(dbRef(`${R(code)}/meta`)); meta = s.exists() ? s.val() : null; } catch { meta = undefined; }
+  if (mayClearSide(meta, state.uid)) await clearSideNodes(code);
+  else lazyImport(import('./errlog.js'), './errlog.js').then(m => m.countQuiet && m.countQuiet('not-host')).catch(() => {});
 }
 
 // ---- the guessing guard (light): a device that keeps typing words that open nothing waits 30 s. Device-wide, not per slot.

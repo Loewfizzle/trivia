@@ -24,7 +24,8 @@ const BUILD_WAIT_MS = 1200;   // (the most a static request waits for its page's
 //     WRAPPER's guard) and the file is refused; a match on screen → it answers `mix`: the network's files for that page until the podium, then
 //     the reload (a match never dies for it)
 //   - a build's cache is kept while a live page is pinned to it (never dropped under an open page)
-// A page this worker never saw boot (the first visit, a worker update) is adopted by the live build at its first file. The edge header on
+// A page this worker never saw boot (the first visit, a worker update) is ASKED its boot build, then pinned to it (THE TWO GIFTS PASS — it was
+// adopted by the live build at its first file: an old page took a new deploy's lazy chunks). The edge header on
 // /js + /css is `max-age=300` with NO stale-while-revalidate (it was a day): a load the worker doesn't control never boots on a day-old copy.
 const LIVE_FRESH_MS = 3e3, VERIFY_MS = 2500, ASK_MS = 700, PIN_KEEP_MS = 10e3;
 // CITY A — item 14, THE PHONE KEEPS ITS FILES (no build step kept): a new build started on an EMPTY cache — every file downloaded again. Each
@@ -227,7 +228,12 @@ function pageMode(clientId) {
     if (x) return { mode: 'build', cache: x.cache, v: x.v };
     const v = await liveBuild();
     if (!v) return { mode: 'net', cache: CACHE, v: null };
-    const M = { mode: 'build', cache: BUILD_PREFIX + v, v, adopted: true };
+    // THE TWO GIFTS PASS — THE ADOPTED PAGE: a page this worker never saw boot (a first visit, a page that booted before the worker took it over)
+    // is ASKED the build it booted on (its first /api/time answer — ui/lazy-import.js#noteDeploy) before it is adopted: the live build only when
+    // it IS the live build (or it can't say — it booted just now); an older build = pinned to IT (its copies; a miss = THE BUILD IS GONE's flow —
+    // never the live build's files quietly served into an old page: the gap a deploy between a boot and a lazy chunk went through)
+    const own = adoptBuild(await askBoot(clientId), v);
+    const M = { mode: 'build', cache: BUILD_PREFIX + own, v: own, adopted: true };
     pin(clientId, M);
     return M;
   })().catch(() => ({ mode: 'net', cache: CACHE, v: null }));
@@ -236,6 +242,19 @@ function pageMode(clientId) {
   return p;
 }
 
+/** PURE: the build an adopted page is pinned to — its own boot build when it names one, else the live build */
+function adoptBuild(own, live) { return typeof own === 'string' && /^[\w.-]{4,40}$/.test(own) ? own : live; }
+/** ask a page the build it booted on (ns:boot? → ns:boot { v }) — null when it can't say within ASK_MS */
+const boots = new Map();   // clientId → resolve
+async function askBoot(clientId) {
+  const c = await self.clients.get(clientId).catch(() => null);
+  if (!c) return null;
+  return new Promise(r => {
+    const t = setTimeout(() => { boots.delete(clientId); r(null); }, ASK_MS);
+    boots.set(clientId, v => { clearTimeout(t); boots.delete(clientId); r(v ? String(v) : null); });
+    try { c.postMessage({ t: 'ns:boot?' }); } catch { clearTimeout(t); boots.delete(clientId); r(null); }
+  });
+}
 /** ask the page whether its build may be left (ns:build-gone): true = `mix` (a match on screen — the network's files until its reload) */
 const asks = new Map();   // clientId → { r, p }
 async function askPage(clientId, v, live) {
@@ -471,6 +490,7 @@ self.addEventListener('message', e => {
   // (ONE BUILD PER PAGE: the page asks which build it is on — the truest answer: the build its files come from)
   if (d.t === 'ns:build?') e.waitUntil(Promise.resolve(pageMode(src.id)).then(M => src.postMessage({ t: 'ns:build', v: (M && M.v) || null })).catch(() => {}));
   // (its answer to ns:build-gone: mix = a match on screen — the network's files until its reload; else it reloads now)
+  if (d.t === 'ns:boot') { const f = boots.get(src.id); if (f) f(d.v); return; }   // (THE ADOPTED PAGE: its boot build)
   if (d.t === 'ns:build-gone-ans') { const a = asks.get(src.id); if (a) a.r(!!d.mix); else if (d.mix) mixOk.add(src.id); }
   // (THE BOOT HANG's rig — wk-edge.mjs --slowcarry: an iPhone's slow store, only ever on a local test host)
   if (d.t === 'ns:test-slow-carry' && /^(localhost|127\.0\.0\.1)$/.test(self.location.hostname)) slowCarry = { ms: Math.max(0, Number(d.ms) || 0), old: !!d.old };

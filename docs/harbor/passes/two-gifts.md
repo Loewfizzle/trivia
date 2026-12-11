@@ -49,3 +49,23 @@ The cloud's last runs (cfbaa40d — harbor · tests · deploy-watch) were all gr
   currentColor) cost 13 fps; a fixed cream-grey (the names are always cream) and 4 puffs + a still base brought it level.
 - LAB_V 2 + its CHANGED line. Shots: BEN + MAXIMILIANOS at 390 / 402 / 430 on INFERNO + BRUSHED GOLD; clips `smoke-glow-BEN.mp4` ·
   `smoke-glow-MAXIMILIANOS.mp4`.
+
+## GROUP 4 — TWO /admin ROWS (the inbox, Dec 10 6:11 pm)
+- **(1) ONE DEPLOY AT A TIME's breach** ("'./engine.js' does not provide an export named 'jumpNear'", ChromeOS, Dec 10 7:12 am) — REPRODUCED in
+  `wk-onebuild.mjs` (step 7, on the old worker: the adopted page relabelled to the live build). Two gaps, both closed (docs/harbor.md "ONE DEPLOY AT
+  A TIME" — THE TWO GIFTS PASS paragraph): THE WHOLE CARTRIDGE PRELOADED (SIDEWAYS' match screen `screen.js` → `stage.js` → `bot.js` was never in its
+  preload graph — the builder only knew `view.js`) + THE ADOPTED PAGE (the worker asks a page it never saw boot for its boot build). The coverage is
+  `wk-onebuild.mjs` (no harbor group covers the worker — it needs the line proxy's synthetic builds) + `tests/one-build.test.mjs`.
+  Reds found on the way + fixed: `wk-onebuild.mjs` steps 4 + 6 red on Chromium (THE FIRST-VISIT BUNDLE holds the boot modules the rig's synthetic
+  builds never rewrite → `&nobundle`, the iPhone's module path) and its /admin check (the emulator's 8-an-hour report bucket, used up by earlier
+  runs → cleared first; only a NEW row counts). 23/23 on WebKit + Chromium.
+- **(2) THE ROOM CLOSE CLEANUP** ("RULES REFUSED remove fleets/* · spy/* · rrsec/* · glsonar/* · rrp/* · hsbet/*", iPhone, Dec 9 9:17 pm): CITY F's
+  KEPT room (a queued report's proof — the phone leaves it to the others) is closed later by `sweepKeptRooms`, after another phone had become its
+  host: the delete + every side node refused. `room.js#closeRoomOnce` now clears side nodes only when the rules allow it (the room gone, or this
+  phone its host by a FRESH read — `core/room-logic.js#mayClearSide`), else a quiet `not-host` count; each removal said EXPECTED first (a refusal
+  in the instant the host moves = quiet). The FROZEN games' nodes (DOUBLE AGENT `spy` · GRIDLOCK `fleets` + `glsonar` · HIGH STAKES `hsbet` ·
+  RUMRUNNER `rrp` + `rrsec`) are never cleared by a phone (`phoneSideNodes`) — the server's sweep still takes every node.
+- **A named budget raise:** `tests/integration/game-budget.json` sideways 31 / 620 → 58 / 970 KB — not new code: its line had counted only half the
+  cartridge (screen.js + its graph were never in it); the whole cartridge measures 50 modules / 841 KB (+ ~15 %). The first cut of the builder
+  followed EVERY dynamic import in index.js — it pulled JAYWALK's per-area props + the share cards into the start (three red tests: their
+  budgets + THE GAMEPLAY LOCK's "never the start bundle"); narrowed to the view's loader only.

@@ -10,6 +10,14 @@ export const roomIdle = (meta, now) => idleLeft(meta, now) <= 0;
 
 // THE FIX PASS — S2: a room's side nodes (the close + the server's sweep, api/_lib/room-sweep.js) + the sweep's pure plan
 export const ROOM_SIDE_NODES = ['chats', 'spy', 'fleets', 'glsonar', 'hsbet', 'rrp', 'rrsec', 'seal'];
+// THE TWO GIFTS PASS (/admin, Dec 9 9:17 pm — six RULES REFUSED rows: remove fleets/* · spy/* · rrsec/* · glsonar/* · rrp/* · hsbet/*): the FROZEN
+// games' secrets (DOUBLE AGENT · GRIDLOCK · HIGH STAKES · RUMRUNNER) — a phone never writes them (a frozen game is never loaded), so a phone
+// never clears them either; the server's sweep (api/_lib/room-sweep.js — ROOM_SIDE_NODES whole) still takes any stale one
+export const SIDE_NODE_GAME = Object.freeze({ spy: 'agent', fleets: 'gridlock', glsonar: 'gridlock', hsbet: 'stakes', rrp: 'rum', rrsec: 'rum' });
+/** PURE: the side nodes a PHONE clears for a room — the frozen games' left to the server */
+export const phoneSideNodes = frozen => ROOM_SIDE_NODES.filter(n => !(SIDE_NODE_GAME[n] && frozen.includes(SIDE_NODE_GAME[n])));
+/** PURE: may this phone clear a room's side nodes? (the rules: its host, or anyone once the room's meta is gone) — meta: undefined = unread */
+export const mayClearSide = (meta, uid) => meta === null || (!!meta && !!uid && meta.hostId === uid);
 /** PURE: stale rooms (activeAt past ttl + 60 s, or no meta) → { codes, patch } */
 export function roomSweepPatch(rooms, now, ttl = ROOM_IDLE_MS) {
   const cutoff = now - ttl - 60_000, patch = {}, codes = [];

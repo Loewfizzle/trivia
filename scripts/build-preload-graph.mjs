@@ -1,6 +1,6 @@
 // FRIENDS C — THE SLOW-3G START (OC8's finding: on slow 3G a phone that isn't the host showed the match ~7 s late — the cartridge, then its
 // view, then their modules, each found only once its parent had arrived: a WATERFALL of round trips). This writes each playable cartridge's
-// WHOLE module graph (its index.js + its view.js, statically, minus what the boot graph already loaded) into js/games/preload-graph.js;
+// WHOLE module graph (its index.js + its view.js + the match screen its lazyView loads, statically, minus what the boot graph already loaded) into js/games/preload-graph.js;
 // js/games/preload.js puts them all on the wire AT ONCE (<link rel="modulepreload">) the moment a phone learns the room's game.
 //   node scripts/build-preload-graph.mjs          (tests/preload-graph.test.mjs fails when the file is stale)
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -11,8 +11,19 @@ const ROOT = resolve(dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)
 const STATIC = /(?:^|[\s;}])(?:import|export)\s+(?:[\w*{}\s,$]+\s+from\s+)?['"]([^'"]+)['"]/g;
 const deps = file => { const src = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1'); const out = []; for (const m of src.matchAll(STATIC)) { const s = m[1]; if (!s.startsWith('.') && !s.startsWith('/')) continue; out.push(s.startsWith('/') ? resolve(ROOT, '.' + s) : resolve(dirname(file), s)); } return out; };
 export const CARTRIDGES = ['overclock', 'prism', 'holdem', 'jaywalk', 'highrise', 'freefall', 'sideways'];   // (the playable ones — config.js GAMES[].playable; HE10: + HOLD'EM; JAYWALK H1: + the game being built · SIDEWAYS P4A: + the game being built)
+// THE TWO GIFTS PASS (Dec 10 — /admin's ONE DEPLOY AT A TIME row, "engine.js does not provide jumpNear"): a cartridge's view is whatever its
+// index.js LOADS LAZILY — SIDEWAYS' lazyView(() => import('./screen.js')), not a file called view.js — so its match screen (screen.js → stage.js →
+// bot.js) was never preloaded: fetched only at the match's start, a deploy in between served the NEW bot.js against the page's OLD engine.js.
+// The graph now starts from index.js + view.js + the module index.js's lazyView(…) LOADS (its real match screen), followed statically. Only the
+// view's loader: a cartridge's other lazy pieces (JAYWALK's per-area props, the share cards) stay lazy on purpose (their budgets + tests).
+const DYNAMIC = /lazyView\(\s*\(\)\s*=>[^;]*?import\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g;
+export function lazyOf(id) {
+  const f = resolve(ROOT, `js/games/${id}/index.js`); if (!existsSync(f)) return [];
+  const src = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+  return [...new Set([...src.matchAll(DYNAMIC)].map(m => resolve(dirname(f), m[1])))];
+}
 export function graphOf(id) {
-  const boot = new Set(bootGraph().rows.map(r => r.f)), seen = new Map(), todo = [`js/games/${id}/index.js`, `js/games/${id}/view.js`].map(f => resolve(ROOT, f));
+  const boot = new Set(bootGraph().rows.map(r => r.f)), seen = new Map(), todo = [...[`js/games/${id}/index.js`, `js/games/${id}/view.js`].map(f => resolve(ROOT, f)), ...lazyOf(id)];
   while (todo.length) { const f = todo.pop(); if (seen.has(f) || !existsSync(f)) continue; seen.set(f, readFileSync(f).length); for (const d of deps(f)) todo.push(d); }
   const rows = [...seen].map(([f, b]) => ({ f: relative(ROOT, f).split('\\').join('/'), b })).filter(r => !boot.has(r.f)).sort((a, b) => a.f.localeCompare(b.f));
   return { files: rows.map(r => r.f), bytes: rows.reduce((s, r) => s + r.b, 0) };

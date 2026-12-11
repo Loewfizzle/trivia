@@ -56,3 +56,48 @@ test('the page asks the worker for its build at boot (the truest — the build i
   assert.match(li, /if \(d\.t === 'ns:build'\) \{ if \(d\.v\) \{ workerV = String\(d\.v\);/);
   assert.match(sw, /if \(d\.t === 'ns:build\?'\)/);
 });
+
+// THE TWO GIFTS PASS (Dec 10 — /admin's "'./engine.js' does not provide an export named 'jumpNear'", ChromeOS): two ways a page took a NEW
+// deploy's module beside an OLD one, both closed (tests/integration/wk-onebuild.mjs step 7 = the adopted page, live, WebKit + Chromium):
+test('THE ADOPTED PAGE: a page the worker never saw boot is ASKED its boot build before it is pinned — never the live build by default', () => {
+  assert.match(sw, /const own = adoptBuild\(await askBoot\(clientId\), v\);\s*const M = \{ mode: 'build', cache: BUILD_PREFIX \+ own, v: own, adopted: true \};/);
+  assert.match(sw, /c\.postMessage\(\{ t: 'ns:boot\?' \}\)/);
+  assert.match(sw, /if \(d\.t === 'ns:boot'\) \{ const f = boots\.get\(src\.id\); if \(f\) f\(d\.v\); return; \}/);
+  const adopt = new Function(`${sw.match(/function adoptBuild\(own, live\) \{[^\n]+\}/)[0]}; return adoptBuild;`)();
+  assert.equal(adopt('aaaa1111', 'bbbb2222'), 'aaaa1111', 'an older boot build = pinned to IT (a miss → THE BUILD IS GONE\'s flow)');
+  assert.equal(adopt(null, 'bbbb2222'), 'bbbb2222', 'it can\'t say (it booted just now) = the live build');
+  assert.equal(adopt('bbbb2222', 'bbbb2222'), 'bbbb2222');
+  assert.equal(adopt('<script>', 'bbbb2222'), 'bbbb2222', 'only a build id is believed');
+  const L = fs.readFileSync('js/ui/lazy-import.js', 'utf8');
+  assert.match(L, /if \(d\.t === 'ns:boot\?'\) \{ try \{ if \(ev\.source\) ev\.source\.postMessage\(\{ t: 'ns:boot', v: bootOwn == null \? null : bootOwn \}\);/, 'the page answers with the build it BOOTED on');
+  assert.match(L, /if \(bootOwn === undefined\) bootOwn = bootV;/, '… set once, by its own first /api/time answer — never a worker\'s');
+});
+
+test('THE WHOLE CARTRIDGE PRELOADED: the match screen a cartridge\'s lazyView loads (+ its static graph) is in its preload graph', async () => {
+  const { PRELOAD } = await import('../js/games/preload-graph.js');
+  const G = await import('../scripts/build-preload-graph.mjs');
+  for (const id of G.CARTRIDGES) for (const f of G.lazyOf(id)) {
+    const rel = f.replace(/\\/g, '/').replace(/^.*?\/(js\/games\/)/, '$1');
+    assert.ok(PRELOAD[id].includes(rel) || !rel.startsWith('js/games/'), `${id}: ${rel} preloaded`);
+  }
+  // (SIDEWAYS' match screen is screen.js — lazyView(() => import('./screen.js')) — not its view.js; its stage + the bot that imports jumpNear)
+  for (const f of ['screen.js', 'stage.js', 'bot.js', 'engine.js']) assert.ok(PRELOAD.sideways.includes(`js/games/sideways/${f}`), `sideways: ${f}`);
+});
+
+// THE TWO GIFTS PASS — /admin's second row (Dec 9 9:17 pm, an iPhone: six RULES REFUSED rows, remove fleets/* · spy/* · rrsec/* · glsonar/* · rrp/* ·
+// hsbet/*): a room's side nodes are cleared only by the phone the rules allow, a refusal is a quiet count, the frozen games' nodes are the server's
+test('THE ROOM CLOSE CLEANUP: only the allowed phone clears a room\'s side nodes; a refusal is quiet; the frozen games\' nodes left to the server', async () => {
+  const RL = await import('../js/core/room-logic.js'), { FROZEN_IDS } = await import('../js/config.js');
+  const phone = RL.phoneSideNodes(FROZEN_IDS);
+  assert.deepEqual(phone.filter(n => RL.SIDE_NODE_GAME[n]), [], 'no frozen game\'s node on a phone (DOUBLE AGENT, GRIDLOCK, HIGH STAKES, RUMRUNNER)');
+  for (const n of ['chats', 'seal']) assert.ok(phone.includes(n), `${n} still cleared`);
+  assert.deepEqual([...RL.ROOM_SIDE_NODES].sort(), ['chats', 'fleets', 'glsonar', 'hsbet', 'rrp', 'rrsec', 'seal', 'spy'], 'the server\'s sweep: every node');
+  assert.equal(RL.mayClearSide(null, 'u1'), true, 'the room gone → anyone');
+  assert.equal(RL.mayClearSide({ hostId: 'u1' }, 'u1'), true, 'its host');
+  assert.equal(RL.mayClearSide({ hostId: 'u2' }, 'u1'), false, 'another phone hosts it now (a KEPT room closed later) → no write');
+  assert.equal(RL.mayClearSide(undefined, 'u1'), false, 'unread → no write');
+  const room = fs.readFileSync('js/room.js', 'utf8');
+  assert.match(room, /if \(mayClearSide\(meta, state\.uid\)\) await clearSideNodes\(code\);\s*else lazyImport\(import\('\.\/errlog\.js'\), '\.\/errlog\.js'\)\.then\(m => m\.countQuiet && m\.countQuiet\('not-host'\)\)/);
+  assert.match(room, /expectRefusal\(`\$\{n\}\/\$\{code\}`, 'a side node of a room this phone no longer hosts', 8000, 'not-host'\)/);
+  assert.ok((await import('../js/core/quiet-kinds.js')).QUIET_KINDS.includes('not-host'));
+});

@@ -14,7 +14,10 @@ let hold = () => false;     // true while a reload must wait (a match on screen)
 let busy = null;            // the one check running
 
 /** the deploy id this page loaded with — the FIRST /api/time answer (later ones are what's live now) */
-export function noteDeploy(v) { if (bootV === undefined) bootV = v == null || v === '' ? null : String(v); }
+export function noteDeploy(v) { if (bootV === undefined) bootV = v == null || v === '' ? null : String(v); if (bootOwn === undefined) bootOwn = bootV; }
+// (THE TWO GIFTS PASS — THE ADOPTED PAGE: the build this page BOOTED on, never overwritten by a worker's answer — sw.js asks it before it adopts
+//  a page it never saw boot)
+let bootOwn;
 let workerV = false;        // PLAY NOW — Group 0a: the build the worker serves this page from (its pin) — truer than /api/time's first answer
 
 /** PURE: the page's answer to the worker's ns:build-gone → { mix, reload }. CITY A — item 10, THE CATCH-UP RELOAD WAITS FOR A RETURN (the owner's
@@ -143,6 +146,7 @@ if (sw && typeof sw.addEventListener === 'function') {
   sw.addEventListener('message', ev => {
     const d = ev.data;
     if (!d || typeof d !== 'object') return;
+    if (d.t === 'ns:boot?') { try { if (ev.source) ev.source.postMessage({ t: 'ns:boot', v: bootOwn == null ? null : bootOwn }); } catch { /* the worker's own timeout answers */ } return; }
     if (d.t === 'ns:build') { if (d.v) { workerV = String(d.v); if (bootV === undefined || bootV !== workerV) bootV = workerV; } return; }
     if (d.t !== 'ns:build-gone') return;
     const a = goneAnswer({ reloadedFor: readRK(), live: d.live ? String(d.live) : null });

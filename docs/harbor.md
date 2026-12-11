@@ -736,6 +736,18 @@ screen = `mix` (the network's files until the podium, then the reload). An old b
 build from the worker. `vercel.json`: `/js` + `/css` `max-age=300`, **no stale-while-revalidate** (a load the worker doesn't control never boots on
 a day-old file). THE STALE-MODULE RULE still holds (a lazy chunk reads a hub for a new export). Proof: `tests/integration/wk-onebuild.mjs`
 (WebKit + Chromium — build B published under an open A page), `wk-edge` (a warm visit ≤ 15 requests), `tests/one-build.test.mjs`.
+**THE TWO GIFTS PASS (Dec 10 — /admin: "'./engine.js' does not provide an export named 'jumpNear'", ChromeOS — a SIDEWAYS 7A screen on an older
+engine):** two gaps closed. (1) **THE WHOLE CARTRIDGE PRELOADED** — `scripts/build-preload-graph.mjs` followed a cartridge's `index.js` + a file
+called `view.js`, but SIDEWAYS' match screen is `screen.js` (`lazyView(() => import('./screen.js'))`): screen.js → stage.js → bot.js (the importer
+of jumpNear) were fetched only when the match began — a deploy in between = the new bot.js against the page's old engine.js. The graph now
+starts from the module `index.js`'s `lazyView(…)` loads too (`lazyOf`), so the whole cartridge is on the wire — and in the page's build
+copy — at the PLAY tap (SIDEWAYS 31 → 50 modules, 841 KB — its budget line raised to the whole cartridge, named). Only the view loader: a cartridge's other lazy pieces (JAYWALK's per-area props, the share cards) stay lazy. (2) **THE ADOPTED PAGE** — a page the worker never saw boot (a first visit; it booted
+before the worker took it over) was adopted by the LIVE build at its first file: an old page quietly given a new deploy's lazy chunks, no reload
+ever queued. The worker now ASKS the page its boot build (`ns:boot?` → `ns:boot` — its first `/api/time` answer, `lazy-import.js#bootOwn`, never a
+worker's answer) and pins it to THAT; a miss there = THE BUILD IS GONE's flow. Proof: `wk-onebuild.mjs` step 7 (fails on the old worker — the
+page relabelled to the live build; 23/23 WebKit + Chromium), `tests/one-build.test.mjs`. The rig now boots `&nobundle` (its synthetic builds
+rewrite module files, never the bundle — steps 4 + 6 had been red on Chromium since the bundle took every visit) and clears the emulator's
+/api/log buckets before its /admin check (8 reports an hour per IP — a few runs in an hour dropped the row).
 
 ### THE SUPPORTED FLOOR
 
