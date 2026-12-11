@@ -1539,3 +1539,19 @@ how-to, the go-live). The whole build: docs/sideways.md "THE DAILY" + docs/games
   the first visits ("HOLD the side you turn to", OK starts the clock). Cards (collectibles): LATER, not now.
 - **CODE BUDGET:** SIDEWAYS is 870 of its 970 KB (tests/integration/game-budget.json) — the daily reuses the shared daily kit; phone-side
   additions stay minimal (a lazy daily-run module, never in the cartridge's graph); never raise the budget without the owner.
+
+## THE SIDEWAYS DAILY — DAILY B (Dec 11)
+The owner's decisions for DAILY B (the look, the ticket, the share, the how-to, the go-live). The build: docs/sideways.md "THE DAILY" (DAILY B) +
+docs/games/passes/sideways-daily-b.md.
+- **GO-LIVE: Mon Dec 14 2026, THE ONE DAY LINE (4 am Eastern)** — `liveFrom: 'd20261214'` on the SIDEWAYS row; THE PAIR SCHEDULE for SIDEWAYS /
+  THE DROP switches on with it (SIDEWAYS Mon · Wed · Fri, THE DROP Tue · Thu · Sat · Sun). A deploy before then changes nothing live.
+- **THE TICKET:** in THE DROP's spot (order 3), THE DROP's purple ink (night #a77bff, day #6a3fd0), SIDEWAYS' CHEVRONS mark, the shared ticket's
+  layout + states (play / tries left / done / held / NOT COUNTED TODAY), DAY + NIGHT.
+- **THE END CARD (each try):** the corners BIG, "TRY 2 OF 3" + "YOUR BEST TODAY · 63", then one stat line (PERFECT · cops escaped, or BUSTED); a
+  try that beats your best today → a gold NEW BEST line; the out cause as the game shows it; PLAY AGAIN = the next try (none left → DONE + the
+  day's place when known). The game's own end-card style, DAY + NIGHT.
+- **THE SHARE:** the corners as the one big number + ONE stat line ("14 PERFECT · 2 COPS ESCAPED" or "BUSTED"), the CHEVRONS mark, SIDEWAYS + the
+  date — never the course, never the seed. THE BIG FIVE text-only rule + the 360-px readability rule. Its strip in SHARE TODAY. DAY + NIGHT.
+- **THE HOW-TO:** on the first 2 visits, one picture (the car drifting between two thumb zones) + "HOLD the side you turn to" + OK; the clock / try
+  starts ONLY after OK (as GLOW WORDS). No text wall.
+- **Cards (collectibles):** LATER, not now.
