@@ -73,10 +73,20 @@ export function goLiveDay({ row, switchOn, sched, onDay, firstDay, today }) {
 }
 /** GLOW WORDS DAILY A — THE PAIR SCHEDULE (the owner, Dec 8; PURE): a row's `days` = the weekdays it is in the set (0 = Sunday … 6 — the streak day
  *  key's own calendar date: THE ONE DAY LINE, 4 am Eastern). COAST CLEAR [0, 1, 3, 5] · GLOW WORDS [2, 4, 6] — ONE slot, so the day's count never
- *  changes. Honoured ONLY while THE PAIR is live (every row with `days` in the set by its own go-live — api/_lib/dailies.js#pairLiveOn); until then
- *  `days` changes nothing. */
+ *  changes. Honoured ONLY while ITS PAIR is live (THE SIDEWAYS DAILY A: per pair — pairOf / pairLiveIn below; api/_lib/dailies.js#pairLiveOn);
+ *  until then `days` changes nothing. THE DROP [0, 2, 4, 6] · SIDEWAYS [1, 3, 5] = the second pair (order 3). */
 export const weekdayOf = day => new Date(Date.UTC(+String(day).slice(1, 5), +String(day).slice(5, 7) - 1, +String(day).slice(7, 9))).getUTCDay();
 export const onItsDay = (row, day, pairLive) => !pairLive || !row || !Array.isArray(row.days) || row.days.includes(weekdayOf(day));
+/** THE SIDEWAYS DAILY A — THE PAIR SWITCH, PER PAIR (the owner, Dec 11 — docs/games/plan.md "THE SIDEWAYS DAILY"): a PAIR = the rows that share an
+ *  `order` AND carry `days` (COAST CLEAR + GLOW WORDS at 2 · THE DROP + SIDEWAYS at 3). Each pair's `days` turn on when ITS OWN rows are all live —
+ *  i.e. when its NEWER member goes live; another pair's state never touches it. → the row's pair (≥ 2 rows) | [] (not paired) */
+export function pairOf(row, rows = dailyRows()) {
+  if (!row || !Array.isArray(row.days) || !row.days.length) return [];
+  const P = rows.filter(r => Array.isArray(r.days) && r.days.length && ord(r) === ord(row));
+  return P.length > 1 ? P : [];
+}
+/** is the row's PAIR live? `isLive(id)` = that row answers on the day (registered + in the set by its own go-live) — PURE (api/_lib/dailies.js#pairLiveOn) */
+export const pairLiveIn = (row, isLive, rows = dailyRows()) => { const P = pairOf(row, rows); return P.length > 1 && P.every(r => !!isLive(r.id)); };
 /** the next 4 am turn's day key (the day a GO LIVE AT THE NEXT 4 AM opens on) — from any time of today (never today itself) */
 export const nextLiveDay = now => dayOf(dayNum(streakDay(now)) + 1);
 

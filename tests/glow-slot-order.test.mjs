@@ -7,30 +7,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DAILIES } from '../js/config.js';
-import { registerDaily, unregisterDaily, todaysDailies, dailyRow, dailyRows, onItsDay, sweptDay } from '../js/core/daily.js';
+import { registerDaily, unregisterDaily, todaysDailies, dailyRow, dailyRows, onItsDay, pairLiveIn, sweptDay } from '../js/core/daily.js';
 import { POINT_DAILIES } from '../js/core/daily-points.js';
 import { planToday } from '../js/daily/share-today.js';
 import { shareTodayLine, MAX_ROWS } from '../js/daily/today-logic.js';
 
 const SIX = ['password', 'coastclear', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall'];
+// (THE SIDEWAYS DAILY A: + SIDEWAYS' row right under THE DROP's — the second pair's slot; it ships OFF, so the day's live set above stays SIX)
+const ROWS = ['password', 'coastclear', 'glow', 'drop', 'sideways', 'jaywalk', 'highrise', 'freefall'];
 const GLOW_DAY = ['password', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall'];
 const CC_DAY = ['password', 'coastclear', 'drop', 'jaywalk', 'highrise', 'freefall'];
 const cart = id => ({ id, name: id, buckets: 10, bucket: s => s, verify: () => 1 });
 // the server's liveFor(day) with every row open (api/_lib/dailies.js reaches fb.js — THE UNIT JOB INSTALLS NOTHING): the list's order, THE PAIR live
-const dayList = day => todaysDailies().filter(id => onItsDay(dailyRow(id), day, true));
+const dayList = day => todaysDailies().filter(id => onItsDay(dailyRow(id), day, pairLiveIn(dailyRow(id), x => todaysDailies().includes(x))));   // (THE SIDEWAYS DAILY A: PER PAIR — SIDEWAYS unregistered = THE DROP every day)
 const todayOf = (day, ids, mine = {}) => ({ day, dailies: ids.map(id => ({ id, name: dailyRow(id).name, order: dailyRow(id).order })), mine });
 
 test('THE SLOT ORDER: GLOW WORDS = COAST CLEAR\'s order 2, its row right under COAST CLEAR\'s — the tie breaks by the array, the same everywhere', () => {
   const cc = DAILIES.find(d => d.id === 'coastclear'), gl = DAILIES.find(d => d.id === 'glow');
   assert.equal(gl.order, cc.order, 'the pair shares one slot');
   assert.equal(cc.order, 2);
-  assert.deepEqual(DAILIES.map(d => d.id), SIX, 'config.js#DAILIES: the pair side by side, right under THE PASSWORD');
-  assert.deepEqual(dailyRows().filter(r => !r.test).map(r => r.id), SIX, 'dailyRows(): a stable sort — the tie keeps the array\'s order');
-  for (let i = 0; i < 5; i++) assert.deepEqual(dailyRows().filter(r => !r.test).map(r => r.id), SIX, 'the same answer every call');
+  assert.deepEqual(DAILIES.map(d => d.id), ROWS, 'config.js#DAILIES: the pair side by side, right under THE PASSWORD');
+  assert.deepEqual(dailyRows().filter(r => !r.test).map(r => r.id), ROWS, 'dailyRows(): a stable sort — the tie keeps the array\'s order');
+  for (let i = 0; i < 5; i++) assert.deepEqual(dailyRows().filter(r => !r.test).map(r => r.id), ROWS, 'the same answer every call');
   for (const id of ['drop', 'jaywalk', 'highrise', 'freefall']) assert.equal(dailyRow(id).order, { drop: 3, jaywalk: 4, highrise: 5, freefall: 6 }[id], `${id} keeps its order`);
   assert.equal(dailyRow('password').order, 1);
   // SCORES' boards (core/boards.js — one `daily-<id>` board a points daily) + /admin's rows read the same order
-  assert.deepEqual(POINT_DAILIES, SIX.filter(id => POINT_DAILIES.includes(id)), 'POINT_DAILIES: DAILIES\' order');
+  assert.deepEqual(POINT_DAILIES, ROWS.filter(id => POINT_DAILIES.includes(id)), 'POINT_DAILIES: DAILIES\' order');
   assert.ok(POINT_DAILIES.indexOf('glow') === POINT_DAILIES.indexOf('coastclear') + 1, 'SCORES: GLOW WORDS right after COAST CLEAR');
   assert.ok(MAX_ROWS >= 6, 'six dailies a day fit TODAY + SHARE TODAY');
 });

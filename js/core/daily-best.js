@@ -7,6 +7,7 @@
 //   THE DROP      the longest time (the lines break a tie)       (score = tenths × 1000 + lines)
 //   JAYWALK       the most lanes (the earlier tick breaks a tie) (score = lanes × JW_SPAN + (JW_SPAN − 1 − tick) — jaywalk-daily's own)
 //   HIGH RISE     the most floors (perfects, then the earlier tick break a tie) (score = floors × 1e8 + perfects × 1e5 + (99999 − tick) — held.js#hrScore)
+//   SIDEWAYS      the most corners (more PERFECT breaks a tie)  (score = corners × 1e4 + PERFECT — api/_lib/sideways-tries.js#swScore)
 //   FREEFALL      the most floors (the earlier tick breaks a tie)  (score = floors × 1e5 + (99999 − tick) — js/games/freefall/legs.js#ffScore)
 // A record: { s: the best score, day: its streak day, at: when it was set, p?: the best from an EARLIER day it beat (none = the first ever) }.
 // THE ONE DAY LINE: the backfill reads only days from the progress reset's day on (a run before the reset is never paid — nor kept as a best).
@@ -28,6 +29,7 @@ export const BEST_RULES = Object.freeze({
   highrise: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most floors (perfects, then the earlier tick on a tie)' }),
   freefall: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most floors (the earlier tick on a tie)' }),   // (FREEFALL DAILY A — legs.js#ffScore)
   glow: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most points (then the most words)' }),   // (GLOW WORDS DAILY A — js/games/glow/rules.js#glowScore)
+  sideways: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most corners (then the most PERFECT)' }),   // (THE SIDEWAYS DAILY A — api/_lib/sideways-tries.js#swScore)
 });
 export const BEST_DAILIES = Object.freeze(Object.keys(BEST_RULES));
 

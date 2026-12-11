@@ -39,6 +39,7 @@ export const TICKET_ART = {
   highrise: markArt('highrise'),
   freefall: markArt('freefall'),   // (FREEFALL DAILY B — the ball ablaze through the ring floor: FREEFALL's neon mark D)
   glow: markArt('glow'),           // (GLOW WORDS DAILY B — the 2 × 2 tiles + the swipe: GLOW WORDS' mark, the pair's green)
+  sideways: markArt('sideways'),   // (THE SIDEWAYS DAILY A — SIDEWAYS' own mark, THE CHEVRONS; the ink = THE DROP's purple: the pair's slot)
 };
 /** THE DROP B — each ticket's INK by its key (the edge, the punched holes, the stub's art, the ADMITTED stamp, its SWEEP segment, its BIG FIVE
  *  name) — night · day; a key not here = the house pink. `stamp` = the stamp's own ink when it differs from the ticket's (night); `stampDay` =
@@ -53,6 +54,7 @@ export const TICKET_INK = {
   jaywalk: { night: '#ff4058', day: '#d01f35' },
   highrise: { night: '#4fd6ff', day: '#007f9e' },
   glow: { night: '#9cff7a', day: '#2e9a2a' },   // (GLOW WORDS DAILY A — the owner: the pair shares COAST CLEAR's green)
+  sideways: { night: '#a77bff', day: '#6a3fd0' },   // (THE SIDEWAYS DAILY A — the owner: THE DROP's purple — the pair shares one slot's ink, as GLOW WORDS shares COAST CLEAR's green)
   freefall: { night: '#ffa53a', day: '#c46c00' },   // (FREEFALL DAILY B — the dailies chat, Nov 28: ORANGE by night, AMBER by day — never yellow: mustard on the cream, and the gold NEW DAILY BEST sits on it)
 };
 export const inkOf = (key, look = 'night') => { const k = TICKET_INK[key]; return k ? (look === 'day' ? k.day : k.night) : look === 'day' ? '#2f86ff' : '#ff6fc8'; };

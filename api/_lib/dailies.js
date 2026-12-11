@@ -19,7 +19,7 @@
 import { createHmac } from 'node:crypto';
 import { ref, val } from './fb.js';
 import { dailySecret, clearSecretCache } from './daily-secret.js';
-import { registerDaily, unregisterDaily, dailyOf, dailyIds, dailyRows, dailyRow, todaysDailies, addDailyRow, removeDailyRow, rowOpenOn, nextLiveDay, goLiveDay, schedOf, onItsDay } from '../../js/core/daily.js';
+import { registerDaily, unregisterDaily, dailyOf, dailyIds, dailyRows, dailyRow, todaysDailies, addDailyRow, removeDailyRow, rowOpenOn, nextLiveDay, goLiveDay, schedOf, onItsDay, pairOf, pairLiveIn } from '../../js/core/daily.js';
 import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
 import { PW_DAILY } from './pw.js';
 import { CC_DAILY } from './cc.js';
@@ -170,20 +170,31 @@ export function loadDailies() { return syncDailies(lastSwitch, lastSched, lastDa
 /** THE DROP B — the set a GIVEN day had (THE SWEEP, the XP cap, PERFECT WEEK of that day — a run that crossed 4 am keeps ITS day's set): the
  *  live dailies minus a scheduled row whose day had not come yet (call after openDailies) */
 export function liveFor(day) {
-  const pair = pairLiveOn(day);   // (GLOW WORDS DAILY A — THE PAIR SCHEDULE: a paired row only on its own weekdays, once THE PAIR is live)
-  return todaysDailies().filter(id => { const r = dailyRow(id); return (!r || testOff(id) || rowOpenOn(r, lastSched[id], day)) && onItsDay(r, day, pair); });
+  // (GLOW WORDS DAILY A — THE PAIR SCHEDULE: a paired row only on its own weekdays, once ITS PAIR is live · THE SIDEWAYS DAILY A: per pair)
+  return todaysDailies().filter(id => { const r = dailyRow(id); return (!r || testOff(id) || rowOpenOn(r, lastSched[id], day)) && onItsDay(r, day, pairLiveOn(day, id)); });
 }
-/** GLOW WORDS DAILY A — is THE PAIR live on `day`? Every row with `days` registered AND in the set by its OWN go-live (its switch / THE SCHEDULED
+/** GLOW WORDS DAILY A — is THE PAIR live on `day`? Every row of the pair (THE SIDEWAYS DAILY A: per pair) registered AND in the set by its OWN go-live (its switch / THE SCHEDULED
  *  GO-LIVE / its liveFrom — never DAILY_TEST_OFF's emulator opener: a test of one paired daily keeps both every day). Until GLOW WORDS goes live
  *  this is false: COAST CLEAR runs every day, exactly as before. (call after openDailies) */
 /** GLOW WORDS DAILY B — THE PAIR OFF FOR A TEST (DAILY_TEST=1 + DAILY_TEST_PAIR=off — testingEnv: never on Vercel): both halves of the pair every
  *  day, so a browser test of COAST CLEAR or GLOW WORDS plays on ANY date (TESTS ARE NEVER DATE-BOUND — the pair would otherwise refuse the other
  *  half 3 or 4 days a week). The /api suites test the real schedule (they never set it). */
 const pairTestOff = () => testing() && process.env.DAILY_TEST_PAIR === 'off';
-export function pairLiveOn(day) {
+/** THE SIDEWAYS DAILY A — PER PAIR (core/daily.js#pairOf — the rows sharing an `order` with `days`): `id` given → THAT row's pair (COAST CLEAR +
+ *  GLOW WORDS · THE DROP + SIDEWAYS — each pair turns on with ITS newer member's go-live, never the other's); no id → is ANY pair live (`today`'s
+ *  `pair` flag — the week's help line) */
+export function pairLiveOn(day, id = null) {
   if (pairTestOff()) return false;
-  const rows = dailyRows().filter(r => Array.isArray(r.days) && r.days.length);
-  return rows.length > 1 && rows.every(r => !!dailyOf(r.id) && rowOpenOn(r, lastSched[r.id], day));
+  const isLive = x => { const r = dailyRow(x); return !!dailyOf(x) && !!r && rowOpenOn(r, lastSched[x], day); };
+  if (id != null) return pairLiveIn(dailyRow(id), isLive);
+  return livePairs(day).length > 0;
+}
+/** the live pairs on `day` → [[id, id], …] (`today`'s `pairs` — the phone's week help names each live pair's line) */
+export function livePairs(day) {
+  if (pairTestOff()) return [];
+  const out = [], seen = new Set();
+  for (const r of dailyRows()) { const P = pairOf(r); if (P.length < 2 || seen.has(P[0].id)) continue; seen.add(P[0].id); if (pairLiveOn(day, r.id)) out.push(P.map(x => x.id)); }
+  return out;
 }
 
 // ---- THE 4 AM PICKER (DM1): today's set FIXED for every live daily — each cartridge's `load(day)` builds its day from THE PEPPER (never the

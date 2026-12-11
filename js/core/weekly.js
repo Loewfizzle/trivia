@@ -41,6 +41,7 @@ export const MEASURE = Object.freeze({
   password: s => (s < 100 ? s : s < 200 ? 13 : 14), coastclear: s => (s >= 10000 ? 1200 : Math.min(900, s)), drop: s => Math.floor(s / 1000) / 10,
   jaywalk: s => Math.floor(s / 1e5), highrise: s => Math.floor(s / 1e8), freefall: s => Math.floor(s / 1e5),
   glow: s => Math.floor(s / 1e7),   // (GLOW WORDS DAILY A — its POINTS: js/games/glow/rules.js#glowScore)
+  sideways: s => Math.floor(s / 1e4),   // (THE SIDEWAYS DAILY A — its CORNERS: api/_lib/sideways-tries.js#swScore = corners × 1e4 + PERFECT)
 });
 // ---- THE PAIR's WEEKLY RULE (GLOW WORDS DAILY A — the owner, Dec 8): GLOW WORDS + COAST CLEAR share one slot (THE PAIR SCHEDULE — 3 or 4 days a week
 //      each), so each averages its BEST 3 days, ranked from 2 days played; every other daily keeps 5 / 3. COAST CLEAR's turns from PAIR_FROM — the week
@@ -49,9 +50,12 @@ export const MEASURE = Object.freeze({
 export const PAIR_DAYS = Object.freeze({ best: 3, rank: 2 });
 export const pairFrom = (row = DAILIES.find(d => d.id === 'glow')) => (row && /^d\d{8}$/.test(String(row.liveFrom || '')) ? weekOfDay(String(row.liveFrom)) : null);
 export const PAIR_FROM = pairFrom();
+/** THE SIDEWAYS DAILY A — THE SECOND PAIR (the owner, Dec 11): SIDEWAYS + THE DROP share THE DROP's slot — each = its best 3 days, ranked from 2; THE
+ *  DROP's turns from SW_PAIR_FROM (the week of SIDEWAYS' go-live — its row's `liveFrom`; none yet = none: THE DROP keeps 5 / 3, every earlier week too) */
+export const SW_PAIR_FROM = pairFrom(DAILIES.find(d => d.id === 'sideways'));
 /** one daily's week rule → { best: the days averaged, rank: the days to be ranked } */
-export function weekRule(game, wk, from = PAIR_FROM) {
-  if (game === 'glow' || (game === 'coastclear' && from && String(wk) >= from)) return PAIR_DAYS;
+export function weekRule(game, wk, from = PAIR_FROM, swFrom = SW_PAIR_FROM) {
+  if (game === 'glow' || game === 'sideways' || (game === 'coastclear' && from && String(wk) >= from) || (game === 'drop' && swFrom && String(wk) >= swFrom)) return PAIR_DAYS;
   return { best: BEST_DAYS, rank: RANK_DAYS };
 }
 const sortedBest = (game, list, n) => [...list].sort((a, b) => (weekBetter(game, a.s, b.s) ? -1 : weekBetter(game, b.s, a.s) ? 1 : 0)).slice(0, n).map(x => MEASURE[game](Number(x.s)));

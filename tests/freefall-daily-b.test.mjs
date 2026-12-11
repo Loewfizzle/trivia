@@ -57,8 +57,8 @@ test('THE TICKET — JAYWALK\'s 3-try words exactly: hook · DAILY BEST · LAST 
 });
 
 test('SIX TICKETS — the list says is-six from 6 rows (the compact step); the FIT checks run six at 375 / 390 / 430', () => {
-  assert.equal(DAILIES.length, 7);   // (GLOW WORDS DAILY A: seven rows — but THE PAIR shares ONE slot, so a day never lists more than six)
-  assert.deepEqual(DAILIES.filter(d => Array.isArray(d.days)).map(d => [d.id, d.days.length]), [['coastclear', 4], ['glow', 3]]);
+  assert.equal(DAILIES.length, 8);   // (GLOW WORDS DAILY A: seven rows · THE SIDEWAYS DAILY A: eight — but each PAIR shares ONE slot, so a day never lists more than six)
+  assert.deepEqual(DAILIES.filter(d => Array.isArray(d.days)).map(d => [d.id, d.days.length]), [['coastclear', 4], ['glow', 3], ['drop', 4], ['sideways', 3]]);
   assert.match(read('js/screens/daily.js'), /rows\.length >= 6 \? '\.is-six' : ''/);
   assert.match(read('css/daily.css'), /\.dy-rows\.is-six \.dy-ticket \{ min-height: \d+px; \}/);
   assert.match(read('tests/integration/kit/daily-fit.mjs'), /querySelectorAll\('\.dy-ticket'\)\.length === 6/);
@@ -102,7 +102,7 @@ test('THE SHARE — the section\'s inputs cleaned (spoiler-free), the words, THR
   const rec = { t: { 0: { e: 5, f: 84, s: S(84) }, 1: { e: 9, f: 200, s: S(200), made: 1 }, 2: { i: 2 } } };
   assert.deepEqual(FFS.ffInputs(shareOf(rec, { day: 'd20261129' })), { t: [84, 200, null], b: 1, nb: false, day: 'd20261129' });
   // FREEFALL alone = its OWN card; the painter is registered; no mark / art in THE BIG FIVE (text only)
-  const t = { day: 'd1', dailies: DAILIES.filter(d => d.id !== 'coastclear').map(d => ({ id: d.id, name: d.name })), mine: { freefall: S(84) } };   // (a real day's set: ONE half of THE PAIR — THE SLOT ORDER puts both side by side, ≤ MAX_ROWS a day)
+  const t = { day: 'd1', dailies: DAILIES.filter(d => d.id !== 'coastclear' && d.id !== 'sideways').map(d => ({ id: d.id, name: d.name })), mine: { freefall: S(84) } };   // (a real day's set: ONE half of THE PAIR — THE SLOT ORDER puts both side by side, ≤ MAX_ROWS a day)
   assert.equal(planToday(t, { freefall: { t: [84] } }).single, 'freefall');
   assert.equal(typeof drawToday, 'function');
   const src = read('js/games/freefall/daily-share.js');
