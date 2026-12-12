@@ -1567,6 +1567,55 @@ G('schoolbook', async () => {
   await O.ctx.close();
 });
 
+// THE STALL FIX PASS (the Dec 11 ChromeOS row: 2 cores, 4 GB, 1300 × 596 @ 1.05 — the dock 506 → 484 at +0.65 s after the reveal, back at
+// +2.44 s, each move a held picture + a camera re-bake → a 1,550 ms stall; the reveal held to 4.9 s by a 2.2 s weather answer's re-bake):
+//   THE CAMERA RE-BAKES AT MOST ONCE AFTER THE REVEAL — the flip-flop replayed (the title's foot 22 pt up, then back): no re-layout at all;
+//   a LASTING move: exactly one, settled first and IN STEPS; no gap ≥ 1.5 s through either (4× CPU)
+//   THE WEATHER's BUDGET ON A SLOW MACHINE — an answer 3.2 s late (the live clock, /api/sky answered late): no re-bake holds the reveal for it;
+//   it comes in after the reveal's first seconds
+G('stallfix', async () => {
+  const init = { fn: () => { try { Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => 2, configurable: true }); Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 4, configurable: true }); } catch { /* fine */ }
+    const W = window.__sfx = { gaps: [] }; let last = 0; const raf = window.requestAnimationFrame.bind(window); const tick = t => { if (last) W.gaps.push([t, t - last]); last = t; raf(tick); }; raf(tick); }, arg: null };
+  const H = 'window.__district.harbor()';
+  const rowsAfter = p => ev(p, `(() => { const r = ${H}.loadLog.rows || [], i = r.findIndex(x => x.kind === 'reveal'); return i < 0 ? [] : r.slice(i + 1).map(x => x.kind + ': ' + x.msg); })()`);
+  const cams = rows => rows.filter(m => /^layout: /.test(m) && /· camera \S+ → /.test(m));
+  const gapSince = (p, t) => ev(p, `window.__sfx.gaps.filter(x => x[0] > ${t}).reduce((m, x) => Math.max(m, x[1]), 0)`);
+  // ---- 1. THE DOCK's FLIP-FLOP, then a LASTING move
+  const O = await open({ slot: 'sfx', qs: `when=2026-12-11T06:55${GR}&weakdev=1`, view: [1300, 596], dpr: 1.05, init, cpu: 4, wait: false });
+  const p = O.page;
+  await waitFor(p, `!!${H} && ${H}.shown`, 'the reveal', 60000);
+  const t1 = await ev(p, 'performance.now()');
+  await ev(p, `(() => { const r = document.querySelector('.title-screen'); setTimeout(() => { r.style.paddingBottom = '42px'; }, 650); setTimeout(() => { r.style.paddingBottom = ''; }, 2440); })()`);
+  await sleep(7000);
+  let rows = await rowsAfter(p), g = await gapSince(p, t1);
+  log(`THE FLIP-FLOP: ${rows.filter(m => /^(dock|layout): /.test(m)).join(' | ') || 'no dock rows'} · the longest frame ${Math.round(g)} ms`);
+  ok(rows.some(m => /^dock: the title's rects moved: dock 506 → 484/.test(m)), `THE DOCK SETTLES FIRST: the move seen (dock 506 → 484) (${rows.filter(m => /^dock/.test(m)).join(' | ').slice(0, 200)})`);
+  ok(cams(rows).length === 0 && rows.some(m => /came back/.test(m)), `THE CAMERA RE-BAKES AT MOST ONCE AFTER THE REVEAL: a move that comes back = no re-layout, no bake (camera changes ${cams(rows).length})`);
+  okT(g < 1500, `the flip-flop: no gap ≥ 1.5 s at 4× (the longest ${Math.round(g)} ms)`);
+  const t2 = await ev(p, 'performance.now()');
+  await ev(p, `document.querySelector('.title-screen').style.paddingBottom = '42px'`);
+  await waitFor(p, `(${H}.loadLog.rows || []).some(x => x.kind === 'layout' && /→ 1300\\|596\\|484\\|/.test(x.msg))`, 'the lasting move re-laid', 20000).catch(() => {});
+  await sleep(4000);
+  rows = await rowsAfter(p); g = await gapSince(p, t2);
+  const steps = rows.filter(m => /a re-fit in steps/.test(m)).length;
+  log(`A LASTING MOVE: ${cams(rows).join(' | ')} · prime steps ${steps} · the longest frame ${Math.round(g)} ms`);
+  ok(cams(rows).length === 1 && /→ 1300\|596\|484\|/.test(cams(rows)[0] || ''), `THE CAMERA RE-BAKES AT MOST ONCE AFTER THE REVEAL: a lasting move = exactly one re-layout (${cams(rows).length})`);
+  ok(steps === 2, `A LASTING MOVE: a re-fit IN STEPS (primed in two frames of its own: ${steps})`);
+  okT(g < 1500, `a lasting move: no gap ≥ 1.5 s at 4× (the longest ${Math.round(g)} ms)`);
+  await O.ctx.close();
+  // ---- 2. THE WEATHER's BUDGET: the live clock, /api/sky answered 3.2 s late
+  const ans = JSON.stringify({ ...wxNormalize({ weather_code: 3, cloud_cover: 100, cloud_cover_low: 95, cloud_cover_mid: 40, cloud_cover_high: 10, visibility: 20000, wind_speed_10m: 6, wind_direction_10m: 250, temperature_2m: 4 }, { lat: 42.96, lon: -85.67 }, Date.now()), kp: [] });
+  const Q = await open({ slot: 'sfw', qs: 'weakdev=1', view: [1300, 596], dpr: 1.05, init, cpu: 4, wait: false, intercept: u => (/\/api\/sky/.test(u) ? { delay: 3200, status: 200, contentType: 'application/json', body: ans } : null) });
+  const q = Q.page;
+  await waitFor(q, `!!${H} && ${H}.shown`, 'the reveal (live weather)', 60000);
+  const all = await ev(q, `(${H}.loadLog.rows || []).map(x => x.kind + ': ' + x.msg)`);
+  const rv = all.find(m => /^reveal: /.test(m)) || '', late = all.find(m => /past its 2500 ms budget/.test(m));
+  log(`THE WEATHER's BUDGET: ${late || 'no budget row'} · ${rv.slice(0, 160)}`);
+  ok(!!late && /wx seeded/.test(rv) && !all.some(m => /held by [^·]*the weather look/.test(m)), `THE WEATHER's BUDGET: a late answer never holds the reveal (no re-bake for its look before it: ${rv.slice(0, 120)})`);
+  await waitFor(q, `(${H}.loadLog.rows || []).some(x => /the late answer comes in now/.test(x.msg))`, 'the late answer in after the reveal', 15000).then(() => ok(true, 'THE WEATHER\'s BUDGET: the answer comes in after the reveal\'s first seconds'), () => ok(false, 'THE WEATHER\'s BUDGET: the late answer never came in after the reveal'));
+  await Q.ctx.close();
+});
+
 // THE SCHOOL-BOOK FIX — the evening vendor's wheeled stall is GONE FOR GOOD (the owner, Dec 3): never drawn — a cold-month party night at its old
 // hours (7:30 pm), Halloween night, Christmas week, a summer evening, a morning (the newsboy's stand keeps its spot) — no stall, no vendor, nobody at it
 G('nostall', async () => {

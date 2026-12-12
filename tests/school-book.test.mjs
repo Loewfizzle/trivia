@@ -53,7 +53,7 @@ test('NEVER REVEAL UNBAKED: a late reveal waits for the first bake (the city + i
 
 test('A RE-FIT IN STEPS: the lowest tier\'s resize primes the layout + the crew\'s day, then the neon\'s outlines, in frames of their own; the crowd planned a block a task under the held picture; the hold waits for it', () => {
   const sc = src('js/screens/harbor/scene.js'), pp = src('js/screens/harbor/people.js');
-  assert.match(sc, /const stepRefit = why => why === 'the start' \|\| \(shownAt >= 0 && \/resize\/\.test\(String\(why\)\) && \(tier === 0 \|\| weak\) && !clock\.force\.has\('no-step-refit'\)\);/);
+  assert.match(sc, /const stepRefit = why => why === 'the start' \|\| \(shownAt >= 0 && \(\/resize\/\.test\(String\(why\)\) \|\| why === REFIT_DOCK\) && \(tier === 0 \|\| weak\) && !clock\.force\.has\('no-step-refit'\)\);/);   // (THE STALL FIX PASS: + a weak device's settled dock move)
   assert.match(sc, /if \(wantBuild && primeN < 2 && stepRefit\(wantBuild\)\) \{ primeN\+\+; try \{ prime\(\); \}/);
   assert.match(sc, /if \(running\) \{ wantBuild = 'a resize'; if \(stepRefit\('a resize'\)\) \{ primeN = 0; primeL = null; \} \}/);
   assert.match(sc, /if \(shownAt < 0\) \{ W = w; H = h; \}/, 'a re-fit\'s prime never moves the old city\'s size before its build');

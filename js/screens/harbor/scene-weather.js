@@ -87,6 +87,7 @@ export function createSceneWeather(C) {
     if (C.clock.wx) return C.clock.wx;
     if (C.clock.preview && !C.clock.keepLive) return null;
     const lw = liveWeather();
+    if (lw && C.wxOut && C.wxOut(lw)) return null;   // (THE STALL FIX PASS — THE WEATHER's BUDGET on a slow machine: a late answer stays out of the look until the reveal's first seconds are over — scene.js#wxOut)
     if (lw) { C.wxHeld = lw; return C.clock.keepLive ? { ...lw, keep: true } : lw; }   // (keep: fresh by the real clock, whatever the panel's)
     const held = C.wxRevealed && C.wxHeld && Date.now() - C.wxHeld.at < 3 * 3600e3 ? C.wxHeld : null;
     if (held) return C.clock.keepLive ? { ...held, keep: true } : held;

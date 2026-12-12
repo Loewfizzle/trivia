@@ -636,7 +636,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   }
   const radioStrikeStop = () => { radioStorm = null; };
   // SCHED — FR5 C1's cut (scene-weather.js, a pure move): the weather's sources (live / held / the climate), the ice's edges, the snow + rain envs, THE SWAY (the trees + the wind's layer), weatherTick — WXS / WF stay here, set through the ctx (THE WIND IS ONE STATE: WF is still made once a frame by scene.js's weatherTick path)
-  const sceneWeather = createSceneWeather({ get AUD() { return AUD; }, get baker() { return baker; }, get cam() { return cam; }, get camSig() { return camSig; }, get clock() { return clock; }, get clouds() { return clouds; }, get cloudSetKey() { return cloudSetKey; }, set cloudSetKey(v) { cloudSetKey = v; }, get destroyed() { return destroyed; }, get DK() { return DK; }, get dpr() { return dpr; }, get extrasIn() { return extrasIn; }, set extrasIn(v) { extrasIn = v; }, get frost() { return frost; }, set frost(v) { frost = v; }, get H() { return H; }, get HZ() { return HZ; }, get L() { return L; }, get lampLevels() { return lampLevels; }, get laneKey() { return laneKey; }, get lastT9() { return lastT9; }, get legendPow() { return legendPow; }, get lightningFlash() { return lightningFlash; }, get LK() { return LK; }, get LOADLOG() { return LOADLOG; }, get lookAt() { return lookAt; }, set lookAt(v) { lookAt = v; }, get neon() { return neon; }, get rain() { return rain; }, get remoteKey() { return remoteKey; }, get S() { return S; }, get shownAt() { return shownAt; }, get signLive() { return signLive; }, get SN() { return SN; }, get snowDt() { return snowDt; }, get speak() { return speak; }, get swayDbg() { return swayDbg; }, set swayDbg(v) { swayDbg = v; }, get swayGeo() { return swayGeo; }, set swayGeo(v) { swayGeo = v; }, get swayKey() { return swayKey; }, set swayKey(v) { swayKey = v; }, get tier() { return tier; }, get W() { return W; }, get water() { return water; }, get WF() { return WF; }, set WF(v) { WF = v; }, get wfx() { return wfx; }, set wfx(v) { wfx = v; }, get wxHeld() { return wxHeld; }, set wxHeld(v) { wxHeld = v; }, get wxRevealed() { return wxRevealed; }, get WXS() { return WXS; }, set WXS(v) { WXS = v; }, get wxTarget() { return wxTarget; }, set wxTarget(v) { wxTarget = v; }, get wxTargetKey() { return wxTargetKey; }, set wxTargetKey(v) { wxTargetKey = v; } });
+  const sceneWeather = createSceneWeather({ get AUD() { return AUD; }, get baker() { return baker; }, get cam() { return cam; }, get camSig() { return camSig; }, get clock() { return clock; }, get clouds() { return clouds; }, get cloudSetKey() { return cloudSetKey; }, set cloudSetKey(v) { cloudSetKey = v; }, get destroyed() { return destroyed; }, get DK() { return DK; }, get dpr() { return dpr; }, get extrasIn() { return extrasIn; }, set extrasIn(v) { extrasIn = v; }, get frost() { return frost; }, set frost(v) { frost = v; }, get H() { return H; }, get HZ() { return HZ; }, get L() { return L; }, get lampLevels() { return lampLevels; }, get laneKey() { return laneKey; }, get lastT9() { return lastT9; }, get legendPow() { return legendPow; }, get lightningFlash() { return lightningFlash; }, get LK() { return LK; }, get LOADLOG() { return LOADLOG; }, get lookAt() { return lookAt; }, set lookAt(v) { lookAt = v; }, get neon() { return neon; }, get rain() { return rain; }, get remoteKey() { return remoteKey; }, get S() { return S; }, get shownAt() { return shownAt; }, get signLive() { return signLive; }, get SN() { return SN; }, get snowDt() { return snowDt; }, get speak() { return speak; }, get swayDbg() { return swayDbg; }, set swayDbg(v) { swayDbg = v; }, get swayGeo() { return swayGeo; }, set swayGeo(v) { swayGeo = v; }, get swayKey() { return swayKey; }, set swayKey(v) { swayKey = v; }, get tier() { return tier; }, get W() { return W; }, get water() { return water; }, get WF() { return WF; }, set WF(v) { WF = v; }, get wfx() { return wfx; }, set wfx(v) { wfx = v; }, get wxOut() { return wxOut; }, get wxHeld() { return wxHeld; }, set wxHeld(v) { wxHeld = v; }, get wxRevealed() { return wxRevealed; }, get WXS() { return WXS; }, set WXS(v) { WXS = v; }, get wxTarget() { return wxTarget; }, set wxTarget(v) { wxTarget = v; }, get wxTargetKey() { return wxTargetKey; }, set wxTargetKey(v) { wxTargetKey = v; } });
   const { climateNow, extrasT, fogD, glassWx, iceEdgesNow, iceFx, lastWet, liveKp, liveWhy, rainEnv, rainHaze, rainLights, snowEnv, swayCut, swayLayer, swayPlan, swayTrees, weatherTick, wetGround, wxNow, wxSourceNow } = sceneWeather;
 
   const still = createStill();            // (PROM: the two benches live + sharp, sorted with the walkers — still.js)
@@ -650,6 +650,22 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   // seeded fallback 0.48 s after it showed — the saved answer went stale under it): live / cached / seeded at the reveal; after it the
   // last answer is HELD (up to 3 h) until a new one arrives — a new answer that differs blends slowly (stepWeather), never a fall-back
   let wxHeld = null, wxRevealed = false;
+  // THE STALL FIX PASS — THE WEATHER's BUDGET ON A SLOW MACHINE (the Dec 11 ChromeOS row: "every gate waited on the weather" — its answer landed
+  //  2.2 s in, then a re-bake for the look it brought held the boot screen to 4.9 s): on a WEAK device an answer that lands AFTER the budget
+  //  (WX_WAIT, from the scene's start) while the city is still under its boot screen stays OUT of the look (scene-weather.js#wxNow → the look it had)
+  //  until the reveal's first seconds are over (LOAD_WIN after it) — no re-bake holds the reveal for it; then it comes in as any later change does
+  //  (the sky's own blend). A cached answer, an answer in time, a phone, a preview or a forced weather: as before. &force=no-wx-budget = the old way.
+  const wallT0 = Date.now();
+  let wxLate = null;   // (null: not decided yet · true: a late answer held out · false: none held)
+  function wxOut(lw) {
+    if (wxLate === false) return false;
+    if (wxLate === null) {
+      if (!weak || shownAt >= 0 || clock.force.has('no-wx-budget') || !(lw.got > wallT0 + WX_WAIT)) { wxLate = false; return false; }
+      wxLate = true; LOADLOG.add('wx', `the answer came ${Math.round(lw.got - wallT0)} ms in — past its ${WX_WAIT} ms budget on a slow machine: the city reveals on the look it has, the weather comes in after`);
+    }
+    if (shownAt >= 0 && performance.now() - shownAt > LOAD_WIN) { wxLate = false; lookAt = 0; LOADLOG.add('wx', 'the late answer comes in now (the reveal\'s first seconds are over)'); return false; }
+    return true;
+  }
 
   // CITY 2.0 MUSIC (core/city.js): the music follows THIS clock — the scene's own, so the preview panel's time jumps + speeds move it too —
   // the weather it shows (the sun's place) and the flags it runs on (&mood=)
@@ -772,7 +788,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   // (THE SCHOOL-BOOK FIX — A RE-FIT IN STEPS: a resize on the lowest tier / a weak device runs the same two primes before its build — the pinned old
   //  picture stays up meanwhile (nothing drawn under it), then the build hits both caches; the people are planned a block a task under the held
   //  picture (people.layout's stage), and the hold lets go once they are in. A school Chromebook's maximise: ONE 4.2 s task → pieces ≤ ~0.8 s at 6× CPU)
-  const stepRefit = why => why === 'the start' || (shownAt >= 0 && /resize/.test(String(why)) && (tier === 0 || weak) && !clock.force.has('no-step-refit'));
+  const REFIT_DOCK = 'a re-fit — the title\'s rects moved';   // (THE STALL FIX PASS: a weak device's settled dock move — maybeRelayout)
+  const stepRefit = why => why === 'the start' || (shownAt >= 0 && (/resize/.test(String(why)) || why === REFIT_DOCK) && (tier === 0 || weak) && !clock.force.has('no-step-refit'));
   let refitStaged = false;
   function prime() {
     if (primeN === 1) {
@@ -3038,7 +3055,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const onVis = () => { if (document.visibilityState === 'visible') { returnedAt = performance.now(); bigRelatch = true; smRelatch = true; returnGrace(); awayBack('visible'); wakeLoop('visible'); boxLook('back on screen'); lostLook('back on screen'); } else { hiddenAt = performance.now(); stop(); awayFree(); } };   // (11a-2: back from the background — the big holiday pieces may change now)
   const onShow = e => { if (e && e.persisted) returnedAt = performance.now();   /* (a load's own pageshow is no return) */ bigRelatch = true; smRelatch = true; returnGrace(); if (document.visibilityState === 'visible') awayBack('pageshow'); wakeLoop('pageshow'); if (document.visibilityState === 'visible') { boxLook('a pageshow'); lostLook('a pageshow'); } }, onFocus = () => { wakeLoop('focus'); lostLook('focus'); }, onBlur = () => { if (document.visibilityState === 'visible') pickSentinel(); }, onTapWake = () => wakeLoop('tap');
   const watchdog = setInterval(() => { wdPrev = wdAt; wdAt = performance.now(); wakeLoop('watchdog'); const t0w = wdAt; if (document.visibilityState === 'visible') boxLook('the once-a-second look'); longTask('the once-a-second look', t0w, performance.now() - t0w); }, 1000);   // (LOAD FIX 5: + THE BOX GATE's look)
-  let resizeT = 0, relayT = 0, laneKey = '';
+  let resizeT = 0, relayT = 0, relayTo = '', laneKey = '';
+  const DOCK_SETTLE = 2500;   // (THE STALL FIX PASS: a weak device's post-reveal rect move waits this long, held still — maybeRelayout)
   // (a resize that changed nothing — iOS fires one on the way back from the home screen — never re-bakes the city)
   // DESKTOP Group 4 — THE RESIZE, SMOOTH (the owner: dragging the window bigger / smaller / to another monitor — no stretch, flash, reload or
   // freeze): while the size is unsettled the city's last frame is HELD at its built size + the whole layer (the canvas, the crisp lettering,
@@ -3123,7 +3141,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     //  look runs NOW, under the boot screen — the Chromebook's 541 → 557 dock move landed 30 ms before a late reveal → a re-bake after it)
     if ((!late || on < REVEAL_MAX + 2000) && L && S.measure) {
       const mv = rectsMoved();
-      if (mv || relayT) { clearTimeout(relayT); relayT = 0; LOADLOG.add('dock', `measured before the reveal: ${mv || 'a re-layout queued'}`); layout('measured before the reveal'); heldAt('the title re-measured'); return; }
+      if (mv || relayT) { clearTimeout(relayT); relayT = 0; relayTo = ''; LOADLOG.add('dock', `measured before the reveal: ${mv || 'a re-layout queued'}`); layout('measured before the reveal'); heldAt('the title re-measured'); return; }
     }
     // (FIXES R2 — THE CAMERAS FLAKE's root cause (`no-observer-pre`, "fit … 85 ms after the reveal", ~1 run in 3 at three pages at a time):
     //  boxCheck answers "fine" while a re-fit is already ON ITS WAY (a debounced resize, a queued build) — so under load the reveal could go
@@ -3205,7 +3223,26 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     const tagBase = cam.tagBase != null ? cam.tagBase : cam.limitY;   // (THE LOAD FIX: the tag foot the city last KEPT — a bar move's, else its own)
     const moved = (rr.dock && Math.abs(rr.dock.y - cam.dock.y) > 2) || (rr.tag && Math.abs(rr.tag.y + rr.tag.h + 10 - tagBase) > 2);   // (FP3a: > 2 pt)
     if (moved && shownAt >= 0 && (performance.now() - lastResizeAt < 2000 || vpSize() !== vpLast)) { LOADLOG.add('dock', `the dock moved with the bars (${Math.round(cam.dock.y)} → ${rr.dock ? Math.round(rr.dock.y) : '—'}): the city kept`); cam.dock = rr.dock || cam.dock; if (rr.tag) cam.tagBase = rr.tag.y + rr.tag.h + 10; return; }   // (THE LOAD FIX: the TAGLINE's move with the bars is kept too — it used to wait out the 2 s and re-lay the city: THE DOUBLED LETTERING)
-    if (moved) { LOADLOG.add('dock', `the title's rects moved: dock ${Math.round(cam.dock.y)} → ${rr.dock ? Math.round(rr.dock.y) : '—'}, tag foot ${Math.round(cam.limitY)} → ${rr.tag ? Math.round(rr.tag.y + rr.tag.h + 10) : '—'}`); clearTimeout(relayT); relayT = setTimeout(() => { relayT = 0; if (!destroyed) layout('the title\'s rects moved'); }, 60); return; }
+    // THE STALL FIX PASS — THE DOCK SETTLES FIRST (the Dec 11 ChromeOS row: the dock 506 → 484 at +0.65 s after the reveal, back at +2.44 s — two
+    //  camera re-layouts, each a held picture + a full bake on 2 cores → a 1.55 s stall): after the reveal on a WEAK device (or the lowest tier) a
+    //  moved rect re-lays the city only once it has HELD STILL for DOCK_SETTLE ms (the 500 ms report seeing the same move keeps the wait, a new
+    //  place restarts it); a rect that comes BACK to the camera's before then = no re-layout, no bake; the re-layout itself = A RE-FIT IN STEPS
+    if (moved) {
+      const to = `${rr.dock ? Math.round(rr.dock.y) : '-'}|${rr.tag ? Math.round(rr.tag.y + rr.tag.h + 10) : '-'}`;
+      if (relayT && to === relayTo) return;   // (the same move, still waiting)
+      const slow = shownAt >= 0 && (weak || tier === 0) && !clock.force.has('no-dock-settle');
+      LOADLOG.add('dock', `the title's rects moved: dock ${Math.round(cam.dock.y)} → ${rr.dock ? Math.round(rr.dock.y) : '—'}, tag foot ${Math.round(cam.limitY)} → ${rr.tag ? Math.round(rr.tag.y + rr.tag.h + 10) : '—'}${slow ? ` — the city waits ${DOCK_SETTLE} ms for it to settle` : ''}`);
+      clearTimeout(relayT); relayTo = to;
+      relayT = setTimeout(() => {
+        relayT = 0; relayTo = '';
+        if (destroyed) return;
+        if (!slow) { layout('the title\'s rects moved'); return; }
+        if (!rectsMoved()) { LOADLOG.add('dock', 'the title\'s rects came back: the city kept (no re-layout, no bake)'); return; }
+        wantBuild = REFIT_DOCK; primeN = 0; primeL = null;   // (A RE-FIT IN STEPS: primed in frames of its own, built under the held picture)
+      }, slow ? DOCK_SETTLE : 60);
+      return;
+    }
+    if (relayT && relayTo) { clearTimeout(relayT); relayT = 0; relayTo = ''; LOADLOG.add('dock', 'the title\'s rects came back before the re-layout: the city kept (no re-layout, no bake)'); }
     // the sign or the corner buttons moved, the city didn't: only the lanes follow (no bake)
     const sig = r => (r ? `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.w)},${Math.round(r.h)}` : '-');
     const lk = [rr.neon, rr.word, rr.corner, rr.cornerL].map(sig).join('|');
@@ -3472,7 +3509,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       heliOcc: heliOcc(), tr3bLight: { cast: false, water: true, lights: legends && legends.triLights ? (legends.triLights() || []).length : 0 } /* (ATM-A: its lights cast nothing on the city; ATM-C: their reflections on the water back) */, mothman: { ...(moth.debug() || {}), tip: mmTip ? mmTip.map(v => Math.round(v)) : null, ready: moth.ready() }, blackbird: { ...(bb.debug() || {}), strip: bbStrip(), watch: (() => { try { return JSON.parse(localStorage.getItem('na:bbwatch') || 'null'); } catch { return null; } })(), start: (kind = 'forced', dir = 1, inS = BB.tell) => { const hy = bbStrip(); return bb.start(kind, clock.now() + inS * 1000, dir, hy.y, { clipTop: hy.clip, clipBot: hy.clipBot }); } },
       heli: { planFor: seed => (sky.heliPlanFor ? sky.heliPlanFor(seed) : null), breakOn: sky.heliBreakOn(), beam: sky.heliBeam(), ms: sky.heliMs ? sky.heliMs() : null, crowd: crowdMemo ? crowdMemo.v : null, up: (() => { try { const a = sky.listen().air; return a && a.heli ? a.heli : null; } catch { return null; } })() },   // (NIGHT-C: the helicopter over a dance break + its beam's pool)
       music: S.musicLine ? [].concat(S.musicLine())[0] : null, sync: S.musicLine ? [].concat(S.musicLine())[1] || null : null, clock: S.musicLine ? [].concat(S.musicLine())[2] || null : null,       // (CITY 2.0 MUSIC: the readout's music line)
-      rate: { drawn, fast: fastWhy, running }, main: { w: canvas.width, h: canvas.height, mb: +(canvas.width * canvas.height * 4 / 1e6).toFixed(2) }, bakes: baker.bakes, key: baker.key, cams: { now: camSig, baked: bakeCamShown, prev: fadeFrom >= 0 ? bakeCamPrev : null, lit: litBaker.key ? litBaker.key.includes(`|${camSig}|`) : null }, pending: baker.pending || litBaker.pending || lightKey() !== litBaker.key, shown: shownAt >= 0, shownAtMs: shownAt >= 0 ? shownAt : null, tier, reveal: shownAt >= 0 ? { why: revealWhy, ms: Math.round(shownAt - t0) } : null, loadLog: { rows: LOADLOG.rows.slice(), visible: LOADLOG.visible(), open: LOADLOG.open(), lines: LOADLOG.lines(200) }, events: events.active.map(e => ({ id: e.id, lanes: e.lanes, k: +e.k.toFixed(3) })), quiet: events.quiet } : null),
+      rate: { drawn, fast: fastWhy, running }, main: { w: canvas.width, h: canvas.height, mb: +(canvas.width * canvas.height * 4 / 1e6).toFixed(2) }, bakes: baker.bakes, key: baker.key, cams: { now: camSig, baked: bakeCamShown, prev: fadeFrom >= 0 ? bakeCamPrev : null, lit: litBaker.key ? litBaker.key.includes(`|${camSig}|`) : null }, pending: baker.pending || litBaker.pending || lightKey() !== litBaker.key, bakeLeft: baker.left + litBaker.left, shown: shownAt >= 0, shownAtMs: shownAt >= 0 ? shownAt : null, tier, reveal: shownAt >= 0 ? { why: revealWhy, ms: Math.round(shownAt - t0) } : null, loadLog: { rows: LOADLOG.rows.slice(), visible: LOADLOG.visible(), open: LOADLOG.open(), lines: LOADLOG.lines(200) }, events: events.active.map(e => ({ id: e.id, lanes: e.lanes, k: +e.k.toFixed(3) })), quiet: events.quiet } : null),
     debug: () => ({ city: 2, signs: neon.debug().signs, changes: [], tier, dpr, W, H, running, layers: GROUPS.length, windows: 0, ...S, logoRect: undefined, w: LK.w, holiday: LK.holiday, rain: LK.rain, snow: LK.snow, storm: LK.storm, fog: LK.fog, cloud: LK.cloud, wind: LK.wind, live: LK.live, wxKind: LK.wxKind, moon: LK.moon, fx: fx.debug(), wfx: wfx.debug(), rainFx: rain.debug(), birds: sky.debug().birds, road: {}, air: sky.debug().air, sun: sun.debug(), skyline: skyline ? Array.from(skyline, v => Math.round(v)) : null, mem: memAll(), bakes: baker.bakes }),
     /** THE CITY's LONG NIGHT (Nov 12 night): the title going away STOPS the city AT ONCE — the frame loop + every timer (the last frame stays on
      *  screen under the 420-ms fade-out) — destroy() follows after the fade; never a frame drawn after the unmount */

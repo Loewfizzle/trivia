@@ -4,7 +4,7 @@
 // Each phase prints its frames (the longest, the count over 50 ms, every gap ≥ 1.5 s) + the page's long tasks; the whole run prints what the reveal
 // waited for (the load log's reveal row: the bakes in or not) and every STALL row the page tried to send. A gap ≥ 1.5 s anywhere = the run FAILS.
 //   node school-book.mjs "<chromium>" [--size 1517x852] [--dpr 0.9] [--cores 2] [--mem 4] [--cpu 6] [--idle 300] [--when 2026-12-08T13:59]
-//        [--resize 1366x768] [--names] [--prof] [--base http://localhost:5173] [--qs '&x=1']
+//        [--resize 1366x768] [--names] [--prof] [--base http://localhost:5173] [--qs '&x=1'] [--live] [--wx 2200] [--flip]
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
@@ -29,6 +29,14 @@ const stalls = [];
 p.on('request', r => { if (/\/api\/log/.test(r.url())) { const d = r.postData() || ''; if (/stall/i.test(d)) stalls.push(d.slice(0, 600)); } });
 const errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200)));
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
+// (THE STALL FIX PASS — the Dec 11 ChromeOS row: --live = the real clock + the LIVE weather path (no &when / &tz / &at — any of them is a preview
+//  clock that never asks /api/sky); --wx <ms> = /api/sky answered that late (the row's "wx asked: HTTP 200 in 2194 ms") with a real answer for a
+//  fixed area (Grand Rapids, ?lat&lon — the local server has no Vercel geo headers). Only that request is paused (CDP Fetch with one pattern).)
+const LIVE = argv.includes('--live'), WXMS = Number(opt('wx', -1));
+if (WXMS >= 0) {
+  await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/sky*', requestStage: 'Request' }] });
+  cdp.on('Fetch.requestPaused', e => { setTimeout(() => { const u = new URL(e.request.url); u.searchParams.set('lat', '42.96'); u.searchParams.set('lon', '-85.67'); cdp.send('Fetch.continueRequest', { requestId: e.requestId, url: u.href }).catch(() => {}); }, WXMS); });
+}
 let fails = 0;
 const marks = {};
 // --prof: the CPU profile of each phase, and every frame ≥ 700 ms named by its heaviest functions (the profile's clock found by sbMark)
@@ -67,10 +75,13 @@ const now = () => p.evaluate('performance.now()');
 console.log(`THE SCHOOL-BOOK PROFILE: ${SIZE.join('×')} dpr ${DPR} · ${CORES} cores · ${MEM} GB · CPU ${CPU}× · ${WHEN}`);
 // ---- 1. THE LOAD
 if (PROF) await cdp.send('Profiler.start');
-await p.goto(guardUrl(`${BASE}/?emu&slot=sb&when=${WHEN}&tz=America/Detroit&at=42.96,-85.67&weakdev${QS}`, 'school-book.mjs'), { waitUntil: 'domcontentloaded', timeout: 120000 });
+await p.goto(guardUrl(`${BASE}/?emu&slot=sb${LIVE ? '' : `&when=${WHEN}&tz=America/Detroit&at=42.96,-85.67`}&weakdev${QS}`, 'school-book.mjs'), { waitUntil: 'domcontentloaded', timeout: 120000 });
 if (PROF) { await cdp.send('Profiler.stop'); await profStart(); }
 for (let e = Date.now() + 120000; Date.now() < e && !(await p.evaluate('window.__sb.shown').catch(() => 0));) await sleep(250);
 const shown = await p.evaluate('window.__sb.shown');
+// (THE STALL FIX PASS — --flip: the Dec 11 ChromeOS row's dock FLIP-FLOP replayed — the title's foot 22 pt up at +0.65 s after the reveal, back at
+//  +2.44 s (dock 506 → 484 → 506 at 1300 × 596): what moved it there was not found on this machine; the city must take it without a stall)
+if (argv.includes('--flip')) await p.evaluate(`(() => { const r = document.querySelector('.title-screen'); if (!r) return; setTimeout(() => { r.style.paddingBottom = '42px'; }, 650); setTimeout(() => { r.style.paddingBottom = ''; }, 2440); })()`);
 const L = await p.evaluate(`(() => { try { const h = window.__district.harbor(); const ll = h && h.loadLog; const rows = (ll && (ll.rows || ll)) || []; const r = rows.find(x => x.kind === 'reveal'); return { reveal: r ? { t: r.t, msg: r.msg } : null, tier: h ? (typeof h.tier === 'function' ? h.tier() : h.tier != null ? h.tier : (h.debug ? h.debug().tier : '?')) : '?', bakes: h && h.bakes }; } catch (e) { return { err: String(e) }; } })()`);
 console.log(`THE REVEAL: at ${(shown / 1000).toFixed(1)} s of the page · ${L.reveal ? `${L.reveal.msg} (t ${L.reveal.t})` : JSON.stringify(L)} · tier ${L.tier} · bakes ${L.bakes}`);
 const preR = await p.evaluate(`window.__sb.f.filter(x => x[0] <= window.__sb.shown).reduce((m, x) => Math.max(m, x[1]), 0)`);
@@ -78,6 +89,8 @@ console.log(`   before the reveal (under the boot screen): the longest frame ${p
 { const lf = await p.evaluate(`window.__sb.loaf.filter(x => x[0] <= window.__sb.shown)`); for (const x of lf.filter(x => x[1] >= 500)) console.log(`   LoAF ${Math.round(x[1])} ms @ ${(x[0] / 1000).toFixed(1)} s of the page: ${x[2]}`); }
 await sleep(25000);
 marks.load = await phase('THE LOAD (the reveal + 25 s)', shown, await now());
+// (THE STALL FIX PASS: --names prints the load log right after THE LOAD — the city's own lines (loadLog.lines), before the tap leaves the title)
+if (NAMES) { const lr = await p.evaluate(`(() => { try { return window.__district.harbor().loadLog.lines; } catch (e) { return ['(no load log: ' + e + ')']; } })()`); console.log('THE LOAD LOG:\n   ' + [].concat(lr || []).join('\n   ')); }
 if (PROF) { const pre = await p.evaluate('window.__sb.f.filter(x => x[0] <= window.__sb.shown && x[1] >= 700)'); if (pre.length) console.log(`   (frames ≥ 700 ms before the reveal: ${pre.map(x => Math.round(x[1])).join(', ')})`); }
 // ---- 2. A RESIZE
 await profStart();
@@ -102,7 +115,6 @@ marks.idle = await phase(`IDLE (${IDLE} s)`, t, await now());
 console.log(`STALL rows the page sent: ${stalls.length}${stalls.length ? '' : ' ✓'}`); for (const s of stalls) { let t = s; try { t = JSON.parse(s).r.text; } catch { /* raw */ } const ln = String(t).split('\n'); console.log(`   ${ln.filter(x => /stalled|STALL|cause|last|long task|import/i.test(x)).slice(0, 14).join('\n   ')}`); }
 { const tl = await p.evaluate(`(() => { try { return window.__district.harbor().turns; } catch { return null; } })()`); if (tl) console.log(`ONE AT A TIME (turns.js): ${tl.log.join(' · ')}${tl.waiting.length ? ` · STILL WAITING ${tl.waiting.join(', ')}` : ''}`); }
 if (errs.length) console.log(`page errors: ${errs.length}\n   ${errs.slice(0, 5).join('\n   ')}`);
-if (NAMES) { const lr = await p.evaluate(`(() => { try { const h = window.__district.harbor(); const ll = h && h.loadLog; return ((ll && (ll.rows || ll)) || []).slice(0, 140).map(r => \`\${r.t}\${r.a != null ? ' (+' + r.a + ')' : ''} \${r.kind}: \${r.msg}\`); } catch { return []; } })()`); console.log('THE LOAD LOG:\n   ' + lr.join('\n   ')); }
 await b.close();
 console.log(fails ? `FAIL — ${fails} phase(s) with a gap ≥ ${GAP / 1000} s` : 'OK — no gap ≥ 1.5 s in any phase');
 process.exit(fails ? 1 : 0);

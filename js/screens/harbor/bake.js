@@ -99,6 +99,8 @@ export function createBaker() {
     plan, start, pump, mem, settle,
     get key() { return key; },
     get pending() { return queue.length > 0; },
+    /** THE STALL FIX PASS: the steps still queued (a test reads the bake MOVING — harbor-e2e/perf.mjs#waitBake) */
+    get left() { return queue.length; },
     get bakes() { return bakes; },
     get busyMs() { return busyMs; },
     /** MB the current plan holds at its steady state (both sets) */

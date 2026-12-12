@@ -81,7 +81,7 @@ G('perf', async () => {
         // (FP2: 30 s — at 4× CPU without a GPU a frame costs ~110 ms here and the bake runs a step a frame; FP2's smaller night steps
         // (the setts two rows a step, the street, the neon's depth plan) pushed the re-bake past 15 s — the commit before missed it too on
         // its first try)
-        await waitFor(Q.page, '!window.__district.harbor().pending && !window.__district.harbor().fading', 're-bake', 30000);
+        await waitBake(Q.page, 're-bake');
         await sleep(6000);   // (the measuring window)
         const r = await ev(Q.page, '(() => { const d = window.__district, c = d.cost(), f = [...d.frames()].sort((a, b) => a - b); return { now: d.scene().tier, cost: c.reduce((a, b) => a + b, 0) / Math.max(1, c.length), p50: f.length ? f[Math.floor(f.length / 2)] : 0 }; })()');
         perf.push({ tier: t, now: r.now, cost: +r.cost.toFixed(2), p50: +r.p50.toFixed(1) });
@@ -105,7 +105,22 @@ G('perf', async () => {
   }
   // (MEMORY at tier 0: it can't step lower — a party night on this laptop steps 2 → 1 on its own, and memory scales with the tier)
   await setTierBack();
-  async function setTierBack() { await ev(Q.page, 'window.__district.setTier(0)'); await waitFor(Q.page, '!window.__district.harbor().pending && !window.__district.harbor().fading', 're-bake', 15000); }
+  async function setTierBack() { await ev(Q.page, 'window.__district.setTier(0)'); await waitBake(Q.page, 're-bake'); }
+  // (THE STALL FIX PASS — the pacing loop's red, the old code's too: a tier-2 re-bake at the party's peak at 4× CPU takes ~33 s on the mini PC
+  //  (the city ~25 s + its lit windows ~8 s, a step a frame — measured, never stuck), past FP2's fixed 30 s. The wait is now for the bake to be
+  //  DONE while it MOVES: a step baked, a bake finished, a fade begun or ended — it fails only after STILL_MS with nothing moving (a stuck bake),
+  //  BAKE_CAP the outer safety)
+  async function waitBake(pg, what, STILL_MS = 15000, BAKE_CAP = 150000) {
+    const end = Date.now() + BAKE_CAP; let last = '', at = Date.now();
+    while (Date.now() < end) {
+      const s = await ev(pg, '(() => { const h = window.__district.harbor(); return { done: !h.pending && !h.fading, mark: [h.bakeLeft, h.bakes, h.fading, h.cams && h.cams.lit].join("|") }; })()').catch(() => null);
+      if (s && s.done) return true;
+      if (s && s.mark !== last) { last = s.mark; at = Date.now(); }
+      if (Date.now() - at > STILL_MS) throw new Error(`timeout: ${what} — nothing moved for ${STILL_MS / 1000} s (${last})`);
+      await sleep(250);
+    }
+    throw new Error(`timeout: ${what} — still baking after ${BAKE_CAP / 1000} s (${last})`);
+  }
   const memH0 = await ev(Q.page, 'window.__district.harbor()'), mem0 = memH0.mem.mb;
   // (C4d — the laptop's "Protocol error (Runtime.callFunctionOn): Promise was collected" (Chromium 149): each cycle AWAITED a dynamic
   // import() inside page.evaluate right after a forced GC — CDP lost the pending promise. The store is imported ONCE, before the GC, and
@@ -158,10 +173,13 @@ G('perf', async () => {
     await C.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
     await sleep(400); const h0 = await ev(C.page, 'window.__district.harbor().rate'); await sleep(600); const h1 = await ev(C.page, 'window.__district.harbor().rate');
     ok(h1.drawn === h0.drawn && h1.running === false, `BATTERY: hidden, nothing is drawn (${h0.drawn} → ${h1.drawn})`);
-    await C.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
-    await sleep(600); const v = await ev(C.page, 'window.__district.harbor().rate');
+    // (THE STALL FIX PASS — the wake judged by the city's OWN frames: every animation frame drawn (calm draws every other one), counted against the
+    //  page's rAFs in the same 0.6 s — "> 20 drawn in 0.6 s" read the machine's load (18 in a full local run, 23–25 alone, the old code the same:
+    //  a return's first frames are its re-fit, 100 – 117 ms each))
+    await C.page.evaluate(() => { window.__wakeRaf = 0; const f = () => { window.__wakeRaf++; if (window.__wakeRaf < 400) requestAnimationFrame(f); }; requestAnimationFrame(f); Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await sleep(600); const v = await ev(C.page, 'window.__district.harbor().rate'), rafs = await ev(C.page, 'window.__wakeRaf');
     ok(v.running && v.fast !== '', `BATTERY: visible again, it resumes (fast: ${v.fast})`);
-    if (ON_CI) skipCI('BATTERY: visible again, at 60 fps for a moment', `${v.drawn - h1.drawn} frames in 0.6 s on the runner`); else okT(v.drawn > h1.drawn + 20, `BATTERY: visible again, at 60 fps for a moment (${v.drawn - h1.drawn} frames in 0.6 s)`);
+    if (ON_CI) skipCI('BATTERY: visible again, at 60 fps for a moment', `${v.drawn - h1.drawn} drawn of ${rafs} frames in 0.6 s on the runner`); else okT(rafs >= 8 && v.drawn - h1.drawn >= rafs - 2, `BATTERY: visible again, at 60 fps for a moment — every frame drawn (${v.drawn - h1.drawn} drawn of ${rafs} animation frames in 0.6 s; calm draws every other one)`);
     await C.ctx.close(); }
   await Q.ctx.close();
 });

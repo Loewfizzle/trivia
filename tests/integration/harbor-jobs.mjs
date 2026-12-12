@@ -18,7 +18,7 @@
 export const SECONDS = {
   windows: 300, perf: 200, workers: 229, music: 207, legends: 205, weather: 183, holiday: 174, people: 161, neon: 159, heli: 141,
   panel: 126, freeze: 120, snow: 98, panelrows: 97, boxer: 83, party: 75, sounds: 72, tower: 68, motion: 66, tape: 58, partysync: 57,
-  load: 220, handoff: 45, schoolbook: 90, nostall: 40, xmasback: 50, champsky: 195, xmasprom: 135, weakstart: 75, cameras: 160, tapfit: 30, core: 46,   // (LOAD FIX 5: cameras — NO TWO CAMERAS, ~85 s on the mini PC three pages at a time; the cloud's own 159.5 s, two at a time — run 43092202117)
+  load: 220, handoff: 45, schoolbook: 90, stallfix: 80, nostall: 40, xmasback: 50, champsky: 195, xmasprom: 135, weakstart: 75, cameras: 160, tapfit: 30, core: 46,   // (LOAD FIX 5: cameras — NO TWO CAMERAS, ~85 s on the mini PC three pages at a time; the cloud's own 159.5 s, two at a time — run 43092202117)
   life: 45, thanks: 45, streetparty: 40, wildlife: 39, quietbuilding: 39, promenade: 35, light: 35, mothman: 30,
   speakeasy: 30, fireworks: 30, stations: 40, blackbird: 27, bench: 25, roofcrisp: 25, blackout: 25, dock: 23, sky: 18, water: 34,
   citylife: 14, doors: 14, skyline: 8, speaker: 8, flags: 5, harbor: 4, desktop: 90,   // (DESKTOP: an estimate — refresh from its first cloud run)
@@ -47,7 +47,7 @@ export const CI_JOBS = {
   // (city's history: 9e — tower before the serial pair (now in perf); PEO — promenade moved here from street, motion took its room)
   street: ['speakeasy', 'sounds', 'people', 'motion', 'freeze'],   // (HOTFIX Oct 27: freeze — the lightest job)   // (PEO: motion — the owner asked for it in the street job; promenade → city for the room; WIN3: windows → its own job)
   // (WIN3: THE WINDOWS' own job — the boss's room, the quiet nights, the cash, the window party pushed the group to ~165 s)
-  windows: ['windows', 'snow', 'doors', 'blackout'],   // (9d: doors)   // (9b: WINTER — the lightest job by its seconds)
+  windows: ['windows', 'snow', 'doors', 'blackout', 'stallfix'],   // (THE STALL FIX PASS: stallfix — the dock's flip-flop + a lasting move + the weather's budget at 4×, the lightest job)   // (9d: doors)   // (9b: WINTER — the lightest job by its seconds)
   // (8b1: THE WILDLIFE's own job — every other job was within ~1 min of its 5-min cap; room here for 8b1's other new groups)
   wild: ['wildlife', 'workers', 'weather', 'stations'],   // (SKY-B: + the radio stations — the lightest job)
   // (SKY-A: THE LEGENDS' own job — the TR-3B + the F-22s, THE BLACKBIRD, the phone bench: wild was at its cap)
