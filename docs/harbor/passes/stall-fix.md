@@ -95,6 +95,13 @@ The row: ChromeOS Chrome 156, 1300 × 596 @ 1.05, 2 cores, 4 GB, build 4ce0454 �
 - Seen, under every limit, not a card's: the strip's NAME rasterizes half a pixel differently once the canvas arrives (Chrome lifts the text over
   the composited canvas into its own layer, snapped to whole device pixels) — ≈ 1 of a strip's mean.
 
+## THE FINAL LOCAL TESTS — and one red, measured
+- `weakstart`'s "THE CHROMEBOOK at 4× — the reveal at 8768 ms" (the line: < 8,500) read ONCE, in the run the session's restart cut off (the
+  same machine busy with another session's work then). Measured since, nothing else running: the new code alone 7,339 ms · the old code
+  (6ee51d51) alone 7,074 · the same group order as the red run (stallfix → schoolbook → weakstart) 5,811 · schoolbook → weakstart 6,003 — all
+  green, 16/16, 28/28, 20/20. Not this pass's code (that page runs a preview clock — the weather rule never runs; the dock settle acts only
+  after the reveal): an absolute wall-clock reveal at 4× read under outside load. Named here, not loosened.
+
 ## CALLS I MADE (overrule any)
 1. THE SNAP beside the finer bakes (the owner's YES was to bytes for a match): the bakes alone could not make the match exact; with the snap the live
    strip shows the still's own ≤ 2.5 % stretch until the next width — invisible, and the bytes still bought the smaller stretch.
