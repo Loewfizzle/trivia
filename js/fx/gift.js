@@ -9,7 +9,7 @@ import { rng, sprite, stamp, glow, sparkle, puff, heart, wob, fract, smooth, cla
 import { image } from './sg-kit.js';
 import { rrect, fxAssetIn } from './renderer.js';
 import { GIFT_SPECS } from './gift-specs.js';
-import { darkAt, darkFor, bubblesAt, dripsAt, popBits } from './gift-paths.js';
+import { darkAt, darkFor, bubblesAt, dripsAt, popBits, hash, strikeOf, flashAt, glintAt, stareAt, pullAt, sparkAt } from './gift-paths.js';
 
 export const GIFT_ART = new URL('../../assets/vault/gift/', import.meta.url).href;
 const AW = 1280, AH = 800;
@@ -454,7 +454,10 @@ const DRAW = {
       c.globalAlpha = hi * (1 - u / D) * fl * F.calmA; c.drawImage(img, x, y, w * M.k, h * M.k); return;
     }
     let a;
-    if (L.mode === 'flicker') {   // (a CRT's glow: steady, a quick dip now + then, a slow roll)
+    if (L.mode === 'crackle') {   // (THE TWO MORE GIFTS PASS — the sign's bolt: a low live glow; every period a crackle — a few bright flickers on + off)
+      a = lo + (hi - lo) * 0.18 * (0.5 + 0.5 * Math.sin(t * 3.1));
+      if (!F.still) { const k = Math.floor(t / L.period), u = t - k * L.period, d = 0.42 + 0.3 * hash(k, 9); if (u < d) { const n = Math.floor(u * 26), on = hash(k * 41 + n, 5) < 0.62; a = on ? hi * (0.75 + 0.25 * hash(k + n, 6)) : lo; } }
+    } else if (L.mode === 'flicker') {   // (a CRT's glow: steady, a quick dip now + then, a slow roll)
       a = hi * (0.92 + 0.08 * Math.sin(t * 2.3));
       if (!F.still) { const ph = Math.floor(t * 14), n = fract(Math.sin(ph * 12.9898 + bx) * 43758.5453); if (n < 0.06) a = lo + (hi - lo) * n * 8; }
     } else a = lo + (hi - lo) * (F.still ? 0.5 : 0.5 + 0.5 * Math.sin(t * TAU / L.period + (L.phase || 0)));
@@ -680,6 +683,178 @@ const DRAW = {
       c.save(); c.translate(x, y); c.rotate(-0.3 + u * 0.7); stamp(c, sparkle('255,255,240'), 0, 0, d * 3.4 * (0.45 + 0.55 * a), a); c.restore();
     });
   },
+  // ---- THE TWO MORE GIFTS PASS (Dec 12) — the rainy-fence card: THE RAIN · THE LIGHTNING · THE EYE · THE BREATH · THE FENCE (their timelines:
+  //      gift-paths.js#strikeOf / flashAt / glintAt / sparkAt — the layers after `storm` read F.flash)
+  //   rain { sheets: [{ tile (art px), n, len: [lo, hi], w: [lo, hi], a, v (art px/s), seed }], slope (x per y), rgb, lit (how much a strike lights it) }
+  //   — steady sheets of rain across the whole card: each sheet ONE baked tile of streaks laid edge to edge, falling along the slant (a far fine
+  //   sheet, a mid one, a near heavy one in front — never a sprite per drop)
+  rain(c, L, M, t, s, Q, F) {
+    const k = M.k, fl = F.flash || 0;
+    c.globalCompositeOperation = 'lighter';
+    for (const S of L.sheets) {
+      if (S.full && !F.full) continue;
+      const spr = rainTile(S, L.slope, L.rgb), T = S.tile * k;
+      const fall = F.still ? 0 : (t * S.v * k) % T, ox = (fall * L.slope) % T;
+      c.globalAlpha = Math.min(1, S.a * (1 + (L.lit || 0) * fl) * F.calmA);
+      for (let y = -T + fall; y < s.h; y += T) for (let x = -T + ox; x < s.w; x += T) c.drawImage(spr, x, y, T, T);
+    }
+  },
+  //   storm { strike: { first, every, jitter }, plate, box, a, sky: { at, r, rgb, a }, bolt: { x: [lo, hi], y: [top, bottom], a } } — THE LIGHTNING:
+  //   the sky above lights, a far bolt forks down between the emblem + the snout, and the scene flares in its OWN light (the plate: the wet scales,
+  //   the wires, the sign), then it is dark again
+  storm(c, L, M, t, s, Q, F) {
+    const fl = F.flash || 0; if (fl <= 0.004) return;
+    c.globalCompositeOperation = 'lighter';
+    if (L.sky) { const [x, y] = P(M, L.sky.at[0], L.sky.at[1]); stamp(c, glow(L.sky.rgb, 0.1), x, y, L.sky.r * M.k * 2, L.sky.a * fl, L.sky.r * M.k * 1.1); }
+    if (L.bolt && F.strike) bolt(c, L.bolt, M, F.strike.k, fl);
+    const img = image(`${GIFT_ART}${L.plate}.webp`);
+    if (img) { const [bx, by, bw, bh] = L.box, [x, y] = P(M, bx, by); c.globalAlpha = Math.min(1, L.a * fl); c.drawImage(img, x, y, bw * M.k, bh * M.k); }
+  },
+  //   eye { at, r, rgb, a: [lo, hi], period, glint: { at, size, rgb } } — the amber eye glowing softly (+ the strike's light); a beat after each
+  //   strike it CATCHES the light: a bright glint turning on its wet surface + a swell of its glow
+  eye(c, L, M, t, s, Q, F) {
+    const [x, y] = P(M, L.at[0], L.at[1]), u = F.still ? 0.5 : 0.5 + 0.5 * Math.sin(t * TAU / L.period), g = F.glint || 0;
+    c.globalCompositeOperation = 'lighter';
+    stamp(c, glow(L.rgb, 0.22), x, y, L.r * M.k * 2, (L.a[0] + (L.a[1] - L.a[0]) * u + 0.45 * g) * F.calmA, L.r * M.k * 1.7);
+    if (g > 0.01) {
+      const G = L.glint, [gx, gy] = P(M, G.at[0], G.at[1]), d = G.size * M.k * (0.55 + 0.45 * g);
+      stamp(c, glow(G.rgb, 0.4), gx, gy, d * 0.7, g * 0.9);
+      c.save(); c.translate(gx, gy); c.rotate(0.35 + (1 - g) * 0.5); stamp(c, sparkle(G.rgb), 0, 0, d * 1.6, g); c.restore();
+    }
+  },
+  //   breath { at, dir: [dx, dy] (art px over a puff's life), period, dur, n, size: [from, to], rgb, a } — a fog puff from the nostrils every
+  //   few seconds: n soft puffs one after another, swelling + drifting off the snout, fading (the strike lights them too)
+  breath(c, L, M, t, s, Q, F) {
+    if (F.still) return;
+    const u0 = t % L.period; if (u0 > L.dur + L.n * 0.14) return;
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < L.n; i++) {
+      const v = (u0 - i * 0.14) / L.dur; if (v <= 0 || v >= 1) continue;
+      const e = 1 - (1 - v) ** 2, [x, y] = P(M, L.at[0] + L.dir[0] * e + i * 6, L.at[1] + L.dir[1] * e + i * 4);
+      const d = (L.size[0] + (L.size[1] - L.size[0]) * e) * M.k, a = L.a * Math.sin(v * Math.PI) ** 1.2 * (1 - i * 0.18) * (1 + 1.5 * (F.flash || 0));
+      stamp(c, puff(L.rgb, i % 3), x, y, d, a * F.calmA, d * 0.72);
+    }
+  },
+  //   spark { first, every, jitter, dur, pts: [[x, y]…], rgb, ember } — THE FENCE: now + then a small spark crackles on one wire: a white-blue
+  //   flash, two or three tiny jagged arcs jumping off it, a few embers falling
+  spark(c, L, M, t, s, Q, F) {
+    if (F.still) return;
+    const S = sparkAt(t, L); if (!S) return;
+    const [x, y] = P(M, S.p[0], S.p[1]), u = S.u / L.dur, k = M.k, r = rng(S.k * 97 + 5);
+    const on = u < 0.55 ? (0.6 + 0.4 * Math.sin(S.u * 90) * Math.sin(S.u * 37 + 1)) * (1 - u / 0.55) : 0;
+    c.globalCompositeOperation = 'lighter';
+    if (on > 0) {
+      stamp(c, glow(L.rgb, 0.3), x, y, 120 * k, on * 0.9);
+      stamp(c, sparkle('255,255,255'), x, y, 70 * k, on);
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      const step = Math.floor(S.u * 30);   // (the arcs jump to a new shape 30 times a second)
+      const rr = rng(S.k * 131 + step);
+      for (let j = 0; j < 3; j++) {
+        let a = rr() * TAU, px = x, py = y; const n = 4, len = (14 + rr() * 22) * k;
+        c.strokeStyle = `rgba(${L.rgb},${(0.85 * on).toFixed(3)})`; c.lineWidth = Math.max(0.8, 2.2 * k);
+        c.beginPath(); c.moveTo(px, py);
+        for (let m = 0; m < n; m++) { a += (rr() - 0.5) * 1.6; px += Math.cos(a) * len / n; py += Math.sin(a) * len / n; c.lineTo(px, py); }
+        c.stroke();
+      }
+    }
+    for (let j = 0; j < L.ember; j++) {   // (the embers: thrown out, falling, cooling white → orange)
+      const vx = (r() - 0.5) * 160, vy = -40 - r() * 90, ts = S.u, ex = x + vx * ts * k, ey = y + (vy * ts + 420 * ts * ts) * k, a = (1 - u) ** 1.3;
+      if (a > 0.02) stamp(c, glow(j % 2 ? '255,210,140' : '255,240,210', 0.45), ex, ey, (9 + r() * 6) * k, a);
+    }
+  },
+  // ---- the staring-visitor card: THE COSMOS · HIS EYES · THE STARS · THE AURA · THE STARE (gift-paths.js#stareAt / pullAt — the layers read F.stare)
+  //   veins { m, c (the plates), a, drift (s a colour cycle), at, crawl: { n, life, from, to, band, width, a } } — the cosmos's lightning: both
+  //   colour plates added, their mix drifting magenta → violet → cyan; sparks of energy CRAWL out along the veins (a lit band travelling away from
+  //   his head, flickering); dimmed by the stare — and lit again where its ring passes
+  veins(c, L, M, t, s, Q, F) {
+    const im = image(`${GIFT_ART}${L.m}.webp`), ic = image(`${GIFT_ART}${L.c}.webp`); if (!im || !ic) return;
+    const S = F.stare || { dim: 0, ring: -1 }, p = F.still ? 0.15 : fract(t / L.drift), wm = 0.6 + 0.4 * Math.cos(p * TAU), wc = 0.6 - 0.4 * Math.cos(p * TAU);
+    const flick = F.still ? 1 : 0.88 + 0.12 * Math.sin(t * 23) * Math.sin(t * 7.3 + 1), base = L.a * flick * (1 - 0.7 * S.dim) * F.calmA;
+    const W = AW * M.k, H = (s.giftH || AH) * M.k;
+    c.globalCompositeOperation = 'lighter';
+    const both = a => { c.globalAlpha = Math.min(1, a * wm); c.drawImage(im, M.ox, M.oy, W, H); c.globalAlpha = Math.min(1, a * wc); c.drawImage(ic, M.ox, M.oy, W, H); };
+    both(base);
+    if (F.still) return;
+    const [cx, cy] = P(M, L.at[0], L.at[1]), C = L.crawl;
+    for (let i = 0; i < C.n; i++) {   // (the crawl: a band of the veins lit, travelling out along its own angle, flickering)
+      const q = (t + i * C.life / C.n) / C.life, cyc = Math.floor(q), u = q - cyc, ang = hash(cyc * 7 + i, 21) * TAU;
+      const r0 = (C.from + (C.to - C.from) * u) * M.k, fl = (0.55 + 0.45 * Math.sin(t * 61 + i) * Math.sin(t * 17 + i * 2)) * Math.sin(u * Math.PI);
+      c.save(); sector(c, cx, cy, r0, r0 + C.band * M.k, ang - C.width / 2, ang + C.width / 2); c.clip(); both(C.a * fl * (1 - 0.5 * S.dim)); c.restore();
+    }
+    if (S.ring >= 0) {   // (the stare's ring lights the veins it crosses)
+      const R = (L.ring[0] + (L.ring[1] - L.ring[0]) * ringEase(S.ring)) * M.k;
+      c.save(); sector(c, cx, cy, Math.max(0, R - 40 * M.k), R + 40 * M.k, 0, TAU - 0.001); c.clip(); both(1.1 * (1 - S.ring) ** 1.2); c.restore();
+    }
+  },
+  //   galaxy { art, box, at (the core), tilt, q, speed, rgb, eye: [cx, cy, rx, ry, rot], stars } — HIS EYE: the galaxy (cut out) turning slowly in its
+  //   own tilted disc, a few stars orbiting with it inside the eye; THE STARE flares it bright
+  galaxy(c, L, M, t, s, Q, F) {
+    const img = image(`${GIFT_ART}${L.art}.webp`); if (!img) return;
+    const [x, y] = P(M, L.at[0], L.at[1]), [bx, by, bw, bh] = L.box, fl = (F.stare || {}).flare || 0, spin = F.still ? 0 : -t * L.speed;
+    const [ex, ey] = P(M, L.eye[0], L.eye[1]);
+    const disc = () => { c.translate(x, y); c.rotate(L.tilt); c.scale(1, L.q); c.rotate(spin); c.scale(1, 1 / L.q); c.rotate(-L.tilt); };
+    c.save(); c.beginPath(); c.ellipse(ex, ey, L.eye[2] * M.k, L.eye[3] * M.k, L.eye[4], 0, TAU); c.clip();
+    c.save(); disc(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    c.drawImage(img, (bx - L.at[0]) * M.k, (by - L.at[1]) * M.k, bw * M.k, bh * M.k); c.restore();
+    c.globalCompositeOperation = 'lighter';
+    if (!F.still) for (let i = 0; i < L.stars; i++) {   // (stars orbiting in the galaxy's plane, further out than its arms)
+      const a = hash(i, 41) * TAU - t * L.speed * (1.3 + hash(i, 42)), rr = (0.55 + hash(i, 43) * 0.45) * L.orbit, u = Math.cos(a) * rr, v = Math.sin(a) * rr * L.q;
+      const sx = x + (u * Math.cos(L.tilt) - v * Math.sin(L.tilt)) * M.k, sy = y + (u * Math.sin(L.tilt) + v * Math.cos(L.tilt)) * M.k;
+      const tw = 0.45 + 0.55 * Math.sin(t * (2 + i) + i * 1.7) ** 2;
+      stamp(c, sparkle('235,240,255'), sx, sy, 10 * M.k * (1 + fl), tw * 0.85 * F.calmA);
+    }
+    if (fl > 0.01) {
+      c.save(); disc(); c.globalAlpha = Math.min(1, fl * 0.95); c.drawImage(img, (bx - L.at[0]) * M.k, (by - L.at[1]) * M.k, bw * M.k, bh * M.k); c.restore();
+      stamp(c, glow(L.rgb, 0.25), x, y, bw * M.k * 1.6, fl * 0.85);
+      stamp(c, glow('255,255,255', 0.4), x, y, bw * M.k * 0.55, fl * 0.9);
+      stamp(c, glow(L.rgb, 0.12), ex, ey, L.eye[2] * M.k * 2.6, fl * 0.55, L.eye[3] * M.k * 2.6);
+    }
+    c.restore();
+    if (fl > 0.01) { c.globalCompositeOperation = 'lighter'; c.save(); c.translate(x, y); c.rotate(t * 0.4); stamp(c, sparkle('255,255,255'), 0, 0, bw * M.k * 1.4 * fl, fl * 0.9); c.restore(); }
+  },
+  //   pull { at, n, r0, r1, sx, dur, ang, swirl, no, fade, rgb } — stars drifting IN toward his head as if he pulls them (gift-paths.js#pullAt — never
+  //   over the name plate or the foot: the no-go boxes)
+  pull(c, L, M, t, s, Q, F) {
+    if (F.still) return;
+    const dim = (F.stare || {}).dim || 0, k = M.k, n = F.full ? L.n : Math.round(L.n * 0.5);
+    c.globalCompositeOperation = 'lighter';
+    for (const p of pullAt(L, t)) {
+      if (p.i >= n || p.a < 0.01) continue;
+      const [x, y] = P(M, p.x, p.y), a = p.a * (1 - 0.55 * dim) * F.calmA, len = Math.min(70, 6 + p.v * 0.08) * k, rgb = L.rgb[p.i % L.rgb.length];
+      const dx = -Math.cos(p.ang), dy = -Math.sin(p.ang);   // (its trail points back out — it moves toward him)
+      c.globalAlpha = a * 0.75; c.strokeStyle = `rgb(${rgb})`; c.lineWidth = Math.max(0.9, 3 * k); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x - dx * len, y - dy * len); c.stroke();
+      stamp(c, glow(rgb, 0.4), x, y, 22 * k, a * 0.8);
+      stamp(c, sparkle(rgb), x, y, 34 * k, a);
+    }
+  },
+  //   aura { at, r, rgb, a: [lo, hi], period, cut } — a faint glow round his skull, breathing (brighter in the stare)
+  aura(c, L, M, t, s, Q, F) {
+    const [x, y] = P(M, L.at[0], L.at[1]), u = F.still ? 0.5 : 0.5 + 0.5 * Math.sin(t * TAU / L.period), S = F.stare || {};
+    const a = (L.a[0] + (L.a[1] - L.a[0]) * u) * (1 + 1.4 * (S.flare || 0)) * F.calmA, R = L.r * M.k;
+    c.save(); if (L.cut != null) clipBox(c, s, 0, 0, s.w, M.oy + L.cut * M.k);
+    c.globalCompositeOperation = 'lighter'; stamp(c, ringSoft(L.rgb), x, y, R * 2.3, a, R * 2.3 * (L.ry || 1));
+    c.restore();
+  },
+  //   stare { at, hole, a, ring: [r from, r to], rgb, no } — THE STARE (gift-paths.js#stareAt): everything round him dims (a dark veil with a hole
+  //   for his head), then a thin ring of light ripples out from his head across the card (each piece of it faded where the plate's text sits)
+  stare(c, L, M, t, s, Q, F) {
+    const S = F.stare; if (!S || S.u < 0) return;
+    const [x, y] = P(M, L.at[0], L.at[1]), k = M.k;
+    if (S.dim > 0.004) { const f0 = L.hole / L.reach; c.globalCompositeOperation = 'source-over'; stamp(c, veil(f0, Math.min(0.97, f0 * 2.2)), x, y, L.reach * k * 2, L.a * S.dim * F.calmA); }
+    if (S.ring >= 0) {
+      const e = ringEase(S.ring), R = (L.ring[0] + (L.ring[1] - L.ring[0]) * e) * k, fade = (1 - S.ring) ** 1.3 * F.calmA;
+      c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+      const N = 120;
+      for (let i = 0; i < N; i++) {
+        const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, mx = L.at[0] + Math.cos((a0 + a1) / 2) * R / k, my = L.at[1] + Math.sin((a0 + a1) / 2) * R / k;
+        let f = 1; for (const [bx, by, bw, bh] of L.no || []) { const d = Math.max(bx - mx, mx - (bx + bw), by - my, my - (by + bh)); f *= smooth(0, 50, d); }
+        if (f < 0.02) continue;
+        const ax = x + Math.cos(a0) * R, ay = y + Math.sin(a0) * R, bx2 = x + Math.cos(a1) * R, by2 = y + Math.sin(a1) * R;
+        for (const [lw, al] of [[14, 0.14], [5, 0.35], [1.8, 0.95]]) { c.globalAlpha = al * fade * f; c.strokeStyle = `rgb(${L.rgb})`; c.lineWidth = Math.max(0.6, lw * k); c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx2, by2); c.stroke(); }
+      }
+    }
+  },
 };
 // (THE TWO GIFTS PASS's bakes) a bubble: lit from inside, a bright rim, the cyan light catching its right side, a window of white; far = soft
 function bubbleSprite(rgb, rim, far) {
@@ -716,6 +891,64 @@ const printTile = (rgb, dot) => sprite(`gift-print:${rgb}:${dot}`, 128, 128, (c,
   for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) { c.beginPath(); c.arc((i + (j % 2 ? 0.5 : 0)) * cell, (j + 0.5) * cell, cell * dot, 0, TAU); c.fill(); }
 });
 
+// ---- THE TWO MORE GIFTS PASS's bakes + helpers
+// a sheet of rain: ONE tile of slanted streaks (each fading in from its top, brightest near its foot), wrapped at the tile's edges so tiles lie edge to edge
+const rainTile = (S, slope, rgb) => sprite(`gift-rain:${S.seed}:${S.n}:${S.tile}:${S.len}:${S.w}:${slope}:${rgb}`, 256, 256, (c, w) => {
+  const r = rng(S.seed), k = w / S.tile;
+  c.lineCap = 'round';
+  for (let i = 0; i < S.n; i++) {
+    const x = r() * w, y = r() * w, len = (S.len[0] + r() * (S.len[1] - S.len[0])) * k, lw = (S.w[0] + r() * (S.w[1] - S.w[0])) * k, a = 0.45 + r() * 0.55, dx = slope * len;
+    for (const ox of [-w, 0, w]) for (const oy of [-w, 0, w]) {
+      const x0 = x + ox, y0 = y + oy;
+      if (Math.max(x0, x0 + dx) < -4 || Math.min(x0, x0 + dx) > w + 4 || y0 > w + 4 || y0 + len < -4) continue;
+      const g = c.createLinearGradient(x0, y0, x0 + dx, y0 + len); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(0.75, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},${(a * 0.5).toFixed(3)})`);
+      c.strokeStyle = g; c.lineWidth = Math.max(0.7, lw); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dx, y0 + len); c.stroke();
+    }
+  }
+});
+// a far bolt (a new shape each strike, its seed): a jagged path down + a fork, a white core in a cold glow, fading into the mist toward its foot
+function bolt(c, B, M, k, fl) {
+  const r = rng(k * 53 + 7), n = 11, seg = (B.y[1] - B.y[0]) / n;
+  let x = B.x[0] + r() * (B.x[1] - B.x[0]), y = B.y[0];
+  const main = [[x, y]];
+  for (let i = 0; i < n; i++) { x += (r() - 0.5) * seg * 1.1; y += seg * (0.75 + r() * 0.5); main.push([x, y]); }
+  const at = 3 + Math.floor(r() * 4), fork = [main[at]]; let fx = main[at][0], fy = main[at][1]; const side = r() < 0.5 ? -1 : 1;
+  for (let i = 0; i < 4; i++) { fx += side * seg * (0.35 + r() * 0.4); fy += seg * (0.6 + r() * 0.5); fork.push([fx, fy]); }
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const [pts, wk] of [[main, 1], [fork, 0.55]]) {
+    for (let i = 1; i < pts.length; i++) {
+      const f = (1 - i / (pts.length + 2)) * (B.a * fl), [x0, y0] = P(M, pts[i - 1][0], pts[i - 1][1]), [x1, y1] = P(M, pts[i][0], pts[i][1]);
+      for (const [lw, al, col] of [[16, 0.1, '150,175,255'], [6, 0.3, '200,215,255'], [2.2, 1, '255,255,255']]) {
+        c.globalAlpha = Math.min(1, al * f); c.strokeStyle = `rgb(${col})`; c.lineWidth = Math.max(0.7, lw * wk * M.k); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      }
+    }
+  }
+}
+/** an annular sector as a run of small CONVEX quads (one subpath each) — the GL painter's stencil fills every subpath as a convex fan, so one
+ *  closed ring path (non-convex) would clip the wrong shape */
+function sector(c, x, y, r0, r1, a0, a1) {
+  const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.2)), q = Math.max(0.5, r0);
+  c.beginPath();
+  for (let i = 0; i < n; i++) {
+    const b0 = a0 + (a1 - a0) * i / n, b1 = a0 + (a1 - a0) * (i + 1) / n, c0 = Math.cos(b0), s0 = Math.sin(b0), c1 = Math.cos(b1), s1 = Math.sin(b1);
+    c.moveTo(x + c0 * q, y + s0 * q); c.lineTo(x + c0 * r1, y + s0 * r1); c.lineTo(x + c1 * r1, y + s1 * r1); c.lineTo(x + c1 * q, y + s1 * q); c.closePath();
+  }
+}
+/** the ring's travel: fast out, slowing (a ripple) */
+const ringEase = p => 1 - (1 - p) * (1 - p);
+// a soft RING of light (the aura): nothing inside 0.74 of its radius, brightest at 0.88, gone at the edge
+const ringSoft = rgb => sprite(`gift-ringsoft:${rgb}`, 256, 256, (c, w) => {
+  const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(0.74, `rgba(${rgb},0)`); g.addColorStop(0.86, `rgba(${rgb},0.9)`); g.addColorStop(0.91, `rgba(${rgb},0.55)`); g.addColorStop(1, `rgba(${rgb},0)`);
+  c.fillStyle = g; c.fillRect(0, 0, w, w);
+});
+// THE STARE's veil: black, a soft round HOLE in its middle (hole / reach of its half-width) — a square big enough to cover the whole card from his head
+const veil = (f0, f1) => sprite(`gift-veil:${f0.toFixed(3)}:${f1.toFixed(3)}`, 256, 256, (c, w) => {
+  const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  g.addColorStop(0, 'rgba(0,0,6,0)'); g.addColorStop(f0, 'rgba(0,0,6,0)'); g.addColorStop(f1, 'rgba(0,0,6,1)'); g.addColorStop(1, 'rgba(0,0,6,1)');
+  c.fillStyle = g; c.fillRect(0, 0, w, w);
+});
+
 /** one card's effect */
 export function giftFx(card) {
   const S = GIFT_SPECS[card];
@@ -729,9 +962,14 @@ export function giftFx(card) {
       const st = !full && S.stripArt;
       const M = st ? artMap(s.w, s.h, st.crop || [50, 50], st.h) : artMap(s.w, s.h, full ? (S.full || [50, 50]) : S.strip);
       s.giftArt = st ? st.art : S.art;
+      s.giftH = st ? st.h : AH;   // (THE TWO MORE GIFTS PASS: a plate drawn across the whole picture needs its own height)
       const F = { full, still, calmA: full ? 1 : 0.85 * calm, dark: 0, darkFor: -1 };
       const layers = st ? st.layers : S.layers, stl = layers.find(L => L.t === 'stall');   // (THE STALL LIGHT: every layer after it reads how dark it is)
       if (stl && !still) { F.dark = darkAt(t, stl); F.darkFor = darkFor(t, stl); }
+      // (THE TWO MORE GIFTS PASS: THE LIGHTNING — the layers after `storm` read F.flash / F.glint; THE STARE — every layer reads F.stare)
+      const stm = layers.find(L => L.t === 'storm'), sta = layers.find(L => L.t === 'stare');
+      if (stm && !still) { F.flash = flashAt(t, stm.strike); F.glint = glintAt(t, stm.strike); F.strike = strikeOf(t, stm.strike); }
+      if (sta && !still) F.stare = stareAt(t, sta.stare);
       c.save(); rrect(c, 0, 0, s.w, s.h, s.opts.radius || 12); c.clip();
       for (const L of layers) {
         if (L.on === 'full' && !full) continue;

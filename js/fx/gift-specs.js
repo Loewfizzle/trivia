@@ -293,20 +293,23 @@ export const GIFT_SPECS = Object.freeze({
         { n: 16, r: [6, 11], v: [22, 40], a: 0.6, depth: 'far', pause: [0, 1.4] },
       ],
       cluster: { period: 4.6, n: 8, lanes: [0, 2, 0, 1], r: [12, 30], v: [72, 92], a: 1, spread: [46, 0.55] } },
-  ], stripArt: { art: 'paidpooper-strip', h: 256, crop: [50, 50], hero: [835, 0, 270, 256], room: 552,   // (room: the plate stops before DIME — the owner's mock)
-    layers: [   // (the owner's strip v5: his eyes → beard 0.65–0.86 across, clear of the gem)
-    { t: 'stall', period: 9, cut: 7.3, back: 8.55, at: [920, -70], r: 320, rgb: '225,240,255', a: 0.13, dim: 0.12, black: 0.78, plate: 'paidpooper-strip-uv', box: [0, 0, 1280, 256] },
-    { t: 'paint', rgb: '230,6,108', gap: 1.4, swell: 1.1, stretch: 0.35, run: 1.0, hold: 1.4, dry: 1.6, pts: [
-      [578, 102, 10, 5], [628, 95, 12, 4.5], [683, 85, 12, 5], [723, 70, 14, 5],
-      [608, 153, 8, 5], [647, 148, 10, 5], [707, 143, 10, 5.5],
-      [590, 220, 30, 5.5], [617, 213, 30, 5], [637, 207, 28, 5], [677, 203, 34, 5], [717, 202, 32, 5],
+  ], stripArt: { art: 'paidpooper-strip', h: 256, crop: [50, 50], hero: [932, 0, 194, 256],
+    // (THE TWO MORE GIFTS PASS, Dec 12 — the owner's strip v7: the left 55 % plain stall, DIME / WAS / HERE at 57–72 % across, his face smaller at ~72–91 %:
+    //  NO plate cap any more (THE TWO GIFTS PASS's `room: 552` — DIMETIME's name was cut to "DIMETI…" and his FLAME glow shrank): the NORMAL plate at its
+    //  full size; the face box = glasses → beard, left of the gem)
+    layers: [
+    { t: 'stall', period: 9, cut: 7.3, back: 8.55, at: [1050, -70], r: 320, rgb: '225,240,255', a: 0.13, dim: 0.12, black: 0.78, plate: 'paidpooper-strip-uv', box: [0, 0, 1280, 256] },
+    { t: 'paint', rgb: '230,6,108', gap: 1.4, swell: 1.1, stretch: 0.35, run: 1.0, hold: 1.4, dry: 1.6, pts: [   // (v7's letter feet)
+      [752, 100, 12, 5], [778, 97, 10, 4.5], [800, 90, 12, 5], [827, 86, 12, 5], [883, 78, 10, 4.5],
+      [778, 155, 8, 5], [803, 150, 10, 5], [840, 142, 10, 5], [867, 146, 8, 5],
+      [766, 218, 14, 5.5], [790, 220, 12, 5], [803, 217, 14, 5], [825, 205, 14, 5], [845, 210, 14, 5], [882, 205, 16, 5], [908, 198, 14, 5],
     ] },
     { t: 'bubbles', rgb: '95,255,130', rim: '120,235,255',
-      no: [[[800, -20], [1185, -20], [1188, 110], [1152, 190], [1128, 280], [842, 280], [818, 180], [800, 120]],   // his face (glasses → beard)
-        [[1090, 90], [1290, 90], [1290, 280], [1090, 280]]],   // + the hand
+      no: [[[926, -20], [1174, -20], [1176, 106], [1142, 152], [1136, 200], [1112, 262], [948, 262], [936, 200], [926, 110]],   // his face (glasses → beard)
+        [[1104, 80], [1290, 80], [1290, 280], [1104, 280]]],   // + the hand
       lanes: [
-        { x: [562, 774], y0: 290, pop: [8, 92], side: 1, w: 3 },
-        { x: [700, 790], y0: 290, pop: [150, 205], side: 1, w: 1, rMax: 12 },
+        { x: [705, 892], y0: 290, pop: [8, 92], side: 1, w: 3, rMax: 18 },   // (up the stall round DIME / WAS / HERE — right of the plate's side, left of his face)
+        { x: [880, 905], y0: 290, pop: [150, 205], side: 1, w: 1, rMax: 8 },
       ],
       groups: [
         { n: 2, r: [16, 22], v: [40, 58], a: 1, depth: 'near', pause: [0.8, 2.6] },
@@ -332,5 +335,64 @@ export const GIFT_SPECS = Object.freeze({
     { t: 'plate', art: 'zark-strip-line', box: [607, 0, 673, 256], mode: 'breathe', period: 4.2, phase: 0, a: [0.05, 0.6] },
     { t: 'print', per: 7, dot: 0.3, rgb: '255,236,205', a: 0.22, period: 6, angle: 0.6, width: 0.14 },
     { t: 'glints', pts: [[1050, 22, 18], [868, 12, 16], [1102, 58, 14]], period: 7, step: 0.5, dur: 0.75, rgb: '255,226,150' },
+  ] } },
+  // ---- THE TWO MORE GIFTS PASS (Dec 12 2026) — two more 1-OF-1 gifts, both for the player BILL (scripts/build-two-more-gifts-art.py; their names are the
+  // server's). Their timelines are PURE (js/fx/gift-paths.js — tests/two-more-gifts.test.mjs).
+  //   storm  { strike: { first, every, jitter, glint: [delay, dur] }, plate, box, a, sky: { at, r, rgb, a }, bolt?: { x, y, a } } — THE LIGHTNING
+  //   rain   { sheets: [{ tile, n, len, w, a, v, seed }], slope, rgb, lit } · eye { at, r, rgb, a, period, glint: { at, size, rgb } }
+  //   breath { at, dir, period, dur, n, size, rgb, a } · spark { first, every, jitter, dur, pts, rgb, ember }
+  //   plate mode 'crackle' — the sign's bolt: a low live glow, now + then a crackle of bright flickers
+  //   veins  { m, c, a, drift, at, crawl: { n, life, from, to, band, width, a }, ring } · galaxy { art, box, at, tilt, q, speed, orbit, stars, rgb, eye }
+  //   pull   { at, n, r0, r1, sx, dur, ang, swirl, no, fade, rgb } · aura { at, r, ry, rgb, a, period, cut } · stare { stare: { first, every, … }, at, hole, reach, a, ring, rgb, no }
+  // the rainy-fence card — a scaly striped raptor at a rainy electric fence: steady rain, a lightning strike every 8–10 s (the scene flares in its own light),
+  // the amber eye catching the light after each strike, its breath fogging, a spark on a wire now + then, the sign's bolt live, the park's red roundel glowing
+  // (heroFull = his head; the full card's plate sits as low as the foot allows — css/vault.css .vl-fcm-g-clevergirl — over the fence's dark left half,
+  //  only the sign's foot under it)
+  'card-gift-clevergirl': { art: 'clevergirl', hero: [650, 150, 630, 370], heroFull: [648, 150, 632, 372], strip: [50, 50], layers: [
+    { t: 'storm', strike: { first: 4.6, every: 9, jitter: 1, glint: [0.2, 0.85] }, plate: 'clevergirl-flash', box: [0, 0, 1280, 800], a: 1,
+      sky: { at: [560, -80], r: 820, rgb: '190,210,255', a: 0.45 }, bolt: { x: [596, 628], y: [-12, 300], a: 1 } },
+    { t: 'breathe', at: [499, 208], r: 150, rgb: '255,40,26', a: [0.14, 0.32], period: 4.6 },   // (the roundel: a slow steady red)
+    { t: 'plate', art: 'clevergirl-bolt', box: [92, 196, 104, 136], mode: 'crackle', a: [0.12, 0.9], period: 2.7 },   // (the sign's bolt: live)
+    { t: 'spark', first: 1.4, every: 3.6, jitter: 1.6, dur: 0.7, rgb: '205,225,255', ember: 6,
+      pts: [[380, 222], [600, 362], [640, 478], [492, 552], [610, 557], [494, 662]] },   // (wires clear of the plate's spot under the sign)
+    { t: 'breath', at: [686, 328], dir: [-175, 22], period: 4.4, dur: 1.9, n: 3, size: [40, 200], rgb: '205,220,240', a: 0.32 },
+    { t: 'eye', at: [942, 250], r: 66, rgb: '255,168,40', a: [0.18, 0.34], period: 3.6, glint: { at: [931, 240], size: 96, rgb: '255,250,232' } },
+    { t: 'rain', slope: 0.1, rgb: '200,214,236', lit: 1.4, sheets: [
+      { tile: 220, n: 46, len: [18, 34], w: [1.1, 1.6], a: 0.3, v: 1100, seed: 3 },
+      { tile: 320, n: 30, len: [32, 58], w: [1.7, 2.5], a: 0.36, v: 1550, seed: 7 },
+      { tile: 460, n: 15, len: [64, 104], w: [2.8, 3.8], a: 0.42, v: 2150, seed: 11 },
+    ] },
+  ], stripArt: { art: 'clevergirl-strip', h: 256, crop: [50, 50], hero: [806, 8, 314, 240], layers: [   // (the owner's strip v2: the snout 0.6 → the jaw's back 0.83; the box from the eye's side of the snout, clear of the gem)
+    { t: 'storm', strike: { first: 4.6, every: 9, jitter: 1, glint: [0.2, 0.85] }, plate: 'clevergirl-strip-flash', box: [0, 0, 1280, 256], a: 0.85,
+      sky: { at: [620, -90], r: 560, rgb: '190,210,255', a: 0.38 } },
+    { t: 'breathe', at: [767, 75], r: 62, rgb: '255,40,30', a: [0.08, 0.22], period: 4.6 },   // (the far red lamp)
+    { t: 'eye', at: [950, 62], r: 48, rgb: '255,168,40', a: [0.16, 0.3], period: 3.6, glint: { at: [944, 56], size: 84, rgb: '255,250,232' } },
+    { t: 'rain', slope: 0.1, rgb: '200,214,236', lit: 1.2, sheets: [
+      { tile: 200, n: 34, len: [16, 30], w: [1.6, 2.2], a: 0.3, v: 900, seed: 3 },
+      { tile: 300, n: 16, len: [36, 64], w: [2.6, 3.4], a: 0.36, v: 1400, seed: 7 },
+    ] },
+  ] } },
+  // the staring-visitor card — a gray visitor staring out of a neon cosmos: the lightning crawls + flickers, its colours drifting (magenta → violet →
+  // cyan), the galaxies in his eyes turn, stars fall in toward his head, a glow breathes round his skull; every ~10 s THE STARE (the cosmos dims, his eyes
+  // flare, a ring of light ripples out across the card, then it settles)
+  // (heroFull = his head; the plate keeps the left-middle's calm swirl — the stars + the ring never cross its spot or the foot: `no`)
+  'card-gift-missingtime': { art: 'missingtime', hero: [770, 150, 420, 520], heroFull: [760, 150, 432, 520], strip: [50, 50], layers: [
+    { t: 'veins', m: 'missingtime-veins-m', c: 'missingtime-veins-c', a: 0.42, drift: 24, at: [973, 425], ring: [240, 1250],
+      crawl: { n: 4, life: 1.5, from: 215, to: 760, band: 110, width: 0.55, a: 1 } },
+    { t: 'pull', at: [973, 425], n: 26, r0: [560, 900], r1: 236, sx: 1.12, dur: [5, 9], swirl: 0.55, fade: 46,
+      ang: [[-2.9, -0.35], [-0.35, 0.5]], rgb: ['255,255,255', '200,240,255', '255,210,250'],
+      no: [[30, 220, 730, 250], [0, 620, 1280, 180]] },   // (the plate's spot (DIMETIME's reaches 57 % across) + the foot: the rank · MEMBER Nº · MEMBER SINCE · the card's name)
+    { t: 'aura', at: [973, 372], r: 228, ry: 1.04, rgb: '196,140,255', a: [0.22, 0.5], period: 5.2, cut: 560 },
+    { t: 'stare', stare: { first: 4, every: 10, dimIn: 0.5, hold: 1.7, settle: 2.8, flareAt: [0.35, 0.8], ringAt: 0.6, ringDur: 1.9 },
+      at: [973, 425], hole: 300, reach: 1120, a: 0.74, ring: [240, 1250], rgb: '214,236,255', no: [[30, 220, 730, 250], [0, 640, 1280, 160]] },
+    { t: 'galaxy', art: 'missingtime-gal-l', box: [824, 403, 80, 80], at: [864, 443], tilt: 0.38, q: 0.5, speed: 0.26, orbit: 48, stars: 4, rgb: '230,120,255', eye: [866, 431, 66, 52, 0.36] },
+    { t: 'galaxy', art: 'missingtime-gal-r', box: [1038, 394, 84, 84], at: [1080, 436], tilt: -0.5, q: 0.5, speed: 0.26, orbit: 50, stars: 4, rgb: '255,150,200', eye: [1082, 432, 68, 52, -0.36] },
+  ], stripArt: { art: 'missingtime-strip', h: 256, crop: [50, 50], hero: [870, 0, 245, 256], layers: [   // (his head 0.68 → 0.87 across, clear of the gem)
+    { t: 'veins', m: 'missingtime-strip-veins-m', c: 'missingtime-strip-veins-c', a: 0.36, drift: 24, at: [995, 118], ring: [140, 700],
+      crawl: { n: 3, life: 1.6, from: 135, to: 420, band: 70, width: 0.6, a: 0.9 } },
+    { t: 'stare', stare: { first: 4, every: 10, dimIn: 0.5, hold: 1.7, settle: 2.8, flareAt: [0.35, 0.8], ringAt: 0.6, ringDur: 1.9 },
+      at: [995, 118], hole: 150, reach: 1060, a: 0.55, ring: [140, 700], rgb: '214,236,255', no: [[0, -60, 700, 380]] },   // (the slim plate's side: never under its text)
+    { t: 'galaxy', art: 'missingtime-strip-gal-l', box: [907, 77, 52, 52], at: [933, 103], tilt: 0.35, q: 0.5, speed: 0.26, orbit: 30, stars: 3, rgb: '230,120,255', eye: [938, 96, 42, 34, 0.36] },
+    { t: 'galaxy', art: 'missingtime-strip-gal-r', box: [1035, 72, 56, 56], at: [1063, 100], tilt: -0.6, q: 0.5, speed: 0.26, orbit: 30, stars: 3, rgb: '255,150,200', eye: [1062, 94, 40, 34, -0.36] },
   ] } },
 });

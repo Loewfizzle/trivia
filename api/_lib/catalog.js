@@ -132,6 +132,9 @@ export const ITEM_ROWS = [
   // THE TWO GIFTS PASS (Dec 10 2026) — two more 1-of-1 gifts (the owner gives each in /admin → GIFTS)
   C('card-gift-paidpooper', 'PAID POOPER', 'legendary', '#0c0d10', '#ff2a9a', '#5dff8a', 'Dime was here. One of one.', { gift: true }),
   C('card-gift-zark', 'ZARK LOPEZ', 'legendary', '#2a0606', '#ffd9a0', '#6fe6ff', 'At attention. One of one.', { gift: true }),
+  // THE TWO MORE GIFTS PASS (Dec 12 2026) — two more 1-of-1 gifts, both for BILL (the owner gives each in /admin → GIFTS)
+  C('card-gift-clevergirl', 'CLEVER GIRL', 'legendary', '#05080c', '#ffb02e', '#ff3b2e', 'Never turn your back on the fence. One of one.', { gift: true }),
+  C('card-gift-missingtime', 'MISSING TIME', 'legendary', '#07040f', '#d46bff', '#5fe8ff', 'Lost an hour. Found a stare. One of one.', { gift: true }),
   // ---- PROGRESSION B — CITY SIGHTINGS: each legendary's MATCHED PAIR (a LEGENDARY card + its EMBLEM), first tap that the server
   // believes (core/sightings.js — the ids final, the art THE VAULT's: the city's own baked models on the cards)
   C('card-sg-ufo', 'I WANT TO BELIEVE', 'legendary', '#04100a', '#9dffc4', '#5dff9a', 'The saucer over the harbor. You saw it.', { sg: 'ufo' }),

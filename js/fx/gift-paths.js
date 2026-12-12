@@ -136,3 +136,73 @@ export function popBits(b) {
   }
   return { ring: b.r * (1.05 + 0.6 * e), drops };
 }
+
+// ---- THE TWO MORE GIFTS PASS (Dec 12 2026) — the rainy-fence card's LIGHTNING + the staring-visitor card's STARE, as PURE timelines (tests/two-more-gifts.test.mjs)
+//   strikeOf(t, L)   the latest lightning strike at t → { k, u (s since it began) } or null — strike k at first + every·k + (hash(k) − ½)·jitter:
+//                    every 9 ± ½ → 8–10 s apart (the owner's "every 8–10 s"), never two at once
+//   flashAt(t, L)    how bright the strike is at t (0 … 1): a split-second stroke, most strikes a second stroke right after, then a fast fade
+//   glintAt(t, L)    the eye's glint after each strike (0 … 1): it CATCHES the light a beat after the flash ("it just spotted you")
+//   stareAt(t, L)    THE STARE: { u, dim, flare, ring (0 … 1 out, or −1) } — every `every` s the cosmos dims, his eyes flare, a ring ripples out
+export function strikeOf(t, L) {
+  const at = k => L.first + L.every * k + (hash(k, 7) - 0.5) * (L.jitter || 0);
+  const k0 = Math.floor((t - L.first) / L.every) + 1;
+  for (let k = k0; k >= k0 - 2; k--) if (k >= 0 && at(k) <= t) return { k, u: t - at(k) };
+  return null;
+}
+export function flashAt(t, L) {
+  const s = strikeOf(t, L); if (!s || s.u > 1.4) return 0;
+  const u = s.u, dbl = hash(s.k, 3) < 0.7;   // (most strikes stroke twice — the real thing's flicker)
+  if (u < 0.04) return u / 0.04;
+  if (!dbl) return Math.exp(-(u - 0.04) / 0.16);
+  if (u < 0.09) return 1 - 0.68 * (u - 0.04) / 0.05;
+  if (u < 0.12) return 0.32 + 0.56 * (u - 0.09) / 0.03;
+  return 0.88 * Math.exp(-(u - 0.12) / 0.2);
+}
+export function glintAt(t, L) {
+  const s = strikeOf(t, L); if (!s) return 0;
+  const v = (s.u - L.glint[0]) / L.glint[1]; if (v <= 0 || v >= 1) return 0;
+  return Math.sin(v * Math.PI) ** 1.5;
+}
+export function stareAt(t, L) {
+  const off = { u: -1, dim: 0, flare: 0, ring: -1 };
+  if (t < L.first) return off;
+  const u = mod(t - L.first, L.every);
+  if (u > L.settle) return off;
+  const dim = sm(0, L.dimIn, u) * (1 - sm(L.hold, L.settle, u));
+  const flare = sm(L.flareAt[0], L.flareAt[1], u) * (1 - sm(L.hold - 0.2, L.settle - 0.3, u));
+  const r = (u - L.ringAt) / L.ringDur;
+  return { u, dim, flare, ring: r >= 0 && r <= 1 ? r : -1 };
+}
+
+//   pullAt(L, t)     the staring-visitor card's STARS drawn IN toward his head (each on its own clock: it appears far out, falls in faster + faster on a slight
+//                    swirl and is swallowed at his rim) → [{ x, y, a (0 … 1 — 0 inside a no-go box: the name plate, the foot), ang, v (art px/s), i }]
+//                    L = { at: [cx, cy], n, r0: [lo, hi], r1, sx (the ellipse's x stretch), dur: [lo, hi], ang: [[a0, a1]…], swirl, no: [[x, y, w, h]…], fade }
+export function pullAt(L, t) {
+  const out = [], [cx, cy] = L.at;
+  for (let i = 0; i < L.n; i++) {
+    const T = L.dur[0] + hash(i, 1) * (L.dur[1] - L.dur[0]), q = (t + hash(i, 2) * T) / T, c = Math.floor(q), u = q - c;
+    const rg = L.ang[Math.floor(hash(i * 31 + c, 3) * L.ang.length) % L.ang.length];
+    const a0 = rg[0] + hash(i * 31 + c, 4) * (rg[1] - rg[0]), R0 = L.r0[0] + hash(i * 31 + c, 5) * (L.r0[1] - L.r0[0]);
+    const e = u ** 1.7, r = R0 - (R0 - L.r1) * e, ang = a0 + L.swirl * u ** 1.5;
+    const x = cx + Math.cos(ang) * r * (L.sx || 1), y = cy + Math.sin(ang) * r;
+    let a = sm(0, 0.16, u) * (1 - sm(0.8, 1, u));
+    for (const [bx, by, bw, bh] of L.no || []) {
+      const d = Math.max(bx - x, x - (bx + bw), by - y, y - (by + bh));   // (> 0 outside the box, < 0 inside)
+      a *= sm(0, L.fade || 40, d);
+    }
+    const v = (R0 - L.r1) * 1.7 * u ** 0.7 / T;
+    out.push({ x, y, a, ang, v, i });
+  }
+  return out;
+}
+//   sparkAt(t, L)    the rainy-fence card's FENCE: the spark crackling now (one at a time, at one of the wire points in turn) → { p: [x, y], u (s), k } or null
+export function sparkAt(t, L) {
+  const at = k => L.first + L.every * k + (hash(k, 11) - 0.5) * (L.jitter || 0);
+  const k0 = Math.floor((t - L.first) / L.every) + 1;
+  for (let k = k0; k >= k0 - 2; k--) {
+    if (k < 0) continue;
+    const u = t - at(k);
+    if (u >= 0) return u <= L.dur ? { p: L.pts[Math.floor(hash(k, 13) * L.pts.length) % L.pts.length], u, k } : null;
+  }
+  return null;
+}

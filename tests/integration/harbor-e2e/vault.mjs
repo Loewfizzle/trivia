@@ -324,7 +324,7 @@ G('vault', async () => {
   }
   // SHELL 2.0 B2 — THE GIFT CARDS' FULL SHOW (the full card plays every layer): the three busiest, alone at 3×, 4× CPU, the GPU path — 60 fps
   // (THE CARD PASS: + its seven — the embers' full-card plate, the terminal's typing, the nine jiggling letters, the flag's 30 ripple slices …)
-  for (const id of ['card-gift-anarchist', 'card-gift-goldenboot', 'card-gift-icecold', 'card-gift-youngbuck', 'card-gift-buzzed', 'card-gift-dispatcher', 'card-gift-outoforder', 'card-gift-notguilty', 'card-gift-wastelander', 'card-gift-survivor', 'card-gift-zadomovinu', 'card-gift-starimost', 'card-gift-paidpooper', 'card-gift-zark']) {   // (+ CARD FIXES' ADD-ON: the tape card's new show; + Nov 6: the seeing-stars card — the turning spiral, the cut-out, the orbit)
+  for (const id of ['card-gift-anarchist', 'card-gift-goldenboot', 'card-gift-icecold', 'card-gift-youngbuck', 'card-gift-buzzed', 'card-gift-dispatcher', 'card-gift-outoforder', 'card-gift-notguilty', 'card-gift-wastelander', 'card-gift-survivor', 'card-gift-zadomovinu', 'card-gift-starimost', 'card-gift-paidpooper', 'card-gift-zark', 'card-gift-clevergirl', 'card-gift-missingtime']) {   // (+ CARD FIXES' ADD-ON: the tape card's new show; + Nov 6: the seeing-stars card — the turning spiral, the cut-out, the orbit)
     const gpuB = await puppeteer.launch({ executablePath: BROWSER, headless: 'new', realCompositor: true, args: ['--enable-gpu', '--mute-audio', '--no-sandbox'] });
     const ctx = await gpuB.createBrowserContext(), p = await ctx.newPage();
     await p.setViewport({ width: 402, height: 874, deviceScaleFactor: 3, isMobile: true, hasTouch: true });

@@ -102,9 +102,9 @@ test('THE GIFT CARDS: 19 one-of-ones (18 giftable + the owner\'s own — + THE C
   const { ITEM_ROWS, LEVEL_REWARD_ROWS, ACH_ROWS, MILESTONE_ITEMS, SEASONAL_ITEMS } = await import('../api/_lib/catalog.js');
   const { LAB } = await import('../js/vault/catalog.js'), { LAB_TEXT } = await import('../api/_lib/lab-text.js');
   const { GIFT_SPECS } = await import('../js/fx/gift-specs.js');
-  assert.equal(G.GIFT_CARDS.length, 21);   // (THE TWO GIFTS PASS, Dec 10: + PAID POOPER + ZARK LOPEZ)
+  assert.equal(G.GIFT_CARDS.length, 23);   // (THE TWO GIFTS PASS, Dec 10: + PAID POOPER + ZARK LOPEZ; THE TWO MORE GIFTS PASS, Dec 12: + CLEVER GIRL + MISSING TIME)
   assert.deepEqual([...G.OWNER_GIFTS], ['card-gift-anarchist']);
-  assert.equal(G.GIFTABLE.length, 20); assert.ok(!G.isGiftable('card-gift-anarchist') && G.isGiftable('card-gift-enforcer'));
+  assert.equal(G.GIFTABLE.length, 22); assert.ok(!G.isGiftable('card-gift-anarchist') && G.isGiftable('card-gift-enforcer'));
   const strip = read('js/vault/strip.js'), index = read('js/fx/index.js'), css = read('css/vault.css');
   for (const id of G.GIFT_CARDS) {
     assert.ok(D.isOneOfOne(id) && !D.isDevCard(id), `${id}: a 1 of 1 (not a dev card)`);

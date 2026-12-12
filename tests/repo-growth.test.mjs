@@ -124,9 +124,11 @@ test('RAW ART OFF GIT: no NEW raw-source file (a model, a .psd, an audio master 
 // 1,289 files after THE TWO GIFTS PASS; now 19.92 MB / 1,481 — +276 narrow bakes (every 10 pt from 200, the rich layers every 15 from 210),
 // −84 retired (the rich layers' 220 + 245), THE SOURCE's strip stills at 2.5× (+0.32 MB). A phone fetches only the ONE still its strip's box picks
 // (a container query a card — tests/strip-heights.test.mjs). Growing past this line is a deliberate edit here, with its reason.
-test('THE SLIM-CARD STILLS stay inside their line (≤ 20.2 MB, ≤ 1,500 files)', () => {
+// THE TWO MORE GIFTS PASS (Dec 12) — two new gift cards (the rainy-fence card + the staring-visitor card): +30 stills (each card's 14 strip widths + its
+// full card), 20.48 MB / 1,511 files → the line 20.8 MB / 1,530.
+test('THE SLIM-CARD STILLS stay inside their line (≤ 20.8 MB, ≤ 1,530 files)', () => {
   const dir = new URL('../assets/vault/still/', import.meta.url), files = fs.readdirSync(dir).filter(f => f.endsWith('.webp'));
   const bytes = files.reduce((a, f) => a + fs.statSync(new URL(f, dir)).size, 0);
-  assert.ok(files.length <= 1500, `${files.length} stills (1,481 at THE STALL FIX PASS)`);
-  assert.ok(bytes <= 20.2e6, `${(bytes / 1e6).toFixed(2)} MB of stills (19.92 at THE STALL FIX PASS)`);
+  assert.ok(files.length <= 1530, `${files.length} stills (1,481 at THE STALL FIX PASS; 1,511 at THE TWO MORE GIFTS PASS)`);
+  assert.ok(bytes <= 20.8e6, `${(bytes / 1e6).toFixed(2)} MB of stills (19.92 at THE STALL FIX PASS; 20.48 at THE TWO MORE GIFTS PASS)`);
 });

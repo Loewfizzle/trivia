@@ -76,7 +76,9 @@ def uv_plate(im, name, half):
     dbg(out, name); save(out, name, 82)
 
 
-pp = src('stall-graffiti-full-v4-pink.png'); pps = src('stall-graffiti-strip-v5.png')
+# (THE TWO MORE GIFTS PASS, Dec 12 — the owner's approved strip v7: the left 55 % plain stall for the plate at its full size, DIME / WAS / HERE at
+#  57–72 % across, his face smaller at ~72–91 %; the full card unchanged)
+pp = src('stall-graffiti-full-v4-pink.png'); pps = src('stall-graffiti-strip-v7.png')
 assert pp.size == (1280, 800) and pps.size == (1280, 256), 'the approved sizes'
 save(pp, 'paidpooper'); save(pps, 'paidpooper-strip')
 uv_plate(pp, 'paidpooper-uv', True); uv_plate(pps, 'paidpooper-strip-uv', False)

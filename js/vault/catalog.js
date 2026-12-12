@@ -308,6 +308,14 @@ LAB.push(
   { id: 'full-card-gift-paidpooper', kind: 'full', of: 'card-gift-paidpooper', tier: 'legendary', n: 245, gift: true },
   { id: 'full-card-gift-zark', kind: 'full', of: 'card-gift-zark', tier: 'legendary', n: 246, gift: true },
 );
+// THE TWO MORE GIFTS PASS (Dec 12) — two more 1-OF-1 GIFTS for BILL (the rainy-fence card · the staring-visitor card — the owner gives them in /admin → GIFTS):
+// their strips, then their full cards (NEW in the lab — v1)
+LAB.push(
+  { id: 'card-gift-clevergirl', kind: 'card', tier: 'legendary', n: 247, gift: true },
+  { id: 'card-gift-missingtime', kind: 'card', tier: 'legendary', n: 248, gift: true },
+  { id: 'full-card-gift-clevergirl', kind: 'full', of: 'card-gift-clevergirl', tier: 'legendary', n: 249, gift: true },
+  { id: 'full-card-gift-missingtime', kind: 'full', of: 'card-gift-missingtime', tier: 'legendary', n: 250, gift: true },
+);
 // FREEFALL's THREE CARDS (SPLASHDOWN · TERMINAL VELOCITY · ROCK BOTTOM — n 231–236) LEFT THE LAB at its GO-LIVE (Nov 28 — the owner APPROVED
 // all six on Nov 26): they ship as they are — js/vault/approved.js#SHIPPED + SHIPPED_TIERS below (HIGH RISE's pattern).
 // HIGH RISE's TWO CARDS (ABOVE THE CLOUDS · TOP OF THE WORLD — n 225–228) LEFT THE LAB at its GO-LIVE (the owner, Nov 20: "the two cards' lab
@@ -328,6 +336,7 @@ export const LAB_V = Object.freeze({
   // (CITY C — THE SIGHTING CARDS IN THE STANDARD LAYOUT: every sighting's full card laid out like the others, its hero moved right of the plate)
   'full-card-sg-ufo': 2, 'full-card-sg-tr3b': 2, 'full-card-sg-f22': 2, 'full-card-sg-ghostship': 2, 'full-card-sg-skull': 2, 'full-card-sg-blackbird': 2, 'full-card-sg-fireball': 2, 'full-card-sg-aurora': 2,
   'glow-smoke': 2,   // (THE TWO GIFTS PASS: CENTRED + BILLOWY — the owner's iPhone note)
+  'card-gift-paidpooper': 2,   // (THE TWO MORE GIFTS PASS: the owner's slim card v7 — no plate cap, DIMETIME's plate at its full size)
   'glow-candle': 2,   // (FIXES R2: the letters candle-gold with a steady amber halo — the owner couldn't tell it was on)
   'card-inferno': 4, 'full-card-inferno': 3, 'card-century': 6, 'full-card-century': 3,
   'card-prism': 3, 'card-emerald': 2, 'card-sg-ufo': 3, 'card-marquee': 5,

@@ -20,6 +20,8 @@ export const GIFT_CARDS = Object.freeze([
   // THE TWO GIFTS PASS (Dec 10 2026) — two more: the stall-graffiti selfie (for the player DIMETIME) + the saluting officer (for the player ZACH) —
   // the owner GIVES each in /admin → GIFTS
   'card-gift-paidpooper', 'card-gift-zark',
+  // THE TWO MORE GIFTS PASS (Dec 12 2026) — two more, both for the player BILL: the rainy-fence card + the staring-visitor card
+  'card-gift-clevergirl', 'card-gift-missingtime',
 ]);
 export const OWNER_GIFTS = Object.freeze(['card-gift-anarchist']);
 export const GIFTABLE = Object.freeze(GIFT_CARDS.filter(id => !OWNER_GIFTS.includes(id)));

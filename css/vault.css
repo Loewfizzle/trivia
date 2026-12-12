@@ -1147,6 +1147,12 @@ body.reduced-fx .vl-gem-gl, .vl-still .vl-gem-gl { opacity: 0.9; transform: none
 .vl-fcm-g-paidpooper .vl-mat { background-image: url('../assets/vault/gift/paidpooper.webp'); background-position: 50% 50%; background-size: cover; }
 .vl-s-g-zark .vl-mat { background: #1e0404 url('../assets/vault/gift/zark-strip.webp') 50% 50% / cover no-repeat; }
 .vl-fcm-g-zark .vl-mat { background-image: url('../assets/vault/gift/zark.webp'); background-position: 50% 50%; background-size: cover; }
+/* THE TWO MORE GIFTS PASS (Dec 12) — the rainy-fence card + the staring-visitor card: each its OWN strip picture (1280 × 256, cover) + its full picture */
+.vl-s-g-clevergirl .vl-mat { background: #05080c url('../assets/vault/gift/clevergirl-strip.webp') 50% 50% / cover no-repeat; }
+.vl-fcm-g-clevergirl .vl-mat { background-image: url('../assets/vault/gift/clevergirl.webp'); background-position: 50% 50%; background-size: cover; }
+.vl-fcm-g-clevergirl .vl-fc-plate { top: 36%; }   /* (the plate as low as the foot allows: the DANGER sign's words clear above it) */
+.vl-s-g-missingtime .vl-mat { background: #07040f url('../assets/vault/gift/missingtime-strip.webp') 50% 50% / cover no-repeat; }
+.vl-fcm-g-missingtime .vl-mat { background-image: url('../assets/vault/gift/missingtime.webp'); background-position: 50% 50%; background-size: cover; }
 /* the gig-poster card is a LIGHT card (the poster's white paper): THE CARD TEXT STANDARD's light rule — dark ink on a light glass wash, the plate a
    dark glass box as on every card (its name in light) */
 .vl-fc.vl-fcm-g-notguilty { --vl-tw: 250, 247, 240; --vl-ta: 0.7; }
@@ -1574,6 +1580,10 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 .vl-fc.vl-s-g-paidpooper:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-paidpooper-f.webp') 0 0 / 100% 100% no-repeat; }
 .vl-fcm-g-zark:not(.vl-strip):not(.vl-fc):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-gift-zark-f.webp') 50% 50% / cover no-repeat; }
 .vl-fc.vl-s-g-zark:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-zark-f.webp') 0 0 / 100% 100% no-repeat; }
+.vl-fcm-g-clevergirl:not(.vl-strip):not(.vl-fc):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-gift-clevergirl-f.webp') 50% 50% / cover no-repeat; }
+.vl-fc.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-clevergirl-f.webp') 0 0 / 100% 100% no-repeat; }
+.vl-fcm-g-missingtime:not(.vl-strip):not(.vl-fc):not(.fx-on) > .vl-mat { background: #05060a url('../assets/vault/still/card-gift-missingtime-f.webp') 50% 50% / cover no-repeat; }
+.vl-fc.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-missingtime-f.webp') 0 0 / 100% 100% no-repeat; }
 .vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat { container-type: size; }
 .vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-inferno-w380.webp') 0 0 / 100% 100% no-repeat; }
 @container (max-aspect-ratio: 20498 / 6400) { .vl-strip.vl-s-inferno:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-inferno-w200.webp'); } }
@@ -3141,7 +3151,7 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 @container (min-aspect-ratio: 37700 / 6400) and (max-aspect-ratio: 39098 / 6400) { .vl-strip.vl-s-g-paidpooper:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-paidpooper-w384.webp'); } }
 @container (min-aspect-ratio: 39100 / 6400) and (max-aspect-ratio: 40898 / 6400) { .vl-strip.vl-s-g-paidpooper:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-paidpooper-w398.webp'); } }
 @container (min-aspect-ratio: 40900 / 6400) { .vl-strip.vl-s-g-paidpooper:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-paidpooper-w420.webp'); } }
-.vl-strip.vl-dt-mini.vl-s-g-paidpooper:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-gift-paidpooper-w384.webp') 76% 50% / cover no-repeat; }
+.vl-strip.vl-dt-mini.vl-s-g-paidpooper:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-gift-paidpooper-w384.webp') 80% 50% / cover no-repeat; }
 .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat { container-type: size; }
 .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-zark-w380.webp') 0 0 / 100% 100% no-repeat; }
 @container (max-aspect-ratio: 20498 / 6400) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w200.webp'); } }
@@ -3174,4 +3184,38 @@ body.reduced-fx .is-champ .vl-ch-glow, body.reduced-fx .is-champ .vl-ch-gleam, b
 @container (min-aspect-ratio: 46500 / 6400) and (max-aspect-ratio: 47498 / 6400) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w470.webp'); } }
 @container (min-aspect-ratio: 47500 / 6400) { .vl-strip.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-zark-w480.webp'); } }
 .vl-strip.vl-dt-mini.vl-s-g-zark:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-gift-zark-w380.webp') 76% 50% / cover no-repeat; }
+.vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat { container-type: size; }
+.vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-clevergirl-w384.webp') 0 0 / 100% 100% no-repeat; }
+@container (max-aspect-ratio: 21748 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w210.webp'); } }
+@container (min-aspect-ratio: 21750 / 6400) and (max-aspect-ratio: 23248 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w225.webp'); } }
+@container (min-aspect-ratio: 23250 / 6400) and (max-aspect-ratio: 24748 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w240.webp'); } }
+@container (min-aspect-ratio: 24750 / 6400) and (max-aspect-ratio: 26248 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w255.webp'); } }
+@container (min-aspect-ratio: 26250 / 6400) and (max-aspect-ratio: 27998 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w270.webp'); } }
+@container (min-aspect-ratio: 28000 / 6400) and (max-aspect-ratio: 29998 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w290.webp'); } }
+@container (min-aspect-ratio: 30000 / 6400) and (max-aspect-ratio: 31998 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w310.webp'); } }
+@container (min-aspect-ratio: 32000 / 6400) and (max-aspect-ratio: 33648 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w330.webp'); } }
+@container (min-aspect-ratio: 33650 / 6400) and (max-aspect-ratio: 35048 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w343.webp'); } }
+@container (min-aspect-ratio: 35050 / 6400) and (max-aspect-ratio: 36398 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w358.webp'); } }
+@container (min-aspect-ratio: 36400 / 6400) and (max-aspect-ratio: 37698 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w370.webp'); } }
+@container (min-aspect-ratio: 37700 / 6400) and (max-aspect-ratio: 39098 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w384.webp'); } }
+@container (min-aspect-ratio: 39100 / 6400) and (max-aspect-ratio: 40898 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w398.webp'); } }
+@container (min-aspect-ratio: 40900 / 6400) { .vl-strip.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-clevergirl-w420.webp'); } }
+.vl-strip.vl-dt-mini.vl-s-g-clevergirl:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-gift-clevergirl-w384.webp') 75% 50% / cover no-repeat; }
+.vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat { container-type: size; }
+.vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: url('../assets/vault/still/card-gift-missingtime-w384.webp') 0 0 / 100% 100% no-repeat; }
+@container (max-aspect-ratio: 21748 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w210.webp'); } }
+@container (min-aspect-ratio: 21750 / 6400) and (max-aspect-ratio: 23248 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w225.webp'); } }
+@container (min-aspect-ratio: 23250 / 6400) and (max-aspect-ratio: 24748 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w240.webp'); } }
+@container (min-aspect-ratio: 24750 / 6400) and (max-aspect-ratio: 26248 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w255.webp'); } }
+@container (min-aspect-ratio: 26250 / 6400) and (max-aspect-ratio: 27998 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w270.webp'); } }
+@container (min-aspect-ratio: 28000 / 6400) and (max-aspect-ratio: 29998 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w290.webp'); } }
+@container (min-aspect-ratio: 30000 / 6400) and (max-aspect-ratio: 31998 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w310.webp'); } }
+@container (min-aspect-ratio: 32000 / 6400) and (max-aspect-ratio: 33648 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w330.webp'); } }
+@container (min-aspect-ratio: 33650 / 6400) and (max-aspect-ratio: 35048 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w343.webp'); } }
+@container (min-aspect-ratio: 35050 / 6400) and (max-aspect-ratio: 36398 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w358.webp'); } }
+@container (min-aspect-ratio: 36400 / 6400) and (max-aspect-ratio: 37698 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w370.webp'); } }
+@container (min-aspect-ratio: 37700 / 6400) and (max-aspect-ratio: 39098 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w384.webp'); } }
+@container (min-aspect-ratio: 39100 / 6400) and (max-aspect-ratio: 40898 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w398.webp'); } }
+@container (min-aspect-ratio: 40900 / 6400) { .vl-strip.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background-image: url('../assets/vault/still/card-gift-missingtime-w420.webp'); } }
+.vl-strip.vl-dt-mini.vl-s-g-missingtime:not(.fx-on) > .vl-mat::before { background: url('../assets/vault/still/card-gift-missingtime-w384.webp') 78% 50% / cover no-repeat; }
 /* /CARD STILLS */
