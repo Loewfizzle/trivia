@@ -490,7 +490,8 @@ A second way to bring your card to a device, beside the restore key (which stays
   'opt' hides every board, 'matches' only the room boards); `ranks` adds `mine: { avg, days, need }` on a points board.
 - **THE ROWS**: a public row = `{ id, n, a, c, r, l, cd, es, tb, g, rank, v }` (`api/board.js#ROW_KEYS`) — + the SLIM CARD's display ids (the worn
   card, the emblem shape, its tube, the name glow); never the pid, the key, the tag's digits, the member Nº.
-- **THE PLAYER PAGE's DATA**: `player { pid } | { b, bid } | { id }` → `{ rel, card, band, streak, top, limited? }` (`api/_lib/player.js`): `rel`
+- **THE PLAYER PAGE's DATA** (THE TWO MORE GIFTS PASS: the card carries `mn` — the owner's MEMBER Nº ON EVERY FULL CARD; a missing one assigned by
+  `members.js#memberNo`): `player { pid } | { b, bid } | { id }` → `{ rel, card, band, streak, top, limited? }` (`api/_lib/player.js`): `rel`
   from YOUR list; `top` = the TOP 3 RAREST achievements they hold WITH their names — **THE APPROVED EXCEPTION** to ITEM NAMES ONLY TO OWNERS (the
   owner, Nov 9: only those 3, only on this answer — `tests/vault-names.test.mjs` allows exactly `api/_lib/player.js`); hidden / banned /
   opted-out / blocked-you → `limited` (the name + the emblem). Never stats, the best game, matches, wins. 120 a uid / 10 min; cached 30 s.

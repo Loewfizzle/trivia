@@ -602,6 +602,11 @@ note "Ask before touching the live site").
 processes (Windows). Quiet → carry on. BUSY (the average over the limit) → send Ben a push "Pause Grok — the full test run is next" and wait
 for his go. An idle window (Grok open, doing nothing) doesn't count — it's the load that matters. A failure that only happened on a busy PC is a
 load problem, not a flake to patch.
+- **THE ONE-RUN LOCK** (THE TWO MORE GIFTS PASS, Dec 12 — `tests/integration/kit/run-lock.mjs`, `tests/run-lock.test.mjs`): `e2e-harbor.mjs` takes a
+  machine-wide lock (`<tmp>/ns-e2e-harbor.lock`, its pid) before any group runs; a second harbor run on the same machine WAITS for it ("THE ONE-RUN
+  LOCK: another harbor run (pid n) …"), its own shards inherit it, a dead holder's lock is taken over. Why: weakstart's absolute reveal at 4×
+  read 8,768 ms once with another session's work on the Beelink — six quiet runs 6.06 – 6.30 s, beside a second harbor run 7.03 s, beside 14
+  busy threads 6.67 s (docs/harbor/passes/two-more-gifts.md "GROUP 0").
 
 ## LOBBY 2.0 A — the room in the city in the tests
 - The harness (`kit/harness.mjs`), smoke, conn + presence wait for `.lobby-screen, .title-screen.is-room` (a City 2.0 room is the title in room

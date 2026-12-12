@@ -152,7 +152,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - NO BLACK TILES: a card drawn in code = a baked still (`js/vault/stills.js` + `node scripts/build-card-stills.mjs`); a SLIM card at ANY height = its 64-pt layout scaled, its still picked by ASPECT (`fx/renderer.js#slotScale`) → docs/vault.md.
 - THE INVISIBLE SWAP (THE CARD + TAP FIX): a still IS the first live frame, the motion at its own pace, never a blend (`card-swap.mjs` + `strip-match.mjs`) → docs/vault.md.
 - THE SLIM-CARD LAYER (CITY PART 2): a CSS-art card whose effect ADDS a layer = stills kind `l` (the layer baked transparent over its picture until the effect paints) → docs/vault.md.
-- THE GIFT CARDS: 1-of-1, given ONLY by the owner's `/admin → GIFTS`; the DEV cards the owner's only (`js/core/dev-cards.js`); a MEMBER Nº is server-only.
+- THE GIFT CARDS: 1-of-1, given ONLY by the owner's `/admin → GIFTS` — OFFERED, never equipped (EQUIP IT / KEEP MY CARD); the DEV cards the owner's only; a MEMBER Nº is server-written, on EVERY full card above MEMBER SINCE → docs/vault.md.
 - A pass that edits a lab item's art bumps `js/vault/catalog.js#LAB_V` + writes its line in `api/_lib/lab-text.js#LAB_CHANGES`.
 - An unknown path gets THE WRONG DOOR (`404.html` — keep vercel.json free of rewrites).
 - THE DAY PAINT · THE PAGE'S CLOCK · NEVER A GAME TWICE AS A SIGN · THE LED BILLBOARD EXCEPTION · THE BOOT HEADERS → docs/harbor.md (moved Dec 9).
@@ -265,7 +265,7 @@ the rules file + its cases → the E2E → three sizes, three refine passes.
 ## Testing (the short version; every suite + flag: `docs/testing.md` (moved))
 - **YOUR OWN SERVERS:** every pass starts its OWN fresh emulators + `scripts/serve.mjs --emu` (a leftover stopped first) and STOPS every server
   it started as its LAST step (the summary says so).
-- **NO SILENT WAITS (Dec 9):** every long run gets its own timeout + its own log file (never piped into `head`), never behind a wrapper that waits on a background server; stop every server you start before the next suite; 30 min past its expected time → stop it by PID, name it, move on.
+- **NO SILENT WAITS (Dec 9):** every long run gets its own timeout + its own log file (never piped into `head`), never behind a wrapper that waits on a background server; stop every server you start before the next suite; 30 min past its expected time → stop it by PID, name it, move on. THE ONE-RUN LOCK: one harbor run per machine (`kit/run-lock.mjs`).
 - **THE BUILD MACHINE IS THE MINI PC** (Beelink SER8, 32 GB, Java): before EVERY final push run LOCALLY the unit suite, the rules + `/api` tests
   (when touched), the smoke test, the game's own E2E AND the harbor GROUPS the pass touches, with nothing else busy.
 - **THE LOCAL TESTING RULE (Ben, Nov 14 — while the repo is PUBLIC):** the FULL `e2e-harbor` suite runs in the CLOUD on the tagged push, NOT

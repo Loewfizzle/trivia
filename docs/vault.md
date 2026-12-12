@@ -1098,3 +1098,20 @@ The leftovers after THE TWO GIFTS PASS were three causes, not one:
   frame | 0.3 s on): Downloads/NEON/stall-fix/review/sheet-h46-w402.png · -h72-w402 · -h46-w1440 · -h72-w1440.
 - Seen on the way, not a card's: the strip's NAME rasterizes a half pixel differently once the canvas arrives (Chrome lifts the text over the
   composited canvas into its own layer, snapped to whole device pixels — the name sits at y 21.25 at 46 pt); ≈ 1 of a strip's mean, under every limit.
+
+## THE TWO MORE GIFTS PASS (Dec 12 2026 — docs/harbor/passes/two-more-gifts.md) — CLEVER GIRL + MISSING TIME · A GIFT IS OFFERED · MEMBER Nº FIRST
+- **Two more 1-of-1 gifts for BILL** (the names server-side; the code says "the rainy-fence card" / "the staring-visitor card"): their pictures +
+  pieces from `scripts/build-two-more-gifts-art.py`, their motion as gift-engine layers (`js/fx/gift.js` — rain · storm · eye · breath · spark ·
+  plate `crackle` · veins · galaxy · pull · aura · stare), their timelines PURE (`js/fx/gift-paths.js#strikeOf / flashAt / glintAt / sparkAt /
+  stareAt / pullAt` — `tests/two-more-gifts.test.mjs`). The layers after `storm` read F.flash / F.glint; every layer of the stare card reads F.stare.
+- **A LIGHT PLATE IS ALWAYS LIGHT WITH ALPHA** (never opaque on black): the effect canvas is transparent over the card's picture and the GL
+  painter's 'lighter' (ONE + ONE) adds ALPHA too — an opaque plate hides the picture under it. Save the alpha lossy (`alpha_quality`) when it is big.
+- **A CLIP that isn't convex = several convex subpaths** (`gift.js#sector`): the GL painter's stencil fills each subpath as a convex fan.
+- **PAID POOPER's slim card v7:** no plate cap (THE TWO GIFTS PASS's `room` gone — `hero.js#ROOM` stays for a future card); DIMETIME's plate at
+  its full size; LAB_V 2.
+- **A GIFT IS OFFERED, NOT EQUIPPED** (the owner, Dec 12): `api/_lib/gifts.js#giftGive` grants (the item + the reveal) and never wears it; the
+  reveal (`profile/gift-reveal.js`) offers EQUIP IT (the one pink main — the vault's own `style` equip) → EQUIPPED ✓, or KEEP MY CARD (quiet).
+- **MEMBER Nº ON EVERY FULL CARD, ABOVE MEMBER SINCE** (the owner's mock, Dec 12): the rank → MEMBER Nº → MEMBER SINCE (`vault/full.js` + the plain
+  card `progress/card.js`); THE PLAYER PAGE's answer carries `mn` (assigned by `members.js#memberNo` when missing) and every opener passes `no`
+  (the page, the podium, the gift reveal, the owner's card, CUSTOMIZE, a room player's card). THE BOARD's ROWS + the friends lists' stranger
+  cards still never carry it (they are not full cards).

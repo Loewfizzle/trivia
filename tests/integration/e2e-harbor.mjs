@@ -23,6 +23,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { CI_JOBS, SERIAL, jobProblems, localShards } from './harbor-jobs.mjs';
 import { BROWSER, OUT, log, sleep, checks, errors, warnings, browser, GROUPS, runGroup } from './harbor-e2e/kit.mjs';
+import { takeRunLock } from './kit/run-lock.mjs';   // (THE TWO MORE GIFTS PASS: THE ONE-RUN LOCK — never two harbor runs at once on one machine)
 // every job's groups (each file registers its G()s on import; jobProblems below needs them all)
 import './harbor-e2e/audio.mjs';
 import './harbor-e2e/show.mjs';
@@ -48,6 +49,7 @@ const JOB = process.env.JOB || '';
 if (JOB && !CI_JOBS[JOB]) { console.error(`unknown JOB ${JOB} (the cloud jobs: ${Object.keys(CI_JOBS).join(', ')})`); process.exit(1); }
 const ONLY = JOB ? CI_JOBS[JOB] : (process.env.ONLY || '').split(',').map(x => x.trim()).filter(Boolean), TAG = process.env.SHARD_TAG || '';
 const SHARDS = Number(process.env.SHARDS || 4);
+await takeRunLock({ log });   // (a second harbor run on this machine waits for this one — its timing checks are never measured beside another)
 if (ONLY.length) { if (JOB) log(`JOB ${JOB}: ${ONLY.join(', ')}`); for (const g of ONLY) await runGroup(g); }
 else if (SHARDS > 1) {
   // (the laptop's parallel run: the independent groups spread over the shards by their measured times — harbor-jobs.mjs#localShards)
