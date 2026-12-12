@@ -49,7 +49,7 @@ const SUN = Object.freeze({ x: 0.97, z: -0.24, len: 0.7 });
 /** JAYWALK DAY SHADOWS (Dec 12) — THE SUN's SWEEP: its way on the ground (SUN, unit length) · the footprint's share of a put's blob size · its
  *  strength (× the put's own, at most SW_MAX) · the tip's fade · OVERCAST's: soft + barely stretched */
 const SUN_D = Object.freeze([0.971, -0.24]), SW_FP = 0.8, SW_A = 1, SW_MAX = 0.55, SW_TIP = 0.08;
-const SW_GREY = Object.freeze({ k: 0.3, a: 0.4, soft: [0.22, 0.1] });
+const SW_GREY = Object.freeze({ k: 0.3, a: 0.4, soft: [0.22, 0.1] }), NO_SWEEP = -1;
 /** THE FOG BANK's layers (back → front): [lanes behind the bank's edge, height, a puff's width + height, alpha, drift (cells / s), … */
 const FOG_LAYERS = Object.freeze([
   [-7.9, 2.95, 8.0, 5.0, 0.85, 0.05, 0xf6f9fb, 0xbccad8, 2.5],
@@ -211,7 +211,7 @@ export function createNight(host, o = {}) {
     if (!day) { put0(x, y, z, sx, 1, sz, ry, hex, k, a0, a1, rx, rz, a2, a3); return; }
     if (!REAL) {   // JAYWALK DAY SHADOWS — the CONTACT shadow (as ever) + THE SUN's SWEEP: the footprint (`sx` · `sz` — a turned piece's swapped) carried `sy` high along the sun
       const a = a1 == null ? 1 : a1;
-      if (swA > 0) { const turn = ry && Math.abs(Math.sin(ry)) > 0.7; put0(x, y - 0.003, z, (turn ? sz : sx) * SW_FP, sy === 1 ? 0.55 : sy, (turn ? sx : sz) * SW_FP, 0, hex, 1, 20, (a < SW_MAX ? a : SW_MAX) * swA); }
+      if (swA > 0 && hex >= 0) { const turn = ry && Math.abs(Math.sin(ry)) > 0.7; put0(x, y - 0.003, z, (turn ? sz : sx) * SW_FP, sy === 1 ? 0.55 : sy, (turn ? sx : sz) * SW_FP, 0, hex, 1, 20, (a < SW_MAX ? a : SW_MAX) * swA); }   // (hex −1 = NO_SWEEP: a log on the water keeps its contact shadow alone)
       put0(x + SUN.x * 0.05, y, z + SUN.z * 0.05, sx * 0.9, 1, sz * 0.9, ry, hex, k, a0, a * (VA ? 0.98 : 0.9), rx, rz, a2, a3);
       return;
     }
@@ -1091,7 +1091,7 @@ export function createNight(host, o = {}) {
               const by = bobOf(i, j) + LOG_FEET - LOG.top - wv * 0.07, rock = reduce ? 0 : Math.sin(clock / 880 + i * 1.3 + j * 2.1) * 0.04 + wv * 0.16;
               const n = Math.max(1, Math.min(4, Math.round(len))), tailX = L.dir > 0 ? left : left + len;
               LOGQ[n].put(cx, by, z, 1, 1, 1, 0, 0xffffff, dim * 1.12, 1, 1, rock);
-              K.shadow.put(cx, 0.047, z + 0.06, len * 1.06 + 0.25, 0.35, 1.25, 0, 0, 1, 0, 0.5 * Math.min(1, lt));
+              K.shadow.put(cx, 0.047, z + 0.06, len * 1.06 + 0.25, 0.35, 1.25, 0, NO_SWEEP, 1, 0, 0.5 * Math.min(1, lt));
               if (on) {
                 const lw = len + 0.1, ld = 0.92, asp = 7 + Math.min(9.9, lw / ld) / 10, rp = reduce ? 0.4 : (clock / 1700 + j * 0.37 + i * 0.21) % 1;
                 LF(cx, 0.045, z, len + 1.1, 1, 1.6, 0, 0xffa23a, 1, 0, 0.17 * dim);

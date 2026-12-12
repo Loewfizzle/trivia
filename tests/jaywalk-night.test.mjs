@@ -161,7 +161,7 @@ test('H2B\'s LOOK FIXES: the water reads as water, the kid always stands out, a 
   assert.ok(b1 >= 0.95 && g1 > r1 * 2 && g1 < b1, `the swells: a brighter blue (${base.slice(4).join(' ')})`);
   assert.match(water, /float t = uTime, flow = vState\.y, xf = x - flow \* t;/, 'the surface drifts WITH THE CURRENT (the lane\'s own flow)');
   assert.match(n, /if \(!car\) fxv = L\.dir \* L\.v \* 0\.06;/, '… the way its logs go, at their speed (cells a second)');
-  assert.match(n, /K\.shadow\.put\(cx, 0\.047, z \+ 0\.06, len \* 1\.06 \+ 0\.25, 0\.35, 1\.25, 0, 0, 1, 0, 0\.5 \* Math\.min\(1, lt\)\);/, 'a soft darker shadow under each log');
+  assert.match(n, /K\.shadow\.put\(cx, 0\.047, z \+ 0\.06, len \* 1\.06 \+ 0\.25, 0\.35, 1\.25, 0, NO_SWEEP, 1, 0, 0\.5 \* Math\.min\(1, lt\)\);/, 'a soft darker shadow under each log (DAY SHADOWS, Dec 12: its contact shadow alone — no sun sweep on the water)');
   assert.ok((water.match(/vnoise\(/g) || []).length >= 3, 'soft UNEVEN ripples: drifting generated noise — no texture file');
   assert.doesNotMatch(water.replace(/\/\/[^\n]*/g, ''), /float crest =|sin\(z \* 1[0-9]|float wob =|float streak =/, 'NO zigzags: no sine crests, no wobbling streaks');
   assert.match(water, /float rip = /, 'the ripple caps: thin white-ish contour lines'); assert.match(water, /float gl = step\(/, 'white specks carried by the current');

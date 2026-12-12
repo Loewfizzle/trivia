@@ -47,6 +47,7 @@ import map); the RULES are a pure engine that never knows about it.
 | TAP — QUICK TAPS COUNT · THE MASH TRIMMED · THE TAP FRAME · THE TAP METER | Nov 30 2026 | `docs/games/passes/jaywalk-tap.md` | no rules, proof or judge change: the view's TAP QUEUE ("THE CONTROLS" below), the next lane's number baked ahead, the sounds armed ahead, a live touch taken whole; the lab's TAP line (`&hud=1`) |
 | SEASONS 2 — THE FIXES · THE BOTTOM BAND · ONE CALENDAR · HALLOWEEN · SPRING · THE FOURTH OF JULY | Nov 30 2026 | `docs/games/passes/jaywalk-seasons2.md` | no rules change: the gold on the day's best try alone · a HELD run says YOUR SCORE IS BEING CHECKED · the match grace 9 s · sunrise to +12° · the TAP meter's refused hops · the lanes run to the screen's foot · Halloween by the city's own calendar, spring, Jul 4 ("SEASONS 2" below) |
 | ENDLESS — COURSE RULES v3 | Dec 2 2026 | `docs/games/passes/jaywalk-endless.md` | a RULES CHANGE (`jw/{match}/{uid}/cv` may be 3): no clock in a match or the daily — a run ends only at its own out · THE MOTHERSHIP a flyby (its card to everyone still in) · THE CEILING 30:00 · THE FAR LINE · "ENDLESS" below |
+| DAY SHADOWS — BAKED + FAKE | Dec 12 2026 | `docs/games/passes/jaywalk-shadows.md` | a VIEW only: the sun's depth pass GONE by day (the lab's `&shadow=real` keeps it for the A/B) — every day shadow = the contact shadow + THE SUN's SWEEP (each prop's silhouette profile measured once at load; the movers a soft patch) in the ONE shadow batch: "THE SHADOWS" below. No rules change |
 
 Art style: **SMOOTH STYLIZED 3D** (the owner, Nov 16 — rounded, glossy, toy-like; the target `Downloads\grok\jaywalk\concept\jaywalk-night-smooth.png`;
 this page's layout wins over the render's). The engine never cares. JAYWALK's flying hazards (THE BLACKBIRD, THE UFO, THE MOTHERSHIP) are REAL since H6A — "THE BIG MOMENTS", below.
@@ -675,6 +676,7 @@ Tier 2 may take **96** draw calls a frame (its sun-shadow pass); tiers 1 + 0 sta
 J2 / J4 / JT1 perf checks + the boom check read the table; `--va=perf` = DOWNTOWN's busy runway, 8 kids, every time of day + overcast + Nov 25 +
 Dec 24 heavy snow, tier 2 · 1 · 0: the worst draw-call frame over a whole lap + the MEDIAN fps / worst frames at 4× CPU (the pass log's table).
 ### THE DAY LOOK (`daylook.js#GRADE` · `night.js#lookGL` / `#sunPass` · `night-fx.js` the ground's `uVA` block; `&va=0` = the look before)
+- *(SUPERSEDED Dec 12 — "THE SHADOWS" below: no depth pass by day at any tier; the bullet stays for `&shadow=real`, the lab's A/B.)*
 - **CONTACT SHADOWS** every tier (the instanced blobs — `K.shadow.put`'s day wrap; a touch stronger). **THE SUN's SHADOWS on tier 2 only**:
   ONE depth pass (`sunPass` — `MeshDepthMaterial` RGBA-packed, 1024 × 2048 up the course, the casters on their own layer `SUN_LAYER` 5 — every
   lambert / standard kind; the kid + the rivals NOT: the depth pass knows nothing of their skinning, their contact shadows stay) from the sun's
@@ -2495,6 +2497,33 @@ band's hidden layer once decoded (`night.js#skyStage` — 0.001 opacity, never 0
 banner's REAL entrance warmed (`.is-warm-anim`, unseen; again once the fonts land) and a gate no longer forces a layout. The rig:
 `jaywalk-lab.mjs --docks[=reps:rate]` [--webkit] — the worst frame between lanes 40 and 60, fresh browsers: Chromium 4× CPU 33–50 ms at lanes
 49–50 → 17 ms; WebKit here is software GL (its own 53–62 ms median dominates: before = after).
+
+## DAY SHADOWS — BAKED + FAKE (Dec 12 — the owner: day felt less responsive than night on his iPhone 16 Pro; the pass log `docs/games/passes/jaywalk-shadows.md`; the decision `docs/games/plan.md`) — a VIEW only
+### THE SHADOWS (`night.js` `K.shadow.put`'s day wrap · `#shadowLook` · `SHP` / `shSlot` · `night-fx.js` GLOW shape 20 + `#shadowProfile`)
+- **NO SHADOW PASS BY DAY** (any tier): the sun's depth pass, its 1024 × 2048 target + its warm-up are made only with the LAB's `&shadow=real` (the
+  old look, for the owner's A/B — the meter's line `SHADOW REAL` / `SHADOW BAKED`). Night is untouched (its blobs as ever).
+- **EVERY DAY SHADOW = ONE `K.shadow.put`** (unchanged call sites; the frame's ONE shadow batch — no draw call of its own): the CONTACT shadow (as
+  before) + **THE SUN's SWEEP** (shape 20): the put's footprint (`sx` · `sz`, × `SW_FP` 0.8 — the old blob sizes are bigger than the thing) carried
+  its HEIGHT (`sy` — `1` = the old "no height": 0.55) along the sun. The vertex shader lays the quad from the instance (footprint + height) and
+  the look's uniforms; the fragment = a soft rounded-box distance to the shape: a BAND (the profile's width at the height that lands there) + 4
+  discs (a wide crown at a short sun). The `hex` argument (ignored by the shadow colour) = the PROFILE SLOT; `NO_SWEEP` (−1) = contact only
+  (the logs on the water).
+- **THE PROFILES — "BAKED ONCE AT LOAD"**: `kind()` measures each static prop kind's model ONCE when the kind is made (`prof` — default: a cast kind
+  without an aux attribute; the trains, logs + posts none): 8 widths up its height (the farthest vertex from its footprint's middle, per axis,
+  0 … 1; an empty eighth takes its neighbours' line) + round / boxy (a vertex out in the footprint's corner = a box). 40 uniform slots, freed with
+  their kind (`unkindQ`); full → slot 0. Each kind also carries `hy` (its model's height) — a call site passes `hy × its y scale`; a tree drawer
+  (`seasonal.js#tree`, `halloween.js#bare`, `props.js#tree`) and the planter swap (`seasonal.js#planter`) ANSWER WITH THE KIND they drew (`th` =
+  its height per unit of the tree's scale), never `true`.
+- **THE MOVERS** (cars, trucks, vans, buses, the variety vehicles, trains, the kid, the rivals, the Blackbird's own day shadow as before): slot 0 —
+  a soft box with round corners, the vehicle's footprint carried its height: it hugs the car, sized to its length.
+- **THE SUN** (`shadowLook`, with the look — never a frame's work, never per lane): the way `SUN_D` (= `SUN`), the stretch per unit of height =
+  cot(the look's elevation, 14° … 68° — the old depth pass's own: noon 0.78 · sunrise 3.1 · golden 3.5 · sunset 4.0), the softness (`uSoft`:
+  softer as it stretches + along the shadow), the strength (`swA` 0.45 + 0.55 × the look's `sun`; a put's own alpha capped at `SW_MAX` 0.55),
+  the tip a touch lighter (`SW_TIP`). **OVERCAST** (`SW_GREY`): soft, barely stretched (0.3), strength 0.4.
+- **THE COST** (the pass log's tables, Chromium 4× tier 2): draw calls 47 → 30 on the same frame; the frame's JS −0.4 – 0.5 ms; BIG 1 → 0;
+  the GPU the same within noise on a desktop GPU. Never add per-instance work to `put` (the frame's most-called wrapper): measure first.
+- **THE CHECKS**: `jaywalk-lab.mjs --shadows[=shots[:name+name]|night]` (kit/jaywalk-shadows.mjs — before / after sheets, the night A/B against a
+  worktree on :5174) · `jaywalk-tapframe.mjs` `TF_TIER=2 TF_GPU=1` (`TF_Q='&shadow=real'` = before) · `kit/jaywalk-va.mjs` reads `tod().sweep`.
 
 ## THE RULES FROM CLAUDE.md (moved Nov 18)
 DAILY A made room in CLAUDE.md (its 40 KB cap) for DAILY BEST's line: these two lines moved here VERBATIM; CLAUDE.md keeps a short pointer each.

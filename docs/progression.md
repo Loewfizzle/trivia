@@ -845,6 +845,12 @@ ONE pure rule per ticket — `js/daily/today-logic.js#ticketState(today, row, { 
   foot + the night card ≥ 4.5 : 1; the CSS + the painters wired) · `share-same.html` (each section's name row nearest ITS ticket's name ink;
   the ≤ 4 copy `_old/share-today-dailyb.js` RE-TAKEN ON PURPOSE with the ink — everything else pixel-identical). Shots:
   Downloads\NEON\ticket-name\.
+- **THE LAST TWO (Dec 12 — the owner, via the dailies chat; docs/games/passes/jaywalk-shadows.md GROUP 4):** THE BIG FIVE's names by day = the
+  sections' darkened name ink (`nameInkOf(key, look, 'share')` — THE PASSWORD 2.1 → 4.6 : 1, COAST CLEAR 2.2 → 4.6, FREEFALL 2.3 → 4.7, HIGH RISE
+  2.8 → 4.6); night unchanged. A daily's OWN card (one daily on SHARE TODAY, the game's own SHARE, the pop-up's picture — every `renderShare`): the
+  name in its ticket's ink by the same rule (night bright, day darkened as far as ITS sky needs — `NAME_GROUND.own` `#8ec6ff` for THE PASSWORD's +
+  COAST CLEAR's deeper sky top); the result stays in the card's art + big line. Tests: `daily-fix` "THE TICKET NAMES' LAST TWO"; share-same's
+  `_old/pw-share.js` · `cc-share.js` · `jw-daily-share-dailyb.js` RE-TAKEN ON PURPOSE.
 
 ## THE RULES FROM CLAUDE.md (moved Nov 13)
 
