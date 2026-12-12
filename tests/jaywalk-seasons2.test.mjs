@@ -150,7 +150,7 @@ test('HALLOWEEN\'s PLACEMENT is the course\'s seed + the lane alone: the same on
   const src = strip(read('js/games/jaywalk/halloween.js') + read('js/games/jaywalk/halloween-plan.js'));
   assert.doesNotMatch(src, /Math\.random|Date\.now|run\.\w+\s*=[^=]|course\.\w+\s*=[^=]/);
   assert.match(src, /if \(!G \|\| q\.edge \|\| q\.big \|\| q\.c < 0 \|\| q\.c >= COLS\) return false;/, 'a gravestone stands ONLY where a play cell\'s static prop stood — the same place');
-  assert.match(src, /KM\[n === 0 \? 'h-a' : n === 1 \? 'h-b' : 'h-c'\]\.put\(x, 0, zz,/);
+  assert.match(src, /const gk = KM\[n === 0 \? 'h-a' : n === 1 \? 'h-b' : 'h-c'\];\s*gk\.put\(x, 0, zz,/);   // (DAY SHADOWS: the kind named first — its shadow's profile)
   assert.match(strip(read('js/games/jaywalk/night.js')), /if \(SE && SE\.stone\(q, x, zz, i, dim, lt\)\) continue;/);
   assert.doesNotMatch(src, /PointLight|SpotLight|DirectionalLight/, 'no light object: emissive + the glow billboards');
 });

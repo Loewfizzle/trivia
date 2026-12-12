@@ -76,10 +76,10 @@ export function createProps(A) {
   const leafMat = A.lambert(true), plainMat = A.lambert(false), PK = {}, BOX = {};
   let kindList = null;   // (SMOOTH 2: the scene asks for the list twice a frame — one array until a kind comes or goes)
   const G = buildPieces();
-  for (const [id, g] of Object.entries(G)) { const b = g.boundingBox; BOX[id] = b.max.y; PK[id] = A.kind(g, id === 'c-shrub' ? leafMat : plainMat, id === 'c-shrub' ? 40 : 16, { cast: id === 'c-shrub' }); }
+  for (const [id, g] of Object.entries(G)) { const b = g.boundingBox; BOX[id] = b.max.y; PK[id] = A.kind(g, id === 'c-shrub' ? leafMat : plainMat, id === 'c-shrub' ? 40 : 16, { cast: id === 'c-shrub', prof: true }); if (id === 'c-shrub') PK[id].th = TREES.shrub.h / 0.87 * PK[id].hy; }
   const L = createVariety({
     parseGlb: A.parseGlb, parseSteps: A.parseSteps, ids: propIds, url: urlOf, known: new Set(),
-    add(id, g) { const tree = id[0] === 't', leaf = tree && TREES[id.slice(2)].leaf; PK[id] = A.kind(g, leaf ? leafMat : plainMat, tree ? 60 : 20, { cast: tree }); kindList = null; },
+    add(id, g) { const tree = id[0] === 't', leaf = tree && TREES[id.slice(2)].leaf; PK[id] = A.kind(g, leaf ? leafMat : plainMat, tree ? 60 : 20, { cast: tree, prof: true }); if (tree) PK[id].th = TREES[id.slice(2)].h / 0.87 * PK[id].hy; kindList = null; },
     drop(id) { const q = PK[id]; if (q) { delete PK[id]; kindList = null; A.unkind(q); } },
   });
   return {
@@ -93,7 +93,7 @@ export function createProps(A) {
       if (!q) return false;
       const k = s / 0.87, hh = TREES[tk].h * k, ww = TREES[tk].xz * k;
       q.put(x, 0, zz, ww, hh, ww, ry, 0xffffff, dim);
-      return true;
+      return q;   // (DAY SHADOWS: the kind drawn — its shadow's profile; `th` its height per unit of scale)
     },
     /** an edge piece (drawn smaller + dimmer than a lane prop: the scene's edge dim) — a file not in yet: nothing (it is decoration) */
     deco(q, x, zz, dim, lt) {
@@ -101,7 +101,7 @@ export function createProps(A) {
       if (!P || !m) return;
       const hh = P.h * (0.92 + q.s * 0.16), ry = P.ry * (q.side || 1) + q.ry, sw = P.sway && !A.reduce ? Math.sin(A.clock() * 0.0016 + q.s * 9) * 0.12 : 0;
       m.put(x, 0, zz, hh, hh, hh, ry, 0xffffff, dim * 1.1, 1, 1, 0, sw);
-      A.K.shadow.put(x, 0.03, zz + 0.05, P.sh[0] * hh / P.h, 1, P.sh[1] * hh / P.h, ry, 0, 1, 0, 0.36 * lt);
+      A.K.shadow.put(x, 0.03, zz + 0.05, P.sh[0] * hh / P.h, hh * m.hy, P.sh[1] * hh / P.h, ry, m.shp, 1, 0, 0.36 * lt);
     },
     /** every kind of its own (the scene resets + uploads them each frame, warms them with the rest) */
     kinds: () => kindList || (kindList = Object.values(PK)),

@@ -200,12 +200,12 @@ export function drawBig(q, x0, z, c) {
     const x = x0 + out * 0.62, a = CONTAINER_HEX[Math.floor(q.s * 6) % 6], b = CONTAINER_HEX[Math.floor(q.r * 6) % 6];
     A.container.put(x, 0, z, 0.8, 0.8, 0.86, 0, a, dim * 1.1);
     if (q.r < 0.55) A.container.put(x + (q.s - 0.5) * 0.3, 0.75, z, 0.8, 0.8, 0.86, 0, b, dim * 1.1);
-    K.shadow.put(x, 0.03, z + 0.08, 2.2, 1, 1.0, 0, 0, 1, 0, 0.5 * lt);
+    K.shadow.put(x, 0.03, z + 0.08, 2.2, (q.r < 0.55 ? 0.75 : 0) + A.container.hy * 0.8, 1.0, 0, A.container.shp, 1, 0, 0.5 * lt);   // (DAY SHADOWS: its height + its profile slot)
     return;
   }
   if (q.k === 'stall') {
     A.stall.put(x0 + out * 0.42, 0, z, 0.9, 0.9, 0.86, 0, 0xffffff, dim * 1.15);
-    K.shadow.put(x0 + out * 0.42, 0.03, z + 0.08, 1.7, 1, 0.9, 0, 0, 1, 0, 0.45 * lt);
+    K.shadow.put(x0 + out * 0.42, 0.03, z + 0.08, 1.7, A.stall.hy * 0.9, 0.9, 0, A.stall.shp, 1, 0, 0.45 * lt);
     if (on) { K.bill.put(x0 + out * 0.42, 0.62, z + 0.3, 0.26, 0.26, 1, 0, 0xffe6b0, 1, 5, 0.9 * lt * 0.6); K.flat.put(x0 + out * 0.2, 0.04, z + 0.2, 2.6, 1, 1.6, 0, 0xffd9a0, 1, 0, 0.28 * lt); }
     return;
   }
@@ -213,7 +213,7 @@ export function drawBig(q, x0, z, c) {
   const shop = q.k === 'shop', tall = shop ? 0.6 + q.r * 0.24 : 0.74 + q.r * 0.3, x = x0 + out * 0.68, hx = HOUSE_HEX[Math.floor(q.s * 6) % 6], sg = SIGN_HEX[Math.floor(q.r * 6) % 6];
   if (shop && c.SH && c.SH(q, x, z, dim, lt, on, c.day, sg)) return;
   A.house.put(x, 0, z, 1, tall, 0.9, face, hx, dim * (shop ? 0.9 : 1.1));
-  K.shadow.put(x, 0.03, z + 0.1, 2.1, 1, 1.1, 0, 0, 1, 0, 0.5 * lt);
+  K.shadow.put(x, 0.03, z + 0.1, 2.1, A.house.hy * tall, 1.1, 0, A.house.shp, 1, 0, 0.5 * lt);
   if (c.day) {
     for (const dx of [-0.5, 0.05, 0.6]) K.bill.put(x + dx * 0.9, 1.42 * tall, z + 0.47, 0.2, 0.24, 1, 0, 0x2c4468, 1, 4, 0.85);
     if (shop) { K.bill.put(x, 2.0 * tall + 0.16, z + 0.3, 1.3, 0.3, 1, 0, 0xfbf6ea, 1, 4, 1); K.bill.put(x, 2.0 * tall + 0.16, z + 0.3, 1.1, 0.16, 1, 0, sg, 1, 4, 1); }
@@ -254,21 +254,21 @@ export function drawSig(P, c) {
     const B = BOX.lighthouse, sc = B ? 3.9 / B.h : 0.3, x = x0 + s * (P.hero ? 0.1 : 0.66);
     for (const [dx, dz, r] of [[0.75, 0.2, 1.25], [-0.5, 0.36, 0.8], [0.2, -0.38, 0.9], [1.5, -0.1, 1.5]]) { if (P.hero && dx < 0) continue; A.rock.put(x + s * dx, -0.04, z + dz, r, r, r, dx * 5, 0xffffff, hot(1)); }
     if (KM.lighthouse) KM.lighthouse.put(x, 0.1, z, sc, sc, sc, 0, 0xffffff, hot(1.7));
-    K.shadow.put(x, 0.03, z + 0.1, 2.4, 1, 1.5, 0, 0, 1, 0, 0.5 * lt);
+    K.shadow.put(x, 0.03, z + 0.1, 2.4, KM.lighthouse ? 3.9 : 1, 1.5, 0, KM.lighthouse ? KM.lighthouse.shp : 0, 1, 0, 0.5 * lt);
     return { beam: [x, 0.1 + 3.9 * 0.86, z] };
   }
   if (P.what === 'tower') {
     const x = x0 + s * 0.3;
     A.tower.put(x, 0, z, 0.8, 0.8, 0.8, 0.4, 0xffffff, hot(1.5));
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; lamp(x + Math.cos(a) * 0.62, 2.28, z + Math.sin(a) * 0.62, 0x9fffd0, 0.2, 0.8); }
-    lamp(x + 0.16, 3.4, z, 0xff3030, 0.3); K.shadow.put(x, 0.03, z + 0.1, 1.3, 1, 1.0, 0, 0, 1, 0, 0.5 * lt);
+    lamp(x + 0.16, 3.4, z, 0xff3030, 0.3); K.shadow.put(x, 0.03, z + 0.1, 1.3, A.tower.hy * 0.8, 1.0, 0, A.tower.shp, 1, 0, 0.5 * lt);
     if (on) K.flat.put(x, 0.04, z, 3.0, 1, 2.4, 0, 0xfff0d8, 1, 0, 0.2 * lt);
     return null;
   }
   if (P.what === 'hangar') {
     const x = x0 + s * 0.55;
     A.hangar.put(x, 0, z, 1, 1, 1, 0, 0xffffff, hot(1.25));
-    K.shadow.put(x, 0.03, z + 0.12, 2.3, 1, 1.2, 0, 0, 1, 0, 0.5 * lt);
+    K.shadow.put(x, 0.03, z + 0.12, 2.3, A.hangar.hy, 1.2, 0, A.hangar.shp, 1, 0, 0.5 * lt);
     lamp(x - 0.8, 0.3, z + 0.5, 0xffc060, 0.2); lamp(x + 0.8, 0.3, z + 0.5, 0xffc060, 0.2);
     if (on) K.flat.put(x, 0.04, z + 0.6, 2.2, 1, 1.2, 0, 0xffd27a, 1, 0, 0.34 * lt);
     return null;
@@ -277,7 +277,7 @@ export function drawSig(P, c) {
     // a market stall under THE NEON FISH (the scene's sign plane — light only: it covers nothing)
     const x = x0 + s * (P.hero ? 0.25 : 0.42);
     A.stall.put(x, 0, z, 0.9, 0.9, 0.86, 0, 0xffffff, hot(1.15));
-    K.shadow.put(x, 0.03, z + 0.08, 1.7, 1, 0.9, 0, 0, 1, 0, 0.45 * lt);
+    K.shadow.put(x, 0.03, z + 0.08, 1.7, A.stall.hy * 0.9, 0.9, 0, A.stall.shp, 1, 0, 0.45 * lt);
     if (on) K.flat.put(x - s * 0.2, 0.04, z + 0.2, 2.8, 1, 1.8, 0, 0xff8a5a, 1, 0, 0.3 * lt);
     return { sign: [x, 1.75, z] };
   }
@@ -285,7 +285,7 @@ export function drawSig(P, c) {
     // (H5B — THE RAIL YARD's gate: freight containers stacked three high, a signal lamp on their corner)
     const x = x0 + s * 0.45, n = Math.floor(h(P.y0, 61 + s) * 6);
     for (let k = 0; k < 3; k++) A.container.put(x + (k === 1 ? s * 0.12 : 0), k * 0.75, z, 0.8, 0.8, 0.86, 0, CONTAINER_HEX[(n + k * 2) % 6], hot(1.1));
-    K.shadow.put(x, 0.03, z + 0.08, 2.2, 1, 1.0, 0, 0, 1, 0, 0.5 * lt);
+    K.shadow.put(x, 0.03, z + 0.08, 2.2, 1.5 + A.container.hy * 0.8, 1.0, 0, A.container.shp, 1, 0, 0.5 * lt);
     lamp(x - s * 0.9, 2.4, z + 0.3, 0x40ff80, 0.26);
     return null;
   }
@@ -293,7 +293,7 @@ export function drawSig(P, c) {
     // (H5B — DOWNTOWN's gate: a TOWER BLOCK, three storeys of lit windows + its sign · THE CANAL's: a tall canal house)
     const tall = P.what === 'block' ? 1.9 : 1.25, x = x0 + s * 0.47, hx = HOUSE_HEX[Math.floor(h(P.y0, 63 + s) * 6) % 6], sg = SIGN_HEX[Math.floor(h(P.y0, 65 + s) * 6) % 6];
     A.house.put(x, 0, z, 1, tall, 0.9, s < 0 ? 0 : Math.PI, P.what === 'block' ? 0xc8d2e6 : hx, hot(P.what === 'block' ? 0.95 : 1.1));
-    K.shadow.put(x, 0.03, z + 0.1, 2.1, 1, 1.1, 0, 0, 1, 0, 0.5 * lt);
+    K.shadow.put(x, 0.03, z + 0.1, 2.1, A.house.hy * tall, 1.1, 0, A.house.shp, 1, 0, 0.5 * lt);
     for (let r = 0; r < (P.what === 'block' ? 3 : 2); r++) for (const dx of [-0.5, 0.05, 0.6]) {
       if (c.day) K.bill.put(x + dx * 0.9, (0.9 + r * 0.85) * tall * 0.62 + 0.5, z + 0.47, 0.2, 0.26, 1, 0, 0x2c4468, 1, 4, 0.85);
       else if (on) K.bill.put(x + dx * 0.9, (0.9 + r * 0.85) * tall * 0.62 + 0.5, z + 0.47, 0.2, 0.26, 1, 0, (r + dx * 3 + 9) % 2 < 1.3 ? 0xffe6a8 : 0x7fe6ff, 1, 4, 0.8 * lt);

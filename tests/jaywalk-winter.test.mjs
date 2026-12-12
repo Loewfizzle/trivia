@@ -70,8 +70,9 @@ test('THE SWAPS: winter only changes WHICH model stands where decorOf / the cour
   assert.match(p, /KM\['w-xmas'\]\.put\(x, 0, zz, ws, ws, ws, ry,/, 'the Christmas tree stands where the tree stood');
   assert.match(p, /KM\['w-pine'\]\.put\(x, 0, zz, ws, ws, ws, q\.ry \* 3,/, 'the snow pine where the tree stood');
   assert.match(p, /if \(wk\) \{ const ws = [^}]+; KM\[wk\]\.put\(x, 0, zz, ws, ws, ws,/, 'the snowman where the planter stood');
-  assert.match(n, /if \(!SE \|\| !SE\.tree\(x, zz, s, q, i, dim, on, lt, q\.tk \|\| ''\)\) \{ if \(!q\.tk \|\| !PR \|\| !PR\.tree\(q\.tk, x, zz, s, q\.ry \* 3, dim\)\) K\.trees\.put\(x, 0, zz,/, 'without the season: the area tree model (VARIETY B2 — props.js) or the round tree as before');
-  assert.match(n, /if \(!SE \|\| !SE\.planter\(x, zz, q, i, dim\)\) \{ const s = PROP_S\[q\.k\]; KM\[q\.k\]\.put\(x, 0, zz,/, '… and the planter');
+  // (DAY SHADOWS, Dec 12: each drawer answers with the KIND it drew — its shadow's profile — never a different place)
+  assert.match(n, /let tq = SE \? SE\.tree\(x, zz, s, q, i, dim, on, lt, q\.tk \|\| ''\) : null;[^\n]*\n\s*if \(!tq\) \{ tq = q\.tk && PR \? PR\.tree\(q\.tk, x, zz, s, q\.ry \* 3, dim\) : null; if \(!tq\) \{ K\.trees\.put\(x, 0, zz,/, 'without the season: the area tree model (VARIETY B2 — props.js) or the round tree as before');
+  assert.match(n, /let pq = SE \? SE\.planter\(x, zz, q, i, dim\) : null, ph = 0;\s*if \(!pq\) \{ const s = PROP_S\[q\.k\]; pq = KM\[q\.k\]; pq\.put\(x, 0, zz,/, '… and the planter');
   // winter REPLACES (one or the other — never a model added on top) and the decor plan itself never reads the season
   const dec = n.slice(n.indexOf('function decorOf('), n.indexOf('const PROP_S'));
   assert.doesNotMatch(dec, /\bSZ\b|\bWIN\b|\bSE\b|\bSP\b|[Ss]eason|[Ww]inter/, 'decorOf (what stands where) knows no season');

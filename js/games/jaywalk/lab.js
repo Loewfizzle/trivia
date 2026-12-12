@@ -28,6 +28,8 @@ const app = document.getElementById('app');
 const Q = new URLSearchParams(location.search);
 /** SMOOTH — `&smooth=0`: this pass's changes OFF (the stutter rule, the sun-shadow savings, the loading budget): the owner's A/B on the meter */
 const SMOOTH = Q.get('smooth') !== '0';
+/** JAYWALK DAY SHADOWS (Dec 12) — `&shadow=real`: the OLD sun pass (a depth pass, tier 2) for the owner's A/B; none = the baked + fake shadows */
+const SHADOW = Q.get('shadow') === 'real' ? 'real' : 'baked';
 /** SMOOTH 3 — `&blend=old`: the old sky-tint rule back (on every day look, at opacity 0 at noon, the whole stage its blend group): the owner's A/B on the meter.
  *  Put BEFORE the game's css, so the tints' own opacity + colour still win exactly as they did. */
 const BLEND_OLD = Q.get('blend') === 'old';
@@ -129,7 +131,7 @@ async function mount() {
   const arrive = createArrival(app.querySelector('.jw-stage'), AREA_LOOKS);   // (BEFORE THE FLIP — THE ARRIVAL BANNER: the game's own, arrival.js)
   const pin = /^[012]$/.test(Q.get('tier') || '') ? Number(Q.get('tier')) : null;   // (`?tier=0|1|2` pins a quality tier — the pass's measure)
   let view;
-  try { view = GRAY ? createGraybox(play, { kidColor, zoom, angle }) : createNight(play, { kidColor, zoom, angle, tier: pin == null ? 2 : pin, look, rwNight: Q.get('rwnight') === 'new', va: VA_Q, smooth: SMOOTH }); }   // (J2 FIX — `&rwnight=new`: THE NIGHT COMPARE, the lab only)
+  try { view = GRAY ? createGraybox(play, { kidColor, zoom, angle }) : createNight(play, { kidColor, zoom, angle, tier: pin == null ? 2 : pin, look, rwNight: Q.get('rwnight') === 'new', va: VA_Q, smooth: SMOOTH, shadow: SHADOW }); }   // (J2 FIX — `&rwnight=new`: THE NIGHT COMPARE, the lab only)
   catch { app.querySelector('.jw-stage').append(h('p.jw-nogl', 'This browser can’t draw the game here (it has no WebGL).')); return; }   // (the page still loaded: its stage is up)
   markCamera(); setLook(look);
   // J4 — THE SEASON: the pack fetched now (in season / a forced date); the run waiting for its first touch takes it the moment it lands
@@ -153,7 +155,7 @@ async function mount() {
   const tiers = createTiers({ apply: t => { if (view.setTier) view.setTier(t); if (tierPath.length < 40) tierPath.push(t); }, initial: pin == null ? 2 : pin, stutter: SMOOTH, quiet: QUIET_TIERS ? () => !started || isOver(run) : null });
   // SMOOTH — THE FRAME METER (`&hud=1`, lab-hud.js — lazy, this page only)
   let meter = null;
-  if (Q.get('hud') === '1' && !GRAY) lazyImport(import('./lab-hud.js'), './lab-hud.js').then(M => { meter = M.createFrameMeter(app.querySelector('.jw-stage'), () => { const i = view.info(), v = i.variety || {}, p = i.props || {}; return { tier: i.tier, dpr: i.dpr, sun: !!(i.sunMap && i.sunF > 0.004), loading: !!(v.loading || v.queued || v.staged || v.drops || p.loading || p.queued || p.staged || p.drops), changes: tierPath.length - 1, smooth: SMOOTH, blendOld: BLEND_OLD, eaten: queue.eaten() }; }); lab.meter = meter; }).catch(() => { /* a look tool */ });
+  if (Q.get('hud') === '1' && !GRAY) lazyImport(import('./lab-hud.js'), './lab-hud.js').then(M => { meter = M.createFrameMeter(app.querySelector('.jw-stage'), () => { const i = view.info(), v = i.variety || {}, p = i.props || {}; return { tier: i.tier, dpr: i.dpr, sun: !!(i.sunMap && i.sunF > 0.004), shadow: i.shadow, day: i.look === 'day', loading: !!(v.loading || v.queued || v.staged || v.drops || p.loading || p.queued || p.staged || p.drops), changes: tierPath.length - 1, smooth: SMOOTH, blendOld: BLEND_OLD, eaten: queue.eaten() }; }); lab.meter = meter; }).catch(() => { /* a look tool */ });
 
   // ---- the run: the pure engine, stepped at 60 ticks a second from the frame clock (the RULES never read it)
   let mode = MODE_IDS.includes(Q.get('mode')) ? Q.get('mode') : 'solo', seed, course, run, log, acc = 0, last = 0, overAt = 0, shown = false, bot = null, markUntil = 0;

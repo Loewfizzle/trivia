@@ -5,7 +5,7 @@ import { FP, COLS, HOP_TICKS, areaIndex, STRETCH, rulesOf, shipTick } from './tu
 import { moverLeft, pulseAt, pulseLeft, logUnder, ufoX, ufoY, mod, area, gateName } from './course.js';
 import { loadKenney, loadKid, KID, SCENE_MODELS, buildTree, buildTuft, buildLog, LOG, buildTruck, TRUCK, buildBarricade, build, parseGlb, parseGlbSteps } from './models.js';
 import { seasonWindow } from './season-gate.js';
-import { FOG_HEX, DAY_FOG_HEX, KIND, rgb, createGround, glowMaterial, paintMaterial, neonEnv, dayEnv, createBloom, fogUp, FOG_UP, OCC_LAYER, DAY_ROLL } from './night-fx.js';
+import { FOG_HEX, DAY_FOG_HEX, KIND, rgb, createGround, glowMaterial, paintMaterial, neonEnv, dayEnv, createBloom, fogUp, FOG_UP, OCC_LAYER, DAY_ROLL, SHADOW_SLOTS, shadowProfile } from './night-fx.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { skyPlan, skyHeld, skyRoom, skyShift, skyOff, SKY_FADE_MS, SKY_LOOK_MS, SKY_BAND, SKY_ASPECT, SKY_LIGHTS, SKY_NEON } from './skyline.js';
 import { CAM, createCamera } from './camera.js';
@@ -46,6 +46,10 @@ const SKY_DIR = new URL('../../../assets/jaywalk/', import.meta.url);
 const DRUM_HEX = [0xd8402c, 0xee8a1e, 0xf2c21c];
 /** THE SUN: a day shadow's direction on the ground (x, z) + its length per unit of height */
 const SUN = Object.freeze({ x: 0.97, z: -0.24, len: 0.7 });
+/** JAYWALK DAY SHADOWS (Dec 12) — THE SUN's SWEEP: its way on the ground (SUN, unit length) · the footprint's share of a put's blob size · its
+ *  strength (× the put's own, at most SW_MAX) · the tip's fade · OVERCAST's: soft + barely stretched */
+const SUN_D = Object.freeze([0.971, -0.24]), SW_FP = 0.8, SW_A = 1, SW_MAX = 0.55, SW_TIP = 0.08;
+const SW_GREY = Object.freeze({ k: 0.3, a: 0.4, soft: [0.22, 0.1] });
 /** THE FOG BANK's layers (back → front): [lanes behind the bank's edge, height, a puff's width + height, alpha, drift (cells / s), … */
 const FOG_LAYERS = Object.freeze([
   [-7.9, 2.95, 8.0, 5.0, 0.85, 0.05, 0xf6f9fb, 0xbccad8, 2.5],
@@ -74,6 +78,8 @@ export function createNight(host, o = {}) {
   const RWN = o.rwNight === true;
   setWinterTraffic(false);   // (B2: a new scene starts with no winter trucks — its run's season turns them on)
   const SMOOTH = o.smooth !== false;   // (SMOOTH — the lab's `&smooth=0` = this pass's savings off, for the owner's A/B)
+  /** JAYWALK DAY SHADOWS (Dec 12): by day the shadows are BAKED + FAKE — no sun pass; the lab's `&shadow=real` = the old depth pass (tier 2) for the A/B */
+  const REAL = o.shadow === 'real';
   const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
   const devDpr = Math.min(window.devicePixelRatio || 1, 3);
   const renderer = new THREE.WebGLRenderer({ antialias: devDpr < 2, powerPreference: 'high-performance' });
@@ -98,9 +104,19 @@ export function createNight(host, o = {}) {
 
   const P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), M = new THREE.Matrix4(), C = new THREE.Color(), C2 = new THREE.Color();
   const made = [], casters = [];
+  /** THE SHADOW PROFILES: each cast kind's silhouette measured ONCE from its model when the kind is made (night-fx.js#shadowProfile) into a
+   *  slot of the sweep's uniforms (slot 0 = a plain box — the movers' patch); a slot is freed with its kind. P0.x's SIGN = round (−) / boxy (+) */
+  const SHP = { prof: Array.from({ length: SHADOW_SLOTS * 2 }, () => new THREE.Vector4(1, 1, 1, 1)), free: Array.from({ length: SHADOW_SLOTS - 1 }, (_, i) => SHADOW_SLOTS - 1 - i), by: new Map() };
+  function shSlot(g) {
+    const pr = shadowProfile(g);
+    if (!pr || !SHP.free.length) return 0;
+    const sl = SHP.free.pop(), r = pr.r;
+    SHP.prof[sl * 2].set(pr.round > 0.5 ? -r[0] : r[0], r[1], r[2], r[3]); SHP.prof[sl * 2 + 1].set(r[4], r[5], r[6], r[7]);
+    return sl;
+  }
   let sunCut = -Infinity, shOff = false;
   /** an instanced kind. put(x, y, z, sx, sy, sz, ry, hex, k): place + size + turn + colour (× k) */
-  function kind(geo, mat, n, { aux = null, raw = false, order = 0, bloom = false, solid = !bloom && !mat.transparent, cast = solid && !mat.isShaderMaterial } = {}) {
+  function kind(geo, mat, n, { aux = null, raw = false, order = 0, bloom = false, solid = !bloom && !mat.transparent, cast = solid && !mat.isShaderMaterial, prof = cast && !aux } = {}) {
     const g = aux ? geo.clone() : geo, m = new THREE.InstancedMesh(g, mat, n);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.setColorAt(0, C.set(0xffffff)); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
@@ -114,6 +130,8 @@ export function createNight(host, o = {}) {
     const col = m.instanceColor.array;
     let i = 0, vis = true, reach = 0, hid = false;
     if (cast) { if (!g.boundingSphere) g.computeBoundingSphere(); reach = g.boundingSphere.center.length() + g.boundingSphere.radius; }
+    const sl = prof ? shSlot(geo) : 0;   // (a mover's shadow is the plain patch — slot 0: no slot of its own)
+    if (!geo.boundingBox) geo.computeBoundingBox();
     const q = {
       mesh: m,
       reset() { i = 0; },
@@ -149,6 +167,8 @@ export function createNight(host, o = {}) {
       /** its OWNER sets the visibility (the pack hides its kinds until their quiet frame): from here an empty frame's hide is no longer undone */
       show(v) { hid = false; m.visible = !!v; },
       left: () => n - i,
+      /** its shadow's profile slot (K.shadow.put's `hex` by day) + its model's height over its foot (× the put's y scale = the sweep's height) */
+      shp: sl, hy: Math.max(0.05, geo.boundingBox.max.y),
     };
     if (cast) casters.push(q);
     return q;
@@ -175,16 +195,26 @@ export function createNight(host, o = {}) {
     bill: kind(billGeo, glowMaterial(fogV, { bill: true }), 900, { aux: ['aFx', 2], raw: true, order: 3, bloom: true }),
     trees: kind(GEO.tree, lambert(true), 150),
     tufts: kind(GEO.tuft, lambert(), 220, { solid: false, cast: false }),
-    ...Object.fromEntries([1, 2, 3, 4].map(n => [`log${n}`, kind(GEO[`log${n}`], fogUp(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, envMapIntensity: 0.25 })), 60)])),
+    ...Object.fromEntries([1, 2, 3, 4].map(n => [`log${n}`, kind(GEO[`log${n}`], fogUp(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, envMapIntensity: 0.25 })), 60, { prof: false })])),
     trucks: kind(GEO.truck, paintMaterial(glossy(0.3, 1), { instanced: true, roll: true }), 24, { aux: ['aLit', 1] }),
     barricades: kind(GEO.barricade, lambert(), 40),
-    posts: kind(unit, fogUp(new THREE.MeshLambertMaterial({ color: 0xffffff })), 280),
+    posts: kind(unit, fogUp(new THREE.MeshLambertMaterial({ color: 0xffffff })), 280, { prof: false }),
   };
   let day = false;
   let TD = null, GR = null, TL = lightsOf('night', -20), sunReal = false, fogDark = 0, sunF = -1;
   const VA = o.va !== false;
+  const SWU = K.shadow.mesh.material.uniforms;
+  SWU.uProf.value = SHP.prof;
+  /** THE SWEEP's strength by day (the look's: shadowLook) — 0 = none (the contact shadow alone) */
+  let swA = 0;
   { const put0 = K.shadow.put; K.shadow.raw = put0; K.shadow.put = (x, y, z, sx, sy, sz, ry, hex, k, a0, a1, rx = 0, rz = 0, a2 = 0, a3 = 0) => {   // (SMOOTH 2: named, never a rest array + a spread — the frame's most-called wrapper)
     if (!day) { put0(x, y, z, sx, 1, sz, ry, hex, k, a0, a1, rx, rz, a2, a3); return; }
+    if (!REAL) {   // JAYWALK DAY SHADOWS — the CONTACT shadow (as ever) + THE SUN's SWEEP: the footprint (`sx` · `sz` — a turned piece's swapped) carried `sy` high along the sun
+      const a = a1 == null ? 1 : a1;
+      if (swA > 0) { const turn = ry && Math.abs(Math.sin(ry)) > 0.7; put0(x, y - 0.003, z, (turn ? sz : sx) * SW_FP, sy === 1 ? 0.55 : sy, (turn ? sx : sz) * SW_FP, 0, hex, 1, 20, (a < SW_MAX ? a : SW_MAX) * swA); }
+      put0(x + SUN.x * 0.05, y, z + SUN.z * 0.05, sx * 0.9, 1, sz * 0.9, ry, hex, k, a0, a * (VA ? 0.98 : 0.9), rx, rz, a2, a3);
+      return;
+    }
     const a = a1 == null ? 1 : a1, L = VA && GR ? GR.len : 1, sunK = (1 - ease(sunF < 0 ? 0 : sunF)) * (VA && GR ? GR.sun : 1);
     const off = Math.min(SUN.len * L * (sy === 1 ? 0.55 : sy), (0.4 * Math.min(sx, sz) + 0.14) * L);
     if (sunK > 0.01) put0(x + SUN.x * off, y - 0.003, z + SUN.z * off, sx * 1.05 * (1 + 0.45 * (L - 1)), 1, sz * 1.05, ry, hex, k, a0, a * 0.62 * sunK, rx, rz, a2, a3);
@@ -209,14 +239,14 @@ export function createNight(host, o = {}) {
     for (const [name, g] of Object.entries(geos)) {
       const b = g.boundingBox; BOX[name] = { w: b.max.x - b.min.x, h: b.max.y, l: b.max.z - b.min.z, cz: (b.max.z + b.min.z) / 2, x0: b.min.x, z0: b.min.z, z1: b.max.z };
       if (name.startsWith('car-')) { const cm = paintMaterial(glossy(0.28, 1.1), { instanced: true, roll: true }); carMats.push(cm); KM[name] = kind(g, cm, 40, { aux: ['aLit', 1] }); }
-      else if (name.startsWith('train-')) KM[name] = kind(g, fogUp(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0, envMapIntensity: 0.9 })), 40);
+      else if (name.startsWith('train-')) KM[name] = kind(g, fogUp(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0, envMapIntensity: 0.9 })), 40, { prof: false });
       else KM[name] = kind(g, lambert(), name === 'lighthouse' ? 2 : name === 'fishing-boat' ? 6 : 70);
     }
     needWarm = true;
     return true;
   }).catch(() => false);
   let vMat = null;
-  const unkindQ = q => { const ci = casters.indexOf(q); if (ci >= 0) casters.splice(ci, 1); const at = made.findIndex(e => e.m === q.mesh); if (at >= 0) { const { m, g } = made[at]; made.splice(at, 1); scene.remove(m); if (g) g.dispose(); m.dispose(); } };
+  const unkindQ = q => { if (q.shp > 0) { SHP.free.push(q.shp); q.shp = 0; } const ci = casters.indexOf(q); if (ci >= 0) casters.splice(ci, 1); const at = made.findIndex(e => e.m === q.mesh); if (at >= 0) { const { m, g } = made[at]; made.splice(at, 1); scene.remove(m); if (g) g.dispose(); m.dispose(); } };
   const unkind = name => { const q = KM[name]; if (!q) return; delete KM[name]; delete BOX[name]; unkindQ(q); };
   const VL = createVariety({
     parseGlb, parseSteps: SMOOTH ? parseGlbSteps : null,
@@ -492,9 +522,20 @@ export function createNight(host, o = {}) {
     scene.environment = day ? envDay || env : env;
     for (const q of [K.flat, K.bill]) { const m = q.mesh.material; m.blending = day ? THREE.NormalBlending : THREE.AdditiveBlending; m.uniforms.uDay.value = day ? 1 : 0; m.needsUpdate = true; }
     K.shadow.mesh.material.uniforms.uDay.value = day ? 1 : 0;
+    shadowLook(g);
     fish.material.blending = day ? THREE.NormalBlending : THREE.AdditiveBlending; fish.material.needsUpdate = true;
     curtain.material.color.setHex(day ? 0xdfe7ee : 0x000000); curtain.material.opacity = day ? 1 : 0.93; lip.visible = day;
     fogPaint();
+  }
+  /** JAYWALK DAY SHADOWS — the sun's sweep for the look, set with the look (never a frame's work): its way, its stretch (cot of the sun's
+   *  elevation — the old depth pass's own, 14° … 68°), the edge's softness (softer as it stretches), its strength; OVERCAST soft + short */
+  function shadowLook(g) {
+    if (!day || REAL) { swA = 0; return; }
+    const gg = g || GRADE.noon, U = SWU;
+    if (!(gg.sun > 0)) { swA = SW_GREY.a; U.uSun.value.set(SUN_D[0], SUN_D[1], SW_GREY.k, SW_TIP); U.uSoft.value.set(SW_GREY.soft[0], SW_GREY.soft[1]); return; }
+    const el = Math.max(14, Math.min(68, gg.key[2])) * Math.PI / 180, k = Math.cos(el) / Math.sin(el);
+    swA = SW_A * Math.min(1, 0.45 + 0.55 * gg.sun);
+    U.uSun.value.set(SUN_D[0], SUN_D[1], k, SW_TIP); U.uSoft.value.set(0.035 + 0.01 * k, 0.02 + 0.004 * k);
   }
   /** VARIETY A — THE FOG CHECK: the fog bank DARK where white would vanish (white fog over the snow, by day) — its ground, billows, curtain, lip */
   let fogC = { top: FOG_LAYERS.map(f => f[6]), under: FOG_LAYERS.map(f => f[7]), wisp: 0xffffff };
@@ -986,21 +1027,23 @@ export function createNight(host, o = {}) {
           if (SE && SE.stone(q, x, zz, i, dim, lt)) continue;
           if (q.deco === 2) { if (PR) PR.deco(q, x, zz, dim, lt); continue; }
           if (q.big) { if (q.k === 'shop' && !SH) shopGet(); BIGC.lt = lt; BIGC.on = on && areaOn; BIGC.day = day; BIGC.ek = EK; BIGC.SH = SH && SH.put; drawBig(q, X(q.c + 0.5), z, BIGC); }
-          else if (AK[q.k]) { const [ps, sh] = PIECE[q.k]; AK[q.k].put(x, 0, zz, ps, ps, ps, q.ry, q.k === 'drum' ? DRUM_HEX[Math.floor(q.s * 2.999)] : 0xffffff, dim * 1.25); K.shadow.put(x, 0.03, zz + 0.06, sh[0], 1, sh[1], 0, 0, 1, 0, 0.45 * lt); }
+          else if (AK[q.k]) { const [ps, sh] = PIECE[q.k]; AK[q.k].put(x, 0, zz, ps, ps, ps, q.ry, q.k === 'drum' ? DRUM_HEX[Math.floor(q.s * 2.999)] : 0xffffff, dim * 1.25); K.shadow.put(x, 0.03, zz + 0.06, sh[0], AK[q.k].hy * ps, sh[1], 0, AK[q.k].shp, 1, 0, 0.45 * lt); }
           else if (q.k === 'tree' || q.tk || (q.k !== 'barricade' && !KM[q.k])) {
             const s = 0.72 + q.s * 0.3;
-            if (!SE || !SE.tree(x, zz, s, q, i, dim, on, lt, q.tk || '')) { if (!q.tk || !PR || !PR.tree(q.tk, x, zz, s, q.ry * 3, dim)) K.trees.put(x, 0, zz, s, s, s, q.ry * 3, 0xffffff, dim); }
-            K.shadow.put(x, 0.03, zz + 0.1, 1.15 * s, 1.6, 1.0 * s, 0, 0, 1, 0, 0.5 * lt);
+            let tq = SE ? SE.tree(x, zz, s, q, i, dim, on, lt, q.tk || '') : null;   // (each tree drawer answers with the KIND it drew: its shadow's profile + height)
+            if (!tq) { tq = q.tk && PR ? PR.tree(q.tk, x, zz, s, q.ry * 3, dim) : null; if (!tq) { K.trees.put(x, 0, zz, s, s, s, q.ry * 3, 0xffffff, dim); tq = K.trees; } }
+            K.shadow.put(x, 0.03, zz + 0.1, 1.15 * s, (tq.th || tq.hy) * s, 1.0 * s, 0, tq.shp, 1, 0, 0.5 * lt);
           }
-          else if (q.k === 'barricade') { K.barricades.put(x, 0, zz, 1.04, 1.04, 1.04, q.ry * 0.22, 0xffffff, dim * 1.3); K.shadow.put(x, 0.03, zz + 0.06, 1.1, 1, 0.6, 0, 0, 1, 0, 0.45 * lt); if (on) K.bill.put(x + 0.4, 0.68, zz, 0.3, 0.3, 1, 0, 0xffa530, 1, 0, 0.95 * dim); }
+          else if (q.k === 'barricade') { K.barricades.put(x, 0, zz, 1.04, 1.04, 1.04, q.ry * 0.22, 0xffffff, dim * 1.3); K.shadow.put(x, 0.03, zz + 0.06, 1.1, K.barricades.hy * 1.04, 0.6, 0, K.barricades.shp, 1, 0, 0.45 * lt); if (on) K.bill.put(x + 0.4, 0.68, zz, 0.3, 0.3, 1, 0, 0xffa530, 1, 0, 0.95 * dim); }
           else {
-            if (!SE || !SE.planter(x, zz, q, i, dim)) { const s = PROP_S[q.k]; KM[q.k].put(x, 0, zz, s, s, s, Math.round(q.ry) * Math.PI / 2 + (q.k === 'traffic-cone' ? q.ry : 0), 0xffffff, dim * 1.35); }
-            K.shadow.put(x, 0.03, zz + 0.06, 0.95, 1, 0.8, 0, 0, 1, 0, 0.45 * lt);
+            let pq = SE ? SE.planter(x, zz, q, i, dim) : null, ph = 0;
+            if (!pq) { const s = PROP_S[q.k]; pq = KM[q.k]; pq.put(x, 0, zz, s, s, s, Math.round(q.ry) * Math.PI / 2 + (q.k === 'traffic-cone' ? q.ry : 0), 0xffffff, dim * 1.35); ph = pq.hy * s; } else ph = pq.th || pq.hy;
+            K.shadow.put(x, 0.03, zz + 0.06, 0.95, ph, 0.8, 0, pq.shp, 1, 0, 0.45 * lt);
           }
         }
         if (D.lamp && !(D.lamp < 0 ? sgL : sgR)) {
           const side = D.lamp, x = X(side > 0 ? COLS + 0.55 : -0.55);
-          if (KM['street-lamp']) KM['street-lamp'].put(x, 0, z, 2.7, 2.7, 2.7, side > 0 ? Math.PI / 2 : -Math.PI / 2, 0xffffff, lt * 1.3);
+          { const lq = KM['street-lamp']; if (lq) { lq.put(x, 0, z, 2.7, 2.7, 2.7, side > 0 ? Math.PI / 2 : -Math.PI / 2, 0xffffff, lt * 1.3); if (day) K.shadow.put(x - side * 0.2, 0.03, z, 0.5, lq.hy * 2.7, 0.45, 0, lq.shp, 1, 0, 0.4 * lt); } }   // (DAY SHADOWS: the lamp's own — its pole + head along the sun, as the old depth pass drew it)
           if (on) { LF(x - side * 0.75, 0.035, z, 3.6, 1, 3.0, 0, D.lampHex, 1, 0, 0.34 * lt); LB(x - side * 0.5, 1.72, z, 0.34, 0.34, 1, 0, D.lampHex, 1, 5, 0.8 * lt); glow(x - side * 0.5, z, D.lampHex, 0.9 * lt); }
         }
         if (tier > 0 && SZ.winter < 0.45) for (const q of D.tufts) K.tufts.put(X(q[0]), 0, z - 0.5 + q[1], q[2], q[2], q[2], q[0] * 9, 0xffffff, lt * (q[0] < 0 || q[0] > COLS ? EK + 0.1 : 1));
@@ -1284,7 +1327,7 @@ export function createNight(host, o = {}) {
     if (PR) for (const q of PR.kinds()) q.done();
     ground.uniforms.uTime.value = reduce ? 0 : clock / 1000;
     renderer.info.reset();
-    const sunAble = day && VA && !!GR && GR.sun > 0 && !resting, sunT = sunAble && tier === 2 ? 1 : 0;
+    const sunAble = REAL && day && VA && !!GR && GR.sun > 0 && !resting, sunT = sunAble && tier === 2 ? 1 : 0;
     sunF = !sunAble || sunF < 0 ? sunT : sunT > sunF ? Math.min(sunT, sunF + dt / 1000) : Math.max(sunT, sunF - dt / 1000);
     sunReal = sunAble && sunF > 0.004;
     if (sunReal) sunPass(camY); else if (SHD && tier < 2) sunFree();
@@ -1310,7 +1353,7 @@ export function createNight(host, o = {}) {
   SUN_EYE.layers.set(SUN_LAYER);
   /** (LAST MILE) the warm-up's: the casters once through the sun's depth material into a 4 px target — its program linked though no sun pass runs (tier < 2, night) */
   function sunWarm() {
-    if (SHD) return;
+    if (SHD || !REAL) return;   // (JAYWALK DAY SHADOWS: no sun pass → nothing to link — `&shadow=real` only)
     if (!sunWarmRT) sunWarmRT = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
     const bg = scene.background, ca = renderer.getClearAlpha(); renderer.getClearColor(clearC);
     scene.background = null; scene.overrideMaterial = SUN_MAT; renderer.setRenderTarget(sunWarmRT);
@@ -1419,7 +1462,7 @@ export function createNight(host, o = {}) {
     kidHeightPx() { v3.copy(kidPos).project(cam); const y0 = v3.y; v3.set(kidPos.x, kidPos.y + kidH, kidPos.z).project(cam); return Math.abs(v3.y - y0) / 2 * h; },
     /** (the lab's measure) the ground reads no sun map: what its four samples cost */
     sunSampleOff(v) { shOff = !!v; },
-    info: () => ({ cover: covered, sunMap: !!SHD, sunF, sunCut, variety: VL.info(), props: PR ? PR.info() : null, binCap: K.bill.left(), warmed, warming: !!warmQ || warmStage > 0, stillGot, warmHeld, kid: !!kidGeo, inst: { flat: K.flat.mesh.count, bill: K.bill.mesh.count, shadow: K.shadow.mesh.count }, programs: renderer.info.programs ? renderer.info.programs.length : 0, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr, w, h, fov: cam.fov, tier, zoom: rig.zoom(), angle: rig.angle(), camX: rig.x(), yaw: rig.yaw(), bloom: !!bloom && !day, look: day ? 'day' : 'night', rest: resting, fly: FL ? FL.info() : null, shops: SH ? SH.info().models : 0, words: 'top', gate: gateInfo.on ? { ...gateInfo } : null, sky: { now: skyS.now, held: [...skyHold.keys()], fades: skyS.fades, shift: skyAt, bias: skyBiasT, off: skyLifeKey, fading: performance.now() < skyS.until }, foot: footAt, fog: [scene.fog.near, scene.fog.far] }),
+    info: () => ({ cover: covered, shadow: REAL ? 'real' : 'baked', sweep: swA, sunMap: !!SHD, sunF, sunCut, variety: VL.info(), props: PR ? PR.info() : null, binCap: K.bill.left(), warmed, warming: !!warmQ || warmStage > 0, stillGot, warmHeld, kid: !!kidGeo, inst: { flat: K.flat.mesh.count, bill: K.bill.mesh.count, shadow: K.shadow.mesh.count }, programs: renderer.info.programs ? renderer.info.programs.length : 0, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr, w, h, fov: cam.fov, tier, zoom: rig.zoom(), angle: rig.angle(), camX: rig.x(), yaw: rig.yaw(), bloom: !!bloom && !day, look: day ? 'day' : 'night', rest: resting, fly: FL ? FL.info() : null, shops: SH ? SH.info().models : 0, words: 'top', gate: gateInfo.on ? { ...gateInfo } : null, sky: { now: skyS.now, held: [...skyHold.keys()], fades: skyS.fades, shift: skyAt, bias: skyBiasT, off: skyLifeKey, fading: performance.now() < skyS.until }, foot: footAt, fog: [scene.fog.near, scene.fog.far] }),
     /** how long this run's end is SEEN before the end screen may cover it (ms; 0 = the view's own) · the moments' loops fade */
     holdMs: r => (FL ? FL.holdMs(r) : 0), quiet() { if (FL) FL.quiet(); }, duck: () => (FL ? FL.duck() : 1),
     /** THE LOOK: 'day' | 'night' (at once; the same scene) */
@@ -1429,7 +1472,7 @@ export function createNight(host, o = {}) {
     varietyAgain() { VL.want([]); vwKey = -1; stillWanted = 0; nearNow = STILL.areas; },
     /** (the lab's look checks — B2) lane i's dressing: [{ c, k, tk, deco }] */
     decorAt(i) { const L = courseRef ? courseRef.lane(i) : null; return L && L.type === 'grass' ? decorOf(i, L).obs.map(q => ({ c: q.c, k: q.k, tk: q.tk || '', deco: q.deco || 0 })) : []; },
-    setTod, tod: () => (TD ? { ...TD, grade: !!GR, sun: sunReal, fogDark } : null), fogDark: () => fogDark,
+    setTod, tod: () => (TD ? { ...TD, grade: !!GR, sun: sunReal, sweep: swA, fogDark } : null), fogDark: () => fogDark,
     destroy() {
       dead = true; ro.disconnect(); VL.destroy(); if (PR) PR.destroy(); if (winterT) setWinterTraffic(false); taxiTex.dispose(); taxiCv.width = 0;
       for (const { m, g } of made) { scene.remove(m); m.material.dispose(); if (g) g.dispose(); m.dispose(); }

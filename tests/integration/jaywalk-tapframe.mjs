@@ -5,29 +5,42 @@
 // (a hop's first frame) · LAND (a landing: the number, the best) · PLAIN (the rest). + lift → the first drawn frame with the kid moving (a tap on a
 // STANDING kid) and what was eaten. A BOX IS NOT AN iPHONE: no frame rate is claimed — only which of OUR pieces is big.
 //   node tests/integration/jaywalk-tapframe.mjs "<chromium>" [--wk] [--trace] [--only=night|noon] [--out file.json]      E2E_BASE · TF_S (seconds, 24) · TF_CPU (4) · TF_Q
+//   DAY SHADOWS (Dec 12 — docs/games/passes/jaywalk-shadows.md): TF_TIER (both browsers' tier; default chromium 1 · webkit 0) · TF_GPU=1 (Chromium: each
+//   frame's GPU time — EXT_disjoint_timer_query_webgl2 round the rAF's work) · every run also reads its frame INTERVALS (fps · DROPS · BIG — lab-hud-stats.js)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { frameStats as FS } from '../../js/games/jaywalk/lab-hud-stats.js';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
 const argv = process.argv.slice(2), WK = argv.includes('--wk'), TRACE = argv.includes('--trace'), OUTF = argv.includes('--out') ? argv[argv.indexOf('--out') + 1] : '';
 const ONLY = (argv.find(a => a.startsWith('--only=')) || '').slice(7), SECS = Number(process.env.TF_S) || 24, RATE = Number(process.env.TF_CPU) || 4, XQ = process.env.TF_Q || '';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const url = tod => guardUrl(`${BASE}/jaywalk-lab?emu&cv=2&seed=tapframe&snow=none&date=2026-07-15&tier=1&tod=${tod}${XQ}`, 'jaywalk-lab');
+const TIER = process.env.TF_TIER, GPU = process.env.TF_GPU === '1';
+const url = tod => guardUrl(`${BASE}/jaywalk-lab?emu&cv=2&seed=tapframe&snow=none&date=2026-07-15&tier=${TIER || 1}&tod=${tod}${XQ}`, 'jaywalk-lab');
 
 /** in the page, before its scripts: the frame's whole work + the touch path's own time */
 const INIT = () => {
-  const M = window.__tf = { frames: [], lifts: [], handlers: [], clicks: 0, on: false, cur: null, tapT: 0 };
+  const M = window.__tf = { frames: [], lifts: [], handlers: [], clicks: 0, on: false, cur: null, tapT: 0, gpu: [], gq: [] };
+  let G = null, X = null;
+  const gpuOn = () => { if (G !== null) return !!X; const c = document.querySelector('canvas.jw-canvas'); if (!c) return false; G = c.getContext('webgl2'); X = G && G.getExtension('EXT_disjoint_timer_query_webgl2'); return !!X; };
   const raf = window.requestAnimationFrame.bind(window), ch = new MessageChannel(), pend = [];
   ch.port1.onmessage = () => { const f = pend.shift(); if (f) f.ms = performance.now() - f.t0; };
   let armed = false, cbs = [];
   const run = now => {
     armed = false; const list = cbs; cbs = [];
     const f = { t0: performance.now(), ms: 0, js: 0, k: '', lift: 0 };
+    const tq = M.on && M.gpuWant && gpuOn() ? G.createQuery() : null;
+    if (tq) G.beginQuery(X.TIME_ELAPSED_EXT, tq);
     for (const c of list) { try { c.fn(now); } catch (e) { setTimeout(() => { throw e; }); } }
+    if (tq) { G.endQuery(X.TIME_ELAPSED_EXT); M.gq.push(tq); }
+    if (G && X && M.gq.length) {
+      const dj = G.getParameter(X.GPU_DISJOINT_EXT);
+      while (M.gq.length && G.getQueryParameter(M.gq[0], G.QUERY_RESULT_AVAILABLE)) { const q = M.gq.shift(); if (!dj) M.gpu.push(G.getQueryParameter(q, G.QUERY_RESULT) / 1e6); G.deleteQuery(q); }
+    }
     f.js = performance.now() - f.t0;
     if (M.on && M.after) M.after(f);
     if (M.on) { M.frames.push(f); pend.push(f); ch.port2.postMessage(0); }
@@ -91,12 +104,14 @@ function byFrame(ev) {
   }
   return out;
 }
-const READ = () => { const M = window.__tf; M.on = false; return { frames: M.frames.map(f => [f.ms, f.js, f.k, f.lift, f.h || 0]), move: M.move, move2: M.move2, kk: M.kk, taps: M.taps, clicks: M.clicks, ends: M.ends, eaten: window.__jwLab.tapLog ? window.__jwLab.tapLog() : null }; };
+const READ = () => { const M = window.__tf; M.on = false; return { gpu: M.gpu, t0s: M.frames.map(f => f.t0), info: (() => { const i = window.__jwLab.view.info(); return { tier: i.tier, shadow: i.shadow, sunMap: i.sunMap, calls: i.calls, look: i.look }; })(), best: window.__jwLab.live().best, frames: M.frames.map(f => [f.ms, f.js, f.k, f.lift, f.h || 0]), move: M.move, move2: M.move2, kk: M.kk, taps: M.taps, clicks: M.clicks, ends: M.ends, eaten: window.__jwLab.tapLog ? window.__jwLab.tapLog() : null }; };
 function report(name, r) {
   const F = r.frames.filter(f => f[0] > 0), lift = F.filter(f => f[3]), start = F.filter(f => f[2].includes('S')), land = F.filter(f => f[2].includes('B')), plain = F.filter(f => !f[3] && !f[2]);
   const R = { name, taps: r.taps, ends: r.ends, clicks: r.clicks, lift: stats(lift.map(f => f[0] + f[4])), start: stats(start.map(f => f[0])), land: stats(land.map(f => f[0])), plain: stats(plain.map(f => f[0])),
     js: { lift: stats(lift.map(f => f[1])), land: stats(land.map(f => f[1])), plain: stats(plain.map(f => f[1])) }, handler: stats(lift.map(f => f[4])), move: stats(r.move), move2: stats(r.move2), eaten: r.eaten };
   const s = x => `${x.avg} / ${x.p95} / ${x.worst}`;
+  { const iv = []; for (let i = 1; i < r.t0s.length; i++) iv.push(r.t0s[i] - r.t0s[i - 1]); R.iv = FS(iv); R.gpu = stats(r.gpu || []); R.info = r.info; R.best = r.best;
+    console.log(`   ${r.info.shadow} · tier ${r.info.tier} · ${r.info.calls} calls · map ${r.info.sunMap} — INTERVALS fps ${R.iv.fps.toFixed(1)} · DROPS ${R.iv.drops} · BIG ${R.iv.big} · p95 ${R.iv.p95.toFixed(1)} · worst ${R.iv.worst.toFixed(1)}${r.gpu && r.gpu.length ? ` — GPU ms avg / p95 / worst ${s(R.gpu)} (n ${R.gpu.n})` : ''}`); }
   console.log(`${name}: ${r.frames.length} frames · ${R.taps} taps · ${R.clicks} clicks · ${R.ends} ends\n   avg / p95 / worst ms — lift frame ${s(R.lift)} (js ${s(R.js.lift)} · handler ${s(R.handler)}) · hop start ${s(R.start)} · landing ${s(R.land)} (js ${s(R.js.land)}) · plain ${s(R.plain)} (js ${s(R.js.plain)}) · lift → moving ${s(R.move)} · from the handler ${s(R.move2)} (n ${R.move.n})`);
   return R;
 }
@@ -120,6 +135,7 @@ if (argv[0] && !argv[0].startsWith('--') && !argv.includes('--nochrome')) {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
     const ev = []; let traced = null;
     if (TRACE) { cdp.on('Tracing.dataCollected', d => ev.push(...d.value)); await cdp.send('Tracing.start', { categories: 'devtools.timeline,blink.user_timing', transferMode: 'ReportEvents' }); }
+    await p.evaluate(g => { window.__tf.gpuWant = g; }, GPU);
     await p.evaluate(ARM, false);
     await sleep(SECS * 1000);
     const r = await p.evaluate(READ);
@@ -138,7 +154,7 @@ if (WK) {
     const ctx = await b.newContext({ ...pw.devices['iPhone 14 Pro'] }), p = await ctx.newPage(), errs = [];
     p.on('pageerror', e => errs.push(String(e.message || e)));
     await p.addInitScript(INIT);
-    await p.goto(url(tod).replace('tier=1', 'tier=0'), { waitUntil: 'load' });
+    await p.goto(TIER ? url(tod) : url(tod).replace('tier=1', 'tier=0'), { waitUntil: 'load' });
     await p.waitForFunction("!!window.__jwLab && !!document.querySelector('canvas.jw-canvas')", null, { timeout: 60000 });
     await p.evaluate(() => window.__jwLab.ready); await sleep(4000);
     await p.touchscreen.tap(195, 520); await sleep(1500);

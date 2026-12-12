@@ -125,6 +125,7 @@ export function createSeasonal(A) {
       models = gs;
       KM['w-pine'] = kind(gs['snow-pine'], A.lambert(), 150); KM['w-xmas'] = kind(gs['xmas-tree'], A.lambert(), 60);
       KM['w-snowman'] = kind(gs.snowman, A.lambert(), 70);
+      KM['w-pine'].th = WIN_S.pine * KM['w-pine'].hy; KM['w-xmas'].th = WIN_S.xmas * KM['w-xmas'].hy / 0.87; KM['w-snowman'].th = WIN_S.snowman * KM['w-snowman'].hy;   // (DAY SHADOWS: each one's height per unit of the tree's scale)
       for (const k of WK) KM[k].show(false);   // (the review: hidden — nothing of theirs is built until the quiet frame shows them)
       seasonWarm = true;   // (their programs + buffers made at the next quiet frame — never mid-run)
       return true;
@@ -316,20 +317,20 @@ export function createSeasonal(A) {
     /** a round tree at (x, zz) — winter's swap: a SNOW PINE or a lit CHRISTMAS TREE (true = drawn here; false = the round tree, as before —
      *  autumn turns it in its own shader) */
     tree(x, zz, s, q, i, dim, on, lt, tk = '') {
-      if (!F.WIN) return SZ.bare > 0 && HW ? HW.bare(x, zz, s, q, i, dim) : false;   // (SEASONS 2 — some EDGE trees bare)
+      if (!F.WIN) return SZ.bare > 0 && HW ? HW.bare(x, zz, s, q, i, dim) : null;   // (DAY SHADOWS: a tree drawer answers with the KIND it drew, or null)   // (SEASONS 2 — some EDGE trees bare)
       if (hsh(F.vseed ^ (i * 313), q.c * 7 + 5) < F.XM * 0.5) {   // J4 — A CHRISTMAS TREE (its presents baked in) + its lights
         const ws = WIN_S.xmas * (0.88 + q.s * 0.14), ry = q.ry * 0.5, ph = hsh(F.vseed ^ i, q.c + 90) * 40;
         KM['w-xmas'].put(x, 0, zz, ws, ws, ws, ry, 0xffffff, dim);
         if (xtN < XT_MAX) { const o = xtN++ * 6; XT[o] = x; XT[o + 1] = zz; XT[o + 2] = ws; XT[o + 3] = ry; XT[o + 4] = ph; XT[o + 5] = Math.min(1, dim); }   // (its lights: put LAST — the review: never one gameplay light lost to them)
         if (on) { F.LF(x, 0.035, zz, 1.7, 1, 1.5, 0, XMAS_HEX[(ph | 0) % 5], 1, 0, 0.16 * lt); if (F.lights) glow(x, zz, XMAS_HEX[(ph | 0) % 5], 0.5); }
-      } else if (!tk || tk === 'palm') { const ws = WIN_S.pine * s; KM['w-pine'].put(x, 0, zz, ws, ws, ws, q.ry * 3, 0xffffff, dim); }   // J4 — a SNOW PINE (B2: for today's round tree + a palm)
-      else return false;   // (B2 — an area tree model (thin · oak · tall · a shrub): itself, its tops snow-dusted by its material)
-      return true;
+        return KM['w-xmas'];
+      } else if (!tk || tk === 'palm') { const ws = WIN_S.pine * s; KM['w-pine'].put(x, 0, zz, ws, ws, ws, q.ry * 3, 0xffffff, dim); return KM['w-pine']; }   // J4 — a SNOW PINE (B2: for today's round tree + a palm)
+      return null;   // (B2 — an area tree model (thin · oak · tall · a shrub): itself, its tops snow-dusted by its material)
     },
     /** a planter — J4: some → SNOWMEN (more as the snow deepens) (true = drawn here) */
     planter(x, zz, q, i, dim) {
       const wk = F.WIN && q.k === 'bush-planter' && hsh(F.vseed ^ (i * 271), q.c * 11 + 3) < 0.55 * clamp01((SZ.winter - 0.3) / 0.4) ? 'w-snowman' : '';
-      if (wk) { const ws = WIN_S.snowman; KM[wk].put(x, 0, zz, ws, ws, ws, q.ry * 0.4, 0xffffff, dim * 1.1); return true; }
+      if (wk) { const ws = WIN_S.snowman; KM[wk].put(x, 0, zz, ws, ws, ws, q.ry * 0.4, 0xffffff, dim * 1.1); return KM[wk]; }   // (DAY SHADOWS: the kind drawn — its shadow's profile; `th` its height)
       if (KF && q.k === 'bush-planter' && hsh(F.vseed ^ (i * 271), q.c * 11 + 3) < SZ.blossom) KF.put(x, 0, zz, 1, 1, 1, Math.round(q.ry) * Math.PI / 2, 0xffffff, dim * 1.25);   // (SEASONS 2 — its flowers OVER the planter, which draws as ever)
       return false;
     },

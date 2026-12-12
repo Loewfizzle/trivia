@@ -10,7 +10,7 @@ const RING = 1500, PAINT_MS = 1000, TEST_MS = 10000, KEEP = 3;
 /** the summary line a 10 s test leaves on screen */
 export const testLine = (s, w, k = { late: 0, bigJs: 0 }) => `${s.drops} DROPS ${s.big} BIG · W ${s.worst.toFixed(0)}\n${k.late} LATE · JS ${k.bigJs} · T${w.tier}${w.sun ? ' SUN' : ''}${w.smooth ? '' : ' OLD'}${w.blendOld ? ' B-OLD' : ''}`;
 
-/** read() → { tier, dpr, sun, loading, changes, smooth } (the lab's) */
+/** read() → { tier, dpr, sun, shadow ('baked' | 'real'), loading, changes, smooth } (the lab's) */
 export function createFrameMeter(parent, read) {
   const at = new Float64Array(RING), dts = new Float32Array(RING);
   let n = 0, head = 0, paintAt = 0, testFrom = 0, test = null, testW = null, last = 0;
@@ -41,7 +41,7 @@ export function createFrameMeter(parent, read) {
     big.textContent = `${s.fps.toFixed(0)} FPS`;
     l1.textContent = `10 S DROPS ${s.drops} · BIG ${s.big}`;
     l2.textContent = `p95 ${s.p95.toFixed(0)} · WORST ${s.worst.toFixed(0)} ms`;
-    l3.textContent = `T${w.tier} @${w.dpr} · SUN ${w.sun ? 'ON' : 'OFF'}${w.smooth ? '' : ' · OLD'}${w.blendOld ? ' · B-OLD' : ''}`;
+    l3.textContent = `T${w.tier} @${w.dpr} · ${w.shadow === 'real' ? `SHADOW REAL${w.sun ? '' : ' (OFF)'}` : 'SHADOW BAKED'}${w.smooth ? '' : ' · OLD'}${w.blendOld ? ' · B-OLD' : ''}`;
     l4.textContent = `LOAD ${w.loading ? 'YES' : '—'} · STEPS ${w.changes}`;
     if (!tapHeld) tapEl.textContent = tapLine(taps, (w.eaten || 0) - eat0, tapsAt);
     box.classList.toggle('is-drop', s.big > 0);

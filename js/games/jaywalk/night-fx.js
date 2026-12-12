@@ -283,10 +283,19 @@ const fogPatch = sh => { sh.uniforms.uFogUp = FOG_UP; sh.vertexShader = sh.verte
 /** a plain lit material whose fog follows the ground under the thing (JT1: THE SEASONAL PACK wraps its onBeforeCompile — the snow on the tops, autumn's trees) */
 export function fogUp(mat) { mat.onBeforeCompile = fogPatch; mat.customProgramCacheKey = () => 'jw-fogup'; return mat; }
 
+/** JAYWALK DAY SHADOWS (Dec 12) — THE SUN's SWEEP's uniforms (night.js#shadowLook): uSun = (the sun's way on the ground x · z, the stretch per unit
+ *  of height = cot(elevation), how much lighter the tip) · uSoft = (the edge's softness at the foot, + per unit along) · the profiles (SHADOW_SLOTS) */
+export const SHADOW_SLOTS = 40;
+const SWEEP_HEAD = 'uniform vec4 uSun; uniform vec2 uSoft;\nvarying vec2 vW; varying vec4 vHs; varying vec4 vP0; varying vec4 vP1;';
+const SWEEP_PROF = `uniform vec4 uProf[${SHADOW_SLOTS * 2}]; uniform float uProfR[${SHADOW_SLOTS}];`;
 const GLOW_V = `
 attribute vec2 aFx;
 uniform vec2 uFog; uniform float uBill; uniform float uFogUp;
 varying vec2 vUv; varying vec3 vCol; varying vec2 vFx; varying float vFog; varying float vY;
+#ifdef JW_SHADOW
+${SWEEP_HEAD}
+${SWEEP_PROF}
+#endif
 void main() {
   vUv = uv; vFx = aFx; vY = 1.0;
   #ifdef USE_INSTANCING_COLOR
@@ -295,6 +304,22 @@ void main() {
     vCol = vec3(1.0);
   #endif
   vec4 mv;
+  #ifdef JW_SHADOW
+  if (aFx.x > 19.5) {   // 20 THE SUN's SWEEP (JAYWALK DAY SHADOWS, Dec 12): the instance = the thing's FOOTPRINT (x · z) + its HEIGHT (y); the quad is laid HERE along the sun
+    vec3 c0 = instanceMatrix[3].xyz;
+    float hx = length(instanceMatrix[0].xyz) * 0.5, hh = length(instanceMatrix[1].xyz), hz = length(instanceMatrix[2].xyz) * 0.5;
+    vec2 d = uSun.xy, pp = vec2(-d.y, d.x);
+    float kh = uSun.z * hh, R = max(hx, hz) + uSoft.x + uSoft.y * kh;
+    vec2 w = d * mix(-R, kh + R, position.x + 0.5) + pp * (position.z * 2.0 * R);
+    int id = int(instanceColor.b * 255.0 + 0.5);
+    vW = w; vHs = vec4(hx, hz, kh, uProfR[id]); vP0 = uProf[id * 2]; vP1 = uProf[id * 2 + 1];
+    vec4 wp = modelMatrix * vec4(c0.x + w.x, c0.y, c0.z + w.y, 1.0);
+    mv = viewMatrix * wp;
+    vFog = smoothstep(uFog.x, uFog.y, -mv.z + uFogUp * wp.y);
+    gl_Position = projectionMatrix * mv;
+    return;
+  }
+  #endif
   if (uBill > 0.5) {
     mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
     mv.xy += position.xy * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
@@ -307,9 +332,25 @@ const GLOW_F = `
 precision highp float;
 uniform float uDay;
 varying vec2 vUv; varying vec3 vCol; varying vec2 vFx; varying float vFog; varying float vY;
+#ifdef JW_SHADOW
+${SWEEP_HEAD}
+float jwBox(vec2 v, vec2 hs, float rr) { vec2 q = abs(v) - hs + rr; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rr; }
+float jwP(int k) { vec4 v = k < 4 ? vP0 : vP1; int j = k < 4 ? k : k - 4; return j == 0 ? v.x : j == 1 ? v.y : j == 2 ? v.z : v.w; }
+#endif
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float s = vFx.x, a, d = length(p);
+  #ifdef JW_SHADOW
+  if (s > 19.5) {   // 20 THE SUN's SWEEP: the thing's silhouette (its PROFILE — 8 widths up its height, measured once from its model) carried along the sun
+    vec2 sd = uSun.xy; float kh = max(vHs.z, 1e-3), al = dot(vW, sd), t = clamp(al / kh, 0.0, 1.0);
+    float fi = clamp(t * 8.0 - 0.5, 0.0, 7.0); int i0 = int(floor(fi));
+    vec2 hb = max(vHs.xy * mix(jwP(i0), jwP(i0 < 7 ? i0 + 1 : 7), fi - float(i0)), vec2(0.03));
+    float dd = jwBox(vW - sd * (kh * t), hb, vHs.w * min(hb.x, hb.y));
+    for (int k = 0; k < 4; k++) { vec2 h2 = max(vHs.xy * max(jwP(k * 2), jwP(k * 2 + 1)), vec2(0.03)); dd = min(dd, jwBox(vW - sd * (kh * (float(k) + 0.5) / 4.0), h2, vHs.w * min(h2.x, h2.y))); }   // (a wide crown at a short sun: 4 discs, each the wider of its two eighths — the band carries the rest)
+    float soft = uSoft.x + uSoft.y * max(al, 0.0);
+    a = (1.0 - smoothstep(-soft, soft, dd)) * (1.0 - uSun.w * t);
+  } else
+  #endif
   if (s < -0.5) {                                                                                                // −1 THE TAIL POOL (H5C): an oval that STARTS at u = 0 (the lamps — hot there), stretching + fading away behind
     float u = vUv.x; vec2 q = vec2(u < 0.3 ? (0.3 - u) / 0.3 * 0.72 : (u - 0.3) / 0.7, p.y);
     a = smoothstep(1.0, 0.0, length(q)); a = a * sqrt(a) * (1.0 + 1.2 * smoothstep(0.5, 0.0, u)) * (1.0 - 0.45 * u);
@@ -334,10 +375,40 @@ void main() {
     if (uDay > 0.5) gl_FragColor = vec4(vCol, clamp(k, 0.0, 1.0)); else gl_FragColor = vec4(vCol * k, 1.0);
   #endif
 }`;
+/** THE SUN's SWEEP's uniforms: slot 0 = a plain BOX (every width 1, its corners a little round) — night.js fills the rest as the models come */
+function sweepUniforms() {
+  const prof = Array.from({ length: SHADOW_SLOTS * 2 }, () => new THREE.Vector4(1, 1, 1, 1)), round = new Array(SHADOW_SLOTS).fill(0.4);
+  return { uSun: { value: new THREE.Vector4(0.971, -0.24, 0.78, 0.3) }, uSoft: { value: new THREE.Vector2(0.05, 0.04) }, uProf: { value: prof }, uProfR: { value: round } };
+}
+/** PURE — a model's SHADOW PROFILE (made ONCE when its kind is made): how much of its footprint box each eighth of its height fills (the
+ *  farthest vertex from the box's middle, per axis, 0 … 1) + how ROUND it is (a box's corners vs a crown's / a barrel's circle). An eighth with
+ *  no vertex of its own (a box's flat sides, a trunk's middle) takes its neighbours' line. → { r: [8], round } or null */
+export function shadowProfile(g) {
+  const p = g && g.attributes && g.attributes.position;
+  if (!p || !p.count) return null;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2 || 1, hz = (z1 - z0) / 2 || 1, H = y1 - y0 || 1;
+  const r = new Array(8).fill(-1);
+  let corner = 0;   // (a BOX has a vertex out in its footprint's corner — both ways near 1; a round thing never: ≤ 0.71 both ways)
+  for (let i = 0; i < p.count; i++) {
+    const u = Math.abs(p.getX(i) - cx) / hx, v = Math.abs(p.getZ(i) - cz) / hz, k = Math.min(7, Math.floor((p.getY(i) - y0) / H * 8)), m = u > v ? u : v, n = u < v ? u : v;
+    if (m > r[k]) r[k] = m;
+    if (n > corner) corner = n;
+  }
+  for (let k = 0; k < 8; k++) if (r[k] < 0) {
+    let a = k - 1, b = k + 1;
+    while (a >= 0 && r[a] < 0) a--;
+    while (b < 8 && r[b] < 0) b++;
+    const ra = a >= 0 ? r[a] : null, rb = b < 8 ? r[b] : null;
+    r[k] = ra == null ? rb : rb == null ? ra : ra + (rb - ra) * (k - a) / (b - a);
+  }
+  return { r: r.map(v => Math.round(Math.max(0.04, Math.min(1, v)) * 100) / 100), round: corner > 0.86 ? 0.3 : 1 };
+}
 /** bill: 1 = the quad faces the camera · shadow: black, alpha-blended (the blob shadows) */
 export function glowMaterial(fog, { bill = false, shadow = false } = {}) {
   return new THREE.ShaderMaterial({
-    vertexShader: GLOW_V, fragmentShader: GLOW_F, uniforms: { uFog: { value: fog }, uBill: { value: bill ? 1 : 0 }, uDay: { value: 0 }, uFogUp: FOG_UP },
+    vertexShader: GLOW_V, fragmentShader: GLOW_F, uniforms: { uFog: { value: fog }, uBill: { value: bill ? 1 : 0 }, uDay: { value: 0 }, uFogUp: FOG_UP, ...(shadow ? sweepUniforms() : {}) },
     defines: shadow ? { JW_SHADOW: 1 } : {}, transparent: true, depthWrite: false,
     blending: shadow ? THREE.NormalBlending : THREE.AdditiveBlending,
   });

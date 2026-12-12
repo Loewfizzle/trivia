@@ -40,6 +40,7 @@ export function createHalloween(A) {
       KM['h-pumpkin'] = kind(G.pumpkin, A.lambert(), 90); KM['h-jack'] = kind(G['jack-o-lantern'], jackMat(), 90);
       KM['h-a'] = kind(G['gravestone-a'], A.lambert(), 60); KM['h-b'] = kind(G['gravestone-b'], A.lambert(), 60); KM['h-c'] = kind(G['gravestone-c'], A.lambert(), 60);
       KM['h-tree'] = kind(G['bare-tree'], A.lambert(), 60);
+      KM['h-tree'].th = SIZE.tree[0] * KM['h-tree'].hy;   // (DAY SHADOWS: its height per unit of the tree's scale)
       for (const k of KEYS) KM[k].show(false);   // (hidden until a quiet frame shows + warms them — never built mid-run)
       return true;
     }, () => { loading = null; return false; });   // (a failed pack: tried again next time — never thrown)
@@ -52,17 +53,18 @@ export function createHalloween(A) {
     frame(f, s) { F = f; SZ = s; put = 0; stones = 0; GLOW.value = f.day ? 0.12 : 1.15; },
     /** an EDGE tree → bare (true = drawn here) */
     bare(x, zz, s, q, i, dim) {
-      if (!G || (q.c >= 0 && q.c < COLS) || q.tk === 'palm' || hsh(F.vseed ^ (i * 887), q.c * 13 + 5) >= SZ.bare) return false;
+      if (!G || (q.c >= 0 && q.c < COLS) || q.tk === 'palm' || hsh(F.vseed ^ (i * 887), q.c * 13 + 5) >= SZ.bare) return null;
       const h = SIZE.tree[0] * s, w = SIZE.tree[1] * s;
       KM['h-tree'].put(x, 0, zz, w, h, w * 1.5, q.ry * 1.4, 0xffffff, dim * 1.2);
-      return true;
+      return KM['h-tree'];
     },
     /** a static prop on a PLAY cell → its gravestone (true = drawn here) */
     stone(q, x, zz, i, dim, lt) {
       if (!G || q.edge || q.big || q.c < 0 || q.c >= COLS) return false;
       const n = stoneOf(hsh, F.vseed, i, q.c), s = SIZE[MODELS[2 + n]];
-      KM[n === 0 ? 'h-a' : n === 1 ? 'h-b' : 'h-c'].put(x, 0, zz, s[0], s[1], s[2], q.ry * 0.3, 0xffffff, dim * 1.35);
-      K.shadow.put(x, 0.03, zz + 0.06, 1.0, n === 1 ? 1.2 : 0.8, 0.8, 0, 0, 1, 0, 0.5 * lt);
+      const gk = KM[n === 0 ? 'h-a' : n === 1 ? 'h-b' : 'h-c'];
+      gk.put(x, 0, zz, s[0], s[1], s[2], q.ry * 0.3, 0xffffff, dim * 1.35);
+      K.shadow.put(x, 0.03, zz + 0.06, 1.0, gk.hy * s[1], 0.8, 0, gk.shp, 1, 0, 0.5 * lt);
       stones++;
       return true;
     },
@@ -73,8 +75,9 @@ export function createHalloween(A) {
         pumpkinsAt(hsh, F.vseed, i, side, SZ, list);
         for (let n = 0; n < list.length; n++) {
           const p = list[n], x = X(side < 0 ? -p.x : COLS + p.x), zz = z + p.dz, s = SIZE.pumpkin * p.s;
-          KM[p.jack ? 'h-jack' : 'h-pumpkin'].put(x, 0, zz, s, s, s, p.ry, 0xffffff, lt * (F.day ? 1.05 : 1.3));
-          K.shadow.put(x, 0.03, zz + 0.04, 0.48 * s, 0.6, 0.4 * s, 0, 0, 1, 0, 0.5 * lt);
+          const pk = KM[p.jack ? 'h-jack' : 'h-pumpkin'];
+          pk.put(x, 0, zz, s, s, s, p.ry, 0xffffff, lt * (F.day ? 1.05 : 1.3));
+          K.shadow.put(x, 0.03, zz + 0.04, 0.48 * s, pk.hy * s, 0.4 * s, 0, pk.shp, 1, 0, 0.5 * lt);
           if (p.jack && !F.day && lt > 0.3) {
             K.bill.put(x + Math.sin(p.ry) * 0.2 * s, 0.14 * s, zz + Math.cos(p.ry) * 0.2 * s, 0.42 * s, 0.36 * s, 1, 0, 0xff9a24, 1, 0, 0.62 * lt);
             F.LF(x, 0.035, zz + 0.3, 1.5, 1, 1.15, 0, 0xff8a1c, 1, 0, 0.34 * lt);

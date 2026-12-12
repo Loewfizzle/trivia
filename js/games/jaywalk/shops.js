@@ -48,7 +48,7 @@ export function createShops({ kind, K, rewarm }) {
       //  the shop front, toward the camera: the one bright accent that says "shop" at phone size)
       k.put(x, 0, z + 0.02, SHOP.w, SHOP.w, SHOP.d, 0, day ? pastel(sg) : 0xffffff, dim * (day ? 1.5 : 1.5));
       K.posts.put(x, 0.5, z + SHOP.front + 0.13, SHOP.w * 0.8, 0.1, 0.34, 0, sg, dim * (day ? 1.5 : 1.9)); K.posts.put(x, 0.44, z + SHOP.front + 0.3, SHOP.w * 0.8, 0.07, 0.05, 0, 0xfbf6ea, dim * (day ? 1.5 : 1.6));
-      K.shadow.put(x, 0.03, z + 0.12, 2.1, 1, 1.15, 0, 0, 1, 0, 0.5 * lt);
+      K.shadow.put(x, 0.03, z + 0.12, 2.1, k.hy * SHOP.w, 1.15, 0, k.shp, 1, 0, 0.5 * lt);   // (DAY SHADOWS: its height + its profile slot)
       const sy = SHOP.sign[i] * SHOP.w, fz = z + SHOP.front;
       if (day) {   // (a PAINTED board over the shop front: white trim, the sign's colour)
         K.bill.put(x, sy, fz, 1.06, 0.26, 1, 0, 0xfbf6ea, 1, 4, 1); K.bill.put(x, sy, fz, 0.92, 0.15, 1, 0, sg, 1, 4, 1);

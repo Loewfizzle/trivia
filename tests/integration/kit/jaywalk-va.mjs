@@ -55,8 +55,8 @@ export async function looksVA({ open, up, ok, sleep, waitFor, out, what = '', b,
       const r = await todShot(`tod/${k}-390.png`, q, { look: k === 'night' ? 'night' : 'day' });
       const kk = k.split('-')[0];
       ok(!!r.td && (k === 'before' ? r.td.tod === 'noon' : kk === 'overcast' ? r.td.overcast : r.td.tod === kk), `TOD ${k}: the scene shows ${JSON.stringify(r.td && { tod: r.td.tod, overcast: r.td.overcast, sun: r.td.sun })}`);
-      if (kk !== 'night' && kk !== 'overcast' && k !== 'before') ok(r.td.sun === true, `TOD ${k}: THE SUN's SHADOWS drawn (tier 2)`);
-      if (kk === 'overcast') ok(r.td.sun === false, 'TOD overcast: no sun shadows');
+      if (kk !== 'night' && kk !== 'overcast' && k !== 'before') ok(r.td.sun === false && r.td.sweep > 0.4, `TOD ${k}: THE SUN's SHADOWS drawn — BAKED (DAY SHADOWS, Dec 12: no depth pass; sweep ${r.td.sweep})`);
+      if (kk === 'overcast') ok(r.td.sun === false && r.td.sweep < 0.5, 'TOD overcast: no sun pass — a soft, short sweep only');
       files.push(r.f); labels.push(k.toUpperCase());
     }
     await compose(files, labels, `tod/sheet-390${only ? `-${only.join('-')}` : ''}.png`, Math.min(files.length, 6), 260);
@@ -73,7 +73,7 @@ export async function looksVA({ open, up, ok, sleep, waitFor, out, what = '', b,
       files.push(await shotTo(o, `day/${k}-390.png`)); labels.push(k.toUpperCase());
       for (const [c, clip] of Object.entries(crops)) await shotTo(o, `day/${k}-390-${c}.png`, clip);
       const td = await o.p.evaluate(() => window.__jwLab.view.tod());
-      if (k !== 'before') ok(td.sun === (tier === 2), `DAY ${k}: the sun's depth pass ${tier === 2 ? 'ON (tier 2)' : 'OFF (tier ' + tier + ')'}`);
+      if (k !== 'before') ok(td.sun === false && td.sweep > 0, `DAY ${k}: no sun depth pass at any tier — the baked sweep (DAY SHADOWS, Dec 12; tier ${tier})`);
       errs.push(...o.errs); await o.close();
     }
     await compose(files, labels, 'day/before-after-390.png', 4, 300);
