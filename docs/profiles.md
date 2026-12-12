@@ -224,7 +224,7 @@ reads as null; the label + the audit stay private.
 **Stats** (Oct 2026; `js/core/insights.js#summarize`, PURE, `tests/insights.test.mjs`; action `stats`, cached 30 s): at the top of
 /admin. LIVE NOW (refreshes every 30 s while the page is visible): players in rooms, rooms open, games in progress, a row per room
 (game + phase, online / away, how long it's been open — no codes, no names; title-screen visitors have no connection and aren't
-seen). GAMES PLAYED per game today / this week / 30 days / all time (today = the Eastern day, from results/) (gplay counts + results/) with average players; MATCHES PER DAY (30
+seen). GAMES PLAYED per game today / this week / 30 days / all time (today = the Eastern day, from results/) (gplay counts + results/) with average players — PER TAB (THE SMALL FIXES PASS, Dec 12: `games.avgPlayers.{today|week|last30|all}`, each from results/ in that tab's own window; a game with no match in the tab = no line; "1 avg player" singular — `core/stats-shape.js#avgLine`; it was ONE all-time average on every tab); MATCHES PER DAY (30
 days); MOST ACTIVE PLAYERS today / this week / all time (matches) / XP, each opening the player view; PLAYERS: played today (+ matches today), played this week (+ came back
 from an earlier week), have played (+ on more than one night), profiles, new players per week (8 weeks); BUSIEST TIMES: weekday ×
 hour heatmap, last 90 days, Eastern. Everything is read from rooms/, results/, gplay/ and profiles/ — only server-verified

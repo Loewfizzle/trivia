@@ -63,7 +63,7 @@ test('games, players and busiest times from counted matches', () => {
   assert.equal(S.totals.played, 5);
   assert.equal(S.totals.multiNight, 1, 'only Ann played on two different nights');
   assert.deepEqual(S.games.last30, { golf: 2, cipher: 1 });
-  assert.deepEqual(S.games.avgPlayers, { golf: 2.5, cipher: 2, pulse: 1 });
+  assert.deepEqual(S.games.avgPlayers, { today: { golf: 3, cipher: 2 }, week: { golf: 3, cipher: 2 }, last30: { golf: 2.5, cipher: 2 }, all: { golf: 2.5, cipher: 2, pulse: 1 } });
   assert.equal(S.games.daily.length, 30);
   assert.equal(S.games.daily[29].n, 2);
   assert.equal(S.games.daily[26].n, 1);
@@ -119,4 +119,32 @@ test('CITY H2 — STATS\' NEW THIS WEEK: the week\'s new members, newest first, 
   assert.equal(L[1].cd, 'card-inferno', 'the card a slim card wears');
   assert.ok(L.every(p => !('pid' in p)), 'no pid in the sheet\'s copy');
   assert.equal(S.players.newByWeek.at(-1).n, 2, 'the tile\'s count agrees');
+});
+
+test('THE SMALL FIXES PASS — "avg players" FOLLOWS THE TAB: TODAY\'s averages come only from today\'s matches; no match in a tab = no line', async () => {
+  const { avgLine, sheetShape } = await import('../js/core/stats-shape.js');
+  const m = (at, g, n) => ({ st: 'done', at, g, n, o: Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${g}${at}${i}`, { rank: 1 }])) });
+  const results = {
+    a: m(NOW - 1 * H, 'prism', 1),            // today: PRISM DROP solo
+    b: m(NOW - 3 * H, 'prism', 1),            // today
+    c: m(NOW - 3 * DAY, 'prism', 4),          // last week, inside 30 days
+    d: m(NOW - 3 * DAY, 'overclock', 2),      // no OVERCLOCK today
+    e: m(NOW - 1 * DAY, 'holdem', 3),         // this week (Mon Oct 19, 10:30 pm), not today
+    f: m(NOW - 60 * DAY, 'holdem', 2),        // all time only
+  };
+  const A = summarize({ results, now: NOW }).games.avgPlayers;
+  assert.deepEqual(A.today, { prism: 1 }, 'today: only today\'s two solo PRISM DROPs — no OVERCLOCK / HOLD\'EM average');
+  assert.deepEqual(A.week, { prism: 1, holdem: 3 });
+  assert.deepEqual(A.last30, { prism: 2, overclock: 2, holdem: 3 });
+  assert.deepEqual(A.all, { prism: 2, overclock: 2, holdem: 2.5 });
+  assert.equal(avgLine(2, 1), '1 avg player', 'singular');
+  assert.equal(avgLine(5, 2.5), '2.5 avg players');
+  assert.equal(avgLine(0, 2.5), '', '0 matches in the tab = no line');
+  assert.equal(avgLine(3, undefined), '');
+  // an older stored copy (one flat all-time map) shows no average on any tab, never a wrong one
+  const old = sheetShape({ S: { games: { avgPlayers: { prism: 1.3 } } } }).S.games.avgPlayers;
+  for (const t of ['today', 'week', 'last30', 'all']) assert.deepEqual(old[t], {});
+  const view = await import('node:fs').then(fs => fs.readFileSync(new URL('../js/admin/stats-view.js', import.meta.url), 'utf8'));
+  assert.match(view, /avgLine\(r\.n, avgTab\[r\.id\]\)/);
+  assert.doesNotMatch(view, /avg players`/);
 });

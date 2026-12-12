@@ -15,7 +15,7 @@ import { GAMES, DAILIES } from '../config.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { neonTabs } from '../ui/neon-tabs.js';   // (CITY E: THE NEON TABS — ONE builder with THE BOARD's)
 import { ownerTag } from '../ui/owner-tag.js';
-import { sheetShape, whoList, listOf } from '../core/stats-shape.js';   // (THE TWO GIFTS PASS: every stored list made a real array)
+import { sheetShape, whoList, listOf, avgLine } from '../core/stats-shape.js';   // (THE TWO GIFTS PASS: every stored list made a real array)
 
 const gameName = id => ([...GAMES, ...DAILIES].find(g => g.id === id) || { name: id }).name;
 const CYAN = '#5fe3ff';   // (CITY H2 — NO GOLD IN STATS: every bar the one cyan)
@@ -32,6 +32,8 @@ function tabs(view, key, opts, rerender) {
 function gamesBlock(S, o) {
   const view = o.view, G = S.games;
   const src = view.games === 'today' ? (G.today || {}) : view.games === 'week' ? G.week : view.games === '30' ? G.last30 : G.all;
+  // (THE SMALL FIXES PASS: the average FOLLOWS THE TAB — core/insights.js counts it from the same window; a game with no match there: no line)
+  const avgTab = ((G.avgPlayers || {})[view.games === '30' ? 'last30' : view.games === 'today' || view.games === 'week' ? view.games : 'all']) || {};
   // (THE POOL FIXES add-on 3: the PLAYABLE games + any game that has plays in this period — never the ten frozen games at 0)
   const rows = GAMES.map(g => ({ id: g.id, n: src[g.id] || 0, on: !!g.playable })).filter(r => r.on || r.n > 0).sort((a, b) => b.n - a.n);
   const max = Math.max(1, ...rows.map(r => r.n));
@@ -43,7 +45,7 @@ function gamesBlock(S, o) {
       h('span.ad-bar-name', gameName(r.id)),
       h('span.ad-bar', h('i')),
       h('b', String(r.n)),
-      h('small', G.avgPlayers[r.id] ? `${G.avgPlayers[r.id]} avg players` : '')))),
+      h('small', avgLine(r.n, avgTab[r.id]))))),
     h('p.ad-note', `${total} matches · counted when the server verifies a finished match`));
 }
 

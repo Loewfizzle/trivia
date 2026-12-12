@@ -19,6 +19,7 @@ export function sheetShape(X) {
   if (S && typeof S === 'object') {   // (the stats blocks: an empty map / list is dropped the same way — a quiet week, a new day at 4 am)
     const G = S.games = S.games && typeof S.games === 'object' ? S.games : {};
     for (const k of ['today', 'week', 'last30', 'all', 'avgPlayers']) if (!G[k] || typeof G[k] !== 'object') G[k] = {};
+    for (const k of ['today', 'week', 'last30', 'all']) if (!G.avgPlayers[k] || typeof G.avgPlayers[k] !== 'object') G.avgPlayers[k] = {};   // (THE SMALL FIXES PASS: one average per tab — an older flat copy shows none)
     G.daily = listOf(G.daily);
     const P = S.players = S.players && typeof S.players === 'object' ? S.players : {};
     for (const k of ['topToday', 'topWeek', 'topAll', 'topXp', 'newByWeek', 'newList']) if (k in P || k !== 'newList') P[k] = listOf(P[k]);
@@ -29,3 +30,5 @@ export function sheetShape(X) {
   if ('spotted' in X) X.spotted = listOf(X.spotted);
   return X;
 }
+/** THE SMALL FIXES PASS — GAMES PLAYED's line under a game's bar: "N avg players" ("1 avg player"); none when the tab has no match of it */
+export const avgLine = (n, avg) => (n > 0 && avg > 0 ? `${avg} avg player${avg === 1 ? '' : 's'}` : '');

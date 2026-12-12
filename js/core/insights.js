@@ -68,7 +68,11 @@ export function summarize({ results = {}, profiles = {}, rooms = {}, gplay = {},
   // ---- games
   const daily = Object.fromEntries(days30.map(k => [k, 0]));
   const today = dayKey(now), todayGames = {};
-  const last30 = {}, playersSum = {}, playersN = {};
+  const last30 = {};
+  // (THE SMALL FIXES PASS — the owner, Dec 12: "avg players" FOLLOWS THE TAB — one average per tab, from the matches in that tab's own window;
+  //  it was ONE all-time average shown on every tab: TODAY showed averages for games with no match today)
+  const AVG_TABS = ['today', 'week', 'last30', 'all'], playersSum = {}, playersN = {};
+  for (const t of AVG_TABS) { playersSum[t] = {}; playersN[t] = {}; }
   // ---- players: matches per pid (this week / all time) and the days they played
   const weekCount = {}, allCount = {}, dayCount = {}, daysOf = {};
   // ---- busiest times: weekday × hour, last 90 days
@@ -79,7 +83,10 @@ export function summarize({ results = {}, profiles = {}, rooms = {}, gplay = {},
     const isToday = dk === today;
     if (isToday) todayGames[r.g] = (todayGames[r.g] || 0) + 1;
     const n = Number(r.n) || Object.keys(r.o || {}).length;
-    if (n) { playersSum[r.g] = (playersSum[r.g] || 0) + n; playersN[r.g] = (playersN[r.g] || 0) + 1; }
+    if (n) {
+      const inTab = { today: isToday, week: weekKey(r.at) === wk, last30: day30Set.has(dk), all: true };
+      for (const t of AVG_TABS) if (inTab[t]) { playersSum[t][r.g] = (playersSum[t][r.g] || 0) + n; playersN[t][r.g] = (playersN[t][r.g] || 0) + 1; }
+    }
     if (r.at >= since90) { const p = easternParts(r.at); grid[p.dow][p.h]++; }
     const thisWeek = weekKey(r.at) === wk;
     for (const pid of Object.keys(r.o || {})) {
@@ -89,7 +96,8 @@ export function summarize({ results = {}, profiles = {}, rooms = {}, gplay = {},
       (daysOf[pid] ||= new Set()).add(dk);
     }
   }
-  const avgPlayers = Object.fromEntries(Object.keys(playersN).map(g => [g, Math.round((playersSum[g] / playersN[g]) * 10) / 10]));
+  /** { today | week | last30 | all: { game: the average players a match, one decimal } } — a game with no match in that tab has no entry */
+  const avgPlayers = Object.fromEntries(AVG_TABS.map(t => [t, Object.fromEntries(Object.keys(playersN[t]).map(g => [g, Math.round((playersSum[t][g] / playersN[t][g]) * 10) / 10]))]));
 
   // ---- players
   const who = pid => {
