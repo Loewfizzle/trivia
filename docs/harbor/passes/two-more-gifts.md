@@ -139,3 +139,10 @@ card; CLEVER GIRL with a strike at ~2.6 s, MISSING TIME with a stare at ~1.8 s):
 3. **YOUR CHECKS on the iPhone:** /lab → GIFTS (CLEVER GIRL + MISSING TIME — strip + FULL CARD ›) · /admin → GIFTS (give CLEVER GIRL + MISSING
    TIME to BILL — his pop-up offers EQUIP IT / KEEP MY CARD) · DIMETIME's slim card on THE BOARD (his whole name + FLAME glow) · any player
    page's full card (MEMBER Nº above MEMBER SINCE). Recordings: Downloads\NEON\two-more-gifts\.
+
+## THE CLOSE
+ONE cloud run, ALL GREEN on the first push (40e312e0 — harbor 13 m 12 s · tests 8 m 50 s · deploy-watch); Vercel serves it (clevergirl.webp,
+the reveal's KEEP MY CARD — read-only fetches). Every red this pass saw, with its fix: the opaque light plates + the non-convex clip (r1's black
+wedges), CLEVER GIRL's strip hero off the long-name band, the stills' line + the stale CSS block, two gift tests on the old "equipped" rule, the
+friend page's first run (my serve.mjs held the old /api), the LAB counts after PAID POOPER's bump, the vault lobby check under my own unit run, the
+unit suite's random-port server. No inbox entry arrived after the final tests began. My emulators + serve.mjs stopped at the end.
