@@ -11,6 +11,7 @@ import { RHYTHM, OWN, shareFrame, shareFoot, prepShare, base64Of, SHARE_LINK_KEY
 import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
 import { MARKS } from '../../core/marks.js';
+import { nameInkOf } from '../../daily/ticket-art.js';   // (THE TICKET NAMES' LAST TWO, Dec 12: its OWN card's name in its ticket's ink — night bright, day darkened as far as its sky needs)
 
 export const NAME = 'SIDEWAYS';
 export const TRIES = 3;
@@ -84,7 +85,7 @@ export function renderShare({ inputs, look = 'night' } = {}) {
   const { cv, c, W, H } = shareFrame(L, look);
   if (!day) { const hz = c.createRadialGradient(W / 2, -80, 0, W / 2, -80, 700); hz.addColorStop(0, 'rgba(167,123,255,0.18)'); hz.addColorStop(1, 'rgba(167,123,255,0)'); c.fillStyle = hz; c.fillRect(0, 0, W, H); }
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120);
+  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120, null, nameInkOf('sideways', look, 'share'));
   paintBig(c, look, cornersLine(B.c), W / 2, OWN.bigY, OWN.bigPx, W - 160, { gold: I.nb });
   paintStat(c, look, statLine(B), W / 2, OWN.statY, OWN.statPx, W - 120);
   paintMark(c, look, W / 2, (OWN.artY + OWN.artBot) / 2, 400);

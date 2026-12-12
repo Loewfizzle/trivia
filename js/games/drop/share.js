@@ -21,6 +21,7 @@ import { W as BW, VISIBLE, JUNK } from '../prism/engine.js';
 import { RHYTHM, OWN, FOOT, shareFrame, shareFoot, prepShare, paintName, paintBig, paintStat } from '../../daily/share.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { ctx2d, freeCanvases } from '../../ui/canvas-safe.js';
+import { nameInkOf } from '../../daily/ticket-art.js';   // (THE TICKET NAMES' LAST TWO, Dec 12: its OWN card's name in its ticket's ink — night bright, day darkened as far as its sky needs)
 
 export const SHARE_KEYS = Object.freeze(['t', 'ln', 'b', 'day']);
 const END_MS = 480_000;
@@ -82,7 +83,7 @@ export async function renderShare({ inputs, look = 'night' } = {}) {
   const { cv, c, W, H } = shareFrame(L, look);   // (the ground + the day's sun — the kit)
   if (!day) { const hz = c.createRadialGradient(W / 2, -80, 0, W / 2, -80, 700); hz.addColorStop(0, 'rgba(143,216,255,0.16)'); hz.addColorStop(1, 'rgba(143,216,255,0)'); c.fillStyle = hz; c.fillRect(0, 0, W, H); }
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120);          // (WHITE — THE DROP has no win / lose)
+  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120, null, nameInkOf('drop', look, 'share'));   // (its ticket's ink — THE DROP has no win / lose)
   paintBig(c, look, timeOf(I.t), W / 2, OWN.bigY, OWN.bigPx);
   paintStat(c, look, statOf(I), W / 2, OWN.statY, OWN.statPx, W - 120);
   c.save(); c.textBaseline = 'alphabetic';

@@ -20,6 +20,7 @@
 //   paintSection(c, { run, look, W, H }) — SHARE TODAY's section (the rhythm's box, centred in W × H)
 import { scoreOf, fmtTime, doorState, guessesLine, DOOR_NAMES, DOORS, HIT, NEAR } from './logic.js';
 import { SHARE_W, SHARE_H, SITE, shareFrame, shareFoot, sendShare, spacedText, RHYTHM, OWN, paintName, paintBig, paintStat, MADE, FAILED, measureOf } from '../../daily/share.js';   // (DM1 — THE DAILY KIT: the card's frame + its sender)
+import { nameInkOf } from '../../daily/ticket-art.js';   // (THE TICKET NAMES' LAST TWO, Dec 12: its OWN card's name in its ticket's ink — night bright, day darkened as far as its sky needs)
 export { SHARE_W, SHARE_H, SITE };
 const LOOK = {
   night: { bg0: '#0d0a1c', bg1: '#05040c', sign: '#ff5ec4', signCore: '#fff2fa', ink: '#f4f6ff', dim: 'rgba(244,246,255,0.62)', faint: 'rgba(244,246,255,0.4)', good: '#3dff8b', close: '#ffd23d', red: '#ff3355', tile: 'rgba(255,255,255,0.05)', tileLine: 'rgba(255,255,255,0.16)', miss: 'rgba(0,0,0,0.42)', near: 'rgba(0,0,0,0.45)', hitInk: '#06130b', doorOn: '#ff5ec4', doorLock: 'rgba(255,255,255,0.28)', doorHeld: 'rgba(255,92,120,0.8)', room: '#ffc266', font: '"Orbitron", "Chakra Petch", system-ui, sans-serif' },
@@ -131,7 +132,7 @@ export function renderShare({ run, look = 'night', dayNo = null } = {}) {
   c.textAlign = 'center'; c.textBaseline = 'middle';
   // THE ONE RULE (SKINS 2B): the name (green made · red locked out) · ONE big SCORE (FIXES R3: the GUESSES) · ONE grey stat line (the time) · THE ART (the two rooms, each ONE
   // centred column: its door + its label over its own grid — top-aligned, the pair centred) · the foot
-  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120, resultOf(run));
+  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120, resultOf(run), nameInkOf('password', look, 'own'));
   paintBig(c, look, bigOf(run), W / 2, OWN.bigY, OWN.bigPx, W - 120);
   paintStat(c, look, statOf(run), W / 2, OWN.statY, OWN.statPx, W - 120);
   // (the rooms sit a little above the middle of the art box — a six-row room fills it)

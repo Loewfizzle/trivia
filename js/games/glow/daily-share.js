@@ -9,6 +9,7 @@ import { RHYTHM, OWN, shareFrame, shareFoot, prepShare, base64Of, SHARE_LINK_KEY
 import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
 import { lenBars, BAR_LABELS } from './play.js';
+import { nameInkOf } from '../../daily/ticket-art.js';   // (THE TICKET NAMES' LAST TWO, Dec 12: its OWN card's name in its ticket's ink — night bright, day darkened as far as its sky needs)
 
 export const NAME = 'GLOW WORDS';
 const DIM = { night: 'rgba(226,222,246,0.3)', day: 'rgba(22,48,92,0.22)' };
@@ -80,7 +81,7 @@ export function renderShare({ inputs, look = 'night' } = {}) {
   const { cv, c, W, H } = shareFrame({ bg0: day ? '#9fcdff' : '#0b0820', bg1: day ? '#f2f8ff' : '#05040e', dim: L.dim }, look);
   if (!day) { const hz = c.createRadialGradient(W / 2, -80, 0, W / 2, -80, 700); hz.addColorStop(0, 'rgba(156,255,122,0.14)'); hz.addColorStop(1, 'rgba(156,255,122,0)'); c.fillStyle = hz; c.fillRect(0, 0, W, H); }
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120);
+  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120, null, nameInkOf('glow', look, 'share'));
   paintBig(c, look, pointsLine(I.p), W / 2, OWN.bigY, OWN.bigPx, W - 160, { gold: I.nb });
   paintStat(c, look, statOf(I), W / 2, OWN.statY, OWN.statPx, W - 120);
   paintBars(c, look, I, W / 2, OWN.artY + 40, 440, 700);

@@ -11,6 +11,7 @@
 //   jwInputs(o) — PURE (the only keys) · barsOf(inputs, w) — PURE (each bar's length + kind) · paintSection(c, …) · renderShare({ inputs, look })
 import { RHYTHM, OWN, shareFrame, shareFoot, prepShare, paintName, paintBig, paintStat } from '/js/daily/share.js';
 import { bestTimeLine } from '/js/core/jw-time-text.js';
+import { nameInkOf } from '/js/daily/ticket-art.js';   // (RE-TAKEN ON PURPOSE Dec 12 — THE TICKET NAMES' LAST TWO: the own card's name in its ticket's ink)
 
 export const NAME = 'JAYWALK';
 export const TRIES = 3;
@@ -79,7 +80,7 @@ export function renderShare({ inputs, look = 'night' } = {}) {
   const { cv, c, W, H } = shareFrame(L, look);
   if (!day) { const hz = c.createRadialGradient(W / 2, -80, 0, W / 2, -80, 700); hz.addColorStop(0, 'rgba(255,64,88,0.16)'); hz.addColorStop(1, 'rgba(255,64,88,0)'); c.fillStyle = hz; c.fillRect(0, 0, W, H); }
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120);
+  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120, null, nameInkOf('jaywalk', look, 'share'));
   paintBig(c, look, lanesLine(bestLanes(I)), W / 2, OWN.bigY, OWN.bigPx, W - 160);
   paintStat(c, look, statOf(I), W / 2, OWN.statY, OWN.statPx, W - 120);
   const tl = timeOf(I);

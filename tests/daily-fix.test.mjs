@@ -124,6 +124,33 @@ test('THE TICKET NAME IN ITS OWN COLOUR (Dec 12): every ticket ink as NAME text 
   }
 });
 
+test('THE TICKET NAMES\' LAST TWO (Dec 12): THE BIG FIVE + a daily\'s OWN card — the name in its ticket\'s ink, by day ≥ 4.5:1 on the darkest part of its sky, by night the bright ink', () => {
+  // the grounds: SHARE TODAY's sky (THE BIG FIVE + the own cards on the shared sky) · THE PASSWORD's + COAST CLEAR's own cards (a deeper blue top)
+  const SKY = { share: rgb('#9fcdff'), own: rgb('#8ec6ff') }, FOOT = rgb('#f2f8ff'), NIGHT_CARDS = ['#0b0820', '#05040e', '#0d0a1c', '#061226', '#0a0a22', '#0d0722'].map(rgb);
+  const before = {}, after = {};
+  for (const key of Object.keys(TICKET_INK)) {
+    const five = nameInkOf(key, 'day', 'share'), own = nameInkOf(key, 'day', 'own');
+    before[key] = ratio(rgb(inkOf(key, 'day')), SKY.share); after[key] = ratio(rgb(five), SKY.share);
+    assert.ok(after[key] >= 4.5 && ratio(rgb(five), FOOT) >= 4.5, `${key} — THE BIG FIVE / own card by day ${after[key].toFixed(2)}:1`);
+    assert.ok(ratio(rgb(own), SKY.own) >= 4.5 && ratio(rgb(own), FOOT) >= 4.5, `${key} — own card on the deeper sky ${ratio(rgb(own), SKY.own).toFixed(2)}:1`);
+    const n = Math.min(...NIGHT_CARDS.map(bg => ratio(rgb(nameInkOf(key, 'night')), bg)));
+    assert.ok(n >= 4.5, `${key} — night ${n.toFixed(2)}:1`);
+    assert.equal(nameInkOf(key, 'night'), inkOf(key, 'night'), `${key}: night = the bright ink, unchanged`);
+  }
+  // the four the owner named read 2.1 · 2.2 · 2.3 · 2.8 before; every one ≥ 4.5 now
+  for (const [k, was] of [['password', 2.1], ['coastclear', 2.2], ['freefall', 2.3], ['highrise', 2.8]]) {
+    assert.ok(Math.abs(before[k] - was) < 0.06, `${k} before ${before[k].toFixed(2)}`); assert.ok(after[k] >= 4.5, `${k} now ${after[k].toFixed(2)}`);
+  }
+  // wired: THE BIG FIVE's name + each daily's OWN card (its game's SHARE + the pop-up's picture draw the same renderShare)
+  assert.match(read('js/daily/share-today.js'), /F\.namePx, w - 2 \* F\.COL, null, nameInkOf\(row\.ticket \|\| sec\.id, look, 'share'\)\)/);
+  const OWN_CARDS = { password: ['games/password/share.js', 'own'], coastclear: ['games/coastclear/share.js', 'own'], drop: ['games/drop/share.js', 'share'], freefall: ['games/freefall/daily-share.js', 'share'], glow: ['games/glow/daily-share.js', 'share'], highrise: ['games/highrise/daily-share.js', 'share'], jaywalk: ['games/jaywalk/daily-share.js', 'share'], sideways: ['games/sideways/daily-share.js', 'share'] };
+  for (const [key, [f, g]] of Object.entries(OWN_CARDS)) {
+    const src = read(`js/${f}`);
+    assert.match(src, new RegExp(`paintName\\(c, look, NAME, [^;]*OWN\\.nameY[^;]*nameInkOf\\('${key}', look, '${g}'\\)\\);`), `${f}: its own card's name in its ticket's ink`);
+    assert.ok(src.includes(`'${NAME_GROUND[g].bg}'`), `${f}: its own card's day sky top IS the ground its name ink was measured on (${NAME_GROUND[g].bg})`);
+  }
+});
+
 test('DAILY FIX — THE SERIAL + THE PASSWORD\'s DAY STAMP read at real size', () => {
   const css = read('css/daily.css');
   const night = /\.dy-overlay \{[^}]*--dy-serial: rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/.exec(css);

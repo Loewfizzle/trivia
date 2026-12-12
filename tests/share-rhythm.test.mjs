@@ -139,10 +139,10 @@ test('SKINS 2B — THE ONE RULE: the NAME carries the result (green made · red 
   const sec = pw.slice(pw.indexOf('export function paintSection'));
   assert.doesNotMatch(sec, /door\(|paintDoor|paintDoors/, "no doors in SHARE TODAY's strip (the daily's own card keeps them)");
   assert.match(pw, /export const TILE_MAX = (4[0-9]|5[0-9]), TILE_FLOOR = 22;/, 'the tiles are bigger (they were ≤ 36) + never under the floor');
-  // THE DROP: no win / lose — no result passed: its own card's name white; in SHARE TODAY its ticket's ink (THE TICKET NAME IN ITS OWN COLOUR,
+  // THE DROP: no win / lose — no result passed: its own card's name in its ticket's ink too (THE TICKET NAMES' LAST TWO, Dec 12); in SHARE TODAY its ticket's ink (THE TICKET NAME IN ITS OWN COLOUR,
   // Dec 12 — every section's name in its ticket's ink: tests/daily-fix.test.mjs)
   const dr = read('js/games/drop/share.js');
-  assert.match(dr, /paintName\(c, look, NAME, W \/ 2, OWN\.nameY, OWN\.namePx, W - 120\);/, 'its own card: no result passed, white');
+  assert.match(dr, /paintName\(c, look, NAME, W \/ 2, OWN\.nameY, OWN\.namePx, W - 120, null, nameInkOf\('drop', look, 'share'\)\);/, 'its own card: no result passed, its ticket\'s ink (THE TICKET NAMES\' LAST TWO, Dec 12 — was white)');
   assert.match(dr, /paintName\(c, look, NAME, W \/ 2, R\.nameY, R\.namePx, cw, null, ink\);/, 'its section: no result, its ticket ink');
   // every daily's OWN card draws the same three pieces
   for (const p of ['js/games/password/share.js', 'js/games/coastclear/share.js']) {
@@ -267,7 +267,7 @@ test('PFIX-3 — S8 / N6 / S9: THE PASSWORD\'s door takes the LOOK (day fills), 
   assert.match(pw, /if \(d && d\.marks\.length\) grid\(c, d\.marks, mid - gw \/ 2, top \+ roomsHead\(\), G\.cell, G\.gap, L\);/, 'its own card: every column from the same top');
   // THE DROP's own card: the kit's frame + the kit's three painters + the kit's foot — never SHARE YOUR RUN's frame
   const d = read('js/games/drop/share.js'), card = d.slice(d.indexOf('export async function renderShare'), d.indexOf('export const prepDrop'));
-  assert.match(card, /shareFrame\(L, look\)/); assert.match(card, /paintName\(c, look, NAME, W \/ 2, OWN\.nameY, OWN\.namePx, W - 120\);/, 'the name: no result → WHITE');
+  assert.match(card, /shareFrame\(L, look\)/); assert.match(card, /paintName\(c, look, NAME, W \/ 2, OWN\.nameY, OWN\.namePx, W - 120, null, nameInkOf\('drop', look, 'share'\)\);/, 'the name: no result → its ticket\'s ink (Dec 12)');
   assert.match(card, /paintBig\(c, look, timeOf\(I\.t\), W \/ 2, OWN\.bigY, OWN\.bigPx\);/); assert.match(card, /paintStat\(c, look, statOf\(I\), W \/ 2, OWN\.statY, OWN\.statPx, W - 120\);/);
   assert.match(card, /shareFoot\(c, \{ note: dateOf\(I\.day\)/);
   assert.doesNotMatch(code('js/games/drop/share.js'), /runCard|drawRunCard|share-run\.js/);

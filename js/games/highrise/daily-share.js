@@ -12,6 +12,7 @@ import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
 import { END_WORDS } from './logic.js';
 import { RULE_SETS } from './rules.js';
+import { nameInkOf } from '../../daily/ticket-art.js';   // (THE TICKET NAMES' LAST TWO, Dec 12: its OWN card's name in its ticket's ink — night bright, day darkened as far as its sky needs)
 
 /** the held day's words (THE STALE-MODULE RULE: a lazy chunk never asks the boot's today-logic.js for a NEW export — pinned equal by a test) */
 const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED';
@@ -101,7 +102,7 @@ export function renderEnd({ inputs, look = 'night' } = {}) {
   const { cv, c, W, H } = shareFrame(L, look), cx = W / 2;
   if (!day) { const hz = c.createRadialGradient(cx, -80, 0, cx, -80, 700); hz.addColorStop(0, 'rgba(79,214,255,0.15)'); hz.addColorStop(1, 'rgba(79,214,255,0)'); c.fillStyle = hz; c.fillRect(0, 0, W, H); }
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  paintName(c, look, NAME, cx, OWN.nameY, OWN.namePx, W - 120);
+  paintName(c, look, NAME, cx, OWN.nameY, OWN.namePx, W - 120, null, nameInkOf('highrise', look, 'share'));
   if (endLine(I)) paintStat(c, look, endLine(I), cx, 238, OWN.statPx, W - 120);
   paintBig(c, look, floorsLine(I.f), cx, OWN.bigY, OWN.bigPx, W - 160, { gold: I.nb });
   paintStat(c, look, I.nb ? `${statOf(I)} · NEW DAILY BEST` : statOf(I), cx, OWN.statY, OWN.statPx, W - 120);

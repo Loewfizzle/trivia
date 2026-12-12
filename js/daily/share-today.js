@@ -12,7 +12,7 @@
 // THE BAR: shown 360 px wide in a text thread, THE PASSWORD's grid colours, the time and the address still read (the pass log's shots).
 import { shareFrame, prepShare, shareAddress, paintName, paintBig, paintStat, spacedText, spacedWidth, RHYTHM, FOOT, SMALL_MIN, base64Of, blobHash, keptLink, keepLink, rememberedLink } from './share.js';
 import { shareTodayLine, MAX_ROWS } from './today-logic.js';
-import { dateLineOf, inkOf, nameInkOf } from './ticket-art.js';
+import { dateLineOf, nameInkOf } from './ticket-art.js';
 import { dailyRow } from '../core/daily.js';
 import { lazyImport } from '../ui/lazy-import.js';
 const list = t => (t && Array.isArray(t.dailies) ? t.dailies.slice(0, MAX_ROWS) : []);
@@ -124,7 +124,7 @@ export async function drawToday(today, lineOf, look = document.body.dataset.look
       const M = sec.own ? mods[sec.id] : null, ln = fiveOf(sec, M, share, today, lineOf), row = dailyRow(sec.id) || {};
       cv.sections.push({ id: sec.id, y: L5.ys[i], s: L5.s, h: F.H, five: true });
       c.save(); c.translate(0, L5.ys[i]); c.scale(L5.s, L5.s);
-      paintName(c, look, sec.name, w / 2, plan.sections.length >= 6 ? F.nameY6 : F.nameY, F.namePx, w - 2 * F.COL, null, inkOf(row.ticket || sec.id, look));
+      paintName(c, look, sec.name, w / 2, plan.sections.length >= 6 ? F.nameY6 : F.nameY, F.namePx, w - 2 * F.COL, null, nameInkOf(row.ticket || sec.id, look, 'share'));   // (THE TICKET NAMES' LAST TWO, Dec 12: by day the darkened name ink, ≥ 4.5 : 1 on the sky's darkest stop — the sections' own; night the bright ink as ever)
       paintBig(c, look, ln.big, w / 2, F.bigY, F.bigPx, w - 2 * F.COL);
       if (ln.stat) paintStat(c, look, ln.stat, w / 2, F.statY, F.statPx, w - 2 * F.COL);
       c.restore();

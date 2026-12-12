@@ -63,7 +63,7 @@ export const inkOf = (key, look = 'night') => { const k = TICKET_INK[key]; retur
  *  1 % step that reads ≥ `min` on `bg` — the ticket's cream paper (a margin over 4.5 for its grain) · the share card's day sky at its DARKEST
  *  stop (its top), so the name reads wherever its section sits. An ink already dark enough stays itself (JAYWALK's red, THE DROP's purple). */
 export const TEXT_NAVY = '#0b1630';
-export const NAME_GROUND = Object.freeze({ ticket: Object.freeze({ bg: '#f4ecda', min: 4.8 }), share: Object.freeze({ bg: '#9fcdff', min: 4.6 }) });
+export const NAME_GROUND = Object.freeze({ ticket: Object.freeze({ bg: '#f4ecda', min: 4.8 }), share: Object.freeze({ bg: '#9fcdff', min: 4.6 }), own: Object.freeze({ bg: '#8ec6ff', min: 4.6 }) });   // (`own` — THE PASSWORD's + COAST CLEAR's own cards: their day sky's top is a deeper blue)
 const chans = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mixHex = (a, p, b) => { const x = chans(a), y = chans(b); return `#${x.map((v, i) => Math.round(v * p + y[i] * (1 - p)).toString(16).padStart(2, '0')).join('')}`; };
 const lumOf = h => { const [r, g, b] = chans(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };

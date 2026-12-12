@@ -18,6 +18,7 @@
 //   renderShare({ inputs, look }) → <canvas>      shareRun({ inputs, line, look }) → 'shared' | 'saved' | 'copied' | 'none'
 //   paintSection(c, { inputs, look, W, H }) — SHARE TODAY's section (the rhythm's box, centred in W × H)
 import { SHARE_W, SHARE_H, shareFrame, shareFoot, sendShare, RHYTHM, OWN, paintName, paintBig, paintStat, MADE, FAILED } from '../../daily/share.js';   // (DM1 — THE DAILY KIT: the card's frame + its sender)
+import { nameInkOf } from '../../daily/ticket-art.js';   // (THE TICKET NAMES' LAST TWO, Dec 12: its OWN card's name in its ticket's ink — night bright, day darkened as far as its sky needs)
 export { SHARE_W, SHARE_H };
 /** the only keys the card may read (tests/coastclear-share.test.mjs holds the line) */
 export const SHARE_KEYS = Object.freeze(['head', 'caught', 'time', 'line', 'spots', 'dayNo', 'site']);
@@ -95,7 +96,7 @@ export function renderShare({ inputs, look = 'night' } = {}) {
   // THE ONE RULE (SKINS 2B): (1) THE NAME — green on a clear, red when caught (never a result word) · (2) ONE BIG TIME · (3) ONE grey STAT LINE ·
   // (4) THE ART — the three searchlights, lit per spot, centred in the card's art box. No beam.
   const P = partsOf(I);
-  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120, P.result);
+  paintName(c, look, NAME, W / 2, OWN.nameY, OWN.namePx, W - 120, P.result, nameInkOf('coastclear', look, 'own'));
   paintBig(c, look, P.big, W / 2, OWN.bigY, OWN.bigPx);
   paintStat(c, look, P.stat, W / 2, OWN.statY, OWN.statPx, W - 120);
   // (the lamps never wider than the card's column — S7: capped by its width)

@@ -10,6 +10,8 @@
      SKINS 2A (Nov 14): the copies in _old/ are the EXPECTED cards, re-taken ON PURPOSE with the pass's changes (NO PILLS — the foot; ONE RHYTHM;
      the beam removed) — a frozen copy of each daily's share.js; + the foot check (no rounded frame: the address's row has no ink left / right
      of the lettering except the ONE straight line above it).
+     THE TICKET NAMES' LAST TWO (Dec 12): _old/pw-share.js + cc-share.js + jw-daily-share-dailyb.js re-taken ON PURPOSE — a daily's OWN card prints
+     its name in its ticket's ink (ticket-art.js#nameInkOf); THE DROP's own-card check + THE BIG FIVE's name check read the name ink.
      FIXES R3 (Nov 16): _old/pw-share.js re-taken ON PURPOSE — THE PASSWORD's big score = its GUESSES, the time the grey stat line (the owner).
      SKINS 2B (Nov 14): the copies re-taken ON PURPOSE again — THE SHARE CARD's ONE RULE (the kit's small neon name CARRIES THE RESULT on
      every card — green made, red failed, THE DROP white — ONE big TIME, ONE grey stat line, THE PASSWORD's strip = the tiles only, THE
@@ -187,16 +189,17 @@ for (const look of ['night', 'day']) {
       const L0 = inkBox(cv, ya, yb, 150, 540), R0 = inkBox(cv, ya, yb, 540, 930);
       out.push({ card: `SHARE TODAY ${look}: THE PASSWORD's grids BOTTOM-aligned (ends ${L0.y1.toFixed(0)} / ${R0.y1.toFixed(0)}; the short grid starts ${(R0.y0 - L0.y0).toFixed(0)} px lower)`, diff: Math.abs(L0.y1 - R0.y1) <= 3 && R0.y0 - L0.y0 > 20 ? 0 : 1 });
     }
-    // S9 — THE DROP's OWN card on THE ONE RULE: its name WHITE by night (no ice-blue, no green / red), navy by day; the name, the time and the
-    // stat line centred like the other dailies' own cards
+    // S9 — THE DROP's OWN card on THE ONE RULE: its name in its TICKET's ink (THE TICKET NAMES' LAST TWO, Dec 12 — was white / navy: the bright
+    // purple by night, the darkened one by day — never green / red); the name, the time and the stat line centred like the other dailies' own cards
     for (const look of ['night', 'day']) {
       const cv = await DR.renderShare({ inputs: SHARE.drop, look }), g = cv.getContext('2d'), O = K.OWN;
       const d = g.getImageData(150, Math.round(O.nameY - O.namePx * 0.3), 780, Math.round(O.namePx * 0.6)).data;
       let tint = 0, ink = 0;
-      for (let j = 0; j < d.length; j += 4) { const r = d[j], gg = d[j + 1], b = d[j + 2]; if (look === 'night' ? (r > 235 && gg > 235 && b > 235) : (r < 60 && gg < 80 && b < 130)) ink++; if ((gg > r + 40 && gg > b + 25) || (r > gg + 70 && r > b + 50)) tint++; }
+      const nk = (await import('/js/daily/ticket-art.js')).nameInkOf('drop', look, 'share'), nc = [1, 3, 5].map(i => parseInt(nk.slice(i, i + 2), 16));
+      for (let j = 0; j < d.length; j += 4) { const r = d[j], gg = d[j + 1], b = d[j + 2]; if (Math.abs(r - nc[0]) + Math.abs(gg - nc[1]) + Math.abs(b - nc[2]) < 60) ink++; if ((gg > r + 40 && gg > b + 25) || (r > gg + 70 && r > b + 50)) tint++; }
       const how = look === 'night' ? 'bright' : 'dark';
       const nm = inkBox(cv, O.nameY - O.namePx * 0.3, O.nameY + O.namePx * 0.3, 0, 1080, how), bg = inkBox(cv, O.bigY - O.bigPx * 0.3, O.bigY + O.bigPx * 0.3, 0, 1080, how), stt = inkBox(cv, O.statY - O.statPx * 0.3, O.statY + O.statPx * 0.3, 0, 1080, look === 'night' ? 'far' : 'dark');
-      out.push({ card: `THE DROP's own card ${look}: on the one rule — the name ${look === 'night' ? 'WHITE' : 'navy'} (${ink} px, ${tint} tinted), name / time / stat centred (${(nm.mid - 540).toFixed(1)} · ${(bg.mid - 540).toFixed(1)} · ${(stt.mid - 540).toFixed(1)} px)`, diff: ink > 800 && tint === 0 && Math.abs(nm.mid - 540) <= 3 && Math.abs(bg.mid - 540) <= 3 && Math.abs(stt.mid - 540) <= 3 ? 0 : 1 });
+      out.push({ card: `THE DROP's own card ${look}: on the one rule — the name in its ticket's ink ${nk} (${ink} px, ${tint} tinted), name / time / stat centred (${(nm.mid - 540).toFixed(1)} · ${(bg.mid - 540).toFixed(1)} · ${(stt.mid - 540).toFixed(1)} px)`, diff: ink > 800 && tint === 0 && Math.abs(nm.mid - 540) <= 3 && Math.abs(bg.mid - 540) <= 3 && Math.abs(stt.mid - 540) <= 3 ? 0 : 1 });
     }
     // S10 — LETTER-SPACING BY HAND (an iPhone before iOS 18.4 has no canvas letterSpacing): drawn letter by letter, every name is as wide as
     // the tracked one (within 4 %) and centred (within 3 px) — SHARE TODAY's three names + the date + each own card's name + the address
@@ -242,7 +245,7 @@ for (const look of ['night', 'day']) {
     // next name holds nothing but the background)
     const HRS = (await import('/tests/integration/highrise-sample.js')).sampleHrRun('h20261113', 84);
     const ROWS5 = [...ROWS4, HR_ROW], SH5 = { ...SH4, highrise: HRS.inputs };
-    const { inkOf } = await import('/js/daily/ticket-art.js'), KEYS = ['password', 'coastclear', 'drop', 'jaywalk', 'highrise'];
+    const { nameInkOf } = await import('/js/daily/ticket-art.js'), KEYS = ['password', 'coastclear', 'drop', 'jaywalk', 'highrise'];   // (THE TICKET NAMES' LAST TWO, Dec 12: the NAME ink — night the bright ink, day darkened for the sky)
     const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
     for (const look of ['night', 'day']) {
       const today = { day: 'd20261113', dailies: ROWS5, mine: Object.fromEntries(KEYS.map(id => [id, 1])) };
@@ -253,7 +256,7 @@ for (const look of ['night', 'day']) {
         if (!sec.five) bad++;
         // the name row: its pixels nearest the ticket ink (within 60) outnumber every other ticket's
         const d = g.getImageData(F.COL, Math.round(sec.y + (F.nameY - F.namePx * 0.36) * sec.s), 1080 - 2 * F.COL, Math.round(F.namePx * 0.72 * sec.s)).data;
-        const near = KEYS.map(k => { const c = hx(inkOf(k, look)); let n = 0; for (let j = 0; j < d.length; j += 4) if (Math.abs(d[j] - c[0]) + Math.abs(d[j + 1] - c[1]) + Math.abs(d[j + 2] - c[2]) < 60) n++; return n; });
+        const near = KEYS.map(k => { const c = hx(nameInkOf(k, look, 'share')); let n = 0; for (let j = 0; j < d.length; j += 4) if (Math.abs(d[j] - c[0]) + Math.abs(d[j + 1] - c[1]) + Math.abs(d[j + 2] - c[2]) < 60) n++; return n; });
         if (near[i] < 60 || near.some((n, k) => k !== i && n > near[i] * 0.3)) { bad++; why.push(`${KEYS[i]} ink ${near.join('/')}`); }
         // the gap under the stat line (to the next section / the foot): no rule line, no strip — every row there as plain as the card's edge
         const y0 = Math.round(sec.y + (F.statY + F.statPx * 0.55) * sec.s), y1 = i + 1 < cv.sections.length ? Math.round(cv.sections[i + 1].y - (look === 'day' ? 6 : 32 * sec.s)) : y0 + 8;   // (at night the next name's glow reaches ~30 units up)
