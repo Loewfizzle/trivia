@@ -416,6 +416,8 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   `preload` every phone ≤ 1.5 MB; the kit in `js/games/kit/` (prefix `gk-`, READY = `kit/ready.js`); the night's memory = `meta/used/{gameId}`
   (`kit/night.js`); `MUSIC: 'mood:<mood>'` = that station in sync; `SOLO: true` → THE SOLO LANE (the streak + a small capped XP, never a win);
   THE GAME LOOK = `body[data-look]` (`kit/look.js` — ☰ → Settings, per device, any match, NO lock: games read it LIVE, draw no switch of their own).
+  AUTO = DAY from the REAL SUNRISE to the REAL SUNSET (THE SMALL FIXES PASS, Dec 12 — `kit/look.js#sunUpNow`: the sun's upper edge above −0.833°,
+  `core/sky.js`'s own sun at the phone's zone; sky.js unreachable → the phone's clock, day 7 am – 5 pm, never always-day; `tests/look-sun.test.mjs`).
 
 ### A game's podium music
 

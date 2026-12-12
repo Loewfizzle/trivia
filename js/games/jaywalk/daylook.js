@@ -3,7 +3,7 @@
 // phone's place (the same place + curve AUTO's day / night uses — kit/look.js#sunUpNow) + core/harbor-dark.js's DUSK ramps for the lights.
 import { duskDark, litK } from '../../core/harbor-dark.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { currentLook } from '../kit/look.js';
+import { currentLook, HORIZON_EL } from '../kit/look.js';
 /** the GAME LOOK chosen on this phone (Settings: auto · day · night — kit/look.js, its own memory) */
 export const lookChoice = () => { try { return currentLook(); } catch { return 'auto'; } };
 
@@ -76,8 +76,9 @@ export function gradeOf(r) {
 export async function sunAt(ms) {
   try {
     const S = await lazyImport(import('../../core/sky.js'), '../../core/sky.js');
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone, L = S.look(ms, tz), w = L.w || {};
-    return { el: L.sun.el, morning: L.local.h + L.local.mi / 60 < 12.5, night: (w.day || 0) + (w.golden || 0) + (w.dawn || 0) < 0.5 };
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone, L = S.look(ms, tz);
+    // (THE SMALL FIXES PASS: night = the sun's upper edge below the horizon — the real sunset → the real sunrise, as kit/look.js#sunUpNow)
+    return { el: L.sun.el, morning: L.local.h + L.local.mi / 60 < 12.5, night: !(L.sun.el > HORIZON_EL) };
   } catch { return null; }
 }
 /** THE HOST's clock in a match (the owner): the sun at the match's start, packed into the start (`game.lk` — the host's own write, no new rule) … */

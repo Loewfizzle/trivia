@@ -22,12 +22,31 @@ let mem = null;
 export const currentLook = () => mem || savedLook();
 /** the look a choice gives now: DAY / NIGHT as picked; AUTO = the real sun (sunUp: true by day) */
 export const resolveLook = (choice, sunUp) => (choice === 'day' || choice === 'night' ? choice : sunUp ? 'day' : 'night');
-/** is the sun up now at this phone's place? (core/sky.js — the city's own sun: its day + golden + dawn light) */
-export async function sunUpNow(ms) {
-  try {
-    const S = await lazyImport(import('../../core/sky.js'), '../../core/sky.js');
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const L = S.look(ms, tz), w = L.w || {};
-    return (w.day || 0) + (w.golden || 0) + (w.dawn || 0) >= 0.5;
-  } catch { return true; }
+// THE REAL SUNRISE + SUNSET (THE SMALL FIXES PASS — the owner, Dec 12: the games went DAY while it was still dark): AUTO = DAY exactly from the
+// real sunrise to the real sunset — the sun's UPPER EDGE at the horizon (refraction + the disc: the −0.833° core/sky.js#sunTimes itself uses),
+// from sky.js's own sun at this phone's zone's place; NIGHT otherwise. (It used to be the city's day + golden + DAWN light ≥ 0.5 — DAY with the
+// sun ~10° below the horizon.) The CITY's own dawn / golden blend is untouched. Only sky.js exports older than this pass are read (placeOf ·
+// localParts · sunPosition — THE STALE-MODULE RULE). sky.js unreachable → THE PHONE's CLOCK (day CLOCK_DAY[0] – CLOCK_DAY[1]), never always-day.
+export const HORIZON_EL = -0.833;
+export const CLOCK_DAY = Object.freeze([7, 17]);
+/** PURE: is the sun's upper edge above the horizon at `ms` at the place of zone `tz`? (`S` = core/sky.js) */
+export function sunUpAt(S, ms, tz) {
+  const p = S.placeOf(tz, S.localParts(ms, tz).off);
+  return S.sunPosition(ms, p.lat, p.lon).el > HORIZON_EL;
+}
+/** PURE: the phone's-clock fallback — DAY from CLOCK_DAY[0]:00 to CLOCK_DAY[1]:00 local (the zone's hour; the device's own if Intl can't) */
+export function clockSunUp(ms, tz) {
+  let h;
+  try { h = +new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date(ms)) % 24; } catch { h = NaN; }
+  if (!Number.isFinite(h)) h = new Date(ms).getHours();
+  return h >= CLOCK_DAY[0] && h < CLOCK_DAY[1];
+}
+const phoneZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
+/** is the sun up now at this phone's place? (the real sunrise → the real sunset; the phone's clock when sky.js can't load) */
+export async function sunUpNow(ms, { load = () => lazyImport(import('../../core/sky.js'), '../../core/sky.js'), tz = phoneZone() } = {}) {
+  const t = Number.isFinite(ms) ? ms : Date.now();
+  let S = null;
+  try { S = await load(); } catch { /* the fallback below */ }
+  if (S) { try { return sunUpAt(S, t, tz); } catch { /* the fallback below */ } }
+  return clockSunUp(t, tz);
 }

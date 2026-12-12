@@ -689,7 +689,7 @@ Dec 24 heavy snow, tier 2 · 1 · 0: the worst draw-call frame over a whole lap 
   aggregate, the wheel tracks' wear, an occasional oil spot, hairline cracks. All in the ground's one shader: no texture, no draw.
 ### THE TIMES OF DAY (`daylook.js` — PURE: `todOf` · `lightsOf` · `overcastDay` · `resolveTod` · `GRADE` · `sunAt` / `stampOf`)
 - **ON THE CITY's SUN MODEL**: the elevation from `core/sky.js#look` at the phone's place (its zone — the SAME place + the same day / night rule
-  as AUTO's `kit/look.js#sunUpNow`: night where `day + golden + dawn < 0.5`, ≈ −10.5° in the morning, −9° in the evening); the lights by
+  as AUTO's `kit/look.js#sunUpNow`: night = the sun's upper edge below the horizon, `el ≤ HORIZON_EL` (−0.833°) — THE SMALL FIXES PASS, Dec 12: the real sunset → the real sunrise; it was `day + golden + dawn < 0.5`, ≈ −10.5° / −9°); the lights by
   `core/harbor-dark.js` (DUSK → `litK('lamps' | 'neon')`). **THE BANDS** (`BANDS`): **sunrise** = a morning under +12° (SEASONS 2, the owner — it was +6°: ≈ 40 → 75 min of pink in late November) · **noon** = above (a
   morning ≥ +6°, an evening ≥ +10°) · **golden** = an evening +10° … +2° · **sunset** = an evening under +2° into the blue hour · **night**.
 - **THE LOOKS** (`GRADE`): PINK SUNRISE (rosy key, lavender sky fill, the band's sky + water pink, **DEW** — small twinkling points on the
