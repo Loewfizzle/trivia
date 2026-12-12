@@ -3165,7 +3165,7 @@ test('THE GIFT QUEUE: five in order, seen never replays, a refresh resumes, the 
     // (an old single-slot gift, written the way the server did before the queue)
     await ref(`ppriv/${kid.pid}/gift`).set({ id: 'card-gift-sunsetstrip', at: clock - 5000 });
     for (const [i, card] of five.entries()) await adminAction('u-gq-owner', { action: 'giftGive', card, tag: tagOf(kid) }, clock + i);
-    assert.equal(await val(`profiles/${kid.pid}/cd`), five[4], 'the newest gift is the one equipped');
+    assert.equal((await val(`profiles/${kid.pid}/cd`)) ?? null, null, 'no gift is equipped by the giving (THE TWO MORE GIFTS PASS — the reveal offers EQUIP IT)');
     let q = await profileAction('u-gq-kid', { action: 'giftCheck' }, '', clock);
     assert.deepEqual(q.gifts.map(g => g.id), ['card-gift-sunsetstrip', ...five], 'the old slot first, then the five in the order given');
     assert.equal(q.done, 0); assert.equal(q.gift.id, 'card-gift-sunsetstrip', '(an old phone still gets the first)');

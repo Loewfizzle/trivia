@@ -78,3 +78,30 @@ RE-PUBLISH: NO (no rules change).
   (a profile with none gets the server's next one — `members.js#memberNo`, sequential, never reused) and the page passes it; the podium's own
   winner card passes it too. Already right: the gift reveal, the owner's own card, CUSTOMIZE, a room player's card. Proof: e2e-friend-page (THE
   BOARD's tap → his card: MEMBER Nº nnnn ABOVE MEMBER SINCE), server.test (the page's card carries `mn`), the unit test.
+
+## THE ONE-RUN LOCK (Group 0's fix) — commit f494b662
+`tests/integration/kit/run-lock.mjs`: `e2e-harbor.mjs` takes a machine-wide lock (`<tmp>/ns-e2e-harbor.lock`, its pid) before any group runs; a
+second harbor run on the same machine WAITS for it ("THE ONE-RUN LOCK: another harbor run (pid n) is running on this machine — waiting for it");
+its own shards inherit it (`NS_HARBOR_LOCK_HELD`); a dead holder's lock is taken over. The cloud (one run a runner) never waits. The limit untouched.
+`tests/run-lock.test.mjs`. docs/testing.md "THE BUSY-PC CHECK".
+
+## THE REFINE PASSES (the two new cards — recordings in `Downloads\NEON\two-more-gifts\r1 … r3`, `card-cast.mjs --dsf 2 --ms 13000`)
+1. **r1** — the first cut: the strike lit the scene, the stare dimmed + flared + rang — but black WEDGES (the opaque plates + the non-convex
+   clip, above) and a dimmed card; CLEVER GIRL's plate over the sign's words; the stars too small to read.
+2. **r2** — the plates LIGHT WITH ALPHA, the ring = convex quads: no wedges. The strike now only ADDS light (correct) and read timid (the scene
+   38.8 → 59 mean) → the flash plate's lift + its detail up, its alpha to 1; the plate at 36 % (DANGER · 10,000 VOLTS above it); the stars 2×
+   (a glow + a bigger sparkle + a longer trail); the eyes' flare star 25 % smaller; the stare's veil 0.62 → 0.74; the ring + the stars' no-go box
+   widened to the plate's real edge (DIMETIME's reaches 57 % across).
+3. **r3** — the final code at 390 / 430 + 1440 × 900 (`card-cast.mjs --vw/--vh`, new): see THE FINAL LOOK below.
+
+## CALLS I MADE (overrule any)
+1. The two new cards show NEW in /lab (v1 — no LAB_V: THE LEGENDS PASS's established call); PAID POOPER got LAB_V 2 + its CHANGED line.
+2. **MEMBER Nº on THE PLAYER PAGE for every viewer** — your entry names THE BOARD / SCORES taps, which open a stranger's page; until now the page's
+   answer kept the number from strangers (BOARD 2.0 A / S8). THE BOARD's rows + the friends lists' stranger cards still never carry it (they are
+   not full cards). One line to make it friends + room-mates only.
+3. After EQUIP IT the pop-up stays (EQUIPPED ✓) and its quiet button reads NEXT GIFT › / DONE — you move on yourself; nothing closes on its own.
+4. The plain profile card (a player with no approved full card) puts MEMBER Nº first too, and keeps it on someone else's page.
+5. CLEVER GIRL's full-card plate at 36 % (a per-card CSS place, THE MARQUEE's pattern) — the sign's words readable above it; its foot under it.
+6. A far forked bolt in the sky gap between the roundel and the snout (a new shape each strike) — the strike's "lights the scene" is the plate.
+7. The slim cards' lighter cuts: CLEVER GIRL = rain + the strike + the eye's glint + the far red lamp (no sparks, breath or bolt at 64 pt);
+   MISSING TIME = the veins + the turning eyes + the stare (no infalling stars at 64 pt).
