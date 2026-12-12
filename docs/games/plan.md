@@ -1555,3 +1555,10 @@ docs/games/passes/sideways-daily-b.md.
 - **THE HOW-TO:** on the first 2 visits, one picture (the car drifting between two thumb zones) + "HOLD the side you turn to" + OK; the clock / try
   starts ONLY after OK (as GLOW WORDS). No text wall.
 - **Cards (collectibles):** LATER, not now.
+
+## THE DAILIES — THE TICKET NAME IN ITS OWN COLOUR (Dec 12)
+The owner's decision (the build: docs/progression.md "THE TICKET NAME IN ITS OWN COLOUR").
+- On every daily ticket the GAME NAME prints in that ticket's own accent (its TICKET_INK — the colour of its border + ADMITTED stamp); the RESULT
+  stays the big white line; the place / rank line stays dim. By day the name uses the ink DARKENED for text to ≥ 4.5 : 1 on the cream paper
+  (DAILY FIX's PLAY-text rule); by night the bright ink (≥ 4.5 : 1 on the dark ticket). The ticket pop-up and SHARE TODAY's normal sections follow
+  the same rule (THE BIG FIVE already does).
