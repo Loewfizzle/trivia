@@ -12,7 +12,7 @@
 // THE BAR: shown 360 px wide in a text thread, THE PASSWORD's grid colours, the time and the address still read (the pass log's shots).
 import { shareFrame, prepShare, shareAddress, paintName, paintBig, paintStat, spacedText, spacedWidth, RHYTHM, FOOT, SMALL_MIN, base64Of, blobHash, keptLink, keepLink, rememberedLink } from './share.js';
 import { shareTodayLine, MAX_ROWS } from './today-logic.js';
-import { dateLineOf, inkOf } from './ticket-art.js';
+import { dateLineOf, inkOf, nameInkOf } from './ticket-art.js';
 import { dailyRow } from '../core/daily.js';
 import { lazyImport } from '../ui/lazy-import.js';
 const list = t => (t && Array.isArray(t.dailies) ? t.dailies.slice(0, MAX_ROWS) : []);
@@ -145,14 +145,17 @@ export async function drawToday(today, lineOf, look = document.body.dataset.look
     // (DAILY FIX — the section rules read at a 360 downscale: 4 px (≈ 1.3 px there) in a firmer ink — they were 2 px at 12 % (gone at 360))
     if (i) { c.save(); c.strokeStyle = L.rule; c.lineWidth = 4; c.beginPath(); c.moveTo(RHYTHM.COL, y - gap / 2); c.lineTo(W - RHYTHM.COL, y - gap / 2); c.stroke(); c.restore(); }
     const M = sec.own ? mods[sec.id] : null;
-    cv.sections.push({ id: sec.id, y: y + Math.max(0, (box - hs[i] * s) / 2), s, h: hs[i] });
+    // (THE TICKET NAME IN ITS OWN COLOUR — the owner, Dec 12: every section's NAME in its ticket's ink — night the bright ink, day darkened for
+    //  text (ticket-art.js#nameInkOf, ≥ 4.5 : 1 on the day sky) — as THE BIG FIVE; the result + stat lines keep their own inks)
+    const ink = nameInkOf((dailyRow(sec.id) || {}).ticket || sec.id, look, 'share');
+    cv.sections.push({ id: sec.id, y: y + Math.max(0, (box - hs[i] * s) / 2), s, h: hs[i], ink });
     c.save(); c.translate(0, y); c.scale(s, s);
-    if (M) M.S.paintSection(c, { ...M.input(share[sec.id]), look, W: W / s, H: box / s, k: s });
+    if (M) M.S.paintSection(c, { ...M.input(share[sec.id]), look, W: W / s, H: box / s, k: s, ink });
     else {
       // a daily with no section painter / no share data: its name in the name's slot + its result line as the big result (the same rule)
       const w = W / s, R = RHYTHM;
       c.translate(0, Math.max(0, (box / s - R.H) / 2) + (R.H - (R.bigY + R.bigPx / 2)) / 2);
-      paintName(c, look, sec.name, w / 2, R.nameY, R.namePx, w - 2 * R.COL);
+      paintName(c, look, sec.name, w / 2, R.nameY, R.namePx, w - 2 * R.COL, null, ink);
       c.save(); let px = R.bigPx * 0.7; c.font = `700 ${px}px ${FONT_U}`; c.fillStyle = L.ink;
       const t = String(lineOf(sec.id, today.mine[sec.id]));
       while (px > 24 && spacedWidth(c, t, 3) > w - 2 * R.COL) { px -= 2; c.font = `700 ${px}px ${FONT_U}`; }

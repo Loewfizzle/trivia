@@ -52,7 +52,7 @@ test('every section is laid out by the SAME numbers: each daily\'s paintSection 
   }
   const T = read('js/daily/share-today.js');
   assert.match(T, /s = Math\.min\(1\.45, avail \/ hs\.reduce\(\(a, h\) => a \+ h, 0\)\);/, 'SHARE TODAY scales every section by ONE factor (fitted to the sum of their natural heights)');
-  assert.match(T, /M\.S\.paintSection\(c, \{ \.\.\.M\.input\(share\[sec\.id\]\), look, W: W \/ s, H: box \/ s, k: s \}\);/, 'every section at the same scale');
+  assert.match(T, /M\.S\.paintSection\(c, \{ \.\.\.M\.input\(share\[sec\.id\]\), look, W: W \/ s, H: box \/ s, k: s, ink \}\);/, 'every section at the same scale (+ its name ink — THE TICKET NAME IN ITS OWN COLOUR, Dec 12)');
 });
 
 test('NO PILLS in the share kit: no rounded-rect helper, no roundRect / arcTo frame — the foot is ONE straight line + plain lettering', () => {
@@ -139,9 +139,11 @@ test('SKINS 2B — THE ONE RULE: the NAME carries the result (green made · red 
   const sec = pw.slice(pw.indexOf('export function paintSection'));
   assert.doesNotMatch(sec, /door\(|paintDoor|paintDoors/, "no doors in SHARE TODAY's strip (the daily's own card keeps them)");
   assert.match(pw, /export const TILE_MAX = (4[0-9]|5[0-9]), TILE_FLOOR = 22;/, 'the tiles are bigger (they were ≤ 36) + never under the floor');
-  // THE DROP: no win / lose — its name stays white
+  // THE DROP: no win / lose — no result passed: its own card's name white; in SHARE TODAY its ticket's ink (THE TICKET NAME IN ITS OWN COLOUR,
+  // Dec 12 — every section's name in its ticket's ink: tests/daily-fix.test.mjs)
   const dr = read('js/games/drop/share.js');
-  assert.match(dr, /paintName\(c, look, NAME, W \/ 2, R\.nameY, R\.namePx, cw\);/, 'no result passed: white');
+  assert.match(dr, /paintName\(c, look, NAME, W \/ 2, OWN\.nameY, OWN\.namePx, W - 120\);/, 'its own card: no result passed, white');
+  assert.match(dr, /paintName\(c, look, NAME, W \/ 2, R\.nameY, R\.namePx, cw, null, ink\);/, 'its section: no result, its ticket ink');
   // every daily's OWN card draws the same three pieces
   for (const p of ['js/games/password/share.js', 'js/games/coastclear/share.js']) {
     const own = read(p).slice(read(p).indexOf('export function renderShare'), read(p).indexOf('export const SECTION_H'));

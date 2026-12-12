@@ -145,7 +145,11 @@ body[data-look="day"] .dy-art .c, body[data-look="day"] .dy-sec-art .c { display
 /* (DAILY FIX — the serial reads at real size: 10 px, ≥ 4.5:1 on its paper in both looks — still the stub's quiet line, never a headline) */
 .dy-serial { font: 700 10px/1 var(--font-mono); letter-spacing: 0.08em; color: var(--dy-serial); white-space: nowrap; }
 .dy-info { min-width: 0; padding: 12px 6px 12px 14px; display: flex; flex-direction: column; gap: 6px; }
-.dy-name { font: 900 15px/1.1 var(--font-display); letter-spacing: 0.06em; color: var(--dy-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* THE TICKET NAME IN ITS OWN COLOUR (the owner, Dec 12): the name in the ticket's ink (--tk — its border + stamp) — night the bright ink, day
+   the ink darkened for text only as far as the cream needs (--tkn = ticket-art.js#nameInkOf(…, 'day', 'ticket'); the fallback a 65 % mix toward
+   TEXT_NAVY) — ≥ 4.5 : 1 on the paper (tests/daily-fix.test.mjs) */
+.dy-name { font: 900 15px/1.1 var(--font-display); letter-spacing: 0.06em; color: var(--tk, var(--dy-ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-look="day"] .dy-name { color: var(--tkn, color-mix(in srgb, var(--tk) 65%, #0b1630)); }
 .dy-hook { font: 600 13px/1.25 var(--font-ui); color: var(--dy-dim); text-wrap: balance; }   /* (THE DROP B: a two-line hook never leaves one word alone) */
 .dy-act { position: relative; z-index: 1; padding-right: 12px; }
 .dy-ticket .btn.dy-play { min-height: 44px; min-width: 92px; padding: 0 16px; border-radius: 10px; font-size: 12px; letter-spacing: 0.18em; }
@@ -388,6 +392,9 @@ body[data-look="day"] .dy-overlay { --dy-box-line: #16305c; --dy-box-on: #2f86ff
 .dy-ticket.is-done[role="button"]:active { transform: scale(0.985); }
 .dy-ticket.is-done[role="button"]:focus-visible { outline: 2px solid var(--dy-ink); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .dy-ticket.is-done[role="button"] { transition: none; } .dy-ticket.is-done[role="button"]:active { transform: none; } }
+/* THE TICKET NAME IN ITS OWN COLOUR (Dec 12): the pop-up's title = the daily's name in its ticket's bright ink (the sheet is dark in both looks —
+   --tk set by end-sheet.js), a soft glow in the same ink; the kicker (TODAY · YOUR RUN) stays the sheet's dim */
+.dy-end-sheet .sh-t b { color: var(--tk, #ffc2ee); text-shadow: 0 0 12px color-mix(in srgb, var(--tk, #ff4fd8) 35%, transparent); }
 .dy-end-body { min-height: 180px; display: grid; place-items: start center; padding: 4px 0 8px; }
 .dy-end-body .dy-endscr { flex: none; width: 100%; padding: 6px 0 4px; min-height: 0; }
 .dy-end-body .dy-endscr * { animation: none !important; }

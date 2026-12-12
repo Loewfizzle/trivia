@@ -1,6 +1,6 @@
 # THE CARD LAB — the owner's marks (read this FIRST in the next VAULT pass)
 
-Exported 2026-12-12 05:59 UTC from https://www.neonspeakeasy.com by scripts/lab-export.mjs. APPROVE = ships as it is (the full card follows its strip) · FIX = rework it to the note · CUT = drop it. Unmarked = not looked at yet. CHANGED = a pass edited it after his mark (THE LAB 2.0 — it waits for his re-mark).
+Exported 2026-12-12 16:11 UTC from https://www.neonspeakeasy.com by scripts/lab-export.mjs. APPROVE = ships as it is (the full card follows its strip) · FIX = rework it to the note · CUT = drop it. Unmarked = not looked at yet. CHANGED = a pass edited it after his mark (THE LAB 2.0 — it waits for his re-mark).
 
 | # | item | tier | mark | note | when | v |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -234,9 +234,13 @@ Exported 2026-12-12 05:59 UTC from https://www.neonspeakeasy.com by scripts/lab-
 | 239 | NO QUARTER · FULL CARD (`full-card-noquarter`) | legendary | APPROVE |  | 2026-12-11 00:40 UTC | v1 |
 | 240 | THE REAPER · FULL CARD (`full-card-reaper`) | legendary | APPROVE |  | 2026-12-11 00:40 UTC | v1 |
 | 241 | SMOKE TUBE (`tube-smoke`) | epic | APPROVE |  | 2026-12-11 00:41 UTC | v1 |
-| 242 | SMOKE GLOW (`glow-smoke`) | epic | APPROVE |  | 2026-12-11 00:40 UTC | CHANGED (marked v1, now v2) |
-| 243 | PAID POOPER (`card-gift-paidpooper`) | legendary | APPROVE |  | 2026-12-11 04:53 UTC | v1 |
+| 242 | SMOKE GLOW (`glow-smoke`) | epic | APPROVE |  | 2026-12-12 13:05 UTC | v2 |
+| 243 | PAID POOPER (`card-gift-paidpooper`) | legendary | APPROVE |  | 2026-12-12 13:03 UTC | v2 |
 | 244 | ZARK LOPEZ (`card-gift-zark`) | legendary | APPROVE |  | 2026-12-11 04:54 UTC | v1 |
 | 245 | PAID POOPER · FULL CARD (`full-card-gift-paidpooper`) | legendary | APPROVE |  | 2026-12-11 04:54 UTC | v1 |
 | 246 | ZARK LOPEZ · FULL CARD (`full-card-gift-zark`) | legendary | APPROVE |  | 2026-12-11 04:54 UTC | v1 |
+| 247 | CLEVER GIRL (`card-gift-clevergirl`) | legendary | APPROVE |  | 2026-12-12 13:04 UTC | v1 |
+| 248 | MISSING TIME (`card-gift-missingtime`) | legendary | APPROVE |  | 2026-12-12 13:04 UTC | v1 |
+| 249 | CLEVER GIRL · FULL CARD (`full-card-gift-clevergirl`) | legendary | APPROVE |  | 2026-12-12 13:04 UTC | v1 |
+| 250 | MISSING TIME · FULL CARD (`full-card-gift-missingtime`) | legendary | APPROVE |  | 2026-12-12 13:04 UTC | v1 |
 | 208 | HORSESHOE (`emb-horseshoe`) | uncommon | APPROVE |  | 2026-11-15 22:10 UTC | v2 |

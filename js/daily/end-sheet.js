@@ -15,6 +15,8 @@ import { openSheet } from '../ui/sheet.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { dailyEnded } from './contract.js';
 import { todayNow } from './today.js';
+import { nameInkOf } from './ticket-art.js';
+import { dailyRow } from '../core/daily.js';
 
 let open = null;
 const look = () => (document.body.dataset.look === 'day' ? 'day' : 'night');
@@ -24,6 +26,9 @@ export async function openEndSheet(d, { uid = '', answer = null } = {}) {   // (
   if (open) return open;
   const body = h('div.dy-end-body', { dataset: { game: d.id } }, h('p.dy-quiet.dy-end-wait', '…'));
   const s = openSheet({ kicker: 'TODAY · YOUR RUN', title: d.name, cls: 'dy-end-sheet', label: `${d.name} — how your run ended`, body: [body], onClose: () => { open = null; } });
+  // (THE TICKET NAME IN ITS OWN COLOUR — the owner, Dec 12: the sheet's title = the daily's name in its ticket's ink; THE SHEET is dark in
+  //  both looks, so the bright night ink — css/daily.css .dy-end-sheet)
+  s.el.style.setProperty('--tk', nameInkOf((dailyRow(d.id) || {}).ticket || d.ticket || d.id, 'night'));
   open = s;
   let r = null, why = '';
   try { r = answer || await dailyEnded(d.id); } catch (e) { why = (e && e.code) || 'error'; }

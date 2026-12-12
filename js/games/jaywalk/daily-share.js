@@ -56,10 +56,10 @@ function paintBars(c, look, inputs, cx, y, h, w = BARS_W) {
 }
 
 /** SHARE TODAY's SECTION on THE ONE RULE (share-today.js scales it — every section the same) */
-export function paintSection(c, { inputs, look = 'night', W = 1080 } = {}) {
+export function paintSection(c, { inputs, look = 'night', W = 1080, ink = null } = {}) {   // (THE TICKET NAME IN ITS OWN COLOUR, Dec 12: `ink` = its ticket's name ink from SHARE TODAY — ticket-art.js#nameInkOf; its own card: none)
   const I = jwInputs(inputs), R = RHYTHM, cx = W / 2;
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
-  paintName(c, look, NAME, cx, R.nameY, R.namePx, W - 2 * R.COL);   // (WHITE — the daily has no win / lose)
+  paintName(c, look, NAME, cx, R.nameY, R.namePx, W - 2 * R.COL, null, ink);   // (its ticket's ink in SHARE TODAY; WHITE alone — the daily has no win / lose)
   paintBig(c, look, lanesLine(bestLanes(I)), cx, R.bigY, R.bigPx, W - 2 * R.COL, { gold: I.nb });   // (THE PERSONAL-BEST CARD: a NEW DAILY BEST in the house gold)
   paintStat(c, look, statOf(I), cx, R.statY, R.statPx, W - 2 * R.COL);
   const tl = timeOf(I);

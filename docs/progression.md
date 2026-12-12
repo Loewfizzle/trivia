@@ -825,6 +825,27 @@ ONE pure rule per ticket — `js/daily/today-logic.js#ticketState(today, row, { 
   4 am after its deploy — no /admin step (HIGH RISE: d20261122). /admin lists it as scheduled "set by the deploy", with no CANCEL.
 - **5 TICKETS FIT** (`tests/integration/kit/daily-fit.mjs`, in e2e-daily + e2e-jaywalk-daily-run): 390 × 844 + 430 × 932 — the header, THE
   SWEEP (5), all five tickets, SHARE TODAY + the countdown with NO scroll, both looks, every ticket state; 375 × 667 may scroll (nothing clipped).
+## THE TICKET NAME IN ITS OWN COLOUR (Dec 12 2026 — the owner's rule: docs/games/plan.md "THE DAILIES — THE TICKET NAME IN ITS OWN COLOUR")
+- **THE TICKET** (`css/daily.css .dy-name`): every daily ticket's NAME prints in its ticket's ink (`--tk` = `ticket-art.js#TICKET_INK` — the
+  colour of its border + ADMITTED stamp), in every state (before · in progress · between tries · ADMITTED · held · not counted). By night the
+  bright ink as it is; by day the day ink DARKENED for text (toward `TEXT_NAVY`, DAILY FIX's PLAY-text rule) ONLY AS FAR AS THE CREAM NEEDS —
+  `ticket-art.js#nameInkOf(key, 'day', 'ticket')`: the first 1 % step that reads ≥ 4.8 : 1 on `#f4ecda` (a margin over 4.5 for the grain), set
+  as `--tkn` by `screens/daily.js#inkVars` (fallback a 65 % mix). JAYWALK's red + THE DROP / SIDEWAYS' purple are dark enough as they are.
+  Same size + weight; the RESULT stays the big white (navy by day) line; the place / rank line stays dim.
+- **THE POP-UP** (a finished ticket tapped — `daily/end-sheet.js`): the sheet's title = the name in the ticket's BRIGHT ink in both looks (THE
+  SHEET is dark in both), a soft glow in the same ink; the kicker TODAY · YOUR RUN stays the sheet's dim. The game's own end picture inside it is
+  unchanged (its own card — see below).
+- **SHARE TODAY's normal sections** (`daily/share-today.js` → every painter's `paintSection({ …, ink })` → `share.js#paintName(…, ink)`): each
+  section's NAME in `ticket-art.js#nameInkOf(key, look, 'share')` — night the bright ink (its modest glow), day the ink darkened only as far as
+  needed toward TEXT_NAVY (`NAME_GROUND.share` — ≥ 4.6 : 1 on the day sky's DARKEST stop, its top `#9fcdff`: it reads wherever its section sits). This replaces SKINS 2B's "the name carries the
+  result" in the sections: THE PASSWORD + COAST CLEAR's names are their ticket ink made or failed (the result stays in the section's art + big
+  line — never by colour alone). THE BIG FIVE unchanged (it already printed each name in `inkOf` — its own day inks). A daily's OWN card (one
+  finished = its own card; the per-game SHARE; the pop-up's picture) unchanged: no `ink` → its own name colour.
+- Tests: `tests/daily-fix.test.mjs` "THE TICKET NAME IN ITS OWN COLOUR" (every ink, night + day: the ticket, the pop-up, the share sky top +
+  foot + the night card ≥ 4.5 : 1; the CSS + the painters wired) · `share-same.html` (each section's name row nearest ITS ticket's name ink;
+  the ≤ 4 copy `_old/share-today-dailyb.js` RE-TAKEN ON PURPOSE with the ink — everything else pixel-identical). Shots:
+  Downloads\NEON\ticket-name\.
+
 ## THE RULES FROM CLAUDE.md (moved Nov 13)
 
 THE CLAUDE.md DIET (FR7 FIXES C, Nov 13): CLAUDE.md keeps ONE line per rule with a pointer here; the full text it held for this area

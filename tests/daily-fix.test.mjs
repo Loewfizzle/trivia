@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ticketState, LAST_TRY } from '../js/daily/today-logic.js';
-import { TICKET_INK, stampInkOf, inkOf } from '../js/daily/ticket-art.js';
+import { TICKET_INK, stampInkOf, inkOf, nameInkOf, NAME_GROUND, TEXT_NAVY } from '../js/daily/ticket-art.js';
 import { SMALL_MIN, floorPx, RHYTHM } from '../js/daily/share.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -74,6 +74,54 @@ test('DAILY FIX — PLAY IN ITS TICKET\'s INK: every PLAY / RESUME / TRY AGAIN a
   }
   // the screen never paints a ticket's PLAY as the house pink MAIN any more (the tube reads --tk; the class may stay btn-primary)
   assert.doesNotMatch(css, /\.dy-play[^{]*\{[^}]*--tube-pink/);
+});
+
+test('THE TICKET NAME IN ITS OWN COLOUR (Dec 12): every ticket ink as NAME text ≥ 4.5:1 — the ticket (night ink · day darkened), the pop-up, SHARE TODAY', () => {
+  const css = read('css/daily.css');
+  // the ticket: night = the bright ink itself (--tk); day = --tkn (nameInkOf(…, 'day', 'ticket') — set by screens/daily.js#inkVars), its
+  // fallback a 65 % mix toward TEXT_NAVY (≥ 4.5 for every ink too)
+  assert.match(css, /\.dy-name \{[^}]*color: var\(--tk, var\(--dy-ink\)\);/);
+  const dayMix = /body\[data-look="day"\] \.dy-name \{ color: var\(--tkn, color-mix\(in srgb, var\(--tk\) (\d+)%, (#[0-9a-f]{6})\)\); \}/.exec(css);
+  assert.ok(dayMix, 'the day name rule');
+  assert.equal(dayMix[2], TEXT_NAVY);
+  assert.match(read('js/screens/daily.js'), /'--tkn': nameInkOf\(inkKey\(id\), 'day', 'ticket'\)/);
+  assert.equal(NAME_GROUND.ticket.bg, '#f4ecda'); assert.ok(NAME_GROUND.ticket.min >= 4.5 && NAME_GROUND.share.min >= 4.5);
+  // the pop-up (THE SHEET — dark in both looks): its title in the bright ink, set by end-sheet.js
+  assert.match(css, /\.dy-end-sheet \.sh-t b \{ color: var\(--tk,/);
+  assert.match(read('js/daily/end-sheet.js'), /s\.el\.style\.setProperty\('--tk', nameInkOf\(.*, 'night'\)\);/);
+  const SHEET = rgb('#1c1932'), SKY_TOP = rgb('#9fcdff'), SKY_BOT = rgb('#f2f8ff'), CARD_NIGHT = [rgb('#05040c'), rgb('#140a24')];
+  for (const key of [...Object.keys(TICKET_INK), 'house']) {
+    const night = rgb(inkOf(key, 'night')), day = rgb(nameInkOf(key, 'day', 'ticket')), fallback = mix(rgb(inkOf(key, 'day')), +dayMix[1] / 100, rgb(TEXT_NAVY));
+    const checks = {
+      'night ticket': ratio(night, NIGHT_PAPER), 'day ticket': ratio(day, CREAM), 'day ticket (the CSS fallback)': ratio(fallback, CREAM), 'pop-up': ratio(rgb(nameInkOf(key, 'night', 'ticket')), SHEET),
+      // SHARE TODAY by day: the sky's darkest stop (its top) and its lightest; by night both stops of the dark card
+      'share day (sky top)': ratio(rgb(nameInkOf(key, 'day', 'share')), SKY_TOP), 'share day (sky foot)': ratio(rgb(nameInkOf(key, 'day', 'share')), SKY_BOT),
+      'share night': Math.min(...CARD_NIGHT.map(bg => ratio(rgb(nameInkOf(key, 'night', 'share')), bg))),
+    };
+    for (const [where, r] of Object.entries(checks)) assert.ok(r >= 4.5, `${key} — ${where} ${r.toFixed(2)}:1`);
+    // by night the name IS the ticket ink (the bright one, never lifted or dimmed); by day darkened ONLY as far as its ground needs — one 1 %
+    // step lighter would read under the bar (or it is the ink itself, already dark enough)
+    assert.equal(nameInkOf(key, 'night'), inkOf(key, 'night'));
+    for (const [where, G] of Object.entries(NAME_GROUND)) {
+      const c = nameInkOf(key, 'day', where), ink = rgb(inkOf(key, 'day')), navy = rgb(TEXT_NAVY);
+      if (c === inkOf(key, 'day')) continue;
+      const p = [0, 1, 2].map(i => (rgb(c)[i] - navy[i]) / ((ink[i] - navy[i]) || 1)).find((v, i) => Math.abs(ink[i] - navy[i]) > 40);
+      const lighter = mix(ink, Math.min(1, p + 0.015), navy);
+      assert.ok(ratio(lighter, rgb(G.bg)) < G.min + 0.02, `${key} ${where}: darkened more than it needs (${p.toFixed(2)})`);
+    }
+  }
+  // the names are their own (no two dailies' day names one colour unless their tickets share an ink — the pairs: GLOW = COAST CLEAR, SIDEWAYS = THE DROP)
+  const days = new Set(Object.values(TICKET_INK).map(k => k.day));
+  assert.equal(new Set(Object.keys(TICKET_INK).map(k => nameInkOf(k, 'day', 'share'))).size, days.size);
+  // SHARE TODAY's normal sections hand every painter its name ink (THE BIG FIVE keeps its own, unchanged)
+  const st = read('js/daily/share-today.js');
+  assert.match(st, /const ink = nameInkOf\(\(dailyRow\(sec\.id\) \|\| \{\}\)\.ticket \|\| sec\.id, look, 'share'\);/);
+  assert.match(st, /M\.S\.paintSection\(c, \{ \.\.\.M\.input\(share\[sec\.id\]\), look, W: W \/ s, H: box \/ s, k: s, ink \}\)/);
+  for (const f of ['games/coastclear/share.js', 'games/drop/share.js', 'games/password/share.js', 'games/freefall/daily-share.js', 'games/glow/daily-share.js', 'games/highrise/daily-share.js', 'games/jaywalk/daily-share.js', 'games/sideways/daily-share.js']) {
+    const src = read(`js/${f}`), sec = src.slice(src.indexOf('export function paintSection'));
+    assert.match(sec.slice(0, 200), /ink = null \} = \{\}\)/, `${f}: paintSection takes the ink`);
+    assert.match(sec.slice(0, 900), /paintName\(c, look, NAME, [^;]*, ink\);/, `${f}: its section's name in it`);
+  }
 });
 
 test('DAILY FIX — THE SERIAL + THE PASSWORD\'s DAY STAMP read at real size', () => {

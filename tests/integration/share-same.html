@@ -83,11 +83,13 @@ for (const look of ['night', 'day']) {
     out.push({ card: `SHARE TODAY ${look}: no frame round the address`, diff: frame });
     out.push({ card: `SHARE TODAY ${look}: ONE straight line above it`, diff: line === 20 ? 0 : 20 - line });
   }
-  // SKINS 2B — THE ONE RULE (+ the 11:16 am add-on): in SHARE TODAY with three finished, each section's NAME row is inked in ITS RESULT's
-  // colour — green made, red failed, THE DROP white (navy by day) — and no other; the big time's + the stat line's rows hold NO green / red
-  // (no win word, no CAUGHT / LOCKED OUT word anywhere). All made · one failed · both failed, both looks.
+  // SKINS 2B — THE ONE RULE (+ the 11:16 am add-on), re-taken ON PURPOSE by THE TICKET NAME IN ITS OWN COLOUR (the owner, Dec 12): in SHARE
+  // TODAY with three finished, each section's NAME row is inked in ITS TICKET's name ink (ticket-art.js#nameInkOf — night bright, day darkened)
+  // and no other daily's, whatever its result; the big time's + the stat line's rows hold NO green / red (no win word, no CAUGHT / LOCKED OUT
+  // word anywhere). All made · one failed · both failed, both looks.
   {
-    const R = (await import('/js/daily/share.js')).RHYTHM;
+    const R = (await import('/js/daily/share.js')).RHYTHM, { nameInkOf } = await import('/js/daily/ticket-art.js');
+    const hx = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
     const lostPw = { done: true, door: 1, startedAt: 1000, finishedAt: 420000, doors: RUNS.lockedBack.doors.map(d => ({ state: d.state, marks: d.marks, n: d.marks.length })) };
     const DAYS = { 'all made': [SHARE, ['green', 'green', 'none']], 'one failed': [{ ...SHARE, coastclear: CCS.caught }, ['green', 'red', 'none']], 'both failed': [{ ...SHARE, password: lostPw, coastclear: CCS.caught }, ['red', 'red', 'none']] };
     for (const look of ['night', 'day']) for (const [label, [share, want]] of Object.entries(DAYS)) {
@@ -101,16 +103,17 @@ for (const look of ['night', 'day']) {
         for (let j = 0; j < d.length; j += 4) { const r = d[j], gg = d[j + 1], b = d[j + 2]; if (gg > r + 40 && gg > b + 25) green++; else if (r > gg + 70 && r > b + 50) red++; }
         return { green, red };
       };
-      let bad = 0;
-      want.forEach((w, i) => {
-        const n = count(i, R.nameY - R.namePx * 0.36, R.nameY + R.namePx * 0.36);
-        if (w === 'green' && !(n.green > 400 && n.red === 0)) bad++;
-        if (w === 'red' && !(n.red > 400 && n.green === 0)) bad++;
-        if (w === 'none' && (n.green || n.red)) bad++;
+      let bad = 0; const why = [];
+      void want;   // (the result no longer colours the name — the section's art + its big line carry it)
+      ROWS.forEach((row, i) => {
+        // the name row: its pixels nearest ITS ticket's name ink (within 60) outnumber the other two dailies' (THE BIG FIVE's check)
+        const sec = cv.sections[i], d = g.getImageData(R.COL, Math.round(sec.y + (R.nameY - R.namePx * 0.36) * sec.s), 1080 - 2 * R.COL, Math.max(1, Math.round(R.namePx * 0.72 * sec.s))).data;
+        const near = ROWS.map(r => { const c = hx(nameInkOf(r.id, look, 'share')); let n = 0; for (let j = 0; j < d.length; j += 4) if (Math.abs(d[j] - c[0]) + Math.abs(d[j + 1] - c[1]) + Math.abs(d[j + 2] - c[2]) < 60) n++; return n; });
+        if (near[i] < 60 || near.some((n, k) => k !== i && n > near[i] * 0.3)) { bad++; why.push(`${row.id} ink ${near.join('/')}`); }
         const rest = count(i, R.bigY - R.bigPx * 0.42, R.statY + R.statPx * 0.4);
-        if (rest.green || rest.red) bad++;
+        if (rest.green || rest.red) { bad++; why.push(`${row.id} rest ${rest.green}/${rest.red}`); }
       });
-      out.push({ card: `SHARE TODAY ${look}, ${label}: each name in its result's colour; the time + the stat line plain`, diff: bad });
+      out.push({ card: `SHARE TODAY ${look}, ${label}: each name in its ticket's ink; the time + the stat line plain${why.length ? ` — ${why.join(' · ')}` : ''}`, diff: bad });
     }
   }
   // THE ADD-ON (Ben, Nov 14 11:25 am) — SHARE TODAY's PASSWORD strip stays READABLE: with the Back Room failed after 6 (three finished) the

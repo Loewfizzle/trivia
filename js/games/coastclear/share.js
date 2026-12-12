@@ -119,14 +119,14 @@ export const sectionH = () => SECTION_H;
  * art strip (the three searchlights, as tall as the strip, centred) — every piece centred on the card's centre line inside the column, the
  * block centred in the box (W × H). The same pieces as the card. No beam.
  */
-export function paintSection(c, { inputs, look = 'night', W = SHARE_W, H = SECTION_H } = {}) {
+export function paintSection(c, { inputs, look = 'night', W = SHARE_W, H = SECTION_H, ink = null } = {}) {   // (THE TICKET NAME IN ITS OWN COLOUR, Dec 12: `ink` = its ticket's name ink from SHARE TODAY — ticket-art.js#nameInkOf; its own card: none)
   const I = pick(inputs);
   const L = tokens(look);
   const R = RHYTHM, cw = W - 2 * R.COL, P = partsOf(I);
   c.save();
   c.translate(0, Math.max(0, (H - SECTION_H) / 2));
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  paintName(c, look, NAME, W / 2, R.nameY, R.namePx, cw, P.result);
+  paintName(c, look, NAME, W / 2, R.nameY, R.namePx, cw, P.result, ink);
   paintBig(c, look, P.big, W / 2, R.bigY, R.bigPx);
   paintStat(c, look, P.stat, W / 2, R.statY, R.statPx, cw);
   // (a lamp is 22 tall in its own units: the strip's height less a breath — and never wider than the column: with TWO dailies a section is

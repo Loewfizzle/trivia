@@ -68,7 +68,7 @@ const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 8.4l3 3 
 
 // ------------------------------------------------------------------------------------------------ the drawn pieces (no emoji, no pills)
 // (DFIX3 — THE PREMIUM TICKET: the art, the ADMITTED stamp + the serial live in js/daily/ticket-art.js, shared with SHARE TODAY's image)
-import { TICKET_ART, TICKET_INK, stampSvg, serialOf } from '../daily/ticket-art.js';
+import { TICKET_ART, TICKET_INK, stampSvg, serialOf, nameInkOf } from '../daily/ticket-art.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { afterTap } from '../ui/tapwatch.js';
 export { TICKET_ART };
@@ -614,7 +614,9 @@ export const FOOT_HINT = 'ADD FRIENDS BY THEIR NAME TAG — THEIR SCORES LAND HE
  *  CLEAR cyan, THE DROP PRISM's white light, else the house pink; the day inks + the stamp's own ink ride as CSS vars (css/daily.css) */
 const inkRow = id => TICKET_INK[(dailyRow(id) || {}).ticket || id] || TICKET_INK[id] || null;
 const themeInk = id => (inkRow(id) || {}).night || '#ff6fc8';
-const inkVars = id => { const k = inkRow(id) || {}; return { '--tk0': themeInk(id), ...(k.day ? { '--tkd': k.day } : {}), ...(k.stamp ? { '--tks': k.stamp } : {}), ...(k.stampDay ? { '--tksd': k.stampDay } : {}) }; };
+// (THE TICKET NAME IN ITS OWN COLOUR, Dec 12: --tkn = the name's day ink — ticket-art.js#nameInkOf, darkened only as far as the cream needs)
+const inkKey = id => { const r = dailyRow(id) || {}; return TICKET_INK[r.ticket] ? r.ticket : TICKET_INK[id] ? id : r.ticket || id; };
+const inkVars = id => { const k = inkRow(id) || {}; return { '--tk0': themeInk(id), '--tkn': nameInkOf(inkKey(id), 'day', 'ticket'), ...(k.day ? { '--tkd': k.day } : {}), ...(k.stamp ? { '--tks': k.stamp } : {}), ...(k.stampDay ? { '--tksd': k.stampDay } : {}) }; };
 
 /** PLAY / RESUME: a profile first (the dailies are official — /api counts them), then the run */
 async function play(id) {

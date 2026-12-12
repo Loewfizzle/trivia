@@ -169,12 +169,12 @@ export const sectionH = ({ run, W = SHARE_W, k = 1 } = {}) => RHYTHM.H - RHYTHM.
  * centred. The result = the NAME's colour (+ the tiles: a cracked door ends on a full green row). The block centred in the box (W × H);
  * k = the section's scale on the card. The same pieces as the card.
  */
-export function paintSection(c, { run, look = 'night', W = SHARE_W, H = SECTION_H, k = 1 } = {}) {
+export function paintSection(c, { run, look = 'night', W = SHARE_W, H = SECTION_H, k = 1, ink = null } = {}) {   // (THE TICKET NAME IN ITS OWN COLOUR, Dec 12: `ink` = its ticket's name ink from SHARE TODAY — ticket-art.js#nameInkOf; its own card: none)
   const L = tokens(look), R = RHYTHM, T = stripOf(run, W, k);
   c.save();
   c.translate(0, Math.max(0, (H - sectionH({ run, W, k })) / 2));
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  paintName(c, look, NAME, W / 2, R.nameY, R.namePx, W - 2 * R.COL, resultOf(run));
+  paintName(c, look, NAME, W / 2, R.nameY, R.namePx, W - 2 * R.COL, resultOf(run), ink);
   paintBig(c, look, bigOf(run), W / 2, R.bigY, R.bigPx, W - 2 * R.COL);
   paintStat(c, look, statOf(run), W / 2, R.statY, R.statPx, W - 2 * R.COL);
   paintGrids(c, run, L, W / 2, R.artY + (T.stripH - T.gridH) / 2, T.cell, T.gap, T.gx);

@@ -1,5 +1,7 @@
 // HIGH RISE DAILY B — THE EXPECTED COPY: js/daily/share-today.js as it was BEFORE the pass (35083b2c), its imports made absolute — share-same.html
 // checks the ≤ 4 cards stay pixel-identical (JAYWALK's section from the copy below, its bars RE-TAKEN ON PURPOSE in THE RECOLOUR's red).
+// THE TICKET NAME IN ITS OWN COLOUR (Dec 12) — RE-TAKEN ON PURPOSE: every section's NAME in its ticket's name ink (ticket-art.js#nameInkOf,
+// handed to each painter as `ink`) — the only change; everything else on the card must stay pixel-identical.
 // THE DAILY MODULE — SHARE TODAY (BOARD 2.0 B — the owner's add-on, Nov 9: "SHARE TODAY = ONE CARD FROM EACH DAILY's OWN PIECES"; the ticket version
 // before it was "a weird one"). ONE 1080 × 1350 card: ONE header (the date + the streak flame), a SECTION per FINISHED daily in the dailies' order —
 // each drawn by THAT DAILY's own share card's pieces (its `paintSection` — js/games/<id>/share.js: the same painters its own card calls, never a
@@ -14,7 +16,8 @@
 // THE BAR: shown 360 px wide in a text thread, THE PASSWORD's grid colours, the time and the address still read (the pass log's shots).
 import { shareFrame, prepShare, shareAddress, paintName, spacedText, spacedWidth, RHYTHM, FOOT, SMALL_MIN, base64Of, blobHash, keptLink, keepLink, rememberedLink } from '/js/daily/share.js';
 import { shareTodayLine, MAX_ROWS } from '/js/daily/today-logic.js';
-import { dateLineOf } from '/js/daily/ticket-art.js';
+import { dateLineOf, nameInkOf } from '/js/daily/ticket-art.js';
+import { dailyRow } from '/js/core/daily.js';
 import { lazyImport } from '/js/ui/lazy-import.js';
 const list = t => (t && Array.isArray(t.dailies) ? t.dailies.slice(0, MAX_ROWS) : []);
 
@@ -103,12 +106,13 @@ export async function drawToday(today, lineOf, look = document.body.dataset.look
     const M = sec.own ? mods[sec.id] : null;
     cv.sections.push({ id: sec.id, y: y + Math.max(0, (box - hs[i] * s) / 2), s, h: hs[i] });
     c.save(); c.translate(0, y); c.scale(s, s);
-    if (M) M.S.paintSection(c, { ...M.input(share[sec.id]), look, W: W / s, H: box / s, k: s });
+    const ink = nameInkOf((dailyRow(sec.id) || {}).ticket || sec.id, look, 'share');
+    if (M) M.S.paintSection(c, { ...M.input(share[sec.id]), look, W: W / s, H: box / s, k: s, ink });
     else {
       // a daily with no section painter / no share data: its name in the name's slot + its result line as the big result (the same rule)
       const w = W / s, R = RHYTHM;
       c.translate(0, Math.max(0, (box / s - R.H) / 2) + (R.H - (R.bigY + R.bigPx / 2)) / 2);
-      paintName(c, look, sec.name, w / 2, R.nameY, R.namePx, w - 2 * R.COL);
+      paintName(c, look, sec.name, w / 2, R.nameY, R.namePx, w - 2 * R.COL, null, ink);
       c.save(); let px = R.bigPx * 0.7; c.font = `700 ${px}px ${FONT_U}`; c.fillStyle = L.ink;
       const t = String(lineOf(sec.id, today.mine[sec.id]));
       while (px > 24 && spacedWidth(c, t, 3) > w - 2 * R.COL) { px -= 2; c.font = `700 ${px}px ${FONT_U}`; }

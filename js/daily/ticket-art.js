@@ -58,6 +58,28 @@ export const TICKET_INK = {
   freefall: { night: '#ffa53a', day: '#c46c00' },   // (FREEFALL DAILY B — the dailies chat, Nov 28: ORANGE by night, AMBER by day — never yellow: mustard on the cream, and the gold NEW DAILY BEST sits on it)
 };
 export const inkOf = (key, look = 'night') => { const k = TICKET_INK[key]; return k ? (look === 'day' ? k.day : k.night) : look === 'day' ? '#2f86ff' : '#ff6fc8'; };
+/** THE TICKET NAME IN ITS OWN COLOUR (the owner, Dec 12 — docs/games/plan.md): a daily's NAME prints in its ticket's ink — by night the bright
+ *  ink as it is, by day the day ink DARKENED toward TEXT_NAVY for text (DAILY FIX's PLAY-text rule) ONLY AS FAR AS ITS GROUND NEEDS: the first
+ *  1 % step that reads ≥ `min` on `bg` — the ticket's cream paper (a margin over 4.5 for its grain) · the share card's day sky at its DARKEST
+ *  stop (its top), so the name reads wherever its section sits. An ink already dark enough stays itself (JAYWALK's red, THE DROP's purple). */
+export const TEXT_NAVY = '#0b1630';
+export const NAME_GROUND = Object.freeze({ ticket: Object.freeze({ bg: '#f4ecda', min: 4.8 }), share: Object.freeze({ bg: '#9fcdff', min: 4.6 }) });
+const chans = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixHex = (a, p, b) => { const x = chans(a), y = chans(b); return `#${x.map((v, i) => Math.round(v * p + y[i] * (1 - p)).toString(16).padStart(2, '0')).join('')}`; };
+const lumOf = h => { const [r, g, b] = chans(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+export const contrastOf = (a, b) => { const [x, y] = [lumOf(a), lumOf(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const named = new Map();
+export function nameInkOf(key, look = 'night', where = 'share') {
+  if (look !== 'day') return inkOf(key, 'night');
+  const k = `${key}|${where}`;
+  if (!named.has(k)) {
+    const ink = inkOf(key, 'day'), G = NAME_GROUND[where] || NAME_GROUND.share;
+    let out = TEXT_NAVY;
+    for (let p = 100; p >= 0; p--) { const c = mixHex(ink, p / 100, TEXT_NAVY); if (contrastOf(c, G.bg) >= G.min) { out = c; break; } }
+    named.set(k, out);
+  }
+  return named.get(k);
+}
 export const stampInkOf = (key, look = 'night') => { const k = TICKET_INK[key]; return k && look === 'day' && k.stampDay ? k.stampDay : k && k.stamp && look !== 'day' ? k.stamp : inkOf(key, look); };
 /** the art's PATHS alone (the share image draws them on its canvas through an SVG image) */
 export const TICKET_PATHS = Object.fromEntries(Object.entries(TICKET_ART).map(([k, v]) => [k, /<g class="(?:t|mk)">(.*?)<\/g>/.exec(v)[1]]));
