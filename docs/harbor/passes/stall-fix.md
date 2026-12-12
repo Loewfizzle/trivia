@@ -125,3 +125,11 @@ The row: ChromeOS Chrome 156, 1300 × 596 @ 1.05, 2 cores, 4 GB, build 4ce0454 �
 2. **YOUR CHECKS:** the city's first seconds on your phone (nothing changed there — an iPhone is never "weak"); a room's end board (the slim
    cards' still → live swap: no jump, no squish).
 3. RE-PUBLISH: NO.
+
+## THE CLOSE
+Two cloud runs: the first (50ba0124) one red — harbor `windows` / `stallfix`'s weather check, a test race on the faster runner (above); the
+second (409531ac) ALL GREEN — harbor (every job) · tests · deploy-watch; Vercel serves 409531ac (renderer.js#snapW, scene.js's hold, the new
+stills — read-only fetches). Every red this pass saw: the SG-F22 100 (Group 0), the perf group's two local reds (Group 1), the one weakstart
+reading under outside load (measured, above), the cloud's stallfix race (fixed). Left OPEN in the inbox for the next city pass (it arrived at
+12:00 am Dec 12, after this pass's final tests began at 9:36 pm): "A GIFT IS OFFERED, NOT EQUIPPED". My emulators + serve.mjs (+ the A/B
+server and worktree) stopped at the end.
