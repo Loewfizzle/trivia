@@ -619,7 +619,7 @@ load problem, not a flake to patch.
     tests/*.test.mjs`, waits first; test files as arguments run only those). A plain `node --test tests/*.test.mjs` can't wait before its files
     start: `tests/run-lock-guard.test.mjs` marks its RUNNER for the whole run (no timing run starts beside it) and is RED by name if a timing run
     already held the machine. A timing run NAMES any suite that starts anyway ("OUTSIDE LOAD — … started during this timing run").
-  - Dead holders + dead / > 6 h marks are stale (taken over / removed). `tests/run-lock.test.mjs`.
+  - Dead holders + dead / > 6 h marks are stale (taken over / removed); the guard's runner mark lives 30 min at most (Windows reuses pids). `tests/run-lock.test.mjs`.
   - **A RE-RUN IS NEVER THE ANSWER TO A TIMING RED:** with the lock, a timing red means the CODE (or an OUTSIDE LOAD line names what broke the
     lock — then fix THAT, and measure again only because the first measurement was never valid, saying so in the pass log).
 

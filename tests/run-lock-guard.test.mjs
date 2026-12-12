@@ -8,7 +8,8 @@ import { markSuite, timingHolder } from './integration/kit/run-lock.mjs';
 
 const env = process.env, inRunner = !!env.NODE_TEST_CONTEXT;
 const covered = !!(env.NS_SUITE_MARK || env.NS_HARBOR_LOCK_HELD);
-if (!covered) markSuite({ pid: inRunner ? process.ppid : process.pid, label: 'the unit suite (node --test)' });   // (no remove: it lasts the runner's life)
+// (no remove: it lasts the runner's life — at most 30 min, the whole suite takes ≈ 4.5 — since Windows reuses a dead runner's pid)
+if (!covered) markSuite({ pid: inRunner ? process.ppid : process.pid, label: 'the unit suite (node --test)', ttl: 30 * 60e3 });
 
 test('THE ONE-RUN LOCK: no timing run holds this machine while the unit suite runs', () => {
   if (env.NS_HARBOR_LOCK_HELD) return;   // (a timing run's own child: it is the holder)

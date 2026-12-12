@@ -46,16 +46,16 @@ export function suiteMarks(dir = MARKS, now = Date.now()) {
     try { m = JSON.parse(readFileSync(f, 'utf8')); } catch { /* half-written: judged by its pid + age */ }
     let at = m && m.at;
     if (!at) { try { at = statSync(f).mtimeMs; } catch { at = now; } }
-    if (!pid || !alive(pid) || now - at > MARK_MAX_AGE) { try { unlinkSync(f); } catch { /* gone */ } continue; }
+    if (!pid || !alive(pid) || now - at > Math.min(MARK_MAX_AGE, (m && m.ttl) || MARK_MAX_AGE)) { try { unlinkSync(f); } catch { /* gone */ } continue; }
     out.push({ pid, label: (m && m.label) || 'a suite', at });
   }
   return out;
 }
-/** leave a suite's mark for `pid` (it lasts that process's life) → remove() */
-export function markSuite({ pid = process.pid, label = 'a suite', dir = MARKS } = {}) {
+/** leave a suite's mark for `pid` (it lasts that process's life — or `ttl` ms, for a mark nobody removes: the unit guard's) → remove() */
+export function markSuite({ pid = process.pid, label = 'a suite', dir = MARKS, ttl = 0 } = {}) {
   try { mkdirSync(dir, { recursive: true }); } catch { /* the temp folder: run as before */ }
   const f = join(dir, String(pid));
-  try { writeFileSync(f, JSON.stringify({ label, at: Date.now() })); } catch { return () => {}; }
+  try { writeFileSync(f, JSON.stringify(ttl ? { label, at: Date.now(), ttl } : { label, at: Date.now() })); } catch { return () => {}; }
   return () => { try { unlinkSync(f); } catch { /* gone */ } };
 }
 const said = s => s.map(x => `${x.label} (pid ${x.pid})`).join(', ');

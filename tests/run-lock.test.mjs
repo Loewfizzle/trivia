@@ -65,8 +65,9 @@ test('THE SMALL FIXES PASS — a TIMING run waits for the machine to be QUIET (e
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, '999999'), JSON.stringify({ label: 'killed', at: Date.now() }));
   writeFileSync(join(dir, String(process.ppid)), JSON.stringify({ label: 'ancient', at: Date.now() - 7 * 3600e3 }));
+  writeFileSync(join(dir, String(process.pid)), JSON.stringify({ label: 'the guard\'s, past its ttl', at: Date.now() - 31 * 60e3, ttl: 30 * 60e3 }));
   assert.deepEqual(suiteMarks(dir), []);
-  assert.deepEqual(readdirSync(dir), [], 'stale marks removed');
+  assert.deepEqual(readdirSync(dir), [], 'stale marks removed (a dead pid, past 6 h, past its own ttl)');
   // quiet → it holds; a suite that starts anyway (the plain unit command takes no wait) is NAMED in the timing run's log
   const log = [], env = {};
   const free = await takeRunLock({ ...own, env, log: m => log.push(m), poll: 30 });
