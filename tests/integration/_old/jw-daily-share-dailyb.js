@@ -1,5 +1,6 @@
 // HIGH RISE DAILY B — THE EXPECTED COPY: js/games/jaywalk/daily-share.js before the pass (35083b2c), the bars' AMBER RE-TAKEN ON PURPOSE in THE
-// RECOLOUR's red (the only change the ≤ 4 cards may show) — share-same.html.
+// RECOLOUR's red (the only change the ≤ 4 cards may show) — share-same.html. THE TICKET NAME IN ITS OWN COLOUR (Dec 12) — RE-TAKEN ON PURPOSE:
+// its section's name in the `ink` SHARE TODAY hands it (its ticket's name ink), as the live painter.
 // JAYWALK's DAILY — SHARE TODAY's SECTION + its OWN card (DAILY B — docs/jaywalk.md "THE DAILY"; THE ONE RULE: js/daily/share.js#RHYTHM).
 // LAZY: registered in js/daily/share-today.js#SECTIONS (loaded only when a card is drawn — never in JAYWALK's preload graph). The inputs are the
 // SERVER's, SPOILER-FREE (api/_lib/jaywalk-tries.js#shareOf: each try's lanes, the best's index, NEW DAILY BEST) — NEVER the course.
@@ -55,10 +56,10 @@ function paintBars(c, look, inputs, cx, y, h, w = BARS_W) {
 }
 
 /** SHARE TODAY's SECTION on THE ONE RULE (share-today.js scales it — every section the same) */
-export function paintSection(c, { inputs, look = 'night', W = 1080 } = {}) {
+export function paintSection(c, { inputs, look = 'night', W = 1080, ink = null } = {}) {
   const I = jwInputs(inputs), R = RHYTHM, cx = W / 2;
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
-  paintName(c, look, NAME, cx, R.nameY, R.namePx, W - 2 * R.COL);   // (WHITE — the daily has no win / lose)
+  paintName(c, look, NAME, cx, R.nameY, R.namePx, W - 2 * R.COL, null, ink);   // (its ticket's ink in SHARE TODAY — Dec 12)
   paintBig(c, look, lanesLine(bestLanes(I)), cx, R.bigY, R.bigPx, W - 2 * R.COL);
   paintStat(c, look, statOf(I), cx, R.statY, R.statPx, W - 2 * R.COL);
   const tl = timeOf(I);
