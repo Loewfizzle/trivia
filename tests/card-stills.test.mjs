@@ -43,7 +43,7 @@ test('every still is on disk + the GENERATED block in css/vault.css is current',
 
 test('the renderer marks a painted slot (.fx-on) — the still never shows under a live effect', () => {
   const r = read('js/fx/renderer.js');
-  assert.match(r, /let ok; try \{ ok = sl\.fx\.draw\(c, sl, tt, \{[^}]*\}\) !== false; \} finally \{ if \(u !== 1\) toReal\(sl\); \}\n\s+if \(ok\) painted\(sl\);/, 'a slot drawn → .fx-on');
+  assert.match(r, /let ok; try \{ ok = sl\.fx\.draw\(c, sl, tt, \{[^}]*\}\) !== false; \} finally \{ if \(lg\) toReal\(sl\); \}\n\s+if \(ok\) painted\(sl\);/, 'a slot drawn → .fx-on');
   assert.match(r, /remove\(el\) \{[^}]*unpainted\(sl\)/, 'a slot removed → no longer .fx-on');
   assert.match(r, /function clearSurface\(S\) \{\n  for \(const sl of S\.slots\.values\(\)\) unpainted\(sl\);/, 'a surface cleared (no effects) → the stills show');
 });

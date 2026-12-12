@@ -119,3 +119,14 @@ test('RAW ART OFF GIT: no NEW raw-source file (a model, a .psd, an audio master 
   assert.match(rawSource('art/models/ufo/credits.txt').replace(/\\/g, '/'), /art\/models\/ufo\/credits\.txt$/, 'a source already in git is still found at its old place');
   assert.match(read('scripts/art_src.py'), /sys\.exit\(f'RAW ART OFF GIT — the sources of/);
 });
+
+// THE STALL FIX PASS (Dec 11) — THE SLIM-CARD STILLS' LINE (the owner's YES to finer narrow stills, "≈ +2 MB"): assets/vault/still was 17.88 MB /
+// 1,289 files after THE TWO GIFTS PASS; now 19.92 MB / 1,481 — +276 narrow bakes (every 10 pt from 200, the rich layers every 15 from 210),
+// −84 retired (the rich layers' 220 + 245), THE SOURCE's strip stills at 2.5× (+0.32 MB). A phone fetches only the ONE still its strip's box picks
+// (a container query a card — tests/strip-heights.test.mjs). Growing past this line is a deliberate edit here, with its reason.
+test('THE SLIM-CARD STILLS stay inside their line (≤ 20.2 MB, ≤ 1,500 files)', () => {
+  const dir = new URL('../assets/vault/still/', import.meta.url), files = fs.readdirSync(dir).filter(f => f.endsWith('.webp'));
+  const bytes = files.reduce((a, f) => a + fs.statSync(new URL(f, dir)).size, 0);
+  assert.ok(files.length <= 1500, `${files.length} stills (1,481 at THE STALL FIX PASS)`);
+  assert.ok(bytes <= 20.2e6, `${(bytes / 1e6).toFixed(2)} MB of stills (19.92 at THE STALL FIX PASS)`);
+});

@@ -91,6 +91,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - NO LAMPPOSTS: the implied lamps; the light in ONE pure module (`core/harbor-light.js`; `&light=old` for A/B).
 - NOTHING STARTS COLD: a sky show begins only with its pieces ready (a warm-up a piece a task + a ready() gate) → docs/harbor.md (moved Dec 8).
 - NEVER REVEAL UNBAKED: the city shows only with its first bake in (the boot screen / held picture stays; THE HARD CEILING 20 s); then the late pieces ONE AT A TIME (`harbor/turns.js`) → docs/harbor.md "THE SCHOOL-BOOK FIX".
+- THE CAMERA RE-BAKES AT MOST ONCE AFTER THE REVEAL (a weak device's dock move settles first; a late weather answer never holds its reveal) → docs/harbor.md "THE STALL FIX PASS".
 - NO TRAFFIC DURING THE LEGENDARIES + THE FIREWORKS (`core/harbor-legend.js#trafficHold`); every vehicle planner reads it.
 - THE WEEK REMEMBERS: every playable game is up on a city sign each week — a roof takes a name not yet up this week first (`core/harbor-neon.js#assignSigns`).
 - THE CHAMPION'S ANNOUNCEMENT (`core/harbor-champshow.js`, lazy — 0 in the boot): one day + one night show a phone a week; it waits for the sky → docs/harbor.md.

@@ -1481,6 +1481,8 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | THE CARD PASS | Nov 7 | [passes/card-pass.md](harbor/passes/card-pass.md) | THE GIFT QUEUE (a line in ppriv, the reveal one card at a time) + B1 / B3 / B8 + seven 1-of-1 gift cards (FX plates as light with alpha, new engine layers) + THE HORSESHOE's art + THE SLIM-CARD LONG-NAME STANDARD (every strip's plate capped at its hero, nine strips moved right, harbor `stripfit`); a Safari plate-cap bug on every gift full card; no rules change |
 | SHELL 2.0 B2 | Nov 5 | [passes/shell-b2.md](harbor/passes/shell-b2.md) | green means green (CREW 10/10, the panel, the profile E2E 81/81) + the owner's B1 fixes (THE HERO-SPOT AUDIT, the 1 OF 1's gradient, THE GAME LOOK in Settings, the airliner); THE GIFT CARDS + THE GIFT TOOL; MAKE HOST (rules) + the crew switch live; the idle cutoff, YOUR PREVIOUS KEY, og.png, two songs dropped; the display check |
 | THE SMOKE FIX + JAYWALK FIX FIRST | Dec 10 2026 | [passes/smoke-fix.md](harbor/passes/smoke-fix.md) | THE HELD WINNER's fixture (the END order, a fixed clock), JAYWALK v3's /api case, the owner's 37 nights: THE TRUE RUN's proof marker (TRUE_PROOF) + THE RE-RUN, an outage day stepped over
+| THE STALL FIX PASS | Dec 11 2026 | [passes/stall-fix.md](harbor/passes/stall-fix.md) | THE ONE-OFF SG-F22 100 pinned (an unrastered capture — strip-match's one in-viewport capture of the pair); THE CAMERA RE-BAKES AT MOST ONCE AFTER THE REVEAL (the dock settles first) + THE WEATHER's BUDGET ON A SLOW MACHINE (the ChromeOS stall); THE SNAP + the finer narrow slim-card stills |
+| THE TWO GIFTS PASS | Dec 10 2026 | [passes/two-gifts.md](harbor/passes/two-gifts.md) | PAID POOPER + ZARK LOPEZ; A SLIM CARD AT ANY HEIGHT (the renderer's uniform scale + stills picked by aspect); ONE DEPLOY AT A TIME's breach; ☰ STATS's stored empty lists (the row added by THE STALL FIX PASS — it was missing here) |
 | THE NO-RED PASS + THE SMOKE GLOW | Dec 10 2026 | [passes/no-red.md](harbor/passes/no-red.md) | NO RED IS EVER CARRIED (the standing rule); the three harbor reds on f9aeea6e made deterministic (9g's fixed sleep, the storm's unseeded kinds — &zapseed, the station's song boundary); THE DEPLOY WATCH; THE SMOKE GLOW (epic, paid with the tube by UNBROKEN — TWIN ITEMS) |
 | THE LEGENDS PASS | Dec 10 2026 | [passes/legends.md](harbor/passes/legends.md) | NO QUARTER + THE REAPER, THE SMOKE TUBE (THE TRUE RUN, grandfathered), ✦ PROPRIETOR ✦, every game card's tile = its neon mark
 | THE SCHOOL-BOOK FIX | Dec 8 2026 | [passes/school-book-fix.md](harbor/passes/school-book-fix.md) | NEVER REVEAL UNBAKED (THE HARD CEILING 20 s), ONE THING AT A TIME, the lowest tier's cloud cap, A RE-FIT IN STEPS + THE ROUTE MEMO, THE HAND-OFF ('stall-handoff'), the satellite train's null, the evening vendor's stall gone for good, a return's Christmas pieces in its first frame, ONE light-blue controller mark, THE NIGHTLY BACKUP's PC copy (a stray CR in fetch.ps1 + the wrapper); no rules change |
@@ -2038,6 +2040,21 @@ names each long frame's functions. The harbor `schoolbook` group = its reveal + 
   the pool; a failed one never holds it; HOLD_MAX the safety) and a piece back under the hold shows at once (no 0.9 s fade-in). Harbor group `xmasback`.
 - **THE CONTROLLER MARK = ONE LIGHT BLUE** (`css/title.css .nd-pad-mark` — `--pad-mark: #9fe9ff`, its glow the same): the PLAY rows, the legend, the game
   cards' meta, both looks; never a row's / a game's accent. (The room's PICK A GAME shows no controller mark — nothing to recolour there.)
+
+## THE STALL FIX PASS (Dec 11 2026 — docs/harbor/passes/stall-fix.md; the inbox's "A ChromeOS STALL RIGHT AFTER THE REVEAL")
+The row: ChromeOS, 1300 × 596 @ 1.05, 2 cores, 4 GB — the dock 506 → 484 at +0.65 s after the reveal and back at +2.44 s, each a held picture +
+a camera re-bake → a 1,550 ms stall; the reveal held to 4.9 s by a 2.2 s weather answer's re-bake. Reproduced with `school-book.mjs --live --wx 2200
+--flip` (the flip-flop replayed — what moved the dock on that machine was not found here: the dock's box can't grow, nothing in it is in flow).
+- **THE CAMERA RE-BAKES AT MOST ONCE AFTER THE REVEAL — THE DOCK SETTLES FIRST** (`scene.js#maybeRelayout`): on a WEAK device (or the lowest
+  tier) a moved title rect re-lays the city only once it has HELD STILL for `DOCK_SETTLE` (2.5 s); a rect that comes back = no re-layout, no
+  bake; the re-layout = A RE-FIT IN STEPS (`REFIT_DOCK`). Anything else: the 60 ms debounce as before. `&force=no-dock-settle`.
+- **THE WEATHER's BUDGET ON A SLOW MACHINE** (`scene.js#wxOut` → `scene-weather.js#wxNow`): a weak device's answer that lands after `WX_WAIT`
+  while the city is still under its boot screen stays out of the look until `LOAD_WIN` after the reveal — no re-bake holds the reveal for it;
+  then it comes in like any later weather change. A cached / in-time answer, an iPhone (never weak), a preview, a forced weather: as before.
+  `&force=no-wx-budget`.
+- The guard: harbor group `stallfix` (the flip-flop = 0 re-layouts, a lasting move = exactly 1 in steps, no gap ≥ 1.5 s at 4×; the late weather
+  never holds the reveal). Before → after on the profile: long frames 1.66 – 1.76 s + the page's STALL row → the longest 203 – 222 ms, no row.
+- `harbor().bakeLeft` (the bakers' queued steps) — the perf group waits for a re-bake while it MOVES (a tier-2 re-bake at 4× is ~33 s here).
 
 ## THE RULES FROM CLAUDE.md (moved Dec 8 — THE SCHOOL-BOOK FIX: room for NEVER REVEAL UNBAKED; the text CLAUDE.md held, verbatim)
 - NOTHING STARTS COLD: a sky show begins only with its pieces ready (a warm-up a piece a task + a ready() gate), never loaded or baked in its first frame → docs/harbor.md "THE BOOT CLEANUP".

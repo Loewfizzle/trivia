@@ -55,7 +55,10 @@ const FEW = Object.freeze(['card-century', 'card-prism', 'card-redline', 'card-d
   'card-aurora', 'card-neonglass', 'card-smoke', 'card-heartbreaker', 'card-velvet', 'card-marble', 'card-confetti', 'card-sapphire', 'card-legend']);
 /** THE TWO GIFTS PASS — the NARROW logical widths a strip needs at another height (the end board's ~240-pt strips 46 → 72 pt tall = a logical width
  *  of ~210 → 330 — a still is picked by the strip's ASPECT: renderer.js draws every strip as its 64-pt layout, scaled) */
-const W_LOW = Object.freeze([200, 220, 240, 260]), W_LOW_FEW = Object.freeze([220, 245, 270]);
+// (THE STALL FIX PASS — THE FINER NARROW STILLS, the owner's YES: every 10 pt from 200 (was every 20), the rich layers every 15 from 210 (was 220 /
+//  245 / 270) — with THE SNAP (fx/renderer.js#snapW) a strip's first live frame IS its still at any step; the finer steps keep the stretch the
+//  still + the live strip are shown at small: ≤ 2.5 % across (≤ 3.6 % for the rich layers), was ≤ 5.7 %)
+const W_LOW = Object.freeze([200, 210, 220, 230, 240, 250, 260, 270]), W_LOW_FEW = Object.freeze([210, 225, 240, 255, 270]);
 /** the widths baked for a card — + the narrow ones (THE TWO GIFTS PASS: every card — on the end board's narrow strips an ART card turns
  *  height-led too; `low` false = the old set, for a check) */
 export const stillWidths = (card, low = true) => {

@@ -3,7 +3,7 @@
 // then writes the GENERATED block at the end of css/vault.css that makes each one the card's material wherever its effect is NOT painting it
 // (`:not(.fx-on)` — fx/renderer.js marks a painted slot). Generalises PD-5B's scripts/build-pd-cards.mjs (PRISM DROP's full cards keep theirs).
 // Re-run after an edit to a listed card's effect (or a new row in STILLS):
-//   node scripts/build-card-stills.mjs "<browser>"      (needs scripts/serve.mjs on :5173)   · --check = exit 1 when css/vault.css's block is stale
+//   node scripts/build-card-stills.mjs "<browser>"      (needs scripts/serve.mjs on :5173)   · --check = exit 1 when css/vault.css's block is stale   · --missing = write only the stills not on disk yet
 // THE GARDEN PARTY PASS — kind `w` (THE LAST FOUR SLIM CARDS: inferno, noir, marquee-gold; NEON CAMO already matched — kept `s`): the strip's still baked TRANSPARENT with the
 // LISTS' own options (stills.js#STILL_OPTS — calm 1, seed 1: a list strip's calm drew INFERNO's flames shorter than the calm-0 bake) at EVERY width
 // step (stills.js#stillWidths — the effects lay out by the width: MARQUEE GOLD's bulb count steps every 10 pt), laid over the card's OWN material
@@ -117,7 +117,7 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('scripts/bui
     const { FX } = await import('/js/fx/index.js');
     const { startAt, setSlotStill } = await import('/js/fx/renderer.js');
     const draw = (fx, card, W, H, full, clear = false, o = null) => {
-      const k = o && card !== 'card-dev-source' && card !== 'card-gift-buzzed' ? 1.5 : 2;   // (THE SOURCE: its 4-pt code goes soft at 1.5×; the SEEING-STARS gift: its halftone + the spiral's edges too)   // (kind w: 1.5× — a lossless alpha at 2× was ~35 KB a width; the still only stands until the effect paints)
+      const k = o && card === 'card-dev-source' ? 2.5 : o && card !== 'card-gift-buzzed' ? 1.5 : 2;   // (THE STALL FIX PASS: THE SOURCE's strip stills 2.5× — its 4-pt code at the end board's 72-pt strip (2.25 px a pt) read soft from 2×: card-swap mean 6.1)   // (THE SOURCE: its 4-pt code goes soft at 1.5×; the SEEING-STARS gift: its halftone + the spiral's edges too)   // (kind w: 1.5× — a lossless alpha at 2× was ~35 KB a width; the still only stands until the effect paints)
       const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
       const x = c.getContext('2d'); x.scale(k, k);
       if (!clear) { x.fillStyle = '#05060a'; x.fillRect(0, 0, W, H); }
@@ -144,7 +144,10 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('scripts/bui
     }
     return out;
   }, rows, SIZES, STILL_OPTS);
+  // (THE STALL FIX PASS — --missing: only the stills not on disk yet are written (the new narrow widths) — every other file left byte for byte)
+  const MISSING = process.argv.includes('--missing');
   for (const [n, o] of Object.entries(files)) {
+    if (MISSING && existsSync(new URL(`${n}.webp`, OUT))) continue;
     const buf = Buffer.from(o.url.split(',')[1], 'base64');
     writeFileSync(new URL(`${n}.webp`, OUT), buf);
     console.log(`assets/vault/still/${n}.webp ${(buf.length / 1024).toFixed(1)} KB · lit ${(o.lit * 100).toFixed(1)} %${o.lit < 0.02 ? '  ⚠ nearly dark' : ''}`);

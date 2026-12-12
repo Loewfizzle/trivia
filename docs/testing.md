@@ -35,6 +35,13 @@ THE RULE (CLAUDE.md's one line; this is its full text):
   + its fix. A red that truly can't be fixed in the pass = the FIRST line of OPEN FOR BEN, with the cause found so far; never silent.
 - The older rule it absorbs (Dec 2): A RED /api CASE THAT STOPS THE CLOUD JOB IS FIXED FIRST, before any other pass — never by loosening a check.
 
+### The reds THE STALL FIX PASS found (Dec 11) — each pinned, each made deterministic (docs/harbor/passes/stall-fix.md)
+| red | where | the real cause | the fix |
+| --- | --- | --- | --- |
+| strip-match (live): card-sg-f22 100 > 9, once | LOCAL, the full 82-strip run at 330 (THE TWO GIFTS PASS) | NOT the model (blocked outright: 6.7). 100 = the live F-22's mean (111.7) against the page's background: one of two element shots came back UNRASTERED (puppeteer 24's default `captureBeyondViewport` re-sized capture, ~80 live canvases) | the material's pictures DECODED first, two painted frames, then ONE in-viewport capture of the pair cut in two (`strip-match.mjs`); card-swap's shots in-viewport too. 0 over: 330 ×2 / 402 / 430 moving + still + 330 at 4× CPU |
+| harbor `perf`: "perf timeout: re-bake" | LOCAL (the pacing loop — the cloud skips it); the old code the same | a tier-2 re-bake at the party's peak at 4× takes ~33 s on the mini PC (measured: never stuck) — past FP2's fixed 30 s | `waitBake`: done while it MOVES (`harbor().bakeLeft`, a bake finished, a fade), fails after 15 s with nothing moving |
+| harbor `perf`: "BATTERY: visible again, at 60 fps … (18 frames in 0.6 s)" | LOCAL; 23 – 25 alone, the old code the same | a wall-clock frame count read the machine's load (a return's first frames are its re-fit, 100 – 117 ms) | judged by the city's OWN frames: every animation frame drawn in the 0.6 s ("18 drawn of 20") |
+
 ### The reds THE NO-RED PASS found (Dec 10) — each a TEST race, each made deterministic
 | red | where | the real cause | the fix |
 | --- | --- | --- | --- |
@@ -973,7 +980,7 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 - `load-log.mjs` + `--dpr N` · `--desktop` (no mobile / touch emulation) · `--maxframe MS` (every rAF gap after the reveal; exit 1 over it, each with
   its offset) · `--nodebug` (no &debug=1 — no PIXEL WATCH readback). THE CHROMEBOOK repro: `VSYNC=display node load-log.mjs "<chromium>" --size 1366x647
   --dpr 1 --desktop --cpu 4 --maxframe 250 --nodebug --qs "force=party"`.
-- `strip-match.mjs "<chromium>" [--still] [--size 402] [--max 6] [--only ids] [--out dir]` — every slim strip's material vs its live first frame.
+- `strip-match.mjs "<chromium>" [--still] [--size 402] [--max 6] [--only ids] [--out dir]` — every slim strip's material vs its live first frame. (THE STALL FIX PASS: the pair is ONE in-viewport capture after the material's pictures decode — never two element shots; `--cpu N` throttles the page once it is in)
 - Previews: `fullcard-preview.html` (the real full cards: `?cards=…&fd=1&no=…&glow=…&gilded=1&strip=1` · `?strips=all` = THE STRIP MATCH's page) ·
   `stats-preview.html` (the ☰ STATS sheet on sample numbers).
 - `scripts/build-og.mjs <in.jpg> <out.jpg>` — the link preview's title composite (+ the 300-px check copy).

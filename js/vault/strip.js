@@ -19,6 +19,7 @@ import { gemEl } from './gems.js';
 import { HERO, ROOM } from './hero.js';
 import { layFull } from './layout.js';
 import { champDress, crownMark, layChamp, champRoom } from './champ-art.js';
+import { STILLS, stillWidths } from './stills.js';
 
 /** each card's strip: its material (css/vault.css .vl-m-*), its effect (js/fx), the emblem it's shown with in the lab */
 export const LOOKS = Object.freeze({
@@ -132,7 +133,11 @@ export const LOOKS = Object.freeze({
   'card-reaper': { mat: 'ml-reaper', fx: 'mlReaper' },
 });
 /** a card's effect options on a surface (its tint rides along) */
-export const fxOpts = (card, o = {}) => ({ ...o, tint: (LOOKS[card] || {}).tint });
+// (THE STALL FIX PASS — THE SNAP: a card with PER-WIDTH strip stills carries its baked widths (`ws`) — the renderer lays a strip out at the width
+//  of the still its box shows (fx/renderer.js#snapW); worked out once a card)
+const WS = new Map();
+const wsOf = card => { if (!WS.has(card)) WS.set(card, /w/.test(STILLS[card] || '') ? Object.freeze(stillWidths(card)) : null); return WS.get(card); };
+export const fxOpts = (card, o = {}) => { const ws = wsOf(card); return ws ? { ...o, tint: (LOOKS[card] || {}).tint, ws } : { ...o, tint: (LOOKS[card] || {}).tint }; };
 export { vaultSheet } from './sheet.js';
 const tierOf = id => (LAB.find(x => x.id === id) || {}).tier || SHIPPED_TIERS[id] || 'common';   // (HIGH RISE's two cards: out of THE LAB at its go-live)
 /** an emblem's tier (the lab's row, else the owner's item row; the sign-up shapes are commons) */

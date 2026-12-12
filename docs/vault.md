@@ -1072,3 +1072,29 @@ THE SMOKE TUBE's NAME twin, epic. `js/vault/glows.js` GLOW_ART `glow-smoke` = `{
   strip still is baked per logical width (kind `w` — no single-bake `l` strip still any more) and picked by the strip's ASPECT (a size container) —
   never stretched to a height. A NEW card with a strip effect: `wf` in js/vault/stills.js (its widths: stills.js#stillWidths — the narrow ones included).
   Proof: tests/strip-heights.test.mjs + `card-swap.mjs --height 46 | 72 [--size 280]`.
+
+## THE SNAP + THE FINER NARROW STILLS (THE STALL FIX PASS, Dec 11 2026 — docs/harbor/passes/stall-fix.md; the owner's YES to THE TWO GIFTS PASS's OPEN FOR BEN 2)
+A slim card at another height (the end board's 46 → 72 pt, HOLD'EM's 50, CUSTOMIZE's 60) now swaps INVISIBLY from its still to its first live frame.
+The leftovers after THE TWO GIFTS PASS were three causes, not one:
+- **THE WIDTH (THE SNAP — `fx/renderer.js#snapW` + `#layOf`):** an effect whose pieces COUNT by the width re-lays everything when one count steps —
+  FLAME 30's coals are `round(w / 10.24)`: the end board's 72-pt strip is 220.4 logical pt → 22 coals, its 220 bake → 21, and the one extra coal
+  shifted every flame + ember drawn after it on the same random stream (card-swap block 89). Finer steps alone can't close it (a count can step
+  between ANY bake and the real width). So a strip whose card has PER-WIDTH stills (`vault/strip.js#fxOpts` carries them: `ws`) is laid out at
+  the width of the still its box SHOWS — the generated CSS's own aspect pick (a baked width serves up to the midpoint with the next) — and
+  stretched across the box exactly as that still is (100 % 100 %). Its first live frame IS the still, at any width.
+- **THE CORNERS:** the still is clipped by the strip's own rounding (`.vl-mat::before { border-radius: inherit }`); the live canvas wasn't —
+  at 46 pt the 64-pt layout's 12-pt corner is 8.6 pt, and its sliver showed past the strip's 12 (the worst blocks, 33 – 48, were the
+  top-right corner). Now `.vl-strip > .fx-canvas { border-radius: inherit }` + the radius stays the BAKE's (12 in the 64-pt layout —
+  `toLogical` no longer divides it by the scale): the laser's head sits by it (W − r), as baked.
+- **THE SOURCE's code rain** at 72 pt (2.25 px a pt) read soft from its 2× still (mean 6.1): its strip stills are baked at 2.5× now.
+- **THE FINER NARROW STILLS** (`vault/stills.js` W_LOW · W_LOW_FEW): every 10 pt from 200 (was every 20), the rich layers 210 / 225 / 240 / 255 /
+  270 (was 220 / 245 / 270) — with THE SNAP they don't decide the match; they keep the stretch a still (and now the live strip) is shown at
+  small: ≤ 2.5 % across (≤ 3.6 % for the rich layers), was ≤ 5.7 %. Bytes: assets/vault/still 17.88 → 19.92 MB in git (1,289 → 1,481 files:
+  +276 bakes, −84 retired, THE SOURCE +0.32 MB) — tests/repo-growth.test.mjs's stills line; a phone fetches only the ONE still its strip's box
+  picks. `node scripts/build-card-stills.mjs "<chromium>" --missing` writes only the stills not on disk yet.
+- **Measured** (`card-swap.mjs --height`, mean ≤ 6 · block ≤ 30, nothing loosened) — strips over the limits, before → after, at 280 / 330 / 402:
+  46 pt 16 / 13 / 31 → 0 / 0 / 0 · 64 pt 16 / 2 / 0 → 0 / 0 / 0 · 72 pt 7 / 12 / 3 → 0 / 0 / 0 (100 → 0 of 738); the phones' own widths 390 / 402 / 430
+  + 1440 at 46 + 72 pt: 0; full cards at 402: 0 of 82; THE STRIP MATCH 330 / 402 / 430, moving + still: 0. Review sheets (still | first live
+  frame | 0.3 s on): Downloads/NEON/stall-fix/review/sheet-h46-w402.png · -h72-w402 · -h46-w1440 · -h72-w1440.
+- Seen on the way, not a card's: the strip's NAME rasterizes a half pixel differently once the canvas arrives (Chrome lifts the text over the
+  composited canvas into its own layer, snapped to whole device pixels — the name sits at y 21.25 at 46 pt); ≈ 1 of a strip's mean, under every limit.

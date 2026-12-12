@@ -237,9 +237,19 @@ let scratch = null;
 export const STRIP_H = 64;
 /** the uniform scale a slot is drawn at (1 = as laid out) */
 export const slotScale = sl => (sl.strip && sl.h > 0 && Math.abs(sl.h - STRIP_H) > 0.5 ? sl.h / STRIP_H : 1);
+// THE STALL FIX PASS — THE SNAP (the finer slim-card stills): a strip whose card has PER-WIDTH stills (opts.ws — vault/strip.js#fxOpts) is laid
+// out at the logical width of the still its box SHOWS (the generated CSS's own aspect pick — scripts/build-card-stills.mjs: a baked width serves
+// up to the midpoint with the next) and stretched across the box exactly as that still is shown (100% 100% — under half a step); so its first
+// live frame IS the still. An effect whose pieces count by the width never lays out between two bakes: FLAME 30's coals are round(w / 10.24) —
+// 220.4 → 22, the bake's 220 → 21, and the one extra coal re-laid every flame + ember after it (card-swap 72 × 280: block 89).
+/** the baked width a strip of logical width `lw` shows (ws ascending). PURE */
+export const snapW = (ws, lw) => { if (!ws || !ws.length) return lw; for (let i = 0; i < ws.length - 1; i++) if (lw < (ws[i] + ws[i + 1]) / 2) return ws[i]; return ws[ws.length - 1]; };
+/** a slot's draw box for this draw: u = the uniform scale (h / 64), sx = the width's stretch onto its baked width (set in place — nothing allocated) */
+const lay = { u: 1, sx: 1 };
+function layOf(sl) { const u = slotScale(sl); lay.u = u; lay.sx = 1; if (sl.strip && sl.opts.ws && sl.w > 0 && sl.h > 0) { const lw = sl.w / u; lay.sx = lw / snapW(sl.opts.ws, lw); } return lay.u !== 1 || lay.sx !== 1; }
 /** a slot into its logical 64-pt box for a draw (w, h + its radius swapped in place — nothing allocated) → its real box, to put back after */
 const keep = { w: 0, h: 0, r: 0 };
-function toLogical(sl, u) { keep.w = sl.w; keep.h = sl.h; keep.r = sl.opts.radius; sl.w /= u; sl.h = STRIP_H; sl.opts.radius = (keep.r || 12) / u; }
+function toLogical(sl, u, sx = 1) { keep.w = sl.w; keep.h = sl.h; keep.r = sl.opts.radius; sl.w = sl.w / u / sx; sl.h = STRIP_H; sl.opts.radius = keep.r || 12; }
 function toReal(sl) { sl.w = keep.w; sl.h = keep.h; sl.opts.radius = keep.r; }
 function artIn(S, sl, still, Q) {
   if (sl.wait0 == null) sl.wait0 = performance.now();
@@ -249,8 +259,8 @@ function artIn(S, sl, still, Q) {
     const was = art.waiting; art.waiting = 0;
     scratch.setTransform(0.01, 0, 0, 0.01, 0, 0);
     slotStill = still ? stillAt(sl) : startAt(sl.fx);
-    const u = slotScale(sl); if (u !== 1) toLogical(sl, u);
-    let ok; try { ok = sl.fx.draw(scratch, { ...sl, opts: sl.opts }, slotStill, { ...Q, still: still && !held(sl, still), dpr: S.dpr, calm: sl.opts.calm || 0 }) !== false; } finally { if (u !== 1) toReal(sl); }
+    const lg = layOf(sl); if (lg) toLogical(sl, lay.u, lay.sx);
+    let ok; try { ok = sl.fx.draw(scratch, { ...sl, opts: sl.opts }, slotStill, { ...Q, still: still && !held(sl, still), dpr: S.dpr, calm: sl.opts.calm || 0 }) !== false; } finally { if (lg) toReal(sl); }
     const w = art.waiting; art.waiting = was;
     if (!ok || w) { if (still && !sl.waitT) sl.waitT = setTimeout(() => { S.dirty = true; kick(); }, ART_WAIT + 100); return false; }   // (a still surface draws only when asked)
   } catch { /* the real draw says why */ }
@@ -268,13 +278,13 @@ function drawSurface(S, t, still, Q) {
     const first = sl.t0 == null, tt = still ? stillAt(sl) : slotTime(sl, t);
     if (S.gl) S.gl.slot();
     slotStill = still ? stillAt(sl) : startAt(sl.fx);
-    const u = slotScale(sl);
-    c.setTransform(S.dpr * u, 0, 0, S.dpr * u, S.dpr * sl.x, S.dpr * sl.y);
+    const lg = layOf(sl), u = lay.u, sx = lay.sx;
+    c.setTransform(S.dpr * u * sx, 0, 0, S.dpr * u, S.dpr * sl.x, S.dpr * sl.y);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     try {
       // (an effect whose own art isn't in yet answers false, having drawn nothing: the strip keeps its still, and its motion's clock hasn't started)
-      if (u !== 1) toLogical(sl, u);
-      let ok; try { ok = sl.fx.draw(c, sl, tt, { ...Q, still: still && !held(sl, still), dpr: S.dpr, calm: sl.opts.calm || 0 }) !== false; } finally { if (u !== 1) toReal(sl); }
+      if (lg) toLogical(sl, u, sx);
+      let ok; try { ok = sl.fx.draw(c, sl, tt, { ...Q, still: still && !held(sl, still), dpr: S.dpr, calm: sl.opts.calm || 0 }) !== false; } finally { if (lg) toReal(sl); }
       if (ok) painted(sl); else if (first) sl.t0 = null;
     } catch (e) { console.warn('[fx]', sl.fx.id, e); sl.fx = null; unpainted(sl); }
     n++;
