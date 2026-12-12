@@ -38,6 +38,8 @@ const cmp = (a, c) => p.evaluate(async (A, C) => {
   }
   return { mean: +(sum / (w * h)).toFixed(2), worst: +worst.toFixed(1) };
 }, a, c);
+// (THE STALL FIX PASS: every shot captureBeyondViewport false — the element in the viewport, captured as composited; puppeteer's default re-sizes
+//  + re-rasters for each capture: strip-match.mjs's one-off SG-F22 100 was such a capture coming back unrastered)
 const rows = [];
 for (const id of ids) {
   const key = `${FULL ? 'f' : 'c'}-${id}`;
@@ -51,12 +53,12 @@ for (const id of ids) {
   await sleep(700);
   await p.evaluate(k => { window.__hold(true); window.__stop(k); }, key);
   await sleep(250);
-  const A = await el.screenshot({ encoding: 'base64' });
+  const A = await el.screenshot({ encoding: 'base64', captureBeyondViewport: false });
   await p.evaluate((id, FULL) => (FULL ? window.__startFull : window.__start)(id), id, FULL);
   let n = 0; do { await p.evaluate('window.__step()'); n++; await sleep(20); } while (n < 8 && !(await on()));
-  const Bf = await el.screenshot({ encoding: 'base64' });
+  const Bf = await el.screenshot({ encoding: 'base64', captureBeyondViewport: false });
   for (let i = 0; i < 18; i++) await p.evaluate('window.__step()');
-  const C = await el.screenshot({ encoding: 'base64' });
+  const C = await el.screenshot({ encoding: 'base64', captureBeyondViewport: false });
   await p.evaluate('window.__hold(false)');
   const d = await cmp(A, Bf), m = await cmp(Bf, C);
   rows.push({ id, ok, ...d, move: m.mean });

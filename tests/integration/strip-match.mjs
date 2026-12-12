@@ -2,7 +2,7 @@
 // when the two frame the picture differently, the strip visibly swaps to a ZOOMED one (BUZZED LIGHTYEAR's was the clearest). This shoots every
 // strip that has an effect TWICE at a phone size — its material alone + its live effect painted (.fx-on) — and compares them on a coarse grid
 // (16 × 4 px cells, luminance): a framing mismatch moves whole cells; the effect's own motion moves few. Exit 1 when a card is over --max.
-//   node strip-match.mjs "<browser>" [--size 402] [--max 9] [--only id,id] [--out dir] [--still]   (--still: the effects' still frame — the motion out, the framing left)   (scripts/serve.mjs on :5173)
+//   node strip-match.mjs "<browser>" [--size 402] [--max 9] [--only id,id] [--out dir] [--still] [--cpu 4]   (--still: the effects' still frame — the motion out, the framing left)   (scripts/serve.mjs on :5173)
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
@@ -13,6 +13,10 @@ const p = await b.newPage();
 await p.setViewport({ width: W, height: 900, deviceScaleFactor: 2 });
 await p.goto(`${BASE}/tests/integration/fullcard-preview.html?strips=${ONLY}${STILL ? '&still=1' : ''}`, { waitUntil: 'networkidle0', timeout: 90000 });
 await p.waitForFunction('document.body.dataset.ready', { timeout: 60000 });
+// (THE STALL FIX PASS — --cpu N: the CPU throttled N× (CDP) once the page is in — each strip's start + its art's load run under it, the load the
+//  full run's one-off SG-F22 100 was seen under; throttled from the start the page never reaches its network idle)
+const CPU = Number(opt('cpu', 0));
+if (CPU > 1) { const cdp = await p.createCDPSession(); await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU }); }
 const ids = await p.evaluate('window.__stripIds');
 const rows = [];
 if (OUT) mkdirSync(OUT, { recursive: true });
@@ -28,9 +32,30 @@ for (const id of ids) {
   if (STILL) await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   else await p.waitForFunction(i => { const r = window.__fxRunOf(document.getElementById(`l-${i}`)); return r != null && r >= 0.3; }, { timeout: 15000, polling: 'raf' }, id).catch(() => {});
   await p.evaluate(() => { window.__held = window.__fxCover(null); });
-  await new Promise(r => setTimeout(r, 120));   // (the material's own image settles — the held live frame does not move)
-  const c = await l.screenshot({ encoding: 'base64' }), a = await m.screenshot({ encoding: 'base64' });   // (the live one first: its held moment)
+  // (THE STALL FIX PASS — THE ONE-OFF SG-F22 100, pinned: 100 = the live F-22's own mean (111.7) against the PAGE's background (#05060f) — one of
+  //  the two element shots came back UNRASTERED (no plate, no material: a missing still reads 79, a missing model 6.7 — neither is 100). Each
+  //  element shot was its own capture through puppeteer's default captureBeyondViewport path (a re-sized, re-rastered capture) under the full
+  //  run's load. Now: the material's pictures DECODED first (never a wall-clock settle), two painted frames, then ONE in-viewport capture of the
+  //  pair — the material + the held live frame are the SAME rastered frame, cut apart here)
+  const box = await p.evaluate(async i => {
+    const M = document.getElementById(`m-${i}`), Lv = document.getElementById(`l-${i}`), urls = new Set();
+    for (const e of [M, ...M.querySelectorAll('*')]) for (const pe of [null, '::before', '::after']) { const bg = getComputedStyle(e, pe).backgroundImage || ''; for (const u of bg.matchAll(/url\("?([^")]+)"?\)/g)) urls.add(u[1]); }
+    await Promise.all([...urls].map(u => { const im = new Image(); im.src = u; return im.decode().catch(() => {}); }));
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const a = M.getBoundingClientRect(), c = Lv.getBoundingClientRect();
+    const ox = window.visualViewport.pageLeft, oy = window.visualViewport.pageTop;   // (a clip is in the DOCUMENT's coordinates)
+    return { a: [a.x + ox, a.y + oy, a.width, a.height], c: [c.x + ox, c.y + oy, c.width, c.height] };
+  }, id);
+  const x0 = Math.min(box.a[0], box.c[0]), y0 = Math.min(box.a[1], box.c[1]);
+  const pair = await p.screenshot({ encoding: 'base64', captureBeyondViewport: false, clip: { x: x0, y: y0, width: Math.max(box.a[0] + box.a[2], box.c[0] + box.c[2]) - x0, height: Math.max(box.a[1] + box.a[3], box.c[1] + box.c[3]) - y0 } });
   await p.evaluate(() => { window.__held(); });
+  const cut = (r, k) => p.evaluate(async (S, R, X0, Y0, K) => {   // (one rect of the pair's capture, at its pixels)
+    const im = new Image(); await new Promise(res => { im.onload = res; im.src = `data:image/png;base64,${S}`; });
+    const cv = document.createElement('canvas'); cv.width = Math.round(R[2] * K); cv.height = Math.round(R[3] * K);
+    cv.getContext('2d').drawImage(im, Math.round((R[0] - X0) * K), Math.round((R[1] - Y0) * K), cv.width, cv.height, 0, 0, cv.width, cv.height);
+    return cv.toDataURL('image/png').split(',')[1];
+  }, pair, r, x0, y0, k);
+  const a = await cut(box.a, 2), c = await cut(box.c, 2);
   const d = await p.evaluate(async (A, C) => {
     const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = `data:image/png;base64,${s}`; });
     const [ia, ic] = await Promise.all([load(A), load(C)]);
