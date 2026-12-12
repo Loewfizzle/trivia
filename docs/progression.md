@@ -825,7 +825,7 @@ ONE pure rule per ticket — `js/daily/today-logic.js#ticketState(today, row, { 
   4 am after its deploy — no /admin step (HIGH RISE: d20261122). /admin lists it as scheduled "set by the deploy", with no CANCEL.
 - **5 TICKETS FIT** (`tests/integration/kit/daily-fit.mjs`, in e2e-daily + e2e-jaywalk-daily-run): 390 × 844 + 430 × 932 — the header, THE
   SWEEP (5), all five tickets, SHARE TODAY + the countdown with NO scroll, both looks, every ticket state; 375 × 667 may scroll (nothing clipped).
-## THE TICKET NAME IN ITS OWN COLOUR (Dec 12 2026 — the owner's rule: docs/games/plan.md "THE DAILIES — THE TICKET NAME IN ITS OWN COLOUR")
+## THE TICKET NAME IN ITS OWN COLOUR (Dec 12 2026 — docs/games/passes/ticket-name.md; the owner's rule: docs/games/plan.md "THE DAILIES — THE TICKET NAME IN ITS OWN COLOUR")
 - **THE TICKET** (`css/daily.css .dy-name`): every daily ticket's NAME prints in its ticket's ink (`--tk` = `ticket-art.js#TICKET_INK` — the
   colour of its border + ADMITTED stamp), in every state (before · in progress · between tries · ADMITTED · held · not counted). By night the
   bright ink as it is; by day the day ink DARKENED for text (toward `TEXT_NAVY`, DAILY FIX's PLAY-text rule) ONLY AS FAR AS THE CREAM NEEDS —
