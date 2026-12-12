@@ -1562,3 +1562,14 @@ The owner's decision (the build: docs/progression.md "THE TICKET NAME IN ITS OWN
   stays the big white line; the place / rank line stays dim. By day the name uses the ink DARKENED for text to ≥ 4.5 : 1 on the cream paper
   (DAILY FIX's PLAY-text rule); by night the bright ink (≥ 4.5 : 1 on the dark ticket). The ticket pop-up and SHARE TODAY's normal sections follow
   the same rule (THE BIG FIVE already does).
+
+## JAYWALK — DAY SHADOWS BAKED + FAKE · THE TICKET NAMES' LAST TWO (Dec 12)
+The owner's decisions (the build: docs/jaywalk.md "THE SHADOWS" + docs/games/passes/jaywalk-shadows.md; the tickets: docs/progression.md
+"THE TICKET NAME IN ITS OWN COLOUR").
+- **(Dec 12) DAY SHADOWS BAKED + FAKE** (the owner felt JAYWALK's day less responsive than night on his iPhone 16 Pro; a friend's newer phone felt
+  fine): the real sun shadow pass (the scene drawn a second time every frame, top tier) is gone. Static props carry their own baked ground
+  shadow (made once at load, drawn with the prop, matched to the run's sun angle — the look is locked per run); moving things (cars, trucks,
+  trains, the Blackbird, the kid) get a soft stretched patch at the same angle. Contact shadows stay. Night unchanged. The lab's `&shadow=real`
+  keeps the old pass for an A/B on the phone.
+- **(Dec 12) TICKET-NAME COLOUR, THE LAST TWO** (the owner, via the dailies chat): THE BIG FIVE (5+ dailies on SHARE TODAY) and a daily's OWN card
+  use the darkened day name colour (≥ 4.5 : 1 against the darkest part of the day sky); night unchanged.
