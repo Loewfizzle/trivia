@@ -45,7 +45,7 @@ export function gildedCard(pub, local = {}, opts = {}) {
         fitName(GLOW_ART[p.g] ? applyGlow(h('div.pg-card-name', (p.n || 'MEMBER').toUpperCase()), p.g) : h('div.pg-card-name', { class: glow ? `is-plain-ink ${glow}` : '' }, (p.n || 'MEMBER').toUpperCase()), { min: 17 }),
         h('div.pg-card-lv', champ ? h('span.vl-ch-w', 'WEEKLY CHAMPION') : null, `${L.band.name} · LEVEL ${L.lvl}`, crowns && !champ ? crownMark(crowns) : null))),
     opts.mini ? null : h('div.pg-card-bot',
-      h('div.pg-card-since', h('small', 'MEMBER SINCE'), h('b', sinceOf(p.at)), memberLabel(p.mn) ? [h('small.pg-card-no', 'MEMBER Nº'), h('b.pg-card-no', memberLabel(p.mn))] : null),
+      h('div.pg-card-since', memberLabel(p.mn) ? [h('small.pg-card-no', 'MEMBER Nº'), h('b.pg-card-no', memberLabel(p.mn))] : null, h('small', 'MEMBER SINCE'), h('b', sinceOf(p.at))),   // (THE TWO MORE GIFTS PASS: MEMBER Nº first — the owner's mock)
       flame),
     h('span.pg-card-clip', { 'aria-hidden': 'true' }, h('span.pg-card-sheen')));
   if (champ || crowns) vaultSheet();

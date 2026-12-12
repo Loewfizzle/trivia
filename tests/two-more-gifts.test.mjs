@@ -167,3 +167,29 @@ test('PAID POOPER v7 — no plate cap (DIMETIME\'s plate at its normal size), it
   for (const [px] of Pn.pts) assert.ok(px >= 733 && px <= 916, 'the drips at DIME / WAS / HERE\'s feet (57–72 % across)');
   assert.match(read('scripts/build-two-gifts-art.py'), /stall-graffiti-strip-v7\.png/);
 });
+
+// GROUP 4 — the two inbox entries THE STALL FIX PASS left open (Dec 12 12:00 am + 12:27 am)
+test('A GIFT IS OFFERED, NOT EQUIPPED: the GIFT TOOL grants + reveals, never wears it; the reveal offers EQUIP IT (the pink main) or KEEP MY CARD', () => {
+  const g = read('api/_lib/gifts.js'), r = read('js/profile/gift-reveal.js');
+  assert.doesNotMatch(g, /profiles\/\$\{pid\}\/cd/, 'giftGive never writes the worn card');
+  assert.match(g, /\[`pstats\/\$\{pid\}\/it\/\$\{card\}`\]: now/, 'it grants the card (owned)');
+  assert.match(r, /tubeButton\('EQUIP IT', \{ kind: 'main'/, 'EQUIP IT = the screen\'s one pink main (THE NEON TUBE)');
+  assert.match(r, /api\('profile', \{ action: 'style', card: id \}\)/, 'EQUIP IT = the vault\'s own equip (style — the server checks ownership)');
+  assert.match(r, /closeWord: 'KEEP MY CARD'/, 'KEEP MY CARD = the quiet close');
+  assert.doesNotMatch(r, /cd: id \}/, 'closing never marks the card worn on the phone');
+  assert.match(r, /'EQUIPPED ✓'/);
+});
+
+test('MEMBER Nº ON EVERY FULL CARD, ABOVE MEMBER SINCE: the full card + the plain card put the number first; every opener passes it', () => {
+  const full = read('js/vault/full.js'), card = read('js/progress/card.js');
+  const f0 = full.indexOf("h('small.vl-fc-no', 'MEMBER Nº')"), f1 = full.indexOf("h('small', 'MEMBER SINCE')");
+  assert.ok(f0 > 0 && f1 > f0, 'the full card: MEMBER Nº, then MEMBER SINCE (after the rank)');
+  const c0 = card.indexOf("h('small.pg-card-no', 'MEMBER Nº')"), c1 = card.indexOf("h('small', 'MEMBER SINCE')");
+  assert.ok(c0 > 0 && c1 > c0, 'the plain card the same');
+  assert.match(read('js/profile/player-page.js'), /no: memberLabel\(c\.mn\)/, 'THE PLAYER PAGE (THE BOARD / SCORES / friends) — DIMETIME\'s card had none');
+  assert.doesNotMatch(read('js/profile/player-page.js'), /\.pg-card-no'\)\.forEach\(n => n\.remove\(\)\)/, 'the page no longer strips it');
+  assert.match(read('api/_lib/player.js'), /const mn = p\.mn \|\| await memberNo\(pid, now\)/, 'the server sends it (a missing one assigned by the existing rule)');
+  assert.match(read('js/ui/final.js'), /no: Mb\.memberLabel\(pub\.mn\)/, 'the podium');
+  for (const f of ['js/profile/gift-reveal.js', 'js/profile/friends-ui.js', 'js/screens/room-city.js', 'js/screens/profile.js', 'js/vault/dress.js'])
+    assert.match(read(f), /no: memberLabel\((p|pub)\.mn\)/, `${f} passes the number`);
+});

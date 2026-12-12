@@ -1,7 +1,8 @@
 // SHELL 2.0 B2 — THE GIFT TOOL (the owner, Nov 4 5:47 pm): /admin → GIFTS — a GIFTABLE 1-of-1 card + a player's NAME TAG → GIVE. Server-only:
 // owner-only (the admin gate in api/admin.js), audited there, and a gift card belongs to ONE profile EVER — `gifts/{card}` = { pid, at, by }
 // is taken in a transaction FIRST (a second give of the same card is refused, whoever asks; nothing ever clears it). The grant: the card into
-// the player's items (pstats/{pid}/it), EQUIPPED (profiles/{pid}/cd), and a reveal waiting in THE GIFT QUEUE (below). The owner's own card (OWNER_GIFTS) is never
+// the player's items (pstats/{pid}/it) and a reveal waiting in THE GIFT QUEUE (below) — NEVER equipped (THE TWO MORE GIFTS PASS, the owner, Dec 12:
+// the reveal OFFERS it — EQUIP IT / KEEP MY CARD; the card they wear is theirs to change). The owner's own card (OWNER_GIFTS) is never
 // giftable — it is granted on /api/profile 'me' to ADMIN_PIDS (api/profile.js), like the dev cards.
 import { ref, val } from './fb.js';
 import { ApiError } from './http.js';
@@ -77,8 +78,7 @@ export async function giftGive(by, body, now = Date.now()) {
     throw new ApiError(409, 'taken', `That card already belongs to ${p ? `${p.n}#${p.t}` : 'someone'} — a gift card is one of one.`);
   }
   await ref('/').update({
-    [`pstats/${pid}/it/${card}`]: now,
-    [`profiles/${pid}/cd`]: card, [`profiles/${pid}/f`]: null,   // (equipped: it's on their card from the first look)
+    [`pstats/${pid}/it/${card}`]: now,   // (owned — NOT equipped: the reveal offers EQUIP IT)
     [`${qPath(pid)}/${ref(qPath(pid)).push().key}`]: { id: card, at: now },   // (THE GIFT QUEUE: the reveal waits in line for their next open)
   });
   return { gift: { id: card, name: (ITEM[card] || {}).name || card, who: `${prof.n}#${prof.t}`, pid, at: now } };

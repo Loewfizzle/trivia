@@ -762,9 +762,13 @@ await H.run(async () => {
   }
 
   // ---- 11. THE CARD PASS — THE GIFT QUEUE: five gifts waiting → five reveals IN ORDER, "GIFT n OF 5", tap → the next; a refresh mid-line
-  //  resumes at the next unseen (numbered in the same line); the last one says IT'S YOURS and the line is cleared
+  //  resumes at the next unseen (numbered in the same line); the line is cleared at the end
+  //  (THE TWO MORE GIFTS PASS — A GIFT IS OFFERED, NOT EQUIPPED: each card offers EQUIP IT (the pink main → EQUIPPED ✓, the vault's own equip) or
+  //   KEEP MY CARD (quiet — the card worn before untouched); after EQUIP IT the quiet button moves the line on)
   {
     const five = ['card-gift-playerone', 'card-gift-halloffame', 'card-gift-enforcer', 'card-gift-linebacker', 'card-gift-underlights'];
+    await ref('/').update(Object.fromEntries(five.map(id => [`pstats/${me0.pid}/it/${id}`, Date.now()])));   // (granted, as the GIFT TOOL does)
+    const worn0 = (await val(`profiles/${me0.pid}/cd`)) || null;
     await ref(`ppriv/${me0.pid}/gq`).set(Object.fromEntries(five.map((id, i) => [`-0e2e${i}`, { id, at: Date.now() + i }])));
     const shown = async n => {
       await p0.waitForSelector(`.vl-gift-head[data-gift="${n}/5"]`, { timeout: 20000 });
@@ -774,12 +778,20 @@ await H.run(async () => {
     const tapNext = async () => { await p0.click('.vl-full-x'); await sleep(250); };
     await p0.reload();
     let s1 = await shown(1);
-    ok(s1.head === 'GIFT 1 OF 5' && s1.btn === 'NEXT GIFT ›', `THE GIFT QUEUE: the first of five ("${s1.head}" · "${s1.btn}")`);
+    const equipTxt = () => p0.evaluate(() => { const b = document.querySelector('.vl-gift-equip'); return b ? b.textContent : null; });
+    ok(s1.head === 'GIFT 1 OF 5' && s1.btn === 'KEEP MY CARD' && (await equipTxt()) === 'EQUIP IT', `THE GIFT QUEUE: the first of five OFFERED — EQUIP IT / KEEP MY CARD ("${s1.head}" · "${s1.btn}")`);
+    ok(((await val(`profiles/${me0.pid}/cd`)) || null) === worn0, 'A GIFT IS OFFERED, NOT EQUIPPED: the card worn before is still worn');
     await H.shot(p0, 'pf-gq-1of5-390x844');
+    await p0.click('.vl-gift-equip');
+    await p0.waitForFunction(() => { const b = document.querySelector('.vl-gift-equip'); return b && b.textContent === 'EQUIPPED ✓'; }, { timeout: 15000 });
+    const after1 = await p0.evaluate(() => document.querySelector('.vl-full-x').textContent);
+    ok((await val(`profiles/${me0.pid}/cd`)) === 'card-gift-playerone' && after1 === 'NEXT GIFT ›', `EQUIP IT → EQUIPPED ✓ (the server wears it), the quiet button → "${after1}"`);
+    await H.shot(p0, 'pf-gq-equipped-390x844');
     await tapNext();
     const s2 = await shown(2);
     ok(s2.head === 'GIFT 2 OF 5', `tap → the next ("${s2.head}")`);
-    await tapNext();
+    await tapNext();   // (KEEP MY CARD)
+    ok((await val(`profiles/${me0.pid}/cd`)) === 'card-gift-playerone', 'KEEP MY CARD: the card worn before stays on');
     await shown(3);
     await sleep(800);   // (the two 'seen' calls land)
     const seen = Object.values((await val(`ppriv/${me0.pid}/gq`)) || {}).filter(g => g.s).length;
@@ -789,7 +801,7 @@ await H.run(async () => {
     ok(s3.head === 'GIFT 3 OF 5', `a refresh mid-line resumes at the next unseen — never a replay ("${s3.head}")`);
     await tapNext(); await shown(4); await tapNext();
     const s5 = await shown(5);
-    ok(s5.head === 'GIFT 5 OF 5' && s5.btn === 'IT’S YOURS', `the last one: "${s5.head}" · "${s5.btn}"`);
+    ok(s5.head === 'GIFT 5 OF 5' && s5.btn === 'KEEP MY CARD', `the last one: "${s5.head}" · "${s5.btn}"`);
     await H.shot(p0, 'pf-gq-5of5-390x844');
     await tapNext();
     await sleep(1500);

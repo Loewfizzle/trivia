@@ -108,6 +108,12 @@ await H.run(async () => {
   await touch(A, `.bd-row[data-id="${bidC}"] .bd-open`, 'CHARLIE\'s board row');
   await pageUp(A);
   ok(/ADD FRIEND/.test(await label(A)), `THE BOARD → the bar offers ADD FRIEND (${await label(A)})`);
+  // (THE TWO MORE GIFTS PASS — the owner, Dec 12: EVERY full card carries the player's MEMBER Nº, ABOVE MEMBER SINCE — THE BOARD's tap included)
+  {
+    const rows = await ev(A, () => { const c = document.querySelector('.vl-full.pp .vl-fc, .vl-full.pp .pg-card'); const t = c ? [...c.querySelectorAll('small, b')].map(e => e.textContent.trim()) : []; return { t, no: t.indexOf('MEMBER Nº'), since: t.indexOf('MEMBER SINCE') }; });
+    const mnC = await val(`profiles/${pc}/mn`), want = String(mnC).padStart(4, '0');
+    ok(rows.no >= 0 && rows.no < rows.since && rows.t[rows.no + 1] === want, `THE BOARD → his card: MEMBER Nº ${rows.t[rows.no + 1]} (his ${want}) ABOVE MEMBER SINCE (${rows.no} < ${rows.since})`);
+  }
   await touch(A, '.vl-full.pp .pp-main .fr-btn', 'ADD FRIEND (THE BOARD)');
   await seen(A, /Friend request sent/, 'THE BOARD → ADD FRIEND');
   await waitJs(A, "/REQUESTED/.test((document.querySelector('.vl-full.pp .pp-main .fr-btn') || {}).textContent || '')", 'REQUESTED (THE BOARD)');

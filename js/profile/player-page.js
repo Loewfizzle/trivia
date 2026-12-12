@@ -87,13 +87,14 @@ export async function openPlayer(target = {}, o = {}) {
 
   async function paintCard(D) {
     const c = D.card, lv = c.l || 1;
-    const who = { name: c.n, lv, avatar: c.a, color: c.c, shape: c.es, tube: c.tb, glow: c.g, at: c.at, fd: !!c.fd, pr: !!c.pr, cardName: c.cn || '', pub: { ch: c.ch, cw: c.cw, id: target.id || target.bid } };   // (cn: the WORN card's name — CARD NAMES YOU CAN SEE)
+    const { memberLabel } = await lazyImport(import('../core/member.js'), '../core/member.js');   // (THE TWO MORE GIFTS PASS: MEMBER Nº on the page's full card too)
+    const who = { name: c.n, lv, avatar: c.a, color: c.c, shape: c.es, tube: c.tb, glow: c.g, at: c.at, no: memberLabel(c.mn), fd: !!c.fd, pr: !!c.pr, cardName: c.cn || '', pub: { ch: c.ch, cw: c.cw, id: target.id || target.bid } };   // (cn: the WORN card's name — CARD NAMES YOU CAN SEE)
     let card;
     if (c.cd && await F.canShowFull(c.cd)) card = F.fullCardEl({ card: c.cd, who });
     else {
       const { gildedCard } = await lazyImport(import('../progress/card.js'), '../progress/card.js');
-      card = gildedCard({ n: c.n, a: c.a, c: c.c, cd: c.cd || 'card-gilded', g: c.g, at: c.at, fd: c.fd, pr: c.pr, ch: c.ch, cw: c.cw, id: target.id || target.bid, x: XP_AT[lv] || 0 }, {}, { card: c.cd || 'card-gilded' });
-      card.querySelectorAll('.pg-card-no').forEach(n => n.remove());   // (no member line on someone else's page — CITY C: the label + its value)
+      // (THE TWO MORE GIFTS PASS: their MEMBER Nº on the page's card too — CITY C took it off when the answer never carried it)
+      card = gildedCard({ n: c.n, a: c.a, c: c.c, cd: c.cd || 'card-gilded', g: c.g, at: c.at, mn: c.mn, fd: c.fd, pr: c.pr, ch: c.ch, cw: c.cw, id: target.id || target.bid, x: XP_AT[lv] || 0 }, {}, { card: c.cd || 'card-gilded' });
     }
     if (gone) return;
     stage.replaceChildren(card);

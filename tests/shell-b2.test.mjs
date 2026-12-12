@@ -133,11 +133,11 @@ test('THE GIFT CARDS: 19 one-of-ones (18 giftable + the owner\'s own — + THE C
   // the credit
   assert.match(read('js/ui/credits.js'), /Art generated with Grok Imagine \(xAI\)/);
 });
-test('THE GIFT TOOL: owner-only on the server (the admin gate), one profile ever (a transaction first), equipped + a reveal; the owner\'s own card on \'me\'', () => {
+test('THE GIFT TOOL: owner-only on the server (the admin gate), one profile ever (a transaction first), granted + a reveal (THE TWO MORE GIFTS PASS: never equipped — the reveal offers EQUIP IT); the owner\'s own card on \'me\'', () => {
   const g = read('api/_lib/gifts.js'), adm = read('api/admin.js'), prof = read('api/profile.js'), rev = read('js/profile/gift-reveal.js'), app = read('js/app.js');
   assert.match(g, /const lock = await ref\(`gifts\/\$\{card\}`\)\.transaction\(cur => \(cur \? undefined : \{ pid, at: now, by \}\)\);/);
   assert.match(g, /if \(isOwnerGift\(card\)\) throw new ApiError\(403, 'not_giftable'/);
-  assert.match(g, /\[`profiles\/\$\{pid\}\/cd`\]: card/); assert.match(g, /\[`\$\{qPath\(pid\)\}\/\$\{ref\(qPath\(pid\)\)\.push\(\)\.key\}`\]: \{ id: card, at: now \}/);   // (THE CARD PASS: into THE GIFT QUEUE)
+  assert.doesNotMatch(g, /\[`profiles\/\$\{pid\}\/cd`\]: card/); assert.match(g, /\[`\$\{qPath\(pid\)\}\/\$\{ref\(qPath\(pid\)\)\.push\(\)\.key\}`\]: \{ id: card, at: now \}/);   // (THE CARD PASS: into THE GIFT QUEUE)
   // (the gate: every non-radio action past `if (!admin) throw … not_admin`)
   assert.ok(adm.indexOf("if (!admin) throw new ApiError(403, 'not_admin'") < adm.indexOf("case 'giftGive':"));
   assert.match(adm, /await audit\(me, 'giftGive', r\.gift\.pid/);

@@ -3106,10 +3106,10 @@ test('FR7-A C1 — THE REAL PLAYER COUNT: the 5,001-name forgery is refused; gho
 });
 const i8 = u => 'ABCDEFGH'[Number(u.slice(-1))];
 
-// SHELL 2.0 B2 — THE GIFT TOOL (api/_lib/gifts.js): the owner GIVES a 1-of-1 card to a name tag — server-granted (the item, equipped, a
-// reveal waiting), audited; ONE PROFILE EVER (a second give refused, whoever asks); a non-owner refused; THE OWNER's OWN CARD never
+// SHELL 2.0 B2 — THE GIFT TOOL (api/_lib/gifts.js): the owner GIVES a 1-of-1 card to a name tag — server-granted (the item + a reveal waiting —
+// NEVER equipped since THE TWO MORE GIFTS PASS: the reveal offers EQUIP IT), audited; ONE PROFILE EVER (a second give refused, whoever asks); a non-owner refused; THE OWNER's OWN CARD never
 // giftable — granted to the owner (ADMIN_PIDS) on 'me', refused to anyone else on 'style'
-test('THE GIFT TOOL: owner-only, one profile ever, equipped + revealed once; the owner\'s own card his alone', async () => {
+test('THE GIFT TOOL: owner-only, one profile ever, granted (not equipped) + revealed once; the owner\'s own card his alone', async () => {
   const owner = await ensure('u-gift-owner', 'Giver'), kid = await ensure('u-gift-kid', 'Nephew'), other = await ensure('u-gift-other', 'Other');
   const tagOf = p => `${p.profile.n}#${p.profile.t}`;
   await rejects(adminAction('u-gift-other', { action: 'giftGive', card: 'card-gift-enforcer', tag: tagOf(kid) }), 403, 'not_admin');
@@ -3121,10 +3121,14 @@ test('THE GIFT TOOL: owner-only, one profile ever, equipped + revealed once; the
     await rejects(adminAction('u-gift-owner', { action: 'giftGive', card: 'card-gift-anarchist', tag: tagOf(kid) }), 403, 'not_giftable');
     await rejects(adminAction('u-gift-owner', { action: 'giftGive', card: 'card-gilded', tag: tagOf(kid) }), 400, 'bad_card');
     await rejects(adminAction('u-gift-owner', { action: 'giftGive', card: 'card-gift-enforcer', tag: 'NOBODY#0000' }), 404, 'no_tag');
+    const worn0 = (await val(`profiles/${kid.pid}/cd`)) ?? null;
     const r = await adminAction('u-gift-owner', { action: 'giftGive', card: 'card-gift-enforcer', tag: tagOf(kid) }, clock);
     assert.equal(r.gift.pid, kid.pid);
     assert.ok(await val(`pstats/${kid.pid}/it/card-gift-enforcer`), 'in their items');
-    assert.equal(await val(`profiles/${kid.pid}/cd`), 'card-gift-enforcer', 'EQUIPPED');
+    // (THE TWO MORE GIFTS PASS — A GIFT IS OFFERED, NOT EQUIPPED: granted (owned), the card worn before untouched; EQUIP IT = the vault's own 'style')
+    assert.equal(await val(`profiles/${kid.pid}/cd`), worn0, 'NOT equipped — the card worn before is still worn');
+    await profileAction('u-gift-kid', { action: 'style', card: 'card-gift-enforcer' }, '', clock);
+    assert.equal(await val(`profiles/${kid.pid}/cd`), 'card-gift-enforcer', 'EQUIP IT: the vault\'s own equip wears it');
     assert.equal((await val(`gifts/card-gift-enforcer`)).pid, kid.pid, 'the one-owner lock');
     assert.ok(r.gifts.find(g => g.id === 'card-gift-enforcer').given, 'the list says GIVEN');
     assert.ok(Object.values((await val('audit')) || {}).some(l => l.act === 'giftGive' && l.pid === kid.pid), 'audited');
@@ -3635,7 +3639,10 @@ test('BOARD 2.0 A — the rows\' slim-card data (no forbidden key) + THE PLAYER 
   assert.deepEqual(st.top.map(t => t.id), ['kingpin', 'full-house', 'the-regular']);
   assert.deepEqual(st.top.map(t => t.pct), [3, 3, 10]);
   assert.ok(st.top.every(t => t.name && t.name !== t.id && t.group && t.tier), JSON.stringify(st.top));
-  assert.deepEqual(Object.keys(st.card).sort(), ['a', 'at', 'c', 'cd', 'cn', 'es', 'fd', 'g', 'l', 'n', 'r', 'tb'].sort());
+  assert.deepEqual(Object.keys(st.card).sort(), ['a', 'at', 'c', 'cd', 'cn', 'es', 'fd', 'g', 'l', 'mn', 'n', 'r', 'tb'].sort());
+  // (THE TWO MORE GIFTS PASS — the owner, Dec 12: EVERY full card carries the MEMBER Nº, THE BOARD's taps included — the page's card had none;
+  //  a profile with no number yet gets the server's next one, never a made-up one)
+  assert.ok(Number.isInteger(st.card.mn) && st.card.mn > 0 && st.card.mn === await val(`profiles/${s.pid}/mn`), `the member Nº rides the card (${st.card.mn})`);
   assert.equal(st.card.cd, 'card-sg-btc'); assert.ok(st.band && st.streak && typeof st.streak.alive === 'boolean');
   // FIXES R2 (the owner's SCORES add-on): a row of a daily's EVERYONE · TODAY list — its board id found in THAT daily's top for today (dg)
   {
@@ -3662,7 +3669,7 @@ test('BOARD 2.0 A — the rows\' slim-card data (no forbidden key) + THE PLAYER 
     await ref(`pstats/${s.pid}/it`).update({ 'card-velvet': null, 'card-sg-ufo': null });
   }
   const sd = JSON.stringify(st);
-  for (const bad of [s.pid, s.profile.t, 'pid', '"mn"', '"key"', '"xp"', '"g":{', 'wins', 'stats']) assert.ok(!sd.includes(bad), `the answer never carries ${bad}`);
+  for (const bad of [s.pid, s.profile.t, 'pid', '"key"', '"xp"', '"g":{', 'wins', 'stats']) assert.ok(!sd.includes(bad), `the answer never carries ${bad}`);
   // by pid (a friend / a room player) + the RELATIONSHIP from YOUR list: request sent → friend
   await profileAction('u-pp-v', { action: 'friendAdd', pid: s.pid }, '', later);
   assert.equal((await P({ pid: s.pid })).rel, 'out');

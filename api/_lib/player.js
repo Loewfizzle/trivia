@@ -1,6 +1,6 @@
 // BOARD 2.0 A — THE PLAYER PAGE's DATA: POST /api/profile { action: 'player', pid } | { action: 'player', b, bid } (THE BOARD's opaque row id + its
 // board — the row on screen) | { action: 'player', id } (either) → ONE answer BOARD 2.0 B draws the page from (js/core/player.js — the owner's list):
-//   { rel, card: { n, a, c, l, r, cd, g, tb, es, at, fd, cn }, band, streak: { n, alive }, top: [{ id, name, group, item, tier, pct }], limited? }
+//   { rel, card: { n, a, c, l, r, cd, g, tb, es, at, mn, fd, cn }, band, streak: { n, alive }, top: [{ id, name, group, item, tier, pct }], limited? }
 //   rel = friend · out (request sent) · in (request received) · blocked (you blocked them) · none · self — from YOUR list only (pfr/{you}; theirs is
 //   read on the server to see whether THEY blocked you, never returned).
 //   THE APPROVED EXCEPTION to ITEM NAMES ONLY TO OWNERS (the owner, Nov 9): `top` = the player's TOP 3 RAREST achievements (the lowest X% of players —
@@ -15,6 +15,7 @@ import { ref, val } from './fb.js';
 import { ApiError } from './http.js';
 import { take } from './limit.js';
 import { isPid, publicProfile, pidOf } from './profiles.js';
+import { memberNo } from './members.js';
 import { topRows, publicName, boardId } from './lb.js';
 import { ownerCounts, pctOf } from './owners.js';
 import { ACH_ROWS, ITEM_ROWS, wornCardName } from './catalog.js';
@@ -110,11 +111,14 @@ export async function playerAnswer(uid, body = {}, now = Date.now()) {
   const id0 = boardId(pid), name = p.h || ban ? publicName(id0, p.n) : p.n;
   // a hidden / banned / opted-out player, or one who blocked YOU: only what a room already shows — the name + the emblem (never for yourself)
   if (rel !== 'self' && (p.h || ban || theirsBlock)) return { rel: theirsBlock && rel !== 'blocked' ? 'none' : rel, limited: true, card: { n: name, a: p.a, c: p.c, es: p.es || null } };
+  // (THE TWO MORE GIFTS PASS — the owner, Dec 12: EVERY full card carries the player's MEMBER Nº — the page's card had none (DIMETIME's, from THE BOARD).
+  //  A profile with no number yet gets one by the server's own rule (members.js — sequential, never reused), never a made-up one)
+  const mn = p.mn || await memberNo(pid, now).catch(() => null);
   return {
     rel,
     // (FR7 FIXES A — C6: the rude-name filter on THE PLAYER PAGE too — THE BOARD showed the HOUSE NICKNAME, a tap on the row the raw name;
     //  the real name only for the player themself + their friends)
-    card: { n: rel === 'self' || rel === 'friend' ? p.n : publicName(id0, p.n), a: p.a, c: p.c, l: p.l, r: p.r || 0, cd: p.cd || null, g: p.g || null, tb: p.tb || null, es: p.es || null, at: p.at || 0, fd: !!p.fd, ...(p.pr ? { pr: true } : {}), cn: wornCardName(p.cd), ...(p.ch ? { ch: p.ch } : {}), ...(p.cw ? { cw: p.cw } : {}) },
+    card: { n: rel === 'self' || rel === 'friend' ? p.n : publicName(id0, p.n), a: p.a, c: p.c, l: p.l, r: p.r || 0, cd: p.cd || null, g: p.g || null, tb: p.tb || null, es: p.es || null, at: p.at || 0, mn: mn || null, fd: !!p.fd, ...(p.pr ? { pr: true } : {}), cn: wornCardName(p.cd), ...(p.ch ? { ch: p.ch } : {}), ...(p.cw ? { cw: p.cw } : {}) },
     band: bandOf(p.l || 1).name,
     streak: flameOf(p.s, p.sd, now),
     top,
