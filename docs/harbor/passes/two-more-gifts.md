@@ -105,3 +105,37 @@ its own shards inherit it (`NS_HARBOR_LOCK_HELD`); a dead holder's lock is taken
 6. A far forked bolt in the sky gap between the roundel and the snout (a new shape each strike) — the strike's "lights the scene" is the plate.
 7. The slim cards' lighter cuts: CLEVER GIRL = rain + the strike + the eye's glint + the far red lamp (no sparks, breath or bolt at 64 pt);
    MISSING TIME = the veins + the turning eyes + the stare (no infalling stars at 64 pt).
+
+## THE FINAL LOOK (r3 — the final code; `Downloads\NEON\two-more-gifts\r3*`)
+390 × 844 · 402 × 874 · 430 × 932 · 1440 × 900 (the desktop camera): the strike lights the whole scene (the wet scales, the fence, the sign, the
+rain) with the far bolt forking down behind the fence, the eye's glint a beat after; the stare dims the cosmos, both eyes flare, the ring
+crosses the card; on every card the foot reads the rank → MEMBER Nº → MEMBER SINCE. **Recordings** (13 s each — the full card above the slim
+card; CLEVER GIRL with a strike at ~2.6 s, MISSING TIME with a stare at ~1.8 s): `two-more-gifts-clevergirl.mp4` · `two-more-gifts-missingtime.mp4`
+· `two-more-gifts-paidpooper.mp4` (the new slim card, a blackout at ~6 s).
+
+## THE LOCAL TESTS (THE BUILD MACHINE — the Beelink, my own emulators + serve.mjs --emu)
+- Unit `node --test tests/*.test.mjs` — **3,588 / 3,588** (+ `two-more-gifts`, `run-lock`).
+- `/api` `server.test.mjs` — **92 / 92** (two gift tests followed the new rule: the giving equips nothing; the player page's card carries `mn`).
+  Rules: not touched (RE-PUBLISH: NO).
+- Smoke **36 / 36** · e2e-profiles **151 / 151** (THE GIFT QUEUE: offered, EQUIP IT → EQUIPPED ✓ on the server, KEEP MY CARD) · e2e-friend-page
+  **42 / 42** (THE BOARD's tap: MEMBER Nº 0036 above MEMBER SINCE — its first run red: MY serve.mjs had loaded the old `/api` at its start; restarted).
+- THE INVISIBLE SWAP (`card-swap.mjs`) for the three cards at 46 / 64 / 72 pt × 280 / 330 / 402 + the full cards — **0 over** (means 0.78 – 1.33,
+  blocks ≤ 12.9; full ≤ 5). THE STRIP MATCH 330 / 402 / 430, moving + still — **0 over** (≤ 1.4).
+- Harbor `ONLY=vault,platefit,cardfit,stripfit,fullcard,roomfix,progress,afterparty,stallfix,schoolbook,weakstart` — 154 / 156: the two reds were
+  THE LAB 2.0's counts (PAID POOPER's v2 bump = one more NEED YOU in the bar: 51 → 52, as every bump moves it — the CARDS rows unchanged) →
+  updated with the reason; `vault` again: see THE CLOSE. weakstart's reveal **4,876 ms** in that run.
+- `vault` re-run (the LAB counts fixed): 61 / 62 — "A FULL LOBBY of 8 LEGENDARY strips at 4× CPU" median 33 ms. MY OWN outside load: I ran the
+  whole unit suite on the same machine during it (the first run's reading: 16.7 ms, 0 slow). Re-run with nothing else busy: **62 / 62** (16.7 ms,
+  0 / 240 slow). Named, not loosened — exactly THE ONE-RUN LOCK's lesson (it can't see a unit suite: CLAUDE.md's "nothing else busy" still rules).
+- **One unit red, made deterministic:** `password-list` "NEVER SERVED" — "server exited". It (and `overclock-reserve`) started serve.mjs on a
+  RANDOM port in 40000–61000, which overlaps Windows' ephemeral range (49152+): with a harbor run holding sockets, the port was taken. Both now
+  ask the OS for a free port (`tests/free-port.mjs`). Unit **3,587 / 3,587**.
+
+## OPEN FOR BEN
+1. **RE-PUBLISH: NO** (no rules change).
+2. **MEMBER Nº on a stranger's player page** (your entry named THE BOARD / SCORES taps): the page's card now shows anyone's number; before,
+   only a room-mate / friend saw it (BOARD 2.0 A kept it off a stranger's answer). THE BOARD's rows + the friends lists still never carry it.
+   Keep — or one line makes it friends + room-mates only.
+3. **YOUR CHECKS on the iPhone:** /lab → GIFTS (CLEVER GIRL + MISSING TIME — strip + FULL CARD ›) · /admin → GIFTS (give CLEVER GIRL + MISSING
+   TIME to BILL — his pop-up offers EQUIP IT / KEEP MY CARD) · DIMETIME's slim card on THE BOARD (his whole name + FLAME glow) · any player
+   page's full card (MEMBER Nº above MEMBER SINCE). Recordings: Downloads\NEON\two-more-gifts\.

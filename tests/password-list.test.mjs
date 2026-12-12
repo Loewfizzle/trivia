@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { spawn } from 'node:child_process';
+import { freePort } from './free-port.mjs';
 import { BLOCK_SUB, BLOCK_WORD, KIDSAFE, ADULT_VOCAB } from '../scripts/pw-words/blocklist.mjs';
 import { dayWords, slotOf, SCHEDULE_EPOCH } from '../api/_lib/pw-day.js';
 import { dayOf } from '../js/core/streak.js';
@@ -67,7 +68,7 @@ test('kid-safe + Wordle-shaped: nothing on the blocklists, no obvious plural / p
 });
 
 test('NEVER SERVED: the local server (Vercel\'s rules) answers 404 for api/_data/pw — and the look pages\' door never opens it', async () => {
-  const port = 41000 + Math.floor(Math.random() * 20000);
+  const port = await freePort();   // (THE TWO MORE GIFTS PASS: the OS's free port — a random one could already be taken: tests/free-port.mjs)
   const srv = spawn(process.execPath, ['scripts/serve.mjs', String(port)], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
   try {
     await new Promise((ok, bad) => { srv.stdout.on('data', d => { if (/serving/.test(String(d))) ok(); }); srv.on('exit', () => bad(new Error('server exited'))); setTimeout(() => bad(new Error('server start timeout')), 8000); });
