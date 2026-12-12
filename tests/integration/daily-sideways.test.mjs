@@ -15,6 +15,7 @@ process.env.DAILY_TEST = '1';
 process.env.DAILY_SECRET = 'sideways-daily-test-course';   // (the sealed course pinned — daily-drop's red: a wiped dsecret made a random secret, so random courses for the bots)
 delete process.env.DAILY_TEST_OFF;           // (SIDEWAYS DAILY B: live by its own liveFrom (Mon Dec 14 — config.js) — never an emulator opener: the clock below is Wed Dec 16)
 
+import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK: this suite waits while a timing run holds the machine)
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { ref, val, fb } from '../../api/_lib/fb.js';

@@ -9,7 +9,7 @@ const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(`--
 const HEIGHT = Number(opt('height', 0));   // (THE TWO GIFTS PASS — the inbox's SQUISHED SLIM CARD: a strip at another height — the end board's 46 → 72, HOLD'EM's 50)
 const FULL = argv.includes('--full'), W = Number(opt('size', 402)), ONLY = opt('only', ''), OUT = opt('out', ''), MAX = Number(opt('max', 6)), BLOCK = Number(opt('block', argv.includes('--full') ? 45 : 30));
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
-const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await puppeteer.launch({ timing: true, executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage();
 await p.setViewport({ width: W, height: 900, deviceScaleFactor: 2 });
 // the frames: held on request — the queue runs one batch a __step, its clock 16.7 ms on

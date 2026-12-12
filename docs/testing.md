@@ -607,6 +607,21 @@ load problem, not a flake to patch.
   LOCK: another harbor run (pid n) …"), its own shards inherit it, a dead holder's lock is taken over. Why: weakstart's absolute reveal at 4×
   read 8,768 ms once with another session's work on the Beelink — six quiet runs 6.06 – 6.30 s, beside a second harbor run 7.03 s, beside 14
   busy threads 6.67 s (docs/harbor/passes/two-more-gifts.md "GROUP 0").
+- **THE LOCK COVERS EVERY TIMING CHECK** (THE SMALL FIXES PASS, Dec 12 — the owner: THE TWO MORE GIFTS PASS re-ran a harbor `vault` speed check
+  that went red with the unit suite running beside it). THE ONE-RUN LOCK is now a machine-wide READERS-WRITER lock (`kit/run-lock.mjs`):
+  - **TIMING (exclusive)** — `e2e-harbor.mjs` (every group) + every speed / frame script through `kit/puppeteer.mjs`'s `launch({ timing: true })`
+    (`card-swap` · `strip-match` · `title-perf` · `vault-bench` · `perf-signal` · `load-frames` · `highrise-tapframe` · `jaywalk-tapframe` — a NEW
+    timing script adds the flag). It takes `<tmp>/ns-e2e-harbor.lock`, then WAITS until no suite is running ("waiting for the machine to be
+    quiet — …"), and holds the machine for its whole run; its shards + browsers inherit it (`NS_HARBOR_LOCK_HELD`).
+  - **SUITE (shared — many at once)** — every other run leaves a mark (`<tmp>/ns-run-suites/<pid>`, for its life) and WAITS while a timing run
+    holds the machine: every browser script (`kit/puppeteer.mjs`'s launch — smoke, every e2e, shots), every emulator suite (`import
+    './kit/suite-lock.mjs';` at the top of each `tests/integration/*.test.mjs` — checked), the unit suite: **`node tests/unit.mjs`** (= `node --test
+    tests/*.test.mjs`, waits first; test files as arguments run only those). A plain `node --test tests/*.test.mjs` can't wait before its files
+    start: `tests/run-lock-guard.test.mjs` marks its RUNNER for the whole run (no timing run starts beside it) and is RED by name if a timing run
+    already held the machine. A timing run NAMES any suite that starts anyway ("OUTSIDE LOAD — … started during this timing run").
+  - Dead holders + dead / > 6 h marks are stale (taken over / removed). `tests/run-lock.test.mjs`.
+  - **A RE-RUN IS NEVER THE ANSWER TO A TIMING RED:** with the lock, a timing red means the CODE (or an OUTSIDE LOAD line names what broke the
+    lock — then fix THAT, and measure again only because the first measurement was never valid, saying so in the pass log).
 
 ## LOBBY 2.0 A — the room in the city in the tests
 - The harness (`kit/harness.mjs`), smoke, conn + presence wait for `.lobby-screen, .title-screen.is-room` (a City 2.0 room is the title in room

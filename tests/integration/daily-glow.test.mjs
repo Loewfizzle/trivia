@@ -14,6 +14,7 @@ process.env.DAILY_TEST = '1';
 process.env.DAILY_SECRET = 'glow-daily-test-grid-21';   // (the day's grid pinned: Dec 15's holds 123 words + four 8+ letter ones — THE LONG WORD, THE HOLD; DAILY B re-pinned it: the two-tier blocklist re-rolls less)
 delete process.env.DAILY_TEST_OFF;                    // (DAILY B: GLOW WORDS is live by its own liveFrom — config.js — never an emulator opener)
 
+import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK: this suite waits while a timing run holds the machine)
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { ref, val, fb } from '../../api/_lib/fb.js';

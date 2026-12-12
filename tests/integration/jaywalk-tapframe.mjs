@@ -118,7 +118,7 @@ function report(name, r) {
 const out = [], fails = [];
 const tods = ['night', 'noon'].filter(t => !ONLY || t === ONLY);
 if (argv[0] && !argv[0].startsWith('--') && !argv.includes('--nochrome')) {
-  const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  const b = await puppeteer.launch({ timing: true, executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   for (const tod of tods) {
     const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [];
     p.on('pageerror', e => errs.push(String(e.message || e)));

@@ -12,6 +12,7 @@ process.env.MATCH_GAP_MS = '0';
 process.env.BOARD_MIN_MATCHES = '1';
 process.env.ADMIN_PIDS = '';
 
+import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK: this suite waits while a timing run holds the machine)
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

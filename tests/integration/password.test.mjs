@@ -13,6 +13,7 @@ process.env.DAILY_TEST = '1';
 //  against: `blank()` needs a word sharing no letter with four answers, which some random days don't have)
 process.env.DAILY_SECRET = 'emulator-pepper';
 
+import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK: this suite waits while a timing run holds the machine)
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { ref, val, fb } from '../../api/_lib/fb.js';

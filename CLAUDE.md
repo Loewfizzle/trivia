@@ -265,7 +265,7 @@ the rules file + its cases → the E2E → three sizes, three refine passes.
 ## Testing (the short version; every suite + flag: `docs/testing.md` (moved))
 - **YOUR OWN SERVERS:** every pass starts its OWN fresh emulators + `scripts/serve.mjs --emu` (a leftover stopped first) and STOPS every server
   it started as its LAST step (the summary says so).
-- **NO SILENT WAITS (Dec 9):** every long run gets its own timeout + its own log file (never piped into `head`), never behind a wrapper that waits on a background server; stop every server you start before the next suite; 30 min past its expected time → stop it by PID, name it, move on. THE ONE-RUN LOCK: one harbor run per machine (`kit/run-lock.mjs`).
+- **NO SILENT WAITS (Dec 9):** every long run gets its own timeout + its own log file (never piped into `head`), never behind a wrapper that waits on a background server; stop every server you start before the next suite; 30 min past its expected time → stop it by PID, name it, move on. THE ONE-RUN LOCK (`kit/run-lock.mjs`): a timing run (harbor, a speed / frame script) waits for a QUIET machine, every other suite waits for it (unit: `node tests/unit.mjs`); a timing red is never re-run.
 - **THE BUILD MACHINE IS THE MINI PC** (Beelink SER8, 32 GB, Java): before EVERY final push run LOCALLY the unit suite, the rules + `/api` tests
   (when touched), the smoke test, the game's own E2E AND the harbor GROUPS the pass touches, with nothing else busy.
 - **THE LOCAL TESTING RULE (Ben, Nov 14 — while the repo is PUBLIC):** the FULL `e2e-harbor` suite runs in the CLOUD on the tagged push, NOT

@@ -188,7 +188,7 @@ const BENCH = `(() => {
   });
 })();`;
 
-const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio', ...(process.argv.includes('--gpu') ? ['--enable-gpu', '--use-angle=d3d11'] : [])] });
+const browser = await puppeteer.launch({ timing: true, executablePath: BROWSER, headless: true, args: ['--mute-audio', ...(process.argv.includes('--gpu') ? ['--enable-gpu', '--use-angle=d3d11'] : [])] });
 
 async function openPage(base, name) {
   const page = await browser.newPage();

@@ -19,6 +19,7 @@ import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import { guardUrl } from './live-guard.mjs';
+import { takeRunLock } from './run-lock.mjs';
 
 export function testArgs(args = [], o = {}) {
   const out = [...args];
@@ -86,8 +87,13 @@ async function adapterLuid(exe) {
   })();
   return luidAsk;
 }
+// THE ONE-RUN LOCK (THE SMALL FIXES PASS — kit/run-lock.mjs): EVERY test browser takes the machine's lock first — { timing: true } (a speed /
+// frame script) = the EXCLUSIVE kind: it waits until no other suite runs; anything else = a SUITE: it waits while a timing run holds the machine.
+// Inside a timing run (its env mark) or a suite already marked, nothing more is taken.
+const scriptName = () => path.basename(process.argv[1] || 'a browser script');
 const launch = async (opts = {}) => {
-  const { realCompositor, ...rest } = opts;
+  const { realCompositor, timing, ...rest } = opts;
+  await takeRunLock({ kind: timing ? 'timing' : 'suite', label: scriptName() });
   const args = testArgs(rest.args, { realCompositor });
   if (!args.some(a => a.startsWith('--use-adapter-luid')) && !args.includes('--disable-gpu')) {
     const luid = await adapterLuid(rest.executablePath).catch(() => null);

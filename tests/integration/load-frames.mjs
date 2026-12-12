@@ -6,7 +6,7 @@ const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(`--
 const CPU = Number(opt('cpu', 4)), WHEN = String(opt('when', '2026-12-01T07:28')), MS = Number(opt('ms', 20000)), HIDE = Number(opt('hide', 4000)), LIM = Number(opt('lim', 120));
 const WX = String(opt('wx', 'clear')), SIZE = String(opt('size', '402x874')).split('x').map(Number), DPR = Number(opt('dpr', 3)), UA = opt('ua', ''), TIER = opt('tier', ''), SW = argv.includes('--sw'), QS = String(opt('qs', ''));   // (--sw: software graphics — a school Chromebook's; --ua / --size / --dpr / --tier: that machine)
 const BASE = String(opt('base', process.env.E2E_BASE || 'http://localhost:5173')), sleep = ms => new Promise(r => setTimeout(r, ms));
-const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, ...(SW ? { gpu: false, args: ['--disable-gpu', '--disable-gpu-compositing'] } : { realCompositor: true, args: ['--enable-gpu', '--ignore-gpu-blocklist'] }) });
+const b = await puppeteer.launch({ timing: true, executablePath: argv[0], headless: true, protocolTimeout: 600000, ...(SW ? { gpu: false, args: ['--disable-gpu', '--disable-gpu-compositing'] } : { realCompositor: true, args: ['--enable-gpu', '--ignore-gpu-blocklist'] }) });
 const p = await b.newPage(), cdp = await p.target().createCDPSession();
 await p.setViewport({ width: SIZE[0], height: SIZE[1], deviceScaleFactor: DPR, isMobile: SIZE[0] < 1000, hasTouch: SIZE[0] < 1000 });
 if (UA) await p.setUserAgent(UA);

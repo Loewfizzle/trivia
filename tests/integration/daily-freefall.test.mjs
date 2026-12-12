@@ -13,6 +13,7 @@ process.env.BOARD_MIN_MATCHES = '1';
 process.env.DAILY_TEST = '1';
 process.env.DAILY_TEST_OFF = 'freefall';     // (FREEFALL's daily opens by its own day — the row's liveFrom; here it is open whatever the date)
 
+import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK: this suite waits while a timing run holds the machine)
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { ref, val, fb } from '../../api/_lib/fb.js';

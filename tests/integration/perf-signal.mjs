@@ -5,7 +5,7 @@ import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix:
 const BROWSER = process.argv[2] || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const BASE = 'http://localhost:5173/?emu';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio'] });
+const browser = await puppeteer.launch({ timing: true, executablePath: BROWSER, headless: true, args: ['--mute-audio'] });
 
 async function player(name, code) {
   const ctx = await browser.createBrowserContext();

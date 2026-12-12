@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
 const STILL = argv.includes('--still'), W = Number(opt('size', 402)), MAX = Number(opt('max', 9)), ONLY = opt('only', 'all'), OUT = opt('out', '');
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
-const b = await puppeteer.launch({ executablePath: argv[0], headless: true });
+const b = await puppeteer.launch({ timing: true, executablePath: argv[0], headless: true });
 const p = await b.newPage();
 await p.setViewport({ width: W, height: 900, deviceScaleFactor: 2 });
 await p.goto(`${BASE}/tests/integration/fullcard-preview.html?strips=${ONLY}${STILL ? '&still=1' : ''}`, { waitUntil: 'networkidle0', timeout: 90000 });

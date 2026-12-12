@@ -4,6 +4,7 @@
 //   npx firebase emulators:exec --only database --project demo-arcade "node --test rules.test.mjs"
 //
 // (Needs Java for the emulator.) See CLAUDE.md → Testing.
+import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK: this suite waits while a timing run holds the machine)
 import test, { before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

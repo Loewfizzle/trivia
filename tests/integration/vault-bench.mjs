@@ -15,7 +15,7 @@ const TIER = process.env.TIER ?? '2';
 const WEAR = process.env.WEAR || '';
 const VIEW = (process.env.VIEW || '402x874').split('x').map(Number), DPR = Number(process.env.DPR || 3);
 
-const browser = await puppeteer.launch({ executablePath: BIN, headless: 'new', realCompositor: true,
+const browser = await puppeteer.launch({ timing: true, executablePath: BIN, headless: 'new', realCompositor: true,
   args: ['--no-sandbox', '--enable-gpu', ...(SW ? ['--disable-accelerated-2d-canvas'] : [])] });
 const rows = [];
 for (const run of RUNS) {

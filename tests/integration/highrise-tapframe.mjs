@@ -23,7 +23,7 @@ const READY = () => { const i = window.__hiPlay && window.__hiPlay.state().info;
 const url = q => guardUrl(`${BASE}/highrise-play?seed=tapframe&fps=2${q}${XQ}`, 'highrise-play');
 
 // ---- Chromium
-const b = argv[0] && !argv[0].startsWith('--') ? await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }) : null;
+const b = argv[0] && !argv[0].startsWith('--') ? await puppeteer.launch({ timing: true, executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }) : null;
 async function open(q, w = 390, h = 844) {
   const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(String(e.message || e)));
