@@ -102,6 +102,15 @@ The row: ChromeOS Chrome 156, 1300 × 596 @ 1.05, 2 cores, 4 GB, build 4ce0454 �
   green, 16/16, 28/28, 20/20. Not this pass's code (that page runs a preview clock — the weather rule never runs; the dock settle acts only
   after the reveal): an absolute wall-clock reveal at 4× read under outside load. Named here, not loosened.
 
+## THE CLOUD — the first push's one red (50ba0124), a TEST race, made deterministic
+- `e2e-harbor · windows`, group `stallfix`: "THE WEATHER's BUDGET: a late answer never holds the reveal … wx seeded (seeded (no answer yet))" +
+  "the late answer never came in after the reveal" (97 / 99). The cloud's runner is faster: the city revealed at 3.86 s with the 3.2 s-late answer
+  STILL OUT — the answer then came after the reveal, so the path the check exists for (an answer landing past the budget but BEFORE the reveal)
+  never ran. The city did the right thing; the test depended on the machine's speed. Reproduced here at 1× CPU (the reveal at 2.5 s, no budget
+  row). **The fix:** `&wxhold=1` (a plain test parameter — any `&force=` makes the sky's clock a PREVIEW, which never asks the live weather)
+  holds the reveal until the weather's ask has settled, so the late answer lands before the reveal on ANY machine: 1× twice ("the answer came
+  3,240 / 3,253 ms in — past its budget" · "wx seeded" · in afterwards), the group at 4× 8 / 8. Every other cloud job green; tests + deploy-watch green.
+
 ## CALLS I MADE (overrule any)
 1. THE SNAP beside the finer bakes (the owner's YES was to bytes for a match): the bakes alone could not make the match exact; with the snap the live
    strip shows the still's own ≤ 2.5 % stretch until the next width — invisible, and the bytes still bought the smaller stretch.

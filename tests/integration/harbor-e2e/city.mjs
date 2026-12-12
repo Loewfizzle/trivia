@@ -1603,9 +1603,10 @@ G('stallfix', async () => {
   ok(steps === 2, `A LASTING MOVE: a re-fit IN STEPS (primed in two frames of its own: ${steps})`);
   okT(g < 1500, `a lasting move: no gap ≥ 1.5 s at 4× (the longest ${Math.round(g)} ms)`);
   await O.ctx.close();
-  // ---- 2. THE WEATHER's BUDGET: the live clock, /api/sky answered 3.2 s late
+  // ---- 2. THE WEATHER's BUDGET: the live clock, /api/sky answered 3.2 s late — &wxhold=1 holds the reveal until that answer is in, so
+  //  it lands BEFORE the reveal on any machine (the cloud's faster runner revealed at 3.86 s, the answer still out — the path never ran: a test race)
   const ans = JSON.stringify({ ...wxNormalize({ weather_code: 3, cloud_cover: 100, cloud_cover_low: 95, cloud_cover_mid: 40, cloud_cover_high: 10, visibility: 20000, wind_speed_10m: 6, wind_direction_10m: 250, temperature_2m: 4 }, { lat: 42.96, lon: -85.67 }, Date.now()), kp: [] });
-  const Q = await open({ slot: 'sfw', qs: 'weakdev=1', view: [1300, 596], dpr: 1.05, init, cpu: 4, wait: false, intercept: u => (/\/api\/sky/.test(u) ? { delay: 3200, status: 200, contentType: 'application/json', body: ans } : null) });
+  const Q = await open({ slot: 'sfw', qs: 'weakdev=1&wxhold=1', view: [1300, 596], dpr: 1.05, init, cpu: 4, wait: false, intercept: u => (/\/api\/sky/.test(u) ? { delay: 3200, status: 200, contentType: 'application/json', body: ans } : null) });
   const q = Q.page;
   await waitFor(q, `!!${H} && ${H}.shown`, 'the reveal (live weather)', 60000);
   const all = await ev(q, `(${H}.loadLog.rows || []).map(x => x.kind + ': ' + x.msg)`);

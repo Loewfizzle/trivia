@@ -2051,7 +2051,8 @@ a camera re-bake → a 1,550 ms stall; the reveal held to 4.9 s by a 2.2 s weath
 - **THE WEATHER's BUDGET ON A SLOW MACHINE** (`scene.js#wxOut` → `scene-weather.js#wxNow`): a weak device's answer that lands after `WX_WAIT`
   while the city is still under its boot screen stays out of the look until `LOAD_WIN` after the reveal — no re-bake holds the reveal for it;
   then it comes in like any later weather change. A cached / in-time answer, an iPhone (never weak), a preview, a forced weather: as before.
-  `&force=no-wx-budget`.
+  `&force=no-wx-budget`. Tests: `&wxhold=1` holds the reveal until the weather's ask has settled (a plain parameter — a `&force=` would make a
+  preview clock with no live weather).
 - The guard: harbor group `stallfix` (the flip-flop = 0 re-layouts, a lasting move = exactly 1 in steps, no gap ≥ 1.5 s at 4×; the late weather
   never holds the reveal). Before → after on the profile: long frames 1.66 – 1.76 s + the page's STALL row → the longest 203 – 222 ms, no row.
 - `harbor().bakeLeft` (the bakers' queued steps) — the perf group waits for a re-bake while it MOVES (a tier-2 re-bake at 4× is ~33 s here).

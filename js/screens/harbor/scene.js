@@ -3102,6 +3102,10 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   let hardSaid = false;
   function tryReveal(now) {
     const on = up();   // (LOAD FIX 4: the gates in time ON SCREEN)
+    // (THE STALL FIX PASS — TESTS: &wxhold=1 holds the reveal until the weather's ask has settled — a late answer then ALWAYS lands before the
+    //  reveal, on any machine (harbor `stallfix`: THE WEATHER's BUDGET). A plain parameter, never a force flag: any &force= makes the sky's clock
+    //  a PREVIEW, and a preview never asks the live weather. Never set by the site)
+    if (qp.get('wxhold') === '1' && !weatherSettled() && on < REVEAL_HARD) { heldAt('the test hold (wxhold)'); return; }
     if (!tri.pick && LK.local) triFacesNow(workDayOf(clock.now() / 1000, LK.local.off || 0).key);   // (CITY H2: the roof board's ONE face + its warm, from the first look)
     if (wantStep && tier > 0 && on < REVEAL_MAX) { const w = wantStep; wantStep = null; stepWhy.push(w); LOADLOG.add('tier', `${tier} → ${tier - 1} before the reveal (${w})`); stepTier(tier - 1); return; }
     const box = !boxOff(); if (!box) { boxCheck('at the reveal'); heldAt('the box'); }
