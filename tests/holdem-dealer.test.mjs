@@ -209,7 +209,8 @@ test('THE TOURNAMENT to the end on the dealer: places → result rows (1st = the
   }
   assert.ok(rec.m.ended, 'a winner');
   // (HE10 — A7: a tournament counts from 3 hands dealt — this seed's shoves end it sooner, so the rows say nothing until then)
-  if (rec.m.hands < COUNTS.tournament.hands) { assert.equal(resultRows(rec), null); assert.equal(counts(rec), false); rec.m.hands = COUNTS.tournament.hands; }
+  // (THE HARDENING PASS — B5: + 3 minutes on the dealer's clock — this test's clock runs fast: stretched to a real table's length)
+  if (!counts(rec)) { assert.equal(resultRows(rec), null); rec.m.hands = Math.max(rec.m.hands, COUNTS.tournament.hands); rec.m.endAt = Math.max(rec.m.endAt, rec.m.startAt + COUNTS.tournament.ms); }
   const ex = resultRows(rec);
   assert.equal(Object.keys(ex.rows).length, 4);
   assert.equal(Object.values(ex.rows).filter(r => r.win).length, 1);

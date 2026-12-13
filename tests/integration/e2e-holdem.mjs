@@ -453,8 +453,10 @@ await H.run(async () => {
     const fin = await pub(host);
     // (FR7 FIXES B — FR7-A F: HE10 made a TOURNAMENT count only from 3 hands — the FAST bots sometimes shove out in 1–2 → 'short', by the rule;
     //  the check follows the rule, as the CASH ledger's does, never "the bots' luck")
-    const tCounted = (fin.hands || hands) >= 3;
-    ok(fin.ended && fin.rep === (tCounted ? 'done' : 'short') && fin.winner, `the dealer ended it (winner ${fin.winner}), its result ${tCounted ? 'sent' : 'not counted — under 3 hands'} (${fin.rep}, ${fin.hands || hands} hands)`);
+    //  (THE HARDENING PASS — B5: the floor is now 8 hands AND 3 minutes on the dealer's own clock — the record's startAt / endAt; FAST bots rarely reach it)
+    const { COUNTS } = await import('../../api/_lib/holdem-dealer.js');
+    const tCounted = (fin.hands || hands) >= COUNTS.tournament.hands && (fin.endAt || 0) - (fin.startAt || 0) >= COUNTS.tournament.ms;
+    ok(fin.ended && fin.rep === (tCounted ? 'done' : 'short') && fin.winner, `the dealer ended it (winner ${fin.winner}), its result ${tCounted ? 'sent' : `not counted — under ${COUNTS.tournament.hands} hands + ${COUNTS.tournament.ms / 60_000} min`} (${fin.rep}, ${fin.hands || hands} hands, ${(((fin.endAt || 0) - (fin.startAt || 0)) / 1000).toFixed(0)} s)`);
     const g = await evalIn(host, s => s.game);
     ok(Array.isArray(g.ranks) && g.ranks.length === 3 && g.ranks[0].uid === fin.winner, `the podium's places from the dealer (${JSON.stringify(g.ranks)})`);
     for (const i of alive()) await pages[i].waitForSelector('.he-final .he-fs', { timeout: 15000 }).catch(() => {});

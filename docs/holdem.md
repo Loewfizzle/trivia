@@ -153,6 +153,22 @@ out above the 8-player one):
 - STANDARD lands in its 45–60 min target at 6–8. DEEP at 15 min (HE2) runs ~1½–1¾ h median at 6–8 (90th percentile ~2¼–2½ h) — closer to the
   plan's "2 h+"; TURBO + STANDARD unchanged by HE2 (the sim re-run gave the same numbers). CASH has a shot clock now but no length (no end time).
 
+## THE COUNT FLOOR (THE HARDENING PASS, Dec 13 — B5 of THE SERVER REVIEW)
+- **The review's h04:** two accounts of one person, a heads-up TURBO tournament, both shove from hand 3 → counted after 3 hands, 10.8 s: XP +95 /
+  +55, a TOURNAMENT WIN + a knockout + five cards — 20 a day in ~15 min.
+- **Now a TOURNAMENT counts like CASH — a hand floor AND a time floor** on the dealer's own clock (`holdem-dealer.js#COUNTS`): **8 hands + 3
+  minutes** (was 3 hands; CASH stays 10 hands + 5 minutes). The numbers come from the length study's SHORT tail (`node scripts/holdem-sim.mjs
+  --only=turbo --runs=400` now prints the shortest + 5th-percentile tournament; TURBO is the shortest speed): 8 hands + 3 min refuses 0.3 % of
+  4–8-player tournaments, 3 % of 3-player, 14 % of heads-up (the old 3-hand floor already refused 6 % of heads-up — the robots shove far more
+  than people). 10 hands + 5 min would have refused ~1 in 5 heads-up. Under the floor: the match ends as ever, nothing credited (`rep: 'short'`).
+- **THE TOURNAMENT WIN + KNOCKOUTS need 3+ real seats** (`match-report.js#holdemCounters` — n = the distinct profiles dealt in, A3's count):
+  heads-up still counts as a match, a win, its XP — never `holdem-tw` / a knockout on THE BOARD.
+- **Proof:** h04 re-run → `hands 3 · rep short · no results record · XP 0`; `tests/holdem-he10.test.mjs` + `holdem-board.test.mjs` (the floors,
+  the heads-up counters).
+- **C7 (noted, not built — the review's FINE list):** the HOST can void a table and re-deal it — rewriting `meta/createdAt` or stamping `meta/go`
+  (he sees only his OWN new cards) — and END GAME as the chip leader. Never a card, a seat or a chip of anyone else. With the floor above, an END
+  GAME before 8 hands + 3 minutes credits nothing.
+
 ## The tests (npm test — ≈ 7 s for all four)
 - `tests/holdem-rank.test.mjs` — THE CLASSIC PROOF: all 2,598,960 five-card hands → the exact category counts (1,302,540 high card … 40
   straight flushes incl. 4 royals) + the 7,462 distinct hand values (≈ 0.16 s); the tricky cases; 3,000 random 7-card hands = the best of

@@ -1,6 +1,6 @@
 // HOLD'EM IN THE CITY — THE HOLD'EM BOARD (core/boards.js holdem-tw): TOURNAMENT WINS this week / all time, KNOCKOUTS the tie-break, then
 // the earlier to reach it — ONE sort value (tieSort); the counters ONLY from the dealer's own record (holdem-dealer.js#resultRows →
-// match-report.js#holdemCounters, bounded); CASH never counts; a match under COUNTS (3 hands) never counts; the board rows from the stats
+// match-report.js#holdemCounters, bounded); CASH never counts; a match under COUNTS (8 hands + 3 minutes — THE HARDENING PASS B5; was 3 hands) never counts; the board rows from the stats
 // (api/_lib/lb.js#boardPaths) — a public row stays ROW_KEYS only (tests/integration/holdem-server.test.mjs proves it on the emulators);
 // the back-fill from the records (core/board-fill.js#holdemFromRecords + filledHoldem).
 import test from 'node:test';
@@ -78,6 +78,8 @@ test('the dealer\'s rows carry the board\'s counters: the winner\'s tournament w
   let rec = null;
   for (const seed of ['hb1', 'hb2', 'hb3', 'hb4', 'hb5']) { rec = playTournament(4, seed); if (rec.m.hands >= COUNTS.tournament.hands) break; }
   assert.ok(rec.m.ended && rec.m.hands >= COUNTS.tournament.hands, 'a counted tournament');
+  // (THE HARDENING PASS — B5: + the time floor — this test's clock runs fast; a real table's 8+ hands take minutes)
+  rec.m.endAt = Math.max(rec.m.endAt, rec.m.startAt + COUNTS.tournament.ms);
   const ex = resultRows(rec);
   const w = ex.rows[rec.m.winner];
   assert.equal(w.c.tw, 1);
@@ -87,8 +89,23 @@ test('the dealer\'s rows carry the board\'s counters: the winner\'s tournament w
   assert.equal(kos, 3, 'four players: three knockouts');
   for (const [id, r] of Object.entries(ex.rows)) assert.equal(!!r.reach, !!(r.c.tw || r.c.ko), `${id}: reach = the standing moved`);
   // a match under COUNTS: no rows at all
+  const hands = rec.m.hands;
   rec.m.hands = COUNTS.tournament.hands - 1;
-  assert.equal(resultRows(rec), null, 'a 2-hand match → no row');
+  assert.equal(resultRows(rec), null, 'one hand under the floor → no row');
+  rec.m.hands = hands; rec.m.endAt = rec.m.startAt + COUNTS.tournament.ms - 1;
+  assert.equal(resultRows(rec), null, 'a second under the time floor → no row (THE HARDENING PASS — B5)');
+});
+
+test('THE HARDENING PASS — B5: a HEADS-UP tournament still counts (a match, a win) — but never a TOURNAMENT WIN or a knockout on the board (3+ seats)', () => {
+  const rec = playTournament(2, 'hu1');
+  assert.ok(rec.m.ended);
+  // (this helper's robots shove from hand 3: the record stretched to a counted length — the test is about the counters)
+  rec.m.hands = Math.max(rec.m.hands, COUNTS.tournament.hands); rec.m.endAt = Math.max(rec.m.endAt, rec.m.startAt + COUNTS.tournament.ms);
+  const ex = resultRows(rec);
+  assert.equal(ex.rows[rec.m.winner].win, true, 'the win stands');
+  assert.ok(Object.values(ex.rows).every(r => !r.c.tw && !r.c.ko && !r.reach), 'no holdem-tw, no knockout');
+  assert.deepEqual(holdemCounters({ mode: 'tournament', win: true, kos: 1, n: 2 }), { tw: 0, ko: 0, reach: false });
+  assert.deepEqual(holdemCounters({ mode: 'tournament', win: true, kos: 2, n: 3 }), { tw: 1, ko: 2, reach: true });
 });
 
 test('the stats step + the board rows: the winner on holdem-tw this week + all time; a tie on wins → KOs decide; CASH → no row', () => {

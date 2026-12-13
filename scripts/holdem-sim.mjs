@@ -26,7 +26,8 @@ const min = ms => (ms / 60000).toFixed(1);
 
 console.log(`HOLD'EM length study — pace: ${PACE.thinkMin / 1000}–${PACE.thinkMax / 1000} s a decision, deal ${PACE.deal / 1000} s, street ${PACE.street / 1000} s, end ${PACE.end / 1000}–${PACE.showdown / 1000} s`);
 if (turbo) console.log(`TURBO level time overridden: ${turbo / 1000} s (was ${SPEEDS.turbo.levelMs / 1000} s)`);
-console.log('speed     players  runs  median min  p90 min  median hands');
+// (THE HARDENING PASS — B5: + the SHORT tail — the shortest + the 5th-percentile tournament in hands and minutes: the floor a real game clears)
+console.log('speed     players  runs  median min  p90 min  median hands   min hands  p5 hands   min min  p5 min');
 const t0 = Date.now();
 for (const speed of ['turbo', 'standard', 'deep']) {
   if (only && only !== speed) continue;
@@ -39,7 +40,7 @@ for (const speed of ['turbo', 'standard', 'deep']) {
       if (!r.match.ended) throw new Error(`${seed} did not end`);
       lens.push(r.ms); hands.push(r.stats.hands);
     }
-    console.log(`${speed.padEnd(9)} ${String(n).padStart(7)} ${String(k).padStart(5)} ${min(q(lens, 0.5)).padStart(11)} ${min(q(lens, 0.9)).padStart(8)} ${String(q(hands, 0.5)).padStart(13)}`);
+    console.log(`${speed.padEnd(9)} ${String(n).padStart(7)} ${String(k).padStart(5)} ${min(q(lens, 0.5)).padStart(11)} ${min(q(lens, 0.9)).padStart(8)} ${String(q(hands, 0.5)).padStart(13)} ${String(Math.min(...hands)).padStart(11)} ${String(q(hands, 0.05)).padStart(9)} ${min(Math.min(...lens)).padStart(9)} ${min(q(lens, 0.05)).padStart(7)}`);
   }
 }
 console.log(`(${((Date.now() - t0) / 1000).toFixed(0)} s of computing)`);

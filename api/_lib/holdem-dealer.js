@@ -27,10 +27,16 @@ export const EV_KEEP = 24;
 /** HE10 (A1): CHECK / FOLD · CHECK (a TRUE check — dropped the moment anyone bets) · CALL ANY */
 export const PRE_KINDS = ['checkfold', 'check', 'callany'];
 /**
- * HE10 (Ben's A7) — A MATCH COUNTS (XP, the streak, wins) only after REAL PLAY: CASH ≥ 10 hands dealt AND ≥ 5 minutes; a TOURNAMENT ≥ 3
- * hands dealt. Below that the match ends normally but the dealer credits nothing (rep = 'short'; the end screen says so in one quiet line).
+ * HE10 (Ben's A7) — A MATCH COUNTS (XP, the streak, wins) only after REAL PLAY: CASH ≥ 10 hands dealt AND ≥ 5 minutes; a TOURNAMENT ≥ 8
+ * hands dealt AND ≥ 3 minutes (THE HARDENING PASS — B5; was 3 hands). Below that the match ends normally but the dealer credits nothing (rep = 'short'; the end screen says so in one quiet line).
  */
-export const COUNTS = Object.freeze({ cash: { hands: 10, ms: 5 * 60_000 }, tournament: { hands: 3 } });
+// THE HARDENING PASS — B5 (THE SERVER REVIEW: "a tournament counts after 3 hands (10.8 s) → 20 tournament wins a day in ~15 min"): a TOURNAMENT
+// counts like CASH — a hand floor AND a time floor on the dealer's own clock. The numbers, from the dealer's own length study (scripts/holdem-sim.mjs
+// — 400 TURBO tournaments a table size on the real engine, the party mix of robots, paced like people; TURBO is the shortest speed): 8 hands +
+// 3 minutes refuses 0.3 % of 4–8-player tournaments, 3 % of 3-player, 14 % of heads-up (the old 3-hand floor already refused 6 % of heads-up —
+// the robots shove far more than people); a farmed match now costs ≥ 3 minutes, not 10.8 s. + the TOURNAMENT WIN + KNOCKOUTS need 3+ real
+// seats (match-report.js#holdemCounters). docs/holdem.md "THE COUNT FLOOR".
+export const COUNTS = Object.freeze({ cash: { hands: 10, ms: 5 * 60_000 }, tournament: { hands: 8, ms: 3 * 60_000 } });
 /** HE10 (A16): the record + the seats' private nodes are deleted this long after the end (once the result is sent) — the podium is up by then. */
 export const CLEAN_AFTER_MS = 8_000;
 const ACTS = ['fold', 'check', 'call', 'bet', 'raise', 'allin'];
@@ -139,7 +145,7 @@ export const cleanAt = rec => (rec && rec.m.ended && rec.rep ? (rec.m.endAt || 0
 export function counts(rec) {
   const m = rec.m;
   if (rec.mode === 'cash') return m.hands >= COUNTS.cash.hands && (m.endAt || 0) - (m.startAt || 0) >= COUNTS.cash.ms;
-  return m.hands >= COUNTS.tournament.hands;
+  return m.hands >= COUNTS.tournament.hands && (m.endAt || 0) - (m.startAt || 0) >= COUNTS.tournament.ms;
 }
 
 /** HE5 — LEAVE AFTER THIS HAND: the CASH seats whose player queued a leave (applied when the hand is over — at the next deal's moment) */

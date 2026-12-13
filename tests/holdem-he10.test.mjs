@@ -182,14 +182,16 @@ test('A16: once the result is sent the record has ONE more moment — its clean-
 });
 
 // ------------------------------------------------------------------------------------------------ A7 — when a match counts
-test('A7: a match COUNTS only after real play — CASH ≥ 10 hands AND ≥ 5 min, a TOURNAMENT ≥ 3 hands', () => {
-  assert.deepEqual(COUNTS, { cash: { hands: 10, ms: 300_000 }, tournament: { hands: 3 } });
+test('A7: a match COUNTS only after real play — CASH ≥ 10 hands AND ≥ 5 min, a TOURNAMENT ≥ 8 hands AND ≥ 3 min (THE HARDENING PASS — B5)', () => {
+  assert.deepEqual(COUNTS, { cash: { hands: 10, ms: 300_000 }, tournament: { hands: 8, ms: 180_000 } });
   const mk = (mode, hands, ms) => ({ mode, m: { hands, startAt: 0, endAt: ms } });
   assert.equal(counts(mk('cash', 9, 600_000)), false);
   assert.equal(counts(mk('cash', 40, 299_999)), false);
   assert.equal(counts(mk('cash', 10, 300_000)), true);
-  assert.equal(counts(mk('tournament', 2, 1e9)), false);
-  assert.equal(counts(mk('tournament', 3, 1000)), true);
+  assert.equal(counts(mk('tournament', 7, 1e9)), false);
+  assert.equal(counts(mk('tournament', 3, 1e9)), false, 'the review\'s 3-hand farm (10.8 s) — no longer counted');
+  assert.equal(counts(mk('tournament', 40, 179_999)), false);
+  assert.equal(counts(mk('tournament', 8, 180_000)), true);
   // Fable's farm: CASH start → one fold → END SESSION = nothing credited
   const { rec, rng } = start(2, { mode: 'cash', seed: 'farm' });
   op(rec, 'act', legalActions(rec.m.table).id, { action: 'fold' }, T0 + 300, rng);

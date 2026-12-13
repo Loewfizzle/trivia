@@ -57,7 +57,9 @@ export const DEALER_GAMES = Object.freeze(['holdem']);
  * neither (no winner); `reach` = the board standing moved (the stats keep WHEN — core/progress.js#matchStep → boards.js#tieSort's tie-break).
  */
 export function holdemCounters({ mode, win, kos, n }) {
-  if (mode !== 'tournament') return { tw: 0, ko: 0, reach: false };
+  // (THE HARDENING PASS — B5: a TOURNAMENT WIN + its KNOCKOUTS only with 3+ real seats dealt in — a heads-up "tournament" of a player's own two
+  //  accounts was a free board win every 10.8 s; heads-up still counts as a match, a win, its XP)
+  if (mode !== 'tournament' || (Number(n) || 0) < 3) return { tw: 0, ko: 0, reach: false };
   const tw = win ? 1 : 0, ko = Math.max(0, Math.min(Math.max(0, (Number(n) || 0) - 1), Math.floor(Number(kos) || 0)));
   return { tw, ko, reach: tw > 0 || ko > 0 };
 }

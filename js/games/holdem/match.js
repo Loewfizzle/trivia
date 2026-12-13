@@ -221,7 +221,7 @@ function removeSeat(m, id, events, now) {
 /**
  * FR7 FIXES A — END GAME (the owner's decision 5): the host ends a TOURNAMENT before it's won. The places by CHIP COUNT — a hand in progress
  * is VOIDED (every seat keeps what it had before it: its stack + what it put in this hand), more chips = the better place, equal stacks SHARE
- * it; the players already out keep their places. The match ends now; the dealer credits it like any end (from COUNTS' 3 hands — else
+ * it; the players already out keep their places. The match ends now; the dealer credits it like any end (from COUNTS' 8 hands + 3 minutes — else
  * 'short', no result). PURE.
  */
 export function endTournament(match, now = 0) {
