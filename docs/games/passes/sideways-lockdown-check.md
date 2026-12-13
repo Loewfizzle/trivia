@@ -119,6 +119,9 @@ Every long run with its own timeout + its own log (`Downloads\NEON\sideways-lock
 - The test's OWN fixes on the way (the E2E is new): CHARLIE's join by the word is the title's JOIN (`.nd-joinbtn` + `.nd-code-in`); a test
   ghost set AFTER a rejoin (the rejoin rewrites the address — identity.js#setUrlRoom); the lock = hidden + the debugger's pause.
 
+- **THE CLOUD (the tagged push f46a2550, ONE run):** `tests` GREEN — unit shards 1 – 5 + rules + /api + smoke (run 49128056347); the deploy out
+  (deploy-watch green); `harbor` skipped (a `ci` push).
+
 ## OPEN FOR BEN
 - **WebKit's "ResizeObserver loop completed with undelivered notifications" on /board (smoke's THE PAGES LOAD — red once, under this pass's
   extra load; not this pass's code; 47 WebKit loads of /board since, quiet and under 12 – 16 CPU burners: 0).** The mechanism, traced (every
