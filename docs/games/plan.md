@@ -1573,3 +1573,13 @@ The owner's decisions (the build: docs/jaywalk.md "THE SHADOWS" + docs/games/pas
   keeps the old pass for an A/B on the phone.
 - **(Dec 12) TICKET-NAME COLOUR, THE LAST TWO** (the owner, via the dailies chat): THE BIG FIVE (5+ dailies on SHARE TODAY) and a daily's OWN card
   use the darkened day name colour (≥ 4.5 : 1 against the darkest part of the day sky); night unchanged.
+
+## SIDEWAYS — THE LOCKDOWN CHECK (Dec 13)
+The owner's decisions before THE SIDEWAYS DAILY goes live (Mon Dec 14, 4 am ET) — the build: docs/sideways.md "THE CHUNK CLOCK + MEMBER-ONLY
+ROOMS" + docs/games/passes/sideways-lockdown-check.md.
+- **An honest SIDEWAYS run is NEVER refused by THE CHUNK CLOCK** (THE LOCKDOWN PASS's bound on `rooms/{CODE}/sw/…/c/$i` + `dly/sideways/…/c/$i`):
+  solo, room and daily — slow phones, pauses, refreshes and lost signal included. If the bound is too tight for an honest run, the bound moves
+  (a new rules file + RE-PUBLISH), never the run.
+- **SIDEWAYS rooms work member-only** (the join through the server — `/api/profile roomJoin`): create, join by the word or by the link, a friend's
+  shared link, a rejoin after a refresh / a locked phone, a host change, a rematch.
+- **The match E2E's red under load is fixed at its cause** — never a longer timeout, never a skip; green 3× in a row under the same load.
