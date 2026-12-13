@@ -1115,3 +1115,10 @@ The leftovers after THE TWO GIFTS PASS were three causes, not one:
   card `progress/card.js`); THE PLAYER PAGE's answer carries `mn` (assigned by `members.js#memberNo` when missing) and every opener passes `no`
   (the page, the podium, the gift reveal, the owner's card, CUSTOMIZE, a room player's card). THE BOARD's ROWS + the friends lists' stranger
   cards still never carry it (they are not full cards).
+- **ONE OWNER OF THE SLIM CARD (THE HARDENING PASS, Dec 13 — the inbox's ResizeObserver LOOP on /board):** the plate's step watched the plate + its
+  rows and `ui/fit.js` watched the name; the step capped the plate (a hero's `max-width`), the fit shrank the name, the plate moved again INSIDE
+  the same delivery (WebKit: "loop completed with undelivered notifications"). Now ONE observer watches the STRIP only (`vault/strip.js#watchStrip` —
+  a box nothing inside it resizes) and lays the plate in ONE pass: the cap → the name's fit → the step (`layStrip`); `fitName(el, { lay })` keeps no
+  observer of its own (its fonts + first-frame triggers run the whole layout). The first frame unchanged (strip-match 0 over at 402 + 330 still,
+  card-swap 0 over). THE ONE-OWNER GUARD = harbor `stripfit` (every observer spied: no delivery may resize a watched box at its own depth or above;
+  nothing inside a strip watched by a resizing observer; 0 loop errors — red on the old code). The FULL card keeps its own observers (no loop seen).

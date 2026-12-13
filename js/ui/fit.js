@@ -67,9 +67,14 @@ export function fitName(el, o = {}) {
   };
   fits.set(el, fit);
   const prev = fitted.get(el); if (prev) prev.disconnect();
-  if (typeof ResizeObserver !== 'undefined') { let w = -1; const ro = new ResizeObserver(es => { const nw = Math.round(es[0].contentRect.width); if (nw !== w) { w = nw; fit(); } }); ro.observe(el); fitted.set(el, ro); }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); else fit();
-  onFontsLoaded(fit, el);
-  requestAnimationFrame(fit);
+  // THE HARDENING PASS — ONE OWNER OF A BOX (the slim card's ResizeObserver loop, Dec 13): o.lay = the box's OWN layout (it caps the box,
+  // calls refit(el), then lays what reads the fitted size — in ONE pass). The fit then keeps NO observer of its own: its own observer and
+  // the box's resized each other inside one delivery (WebKit's "loop completed with undelivered notifications"). The fonts + the first
+  // frame run the whole layout, never the fit alone.
+  const run = o.lay ? () => { if (!el.isConnected) return was ? false : undefined; o.lay(); } : fit;
+  if (!o.lay && typeof ResizeObserver !== 'undefined') { let w = -1; const ro = new ResizeObserver(es => { const nw = Math.round(es[0].contentRect.width); if (nw !== w) { w = nw; fit(); } }); ro.observe(el); fitted.set(el, ro); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); else run();
+  onFontsLoaded(run, el);
+  requestAnimationFrame(run);
   return el;
 }

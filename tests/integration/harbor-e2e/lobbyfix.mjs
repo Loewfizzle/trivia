@@ -433,6 +433,25 @@ G('cardfit', async () => {
 // LV 100 (the widest level line): the name + the level line never past the plate — JAYWALK THE POLISH PASS (the owner, Nov 18): ONE LINE,
 // never split mid-word: shrunk to 12 px, then an ellipsis as the last resort (counted + printed), the plate's real
 // stepped shape never over ANY of the card's hero box, the tier gem never under the plate
+// THE ONE-OWNER GUARD's spy: every ResizeObserver wrapped — per delivery, the sizes of every WATCHED box before + after; a box at or above the
+// delivery's own shallowest entry that changed = the browser's loop (its "undelivered notifications"); `resizers` = observers whose delivery moved any watched box
+const RO_SPY = `(() => { const R = window.ResizeObserver; if (!R || window.__roSpy) return;
+  const s = window.__roSpy = { calls: 0, loops: 0, bad: [], watchers: new Map(), resizers: new Set() };
+  addEventListener('error', e => { if (/ResizeObserver loop/.test(String(e.message || ''))) s.loops++; }, true);
+  const depth = el => { let d = 0; for (let n = el; n; n = n.parentNode) d++; return d; };
+  const size = el => { if (!el.isConnected) return ''; const r = el.getBoundingClientRect(); return Math.round(r.width * 10) / 10 + 'x' + Math.round(r.height * 10) / 10; };
+  const nm = el => String(el.className && el.className.baseVal != null ? el.className.baseVal : el.className || el.tagName).split(' ')[0] || el.tagName;
+  let next = 0;
+  window.ResizeObserver = class extends R {
+    constructor(cb) { const id = ++next; super((es, ob) => { s.calls++;
+      const top = Math.min(...es.map(e => depth(e.target))), before = [...s.watchers.keys()].map(el => [el, size(el)]);
+      try { cb(es, ob); } finally {
+        for (const [el, was] of before) { const now = size(el); if (now === was || !el.isConnected) continue; s.resizers.add(id); if (depth(el) <= top) s.bad.push(nm(el) + ' ' + was + ' > ' + now + ' (depth ' + depth(el) + ' <= ' + top + ')'); }
+      } }); this.__id = id; }
+    observe(el, o) { if (!s.watchers.has(el)) s.watchers.set(el, new Set()); s.watchers.get(el).add(this.__id); return super.observe(el, o); }
+    unobserve(el) { const w = s.watchers.get(el); if (w) { w.delete(this.__id); if (!w.size) s.watchers.delete(el); } return super.unobserve(el); }
+    disconnect() { for (const [el, w] of s.watchers) { w.delete(this.__id); if (!w.size) s.watchers.delete(el); } return super.disconnect(); }
+  }; })()`;
 G('stripfit', async () => {
   const Q = await open({ slot: 'sf390', view: [390, 900], wait: false, city: false }), p = Q.page;
   await p.goto(`${BASE}/tests/integration/plate-preview.html?only=strip&cards=card-gilded`);
@@ -459,6 +478,19 @@ G('stripfit', async () => {
       }
       return { n: document.querySelectorAll('.vl-strip').length, bad: [...new Set(bad)], heroed: Object.keys(M.HERO).length, fits }; })()`);
     ok(r.n >= 60 && !r.bad.length, `THE SLIM-CARD LONG-NAME STANDARD at 390 — "${name}" (NAME_MAX ${max}, LV 100): ${r.n} strips, every name on ONE line inside its plate (${r.fits.filter(f => f.endsWith('CUT')).length} at the minimum with an ellipsis), the plate off every hero (${r.heroed} cards declare one)${r.bad.length ? ` — ${r.bad.slice(0, 10).join(' | ')}` : ''}`);
+  }
+  // THE ONE-OWNER GUARD (THE HARDENING PASS — the inbox's Dec 13 ResizeObserver LOOP on /board): every ResizeObserver on the page spied; a
+  // delivery that resizes a WATCHED box at or above its own entries' depth is exactly what the browser reports as "loop completed with
+  // undelivered notifications" — none may (the old plate step + the name's own fit did, every long name on a hero card). Nothing inside a slim
+  // card but the strip itself is watched for its layout (the smoke glow's text measure only reads the name), and no loop error fires.
+  await p.evaluateOnNewDocument(RO_SPY);
+  for (const glow of ['', 'glow-smoke']) {
+    await p.goto(`${BASE}/tests/integration/plate-preview.html?only=strip&lv=100&name=${long}&cards=${ids}${glow ? `&glow=${glow}` : ''}`);
+    await waitFor(p, 'window.__ready', 'the preview', 15000); await sleep(900);
+    for (const w of [430, 360, 390]) { await p.setViewport({ width: w, height: 900 }); await sleep(400); }   // (the strips resize: every layout runs again)
+    const r = await ev(p, `(() => { const s = window.__roSpy, inner = [...s.watchers.keys()].filter(e => e.isConnected && e.closest('.vl-strip') && !e.matches('.vl-strip') && [...s.watchers.get(e)].some(id => s.resizers.has(id)));
+      return { n: document.querySelectorAll('.vl-strip').length, calls: s.calls, loops: s.loops, bad: s.bad.slice(0, 8), inner: inner.length, innerOf: [...new Set(inner.map(e => e.className.split(' ')[0]))].join(',') }; })()`);
+    ok(r.n >= 60 && r.calls > 0 && !r.loops && !r.bad.length && !r.inner, `THE ONE-OWNER GUARD${glow ? ` (${glow})` : ''}: ${r.n} slim cards at 390 → 430 → 360 → 390, ${r.calls} ResizeObserver deliveries — watched boxes resized at their delivery's depth or above: ${r.bad.length} · loop errors: ${r.loops} · boxes inside a strip watched by a resizing observer: ${r.inner} (only the strip may be${r.innerOf ? `: ${r.innerOf}` : ''})${r.bad.length ? ` — ${r.bad.join(' | ')}` : ''}`);
   }
   if (SHOTS) { await p.goto(`${BASE}/tests/integration/plate-preview.html?only=strip&fx=1&lv=100&name=MAXIMILIANOS&cards=card-gift-dispatcher,card-gift-outoforder,card-gift-notguilty,card-gift-wastelander,card-gift-survivor,card-gift-zadomovinu`); await waitFor(p, 'window.__ready', 'p', 15000); await sleep(1500); await p.screenshot({ path: `${OUT}stripfit-390.png`, fullPage: true }); }
   await Q.ctx.close();

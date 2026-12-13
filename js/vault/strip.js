@@ -13,7 +13,7 @@ import { TIER_NAMES, ITEM } from '../core/items.js';
 import { emblemEl, hasArt } from './emblem-art.js';
 import { applyGlow } from './glows.js';
 import { emblemSvg, prominence, TEST_EMBLEMS } from './emblems.js';
-import { fitName } from '../ui/fit.js';
+import { fitName, refit } from '../ui/fit.js';
 import { isDevCard, isOneOfOne } from '../core/dev-cards.js';
 import { gemEl } from './gems.js';
 import { HERO, ROOM } from './hero.js';
@@ -160,9 +160,10 @@ export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tier
   const dev = !plain && isDevCard(card), one = !plain && isOneOfOne(card);   // (B2: a GIFT card is 1-of-1 too — the gem; the plate's dev line stays the dev cards')
   const nameEl = applyGlow(h('b.vl-name', name), glow);
   if (tier === 'legendary') nameEl.classList.add('vg-still');
-  const plate = h('div.vl-plate',
+  let plate = null;   // (THE HARDENING PASS: the name's fit belongs to the strip's ONE layout — layStrip below)
+  plate = h('div.vl-plate',
     h('span.vl-emb', emb),
-    h('span.vl-who', fitName(nameEl, { min: 12, one: true }), h('small.vl-lv', champ ? [h('span.vl-ch-w', 'CHAMPION'), ` · LV ${lv}${host ? ' · HOST' : ''}`] : [`LV ${lv}`, crowns ? crownMark(crowns) : null, host ? ' · HOST' : null])));   // (THE CROWN COUNT: a past winner's small plain crown)   // (THE POLISH PASS: ONE line — shrunk, then an ellipsis; never split mid-word — ui/fit.js o.one) (THE TWO GIFTS PASS — the owner: "· FRIEND" wasted the plate; the lists have FRIENDS ONLY — gone from every slim card; `friend` still accepted, unused)
+    h('span.vl-who', fitName(nameEl, { min: 12, one: true, lay: () => layStrip(plate) }), h('small.vl-lv', champ ? [h('span.vl-ch-w', 'CHAMPION'), ` · LV ${lv}${host ? ' · HOST' : ''}`] : [`LV ${lv}`, crowns ? crownMark(crowns) : null, host ? ' · HOST' : null])));   // (THE CROWN COUNT: a past winner's small plain crown)   // (THE POLISH PASS: ONE line — shrunk, then an ellipsis; never split mid-word — ui/fit.js o.one) (THE TWO GIFTS PASS — the owner: "· FRIEND" wasted the plate; the lists have FRIENDS ONLY — gone from every slim card; `friend` still accepted, unused)
   const el = h('div.vl-strip', { class: `vl-t-${tier} vl-s-${look.mat}${one ? ' vl-dev1' : ''}${one && !dev ? ' vl-gift' : ''}`, style: plain || undefined, dataset: { card: card || '', tier, emblem: embEl ? '' : embId, lead: mode } },
     h('i.vl-mat', { 'aria-hidden': 'true' }),
     plate,
@@ -174,7 +175,7 @@ export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tier
     h('i.vl-frame', { 'aria-hidden': 'true' }));
   if (champ) champDress(el, { n: crowns });   // (THE CHAMPION LOOK — vault/champ-art.js)
   el.setAttribute('aria-label', `${name}, level ${lv} (${TIER_NAMES[tier] || tier})${champ ? ', weekly champion' : ''}${crowns > 1 || (crowns && !champ) ? `, ${crowns} weekly crown${crowns > 1 ? 's' : ''}` : ''}`);
-  stepPlate(plate);
+  watchStrip(el);
   return el;
 }
 
@@ -190,8 +191,27 @@ export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tier
 // strip's plate keeps off the card's hero (vault/hero.js — its face): the plate's max-width ends before it (the name fits smaller first).
 // The plate says what it did: data-step = n (normal) · r (reverse) · '' (none), data-x2 / data-y1 = the step's corner in plate px.
 // FRIENDS B dropped the step; FIXES R3 brought the NORMAL step back (the owner, Nov 15 11:16 pm — layStep below; the reverse step stays gone).
-let stepRO = null;
+let stepRO = null, stripRO = null;
 const ROWS = el => [el.querySelector('.vl-name, .vl-fc-name'), el.querySelector('.vl-lv, .vl-fc-lv')];
+// THE HARDENING PASS — ONE OWNER OF THE SLIM CARD (the inbox, Dec 13 5:16 pm — the ResizeObserver LOOP): the plate's step used to watch the
+// plate + its two rows, and ui/fit.js watched the name — the step capped the plate (max-width), the name narrowed, the fit shrank it, the
+// plate moved again INSIDE the same delivery (WebKit: "loop completed with undelivered notifications"). Now ONE observer watches the STRIP
+// only — a box nothing inside it can resize (the plate is absolute; the strip's size is its list's) — and lays the whole plate in ONE pass:
+// the cap → the name's fit → the step. Nothing it changes is watched by anyone (harbor `stripfit` — THE ONE-OWNER GUARD). The fonts + the
+// first frame run the same pass (fitName's o.lay), so the FIRST frame is still right (THE INVISIBLE SWAP's stills unchanged).
+function watchStrip(strip) {
+  if (typeof ResizeObserver === 'undefined') return;
+  if (!stripRO) stripRO = new ResizeObserver(es => { for (const e of es) layStrip(e.target.querySelector(':scope > .vl-plate')); });
+  stripRO.observe(strip);
+}
+/** lay one slim card's plate: its cap (a hero / a champion's seal) → the name fitted inside it → the step read from the fitted rows */
+export function layStrip(plate) {
+  if (!plate || !plate.isConnected) return;
+  const room = heroRoom(plate); if (plate.style.maxWidth !== room) plate.style.maxWidth = room;
+  refit(plate.querySelector('.vl-name'));
+  layStep(plate);
+}
+/** the FULL card's plate (vault/full.js): its step re-laid when the plate or a row changes size */
 export function stepPlate(plate) {
   if (typeof ResizeObserver === 'undefined') return;
   if (!stepRO) stepRO = new ResizeObserver(es => { for (const e of es) layStep(e.target.closest('.vl-plate, .vl-fc-plate')); });
@@ -215,9 +235,7 @@ function heroRoom(plate) {
 }
 function layStep(plate) {
   if (!plate || !plate.isConnected) return;
-  // (THE CARD PASS: a STRIP's plate only — a full card's plate has its own cap from vault/layout.js#layFull; writing '' here wiped it, the two
-  //  then fought through the ResizeObserver + Safari ended UNCAPPED: a 12-letter name ran over a gift card's face)
-  if (!plate.classList.contains('vl-fc-plate')) { const room = heroRoom(plate); if (plate.style.maxWidth !== room) plate.style.maxWidth = room; }
+  // (THE CARD PASS: a full card's plate has its own cap from vault/layout.js#layFull; a STRIP's cap is set by layStrip before its name is fitted)
   // FIXES R3 — THE STEPPED PLATE (the owner, Nov 15 11:16 pm: R2 hugged the NAME only — under a short "LV 13" a block of empty glass sat over
   //  the art): the TOP step full width behind the emblem + the NAME; the BOTTOM step cut in to end ONE PADDING (the plate's own right padding)
   //  after the LV line — the art shows through the cut corner. Rounded outer corners + a small inner radius at the step; the plate's own glass

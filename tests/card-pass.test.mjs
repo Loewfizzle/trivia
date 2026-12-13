@@ -85,6 +85,9 @@ test('THE SLIM-CARD LONG-NAME STANDARD: every gift strip keeps its hero far righ
   assert.deepEqual(off, [], 'every gift strip centred 0.75–0.85');
   const strip = read('js/vault/strip.js');
   assert.match(strip, /function heroRoom\(plate\) \{\n  const strip = plate\.parentElement;\n  if \(!strip \|\| !strip\.classList\.contains\('vl-strip'\)\) return '';/, 'the cap on every strip with a hero (not only the gifts)');
-  assert.match(strip, /if \(!plate\.classList\.contains\('vl-fc-plate'\)\) \{ const room = heroRoom\(plate\);/, 'a full card plate keeps its own cap');
+  // (THE HARDENING PASS — ONE OWNER OF THE SLIM CARD: the strip's cap is set by layStrip only — layStep (the full card's too) never writes a max-width)
+  assert.match(strip, /export function layStrip\(plate\) \{\n  if \(!plate \|\| !plate\.isConnected\) return;\n  const room = heroRoom\(plate\); if \(plate\.style\.maxWidth !== room\) plate\.style\.maxWidth = room;\n  refit\(plate\.querySelector\('\.vl-name'\)\);\n  layStep\(plate\);/, 'a strip: the cap → the name\'s fit → the step, in one pass');
+  const lay = strip.slice(strip.indexOf('function layStep('), strip.indexOf('const STEP_MIN'));
+  assert.doesNotMatch(lay, /maxWidth/, 'a full card plate keeps its own cap (layStep never writes one)');
   assert.match(read('tests/integration/harbor-e2e/lobbyfix.mjs'), /G\('stripfit'[\s\S]*?NAME_MAX/, 'the live check reads NAME_MAX');
 });

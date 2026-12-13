@@ -494,10 +494,12 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   - THE LOBBY SONG E2E: `node e2e-lobbysong.mjs "<browser path>"` — real audio in headless Chrome: the host's mood song carries on
     into the lobby (same track, position continuous, the queue seeded with it), a joiner crossfades into it at the room's place, a
     joiner already on it doesn't restart, CLASSIC falls back to the room's own queue.
-  - HUSH WORDS E2E: `node e2e-hush.mjs "<browser path>" ./shots-hush` (env `SHOTS=0`; run rules.test.mjs first) — a hush
-    word on the host's card, JOIN by typing and by invite, LOCK THE DOOR (a new phone refused, a refresh and a dropped phone keep
-    their seats), unlock, an old random-code room + its invite link, closing rests the word, picking with every other word
-    resting / every word resting, the guessing guard; the card + JOIN panel at 390×844, 430×932, 412×915, 1440×900.
+  - HUSH WORDS E2E: `node e2e-hush.mjs "<browser path>" ./shots-hush` (env `SHOTS=0`; run rules.test.mjs first) — REWRITTEN for
+    TODAY's join (THE HARDENING PASS, Dec 13 — it drove the retired City 1.0 lobby): the hush word on the HOST CARD + SHARE INVITE + GUESTS →
+    INVITE, a stranger reads NOTHING of the room, JOIN by typing (the SERVER's grant → seated) and by the invite link, GUESTS → LOCK THE DOOR (a
+    new phone refused by the server — no grant, no seat; a refresh and a dropped phone keep their seats), unlock, KICKED (the server refuses
+    the shown-out phone), an old random-code room, closing rests the word, picking with every other word resting / every word resting, both
+    guards (the phone's five misses + the server's miss budget — the suite gives the address's `rl/rj*` window back at its end); 24 checks, ~65 s.
   - **Look reviews:** `node shots.mjs "<browser>" --scenes night,day,ramp,catch,dawn,first,join,halloween,christmas,valentine,rejoin,sun,rain
     --sizes quick|phones|desktop|pass|wide|ipad|sideways|desk-pass|all|390x844,… --place gr|ny|none --crop dock,corner,sign,win-<id>|x,y,w,h --qs "…" --guest --out ./shots-review`
     (DESKTOP, Nov 2: `--sizes pass` = 390 / 402 / 430 + 1440×900 — EVERY pass's look review; `desk-pass` = the desktop pass + FR6's set (1440×900,
@@ -966,7 +968,10 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 - **THE PAGES LOAD:** `tests/parse-all.test.mjs` parses every shipped `js/` `api/` `sw.js` file in ONE child (`vm.SourceTextModule` — 0.3 s) and
   `tests/integration/kit/page-loads.mjs` (run FIRST by `e2e-smoke.mjs`, `PAGES=0` skips; alone: `node kit/page-loads.mjs "<chrome>"`) loads the
   app, /admin, /board, /lab, /daychart in Chromium + WebKit (WebKit where `~/wk` is installed — the cloud says "Chromium only") and fails on a
-  page error or a page left on its placeholder. Both were red on CITY E's `admin.js`.
+  page error or a page left on its placeholder. Both were red on CITY E's `admin.js`. THE HARDENING PASS: + the ResizeObserver LOOP notice,
+  counted IN the page (an init script — neither engine's page-error hook sees it reliably); `--only "/board?g=xp&p=all&labmarks=all"` (a path's
+  own query kept) · `--repeat 50` · `--burn 12` (busy CPUs beside it) · `--settle 2500` · `--engine webkit|chromium` (Git Bash: `MSYS_NO_PATHCONV=1`,
+  or `/board` becomes a Windows path).
 - **THE `windows` TIER:** the cloud drew the city at 1.5× (its slow runner stalled in the first moments → THE ONE-STALL RULE stepped the tier);
   the stall step now runs only for a person's phone — never under automation unless `&stallstep=1` (like its memory's `&tiermem=1`). Real visits
   unchanged.

@@ -31,6 +31,10 @@ export const PAGES = [
   ['/sideways-play', "!!document.querySelector('#app .sw-stage') || !!document.querySelector('#app .sw-nogl')"],
 ];
 const READY_MS = 25000;
+// THE HARDENING PASS — the slim card's ResizeObserver LOOP: the browser reports it as a window error EVENT that neither puppeteer's nor
+// Playwright's page-error hook always sees (the old code: 20 of 20 "clean" in both). Counted in the page itself, from before its first script.
+const RO_LOOPS = `addEventListener('error', e => { if (/ResizeObserver loop/.test(String(e && e.message || ''))) window.__roLoops = (window.__roLoops || 0) + 1; }, true);`;
+const SETTLE = { ms: 400 };   // (`--settle ms` — the CLI's longer look after the page is up: a /board whose slim cards lay out late)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function poll(evalFn, js, ms) {
@@ -40,15 +44,18 @@ async function poll(evalFn, js, ms) {
 }
 
 /** one engine: `open()` → { page, close } with page.on('pageerror') wired; returns [{ engine, path, ok, why }] */
-async function run(engine, open, base) {
+async function run(engine, open, base, pages = PAGES) {
   const out = [];
-  for (const [path, ready] of PAGES) {
+  for (const [path, ready] of pages) {
     const errs = [];
-    const { page, close } = await open(e => errs.push(String(e && e.message || e)));
+    const { page, close, init } = await open(e => errs.push(String(e && e.message || e)));
     try {
+      if (init) await init(RO_LOOPS);
       await page.goto(guardUrl(`${base}${path}${path.includes('?') ? '&' : '?'}emu`, 'page-loads'), { waitUntil: 'load', timeout: 30000 });
       const ran = await poll(js => page.evaluate(js), ready, READY_MS);
-      await sleep(400);   // (a late module error after the first paint)
+      await sleep(SETTLE.ms);   // (a late module error after the first paint)
+      const loops = await page.evaluate('window.__roLoops || 0').catch(() => 0);
+      if (loops) errs.push(`ResizeObserver loop completed with undelivered notifications × ${loops}`);
       const ok = ran && !errs.length;
       out.push({ engine, path, ok, why: ok ? '' : [!ran ? 'its script never ran (still the placeholder)' : '', ...errs].filter(Boolean).join(' · ') });
     } catch (e) {
@@ -59,18 +66,18 @@ async function run(engine, open, base) {
 }
 
 /** Chromium through puppeteer's browser (the smoke test's own) */
-export async function chromiumPages(browser, base) {
+export async function chromiumPages(browser, base, pages = PAGES) {
   return run('chromium', async onErr => {
     const ctx = await browser.createBrowserContext();
     const page = await ctx.newPage();
     page.on('pageerror', onErr);
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-    return { page, close: () => ctx.close() };
-  }, base);
+    return { page, close: () => ctx.close(), init: js => page.evaluateOnNewDocument(js) };
+  }, base, pages);
 }
 
 /** WebKit through Playwright (~/wk) when installed — null when it isn't (the cloud) */
-export async function webkitPages(base) {
+export async function webkitPages(base, pages = PAGES) {
   const at = process.env.WK_PLAYWRIGHT || join(homedir(), 'wk', 'node_modules', 'playwright', 'index.mjs');
   if (!existsSync(at)) return null;
   const { webkit } = await import(pathToFileURL(at).href);
@@ -80,8 +87,8 @@ export async function webkitPages(base) {
       const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
       const page = await ctx.newPage();
       page.on('pageerror', onErr);
-      return { page, close: () => ctx.close() };
-    }, base);
+      return { page, close: () => ctx.close(), init: js => page.addInitScript({ content: js }) };
+    }, base, pages);
   } finally { await browser.close(); }
 }
 
@@ -89,9 +96,28 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const argv = process.argv.slice(2);
   const i = argv.indexOf('--base');
   const base = i < 0 ? (process.env.E2E_BASE || 'http://localhost:5173') : argv[i + 1];
-  const { default: puppeteer } = await import('./puppeteer.mjs');
-  const browser = await puppeteer.launch({ executablePath: argv[0], headless: true, args: ['--mute-audio'] });
-  const rows = [...await chromiumPages(browser, base).finally(() => browser.close()), ...(await webkitPages(base) || [])];
-  for (const r of rows) console.log(r.ok ? 'OK  ' : 'FAIL', `${r.engine} ${r.path}${r.why ? ' — ' + r.why : ''}`);
+  // (THE HARDENING PASS — the slim card's ResizeObserver loop, proven gone: `--only /board` (paths, comma-separated; a query kept) · `--settle ms` · `--repeat 50` · `--burn 12`
+  //  = that many busy-loop processes beside the run (THE LOAD the loop showed under) · `--engine webkit|chromium` = one engine only)
+  const arg = k => { const j = argv.indexOf(k); return j < 0 ? null : argv[j + 1]; };
+  const only = arg('--only'), repeat = Math.max(1, Number(arg('--repeat') || 1)), burn = Number(arg('--burn') || 0), engine = arg('--engine');
+  // (a path may carry its own query — `/board?g=xp&p=all` = THE BOARD opened on XP: its slim cards; the page's own ready check)
+  const pages = only ? only.split(',').map(o => { const hit = PAGES.find(([p]) => p === o.split('?')[0]); return hit ? [o, hit[1]] : null; }).filter(Boolean) : PAGES;
+  if (arg('--settle')) SETTLE.ms = Number(arg('--settle'));
+  const { spawn } = await import('node:child_process');
+  const burners = Array.from({ length: burn }, () => spawn(process.execPath, ['-e', 'for(;;){}'], { stdio: 'ignore' }));
+  const rows = [];
+  try {
+    for (let k = 0; k < repeat; k++) {
+      if (engine !== 'webkit') {
+        const { default: puppeteer } = await import('./puppeteer.mjs');
+        const browser = await puppeteer.launch({ executablePath: argv[0], headless: true, args: ['--mute-audio'] });
+        rows.push(...await chromiumPages(browser, base, pages).finally(() => browser.close()));
+      }
+      if (engine !== 'chromium') rows.push(...(await webkitPages(base, pages) || []));
+    }
+  } finally { for (const b of burners) b.kill(); }
+  for (const r of rows) if (!r.ok || repeat === 1) console.log(r.ok ? 'OK  ' : 'FAIL', `${r.engine} ${r.path}${r.why ? ' — ' + r.why : ''}`);
+  const by = {}; for (const r of rows) { const b = by[`${r.engine} ${r.path}`] ||= [0, 0]; b[r.ok ? 0 : 1]++; }
+  if (repeat > 1) for (const [k, [g, b]] of Object.entries(by)) console.log(`${b ? 'FAIL' : 'OK  '} ${k}: ${g} clean / ${g + b} loads${burn ? ` (${burn} CPU burners beside it)` : ''}`);
   process.exitCode = rows.every(r => r.ok) ? 0 : 1;
 }
