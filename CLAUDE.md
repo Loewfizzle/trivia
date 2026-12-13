@@ -78,7 +78,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
   over it (GRIDLOCK's 3D board failed its play-test) → docs/match-kit.md (moved).
 - **Look previews without Firebase:** `tests/integration/<id>-preview.html` mounts the REAL view through an import map that swaps
   `js/firebase.js` for `tests/integration/fake-firebase.js`; the title's = `tests/integration/title-preview.html` (`shots.mjs --preview`).
-- **Profiles are polish too:** joining + playing work with `/api` down (no tags, results queue) → docs/profiles.md (moved).
+- **Profiles are polish too:** playing works with `/api` down (no tags, results queue); JOINING a room asks the server since THE LOCKDOWN PASS (below) → docs/profiles.md (moved).
 - **Design rules that may conflict:** check feasibility with the real numbers + ask the owner which rule wins BEFORE building.
 
 ## Standing rules by area — one line each (the full text: the doc named)
@@ -136,7 +136,8 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - THE BOARD shows REAL USERNAMES (never a pid / key / tag digits), listed from the 3rd COUNTED PLAY → docs/profiles.md (moved Dec 9).
 - THE REAL PLAYER COUNT: anything the server PAYS BY A COUNT takes it from what it can verify (`api/report.js`); A SEAT IS NOT A PLAY (`PROOF_TREES`).
 - Anti-cheat never depends on the code being secret: the server checks + replays every result; secrets only in Vercel's env.
-- THE PROOF TREE (`jw` + `hr` + `ff`, ONE shared copy — `core/proof.js`): never trusts what the HOST writes → docs/match-kit.md (moved Dec 9).
+- THE PROOF TREE (`jw` + `hr` + `ff`, ONE shared copy — `core/proof.js`): never trusts what the HOST writes → docs/match-kit.md (moved Dec 9). THE CHUNK CLOCK (THE LOCKDOWN PASS): every chunk rule bounds its index by its own clock — a new proof game's rule copies it.
+- ROOMS ARE THEIR SEATS' (THE LOCKDOWN PASS, Dec 12): a room is read only by its seats / host / a SERVER GRANT (`rooms/{CODE}/grant/{uid}` — `/api/profile roomJoin`, the word's attempt budget); a host self-claim only from a seat ≥ 2 min old or taken before the game's start; the PAID count = distinct real profiles (`report-pure.js#countReal`) → docs/data-model.md.
 - THE FIX PASS (Nov 22): THE ROOM LIST IS CLOSED (`rooms/.read` false) · THE ERROR BOUNDARY (`ui/game-broke.js`) · the server's housekeeping claims its window (`api/_lib/due.js`) → docs/data-model.md (moved Nov 25).
 - HOST TRUST: a host-graded result is checked against the players' OWN data; A LIVE PROVEN RUN IS NEVER TAKEN AWAY BY THE HOST → docs/match-kit.md (moved Dec 9).
 - ITEM NAMES ONLY TO OWNERS · THE ADD-ME LINK (a server-made `flink/` code) + STATS · THE OWNER'S NAME TAG (`ui/owner-tag.js` — OWNER-ONLY lists, never a public screen) → docs/profiles.md (moved Nov 25).
@@ -218,6 +219,7 @@ rooms/{CODE}/       ← CODE = the HUSH WORD (a common 4-letter word; docs/conte
   players/{uid}:  { name, color, avatar, joinedAt, pid?, ln?, dy? }    ← written by that player only
   presence/{uid}: { online, lastSeen, v: 2, c: { connId } } ← ONE CHILD PER CONNECTION: online = any c child left
   kicked/{uid}:   true                                       ← host only
+  grant/{uid}:    at                                         ← SERVER only (THE LOCKDOWN PASS — the join); the room is its seats' to read
   game:      host-only; per-game shape; totals are always DERIVED from results (never stored) so a replayed step can't double-score
   night/{matchId}:   { g, p: { uid: 3|2|1|0 }, n: { uid: name }, b?: { uid: bonus }, at }  ← host; game-night scoreboard
   <game nodes>/{matchId}/…/{uid}                              ← a player's own data for the current step, phase-gated by the rules
@@ -253,7 +255,7 @@ Rules of thumb: a player writes only under their own uid; anything secret lives 
   `--font-ui` (Chakra Petch), `--font-mono`, `--font-num` (use for all numbers). `body[data-theme=<id>]` re-maps the accents in a game.
 - **THE SHELL — ONE builder each, a screen never keeps its own copy (`tests/shell.test.mjs`):** THE NEON TUBE = every button (`tubeButton()`,
   ONE pink MAIN a screen — EXCEPT an end screen's BAR: its game's ACCENT, END-SCREEN STANDARD A, `ui/final.js`) · THE SHEET = every pop-up (`ui/sheet.js#openSheet`, the ONE Esc in `ui/layers.js`) · THE ROW (`row()` + `ICONS`) ·
-  THE MESSAGE (`toast()`). Gold is a vault / card accent only — never a button.
+  THE MESSAGE (`toast()`). Gold is a vault / card accent only — never a button. MARKUP ONLY THROUGH `[HTML]` (THE LOCKDOWN PASS): `h(sel, { [HTML]: svg })` (`Symbol.for('ns.html')`) — a plain `html` / string `on…` key is ignored; /admin + /lab carry a CSP.
 - **NO PILLS, EVER (the owner, Nov 14):** no rounded-capsule shape anywhere NEW — labels, chips, badges, frames, footers; the ones that still
   exist are listed, not fixed (docs/games/passes/skins-2a.md "THE OTHER PILLS") → docs/title.md "THE SHELL".
 - **THE CORNER BUTTONS ARE SPLIT ON EVERY SCREEN:** ☰ TOP-LEFT, music TOP-RIGHT, 36 pt with a 44 pt tap area; every header makes room with
@@ -283,4 +285,4 @@ the rules file + its cases → the E2E → three sizes, three refine passes.
 
 ## Firebase setup notes
 - Production setup (the console, the rules publish, the Vercel env vars — `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_DATABASE_URL`, `ADMIN_PIDS`, `KEY_PEPPER`,
-  `DAILY_SECRET`, `BACKUP_TOKEN`, the three `VAPID_*` — the authorized domains, the web config): docs/profiles.md "Setup (production)".
+  `DAILY_SECRET`, `BACKUP_TOKEN`, the three `VAPID_*`; `RESET_ARMED` stays UNSET (THE RESET refused) — the authorized domains, the web config): docs/profiles.md "Setup (production)".

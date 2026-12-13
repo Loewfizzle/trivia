@@ -299,6 +299,8 @@ for the stack) with Clear / Clear all; entries quiet for 30 days are pruned.
    service account's private key — so ROTATING THE SERVICE ACCOUNT without first setting `KEY_PEPPER` to the CURRENT derived value
    invalidates every key hash, board id and daily seed at once (every player's key stops working). Before any rotation: set `KEY_PEPPER`.
 3. Redeploy. 4. Re-publish `database.rules.json` in the Firebase console.
+   **`RESET_ARMED` (THE LOCKDOWN PASS, Dec 12): leave it UNSET.** THE RESET is cancelled (the owner, Nov 21); `/api/admin progressReset` with `confirm`
+   refuses (`reset_disarmed`) unless the deployment sets `RESET_ARMED=1` — a stolen admin token can never wipe progress or rotate the backups out.
 
 ## Local + tests
 - `npm install` at the repo root (firebase-admin, for `/api` only). `node scripts/serve.mjs --emu` serves `/api/*` against the
@@ -819,3 +821,21 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 
 - THE BOARD shows REAL USERNAMES (a rude one → its HOUSE NICKNAME, `api/_lib/lb.js#publicName`) — never a pid / key / tag digits; listed from
   the 3rd COUNTED PLAY (`core/progress.js#countedPlays` — a room match, a counted daily finish, or a SOLO run THE SERVER VERIFIED: the row's `sv`, `core/proof.js#VERIFIED_SOLO` = JAYWALK + HIGH RISE; a host-graded / refused solo run never); a public row = `api/board.js#ROW_KEYS`.
+
+## THE LOCKDOWN PASS (Dec 12–13 2026 — docs/harbor/passes/lockdown.md; THE SERVER REVIEW: Downloads\NEON\reviews\review-dec12.md)
+- **JOINING ASKS THE SERVER (A2):** `/api/profile { action: 'roomJoin', code }` (`api/_lib/room-join.js` + its pure half `room-join-pure.js` —
+  no new function, no profile needed): the word checked, then the room's GRANT `rooms/{CODE}/grant/{uid}` written (server-only). Answers
+  `{ ok: true, status, locked, seated, n }` or `{ ok: false, code: no_room | kicked | locked | full | slow_down }`. THE ATTEMPT BUDGET: a MISS
+  costs from the caller's ADDRESS (20 / 10 min — the peppered hash, never the raw address) and its uid (10 / 10 min); every call 60 / 10 min a
+  uid. 798 words then take an address ~6.6 hours. The phone (`room.js#askGrant`) calls it before every join and once when a resume's read is
+  refused; /api out of reach → the old direct read (works on the rules before the publish; refused on the new ones — the phone says so).
+- **THE PAID COUNT = REAL PROFILES (A3):** `api/_lib/report-pure.js#countReal` — the distinct profiles among the real names; a seat with no
+  profile is never counted, one profile on several devices once. The dealer's the same (`holdem-store.js` — under 2 profiles dealt in = nothing paid).
+- **THE REPORT READS SMALL FIRST (A4):** `processReport` reads the night record, the game's id + match id, the caller's own seat / participant
+  leaf / proof GO; a caller the match does not name is refused (403 `not_in_match`) before the big read; every room path once a call
+  (`readMemo`); a refusal after a read over 32 KB is remembered a minute (`refusedRead` — memory + `rl/rr_{hash}`).
+- **B13:** the player page (`api/_lib/player.js#sinceMonth`) gives anyone but the owner the sign-up MONTH only (the 15th, noon UTC — MEMBER
+  SINCE prints the same month); MEMBER Nº stays. Real room-mates (A2) still read the stored `profiles/{pid}/at`.
+- **B15:** `core/room-logic.js#sanitizeName` cuts by WHOLE characters (`cutWhole` — graphemes, else code points) inside the rules' UTF-16
+  budget and drops lone surrogates (`wellFormed`); `ensureProfile` gives a fresh uid link back when the tag / profile write fails; a device
+  bricked before the pass (its uid linked, no profile) is repaired by its next sign-in.

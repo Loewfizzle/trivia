@@ -565,3 +565,22 @@ h/{seat}/{n} · e/{seat}          ← that seat's hash after n × 10 ticks · it
 ```
 Read: any signed-in phone that knows the id (never listed). Removed: by the host only (before the start, after an end, or 40 min after the
 stamp). Writes stop 40 min after the stamp. LIVE in `api/_lib/backup-pure.js` (never in the backup). Nothing durable is built on it yet (P1).
+
+## THE LOCKDOWN PASS (Dec 12–13 2026 — docs/harbor/passes/lockdown.md) — the rules' new shape
+- **`rooms/{CODE}` is its seats' to read:** `.read` = a seat (`players/{auth.uid}`), the room's GRANT (`grant/{auth.uid}`) or its host. A
+  stranger reads nothing — not the status, not a word with no room (free vs taken is never told). `players/{uid}` is also readable by a
+  device of the SAME profile (`seat.js#seatConflict`). The room LIST stays closed (`rooms/.read` false).
+- **`rooms/{CODE}/grant/{uid}`: at** — SERVER only (`api/_lib/room-join.js`); a NEW seat (`players/{uid}` created) needs it, or the room's host.
+- **A host SELF-claim** (`meta/hostId` = own uid): only from a seat ≥ 2 min old (`joinedAt`) or taken before the current game's start
+  (`meta/go/at`); a hand-off (MAKE HOST, the heir) is unchanged. The phone asks the same (`core/room-logic.js#claimSeasoned`).
+- **`meta/createdAt` never changes** — a claim is a look + a create-only write (`room.js#claimMeta`; a phone can't read a room it isn't in, so no transaction).
+- **`profiles/{pid}`** — the owner, or a REAL room-mate: both seated in `rooms/{seats/{pid}/code}` (the reader's `players/{auth.uid}`, the
+  owner's own seat carrying the pid) — never the self-declared `seats/` row alone.
+- **`game`:** `id` + `phase` = a short string `^[a-z0-9-]{1,16}$`; every other key ≤ 8 levels, a string leaf ≤ 4,000 chars.
+  **`meta/settings/{game}`** = a known game id (or `chat` / `solo` — a NEW GAME adds its id to the rule: `tests/lockdown.test.mjs`).
+  **`meta/lm`** — every leaf bounded (`songs` / `sd` / `bag.left` ≤ 200 each, an id ≤ 64).
+- **THE CHUNK CLOCK** on every proof chunk (`rooms/{CODE}/{jw,hr,ff,sw}/…/c/$i` + `dly/{highrise,freefall,sideways,jaywalk,glow}/…/c/$i`):
+  an index of 2+ digits only once its GO is old enough for it at the game's rate (7 a second; JAYWALK 9; GLOW 10 — the judges'
+  CHUNKS_PER_SEC, `core/proof.js#chunkCeiling`), by its leading digit and length. RTDB rules can't compute "the previous index" (no
+  arithmetic on a key, no child count), so this bounds the burst instead: ~2× the judge's own ceiling at any moment.
+- **`lo/{match}`** — SHUT (`.read` + `.write` false) until LIGHTS OUT's go-live; the lab's block: `tests/fixtures/lo-lab-rules.json` (docs/lightsout.md).

@@ -3025,6 +3025,8 @@ test('THE LOCKDOWN PASS — A4: game, meta/settings + meta/lm are bounded (THE S
   const lm = { m: 'lm1', t0: now(), songs: ['song-a'], sd: [180000], bag: { mood: 'night', left: ['song-b'] } };
   await assertSucceeds(set(ref(db('host'), `${R}/meta/lm`), lm));
   await assertFails(set(ref(db('host'), `${R}/meta/lm`), { ...lm, songs: ['x'.repeat(1_000_000)] }), 'a 1 MB song id');
+  await assertFails(set(ref(db('host'), `${R}/meta/lm/songs`), 'x'.repeat(1_000_000)), 'a 1 MB string AT songs (the review\'s b2-blob)');
+  await assertFails(set(ref(db('host'), `${R}/meta/lm/sd`), 5), 'sd is a list');
   await assertFails(set(ref(db('host'), `${R}/meta/lm`), { ...lm, junk: 1 }), 'nothing else in lm');
   await assertFails(set(ref(db('host'), `${R}/meta/lm`), { ...lm, bag: { mood: 'night', left: ['a'], extra: 'x' } }), 'nothing else in the bag');
 });

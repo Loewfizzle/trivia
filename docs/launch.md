@@ -169,6 +169,7 @@ on Blaze a flood of downloads or storage is a bill of a few dollars, not a dark 
 App Check is NOT taken. The code half is built anyway (THE LOCKDOWN PASS — `docs/harbor/passes/lockdown.md`): `/api/report` reads the
 small leaves first and refuses a caller who is not in the match before it reads the rest, remembers a refused full read for a minute; a
 proof chunk must be the NEXT index; `game`, `meta/settings`, `meta/lm` are bounded; `lo/` (LIGHTS OUT) is shut until its go-live.
+**`RESET_ARMED`** (THE LOCKDOWN PASS): leave it UNSET on Vercel — THE RESET refuses without it (docs/profiles.md "Setup (production)").
 **The owner's steps:** Firebase console → the project → Upgrade → Blaze → link a billing account → Google Cloud console → Billing →
 Budgets & alerts → a budget (e.g. $10 a month) with e-mail alerts at 50 / 90 / 100 %. A Vercel Firewall rate-limit rule per address (B18's
 second half) is a setting worth adding beside Attack Challenge Mode.
