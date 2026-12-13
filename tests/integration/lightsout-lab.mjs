@@ -22,6 +22,7 @@
 //              tap, THE CRASH / THE BLACKOUT / THE OVERLORD's bar / LIGHTS ON, the end card (the awards, replay = live, a lab run never counts)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
+import { labRules, repoRules, loadRules } from './kit/lo-lab-rules.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { NET, CARDS, RARE_NAMES } from '../../js/games/lightsout/tuning.js';
@@ -35,6 +36,9 @@ if (OUT) mkdirSync(OUT, { recursive: true });
 // (P6: the real GPU, as the models lab's check launches it — without these flags headless Chromium draws WebGL in SOFTWARE: the 3D view
 //  works, but a 3× canvas can not hold 60 fps there whatever is in it — an empty scene read 48)
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--autoplay-policy=no-user-gesture-required', '--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
+// (THE LOCKDOWN PASS — A5: lo/ is SHUT in database.rules.json; the lab runs on its own lo/ block, loaded into the emulator for this run
+//  and the repo's rules put back at the end)
+await loadRules('demo-arcade-default-rtdb', labRules());
 const fails = [];
 let checks = 0;
 const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (!c) fails.push(what); };
@@ -992,5 +996,6 @@ if (want('p7')) {
 }
 
 await b.close();
+await loadRules('demo-arcade-default-rtdb', repoRules());
 console.log(`\n${checks - fails.length} / ${checks} checks passed${fails.length ? `\nFAILED:\n  ${fails.join('\n  ')}` : ' — ALL GREEN'}`);
 process.exit(fails.length ? 1 : 0);

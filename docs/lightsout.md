@@ -6,6 +6,12 @@ tried": STOP the look work, a FEEL pass first): P1 network spike ✓ · P2 NET F
 balance ✓ · P6 look: the world ✓ · **P7 FEEL ✓** · P8 look: characters + effects · P9 title + end screen + sound · P10 go-live · P11
 fresh-eyes review · P12 fixes. *(If the game still doesn't grab the owner after P7, the game itself is rethought before more passes.)*
 
+**lo/ IS SHUT UNTIL THE GO-LIVE (THE LOCKDOWN PASS, Dec 12 — THE SERVER REVIEW's A5):** the published `database.rules.json` refuses every
+read + write of `lo/` (an open, never-swept bucket otherwise), and `/api/report { lo }` answers `no_match` off the emulators. THE LAB runs on
+the EMULATORS on its own block: `tests/fixtures/lo-lab-rules.json`, loaded by `tests/integration/kit/lo-lab-rules.mjs` (`lightsout-lab.mjs`
+loads it for its run and puts the repo's rules back; `rules.test.mjs`'s `loTest`). P10 (THE GO-LIVE) brings the block back with a
+server-made match id, slots bounded by the clock and a sweep.
+
 **WHERE IT STANDS (P7, Dec 3 2026 — FEEL):** the trooper goes exactly where the thumb says, the moment it moves. **THE STICK** is floating,
 small, a 30 pt throw, and follows the thumb (a reversal is a flick). **THE MOVE IS FULL-ANALOG** — 64 directions × 3 speeds in the same
 ONE byte a tick (the chunk, the database's rules and the download are P1's: nothing to re-publish) — and the byte is **THE THUMB'S

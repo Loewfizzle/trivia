@@ -161,6 +161,18 @@ THE RESEED.
 10. **Check:** the site loads (nothing on it reads from GitHub); `/board` + the city as usual; the next morning's dailies play; GitHub →
     Settings → Billing → Actions minutes after the first week (the estimate is below).
 
+## THE DATABASE'S PLAN — BLAZE + A BUDGET ALERT (the owner, Dec 12 2026 — THE LOCKDOWN PASS)
+
+**Decided:** the owner moves the Firebase project to **Blaze** (pay as you go) **with a budget alert** himself — planned **Dec 13**.
+It is the close for the class "one script turns the free database off for the month" (THE SERVER REVIEW Dec 12: A4 + B18; Nov 22's S3):
+on Blaze a flood of downloads or storage is a bill of a few dollars, not a dark month, and the 100-connection cap of the free plan is gone.
+App Check is NOT taken. The code half is built anyway (THE LOCKDOWN PASS — `docs/harbor/passes/lockdown.md`): `/api/report` reads the
+small leaves first and refuses a caller who is not in the match before it reads the rest, remembers a refused full read for a minute; a
+proof chunk must be the NEXT index; `game`, `meta/settings`, `meta/lm` are bounded; `lo/` (LIGHTS OUT) is shut until its go-live.
+**The owner's steps:** Firebase console → the project → Upgrade → Blaze → link a billing account → Google Cloud console → Billing →
+Budgets & alerts → a budget (e.g. $10 a month) with e-mail alerts at 50 / 90 / 100 %. A Vercel Firewall rate-limit rule per address (B18's
+second half) is a setting worth adding beside Attack Challenge Mode.
+
 ## THE REPO's GROWTH RULE (D4 — from FR7 FIXES B)
 
 **Measured Nov 12:** GitHub says the repo is **573,690 KB (~560 MiB)**; the local clone after `git gc` packs to **549 MiB**. What it is made of

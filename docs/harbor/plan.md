@@ -6859,3 +6859,12 @@ The inbox entries Dec 10 10:55 am (FIRST: MAKE SURE THE SMOKE FIX IS LIVE — Ve
 - The new tall tower's word-window WORDS: decided by the owner BEFORE APRIL (2027) — until then it shows the same window-word source as
   `wordV`.
 - THE DRESS REHEARSAL = the existing preview links (&force=implosion, &build=<stage>[&buildk=]) on the new slot.
+
+## OWNER'S NOTES — DEC 12 2026 (THE LOCKDOWN PASS — the prompt's Step 0, after THE SERVER REVIEW: Downloads\NEON\reviews\review-dec12.md)
+- **THE DATABASE PLAN = BLAZE + A BUDGET ALERT** — the owner switches Firebase to the pay-as-you-go plan himself (planned Dec 13). That is
+  the close for the whole "the database off for the month" class (review-dec12 A4 + B18, Nov 22's S3): a flood becomes a small bill and
+  the 100-connection cap lifts. App Check is not taken. The code half of A4 (the report's small reads first, the chunk order, the size
+  limits) is built anyway (THE LOCKDOWN PASS).
+- **NO AUTO-LOCK** of a room when its first game starts: joining through the server + member-only reads close A2; a late friend still
+  joins a running room by its word.
+- **PRISM SCORE RUSH solo KEEPS ITS BOARD** (B1): the fix is "the server times the run" — the NEXT city pass, not THE LOCKDOWN PASS.

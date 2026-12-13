@@ -478,6 +478,9 @@ export const forgetReportBudget = () => reportBudget.forget();
  * (LIGHTSOUT_COUNTS is off: the lab shows it; nothing reaches THE BOARD). Only a seat of that match (or its host) is answered.
  */
 export async function lightsoutReplay(uid, match) {
+  // (THE LOCKDOWN PASS — A5: LIGHTS OUT is not a game yet; its lo/ node is SHUT in the published rules and its lab runs on the emulators
+  //  only — off them this branch answers no_match before it reads anything)
+  if (!emulated()) return { ok: false, code: 'no_match' };
   const m = loMatchId(match);
   if (!m) return { ok: false, code: 'no_match' };
   const tree = await val(`lo/${m}`);
