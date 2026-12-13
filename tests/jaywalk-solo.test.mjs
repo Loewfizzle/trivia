@@ -282,7 +282,7 @@ test('HOW TO PLAY + YOUR TABLE: the rules IN ui/help.js since THE GO-LIVE PASS (
   assert.doesNotMatch(goal + all, /night harbor/, 'true by DAY too (the go-live review)'); assert.match(goal, /One life\. In a match, the farthest wins\./);
   assert.equal((blk.match(/svg\('/g) || []).length, 11, 'one small drawing a line (picture-led)');
   assert.match(help, /const TAB = \{ jaywalk: 'JW',/);
-  assert.match(help, /\? h\('ul\.help-list\.help-pics', items\.map\(\(t, i\) => h\('li', h\('span\.help-pic', \{ html: r\.pics\[s\]\[i\] \}\), h\('span', t\)\)\)\)/, 'the shared help draws one picture a line');
+  assert.match(help, /\? h\('ul\.help-list\.help-pics', items\.map\(\(t, i\) => h\('li', h\('span\.help-pic', \{ \[HTML\]: r\.pics\[s\]\[i\] \}\), h\('span', t\)\)\)\)/, 'the shared help draws one picture a line');
   assert.match(read('css/components.css'), /\.help-pics li \{/, 'its CSS in the boot stylesheet — the help opens before the cartridge loads');
   assert.doesNotMatch(read('css/jaywalk.css'), /jw-help/, 'the cartridge\'s copy is gone');
   assert.throws(() => read('js/games/jaywalk/help.js'), 'js/games/jaywalk/help.js is deleted');
