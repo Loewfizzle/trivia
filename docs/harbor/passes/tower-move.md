@@ -92,5 +92,45 @@ The title's real rects, measured in Chromium with the iPhone's safe areas (62 / 
 - `tests/harbor.test.mjs`: the signs keep off the slot (now TOWER_ID). THE GOLDEN TABLE re-written for the `tower` planner ON PURPOSE
   (44 months — its designs changed; every other planner identical).
 
-## THE LOOK REVIEW
-(below)
+## THE LOOK REVIEW (shots.mjs --safe --sizes pass, night + day, full + the new `--crop tower`; Downloads\NEON\tower-move\shots\)
+- **r1** (the first new design + THE TWIN): THE BEACON reads as the tallest at 390 / 402 / 430, its spire beside the line, "JOY" on wordV
+  AND the new tower. Found: the red beacon floated ~8 pt above the visible spire (the needle too thin to see, its neon stopping at 80 %).
+  → **REFINE 1:** a new design's spire / dome needle is neon-lit to its tip + 2.6× thicker by day.
+- **r2** (every stage — standing, the implosion mid-drop, rubble, cleanup, rising 0.2 / 0.5 / 0.9, topping, finishing, opening, finished):
+  all on the new slot. Found: (a) at the rise's start the crane hid behind the near band + the roof billboard (the far left stands high
+  in front); (b) the city's baked NEAR band started at the tagline limit (limitY − 6) — everything of a new tower above it was CUT OFF (by
+  day its top missing, by night only the neon outline there); (c) THE ZIGGURAT's steps were all under the neon's MIN_STEP — its contour
+  merged into two lines straight up the shaft.
+  → **REFINE 2:** (a) the crane's tower always climbs ≥ 8 pt-units clear of the roofs in front (tower.js#geo.front); (b) the NEAR band + its
+  lit windows start over the slot's tip when it stands above the limit (scene.js — today's EMPIRE never does: today's bands + memory
+  unchanged); (c) THE ZIGGURAT re-proportioned to four bold steps, THE BEACON's + THE MOORING's small steps raised — every step ≥ MIN_STEP
+  (tested).
+- **r3 / r4**: the early rise (0.05 + 0.2) shows the crane; every design whole by day + night (the spire, the copper dome, the mast, the
+  stepped crown, the clean ziggurat neon); topping out's tree + flag on the full setback frame.
+- **Today unchanged** (pixdiff.mjs --pin, A = 5eab45e5 on :5174, B = this tree): night 0.002 % / noon 0.0009 % beyond the noise (a few
+  promenade pixels), golden 0 %; party = the dancers' motion only (its own A-A noise 1.6 %) — the skyline identical.
+- **Recordings** (Downloads\NEON\tower-move\rec\, 402 × 874 with the iPhone's insets): `implosion-day-402x874.mp4` +
+  `implosion-night-402x874.mp4` (20 s from 3 s before the charges: the flashes, the floors dropping, the dust burst) ·
+  `grand-opening-night-402x874.mp4` (12 s: the searchlights + the new tower's first neon).
+- `shots.mjs`: + `--crop tower` (the slot + the line beside its crown) + `--tap x,y` (a real touch first — a link's held implosion starts
+  after the title's first tap).
+
+## THE LOCAL TESTS (the mini PC — THE BUILD MACHINE rule; own emulators + serve.mjs --emu, stopped at the end)
+- unit 3,606 / 3,606 · smoke 36 / 36 · harbor `tower,skyline,sky,windows,neon,core,harbor,panel,fireworks` 222 / 222 (the new checks: THE
+  TALLEST on the live title — THE BEACON's tip 201.2 on the line at 201.2, its beacon steady; THE TWIN "JOY" on wordV + the new tower; THE
+  WHOLE TOWER BAKED — its top tier stone by day; TODAY the EMPIRE with no words) · harbor `perf` 12 / 12.
+- **title-perf --ab** (A = 5eab45e5 on :5174): five rows "same", ONE "SLOWER (work)" — day, tier 1, +7.8 ms against ±6.3 ms of noise, with
+  A's tier moving mid-window (the tool's own line: thrown away, re-run on A). NOT re-run (the rule): the cause found deterministically —
+  every 2D-canvas call counted a frame in that exact scene (seeded random, the clock held, tier 1, 120 frames): **A 1,472.2 · B 1,472.2**
+  (3 fillRects apart in 120 frames). Today's per-frame path is unchanged by design (the tower layer returns at once for a standing EMPIRE;
+  the beacon loop's one constant branch; the title's new ornament measure rides its 500 ms timer, outside the frame) — the row is this
+  machine's tier timing, not the code.
+- THE GOLDEN TABLE re-written on purpose (the `tower` planner only — 44 months, its designs changed; every other planner identical).
+
+## OPEN FOR BEN
+- **The new tower's own WORDS** — yours, before April (Step 0): until then it lights wordV's (THE TWIN).
+- **The height, measured** (built to your rule — "its top up to about LEVEL WITH the line"): on your iPhone the tip sits ON the line, 81 / 93 /
+  117 pt above today's mast at 390 / 402 / 430 (about 1.4× the EMPIRE's visible height — more than "a little taller": today's whole
+  skyline is fitted well under the sign); in a plain browser (no safe areas) it reaches the line there too (163 pt above the mast). Say
+  if it should stop lower (one number: `core/harbor-tower.js#LINE.tip` — negative = that many pt under the line).
+- The desktop: the ornament stands right above the slot — the tip stops 12 pt under the line (just under its glow).
