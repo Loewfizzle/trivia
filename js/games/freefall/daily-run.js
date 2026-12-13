@@ -30,6 +30,7 @@ import { endLogo } from './endscreen.js';
 import { logOf as runLog } from './engine.js';
 import { packLog } from './replay.js';
 import { TRIES, HOLDS, packLeg, ffFloors } from './legs.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 export const GAME_ID = 'freefall';
 const WANT = 'freefall-daily';
@@ -238,7 +239,7 @@ export function createView() {
     const share = r && r.score != null ? shareTube(r.day) : null;
     if (done) {
       if (r && r.score != null && !isDay && !gold && !C.el.querySelector('.dy-jw-best')) C.big.after(h('div.dy-jw-best', `TODAY'S BEST · ${floorsOf(ffFloors(r.score))}`));
-      if (!C.el.querySelector('.dy-stamp')) C.logo.before(h('span.dy-stamp.dy-jw-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
+      if (!C.el.querySelector('.dy-stamp')) C.logo.before(h('span.dy-stamp.dy-jw-stamp', { [HTML]: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
       C.foot.replaceChildren(...[share, tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(true) })].filter(Boolean));
       return;
     }

@@ -17,6 +17,7 @@ import { duckMusic } from '../../audio/music.js';
 import {
   BRIEF_MS, VOTE_MS, LAST_MS, UNMASK_EACH_MS, CLUE_MAX, PTS, clueProblem, totals, standings,
 } from './logic.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 const GHOST = { name: 'GHOST', color: 'cyan', avatar: 'ghost' };
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@0123456789';
@@ -231,7 +232,7 @@ export function createView() {
     const el = h('div.da-file', { class: [big ? 'is-big' : 'is-mini', room ? 'is-room' : 'is-remote', agent && !room ? 'is-agent-remote' : agent ? 'is-agent-room' : 'is-normal'].join(' ') });
     const sealed = h('div.da-file-seal',
       h('div.da-file-stamp', 'TOP SECRET'),
-      h('span.da-fp', { html: FINGERPRINT }),
+      h('span.da-fp', { [HTML]: FINGERPRINT }),
       h('b', c ? 'PRESS & HOLD' : 'DECRYPTING FILE…'),
       h('small', c ? 'TO READ YOUR FILE' : 'one moment'));
     const inner = c

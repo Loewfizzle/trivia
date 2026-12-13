@@ -35,7 +35,8 @@ test('THE LOG: a slot = 2 ticks keyed by its first tick; a chunk = 4 hex (+ the 
   assert.ok(!L.addChunk(0, '1', 'f0f0')); assert.ok(!L.addChunk(0, '2', 'F0F0')); assert.ok(!L.addChunk(0, '2', 61680));
   assert.deepEqual([L.has(0, 0), L.has(0, 2), L.has(1, 0), L.byteAt(0, 0), L.byteAt(0, 1), L.byteAt(1, 0)], [true, false, false, 240, 240, 255]);
   // (the rules carry the SAME patterns + numbers — pinned: a change here is a rules change)
-  const rules = read('database.rules.json'), lo = rules.slice(rules.indexOf('"lo": {'), rules.indexOf('"hole": {'));
+  // (THE LOCKDOWN PASS — A5: lo/ is SHUT in database.rules.json until the go-live; the lab's block = tests/fixtures/lo-lab-rules.json)
+  const lo = read('tests/fixtures/lo-lab-rules.json');
   assert.ok(lo.includes('matches(/^[0-9a-f]{4}[0-3]?$/)'), 'the chunk pattern'); assert.ok(lo.includes('/^([02468]|[1-9][0-9]{0,3}[02468])$/'), 'an even tick');
   assert.ok(lo.includes(`< now - ${NET.idleMs}`) && lo.includes(`.val() + ${NET.leadMs}) < now`), 'the idle marker: 3 s of silence (from the heartbeat, else from tick 0)');
   assert.ok(lo.includes(`.val() + ${NET.lifeMs}`), 'a tree takes writes for 40 minutes'); assert.ok(lo.includes(`newData.val() <= ${NET.maxSeats}`), 'four seats');

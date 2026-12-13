@@ -14,6 +14,7 @@ import { minPlayersOf } from '../games/cartridge.js';
 import { openHelp } from '../ui/help-open.js';
 import { prefetch } from '../audio/music.js';
 import { lazyImport } from '../ui/lazy-import.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 /** vertical single-choice list with a sub-line per choice (PULSE song picker) */
 export function optionList(choices, value, onChange) {
@@ -32,7 +33,7 @@ export function optionCards(choices, value, onChange) {
   const paint = () => [...wrap.children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === String(value))));
   for (const c of choices) {
     wrap.append(h('button.opt-card', { type: 'button', role: 'radio', dataset: { v: String(c.value) }, onclick: () => { value = c.value; paint(); onChange(c.value); } },
-      c.icon ? h('span.opt-card-icon', { html: c.icon }) : null, h('span.opt-card-label', c.label), c.sub ? h('span.opt-card-sub', c.sub) : null, c.meta ? h('span.opt-card-meta', c.meta) : null));
+      c.icon ? h('span.opt-card-icon', { [HTML]: c.icon }) : null, h('span.opt-card-label', c.label), c.sub ? h('span.opt-card-sub', c.sub) : null, c.meta ? h('span.opt-card-meta', c.meta) : null));
   }
   paint();
   return wrap;

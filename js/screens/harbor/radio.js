@@ -380,7 +380,7 @@ export function createRadio({ role = 'owner', remote = () => null, roomCode = ()
     return h('div.rd-card', h('i.rd-grab'), h('h3', h('i.rd-lamp'), 'LOBBY ONLY', closeX('Close the lobby list')),
       h('p.rd-hint', 'Pick a lobby. The intercom plays there now; sky moments once the lobby is the live city (LOBBY 2.0).'),
       rooms.length ? h('div.rd-rooms', ...rooms.map(r => h('button.rd-room', { type: 'button', class: r.code === room ? 'is-on' : '', onclick: () => { room = r.code; sfx.play('tick'); card = null; render(); } },
-        h('b', r.code), h('span', `${r.online || 0} of ${r.players} on · ${r.status === 'playing' ? (r.game || 'a game').toUpperCase() : 'THE LOBBY'}`)))) : h('p.rd-empty', 'NO LOBBIES OPEN RIGHT NOW'),
+        h('b', String(r.code)), h('span', `${r.online || 0} of ${r.players} on · ${r.status === 'playing' ? String(r.game || 'a game').toUpperCase() : 'THE LOBBY'}`)))) : h('p.rd-empty', 'NO LOBBIES OPEN RIGHT NOW'),
       h('button.rd-cancel', { type: 'button', onclick: () => { if (!room) { aud = 'everyone'; ls.set(AUD_KEY, aud); } card = null; render(); } }, 'BACK'));
   }
   function jackCard() {

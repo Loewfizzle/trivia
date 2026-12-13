@@ -9,6 +9,7 @@ import { loadProfile } from '../identity.js';
 import { firebaseReady } from '../firebase.js';
 import { hostRoom, joinRoom, pendingResume } from '../room.js';
 import { lazyImport } from '../ui/lazy-import.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 // (FR7 FIXES B: HOST's create raced against this — at the database's 101st connection it never answers; one attempt at a time)
 const tube = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><g class="t">${d}</g><g class="c">${d}</g></svg>`;
@@ -59,7 +60,7 @@ export function dressCorners(onTitle) {
   for (const [b, icon] of [[mb, ICON.menu], [mu, ICON.music]]) {
     if (!b) continue;
     const have = b.querySelector('.nd-cic');
-    if (onTitle && !have) b.append(h('span.nd-cic', { 'aria-hidden': 'true', html: icon }));
+    if (onTitle && !have) b.append(h('span.nd-cic', { 'aria-hidden': 'true', [HTML]: icon }));
     if (!onTitle) { if (have) have.remove(); b.classList.remove('nd-cl-lit'); }
   }
 }
@@ -75,13 +76,13 @@ export function createDock(on) {
   // (THE FIRST TAP, Nov 13 — /admin's LOST TAP on the dock after a cold load on iOS: every dock button acts on its OWN pointer-up, its press shown
   //  at once, its work one frame later — ui/tapwatch.js#pressTap; the click stays for the keyboard. room-dock.js wires its own tabs the same way)
   const tab = (cls, aria, icon, label, onclick) => pressTap(h(`button.nd-tab.rdk-tab.${cls}`, { type: 'button', 'aria-label': aria },
-    h('span.nd-tab-ic', { html: icon }), h('span.rdk-lbl', { 'aria-hidden': 'true' }, label)), onclick);
+    h('span.nd-tab-ic', { [HTML]: icon }), h('span.rdk-lbl', { 'aria-hidden': 'true' }, label)), onclick);
   // DM2 — DAILY (the left-most icon): hidden until today's answer says a daily is live (THE GO-LIVE SWITCH off → the pill's 3 old icons, as
   // before); WAITING = bright + a gentle pulse + a count badge; ALL DONE = the dock's own style + a small drawn check (setDaily)
   els.dailyTab = tab('nd-tab-daily', 'Today’s dailies', ICON.daily, 'DAILY', on.daily);
   els.dailyTab.hidden = true;
   els.dailyTab.append(h('span.nd-dy-pulse', { 'aria-hidden': 'true' }), h('span.nd-dy-n', { 'aria-hidden': 'true' }),
-    h('span.nd-dy-ok', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 12 12"><path d="M2.6 6.3l2.2 2.2 4.6-4.9"/></svg>' }));
+    h('span.nd-dy-ok', { 'aria-hidden': 'true', [HTML]: '<svg viewBox="0 0 12 12"><path d="M2.6 6.3l2.2 2.2 4.6-4.9"/></svg>' }));
   els.boardTab = tab('nd-tab-board', 'The Board', ICON.board, 'BOARD', on.board);
   els.gamesTab = tab('nd-tab-play.nd-tab-games.nd-link-games', 'Play a game', ICON.play, 'PLAY', on.games);   // (PLAY NOW: GAMES → PLAY — THE GAMES SHELF)
   els.youTab = tab('nd-tab-you.nd-me', 'Your membership card', ICON.guest, 'YOU', on.you);
@@ -89,7 +90,7 @@ export function createDock(on) {
   const ring = (cls, id, word, aria, onclick) => pressTap(h(`button.nd-ringbtn.${cls}`, { type: 'button', 'aria-label': aria, dataset: { multi: '0' } },
     h('span.nd-hdisc'),
     h('span.nd-hglow', { 'aria-hidden': 'true' }),
-    h('span.nd-hring-wrap', { 'aria-hidden': 'true', html: ringSvg(id) }),
+    h('span.nd-hring-wrap', { 'aria-hidden': 'true', [HTML]: ringSvg(id) }),
     h('span.nd-host-label', { 'aria-hidden': 'true' }, word)), onclick);
   // (els.joinTab: the JOIN control, whatever it looks like — title.js's openJoin / outsideDown use it)
   els.joinTab = ring('nd-joinring.nd-joinbtn.nd-tab-join', 'ndj', 'JOIN', 'Join a room', on.join);
@@ -114,7 +115,7 @@ export function createDock(on) {
     oninput: on.code.input, onpaste: on.code.paste, onfocus: on.code.focus, onblur: on.code.blur, onkeydown: on.code.keydown,
   });
   els.boxes = [0, 1, 2, 3].map(i => h('span.nd-box', { style: { '--i': i } }));
-  els.go = h('button.nd-go', { type: 'button', 'aria-label': 'Join with the hush word', onclick: on.go }, h('span', { html: ICON.go }));
+  els.go = h('button.nd-go', { type: 'button', 'aria-label': 'Join with the hush word', onclick: on.go }, h('span', { [HTML]: ICON.go }));
   els.msg = h('p.nd-msg', { role: 'status', 'aria-live': 'polite' });
   els.jpanel = h('div.nd-jpanel', { role: 'dialog', 'aria-label': 'Enter the hush word', onpointerdown: on.panelDown, onpointerup: on.panelUp },
     h('span.nd-jp-grip', { 'aria-hidden': 'true' }),
@@ -128,7 +129,7 @@ export function createDock(on) {
   // DM2 — THE ROOM WINS: after a room's game took a phone out of its daily, RESUME YOUR DAILY floats above the dock (the title + the room) until
   // the run is opened again or finished (a drawn ticket + the words; modest corners — no pill)
   els.dyChip = pressTap(h('button.nd-dychip', { type: 'button', hidden: true },
-    h('span.nd-dychip-ic', { 'aria-hidden': 'true', html: ICON.daily }), h('span.nd-dychip-t', 'RESUME YOUR DAILY')), () => on.resumeDaily && on.resumeDaily());
+    h('span.nd-dychip-ic', { 'aria-hidden': 'true', [HTML]: ICON.daily }), h('span.nd-dychip-t', 'RESUME YOUR DAILY')), () => on.resumeDaily && on.resumeDaily());
   els.note = h('button.nd-note', { type: 'button', role: 'status', 'aria-live': 'polite', onclick: on.note });
   const el = h('section.nd-actions', h('div.nd-dk', h('div.nd-above', els.note, els.dyChip, els.rejoin), els.jpanel, els.door));
 

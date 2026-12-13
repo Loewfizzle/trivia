@@ -22,6 +22,7 @@ import { verdictOf, clockOf, clockText, cardFirst, pointsOf } from './play.js';
 import { createBoard } from './board.js';
 import { glowSign } from './sign.js';
 import { glowSfx } from './sfx.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 /** the held day's words (THE STALE-MODULE RULE: a lazy chunk never asks the boot's today-logic.js for a NEW export) */
 const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED';
@@ -297,7 +298,7 @@ export function createView() {
     // your words, as the SERVER judged them (scrollable inside the card only): the counted ones by points, the rest after them, dim
     const rows = [...ok].sort((a, b) => b.p - a.p || b.w.length - a.w.length || (a.w < b.w ? -1 : 1)).concat((v || []).filter(x => x.why !== 'ok'));
     C.list.replaceChildren(...(rows.length ? rows.map(x => h(`div.gl-end-w${x.why === 'ok' ? '' : '.is-no'}${x.w.length >= 6 && x.why === 'ok' ? '.is-long' : ''}`, h('span', x.w), h('span.gl-end-p', x.why === 'ok' ? `+${x.p}` : WHY[x.why] || 'NOT COUNTED'))) : [h('div.gl-end-none', 'NO WORDS THIS TIME')]));
-    if (score != null && !C.el.querySelector('.dy-stamp')) C.el.prepend(h('span.dy-stamp.dy-jw-stamp.gl-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
+    if (score != null && !C.el.querySelector('.dy-stamp')) C.el.prepend(h('span.dy-stamp.dy-jw-stamp.gl-stamp', { [HTML]: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
     C.foot.replaceChildren(...[score != null ? shareTube(r && r.day) : null, back()].filter(Boolean));
   }
   /** SHARE on the end card: daily-share.js#prepDaily — the card drawn as the card shows, the link at the first tap (the console's SHARE pattern) */

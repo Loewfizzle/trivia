@@ -21,6 +21,7 @@ import { LETTERS } from '../../core/marks.js';
 import { standings, awardChips, finalBeats } from './logic.js';
 import { ocSfx } from './sfx.js';
 import { lazyImport } from '../../ui/lazy-import.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 // ---------------------------------------------------------------------------------------------- THE NEON TUBE SIGN
 // the city's tube alphabet (core/marks.js — 10 × 14, single strokes) + digits and a few marks in the same hand
@@ -49,11 +50,11 @@ export function neonSign(names, { delay = 500, step = 85 } = {}) {
       const i = k++;
       const svg = layer => `<svg viewBox="-2.2 -2.2 14.4 18.4" aria-hidden="true">${layer}</svg>`;
       return h('span.oc-sign-ch', { 'aria-hidden': 'true', style: { '--i': i } },
-        h('span.oc-sign-off', { html: svg(`<path class="oc-tube-glass" d="${d}"/><path class="oc-tube-dead" d="${d}"/>`) }),
-        h('span.oc-sign-on', { html: svg(`<path class="oc-tube-glow" filter="url(#${id})" d="${d}"/><path class="oc-tube-body" d="${d}"/><path class="oc-tube-core" d="${d}"/>`) }));
+        h('span.oc-sign-off', { [HTML]: svg(`<path class="oc-tube-glass" d="${d}"/><path class="oc-tube-dead" d="${d}"/>`) }),
+        h('span.oc-sign-on', { [HTML]: svg(`<path class="oc-tube-glow" filter="url(#${id})" d="${d}"/><path class="oc-tube-body" d="${d}"/><path class="oc-tube-core" d="${d}"/>`) }));
     }));
   });
-  const defs = h('span.oc-sign-defs', { html: `<svg width="0" height="0" aria-hidden="true"><defs><filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.3"/></filter></defs></svg>` });
+  const defs = h('span.oc-sign-defs', { [HTML]: `<svg width="0" height="0" aria-hidden="true"><defs><filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.3"/></filter></defs></svg>` });
   const label = names.map(n => n.text).join(' and ');
   return h('div.oc-sign', { role: 'img', 'aria-label': label, style: { '--d0': `${delay}ms`, '--st': `${step}ms`, '--count': k } }, defs, lines);
 }

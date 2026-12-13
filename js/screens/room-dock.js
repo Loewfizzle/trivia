@@ -8,6 +8,7 @@
 // tube bubble + its unread dot; tiny labels under the icons. Behaviour: room-city.js (handlers passed in).
 import { h } from '../ui/dom.js';
 import { createDock, ICON } from './title-dock.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 // (CITY H1: the LEAVE ring's door-out — an open door, an arrow out of it)
 const DOOR_OUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4.2H6.6c-.8 0-1.4.6-1.4 1.4v12.8c0 .8.6 1.4 1.4 1.4H13"/><path d="M10.4 12h10M17 8.4l3.6 3.6-3.6 3.6"/></svg>';
 
@@ -26,7 +27,7 @@ export function createRoomDock(on) {
   E.door.setAttribute('aria-label', 'The room');
   E.door.classList.add('rdk-dock');
   // the rings' words
-  E.joinTab.querySelector('.nd-host-label').replaceChildren(h('span.rdk-lv-ic', { html: DOOR_OUT }), h('span.rdk-lv-w', 'LEAVE'));
+  E.joinTab.querySelector('.nd-host-label').replaceChildren(h('span.rdk-lv-ic', { [HTML]: DOOR_OUT }), h('span.rdk-lv-w', 'LEAVE'));
   E.joinTab.setAttribute('aria-label', 'Leave the room');
   E.joinTab.removeAttribute('aria-expanded');
   E.joinTab.classList.add('rdk-leave');
@@ -39,7 +40,7 @@ export function createRoomDock(on) {
   E.pips = h('span.rdk-pips', { 'aria-hidden': 'true' });
   E.votes = h('span.rdk-votes', { role: 'status', hidden: true });
   // DM2 — THE ROOM WINS: the HOST sees "2 PLAYERS ARE MID-DAILY" right above PLAY before starting (who only — never a run; api/daily.js `room`)
-  E.mid = h('span.rdk-mid', { role: 'status', hidden: true }, h('span.rdk-mid-ic', { 'aria-hidden': 'true', html: ICON.daily }), h('span.rdk-mid-t'));
+  E.mid = h('span.rdk-mid', { role: 'status', hidden: true }, h('span.rdk-mid-ic', { 'aria-hidden': 'true', [HTML]: ICON.daily }), h('span.rdk-mid-t'));
   E.host.append(E.pips, E.votes, E.mid);
   // (SHELL 2.0 B2: B1's LOOK SWITCH above PLAY is gone — the owner: "more confusing than helpful" → ☰ → Settings → Game look)
   // the pill: YOU · GUESTS · GAMES · CHAT, a tiny label under each icon
@@ -47,7 +48,7 @@ export function createRoomDock(on) {
   //  without it → the plain click, as before)
   const wire = (el, fn) => (typeof d.pressTap === 'function' ? d.pressTap(el, fn) : (el.onclick = fn, el));
   const tab = (cls, aria, icon, label, onclick) => wire(h(`button.nd-tab.rdk-tab.${cls}`, { type: 'button', 'aria-label': aria },
-    h('span.nd-tab-ic', { html: icon }), h('span.rdk-lbl', { 'aria-hidden': 'true' }, label), h('i.rdk-dot', { 'aria-hidden': 'true', hidden: true })), onclick);
+    h('span.nd-tab-ic', { [HTML]: icon }), h('span.rdk-lbl', { 'aria-hidden': 'true' }, label), h('i.rdk-dot', { 'aria-hidden': 'true', hidden: true })), onclick);
   E.youTab = tab('nd-tab-you.rdk-you', 'Your card', ICON.guest, 'YOU', on.you);
   E.guestsTab = tab('rdk-guests', 'The guest list', RICON.guests, 'GUESTS', on.guests);
   E.gamesTab = tab('nd-tab-games.rdk-games', 'The games', ICON.games, 'GAMES', on.games);

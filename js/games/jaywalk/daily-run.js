@@ -24,6 +24,7 @@ import { splitsCard } from './splits-card.js';
 import { tryNote } from './daily-note.js';
 import { CV_LATEST, CV_REV, cvOf } from './versions.js';
 import { SHIP_PAST } from './causes.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 export const GAME_ID = 'jaywalk';
 export const TRIES = 3;
@@ -135,7 +136,7 @@ export function createView() {
     if (done) {
       // the 3rd try: ADMITTED — the best try is the day's result
       if (lanes !== jwLanes(r.score) && !tryNote(r, lanes).day) big.after(h('div.dy-jw-best', `YOUR BEST TODAY · ${lanesOf(jwLanes(r.score))}`));
-      card.prepend(h('span.dy-stamp.dy-jw-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
+      card.prepend(h('span.dy-stamp.dy-jw-stamp', { [HTML]: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
       foot.replaceChildren(...[share, tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => ctx.onBack && ctx.onBack(true) })].filter(Boolean));
       return;
     }

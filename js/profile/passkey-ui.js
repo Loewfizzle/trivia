@@ -7,6 +7,7 @@ import { tubeButton, row } from '../ui/components.js';
 import { toast } from '../ui/toast.js';
 import { passkeysOk, pkWord, addPasskey, signInWithPasskey, removePasskey } from './passkey.js';
 import { lazyImport } from '../ui/lazy-import.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = t => { const d = new Date(t); return `${MON[d.getMonth()]} ${d.getDate()}`; };
@@ -57,7 +58,7 @@ export function passkeySignIn({ onDone = null, onError = null, cls = '' } = {}) 
   const word = pkWord();
   const label = word === 'PASSKEY' ? 'SIGN IN WITH A PASSKEY' : `SIGN IN WITH ${word}`;
   const btn = tubeButton(label, { kind: 'secondary', block: true, cls: `pk-signin${cls ? ` ${cls}` : ''}`, attrs: { 'data-gesture': true }, onClick: run });
-  btn.prepend(h('i.pk-ic', { 'aria-hidden': 'true', html: FACE }));
+  btn.prepend(h('i.pk-ic', { 'aria-hidden': 'true', [HTML]: FACE }));
   const sub = h('p.pk-sub', word === 'FACE ID' || word === 'TOUCH ID' ? 'If you added it on any of your Apple devices.' : 'With a passkey on this device — or your iPhone: the browser shows a code to scan.');
   async function run() {
     if (btn.classList.contains('is-busy')) return;

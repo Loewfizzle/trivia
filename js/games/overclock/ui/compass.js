@@ -8,6 +8,7 @@ import { h, pulseClass } from '../../../ui/dom.js';
 import { serverNow } from '../../../firebase.js';
 import { COMPASS_DIRS, COMPASS_STEP_MS, COMPASS_GAP_MS, COMPASS_START_MS, COMPASS_FLASH_MS } from '../challenges.js';
 import { DIR_NAME, TURN_TEXT, TURN_SVG, fastButton } from '../shared.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 // the ring: a glass dial with ticks (static), the arrow: a neon tube arrow (static SVG; its HTML wrapper turns)
 export const RING_SVG = (() => {
@@ -24,8 +25,8 @@ const ARROW_D = 'M100 30L126 104H110V158H90V104H74Z';
 export const ARROW_SVG = `<svg viewBox="0 0 200 200" aria-hidden="true"><path d="${ARROW_D}" fill="none" stroke="#ff6a1a" stroke-width="22" stroke-opacity="0.22" stroke-linejoin="round"/><path d="${ARROW_D}" fill="rgba(255,106,26,0.18)" stroke="#ff7a2e" stroke-width="9" stroke-linejoin="round"/><path d="${ARROW_D}" fill="none" stroke="#fff3e6" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="104" r="9" fill="#fff3e6"/></svg>`;
 /** the dial: the ring + the arrow (its wrapper turned with `point(dir)`) — shared with the demo + THE ANSWER */
 export function compassDial(cls = '') {
-  const arrow = h('i.oc-cp-arrow', { html: ARROW_SVG });
-  const el = h(`div.oc-cp-dial${cls}`, { 'aria-hidden': 'true' }, h('i.oc-cp-glass'), h('i.oc-cp-ring', { html: RING_SVG }), arrow);
+  const arrow = h('i.oc-cp-arrow', { [HTML]: ARROW_SVG });
+  const el = h(`div.oc-cp-dial${cls}`, { 'aria-hidden': 'true' }, h('i.oc-cp-glass'), h('i.oc-cp-ring', { [HTML]: RING_SVG }), arrow);
   let rot = 0;
   return {
     el, arrow,
@@ -75,7 +76,7 @@ export default function uiCompass(s, api) {
         mode = 'turns';
         dial.el.classList.add('is-hidden-arrow');
         card.className = 'oc-cp-card is-turn';
-        card.replaceChildren(h('span.oc-cp-ico', { html: TURN_SVG[turn] }), h('b', TURN_TEXT[turn]));
+        card.replaceChildren(h('span.oc-cp-ico', { [HTML]: TURN_SVG[turn] }), h('b', TURN_TEXT[turn]));
         pulseClass(card, 'is-tick');
         dots.children[k] && dots.children[k].classList.add('is-on');
         api.sfx(`mem${k % 9}`);   // (A9: each turn a tone from the Overclock set)

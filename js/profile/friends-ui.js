@@ -18,6 +18,7 @@ import { state } from '../store.js';
 import { stripKit, stripFor, stripFx } from '../ui/strip-board.js';
 import { presenceOnline } from '../core/room-logic.js';
 import { lazyImport } from '../ui/lazy-import.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 let css = null;
 export function frSheet() {
@@ -244,7 +245,7 @@ function cardList(cs) {
     list.append(h('li.fr-crow', { dataset: { pid: c.pid } }, h('div.fr-scard',
       h('button.fr-open', { type: 'button', 'data-press': true, 'aria-label': `${c.n} — their card`, onclick: () => lazyImport(import('./player-page.js'), './player-page.js').then(m => m.openPlayer({ pid: c.pid, row: c })).catch(() => {}) }),
       h('div.fr-ssub',
-        h('button.fr-dots', { type: 'button', 'aria-label': `More for ${c.n}`, html: '<svg viewBox="0 0 16 4" aria-hidden="true"><circle cx="2" cy="2" r="1.8"/><circle cx="8" cy="2" r="1.8"/><circle cx="14" cy="2" r="1.8"/></svg>', onclick: () => openMore(c) }),
+        h('button.fr-dots', { type: 'button', 'aria-label': `More for ${c.n}`, [HTML]: '<svg viewBox="0 0 16 4" aria-hidden="true"><circle cx="2" cy="2" r="1.8"/><circle cx="8" cy="2" r="1.8"/><circle cx="14" cy="2" r="1.8"/></svg>', onclick: () => openMore(c) }),
         c.here ? h('span.fr-here', h('i.fr-dot', { 'aria-hidden': 'true' }), 'HERE') : null,
         c.wx == null ? null : h('span.fr-wx', c.wx.toLocaleString('en-US'), h('small', 'XP THIS WEEK'))))));
   }

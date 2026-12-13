@@ -2949,3 +2949,15 @@ test('SIDEWAYS P4A — the sw proof node: THE STAMP then GO once, server-stamped
   await env.withSecurityRulesDisabled(ctx => update(ref(ctx.database(), `${R}/game`), { id: 'freefall', matchId: 'sm2', phase: 'play' }));
   await assertFails(stampAt(db('p2'), `${R}/sw/sm2/t0`), 'sw only while SIDEWAYS is the game on');
 });
+
+// ---- THE LOCKDOWN PASS (THE SERVER REVIEW Dec 12)
+test('THE LOCKDOWN PASS — A1: game/id + game/phase take a short plain string only (an object never reaches /admin)', async () => {
+  await seed(lobbyRoom());
+  const PAY = { html: '<img src=x onerror="window.__pwned=1">' };
+  await assertFails(set(ref(db('host'), `${R}/game`), { id: PAY, phase: 'play', matchId: 'm1' }), 'an object id');
+  await assertFails(set(ref(db('host'), `${R}/game`), { id: 'prism', phase: PAY, matchId: 'm1' }), 'an object phase');
+  await assertFails(set(ref(db('host'), `${R}/game`), { id: 'prism', phase: 'x'.repeat(17), matchId: 'm1' }), 'a long phase');
+  await assertFails(set(ref(db('host'), `${R}/game`), { id: '<b>', phase: 'play', matchId: 'm1' }), 'markup in the id');
+  await assertSucceeds(set(ref(db('host'), `${R}/game`), { id: 'prism', phase: 'play', matchId: 'm1' }));
+  await assertSucceeds(update(ref(db('host'), `${R}/game`), { phase: 'r1-reveal' }));
+});

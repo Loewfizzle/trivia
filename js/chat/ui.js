@@ -12,6 +12,7 @@ import { chat, onChat, send, retry, discard, typingPing, stopTyping, markRead, l
 import { maskProfanity, relTime, typingLine, typists, MAX_LEN, continues } from './logic.js';
 import { rankBadge } from '../ui/emblems.js';
 import { pubOf } from '../profile/public.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 const ICON = {
   chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
@@ -31,7 +32,7 @@ export function installChatFab() {
   if (fab) return;
   const badge = h('span.cf-badge');
   fab = h('button.chat-fab', { type: 'button', dataset: { sfx: 'none' }, onclick: () => { if (!locked()) { sfx('tap'); openChat(); } } },
-    h('span.cf-icon', { html: ICON.chat }), h('span.cf-lock', { html: ICON.lock }), badge);
+    h('span.cf-icon', { [HTML]: ICON.chat }), h('span.cf-lock', { [HTML]: ICON.lock }), badge);
   document.body.append(fab);
   let was = '';
   const paint = () => {
@@ -77,7 +78,7 @@ export function openChat({ focus = false } = {}) {
   });
   const counter = h('span.chat-count', { 'aria-live': 'polite' });
   const hint = h('div.chat-hint');
-  const sendBtn = h('button.chat-send', { type: 'submit', 'aria-label': 'Send', html: ICON.send, dataset: { sfx: 'none' } });
+  const sendBtn = h('button.chat-send', { type: 'submit', 'aria-label': 'Send', [HTML]: ICON.send, dataset: { sfx: 'none' } });
   const form = h('form.chat-form', { onsubmit: e => { e.preventDefault(); submit(); } }, input, counter, sendBtn);
   // LOBBY 2.0 A — QUICK-REPLY CHIPS above the field (most party chat needs no keyboard): the console's own + a game's (setGameChips)
   const chipRow = h('div.chat-chips', { role: 'group', 'aria-label': 'Quick replies' },

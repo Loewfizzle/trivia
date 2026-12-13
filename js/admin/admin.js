@@ -21,7 +21,7 @@ import { ownerTag } from '../ui/owner-tag.js';
 import { neonTabs } from '../ui/neon-tabs.js';
 
 const app = document.getElementById('app');
-const gameName = id => (GAMES.find(g => g.id === id) || { name: id }).name;
+const gameName = id => String((GAMES.find(g => g.id === id) || { name: id }).name);   // (THE LOCKDOWN PASS — A1: always TEXT, whatever the server sent)
 const when = at => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 let current = null;
 
@@ -504,7 +504,7 @@ function renderLive() {
     h('div.ad-bigs', big(L.online, 'players in rooms'), big(L.rooms, 'rooms open'), big(inGame, 'games in progress')),
     L.list.length ? h('ul.ad-rooms', ...L.list.map(r => h('li', { style: { '--c': r.game ? light(r.game) : 'rgba(255,240,220,0.35)' } },
       h('b', r.game ? gameName(r.game) : 'Lobby'),
-      h('span', r.game ? PHASE[r.phase] || r.phase || '' : 'picking a game'),
+      h('span', r.game ? String(PHASE[r.phase] || r.phase || '') : 'picking a game'),
       h('span', `${r.online} online${r.players > r.online ? ` · ${r.players - r.online} away` : ''}`),
       h('span.ad-dim', `open ${ago(r.age)}`)))) : h('p.ad-dim', 'No one is in a room right now.'),
     h('p.ad-note', 'Counts people in rooms (the title screen has no connection, so visitors who never host or join aren’t seen).'));

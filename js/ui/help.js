@@ -4,6 +4,7 @@ import { h } from './dom.js';
 import { openSheet } from './sheet.js';
 import { GAMES } from '../config.js';
 import { lazyImport } from './lazy-import.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 // Each game: a one-line goal, then short sections. A game BEING BUILT gives its body through the hub: globalThis.__nsHelp[id]()
 const hub = id => (globalThis.__nsHelp || {})[id];
@@ -554,7 +555,7 @@ function body(id) {
           // (HE3 — the 10 hands best → worst, each with a tiny example: the cartridge's own sheet, loaded on the tap)
           ? h('button.btn.btn-ghost.btn-sm.help-more', { type: 'button', onclick: () => lazyImport(import('../games/holdem/rankings.js'), '../games/holdem/rankings.js').then(m => m.openRankings()).catch(() => {}) }, 'SEE THE HAND RANKINGS')
           : r.pics
-            ? h('ul.help-list.help-pics', items.map((t, i) => h('li', h('span.help-pic', { html: r.pics[s][i] }), h('span', t))))   // (one small drawing a line — JAYWALK)
+            ? h('ul.help-list.help-pics', items.map((t, i) => h('li', h('span.help-pic', { [HTML]: r.pics[s][i] }), h('span', t))))   // (one small drawing a line — JAYWALK)
             : h('ul.help-list', items.map(t => h('li', t))))),
   ];
 }
@@ -579,7 +580,7 @@ export function openHelp(gameId, frame = null, o = null) {
     content.scrollTop = 0;
   };
   for (const g of GAMES.filter(x => (o && o.only ? x.id === current : x.playable || x.id === current))) {   // (FIX C: `only` — a game's test page shows its own tab alone)
-    tabs.append(h('button.help-tab', { type: 'button', role: 'tab', dataset: { id: g.id, theme: g.theme }, onclick: () => show(g.id), 'aria-label': g.name, title: g.name }, markSvg(g) ? h('span.help-ic', { html: markSvg(g, 'help-mark'), 'aria-hidden': 'true' }) : TAB[g.id] || g.name.slice(0, 2)));
+    tabs.append(h('button.help-tab', { type: 'button', role: 'tab', dataset: { id: g.id, theme: g.theme }, onclick: () => show(g.id), 'aria-label': g.name, title: g.name }, markSvg(g) ? h('span.help-ic', { [HTML]: markSvg(g, 'help-mark'), 'aria-hidden': 'true' }) : TAB[g.id] || g.name.slice(0, 2)));
   }
   // (THE SHEET; the game's name = its small line)
   const cleanup = () => { sheet = null; document.body.classList.remove('help-open'); };

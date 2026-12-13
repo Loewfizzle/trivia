@@ -18,6 +18,7 @@ import { stripKit, stripFor, stripFx, markMine } from '../ui/strip-board.js';
 import { noteChampion } from '../core/champ.js';
 import { TICKET_ART } from './ticket-art.js';
 import { weekLabel, youLine, ordOf, ofDays, avgValue, avgLine, RACE_LINE } from './week-text.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 const ptsOf = n => `${n} ${n === 1 ? 'PT' : 'PTS'}`;
 export const CHAMP_TITLE = 'REIGNING CHAMPION';
@@ -123,7 +124,7 @@ export function createWeek(env) {
     const mine = fr ? rows.find(r => r.me) : G.mine;
     const id = `dy-wk-${d.id}`;
     const btn = h('button.dy-wk-b', { type: 'button', 'data-press': true, 'aria-expanded': 'false', 'aria-controls': id, onclick: () => { sfx('select'); toggle(d.id); } },
-      h('span.dy-sec-art', { 'aria-hidden': 'true', html: TICKET_ART[d.ticket] || TICKET_ART.star }),
+      h('span.dy-sec-art', { 'aria-hidden': 'true', [HTML]: TICKET_ART[d.ticket] || TICKET_ART.star }),
       h('span.dy-wk-mid', h('b.dy-wk-name', d.name),
         lead ? h('span.dy-wk-leader', h('span.dy-wk-ln', lead.me ? 'YOU' : String(lead.n || lead.name || '').toUpperCase()), h('span.dy-wk-lr', dailyLine(d.id, lead, 'dy-wk-res'))) : h('span.dy-wk-leader.is-none', rows.length ? 'NO ONE RANKED YET' : 'NO ONE YET')),
       h(`span.dy-wk-you${mine ? '' : '.is-none'}`, youLine(mine)), h('i.dy-wk-chev', { 'aria-hidden': 'true' }));

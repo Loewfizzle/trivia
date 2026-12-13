@@ -27,6 +27,7 @@ import {
 import { ABILITIES, CARD_INFO, AREA, allowance, clampAnchor, canRelocate, sonarCount } from './abilities.js';
 import { createScene } from './scene.js';
 import { createSfx } from './audio.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 const GHOST = { name: 'RIDER', color: 'cyan', avatar: 'ghost' };
 const put = (el, ...kids) => el.replaceChildren(...kids.flat().filter(k => k != null && k !== false));
@@ -650,7 +651,7 @@ export function createView() {
       const cardsNow = hand();
       put(els.hand, ...cardsNow.map((a, i) => h('button.gl-abil', {
         type: 'button', dataset: { a: a }, 'aria-pressed': 'false', style: { '--i': i, '--n': cardsNow.length }, onclick: () => arm(a),
-      }, h('span.gl-abil-icon', { html: ICONS[a] }), h('b', CARD_INFO[a].short), h('small', CARD_INFO[a].desc))));
+      }, h('span.gl-abil-icon', { [HTML]: ICONS[a] }), h('b', CARD_INFO[a].short), h('small', CARD_INFO[a].desc))));
     } else put(els.hand);
     // placement tray + actions
     if (ph === 'place' && mine && fleet) {
@@ -693,7 +694,7 @@ export function createView() {
     if (a === 'torpedo') row.push(h('button.gl-btn.gl-btn-ghost.gl-btn-sm', { type: 'button', onclick: toggleAxis }, plan.axis ? 'COLUMN' : 'ROW'), h('button.gl-btn.gl-btn-ghost.gl-btn-sm', { type: 'button', onclick: flipLane }, 'FLIP'));
     if (a) row.push(h('button.gl-btn.gl-btn-ghost.gl-btn-sm', { type: 'button', onclick: () => arm(null) }, 'CANCEL'));
     return [
-      h('div.gl-aimline', h('small', a ? h('span.gl-armed', h('span', { html: ICONS[a] }), CARD_INFO[a].short) : null, kicker), h('b', { class: big.length > 9 ? 'is-long' : '' }, big)),
+      h('div.gl-aimline', h('small', a ? h('span.gl-armed', h('span', { [HTML]: ICONS[a] }), CARD_INFO[a].short) : null, kicker), h('b', { class: big.length > 9 ? 'is-long' : '' }, big)),
       hint ? h('div.gl-aimhint', hint) : null,
       row.length ? h('div.gl-row.gl-row-sm', ...row) : null,
       h('button.gl-btn.gl-btn-fire', { type: 'button', disabled: !validPlan(), onclick: lockIn }, lockWord()),

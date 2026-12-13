@@ -213,6 +213,12 @@
         },
         "game": {
           ".write": "auth != null && root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid",
+          "id": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,16}$/)"
+          },
+          "phase": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,16}$/)"
+          },
           "out": {
             "$uid": {
               "at": {

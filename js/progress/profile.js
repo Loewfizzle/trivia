@@ -20,6 +20,7 @@ import { goalPaid, weeklyGoal, goalProgress, GOAL_XP } from '../core/ranks.js';
 import { goalGames } from '../core/boards.js';
 import { weekKey, weekEndsAt } from '../core/week.js';
 import { GAMES } from '../config.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 const sum = (g, k) => Object.values(g || {}).reduce((a, x) => a + ((x && x[k]) || 0), 0);
 
@@ -70,7 +71,7 @@ export function progressSections(data, o = {}) {
     h('div', h('b', num(best)), h('span', 'BEST STREAK')),
     h('div', h('b', num(bests)), h('span', 'BESTS')),
     paid ? h('p.pf-goal-done', { 'aria-label': `This week’s goal done — plus ${GOAL_XP} XP paid` },
-      h('span.pf-gd-ic', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 16 16"><path d="M3.4 8.4l3 3 6.2-6.6"/></svg>' }),
+      h('span.pf-gd-ic', { 'aria-hidden': 'true', [HTML]: '<svg viewBox="0 0 16 16"><path d="M3.4 8.4l3 3 6.2-6.6"/></svg>' }),
       h('span', 'GOAL DONE'), h('em', `+${GOAL_XP} XP`)) : null);
   // ACHIEVEMENTS AS TROPHIES (js/progress/trophies.js): the LATEST 3 + ALL ACHIEVEMENTS › (THE TROPHY CASE) — a medal in the tier colour, X% of
   // players (the server's counts), the reward as a real preview (tap = equip it), the date earned — only the ones you hold

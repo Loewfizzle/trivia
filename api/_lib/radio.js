@@ -31,7 +31,7 @@ import { openStep } from '../../js/core/sightings.js';
 import { knob } from '../../js/core/harbor-schedule.js';
 import { jacks, jackDef, roleJack, roleAudience, rolePower, canRun, cleanFire, cleanBoard, planStart, lenOf, scopeOf, publicMoment, crewCheck, nightKey, localStart, phaseOf, AUD_LABEL, WORDS_WHY, radioHolder, parseTag, cleanWords } from '../../js/core/harbor-radio.js';
 import { nameKey } from '../../js/core/names.js';
-import { presenceOnline } from '../../js/core/room-logic.js';
+import { presenceOnline, shortId } from '../../js/core/room-logic.js';
 import { whosOn as whosOnList, hereEntry, cleanWhere } from '../../js/core/whos-on.js';
 import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
 import { publicRow } from './lb.js';
@@ -220,7 +220,7 @@ export async function openRooms(now) {
     const pres = r.presence || {}, players = Object.keys(r.players || {});
     const online = players.filter(u => { const p = pres[u]; return p && (p.c ? Object.keys(p.c).length > 0 : p.online); }).length;
     if (!(r.meta.activeAt > now - 3600e3 || r.meta.createdAt > now - 3600e3)) continue;
-    out.push({ code, players: players.length, online, status: r.meta.status === 'playing' ? 'playing' : 'lobby', game: r.game && r.game.id ? r.game.id : null });
+    out.push({ code, players: players.length, online, status: r.meta.status === 'playing' ? 'playing' : 'lobby', game: r.game ? shortId(r.game.id) : null });   // (A1: a short plain string or nothing)
   }
   return out.sort((a, b) => b.online - a.online || a.code.localeCompare(b.code));
 }

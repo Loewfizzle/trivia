@@ -61,7 +61,7 @@ export function resultEl(id, score, extra, cls = 'lb-score.dy-cscore') {
   if (!n && cls === 'dy-result') { const parts = String(text).split(' · '); return h(`span.${cls}`, ...parts.flatMap((p, i) => (i ? [' · ', h('span.dy-nw', p)] : [h('span.dy-nw', p)]))); }
   if (!n) return h(`span.${cls}`, text);
   return h(`span.${cls}.dy-marked`, { 'aria-label': `${text}, ${m.RESULT_MARK.label(n)}` }, h('span', { 'aria-hidden': 'true' }, text),
-    h('span.dy-marks', { 'aria-hidden': 'true' }, ...Array.from({ length: n }, () => h('i.dy-mark', { html: `<svg viewBox="${m.RESULT_MARK.box}">${m.RESULT_MARK.svg}</svg>` }))));
+    h('span.dy-marks', { 'aria-hidden': 'true' }, ...Array.from({ length: n }, () => h('i.dy-mark', { [HTML]: `<svg viewBox="${m.RESULT_MARK.box}">${m.RESULT_MARK.svg}</svg>` }))));
 }
 /** the FRIENDS box's tick (drawn — never a glyph) */
 const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 8.4l3 3 6.2-7"/></svg>';
@@ -71,6 +71,7 @@ const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 8.4l3 3 
 import { TICKET_ART, TICKET_INK, stampSvg, serialOf, nameInkOf } from '../daily/ticket-art.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { afterTap } from '../ui/tapwatch.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 export { TICKET_ART };
 const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>';
 
@@ -117,7 +118,7 @@ function roomWins(st) {
 export function banner(line = ROOM_BANNER) {
   dailySheet();   // (FR7 FIXES A — DY1: the banner can be the first daily thing a fresh page shows)
   const old = document.querySelector('.dy-banner'); if (old) old.remove();
-  const el = h('div.dy-banner', { role: 'status', 'aria-live': 'assertive' }, h('span.dy-banner-ic', { html: TICKET_SVG, 'aria-hidden': 'true' }), h('b', line));
+  const el = h('div.dy-banner', { role: 'status', 'aria-live': 'assertive' }, h('span.dy-banner-ic', { [HTML]: TICKET_SVG, 'aria-hidden': 'true' }), h('b', line));
   document.body.append(el);
   requestAnimationFrame(() => el.classList.add('is-in'));
   setTimeout(() => { el.classList.remove('is-in'); setTimeout(() => el.remove(), 400); }, 3600);
@@ -143,7 +144,7 @@ function overlay(cls, onBack) {
   const unhold = holdCity();
   return { el, close() { release(); unhold(); el.classList.add('screen-out'); setTimeout(() => el.remove(), 240); } };
 }
-const backBtn = (label, onClick) => h('button.dy-back', { type: 'button', 'data-press': true, 'aria-label': label, onclick: onClick }, h('span', { html: BACK }));
+const backBtn = (label, onClick) => h('button.dy-back', { type: 'button', 'data-press': true, 'aria-label': label, onclick: onClick }, h('span', { [HTML]: BACK }));
 const goScreen = (tab = 'today') => setState({ daily: { v: 'screen', tab } });
 const closeAll = () => setState({ daily: null });
 
@@ -247,7 +248,7 @@ function openScreen(tab0) {
     // "2ND OF 5 PLAYERS" — or the gold NEW DAILY BEST)
     const row = dailyRow(d.id) || {}, S = ticketState(t, { ...d, tries: d.tries || row.tries, allDay: !!(d.allDay || row.allDay), hook: d.hook || row.hook || row.tag || '', measure: d.measure || row.measure, holds: d.holds || row.holds }, { lineOf, done: triesDone(d.id, t.day) });
     const st = S.st;
-    const art = h('span.dy-art', { html: TICKET_ART[d.ticket] || TICKET_ART[row.ticket] || TICKET_ART.star });
+    const art = h('span.dy-art', { [HTML]: TICKET_ART[d.ticket] || TICKET_ART[row.ticket] || TICKET_ART.star });
     const serial = h('span.dy-serial', { 'aria-hidden': 'true' }, serialOf(t.day));
     // (a DAILY BEST line wraps only BEFORE its value — "DAILY BEST ·" / "231 LANES" — never inside it, never before the dot)
     const bits = S.line && S.line.best ? S.line.text.split(' · ') : null;
@@ -260,7 +261,7 @@ function openScreen(tab0) {
       info = h('div.dy-info', h('b.dy-name', d.name), st === 'done' ? resultEl(d.id, t.mine[d.id], t.extra && t.extra[d.id], 'dy-result')
         : lt && lt.length === 2 ? h('span.dy-result.is-last', h('span.dy-lt', `${lt[0]} · `), ...unitQuiet(lt[1], d.measure || row.measure)) : h('span.dy-result', S.result), ln);
     } else info = h('div.dy-info', h('b.dy-name', d.name), ln);
-    if (st === 'done') act = h('span.dy-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' });
+    if (st === 'done') act = h('span.dy-stamp', { [HTML]: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' });
     else if (S.act) {
       const b = tubeButton(S.act, { kind: st === 'progress' || st === 'between' ? 'secondary' : 'main', cls: S.act.length > 6 ? 'dy-play is-long' : 'dy-play', attrs: { 'data-press': true }, onClick: () => play(d.id) });
       act = S.under ? h('div.dy-act-col', b, h('small.dy-left', S.under)) : b;
@@ -294,7 +295,7 @@ function openScreen(tab0) {
     const sw = h('div.dy-scope', { role: 'tablist', 'aria-label': 'Today, this week or all time' }, ...[['today', 'TODAY'], ['week', 'THIS WEEK'], ['all', 'ALL TIME']].map(([v, l]) =>
       h(`button.dy-scope-b${scope === v ? '.is-on' : ''}`, { type: 'button', 'data-press': true, role: 'tab', 'aria-selected': String(scope === v), onclick: () => { if (scope !== v) { sfx('select'); scope = v; if (week) week.reset(); paint(); } } }, l)));
     const box = h(`button.dy-fbox${friendsOnly ? '.is-on' : ''}`, { type: 'button', 'data-press': true, role: 'checkbox', 'aria-checked': String(friendsOnly), 'aria-label': 'Friends only', onclick: () => { sfx('select'); friendsOnly = !friendsOnly; paint(); } },
-      h('i.dy-fbox-sq', { 'aria-hidden': 'true', html: TICK }), h('span', 'FRIENDS'));
+      h('i.dy-fbox-sq', { 'aria-hidden': 'true', [HTML]: TICK }), h('span', 'FRIENDS'));
     return h('div.dy-scope-row', sw, box);
   }
   function paintScores(t) {
@@ -325,7 +326,7 @@ function openScreen(tab0) {
     week.paint(host, t);
   }
   /** a daily's panel head (its ticket art + name) */
-  const secHead = d => h('h2.dy-sec-h', h('span.dy-sec-art', { html: TICKET_ART[d.ticket] || TICKET_ART.star }), d.name);
+  const secHead = d => h('h2.dy-sec-h', h('span.dy-sec-art', { [HTML]: TICKET_ART[d.ticket] || TICKET_ART.star }), d.name);
 
   // SCORES · FRIENDS — YOUR TABLE as SLIM CARDS (DFIX2 — Ben: "they look so good, we need to start using them"): each FINISHER's row = their
   // equipped slim card through the results lists' own code (ui/strip-board.js — never a second strip system), the rank LEFT of the card, the

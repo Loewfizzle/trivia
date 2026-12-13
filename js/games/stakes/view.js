@@ -21,6 +21,7 @@ import { decodeQ } from './questions.js';
 import { createRoom, breakdown, CHIP } from './scene.js';
 import { createSfx } from './audio.js';
 import { ICONS } from './icons.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const num = n => Math.round(n).toLocaleString('en-US');
@@ -277,11 +278,11 @@ export function createView() {
     if (front.dataset.sig !== sig) {
       front.dataset.sig = sig;
       front.replaceChildren(
-        h('div.hs-cat-corner', h('i', { html: ICONS[p.cat] || ICONS.general }), h('b', p.d === 'hard' ? 'H' : 'M')),
-        h('div.hs-cat-emblem', { html: ICONS[p.cat] || ICONS.general }),
+        h('div.hs-cat-corner', h('i', { [HTML]: ICONS[p.cat] || ICONS.general }), h('b', p.d === 'hard' ? 'H' : 'M')),
+        h('div.hs-cat-emblem', { [HTML]: ICONS[p.cat] || ICONS.general }),
         h('div.hs-cat-name', catLabel(p.cat)),
         h('div.hs-cat-diff', { class: p.d === 'hard' ? 'is-hard' : '' }, h('b', p.d.toUpperCase()), h('span', `PAYS ${mult}×`)),
-        h('div.hs-cat-corner.is-b', h('i', { html: ICONS[p.cat] || ICONS.general }), h('b', p.d === 'hard' ? 'H' : 'M')));
+        h('div.hs-cat-corner.is-b', h('i', { [HTML]: ICONS[p.cat] || ICONS.general }), h('b', p.d === 'hard' ? 'H' : 'M')));
       els.cat.classList.remove('is-flipped');
     }
     if (game.phase !== 'cat') { els.cat.classList.add('is-landed', 'is-flipped'); return; }
@@ -491,7 +492,7 @@ export function createView() {
     const mult = payout(p.d, game.round);
     const canAnswer = game.phase === 'q' && inMatch() && local.answer == null && !(locks()[me()] && locks()[me()].a);
     els.qcard.replaceChildren(h('div.hs-q-in',
-      h('div.hs-q-k', h('i', { html: ICONS[p.cat] || ICONS.general }), h('span', `${catLabel(p.cat)} · ${p.d.toUpperCase()} · PAYS ${mult}×`)),
+      h('div.hs-q-k', h('i', { [HTML]: ICONS[p.cat] || ICONS.general }), h('span', `${catLabel(p.cat)} · ${p.d.toUpperCase()} · PAYS ${mult}×`)),
       h('div.hs-q-text', q.q),
       h('div.hs-q-opts', ...q.a.map((t, i) => h('button.hs-opt', {
         type: 'button', disabled: !canAnswer || null,

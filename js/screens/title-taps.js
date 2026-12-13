@@ -18,6 +18,7 @@ import { dbRef, update as dbUpdate } from '../firebase.js';
 import { layersOpen, cityCovered, touchInCity } from '../ui/layers.js';
 import { reducedMotion } from '../ui/dom.js';
 import { lazyImport } from '../ui/lazy-import.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 /** createTaps(T) — moved out of title.js#createTitle by scripts/split-closure.mjs (no behaviour change): T carries the names it shares
  *  with that closure, live (getters + setters); what it returns, the closure reads as tap.<name>. */
@@ -252,7 +253,7 @@ export function createTaps(T) {
   // (THE CITY POLISH PASS — THE CONTROLLER MARK: ONE meta flag a game (js/games/metas.js CONTROLLER: true — read from the row itself: the
   //  loaded cartridge's module doesn't carry it) → the mark after its name on the shelf + on its card's meta line; ONE svg (ui/components.js ICONS.pad))
   function padOk(g) { return !!(META[g.id] && META[g.id].CONTROLLER === true); }
-  function padMark() { return h('i.nd-pad-mark', { html: ICONS.pad, role: 'img', 'aria-label': 'Controller ready', title: 'Controller ready' }); }
+  function padMark() { return h('i.nd-pad-mark', { [HTML]: ICONS.pad, role: 'img', 'aria-label': 'Controller ready', title: 'Controller ready' }); }
 
   // PLAY NOW — THE GAME CARD (THE SHEET): the game's art + name, ONE line on what it is, its players + minutes, HOW TO PLAY; the actions
   // (core/room-logic.js#cardActions): a SOLO game → PLAY NOW (the pink MAIN: a solo run in one tap — host.js#playSolo) + PLAY WITH FRIENDS (a
@@ -284,7 +285,7 @@ export function createTaps(T) {
       A.second ? tube(A.second, 'secondary') : null,
       A.note ? h('p.nd-card-note', A.note) : null);
     // (the posters on their way — a tap in the first seconds: the game's mark stands in, the poster takes its place in the same box)
-    const artBox = h('div.nd-pv-art', (posters && posters.gameArtSvg(g.id)) || h('i.nd-pv-mark', { html: markSvg(g) }));
+    const artBox = h('div.nd-pv-art', (posters && posters.gameArtSvg(g.id)) || h('i.nd-pv-mark', { [HTML]: markSvg(g) }));
     if (!posters) loadArt().then(M => { const a = M.gameArtSvg(g.id); if (a && artBox.isConnected) artBox.replaceChildren(a); }).catch(() => { /* the mark stays */ });
     // (SHELL 2.0 A: THE SHEET — the game's name its title, its tag the small line)
     sheet = openSheet({ title: g.name, kicker: g.tag, cls: 'nd-preview-sheet nd-card-sheet', theme: g.theme, label: g.name, body: [

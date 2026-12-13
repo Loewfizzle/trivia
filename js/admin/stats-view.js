@@ -17,7 +17,7 @@ import { neonTabs } from '../ui/neon-tabs.js';   // (CITY E: THE NEON TABS — O
 import { ownerTag } from '../ui/owner-tag.js';
 import { sheetShape, whoList, listOf, avgLine } from '../core/stats-shape.js';   // (THE TWO GIFTS PASS: every stored list made a real array)
 
-const gameName = id => ([...GAMES, ...DAILIES].find(g => g.id === id) || { name: id }).name;
+const gameName = id => String(([...GAMES, ...DAILIES].find(g => g.id === id) || { name: id }).name);   // (THE LOCKDOWN PASS — A1: always TEXT)
 const CYAN = '#5fe3ff';   // (CITY H2 — NO GOLD IN STATS: every bar the one cyan)
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 

@@ -719,6 +719,11 @@ test('THE PROGRESS RESET: a backup + FOUNDING MEMBER first, progress + THE BOARD
     assert.match(dry.line, /profiles · [\d,]+ XP · \d+ board records? · \d+ achievements? · \d+ streaks? · \d+ counted plays? will be reset; 0 items removed/);   // (FR7 FIXES B — E4: + the counted plays)
     assert.ok((await val(`pstats/${a.pid}/xp`)) > 0 && (await val('backups')) == null, 'the preview wrote nothing');
     await rejects(adminAction('u-rsown', { action: 'progressReset', confirm: true, typed: 'reset please' }), 400, 'type_reset');
+    // (THE LOCKDOWN PASS — A1 fix 4: never without RESET_ARMED — the owner's own token is refused and nothing is written)
+    delete process.env.RESET_ARMED;
+    await rejects(adminAction('u-rsown', { action: 'progressReset', confirm: true, typed: 'RESET' }, clock), 403, 'reset_disarmed');
+    assert.ok((await val(`pstats/${a.pid}/xp`)) > 0 && (await val('backups')) == null, 'THE RESET unarmed: nothing reset, no backup written');
+    process.env.RESET_ARMED = '1';
     const r = await adminAction('u-rsown', { action: 'progressReset', confirm: true, typed: 'RESET' }, clock);   // (FR7 FIXES C: the reset on the test's clock — a match after it is after it)
     assert.ok(r.done && /^b\d+$/.test(r.stamp) && r.founders >= 1, `done (backup ${r.stamp}, ${r.founders} founder cards first)`);
     const bk = await val(`backups/${r.stamp}`);
@@ -761,7 +766,7 @@ test('THE PROGRESS RESET: a backup + FOUNDING MEMBER first, progress + THE BOARD
     assert.ok((await val(`pstats/${b.pid}/it/card-founder`)), 'a restore never takes an item away (b keeps the founder card it got)');
     const acts = Object.values((await val('audit')) || {}).map(x => x.act);
     assert.ok(acts.filter(x => x === 'progressReset').length === 2 && acts.includes('progressRestore'), 'audited');
-  } finally { process.env.ADMIN_PIDS = ''; await ref('audit').remove(); await ref('backups').remove(); }
+  } finally { process.env.ADMIN_PIDS = ''; delete process.env.RESET_ARMED; await ref('audit').remove(); await ref('backups').remove(); }
 });
 
 // FR7 FIXES B — E3: THE FOUNDER WINDOW CLOSED → a later reset sweeps nobody (it used to hand FOUNDING MEMBER to everyone who played since);

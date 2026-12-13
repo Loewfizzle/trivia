@@ -19,6 +19,7 @@ import { metaOf, loadGame } from '../games/registry.js';
 import { lookLockOf } from '../games/cartridge.js';
 import { lazyImport } from './lazy-import.js';
 import { wireSoundButton } from '../audio/sound-state.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 
@@ -169,7 +170,7 @@ function skinsRows() {
 function close() { if (sheet) sheet.close(); }
 
 export function installSettingsPanel() {
-  gear = h('button.gear', { type: 'button', 'aria-label': 'Settings', onclick: open, html: GEAR });
+  gear = h('button.gear', { type: 'button', 'aria-label': 'Settings', onclick: open, [HTML]: GEAR });
   document.body.append(gear);
   // one-tap music on/off: next to the gear on the title, setup and lobby; under the chat button in a game (components.css)
   // CITY G — THE THREE-WAY CORNER BUTTON (audio/sound-state.js — the ONE builder): on → MUSIC OFF · EFFECTS ON → ALL SOUND OFF → SOUND ON, a short

@@ -86,6 +86,9 @@ export function normalizeCode(input) {
 // connection adds its own c/{connId} with onDisconnect().remove(), so an OLD socket's late onDisconnect (a refresh, a radio
 // handoff) only removes ITS child — the player stays online while any connection is left. `online` is still written for
 // older clients; a node marked v 2 (written by this code) is online ONLY through c, a node without it (the old shape) reads its flag.
+/** THE LOCKDOWN PASS (THE SERVER REVIEW A1): a room's game id / phase as the SERVER hands it to /admin, the radio + WHO'S ON — a short
+ *  plain string or null (rooms/{CODE}/game is written by the host's phone: anything else there is never passed on) */
+export const shortId = v => (typeof v === 'string' && /^[a-z0-9-]{1,16}$/.test(v) ? v : null);
 export function presenceOnline(p) {
   if (!p || typeof p !== 'object') return false;
   if (p.c && typeof p.c === 'object') return Object.keys(p.c).length > 0;

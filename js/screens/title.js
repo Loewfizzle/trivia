@@ -51,6 +51,7 @@ import { onScreenWait, onScreenNow } from '../ui/onscreen.js';
 import { warmHelpSoon } from '../ui/help-open.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { afterTap } from '../ui/tapwatch.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 // CITY 2.0 — THE HARBOR (docs/harbor.md): THE city (CITY 1.0 OUT, Nov 5 — City 1.0 deleted; an old `?city=1` / `?city=2` link lands here).
 // No top-level await (iOS 14 can't parse one — the whole app would die, every game too): app.js holds the title on the boot screen until
 // harborReady settles. A failed load is tried 3 times (LOAD FIX 3), then the boot watchdog's one reload; after that → the title shows THE CITY COULDN'T LOAD + RELOAD
@@ -337,9 +338,9 @@ export function createTitle() {
     // the sign is there from the start, dark (glass tubes only, like the boot screen); the power-on lights it
     els.sign = h('div.nd-sign', { class: 'is-glass' },
       h('div.nd-bloom', { 'aria-hidden': 'true' }),   // PARTY NIGHTS: the logo's breath, behind the letters
-      h('div.nd-logo-wrap', { html: logoSvg({ id: 'ndt', title: APP_NAME, premium: true }) + logoGlowSvg({ id: 'ndtg' }) + logoRaceSvg({ id: 'ndtr' }) + (/[?&]force=[^&]*anchors/.test(location.search) ? anchorsSvg() : '') }),
+      h('div.nd-logo-wrap', { [HTML]: logoSvg({ id: 'ndt', title: APP_NAME, premium: true }) + logoGlowSvg({ id: 'ndtg' }) + logoRaceSvg({ id: 'ndtr' }) + (/[?&]force=[^&]*anchors/.test(location.search) ? anchorsSvg() : '') }),
       // (City 2.0, SP3: SPEAKEASY in WHITE NEON — each character carries its tube letter; the punch + the race layers the same: ui/word-neon.js)
-      h('div.nd-word.nd-wn', { html: `<span class="nd-word-g">${wordNeonChars('SPEAKEASY')}<span class="nd-word-p" aria-hidden="true">${wordNeonChars('SPEAKEASY', 'blaze')}</span><span class="nd-word-r" aria-hidden="true">${wordNeonChars('SPEAKEASY', 'blaze', 'i')}</span></span>${wordNeonDefs()}` }),
+      h('div.nd-word.nd-wn', { [HTML]: `<span class="nd-word-g">${wordNeonChars('SPEAKEASY')}<span class="nd-word-p" aria-hidden="true">${wordNeonChars('SPEAKEASY', 'blaze')}</span><span class="nd-word-r" aria-hidden="true">${wordNeonChars('SPEAKEASY', 'blaze', 'i')}</span></span>${wordNeonDefs()}` }),
       h('div.nd-tag', TAGLINE),
       els.sub = h('div.nd-sub', `${GAMES.filter(g => g.playable).length >= 4 ? `${GAMES.filter(g => g.playable).length} ` : ''}PARTY GAMES · ONE PHONE EACH`));   // (WINDOWS: "2 PARTY GAMES" undersold it — the count comes back with the games)
     // (11a-1: THE SIGN DECORATION SYSTEM's overlay lives in the logo's wrap — harbor/signdress.js; the scene drives it)
@@ -765,7 +766,7 @@ export function createTitle() {
         const p = g.querySelector('.ndl-glass');
         return p ? `<path d="${p.getAttribute('d')}" transform="${g.getAttribute('transform') || ''}" stroke="#fff" stroke-width="${p.getAttribute('stroke-width')}"/>` : '';
       }).join('');
-      els.snowCap = h('div.nd-snowcap', { 'aria-hidden': 'true', html: `<svg viewBox="${logo.getAttribute('viewBox')}" xmlns="http://www.w3.org/2000/svg"><defs><filter id="nd-snow" x="-5%" y="-10%" width="110%" height="120%"><feOffset in="SourceAlpha" dy="2.8" result="o"/><feComposite in="SourceAlpha" in2="o" operator="out" result="top"/><feGaussianBlur in="top" stdDeviation="0.45" result="b"/><feFlood flood-color="#f6f8ff"/><feComposite in2="b" operator="in"/></filter></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#nd-snow)">${paths}</g></svg>` });
+      els.snowCap = h('div.nd-snowcap', { 'aria-hidden': 'true', [HTML]: `<svg viewBox="${logo.getAttribute('viewBox')}" xmlns="http://www.w3.org/2000/svg"><defs><filter id="nd-snow" x="-5%" y="-10%" width="110%" height="120%"><feOffset in="SourceAlpha" dy="2.8" result="o"/><feComposite in="SourceAlpha" in2="o" operator="out" result="top"/><feGaussianBlur in="top" stdDeviation="0.45" result="b"/><feFlood flood-color="#f6f8ff"/><feComposite in2="b" operator="in"/></filter></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#nd-snow)">${paths}</g></svg>` });
       logo.parentNode.append(els.snowCap);
     }
     els.sign.classList.toggle('is-snowy', snowing);

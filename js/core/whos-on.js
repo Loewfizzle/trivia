@@ -4,6 +4,7 @@
 // { at, pid?, w }; a ROOM's members come from the rooms themselves (live, exact — presence online); a DAILY is confirmed by the daily's own
 // record (started today, no score yet). The window = HERE_MS (6 min — the 5-min hello + slack). One account on two devices = one row (the
 // most telling place wins: a room > a daily > the city). Guests (no profile) are only COUNTED.
+import { shortId } from './room-logic.js';
 
 /** PURE: a here/ entry → { at, pid, w } (the old shape was a bare timestamp) */
 export function hereEntry(v) {
@@ -38,7 +39,7 @@ export function whosOn({ here = {}, rooms = {}, now = Date.now(), hereMs = 360e3
   for (const [code, r] of Object.entries(rooms || {})) {
     if (!r || !r.meta || !/^[A-Z]{4}$/.test(code)) continue;
     const solo = !!(r.meta.settings && r.meta.settings.solo && r.meta.settings.solo.on === true);
-    const g = (r.game && r.game.id) || (solo && r.meta.settings.solo.g) || null;
+    const g = shortId(r.game && r.game.id) || (solo ? shortId(r.meta.settings.solo.g) : null);   // (A1: a short plain string or nothing)
     const playing = r.meta.status === 'playing';
     for (const [uid, p] of Object.entries(r.players || {})) {
       if (!online((r.presence || {})[uid])) continue;

@@ -6,6 +6,7 @@ import { sfx } from '../audio/sfx.js';
 import { rankBadge } from './emblems.js';
 import { pubOf } from '../profile/public.js';
 import { lazyImport } from './lazy-import.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 // Player emblems: every avatar has its own silhouette (the frame belongs to the icon — ghost → arch, crown → pentagon,
 // wave → capsule…), so players are told apart by shape as well as colour, even tiny or colour-blind. Each is built
@@ -229,7 +230,7 @@ export function confirmTap(el, text, run, { ms = 2500 } = {}) {
 export function row({ icon = null, label = '', sub = null, value = null, chevron = true, toggle = null, on = false, danger = false, onClick = null, confirm = null, cls = '', ic = null, attrs = {} } = {}) {
   const sw = toggle ? h('span.switch', { role: 'switch', 'aria-checked': String(!!on), 'aria-hidden': 'true' }, h('i')) : null;
   const el = h(`button.sh-row${danger ? '.is-danger' : ''}${cls ? `.${cls.split(' ').join('.')}` : ''}`, { type: 'button', style: ic ? { '--ic': ic } : null, ...(toggle ? { role: 'switch', 'aria-checked': String(!!on) } : {}), ...attrs },
-    icon ? h('span.sh-row-ic', { html: ICONS[icon] || icon, 'aria-hidden': 'true' }) : null,
+    icon ? h('span.sh-row-ic', { [HTML]: ICONS[icon] || icon, 'aria-hidden': 'true' }) : null,
     h('span.sh-row-l', h('b', label), sub ? h('small', sub) : null),
     value != null && value !== '' ? h('span.sh-row-v', String(value)) : null,
     sw || (chevron ? h('span.sh-row-chev', { 'aria-hidden': 'true' }, '›') : null));

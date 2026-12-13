@@ -1,6 +1,12 @@
 import { settings } from '../audio/settings.js';
 
 // Tiny DOM helpers. h('div.card.big', { onclick, dataset, style }, ...children)
+// THE LOCKDOWN PASS (THE SERVER REVIEW A1 + B17): markup goes in ONLY through the code-only key `[HTML]` (a Symbol — no database value,
+// JSON or string can carry one): h('i', { [HTML]: ICON }). A plain `html` key is IGNORED, and an `on…` key only takes a FUNCTION (a
+// string is never an inline handler) — so a database object that lands in second place is never markup or script. Lazy chunks use
+// Symbol.for('ns.html') themselves (THE STALE-MODULE RULE — no new export imported from a boot module).
+export const HTML = Symbol.for('ns.html');
+const DENY = new Set(['html', 'innerhtml', 'outerhtml', 'srcdoc']);
 export function h(sel, props, ...children) {
   if (props == null || typeof props !== 'object' || props instanceof Node || Array.isArray(props)) {
     if (props != null) children.unshift(props);
@@ -19,12 +25,13 @@ export function h(sel, props, ...children) {
         else el.style[sk] = sv;
       }
     }
-    else if (k === 'dataset') Object.assign(el.dataset, v);
-    else if (k === 'html') el.innerHTML = v;
-    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'dataset') { if (typeof v === 'object') Object.assign(el.dataset, v); }
+    else if (/^on/i.test(k)) { if (typeof v === 'function') el.addEventListener(k.slice(2), v); }
+    else if (DENY.has(k.toLowerCase())) continue;
     else if (k in el && k !== 'list' && typeof v !== 'string') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
+  if (props[HTML] != null) el.innerHTML = props[HTML];
   append(el, children);
   return el;
 }

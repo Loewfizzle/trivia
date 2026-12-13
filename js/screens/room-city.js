@@ -31,6 +31,7 @@ import { createRoomBanner } from './room-banner.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { holdCity } from '../ui/city-hold.js';
 import { tallyVotes, voteOrder, nextVote, myVote, newVotes, mostWantedLine } from '../core/room-votes.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 const rgbOf = id => { const x = colorHex(id).replace('#', ''); return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16)); };
 export const FRESH_MS = 12000;      // (a player who joined in the last 12 s walks in, even on a phone seeing the room for the first time)
@@ -276,7 +277,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
         // (the host picks ANOTHER game after a match: the REMATCH ring goes back to PLAY + every vote clears)
         if (st.meta && st.meta.back && st.meta.back.rm) dbUpdate(dbRef(`rooms/${code()}`), { 'meta/back/rm': false, rv: null }).catch(() => {});
         lazyImport(import('./game-options.js'), './game-options.js').then(m => m.openGameOptions(g, { meta: st.meta }));
-      } }, h('span.sh-row-ic.rc-game-ic', { style: { '--ic': GAME_ACC[g.id] || '#d6f0ff' }, html: markSvg(g), 'aria-hidden': 'true' }), h('span.rc-game-t', g.isNew ? h('em.gm-new', 'NEW') : null, h('small', g.tag), h('b', g.name, isOwnerTest(g.id) ? h('em.rc-game-test', 'TEST') : null), h('span', g.blurb), mine), box, help || h('i.rc-game-go', '›'));
+      } }, h('span.sh-row-ic.rc-game-ic', { style: { '--ic': GAME_ACC[g.id] || '#d6f0ff' }, [HTML]: markSvg(g), 'aria-hidden': 'true' }), h('span.rc-game-t', g.isNew ? h('em.gm-new', 'NEW') : null, h('small', g.tag), h('b', g.name, isOwnerTest(g.id) ? h('em.rc-game-test', 'TEST') : null), h('span', g.blurb), mine), box, help || h('i.rc-game-go', '›'));
       rows.set(g.id, { btn, dots, n, box, mine, sig: '' });
       return btn;
     }));
@@ -470,7 +471,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
   const noteWords = h('span.rc-note-w');
   const noteBody = wire(h('button.rc-note-t', { type: 'button' }, h('i.rc-note-dot', { 'aria-hidden': 'true' }), noteWords), () => onNote());
   const noteX = wire(h('button.rc-note-x', { type: 'button', 'aria-label': 'Hide this until the next game', hidden: true },
-    h('span', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg>' })), () => hideNote());
+    h('span', { 'aria-hidden': 'true', [HTML]: '<svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg>' })), () => hideNote());
   const noteEl = h('div.rc-note', { role: 'status', 'aria-live': 'polite' }, noteBody, noteX);
   { const above = dockHost && dockHost.querySelector('.nd-above'); if (above) above.prepend(noteEl); }
   let noteKind = '', noteSig = '';

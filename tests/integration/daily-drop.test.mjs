@@ -376,6 +376,7 @@ test('/admin\'s PROGRESS RESET clears THE DROP\'s records like the others: its p
   await ensure('dr-lee', 'DropLee');
   const s2 = await D('dr-lee', { action: 'start', game: 'drop' }, P.now + 1000);
   process.env.ADMIN_PIDS = me.pid;
+  process.env.RESET_ARMED = '1';   // (THE LOCKDOWN PASS: THE RESET runs only armed)
   try {
     const r = await adminAction('dr-kit', { action: 'progressReset', confirm: true, typed: 'RESET' }, P.now + 2000);
     assert.ok(r.done);
@@ -384,7 +385,7 @@ test('/admin\'s PROGRESS RESET clears THE DROP\'s records like the others: its p
     const Q = phone('dr-lee', s2); Q.now = s2.run.go; await Q.play(10 * 60e3); await Q.send();
     const f2 = await D('dr-lee', { action: 'finish', game: 'drop', day: Q.day }, Q.now + 300);
     assert.equal(f2.pre, true, 'started before the reset: kept for the player, never paid'); assert.equal(f2.outcome, null);
-  } finally { process.env.ADMIN_PIDS = ''; await ref('progress/resetAt').remove(); await ref('backups').remove(); }   // (the reset's backup: other suites expect none)
+  } finally { process.env.ADMIN_PIDS = ''; delete process.env.RESET_ARMED; await ref('progress/resetAt').remove(); await ref('backups').remove(); }   // (the reset's backup: other suites expect none)
 });
 
 test('THE PRUNE (the cost check): once a day\'s board is final, only the top runs keep their record + log (7 days) — everyone else the score row; never a profile scan', async () => {

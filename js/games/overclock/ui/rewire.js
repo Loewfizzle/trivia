@@ -9,6 +9,7 @@
 import { h, pulseClass } from '../../../ui/dom.js';
 import { rewirePower, rewireOk, REWIRE_SHAPES } from '../challenges.js';
 import { fastButton } from '../shared.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 export const RW_SURGE_STEP = 55;   // ms per step of the surge (source → core) …
 export const RW_SURGE_MAX = 760;   // … the core reached by then whatever the path's length (the next circuit comes at 1100 ms — unchanged)
@@ -32,10 +33,10 @@ const svg = (d, cls, joint) => `<svg viewBox="0 0 100 100" aria-hidden="true" cl
  */
 export function tubeLayers(shape) {
   const d = tubePath(shape);
-  const rot = h('i.oc-wire-rot', { html: svg(d, 'oc-wire-dim', JOINT[shape]) },
-    h('i.oc-wire-lit', { html: svg(d, 'oc-wire-lit-svg', JOINT[shape]) }),
-    h('i.oc-wire-flow', { html: svg(d, 'oc-wire-flow-svg', JOINT[shape]) }),
-    h('i.oc-wire-surge', { html: svg(d, 'oc-wire-surge-svg', JOINT[shape]) }));
+  const rot = h('i.oc-wire-rot', { [HTML]: svg(d, 'oc-wire-dim', JOINT[shape]) },
+    h('i.oc-wire-lit', { [HTML]: svg(d, 'oc-wire-lit-svg', JOINT[shape]) }),
+    h('i.oc-wire-flow', { [HTML]: svg(d, 'oc-wire-flow-svg', JOINT[shape]) }),
+    h('i.oc-wire-surge', { [HTML]: svg(d, 'oc-wire-surge-svg', JOINT[shape]) }));
   return rot;
 }
 /** the source plug + the core (shared with the demo + THE ANSWER's boards) */

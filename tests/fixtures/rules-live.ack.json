@@ -1,4 +1,4 @@
 {
- "hash": "3582b974f77c3c68",
- "line": "RULES CHANGED: lo/{match} SHUT (THE LOCKDOWN PASS A5 — LIGHTS OUT not a game yet; its lab block in tests/fixtures/lo-lab-rules.json, emulators only) — and still owed: dly/sideways/{day}/w/{uid}/{try} (THE SIDEWAYS DAILY A) + dly/glow/{day}/w/{uid} (GLOW WORDS DAILY A) + rooms/{CODE}/sw/{match} (SIDEWAYS P4A) + rooms/{CODE}/jw/{match}/{uid}/cv (JAYWALK ENDLESS) + dly/highrise/{day}/w/{uid}/{leg}/c/{i} (HIGH RISE ENDLESS) — RE-PUBLISH database.rules.json in the Firebase console (Downloads/NEON/database.rules.dec12-safe.json — every change)"
+ "hash": "7d9dd1564cd500ff",
+ "line": "RULES CHANGED: THE LOCKDOWN PASS — rooms/{CODE}/game/id + game/phase a short string (A1) · lo/{match} SHUT (A5) — and still owed: dly/sideways/{day}/w/{uid}/{try} (THE SIDEWAYS DAILY A) + dly/glow/{day}/w/{uid} (GLOW WORDS DAILY A) + rooms/{CODE}/sw/{match} (SIDEWAYS P4A) + rooms/{CODE}/jw/{match}/{uid}/cv (JAYWALK ENDLESS) + dly/highrise/{day}/w/{uid}/{leg}/c/{i} (HIGH RISE ENDLESS) — RE-PUBLISH database.rules.json in the Firebase console (the pass's final file: Downloads/NEON/database.rules.dec13-lockdown.json)"
 }

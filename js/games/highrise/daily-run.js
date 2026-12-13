@@ -27,6 +27,7 @@ import { CLOCK } from './proof.js';
 import { TICK_HZ } from './tuning.js';
 import { HOLDS, hrFloors, hrPerfects } from './held.js';
 import { layersOpen } from '../../ui/layers.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 /** the held day's words (THE STALE-MODULE RULE: a lazy chunk never asks the boot's today-logic.js for a NEW export — pinned equal by a test) */
 const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED';
@@ -195,7 +196,7 @@ export function createView() {
     if (offToday) offToday();
     offToday = onToday(() => { if (!gone && C.note.isConnected) setNote(); });
     // ADMITTED — the one shot is spent: the day's result (JAYWALK's after its 3rd try)
-    if (score != null && !C.el.querySelector('.dy-stamp')) C.el.prepend(h('span.dy-stamp.dy-jw-stamp', { html: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
+    if (score != null && !C.el.querySelector('.dy-stamp')) C.el.prepend(h('span.dy-stamp.dy-jw-stamp', { [HTML]: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
     // SHARE — the day's HIGH RISE card (THE POSTER + the DAILY · ONE SHOT tag), built now from the SERVER's share inputs, sent at the tap (its link)
     const share = score != null ? shareTube(r && r.day) : null;
     C.foot.replaceChildren(...[share, tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(true) })].filter(Boolean));

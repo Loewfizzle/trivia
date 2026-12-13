@@ -9,6 +9,7 @@
 // Timings unchanged otherwise (420 / 900 ms to the next count).
 // A challenge screen: (spec, api) → { el, destroy? }. api: chal, part(), progress(), step(), finish(), key, game(), fx(), pick(), sfx() — view.js.
 import { h } from '../../../ui/dom.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 export const SHAPE_NAME = { tri: 'triangle', dot: 'circle', sq: 'square', dia: 'diamond' };
 export const SHAPE_COLOR = { tri: '#ff4fb4', dot: '#3fe0ff', sq: '#ffe23a', dia: '#3dff8b' };
@@ -26,7 +27,7 @@ export function shapeSvg(id) {
   cache[id] = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}" fill="none" stroke="${c}" stroke-width="20" stroke-opacity="0.24" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="9" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fffaf2" stroke-width="3" stroke-linejoin="round"/></svg>`;
   return cache[id];
 }
-export const shapeEl = (id, cls = '') => h(`i.oc-qc-shape${cls}`, { dataset: { s: id }, role: 'img', 'aria-label': SHAPE_NAME[id], html: shapeSvg(id) });
+export const shapeEl = (id, cls = '') => h(`i.oc-qc-shape${cls}`, { dataset: { s: id }, role: 'img', 'aria-label': SHAPE_NAME[id], [HTML]: shapeSvg(id) });
 /** run fn once the page has PAINTED what was just put in it (two animation frames) — the flash clock's start */
 export const afterPaint = fn => { let a = requestAnimationFrame(() => { a = requestAnimationFrame(fn); }); return () => cancelAnimationFrame(a); };
 

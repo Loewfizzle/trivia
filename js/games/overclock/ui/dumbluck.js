@@ -18,6 +18,7 @@ import { ctx2d } from '../../../ui/canvas-safe.js';
 import { HORSES, DL_PICK_MS, DL_RACE_MS, LONG_SHOT, pickOf, dlOf, dlStage, raceScript, posAt, leaderAt } from '../luck.js';
 import { FRAMES, GROUND, LOOP } from '../horse-frames.js';
 import { ocSfx, ocLoop } from '../sfx.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 // ---------------------------------------------------------------------------------------------- THE NEON HORSES (pre-rendered)
 const PADU = 16;                                  // the glow's room around a frame (horse units — 100 = nose to tail)
@@ -87,7 +88,7 @@ let cardN = 0;
 function cardHorse(i) {
   const id = `ocdlh${++cardN}`;
   const vb = `${-PADU} ${-PADU} ${CELL_W} ${CELL_H}`;
-  return h('span.oc-dl-card-horse', { 'aria-hidden': 'true', html: `<svg viewBox="${vb}" aria-hidden="true"><defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><path class="oc-dlh-fill" d="${CARD_D}"/><path class="oc-dlh-glow" filter="url(#${id})" d="${CARD_D}"/><path class="oc-dlh-tube" d="${CARD_D}"/><path class="oc-dlh-core" d="${CARD_D}"/></svg>` });
+  return h('span.oc-dl-card-horse', { 'aria-hidden': 'true', [HTML]: `<svg viewBox="${vb}" aria-hidden="true"><defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><path class="oc-dlh-fill" d="${CARD_D}"/><path class="oc-dlh-glow" filter="url(#${id})" d="${CARD_D}"/><path class="oc-dlh-tube" d="${CARD_D}"/><path class="oc-dlh-core" d="${CARD_D}"/></svg>` });
 }
 
 // ---------------------------------------------------------------------------------------------- the screen

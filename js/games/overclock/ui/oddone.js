@@ -6,12 +6,13 @@
 // A challenge screen: (spec, api) → { el, destroy? }. api: chal, part(), progress(), step(), finish(), key, game(), fx(), pick(), sfx() — view.js.
 import { h, pulseClass } from '../../../ui/dom.js';
 import { oddArt, oddTurn } from './oddart.js';
+const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 /** one glass cell's picture (shared with THE ANSWER's mini grids) */
 export function oddFace(token, fam) {
   const art = oddArt(token, fam);
   const t = oddTurn(token, fam);
-  return art ? h('i.oc-odd-art', { html: art, style: t ? { transform: t } : null }) : h('b.oc-odd-glyph', token);
+  return art ? h('i.oc-odd-art', { [HTML]: art, style: t ? { transform: t } : null }) : h('b.oc-odd-glyph', token);
 }
 
 export default function uiOddOne(s, api) {

@@ -19,6 +19,7 @@ import { clearBoardCache } from './lb.js';
 import { ApiError } from './http.js';
 
 export const BACKUP_KEEP = 5;
+export const resetArmed = () => process.env.RESET_ARMED === '1';
 const PROFILE_FIELDS = ['x', 'l', 'r', 's', 'sd', 'm'];
 
 async function snapshot() {
@@ -43,6 +44,9 @@ export async function progressReset({ confirm = false, typed = '', me = null, no
   const preview = previewOf(S0);
   if (!confirm) return { done: false, preview, line: previewLine(preview) };
   if (typed !== 'RESET') throw new ApiError(400, 'type_reset', 'Type RESET to confirm.');
+  // (THE LOCKDOWN PASS — THE SERVER REVIEW A1 fix 4: THE RESET is CANCELLED (the owner, Nov 21) — it runs only when the deployment ARMS it:
+  //  the env var RESET_ARMED=1 on Vercel. Without it an admin token — a stolen one too — can never wipe progress or rotate the backups out.)
+  if (!resetArmed()) throw new ApiError(403, 'reset_disarmed', 'THE RESET is not armed on this deployment (RESET_ARMED).');
   // 1. THE BACKUP (before anything changes)
   const stamp = `b${now}`;
   const prof = {};
