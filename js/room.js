@@ -1,7 +1,7 @@
 // Room lifecycle: create / join / resume / leave / kick, live mirroring and presence.
 import {
   dbRef, get, set, update, remove, onValue, onDisconnect, serverTimestamp, serverNow,
-  runTransaction, want, release, expectRefusal, setRoomGone, setProofLive, setRoomGame } from './firebase.js';
+  want, release, expectRefusal, setRoomGone, setProofLive, setRoomGame } from './firebase.js';
 import { state, setState } from './store.js';
 import { saveSession, loadSession, loadProfile, setUrlRoom, loadMe, testMode, loadQueue } from './identity.js';
 import { generateCode, normalizeCode, pickColor, sanitizeName, sanitizeAvatar, nextHost, roomIdle, normalizePresence, isOnline, isSoloMeta, soloCode, phoneSideNodes, mayClearSide, mirrorTree } from './core/room-logic.js';
@@ -15,6 +15,7 @@ import { closeAll } from './ui/layers.js';
 import { watchRoomProfiles, stopRoomProfiles } from './profile/public.js';
 import { claimSeatFor, takeSeat, freeSeat, watchSeat, seatConflict, myPid } from './seat.js';
 import { lazyImport } from './ui/lazy-import.js';
+import { isRefusal } from './core/rules-lag.js';
 
 const R = code => `rooms/${code}`;
 // CONN: the database line is wanted while HOST / JOIN / a resume / an invite check runs ('join') and the whole time we're in a
@@ -92,8 +93,18 @@ function loadHushWords() {
 // also refuse a meta write over someone else's room).
 async function claimRoom(code) {
   const meta = { hostId: state.uid, status: 'lobby', createdAt: serverTimestamp(), activeAt: serverTimestamp(), hostBeat: serverTimestamp() };
-  const res = await runTransaction(dbRef(`${R(code)}/meta`), cur => (cur == null ? meta : undefined), { applyLocally: false });
-  return !!(res && res.committed && res.snapshot.exists() && res.snapshot.child('hostId').val() === state.uid);
+  return claimMeta(code, meta);
+}
+// THE LOCKDOWN PASS — A2: a phone can no longer READ a room it isn't in (nor one that doesn't exist), so a claim can't be a transaction (it reads
+// first). It is a LOOK then a CREATE-ONLY write: a room this phone can see is taken (its own old room — never reused); a refused look is
+// someone else's room OR a free word; the meta write then decides — the rules take a whole new meta only where none is (createdAt can
+// never change), so two phones racing for one word still get one room. On the rules before the publish the look sees every room: the same.
+async function claimMeta(code, meta) {
+  try { if ((await get(dbRef(`${R(code)}/meta`))).exists()) return false; }
+  catch (e) { if (!isRefusal(e)) throw e; }
+  expectRefusal(`${R(code)}/meta`, 'a hush word already taken (THE LOCKDOWN PASS — the claim is a create-only write)', 8000, 'taken');
+  try { await set(dbRef(`${R(code)}/meta`), meta); return true; }
+  catch (e) { if (isRefusal(e)) return false; throw e; }
 }
 
 // THE BEFORE-LAUNCH PASS — REVIEW B3 F2: HOST's ONE create (the dock + setup's CREATE ROOM): ONE attempt at a time — a second tap joins the
@@ -140,8 +151,7 @@ export const soloRejoin = code => { try { return !!code && localStorage.getItem(
 async function claimSolo(code, gameId) {
   const meta = { hostId: state.uid, status: 'lobby', createdAt: serverTimestamp(), activeAt: serverTimestamp(), hostBeat: serverTimestamp(),
     settings: { solo: { on: true, g: String(gameId || '').slice(0, 16) } } };
-  const res = await runTransaction(dbRef(`${R(code)}/meta`), cur => (cur == null ? meta : undefined), { applyLocally: false });
-  return !!(res && res.committed && res.snapshot.exists() && res.snapshot.child('hostId').val() === state.uid);
+  return claimMeta(code, meta);   // (THE LOCKDOWN PASS — the same look + create-only write)
 }
 export const createSoloRoom = joining(async (profile, gameId) => {
   cancelResume();
@@ -213,21 +223,25 @@ function closeRoom(code, solo = false) {
 async function closeRoomOnce(code, solo) {
   // (PLAY NOW: a solo room rests no word — its code was never a hush word, and the pool stays untouched)
   expectRefusal(R(code), 'the room was already closed (a second close — CITY I)', 8000);
-  if (solo) await remove(dbRef(R(code)));
+  // (THE LOCKDOWN PASS — A2: a room that is gone can't be READ any more (member-only reads: a refusal) — `gone` = this phone deleted it or found
+  //  it gone, so the side nodes below need no second read)
+  let gone = false;
+  if (solo) { await remove(dbRef(R(code))); gone = true; }
   else {
     // (CITY G — THE DOUBLE CLOSE: the word rests only WITH the room's deletion — already gone = done + a quiet 'gone' count, never refused)
     let there = true;
-    try { there = (await get(dbRef(`${R(code)}/meta`))).exists(); } catch { /* unknown: try the close */ }
-    if (!there) lazyImport(import('./errlog.js'), './errlog.js').then(m => m.countQuiet && m.countQuiet('gone')).catch(() => {});
+    try { there = (await get(dbRef(`${R(code)}/meta`))).exists(); } catch { /* unknown (or refused: no longer ours to read): try the close */ }
+    if (!there) { gone = true; lazyImport(import('./errlog.js'), './errlog.js').then(m => m.countQuiet && m.countQuiet('gone')).catch(() => {}); }
     else {
-      try { await update(dbRef(), { [R(code)]: null, [`hush/${code}`]: { closedAt: serverTimestamp() } }); }
-      catch { await remove(dbRef(R(code))).catch(() => {}); }
+      try { await update(dbRef(), { [R(code)]: null, [`hush/${code}`]: { closedAt: serverTimestamp() } }); gone = true; }
+      catch { gone = await remove(dbRef(R(code))).then(() => true, () => false); }
     }
   }
   // (THE TWO GIFTS PASS — /admin, Dec 9: a KEPT room (CITY F — a queued report's proof; this phone left it to the others) closed later by
   //  sweepKeptRooms after another phone had become its host: the room's delete AND all its side nodes refused — six RULES REFUSED rows. Only the
   //  phone the rules allow clears them — the room gone, or its host by a FRESH read; else a quiet 'not-host' count, never a write)
-  let meta; try { const s = await get(dbRef(`${R(code)}/meta`)); meta = s.exists() ? s.val() : null; } catch { meta = undefined; }
+  let meta = null;
+  if (!gone) { try { const s = await get(dbRef(`${R(code)}/meta`)); meta = s.exists() ? s.val() : null; } catch { meta = undefined; } }
   if (mayClearSide(meta, state.uid)) await clearSideNodes(code);
   else lazyImport(import('./errlog.js'), './errlog.js').then(m => m.countQuiet && m.countQuiet('not-host')).catch(() => {});
 }
@@ -243,15 +257,38 @@ export const joinWait = () => missCooldown(readMisses(), Date.now());
 
 export const LOCKED_MSG = 'The door’s locked. Ask the host to let you in.';
 
+// THE LOCKDOWN PASS — A2 THE REAL CLOSE: a room is read ONLY by its seats. A phone not yet seated asks the SERVER — the word checked against an
+// attempt budget (api/_lib/room-join.js) — for the room's GRANT (rooms/{CODE}/grant/{uid}); the answer says what the join screen used to read
+// itself (no room / locked / kicked / full). THE RULES-LAG fallback: /api out of reach (or an answer this phone can't use) → null → the old
+// way (the room read straight): that works on the rules before the publish; on the new ones the read is refused and the phone says so.
+async function askGrant(code) {
+  try {
+    const A = await lazyImport(import('./profile/api.js'), './profile/api.js');
+    const r = await A.api('profile', { action: 'roomJoin', code });
+    return r && typeof r === 'object' && typeof r.ok === 'boolean' ? r : null;
+  } catch { return null; }
+}
+const NO_ROOM = code => `No room behind ${code}. Check the hush word, or ask the host for a new invite (rooms close after an hour without a game).`;
+const UNREACHABLE = 'COULDN’T REACH THE ROOM — CHECK YOUR CONNECTION AND TRY AGAIN';
+
 export const joinRoom = joining(async (input, profile) => {
   const code = normalizeCode(input);
   if (!code) throw new Error('The hush word is 4 letters.');
   cancelResume();   // (LOAD FIX 4: the dock joins a still-running boot resume for the SAME room itself — title-dock.js#join; any other join wins)
   const wait = joinWait();
   if (wait > 0) throw new Error(`Easy there — too many wrong words. Try again in ${Math.ceil(wait / 1000)} s.`);
-  const room = await readRoomBasics(code);
+  const g = await askGrant(code);
+  if (g && !g.ok) {
+    if (g.code === 'no_room') { noteMiss(); throw new Error(NO_ROOM(code)); }
+    if (g.code === 'kicked') throw new Error('The host removed you from this room.');
+    if (g.code === 'locked') { noteMiss(); throw new Error(LOCKED_MSG); }
+    if (g.code === 'full') throw new Error(`Room ${code} is full (${MAX_PLAYERS}/${MAX_PLAYERS} players).`);
+    throw new Error(`Easy there — too many tries. Try again in ${Math.ceil((Number(g.retryAfter) || 60_000) / 1000)} s.`);
+  }
+  let room;
+  try { room = await readRoomBasics(code); } catch (e) { if (isRefusal(e)) throw new Error(g ? UNREACHABLE : NO_ROOM(code)); throw e; }
   if (room.meta && roomIdle(room.meta, serverNow())) { await deleteRoom(code); room.meta = null; }
-  if (!room.meta) { noteMiss(); throw new Error(`No room behind ${code}. Check the hush word, or ask the host for a new invite (rooms close after an hour without a game).`); }
+  if (!room.meta) { noteMiss(); throw new Error(NO_ROOM(code)); }
   if (room.kicked) throw new Error('The host removed you from this room.');
   // a locked door keeps NEW players out; anyone already in the room walks straight back in
   if (room.meta.locked === true && !room.players[state.uid]) { noteMiss(); throw new Error(LOCKED_MSG); }
@@ -293,7 +330,15 @@ export async function resumeSession() {
 const resumeSaved = joining(async (session, stale) => {
   const profile = loadProfile();
   let room;
-  try { room = await readRoomBasics(session.code); } catch { return 'error'; }
+  try { room = await readRoomBasics(session.code); } catch (e) {
+    // (THE LOCKDOWN PASS — A2: refused = this phone holds no seat + no grant there (its seat lost, or the room gone) → ask the server once)
+    if (!isRefusal(e)) return 'error';
+    const g = await askGrant(session.code);
+    if (stale()) return 'cancelled';
+    if (g && !g.ok && g.code !== 'slow_down') { saveSession(null); return 'gone'; }
+    if (!g || !g.ok) return 'error';
+    try { room = await readRoomBasics(session.code); } catch { return 'error'; }
+  }
   if (stale()) return 'cancelled';
   // Back the next day: the room sat for an hour without a game — close it and start fresh on the title.
   if (room.meta && roomIdle(room.meta, serverNow())) { await deleteRoom(session.code); saveSession(null); setUrlRoom(null); return 'idle'; }

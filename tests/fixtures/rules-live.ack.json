@@ -1,4 +1,4 @@
 {
- "hash": "7d9dd1564cd500ff",
- "line": "RULES CHANGED: THE LOCKDOWN PASS — rooms/{CODE}/game/id + game/phase a short string (A1) · lo/{match} SHUT (A5) — and still owed: dly/sideways/{day}/w/{uid}/{try} (THE SIDEWAYS DAILY A) + dly/glow/{day}/w/{uid} (GLOW WORDS DAILY A) + rooms/{CODE}/sw/{match} (SIDEWAYS P4A) + rooms/{CODE}/jw/{match}/{uid}/cv (JAYWALK ENDLESS) + dly/highrise/{day}/w/{uid}/{leg}/c/{i} (HIGH RISE ENDLESS) — RE-PUBLISH database.rules.json in the Firebase console (the pass's final file: Downloads/NEON/database.rules.dec13-lockdown.json)"
+ "hash": "94e7616b9610f955",
+ "line": "RULES CHANGED: THE LOCKDOWN PASS — rooms/{CODE} read only by its seats / a server grant / its host (A2) + rooms/{CODE}/grant/{uid} (server-only) + a NEW seat needs the grant + a host self-claim only from a seat >= 2 min old or before the game's start + meta/createdAt never changes + profiles/{pid} only for a REAL room-mate (A2 a) + rooms/{CODE}/game/id + game/phase a short string (A1) + lo/{match} SHUT (A5) — and still owed: dly/sideways (THE SIDEWAYS DAILY A) + dly/glow (GLOW WORDS) + rooms/{CODE}/sw (SIDEWAYS P4A) + jw cv (JAYWALK ENDLESS) + dly/highrise chunks to 9,999 (HIGH RISE ENDLESS) — RE-PUBLISH database.rules.json in the Firebase console (the pass's final file: Downloads/NEON/database.rules.dec13-lockdown.json)"
 }

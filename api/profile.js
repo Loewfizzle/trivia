@@ -29,6 +29,7 @@
 //   pkRemove { h }                   → { ok, pk, signal }         a passkey off your card
 import { withShow } from './_lib/catalog.js';   // (THE VAULT 1B: registers the server-only catalog + names only to owners)
 import { route, send, readBody, requireUser, clientIp, ApiError } from './_lib/http.js';
+import { roomJoin } from './_lib/room-join.js';
 import { ITEM, STARTER, signOf, SIGN_EMBLEMS } from '../js/core/items.js';
 import { carryOver, seedStep } from '../js/core/progress.js';
 import { provenDays } from './_lib/true-streak.js';
@@ -156,6 +157,7 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
     case 'giftCheck': { const q = await giftQueue(await mine(uid)); return { ...q, gift: q.gifts[0] ? { id: q.gifts[0].id, at: q.gifts[0].at } : null }; }   // (a light boot check — profile/gift-reveal.js)
     case 'giftSeen': return giftSeen(await mine(uid), body.k ? String(body.k) : '', now);
     case 'restore': return restore(uid, body.key, ip, now);
+    case 'roomJoin': return roomJoin(uid, body, ip, now);   // (THE LOCKDOWN PASS — A2: the server checks the word + writes the room's GRANT; no profile needed — api/_lib/room-join.js)
     case 'regen': return { key: await newKey(await mine(uid)) };
     case 'rename': return { profile: await rename(await mine(uid), body.name, { now }) };
     case 'style': {

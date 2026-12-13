@@ -63,7 +63,7 @@ test('the solo room: flagged at its first write, locked once seated, no hush wor
   assert.match(room, /settings: \{ solo: \{ on: true, g: String\(gameId \|\| ''\)\.slice\(0, 16\) \} \}/, 'flagged from the claim');
   assert.match(room, /await writePlayer\(code, profile, \{\}\);[\s\S]{0,400}await update\(dbRef\(`\$\{R\(code\)\}\/meta`\), \{ locked: true \}\)/, 'LOCKED once its one seat is taken (the rules refuse a player write into a locked room)');
   assert.match(room, /for \(let i = 0; i < 6 && !code; i\+\+\) \{ const c = soloCode\(words\);/);
-  assert.match(room, /if \(solo\) await remove\(dbRef\(R\(code\)\)\);/, 'the close writes NO hush/ entry');
+  assert.match(room, /if \(solo\) \{ await remove\(dbRef\(R\(code\)\)\); gone = true; \}/, 'the close writes NO hush/ entry');
   assert.match(room, /await closeRoom\(code, isSoloMeta\(state\.meta\)\); \/\/ last one out/);
   assert.match(room, /if \(!solo && !soloRejoin\(code\)\) setUrlRoom\(code\);/, 'no ?room= in the address bar');
   const soloFn = room.slice(room.indexOf('export const createSoloRoom'), room.indexOf('// CC-B'));

@@ -21,7 +21,7 @@ const players = {
   p3: { joinedAt: 3 },
   p4: { joinedAt: 4 },
 };
-const now = 100_000;
+const now = 1_000_000;   // (THE LOCKDOWN PASS: every seat here is older than HOST_SEASON_MS — the claim's own new rule is tested in tests/lockdown.test.mjs)
 
 test('host that is online is never replaced', () => {
   const presence = { host: { online: true }, p2: { online: true } };

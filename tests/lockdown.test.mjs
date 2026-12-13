@@ -117,7 +117,7 @@ test('A1 — rules: game/id + game/phase take a short string only', () => {
 });
 
 test('A3 GHOST SEATS — the paid count = the DISTINCT PROFILES among the real names (a seat with no profile never counts; one profile once)', async () => {
-  const { countReal, realPlayers } = await import('../api/report.js');
+  const { countReal, realPlayers } = await import('../api/_lib/report-pure.js');
   const names = ['me', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7'];
   const seated = Object.fromEntries(names.map(u => [u, { name: u }]));
   assert.equal(realPlayers(names, seated, {}).length, 8, 'seated: 8 (the old count)');
@@ -129,4 +129,46 @@ test('A3 GHOST SEATS — the paid count = the DISTINCT PROFILES among the real n
   assert.match(rep, /const real = countReal\(named\.filter\(playedIt\), players, known, namedPids\);/);
   const st = read('api/_lib/holdem-store.js');
   assert.match(st, /const realN = new Set\(Object\.keys\(ex\.rows\)\.map\(u => pids\[u\]\)\.filter\(Boolean\)\)\.size;\n  if \(realN < 2\) return 'skipped';/, "the dealer's count: profiles dealt in");
+});
+
+test('A2 (b) — a SELF-claim of the host: only a seat ≥ 2 min old, or one taken before the current game started (the phone asks the rules\' question)', async () => {
+  const { shouldClaimHost, claimSeasoned, HOST_SEASON_MS } = await import('../js/core/room-logic.js');
+  const now = 10_000_000, off = { online: false, lastSeen: now - 60_000 };
+  const meta = { hostId: 'host', status: 'lobby' };
+  const presence = { host: off, kid: { online: true }, stranger: { online: true } };
+  const players = { host: { joinedAt: now - 600_000 }, kid: { joinedAt: now - 600_000 + 1 }, stranger: { joinedAt: now - 11_000 } };
+  assert.equal(HOST_SEASON_MS, 120_000);
+  assert.equal(shouldClaimHost({ meta, players, presence, now, me: 'kid' }), true, 'the long-seated kid takes over');
+  assert.equal(shouldClaimHost({ meta, players: { host: players.host, stranger: players.stranger }, presence, now, me: 'stranger' }), false, 'a stranger seated 11 s ago never claims (THE SERVER REVIEW v1b)');
+  assert.equal(claimSeasoned({ meta: { ...meta, go: { at: now - 5000 } }, players: { s: { joinedAt: now - 9000 } }, now, me: 's' }), true, 'seated before the game started');
+  assert.equal(claimSeasoned({ meta: { ...meta, go: { at: now - 9000 } }, players: { s: { joinedAt: now - 5000 } }, now, me: 's' }), false, 'sat down mid-game: not yet');
+  assert.equal(claimSeasoned({ meta, players: { s: { joinedAt: now - HOST_SEASON_MS - 2001 } }, now, me: 's' }), true);
+  assert.equal(claimSeasoned({ meta, players: { s: {} }, now, me: 's' }), false);
+  const R = JSON.parse(read('database.rules.json')).rules;
+  assert.match(R.rooms.$code.meta.hostId['.write'], /joinedAt'\)\.val\(\) <= now - 120000 \|\| \(root\.child\('rooms\/' \+ \$code \+ '\/meta\/go\/at'\)\.isNumber\(\)/);
+});
+
+test('A2 — the rules: a room is read only by its seats (or a grant / its host); a NEW seat needs the server\'s grant; the grant is server-only', () => {
+  const R = JSON.parse(read('database.rules.json')).rules;
+  const room = R.rooms.$code;
+  assert.equal(room['.read'], "auth != null && (data.child('players/' + auth.uid).exists() || data.child('grant/' + auth.uid).exists() || data.child('meta/hostId').val() === auth.uid)");
+  assert.match(room.players.$uid['.write'], /root\.child\('rooms\/' \+ \$code \+ '\/grant\/' \+ auth\.uid\)\.exists\(\) \|\| root\.child\('rooms\/' \+ \$code \+ '\/meta\/hostId'\)\.val\(\) === auth\.uid/);
+  assert.equal(room.grant.$uid['.write'], undefined, 'no client writes a grant');
+  assert.equal(room.grant['.write'], undefined);
+  assert.match(R.profiles.$pid['.read'], /\/players\/' \+ auth\.uid\)\.exists\(\)/, 'the profile rule asks for a REAL seat (players/{auth.uid}), never the self-declared seats/ row alone');
+  assert.equal(room.meta.createdAt['.validate'], "newData.isNumber() && (!data.exists() || newData.val() === data.val())", 'a claim is create-only: createdAt never changes');
+});
+
+test('A2 — THE JOIN on the server: the verdict + the attempt budget', async () => {
+  const { joinVerdict, JOIN_LIMITS } = await import('../api/_lib/room-join-pure.js');
+  const now = 5_000_000, meta = { hostId: 'h', status: 'lobby', createdAt: now - 1000, activeAt: now - 1000 };
+  assert.deepEqual(joinVerdict({ meta: null }, 'u', now), { ok: false, code: 'no_room' });
+  assert.deepEqual(joinVerdict({ meta: { ...meta, activeAt: now - 3 * 3600e3 } }, 'u', now), { ok: false, code: 'no_room' }, 'an idle room is no room');
+  assert.deepEqual(joinVerdict({ meta, kicked: true }, 'u', now), { ok: false, code: 'kicked' });
+  assert.deepEqual(joinVerdict({ meta: { ...meta, locked: true }, players: { h: {} } }, 'u', now), { ok: false, code: 'locked' });
+  assert.equal(joinVerdict({ meta: { ...meta, locked: true }, players: { h: {}, u: {} } }, 'u', now).ok, true, 'a seated player walks back in through a locked door');
+  assert.deepEqual(joinVerdict({ meta, players: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`p${i}`, {}])) }, 'u', now), { ok: false, code: 'full' });
+  assert.deepEqual(joinVerdict({ meta: { ...meta, status: 'playing' }, players: { h: {} } }, 'u', now), { ok: true, status: 'playing', locked: false, seated: false, n: 1 });
+  assert.ok(798 / JOIN_LIMITS.missAddr.max * JOIN_LIMITS.missAddr.windowMs >= 3 * 3600e3, '798 words cost an address HOURS of misses');
+  assert.match(read('api/profile.js'), /case 'roomJoin': return roomJoin\(uid, body, ip, now\);/, 'folded into /api/profile (the 8-function budget)');
 });

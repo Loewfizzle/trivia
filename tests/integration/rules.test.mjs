@@ -59,7 +59,16 @@ const player = name => ({ name, color: 'green', avatar: 'hex', joinedAt: serverT
 test('unauthenticated users can read nothing', async () => {
   await seed(lobbyRoom());
   await assertFails(get(ref(db(null), R)));
-  await assertSucceeds(get(ref(db('anyone'), R)));
+  // (THE LOCKDOWN PASS — A2: a room is read ONLY by its seats, its host or a phone the server granted — never by a signed-in stranger who knows the word)
+  await assertFails(get(ref(db('anyone'), R)), 'a stranger who knows the word');
+  await assertFails(get(ref(db('anyone'), `${R}/meta/status`)), 'not even the status (a public status would hand out the live words)');
+  await assertFails(get(ref(db('anyone'), 'rooms/NONE')), 'nor a word with no room (free vs taken is never told)');
+  await assertSucceeds(get(ref(db('p2'), R)), 'a seat');
+  await assertSucceeds(get(ref(db('host'), R)), 'the host');
+  await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), `${R}/grant/anyone`), Date.now()));
+  await assertSucceeds(get(ref(db('anyone'), R)), 'a phone the server granted (api/_lib/room-join.js)');
+  await assertFails(set(ref(db('anyone'), `${R}/grant/anyone`), Date.now()), 'a grant is the server\'s only');
+  await assertFails(set(ref(db('host'), `${R}/grant/p9`), Date.now()), '… not even the host\'s');
   await assertFails(get(ref(db('anyone'), 'rooms')), 'no listing all rooms');
 });
 
@@ -118,7 +127,10 @@ test('THE VAULT 2B: a member number + the counter + the dev cards — written by
 // signed-in stranger with a profile of their own, a guest with none, a player in ANOTHER room, signed out — all REFUSED
 test('S8: profiles/{pid} — the owner + a room-mate (the same seat code) read it; a stranger, another room, a guest, signed out: REFUSED', async () => {
   await seed({ uids: { me: 'pme', mate: 'pmate', other: 'pother', stranger: 'pstr' }, profiles: { pme: { n: 'ME', mn: 7, t: '4821' }, pmate: { n: 'MATE' } },
-    seats: { pme: { code: 'ABCD', uid: 'me', at: 1 }, pmate: { code: 'ABCD', uid: 'mate', at: 1 }, pother: { code: 'WXYZ', uid: 'other', at: 1 } } });
+    seats: { pme: { code: 'ABCD', uid: 'me', at: 1 }, pmate: { code: 'ABCD', uid: 'mate', at: 1 }, pother: { code: 'WXYZ', uid: 'other', at: 1 } },
+    // (THE LOCKDOWN PASS — A2 (a): the rule asks for REAL seats — players/{uid} in the room, carrying the profile — not the seats/ row alone)
+    rooms: { ABCD: { meta: { hostId: 'me', status: 'lobby', createdAt: 1, activeAt: 1 }, players: { me: { name: 'ME', color: 'cyan', avatar: 'bolt', joinedAt: 1, pid: 'pme' }, mate: { name: 'MATE', color: 'cyan', avatar: 'bolt', joinedAt: 2, pid: 'pmate' } } },
+      WXYZ: { meta: { hostId: 'other', status: 'lobby', createdAt: 1, activeAt: 1 }, players: { other: { name: 'O', color: 'cyan', avatar: 'bolt', joinedAt: 1, pid: 'pother' } } } } });
   await assertSucceeds(get(ref(db('me'), 'profiles/pme')), 'the owner');
   await assertSucceeds(get(ref(db('mate'), 'profiles/pme')), 'a room-mate (the same seat) — the room cards stay live');
   await assertSucceeds(get(ref(db('me'), 'profiles/pmate')), 'and the other way round');
@@ -129,6 +141,12 @@ test('S8: profiles/{pid} — the owner + a room-mate (the same seat code) read i
   await assertFails(get(ref(db('me'), 'profiles')), 'never the whole list');
   await assertFails(get(ref(db('stranger'), 'pfr/pme')), 'S8 REFUSED: the friends list (its keys are pids)');
   await assertFails(get(ref(db('stranger'), 'seats/pme')), 'S8 REFUSED: where someone sits');
+  // THE LOCKDOWN PASS — A2 (a) (THE SERVER REVIEW v1-room-sweep): a stranger DECLARES a seat in ABCD (seats/ is self-written) — it reads nothing
+  await assertSucceeds(set(ref(db('stranger'), 'seats/pstr'), { code: 'ABCD', uid: 'stranger', at: serverTimestamp() }), 'his own seats/ row: allowed');
+  await assertFails(get(ref(db('stranger'), 'profiles/pme')), 'A2 (a) REFUSED: a self-declared seat is no seat');
+  // … and the owner's own seats/ row pointing at a room he is not in reads nobody's either way
+  await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'rooms/ABCD/players/mate/pid'), 'pother'));
+  await assertFails(get(ref(db('me'), 'profiles/pmate')), 'A2 (a): the profile is read only while its OWN uid really sits there with it');
 });
 
 // PROGRESSION A: XP, levels, the streak, the items, the achievements, the owners' counts, the FOUNDER switch, the dailies, the outage —
@@ -206,9 +224,8 @@ test('creating a room: only as yourself, never over an existing room', async () 
 
 test('HUSH WORDS: two hosts claiming the same word at once — exactly one gets it', async () => {
   const meta = uid => ({ hostId: uid, status: 'lobby', createdAt: serverTimestamp(), activeAt: serverTimestamp(), hostBeat: serverTimestamp() });
-  // the same transaction as js/room.js#claimRoom
-  const claim = uid => runTransaction(ref(db(uid), 'rooms/JAZZ/meta'), cur => (cur == null ? meta(uid) : undefined), { applyLocally: false })
-    .then(r => r.committed && r.snapshot.child('hostId').val() === uid).catch(() => false);
+  // the same create-only write as js/room.js#claimMeta (THE LOCKDOWN PASS — A2: a stranger can't read a room, so the claim is no transaction)
+  const claim = uid => set(ref(db(uid), 'rooms/JAZZ/meta'), meta(uid)).then(() => true, () => false);
   const wins = await Promise.all(['a', 'b', 'c', 'd'].map(claim));
   assert.equal(wins.filter(Boolean).length, 1, `one winner (${wins})`);
   assert.equal(await claim('e'), false, 'a later claim on an open room fails');
@@ -308,7 +325,7 @@ test('CITY F — THE PODIUM VOTE (END-SCREEN STANDARD A): a guest votes REMATCH 
 });
 
 test('LOCK THE DOOR: host only; new players are refused, players already in rejoin; kicked stay kicked', async () => {
-  await seed(lobbyRoom({ kicked: { k1: true } }));
+  await seed(lobbyRoom({ kicked: { k1: true }, grant: { p3: 1, k1: 1 } }));   // (THE LOCKDOWN PASS: both came in through the server's join)
   await assertFails(update(ref(db('p2'), `${R}/meta`), { locked: true }), 'only the host locks');
   await assertFails(update(ref(db('host'), `${R}/meta`), { locked: 'yes' }), 'a boolean');
   await assertSucceeds(update(ref(db('host'), `${R}/meta`), { locked: true }));
@@ -319,6 +336,7 @@ test('LOCK THE DOOR: host only; new players are refused, players already in rejo
   await assertFails(set(ref(db('k1'), `${R}/players/k1`), player('KICKED')), 'kicked stays kicked (locked)');
   await assertSucceeds(update(ref(db('host'), `${R}/meta`), { locked: null }));
   await assertSucceeds(set(ref(db('p3'), `${R}/players/p3`), player('NEW')), 'unlocked: the new player gets in');
+  await assertFails(set(ref(db('p4'), `${R}/players/p4`), player('NOGRANT')), 'THE LOCKDOWN PASS — A2: never without the server\'s grant (the word checked)');
   await assertFails(set(ref(db('k1'), `${R}/players/k1`), player('KICKED')), 'kicked stays kicked (unlocked)');
   // leaving a locked room still works
   await assertSucceeds(update(ref(db('host'), `${R}/meta`), { locked: true }));
@@ -347,7 +365,8 @@ test('HUSH WORDS: hush/{WORD} only with the room it closes; anyone may sweep ent
 });
 
 test('players write only their own node; host can remove others', async () => {
-  await seed(lobbyRoom());
+  await seed(lobbyRoom({ grant: { p3: 1 } }));
+  await assertFails(set(ref(db('p4'), `${R}/players/p4`), player('FOUR')), 'THE LOCKDOWN PASS — A2: a new seat needs the server\'s grant');
   await assertSucceeds(set(ref(db('p3'), `${R}/players/p3`), player('THREE')));
   await assertFails(set(ref(db('p3'), `${R}/players/p2`), player('EVIL')));
   await assertFails(set(ref(db('p3'), `${R}/players/p3`), { ...player('X'), score: 999 }), 'no extra fields');
@@ -389,7 +408,7 @@ test('presence: one child per connection — your own only; the old shape still 
 });
 
 test('joinedAt: written once at the server clock — a player can\'t rewrite it to sort first (host claims go in join order)', async () => {
-  await seed(lobbyRoom());
+  await seed(lobbyRoom({ grant: { p3: 1 } }));
   await assertFails(set(ref(db('p2'), `${R}/players/p2`), { name: 'TWO', color: 'magenta', avatar: 'eye', joinedAt: 0 }), 'rewrite to 0 refused');
   await assertSucceeds(set(ref(db('p2'), `${R}/players/p2`), { name: 'TWO!', color: 'magenta', avatar: 'eye', joinedAt: 2 }), 'a profile edit keeps it');
   await assertFails(set(ref(db('p3'), `${R}/players/p3`), { name: 'THREE', color: 'green', avatar: 'hex', joinedAt: 1 }), 'a new seat can\'t pick an old time');
@@ -539,7 +558,7 @@ test('THE SEAL (bluff): a lie lives in your envelope — nobody else reads it, t
   await assertFails(get(ref(db('host'), E)), '…nor the round\'s envelopes');
   await assertFails(set(ref(db('host'), `${E}/p2`), { t: 'FORGED', at: serverTimestamp() }), 'nobody writes your envelope');
   await assertFails(set(ref(db('p2'), `${E}/p2`), { t: 'x'.repeat(41), at: serverTimestamp() }), 'length-limited');
-  assert.equal((await get(ref(db('stranger'), `${R}/lies/m1/1/p2`))).val().t, undefined, 'the room shows only that p2 filed');
+  assert.equal((await get(ref(db('host'), `${R}/lies/m1/1/p2`))).val().t, undefined, 'the room shows only that p2 filed');   // (THE LOCKDOWN PASS: the room is its seats' to read — a stranger reads nothing)
   await assertSucceeds(set(ref(db('host'), `${R}/lies/m1/1/host`), { t: 'OLDER CLIENT', at: serverTimestamp() }), 'the old shape is still accepted this pass');
   // pencils down: the host unseals the round
   await assertSucceeds(update(ref(db('host'), `${R}/game`), { 'unseal/lies': '1' }));
@@ -615,9 +634,10 @@ test('THE FIX PASS — S2: NO ROOM LIST for a phone (the sweep is the server’s
   await assertFails(get(query(ref(me, 'rooms'), orderByChild('meta/activeAt'), endAt(now() + 1e9), limitToFirst(2))), 'proof1: every live room, page 1');
   await assertFails(get(query(ref(me, 'rooms'), orderByChild('meta/activeAt'), startAt(now() - 1500), endAt(now() + 1e9), limitToFirst(25))), 'proof1: the next page');
   await assertFails(get(ref(me, 'rooms')), 'the whole node');
-  // what still works: a room by its HUSH WORD (the join, the rejoin, host migration all read one room)
-  await assertSucceeds(get(ref(me, 'rooms/NEWW/meta')), 'a room by its word');
-  await assertSucceeds(get(ref(me, 'rooms/NEWW')), 'one room whole (the seated phone’s listener)');
+  // (THE LOCKDOWN PASS — A2: a room by its HUSH WORD is no longer readable by a stranger — the join asks the server for a grant first)
+  await assertFails(get(ref(me, 'rooms/NEWW/meta')), 'A2: a room by its word, unseated + ungranted');
+  await assertFails(get(ref(me, 'rooms/NEWW')), 'A2: … nor whole');
+  await assertSucceeds(get(ref(db('x'), 'rooms/NEWW')), 'one room whole (the seated phone’s listener)');
   await assertFails(remove(ref(me, 'rooms/OLDD')), 'a stranger never deletes an idle room');
   await assertSucceeds(remove(ref(db('seat'), 'rooms/OLDD')), 'a SEATED player closes the idle room (host.js#closeIdleRoom)');
   await assertSucceeds(remove(ref(me, 'rooms/ORPH')), 'an orphan with no meta (as before)');
@@ -1284,8 +1304,9 @@ test('CITY 2.0 preview panel: city2/live is read by signed-in visitors, written 
 });
 
 test('profiles + boards: public profiles, private stats and keys, nothing a client can write', async () => {
+  const room = lobbyRoom(); room.rooms[CODE].players.host.pid = 'pmike0000000';   // (THE LOCKDOWN PASS — A2 (a): the owner REALLY seated, with the card)
   await seed({
-    ...lobbyRoom(),
+    ...room,
     profiles: { pmike0000000: { n: 'Mike', nk: 'mike', t: '4821', a: 'bolt', c: 'cyan', x: 300, r: 1, at: 1 } },
     uids: { host: 'pmike0000000', p2: 'pp2000000000' },
     seats: { pmike0000000: { code: 'ABCD', uid: 'host', at: 1 }, pp2000000000: { code: 'ABCD', uid: 'p2', at: 1 } },   // (THE CITY POLISH PASS — S8: a room-mate reads a face: both seated in ABCD)
@@ -1329,7 +1350,7 @@ test('profiles + boards: public profiles, private stats and keys, nothing a clie
 // LOBBY FIXES — ONE ACCOUNT, ONE ROOM: seats/{pid} is the profile's own (its devices read + write it, as themselves); a player node carrying
 // the pid is refused while ANOTHER device holds the seat — MOVE HERE takes it, then the old device can't sit back down with the card
 test('ONE ACCOUNT, ONE ROOM: the seat is the profile’s own, and one device holds it', async () => {
-  const room = lobbyRoom();
+  const room = lobbyRoom({ grant: { phone2: 1 } });   // (THE LOCKDOWN PASS: the second device came in through the server's join)
   room.uids = { host: 'pmike0000000', phone2: 'pmike0000000', p2: 'pother000000' };
   await seed(room);
   const seat = (uid, code = CODE) => ({ code, uid, at: serverTimestamp() });
@@ -1347,6 +1368,10 @@ test('ONE ACCOUNT, ONE ROOM: the seat is the profile’s own, and one device hol
   await assertSucceeds(set(ref(db('phone2'), `${R}/players/phone2`), { ...player('LAPTOP'), joinedAt: serverTimestamp(), pid: 'pmike0000000' }));
   await assertFails(set(ref(db('host'), `${R}/players/host`), { ...player('HOST'), joinedAt: 1, pid: 'pmike0000000' }), 'the old device can’t sit back down with the card');
   await assertSucceeds(remove(ref(db('phone2'), 'seats/pmike0000000')), 'leaving gives the seat back');
+  // (THE LOCKDOWN PASS — A2: seat.js#seatConflict — a device reads ITS OWN PROFILE's other seat in a room it isn't in; nobody else's)
+  await assertSucceeds(get(ref(db('phone2'), `${R}/players/host`)), 'the same profile\'s other device');
+  await assertFails(get(ref(db('stranger'), `${R}/players/host`)), 'a stranger');
+  await assertSucceeds(get(ref(db('phone2'), 'rooms/GONE/players/host')), 'a room that is gone reads empty for the profile\'s own seat');
 });
 
 test('HIGH STAKES: bets and answers are hidden until the showdown, once each, in their phase', async () => {
@@ -1483,9 +1508,9 @@ test('HE2 — HOLD\'EM: a phone reads ONLY its own two cards — never another s
     await assertFails(get(ref(db(who), 'hrec')));
     await assertFails(get(ref(db(who), `hrec/${CODE}/due`)));
   }
-  // the public table: the room's players + any signed-in spectator (like every room), never signed out
+  // the public table: the room's players (THE LOCKDOWN PASS — A2: no longer any signed-in stranger), never signed out
   await assertSucceeds(get(ref(db('p2'), `${R}/holdem`)));
-  await assertSucceeds(get(ref(db('stranger'), `${R}/holdem`)));
+  await assertFails(get(ref(db('stranger'), `${R}/holdem`)));
   await assertFails(get(ref(db(null), `${R}/holdem`)));
   // reading the whole room tree never reaches the private cards (they live outside rooms/)
   const room = (await get(ref(db('p2'), R))).val();
@@ -2960,4 +2985,24 @@ test('THE LOCKDOWN PASS — A1: game/id + game/phase take a short plain string o
   await assertFails(set(ref(db('host'), `${R}/game`), { id: '<b>', phase: 'play', matchId: 'm1' }), 'markup in the id');
   await assertSucceeds(set(ref(db('host'), `${R}/game`), { id: 'prism', phase: 'play', matchId: 'm1' }));
   await assertSucceeds(update(ref(db('host'), `${R}/game`), { phase: 'r1-reveal' }));
+});
+
+test('THE LOCKDOWN PASS — A2 (b): a stranger seated 11 s ago never takes the host (THE SERVER REVIEW v1b); a seat ≥ 2 min old does; mid-game only one seated before the start', async () => {
+  const off = { online: false, lastSeen: now() - 60_000 }, on = { online: true, lastSeen: now() };
+  const r = lobbyRoom();
+  r.rooms[CODE].players.host.joinedAt = now() - 600_000;
+  r.rooms[CODE].players.p2.joinedAt = now() - 11_000;
+  r.rooms[CODE].presence = { host: off, p2: on };
+  await seed(r);
+  await assertFails(set(ref(db('p2'), `${R}/meta/hostId`), 'p2'), 'seated 11 s ago: the host gone or not, no claim');
+  await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), `${R}/players/p2/joinedAt`), now() - 180_000));
+  await assertSucceeds(set(ref(db('p2'), `${R}/meta/hostId`), 'p2'), 'a seat 3 minutes old takes over a host gone 60 s');
+  // a game: the beat stale, the claimer seated BEFORE meta/go → yes; seated after the start → no
+  const g = playingRoom();
+  g.rooms[CODE].meta.hostBeat = now() - 60_000; g.rooms[CODE].meta.go = { at: now() - 30_000, m: 'm1', g: 'cipher' };
+  g.rooms[CODE].players.p2.joinedAt = now() - 40_000; g.rooms[CODE].players.late = { ...g.rooms[CODE].players.p2, joinedAt: now() - 20_000 };
+  g.rooms[CODE].presence = { host: off, p2: on, late: on };
+  await seed(g);
+  await assertFails(set(ref(db('late'), `${R}/meta/hostId`), 'late'), 'sat down mid-game');
+  await assertSucceeds(set(ref(db('p2'), `${R}/meta/hostId`), 'p2'), 'in the room before the start');
 });

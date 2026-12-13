@@ -135,7 +135,7 @@ test('host migration mid-round: new host resumes from stored state with no doubl
   play(db, 'p2', answer, now + 6000);
 
   // Host phone locks: heartbeat stops, presence still "online" for a while.
-  const meta = { hostId: 'host', status: 'playing', hostBeat: now + 6000 };
+  const meta = { hostId: 'host', status: 'playing', hostBeat: now + 6000, go: { at: 10 } };   // (THE LOCKDOWN PASS: the game began after both sat down — the claim's own rule)
   const players = { host: { joinedAt: 1 }, p2: { joinedAt: 2 } };
   const presence = { host: { online: true }, p2: { online: true } };
   assert.equal(shouldClaimHost({ meta, players, presence, now: now + 7000, me: 'p2' }), false);

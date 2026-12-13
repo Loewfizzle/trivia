@@ -135,8 +135,18 @@ export function hostGoneFor({ meta, players, presence, now }) {
 // Returns true if `me` should try to claim host right now.
 // Candidates are online non-host players in join order; candidate k waits
 // HOST_TIMEOUT_MS + k * stagger so a stuck first candidate doesn't block forever.
+/** THE LOCKDOWN PASS — A2 (b) (THE SERVER REVIEW: a stranger sat down and took the host 11 s after the host's phone locked): the rules take a
+ *  SELF-claim of the host only from a player seated ≥ HOST_SEASON_MS, or seated before the current game's start (meta/go/at). The phone asks
+ *  the same (+ 2 s for the clock) — it never tries a claim the rules must refuse. A hand-off (MAKE HOST, the leaving host's heir) is not this. */
+export const HOST_SEASON_MS = 120_000;
+export function claimSeasoned({ meta, players, now, me }) {
+  const j = players && players[me] ? players[me].joinedAt : null;
+  if (typeof j !== 'number') return false;
+  return j <= now - HOST_SEASON_MS - 2000 || !!(meta && meta.go && typeof meta.go.at === 'number' && j < meta.go.at);
+}
 export function shouldClaimHost({ meta, players, presence, now, me }) {
   if (!meta || !players || !players[me] || meta.hostId === me) return false;
+  if (!claimSeasoned({ meta, players, now, me })) return false;
   const gone = hostGoneFor({ meta, players, presence, now });
   if (gone < HOST_TIMEOUT_MS) return false;
   const candidates = playerOrder(players).filter(uid => uid !== meta.hostId && isOnline(presence, uid));
