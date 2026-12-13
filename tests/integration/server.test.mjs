@@ -4907,4 +4907,16 @@ test('THE LOCKDOWN PASS — A2: /api/profile roomJoin — the word checked again
   assert.equal((await join('u-sweepfresh', 'JOIN', '198.51.100.9')).code, 'slow_down', 'a FRESH uid on that address too');
   assert.equal((await join('u-other', 'JOIN', '192.0.2.44')).code, 'locked', 'another address is not touched');
   await ref('rooms/JOIN').remove();
+  // AN IDLE ROOM (an hour with no game) is closed by the server at the next join — ONCE: two joins at the same moment, one close, the word resting once
+  await ref('rl').remove(); await ref('hush/IDLE').remove();
+  const old = now0 - 2 * 3600e3;
+  await ref('rooms/IDLE').set({ meta: { hostId: 'u-ghost', status: 'lobby', createdAt: old, activeAt: old }, players: { 'u-ghost': { name: 'G', color: 'cyan', avatar: 'bolt', joinedAt: old } } });
+  await ref('chats/IDLE').set({ m1: { t: 'hi' } });
+  const both = await Promise.all([join('u-idle1', 'IDLE', '203.0.113.20'), join('u-idle2', 'IDLE', '203.0.113.21')]);
+  assert.deepEqual(both.map(r => r.code), ['no_room', 'no_room']);
+  assert.equal(await val('rooms/IDLE'), null, 'the idle room closed');
+  assert.equal(await val('chats/IDLE'), null, '… with its side nodes');
+  const h = await val('hush/IDLE');
+  assert.ok(h && h.closedAt === now0, `the word resting once (${JSON.stringify(h)})`);
+  await ref('hush/IDLE').remove();
 });

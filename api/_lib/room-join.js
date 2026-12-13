@@ -14,8 +14,22 @@ import { addrHash } from './seen-pure.js';
 
 export { JOIN_LIMITS, joinVerdict } from './room-join-pure.js';
 import { JOIN_LIMITS, joinVerdict } from './room-join-pure.js';
+import { roomIdle, roomSweepPatch, isSoloMeta } from '../../js/core/room-logic.js';
 
 const keyOf = s => String(s).replace(/[.#$[\]/]/g, '_');
+
+/** an idle room closed by the server, ONCE: the word's rest is claimed first (a transaction — the second caller finds it taken and writes nothing),
+ *  then the room + its side nodes go (core/room-logic.js#roomSweepPatch — the hourly sweep's own plan); a solo room rests no word */
+async function closeIdle(code, meta, now) {
+  if (!isSoloMeta(meta)) {
+    const t = await ref(`hush/${code}`).transaction(cur => (cur && Number(cur.closedAt) >= Number(meta.createdAt || 0) ? undefined : { closedAt: now }));
+    if (!t.committed) return false;
+  }
+  const plan = roomSweepPatch({ [code]: { meta } }, now, Math.max(0, now - Number(meta.activeAt || 0) - 60_000));
+  if (!plan.codes.length) return false;
+  await ref().update(plan.patch);
+  return true;
+}
 
 export async function roomJoin(uid, body, ip = '', now = Date.now()) {
   const code = String((body && body.code) || '');
@@ -27,6 +41,10 @@ export async function roomJoin(uid, body, ip = '', now = Date.now()) {
   const over = (r, L) => !!(r && now - r.t < L.windowMs && r.n >= L.max);
   if (over(mu, JOIN_LIMITS.missUid) || over(ma, JOIN_LIMITS.missAddr)) return { ok: false, code: 'slow_down', retryAfter: 60_000 };
   const [meta, players, kicked] = await Promise.all([val(`rooms/${code}/meta`), val(`rooms/${code}/players`), val(`rooms/${code}/kicked/${uid}`)]);
+  // (an IDLE room — an hour with no game — is closed by whoever next types its word (CITY G / CITY I: e2e-close-twice): the phone can't any
+  //  more (a stranger reads nothing), so the SERVER closes it here, ONCE — two phones at the same moment, one phone twice: one close, the word
+  //  resting once (a transaction on hush/{WORD}); the answer is a 'no_room' as before)
+  if (meta && typeof meta === 'object' && meta.hostId && roomIdle(meta, now)) await closeIdle(code, meta, now).catch(e => console.warn('idle close', code, (e && e.message) || e));
   const v = joinVerdict({ meta, players, kicked }, uid, now);
   if (!v.ok) {
     if (v.code === 'no_room') {

@@ -464,7 +464,10 @@ try {
   }
   // ---- 7. a FORGED log: hops the clock never saw (tick 5000 at second 2) — written honestly stamped; the server counts it as NOTHING
   g = await P.ev(`({ code: ${S}.code, m: ${S}.game.matchId })`);
-  ok(await P.ev(`import('/js/firebase.js').then(f => f.set(f.dbRef('rooms/' + ${S}.code + '/jw/' + ${S}.game.matchId + '/' + ${S}.uid + '/c/900'), { s: 'U3uwU8U8U8U8U8U8U8U8', at: f.serverTimestamp() }).then(() => true, () => false))`), 'a forged chunk (well-formed, stamped by the server) can be written …');
+  // (THE LOCKDOWN PASS — A4: THE CHUNK CLOCK — an index far ahead of its own clock is now refused by the RULES; one the clock allows is still
+  //  written, and the server still counts the forged hops as NOTHING)
+  ok(!(await P.ev(`import('/js/firebase.js').then(f => f.set(f.dbRef('rooms/' + ${S}.code + '/jw/' + ${S}.game.matchId + '/' + ${S}.uid + '/c/900'), { s: 'U3uwU8U8U8U8U8U8U8U8', at: f.serverTimestamp() }).then(() => true, () => false))`)), 'THE CHUNK CLOCK: a chunk at index 900 seconds after GO is refused by the rules');
+  ok(await P.ev(`import('/js/firebase.js').then(f => f.set(f.dbRef('rooms/' + ${S}.code + '/jw/' + ${S}.game.matchId + '/' + ${S}.uid + '/c/19'), { s: 'U3uwU8U8U8U8U8U8U8U8', at: f.serverTimestamp() }).then(() => true, () => false))`), 'a forged chunk (well-formed, stamped by the server, inside its clock) can be written …');
   await dbPut(`rooms/${g.code}/jw/${g.m}/${uid}/c`, { 0: { s: 'U3uwU8U8U8U8U8U8U8U8U8U8U8U8', at: (await nodeOf(g.code, g.m, uid)).go + 1500 } });
   ok(await toEnd(P), '… the run ends');
   {
