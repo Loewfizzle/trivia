@@ -38,6 +38,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 30000, step = 150) => { const end = Date.now() + ms; while (Date.now() < end) { try { const v = await fn(); if (v) return v; } catch { /* busy */ } await sleep(step); } return null; };
 const R = n => Array.from({ length: n }, (_, i) => i);
 const T_START = Date.now();
+/** SIDEWAYS — THE LOCKDOWN CHECK: SW_CPU=<rate> — every phone of every room throttled (CDP) from its join on: the slow phones, the load */
+const SW_CPU = Number(process.env.SW_CPU || 1);
 
 // ---- the run's own book
 const BOOK = { checks: [], errors: [], net: [] };
@@ -130,6 +132,7 @@ async function openRoom(name, n, skills) {
   ok(await host.evaluate("import('/js/config.js').then(c => c.isPlayable('sideways') && !c.isOwnerTest('sideways'))"), 'a PLAIN host: SIDEWAYS is playable (THE GO-LIVE) — never · TEST');
   await H.waitFor(host, (s, k) => s.meta && s.meta.hostId === s.uid && Object.keys(s.players || {}).length === k, 'the room is on the host\'s phone', 30000, n);
   for (let i = 0; i < n; i++) { await setSkill(pages[i], skills[i % skills.length]); await guardBotStart(pages[i]); await watchTimes(pages[i]); }
+  if (SW_CPU > 1) { for (const p of pages) { const c = await p.createCDPSession(); await c.send('Emulation.setCPUThrottlingRate', { rate: SW_CPU }); } note(`SW_CPU — every phone at ${SW_CPU}× CPU`); }
   if (NOGUARD) note('SW_NOGUARD=1 — the test ghosts start their stages as stage.js does (the bot-start bug shows)');
   note(`the test ghosts: ${R(n).map(i => `${NAMES[i]} ${skills[i % skills.length]}`).join(' · ')}`);
   return { host, code, pids };
@@ -511,12 +514,19 @@ async function partC() {
     ok(!!back && st1 && st1.stranded, `BOB reloaded at tick ${b0.tick} (${b0.me && b0.me.corners} corners) → back in ${((Date.now() - t0) / 1000).toFixed(1)} s, his run ENDED where its node stood (stranded) — never a second run`);
     const node = await until(async () => { const n = await dbGet(`rooms/${code}/sw/${m}/${uids[1]}`); return n && n.e ? n : null; }, 20000, 400);
     ok(!!node, `his node's end is written from the node as it stood (${JSON.stringify(node && node.e)})`);
+    // (THE LOCKDOWN CHECK — part C's red under load: ALICE's board block can come AFTER PLAIN_AFTER_MS (3 s) on a slow phone / a busy line —
+    //  then S15's plain list shows first and the block TAKES OVER (screen.js#plainList). The check asked "never shown"; it now asks what the
+    //  product promises: the block comes, and once it is there no plain list is left. When each came is recorded.)
+    await pages[0].evaluate(() => { const T = (window.__swPod = {}); new MutationObserver(() => { const now = performance.now(); if (!T.fin && document.querySelector('.sw-final .final')) T.fin = now; if (!T.plain && document.querySelector('.sw-final .sw-fin-plain')) T.plain = now; if (!T.eb && document.querySelector('.sw-final .eb.has-rows')) T.eb = now; }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); });
     ok(!!(await until(async () => (await all([0, 1, 2], podiumOn)).every(Boolean), 300000, 500)), 'the podium on all three');
     await H.shot(pages[1], 'c5-refresh-podium');
     // ---- FIX B — S15 THE PODIUM's FALLBACK: no board block on CHARLIE's podium → the plain list (FREEFALL S9's)
     const pl = await until(async () => pages[2].evaluate(() => { const l = document.querySelector('.sw-final .sw-fin-plain'); return l ? [...l.querySelectorAll('li')].map(li => li.textContent) : null; }), 8000, 250);
     ok(!!pl && pl.length === 3 && pl[0].startsWith('1') && /CORNER/.test(pl[0]) && !(await pages[2].$('.final-eb')), `S15 — no end-board block on CHARLIE's podium → THE PLAIN LIST: ${pl ? pl.join(' / ') : 'none'}`);
-    ok(!(await pages[0].$('.sw-final .sw-fin-plain')), '… ALICE\'s block came: no plain list there');
+    const ebA = await until(() => pages[0].evaluate(() => !!document.querySelector('.sw-final .eb.has-rows')), 30000, 250);
+    const plainGone = !!ebA && !!(await until(() => pages[0].evaluate(() => !document.querySelector('.sw-final .sw-fin-plain')), 1500, 100));
+    const TA = await pages[0].evaluate(() => window.__swPod || {}), sec = x => (TA.fin && x ? `${((x - TA.fin) / 1000).toFixed(1)} s` : '?');
+    ok(!!ebA && plainGone, `… ALICE's block came (${sec(TA.eb)} after her podium): no plain list there${TA.plain ? ` — a slow line: the plain list showed at ${sec(TA.plain)}, the block took it over (S15's own way)` : ''}`);
     await H.shot(pages[2], 'c5-podium-fallback');
     const J = await resultsOf(code, m, 3);
     ok(J.same, `the host's rows == the server's sidewaysMatch (${JSON.stringify(J.g && J.g.results).slice(0, 200)})`);
@@ -592,9 +602,14 @@ async function partC() {
       if (k === 1) await H.shot(p, 'c8-paused');
     }
     ok(rows.length === 2 && rows.every(r => r.held && r.on && /PAUSE/.test(r.txt)), `hidden twice: PAUSED (the car stood) → 3 · 2 · 1 → the run goes on (${rows.map(r => `${r.k}: ${r.held ? 'held' : 'NOT held'} · "${r.txt.slice(0, 30)}" · ${r.on ? 'on' : 'NOT on'}`).join(' | ')})`);
-    ok(!!(await until(() => podiumOn(p), 240000, 500)), 'the run ends → its podium');
-    const node = await dbGet(`rooms/${code}/sw/${m}/${uids[0]}`), v = await verifyRunC(code, m, node), g = await dbGet(`rooms/${code}/game`);
-    ok(v.ok && v.holds === 2 && !v.cut && node.h && Object.keys(node.h).length === 2 && g.results[uids[0]].c === v.corners, `the server's judge: ${v.ok ? `${v.corners} corners, ${v.holds} holds, nothing cut` : v.why} == the podium's ${g.results[uids[0]].c}`);
+    // (THE LOCKDOWN CHECK — part C's red under load: the run was never stuck — a 'great' test ghost drives as long as its SEED lets it (the
+    //  sim over 150 seeds: p50 98 s, p95 222 s, the longest 334 s); the old 240 s wait lost to that tail once. The section is about the
+    //  pauses: once both are proven the wheel is let go (stage.js#driver — a test ghost's page) → the next bend ends the run, every seed)
+    const tGo = Date.now();
+    await p.evaluate(() => window.__swStage.driver(null));
+    ok(!!(await until(() => podiumOn(p), 60000, 500)), `the wheel let go → the run ends → its podium (${((Date.now() - tGo) / 1000).toFixed(1)} s)`);
+    const node = await dbGet(`rooms/${code}/sw/${m}/${uids[0]}`), v = await verifyRunC(code, m, node), g = await dbGet(`rooms/${code}/game`), mine = g && g.results && g.results[uids[0]];
+    ok(v.ok && v.holds === 2 && !v.cut && node.h && Object.keys(node.h).length === 2 && !!mine && mine.c === v.corners, `the server's judge: ${v.ok ? `${v.corners} corners, ${v.holds} holds, nothing cut` : v.why} == the podium's ${mine ? mine.c : '(no podium row)'}`);
     await closeRoom();
   }
   // ---- 9 · SOLO: a REFRESH mid-run (FIX A — S6)

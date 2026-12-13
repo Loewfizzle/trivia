@@ -551,6 +551,12 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
 - `tests/integration/e2e-rematch.mjs` (`PHONES=2` or `4`, `GAMES=…`): REMATCH IN PLACE for every game on the shared end screen — the real start,
   the host's game node set to its final (HOLD'EM: the real END GAME → the dealer), the guests' votes, the host's REMATCH, every phone's route sampled
   every 100 ms (nothing between the two matches), 0 refused writes, THE ROOM LINK FITS at 375 / 390 / 430 / 1440. ≈ 65 s (2) / 85 s (4).
+- **SIDEWAYS — THE LOCKDOWN CHECK (Dec 13):** `e2e-sideways-clock.mjs "<chromium>" [outDir] --only=solo|room|daily [--base <a DAILY_TEST server>]`
+  — THE CHUNK CLOCK on real pages (every page's socket watched for a refused write — `kit/chunk-clock.mjs#refusalWatch`; every proof node held
+  against the rule read from the file) + member-only rooms; solo ≈ 8 min (three phones at once), room ≈ 3 – 7 min, daily ≈ 10 min. The unit
+  half: `tests/sideways-chunk-clock.test.mjs` (the real writer on a fake clock). `e2e-sideways-match.mjs` takes `SW_CPU=<rate>` (every phone
+  throttled from its join — part C's slow-phone load). A locked phone in a test = the page hidden + its JavaScript stopped (`Debugger.pause`) —
+  a CDP lifecycle FREEZE sends the page to Chromium's back-forward cache (its socket closed, never back).
 - **SIDEWAYS DAILY B (Dec 11):** SIDEWAYS is live from Mon Dec 14 (Mon · Wed · Fri, THE DROP the other days): its browser tests run on `DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=drop,sideways node scripts/serve.mjs <port> --emu` (any date). `e2e-sideways-daily.mjs` [--look day|night] [--fps] (THE 60 FPS GATE: the page's own rAF frames over a whole try — p50 ≤ 17.5 · p95 ≤ 20 ms · ≤ 1 % over 20 ms) · `e2e-steer-touch.mjs <plain base> --daily <that base>` (the daily try on REAL WebKit touch — the phone's UA set to a current iOS: Playwright's "iPhone 13" says iOS 15.0, under the app's SUPPORTED FLOOR). **THE DAILY SECRET IN THE /api SUITES:** a suite that wipes `dsecret` must pin `DAILY_SECRET` (daily-drop was red 3 / 16 once on a random secret: random pieces, a bot topping out early) — daily-glow · daily-jaywalk · daily-drop · daily-sideways do.
 - **THE PAIR + THE BROWSER TESTS (GLOW WORDS DAILY B, Dec 10):** GLOW WORDS is live (Tue · Thu · Sat) and COAST CLEAR takes the other days, so a
   browser test of either half needs **`DAILY_TEST_PAIR=off`** on its server (`DAILY_TEST=1` only — never on Vercel: both halves every day) — e.g.

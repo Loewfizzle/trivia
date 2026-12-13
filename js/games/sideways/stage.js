@@ -1116,7 +1116,9 @@ export function createStage(root, o = {}) {
     /** THE QUICK-TAPS HOTFIX — THE PRESS QUEUE's counts this run (presses seen · cancels · ticks the cap held a press · lifts merged · the deepest queue · waiting now) */
     inputStats: () => ({ ...IQS, q: iqN }),
     /** 7A — the LAB's hands: a ghost takes the wheel (`name` — a skill) or lets go of it (null) mid-run (the jump tests: the ace to the ramp, then a thumb) */
-    driver(name) { if (!LAB) return; bot = name && SKILLS[name] ? createBot(name, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null; },
+    // (THE LOCKDOWN CHECK: a TEST ghost's page too — `o.testBot`, a local emulator page only (screen.js / daily-run.js#TEST): the E2Es end a
+    //  run on purpose (the wheel let go → the next bend) instead of waiting out a seed's long tail)
+    driver(name) { if (!LAB && !o.testBot) return; bot = name && SKILLS[name] ? createBot(name, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null; },
     pad(inp) { const was = padInp; padInp = inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE; if (padInp !== IN_NONE && was === IN_NONE) { if (state === 'run') IQS.press++; press(null); } else if (padInp === IN_NONE && state === 'run') armed = true; noteIn(); },
     /** P4B — the GL HUD off (the end screen over the picture) / on */
     hudOff(v) { hudOff = !!v; },

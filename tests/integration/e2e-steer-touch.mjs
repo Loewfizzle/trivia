@@ -238,9 +238,18 @@ try {
       [{ t: 'touchstart', touches: [{ id: 5, ...L }, { id: 6, ...R }], changed: [{ id: 6, ...R }] }, { p: 'pointerdown', id: 822, ...R }],
       [{ p: 'pointercancel', id: 822, ...R }]], 2);
     // THE GLASS: over a run, every point a thumb can land on is the stage (nothing above it catches a thumb but the lab's own tab)
-    await fresh();
-    const glassHits = await page.evaluate(() => { let bad = []; const w = innerWidth, hh = innerHeight; for (let i = 0; i < 12; i++) for (let j = 2; j < 20; j++) { const e = document.elementFromPoint((i + 0.5) * w / 12, (j + 0.5) * hh / 20); if (!e || !e.closest('.sw-stage')) bad.push(e ? e.className || e.nodeName : 'none'); } const ta = getComputedStyle(document.querySelector('.sw-stage')).touchAction + '/' + getComputedStyle(document.querySelector('.sw-canvas')).touchAction; return { bad, ta }; });
-    ok(!glassHits.bad.length && glassHits.ta === 'none/none', `QUICK TAPS: THE GLASS — every point below the top bar lands on the stage, touch-action ${glassHits.ta}${glassHits.bad.length ? ` — caught by ${glassHits.bad.slice(0, 4).join(', ')}` : ''}`);
+    // (SIDEWAYS — THE LOCKDOWN CHECK: fresh() ends with 1.1 s of nobody steering — on a bend the car goes OUT and its card covers the glass
+    //  (red once under the pass's load: "caught by sw-out"). The glass is sampled while the ace holds the car on the road, and only from a run
+    //  that is live in that same instant — the cancel rows' own retry)
+    let glassHits = null;
+    for (let a = 1; a <= 3; a++) {
+      await fresh();
+      await page.evaluate(() => window.__sw.driver('ace')); await sleep(300);
+      glassHits = await page.evaluate(() => { let bad = []; const w = innerWidth, hh = innerHeight; for (let i = 0; i < 12; i++) for (let j = 2; j < 20; j++) { const e = document.elementFromPoint((i + 0.5) * w / 12, (j + 0.5) * hh / 20); if (!e || !e.closest('.sw-stage')) bad.push(e ? e.className || e.nodeName : 'none'); } const ta = getComputedStyle(document.querySelector('.sw-stage')).touchAction + '/' + getComputedStyle(document.querySelector('.sw-canvas')).touchAction; return { bad, ta, on: window.__sw.state() === 'run' && window.__sw.R.car.st === 0 }; });
+      await page.evaluate(() => window.__sw.driver(null));
+      if (glassHits.on) break;
+    }
+    ok(glassHits.on && !glassHits.bad.length && glassHits.ta === 'none/none', `QUICK TAPS: THE GLASS — every point below the top bar lands on the stage, touch-action ${glassHits.ta}${glassHits.bad.length ? ` — caught by ${glassHits.bad.slice(0, 4).join(', ')}` : ''}`);
     ok(!errs.length, `QUICK TAPS: no page error${errs.length ? ` — ${errs[0]}` : ''}`);
     await close();
   }

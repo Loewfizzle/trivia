@@ -3,6 +3,7 @@
 **PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
 **RULE SET v12 SINCE THE LATE GAME (Dec 11 2026 — "the difficulty stops increasing after 80"): THE RAMP from stage 10 + BIG GEAR (+1.0 m/s every 3rd stage) + NO CEILING (the traffic tightens to a floor at stage 26) · THE LATE CHASE (most stages, the cop a little faster each stage to 14) · THE SHAKE (a near miss in a chase may WRECK him — ESCAPED) · KEEP CRASHED RUNS (every judged run's replay record, 7 days, /admin → REPLAY) · ONE FRESH BOARD `sideways-v12` — "THE LATE GAME (v12)" below.**
 **THE INVISIBLE CAR HOTFIX (Dec 11 2026 — live: "HIT A CAR" with no car on screen): 7B's chase hide kept the lit cop's car ID hidden for the rest of the run — an id is a SLOT's, reused every 4 stages: a later stage's car with that id drove in your road, hittable, never drawn. THE RULE now: EVERY CAR THE ENGINE CAN HIT IS DRAWN, WHOLE, WHERE IT IS (`carsee.js`) — no rule change — "EVERY CAR YOU CAN HIT IS DRAWN" below.**
+**THE LOCKDOWN CHECK (Dec 13 2026 — before the daily's go-live): an honest SIDEWAYS run is NEVER refused by THE CHUNK CLOCK (solo · room · daily — slow phones, pauses, refreshes, lost signal; proven on real pages + a unit sim of the real writer) · SIDEWAYS rooms work member-only — "THE CHUNK CLOCK + MEMBER-ONLY ROOMS" below.**
 **THE QUICK-TAPS HOTFIX (Dec 11 2026 — Bill: quick lefts + rights "don't register"): EVERY PRESS THE PLAYER MAKES TURNS THE CAR — at least one tick, in order, never dropped: THE PRESS QUEUE (the stage read the thumbs once a frame: a tap between two frames, or one THE THUMB cap held back, vanished); `?inputlog=1` shows on the OUT card / the end screen only — "THE QUICK-TAPS HOTFIX" below.**
 **THE STEERING HOTFIX (Dec 10 2026 — iPhones: "steering is 100% broken" since 7A): a finger on the glass is never dropped — it goes at ITS OWN lift or when the glass is EMPTY; a touch's lost capture is no lift; nothing by position — "THE STEERING HOTFIX" below.**
 **RULE SET v7 SINCE P6 (Dec 8 2026 — HARDER + FAIR): FAIR TRAFFIC · THE MEANER CURVE II · THE SCORE IN THE CORNER · A FRESH BOARD (`sideways-v7`) — "PASS 6" below.**
@@ -19,6 +20,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| THE LOCKDOWN CHECK | Dec 13 2026 | `docs/games/passes/sideways-lockdown-check.md` | **before the daily's go-live**: THE CHUNK CLOCK (THE LOCKDOWN PASS) never refuses an honest run — every case on a real page (`e2e-sideways-clock.mjs`: 4× / 6× CPU to 999 → 1000, NO SIGNAL 20 s, THE THUMB bursts, pauses incl. 90 s, a fresh page, a refresh, a locked phone, a host change, rematches; 0 refusals on the socket) + the real writer on a fake clock (`tests/sideways-chunk-clock.test.mjs`) — RE-PUBLISH: NO · member-only rooms: link · word · a friend's shared link · a stranger reads nothing · the match E2E's part C red under load = two test waits (the board block's fallback; a seed's long tail) — fixed, green 3× at 4× CPU under load · `stage.js#driver` on a test ghost's page |
 | THE DAILY B POLISH | Dec 11 2026 | `docs/games/passes/sideways-daily-b-polish.md` | **before the go-live**: the run's own HUD off under the daily end card (the number shows ONCE — the console end screen's `hudOff`) · the stage's title words hidden under the how-to · the preview's end card drives a REAL try (its look's own crashed scene — day + night were the same black picture) · a breath above BEING CHECKED — "THE DAILY" (DAILY B) |
 | THE DAILY B (LIVE MON DEC 14) | Dec 11 2026 | `docs/games/passes/sideways-daily-b.md` | **THE SIDEWAYS DAILY, the look + the go-live**: `liveFrom: 'd20261214'` (THE PAIR SCHEDULE for SIDEWAYS / THE DROP on with it) · the ticket in THE DROP's spot · THE END CARD on SIDEWAYS' own end screen (DAILY · TRY n OF 3, the cause, the corners, ONE stat line, YOUR BEST TODAY / the gold NEW BEST, PLAY AGAIN = the next try, DONE + the place) · THE SHARE (`daily-share.js` — the corners + ONE stat line, THE CHEVRONS) · THE HOW-TO (the first 2 visits, OK starts the try) · the stamps fix (`hn`) · the cops escaped (`ce`) — "THE DAILY" (DAILY B) |
 | THE DAILY A (ships HIDDEN) | Dec 11 2026 | `docs/games/passes/sideways-daily-a.md` | **THE SIDEWAYS DAILY, the server + the run path**: SIDEWAYS in THE DROP's slot (Mon · Wed · Fri — THE PAIR SWITCH per pair) · 3 tries on a sealed seed, v12 · THE HELD TRY on ONE node (the server stamps each way back) · THE ROOM WINS · THE HOLD → RELEASE / REJECT · DAILY POINTS 10 + 90 × (c / 82)^1.08 · `daily-run.js` — "THE DAILY" |
@@ -1396,6 +1398,28 @@ older phone keeps reading `pair`).
   how-to hides the stage's title words (`css/daily.css` `.dy-sw:has(.dy-sw-how) .sw-hint`) · the preview's `?view=end&game=sideways` drives a REAL
   try (no thumb: off the road → FINISH → the card over the look's own scene; `&swover=1` = the old "try already over" answer, the card on the
   stage's black DIP) · `e2e-sideways-daily.mjs` checks all three + shoots the card only once its entrance is done.
+
+## THE CHUNK CLOCK + MEMBER-ONLY ROOMS (THE LOCKDOWN CHECK — Dec 13 2026; the pass log: `docs/games/passes/sideways-lockdown-check.md`)
+THE LOCKDOWN PASS (Dec 12 – 13) bounded every proof chunk by THE CHUNK CLOCK (docs/data-model.md) and made rooms member-only. SIDEWAYS lives
+with both — the owner's rule: **an honest SIDEWAYS run is NEVER refused by THE CHUNK CLOCK; if the bound were ever too tight, the bound moves
+(a new rules file + RE-PUBLISH), never the run.**
+- **What the clock asks** (`rooms/{CODE}/sw/{match}/{uid}/c/$i` + `dly/sideways/{day}/w/{uid}/{try}/c/$i`, the same bound): an index of 2+
+  digits only once its GO is `(lead − 10) / 7 s − 2 s` old (`lead` = its leading digit + zeros — 40 → 2 s, 100 → 10 s, 1000 → 139 s); 0 – 39
+  at once. A chunk that lands late only lands older — lost signal / a slow line can never break it.
+- **What SIDEWAYS sends:** ONE writer (`kit/proof-writer.js`, from the frame) — a chunk only with new events, ≤ 4 a second (250 ms flushes;
+  a match / solo run never two in the air); the daily `pipe`s (every 250 ms) at `K0 + i` (K0 = the node's count — a fresh page, an adopted try)
+  on the try's SERVER `go` (a pause never moves it); ≈ 2 characters an event, ≤ 60 events a second. On a real run index 40 lands ~14 s after
+  GO (the closest any index comes), 1000 at ~362 s.
+- **The tests:** `tests/sideways-chunk-clock.test.mjs` (the REAL writer on a fake clock × frame rates × thumbs × lines × the daily's pauses +
+  a fresh page; the rule read from the file — `tests/integration/kit/chunk-clock.mjs`) · `tests/integration/e2e-sideways-clock.mjs`
+  `--only=solo|room|daily` (real pages; every page's socket watched for a refused chunk — `refusalWatch`; every node held against the rule).
+  A change to SIDEWAYS' writer (its flush, its chunk numbering, a second writer) or to THE CHUNK CLOCK runs both.
+- **Member-only rooms:** SIDEWAYS reads + writes only its OWN room (`screen.js` / `index.js#livePaths` — the phone's `code`) and the daily's
+  `dly/` node; the join (link · word · a friend's shared link), a rejoin after a refresh / a locked phone, a host change and a rematch all go
+  through `/api/profile roomJoin` (the `room` part of the E2E). A stranger reads nothing of a SIDEWAYS room.
+- **A test ghost's page** (`&swbot=` — a local emulator page only): `__swStage.driver(name | null)` takes / lets go of the wheel mid-run
+  (the lab's hook, now on a test page too) — an E2E ENDS a run on purpose instead of waiting out a seed's long tail (a 'great' ghost's run:
+  p95 222 s, the longest of 150 seeds 334 s). `e2e-sideways-match.mjs` takes `SW_CPU=<rate>` (every phone throttled — the slow-phone load).
 
 ## THE LATE GAME (v12 — Dec 11 2026; the owner's plan: `docs/games/plan.md` "SIDEWAYS — THE LATE GAME, v12 (Dec 11)"; the pass log: `docs/games/passes/sideways-v12.md`)
 **RULE SET v12** (`LOG_V` 12 — `tuning.js` `STAGES` (26 rows; v11's kept as `STAGES_V11`) + `TUNE.late` 1 + `CHASE.late*` · `shk*`). v11 is judged by its own
