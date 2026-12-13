@@ -25,6 +25,7 @@ import { GAMES } from '../../js/config.js';
 import { take } from './limit.js';
 import { noTiming } from './timing.js';
 import { pidOf } from './profiles.js';
+import { holdemCounters } from '../../js/core/match-report.js';
 import { DealerError, newRecord, applyOp, advance, dueOf, publicOf, holeOf, seatUids, resultRows, abandoned, cleanAt, counts, watchOf } from './holdem-dealer.js';
 import { toWire, wireDiff, nestWire, wireBytes } from '../../js/games/holdem/wire.js';
 import { MAX_SEATS } from '../../js/games/holdem/structure.js';
@@ -315,6 +316,19 @@ export async function reportMatch(code, rec, now) {
   const tried = claim.snapshot.val() || {};
   const pids = {};
   await Promise.all(Object.keys(ex.rows).map(async u => { const pid = await pidOf(u); if (pid) pids[u] = pid; }));
+  // (THE LOCKDOWN PASS — A3 GHOST SEATS: a seat dealt in with no profile is never COUNTED — n = the distinct profiles dealt in; under 2 = no
+  //  match to pay; the knockouts re-bounded by that n)
+  const realN = new Set(Object.keys(ex.rows).map(u => pids[u]).filter(Boolean)).size;
+  if (realN < 2) return 'skipped';
+  if (realN !== ex.n) {
+    ex.n = realN;
+    for (const [u, r] of Object.entries(ex.rows)) {
+      const hc = holdemCounters({ mode: rec.mode, win: r.win, kos: ex.summary && ex.summary.players && ex.summary.players[u] ? ex.summary.players[u].kos : 0, n: realN });
+      if (hc.tw) r.c.tw = hc.tw; else delete r.c.tw;
+      if (hc.ko) r.c.ko = hc.ko; else delete r.c.ko;
+      r.reach = hc.reach || undefined; if (!r.reach) delete r.reach;
+    }
+  }
   dedupePids(ex.rows, pids);
   const meta = await val(`rooms/${code}/meta`);
   const { summary, ...rows } = ex;

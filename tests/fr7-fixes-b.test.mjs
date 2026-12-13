@@ -188,7 +188,7 @@ test('A SEAT IS NOT A PLAY — the walk back keeps the proof nodes; A RE-START K
   assert.deepEqual(staleProofPaths({ prism: { A: {}, B: {}, Z: {} }, oc: { B: {}, Y: {} }, ocm: null }, ['B', 'C']), { 'prism/A': null, 'prism/Z': null, 'oc/Y': null });
   const rep = fs.readFileSync('api/report.js', 'utf8');
   assert.match(rep, /if \(!seatOk\(u\) \|\| !playedIt\(u\)\) delete ex\.rows\[u\];/, 'every credited uid needs its own proof'); assert.match(rep, /const seatOk = u => !!\(players && players\[u\]\) \|\| \(jwMatch && !!matchPlayed && matchPlayed\.has\(u\)\);/, 'a seat — or (THE CONSOLE FIX) a proof match\'s player the server\'s replay saw play');
-  assert.match(rep, /const real = realPlayers\(named\.filter\(playedIt\), players, known\)\.length;/, 'dropped BEFORE the count');
+  assert.match(rep, /const real = countReal\(named\.filter\(playedIt\), players, known, namedPids\);/, 'dropped BEFORE the count (THE LOCKDOWN PASS: + only profiles, each once)');
 });
 
 test('SIGHTINGS NEED THE CITY OPEN — the stamp\'s rules (PURE): one opening while the hellos keep coming, the previous kept; covers t with a lead + a trail; QUEUE_MS 15 min', async () => {

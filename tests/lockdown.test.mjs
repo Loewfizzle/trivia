@@ -115,3 +115,18 @@ test('A1 — rules: game/id + game/phase take a short string only', () => {
   const R = JSON.parse(read('database.rules.json')).rules.rooms.$code.game;
   for (const k of ['id', 'phase']) assert.equal(R[k]['.validate'], "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,16}$/)");
 });
+
+test('A3 GHOST SEATS — the paid count = the DISTINCT PROFILES among the real names (a seat with no profile never counts; one profile once)', async () => {
+  const { countReal, realPlayers } = await import('../api/report.js');
+  const names = ['me', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7'];
+  const seated = Object.fromEntries(names.map(u => [u, { name: u }]));
+  assert.equal(realPlayers(names, seated, {}).length, 8, 'seated: 8 (the old count)');
+  assert.equal(countReal(names, seated, {}, { me: 'pME' }), 1, 'one profile + 7 ghost seats = ONE real player (a solo run, never an 8-player win)');
+  assert.equal(countReal(names, seated, {}, { me: 'pME', g1: 'pME', g2: 'pME' }), 1, 'one profile on three devices counts once');
+  assert.equal(countReal(['me', 'you', 'left'], { me: 1, you: 1 }, { left: true }, { me: 'pA', you: 'pB', left: 'pC' }), 3, 'a leaver the server knows still counts');
+  assert.equal(countReal(['me', 'you'], { me: 1 }, {}, { me: 'pA', you: 'pB' }), 1, 'a profile with no seat and no proof does not');
+  const rep = read('api/report.js');
+  assert.match(rep, /const real = countReal\(named\.filter\(playedIt\), players, known, namedPids\);/);
+  const st = read('api/_lib/holdem-store.js');
+  assert.match(st, /const realN = new Set\(Object\.keys\(ex\.rows\)\.map\(u => pids\[u\]\)\.filter\(Boolean\)\)\.size;\n  if \(realN < 2\) return 'skipped';/, "the dealer's count: profiles dealt in");
+});

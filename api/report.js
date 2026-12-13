@@ -168,6 +168,11 @@ export function wouldAward(row, w, rec, gid = 'highrise') {
  */
 export const MAX_REPORT_NAMES = MAX_PLAYERS * 2;
 export const realPlayers = (names, seated, known) => names.filter(u => !!((seated && seated[u]) || (known && known[u])));
+/** THE LOCKDOWN PASS — A3 GHOST SEATS (PURE): the PAID count = the DISTINCT PROFILES among the real names (pids: uid → pid). A seat with no
+ *  profile (a free anonymous uid — THE SERVER REVIEW's "8-player win every 47 s") is never counted, and one profile on several devices
+ *  counts once — the credited set's own rule (a uid with no profile is never credited). Every board / achievement / race that reads n
+ *  reads this. */
+export const countReal = (names, seated, known, pids) => new Set(realPlayers(names, seated, known).map(u => pids && pids[u]).filter(Boolean)).size;
 /** PURE: the uids a match's trees prove */
 export function provenUids(gid, trees) {
   const out = new Set();
@@ -374,7 +379,10 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     for (const p of proofPaths(ex.gid, matchId, u)) if ((await val(`rooms/${code}/${p}`)) != null) { known[u] = true; return; }
   }));
   // (FR7 FIXES B: a name without its own proof is dropped BEFORE the count — one real player left = the solo rule, as before)
-  const real = realPlayers(named.filter(playedIt), players, known).length;
+  // (THE LOCKDOWN PASS — A3: only names WITH A PROFILE count, each profile once — countReal)
+  const namedPids = {};
+  await Promise.all(named.filter(playedIt).map(async u => { const p = await pidOf(u); if (p) namedPids[u] = p; }));
+  const real = countReal(named.filter(playedIt), players, known, namedPids);
   if (real < 2 && !ex.solo) {
     if (!SOLO_OK[ex.gid]) throw new ApiError(409, 'unverifiable', 'This match had no second player.');
     // (FREEFALL LONE ROOM, Dec 2 — the owner: a proof game's lone PROVEN run keeps what a solo cartridge run earns — its per-run board, THE
