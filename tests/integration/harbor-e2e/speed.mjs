@@ -302,6 +302,8 @@ G('hostleave', async () => {
   await sleep(2500);   // (the closed tab's own onDisconnect lands first — then the host's presence + beat made stale)
   await dbPatch(`rooms/${H.code}/presence/${A.me}`, { online: false, c: null, lastSeen: Date.now() - 60000 });
   await dbPatch(`rooms/${H.code}/meta`, { hostBeat: Date.now() - 60000 });
+  // (THE LOCKDOWN PASS — A2 (b): a DROPPED host (still seated) is claimed only by a seat ≥ 2 min old — B sat down seconds ago in this test: back-dated)
+  await dbPatch(`rooms/${H.code}/players/${B.me}`, { joinedAt: Date.now() - 180000 });
   { const end = Date.now() + 30000; while (Date.now() < end && (await dbGet(`rooms/${H.code}/meta/hostId`)) !== B.me) await sleep(300); }
   await sleep(1500);
   const tc = await ev(B.p, '[...window.__tl]'), hostB = await dbGet(`rooms/${H.code}/meta/hostId`);

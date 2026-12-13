@@ -135,9 +135,10 @@ export function hostGoneFor({ meta, players, presence, now }) {
 // Returns true if `me` should try to claim host right now.
 // Candidates are online non-host players in join order; candidate k waits
 // HOST_TIMEOUT_MS + k * stagger so a stuck first candidate doesn't block forever.
-/** THE LOCKDOWN PASS — A2 (b) (THE SERVER REVIEW: a stranger sat down and took the host 11 s after the host's phone locked): the rules take a
- *  SELF-claim of the host only from a player seated ≥ HOST_SEASON_MS, or seated before the current game's start (meta/go/at). The phone asks
- *  the same (+ 2 s for the clock) — it never tries a claim the rules must refuse. A hand-off (MAKE HOST, the leaving host's heir) is not this. */
+/** THE LOCKDOWN PASS — A2 (b) (THE SERVER REVIEW: a stranger sat down and took the host 11 s after the host's phone locked): while the host is
+ *  still SEATED (its phone locked / dropped), the rules take a SELF-claim only from a player seated ≥ HOST_SEASON_MS, or seated before the
+ *  current game's start (meta/go/at). A host who LEFT the room for good is replaced by the first online player at once, as before (MOVE HERE
+ *  from the host's own phone, a leave whose hand-off missed). The phone asks the same (+ 2 s for the clock). A hand-off is not this. */
 export const HOST_SEASON_MS = 120_000;
 export function claimSeasoned({ meta, players, now, me }) {
   const j = players && players[me] ? players[me].joinedAt : null;
@@ -146,7 +147,7 @@ export function claimSeasoned({ meta, players, now, me }) {
 }
 export function shouldClaimHost({ meta, players, presence, now, me }) {
   if (!meta || !players || !players[me] || meta.hostId === me) return false;
-  if (!claimSeasoned({ meta, players, now, me })) return false;
+  if (players[meta.hostId] && !claimSeasoned({ meta, players, now, me })) return false;   // (the host still seated: only a seasoned seat)
   const gone = hostGoneFor({ meta, players, presence, now });
   if (gone < HOST_TIMEOUT_MS) return false;
   const candidates = playerOrder(players).filter(uid => uid !== meta.hostId && isOnline(presence, uid));

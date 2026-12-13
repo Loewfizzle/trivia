@@ -204,3 +204,11 @@ test('A4 — /api/report: the small leaves first, an unnamed caller refused befo
   const ids = R.rooms.$code.meta.settings.$game['.validate'];
   return import('../js/config.js').then(({ GAMES }) => { for (const g of GAMES) assert.ok(ids.includes(g.id), `meta/settings takes ${g.id} (a new game adds its id to the rule)`); });
 });
+
+test('A2 (b) — the 2-minute rule guards a host still SEATED (a locked phone); a host who LEFT for good is replaced at once', async () => {
+  const { shouldClaimHost } = await import('../js/core/room-logic.js');
+  const now = 10_000_000, meta = { hostId: 'host', status: 'lobby' };
+  const players = { laptop: { joinedAt: now - 5000 } }, presence = { laptop: { online: true } };
+  assert.equal(shouldClaimHost({ meta, players, presence, now, me: 'laptop' }), true, 'the host left (no seat): the fresh laptop takes it');
+  assert.equal(shouldClaimHost({ meta, players: { ...players, host: { joinedAt: now - 600_000 } }, presence: { ...presence, host: { online: false, lastSeen: now - 60_000 } }, now, me: 'laptop' }), false, 'the host still seated: not a 5-second seat');
+});

@@ -94,7 +94,9 @@ try {
   let listed = await listedNow();
   for (let i = 0; i < 45 && !listed.includes('freefall'); i++) { await sleep(1000); listed = await listedNow(); }   // (the server's 30 s schedule cache)
   const six = listed.filter(x => x !== 'test');
-  ok(six.join() === 'password,coastclear,drop,jaywalk,highrise,freefall', `FREEFALL's daily is LIVE — the 6th of six: ${six.join(' · ')}`);
+  // (THE LOCKDOWN PASS — NO RED IS EVER CARRIED: the exact list was DATE-BOUND — GLOW WORDS / COAST CLEAR alternate by weekday, SIDEWAYS joins
+  //  from Dec 14, DAILY_TEST_PAIR=off lists both halves — so it was red on some days; the check's point holds on every day: FREEFALL is live, last)
+  ok(six.includes('freefall') && six[six.length - 1] === 'freefall' && six.includes('password'), `FREEFALL's daily is LIVE — the last of the day's list: ${six.join(' · ')}`);
   const ticket = () => N.p.evaluate(() => { const t = document.querySelector('.dy-ticket[data-id="freefall"]'); return t ? { st: (t.className.match(/is-(waiting|progress|between|done)/) || [])[1], text: t.innerText.replace(/\s+/g, ' ').trim(), mark: !!t.querySelector('.dy-art .mk-svg'), stamp: !!t.querySelector('.dy-stamp') } : null; });
   const screen = async () => { await N.p.evaluate(() => import('/js/daily/today.js').then(m => m.loadToday({ fresh: true })).then(() => import('/js/store.js')).then(m => m.setState({ daily: { v: 'screen', tab: 'today' } }))); await N.waitFor("!!document.querySelector('.dy-ticket[data-id=\"freefall\"]')", 20000); await sleep(500); };
   await screen();

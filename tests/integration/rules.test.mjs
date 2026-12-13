@@ -3042,3 +3042,13 @@ test('THE LOCKDOWN PASS — A4: THE CHUNK CLOCK — a burst of chunks right afte
   const ok = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`c/${i}`, { s: 'a', at }]));
   await assertSucceeds(update(ref(db('p2'), N), ok), 'the first dozen at once (the judge\'s slack)');
 });
+
+test('THE LOCKDOWN PASS — A2 (b): a host who LEFT the room for good is replaced at once by the first online player (MOVE HERE, a missed hand-off)', async () => {
+  const on = { online: true, lastSeen: now(), v: 2, c: { c1: true } };
+  const r = lobbyRoom();
+  delete r.rooms[CODE].players.host;
+  r.rooms[CODE].players.p2.joinedAt = now() - 5000;
+  r.rooms[CODE].presence = { p2: on };
+  await seed(r);
+  await assertSucceeds(set(ref(db('p2'), `${R}/meta/hostId`), 'p2'), 'the host is gone (no seat): a 5-second seat takes over');
+});

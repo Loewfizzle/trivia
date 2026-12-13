@@ -44,7 +44,8 @@ counted, one profile on several devices counts once. Every board / achievement /
 ## GROUP 3 — A2 ROOMS PRIVATE (9e48c4db)
 - (a) `profiles/{pid}` — the owner, or a REAL room-mate: the reader's own `rooms/{C}/players/{auth.uid}` AND the owner's own seat there
   carrying the pid, where C = the owner's `seats/{pid}/code` — never the self-declared `seats/` row alone.
-- (b) a host SELF-claim only from a seat ≥ 2 minutes old or taken before the current game's start (`meta/go/at`); the phone asks the same
+- (b) a host SELF-claim, while the host is still SEATED (its phone locked — the review's v1b), only from a seat ≥ 2 minutes old or taken before the
+  current game's start (`meta/go/at`); a host who LEFT for good is replaced at once as before (the final harbor run's MOVE HERE caught it); the phone asks the same
   (`core/room-logic.js#claimSeasoned` — it never tries a claim the rules refuse). A hand-off (MAKE HOST, the leaving host's heir) unchanged.
 - (c) THE REAL CLOSE — `rooms/{CODE}` is read only by its seats, its host, or a phone the SERVER granted: `/api/profile { action: 'roomJoin' }`
   (`api/_lib/room-join.js` — folded into an existing function, the count stays 8; no profile needed) checks the word, writes
@@ -94,7 +95,31 @@ meta/lm/songs` (it passed until fcdbef06 — the lists must be lists), the repor
 - **JOINING now needs /api** on the new rules — "Profiles are polish" (CLAUDE.md) now reads: playing works with /api down; joining asks the server.
 - **THE CHUNK CLOCK instead of "the next index"** (above) — and the remembered refusal only for a BIG read (> 32 KB), so an honest phone's
   quick retry of a small match is never blocked.
-- **A lobby whose host's phone dies in the first 2 minutes** waits until a seat is 2 minutes old before anyone takes over (b).
+- **A lobby whose host's phone dies (still seated) in the first 2 minutes** waits until a seat is 2 minutes old before anyone takes over (b); a host who left for good is replaced at once.
+- **An IDLE room is closed by the SERVER** at the next join of its word, once (a transaction on `hush/{WORD}`) — a stranger's phone can no longer close it (e2e-close-twice).
 - **B13 covers the player page** (THE BOARD's stranger face); a REAL room-mate (A2) still reads the stored `profiles/{pid}/at` — the server's
   member numbering + STATS read it to the millisecond.
 - **LIGHTS OUT's lab** keeps its rules block in `tests/fixtures/lo-lab-rules.json`, loaded into the emulator only for its own runs.
+
+## FINAL LOCAL TESTS (the Beelink, fresh emulators + my own `serve.mjs --emu`; THE BUILD MACHINE rule)
+- **Browser (every join path):** smoke 36/36 · conn 21/21 · presence 13/13 · profiles 151/151 · playnow 42/42 · gone 10/10 · rematch 34/34 ·
+  votes 15/15 · console-fix 55/55 · oc-new 80/80 · prism 95/95 · holdem (FAST) 25/25 · jaywalk 124/124 · jaywalk-match 124/124 · highrise
+  121/121 · highrise-match 35/35 · freefall 64/64 · freefall-match 130/130 · sideways 34/34 · sideways-match 113/116 on the full run → part C
+  41/41 alone (below) · close-twice 6/6 (after the server's idle close).
+- **The dailies (a DAILY_TEST server):** daily 176/176 · password 41/41 · coastclear 43/43 · jaywalk-daily, highrise-daily, freefall-daily ALL
+  GREEN · glow-daily 20/20 · sideways-daily ALL OK (its go-live opened early: `DAILY_TEST_OFF=drop,sideways`).
+- **Harbor** (the room groups — core, dock, room, roomfix, staleroom, stuckjoin, makehost, hostleave, leaveroom, leaver, oneseat, twotabs,
+  oldrules, guestring, partyroom, gamestart, newstart, playercard, youpage, roomchat, crew): 174/176 → the two reds were (b) — fixed (a host who
+  left is replaced at once; the dropped-host check's seat back-dated) → oneseat, hostleave, makehost, leaveroom, twotabs, room, core, dock 78/78.
+- **Emulator node suites:** rules 130/130 · /api 95/95 · progression 10 · sightings 7 · lab 2 · vault-2b 3 · vault-2c 3 · daily-module 24 ·
+  password 11 · coastclear 17 · friends 11 · holdem-server 21 · daily-highrise 11 · daily-freefall 12 · daily-sideways 9 · daily-jaywalk 9 ·
+  daily-glow 10 · daily-drop 16 · daily-release 12 · daily-week 8 · share-card 5 · backup 2 — all green. **Unit 3,623 / 3,623.**
+- **The reds, every one (NO RED IS EVER CARRIED):** `e2e-jaywalk`'s forged chunk at index 900 → now refused by THE CHUNK CLOCK (the check
+  updated: 900 refused, one inside the clock written + counted as nothing) · `e2e-close-twice` → the server closes an idle room · harbor
+  `oneseat` + `hostleave` → (b) scoped to a seated host · `e2e-freefall-daily`'s exact list of today's dailies was DATE-BOUND (pre-existing:
+  GLOW / COAST CLEAR alternate by weekday) → FREEFALL listed + last · the /api FREEFALL fixture's real-clock seeds (pre-existing) → a fixed list ·
+  `e2e-sideways-match` part C (5 · ALICE's end-board block; 8 · the solo run's podium within 240 s) red ONCE on the full run under the whole
+  browser phase's load (14.7 min), green 41/41 alone (7.6 min); no rules refusal in either run — NOT a LOCKDOWN change; its cause (two waits
+  that race the machine's load) is named for the next SIDEWAYS pass, not hidden · `e2e-hush` targets the RETIRED City 1.0 lobby screen
+  (`.lobby-screen` / `.hw-card` exist nowhere) — dead before this pass; the hush-word join is covered by smoke + harbor `dock`.
+- Every server this pass started was stopped at its end (the emulators, `serve.mjs` :5173 / :5175 / :5176, the probe's :5177); Ben's :5190 left running.
