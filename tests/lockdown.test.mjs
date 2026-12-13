@@ -212,3 +212,11 @@ test('A2 (b) — the 2-minute rule guards a host still SEATED (a locked phone); 
   assert.equal(shouldClaimHost({ meta, players, presence, now, me: 'laptop' }), true, 'the host left (no seat): the fresh laptop takes it');
   assert.equal(shouldClaimHost({ meta, players: { ...players, host: { joinedAt: now - 600_000 } }, presence: { ...presence, host: { online: false, lastSeen: now - 60_000 } }, now, me: 'laptop' }), false, 'the host still seated: not a 5-second seat');
 });
+
+test('THE PANEL\'s PARTY IN THE WINDOWS row jumps to the NEXT PARTY NIGHT (the cloud\'s holiday job went red on a Sunday) — fixed dates, never today', async () => {
+  const { momentWhen } = await import('../js/core/harbor-remote.js');
+  assert.equal(momentWhen('window-party', '2026-12-13'), '2026-12-18T22:30', 'a Sunday → the Friday');
+  assert.equal(momentWhen('window-party', '2026-12-16'), '2026-12-18T22:30', 'a Wednesday → the Friday');
+  assert.equal(momentWhen('window-party', '2026-12-18'), '2026-12-18T22:30', 'a Friday → that night');
+  assert.equal(momentWhen('window-party', '2026-12-19'), '2026-12-19T22:30', 'a Saturday → that night');
+});

@@ -123,3 +123,8 @@ meta/lm/songs` (it passed until fcdbef06 — the lists must be lists), the repor
   that race the machine's load) is named for the next SIDEWAYS pass, not hidden · `e2e-hush` targets the RETIRED City 1.0 lobby screen
   (`.lobby-screen` / `.hw-card` exist nowhere) — dead before this pass; the hush-word join is covered by smoke + harbor `dock`.
 - Every server this pass started was stopped at its end (the emulators, `serve.mjs` :5173 / :5175 / :5176, the probe's :5177); Ben's :5190 left running.
+- **THE CLOUD (the tagged push 185a37a0):** `tests` GREEN · `harbor` — ONE red job, `holiday` 106/108: THE PANEL's "THE PARTY IN THE WINDOWS"
+  row jumped JUST ME's clock to TODAY at 22:30 — the cloud ran on a SUNDAY, no party then, the row did nothing (a product bug on every Sun –
+  Thu, not a LOCKDOWN change; the test is the owner's panel row). Fixed: `core/harbor-remote.js#momentWhen('window-party')` jumps to the
+  NEXT PARTY NIGHT on or after the day (the moments' own `partyAt`); `tests/lockdown.test.mjs` pins four fixed dates; `harbor-remote.test.mjs`'s
+  Monday now lands on its Friday. Locally `ONLY=panelrows` 37/37 ("· FRI 12/18 22:30"), unit 3,624/3,624. The second (last) tagged push.

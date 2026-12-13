@@ -17,7 +17,7 @@ import { SHOW_SCENES } from './harbor-show.js';
 import { DRONE_SHAPES } from './harbor-sky.js';
 import { TOWER_CHOICES } from './harbor-windows.js';
 import { PULSE_DEFAULT, PULSE_MIN, PULSE_MAX, PULSE_STEP } from './harbor-beat.js';
-import { MOMENTS } from './harbor-moments.js';
+import { MOMENTS, partyAt } from './harbor-moments.js';
 import { SHOWCASE_LEVELS } from './harbor-showcase.js';
 import { knob } from './harbor-schedule.js';
 
@@ -626,7 +626,16 @@ export function playlistOf(kind) {
  *  the middle of its hours; the small hours on the next day), or null for anything else. forceOn() jumps JUST ME's clock to it. */
 const PARTY_HOUR = 22.5;   // (WIN3: the window party's row + PLAY ALL item play at the peak)
 export function momentWhen(id, day) {
-  if (id === 'window-party') return itemWhen({ hour: PARTY_HOUR, night: true }, day);
+  // (THE LOCKDOWN PASS — NO RED IS EVER CARRIED, the cloud's holiday job on a SUNDAY: the row jumped to TODAY at 22:30 — no party on a Sunday,
+  //  the row did nothing. It jumps to the NEXT PARTY NIGHT on or after the day — the moments' own rule, harbor-moments.js#partyAt)
+  if (id === 'window-party') {
+    const [y, m, d] = String(day).split('-').map(Number);
+    for (let k = 0; k < 8; k++) {
+      const t = new Date(Date.UTC(y, m - 1, d + k)), key = `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+      if (partyAt(t.getUTCDay(), PARTY_HOUR, key)) return itemWhen({ hour: PARTY_HOUR, night: true }, key);
+    }
+    return itemWhen({ hour: PARTY_HOUR, night: true }, day);
+  }
   const m = typeof id === 'string' && id.startsWith('window-') ? MOMENTS.find(x => x.id === id.slice(7)) : null;
   return m ? itemWhen({ hour: momentHour(m), night: m.light === 'night' }, day) : null;
 }

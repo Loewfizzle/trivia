@@ -103,7 +103,7 @@ test('WIN3 — A WINDOW ROW JUMPS THE CLOCK: momentWhen gives every window-<id> 
     if (h < 6) assert.ok(w.startsWith('2026-10-27'), `${m.id}: the small hours land on the next day`);
   }
   assert.equal(momentWhen('window-cash', '2026-10-26'), '2026-10-27T00:30'); assert.equal(momentWhen('window-wake', '2026-10-26'), '2026-10-26T07:15');
-  assert.equal(momentWhen('window-party', '2026-10-26'), '2026-10-26T22:30', 'the window party at the peak');
+  assert.equal(momentWhen('window-party', '2026-10-26'), '2026-10-30T22:30', 'the window party at the peak — of the NEXT PARTY NIGHT (a Monday → the Friday: THE LOCKDOWN PASS, the cloud\'s Sunday red)');
   assert.equal(momentWhen('smoke', '2026-10-26'), null); assert.equal(momentWhen('raid', '2026-10-26'), null); assert.equal(momentWhen('window-nope', '2026-10-26'), null);
 });
 
