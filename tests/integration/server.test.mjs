@@ -134,8 +134,8 @@ test('profiles are created automatically, once, with a name tag and a key', asyn
 
 // APP FIXES (Grok 2.2): a report never MINTS a profile (a forged room could have made profiles for anyone) — each phone makes its own
 test('a player with no profile is not given one by a report (each phone makes its own when it joins)', async () => {
-  await ensure('u-old1', 'VETERAN');
-  const room = await seedRoom('cipher', ['u-old1', 'u-old2'], {}, { 'u-old1': 'VETERAN', 'u-old2': 'ROOKIE' });
+  await ensure('u-old1', 'VETERAN'); await ensure('u-old3', 'MENTOR');   // (THE LOCKDOWN PASS — A3: a match needs TWO profiles; the third seat has none)
+  const room = await seedRoom('cipher', ['u-old1', 'u-old2', 'u-old3'], {}, { 'u-old1': 'VETERAN', 'u-old2': 'ROOKIE', 'u-old3': 'MENTOR' });
   const r = await report('u-old1', room);
   assert.equal(r.status, 'counted');
   assert.equal(await val('uids/u-old2'), null, 'no profile minted for the other player');
@@ -144,7 +144,7 @@ test('a player with no profile is not given one by a report (each phone makes it
 });
 
 test('restore key: a new device takes over the profile; regenerating retires the old key', async () => {
-  const a = await ensure('u-alice', 'Alice');
+  const a = await ensure('u-alice', 'Alice'); await ensure('u-bob', 'Bob');   // (THE LOCKDOWN PASS — A3: two profiles make a match)
   const room = await seedRoom('slip', ['u-alice', 'u-bob'], {}, { 'u-alice': 'Alice', 'u-bob': 'Bob' });
   await report('u-alice', room);
   tick();
@@ -220,7 +220,7 @@ test('restores are rate-limited per device', async () => {
 });
 
 test('renames: once a day, the tag follows when free; the boards show the NEW USERNAME at once (LOBBY 2.0 A — real usernames)', async () => {
-  const m = await ensure('u-ren', 'Ren');
+  const m = await ensure('u-ren', 'Ren'); await ensure('u-ren2', 'Stimpy');   // (THE LOCKDOWN PASS — A3)
   const room = await seedRoom('golf', ['u-ren', 'u-ren2'], {}, { 'u-ren': 'Ren', 'u-ren2': 'Stimpy' });
   await report('u-ren', room);
   clearBoardCache();
@@ -255,6 +255,7 @@ test('renames: once a day, the tag follows when free; the boards show the NEW US
 test('offensive names never reach a board (a house nickname stands in), and may be changed at once', async () => {
   const p = await ensure('u-rude', 'Rudy');
   await profileAction('u-rude', { action: 'rename', name: 'sh1tlord' }, '', clock);
+  await ensure('u-nice', 'Nice');   // (THE LOCKDOWN PASS — A3)
   const room = await seedRoom('slip', ['u-rude', 'u-nice'], {}, { 'u-rude': 'sh1tlord', 'u-nice': 'Nice' });
   await report('u-nice', room);
   clearBoardCache();
@@ -782,6 +783,7 @@ test('FR7 FIXES B — E3 + E4: a reset after FOUNDING MEMBER closed grants no ne
   await ref(`pstats/${late.pid}/it/card-founder`).remove(); await ref(`profiles/${late.pid}/fd`).remove();   // (whatever path stamped it: gone)
   await ref(`pstats/${late.pid}/cp`).set(7);
   process.env.ADMIN_PIDS = `${own.pid}`;
+  process.env.RESET_ARMED = '1';   // (THE LOCKDOWN PASS: THE RESET runs only armed)
   try {
     const dry = await adminAction('u-e3own', { action: 'progressReset' });
     assert.match(dry.line, /counted plays? will be reset/, `the dry run lists the counted plays (${dry.line})`);
@@ -791,7 +793,7 @@ test('FR7 FIXES B — E3 + E4: a reset after FOUNDING MEMBER closed grants no ne
     assert.equal(await val(`pstats/${late.pid}/it/card-founder`), null, 'the latecomer did NOT get FOUNDING MEMBER');
     assert.equal(await val(`pstats/${late.pid}/cp`), null, 'COUNTED PLAYS cleared');
     assert.equal(await val(`profiles/${late.pid}/m`), 0, 'the profile\'s count 0');
-  } finally {
+  } finally { delete process.env.RESET_ARMED;
     process.env.ADMIN_PIDS = ''; await ref('progress/founder').remove(); clearFounderCache();
     await ref('audit').remove(); await ref('backups').remove(); await ref('progress/resetAt').remove();
   }
@@ -1425,7 +1427,7 @@ test('FREEFALL F4A → THE GO-LIVE (Nov 28) — playable for everyone: a strange
   await ensure(G, 'GREAT'); const gpid = await val(`uids/${G}`);
   tick(9000);
   let pick = null;
-  for (let i = 0; i < 80 && !pick; i++) { const id = `gl${i.toString(36)}ff${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12), L = runOf(id, 'great', 400).live; if (L.floor >= 200 && L.feats.terminal && L.feats.reachedBottom && !ffTooPerfect({ f: L.floor, b: L.bounces, br: L.bestRun })) pick = id; }
+  for (let i = 0; i < 400 && !pick; i++) { const id = `gl${i.toString(36)}ffd`,   /* (THE LOCKDOWN PASS — NO RED IS EVER CARRIED: the seeds were the REAL clock's — some days none of 80 qualified; now a fixed list, the same pick every run) */ L = runOf(id, 'great', 400).live; if (L.floor >= 200 && L.feats.terminal && L.feats.reachedBottom && !ffTooPerfect({ f: L.floor, b: L.bounces, br: L.bestRun })) pick = id; }
   assert.ok(pick, 'the fixture: a great run to 200 with 15 floors in a row without a bounce');
   const GR = await seedRun(G, gpid, m => runOf(m, 'great', 400), { id: pick });
   const rg = await report(G, GR);
@@ -2269,6 +2271,7 @@ test('HTTP: every call needs a valid ID token; the board is public and cacheable
   assert.equal((await call(reportHandler, { body: { code: 'ABCD', matchId: 'x1' } })).status, 401);
   assert.equal((await call(reportHandler, { token: 'forged.token.here', body: { code: 'ABCD', matchId: 'x1' } })).status, 401);
   await ensure(u.localId, 'HTTPU');   // (a phone makes its profile when it joins — a report never mints one)
+  await ensure('u-http2', 'HTTPV');   // (THE LOCKDOWN PASS — A3: two profiles make a match)
   const room = await seedRoom('cipher', [u.localId, 'u-http2']);
   const ok = await call(reportHandler, { token: u.idToken, body: { code: room.code, matchId: room.matchId } });
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
@@ -2358,6 +2361,7 @@ test('REPORT a row — stored for /admin with the real profile, limited per devi
   const bad = await ensure('u-rep1', 'Suspect');
   const boss = await ensure('u-repboss', 'Boss');
   tick(60_000);
+  await ensure('u-rep2', 'Witness');   // (THE LOCKDOWN PASS — A3)
   const room = await seedRoom('slip', ['u-rep1', 'u-rep2'], { dist: 9900 }, { 'u-rep1': 'Suspect', 'u-rep2': 'Witness' });
   await report('u-rep1', room);
   clearBoardCache();
@@ -4850,4 +4854,57 @@ test('THE LEGENDS PASS — PROPRIETOR: the owner\'s public profile carries pr (s
     await profileAction('u-prop-owner', { action: 'me' }, '', clock);
     assert.equal(await val(`profiles/${owner.pid}/pr`), null, 'off the list → off the card');
   } finally { process.env.ADMIN_PIDS = ''; await ref('audit').remove(); }
+});
+
+// ==== THE LOCKDOWN PASS (THE SERVER REVIEW Dec 12) — the server halves ====
+test('THE LOCKDOWN PASS — B15: a name ending in HALF an emoji makes a profile (whole characters), and a device bricked by it is repaired at its next sign-in', async () => {
+  const half = 'ABCDEFGHIJK' + '\uD83D';
+  const r = await ensure('u-half', half);
+  assert.equal(r.profile.n, 'ABCDEFGHIJK', 'the half emoji is gone, the name kept');
+  assert.ok(r.profile.n.isWellFormed());
+  const full = await ensure('u-emoji', 'ABCDEFGHIJ\u{1F600}');
+  assert.equal(full.profile.n, 'ABCDEFGHIJ\u{1F600}', 'a whole emoji that fits stays');
+  // the bricked device (before this pass): its uid linked to a pid with NO profile → the next sign-in writes the profile under that pid
+  const brick = 'pbrick234567a'.slice(0, 12);
+  await ref('uids/u-brick').set(brick);
+  const fixed = await ensure('u-brick', 'BRICKED' + '\uDE00');
+  assert.equal(fixed.pid, brick, 'the same pid');
+  assert.equal(fixed.profile.n, 'BRICKED');
+  assert.equal(await val(`profiles/${brick}/n`), 'BRICKED', 'repaired');
+});
+
+test('THE LOCKDOWN PASS — B13: the player page shows a stranger only the sign-up MONTH (MEMBER Nº stays); the owner sees the exact time', async () => {
+  const a = await ensure('u-b13a', 'Signup'), b = await ensure('u-b13b', 'Looker');
+  const exact = await val(`profiles/${a.pid}/at`);
+  const other = await profileAction('u-b13b', { action: 'player', pid: a.pid }, '', clock);
+  const d = new Date(exact);
+  assert.equal(other.card.at, Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 15, 12), 'a stranger: the month only');
+  assert.notEqual(other.card.at, exact);
+  assert.ok(other.card.mn > 0, 'MEMBER Nº stays');
+  const self = await profileAction('u-b13a', { action: 'player', pid: a.pid }, '', clock);
+  assert.equal(self.card.at, exact, 'the owner: the exact time');
+  void b;
+});
+
+test('THE LOCKDOWN PASS — A2: /api/profile roomJoin — the word checked against the attempt budget, the GRANT written, the answer the join screen needs', async () => {
+  await ref('rl').remove();
+  const now0 = Date.now();
+  await ref('rooms/JOIN').set({ meta: { hostId: 'u-jhost', status: 'lobby', createdAt: now0, activeAt: now0 }, players: { 'u-jhost': { name: 'H', color: 'cyan', avatar: 'bolt', joinedAt: now0 } }, kicked: { 'u-jkick': true } });
+  const join = (uid, code, ip = '203.0.113.7') => profileAction(uid, { action: 'roomJoin', code }, ip, now0);
+  const ok = await join('u-jfriend', 'JOIN');
+  assert.deepEqual(ok, { ok: true, status: 'lobby', locked: false, seated: false, n: 1 });
+  assert.equal(typeof (await val('rooms/JOIN/grant/u-jfriend')), 'number', 'the grant');
+  assert.deepEqual(await join('u-jkick', 'JOIN'), { ok: false, code: 'kicked' });
+  assert.equal(await val('rooms/JOIN/grant/u-jkick'), null, 'no grant for a kicked phone');
+  await ref('rooms/JOIN/meta/locked').set(true);
+  assert.deepEqual(await join('u-jlate', 'JOIN'), { ok: false, code: 'locked' });
+  // THE SWEEP (THE SERVER REVIEW v1-room-sweep): one address guessing words — 20 misses, then slow_down for EVERY uid on that address
+  const words = ['ABLE', 'ACES', 'ACTS', 'AFAR', 'AGES', 'AHOY', 'AIMS', 'AJAR', 'AKIN', 'ALLY', 'ALOE', 'ALTO', 'ANEW', 'APEX', 'AQUA', 'ARCH', 'AREA', 'ARID', 'ARTS', 'ARTY', 'ASKS', 'ATOM'];
+  const answers = [];
+  for (let i = 0; i < words.length; i++) answers.push((await join(`u-sweep${i % 2}`, words[i], '198.51.100.9')).code);
+  assert.equal(answers.filter(c => c === 'no_room').length, 20, `20 misses an address (${answers.join(' ')})`);
+  assert.ok(answers.slice(20).every(c => c === 'slow_down'), 'then slow_down');
+  assert.equal((await join('u-sweepfresh', 'JOIN', '198.51.100.9')).code, 'slow_down', 'a FRESH uid on that address too');
+  assert.equal((await join('u-other', 'JOIN', '192.0.2.44')).code, 'locked', 'another address is not touched');
+  await ref('rooms/JOIN').remove();
 });

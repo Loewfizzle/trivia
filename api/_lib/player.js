@@ -81,6 +81,11 @@ async function partOf(pid, now) {
 
 /** CITY PART 1 — ADD FRIEND ON THE PLAYER PAGE: THE ONE TARGET RESOLVER — the page's own query ({ pid } | { b, bid } | { id } | { id, dg } — a
  *  board row, a SCORES row, a room's tag) → the pid behind it, the same for the page AND every friend action taken from it (api/_lib/friends.js) */
+/** THE LOCKDOWN PASS — B13 (THE SERVER REVIEW: the exact sign-up time to the millisecond, next to MEMBER Nº, joined a board row to a profile):
+ *  a card shown to anyone but its owner carries only the sign-up MONTH (the 15th, noon UTC — the same month in every time zone; the card
+ *  prints MEMBER SINCE <MON YEAR>); MEMBER Nº stays. */
+export const sinceMonth = at => { const t = Number(at) || 0; if (!(t > 0)) return 0; const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 15, 12); };
+
 export async function pidOfQuery(body = {}, now = Date.now()) {
   const id = String(body.pid || body.id || '');
   const bid = String(body.bid || (BID.test(id) ? id : ''));
@@ -118,7 +123,7 @@ export async function playerAnswer(uid, body = {}, now = Date.now()) {
     rel,
     // (FR7 FIXES A — C6: the rude-name filter on THE PLAYER PAGE too — THE BOARD showed the HOUSE NICKNAME, a tap on the row the raw name;
     //  the real name only for the player themself + their friends)
-    card: { n: rel === 'self' || rel === 'friend' ? p.n : publicName(id0, p.n), a: p.a, c: p.c, l: p.l, r: p.r || 0, cd: p.cd || null, g: p.g || null, tb: p.tb || null, es: p.es || null, at: p.at || 0, mn: mn || null, fd: !!p.fd, ...(p.pr ? { pr: true } : {}), cn: wornCardName(p.cd), ...(p.ch ? { ch: p.ch } : {}), ...(p.cw ? { cw: p.cw } : {}) },
+    card: { n: rel === 'self' || rel === 'friend' ? p.n : publicName(id0, p.n), a: p.a, c: p.c, l: p.l, r: p.r || 0, cd: p.cd || null, g: p.g || null, tb: p.tb || null, es: p.es || null, at: rel === 'self' ? p.at || 0 : sinceMonth(p.at), mn: mn || null, fd: !!p.fd, ...(p.pr ? { pr: true } : {}), cn: wornCardName(p.cd), ...(p.ch ? { ch: p.ch } : {}), ...(p.cw ? { cw: p.cw } : {}) },
     band: bandOf(p.l || 1).name,
     streak: flameOf(p.s, p.sd, now),
     top,

@@ -1739,7 +1739,13 @@ test('HIGH RISE S4A — the hr proof node: own uid + own match only, GO once, ap
   await assertFails(update(ref(db('p2'), `${N}/k`), { w: 'host', at: serverTimestamp() }), 'no call before your own end (S4B\'s Call the Winner)');
   await assertFails(set(ref(db('host'), `${R}/hr/mm1/host/e`), { f: -1, t: 0 }), 'a bad end (and no GO)');
   await assertSucceeds(set(ref(db('p2'), `${N}/c/1`), C('2a')), 'the last chunk');
-  await assertSucceeds(set(ref(db('p2'), `${N}/c/9999`), C('2b')), 'index 9999 is the last one allowed');
+  // (THE LOCKDOWN PASS — A4: THE CHUNK CLOCK — an index never runs ahead of its own clock: 9999 a second after GO is a burst, refused;
+  //  the same index 24 minutes after GO is allowed — 7 chunks a second + the judge's slack)
+  await assertFails(set(ref(db('p2'), `${N}/c/9999`), C('2b')), 'THE CHUNK CLOCK: index 9999 one second after GO');
+  await assertFails(set(ref(db('p2'), `${N}/c/150`), C('2b')), 'THE CHUNK CLOCK: index 150 one second after GO');
+  await assertSucceeds(set(ref(db('p2'), `${N}/c/12`), C('2b')), 'a low index any time');
+  await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), `${N}/go`), now() - 25 * 60_000));
+  await assertSucceeds(set(ref(db('p2'), `${N}/c/9999`), C('2b')), 'index 9999 is the last one allowed (its clock run)');
   await assertFails(set(ref(db('p2'), `${N}/e`), { f: 1000001, t: 400 }), 'a floor past the bound');
   await assertFails(set(ref(db('p2'), `${N}/e`), { f: 3, t: 400, w: 'a cause far too long' }), 'a cause past 12 characters');
   // a KICKED player's log still lands (THE PROOF PASS — the review's MUST 2 a: a leaf reads nothing the host writes — a kick flick voids no run)
@@ -3005,4 +3011,32 @@ test('THE LOCKDOWN PASS — A2 (b): a stranger seated 11 s ago never takes the h
   await seed(g);
   await assertFails(set(ref(db('late'), `${R}/meta/hostId`), 'late'), 'sat down mid-game');
   await assertSucceeds(set(ref(db('p2'), `${R}/meta/hostId`), 'p2'), 'in the room before the start');
+});
+
+test('THE LOCKDOWN PASS — A4: game, meta/settings + meta/lm are bounded (THE SERVER REVIEW b2-blob: 8 MB in one write; a 1 MB lm string; 2,000 made-up games)', async () => {
+  await seed(lobbyRoom());
+  const big = 'x'.repeat(4001);
+  await assertFails(set(ref(db('host'), `${R}/game`), { id: 'prism', phase: 'play', matchId: 'm1', blob: big }), 'a 4,001-char leaf under game');
+  await assertFails(set(ref(db('host'), `${R}/game`), { id: 'prism', phase: 'play', matchId: 'm1', a: { b: { c: { d: { e: { f: { g: { h: { i: 1 } } } } } } } } }), 'nine levels under game');
+  await assertSucceeds(set(ref(db('host'), `${R}/game`), { id: 'prism', phase: 'play', matchId: 'm1', participants: { host: true, p2: true }, a: { b: { c: { d: { e: { f: { g: { h: 'x'.repeat(4000) } } } } } } } }), 'eight levels + a 4,000-char leaf');
+  await assertFails(update(ref(db('host'), `${R}/meta/settings`), { madeup: { k: 1 } }), 'a made-up game in settings');
+  await assertFails(update(ref(db('host'), `${R}/meta/settings/prism`), { 'bad key!': 1 }), 'an odd settings key');
+  await assertSucceeds(update(ref(db('host'), `${R}/meta/settings`), { prism: { mode: 'rush', n: 3 }, chat: { filter: 'mild' }, solo: { on: true, g: 'jaywalk' } }));
+  const lm = { m: 'lm1', t0: now(), songs: ['song-a'], sd: [180000], bag: { mood: 'night', left: ['song-b'] } };
+  await assertSucceeds(set(ref(db('host'), `${R}/meta/lm`), lm));
+  await assertFails(set(ref(db('host'), `${R}/meta/lm`), { ...lm, songs: ['x'.repeat(1_000_000)] }), 'a 1 MB song id');
+  await assertFails(set(ref(db('host'), `${R}/meta/lm`), { ...lm, junk: 1 }), 'nothing else in lm');
+  await assertFails(set(ref(db('host'), `${R}/meta/lm`), { ...lm, bag: { mood: 'night', left: ['a'], extra: 'x' } }), 'nothing else in the bag');
+});
+
+test('THE LOCKDOWN PASS — A4: THE CHUNK CLOCK — a burst of chunks right after GO is refused in ONE write (rooms jw/hr/ff/sw + the dailies)', async () => {
+  const room = playingRoom('play');
+  room.rooms[CODE].game = { id: 'freefall', matchId: 'mf1', phase: 'play', participants: { host: true, p2: true }, playAt: now() - 5000, seed: 's', mode: 'match' };
+  room.rooms[CODE].ff = { mf1: { t0: now() - 3000, p2: { go: now() - 1000 } } };
+  await seed(room);
+  const N = `${R}/ff/mf1/p2`, at = serverTimestamp();
+  const burst = Object.fromEntries(Array.from({ length: 600 }, (_, i) => [`c/${i}`, { s: 'a', at }]));
+  await assertFails(update(ref(db('p2'), N), burst), '600 chunks in one write, one second after GO');
+  const ok = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`c/${i}`, { s: 'a', at }]));
+  await assertSucceeds(update(ref(db('p2'), N), ok), 'the first dozen at once (the judge\'s slack)');
 });

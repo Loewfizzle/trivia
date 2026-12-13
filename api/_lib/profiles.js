@@ -138,15 +138,23 @@ export async function ensureProfile(uid, info = {}, now = Date.now(), ip = '') {
     if (isPid(pid) && await val(`profiles/${pid}/n`)) return { pid, profile: await publicProfile(pid) };
   }
   pid = link.committed ? fresh : pid;
-  const nk = nameKey(name);
-  const t = await allocTag(nk, pid);
-  await ref('/').update({
-    [`uids/${uid}`]: pid,
-    [`profiles/${pid}`]: { n: name, nk, t, a, c, x: 0, r: 0, at: now },
-    [`ppriv/${pid}/at`]: now,
-    [`ppriv/${pid}/nameAt`]: 0,
-    [`ppriv/${pid}/uids/${uid}`]: now,
-  });
+  // (THE LOCKDOWN PASS — B15: the name is whole characters now (sanitizeName); and a claimed uid is NEVER left without its profile — a tag or
+  //  profile write that fails gives the fresh link back, so the next try starts clean. A device bricked before this pass (its uid linked to
+  //  a pid with no profile) is repaired by its next sign-in: the link is reused above and the profile written here with the cleaned name.)
+  try {
+    const nk = nameKey(name);
+    const t = await allocTag(nk, pid);
+    await ref('/').update({
+      [`uids/${uid}`]: pid,
+      [`profiles/${pid}`]: { n: name, nk, t, a, c, x: 0, r: 0, at: now },
+      [`ppriv/${pid}/at`]: now,
+      [`ppriv/${pid}/nameAt`]: 0,
+      [`ppriv/${pid}/uids/${uid}`]: now,
+    });
+  } catch (e) {
+    if (link.committed) await ref(`uids/${uid}`).transaction(cur => (cur === fresh ? null : undefined)).catch(() => {});
+    throw e;
+  }
   const key = await newKey(pid);
   await memberNo(pid, now).catch(() => null);
   return { pid, profile: await publicProfile(pid), key, created: true };

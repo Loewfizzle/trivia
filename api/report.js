@@ -24,6 +24,7 @@ import { route, send, readBody, requireUser, clientIp, ApiError } from './_lib/h
 import { callBudget } from './_lib/budget.js';   // (THE FIX PASS — S3 b)
 import { noteSeen } from './_lib/seen.js';
 import { ref, val, emulated, adminPids } from './_lib/fb.js';
+import { createHash } from 'node:crypto';
 import { jaywalkSolo, jaywalkMatch, setAntiCheat as setJwAntiCheat } from './_lib/jaywalk.js';
 import { highriseSolo, highriseMatch, HIGHRISE_COUNTS, setAntiCheat as setHrAntiCheat } from './_lib/highrise.js';
 import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';
@@ -206,19 +207,35 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     }
   }
 
-  const [game, night, players, meta, resetAt] = await Promise.all([val(`rooms/${code}/game`), val(`rooms/${code}/night/${matchId}`), val(`rooms/${code}/players`), val(`rooms/${code}/meta`), val(RESET_AT)]);
+  // THE LOCKDOWN PASS — A4 fix 2 (THE SERVER REVIEW: /api/report read the whole `game` + `players` + `meta` — 8 MB in the probe — BEFORE its
+  // first check, for ANY signed-in caller): the SMALL leaves first (the night record, the game's id + match id, the caller's own seat + its
+  // own name on the record); a caller this match does not name — no seat, not on the night record, not a participant, no proof node of his
+  // own — is refused before anything big is read. Every room path is read ONCE a call (rd — the proof tree was read twice). A caller refused
+  // AFTER the big read is remembered for a minute (this uid + this match — refusedRead): the same answer, nothing read again.
+  const memo = readMemo(), rd = memo.rd;
+  const R0 = `rooms/${code}`;
+  const again = await refusedRead.get(uid, key, now);
+  if (again) throw new ApiError(again.s, again.c, again.m);
+  const [night, gid0, gm0, mySeat, myPart, resetAt] = await Promise.all([rd(`${R0}/night/${matchId}`), rd(`${R0}/game/id`), rd(`${R0}/game/matchId`), rd(`${R0}/players/${uid}`), rd(`${R0}/game/participants/${uid}`), val(RESET_AT)]);
+  const inRoom0 = gm0 === matchId;
   // HE10 (A2 / B1): a dealer's game or a game nobody can start is never credited here — on either path (the room's game, the snapshot's night)
-  for (const gid of [game && game.matchId === matchId ? game.id : null, night && night.g].filter(v => v != null)) {
+  for (const gid of [inRoom0 ? gid0 : null, night && night.g].filter(v => v != null)) {
     if (!(await reportableGame(gid, uid, { code, matchId }))) throw new ApiError(409, 'not_reportable', DEALER_GAMES.includes(gid) ? 'The dealer reports this game itself.' : 'This game can’t be counted.');
   }
   // the night record is required, with its time (the server's clock): no record, no match; too old (or from the future), no match
   // (PD-6 — found by the solo XP line's e2e: a phone reports the moment its match ends; the host's `final` step writes the night record a beat
   //  later — a report that came first was refused for good (409), and that run was NEVER credited (SURVIVAL's solo top-outs every time). While
   //  the room's game IS this match, a missing record = still settling: 425, the queue retries (2, 4, 8 … s))
-  if (!night && game && game.matchId === matchId) throw new ApiError(425, 'not_final', 'The match record is still being written.');
+  if (!night && inRoom0) throw new ApiError(425, 'not_final', 'The match record is still being written.');
   if (!night || typeof night.at !== 'number') throw new ApiError(409, 'unverifiable', 'This match has no record in its room.');
   if (now - night.at > MAX_AGE_MS) throw new ApiError(409, 'too_old');
   if (night.at > now + 60_000) throw new ApiError(409, 'unverifiable', 'The match record is from the future.');
+  // (THE LOCKDOWN PASS — A4: the caller must be one this match names — seated, on the night record, a participant, or a proof node of his own —
+  //  before anything big is read)
+  if (!(mySeat || (night && night.p && night.p[uid] != null) || (inRoom0 && myPart))) {
+    const PG0 = PROOF_GAMES[(night && night.g) || (inRoom0 ? gid0 : null)] || null;
+    if (!PG0 || (await rd(`${R0}/${PG0.node}/${matchId}/${uid}/go`)) == null) throw new ApiError(403, 'not_in_match');
+  }
   // THE ONE DAY LINE (FR7 FIXES C — M1): a match is credited by its MATCH TIME — the server-stamped finish (night.at — the rules: === now),
   // clamped to ≤ now — and one that FINISHED BEFORE THE PROGRESS RESET is never paid in the new epoch: sealed done (never retried), the phone
   // told quietly ('before_reset' — no outcome, no message)
@@ -230,6 +247,46 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     await ref(`results/${key}`).transaction(cur => (cur && cur.st === 'done' ? undefined : { st: 'done', at: now, pre: 1, by: uid, o: {} }));
     return { ok: true, status: 'before_reset', outcome: null };
   }
+  // (THE LOCKDOWN PASS — A4: only now the big reads, for a caller the match names; a refusal from here on is remembered — refusedRead)
+  const [game, players, meta] = await Promise.all([rd(`${R0}/game`), rd(`${R0}/players`), rd(`${R0}/meta`)]);
+  return processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, game, night, players, meta, at, hrOff }).catch(async e => {
+    // (remembered only when the refused read was BIG — an honest match's whole tree is a few KB; a blob is what this stops re-reading)
+    if (e instanceof ApiError && e.status !== 425 && e.status !== 429 && e.code !== 'slow_down' && (await readBytes(memo)) > REFUSED_BIG) await refusedRead.put(uid, key, now, e).catch(() => {});
+    throw e;
+  });
+}
+
+/** THE LOCKDOWN PASS — A4: one read a path a report (the proof tree was read twice) → { rd(path), values() } */
+function readMemo() {
+  const M = new Map();
+  return { rd: p => { let v = M.get(p); if (!v) { v = val(p); M.set(p, v); } return v; }, values: () => M.values() };
+}
+// THE LOCKDOWN PASS — A4: a refused BIG read, remembered a minute (this uid + this match): the warm instance's own copy + rl/rr_{hash} for the
+// other instances (rl/ is pruned — api/_lib/prune.js); the same answer again, nothing re-read
+export const REFUSED_MS = 60_000, REFUSED_BIG = 32 * 1024;
+const readBytes = async memo => { let n = 0; for (const p of memo.values()) { const v = await p.catch(() => null); if (v != null) n += JSON.stringify(v).length; } return n; };
+export const refusedRead = (() => {
+  const M = new Map();
+  const k = (uid, key) => createHash('sha256').update(`${uid}|${key}`).digest('hex').slice(0, 24);
+  return {
+    async get(uid, key, now) {
+      const h = k(uid, key);
+      let r = M.get(h);
+      if (!r) { const v = await val(`rl/rr_${h}`).catch(() => null); if (v && typeof v === 'object') r = { at: Number(v.t) || 0, s: Number(v.s) || 409, c: String(v.c || 'unverifiable'), m: String(v.m || '') }; }
+      return r && now >= r.at && now - r.at < REFUSED_MS ? r : null;
+    },
+    async put(uid, key, now, e) {
+      const h = k(uid, key), r = { at: now, s: e.status, c: e.code, m: String(e.message || '').slice(0, 160) };
+      M.set(h, r);
+      if (M.size > 4000) for (const x of [...M.keys()].slice(0, 1000)) M.delete(x);
+      await ref(`rl/rr_${h}`).set({ t: now, s: r.s, c: r.c, m: r.m });
+    },
+    forget() { M.clear(); },
+  };
+})();
+
+/** THE LOCKDOWN PASS — A4: the report past its small checks (the caller named, the night record valid) — the big reads done once */
+async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, game, night, players, meta, at, hrOff }) {
   // (FR7-A's C1: a record naming more players than a room can ever hold is refused BEFORE anything is extracted from it)
   const inRoom = !!(game && game.matchId === matchId);
   let named = inRoom ? Object.keys(game.participants || {}) : Object.keys(night.p || {});
@@ -246,12 +303,12 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   // TREE says who played: every uid with an ON-TIME GO (the rules took that GO only from a seated, un-kicked player the game named AT GO —
   // nothing written later takes it back) is a player of this match, named at the end or not. And a SOLO run is one only when the tree
   // holds no other player's GO (naming himself alone, the host turned a match into "his solo run" and sealed everyone else out).
-  const proofTree = PG ? (await val(`rooms/${code}/${PG.node}/${matchId}`)) || {} : null;
+  const proofTree = PG ? (await rd(`${R0}/${PG.node}/${matchId}`)) || {} : null;
   const goers = PG ? (g0 => goUids(proofTree).filter(u => onTime(proofTree[u], g0)))(firstGo(proofTree)) : [];
   const jwSolo = !!PG && named.length === 1 && named[0] === uid && Object.keys(night.p || {}).length <= 1 && goers.every(u => u === uid);
   let jwGo = 0, judged = null, matchPlayed = null, matchGame = null, swSig = null, swRuns = null;   // (swRuns — v12 KEEP CRASHED RUNS: every judged SIDEWAYS run's replay record — api/_lib/swrun.js)   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
   const jwGame = async () => {
-    const node = await val(`rooms/${code}/${PG.node}/${matchId}/${uid}`);
+    const node = proofTree && proofTree[uid] !== undefined ? proofTree[uid] : await rd(`${R0}/${PG.node}/${matchId}/${uid}`);   // (A4: the tree is read once)
     const J = PG.solo({ code, matchId, uid, node });
     jwGo = (node && Number(node.go)) || 0;
     judged = J.game.results[uid];
@@ -281,7 +338,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   // retryAfter, the queue asks again (profile/queue.js — 'still_live' never runs out of tries); the cap ends every wait.
   const holdLive = async () => {
     if (!PG || !PG.live || !goers.length) return;
-    const pres = await val(`rooms/${code}/presence`);
+    const pres = await rd(`${R0}/presence`);
     const online = Object.fromEntries(goers.map(u => [u, isOnline(pres, u)]));
     const L = PG.live({ code, matchId, tree: proofTree, now, online });
     if (L.uids.length) throw new ApiError(425, 'still_live', 'A run of this match is still going — it counts the moment it ends.', { retryAfter: liveRetryMs(L.until, now) });
@@ -302,21 +359,21 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     const same = w => ranks.every(r => (w[r.uid] || 0) === ((night.p || {})[r.uid] || 0));
     const agree = jwMatch || ((same(want) || (old && same(old))) && Object.keys(night.p || {}).every(u => ex.rows[u]));
     if (!agree) { if (DROP_GUARD.includes(game.id)) await wreck(key, uid, now, 'placings'); throw new ApiError(409, 'mismatch', 'The placings don’t match the room.'); }
-    if (game.id === 'cipher' && !cipherAgrees(game, await val(`rooms/${code}/boards/${matchId}`), code)) throw new ApiError(409, 'mismatch', 'The results don’t match the players’ boards.');
+    if (game.id === 'cipher' && !cipherAgrees(game, await rd(`${R0}/boards/${matchId}`), code)) throw new ApiError(409, 'mismatch', 'The results don’t match the players’ boards.');
     // THE BEFORE-LAUNCH PASS — HOST TRUST: the host-graded games' results against the players' OWN signed data (a refusal = a sealed wreck)
     // (a scripted UI E2E's hand-made finals — e2e-profiles' podiums — on the LOCAL EMULATORS only: never honoured in production)
     const trustOff = emulated() && (await val('testHostTrustOff')) === true;
     if (game.id === 'prism' && !trustOff) {
       // (the boards: only each player writes theirs, bounded by the play clock — SCORE RUSH capped at them + past THE RUSH BOUND loses its
       //  place; BATTLE / SURVIVAL: a live board put out refuses the match — match-report.js#prismVerify)
-      const P = prismVerify(game, await val(`rooms/${code}/prism/${matchId}`));
+      const P = prismVerify(game, await rd(`${R0}/prism/${matchId}`));
       if (P.bad) await wreck(key, uid, now, `prism: ${P.bad}`);
       if (P.capped.length || P.voided.length) console.warn('prism rush corrected', key, 'capped', P.capped.join(','), 'past the bound', P.voided.join(','));
       if (P.game !== game) { try { ex = extractMatch(P.game, { pulseCounts: loadPulseCounts() }); } catch (e) { throw new ApiError(409, 'unverifiable', e.message); } }
     }
     if (game.id === 'overclock' && !trustOff) {
       // (THE SERVER's RE-GRADE — js/games/overclock/regrade.js: every challenge rebuilt from the seed + the deal + the sealed picks + the boards)
-      const [ocTree, sealTree] = await Promise.all([val(`rooms/${code}/oc/${matchId}`), val(`seal/${code}/oc/${matchId}`)]);
+      const [ocTree, sealTree] = await Promise.all([rd(`${R0}/oc/${matchId}`), rd(`seal/${code}/oc/${matchId}`)]);
       const R = ocRegrade(game, { oc: ocTree || {}, seal: sealTree || {}, bank: ocBank });
       if (!R.ok) await wreck(key, uid, now, `overclock: ${R.why}${R.ci != null ? ` (challenge ${R.ci + 1})` : ''}`);
     }
@@ -346,7 +403,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   let proven = null;
   if (PROOF_TREES[ex.gid]) {
     const T = PROOF_TREES[ex.gid](matchId);
-    const trees = await Promise.all([...T.room.map(p => val(`rooms/${code}/${p}`)), ...T.seal.map(p => val(`seal/${code}/${p}`))]);
+    const trees = await Promise.all([...T.room.map(p => rd(`${R0}/${p}`)), ...T.seal.map(p => rd(`seal/${code}/${p}`))]);
     proven = provenUids(ex.gid, trees);
     // (REVIEW FIX A — MUST 3 + THE PROOF PASS: a MATCH of a proof game counts a player only with a MOVE in the server's own replay — a
     //  landed slab (HIGH RISE), a hop (JAYWALK): a GO alone is not a play)
@@ -372,7 +429,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   await Promise.all(named.filter(u => !(players && players[u])).map(async u => {
     if (!(await pidOf(u))) return;
     if (proven) { if (proven.has(u)) known[u] = true; return; }
-    for (const p of proofPaths(ex.gid, matchId, u)) if ((await val(`rooms/${code}/${p}`)) != null) { known[u] = true; return; }
+    for (const p of proofPaths(ex.gid, matchId, u)) if ((await rd(`${R0}/${p}`)) != null) { known[u] = true; return; }
   }));
   // (FR7 FIXES B: a name without its own proof is dropped BEFORE the count — one real player left = the solo rule, as before)
   // (THE LOCKDOWN PASS — A3: only names WITH A PROFILE count, each profile once — countReal)

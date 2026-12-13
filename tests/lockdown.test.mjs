@@ -172,3 +172,35 @@ test('A2 — THE JOIN on the server: the verdict + the attempt budget', async ()
   assert.ok(798 / JOIN_LIMITS.missAddr.max * JOIN_LIMITS.missAddr.windowMs >= 3 * 3600e3, '798 words cost an address HOURS of misses');
   assert.match(read('api/profile.js'), /case 'roomJoin': return roomJoin\(uid, body, ip, now\);/, 'folded into /api/profile (the 8-function budget)');
 });
+
+test('B15 — a name is cut by WHOLE characters inside the rules\' UTF-16 budget; a lone surrogate never survives (client + server: ONE function)', async () => {
+  const { sanitizeName, cutWhole, wellFormed } = await import('../js/core/room-logic.js');
+  for (const [inp, want] of [['ABCDEFGHIJK\u{1F600}', 'ABCDEFGHIJK'], ['ABCDEFGHIJ\u{1F600}', 'ABCDEFGHIJ\u{1F600}'], ['ABCDEFGHIJK\uD83D', 'ABCDEFGHIJK'], ['\uDE00Bob', 'Bob'], ['  hi  there ', 'hi there']]) {
+    const out = sanitizeName(inp, 12);
+    assert.equal(out, want, JSON.stringify(inp));
+    assert.ok(out.isWellFormed() && out.length <= 12);
+  }
+  assert.equal(cutWhole('A\u{1F1FA}\u{1F1F8}BCDEFGHIJKL', 12), 'A\u{1F1FA}\u{1F1F8}BCDEFGH', 'a flag is never split');
+  assert.equal(wellFormed('a\uD83Db\uDE00c\u{1F600}'), 'abc\u{1F600}');
+  assert.ok(!/\(\?<[=!]/.test(read('js/core/room-logic.js')), 'no regex lookbehind in a boot module (older iPhones can\'t parse one)');
+  assert.match(read('api/_lib/profiles.js'), /if \(link\.committed\) await ref\(`uids\/\$\{uid\}`\)\.transaction\(cur => \(cur === fresh \? null : undefined\)\)/, 'a failed profile write gives the uid link back');
+});
+
+test('B13 — the player page gives a stranger the sign-up MONTH only (api/_lib/player.js#sinceMonth — MEMBER Nº stays)', () => {
+  const src = read('api/_lib/player.js');
+  assert.match(src, /at: rel === 'self' \? p\.at \|\| 0 : sinceMonth\(p\.at\), mn: mn \|\| null/);
+  assert.match(src, /Date\.UTC\(d\.getUTCFullYear\(\), d\.getUTCMonth\(\), 15, 12\)/);
+});
+
+test('A4 — /api/report: the small leaves first, an unnamed caller refused before the big read, every room path read once, a refused BIG read remembered a minute', () => {
+  const src = read('api/report.js');
+  const small = src.indexOf("const [night, gid0, gm0, mySeat, myPart, resetAt]"), named = src.indexOf("throw new ApiError(403, 'not_in_match');\n  }"), big = src.indexOf("const [game, players, meta] = await Promise.all([rd(`${R0}/game`)");
+  assert.ok(small > 0 && named > small && big > named, 'small → named → big, in that order');
+  assert.ok(!/val\(`rooms\/\$\{code\}\//.test(src.slice(src.indexOf('async function processRead('))), 'every room path in the report through rd (read once)');
+  assert.match(src, /export const REFUSED_MS = 60_000, REFUSED_BIG = 32 \* 1024;/);
+  const R = JSON.parse(read('database.rules.json')).rules;
+  for (const g of ['jw', 'hr', 'ff', 'sw']) assert.match(R.rooms.$code[g].$match.$uid.c.$i['.write'], /\$i\.length === 1 \|\|/, `THE CHUNK CLOCK on ${g}`);
+  assert.match(R.rooms.$code.game.$k1['.validate'], /newData\.val\(\)\.length <= 4000/, 'a game leaf ≤ 4,000');
+  const ids = R.rooms.$code.meta.settings.$game['.validate'];
+  return import('../js/config.js').then(({ GAMES }) => { for (const g of GAMES) assert.ok(ids.includes(g.id), `meta/settings takes ${g.id} (a new game adds its id to the rule)`); });
+});

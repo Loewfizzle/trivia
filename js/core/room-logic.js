@@ -172,8 +172,38 @@ export function pickColor(requested, players, me) {
   return free ? free.id : requested || COLORS[0].id;
 }
 
+// THE LOCKDOWN PASS — B15 (THE SERVER REVIEW: a 12-letter name ending in HALF an emoji bricked that device's profile for good — the server
+// claimed the uid, then a key with a lone surrogate failed every time): a name is cut by WHOLE characters (graphemes where the platform knows
+// them, else code points) inside the same UTF-16 budget the rules count, and a lone surrogate anywhere is dropped. The client AND the server
+// call this one function (api/_lib/profiles.js, core/names.js). No regex lookbehind (older iPhones can't parse one).
+export function wellFormed(s) {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const d = s.charCodeAt(i + 1);
+      if (d >= 0xdc00 && d <= 0xdfff) { out += s[i] + s[i + 1]; i++; }
+      continue;
+    }
+    if (c >= 0xdc00 && c <= 0xdfff) continue;
+    out += s[i];
+  }
+  return out;
+}
+let SEG;
+const graphemes = s => {
+  if (SEG === undefined) { try { SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null; } catch { SEG = null; } }
+  return SEG ? Array.from(SEG.segment(s), x => x.segment) : Array.from(s);
+};
+/** the longest run of WHOLE characters of `s` whose UTF-16 length is ≤ max */
+export function cutWhole(s, max) {
+  if (s.length <= max) return s;
+  let out = '';
+  for (const g of graphemes(s)) { if (out.length + g.length > max) break; out += g; }
+  return out;
+}
 export function sanitizeName(name, max = 12) {
-  return String(name || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+  return cutWhole(wellFormed(String(name || '')).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim(), max).trim();
 }
 
 export function sanitizeAvatar(id) {
