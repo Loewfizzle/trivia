@@ -571,6 +571,10 @@ stamp). Writes stop 40 min after the stamp. LIVE in `api/_lib/backup-pure.js` (n
   stranger reads nothing — not the status, not a word with no room (free vs taken is never told). `players/{uid}` is also readable by a
   device of the SAME profile (`seat.js#seatConflict`). The room LIST stays closed (`rooms/.read` false).
 - **`rooms/{CODE}/grant/{uid}`: at** — SERVER only (`api/_lib/room-join.js`); a NEW seat (`players/{uid}` created) needs it, or the room's host.
+- **`rooms/{CODE}/pst/{matchId}/{uid}`: at** — PRISM DROP's SERVER start stamp (THE HARDENING PASS — B1): SERVER only (no rule — no phone, the
+  host neither, can write it; `api/report.js#prismStart`, `/api/report { pst: matchId, code }` at a board's first save), write-once (a
+  transaction; another match's stamps in the room dropped). `match-report.js#prismVerify` times each board by its last save − this stamp.
+  Swept with its room.
 - **A host SELF-claim** (`meta/hostId` = own uid) while the host is still SEATED (a locked / dropped phone): only from a seat ≥ 2 min old
   (`joinedAt`) or taken before the current game's start (`meta/go/at`); a host who LEFT the room for good is replaced at once, as before; a hand-off (MAKE HOST, the heir) is unchanged. The phone asks the same (`core/room-logic.js#claimSeasoned`).
 - **`meta/createdAt` never changes** — a claim is a look + a create-only write (`room.js#claimMeta`; a phone can't read a room it isn't in, so no transaction).

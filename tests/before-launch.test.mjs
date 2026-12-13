@@ -20,7 +20,9 @@ test('PRISM DROP SCORE RUSH — THE BOARD CAP: a host above his own board gets h
   const g = finalGame('prism', U, { mode: 'rush' });
   const boards = Object.fromEntries(U.map(u => [u, { st: 'out', at: 1, sc: g.results[u].sc, ln: g.results[u].ln }]));
   const honest = prismVerify(g, boards);
-  assert.equal(honest.game, g, 'nothing changed'); assert.equal(honest.bad, null); assert.deepEqual(honest.capped, []);
+  // (THE HARDENING PASS — B1: always a fresh copy now — the award fields + the server's life rebuilt from the boards; the scores untouched)
+  for (const u of U) assert.deepEqual([honest.game.results[u].sc, honest.game.results[u].ln], [g.results[u].sc, g.results[u].ln], 'nothing changed');
+  assert.equal(honest.bad, null); assert.deepEqual(honest.capped, []); assert.deepEqual(honest.voided, []);
   // the host (ua is first already) — make ub the host: ub writes himself 99,999 over his board's 35,000
   const f = clone(g); f.results.ub.sc = 99_999;
   const v = prismVerify(f, boards);

@@ -78,7 +78,8 @@ export function finalGame(id, uids, opts = {}) {
       const out = rush ? {} : Object.fromEntries(uids.slice(1).map((u, k) => [u, { at: T0 + 100_000 + k, place: k + 2, by: uids[0] }]));
       // (PFIX-B: the play's start + each board's pieces — the award flags are checked against them)
       return { ...base, settings: { mode: rush ? 'rush' : 'battle' }, sd: [200_000], out, winner: uids[0], playStartAt: T0 + 10_000,
-        results: byRank(uids, i => ({ sc: opts.rushScore != null && i === 0 ? opts.rushScore : 40_000 - i * 5000, ln: 60 - i * 5, lv: 7, ko: rush ? 0 : (i === 0 ? n - 1 : 0), sent: 20 - i, bd: 0, pn: 160 - i * 10 })) };
+        // (THE HARDENING PASS — B1: a SCORE RUSH row as the server credits it — prismVerify's SERVER-timed `life`: the 200 s song + the stamp's slack)
+        results: byRank(uids, i => ({ sc: opts.rushScore != null && i === 0 ? opts.rushScore : 40_000 - i * 5000, ln: 60 - i * 5, lv: 7, ko: rush ? 0 : (i === 0 ? n - 1 : 0), sent: 20 - i, bd: 0, pn: 160 - i * 10, ...(rush ? { life: 202_000 } : {}) })) };
     }
     // (JAYWALK H1: the replayed results — lanes, the tick, the cause, the lives left)
     case 'jaywalk': return { ...base, settings: { lives: 3 }, mode: n === 1 ? 'solo' : 'match', seed: 'fixture', playAt: T0,

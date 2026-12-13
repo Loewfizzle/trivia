@@ -410,6 +410,9 @@ async function survivalAndSolo() {
   await waitFor(h, s => s.game.phase === 'final', 'SOLO SCORE RUSH: the results', 40000);
   const g2 = await game(h);
   ok(!g2.winner && (g2.results[uids[hi]].sc || 0) > 0, `SOLO SCORE RUSH: played to the song's end — a score, never a win (${g2.results[uids[hi]].sc})`);
+  // THE HARDENING PASS — B1 THE SERVER TIMES THE RUN: the phone asked for the SERVER's start stamp at its board's first save (api/report.js#prismStart)
+  { const st = await h.evaluate((c, m, u) => import('/js/firebase.js').then(f => f.get(f.dbRef(`rooms/${c}/pst/${m}/${u}`))).then(x => x.val()), code, gR.matchId, uids[hi]);
+    ok(typeof st === 'number' && st <= Date.now() + 60_000, `B1: the SERVER stamped this board's start (rooms/…/pst — ${st})`); }
   await sleep(4500);
   // THE END-BOARD SWITCH-ON (Nov 27): a SCORE RUSH end carries THE END-SCREEN BOARD (prism-rush's top 3 under ☐ FRIENDS ONLY) — the body's own
   // top 3 + the frame's SOLO RUN line step aside; nothing scrolls

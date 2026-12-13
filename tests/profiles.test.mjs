@@ -190,16 +190,18 @@ test('PRISM DROP rush: a hacked host\'s song length can\'t lift the bound (C3)',
   const songs = JSON.parse(readFileSync(new URL('../data/prism/manifest.json', import.meta.url), 'utf8')).songs;
   assert.ok(RUSH_MAX_S >= Math.max(...songs.map(x => x.duration)) + 10, 'RUSH_MAX_S covers the longest song + 10 s — raise it with a longer song');
   const huge = maxRushScore(60, 1e6);
-  const hacked = { ...finalGame('prism', U, { mode: 'rush', rushScore: huge }), sd: [1e9] };
-  const ex = extractMatch(hacked);
-  assert.ok(ex.rejected.some(r => r.uid === 'ua' && r.board === 'prism-rush'), 'the hacked song length is rejected');
+  // (THE HARDENING PASS — B1: the bound is the SERVER's clock — the row's `life`, set by prismVerify from the board's last save − the server's
+  //  start stamp — never the host's song length: a hacked `sd` lifts nothing, and changes nothing either way)
+  const at = (sc, life, sd) => { const g = { ...finalGame('prism', U, { mode: 'rush', rushScore: sc }), ...(sd ? { sd } : {}) }; g.results.ua = { ...g.results.ua, life }; return g; };
+  const ex = extractMatch(at(huge, 62_000, [1e9]));
+  assert.ok(ex.rejected.some(r => r.uid === 'ua' && r.board === 'prism-rush'), 'a score needing far more than the server\'s 62 s is rejected — whatever song length the host wrote');
   assert.equal(ex.rows.ua.rec['prism-rush'], undefined);
   assert.equal(ex.rows.ua.c.p, 1, 'the match still counts');
-  // a score possible in the longest song's time passes; one possible only in a longer "song" doesn't
-  const ok = { ...finalGame('prism', U, { mode: 'rush', rushScore: maxRushScore(60, 227.84) }), sd: [227_840] };
-  assert.ok(extractMatch(ok).rows.ua.rec['prism-rush'] > 0, 'a real song, a score at the ceiling');
-  const twoSongs = { ...finalGame('prism', U, { mode: 'rush', rushScore: 40_000 }), sd: [200_000, 200_000] };
-  assert.ok(extractMatch(twoSongs).rejected.some(r => r.board === 'prism-rush'), 'a rush is ONE song');
+  // a score possible in the longest song's time passes on the server's clock; the host's song length is never read
+  assert.ok(extractMatch(at(maxRushScore(60, 227.84), 227_840, [1])).rows.ua.rec['prism-rush'] > 0, 'a real song, a score at the ceiling');
+  // no server stamp (an old page, /api down at the start) = no record
+  const untimed = at(40_000, undefined); delete untimed.results.ua.life;
+  assert.ok(extractMatch(untimed).rejected.some(r => r.board === 'prism-rush') && extractMatch(untimed).rows.ua.rec['prism-rush'] === undefined, 'untimed: never ranked');
 });
 
 test('unfinished, unknown or solo matches are not reportable; a total deadlock is nobody\'s win', () => {
@@ -403,13 +405,13 @@ test('PFIX-B: the SCORE RUSH bound = the sim\'s best runs × ~3 — honest runs 
     assert.ok(bound <= 6 * best.sc, `${s.id}: … and close to honest play (≤ 6 ×, was 100–200 ×)`);
     assert.ok(maxRushLines(s.duration) >= 1.5 * best.ln, `${s.id}: the lines bound clears the best run`);
     const g = { ...finalGame('prism', U, { mode: 'rush', rushScore: best.sc }), sd: [Math.round(s.duration * 1000)] };
-    g.results.ua.ln = best.ln;
+    g.results.ua.ln = best.ln; g.results.ua.life = Math.round(s.duration * 1000);   // (B1: the server's clock = the song played)
     assert.equal(extractMatch(g).rows.ua.rec['prism-rush'], best.sc, `${s.id}: an honest best run keeps its record`);
   }
   // the review's numbers: 60 000 000 / 900 lines for one song, and the old bound's 222 M at 923 lines in the longest song
   for (const [sc, ln] of [[60_000_000, 900], [222_000_000, 923], [3_000_000, 500], [500_000, 10]]) {
     const g = { ...finalGame('prism', U, { mode: 'rush', rushScore: sc }), sd: [230_833] };
-    g.results.ua.ln = ln;
+    g.results.ua.ln = ln; g.results.ua.life = 230_833;
     assert.ok(extractMatch(g).rejected.some(r => r.uid === 'ua' && r.board === 'prism-rush'), `${sc} pts / ${ln} lines: refused`);
   }
   assert.ok(maxRushScore(923, 230.8) < 3_000_000, 'the longest song\'s bound: under 3 M');

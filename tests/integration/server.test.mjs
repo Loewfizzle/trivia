@@ -74,7 +74,8 @@ const nextCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; codeN++; return `
 function proofNodes(id, m, uids, game) {
   // (THE BEFORE-LAUNCH PASS — HOST TRUST: the boards an honest match leaves — PRISM's carry the score + lines the results copied (SCORE RUSH
   //  is capped at them); OVERCLOCK's every challenge's (THE SERVER's RE-GRADE rebuilds the results from them — finals.mjs#ocBoardsFor))
-  if (id === 'prism') return { prism: { [m]: Object.fromEntries(uids.map(u => [u, { st: 'out', at: clock, sc: (game && game.results && game.results[u] && game.results[u].sc) || 1, ln: (game && game.results && game.results[u] && game.results[u].ln) || 0 }])) } };
+  // (THE HARDENING PASS — B1: + the SERVER's start stamp each board got at its first save (pst/{m} — api/report.js#prismStart), 200 s before its last)
+  if (id === 'prism') return { prism: { [m]: Object.fromEntries(uids.map(u => [u, { st: 'out', at: clock, sc: (game && game.results && game.results[u] && game.results[u].sc) || 1, ln: (game && game.results && game.results[u] && game.results[u].ln) || 0 }])) }, pst: { [m]: Object.fromEntries(uids.map(u => [u, clock - 200_000])) } };
   if (id === 'overclock') return { oc: { [m]: game ? ocBoardsFor(game, uids) : { 1: Object.fromEntries(uids.map(u => [u, { done: true, doneAt: clock }])) } } };
   if (id === 'jaywalk') return { jw: { [m]: Object.fromEntries(uids.map(u => [u, { go: clock - 120_000 }])) } };   // (JAYWALK H1: GO alone — a silent-but-present player; THE CONSOLE FIX: two minutes before the record (no presence = offline: the idle-out + the drop wait) — a GO of NOW would still be a live run, the report held)
   return {};
@@ -209,6 +210,10 @@ test('PRISM DROP rush: a hacked host\'s song length posts no impossible record (
   tick(5 * 60_000);
   const room = await seedRoom('prism', uids, { mode: 'rush', rushScore: maxRushScore(60, 1e6) }, { 'u-rh1': 'RUSHER', 'u-rh2': 'RUSHTWO' });
   await ref(`rooms/${room.code}/game/sd`).set([1e9]);
+  // (THE HARDENING PASS — B1: the song length is no longer the bound at all — the SERVER's own clock is: this board's first save was stamped
+  //  60 s before its last, and the line ceiling's score needs far more than a minute)
+  assert.ok(maxRushScore(60, 62) < maxRushScore(60, 1e6));
+  await ref(`rooms/${room.code}/pst/${room.matchId}/u-rh1`).set(clock - 60_000);
   const r = await report('u-rh2', room);
   assert.equal(r.status, 'counted', 'the match still counts');
   assert.equal(await val(`lb/prism-rush/all/${pid}`), null, 'no impossible world record on THE BOARD');
@@ -3008,6 +3013,67 @@ test('PRISM WRAP — a SOLO SCORE RUSH lands on prism-rush (its own board\'s sco
   tick();
 });
 
+// THE HARDENING PASS — B1 (THE SERVER REVIEW's p05-prism-rush-solo: "#1 on the public board from a solo room in 0.1 s, no play"): THE SERVER TIMES
+// THE RUN — the record's bound is the board's own last save − the SERVER's start stamp (pst/{m}/{uid}, write-once), never the host's playStartAt /
+// game.sd; FOUR ON THE FLOOR + PERFECT CLEAR come from the player's own board, never the host's final row
+test('THE HARDENING PASS — B1: a SOLO SCORE RUSH is timed by the SERVER (the review\'s p05 refused; an honest stamped run ranks; no stamp = no record); quad / pc from the board', async () => {
+  const { maxRushScore, maxRushLines, RUSH_MAX_S } = await import('../../js/core/match-report.js');
+  const { prismStart } = await import('../../api/report.js');
+  // (1) THE STAMP: only a seated participant of the room's current PRISM match while it counts in / plays; write-once
+  const S = 'u-b1run'; await ensure(S, 'BONERUN'); await ensure('u-b1pal', 'BONEPAL');
+  // (listed like everyone: three counted battles with a friend — so THE BOARD would show a record if one landed)
+  for (let i = 0; i < 3; i++) { tick(120_000); assert.equal((await report(S, await seedRoom('prism', [S, 'u-b1pal']))).status, 'counted'); }
+  tick(120_000);
+  const L = await seedRoom('prism', [S, 'u-b1pal'], { mode: 'rush' });
+  await ref(`rooms/${L.code}/pst`).remove();
+  await ref(`rooms/${L.code}/game/phase`).set('play');
+  assert.deepEqual(await prismStart('u-b1x', { pst: L.matchId, code: L.code }, clock), { ok: false, code: 'no_match' }, 'not a participant: nothing');
+  assert.deepEqual(await prismStart(S, { pst: 'mOTHER', code: L.code }, clock), { ok: false, code: 'no_match' }, 'another match: nothing');
+  const a1 = await prismStart(S, { pst: L.matchId, code: L.code }, clock);
+  const a2 = await prismStart(S, { pst: L.matchId, code: L.code }, clock + 60_000);
+  assert.ok(a1.ok && a2.ok && a1.at === clock && a2.at === clock, 'stamped once — a second ask keeps the first');
+  assert.equal(await val(`rooms/${L.code}/pst/${L.matchId}/${S}`), clock);
+  await ref(`rooms/${L.code}/game/phase`).set('final');
+  assert.equal((await prismStart('u-b1pal', { pst: L.matchId, code: L.code }, clock)).code, 'no_match', 'after the play: no stamp');
+  // (2) THE REVIEW's p05: the host back-dates playStartAt 241 s + one board write at THE RUSH BOUND — the server's stamp is 0.1 s old → refused
+  const pid = await val(`uids/${S}`);
+  const lnB = maxRushLines(RUSH_MAX_S) - 1, scB = maxRushScore(lnB, RUSH_MAX_S);
+  tick(120_000);
+  const P = await seedRoom('prism', [S], { mode: 'rush' });
+  await ref(`rooms/${P.code}`).update({ [`night/${P.matchId}/p/${S}`]: 0, 'game/playStartAt': clock - RUSH_MAX_S * 1000, 'game/sd': [RUSH_MAX_S * 1000],
+    [`game/results/${S}`]: { sc: scB, ln: lnB, best: 'quad', pc: 3, pn: 900 }, [`prism/${P.matchId}/${S}`]: { st: 'play', at: clock, sc: scB, ln: lnB, lv: 63 }, [`pst/${P.matchId}/${S}`]: clock - 100 });
+  const rP = await report(S, P);
+  assert.equal(rP.status, 'counted', 'the run still counts (its solo XP)');
+  assert.equal(await val(`lb/prism-rush/all/${pid}`), null, 'p05 — never on THE BOARD');
+  assert.ok(!((await stats(S)).b || {})['prism-rush'], 'no record');
+  const gf = async () => ((((await stats(S)) || {}).pa || {}).gf || {});
+  assert.ok(!(await gf())['prism-quad'] && !(await gf())['prism-pc'], 'FOUR ON THE FLOOR + PERFECT CLEAR: never from the host\'s own row');
+  // (3) NO STAMP (an old page, /api down at the start): the run pays, its score is never ranked
+  tick(120_000);
+  const N = await seedRoom('prism', [S], { mode: 'rush' });
+  await ref(`rooms/${N.code}`).update({ [`night/${N.matchId}/p/${S}`]: 0, [`game/results/${S}`]: { sc: 20_000, ln: 40 }, [`prism/${N.matchId}/${S}`]: { st: 'out', at: clock, sc: 20_000, ln: 40 }, pst: null });
+  assert.equal((await report(S, N)).status, 'counted');
+  assert.ok(!((await stats(S)).b || {})['prism-rush'], 'no server stamp — no record');
+  // (4) AN HONEST RUN: stamped at its first save, 200 s of play, its board's score — ranked; its board's quads + perfect clears earn the cards
+  tick(120_000);
+  const H = await seedRoom('prism', [S], { mode: 'rush' });
+  await ref(`rooms/${H.code}`).update({ [`night/${H.matchId}/p/${S}`]: 0, [`game/results/${S}`]: { sc: 21_000, ln: 40, best: '', pc: 0, pn: 0 },
+    [`prism/${H.matchId}/${S}`]: { st: 'out', at: clock, sc: 21_000, ln: 40, best: 'pc', sv: { b: '', n: 300, st: [300, 2, 0, 1] } } });
+  const rH = await report(S, H);
+  assert.equal(rH.status, 'counted');
+  assert.equal((await stats(S)).b['prism-rush'].a, 21_000, 'an honest stamped run ranks');
+  assert.ok(await val(`lb/prism-rush/all/${pid}`) != null, 'on THE BOARD');
+  assert.ok((await gf())['prism-quad'] && (await gf())['prism-pc'], 'FOUR ON THE FLOOR (2 quads) + PERFECT CLEAR (1) from the board — the host\'s row said none');
+  // (5) the same honest score with a stamp 20 s old: past the server-timed bound → no record
+  tick(120_000);
+  const lnS = 60, scS = maxRushScore(lnS, 60);
+  const Q = await seedRoom('prism', [S], { mode: 'rush' });
+  await ref(`rooms/${Q.code}`).update({ [`night/${Q.matchId}/p/${S}`]: 0, [`game/results/${S}`]: { sc: scS, ln: lnS }, [`prism/${Q.matchId}/${S}`]: { st: 'out', at: clock, sc: scS, ln: lnS }, [`pst/${Q.matchId}/${S}`]: clock - 20_000 });
+  await report(S, Q);
+  assert.equal((await stats(S)).b['prism-rush'].a, 21_000, 'a 60-second score in 20 server seconds never lands');
+  tick();
+});
+
 // FR7-A's C1 (Nov 12) — THE REAL PLAYER COUNT (api/report.js): the XP of a win / a 2nd place grows with the player count, and the count came
 // from a host-written list with no cap — the review's repro: ONE anonymous user, a night record with 5,001 names, one snapshot report →
 // 30,089 XP, LEVEL 1 → 77. Now the count = the match's REAL players (a seat in the room, or an account the server knows for one who left),
@@ -3393,13 +3459,20 @@ test('JAYWALK v3 (ENDLESS) — a MATCH through the report on both sides of THE v
   const nodeOf = (S, cv, go, run, log, until = Infinity) => { const c = {}; let from = 0, k = 0;
     while (from < log.length) { const edge = (Math.floor(log[from].t / 60) + 1) * 60; let to = from; while (to < log.length && log[to].t < edge) to++; const at = S.playAt + Math.round(edge * MS) + 120; if (at > until) break; c[k++] = { s: packLog(log.slice(0, to), from), at }; from = to; }
     return { go, cv, c, ...(until === Infinity ? { e: { l: run.best, t: run.bestT, w: run.cause || '' } } : {}) }; };
-  const match = (cv, g0) => {
-    const code = nextCode(), matchId = `v${cv}${Math.floor(g0 % 1e6).toString(36)}`, S = JL.matchStart(code, matchId, { x: { go: g0 } }), course = JC.createCourse(S.seed, { cv });
-    const A = JE.createRun({ seed: S.seed, mode: 'match', cv }), aLog = JH.playLog(A, course, steadyBot({ seed: S.seed, horizon: 240, budget: 4000 }), SHIP + 40 * 60);
-    while (!JE.isOver(A)) JE.step(A, course, '');
-    const B = JE.createRun({ seed: S.seed, mode: 'match', cv }), bLog = JH.playLog(B, JC.createCourse(S.seed, { cv }), JH.humanBot('good', { seed: 'v3b' }), SHIP, 12);
-    while (!JE.isOver(B)) JE.step(B, course, '');
-    return { code, matchId, S, A, aLog, B, bLog, g0, cv };
+  // (THE HARDENING PASS — NO RED IS EVER CARRIED: the room code came from the suite's shared nextCode() counter, so its SEED moved whenever an
+  //  earlier test seeded one room more (the B1 test did: the planner then hit a wall at 5:56). Now the match takes the first code of its OWN fixed
+  //  list whose runs are the ones this test is about — the same pick every run, whatever ran before it)
+  const CODES = Array.from({ length: 120 }, (_, i) => `J${'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(i / 24) % 24]}${'ABCDEFGHJKLMNPQRSTUVWXYZ'[i % 24]}V`);
+  const match = (cv, g0, want) => {
+    for (const code of CODES) {
+      const matchId = `v${cv}${Math.floor(g0 % 1e6).toString(36)}`, S = JL.matchStart(code, matchId, { x: { go: g0 } }), course = JC.createCourse(S.seed, { cv });
+      const A = JE.createRun({ seed: S.seed, mode: 'match', cv }), aLog = JH.playLog(A, course, steadyBot({ seed: S.seed, horizon: 240, budget: 4000 }), SHIP + 40 * 60);
+      while (!JE.isOver(A)) JE.step(A, course, '');
+      const B = JE.createRun({ seed: S.seed, mode: 'match', cv }), bLog = JH.playLog(B, JC.createCourse(S.seed, { cv }), JH.humanBot('good', { seed: 'v3b' }), SHIP, 12);
+      while (!JE.isOver(B)) JE.step(B, course, '');
+      if (want(A, B)) return { code, matchId, S, A, aLog, B, bLog, g0, cv };
+    }
+    throw new Error(`no fixture code gives the v${cv} runs this test is about`);
   };
   const room = async (M, { U, P }, tree, night = { [U[0]]: 3, [U[1]]: 1 }) => ref(`rooms/${M.code}`).update({
     meta: { hostId: U[0], status: 'playing', createdAt: clock - 900_000, activeAt: clock },
@@ -3413,7 +3486,7 @@ test('JAYWALK v3 (ENDLESS) — a MATCH through the report on both sides of THE v
   const cards = o => ((o && o.ach) || []).filter(x => x === 'beam-me-up');
   // ---- v2: THE FIRST GO an hour before the switch — THE MOTHERSHIP is the finish line
   const W2 = await pair('v2'), { U, P } = W2;
-  const M2 = match(2, V.CV3_SWITCH_MS - 3_600_000);
+  const M2 = match(2, V.CV3_SWITCH_MS - 3_600_000, A => A.st === 'taken' && A.cause === 'taken' && A.end === SHIP);
   assert.equal(V.versionAt(M2.g0), 2);
   assert.deepEqual([M2.A.st, M2.A.cause, M2.A.end], ['taken', 'taken', SHIP], `v2: the planner TAKEN at 6:00 (${M2.A.best} lanes)`);
   const T2 = { [U[0]]: nodeOf(M2.S, 2, M2.g0, M2.A, M2.aLog), [U[1]]: nodeOf(M2.S, 2, M2.g0 + 40, M2.B, M2.bLog) };
@@ -3427,7 +3500,7 @@ test('JAYWALK v3 (ENDLESS) — a MATCH through the report on both sides of THE v
   assert.deepEqual([o2[P[0]].win, o2[P[1]].win], [true, false]); assert.deepEqual([cards(o2[P[0]]), cards(o2[P[1]])], [['beam-me-up'], []], 'v2: MADE IT TO THE MOTHERSHIP = her card');
   // ---- v3: THE FIRST GO a day after the switch — no clock: the planner plays on past her tick
   const W3 = await pair('v3'), U3 = W3.U, P3 = W3.P;
-  const M3 = match(3, V.CV3_SWITCH_MS + 86_400_000 + 3_600_000);
+  const M3 = match(3, V.CV3_SWITCH_MS + 86_400_000 + 3_600_000, (A, B) => A.ms === 1 && A.end > SHIP + 60 && A.cause !== 'taken' && A.cause !== 'cap' && B.end < SHIP);
   assert.equal(V.versionAt(M3.g0), 3);
   assert.ok(M3.A.ms === 1 && M3.A.end > SHIP + 60 && M3.A.cause !== 'taken' && M3.A.cause !== 'cap', `v3: the planner still in at her tick, out later by its own end (tick ${M3.A.end}, ${M3.A.cause}, ${M3.A.best} lanes)`);
   assert.ok(M3.B.end < SHIP, `v3: the walker out before her (tick ${M3.B.end})`);

@@ -264,7 +264,10 @@ export const survivalCap = sd => survivalRowAt(Math.max(0, Math.floor(sd)) + 1) 
 function prismPlausible(game, uid, r) {
   const o = game.out && game.out[uid];
   const end = (o && Number(o.at)) || Number(game.phaseStartAt) || 0;
-  const played = game.playStartAt ? end - Number(game.playStartAt) : Infinity;
+  // (THE HARDENING PASS — B1: the SERVER's time first — the board's own life (`life`, prismVerify: its last server-stamped save − the server's
+  //  start stamp); a SCORE RUSH with none earns no award; the other modes fall back to the host's clock, as before)
+  const host = game.playStartAt ? end - Number(game.playStartAt) : Infinity, rush = !!(game.settings && game.settings.mode === 'rush');
+  const played = typeof r.life === 'number' ? Math.min(host, r.life) : rush ? 0 : host;
   const pn = num(r.pn);
   return { long: played >= PRISM_AWARD_MIN_MS, pn, pieces: r.pn == null || pn <= (played / 1000) * 10 + 20 };
 }
@@ -273,7 +276,9 @@ function prismExtra(game, uid, out, row, ctx, win) {
   const r = (game.results || {})[uid] || {};
   const ok = prismPlausible(game, uid, r);
   // FOUR ON THE FLOOR (the match's best clear was four lines at once) — PFIX-B: with four lines on the board's own count, in a real match
-  if (r.best === 'quad' && num(r.ln) >= 4 && ok.long && ok.pieces) (out.f ||= {}).quad = 1;
+  //  (THE HARDENING PASS — B1: `best` / `q` (the quads) / `bl` (the lines) are the player's OWN board's — prismVerify — never the host's final row)
+  const lines = r.bl != null ? num(r.bl) : num(r.ln);
+  if ((r.best === 'quad' || num(r.q) >= 1) && lines >= 4 && ok.long && ok.pieces) (out.f ||= {}).quad = 1;
   if (num(r.ko)) out.c.ko = Math.min(num(r.ko), 7);
   // PD-5B — THE THREE CARDS' flags, from the room's OWN record (PD-2's results + the eliminations the host wrote), each checked against it:
   const mode = game.settings && game.settings.mode, n = Object.keys(game.participants || {}).length;
@@ -286,7 +291,7 @@ function prismExtra(game, uid, out, row, ctx, win) {
   // perfect clear can't happen), enough pieces (from an empty well 5 a clear; with an opponent's junk under you one can do it — 2 a clear in
   // BATTLE / SURVIVAL), in a real match
   const pcs = num(r.pc), pcPieces = mode === 'rush' ? 5 : 2;
-  if (pcs >= 1 && num(r.ln) >= 2 * pcs && (r.pn == null || ok.pn >= pcPieces * pcs) && ok.long && ok.pieces) (out.f ||= {}).pc = 1;
+  if (pcs >= 1 && lines >= 2 * pcs && (r.pn == null || ok.pn >= pcPieces * pcs) && ok.long && ok.pieces) (out.f ||= {}).pc = 1;
   // COMEBACK — comeback: WON a BATTLE (2+ players, the room's winner) after the stack reached the danger zone (dz — the top 5 rows)
   if (mode === 'battle' && n >= 2 && win && game.winner === uid && r.dz === 1) (out.f ||= {}).comeback = 1;
   // THE DROP B add-on (Ben, Nov 13 9:59 pm — "SURVIVED 2:04 · 0 LINES" after 2 minutes away): a SOLO SURVIVAL's time is checked against what its
@@ -298,8 +303,21 @@ function prismExtra(game, uid, out, row, ctx, win) {
   const sc = num(r.sc);
   // (PRISM WRAP — Ben, Nov 30: a SOLO run's score counts on this board too (core/boards.js `both`): its own signed board (prismVerify), the same
   //  bound; still no win, the solo XP cap, and no counted play toward WHO GETS LISTED)
+  // (THE HARDENING PASS — B1: THE SERVER TIMES THE RUN — no server start stamp (an old page, /api down at the start) = no record; the run still pays)
+  if (typeof r.life !== 'number') { if (sc > 0) out.rejected.push({ uid, board: 'prism-rush', v: sc }); return; }
   if (rushOutOfBounds(game, r)) { out.rejected.push({ uid, board: 'prism-rush', v: sc }); return; }
   if (sc > 0) out.rec['prism-rush'] = sc;
+}
+/**
+ * THE HARDENING PASS — B1 (THE SERVER REVIEW, Dec 12: "#1 on the public board from a solo room in 0.1 s, no play" — every clock was the HOST's):
+ * a PRISM board's SERVER-timed life in ms — its last save (`at`: the rules hold it to the server's `now`) − the SERVER's own start stamp
+ * (rooms/{CODE}/pst/{match}/{uid}: /api/report { pst } at the board's first save — server-written, write-once) + PST_SLACK_MS (the stamp's
+ * trip) | null (no stamp, or a board never saved after it).
+ */
+export const PST_SLACK_MS = 2000;
+export function boardLife(b, t0) {
+  const at = num(b && b.at), s = num(t0);
+  return s > 0 && at >= s ? at - s + PST_SLACK_MS : null;
 }
 /** a SCORE RUSH's length in seconds, from the song the host wrote (game.sd) — one song, 30 s … RUSH_MAX_S; `bad` = more than one song or one
  *  longer than the longest there is (a host's own numbers) */
@@ -309,7 +327,10 @@ export function rushSec(game) {
 }
 /** a SCORE RUSH row past THE RUSH BOUND (maxRushLines / maxRushScore — the sim's best runs × the margin) — never a record, never a placing */
 export function rushOutOfBounds(game, r) {
-  const { sec, bad } = rushSec(game), sc = num(r && r.sc), ln = num(r && r.ln);
+  const sc = num(r && r.sc), ln = num(r && r.ln);
+  // (THE HARDENING PASS — B1: a row with the SERVER's life is bounded by it alone — never the host's song length; one without (an old page)
+  //  keeps the old bound for its PLACE only — prismExtra never records it)
+  const { sec, bad } = r && typeof r.life === 'number' ? { sec: Math.min(RUSH_MAX_S, Math.max(0, r.life / 1000)), bad: false } : rushSec(game);
   return bad || sc < 0 || ln < 0 || ln > maxRushLines(sec) || sc > maxRushScore(ln, sec);
 }
 
@@ -328,24 +349,31 @@ export function rushOutOfBounds(game, r) {
  * against the night record on the ORIGINAL (api/report.js).
  */
 export const PRISM_FRESH_MS = 10_000;
-export function prismVerify(game, boards) {
-  const B = boards && typeof boards === 'object' ? boards : {};
+export function prismVerify(game, boards, stamps = null) {
+  const B = boards && typeof boards === 'object' ? boards : {}, T = stamps && typeof stamps === 'object' ? stamps : {};
   const mode = game && game.settings && game.settings.mode, uids = Object.keys((game && game.participants) || {});
   const out = { game, bad: null, capped: [], voided: [] };
   if (!game || game.id !== 'prism') return out;
+  // THE HARDENING PASS — B1: every row's AWARD fields (FOUR ON THE FLOOR's best clear + quads, PERFECT CLEAR's count, the pieces, the lines) and
+  // its SERVER-timed life come from the player's OWN board (sv.st = [pieces, quads, twists, perfect clears]) + the server's stamp — never the
+  // host's final row (a `life` the host wrote is overwritten: always a fresh copy of the results)
+  const res = { ...(game.results || {}) }, cl = (v, max) => Math.max(0, Math.min(max, Math.floor(num(v))));
+  for (const uid of uids) {
+    if (!res[uid] && mode !== 'rush') continue;
+    const b = B[uid] || {}, st = (b.sv && Array.isArray(b.sv.st) ? b.sv.st : b.sv && b.sv.st && typeof b.sv.st === 'object' ? vals(b.sv.st) : []);
+    res[uid] = { ...(res[uid] || {}), best: typeof b.best === 'string' ? b.best.slice(0, 12) : '', q: cl(st[1], 100_000), pc: cl(st[3], 99), pn: cl(st[0], 100_000), bl: cl(b.ln, 100_000), life: boardLife(b, T[uid]) };
+  }
+  out.game = { ...game, results: res };
   if (mode === 'rush') {
-    const res = { ...(game.results || {}) };
-    let changed = false;
     // (the fresh-eyes review, H3: the score + lines ARE each player's own board — a host who wrote a rival's row below it no longer wins by it;
     //  a row the host left out is the board's too)
     for (const uid of uids) {
-      const r = res[uid] || {}, b = B[uid] || {}, own = { sc: Math.max(0, num(b.sc)), ln: Math.max(0, num(b.ln)) };
-      let x = res[uid] || null;
-      if (!x || num(r.sc) !== own.sc || num(r.ln) !== own.ln) { x = { ...r, sc: own.sc, ln: own.ln }; out.capped.push(uid); }
-      if (rushOutOfBounds(game, x)) { x = { ...x, sc: 0 }; out.voided.push(uid); }
-      if (x !== res[uid]) { res[uid] = x; changed = true; }
+      const had = (game.results || {})[uid], b = B[uid] || {}, own = { sc: Math.max(0, num(b.sc)), ln: Math.max(0, num(b.ln)) };
+      let x = res[uid];
+      if (!had || num(had.sc) !== own.sc || num(had.ln) !== own.ln) { x = { ...x, sc: own.sc, ln: own.ln }; out.capped.push(uid); }
+      if (rushOutOfBounds(out.game, x)) { x = { ...x, sc: 0 }; out.voided.push(uid); }
+      res[uid] = x;
     }
-    if (changed) out.game = { ...game, results: res };
     return out;
   }
   if (uids.length < 2) return out;

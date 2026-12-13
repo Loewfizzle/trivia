@@ -686,11 +686,24 @@ export function createView() {
   // ================================================================ publishing
   let pubDirty = false;
   function markPublish() { pubDirty = true; }
+  // THE HARDENING PASS — B1 THE SERVER TIMES THE RUN: at this board's first save of a match the phone asks /api/report for the SERVER's own start
+  // stamp (rooms/{CODE}/pst/{match}/{uid} — server-written, write-once; api/report.js#prismStart). The server bounds the board by its last save −
+  // that stamp (a SCORE RUSH with none is never ranked). Once a match + one retry; never waited on — /api down = the run plays and pays as ever.
+  let startAsked = null;
+  function askStart() {
+    const m = game && game.matchId, code = st.code;
+    if (!m || !code || startAsked === m) return;
+    startAsked = m;
+    const again = n => { if (n < 1 && startAsked === m) setTimeout(() => ask(n + 1), 3000); };
+    const ask = n => lazyImport(import('../../profile/api.js'), '../../profile/api.js').then(A => A.api('report', { pst: m, code })).then(r => { if (!(r && r.ok)) again(n); }, () => again(n));
+    ask(0);
+  }
   function publish(force = false) {
     if (drop) return;   // (THE DROP: nothing goes to a room — the run's driver uploads its log to /api)
     if (!eng || !participant() || !game || game.phase === 'final' || (eng.over && !rush())) return;
     // (PFIX-B: only inside the rules' window — never a write they refuse: before GO, after the out, after SCORE RUSH's song)
     if (!boardWritable(game, me(), serverNow(), myNode())) return;
+    askStart();
     if (!force && !pubDirty && !pubForce && performance.now() - pub.lastSave < 3000) return;
     const now = performance.now();
     const patch = {};

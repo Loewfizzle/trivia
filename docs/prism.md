@@ -845,6 +845,22 @@ its record (console-fix item 3). **BATTLE / SURVIVAL** — a player put out whos
 `PRISM_FRESH_MS` (10 s) of that out, refuses the match (item 1 — the director only puts out a topped-out board or one quiet
 OFFLINE_OUT_MS: "gone" needs the board quiet too since this pass; the out's `at` ≤ now + 5 s by the rules). A refusal = a 409, counted. **STILL ACCEPTED:** a fake BATTLE board that never goes out (item 4 — a replay judge, L). THE
 REPORT LOCK (rules): `prism/{match}` never deleted while it is the room's game or within 10 min of its night record.
+## THE SERVER TIMES THE RUN (THE HARDENING PASS, Dec 13 — B1 of THE SERVER REVIEW; the owner KEPT the solo SCORE RUSH board)
+- **The review's p05:** a solo room's host back-dated `game.playStartAt` 241 s, wrote ONE board at THE RUSH BOUND, then final + night → #1 on the
+  public board (2,214,680) + FOUR ON THE FLOOR + PERFECT CLEAR from his own final row, 0.1 s from a fresh profile. Every clock was the HOST's.
+- **The stamp:** at its board's FIRST save of a match (any mode) the phone asks `/api/report { pst: matchId, code }` (`view.js#askStart` — once
+  + one retry, never waited on); the server writes `rooms/{CODE}/pst/{match}/{uid}` = ITS now, once (a transaction; server-only — no rule; only
+  a seated participant of the room's current PRISM match while it counts in / plays).
+- **The bound:** `match-report.js#prismVerify` rebuilds every row's `life` = the board's last save (`at` — the rules hold it to the server's
+  now) − the stamp + 2 s (`boardLife`) — a host's `life` is overwritten. THE RUSH BOUND reads `life` alone (never `sd` / `playStartAt`); a
+  SCORE RUSH with NO stamp (an old page, /api down at the start) is NEVER RANKED (it still pays its XP; its place in a match keeps the old bound).
+  The award "long enough" check reads the server's life too (a SCORE RUSH without one: no award).
+- **The awards from the board:** `best` (the best clear), `q` (sv.st[1] — the quads: FOUR ON THE FLOOR even when the best clear was a perfect
+  clear), `pc` (sv.st[3]), `pn` (sv.st[0]), `bl` (the board's lines) — always the player's OWN board, never the host's final row (every mode).
+- **Proof:** p05 re-run → `counted · rejected ["prism-rush"] · no record · no cards` (was rank 1); an honest stamped run ranks (server.test
+  "THE HARDENING PASS — B1", e2e-prism's solo rush: the stamp written by a real phone); `tests/hardening.test.mjs`. **Accepted (the review's
+  own fix):** a modified client that WAITS a whole song before writing its board reaches THE RUSH BOUND of that real time — the bound, not a replay.
+
 ## PRISM WRAP (Nov 30 2026 — docs/games/passes/prism-wrap.md): the last PRISM pass
 - **THE OPEN RUN (the e2e-drop "ended by the bound" red).** A phone back from a hide with no pause left (> 20 s) re-reads `today` (the dock) at the same
   moment it uploads the run's away tail (`aw`). `today` settles runs that can't come back (`settleRun`) — when it reached the server first the run

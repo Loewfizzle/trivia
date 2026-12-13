@@ -170,6 +170,29 @@ export function wouldAward(row, w, rec, gid = 'highrise') {
 export const MAX_REPORT_NAMES = MAX_PLAYERS * 2;
 export { realPlayers, countReal } from './_lib/report-pure.js';   // (THE LOCKDOWN PASS: the pure count in its own module — the unit job installs nothing)
 import { countReal } from './_lib/report-pure.js';
+/**
+ * THE HARDENING PASS — B1 THE SERVER TIMES THE RUN (THE SERVER REVIEW: "PRISM SCORE RUSH — #1 from a solo room in 0.1 s"; the owner kept the solo
+ * board): POST /api/report { pst: matchId, code } — sent by a PRISM phone at its board's FIRST save (any mode; js/games/prism/view.js#askStart).
+ * The server stamps rooms/{CODE}/pst/{matchId}/{uid} = its own now, ONCE (a transaction: a second ask keeps the first stamp; another match's
+ * stamps in the room are dropped). Only a seated participant of the room's CURRENT PRISM match, while it is counting in / playing. The node has
+ * no rule, so no phone can write it (the host neither — the published rules unchanged). match-report.js#prismVerify bounds each board by
+ * its last save − this stamp: a SCORE RUSH with no stamp is never ranked.
+ */
+export async function prismStart(uid, body, now = Date.now()) {
+  const code = String((body && body.code) || ''), m = String((body && body.pst) || '');
+  if (!/^[A-Z]{4}$/.test(code) || !/^[A-Za-z0-9_-]{1,40}$/.test(m)) return { ok: false, code: 'no_match' };
+  const G = `rooms/${code}/game`;
+  const [id, mid, phase, part, seat] = await Promise.all([val(`${G}/id`), val(`${G}/matchId`), val(`${G}/phase`), val(`${G}/participants/${uid}`), val(`rooms/${code}/players/${uid}/name`)]);
+  if (id !== 'prism' || mid !== m || !part || seat == null || !['count', 'play'].includes(phase)) return { ok: false, code: 'no_match' };
+  let at = now;
+  const t = await ref(`rooms/${code}/pst`).transaction(cur => {
+    const mine = cur && cur[m] && cur[m][uid];
+    if (typeof mine === 'number') { at = mine; return undefined; }   // (write-once: the first stamp stands)
+    return { [m]: { ...((cur && cur[m]) || {}), [uid]: now } };       // (another match's stamps go: one match's worth a room)
+  });
+  if (t && t.committed) at = now;
+  return { ok: true, at };
+}
 /** PURE: the uids a match's trees prove */
 export function provenUids(gid, trees) {
   const out = new Set();
@@ -366,7 +389,8 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     if (game.id === 'prism' && !trustOff) {
       // (the boards: only each player writes theirs, bounded by the play clock — SCORE RUSH capped at them + past THE RUSH BOUND loses its
       //  place; BATTLE / SURVIVAL: a live board put out refuses the match — match-report.js#prismVerify)
-      const P = prismVerify(game, await rd(`${R0}/prism/${matchId}`));
+      // (THE HARDENING PASS — B1: + the SERVER's own start stamps (pst/{match} — prismStart below): each board's life is timed by the server)
+      const P = prismVerify(game, await rd(`${R0}/prism/${matchId}`), await rd(`${R0}/pst/${matchId}`));
       if (P.bad) await wreck(key, uid, now, `prism: ${P.bad}`);
       if (P.capped.length || P.voided.length) console.warn('prism rush corrected', key, 'capped', P.capped.join(','), 'past the bound', P.voided.join(','));
       if (P.game !== game) { try { ex = extractMatch(P.game, { pulseCounts: loadPulseCounts() }); } catch (e) { throw new ApiError(409, 'unverifiable', e.message); } }
@@ -556,6 +580,12 @@ export default route(['POST'], async (req, res) => {
     // (the same call budget as a report: one whole-tree read + one replay a call)
     if (!reportBudget(uid, Date.now())) { send(res, 200, { ok: false, code: 'slow_down', retry: true, retryAfter: 60_000 }); return; }
     send(res, 200, await lightsoutReplay(uid, body.lo), { 'Server-Timing': T.header() });
+    return;
+  }
+  if (body && body.pst !== undefined) {
+    // (THE HARDENING PASS — B1: a PRISM board's SERVER start stamp — the report's own budget; a few small reads, one tiny write)
+    if (!reportBudget(uid, Date.now())) { send(res, 200, { ok: false, code: 'slow_down', retry: true, retryAfter: 60_000 }); return; }
+    send(res, 200, await prismStart(uid, body, Date.now()), { 'Server-Timing': T.header() });
     return;
   }
   if (body && body.holdem) {
