@@ -49,7 +49,7 @@ import { partyHour, createBeatClock } from '../../core/party.js';
 import { harborPartyPlan, punchEnv } from '../../core/harbor-show.js';
 import { createHarborBeat, pulseGain, pulseOut, createSafety } from '../../core/harbor-beat.js';
 
-import { cameraFor, harborLayout, laneRects, roofline, screenBoxes, groundY, project, Z } from '../../core/harbor-layout.js';
+import { cameraFor, harborLayout, laneRects, roofline, screenBoxes, groundY, project, Z, TOWERS } from '../../core/harbor-layout.js';
 import { createScheduler, anchorFor, densityOf, HARBOR_EVENTS } from '../../core/harbor-events.js';
 import * as SR from './sight-react.js';
 import { composeCity } from './snapshot.js';
@@ -131,7 +131,7 @@ import { createReporter } from './report.js';
 import { setTapContext } from '../../ui/tapwatch.js';
 import { createTowerFx } from './tower.js';
 import { isFilled, pickTakes } from '../../core/city-sounds.js';
-import { towerAt, forcedTower, towerKey, implosionSounds, IMPLODE } from '../../core/harbor-tower.js';
+import { towerAt, forcedTower, towerKey, implosionSounds, IMPLODE, TOWER_ID } from '../../core/harbor-tower.js';
 import { darkness, litK, windowsNight, isNight, windowShare, windowBias, power, photocell, beaconStep } from '../../core/harbor-dark.js';
 import { createSignDim } from '../../core/harbor-signdim.js';
 import { legendNear, eveningOf, trafficHold, inHold, HOLD, UFO_LEN, TR3B_LEN } from '../../core/harbor-legend.js';
@@ -769,7 +769,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     const corner = cb.length ? cb.reduce((a, r) => { const x = Math.min(a.x, r.x), y = Math.min(a.y, r.y); return { x, y, w: Math.max(a.x + a.w, r.x + r.w) - x, h: Math.max(a.y + a.h, r.y + r.h) - y }; }) : null;
     // (7a §0 — SPLIT CORNERS: the ☰ moved to the top-LEFT corner; the lanes keep clear of it too)
     const cornerL = (S.clear || []).find(r => r.w < 70 && r.h < 70 && r.x + r.w < W * 0.4 && r.y < H * 0.4) || null;
-    return { tag, dock, neon: tr && tr.neon ? tr.neon : null, word: tr && tr.word ? tr.word : null, corner, cornerL };
+    return { tag, dock, neon: tr && tr.neon ? tr.neon : null, word: tr && tr.word ? tr.word : null, orn: tr && tr.orn ? tr.orn : null, corner, cornerL };
   }
   function build(why = 'the start') {
     holdShot = shownAt >= 0 && !holdOn ? holdShoot() : null;   // (THE LOAD FIX: the picture as seen, before the resize clears it)
@@ -813,7 +813,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     L.towerKey = towerKey(TWS);
     HZ = Math.round(groundY(cam, Z.quay));
     // the roofline (the highest roof over every 4 pt): the sun fits its arch to it, the planes keep above it
-    skyline = L.envelope || roofline(L);
+    skyline = L.skyline || L.envelope || roofline(L);   // (THE TOWER MOVE: the sky layers' outline — the slot as laid; THE SUN reads L.envelope: archFor)
     nearRoof = roofline(L, b => b.z <= 252);   // (ATM-D: the NEAREST buildings' roofs — the near row + the quay heroes: where a close strike lands)
     towerFx.layout(L);
     archFor();
@@ -832,10 +832,14 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     const s = L.speakeasy, w = L.wheel, l = L.lighthouse;
     const yOf = (y, z) => project(cam, 0, y, z)[1];
     const top = cam.limitY - 6;
+    // (THE TOWER MOVE: a NEW design on the slot stands above the limit — its crown beside the SPEAKEASY line: the NEAR bands (+ its lit
+    //  windows) start over its tip then; today's EMPIRE never reaches it, so today's bands — + their memory — are unchanged)
+    const slotT = (() => { const t = L.towers.find(x => x.id === TOWER_ID); let m = 1e9; if (t) for (const tr of t.tiers) m = Math.min(m, project(cam, 0, (tr.y0 || 0) + tr.h + (tr.crown ? tr.crown.h : 0), tr.z0)[1]); return m; })();
+    const topN = Math.min(top, Math.floor(slotT - 8));
     const others9 = Math.max(0, canvasMb().mb - baker.mem().mb - litBaker.mem().mb);
     baker.plan(W, [
       { name: 'far', y0: top, h: groundY(cam, Z.mid[0]) + 3 - top },
-      { name: 'near', y0: top, h: yOf(L.quay.foot, Z.quay) + 3 - top },
+      { name: 'near', y0: topN, h: yOf(L.quay.foot, Z.quay) + 3 - topN },
       { name: 'water', y0: waterBand(L).y0 - 3, h: waterBand(L).y1 - waterBand(L).y0 + 12 },
       { name: 'harbor', y0: Math.min(yOf(w.y + w.r + 1, w.z), yOf(l.h + 7, l.z)), h: yOf(-3.2, L.pier.z0) - Math.min(yOf(w.y + w.r + 1, w.z), yOf(l.h + 7, l.z)) + 4 },
       { name: 'road', y0: roadTop() - 3, h: groundY(cam, Z.road[0]) - roadTop() + 6 },
@@ -846,7 +850,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       { name: 'front', y0: frontTop() - 4, h: H - frontTop() + 4 },
     ], Math.min(BAKE_CAP, dpr), tier, others9);
     // the lit windows: the same bands as the skyline's two groups (their budget is the rest of the tier's: bake.js#MEM_BUDGET_MB)
-    litBaker.plan(W, [{ name: 'farLit', y0: top, h: groundY(cam, Z.mid[0]) + 3 - top }, { name: 'nearLit', y0: top, h: yOf(L.quay.foot, Z.quay) + 3 - top }], Math.min(BAKE_CAP, dpr), tier, baker.planned + others9);
+    litBaker.plan(W, [{ name: 'farLit', y0: top, h: groundY(cam, Z.mid[0]) + 3 - top }, { name: 'nearLit', y0: topN, h: yOf(L.quay.foot, Z.quay) + 3 - topN }], Math.min(BAKE_CAP, dpr), tier, baker.planned + others9);
     { const st9 = [...baker.mem().stepped, ...litBaker.mem().stepped]; memGuard = { at: Math.round(performance.now()), tier, dpr: Math.min(BAKE_CAP, dpr), others: +others9.toFixed(1), want: +(baker.mem().want + litBaker.mem().want).toFixed(1), wantBake: baker.mem().want, wantLit: litBaker.mem().want, budget: baker.mem().budget, stepped: st9 };
       LOADLOG.add('memory', st9.length ? `the guard STEPPED DOWN ${st9.map(g => `${g.name} ${g.from}→${g.to}`).join(', ')} (the bakes want ${memGuard.want} MB + ${memGuard.others} MB else live, budget ${memGuard.budget})` : `the guard: nothing stepped (the bakes ${memGuard.want} MB + ${memGuard.others} MB else live of ${memGuard.budget})`); }
     if (DEBUG) console.info('[harbor] layout', { W, H, F: +cam.F.toFixed(1), CAMH: +cam.CAMH.toFixed(2), VPY: +cam.VPY.toFixed(1), limitY: cam.limitY, squeeze: +L.squeeze.toFixed(2), mem: memAll() });
@@ -921,7 +925,11 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     // curve (pow 0.75: winter isn't buried, an October noon visibly higher than December's, summer up under the sign); rise + set
     // still behind the skyline (sun.js#phoneArch's ends)
     const neonB = cam.neon ? cam.neon.y + cam.neon.h : under - 30, peak = neonB + r + 3;
-    const allRoof = skyline ? Array.from(skyline) : sorted, tallest = Math.min(...allRoof.slice(Math.floor(allRoof.length * 0.1), Math.ceil(allRoof.length * 0.9)));
+    // (THE TOWER MOVE — THE SUN RE-FIT: the winter noon clears the crowns it passes over at MIDDAY — the envelope's middle half, where the
+    //  low sun crosses; the far-left slot (its TALL full height all year in L.envelope) stands at the arch's sunrise end, where the sun
+    //  passes behind the towers as it always did (the arch's ends + its moments fit the base's roofline: archRoof). Was the 10–90 % span:
+    //  the same tallest on every phone today — the sunburst)
+    const env = L.envelope || skyline, allRoof = env ? Array.from(env) : sorted, tallest = Math.min(...allRoof.slice(Math.floor(allRoof.length * 0.25), Math.ceil(allRoof.length * 0.75)));
     const base = med, low = Math.max(peak + 40, Math.min((base + peak) / 2, tallest - r - 14));
     // (a wide screen: the district's arch over the sign, but rising from behind the base and clearing the towers by ~10°)
     ARCH = cam.wide ? { roof: archRoof, horizon: med + 26 * 1.2, skyline: cam.limitY - 26 - 6 } : { phone: true, roof: archRoof, peak, low, top: neonB + r + 1, pow: 0.75 };
@@ -1970,6 +1978,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const towerFx = createTowerFx();
   let TWS = null, twKeyAt = 0, twSndS = null;
   const IMPLOSION_LOOP = 300;
+  // (THE TOWER MOVE: the site's sounds panned to the slot — the far-left EMPIRE, f ≈ 0.105 → about −0.7; 9e's wordV slot was −0.4 / −0.45)
+  const TOWER_PAN = Math.max(-0.8, Math.min(0.8, ((TOWERS.find(x => x.id === TOWER_ID) || { f: 0.25 }).f - 0.5) * 1.8));
   function towerNow() {
     const f = clock.force;
     if (f.has('no-tower')) return null;
@@ -1978,7 +1988,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     const fb = f.has('build-standing') ? 'standing' : f.has('build-rubble') ? 'rubble' : f.has('build-cleanup') ? 'cleanup' : f.has('build-rising') ? 'rising' : f.has('build-topping') ? 'topping' : f.has('build-finishing') ? 'finishing' : f.has('build-opening') ? 'opening' : f.has('build-finished') ? 'finished' : null;
     const b = fb || qp.get('build');
     // (&builds=<s>: the implosion held at that second — the look review's frame-exact shots)
-    if (b) { const bs = qp.get('builds'), st = forcedTower(b, k, bs != null && bs !== '' && Number.isFinite(+bs) ? +bs : null); if (st) return st; }
+    // (THE TOWER MOVE: &buildd=<n> — another NEW design, DESIGNS[n], on the rising / finished stages)
+    if (b) { const bs = qp.get('builds'), bd = qp.get('buildd'), st = forcedTower(b, k, bs != null && bs !== '' && Number.isFinite(+bs) ? +bs : null, bd != null && bd !== '' && Number.isFinite(+bd) ? +bd : null); if (st) return st; }
     const lc = LK.local; if (!lc) return towerAt({ y: 2026, m: 10, d: 28, h: 12 });
     return towerAt({ y: lc.y, m: lc.m, d: lc.d, h: lc.h + lc.mi / 60 + (lc.s || 0) / 3600 });
   }
@@ -1988,14 +1999,14 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     if (L && now - twKeyAt > 1000) { twKeyAt = now; if (towerKey(TWS) !== L.towerKey) { wantBuild = 'the construction tower'; LOADLOG.add('layout', `the construction tower: ${L.towerKey || '-'} → ${towerKey(TWS) || '-'}`); } }
     if (TWS && TWS.stage === 'implosion' && S.motion && !clock.force.has('no-tower')) {
       if (twSndS != null && TWS.s > twSndS && TWS.s - twSndS < 5) for (const e of implosionSounds(twSndS, TWS.s)) {
-        if (e.slot === 'tower-siren' && isFilled('tower-siren') && snd.ducked) { snd.ducked('tower-siren', { gain: 1, pan: -0.4, depth: 0.62, hold: 7, release: 4 }); continue; }
+        if (e.slot === 'tower-siren' && isFilled('tower-siren') && snd.ducked) { snd.ducked('tower-siren', { gain: 1, pan: TOWER_PAN, depth: 0.62, hold: 7, release: 4 }); continue; }
         const alt = e.slot === 'tower-siren' && !isFilled('tower-siren'), take = e.slot === 'tower-horn' ? pickTakes('horn', qp.get('horn'))[0] ?? null : null;
-        snd.play(alt ? 'siren-1920s' : e.slot, { gain: alt ? 1.6 : 1, pan: -0.4, take });
+        snd.play(alt ? 'siren-1920s' : e.slot, { gain: alt ? 1.6 : 1, pan: TOWER_PAN, take });
       }
       twSndS = TWS.s;
     } else twSndS = null;
     const day = clamp01((TW.day || 0) + 0.6 * (TW.gold || 0)), work = TWS && (TWS.stage === 'rising' || TWS.stage === 'topping') ? 1 : TWS && (TWS.stage === 'cleanup' || TWS.stage === 'finishing') ? 0.5 : 0;
-    if (snd.tower) snd.tower({ crane: TWS && TWS.crane ? day * 0.8 : 0, hammer: work * day, pan: -0.45 });
+    if (snd.tower) snd.tower({ crane: TWS && TWS.crane ? day * 0.8 : 0, hammer: work * day, pan: TOWER_PAN });
   }
   let frontStage = null, towerFailed = false;   // (9e: the front street's other players — the night patrol on the curb, the water wagon — set where they're drawn)
   function reportText(kind) {

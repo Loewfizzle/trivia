@@ -138,7 +138,9 @@ function worksBlock(x, cam, b, T) {
   const y0 = b.y0 || 0, y1 = y0 + b.h, [a, ty] = P(cam, b.x0, y1, b.z0), [c, by] = P(cam, b.x1, y0, b.z0), w = c - a, h = by - ty, s = cam.F / b.z0;
   if (w <= 0.2 || h <= 0.2) return;
   const night = T.night || 0, steel = night > 0.5 ? [26, 24, 32] : [96, 62, 46], clad = night > 0.5 ? [40, 40, 50] : [176, 170, 160];
-  const cladTo = by - h * 0.62;   // (the concrete reaches ~62 % up the frame: the top floors are bare steel)
+  // (the concrete reaches ~62 % up the frame: the top floors are bare steel — THE TOWER MOVE: a frame in setbacks reads the WHOLE frame's
+  //  line (b.cladY, world y): a tier above it all bare, the one it crosses clad to it)
+  const cladTo = b.cladY != null ? Math.max(ty, Math.min(by, P(cam, b.x0, b.cladY, b.z0)[1])) : by - h * 0.62;
   x.fillStyle = rgb(mix(clad, [120, 120, 130], 0.2 * night)); x.fillRect(a, cladTo, w, by - cladTo);
   x.fillStyle = night > 0.5 ? 'rgba(10,10,16,0.55)' : 'rgba(70,64,60,0.35)';
   for (let yy = by - 3 * s; yy > cladTo; yy -= 3 * s) x.fillRect(a + 0.5, yy - 1.1 * s, w - 1, 1.1 * s);   // (the window openings, dark)
@@ -774,7 +776,7 @@ export function crown(x, cam, b, T, F, o = {}) {
     x.fillStyle = rgb(body); x.beginPath(); x.moveTo(sx - bw2, sy); x.lineTo(sx, sy - hh * 0.8); x.lineTo(sx + bw2, sy); x.fill();
     x.fillStyle = rgb(shade(body, -0.22)); x.beginPath(); x.moveTo(sunX > 0 ? sx - bw2 : sx + bw2, sy); x.lineTo(sx, sy - hh * 0.8); x.lineTo(sx, sy); x.fill();
     for (const f of [-1, 1]) { x.fillStyle = rgb(shade(body, -0.1)); x.beginPath(); x.moveTo(sx + f * bw2 * 1.25, sy); x.lineTo(sx + f * bw2 * 0.4, sy - hh * 0.42); x.lineTo(sx + f * bw2 * 0.4, sy); x.fill(); }
-    needle(x, sx, sy - hh * 0.76, hh * 0.24, s, T, F, body);
+    needle(x, sx, sy - hh * 0.76, hh * 0.24, s, T, F, body, o.tower && o.tower.tall ? 2.6 : 1);   // (THE TOWER MOVE: the new tower's needle reads at phone size)
     if (nightK > 0.05 && o.flood) glow(x, sx, sy - hh * 0.3, bw2 * 3, o.flood, 0.3 * nightK);
   } else if (c.t === 'dome') {
     const body = hz(copper);
@@ -787,7 +789,7 @@ export function crown(x, cam, b, T, F, o = {}) {
     x.fillStyle = rgb(shade(body, -0.3), 0.6); for (let i = -2; i <= 2; i++) x.fillRect(sx + i * hw * 0.28 - 0.2, sy - dh, 0.4, dh);
     x.restore(); rim(p);
     x.fillStyle = rgb(shade(body, 0.1)); x.fillRect(sx - hw * 0.16, sy - hh * 0.8, hw * 0.32, hh * 0.2);
-    needle(x, sx, sy - hh * 0.8, hh * 0.2, s, T, F, body);
+    needle(x, sx, sy - hh * 0.8, hh * 0.2, s, T, F, body, o.tower && o.tower.tall ? 2.6 : 1);
   } else if (c.t === 'pyramid') {
     const body = hz(copper);
     for (let i = 0; i < 3; i++) {
@@ -815,8 +817,8 @@ export function crown(x, cam, b, T, F, o = {}) {
     x.fillStyle = rgb(shade(F.front, 0.08)); x.fillRect(sx - hw, sy - hh, hw * 2, hh);
   }
 }
-function needle(x, sx, sy, len, s, T, F, body) {
-  x.fillStyle = rgb(shade(body, -0.15)); x.fillRect(sx - Math.max(0.25, s * 0.06), sy - len, Math.max(0.5, s * 0.12), len);
+function needle(x, sx, sy, len, s, T, F, body, k = 1) {
+  x.fillStyle = rgb(shade(body, -0.15)); x.fillRect(sx - Math.max(0.25, s * 0.06) * k, sy - len, Math.max(0.5, s * 0.12) * k, len);
 }
 function tank(x, sx, sy, s, T, F) {
   // a wooden water tank on its legs, a conical cap

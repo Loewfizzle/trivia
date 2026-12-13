@@ -518,6 +518,8 @@ for (const [w, h] of SIZES) for (const [name, when, o] of scenes) {
     console.log(`  ${name} ${w}x${h}:`, JSON.stringify(await p.evaluate(() => { const f = document.querySelector('.final'); const a = f && f.querySelector('.final-actions'); const r = el => el && el.getBoundingClientRect(); return f && { more: f.classList.contains('has-more'), over: Math.round(f.scrollHeight - f.clientHeight), actTop: Math.round(r(a).top), vh: innerHeight }; })));
   }
   if (o.act === 'sun') { await p.evaluate(() => { const r = document.querySelector('.music-btn').getBoundingClientRect(); window.__district.dock.sunAt(r.left + r.width * 0.4, r.top + r.height * 0.55); }); await sleep(300); }
+  // (THE TOWER MOVE: --tap x,y — a real touch there first (the title's first tap: a link's held legendary / the implosion starts after it))
+  if (opt('tap', '')) { const [tx, ty] = String(opt('tap')).split(',').map(Number); if (mobile) await p.touchscreen.tap(tx, ty); else await p.mouse.click(tx, ty); await sleep(300); }
   // (POL4: --js "<expression>": run in the page before the shot — e.g. "__district.harbor().speakeasy.power(0)")
   if (opt('js', '')) { await p.evaluate(String(opt('js'))); await sleep(400); }
   // (SP5: --until "<expression>": wait (≤ --until-ms, default 90 s) until it is truthy in the page before the shot — a seeded moment, a stand at the shade)
@@ -538,7 +540,13 @@ for (const [w, h] of SIZES) for (const [name, when, o] of scenes) {
   if (!CROPS.length) { await p.screenshot({ path: `${file}.png` }); n++; written.push(['', `${file}.png`, shot]); }
   for (const c of CROPS) {
     let clip;
-    if (c === 'street') {
+    if (c === 'tower') {
+      // THE TOWER MOVE: the construction slot (the far-left EMPIRE) + the SPEAKEASY line beside its crown — from the screen's left edge past
+      // the line's ornament, from above the line down to the slot's foot
+      clip = await p.evaluate(() => { const hb = window.__district.harbor && window.__district.harbor(), f = hb && hb.tower && hb.tower.fx, w = document.querySelector('.nd-sign .nd-word'); if (!f || !w) return null;
+        const r = w.getBoundingClientRect(), y = Math.max(0, Math.min(f.top, r.top) - 40), x1 = Math.min(innerWidth, Math.max(f.x + 90, r.left + r.width * 0.42));
+        return { x: Math.max(0, f.x - 90), y, width: x1 - Math.max(0, f.x - 90), height: Math.min(innerHeight - y, f.foot - y + 12) }; });
+    } else if (c === 'street') {
       clip = await p.evaluate(() => { const s = window.__district.street(); if (!s || !s.HZ) return null; const k = s.K || 1; const y = Math.max(0, s.HZ - 78 * k); return { x: 0, y, width: innerWidth, height: Math.min(innerHeight - y, 120 * k) }; });
     } else if (c === 'stage') {
       // CITY 2.0: the near stage — from above the road's stop lights down to the dock's top

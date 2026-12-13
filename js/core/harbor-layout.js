@@ -11,7 +11,7 @@
 import { rngFrom, hashString } from './rng.js';
 import { SPEAK_V, SPEAK_WIN } from './harbor-speakeasy.js';
 import { promenadeLayout } from './harbor-promenade.js';
-import { TOWER_ID, slotShape } from './harbor-tower.js';
+import { TOWER_ID, slotShape, DESIGNS, LINE } from './harbor-tower.js';
 import { WORD_FACES } from './harbor-windows.js';
 
 /** the mockup's reference phone and camera */
@@ -79,10 +79,13 @@ export function cameraFor(W, H, rects = {}, safe = {}) {
   // the neon letters, SPEAKEASY, the corner buttons (☰ + music): only for the lanes (laneRects), never for the camera
   const neon = rects.neon || { x: W / 2 - 140, y: tag.y - (wide ? (W >= 1000 ? 205 : 121) : 141), w: 280, h: 85 };
   const word = rects.word || { x: W / 2 - 150, y: tag.y - 34, w: 300, h: 21 };
+  // (THE TOWER MOVE: the SPEAKEASY line's left ornament — "——◇", .nd-word::before — measured by the title (textRects.orn); before that,
+  //  from the word's box: its font 1/1.35 of the box, the ornament 2.7 em wide after the 0.66 em padding, 0.6 em tall, on the word's middle)
+  const orn = rects.orn || (() => { const fs = word.h / 1.35; return { x: word.x + 0.66 * fs, y: word.y + word.h / 2 - 0.3 * fs, w: 2.7 * fs, h: 0.6 * fs }; })();
   const corner = rects.corner || { x: W - 56, y: (safe.top || 0) + 10, w: 44, h: 90 };
   // (cx0: where the composition frame starts — 0 unless the screen is wider than DESK.wMax : 1)
   const cx0 = wide ? Math.max(0, (W - DESK.wMax * H) / 2) : 0;
-  const cam = { W, H, wide, F, CAMH, VPX: W / 2, VPY, dock, tag, neon, word, corner, cornerL: rects.cornerL || null, limitY: tagB + UNDER_TAG, front, safeTop: safe.top || 0, safeBottom: sb, zFront, cx0 };
+  const cam = { W, H, wide, F, CAMH, VPX: W / 2, VPY, dock, tag, neon, word, orn, corner, cornerL: rects.cornerL || null, limitY: tagB + UNDER_TAG, front, safeTop: safe.top || 0, safeBottom: sb, zFront, cx0 };
   // the visible half-width at a depth, in world units, and the panorama factor (1 on a phone)
   cam.hw = z => (W / 2) * z / F;
   cam.spread = cam.hw(100) / (0.335 * 100);
@@ -201,6 +204,14 @@ const FORMS = {
   dome: [[0.8, 0], [0.2, 0.12]],
   modern: [[1, 0]],
   block: [[1, 0]],
+  // THE TOWER MOVE — the slot's NEW designs (core/harbor-tower.js#DESIGNS): a tall shaft (the word face at its top), the setbacks in the
+  // top quarter narrowing to a slim top tier — the crown stands beside the SPEAKEASY line, never under it (harbor-layout.js#tallOf); every
+  // setback ≥ harbor-neon.js#MIN_STEP a side (a smaller one merges: the neon contour would run straight up inside the shaft)
+  beacon: [[0.72, 0], [0.08, 0.1], [0.07, 0.12], [0.07, 0.14], [0.06, 0.18]],
+  ziggurat: [[0.68, 0], [0.08, 0.11], [0.08, 0.14], [0.08, 0.17], [0.08, 0.22]],
+  cupola: [[0.74, 0], [0.14, 0.12], [0.12, 0.16]],
+  mooring: [[0.7, 0], [0.05, 0.08], [0.17, 0.12], [0.08, 0.14]],
+  crown: [[0.76, 0], [0.08, 0.1], [0.08, 0.14], [0.08, 0.16]],
 };
 /** the window grid (world units): the mockup's floors (3.0) and bays (2.3) by default; the word towers set their own */
 const PITCH = [2.3, 3.0];
@@ -511,37 +522,83 @@ export function harborLayout(cam, seed = 1924, opts = {}) {
   // 9e — THE CONSTRUCTION TOWER (core/harbor-tower.js): THE SUN MUST NOT BREAK — the envelope (the roofline with the slot at full height:
   // the sun's arch, its catch time, the rays read it) is taken BEFORE the stage changes the slot's building; then the stage (the old /
   // new design standing, the empty lot, the rising frame, the clad dark shell)
-  L.envelope = roofline(L);
+  // (THE TOWER MOVE: THE SUN's envelope takes the slot at its TALL full height all year — every NEW design's outline joins the roofline,
+  //  whatever stands today; the other sky layers (the meteors, the fireworks' roofs, the fog's crowns, the legends' altitude) keep
+  //  L.skyline — the same at every stage, the slot as laid — so a far-left spike never moves today's sky: what the new tower rises in
+  //  front of, it simply hides (they all draw behind the skyline))
+  L.skyline = roofline(L);
+  L.envelope = Float32Array.from(L.skyline);
+  { const t = L.towers.find(x => x.id === TOWER_ID);
+    if (t) for (const d of DESIGNS) if (d.tall) for (const tr of tallOf(L.cam, t, d).tiers) {
+      const [a, y] = project(cam, tr.x0, tr.y0 + tr.h + (tr.crown ? tr.crown.h : 0), tr.z0), [b] = project(cam, tr.x1, 0, tr.z0), env = L.envelope;
+      for (let i = Math.max(0, Math.floor(a / 4)), e = Math.min(env.length - 1, Math.ceil(b / 4)); i <= e; i++) if (y < env[i]) env[i] = y;
+    } }
   if (opts.tower) towerStage(L, opts.tower);
   return L;
 }
 
-/** 9e — the construction slot's building at a stage (the layout's last step; the envelope already taken) */
+/**
+ * THE TOWER MOVE — a NEW design on the slot (core/harbor-tower.js: THE TALLEST IN THE CITY), PURE: its body height H solved on THIS
+ * screen so the crown's tip lands LEVEL WITH the SPEAKEASY line (cam.orn's middle, LINE.tip past it), then lowered only as far as
+ * nothing of it comes within LINE.glow of the line's ornament (a wide screen's ornament stands right above the slot: there the tip stops
+ * under its glow). Never lower than the tallest of today's skyline. → { H, tip (screen y), crown, tiers, form, mat, cols, pu, pv, rows }
+ */
+export function tallOf(cam, t, d) {
+  const o = cam.orn, f = FORMS[d.form] || FORMS.block, k = d.crown.k || 0.1, zTop = t.z0 + 1.3 * (f.length - 1);
+  const bx0 = o.x - LINE.glow, bx1 = o.x + o.w + LINE.glow, bBot = o.y + o.h + LINE.glow;
+  const shape = H => tiersOf({ ...t, form: d.form, h: H, crown: { t: d.crown.t, h: k * H }, cols: d.face.cols, pu: d.face.pu, pv: d.face.pv });
+  const Hof = y => (cam.CAMH - (y - cam.VPY) * zTop / cam.F) / (1 + k);
+  // the deepest any piece of it reaches into the ornament's box (pt; ≤ 0 = clear) — each tier, the crown on the top one
+  const into = tiers => { let m = -1e9; for (const tr of tiers) { const [a, y] = project(cam, tr.x0, tr.y0 + tr.h + (tr.crown ? tr.crown.h : 0), tr.z0), [b] = project(cam, tr.x1, 0, tr.z0); if (b > bx0 && a < bx1) m = Math.max(m, bBot - y); } return m; };
+  let y = o.y + o.h / 2 - LINE.tip, H = Hof(y), tiers = shape(H);
+  for (let i = 0; i < 6; i++) { const m = into(tiers); if (m <= 0.01) break; y += m + 0.05; H = Hof(y); tiers = shape(H); }
+  return { H, tip: y, form: d.form, mat: d.mat, crown: { t: d.crown.t, h: k * H }, tiers, cols: d.face.cols, pu: d.face.pu, pv: d.face.pv, rows: d.face.rows };
+}
+
+/** 9e — the construction slot's building at a stage (the layout's last step; the envelope already taken). THE TOWER MOVE: the slot is the
+ *  EMPIRE (DESIGNS[0] = it as laid); a NEW design (tall) takes its solved shape (tallOf) + THE WORD FACE at its shaft's top — the floors
+ *  nothing nearer covers, up to its design's rows (lights.js lights the vertical word tower's words there too) */
 function towerStage(L, st) {
   const t = L.towers.find(x => x.id === TOWER_ID); if (!t) return;
-  const sh = slotShape(st), full = t.h, d = st.design;
+  const sh = slotShape(st), d = st.design, cam = L.cam;
+  // (the shape a design stands in: a NEW design's solved one, else the slot as laid)
+  const laid = { h: t.h, tiers: t.tiers.map(x => ({ ...x })), form: t.form, mat: t.mat, crown: t.crown ? { ...t.crown } : null };
+  const shapeOf = des => (des && des.tall ? (({ H, tiers, form, mat, crown, cols, pu, pv, rows }) => ({ h: H, tiers, form, mat, crown, cols, pu, pv, rows, tall: true }))(tallOf(cam, t, des)) : laid);
+  const put = (o, g) => { o.h = g.h; o.tiers = g.tiers.map(x => ({ ...x })); o.form = g.form; o.mat = g.mat; o.crown = g.crown ? { ...g.crown } : null; if (g.tall) { o.cols = g.cols; o.pu = g.pu; o.pv = g.pv; o.rows = g.rows; o.tall = true; } };
   t.stage = st.stage;
-  t.full0 = { h: t.h, tiers: t.tiers.map(x => ({ ...x })), mat: t.mat, crown: t.crown };   // (the old building as it stood: the implosion's live copy)
+  // (the building as it stood — the implosion's live copy: last cycle's design in a later year)
+  const was = shapeOf(st.old || d);
+  t.full0 = { h: was.h, tiers: was.tiers.map(x => ({ ...x })), mat: was.mat, crown: was.crown };
   // (9f — THE REAL TOWER IMPLODES, the owner: "why does the building look so cheap and flat … the original building should implode": the
   // WHOLE original block — its form, stone, tiers + crown, last cycle's design in a later year — kept for tower.js, which bakes it with the
   // skyline's own skyBlock into a sprite and drops that, floor band by floor band)
-  if (st.old || st.stage === 'implosion') {
-    const o = { ...t, tiers: t.tiers.map(x => ({ ...x })), crown: t.crown ? { ...t.crown } : null }, od = st.old;
-    if (od && (od.form !== o.form || od.mat !== o.mat || !o.crown || od.crown.t !== o.crown.t)) { o.form = od.form; o.mat = od.mat; o.crown = { ...od.crown, h: od.crown.h * (o.squeeze || 1) }; o.tiers = tiersOf(o); }
-    t.orig = o;
-  }
-  if (d && (!sh || sh.works === 'dark') && (d.form !== t.form || d.mat !== t.mat || !t.crown || d.crown.t !== t.crown.t)) {
-    t.form = d.form; t.mat = d.mat; t.crown = { ...d.crown, h: d.crown.h * (t.squeeze || 1) };
-    t.tiers = tiersOf(t);
-    if (t.face) { const g = t.tiers[0].win; t.face = { ...t.face, rows: Math.max(0, Math.min(t.face.rows, g.rows - t.face.row0)) }; }
+  if (st.old || st.stage === 'implosion') { const o = { ...t }; put(o, shapeOf(st.old || DESIGNS[0])); o.word = null; o.face = null; t.orig = o; }
+  const g = shapeOf(d);
+  if (d && d.tall && (!sh || sh.works === 'dark')) {
+    put(t, g);
+    if (sh && sh.works === 'dark') { t.word = null; t.face = null; t.works = sh.works; return; }
+    // THE WORD FACE: the top `rows` floors of the shaft, above whatever nearer stands in front of it (the near band, the quay's heroes)
+    const tr = t.tiers[0], gr = tr.win, front = roofline(L, b => b.z != null && b.z < tr.z0 - 0.5);
+    const [s0] = project(cam, tr.x0, 0, tr.z0), [s1] = project(cam, tr.x1, 0, tr.z0);
+    let cover = 1e9; for (let i = Math.max(0, Math.floor(s0 / 4)); i <= Math.min(front.length - 1, Math.ceil(s1 / 4)); i++) cover = Math.min(cover, front[i]);
+    const rowY = r => project(cam, 0, tr.y0 + gr.v0 + r * gr.pitch[1] - 0.3, tr.z0)[1];
+    let r0 = Math.max(0, gr.rows - g.rows);
+    while (r0 < gr.rows && rowY(r0) > cover - 1) r0++;
+    if (gr.rows - r0 >= 6) { t.word = 'v'; t.face = { row0: r0, rows: gr.rows - r0, y: rowY(r0) }; }
+    return;
   }
   if (!sh) return;
   t.works = sh.works;
-  if (sh.works === 'dark') { t.word = null; t.face = null; return; }
-  t.word = null; t.face = null; t.crown = null; t.form = 'block';
+  t.word = null; t.face = null; t.crown = null; t.form = 'block'; t.pu = t.cols = t.pv = t.cladY = undefined;
   if (sh.works === 'gone') { t.h = 0.4; t.tiers = tiersOf(t); return; }
   if (d) t.mat = d.mat;
-  t.full = full; t.h = Math.max(4, full * sh.h); t.tiers = tiersOf(t);
+  // (the steel frame rises to the NEW design's own body height — the tall one — IN ITS OWN SETBACKS (each tier's frame on the one below,
+  //  cut at the height reached: it never stands outside the building it becomes, nor the sun's envelope); its crown comes with the
+  //  cladding; the concrete follows ~62 % of the way up the whole frame (cladY: blocks.js#worksBlock))
+  const full = g.h, now = Math.max(4, full * sh.h);
+  t.full = full; t.h = now; t.cladY = now * 0.62;
+  if (g.tall) t.tiers = g.tiers.filter(tr => tr.y0 < now - 0.05).map(tr => ({ ...tr, h: Math.min(tr.h, now - tr.y0), crown: null }));
+  else t.tiers = tiersOf(t);
 }
 
 /** the speakeasy's door on screen: { x, y (its foot), w, h, rect (the ≥ 44 pt tap target) } */

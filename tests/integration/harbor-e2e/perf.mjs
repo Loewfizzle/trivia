@@ -210,6 +210,32 @@ G('tower', async () => {
   ok(same, `9e THE SUN MUST NOT BREAK: the arch at every stage = today's (${JSON.stringify(A.standing.arch)} · ${['rubble', 'rising', 'finished'].map(st => JSON.stringify(A[st].arch)).join(' · ')})`);
   ok(A.rising.tower.fx.works === 'frame' && A.rising.tower.st.crane && A.rubble.tower.fx.works === 'gone' && !A.standing.tower.fx.works && A.finished.tower.st.design !== A.standing.tower.st.design,
     `9e THE TOWER's stages: rising = a frame + the crane (${A.rising.tower.fx.works}, ${A.rising.tower.st.crane}), the lot after (${A.rubble.tower.fx.works}), a new design when finished (${A.finished.tower.st.design} vs ${A.standing.tower.st.design})`);
+  // ---- THE TOWER MOVE (Dec 12): the slot = the far-left EMPIRE; a finished NEW design's tip LEVEL with the SPEAKEASY line on the real title
+  // (its "——◇", measured by the title) — beside it, never in its glow — its beacon STEADY beside the sign; THE TWIN: a word on wordV lights on
+  // the new tower too (and today's EMPIRE carries none)
+  { const Q = await open({ slot: 'tw-tall', qs: `when=2026-09-16T22:00${GR}&wx=clear&build=finished&force=spell&text=JOY&style=steady`, view: [390, 844] });
+    await harborUp(Q.page);
+    await waitFor(Q.page, `!!${P}.windows.spelling && ${P}.windows.spelling.towers.length >= 2`, 'the word on both towers', 15000).catch(() => {});
+    const r = await ev(Q.page, `(() => { const h = ${P}, w = document.querySelector('.nd-sign .nd-word'), g = document.querySelector('.nd-sign .nd-word-g'), fs = parseFloat(getComputedStyle(w).fontSize), wr = w.getBoundingClientRect(), gr = g.getBoundingClientRect();
+      return { design: h.tower.st && h.tower.st.design, sp: h.windows.spelling, faces: Object.keys(h.windows.faces), line: wr.top + wr.height / 2, ornX0: gr.left - 3.25 * fs, b: h.beacons.find(b => b.id === 'empire') }; })()`);
+    ok(r.design === 'THE BEACON' && r.b && Math.abs(r.b.y - 0.4 - r.line) < 2 && r.b.x < r.ornX0 - 4 && r.b.steady,
+      `THE TOWER MOVE — THE TALLEST: ${r.design}'s tip at ${r.b && (r.b.y - 0.4).toFixed(1)} beside the SPEAKEASY line at ${r.line.toFixed(1)} (x ${r.b && r.b.x.toFixed(1)} < the ornament's ${r.ornX0.toFixed(1)}), its beacon steady (${r.b && r.b.steady})`);
+    ok(r.sp && ['wordV', 'empire'].every(t => r.sp.towers.includes(t)) && r.faces.includes('empire'), `THE TOWER MOVE — THE TWIN: "${r.sp && r.sp.text}" on ${r.sp && r.sp.towers} (faces ${r.faces})`);
+    await Q.ctx.close(); }
+  // (the bake's NEAR band starts over the new tower's tip — it used to stop at the tagline's limit and cut the top off: by day its top tier
+  //  is STONE, never the sky's blue)
+  { const Q = await open({ slot: 'tw-tallday', qs: `when=2026-09-16T12:00${GR}&wx=clear&build=finished&force=no-planes,no-birds`, view: [390, 844] });
+    await harborUp(Q.page); await settled(Q.page);
+    const px = await ev(Q.page, `new Promise(res => requestAnimationFrame(() => { const cv = document.querySelector('.nd-scene canvas'), k = cv.width / cv.clientWidth, f = ${P}.tower.fx, d = cv.getContext('2d').getImageData(Math.round((f.x - 1) * k), Math.round((f.frameTop + 5) * k), Math.round(2 * k), Math.round(2 * k)).data; let r = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; b += d[i + 2]; } const n = d.length / 4; res({ r: Math.round(r / n), b: Math.round(b / n), top: f.frameTop, lim: ${P}.cam ? ${P}.cam.limitY : null }); }))`);
+    ok(px.b - px.r < 50, `THE TOWER MOVE — THE WHOLE TOWER BAKED: its top tier by day at y ${px.top} (the limit ${px.lim}) is stone (r ${px.r} · b ${px.b}), not the sky`);
+    await Q.ctx.close(); }
+  { const Q = await open({ slot: 'tw-today', qs: `when=2026-12-12T22:00${GR}&wx=clear&force=spell&text=JOY&style=steady`, view: [390, 844] });
+    await harborUp(Q.page);
+    await waitFor(Q.page, `!!${P}.windows.spelling`, 'the word', 15000).catch(() => {});
+    const r = await ev(Q.page, `({ st: ${P}.tower.st, sp: ${P}.windows.spelling, faces: Object.keys(${P}.windows.faces) })`);
+    ok(r.st && r.st.stage === 'standing' && r.st.design === 'THE EMPIRE' && r.sp && r.sp.towers.join() === 'wordV' && !r.faces.includes('empire'),
+      `THE TOWER MOVE — TODAY (Dec 12 2026): the EMPIRE stands (${r.st && r.st.design}), the word on wordV alone (${r.sp && r.sp.towers})`);
+    await Q.ctx.close(); }
   { const Q = await open({ slot: 'tw-imp', qs: `when=2026-09-16T10:00${GR}&wx=clear&build=implosion&builds=6`, view: [402, 874] });
     await harborUp(Q.page);
     await waitFor(Q.page, `${P}.tower && ${P}.tower.fx && ${P}.tower.fx.old`, "the old building's sprite (made on the first draw after the fade-in)", 15000).catch(() => {});   // (C4d: the cloud read it before that draw)

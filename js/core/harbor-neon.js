@@ -207,7 +207,8 @@ export function outlines(L, signRects = new Map()) {
         const ys = [];
         t.tiers.forEach((tr, i) => { if (i < n - 1) ys.push([tr.y0 + tr.h - 0.3, tr]); });
         // (NEON PASS 6: the spandrel bands up a hero's shaft on a FLOOR LINE — between two rows of windows)
-        if (hero) { const s0 = t.tiers[0]; if (s0.h > 20) for (const y of uniq([0.55, 0.78].map(f => floorY(s0, s0.y0 + s0.h * f)))) ys.push([y, s0]); }
+        // (THE TOWER MOVE: never across a word face — the slot's new tower carries the vertical words at its shaft's top)
+        if (hero && !t.word) { const s0 = t.tiers[0]; if (s0.h > 20) for (const y of uniq([0.55, 0.78].map(f => floorY(s0, s0.y0 + s0.h * f)))) ys.push([y, s0]); }
         ys.sort((a, b) => a[0] - b[0]).forEach(([y, tr], i) => { if (tr.x1 - tr.x0 > 2.2 && !signsOn(t.id).some(r => y > r.y0 - 0.5 && y < r.y1 + 0.5)) lines.push({ pts: [[tr.x0 + 0.35, y, tr.z0 - 0.05], [tr.x1 - 0.35, y, tr.z0 - 0.05]], role: roles[1] || roles[0], thin: true, part: 'ledge', lvl: i }); });
         // the middle tier's fins on its top tier (two or three, its main colour)
         if (mid) { const tr = topT, w = tr.x1 - tr.x0; if (w > 3) for (const x of uniq((w > 6 ? [0.3, 0.5, 0.7] : [0.35, 0.65]).map(f => pierX(tr, tr.x0 + w * f))).filter(x => x > tr.x0 + 0.3 && x < tr.x1 - 0.3)) lines.push({ pts: [[x, tr.y0 + tr.h * (n > 1 ? 0.12 : 0.6), tr.z0 - 0.05], [x, tr.y0 + tr.h - 0.35, tr.z0 - 0.05]], role: roles[0], thin: true, part: 'fin', lvl: Math.round((x - tr.x0) / w * 10) }); }
@@ -566,6 +567,7 @@ function crownPath(t, tr) {
     const bw = hw * 0.62;
     path = [L0, [cx - bw, y, z], [cx, y + H * 0.8, z], [cx + bw, y, z], R0];
     if (t.id === 'needle') extras.push({ pts: [[cx, y - 1, z - 0.1], [cx, y + H + (t.needle || 0), z - 0.1]], role: (ROLES.needle || [])[1], needle: true });
+    else if (t.tall) extras.push({ pts: [[cx, y + H * 0.8, z], [cx, y + H, z]] });   // (THE TOWER MOVE: the new tower's needle lit to its tip — its beacon never floats)
   } else if (c.t === 'mast') {
     const dw = hw * 0.62;
     path = sym([L0, [cx - dw, y, z], [cx - dw, y + H * 0.3, z], [cx - dw * 0.55, y + H * 0.42, z]], [cx, y + H * 0.78, z]);
@@ -574,6 +576,7 @@ function crownPath(t, tr) {
     path = [L0, [cx - hw * 0.72, y + H * 0.27, z], [cx - hw * 0.52, y + H * 0.54, z], [cx - hw * 0.3, y + H * 0.81, z], [cx, y + H, z], [cx + hw * 0.3, y + H * 0.81, z], [cx + hw * 0.52, y + H * 0.54, z], [cx + hw * 0.72, y + H * 0.27, z], R0];
   } else if (c.t === 'dome') {
     path = [L0, [cx - hw * 0.82, y, z], ...arc(hw * 0.74, Math.max(0.5, H * 0.62), y), [cx + hw * 0.82, y, z], R0];
+    if (t.tall) extras.push({ pts: [[cx, y + H * 0.62, z], [cx, y + H, z]] });
   } else if (c.t === 'stepped') {
     path = sym([L0, [cx - hw, y + H * 0.5, z], [cx - hw * 0.5, y + H * 0.5, z], [cx - hw * 0.5, y + H, z]]);
   } else if (c.t === 'deco') {
@@ -746,7 +749,7 @@ export function depthClashes(contacts, scheme = 'city') {
 //   (vertical) · box · icon · script.
 // Part 4 (the owner's review): the icons are ~20–21 pt (they read at a glance; were 11–18) and stand on the calm walls — the
 // near band's corners left and right, under the word tower, on PAR — never in the busy centre (the NEON NEEDLE, the
-// sunburst's sign, the wheel, the HOTEL blade breathe), never on the construction tower's face (wordV); the billboard is half
+// sunburst's sign, the wheel, the HOTEL blade breathe), never on the construction tower (the far-left EMPIRE since THE TOWER MOVE); the billboard is half
 // as big again (66×32) on the left near band's wall. NEON PASS 4: the JAZZ sign is gone (the left corner was cluttered).
 export const SPOTS = [
   // (NEON PASS 5 — the owner's glance test: every name >= 10 pt at 390 wide. The roof signs are STACKED — the mark on top, the name

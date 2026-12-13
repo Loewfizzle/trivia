@@ -53,7 +53,7 @@ export function searchlightSpots(L) {
   const e = tw('empire'), hotel = L.heroes.find(h => h.id === 'hotel'), b = tw('wordB');
   // (a light's lens: 1.6 world-pt over its roof — drawBeams)
   const seen = (x, y, z, host) => { const [sx, sy] = project(cam, x, y, z), s = cam.F / z, top = envTop(envelope(occludersAt(L, z, host), cam.W), sx - s * 1.4, sx + s * 1.4); return sy - s * 1.6 < top - 1; };
-  if (e && e.tiers[1]) {
+  if (e && e.tiers[1] && !e.works) {   // (THE TOWER MOVE: the EMPIRE is the construction slot — no lamp on a frame / a dark shell / the empty lot)
     // the EMPIRE's lowest setback whose ledge clears what stands in front (on a phone the first sits behind the near band)
     const n = e.tiers.length, cands = e.tiers.slice(1, Math.max(2, n - 1)).map(tr => ({ x: tr.x0 + 1.2, y: tr.y0 + tr.h, z: tr.z0 + 0.8 }));
     const at = cands.find(c => seen(c.x, c.y, c.z, 'empire')) || cands[0];

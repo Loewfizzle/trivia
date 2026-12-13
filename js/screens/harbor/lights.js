@@ -15,6 +15,7 @@ import { windowThreshold } from '../../core/harbor-dark.js';
 import { cellRect, isDeco, behindWheel } from './blocks.js';
 import { project } from '../../core/harbor-layout.js';
 import { SPOTS, towerRoofSign } from '../../core/harbor-neon.js';
+import { TOWER_ID } from '../../core/harbor-tower.js';
 import { fog } from './tones.js';
 import { skyItems } from './skyline.js';
 import { safeCtx, freeCanvases } from '../../ui/canvas-safe.js';
@@ -227,8 +228,12 @@ export function createLights() {
       const tip = top.y0 + top.h + (c ? c.h : 0) + (t.needle || 0);
       const [x, y] = rw ? project(l.cam, rw.beacon[0], rw.beacon[1], rw.z) : project(l.cam, (top.x0 + top.x1) / 2, tip, top.z0);
       const b = { x, y: y + 0.4, r: Math.max(1.1, (t.z0 > 400 ? 1.5 : 2.1) * u), id: t.id };
+      // (THE TOWER MOVE: a tip right beside the sign — the slot's new tower, its crown level with the SPEAKEASY line — burns STEADY + dim,
+      //  never blinking beside the NEON letters: the owner's crane rule (tower.js#beacons); never the day's white strobe)
+      const nr = l.cam.neon, wr = l.cam.word;
+      b.steady = !!((nr && x > nr.x - 30 && x < nr.x + nr.w + 30 && y > nr.y - 30 && y < nr.y + nr.h + 30) || (wr && x > wr.x - 30 && x < wr.x + wr.w + 30 && y > wr.y - 30 && y < wr.y + wr.h + 30));
       beacons.push(b);
-      if (!best || y < best.y) best = b;
+      if (!b.steady && (!best || y < best.y)) best = b;
     }
     // the bands' tallest towers (their spires, pyramids, domes), a few
     const roofs = l.bands.flatMap(bd => bd.blocks.filter(b => b.kind === 'tower' && b.crown && (b.crown.t === 'spire' || b.crown.t === 'pyramid' || b.crown.t === 'dome')).map(b => ({ b, y: project(l.cam, 0, b.h + b.crown.h, b.z0)[1] })));
@@ -282,6 +287,10 @@ export function createLights() {
   function place(text, opts = {}) {
     const lay = layoutText(text, dims(), opts);
     if (!lay) return null;
+    // THE TOWER MOVE — THE TWIN: the construction slot's NEW tower (core/harbor-tower.js — its word face only while a new design stands
+    // finished, by night) lights what the vertical word tower lights, laid out on its own face (until the owner picks its own words)
+    const tw = faces[TOWER_ID];
+    if (tw && tw.word === 'v' && lay.some(p => p.tower === 'wordV')) { const v = layoutText(text, { wordV: dims()[TOWER_ID] }, { tower: 'wordV' }); if (v) lay.push(...v.map(p => ({ ...p, tower: TOWER_ID }))); }
     const parts = lay.map(p => {
       const f = faces[p.tower], top = Math.max(0, Math.floor((f.rows - p.rows) / 2));
       const lit = new Set(p.cells.map(([c, rr]) => `${c}|${rr}`));
@@ -404,9 +413,9 @@ export function createLights() {
     if (night > 0.02) {
       const p = motion ? beaconPulse(t) : 0.7, a = night * (0.14 + 0.86 * p);
       for (const b of beacons) {
-        const r = b.r * (3.4 + 1.6 * p);
-        c.globalAlpha = Math.min(1, a); c.drawImage(D.red, b.x - r, b.y - r, r * 2, r * 2);
-        c.globalAlpha = Math.min(1, a * 1.2); c.fillStyle = '#ffd0c8'; c.fillRect(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.64, b.r * 0.64);
+        const q = b.steady ? 0.55 : p, ab = b.steady ? night * 0.6 : a, r = b.r * (3.4 + 1.6 * q);
+        c.globalAlpha = Math.min(1, ab); c.drawImage(D.red, b.x - r, b.y - r, r * 2, r * 2);
+        c.globalAlpha = Math.min(1, ab * 1.2); c.fillStyle = '#ffd0c8'; c.fillRect(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.64, b.r * 0.64);
       }
     }
     if (day > 0.3 && motion) {
@@ -532,7 +541,7 @@ export function createLights() {
     destroy() { dropSpell('destroy'); freeCanvases(faceDark, sets); faceDark.clear(); sets.clear(); },
     /** PART 7b: the late TVs' level now (0..1: scene.js — ~10 pm → ~3 am, eased in + out) */
     lateTv(k) { lateK = Math.max(0, Math.min(1, k || 0)); },
-    lateTvs: () => lateTvs.map(w => ({ rect: w.rect.map(v => +v.toFixed(1)) })), beaconList: () => beacons.map(b => ({ x: +b.x.toFixed(1), y: +b.y.toFixed(1), id: b.id, tallest: !!b.tallest })),
+    lateTvs: () => lateTvs.map(w => ({ rect: w.rect.map(v => +v.toFixed(1)) })), beaconList: () => beacons.map(b => ({ x: +b.x.toFixed(1), y: +b.y.toFixed(1), id: b.id, tallest: !!b.tallest, steady: !!b.steady })),
     spell: spellIt,
     clear: clearSpell,
     /** a finished bake's metadata swaps in with its layer */

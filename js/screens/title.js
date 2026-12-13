@@ -943,7 +943,12 @@ export function createTitle() {
     const neon = logoRect(), word = box(els.sign.querySelector('.nd-word')), tag = box(els.sign.querySelector('.nd-tag'));
     // (sub: a first visit's "<n> PARTY GAMES · ONE PHONE EACH" under the tagline (the count from GAMES — never a fixed number) — the rainbow keeps under it too)
     // (DT1: + glyphs — SPEAKEASY's own letters, without the word's decorative rules: City 2.0's dark halo hugs them)
-    return neon && word && tag ? { neon, word, tag, sub: box(els.sign.querySelector('.nd-sub')), glyphs: box(els.sign.querySelector('.nd-word-g')) } : null;
+    // (THE TOWER MOVE: + orn — the line's left ornament "——◇" (.nd-word::before: 2.7 em wide, 0.6 em tall, 0.55 em left of the letters, on
+    //  the word's middle) — the far-left tower's crown stands beside it, never touching it: core/harbor-layout.js#tallOf)
+    const glyphs = box(els.sign.querySelector('.nd-word-g'));
+    let orn = null;
+    if (word && glyphs) { const fs = parseFloat(getComputedStyle(els.sign.querySelector('.nd-word')).fontSize) || word.h / 1.35; orn = { x: glyphs.x - 3.25 * fs, y: word.y + word.h / 2 - 0.3 * fs, w: 2.7 * fs, h: 0.6 * fs }; }
+    return neon && word && tag ? { neon, word, tag, sub: box(els.sign.querySelector('.nd-sub')), glyphs, orn } : null;
   }
   // BATTERY: the title's loops (the sign's rects, the sky watch) idle while the page is hidden and pick up at once when it shows
   function onVisTitle() { if (document.visibilityState !== 'visible') neon.humSync(false); if (destroyed || !tl || !tl.done || document.visibilityState !== 'visible') return; clearTimeout(els.logoTimer); clearTimeout(els.skyTimer); trackLogo(); watchSky(); neon.neonTick(); }

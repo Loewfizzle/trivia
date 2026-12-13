@@ -6851,3 +6851,11 @@ The inbox entries Dec 8 10:05 pm (TWO LEGENDARY CARDS — NO QUARTER + THE REAPE
 
 ## OWNER'S NOTES — DEC 10 2026 (morning, the city chat → the inbox: THE NO-RED PASS)
 The inbox entries Dec 10 10:55 am (FIRST: MAKE SURE THE SMOKE FIX IS LIVE — Vercel never deployed f9aeea6e — + a SMOKE GLOW: the name GLOW twin of THE SMOKE TUBE, earned with it by UNBROKEN, every tube holder gets it at the next profile read, STREAK 30 · n% on its tile) · 10:58 am (A NEW STANDING RULE: NO RED IS EVER CARRIED — "Why are we allowing any red stuff? Fix the red." — every pass starts with the cloud's last runs, any red = Group 0, a flake is a bug, never loosen / skip / re-run / mark; the reds then: harbor `street` 9g OPENED MID-DRAIN + `wild` A BUSY STORM's ROLLS + THE EVENING STATION). Current form: decisions.md "THE NO-RED PASS".
+
+## OWNER'S NOTES — DEC 12 2026 (THE TOWER MOVE — the prompt's Step 0)
+- THE TOWER MOVE is NOW (the Oct 28 8:34–8:39 pm decision, "C3 or after"): the construction tower's yearly cycle moves from `wordV` to the
+  far-left hero `empire`; each new design = THE TALLEST in the city, WITH WORD WINDOWS.
+- `wordV` (left of the Ferris wheel) STAYS a normal finished building after the move (no new look) and keeps its window words all year.
+- The new tall tower's word-window WORDS: decided by the owner BEFORE APRIL (2027) — until then it shows the same window-word source as
+  `wordV`.
+- THE DRESS REHEARSAL = the existing preview links (&force=implosion, &build=<stage>[&buildk=]) on the new slot.

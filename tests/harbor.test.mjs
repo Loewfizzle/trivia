@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REF, Z, SIZE, units, ptAt, cameraFor, project, xAt, groundY, squeeze, harborLayout, screenBoxes, SUN_GAPS, LANE_MIN, laneMin, roofline } from '../js/core/harbor-layout.js';
 import { SPEAK_V } from '../js/core/harbor-speakeasy.js';
+import { TOWER_ID } from '../js/core/harbor-tower.js';
 import { winHash, winTraits, buildingDice, isLit, layoutText, lineWidth, glyph, FONT_H } from '../js/core/harbor-windows.js';
 import { LANES, SLOT_MS, RARITY, BUDGET, QUIET, defineEvent, schedule, createScheduler, anchorFor, densityOf, startChance, HARBOR_EVENTS } from '../js/core/harbor-events.js';
 
@@ -585,9 +586,9 @@ test('signs (Part 4): the icons read (≥ 19 pt), the billboard is big, the busy
     // the centre breathes: no sign but the sunburst's + the HOTEL blade between the wheel's left edge and the sunburst
     const nd = L.towers.find(t => t.id === 'needle'), nx = project(cam, (nd.x0 + nd.x1) / 2, 0, nd.z0)[0];
     for (const sp of spots) if (sp.id !== 'n-blade') assert.ok(Math.abs(sp.rect.x + sp.rect.w / 2 - nx) > 50 * s, `${k}: ${sp.id} crowds the NEON NEEDLE`);
-    // the construction tower's spot (wordV, left of the wheel, behind JAZZ): no sign on it (plan.md)
-    const v = L.towers.find(t => t.id === 'wordV'), [vx0] = project(cam, v.x0, 0, v.z0), [vx1] = project(cam, v.x1, 0, v.z0);
-    for (const sp of spots.filter(x => x.host === 'wordV')) assert.fail(`${k}: ${sp.id} hangs on the construction tower`);
+    // the construction tower's spot (plan.md; THE TOWER MOVE: the far-left EMPIRE — core/harbor-tower.js#TOWER_ID): no sign on it
+    const v = L.towers.find(t => t.id === TOWER_ID), [vx0] = project(cam, v.x0, 0, v.z0), [vx1] = project(cam, v.x1, 0, v.z0);
+    for (const sp of spots.filter(x => x.host === TOWER_ID)) assert.fail(`${k}: ${sp.id} hangs on the construction tower`);
     for (const sp of spots) if (sp.w.z > 250 && sp.rect.x < vx1 && sp.rect.x + sp.rect.w > vx0) assert.fail(`${k}: ${sp.id} over the construction tower`);
   }
 });

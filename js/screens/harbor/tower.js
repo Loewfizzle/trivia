@@ -1,6 +1,8 @@
 // CITY 2.0 — 9e: THE CONSTRUCTION TOWER, its LIVE layer (the stage itself — the empty lot, the rising steel frame, the dark shell — is baked:
 // core/harbor-layout.js#towerStage + blocks.js#worksBlock). Drawn right after the near skyline, CLIPPED above the roofs nearer than the slot
-// (JAZZ, the near band): everything here stands behind them, as the building does.
+// (the near band; THE TOWER MOVE: the slot is the far-left EMPIRE now — its foot behind the speakeasy, its roof billboard + the near band):
+// everything here stands behind them, as the building does. Everything hangs off the slot's own geometry (TOWER_ID), so the crane, the
+// work lights, the charges, the dust, the rubble's haze + the opening's searchlights follow it wherever it stands.
 //   THE CRANE (rising → the crane's day off mid-September): a tower crane on the slot's right — its lattice mast climbing with the building,
 //     the jib slewing slowly by day (seen end-on it shortens), the hook + a load; at night a dark silhouette + its RED BEACON (a slow
 //     blink — STEADY when it would sit beside the NEON letters: the owner's rule) · THE WORK LIGHTS (night, rising / topping): warm
@@ -40,6 +42,9 @@ export function createTowerFx() {
     const full = t.full0 || { h: t.h, tiers: t.tiers };
     const [xL] = project(cam, t.x0, 0, z), [xR] = project(cam, t.x1, 0, z), [, yB] = project(cam, 0, 0, z), [, yT] = project(cam, 0, full.h, z);
     geo = { xL, xR, yB, yT, s: cam.F / z, z, cx: (xL + xR) / 2 };
+    // (THE TOWER MOVE: the highest roof in front of the slot + its crane — at the far left the near band + the speakeasy's roof billboard
+    //  stand high: the crane's tower climbs clear of them from the rise's first day, the site always reads)
+    { let m = yB; for (let i = Math.max(0, Math.floor((xL - 4) / 4)); i <= Math.min(front.length - 1, Math.ceil((xR + 12 * geo.s) / 4)); i++) m = Math.min(m, front[i]); geo.front = m; }
   }
   function clipFront(c) {
     if (!front) return;
@@ -54,12 +59,15 @@ export function createTowerFx() {
   // (a light beige-grey: dust, never soot; 3rd look pass — a FIRMER puff (a fuller core, a shorter falloff) so the cloud reads as billows)
   const dust = () => dustSp || (dustSp = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = safeCtx(c), g = x.createRadialGradient(28, 26, 0, 32, 32, 32);
     g.addColorStop(0, 'rgba(236,228,212,0.95)'); g.addColorStop(0.55, 'rgba(214,204,186,0.75)'); g.addColorStop(0.8, 'rgba(190,180,164,0.3)'); g.addColorStop(1, 'rgba(190,180,164,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })());
-  /** the frame's top (pt) now */
-  const frameTop = () => { const [, y] = project(L.cam, 0, t.h, t.z0); return y; };
+  /** the frame's top (pt) now — its top tier's (THE TOWER MOVE: the new designs' frames rise in their setbacks) */
+  const frameTop = () => { const tr = t.tiers[t.tiers.length - 1]; const [, y] = project(L.cam, 0, tr ? (tr.y0 || 0) + tr.h : t.h, tr ? tr.z0 : t.z0); return y; };
+  /** the frame's screen span [xL, xR] at a screen y (the tier standing there; the top tier above its roof) + the top tier's span */
+  const spanAt = y => { let best = null; for (const tr of t.tiers) { const [a, ty] = project(L.cam, tr.x0, (tr.y0 || 0) + tr.h, tr.z0), [b, by] = project(L.cam, tr.x1, tr.y0 || 0, tr.z0); best = [a, b]; if (y >= ty - 0.01 && y <= by + 0.01) return best; } return best || [geo.xL, geo.xR]; };
+  const topSpan = () => spanAt(-1e9);
 
   let craneAt = null;
   function crane(c, f) {
-    const s = geo.s, night = f.night, top = Math.min(frameTop(), geo.yB - 20 * s) - 13 * s;
+    const s = geo.s, night = f.night, top = Math.min(frameTop(), geo.yB - 20 * s, geo.front - 8 * s) - 13 * s;
     const mx = geo.xR + 1.6 * s, w = Math.max(1.2, 0.9 * s);
     // BNAME — THE MODEL (the same swing as the hand-drawn one: ±1.1 rad about broadside, ~140 s; the slewing line 2·s BELOW the frame's
     // top so the jib sits where the drawn one did); the beacons on its own tower head + jib tip
@@ -115,8 +123,8 @@ export function createTowerFx() {
   // sides; drawn normally) — two blits a frame)
   let bulbs = null, bulbKey = '';
   function bulbLayer(f, top) {
-    const s = geo.s, k = Math.min(2, f.dpr || 1), w = geo.xR - geo.xL, foot = geo.yB;
-    const key = `${Math.round(geo.xL * 4)}|${Math.round(w * 4)}|${Math.round(top * 4)}|${Math.round(foot)}|${k}`;
+    const s = geo.s, k = Math.min(2, f.dpr || 1), w = geo.xR - geo.xL, foot = geo.yB, [tL, tR] = topSpan(), tw = tR - tL;
+    const key = `${Math.round(geo.xL * 4)}|${Math.round(w * 4)}|${Math.round(top * 4)}|${Math.round(foot)}|${k}|${Math.round(tw * 4)}|${t.tiers.length}`;
     if (bulbs && key === bulbKey) return bulbs;
     bulbKey = key;
     const pad = Math.ceil(Math.max(12, w * 0.7)), x0 = Math.floor(geo.xL - pad), y0 = Math.floor(top - pad), cw = Math.ceil(w + pad * 2), ch = Math.ceil(foot - top + pad * 2);
@@ -125,11 +133,11 @@ export function createTowerFx() {
     x.globalCompositeOperation = 'lighter';
     // the bulb strings
     const pitch = 3 * s, every = Math.max(1, Math.ceil(4.6 / pitch)), bays = Math.max(3, Math.round(w / (2.3 * s))), gap = Math.max(1.9, 1.15 * s);
-    const n = Math.max(2, Math.round(w / gap));
     for (let yy = top + 0.6, j = 0; yy < foot; yy += pitch * every, j++) {
-      for (let i = 0; i <= n; i++) {
-        const u = (i + (j % 2 ? 0.5 : 0)) / n; if (u > 1) continue;
-        const xx = geo.xL + u * w, bu = (u * bays) % 1, sag = Math.sin(bu * Math.PI) * Math.min(1.3, 0.55 * s);
+      const [rL, rR] = spanAt(yy), rw = rR - rL, rn = Math.max(2, Math.round(rw / gap));   // (the string along THIS floor's edge: its tier's width)
+      for (let i = 0; i <= rn; i++) {
+        const u = (i + (j % 2 ? 0.5 : 0)) / rn; if (u > 1) continue;
+        const xx = rL + u * rw, bu = (u * bays) % 1, sag = Math.sin(bu * Math.PI) * Math.min(1.3, 0.55 * s);
         const r = Math.max(1.5, 0.95 * s);
         x.globalAlpha = 0.38 * 0.9; x.drawImage(warm(), xx - r * 1.6, yy + sag - r * 1.6, r * 3.2, r * 3.2);
         x.globalAlpha = 0.9; x.fillStyle = 'rgb(255,216,138)'; const cr = Math.max(0.45, 0.3 * s); x.beginPath(); x.arc(xx, yy + sag, cr, 0, TAU); x.fill();
@@ -138,11 +146,12 @@ export function createTowerFx() {
     // THE FLOODS on the top deck: a warm pool down into the top floors + the columns it hits lit on the side facing it (+ their shadows)
     const depth = Math.min(foot - top, 14 * s);
     x.lineWidth = Math.max(0.6, 0.3 * s); z.lineWidth = Math.max(0.5, 0.22 * s); z.strokeStyle = 'rgb(8,8,14)';
+    const tb = Math.max(2, Math.round(tw / (2.3 * s)));
     for (const fu of [0.28, 0.72]) {
-      const fx = geo.xL + w * fu, R = Math.max(10, w * 0.62);
+      const fx = tL + tw * fu, R = Math.max(10, tw * 0.62);
       x.globalAlpha = 0.62; x.drawImage(warm(), fx - R, top - R * 0.3, R * 2, R * 1.7);
-      for (let i = 0; i <= bays; i++) {
-        const cx = geo.xL + w * i / bays, d = Math.abs(cx - fx) / (w * 0.6);
+      for (let i = 0; i <= tb; i++) {
+        const cx = tL + tw * i / tb, d = Math.abs(cx - fx) / (tw * 0.6);
         if (d > 1) continue;
         const side = cx < fx ? 1 : -1;
         x.globalAlpha = (1 - d) * 0.75; x.strokeStyle = 'rgb(255,214,150)'; x.beginPath(); x.moveTo(cx + side * 0.25 * s, top); x.lineTo(cx + side * 0.25 * s, top + depth * (1 - 0.5 * d)); x.stroke();
@@ -168,7 +177,8 @@ export function createTowerFx() {
     const k = f.night * f.power; if (k < 0.05) return;
     const s = geo.s, a = f.motion ? 0.14 + 0.86 * beaconPulse(f.bt == null ? f.t : f.bt) : 0.7, r = Math.max(2.4, 1.7 * s);
     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = k * a;
-    for (const x of [geo.xL + 0.5 * s, geo.xR - 0.5 * s]) c.drawImage(sprite_red(), x - r, top - 0.7 * s - r, r * 2, r * 2);
+    const [tL, tR] = topSpan();
+    for (const x of [tL + 0.5 * s, tR - 0.5 * s]) c.drawImage(sprite_red(), x - r, top - 0.7 * s - r, r * 2, r * 2);
     c.restore();
   }
   function topping(c, f) {
