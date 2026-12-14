@@ -3141,6 +3141,30 @@ THE SECOND RED, hidden behind the first: the cloud smoke (reached again) caught 
 warm-up (a game ended in the count on a slow GPU) drew a warm frame on its force-lost context (three.js `onFirstUse` → `getProgramInfoLog` = null).
 Reproduced on /sideways-lab (destroy at 400 / 600 ms → rejected), fixed (every warm-up frame wait asks `gone` — `stage.js#nextFrame`), pinned. The pass: docs/games/passes/sideways-redjob-fix.md.
 
+## THE BOUNCER — B2a-FIX 1: FAIR TO JUDGE (Dec 14, 2026 — docs/games/passes/bouncer-b2a-fix1.md; docs/bouncer.md "THE STANDING RULES OF B2a-FIX 1"; RE-PUBLISH: NO)
+The owner played B2a on his iPhone and could not judge the guests fairly; B2a's own 120 shots + its reviewer had passed everything. The
+lesson of the pass: **a shot that renders is not a shot that is right** — a look is held by a number test, a contact sheet at phone size
+and a reviewer who answers tile by tile against named failures.
+- **THE PROPS, BODY BY BODY:** `bn_fit.py` measures each body WITHOUT hair (rays that pass through hair: the face, the eyes, the lip,
+  the skull + its hat band, the ears, the hand, the wrist's own cross-section); every prop re-fitted REAL SIZE from them (shades without
+  the black visor, headphones = a band over the skull + a cup on each ear, hats on the skull, sweatband wristbands ON the wrist, a
+  phone / a ticket hand-sized at the chest — the raised arm re-posed —, a boombox by its handle or on the shoulder, a whole umbrella),
+  outfits OPAQUE through a rendered garment matte; `NoFit` + THE BAN TABLE for what can not be made right. THE AUTOMATIC CHECK
+  (`tests/bouncer-fit.mjs`: B2a's pack fails 152 of 158 pairs) + THE CONTACT SHEET (`read_sheet.py`, 402 pt, placed by THE FIT).
+- **NOTHING COVERS WHAT YOU JUDGE:** `view.js` THE FIT (the party inside the doorway's 0.78 m: a wide guest a step back, a pair side by
+  side with a clear gap; up the middle; leavers behind the front party; the NEXT guest in colour only when clear); the engine never
+  pairs two bodies wider than the doorway, and makes no pairs on HANDS NIGHT; the lab E2E's `cover` (2,880 parties × 3 sizes, pixels).
+- **FAIR MISSES + THE TIMER:** `night.js#explain`; THE MISS CARD off the guest naming the right call + the ring on the deciding prop;
+  the rule frozen under it (tested in both clocks — the engine never changed a rule under the buzzer: the owner's two screenshots
+  were two nights); the rope's glow drains with the engine's own window.
+- **THE SIGN, THE TROUBLEMAKER, THE PAIR LINE:** the sign's icons from the props' own sprites; six traits, two an area (no face paint,
+  no pigtails — they read as blue headphones —, no gold chain — a medal in the VIP's gold —, and the afro + the big beard built,
+  reviewed and not shipped); a foil text line. `LOG_V` 3. The pack: 6.63 MB, 38 files (budget lines lowered).
+- **THE REVIEW:** seven rounds of fresh-eyes reviewers (THE CONTACT SHEET tile by tile + 30 live lab shots, against 22 named
+  failures) to zero FAIL — contact 44 → 9 → 5 → 1 → 1 fails, shots 11 → 8 → 2 → 2 → 2 → 0 → 0; every FAIL fixed at its render or
+  banned (THE BAN TABLE: 131 body × prop pairs left, every prop on at least three bodies). Held things sit in the hand's own skin
+  (`grip`), the parrot's feet grip and stand on the measured shoulder.
+
 ## THE BOUNCER — B2a: THE GUESTS (Dec 14, 2026 — docs/games/passes/bouncer-b2a.md; docs/bouncer.md "THE GUESTS — THE RENDER RIG"; RE-PUBLISH: NO)
 B1's grey-box got its people. The whole story, its numbers, the readability table and the calls: the pass's log.
 - **BLENDER 5.3.1 on the beelink** (the official zip, checksum checked; headless; Cycles on the Radeon 780M): a new OFFLINE tool beside

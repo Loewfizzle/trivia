@@ -35,7 +35,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), THE HOLD + /admin's HELD LIST; every pass indexed there) |
 | `docs/lightsout.md` | **LIGHTS OUT** (NOT a game yet — P1 – P7: the engine, the lockstep net, THE WORLD, THE FEEL RULE, /lightsout-lab) |
 | `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, JUMPS, THE COP CHASE, the HUD, /sideways-lab; every pass indexed there) |
-| `docs/bouncer.md` | **THE BOUNCER** (NOT a game yet — B1 + B2a: the engine, the sim, THE RENDER RIG (Blender), /bouncer-lab; every pass indexed there) |
+| `docs/bouncer.md` | **THE BOUNCER** (NOT a game yet — B1 – B2a-FIX 1: the engine, the sim, THE RENDER RIG (Blender), /bouncer-lab; every pass indexed there) |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions) |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |
 
@@ -171,7 +171,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 **The games** (read the game's doc before a pass on it; each game's full rule lines: its doc, "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)" + "(moved Dec 9 …)")
 - OVERCLOCK: its timings are the owner's; right / wrong never ✓ / ✕ · PRISM DROP: never "Tetris" / "tetromino" / "T-spin" · HOLD'EM: THE SERVER IS THE DEALER, PLAY CHIPS ONLY.
 - JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY (`jw` · `hr` · `ff` · `sw`); ceilings, holds, rule sets, music → each doc; a held thumb never trusts its lift alone (7A); SIDEWAYS: EVERY CAR YOU CAN HIT IS DRAWN (`carsee.js`); EVERY PRESS TURNS THE CAR (THE PRESS QUEUE — a tick never reads the glass directly); every judged run kept 7 days (`swrun/` — KEEP CRASHED RUNS).
-- THE BOUNCER (not in GAMES — the lab): the engine PURE + INTEGERS ONLY, a run = seed + conf + the calls; its guests = BLENDER renders (`scripts/bouncer-render/`, OFFLINE; raw + Mixamo files never in git; `pack.py` sets every sprite's size); THE BAN TABLE (`tuning.js#BAN`) → docs/bouncer.md.
+- THE BOUNCER (not in GAMES — the lab): the engine PURE + INTEGERS ONLY, a run = seed + conf + the calls; its guests = BLENDER renders (`scripts/bouncer-render/`, OFFLINE; raw + Mixamo files never in git; `pack.py` sets every sprite's size); THE BAN TABLE (`tuning.js#BAN`); B2a-FIX 1: props REAL SIZE from the body's own parts measured WITHOUT hair, else banned (THE AUTOMATIC CHECK — `tests/bouncer-fit.mjs`), NOTHING COVERS WHAT YOU JUDGE (`view.js` THE FIT), a look is passed TILE BY TILE on THE CONTACT SHEET → docs/bouncer.md.
 - LIGHTS OUT (not in GAMES): DETERMINISTIC LOCKSTEP (only inputs travel) — P6 + P7's rules (THE WORLD, THE FEEL RULE) → docs/lightsout.md.
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))
