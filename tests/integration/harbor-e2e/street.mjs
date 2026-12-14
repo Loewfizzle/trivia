@@ -465,6 +465,11 @@ G('people', async () => {
 //  frame's rAF stamp; a slow frame's beat moved ~0.1 s while its draw stamp moved < 60 ms, so a normal swing across a DROPPED frame read as a
 //  jump. A step is now timed by the larger of its draw stamps and the dance's own time (Δ beats × 60 / bpm) — a jump is still 1 rad inside
 //  60 ms of the DANCE's own time: the rule is unchanged, a dropped frame is never flagged)
+// (THE HARDENING PASS — the cloud's "3 jumps" (street, Dec 14): the SAME run's speed check read the arms' MAX at 21.4 rad/s — no step faster
+//  than a dance swing; "over 1 rad inside 60 ms" was a PER-FRAME angle, so a ~58 ms software-GL frame (260 frames in 15 s) carried a normal
+//  17–20 rad/s swing over it. A JUMP is now what no swing can be: over 1 rad AND faster than ARM_POP — 1.5 × the human ceiling the next check
+//  holds (20 rad/s at the p99). A pop (a hand flipping in one frame: ~50 rad/s at 16 ms, ~54 at 58 ms) still fails at any frame rate)
+const ARM_POP = 30;
 const motionTrace = secs => `new Promise(res => { const D = window.__district, out = [], t0 = performance.now();
   (function loop() { const h = D.harbor(), lp = D.loop();
     out.push({ t: performance.now(), td: lp && typeof lp.drawnAt === 'number' ? lp.drawnAt : performance.now(), tp: lp && typeof lp.drawnPerf === 'number' ? lp.drawnPerf : null, drawn: lp ? lp.drawn : 0, bpm: (lp && lp.bpm) || 0, fast: h.rate ? h.rate.fast : '', rigs: h.people.rigs().map(r => ({ bf: r.beatsF, id: r.id + '|' + r.role, kind: r.kind, pose: r.pose, hd: r.hd || 0, y: r.y || 0, v: r.v, fx: r.fx, fy: r.fy, H: r.H, feet: r.feet, planted: r.planted, heel: r.heel, hands: r.hands, shs: r.shs })) });
@@ -492,7 +497,7 @@ function motionReport(frames) {
         const settled = b.t - wandsT >= 1000 && dt0 > 0 && dt0 < 0.06;
         const an = [0, 1].map(k => Math.atan2(b.hands[k][1] - b.shs[k][1], b.hands[k][0] - b.shs[k][0])), ln = [0, 1].map(k => Math.hypot(b.hands[k][1] - b.shs[k][1], b.hands[k][0] - b.shs[k][0]));
         // (an arm pointing at / away from us mid-spin projects to a 1–2 px stub — its screen angle means nothing: skipped under 0.12 heights)
-        if (prevA) for (let k = 0; k < 2; k++) { if (ln[k] < 0.12 || prevA.ln[k] < 0.12) continue; let d = an[k] - prevA[k].a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (!(dtD > 0)) continue; ang.push(Math.abs(d) / dtD); if (settled && dtD < 0.06 && Math.abs(d) > 1) jump++; if (Math.abs(d) / dtD > maxRs) maxRs = Math.abs(d) / dtD; }
+        if (prevA) for (let k = 0; k < 2; k++) { if (ln[k] < 0.12 || prevA.ln[k] < 0.12) continue; let d = an[k] - prevA[k].a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (!(dtD > 0)) continue; ang.push(Math.abs(d) / dtD); if (settled && dtD < 0.06 && Math.abs(d) > 1 && Math.abs(d) / dtD > ARM_POP) jump++; if (Math.abs(d) / dtD > maxRs) maxRs = Math.abs(d) / dtD; }
         prevA = { ...an.map((v, k) => ({ a: v, ln: ln[k] })), ln }; continue;
       }
       prevA = null; wandsT = null;

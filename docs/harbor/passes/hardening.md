@@ -108,6 +108,14 @@ the CLI form, Vercel's own pages named.
 - Every server this pass started was stopped at its end (the emulators, `serve.mjs` :5173 / :5174, the old-code worktree removed); Ben's :5190
   left running.
 
+## THE CLOUD (the tagged push 2804c440)
+- `tests` GREEN (11 min) · `harbor` — ONE red: `street` 99/100, THE DANCERS' ARMS NEVER JUMP "3 jumps over 1 rad in a frame" (not this pass's
+  code — the check itself): the SAME run's speed check read the arms' MAX at 21.4 rad/s, so no step was faster than a dance swing — the rule
+  counted ANY step over 1 rad inside 60 ms, a PER-FRAME angle, and a ~58 ms software-GL frame carries a normal 17–20 rad/s swing over it (the
+  third time this check went red on the cloud's frame timing — PLAY NOW 0f, CITY A). Fixed at the cause: a JUMP = over 1 rad AND faster than
+  `ARM_POP` 30 rad/s (1.5 × the human ceiling its own next check holds) — a pop still fails at any frame rate. Locally `ONLY=motion` 7/7. The second
+  (last) tagged push.
+
 ## LEFT OPEN — arrived after the final tests started (THE ADD-ON INBOX's rule: the next city pass builds them)
 - **Dec 13 8:04 pm — RULES REFUSED on a JAYWALK DAILY chunk** after the Dec 13 publish (a live red: an honest try's chunk refused — THE CHUNK CLOCK /
   a re-send / the deadline are the suspects; not reproduced here). The FIRST job of the next pass.
