@@ -1662,3 +1662,23 @@ anything else is built: is turning guests away / letting them in by a changing d
 - **THE FRONT:** brass POSTS + a VELVET ROPE (built in Blender; the UNCLIP + the re-hook) and THE DOORWAY (brick jambs at both screen edges).
 - **THE LAB** plays with the real guests in front of Grok's STILL street layers; the grey-box stays as `?grey`; `/bouncer-lab?read` = the owner's
   own readability test (a guest flashed ~¼ s, then "which rule prop?", a tally per prop × body).
+
+### THE BOUNCER — B2a-FIX: FAIR TO JUDGE (Dec 14 — the owner's decisions after playing B2a on his iPhone; the pass: docs/games/passes/bouncer-b2a-fix1.md)
+- **B2a-FIX IS SPLIT IN TWO:** **B2a-FIX 1 FAIR TO JUDGE** (the props body by body, nothing covers what you judge, the miss card, the timer,
+  the sign's icons, the troublemaker) → **B2a-FIX 2 FEEL** (the NEW RULE moment, the core sounds, the memory fix). Then **B2b THE STREET**.
+- **PROPS ARE SIZED + PLACED PER BODY** from that body's FACE / HEAD-WITHOUT-HAIR / HAND / WRIST — never from bounds that include hair.
+  **REAL SIZE + a thin glow edge, never bigger** (this replaces B2a's "slightly bigger than life"). A prop that can't be made right on a
+  body is BANNED on that body (THE BAN TABLE), never shipped wrong.
+- **OUTFITS ARE OPAQUE.**
+- **NOTHING COVERS WHAT YOU JUDGE:** the rope guest's (and a pair's) face + rule props are never overlapped by another guest and are fully
+  inside the screen at 390 / 402 / 430.
+- **PAIRS stand side by side with a clear gap** (a slightly smaller pair scale is fine).
+- **BACK-QUEUE GUESTS stay behind, smaller, grey** (only the rope guest + the NEXT guest in colour, as B1 decided); their props never sit on
+  or beside the rope guest.
+- **THE MISS CARD** sits OFF the guest, RINGS the deciding prop on the guest and names the RIGHT CALL ("NO COWBOY HAT → TURN AWAY", "GREEN
+  WRISTBAND → LET IN"); its text is fixed at the moment of the miss.
+- **THE RULE IS FROZEN WHILE A MISS CARD IS UP**; a scheduled change waits until it clears.
+- **A VISIBLE PER-GUEST TIMER.**
+- **THE TROUBLEMAKER:** no face paint; real-size traits that read at a glance.
+- **"A PAIR: BOTH MUST PASS"** is a foil text line, no box, never gold.
+- **EVERY BOUNCER PASS copies its review sheets + shots to `C:\Users\benja\Downloads\NEON\bouncer-shots\<pass>\`.**
