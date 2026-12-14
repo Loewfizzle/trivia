@@ -214,6 +214,8 @@ function onDown(e) {
   if (e.isPrimary !== false) took = null;
   try {
     if (e.isPrimary === false) return;
+    // (THE BOOT HANG PASS: a mouse press on any button but the first — a Chromebook's two-finger tap — makes no click: never watched)
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (press) endPress('new');
     if (e.target.closest && e.target.closest('[data-play]')) return;   // (THE TAP FRAME: a game's own play area is no control — nothing is read or watched on its taps)
     const el = tappableOf(e.target);

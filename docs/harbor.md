@@ -1830,6 +1830,20 @@ THE STALE COPY in `ui/lazy-import.js` (~0.7 KB) is a boot file too; this pays fo
   // casts off (10, 2, 6) and the 7 pm DINNER CRUISE's long blast (dipped too). Previews: &force=ships-bell / steam-whistle / dinner-horn.
 ```
 
+### js/screens/harbor/scene.js — &debug=1 THE FRAME-TIME READOUT (was its lines 2683–2690; moved by THE BOOT HANG PASS, Dec 14 — its Group 2's
+one line in `ui/tapwatch.js` is a boot file too; this pays for it, code unchanged)
+
+```
+  // &debug=1: THE FRAME-TIME READOUT (the owner's request: the real speed on her own phone) — top left, under the safe area:
+  // the tier + DPR, frames drawn a second, the scene's work per drawn frame (mean / p95 over the last 90 DRAWN frames), the frame
+  // interval (p50 / the share over 20 ms, over the last 90 rAFs ≈ 1.5 s), THE SESSION (every rAF since the city showed: the share
+  // over 20 ms, how many of how many in how long, the longest run of slow frames in a row, the longest interval — read it after a
+  // minute: one honest number), what keeps 60 fps ('calm' = 30); refreshed twice a second
+  // the readout's beat line — what the beat follows (7a: grid / direct-grid / kicks / tempo / calm — core/harbor-beat.js#beatMode)
+  // (the beat-sync pass: `beat grid 106.0 · bar 12 · 3/4 · drift −0 ms · pulse 1.18 · level 0.86` — the source never changes mid-song; `level`
+  // is how hard it punches from the music's loudness, `level steady` when nothing is heard; the lead + its calibration are on the sync line)
+```
+
 ## THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 CITY I brought CLAUDE.md from 40.9 KB to under 32 KB: these standing-rule lines moved here word for word; CLAUDE.md keeps ONE short line pointing at this heading.
 

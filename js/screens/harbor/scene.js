@@ -2680,14 +2680,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       pxPrev = band;
     } catch { /* a tainted / lost canvas: no watch */ }
   }
-  // &debug=1: THE FRAME-TIME READOUT (the owner's request: the real speed on her own phone) — top left, under the safe area:
-  // the tier + DPR, frames drawn a second, the scene's work per drawn frame (mean / p95 over the last 90 DRAWN frames), the frame
-  // interval (p50 / the share over 20 ms, over the last 90 rAFs ≈ 1.5 s), THE SESSION (every rAF since the city showed: the share
-  // over 20 ms, how many of how many in how long, the longest run of slow frames in a row, the longest interval — read it after a
-  // minute: one honest number), what keeps 60 fps ('calm' = 30); refreshed twice a second
-  // the readout's beat line — what the beat follows (7a: grid / direct-grid / kicks / tempo / calm — core/harbor-beat.js#beatMode)
-  // (the beat-sync pass: `beat grid 106.0 · bar 12 · 3/4 · drift −0 ms · pulse 1.18 · level 0.86` — the source never changes mid-song; `level`
-  // is how hard it punches from the music's loudness, `level steady` when nothing is heard; the lead + its calibration are on the sync line)
+  // (&debug=1 — THE FRAME-TIME READOUT's notes: moved verbatim to docs/harbor.md "THE BOOT TRIM" — THE BOOT HANG PASS)
   const safeLine = () => { const k = safety.k, m = safety.mode === 'punch' ? `PUNCH ${safety.full ? 'FULL' : `HALF ${Math.round((safety.amp || 0) * 100)} %`}` : 'BREATHE', tr = k > 0.03 && k < 0.97 ? ` (${safety.mode === 'punch' ? '→' : '←'} punch ${Math.round(k * 100)} %)` : '';
     const first = safety.punchAt != null ? ` · 1st punch bar ${safety.punchAt}${safety.fullAt != null ? `, full bar ${safety.fullAt}` : ''}` : '';
     return `lights ${m}${tr} · ${safety.why}${first}`; };

@@ -314,6 +314,29 @@ try {
     ok(!!lost && /LOST TAP/.test(lost.text) && /REPLACED/.test(lost.text), `THE TAP WATCH's report reached /admin's log (phonelog, kind 'lost'): ${lost ? lost.text.split('\n').slice(1, 5).join(' | ') : 'none'}`);
     ok(!!lost && !lost.text.includes(code) && !/TPA|TPB/.test(lost.text), 'the report carries no room code + no player name');
   }
+  // ---- THE BOOT HANG PASS — THE CHROMEBOOK's TOUCHPAD (the owner's /admin, Dec 11: LOST TAP on PLAY NOW — "pointer: mouse · held 0 ms ·
+  //  0 px · not a clean tap to rescue"; the button acted on the next tap): a TWO-finger touchpad tap is a RIGHT click — no click event, ever —
+  //  and the watch reported it as lost (a FALSE report: this check was red before the fix). A one-finger tap-to-click (a 0-ms left press +
+  //  release) gets its click — the button acts once
+  if (ENGINE === 'chromium') {
+    const C = await phone('tpc');   // (a phone in no room — the setup screen only opens outside one)
+    await C.p.evaluate(() => import('/js/store.js').then(m => m.setState({ view: 'setup', setupMode: 'solo', setupGame: 'highrise' })));
+    await C.wait("!!document.querySelector('.form-cta .btn-primary')", 10000);
+    await sleep(600);
+    const at = await centre(C, '.form-cta .btn-primary');
+    await C.p.evaluate(() => { window.__twGo = 0; const b = document.querySelector('.form-cta .btn-primary'); b.addEventListener('click', () => { window.__twGo++; }, true); });
+    const cdp = await C.p.createCDPSession();
+    const press = async button => { const ts = Date.now() / 1000; await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y }); await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button, clickCount: 1, timestamp: ts }); await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button, clickCount: 1, timestamp: ts }); await sleep(900); };
+    const s0 = await C.p.evaluate('window.__tapwatch.stats()');
+    await press('right'); await press('middle');
+    const s1 = await C.p.evaluate('window.__tapwatch.stats()');
+    ok(s1.lost === s0.lost && (await C.p.evaluate('window.__twGo')) === 0, `${ENGINE} — THE CHROMEBOOK's TOUCHPAD: a two-finger tap (a right click) + a middle press on "${await C.p.evaluate("document.querySelector('.form-cta .btn-primary').textContent")}" — never a LOST TAP (lost +${s1.lost - s0.lost}), never a click`);
+    await press('left');
+    const s2 = await C.p.evaluate('window.__tapwatch.stats()'), go = await C.p.evaluate('window.__twGo');
+    ok(go === 1 && s2.lost === s1.lost && s2.rescues === s1.rescues, `${ENGINE} — … a one-finger tap-to-click (0 ms, left): its own click, ONCE (clicks ${go}, lost +${s2.lost - s1.lost}, rescued +${s2.rescues - s1.rescues})`);
+    await cdp.detach().catch(() => {});
+    await C.close().catch(() => {});
+  }
   await B.close();
 } catch (e) {
   console.log('CRASH', e && e.stack || e); fails.push(String(e && e.message));
