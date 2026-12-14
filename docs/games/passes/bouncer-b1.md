@@ -204,7 +204,8 @@ appended (the inbox write rule: re-read first, append only).
     — measured 0.00 – 0.01 % at 1×, 4×, 6× and 8× CPU — plus: the crane moves (≥ 3 frames), the lattice is in the box, no step frame
     to frame is a flash (< 4 %; measured ≤ 2.4 %). `tests/integration/harbor-e2e/perf.mjs` 9g; `TW_PULSE_CPU=4 ONLY=tower` = the
     cloud's slow frames. The tower group locally: 15 / 15 at all four speeds.
-- **RUN 2 (this fix, the pass's second and last cloud run):** CLOUD_RUN2
+- **RUN 2 (this fix, the pass's second and last cloud run):** **tests GREEN · harbor GREEN (all 15 jobs — perf, audio, street among them) · the deploy GREEN** (6253b62b). No
+  red is carried out of this pass.
 
 ## THE SERVERS
 This pass's own: a plain `serve.mjs` on :5196, the emulators + `serve.mjs --emu` on :5173 — all stopped by PID as its last step. The
