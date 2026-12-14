@@ -436,8 +436,12 @@ G('leaveroom', async () => {
   await waitFor(q, "!document.querySelector('.lv-sheet.is-in')", 'STAY closes it', 5000).catch(() => {});
   const still = await ev(q, '!!window.__arcade.state.code');
   ok(m.first === 'Leave' && m.red && sh && sh.t === `LEAVE ${code}?` && sh.stay && sh.go && still, `☰ → LEAVE: the FIRST row (${m.first}, red-edged ${m.red}) → the sheet "${sh && sh.t}" · STAY · LEAVE; STAY keeps you in (${still})`);
-  await ev(q, "document.querySelector('.menu-btn').click()"); await waitFor(q, "!!document.querySelector('.gm .gm-leave')", 'the menu', 5000);
-  await ev(q, "document.querySelector('.gm .gm-leave').click()"); await lvOpen(q);
+  // (THE BOOT HANG PASS — the cloud's room2 red: after STAY the ☰ menu is still UP under the closed sheet (ONE SHEET STACK) — a ☰ tap then
+  //  CLOSED it while the wait had already seen its sliding-out row: a null click. Now: the menu as it is — opened only if it isn't up, and its
+  //  LEAVE row taken only from a menu that is IN)
+  const menuUp = "!!document.querySelector('.sh.gm.is-in:not(.is-out) .gm-leave')";
+  if (!(await ev(q, menuUp))) { await waitFor(q, "!document.querySelector('.sh.gm')", 'the old menu gone', 5000).catch(() => {}); await ev(q, "document.querySelector('.menu-btn').click()"); await waitFor(q, menuUp, 'the menu', 5000); }
+  await ev(q, "document.querySelector('.sh.gm.is-in:not(.is-out) .gm-leave').click()"); await lvOpen(q);
   await ev(q, "document.querySelector('.lv-sheet .lv-go').click()");
   const left = await waitFor(q, '!window.__arcade.state.code', 'B left', 8000).then(() => true, () => false);
   const wave = await waitFor(p, `(() => { const r = window.__district.room(); const x = r && r.people.find(y => y.uid === '${meB}'); return !!(x && x.leaving); })()`, 'the wave on A', 6000).then(() => true, () => false);

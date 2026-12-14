@@ -103,6 +103,10 @@ as the emergency switch (OFF by default); if a rule is ever added: **1500 / 60 s
   ~5 am UTC the case straddled THE WEEK's 4 am turn between its "this week" read and its deeper run. The case now starts (forward only) with
   12 h of the same week ahead: 104/104.
 - **`e2e-jaywalk-daily-run` GO-LIVE** — its wait stopped sleeping once JAYWALK alone was listed (Group 0 above): 90/90.
+- **THE CLOUD's harbor run on c8c60ab3 — `room2` › `leaveroom`** ("Cannot read properties of null (reading 'click')", 0.2 s after its STAY
+  check; tests + every other harbor job green): after STAY the ☰ menu is still UP under the closed sheet (ONE SHEET STACK); the test's ☰ tap
+  then CLOSED it while its wait had already seen the sliding-out LEAVE row — a null click, a race in the test (the product never took the
+  tap). Now the test acts on the menu as it is: opened only if it isn't up, its LEAVE row taken only from a menu that is IN. Locally 4/4 ×2.
 - **`tests/longnight.test.mjs`** pinned `halt()`'s exact text — it now also stops THE TIMER FRAMES' timer: the pattern takes it (3/3).
 
 ## FINAL LOCAL TESTS (the Beelink, FRESH emulators + my own `serve.mjs --emu` with DAILY_TEST=1; THE BUILD MACHINE rule)
