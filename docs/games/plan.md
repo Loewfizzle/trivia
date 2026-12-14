@@ -1682,3 +1682,40 @@ anything else is built: is turning guests away / letting them in by a changing d
 - **THE TROUBLEMAKER:** no face paint; real-size traits that read at a glance.
 - **"A PAIR: BOTH MUST PASS"** is a foil text line, no box, never gold.
 - **EVERY BOUNCER PASS copies its review sheets + shots to `C:\Users\benja\Downloads\NEON\bouncer-shots\<pass>\`.**
+
+### THE BOUNCER — B2a-FIX 2: THE SHIFT (Dec 14 — the owner's decisions after playing B2a-FIX 1 on his iPhone; the pass: docs/games/passes/bouncer-b2a-fix2.md)
+Why: he could not play it — not enough time to see; the rule changed right as he tapped and was always the opposite of before ("skateboard,
+no skateboard — you got that one wrong, and you can't even tell"); the wristband sometimes barely visible; "CAPS" — cowboy hats too? (A
+guest's window was 2.00 s, 1.42 s from guest 6, 1.13 s from 14, 0.95 s from 24, 0.60 s from 104; a rule change a 0.5 s flicker while the
+line kept moving.) This pass makes the game FAIR TO LEARN. It is a rule change: the engine's log version goes up.
+- **THE SHIFT CLOCK replaces the per-guest window** (no more TOO SLOW). A run starts with 60 s on the clock · a right call +1 s (a pair +2 s) ·
+  a wrong call = a strike AND −5 s · THREE STRIKES or the clock at 0 ends it. The clock runs ONLY while a guest (or a pair) stands at the
+  rope, callable — never while the line walks, never during a rule change or a miss card. The hidden 30:00 ceiling stays.
+- **A RULE CHANGE IS ITS OWN BEAT:** the line empties (nobody at the rope), the sign goes dark, THE NEW RULE stands big in the middle of the
+  screen ~1.5 s, taps do nothing, the clock is frozen; then the sign lights with it and the next guest walks up. Never mid-guest, never under
+  a tap. (Its sound + full flare: B2a-FIX 3.)
+- **A MISS stops the game ~1.5 s** (clock frozen, taps ignored): the miss card under the sign + the ring on the deciding prop, then the line
+  goes on.
+- **RULE CHANGES:** the first after 10–12 guests; then every 10–15; late every 7–11 (never fewer than 7 guests between two changes).
+- **NO STRAIGHT OPPOSITE EARLY:** before guest 40 a change goes to a DIFFERENT prop or a different polarity of a different prop (COWBOY HATS
+  GET IN → NO BALL CAPS), never X GET IN ↔ NO X. From guest 40 the straight opposite may come, and its sign says FLIPPED in big letters for
+  that change. The EARLY FLIP house rule is dropped (never picked for a day).
+- **A GENTLE FIRST MINUTE:** the first 20 guests see single rules only — no pairs, no combined rules, no SAME AS LAST, no dark sign, no decoys,
+  no VIPs. The troublemaker's first visit is guest 25 or later (the BANNED TONIGHT flash at the start stays). PAIRS ALL NIGHT starts its pairs
+  at guest 20.
+- **WRISTBANDS:** four colours — RED, YELLOW, GREEN, BLUE (pink + orange are gone: the street's own neon is pink / purple) — bright NEON bands
+  that glow in their own colour, a little thicker than real life, each keeping a pattern (dots · stripes · checks · plain). On a night whose
+  rule reads wristbands (and for tickets), the guest PRESENTS it: the wrist lifted toward the bouncer, band facing the camera; a ticket held
+  up the same way.
+- **EXACT SIGN WORDS:** one word, one thing, matching its picture — BALL CAPS (never "CAPS"), COWBOY HATS, HEADPHONES, SUNGLASSES … No word
+  that could cover more than one prop.
+- **NOTHING THAT PASSES FOR THE RULE:** on a night whose rules can read sunglasses, round glasses never appear (trait or decoy). A guest
+  carries AT MOST ONE extra thing tonight's rules don't read, never a look-alike of a rule prop.
+- **THE LINE MOVES CLEAN:** a guest who leaves is gone in ~0.25 s (fast + fade, never passing in front of the next guest); the next guest
+  walks up only when the way is clear.
+- **THE CLOCK'S HOME:** a big, clear number at the top centre of the HUD (seconds; under 10 s it pulses red); +1 / +2 flash green, −5 flashes
+  red beside it. Never a pill. The rope's glow is decoration only (the per-guest drain is gone).
+- **THE BAR:** a first-time player gets through their first 20 guests without feeling cheated (proved by the bots + the fresh-eyes reviewer).
+- **Roadmap:** B2a-FIX 3 FEEL (the core sounds, the rule change's sound + flare, the memory fix to ≤ ~120 MB decoded) → B2b THE STREET → B3 the
+  daily → B4 the room → B5.
+- **Every BOUNCER pass copies its review sheets + shots to `C:\Users\benja\Downloads\NEON\bouncer-shots\<pass>\`.**
